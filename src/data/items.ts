@@ -2,6 +2,8 @@
  *  Builders are attached by the gather stream (src/gather/models.ts). */
 import type { ItemDef, ItemCategory } from '../core/types.ts'
 const d = (category: ItemCategory, id: string, name: string, value: number, rarity: 0 | 1 | 2 | 3, color: string, desc: string, x: Partial<ItemDef> = {}): ItemDef => ({ id, name, category, desc, value, rarity, color, ...x })
+/** Common wild things: the bag keeps them together. `vase`: not a flower, but it stands well in a jar. */
+const WILD = { tags: ['wild'] }, TALL = { tags: ['wild', 'vase'] }
 export const NATURE_ITEMS: ItemDef[] = [
   d('fruit', 'apple', 'Orchard apple', 8, 0, '#d2453c', 'Slightly bruised, like the best of us.', { growsInto: 'apple' }),
   d('fruit', 'plum', 'Dusk plum', 12, 1, '#5b3a78', 'Tastes like the end of August.', { growsInto: 'plum' }),
@@ -28,6 +30,22 @@ export const NATURE_ITEMS: ItemDef[] = [
   d('flower', 'waterlily', 'Water lily', 16, 1, '#f3c3d3', 'Worth getting your feet wet.'),
   d('flower', 'moonbell', 'Moonbell', 36, 3, '#bcd4ff', 'Opens after dark, for whoever stayed up.', { growsInto: 'moonbell' }),
   d('flower', 'evening-primrose', 'Evening primrose', 14, 1, '#ffe45e', 'Shut all day. Worth the wait.', { growsInto: 'evening-primrose' }),
+  // gathered by the armful, wherever they stand: cheap on purpose, for vases, the café and the compost heap
+  d('flower', 'cornflower', 'Cornflower', 2, 0, '#4c6fe0', 'The sky, in a size you can carry.', WILD),
+  d('flower', 'buttercup', 'Buttercup', 1, 0, '#ffd24a', 'Hold under chin. Learn about butter.', WILD),
+  d('flower', 'lupin', 'Lupin', 3, 0, '#8a74e0', 'Dresses for the opera, lives in a ditch.', WILD),
+  d('flower', 'cow-parsley', 'Cow parsley', 1, 0, '#f3f1ea', 'Lace, by the metre.', WILD),
+  d('flower', 'sorrel', 'Sorrel', 1, 0, '#b0563c', 'Sharp. Knows it.', WILD),
+  d('flower', 'iris', 'Water flag', 3, 0, '#6d5fd0', 'Stands in the wet with its chin up.', WILD),
+  d('flower', 'meadow-lily', 'Freckled lily', 3, 0, '#f2a23c', 'Leans back to hear you better.', WILD),
+  d('flower', 'moonflower', 'Moonflower', 3, 0, '#cdbcff', 'Keeps a light on, low down.', WILD),
+  d('flower', 'clover', 'Clover', 1, 0, '#ee9cc4', 'Three leaves. You checked.', WILD),
+  d('mushroom', 'browncap', 'Brown cap', 2, 0, '#a86c3c', 'A plain mushroom, and good at it.', WILD),
+  d('mushroom', 'glimmercap', 'Glimmercap', 3, 0, '#6fe0cf', 'The glowcap\'s little cousins. Never out alone.', WILD),
+  d('material', 'reed', 'Reeds', 1, 0, '#cbb878', 'They have been whispering. Not about you.', TALL),
+  d('material', 'fern', 'Fern', 1, 0, '#5c9a48', 'Older than flowers and quietly proud of it.', TALL),
+  d('material', 'seedhead', 'Dock seed head', 1, 0, '#a8764e', 'What summer leaves on the side of the plate.', TALL),
+  d('material', 'twig', 'Twigs', 1, 0, '#8a6a48', 'Fell off a tree and never complained.', TALL),
   d('crop', 'carrot', 'Carrot', 9, 0, '#e8822f', 'The best part is the pulling.', { growsInto: 'carrot' }),
   d('crop', 'pumpkin', 'Pumpkin', 34, 1, '#dd7a24', 'A commitment.', { growsInto: 'pumpkin' }),
   d('crop', 'tomato', 'Tomato', 10, 0, '#d9422e', 'Warm from the vine or not at all.', { growsInto: 'tomato' }),

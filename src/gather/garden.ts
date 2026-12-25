@@ -20,6 +20,7 @@ import { dropFruit, extraGlints } from './wild.ts'
 import { isDark, nightFlowers, nightWithin, opening } from './dusk.ts'
 import { trug } from './trug.ts'
 import { market } from './market.ts'
+import { compost } from './compost.ts'
 import { did, guideSetup } from './guide.ts'
 import { rill, rillModel } from './rill.ts'
 import { interaction } from '../core/interact.ts'
@@ -50,8 +51,10 @@ const say = (p: Plot, all = false): string | null => {
   if (p.id && p.stage === 4) return p.tree ? `Shake the ${TREES[kindOf(p.id)].name}` : `${growOf(p.id)!.form === 'root' ? 'Pull' : 'Pick'} ${p.big ? 'the giant ' : ''}${nm}, ripe`
   if (p.id) return p.wet <= 0.2 ? `Water ${nm}, ${how}` : tendable(p) ? shy(p) ? 'Dust the moon flowers' : `Tend ${nm}, ${how}` : all ? `${nm[0].toUpperCase()}${nm.slice(1)}, ${how}. ${shy(p) ? 'Flowers after dark' : 'Nothing to do'}` : null
   if (!p.tilled) return 'Turn the soil'
-  const s = seeds.pick(p.tree); return s ? `Plant ${ctx.items.get(s).name.toLowerCase()}, ${ctx.inventory.count(s)} left` : seeds.has(p.tree) ? 'Choose what to plant' : p.tree && !all ? null : 'Nothing to plant yet'
+  const s = seedFor(p); return s ? `Plant ${ctx.items.get(s).name.toLowerCase()}, ${ctx.inventory.count(s)} left` : seeds.has(p.tree) ? 'Choose what to plant' : p.tree && !all ? null : 'Nothing to plant yet'
 }
+/** What came out of a square a moment ago. The same key must not put something else in there before you have said so. */
+const was = new Map<Plot, { id: string; t: number }>(), seedFor = (p: Plot) => { const s = seeds.pick(p.tree), w = was.get(p); return s && w && w.id !== kindOf(s) && seeds.said < w.t ? null : s }
 /** Its flowers open only after dark, and it will not set fruit until a moth, or you, has been to see them. */
 const shy = (p: Plot) => p.stage === 2 && !!p.id && kindOf(p.id) === 'moon-melon'; let dark = false
 type Mode = 'till' | 'plant' | 'water' | 'tend' | 'harvest'
@@ -65,7 +68,7 @@ function order(p: Plot, m: Mode) { if (given.has(p) || modeOf(p) !== m) return; 
 /** One press, one square. Holding on goes along whatever you point at next, with the same act and the same seed. */
 function use(p: Plot) {
   const m = modeOf(p); if (!m) { if (!p.pull && p.id) { p.sway = 0.001; dirty = true; sound('rustle', P(p), 1.2, 0.3) } return } if (jobs.length > 1) return
-  if (m === 'plant' && !seeds.pick(p.tree)) { if (seeds.has(p.tree)) seeds.ask(p.tree, () => { run = 0; given.clear(); order(p, 'plant') }); else ctx.ui.toast('Any crop is its own seed. Pick something, keep one back, and put it in here', { kind: 'good' }); return }
+  if (m === 'plant' && !seedFor(p)) { if (seeds.has(p.tree)) seeds.ask(p.tree, () => { run = 0; given.clear(); order(p, 'plant') }, was.get(p)?.id); else ctx.ui.toast('Any crop is its own seed. Pick something, keep one back, and put it in here', { kind: 'good' }); return }
   if (m === 'tend' && !shy(p)) tell('tend', 'Tended plants come up sooner. Twice before harvest, and each gives one more and is likelier to be perfect'); if (m === 'water') tell('water', 'Damp soil grows things. Dry soil only makes them wait')
   run = 0; given.clear(); brush = p.tree ? null : m; order(p, m)
 }
@@ -105,7 +108,7 @@ function doHarvest(p: Plot, first = false) {
 }
 /** After the crop is off: some plants carry on, the rest leave the plot free. */
 function picked(p: Plot) {
-  p.pull = 0; p.care = p.done = 0; p.big = false; if (growOf(p.id!)!.again && !p.odd) { p.stage = 2; p.prog = 0; p.out = baseId(p.id!); p.pop = 0.35 } else { p.id = null; p.prog = 0; p.stage = 0 } p.odd = null; dirty = true
+  p.pull = 0; p.care = p.done = 0; p.big = false; if (growOf(p.id!)!.again && !p.odd) { p.stage = 2; p.prog = 0; p.out = baseId(p.id!); p.pop = 0.35 } else { was.set(p, { id: kindOf(p.id!), t: ctx.time }); p.id = null; p.prog = 0; p.stage = 0 } p.odd = null; dirty = true
 }
 function reveal(p: Plot) { const id = p.out; after(0.5, () => { ctx.ui.toast(`So that is what it was. ${ctx.items.get(id).name}`, { icon: ctx.items.icon(id), kind: 'good' }); sound('discover', P(p), 1.1, 0.6) }); burst('spark', P(p, 0.4), { n: 20, speed: 2, up: 2.6, size: 0.15, life: 0.8, colors: ['#cbb7ff', '#ffffff', ctx.items.get(id).color] }) }
 /** Loosen the soil round it with both paws; it shivers and stands straighter. */
@@ -186,13 +189,15 @@ function hit(ray: THREE.Ray, reach = FAR): Plot | null {
     const t = (p.y - ray.origin.y) / ray.direction.y; if (t > 0 && t < bt && Math.abs(ray.origin.x + ray.direction.x * t - p.x) < 0.55 && Math.abs(ray.origin.z + ray.direction.z * t - p.z) < 0.53) { bt = t; best = p } }
   return best
 }
+/** The last thing done: without a pointer, the next square that wants the same comes before one that wants something else. */
+let habit: Mode | null = null
 function choose() {
   if (seeds.asking) return; const me = ctx.player.position, away = (p: Plot) => Math.hypot(p.x - me.x, p.z - me.z)
   if (view) { if (point.mode === 'mouse' && (point.fresh || ctx.time < view.settled)) { const p = hit(point.ray, 20); if (p?.bed === view.bed) target = p; pointed = true } return }
   // still mouse, still hero: still the same square, whatever the camera does
   if (!point.fresh && target && open(target) && (pointed || target.pull || jobs.length || modeOf(target)) && away(target) < (pointed ? FAR + 0.6 : 2.7)) return
   const p = point.mode === 'none' ? null : hit(point.ray, point.mode === 'centre' ? 2.9 /* past the hero's ears the middle of the view lands on the next bed along: the one in front of you comes first */ : FAR); if (p) { target = p; pointed = true; return } pointed = false; let best: Plot | null = null, bs = -9
-  for (const q of plots) { if (q.tree || !owned[q.bed]) continue; const d = away(q); if (d > 2.15 || brush && (d > 1.65 || modeOf(q) !== brush) || !modeOf(q)) continue; const t = toward(q.x, q.z), v = -d + t * 0.9 - (t < -0.35 ? 1 : 0) + (q === target ? 0.2 : 0); if (v > bs) { bs = v; best = q } }
+  for (const q of plots) { if (q.tree || !owned[q.bed]) continue; const d = away(q); if (d > 2.15 || brush && modeOf(q) !== brush || !modeOf(q)) continue; const t = toward(q.x, q.z), v = -d + t * 0.9 - (t < -0.35 ? 1 : 0) + (q === target ? 0.2 : 0) + (habit && ctx.time < worked + 8 && modeOf(q) === habit ? 1.2 : 0); if (v > bs) { bs = v; best = q } }
   target = best
 }
 
@@ -212,7 +217,7 @@ function work(dt: number) {
   if (modeOf(p) !== j.m || afoot > 4) { jobs.shift(); afoot = 0; return } if (ctx.time < nextAt || busy()) return
   if (!ctx.input.locked && Math.hypot(mv.x, mv.y) > 0.1 && Math.hypot(p.x - ctx.player.position.x, p.z - ctx.player.position.z) > REACH) { jobs.shift(); return } // walked on: leave it
   if (!stepUp(p, dt)) return; jobs.shift(); const first = !run || ctx.time > worked + 0.9, f = P(p); if (j.m !== 'water') { run++; worked = ctx.time } nextAt = ctx.time + (first ? 0.1 : j.m === 'harvest' ? 0.15 : 0.19)
-  if (j.m === 'water') { pour.on = p; pour.t = 0; if (first) pour.next = 0; return }
+  habit = j.m; if (j.m === 'water') { worked = ctx.time; pour.on = p; pour.t = 0; if (first) pour.next = 0; return }
   if (!first && ctx.time > hoe) { hoe = ctx.time + 0.55; ctx.player.act(j.m === 'till' ? 'dig' : j.m === 'plant' ? 'place' : 'pluck', f) } else if (first) hoe = ctx.time + 0.55
   if (j.m === 'till') doTill(p, first); else if (j.m === 'plant') doPlant(p, first); else if (j.m === 'tend') doTend(p, first); else if (p.tree) doShake(p); else doHarvest(p, first)
 }
@@ -244,15 +249,15 @@ function listen() {
 const VERBS: Record<Mode, string> = { harvest: 'Pick all', till: 'Dig all', plant: 'Plant the rest', water: 'Water all', tend: 'Tend all' }, UP = new THREE.Vector3(), RT = new THREE.Vector3()
 /** The whole bed at once, but only when somebody says so. */
 function wholeBed(b: number, m: Mode) {
-  if (m === 'plant' && !seeds.pick(false)) { seeds.ask(false, () => wholeBed(b, m)); return } given.clear(); jobs.length = 0; run = 0; let n = m === 'plant' ? ctx.inventory.count(seeds.pick(false)!) : 99; const me = ctx.player.position
+  if (m === 'plant' && (!seeds.pick(false) || plots.some(q => q.bed === b && modeOf(q) === m && !seedFor(q)))) { seeds.ask(false, () => wholeBed(b, m)); return } given.clear(); jobs.length = 0; run = 0; let n = m === 'plant' ? ctx.inventory.count(seeds.pick(false)!) : 99; const me = ctx.player.position
   for (const p of plots.filter(q => q.bed === b && !q.tree && modeOf(q) === m).sort((a, c) => Math.round((a.z - c.z) * (me.z > BEDS[b][1] ? -10 : 10)) || Math.abs(a.x - me.x) - Math.abs(c.x - me.x))) if (n-- > 0) order(p, m)
 }
 function bar(dt: number) {
   ctx.ui.root.classList.toggle('bed-point', pointed && point.mode === 'mouse' && !!target)
   const b = view ? view.bed : free() || seeds.asking ? besideBed() : -1, tree = !view && target === null && free() ? plots.find(p => p.tree && !p.id && Math.hypot(p.x - ctx.player.position.x, p.z - ctx.player.position.z) < 2) : undefined, bed = b >= 0 ? plots.filter(p => p.bed === b && !p.tree) : [], empty = bed.some(p => !p.id)
   const mine = free() || !!view, pad = padActive(), foot = !mine || b < 0 ? '' : view ? point.finger ? 'Tap a square, or draw along them' : pad ? '<kbd>Stick</kbd> choose, hold <kbd>X</kbd> to go along, <kbd>B</kbd> back' : 'Click a square or draw along them. <kbd>Esc</kbd> or walking goes back' : point.finger ? 'Tap the bed to see it from above' : `<kbd>${pad ? 'LB' : 'R'}</kbd> ${pad ? '' : 'or click: '}the bed from above`
-  const list = view ? (['harvest', 'till', 'plant', 'water', 'tend'] as Mode[]).map(m => ({ m, n: bed.filter(p => modeOf(p) === m).length })).filter(o => o.n > 1 && (o.m !== 'plant' || seeds.has(false))).map(o => ({ label: `${VERBS[o.m]} (${o.n})`, run: () => wholeBed(b, o.m) })) : []
-  if (view) list.push({ label: 'Done', run: leave }); seeds.update(dt, { show: b >= 0 && empty ? 'bed' : tree && (seeds.has(true)) ? 'tree' : null, live: mine && (!!view && empty || !!(target ?? tree) && modeOf((target ?? tree)!) === 'plant'), foot, deeds: list })
+  const list = view ? (['harvest', 'till', 'plant', 'water', 'tend'] as Mode[]).map(m => ({ m, n: bed.filter(p => modeOf(p) === m).length })).map(o => ({ label: o.n ? `${VERBS[o.m]} (${o.n})` : VERBS[o.m], run: () => wholeBed(b, o.m), off: !o.n || o.m === 'plant' && !seeds.has(false) })) : [] as { label: string; run: () => void; off?: boolean }[]
+  if (view) list.push({ label: 'Done', run: leave }); seeds.update(dt, { show: b >= 0 && (empty || !!view) ? 'bed' : tree && (seeds.has(true)) ? 'tree' : null, live: mine && (!!view && empty || !!(target ?? tree) && modeOf((target ?? tree)!) === 'plant'), foot, deeds: list })
 }
 function viewing(dt: number) {
   if (!view) return; const I = ctx.input; if (I.pressed('cancel') && !seeds.asking) { leave(); return } if (ctx.space.id !== 'world' || ctx.ui.openPanel) { leave(); return }
@@ -276,6 +281,12 @@ function stranger(sure = false) {
   const p = l[Math.floor(Math.random() * l.length)], odd = STRANGERS[Math.floor(Math.random() * STRANGERS.length)], id = kindOf(odd); Object.assign(p, { tilled: true, id, out: id, odd, stage: 1, prog: 0, wet: WET, seedPerfect: false, v: Math.floor(Math.random() * 3), care: 0, done: 0, big: false, pop: 0, pull: 0 }); noticed = false; dirty = true; return p
 }
 let noticed = true
+/** One load of compost: the eight plants with the most growing still to do. Each is looked after once more, and gets on faster. */
+function feed(from: THREE.Vector3) {
+  const l = plots.filter(p => open(p) && !p.tree && p.id && p.stage < 4 && !p.pull && !(p.done & 64)).sort((a, b) => a.stage - b.stage || Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z)).slice(0, 8)
+  l.forEach((p, i) => { p.done |= 64; const f = P(p, 0.12), m = new THREE.Vector3(); after(0.35 + i * 0.09, () => tween(0.45, k => { m.lerpVectors(from, f, k); m.y += Math.sin(k * Math.PI) * 1.1; if (Math.random() < 0.7) burst('dust', m, { n: 1, speed: 0.2, up: 0.1, size: 0.14, life: 0.3, colors: ['#5a3c26'] }) }, () => { p.care++; if (!shy(p)) p.prog = Math.min(0.99, p.prog + 0.4); p.sway = 0.001; p.pop = 0.05; dirty = true; sound('plant', f, 0.85 * note(i), 0.6); chipBurst(f, '#4a3020', { n: 6, speed: 1.2, up: 1.6, size: 0.055 }); burst('spark', P(p, 0.3), { n: 4, speed: 0.6, up: 0.9, size: 0.08, life: 0.5, colors: ['#e9f7b8'] }) })) })
+  return l.length
+}
 function ripen(p: Plot) {
   p.big = false; if (p.odd) { p.out = p.odd; return }
   if (HUGE.includes(growOf(p.id!)!.form) && !plots.some(q => q !== p && q.big)) { luck++; if (Math.random() < 0.015 + 0.012 * p.care + 0.004 * luck) { luck = 0; p.big = true; p.out = p.id!; return } }
@@ -467,13 +478,13 @@ export const gardenSystem: System = {
       load: d => { d.owned.forEach((o, i) => { owned[i] = o }); for (let i = 0; i < 6; i++) setBed(i); clock = d.t; seeds.load(d.seeds); told.clear(); d.told?.forEach(k => told.add(k)); luck = d.luck ?? 0; noticed = true; d.plots.forEach((q, i) => { const p = plots[i]; if (!p) return; const ok = !q[1] || growOf(q[1]); Object.assign(p, { tilled: !!q[0], id: ok ? q[1] : null, stage: q[2], prog: q[3], wet: q[4], seedPerfect: !!q[5], out: q[6], v: q[7], care: q[8] ?? 0, done: q[9] ?? 0, big: !!q[10], odd: q[11] && growOf(q[11]) ? q[11] : null, pop: 1, pull: 0 }) }); d.show.forEach((id, i) => { if (slots[i]) setSlot(slots[i], id) }); dirty = true },
     })
     rill.setup(c, plantMat, x => { for (const p of plots) if (byRill(p) && p.wet < WET - 1 && p.x > x - 0.15) { p.wet = WET; p.sway = 0.001; dirty = true; burst('spark', P(p, 0.3), { n: 5, speed: 0.7, up: 1.1, size: 0.09, life: 0.5, colors: ['#d8f4ff', '#ffffff'] }); sound('plant', P(p), 1.4, 0.4) } })
-    setupPoint(c); seeds.setup(c); listen(); mark = makeMark(); W().add(mark); trug.setup(c); market.setup(c); guideSetup(c, plots, b => owned[b]); c.events.on('day', () => { stranger() })
+    setupPoint(c); seeds.setup(c); listen(); mark = makeMark(); W().add(mark); trug.setup(c); market.setup(c); compost.setup(c, feed); guideSetup(c, plots, b => owned[b]); c.events.on('day', () => { stranger() })
     nightFlowers((x, z, r, add) => { for (const p of plots) if (p.id && Math.hypot(p.x - x, p.z - z) < r) { if (shy(p)) add(p.x, p.y + 0.45, p.z, () => { if (p.wet > 0.2) p.prog = Math.min(1, p.prog + 0.08) }); else if (p.stage > 2 && NIGHT.includes(kindOf(p.id))) add(p.x, p.y + 0.6, p.z) } })
     extraGlints.add(() => { for (const p of plots) if (p.id && (p.odd || p.stage === 4 && (p.big || isPerfect(p.out)))) glint.add(p.x, p.y + 0.5, p.z, hash1(p.k), 3) })
   },
   update(c, dt) {
-    tick -= dt; if (tick < 0) { tick = 0.25; grow() } if (c.space.id !== 'world' || Math.hypot(c.player.position.x + 25, c.player.position.z - 67) > 90 && !dirty) { brush = null; jobs.length = 0; pour.on = null; target = null; if (view) leave(); bar(dt); if (c.space.id !== 'world' || !dirty) return }
-    updatePoint(c, dt, !!view); choose(); if (c.input.pressed('rotate') && free() && ctx.time > leftAt) { const b = besideBed(); if (b >= 0) look(b) } else viewing(dt); work(dt); bar(dt); moveMark(dt)
+    updatePoint(c, dt, !!view); tick -= dt; if (tick < 0) { tick = 0.25; grow() } if (c.space.id !== 'world' || Math.hypot(c.player.position.x + 25, c.player.position.z - 67) > 90 && !dirty) { brush = null; jobs.length = 0; pour.on = null; target = null; if (view) leave(); bar(dt); if (c.space.id !== 'world' || !dirty) return }
+    choose(); if (c.input.pressed('rotate') && free() && ctx.time > leftAt) { const b = besideBed(); if (b >= 0) look(b) } else viewing(dt); work(dt); bar(dt); moveMark(dt)
     if (dark !== isDark(c.clock.hour)) { dark = !dark; dirty = true; let i = 0; for (const p of plots) if (p.id && (shy(p) || p.stage > 2 && kindOf(p.id) === 'evening-primrose')) { p.pop = 0.05; if (dark && c.space.id === 'world') { const n = i++; after(0.2 + n * 0.12, () => opening(P(p, 0.4), n)) } } }
     trug.update(dt); rill.update(dt);
     if (!noticed) { const p = plots.find(q => q.odd); if (!p) noticed = true; else if (Math.hypot(p.x - c.player.position.x, p.z - c.player.position.z) < 7) { noticed = true; p.pop = 0; p.sway = 0.001; ringPop(P(p, 0.3), '#cbb7ff', 1.6); sound('grow', P(p), 0.7, 0.8); c.ui.toast('Something has come up by itself. Nobody planted that', { kind: 'good' }) } }

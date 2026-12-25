@@ -4,6 +4,7 @@ import type { ItemDef } from '../core/types.ts'
 import { at, C, coarse, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
 import { loaf, sack, sheaf } from './grain.ts'
 import { moonMelon, primrose } from './dusk.ts'
+import { meadowModels } from './meadowmodels.ts'
 import { cherryItem, honeyItem, teaItem } from './cups.ts'
 import { gemMat, goldMat, hanging, plantMat, plantWindMat } from './materials.ts'
 
@@ -356,6 +357,7 @@ export const CROSSES: { id: string; of: string; mate: string; name: string; desc
 ]
 const FLOWERS: Record<string, (p?: Pal) => B> = { daisy, poppy, lavender, foxglove, bluebell, sunflower, moonbell }
 const BUILD: Record<string, B> = {
+  ...meadowModels({ blossom, disc, stalk, strap, moss }),
   apple, plum, pear, blackberry, strawberry, blueberry, cloudberry, acorn, hazelnut, chestnut, pinecone, chanterelle, porcini, flyagaric, morel, glowcap, waterlily, carrot, pumpkin, tomato, cabbage, 'coffee-cherry': cherryItem, 'tea-leaves': teaItem, honey: honeyItem, 'moon-melon': moonMelon, 'evening-primrose': primrose, wheat: sheaf(false), oats: sheaf(true), flour: sack(false), 'flour-fine': sack(true), bread: loaf(false), 'bread-fine': loaf(true), driftwood, feather, riverstone,
   silver: silverWire, gold: nugget('#e0a128', '#ffe08a', '#8a4f10'), quartz, amber, amethyst, aquamarine, emerald, moonstone, sunopal,
   ...Object.fromEntries(Object.entries(FLOWERS).map(([k, f]) => [k, f()])), ...Object.fromEntries(CROSSES.map(c => [c.id, FLOWERS[c.of](c.pal)])),

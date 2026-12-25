@@ -4,12 +4,15 @@ import { leads, type Spot, type Step } from '../core/leads.ts'
 import { valley } from '../core/valley.ts'
 import { LOAF, HOP } from './bread.ts'
 import { wildSpawns } from './wild.ts'
+import { furn, home } from '../house/home.ts'
 
 type Deed = 'been' | 'pulled' | 'dug' | 'planted' | 'watered' | 'slept' | 'picked' | 'kneaded' | 'baked'
 const deeds = new Set<Deed>()
 /** Something was done for the first time. */
 export function did(d: Deed) { if (!deeds.has(d)) deeds.add(d) }
 interface Bed { x: number; z: number; tilled: boolean; id: string | null; stage: number; wet: number; bed: number; tree: boolean }
+/** Out in the valley the way is to your door, indoors to the bed itself. */
+const bedSpot = (c: Ctx): Spot => { const b = c.space.id === 'house' ? home.items.find(p => furn(p)?.bed) : null; return b ? { x: b.x, z: b.z, space: 'house' } : DOOR }
 const GATE: Spot = { x: -20, z: 67.45 }, DOOR: Spot = { x: -8, z: 66.5 }, spot = (p?: { x: number; z: number }): Spot | null => p ? { x: p.x, z: p.z } : null
 export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => boolean) {
   c.save.slice<{ deeds: Deed[] }>('farm-guide', { save: () => ({ deeds: [...deeds] }), load: d => { deeds.clear(); d.deeds.forEach(q => deeds.add(q)) } })
@@ -18,15 +21,15 @@ export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => b
   const day1 = (): Step[] => {
     const all = beds(), has = (d: Deed) => deeds.has(d), planted = has('planted'), ripe = all.find(p => p.id && p.stage === 4), empty = all.filter(p => p.bed === 1), dug = empty.filter(p => p.tilled || p.id).length, dry = all.find(p => p.id && p.stage < 4 && p.wet <= 0.2)
     if (planted && !dry) did('watered') // rain did it, or the soil was damp already
-    if (all.some(p => Math.hypot(p.x - c.player.position.x, p.z - c.player.position.z) < 5) && c.space.id === 'world') did('been')
+    { const q = c.player.position; if (c.space.id === 'world' && q.x > -32.4 && q.x < -19.2 && q.z > 61 && q.z < 74.5) did('been') }
     const done = has('picked'), slept = done || has('slept')
     return [
       { text: 'Go through the rose arch into your garden', done: done || has('been') || has('pulled') || planted, at: GATE },
       { text: 'Pull a ripe carrot. Any crop is its own seed', done: slept || has('pulled') || planted, at: spot(all.find(p => p.stage === 4 && p.id === 'carrot') ?? ripe) },
-      { text: 'Dig the empty bed: stand beside it and hold the key', done: slept || planted || dug >= 8, count: `${dug} of 8`, at: spot(empty.find(p => !p.tilled) ?? empty[0]) },
+      { text: 'Dig the empty bed: hold the key as you go along it', done: slept || planted || dug >= 4, count: `${Math.min(4, dug)} of 4`, at: spot(empty.find(p => !p.tilled) ?? empty[0]) },
       { text: 'Plant something in the dug soil', done: slept || planted, at: spot(all.find(p => p.tilled && !p.id) ?? empty[0]) },
       { text: 'Water what you planted', done: slept || has('watered'), at: spot(dry ?? empty[0]) },
-      { text: 'Sleep in your bed, and let it grow', done: slept, at: DOOR },
+      { text: 'Sleep in your bed once evening comes, and let it grow', done: slept, at: bedSpot(c) },
       { text: ripe ? 'Pick what has ripened' : dry ? 'Water it once more, it is not ripe yet' : 'Give it a few hours, it is nearly ripe', done, at: spot(ripe ?? dry ?? empty[0]) },
     ]
   }

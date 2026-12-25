@@ -25,3 +25,4 @@
 .gs-end { display: flex; gap: 5px 14px; align-items: center; justify-content: center; flex-wrap: wrap }
 .bed-point .prompt.on { pointer-events: none !important }
 .bed-view .tc-b, .bed-view .menubar, .bed-view .leadline, .bed-view .arrival { opacity: 0; pointer-events: none }
+.bed-view .gs { width: min(860px, calc(100vw - 32px)) } .bed-view .gs-info { min-height: 1.3em } .gs .btn:disabled { opacity: .4 }

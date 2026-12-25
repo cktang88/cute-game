@@ -15,7 +15,7 @@ import { bushFruit, bushModel, stageModel, type Woody } from './plants.ts'
 import { bunch, eyeDist, eyeMoved, grove, hangAt, replant, seedOf, setupOrchard, TREES, treeMatrix, treeShape, type Standing } from './orchard.ts'
 import { after, burst, busy, chipBurst, collect, contact, ease, glint, note, sound, tween } from './fx.ts'
 type Kind = 'item' | 'patch' | 'lily' | 'bush' | 'tree'
-interface Spawn { key: string; id: string; kind: Kind; x: number; y: number; z: number; yaw: number; s: number; v: number; days: number; night: boolean; luck: number; rare: number; back: number; r: number
+export interface Spawn { key: string; id: string; kind: Kind; x: number; y: number; z: number; yaw: number; s: number; v: number; days: number; night: boolean; luck: number; rare: number; back: number; r: number
   /** squash 0..1, wobble */ sq: number; wob: number; amp: number; dir: number; grow: number; fruit?: number[]; it?: Interactable; on: boolean }
 type W = (x: number, z: number, f: number, h: number) => number
 const near = (id: string, r0: number, r1: number) => { const q = poi(id); return (x: number, z: number) => 1 - smooth(r0, r1, Math.hypot(x - q.x, z - q.z)) }
@@ -123,17 +123,18 @@ function place() {
 }
 const pos = (s: Spawn, dy = 0.25) => new THREE.Vector3(s.x, s.y + dy, s.z)
 const plantColors = ['#7fb545', '#a9cf5a', '#5c8f3a']
-function pick(s: Spawn) {
-  if (busy()) return; const p = pos(s), base = ctx.items.get(s.id), patch = s.kind === 'patch', soft = base.category === 'flower' || base.category === 'fruit', pull = s.id === 'carrot'
+function pick(s: Spawn, quick = false) {
+  if (busy() && !quick) return; const p = pos(s), base = ctx.items.get(s.id), patch = s.kind === 'patch', soft = base.category === 'flower' || base.category === 'fruit', pull = s.id === 'carrot'
   tween(0.16, k => { s.sq = ease.out(k); dirty = true })
-  contact(pull ? 'pluck' : base.category === 'material' || base.category === 'nut' ? 'pick' : 'pluck', p, () => {
+  const act = (f: () => void) => quick ? f() : contact(pull ? 'pluck' : base.category === 'material' || base.category === 'nut' ? 'pick' : 'pluck', p, f, 0.42)
+  act(() => {
     s.sq = 0; s.back = ctx.clock.day + s.days; s.on = false; dirty = true; const n = patch ? (s.id === 'strawberry' || s.id === 'tomato' ? 3 : 1) : 1
     sound(base.category === 'mushroom' || pull ? 'pluck' : base.category === 'material' ? 'pick' : 'pluck', p, 0.95 + Math.random() * 0.12, 0.8)
     for (let i = 0; i < n; i++) collect(s.id, pos(s, s.kind === 'item' ? 0.05 : 0.12), { delay: i * 0.08, size: s.kind === 'item' || s.kind === 'lily' ? Math.min(0.75, s.s) : undefined, up: pull ? 1.05 : 0.7 })
     if (s.kind === 'lily') { burst('drop', pos(s, 0.05), { n: 14, speed: 1.6, up: 2.4, size: 0.09, colors: ['#bfe6ea', '#e6f8f8'] }); sound('splash', p, 1.4, 0.4) }
     else if (base.category === 'material') burst('dust', p, { n: 4, speed: 0.8, up: 0.5, size: 0.24, colors: ['#cbbd9a'] })
     else { burst(soft ? 'petal' : 'leaf', p, { n: 6, speed: 1.5, up: 1.8, size: 0.09, life: 0.8, colors: soft ? [base.color, '#a9cf5a', base.color] : plantColors }); chipBurst(pos(s, 0.05), '#6a4a30', { n: pull ? 7 : 3, speed: 1.4, up: 2, size: 0.05 }) }
-  }, 0.42)
+  })
 }
 // ---------------------------------------------------------------- shaking, and fruit that rolls
 interface Drop { id: string; m: THREE.Object3D; v: THREE.Vector3; t: number; r: number; spin: THREE.Vector3; sq: number; still: number }
@@ -172,8 +173,20 @@ function shake(s: Spawn) {
 }
 function makeInteract(s: Spawn): Interactable {
   const nm = ctx.items.get(s.id).name.toLowerCase(), big1 = s.kind === 'tree' || s.kind === 'bush', label = s.kind === 'tree' ? `Shake the ${TREES[s.id].name}` : s.kind === 'bush' ? `Pick ${nm.replace(/y$/, 'ies')}` : `${VERB[s.id] ?? 'Pick'} ${nm}`
-  return { space: 'world', position: pos(s, big1 ? 0.6 : 0.2), radius: s.kind === 'tree' ? s.r * s.s + 1.5 : s.kind === 'bush' ? 1.7 : s.kind === 'lily' ? 2.2 : 1.55, priority: s.kind === 'tree' ? -0.05 : 0, prompt: () => s.on && !s.sq && (big1 ? s.fruit!.some(Boolean) : true) ? label : null, interact: () => big1 ? shake(s) : pick(s) }
+  return { space: 'world', position: pos(s, big1 ? 0.6 : 0.2), get radius() { return aim.s === s && !big1 ? 4 : s.kind === 'tree' ? s.r * s.s + 1.5 : s.kind === 'bush' ? 1.7 : s.kind === 'lily' ? 2.2 : 1.55 }, get priority() { return aim.s === s ? aim.near : s.kind === 'tree' ? -0.05 : 0 }, prompt: () => s.on && !s.sq && (big1 ? s.fruit!.some(Boolean) : true) ? label : null, interact: () => big1 ? shake(s) : aim.use(s, () => pick(s)) }
 }
+/** The find being pointed at, how strongly it asks, and what a press on one does: meadow.ts sets these. */
+export const aim = { s: null as Spawn | null, near: 0, use: (_s: Spawn, pick: () => void) => pick() }
+const REST = new THREE.Vector3()
+function* around(x: number, z: number) { const cx = Math.floor((x + HALF) / CELL), cz = Math.floor((z + HALF) / CELL); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) yield* grid.get((cx + i) * 64 + cz + j) ?? [] }
+/** The find a ray passes closest to, trees and bushes by their middle, as far as each can be reached. */
+export function spawnAlong(ray: THREE.Ray, reach: number): { s: Spawn; t: number } | null {
+  const p = ctx.player.position; let best: { s: Spawn; t: number } | null = null
+  const test = (s: Spawn) => { if (!s.on || s.sq) return; const large = s.kind === 'tree' || s.kind === 'bush', d = Math.hypot(s.x - p.x, s.z - p.z); if (d > (large ? s.r * s.s + 1.5 : reach) || large && !s.fruit!.some(Boolean)) return; REST.set(s.x, s.y + (s.kind === 'tree' ? 1.2 : s.kind === 'bush' ? 0.6 : 0.3 * s.s), s.z); const t = REST.sub(ray.origin).dot(ray.direction); REST.set(s.x, s.y + (s.kind === 'tree' ? 1.2 : s.kind === 'bush' ? 0.6 : 0.3 * s.s), s.z); if (t > 0 && ray.distanceToPoint(REST) < (large ? 0.6 : 0.36) && (!best || t < best.t)) best = { s, t } }
+  for (const s of around(p.x, p.z)) test(s); for (const s of big) test(s); return best
+}
+export function spawnNear(x: number, z: number, r: number, id: string): Spawn | null { let best: Spawn | null = null, bd = r; for (const s of around(x, z)) { const d = Math.hypot(s.x - x, s.z - z); if (s.on && !s.sq && s.id === id && d < bd) { bd = d; best = s } } return best }
+export const pickSpawn = (s: Spawn, quick: boolean) => pick(s, quick)
 function refresh() {
   const p = ctx.player.position, q = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1, R = 50 * q, near = (d: number) => (d < 5.5 * q ? 1 : d < 14 * q ? 2 : 3) as 1 | 2 | 3, casts = q > 0.5 ? 12 : 0, cells = Math.ceil(R / CELL); plants.begin(); woods.begin(); glint.begin(); haloBegin()
   const use = (s: Spawn, d: number, r: number) => { const want = d < r && s.on; if (want && !s.it) ctx.interactables.add(s.it = makeInteract(s)); else if (!want && s.it) { ctx.interactables.delete(s.it); s.it = undefined } }
