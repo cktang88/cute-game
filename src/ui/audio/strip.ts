@@ -5,9 +5,11 @@ import STRIP from './strip.json'
 import { fileUrl } from './stream.ts'
 export type Shot = keyof typeof STRIP.at
 /** What is made of recordings: which, how loud, and what the recipe still adds. Loudness was set against the recipes by measurement (tools/audio.mjs strip). */
-export const FROM: Partial<Record<Sound, { shot: Shot; g: number; synth?: number; /** softened above so many Hz: what is heard a thousand times must not hiss */ lp?: number; rate?: number; vary?: number }>> = {
+export const FROM: Partial<Record<Sound, { shot: Shot; g: number; synth?: number; /** softened above so many Hz: what is heard a thousand times must not hiss */ lp?: number; rate?: number; vary?: number; /** and with it: which, seconds later, how loud */ also?: [Shot, number, number][] }>> = {
   'step-grass': { shot: 'step-grass', g: 0.42, lp: 2600 }, 'step-dirt': { shot: 'step-dirt', g: 0.4, lp: 4200 }, 'step-stone': { shot: 'step-stone', g: 0.33 }, 'step-wood': { shot: 'step-wood', g: 0.45 },
-  splash: { shot: 'splash', g: 0.85 }, dig: { shot: 'dig', g: 1, lp: 6500 }, plant: { shot: 'dig', g: 0.5, synth: 0.5, lp: 5000 }, ting: { shot: 'ting', g: 0.45, lp: 9000 }, cup: { shot: 'cup', g: 0.35, lp: 8000 },
+  splash: { shot: 'splash', g: 0.85 }, dig: { shot: 'dig', g: 1, lp: 6500 }, plant: { shot: 'dig', g: 0.5, synth: 0.5, lp: 5000 }, gust: { shot: 'flap', g: 0.7, synth: 0.8, also: [['flap', 0.34, 0.45]] }, scramble: { shot: 'step-dirt', g: 0.5, lp: 4200, also: [['cloth', 0.05, 0.22], ['step-dirt', 0.17, 0.4], ['leaves', 0.2, 0.2], ['cloth', 0.27, 0.15]] },
+  letter: { shot: 'mailbox', g: 0.5, lp: 6000, vary: 0.02, also: [['paper', 0.72, 0.35], ['paper', 1.05, 0.25]] }, pin: { shot: 'paper', g: 0.25, synth: 1 }, lamp: { shot: 'match', g: 0.4, lp: 8000, synth: 0.6 },
+  ting: { shot: 'ting', g: 0.45, lp: 9000 }, cup: { shot: 'cup', g: 0.35, lp: 8000 },
   /** a church bell of the right size, moved down half a semitone to the valley's D */ bell: { shot: 'bell', g: 1, rate: 293.66 / 301, vary: 0 },
   /** a real one on a real stove; slowed until it holds the C of the tune at home, half a semitone short */ kettle: { shot: 'kettle', g: 0.7, rate: 2033 / 2960, vary: 0 }, coin: { shot: 'coin', g: 0.4, synth: 0.7, lp: 9000 }, rustle: { shot: 'leaves', g: 0.5, lp: 6000 }, pluck: { shot: 'leaves', g: 0.25, synth: 0.85, lp: 6000 },
 }

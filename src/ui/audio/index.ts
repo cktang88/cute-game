@@ -11,8 +11,9 @@ import { Decks } from './stream.ts'
 import { hold } from './held.ts'
 import { FROM, Strip, type Shot } from './strip.ts'
 import { musicDev } from './dev.ts'
-import { babble, PENTA, RECIPES, type Sound } from './sfx.ts'
+import { babble, PENTA, RECIPES, TUNED, type Sound } from './sfx.ts'
 import { listen, Works } from './works.ts'
+import { leads } from '../../core/leads.ts'
 import { valley } from '../../core/valley.ts'
 import { TEST } from '../dom.ts'
 export { NATURE, PIECES, SCENES, type Scene } from './library.ts'
@@ -20,7 +21,7 @@ export { soundAt } from './works.ts'
 const v = new THREE.Vector3(), v2 = new THREE.Vector3(), right = new THREE.Vector3(), falls = poi('falls'), grotto = poi('grotto'), village = poi('village')
 /** Sounds that carry further than their few metres. */
 const FAR: Partial<Record<Sound, number>> = { bell: 80 }
-const GAP: Partial<Record<Sound, number>> = { 'ui-hover': 0.05, collect: 0.045, 'step-grass': 0.08, 'step-dirt': 0.08, 'step-stone': 0.08, 'step-wood': 0.08, coin: 0.05, splash: 0.2, discover: 2 }
+const GAP: Partial<Record<Sound, number>> = { 'ui-hover': 0.05, collect: 0.045, 'step-grass': 0.08, 'step-dirt': 0.08, 'step-stone': 0.08, 'step-wood': 0.08, coin: 0.05, done: 0.6, letter: 3, splash: 0.2, discover: 2 }
 export interface AudioExtra extends AudioApi { update(ctx: Ctx, dt: number): void; collect(at?: THREE.Vector3): void; /** 0..1; the house stream may set it. Default: a fire is lit indoors. */ fire: number; engine: Engine | null; /** which scene's music is heard */ readonly tune: Scene | null; readonly piece: PieceId | null
   /** Developer mode: this piece, now; or one bed alone. null: back to the valley. */ hear(id: PieceId | null): void; solo(b: Bed | null): void; /** one recorded sound, plainly */ shot(s: Shot): void; remix(): void; /** the recordings heard just now, with their level */ beds(): [string, number][] }
 /** How far to move the little bells so that they sit in the scale of what is playing: its own, or the one a fifth up, whichever is nearer. */
@@ -41,8 +42,8 @@ export function makeAudio(ctx: Ctx): AudioExtra {
   const go = (s: Sound, o: Parameters<AudioApi['play']>[1] = {}) => {
     if (!e || !ac || ac.state !== 'running') return; const t = ac.currentTime + 0.005; if (t - (last.get(s) ?? -9) < (GAP[s] ?? 0.025)) return; last.set(s, t)
     const w = o.at ? where(o.at.x, o.at.y, o.at.z, FAR[s]) : { pan: 0, g: 1 }; if (w.g < 0.015) return; const ui = s.startsWith('ui') || s === 'rotate', inside = ctx.space?.id === 'house'
-    const out = e.place(w.pan, (o.volume ?? 1) * w.g, ui ? 0.03 : s === 'discover' ? 0.8 : s === 'bell' ? 0.5 + (1 - w.g) * 0.7 : inside ? 0.3 : 0.12 + (1 - w.g) * 0.3, e.effects, inside || ui ? e.room : e.hall), pitch = o.pitch ?? 1, r = FROM[s]
-    if (!r || !strip.ready) { RECIPES[s](e, t, out, pitch); return } strip.play(r.shot, t, out, r.g, pitch * (r.rate ?? 1), r.vary, r.lp); if (r.synth) RECIPES[s](e, t, e.place(0, r.synth, 0, out), pitch)
+    const out = e.place(w.pan, (o.volume ?? 1) * w.g, ui ? 0.03 : s === 'discover' ? 0.8 : s === 'bell' ? 0.5 + (1 - w.g) * 0.7 : inside ? 0.3 : 0.12 + (1 - w.g) * 0.3, e.effects, inside || ui ? e.room : e.hall), pitch = (o.pitch ?? 1) * (TUNED.has(s) && mus.key !== null ? 2 ** (shiftFor(mus.key) / 12) : 1), r = FROM[s]
+    if (!r || !strip.ready) { RECIPES[s](e, t, out, pitch); return } strip.play(r.shot, t, out, r.g, pitch * (r.rate ?? 1), r.vary, r.lp); r.also?.forEach(([k, d, g]) => strip.play(k, t + d, out, g, pitch, undefined, r.lp ?? 6000)); if (r.synth) RECIPES[s](e, t, e.place(0, r.synth, 0, out), pitch)
     if (s === 'step-grass' && wood > 0.5 && !inside) { if (Math.random() < 0.7) strip.play('leaves', t, out, 0.2 * wood, pitch, undefined, 5000); if (Math.random() < 0.05) strip.play('twig', t + 0.03, out, 0.35) } // a wood has a floor of its own
   }
   const api: AudioExtra = {
@@ -69,5 +70,11 @@ export function makeAudio(ctx: Ctx): AudioExtra {
   }
   // Somebody found: the whole theme, slowly, for the walk home. Otherwise the end of it when something is mended, a breath after the thing itself has been heard; the Long Evening has its own music
   ctx.events.on('valley:mend', ({ id, on }: { id: string; on: boolean }) => { if (on && id !== 'evening') setTimeout(() => { if (!e || ac?.state !== 'running') return; if (id === 'lost') { held = null; mus.force('theme-trio') } else mus.mended() }, 1600) })
+  // guidance (docs/refs/guidance.md): a letter has come, a step is done. Heard here for every lead, so nobody else needs to play them
+  const far = new Map<string, number>(); let post = -1, letterT = 0
+  leads.watch(() => {
+    const l = leads.list(), n = l.filter(x => x.unread).length, title = document.documentElement.classList.contains('at-title'); if (post >= 0 && n > post && !title && ctx.time - letterT > 5) { letterT = ctx.time; go('letter', { volume: 0.8 }) } post = n
+    for (const x of l) { let k = 0; try { for (const s of x.steps?.() ?? []) k += s.done ? 1000 : parseInt(s.count ?? '') || 0 } catch { continue } const was = far.get(x.id); far.set(x.id, k); if (x.state === 'open' && was !== undefined && k > was && !title) setTimeout(() => go('done', { volume: 0.8 }), 450) }
+  })
   musicDev(api); (window as any).__audio = api; return api
 }

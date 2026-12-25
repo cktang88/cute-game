@@ -69,9 +69,14 @@ Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), release
 | fx/strip.mp3, owl | [no. 1763](https://bigsoundbank.com/UPLOAD/ogg/1763.ogg), [no. 1764](https://bigsoundbank.com/UPLOAD/ogg/1764.ogg), [no. 3459](https://bigsoundbank.com/UPLOAD/ogg/3459.ogg), [no. 3460](https://bigsoundbank.com/UPLOAD/ogg/3460.ogg) |
 | fx/strip.mp3, toad | [no. 1053](https://bigsoundbank.com/UPLOAD/ogg/1053.ogg), [no. 1054](https://bigsoundbank.com/UPLOAD/ogg/1054.ogg) |
 | fx/strip.mp3, ting | [no. 0292](https://bigsoundbank.com/UPLOAD/ogg/0292.ogg), [no. 0294](https://bigsoundbank.com/UPLOAD/ogg/0294.ogg) |
+| fx/strip.mp3, flap | [no. 1787](https://bigsoundbank.com/UPLOAD/ogg/1787.ogg), [no. 1788](https://bigsoundbank.com/UPLOAD/ogg/1788.ogg), [no. 1790](https://bigsoundbank.com/UPLOAD/ogg/1790.ogg) |
+| fx/strip.mp3, cloth | [no. 0013](https://bigsoundbank.com/UPLOAD/ogg/0013.ogg), [no. 1104](https://bigsoundbank.com/UPLOAD/ogg/1104.ogg) |
+| fx/strip.mp3, paper | [no. 0785](https://bigsoundbank.com/UPLOAD/ogg/0785.ogg) |
 | fx/strip.mp3, cup | [no. 1190](https://bigsoundbank.com/UPLOAD/ogg/1190.ogg), [no. 1189](https://bigsoundbank.com/UPLOAD/ogg/1189.ogg) |
 | fx/strip.mp3, bell | [no. 0135](https://bigsoundbank.com/UPLOAD/ogg/0135.ogg) |
 | fx/strip.mp3, kettle | [no. 1351](https://bigsoundbank.com/UPLOAD/ogg/1351.ogg) |
+| fx/strip.mp3, mailbox | [no. 1528](https://bigsoundbank.com/UPLOAD/ogg/1528.ogg) |
+| fx/strip.mp3, match | [no. 1271](https://bigsoundbank.com/UPLOAD/ogg/1271.ogg) |
 | fx/strip.mp3, grind | [no. 0834](https://bigsoundbank.com/UPLOAD/ogg/0834.ogg) |
 | fx/strip.mp3, pump | [no. 3047](https://bigsoundbank.com/UPLOAD/ogg/3047.ogg) |
 | fx/strip.mp3, steam | [no. 0805](https://bigsoundbank.com/UPLOAD/ogg/0805.ogg) |

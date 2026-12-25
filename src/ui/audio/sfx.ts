@@ -2,6 +2,8 @@
 import type { Sfx } from '../../core/types.ts'
 import { Engine, mtof, pick, rnd } from './engine.ts'
 export type Sound = Sfx | 'collect'
+/** Written in D; the game moves them to sit with whatever is playing. Puzzles that sing send the music away instead. */
+export const TUNED = new Set<Sound>(['discover', 'solved', 'nearer', 'craft', 'sell', 'grow', 'gem', 'done'])
 export const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
 const WOOD = [[1, 1, 0.11], [2.57, 0.45, 0.06], [4.9, 0.18, 0.03]] as const, STONE = [[1, 1, 0.05], [2.8, 0.6, 0.035], [5.2, 0.35, 0.025]] as const
 const GLASS = [[1, 1, 1.1], [2.01, 0.35, 0.8], [2.76, 0.3, 0.55], [5.4, 0.13, 0.3]] as const, KALIMBA = [[1, 1, 0.7], [2, 0.12, 0.35], [5.8, 0.1, 0.07]] as const, COIN = [[1, 1, 0.24], [1.51, 0.6, 0.2], [2.63, 0.3, 0.1]] as const
@@ -18,9 +20,9 @@ export const RECIPES: Record<Sound, (e: Engine, t: number, o: AudioNode, p: numb
   dig(e, t, o, p) { const k = rnd(0.9, 1.1) * p; e.tone(t, { f: 118 * k, f1: 52, d: 0.13, g: 0.26, out: o }); e.hiss(t, { f: 480 * k, f1: 900, q: 0.6, a: 0.03, d: 0.17, g: 0.26, out: o, colour: 'pink' }); for (let i = 0; i < 9; i++) e.hiss(t + 0.08 + Math.random() ** 1.6 * 0.3, { f: rnd(900, 2800), q: 3, d: 0.02, g: rnd(0.02, 0.07), out: o }) },
   water(e, t, out, p) { const o = e.place(0, 2.4, 0, out); e.hiss(t, { f: 1900 * p, q: 0.5, a: 0.12, hold: 0.35, d: 0.35, g: 0.075, out: o, colour: 'pink' }); for (let i = 0; i < 22; i++) { const f = rnd(600, 1900) * p; e.tone(t + rnd(0.04, 0.8), { f, f1: f * rnd(1.2, 1.7), glide: 0.03, a: 0.003, d: 0.04, g: rnd(0.008, 0.032), out: o }) } },
   plant(e, t, o, p) { RECIPES.dig(e, t, e.place(0, 0.5, 0, o), p * 1.2); e.tone(t + 0.13, { f: 210 * p, f1: 120, d: 0.09, g: 0.2, out: o }); e.tone(t + 0.21, { f: 260 * p, f1: 160, d: 0.08, g: 0.13, out: o }) },
-  grow(e, t, o, p) { [0, 4, 7, 11, 14].forEach((s, i) => e.struck(t + i * 0.075, 330 * p * 2 ** (s / 12), KALIMBA, 0.075, o)); e.tone(t, { f: 150 * p, f1: 420 * p, a: 0.15, d: 0.3, g: 0.055, type: 'triangle', out: o }); leafy(e, t, o, 10, 0.45, 0.04, 2600) },
+  grow(e, t, o, p) { [0, 4, 7, 9, 14].forEach((s, i) => e.struck(t + i * 0.075, 293.7 * p * 2 ** (s / 12), KALIMBA, 0.075, o)); e.tone(t, { f: 150 * p, f1: 420 * p, a: 0.15, d: 0.3, g: 0.055, type: 'triangle', out: o }); leafy(e, t, o, 10, 0.45, 0.04, 2600) },
   mine(e, t, o, p) { const k = rnd(0.93, 1.07) * p; e.struck(t, 940 * k, [[1, 1, 0.16], [1.63, 0.6, 0.1], [2.9, 0.3, 0.05]], 0.085, o); e.tone(t, { f: 190 * k, f1: 95, d: 0.09, g: 0.28, out: o }); e.hiss(t, { f: 2000, q: 0.7, d: 0.045, g: 0.2, out: o, colour: 'pink' }); for (let i = 0; i < 6; i++) e.struck(t + rnd(0.07, 0.36), rnd(1100, 2300), STONE, rnd(0.008, 0.026), o) },
-  gem(e, t, o, p) { const b = pick([659, 740, 784]) * p;[0, 7, 12, 16].forEach((s, i) => e.struck(t + i * 0.065, b * 2 ** (s / 12), GLASS, 0.055 / (1 + i * 0.2), o)); for (let i = 0; i < 8; i++) e.struck(t + 0.2 + Math.random() * 0.7, b * 2 ** ((24 + pick(PENTA)) / 12) * 0.5, [[1, 1, 0.35]], rnd(0.004, 0.012), o) },
+  gem(e, t, o, p) { const b = pick([587.3, 587.3, 440]) * p;[0, 7, 12, 16].forEach((s, i) => e.struck(t + i * 0.065, b * 2 ** (s / 12), GLASS, 0.055 / (1 + i * 0.2), o)); for (let i = 0; i < 8; i++) e.struck(t + 0.2 + Math.random() * 0.7, b * 2 ** ((24 + pick(PENTA)) / 12) * 0.5, [[1, 1, 0.35]], rnd(0.004, 0.012), o) },
   coin(e, t, out, p) { const o = e.place(0, 1.3, 0, out); const f = 1050 * p * rnd(0.97, 1.03); e.struck(t, f, COIN, 0.06, o); e.struck(t + 0.065, f * 1.335, COIN, 0.07, o); e.hiss(t, { f: 2600, q: 2, d: 0.015, g: 0.05, out: o }) },
   'ui-hover'(e, t, o, p) { e.struck(t, 620 * p * rnd(0.98, 1.02), [[1, 1, 0.035], [2.6, 0.2, 0.015]], 0.05, o); e.hiss(t, { f: 1800, q: 1, d: 0.012, g: 0.02, out: o }) },
   'ui-click'(e, t, o, p) { const k = p * rnd(0.97, 1.03); e.struck(t, 430 * k, WOOD, 0.12, o); e.hiss(t, { f: 1500, q: 0.8, d: 0.018, g: 0.09, out: o, colour: 'pink' }) },
@@ -33,7 +35,7 @@ export const RECIPES: Record<Sound, (e: Engine, t: number, o: AudioNode, p: numb
     for (const [m, at, g] of [[38, 0, 0.13], [50, 0.02, 0.08], [57, 0.05, 0.07]] as const) { e.tone(t + at, { f: mtof(m) * p, a: 0.5, hold: 1.2, d: 2.6, g, type: 'triangle', out: o }); e.tone(t + at, { f: mtof(m) * p * 1.003, a: 0.7, hold: 1, d: 2.6, g: g * 0.6, out: o }) }
     ;[[62, 0.35], [69, 0.62], [74, 0.89], [78, 1.3], [81, 1.62], [86, 2.02]].forEach(([m, at], i) => { e.struck(t + at, mtof(m) * p, [[1, 1, 1.9], [2, 0.3, 1.1], [3.01, 0.1, 0.5]], 0.085 - i * 0.006, o) }); e.hiss(t, { f: 700, f1: 2600, q: 0.5, a: 1.2, d: 1.8, g: 0.035, out: o, colour: 'pink' }) },
   craft(e, t, o, p) { [0, 0.13, 0.27].forEach((d, i) => { e.struck(t + d, (780 + i * 60) * p, [[1, 1, 0.12], [2.4, 0.4, 0.06]], 0.06, o); e.tone(t + d, { f: 210 * p, f1: 120, d: 0.06, g: 0.14, out: o }) });[0, 5, 9].forEach((s, i) => e.struck(t + 0.42 + i * 0.07, 587 * p * 2 ** (s / 12), GLASS, 0.05, o)) },
-  sell(e, t, o, p) { RECIPES.coin(e, t, o, p * 0.94); RECIPES.coin(e, t + 0.12, o, p * 1.05); [0, 4, 7].forEach((s, i) => e.struck(t + 0.24 + i * 0.075, 523 * p * 2 ** (s / 12), KALIMBA, 0.07, o)) },
+  sell(e, t, o, p) { RECIPES.coin(e, t, o, p * 0.94); RECIPES.coin(e, t + 0.12, o, p * 1.05); [0, 4, 7].forEach((s, i) => e.struck(t + 0.24 + i * 0.075, 587.3 * p * 2 ** (s / 12), KALIMBA, 0.07, o)) },
   talk(e, t, o, p) { voice(e, t, o, 330 * p * rnd(0.92, 1.1), 0.09, pick(['a', 'o', 'e']), 0.14, 0) },
   rustle(e, t, out, p) { const o = e.place(0, 2.6, 0, out); leafy(e, t, o, 22, 0.45, 0.075, 2700 * p); e.hiss(t, { f: 1300, q: 0.5, a: 0.08, d: 0.35, g: 0.09, out: o, colour: 'pink' }) },
   jump(e, t, out, p) { const o = e.place(0, 1.9, 0, out); e.tone(t, { f: 190 * p, f1: 390 * p, glide: 0.12, a: 0.008, d: 0.12, g: 0.075, out: o }); e.hiss(t, { f: 500, f1: 1300, q: 0.7, a: 0.02, d: 0.12, g: 0.09, out: o, colour: 'pink' }) },
@@ -50,6 +52,13 @@ export const RECIPES: Record<Sound, (e: Engine, t: number, o: AudioNode, p: numb
     whistle(0.55, n * 0.5, n * 0.93, 0.5, 0.3, 0.03, 5); whistle(1.25, n * 0.93, n * 0.976, 1, 0.16, 0.07, 11); whistle(2.5, n * 0.968, n * 0.976, 0.75, 0.16, 0.08, 17); whistle(3.42, n * 0.97, n * 0.6, 0.3, 0.6, 0.055, 9) },
   // The village bell, on the D the valley's tunes come home to: hum, prime, a minor third above it as bells have, fifth, octave, and the clapper. It is far off more often than near.
   bell(e, t, out, p) { const f = 293.66 * p; for (const [r, g, d, a] of [[0.5, 0.075, 7, 0.02], [1, 0.1, 4.6, 0.004], [1.0025, 0.05, 4.2, 0.004], [1.19, 0.055, 3.2, 0.003], [1.5, 0.026, 2.4, 0.003], [2, 0.075, 2, 0.002], [2.52, 0.018, 1.1, 0.002], [3.01, 0.016, 0.8, 0.002], [4.1, 0.008, 0.4, 0.002]]) e.tone(t, { f: f * r, a, d, g, out }); e.hiss(t, { f: 1400, q: 1, d: 0.03, g: 0.05, out, colour: 'pink' }); e.struck(t, 190, WOOD, 0.05, out) },
+  gust(e, t, out, p) { e.hiss(t, { f: 320 * p, f1: 1300 * p, q: 0.6, a: 0.16, hold: 0.12, d: 0.7, g: 0.24, out, colour: 'pink' }); e.hiss(t + 0.05, { type: 'lowpass', f: 160, f1: 420, a: 0.12, hold: 0.1, d: 0.5, g: 0.2, out, colour: 'brown' }) },
+  scramble(e, t, o, p) { for (const [d, g] of [[0, 1], [0.12, 0.7], [0.26, 0.85]]) { e.tone(t + d, { f: 130 * p, f1: 70, d: 0.07, g: 0.11 * g, out: o }); e.hiss(t + d, { f: 900 * p, q: 0.6, a: 0.01, d: 0.1, g: 0.13 * g, out: o, colour: 'pink' }) } },
+  letter(e, t, o, p) { e.struck(t, 520 * p, [[1, 1, 0.12], [2.7, 0.5, 0.07]], 0.07, o); e.struck(t + 0.16, 430 * p, [[1, 1, 0.1], [2.7, 0.5, 0.06]], 0.06, o); for (let i = 0; i < 7; i++) e.hiss(t + 0.4 + rnd(0, 0.35), { f: rnd(2400, 4200), q: 1.2, a: 0.01, d: 0.05, g: 0.04, out: o }) },
+  // The part goes home, and the tune agrees: a fourth, up to the note the valley rests on.
+  done(e, t, o, p) { e.struck(t, 196 * p, WOOD, 0.1, o); e.struck(t + 0.09, 440 * p, KALIMBA, 0.085, o); e.struck(t + 0.24, 587.3 * p, KALIMBA, 0.1, o); e.struck(t + 0.24, 1174.7 * p, GLASS, 0.014, o) },
+  pin(e, t, o, p) { e.struck(t + 0.07, 340 * p, WOOD, 0.13, o); e.hiss(t + 0.07, { f: 1900, q: 0.9, d: 0.02, g: 0.06, out: o }) },
+  lamp(e, t, o, p) { e.hiss(t, { type: 'lowpass', f: 900, f1: 300, a: 0.05, d: 0.35, g: 0.12, out: o, colour: 'pink' }); e.struck(t + 0.3, 880 * p, GLASS, 0.02, o) },
   /** The little bell of a kitchen timer. */
   ting(e, t, o, p) { e.struck(t, 1760 * p, [[1, 1, 0.9], [2.4, 0.3, 0.5], [4.1, 0.1, 0.2]], 0.07, o) },
   cup(e, t, o, p) { e.struck(t, 1350 * p * rnd(0.95, 1.05), [[1, 1, 0.12], [2.3, 0.4, 0.07], [3.9, 0.15, 0.04]], 0.08, o); e.struck(t + 0.05, 1290 * p, [[1, 1, 0.08]], 0.03, o) },
