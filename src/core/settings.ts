@@ -6,6 +6,7 @@ export interface Settings {
   /** 0..1 each */ master: number; music: number; ambience: number; effects: number; voices: number
   /** Camera look speed multiplier, 0.3 .. 2.5 */ sensitivity: number
   /** Flip vertical look */ invertY: boolean
+  /** The camera comes round behind you as you walk: at once, in its own time, or never */ follow: 'firm' | 'gentle' | 'off'
   /** 1 = default. Scales the whole interface. */ textScale: number
   /** No camera drift, shake, springs or big motion. Defaults to the system setting. */ reducedMotion: boolean
   hints: boolean
@@ -13,7 +14,7 @@ export interface Settings {
   /** Developer mode: shows the developer panel and plays in a separate save. Takes effect after a reload. */ dev: boolean
 }
 const KEY = 'mosswick-settings'
-export const DEFAULT_SETTINGS: Settings = { quality: 'auto', master: 0.8, music: 0.7, ambience: 0.8, effects: 0.8, voices: 0.7, sensitivity: 1, invertY: false, textScale: 1, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, hints: true, guide: 'full', dev: false }
+export const DEFAULT_SETTINGS: Settings = { quality: 'auto', master: 0.8, music: 0.7, ambience: 0.8, effects: 0.8, voices: 0.7, sensitivity: 1, invertY: false, follow: 'firm', textScale: 1, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, hints: true, guide: 'full', dev: false }
 let stored: Partial<Settings> = {}; try { stored = JSON.parse(store.get(KEY) ?? '{}') ?? {} } catch { /* unreadable: the defaults will do */ }
 export const settings: Settings = { ...DEFAULT_SETTINGS, ...stored }
 const subs = new Set<(s: Settings) => void>()
