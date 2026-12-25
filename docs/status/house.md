@@ -23,6 +23,11 @@ The four houses came from the owner, typed directly into the house session: "can
 - Things in the house answer only from their own room or its doorway.
 - All house CSS classes start with `house-`.
 
+**Decorating by keyboard** (`steps.ts`, and the keyboard part of `decorate.ts`)
+- Tab goes round the room's pieces, then the buttons. Enter picks up; arrows or WASD move a step (25 cm, 5 cm with Shift; 10 and 2 cm up or down a wall); Q and E turn; PgUp and PgDn change shelf; N takes it to the next room; Enter places; Esc puts it back. C jumps to the catalogue.
+- One line says the piece, whether it fits and why not, and where it is; it is a live region for screen readers. The keys are listed under it. Touching the room with the mouse hands over to the mouse.
+- Two pictures can no longer share one spot on a chimney breast (the mouse allowed it too).
+
 **Cost** at high, all passes. Bramble, nine judged views: 0.75M to 1.59M, seven under 1.2M; over 1.4M: the view from the hall into three rooms. Fernery living room 1.66M and Hollow Oak living room 1.52M looking at the garden. Vase flowers are thinned here because the new garden models are about 16k triangles each.
 
 **Next**, from the last judge
