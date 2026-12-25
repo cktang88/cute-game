@@ -29,7 +29,7 @@ function bake() {
     const sun = smooth(0.32, 0.68, a * 0.75 + b * 0.35 - 0.05), patch = smooth(0.46, 0.74, b), gold = smooth(0.6, 0.82, fbm(x * 0.028 + 77, z * 0.04 + 13, 2)) * (1 - f)
     const wetH = h > 25 && upperRiverDistAt(x, z) < 20 ? h - UPPER_WATER : h - WATER_LEVEL, damp = 1 - smooth(0.8, 4.5, wetH)
     // big soft darks and lights, cooler in the darks, so open ground is never one value
-    const mass = lerp(0.6, 1.1, smooth(0.36, 0.62, fbm(x * 0.04 + 140, z * 0.04 + 61, 3)))
+    const mass = lerp(0.46, 0.98, smooth(0.40, 0.66, fbm(x * 0.04 + 140, z * 0.04 + 61, 3)))
     for (let q = 0; q < 3; q++) {
       let v = lerp(LUSH[q], FRESH[q], sun)
       v = lerp(v, LIME[q], patch * (0.25 + 0.55 * m) * sun)

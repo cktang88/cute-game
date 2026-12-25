@@ -51,7 +51,7 @@ void main(){
     float z0 = lin(textureLod(uDepth, uv, 0.).r) - vZ; touch = z0 * V.y; vec2 off = Nf.xz * vec2(1., -1.) * clamp(z0 * .5, 0., 1.) * min(.055, .5 / max(vZ, 1.) + .008);
     vec2 u2 = clamp(uv + off, .002, .998); float z1 = lin(textureLod(uDepth, u2, 0.).r) - vZ; if (z1 < .03){ u2 = uv; z1 = z0; } len = max(z1, 0.) * dist / vZ; under = textureLod(uScene, u2, 0.).rgb;
   } else under = mix(vec3(.30, .26, .18), vec3(.12, .15, .09), smoothstep(.5, 3., dep)) * (sunE * .8 + sky);
-  vec3 T = exp(-K * len); vec3 body = mix(vec3(.020, .175, .170), vec3(.012, .115, .150), smoothstep(1.5, 6., dep)); float sss = pow(max(dot(-V, uKeyDir), 0.), 3.);
+  vec3 T = exp(-K * len); vec3 body = mix(vec3(.030, .215, .185), vec3(.008, .075, .120), smoothstep(.8, 4.2, dep)); float sss = pow(max(dot(-V, uKeyDir), 0.), 3.);
   body = body * (sky * .95 + sunE * (.42 + .4 * sss) * max(uKeyDir.y + .25, .3)) + vec3(.0, .012, .012) * sunE * dep * .08;
   vec3 col = under * T + body * (1. - T);
   // what it mirrors
