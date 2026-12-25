@@ -1,6 +1,8 @@
 /** Ansel's order book: the slow story (docs/refs/story.md). One step at a time, never urgent, and each checks what has really happened. */
 import * as THREE from 'three'
 import type { CritterRig, Ctx, Interactable } from '../core/types.ts'
+import * as stones from '../explore/places/stone.ts'
+import * as village from '../explore/places/village.ts'
 import { ninthLantern } from '../explore/places/water.ts'
 import { found } from '../explore/state.ts'
 import * as use from '../house/use.ts'
@@ -16,16 +18,17 @@ import { Kit, iron, paper, T } from './kit.ts'
 import { letter } from './opening.ts'
 import { PEOPLE } from './people/index.ts'
 import type { Say } from './people/types.ts'
+import { eveningTest, eveningTick, setupEvening } from './evening.ts'
 import { did, now, person, S, warm } from './state.ts'
-import { orders, specials, speak } from './talk.ts'
+import { orders, reward, specials, speak, talking, wearIt } from './talk.ts'
 import { STALL } from './trade.ts'
 import { slip } from './wants.ts'
 
 /** In the order they are told. Steps are saved by name, so more can be put in between and an old save simply meets them. */
-const STEPS = ['paper', 'key', 'tin', 'osric', 'kettle'] as const
+const STEPS = ['paper', 'key', 'tin', 'osric', 'jade', 'ring', 'white', 'circlet', 'evening', 'kettle'] as const
 type Step = typeof STEPS[number]
 /** Whole days before a step may open, counted from the one before. */
-const REST: Partial<Record<Step, number>> = { kettle: 2 }
+const REST: Partial<Record<Step, number>> = {}
 const T_ = () => S.tale, day = (c: Ctx) => Math.floor(c.clock.day), told = (k: string) => T_().told.includes(k), tell = (k: string) => { if (!told(k)) T_().told.push(k) }
 export const step = (): Step | '' => S.opening < 3 ? '' : STEPS.find(s => !T_().done.includes(s)) ?? ''
 /** The current step, once its morning has come. */
@@ -43,7 +46,12 @@ export function wish(c: Ctx): { text: string; quiet?: boolean } | null {
   if (s === 'key') return r ? { text: 'The jackdaw has had the key. Nest by the path to the bridge, about head height.' } : q('Nest by the path to the bridge, about head height. It will still be there in the morning.')
   if (s === 'tin') return !r ? q('A very small key. I don\'t own anything with a lock that small.') : T_().tin ? { text: `Something is knocking behind the plaster in the ${room(T_().tin as RoomId).name.toLowerCase()}. I would like to know what.` } : { text: 'I would like one more room. Something is knocking behind the plaster.' }
   if (s === 'osric') return r ? { text: 'Something in silver with a moonstone, for the end of the pier.' } : q('Most of the book is about clasps. I have got as far as the clasps.')
-  if (!r) return q(lit(c) ? 'The ninth lantern ought to be lit by now.' : 'Osric says to look at the pier tomorrow, after dark. The ninth one along.')
+  if (s === 'jade') return r ? { text: 'The green stone is inside the hill. I would like to *hear* it.' } : q(lit(c) ? 'The ninth lantern ought to be lit by now.' : 'Osric says to look at the pier tomorrow, after dark. The ninth one along.')
+  if (s === 'ring') return r ? { text: 'A ring in jade, for nobody. I might ask Nettle about that.' } : q('There is a piece of green stone in my pocket, and I keep checking that it has stopped.')
+  if (s === 'white') return r ? { text: 'White lavender. It doesn\'t grow here. I have a garden.' } : q('That is two of them done. There is one page left, and the whole village has signed it.')
+  if (s === 'circlet') return !r ? q('The white lavender is in a jug on the side. I keep going past it.') : c.inventory.count('lavender-white') ? { text: 'A circlet, with the white lavender in it. Somebody ought to see it before Isolde does.' } : { text: 'I had some white lavender and now I haven\'t. There was more where that came from.' }
+  if (s === 'evening') return r ? { text: c.clock.hour >= 18 || c.clock.hour < 1 ? 'The lanterns are lit. Go down to the green.' : 'Go down to the green when the lanterns are lit.' } : q(`${PEOPLE.find(v => v.id === T_().keeper)?.name ?? 'Isolde'} has the circlet. It is a secret, and I have been asked about it four times.`)
+  if (!r) return q('My feet hurt. I might not do very much this morning.')
   return S.ansel ? { text: 'Put the kettle on.' } : { text: 'Dorrit has something for me. I could stand still for once.' }
 }
 
@@ -91,10 +99,13 @@ export function where() {
   let best = 'Glimmer Grotto', n = 0; for (const p of POIS) { const k = seamList.filter(s => s.gem === 'moonstone' && Math.hypot(s.x - p.x, s.z - p.z) < 45).length; if (k > n) { n = k; best = p.name } } return best
 }
 export function openBook(c: Ctx, then = () => {}) {
-  const made = T_().done.includes('osric')
+  const has = (k: Step) => T_().done.includes(k), made = has('osric'), dry = made && (step() !== 'jade' || !!ready(c))
   letter(c, 'orders', 'The order book', ['Most of it is ticked, and beside about half of them the price has been crossed out and a smaller one put in.',
     ['Bettony. Thimble, larger than the last one. *Done.*', 'Wick. The same clasp, but safer. *Done.* Again. *Done.* Again. *Done.*', 'Fennimore. Gold ring, to look inherited. *Done. Not paid. He knows.*', 'Sable. Nothing. She came in to say what time it was.', `Osric. Silver, with a moonstone, and something to hang it by. Will not say what it is for. Paid, in candles. ${made ? '*Done.*' : ''}`],
-    made ? 'The tick beside the last one is in your handwriting.' : 'The last one has no tick. A line runs from the word moonstone to the margin, where he has written *' + where() + '*, and under that, *outside, in the rocks. Bring something to eat.*', 'After that two pages have got wet and stuck together. They might come apart if they were left to dry.'], 'I will catch up in the spring.', 'Close it', then)
+    ...(dry ? [] : ['The last one has no tick. A line runs from the word moonstone to the margin, where he has written *' + where() + '*, and under that, *outside, in the rocks. Bring something to eat.*', 'After that two pages have got wet and stuck together. They might come apart if they were left to dry.']),
+    ...(dry ? ['The two wet pages have come apart. They have dried rather wavy.', [`Nettle. A ring, in jade. For nobody, she says. She said it three times. Paid, in buttons. ${has('ring') ? '*Done.*' : ''}`, `Isolde. A circlet, with something white in it, for the Long Evening. *She is not to be told.* Everybody has paid something. ${has('evening') ? '*Done.*' : ''}`],
+      has('jade') ? 'There is a drawing of the circlet folded into the back.' : 'Beside the ring: *The green stone is in the hill, behind the big crystal. It will not come out for being hit. I sang it the notes, small voice last, and it more or less handed me one.*',
+      'Beside the circlet: *Lavender comes up white sometimes, if it is next to daisies. Not every time. I have tried asking.*'] : [])], 'I will catch up in the spring.', 'Close it', then)
 }
 
 // ---------------------------------------------------------------- something for the end of the pier
@@ -111,10 +122,42 @@ async function hand(c: Ctx, b: Body, id: string, had = false) {
   await speak(c, b, [had ? 'I have a confession. It is about the piece that you gave me. The silver one, with the moonstone.' : 'surprised|Oh.', ...remark(p), 'I must tell you that it is not for wearing. I hope that you will not be hurt.', 'Would you be so good as to look at the pier tomorrow, after dark? The ninth one along. I shall say no more about it. I shall only apologise.'])
 }
 
+// ---------------------------------------------------------------- the wet pages: a ring for nobody, and something for Isolde
+const isRing = (id: string) => { const p = decode(id); return !!p && p.form === 'ring' && p.stones.includes('jade') }
+async function forNobody(c: Ctx, b: Body, id: string) {
+  person('fennimore').gifts.push(id); wearIt(bodies.find(q => q.v.id === 'fennimore')!, id); done(c, 'ring'); warm(b.v.id, 10)
+  if (b.v.id === 'nettle') {
+    did('ring-nettle'); const r = await speak(c, b, ['I never ordered that.', '...', 'It was a Thursday. He\'d got all four cases out on the step, and the good hat on. I thought, if he\'s going, he can have one thing that isn\'t brass.', 'And then he didn\'t go. So what was I supposed to do with it?'], ['Give it to him anyway.', 'You could keep it.'])
+    await speak(c, b, r ? ['It won\'t go over my knuckle. I must have gone and measured a glove.', 'Give it here. I\'ll leave it in with his string. He\'s always round here for string.'] : ['And say what?', '...', 'I\'ll put it in with his string. He\'ll be round by four, he\'s always out of string. I\'m not going to *say* anything.'])
+  } else {
+    did('ring-fennimore'); const r = await speak(c, b, ['Now that, my dear, is a very decent piece of jade. What are we asking?', 'surprised|For me? From whom?', '...', 'No, don\'t tell me. It was paid for in buttons. She gave me buttons for a lamp once, and I had to pretend I collect them. I\'ve got a *jar*.'], ['It was ordered on a Thursday.', 'She says it was for nobody.'])
+    await speak(c, b, r ? ['happy|Well, I\'ve been nobody. I did it for years. I was very good at it.', 'I shan\'t mention it to her. I\'ll just have to do a good deal of pointing.'] : ['I had the door open. I had my hat on, and she came out and asked me if I was planning to block that step all day.', 'happy|I thought she was being rude. I *stayed* because she was being rude.'])
+  }
+}
+/** What each of them says about it, and where they put it until tomorrow. */
+const MIND: Record<string, Say[]> = {
+  tilly: ['It is a good size. She has a big head.', 'I mean that there is a lot in it.', 'I will keep it in the flour. Then I will shake it.'],
+  osric: ['Oh, that will do very well. I beg your pardon, I had already pictured it on.', 'I have often thought that she carries herself as though somebody had just put one there. It will be a relief to see it.', 'I shall keep it in the lantern cupboard, if I may. There is only the one key, and I expect that I shall sit up with it.'],
+  bettony: ['Oh, pet. Is that for the Evening? And where did you get white? I\'ve not seen it white since I was married.', 'We all put in for that, you know. I gave him two jars, and he said one was plenty, and I said well, you can owe me.', 'It can go under the tea towels until tomorrow. She\'ll not look there, she thinks I fold them wrong.'],
+  nettle: ['What\'s it weigh?', 'It wants to sit back a bit. She\'s got ears. People forget, because of the voice.', 'I\'ll mind it. It can go in the tin with the bad beans. I\'ve had that tin six years and nobody\'s ever asked.'],
+  fennimore: ['I am going to be honest with you, my dear, and I should like it remembered. That is better than anything I have on this table.', 'She\'ll say it\'s too much. And then I don\'t suppose she\'ll take it off until Tuesday.', 'Do leave it with me. I\'ve never once sold a thing I was minding.'],
+  dorrit: ['Can\'t stop. Oh. Oh, is that *it*?', 'I did the collecting for that. Ten doors in twenty-six minutes, and every single one of them wanted to know what next door had given.', 'I\'ll keep it in the bag, under the bills. That\'s twice past her gate before tomorrow, and I\'ll have to look normal. What do I normally look like?'],
+  marlow: ['Hm.', 'Bit of white in it. That\'ll show up, after dark.', 'Boathouse is dry. I\'ll put it up on the beam with the good line, and you haven\'t seen me.'],
+  barnaby: ['Is that, um. Is it for Isolde?', 'There\'s a bit up at the Terraces, really early, when the steam\'s got the sun in it. I\'ve never known who to tell about that. It\'s a bit like that.', 'I could look after it. I\'ll get somebody to hold it while I\'m in.'],
+  sable: ['It is not a crown. I say so now, because she will behave as though it were.', 'I contributed. I was told that it was anonymous, and I signed it.', 'The court will hold it until tomorrow. It will be on the high shelf with the wheelbarrow papers, and nobody has asked to see those twice.'],
+  wick: ['Oh, that\'s, can I look at the catch? No, it\'s good. It\'s a good catch.', 'She turned round quickly once, by the bakery, no, sorry, by the clock, and I thought, what if she\'d had something on. I still think about that.', 'I\'ll put it up in the clock. It\'s warm, and there\'s only me goes up there.'],
+}
+async function minded(c: Ctx, b: Body, id: string) {
+  c.inventory.remove('lavender-white', 1); T_().circlet = id; T_().keeper = b.v.id; done(c, 'circlet'); did('circlet'); warm(b.v.id, 6); await speak(c, b, MIND[b.v.id])
+}
+/** The Grotto has sung its phrase: one piece of the green stone, once. */
+export function sung(c: Ctx, at?: THREE.Vector3) { if (ready(c) !== 'jade') return; c.inventory.add('jade', 1, at); done(c, 'jade') }
+
 // ---------------------------------------------------------------- the letter, and the kettle
-const LETTER = (own: boolean) => ['You do not know me. I had your house before you, and I believe I left it in something of a hurry. My sister was ill. She is better now, and extremely rude.',
+const LETTER = (own: boolean, eve = false) => ['You do not know me. I had your house before you, and I believe I left it in something of a hurry. My sister was ill. She is better now, and extremely rude.',
   'I have had eleven letters this season, all from Mosswick, and I must tell you I had to sit down. One of them forgives me. One of them asks my forgiveness. One is a ruling. The miller\'s simply says "Mm," with my name at the top.',
   ...(own ? ['Osric\'s says that you have finished his order. I had his candles for a year, and I never lit one without thinking of it. I enclose what the silver would have cost me, and something over, for the worry.'] : []),
+  ...(eve ? ['Nettle says that hers was for nobody, and that he has not taken it off. As for the third, ten people have written to tell me how Isolde stood. Not one of them says how she danced, so I take it that she did not, and that it was the best part.'] : []),
   'I have read them all several times. I had no idea that anybody was carrying anything about. I would have written. I would have written to every one of them, if I had thought that I was a person somebody might be waiting to hear from.',
   'The note was about the kettle. It whistles flat. I dropped it in the spring, and I never got the dent out, and I thought that whoever came next should know that somebody was sorry about it.',
   'I should leave that between us, if I were you. Or I should not. You live there, and you will know which of them needs it to have been for them.', 'I hear that you have opened the stall. I am so glad. Do the thing where you turn the stone a little toward the door.']
@@ -122,9 +165,9 @@ const stories = () => PEOPLE.filter(v => (S.people[v.id]?.story ?? 0) >= v.story
 /** Dorrit has it when the story gets there; or, if you have left the story alone for a week, when most of the village has told you its half. */
 const post = (c: Ctx) => !S.ansel && (ready(c) === 'kettle' || stories() >= 8 && day(c) - Math.max(T_().day, Math.floor(T_().since)) >= 6)
 function deliver(c: Ctx, b: Body) {
-  const own = T_().done.includes('osric'); return async () => {
+  const own = T_().done.includes('osric'), eve = T_().done.includes('evening'); return async () => {
     await speak(c, b, own ? ['I\'ve got one for you. It\'s from *him*.', 'I\'ve known which town he was in for a year. Then Osric showed me what you\'d made, and I lasted four doors. I told all of them. They\'d all written by supper.', 'I ran it there. I stood on the step while he read them, and I ran this back.', 'I didn\'t read the envelope. I looked at it, and I *did not* read it.'] : ['I\'ve got one for you.', 'I\'ve had it since this morning, and I went round the green twice with it, because I know the handwriting.', 'I didn\'t read the envelope. I looked at it, and I *did not* read it.'])
-    S.ansel = 1; did('letter'); c.ui.close(); setTimeout(() => letter(c, 'ansel', 'Bramble House, Mosswick', LETTER(own), 'Ansel Fenn', 'Fold it up again', () => { c.inventory.petals += 200 }), 500)
+    S.ansel = 1; did('letter'); c.ui.close(); setTimeout(() => letter(c, 'ansel', 'Bramble House, Mosswick', LETTER(own, eve), 'Ansel Fenn', 'Fold it up again', () => { c.inventory.petals += 200 }), 500)
   }
 }
 let guest: { rig: CritterRig & { sit?(on: boolean): void }; b: Body; it: Interactable; said: number } | null = null, knock: Interactable | null = null
@@ -170,13 +213,19 @@ const look = new THREE.Vector3()
 // ----------------------------------------------------------------
 let slow = 0, lamp: boolean | null = null
 export function anselTick(c: Ctx, dt: number) {
-  guestTick(c, dt); if ((slow += dt) < 0.5) return; const d = slow; slow = 0; if (S.opening < 3) return
+  guestTick(c, dt); eveningTick(c, dt, ready(c) === 'evening'); if ((slow += dt) < 0.5) return; const d = slow; slow = 0; if (S.opening < 3) return
   if (slip) slip.visible = under(); if (T_().since < 0) T_().since = now(c); call(c, d); tinTick(c, d)
   if (step() === 'key' && (found.has('nest') || c.inventory.count('ks-key'))) done(c, 'key')
+  if (ready(c) === 'jade') { if (!told('dry') && !c.ui.openPanel && !talking()) { tell('dry'); c.ui.toast('The wet pages of the order book have come apart.') } if (c.inventory.count('jade') || c.inventory.all().some(i => isRing(i.id))) done(c, 'jade') }
+  if (ready(c) === 'ring') { const g = ['nettle', 'fennimore'].find(k => S.people[k]?.gifts.some(isRing)); if (g) { did('ring-' + g); done(c, 'ring') } }
+  if (ready(c) === 'white') { did('third'); if (c.inventory.count('lavender-white')) { done(c, 'white'); reward(c, null, { form: 'circlet' }) } }
+  if (ready(c) === 'circlet') { const g = S.people.isolde?.gifts.find(k => decode(k)?.form === 'circlet'); if (g) { T_().circlet = g; T_().keeper = ''; done(c, 'circlet') } }
   const on = lit(c); if (on) tell('lit'); if (on !== lamp) { lamp = on; ninthLantern(on) }
 }
 export function setupAnsel(c: Ctx) {
   registry.registerWish(() => wish(c))
+  setupEvening(c, () => { did('evening'); done(c, 'evening') }, on => { (village as unknown as { eveningLights?: (on: boolean) => void }).eveningLights?.(on) })
+  ;(stones as unknown as { onPhrase?: (f: (at: { x: number; y: number; z: number }) => void) => void }).onPhrase?.(p => sung(c, new THREE.Vector3(p.x, p.y, p.z)))
   use.onKettle(() => whistle(c))
   c.events.on('house:expand', d => { if (step() === 'tin' && room(d.room as RoomId).cost > 0) T_().tin = d.room })
   registry.registerItemAction({ id: 'read-orders', label: 'Read', icon: 'journal', main: true, when: d => d.id === 'keepsake_book', run: () => { c.ui.close(); setTimeout(() => openBook(c), 60) } })
@@ -185,6 +234,8 @@ export function setupAnsel(c: Ctx) {
     tell('bettony'); tell('paper'); hush('bettony'); await speak(ctx, b, ['There\'s a bit of paper on that board with your house on it, pet. Under the others.', 'It\'s been there since the spring. Did anybody take it down? They did not. Did anybody read it? I couldn\'t say, pet.', 'It\'s his writing.'])
   } : null)
   specials.push((ctx, b) => { const id = b.v.id === 'osric' && ready(ctx) === 'osric' ? [...person('osric').gifts].reverse().find(g => fits(decode(g))) : undefined; return id ? () => hand(ctx, b, id, true) : null })
+  orders.push((ctx, b) => (b.v.id === 'nettle' || b.v.id === 'fennimore') && ready(ctx) === 'ring' ? { label: b.v.id === 'nettle' ? 'This was on order, I think.' : 'Somebody ordered this for you.', fits: isRing, take: id => forNobody(ctx, b, id) } : null)
+  orders.push((ctx, b) => b.v.id !== 'isolde' && ready(ctx) === 'circlet' && ctx.inventory.count('lavender-white') ? { label: 'What do you think? It\'s for Isolde.', fits: id => decode(id)?.form === 'circlet', take: id => minded(ctx, b, id) } : null)
   orders.push((ctx, b) => b.v.id === 'osric' && ready(ctx) === 'osric' ? { label: 'This was on order, I think.', fits: id => fits(decode(id)), take: id => hand(ctx, b, id) } : null)
 }
-export const anselTest = { where, step, ready, wish, done, lift, whistle, welcome, lit, under, post, corner, state: () => ({ guest: !!guest, knock: !!knock, tin: tin && tin.g.position.toArray() }) }
+export const anselTest = { where, sung, evening: eveningTest, step, ready, wish, done, lift, whistle, welcome, lit, under, post, corner, state: () => ({ guest: !!guest, knock: !!knock, tin: tin && tin.g.position.toArray() }) }
