@@ -39,7 +39,7 @@ float hAt(ivec2 p){ return texelFetch(uHeight, clamp(p, ivec2(0), ivec2(${GRID -
 float headroom(vec3 p){ vec3 a = uEye, b = uPlayer.xyz; vec2 d = b.xz-a.xz; float L = dot(d,d), e = distance(p.xz,a.xz), cap = max(a.y-p.y-.55, .11) + max(0.,e-1.1)*.55;
   if (L < 200. && L > .5) { float t = dot(p.xz-a.xz,d)/L, h = distance(p.xz,a.xz+d*t), line = max(mix(a.y,b.y+.12,clamp(t,0.,1.))-p.y, .07);
     cap = min(cap, line + 3.*smoothstep(.4,1.15,h) + 3.*smoothstep(-.15,.25,(t-1.)*sqrt(L)) + 3.*smoothstep(0.,.3,-t*sqrt(L))); }
-  return cap; }
+  return min(cap, .5 + 2.5*smoothstep(1.1,3.4,distance(p.xz,b.xz))); }
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 vec3 gN; vec3 bladePos(){
   float side = position.y >= 3.9 ? 0. : position.y >= 1.9 ? 1. : -1., t = position.y - (side == 0. ? 4. : side > 0. ? 2. : 0.); t = clamp(t,0.,1.);

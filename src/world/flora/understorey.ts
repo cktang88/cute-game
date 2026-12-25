@@ -9,7 +9,7 @@ const ribbon = (x: number, z: number, seed: number, f: number, w: number) => 1 -
 export function plantBags(density: number): Map<PlantId, Bag> {
   const F = fields(), r = rng(777), bags = new Map<PlantId, Bag>(), st = theStand(), bag = (k: PlantId) => { let b = bags.get(k); if (!b) bags.set(k, b = new Bag()); return b }
   const jit = (v: number, w = 0): RGB => { const a = 1 + (r() - 0.5) * v; return [a * (1 + w), a, a * (1 - w)] }
-  const grad = (x: number, z: number, e: number) => onSlope((heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)), FLAT = /^(pebbles|leaves|petals|clover|dock|twigs|cones|needles|husks|rock|stone|log|stump)/
+  const grad = (x: number, z: number, e: number) => onSlope((heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)), FLAT = /^(pebbles|leaves|petals|clover|moss|dock|twigs|cones|needles|husks|rock|stone|log|stump)/
   const put = (k: PlantId, x: number, z: number, s: number, t: RGB = jit(0.24), dy = 0, lean = 0.12) => bag(k).add(x, heightAt(x, z) + dy, z, s, r() * 6.283, t, FLAT.test(k) ? grad(x, z, 0.8) : r() * lean, r())
   const openHome = (x: number, z: number) => Math.hypot(x + 8, z - 62) < 25
   const flats = POIS.filter(p => p.flatR !== undefined && p.id !== 'home')
@@ -32,6 +32,7 @@ export function plantBags(density: number): Map<PlantId, Bag> {
       at((hush * 0.16 + hollow * 0.12) * smooth(0.4, 0.6, patch2 * 0.5 + w * 0.5), (x, z) => put('glowcap', x, z, 0.8 + r() * 1.1, jit(0.2), 0, 0.1))
       at(f * (0.28 + 0.4 * smooth(0.4, 0.6, patch2)), (x, z) => { const v = r(); put(v < 0.45 ? 'clover' : v < 0.75 ? 'dock0' : v < 0.9 ? 'pebbles' : 'strap', x, z, 0.55 + r() * 0.6, jit(0.25)) }, 1.6)
       at(f * 0.05 * smooth(0.45, 0.7, w) + hush * 0.13 * smooth(0.5, 0.72, noise(cx * 0.2 + 3, cz * 0.2)) + (wd > 0.6 && wd < 7 ? 0.09 : 0), (x, z) => put(r() < 0.6 ? 'broad0' : 'broad1', x, z, 0.8 + r() * 0.8, jit(0.18)), 1.9)
+      at(f * (0.12 + 0.5 * smooth(0.42, 0.66, w)) + hush * 0.3, (x, z) => put(r() < 0.5 ? 'moss0' : 'moss1', x, z, 0.65 + r() * r() * 1.1, jit(0.22), 0, 0), 1.35)
       // woodland flowers
       const bb = f * smooth(0.5, 0.62, fbm(cx * 0.035 + 9, cz * 0.035 + 21, 2)) * (1 - hollow) * (1 - north * 0.6) + hush * smooth(0.44, 0.56, patch2) * 0.9
       at(bb * bb * 3.2 * (0.35 + noise(cx * 0.31, cz * 0.31)), (x, z) => { const v = r(); put('bluebell', x, z, 0.62 + r() * 0.75, [0.92 + v * 0.2, 0.95, 1.1]) })
