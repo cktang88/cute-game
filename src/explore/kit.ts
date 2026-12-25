@@ -143,6 +143,8 @@ export class Batch {
     for (let i = 0; i < q.length; i += 3) {
       v.set(t.p[i], t.p[i + 1], t.p[i + 2]); const g = 1 + amp * (n3(v.x * f + sd, v.y * f, v.z * f) + .4 * n3(v.x * f * 2.7 + sd, v.y * f * 2.7, v.z * f * 2.7)); v.multiplyScalar(g)
       let d1 = -9, d2 = -9; for (const c of pl) { const d0 = v.x * c[0] + v.y * c[1] + v.z * c[2] - c[3]; if (d0 > d1) { d2 = d1; d1 = d0 } else if (d0 > d2) d2 = d0 } if (pl.length) ed[i / 3] = d2 > -.02 ? .34 * Math.exp(-(d1 - d2) * 16) : d1 > 0 ? -.1 : .04; for (const c of pl) { const d = v.x * c[0] + v.y * c[1] + v.z * c[2] - c[3]; if (d > 0) { v.x -= c[0] * d * .93; v.y -= c[1] * d * .93; v.z -= c[2] * d * .93 } }
+      // boulders weather along their bedding: ledges that step back, and a few cracks across them
+      if (pl.length > 9) { const u = (v.y + v.x * .22 + v.z * .13) * 2.6 + sd + .5 * n3(v.x * 1.1, v.z * 1.1 + sd, 3), fr = u - Math.floor(u), le = fr < .22 ? 1 - fr / .22 : 0, cr = Math.max(0, 1 - Math.abs(n3(v.x * 1.5 + sd, v.y * .7, v.z * 1.5)) * 11), k = 1 - .075 * le - .07 * cr * cr + .03 * n3(v.x * 6, v.y * 6 + sd, v.z * 6); v.x *= k; v.z *= k; v.y *= 1 - .05 * cr * cr; ed[i / 3] -= .22 * le + .3 * cr }
       v.set(v.x * rx, v.y * ry, v.z * rz); o.fn?.(v); q[i] = v.x * ca + v.z * sa; q[i + 1] = v.y; q[i + 2] = -v.x * sa + v.z * ca
     }
     for (let i = 0; i < t.i.length; i += 3) { const [a, b, c] = [t.i[i] * 3, t.i[i + 1] * 3, t.i[i + 2] * 3], ux = q[b] - q[a], uy = q[b + 1] - q[a + 1], uz = q[b + 2] - q[a + 2], vx = q[c] - q[a], vy = q[c + 1] - q[a + 1], vz = q[c + 2] - q[a + 2], X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx; for (const e of [a, b, c]) { n[e] += X; n[e + 1] += Y; n[e + 2] += Z } }
