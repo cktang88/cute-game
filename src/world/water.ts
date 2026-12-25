@@ -51,7 +51,7 @@ void main(){
     float z0 = lin(textureLod(uDepth, uv, 0.).r) - vZ; touch = z0 * V.y; vec2 off = Nf.xz * vec2(1., -1.) * clamp(z0 * .5, 0., 1.) * min(.055, .5 / max(vZ, 1.) + .008);
     vec2 u2 = clamp(uv + off, .002, .998); float z1 = lin(textureLod(uDepth, u2, 0.).r) - vZ; if (z1 < .03){ u2 = uv; z1 = z0; } len = max(z1, 0.) * dist / vZ; under = textureLod(uScene, u2, 0.).rgb;
   } else under = mix(vec3(.30, .26, .18), vec3(.12, .15, .09), smoothstep(.5, 3., dep)) * (sunE * .8 + sky);
-  vec3 T = exp(-K * len); vec3 body = mix(vec3(.030, .215, .185), vec3(.008, .075, .120), smoothstep(.8, 4.2, dep)); float sss = pow(max(dot(-V, uKeyDir), 0.), 3.);
+  vec3 T = exp(-K * len); vec3 body = mix(vec3(.030, .215, .185), vec3(.008, .075, .120), smoothstep(.8, 4.2, dep)); body = mix(body, body.ggg * vec3(.72, .95, 1.), LEVEL < 1. ? .6 * exp(-fall * .05) : 0.); float sss = pow(max(dot(-V, uKeyDir), 0.), 3.);
   body = body * (sky * .95 + sunE * (.42 + .4 * sss) * max(uKeyDir.y + .25, .3)) + vec3(.0, .012, .012) * sunE * dep * .08;
   vec3 col = under * T + body * (1. - T);
   // what it mirrors
@@ -65,7 +65,7 @@ void main(){
   vec4 f1 = flowing(p, fl * 1.2 + vec2(.05, .02), .21, 6.), f2 = flowing(p, fl * 1.2 - vec2(.04, .03), .47, 4.); float lace = f1.w * .6 + f2.w * .55, ns = f1.z;
   float sd = min(dep, touch * 1.3 + .22 * smoothstep(.8, 1.5, dep)), br = .05 * sin(uTime * .8 + p.x * .3 + p.y * .23); float edge = smoothstep(.30 + br, .03, sd + (ns - .5) * .62 + .05); float band = smoothstep(.05, .0, abs(sd - .48 - br * 2. - (ns - .5) * .7)) * .55;
   float fo = edge * (.45 + .75 * lace) + band * lace; fo += smoothstep(.62, 1.25, lace + ns * .5) * smoothstep(.5, 2.2, sp) * .55 * smoothstep(1.6, .3, dep + (ns - .5)); fo += rf * .22;
-  if (LEVEL < 1.) fo += exp(-fall * .20) * (.55 + 1.3 * lace) + exp(-fall * .075) * smoothstep(.42, .9, lace) * .8; else fo += vFlow.z * (.4 + lace);
+  if (LEVEL < 1.) fo += exp(-fall * .20) * (.55 + 1.3 * lace) + exp(-fall * .13) * smoothstep(.50, .70, W((p - uFallsAt.xz) * .045 / (1. + fall * .02) - normalize(p - uFallsAt.xz + 1e-3) * uTime * .035).z + (ns - .5) * .5) * .7; else fo += vFlow.z * (.4 + lace);
   fo = clamp(fo, 0., 1.) * smoothstep(-.02, .03, dep); col = mix(col, vec3(.80, .86, .88) * (sky * .95 + sunE * max(uKeyDir.y * .8 + .12, .16)), fo * .9);
   gl_FragColor = vec4(applyAir(col, cameraPosition, vP), uCopyOn > .5 ? 1. : max(clamp(1. - exp(-dep * 1.6), 0., 1.), fo));
 }`
