@@ -1,0 +1,9 @@
+/* What one frame of a close-up costs beside one frame of the valley: node tools/closeup.mjs [cup,bar,bowl,dough,tart] [medium] . Software drawing here: compare the numbers with each other, never with a real card. */
+import { open } from './lib.mjs'
+const which = (process.argv[2] ?? 'cup').split(','), g = await open({ w: 1000, h: 640, q: process.argv[3] ?? 'medium' }), run = (f, a) => g.page.evaluate(f, a), say = (n, v) => console.log(String(n).padEnd(34), v)
+await run(() => { const c = __game.ctx; c.player.teleport(92, 116, 0); __game.step(1); window.__wait = r => { const q = r.getContext(); q.readPixels(0, 0, 1, 1, q.RGBA, q.UNSIGNED_BYTE, new Uint8Array(4)) }; window.__time = (r, f) => { f(); __wait(r); const t = performance.now(); f(); __wait(r); return Math.round(performance.now() - t) } })
+say('valley, ms', await run(() => __time(__game.ctx.renderer, () => __game.render())))
+await run(async () => { window.__C = (await import('/src/cafe/counter.ts')).openCounter(__game.ctx, 'x', () => {}); window.__lens = (await import('/src/cafe/cup/lens.ts')).lens })
+for (const k of which) for (const pr of [2, 1.5, 1]) say(`${k} at ${pr}, ms`, await run(([k, pr]) => { const s = __C[k], r = __C.cup.r, w = 900, h = 600; if (k === 'cup') { s.begin(1, 0); s.frame(w, h) } r.setPixelRatio(pr); r.setSize(w, h, false); return __time(r, () => __lens.shoot(r, s.s, s.cam, __game.ctx.player.position.clone().set(0, 0.8, 0), 0.028, 0.14)) }, [k, pr]))
+say('valley still drawn, of 100 frames', await run(async () => { const { covered } = await import('/src/core/crisp.ts'), c = __game.ctx; let n = 0; for (let i = 0; i < 100; i++) n += +!covered(c.ui.openPanel, 16); __C.close(); return n + ' (the first 0.6 s); after closing: ' + (covered(c.ui.openPanel, 16) ? 'HELD, wrong' : 'drawn again') }))
+console.log(g.logs.filter(l => /^(error|pageerror)/.test(l)).slice(0, 3)); await g.close()

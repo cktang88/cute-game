@@ -6,6 +6,8 @@ import { POIS, riverDistAt } from '../world/layout.ts'
 import { anyMended, mendedPage } from './mended.ts'
 import { hasBook, ordersPage } from './orders.ts'
 import { lettersPage, unread } from './letters.ts'
+import { fishPage, hasFish } from './fishpage.ts'
+import { songPage } from './songpage.ts'
 import { leads } from '../core/leads.ts'
 import { btn, cap, el, esc, partOfDay, word, dated } from './dom.ts'
 import { uiIcon } from './icons.ts'
@@ -42,7 +44,7 @@ const spot = () => ctx.space.id === 'house' ? { x: POIS[0].x, z: POIS[0].z } : {
 const stamp = () => ({ d: ctx.clock.day, h: +ctx.clock.hour.toFixed(1) })
 const when = (s: { d: number; h: number }) => `${dated(s.d)}, ${partOfDay(s.h)}`
 const PLANTS: ItemCategory[] = ['flower', 'mushroom', 'fruit', 'nut', 'crop'], ROCKS: ItemCategory[] = ['gem', 'material'], THINGS: ItemCategory[] = ['keepsake', 'jewelry']
-const CATN: Record<string, string> = { flower: 'Flowers', mushroom: 'Fungi', fruit: 'Fruit', nut: 'Nuts and cones', crop: 'From the garden', gem: 'Stones that shine', material: 'Stones and oddments', keepsake: 'Keepsakes', jewelry: 'Made at the bench', furniture: 'Furniture', decor: 'Decoration', seed: 'Seeds' }
+const CATN: Record<string, string> = { flower: 'Flowers', mushroom: 'Fungi', fruit: 'Fruit', nut: 'Nuts and cones', baked: 'Baked', crop: 'From the garden', gem: 'Stones that shine', material: 'Stones and oddments', keepsake: 'Keepsakes', jewelry: 'Made at the bench', furniture: 'Furniture', decor: 'Decoration', seed: 'Seeds' }
 export const catName = (c: string) => CATN[c] ?? cap(c)
 export const latin = (id: string) => FIELD[plain(id)]?.[0]
 
@@ -81,16 +83,16 @@ export const journal = {
 }
 function checkGoals() { if (!data) return; for (const g of data.goals) if (g.k && !g.done) { const i = IDEAS.find(x => x.k === g.k); if (i && i.now() >= i.of) { g.done = ctx.clock.day; ctx.ui.toast(`${g.t}. Done, then.`, { kind: 'good', icon: 'goal' }) } } }
 
-const TABS: [string, string, string][] = [['letters', 'Letters', 'letter'], ['plants', 'Herbarium', 'flower'], ['rocks', 'Minerals', 'gem'], ['places', 'Places', 'pin'], ['people', 'Neighbours', 'person'], ['things', 'Keepsakes', 'keepsake'], ['mended', 'Mended', 'mend'], ['orders', 'Orders', 'orders'], ['goals', 'Intentions', 'goal']]
-const HEAD: Record<string, string> = { letters: 'What people have asked', plants: 'Things that grow', rocks: 'Things underfoot', places: 'The valley, collected', people: 'The neighbours', mended: 'What works again', orders: 'Ansel’s order book', things: 'Kept for no reason', goals: 'Things I mean to do' }
+const TABS: [string, string, string][] = [['letters', 'Letters', 'letter'], ['plants', 'Herbarium', 'flower'], ['rocks', 'Minerals', 'gem'], ['fish', 'Fish', 'fish'], ['places', 'Places', 'pin'], ['people', 'Neighbours', 'person'], ['things', 'Keepsakes', 'keepsake'], ['mended', 'Mended', 'mend'], ['orders', 'Orders', 'orders'], ['songs', 'Songbook', 'sound'], ['goals', 'Intentions', 'goal']]
+const HEAD: Record<string, string> = { letters: 'What people have asked', fish: 'What came up', songs: 'What was playing', plants: 'Things that grow', rocks: 'Things underfoot', places: 'The valley, collected', people: 'The neighbours', mended: 'What works again', orders: 'Ansel’s order book', things: 'Kept for no reason', goals: 'Things I mean to do' }
 function draw(root: HTMLElement) {
   const y = root.querySelector('.scroll')?.scrollTop ?? 0; root.innerHTML = ''
   const tabs = el('div', 'tabs'); tabs.setAttribute('role', 'tablist')
-  const closed = (k: string) => k === 'mended' && !anyMended() || k === 'orders' && !hasBook(); if (closed(tab)) tab = 'goals'
+  const closed = (k: string) => k === 'mended' && !anyMended() || k === 'orders' && !hasBook() || k === 'fish' && !hasFish(); if (closed(tab)) tab = 'goals'
   for (const [k, n, i] of TABS) { if (closed(k)) continue; const b = btn(uiIcon(i) + `<span>${n}</span>`, () => { ctx.audio.play('ui-click'); tab = k; pick = ''; draw(root); root.querySelector<HTMLElement>('[aria-selected=true]')?.focus() }, ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-label', n); b.dataset.tip = n; b.setAttribute('aria-selected', String(k === tab)); if (k === tab) b.dataset.focus = ''; tabs.append(b) }
   const page = el('div', 'split book'); root.append(el('header', 'band ' + tab, `${bandArt(tab)}<h2>${HEAD[tab]}</h2>`), tabs, page)
   if (tab === 'plants') specimens(page, root, PLANTS); else if (tab === 'rocks') specimens(page, root, ROCKS); else if (tab === 'things') specimens(page, root, THINGS)
-  else if (tab === 'places') places(page, root); else if (tab === 'people') folk(page, root); else if (tab === 'mended') mendedPage(ctx, page, pick, w => { pick = w; draw(root); root.querySelector<HTMLElement>('.stamp.on')?.focus() }); else if (tab === 'orders') ordersPage(ctx, page); else if (tab === 'letters') lettersPage(ctx, page, pick, id => { pick = id; draw(root); root.querySelector<HTMLElement>('.env.on')?.focus() }); else goals(page, root)
+  else if (tab === 'places') places(page, root); else if (tab === 'people') folk(page, root); else if (tab === 'mended') mendedPage(ctx, page, pick, w => { pick = w; draw(root); root.querySelector<HTMLElement>('.stamp.on')?.focus() }); else if (tab === 'orders') ordersPage(ctx, page); else if (tab === 'songs') songPage(ctx, page); else if (tab === 'fish') fishPage(ctx, page, pick, id => { pick = id; draw(root); root.querySelector<HTMLElement>('.swims.on')?.focus() }); else if (tab === 'letters') lettersPage(ctx, page, pick, id => { pick = id; draw(root); root.querySelector<HTMLElement>('.env.on')?.focus() }); else goals(page, root)
   const s = root.querySelector('.scroll'); if (s) s.scrollTop = y
 }
 function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {

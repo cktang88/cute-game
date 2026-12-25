@@ -1,5 +1,6 @@
 /** Everything that floats over the world: prompt, pickups, petals, clock, menu bar, toasts, hints, banner. */
 import { weekday } from '../core/week.ts'
+import { homeward } from './homeward.ts'
 import { store } from '../core/store.ts'
 import * as THREE from 'three'
 import type { Ctx, UiApi } from '../core/types.ts'
@@ -87,7 +88,8 @@ export class Hud {
     // two that are only any use at one moment, so they go ahead of the rest and need no pause before them
     const up = c.player.state === 'glide', key = touch ? 'the arrow' : K('Space', 'A'), now: typeof list = [
       ['umbrella', `Jump, then hold ${key}: umbrella`, up, !up && (this.hintOn === 'umbrella' || this.atEdge(dt))],
-      ['gust', `${touch ? 'The wind button' : K('Shift', 'RB')}: a warm gust`, up && c.player.gusts !== undefined && c.player.gusts < this.gusts, up && !!c.player.gusts]]
+      ['gust', `${touch ? 'The wind button' : K('Shift', 'RB')}: a warm gust`, up && c.player.gusts !== undefined && c.player.gusts < this.gusts, up && !!c.player.gusts],
+      ['home', `Hold ${touch ? 'the house button' : K('B', 'LB')} to go home`, homeward.used, !up && homeward.far > 120 && (c.clock.hour >= 15 || c.inventory.all().length > 40)]]
     this.gusts = up ? c.player.gusts ?? 0 : 0
     for (const h of [...list, ...now]) if (h[2]) this.markUsed(h[0])
     const at = now.find(h => h[3] && !this.used.has(h[0])); if (at && this.hintOn !== at[0]) { this.hintOn = at[0]; this.hintT = 9 }

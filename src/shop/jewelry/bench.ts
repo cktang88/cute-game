@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { crisp } from '../../core/crisp.ts'
 import type { Ctx } from '../../core/types.ts'
 import { lazyIcon } from '../../ui/journal.ts'
 import { uiIcon } from '../../ui/icons.ts'
@@ -39,7 +40,7 @@ class Stage {
   clear() { this.arm.visible = false; this.spin.clear(); this.piece = null; this.pts = [] }
   sparks(n: number) { const p = this.dust.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < 60; i++) if (i < n) { const a = Math.random() * TAU; p.setXYZ(i, 0, 0.62 + (Math.random() - 0.5) * 0.12, 0.42); this.dv.set([Math.cos(a) * 0.9 * Math.random(), 0.5 + Math.random() * 1.3, 0.5 + Math.random() * 0.9], i * 3) } p.needsUpdate = true }
   draw(dt: number, w: number, hh: number) {
-    this.t += dt; const pr = Math.min(devicePixelRatio, 2); if (this.r.domElement.width !== Math.floor(w * pr) || this.r.domElement.height !== Math.floor(hh * pr)) { this.r.setPixelRatio(pr); this.r.setSize(w, hh, false); this.cam.aspect = w / hh; this.cam.updateProjectionMatrix() }
+    this.t += dt; const pr = crisp(); if (this.r.domElement.width !== Math.floor(w * pr) || this.r.domElement.height !== Math.floor(hh * pr)) { this.r.setPixelRatio(pr); this.r.setSize(w, hh, false); this.cam.aspect = w / hh; this.cam.updateProjectionMatrix() }
     const d = Math.max(3.05, 2.5 / Math.min(1.2, this.cam.aspect)); this.cam.position.set(Math.sin(this.t * 0.21) * 0.06, 1.12 + this.lean * 0.5, d); this.cam.lookAt(0, 0.44, 0)
     this.kick *= Math.exp(-dt * 6); if (this.piece) { this.arm.rotation.y = this.spin.rotation.y; this.spin.rotation.y = this.turn + Math.sin(this.t * 0.55) * 0.72; this.piece.scale.setScalar(0.92 * (1 - 0.1 * this.kick * Math.cos(this.kick * 9))) }
     this.spin.updateMatrixWorld(true)

@@ -8,8 +8,8 @@ export type SpaceId = 'world' | 'house'
 
 /** Solid thing the player cannot walk through. y range optional (defaults to infinitely tall). */
 export type Collider =
-  | { kind: 'circle'; x: number; z: number; r: number; y0?: number; y1?: number; /** part of a puzzle or a boundary: paws never catch its edge, and nobody stands on it */ noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean }
-  | { kind: 'box'; x: number; z: number; hx: number; hz: number; yaw?: number; y0?: number; y1?: number; noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean }
+  | { kind: 'circle'; x: number; z: number; r: number; y0?: number; y1?: number; /** part of a puzzle or a boundary: paws never catch its edge, and nobody stands on it */ noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean; /** height of its upper surface at a place, for things that are not level on top; critters/tops.ts makes one from a model */ top?: (x: number, z: number) => number }
+  | { kind: 'box'; x: number; z: number; hx: number; hz: number; yaw?: number; y0?: number; y1?: number; noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean; top?: (x: number, z: number) => number }
 
 /** A place the player can stand in: the outdoor valley, or the inside of the house. */
 export interface Space {
@@ -30,6 +30,7 @@ export interface Space {
 export interface Interactable {
   space: SpaceId
   position: THREE.Vector3
+  /** false: the player does not turn to `position` when using it */ turn?: false
   radius: number
   /** Verb phrase, e.g. "Pick chanterelle". Return null to hide right now. */
   prompt(): string | null
@@ -40,7 +41,7 @@ export interface Interactable {
   interact(): void
 }
 
-export type ItemCategory = 'fruit' | 'nut' | 'mushroom' | 'flower' | 'crop' | 'material' | 'gem' | 'seed' | 'jewelry' | 'furniture' | 'decor' | 'keepsake' | 'fish'
+export type ItemCategory = 'fruit' | 'nut' | 'mushroom' | 'flower' | 'crop' | 'material' | 'gem' | 'seed' | 'jewelry' | 'furniture' | 'decor' | 'keepsake' | 'fish' | 'baked'
 export interface ItemDef {
   id: string
   name: string
@@ -67,10 +68,23 @@ export interface PlayerApi {
   /** warm gusts left in this glide (run, in the air) */ readonly gusts?: number
   teleport(x: number, z: number, yaw?: number): void
   /** Plays a one-shot body animation. Resolves at its contact moment (when the fruit leaves the branch, the soil turns). */
-  act(kind: 'pick' | 'pluck' | 'dig' | 'water' | 'shake' | 'mine' | 'place' | 'eat' | 'wave' | 'cheer' | 'craft', at?: THREE.Vector3): Promise<void>
+  act(kind: 'pick' | 'pluck' | 'dig' | 'water' | 'shake' | 'mine' | 'place' | 'eat' | 'wave' | 'cheer' | 'craft' | 'strike' | 'push' | 'pull' | 'crank', at?: THREE.Vector3): Promise<void>
+  /** Sits down on `at` facing `yaw`: walks round to the front, turns its back to the seat and lowers itself. From further than 3 m it is simply there. */
   sit(at: THREE.Vector3, yaw: number): void
+  /** Something has hold of the player: a basket, a swing, a boat. Until it lets go (null) it alone says where they are, every frame; walking, falling and bumping are off.
+   *  `leave`: the speed they go off with. A teleport ends it as well. */
+  carry(c: Carry | null, leave?: THREE.Vector3): void
+  readonly carried: Carry | null
+  /** Turns on the spot to look at something, and stays so for the act that follows. interact.ts does this for everything that is used. */ turnTo(at: { x: number; z: number }): void
   look: CritterLook
   setLook(l: CritterLook): void
+}
+export interface Carry {
+  /** Writes the place of the feet (sitting: of the seat) into p and returns the way they face. Called once a frame, before the camera. */ at(dt: number, p: THREE.Vector3): number
+  sit?: boolean; /** walking pace shown by the legs */ speed?: number; /** radians, leaning back is positive */ tilt?: number
+  /** Up in the air: the camera pays no heed to trees and walls. */ air?: boolean
+  /** World points the paws hold on to, left and right. */ hands?: [THREE.Vector3 | null, THREE.Vector3 | null] | null; /** sitting: -1 legs tucked back .. 1 stretched out */ kick?: number
+  /** It ended, by whatever way. */ off?(): void
 }
 export type Species = 'redpanda' | 'fox' | 'bunny' | 'otter' | 'hedgehog' | 'badger' | 'mouse' | 'squirrel' | 'frog' | 'owl' | 'deer' | 'cat'
 export interface CritterLook {
@@ -154,9 +168,9 @@ export interface UiApi {
 }
 export type Sfx = 'step-grass' | 'step-dirt' | 'step-stone' | 'step-wood' | 'splash' | 'pick' | 'pluck' | 'dig' | 'water' | 'plant' | 'grow' | 'mine' | 'gem' | 'coin' | 'ui-hover' | 'ui-click' | 'ui-open' | 'ui-close' | 'place' | 'rotate' | 'discover' | 'craft' | 'sell' | 'talk' | 'rustle' | 'jump' | 'land' | 'glide' | 'set' | 'nearer' | 'amiss' | 'solved' | 'kettle' | 'bell' | 'cup' | 'tamp' | 'ting'
   /** the umbrella catches a warm gust */ | 'gust' /** up over an edge on all fours */ | 'scramble' /** the letterbox, and paper */ | 'letter' /** one step of a mending is done */ | 'done' /** a pin into the map */ | 'pin' /** a match, and a lamp takes */ | 'lamp'
-  /** fishing: rod and line, the float landing, a touch, the float pulled under, a fish leaving the water, a fish let go */ | 'cast' | 'plop' | 'nibble' | 'bite' | 'fish-out' | 'fish-in'
+  /** fishing: rod and line, the float landing, a touch, the float pulled under, a fish leaving the water, a fish let go */ | 'cast' | 'plop' | 'nibble' | 'bite' | 'fish-out' | 'fish-in' /** a shooting star */ | 'star' /** the wagon: the bell on its post, and one shake of the harness */ | 'wagon-bell' | 'harness'
 /** Sounds that last as long as somebody is doing the thing. */
-export type HeldName = /** fishing: a wooden reel, level is the speed */ 'reel' | /** the line under strain: silent below half, tone is how near it is to giving */ 'line' | 'grind' | 'pump' | 'drip' | 'steam' | 'pour' | 'whisk' | 'oven'
+export type HeldName = /** wheels on gravel and wood that creaks: level is how loud, tone is how fast */ 'wagon' | /** fishing: a wooden reel, level is the speed */ 'reel' | /** the line under strain: silent below half, tone is how near it is to giving */ 'line' | 'grind' | 'pump' | 'drip' | 'steam' | 'pour' | 'whisk' | 'oven'
 export interface Held { /** both 0..1, as often as you like */ set(level: number, tone?: number): void; stop(): void }
 export interface AudioApi {
   play(s: Sfx, o?: { at?: THREE.Vector3; pitch?: number; volume?: number }): void

@@ -9,3 +9,19 @@
 .gw-mid .soft { font-size: var(--t-s); line-height: 1.25; text-wrap: balance } .gw-mid small { font-size: 13px; color: var(--ink-faint) }
 @keyframes gw-in { from { opacity: 0 } }
 @keyframes gw-pop { from { transform: translate(0, 0) scale(.3); opacity: 0 } }
+
+/* ---- the seed bar, beside a bed and over one */
+.gs { position: absolute; left: 50%; bottom: 18px; transform: translate(-50%, 14px); width: max-content; max-width: min(94%, 860px); padding: 8px 14px; border-radius: var(--radius); background: var(--paper); color: var(--ink); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 4px; align-items: center; opacity: 0; visibility: hidden; transition: opacity .18s, transform .3s var(--quick), visibility 0s .18s; z-index: 3 }
+.gs.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .18s, transform .3s var(--quick) } .gs [hidden] { display: none }
+.gs p { margin: 0; font-size: 15px; line-height: 1.3; text-align: center; text-wrap: balance } .gs .gs-foot { font-size: 14px; color: var(--ink-soft) } .gs .h2 { margin-right: 6px }
+.gs-row { display: flex; gap: 7px; max-width: 100%; overflow-x: auto; padding: 5px 4px 3px; scrollbar-width: thin } .gs-deeds { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center }
+.gs .cell { flex: none; width: 74px; height: 88px; aspect-ratio: auto; grid-template-rows: 58px 1fr; padding: 4px 3px 5px; cursor: pointer; border: 0; color: var(--ink); font: inherit } .gs .cell img { width: 54px; height: 54px }
+.gs .gs-name { font-size: 13px; line-height: 1; text-align: center; align-self: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden } .gs .cell .n { bottom: auto; right: 0; top: 38px; border-radius: 4px }
+.gs .cell kbd { position: absolute; left: 4px; top: 4px; min-width: 19px; padding: 1px 4px; font-size: 13px; z-index: 1 } .gs .cell[data-r]::before { left: auto; right: 8px } .gs .cell.on { transform: translateY(-4px); --f: var(--marigold) } .gs .cell.on::after { opacity: 1; border-width: 3px }
+.gs .cell.none { --f: var(--panel-2) } .gs .cell.none img { filter: grayscale(1); opacity: .5 } .gs .cell.none .n { background: var(--panel-3); color: var(--ink) } .gs.ask { outline: 3px solid var(--accent); outline-offset: 2px } .gs.finger .cell kbd { display: none }
+.seedbar .hint { opacity: 0 !important } .panel-open .gs, .talking .gs { opacity: 0; visibility: hidden }
+.gt { position: absolute; left: 0; top: 0; padding: 6px 14px; border-radius: var(--radius-s); background: var(--ink); color: var(--paper); font-weight: 700; font-size: 16px; white-space: nowrap; opacity: 0; transition: opacity .1s; pointer-events: none; z-index: 2 } .gt.on { opacity: 1 }
+@media (max-width: 720px) { .gs.finger { bottom: 206px } .bed-view .gs.finger { bottom: 14px } .gs .cell { width: 66px } }
+.gs-end { display: flex; gap: 5px 14px; align-items: center; justify-content: center; flex-wrap: wrap }
+.bed-point .prompt.on { pointer-events: none !important }
+.bed-view .tc-b, .bed-view .menubar, .bed-view .leadline, .bed-view .arrival { opacity: 0; pointer-events: none }

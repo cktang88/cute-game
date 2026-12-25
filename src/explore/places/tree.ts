@@ -1,16 +1,20 @@
+import type * as THREE from 'three'
 import { daysUntil, weekday } from '../../core/week.ts'
 import type { Ctx } from '../../core/types.ts'
 import { Batch, type P3, Place, mix3, n3, rgb, spline } from '../kit.ts'
 import * as A from '../arch.ts'
-import { L } from '../material.ts'
+import { L, uber } from '../material.ts'
 import { oakSkin, woodMesh } from '../oakwood.ts'
 import { hex } from '../../world/flora/geo.ts'
+import { clearGround, plantMushroom } from '../../world/flora/api.ts'
+import { removeShrubs } from '../../world/flora/scatter.ts'
 import { petals, shafts } from '../fx.ts'
 import { found, reward } from '../state.ts'
 
 /** Bracket fungus shelf stuck to a surface facing yaw. */
 export function shelf(p: Place, x: number, y: number, z: number, yaw: number, s: number, c = '#d98a4a') { const b = p.b; b.push(x, y, z, yaw); b.use('plain', c, { rough: .6, v: .12 }); b.lathe([[0, -s * .12], [s * .7, -s * .02], [s, s * .06], [s * .85, s * .16], [0, s * .22]], 0, 0, 0, 12, .08, Math.PI); b.pop() }
-export function toadstool(p: Place, x: number, y: number, z: number, s: number, cap = '#c7402f', o: { spots?: boolean; glow?: string } = {}) {
+export function toadstool(p: Place, x: number, y: number, z: number, s: number, cap = '#c7402f', o: { spots?: boolean; glow?: string; /** grows on open ground: flora's, to be picked, and it comes back */ wild?: boolean } = {}) {
+  if (o.wild) { for (let i = o.spots === false ? 3 : 12; i--;) p.r() /* the same dice as when it was drawn here */; return plantMushroom(p.ox + x, p.oz + z, s, cap, o) }
   const b = p.b; b.push(x, y, z, p.r() * 6, (p.r() - .5) * .25, (p.r() - .5) * .25); b.use('plain', '#efe6d0', { rough: .7 }); b.lathe([[s * .17, -.05 * s], [s * .12, s * .3], [s * .1, s * .8], [s * .2, s * .74], [s * .18, s * .7]], 0, 0, 0, 10)
   if (o.glow) b.use('glow', o.glow, { em: -1.1 }); else b.use('plain', '#f1e3c8'); b.lathe([[s * .1, s * .84], [s * .5, s * .74]], 0, 0, 0, 16); b.use('plain', cap, { rough: .35, v: .1 }); b.lathe([[s * .5, s * .74], [s * .53, s * .79], [s * .45, s * .96], [s * .26, s * 1.1], [0, s * 1.15]], 0, 0, 0, 16, .05)
   if (o.spots !== false) { b.use('plain', '#f7efdc'); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .12 + .3 * (i / 9); b.ball(s * (.05 + p.r() * .03), Math.cos(a) * s * r, s * (1.13 - r * r * 1.55), Math.sin(a) * s * r, .5, 1) } } b.pop()
@@ -19,6 +23,9 @@ export function toadstool(p: Place, x: number, y: number, z: number, s: number, 
 export function paperLantern(p: Place, x: number, y: number, z: number, drop: number, s: number, c: string, power = .7) { const b = p.b; b.use('cloth', '#3a332c'); b.tube([[x, y, z], [x, y - drop, z]], .012, 4, false); b.use('glow', c, { em: -1.25, v: .05 }); b.lathe([[.1, -.46], [.26, -.4], [.36, -.2], [.36, -.02], [.27, .16], [.1, .22]].map(q => [q[0] * s, q[1] * s] as const), x, y - drop - .2 * s, z, 14); b.use('wood', '#4f3d33'); b.lathe([[0, .2 * s], [.13 * s, .2 * s], [.11 * s, .27 * s], [0, .28 * s]], x, y - drop - .2 * s, z, 10); b.lathe([[0, -.5 * s], [.12 * s, -.5 * s], [.12 * s, -.45 * s], [0, -.45 * s]], x, y - drop - .2 * s, z, 10); p.lamp(x, y - drop - .3 * s, z, c, 1.5 * s, power) }
 
 /** The Old Mother: 40 m of oak standing west of where three paths meet, one root arching over the way north. */
+/** Where the swing hangs, from the middle of the trunk, and the way it faces: out over the valley, with room for the back swing beside the arching root. */
+export const SWING = { x: 11.3, y: 13.5, z: 2.3, yaw: .6, len: 12.72 }
+export const swing: { is: THREE.Mesh | null } = { is: null }
 export function greatTree(ctx: Ctx) {
   const p = new Place(ctx, 'greattree', -122, -84, 505, 900, 130), b = p.b, G = 16, X = -12.5, Z = 1.5
   const R = (y: number) => 2.75 + 2.6 * Math.exp(-y / 1.7) + 1.2 * Math.exp(-y / 7) - Math.max(0, y - 9) * .05
@@ -37,9 +44,10 @@ export function greatTree(ctx: Ctx) {
   for (const [a, l, r] of [[3.5, 10, 1.1], [2.6, 12, 1.2], [4.5, 9, 1], [5.2, 8.5, .9], [1.95, 9, 1], [.15, 5.6, .75]] as const) { const c = Math.cos(a), s = Math.sin(a), f = (d: number, w: number): [number, number] => [c * d - s * w, s * d + c * w], w = (p.r() - .5) * 3; const P = [2.2, 4.4, .5 * l + 1.5, .8 * l + 1.2, l + 2].map((d, i) => { const [x, z] = f(d, w * i / 4); return [x, i ? gy(x, z) + [0, 1.1, .45, .12, -.7][i] * r : G + 2.6, z] as P3 }); const q = root(P, r); q.forEach((v, i) => { if (i % 5 === 3 && i < 20) p.solid(v[0], v[2], .55 * r, -99, v[1] + .4) }) }
   for (const [y0, y1, r] of [[-9, 1.6, 4.3], [1.4, 4, 3.6], [3.8, 9, 3.15], [8.8, 30, 2.6]]) p.add({ kind: 'circle', x: p.ox + X, z: p.oz + Z, r, y0: G + y0, y1: G + y1 })
   // limbs and crown
-  const tips: P3[] = []
+  const tips: P3[] = []; let bough: P3 = [0, 0, 0]
   for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + (p.r() - .5) * .35, y0 = G + 11.5 + (i % 3) * 2.1, l = 11 + p.r() * 4.5, up = 6 + (i % 3) * 3 + p.r() * 2, c = Math.cos(a), s = Math.sin(a), q = spline([[c * .6, y0 - 1.6, s * .6], [c * 3.6, y0 + .9, s * 3.6], [c * l * .55 + s * 1.3, y0 + up * .42, s * l * .55 - c * 1.3], [c * l, y0 + up, s * l]], 16); wood.tube(q, (t, an) => 1.25 * Math.pow(1 - t, .8) * (1 + .08 * Math.sin(an * 4 + t * 7)) + .14, 11); tips.push(q[16], q[12])
     for (const t of [6, 9, 12]) { const o = q[t], a2 = a + (t % 2 ? 1 : -1) * (.8 + p.r() * .4), m = 4.5 + p.r() * 2.5, e: P3 = [o[0] + Math.cos(a2) * m, o[1] + 2.4 + p.r() * 2, o[2] + Math.sin(a2) * m]; wood.tube(spline([o, [o[0] + Math.cos(a2) * m * .5, o[1] + .7, o[2] + Math.sin(a2) * m * .5], e], 8), t2 => .42 * (1 - t2) + .08, 7); tips.push(e) } }
+  { const S = SWING, q = spline([[1, G + 11.4, .2], [4.6, G + 13.7, .9], [S.x, G + S.y + .3, S.z], [S.x + 3.6, G + S.y + 1.3, S.z + 1.3]], 14); wood.tube(q, t => .82 * Math.pow(1 - t, .6) + .1, 12); bough = q[14] } // the bough the swing hangs from
   { const q = spline([[.4, G + 13, 0], [.9, G + 18, .6], [-.4, G + 24, -.5], [.3, G + 30, .3]], 14); wood.tube(q, t => 2 * Math.pow(1 - t, .7) + .2, 12); tips.push(q[14], q[11], [2, G + 27, 2], [-2.5, G + 27, -2]) }
   woodMesh(p, oakSkin(wood, hex('#8a6d55') as [number, number, number], G, (x, y, z, ny) => Math.max(0, ny) * .55 + .5 * Math.exp(-Math.max(0, y) / 5) * (.5 + .5 * Math.cos(Math.atan2(z - Z, x - X) + 2)) + (y < 9 ? .12 : 0)), p.ox, G, p.oz, 'great tree')
   const lo = '#1c5140', hi = '#c3d65a', lf = p.l
@@ -47,6 +55,7 @@ export function greatTree(ctx: Ctx) {
   const mix3h = (a: string, c: string, t: number) => { const m = mix3(rgb(a), rgb(c), t); const k = '#' + m.map(v => Math.round(Math.pow(Math.min(1, v), 1 / 2.2) * 255).toString(16).padStart(2, '0')).join(''); return k }
   tips.forEach((t, i) => crown(t[0], t[1] + .8, t[2], 3.5 + ((i * .618) % 1) * 1.7))
   for (let i = 0; i < 13; i++) { const a = i * 2.4, r = Math.sqrt(i / 13) * 9; crown(Math.cos(a) * r, G + 33.5 - r * r * .085, Math.sin(a) * r, 4.4) }
+  crown(bough[0], bough[1] + 1.4, bough[2], 3.6)
   // hanging moss curtains under the lower limbs
   tips.forEach((t, i) => { if (i % 2) return; for (let k = 0; k < 7; k++) { const x = t[0] * (.65 + p.r() * .3), z = t[2] * (.65 + p.r() * .3), y = t[1] - 1.2 - p.r() * 1.8; for (let j = 0; j < 3; j++) lf.card(X + x, y - j * .55, Z + z, .8, x * .1, .3, z * .1, L.ivy, [.22, .36, .13], .5) } })
   // lanterns in the boughs
@@ -56,7 +65,11 @@ export function greatTree(ctx: Ctx) {
   for (let i = 0; i <= N; i++) { const s = step(i); b.use('wood', ['#a08a6c', '#8f7a5f', '#b39b79'][i % 3], { moss: .16, v: .1 }); b.push(s.x, G + s.y - .05, s.z, -s.a); b.box(1.75, .11, .56, -.05, 0, 0, (b.r() - .5) * .1, 0, 0, .025, .012); b.use('bark', '#6a5a48'); b.beam([-.9, -.7, 0], [.55, -.06, 0], .09, .11); if (i % 4 === 0) { b.use('wood', '#7a6650', { moss: .2 }); b.box(.09, 1.05, .09, .76, .5, 0); const n = step(Math.min(N, i + 4)); b.pop(); b.use('cloth', '#c4b48e'); if (i < N - 3) { const ex = (q: typeof n): P3 => [Math.cos(q.a) * (q.r + .76) + q.x - Math.cos(q.a) * q.r, G + q.y + .92, Math.sin(q.a) * (q.r + .76) + q.z - Math.sin(q.a) * q.r]; const e0 = ex(s), e1 = ex(n), m = ex(step(i + 2)); b.tube(spline([e0, [m[0], m[1] - .12, m[2]], e1], 8), .025, 5, false) } b.push(s.x, G + s.y, s.z, -s.a) } b.pop(); if (i % 9 === 4) A.lantern(p, Math.cos(s.a) * (s.r - .75) + s.x - Math.cos(s.a) * s.r, G + s.y + 1.75, Math.sin(s.a) * (s.r - .75) + s.z - Math.sin(s.a) * s.r, .8, { power: .8 }) }
   for (let k = 0; k < 4; k++) { const pts: P3[] = []; for (let i = Math.floor(k * N / 4); i <= Math.floor((k + 1) * N / 4) + 1; i++) { const s = step(Math.min(N, i)); pts.push([s.x, G + s.y + .02, s.z]) } p.trail(pts, .95) }
   { const e = step(0), q = ramp[0]; p.trail([[q[0] + 1.2, G + 4.05, q[2] + 1.1], [q[0], G + 4.05, q[2] + .7], [e.x, G + 3.8, e.z]], 1.1); b.use('wood', '#a08a6c', { moss: .2 }); for (let i = 0; i < 7; i++) b.box(.3, .1, 1.7, -2.3 + i * .32, G + 3.92, 3.9 + Math.abs(i - 3) * -.05, .1 * (i - 3) * .3) }
-  { const e = (i: number): P3 => { const q = step(i); return [q.x + Math.cos(q.a) * .84, G + q.y, q.z + Math.sin(q.a) * .84] }; p.rail(Array.from({ length: N - 3 }, (_, i) => e(i + 2))) }
+  { const e = (i: number): P3 => { const q = step(i); return [q.x + Math.cos(q.a) * .84, G + q.y, q.z + Math.sin(q.a) * .84] }; p.rail(Array.from({ length: N - 3 }, (_, i) => e(i + 2)))
+    // and from the lowest step down the ramp root: ropes, as long as there is a drop beside them
+    p.rail(Array.from({ length: N - 3 }, (_, i) => { const q = step(i + 2); return [q.x - Math.cos(q.a) * .9, G + q.y, q.z - Math.sin(q.a) * .9] as P3 })) // and towards the trunk, where there is a gap a paw wide
+    const q = ramp[0], way: P3[] = [[step(2).x, G + step(2).y, step(2).z], [step(1).x, G + step(1).y, step(1).z], [step(0).x, G + 3.8, step(0).z], [q[0], G + 4.05, q[2] + .7], [q[0] + 1.2, G + 4.05, q[2] + 1.1], ...ramp.slice(4, 23).map(q => [q[0], q[1] + .74 * Math.pow(1 - Math.min(1, Math.max(0, (q[0] + 1.6) / 15)), .75) + .18, q[2]] as P3)]
+    for (const d of [-.9, .9]) { const line = A.beside(way, d).map((v, i) => { const r = Math.hypot(v[0], v[2]), near = r < Math.hypot(way[i][0], way[i][2]); return !near && v[0] > -1.5 && v[0] < .25 ? undefined /* straight on from the planks to the root, no corner cut */ : near && r < 4.7 || v[1] - gy(v[0], v[2]) < 1.2 ? null : v }).filter(v => v !== undefined), runs: P3[][] = [[]]; for (const v of line) v ? runs[runs.length - 1].push(v) : runs.push([]); for (const l of runs) if (l.length > 1) A.handrail(p, l, { rope: true, hop: true }) } }
   // lookout ring
   const ly = G + top; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.2832; b.use('wood', ['#a08a6c', '#8f7a5f', '#b39b79'][i % 3], { moss: .1, v: .1 }); b.push(0, ly, 0, -a); b.box(2.9, .1, .76, 4.1, 0, 0, 0, 0, 0, .025, .012); if (i % 4 === 0) { b.box(.1, 1.1, .1, 5.42, .5, 0); b.use('bark', '#6a5a48', { moss: .2 }); b.beam([2.4, -2.1, 0], [5.2, -.08, 0], .16, .18) } b.pop() }
   const sd = step(N), gap = sd.a % 6.2832; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.2832, d = Math.atan2(Math.sin(a - gap + .55), Math.cos(a - gap + .55)); if (Math.abs(d) < .3) continue; const a2 = (i + 1) / 40 * 6.2832; b.use('wood', '#7a6650', { moss: .1 }); p.rail([[Math.cos(a) * 5.46, ly, Math.sin(a) * 5.46], [Math.cos(a2) * 5.46, ly, Math.sin(a2) * 5.46]], { hop: true }); for (const q of [.5, 1.02]) b.beam([Math.cos(a) * 5.42, ly + q, Math.sin(a) * 5.42], [Math.cos(a2) * 5.42, ly + q, Math.sin(a2) * 5.42], .06, .08) }
@@ -64,14 +77,16 @@ export function greatTree(ctx: Ctx) {
   b.push(4.4, ly + .05, .6, -Math.PI / 2 + Math.PI); b.use('wood', '#8fa79a'); b.box(1.7, .07, .45, 0, .45, 0); for (const s of [-1, 1]) b.box(.1, .45, .4, s * .7, .22, 0); b.pop(); p.seat(4.4, ly + .52, .6, Math.PI / 2, 'Sit in the boughs'); p.lamp(3, ly + 2, 2, '#ffb560', .2, 1.2)
   // a small round door between the roots, with a light on
   { const a = .62; b.push(Math.cos(a) * 4.62, G + .05, Math.sin(a) * 4.62, Math.PI / 2 - a, -.12); A.door(p, 0, 0, .95, 1.4, '#3f6f5c'); A.lantern(p, .85, 1.35, .25, .55, { hang: true }); A.pot(p, -.85, 0, .5, .3, '#b5694a', '#f3c04e'); b.use('plain', '#c9574a'); b.box(.7, .02, .4, 0, .08, .75); b.pop(); p.use(Math.cos(a) * 5.4, G + .5, Math.sin(a) * 5.4, 1.7, 'Knock', () => { ctx.audio.play('ui-click', { at: p.world(3, G, 3), pitch: .6 }); const n = daysUntil('Tuesday', ctx.clock.day); ctx.ui.toast(n ? `A note comes under the door: "At home on Tuesdays." Today is ${weekday(ctx.clock.day)}, so ${n === 1 ? 'that is tomorrow' : `that is in ${n} days`}.` : '"It is Tuesday," says somebody, pleased. "We are nearly ready. Do try us again."', { kind: 'info' }) }) }
-  // swing on the big eastern limb
-  { const sx = 9.2, sz = 3.6; b.use('cloth', '#c4b48e'); for (const s of [-.32, .32]) b.tube([[sx, G + 13.4, sz + s], [sx, G + .72, sz + s]], .022, 5, false); b.use('wood', '#a0724a'); b.box(.34, .06, .85, sx, G + .7, sz); p.seat(sx, G + .74, sz, Math.PI / 2, 'Sit on the swing', 1.6) }
+  // the swing: ropes and board are one moving part, on a bough of its own. src/play/swing.ts swings it
+  { const q = new Batch(5057), S = SWING, L = S.len; q.use('cloth', '#d8c69a'); for (const s of [-.36, .36]) { q.tube([[s, 0, 0], [s, -L * .5, 0], [s, -L + .3, 0], [s * .97, -L - .02, 0]], .026, 6, false); q.ball(.07, s * .97, -L - .06, 0, .8, 1) } q.use('wood', '#a0724a'); q.box(.9, .06, .36, 0, -L, 0, 0, 0, 0, .02, .008); q.use('cloth', '#c9574a'); q.box(.5, .035, .3, 0, -L + .045, 0, 0, 0, 0, .015)
+    const m = q.mesh(uber); m.rotation.order = 'YXZ'; m.rotation.y = S.yaw; m.position.set(X + S.x, G + S.y, Z + S.z); swing.is = m; b.use('cloth', '#c4b48e'); for (const s of [-.36, .36]) { const x = S.x + Math.cos(S.yaw) * s, z = S.z - Math.sin(S.yaw) * s; for (let k = 0; k < 4; k++) b.tube(Array.from({ length: 11 }, (_, i) => { const t = i / 10 * 6.2832; return [x + (k - 1.5) * .05, G + S.y + .3 + Math.cos(t) * .36, z + Math.sin(t) * .36] as P3 }), .028, 5, false) } }
   // offerings at the foot: candles, coins, small cairns
   for (let i = 0; i < 16; i++) { const a = .95 + p.r() * .75, r = 5.6 + p.r() * 1.2, x = Math.cos(a) * r, z = Math.sin(a) * r, y = gy(x, z); if (i % 3) { b.use('plain', '#f2e8cf', { rough: .5 }); const h = .1 + p.r() * .2; b.cyl(.045, .042, h, x, y, z, 8, .01); b.use('glow', '#ffc46a', { em: -2.2 }); b.ball(.025, x, y + h + .035, z, 1.8, 1); p.lamp(x, y + h + .04, z, '#ffb050', .35, 0) } else for (let k = 0, yy = y; k < 4; k++) { const s = .16 - k * .03; b.use('stone', A.GREYSTONE[k], { moss: .2 }); b.blob(s, s * .5, s, x, yy + s * .45, z, { d: 2, cuts: 3 }); yy += s * .85 } }
   b.pop()
   for (let i = 0; i < 120; i++) { const a = p.r() * 6.283, r = 5 + p.r() * 11, x = X + Math.cos(a) * r, z = Z + Math.sin(a) * r; if (Math.hypot(x, z) < 4 || pd(ctx, p.ox + x, p.oz + z) < 2.4) continue; const y = p.h(x, z) - .05, s = .9 + p.r() * .9, c = mix3([.1, .27, .08], [.32, .54, .13], p.r()); for (let k = 0; k < 3; k++) lf.card(x + (p.r() - .5) * .3, y, z + (p.r() - .5) * .3, s, 0, 1, 0, L.fern, c, .16, true) }
   petals.push([p.ox + X, G + .1, p.oz + Z, 17, 16, 90, '#b9cf52']); shafts.push([p.ox + X + 1, G, p.oz + Z + 4, 9, 6, 26])
-  void am; p.finish(); return p
+  void am; for (let d = -8; d <= 9; d += 1.6) { const x = p.ox + X + SWING.x + Math.sin(SWING.yaw) * d, z = p.oz + Z + SWING.z + Math.cos(SWING.yaw) * d; if (Math.abs(d) < 5) clearGround(x, z, 1.3); removeShrubs(x, z, 2.2) }
+  p.finish(); p.attach(swing.is!); return p
 }
 const pd = (ctx: Ctx, x: number, z: number) => { void ctx; return pathDist(x, z) }
 import { pathDist } from '../../world/layout.ts'
@@ -132,6 +147,6 @@ export function grove(ctx: Ctx) {
   crag(12, 8, 1.8, .7, '#8d8c80'); crag(10.1, 10.4, 1.05, 2.1, '#99968a')
   // what has split off it over the years
   for (let i = 0; i < 26; i++) { const o = i % 3 ? [12, 8, 1.75] : [10.1, 10.4, 1], a = p.r() * 6.28, d = o[2] * (.9 + p.r() * .5), X = o[0] + Math.cos(a) * d, Z = o[1] + Math.sin(a) * d, s = .07 + p.r() * p.r() * .3; if (pathDist(p.ox + X, p.oz + Z) > 2) A.rock(p, X, Z, s, { moss: .3, sink: .3, solid: false, h: .6 }) }
-  for (let i = 0; i < 24; i++) { const a = p.r() * 6.28, r = 4 + p.r() * 13, X = Math.cos(a) * r, Z = Math.sin(a) * r; if (pathDist(p.ox + X, p.oz + Z) < 1.9) continue; toadstool(p, X, p.h(X, Z), Z, .2 + p.r() * .3, ['#d9803f', '#c7402f', '#e6c27a'][i % 3]) }
+  for (let i = 0; i < 24; i++) { const a = p.r() * 6.28, r = 4 + p.r() * 13, X = Math.cos(a) * r, Z = Math.sin(a) * r; if (pathDist(p.ox + X, p.oz + Z) < 1.9) continue; toadstool(p, X, p.h(X, Z), Z, .2 + p.r() * .3, ['#d9803f', '#c7402f', '#e6c27a'][i % 3], { wild: true }) }
   p.finish(); return p
 }

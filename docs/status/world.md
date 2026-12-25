@@ -6,6 +6,12 @@ Gates, midnight, before to now: median L* home 22 to 40, meadow 27 to 41, lake 2
 Open: crowns read as frosted (flora's colour under my light), the giant trees too dark and gritty, dark kites and sunflowers against the light.
 **Morning, 9 to 16.** Shade is open, most of all round the green; the sun is less yellow so whites are white; the slope behind the village has a lit and a dark side. Blind: 6 of 8 better, the village 4 of 4; home and wood edge slightly worse, so the open country got half of its contrast back (that last step not judged again).
 
+**Light for the followed quest** (`leadlight.ts`). Soft shaft with drifting petals at `leads.now.spot`; wide and faint for search areas (`r` > 8); only guide 'full', outdoors, gone within 12 m or inside the area; house quests light the front door. Won 6 of 6 blind pairs against explore's column in `marks.ts`; night colour and far strength were changed after that and not judged again. It stays off while an object named 'lead light' (explore's) is in the scene. Weak spots: search areas have no clear edge, the shaft is still quite straight, petals hard to see by day.
+
+**Medium** measured again after the night work: worst 1.96M triangles (village), limit 2.2M.
+
+**Night: calmer surfaces, lighter giant trees.** The final pass melts small steps in brightness after dark, but not outlines, lamplit things or red fur; Hushwood and the Fallen Giant get their own night fill. Blind: 5 better, 1 tie, none worse. Fine detail 3.2 to 3.3 before, now 2.4 to 2.6 in the open (target 2.6), still 3.1 in Hushwood and 3.3 in the village. Median L* in Hushwood 19 to 30 and 24 to 35 (two views). Left for flora: pale flecks on giant bark, jagged moss edges, thin pale blades. Do not soften further: the judge already sees a little haze.
+
 **Mist for a story evening.** `import { weather } from '../world/index.ts'`; `weather.mist = 1` and it rises within a minute, `0` and it lifts (at once if the hour jumps). About 35 m of sight on the valley floor, lamps and windows seen from further, Kite Overlook stands above it. Not saved, not judged. Known: some black dashes by the garden at home are not touched by it (a material without fog, not world's).
 
 **Full judging round 8: 6/10, not a pass** (round 7 was 6.5; new judge, new frames, stills on high only). Night and dusk 7, plants 6.5, style 6.5, light 6, depth 6, colour 5.5, sky 5.5, water 5.5, rock 5. None kept in the reference set; nearest were a random spot in the wood at 16:00, the dance at 19:50 and the green at 19:50. Its five: (1) plan light and dark by day, 40 to 60% of a frame in coloured shade, and a lower sun from 10:00 to 15:00; (2) quieter backdrop; (3) rock and mountains in big planes with ledges, not a crack pattern; (4) planting in drifts with rests between, trunks and stones seated; (5) one calm depth gradient for the water, wet sand and a sun path.
@@ -112,3 +118,10 @@ Player ripples not checked by eye.
 - Sun and sky are HDR; the pipeline tone maps. Emissive above about 1 blooms.
 - **Silver Thread's gorge** (`GORGE` in layout.ts): `GORGE.at(r, t)` gives x,z along it. Heights at every landmark, all 566 path points, home and the village are unchanged. The forest is grown on the ground as it was before the cut (`gorge.ts`, `beforeGorge`), because the seeded growth would otherwise replant the whole valley. **Do the same for any later change to heights**: wrap seeded placement in `beforeGorge` or everything moves.
 - **Ground moved (before that):** the rim, plateau cliff and open hills are now eroded (`src/world/erosion.ts`, made by `tools/erode.mjs`). Paths, landmark flats and shores did not move. Veil Falls now lands in a plunge pool (`PLUNGE` in layout.ts, centre 127,-115, radius about 7.5) that joins the lake, so the `falls` point of interest is over water: place things on its banks, not at its centre.
+
+## Full judge round 9 (after flora's crowns): 6.5, not a pass
+Light 7, colour 7, depth and composition 6, plants 7.5, water 6.5, sky 6, rock and mountains 5, night 7.5, style 7. Worst views: behind the village, and the random spot (-150,-44); best: the meadow at 16:00.
+Its five, in order: rock and mountains rebuilt (large planes, broken silhouettes, strata, scree, no cell-crack pattern); midday with the light of the late afternoon; ground varied, a real beach; cheap assets out (thatch, white sheeted lumps, berries, poppies, boulders); distance grouped into colour masses, long reflections.
+
+## The wagon (src/travel)
+First playable: sixteen stops with bell posts, call, ride, doze, pay. Rules and references in `docs/refs/travel.md`. Stand-in animal and placeholder lines until critters and shop deliver. Not judged yet. Known: two trunks near (-16,64) leave it about 0.2 m short on each side.

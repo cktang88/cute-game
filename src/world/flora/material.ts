@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { uniforms, WIND_GLSL } from '../../core/uniforms.ts'
+import { L } from './paint.ts'
 import { CROWN_GLSL } from './crownlight.ts'
 import { TRAMPLE_GLSL, trampleUniforms } from '../trample.ts'
 /** Shared by all flora: the main camera position (also valid in shadow passes) and the painted layers. */
@@ -23,9 +24,10 @@ uniform vec3 uEye; uniform vec4 uPlayer; uniform vec4 uLod; uniform float uBend,
 varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp, vOp; varying vec4 vOpen;
 ${WIND_GLSL}${TRAMPLE_GLSL}${GAP_GLSL}
 vec3 unpackTint(float f){ return vec3(floor(f/65536.), mod(floor(f/256.),256.), mod(f,256.))/127.5; }
-// The seed also says that a plant has been picked (+2) and that only its cap takes the tint (+4); see picks.ts.
+// The seed also says that a plant has been picked (+2) and that only its cap takes the tint (+4), that its petals wear a colour of their own (+8) that they glow (+16), and that a double form stands in its place (+32); see picks.ts.
 #define SEED mod(iRot.w, 2.)
 #define PICKED (mod(iRot.w, 4.) > 1.5)
+#define DRESSED (mod(iRot.w, 16.) > 7.5)
 vec3 rotY(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, c*p.z-s*p.x); }
 // 1 where something would stand between the camera and the player, or right in front of the lens: q is a point, r its half width.
 float inWay(vec3 q, float r, float tall){ vec3 a = uEye, b = uPlayer.xyz+vec3(0.,.2,0.); vec2 d = b.xz-a.xz; float L = dot(d,d), e = distance(q.xz,a.xz);
@@ -48,7 +50,7 @@ vec3 plantPos(){
   if (uBend > 0.) s *= 1.-inWay(iPos.xyz, iPos.w*uBody.x, iPos.w*uBody.y);
   // Real flowers (blossom.ts, a bend too small to see): there only close by, never between the camera and the player.
   if (uBend > 0. && uBend < 1e-3) { float e = distance(uEye, iPos.xyz); vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-uEye; float pl = dot(pd,pd), t = dot(iPos.xyz-uEye,pd)/max(pl,.01); s = iPos.w*(1.-smoothstep(2.4,3.3,e))*smoothstep(.35,.8,e); if (pl < 200. && t > 0. && t < .95) s *= smoothstep(.5,1.,distance(iPos.xyz,uEye+pd*t)); }
-  if (PICKED && abs(aData.w-3.) < .1) s = 0.;
+  if ((PICKED && abs(aData.w-3.) < .1) || iRot.w > 31.5) s = 0.;
   bool tree = iRot.z > 50. && iRot.z < 500.; float tall = tree ? .88+floor(iRot.z-100.)*.005 : 1., tip = tree ? fract(iRot.z)*.3 : iRot.z;
   float gd = fract(SEED*5.31); bool moonf = abs(aData.w-4.7) < .04; vec3 lp = rotY((moonf ? position + normal*aUv.y*.05*(1.-smoothstep(.45,.95,uNight+.12*sin(SEED*40.))) : position)*vec3(.86+.28*gd,tall,.86+.28*gd), iRot.x)*s; if (iRot.z > 500.) { float k = iRot.z-1000.; vec2 gr = vec2(floor(k/256.), mod(k,256.))/127.5-1.; lp.y += dot(gr, lp.xz); } else lp.xz += tip*lp.y*vec2(cos(SEED*40.), sin(SEED*40.));
   if (iRot.x > 6.2832 && aData.w < 4.9) { float k = floor(iRot.x/6.2831853)-1.; lp.y += dot(vec2(mod(k,64.), floor(k/64.))/31.5-1., lp.xz)*(1.-smoothstep(.1,1.1,lp.y)); } // the foot of a tree lies along the slope
@@ -84,7 +86,7 @@ uniform sampler2DArray uLayers; varying vec4 vCol; varying vec2 vUv2; flat varyi
 ${IGN}
 vec4 layerTex(){
   vec2 q = vUv2*512.; vec2 dx = dFdx(q), dy = dFdy(q); float lod = max(0., .5*log2(max(dot(dx,dx),dot(dy,dy))));
-  vec4 t = texture(uLayers, vec3(vUv2, vInfo.x)); t.a *= 1.+min(lod,4.)*.15; if (vInfo.z > 1.5 && vInfo.z < 3.5 && t.r > t.g) t.rgb = vec3(.2,.36,.12)+t.r*.2; return t; }
+  vec4 t = texture(uLayers, vec3(vUv2, vInfo.x)); t.a *= 1.+min(lod,4.)*.15; if (mod(vInfo.z, 4.) > 1.5 && t.r > t.g) t.rgb = vec3(.2,.36,.12)+t.r*.2; return t; }
 vec3 triLayer(vec3 p, vec3 n, float layer){ vec3 b = pow(abs(n), vec3(4.)); b /= b.x+b.y+b.z;
   return texture(uLayers, vec3(p.zy,layer)).rgb*b.x + texture(uLayers, vec3(p.xz,layer)).rgb*b.y + texture(uLayers, vec3(p.xy,layer)).rgb*b.z; }
 uniform vec3 uSunDir;
@@ -99,7 +101,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uSunColor: uniforms.uSunColor }, shared, own, trampleUniforms)
     s.vertexShader = (depth ? '#define FLORA_DEPTH\n' : '') + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT)
-      .replace('#include <begin_vertex>', `vec3 transformed = plantPos(); vWp = transformed; vUv2 = aUv; vInfo = vec3(aData.z, aData.w, iRot.w); vCol = vec4(aCol.rgb*(iRot.w > 3.5 && abs(aData.w-4.) < .1 ? vec3(1.) : unpackTint(iRot.y)), aCol.a); vOp = rotY(position, iRot.x)*iPos.w; vOpen = vec4(0.);
+      .replace('#include <begin_vertex>', `vec3 transformed = plantPos(); vWp = transformed; vUv2 = aUv; vInfo = vec3(aData.z, aData.w, iRot.w); vCol = vec4(aCol.rgb*(mod(iRot.w, 8.) > 3.5 && abs(aData.w-4.) < .1 ? vec3(1.) : unpackTint(iRot.y)), aCol.a); if (DRESSED) { bool petal = abs(aData.w-3.) < .1 || abs(aData.w-4.6) < .04; float top = max(aCol.r, max(aCol.g, aCol.b)); vCol.rgb = petal ? unpackTint(iRot.y)*(.55+.45*top) : aCol.rgb; if (petal && mod(iRot.w, 32.) > 15.5) vInfo.y = 4.6; } vOp = rotY(position, iRot.x)*iPos.w; vOpen = vec4(0.);
  if (aData.w > 4.9) { vCol.rgb = unpackTint(iRot.y); vOpen = vec4(rotY(aCol.rgb, iRot.x), aCol.a); }`)
     if (depth) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON_FRAG).replace('#include <map_fragment>', 'if (vInfo.y > 5.99) { if (dapple(vWp)) discard; } else if (vInfo.y < .5 || vInfo.y > 2.5) { if (layerTex().a < .5) discard; }')
@@ -114,7 +116,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
         #include <shadowmap_vertex>`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.), gEmit = vec3(0.);\n' + COMMON_FRAG + NOISE_GLSL + CROWN_GLSL)
       .replace('#include <map_fragment>', /* glsl */`
-        lodDiscard(); vec4 tx = layerTex(); float mode = vInfo.y; vec3 wn = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec3 alb = tx.rgb*vCol.rgb; gAo = vCol.a; vec3 bump = vec3(0.);
+        lodDiscard(); vec4 tx = layerTex(); float mode = vInfo.y; vec3 wn = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec3 alb = tx.rgb*vCol.rgb; if (mod(vInfo.z, 16.) > 7.5 && (abs(mode-3.) < .1 || abs(mode-4.6) < .04)) alb = vCol.rgb*(.4+.6*max(tx.r, max(tx.g, tx.b))); gAo = vCol.a; vec3 bump = vec3(0.);
         if (mode > 4.9) crownSurface(tx, wn, alb, gAo); else
         if (mode < .5 || (mode > 2.5 && mode < 4.9)) { if (tx.a < .5) discard; if (distance(vWp, cameraPosition) < .4) discard; }
         // Real blades and petals carry uv.x in 2..3 across and 0..1 along: a midrib with side veins, or a fan of fine ones.
@@ -130,23 +132,26 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
         else if (mode > 2.5 && mode < 3.5) { if (vInfo.x < .5) alb *= vUv2.x > 1.5 ? 1. : .92+.12*fnoise(vWp*30.); gThin = vUv2.x > 1.5 ? .5 : .9; gWrap = vUv2.x > 1.5 ? .3 : .55; gAo = mix(1.,gAo,.7); gGlow = vec3(1.1,.95,.95); }
         else if (mode > 4.5 && mode < 4.9) { gThin = .8; gWrap = .5; if (mode > 4.65) { alb *= mix(vec3(.3,.42,.24), vec3(.6), uNight); gEmit = alb*uNight*mix(.4,1.,gAo)*.5; } else { alb = mix(alb, vec3(dot(alb,vec3(.33)))*vec3(1.1,1.2,1.3), .3*uNight); gEmit = alb*uNight*alb*mix(.35,1.,gAo)*1.7; } }
         // By night colours sink a little toward moonlight, pale things most: no white dots, no turquoise.
-        if (uNight > 0. && (mode < .5 || (mode > 2.5 && mode < 3.5))) { float lm = dot(alb, vec3(.25,.6,.15)); alb = mode < .5 ? mix(alb, mix(alb*vec3(1.2,1.04,.65), lm*vec3(.85,1.1,.48), .75), uNight) : mix(alb, vec3(lm), .1*uNight); float cap = mode < .5 ? .075 : mix(.2, .08, smoothstep(8.,30.,length(vViewPosition))); alb *= mix(1., cap/max(lm,cap), uNight*(mode < .5 ? .8 : .88)); gGloss *= 1.-.6*uNight; }
+        if (uNight > 0. && (mode < .5 || (mode > 2.5 && mode < 3.5))) { float lm = dot(alb, vec3(.25,.6,.15)); alb = mode < .5 ? mix(alb, mix(alb*vec3(1.2,1.04,.65), lm*vec3(.85,1.1,.48), .75), uNight) : mix(alb, vec3(lm), .1*uNight)*mix(vec3(1.), vec3(1.2,1.2,.74), uNight*smoothstep(.45,.15,1.-min(alb.r,min(alb.g,alb.b))/max(max(alb.r,max(alb.g,alb.b)),1e-3)));   // white petals read as cool cream under a violet moon
+          float cap = mode < .5 ? .075 : mix(.2, .08, smoothstep(8.,30.,length(vViewPosition))); alb *= mix(1., cap/max(lm,cap), uNight*(mode < .5 ? .8 : .88)); gGloss *= 1.-.6*uNight; if ((vInfo.x > 1.5 && vInfo.x < 3.5) || abs(vInfo.x-${L.seedhead}.) < .5) alb *= 1.-.48*uNight; }
+        if (abs(mode-4.) < .1) alb *= 1.-.35*uNight;
         if (mode > .5 && mode < 2.5) {
           float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = texture(uLayers, vec3(vUv2, vInfo.x), 2.).g*1.4;
           float mossy, pile = fnoise(vWp*vec3(46.,mode>1.5?46.:17.,46.))*.5+fnoise(vWp*90.+3.)*.3*near; vec3 mt = mode > 1.5 ? mix(triLayer(vWp*1.7, wn, 30.), triLayer(vWp.zxy*.61+.3, wn, 30.), .3+.4*n1) : mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;
           if (mode < 1.5) { float turnN = fnoise(vWp*vec3(.8,.35,.8)+11.), calm = smoothstep(.45,.75,fnoise(vWp*vec3(1.3,.6,1.3)+3.)); vec2 uv2 = vUv2*vec2(.47,.31)+vec2(turnN*.5,.37); vec3 wide = texture(uLayers, vec3(uv2, vInfo.x)).rgb, mean = textureLod(uLayers, vec3(vUv2, vInfo.x), 7.).rgb;
             float two = smoothstep(.38,.62,turnN); vec3 bk = mix(tx.rgb, wide, two); hgt = mix(hgt, texture(uLayers, vec3(uv2, vInfo.x), 2.).g*1.8, two)*(1.-.5*calm); alb = mix(bk, mean, abs(vInfo.x-24.) < .5 ? .72+.2*calm : .2+.45*calm)*vCol.rgb; }
-          if (mode < 1.5 && abs(vInfo.x-24.) < .5) { float rg = fnoise(vWp*vec3(6.,40.,6.)+n1*4.)*.55+fnoise(vWp*vec3(34.,8.,34.))*.45; rg = mix(rg, fnoise(vWp*vec3(24.,5.,24.)), smoothstep(.35,.65,n1)); alb *= mix(1., .82+.36*rg, .4+.6*near); hgt += rg*.9; }
+          if (mode < 1.5 && abs(vInfo.x-24.) < .5) { float rg = fnoise(vWp*vec3(6.,40.,6.)+n1*4.)*.55+fnoise(vWp*vec3(34.,8.,34.))*.45; rg = mix(rg, fnoise(vWp*vec3(24.,5.,24.)), smoothstep(.35,.65,n1)); alb *= mix(1., .82+.36*rg, (.4+.6*near)*(1.-.5*uNight)); hgt += rg*.9*(1.-.75*uNight); }
           if (mode > 1.5) { float n3 = fnoise(vWp*.9+7.), strata = fnoise(vec3(vWp.x*.7,vWp.y*4.,vWp.z*.7)); hgt = n2*.5+n1*.5+strata*.4+fnoise(vWp*26.)*.22*near;
             vec3 st = triLayer(vWp*.42, wn, 31.); hgt = hgt*.35 + st.g*1.1; alb = vCol.rgb*mix(vec3(.5,.56,.72),vec3(1.2,1.12,.98),clamp(st.g*1.5-.35+n3*.25-n2*.12,0.,1.)); float li = smoothstep(.66,.74,fnoise(vWp*5.+31.))*smoothstep(.5,.7,n3); alb = mix(alb, vec3(.42,.45,.3), li*.55); 
             mossy = smoothstep(.7,.9,wn.y*.86+(n1-.5)*1.15+(n2-.5)*.4+edge); }
-          else { pile = fnoise(vWp*vec3(46.,17.,46.))*.5+fnoise(vWp*vec3(90.,38.,90.)+3.)*.3*near+fz*.35; float streak = fnoise(vWp*vec3(13.,3.6,13.)+n1*2.), tuft = mix(.5, fnoise(vWp*vec3(52.,34.,52.))*.6+fnoise(vWp*vec3(120.,80.,120.))*.4, near); mossy = smoothstep(.5,.66, (1.-vCol.a) + (n1-.5)*.3+(streak-.5)*.45+(tuft-.5)*1.15+(pile-.5)*.3 + wn.y*.15); } alb *= mix(1., .6, smoothstep(.3,.6,mossy)*(1.-smoothstep(.6,.95,mossy)));
-          if (mode < 1.5) { gAo = 1.; float k1 = abs(fnoise(vWp*vec3(7.,2.6,7.)+n1*2.)-.5)*2., k2 = abs(fnoise(vWp*vec3(19.,8.,19.)+n2)-.5)*2., crk = mix(.8, smoothstep(.02,.3,k1), .25+.75*near)*mix(1.,smoothstep(.0,.35,k2),.7*near); crk = mix(crk, .74, .55*smoothstep(.45,.75,fnoise(vWp*vec3(1.3,.6,1.3)+3.))); crk = mix(.72, crk, abs(vInfo.x-22.) < .5 || abs(vInfo.x-25.) < .5 ? 1. : .22); alb = mix(vec3(dot(alb,vec3(.35,.5,.15))), alb, .72)*mix(vec3(.72,.68,.74),vec3(1.62,1.56,1.46),crk)*(.85+.4*n1); hgt = hgt*.6+crk*.9; gEmit = alb*(uSkyColor*vec3(.42,.38,.36)+uSunColor*vec3(.09,.075,.05))*(1.-.93*uNight)*(1.-smoothstep(.3,.6,mossy)*.6); }
+          else { pile = fnoise(vWp*vec3(46.,17.,46.))*.5+fnoise(vWp*vec3(90.,38.,90.)+3.)*.3*near+fz*.35; float streak = fnoise(vWp*vec3(13.,3.6,13.)+n1*2.), tuft = mix(.5, fnoise(vWp*vec3(52.,34.,52.))*.6+fnoise(vWp*vec3(120.,80.,120.))*.4, near); mossy = smoothstep(.5-.05*uNight,.66+.06*uNight, (1.-vCol.a) + (n1-.5)*.3+(streak-.5)*.45+(tuft-.5)*mix(1.15,.35,uNight)+(pile-.5)*.3 + wn.y*.15); } alb *= mix(1., .6, smoothstep(.3,.6,mossy)*(1.-smoothstep(.6,.95,mossy)));
+          if (mode < 1.5) { gAo = 1.; float k1 = abs(fnoise(vWp*vec3(7.,2.6,7.)+n1*2.)-.5)*2., k2 = abs(fnoise(vWp*vec3(19.,8.,19.)+n2)-.5)*2., crk = mix(.8, smoothstep(.02,.3,k1), .25+.75*near)*mix(1.,smoothstep(.0,.35,k2),.7*near); crk = mix(crk, .74, .55*smoothstep(.45,.75,fnoise(vWp*vec3(1.3,.6,1.3)+3.))); crk = mix(.72, crk, abs(vInfo.x-22.) < .5 || abs(vInfo.x-25.) < .5 ? 1. : .22); alb = mix(vec3(dot(alb,vec3(.35,.5,.15))), alb, .72)*mix(vec3(.72,.68,.74),vec3(1.62,1.56,1.46),crk)*(.85+.4*n1); hgt = hgt*.6+crk*.9; gEmit = alb*(uSkyColor*vec3(.42,.38,.36)+uSunColor*vec3(.09,.075,.05))*(1.-.93*uNight)*(1.-smoothstep(.3,.6,mossy)*.6) + alb*uNight*vec3(.05,.055,.095); }
           vec3 moss = mix(vec3(.045,.12,.055),vec3(.27,.38,.09), clamp(fz*.55+n1*.45+n2*.25+wn.y*.24-.1,0.,1.)); { float c = clamp(fnoise(vWp*3.1+5.)*.5+n2*.4+pile*.95+wn.y*.12-.56,0.,1.); moss = mix(mix(vec3(.012,.04,.022),vec3(.075,.135,.028),smoothstep(0.,.45,c)),vec3(.25,.32,.075),smoothstep(.4,1.,c)); }
           alb = mix(alb, moss, mossy); if (mode < 1.5) alb *= mix(.38,1.,smoothstep(-.05,.5,vOp.y+(n1-.5)*.2)); hgt = mix(hgt, mode < 1.5 ? pile*1.6+n2*1.1 : pile*1.2+n2*.9, mossy);
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), N0 = normalize(vNormal); vec3 r1 = cross(py,N0), r2 = cross(N0,px); float det = dot(px,r1);
-          bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.034:.06)/max(abs(det),1e-9); bump *= min(1., 1.3/max(length(bump),1e-4)); if (mode < 1.5) bump *= 1.-.6*mossy;
-          gThin = max(mossy*.25, .16); gWrap = mossy*.3; }
+          bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.034:.06)/max(abs(det),1e-9); bump *= min(1., mix(1.3, mode < 1.5 ? .42 : 1.3, uNight)/max(length(bump),1e-4));   // by night a crest that catches the moon alone is a white fleck
+          if (mode < 1.5) bump *= (1.-.6*mossy)*(1.-.25*uNight);
+          gThin = max(mossy*.25, .16); gWrap = mossy*.3; if (mode < 1.5) gRim = .35; }
         diffuseColor.rgb = alb;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEmit;')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal + bump); if (uNight > 0. && vInfo.x < .5 && vInfo.y < 1.) normal = normalize(mix(normal, normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), .92*uNight)); vec3 nonPerturbedNormal = normal;')
@@ -156,7 +161,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
 }
 /** Wrapped diffuse plus light coming through leaves and petals when you look toward the sun. */
 export const LIGHT_GLSL = /* glsl */`
-varying vec3 vViewPosition; float gGloss = 0., gFill = 0., gOnce = 1.;
+varying vec3 vViewPosition; float gGloss = 0., gFill = 0., gOnce = 1., gRim = 1.;
 struct LambertMaterial { vec3 diffuseColor; float specularStrength; };
 void RE_Direct_Lambert(const in IncidentLight directLight, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in LambertMaterial material, inout ReflectedLight reflectedLight){
   float nl = dot(gn, directLight.direction), d = saturate((nl+gWrap)/(1.+gWrap)); d *= mix(1., d, gWrap*.6);
@@ -172,7 +177,7 @@ void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 gp, cons
   if (gGloss > 0.) reflectedLight.indirectDiffuse += gOnce*uSkyColor*gGloss*.05*pow(1.-saturate(dot(gn,gv)),2.)*gAo*(1.-.9*uNight);
   // Moonlight keeps a readable blue floor under the trees at night.
   leafy += uNight*mix(mix(vec3(.31,.33,.60),vec3(.38,.41,.70),gThin), vec3(1.38,1.5,1.25), smoothstep(0.,.25,gRamp))*(1.+1.7*(1.-smoothstep(0.,.25,gRamp))*smoothstep(.2,.45,gThin))*(.35+.65*gAo)*(.6+.4*gn.y)*(1.+1.*gRamp);
-  float rim = pow(1.-saturate(dot(gn,gv)),3.)*saturate(gn.y+.5); float green = smoothstep(0.,.25,gRamp); reflectedLight.indirectDiffuse += gOnce*uNight*rim*vec3(.045,.05,.11)*gAo*(1.-green);
+  float rim = pow(1.-saturate(dot(gn,gv)),3.)*saturate(gn.y+.5); float green = smoothstep(0.,.25,gRamp); reflectedLight.indirectDiffuse += gOnce*uNight*rim*vec3(.045,.05,.11)*gAo*(1.-green)*gRim;
   // This runs again for lamps, for the moon's side and near the player (atmos.ts): the floor belongs to the first call only.
   leafy *= gOnce; vec3 sky = irradiance*mix(vec3(1.), vec3(.95,1.12,.5), uNight*green*gOnce); gOnce = 0.;
   reflectedLight.indirectDiffuse += (sky+leafy)*BRDF_Lambert(material.diffuseColor)*mix(vec3(.3,.46,.6),vec3(1.),gAo)*mix(vec3(1.),vec3(.8,.96,1.08),gRamp); }

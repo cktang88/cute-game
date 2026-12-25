@@ -12,7 +12,7 @@ import { clearGround } from '../world/flora/api.ts'
 import { link, PLACES, type Spot } from './places.ts'
 import { bubble, hush } from './bubble.ts'
 import { barred, survey } from './sight.ts'
-import { did, person, S, warm } from './state.ts'
+import { did, person, S, searching, warm } from './state.ts'
 import { news, reward, specials, type Last, speak, talking } from './talk.ts'
 import { seen } from './taste.ts'
 
@@ -34,7 +34,7 @@ async function tell(b: Body, q: typeof WORDS[number]): Promise<Last> {
 const VIEWS = [[0.96, 1.55, 0.12], [1.15, 0.72, 0.16], [1.45, 0.62, 0.3], [0.9, 1.4, 0.75]]
 const eye = new THREE.Vector3(), aim = new THREE.Vector3(), mid = new THREE.Vector3()
 /** Plays lines between people who are already in place. The picture is both of them first, then whoever speaks. */
-async function scene(cast: Body[], lines: readonly string[], choices?: string[], /** something worth seeing behind them */ back?: { x: number; z: number }) {
+export async function scene(cast: Body[], lines: readonly string[], choices?: string[], /** something worth seeing behind them */ back?: { x: number; z: number }) {
   const un = c.input.lock('scene'), P = c.player.position, was = cast.map(b => b.busy); for (const b of cast) { b.busy = 'talk'; b.path = []; hush(b.v.id) } let r = 0, side = 0
   const [a, b] = cast, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L; mid.copy(a.pos).add(b.pos).multiplyScalar(0.5); a.yaw = Math.atan2(dx, dz); b.yaw = a.yaw + Math.PI; const hide = [...bodies.flatMap(q => q.rig ? [q.rig.root] : []), c.player.object]
   survey(c, mid, 5, hide); { let best = 1e9; for (const s of [1, -1]) { let bad = back ? (back.x - mid.x) * nx * s + (back.z - mid.z) * nz * s > 0 ? 4 : 0 : (P.x - mid.x) * nx * s + (P.z - mid.z) * nz * s < 0 ? 0.6 : 0; for (const d of [1.6, 2.4, 3.2]) for (const k of [-0.5, 0.5]) if (barred(mid.x + nx * s * d, mid.y + 1.1, mid.z + nz * s * d, mid.x + dx * k, mid.y + 0.9, mid.z + dz * k, 0.95)) bad++; if (bad < best) { best = bad; side = s } } }
@@ -45,12 +45,12 @@ async function scene(cast: Body[], lines: readonly string[], choices?: string[],
   finally { cast.forEach((q, i) => { q.busy = was[i]; q.look = null; q.rig?.mood('neutral') }); c.cam.focus(null); un() } return r
 }
 const wait = (f: () => boolean, then: () => void) => { waits.push({ f, then }) }, waits: { f: () => boolean; then: () => void }[] = []
-const near = (x: number, z: number) => Math.hypot(c.player.position.x - x, c.player.position.z - z), quiet = () => c.space.id === 'world' && !c.ui.openPanel && !talking()
+const near = (x: number, z: number) => Math.hypot(c.player.position.x - x, c.player.position.z - z), quiet = () => !searching() && c.space.id === 'world' && !c.ui.openPanel && !talking()
 /** Fetches somebody: they set out from out of sight, and the day waits for them. */
 function fetch(id: string, from: Spot, to: Spot) { const b = body(id); if (Math.hypot(b.pos.x - to.x, b.pos.z - to.z) > Math.hypot(from.x - to.x, from.z - to.z)) { b.pos.set(from.x, c.spaces.world.groundAt(from.x, from.z), from.z) } b.busy = 'shop'; b.inside = false; send(b, to); return b }
 
 // ---------------------------------------------------------------- the footbridge
-const B = (x: number, z: number, yaw = 0): Spot => ({ x: 60.5 + x * 0.9538 - z * 0.3003, z: 12.5 + x * 0.3003 + z * 0.9538, yaw: yaw - 0.305 }) // along the bridge: +x is the village side
+export const B = (x: number, z: number, yaw = 0): Spot => ({ x: 60.5 + x * 0.9538 - z * 0.3003, z: 12.5 + x * 0.3003 + z * 0.9538, yaw: yaw - 0.305 }) // along the bridge: +x is the village side
 const WAY: [number, number][] = [[43, -14], [46, 2], ...[-13, -6, 0, 6, 13].map((x): [number, number] => { const p = B(x, 0); return [p.x, p.z] }), [78, 38], [85, 62], [91, 82], [93, 95]]
 PLACES.footseat = { ...B(1.9, 0.5, 0) }; PLACES.footrail = { ...B(-7.2, 0, -Math.PI / 2) }; PLACES.post = { ...B(-13.5, 0.4, Math.PI / 2) }
 const MARLOW: Stop[] = [{ h: 0, at: 'bridge', do: 'work' }, { h: 1.5, at: 'home', do: 'home' }, { h: 7, at: 'riverbank', do: 'sit' }, { h: 10, at: 'bettony', do: 'look' }, { h: 11, at: 'riverbank', do: 'work' }, { h: 15, at: 'footseat', do: 'sit' }, { h: 20.6, at: 'home', do: 'home' }]

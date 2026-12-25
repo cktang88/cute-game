@@ -16,7 +16,7 @@ const OPEN = new Set<Scene>(['morning', 'day', 'golden', 'night', 'woods']), AGA
 /** The tune made in code that stands in for each scene. */
 const STAND: Record<Scene, Theme> = { title: 'golden', morning: 'morning', day: 'day', golden: 'golden', night: 'night', village: 'village', shop: 'home', cafe: 'village', woods: 'woods', home: 'home', lost: 'woods', evening: 'evening', ending: 'night' }
 /** Developer mode, Mix: for ears to settle. */ export const MIX: Record<string, number> = { 'Music louder': 1.41, 'As it is': 1, 'Music quieter': 0.71 }, MIX_KEY = 'mosswick-mix'
-interface Now { scene: Scene; id: PieceId; deck: Deck; since: number; began: boolean }
+interface Now { scene: Scene; id: PieceId; deck: Deck; since: number; began: boolean; heard: number; known: boolean }
 export class Score {
   private now: Now | null = null; private last = new Map<PieceId, number>(); private broken = new Map<PieceId, number>(); private left = new Map<PieceId, { pos: number; at: number }>(); private going: { deck: Deck; at: number }[] = []
   private under: GainNode; /** Louder or quieter against the valley. 0.75 puts it about 9 dB over a meadow at noon, measured. */ remix() { this.under.gain.value = 0.75 * (MIX[store.get(MIX_KEY) ?? ''] ?? 1) }
@@ -25,6 +25,7 @@ export class Score {
   readonly made: Music
   constructor(private e: Engine, private decks: Decks) { this.bus = e.ac.createGain(); this.under = e.ac.createGain(); this.remix(); this.bus.connect(this.under).connect(e.music); this.made = new Music(e, this.bus) }
   get playing(): PieceId | null { return this.now?.id ?? null }
+  get state() { const n = this.now, el = n?.deck.el; return { at: el?.currentTime ?? 0, secs: el && isFinite(el.duration) ? el.duration : 0, asked: !!n && this.forced === n.id } }
   /** Which scene's music is heard. */
   get scene(): Scene | null { return this.now?.scene ?? (this.made.playing ? this.want : null) }
   get key() { return this.now?.began ? PIECES[this.now.id].key : null }
@@ -61,6 +62,7 @@ export class Score {
     if (n) {
       if (n.deck.bad || (!n.began && t - n.since > 12)) { this.broken.set(n.id, t + 90); n.deck.stop(); this.now = null; this.forced = null; this.nextAt = t; return }
       if (!n.began && n.deck.on) { n.began = true; taste.heard(n.id); n.deck.level(1, n.deck.el.currentTime > 2 ? 3 : 0.5) }
+      if (n.began && !n.known && (n.heard += dt) > 20) { n.known = true; taste.found(n.id) }
       if (n.deck.ended) { n.deck.stop(); this.now = null; this.last.set(n.id, t); this.forced = null; this.nextAt = t + this.rest(want); taste.changed(); return }
       if (this.forced || n.scene === want || (OPEN.has(n.scene) && OPEN.has(want)) || (n.scene === 'title' && (OPEN.has(want) || want === 'village' || want === 'home')) || SCENES[want].play.includes(n.id)) return
       // stay a moment before the tune changes: passing the village gate is not going to the village
@@ -71,7 +73,7 @@ export class Score {
     if (t < this.hush || this.sting) return
     if (want === 'evening' || want === 'title') this.nextAt = Math.min(this.nextAt, t + SCENES[want].rest[1])
     if (t < this.nextAt || (this.held < 1.5 && !this.forced)) return
-    const scene = this.first && !this.forced ? 'title' : want, c = this.choose(scene, t), deck = c && this.decks.free(); if (c && deck) { this.left.delete(c.id); this.soon = false; deck.play(`music/${c.id}.mp3`, c.from, this.bus); this.first = false; this.now = { scene, id: c.id, deck, since: t, began: false }; return }
+    const scene = this.first && !this.forced ? 'title' : want, c = this.choose(scene, t), deck = c && this.decks.free(); if (c && deck) { this.left.delete(c.id); this.soon = false; deck.play(`music/${c.id}.mp3`, c.from, this.bus); this.first = false; this.now = { scene, id: c.id, deck, since: t, began: false, heard: 0, known: false }; return }
     this.first = false; if (!c && SCENES[want].play.every(id => (this.broken.get(id) ?? -1) >= t)) { this.stand = OPEN.has(want); this.made.nextAt = t; this.made.update(t, STAND[want], false) } else this.nextAt = t + 10
   }
 }

@@ -42,6 +42,7 @@ export const critterDev: System = {
       { group: 'Looks', label: 'Feel something, you', find: 'mood face', actions: Object.fromEntries(MOODS.map(m => [m, () => (ctx.player as unknown as { rig: CritterRigX }).rig.mood(m)])) },
       { group: 'Looks', label: 'Feel something, them', find: 'mood face villager nearest row', state: () => row.length ? 'The whole row' : nearest(ctx) ? 'The nearest one' : 'Nobody near', actions: Object.fromEntries(MOODS.map(m => [m, () => { if (row.length) row.forEach(r => r.rig.mood(m)); else nearest(ctx)?.mood(m) }])) },
       { group: 'Moving', label: 'Endless gusts', find: 'umbrella glide updraft shift', state: () => MOVE.endless ? 'On' : `Off, ${MOVE.gusts} a flight`, actions: { 'On or off': () => { MOVE.endless = !MOVE.endless } } },
+      { group: 'Moving', label: 'Every seat, every thing', find: 'sit bench chair facing turn use interact', state: () => went, actions: { 'Next seat': () => { next(ctx, true) }, 'Next thing to use': () => { next(ctx, false) } } },
       { group: 'Moving', label: 'Good places to jump off', find: 'bridge umbrella glide high teleport', actions: {
 'The bridge': perch(BRIDGE.x - 1.5, BRIDGE.z - 1.5, Math.PI), 'Beacon over the Stones': perch(5.5, -174.5, 5.5), 'Beacon over Hushwood': perch(-119, 44.5, 2.4), 'The Old Mother': perch(-140, -83, 4.7), 'Steaming Terraces': perch(175, 137.5, 4.7) } },
       step('Late jump', 'coyote', 0.03, 's', 'coyote edge'), step('Early jump', 'buffer', 0.03, 's', 'buffer press'), step('Near miss', 'nudge', 0.05, 'm', 'nudge ledge'), step('Paws reach', 'reach', 0.1, 'm', 'climb ledge'), step('Tallest climb', 'tall', 0.1, 'm from the ground', 'climb'),
@@ -52,6 +53,13 @@ export const critterDev: System = {
     if (!row.length) return; const p = ctx.player.position; if (row[0].rig.root.parent !== ctx.space.scene || p.distanceTo(row[row.length >> 1].rig.root.position) > 40) return away()
     for (const r of row) r.rig.update(dt, { speed: 0, grounded: true })
   },
+}
+let went = '', turnNo = 0
+/** Goes to the next seat and sits, or to the next thing that can be used and turns to it from behind. Uses nothing up. */
+function next(c: Ctx, seat: boolean) {
+  const all = [...c.interactables].filter(i => i.space === c.space.id); for (let k = 0; k < all.length; k++) {
+    const i = all[turnNo++ % all.length], a = turnNo * 2.4, r = Math.min(1.1, i.radius * 0.7); c.player.teleport(i.position.x + Math.sin(a) * r, i.position.z + Math.cos(a) * r, a); const t = i.prompt(); if (!t || seat !== /^(sit|rest|soak|perch|get in)/i.test(t) || seat && /bench$/.test(t)) continue
+    went = t; c.player.turnTo(i.position); if (seat) i.interact(); else void c.player.act('pick'); return }
 }
 /** Open sand by the pier, where no grass stands in front of anybody. */
 const sand = perch(SAND[0], SAND[1], SAND[2])

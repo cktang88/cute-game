@@ -19,7 +19,7 @@ import { letter } from './opening.ts'
 import { PEOPLE } from './people/index.ts'
 import type { Say } from './people/types.ts'
 import { eveningTest, eveningTick, setupEvening, morningAfter } from './evening.ts'
-import { did, h, now, person, rich, S, warm } from './state.ts'
+import { rolling, did, h, now, person, rich, S, searching, warm } from './state.ts'
 import { orders, reward, specials, speak, talking, wearIt } from './talk.ts'
 import { STALL } from './trade.ts'
 import { valley } from '../core/valley.ts'
@@ -36,7 +36,7 @@ export type Step = typeof STEPS[number]
 /** Whole days before a step may open, counted from the one before. */
 const REST: Partial<Record<Step, number>> = { /* told where to go, you can go at once */ key: 0, tin: 0, osric: 0, ring: 0, circlet: 0, kettle: 2 }
 const T_ = () => S.tale, day = (c: Ctx) => Math.floor(c.clock.day), told = (k: string) => T_().told.includes(k), tell = (k: string) => { if (!told(k)) T_().told.push(k) }
-export const step = (): Step | '' => S.opening < 3 ? '' : STEPS.find(s => !T_().done.includes(s)) ?? ''
+export const step = (): Step | '' => !rolling() ? '' : STEPS.find(s => !T_().done.includes(s)) ?? ''
 /** The current step, once its morning has come. */
 export function ready(c: Ctx): Step | '' {
   const s = step(); if (!s) return ''; if (s === 'paper') return told('paper') || day(c) > Math.floor(T_().since) ? s : ''
@@ -75,7 +75,7 @@ function call(c: Ctx, dt: number) {
     if (b.there && !caller.said) { caller.said = true; tell('paper'); bubble(c, 'bettony', () => b.pos.clone().setY(b.pos.y + (b.rig?.height ?? 1) + 0.05), 'There\'s a bit of paper on that board with your house on it, pet.', 7) }
     if (caller.t < 0) { release(c, b); caller = null } return
   }
-  if (step() !== 'paper' || told('paper') || now(c) - T_().since < 1 / 24 || c.ui.openPanel || c.space.id !== 'world' || c.clock.hour < 7 || c.clock.hour > 20.4) return
+  if (searching() || step() !== 'paper' || told('paper') || now(c) - T_().since < 1 / 24 || c.ui.openPanel || c.space.id !== 'world' || c.clock.hour < 7 || c.clock.hour > 20.4) return
   const p = c.player.position, b = bodies.find(q => q.v.id === 'bettony'); if (!b || b.busy || Math.hypot(p.x - STALL.x, p.z - STALL.z) > 20) return
   if (Math.hypot(b.pos.x - STALL.x, b.pos.z - STALL.z) > 26) { b.pos.set(STALL.x + 9, 0, STALL.z + 8); b.inside = false } b.busy = 'shop'; send(b, { x: STALL.x + 2.4, z: STALL.z + 3.3, yaw: Math.PI }); caller = { b, t: 45, said: false }
 }
@@ -252,7 +252,7 @@ const look = new THREE.Vector3()
 // ----------------------------------------------------------------
 let slow = 0, lamp: boolean | null = null
 export function anselTick(c: Ctx, dt: number) {
-  guestTick(c, dt); eveningTick(c, dt, ready(c) === 'evening'); if ((slow += dt) < 0.5) return; const d = slow; slow = 0; if (S.opening < 3) return
+  guestTick(c, dt); eveningTick(c, dt, ready(c) === 'evening' && !searching()); if ((slow += dt) < 0.5) return; const d = slow; slow = 0; if (!rolling()) return
   if (slip) slip.visible = under(); if (T_().since < 0) T_().since = now(c); call(c, d); tinTick(c, d)
   if (step() === 'key' && (found.has('nest') || c.inventory.count('ks-key'))) done(c, 'key')
   if (ready(c) === 'jade') { if (!told('dry') && !c.ui.openPanel && !talking()) { tell('dry'); c.ui.toast('The wet pages of the order book have come apart.') } if (c.inventory.count('jade') || c.inventory.all().some(i => isRing(i.id))) done(c, 'jade') }

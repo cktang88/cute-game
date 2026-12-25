@@ -12,7 +12,7 @@ type Rig = CritterRig & { sit?(on: boolean): void; sleep?(on: boolean): void }
 /** One villager in the world: where they are, where they are going, and what they are doing about it. */
 export interface Body {
   v: Villager; rig: Rig | null; pos: THREE.Vector3; yaw: number; path: V2[]; dest: Spot; stop: Stop | null; there: boolean; inside: boolean
-  /** Set by the stall or a conversation: the routine waits. */ busy: null | 'talk' | 'shop' | /** a guest at the tearoom, see src/cafe/tearoom.ts */ 'cafe'; seated: number; stuck: number; /** already found another way round once */ again?: boolean; near: Collider[]; /** a moment on the spot after a talk, still looking at you */ wait?: number; /** how long they have stood because you were about to speak */ heed?: number; nearT: number; speed: number; act: number; stroll: number; look: THREE.Vector3 | null; it: Interactable
+  /** Set by the stall or a conversation: the routine waits. */ busy: null | 'talk' | 'shop' | /** a guest at the tearoom, see src/cafe/tearoom.ts */ 'cafe'; seated: number; stuck: number; /** already found another way round once */ again?: boolean; near: Collider[]; /** times their usual speed, while they are walked with */ pace?: number; /** a moment on the spot after a talk, still looking at you */ wait?: number; /** how long they have stood because you were about to speak */ heed?: number; nearT: number; speed: number; act: number; stroll: number; look: THREE.Vector3 | null; it: Interactable
 }
 export const bodies: Body[] = []
 /** On an errand of ours, and still glad to be spoken to. Anybody else who is busy at the stall is not. */
@@ -87,7 +87,7 @@ function walk(ctx: Ctx, b: Body, dt: number, d: number, pl: THREE.Vector3) {
     if (!last && b.stuck > 0.4 && l < 1.5 || l < (last ? 0.12 : d < 70 ? 0.3 : 0.9)) { b.path.shift(); if (!b.path.length) { b.there = true; b.stuck = 0; if (!b.busy && b.stop?.do === 'home') b.inside = true } }
     else {
       const block = Math.hypot(pl.x + 0 - b.pos.x, pl.z - b.pos.z) < 0.95 && (pl.x - b.pos.x) * dx + (pl.z - b.pos.z) * dz > 0
-      want = b.v.speed * (last ? Math.min(1, 0.35 + l * 0.8) : 1); const ox = b.pos.x, oz = b.pos.z, st = Math.min(l, want * dt); b.pos.x += dx / l * st; b.pos.z += dz / l * st
+      want = b.v.speed * (b.pace ?? 1) * (last ? Math.min(1, 0.35 + l * 0.8) : 1); const ox = b.pos.x, oz = b.pos.z, st = Math.min(l, want * dt); b.pos.x += dx / l * st; b.pos.z += dz / l * st
       if (block) { b.pos.x += dz / l * dt * 1.3; b.pos.z -= dx / l * dt * 1.3 }
       if (d < 70) {
         if ((b.nearT -= dt) < 0) { b.nearT = 1.4; b.near.length = 0; for (const c of ctx.spaces.world.colliders) if (Math.abs(c.x - b.pos.x) < 9 && Math.abs(c.z - b.pos.z) < 9) b.near.push(c) }

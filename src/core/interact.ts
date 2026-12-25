@@ -22,10 +22,11 @@ export const interactSystem: System = {
     }
     if (best !== interaction.current) interaction.progress = 0
     interaction.current = best; interaction.label = label
+    const begin = (i: Interactable) => { if (i.turn !== false) ctx.player.turnTo(i.position); i.interact() } // whoever uses a thing looks at it
     const down = ctx.input.down('interact'); if (!down) { spent = false; pressedOn = null; interaction.progress = 0 }
     if (ctx.input.pressed('interact')) pressedOn = best
     if (!best || spent) return
-    if (best.hold) { if (down && pressedOn === best && (interaction.progress += dt / best.hold) >= 1) { spent = true; interaction.progress = 0; best.interact() } }
-    else if (ctx.input.pressed('interact')) { spent = true; best.interact() }
+    if (best.hold) { if (down && pressedOn === best && (interaction.progress += dt / best.hold) >= 1) { spent = true; interaction.progress = 0; begin(best) } }
+    else if (ctx.input.pressed('interact')) { spent = true; begin(best) }
   },
 }

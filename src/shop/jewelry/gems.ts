@@ -62,6 +62,29 @@ export function facetsOf(cut: Cut): Facet[] | null {
 export const isRound = (c: Cut) => c === 'dome' || c === 'bead' || c === 'peace' || c === 'gourd'
 /** How far a cut reaches below its girdle, so the seat can clear it. */
 export const depthOf = (c: Cut) => c === 'dome' ? 0.2 : c === 'peace' ? 0.24 : c === 'bead' ? 0.92 : c === 'gourd' ? 0.74 : 0.9
+/** A gourd's outline: how wide, how far along. */
+const GOURD = [[0, -1.12], [0.3, -1.08], [0.62, -0.86], [0.74, -0.52], [0.66, -0.16], [0.4, 0.13], [0.3, 0.25], [0.4, 0.42], [0.47, 0.62], [0.38, 0.86], [0.17, 1.02], [0.07, 1.12], [0, 1.14]]
+let gourd: number[][] | null = null
+const known = new Map<Cut, Facet[] | null>(), planes = (c: Cut) => { let f = known.get(c); if (f === undefined) known.set(c, f = facetsOf(c)); return f }
+/** How deep a point lies inside a stone, in girdle radii; 0 or less is outside. */
+export function sunk(cut: Cut, x: number, y: number, z: number) {
+  const fs = planes(cut); if (fs) { let d = 9; for (const f of fs) d = Math.min(d, f.d - f.n.x * x - f.n.y * y - f.n.z * z); return d }
+  if (cut === 'bead') return 0.92 - Math.hypot(x, y, z)
+  if (cut === 'peace') return (1 - Math.hypot((Math.hypot(x, z) - 0.67) / 0.37, y / 0.24)) * 0.24
+  if (cut === 'gourd') {
+    if (!gourd) { const c = new THREE.SplineCurve(GOURD.map(q => new THREE.Vector2(q[0], q[1]))); gourd = Array.from({ length: 45 }, (_, i) => { const q = c.getPoint(i / 44); return [Math.max(0, q.x), q.y] }) }
+    const q = Math.hypot(x, y); let d = 9, inn = false; for (let i = 0; i < 44; i++) { const [a, b] = gourd[i], [c, e] = gourd[i + 1], ux = c - a, uy = e - b, t = Math.max(0, Math.min(1, ((q - a) * ux + (z - b) * uy) / (ux * ux + uy * uy))); d = Math.min(d, Math.hypot(q - a - ux * t, z - b - uy * t)); if (z >= b && z < e) inn = q < a + (z - b) / (e - b) * ux } return inn ? d : -d
+  }
+  const r = rimOf('dome', Math.atan2(z, x)); return y < -0.08 ? Math.min(y + 0.2, (r - Math.hypot(x, z)) * 0.9) : (1 - Math.hypot(Math.hypot(x, z) / r, (y + 0.08) / 0.66)) * 0.6
+}
+const skins = new Map<Cut, Float32Array>(), SA = 48, SY = 60
+/** How far from the middle the stone's surface is, in direction `a` at height `y`: 0 where there is no stone. Metal that keeps outside this never runs through it. */
+export function skinOf(cut: Cut, a: number, y: number) {
+  let t = skins.get(cut)
+  if (!t) { t = new Float32Array(SA * (SY + 1)); for (let i = 0; i < SA; i++) for (let j = 0; j <= SY; j++) { const b = i / SA * Math.PI * 2, yy = j / SY * 2 - 1, c = Math.cos(b), s = Math.sin(b); let r = 1.5; while (r > 0 && sunk(cut, c * r, yy, s * r) < 0) r -= 0.02; if (r > 0) { let lo = r, hi = r + 0.02; for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2; if (sunk(cut, c * m, yy, s * m) < 0) hi = m; else lo = m } r = lo } t[i * (SY + 1) + j] = Math.max(0, r) } skins.set(cut, t) }
+  if (y <= -1 || y >= 1) return 0; const u = ((a / (Math.PI * 2)) % 1 + 1) % 1 * SA, v = (y + 1) / 2 * SY, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, q = (m: number, n: number) => t![(m % SA) * (SY + 1) + n]
+  return (q(i, j) * (1 - f) + q(i + 1, j) * f) * (1 - g) + (q(i, j + 1) * (1 - f) + q(i + 1, j + 1) * f) * g
+}
 /** What a stone looks like while it is still under the wheel. Same sectors, so cuts can arrive one at a time. */
 export const roseFacets = () => brilliant(0.98, 0.98)
 /** The rough: a lumpy solid slightly larger than the cut, one plane set per sector. */
@@ -97,7 +120,7 @@ function body(cut: Cut) {
   const v = (x: number, y: number) => new THREE.Vector2(x, y)
   if (cut === 'bead') return new THREE.SphereGeometry(0.92, 40, 28)
   if (cut === 'peace') { const p: THREE.Vector2[] = []; for (let i = 0; i <= 36; i++) { const a = i / 36 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); p.push(v(0.67 + Math.sign(c) * Math.pow(Math.abs(c), 0.8) * 0.37, Math.sign(s) * Math.pow(Math.abs(s), 0.9) * 0.24)) } return new THREE.LatheGeometry(p, 64) }
-  if (cut === 'gourd') { const p: THREE.Vector2[] = [], at = [[0, -1.12], [0.3, -1.08], [0.62, -0.86], [0.74, -0.52], [0.66, -0.16], [0.4, 0.13], [0.3, 0.25], [0.4, 0.42], [0.47, 0.62], [0.38, 0.86], [0.17, 1.02], [0.07, 1.12], [0, 1.14]]; const c = new THREE.SplineCurve(at.map(q => v(q[0], q[1]))); for (let i = 0; i <= 44; i++) { const q = c.getPoint(i / 44); p.push(v(Math.max(0, q.x), q.y)) } return new THREE.LatheGeometry(p, 40).rotateX(Math.PI / 2) }
+  if (cut === 'gourd') { const p: THREE.Vector2[] = [], at = GOURD; const c = new THREE.SplineCurve(at.map(q => v(q[0], q[1]))); for (let i = 0; i <= 44; i++) { const q = c.getPoint(i / 44); p.push(v(Math.max(0, q.x), q.y)) } return new THREE.LatheGeometry(p, 40).rotateX(Math.PI / 2) }
   return dome()
 }
 function dome() {

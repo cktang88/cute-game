@@ -65,7 +65,7 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 57 | P0 | flora, gather, explore | Owner: what looks pickable is pickable: scattered flowers and mushrooms too, each with a use | building |
 | 58 | P1 | fishing (former crowns session) | Owner: every fishing rod works. Casting, bites, about 14 fish, notes page, aquarium, letter from Marlow | building |
 | 59 | P0 | critters | Owner: the hero sometimes runs backwards. Never may. Known: the back-step before a near pick (player.ts act). Test: tools/facing.mjs | building |
-| 60 | P0 | shop, cafe | Owner: talks break off ("I have something for you" and they leave). Presents, orders and services stay inside the conversation; every reply tested | building |
+| 60 | P0 | shop, cafe | Owner: talks break off ("I have something for you" and they leave). Presents, orders and services stay inside the conversation; every reply tested | done |
 | 61 | P0 | audio, ui, house | Owner: more and better music. 45 pieces or more, melodic and warm, shorter rests, songbook with hearts and skip | building |
 | 62 | P0 | critters (central), explore, house | Owner: sits the right way round, faces what it uses (benches, striking stones). Turn towards every interactable, act for each, measured | building |
 | 63 | P0 | activities (cafe session), explore | Owner: board the balloon, fly kites, and every place has an activity of its own. docs/refs/activities.md, src/play | building |
@@ -73,3 +73,13 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 65 | P0 | explore | Owner: nobody falls off a staircase; railings hold everywhere. kit.ts rail(), tools/rails.mjs. The Old Mother is done | building |
 | 66 | P1 | gather, flora | Owner: rare wild varieties (giant strawberry, glowing mushrooms), found by eye | building |
 | 67 | P1 | ui (hold B), world (wagon and bell posts), activities (balloon home) | Owner: fast travel | building |
+| 68 | P1 | director | Owner: a much better README with pictures and moving pictures | done |
+| 69 | P0 | house (lead), ui, explore | Owner: the four homes: obvious how to switch, at any time; each keeps its own furniture; four real fronts outside | building |
+| 70 | P0 | critters, house | Owner: indoors the camera never goes through a wall; only the inside is seen. Sweep of every spot must show 0 | building |
+| 71 | P1 | shop, ui, house, cafe | Owner: whatever is locked says how to unlock it, on hover, focus and tap; jewelry forms first | building |
+| 72 | P1 | shop, ui, house | Owner: a copy of every piece of jewelry you make stays in your collection, to look at any time, while the original is sold | building |
+| 73 | P1 | jewelry (new session) | Owner: many more designs, forms and sizes of jewelry from many cultures; every part connected, nothing floating, proven by a test | building |
+| 74 | P1 | baking (new session) | Owner: lots of fruit to pick, all kinds of bread and baked goods from it, and sell them | building |
+| 75 | P0 | café craft (new session) | Owner: coffee and baking far too slow (valley no longer drawn behind: done), steps that make sense (whisk, real milk), cinematic shots, more drinks, more latte art | building |
+| 76 | P0 | gather | Owner: choose from the whole wheel at every planting; nothing is planted by itself | building |
+| 77 | P1 | gather, world | Owner: the market barrow must explain itself: who takes it, when, what it pays | building |

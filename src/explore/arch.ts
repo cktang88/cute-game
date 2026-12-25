@@ -203,3 +203,13 @@ export function flags(p: Place, x0: number, z0: number, x1: number, z1: number, 
     for (let k = 0; k < n; k++) { const g = (k + 1) % n; b.idx.push(c, k0 + 1 + g, k0 + 1 + k); for (const r of [0, 1]) { const A0 = k0 + 1 + r * n; b.idx.push(A0 + k, A0 + g, A0 + n + k, A0 + g, A0 + n + g, A0 + n + k) } }
   }
 }
+
+/** A railing you can see and that holds: posts, a top rail and a middle one (or ropes), along points at its foot in the current frame. For steps, piers and lookouts with a drop beside them. */
+export function handrail(p: Place, pts: readonly P3[], o: { hop?: boolean; rope?: boolean; h?: number; gap?: number; solid?: boolean } = {}) {
+  const b = p.b, h = o.h ?? .95, gap = o.gap ?? 1.15; if (o.solid !== false) p.rail(pts, { hop: o.hop, h }); let run = gap
+  const post = (q: P3) => { b.use('wood', '#6b503a', { moss: .12 }); b.cyl(.055, .048, h + .22, q[0], q[1] - .14, q[2], 8, .012) }
+  pts.forEach((q, i) => { if (i) run += Math.hypot(q[0] - pts[i - 1][0], q[2] - pts[i - 1][2]); if (run >= gap || i === pts.length - 1) { post(q); run = 0 } })
+  for (const k of [.52, 1]) { if (o.rope) { b.use('cloth', '#c4b48e'); b.tube(pts.map((q, i) => [q[0], q[1] + h * k - .05 - (i % 2 ? .035 : 0), q[2]] as P3), .024, 5, false) } else { b.use('wood', '#8a6a48', { moss: .05 }); b.tube(pts.map(q => [q[0], q[1] + h * k, q[2]] as P3), .036, 6) } }
+}
+/** The same line, moved sideways by `d` metres (to the right of its direction). */
+export const beside = (pts: readonly P3[], d: number): P3[] => pts.map((q, i) => { const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[2] - a[2]) || 1; return [q[0] - (c[2] - a[2]) / l * d, q[1], q[2] + (c[0] - a[0]) / l * d] })

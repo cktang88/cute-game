@@ -10,7 +10,7 @@ import { uniforms } from '../core/uniforms.ts'
 import { iron, Kit, paper, T, V, wood } from './kit.ts'
 import { letter } from './opening.ts'
 import type { Say } from './people/types.ts'
-import { person, S, warm } from './state.ts'
+import { person, S, searching, warm } from './state.ts'
 import { converse, orders, specials, speak, wearIt, type Last } from './talk.ts'
 import { STALL } from './trade.ts'
 
@@ -37,7 +37,7 @@ let c: Ctx, here: { b: Body; it: Interactable; said: boolean } | null = null
 const SPOT = { x: STALL.x + 3.1, z: STALL.z + 2.6, yaw: 0.5 }
 function leave() { if (!here) return; const { b, it } = here; here = null; c.interactables.delete(it); if (b.busy) release(c, b) }
 function caller() {
-  const k = nextUp(), h = c.clock.hour, due = started() && !!k && A().day !== today(c) && S.tale.eve !== today(c) && late(h) && !eveningOn()
+  const k = nextUp(), h = c.clock.hour, due = !searching() && started() && !!k && A().day !== today(c) && S.tale.eve !== today(c) && late(h) && !eveningOn()
   if (here) { if (here.b.busy === 'talk') return; const p = c.player.position, d = Math.hypot(p.x - here.b.pos.x, p.z - here.b.pos.z); if (here.b.v.id !== k || !due && (d > 7 || h > 23 || h < 17 || eveningOn())) { leave(); return } // not while you are on your way over
     if (!here.said && here.b.there && d < 9 && c.space.id === 'world') { here.said = true; bubble(c, k!, () => body(k!).pos.clone().setY(body(k!).pos.y + (body(k!).rig?.height ?? 1) + 0.05), CATCH[k!], 5) } return }
   if (!due) return; const b = body(k!); if (b.busy) return; const p = c.player.position

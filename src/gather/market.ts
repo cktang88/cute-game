@@ -18,11 +18,11 @@ function show() {
 export const market = {
   setup(c: Ctx) {
     ctx = c; at.set(X, heightAt(X, Z) + 0.62, Z); heap = new THREE.Group(); heap.name = 'gather:market'; heap.position.copy(at); c.spaces.world.scene.add(heap)
-    c.interactables.add({ space: 'world', position: at, radius: 1.7, priority: -0.03, prompt: () => wheelOpen() || !spare().length ? null : load.size ? `Load more for market (${worth()} petals so far)` : 'Load the barrow for market', interact: () => openWheel(c, 'Send to market', spare().map(i => ({ id: i.id, n: i.n, note: `All ${i.n}, for ${each(i.id) * i.n} petals tomorrow` })), id => {
+    c.interactables.add({ space: 'world', position: at, radius: 1.7, priority: -0.03, prompt: () => wheelOpen() || !spare().length ? null : load.size ? `Load more for market (${worth()} petals so far)` : 'Load the barrow for market', interact: () => { fill() } }); const fill = () => openWheel(c, 'Send to market, Esc when done', spare().map(i => ({ id: i.id, n: i.n, note: `All ${i.n}, for ${each(i.id) * i.n} petals tomorrow` })), id => {
       const n = c.inventory.count(id); if (!n || !c.inventory.remove(id, n)) return; load.set(id, (load.get(id) ?? 0) + n); const from = c.player.position.clone(); from.y += 0.6
       for (let i = 0; i < Math.min(6, n); i++) after(i * 0.07, () => { const m = buildItem(id, 1); c.spaces.world.scene.add(m); tween(0.34, k => { m.position.lerpVectors(from, at, k); m.position.y += Math.sin(k * Math.PI) * 0.6; m.scale.setScalar(0.26); m.rotation.y = k * 5 }, () => { m.removeFromParent(); sound('place', at, 1 + i * 0.07, 0.5) }) })
-      after(0.45, show); c.ui.toast(`${n} ${c.items.get(id).name.toLowerCase()} on the barrow. The cart comes in the night`, { icon: c.items.icon(id), kind: 'good' })
-    }) })
+      after(0.45, show); c.ui.toast(`${n} ${c.items.get(id).name.toLowerCase()} on the barrow. The cart comes in the night`, { icon: c.items.icon(id), kind: 'good' }); if (spare().length) after(0.25, () => { if (c.space.id === 'world' && !c.input.locked) fill() })
+    })
     c.events.on('day', () => { if (!load.size) return; const p = worth(), n = [...load.values()].reduce((a, b) => a + b, 0); load.clear(); show(); c.inventory.petals += p; after(2.5, () => { sound('gem', c.player.position, 0.9, 0.5); c.ui.toast(`The cart took ${n} things from your barrow to market: ${p} petals`, { kind: 'good' }) }) })
     c.save.slice<{ load: [string, number][] }>('barrow', { save: () => ({ load: [...load] }), load: d => { load.clear(); for (const [id, n] of d.load) load.set(id, n); show() } })
   },

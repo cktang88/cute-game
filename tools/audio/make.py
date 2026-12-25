@@ -8,14 +8,15 @@ def loud(f, af):
     e = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', f, '-af', af + ',ebur128=peak=true:framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True).stderr
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', e)[-1]), float(re.findall(r'Peak:\s+(-?[\d.]+) dBFS', e)[-1])
 def make(k):
-    r = R[k]; f = os.path.join(src, r['src']); n = (r['out'] - r['in']) / r.get('tempo', 1)
+    r = R[k]; q = ['-q:a', '6']; f = os.path.join(src, r['src']); n = (r['out'] - r['in']) / r.get('tempo', 1)
     af = f"atrim={r['in']}:{r['out']},asetpts=PTS-STARTPTS" + (f",atempo={r['tempo']}" if 'tempo' in r else '')
     if r.get('squeeze'): af += ',acompressor=threshold=-30dB:ratio=1.8:attack=60:release=900:knee=8:detection=rms'
     af += f",afade=t=in:d={r.get('fin', 0.05)},afade=t=out:st={n - r.get('fout', 0.05):.2f}:d={r.get('fout', 0.05)}"
     i, _ = loud(f, af); g = L - i; o = os.path.join(out, k + '.mp3')
-    for t in range(4): # the limiter and the encoder both move things a little: measure what came out and correct
+    for t in range(5): # the limiter and the encoder both move things a little: measure what came out and correct
         lim = 10 ** ((-2.6 - 0.4 * t) / 20); a = f'{af},volume={g:.2f}dB,aresample=176400,alimiter=limit={lim:.4f}:attack=4:release=120:level=false,aresample=44100'
-        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', f, '-af', a, '-map_metadata', '-1', '-c:a', 'libmp3lame', *(['-q:a', '6'] if kind == 'music' else ['-b:a', '72k']), '-ar', '44100', '-ac', '2', o], check=True)
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', f, '-vn', '-af', a, '-map_metadata', '-1', '-c:a', 'libmp3lame', *(q if kind == 'music' else ['-b:a', '72k']), '-ar', '44100', '-ac', '2', o], check=True)
+        if kind == 'music' and q[0] == '-q:a' and os.path.getsize(o) * 8 / n > 116e3: q = ['-b:a', '112k']; continue # some recordings hiss, and the encoder would spend twice the room on it
         i, p = loud(o, 'anull')
         if abs(i - L) < 0.4 and p < -2: break
         g += L - i

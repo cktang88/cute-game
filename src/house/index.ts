@@ -23,7 +23,7 @@ import { raiseSystem, stage } from './raise.ts'
 import { oven } from './oven.ts'
 import { houseDev } from './dev.ts'
 import { cafeRoomSystem, reveil } from './cafe.ts'
-export { cafeDoor, cafeRoom, enterCafe, fillCase, hangCup, leaveCafe, pathTo, seats, serve, station } from './cafe.ts'
+export { cafeDoor, cafeRoom, enterCafe, hangCup, leaveCafe, pathTo, seats, serve, station } from './cafe.ts'
 export { houseGround }
 let key: THREE.DirectionalLight, hemi: THREE.HemisphereLight, lamp: THREE.PointLight, outside: THREE.Group | null = null, garden: THREE.Group | null = null, planted = '', lastHour = -9, pending: (() => void)[] | null = null
 const cuts = new Map<string, { n: [number, number]; d: number; a: number; to: number; room: string; side: string }>(), lastCam = new THREE.Vector3(), tmpC = new THREE.Color(); let ceilTo = 0, focusRoom: Room | null = null

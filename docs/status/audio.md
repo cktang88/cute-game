@@ -20,3 +20,6 @@ Ears: developer mode, Music (Mix, scenes, held sounds). Barnaby's search calls `
 - **Tuned:** the bells for finds, solved puzzles, sales and gems are written in D and follow the key of the piece that is playing.
 - **Café:** grinder, pump, drip, steam, milk, kettle, whisk and oven follow the hand in all of its scenes.
 - **Not heard by anybody yet.** Not tried in Safari or on a phone.
+
+## Fourth round: 25 December, evening
+60 pieces, three to nine per scene, short rests, no repeats within 40 minutes, `songbook.ts` (play, next, heart, cross), `settings.musicHow`, sounds for fishing. Details in `docs/refs/music.md`. Open: the Songbook page and the next-song key (ui), a gramophone (house, café), ears.

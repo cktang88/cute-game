@@ -8,7 +8,7 @@ import { catName, journal, latin, lazyIcon } from './journal.ts'
 import { itemActions, registerItemAction } from './registry.ts'
 import { hide, show } from './viewer.ts'
 const RAR = ['Common', 'Uncommon', 'Rare', 'Seldom seen'], RVAR = ['common', 'uncommon', 'rare', 'legend']
-const ORDER = ['flower', 'mushroom', 'fruit', 'nut', 'crop', 'seed', 'gem', 'material', 'jewelry', 'fish', 'keepsake', 'decor', 'furniture']
+const ORDER = ['flower', 'mushroom', 'fruit', 'nut', 'baked', 'crop', 'seed', 'gem', 'material', 'jewelry', 'fish', 'keepsake', 'decor', 'furniture']
 let cat = 'all', sort = 'new', sel = '', recent: string[] = [], root: HTMLElement | null = null, ctx: Ctx
 const SORTS: [string, string][] = [['new', 'Latest'], ['name', 'Name'], ['value', 'Worth'], ['rarity', 'Rarity']]
 const MUNCH = ['Gone. No regrets.', 'That was the good one.', 'You had plans for that. Never mind.', 'Eaten standing up, as is traditional.', 'A small private occasion.']

@@ -31,6 +31,7 @@ import { BOARD } from '../../shop/wants.ts'
 import { openBuyer, openSeller } from '../../shop/sellers.ts'
 import { cap } from '../dom.ts'
 import { leadEntries } from './leads.ts'
+import { homeward, press } from '../homeward.ts'
 import { journal } from '../journal.ts'
 import { panels } from '../panels.ts'
 
@@ -173,8 +174,9 @@ export function build(c: Ctx): Entry[] {
     { group: 'Checks', label: 'Hide the interface', find: 'clean screenshot ui', state: () => document.documentElement.classList.contains('dev-bare') ? 'Hidden, all but this' : 'Shown', actions: { 'On or off': () => { document.documentElement.classList.toggle('dev-bare') } } },
     { group: 'Checks', label: 'Save now', state: () => 'Every half minute it saves by itself', actions: { Save: () => ctx.save.write(), 'Reload from it': () => again.reload() } }, { group: 'Checks', label: 'This test save, from nothing', find: 'reset fresh new', actions: { 'Clear and reload': () => { ctx.save.clear(); (window as any).__nosave = true; try { sessionStorage.setItem('mosswick-begin', '1') } catch { /* fine */ } wipe.reload() } } },
     { group: 'Checks', label: 'Reduced motion', state: () => settings.reducedMotion ? 'On' : 'Off', actions: { 'On or off': () => setSettings({ reducedMotion: !settings.reducedMotion }) } },
-    { group: 'Checks', label: 'Sounds', find: 'audio hear', actions: Object.fromEntries((['step-grass', 'step-stone', 'step-wood', 'splash', 'pluck', 'dig', 'water', 'plant', 'grow', 'mine', 'gem', 'coin', 'craft', 'sell', 'discover', 'solved', 'rustle', 'set', 'nearer', 'amiss', 'kettle', 'bell', 'cup', 'tamp', 'ting', 'gust', 'scramble', 'letter', 'done', 'pin', 'lamp', 'cast', 'plop', 'nibble', 'bite', 'fish-out', 'fish-in'] as const).map(s => [cap(s.replace('-', ', ')), () => ctx.audio.play(s)])) },
+    { group: 'Checks', label: 'Sounds', find: 'audio hear', actions: Object.fromEntries((['step-grass', 'step-stone', 'step-wood', 'splash', 'pluck', 'dig', 'water', 'plant', 'grow', 'mine', 'gem', 'coin', 'craft', 'sell', 'discover', 'solved', 'rustle', 'set', 'nearer', 'amiss', 'kettle', 'bell', 'cup', 'tamp', 'ting', 'gust', 'scramble', 'letter', 'done', 'pin', 'lamp', 'cast', 'plop', 'nibble', 'bite', 'fish-out', 'fish-in', 'star', 'wagon-bell', 'harness'] as const).map(s => [cap(s.replace('-', ', ')), () => ctx.audio.play(s)])) },
     { group: 'Checks', label: 'The waltz', find: 'music evening', state: () => '', actions: { Play: () => ctx.audio.evening(true), Stop: () => ctx.audio.evening(false) } })
+  add({ group: 'Go', label: 'Hold B to go home', find: 'fast travel teleport back trip', state: () => homeward.back ? 'a way back is waiting' : `${Math.round(homeward.far)} m from the door`, actions: { 'Far away, hold it now': async () => { await put('world', 96, 104); press('dev') }, 'Hold it here': () => { clear(); press('dev') } } })
   moreLeads = leadEntries(add, clear); moreLeads()
   return all
 }

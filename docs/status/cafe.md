@@ -1,5 +1,29 @@
 # Café
 
+## Speed (26 December)
+
+`node src/cafe/dev/cost.mjs [pour,cup,bar,bowl,dough,tart|opening|parts|habits] [w] [h]` measures every picture; `node tools/closeup.mjs cup,bar medium` sets them beside the valley. Software renderer, 1280 by 660, one pixel per CSS pixel: milliseconds here only compare with each other. **No real graphics card has been tried.** One valley frame at medium, same size: 3560.
+
+| picture | frame, before | after | part of a valley frame | script ms | calls | thousand triangles |
+|---|---|---|---|---|---|---|
+| pouring | 2438 | 1171 | 33% | 3.1 to 3.1 | 97 to 59 | 871 to 229 |
+| cup, done | 751 | 600 | 17% | 1.8 to 1.9 | 65 to 36 | 529 to 125 |
+| grinding | 487 | 354 | 10% | 8.6 to 1.8 | 57 to 59 | 153 to 103 |
+| finger | 1212 | 500 | 14% | 9.9 to 2.2 | 80 to 25 | 465 to 83 |
+| the shot | 573 | 364 | 10% | 1.0 to 1.8 | 78 to 45 | 203 to 66 |
+| steaming | 1567 | 731 | 21% | 1.4 to 1.0 | 86 to 29 | 546 to 102 |
+| sieve | 654 | 569 | 16% | 1.6 to 1.9 | 52 to 20 | 617 to 145 |
+| whisk | 1438 | 705 | 20% | 2.0 to 3.3 | 48 to 19 | 430 to 97 |
+| dough | 1101 | 583 | 16% | 2.2 to 3.2 | 32 to 14 | 330 to 76 |
+| oven | 629 | 623 | 18% | 0.6 to 0.9 | 18 to 13 | 41 to 22 |
+| tart | 870 | 687 | 19% | 1.5 to 2.7 | 32 to 14 | 325 to 70 |
+
+Script times wander by about 1 ms between runs here. Making the pictures (cup, bar, bowl, dough, tart) held the page for 1267, 1003, 621, 321, 319 ms; now no piece holds it longer than about 70, and all of it happens while the player walks the last 40 metres to the tearoom (`prepare` in `counter.ts`). After that no step of any drink or bake meets a shader that is not compiled (`cost.mjs opening`). Opened from elsewhere without the walk, the first picture still has to wait for its shaders.
+
+What was done: fur in one call of nine shells instead of 22 calls and 22 shaders, with the cheap light; the noise in wood, linen, tiles, crema read from one picture (`noise()`), not summed; the soft focus on a quarter of the pixels (22 looks there, 5 on the rest, was up to 75); 11-bit colour instead of half floats; the shadow map 1024 and drawn only when something moved, every other frame; the counter drawn last, so that nothing hidden is lit; at most two steps of the milk a frame; the grounds without square roots. `core/crisp.ts` decides the number of pixels; when it goes below one, `lens.ts` also takes fewer samples and a smaller shadow. Still there: the second WebGL context (the valley's own is asleep meanwhile), clearcoat (6% of a frame, measured).
+
+**For other close-ups** (`cup/lens.ts`): `lens.fit(r, w, h)`, `lens.shoot(r, scene, cam, at, soft, sharp)`, `lens.touch(scene)` when a caster changed its shape, `prepare(ctx, ['dough', 'tart'])` some seconds before; `kitchen()` is the one renderer; `NOISE` only in materials that go through `indoors(scene)`, `NOISE_SUMS` for those the valley sees too.
+
 **State (25 December):** done until the room exists. What a player can do is below; what follows here is the newest.
 
 **The way in** (`lead.ts`): once there are 100 petals Bettony writes (one letter a morning for everybody, the main story first, a day later at most); the steps go from the notice to the first cup served, by way of the stall if petals are short. **Staying put** (`dev/stay.mjs`, real keys): nobody arrives, leaves or talks on while you are at the counter, closing time does not send a waiting guest home while you are near, Esc goes one step back (cup to counter, dough to stand to counter), nothing stays locked.

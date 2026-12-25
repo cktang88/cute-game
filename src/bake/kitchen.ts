@@ -1,0 +1,62 @@
+/** At the range: choose what to bake, bake it by hand, take it with you. */
+import * as THREE from 'three'
+import { openCounter } from '../cafe/counter.ts'
+import { tart } from '../cafe/tart/bake.ts'
+import { STEP } from '../cafe/tart/fruit.ts'
+import type { Ctx, Interactable } from '../core/types.ts'
+import { did } from '../gather/guide.ts'
+import { home, toWorld } from '../house/home.ts'
+import { oven } from '../house/oven.ts'
+import { room } from '../house/plan.ts'
+import { btn, cap, el, esc } from '../ui/dom.ts'
+import { lazyIcon } from '../ui/journal.ts'
+import { knead, loaf } from './board/hands.ts'
+import { best, filling, plain } from './fillings.ts'
+import { encode, type Tone } from './goods.ts'
+import { recipe, RECIPES, type Recipe } from './recipes.ts'
+import { B, knows, learn, now, ready, type Dough } from './state.ts'
+let busy = false
+/** The two flours do the same work here; the plain one goes first. */
+const flour = (c: Ctx) => c.inventory.count('flour') + c.inventory.count('flour-fine')
+const count = (c: Ctx, id: string) => id === 'flour' ? flour(c) : c.inventory.count(id)
+const take = (c: Ctx, id: string, n: number) => { if (id !== 'flour') { c.inventory.remove(id, n); return } const a = Math.min(n, c.inventory.count('flour')); if (a) c.inventory.remove('flour', a); if (n > a) c.inventory.remove('flour-fine', n - a) }
+export const enough = (c: Ctx, r: Recipe) => Object.entries(r.needs).every(([k, n]) => count(c, k) >= n)
+/** Fruit in the bag that this can be filled with. */
+export const fruits = (c: Ctx, r: Recipe) => r.fill ? c.inventory.all().map(i => i.id).filter(id => filling(id) && (!r.fill!.only || r.fill!.only.includes(plain(id))) && (r.id !== 'tart' || plain(id) in STEP) && c.inventory.count(id) >= r.fill!.each) : []
+const spend = (c: Ctx, r: Recipe, fills: string[]) => { for (const [k, n] of Object.entries(r.needs)) take(c, k, n); for (const f of fills) c.inventory.remove(f, Math.ceil(r.fill!.each / fills.length)) }
+function finish(c: Ctx, r: Recipe, fills: string[], tone: Tone, note = '') {
+  if (r.group === 'bread') did('baked') // Tilly's first bread is this one too
+  const id = encode(r.id, fills, tone), first = !B.made[r.id]; B.made[r.id] = (B.made[r.id] ?? 0) + r.makes; c.inventory.add(id, r.makes); c.events.emit('craft', { id }); const n = c.items.get(id).name
+  if (learn(r.id)) c.ui.toast('Nobody showed you that one. It is yours now.', { title: `You have invented ${n.toLowerCase()}`, icon: id, kind: 'good' }); else c.ui.toast(first ? `${n}. The first of its kind from this kitchen` : note || n, { icon: c.items.icon(id), kind: 'good' })
+}
+async function byHand<T>(title: string, c: Ctx, f: (k: ReturnType<typeof openCounter>) => Promise<T>) { if (busy) return null; busy = true; let out: T | null = null; await new Promise<void>(res => { const k = openCounter(c, title, res); void f(k).then(v => { out = v; k.close() }) }); busy = false; return out as T | null }
+/** Dough from the bag to under the cloth. Nothing is taken until it is covered. */
+async function mix(c: Ctx, r: Recipe, fills: string[]) {
+  const w = await byHand(cap(r.name), c, k => k.run(knead(fills[0] ? filling(fills[0])!.word.toLowerCase() + 's' : ''))); if (w === null) return
+  spend(c, r, fills); did('kneaded'); B.doughs.push({ r: r.id, fills, at: now(c), work: w }); c.ui.toast('Under a cloth, by the range. An hour or two, or as long as you like: it waits for you', { icon: c.items.icon('flour') })
+}
+async function finishLoaf(c: Ctx, d: Dough) { const r = recipe(d.r)!, o = await byHand(cap(r.name), c, k => k.run(loaf(!!d.fills.length))); if (!o || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); finish(c, r, d.fills, o.tone, o.note) }
+async function makeTart(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Tart', c, k => k.run(tart(plain(fills[0])))); if (!o) return; spend(c, r, fills); finish(c, r, fills, 'g', o.note) }
+const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix(c, r, fills) : makeTart(c, r, fills)) }
+const CAN = ['country', 'tart', 'walnutbread']
+/** What is on the table, what could be, and what it would take. */
+export function openKitchen(c: Ctx) {
+  const root = el('div', 'col scroll'), pic = (id: string, cls = 'cell') => { const b = btn('<img alt="">', () => {}, cls); lazyIcon(b.querySelector('img')!, id); b.dataset.cat = c.items.get(id).category; b.title = c.items.get(id).name; b.setAttribute('aria-label', b.title); return b }
+  for (const d of B.doughs) { const r = recipe(d.r)!, ok = ready(c, d), left = (r.prove ?? 0) - (now(c) - d.at), k = el('div', 'card marigold'); k.append(el('div', 'h2', `${cap(r.name)}, under a cloth`), el('p', 'soft', ok ? 'It has doubled, and is looking out from under the edge.' : left > 1 ? 'Rising. More than an hour yet. Go and do something else.' : 'Rising. Less than an hour yet.')); if (ok) { const b = btn('Shape it and bake it', () => { c.ui.close('bake'); void finishLoaf(c, d) }, 'btn main'); b.dataset.focus = ''; k.append(b) } root.append(k) }
+  let nuts: string[] = []
+  for (const r of RECIPES.filter(q => CAN.includes(q.id))) {
+    if (!knows(r.id)) continue; const k = el('div', 'card'), ok = enough(c, r), fr = fruits(c, r), needs = Object.entries(r.needs).map(([i, n]) => `${n} ${c.items.get(i).name.toLowerCase()} <span class="soft">(${count(c, i)} in the bag)</span>`)
+    k.append(el('div', 'h2', cap(r.id === 'tart' ? 'fruit tart' : r.id === 'walnutbread' ? 'nut bread' : r.name)), el('p', 'soft', esc(r.desc)), el('p', '', needs.join(', ') + (r.fill ? `, and ${r.fill.each} of any one ${r.fill.only ? 'nut' : 'fruit'}` : '')))
+    if (r.id === 'country') { nuts = knows('walnutbread') ? [] : fruits(c, recipe('walnutbread')!); const row = el('div', 'row'); const b = btn('Make the dough', () => start(c, r, []), 'btn main'); b.disabled = !ok; if (ok) b.dataset.focus ??= ''; row.append(b); for (const id of nuts) { const q = btn(`What if ${esc(c.items.get(id).name.toLowerCase())}s went in?`, () => start(c, recipe('walnutbread')!, [id]), 'btn'); q.disabled = !ok; row.append(q) } k.append(row) }
+    else { const g = el('div', 'grid'); for (const id of fr) { const b = pic(id); b.append(el('span', 'n', String(c.inventory.count(id)))); b.disabled = !ok; b.onclick = () => start(c, r, [id]); if (best(id)) b.dataset.r = '1'; g.append(b) } k.append(fr.length ? el('p', '', ok ? 'Which?' : 'The fruit is here. The flour is not.') : el('p', 'soft', r.fill!.only ? 'Hazels grow along the forest edge.' : 'Plums and apples hang in the orchard trees; berries in the hedges.'), g) }
+    if (!ok) k.append(el('p', 'soft', 'Flour comes from wheat, two ears to a sack, at the hopper by Tilly\'s mill.')); root.append(k)
+  }
+  c.ui.open({ id: 'bake', title: 'Baking', element: root, width: 'narrow', side: 'right' })
+}
+/** The range says "Bake something" when there is something to do it with; its own fire and kettle come first when there is not. */
+export function kitchenTick(c: Ctx) {
+  if (c.space.id !== 'house') return; const p = home.items.find(q => q.id === 'range' && !home.lifted.has(q.u)), k = p ? null : room('kitchen'); /* no range: the middle of the kitchen will do, on a camping stove nobody mentions */ if (p) { const [x, z] = toWorld(p, 0, 0); spot.position.set(x, p.y, z) } else spot.position.set((k!.x0 + k!.x1) / 2, 0, (k!.z0 + k!.z1) / 2); if (!c.interactables.has(spot)) c.interactables.add(spot)
+}
+let ctx: Ctx
+const spot: Interactable = { space: 'house', position: new THREE.Vector3(0, -99, 0), radius: 1.75, priority: 0.32, prompt: () => busy || oven.loaf ? null : B.doughs.some(d => ready(ctx, d)) ? 'See to the dough' : flour(ctx) ? 'Bake something' : B.doughs.length ? 'Look at the dough' : null, interact: () => openKitchen(ctx) }
+export const setupKitchen = (c: Ctx) => { ctx = c }

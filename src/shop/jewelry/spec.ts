@@ -84,3 +84,8 @@ export function valueOf(p: Piece) {
   return Math.round((FORM_INFO[p.form].base + METAL_INFO[p.metal].value + s + SETTING_INFO[p.setting ?? 'claw'].add + (p.sprig ? 14 : 0)) * DETAIL_INFO[p.detail].mul * FINISH_INFO[p.finish ?? 'bright'].mul * QUALITY_MUL[p.quality])
 }
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return (h ^ (h >>> 15)) >>> 0 }
+/** The i-th piece of an even tour through everything that can be made. For the connection test and the sheets. */
+export function sample(i: number, of: <T>(a: readonly T[]) => T, form?: Form, _design?: string): Piece {
+  const f = form ?? FORMS[i % FORMS.length], n = 1 + Math.floor(i / FORMS.length) % 3, stones = Array.from({ length: n }, () => of(GEMS)), metal = of(METALS)
+  return { form: f, metal, stones, detail: of(DETAILS), quality: 1, cuts: stones.map(() => of(CUTS)), setting: of(SETTINGS), finish: metal === 'grass' ? 'bright' : of(FINISHES), ...(f === 'circlet' && i % 3 === 0 ? { sprig: true } : {}) }
+}

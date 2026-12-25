@@ -1,0 +1,168 @@
+/**
+ * The wagon. It goes about the valley by itself from six to eleven, comes when a bell by the road is rung, and takes you to any place you have found.
+ * You sit in front and look around; "Doze" skips to the end. It stops for whoever is in the way.
+ */
+import * as THREE from 'three'
+import type { Carry, Collider, Ctx } from '../core/types.ts'
+import { quiet } from '../core/interact.ts'
+import { social } from '../critters/rig.ts'
+import type { Player } from '../critters/player.ts'
+import { glows } from '../explore/fx.ts'
+import { type Lamp, lamp } from '../explore/kit.ts'
+import { uncover } from '../explore/map.ts'
+import { state } from '../explore/state.ts'
+import { bar } from '../play/bar.ts'
+import { bodies, release, type Body } from '../shop/folk.ts'
+import { bubble, saying } from '../shop/bubble.ts'
+import { heightAt } from '../world/layout.ts'
+import { leads } from '../core/leads.ts'
+import { LINES } from './lines.ts'
+import { BASE, HITCH, makeWagon, SEAT, standIn, type Puller, type Wagon } from './model.ts'
+import { along, nearest, nodes, reach, stops, track, type Stop, type Track } from './road.ts'
+
+type Mode = /** out of sight, or asleep */ 'away' | /** about its own business */ 'roam' | /** somebody rang */ 'come' | /** standing at a stop */ 'wait' | /** somebody is climbing up */ 'board' | /** seated, nowhere chosen yet */ 'seated' | 'ride' | /** pulling up, to let you off */ 'halt' | /** climbing down */ 'down'
+export const w = { mode: 'away' as Mode, s: 0, v: 0, t: 0, x: 0, y: 0, z: 0, yaw: 0, aboard: false, at: null as Stop | null, to: null as Stop | null, rides: 0, met: false }
+const OPEN = 6, SHUT = 23, FAST = 5.6, EASY = 3.4, HOP = 0.95, TAU = Math.PI * 2, sm = THREE.MathUtils.smoothstep, cl = THREE.MathUtils.clamp, wrap = (a: number) => a - Math.round(a / TAU) * TAU
+const TEST = new URLSearchParams(location.search).has('test')
+let W: Wagon, pull: Puller, T: Track | null = null, ctx: Ctx, glow: ReturnType<typeof glows>, halos: Lamp[] = [], bellT = 0, waitT = 0, stuck = 0, roamT = 4, sayT = 0, said = 0, hopFrom = new THREE.Vector3(), side = 1, jolt = 0, lookT = 0, blocked = false, solidOn = false, cam0 = [4.6, 0.26], paid = 0, turnV = 0
+let guest: Body | null = null; const PLACE = new THREE.Vector3()
+const A = { x: 0, y: 0, z: 0 }, B = { x: 0, y: 0, z: 0 }, C = { x: 0, y: 0, z: 0 }, seat = new THREE.Vector3(), head = new THREE.Vector3(), tmp = new THREE.Vector3(), near = new THREE.Vector3(), M = new THREE.Matrix4(), fr = new THREE.Frustum(), ball = new THREE.Sphere(new THREE.Vector3(), 3)
+const solid: Collider[] = [{ kind: 'box', x: 0, z: 0, hx: 0.95, hz: 1.85, yaw: 0, y0: 0, y1: 3, noClimb: true }, { kind: 'circle', x: 0, z: 0, r: 0.62, y0: 0, y1: 2, noClimb: true }]
+export const open = () => ctx.clock.hour >= OPEN && ctx.clock.hour < SHUT
+const speak = (t: string, sec = 0) => { bubble(ctx, 'wagon', () => head, t, sec); pull.talk(true); sayT = 1.2 + t.length * 0.05 }
+const pick = (l: readonly string[]) => l[said++ % l.length]
+
+/** Would it be seen, standing there? */
+function seen(x: number, y: number, z: number) {
+  const c = ctx.cam.camera, p = c.position, d = Math.hypot(x - p.x, z - p.z); if (d > 150) return false; if (d < 16) return true
+  c.updateMatrixWorld(); fr.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); ball.center.set(x, y + 1.5, z); if (!fr.intersectsSphere(ball)) return false
+  for (let i = 1; i < 16; i++) { const k = i / 16, X = p.x + (x - p.x) * k, Z = p.z + (z - p.z) * k; if (heightAt(X, Z) > p.y + (y + 2.4 - p.y) * k) return false } return true
+}
+function start(t: Track, s: number) { T = t; w.s = s; w.v = 0; stuck = 0; place(0) }
+/** Somebody rang. It sets out from behind the nearest bend, or from where it is if that can be seen. */
+export function call(s: Stop) {
+  if (w.mode === 'wait' && w.at === s || w.aboard) return; const { d } = reach(s.node); let best = -1, bs = 1e9
+  if (w.mode !== 'away' && w.mode !== 'come' && seen(w.x, w.y, w.z)) { const n = nearest(w.x, w.z); if (d[n] < 95 && d[n] > 6) best = n }
+  if (best < 0) for (let i = 0; i < nodes.length; i += 2) { const m = d[i]; if (m < 34 || m > 90) continue; const n = nodes[i], q = ctx.player.position, y = heightAt(n.x, n.z), far = Math.hypot(n.x - q.x, n.z - q.z), sc = Math.abs(m - 50) + (far < 26 ? 60 : 0) + (seen(n.x, y, n.z) ? 200 - far : 0); if (sc < bs) { bs = sc; best = i } }
+  const t = best < 0 ? null : track(ctx, best, s.node); if (!t) return; w.to = s; w.at = null; w.mode = 'come'; start(t, t.s0)
+}
+/** Its own rounds: from stop to stop, by preference past you, and only ever setting out where nobody looks. */
+function roam() {
+  const P = ctx.player.position, c = stops.filter(s => { const d = Math.hypot(s.x - P.x, s.z - P.z); return d > 45 && d < 260 && !seen(s.x, heightAt(s.x, s.z), s.z) }); if (!c.length) return
+  const a = c[Math.floor(Math.random() * c.length)], rest = stops.filter(s => s !== a && Math.hypot(s.x - a.x, s.z - a.z) > 60), b = rest[Math.floor(Math.random() * rest.length)], t = track(ctx, a.node, b.node); if (!t) return
+  w.mode = 'roam'; w.to = b; w.at = null; start(t, t.s0); if (!guest && Math.random() < 0.65) take()
+}
+/** A neighbour on an errand rides along: one who is outside, free, and not looked at. */
+function take() {
+  const P = ctx.player.position, who = leads.now?.who, c = bodies.filter(b => !b.inside && !b.busy && !b.wait && b.v.name !== who && Math.hypot(b.pos.x - P.x, b.pos.z - P.z) > 40 && !seen(b.pos.x, b.pos.y, b.pos.z)); if (!c.length) return
+  guest = c[Math.floor(Math.random() * c.length)]; guest.busy = 'cafe'; guest.path = []; guest.there = true; guest.look = null; guest.dest = { x: w.x, z: w.z, yaw: w.yaw, seat: 0.01 }
+}
+/** They climb down on the other side and go on with their day. */
+function drop() { const b = guest; if (!b) return; guest = null; b.pos.set(w.x + Math.cos(w.yaw) * -1.7, 0, w.z + Math.sin(w.yaw) * 1.7); b.pos.y = ctx.spaces.world.groundAt(b.pos.x, b.pos.z, w.y + 0.5); if (b.busy === 'cafe') release(ctx, b) }
+function carryGuest() { const b = guest; if (!b) return; if (b.busy !== 'cafe') { guest = null; return } PLACE.set(-SEAT[0] - 0.05, SEAT[1], SEAT[2]).applyMatrix4(W.root.matrixWorld); b.pos.copy(PLACE); b.dest.x = PLACE.x; b.dest.z = PLACE.z; b.dest.yaw = b.yaw = w.yaw; b.there = true; if (b.rig) { b.rig.root.position.copy(PLACE); b.rig.root.rotation.y = w.yaw } }
+
+export const price = (a: Stop | null, b: Stop) => b.id === 'home' ? 0 : a ? 4 + Math.round(Math.hypot(a.x - b.x, a.z - b.z) / 50) : 5
+const flower = () => ctx.inventory.all().find(i => ctx.items.get(i.id).category === 'flower' && ctx.items.get(i.id).rarity < 2)?.id ?? null
+function board() {
+  const P = ctx.player.position; w.mode = 'board'; w.t = 0; w.aboard = true; hopFrom.copy(P); cam0 = [ctx.cam.distance, ctx.cam.pitch]; const r = Math.sin(w.yaw + Math.PI / 2) * (P.x - w.x) + Math.cos(w.yaw + Math.PI / 2) * (P.z - w.z); side = r > 0 ? 1 : -1
+  quiet.hides = () => true; ctx.player.carry(ride()); (ctx.player as Player).rig.climb(0.62); ctx.audio.play('scramble', { at: P }); solids(false)
+}
+/** What holds the player, from the first step to the last. */
+function ride(): Carry {
+  let yaw = ctx.player.yaw; const turn = (a: number, dt: number, k: number) => { yaw = wrap(yaw + wrap(a - yaw) * (1 - Math.exp(-dt * k))) }
+  const c: Carry = { speed: 0, off() { w.aboard = false; quiet.hides = null; bar(ctx, null); ctx.cam.distance = cam0[0]; ctx.cam.pitch = cam0[1]; if (w.mode === 'board' || w.mode === 'seated' || w.mode === 'halt' || w.mode === 'down') { w.mode = 'wait'; waitT = 0 } else if (w.mode === 'ride') w.mode = 'roam' }, at(dt, p) {
+    if (w.mode === 'board') {
+      w.t += dt; const k = Math.min(1, w.t / HOP), e = sm(k, 0.05, 0.9); p.lerpVectors(hopFrom, seat, e); p.y += Math.sin(Math.PI * k) * 0.45; turn(w.yaw, dt, 9)
+      if (k >= 1) { c.sit = true; w.mode = 'seated'; w.t = 0; jolt = 0.7; ctx.cam.distance = 7.4; ctx.cam.pitch = 0.2; ctx.audio.play('land', { at: p, volume: 0.25 }); if (!w.met) { w.met = true; speak(LINES.first) } else speak(pick(LINES.where)); setTimeout(where, TEST ? 0 : 450) }
+      return yaw
+    }
+    if (w.mode === 'down') {
+      w.t += dt; const k = Math.min(1, w.t / 0.8); c.sit = false; p.lerpVectors(hopFrom, near, sm(k, 0, 0.95)); p.y += Math.sin(Math.PI * k) * 0.4; turn(w.yaw + side * Math.PI / 2, dt, 10); ctx.cam.yaw += wrap(w.yaw + side * (Math.PI / 2 + 0.5) - ctx.cam.yaw) * (1 - Math.exp(-dt * 4.5)) // the lens goes to the open side
+      if (k >= 1) { ctx.player.position.copy(near); ctx.player.yaw = yaw; w.mode = 'wait'; waitT = 0; w.aboard = false; ctx.player.carry(null); ctx.audio.play('land', { at: p, volume: 0.35 }) } return yaw
+    }
+    p.copy(seat); turn(w.yaw, dt, 14); c.kick = 0.35 + 0.25 * Math.sin(ctx.time * 1.7); return yaw
+  } }
+  return c
+}
+/** Level, free ground beside it to step down to: the side of the bell post first. */
+function landing() {
+  const S = ctx.spaces.world; let bs = 1e9; for (const s of [1, -1]) for (const f of [0.2, -0.8, 1.2, 2.4]) for (const o of [1.75, 2.2, 2.8]) {
+    const X = w.x + Math.cos(w.yaw) * o * s + Math.sin(w.yaw) * f, Z = w.z - Math.sin(w.yaw) * o * s + Math.cos(w.yaw) * f, y = S.groundAt(X, Z, w.y + 0.5); let sc = Math.abs(y - w.y) * 4 + o + Math.abs(f) * 0.2 + (S.waterAt(X, Z) > y ? 50 : 0) + (w.at ? Math.hypot(X - w.at.px, Z - w.at.pz) * 0.1 : 0)
+    for (const c of S.colliders) { if (solid.includes(c)) continue; const dx = c.x - X, dz = c.z - Z; if (Math.abs(dx) > 9 || Math.abs(dz) > 9 || (c.y1 ?? 60) < y + 0.2) continue; const d = c.kind === 'circle' ? Math.hypot(dx, dz) - c.r : Math.hypot(Math.max(0, Math.abs(dx * Math.cos(c.yaw ?? 0) - dz * Math.sin(c.yaw ?? 0)) - c.hx), Math.max(0, Math.abs(dx * Math.sin(c.yaw ?? 0) + dz * Math.cos(c.yaw ?? 0)) - c.hz)); if (d < 0.45) sc += 30 }
+    if (sc < bs) { bs = sc; near.set(X, y, Z); side = s } }
+}
+function getOff() { landing(); hopFrom.copy(ctx.player.position); w.mode = 'down'; w.t = 0; bar(ctx, []); (ctx.player as Player).rig.climb(0.5) }
+/** Where it goes anyway, whether you have been there or not. */
+const USUAL = new Set(['home', 'village', 'lavender'])
+const known = () => stops.filter(s => s !== w.at && (USUAL.has(s.id) || state.places.has(s.id)))
+function where() {
+  if (w.mode !== 'seated') return; const e = document.createElement('div'); e.className = 'wagon-to'; e.style.cssText = 'display:flex;flex-direction:column;gap:9px'
+  const add = (t: string, sub: string, f: () => void, main = false) => { const b = document.createElement('button'); b.className = 'btn' + (main ? ' main' : ''); b.type = 'button'; b.style.cssText = 'width:100%;display:flex;justify-content:space-between;gap:16px'; const l = document.createElement('span'), r = document.createElement('span'); l.textContent = t; r.textContent = sub; r.style.opacity = '.75'; b.append(l, r); b.onclick = () => { ctx.audio.play('ui-click'); ctx.ui.close('wagon'); f() }; e.append(b) }
+  const here = w.at, list = known().map(s => ({ s, c: price(here, s) })).sort((a, b) => a.c - b.c), poor = !flower(), P = ctx.inventory.petals
+  for (const { s, c } of list) add(s.id === 'home' ? 'Take me home' : s.name, c === 0 ? 'free' : P >= c ? `${c} petals` : poor ? 'on the house' : 'a flower', () => go(s, c), s.id === 'home')
+  const p = document.createElement('p'); p.style.margin = '6px 0 0'; p.textContent = known().some(s => !USUAL.has(s.id)) ? 'The usual stops, and every place you have found.' : 'The usual stops. Every place you find is added.'; e.append(p); ctx.ui.open({ id: 'wagon', title: 'Where to?', element: e, width: 'narrow' })
+}
+async function fade(f: () => void) { const e = document.getElementById('fade'), un = ctx.input.lock('wagon'); e?.classList.add('on'); if (!TEST) await new Promise(r => setTimeout(r, 380)); try { f() } finally { e?.classList.remove('on'); un() } }
+function go(s: Stop, cost: number) {
+  const from = w.at?.node ?? nearest(w.x, w.z), t = track(ctx, from, s.node); if (!t || w.mode !== 'seated') return; paid = 0
+  if (cost) { if (ctx.inventory.petals >= cost) { ctx.inventory.petals -= cost; paid = cost; ctx.audio.play('coin') } else { const f = flower(); if (f) { ctx.inventory.remove(f, 1); speak(LINES.flower) } else speak(LINES.poor) } }
+  void fade(() => { if (w.mode !== 'seated') return; w.to = s; w.at = null; w.mode = 'ride'; w.rides++; w.t = 0; lookT = 14; start(t, t.s0); ctx.cam.yaw = w.yaw + Math.PI - 1.05; ctx.cam.pitch = 0.17; ctx.cam.distance = 8.2; if (!saying('wagon')) speak(pick(LINES.off)) })
+}
+/** Asleep on the cushions: the rest of the way is behind you. */
+export function doze() {
+  if (w.mode !== 'ride' || !T) return; void fade(() => { if (w.mode !== 'ride' || !T) return; for (let s = w.s; s < T.s1; s += 14) { along(T, s, A); uncover(A.x, A.z, 24) } state.rev++; ctx.clock.hour += Math.max(0, T.s1 - w.s) / FAST * 24 / ctx.clock.dayLength; w.s = T.s1; w.v = 0; place(0); speak(pick(LINES.wake)) })
+}
+
+/** Anybody in the road ahead? The neighbours are asked aside, gently. */
+function inWay(dt: number) {
+  const s = Math.sin(w.yaw), c = Math.cos(w.yaw), reachF = HITCH + 1.5 + w.v * 0.7, test = (x: number, y: number, z: number, r: number) => { const dx = x - w.x, dz = z - w.z, f = dx * s + dz * c; return f > HITCH - 0.5 && f < reachF + r && Math.abs(dx * c - dz * s) < 0.85 + r && Math.abs(y - w.y) < 2 }
+  let hit = false; if (!w.aboard) { const p = ctx.player.position; hit = test(p.x, p.y, p.z, 0.35) }
+  const o = social.all; for (let i = 0; i < o.length && !hit; i += 4) hit = test(o[i], o[i + 1], o[i + 2], 0.3)
+  for (const b of bodies) { if (b.inside || !b.rig || b === guest) continue; const dx = b.pos.x - w.x, dz = b.pos.z - w.z, f = dx * s + dz * c, l = dx * c - dz * s; if (f > -BASE - 1 && f < reachF + 2.5 && Math.abs(l) < 1.45) { const k = Math.min(1.4, 1.45 - Math.abs(l) + 0.4) * dt * (l < 0 ? -1 : 1); b.pos.x += c * k; b.pos.z -= s * k; b.pos.y = ctx.spaces.world.groundAt(b.pos.x, b.pos.z, b.pos.y + 0.3) } }
+  return hit
+}
+function solids(on: boolean) { if (on === solidOn) return; solidOn = on; for (const c of solid) if (on) ctx.spaces.world.colliders.add(c); else ctx.spaces.world.colliders.delete(c) }
+
+/** Everything where the track says: body on two axles, shafts and animal round the front one. */
+function place(dt: number) {
+  if (!T) return; along(T, w.s, A); along(T, w.s - BASE, B); along(T, w.s + HITCH, C); const yaw = Math.atan2(A.x - B.x, A.z - B.z), dy = dt ? wrap(yaw - w.yaw) : 0; if (dt) turnV += (dy / dt - turnV) * Math.min(1, dt * 5)
+  w.x = A.x; w.y = A.y; w.z = A.z; w.yaw = yaw; if (w.aboard && w.mode === 'ride' && dt) ctx.cam.yaw += dy
+  const r = W.root, t = ctx.time, sway = Math.min(1, w.v / 3); jolt *= Math.exp(-dt * 3); r.position.set(A.x, A.y + (Math.sin(t * 7.3) * 0.006 + Math.sin(t * 11.9) * 0.004) * sway - Math.sin(jolt * 14) * jolt * 0.03, A.z)
+  r.rotation.set(-Math.atan2(A.y - B.y, Math.hypot(A.x - B.x, A.z - B.z)), yaw, Math.sin(t * 2.1) * 0.011 * sway - turnV * 0.03, 'YXZ')
+  const py = Math.atan2(C.x - A.x, C.z - A.z), pp = Math.atan2(C.y - A.y, Math.hypot(C.x - A.x, C.z - A.z)); W.pole.rotation.set(-pp - r.rotation.x, wrap(py - yaw), -r.rotation.z, 'YXZ')
+  for (const o of W.wheels) o.rotation.x += w.v * dt / o.userData.r
+  W.swing.forEach((o, i) => { o.rotation.x = Math.sin(t * 2.6 + i * 1.9) * (0.03 + 0.09 * sway); o.rotation.z = Math.sin(t * 2.0 + i) * (0.02 + 0.05 * sway) }); W.bells.rotation.x = Math.sin(t * 9) * 0.12 * sway
+  pull.update(dt, { speed: w.v, turn: turnV }); r.updateMatrixWorld(true); seat.set(SEAT[0], SEAT[1], SEAT[2]).applyMatrix4(r.matrixWorld); carryGuest(); pull.root.getWorldPosition(head); head.y += pull.height + 0.3
+  const b = solid[0] as Extract<Collider, { kind: 'box' }>, k = solid[1], my = Math.sin(yaw), mz = Math.cos(yaw); b.x = A.x - my * BASE * 0.5; b.z = A.z - mz * BASE * 0.5; b.yaw = yaw; b.y0 = A.y - 1; b.y1 = A.y + 2.8; k.x = C.x; k.z = C.z; k.y0 = C.y - 1; k.y1 = C.y + 1.7
+  const n = Math.max(ctx.clock.night, sm(ctx.clock.golden, 0.45, 0.9) * 0.7); W.lamps.forEach((o, i) => { o.getWorldPosition(tmp); tmp.y -= 0.3; const l = halos[i]; l.x = tmp.x; l.y = tmp.y; l.z = tmp.z; l.on = 1; glow.set(i, tmp.x, tmp.y, tmp.z, 0.95, l.c, n * (0.9 + 0.1 * Math.sin(t * 9 + i * 2)) * 0.6) }); glow.mesh.visible = n > 0.02; glow.flush()
+}
+function drive(dt: number, end: number, most: number) {
+  const left = end - w.s; blocked = inWay(dt); const want = blocked ? 0 : Math.min(most, Math.sqrt(Math.max(0, 2 * 1.1 * left)) + 0.12), a = want < w.v ? blocked ? 7 : 3 : 1.7; w.v += cl(want - w.v, -a * dt, a * dt); w.s = Math.min(end, w.s + w.v * dt)
+  if (blocked) { stuck += dt; if (stuck > 1.2 && stuck - dt <= 1.2) { ctx.audio.play('ting', { at: head, pitch: 1.2, volume: 0.5 }); speak(pick(LINES.mind)) } if (stuck > 9) stuck = 0 } else stuck = 0
+  if (w.v > 0.6 && (bellT -= dt * w.v) < 0) { bellT = 3.1; ctx.audio.play('harness', { at: head, pitch: 0.94 + Math.random() * 0.12, volume: 0.2 }) }
+  return left < 0.06
+}
+export function setupWagon(c: Ctx) {
+  ctx = c; W = makeWagon(c.quality === 'low'); pull = standIn(); pull.root.position.z = HITCH; W.pole.add(pull.root); W.bells.position.set(0, 0.98, HITCH + 0.92); W.pole.add(W.bells); W.root.visible = false; c.spaces.world.scene.add(W.root)
+  halos = W.lamps.map((_, i) => { const l = lamp(0, -90, 0, '#ffa646', 1, i < 2 ? 0.8 : 0.6); (l as Lamp).moves = true; l.on = 0; return l }); glow = glows(3); glow.mesh.name = 'wagon light'; c.spaces.world.scene.add(glow.mesh)
+  const at = { space: 'world' as const, radius: 3.4, priority: 4 }
+  c.interactables.add({ ...at, position: seatAt, prompt: () => w.aboard || !W.root.visible ? null : w.mode === 'wait' ? 'Climb in' : w.mode === 'roam' && w.v > 0.2 ? 'Wave it down' : null, interact: () => { if (w.mode === 'wait') board(); else if (w.mode === 'roam') { w.mode = 'halt'; speak(pick(LINES.stop)) } } })
+}
+const seatAt = new THREE.Vector3()
+export function updateWagon(dt: number) {
+  const P = ctx.player.position, far = Math.hypot(P.x - w.x, P.z - w.z), out = ctx.space.id === 'world', I = ctx.input, free = !I.locked && !ctx.ui.openPanel; if ((sayT -= dt) < 0) pull.talk(false)
+  if (w.mode === 'away') { drop(); W.root.visible = false; glow.mesh.visible = false; for (const l of halos) l.on = 0; solids(false); if (out && open() && (roamT -= dt) < 0) { roamT = 12; roam() } return }
+  if (w.mode === 'roam') { if (drive(dt, T!.s1, EASY)) { w.at = w.to; w.mode = 'wait'; waitT = 0; drop() } }
+  else if (w.mode === 'come') { if (drive(dt, T!.s1, cl((T!.s1 - T!.s0) / 10, 3.4, 6.2))) { w.at = w.to; w.mode = 'wait'; waitT = 0; speak(pick(w.met ? LINES.come : LINES.hello)) } }
+  else if (w.mode === 'halt') { w.v = Math.max(0, w.v - 3.4 * dt); w.s += w.v * dt; if (w.v === 0) { w.at = null; if (w.aboard) getOff(); else { w.mode = 'wait'; waitT = 0 } } }
+  else if (w.mode === 'wait') { w.v = 0; waitT += dt; if (!w.aboard && waitT > (far < 30 ? 90 : 25) && !seen(w.x, w.y, w.z)) { w.mode = 'away'; roamT = 10 } }
+  else if (w.mode === 'seated') { w.v = 0; bar(ctx, [{ a: 'interact', label: 'Where to?' }, { a: 'secondary', label: 'Climb down' }]); if (free && I.pressed('interact')) where(); else if (free && I.pressed('secondary')) getOff() }
+  else if (w.mode === 'ride') {
+    w.t += dt; bar(ctx, [{ a: 'interact', label: 'Doze till we are there' }, { a: 'secondary', label: 'Let me off here' }]); const there = drive(dt, T!.s1, FAST)
+    if ((lookT -= dt) < 0) { lookT = 15; if (!saying('wagon') && T!.s1 - w.s > 25) speak(pick(ctx.clock.night > 0.4 ? LINES.night : ctx.clock.golden > 0.4 ? LINES.dusk : LINES.way)) }
+    if (there) { const s = w.to!; w.at = s; drop(); speak(s.short ? LINES.short[s.id] ?? LINES.arrive[0] : pick(LINES.arrive)); getOff() } else if (free && w.t > 0.4) { if (I.pressed('interact')) doze(); else if (I.pressed('secondary')) { w.mode = 'halt'; speak(pick(LINES.stop)) } }
+  }
+  W.root.visible = out && Math.hypot(ctx.cam.camera.position.x - w.x, ctx.cam.camera.position.z - w.z) < 230; place(dt); seatAt.copy(seat); solids(out && !w.aboard && far < 14)
+  if (!open() && !w.aboard && w.mode !== 'come' && !seen(w.x, w.y, w.z)) w.mode = 'away'
+}
+export const wagonTest = { tick: (dt: number) => updateWagon(dt), w, stops, nodes, track, call, board, go: (id: string) => go(stops.find(s => s.id === id)!, 0), get blocked() { return blocked }, get T() { return T }, doze, seen, get root() { return W.root }, get guest() { return guest?.v.id }, take }
