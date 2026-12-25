@@ -58,11 +58,11 @@ function organic(o: { wind?: boolean; gold?: boolean; crack?: boolean }) {
         float back = max(dot(-Nw, uSunDir), 0.0), through = pow(max(dot(-Vw, uSunDir), 0.0), 3.0);
         totalEmissiveRadiance += diffuseColor.rgb * uSunColor * vSurf.y * (back*0.34 + through*0.5 + 0.05) * day; // light through petals and leaves
         totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * (0.35 + 0.75*uNight) * (0.9 + 0.1*sin(uTime*1.7 + vObj.y*5.0));
-        ${o.crack ? `{ float line = 0.0, core = 0.0, dark = 0.0;
+        ${o.crack ? `{ float line = 0.0, core = 0.0, dark = 0.0, ps = length(fwidth(vObj)) * 0.8, me = (on(vObj*8.0)-0.5)*0.030 + (on(vObj*21.0)-0.5)*0.011; // meander is a distance, not an angle, so lines never curl into loops
           for (int i=0;i<5;i++) { if (uHits[i].w < 0.02) continue; vec3 hd = vObj - uHits[i].xyz, hn = normalize(uHits[i].xyz - vec3(0.0,0.25,0.0)), tu = normalize(cross(hn, vec3(0.13,1.0,0.21))), tv = cross(hn, tu); // fissures that run out from the blow and taper
-            float rr = length(hd), tp = 1.0 - rr/(uHits[i].w*1.15); if (tp <= 0.0) { continue; } float th = atan(dot(hd,tv), dot(hd,tu))/6.2832 + (on(vObj*9.0+float(i)*5.0)-0.5)*0.13 + (on(vObj*24.0)-0.5)*0.03 + float(i)*0.21;
-            float a1 = abs(fract(th*5.0)-0.5)/5.0*6.2832*rr, a2 = abs(fract(th*11.0+0.3)-0.5)/11.0*6.2832*rr + 0.02*step(rr, uHits[i].w*0.3); float w = (0.010 + 0.022*uHeat)*tp;
-            line = max(line, max(smoothstep(w, w*0.25, a1), smoothstep(w*0.5, w*0.1, a2)*0.7)*smoothstep(0.0,0.12,tp)); dark = max(dark, smoothstep(w*3.2, w, a1)*tp); core = max(core, exp(-rr*rr*55.0)); }
+            float rr = length(hd), tp = 1.0 - rr/(uHits[i].w*1.15); if (tp <= 0.0) { continue; } float th = atan(dot(hd,tv), dot(hd,tu))/6.2832 + me/max(rr,0.12) + float(i)*0.21;
+            float a1 = abs(fract(th*5.0)-0.5)/5.0*6.2832*rr, a2 = abs(fract(th*11.0+0.3)-0.5)/11.0*6.2832*rr + 0.02*step(rr, uHits[i].w*0.3); float w0 = (0.012 + 0.024*uHeat)*tp, w = max(w0, ps*1.5), thin = min(1.0, w0/(ps*1.5));
+            line = max(line, max(smoothstep(w, w*0.25, a1), smoothstep(w*0.7, w*0.1, a2)*0.6*smoothstep(0.35,0.7,tp))*thin*smoothstep(0.0,0.2,tp)); dark = max(dark, smoothstep(w*2.6, w, a1)*tp*thin); core = max(core, exp(-rr*rr*55.0)); }
           diffuseColor.rgb *= 1.0 - 0.7*dark; totalEmissiveRadiance += uCrackGlow * (line*(0.9+3.0*uHeat) + core*uHeat*1.6 + dark*uHeat*0.35) + vec3(1.0,0.9,0.8)*core*line*uHeat*2.0; }` : ''}
         ${o.gold ? `float gl = pow(1.0 - clamp(dot(Nw, Vw), 0.0, 1.0), 2.6); float sw = smoothstep(0.93,1.0, sin(dot(vWp, vec3(2.2,3.0,1.1)) * 2.0 - uTime*2.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0,0.72,0.22), 0.06 + gl*0.8); totalEmissiveRadiance += vec3(1.0,0.50,0.07) * (gl*0.8 + sw*0.22) * mix(1.0,0.55,uNight);` : ''}
