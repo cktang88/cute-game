@@ -27,8 +27,9 @@ The landmarks came after round 5 and have not been judged.
 ## Next
 - Southern edge and the wood round (-40,-40) still have blind patches; path 9 has 7 s without a landmark near (-84,169).
 - Smooth boulders, tube-like stump roots, competing glows, top log of the wayside pile.
+- Triangles: explore adds 1.4 to 3 M in high quality (village is worst). Draw calls are 65 to 111 of the 120 allowed, from four views.
 
 ## Needs from others
 - Flora: I added `SIGHT` to `place.ts`. It drops trees on ten sightlines after the forest has grown; no other tree moves. Tall grass still hides low things beside paths; a falling leaf near the lens reads as a yellow disc.
 - World: sun shadow edges are dotted or sawtooth (`sun.ts`); path chips are evenly spaced.
-- Everybody: high quality views run 200 to 590 draw calls and 2 to 6.6 M triangles in total.
+- Everybody: high quality views run 200 to 670 draw calls and 2 to 9.3 M triangles in total.
