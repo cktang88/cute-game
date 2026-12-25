@@ -5,23 +5,24 @@
  */
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
-import { leads } from '../core/leads.ts'
+import { leads, type Spot } from '../core/leads.ts'
 import { settings } from '../core/settings.ts'
-import { heightAt, rng, waterAt } from './layout.ts'
+import { heightAt, poi, rng, waterAt } from './layout.ts'
 
-const U = { uT: { value: 0 }, uA: { value: 0 }, uC: { value: new THREE.Color() }, uSize: { value: new THREE.Vector2(1, 1) }, uWide: { value: 0 }, uPx: { value: 600 } }
+const U = { uT: { value: 0 }, uA: { value: 0 }, uC: { value: new THREE.Color() }, uSize: { value: new THREE.Vector2(1, 1) }, uWide: { value: 0 }, uCover: { value: 0.42 }, uPx: { value: 600 } }
 const blend = { transparent: true, depthWrite: false, uniforms: U, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } as const // light that also covers a little, so it shows against a bright sky
-const DAY = new THREE.Color('#ffe2a0'), NIGHT = new THREE.Color('#ffcf8a')
+const DAY = new THREE.Color('#ffe2a0'), NIGHT = new THREE.Color('#ffb45e')
+const home = poi('home'), door: Spot = { x: home.x, z: home.z + 5 } // something indoors: the front door, as on the maps
 let grp: THREE.Group | null = null, lit = 0, at = { x: 1e9, z: 1e9, r: 0 }, theirs: THREE.Object3D | undefined, look = 0
 function make(ctx: Ctx) {
   grp = new THREE.Group(); grp.name = 'Followed light'
   const quad = new THREE.PlaneGeometry(2, 1, 1, 8); quad.translate(0, 0.5, 0)
   const shaft = new THREE.Mesh(quad, new THREE.ShaderMaterial({ ...blend, side: THREE.DoubleSide, name: 'followed shaft',
     vertexShader: 'uniform vec2 uSize; varying vec2 vQ; void main(){ vQ = vec2(position.x, position.y); vec3 o = modelMatrix[3].xyz, v = normalize(vec3(cameraPosition.x - o.x, 0., cameraPosition.z - o.z)); gl_Position = projectionMatrix * viewMatrix * vec4(o + vec3(v.z, 0., -v.x) * position.x * uSize.x * (.72 + 1.1 * position.y) + vec3(0., position.y * uSize.y, 0.), 1.); }',
-    fragmentShader: `uniform float uT, uA, uWide; uniform vec3 uC; varying vec2 vQ;
+    fragmentShader: `uniform float uT, uA, uWide, uCover; uniform vec3 uC; varying vec2 vQ;
       void main(){ float x = vQ.x, y = vQ.y, s = .72 + .16 * sin(x * 5.3 + uT * .21 + 1.) + .12 * sin(x * 11.7 - uT * .34); // slow rays, never an edge
         float body = exp(-x * x * mix(7., 3.2, uWide)) * smoothstep(1., .62, abs(x)), core = exp(-x * x * 60.) * (1. - uWide);
-        float a = (body * s * .62 + core * .30) * pow(1. - y, 1.7) * smoothstep(0., .05, y) * uA; gl_FragColor = vec4(uC * a, a * .42); }` }))
+        float a = (body * s * .62 + core * .30) * pow(1. - y, 1.7) * smoothstep(0., .05, y) * uA; gl_FragColor = vec4(uC * a, min(a * uCover, 1.)); }` }))
   // on the ground: a glow under a point, a soft rim around a search area
   const disc = new THREE.CircleGeometry(1, 40); disc.rotateX(-Math.PI / 2)
   const pool = new THREE.Mesh(disc, new THREE.ShaderMaterial({ ...blend, name: 'followed pool', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
@@ -41,7 +42,7 @@ function make(ctx: Ctx) {
   ctx.spaces.world.scene.add(grp)
 }
 export function updateLeadLight(ctx: Ctx, dt: number) {
-  const l = settings.guide === 'full' && ctx.space.id === 'world' ? leads.now : null, s = l && l.id !== 'pin' && l.spot && (l.spot.space ?? 'world') === 'world' ? l.spot : null
+  const l = settings.guide === 'full' && ctx.space.id === 'world' ? leads.now : null, q = l && l.id !== 'pin' ? l.spot : null, s = q && (q.space ?? 'world') !== 'world' ? door : q
   if (!s && lit < 0.01) { if (grp) grp.visible = false; lit = 0; return }
   if ((look -= dt) <= 0) { look = 5; theirs = ctx.spaces.world.scene.getObjectByName('lead light') } // explore's first version: one light at a time
   if (theirs) { if (grp) grp.visible = false; return }
@@ -54,6 +55,7 @@ export function updateLeadLight(ctx: Ctx, dt: number) {
   lit += (want - lit) * Math.min(1, dt * 2.2); grp!.visible = lit > 0.01; if (!grp!.visible) return
   const cam = ctx.cam.camera.position, d = Math.hypot(cam.x - at.x, cam.z - at.z), wide = at.r > 8 ? 1 : 0, n = ctx.clock.night
   grp!.position.set(at.x, Math.max(heightAt(at.x, at.z), waterAt(at.x, at.z)), at.z); grp!.updateMatrixWorld()
-  U.uT.value = ctx.time; U.uWide.value = wide; U.uPx.value = ctx.renderer.domElement.height; U.uC.value.copy(DAY).lerp(NIGHT, n).multiplyScalar(1.9 - 1.25 * n)
-  U.uA.value = lit * (wide ? 0.85 : 0.95); U.uSize.value.set(wide ? at.r * 1.15 : Math.min(9, 2.4 + d * 0.02), wide ? 16 + d * 0.06 : 18 + d * 0.1)
+  U.uT.value = ctx.time; U.uWide.value = wide; U.uPx.value = ctx.renderer.domElement.height; U.uC.value.copy(DAY).lerp(NIGHT, n).multiplyScalar(1.9 - 1.1 * n); U.uCover.value = 0.42 - 0.3 * n
+  // stronger from afar
+  U.uA.value = lit * (wide ? 0.85 : 0.95 + 0.6 * Math.min(1, Math.max(0, (d - 30) / 50))); U.uSize.value.set(wide ? at.r * 1.15 : Math.min(9, 2.4 + d * 0.02), wide ? 16 + d * 0.06 : 18 + d * 0.1)
 }
