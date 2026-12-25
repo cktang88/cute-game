@@ -79,3 +79,4 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 71 | P1 | shop, ui, house, cafe | Owner: whatever is locked says how to unlock it, on hover, focus and tap; jewelry forms first | building |
 | 72 | P1 | shop, ui, house | Owner: a copy of every piece of jewelry you make stays in your collection, to look at any time, while the original is sold | building |
 | 73 | P1 | jewelry (new session) | Owner: many more designs, forms and sizes of jewelry from many cultures; every part connected, nothing floating, proven by a test | building |
+| 74 | P1 | baking (new session) | Owner: lots of fruit to pick, all kinds of bread and baked goods from it, and sell them | building |
