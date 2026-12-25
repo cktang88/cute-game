@@ -42,7 +42,7 @@ export function win(p: Place, x: number, y: number, w: number, h: number, o: Win
   if (o.round) {
     const R = w / 2; b.push(0, R, .03)
     b.use('window', '#ffffff', { v: 0 }); const c = b.vert(0, 0, .02, 0, 0, 1, s, 0); for (let i = 0; i <= 28; i++) { const a = i / 28 * 6.2832; b.vert(Math.cos(a) * R * .95, Math.sin(a) * R * .95, .02, 0, 0, 1, s, 0); if (i) b.idx.push(c, c + i, c + i + 1) }
-    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; b.use('stone', pick(b, STONE), { moss: .15 }); b.push(0, 0, 0, 0, 0, a); b.box(.24, R * .54, .2, R + .13, 0, .03, 0, 0, 0, .035, .008); b.pop() }
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; b.use('stone', pick(b, STONE), { moss: .15 }); b.push(0, 0, 0, 0, 0, a); b.box(.24 * Math.min(1, w), R * .54, .2 * Math.min(1, w), R + .13 * Math.min(1, w), 0, .03, 0, 0, 0, .035, .008); b.pop() }
     b.use('wood', fr, { v: .04 }); const ring: P3[] = []; for (let i = 0; i <= 28; i++) ring.push([Math.cos(i / 28 * 6.2832) * R * .96, Math.sin(i / 28 * 6.2832) * R * .96, .07]); b.tube(ring, .055, 6, false)
     b.box(R * 1.9, .055, .06, 0, 0, .06); b.box(.055, R * 1.9, .06, 0, 0, .06)
     const mid: P3[] = []; for (let i = 0; i <= 20; i++) mid.push([Math.cos(i / 20 * 6.2832) * R * .5, Math.sin(i / 20 * 6.2832) * R * .5, .06]); b.tube(mid, .026, 5, false)

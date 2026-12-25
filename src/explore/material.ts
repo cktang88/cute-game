@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { uniforms, WIND_GLSL } from '../core/uniforms.ts'
 
 /** Surface ids for aMat.x */
-export const S = { plain: 0, wood: 1, stone: 2, plaster: 3, cloth: 4, metal: 5, ashlar: 6, window: 7, glow: 8, bark: 9, travertine: 10, thatch: 11 } as const
+export const S = { plain: 0, wood: 1, stone: 2, plaster: 3, cloth: 4, metal: 5, ashlar: 6, window: 7, glow: 8, bark: 9, travertine: 10, thatch: 11, fungus: 12 } as const
 export type Surf = keyof typeof S
 
 const NOISE = /* glsl */`
@@ -57,7 +57,7 @@ float gH, gR, gMo; vec3 gEm;`)
   else if (id < 2.5) { // field stone
     float n = xf(p*2.3), f = xn(p*19.); c *= .72 + .5*n; c *= mix(1., .86 + .28*f, det);
     float li = smoothstep(.62,.72,xf(p*1.4+31.)); c = mix(c, c*vec3(1.16,1.13,.86)+vec3(.05,.055,.02), li*.7);
-    float cr = 1.-smoothstep(0.,.035,abs(xf(p*1.1+3.)-.5)); c *= 1.-.28*cr*det; gH = (n*.05 + f*.008 - cr*.02)*det; }
+    float ly = p.y*2.6 + p.x*.35 + (xf(p*.8)-.5)*3.2, sf = fract(ly), st = smoothstep(0.,.16,sf)*(1.-.35*sf); float wk = smoothstep(.42,.62,xn(p*.7+9.)); c *= 1. - (1.-st)*.26*wk*det; gH = (n*.05 + f*.007 + st*.03*wk)*det; }
   else if (id < 3.5) { // limewash
     float n = xf(p*1.3), f = xn(p*9.); c *= .9 + .16*n; c *= mix(1., .96+.07*f, det); c = mix(c, c*vec3(.86,.83,.74), .5*smoothstep(.55,.8,big)); gH = (f*.006 + n*.01)*det; }
   else if (id < 4.5) { float w = sin(vM.x*260.)*sin(vM.y*260.); c *= .95 + .1*xn(p*4.) + .06*w*det; gH = w*.0008*det; }
@@ -80,14 +80,19 @@ float gH, gR, gMo; vec3 gEm;`)
   else if (id < 9.5) { // bark: ridges run along u
     float w = xf(vec3(vM.x*.55, vM.y*.9, 2.))*2.6; float r = abs(fract(vM.y*2.1 + w + xn(vec3(vM.x*1.7,vM.y*6.,8.))*.5) - .5)*2.;
     float r2 = xn(vec3(vM.x*2.4, vM.y*13., 3.)); float h = smoothstep(.0,.55,r); c *= mix(.86, .46 + .5*h + .26*r2, max(det,.45)); c = mix(c, c*vec3(1.1,1.04,.9), big);
-    gH = (h*.09 + r2*.02)*max(det,.25); }
+    gH = (h*.055 + r2*.012)*max(det,.25); }
   else if (id < 10.5) { float l = sin(p.y*34. + xf(p*1.6)*9.); c *= .9 + .07*l + .14*xf(p*2.); c = mix(c, c*vec3(1.05,.86,.66), smoothstep(.5,.75,xf(vec3(p.x*.9,p.y*.25,p.z*.9)))*.55); gH = l*.008*det; }
+  else if (id > 11.5) { // flesh of a mushroom: u round the cap, v from rim to crown; fibres, bruises, a pale edge
+    float fib = xn(vec3(vM.x*7., vM.y*.8, 3.)), fine = xn(vec3(vM.x*26., vM.y*1.4, 7.)), blot = xf(p*1.5);
+    c *= .60 + .34*fib + .16*fine*det + .28*blot; c = mix(c, c*vec3(.62,.50,.46), smoothstep(.5,.8,blot)*.55);
+    vec3 v = normalize(vViewPosition); float fr = pow(1.-abs(dot(v, normalize(vNormal))), 2.2); c = mix(c, c*1.35+vec3(.05,.04,.03), fr*.7);
+    gR = .5 + .3*fib; gH = (fib*.022 + fine*.006 + blot*.03)*det; gEm = c*(.03 + uNight*.10); }
   else { float g = xn(vec3(vM.x*2.,vM.y*40.,2.)); c *= mix(.92,.62+.55*g,det); gH = g*.02*det; }
   // moss: settles on what faces up, creeps along damp noise
   float mn = xf(p*1.25 + 17.); gMo = vMt.y <= 0. ? 0. : smoothstep(.0, .22, vMt.y*1.25 + vWn.y*.42*min(1.,vMt.y*3.) - .55 - (mn-.5)*1.5);
-  if (gMo > 0.) { float mf = xn(p*26.), mg = xf(p*3.4+2.); vec3 mc = mix(vec3(.045,.10,.022), vec3(.19,.27,.045), mg*.75 + .25*mf); c = mix(c, mc, gMo*.94); gR = mix(gR,1.,gMo); gH += gMo*(.03 + .022*mf*det + .02*mg); gEm *= 1.-gMo; }
+  if (gMo > 0.) { float mf = xn(p*26.), mg = xf(p*3.4+2.); vec3 mc = mix(vec3(.045,.10,.022), vec3(.19,.27,.045), mg*.75 + .25*mf); c = mix(c, mc, gMo*.94); gR = mix(gR,1.,gMo); gH += gMo*(.02 + .012*mf*det + .016*mg); gEm *= 1.-gMo; }
   float em = vMt.w >= 0. ? vMt.w : -vMt.w*smoothstep(.1,.55,uNight + uGolden*.25);
-  gEm = id > 6.5 && id < 7.5 ? gEm : id > 7.5 && id < 8.5 ? gEm*em : c*em;
+  gEm = (id > 6.5 && id < 7.5) || id > 11.5 ? gEm : id > 7.5 && id < 8.5 ? gEm*em : c*em;
   diffuseColor.rgb = c;
 }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gR, .05, 1.);')
@@ -127,7 +132,7 @@ function atlas() {
   cell(L.rose, () => { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + r(), d = i ? 40 + r() * 40 : 0, x = Math.cos(a) * d, y = Math.sin(a) * d, q = 25 + r() * 12
     for (let k = 0; k < 5; k++) { for (let p = 0; p < 6; p++) { const t = p / 6 * 6.283 + k * .6, R = q * (1 - k * .19); const b = 255 - k * 20 - (p % 2) * 10; g.fillStyle = `rgb(${b},${b - 6},${b - 4})`; g.beginPath(); g.ellipse(x + Math.cos(t) * R * .46, y + Math.sin(t) * R * .46, R * .52, R * .44, t, 0, 7); g.fill() } }
     g.fillStyle = 'rgba(120,90,60,.5)'; g.beginPath(); g.arc(x, y, q * .1, 0, 7); g.fill() } })
-  cell(L.fern, () => { for (let f = 0; f < 5; f++) { const A = (f - 2) * .42; for (let i = 0; i < 17; i++) { const t = i / 17, y = 112 - t * 205, x = A * 95 * t * t * 1.5 + A * 45 * t, l = 40 * (1 - t) * (.4 + Math.min(1, t * 4) * .6) + 5; leaf(x, y, A * .8 - 1.2, l, 6, .3 + t * .6); leaf(x, y, A * .8 + 1.2, l, 6, .3 + t * .6) } } })
+  cell(L.fern, () => { g.strokeStyle = 'rgb(120,130,95)'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 127); g.lineTo(0, -110); g.stroke(); for (let i = 0; i < 19; i++) { const t = i / 19, y = 112 - t * 226, l = 112 * Math.pow(Math.sin(Math.min(1, t * .82 + .2) * 3.0), .8) + 5; for (const s of [-1, 1]) leaf(0, y, s * (1.2 - t * .4), l, 6.2 * (1 - t * .55) + 1.5, .5 + t * .5, 10) } })
   cell(L.blossom, () => { for (let i = 0; i < 30; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 92, x = Math.cos(a) * d, y = Math.sin(a) * d, q = 13 + r() * 8, t0 = r() * 6; for (let p = 0; p < 5; p++) { const t = t0 + p / 5 * 6.283, b = 205 + r() * 50; g.fillStyle = `rgb(${b},${b - 8},${b - 3})`; g.beginPath(); g.ellipse(x + Math.cos(t) * q * .6, y + Math.sin(t) * q * .6, q * .62, q * .46, t, 0, 7); g.fill() } g.fillStyle = 'rgb(215,160,120)'; g.beginPath(); g.arc(x, y, q * .2, 0, 7); g.fill() } })
   cell(L.lavender, () => { for (let f = 0; f < 11; f++) { const x0 = (r() - .5) * 60, x1 = x0 * 2.3 + (r() - .5) * 26, h = 170 + r() * 60; g.strokeStyle = 'rgb(120,150,105)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, 124); g.quadraticCurveTo(x0, 30, x1, 124 - h); g.stroke()
     for (let i = 0; i < 12; i++) { const t = i / 12, y = 124 - h + t * 78, w = 5 + 5 * Math.sin(t * 2.6 + .4), b = 175 + r() * 80; g.fillStyle = `rgb(${b},${b * .95},${b})`; for (const s of [-1, 0, 1]) { g.beginPath(); g.ellipse(x1 + (x0 - x1) * t * .25 + s * w * .7, y + (s ? 2 : -1), w * .55, 5.4, s * .5, 0, 7); g.fill() } } } })

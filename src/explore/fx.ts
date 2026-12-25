@@ -11,6 +11,9 @@ export const steams: [number, number, number, number, number][] = []
 /** Falling petals: x, y, z, radius, height, count, colour */
 export const petals: [number, number, number, number, number, number, string][] = []
 
+/** Columns of sunlight: x, y, z, radius, count, height */
+export const shafts: [number, number, number, number, number, number][] = []
+
 const FOG_V = '#include <fog_pars_vertex>', FOG_F = '#include <fog_pars_fragment>'
 let pool: THREE.PointLight[] = [], cand: Lamp[] = [], t = 0
 export function setupFx(ctx: Ctx) {
@@ -35,6 +38,12 @@ export function setupFx(ctx: Ctx) {
     add(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: true, uniforms: { ...U(), uTime: uniforms.uTime, uWind: uniforms.uWind, uSunColor: uniforms.uSunColor, uNight: uniforms.uNight },
       vertexShader: `${WIND_GLSL}\n${FOG_V}\nattribute vec3 aO, aK, aC; varying vec3 vC; void main(){ float a = fract(aK.x + uTime*(.045+aK.z*.03)); vec3 c = aO; c.y += aK.y*(1.-a); float s = aK.z*40.; vec2 w = normalize(uWind); c.xz += w*a*5. + vec2(sin(uTime*.9+s), cos(uTime*.7+s*1.3))*.6*(.3+a); float t = uTime*(1.4+aK.z)+s; vec3 q = position*.055*(a>.96?(1.-a)*25.:1.); q.yz = mat2(cos(t),sin(t),-sin(t),cos(t))*q.yz; q.xy = mat2(cos(t*.7),sin(t*.7),-sin(t*.7),cos(t*.7))*q.xy; vC = aC*(.8+.35*sin(t)); vec4 mvPosition = viewMatrix*vec4(c+q,1.); gl_Position = projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
       fragmentShader: `uniform vec3 uSunColor; uniform float uNight; varying vec3 vC;\n${FOG_F}\nvoid main(){ gl_FragColor = vec4(vC*(uSunColor*.75+.25)*(1.-.75*uNight), 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` })), 4) }
+  if (shafts.length) { const rows: number[][] = []; for (const s of shafts) for (let i = 0; i < s[4]; i++) { const a = i * 2.39996, r = Math.sqrt((i + .5) / s[4]) * s[3]; rows.push([s[0] + Math.cos(a) * r, s[1] - 1, s[2] + Math.sin(a) * r, .5 + ((i * .618) % 1) * 1.1, s[5], i * 1.3]) }
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = rows.length
+    for (const [n, a] of [['aO', 0], ['aK', 3]] as const) g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(rows.flatMap(r => r.slice(a, a + 3))), 3))
+    add(new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: uniforms.uTime, uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor, uNight: uniforms.uNight },
+      vertexShader: `uniform vec3 uSunDir; uniform float uTime; attribute vec3 aO, aK; varying vec2 vP; varying float vA; void main(){ vec3 d = normalize(uSunDir + vec3(0.,.35,0.)), c = aO + d*position.y*aK.y; vec3 v = normalize(cameraPosition - c), s = normalize(cross(d, v)); c += s*position.x*aK.x*(1.+position.y*.4); vP = position.xy; float dist = distance(cameraPosition, aO); vA = (.55+.45*sin(uTime*.35+aK.z))*smoothstep(3.,9.,dist)*(1.-smoothstep(55.,95.,dist)); gl_Position = projectionMatrix*viewMatrix*vec4(c,1.); }`,
+      fragmentShader: `uniform vec3 uSunColor; uniform float uNight; varying vec2 vP; varying float vA; void main(){ float a = pow(max(0.,1.-abs(vP.x)),2.)*smoothstep(0.,.12,vP.y)*(1.-smoothstep(.45,1.,vP.y))*vA*.085*(1.-uNight*.9); gl_FragColor = vec4(uSunColor*a, 1.); }` })), 7) }
   const k = ctx.quality === 'high' ? 3 : ctx.quality === 'medium' ? 2 : 0; for (let i = 0; i < k; i++) { const l = new THREE.PointLight('#ffb060', 0, 11, 1.7); l.position.set(0, -50, 0); scene.add(l); pool.push(l) }
   cand = lamps.filter(l => l.power > 0)
 }

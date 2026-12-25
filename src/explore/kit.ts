@@ -41,7 +41,7 @@ function ico(d: number) {
 }
 
 export interface Style { moss?: number; rough?: number; em?: number; v?: number }
-const DEF_ROUGH: Record<Surf, number> = { plain: .8, wood: .82, stone: .95, plaster: .95, cloth: .95, metal: .42, ashlar: .95, window: .1, glow: .3, bark: 1, travertine: .55, thatch: 1 }
+const DEF_ROUGH: Record<Surf, number> = { plain: .8, wood: .82, stone: .95, plaster: .95, cloth: .95, metal: .42, ashlar: .95, window: .1, glow: .3, bark: 1, travertine: .55, thatch: 1, fungus: .6 }
 export class Batch {
   pos: number[] = []; nor: number[] = []; col: number[] = []; mat: number[] = []; uv: number[] = []; flow: number[] = []; idx: number[] = []
   m = new THREE.Matrix4(); private nm = new THREE.Matrix3(); private stack: THREE.Matrix4[] = []
@@ -186,6 +186,7 @@ export class Leaves {
   constructor(public r: Rand) {}
   /** One textured card, lit as if its surface faced (nx,ny,nz). up: stands upright, rooted at y (ferns, grass). */
   card(x: number, y: number, z: number, size: number, nx: number, ny: number, nz: number, cell: number, c: readonly number[], sway = .3, up = false, flat = 0) {
+    if (up && cell === 3) { for (const q of [1, .92, .85, .75, .6]) this.frond(x, y, z, size * q, c, sway); return this }
     const r = this.r, k = this.pos.length / 3; let ax: number, ay: number, az: number, bx: number, by: number, bz: number
     if (up) { const a = r() * 6.28; ax = Math.cos(a); ay = 0; az = Math.sin(a); bx = nx * .35; by = 1; bz = nz * .35 }
     else { // facing roughly along the normal, tipped at random
@@ -196,6 +197,15 @@ export class Leaves {
     const h = size / 2, u0 = (cell % 4) / 4, v0 = (cell >> 2) / 2, e = .004, oy = up ? h * .96 : 0
     for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { this.pos.push(x + (ax * i + bx * j) * h + (up ? bx * h : 0), y + (ay * i + by * j) * h + oy, z + (az * i + bz * j) * h + (up ? bz * h : 0)); this.nor.push(nx, ny, nz); this.col.push(c[0], c[1], c[2]); this.uv.push(u0 + (i < 0 ? e : .25 - e), v0 + (j < 0 ? .5 - e : e)); this.sw.push(up ? (j < 0 ? 0 : sway) : sway) }
     this.idx.push(k, k + 1, k + 2, k, k + 2, k + 3); return this
+  }
+  /** One arching fern frond, rooted at the point, leaning out in a random direction. */
+  frond(x: number, y: number, z: number, size: number, c: readonly number[], sway = .15) {
+    const r = this.r, a = r() * 6.283, dx = Math.cos(a), dz = Math.sin(a), l = size * (.85 + r() * .4), w = l * .34, up = .75 + r() * .35, k = this.pos.length / 3, u0 = .75, m = .8 + r() * .4, N = 4
+    let px = 0, py = 0
+    for (let i = 0; i <= N; i++) { const t = i / N, an = up * 1.35 - t * t * 1.75, nx = -Math.sin(an) * dx, ny = Math.cos(an), nz = -Math.sin(an) * dz, dk = .5 + .5 * Math.min(1, t * 1.6)
+      for (const s of [-1, 1]) { this.pos.push(x + dx * px - dz * s * w, y + py + Math.abs(s) * 0, z + dz * px + dx * s * w); this.nor.push(nx * .5 - dz * s * .25, Math.max(.35, ny), nz * .5 + dx * s * .25); this.col.push(c[0] * m * dk, c[1] * m * dk, c[2] * m * dk); this.uv.push(u0 + (s < 0 ? .004 : .246), .5 - .004 - t * .492); this.sw.push(sway * t) }
+      if (i < N) { const e = k + i * 2; this.idx.push(e, e + 1, e + 3, e, e + 3, e + 2) } px += Math.cos(an) * l / N; py += Math.sin(an) * l / N }
+    return this
   }
   /** Rounded clump of foliage: bright on top, deep and cool underneath. */
   clump(x: number, y: number, z: number, rx: number, ry: number, rz: number, n: number, size: number, cell: number, lo: string, hi: string, sway = .3, bottom = -.5) {
