@@ -106,7 +106,7 @@ function sculpted(kind: Kind, variant: number, fine: boolean, s: Spec, r: () => 
   if (fine) { wood(A, 0.045, q => q > 0.5 ? 12 : q > 0.2 ? 9 : q > 0.1 ? 5 : 3, 1, true); pine ? ringsInto(A, C, stem, 27, 12, 0.55, look, sway) : hullInto(A, C, cell(520), 0.42, look, sway); cover(A, 1, 1.14) }
   for (const t of tufts) spray(A, { ...t, o: [t.n[0] * 0.7, 0.2 + t.n[1] * 0.6, t.n[2] * 0.7, 0.68], rank: 0, size: 0.75 + 0.5 * r(), roll: r(), low: 0 }, 0.13 + s.trunk * 0.05, { layer: L.sprayMoss, wall: 0, kind: 8, stand: 0.5, hang: 0.3 }, sway(t.p[1]))
   wood(B, 0.13, q => q > 0.3 ? 7 : 4, 3, false); skin(B, 4, pine ? 0.4 : 0.26, 17, 9); cover(B, Math.min(0.36, (kind === 'elder' ? 560 : pine ? 380 : 330) / pts.length), 1.6)
-  post(F); skin(F, 2, 0.05, 7, 5); cover(F, (pine ? 14 : 42) / pts.length, pine ? 1.7 : 2.05)
+  post(F); skin(F, 2, 0.05, 12, 5); cover(F, (pine ? 20 : 42) / pts.length, pine ? 1.7 : 2.05)
   post(D); skin(D, 2, 0.05, 11, 6); if (!pine) cover(D, 44 / pts.length, 2); if (rim.length) for (const p of rim) if (p.rank < 0.1) strand(D, p, 2, 1.2, { ...look, layer: L.sprayWillow }, sway(p.p[1]))
   return { lods: [A, B, F].map(b => b.build()), shadow: D.build(), tris: [A, B, F, D].map(b => b.i.length / 3) }
 }

@@ -9,7 +9,7 @@ ${arr('palGlow', 2)}
 void crownSurface(vec4 tx, inout vec3 wn, inout vec3 alb, inout float ao){
   bool hull = vInfo.y > 5.99; int k = int(fract(vInfo.y)*16.+.5);
   if (hull) { vec3 b = pow(abs(wn), vec3(5.)); b /= b.x+b.y+b.z; vec3 q = vOp*.36; tx.rgb = texture(uLayers, vec3(q.zy,vInfo.x)).rgb*b.x + texture(uLayers, vec3(q.xz,vInfo.x)).rgb*b.y + texture(uLayers, vec3(q.xy,vInfo.x)).rgb*b.z; }
-  if (hull ? tx.r < .62-1.5*abs(dot(normalize(cameraPosition-vWp), wn)) : tx.a < .5) discard;
+  if (hull ? tx.r < .7-1.35*abs(dot(normalize(cameraPosition-vWp), wn)) : tx.a < .5) discard;
   if (distance(vWp, cameraPosition) < .5) discard;
   // Leaves between the camera and the player open like a curtain.
   vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-cameraPosition; float pl = dot(pd, pd); if (pl < 200.) { float t = dot(vWp-cameraPosition, pd)/pl; if (t > 0. && t < .93 && smoothstep(1.5, .8, distance(vWp, cameraPosition+pd*t)) > ign(gl_FragCoord.xy)) discard; }
@@ -37,7 +37,7 @@ vec3 crownSky(vec3 irr, vec3 n, vec3 v){
   float leaf = (.12+1.18*gTone + gTip.y*.34)*(vInfo.y > 5.99 ? .8 : 1.);
   int k0 = int(fract(vInfo.y)*16.+.5); float dusk = (1.-smoothstep(.1,.5,uSunDir.y))*(1.-uNight); vec3 dim = mix(gDim, dot(gDim, vec3(.3,.5,.2))*vec3(.95,.8,1.45), .32*dusk);
   vec3 c = e*RECIPROCAL_PI*dim*mix(k0 == 5 ? vec3(.5,.36,.46) : vec3(.27,.31,.46), vec3(1.), ao*ao*.6+ao*.4)*leaf;
-  if (k0 == 5) c *= vec3(1.32,.98,.82);
+  if (k0 == 5) c *= vec3(1.16,.98,.98);
   c *= mix(vec3(1.18,.92,1.3), vec3(1.), max(uNight, smoothstep(.1,.5,uSunDir.y)));
   c += uNight*pow(1.-saturate(dot(n,v)),3.)*vec3(.03,.055,.1)*sky; return c; }
 `

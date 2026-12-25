@@ -31,7 +31,7 @@ export const floraSystems: System[] = [{
       if (!t.rim) { const R = SPEC[t.kind].trunk * t.s * 1.12 + 0.06; if (pathDist(t.x, t.z) > 2.2 + R) ctx.spaces.world.colliders.add({ kind: 'circle', x: t.x, z: t.z, r: R }) } }
     for (const k of KINDS) { const big = SPEC[k].h
       // Two shapes per kind, each kept at every distance, so nothing changes outline as you walk up to it.
-      for (let v = 0; v < 2; v++) { const b = bags.get(k + v); if (!b) continue; const g = buildTree(k, v, fine), near = k === 'elder' ? 20 : 18, mid = fine ? 74 : 40, away = { geo: g.lods[2], near: mid, far: 620 }
+      for (let v = 0; v < 2; v++) { const b = bags.get(k + v); if (!b) continue; const g = buildTree(k, v, fine), near = k === 'elder' ? 20 : k === 'cherry' ? 26 : 18, mid = fine ? 74 : 40, away = { geo: g.lods[2], near: mid, far: 620 }
         new Scatter(k + v, scene, fine ? [{ geo: g.lods[0], near: 0, far: near }, { geo: g.lods[1], near, far: mid }, away] : [{ geo: g.lods[1], near: 0, far: mid }, away], b, { radius: big * 0.56, cell: 10 }, far)
         if (v === 0) new Scatter(k + 'shade', scene, [], all.get(k)!, { radius: big * 0.56, cell: 12, shadow: { geo: g.shadow, far: !fine ? 42 : k === 'elder' ? 70 : 95 } }) } await step() }
     shared.uLayers.value = await tex

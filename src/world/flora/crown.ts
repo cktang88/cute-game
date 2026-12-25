@@ -85,7 +85,8 @@ export function ringsInto(b: Builder, C: Crown, stem: (y: number) => V, rows: nu
   for (let j = 0; j <= rows; j++) { const t = j / rows, y = y0 + (y1 - y0) * Math.pow(t, 0.92), c = stem(y)
     for (let k = 0; k <= cols; k++) { const a = ((k % cols) + (j % 2) * 0.5) / cols * 6.28319, ca = Math.cos(a), sa = Math.sin(a); let R = 0.05
       if (j < rows) for (let q = C.hi[0] - C.lo[0]; q > 0.1; q -= 0.22) if (C.d(c[0] + ca * q * 0.5, y, c[2] + sa * q * 0.5) < 0.12 - inset) { R = q * 0.5; break }
-      const p: V = [c[0] + ca * R, y, c[2] + sa * R], n = norm([ca, 0.45, sa]), o = C.open(p, n); b.v(p, { n, c: [o[0], o[1], o[2]], ao: o[3], uv: [0, 0], sway: sway(y), layer: L.wall, mode: MODE.hull + L.kind / 16 }) } }
+      if (rows < 13) R *= j % 2 ? 0.66 : 1.16 // few rings: skirts of boughs instead of a smooth spindle
+      const p: V = [c[0] + ca * R, y - (rows < 13 && !(j % 2) && j > 0 ? 0.35 : 0), c[2] + sa * R], n = norm([ca, 0.45, sa]), o = C.open(p, n); b.v(p, { n, c: [o[0], o[1], o[2]], ao: o[3], uv: [0, 0], sway: sway(y), layer: L.wall, mode: MODE.hull + L.kind / 16 }) } }
   for (let j = 0; j < rows; j++) for (let k = 0; k < cols; k++) { const q = base + j * W + k; if (j % 2) { b.tri(q, q + 1, q + W + 1); if (j < rows - 1) b.tri(q, q + W + 1, q + W) } else { b.tri(q, q + 1, q + W); if (j < rows - 1) b.tri(q + 1, q + W + 1, q + W) } }
 }
 /** A hull for round crowns at a distance: a ball of f*f*20 triangles pulled in from outside onto the leaf masses. Always closed and always smooth. */
