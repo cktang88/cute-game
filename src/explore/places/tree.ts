@@ -3,6 +3,7 @@ import { type P3, Place, mix3, n3, rgb, spline } from '../kit.ts'
 import * as A from '../arch.ts'
 import { L } from '../material.ts'
 import { petals, shafts } from '../fx.ts'
+import { found, reward } from '../state.ts'
 
 /** Bracket fungus shelf stuck to a surface facing yaw. */
 export function shelf(p: Place, x: number, y: number, z: number, yaw: number, s: number, c = '#d98a4a') { const b = p.b; b.push(x, y, z, yaw); b.use('plain', c, { rough: .6, v: .12 }); b.lathe([[0, -s * .12], [s * .7, -s * .02], [s, s * .06], [s * .85, s * .16], [0, s * .22]], 0, 0, 0, 12, .08, Math.PI); b.pop() }
@@ -109,6 +110,12 @@ export function grove(ctx: Ctx) {
   b.push(0, 1.12, 0); const st = () => b.use('stone', '#a5a598', { moss: .36, v: .02 }); st(); b.blob(.36, .5, .42, 0, .42, -.05, { d: 6, amp: .03, fn: v => { if (v.y > 0) { v.x *= 1 - v.y * .5; v.z = v.z * (1 - v.y * .5) + v.y * .12 } } }); st(); b.blob(.3, .27, .27, 0, 1.06, .1, { d: 6, amp: .02 }); st(); b.blob(.12, .1, .22, 0, 1, .36, { d: 4, amp: 0, fn: v => { v.x *= 1 - Math.max(0, v.z) * 2 } }); for (const s of [-1, 1]) { st(); b.push(s * .17, 1.24, .04, 0, -.1, -s * .22); b.lathe([[.12, 0], [.09, .14], [0, .36]], 0, 0, 0, 8); b.pop(); st(); b.blob(.12, .3, .15, s * .2, .2, .22, { d: 3, amp: 0 }); st(); b.blob(.11, .07, .16, s * .17, .05, .34, { d: 3, amp: 0 }); b.use('stone', '#5c5c52'); b.ball(.026, s * .12, 1.09, .345, 1, 1) } st(); b.tube(spline([[.1, .1, -.35], [.5, .1, -.3], [.62, .15, .1], [.45, .14, .42]], 14), t => .05 + .15 * Math.sin(Math.min(1, t * 1.15) * 2.9), 10); b.pop()
   b.use('stone', '#8f8f84', { moss: .3 }); b.lathe([[0, .1], [.3, .1], [.36, .22], [.33, .24], [.26, .15], [0, .14]], 0, .05, 1.35, 16); b.pop(); p.solid(x, z, 1.2)
   for (let i = 0; i < 6; i++) { const a = 2.45 + (i - 2.5) * .5, X = x + Math.sin(a) * 2.4, Z = z + Math.cos(a) * 2.4; b.use('plain', '#f2e8cf'); const Y = p.h(X, Z), h = .12 + p.r() * .16; b.cyl(.05, .046, h, X, Y, Z, 8, .01); b.use('glow', '#ffc46a', { em: -2.2 }); b.ball(.028, X, Y + h + .035, Z, 1.8, 1); p.lamp(X, Y + h, Z, '#ffb050', .4, i === 2 ? .6 : 0) }
+  // the bowl wants one particular thing, and has the stain to prove it
+  const eyes = p.lamp(x + .14, y + 2.2, z - .1, '#ffd890', .9, .6, true); eyes.on = 0; p.movers.push(() => { eyes.on = found.has('fox') ? 1 : 0 })
+  p.use(x + Math.sin(2.45) * 1.35, y + .5, z + Math.cos(2.45) * 1.35, 1.9, () => found.has('fox') ? 'Nod to the fox' : ctx.inventory.count('foxglove') ? 'Leave a foxglove' : 'Look in the bowl', () => {
+    if (found.has('fox')) ctx.ui.toast('The fox does not nod back. It is not that you were expecting it.', { kind: 'info' })
+    else if (ctx.inventory.count('foxglove')) { ctx.inventory.remove('foxglove'); reward(ctx, 'fox', 'ks-fox', p.world(x, y + 1.2, z), 'The candles lean in. When they straighten up, there is something in the bowl for you.'); ctx.inventory.add('amber', 1, p.world(x, y + 1, z)) }
+    else ctx.ui.toast('Empty, but for a purple stain and one speckled petal, long dry.', { kind: 'info' }) })
   // toppled standing logs, ferns, big boulders with moss: a composed foreground
   for (const [X, Z, s] of [[-7, 4, 1.7], [-8.6, 5.6, 1.1], [9.8, -4.2, 1.3], [-4.6, -9, 1.5], [12, 8, 1.8], [10, 10.6, 1], [-13, 11, 1.4]]) if (pathDist(p.ox + X, p.oz + Z) > s + 2.3) A.rock(p, X, Z, s, { moss: .75 })
   for (let i = 0; i < 190; i++) { const a = p.r() * 6.28, r = 3 + Math.sqrt(p.r()) * 19, X = Math.cos(a) * r, Z = Math.sin(a) * r; if (pathDist(p.ox + X, p.oz + Z) < 2 || n3(X * .15, 2, Z * .15) < -.2) continue; const c = mix3([.09, .26, .09], [.3, .52, .13], p.r()), Y = p.h(X, Z) - .06, s = 1 + p.r() * 1; for (let k = 0; k < 4; k++) p.l.card(X + (p.r() - .5) * .3, Y, Z + (p.r() - .5) * .3, s, 0, 1, 0, L.fern, c, .14, true) }

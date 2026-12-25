@@ -21,6 +21,8 @@ const reflects = (n: string) => n.endsWith('far') || n.startsWith('bush') || n.s
 const all: Scatter[] = []
 /** Hide (or bring back) every small plant whose foot is on cleared ground. */
 export function applyClearing(isClear: (x: number, z: number) => boolean) { for (const s of all) if (s.soft) s.clear(isClear); last.elements[12] = 1e9 }
+/** Take the big shrubs out of a spot for good, foot within r (explore uses it so nothing hides its small finds). */
+export function removeShrubs(x: number, z: number, r: number) { for (const s of all) if (/^(bush|bramble|sapling)/.test(s.name)) s.remove(x, z, r) }
 export const scatterStats = () => all.map(s => ({ name: s.name, n: s.total, draws: s.draws.map(d => [d.n, d.n * (d.geo.index!.count / 3)]), shadow: s.shadow && [s.shadow.n, s.shadow.n * s.shadow.geo.index!.count / 3] }))
 /** One plant kind across the whole valley: CPU cell culling into one instanced draw per level of detail. */
 export class Scatter {
@@ -54,6 +56,10 @@ export class Scatter {
       mesh.onBeforeShadow = () => { geo.instanceCount = d.n }; mesh.onAfterShadow = () => { geo.instanceCount = 0 }
     } else mesh.receiveShadow = true
     scene.add(mesh); return d
+  }
+  remove(x: number, z: number, r: number) {
+    this.full ??= new Float32Array(this.total).map((_, i) => this.data[i * STRIDE + 3])
+    for (const c of this.cells) if (Math.hypot(c.x - x, c.z - z) < r + c.r) for (let i = c.o; i < c.o + c.n; i++) { const o = i * STRIDE; if ((this.data[o] - x) ** 2 + (this.data[o + 2] - z) ** 2 < r * r) this.data[o + 3] = this.full[i] = 0 }
   }
   clear(isClear: (x: number, z: number) => boolean) {
     this.full ??= new Float32Array(this.total).map((_, i) => this.data[i * STRIDE + 3])

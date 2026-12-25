@@ -18,3 +18,4 @@
 .panel-open .mini, .talking .mini, .indoors .mini { opacity: 0 !important; pointer-events: none } .has-mini #ui > .toasts { top: 180px } .indoors #ui > .toasts { top: 20px }
 @container (max-width: 520px) { .mk-p span { display: none } .mk-p svg { width: 36px; height: 36px } }
 @media (max-width: 760px) { .map { grid-template-columns: 1fr; grid-template-rows: 1fr auto } .map-side .plate, .map-count { display: none } .mini { width: 104px; height: 104px } }
+.mk-p button:focus-visible { outline: 0; box-shadow: none } .mk-p button:focus-visible span { text-decoration: underline 2px }
