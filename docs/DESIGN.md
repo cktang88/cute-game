@@ -48,6 +48,9 @@ The owner wants serious shaders, global illumination, and rich forest and world 
 - **Shaders with physical ideas behind them:** subsurface in leaves, petals, fur and wax; anisotropic fur and silk; layered wet and mossy surfaces; parallax or displaced ground near the camera; dispersion in gems; volumetric light and mist; caustics.
 - **World generation:** hydraulic and thermal erosion over the layout heights (gullies, talus, ridgelines, alluvial fans), then strata, moisture and soil maps derived from flow. Baked offline to a compact asset if slow. Paths, landmark flats, shorelines and `heightAt` as the single source of truth must hold.
 - **Forest generation:** trees grown by algorithm (space colonisation or similar, competing for light), placed by ecology: moisture, slope, altitude, sun, age, canopy gaps, nurse logs, saplings near parents, understorey by shade. A forest with a history, not scattered props.
+- **Tree references from the owner:**
+  - [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (TreeGen, MIT). May be used directly: a three.js module with species recipes, bark and leaf maps, LOD chains, impostors, wind. Keep its licence file and credit it in the README. Tested here with three 0.188: 0.4 to 0.8 s and 140k to 263k triangles per tree at `balanced`, so grow a small shared pool at low detail, or bake offline, and use impostors.
+  - [living-trees](https://github.com/lovisdotio/living-trees) (Living Forest). The target for light through leaves, gusts travelling through a crown, sculpted bark and branch collars. Its own code has **no licence**: study the ideas and the papers it cites, copy no code or assets.
 - All of it scales down: high is lavish, medium holds 60 fps on a mid laptop, low drops GI to the baked volume.
 
 ## Puzzles
