@@ -18,7 +18,7 @@ export interface Pour {
 export interface Milk { /** 0 thin .. 0.5 silk .. 1 stiff foam */ foam: number }
 
 /** Tuned by eye against photographs of real pours (docs/refs/cafe.md). */
-export const TUNE = { grow: 0.34, pull: 1, r0: 0.03, r1: 0.055, thrust: 2, reach: 1.4, damp: 1.6, sharp: 0.02, eps: 0.6, drag: 0.3 }
+export const TUNE = { grow: 0.34, pull: 1, r0: 0.03, r1: 0.055, thrust: 2, reach: 1.4, damp: 1.6, sharp: 0.01, eps: 0.6, drag: 0.3 }
 const VERT = 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }'
 const HEAD = /* glsl */`precision highp float; varying vec2 u; const float EXT=1.04;
 vec2 pos(vec2 q){ return (q*2.-1.)*EXT; } vec2 tex(vec2 p){ return p/EXT*.5+.5; }
@@ -78,6 +78,8 @@ export class CupSim {
   reset(seed = 1, dark = 0) { this.guard(() => { const i = this.M.init.uniforms; i.seed.value = seed * 7.31 % 97; i.dark.value = dark; i.milk.value = 0; this.pass(this.M.init, this.dye[0]); this.r.setClearColor(0, 0); for (const t of [...this.vel, ...this.prs]) { this.r.setRenderTarget(t); this.r.clear() } }); this.awake = 0; this.busy = 0 }
   /** One fixed step of `dt` seconds. */
   step(dt: number, p: Pour | null, milk: Milk) {
+    // one bad number would spread through the whole cup
+    if (p && !Number.isFinite(p.x + p.y + p.vx + p.vy + p.flow + p.float)) p = null
     if (p && p.flow > 0) this.awake = 3; else if ((this.awake -= dt) <= 0) return
     const M = this.M, fl = p ? p.float : 0, q = p ? p.flow : 0, stiff = milk.foam
     // lying milk widens the surface; a diving stream pulls it in
