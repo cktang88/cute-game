@@ -23,9 +23,10 @@ uniform vec3 uEye; uniform vec4 uPlayer; uniform vec4 uLod; uniform float uBend,
 varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp, vOp; varying vec4 vOpen;
 ${WIND_GLSL}${TRAMPLE_GLSL}${GAP_GLSL}
 vec3 unpackTint(float f){ return vec3(floor(f/65536.), mod(floor(f/256.),256.), mod(f,256.))/127.5; }
-// The seed also says that a plant has been picked (+2) and that only its cap takes the tint (+4); see picks.ts.
+// The seed also says that a plant has been picked (+2) and that only its cap takes the tint (+4), that its petals wear a colour of their own (+8) and that they glow (+16); see picks.ts.
 #define SEED mod(iRot.w, 2.)
 #define PICKED (mod(iRot.w, 4.) > 1.5)
+#define DRESSED (mod(iRot.w, 16.) > 7.5)
 vec3 rotY(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, c*p.z-s*p.x); }
 // 1 where something would stand between the camera and the player, or right in front of the lens: q is a point, r its half width.
 float inWay(vec3 q, float r, float tall){ vec3 a = uEye, b = uPlayer.xyz+vec3(0.,.2,0.); vec2 d = b.xz-a.xz; float L = dot(d,d), e = distance(q.xz,a.xz);
@@ -84,7 +85,7 @@ uniform sampler2DArray uLayers; varying vec4 vCol; varying vec2 vUv2; flat varyi
 ${IGN}
 vec4 layerTex(){
   vec2 q = vUv2*512.; vec2 dx = dFdx(q), dy = dFdy(q); float lod = max(0., .5*log2(max(dot(dx,dx),dot(dy,dy))));
-  vec4 t = texture(uLayers, vec3(vUv2, vInfo.x)); t.a *= 1.+min(lod,4.)*.15; if (vInfo.z > 1.5 && vInfo.z < 3.5 && t.r > t.g) t.rgb = vec3(.2,.36,.12)+t.r*.2; return t; }
+  vec4 t = texture(uLayers, vec3(vUv2, vInfo.x)); t.a *= 1.+min(lod,4.)*.15; if (mod(vInfo.z, 4.) > 1.5 && t.r > t.g) t.rgb = vec3(.2,.36,.12)+t.r*.2; return t; }
 vec3 triLayer(vec3 p, vec3 n, float layer){ vec3 b = pow(abs(n), vec3(4.)); b /= b.x+b.y+b.z;
   return texture(uLayers, vec3(p.zy,layer)).rgb*b.x + texture(uLayers, vec3(p.xz,layer)).rgb*b.y + texture(uLayers, vec3(p.xy,layer)).rgb*b.z; }
 uniform vec3 uSunDir;
@@ -99,7 +100,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uSunColor: uniforms.uSunColor }, shared, own, trampleUniforms)
     s.vertexShader = (depth ? '#define FLORA_DEPTH\n' : '') + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT)
-      .replace('#include <begin_vertex>', `vec3 transformed = plantPos(); vWp = transformed; vUv2 = aUv; vInfo = vec3(aData.z, aData.w, iRot.w); vCol = vec4(aCol.rgb*(iRot.w > 3.5 && abs(aData.w-4.) < .1 ? vec3(1.) : unpackTint(iRot.y)), aCol.a); vOp = rotY(position, iRot.x)*iPos.w; vOpen = vec4(0.);
+      .replace('#include <begin_vertex>', `vec3 transformed = plantPos(); vWp = transformed; vUv2 = aUv; vInfo = vec3(aData.z, aData.w, iRot.w); vCol = vec4(aCol.rgb*(mod(iRot.w, 8.) > 3.5 && abs(aData.w-4.) < .1 ? vec3(1.) : unpackTint(iRot.y)), aCol.a); if (DRESSED) { bool petal = abs(aData.w-3.) < .1 || abs(aData.w-4.6) < .04; float top = max(aCol.r, max(aCol.g, aCol.b)); vCol.rgb = petal ? unpackTint(iRot.y)*(.55+.45*top) : aCol.rgb; if (petal && iRot.w > 15.5) vInfo.y = 4.6; } vOp = rotY(position, iRot.x)*iPos.w; vOpen = vec4(0.);
  if (aData.w > 4.9) { vCol.rgb = unpackTint(iRot.y); vOpen = vec4(rotY(aCol.rgb, iRot.x), aCol.a); }`)
     if (depth) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON_FRAG).replace('#include <map_fragment>', 'if (vInfo.y > 5.99) { if (dapple(vWp)) discard; } else if (vInfo.y < .5 || vInfo.y > 2.5) { if (layerTex().a < .5) discard; }')
@@ -114,7 +115,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
         #include <shadowmap_vertex>`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.), gEmit = vec3(0.);\n' + COMMON_FRAG + NOISE_GLSL + CROWN_GLSL)
       .replace('#include <map_fragment>', /* glsl */`
-        lodDiscard(); vec4 tx = layerTex(); float mode = vInfo.y; vec3 wn = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec3 alb = tx.rgb*vCol.rgb; gAo = vCol.a; vec3 bump = vec3(0.);
+        lodDiscard(); vec4 tx = layerTex(); float mode = vInfo.y; vec3 wn = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec3 alb = tx.rgb*vCol.rgb; if (mod(vInfo.z, 16.) > 7.5 && (abs(mode-3.) < .1 || abs(mode-4.6) < .04)) alb = vCol.rgb*(.4+.6*max(tx.r, max(tx.g, tx.b))); gAo = vCol.a; vec3 bump = vec3(0.);
         if (mode > 4.9) crownSurface(tx, wn, alb, gAo); else
         if (mode < .5 || (mode > 2.5 && mode < 4.9)) { if (tx.a < .5) discard; if (distance(vWp, cameraPosition) < .4) discard; }
         // Real blades and petals carry uv.x in 2..3 across and 0..1 along: a midrib with side veins, or a fan of fine ones.
@@ -145,7 +146,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
           vec3 moss = mix(vec3(.045,.12,.055),vec3(.27,.38,.09), clamp(fz*.55+n1*.45+n2*.25+wn.y*.24-.1,0.,1.)); { float c = clamp(fnoise(vWp*3.1+5.)*.5+n2*.4+pile*.95+wn.y*.12-.56,0.,1.); moss = mix(mix(vec3(.012,.04,.022),vec3(.075,.135,.028),smoothstep(0.,.45,c)),vec3(.25,.32,.075),smoothstep(.4,1.,c)); }
           alb = mix(alb, moss, mossy); if (mode < 1.5) alb *= mix(.38,1.,smoothstep(-.05,.5,vOp.y+(n1-.5)*.2)); hgt = mix(hgt, mode < 1.5 ? pile*1.6+n2*1.1 : pile*1.2+n2*.9, mossy);
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), N0 = normalize(vNormal); vec3 r1 = cross(py,N0), r2 = cross(N0,px); float det = dot(px,r1);
-          bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.034:.06)/max(abs(det),1e-9); bump *= min(1., 1.3/max(length(bump),1e-4)); if (mode < 1.5) bump *= 1.-.6*mossy;
+          bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.034:.06)/max(abs(det),1e-9); bump *= min(1., 1.3/max(length(bump),1e-4)); if (mode < 1.5) bump *= (1.-.6*mossy)*(1.-.25*uNight);
           gThin = max(mossy*.25, .16); gWrap = mossy*.3; }
         diffuseColor.rgb = alb;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEmit;')

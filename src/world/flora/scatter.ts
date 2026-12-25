@@ -36,7 +36,7 @@ export class Scatter {
   draws: Draw[] = []; shadow: Draw | null = null; total: number
   private radius: number
   /** trees taller than usual keep their detail longer, up to this factor (material.ts, impostor.ts) */ private stretch = 1
-  soft: boolean; private full: Float32Array | null = null; private bare: Uint8Array | null = null; private rest: Float32Array | null = null; private mid: readonly [number, number]; count: number
+  soft: boolean; private full: Float32Array | null = null; private bare: Uint8Array | null = null; private rest: Float32Array | null = null; private plain: Map<number, [number, number]> | null = null; private mid: readonly [number, number]; count: number
   private data: Float32Array; private cells: { x: number; y: number; z: number; r: number; o: number; n: number }[] = []
   constructor(public name: string, scene: THREE.Scene, lods: Lod[], bag: Bag, opt: ScatterOpt, detail = 1) {
     this.soft = opt.soft ?? false; this.mid = opt.mid ?? [0, 0]; this.count = opt.count ?? 0; this.radius = opt.radius; if (/^(oak|birch|pine|beech|willow|cherry|maple|elder)\d$|^treesfar$/.test(name)) this.stretch = 1.35; const N = this.total = bag.n, C = opt.cell ?? 16, map = new Map<number, number[]>()
@@ -90,6 +90,11 @@ export class Scatter {
   grow(i: number, g: number, sway: number, picked: boolean) {
     this.full ??= new Float32Array(this.total).map((_, k) => this.data[k * STRIDE + 3]); this.rest ??= new Float32Array(this.total).map((_, k) => this.data[k * STRIDE + 6]); const o = i * STRIDE
     this.data[o + 3] = this.bare?.[i] ? 0 : this.full[i] * g; if (this.rest[i] < 50) this.data[o + 6] = this.rest[i] + sway; const w = this.data[o + 7]; this.data[o + 7] = w - w % 4 + w % 2 + (picked ? 2 : 0)
+  }
+  /** Plant i as a rare one: its size times k, its petals in a colour of their own, glowing or not. Null: as it was. */
+  dress(i: number, look: { k: number; tint: number | null; glow: boolean } | null) {
+    this.full ??= new Float32Array(this.total).map((_, n) => this.data[n * STRIDE + 3]); this.plain ??= new Map(); const o = i * STRIDE; let p = this.plain.get(i); if (!p) this.plain.set(i, p = [this.full[i], this.data[o + 5]])
+    const w = this.data[o + 7] % 8; if (look) { this.full[i] = p[0] * look.k; this.data[o + 5] = look.tint ?? p[1]; this.data[o + 7] = w + (look.tint === null ? 0 : look.glow ? 24 : 8) } else { this.full[i] = p[0]; this.data[o + 5] = p[1]; this.data[o + 7] = w; this.plain.delete(i) }
   }
   cull(planes: THREE.Plane[], e: THREE.Vector3) {
     const src = this.data, D = this.draws, sh = this.shadow, R = this.radius; for (const d of D) d.n = 0; if (sh) sh.n = 0
