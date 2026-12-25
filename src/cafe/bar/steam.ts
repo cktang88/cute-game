@@ -6,7 +6,7 @@ export let steamTest: { readonly milk: JugMilk; readonly depth: number; readonly
 export const steam = (c: Counter): Step<Steamed> => {
   const b = c.bar, { ctx, hand } = c; let give = (_: Steamed) => {}; const done = new Promise<Steamed>(r => { give = r })
   let m = new JugMilk(), over = false, auto = false, hum = 0, idle = 0, asked = false, was = false; b.coat(ctx.player.look.base, ctx.player.look.belly); Object.assign(b, { view: 'steam', showTamper: false, finger: null, pull: 0, grinding: false, jugX: 0.2, jugY: 0.1 })
-  const start = () => { m = b.milk = new JugMilk(); over = asked = auto = false; idle = 0; was = hand.down || hand.key; c.buttons(); c.tools(['Just make it', () => { auto = true; c.tools() }]); if (c.all) { auto = true; c.tools() } }
+  const start = () => { m = b.milk = new JugMilk(); over = asked = auto = false; idle = 0; was = hand.down || hand.key; c.buttons(); const tools = () => c.tools(['Just make it', self]), self = () => { auto = true; c.words(''); c.tools(['By hand', () => { auto = c.all = false; tools() }]) }; tools(); if (c.all) self() }
   const finish = () => { if (over) return; over = true; auto = false; const [name, note] = milkOf(m); ctx.audio.play('set'); c.words(note, name); c.tools(); c.buttons(['Fresh milk', start], ['Pour it', () => give({ milk: m, name, note })]) }
   start(); steamTest = { get milk() { return m }, get depth() { return b.depth }, get over() { return over } }
   return { on: 'bar', done, end() { b.steamOn = false }, tick(dt, w, hh) {
