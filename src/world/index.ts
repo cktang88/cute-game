@@ -11,6 +11,7 @@ import { createSun, updateSun } from './sun.ts'
 import { createWater, updateWater } from './water.ts'
 import { createMist, updateMist } from './mist.ts'
 import { setupLamps, updateLamps } from './lamps.ts'
+import { updateLeadLight } from './leadlight.ts'
 import { updateContact } from './contact.ts'
 import { createShore } from './shore.ts'
 import { createFalls, updateFalls } from './falls.ts'
@@ -22,7 +23,7 @@ const optOut = (ctx: Ctx) => { opted = true; ctx.spaces.world.scene.traverse(o =
 const eye = new THREE.Vector3()
 export const worldSystems: System[] = [
   { name: 'sky', setup(ctx: Ctx) { updateDaylight(ctx, 0); createSky(ctx); ctx.spaces.world.scene.fog = new THREE.Fog('#cfe0e6', 60, 2000) },
-    update(ctx, dt) { updateDaylight(ctx, dt); updateWeather(ctx, dt); if (ctx.space.id === 'world') updateSky(ctx, dt) } },
+    update(ctx, dt) { updateDaylight(ctx, dt); updateWeather(ctx, dt); updateLeadLight(ctx, dt); if (ctx.space.id === 'world') updateSky(ctx, dt) } },
   { name: 'terrain', setup(ctx) { createTerrain(ctx) }, update(ctx) { if (ctx.space.id === 'world') { updateTerrain(ctx, eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld)); updateContact(ctx) } } },
   { name: 'water', setup(ctx) { createWater(ctx); createFalls(ctx); createShore(ctx); createMist(ctx) }, update(ctx, dt) { if (ctx.space.id === 'world') { updateWater(ctx, dt); updateFalls(ctx); updateMist(ctx, ctx.cam.camera.position) } } },
   { name: 'light', setup(ctx) { createSun(ctx); createGi(ctx) }, update(ctx, dt) { if (!opted) optOut(ctx); if (!lit) { lit = true; setupLamps(ctx) } updateLamps(ctx, dt); updateSun(); if (ctx.space.id === 'world') updateGi() } },
