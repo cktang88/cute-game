@@ -7,6 +7,7 @@ import { normalTexture } from './fields.ts'
 import { ATMOS_GLSL } from './atmos.ts'
 import { detailTexture } from './detail.ts'
 import { buildBackdrop, farUniforms } from './backdrop.ts'
+import { shadowProxy } from './sun.ts'
 
 const CH = 64, NC = WORLD_SIZE / CH
 export const detailUniform = { value: null as THREE.Texture | null }
@@ -138,7 +139,8 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false) {
 
 interface Chunk { mesh: THREE.Mesh; geo: THREE.BufferGeometry[]; cx: number; cz: number; lod: number }
 const chunks: Chunk[] = []
-function buildChunks(scene: THREE.Scene, mat: THREE.Material) {
+const CAST = new THREE.MeshBasicMaterial()
+function buildChunks(scene: THREE.Scene, mat: THREE.Material, fine: boolean) {
   const n = CH + 1, V = n * n + 4 * n
   // one index buffer per LOD, shared by every chunk; skirts hide the cracks
   const idx = [1, 2, 4].map(s => {
@@ -157,16 +159,18 @@ function buildChunks(scene: THREE.Scene, mat: THREE.Material) {
     const pa = new THREE.BufferAttribute(P, 3), na = new THREE.BufferAttribute(N, 3), c = new THREE.Vector3((ci + 0.5) * CH - HALF, (lo + hi) / 2, (cj + 0.5) * CH - HALF)
     const sph = new THREE.Sphere(c, Math.hypot(CH / 2, CH / 2, (hi - lo) / 2)), box = new THREE.Box3(new THREE.Vector3(c.x - CH / 2, lo, c.z - CH / 2), new THREE.Vector3(c.x + CH / 2, hi, c.z + CH / 2))
     const geo = idx.map(ix => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pa); g.setAttribute('normal', na); g.setIndex(ix); g.boundingSphere = sph; g.boundingBox = box; return g })
-    const mesh = new THREE.Mesh(geo[2], mat); mesh.receiveShadow = true; mesh.castShadow = true; mesh.name = 'terrain'; mesh.matrixAutoUpdate = false; scene.add(mesh)
+    const mesh = new THREE.Mesh(geo[2], mat); mesh.receiveShadow = true; mesh.name = 'terrain'; mesh.matrixAutoUpdate = false; scene.add(mesh)
+    // hills throw their shadow from a coarser, slightly sunken copy, so they never streak themselves
+    if (hi - lo > 5) { const cast = shadowProxy(new THREE.Mesh(geo[2], CAST)); cast.name = 'terrain:shadow'; cast.position.y = fine ? -0.6 : -0.9; cast.updateMatrix(); cast.matrixAutoUpdate = false; scene.add(cast) }
     chunks.push({ mesh, geo, cx: c.x, cz: c.z, lod: 2 })
   }
 }
 export function createTerrain(ctx: Ctx) {
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
-  const s = ctx.spaces.world.scene; buildChunks(s, terrainMaterial(ctx)); buildBackdrop(ctx, terrainMaterial(ctx, true))
+  const s = ctx.spaces.world.scene; buildChunks(s, terrainMaterial(ctx), ctx.quality === 'high'); buildBackdrop(ctx, terrainMaterial(ctx, true))
 }
 export function updateTerrain(ctx: Ctx, cam: THREE.Vector3) {
-  const [a, b] = ctx.quality === 'high' ? [90, 210] : ctx.quality === 'medium' ? [60, 140] : [40, 90]
+  const [a, b] = ctx.quality === 'high' ? [64, 190] : ctx.quality === 'medium' ? [60, 140] : [6, 70]
   for (const c of chunks) {
     const d = Math.max(Math.abs(c.cx - cam.x), Math.abs(c.cz - cam.z)) - CH / 2, h = c.lod, bias = 6
     const l = d < a + (h === 0 ? bias : 0) ? 0 : d < b + (h <= 1 ? bias : 0) ? 1 : 2

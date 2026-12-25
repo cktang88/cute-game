@@ -5,6 +5,7 @@ import { UPPER_WATER, fbm, heightAt, noise, rng, smooth } from './layout.ts'
 import { ATMOS_GLSL } from './atmos.ts'
 import { GI_GLSL } from './gi.ts'
 import { waterUniforms } from './water.ts'
+import { shadowProxy, shadowRule } from './sun.ts'
 import { terrainMaterial } from './terrain.ts'
 import { NOISE_GLSL } from './gpu.ts'
 
@@ -81,16 +82,19 @@ export function createFalls(ctx: Ctx) {
   for (let i = 0; i < (low ? 14 : 34); i++) { const s = (i % 2 ? 1 : -1) * (12.5 + 34 * R()), big = R() < 0.45; crags.push([s, 2 + 24 * R(), big ? 3 + 2.4 * R() : 1.4 + 1.6 * R(), big ? 1.3 + 0.8 * R() : 0.5 + 0.4 * R()]) }
   for (const [s, y, size, tall] of crags) { const [x, z] = face(s, y), h = heightAt(x + OUT.x * 6, z + OUT.y * 6); if (h < y + 1 && heightAt(x - OUT.x * 6, z - OUT.y * 6) > y - 1) spots.push([x - OUT.x * size * 0.45, z - OUT.y * size * 0.45, size, y, tall]) }
   for (const [s, o, y, size] of [[-2.6, 0.5, 29.5, 1.25], [1.3, 0.7, 29.2, 1.0], [3.7, 0.3, 29.6, 1.4], [-0.7, -2.6, 29.4, 0.9]]) spots.push([LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o, size, y, 0.85])
-  const merged: { p: number[]; n: number[]; i: number[] } = { p: [], n: [], i: [] }, v = new THREE.Vector3()
+  const rocks = (tallN: number, looseN: number, solid: boolean) => {
+  const R = rng(441), merged: { p: number[]; n: number[]; i: number[] } = { p: [], n: [], i: [] }, v = new THREE.Vector3()
   spots.forEach(([x, z, s, dy, tall], k) => {
-    const g = new THREE.IcosahedronGeometry(1, tall ? 6 : 4), p = g.attributes.position, key = new Map<string, number>(), base = merged.p.length / 3, id: number[] = []; const cuts = Array.from({ length: tall ? 15 : 9 }, () => { const a = R() * 6.28, y = R() * 1.5 - 0.5; return new THREE.Vector4(Math.cos(a), y, Math.sin(a), (tall ? 0.52 : 0.62) + 0.27 * R()) }); for (const c of cuts) { const l = Math.hypot(c.x, c.y, c.z); c.x /= l; c.y /= l; c.z /= l }
+    const g = new THREE.IcosahedronGeometry(1, tall ? tallN : looseN), p = g.attributes.position, key = new Map<string, number>(), base = merged.p.length / 3, id: number[] = []; const cuts = Array.from({ length: tall ? 15 : 9 }, () => { const a = R() * 6.28, y = R() * 1.5 - 0.5; return new THREE.Vector4(Math.cos(a), y, Math.sin(a), (tall ? 0.52 : 0.62) + 0.27 * R()) }); for (const c of cuts) { const l = Math.hypot(c.x, c.y, c.z); c.x /= l; c.y /= l; c.z /= l }
     const sx = 1 + 0.35 * R(), sz = 0.8 + 0.3 * R(), sy = tall ?? 0.72 + 0.25 * R(), a = R() * 6.28, y0 = tall ? 0 : Math.max(heightAt(x, z), dy < 0 && heightAt(x, z) < 0 ? -0.9 : -9)
     const tp: number[] = [], ti: number[] = []
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const h = `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`; let q = key.get(h); if (q === undefined) { q = tp.length / 3; key.set(h, q); let r = 1; for (const c of cuts) { const d = v.x * c.x + v.y * c.y + v.z * c.z; if (d > 0.05) { const lim = c.w / d; if (lim < r) r = r + (lim - r) * smooth(0, tall ? 0.03 : 0.12, r - lim + (tall ? 0.02 : 0.04)) } } r *= 0.93 + 0.16 * fbm(v.x * 2.4 + k * 7 + v.y, v.z * 2.4 + v.y * 1.7, 4) + 0.05 * noise(v.x * 9 + v.y * 5, v.z * 9 - v.y * 6 + k); if (tall) { const wy = dy + v.y * s * sy; r *= 1 - 0.13 * smooth(0.42, 0.62, noise(wy * 0.62 + k, 3.3)) - 0.05 * smooth(0.4, 0.6, noise(wy * 2.1, k + 0.5)) } const X = v.x * r * s * sx, Z = v.z * r * s * sz; tp.push(x + X * Math.cos(a) - Z * Math.sin(a), y0 + dy + s * 0.32 + v.y * r * s * sy, z + X * Math.sin(a) + Z * Math.cos(a)) } id.push(q) }
     for (let i = 0; i < id.length; i++) ti.push(id[i]); const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); t.setIndex(ti); t.computeVertexNormals(); merged.p.push(...tp); merged.n.push(...(t.attributes.normal.array as any)); for (const i of ti) merged.i.push(i + base)
-    if (s > 1 && (!tall || dy < 6)) ctx.spaces.world.colliders.add({ kind: 'circle', x, z, r: s * 0.85, y0: y0 - 1, y1: y0 + dy + s * 1.05 })
+    if (solid && s > 1 && (!tall || dy < 6)) ctx.spaces.world.colliders.add({ kind: 'circle', x, z, r: s * 0.85, y0: y0 - 1, y1: y0 + dy + s * 1.05 })
   })
-  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(merged.p, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(merged.n, 3)); bg.setIndex(merged.i); const bmesh = new THREE.Mesh(bg, bm); bmesh.castShadow = bmesh.receiveShadow = true; bmesh.name = 'falls boulders'; grp.add(bmesh)
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(merged.p, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(merged.n, 3)); bg.setIndex(merged.i); return bg }
+  const bmesh = new THREE.Mesh(low ? rocks(3, 2, true) : rocks(6, 4, true), bm); bmesh.receiveShadow = true; bmesh.name = 'falls boulders'; grp.add(bmesh)
+  const cast = shadowProxy(new THREE.Mesh(rocks(2, 1, false), new THREE.MeshBasicMaterial())); cast.name = 'falls boulders:shadow'; if (low) shadowRule(cast, { within: 45 }); grp.add(cast)
   parts.push({ update(c) { uPxH.value = c.renderer.domElement.height; const d = c.player.position.distanceTo(FALLS_BASE); bow.visible = d < 260 && !low; spray.visible = d < 120 } })
 }
 export function updateFalls(ctx: Ctx) { for (const p of parts) p.update(ctx) }

@@ -44,16 +44,17 @@ export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
     h += (Math.max(-3, -3 + (vs - 9) * 1.1 + (noise(x * 0.05, z * 0.05) - 0.5) * vs * 0.4) - h) * (1 - smooth(16, 150, vs)) * (1 - smooth(500, 900, d)); h += (Math.max(28, 28 + (ve - 8) * 0.9) - h) * (1 - smooth(14, 90, ve)) * (1 - smooth(200, 420, d))
     return edge + (h - edge) * smooth(0, 90, d)
   }
-  const per = ctx.quality === 'low' ? 512 : 768, S: number[] = [0]; for (let s = 0, w = 5; s < 3000; w *= 1.045) { s += w; S.push(s) }
-  const V = S.length * (per + 1), P = new Float32Array(V * 3), I = new Uint32Array((S.length - 1) * per * 6), q = per + 1; let n = 0
+  const per = ctx.quality === 'low' ? 384 : 768, S: number[] = [0]; for (let s = 0, w = ctx.quality === 'low' ? 8 : 5; s < 3000; w *= ctx.quality === 'low' ? 1.075 : 1.045) { s += w; S.push(s) }
+  const V = S.length * (per + 1), P = new Float32Array(V * 3), I = new Uint32Array((S.length - 1) * per * 6), q = per + 1, SEC = 12; let n = 0
   for (let a = 0; a <= per; a++) {
     const t = (a % per) / per * 4, e = Math.floor(t), f = (t - e) * 2 - 1, ex = [f, 1, -f, -1][e] * HALF, ez = [-1, f, 1, -f][e] * HALF, L = Math.hypot(ex, ez), eh = heightAt(ex, ez)
-    for (let k = 0; k < S.length; k++) { const w = smooth(0, 500, S[k]), rr = (L + S[k]) * (1 - w) + (HALF * 1.2 + S[k]) * w, x = ex / L * rr, z = ez / L * rr, i = k * q + a; P[i * 3] = x; P[i * 3 + 1] = height(x, z, S[k], eh); P[i * 3 + 2] = z; if (k && a < per) { I[n++] = i - q; I[n++] = i - q + 1; I[n++] = i; I[n++] = i - q + 1; I[n++] = i + 1; I[n++] = i } }
+    for (let k = 0; k < S.length; k++) { const w = smooth(0, 500, S[k]), rr = (L + S[k]) * (1 - w) + (HALF * 1.2 + S[k]) * w, x = ex / L * rr, z = ez / L * rr, i = k * q + a; P[i * 3] = x; P[i * 3 + 1] = height(x, z, S[k], eh); P[i * 3 + 2] = z; if (k && a < per) { n = ((a / per * SEC | 0) * (per / SEC) + a % (per / SEC)) * (S.length - 1) * 6 + (k - 1) * 6; I[n++] = i - q; I[n++] = i - q + 1; I[n++] = i; I[n++] = i - q + 1; I[n++] = i + 1; I[n++] = i } }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); const N = g.attributes.normal, va = new THREE.Vector3(), vb = new THREE.Vector3()
   for (let k = 0; k < S.length; k++) { const a = k * q, b = a + per; va.fromBufferAttribute(N, a).add(vb.fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, va.x, va.y, va.z); N.setXYZ(b, va.x, va.y, va.z) }
   for (let a = 0; a <= per; a++) { const w = normalAt(clamp(P[a * 3], -255, 255), clamp(P[a * 3 + 2], -255, 255), 1); N.setXYZ(a, ...w) }
-  const m = new THREE.Mesh(g, mat); m.name = 'backdrop'; m.frustumCulled = false; m.matrixAutoUpdate = false; scene.add(m)
+  // twelve wedges, so only the ones in view are drawn
+  const each = I.length / SEC; for (let k = 0; k < SEC; k++) { const w = new THREE.BufferGeometry(); w.setAttribute('position', g.attributes.position); w.setAttribute('normal', g.attributes.normal); w.setIndex(new THREE.BufferAttribute(I.slice(k * each, (k + 1) * each), 1)); const b = new THREE.Box3(), at = new THREE.Vector3(); for (let i = k * each; i < (k + 1) * each; i++) b.expandByPoint(at.fromArray(P, I[i] * 3)); w.boundingBox = b; w.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(w, mat); m.name = 'backdrop'; m.matrixAutoUpdate = false; scene.add(m) }
 
   // ---- spruce on the slopes, thinning with height. Cards, only ever seen from afar.
   const R = rng(911), want = ctx.quality === 'high' ? 15000 : ctx.quality === 'medium' ? 8000 : 3500, sect = 12, buckets: number[][] = Array.from({ length: sect }, () => [])
