@@ -4,10 +4,12 @@ import { Build, CLOTHS, type Surf } from './geo.ts'
 import { noise } from '../world/layout.ts'
 /** x, z, half sizes and height of a thing under the sheet. */
 export type Lump = [number, number, number, number, number]
-const LINEN: Surf = { ...CLOTHS.chalk, c: '#e6dcc8', c2: '#d9cdb5' }
-export interface Sheet { g: THREE.Group; t: number; pull(t: number, x: number, z: number): void }
+const LINEN: Surf = { ...CLOTHS.chalk, c: '#efe0c2', c2: '#e2cfab' }
+export interface Sheet { g: THREE.Group; /** every cloth in it */ m: THREE.Mesh[]; t: number; pull(t: number, x: number, z: number): void }
 type P2 = [number, number]
 const hull = (p: P2[]) => { p.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const half = (q: P2[]) => { const h: P2[] = []; for (const c of q) { while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (c[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (c[0] - h[h.length - 2][0]) <= 0) h.pop(); h.push(c) } h.pop(); return h }; return [...half(p), ...half([...p].reverse())] }
+/** Several cloths that come off together. */
+export function sheets(P: Lump[][], seed: number, hem?: number): Sheet { const S = P.map((l, i) => sheet(l, seed + i * 13, hem)), g = new THREE.Group(); for (const s of S) g.add(s.g); return { g, m: S.flatMap(s => s.m), t: 0, pull(t, x, z) { S.forEach((s, i) => s.pull(Math.max(0, Math.min(1, t * (1 + 0.12 * (S.length - 1)) - i * 0.12)), x, z)) } } }
 /** `hem`: how high above the floor the cloth ends. */
 export function sheet(L: Lump[], seed: number, hem = 0.035): Sheet {
   // the outline, with every corner a little rounded
@@ -32,7 +34,7 @@ export function sheet(L: Lump[], seed: number, hem = 0.035): Sheet {
     p[o * 3] = X; p[o * 3 + 1] = Y; p[o * 3 + 2] = Z; uv[o * 2] = s; uv[o * 2 + 1] = r <= IN ? Math.hypot(X - e[0], Z - e[1]) * -1 : (r - IN) / OUT * 0.9; if (r < K) { const j = (i + 1) % N, a = o, b = r * N + j, c = o + N, q = (r + 1) * N + j; id.push(a, b, c, b, q, c) } }
   const g0 = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3)); g0.setIndex(id); g0.computeVertexNormals(); if (g0.attributes.normal.getY(0) < 0) { for (let i = 0; i < id.length; i += 3) { const t = id[i]; id[i] = id[i + 1]; id[i + 1] = t } g0.setIndex(id); g0.computeVertexNormals() }
   const b = new Build(); b.mat2(LINEN).raw(p, g0.attributes.normal.array, uv, id); const g = b.done(), m = g.children[0] as THREE.Mesh, P = m.geometry.attributes.position as THREE.BufferAttribute, rest = Float32Array.from(P.array), far = Math.hypot(x1 - x0, z1 - z0) + 0.4; m.frustumCulled = false
-  return { g, t: 0, pull(t, tx, tz) {   // t 0..1: the near hem goes first, the rest comes after it, over the top and into a heap
+  return { g, m: [m], t: 0, pull(t, tx, tz) {   // t 0..1: the near hem goes first, the rest comes after it, over the top and into a heap
     const A = P.array as Float32Array
     for (let i = 0; i < A.length; i += 3) { const x = rest[i], z = rest[i + 2], d = Math.hypot(tx - x, tz - z) / far, e = Math.max(0, Math.min(1, t * 2.1 - d * 1.05)), s = e * e * (3 - 2 * e), n = noise(x * 5 + seed, z * 5), hx = tx + (n - 0.5) * 0.5, hz = tz + (noise(z * 5, x * 5 + seed) - 0.5) * 0.5; A[i] = x + (hx - x) * s; A[i + 1] = rest[i + 1] * (1 - s) + (0.02 + n * 0.16 * (1 - Math.max(0, t - 0.8) * 4)) * s + Math.sin(s * Math.PI) * (0.35 + n * 0.25); A[i + 2] = z + (hz - z) * s }
     P.needsUpdate = true; m.geometry.computeVertexNormals() } }

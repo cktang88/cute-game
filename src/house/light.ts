@@ -53,7 +53,7 @@ export function bakeLamps(ls: Glow[]) {
   for (const l of ls) add(l, 0.34, l.fire ? (o, q) => { F.fi[o] += q * 1.5 } : (o, q, dx, dy, dz) => { F.r[o] += q * l.c.r; F.g[o] += q * l.c.g; F.b[o] += q * l.c.b; F.x[o] += dx * q; F.y[o] += dy * q; F.z[o] += dz * q })
   if (state.day > 0.05) for (const e of ems) { const cs = -(sun.x * e.n[0] + sun.y * e.n[1] + sun.z * e.n[2]); if (cs < 0.06) continue; const r = rooms.find(q => q.id === e.room)!, t = Math.min(e.y / Math.max(0.05, sun.y), 12), x = Math.max(r.x0 + 0.3, Math.min(r.x1 - 0.3, e.x - sun.x * t)), z = Math.max(r.z0 + 0.3, Math.min(r.z1 - 0.3, e.z - sun.z * t)); add({ x, y: 0.12, z, e: Math.min(2.4, cs * e.w * e.h * 0.42), r: 6.5 }, 1.5, (o, q) => { F.bo[o] += q }) }
   // what the walls hand back: every lamp lifts its whole room a little
-  const fill = new Map<string, [number, number, number]>(); for (const l of ls) { const r = rooms.find(q => inRoom(q, l.x, l.z)); if (!r || r.ceil === 'open') continue; const q = l.e * (l.fire ? 0.12 : 1) * (r.id === 'cafe' ? 0.32 : 2.7) / ((r.x1 - r.x0) * (r.z1 - r.z0)), f = fill.get(r.id) ?? [0, 0, 0]; f[0] += q * l.c.r; f[1] += q * l.c.g; f[2] += q * l.c.b; fill.set(r.id, f) }
+  const fill = new Map<string, [number, number, number]>(); for (const l of ls) { const r = rooms.find(q => inRoom(q, l.x, l.z)); if (!r || r.ceil === 'open') continue; const q = l.e * (l.fire ? 0.12 : 1) * (r.id === 'cafe' ? 0.18 : 2.7) / ((r.x1 - r.x0) * (r.z1 - r.z0)), f = fill.get(r.id) ?? [0, 0, 0]; f[0] += q * l.c.r; f[1] += q * l.c.g; f[2] += q * l.c.b; fill.set(r.id, f) }
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { const c = cells[k * nx + i], f = c.r && fill.get(c.r.id); if (f) for (let j = 0; j < ny; j++) { const o = (k * ny + j) * nx + i; F.r[o] += f[0]; F.g[o] += f[1]; F.b[o] += f[2] } }
   for (let o = 0; o < n; o++) { const k = o * 4, i = Math.max(1e-4, (F.r[o] + F.g[o] + F.b[o]) / 3), s = Math.hypot(F.x[o], F.y[o], F.z[o]) + 1e-5, w = Math.min(1, s / i) / s * 127; lc[k] = Math.min(255, Math.sqrt(F.r[o] / 6) * 255); lc[k + 1] = Math.min(255, Math.sqrt(F.g[o] / 6) * 255); lc[k + 2] = Math.min(255, Math.sqrt(F.b[o] / 6) * 255); lc[k + 3] = Math.min(255, Math.sqrt(F.bo[o] / 4) * 255); ld[k] = 128 + F.x[o] * w; ld[k + 1] = 128 + F.y[o] * w; ld[k + 2] = 128 + F.z[o] * w; ld[k + 3] = Math.min(255, Math.sqrt(F.fi[o] / 4) * 255) }
   HU.tLampC.value.needsUpdate = HU.tLampD.value.needsUpdate = true
@@ -61,7 +61,7 @@ export function bakeLamps(ls: Glow[]) {
 const col = (h: string) => new THREE.Color(h), C = { sunLow: col('#ff9a4e'), sunHi: col('#fff0d8'), skyDay: col('#f3eee4'), skyGold: col('#ffd9b4'), skyNight: col('#4a62a8'), ambDay: col('#f4e2cf'), ambNight: col('#4a5684'), moon: col('#8fb0ff') }, sm = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 /** Everything that follows the clock. */
 /** A shower outside the tearoom, 0..1. */
-export const WET = { k: 0 }
+export const WET = { k: 0, /** a shut room, where all there is comes off one patch of sun */ shut: 0 }
 export function clockLight(h: number, time: number) {
   const day = sm(5.3, 7.2, h) * (1 - sm(18.6, 20.4, h)), t = Math.max(0.03, Math.min(0.97, (h - 5.6) / 13.8)), a = Math.PI * t, low = 1 - Math.sin(a); state.day = day; state.golden = day * sm(0.35, 0.85, low)
   if (day > 0.02) sun.set(Math.cos(a) * 0.95, 0.1 + 0.4 * Math.sin(a), 0.1 + 0.72 * Math.sin(a)).normalize(); else sun.set(0.8, 0.5, 0.2).normalize()
@@ -70,10 +70,10 @@ export function clockLight(h: number, time: number) {
   HU.uSkyE.value.copy(C.skyNight).multiplyScalar(1.7 * (1 - day)).add(tmp.copy(C.skyDay).lerp(C.skyGold, state.golden * 0.75).multiplyScalar(5.1 * day * (1 - state.golden * 0.55))); HU.uBounceE.value.copy(sunCol).multiply(tmp.set('#e8c79c')).multiplyScalar(state.sunI * 0.45 * (day > 0.02 ? 1 : 0.4))
   HU.uAmbE.value.copy(C.ambNight).multiplyScalar(1.45).lerp(tmp.copy(C.ambDay).multiplyScalar(0.28), day).lerp(tmp.copy(C.ambNight).multiplyScalar(0.62), state.golden * 0.55); if (zone === 'cellar') HU.uAmbE.value.set('#6a5444').multiplyScalar(0.55)
   HU.uLampK.value = state.lamp; const fl = 0.86 + 0.09 * Math.sin(time * 7.3) * Math.sin(time * 3.1) + 0.05 * Math.sin(time * 17); HU.uFireE.value.set('#ff9a5c').multiplyScalar(2.0 * fl * (0.35 + 0.65 * state.lamp))
-  if (zone === 'cafe') HU.uAmbE.value.multiplyScalar(0.3 + 0.3 * day)
+  if (zone === 'cafe') HU.uAmbE.value.multiplyScalar(0.2 + 0.24 * day).multiply(tmp.set('#ffffff').lerp(WARM, WET.shut))
   if (WET.k > 0.001 && zone === 'cafe') { const k = WET.k * day; state.sunI *= 1 - 0.93 * k; HU.uBounceE.value.multiplyScalar(1 - 0.9 * k); HU.uSkyE.value.lerp(tmp.set('#c9d6da').multiplyScalar(3.3), k); HU.uLampK.value = Math.max(HU.uLampK.value, 0.62 * k) }
 }
-const tmp = new THREE.Color()
+const tmp = new THREE.Color(), WARM = new THREE.Color(2.1, 1.62, 1.12)
 /** Average light at a point, for things that do not use the house materials (animals, flowers). */
 export function sampleAt(x: number, y: number, z: number, out: THREE.Color) { const Z = ZONES[zone], i = Math.max(0, Math.min(nx - 1, Math.floor((x - Z.x0) / STEP))), j = Math.max(0, Math.min(ny - 1, Math.floor(y / STEP))), k = Math.max(0, Math.min(nz - 1, Math.floor((z - Z.z0) / STEP))), o = ((k * ny + j) * nx + i) * 4, q = (v: number, m: number) => (v / 255) ** 2 * m; out.copy(HU.uSkyE.value).multiplyScalar(q(sky[o + 3], 4)); const L = HU.uLampK.value; out.r += q(lc[o], 6) * L; out.g += q(lc[o + 1], 6) * L; out.b += q(lc[o + 2], 6) * L; out.add(tmp.copy(HU.uBounceE.value).multiplyScalar(q(lc[o + 3], 4))).add(tmp.copy(HU.uFireE.value).multiplyScalar(q(ld[o + 3], 4))).add(HU.uAmbE.value); return out }
 // ---------------------------------------------------------------- sunbeams and dust

@@ -12,6 +12,24 @@ The four houses came from the owner, typed directly into the house session: "can
 
 - Bramble House, fourth round: **6.0** again (different judge). Not passed, no frame kept. Light 6, materials 5.5, modelling 6, density 6, colour 6.5, nature 5, style 6.5. Frames: living room at golden hour 7 (closest again), living by day and golden kitchen 6.5, hall 6 (was 5), bed close-up 6, kitchen in play 6, random hall view 6, bedroom by day and by night 5.5. Automatic fails named: fog in two sunlit corners, sooty corners, blanket through the throw, crumbs of carving, papers and knit repeating, plain cushions and cupboards.
 
+**The tearoom, inside** (`cafe.ts`, `items/tearoom.ts`, `sheets.ts`, `green.ts`; developer mode, Cafe, "The tearoom, inside")
+- **No way in yet in normal play**: the door on the green belongs to `src/cafe`, whose prompt opens the counter panel. It needs `enterCafe(ctx)` from `src/house`; the way out is there and lands at the same door.
+- Shut: a sheet over every chair, table and the counter, one shaft of sun (it reaches the left-out cup about nine), dust with paw prints, leaves, cobwebs, folded shutters. Six jobs clear it, then lamps, flowers and a menu arrive. After that it is decorated like any other room.
+- Counter with lever machine, grinder, pastry case, till and matcha tray; oven; 17 places to sit; the real green through the windows; rain every third afternoon, steamed glass in the evening. For `src/cafe`: `cafeRoom`, `station`, `seats`, `pathTo`, `serve`, `hangCup`.
+- Not there: the pastry case always shows the same bakes, not what was baked. A tearoom already saved keeps its older furniture until it is reset.
+- **Judge**, five rounds, fresh each time, bar 8: **not passed**, no frame kept.
+
+| | light | materials | density | modelling | colour | play view | shut | style |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 6 | 5.5 | 6 | 5.5 | 7 | 6 | 4.5 | 6 |
+| 2 | 6 | 5.5 | 6 | 6.5 | 7 | 6 | 6 | 6 |
+| 3 | 6 | 6 | 7 | 6.5 | 7.5 | 5.5 | 6 | 6 |
+| 4 | 6 | 5.5 | 7 | 6.5 | 7 | 6 | 6.5 | 6 |
+| 5 | 6 | 6 | 7 | 6.5 | 7 | 6 | 6.5 | 6 |
+
+ Still named in the last round: daylight without one clear key, blurred views outside, pastries alike, blank wall beside the dresser and in the shut room, weak contact under feet and trays, the hero's round head and glossy eyes (not ours). Corrected after it, not judged: facets on the cup, a pale edge on velvet.
+- Checked: clearing from start to finish, every station and seat can be reached, half-cleared and finished rooms survive a reload, out by the door, decorating by keyboard. About 65 to 125 draw calls and up to 1.3M triangles in the views measured. Not checked: a real graphics card, touch, a blind player.
+
 **Shared materials**: `src/house/finish.ts` is plain GLSL any stream can paste in: worn edges, brushed paint, tarnished metal, cloth creases, soft cloth edges. The note at the top says how. Tried on copper pans and kettle, wardrobe and bed before spreading.
 
 **Bramble House, last two rounds**: a 4.4 m garden window over the living room seat with roses round it; an arched window with a seat at the end of the hall (a doorway if the gallery is built); taller windows by the front door and a lower sun, so light runs down the hall. Metal and mirrors show the real room (medium and high quality, without the hero). Papers hang in widths with seams and fade near windows. Bed with turned posts, carved spray and a knitted throw. Fernery bedroom has the large bed. After the last judging, looked at but not judged: fog, sooty corners, throw and carving corrected, blank shelf in the living room replaced by a print. The dashed lines on panelling were grooves and beads thinner than a pixel, not occlusion; mouldings are now broader and paint wear fades out with distance.

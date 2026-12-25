@@ -7,7 +7,7 @@ import { anyMended, mendedPage } from './mended.ts'
 import { hasBook, ordersPage } from './orders.ts'
 import { lettersPage, unread } from './letters.ts'
 import { fishPage, hasFish } from './fishpage.ts'
-import { hasSongs, songPage } from './songpage.ts'
+import { songPage } from './songpage.ts'
 import { leads } from '../core/leads.ts'
 import { btn, cap, el, esc, partOfDay, word, dated } from './dom.ts'
 import { uiIcon } from './icons.ts'
@@ -88,7 +88,7 @@ const HEAD: Record<string, string> = { letters: 'What people have asked', fish: 
 function draw(root: HTMLElement) {
   const y = root.querySelector('.scroll')?.scrollTop ?? 0; root.innerHTML = ''
   const tabs = el('div', 'tabs'); tabs.setAttribute('role', 'tablist')
-  const closed = (k: string) => k === 'mended' && !anyMended() || k === 'orders' && !hasBook() || k === 'fish' && !hasFish() || k === 'songs' && !hasSongs(); if (closed(tab)) tab = 'goals'
+  const closed = (k: string) => k === 'mended' && !anyMended() || k === 'orders' && !hasBook() || k === 'fish' && !hasFish(); if (closed(tab)) tab = 'goals'
   for (const [k, n, i] of TABS) { if (closed(k)) continue; const b = btn(uiIcon(i) + `<span>${n}</span>`, () => { ctx.audio.play('ui-click'); tab = k; pick = ''; draw(root); root.querySelector<HTMLElement>('[aria-selected=true]')?.focus() }, ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-label', n); b.dataset.tip = n; b.setAttribute('aria-selected', String(k === tab)); if (k === tab) b.dataset.focus = ''; tabs.append(b) }
   const page = el('div', 'split book'); root.append(el('header', 'band ' + tab, `${bandArt(tab)}<h2>${HEAD[tab]}</h2>`), tabs, page)
   if (tab === 'plants') specimens(page, root, PLANTS); else if (tab === 'rocks') specimens(page, root, ROCKS); else if (tab === 'things') specimens(page, root, THINGS)
