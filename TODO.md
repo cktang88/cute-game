@@ -27,4 +27,6 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 19 | P0 | crowns (new) | New tree crown and trunk technique; old one failed five judges at 5 to 6.5 | building |
 | 20 | P0 | flora | Real geometry for close-up ferns, flowers and leaves; value grouping | queued |
 | 21 | P1 | ui | Last round: notebook as printed plates, cut discovery labels, portraits | building (7 to 8.5 so far) |
-| 22 | P2 | later | More biomes, multiplayer visits, fishing | not started |
+| 22 | P1 | house | Last round: smaller-feeling kitchen, one bright focus per room, leaf shapes, triangle cost (6.5 so far) | building |
+| 23 | P1 | explore | House exterior in the valley matches the chosen house | queued |
+| 24 | P2 | later | More biomes, multiplayer visits, fishing | not started |

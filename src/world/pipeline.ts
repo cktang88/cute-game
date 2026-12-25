@@ -10,7 +10,7 @@ import { WATER_LEVEL, lakeDistAt, riverDistAt } from './layout.ts'
 const DEPTH = /* glsl */`uniform sampler2D uD; uniform vec2 uNF; uniform mat4 uInvP; float lin(float z){ return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x)); }
 vec3 vpos(vec2 uv, float z){ vec4 p = uInvP * vec4(vec3(uv, z) * 2. - 1., 1.); return p.xyz / p.w; } vec3 vpos(vec2 uv){ return vpos(uv, textureLod(uD, uv, 0.).r); }`
 const aoFrag = `uniform sampler2D uC; uniform vec2 uPx; uniform float uProj, uRad, uTaps; uniform vec3 uFallA, uFallB; ${DEPTH}
-void main(){ float z = textureLod(uD, vUv, 0.).r; if (z >= .99999){ o = vec4(0., 0., 0., 1.); return; } vec3 P = vpos(vUv, z); if (-P.z > 170.){ o = vec4(0., 0., 0., 1.); return; }
+void main(){ vec2 vUv = (floor(vUv / uPx) + .5) * uPx; float z = textureLod(uD, vUv, 0.).r; if (z >= .99999){ o = vec4(0., 0., 0., 1.); return; } vec3 P = vpos(vUv, z); if (-P.z > 170.){ o = vec4(0., 0., 0., 1.); return; }
   vec3 l = P - vpos(vUv - vec2(uPx.x, 0.)), r = vpos(vUv + vec2(uPx.x, 0.)) - P, d = P - vpos(vUv - vec2(0., uPx.y)), u = vpos(vUv + vec2(0., uPx.y)) - P;
   vec3 N = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(u.z) ? d : u)); float R = uRad * (1. + -P.z * .035), pr = min(uProj * R / -P.z, .22), n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) , occ = 0.; vec3 gi = vec3(0.);
   float T = uTaps; for (float i = 0.; i < T; i++){ float k = (i + n) / T, a = (i + n * 7.) * 2.3999632; vec2 uv = vUv + vec2(cos(a), sin(a) * uPx.y / uPx.x) * pr * k * k * 1. + vec2(cos(a), sin(a)) * uPx * 1.2; vec3 v = vpos(uv) - P; float q = dot(v, v), c = dot(v, N) / sqrt(q + 1e-5);
