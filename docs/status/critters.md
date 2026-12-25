@@ -33,7 +33,7 @@ Still open from it: forest view (player tiny behind a log), dotted fur edges on 
 **Villagers' faces** (`src/critters/personas.ts`, from the portraits): eye size, lids, brows, pupils, mouth, head, ears, blinking and hat colours for each of the eleven; Isolde has lashes and a garland. Blind pair: preferred, 7 to 6, more of the portrait in all eleven. Softened afterwards (owl, fox, deer, mouse) and not judged again. Not done: muzzles, ear tufts, buck teeth and held props, which go with separate bodies or belong to the shop.
 Fixed: hair poked through hats on main from `e345ba5` until this commit.
 
-**Next:** real jewellery on `necklace` (`jw_` ids); separate body builds (shoulders, elbows, long otter, slim deer); brow and cheek planes in the skull; frog skin; owl chest.
+**Next:** real jewellery on the bones is with the shop stream (critters then skips its own pendant for `jw_` ids); separate body builds (shoulders, elbows, long otter, slim deer); brow and cheek planes in the skull; frog skin; owl chest.
 
 **Checked:** same speed and distance at 30, 60 and 144 fps; jump, glide, swim; mirror changes and saves species and clothes; house camera from 96 spots (1 inside a wall, 15 tight in corners). 14 critters: see Cost and 0.4 to 0.6 ms of CPU a frame.
 **Not checked:** real frame rate (no GPU here), touch, gamepad and pointer lock on a device.
