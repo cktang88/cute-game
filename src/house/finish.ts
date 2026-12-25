@@ -11,7 +11,7 @@
 export const FINISH = /* glsl */`
 float hH(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
 float hN(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(hH(i),hH(i+vec3(1,0,0)),f.x),mix(hH(i+vec3(0,1,0)),hH(i+vec3(1,1,0)),f.x),f.y),mix(mix(hH(i+vec3(0,0,1)),hH(i+vec3(1,0,1)),f.x),mix(hH(i+vec3(0,1,1)),hH(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fEdge(vec3 n, vec3 p){ float px=length(fwidth(p)); return smoothstep(40.0,105.0,length(fwidth(n))/max(px,1e-5))*smoothstep(0.012,0.003,px); }
+float fEdge(vec3 n, vec3 p){ float px=length(fwidth(p)); return smoothstep(40.0,105.0,length(fwidth(n))/max(px,1e-5))*smoothstep(0.0034,0.0012,px); }
 void fPaint(inout vec3 c, inout float r, float e, vec3 w){
   float a=hN(w*2.3), b=hN(w*17.0), g=hN(w*61.0), chip=smoothstep(0.52,0.62,b*0.55+g*0.45+e*0.22-0.1)*e;
   c*=1.0+(a-0.5)*0.16+(b-0.5)*0.07; c=mix(c,c*vec3(0.80,0.73,0.62),smoothstep(0.55,0.85,a*0.6+b*0.4)*0.4); c=mix(c,vec3(0.40,0.27,0.16)*(0.75+0.5*g),chip*0.85); r=clamp(r+(b-0.5)*0.22+chip*0.3,0.05,1.0); }
