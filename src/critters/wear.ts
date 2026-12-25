@@ -111,7 +111,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
     })
     if (!up0) {
       const m = inner[0].clone().add(inner[1]).multiplyScalar(0.5); m.y += 0.012; m.z = Math.max(m.z, b.field.ray([0, m.y, 0.8], [0, 0, -1])!.p[2] + 0.022); P.add(tube([inner[0], m, inner[1]], r, 14, 6), frame, B.head, 0.3, w)
-      ends.forEach((e, i) => { const s = i ? -1 : 1, pts = [e]; for (const z of [0.09, 0.02, -0.04]) { const q = b.field.ray([s * 0.7, e.y + 0.012, z], [-s, 0, 0]); if (q) pts.push(V(q.p[0] + s * (0.004 + fluff * 0.15), e.y + 0.012 - (z < 0 ? 0.014 : 0), z)) } P.add(tube(pts, r * 0.9, 24, 6), frame, B.head, 0.3, w) })
+      ends.forEach((e, i) => { const s = i ? -1 : 1, pts = [e]; for (const z of [0.09, 0.02, -0.04]) { const q = b.field.ray([s * 0.7, e.y + 0.012, z], [-s, 0, 0]); if (q && Math.abs(q.p[0]) < Math.abs(pts[pts.length - 1].x) + (pts.length < 2 ? 0.04 : 0.03) /* the arm slips behind a big ear, never onto it */) pts.push(V(q.p[0] + s * (0.004 + fluff * 0.15), e.y + 0.012 - (z < 0 ? 0.014 : 0), z)) } if (pts.length > 1) P.add(tube(pts, r * 0.9, 24, 6), frame, B.head, 0.3, w) })
     }
     P.fine = false
   }

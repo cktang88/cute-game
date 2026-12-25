@@ -1,3 +1,4 @@
+import { daysUntil, weekday } from '../../core/week.ts'
 import type { Ctx } from '../../core/types.ts'
 import { Batch, type P3, Place, mix3, n3, rgb, spline } from '../kit.ts'
 import * as A from '../arch.ts'
@@ -61,7 +62,7 @@ export function greatTree(ctx: Ctx) {
   { const [wx, wz] = [p.ox + X, p.oz + Z]; ctx.spaces.world.platforms.add((x, z) => { const d = Math.hypot(x - wx, z - wz); return d < 5.55 && d > 2 ? ly + .06 : -Infinity }) }
   b.push(4.4, ly + .05, .6, -Math.PI / 2 + Math.PI); b.use('wood', '#8fa79a'); b.box(1.7, .07, .45, 0, .45, 0); for (const s of [-1, 1]) b.box(.1, .45, .4, s * .7, .22, 0); b.pop(); p.seat(4.4, ly + .52, .6, Math.PI / 2, 'Sit in the boughs'); p.lamp(3, ly + 2, 2, '#ffb560', .2, 1.2)
   // a small round door between the roots, with a light on
-  { const a = .62; b.push(Math.cos(a) * 4.62, G + .05, Math.sin(a) * 4.62, Math.PI / 2 - a, -.12); A.door(p, 0, 0, .95, 1.4, '#3f6f5c'); A.lantern(p, .85, 1.35, .25, .55, { hang: true }); A.pot(p, -.85, 0, .5, .3, '#b5694a', '#f3c04e'); b.use('plain', '#c9574a'); b.box(.7, .02, .4, 0, .08, .75); b.pop(); p.use(Math.cos(a) * 5.4, G + .5, Math.sin(a) * 5.4, 1.7, 'Knock', () => { ctx.audio.play('ui-click', { at: p.world(3, G, 3), pitch: .6 }); ctx.ui.toast(['"We are asleep," says somebody who is not.', 'A pause. A kettle. No further developments.', 'A note comes under the door: "Tuesday."'][Math.floor(ctx.time / 3) % 3], { kind: 'info' }) }) }
+  { const a = .62; b.push(Math.cos(a) * 4.62, G + .05, Math.sin(a) * 4.62, Math.PI / 2 - a, -.12); A.door(p, 0, 0, .95, 1.4, '#3f6f5c'); A.lantern(p, .85, 1.35, .25, .55, { hang: true }); A.pot(p, -.85, 0, .5, .3, '#b5694a', '#f3c04e'); b.use('plain', '#c9574a'); b.box(.7, .02, .4, 0, .08, .75); b.pop(); p.use(Math.cos(a) * 5.4, G + .5, Math.sin(a) * 5.4, 1.7, 'Knock', () => { ctx.audio.play('ui-click', { at: p.world(3, G, 3), pitch: .6 }); const n = daysUntil('Tuesday', ctx.clock.day); ctx.ui.toast(n ? `A note comes under the door: "At home on Tuesdays." Today is ${weekday(ctx.clock.day)}, so ${n === 1 ? 'that is tomorrow' : `that is in ${n} days`}.` : '"It is Tuesday," says somebody, pleased. "We are nearly ready. Do try us again."', { kind: 'info' }) }) }
   // swing on the big eastern limb
   { const sx = 9.2, sz = 3.6; b.use('cloth', '#c4b48e'); for (const s of [-.32, .32]) b.tube([[sx, G + 13.4, sz + s], [sx, G + .72, sz + s]], .022, 5, false); b.use('wood', '#a0724a'); b.box(.34, .06, .85, sx, G + .7, sz); p.seat(sx, G + .74, sz, Math.PI / 2, 'Sit on the swing', 1.6) }
   // offerings at the foot: candles, coins, small cairns

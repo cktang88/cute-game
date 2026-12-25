@@ -121,3 +121,14 @@ Limits: flora with crowns 1.4M high, 350k low; whole game 3.5M high, 1M low. Fix
 
 ### Trimmed lawn round the café
 - `clearGround` used to leave bare green ground. Inside the boxes in `TRIM` (`api.ts`) it now leaves turf 4 to 14 cm high (mask value 128) wherever the ground is lawn; flowers still keep out. Only the terrace by the fountain is listed (x 89 to 97, z 111 to 118). Checked by eye from four sides at 11:00 on high; not looked at on low.
+
+## Picking: what looks pickable is pickable
+`src/world/flora/picks.ts`, public through `api.ts`.
+- `pickable(x, z, r, yaw?)` gives the best plant in reach, always in the same object, about 0.4 µs a call. `takePlant(id)` shakes it, takes it away in 0.28 s and drops five petals.
+- Kinds: daisy, cornflower, buttercup, poppy, bluebell, lavender, foxglove, lupin, umbel, sorrel, iris, lilium, waterlily, moonflower, toadstool, browncap, glowcap, reeds, fern, dock, clover, bramble, cone, twig, husk. Not grass and its plumes, moss, leaves, pebbles, bare strap and broad leaves, saplings, bushes without fruit.
+- What stays: ferns, reeds and lavender are cut to a stump; iris, lily, water lily, clover and bramble keep their green and lose flowers or berries (+2 on the instance's seed, read as PICKED in material.ts).
+- Regrowth: small after 3.6 game hours, full after two days. Flowers on kept green return when the player is more than 14 m away.
+- Saved as `flora:picked`: place and day in pairs, at most 1500 (the oldest grows back first). Places, not indices, so another quality setting keeps what it also grows.
+- Patches of mushrooms, cones, twigs and husks are drawn and picked in pieces (`parts` in plants.ts). Flower tufts are one plant with one root and go whole; twenty picks in a drift left no hole.
+- `plantMushroom(x, z, s, cap, { spots, glow, y })` is one mushroom in the look of explore's `toadstool()`, and can be picked.
+- A pick gathers again only the kind it touched: 0.46 ms for the slowest, on this machine's CPU.

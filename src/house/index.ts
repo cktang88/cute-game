@@ -22,12 +22,14 @@ import { useSystem, wire } from './use.ts'
 import { raiseSystem, stage } from './raise.ts'
 import { oven } from './oven.ts'
 import { houseDev } from './dev.ts'
+import { cafeRoomSystem, reveil } from './cafe.ts'
+export { cafeDoor, cafeRoom, enterCafe, fillCase, hangCup, leaveCafe, pathTo, seats, serve, station } from './cafe.ts'
 export { houseGround }
 let key: THREE.DirectionalLight, hemi: THREE.HemisphereLight, lamp: THREE.PointLight, outside: THREE.Group | null = null, garden: THREE.Group | null = null, planted = '', lastHour = -9, pending: (() => void)[] | null = null
 const cuts = new Map<string, { n: [number, number]; d: number; a: number; to: number; room: string; side: string }>(), lastCam = new THREE.Vector3(), tmpC = new THREE.Color(); let ceilTo = 0, focusRoom: Room | null = null
 /** Things to build, in small steps, so the game never hitches while you are out in the valley. */
 function plan() { pending = [() => { outside ??= buildOutside(); home.scene.add(outside) }, ...[0, 1, 2, 3, 4].map(i => () => { warmGarden(style.id, i) }), plant, ...[...owned].map(id => () => shell(id)), ...[...owned].map(id => () => { home.dirty.add(id); refresh(true) }), () => { home.ready = true; openZone('main'); refresh(true) }] }
-function plant() { const k = style.id + [...owned].sort().join(); if (k === planted) return; planted = k; if (garden) { home.scene.remove(garden); garden.traverse(o => (o as THREE.Mesh).geometry?.dispose()) } garden = buildGarden(style.id); home.scene.add(garden) }
+function plant() { const k = style.id + [...owned].filter(r => r !== 'cafe').sort().join(); if (k === planted) return; planted = k; if (garden) { home.scene.remove(garden); garden.traverse(o => (o as THREE.Mesh).geometry?.dispose()) } garden = buildGarden(style.id); home.scene.add(garden) }
 export function finishBuild() { if (!pending) plan(); while (pending!.length) pending!.shift()!() }
 /** Shadow map framed on the rooms there are, so every texel counts. */
 const fit = { cx: 0, cz: 0, hw: 10 }
@@ -52,7 +54,7 @@ const hide = () => {
   for (const [id, g] of home.shells) { if (room(id).zone !== zoneNow()) continue; const on = sight.all || sight.rooms.has(id) || sight.shells.has(id), full = on && (sight.all || focusRoom?.id === id || room(id).ceil === 'open'), key = (on ? 2 : 0) + (full ? 1 : 0); if (g.userData.on === key) continue; g.userData.on = key
     for (const c of g.children) { const st = c.userData.stand; c.visible = st ? st === 'always' || !full : on; if (!st) c.traverse(o => { o.userData.cast0 ??= o.castShadow; o.castShadow = full && o.userData.cast0 }) } }
   for (const [k, b] of batches) if (b.g.visible && !sight.all && !sight.rooms.has(k.slice(0, k.indexOf('|')))) b.g.visible = false
-  const down = zoneNow() === 'cellar' && (decor.on || stage.on || above); if (outside) outside.visible = !down; home.scene.background = down ? EARTH : null; if (garden) if (down) garden.visible = false; else prune(garden, garden.position.x, garden.position.y)
+  const cafe = zoneNow() === 'cafe', down = cafe || zoneNow() === 'cellar' && (decor.on || stage.on || above); if (outside) outside.visible = !down; home.scene.background = down && !cafe ? EARTH : null; if (garden) if (down) garden.visible = false; else prune(garden, garden.position.x, garden.position.y)
 }
 /** Rooms wholly past a cut wall are put away whole, with their shadows; a room the cut would slice is left alone. */
 const gone = new Map<string, number>()
@@ -68,12 +70,12 @@ const apply = (dt: number) => { HU.uCeil.value += (ceilTo - HU.uCeil.value) * Ma
 /** The first house, chosen after things have been bought or built: added rooms stay as they are, and what was brought into the others goes into storage. */
 function settleIn(id: StyleId) {
   const bag = (p: Placed) => { home.ctx.inventory.add(p.id, 1); if (p.cloth || p.cloth2 || p.wood) home.dye[p.id] = { cloth: p.cloth, cloth2: p.cloth2, wood: p.wood }; for (const [f] of p.fill ?? []) if (home.ctx.items.has(f)) home.ctx.inventory.add(f, 1) }
-  const kept = home.items.filter(p => room(p.room).cost), had = home.items.filter(p => !room(p.room).cost), was = new Map<string, number>(); home.items = []; startFor(style.id); for (const p of home.items) was.set(p.id, (was.get(p.id) ?? 0) + 1)
+  const kept = home.items.filter(p => room(p.room).cost || p.room === 'cafe'), had = home.items.filter(p => !room(p.room).cost && p.room !== 'cafe'), was = new Map<string, number>(); home.items = []; startFor(style.id); for (const p of home.items) was.set(p.id, (was.get(p.id) ?? 0) + 1)
   restyle(id); home.items = []; startFor(id); const first = home.items; home.items = kept; home.lifted.clear(); evict().forEach(bag); home.items = first.concat(home.items)
   for (const p of had) { const n = was.get(p.id) ?? 0; if (n) was.set(p.id, n - 1); else bag(p) }
 }
 /** Take the house down and put up another. A fresh start brings its own furniture; otherwise yours comes along. */
-export function moveTo(id: StyleId, fresh: boolean) { guestLeft(); if (fresh) settleIn(id); else restyle(id); if (!fresh) for (const p of evict()) home.ctx.inventory.add(p.id, 1); home.shells.forEach(g => SHELL.remove(g)); home.shells.clear(); batches.forEach(b => LIVE.remove(b.g)); batches.clear(); cuts.clear(); home.ready = false; pending = null; if (home.ctx.space.id === 'house') { finishBuild(); refresh(true); lastHour = -9 } }
+export function moveTo(id: StyleId, fresh: boolean) { guestLeft(); if (fresh) settleIn(id); else restyle(id); if (!fresh) for (const p of evict()) home.ctx.inventory.add(p.id, 1); reveil(); home.shells.forEach(g => SHELL.remove(g)); home.shells.clear(); batches.forEach(b => LIVE.remove(b.g)); batches.clear(); cuts.clear(); home.ready = false; pending = null; if (home.ctx.space.id === 'house') { finishBuild(); refresh(true); lastHour = -9 } }
 /** Where the animal meets the floor: a soft dark pool the big shadow map is too coarse to draw. */
 const blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, vertexShader: 'varying vec2 v; void main(){ v=position.xz/.42; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ float d=length(v); gl_FragColor=vec4(.09,.045,.03,.62*pow(max(0.,1.-d),1.4)); }' })); blob.renderOrder = 1
 export const houseSystem: System = {
@@ -88,13 +90,13 @@ export const houseSystem: System = {
     startFor('bramble')
     ctx.save.slice('house', {
       save: () => ({ v: 1, style: style.id, chosen: home.chosen, known: home.known, dye: home.dye, items: home.items.map(p => ({ ...p, x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), r: +p.r.toFixed(4) })), next: home.next, owned: [...owned], looks: home.looks, snaps, oven: oven.loaf }),
-      load: (d: any) => { home.items = (d.items as Placed[]).filter(p => FURN.has(p.id)); home.next = d.next; owned.clear(); for (const r of ROOMS) if (!r.cost && r.id !== 'terrace' || d.owned.includes(r.id)) owned.add(r.id); restyle(d.style ?? 'bramble'); home.chosen = !!d.chosen; oven.loaf = d.oven ?? null; oven.t = 99; home.known = d.known ?? []; home.dye = d.dye ?? {}; home.looks = { ...structuredClone(style.looks), ...d.looks }; snaps.splice(0, 99, ...(d.snaps ?? [])); pending = null; home.shells.forEach(g => SHELL.remove(g)); home.shells.clear(); batches.forEach(b => LIVE.remove(b.g)); batches.clear(); home.ready = false },
+      load: (d: any) => { home.items = (d.items as Placed[]).filter(p => FURN.has(p.id)); home.next = d.next; owned.clear(); for (const r of ROOMS) if (!r.cost && r.id !== 'terrace' && r.id !== 'cafe' || d.owned.includes(r.id)) owned.add(r.id); restyle(d.style ?? 'bramble'); home.chosen = !!d.chosen; oven.loaf = d.oven ?? null; oven.t = 99; home.known = d.known ?? []; home.dye = d.dye ?? {}; home.looks = { ...structuredClone(style.looks), ...d.looks }; snaps.splice(0, 99, ...(d.snaps ?? [])); pending = null; home.shells.forEach(g => SHELL.remove(g)); home.shells.clear(); batches.forEach(b => LIVE.remove(b.g)); batches.clear(); home.ready = false },
     })
-    ctx.events.on('space', ({ id }) => { if (id !== 'house') return; finishBuild(); const p = ctx.player.position, z = roomAt(p.x, p.z)?.zone ?? 'main'; if (z !== zoneNow()) { openZone(z) } refresh(true); lastHour = -9; lastCam.set(1e5, 0, 0); if (!home.chosen && !(globalThis as any).__nochoose) setTimeout(ask, 900) })
+    ctx.events.on('space', ({ id }) => { if (id !== 'house') return; finishBuild(); const p = ctx.player.position, z = roomAt(p.x, p.z)?.zone ?? 'main'; if (z !== zoneNow()) { openZone(z) } refresh(true); lastHour = -9; lastCam.set(1e5, 0, 0); if (!home.chosen && z !== 'cafe' && !(globalThis as any).__nochoose) setTimeout(ask, 900) })
     const ask = () => { if (home.chosen || ctx.space.id !== 'house') return; if (stage.on || decor.on || ctx.ui.openPanel) setTimeout(ask, 700); else chooseHouse(ctx, true) } // never in the middle of the builders' work
     onMove(async (id, fresh) => { const f = document.getElementById('fade'); f?.classList.add('on'); await new Promise(r => setTimeout(r, 380)); if (decor.on) toggle(false); moveTo(id, fresh); ctx.player.teleport(SPOTS.front.x, SPOTS.front.z - 1.2, SPOTS.front.yaw); ctx.save.write(); f?.classList.remove('on'); setTimeout(() => ctx.ui.banner(style.name, style.blurb), 350) })
     wire(ctx)
-    ;(globalThis as any).__house = { home, own, room, go: (id: StyleId) => moveTo(id, true), STYLES, showcase: () => { for (const r of ROOMS) if (!owned.has(r.id) && r.id !== 'terrace') { owned.add(r.id); planChanged(); giftFor(r.id, true) } home.ready = false; plan(); finishBuild(); refresh(true) }, decor, FURN, SPOTS, model, why, rf: refresh }
+    ;(globalThis as any).__house = { home, own, room, go: (id: StyleId) => moveTo(id, true), STYLES, showcase: () => { for (const r of ROOMS) if (!owned.has(r.id) && r.id !== 'terrace' && r.id !== 'cafe') { owned.add(r.id); planChanged(); giftFor(r.id, true) } home.ready = false; plan(); finishBuild(); refresh(true) }, decor, FURN, SPOTS, model, why, rf: refresh }
   },
   update(ctx, dt) {
     if (ctx.space.id !== 'house') { if (!pending) plan(); if (pending!.length && ctx.time > 4) pending!.shift()!(); return }
@@ -107,4 +109,4 @@ export const houseSystem: System = {
     apply(dt); if (probe(ctx) || mirrors(ctx, dt)) apply(0)
   },
 }
-export const houseSystems: System[] = [houseSystem, useSystem, decorSystem, raiseSystem, { name: 'house-dev', setup: c => houseDev(c, moveTo) }]
+export const houseSystems: System[] = [houseSystem, useSystem, decorSystem, raiseSystem, cafeRoomSystem, { name: 'house-dev', setup: c => houseDev(c, moveTo) }]

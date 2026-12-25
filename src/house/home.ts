@@ -6,12 +6,13 @@ import { M } from './mats.ts'
 import { Build, mergeInto } from './geo.ts'
 import { CLOTHS, FURN, S, WOODS, type Furn, type Opts, type Surf } from './items/index.ts'
 import { curtain } from './items/lights.ts'
+import { cafeCurtain } from './items/tearoom.ts'
 import { flameMat } from './items/things.ts'
 import { FRAMES, buildSnap } from './art.ts'
 import { OPENINGS, OPP, ROOMS, SIDES, STAIR, WALL, ZONES, inRoom, openingsOn, owned, passages, planChanged, room, roomAt, sideLen, sideOrigin, type Room, type RoomId, type Side, type ZoneId } from './plan.ts'
 import { SEATS, TRUNK, buildRoom, ceilAt, type Look } from './shell.ts'
 import { bakeLamps, buildAir, setZone, zoneNow, type Glow } from './light.ts'
-export interface Placed { u: number; id: string; room: RoomId; x: number; y: number; z: number; r: number; cloth?: string; cloth2?: string; wood?: string; /** resting on or hung from */ p?: number; off?: boolean; fill?: [string, number][]; snap?: string; win?: string; side?: Side }
+export interface Placed { u: number; id: string; room: RoomId; x: number; y: number; z: number; r: number; cloth?: string; cloth2?: string; wood?: string; /** resting on or hung from */ p?: number; off?: boolean; fill?: [string, number][]; snap?: string; /** kept out of the tearoom until this is cleared */ q?: string; win?: string; side?: Side }
 import { STYLES, applyStyle, style, type StyleId } from './styles.ts'
 export const home = { items: [] as Placed[], looks: structuredClone(STYLES[0].looks), /** picked by the player yet? */ chosen: false, /** finishes already paid for */ known: [] as string[], /** colours of things in storage */ dye: {} as Record<string, Partial<Placed>>, next: 1, rev: 0, ctx: null as unknown as Ctx, scene: null as unknown as THREE.Scene, lifted: new Set<number>(), dirty: new Set<string>(), relight: false, ready: false, shells: new Map<RoomId, THREE.Group>() }
 export const byU = (u?: number) => home.items.find(p => p.u === u)
@@ -39,7 +40,7 @@ export function model(p: Placed): THREE.Group {
 }
 const headroom = (p: Placed) => +(Math.min(...[-0.7, 0, 0.7].map(q => ceilAt(room(p.room), p.z, p.x + q))) - p.y).toFixed(2)
 function raw(p: Placed): THREE.Group {
-  const f = furn(p), b = new Build(), o = optsFor(f, p, !p.off); if (f.tall) o.top = headroom(p); if (f.kind === 'window') { const w = OPENINGS.find(q => q.id === p.win), sh = w && winDims(w.id, p.side!); curtain(b, o, sh ? sh.w : 1.4, sh ? sh.head + 0.22 : 2.4) } else f.build(b, o)
+  const f = furn(p), b = new Build(), o = optsFor(f, p, !p.off); if (f.tall) o.top = headroom(p); if (f.kind === 'window') { const w = OPENINGS.find(q => q.id === p.win), sh = w && winDims(w.id, p.side!); if (f.id === 'cafe-curtains') cafeCurtain(b, o, sh ? sh.w + 0.04 : 1.4, w?.sill ?? 0.9, (w?.sill ?? 0.9) + (sh ? (sh.head - (w?.sill ?? 0.9)) * 0.42 : 0.9)); else curtain(b, o, sh ? sh.w : 1.4, sh ? sh.head + 0.22 : 2.4) } else f.build(b, o)
   if (f.kind === 'ceiling') { const up = (ceilAt(room(p.room), p.z, p.x) - p.y) / (f.k ?? 1); if (up > 0.05) b.mat(S.iron).tube([[0, 0, 0], [0, up, 0]], 0.006, { seg: 1, rad: 6 }).lathe([[0, up], [0.045, up], [0.05, up - 0.012], [0.018, up - 0.03], [0, up - 0.045]], 0, 0, 0, { seg: 16 }) } return b.done()
 }
 export const winDims = (id: string, _s: Side) => { for (const r of ROOMS) for (const s of ['n', 's', 'e', 'w'] as Side[]) for (const o of openingsOn(r, s)) if (o.id === id && o.primary) return o; return null }
@@ -76,7 +77,7 @@ export function contacts() {
 /** Lanterns the builders bring and take away again. */
 export const work: Placed[] = []
 const area = (id: RoomId) => { const r = room(id); return (r.x1 - r.x0) * (r.z1 - r.z0) }
-export function glows(): Glow[] { const out: Glow[] = []; for (const p of [...home.items, ...work]) { const f = furn(p); if (!f.lamp || p.off || room(p.room).zone !== zoneNow()) continue; const [x, z] = toWorld(p, f.lamp.p[0], f.lamp.p[2]); const c = new THREE.Color(f.lamp.c); out.push({ x, y: p.y + f.lamp.p[1], z, c, e: f.lamp.e * (f.kind === 'ceiling' ? 4.2 : p.u < 0 ? 4 * Math.min(1, area(p.room) / 44) : 1.7), r: p.u < 0 ? 7.5 : f.lamp.r ?? 5.5, fire: !!f.fire }) } return out }
+export function glows(): Glow[] { const out: Glow[] = []; for (const p of [...home.items, ...work]) { const f = furn(p); if (!f.lamp || p.off || p.q || room(p.room).zone !== zoneNow()) continue; const [x, z] = toWorld(p, f.lamp.p[0], f.lamp.p[2]); const c = new THREE.Color(f.lamp.c); out.push({ x, y: p.y + f.lamp.p[1], z, c, e: f.lamp.e * (f.kind === 'ceiling' ? 4.2 : p.u < 0 ? 4 * Math.min(1, area(p.room) / 44) : 1.7), r: p.u < 0 ? 7.5 : f.lamp.r ?? 5.5, fire: !!f.fire }) } return out }
 // ---------------------------------------------------------------- colliders
 const mine = new Set<Collider>()
 export function colliders() {
@@ -98,5 +99,5 @@ export const drapeWin = (id: string, win: string, o: Partial<Placed> = {}) => { 
 export { roomAt, OPP, M, flameMat }
 export const isArt = (d: ItemDef) => FURN.get(d.id)?.group === 'Paintings'
 /** Move to another of the four houses. Rooms stay put, so the furniture does too. */
-export function restyle(id: StyleId, looks = true) { applyStyle(id); if (id === 'bramble') owned.delete('terrace'); else owned.add('terrace'); planChanged(); if (looks) home.looks = structuredClone(style.looks) }
+export function restyle(id: StyleId, looks = true) { applyStyle(id); if (id === 'bramble') owned.delete('terrace'); else owned.add('terrace'); planChanged(); if (looks) { const c = home.looks.cafe; home.looks = structuredClone(style.looks); if (c) home.looks.cafe = c } }
 export { STYLES, style, type StyleId }

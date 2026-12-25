@@ -7,7 +7,7 @@
 import * as THREE from 'three'
 
 /** vec4 x 24. A Float32Array survives UniformsUtils.clone by reference, which is what keeps it global. */
-export const atmos = new Float32Array(96); atmos[20] = 5.25; atmos[21] = 13.2 // the first morning opens with home in the sun and shade across the near lawn
+export const atmos = new Float32Array(100); atmos[20] = 5.25; atmos[21] = 13.2 // the first morning opens with home in the sun and shade across the near lawn
 export const atmosUniform = { value: atmos }
 /* 0 key light dir, cloud shadow strength | 1 haze colour toward the sun, its strength | 2 horizon fog colour, distance density
    3 high fog colour, height-fog density | 4 height falloff, base height, on, night | 5 cloud offset xz, scale, coverage | 6 far-shadow start, end, shade tint, depth of day shade | 7 player's chest xyz, strength of the night fill | 8 a gap in the clouds laid near the player: xz, strength, and by midday the strength of a shade laid beside it | 9 that shade: xz, how many lamps, - | 10 to 23 lamps near the player: xyz, brightness (lamps.ts) */
@@ -15,7 +15,7 @@ export const atmosUniform = { value: atmos }
 export const ATMOS_GLSL = /* glsl */`
 #ifndef ATMOS
 #define ATMOS
-uniform vec4 uAtmos[24];
+uniform vec4 uAtmos[25]; // 24.x: valley mist, weather.ts
 float aHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float aNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.);
   return mix(mix(aHash(i), aHash(i+vec2(1,0)), f.x), mix(aHash(i+vec2(0,1)), aHash(i+vec2(1,1)), f.x), f.y); }
@@ -28,6 +28,11 @@ float cloudShade(vec3 wp){
   mk = wp.xz - uAtmos[8].xy; n -= uAtmos[8].z * exp(-dot(mk, mk) * .0040); mk = wp.xz - uAtmos[9].xy; n = mix(n, max(n, .74 + (n - .4) * .35), uAtmos[8].w * exp(-dot(mk, mk) * .0036)); // a gap and a shade laid on the ground near whoever is looking (daylight.ts)
   return 1. - uAtmos[0].w * smoothstep(uAtmos[5].w, uAtmos[5].w + .14, n);
 }
+/** Thickness of the valley mist (weather.ts) along d metres in direction v: a layer that thins out above the floor. */
+float mistAlong(float y, float vy, float d, float amount){
+  float k = vy * .085; k = abs(k) < 1e-4 ? 1e-4 : k;
+  return amount * exp(-max(y - 7., 0.) * .085) * (.092 * clamp((1. - exp(-clamp(d * k, -30., 30.))) / k, 0., 4000.) + .016 * max(d - 20., 0.)); // from inside, hilltops go too
+}
 /** Aerial perspective: rgb inscatter and per-channel transmittance. */
 void airAlong(vec3 cam, vec3 wp, out vec3 T, out vec3 I){
   vec3 v = wp - cam; float d = length(v); v /= max(d, 1e-3);
@@ -35,6 +40,7 @@ void airAlong(vec3 cam, vec3 wp, out vec3 T, out vec3 I){
   float hd = uAtmos[3].w * exp(-(cam.y - uAtmos[4].y) * b) * clamp((1. - exp(-clamp(d * k, -30., 30.))) / k, 0., 6000.) * (.45 + 1.25 * smoothstep(.25, .8, aNoise(wp.xz * .0075 + uAtmos[5].xy * .6)));
   float dd = uAtmos[2].w * max(0., d - 18.);
   T = exp(-dd * vec3(.72, 1., 1.32) - hd);
+  float mi = uAtmos[24].x > .001 ? mistAlong(cam.y, v.y, max(d - 7., 0.), uAtmos[24].x) * (.8 + .4 * aNoise(wp.xz * .03 + uAtmos[5].xy * 3.)) : 0.; T *= exp(-mi);
   float s = max(dot(v, uAtmos[0].xyz), 0.);
   I = mix(uAtmos[2].rgb, uAtmos[3].rgb, clamp(v.y * 2.2, 0., 1.));
   I = mix(I, uAtmos[1].rgb, clamp(uAtmos[1].w * (pow(s, 5.) * .75 + pow(s, 28.) * .5), 0., .92));
@@ -43,6 +49,7 @@ vec3 applyAir(vec3 c, vec3 cam, vec3 wp){ if (uAtmos[4].z < .5) return c; vec3 T
   float vd = distance(cam, wp), dk = uAtmos[6].w * smoothstep(14., 75., vd) * (1. - smoothstep(.16, .5, dot(c, vec3(.2126, .7152, .0722)))); c *= 1. + dk * vec3(1.25, .82, .18); // by day far shade opens up; one gain for light and dark alike, so the crowns keep their form
   { float l = dot(c, vec3(.2126, .7152, .0722)), hot = smoothstep(.1, .6, (c.r - max(c.g, c.b)) / max(c.r, .02)), mint = smoothstep(.0, .3, (min(c.g, c.b) - c.r) / max(c.g, .02)); // colour steps back with distance, reds and mint first, so that hills stay behind roofs
     c = mix(c, l * vec3(1.03, 1., .93), smoothstep(28., 170., vd) * (.16 + .30 * hot + .26 * mint)); }
+  if (uAtmos[24].x > .001) { I = mix(I, mix(uAtmos[2].rgb, vec3(dot(uAtmos[2].rgb, vec3(.3, .5, .2))) * vec3(1.05, 1., 1.12), .32) * 1.1, uAtmos[24].x); T = mix(T, sqrt(T), uAtmos[24].x * smoothstep(1., 2.5, max(c.r, c.g))); } // what shines is seen from further
   return c * T + I * (1. - T); }
 #endif
 `

@@ -19,3 +19,16 @@ Sources:
 - https://yatzer.com/kyoto-sukiya-house-kooo-architects
 - https://www.livingetc.com/advice/japanese-engawa
 - https://www.dezeen.com/2026/02/28/house-nakano-tokyo-hoaa/
+
+## The tearoom on the green (inside)
+Looked at: [Twentieth Century Cafe, San Francisco](https://www.remodelista.com/posts/twentieth-century-cafe-in-san-francisco), [Pâtisserie Kanoun](https://hospitalitysnapshots.com/projects/1762/patisserie-kanoun), [a coffee shop in the heart of Paris](https://design-milk.com/a-coffee-shop-becomes-a-serene-escape-in-the-heart-of-paris), [ten cafés](https://interiordesign.net/projects/10-simply-amazing-cafes).
+1. The window is the room: a wall of small panes, a striped awning cutting across the top of the view, light from one side only.
+2. One long upholstered bench under it, in a single deep warm colour; marble tables in front, dark bentwood chairs with their backs to the room.
+3. Cream walls stay empty near the window. Dark paint is for doors, frames and the lower wall.
+4. The counter is long, plain and pale, with a stone top; everything interesting stands on it, and cakes stand higher than cups.
+5. Open shelves behind, loosely filled, never a full row; cups and jars, small colours.
+6. Lamps are glass balls on thin brass, hung in a line at one height, lit by day as well.
+7. Metal is thin: rails, rims, hooks. It catches light at the edges and is never the main colour.
+8. Patterned or chequered floor, worn, running under everything without a join.
+9. At night the glass goes blue, the inside goes amber, and the lower panes mist over.
+10. Shut rooms: sheets take the shape of what is under them and pool on the floor; one blade of light; everything else is a step darker and greyer.

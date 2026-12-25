@@ -149,7 +149,7 @@ function on(b: Body, up: number) { shot = b; const P = c.player.position; seat(b
 const wide = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3()
 function close(finished: boolean) {
   if (un) c.cam.focus(null); quiet.hides = null; stage = ''; again = false; yours = 0; un?.(); un = null; guests.on = false; c.audio.evening(false); lights(false); chair?.removeFromParent(); chair = null; for (const i of its) c.interactables.delete(i); its = []
-  for (const b of bodies) if (b.busy !== 'talk') { b.busy = null; release(c, b) } if (finished) over()
+  for (const b of bodies) release(c, b); if (finished) over()
 }
 /** `due`: tonight is the night. */
 export function eveningTick(ctx: Ctx, dt: number, due: boolean) {

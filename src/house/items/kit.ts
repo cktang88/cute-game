@@ -6,7 +6,7 @@ export type { Surf, V3 }
 export interface Opts { cloth: Surf; cloth2: Surf; wood: Surf; lit: boolean; /** ceiling height above it, for things that go all the way up */ top?: number }
 export type Kind = 'floor' | 'wall' | 'small' | 'rug' | 'ceiling' | 'window'
 export type Group = 'Seating' | 'Beds' | 'Tables' | 'Storage' | 'Lighting' | 'Rugs' | 'Textiles' | 'Plants' | 'Kitchen' | 'Bath' | 'Curios' | 'Paintings' | 'Fireside'
-export type Collection = 'Hedgerow' | 'Harbour' | 'Midnight' | 'Orchard' | 'Atelier' | 'Wildwood' | ''
+export type Collection = 'Hedgerow' | 'Harbour' | 'Midnight' | 'Orchard' | 'Atelier' | 'Wildwood' | 'Tearoom' | ''
 /** Flat surface other things can stand on, in local space. */
 export interface Top { y: number; x?: number; z?: number; hx: number; hz: number; /** clear height above */ h?: number }
 export interface Hold { accept: string[]; spots: V3[]; scale: number; verb: string; lean?: number; what: string }

@@ -1,16 +1,50 @@
-/* Plays the shop without drawing: node src/shop/dev/play.mjs [opening|routine|talk|wants|designs|name|ansel|purse|after|works|leads]  (no argument: all, side by side) */
+/* Plays the shop without drawing: node src/shop/dev/play.mjs [opening|routine|talk|wants|designs|name|ansel|purse|after|works|leads|gifts|esc]  (no argument: all, side by side) */
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 const part = process.argv[2]
-if (!part) { const c = await Promise.all(['opening', 'routine', 'talk', 'wants', 'designs', 'name', 'ansel', 'purse', 'after', 'works', 'leads'].map(p => new Promise(r => { const k = spawn('node', [fileURLToPath(import.meta.url), p], { stdio: 'inherit' }); k.on('exit', r) }))); process.exit(c.some(Boolean) ? 1 : 0) }
+if (!part) { const c = await Promise.all(['opening', 'routine', 'talk', 'wants', 'designs', 'name', 'ansel', 'purse', 'after', 'works', 'leads', 'gifts', 'esc'].map(p => new Promise(r => { const k = spawn('node', [fileURLToPath(import.meta.url), p], { stdio: 'inherit' }); k.on('exit', r) }))); process.exit(c.some(Boolean) ? 1 : 0) }
 const { open } = await import('../../../tools/lib.mjs')
 const g = await open({ w: 320, h: 180, q: 'low' })
 if (process.env.LIVE) g.page.on('console', m => m.text().startsWith('> ') && console.log(m.text().slice(0, 400))) // LIVE=1 prints as it goes
 const r = await g.page.evaluate(async part => {
   const G = window.__game, c = G.ctx, X = window.__shop, S = X.S, out = new (class extends Array { push(...a) { a.forEach(x => console.log('> ' + x)); return super.push(...a) } })(), fail = m => out.push('FAIL ' + m), sleep = ms => new Promise(r => setTimeout(r, ms)), petals = () => c.inventory.petals
   c.renderer.render = () => {} // sky and grass draw once a step; thousands of steps would queue up behind the software renderer
+  const real = c.ui.dialogue.bind(c.ui)
   // answers every dialogue at once, remembering what was said
-  const said = []; c.ui.dialogue = async (l, ch) => { l.forEach(x => said.push(x.text)); if (ch) said.push(...ch); return ch ? pick(ch) : 0 }; let pick = () => 0
+  const said = []; c.ui.dialogue = async (l, ch) => { l.forEach(x => said.push(x.text)); if (ch) said.push(...ch); const i = ch ? pick(ch) : 0; return ch && i === 0 && !/gifts|esc/.test(part) && /on the cart|things to sell|something for you/.test(ch[0]) ? ch.length - 1 : i } // those wait for a panel to be closed; let pick = () => 0
+  if (part === 'gifts' || part === 'esc') {
+    // every reply of everybody, with a present, a change of mind, Esc at every point, and things that happen in the middle of a talk
+    await c.enter('world', 92, 106); G.step(4); S.opening = 3; S.tale.done = ['paper', 'key', 'tin']; S.sold = 5; const B = X.bodies, plain = {}, faults = {}, gift = { jw_ring_gold_moonstone_plain_1: 30, pear: 60 }
+    for (const b of B) { b.rig ??= c.makeCritter(b.v.look); S.people[b.v.id] = { f: 6, seen: [], story: 0, storyDay: 0, bought: [], gifts: [], flags: [], lastTalk: -9, met: true, metDay: 0 } } for (const id in gift) c.inventory.add(id, gift[id])
+    const bag = () => Object.keys(gift).reduce((a, id) => a + c.inventory.count(id), 0), bad = (b, m) => { (faults[m] ??= []).push(b.v.id) }
+    const check = (b, when) => { const p = c.player.position, d = Math.hypot(p.x - b.pos.x, p.z - b.pos.z), e = Math.atan2(p.x - b.pos.x, p.z - b.pos.z) - b.yaw, a = Math.abs(e - Math.round(e / 6.2832) * 6.2832); if (b.busy !== 'talk') bad(b, `not held (${when})`); if (d > 2.5) bad(b, `${d.toFixed(1)} m away (${when})`); if (a > 0.9 /* half to you, half to the camera beside you */ && !b.seated) bad(b, `turned ${a.toFixed(1)} away (${when})`); if (!c.input.locked) bad(b, `no lock (${when})`) }
+    const go = async (b, plan, mid) => { // plan: what to answer, in order; then goodbye
+      let over = false, since = 0, panels = 0, asked = []; const n0 = said.length; plan = [...plan]; pick = ch => { asked.push(ch); const w = plan[0], i = w ? ch.findIndex(x => w.re.test(x)) : -1; if (i >= 0) { b.now = plan.shift(); return i } return ch.length - 1 }
+      const a = Math.random() * 6; c.player.teleport(b.pos.x + Math.sin(a) * 1.4, b.pos.z + Math.cos(a) * 1.4, a + Math.PI); const pr = X.converse(c, b).then(() => { over = true }); let t = 0
+      while (!over && t < 60) { G.step(0.25); t += 0.25; await sleep(4); if (over) break; if (mid && t === 1) mid(b); if (c.ui.openPanel) { since += 0.25; if (since > 0.7) check(b, 'panel ' + c.ui.openPanel); if (since > 1.2) { panels++; since = 0; const want = b.now; if (want?.take) { const cells = [...document.querySelectorAll('.panel:not(.out) .grid .cell')], k = cells.find(e => want.take.test(e.title)); if (!k) { bad(b, 'nothing to choose'); c.ui.close() } else k.click() } else c.ui.close(); await sleep(70) } } else since = 0 }
+      if (!over) { bad(b, 'never ended'); return { asked, panels, lines: [] } } await sleep(5); if (c.input.locked) bad(b, 'lock left behind')
+      const at = b.pos.clone(); G.step(1.5); if (b.busy === null && b.pos.distanceTo(at) > 0.2) bad(b, 'walks off at once'); return { asked, panels, lines: said.slice(n0) }
+    }
+    const day = () => { c.clock.day++; for (const b of B) { const p = S.people[b.v.id]; p.f = 6 } }
+    if (part === 'gifts') for (const [mode, hour] of [['standing', 12], ['walking', 9.2]]) for (const b of B) {
+      day(); c.clock.hour = hour; G.step(0.2); b.inside = false; b.busy = null; if (mode === 'walking') { const x = b.pos.x, z = b.pos.z; b.path = [[x + 4, z], [x + 30, z]]; b.there = false }
+      const n = bag(), r = await go(b, [{ re: /something for you/ }, { re: /something for you/, take: /./ }, { re: /everything else/ }]); if (r.panels !== 2) bad(b, `${r.panels} panels, not 2 (${mode})`); if (bag() !== n - 1) bad(b, `bag ${bag() - n} (${mode})`); const g = b.v.gift, all = [...g.love, ...g.fine, ...g.goods].map(x => x.replace(/^\w+\|/, '')); if (!r.lines.some(l => all.includes(l))) bad(b, 'no reaction'); if (mode === 'standing') out.push(`${b.v.id}: ${r.asked.map(a => a.join(' | ')).join(' >> ')}`)
+      const s = r.asked.flat().find(x => /on the cart|things to sell/.test(x)); if (!s && /nettle|fennimore/.test(b.v.id)) bad(b, 'no service'); if (s) { const q = await go(b, [{ re: new RegExp(s.slice(0, 12).replace(/[?.]/g, '.')) }]); if (q.panels !== 1) bad(b, 'service without its panel'); out.push(`${b.v.id} service ${s}: ${q.panels} panel`) }
+    }
+    if (part === 'esc') {
+    // the day turns, the hour jumps, or somebody lets go of them in the middle
+    for (const b of B) { day(); c.clock.hour = 12; G.step(0.2); b.inside = false; await go(b, [{ re: /something for you/ }], () => { c.clock.day++; c.clock.hour = 1 }) }
+    // Esc, on the real thing, at every step
+    const quick = c.ui.dialogue; c.ui.dialogue = real
+    for (const b of B) { day(); c.clock.hour = 12; G.step(0.2); b.inside = false; const n = bag(); c.player.teleport(b.pos.x + 1.4, b.pos.z); let over = false, t = 0, seen = 0, tries = 0; void X.converse(c, b).then(() => { over = true }); while (!over && t < 90) { G.step(0.25); t += 0.25; await sleep(6); if (over) break; if (c.ui.openPanel) { if (++seen % 3 === 0) check(b, 'Esc, panel') } const o = [...document.querySelectorAll('.dlg .opts .opt')]; if (o.length && !c.ui.openPanel) { const g = o.find(e => /something for/.test(e.textContent)); await sleep(360); (g && tries++ < 2 ? g : o[o.length - 1]).click(); await sleep(45) } else { c.input.simulate('cancel', true); G.step(0.05); c.input.simulate('cancel', false); await sleep(60) } } if (!over) bad(b, 'Esc: never ended'); await sleep(50); G.step(0.1); if (c.ui.openPanel) { bad(b, 'Esc: ' + c.ui.openPanel + ' left open'); c.ui.close(); await sleep(50) } if (c.input.locked) bad(b, 'Esc: lock left behind'); if (bag() !== n) bad(b, 'Esc: bag changed'); if (!tries) bad(b, 'Esc: no present offered') }
+    c.ui.dialogue = quick
+    // nothing in the bag they would take: not offered
+    for (const id in gift) c.inventory.remove(id, c.inventory.count(id)); for (const i of [...c.inventory.all()]) c.inventory.remove(i.id, c.inventory.count(i.id)); { day(); c.clock.hour = 12; const r = await go(B[0], []); if (r.asked.flat().some(x => /something for/.test(x))) fail('a present offered from an empty bag') }
+    // whoever comes after hours is free again once they have asked
+    S.tale.done.push('ring', 'osric', 'circlet', 'jade', 'evening', 'kettle'); S.tale.eve = 0; day(); c.clock.hour = 18.2; c.player.teleport(88, 101); for (let t = 0; t < 40 && !B.some(b => b.busy === 'shop' && b.there); t += 0.5) G.step(0.5); const k = B.find(b => b.busy === 'shop'); if (!k) fail('nobody came after hours'); else { await go(k, []); G.step(6); out.push(`after hours: ${k.v.id}, then ${k.busy}`); if (k.busy) fail(`${k.v.id} is stuck at the stall`) }
+    }
+    for (const m in faults) fail(`${m}: ${[...new Set(faults[m])].join(', ')}`)
+  }
   if (part === 'opening') {
     c.player.teleport(-5.4, 74); G.step(0.5); const box = [...c.interactables].find(i => i.prompt() === 'Read the letter'); if (!box) fail('no letter'); else { box.interact(); c.ui.close(); await sleep(600) }
     if (!c.inventory.count('quartz') || S.opening !== 1) fail('no stone in the box'); if (c.ui.openPanel !== 'bench') fail('bench did not open: ' + c.ui.openPanel); c.ui.close()
@@ -115,7 +149,7 @@ const r = await g.page.evaluate(async part => {
     out.push('wish: ' + R.wish()?.text); const long = PL.route(96, 108, 41, -18), len = r => { let l = 0, p = [96, 108]; for (const q of r) { l += Math.hypot(q[0] - p[0], q[1] - p[1]); p = q } return l }, L0 = len(long)
     if (!(await talk('dorrit')).some(l => /nine days a year/.test(l))) fail('Dorrit does not say'); if (notes().length !== 1) fail('not written down'); if ((await talk('dorrit')).some(l => /nine days/.test(l))) fail('said twice'); if (!(await talk('marlow')).some(l => /one bridge was plenty/.test(l))) fail('Marlow does not say')
     E.state.tally['fb-laid'] = 1; G.step(0.5); out.push('note: ' + notes()[0].text); E.state.tally['fb-laid'] = 7; await c.enter('world', 59, 11.8); const t1 = await until(() => W.state().there, 60); out.push(`Marlow comes after ${t1}s`); if (t1 < 0) fail('Marlow never comes'); if (valley.has('footbridge')) fail('mended without him')
-    const t = await talk('marlow'); if (!t.includes('Would you tie it?')) fail('no knot'); await sleep(320); if (!valley.has('footbridge')) fail('not mended'); const k = said.length, t2 = await until(() => W.said('bridge'), 60); await sleep(50); await until(() => !W.state().busy, 10); out.push(`the two of them after ${t2}s: ${said.slice(k).join(' / ')}`); if (!said.slice(k).some(l => /pleased/.test(l))) fail('no scene'); if (c.input.locked) fail('still locked'); if (notes().length) fail('note stays')
+    const pr = body('marlow').it.prompt(); if (!pr) fail('Marlow is on the bridge and cannot be spoken to'); const mp = body('marlow').pos; await c.enter('world', mp.x - 1.6, mp.z - 0.4); c.player.yaw = Math.PI / 2; G.step(0.3); const lab = [...document.querySelectorAll('#ui *')].map(e => e.textContent).filter(t => /Talk to Marlow/.test(t)).length; out.push('prompt: ' + pr + (lab ? ', on screen' : ', NOT on screen')); if (!lab) fail('his prompt is not the one shown'); const t = await talk('marlow'); if (!t.includes('Would you tie it?')) fail('no knot'); await sleep(320); if (!valley.has('footbridge')) fail('not mended'); const k = said.length, t2 = await until(() => W.said('bridge'), 60); await sleep(50); await until(() => !W.state().busy, 10); out.push(`the two of them after ${t2}s: ${said.slice(k).join(' / ')}`); if (!said.slice(k).some(l => /pleased/.test(l))) fail('no scene'); if (c.input.locked) fail('still locked'); if (notes().length) fail('note stays')
     G.step(6); await until(() => body('marlow').there, 30); if (Math.hypot(body('marlow').pos.x - 62.3, body('marlow').pos.z - 13.5) > 2) fail('Marlow is not on his bridge'); if (!(await talk('marlow')).some(l => /held the other end/.test(l))) fail('Marlow does not say who built it'); const L1 = len(PL.route(96, 108, 41, -18)); out.push(`village to pier ${L0 | 0} m, now ${L1 | 0} m`); if (L1 > L0 - 20) fail('nobody uses the bridge')
     c.clock.day++; c.clock.hour = 8.6; G.step(0.5); if (body('dorrit').stop.at !== 'homegate') fail('post not in the morning'); if (!(await talk('dorrit')).some(l => /twenty to nine/.test(l))) fail('Dorrit has nothing to say about it'); out.push('wish: ' + R.wish()?.text)
     // the wheel
