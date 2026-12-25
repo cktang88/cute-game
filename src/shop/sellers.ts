@@ -5,7 +5,7 @@ import { uiIcon } from '../ui/icons.ts'
 import { DETAIL_INFO, FORM_INFO, type Detail, type Form } from './jewelry/spec.ts'
 import { style } from './jewelry/bench.ts'
 import { demand, demandNote, noteSale } from './market.ts'
-import { h, S, warm } from './state.ts'
+import { did, h, S, warm } from './state.ts'
 import { reward, services } from './talk.ts'
 const CSS = `.shop-ware { display: grid; grid-template-columns: 58px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1.25px solid var(--line) } .shop-ware .cell { width: 58px } .shop-ware p { font-size: 15px; line-height: 1.25 } .shop-ware .btn { min-width: 84px }
 .shop-deal { display: flex; flex-direction: column; gap: 4px } .shop-deal .shop-ware .btns { display: flex; gap: 6px } .shop-deal .count { font-weight: 700; color: var(--ink-faint); font-size: 14px }`
@@ -29,7 +29,7 @@ export function openSeller(ctx: Ctx) {
     e.replaceChildren(purse(ctx))
     for (const w of stockOf(ctx)) {
       const d = ctx.items.get(w.id), b = h('button', 'btn small'); b.append(price(w.cost)); b.disabled = w.n < 1 || ctx.inventory.petals < w.cost; b.setAttribute('aria-label', `Buy ${d.name} for ${w.cost}`)
-      b.onclick = () => { ctx.inventory.petals -= w.cost; S.seller.sold[w.id] = (S.seller.sold[w.id] ?? 0) + 1; ctx.inventory.add(w.id); ctx.audio.play('coin'); warm('nettle', 0.15); draw(e) }
+      b.onclick = () => { ctx.inventory.petals -= w.cost; S.seller.sold[w.id] = (S.seller.sold[w.id] ?? 0) + 1; ctx.inventory.add(w.id); ctx.audio.play('coin'); warm('nettle', 0.15); if (d.category === 'seed') did('seeds'); draw(e) }
       e.append(h('div', 'shop-ware', '', [cell(ctx, w.id), h('div', '', '', [h('div', 'h2', d.name), h('p', 'soft', w.n < 1 ? 'Gone. She is pretending not to mind.' : d.growsInto && d.category !== 'fruit' ? `${d.desc} Good to plant.` : d.desc)]), b]))
     }
     for (const c of CARDS) {
@@ -43,13 +43,15 @@ export function openSeller(ctx: Ctx) {
 const FANCY = ['flower', 'mushroom', 'gem', 'fruit', 'jewelry', 'nut', 'crop'] as const, WANT: Record<string, string> = { flower: 'Flowers, today. I have promised somebody an effect.', mushroom: 'Mushrooms. Do not ask which duke.', gem: 'Stones. Cut, uncut. I am feeling mineral.', fruit: 'Fruit. I am told it is good for one, and I would like to sell that idea to somebody.', jewelry: 'Jewelry, naturally. I have a gap in the velvet and it is making me sad.', nut: 'Nuts. Nettle must never know.', crop: 'Vegetables, honestly presented. I know. I surprised myself.' }
 export const fancy = (ctx: Ctx) => FANCY[Math.floor(mix(ctx.clock.day, 5) * FANCY.length)]
 export const offer = (ctx: Ctx, id: string, ahead = 0) => { const d = ctx.items.get(id); return Math.max(1, Math.round(d.value * (d.category === fancy(ctx) ? 1 : 0.75) * demand(ctx, id, ahead))) }
+/** What he really pays for n of them, the tenth at less than the first. */
+export const total = (ctx: Ctx, id: string, n: number) => { let s = 0; for (let k = 0; k < n; k++) s += offer(ctx, id, k); return s }
 export function openBuyer(ctx: Ctx) {
   const draw = (e: HTMLElement) => {
     const f = fancy(ctx), card = h('div', 'card lilac'); card.append(h('p', '', WANT[f])); e.replaceChildren(purse(ctx), card)
     const l = ctx.inventory.all().filter(i => { const d = ctx.items.get(i.id); return d.value > 0 && d.category !== 'furniture' && d.category !== 'keepsake' }).sort((a, b) => +(ctx.items.get(b.id).category === f) - +(ctx.items.get(a.id).category === f) || offer(ctx, b.id) - offer(ctx, a.id)); if (!l.length) e.append(h('p', 'soft', 'You have nothing he can pretend not to want.'))
     for (const i of l) {
-      const d = ctx.items.get(i.id), o = offer(ctx, i.id), b = h('button', 'btn small'); b.append(price(o)); b.setAttribute('aria-label', `Sell ${d.name} for ${o}`); const go = (n: number) => { if (!ctx.inventory.remove(i.id, n)) return; let sum = 0; for (let k = 0; k < n; k++) sum += offer(ctx, i.id, k); noteSale(ctx, i.id, n); ctx.inventory.petals += sum; ctx.audio.play('sell'); ctx.events.emit('sale', { id: i.id, petals: sum, buyer: 'Fennimore' }); warm('fennimore', 0.1 * n); draw(e) }; b.onclick = () => go(1)
-      const bs = h('div', 'btns', '', [b]); if (i.n > 1) { const all = h('button', 'btn small quiet', `All ${i.n}`); all.onclick = () => go(i.n); bs.prepend(all) }
+      const d = ctx.items.get(i.id), o = offer(ctx, i.id), b = h('button', 'btn small'); b.append(price(o)); b.setAttribute('aria-label', `Sell ${d.name} for ${o}`); const go = (n: number) => { if (!ctx.inventory.remove(i.id, n)) return; const sum = total(ctx, i.id, n); noteSale(ctx, i.id, n); ctx.inventory.petals += sum; ctx.audio.play('sell'); ctx.events.emit('sale', { id: i.id, petals: sum, buyer: 'Fennimore' }); warm('fennimore', 0.1 * n); draw(e) }; b.onclick = () => go(1)
+      const bs = h('div', 'btns', '', [b]); if (i.n > 1) { const all = h('button', 'btn small quiet', `All ${i.n} for`); all.append(price(total(ctx, i.id, i.n))); all.setAttribute('aria-label', `Sell all ${i.n} for ${total(ctx, i.id, i.n)}`); all.onclick = () => go(i.n); bs.prepend(all) }
       e.append(h('div', 'shop-ware', '', [cell(ctx, i.id), h('div', '', '', [h('div', 'h2', d.name), h('div', 'count', demandNote(ctx, i.id) || (d.category === f ? 'Wanted today, at the full price' : i.n > 1 ? `${i.n} in the bag` : 'One in the bag'))]), bs]))
     }
   }

@@ -73,7 +73,10 @@ export function contacts() {
   for (const p of home.items) { const f = furn(p); if (f.kind !== 'floor' || p.p || home.lifted.has(p.u) || room(p.room).zone !== zoneNow()) continue; const e = ext(p), round = /table|lamp|stand|jar|barrel|globe|stool|pouffe|vase|basket/i.test(f.name) && Math.abs(e.hx - e.hz) < 0.05; for (const [grow, blur, a] of [[-0.02, 0.09, 0.66], [0.05, 0.42, 0.52]] as const) { g.save(); g.shadowColor = `rgba(38,22,16,${a})`; g.shadowBlur = blur * k; g.shadowOffsetX = F; g.fillStyle = '#000'; const t = new DOMMatrix().translate((p.x - Z.x0) * k - F, (p.z - Z.z0) * k).rotate(-p.r * 180 / Math.PI); g.setTransform(t); const hx = Math.max(0.03, e.hx * 0.94 + grow) * k, hz = Math.max(0.03, e.hz * 0.94 + grow) * k; g.beginPath(); round ? g.ellipse(0, 0, hx, hz, 0, 0, 7) : g.rect(-hx, -hz, hx * 2, hz * 2); g.fill(); g.restore() } }
   if (!ct) { ct = new THREE.CanvasTexture(cc); ct.flipY = false } ct.needsUpdate = true; return ct
 }
-export function glows(): Glow[] { const out: Glow[] = []; for (const p of home.items) { const f = furn(p); if (!f.lamp || p.off || room(p.room).zone !== zoneNow()) continue; const [x, z] = toWorld(p, f.lamp.p[0], f.lamp.p[2]); const c = new THREE.Color(f.lamp.c); out.push({ x, y: p.y + f.lamp.p[1], z, c, e: f.lamp.e * (f.kind === 'ceiling' ? 4.2 : 1.7), r: f.lamp.r ?? 5.5, fire: !!f.fire }) } return out }
+/** Lanterns the builders bring and take away again. */
+export const work: Placed[] = []
+const area = (id: RoomId) => { const r = room(id); return (r.x1 - r.x0) * (r.z1 - r.z0) }
+export function glows(): Glow[] { const out: Glow[] = []; for (const p of [...home.items, ...work]) { const f = furn(p); if (!f.lamp || p.off || room(p.room).zone !== zoneNow()) continue; const [x, z] = toWorld(p, f.lamp.p[0], f.lamp.p[2]); const c = new THREE.Color(f.lamp.c); out.push({ x, y: p.y + f.lamp.p[1], z, c, e: f.lamp.e * (f.kind === 'ceiling' ? 4.2 : p.u < 0 ? 4 * Math.min(1, area(p.room) / 44) : 1.7), r: p.u < 0 ? 7.5 : f.lamp.r ?? 5.5, fire: !!f.fire }) } return out }
 // ---------------------------------------------------------------- colliders
 const mine = new Set<Collider>()
 export function colliders() {

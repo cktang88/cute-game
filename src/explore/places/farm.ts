@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
-import { heightAt, pathDist } from '../../world/layout.ts'
+import { heightAt, pathDist, POIS } from '../../world/layout.ts'
 import { Batch, type P3, Place, lamp, mix3, n3, rgb, sag, spline } from '../kit.ts'
 import * as A from '../arch.ts'
 import { L, uber, uberDouble } from '../material.ts'
@@ -9,6 +9,8 @@ import { bench } from './home.ts'
 import { found, pool, reward } from './stone.ts'
 import { toadstool } from './tree.ts'
 import { tone } from '../sound.ts'
+import { clearGround } from '../../world/flora/api.ts'
+import { removeShrubs } from '../../world/flora/scatter.ts'
 
 const offPath = (p: Place, x: number, z: number, d: number) => pathDist(p.ox + x, p.oz + z) > d
 
@@ -91,6 +93,7 @@ export function mushrooms(ctx: Ctx) {
     let t = 0, last = -1, bars = 0, hit = false, show = 0, told = false
     drummed = i => { const g = caps.find(g => g.i === i); if (g) g.v = 1.4; frogs[0].v = Math.max(frogs[0].v, .5); if (!eve()) { if (!told) { told = true; ctx.ui.toast('Something small under the ferns rolls over. It keeps evening hours.', { kind: 'info' }) } return } const b = t / BEAT % 4; if (b > 1.45 || b < .2) hit = true }
     p.movers.push((_, dt, d) => { const awake = eve() && d < 34; if (!awake) { bars = 0; hit = false; show = 0; last = -1 }
+      if (awake && d < 20 && show <= 0 && bars < 4 && found.has('frogs')) { bars = 4; show = 60 } // once they know you they simply begin
       if (awake) { t += dt; const n = Math.floor(t / BEAT), k = n % 4; if (n !== last) { last = n; const loud = Math.max(0, 1 - d / 30)
         if (k < 2 || show > 0) frogs.forEach((f, i) => { if (i <= bars || k === i || show > 0) f.v = 1; tone(ctx, [98, 131, 117][i] * (k ? 1.12 : 1), .22, .3 * loud, 'stone') }); else caps.forEach(g => g.v = Math.max(g.v, .45))
         if (show > 0) { caps.forEach((g, i) => { if ((i + n) % 2 === 0) g.v = 1.3 }); show-- }
@@ -141,21 +144,29 @@ export const ponds: [number, number, number, number][] = []
 /** Kite Overlook: five kites, a brass telescope, and a sundial with something to say at golden hour. */
 export function overlook(ctx: Ctx) {
   const p = new Place(ctx, 'overlook', 116, -170, 1616, 520), b = p.b, G = 38
-  const out = Math.atan2(180, -150), fx = Math.cos(out), fz = Math.sin(out) // the view: down the valley, south-west
+  const out = Math.atan2(130, -36), fx = Math.cos(out), fz = Math.sin(out) // the view: over the lake and down the whole valley
   const at = (d: number, w: number): [number, number] => [fx * d - fz * w, fz * d + fx * w]
   // terrace edge with a low wall
-  { const pts: [number, number][] = []; for (let i = 0; i <= 14; i++) { const a = out + (i / 14 - .5) * 2.1; pts.push([Math.cos(a) * 9.6, Math.sin(a) * 9.6]) } const seg: [number, number][] = []; for (const q of pts) if (offPath(p, q[0], q[1], 2.8)) seg.push(q); if (seg.length > 1) A.dryWall(p, seg, .62) }
+  { const pts: [number, number][] = []; for (let i = 0; i <= 14; i++) { const a = out + (i / 14 - .5) * 2.1; pts.push([Math.cos(a) * 9.6, Math.sin(a) * 9.6]) } const seg: [number, number][] = []; const run = () => { if (seg.length > 1) A.dryWall(p, seg.splice(0), .62); seg.length = 0 }; pts.forEach((q, i) => { if (i > 3 && i < 11 || !offPath(p, q[0], q[1], 2.8)) run(); else seg.push(q) }); run() } // the middle is left open: that is where the lake is
   A.flags(p, -8, -8, 8, 8, .74, (x, z) => { const [X, Z] = [x - fx * 4, z - fz * 4]; return Math.hypot(X, Z) < 4.6 + n3(x, 0, z) * .5 }, { moss: .22, cols: A.GREYSTONE })
+  for (let d = 11; d < 20; d += 2.4) for (let w = -8; w <= 8; w += 2.6) { const [x, z] = at(d, w); clearGround(p.ox + x, p.oz + z, 1.7); removeShrubs(p.ox + x, p.oz + z, 3) }
   // telescope
-  { const [x, z] = at(6.9, 1.6), y = p.h(x, z); b.push(x, y, z, Math.PI / 2 - out); for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5; b.use('wood', '#7a4f33'); b.beam([Math.cos(a) * .5, 0, Math.sin(a) * .5], [0, 1.22, 0], .06, .07); b.use('metal', '#c99a4a', { rough: .25 }); b.ball(.05, Math.cos(a) * .5, .03, Math.sin(a) * .5, 1, 1) } b.push(0, 1.35, 0, 0, Math.PI / 2 + .12); b.use('metal', '#c99a4a', { rough: .22 }); b.lathe([[0, -.75], [.05, -.75], [.06, -.7], [.055, -.5], [.075, -.48], [.075, -.05], [.1, -.02], [.1, .06], [.09, .08], [.09, .62], [.125, .66], [.125, .8], [.1, .8], [.09, .7], [0, .7]], 0, 0, 0, 18); b.use('wood', '#6b2f33', { rough: .4 }); b.lathe([[.08, -.42], [.083, -.4], [.083, -.12], [.08, -.1]], 0, 0, 0, 18); b.pop(); b.pop(); p.solid(x, z, .4)
-    let un: (() => void) | null = null, t0 = 0; p.use(x, y + 1, z, 1.9, () => un ? 'Step back' : 'Look through the telescope', () => { if (un) { un(); un = null; ctx.cam.focus(null); return } const q = p.world(x, y + 2.1, z), tg = p.world(x + fx * 60, y - 14, z + fz * 60); t0 = ctx.time; ctx.cam.focus({ position: q, target: tg, fov: 24 }); un = () => {}; reveal.now?.(300) }); p.movers.push(c => { if (un && (c.input.move.x || c.input.move.y || c.input.pressed('cancel') || (c.time - t0 > 14))) { un = null; c.cam.focus(null) } }) }
+  { const [x, z] = at(10.8, 1.9), y = p.h(x, z); b.push(x, y, z, Math.PI / 2 - out); for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5; b.use('wood', '#7a4f33'); b.beam([Math.cos(a) * .5, 0, Math.sin(a) * .5], [0, 1.22, 0], .06, .07); b.use('metal', '#c99a4a', { rough: .25 }); b.ball(.05, Math.cos(a) * .5, .03, Math.sin(a) * .5, 1, 1) } b.push(0, 1.35, 0, 0, Math.PI / 2 + .12); b.use('metal', '#c99a4a', { rough: .22 }); b.lathe([[0, -.75], [.05, -.75], [.06, -.7], [.055, -.5], [.075, -.48], [.075, -.05], [.1, -.02], [.1, .06], [.09, .08], [.09, .62], [.125, .66], [.125, .8], [.1, .8], [.09, .7], [0, .7]], 0, 0, 0, 18); b.use('wood', '#6b2f33', { rough: .4 }); b.lathe([[.08, -.42], [.083, -.4], [.083, -.12], [.08, -.1]], 0, 0, 0, 18); b.pop(); b.pop(); p.solid(x, z, .4)
+    // it swings on its stand: keys, stick, mouse or a finger. Hold still on something and you learn what it is
+    let un: (() => void) | null = null, t0 = 0, shut = false, yaw = 0, pit = 0, dx = 0, dy = 0, still = 0; const q = p.world(x + fx * 4.5, y + 2.5, z + fz * 4.5), f = { position: q, target: new THREE.Vector3(), fov: 22 }, told = new Set<string>()
+    const aim = () => { const a = out + yaw, c = Math.cos(pit) * 150; f.target.set(q.x + Math.cos(a) * c, q.y + Math.sin(pit) * 150, q.z + Math.sin(a) * c) }
+    addEventListener('pointermove', e => { if (un && Math.abs(e.movementX) < 200) { dx += e.movementX; dy += e.movementY } })
+    p.use(x, y + 1, z, 1.9, 'Look through the telescope', () => { if (un) return; t0 = ctx.time; shut = false; yaw = Math.atan2(-56 - q.z, 96 - q.x) - out; pit = -.27; dx = dy = still = 0; told.clear(); aim(); ctx.cam.focus(f); un = ctx.input.lock('telescope'); reveal.now?.(300); ctx.ui.toast('It turns on its stand. Move to look about, and press use to step back.', { kind: 'info' }) }, .2)
+    p.movers.push((c, dt) => { if (!un) return; if (shut) { un(); un = null; c.cam.focus(null); return } if (c.time - t0 > .3 && (c.input.pressed('interact') || c.input.pressed('cancel') || c.input.pressed('jump'))) { shut = true; return }
+      const m = c.input.move, sx = m.x * .42 * dt + dx * .0009, sy = m.y * .3 * dt - dy * .0009; dx = dy = 0; yaw = Math.max(-1.15, Math.min(1.15, yaw + sx)); pit = Math.max(-.62, Math.min(.16, pit + sy)); aim(); still = Math.abs(sx) + Math.abs(sy) > .0004 ? 0 : still + dt
+      if (still > .5) { still = -9; let best = .05, hit = ''; for (const o of POIS) { const X = o.x - q.x, Z = o.z - q.z, d = Math.hypot(X, Z); if (d < 45 || told.has(o.id)) continue; const da = Math.atan2(Math.sin(Math.atan2(Z, X) - out - yaw), Math.cos(Math.atan2(Z, X) - out - yaw)), dp = Math.atan2(heightAt(o.x, o.z) + 4 - q.y, d) - pit, e = Math.hypot(da, dp * .7); if (e < best) { best = e; hit = o.id } } if (hit) { told.add(hit); c.ui.toast(`Through the glass: ${POIS.find(o => o.id === hit)!.name}`, { kind: 'info' }) } } }) }
   // sundial: at golden hour its shadow falls on the ninth stone, which can then be pressed
   { const [x, z] = at(1.5, 6.2), y = p.h(x, z); b.push(x, y, z); b.use('stone', '#b9b29c', { moss: .3 }); b.lathe([[0, -.2], [1.15, -.2], [1.15, .16], [1.05, .22], [0, .22]], 0, 0, 0, 32, .015); b.lathe([[.22, .2], [.17, .4], [.17, .75], [.45, .86], [.45, .94], [0, .95]], 0, 0, 0, 20); b.use('metal', '#8a6a3a', { rough: .35 }); b.prism([[-.02, .95], [.36, .95], [-.02, 1.36]], .03); for (let i = 0; i < 9; i++) { const a = (i / 8 - .5) * 3.6 + 1.2, X = Math.cos(a) * 1.9, Z = Math.sin(a) * 1.9; b.use('stone', i === 8 ? '#d8b36a' : '#a5a598', { moss: i === 8 ? .02 : .35 }); b.blob(.2, .2, .16, X, .08, Z, { d: 3, cuts: 5, ry: a }) } b.pop(); p.solid(x, z, .5)
     const a = 1.8 + 1.2, X = x + Math.cos(a) * 1.9, Z = z + Math.sin(a) * 1.9, gl = p.lamp(X, y + .35, Z, '#ffd27a', 1.6, 0, true); gl.on = 0
     p.use(X, y + .3, Z, 1.15, () => found.has('sundial') ? null : ctx.clock.golden > .35 && ctx.clock.hour > 12 ? 'Press the lit stone' : 'Read the ninth stone', () => { if (ctx.clock.golden > .35 && ctx.clock.hour > 12) reward(ctx, 'sundial', 'ks-dial', p.world(X, y + .4, Z), 'It sinks a finger\'s width. Under the dial, a drawer you would swear was not there.'); else ctx.ui.toast('"I only count the golden ones."', { kind: 'info' }) }) }
   // bench, blanket, kite repair crate, windsock
-  { const [x, z] = at(5.6, -2.6); b.push(x, p.h(x, z), z, Math.PI / 2 - out); bench(p, '#5f8f95', 1.9); b.pop(); p.seat(x, p.h(x, z) + .5, z, Math.PI / 2 - out, 'Sit with the view') }
-  { const [x, z] = at(-1, -6.4), y = p.h(x, z); A.crate(b, x, y, z, .7, .5); b.push(x + .1, y + .75, z, .4, -.5); b.use('cloth', '#e0b04a'); b.prism([[-.35, 0], [0, -.55], [.35, 0], [0, .3]], .03); b.pop(); p.solid(x, z, .5); const [wx, wz] = at(-3.5, 7.2), wy = p.h(wx, wz); b.use('wood', '#8d7a62', { moss: .2 }); b.cyl(.07, .05, 4.6, wx, wy, wz, 8); p.solid(wx, wz, .15); A.bunting(p, [wx, wy + 4.5, wz], [x, y + 2.8, z], .8); b.use('wood', '#8d7a62', { moss: .2 }); b.cyl(.06, .05, 3, x + .5, y, z + .4, 8) }
+  { const [x, z] = at(11.2, -2.2); b.push(x, p.h(x, z), z, Math.PI / 2 - out); bench(p, '#5f8f95', 1.9); b.pop(); p.seat(x, p.h(x, z) + .5, z, Math.PI / 2 - out, 'Sit with the view') }
+  { const [x, z] = at(-1, -6.4), y = p.h(x, z); A.crate(b, x, y, z, .7, .5); b.push(x + .1, y + .75, z, .4, -.5); b.use('cloth', '#e0b04a'); b.prism([[-.35, 0], [0, -.55], [.35, 0], [0, .3]], .03); b.pop(); p.solid(x, z, .5); const [wx, wz] = at(-9, -7.4), wy = p.h(wx, wz); b.use('wood', '#8d7a62', { moss: .2 }); b.cyl(.07, .05, 4.6, wx, wy, wz, 8); p.solid(wx, wz, .15); A.bunting(p, [wx, wy + 4.5, wz], [x, y + 2.8, z], .8); b.use('wood', '#8d7a62', { moss: .2 }); b.cyl(.06, .05, 3, x + .5, y, z + .4, 8) }
   for (let k = 0, y = p.h(...at(8.2, -5.6)); k < 8; k++) { const [x, z] = at(8.2, -5.6), s = .5 - k * .055; b.use('stone', A.GREYSTONE[k % 5], { moss: .16 }); b.blob(s, s * .42, s * .86, x + (p.r() - .5) * .08, y + s * .36, z + (p.r() - .5) * .08, { d: 4, cuts: 6, ry: p.r() * 6 }); y += s * .68; if (!k) p.solid(x, z, .5) }
   // the kites: one mesh each so they can fly
   const kc = [['#d9443f', '#f4ead6'], ['#e0a83a', '#2f6f8a'], ['#3f8f8a', '#f0cf6a'], ['#7a5fb0', '#f3b8c6'], ['#e8743f', '#f4ead6']], kites: THREE.Mesh[] = [], lines: THREE.Line[] = [], anchors: P3[] = [], V = new THREE.Vector3()
@@ -164,7 +175,7 @@ export function overlook(ctx: Ctx) {
   p.movers.push((c, _dt, far) => { const see = Math.max(0, Math.min(1, (85 - far) / 45)); lineMat.opacity = .8 * see; for (const l of lines) l.visible = see > 0
     const w = c.uniforms.uWind.value, wl = w.length() || 1; kites.forEach((k, i) => { const t = c.time * (.5 + i * .06) + i * 2.1, a = anchors[i], R = 13 + i * 3.2, side = Math.sin(t) * 5.5; k.position.set(a[0] + w.x / wl * R * .8 - w.y / wl * side, a[1] + R * .78 + Math.sin(t * 1.7) * 1.6, a[2] + w.y / wl * R * .8 + w.x / wl * side); V.set(p.ox + a[0], a[1] - 6, p.oz + a[2]); k.lookAt(V); k.rotateZ(Math.cos(t) * .5); const P = lines[i].geometry.attributes.position as THREE.BufferAttribute; for (let q = 0; q < 13; q++) { const s = q / 12, dr = Math.sin(s * Math.PI) * (1.6 + i * .35); P.setXYZ(q, a[0] + (k.position.x - a[0]) * s, a[1] + (k.position.y - a[1]) * s - dr, a[2] + (k.position.z - a[2]) * s) } P.needsUpdate = true }) })
   { const [x, z] = at(-5, 2.5); if (offPath(p, x, z, 2.4)) A.lampPost(p, x, p.h(x, z), z) }
-  for (let i = 0; i < 70; i++) { const a = p.r() * 6.283, r = 9 + p.r() * 8, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!offPath(p, x, z, 2.2)) continue; if (i % 6 === 0) A.rock(p, x, z, .4 + p.r() * .9); else p.l.card(x, p.h(x, z) - .05, z, .6 + p.r() * .5, 0, 1, 0, i % 3 ? L.grass : L.lavender, i % 3 ? [.3, .42, .1] : [.75, .5, .7], .3, true) }
+  for (let i = 0; i < 70; i++) { const a = p.r() * 6.283, r = 9 + p.r() * 8, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!offPath(p, x, z, 2.2) || Math.cos(a - out) > .6) continue; if (i % 6 === 0) A.rock(p, x, z, .4 + p.r() * .9); else p.l.card(x, p.h(x, z) - .05, z, .6 + p.r() * .5, 0, 1, 0, i % 3 ? L.grass : L.lavender, i % 3 ? [.3, .42, .1] : [.75, .5, .7], .3, true) }
   p.finish(); return p
 }
 /** The map system hangs its "uncover a wide circle" here, so the telescope can use it. */

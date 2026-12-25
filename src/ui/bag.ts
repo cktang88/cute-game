@@ -36,7 +36,7 @@ function draw() {
   const r = root!, y = r.querySelector('.scroll')?.scrollTop ?? 0, all = ctx.inventory.all().filter(o => o.n > 0 && ctx.items.has(o.id)).map(o => ({ ...o, d: ctx.items.get(o.id) })), cats = ORDER.filter(c => all.some(o => o.d.category === c)); if (cat !== 'all' && !cats.includes(cat)) cat = 'all'
   const f = (document.activeElement as HTMLElement)?.dataset?.f; r.innerHTML = ''
   r.append(el('header', 'band bagband', `${bandArt('bag')}<h2>What I picked up</h2>`)); const head = el('div', 'bag-head'), tabs = el('div', 'tabs icons')
-  for (const c of ['all', ...cats]) { const b = btn(uiIcon(c), () => { ctx.audio.play('ui-click'); cat = c; draw() }, ''); b.title = c === 'all' ? 'Pockets' : catName(c); if (c === cat) b.append(el('span', '', b.title)); b.setAttribute('aria-label', b.title); b.setAttribute('aria-selected', String(c === cat)); b.dataset.f = 't' + c; tabs.append(b) }
+  for (const c of ['all', ...cats]) { const b = btn(uiIcon(c), () => { ctx.audio.play('ui-click'); cat = c; draw() }, ''); const name = c === 'all' ? 'Pockets' : catName(c); b.dataset.tip = name; if (c === cat) b.append(el('span', '', name)); b.setAttribute('aria-label', name); b.setAttribute('aria-selected', String(c === cat)); b.dataset.f = 't' + c; tabs.append(b) }
   head.append(tabs); r.append(head)
   const loose = all.every(o => HOUSE.includes(o.d.category)) // nothing but house things: show them after all
   if (!all.length) { r.append(el('div', 'empty-bag', `${uiIcon('bag')}<h3 class="h1">Nothing but lint</h3><p class="soft">Go outside. Pick something up.</p>`)); hide(); return }

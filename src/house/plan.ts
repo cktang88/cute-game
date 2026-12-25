@@ -63,6 +63,7 @@ export const STAIR = { x0: -2.4, x1: -1.25, z0: -3.1, z1: 1.0, steps: 15, rise: 
 export const SPOTS = {
   front: { x: 0, z: 5.5, yaw: Math.PI }, door: { x: 0, z: 6.0 }, stairFoot: { x: -1.75, z: 1.55 }, cellarDoor: { x: -0.95, z: -1.7 },
   attic: { x: 57.3, z: 2.3, yaw: Math.PI / 2 }, cellar: { x: -57.7, z: -2.2, yaw: -Math.PI / 2 },
+  /** Where you arrive: far enough in for the view to stand back. */ atticIn: { x: 60.2, z: 1.6, yaw: Math.PI / 2 }, cellarIn: { x: -60.6, z: -1.7, yaw: -Math.PI / 2 },
 }
 export const owned = new Set<RoomId>(['hall', 'living', 'kitchen', 'bedroom'])
 /** Along-wall unit u and inward normal for each side. Local x runs along the wall, local z points into the room. */

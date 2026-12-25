@@ -5,10 +5,10 @@ import { ground, pairs, plant, tall } from './plate.ts'
 import { POIS } from '../world/layout.ts'
 import { btn, cap, el, esc, partOfDay, word } from './dom.ts'
 import { uiIcon } from './icons.ts'
-import { bandArt, labelArt, miniMap } from './labels.ts'
+import { bandArt, hasLabel, labelArt, miniMap } from './labels.ts'
 import { face, hasFace, self } from './faces.ts'
 import { settings } from '../core/settings.ts'
-import { errands, people, registerPerson } from './registry.ts'
+import { errands, people, registerPerson, story } from './registry.ts'
 import { PEOPLE } from '../shop/people/index.ts'
 import { snapshot } from './viewer.ts'
 
@@ -80,7 +80,7 @@ const HEAD: Record<string, string> = { plants: 'Things that grow', rocks: 'Thing
 function draw(root: HTMLElement) {
   const y = root.querySelector('.scroll')?.scrollTop ?? 0; root.innerHTML = ''
   const tabs = el('div', 'tabs'); tabs.setAttribute('role', 'tablist')
-  for (const [k, n, i] of TABS) { const b = btn(uiIcon(i) + `<span>${n}</span>`, () => { ctx.audio.play('ui-click'); tab = k; pick = ''; draw(root); root.querySelector<HTMLElement>('[aria-selected=true]')?.focus() }, ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === tab)); if (k === tab) b.dataset.focus = ''; tabs.append(b) }
+  for (const [k, n, i] of TABS) { const b = btn(uiIcon(i) + `<span>${n}</span>`, () => { ctx.audio.play('ui-click'); tab = k; pick = ''; draw(root); root.querySelector<HTMLElement>('[aria-selected=true]')?.focus() }, ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-label', n); b.dataset.tip = n; b.setAttribute('aria-selected', String(k === tab)); if (k === tab) b.dataset.focus = ''; tabs.append(b) }
   const page = el('div', 'split book'); root.append(el('header', 'band ' + tab, `${bandArt(tab)}<h2>${HEAD[tab]}</h2>`), tabs, page)
   if (tab === 'plants') specimens(page, root, PLANTS); else if (tab === 'rocks') specimens(page, root, ROCKS); else if (tab === 'things') specimens(page, root, THINGS)
   else if (tab === 'places') places(page, root); else if (tab === 'people') folk(page, root); else goals(page, root)
@@ -140,16 +140,18 @@ function folk(page: HTMLElement, root: HTMLElement) {
 const PIC: Record<string, string> = { fungi: 'mushrooms', walk: 'overlook', posy: 'posy', save: 'petals', folk: 'village', moon: 'moon', sell: 'stall', gems: 'grotto', high: 'arches' }
 const WORDS: [RegExp, string][] = [[/lantern|lamp|light|night/i, 'lanterns'], [/petal|save|money|rich/i, 'petals'], [/sell|stall|shop|buy|trade/i, 'stall'], [/flower|garden|grow|plant|pick|vase/i, 'posy'], [/moon|star|stay up/i, 'moon'], [/mushroom|fung/i, 'mushrooms'], [/gem|crystal|ring|jewel/i, 'grotto'], [/house|room|paint|home|sofa|chair/i, 'home'], [/swim|lake|fish|pier/i, 'pier'], [/friend|visit|talk|neighbour|meet/i, 'village'], [/tree|wood|climb/i, 'greattree']]
 const picOf = (g: Goal) => PIC[g.k ?? ''] ?? WORDS.find(w => w[0].test(g.t))?.[1] ?? ['falls', 'grove', 'stones', 'blossom', 'springs', 'log', 'greattree'][g.t.length % 7]
+const em = (s: string) => esc(s).replace(/\*(.+?)\*/g, '<em>$1</em>')
 function goals(page: HTMLElement, root: HTMLElement) {
   const list = el('div', 'scroll sheet'), side = el('aside', 'jnote'); page.append(list, side)
-  const mine = el('div', 'goals scroll'), asks = errands.flatMap(f => f())
+  const mine = el('div', 'goals scroll'), asks = errands.flatMap(f => f()), now = story()
+  if (now) mine.append(el('div', 'goal ask step', `<div class="gp">${now.who && hasFace(now.who) ? `<img alt="" src="${face(now.who)}">` : labelArt(now.at && hasLabel(now.at) ? now.at : 'home')}</div><div class="grow"><small><b>${esc(now.title)}</b></small><span>${em(now.text)}</span>${now.hint ? `<small class="soft">${em(now.hint)}</small>` : ''}</div>`))
   for (const a of asks) {
     const held = a.ok ? ctx.inventory.all().filter(i => ctx.items.has(i.id) && a.ok!(i.id)) : [], n = held.reduce((t, i) => t + i.n, 0)
     // of the things you have met that would do, the one seen most recently
     const last = (id: string) => { const s = data.seen[id]; return s.last ?? s }, known = a.ok ? Object.keys(data.seen).filter(id => ctx.items.has(id) && a.ok!(id)).sort((x, y) => last(y).d * 24 + last(y).h - last(x).d * 24 - last(x).h)[0] : undefined
-    mine.append(el('div', 'goal ask', `<div class="gp">${hasFace(a.who) ? `<img alt="" src="${face(a.who)}">` : labelArt('stall')}</div><div class="grow"><small><b>${esc(a.who)}</b>${a.ok ? ', on the notice board' : ''}</small><span>${esc(a.text).replace(/\*(.+?)\*/g, '<em>$1</em>')}</span>${a.ok ? `<small class="held">${n ? `${n === 1 ? 'One thing' : cap(word(n)) + ' things'} in the bag would do: ${held.slice(0, 2).map(i => esc(ctx.items.get(i.id).name.toLowerCase())).join(', ')}${held.length > 2 ? ' and others' : ''}.` : 'Nothing in the bag would do.'}</small>${known ? `<small class="soft">${esc(ctx.items.get(known).name)}, last found ${esc(when(last(known)))}, ${esc(last(known).at)}.</small>` : ''}` : ''}</div>`))
+    mine.append(el('div', 'goal ask', `<div class="gp">${hasFace(a.who) ? `<img alt="" src="${face(a.who)}">` : labelArt('stall')}</div><div class="grow"><small><b>${esc(a.who)}</b>${a.ok ? ', on the notice board' : ''}</small><span>${em(a.text)}</span>${a.ok ? `<small class="held">${n ? `${n === 1 ? 'One thing' : cap(word(n)) + ' things'} in the bag would do: ${held.slice(0, 2).map(i => esc(ctx.items.get(i.id).name.toLowerCase())).join(', ')}${held.length > 2 ? ' and others' : ''}.` : 'Nothing in the bag would do.'}</small>${known ? `<small class="soft">${esc(ctx.items.get(known).name)}, last found ${esc(when(last(known)))}, ${esc(last(known).at)}.</small>` : ''}` : ''}</div>`))
   }
-  if (!data.goals.length && !asks.length) mine.append(el('p', 'blank', 'Nothing. A respectable plan. If that changes, borrow an idea or write your own.'))
+  if (!data.goals.length && !asks.length && !now) mine.append(el('p', 'blank', 'Nothing. A respectable plan. If that changes, borrow an idea or write your own.'))
   data.goals.forEach((g, i) => { const d = IDEAS.find(x => x.k === g.k), now = d ? Math.min(d.of, d.now()) : 0, r = el('div', 'goal' + (g.done ? ' done' : ''))
     const tick = btn(g.done ? uiIcon('check') : '', () => { if (d) return; g.done = g.done ? undefined : ctx.clock.day; ctx.audio.play(g.done ? 'place' : 'ui-click'); draw(root) }, 'tick'); tick.disabled = !!d; tick.setAttribute('aria-label', g.done ? 'Done' : 'Mark as done')
     r.insertAdjacentHTML('beforeend', `<div class="gp">${labelArt(picOf(g))}</div>`); r.append(tick, el('div', 'grow', `<span>${esc(g.t)}</span>${g.done ? `<small class="soft">Done on day ${g.done}</small>` : d && d.of > 1 ? `<small class="soft num">${now} of ${d.of}</small><i class="prog"><i style="width:${now / d.of * 100}%"></i></i>` : ''}`))

@@ -6,6 +6,7 @@
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { GORGE, heightAt, pathCurves, pathDist, POIS, rng, waterAt } from '../../world/layout.ts'
+import { found } from '../state.ts'
 import { clearGround } from '../../world/flora/api.ts'
 import { Batch, type P3, Place, mix3, n3, rgb, sag, spline } from '../kit.ts'
 import * as A from '../arch.ts'
@@ -171,10 +172,12 @@ function thread(ctx: Ctx) {
     else leafy(x, z, k > .86 ? 7 : 11, 2.6, k > .86 ? ['#d86aa0', '#8a6cc8', '#f0e6f2'][i % 3] : '') }
   for (let R = 188; R <= 210; R += 3.5) for (const t of [-6, 0, 6]) { const q = at(R, t); clearGround(X + q[0], Z + q[1], 3.6); removeShrubs(X + q[0], Z + q[1], 5) } for (let R = 213; R < 232; R += 3) { const q = at(R, 0); clearGround(X + q[0], Z + q[1], 3); removeShrubs(X + q[0], Z + q[1], 4) }
   for (const [R, y, s, n] of hits) { const q = at(R - (n > 10 ? 3.4 : 1.8), 0); steams.push([X + q[0], y + (n > 10 ? 1.1 : .7), Z + q[1], s, n]) }
-  const u = at(184.6, 0); p.use(u[0], p.h(u[0], u[1]) + .6, u[1], 2.8, 'Stand in the spray', () => { ctx.audio.play('water'); ctx.ui.toast('Silver Thread. Anywhere in the west, look for the white line and you know which way you are facing.', { kind: 'info' }) }); p.finish()
+  const u = at(184.6, 0); p.use(u[0], p.h(u[0], u[1]) + .6, u[1], 2.8, 'Stand in the spray', () => { ctx.audio.play('water'); ctx.ui.toast('Silver Thread. Anywhere in the west, look for the white line and you know which way you are facing.', { kind: 'info' }) }); titled(ctx, p, X, Z, 40, 'card-thread', 'Silver Thread', 'All that water, and it still has somewhere to be.'); p.finish()
 }
 
 /** Old Faithful: a sunflower as tall as a steeple. Its face follows the sun, so it tells you the time and, at noon, which way is south. */
+/** A title card the first time you come near, for beacons that are not on the list of places. */
+function titled(ctx: Ctx, p: Place, x: number, z: number, r: number, key: string, name: string, blurb: string) { p.movers.push(() => { if (found.has(key)) return; const q = ctx.player.position; if (ctx.space.id !== 'world' || Math.hypot(q.x - x, q.z - z) > r) return; found.add(key); ctx.ui.banner(name, blurb); ctx.audio.play('discover') }) }
 function sunflower(ctx: Ctx) {
   const [X, Z] = [-20, 195], p = new Place(ctx, 'sunflower', X, Z, 9606, 640), b = p.b, d = p.d, G = heightAt(X, Z), H = 20.5, r = rng(66); clearGround(X, Z, 4.5); removeShrubs(X, Z, 5)
   const stem = spline([[0, G - .8, 0], [.15, G + 3, .1], [-.35, G + 8, .25], [.2, G + 14, -.2], [0, G + H, 0]], 40); b.use('bark', '#6f8a3c', { v: 0, moss: .1 }); b.tube(stem, (t, a) => (.62 - .26 * t + .5 * Math.exp(-t * 26)) * (1 + .07 * Math.sin(a * 7 + t * 5) + .14 * Math.exp(-t * 22) * Math.sin(a * 5)), 26)
@@ -195,9 +198,16 @@ function sunflower(ctx: Ctx) {
   const g = new THREE.Group(); g.add(f.mesh(uber), fd.mesh(uberDouble)); g.position.set(0, G + H + .5, 0); g.rotation.order = 'YXZ'; p.attach(g); let yaw = 0, tilt = 1.1
   const glow = p.lamp(0, G + H + .4, .5, '#ffd36a', 14, 1.6); void glow
   p.movers.push((c, dt) => { const s = c.uniforms.uSunDir.value as THREE.Vector3, up = 1 - c.clock.night, ty = c.clock.night > .6 ? Math.PI / 2 : Math.atan2(s.x, s.z), tt = up > .4 ? 1.0 + .25 * (1 - Math.abs(s.y)) : 1.75, k = 1 - Math.exp(-dt * .5); yaw += Math.atan2(Math.sin(ty - yaw), Math.cos(ty - yaw)) * k; tilt += (tt - tilt) * k; g.rotation.set(tilt + Math.sin(c.time * .6) * .02, yaw, Math.sin(c.time * .43) * .02) })
+  const young = (x: number, z: number, h: number) => { const y = p.h(x, z) - .04, a = Math.PI + (r() - .5), q: P3 = [x + Math.sin(a) * .1, y + h, z + Math.cos(a) * .1]; b.use('bark', '#6f8a3c', { v: 0 }); b.tube(spline([[x, y, z], [x + .03, y + h * .6, z], q], 5), .028, 5); for (let k = 0; k < 3; k++) { const e = k * 2.2 + h * 9; blade(d, [x, y + h * (.25 + k * .2), z], e, .42 - k * .05, .24, .4, .9, .15, heart, '#3f7a2e', '#7fae45', 4) } b.push(q[0], q[1], q[2], a, 1.1); b.use('plain', '#5a3820', { rough: .8 }); b.lathe([[.13, -.03], [.12, .03], [0, .05]], 0, 0, 0, 12); b.pop(); d.push(q[0], q[1], q[2], a, 1.1); for (let k = 0; k < 13; k++) { const e = k / 13 * TAU, c = Math.cos(e), s2 = Math.sin(e); d.use('plain', k % 2 ? '#ffb52a' : '#f59a1a', { rough: .6 }); d.quad([s2 * .11 - c * .035, .01, c * .11 + s2 * .035], [s2 * .11 + c * .035, .01, c * .11 - s2 * .035], [s2 * .27 + c * .012, .05, c * .27 - s2 * .012], [s2 * .27 - c * .012, .05, c * .27 + s2 * .012]) } d.pop() }
   // at its foot: a ring seat, fallen petals, a watering can that has clearly given up
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; if (i === 4) continue; b.push(0, G, 0, a); b.use('wood', '#a08a6c', { moss: .12 }); b.box(.98, .07, .5, 0, .46, 1.45, 0, 0, 0, .02); b.use('stone', A.STONE[i % A.STONE.length], { moss: .3 }); b.box(.3, .5, .36, .34, .2, 1.45); b.pop() } p.seat(0, G + .5, 1.5, 0, 'Sit under the sunflower')
   for (let i = 0; i < 16; i++) { const a = r() * TAU, R = 1.9 + r() * 3.4, x = Math.sin(a) * R, z = Math.cos(a) * R; blade(d, [x, p.h(x, z) + .06, z], r() * TAU, 1.1 + r() * .7, .26, .05, .03, .2, pet, '#f07c10', '#ffae1c', 6) }
+  // the way in: old steps from the south path, with small sunflowers that have heard about the big one
+  { const line = spline([[-24, 0, -43], [-17, 0, -33], [-12, 0, -20], [-4, 0, -9], [-.6, 0, -3.4]], 26); for (let i = 0; i < line.length; i++) { const [x, , z] = line[i], y = p.h(x, z); clearGround(X + x, Z + z, 1); removeShrubs(X + x, Z + z, 1.8); b.use('stone', A.STONE[i % A.STONE.length], { moss: .15 }); b.blob(.46 + r() * .1, .09, .38 + r() * .08, x + (r() - .5) * .3, y + .02, z, { d: 4, cuts: 6, amp: .1, ry: r() * 6 })
+      if (i % 4 === 1) for (const e of [-1, 1]) young(x + e * (1.5 + r() * .5), z + r() - .5, 1 + i / 26 * .9 + r() * .3); if (i % 9 === 2) A.lantern(p, x + 1.15, y + .06, z + .6, .7, {}) } }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + r() * .2, R = 5.6 + r() * 3.6; if (Math.cos(a) < -.86) continue; young(Math.sin(a) * R, Math.cos(a) * R, 1.3 + r() * 1.2) }
+  for (let i = 0; i < 120; i++) { const a = r() * TAU, R = 2.8 + Math.sqrt(r()) * 6.6, x = Math.sin(a) * R, z = Math.cos(a) * R; p.l.card(x, p.h(x, z) - .04, z, .4 + r() * .35, 0, 1, 0, i % 3 ? L.grass : L.lavender, i % 3 ? mix3([.3, .5, .12], [.62, .74, .22], r()) : [.86, .72, .3], .2, true) }
+  titled(ctx, p, X, Z, 22, 'card-sunflower', 'The Tall Sunflower', 'Nobody planted it. Everybody has a theory.')
   A.skirt(p, 0, 0, 2.4, 28, { fern: .3, flowers: ['#f3c04e', '#f0e6f2', '#7a63c8'], size: .9 }); p.solid(0, 0, .8); A.lantern(p, 1.2, G + 1.5, 1.2, .8, {})
   p.use(0, G + 1.2, -1.2, 2.4, 'Knock on the stem', () => { tone(ctx, 130, 1.2, .5); tone(ctx, 196, .9, .25); const h = Math.floor(ctx.clock.hour), at = ctx.clock.night > .6 ? 'It is asleep, facing where the sun comes up. That way is east.' : `It is looking at the sun. By its shadow, ${h % 12 || 12} o'clock or so.`; ctx.ui.toast(at, { kind: 'info' }) }); p.finish()
 }

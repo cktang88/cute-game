@@ -4,8 +4,9 @@ import type { Ctx, System } from '../core/types.ts'
 import { settings } from '../core/settings.ts'
 import { uiIcon } from '../ui/icons.ts'
 import { HU } from './mats.ts'
-import { type Placed, furn, home, model, refresh, touch } from './home.ts'
+import { type Placed, furn, home, model, refresh, work } from './home.ts'
 import { room, type RoomId } from './plan.ts'
+import { state } from './light.ts'
 /** While `on`, the house is cut open around `at`, as it is when decorating. */
 export const stage = { on: false, at: new THREE.Vector3(), begin: () => {}, /** the view the room was shown from, for whoever takes over */ end: (_yaw: number, _pitch: number, _d: number) => {} }
 const OUT = 1.5, UP = 4.1, BACK = 1.3, ease = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }
@@ -18,15 +19,19 @@ const puff = (x: number, y: number, z: number, n: number, v: number) => { for (l
 // ---------------------------------------------------------------- the work
 export function raise(ctx: Ctx, id: RoomId, gifts: Placed[]) {
   if (run) finish(); const r = room(id), quick = settings.reducedMotion, lamps = gifts.filter(p => furn(p).lamp && !p.off); stage.begin(); lamps.forEach(p => { p.off = true })
-  const own = gifts.filter(p => !p.p), G: Gift[] = own.map((p, i) => { const g = model(p); g.traverse(o => { o.castShadow = true }); g.visible = false; home.scene.add(g); return { p, g, at: UP + 0.1 + i * 0.5, landed: false } }); gifts.forEach(p => home.lifted.add(p.u)); home.dirty.add(id); home.relight = true; refresh(true)
+  const own = gifts.filter(p => !p.p), G: Gift[] = own.map((p, i) => { const g = model(p); g.traverse(o => { o.castShadow = true }); g.visible = false; home.scene.add(g); return { p, g, at: UP + 0.1 + i * 0.5, landed: false } }); gifts.forEach(p => home.lifted.add(p.u))
+  // by night, and below ground, the builders bring lanterns: one to a corner
+  if (state.day < 0.5 || state.golden > 0.4 && id !== 'conservatory' || id === 'cellar') for (const [kx, kz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const p: Placed = { u: -1 - work.length, id: 'storm-lantern', room: id, x: r.x0 + 0.45 + kx * (r.x1 - r.x0 - 0.9), y: 0, z: r.z0 + 0.45 + kz * (r.z1 - r.z0 - 0.9), r: kx + kz * 2 }, g = model(p); work.push(p); home.scene.add(g); crew.push(g) }
+  home.dirty.add(id); home.relight = true; refresh(true)
   const lit = UP + 0.55 + own.length * 0.5, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2; stage.on = true; stage.at.set(cx, 0, cz); HU.uRise.value.set(r.x0 - 0.15, r.z0 - 0.15, r.x1 + 0.15, r.z1 + 0.15); HU.uRiseY.value = -1; home.scene.add(dust); dust.visible = true
   // seen from the garden side, so the rest of the house stands behind it
   const yaw = r.zone === 'main' ? Math.atan2(cx, cz - 1.5) + (id === 'conservatory' ? -0.75 : 0.3) : 0.5; run = { ctx, id, t: quick ? lit - 0.01 : 0, gifts: G, lamps, lit, stop: lit + (quick ? 2.6 : 3.4), skip: false, beat: OUT, yaw, d: Math.max(r.x1 - r.x0, r.z1 - r.z0) * 1.3 + 2.4, un: ctx.input.lock('raise'), card: null, quick }; document.documentElement.classList.add('house-raising'); document.exitPointerLock?.()
 }
+const crew: THREE.Object3D[] = [], leave = () => { if (!work.length) return; work.length = 0; crew.splice(0).forEach(g => home.scene.remove(g)); home.relight = true }
 const land = (q: Gift) => { q.landed = true; q.g.visible = true; const f = furn(q.p), w = Math.max(f.size[0], f.size[2]) / 2; run!.ctx.audio.play('place', { pitch: 1.2 - Math.min(0.5, f.size[0] * 0.2) }); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; puff(q.p.x + Math.cos(a) * w, q.p.y, q.p.z + Math.sin(a) * w, 1, 0.5) } }
 const settle = () => { const R = run!; if (!R.gifts.length && !R.lamps.length) return; for (const q of R.gifts) home.scene.remove(q.g); R.gifts = []; for (const p of R.lamps) p.off = undefined; R.lamps = []; for (const p of home.items) if (p.room === R.id) home.lifted.delete(p.u); home.dirty.add(R.id); home.relight = true; refresh(true) }
 function show() { const R = run!, r = room(R.id), e = document.createElement('div'); e.className = 'house-raised'; e.setAttribute('role', 'status'); e.innerHTML = `<small>${uiIcon('home')}New room</small><h2>${r.name}</h2><p>${r.blurb}</p>`; R.ctx.ui.root.append(e); R.card = e; R.ctx.audio.play('discover') }
-function finish() { const R = run!; settle(); HU.uRiseY.value = 1e3; stage.on = false; run = null; dust.visible = false; home.scene.remove(dust); R.card?.remove(); document.documentElement.classList.remove('house-raising'); R.un(); home.rev++; R.ctx.save.write() }
+function finish() { const R = run!; leave(); settle(); HU.uRiseY.value = 1e3; stage.on = false; run = null; dust.visible = false; home.scene.remove(dust); R.card?.remove(); document.documentElement.classList.remove('house-raising'); R.un(); home.rev++; R.ctx.save.write() }
 const P = new THREE.Vector3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), L = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0), PITCH = 0.8
 export const raiseSystem: System = {
   name: 'house-raise',
