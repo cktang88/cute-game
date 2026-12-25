@@ -34,7 +34,7 @@ export class Hud {
     root.append(this.top, this.bar, this.prompt, this.ticker, this.toasts, this.hint, this.stage)
     this.target = this.shown = ctx.inventory.petals; this.drawRoll()
     ctx.events.on('petals', d => { this.target = d.total; if (d.delta) { this.wallet.classList.remove('bump'); void this.wallet.offsetWidth; this.wallet.classList.add('bump'); this.wake() } else this.shown = d.total })
-    ctx.events.on('item:add', d => this.pickup(d.id, d.n))
+    ctx.events.on('item:add', d => queueMicrotask(() => this.pickup(d.id, d.n))) // after the journal has noted it
     addEventListener('pointermove', () => { if (!document.pointerLockElement) this.wake(2.5) })
   }
   wake(t = 5) { this.quiet = Math.max(this.quiet, t) }

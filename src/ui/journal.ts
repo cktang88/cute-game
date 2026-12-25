@@ -8,11 +8,13 @@ import { labelArt } from './labels.ts'
 import { people } from './registry.ts'
 import { snapshot } from './viewer.ts'
 
-interface Seen { d: number; h: number; at: string; n: number }
+interface Seen { d: number; h: number; at: string; n: number; /** a perfect specimen has been grown */ best?: boolean }
 interface Goal { t: string; k?: string; done?: number }
 interface Data { seen: Record<string, Seen>; places: Record<string, { d: number; h: number }>; people: Record<string, { d: number; h: number; at: string; n: number }>; goals: Goal[]; sales: number; earned: number }
 const blank = (): Data => ({ seen: {}, places: {}, people: {}, goals: [], sales: 0, earned: 0 })
-let data = blank(), ctx: Ctx, tab = 'plants', pick = '', fresh = new Set<string>()
+let data = blank(), ctx: Ctx, tab = 'plants', pick = '', fresh = new Set<string>(); const firstNow = new Set<string>()
+/** Perfect specimens share the page of the ordinary kind. */
+const plain = (id: string) => id.replace(/^perfect-/, '')
 
 /** Latin name, and where to look: the clue shown until it is found. */
 const FIELD: Record<string, [string, string]> = {
@@ -31,14 +33,14 @@ const when = (s: { d: number; h: number }) => `day ${s.d}, ${partOfDay(s.h)}`
 const PLANTS: ItemCategory[] = ['flower', 'mushroom', 'fruit', 'nut', 'crop'], ROCKS: ItemCategory[] = ['gem', 'material'], THINGS: ItemCategory[] = ['keepsake', 'jewelry']
 const CATN: Record<string, string> = { flower: 'Flowers', mushroom: 'Fungi', fruit: 'Fruit', nut: 'Nuts and cones', crop: 'From the garden', gem: 'Stones that shine', material: 'Stones and oddments', keepsake: 'Keepsakes', jewelry: 'Made at the bench', furniture: 'Furniture', decor: 'Decoration', seed: 'Seeds' }
 export const catName = (c: string) => CATN[c] ?? cap(c)
-export const latin = (id: string) => FIELD[id]?.[0]
+export const latin = (id: string) => FIELD[plain(id)]?.[0]
 
-const plants = () => ctx.items.list().filter(d => PLANTS.includes(d.category)), seenOf = (l: ItemDef[]) => l.filter(d => data.seen[d.id]).length
+const seenOf = (l: ItemDef[]) => l.filter(d => data.seen[d.id]).length
 /** Things worth fancying. None is given to you; you choose, or write your own. */
 const IDEAS: { k: string; t: string; of: number; now(): number }[] = [
   { k: 'fungi', t: 'Find five kinds of mushroom', of: 5, now: () => ctx.items.list('mushroom').filter(d => data.seen[d.id]).length },
   { k: 'walk', t: 'Stand in eight places worth naming', of: 8, now: () => Object.keys(data.places).length },
-  { k: 'posy', t: 'Pick every flower at least once', of: 8, now: () => ctx.items.list('flower').filter(d => data.seen[d.id]).length },
+  { k: 'posy', t: 'Pick every flower at least once', of: 8, now: () => ctx.items.list('flower').filter(d => data.seen[d.id] && FIELD[d.id]).length },
   { k: 'save', t: 'Have five hundred petals and no plans for them', of: 500, now: () => ctx.inventory.petals },
   { k: 'folk', t: 'Learn six neighbours by name', of: 6, now: () => Object.keys(data.people).length },
   { k: 'moon', t: 'Stay up for the moonbells', of: 1, now: () => data.seen.moonbell ? 1 : 0 },
@@ -48,11 +50,13 @@ const IDEAS: { k: string; t: string; of: number; now(): number }[] = [
 ]
 export const journal = {
   /** True the first time an item is ever picked up. */
-  firstTime: (id: string) => data.seen[id]?.n === 1 && fresh.has(id),
+  firstTime: (id: string) => firstNow.has(plain(id)),
+  /** Where and when it was first found, in words. */
+  found: (id: string) => { const s = data.seen[plain(id)]; return s ? `${cap(when(s))}, ${s.at}` : '' },
   placeCount: () => Object.keys(data.places).length,
   setup(c: Ctx) {
     ctx = c
-    c.events.on('item:add', d => { const s = data.seen[d.id]; if (s) { s.n += d.n; return } data.seen[d.id] = { ...stamp(), at: near(), n: 1 }; fresh.add(d.id); queueMicrotask(() => { data.seen[d.id] && (data.seen[d.id].n = Math.max(d.n, data.seen[d.id].n)) }); checkGoals() })
+    c.events.on('item:add', d => { const id = plain(d.id), s = data.seen[id]; if (s) { s.n += d.n; if (id !== d.id) s.best = true; return } data.seen[id] = { ...stamp(), at: near(), n: d.n, best: id !== d.id || undefined }; fresh.add(id); firstNow.add(id); setTimeout(() => firstNow.delete(id)); checkGoals() })
     c.events.on('poi:discover', d => { data.places[d.id] ??= stamp(); checkGoals() })
     c.events.on('talk', d => { const p = data.people[d.who]; if (p) p.n++; else { data.people[d.who] = { ...stamp(), at: near(), n: 1 }; checkGoals() } })
     c.events.on('sale', d => { data.sales++; data.earned += d.petals; checkGoals() }); c.events.on('petals', () => checkGoals())
@@ -74,7 +78,7 @@ function draw(root: HTMLElement) {
 }
 function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {
   const list = el('div', 'scroll sheet'), side = el('aside', 'note'); page.append(list, side)
-  const defs = ctx.items.list().filter(d => cats.includes(d.category)), known = defs.filter(d => data.seen[d.id])
+  const defs = ctx.items.list().filter(d => cats.includes(d.category) && plain(d.id) === d.id), known = defs.filter(d => data.seen[d.id])
   // Made and kept things are never hinted at in advance: only what you own is listed.
   const secret = cats === THINGS, shownDefs = secret ? known : defs
   if (!shownDefs.length) { list.append(el('p', 'blank', 'Nothing kept yet. Give it an afternoon.')); return }
@@ -89,8 +93,8 @@ function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {
     list.append(g)
   }
   const d = ctx.items.get(pick), s = data.seen[pick], f = FIELD[pick]
-  side.innerHTML = s ? `<div class="plate" data-cat="${d.category}"><img alt="" src="${ctx.items.icon(pick)}"></div><h3 class="h1">${esc(d.name)}</h3>${f ? `<p class="latin">${f[0]}</p>` : ''}<p class="desc">${esc(d.desc)}</p><dl><dt>First found</dt><dd>${cap(when(s))}, ${s.at}</dd><dt>Since then</dt><dd>${s.n === 1 ? 'Just the one' : cap(word(s.n)) + ' in all'}</dd>${d.value ? `<dt>Goes for about</dt><dd><span class="price">${uiIcon('petal')}${d.value}</span></dd>` : ''}</dl>`
-    : `<div class="plate un"><span class="gone">${uiIcon(d.category)}</span></div><h3 class="h1">A gap in the page</h3><p class="desc">${esc(f?.[1] ?? 'No notes. Somebody should look into that.')}</p>`
+  side.innerHTML = s ? `<div class="plate" data-cat="${d.category}"><img alt="" src="${ctx.items.icon(pick)}"></div><h3 class="h1">${esc(d.name)}</h3>${f ? `<p class="latin">${f[0]}</p>` : ''}<p class="desc">${esc(d.desc)}</p><dl><dt>First found</dt><dd>${cap(when(s))}, ${s.at}</dd><dt>Since then</dt><dd>${s.n === 1 ? 'Just the one' : cap(word(s.n)) + ' in all'}</dd>${s.best ? '<dt>Best specimen</dt><dd>Perfect. No notes.</dd>' : ''}${d.value ? `<dt>Goes for about</dt><dd><span class="price">${uiIcon('petal')}${d.value}</span></dd>` : ''}</dl>`
+    : `<div class="plate un"><span class="gone">${uiIcon(d.category)}</span></div><h3 class="h1">A gap in the page</h3><p class="desc">${esc(f?.[1] ?? d.tags?.includes('cross') ? 'Not a wild thing. Two good neighbours in a flower bed, perhaps, and some patience.' : 'No notes. Somebody should look into that.')}</p>`
 }
 const stampOf = (id: string) => { const s = data.seen[id]; return s ? s.d * 24 + s.h : 0 }
 const idle: (() => void)[] = []; let busy = false

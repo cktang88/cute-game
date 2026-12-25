@@ -12,22 +12,27 @@ const nosave = () => { (window as any).__nosave = true }
 /** The wordmark: the i in wick is a wick. */
 export const logo = () => `<span class="logo" role="img" aria-label="Mosswick"><span aria-hidden="true">Mossw</span><span class="wick" aria-hidden="true">ı<svg viewBox="0 0 24 34"><path d="M12 0c1 7 9 11 9 20a9 9 0 0 1-18 1C3 15 6.500 13 8 9c1 2 1.500 3 2.500 3.500C12 9 11 4 12 0z"/><path class="in" d="M12 15c.8 3 4 4.500 4 8a4 4 0 0 1-8 0c0-3 3-4.500 4-8z"/></svg></span><span aria-hidden="true">ck</span></span>`
 export class Title {
-  on = false; private e: HTMLElement | null = null; private t = 0; private unlock: (() => void) | null = null; private p = new THREE.Vector3(); private a = new THREE.Vector3(); private leave = 0
+  on = false; private e: HTMLElement | null = null; private t = 0; private unlock: (() => void) | null = null; private p = new THREE.Vector3(); private a = new THREE.Vector3(); private leave = 0; private fresh = false; private hour = 9.5
   constructor(private ctx: Ctx, private root: HTMLElement) {}
   show() {
-    this.on = true; this.t = 0; this.unlock = this.ctx.input.lock('title'); document.documentElement.classList.add('at-title')
+    this.on = true; this.t = 0; this.ctx.clock.paused = true; this.fresh = !hasSave() || new URLSearchParams(location.search).has('fresh'); if (this.fresh) { this.hour = this.ctx.clock.hour; this.ctx.clock.hour = 18.4; nosave() } this.unlock = this.ctx.input.lock('title'); document.documentElement.classList.add('at-title')
     const e = this.e = el('div', 'title', `<div class="box"><div class="pic">${labelArt('home')}</div><div class="in">${logo()}<p>A small house in a large valley</p></div></div>`), menu = el('div', 'title-menu'), saved = hasSave() && !new URLSearchParams(location.search).has('fresh')
     if (saved) menu.append(btn('Continue', () => this.begin(), 'btn main'))
     const ng = btn('New game', () => { if (!saved) return this.begin(); if (ng.dataset.sure) { nosave(); this.ctx.save.clear(); try { localStorage.removeItem('mosswick-hints'); sessionStorage.setItem('mosswick-begin', '1') } catch { /* ignore */ } location.reload() } else { ng.dataset.sure = '1'; ng.textContent = 'Start over? The old valley goes.'; setTimeout(() => { delete ng.dataset.sure; ng.textContent = 'New game' }, 5000) } }, saved ? 'btn' : 'btn main')
     menu.append(ng, btn('Settings', () => openSettings(this.ctx), 'btn')); e.querySelector('.in')!.append(menu); this.root.append(e)
     setTimeout(() => menu.querySelector('button')?.focus({ preventScroll: true }), 60)
   }
-  begin() { if (!this.on) return; this.on = false; this.leave = 1; this.ctx.audio.play('ui-open'); this.unlock?.(); const e = this.e!; e.classList.add('out'); e.inert = true; setTimeout(() => e.remove(), 900); document.documentElement.classList.remove('at-title'); (document.activeElement as HTMLElement)?.blur?.() }
+  begin() {
+    if (!this.on) return; const c = this.ctx; c.clock.paused = false
+    if (this.fresh) { this.fresh = false; (window as any).__nosave = false; const f = document.getElementById('fade')!; f.classList.add('on'); this.close(); this.on = true; setTimeout(() => { c.clock.hour = this.hour; this.on = false; this.leave = 0; setTimeout(() => { f.classList.remove('on'); this.unlock?.() }, 500) }, 420); return }
+    this.on = false; this.leave = 1; this.unlock?.(); this.close()
+  }
+  private close() { this.ctx.audio.play('ui-open'); const e = this.e!; e.classList.add('out'); e.inert = true; setTimeout(() => e.remove(), 900); document.documentElement.classList.remove('at-title'); (document.activeElement as HTMLElement)?.blur?.() }
   /** Runs after the player camera, so it has the last word. Eases back to the player when leaving. */
   update(dt: number) {
     if (!this.on && this.leave <= 0) return; this.t += settings.reducedMotion ? 0 : dt; if (!this.on) this.leave = Math.max(0, this.leave - dt / (settings.reducedMotion ? 0.01 : 2.4))
-    const c = this.ctx.cam.camera, u = this.t * 0.012 + 0.45, x = 16 + Math.sin(u) * 30, z = 118 + Math.cos(u) * 8, k = this.on ? 1 : this.leave * this.leave * (3 - 2 * this.leave)
-    this.p.set(x, Math.max(heightAt(x, z), heightAt(x - 4, z - 6)) + 4.2, z); this.a.set(-12, 9.500, 40)
+    const c = this.ctx.cam.camera, u = this.t * 0.02, x = 3 + Math.sin(u * 3) * 2.6, z = 92.5 + Math.cos(u * 2) * 1.4, k = this.on ? 1 : this.leave * this.leave * (3 - 2 * this.leave)
+    this.p.set(x, Math.max(heightAt(x, z), heightAt(x - 4, z - 6)) + 4, z); this.a.set(-18.5, 10.2, 58)
     if (k >= 1) { c.position.copy(this.p); c.lookAt(this.a) } else { const q = c.quaternion.clone(), f = c.position.clone(); c.position.copy(this.p); c.lookAt(this.a); c.position.lerp(f, 1 - k); c.quaternion.slerp(q, 1 - k) }
     c.updateMatrixWorld()
   }
