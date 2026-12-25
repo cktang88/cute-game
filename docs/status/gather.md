@@ -15,7 +15,7 @@
 - **Developer mode** (`dev.ts`): Farm and Go entries for all of the above; `tools/devtest.mjs` presses them.
 - **Night garden** (`dusk.ts`): moon melons, whose white flowers open at 20:00 and set fruit only once night has fallen (or you dust them); evening primroses, buds by day, open and pickable after dark, 50 wild; hawk moths that visit both, and will land on you if you stand still. Dev: Farm, Night garden.
 - **Tea garden** (`wild.ts`): clipped rows along the contour beside the Steaming Terraces, wide enough apart to walk between.
-- Checks: `node tools/gathertest.mjs` plays the loop (48 checks, including blank icons); `node tools/icons.mjs` draws the icon sheet.
+- Checks: `node tools/gathertest.mjs` plays the loop (49 checks, including blank icons); `node tools/icons.mjs` draws the icon sheet.
 
 ## Judge scores: the bar (8 in every category, one frame kept) was NOT met
 Seven rounds, a fresh judge each time. No judge kept a frame. Rounds 1 to 5 gave one score per category; rounds 6 and 7 scored each frame, shown here as the range over the seven stills (j1, j3, j4, j5, k4, k6, k9). Frames changed between the two sets, so do not read R5 to R6 as a trend.
@@ -40,7 +40,20 @@ Fixed since, **not judged again**: faceted plums near the camera, larger nuts, r
 
 Unbuilt beds are now old furrows with self-sown fennel, beans on canes, squash, kale and leeks (`fallow()` in `garden.ts`), and garden soil is darker. Also **not judged**; the director asked for no more rounds before the playthrough. The survivors vanish when a bed is bought and cast no sun shadow.
 
-**Farm round, December** (fresh hostile judge beside real photographs, overall per subject): basket 4.5, giant pumpkin 6, wheat 4, glasshouse 5, tea 4, hives 4.5. None kept; the photograph won all six pairs. Rebuilt since: wheat ears with husks and beards, a woven basket, a gabled glasshouse with streaked and misted panes, tea rows, one curved lobed leaf for every squash, pumpkin ribs, cabbage edges, the globe flower. **Those rebuilds have not been judged yet.** The hives belong to explore (`places/farm.ts`).
+**Farm round, December** (fresh hostile judge beside real photographs, overall per subject): basket 4.5, giant pumpkin 6, wheat 4, glasshouse 5, tea 4, hives 4.5. None kept; the photograph won all six pairs. Rebuilt since: wheat ears with husks and beards, a woven basket, a gabled glasshouse with streaked and misted panes, tea rows, one curved lobed leaf for every squash, pumpkin ribs, cabbage edges, the globe flower. The hives belong to explore (`places/farm.ts`).
+
+| Overall, a fresh judge each time | basket | giant | wheat | glasshouse | tea, near / far | night bed / night wild |
+|---|---|---|---|---|---|---|
+| Before the rebuild | 4.5 | 6 | 4 | 5 | 4 | - |
+| Round 2 | 5 | 5.5 | 6 | 5 | 4 / 4 | 6 / 5.5 |
+| Round 3 | 5 | 5.5 | 6 | 6 | 4.5 / 4.5 | 4.5 / 5.5 |
+
+**The bar of 8 is not met and no frame was kept.** Camera angles for the basket and the near tea changed between rounds 2 and 3. Changed after round 3, not judged: finer squash leaves, tea leaves down to the ground, a calmer moon melon. Still open: one-tone wicker and wheat, smooth pumpkin skin, tomatoes with one highlight, dark gaps between tea rows, no light plan at night. Both judges also marked down the hero as a plush toy (critters' stream).
+
+## Blind player, three game days (before the night garden)
+Clear what to do 5, satisfying to harvest 8, to plant and look after 5, variety 7, not tedious 5, wants a fourth day 7.
+Fixed since, not replayed: a bed is only sold to a long press that began on its sign (a held harvest key had bought one); four corners mark the plot the key will act on, and the prompt holds steadier between beds; one-time notes say that a crop is its own seed, what water and tending do, and why a crop came out extra or perfect.
+For others: the shop's "All" is the default button and sold everything on a stray press; no cooking or jam found at home; only the head shows in bed; the mirror prompt grabs you on the way to the bedroom.
 
 ## After the first playthrough (gathering 8, farming 7)
 - Watering goes to the plant the prompt names. `gathertest` tries digging, planting, watering, harvesting and mining while facing eight ways.
@@ -57,7 +70,7 @@ Unbuilt beds are now old furrows with self-sown fennel, beans on canes, squash, 
 
 ## Cost, my named groups, every pass (`tools/cost.mjs`, thousands of triangles)
 Limits given: 120 low, 450 high.
-**Over the limit:** with all six beds planted and ripe, 155 low and 705 high (767 high before December's cuts). Most of it is ripe flowers and berries, drawn and then drawn again for shadow, and six bed frames. The table below is for the usual garden and is older than the night garden.
+**Over the limit:** with all six beds planted and ripe, 157 low and 749 high (767 high before December). Most of it is ripe flowers and berries, drawn and then drawn again for shadow, and six bed frames. The table below is for the usual garden and is older than the night garden.
 
 | | in front of the house | in the garden | meadow | village | Hushwood |
 |---|---|---|---|---|---|

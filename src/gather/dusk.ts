@@ -13,9 +13,14 @@ export const nightWithin = (now: number, dh: number) => { for (let t = 0; t <= d
 const leafy: Surf = [0.12, 0.7, 0, 0], petal: Surf = [0.1, 0.9, 0.22, 0]
 /** As big as your head, pale as the moon and marked like it. */
 export const moonMelon = (s: Sculpt) => {
-  const seas = (p: number[]) => ss(0.5, 0.7, n3(p[0] * 5.2 + 3, p[1] * 5.2, p[2] * 5.2 + 8)), pock = (p: number[]) => ss(0.74, 0.84, n3(p[0] * 15, p[1] * 15 + 5, p[2] * 15))
-  const skin = (_u: number, v: number, p: number[]): RGB => mix(mix(mix(C('#ddd9ee'), C('#6f80c4'), seas(p) * 0.9), C('#4d5ba6'), pock(p) * 0.7), C('#a9c48a'), ss(0.86, 1, v) * 0.8)
-  s.lathe([[0, -0.36], [0.17, -0.35], [0.34, -0.24], [0.42, -0.04], [0.4, 0.14], [0.28, 0.3], [0.12, 0.36], [0, 0.34]], skin, { nu: 60, nv: 30, s: (u, v) => { const a = u * TAU; return [0.5, 0.1, 0.05 + 0.13 * ss(0.2, 0.7, n3(Math.sin(a) * 2 + 3, v * 4, Math.cos(a) * 2)), 0] }, bump: (a, t) => 1 + 0.018 * Math.cos(a * 9) * Math.sin(t * Math.PI) })
+  // craters, a few large and many small, each a dark floor inside a pale rim; and the wide blue seas between them
+  const seas = (x: number, y: number, z: number) => ss(0.47, 0.6, n3(x * 1.9 + 3, y * 1.9, z * 1.9 + 8))
+  const pits = Array.from({ length: 17 }, (_, i) => { const y = 0.86 - (i + 0.5) / 17 * 1.7, q = Math.sqrt(1 - y * y), a = i * GOLDEN + 0.4; return [Math.sin(a) * q, y, Math.cos(a) * q, [0.3, 0.17, 0.22, 0.13][i % 4] * (0.85 + hash1(i) * 0.35)] })
+  /** Below 0: how deep in a crater. Above 0: how much on a rim. */
+  const pit = (x: number, y: number, z: number) => { let o = 0; for (const [a, b, c, r] of pits) { const d = Math.hypot(x - a, y - b, z - c) / r; if (d < 0.8) o = Math.min(o, -ss(0.85, 0.55, d)); else if (d < 1.35 && o >= 0) o = Math.max(o, ss(1.35, 1.02, d) * ss(0.8, 0.95, d)) } return o }
+  const dir = (a: number, t: number): [number, number, number] => { const b = (t - 0.5) * Math.PI; return [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)] }
+  s.lathe([[0, -0.36], [0.17, -0.35], [0.34, -0.24], [0.42, -0.04], [0.4, 0.14], [0.28, 0.3], [0.12, 0.36], [0, 0.34]], (u, v) => { const q = dir(u * TAU, v), k = pit(...q); return mix(mix(mix(mix(C('#cfcbe6'), C('#7f8ecb'), seas(...q) * 0.6), C('#4a589f'), Math.max(0, -k) * 0.42), C('#fbf7ff'), Math.max(0, k) * 0.5), C('#a9c48a'), ss(0.88, 1, v) * 0.8) },
+    { nu: s.d > 0.6 || s.d < 0.3 ? 100 : 190, nv: s.d > 0.6 || s.d < 0.3 ? 50 : 96, s: (u, v) => [0.35, 0.1, 0.03 + 0.09 * Math.max(0, 0.4 + pit(...dir(u * TAU, v))), 0], bump: (a, t) => { const k = pit(...dir(a, t)); return 1 + 0.012 * Math.cos(a * 9) * Math.sin(t * Math.PI) + (k < 0 ? k * 0.035 : k * 0.022) } })
   s.tube([[0, 0.33, 0], [0.01, 0.42, 0.01], [0.07, 0.49, 0.02], [0.15, 0.47, 0.03]], (t, a) => (0.034 - t * 0.012 + ss(0.2, 0, t) * 0.03) * (1 + 0.14 * Math.cos(a * 5)), (_u, v) => mix(C('#7f9a5a'), C('#c9d0a0'), v), { nu: 12, nv: 12, s: [0.1, 0.1, 0, 0] })
   const curl: [number, number, number][] = []; for (let i = 0; i < 22; i++) { const t = i / 21; curl.push([-0.03 - t * 0.26 + Math.sin(t * 17) * 0.04, 0.4 + Math.cos(t * 17) * 0.04 - t * t * 0.05, 0.05 + t * 0.14]) } s.tube(curl, t => 0.01 * (1.2 - t), C('#8fb56a'), { nu: 5, nv: 48, s: leafy })
   for (const [a, k] of [[-0.8, 1], [2.1, 0.75]]) for (const q of [-1, 0, 1]) s.leaf({ m: at(0, 0.36, 0, 1.2, a, 0).multiply(at(0, 0, 0.003, 0, 0, q * -0.75)), len: 0.36 * k * (q ? 0.82 : 1), w: 0.15 * k, bend: 0.85, fold: 0.18, belly: 0.75, tip: 0.6, c: C('#3f7462'), c2: C('#a5cfa4'), serr: 0.09, ruffle: 0.012, veins: 5, nu: 9, nv: 14, s: leafy })
