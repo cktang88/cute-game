@@ -60,7 +60,7 @@ float heap(vec3 p){
 float dens(vec3 p, bool fine){
   if (p.y < B - 20. || p.y > B + H) return 0.; p.xz += uDrift; float d = heap(p); if (d > 60.) return 0.; float h = clamp((p.y - B) / 900., 0., 1.);
   d += (1. - textureLod(uVol, p * .00058, 0.).g) * 230. * (.35 + .65 * h) - 110.; if (fine) d += (1. - textureLod(uVol, p * .0021, 0.).b) * 90. - 42.;
-  return clamp(-d / 85., 0., 1.);
+  return clamp(-d / 110., 0., 1.) * smoothstep(-10., 170., p.y - B + 90. * textureLod(uVol, p * .0009, 0.).b);
 }
 void main(){
   float el = vUv.y * vUv.y * 1.5707963, az = (vUv.x - .5) * 6.2831853; vec3 d = vec3(cos(az) * cos(el), sin(el), sin(az) * cos(el));
@@ -141,7 +141,7 @@ export function createSky(ctx: Ctx) {
   skyUniforms.uSkyTime = ctx.uniforms.uTime as any; mat.uniforms.uSkyTime = ctx.uniforms.uTime
 }
 export function updateSky(ctx: Ctx, dt: number) {
-  skyUniforms.uKey.value.copy(day.key).multiplyScalar(Math.min(1.35, day.keyI * 0.21))
+  skyUniforms.uKey.value.copy(day.key).multiplyScalar(Math.min(1.35, day.keyI * 0.18))
   skyUniforms.uStars.value = ctx.clock.night; skyUniforms.uAurora.value = day.aurora; skyUniforms.uGoldenSky.value = ctx.clock.golden; skyUniforms.uMoonKey.value = day.moonKey ? Math.min(1, day.keyI) : 0
   clouds.step(dt)
 }

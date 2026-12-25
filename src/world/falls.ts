@@ -24,7 +24,7 @@ void main(){
   float s = vF.z, x = (vUv.x - .5) * uWide, t = vF.x - uTime, dr = vF.y; float wob = (D(vec2(x * .03 + s, t * .11)).z - .5) * (.6 + 1.6 * dr);
   // in fall-time the pattern moves at constant speed, so on screen it stretches as the water speeds up
   float a = D(vec2((x + wob) * .21 + s, t * .17)).z, b = D(vec2((x + wob) * .57 + s * 3., t * .29)).z, c = D(vec2(x * 1.35 + s * 5., t * .55)).z, web = D(vec2((x + wob) * .33 + s, t * .33 + .2)).w;
-  float body = a * .5 + b * .35 + c * .25; float edge = 1. - pow(abs(vUv.x - .5) * 2., 3.) ; float fray = mix(.32, .62, dr) + uOpen;
+  float body = a * .5 + b * .35 + c * .25; float edge = 1. - pow(abs(vUv.x - .5) * 2., 3.) ; float fray = mix(.45, .60, dr) + uOpen;
   float den = smoothstep(fray - .20, fray + .20, body * (.72 + .42 * edge) + (1. - smoothstep(0., .22, vF.x)) * .5 + vF.w * .22); den *= smoothstep(0., .22, edge + (b - .5) * .4);
   float clot = smoothstep(.50, .66, D(vec2((x + wob * 1.6) * .10 + s * 2., t * .42)).z * .7 + b * .3); float strand = smoothstep(.45, .78, b * .6 + c * .5) * .7 + clot * .5, white = clamp(smoothstep(.0, .55, vF.x) * (.35 + .75 * strand + .3 * web) + dr * .35 + vF.w * (.3 + clot), 0., 1.);
   vec3 V = normalize(cameraPosition - vP); float vis = giSunFar(vP) * cloudShade(vP), back = pow(max(dot(-V, uKeyDir), 0.), 4.);

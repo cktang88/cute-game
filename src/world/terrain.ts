@@ -24,6 +24,9 @@ vec4 det(vec2 uv, float l, vec2 dx, vec2 dy){
   vec2 oa = sin(vec2(3., 7.) * (i + 0.)) * 9.7, ob = sin(vec2(3., 7.) * (i + 1.)) * 9.7;
   return mix(textureGrad(uDetail, vec3(uv + oa, l), dx, dy), textureGrad(uDetail, vec3(uv + ob, l), dx, dy), f);
 }
+vec3 h33(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+// the big planes a cliff breaks into: nearest of eight jittered cells, each with its own tilt. xyz tilt, w distance to the crack
+vec4 planes(vec3 p, out float tone){ vec3 i = floor(p - .5), f = p - i; float a = 9., b = 9.; vec3 id = vec3(0.); for (int k = 0; k < 8; k++){ vec3 g = vec3(k & 1, (k >> 1) & 1, k >> 2), r = g + .15 + .7 * h33(i + g) - f; float d = dot(r, r); if (d < a){ b = a; a = d; id = i + g; } else if (d < b) b = d; } vec3 h = h33(id + 71.); tone = h.x; return vec4(h33(id + 19.) * 2. - 1., sqrt(b) - sqrt(a)); }
 float seg(vec2 p, vec2 a, vec2 b){ p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.)); }
 bool upperBed(vec2 p){ return p.x > 118. && dot(p - vec2(133.2, -125.4), vec2(-.33, .944)) < 0. && min(min(seg(p, vec2(262, -120), vec2(222, -140)), seg(p, vec2(222, -140), vec2(184, -128))), min(seg(p, vec2(184, -128), vec2(156, -134)), seg(p, vec2(156, -134), vec2(132, -122)))) < 11.; }
 vec3 tNrm; float tRough, tAO, tCaus;
@@ -82,6 +85,12 @@ vec3 terrainAlbedo(){
     float pz = smoothstep(.16, .74, r.z), bz = smoothstep(.2, .7, big.z); rc *= (.34 + .92 * pz) * (.62 + .62 * bz); rc = mix(rc, rc * vec3(1.16, .98, .80), smoothstep(.45, .7, r.w)); rc = mix(rc, rc * vec3(.74, .88, 1.12), smoothstep(.55, .3, big.w) * .7);
     float seep = smoothstep(.56, .82, tN(vec2(p.x * .33 + p.y * .21, vW.y * .035 + 3.)) * .7 + m2 * .4) * smoothstep(.75, .35, N.y); rc *= mix(vec3(1.), vec3(.50, .56, .52), seep * .8); rc = max(rc, .012);
     vec3 rn = normalize(N + (vec3(0., rx.y - .5, rx.x - .5) * b.x + vec3(ry.x - .5, 0., ry.y - .5) * b.y + vec3(rz.x - .5, rz.y - .5, 0.) * b.z) * 3.6 * mix(.35, 1., mid) + vec3(big.x - .5, big.y - .5, big.x - .5) * vec3(1., .6, -1.) * 1.1);
+    #ifndef PROP
+    { float t1, t2; vec3 w = vW * BSC + (tF(p * .4 * BSC) - .5) * 1.2; vec4 A = planes(w * vec3(.62, .40, .62), t1), B = planes(w * vec3(2.1, 1.3, 2.1) + 7., t2); rn = normalize(rn + (A.xyz * vec3(1., .8, 1.) * .62 + B.xyz * .30 * mid)); rc *= (.80 + .40 * t1) * (.88 + .24 * t2) * mix(1., .62 + .38 * smoothstep(0., .07, A.w), .8) * mix(1., .75 + .25 * smoothstep(0., .08, B.w), mid); }
+    #endif
+    #ifndef BACKDROP
+    { vec2 fq = p - vec2(133.2, -125.4); float fs = abs(dot(fq, vec2(.944, .33))), fo = dot(fq, vec2(-.33, .944)), soak = (1. - smoothstep(6.5, 14., fs + (m2 - .5) * 5.)) * smoothstep(-2., 0., fo) * smoothstep(16., 9., fo) * smoothstep(31., 27., vW.y); rc *= mix(vec3(1.), vec3(.40, .46, .47), soak); tRough = mix(tRough, .45, soak); }
+    #endif
     up = smoothstep(.34, .72, N.y + (r.z - .5) * .4 + (m2 - .5) * .7) * (1. - smoothstep(40., 60., vW.y)) ; float moss = up * .85 + smoothstep(.55, .8, m1) * .25 * (1. - r.z);
     rc = mix(rc, mix(vec3(.075, .13, .035), vec3(.21, .27, .07), r.z), clamp(moss, 0., .9));
     float a = smoothstep(.3, .7, rockW + (r.z - h) * .4 * (1. - abs(rockW * 2. - 1.))); col = mix(col, rc, a); Nw = normalize(mix(N, rn, a)); n2 *= 1. - a; tRough = mix(tRough, .8 + .15 * up, a); tAO *= mix(1., .55 + .45 * smoothstep(.1, .5, r.z), a * mid);
@@ -90,17 +99,17 @@ vec3 terrainAlbedo(){
   Nw = normalize(Nw + uAtmos[0].xyz * .55 * (1. - rockW) * (1. - uAtmos[4].w * .5));
   // ---- shore: shingle, wet sand, lake bed
   #ifndef BACKDROP
-  float sh = 1. - smoothstep(.45, 1.15, wet + (m2 - .5) * .9); sh *= 1. - smoothstep(.30, .5, slope) * step(0., wet);
+  float sh = 1. - smoothstep(.45, 1.0, wet + (m2 - .5) * 1.1 + (m1 - .5) * 1.4); sh *= 1. - smoothstep(.30, .5, slope) * step(0., wet);
   #ifdef PROP
   float wl = (1. - smoothstep(.25, .8, wet + (m3 - .5) * .3)) * smoothstep(-1.6, -1., wet); col *= mix(1., .5, wl); tRough = mix(tRough, .3, wl); sh = 0.;
   #endif
   if (sh > .01){ vec4 d = det(p * .36, 3., dx * .36, dy * .36); vec3 sand = mix(vec3(.44, .36, .24), vec3(.60, .51, .36), d.z + m2 * .3), peb = mix(vec3(.17, .18, .20), vec3(.55, .50, .45), d.w); float pw = smoothstep(.36, .52, d.z) ; vec3 s = mix(sand * (.7 + .5 * d.w), peb, pw);
     s = mix(s, mix(vec3(.10, .17, .08), s, .45), smoothstep(-.6, -3., wet) * smoothstep(.35, .65, m2));
     float a = smoothstep(.3, .7, sh); col = mix(col, s, a); n2 = mix(n2, (d.xy * 2. - 1.) * 1.3 * near, a); Nw = normalize(mix(Nw, N, a));
-    float lap = .14 + .05 * sin(uTime * .8 + p.x * .3 + p.y * .23) + (m2 - .5) * .12, w = 1. - smoothstep(lap, lap + .16, wet); col *= mix(vec3(1.), vec3(.52, .54, .56), w * a); tRough = mix(tRough, mix(.9, .28, w * step(0., wet + .1)), a); }
+    float lap = .14 + .05 * sin(uTime * .8 + p.x * .3 + p.y * .23) + (m2 - .5) * .12, w = 1. - smoothstep(lap, lap + .38, wet); col *= mix(vec3(1.), vec3(.52, .54, .56), w * a); tRough = mix(tRough, mix(.9, .28, w * step(0., wet + .1)), a); }
   #endif
   #ifndef BACKDROP
-  if (wet < 0.){ vec2 cu = (p + vW.y * .4) * .19; float c1 = texture(uDetail, vec3(cu + uTime * vec2(.021, .013), 5.)).w, c2 = texture(uDetail, vec3(cu * 1.13 + vec2(.4) - uTime * vec2(.017, .019), 5.)).w; tCaus = (min(c1, c2) * 5.5 - .25) * smoothstep(0., -.35, wet) * smoothstep(-6., -1., wet) * exp(-dist * .012); }
+  if (wet < 0.){ vec2 cu = (p + vW.y * .4) * .19; float c1 = texture(uDetail, vec3(cu + uTime * vec2(.021, .013), 5.)).w, c2 = texture(uDetail, vec3(cu * 1.13 + vec2(.4) - uTime * vec2(.017, .019), 5.)).w; tCaus = (min(c1, c2) * 4.2 - .25) * smoothstep(0., -.35, wet) * smoothstep(-3.6, -.7, wet) * exp(-dist * .028); }
   #endif
   // ---- snow settles on high ledges
   float sn = smoothstep(SNOW0, SNOW1, vW.y + (m1 - .5) * SNOWV + (m2 - .5) * 8.) * smoothstep(.52, .30, 1. - Nw.y + (1. - N.y) * .25) * smoothstep(.56, .74, N.y);

@@ -9,13 +9,15 @@ import { WATER_LEVEL, lakeDistAt, riverDistAt } from './layout.ts'
 
 const DEPTH = /* glsl */`uniform sampler2D uD; uniform vec2 uNF; uniform mat4 uInvP; float lin(float z){ return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x)); }
 vec3 vpos(vec2 uv, float z){ vec4 p = uInvP * vec4(vec3(uv, z) * 2. - 1., 1.); return p.xyz / p.w; } vec3 vpos(vec2 uv){ return vpos(uv, textureLod(uD, uv, 0.).r); }`
-const aoFrag = `uniform sampler2D uC; uniform vec2 uPx; uniform float uProj, uRad, uTaps; ${DEPTH}
+const aoFrag = `uniform sampler2D uC; uniform vec2 uPx; uniform float uProj, uRad, uTaps; uniform vec3 uFallA, uFallB; ${DEPTH}
 void main(){ float z = textureLod(uD, vUv, 0.).r; if (z >= .99999){ o = vec4(0., 0., 0., 1.); return; } vec3 P = vpos(vUv, z); if (-P.z > 170.){ o = vec4(0., 0., 0., 1.); return; }
   vec3 l = P - vpos(vUv - vec2(uPx.x, 0.)), r = vpos(vUv + vec2(uPx.x, 0.)) - P, d = P - vpos(vUv - vec2(0., uPx.y)), u = vpos(vUv + vec2(0., uPx.y)) - P;
   vec3 N = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(u.z) ? d : u)); float R = uRad * (1. + -P.z * .035), pr = min(uProj * R / -P.z, .22), n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) , occ = 0.; vec3 gi = vec3(0.);
   float T = uTaps; for (float i = 0.; i < T; i++){ float k = (i + n) / T, a = (i + n * 7.) * 2.3999632; vec2 uv = vUv + vec2(cos(a), sin(a) * uPx.y / uPx.x) * pr * k * k * 1. + vec2(cos(a), sin(a)) * uPx * 1.2; vec3 v = vpos(uv) - P; float q = dot(v, v), c = dot(v, N) / sqrt(q + 1e-5);
     float w = smoothstep(.06, .5, c) * (1. - smoothstep(R * R * .3, R * R * 1.6, q)); occ += w; gi += min(textureLod(uC, uv, 0.).rgb, 3.) * w; }
-  float fade = 1. - smoothstep(90., 170., -P.z); o = vec4(gi / T * fade, 1. - clamp(occ / T * 1.75, 0., 1.) * fade); }`
+  float fade = 1. - smoothstep(90., 170., -P.z);
+  // falling water and mist hold no depth: without this the rocks behind them draw dark rings on top
+  { vec3 e = uFallB - uFallA, q = P - uFallA; float k = clamp(dot(q, e) / max(dot(e, e), 1e-3), 0., 1.); fade *= smoothstep(6., 11., length(q - e * k) - (1. - k) * 4.); } o = vec4(gi / T * fade, 1. - clamp(occ / T * 1.75, 0., 1.) * fade); }`
 const blurFrag = `uniform sampler2D uA; uniform vec2 uPx; ${DEPTH} void main(){ float z = lin(textureLod(uD, vUv, 0.).r); vec4 s = vec4(0.); float w = 0.; for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++){ vec2 uv = vUv + (vec2(x, y) + .5) * uPx; float d = lin(textureLod(uD, uv, 0.).r), k = exp(-abs(d - z) * 6. / (z * .06 + .3)); s += textureLod(uA, uv, 0.) * k; w += k; } o = s / max(w, 1e-4); }`
 const downFrag = `uniform sampler2D uT; uniform vec2 uPx; uniform float uFirst; vec3 s(vec2 d){ vec3 c = textureLod(uT, vUv + d * uPx, 0.).rgb; if (uFirst > .5){ c = min(max(c, 0.), 24.); if (any(isnan(c))) c = vec3(0.); float l = max(c.r, max(c.g, c.b)); c *= 1. / (1. + l * .25); } return c; }
 void main(){ vec3 c = s(vec2(0.)) * .125 + (s(vec2(-1,-1)) + s(vec2(1,-1)) + s(vec2(-1,1)) + s(vec2(1,1))) * .125 + (s(vec2(-2,0)) + s(vec2(2,0)) + s(vec2(0,-2)) + s(vec2(0,2))) * .0625 + (s(vec2(-2,-2)) + s(vec2(2,-2)) + s(vec2(-2,2)) + s(vec2(2,2))) * .03125; if (uFirst > .5){ float l = max(c.r, max(c.g, c.b)); c *= smoothstep(.62, 1.25, l); } o = vec4(c, 1.); }`
@@ -30,9 +32,10 @@ vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, s
 void main(){ vec3 c = max(textureLod(uC, vUv, 0.).rgb, 0.); if (any(isnan(c))) c = vec3(0.);
   if (uAOn > .5){ vec4 a = textureLod(uAO, vUv, 0.); float l = dot(c, vec3(.2126, .7152, .0722)); vec3 ao = pow(vec3(a.a), vec3(1.12, 1.03, .88)); ao = mix(ao, vec3(1.), smoothstep(.5, 2.2, l) * .7); c = c * ao + a.rgb * (c / (l + .12)) * .16; }
   c += textureLod(uBloom, vUv, 0.).rgb * uBloomK; c += textureLod(uRays, vUv, 0.).rgb * uRayC * uRayK; c *= uExp;
-  vec2 q = vUv - .5; c *= 1. - dot(q, q) * .42;
+  vec2 q = vUv - .5; c *= 1. - dot(q, q) * .52;
   vec3 t = gt(c); float L = dot(c, vec3(.2126, .7152, .0722)); vec3 h = c / max(L, 1e-4) * gt(vec3(L)); t = mix(t, clamp(h, 0., 1.), .28);
   float l = dot(t, vec3(.2126, .7152, .0722)); t = mix(vec3(l), t, uSat);
+  { float hiC = max(t.r, t.g), y = smoothstep(.25, .75, (min(t.r, t.g) - t.b) / max(hiC, .02)) * smoothstep(-.02, .10, (t.g - t.r) / max(t.g, .02)) * uWorld * (1. - smoothstep(.45, .85, l) * .6); t = mix(t, t * vec3(.80, .90, 1.) + vec3(0., .008, .055) * smoothstep(0., .3, l), y * .38); } // lime toward olive and sea green
   // split tone: cool violet shade, light keeps the colour of its hour
   vec3 sh = mix(vec3(.96, .985, 1.09), vec3(1.02, .95, 1.10), uGold), hi = mix(vec3(1.02, 1.005, .97), vec3(1.05, 1.0, .92), uGold); sh = mix(sh, vec3(.90, .98, 1.14), uNight); hi = mix(hi, vec3(.98, 1.0, 1.03), uNight);
   t *= mix(vec3(1.), mix(sh, hi, smoothstep(.08, .62, l)), mix(.35, 1., uWorld)); t += vec3(.004, .005, .012) * (1. - l) * uWorld;
@@ -51,7 +54,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
   const aoA = rt(8, 8), aoB = rt(8, 8), NB = low ? 4 : 6, dn = Array.from({ length: NB }, () => rt(8, 8, { type: THREE.HalfFloatType })), up = Array.from({ length: NB - 1 }, () => rt(8, 8)), rA = rt(8, 8), rB = rt(8, 8), dofT = rt(8, 8), ldr = rt(8, 8, { type: THREE.UnsignedByteType })
   const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true
   const NF = new THREE.Vector2(), inv = new THREE.Matrix4(), sun = new THREE.Vector2(), dU = { uD: { value: main.depthTexture }, uNF: { value: NF }, uInvP: { value: inv } }
-  const mAO = pass(aoFrag, { ...dU, ...U({ uC: main.texture, uPx: new THREE.Vector2(), uProj: 1, uRad: 0.75, uTaps: hi ? 14 : 8 }) }), mBl = pass(blurFrag, { ...dU, ...U({ uA: aoA.texture, uPx: new THREE.Vector2() }) })
+  const mAO = pass(aoFrag, { ...dU, ...U({ uC: main.texture, uPx: new THREE.Vector2(), uProj: 1, uRad: 0.75, uTaps: hi ? 14 : 8, uFallA: new THREE.Vector3(), uFallB: new THREE.Vector3() }) }), mBl = pass(blurFrag, { ...dU, ...U({ uA: aoA.texture, uPx: new THREE.Vector2() }) })
   const mDn = pass(downFrag, U({ uT: null, uPx: new THREE.Vector2(), uFirst: 0 })), mUp = pass(upFrag, U({ uT: null, uB: null, uPx: new THREE.Vector2(), uK: 0.85 }))
   const mRm = pass(rayMask, { ...U({ uC: main.texture, uD: main.depthTexture, uAsp: 1 }), uSun: { value: sun } }), mRb = pass(rayBlur, { ...U({ uT: null, uLen: 0.3 }), uSun: { value: sun } })
   const mDo = pass(dofFrag, { ...dU, ...U({ uC: main.texture, uFocus: 5, uAmt: 0, uPx: new THREE.Vector2() }) })
@@ -104,7 +107,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
       const shadows = r.shadowMap.autoUpdate; if (world) { r.shadowMap.autoUpdate = false; reflect(scene, cam); r.shadowMap.autoUpdate = shadows }
       copied = false; frame.uCopyOn.value = under ? 1 : 0; r.setRenderTarget(main); r.clear(); inMain = true; r.render(scene, cam); inMain = false
       let src = main.texture
-      if (!low) { mAO.uniforms.uProj.value = cam.projectionMatrix.elements[5] * 0.5; mAO.uniforms.uRad.value = world ? 0.8 : 0.45; draw(r, mAO, aoA); draw(r, mBl, aoB)
+      if (!low) { mAO.uniforms.uProj.value = cam.projectionMatrix.elements[5] * 0.5; mAO.uniforms.uRad.value = world ? 0.8 : 0.45; const fa = mAO.uniforms.uFallA.value.set(131, world ? 0 : -1e4, -120), fb = mAO.uniforms.uFallB.value.set(133, world ? 30 : -1e4 + 1, -125); fa.applyMatrix4(cam.matrixWorldInverse); fb.applyMatrix4(cam.matrixWorldInverse); draw(r, mAO, aoA); draw(r, mBl, aoB)
         amt += ((focus || photo.focus !== null ? 1 : 0) - amt) * Math.min(1, dt * 5)
         if (amt > 0.02) { if (focus) v3.setFromMatrixPosition(cam.matrixWorld), mDo.uniforms.uFocus.value = v3.distanceTo(focus.target); if (photo.focus !== null) mDo.uniforms.uFocus.value = photo.focus; mDo.uniforms.uAmt.value = amt * (world ? 1 : 0.7); draw(r, mDo, dofT); src = dofT.texture } }
       uv.uC.value = src

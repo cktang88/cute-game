@@ -11,7 +11,7 @@ import { ecoGrids, sampleGrid } from './fields.ts'
 
 const N = 512
 const lin = (h: string) => { const c = new THREE.Color(h); return [c.r, c.g, c.b] as const }
-const LIME = lin('#a9c14c'), FRESH = lin('#7bb045'), LUSH = lin('#4f9a45'), TEAL = lin('#3a7f58'), GOLD = lin('#c4bb62'), MOSS = lin('#5f8a3a'), LITTER = lin('#75683c'), HEATH = lin('#8f9a5c')
+const LIME = lin('#a0b64e'), FRESH = lin('#73a648'), LUSH = lin('#4a8e46'), TEAL = lin('#33705a'), GOLD = lin('#b7aa5e'), MOSS = lin('#5f8a3a'), LITTER = lin('#75683c'), HEATH = lin('#8f9a5c')
 
 let map: Uint8Array | null = null, tex: THREE.DataTexture | null = null
 const S = (v: number) => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055
@@ -39,7 +39,7 @@ function bake() {
       map[k + q] = Math.round(clamp(S(v), 0, 1) * 255)
     }
     const edge = pathDist(x, z) + (noise(x * 0.9, z * 0.9) - 0.5) * 1.1
-    const cover = smooth(1.35, 2.5, edge) * (1 - smooth(0.24, 0.4, sl + (c - 0.5) * 0.1)) * smooth(0.55, 1.35, wetH + (c - 0.5) * 0.5) * (1 - smooth(48, 62, h + b * 14))
+    const cover = smooth(1.35, 2.5, edge) * (1 - smooth(0.24, 0.4, sl + (c - 0.5) * 0.1)) * smooth(0.5, 1.2, wetH + (c - 0.5) * 0.8 + (b - 0.5) * 1.5) * (1 - smooth(48, 62, h + b * 14))
     map[k + 3] = Math.round(clamp(cover, 0, 1) * 255)
   }
   return map
