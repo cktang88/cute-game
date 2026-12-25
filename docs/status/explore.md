@@ -26,6 +26,17 @@
 | dry land you can walk to by slope (ignores colliders) | 100% | 100% |
 
 
+- Puzzle rework after the second playthrough. Each was then played by a fresh reader with only pictures and prompts.
+  - Stones: marks face inward and pulse by day; strokes are the count; six waning moons on a slab give the order (most strokes first). Solved: they stay lit and the fallen stone uncovers moonstone that regrows every 3 days.
+  - Grotto: the five singers stand in no order, each on a pale dish; listening turns the view to them. Solved: the chamber keeps a slow wave of light.
+  - Aqueduct: moss and a worn channel show which gates ran. Solved: the view turns to the fountain, straw becomes a garden, lilies to lift every 2 days.
+  - Chess: a table by the lane into the village (62,98). A real mate in three, three moves offered a day, the hint is in S.'s note; a poor move is handed back next morning. Solved: tea is left out every day. Seat for a villager: `chessStool`.
+  - Frogs: once solved, the hollow starts by itself each evening when you come near.
+- Overlook faces the lake, wall open in the middle, bench and telescope at the rim; the telescope pans and names what you hold it on. Sight lines are in `SIGHT` in flora's `place.ts` (also keeps trees out of the hot pools and round the tall sunflower).
+- Tall sunflower: steps and small sunflowers lead in from the south path; it and Silver Thread have title cards.
+- For the story: jackdaw and nest by the path to the bridge (23,82.6); `ninthLantern(on)` and `NINTH` in `places/water.ts`.
+- Boat tree uses flora's own `trunk()`, roots and oak bark.
+
 ## Judge scores (did not pass; all five rounds used)
 | round | silhouette | material | density | light | grounding | style | overall |
 |---|---|---|---|---|---|---|---|

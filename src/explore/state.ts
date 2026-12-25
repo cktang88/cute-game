@@ -15,9 +15,9 @@ export const state = {
 }
 export const found = state.found
 /** Give a one-time reward and remember it. */
-export function reward(ctx: Ctx, key: string, item: string, at: THREE.Vector3, msg?: string) {
+export function reward(ctx: Ctx, key: string, item: string, at: THREE.Vector3, msg?: string, puzzle = false) {
   if (found.has(key)) return false
-  found.add(key); ctx.inventory.add(item, 1, at); if (msg) ctx.ui.toast(msg, { kind: 'good' }); ctx.audio.play('discover'); return true
+  found.add(key); ctx.inventory.add(item, 1, at); if (msg) ctx.ui.toast(msg, { kind: 'good' }); if (puzzle) { ctx.audio.play('solved'); setTimeout(() => ctx.audio.play('discover'), 1100) } else ctx.audio.play('discover'); return true
 }
 const pack = (a: Uint8Array) => { let s = ''; for (let i = 0; i < a.length; i += 8) { let v = 0; for (let k = 0; k < 8; k++) if (a[i + k]) v |= 1 << k; s += String.fromCharCode(v) } return btoa(s) }
 const unpack = (s: string, a: Uint8Array) => { const b = atob(s); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i >> 3) >> (i & 7) & 1 }

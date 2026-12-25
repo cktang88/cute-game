@@ -160,13 +160,13 @@ export function small(ctx: Ctx) {
     const eye = p.world(0, 2.45, .62), low = p.world(0, .6, .24), above = p.world(0, .95, 0); let asking = false; const sip = ['Still hot. Whoever pours it leaves about a minute before you arrive.', 'Smoky, with a little orange peel. A clever sort of tea.', 'Two cups. One of them has been used.']
     p.use(0, .7, 0, 1.6, () => asking ? null : won() ? !slept() ? 'Look at the board' : found.has('chess') ? T.tea === ctx.clock.day ? null : 'Have the tea' : 'Read the last note' : slept() ? 'Read the note' : 'Look at the board', () => {
       if (won()) { if (!slept()) { say('Rook on the back row, king in the corner, and nowhere for anybody to go. It must be S.\'s turn to be surprised.'); return }
-        if (!found.has('chess')) { reward(ctx, 'chess', 'ks-rook', above, '"Eleven years, and nobody ever came in by the back. I shall leave tea out from now on. - S."'); seen = ''; return }
+        if (!found.has('chess')) { reward(ctx, 'chess', 'ks-rook', above, '"Eleven years, and nobody ever came in by the back. I shall leave tea out from now on. - S."', true); seen = ''; return }
         T.tea = ctx.clock.day; say(sip[ctx.clock.day % 3]); return }
       if (!slept()) { say('You have moved. S. plays at night, and will not be hurried.'); return }
       const n = stage(), t = TURN[n], bad = T.gameBad === n + 1, un = ctx.input.lock('chess'); asking = true
       ctx.cam.focus({ position: eye, target: low, fov: 40 })
       void ctx.ui.dialogue((bad ? [t.pity] : t.note).map(text => ({ who: 'A note, by the board', text })), [...t.moves.map(m => m[0]), 'Think about it']).then(i => { asking = false; un(); if (i >= 3 || i < 0) { ctx.cam.focus(null); return }
-        T.gameDay = ctx.clock.day; T.gamePick = i; board(); seen = ''; ctx.audio.play('place', { pitch: 1.6 }); setTimeout(() => ctx.cam.focus(null), 1700); T.gameNext = i === t.good ? n + 1 : n; T.gameBad = i === t.good ? 0 : n + 1; say('Done, and no taking it back. S. will answer in the night.') }) }, .1)
+        T.gameDay = ctx.clock.day; T.gamePick = i; board(); seen = ''; ctx.audio.play('set', { pitch: 1.3 }); setTimeout(() => ctx.cam.focus(null), 1700); T.gameNext = i === t.good ? n + 1 : n; T.gameBad = i === t.good ? 0 : n + 1; say('Done, and no taking it back. S. will answer in the night.') }) }, .1)
     // the night: S. sits down
     p.movers.push(() => { if (T.gameNext !== undefined && T.gameNext >= 0 && (T.gameDay ?? 0) < ctx.clock.day) { T.game = T.gameNext; T.gameNext = -1; T.gamePick = -1; seen = '' } })
   }, { off: 1.6, clear: 2, steep: .14 })

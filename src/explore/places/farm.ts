@@ -97,7 +97,7 @@ export function mushrooms(ctx: Ctx) {
       if (awake) { t += dt; const n = Math.floor(t / BEAT), k = n % 4; if (n !== last) { last = n; const loud = Math.max(0, 1 - d / 30)
         if (k < 2 || show > 0) frogs.forEach((f, i) => { if (i <= bars || k === i || show > 0) f.v = 1; tone(ctx, [98, 131, 117][i] * (k ? 1.12 : 1), .22, .3 * loud, 'stone') }); else caps.forEach(g => g.v = Math.max(g.v, .45))
         if (show > 0) { caps.forEach((g, i) => { if ((i + n) % 2 === 0) g.v = 1.3 }); show-- }
-        if (k === 1 && hit) { hit = false; if (show <= 0) { bars++; if (bars === 1) ctx.ui.toast('The frogs stop. They look at one another. They go again, with more elbow.', { kind: 'info' }); if (bars >= 4) { bars = 4; show = 28; reward(ctx, 'frogs', 'ks-tock', p.world(fx, y0 + 1.2, fz), 'The whole hollow has it now. Something is pushed out from behind a stone, politely.') } } } }
+        if (k === 1 && hit) { hit = false; if (show <= 0) { bars++; if (bars < 4) ctx.audio.play('nearer', { pitch: 1 + bars * .08, volume: .5 }); if (bars === 1) ctx.ui.toast('The frogs stop. They look at one another. They go again, with more elbow.', { kind: 'info' }); if (bars >= 4) { bars = 4; show = 28; reward(ctx, 'frogs', 'ks-tock', p.world(fx, y0 + 1.2, fz), 'The whole hollow has it now. Something is pushed out from behind a stone, politely.', true) } } } }
       if (show <= 0 && bars >= 4 && last % 4 === 3) bars = 3 }
       gl.mesh.visible = d < 60; if (!gl.mesh.visible) return
       frogs.forEach((f, i) => { f.v = Math.max(0, f.v - dt * 2.6); const s = .35 + f.v * 1.05; f.th.scale.set(s, s, s); f.g.position.y = f.Y + (show > 0 ? Math.sin(Math.min(1, f.v) * Math.PI) * .12 : 0); gl.set(i, f.x, f.Y + .22 * f.s, f.z, .34 * f.s, GOLD, awake ? f.v * .8 : 0) })
