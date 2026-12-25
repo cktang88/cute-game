@@ -32,7 +32,8 @@ function organic(o: { wind?: boolean; gold?: boolean }) {
       float oh(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float on(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(mix(oh(i),oh(i+vec3(1,0,0)),f.x),mix(oh(i+vec3(0,1,0)),oh(i+vec3(1,1,0)),f.x),f.y),mix(mix(oh(i+vec3(0,0,1)),oh(i+vec3(1,0,1)),f.x),mix(oh(i+vec3(0,1,1)),oh(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      { float g1 = on(vObj*22.0), g2 = on(vObj*70.0); diffuseColor.rgb *= 1.0 + (g1-0.5)*0.16*(1.0-vSurf.w) + (g2-0.5)*0.12*(1.0-vSurf.x); }`)
+      { float g1 = on(vObj*22.0), g2 = on(vObj*70.0); diffuseColor.rgb *= 1.0 + (g1-0.5)*0.16*(1.0-vSurf.w) + (g2-0.5)*0.12*(1.0-vSurf.x);
+        diffuseColor.rgb = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3,0.59,0.11))), diffuseColor.rgb, 1.16), 0.0) * 0.78 * (1.0 - 0.6*vSurf.w); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.92, 0.2, clamp(vSurf.x,0.0,1.0));')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.w * 0.35;')
       .replace('#include <emissivemap_fragment>', `{
@@ -40,12 +41,12 @@ function organic(o: { wind?: boolean; gold?: boolean }) {
         float fr = pow(1.0 - clamp(dot(Nw, Vw), 0.0, 1.0), 3.0), day = mix(1.0, 0.16, uNight);
         vec3 env = envAt(reflect(-Vw, Nw));
         totalEmissiveRadiance += env * (0.03 + 0.42*fr) * vSurf.x * vSurf.x * 0.7 * day;                       // sheen of the sky on skins
-        totalEmissiveRadiance += env * diffuseColor.rgb * vSurf.w * 0.95;                                       // metal
+        totalEmissiveRadiance += env * env * diffuseColor.rgb * vSurf.w * 1.9;                                       // metal
         float back = max(dot(-Nw, uSunDir), 0.0), through = pow(max(dot(-Vw, uSunDir), 0.0), 3.0);
         totalEmissiveRadiance += diffuseColor.rgb * uSunColor * vSurf.y * (back*0.34 + through*0.5 + 0.05) * day; // light through petals and leaves
         totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * (0.5 + 1.5*uNight) * (0.9 + 0.1*sin(uTime*1.7 + vObj.y*5.0));
-        ${o.gold ? `float gl = pow(1.0 - clamp(dot(Nw, Vw), 0.0, 1.0), 1.7); float sw = smoothstep(0.93,1.0, sin(dot(vWp, vec3(2.2,3.0,1.1)) * 2.0 - uTime*2.0));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0,0.72,0.22), 0.12 + gl*0.7); totalEmissiveRadiance += vec3(1.0,0.66,0.18) * (gl*0.85 + sw*0.35) * mix(1.0,0.55,uNight);` : ''}
+        ${o.gold ? `float gl = pow(1.0 - clamp(dot(Nw, Vw), 0.0, 1.0), 2.6); float sw = smoothstep(0.93,1.0, sin(dot(vWp, vec3(2.2,3.0,1.1)) * 2.0 - uTime*2.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0,0.72,0.22), 0.06 + gl*0.8); totalEmissiveRadiance += vec3(1.0,0.50,0.07) * (gl*0.8 + sw*0.22) * mix(1.0,0.55,uNight);` : ''}
       }`)
   }
   m.customProgramCacheKey = () => `mossgather-${!!o.wind}-${!!o.gold}`
@@ -94,17 +95,18 @@ export const gemMat = new THREE.ShaderMaterial({
         col += base * pow(max(dot(-N,uSunDir),0.0),1.5) * 0.35 * uSunColor;
       } else if (kind < 1.5) {
         float d = pow(nv,0.7); float swirl = ns(vO*vec3(4.0,7.0,4.0) + ns(vO*3.0)*2.0);
-        col = mix(vec3(0.62,0.17,0.02), base*1.25, d*0.75 + swirl*0.35) ; col += vec3(1.0,0.55,0.12)*pow(max(dot(refract(-V,N,0.65),uSunDir)*0.5+0.5,0.0),4.0)*0.75;
-        col += vec3(1.0,0.8,0.4)*smoothstep(0.80,0.86,ns(vO*16.0))*0.25; col += base*(1.0-smoothstep(-0.1,0.9,vNo.y))*0.35;
+        col = mix(vec3(0.42,0.08,0.005), base*vec3(1.0,0.72,0.5), d*0.55 + swirl*0.4) ; col += vec3(1.0,0.55,0.12)*pow(max(dot(refract(-V,N,0.65),uSunDir)*0.5+0.5,0.0),4.0)*0.45;
+        col += vec3(1.0,0.8,0.4)*smoothstep(0.74,0.95,ns(vO*13.0))*0.22; col += base*(1.0-smoothstep(-0.1,0.9,vNo.y))*0.35;
       } else if (kind < 2.5) {
         vec3 L = normalize(vec3(-0.35,0.75,0.5)); float s = pow(clamp(dot(normalize(N + refract(-V,N,0.66)*0.35), L),0.0,1.0), 2.2); float b2 = pow(clamp(dot(N, normalize(V*0.8 + vec3(0.25,0.5,0.0))),0.0,1.0), 5.0);
-        col = base*(0.50 + 0.4*nv) + vec3(0.20,0.42,1.0)*b2*0.62 + vec3(0.72,0.86,1.0)*s*0.28 + vec3(1.0,0.86,0.72)*pow(1.0-nv,2.0)*0.22 + ns(vO*6.0)*0.05; col += vec3(0.35,0.5,0.9)*uNight*0.5*b2;
+        col = base*vec3(0.36,0.42,0.52)*(0.55 + 0.45*nv) + vec3(0.12,0.38,1.0)*b2*0.85 + vec3(0.72,0.86,1.0)*s*0.34 + vec3(1.0,0.86,0.72)*pow(1.0-nv,2.0)*0.22 + ns(vO*6.0)*0.05; col += vec3(0.35,0.5,0.9)*uNight*0.5*b2;
       } else {
         float e; vec3 id = cell(vO*7.5 + refract(-V,N,0.66)*0.9, e); float e2; vec3 id2 = cell(vO*15.0 - V*0.7 + 4.0, e2);
         float t = id.x + dot(V, id-0.5)*0.9, on1 = smoothstep(0.25,0.8, sin(6.28*(id.y + dot(V,id.zxy-0.5)*0.8))*0.5+0.5), on2 = smoothstep(0.5,0.9, sin(6.28*(id2.y + dot(V,id2.zxy-0.5)))*0.5+0.5);
         vec3 fire = mix(vec3(1.0,0.28,0.10), hue(t*0.75+0.02), 0.62);
-        col = base*(0.62+0.38*nv) + fire*on1*smoothstep(0.0,0.12,e)*0.62 + hue(id2.x+0.1)*on2*0.26; col = mix(col, vec3(1.0,0.50,0.22), 0.16) + vec3(1.0,0.45,0.15)*pow(1.0-nv,2.5)*0.4;
+        col = base*vec3(0.62,0.34,0.26)*(0.6+0.4*nv); fire = pow(fire, vec3(1.8)); col = mix(col, fire*1.15, on1*smoothstep(0.0,0.16,e)*0.85) + pow(hue(id2.x+0.1), vec3(2.0))*on2*0.3; col = mix(col, vec3(0.95,0.36,0.12), 0.14) + vec3(1.0,0.45,0.15)*pow(1.0-nv,2.5)*0.4;
       }
+      col = max(mix(vec3(dot(col, vec3(0.3,0.59,0.11))), col, 1.28), 0.0) * 0.74;
       col = col*light + envAt(R)*fr*0.62*light + uSunColor*pow(max(dot(N,H),0.0), 160.0)*1.8*(1.0-0.7*uNight);
       // sparkle: tiny flakes that catch the eye as it moves
       vec3 sp = floor(vO*26.0); float tw = h1(sp + floor(V*9.0)*7.0); vec2 sf = fract(vO.xy*26.0 + vO.z*13.0)-0.5; col += vec3(1.0,0.97,0.9) * step(0.985, tw) * smoothstep(0.35,0.0,length(sf)) * 2.6 * vSurf.z;

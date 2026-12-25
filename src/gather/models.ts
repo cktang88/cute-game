@@ -79,7 +79,7 @@ const blueberry: B = s => {
   s.tube([[0.0, 0.1, -0.1], [0.12, 0.5, -0.16], [0.02, 0.78, -0.2]], 0.02, C('#7a5a3c'), { s: mat }); twigLeaf(s, at(0.07, 0.62, -0.18, 1.0, 1.2, 0), 0.42, DG); twigLeaf(s, at(0.04, 0.68, -0.18, 0.9, -1.0, 0), 0.46); twigLeaf(s, at(0.02, 0.76, -0.2, 0.2, -0.3, 0.2), 0.3, G1)
 }
 const cloudberry: B = s => {
-  drupes(s, 20, [0.27, 0.24], 0.135, C('#ee8a2c'), C('#ffc45e'), [0.95, 0.9, 0.12, 0], at(0, 0.32, 0)); calyx(s, 0.16, 0.06, 5, 0.34, 1.35, C('#a5563c'), C('#d99a5a'), 0.34)
+  drupes(s, 20, [0.27, 0.24], 0.135, C('#d9601a'), C('#f79a34'), [0.95, 0.6, 0.06, 0], at(0, 0.32, 0)); calyx(s, 0.16, 0.06, 5, 0.34, 1.35, C('#a5563c'), C('#d99a5a'), 0.34)
   s.tube([[0.02, -0.36, 0], [-0.02, -0.1, 0], [0, 0.18, 0]], 0.022, C('#a0604a'), { s: mat })
   for (let i = 0; i < 2; i++) s.with(at(0, -0.3 + i * 0.07, 0, 0, i * 2.6 + 0.8, 0), () => { for (let k = -2; k <= 2; k++) s.leaf({ m: at(0, 0, 0, 1.15, k * 0.5, 0), len: 0.5 - Math.abs(k) * 0.05, w: 0.14, bend: 0.5, fold: 0.3, c: DG, c2: C('#8fae4a'), belly: 0.7, serr: 0.06, veins: 5, s: leafS }) })
 }
@@ -142,7 +142,7 @@ const flyagaric: B = s => {
 }
 const morel: B = s => {
   s.lathe([[0, -0.5], [0.16, -0.49], [0.19, -0.4], [0.135, -0.2], [0.14, 0]], (_u, v, p) => mix(C('#d9c4a0'), C('#f3e8cf'), v * 0.6 + n3(p[0] * 14, p[1] * 14, p[2] * 14) * 0.4), { nu: 28, nv: 14, s: mat, bump: (a, t) => 1 + 0.05 * Math.sin(a * 7 + t * 4) })
-  const pit = (a: number, y: number) => { const row = Math.floor(y * 9), A = a / TAU * 11 + (row & 1) * 0.5 + 0.18 * Math.sin(y * 20), fx = Math.abs(A - Math.floor(A) - 0.5) * 2, fy = Math.abs(y * 9 - row - 0.5) * 2; return Math.max(ss(0.5, 0.95, fx), ss(0.45, 0.95, fy)) }
+  const pit = (a: number, y: number) => { y += 0.035 * Math.sin(a * 4 + 1) + 0.02 * Math.sin(a * 9); const row = Math.floor(y * 9), A = a / TAU * 11 + (row & 1) * 0.5 + 0.3 * Math.sin(y * 20) + 0.25 * Math.sin(a * 3 + row * 2), fx = Math.abs(A - Math.floor(A) - 0.5) * 2, fy = Math.abs(y * 9 - row - 0.5) * 2; return Math.max(ss(0.5, 0.95, fx), ss(0.45, 0.95, fy)) }
   s.with(at(0, 0, 0, 0.05, 0, 0.09), () => s.lathe([[0.12, -0.13], [0.24, -0.12], [0.31, 0.02], [0.29, 0.22], [0.19, 0.42], [0.07, 0.52], [0, 0.535]], (u, v) => { const r = pit(u * TAU, v); return mix(mix(C('#3f2818'), C('#7a5232'), v * 0.5), mix(C('#d9b27a'), C('#efd9a8'), v), r) }, { nu: 132, nv: 72, s: [0.15, 0.25, 0, 0], bump: (a, t) => 1 - (1 - pit(a, t)) * 0.2 * ss(0, 0.1, t) * ss(1, 0.9, t) }))
   s.with(at(0, -0.5, 0), () => moss(s, 0.3, 0, 16)); s.leaf({ m: at(0.2, -0.49, 0.14, 1.5, 0.9, 0), len: 0.42, w: 0.12, bend: -0.6, c: C('#a8642c'), c2: C('#d79a48'), nv: 10, s: leafS })
 }
@@ -151,8 +151,8 @@ const glowcap: B = s => {
     s.tube([[0, -0.5, 0], [0.05 * Math.sin(k), -0.15, 0.03], [0, 0.2, 0]], t => 0.052 - t * 0.02, (_u, v) => mix(C('#3f7f86'), C('#c9fff0'), v), { nu: 10, nv: 10, s: [0.5, 0.9, 0.5, 0] })
     s.lathe([[0.03, 0.2], [0.17, 0.14], [0.31, 0.02], [0.34, 0.0], [0.345, 0.04], [0.3, 0.2], [0.19, 0.35], [0.07, 0.42], [0, 0.435]], (u, v, p) => {
       const rib = Math.sin(u * TAU * 14) * 0.5 + 0.5; if (v < 0.38) return mix(C('#e9fff2'), C('#6ff0cf'), rib)
-      const c = mix(C('#58e6cf'), C('#1f7f9a'), ss(0.45, 0.95, v)), sp = ss(0.7, 0.8, n3(p[0] * 13 + k, p[1] * 13, p[2] * 13)); return mix(mix(c, C('#b6ffe6'), rib * 0.25 * (1 - v) + ss(0.5, 0.4, v) * 0.6), C('#f0ffe0'), sp * 0.85)
-    }, { nu: 56, nv: 26, s: (_u, v) => [0.7, 0.8, v < 0.38 ? 0.95 : 0.55, 0], dy: (a, t) => Math.sin(a * 14) * 0.012 * ss(0.15, 0.35, t) * ss(0.6, 0.42, t) })
+      const c = mix(C('#2fc9b4'), C('#0f5f80'), ss(0.45, 0.95, v)), sp = ss(0.7, 0.8, n3(p[0] * 13 + k, p[1] * 13, p[2] * 13)); return mix(mix(c, C('#b6ffe6'), rib * 0.25 * (1 - v) + ss(0.5, 0.4, v) * 0.6), C('#f0ffe0'), sp * 0.85)
+    }, { nu: 56, nv: 26, s: (_u, v) => [0.7, 0.5, v < 0.38 ? 0.8 : 0.28, 0], dy: (a, t) => Math.sin(a * 14) * 0.012 * ss(0.15, 0.35, t) * ss(0.6, 0.42, t) })
   })
   one(at(-0.08, 0, 0, 0.1, 0, 0.1), 1); one(at(0.3, -0.16, 0.12, 0.12, 0, -0.26, 0.66), 2); one(at(-0.36, -0.25, 0.16, 0.12, 0, 0.36, 0.46), 3); s.with(at(0, -0.5, 0), () => moss(s, 0.36, 0, 18))
 }
@@ -169,9 +169,9 @@ const daisy = (p: Pal = ['#efe9d8', '#fffdf6', '#f0b21f']): B => s => {
   f(-0.12, 0.3, 0.1, 0.85, -0.1, 1.15, 1); f(0.26, 0.08, 0.16, 0.8, 0.55, 0.92, 2); f(0.12, 0.44, -0.14, 0.55, 0.3, 0.78, 3)
   for (let i = 0; i < 6; i++) strap(s, ring(i * 1.1, 0.02, -0.48 + i * 0.02, 0.9 + hash1(i) * 0.4), 0.3, 0.055, 0.7, DG, G1, { serr: 0.14 })
 }
-const poppy = (p: Pal = ['#c21f1c', '#f2502e', '#2a1c26']): B => s => {
+const poppy = (p: Pal = ['#b01418', '#ea3a1e', '#2a1c26']): B => s => {
   const head = (m: THREE.Matrix4, k: number) => s.with(m, () => {
-    for (let L = 0; L < 2; L++) blossom(s, { n: 3, len: 0.36 * k, w: 0.235 * k, t: 0.98 - L * 0.24, bend: -0.75, c: C(p[0]), c2: C(p[1]), r: 0.015, seed: L, ruffle: 0.035 * k, belly: 1.55, tip: 0.55, cup: 0.35, nu: 12, nv: 14, col: (u, v) => mix(mix(C(p[2]), C(p[0]), ss(0.13, 0.27, v + Math.abs(u) * 0.05)), C(p[1]), ss(0.3, 1, v) * 0.85 + Math.sin(u * 22) * 0.06) })
+    for (let L = 0; L < 2; L++) blossom(s, { n: 3, len: 0.36 * k, w: 0.235 * k, t: 1.12 - L * 0.22, bend: -0.55, c: C(p[0]), c2: C(p[1]), r: 0.015, seed: L, ruffle: 0.035 * k, belly: 1.55, tip: 0.55, cup: 0.35, nu: 12, nv: 14, col: (u, v) => mix(mix(C(p[2]), C(p[0]), ss(0.13, 0.27, v + Math.abs(u) * 0.05)), C(p[1]), ss(0.3, 1, v) * 0.85 + Math.sin(u * 22) * 0.06) })
     s.lathe([[0, 0], [0.05, 0.02], [0.062, 0.08], [0.05, 0.11], [0, 0.115]], (_u, v) => mix(C('#7a9a52'), C('#c7cf86'), v), { nu: 14, nv: 8, s: mat, m: at(0, 0, 0, 0, 0, 0, k) })
     for (let i = 0; i < 26; i++) { const a = i * GOLDEN, h = hash1(i); s.tube([[0, 0.02, 0], [0, 0.07, 0.01], [0, 0.1 + h * 0.03, 0]], t => 0.004 + ss(0.75, 0.9, t) * 0.009, C(p[2]), { nu: 4, nv: 5, s: mat, m: ring(a, 0.03, 0, 0.45 + h * 0.5, k) }) }
   })
@@ -195,18 +195,18 @@ const bell = (s: Sculpt, m: THREE.Matrix4, k: number, o: { c: RGB; c2: RGB; inn:
   for (let i = 0; i < 3; i++) s.tube([[0, -0.05 * k, 0], [0, -0.14 * L * k, 0.012 * k], [0, -0.215 * L * k, 0.02 * k]], t => (0.005 + ss(0.8, 0.95, t) * 0.012) * k, o.inn, { nu: 5, nv: 4, m: at(0, 0, 0, 0, i * 2.1, 0), s: o.s ?? mat })
   s.lathe([[0.058, -0.03], [0.05, -0.002], [0.02, 0.02], [0, 0.022]].map(q => [q[0] * k, q[1] * k]) as [number, number][], G1, { nu: 8, nv: 4, s: leafS, bump: a => 1 + 0.2 * Math.cos(a * 5) })
 })
-const foxglove = (p: Pal = ['#b0488a', '#f0a8cf', '#fff0f4']): B => s => {
+const foxglove = (p: Pal = ['#a12f7c', '#e88cc0', '#fff0f4']): B => s => {
   stalk(s, [[0, -0.5, 0], [0.012, -0.1, 0], [-0.01, 0.25, 0], [0.03, 0.52, 0]], 0.02)
   for (let i = 0; i < 20; i++) { const t = i / 19, y = -0.13 + t * 0.6, a = (i % 5 - 2) * 0.62 + (hash1(i) - 0.5) * 0.3, k = 1.02 - t * 0.7; if (t < 0.88) bell(s, at(0, y, 0, 0, a, 0).multiply(at(0, 0, 0.022, -0.85 + t * 0.25, 0, 0)), k * 0.98, { c: mix(C(p[0]), G2, t * 0.35), c2: mix(C(p[1]), G2, ss(0.6, 1, t) * 0.5), inn: C(p[2]), lobes: 4, flare: 0.012, spots: s.d > 0.6 && t < 0.6, long: 1.05 }); else s.ball(0.022, G2, { nu: 6, nv: 5, m: at(Math.sin(i * 2) * 0.02, y, Math.cos(i * 2) * 0.02), s: leafS }) }
   for (let i = 0; i < 7; i++) s.leaf({ m: ring(i * GOLDEN, 0.015, -0.49 + i * 0.025, 0.95 - i * 0.03), len: 0.38 - i * 0.02, w: 0.092, bend: 0.75, fold: 0.3, ruffle: 0.012, c: DG, c2: C('#86b257'), veins: 7, nv: 14, s: leafS })
 }
-const bluebell = (p: Pal = ['#4c58c4', '#9aa8f2', '#f3f0c8']): B => s => {
+const bluebell = (p: Pal = ['#3a46b8', '#7f8ff0', '#f3f0c8']): B => s => {
   for (let k = 0; k < 2; k++) s.with(at(k * 0.06, 0, k * -0.05, 0, k * 2.4 + 0.2, 0, 1 - k * 0.16), () => {
     const c: P3[] = [[0, -0.5, 0], [-0.05, -0.1, 0], [-0.02, 0.26, 0], [0.13, 0.42, 0.02], [0.3, 0.38, 0.04]]; stalk(s, c, 0.016, C('#8a9a66'), DG)
     const P: [number, number, number, number][] = [[-0.03, 0.17, 0.02, 0.8], [0.0, 0.3, 0.0, 0.92], [0.07, 0.385, 0.0, 1], [0.15, 0.42, 0.02, 0.98], [0.23, 0.41, 0.03, 0.86], [0.3, 0.375, 0.04, 0.72]]
-    P.forEach(([x, y, z, q], i) => { const sx = (i & 1 ? 1 : -1) * 0.045; s.tube([[x, y, z], [x + 0.02, y + 0.015, z + sx], [x + 0.03, y - 0.025, z + sx * 1.5]], 0.007, C(p[0]), { nu: 5, nv: 4 }); bell(s, at(x + 0.03, y - 0.025, z + sx * 1.5, sx * -3, 0, 0.12), q * 0.95, { c: C(p[0]), c2: C(p[1]), inn: C(p[2]), lobes: 6, flare: 0.035 }) })
+    P.forEach(([x, y, z, q], i) => { const sx = (i & 1 ? 1 : -1) * 0.045; s.tube([[x, y, z], [x + 0.02, y + 0.015, z + sx], [x + 0.03, y - 0.025, z + sx * 1.5]], 0.007, C(p[0]), { nu: 5, nv: 4 }); bell(s, at(x + 0.03, y - 0.025, z + sx * 1.5, sx * -3, 0, 0.12), q * 1.3, { c: C(p[0]), c2: C(p[1]), inn: C(p[2]), lobes: 6, flare: 0.035 }) })
   })
-  for (let i = 0; i < 9; i++) strap(s, ring(i * GOLDEN, 0.02, -0.49, 0.3 + hash1(i) * 0.5), 0.55 + hash1(i + 5) * 0.2, 0.026, 1.0)
+  for (let i = 0; i < 9; i++) strap(s, ring(i * GOLDEN, 0.02, -0.49, 0.3 + hash1(i) * 0.5), 0.46 + hash1(i + 5) * 0.16, 0.028, 1.0)
 }
 const sunflower = (p: Pal = ['#e88f12', '#ffcf34', '#4a2a16']): B => s => {
   stalk(s, [[0, -0.5, 0], [0.03, -0.2, -0.03], [0, 0.12, -0.02]], 0.028)
@@ -256,9 +256,12 @@ const tomato: B = s => {
   s.leaf({ m: at(0.06, 0.42, 0, 0.9, 1.2, 0), len: 0.34, w: 0.1, serr: 0.25, bend: 0.6, c: DG, c2: G1, nv: 14, s: leafS })
 }
 const cabbage: B = s => {
-  s.ball(0.3, (u, v, p) => mix(C('#a9cf74'), C('#e6f2b4'), v * 0.7 + 0.3 * n3(p[0] * 5, p[1] * 5, p[2] * 5)), { nu: 24, nv: 16, m: at(0, 0.02, 0), s: [0.4, 0.4, 0, 0] })
-  for (let L = 0; L < 4; L++) { const n = [4, 5, 7, 8][L]; for (let i = 0; i < n; i++) { const h = hash1(i + L * 13); s.leaf({ m: ring((i + L * 0.45) / n * TAU, 0.05 + L * 0.015, -0.27 - L * 0.012, 0.98 + L * 0.13 + h * 0.08), len: 0.68 + L * 0.055, w: 0.27 + L * 0.03, bend: [-2.0, -1.65, -1.2, -0.75][L], fold: 0, cup: 0.55 - L * 0.14, ruffle: 0.022 + L * 0.014, rf: 30, belly: 1.45, tip: 0.5, nu: 14, nv: 22, s: [0.35, 0.6, 0, 0], col: (u, v) => { const au = Math.abs(u), vein = Math.max(0, 1 - au * 9) + Math.max(0, Math.sin((v * 6 - au * 2.2) * TAU) - 0.7) * 1.8; return mix(mix(mix(C('#c4dd8c'), C('#5f9a56'), ss(0.1, 0.9, v) * (0.35 + L * 0.2)), C('#a9cc8e'), ss(0.85, 1, Math.max(au, v)) * 0.55), C('#eef6cc'), Math.min(1, vein) * 0.6) } }) } }
-  dew(s, at(0.19, 0.3, 0.2), 0.022); dew(s, at(-0.12, 0.32, 0.22), 0.016); dew(s, at(0.42, 0.02, 0.3), 0.018)
+  s.ball(0.27, (u, v, p) => mix(C('#a9cf74'), C('#e6f2b4'), v * 0.7 + 0.3 * n3(p[0] * 5, p[1] * 5, p[2] * 5)), { nu: 24, nv: 16, m: at(0, 0.05, 0), s: [0.4, 0.4, 0, 0] })
+  const lf = (m: THREE.Matrix4, len: number, w: number, bend: number, cup: number, ruf: number, k: number) => s.leaf({ m, len, w, bend, fold: 0, cup, ruffle: ruf, rf: 34, belly: 1.75, tip: 0.42, nu: 16, nv: 22, s: [0.35, 0.5, 0, 0], col: (u, v) => { const au = Math.abs(u), vein = Math.max(0, 1 - au * 9) + Math.max(0, Math.sin((v * 5 - au * 1.9) * TAU) - 0.72) * 2; return mix(mix(mix(C('#cfe59a'), C('#4f8f50'), ss(0.05, 0.85, v) * k), C('#b9d89a'), ss(0.86, 1, Math.max(au, v)) * 0.6), C('#f0f7cf'), Math.min(1, vein) * 0.65) } })
+  for (let i = 0; i < 5; i++) lf(ring(i / 5 * TAU + 0.3, 0.05, -0.24, 1.08 + i * 0.02), 0.86, 0.36, -2.3, 0.5, 0.012, 0.5 + i * 0.08) // wrapped round the heart
+  for (let i = 0; i < 6; i++) lf(ring(i / 6 * TAU, 0.08, -0.27, 1.12 + hash1(i) * 0.1), 0.62, 0.34, -1.15, 0.4, 0.03, 0.75)
+  for (let i = 0; i < 7; i++) lf(ring(i / 7 * TAU + 0.4, 0.1, -0.29, 1.34 + hash1(i + 9) * 0.1), 0.66, 0.35, -0.6, 0.2, 0.045, 1)
+  dew(s, at(0.2, 0.34, 0.2), 0.022); dew(s, at(-0.12, 0.35, 0.22), 0.016); dew(s, at(0.42, 0.02, 0.3), 0.018)
 }
 // ------------------------------------------------------------ shore and sky
 const driftwood: B = s => {
@@ -292,7 +295,7 @@ export const prism = (j: Sculpt, m: THREE.Matrix4, r: number, h: number, tip: nu
 const matrixRock = (s: Sculpt, w: number, h: number, a = C('#7d7672'), b = C('#b3a898'), inn?: RGB) => s.ball(w, (_u, v, p) => mix(mix(a, b, n3(p[0] * 9, p[1] * 9, p[2] * 9)), inn ?? b, inn ? ss(0.7, 0.85, v) : 0), { nu: 30, nv: 18, s: mat, m: at(0, 0, 0, 0, 0, 0, [1, h, 0.85]), f: (x, y, z) => 0.9 + 0.26 * n3(x * 3 + 2, y * 3, z * 3) - 0.18 * ss(0.62, 1, y) })
 const quartz: B = (s, j) => { matrixRock(s, 0.36, 0.42, C('#8d7a74'), C('#d3c2b6')); const a = C('#e47a9c'), b = C('#ffd3df'); [[0, 0.06, 0, 0, 0, 0.165, 0.46, 0.2], [0.21, 0.03, 0.08, 0.1, -0.5, 0.115, 0.3, 0.15], [-0.22, 0.03, 0.06, 0.12, 0.45, 0.125, 0.33, 0.16], [0.07, 0.02, 0.24, 0.55, -0.12, 0.095, 0.2, 0.12], [-0.1, 0.03, -0.2, -0.5, 0.15, 0.1, 0.32, 0.13], [0.3, 0, -0.1, -0.2, -0.85, 0.07, 0.2, 0.1], [-0.12, 0.0, 0.27, 0.8, 0.35, 0.06, 0.13, 0.08]].forEach((q, i) => prism(j, at(q[0], q[1], q[2], q[3], 0, q[4]), q[5], q[6], q[7], a, b, 6, [0, 0.5, 1, 0], i)) }
 const amber: B = (s, j) => {
-  j.lathe([[0, -0.42], [0.2, -0.4], [0.36, -0.2], [0.37, 0.03], [0.26, 0.28], [0.1, 0.47], [0, 0.52]], (_u, v) => mix(C('#c25c08'), C('#ffb52e'), v), { nu: 44, nv: 30, s: [1, 0.6, 0.35, 0], m: at(0, 0, 0, 0, 0, -0.32), bump: (a, t) => 1 + 0.05 * Math.sin(a * 2 + t * 4) + 0.03 * Math.sin(a * 3 - t * 7) })
+  j.lathe([[0, -0.42], [0.2, -0.4], [0.36, -0.2], [0.37, 0.03], [0.26, 0.28], [0.1, 0.47], [0, 0.52]], (_u, v) => mix(C('#c25c08'), C('#f7a024'), v), { nu: 44, nv: 30, s: [1, 0.6, 0.35, 0], m: at(0, 0, 0, 0, 0, -0.32), bump: (a, t) => 1 + 0.05 * Math.sin(a * 2 + t * 4) + 0.03 * Math.sin(a * 3 - t * 7) })
   // Colin. Set just proud of the surface, where the amber thins.
   s.with(at(0.05, 0.02, 0.352, 0.1, 0.12, 0.5, 0.82), () => { const k = C('#2a1206'); s.ball(0.05, k, { nu: 10, nv: 8, s: skin, m: at(0, 0, 0, 0, 0, 0, [0.72, 1.6, 0.35]) }); s.ball(0.034, k, { nu: 8, nv: 6, s: skin, m: at(0, 0.095, 0, 0, 0, 0, [1, 0.9, 0.4]) }); for (const q of [-1, 1]) { s.leaf({ m: at(q * 0.01, 0.04, 0.012, 0, 0, q * -2.35), len: 0.17, w: 0.04, bend: 0.05, c: C('#8a4a12'), c2: C('#e8a040'), veins: 0, nv: 6, s: pet }); for (let i = 0; i < 3; i++) s.tube([[q * 0.02, 0.05 - i * 0.035, 0], [q * 0.08, 0.07 - i * 0.055, 0.005], [q * 0.12, 0.03 - i * 0.06, 0]], 0.0045, k, { nu: 4, nv: 4 }) } })
 }
