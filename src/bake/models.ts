@@ -1,0 +1,46 @@
+/** Bakes as things: for the bag, the stall and the hand. */
+import * as THREE from 'three'
+import { at, C, hash1, mix, n3, Sculpt, ss, TAU, type RGB } from '../gather/geo.ts'
+import { plantMat } from '../gather/materials.ts'
+import { filling, plain } from './fillings.ts'
+import type { Good, Tone } from './goods.ts'
+const CRUST: Record<Tone, [string, string]> = { p: ['#e2b878', '#c08a48'], g: ['#c07a34', '#7c3c16'], d: ['#7a3c1a', '#35160a'] }
+/** Baked colour at a place: patchy, darker on top. */
+const crust = (t: Tone, p: readonly number[], up: number): RGB => { const [a, b] = CRUST[t]; return mix(mix(C(a), C(b), n3(p[0] * 6 + 2, p[1] * 6, p[2] * 6) * 0.55 + up * 0.5), C('#3c1a0a'), ss(0.66, 0.8, n3(p[0] * 27, p[1] * 27, p[2] * 27)) * 0.35) }
+/** A round loaf: one long cut that opened into an ear, a leaf of small ones beside it, and the rings of its basket in flour. */
+function boule(s: Sculpt, g: Good) {
+  const R = 0.45, H = 0.34, long = (x: number, z: number) => x - 0.05 - 0.55 * z * z, cut = (x: number, z: number) => (1 - ss(0.02, 0.055, Math.abs(long(x, z)))) * ss(0.37, 0.26, Math.abs(z)), ear = (x: number, z: number) => { const d = long(x, z); return ss(-0.12, -0.06, d) * (1 - ss(-0.055, -0.035, d)) * ss(0.35, 0.2, Math.abs(z)) }
+  const small = (x: number, z: number) => { const d = long(x, z); if (d < 0.1 || d > 0.27) return 0; const q = (z + d * 0.7) / 0.11, f = Math.abs(q - Math.round(q)) * 0.11; return (1 - ss(0.005, 0.018, f)) * ss(0.36, 0.28, Math.hypot(x, z)) }
+  s.surface({ nu: 96, nv: 60, close: true, s: [0.24, 0, 0, 0],
+    p: (u, v) => { const a = u * TAU, t = Math.min(1.5707, v * 1.93 - 0.36), r = t < 0 ? R * (1 + t * 0.32) * (t < -0.33 ? 0 : 1) : R * Math.max(0, Math.cos(t)) ** 0.7, x = Math.sin(a) * r * 1.03, z = Math.cos(a) * r * 0.97, y = t < 0 ? 0.075 + t * 0.2 : 0.075 + H * Math.sin(t) ** 0.9, on = ss(0.18, 0.24, y); return [x - ear(x, z) * on * -0.02, y - cut(x, z) * on * 0.035 + ear(x, z) * on * 0.035 - small(x, z) * on * 0.01 + (n3(x * 9, y * 9, z * 9) - 0.5) * 0.02, z] },
+    c: (_u, v, p) => { const on = ss(0.18, 0.24, p[1]), k = cut(p[0], p[2]) * on, m = small(p[0], p[2]) * on, rings = 0.5 + 0.5 * Math.sin(Math.hypot(p[0], p[2]) * 86 + n3(p[0] * 7, 1, p[2] * 7) * 2); let c = crust(g.tone, p, ss(0.12, 0.42, p[1]))
+      c = mix(c, C('#f6ead2'), ss(0.2, 0.34, p[1]) * ss(0.42, 0.9, rings * 0.62 + n3(p[0] * 15, p[1] * 15, p[2] * 15) * 0.5) * 0.6 * (1 - k) * (1 - ear(p[0], p[2])))
+      c = mix(c, mix(C(g.tone === 'd' ? '#c98a44' : '#f0d39a'), C(g.tone === 'd' ? '#8a4a20' : '#cf9450'), n3(p[0] * 34, 4, p[2] * 12)), Math.max(k * 0.95, m * 0.75)); return mix(c, C('#6e3a1c'), ss(0.1, 0, v) * 0.8) } })
+  // nuts show where the crust let them out
+  const f = g.fills[0] && filling(g.fills[0]); if (f) for (let i = 0; i < 9; i++) { const a = i * 2.4 + 0.4, r = 0.12 + hash1(i) * 0.22, y = 0.075 + H * Math.sqrt(1 - (r / R) ** 2); s.ball(0.035 + hash1(i + 5) * 0.012, mix(C(f.skin), C('#5a3216'), 0.45), { nu: 9, nv: 7, m: at(Math.sin(a) * r, y - 0.012, Math.cos(a) * r, a, i, 0, [1, 0.7, 1.2]), s: [0.35, 0, 0, 0] }) }
+}
+/** One piece of fruit as it is cut for a tart, its pretty side up. */
+function piece(s: Sculpt, id: string, m: THREE.Matrix4, i: number) {
+  const f = filling(id)!, skin = C(f.skin), flesh = C(f.flesh), jam = C(f.jam), wet: [number, number, number, number] = [0.95, 0.15, 0, 0]
+  s.with(m, () => {
+    if (f.cut === 'half') s.surface({ nu: 14, nv: 9, close: true, s: wet, p: (u, v) => { const a = u * TAU, t = v * Math.PI, r = Math.sin(t) * 0.066, y = -Math.cos(t); return [Math.sin(a) * r, (y > 0 ? y * 0.018 : y * 0.05) + 0.05, Math.cos(a) * r * 1.22] }, c: (_u, v, p) => { const q = Math.hypot(p[0], p[2] / 1.22) / 0.066; return v < 0.52 ? skin : mix(mix(C('#5a2410'), mix(flesh, jam, 0.35), ss(0.18, 0.4, q)), skin, ss(0.72, 0.98, q)) } })
+    else if (f.cut === 'slice') s.surface({ nu: 14, nv: 4, s: wet, p: (u, v) => { const x = (u - 0.5) * 0.19, b = 1 - (u * 2 - 1) ** 2; return [x, 0.03 + v * 0.045 + b * 0.012, -0.05 * b * (0.25 + v) + 0.02] }, c: (_u, v) => mix(mix(flesh, jam, 0.3 + 0.25 * hash1(i)), skin, ss(0.8, 0.95, v)) })
+    else if (f.cut === 'berry') { s.ball(0.045, mix(skin, C('#000000'), 0.25), { nu: 9, nv: 7, m: at(0, 0.045), s: wet }); for (let k = 0; k < 14; k++) { const y = 1 - (k + 0.5) / 8.5, q = Math.sqrt(Math.max(0, 1 - y * y)), a = k * 2.4; if (y > -0.5) s.ball(0.017, mix(skin, flesh, hash1(k + i) * 0.7), { nu: 6, nv: 5, m: at(Math.sin(a) * q * 0.042, 0.047 + y * 0.04, Math.cos(a) * q * 0.042), s: wet }) } }
+    else if (f.cut === 'nut') s.surface({ nu: 12, nv: 7, close: true, s: [0.5, 0, 0, 0], p: (u, v) => { const a = u * TAU, t = v * Math.PI, r = Math.sin(t) * 0.045 * (1 + 0.12 * Math.sin(a * 4)); return [Math.sin(a) * r, 0.035 - Math.cos(t) * 0.03, Math.cos(a) * r * 1.2] }, c: (u, v) => mix(flesh, skin, 0.35 + 0.65 * Math.abs(Math.sin(u * TAU * 3 + v * 4))) })
+    else s.ball(0.042, (_u, v) => mix(skin, C('#ffffff'), v > 0.93 ? 0.1 : 0), { nu: 12, nv: 9, m: at(0, 0.043, 0, 0, 0, 0, [1, 0.92, 1]), s: wet })
+  })
+}
+const STEP: Record<string, number> = { half: 0.137, slice: 0.092, berry: 0.098, round: 0.086, nut: 0.094 }
+/** A fluted shell; cream, and the fruit in rings. */
+function tart(s: Sculpt, g: Good) {
+  const R = 0.46, [a, b] = CRUST[g.tone], flute = (u: number) => 0.5 + 0.5 * Math.cos(u * TAU * 34), biscuit = (_u: number, v: number, p: readonly number[]) => mix(mix(C(a), C('#f0cf94'), g.tone === 'd' ? 0.1 : 0.45), C(b), ss(0.55, 0.8, v) * (1 - ss(0.8, 0.95, v)) * 0.55 + n3(p[0] * 18, p[1] * 18, p[2] * 18) * 0.3)
+  s.surface({ nu: 204, nv: 14, close: true, s: [0.18, 0, 0, 0], c: biscuit, p: (u, v) => { const P = [[0, 0], [0.8, 0], [0.86, 0.02], [0.92, 0.11], [0.95, 0.15], [0.93, 0.165], [0.88, 0.15], [0.86, 0.1], [0, 0.1]], t = v * 8, i = Math.min(7, Math.floor(t)), k = t - i, r = (P[i][0] + (P[i + 1][0] - P[i][0]) * k), y = P[i][1] + (P[i + 1][1] - P[i][1]) * k, w = ss(0.12, 0.3, v) * (1 - ss(0.68, 0.8, v)), q = R * (r + w * flute(u) * 0.075), A = u * TAU; return [Math.sin(A) * q, y + ss(0.4, 0.55, v) * (1 - ss(0.7, 0.85, v)) * 0.008 * flute(u), Math.cos(A) * q] } })
+  s.surface({ nu: 48, nv: 5, close: true, s: [0.6, 0.2, 0, 0], c: () => mix(C('#f7e3a6'), C(filling(g.fills[0])!.jam), 0.12), p: (u, v) => { const q = (1 - v) * R * 0.88, A = u * TAU; return [Math.sin(A) * q, 0.12 + 0.012 * v + 0.004 * n3(Math.sin(A) * q * 14, 1, Math.cos(A) * q * 14), Math.cos(A) * q] } })
+  let r = R * 0.76, row = 0, i = 0; while (r > 0.02) { const id = g.fills[row % g.fills.length], st = STEP[filling(id)!.cut], n = Math.max(1, Math.round(TAU * r / st)); for (let k = 0; k < n; k++, i++) { const A = k / n * TAU + row * 0.3; piece(s, plain(id), at(Math.sin(A) * r, 0.105, Math.cos(A) * r, 0.18, A, 0), i) } r -= STEP[filling(g.fills[(row + 1) % g.fills.length])!.cut] * 1.02; row++ }
+}
+const MAKE: Partial<Record<string, (s: Sculpt, g: Good) => void>> = { boule, tart }
+const made = new Map<string, THREE.BufferGeometry>()
+export function buildGood(id: string, g: Good) {
+  let q = made.get(id); if (!q) { const s = new Sculpt(1); (MAKE[g.r.form] ?? boule)(s, g); made.set(id, q = s.geometry()) }
+  const m = new THREE.Mesh(q, plantMat); m.castShadow = m.receiveShadow = true; return new THREE.Group().add(m)
+}

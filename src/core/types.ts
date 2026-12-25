@@ -41,7 +41,7 @@ export interface Interactable {
   interact(): void
 }
 
-export type ItemCategory = 'fruit' | 'nut' | 'mushroom' | 'flower' | 'crop' | 'material' | 'gem' | 'seed' | 'jewelry' | 'furniture' | 'decor' | 'keepsake' | 'fish'
+export type ItemCategory = 'fruit' | 'nut' | 'mushroom' | 'flower' | 'crop' | 'material' | 'gem' | 'seed' | 'jewelry' | 'furniture' | 'decor' | 'keepsake' | 'fish' | 'baked'
 export interface ItemDef {
   id: string
   name: string
