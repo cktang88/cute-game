@@ -14,8 +14,8 @@
 
 ## Needs
 - Shop: the notice board prints `*remark*` with its asterisks; use plain words there or an `<em>`.
-- Critters: the badger's scarf has an end that floats free of the knot, and the ears are ragged at the silhouette. Both show in portraits.
-- Shop, house: lists that call `items.icon()` in a loop should use `lazyIcon`.
+- New item lists: use `lazyIcon` from `src/ui/journal.ts`.
+- New villagers need a drawing in `src/ui/faces.ts`; without one they get the older printed portrait.
 - Gather: lavender and bluebell read as clumps at icon size; the crossed flowers differ from their parents only by colour.
 
 ## Judge
@@ -30,6 +30,11 @@ Seven rounds, fresh judge each time; rounds 4 to 7 beside Spiritfarer, Strange H
 
 Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). Then every item and portrait became a linocut (`src/core/linocut.ts`). A side by side against the old pictures preferred the prints, 5.8 to 5.0; that judge could guess which was older. Round 7 judged the shipped prints: no automatic fail, and it would keep the title. Rounds 1 to 3 used other categories.
 
-**Still open, worst first (round 7):** portraits look traced, with small flaws (a speck above Nettle, a hatch line across Barnaby's chest); neutral, happy, surprised and smug are nearly one face; page bodies are plain below the header (intentions, settings, half-empty shelves); some items read poorly (poem, button, emerald); bottom rows fade through their captions. The judge's advice: draw the portraits by hand in the title mascot's style.
+**After round 7:** portraits are now drawn by hand (`src/ui/faces.ts`: twelve faces, six moods each) and gems are cut stones (`src/core/cutstone.ts`). Neither has been through a full round, so the table is unchanged.
+- Three portraits against the old ones, side by side, unlabelled: the drawings won all three, about 7 to 3.5; moods misread fell from 11 of 18 to none (the brief had shown that judge the mood names).
+- The full cast, fresh judge: appeal 6.5, mood 7.5, craft 5, variety 5.5, fit with the interface 8.5, adult 5.5. "Do not ship as is." Blush off the face, brows over hats, ghost eye lines, cropped props and loose paws were corrected afterwards; **the corrections have not been judged.** Still true: all twelve share one set of expressions, and bodies do not change pose with the mood.
+- The hero is drawn too, but no screen shows that portrait yet.
+
+**Still open, worst first (round 7):** page bodies are plain below the header (intentions, settings, half-empty shelves); some items read poorly (poem, button); bottom rows fade through their captions. The judge's advice: draw the portraits by hand in the title mascot's style.
 
 **Not checked:** a real gamepad, a real phone, and anybody listening to the sound (levels, spectra and tuning are measured only; not compared with reference recordings).

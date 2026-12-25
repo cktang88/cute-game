@@ -1,0 +1,105 @@
+/** Fruit trees, grown by the forest's own tree builder and lit by its material, so an apple tree belongs beside the oaks.
+ *  wild.ts and garden.ts say where the trees stand; the forest's culling hook decides what is drawn. */
+import * as THREE from 'three'
+import type { Ctx, Quality } from '../core/types.ts'
+import { floraMaterial } from '../world/flora/material.ts'
+import { onCull } from '../world/flora/scatter.ts'
+import { L } from '../world/flora/texture.ts'
+import { SPEC, buildTree, type Kind } from '../world/flora/trees.ts'
+import { hex } from '../world/flora/geo.ts'
+import type { P3 } from './geo.ts'
+type Spec = (typeof SPEC)['oak']
+type Tint = [number, number, number]
+/** Fruit trees are drawn up at forest size, then planted at this scale, so bark, limbs and leaves keep the forest's proportions. */
+const K = 0.62
+interface Fruiter { name: string; like: Kind; tint: Tint; bloom: Tint; fruit: number; n: number; spec: Spec }
+const spec = (h: number, w: number, trunk: number, bark: number, col: string, spray: number, o: Partial<Spec>, rings: Spec['sculpt']['rings'], len = 0.52, q = 0.82): Spec =>
+  ({ h, w, clear: 0.27, trunk, bark, barkCol: hex(col), moss: 0.4, roots: 5, lean: 0.07, twist: 0.35, ...o, sculpt: { rings, q, spray, len, gap: 0.215, hang: 0.5, stand: 0.5 } })
+export const TREES: Record<string, Fruiter> = {
+  apple: { name: 'apple tree', like: 'oak', tint: [1.05, 1.04, 0.86], bloom: [1.02, 1.08, 1.1], fruit: 0.215, n: 20, spec: spec(6, 2.7, 0.32, L.barkOak, '#94785f', L.sprayBeech, { twist: 0.5, lean: 0.12 }, [[5, 0.1, 0.72, 0.95], [4, 0.36, 0.6, 1.1], [2, 0.6, 0.25, 1.15], [1, 0.32, 0, 1.2]]) },
+  plum: { name: 'plum tree', like: 'beech', tint: [1.04, 0.97, 0.94], bloom: [1, 0.92, 1], fruit: 0.19, n: 22, spec: spec(5.8, 2.5, 0.27, L.barkBeech, '#93766c', L.sprayBeech, { lean: 0.1, moss: 0.3 }, [[4, 0.12, 0.72, 0.95], [4, 0.4, 0.58, 1.05], [2, 0.64, 0.3, 1], [1, 0.36, 0, 1.15]], 0.46) },
+  pear: { name: 'pear tree', like: 'beech', tint: [1.02, 1.04, 0.78], bloom: [1.05, 1.16, 1.08], fruit: 0.24, n: 20, spec: spec(7.2, 2.1, 0.29, L.barkOak, '#8d7762', L.sprayBeech, { twist: 0.15, lean: 0.04 }, [[4, 0.08, 0.66, 0.9], [4, 0.3, 0.66, 1], [3, 0.52, 0.5, 0.95], [1, 0.76, 0, 0.95], [1, 0.4, 0, 1.15]], 0.5, 0.95) },
+  hazelnut: { name: 'hazel', like: 'birch', tint: [0.92, 1, 0.86], bloom: [1, 1, 1], fruit: 0.24, n: 20, spec: spec(5, 2.5, 0.22, L.barkBeech, '#a58a68', L.sprayBeech, { clear: 0.2, moss: 0.25, lean: 0.03 }, [[5, 0.14, 0.7, 0.95], [4, 0.42, 0.55, 1], [2, 0.62, 0.25, 1], [1, 0.32, 0, 1.1]], 0.6) },
+  chestnut: { name: 'chestnut', like: 'elder', tint: [1.08, 1.05, 0.88], bloom: [1, 1, 1], fruit: 0.28, n: 22, spec: spec(8.4, 3.3, 0.42, L.barkOak, '#87705a', L.sprayBeech, { moss: 0.5, roots: 6 }, [[5, 0.1, 0.74, 1.25], [5, 0.36, 0.64, 1.35], [3, 0.6, 0.34, 1.35], [1, 0.34, 0, 1.6]], 0.7) },
+  acorn: { name: 'oak', like: 'oak', tint: [0.94, 0.98, 0.9], bloom: [1, 1, 1], fruit: 0.22, n: 24, spec: spec(8.4, 3.7, 0.46, L.barkOak, '#8a6d55', L.sprayOak, { moss: 0.6, roots: 6 }, [[6, 0.1, 0.74, 1.3], [5, 0.36, 0.62, 1.45], [3, 0.6, 0.3, 1.45], [1, 0.32, 0, 1.75]], 0.6) },
+}
+const IDS = Object.keys(TREES)
+/** full: bearing size. bloom: the same tree in flower. young: a sapling, planted at its own scale. */
+export type Age = 'full' | 'bloom' | 'young'
+export interface TreeShape { anchors: P3[]; r: number; h: number }
+interface Level { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; near: number; far: number; n: number }
+interface Grown { shape: TreeShape; levels: Level[]; shade: Level }
+export interface Standing { id: string; age: Age; v: number; x: number; y: number; z: number; s: number; yaw: number; lean: number; seed: number }
+const grown = new Map<string, Grown>(), group = new THREE.Group(), groves = new Map<string, Standing[]>()
+let quality: Quality = 'high', planes: THREE.Plane[] = []
+const eye = new THREE.Vector3(0, 1e6, 0), STRIDE = 8, MAX = 96
+/** The forest shader reads a plant's width from its seed; these five keep the width as built, so fruit hangs where the leaves are. */
+export const seedOf = (k: number) => (Math.abs(Math.round(k)) % 5 + 0.5) / 5.31
+/** Which way a tree with this seed rocks when shaken. */
+export const rock = (seed: number, out: THREE.Vector2) => out.set(Math.cos(seed * 40), Math.sin(seed * 40))
+function level(src: THREE.BufferGeometry, near: number, far: number, lod: number[], shade: boolean): Level {
+  const geo = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]); geo.setIndex(src.index)
+  const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(MAX * STRIDE), STRIDE); buf.setUsage(THREE.DynamicDrawUsage)
+  geo.setAttribute('iPos', new THREE.InterleavedBufferAttribute(buf, 4, 0)); geo.setAttribute('iRot', new THREE.InterleavedBufferAttribute(buf, 4, 4)); geo.instanceCount = 0
+  const mesh = new THREE.Mesh(geo, floraMaterial(lod)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.name = shade ? 'shadow' : 'tree'
+  const l: Level = { mesh, geo, buf, near, far, n: 0 }
+  if (shade) { mesh.castShadow = true; mesh.userData.noReflect = true; mesh.customDepthMaterial = floraMaterial(lod, 0, true); mesh.onBeforeShadow = () => { geo.instanceCount = l.n }; mesh.onAfterShadow = () => { geo.instanceCount = 0 } } else mesh.receiveShadow = true
+  group.add(mesh); return l
+}
+/** The builder reads its kinds from SPEC: lend it ours for one call. */
+function build(kind: Kind, s: Spec, variant: number, fine: boolean) { const own = SPEC[kind]; SPEC[kind] = s; try { return buildTree(kind, variant, fine) } finally { SPEC[kind] = own } }
+/** Small crowns have thin leaf cover: draw the hull behind it inwards so it reads as shade, never as a green ball. */
+function sink(g: THREE.BufferGeometry, by: number) { const P = g.attributes.position.array, N = g.attributes.normal.array, D = g.attributes.aData.array, C = g.attributes.aCol.array; for (let i = 0; i < P.length / 3; i++) if (D[i * 4 + 3] > 5.99) { for (let k = 0; k < 3; k++) P[i * 3 + k] -= N[i * 3 + k] * by; C[i * 4 + 3] *= 0.6 } }
+/** Places for fruit: leaf sprays round the skirt of the crown, well apart, a little proud of the leaves. */
+function hang(g: THREE.BufferGeometry, n: number, h: number): P3[] {
+  const P = g.attributes.position.array, N = g.attributes.normal.array, D = g.attributes.aData.array, all: P3[] = [], out: P3[] = []
+  for (let i = 0; i < P.length / 3; i += 1) { const m = D[i * 4 + 3]; if (m < 4.9 || m > 5.99 || N[i * 3 + 1] > 0.45 || N[i * 3 + 1] < -0.75 || P[i * 3 + 1] > h * 0.86) continue; all.push([P[i * 3] + N[i * 3] * 0.1, P[i * 3 + 1] + N[i * 3 + 1] * 0.1, P[i * 3 + 2] + N[i * 3 + 2] * 0.1]) }
+  for (let gap = 1.5; out.length < n && gap > 0.3; gap *= 0.8) for (let i = 0; i < all.length && out.length < n; i++) { const p = all[(i * 7919) % all.length]; if (out.every(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > gap)) out.push(p) }
+  return out.map(p => [p[0] * K, p[1] * K, p[2] * K])
+}
+function grow(id: string, age: Age, v: number): Grown {
+  if (age === 'bloom' && TREES[id].bloom.every(c => c === 1)) age = 'full' // no showy flowers
+  const key = id + age + v; let g = grown.get(key); if (g) return g
+  const T = TREES[id], fine = quality !== 'low', S = T.spec, bloom = age === 'bloom', base = IDS.indexOf(id) * 2 + v
+  const s: Spec = age === 'young' ? { ...S, h: 3.6, w: 1.15, clear: 0.36, trunk: 0.1, roots: 0, moss: 0.05, sculpt: { ...S.sculpt, rings: [[3, 0.14, 0.6, 0.52], [2, 0.45, 0.4, 0.55], [1, 0.72, 0, 0.5]], len: S.sculpt.len * 0.85, gap: 0.26 } }
+    : bloom ? { ...S, sculpt: { ...S.sculpt, spray: L.sprayCherry, wall: L.wallCherry, len: 0.44, gap: 0.24, hang: 0.3, stand: 0.35 } } : S
+  const t = build(bloom ? 'cherry' : T.like, s, base, fine), far = quality === 'high' ? 1 : quality === 'medium' ? 0.8 : 0.55, a = 26 * far, b = 48 * far, end = 230 * far, w = (f: number) => Math.max(1, f * 0.022)
+  if (!bloom) { if (fine) sink(t.lods[0], 0.2); sink(t.lods[1], 0.12) }
+  const cut = (geo: THREE.BufferGeometry, n: number, f: number, last = false) => level(geo, n, f, [n ? n - w(n) : -1, n, last ? f * 0.82 : f - w(f), f], false)
+  const levels = fine ? [cut(t.lods[0], 0, a), cut(t.lods[1], a, b), cut(t.lods[2], b, end, true)] : [cut(t.lods[1], 0, b), cut(t.lods[2], b, end, true)]
+  g = { shape: { anchors: hang(fine ? t.lods[0] : t.lods[1], T.n, s.h), r: s.trunk * K * 1.2, h: s.h * K }, levels, shade: level(t.shadow, 0, fine ? 60 * far : 32, [-1, 0, 1e5, 2e5], true) }
+  grown.set(key, g); return g
+}
+export const treeShape = (id: string, v = 0): TreeShape => grow(id, 'full', v).shape
+/** How far the camera is from a spot; the camera can be nearer to a branch than the player is. */
+export const eyeDist = (x: number, y: number, z: number) => Math.hypot(x - eye.x, y - eye.y, z - eye.z)
+/** The list of trees one system keeps; fill it, then call replant(). */
+export function grove(name: string): Standing[] { let g = groves.get(name); if (!g) groves.set(name, g = []); return g }
+const pack = (t: Tint, k: number) => { const q = (c: number, j: number) => Math.max(0, Math.min(255, Math.round(c * (1 + 0.07 * Math.sin(k * 9.1 + j)) * 127.5))); return q(t[0], 0) * 65536 + q(t[1], 1) * 256 + q(t[2], 2) }
+function put(l: Level, t: Standing, tint: number) { if (l.n >= MAX) return; const a = l.buf.array as Float32Array, o = l.n++ * STRIDE; a[o] = t.x; a[o + 1] = t.y; a[o + 2] = t.z; a[o + 3] = t.s * K; a[o + 4] = t.yaw; a[o + 5] = tint; a[o + 6] = t.lean; a[o + 7] = t.seed }
+function flush(l: Level, shade: boolean) { l.mesh.visible = l.n > 0; if (!shade) l.geo.instanceCount = l.n; if (!l.n) return; l.buf.clearUpdateRanges(); l.buf.addUpdateRange(0, l.n * STRIDE); l.buf.needsUpdate = true }
+/** Works out afresh which trees are drawn, and at which level. */
+export function replant() {
+  for (const g of grown.values()) { for (const l of g.levels) l.n = 0; g.shade.n = 0 }
+  for (const list of groves.values()) for (const t of list) {
+    const T = TREES[t.id], g = grow(t.id, t.age, t.v), d = Math.hypot(t.x - eye.x, t.y - eye.y, t.z - eye.z), r = T.spec.h * K * t.s * 0.75, tint = pack(t.age === 'bloom' && T.bloom.some(c => c !== 1) ? T.bloom : T.tint, t.x + t.z)
+    if (d < g.shade.far) put(g.shade, t, tint)
+    let out = false; for (let i = 0; i < Math.min(5, planes.length); i++) { const p = planes[i], n = p.normal; if (n.x * t.x + n.y * (t.y + r) + n.z * t.z + p.constant < -r * 1.3 - 0.8 - d * 0.03) { out = true; break } }
+    if (!out) for (const l of g.levels) if (d > l.near * 0.9 - 1.5 && d < l.far + 0.8) put(l, t, tint)
+  }
+  for (const g of grown.values()) { for (const l of g.levels) flush(l, false); flush(g.shade, true) }
+}
+/** Grows every wild shape while the loading screen is up. */
+export async function setupOrchard(ctx: Ctx) {
+  quality = ctx.quality; group.name = 'gather:orchard'; ctx.spaces.world.scene.add(group)
+  for (const id of IDS) for (let v = 0; v < 2; v++) { grow(id, 'full', v); await new Promise(r => setTimeout(r)) }
+  // The ones the garden grows, ready in every age, so nothing stalls on the morning they flower.
+  for (const id of ['apple', 'plum', 'pear', 'hazelnut', 'acorn']) for (let v = 0; v < 2; v++) for (const age of ['young', 'bloom'] as const) { grow(id, age, v); await new Promise(r => setTimeout(r)) }
+  onCull((p, e) => { planes = p; eye.copy(e); replant() })
+}
+const dir = new THREE.Vector2()
+/** Where the shader puts a tree, for hanging fruit on it. */
+export function treeMatrix(t: Standing, out: THREE.Matrix4): THREE.Matrix4 {
+  out.makeRotationY(t.yaw); const e = out.elements; rock(t.seed, dir); for (let i = 0; i < 11; i++) e[i] *= t.s
+  e[4] = t.lean * t.s * dir.x; e[6] = t.lean * t.s * dir.y; e[12] = t.x; e[13] = t.y; e[14] = t.z; return out
+}

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
+import { lazyIcon } from '../../ui/journal.ts'
 import { uiIcon } from '../../ui/icons.ts'
 import { S, h, wear } from '../state.ts'
 import { weave } from '../kit.ts'
@@ -103,8 +104,8 @@ export function openBench(ctx: Ctx) {
     queue.length = 0
     phase = 'choose'; benchTest.phase = phase; pips.replaceChildren(); st.lean = 0; const p = shown(), have = pick.stones.length > 0, metal = METAL_INFO[pick.metal], gotMetal = inv.count(metal.item) > 0
     st.show(p); caption(have ? nameOf(p) : 'Nothing yet', have ? descOf({ ...p, quality: 1 }).replace(/^Fine /, '').replace(/^./, c => c.toUpperCase()) : 'It would look something like this, with a stone in it.')
-    const gems = h('div', 'sb-gems'); for (const g of GEMS) { const n = left(g), c = h('button', 'cell'); c.dataset.cat = 'gem'; c.title = GEM_INFO[g].label; const im = h('img'); im.src = ctx.items.icon(g); c.append(im); if (n) c.append(h('span', 'n', String(n))); c.disabled = !n || pick.stones.length > 2; c.onclick = () => { take(g); ctx.audio.play('gem', { pitch: 1 + pick.stones.length * 0.12 }); choose() }; gems.append(c) }
-    const sock = h('div', 'sb-sock'); pick.stones.forEach((g, i) => { const b = h('button'), im = h('img'); im.src = ctx.items.icon(g); b.append(im); b.title = GEM_INFO[g].label; b.setAttribute('aria-pressed', String(i === slot)); b.onclick = () => { slot = i; ctx.audio.play('ui-click'); choose() }; sock.append(b) }); if (have) { const b = h('button', 'sb-out', 'Take it out'); b.onclick = () => { out(slot); ctx.audio.play('ui-click'); choose() }; sock.append(b) }; sock.append(h('span', 'soft', have ? pick.stones.length > 1 ? 'The first is the middle one.' : 'Room for two more.' : GEMS.some(g => inv.count(g)) ? 'Choose a stone.' : 'No stones in the bag. The hills have some.'))
+    const gems = h('div', 'sb-gems'); for (const g of GEMS) { const n = left(g), c = h('button', 'cell'); c.dataset.cat = 'gem'; c.title = GEM_INFO[g].label; const im = h('img'); lazyIcon(im, g); c.append(im); if (n) c.append(h('span', 'n', String(n))); c.disabled = !n || pick.stones.length > 2; c.onclick = () => { take(g); ctx.audio.play('gem', { pitch: 1 + pick.stones.length * 0.12 }); choose() }; gems.append(c) }
+    const sock = h('div', 'sb-sock'); pick.stones.forEach((g, i) => { const b = h('button'), im = h('img'); lazyIcon(im, g); b.append(im); b.title = GEM_INFO[g].label; b.setAttribute('aria-pressed', String(i === slot)); b.onclick = () => { slot = i; ctx.audio.play('ui-click'); choose() }; sock.append(b) }); if (have) { const b = h('button', 'sb-out', 'Take it out'); b.onclick = () => { out(slot); ctx.audio.play('ui-click'); choose() }; sock.append(b) }; sock.append(h('span', 'soft', have ? pick.stones.length > 1 ? 'The first is the middle one.' : 'Room for two more.' : GEMS.some(g => inv.count(g)) ? 'Choose a stone.' : 'No stones in the bag. The hills have some.'))
     const stones = h('div'); stones.append(gems, sock)
     const go = h('button', 'btn main', 'Cut the stone'); go.disabled = !have || !gotMetal; go.onclick = () => cut(); benchTest.start = () => go.click()
     const lo = valueOf({ ...p, quality: 0 }), hi = valueOf({ ...p, quality: 2 }), foot = h('div', 'sb-foot'), w = h('div', 'soft', gotMetal ? `Worth ${lo} to ${hi} petals, depending on you.` : `You have no ${metal.item === 'driftwood' ? 'driftwood' : metal.item}.`); foot.append(w, go)

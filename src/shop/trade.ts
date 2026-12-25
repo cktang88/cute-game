@@ -15,6 +15,7 @@ import { now, person, S, h, warm } from './state.ts'
 import { base, score, willing } from './taste.ts'
 import { bubble, hush } from './bubble.ts'
 import { converse, wearIt } from './talk.ts'
+import { lazyIcon } from '../ui/journal.ts'
 import { uiIcon } from '../ui/icons.ts'
 
 export const STALL = { x: 92, z: 95.6 }
@@ -145,7 +146,7 @@ export function tend(ctx: Ctx, sel = -1) {
   aside.on = true; ctx.cam.focus({ position: at(1.05, 1.95, 3.7), target: at(0.72, 0.86, 0.5), fov: 44 })
   const sellable = () => ctx.inventory.all().map(i => i.id).filter(id => { const d = ctx.items.get(id); return d.value > 0 && d.category !== 'furniture' && d.category !== 'keepsake' }).sort((a, b) => +b.startsWith('jw_') - +a.startsWith('jw_') || ctx.items.get(b).value - ctx.items.get(a).value)
   const put = (i: number, id: string) => { if (!ctx.inventory.remove(id)) return; const cur = S.stock[i]; if (cur) ctx.inventory.add(cur.id); S.stock[i] = { id, price: S.prices[id] ?? S.prices[base(id)] ?? fairOf(ctx, id) }; ctx.audio.play('place'); dress(ctx); draw() }
-  const cellFor = (i: number) => { const s = S.stock[i], ok = open(i), c = h('button', 'cell' + (i === slot ? ' on' : '') + (s ? '' : ' empty') + (ok ? '' : ' locked')); c.disabled = !ok; if (s) { const d = ctx.items.get(s.id), im = h('img'); im.src = ctx.items.icon(s.id); c.dataset.cat = d.category; c.title = d.name; c.append(im, h('span', 'n', String(s.price))) } else c.setAttribute('aria-label', ok ? 'Empty place' : 'Not built yet'); c.onclick = () => { slot = i; ctx.audio.play('ui-click'); draw() }; return c }
+  const cellFor = (i: number) => { const s = S.stock[i], ok = open(i), c = h('button', 'cell' + (i === slot ? ' on' : '') + (s ? '' : ' empty') + (ok ? '' : ' locked')); c.disabled = !ok; if (s) { const d = ctx.items.get(s.id), im = h('img'); lazyIcon(im, s.id); c.dataset.cat = d.category; c.title = d.name; c.append(im, h('span', 'n', String(s.price))) } else c.setAttribute('aria-label', ok ? 'Empty place' : 'Not built yet'); c.onclick = () => { slot = i; ctx.audio.play('ui-click'); draw() }; return c }
   function draw() {
     const rows = [[10, 11, 12, 13], [6, 7, 5, 8, 9], [0, 1, 2, 3, 4]].map(r => r.filter(open)).filter(r => r.length), sl = h('div', 'col'); for (const r of rows) { const e = h('div', 'slots'); e.style.gridTemplateColumns = `repeat(${Math.max(5, r.length)}, 1fr)`; r.forEach((i, k) => { const c = cellFor(i); if (r.length < 5) c.style.gridColumn = String(k + 1 + Math.floor((5 - r.length) / 2)); e.append(c) }); sl.append(e) }
     root.replaceChildren(sl); const s = S.stock[slot]
@@ -156,7 +157,7 @@ export function tend(ctx: Ctx, sel = -1) {
       const off = h('button', 'btn small', 'Take it back'); off.onclick = () => { ctx.inventory.add(s.id); S.stock[slot] = null; ctx.audio.play('ui-close'); dress(ctx); draw() }; root.append(off)
     } else {
       const ids = sellable(); root.append(h('div', 'h2', ids.length ? 'What goes here?' : 'Nothing in the bag to sell')); if (!ids.length) root.append(h('p', 'soft', 'Fruit, flowers, stones, jewelry. Most things find somebody.'))
-      const g = h('div', 'grid'); for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'), n = ctx.inventory.count(id); c.dataset.cat = d.category; im.src = ctx.items.icon(id); c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => put(slot, id); g.append(c) } root.append(g)
+      const g = h('div', 'grid'); for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'), n = ctx.inventory.count(id); c.dataset.cat = d.category; lazyIcon(im, id); c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => put(slot, id); g.append(c) } root.append(g)
     }
     const foot = h('div', 'col'); root.append(h('div', 'striker'), foot)
     const nm = h('input', 'field'); nm.placeholder = 'Name of the stall'; nm.maxLength = 28; nm.value = S.shopName; nm.oninput = () => { S.shopName = nm.value }; nm.onkeydown = e => e.stopPropagation(); foot.append(nm)

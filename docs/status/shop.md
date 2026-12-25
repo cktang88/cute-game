@@ -15,6 +15,19 @@
 No keeper frame; the night stall and the lotus pendant on the bench came nearest. Automatic fails still open: weak foreground (paving) by the stall, simple shapes in the back-shelf jars and drawers, repeated moss slabs, clipped "Read the notice board" prompt, speckled fur edges.
 Set-up takes about 500 ms here on the software renderer (was 930); the budget is 400. Two thirds of it is painting material textures.
 **Triangles** (`tools/cost.mjs`, village spot): furniture 31k at low, shadows of the whole village 124k to 59k. Groups are named `shop:*`; `src/shop/cost.ts` swaps true shadows for blocks past 22 m and hides everything past 90 m. Standing at the counter the stall is 97k low, 111k high. `shop:villager` (77k low, 199k high) is bodies from the critter stream.
+## Writing, three hostile reviews (whole script, beside real quoted lines from Frog and Toad, Moomin, Night in the Woods or Spiritfarer)
+| | r1 | r2 | r3 |
+|---|---|---|---|
+| voices | 7 | 7 | 7 |
+| humour | 7.5 | 7.5 | 7.5 |
+| the long stories | 8 | 8 | 8 |
+| player replies | 5.5 | 6.5 | 7 |
+| notice board | 8 | 7 | 6.5 |
+| free of AI habits | 4.5 | 6 | 5.5 |
+
+**Not passed** (8 needed everywhere). Changed: contractions and italics set per person, morals cut from story endings, practical replies, eleven plain or cross talks, talks retired once their story moves on, ten notices rewritten as errands. The last batch (named faults, notices) came after r3 and has not been judged. Still open: Osric, Barnaby and Isolde sound alike; too many speeches end on a joke.
+**Rules for more lines:** stop on the fact; one joke type per person; no feelings said aloud; no "thing with feelings" jokes.
+
 **Next, in the shop:** jade that glows, crisper gold, resculpted shelf clutter, props in paws.
 
 ## For other streams
