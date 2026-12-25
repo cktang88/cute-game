@@ -128,7 +128,7 @@ float gH, gR, gMo; vec3 gEm;`)
     float bu = floor(vM.y*6.5 + xn(vec3(vM.x*1.4, vM.y*2., 8.))*1.6 + floor(vM.x*1.55)*.37), sd = xh(vec3(bu, floor(vM.x*1.55), 4.)), g = xn(vec3(vM.x*2.6 + sd*9., vM.y*62. + vM.x*(sd-.5)*9., 2.)), g2 = xn(vec3(vM.x*.8,vM.y*9.,5.)); c *= .80 + .32*sd; c = mix(c, vec3(dot(c, vec3(.34,.5,.16)))*vec3(1.02,1.,.92), .5*smoothstep(.42,.72,xf(p*.7+7.))); c *= mix(.92,.62+.55*g,det)*(.78+.42*g2); c = mix(c, c*vec3(1.12,.92,.66), smoothstep(.45,.75,xf(p*.9))*.5); gH = (g*.02 + g2*.02)*det; }
   // moss: settles on what faces up, creeps along damp noise
   gMo = mossAt(p, det);
-  if (gMo > 0.) { float mf = xn(p*26.), mg = xf(p*3.4+2.); float tf = mix(.5, tuft(p), det); vec3 mc = mix(vec3(.030,.066,.014), vec3(.25,.33,.050), clamp((tf-.5)*1.7 + .12 + mg*.62 + .12*mf, 0., 1.)); c = mix(c, mc, gMo*.94); gR = mix(gR,1.,gMo); c *= 1.-.35*smoothstep(0.,.35,gMo)*(1.-smoothstep(.35,.9,gMo)); gH += gMo*(.022 + .005*mf*det + .02*mg); gEm *= 1.-gMo; }
+  if (gMo > 0.) { float mf = xn(p*26.), mg = xf(p*3.4+2.); float tf = mix(.5, tuft(p), det); vec3 mc = mix(vec3(.030,.066,.014), vec3(.175,.255,.055), clamp((tf-.5)*1.7 + .12 + mg*.62 + .12*mf, 0., 1.)); c = mix(c, mc, gMo*.94); gR = mix(gR,1.,gMo); c *= 1.-.35*smoothstep(0.,.35,gMo)*(1.-smoothstep(.35,.9,gMo)); gH += gMo*(.022 + .005*mf*det + .02*mg); gEm *= 1.-gMo; }
   float em = vMt.w >= 0. ? vMt.w : -vMt.w*smoothstep(.1,.55,uNight + uGolden*.25);
   gEm = (id > 6.5 && id < 7.5) || id > 11.5 ? gEm : id > 7.5 && id < 8.5 ? gEm*em : c*em;
   diffuseColor.rgb = c;

@@ -41,7 +41,8 @@ export function quoins(b: Batch, x: number, z: number, y0: number, h: number, sx
 export interface WinO { arch?: boolean; round?: boolean; frame?: string; shutter?: string; flowers?: string; cols?: number; rows?: number; stone?: boolean; seed?: number }
 /** Window centred on x with sill at y. Glass glows at night. */
 export function win(p: Place, x: number, y: number, w: number, h: number, o: WinO = {}) {
-  const b = p.b, fr = o.frame ?? '#efe6d2', s = o.seed ?? b.r() * 9
+  const b = p.b, fr = o.frame ?? '#efe6d2'; let s = o.seed ?? b.r() * 9
+  if (w > 1.3) while (s * 7.31 % 1 < .25) s += .02 // a small window may be dark at night (material.ts, under .18); a room this big has somebody in it
   b.push(x, y, 0)
   if (o.round) {
     const R = w / 2; b.push(0, R, .03)
