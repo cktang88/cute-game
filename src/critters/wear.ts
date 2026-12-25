@@ -57,8 +57,8 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces) {
   if (l.scarf) {
     const [c1, c2] = (SCARF[l.scarf] ?? SCARF[/^#/.test(l.scarf) ? '' : 'rust'] ?? [l.scarf, l.scarf]).map(C), stripe = (q: number) => Math.sin(q * 62) > 0.25 ? c2 : c1, n = 56, m = 14
     for (const [y0, tip, R, H, tw] of [[0.578, -0.2, 0.026, 0.036, 0], [0.603, -0.1, 0.022, 0.03, 1.4]] as const) {
-      const base = ring([0, y0, 0.004], [1, tw ? 0.05 : -0.04, 0], [0, tip, 0.98], n, fluff * 0.55 + R * 0.72)
-      const rows = base.map((p, i) => { const a = i / n * Math.PI * 2, o = V(Math.sin(a), 0, Math.cos(a)), f = 1 + 0.14 * Math.sin(a * 5 + tw) + 0.08 * Math.sin(a * 11 + tw * 2); return Array.from({ length: m }, (_, j) => { const q = j / m * Math.PI * 2, fold = 1 + 0.12 * Math.cos(q * 3 + a * 2); return p.clone().addScaledVector(o, Math.cos(q) * R * f * fold).add(V(0, Math.sin(q) * H * f * fold, 0)) }) })
+      const base = ring([0, y0, 0.004], [1, tw ? 0.05 : -0.04, 0], [0, tip, 0.98], n, fluff * 0.3 + R * 0.6)
+      const rows = base.map((p, i) => { const a = i / n * Math.PI * 2, o = V(Math.sin(a), 0, Math.cos(a)), f = 1 + 0.14 * Math.sin(a * 5 + tw) + 0.08 * Math.sin(a * 11 + tw * 2); p.y -= 0.02 * Math.max(0, Math.cos(a - 0.35)) ** 2; return Array.from({ length: m }, (_, j) => { const q = j / m * Math.PI * 2, fold = 1 + 0.12 * Math.cos(q * 3 + a * 2); return p.clone().addScaledVector(o, Math.cos(q) * R * f * fold).add(V(0, Math.sin(q) * H * f * fold, 0)) }) })
       P.add(loft(rows, true, true), (x, _y, z) => stripe(Math.atan2(x, z) * 0.16), neck, 0.95, 1, 95)
     }
     const kn = t.exit([0, 0.56, 0.01], [0.42, -0.06, 0.9]), kx = kn[0], kz = kn[2] + fluff * 0.55 + 0.026
@@ -109,7 +109,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces) {
     }
   }
   if (l.hat) {
-    const kind = pick(WARDROBE.hat, l.hat), hc = d.hc, k = d.id === 'frog' ? 0.78 : d.id === 'deer' ? 0.72 : d.id === 'bunny' ? 0.9 : d.id === 'hedgehog' ? 1.3 : 1.18, top = b.field.exit(hc, [0, 1, 0])[1] + (d.id === 'hedgehog' ? 0.012 : l.hat === 'flowers' ? 0.002 : -0.014), o = V(0, top, -0.022), pitch = -0.16
+    const kind = pick(WARDROBE.hat, l.hat), hc = d.hc, k = d.id === 'frog' ? 0.78 : d.id === 'deer' ? 0.72 : d.id === 'bunny' ? 0.9 : d.id === 'hedgehog' ? 1.3 : 1.18, top = b.field.exit(hc, [0, 1, 0])[1] + (d.id === 'hedgehog' ? 0.012 : l.hat === 'flowers' ? -0.01 : -0.014), o = V(0, top, -0.022), pitch = -0.16
     const put = (g: THREE.BufferGeometry, c: Parameters<Pieces['add']>[1], rough = 0.95, weave = 0, uvs = 60, rz = 0) => { g.scale(k, k, k); g.rotateZ(rz); g.rotateX(pitch); g.translate(o.x, o.y, o.z); P.add(g, c, B.head, rough, weave, uvs) }
     const sag = (r: number) => -r * r * 1.15
     if (kind === 'felt' || kind === 'straw') {

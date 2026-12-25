@@ -81,7 +81,7 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
         #else
           vH = 0.; transformed += objectNormal * len * mix(.55, -.04, step(.5, uShells));
         #endif
-        { vec3 ck = vec3(abs(position.x), position.yz) - uCheek; float a = aMask.a * uSmile * exp(-dot(ck, ck) / .0022); transformed += (objectNormal * .013 + vec3(0., .016, 0.)) * a; }`)
+        { vec3 ck = vec3(abs(position.x), position.yz) - uCheek; float a = aMask.a * uSmile * exp(-dot(ck, ck) / .0022); transformed += (objectNormal * .02 + vec3(0., .022, 0.)) * a; }`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (shells ? '#define SHELLS\n' : '') + FRAG)
       .replace('#include <color_fragment>', /* glsl */`
         vec4 nz = texture(uStrand, vP * uDens * .11);
@@ -104,7 +104,7 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
           fc *= .86 + .28 * st.g; fc *= .93 + .28 * (nz.b - .5) + .07;
           float ao = uShells > .5 ? mix(.62, 1.06, smoothstep(0., .7, vH)) : .92; ao = mix(1., ao, smoothstep(.002, .012, vLen));
           fc *= mix(ao, 1., .25 * lum); fc *= mix(1., .92 + .12 * lockL, smoothstep(.006, .02, vLen)); fc *= mix(1., (.88 + .18 * lockL) * (.93 + .12 * tuft), far); fc = mix(fc, fc * 1.3 + vec3(.05, .036, .02), far * tuft * lockL * vH * .8); fc = mix(fc, fc * 1.16 + vec3(.034, .028, .022), smoothstep(.35, .95, vH));
-          fc *= 1. - .5 * uWet;
+          fc *= 1. - .17 * smoothstep(.45, .95, lum) * (1.5 - st.g); fc *= 1. - .5 * uWet;
           fc += vec3(.030, .022, .018) * smoothstep(.12, .02, lum); // dark coats still have form
         } else { float mot = texture(uStrand, vP * 3.1).b, wart = texture(uStrand, vP * 2.2).r; fc *= mix(.74 + .5 * mot, 1., vMask.r * .85); float sp = smoothstep(.57, .6, mot) * (1. - vMask.r) * (1. - .6 * vMask.a); fc = mix(fc, fc * vec3(.5, .56, .5), sp * .8); fc = mix(fc, fc * 1.35, smoothstep(.5, .56, mot) * (1. - sp) * (1. - vMask.r) * .35); fc = mix(fc, fc * vec3(1.12, 1.05, .8), texture(uStrand, vP * 1.3).a * .7 * (1. - vMask.r)); fc *= .94 + .16 * smoothstep(.5, .9, wart); }
         diffuseColor.rgb = fc;`)
@@ -127,6 +127,6 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
           outgoingLight += (diffuseColor.rgb * .95 + .09) * rim * k * (amb * 1.5 + key * back * .2); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur11-' + shells
+  m.customProgramCacheKey = () => 'critter-fur12-' + shells
   return m
 }

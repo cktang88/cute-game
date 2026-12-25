@@ -176,8 +176,8 @@ function cover(b: Body, P: Pieces, base: THREE.Color, belly: THREE.Color, accent
     } else {
       if (/foot|shin/.test(bone)) continue
       const disc = head ? Math.hypot((az - 0.5) / 1.02, e + 0.05) : 9; if (disc < 0.66) continue
-      const wing = /fore|hand|arm/.test(bone), tail = bone.startsWith('tail'); if (r() > (wing ? 0.75 : 0.6)) continue
-      const m0 = mk.getX(i), L = (wing ? 0.075 : tail ? 0.09 : head ? 0.034 : m0 > 0.5 ? 0.042 : 0.05) * (0.85 + r() * 0.3), W = L * (wing || tail ? 0.24 : m0 > 0.5 ? 0.27 : 0.34), a0 = mk.getY(i), v = 0.82 + r() * 0.36
+      const wing = /fore|hand|arm/.test(bone), tail = bone.startsWith('tail'); if (r() > (wing || !head ? 0.85 : 0.65)) continue
+      const m0 = mk.getX(i), L = (wing ? 0.075 : tail ? 0.09 : head ? 0.034 : m0 > 0.5 ? 0.042 : 0.05) * (0.85 + r() * 0.3), W = L * (wing || tail ? 0.24 : m0 > 0.5 ? 0.33 : 0.36), a0 = mk.getY(i), v = 0.82 + r() * 0.36
       const c0 = lerpC(lerpC(base, belly, m0), accent, a0).multiplyScalar(v), tip = m0 > 0.5 ? (r() < 0.3 ? lerpC(accent, belly, 0.55) : belly.clone().multiplyScalar(1.08)) : (r() < 0.22 ? lerpC(base, belly, 0.75) : lerpC(base, accent, 0.55))
       for (let k = 0; k < 4; k++) for (const s of [-1, 0, 1]) {
         const t = k / 3, lift = 0.004 + (wing ? 0.012 : 0.016) * Math.sin(t * 1.9) + (s === 0 ? 0.004 : 0), w = W * lob[k] * s; q.set(x, y, z).addScaledVector(C, L * (t - 0.25) + (s && k === 3 ? -L * 0.12 : 0)).addScaledVector(N, lift).addScaledVector(S, w)
