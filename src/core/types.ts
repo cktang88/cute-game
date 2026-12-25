@@ -68,7 +68,7 @@ export interface PlayerApi {
   /** warm gusts left in this glide (run, in the air) */ readonly gusts?: number
   teleport(x: number, z: number, yaw?: number): void
   /** Plays a one-shot body animation. Resolves at its contact moment (when the fruit leaves the branch, the soil turns). */
-  act(kind: 'pick' | 'pluck' | 'dig' | 'water' | 'shake' | 'mine' | 'place' | 'eat' | 'wave' | 'cheer' | 'craft' | 'strike' | 'push' | 'pull' | 'crank', at?: THREE.Vector3): Promise<void>
+  act(kind: 'pick' | 'pluck' | 'dig' | 'water' | 'shake' | 'mine' | 'place' | 'eat' | 'wave' | 'cheer' | 'craft' | 'strike' | 'push' | 'pull' | 'crank' | /** the umbrella opens and takes them up out of the picture, 0.95 s; resolves when the feet are off the ground */ 'lift' | /** down the last metre and a half under it; resolves on touching the ground */ 'land', at?: THREE.Vector3): Promise<void>
   /** Sits down on `at` facing `yaw`: walks round to the front, turns its back to the seat and lowers itself. From further than 3 m it is simply there. */
   sit(at: THREE.Vector3, yaw: number): void
   /** Something has hold of the player: a basket, a swing, a boat. Until it lets go (null) it alone says where they are, every frame; walking, falling and bumping are off.
