@@ -12,11 +12,16 @@ float fnoise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
 /** Interleaved gradient noise: the dither used for LOD crossfades. */
 export const IGN = 'float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056,.00583715)))); }'
 
+/** How open a crown is at a point: 0 where it would hide the player or fill the lens, 1 where it is whole. Leaves and the fruit among them both follow it. */
+export const GAP_GLSL = /* glsl */`
+float crownGap(vec3 w, vec3 eye, vec3 player){ vec3 pd = player+vec3(0.,.55,0.)-eye; float pl = dot(pd,pd), t = dot(w-eye,pd)/max(pl,.01), g = smoothstep(.6, 2.8, distance(eye,w));
+  return pl < 200. && t > 0. && t < .95 ? g*smoothstep(.75, 1.9, distance(w,eye+pd*t)) : g; }`
+
 const VERT = /* glsl */`
 attribute vec4 iPos; attribute vec4 iRot; attribute vec4 aCol; attribute vec2 aUv; attribute vec3 aCorner; attribute vec4 aData;
 uniform vec3 uEye; uniform vec4 uPlayer; uniform vec4 uLod; uniform float uBend; uniform vec2 uBody; uniform vec3 uSunDir;
 varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp, vOp; varying vec4 vOpen;
-${WIND_GLSL}${TRAMPLE_GLSL}
+${WIND_GLSL}${TRAMPLE_GLSL}${GAP_GLSL}
 vec3 unpackTint(float f){ return vec3(floor(f/65536.), mod(floor(f/256.),256.), mod(f,256.))/127.5; }
 vec3 rotY(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, c*p.z-s*p.x); }
 // 1 where something would stand between the camera and the player, or right in front of the lens: q is a point, r its half width.
@@ -52,7 +57,10 @@ vec3 plantPos(){
   // Whoever walked here pushed it over; it leans as an arc and keeps its length.
   if (uBend > 0. && lp.y > 0.) { vec4 tr = trampleAt(iPos.xz); vec2 a = tr.xy*uBend*1.25; if (dot(a,a) > 1e-4) { vec3 o = arcBend(a, lp.y, max(s*.9,.35)); w += vec3(o.x, o.y-lp.y, o.z); } }
 #ifndef FLORA_DEPTH
-  if (leafy) { vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-uEye; float pl = dot(pd,pd), t = dot(w-uEye,pd)/max(pl,.01); grow *= aCorner.z == 1. ? smoothstep(.7, 1.7, distance(uEye,w))*(.45+.55*smoothstep(1.9, 3.2, distance(uEye,w))) : smoothstep(.6, 2.8, distance(uEye,w)); if (pl < 200. && t > 0. && t < .95) grow *= smoothstep(.75, 1.9, distance(w,uEye+pd*t)); }
+  if (leafy) { float e = distance(uEye,w), g = crownGap(w, uEye, uPlayer.xyz); if (aCorner.z == 1. && e < 3.2) g = min(g, smoothstep(.7, 1.7, e)*(.45+.55*smoothstep(1.9, 3.2, e)));
+    // The crown thins to scattered sprays and never to bare limbs; only the lens and the player's own outline stay clear.
+    vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-uEye; float t = clamp(dot(w-uEye,pd)/max(dot(pd,pd),.01),0.,1.), some = step(.62, fract(dot(position, vec3(7.13,3.77,11.9))))*.62*smoothstep(.5,1.3,e)*smoothstep(.35,.75,distance(w,uEye+pd*t));
+    grow *= max(g, some); }
 #endif
   if (leafy && aCorner.z == 1.) w += (vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*aCorner.x + vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*aCorner.y)*s*grow;
   else if (leafy) w += rotY(aCorner*vec3(.86+.28*gd,1.,.86+.28*gd), iRot.x)*s*grow;
@@ -116,7 +124,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
           float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = texture(uLayers, vec3(vUv2, vInfo.x), 2.).g*1.4;
           float mossy, pile = fnoise(vWp*vec3(46.,mode>1.5?46.:17.,46.))*.5+fnoise(vWp*90.+3.)*.3*near; vec3 mt = mode > 1.5 ? mix(triLayer(vWp*1.7, wn, 30.), triLayer(vWp.zxy*.61+.3, wn, 30.), .3+.4*n1) : mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;
           if (mode < 1.5) { float turnN = fnoise(vWp*vec3(.8,.35,.8)+11.), calm = smoothstep(.45,.75,fnoise(vWp*vec3(1.3,.6,1.3)+3.)); vec2 uv2 = vUv2*vec2(.47,.31)+vec2(turnN*.5,.37); vec3 wide = texture(uLayers, vec3(uv2, vInfo.x)).rgb, mean = textureLod(uLayers, vec3(vUv2, vInfo.x), 7.).rgb;
-            float two = smoothstep(.38,.62,turnN); vec3 bk = mix(tx.rgb, wide, two); hgt = mix(hgt, texture(uLayers, vec3(uv2, vInfo.x), 2.).g*1.8, two)*(1.-.5*calm); alb = mix(bk, mean, .2+.45*calm)*vCol.rgb; }
+            float two = smoothstep(.38,.62,turnN); vec3 bk = mix(tx.rgb, wide, two); hgt = mix(hgt, texture(uLayers, vec3(uv2, vInfo.x), 2.).g*1.8, two)*(1.-.5*calm); alb = mix(bk, mean, abs(vInfo.x-24.) < .5 ? .72+.2*calm : .2+.45*calm)*vCol.rgb; }
           if (mode < 1.5 && abs(vInfo.x-24.) < .5) { float rg = fnoise(vWp*vec3(6.,40.,6.)+n1*4.)*.55+fnoise(vWp*vec3(34.,8.,34.))*.45; rg = mix(rg, fnoise(vWp*vec3(24.,5.,24.)), smoothstep(.35,.65,n1)); alb *= mix(1., .82+.36*rg, .4+.6*near); hgt += rg*.9; }
           if (mode > 1.5) { float n3 = fnoise(vWp*.9+7.), strata = fnoise(vec3(vWp.x*.7,vWp.y*4.,vWp.z*.7)); hgt = n2*.5+n1*.5+strata*.4+fnoise(vWp*26.)*.22*near;
             vec3 st = triLayer(vWp*.42, wn, 31.); hgt = hgt*.35 + st.g*1.1; alb = vCol.rgb*mix(vec3(.5,.56,.72),vec3(1.2,1.12,.98),clamp(st.g*1.5-.35+n3*.25-n2*.12,0.,1.)); float li = smoothstep(.66,.74,fnoise(vWp*5.+31.))*smoothstep(.5,.7,n3); alb = mix(alb, vec3(.42,.45,.3), li*.55); 

@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import type { ItemDef } from '../core/types.ts'
 import { at, C, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
-import { gemMat, goldMat, plantMat, plantWindMat } from './materials.ts'
+import { gemMat, goldMat, hanging, plantMat, plantWindMat } from './materials.ts'
 
 const G1 = C('#6fa53c'), G2 = C('#a9cf5a'), DG = C('#3f7a3a'), STEM = C('#7fa648'), BARK = C('#6b4a30'), BARK2 = C('#a07a52')
 const skin: Surf = [0.8, 0.12, 0, 0], leafS: Surf = [0.35, 0.75, 0, 0], pet: Surf = [0.12, 0.95, 0, 0], mat: Surf = [0.1, 0.05, 0, 0]
@@ -369,6 +369,9 @@ export function itemParts(id: string, lod: 0 | 1 | 2 | 3 = 0): Part[] {
   if (s.pos.length) r.push({ geo: s.geometry(), mat: plantMat, wind: plantWindMat }); if (j.pos.length) r.push({ geo: j.geometry(), mat: gemMat })
   r.forEach(p => { p.geo.name = key }); parts.set(key, r); return r
 }
+const hung = new Map<Part[], Part[]>()
+/** An item as it hangs in a tree. */
+export function hungParts(id: string, lod: 0 | 1 | 2 | 3 = 0): Part[] { const p = itemParts(id, lod); let r = hung.get(p); if (!r) hung.set(p, r = p.map(q => ({ geo: q.geo, mat: hanging(q.mat) }))); return r }
 export function buildItem(id: string, lod: 0 | 1 = 0) { const g = new THREE.Group(); for (const p of itemParts(id, lod)) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = true; m.receiveShadow = true; g.add(m) } g.name = id; return g }
 /** Attaches builders to the shared defs, adds cross-breeds and the perfect specimens of anything that can be grown. */
 export function itemDefs(have: ItemDef[]): ItemDef[] {

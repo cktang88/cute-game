@@ -1,6 +1,7 @@
 /** Two materials cover everything that grows or glitters. Per-vertex aSurf picks gloss, translucency, glow and metal. */
 import * as THREE from 'three'
 import { uniforms as U, WIND_GLSL } from '../core/uniforms.ts'
+import { GAP_GLSL } from '../world/flora/material.ts'
 const ENV = /* glsl */`
 uniform vec3 uSunDir, uSunColor, uSkyColor, uGroundColor; uniform float uNight;
 /** A tiny made-up studio: sky, bright horizon, ground, a window and the sun. */
@@ -15,11 +16,11 @@ const wire = (s: any, o: object) => { for (const k of ['uSunDir', 'uSunColor', '
 
 /** Shared by the one rock being struck right now. xyz + reach of each blow, in the rock's own space. */
 export const crack = { uHits: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uCrackGlow: { value: new THREE.Color('#ffffff') }, uHeat: { value: 0 } }
-function organic(o: { wind?: boolean; gold?: boolean; crack?: boolean }) {
+function organic(o: { /** fruit on a tree: goes when the leaves round it make way for the camera */ fade?: boolean; wind?: boolean; gold?: boolean; crack?: boolean }) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: THREE.DoubleSide })
   m.onBeforeCompile = s => {
     wire(s, o.crack ? crack : {})
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aSurf; varying vec4 vSurf; varying vec3 vObj; varying vec3 vWp;\n${o.wind ? WIND_GLSL + '\nuniform vec4 uPlayer;' : ''}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aSurf; varying vec4 vSurf; varying vec3 vObj; varying vec3 vWp;\n${o.wind ? WIND_GLSL : ''}${o.wind || o.fade ? '\nuniform vec4 uPlayer;' : ''}${o.fade ? GAP_GLSL : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vSurf = aSurf; vObj = position; mat4 iMat = mat4(1.0);
       #ifdef USE_INSTANCING
@@ -28,7 +29,8 @@ function organic(o: { wind?: boolean; gold?: boolean; crack?: boolean }) {
       #ifdef USE_BATCHING
         iMat = batchingMatrix;
       #endif
-      vec4 w0 = modelMatrix * iMat * vec4(position, 1.0);
+      ${o.fade ? 'transformed = mix(vec3(0.0, 0.95, 0.0), transformed, smoothstep(0.1, 0.7, crownGap((modelMatrix * iMat * vec4(0.0, 0.5, 0.0, 1.0)).xyz, cameraPosition, uPlayer.xyz)));' : ''}
+      vec4 w0 = modelMatrix * iMat * vec4(transformed, 1.0);
       ${o.wind ? `{ float h = max(w0.y - (modelMatrix * iMat * vec4(0.,0.,0.,1.)).y, 0.0); vec2 wd = windAt(w0.xyz) * h * 0.55;
         vec2 away = w0.xz - uPlayer.xz; float dp = length(away); float push = smoothstep(uPlayer.w + 0.35, 0.1, dp) * step(abs(w0.y - uPlayer.y), 1.6); wd += away / max(dp, 0.05) * push * min(h, 0.5) * 0.5;
         mat3 lin = mat3(modelMatrix * iMat); float sc = dot(lin[0], lin[0]); vec3 dl = transpose(lin) * vec3(wd.x, -length(wd) * 0.25, wd.y) / sc; transformed += dl; }` : ''}
@@ -68,10 +70,13 @@ function organic(o: { wind?: boolean; gold?: boolean; crack?: boolean }) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0,0.72,0.22), 0.06 + gl*0.8); totalEmissiveRadiance += vec3(1.0,0.50,0.07) * (gl*0.8 + sw*0.22) * mix(1.0,0.55,uNight);` : ''}
       }`)
   }
-  m.customProgramCacheKey = () => `mossgather-${!!o.wind}-${!!o.gold}-${!!o.crack}`
+  m.customProgramCacheKey = () => `mossgather-${!!o.fade}-${!!o.wind}-${!!o.gold}-${!!o.crack}`
   return m
 }
 export const plantMat = organic({}), plantWindMat = organic({ wind: true }), goldMat = organic({ gold: true }), crackMat = organic({ crack: true })
+const onTree = new Map<THREE.Material, THREE.Material>([[plantMat, organic({ fade: true })], [goldMat, organic({ fade: true, gold: true })]])
+/** The same material for something that hangs in a tree. */
+export const hanging = (m: THREE.Material) => onTree.get(m) ?? m
 
 /** Gems. aSurf = kind (0 facet, 1 amber, 2 moonstone, 3 opal), depth, sparkle, facet seed. Opaque, so no sorting trouble. */
 export const gemMat = new THREE.ShaderMaterial({

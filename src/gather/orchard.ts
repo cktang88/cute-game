@@ -15,7 +15,7 @@ type Tint = [number, number, number]
 const K = 0.62
 interface Fruiter { name: string; like: Kind; tint: Tint; bloom: Tint; fruit: number; n: number; spec: Spec }
 const spec = (h: number, w: number, trunk: number, bark: number, col: string, spray: number, o: Partial<Spec>, rings: Spec['sculpt']['rings'], len = 0.52, q = 0.82): Spec =>
-  ({ h, w, clear: 0.27, trunk, bark, barkCol: hex(col), moss: 0.4, roots: 5, lean: 0.07, twist: 0.35, ...o, sculpt: { rings, q, spray, len, gap: 0.215, hang: 0.5, stand: 0.5 } })
+  ({ h, w, clear: 0.27, trunk, bark, barkCol: hex(col), moss: 0.4, roots: 5, lean: 0.07, twist: 0.35, twigs: true, ...o, sculpt: { rings, q, spray, len, gap: 0.215, hang: 0.5, stand: 0.5 } })
 export const TREES: Record<string, Fruiter> = {
   apple: { name: 'apple tree', like: 'oak', tint: [1.05, 1.04, 0.86], bloom: [1.02, 1.08, 1.1], fruit: 0.215, n: 20, spec: spec(6, 2.7, 0.32, L.barkOak, '#94785f', L.sprayBeech, { twist: 0.5, lean: 0.12 }, [[5, 0.1, 0.72, 0.95], [4, 0.36, 0.6, 1.1], [2, 0.6, 0.25, 1.15], [1, 0.32, 0, 1.2]]) },
   plum: { name: 'plum tree', like: 'beech', tint: [1.04, 0.97, 0.94], bloom: [1, 0.92, 1], fruit: 0.19, n: 22, spec: spec(5.8, 2.5, 0.27, L.barkBeech, '#93766c', L.sprayBeech, { lean: 0.1, moss: 0.3 }, [[4, 0.12, 0.72, 0.95], [4, 0.4, 0.58, 1.05], [2, 0.64, 0.3, 1], [1, 0.36, 0, 1.15]], 0.46) },

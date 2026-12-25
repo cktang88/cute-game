@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { at, C, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
 import { plantMat, plantWindMat, goldMat } from './materials.ts'
 import { TREES, treeShape } from './orchard.ts'
-import { baseId, CROSSES, isPerfect, itemParts, type Part } from './models.ts'
+import { baseId, CROSSES, hungParts, isPerfect, itemParts, type Part } from './models.ts'
 const leafS: Surf = [0.3, 0.8, 0, 0], bark: Surf = [0.08, 0, 0, 0], pet: Surf = [0.1, 0.95, 0, 0]
 const G1 = C('#5f9a3a'), G2 = C('#a6cf52'), DG = C('#35703a')
 const part = (s: Sculpt): Part[] => [{ geo: s.geometry(), mat: plantMat, wind: plantWindMat }]
@@ -62,7 +62,7 @@ export function stageModel(id: string, stage: number, variant = 0, far: 0 | 1 | 
   const b = baseId(id), k = kindOf(id), g = growOf(id)!, s = new Sculpt([0.62, 0.24, 0.07][far]), I = new THREE.Matrix4(); out = []; const def = b
   const small = g.form === 'berry' || g.form === 'stake' || g.form === 'tree', put = (item: string, m: THREE.Matrix4) => out!.push({ parts: itemParts(item, Math.min(3, (small ? 2 : 1) + far) as 1), m }), tint = (h: string) => C(h), v = (i: number) => hash1(variant * 19 + i)
   const pal = ({ daisy: '#fdf6e4', poppy: '#ee4a26', lavender: '#8f7bd8', foxglove: '#d873b2', bluebell: '#6d7ae6', sunflower: '#ffc42e', moonbell: '#c9dcff' } as Record<string, string>)[k]
-  if (g.form === 'tree') { if (stage === 0) sprout(s, 1.7, 3); else if (stage === 4) treeShape(k, variant % 2).anchors.forEach((a, i) => put(id, at(a[0], a[1] - g.size, a[2], 0, i, 0, g.size))) } // the tree itself stands in orchard.ts
+  if (g.form === 'tree') { if (stage === 0) sprout(s, 1.7, 3); else if (stage === 4) treeShape(k, variant % 2).anchors.forEach((a, i) => out!.push({ parts: hungParts(id, Math.min(3, 2 + far) as 2), m: at(a[0], a[1] - g.size, a[2], 0, i, 0, g.size) })) } // the tree itself stands in orchard.ts
   else if (stage === 0) { if (g.form === 'mushroom') { for (let i = 0; i < 9; i++) s.ball(0.022 + v(i) * 0.016, (_u, q) => mix(C('#cdbfa4'), C('#fff8ea'), q), { nu: 8, nv: 6, m: at((v(i + 3) - 0.5) * 0.3, 0.012, (v(i + 7) - 0.5) * 0.3, 0, 0, 0, [1, 1.2, 1]) }) } else sprout(s, 0.9 + v(1) * 0.3) }
   else switch (g.form) {
     case 'flower': {

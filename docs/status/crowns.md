@@ -11,7 +11,8 @@ New technique, live on `main` for all eight kinds. **It has not passed the judge
 - `blossom.ts`: real flowers (five cupped notched petals, dark throat, stamens) within about 3 m of the camera, on cherries and on fruit trees in bloom. One pool follows the camera; the cards shrink where the flowers swell. A new kind of flowering tree adds itself to `bearers`.
 - `trees.ts`: `SPEC` is the place to change a tree's shape. Two shapes per kind, each with a near and a middle level. The third level in `buildTree().lods` is only for gather's orchard.
 - `impostor.ts`: beyond about 45 m every tree is one card. At start each shape is photographed from eight sides and from above into an atlas that stores leaf tone, normal and openness, not colour, so cards are lit by the same shader as real trees. All far trees are one draw call (`flora:treesfar`).
-- Leaves between the camera and the player open like a curtain.
+- Leaves between the camera and the player open like a curtain (`crownGap` in `material.ts`). About a third of the sprays stay at reduced size, so a crown thins but is never bare. Fruit in trees follows the same rule (`hanging` in `gather/materials.ts`); picking does not depend on it.
+- Cherries and fruit trees (`twigs` in `SPEC`) end their limbs in forking twigs with leaves on the tips (`sprig` in `trees.ts`).
 
 ## Judge (fresh hostile judge each round)
 | Round | Subject | Beauty | Appeal | Craft | Taste | Style | Crown | Trunk |
@@ -43,10 +44,10 @@ Trees only, all passes, shadows included, summed from `tools/cost.mjs`. The card
 | low, before | 167k | 116k | 160k | 44k | 107k | 116k | - | - |
 | low, now | 5k | 9k | 61k | 1k | 43k | 14k | - | - |
 | high, before | 452k | - | 489k | - | 292k | 273k | 543k | 252k |
-| high, now | 113k | - | 257k | - | - | - | 303k | 195k |
+| high, now | 117k | - | 253k | - | - | - | 304k | 195k |
 
 The camera is not in quite the same place on every run, so home and Blossom vary between measurements.
-Flora and trees together in Hushwood: 1.17M of the shared 1.4M on high, 174k of 350k on low.
+Flora and trees together in Hushwood: **1.42M on high, over the shared 1.4M**, at tp [-126,34,2.6]; 190k of 350k on low. Trees are 253k of the 1.42M and did not grow since the last measurement; grass and flowers did.
 Real flowers, standing right at a cherry: 47k to 171k triangles on high, 21k to 50k on low, nothing further away.
 Atlas memory, calculated: about 100 MB on high, 25 MB on medium and low, mipmaps included. All kinds use the 128 px size there, not only the round ones.
 Setup: trees are grown in a worker (`grove.ts`, `trees.worker.ts`), so that work is off the main thread. The setup step still took 0.87 s here, waiting for the worker and the painted textures included, against 1.18 s before; the 0.5 s target is **not met** by the clock. The photographs take 0.1 to 0.15 s of it on software rendering.
@@ -56,6 +57,7 @@ Setup: trees are grown in a worker (`grove.ts`, `trees.worker.ts`), so that work
 - An 8-frame walk through the switch (oak, morning light) on medium and on low, final state: the crown keeps its shape and size, leaves get a little sharper, no dots. On high only before the last change to the middle level. Not checked for other kinds or for turning on the spot.
 - Roots of two apples, two plums and a cherry from 2.5 to 4 m, on flat ground and on a steep slope, on high; an apple and a cherry on low. The rest of the forest gets the same roots but was not looked at one by one.
 - Seven steps towards a cherry on high: the flowers swell in with no jump. Blooming apple and plum seen once each. Not checked at night or on medium.
+- Tree between camera and player, from four sides at 10:00 on high: an apple, a plum, a pear and a cherry; apple and cherry on low. `tools/gathertest.mjs`: all 28 checks pass. Not checked: medium, night, and trees in the player's own garden.
 - Not checked: the path without a worker, and how leaves shrink before a moving camera.
 
 ## Missing, most important first
@@ -63,7 +65,7 @@ Setup: trees are grown in a worker (`grove.ts`, `trees.worker.ts`), so that work
 2. Three clear steps of value from one light direction in every crown; a moon side at night is still not visible to the judge.
 3. Blossom beyond 3 m is still cards and reads as round shapes at 4 to 8 m.
 4. Larger, crisper leaves on lit edges and quiet shade inside.
-5. Thickness in the moss, visible bare soil at the roots (there is grass, no soil), blunt limb ends inside open cherries, and less burnt-out light on the left cherry at 17:00.
+5. Thickness in the moss, visible bare soil at the roots (there is grass, no soil), and less burnt-out light on the left cherry at 17:00.
 
 ## Changes in files owned by others
 `flora/index.ts` (levels per shape, one shadow set per kind), `flora/scatter.ts` (accepts a set with shadows only, or with its own material), `house/garden.ts` (trees come from `plainTree`, and its shader draws crowns). For the last job: `gather/orchard.ts` (slope in the yaw, reports trees in bloom), `gather/wild.ts` (fruit trees sunk 4 cm instead of 13, ground contact stamped wider), and the tree and flower branches of `flora/material.ts`.
