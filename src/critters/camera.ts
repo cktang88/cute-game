@@ -3,15 +3,17 @@ import * as THREE from 'three'
 import type { CameraApi, Collider, Ctx } from '../core/types.ts'
 import { settings } from '../core/settings.ts'
 import { look } from './input.ts'
-import { env, newFrame, Spring } from './rig.ts'
+import { env, newFrame, social, Spring } from './rig.ts'
 
 export interface Cam extends CameraApi { update(dt: number, near: Iterable<Collider>): void; snap(): void; kick(v: number): void }
 type Focus = Parameters<CameraApi['focus']>[0]
 const cl = THREE.MathUtils.clamp, T = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Vector3(), M = new THREE.Matrix4(), QT = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0)
+/** Places worth facing squarely: the stall. */
+const FACING = [{ x: 92, z: 98, r: 7 }]
 export function createCamera(ctx: Ctx): Cam {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900); env.camera = camera; env.quality = ctx.quality
   const at = new THREE.Vector3(), ahead = new THREE.Vector3(), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), fp = new THREE.Vector3(), ft = new THREE.Vector3()
-  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true
+  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0
   /** How far back the view can go along D before ground, a wall or a house gets in the way. */
   const clear = (want: number, near: Iterable<Collider>) => {
     const sp = ctx.space, inside = sp.id === 'house'; let lim = want
@@ -46,12 +48,18 @@ export function createCamera(ctx: Ctx): Cam {
       Q.set(v.x, 0, v.z).multiplyScalar(0.075 * calm); ahead.lerp(Q, 1 - Math.exp(-dt * 2.6))
       const oy = sy.to(p.position.y, dt); sy.x = cl(oy, p.position.y - 1.1, p.position.y + 1.3)
       at.set(p.position.x, sy.x + h + dip.to(0, dt) * calm, p.position.z).add(ahead)
-      const pi = inside ? Math.max(0.12, pitch) : pitch, cp = Math.cos(pi); T.copy(at); D.set(Math.sin(yaw) * cp, Math.sin(pi), Math.cos(yaw) * cp)
-      const want = Math.min(api.distance * (gl ? 1.35 : 1), inside ? 4.6 : 20); dist += (want - dist) * (1 - Math.exp(-dt * (fresh ? 1e3 : 5)))
+      // among people and at a counter the view comes down to their level and in; looking down on purpose still works
+      social.x = p.position.x; social.z = p.position.z;
+      let soc = inside || f || gl ? 0 : 1 - cl((social.d - 5) / 5, 0, 1); if (!inside && !gl) for (const q of FACING) soc = Math.max(soc, 1 - cl((Math.hypot(p.position.x - q.x, p.position.z - q.z) - q.r) / 6, 0, 1))
+      near01 += (soc * (1 - cl((pitch - 0.42) / 0.25, 0, 1)) - near01) * (1 - Math.exp(-dt * (fresh ? 1e3 : 1.6)))
+      const pi = inside ? Math.max(0.12, pitch) : pitch - near01 * Math.max(0, Math.min(0.15, pitch - 0.06)), cp = Math.cos(pi); T.copy(at); D.set(Math.sin(yaw) * cp, Math.sin(pi), Math.cos(yaw) * cp)
+      const want = Math.min(api.distance * (gl ? 1.35 : 1) * (1 - 0.14 * near01), inside ? 4.6 : 20); dist += (want - dist) * (1 - Math.exp(-dt * (fresh ? 1e3 : 5)))
       const lim = clear(dist, near); room = fresh ? lim : lim < room ? room + (lim - room) * (1 - Math.exp(-dt * 16)) : room + (lim - room) * (1 - Math.exp(-dt * 2.8)); room = Math.min(room, dist)
       pos.copy(at).addScaledVector(D, room)
       if (!inside) { const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.25; if (pos.y < g) pos.y = g }
-      T.copy(at); T.y += (1 - cl(room / 3, 0, 1)) * 0.1; rot.setFromRotationMatrix(M.lookAt(pos, T, UP))
+      // backed against something: go up and look over the head, not into the fur
+      const tight = inside ? 0 : 1 - cl((room - 0.7) / 1.7, 0, 1); pos.y += tight * 0.62
+      T.copy(at); T.y += (1 - cl(room / 3, 0, 1)) * 0.1 + near01 * 0.3; if (tight > 0) T.addScaledVector(D, -tight * 2.2); rot.setFromRotationMatrix(M.lookAt(pos, T, UP))
       const fov = sf.to((inside ? 56 : 50) + calm * (gl ? 9 : cl((speed - 5) / 4, 0, 1) * 5.5), dt)
       // cinematic framing blends in and out over the follow camera
       if (f) { const e2 = 1 - Math.exp(-dt * 5); if (k < 0.02) { fp.copy(f.position); ft.copy(f.target); ff = f.fov ?? 40 } else { fp.lerp(f.position, e2); ft.lerp(f.target, e2); ff += ((f.fov ?? 40) - ff) * e2 } }

@@ -16,7 +16,12 @@ Badger's scarf end no longer floats and its ears are clean; scarves and ears loo
 Pale hair (tail bands, ruffs, cheeks) is now cream and keeps its shading in full sun and indoors.
 Old Mother camera spot: checked at noon, view is clear since flora's change.
 
-**Next:** real jewellery on `necklace` (`jw_` ids); separate body builds (shoulders, elbows, long otter, slim deer); brow and cheek planes in the skull; stronger happy face; frog skin; owl chest.
+**Camera among people:** near other animals or the stall the view eases down and in, and faces the counter; looking down on purpose switches it off. Backed against something outdoors, it rises and looks over the head instead of into the fur.
+**Talking:** `rig.talk(true)` now also moves the hands (four small gestures, chosen by mood) and brows appear with feeling, readable in the conversation shot. The owl has no brows and uses its eyelids. No change needed in talk.ts.
+**White specks on fur edges:** lock tips thinner than about 1.5 pixels are cut, distant shells stop a little lower, and edge light keeps the hair's own colour. Far fewer specks at 4 to 6 m; a few remain where a pale strand crosses a dark background.
+None of these three has been judged.
+
+**Next:** real jewellery on `necklace` (`jw_` ids); separate body builds (shoulders, elbows, long otter, slim deer); brow and cheek planes in the skull; frog skin; owl chest.
 
 **Checked:** same speed and distance at 30, 60 and 144 fps; jump, glide, swim; mirror changes and saves species and clothes; house camera from 96 spots (1 inside a wall, 15 tight in corners). 14 critters: see Cost and 0.4 to 0.6 ms of CPU a frame.
 **Not checked:** real frame rate (no GPU here), touch, gamepad and pointer lock on a device.
