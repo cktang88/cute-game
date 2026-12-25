@@ -1,0 +1,75 @@
+/** The colour script: every hour's light is chosen, not computed. Drives ctx.uniforms, clock.night/golden and the air. */
+import * as THREE from 'three'
+import type { Ctx } from '../core/types.ts'
+import { clamp, smooth } from './layout.ts'
+import { atmos } from './atmos.ts'
+
+type Key = [h: number, key: string, keyI: number, zenith: string, horizon: string, glow: string, ground: string, fog: string, dist: number, low: number, exposure: number, sat: number]
+/*        hour  key light        zenith     horizon    glow       ground     fog       dist  low   exp  sat */
+const K: Key[] = [
+  [0,     '#9fb9ff', 1.05, '#101f52', '#34548f', '#7d9bd6', '#1c2f4a', '#2b4679', 0.9, 1.6, 1.30, 1.02],
+  [4.3,   '#9fb9ff', 0.80, '#16265c', '#46619c', '#8c9bd0', '#22334c', '#3a5186', 1.0, 3.0, 1.28, 1.02],
+  [5.0,   '#c79bb0', 0.02, '#33498c', '#c98fa6', '#ffb27c', '#36405a', '#8b86ac', 1.3, 5.0, 1.20, 1.04],
+  [5.7,   '#ffab78', 2.00, '#4f78b8', '#f6bfa0', '#ffc27a', '#5b5c58', '#d8b4b4', 1.3, 6.5, 1.06, 1.05],
+  [7.0,   '#ffcf98', 3.60, '#4c8acc', '#f0dcc2', '#ffe0a0', '#6b6f4c', '#cfd2d0', 1.1, 3.6, 1.00, 1.05],
+  [9.5,   '#ffeccb', 4.60, '#3a80d2', '#bfe0f0', '#fff0c8', '#76803f', '#b4d2e4', 0.85, 1.1, 0.96, 1.05],
+  [13.0,  '#fff6e2', 4.90, '#2c74cc', '#b2daee', '#fff6dc', '#78843f', '#a8cee6', 0.75, 0.6, 0.94, 1.04],
+  [16.2,  '#ffe6b6', 4.80, '#377cc8', '#cfe2e2', '#ffe6ac', '#7c7f3f', '#bcd2d8', 0.85, 0.8, 0.96, 1.06],
+  [17.8,  '#ffc67c', 4.80, '#4a7fc0', '#f8d9a4', '#ffc968', '#7f7240', '#dcc6a6', 1.0, 1.5, 0.98, 1.09],
+  [18.7,  '#ffa552', 4.40, '#4b6fb4', '#ffbf80', '#ffa040', '#7b6141', '#e2ae88', 1.1, 2.2, 1.02, 1.10],
+  [19.4,  '#ff7c40', 2.40, '#46539c', '#f98a6c', '#ff7436', '#5f4d50', '#bf8190', 1.1, 2.8, 1.12, 1.08],
+  [19.9,  '#d88aa8', 0.02, '#323c86', '#c96f98', '#ff8a5a', '#40405e', '#80689c', 1.1, 3.0, 1.22, 1.06],
+  [20.7,  '#93acf4', 0.65, '#192a66', '#5562a6', '#8f8fd0', '#263653', '#455694', 1.0, 2.6, 1.30, 1.04],
+  [22.0,  '#9fb9ff', 1.00, '#112156', '#37568f', '#7d9bd6', '#1d304c', '#2e497d', 0.9, 1.8, 1.32, 1.02],
+  [24,    '#9fb9ff', 1.05, '#101f52', '#34548f', '#7d9bd6', '#1c2f4a', '#2b4679', 0.9, 1.6, 1.30, 1.02],
+]
+/* Where the sun is: hour, elevation, azimuth clockwise from north. It rises over the falls and sets across the lake. */
+const SUN = [[4.6, -6, 52], [5, 0, 58], [5.7, 8, 66], [7, 19, 82], [9.5, 37, 112], [12.6, 55, 182], [15.5, 41, 248], [17.5, 25, 292], [18.5, 16.5, 316], [19.3, 9, 330], [19.9, 1, 338], [20.4, -7, 343]]
+const MOON = [[19.5, 4, 100], [21, 22, 125], [24.4, 44, 195], [27.5, 26, 262], [29.2, 6, 290]]
+const D = Math.PI / 180
+function arc(t: number[][], h: number, out: THREE.Vector3) {
+  h = clamp(h, t[0][0], t[t.length - 1][0]); let i = 0; while (i < t.length - 2 && h > t[i + 1][0]) i++
+  const f = (h - t[i][0]) / (t[i + 1][0] - t[i][0]), g = (c: number) => { const a = t[Math.max(0, i - 1)], b = t[i], d = t[i + 1], e = t[Math.min(t.length - 1, i + 2)], w = d[0] - b[0]
+    const m0 = a === b ? d[c] - b[c] : (d[c] - a[c]) / (d[0] - a[0]) * w, m1 = e === d ? d[c] - b[c] : (e[c] - b[c]) / (e[0] - b[0]) * w, f2 = f * f, f3 = f2 * f
+    return (2 * f3 - 3 * f2 + 1) * b[c] + (f3 - 2 * f2 + f) * m0 + (3 * f2 - 2 * f3) * d[c] + (f3 - f2) * m1 }
+  const el = g(1) * D, az = g(2) * D
+  return out.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el))
+}
+const keys = K.map(k => ({ h: k[0], c: [k[1], k[3], k[4], k[5], k[6], k[7]].map(s => new THREE.Color(s)), n: [k[2], k[8], k[9], k[10], k[11]] }))
+
+/** Extra sky state, for this folder and anyone drawing sky or water. Colours are linear radiance. */
+export const day = {
+  sunTrue: new THREE.Vector3(0, 1, 0), moonDir: new THREE.Vector3(0, -1, 0), keyDir: new THREE.Vector3(0, 1, 0), key: new THREE.Color(), keyI: 1,
+  zenith: new THREE.Color(), horizon: new THREE.Color(), glow: new THREE.Color(), ground: new THREE.Color(), fog: new THREE.Color(),
+  exposure: 1, sat: 1, aurora: 0, moonKey: false,
+  /** Set when the hour jumps (sleep, load, tests): caches must refill at once. */ jumped: true, jumpId: 0,
+}
+let last = -99
+const tmp = new THREE.Color()
+export function updateDaylight(ctx: Ctx, dt: number) {
+  const h = ctx.clock.hour, gap = Math.abs(h - last)
+  day.jumped = last < 0 || Math.min(gap, 24 - gap) > 0.12; if (day.jumped) day.jumpId++; last = h
+  let i = 0; while (i < keys.length - 2 && h > keys[i + 1].h) i++
+  const a = keys[i], b = keys[i + 1], t = clamp((h - a.h) / (b.h - a.h), 0, 1), s = t * t * (3 - 2 * t)
+  ;[day.key, day.zenith, day.horizon, day.glow, day.ground, day.fog].forEach((c, k) => c.copy(a.c[k]).lerp(b.c[k], s))
+  const n = a.n.map((v, k) => v + (b.n[k] - v) * s)
+  day.keyI = n[0]; day.exposure = n[3]; day.sat = n[4]
+  arc(SUN, h, day.sunTrue); arc(MOON, h < 12 ? h + 24 : h, day.moonDir)
+  if (h > 5.4 && h < 19) day.moonDir.y = -0.5
+  day.moonKey = h < 5 || h >= 19.9
+  day.keyDir.copy(day.moonKey ? day.moonDir : day.sunTrue); if (day.keyDir.y < 0.13) { day.keyDir.y = 0.13; day.keyDir.normalize() }
+  const night = clamp(h < 12 ? 1 - smooth(4.4, 5.9, h) : smooth(19.5, 21, h), 0, 1)
+  const golden = clamp(Math.max(smooth(16.6, 18.3, h) * (1 - smooth(19.3, 20, h)), smooth(5, 5.7, h) * (1 - smooth(6.6, 8, h)) * 0.8), 0, 1)
+  ctx.clock.night = night; ctx.clock.golden = golden
+  day.aurora = (Math.imul(ctx.clock.day + (h < 12 ? -1 : 0) + 3, 2654435761) >>> 0) % 5 === 0 ? smooth(0.75, 1, night) : 0
+  const u = ctx.uniforms
+  u.uSunDir.value.copy(day.keyDir); u.uSunColor.value.copy(day.key); u.uNight.value = night; u.uGolden.value = golden
+  u.uSkyColor.value.copy(day.zenith).lerp(day.horizon, 0.45); u.uGroundColor.value.copy(day.ground); u.uFogColor.value.copy(day.fog)
+  // the air
+  const A = atmos; A[0] = day.keyDir.x; A[1] = day.keyDir.y; A[2] = day.keyDir.z; A[3] = 0.62 * (1 - night * 0.6)
+  tmp.copy(day.glow).lerp(day.key, 0.3).multiplyScalar(day.moonKey ? 0.5 : 1.15); A[4] = tmp.r; A[5] = tmp.g; A[6] = tmp.b; A[7] = day.moonKey ? 0.35 : 0.55 + 0.45 * golden
+  A[8] = day.fog.r; A[9] = day.fog.g; A[10] = day.fog.b; A[11] = n[1] * 0.00105
+  tmp.copy(day.zenith).lerp(day.horizon, 0.6); A[12] = tmp.r; A[13] = tmp.g; A[14] = tmp.b; A[15] = n[2] * 0.0011
+  A[16] = 0.075; A[17] = 2; A[18] = 1; A[19] = night
+  A[20] -= u.uWind.value.x * dt * 0.022; A[21] -= u.uWind.value.y * dt * 0.022; A[22] = 0.0065; A[23] = 0.53
+}

@@ -1,18 +1,19 @@
+import './atmos.ts'
 import * as THREE from 'three'
-import type { Ctx, Pipeline, System } from '../core/types.ts'
-import { heightAt, normalAt, pathDist, WORLD_SIZE } from './layout.ts'
-// STUB: replaced by the world stream.
-export function createPipeline(ctx: Ctx): Pipeline { return { render: (s, c) => ctx.renderer.render(s, c), resize() {} } }
-export const worldSystems: System[] = [{
-  name: 'world',
-  setup(ctx) {
-    const s = ctx.spaces.world.scene, g = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 256, 256).rotateX(-Math.PI / 2), p = g.attributes.position, n = g.attributes.normal
-    const col = new Float32Array(p.count * 3)
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, heightAt(x, z)); n.setXYZ(i, ...normalAt(x, z)); col.set(pathDist(x, z) < 1.8 ? [0.6, 0.45, 0.25] : [0.25, 0.42, 0.12], i * 3) }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3))
-    s.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })))
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#4aa0a8', transparent: true, opacity: 0.8, roughness: 0.1 })); s.add(w)
-    s.add(new THREE.HemisphereLight('#cfe6ff', '#6a7a40', 1.6)); const l = new THREE.DirectionalLight('#fff0d0', 3); l.position.copy(ctx.uniforms.uSunDir.value).multiplyScalar(100); s.add(l)
-    s.background = ctx.uniforms.uFogColor.value; s.fog = new THREE.Fog('#cfe0e6', 60, 420)
-  },
-}]
+import type { Ctx, System } from '../core/types.ts'
+import { updateDaylight } from './daylight.ts'
+import { createSky, updateSky } from './sky.ts'
+import { createTerrain, updateTerrain } from './terrain.ts'
+import { createGi, updateGi } from './gi.ts'
+import { createSun, updateSun } from './sun.ts'
+import { createWater, updateWater } from './water.ts'
+export { createPipeline } from './pipeline.ts'
+
+const eye = new THREE.Vector3()
+export const worldSystems: System[] = [
+  { name: 'sky', setup(ctx: Ctx) { updateDaylight(ctx, 0); createSky(ctx); ctx.spaces.world.scene.fog = new THREE.Fog('#cfe0e6', 60, 2000) },
+    update(ctx, dt) { updateDaylight(ctx, dt); if (ctx.space.id === 'world') updateSky(ctx, dt) } },
+  { name: 'terrain', setup(ctx) { createTerrain(ctx) }, update(ctx) { if (ctx.space.id === 'world') updateTerrain(ctx, eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld)) } },
+  { name: 'water', setup(ctx) { createWater(ctx) }, update(ctx, dt) { if (ctx.space.id === 'world') updateWater(ctx, dt) } },
+  { name: 'light', setup(ctx) { createSun(ctx); createGi(ctx) }, update(ctx) { updateSun(); if (ctx.space.id === 'world') updateGi() } },
+]

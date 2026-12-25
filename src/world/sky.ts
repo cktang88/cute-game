@@ -1,0 +1,143 @@
+/** Sky dome: gradient, sun, moon, stars, aurora, high cirrus, and ray-marched cumulus kept in a slowly refreshed panorama. */
+import * as THREE from 'three'
+import type { Ctx } from '../core/types.ts'
+import { day } from './daylight.ts'
+import { NOISE_GLSL, draw, pass, rt } from './gpu.ts'
+
+export const skyUniforms = {
+  uZenith: { value: day.zenith }, uHorizon: { value: day.horizon }, uGlow: { value: day.glow }, uSunTrue: { value: day.sunTrue }, uMoonDir: { value: day.moonDir },
+  uKey: { value: new THREE.Color() }, uStars: { value: 0 }, uAurora: { value: 0 }, uGoldenSky: { value: 0 }, uMoonKey: { value: 0 }, uSkyTime: { value: 0 },
+  uCloudA: { value: null as THREE.Texture | null }, uCloudB: { value: null as THREE.Texture | null }, uCloudMix: { value: 1 }, uKeyDir: { value: day.keyDir },
+}
+/** vec3 skyBase(dir): the clear sky. vec4 skyClouds(dir): premultiplied cloud colour. vec3 skyAll(dir): both, no sun disk (for reflections). */
+export const SKY_GLSL = /* glsl */`
+uniform vec3 uZenith, uHorizon, uGlow, uSunTrue, uKey, uMoonDir, uKeyDir; uniform float uMoonKey, uGoldenSky; uniform sampler2D uCloudA, uCloudB; uniform float uCloudMix;
+vec3 skyBase(vec3 d){
+  float y = max(d.y, 0.), s = max(dot(d, uSunTrue), 0.), up = smoothstep(-.12, .06, uSunTrue.y);
+  vec3 c = mix(uHorizon, uZenith, 1. - pow(1. - y, 3.2));
+  // the sunward side of the horizon warms first and widest
+  float side = dot(normalize(d.xz + 1e-5), normalize(uSunTrue.xz + 1e-5)) * .5 + .5;
+  c = mix(c, uGlow, up * pow(1. - y, 7.) * side * side * (.12 + .55 * uGoldenSky));
+  c += uGlow * up * (pow(s, 6.) * .10 + pow(s, 42.) * .24 + pow(s, 320.) * .5);
+  float m = max(dot(d, uMoonDir), 0.); c += vec3(.35, .5, .9) * uMoonKey * (pow(m, 24.) * .10 + pow(m, 240.) * .22);
+  return c;
+}
+vec2 cloudUv(vec3 d){ return vec2(atan(d.z, d.x) / 6.2831853 + .5, sqrt(clamp(asin(clamp(d.y, 0., 1.)) / 1.5707963, 0., 1.))); }
+vec4 cloudTex(vec2 uv){ return mix(textureLod(uCloudA, uv, 0.), textureLod(uCloudB, uv, 0.), uCloudMix); }
+vec4 skyClouds(vec3 d){
+  if (d.y < .004) return vec4(0.);
+  vec4 t = cloudTex(cloudUv(d)); if (t.a < .004) return vec4(0.);
+  float s = max(dot(d, uKeyDir), 0.), lit = t.r / t.a, amb = t.g / t.a, haze = t.b / t.a;
+  vec3 shade = mix(uZenith * .62 + uHorizon * .30, uHorizon * .92 + uZenith * .12, amb);
+  vec3 sun = uKey * (1. + .5 * pow(s, 4.));
+  vec3 c = shade * (.55 + .5 * amb) + sun * lit;
+  c += sun * pow(s, 14.) * (1. - t.a) * t.a * 2.4;           // silver lining
+  c = mix(c, skyBase(d), haze);                               // distance
+  return vec4(c, 1.) * smoothstep(0., .97, t.a) * smoothstep(.004, .05, d.y);
+}
+vec3 skyAll(vec3 d){ vec3 c = skyBase(d); vec4 k = skyClouds(d); return c * (1. - k.a) + k.rgb; }
+`
+const VOL = 48
+const noiseFrag = `uniform float uZ; ${NOISE_GLSL}
+float w3(vec3 p, float per){ vec3 i = floor(p), f = fract(p); float a = 9.; for (int z=-1;z<=1;z++) for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++){ vec3 g = vec3(x,y,z); vec3 r = g + h33(mod(i + g, per) + 3.) - f; a = min(a, dot(r, r)); } return 1. - sqrt(a); }
+float n3(vec3 p, float per){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float r = 0.; for (int k=0;k<8;k++){ vec3 g = vec3(k&1, (k>>1)&1, (k>>2)&1); vec3 w = mix(1.-f, f, g); r += w.x*w.y*w.z*h33(mod(i+g, per)+7.).x; } return r; }
+void main(){ vec3 p = vec3(vUv, uZ);
+  float pn = n3(p*4.,4.)*.5 + n3(p*8.,8.)*.3 + n3(p*16.,16.)*.2;
+  float a = w3(p*4.,4.)*.6 + w3(p*8.,8.)*.4, b = w3(p*8.,8.)*.6 + w3(p*16.,16.)*.4, c = n3(p*12.,12.)*.6 + n3(p*24.,24.)*.4;
+  o = vec4(pn, a, b, c); }`
+const marchFrag = `uniform sampler3D uVol; uniform vec3 uL; uniform vec2 uDrift; uniform float uCover;
+const float B = 620., H = 1500.;
+float cover(vec2 p){ float a = textureLod(uVol, vec3(p * .000060, .13), 0.).r, b = textureLod(uVol, vec3(p * .00021 + .3, .61), 0.).r; return smoothstep(uCover, uCover + .19, a * .68 + b * .32); }
+float dens(vec3 p, bool fine){
+  float h = (p.y - B) / H; if (h < 0. || h > 1.) return 0.;
+  p.xz += uDrift; float c = cover(p.xz); if (c < .02) return 0.;
+  float top = .16 + .84 * c * c, t = h / top; if (t > 1.15) return 0.;
+  // flat base, domed crown; billows eat the crown more than the base
+  float body = c * 1.25 * smoothstep(0., .05, h) * sqrt(max(0., 1.12 - t * t));
+  float e = textureLod(uVol, p * .00042, 0.).g;
+  body -= (1. - e) * (.42 + .75 * t) ;
+  if (fine && body > -.2) body -= (1. - textureLod(uVol, p * .0019, 0.).b) * .30 * (.4 + t);
+  return clamp(body * 2.6, 0., 1.);
+}
+void main(){
+  float el = vUv.y * vUv.y * 1.5707963, az = (vUv.x - .5) * 6.2831853; vec3 d = vec3(cos(az) * cos(el), sin(el), sin(az) * cos(el));
+  o = vec4(0.); if (d.y < .012) return;
+  float R = 60000., t0 = B / d.y, t1 = (B + H) / d.y; if (t0 > 26000.) return; t1 = min(t1, t0 + 9000.);
+  const int N = 56; float dt = (t1 - t0) / float(N), j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+  float T = 1., lit = 0., amb = 0., dep = 0., cs = dot(d, uL), ph = mix(1., .55 / pow(1.6 - 1.2 * cs, 1.5) + .45, .6);
+  for (int i = 0; i < N; i++){
+    float t = t0 + dt * (float(i) + j); vec3 p = d * t; float q = dens(p, true); if (q < .01) continue;
+    float od = 0., s = 60.; vec3 lp = p; for (int k = 0; k < 5; k++){ lp += uL * s; od += dens(lp, k < 2) * s; s *= 1.7; }
+    float e = exp(-od * .0085) * .72 + exp(-od * .0016) * .28; e *= 1. - .55 * exp(-q * 9.);
+    float h = clamp((p.y - B) / H, 0., 1.), up = dens(p + vec3(0., 160., 0.), false);
+    float a = (.32 + .68 * smoothstep(0., .6, h)) * (1. - .45 * up);
+    float st = 1. - exp(-q * dt * .011), w = T * st; lit += w * e * ph; amb += w * a; dep += w * smoothstep(3000., 17000., t); T *= 1. - st; if (T < .02) break;
+  }
+  float al = 1. - T; al = smoothstep(.02, .98, al) ; float k = al / max(1. - T, 1e-3);
+  o = vec4(lit * k, amb * k, dep * k, al);
+}`
+const domeFrag = /* glsl */`
+precision highp float; varying vec3 vDir; uniform float uStars, uAurora, uSkyTime;
+${SKY_GLSL}
+${NOISE_GLSL}
+float cirrus(vec3 d){ vec2 p = d.xz / (d.y + .14) * 1.4 + uSkyTime * vec2(.0011, .0005); vec2 w = vec2(vfbm(p * 1.3, 4096., 3), vfbm(p * 1.3 + 9., 4096., 3)) - .5;
+  float n = vfbm(vec2(p.x * 1.2 + p.y * .5, p.y * 5. - p.x * 1.7) + w * 2.6, 4096., 4), c = vfbm(p * .55 + 20., 4096., 2); return smoothstep(.47, .82, n) * smoothstep(.42, .7, c) * smoothstep(.02, .25, d.y); }
+void main(){
+  vec3 d = normalize(vDir), c = skyBase(d);
+  float n1 = vfbm(d.xz * 34. / (d.y + .25), 4096., 2) - .5, n2 = vfbm(d.xz * 34. / (d.y + .25) + 40., 4096., 2) - .5;
+  float ci = cirrus(d); c = mix(c, mix(uHorizon, uKey, .42) * 1.06, ci * .42 * (1. - .75 * uStars));
+  vec4 k = skyClouds(normalize(d + vec3(n1, n2 * .6, -n1) * .010));
+  if (uStars > .01 && d.y > -.02){
+    vec3 a = abs(d); vec2 q = a.y > .6 ? d.xz / a.y : (a.x > a.z ? d.yz / a.x + 5. : d.xy / a.z + 11.);
+    float st = 0.; for (int i = 0; i < 2; i++){ vec2 g = q * (i == 0 ? 42. : 95.), id = floor(g), h = h22(id + float(i) * 71.), f = fract(g) - .2 - .6 * h; float r = h21(id + 9.);
+      float b = pow(r, i == 0 ? 7. : 4.) * (.7 + .3 * sin(uSkyTime * (1. + 3. * h.x) + 40. * h.y)); st += b * smoothstep(i == 0 ? .075 : .11, 0., length(f)) * (i == 0 ? 2.6 : .7); }
+    float band = exp(-pow(dot(d, normalize(vec3(.55, .42, -.72))) * 3.2, 2.)), mw = band * vfbm(d.xz * 5. + d.y * 3., 4096., 4);
+    c += uStars * smoothstep(0., .25, d.y) * (st * (1. + 1.6 * band) * vec3(.9, .95, 1.1) + vec3(.16, .2, .4) * mw * mw * 1.5);
+  }
+  if (uAurora > .01 && d.y > .03){ // curtains: a few sheets of folded light
+    vec3 au = vec3(0.); for (int i = 0; i < 14; i++){ float h = 1. + float(i) * .085; vec2 p = d.xz / d.y * h * .55; float f = vn(p * 1.1 + vec2(uSkyTime * .02, 0.), 4096.) * 2.4;
+      float r = abs(sin(p.x * 1.4 + p.y * .7 + f * 2.2 + uSkyTime * .03)); float s = pow(1. - r, 9.) * (.55 + .45 * vn(p * vec2(16., 3.) + uSkyTime * .35, 4096.)); float t = float(i) / 13.;
+      au += s * mix(vec3(.10, .95, .52), vec3(.55, .22, .95), t * t) * (1. - t * .8); }
+    c += au * .19 * uAurora * smoothstep(.03, .3, d.y) * smoothstep(1., .55, d.y) * smoothstep(.35, -.45, d.z);
+  }
+  // sun and moon, behind the clouds
+  float s = dot(d, uSunTrue); c += uKey * (1. - uMoonKey) * (smoothstep(.99952, .99972, s) * 9. + smoothstep(.9985, .9998, s) * .5);
+  float m = dot(d, uMoonDir); if (m > .998 && uMoonDir.y > 0.){ vec3 x = normalize(cross(uMoonDir, vec3(0., 1., 0.))), y = cross(x, uMoonDir); vec2 p = vec2(dot(d, x), dot(d, y)) / .036; float r = length(p);
+    float disk = smoothstep(1., .95, r), mar = vfbm(p * 2.2 + 5., 4096., 3); vec3 n = vec3(p, sqrt(max(0., 1. - r * r))); float ph = smoothstep(-.15, .5, dot(n, normalize(vec3(-.55, .25, .75))));
+    c = mix(c, vec3(.95, .97, 1.) * (.09 + 1.5 * ph * (1. - .42 * smoothstep(.42, .66, mar))), disk * smoothstep(-.02, .1, uMoonDir.y)); }
+  c = c * (1. - k.a) + k.rgb;
+  if (d.y < 0.) c = mix(c, uHorizon, min(1., -d.y * 6.));
+  gl_FragColor = vec4(c, 1.);
+}`
+let clouds: { step(dt: number): void }
+export function createSky(ctx: Ctx) {
+  const r = ctx.renderer, vol = new THREE.WebGL3DRenderTarget(VOL, VOL, VOL, { depthBuffer: false }), vt = vol.texture
+  vt.wrapS = vt.wrapT = vt.wrapR = THREE.RepeatWrapping; vt.minFilter = vt.magFilter = THREE.LinearFilter
+  const nm = pass(noiseFrag, { uZ: { value: 0 } }); for (let i = 0; i < VOL; i++) { nm.uniforms.uZ.value = (i + 0.5) / VOL; draw(r, nm, vol as any, i) } nm.dispose()
+  const [W, H, TX, TY] = ctx.quality === 'high' ? [2560, 640, 16, 10] : ctx.quality === 'medium' ? [1536, 384, 12, 8] : [768, 192, 8, 6]
+  const mk = () => { const t = rt(W, H, { type: THREE.UnsignedByteType }); t.texture.wrapS = THREE.RepeatWrapping; t.scissorTest = true; return t }
+  const maps = [mk(), mk(), mk()], L = new THREE.Vector3()
+  const mm = pass(marchFrag, { uVol: { value: vt }, uL: { value: L }, uDrift: { value: new THREE.Vector2() }, uCover: { value: 0.47 } })
+  let cur = 0, tile = 0, drift = 0, seen = -1, fade = 1
+  const bake = (t: number, n: number, m = maps[(cur + 1) % 3]) => { for (let i = t; i < t + n; i++) { m.scissor.set(i % TX * W / TX, (i / TX | 0) * H / TY, W / TX, H / TY); draw(r, mm, m) } }
+  const show = (a: number, b: number) => { skyUniforms.uCloudA.value = maps[a].texture; skyUniforms.uCloudB.value = maps[b].texture }
+  const aim = () => { L.copy(day.keyDir); mm.uniforms.uDrift.value.set(-drift * 7 + ctx.clock.day * 5300, -drift * 3); mm.uniforms.uCover.value = 0.475 + 0.03 * Math.sin(ctx.clock.day * 2.4) + 0.05 * day.aurora }
+  clouds = { step(dt) {
+    drift += dt
+    if (seen !== day.jumpId) { seen = day.jumpId; aim(); bake(0, TX * TY); cur = (cur + 1) % 3; show(cur, cur); tile = 0; fade = 1; aim(); return }
+    fade = Math.min(1, fade + dt / 1.6)
+    if (tile < TX * TY) { bake(tile, 1); tile++ }
+    else if (fade >= 1) { const old = cur; cur = (cur + 1) % 3; show(old, cur); fade = 0; tile = 0; aim() }
+    skyUniforms.uCloudMix.value = fade
+  } }
+  const g = new THREE.SphereGeometry(1, 48, 24), mat = new THREE.ShaderMaterial({ name: 'sky', uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, toneMapped: false,
+    vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position * 100., 1.); gl_Position = p.xyww; }`, fragmentShader: domeFrag })
+  const dome = new THREE.Mesh(g, mat); dome.frustumCulled = false; dome.renderOrder = 900; dome.name = 'sky'; dome.userData.noAO = true
+  ctx.spaces.world.scene.add(dome)
+  skyUniforms.uSkyTime = ctx.uniforms.uTime as any; mat.uniforms.uSkyTime = ctx.uniforms.uTime
+}
+export function updateSky(ctx: Ctx, dt: number) {
+  skyUniforms.uKey.value.copy(day.key).multiplyScalar(Math.min(1.35, day.keyI * 0.29))
+  skyUniforms.uStars.value = ctx.clock.night; skyUniforms.uAurora.value = day.aurora; skyUniforms.uGoldenSky.value = ctx.clock.golden; skyUniforms.uMoonKey.value = day.moonKey ? Math.min(1, day.keyI) : 0
+  clouds.step(dt)
+}

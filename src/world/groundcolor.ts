@@ -6,7 +6,8 @@
  * Both read the same baked 1 m map, so blades always match the soil under them.
  */
 import * as THREE from 'three'
-import { HALF, WORLD_SIZE, WATER_LEVEL, UPPER_WATER, clamp, fbm, forestAt, heightAt, lerp, meadowAt, noise, pathDist, slopeAt, smooth, upperRiverDistAt } from './layout.ts'
+import { HALF, WORLD_SIZE, WATER_LEVEL, UPPER_WATER, clamp, fbm, heightAt, lerp, noise, pathDist, slopeAt, smooth, upperRiverDistAt } from './layout.ts'
+import { ecoGrids, sampleGrid } from './fields.ts'
 
 const N = 512
 const lin = (h: string) => { const c = new THREE.Color(h); return [c.r, c.g, c.b] as const }
@@ -19,13 +20,10 @@ const L8 = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 
 function bake() {
   if (map) return map
   map = new Uint8Array(N * N * 4)
-  // forest and meadow are smooth, so 4 m is plenty
-  const M = 129, F = new Float32Array(M * M), D = new Float32Array(M * M)
-  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const x = i * 4 - HALF, z = j * 4 - HALF; F[j * M + i] = forestAt(x, z); D[j * M + i] = meadowAt(x, z) }
-  const at = (g: Float32Array, u: number, v: number) => { const i = Math.min(M - 2, u | 0), j = Math.min(M - 2, v | 0), a = u - i, b = v - j, k = j * M + i; return lerp(lerp(g[k], g[k + 1], a), lerp(g[k + M], g[k + M + 1], a), b) }
+  const { forest, meadow } = ecoGrids()
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = (i + 0.5) / N * WORLD_SIZE - HALF, z = (j + 0.5) / N * WORLD_SIZE - HALF, k = (j * N + i) * 4
-    const h = heightAt(x, z), sl = slopeAt(x, z), f = at(F, (x + HALF) / 4, (z + HALF) / 4), m = at(D, (x + HALF) / 4, (z + HALF) / 4)
+    const h = heightAt(x, z), sl = slopeAt(x, z), f = sampleGrid(forest, x, z), m = sampleGrid(meadow, x, z)
     const a = fbm(x * 0.017 + 31, z * 0.017 + 7, 3), b = fbm(x * 0.061 + 3, z * 0.061 + 50, 2), c = noise(x * 0.27, z * 0.27)
     // broad sweeps from lush to sunny, then patches, then mottling
     const sun = smooth(0.32, 0.68, a * 0.75 + b * 0.35 - 0.05), patch = smooth(0.46, 0.74, b), gold = smooth(0.6, 0.82, fbm(x * 0.028 + 77, z * 0.04 + 13, 2)) * (1 - f)
