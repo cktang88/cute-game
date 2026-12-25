@@ -97,10 +97,10 @@ export class Hud {
   markUsed(k: string) { if (this.used.has(k)) return; this.used.add(k); try { localStorage.setItem('mosswick-hints', JSON.stringify([...this.used])) } catch { /* ignore */ } }
   update(dt: number) {
     const c = this.ctx, h = c.clock.hour
-    // clock: sun crosses the arc 5.5 to 20.5, moon the rest
-    const day = h > 5.5 && h < 20.5, t = day ? (h - 5.5) / 15 : ((h - 20.5 + 24) % 24) / 9, a = Math.PI * (1 - t)
+    // clock: sun crosses the arc from first light to the end of dusk, moon the rest
+    const day = h >= 4.5 && h < 20.25, t = day ? (h - 4.5) / 15.75 : ((h - 20.25 + 24) % 24) / 8.25, a = Math.PI * (1 - t)
     this.orb.setAttribute('transform', `translate(${(38 + Math.cos(a) * 30).toFixed(1)} ${(40 - Math.sin(a) * 30).toFixed(1)})`)
-    const part = `Day ${c.clock.day}|${partOfDay(h)}`; if (part !== this.lastPart) { const [d, w] = part.split('|'); this.when.innerHTML = `<b>${d}</b><span>${cap(w)}</span>`; this.sky.dataset.t = !day ? 'night' : h < 7.5 ? 'dawn' : h > 17.5 ? 'gold' : 'day'; if (this.lastPart) this.wake(4); this.lastPart = part }
+    const part = `Day ${c.clock.day}|${partOfDay(h)}`; if (part !== this.lastPart) { const [d, w] = part.split('|'); this.when.innerHTML = `<b>${d}</b><span>${cap(w)}</span>`; this.sky.dataset.t = ({ 'the small hours': 'night', night: 'night', 'first light': 'dawn', 'golden hour': 'gold', dusk: 'dusk' } as Record<string, string>)[w] ?? 'day'; if (this.lastPart) this.wake(4); this.lastPart = part }
     if (this.shown !== this.target) { const g = this.target - this.shown; this.shown = Math.abs(g) < 0.6 ? this.target : this.shown + g * (1 - Math.exp(-dt * 7)); this.drawRoll() }
     // quiet while exploring
     const v0 = c.player.velocity, moving = Math.hypot(v0.x, v0.z) > 1; if (!moving) this.wake(1.2); this.quiet -= dt

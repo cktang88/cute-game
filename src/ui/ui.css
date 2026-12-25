@@ -8,7 +8,7 @@
 .hud-top { position: absolute; left: 22px; top: 20px; display: flex; align-items: stretch; height: 46px; border-radius: var(--radius-s); overflow: hidden; background: var(--paper); box-shadow: var(--shadow) }
 .exploring .hud-top { opacity: 0 }
 .dial { width: 80px; --sky: #a3d2da; --o: #c0265a; --hill: #1b4a45; color: var(--ink); overflow: hidden } .dial svg { width: 80px; height: 46px } .dial .s { fill: var(--sky); transition: fill 2s } .dial .orb { fill: var(--o) } .dial .bite { fill: var(--sky); opacity: 0; transition: fill 2s } .dial .h1x { fill: var(--hill) }
-.dial[data-t=dawn] { --sky: #f6b4bf } .dial[data-t=gold] { --sky: #f4b83a } .dial[data-t=night] { --sky: #202e5a; --o: #e4eee2; --hill: #101a38; color: #e4eee2 } .dial[data-t=night] .bite { opacity: 1 }
+.dial[data-t=dawn] { --sky: #f6b4bf } .dial[data-t=gold] { --sky: #f4b83a } .dial[data-t=dusk] { --sky: #8d4a82; --o: #f4b83a; --hill: #1b2348 } .dial[data-t=night] { --sky: #202e5a; --o: #e4eee2; --hill: #101a38; color: #e4eee2 } .dial[data-t=night] .bite { opacity: 1 }
 .when { padding: 5px 14px 0 12px; line-height: 1.12; min-width: 112px } .when b { display: block; font-weight: 800 } .when span { font-size: var(--t-s); color: var(--ink-soft) }
 .wallet { display: flex; align-items: center; gap: 6px; padding: 0 14px 0 11px; background: var(--accent); color: var(--accent-ink); font: 400 17px/1 var(--font-display); --ko: var(--accent) } .wallet svg { width: 20px; height: 20px } .wallet.bump svg { animation: spinpop .7s var(--spring) }
 @keyframes spinpop { 0% { transform: scale(1) } 30% { transform: scale(1.5) rotate(72deg) } 100% { transform: rotate(144deg) } }

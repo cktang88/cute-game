@@ -5,7 +5,8 @@ export const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<'
 export const seedOf = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0 }
 export const touch = matchMedia('(pointer: coarse)').matches
 export const TEST = new URLSearchParams(location.search).has('test')
-const PARTS: [number, string][] = [[4.5, 'the small hours'], [6.5, 'first light'], [9, 'early morning'], [11.5, 'late morning'], [13, 'noon'], [16, 'afternoon'], [18, 'late afternoon'], [20, 'golden hour'], [21.5, 'dusk'], [24, 'night']]
+/** Set by eye against the sky in world/daylight.ts: gold light from 17, red from 19, dark by 20:15. */
+const PARTS: [number, string][] = [[4.5, 'the small hours'], [6.5, 'first light'], [9, 'early morning'], [11.5, 'late morning'], [13, 'noon'], [15.5, 'afternoon'], [17, 'late afternoon'], [19, 'golden hour'], [20.25, 'dusk'], [24, 'night']]
 export const partOfDay = (h: number) => PARTS.find(p => h < p[0])![1]
 export const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
