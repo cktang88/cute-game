@@ -10,7 +10,7 @@ import { Batch } from './batch.ts'
 import { at, hash1 } from './geo.ts'
 import { buildItem, itemParts } from './models.ts'
 import { bushFruit, bushModel, stageModel, type Woody } from './plants.ts'
-import { eyeDist, grove, replant, seedOf, setupOrchard, TREES, treeMatrix, treeShape, type Standing } from './orchard.ts'
+import { eyeDist, eyeMoved, grove, replant, seedOf, setupOrchard, TREES, treeMatrix, treeShape, type Standing } from './orchard.ts'
 import { after, burst, busy, chipBurst, collect, contact, ease, glint, note, sound, tween } from './fx.ts'
 type Kind = 'item' | 'patch' | 'lily' | 'bush' | 'tree'
 interface Spawn { key: string; id: string; kind: Kind; x: number; y: number; z: number; yaw: number; s: number; v: number; days: number; night: boolean; luck: number; rare: number; back: number; r: number
@@ -165,7 +165,7 @@ function refresh() {
   for (const s of big) {
     const d = Math.hypot(s.x - p.x, s.z - p.z), av = ctx.clock.day >= s.back; if (av && !s.on) { s.on = true; s.fruit!.fill(1); s.grow = 0 } use(s, d, 16); if (d > (s.kind === 'tree' ? 210 : 80) * q) continue
     woodMatrix(s, M); if (s.kind === 'bush') { const w = woody(s, d < 8 * q ? 0 : d < 20 * q ? 1 : d < 52 * q ? 2 : 3); woods.add(w.parts, M); if (d < 60 * q) woods.shade(w.shade, M) } if (d > (s.kind === 'tree' ? 60 : 30) * q) continue; const size = (s.kind === 'tree' ? TREES[s.id].fruit : bushFruit(s.id)) * (0.1 + 0.9 * ease.back(Math.min(1, s.grow))), an = shape(s).anchors
-    const fl = near(Math.min(d + 2, eyeDist(s.x, s.y + 2, s.z) + 0.5)); for (let i = 0; i < an.length; i++) if (s.fruit![i]) { const a = an[i]; plants.add(itemParts(s.id, fl), M2.multiplyMatrices(M, at(a[0], a[1] - size * 0.92, a[2], 0, i * 1.9, 0, size))) }
+    const close = eyeDist(s.x, s.y + 2, s.z) < 8, fl = near(d + 2); for (let i = 0; i < an.length; i++) if (s.fruit![i]) { const a = an[i]; const m = M2.multiplyMatrices(M, at(a[0], a[1] - size * 0.92, a[2], 0, i * 1.9, 0, size)), e = close ? eyeDist(m.elements[12], m.elements[13], m.elements[14]) : 99; plants.add(itemParts(s.id, e < 3.2 ? 0 : e < 6 ? 1 : fl), m) }
     if (s.on && d < 42) glint.add(s.x, s.y + (s.kind === 'tree' ? 1.7 : 0.8), s.z, hash1(s.v), s.rare)
   }
   extraGlints.forEach(f => f()); replant(); plants.end(); woods.end(); glint.end(); haloEnd(); near2.copy(p); dirty = false
@@ -187,6 +187,6 @@ export const wildSystem: System = {
     if (c.space.id !== 'world') return; stepDrops(dt); const h = Math.floor(c.clock.hour * 2); if (h !== hourSeen) { hourSeen = h; dirty = true }
     let anim = false; if (growing || dirty) { growing = false; for (const s of spawns) if (s.grow < 1) { s.grow = Math.min(1, s.grow + dt * 1.8); growing = anim = true } }
     for (const s of big) if (s.wob < 1.4) { s.wob += dt; anim = true }
-    if (dirty || anim || near2.distanceToSquared(c.player.position) > 6) refresh()
+    if (dirty || anim || near2.distanceToSquared(c.player.position) > 6 || eyeMoved()) refresh()
   },
 }
