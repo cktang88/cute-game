@@ -23,6 +23,13 @@ The four houses came from the owner, typed directly into the house session: "can
 - Things in the house answer only from their own room or its doorway.
 - All house CSS classes start with `house-`.
 
+**After the second playthrough**
+- Trees and shrubs between the lens and an opened room dissolve (`away` in `garden.ts`), when a room is built and when decorating. No branch grows into a room.
+- Builders bring four lanterns at night, at dawn and dusk (not to the conservatory) and in the cellar, and take them away. Decorating by night is lit well enough to work.
+- Sunbeams: windows on one wall share their glow and beams fade near the lens, so a low sun no longer fills a room with haze.
+- Attic and cellar: you arrive well inside the room; the view stops at the rafters unless you look down on purpose; no daylight at the vault's edge. Skylight glass goes with its ceiling.
+- Viewed: all seven rooms being built in all four houses at 07:00, 13:00 and 01:00; attic, bathroom, studio, gallery and cellar furnished in all four at 10:00.
+
 **Decorating by keyboard** (`steps.ts`, and the keyboard part of `decorate.ts`)
 - Tab goes round the room's pieces, then the buttons. Enter picks up; arrows or WASD move a step (25 cm, 5 cm with Shift; 10 and 2 cm up or down a wall); Q and E turn; PgUp and PgDn change shelf; N takes it to the next room; Enter places; Esc puts it back. C jumps to the catalogue.
 - One line says the piece, whether it fits and why not, and where it is; it is a live region for screen readers. The keys are listed under it. Touching the room with the mouse hands over to the mouse.
