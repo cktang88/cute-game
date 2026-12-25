@@ -99,6 +99,6 @@ Changed because of it:
 - Beds not yet bought are weeds and old furrows. They used to carry crops nobody could pick.
 - The seed wheel keeps one order, and says what a perfect seed is good for.
 - `market.ts`: the barrow by the gate takes any kind of surplus, all of it at once, and the mill cart pays 60 percent of its value next morning. Perfect ones stay with you.
-- The first time outdoors a note says where the garden is; once more if it has not been found.
+- **Guidance** (`guide.ts`, `core/leads.ts`): lead `garden` for the first day (arch, pull, dig, plant, water, sleep, pick) and lead `bread` once the mill works (wheat, hopper, range, loaf). They replace the garden's own first-day notes about the way. Until the ui draws leads, nothing on screen points to the garden.
 
 Seen by the player, in other folders: a dotted hole through the blanket in bed; a framed picture sunk into the staircase; the camera jamming on walls; E opening the box before the letter was read; no prompt at the seed cart in Mosswick; the notice board found only by chance on day three.

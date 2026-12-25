@@ -18,6 +18,7 @@ import { dropFruit, extraGlints } from './wild.ts'
 import { isDark, nightFlowers, nightWithin, opening } from './dusk.ts'
 import { trug } from './trug.ts'
 import { market } from './market.ts'
+import { did, guideSetup } from './guide.ts'
 import { rill, rillModel } from './rill.ts'
 import { interaction } from '../core/interact.ts'
 import { openWheel, wheelOpen, type WheelItem } from './wheel.ts'
@@ -152,7 +153,7 @@ function water(dt: number) {
   while (pour.drip > 1) { pour.drip--; R0.set(pl.position.x + sn * 0.62, pl.position.y + 0.62, pl.position.z + cs * 0.62); // a fan of water that swings a little, and small crowns where it lands
     const a = yaw + Math.sin(ctx.time * 5) * 0.28, sp = 1.3 + Math.random() * 1.6; R0.y += 0.12; burst('drop', R0, { n: 3, speed: 0.4, up: 1.3, size: 0.085, radius: 0.07, life: 0.62, gravity: 8, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, colors: ['#d9f6ff', '#a4e2f7', '#ffffff', '#7fd0f0'] })
     if (Math.random() < 0.35) { R0.set(pl.position.x + Math.sin(a) * (1.1 + Math.random() * 0.6), pl.position.y + 0.3, pl.position.z + Math.cos(a) * (1.1 + Math.random() * 0.6)); burst('drop', R0, { n: 3, speed: 0.8, up: 1.1, size: 0.07, radius: 0.05, life: 0.3, gravity: 7, colors: ['#ffffff', '#c9f0ff'] }) } }
-  for (const p of plots) if (open(p) && (p.tilled || p.tree) && Math.hypot(p.x - F.x, p.z - F.z) < (p.tree ? 1.5 : 1.2) && p.wet < WET - 0.5) { p.wet = WET; dirty = true; run++; worked = ctx.time; if (p.bed >= 0) brushBed = p.bed; sound('water', P(p), 1.3 + Math.random() * 0.3, 0.35); if (p.id) sound('plant', P(p), 1.1 * note(run), 0.45); whole(p, 'water'); if (p.id) { p.sway = 0.001; burst('spark', P(p, 0.3), { n: 3, speed: 0.6, up: 0.9, size: 0.08, life: 0.45, colors: ['#d8f4ff'] }) } burst('dust', P(p, 0.05), { n: 3, speed: 0.6, up: 0.2, size: 0.3, colors: ['#5a3d2c'] }) }
+  for (const p of plots) if (open(p) && (p.tilled || p.tree) && Math.hypot(p.x - F.x, p.z - F.z) < (p.tree ? 1.5 : 1.2) && p.wet < WET - 0.5) { p.wet = WET; dirty = true; run++; worked = ctx.time; if (p.id) did('watered'); if (p.bed >= 0) brushBed = p.bed; sound('water', P(p), 1.3 + Math.random() * 0.3, 0.35); if (p.id) sound('plant', P(p), 1.1 * note(run), 0.45); whole(p, 'water'); if (p.id) { p.sway = 0.001; burst('spark', P(p, 0.3), { n: 3, speed: 0.6, up: 0.9, size: 0.08, life: 0.45, colors: ['#d8f4ff'] }) } burst('dust', P(p, 0.05), { n: 3, speed: 0.6, up: 0.2, size: 0.3, colors: ['#5a3d2c'] }) }
 }
 /** Is the hero turned toward it? 1 straight on, -1 behind. */
 const toward = (x: number, z: number) => { const p = ctx.player, dx = x - p.position.x, dz = z - p.position.z, d = Math.hypot(dx, dz); return d < 0.3 ? 1 : (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / d }
@@ -279,13 +280,6 @@ function bedGround(b: number) {
   for (let j = to(bz - BL / 2 + 0.1); j <= to(bz + BL / 2 - 0.1); j++) for (let i = to(bx - BW / 2 + 0.1); i <= to(bx + BW / 2 - 0.1); i++) { const k = (j * N + i) * 4, h = hash1(i * 7 + j * 13), c = owned[b] ? [158, 134, 98, 0] : [104 + h * 16, 88 + h * 18, 58, 0]; for (let q = 0; q < 4; q++) d[k + q] = Math.round(c[q]) }
   tex.needsUpdate = true
 }
-let out = 0
-/** The first time outdoors, and once more if the garden has still not been found. */
-function showWay(dt: number) {
-  if (told.has('been')) return; const p = ctx.player.position, dx = -20.5 - p.x, dz = 67.45 - p.z, d = Math.hypot(dx, dz); if (Math.hypot(p.x + 25, p.z - 67) < 7.5) { told.add('been'); return } if (d > 60 || ctx.input.locked || ctx.ui.openPanel) return
-  out += dt; const key = out > 45 ? 'way2' : 'way'; if (out < 5 || told.has(key)) return; told.add(key); const e = ctx.cam.camera.position, a = Math.atan2(dx, dz) - Math.atan2(p.x - e.x, p.z - e.z), s = Math.sin(a), k = Math.cos(a)
-  ctx.ui.toast(`Your garden is beside the house, through the rose arch: ${k > 0.75 ? 'straight ahead' : k < -0.75 ? 'behind you' : s > 0 ? 'to your left' : 'to your right'}. Something in it is ready to pick`, { icon: ctx.items.icon('carrot'), kind: 'good' })
-}
 const lawns: THREE.Object3D[] = []
 /** Where the brick runs: along the middle, and between each pair of beds. */
 const leafy: [number, number, number, number] = [0.2, 0.6, 0, 0]
@@ -403,7 +397,7 @@ export const gardenSystem: System = {
       load: d => { d.owned.forEach((o, i) => { owned[i] = o }); for (let i = 0; i < 6; i++) setBed(i); clock = d.t; hinted = d.hint ?? 0; told.clear(); d.told?.forEach(k => told.add(k)); luck = d.luck ?? 0; noticed = true; if (d.seed) seed = d.seed; d.plots.forEach((q, i) => { const p = plots[i]; if (!p) return; const ok = !q[1] || growOf(q[1]); Object.assign(p, { tilled: !!q[0], id: ok ? q[1] : null, stage: q[2], prog: q[3], wet: q[4], seedPerfect: !!q[5], out: q[6], v: q[7], care: q[8] ?? 0, done: q[9] ?? 0, big: !!q[10], odd: q[11] && growOf(q[11]) ? q[11] : null, pop: 1, pull: 0 }) }); d.show.forEach((id, i) => { if (slots[i]) setSlot(slots[i], id) }); dirty = true },
     })
     rill.setup(c, plantMat, x => { for (const p of plots) if (byRill(p) && p.wet < WET - 1 && p.x > x - 0.15) { p.wet = WET; p.sway = 0.001; dirty = true; burst('spark', P(p, 0.3), { n: 5, speed: 0.7, up: 1.1, size: 0.09, life: 0.5, colors: ['#d8f4ff', '#ffffff'] }); sound('plant', P(p), 1.4, 0.4) } })
-    mark = makeMark(); W().add(mark); trug.setup(c); market.setup(c); c.events.on('day', () => { stranger() })
+    mark = makeMark(); W().add(mark); trug.setup(c); market.setup(c); guideSetup(c, plots, b => owned[b]); c.events.on('day', () => { stranger() })
     nightFlowers((x, z, r, add) => { for (const p of plots) if (p.id && Math.hypot(p.x - x, p.z - z) < r) { if (shy(p)) add(p.x, p.y + 0.45, p.z, () => { if (p.wet > 0.2) p.prog = Math.min(1, p.prog + 0.08) }); else if (p.stage > 2 && NIGHT.includes(kindOf(p.id))) add(p.x, p.y + 0.6, p.z) } })
     extraGlints.add(() => { for (const p of plots) if (p.id && (p.odd || p.stage === 4 && (p.big || isPerfect(p.out)))) glint.add(p.x, p.y + 0.5, p.z, hash1(p.k), 3) })
   },
@@ -412,7 +406,7 @@ export const gardenSystem: System = {
     if (Math.hypot(c.player.position.x + 25, c.player.position.z - 67) > 90 && !dirty) return
     if (brush === 'water') water(dt); else sweep(); moveMark(dt)
     if (dark !== isDark(c.clock.hour)) { dark = !dark; dirty = true; let i = 0; for (const p of plots) if (p.id && (shy(p) || p.stage > 2 && kindOf(p.id) === 'evening-primrose')) { p.pop = 0.05; if (dark && c.space.id === 'world') { const n = i++; after(0.2 + n * 0.12, () => opening(P(p, 0.4), n)) } } }
-    trug.update(dt); rill.update(dt); showWay(dt)
+    trug.update(dt); rill.update(dt);
     if (!noticed) { const p = plots.find(q => q.odd); if (!p) noticed = true; else if (Math.hypot(p.x - c.player.position.x, p.z - c.player.position.z) < 7) { noticed = true; p.pop = 0; p.sway = 0.001; ringPop(P(p, 0.3), '#cbb7ff', 1.6); sound('grow', P(p), 0.7, 0.8); c.ui.toast('Something has come up by itself. Nobody planted that', { kind: 'good' }) } }
     if (c.input.pressed('secondary') && !c.input.locked && !c.ui.openPanel && !wheelOpen()) { const p = plots.find(q => open(q) && !q.id && q.tilled && Math.hypot(q.x - c.player.position.x, q.z - c.player.position.z) < 2.2); if (p) hinted = 5; if (p) openWheel(c, 'Plant', plantable(p.tree), id => { seed = id; doPlant(p, true) }, seed) }
     let anim = false; for (const p of plots) { if (p.pop < 1) { p.pop = Math.min(1, p.pop + dt * 1.5); anim = true } if (p.sway > 0 && p.sway < 1.2) { p.sway += dt; anim = true } const t = p.wet > 0.2 ? 1 : 0; if (Math.abs(p.dark - t) > 0.01) { p.dark += (t - p.dark) * Math.min(1, dt * 7); anim = true } }

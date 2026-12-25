@@ -55,3 +55,12 @@ Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). The
 **Not checked:** a real gamepad, a real phone, and anybody listening to the sound (levels, spectra and tuning are measured only; not compared with reference recordings).
 - First-time hints (`Hud.hints`): each goes for good once the thing is done, showing or not, or after three ten-second showings; kept in `mosswick-hints`, cleared by New game. Held by uitest.
 - `ctx.ui.toast(msg, { title, icon: itemId })` is the larger notice for something learnt, with its picture. Forms and patterns use it; `S.untried` marks them New at the bench until chosen.
+
+**Letters and leads (docs/refs/guidance.md), `src/ui/letters.ts`:**
+- Everything comes from `leads` in `src/core/leads.ts`; a stream only calls `leads.add`. `who` as in the portraits gives the stamp; `title` about 24 characters; `step.text` verb first, about 34.
+- L opens the letter that has just come, or the newest unopened. N (LB on a gamepad) walks through the leads. Both are free again inside panels and while decorating.
+- The line under the day keeps out of the fading in Full, fades with the rest in Light, and is gone in Off, as are the arrival cards. The number on the Letters button stays in all three.
+- "Show on the map" sends the event `map:show`; until explore listens, it opens the ordinary map.
+- Developer mode, group Leads (`src/ui/dev/leads.ts`): two invented leads, and every real one by itself.
+
+**Orders** (`src/ui/orders.ts`): Ansel's book from `registerOrders`, checked against shop's data at all ten story steps. **Controls** (`openControls`): three pages, keyboard, gamepad, touch; gust lines appear once `player.gusts` exists.

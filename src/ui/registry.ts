@@ -10,7 +10,7 @@ export interface Person { name: string; role?: string; note?: string; look?: Cri
 export interface Errand { who: string; text: string; ok?(id: string): boolean }
 export const errands: (() => Errand[])[] = []
 export function registerErrands(f: () => Errand[]) { errands.push(f) }
-/** The slow story: one wish, in the player's own voice, first in Intentions. Never a task: no name, face, tick or progress. `quiet` is for mornings with nothing to wish for, and is set as a note in the margin. Text may use *emphasis*. */
+/** The slow story: one wish, in the player's own voice, in Intentions, under the leads. What there is to do, with where and how far, is a lead (src/core/leads.ts, docs/refs/guidance.md); the wish is only the thought beside it. `quiet` is for mornings with nothing to wish for, and is set as a note in the margin. Text may use *emphasis*. */
 export interface Wish { text: string; quiet?: boolean }
 let wishing: (() => Wish | null) | null = null
 export function registerWish(f: () => Wish | null) { wishing = f }

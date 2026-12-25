@@ -7,11 +7,12 @@ import { registerItemAction } from '../ui/registry.ts'
 import { at, C, hash1, mix, n3, Sculpt, ss } from './geo.ts'
 import { plantMat } from './materials.ts'
 import { sack } from './grain.ts'
+import { did } from './guide.ts'
 import { after, burst, chain, collect, contact, fed, sound, tween } from './fx.ts'
 let ctx: Ctx, busyMill = false
 const now = () => ctx.clock.day * 24 + ctx.clock.hour
 /** Beside the mill door: a hopper on the wall, a chute, and an open sack under it. */
-const HOP = (() => { const m = poi('windmill'), a = 0.75 + 0.98, r = 3.62, x = m.x - 6 + Math.sin(a) * r, z = m.z + 3 + Math.cos(a) * r; return { x, z, yaw: a, y: heightAt(x, z) } })()
+export const HOP = (() => { const m = poi('windmill'), a = 0.75 + 0.98, r = 3.62, x = m.x - 6 + Math.sin(a) * r, z = m.z + 3 + Math.cos(a) * r; return { x, z, yaw: a, y: heightAt(x, z) } })()
 function hopper() {
   const s = new Sculpt(0.8), A = C('#7a5a3c'), B = C('#b58d5e'), grain = (_u: number, v: number, p: readonly number[]) => mix(A, B, n3(p[0] * 4, p[1] * 26, p[2] * 4) * 0.8 + v * 0.1)
   const plank = (m: THREE.Matrix4, w: number, h: number, t: number) => s.surface({ nu: 20, nv: 5, close: true, m, s: [0.12, 0, 0, 0], c: grain, p: (u, v) => { const q = (u + 0.125) * Math.PI * 2, c = Math.cos(q), d = Math.sin(q), r = (Math.abs(c) ** 9 + Math.abs(d) ** 9) ** (-1 / 9), k = v < 0.1 || v > 0.9 ? 0.02 : 1; return [c * r * w / 2 * k, (v - 0.5) * h, d * r * t / 2 * k] } })
@@ -56,7 +57,7 @@ export const canBake = () => !!ctx && !!which()
 export function bake(p: THREE.Vector3) { const at = p.clone(), id = knead(at); if (id) after(1.5, () => takeLoaf(id, at)); return !!id }
 /** The same in two steps, for an oven that takes its time. First the flour goes in; the answer is what will come out. */
 export function knead(p: THREE.Vector3) {
-  const f = which(); if (!f) return null; ctx.inventory.remove(f, LOAF); const from = p.clone()
+  const f = which(); if (!f) return null; did('kneaded'); ctx.inventory.remove(f, LOAF); const from = p.clone()
   burst('dust', from, { n: 10, speed: 0.8, up: 0.9, size: 0.24, life: 0.8, colors: ['#fffaf0', '#f0e4c8'] }); sound('place', from, 0.8, 0.6)
   return f === 'flour-fine' ? 'bread-fine' : 'bread'
 }
