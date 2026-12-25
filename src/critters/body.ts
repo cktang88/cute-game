@@ -30,7 +30,7 @@ export function surface(d: Def, f: Field, x: number, y: number, z: number, n: Ar
   const mk: Mask = { belly: 0, accent: 0, dark: 0, len: 0 }, fl = [0, 0, 0]; let len = 0, tw = 0, head = 0
   const tags = new Map<string, number>(), tt = d.tailPts[0].r > 0 ? tailT(d, x, y, z) : 0
   f.parts.forEach((c, k) => {
-    if (c.p.cut) return; const v = Math.exp(-(ds[k] - min) / 0.02); if (v < 0.02) return
+    if (c.p.cut) return; const v = Math.exp(-(ds[k] - min) / (c.p.tag === 'arm' ? 0.009 : 0.02)); /* a raised arm must not take the flank with it */ if (v < 0.02) return
     w[c.p.bone] += v; tw += v; len += v * (c.p.len ?? 0); const t = c.p.tag!; tags.set(t, (tags.get(t) ?? 0) + v)
     if (t === 'head') { fl[0] += v * x * 1.1; fl[1] += v * ((y - d.nose.y) * 0.9 - 0.12); fl[2] += v * (z - 0.34) }
     else { const q = c.p.flow!, l = Math.hypot(...q) || 1; for (let a = 0; a < 3; a++) fl[a] += v * q[a] / l * 0.3 }
@@ -139,7 +139,7 @@ export function trimmings(b: Body, l: CritterLook, P: Pieces) {
     g.computeVertexNormals(); const c = new THREE.Color(no.color); P.add(at(g, 0, ny, nz + no.w * 0.12, -0.2), (_x, y) => c.clone().lerp(new THREE.Color('#ffffff'), 0.06 * Math.max(0, (y - ny) / no.h)), B.head, 0.22)
   } else if (no.kind === 'beak') {
     const c = new THREE.Color(no.color), top = new THREE.SphereGeometry(1, 16, 12), p = top.attributes.position
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = (1 - y) / 2; p.setXYZ(i, x * no.w * (1 - 0.72 * t * t), y * no.h, z * no.w * 1.1 * (1 - 0.5 * t) + Math.sin(t * 2.4) * no.w * 0.7) }
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = (1 - y) / 2; p.setXYZ(i, x * no.w * (1 - 0.92 * t * t), y * no.h, z * no.w * 1.1 * (1 - 0.5 * t) + Math.sin(t * 2.4) * no.w * 0.7) }
     top.computeVertexNormals(); P.add(at(top, 0, ny - 0.006, nz + 0.002), (_x, y) => c.clone().multiplyScalar(0.75 + 0.35 * (y - ny + no.h) / no.h / 2), B.head, 0.35)
   } else for (const s of [1, -1]) P.add(at(ball(0.005, 1, 0.8, 0.5, 8), s * 0.017, ny, nz - 0.001), dark, B.head, 0.4)
   // paw pads
