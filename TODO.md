@@ -16,4 +16,5 @@ Status per stream lives in docs/status/. P0 blocks a playable game, P1 makes it 
 | 10 | P0 | director | Integration pass, performance pass | waiting on 2-9 |
 | 11 | P0 | director | Playtest judges: full playthrough, visual, adult-taste | waiting on 10 |
 | 12 | P1 | director | Fix round from playtests | waiting on 11 |
-| 13 | P2 | later | More biomes, multiplayer visits, fishing | not started |
+| 13 | P1 | explore | 5 to 8 optional environmental puzzles (see DESIGN.md) | queued to explore |
+| 14 | P2 | later | More biomes, multiplayer visits, fishing | not started |

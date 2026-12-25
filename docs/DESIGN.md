@@ -40,6 +40,9 @@ Safety, abundance, softness (Project Horseshoe). Chores become tedious when acti
 - **Long:** every landmark, the whole herbarium, a grand house.
 Money goes: gather or craft → sell → furnish and expand → a nicer house and more recipes → reason to explore further.
 
+## Puzzles
+Occasional, optional, found rather than assigned. They live in the landscape and are read from it: chime the Listening Stones in the order the wind plays them; turn the aqueduct's sluices so water reaches a dry fountain; line up a shadow at golden hour; follow a trail of lanterns that only shows at night; offer the right flower to a mossy statue. Five to eight in all, one idea each, solvable by looking and listening. No timers, no failing, no hint pop-ups; a villager may let something slip. Rewards change the place (water runs, a garden opens) and give a keepsake or rare gem.
+
 ## Art direction
 Stylised, detailed, physically lit. Painterly shapes, believable materials. Not low-poly flat shading, not photoreal.
 - **Value first.** Every view needs a readable foreground, midground and background, helped by aerial perspective. Squint test.
