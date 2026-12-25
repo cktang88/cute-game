@@ -52,7 +52,7 @@ float gH, gR, gMo; vec3 gEm;`)
   float id = floor(vMt.x + .5), px = length(fwidth(vOp)), det = 1. - smoothstep(.02, .16, px); vec3 p = vOp;
   vec3 c = diffuseColor.rgb; gH = 0.; gR = vMt.z; gEm = vec3(0.);
   float big = xf(p*.55 + 11.);
-  if (id < .5) { c *= .92 + .16*xn(p*3.); }
+  if (id < .5) { float n = xf(p*7.); c *= .80 + .40*n; c *= 1. - .22*smoothstep(.66,.74,xn(p*31.))*det; c = mix(c, c*vec3(1.08,.98,.86), smoothstep(.45,.7,xf(p*2.1+4.))*.6); gR = clamp(gR + (n-.5)*.35, .05, 1.); gH = n*.004*det; }
   else if (id < 1.5) { // wood: grain along u, silvered where big noise says so
     float g = xn(vec3(vM.x*.9, vM.y*22., 1.) + 5.), k = xn(vec3(vM.x*.6, vM.y*5., 4.));
     float ring = sin((vM.y*26. + k*7. + sin(vM.x*1.3)*.7)); 
@@ -61,9 +61,14 @@ float gH, gR, gMo; vec3 gEm;`)
   else if (id < 2.5) { // field stone
     float n = xf(p*2.3), f = xn(p*19.); c *= .72 + .5*n; c *= mix(1., .86 + .28*f, det);
     float li = smoothstep(.62,.72,xf(p*1.4+31.)); c = mix(c, c*vec3(1.16,1.13,.86)+vec3(.05,.055,.02), li*.7);
-    float ly = p.y*2.6 + p.x*.35 + (xf(p*.8)-.5)*3.2, sf = fract(ly), st = smoothstep(0.,.16,sf)*(1.-.35*sf); float wk = smoothstep(.42,.62,xn(p*.7+9.)); c *= 1. - (1.-st)*.26*wk*det; gH = (n*.05 + f*.007 + st*.03*wk)*det; }
-  else if (id < 3.5) { // limewash
-    float n = xf(p*1.3), f = xn(p*9.); c *= .9 + .16*n; c *= mix(1., .96+.07*f, det); c = mix(c, c*vec3(.86,.83,.74), .5*smoothstep(.55,.8,big)); gH = (f*.006 + n*.01)*det; }
+    float ly = p.y*2.6 + p.x*.35 + (xf(p*.8)-.5)*3.2, sf = fract(ly), st = smoothstep(0.,.16,sf)*(1.-.35*sf); float wk = smoothstep(.5,.74,xf(p*.9+9.)) * smoothstep(.3,.6,xn(vec3(p.x*1.9,p.y*.6,p.z*1.9)+21.)); c *= 1. - (1.-st)*.26*wk*det; gH = (n*.05 + f*.007 + st*.03*wk)*det; }
+  else if (id < 3.5) { // limewash: blotched, streaked by rain, damp at the foot, and fallen away to the brick here and there
+    float n = xf(p*1.3), f = xn(p*9.), h = dot(p.xz, normalize(vec2(vWn.z, -vWn.x) + 1e-4)); c *= .84 + .26*n; c *= mix(1., .93+.12*f, det);
+    float st = smoothstep(.5,.85,xn(vec3(h*3.4, p.y*.28, 2.)))*smoothstep(.35,.7,xf(vec3(h*.6,p.y*.4,8.))); c = mix(c, c*vec3(.74,.71,.60), st*.75);
+    c = mix(c, c*vec3(.84,.80,.70), .6*smoothstep(.5,.8,big)); float cr = xf(vec3(h*.42, p.y*.5, vWn.x*3.+17.)) + (xn(p*7.)-.5)*.07, ex = smoothstep(.70,.715,cr); 
+    vec2 bq = vec2(h/.30 + step(1., mod(p.y/.13, 2.))*.5, p.y/.13), bf = fract(bq); float jo = smoothstep(.0,.12,min(bf.x,1.-bf.x)*2.)*smoothstep(.0,.2,min(bf.y,1.-bf.y)*2.), bt = xh(vec3(floor(bq),4.));
+    vec3 bk = mix(vec3(.30,.135,.085), vec3(.46,.27,.16), bt)*(.75+.4*f); bk = mix(vec3(.42,.37,.29), bk, jo); c = mix(c*(1.-.32*smoothstep(.645,.70,cr)), bk, ex);
+    gH = (f*.006 + n*.012 - ex*.03 + ex*jo*.012)*max(det,.3); }
   else if (id < 4.5) { float w = sin(vM.x*260.)*sin(vM.y*260.); c *= .95 + .1*xn(p*4.) + .06*w*det; gH = w*.0008*det; }
   else if (id < 5.5) { float n = xf(p*3.); c *= .85 + .3*n; gR = mix(gR, gR+.3, smoothstep(.5,.7,n)); }
   else if (id < 6.5) { // coursed blocks, u along wall, v up
@@ -155,15 +160,15 @@ export function leafMaterial() {
   const map = atlas()
   _leaf = new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85 })
   _leaf.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor, uNight: uniforms.uNight })
+    Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight })
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute float aSway; varying vec3 vLn; varying vec3 vLw;\n${WIND_GLSL}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${LEAF_VERT}\nvLn = normalize(mat3(modelMatrix)*objectNormal); vLw = (modelMatrix*vec4(transformed,1.)).xyz;`)
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLn; varying vec3 vLw; uniform vec3 uSunDir, uSunColor; uniform float uNight;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLn; varying vec3 vLw; uniform vec3 uSunDir, uSunColor, uSkyColor; uniform float uNight;')
       // normals point out of the clump, not out of the card, and are not flipped on back faces
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix*vec4(vLn,0.)).xyz); nonPerturbedNormal = normal;')
       .replace('#include <alphatest_fragment>', 'diffuseColor.a = smoothstep(.0,1.,(diffuseColor.a-.42)/max(fwidth(diffuseColor.a),.0001)+.5)*.6; if (diffuseColor.a < .3) discard; diffuseColor.a = 1.;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  { vec3 V = normalize(cameraPosition - vLw); float back = pow(max(dot(-V, uSunDir),0.),3.); float wrap = max(dot(vLn,-uSunDir)*.5+.35,0.);
-   totalEmissiveRadiance += diffuseColor.rgb*vec3(1.15,1.1,.55)*uSunColor*(back*.55 + wrap*.10)*(1.-uNight*.85); }`)
+   totalEmissiveRadiance += diffuseColor.rgb*vec3(1.15,1.1,.55)*uSunColor*(back*.55 + wrap*.10)*(1.-uNight*.85); totalEmissiveRadiance += diffuseColor.rgb*mix(vec3(dot(uSkyColor,vec3(.33))), uSkyColor, .25)*vec3(1.05,1.,.62)*(.10 + .08*max(vLn.y,0.))*(1.-uNight*.8); }`)
   }
   _leaf.customProgramCacheKey = () => 'mw-leaf'
   _depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.42 })

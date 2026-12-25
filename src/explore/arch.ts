@@ -9,7 +9,7 @@ export const ROSETILE = ['#a8523f', '#b96249', '#944536', '#c07253', '#a35a4c']
 export const GREENTILE = ['#4f7a6c', '#5c8a78', '#446b62', '#6b9382', '#577f78']
 export const PLUMTILE = ['#6d4f66', '#7b5a70', '#5e455c', '#87677a', '#73526a']
 export const OCHRETILE = ['#b0853f', '#bd9450', '#9c7336', '#c7a25f', '#a87c44']
-export const LEAFLO = '#1d4a2e', LEAFHI = '#8fbf4a', IVYLO = '#1c4433', IVYHI = '#6fa04a'
+export const LEAFLO = '#2b6038', LEAFHI = '#8fbf4a', IVYLO = '#3a7040', IVYHI = '#94bd58'
 
 const pick = (b: Batch, a: readonly string[]) => a[Math.floor(b.r() * a.length)]
 
