@@ -51,13 +51,17 @@ const px = (x: number, z: number) => { const i = clamp(Math.floor((x + HALF) / W
 export function groundColor(x: number, z: number, out = new THREE.Color()) { const m = bake(), k = px(x, z); return out.setRGB(L8[m[k]], L8[m[k + 1]], L8[m[k + 2]]) }
 /** 0..1: how much grass belongs here. Zero on paths, cliffs, beaches, water and snow. Ragged at the edges on purpose. */
 export function grassCover(x: number, z: number) { return bake()[px(x, z) + 3] / 255 }
+let composed: THREE.Texture | null = null
+/** contact.ts swaps in a finer map with every base stamped into it, so grass thins and darkens there too. */
+export const _setGround = (t: THREE.Texture | null) => { composed = t }
+/** The bare 1 m map. Write to its image and set needsUpdate to change the ground; what is drawn follows. */
 export function groundTexture() {
   if (tex) return tex
   tex = new THREE.DataTexture(bake(), N, N, THREE.RGBAFormat); tex.colorSpace = THREE.SRGBColorSpace
   tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true
   return tex
 }
-export const groundUniforms = { uGroundTex: { get value() { return groundTexture() }, set value(_v: THREE.Texture) { } } }
+export const groundUniforms = { uGroundTex: { get value(): THREE.Texture { return composed ?? groundTexture() }, set value(_v: THREE.Texture) { } } }
 export const GROUND_GLSL = /* glsl */`
 uniform sampler2D uGroundTex;
 vec4 groundAt(vec2 xz){ return texture2D(uGroundTex, xz / ${WORLD_SIZE.toFixed(1)} + 0.5); }
