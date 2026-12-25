@@ -1,0 +1,192 @@
+import * as THREE from 'three'
+import { uniforms } from '../../core/uniforms.ts'
+import { GEM_INFO, type Gem } from './spec.ts'
+/**
+ * Real cut stones. Each faceted gem is a convex solid given by its facet planes: the mesh is built from them, and the
+ * fragment shader traces the refracted ray through the same planes with total internal reflection, absorption and
+ * dispersion. Moonstone, amber and sun opal are polished domes with their own inner light.
+ */
+export interface Facet { n: THREE.Vector3; d: number; /** 0..7, or -1 for the table */ sector: number }
+export const MAX_FACETS = 34
+const facet = (phi: number, tilt: number, r: number, y: number, up: number, sx = 1, sz = 1): Facet => {
+  // plane whose normal leans `tilt` from vertical, touching the circle of radius r at height y
+  const n = new THREE.Vector3(Math.cos(phi) * Math.sin(tilt), up * Math.cos(tilt), Math.sin(phi) * Math.sin(tilt)), d0 = Math.sin(tilt) * r + up * Math.cos(tilt) * y
+  n.x /= sx; n.z /= sz; const l = n.length(); n.divideScalar(l)
+  return { n, d: d0 / l, sector: ((Math.floor((phi / (Math.PI * 2)) * 8 + 1e-4) % 8) + 8) % 8 }
+}
+const D = Math.PI / 180
+function brilliant(sx: number, sz: number): Facet[] {
+  const f: Facet[] = [{ n: new THREE.Vector3(0, 1, 0), d: 0.36, sector: -1 }]
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2, b = a + Math.PI / 8
+    f.push(facet(a, 36 * D, 0.99, 0.05, 1, sx, sz), facet(b, 44 * D, 1.0, 0.05, 1, sx, sz), facet(a, 42 * D, 0.99, -0.03, -1, sx, sz), facet(b, 49 * D, 0.985, -0.03, -1, sx, sz))
+  }
+  return f
+}
+function step(sx: number, sz: number): Facet[] {
+  const f: Facet[] = [{ n: new THREE.Vector3(0, 1, 0), d: 0.3, sector: -1 }]
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2 , cor = i % 2 ? 1.17 : 0.95
+    f.push(facet(a, 62 * D, cor, 0.03, 1, sx, sz), facet(a, 36 * D, cor * 0.93, 0.16, 1, sx, sz), facet(a, 58 * D, cor, -0.03, -1, sx, sz), facet(a, 38 * D, cor * 0.8, -0.36, -1, sx, sz))
+  }
+  return f
+}
+/** Facets for a gem, or null when it is a dome. */
+export function facetsOf(g: Gem): Facet[] | null {
+  return g === 'quartz' ? brilliant(1, 1) : g === 'amethyst' ? brilliant(0.86, 1.08) : g === 'aquamarine' ? step(0.78, 1.12) : g === 'emerald' ? step(0.9, 1.04) : null
+}
+/** What a stone looks like while it is still under the wheel. Same sectors, so cuts can arrive one at a time. */
+export const roseFacets = () => brilliant(0.98, 0.98)
+/** The rough: a lumpy solid slightly larger than the cut, one plane set per sector. */
+export function roughFacets(seed: number): Facet[] {
+  const f: Facet[] = [{ n: new THREE.Vector3(0.1, 1, -0.05).normalize(), d: 0.62, sector: -1 }]; let s = seed
+  const r = () => (s = (s * 16807 + 11) % 2147483647) / 2147483647
+  for (let i = 0; i < 8; i++) for (const up of [1, -1]) f.push({ ...facet((i + 0.15 + r() * 0.7) / 8 * Math.PI * 2, (48 + r() * 26) * D, 1.14 + r() * 0.14, 0, up), sector: i })
+  return f
+}
+/** Convex solid from planes. Flat normals. */
+export function solid(fs: Facet[]): THREE.BufferGeometry {
+  const pos: number[] = [], nor: number[] = [], v = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3()
+  for (const f of fs) {
+    // clip a big quad by every other plane
+    t1.crossVectors(f.n, Math.abs(f.n.y) > 0.9 ? v.set(1, 0, 0) : v.set(0, 1, 0)).normalize(); t2.crossVectors(f.n, t1)
+    let poly = [[-4, -4], [4, -4], [4, 4], [-4, 4]].map(([a, b]) => new THREE.Vector3().copy(f.n).multiplyScalar(f.d).addScaledVector(t1, a).addScaledVector(t2, b))
+    for (const g of fs) {
+      if (g === f || !poly.length) continue
+      const out: THREE.Vector3[] = []
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length], da = g.n.dot(a) - g.d, db = g.n.dot(b) - g.d
+        if (da <= 1e-7) out.push(a)
+        if ((da < -1e-7 && db > 1e-7) || (da > 1e-7 && db < -1e-7)) out.push(a.clone().lerp(b, da / (da - db)))
+      }
+      poly = out
+    }
+    for (let i = 1; i < poly.length - 1; i++) for (const p of [poly[0], poly[i], poly[i + 1]]) { pos.push(p.x, p.y, p.z); nor.push(f.n.x, f.n.y, f.n.z) }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.computeBoundingSphere(); return g
+}
+function dome() {
+  const p: THREE.Vector2[] = [new THREE.Vector2(0, -0.2), new THREE.Vector2(0.9, -0.2)]
+  for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI / 2; p.push(new THREE.Vector2(Math.cos(a), Math.sin(a) * 0.66 - 0.08)) }
+  p[p.length - 1].x = 0
+  return new THREE.LatheGeometry(p, 40).scale(0.9, 1, 1.08)
+}
+
+/** Day and night dimming for everything precious, shared with the metals. Set by jewelTick(). */
+export const jewelLight = { value: 1 }
+const COMMON = /* glsl */`
+uniform vec3 uSunDir, uSunColor; uniform float uLight, uTime; 
+vec3 gemEnv(vec3 d){
+  vec3 c = mix(vec3(.045,.04,.06), vec3(.62,.5,.4), smoothstep(-.6,.12,d.y));
+  c = mix(c, vec3(.72,.92,1.25), smoothstep(0.,.75,d.y));
+  c += vec3(1.,.9,.74) * 7. * smoothstep(.93,.965,dot(d, normalize(vec3(.55,.72,.42))));
+  c += vec3(.75,.88,1.) * 4. * smoothstep(.95,.975,dot(d, normalize(vec3(-.72,.42,.35))));
+  c += vec3(1.,.72,.55) * 3. * smoothstep(.955,.975,dot(d, normalize(vec3(.1,.3,-.95))));
+  float s = sin(d.x*9.+1.)*sin(d.y*11.+2.)*sin(d.z*10.); c += vec3(1.,.96,.9) * 2.4 * pow(max(s,0.),5.);
+  c += uSunColor * 5. * smoothstep(.985,.997,dot(d, uSunDir));
+  c *= 1. - .55*smoothstep(.25,.6,abs(d.x))*step(abs(d.y-.15),.16);
+  return c * uLight;
+}`
+const VERT = /* glsl */`
+varying vec3 vP, vN, vCam; varying mat3 vRot;
+void main(){ vP = position; vN = normal; mat4 inv = inverse(modelMatrix); vCam = (inv*vec4(cameraPosition,1.)).xyz;
+  vRot = mat3(normalize(modelMatrix[0].xyz), normalize(modelMatrix[1].xyz), normalize(modelMatrix[2].xyz));
+  gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`
+const FRAG = /* glsl */`
+#define N ${MAX_FACETS}
+uniform vec4 uF[N]; uniform int uCount; uniform vec3 uColor; uniform float uIor, uDense, uRough, uGlow;
+varying vec3 vP, vN, vCam; varying mat3 vRot;
+${COMMON}
+float h13(vec3 p){ p = fract(p*.1031); p += dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+float nz(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z); }
+void main(){
+  vec3 rd = normalize(vP - vCam), n = normalize(vN);
+  if (uRough > .01) n = normalize(n + uRough*.55*(vec3(nz(vP*7.),nz(vP*7.+9.),nz(vP*7.+21.))-.5));
+  float c0 = max(-dot(rd,n),0.), F = .05 + .95*pow(1.-c0,5.);
+  vec3 col = F * gemEnv(vRot*reflect(rd,n)) * (1.-uRough*.8);
+  vec3 r = refract(rd,n,1./uIor), p = vP, T = vec3(1.-F), sig = -log(max(uColor,vec3(.02)))*uDense, lit = vec3(0.);
+  for (int b=0;b<5;b++){
+    float t = 1e3; vec3 hn = vec3(0,1,0);
+    for (int i=0;i<N;i++){ if (i>=uCount) break; float q = dot(uF[i].xyz,r); if (q>1e-4){ float s = (uF[i].w-dot(uF[i].xyz,p))/q; if (s>1e-4 && s<t){ t=s; hn=uF[i].xyz; } } }
+    if (t > 50.) break;
+    p += r*t; T *= exp(-sig*t);
+    float ci = dot(r,hn), k = 1.-uIor*uIor*(1.-ci*ci);
+    if (k > 0.) {
+      float f = .06 + .94*pow(1.-sqrt(k),4.);
+      vec3 er = refract(r,-hn,uIor*.985), eg = refract(r,-hn,uIor), eb = refract(r,-hn,uIor*1.018);
+      if (dot(er,er)<.5) er = eg; if (dot(eb,eb)<.5) eb = eg;
+      lit += T*(1.-f)*vec3(gemEnv(vRot*er).r, gemEnv(vRot*eg).g, gemEnv(vRot*eb).b); T *= f;
+    }
+    r = reflect(r,-hn); if (max(T.r,max(T.g,T.b))<.03) break;
+  }
+  // never let a stone go dead: a little of its own colour lives inside
+  lit += uColor * (.10 + .20*uGlow) * uLight * (.6 + .8*max(dot(vRot*n, normalize(vec3(.4,.8,.4))),0.)) + T*uColor*.25*uLight;
+  vec3 frosted = mix(uColor, vec3(.86,.84,.82), .35) * (.3 + .62*max(dot(vRot*n,normalize(vec3(.5,.75,.4))),0.)) * (.75+.5*nz(vP*4.)) * uLight;
+  col += mix(lit, frosted, uRough*.86);
+  gl_FragColor = vec4(col,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`
+const DOME = /* glsl */`
+uniform vec3 uColor; uniform int uKind; varying vec3 vP, vN, vCam; varying mat3 vRot;
+${COMMON}
+vec3 h33(vec3 p){ p = vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5453); }
+vec3 spec(float h){ return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.); }
+float seg(vec3 o, vec3 d, vec3 c){ vec3 w=c-o; return length(w-d*dot(w,d)); }
+void main(){
+  vec3 rd = normalize(vP-vCam), n = normalize(vN), r = refract(rd,n,.66), L = normalize(vec3(.5,.75,.42));
+  vec3 wn = vRot*n; float c0 = max(-dot(rd,n),0.), F = .045+.955*pow(1.-c0,5.), nl = max(dot(wn,L),0.);
+  float th = clamp(dot(-r,n),0.,1.); vec3 col;
+  float back = pow(max(dot(vRot*r,-normalize(L*vec3(1,.2,1))),0.),2.);           // light arriving through the far side
+  if (uKind==0) {        // amber
+    vec3 deep = vec3(.30,.055,.004), hot = vec3(1.0,.36,.03);
+    float g = smoothstep(-.35,.6,-(vP.y) + .5*dot(vP.xz,normalize(vec2(-.6,-.5)))) ;
+    col = mix(deep,hot,clamp(-.05+g*.6+back*.55+.22*nl,0.,1.));
+    float bub = 0.; for (int i=0;i<4;i++){ vec3 c=(h33(vec3(float(i),2.,5.))-.5)*vec3(1.1,.4,1.1)+vec3(0.,.1,0.); float s=seg(vP,r,c); bub += smoothstep(.05,.035,s)*.35 - smoothstep(.03,.0,s)*.2; } col += hot*bub;
+    float gnat = min(seg(vP,r,vec3(.06,.12,.04)), seg(vP,r,vec3(.13,.13,.0))); gnat = min(gnat, seg(vP,r,vec3(.19,.13,-.03))*1.25);
+    float wing = seg(vP,r,vec3(.07,.2,-.06)); col = mix(col, col*.45, smoothstep(.12,.06,wing)*.5); col = mix(col, vec3(.05,.02,.01), smoothstep(.062,.035,gnat));
+  } else if (uKind==1) { // moonstone
+    vec3 v = vRot*r; float bill = pow(max(dot(normalize(vRot*vP*vec3(1,.6,1)+vec3(0,.3,0)), normalize(vec3(-L.x,L.y*.8,-L.z)+vec3(0,0,.7))),0.),5.);
+    float inner = pow(max(dot(reflect(v,wn),normalize(L+vec3(-.5,0,.2))),0.),3.);
+    col = vec3(.22,.25,.33)*(.35+.5*nl) + vec3(.12,.12,.15)*back; col += vec3(.10,.30,.95)*(bill*1.0+inner*.5); col += vec3(.6,.8,1.)*pow(bill,4.)*.8;
+  } else {               // sun opal
+    vec3 body = mix(vec3(.55,.11,.03), vec3(.95,.38,.16), clamp(.35+.6*nl+.4*back,0.,1.)); col = body*(.45+.45*nl);
+    for (int l=0;l<2;l++){
+      vec3 q = (vP + r*(.10+.22*float(l)))*(3.4+float(l)*1.9)+float(l)*17., ip=floor(q), fp=fract(q); float m1=9., m2=9.; vec3 id=vec3(0.);
+      for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){ vec3 g=vec3(x,y,z), o=h33(ip+g), dd=g+o-fp; float ds=dot(dd,dd); if(ds<m1){m2=m1;m1=ds;id=ip+g;} else if(ds<m2)m2=ds; }
+      vec3 k=h33(id+3.7), ax=normalize(k-.5+vec3(0,.25,0)); float fl=pow(abs(dot(ax,normalize(vRot*(-rd)+L))),5.);
+      col += spec(fract(k.x*.9+.35*dot(ax,rd)+.02)) * fl * smoothstep(0.,.12,sqrt(m2)-sqrt(m1)) * (l==0?1.9:1.);
+    }
+  }
+  col *= uLight; col += F*gemEnv(vRot*reflect(rd,n));
+  col += vec3(1.,.97,.9)*3.*uLight*smoothstep(.975,.99,dot(reflect(vRot*rd,wn),L));
+  gl_FragColor = vec4(col,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`
+const shared = () => ({ uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor, uTime: uniforms.uTime, uLight: jewelLight })
+const TINT: Record<Gem, [string, number, number, number]> = { // colour, ior, density, glow
+  quartz: ['#f79ab6', 1.6, 0.55, 0.9], amethyst: ['#8a45d8', 1.62, 0.62, 0.7], aquamarine: ['#57cfe0', 1.6, 0.5, 0.7], emerald: ['#0fa565', 1.62, 0.6, 0.6],
+  amber: ['#e88b1c', 1.55, 0.7, 1], moonstone: ['#cfdcf2', 1.55, 0.25, 1], sunopal: ['#ff9a5c', 1.55, 0.5, 1],
+}
+export function setFacets(m: THREE.ShaderMaterial, fs: Facet[]) { const a = m.uniforms.uF.value as THREE.Vector4[]; fs.forEach((f, i) => a[i].set(f.n.x, f.n.y, f.n.z, f.d)); m.uniforms.uCount.value = fs.length }
+export function gemMaterial(g: Gem, fs: Facet[]) {
+  const [c, ior, dense, glow] = TINT[g]
+  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...shared(), uF: { value: Array.from({ length: MAX_FACETS }, () => new THREE.Vector4()) }, uCount: { value: 0 }, uColor: { value: new THREE.Color(c) }, uIor: { value: ior }, uDense: { value: dense }, uRough: { value: 0 }, uGlow: { value: glow } } })
+  setFacets(m, fs); return m
+}
+const cache = new Map<Gem, { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial }>()
+/** Girdle radius 1, table up +y. Geometry and material are shared. */
+export function stoneMesh(g: Gem): THREE.Mesh {
+  let c = cache.get(g)
+  if (!c) {
+    const fs = facetsOf(g)
+    c = fs ? { geo: solid(fs), mat: gemMaterial(g, fs) }
+      : { geo: dome(), mat: new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, uniforms: { ...shared(), uColor: { value: new THREE.Color(GEM_INFO[g].color) }, uKind: { value: g === 'amber' ? 0 : g === 'moonstone' ? 1 : 2 } } }) }
+    cache.set(g, c)
+  }
+  return new THREE.Mesh(c.geo, c.mat)
+}
+/** How much wider than deep each stone is, so settings fit. */
+export const stoneShape: Record<Gem, [number, number]> = { quartz: [1, 1], amethyst: [0.86, 1.08], aquamarine: [0.78, 1.12], emerald: [0.9, 1.04], amber: [0.9, 1.08], moonstone: [0.9, 1.08], sunopal: [0.9, 1.08] }
+export const isDome = (g: Gem) => !facetsOf(g)

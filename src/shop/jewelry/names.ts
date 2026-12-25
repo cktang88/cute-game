@@ -1,0 +1,42 @@
+import { FORM_INFO, GEM_INFO, METAL_INFO, QUALITY, hash, type Detail, type Form, type Gem, type Piece } from './spec.ts'
+// Every piece gets a title, the way a painting does, and a line for the card. Same choices, same name.
+const GEM_TITLES: Record<Gem, string[]> = {
+  quartz: ['A Blush, Regretted', 'What She Meant by It', 'The Second Glass', 'Cheeks, After Stairs', 'Almost an Apology', 'The Nice Aunt', 'Flattered, but No', 'Warm Hands, Eventually'],
+  amber: ['Colin at Rest', 'Late, with Honey', 'An Afternoon, Kept', 'The Patient Gnat', 'Colin Considers the Sea', 'Toast', 'Four O\'Clock in October', 'The Slow Yes'],
+  amethyst: ['The Interesting Cousin', 'Dusk, but Expensive', 'A Reasonable Grudge', 'One More Chapter', 'Plum and Consequences', 'The Widow\'s Good Mood', 'Opinions After Nine', 'Velvet Weather'],
+  aquamarine: ['Cold Feet', 'The Lake, Briefly', 'Swimming Alone', 'A Clear Head', 'Everything but the Ducks', 'Shallow End, Deep Thoughts', 'Low Tide in a Good Coat', 'The Long Way by Water'],
+  emerald: ['Envy, Forgiven', 'The Other Side\'s Grass', 'Moss with Money', 'Mind the Nettles', 'A Difficult Green', 'Somebody\'s Inheritance', 'The Hedge Remembers', 'Wild Garlic'],
+  moonstone: ['Left the Light On', 'Can\'t Sleep Either', 'The Quiet Guest', 'Milk at Midnight', 'Home Before Two', 'What the Owl Saw', 'Fog, with Manners', 'A Lamp for Later'],
+  sunopal: ['The Whole Sunset', 'Last Day of the Holiday', 'Everyone Went Quiet', 'Stay for the End', 'A Fire Seen from the Road', 'Too Much, and Then Some', 'The Good Year', 'Nobody Wanted to Go In'],
+}
+const PAIR: Partial<Record<string, string[]>> = {
+  'amber.moonstone': ['Colin and the Moon', 'Stayed Up Too Late'], 'aquamarine.quartz': ['Cold Swim, Warm Towel', 'The First Warm Day'], 'amethyst.quartz': ['Two Sisters, One Coat', 'Gossip at Dusk'],
+  'amethyst.emerald': ['The Neighbours\' Hedge', 'Thistle and Pride'], 'aquamarine.emerald': ['The River Decides', 'Reeds, Whispering'], 'amber.emerald': ['Colin in the Garden', 'September, Undecided'],
+  'moonstone.sunopal': ['The Changing of the Guard', 'Dawn, Reluctantly'], 'aquamarine.moonstone': ['The Pier at Three', 'Tide Table'], 'amber.sunopal': ['Colin Sees It All', 'The Kitchen, Evening'],
+  'amber.quartz': ['Jam, but Nice', 'Breakfast for Two'], 'amber.amethyst': ['Colin at the Opera', 'Honey on a Bruise'], 'amethyst.moonstone': ['The Lamplighter\'s Coat', 'Night, with Buttons'],
+}
+const FORM_NOUN: Record<Form, string[]> = {
+  ring: ['Ring for the Wrong Hand', 'Promise, Unspecified'], pendant: ['Something to Fiddle With', 'Heart-Adjacent'], earrings: ['The Pair That Stayed Together', 'Two Sides of It'],
+  brooch: ['A Reason to Button Up', 'The Last Word'], circlet: ['Not a Crown', 'Queen of the Garden Gate'], bracelet: ['A Tap on the Wrist', 'Good at Cards'],
+}
+const CARD: Record<Detail, string[]> = {
+  plain: ['Nothing to hide behind, and nothing hidden.', 'It has said its piece.', 'Quiet, in the way of people who could say more.'],
+  leaf: ['Two leaves, leaning in.', 'The leaves were not strictly necessary. Few leaves are.', 'Looks as if it grew there.'],
+  wave: ['The line wanders. You let it.', 'Moves a little, if you have had a long day.', 'Somebody\'s river, not to scale.'],
+  filigree: ['Best admired up close, by somebody with time.', 'More air than metal, and more patience than either.', 'You will find the small mistake. It is staying in.'],
+}
+export function nameOf(p: Piece) {
+  const h = hash(`${p.form}${p.metal}${p.stones.join()}${p.detail}`), uniq = [...new Set(p.stones)].sort()
+  if (p.metal === 'grass' && h % 5 === 0) return ['Poor, but Interesting', 'Found, Mostly', 'The Summer We Had No Money', 'Barefoot, by Choice'][(h >>> 4) % 4]
+  if (h % 9 === 1) return FORM_NOUN[p.form][(h >>> 4) % 2]
+  if (uniq.length >= 3) return ['The Committee', 'Three Guests, One Chair', 'Everyone I Like', 'The Whole Village, on a Good Day'][(h >>> 4) % 4]
+  const pair = PAIR[uniq.join('.')]; if (pair) return pair[(h >>> 4) % pair.length]
+  const t = GEM_TITLES[uniq[(h >>> 7) % uniq.length]]; return t[(h >>> 4) % t.length]
+}
+const list = (a: string[]) => a.length < 2 ? a[0] : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`
+/** "Fine silver ring, amethyst" */
+export function plainName(p: Piece) {
+  const n = new Map<string, number>(); p.stones.forEach(g => n.set(GEM_INFO[g].label, (n.get(GEM_INFO[g].label) ?? 0) + 1))
+  return `${QUALITY[p.quality]} ${p.metal === 'grass' ? 'woven' : METAL_INFO[p.metal].label.toLowerCase()} ${FORM_INFO[p.form].label.toLowerCase()} with ${list([...n].map(([g, k]) => k > 1 ? `${['', '', 'two', 'three'][k]} ${g}s`.replace(/quartzs/, 'quartzes').replace('ambers', 'ambers') : g))}`
+}
+export const descOf = (p: Piece) => `${plainName(p)}. ${CARD[p.detail][hash(p.stones.join() + p.form) % 3]}`
