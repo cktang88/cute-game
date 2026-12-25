@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
-import { GORGE, heightAt, pathCurves, pathDist, POIS, rng, waterAt } from '../../world/layout.ts'
+import { GORGE, heightAt, noise, pathCurves, pathDist, POIS, rng, waterAt } from '../../world/layout.ts'
 import { found } from '../state.ts'
 import { Builder, hex, MODE } from '../../world/flora/geo.ts'
 import { heads, rootsInto, trunk } from '../../world/flora/trunk.ts'
@@ -173,7 +173,11 @@ function thread(ctx: Ctx) {
   for (let i = 0; i < 26; i++) { const lo = i % 3 !== 0, R = lo ? 213.8 + r() * 4 : 222.9 + r() * 1.6, s = i % 2 ? 1 : -1, t = s * ((lo ? 2.7 : 1.9) + r() * .9), z = .25 + r() * r() * .5; if (flat(R, t, .9) && gh(R, t) < bed(R) + .7) stone(R, t, z, -.05) }
   for (let i = 0; i < 40; i++) { const R = 188 + r() * 20, s = i % 2 ? 1 : -1, t = s * (4.6 + r() * 4.6); if (flat(R, t, .8) && gh(R, t) < LV + .4) stone(R, t, .3 + r() * r() * .9, .3, .22) }
   // low shore where the outlet spreads: stones and rushes hold the water in
-  for (let j = 0; j <= 40; j++) { const u = j / 20 - 1, R = 186.4 + 3.6 * Math.abs(u) ** 6, t = u * (10.4 - (191 - R) * 1.15), q = at(R, t), g = p.h(q[0], q[1]); if (g < LV - .04 || j % 3 === 0) { stone(R - .1, t, .34 + r() * .4, .35, .3) } leafy(q[0] - cx * .7, q[1] - cz * .7, 3, 1.1, j % 6 === 0 ? '#7a63c8' : '') }
+  for (let j = 0; j <= 40; j++) { const u = j / 20 - 1, R = 186.4 + 3.6 * Math.abs(u) ** 6, t = u * (10.4 - (191 - R) * 1.15), q = at(R, t), g = p.h(q[0], q[1]); if (g < LV - .04 || j % 3 === 0) { stone(R - .1, t, .34 + r() * .4, .35, .3) } if (Math.abs(u) > .42) leafy(q[0] - cx * .7, q[1] - cz * .7, 3, 1.1, j % 6 === 0 ? '#7a63c8' : '') } // open in the middle, so the row frames the fall
+  // ivy down the lower walls, in curtains, wherever the rock stands steep
+  for (const name of ['Gorge cliff south', 'Gorge cliff north']) { const m = ctx.spaces.world.scene.getObjectByName(name) as THREE.Mesh | undefined; if (!m) continue; const P = m.geometry.attributes.position, Q = m.geometry.attributes.normal; let left = 260
+    for (let i = 0; i < 9000 && left > 0; i++) { const k = Math.floor(r() * P.count), x = P.getX(k), y = P.getY(k), z = P.getZ(k), ny = Q.getY(k), up = y - LV; if (up < .3 || up > 17 || ny > .62 || ny < -.35 || y < heightAt(x, z) - .3) continue
+      const v = noise(x * .42 + z * .42 + 7, y * .05), reach = (v - .5) * 34; if (v < .5 || (Math.abs(up - 9) > 3 + reach && r() < .85)) continue; left--; const s = .55 + r() * .55, c = mix3([.07, .2, .08], [.34, .5, .14], r() * .75 + .25 * Math.min(1, up / 12)); const hx = Q.getZ(k), hz = -Q.getX(k), n = 4 + Math.floor(r() * 4); for (let q = 0; q < n; q++) { const o = (r() - .5) * (.9 - q * .08), dn = q * .3, out = .13 - Math.max(0, ny) * dn * .4; p.l.card(x - X + Q.getX(k) * out + hx * o, y - dn, z - Z + Q.getZ(k) * out + hz * o, s * (1.1 - q * .08), Q.getX(k), ny + .3, Q.getZ(k), left % 9 ? L.ivy : L.broad, c, .08, false, .55) } } }
   // ferns and scrub on whatever is flat enough to hold them: ledges, wall feet, the brink
   for (let i = 0; i < 900; i++) { const R = 187 + r() * 44, t = (r() * 2 - 1) * 12, g = gh(R, t); if (g < LV + .1 || !flat(R, t, 1.5) || Math.abs(t) < (R < 219 ? 3.5 : 2.5)) continue; const q = at(R, t); if (i % 5 === 0) { const k = .4 + r() * .6; p.l.clump(q[0], g + k * .4, q[1], k * 1.1, k * .8, k * 1.1, Math.round(28 * k + 8), .5, L.broad, '#24492c', '#93b452', .12, -.5) } else leafy(q[0], q[1], 4, 1, i % 11 === 0 ? '#d86aa0' : '') }
   // the slopes either side of the gorge: tussocks, scrub, foxgloves and scree

@@ -1,5 +1,6 @@
 /** One material for nearly everything we build. The surface (wood, stone, plaster...) is a vertex attribute,
  *  so a whole village can be a single draw call. Patterns are procedural, evaluated in local metres. */
+import { GAP_GLSL } from '../world/flora/material.ts'
 import * as THREE from 'three'
 import { uniforms, WIND_GLSL } from '../core/uniforms.ts'
 
@@ -188,12 +189,12 @@ export function leafMaterial() {
   const map = atlas()
   _leaf = new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85 })
   _leaf.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight })
+    Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uPlayer: uniforms.uPlayer })
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute float aSway; varying vec3 vLn; varying vec3 vLw;\n${WIND_GLSL}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${LEAF_VERT}\nvLn = normalize(mat3(modelMatrix)*objectNormal); vLw = (modelMatrix*vec4(transformed,1.)).xyz;`)
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLn; varying vec3 vLw; uniform vec3 uSunDir, uSunColor, uSkyColor; uniform float uNight;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLn; varying vec3 vLw; uniform vec3 uSunDir, uSunColor, uSkyColor; uniform float uNight; uniform vec4 uPlayer;\n${NOISE}${GAP_GLSL}`)
       // normals point out of the clump, not out of the card, and are not flipped on back faces
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix*vec4(vLn,0.)).xyz); nonPerturbedNormal = normal;')
-      .replace('#include <alphatest_fragment>', 'diffuseColor.a = smoothstep(.0,1.,(diffuseColor.a-.42)/max(fwidth(diffuseColor.a),.0001)+.5)*.6; if (diffuseColor.a < .3) discard; diffuseColor.a = 1.;')
+      .replace('#include <alphatest_fragment>', '{ float gap_ = crownGap(vLw, cameraPosition, uPlayer.xyz); if (gap_ < .98 && gap_ < xn(vLw*17.)*.8 + .1) discard; } /* out of the way of the lens and the player, as flora does it */ diffuseColor.a = smoothstep(.0,1.,(diffuseColor.a-.42)/max(fwidth(diffuseColor.a),.0001)+.5)*.6; if (diffuseColor.a < .3) discard; diffuseColor.a = 1.;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  { vec3 V = normalize(cameraPosition - vLw); float back = pow(max(dot(-V, uSunDir),0.),3.); float wrap = max(dot(vLn,-uSunDir)*.5+.35,0.);
    totalEmissiveRadiance += diffuseColor.rgb*vec3(1.15,1.1,.55)*uSunColor*(back*.55 + wrap*.10)*(1.-uNight*.85); totalEmissiveRadiance += diffuseColor.rgb*mix(vec3(dot(uSkyColor,vec3(.33))), uSkyColor, .25)*vec3(1.05,1.,.62)*(.10 + .08*max(vLn.y,0.))*(1.-uNight*.8); totalEmissiveRadiance += (diffuseColor.rgb*.8+.03)*vec3(.12,.20,.27)*uNight; }`)

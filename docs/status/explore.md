@@ -36,7 +36,8 @@
 - Tall sunflower: steps and small sunflowers lead in from the south path; it and Silver Thread have title cards.
 - For the story: jackdaw and nest by the path to the bridge (23,82.6); `ninthLantern(on)` and `NINTH` in `places/water.ts`.
 - After the round 6 art judge: moss on worked stone is ragged tufts with worn stone between (`mossAt` in `material.ts`, everywhere at once) plus raised cushions in the bridge copings (`A.cushion`); the round house has a thick eave on rafter feet, uneven rain-stained limewash, a flowering climber and things by the door (its wall used to poke through the door); all waymarks are oak posts with nailed boards and a small lantern.
-- Blind scores: aqueduct 8, chess 7.5, stones 6.5 (then: no more silent reset, the wind no longer plays the answer), grotto 6 before its rework.
+- Blind scores: aqueduct 8, chess 7.5, stones 6.5 (then: no more silent reset, the wind no longer plays the answer), grotto 6.5 after its rework (then: the great crystal sings only the first three notes, and the wrong-note text fits what happened). None retested after the last change.
+- Silver Thread: the fern row is open in the middle, ivy hangs down the lower gorge walls (sampled from world's cliff shells). All leaf cards of ours clear the lens and the player as flora's trees do (`crownGap`).
 - The grotto's singers are solid now, so gem seams no longer grow in front of them; seam places moved with that.
 - Boat tree uses flora's own `trunk()`, roots and oak bark.
 
