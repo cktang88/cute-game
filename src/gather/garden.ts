@@ -36,9 +36,6 @@ const neighbours = (p: Plot) => p.tree ? [] : plots.filter(q => q !== p && q.bed
 const friends = (p: Plot) => { if (!p.id) return 0; const a = kindOf(p.id), g = growOf(p.id)!; let n = 0; for (const q of neighbours(p)) if (q.id && q.stage > 0) { const b = kindOf(q.id); if (b === g.likes || growOf(q.id)!.likes === a) n++ } return n }
 
 // ---------------------------------------------------------------- verbs
-/** A bed is only for sale to a press that began on its sign: a key held down from harvesting must never spend petals. */
-let upAt = 0, offer = -1, offerAt = -1
-const offered = (i: number) => { if (!ctx.input.down('interact')) { offer = i; offerAt = upAt = ctx.time; return true } return offer === i && offerAt > upAt - 0.15 }
 /** Things worth saying once. */
 const told = new Set<string>()
 function tell(key: string, text: string, item?: string) { if (told.has(key)) return; told.add(key); after(0.7, () => ctx.ui.toast(text, { kind: 'good', ...(item ? { icon: ctx.items.icon(item) } : {}) })) }
@@ -390,7 +387,7 @@ export const gardenSystem: System = {
     BEDS.forEach(([x, z], i) => {
       let y = 0; for (const a of [-1, 1]) for (const b of [-1, 0, 1]) y += heightAt(x + a, z + b * 2) / 6; lawns.push(put(() => fallow(i), 0, 0, 0, 0, { shadow: false })); bedMesh.push(put(() => bedModel(i % 2 ? 11 : 3), x, y, z, 0, { shadow: false, near: 0.35 })); const g = new THREE.Group(); g.add(new THREE.Mesh(pegG, plantMat), sign.clone()); g.children[1].position.set(0.4, 0, -BL / 2 + 0.5); g.children[1].rotation.y = 0.3; g.position.set(x, y, z); g.traverse(o => { o.castShadow = false }); build.add(g); pegs.push(g); bedCols.push([{ kind: 'box', x, z, hx: BW / 2 + 0.02, hz: BL / 2 + 0.02, y0: y - 1, y1: y + 0.3 }])
       for (let r = 0; r < 4; r++) for (let q = 0; q < 2; q++) plots.push({ k: plots.length, bed: i, tree: false, x: x - 0.5 + q, y: y + SOIL, z: z - 1.53 + r * 1.02, tilled: false, id: null, stage: 0, prog: 0, wet: 0, seedPerfect: false, out: '', v: 0, pop: 1, pull: 0, sway: 9, dark: 0, care: 0, done: 0, big: false, odd: null, it: null! })
-      if (PRICE[i]) c.interactables.add({ space: 'world', position: new THREE.Vector3(x, y + 0.3, z), radius: 2.4, priority: -0.1, hold: 0.8, prompt: () => pegs[i].visible && offered(i) ? c.inventory.petals >= PRICE[i] ? `Hold to build a bed (${PRICE[i]} petals)` : `A bed here costs ${PRICE[i]} petals` : null, interact: () => { if (owned[i] || c.inventory.petals < PRICE[i]) return; c.inventory.petals -= PRICE[i]; owned[i] = true; contact('craft', bedMesh[i].position, () => setBed(i, true)) } })
+      if (PRICE[i]) c.interactables.add({ space: 'world', position: new THREE.Vector3(x, y + 0.3, z), radius: 2.4, priority: -0.1, hold: 0.8, prompt: () => pegs[i].visible ? c.inventory.petals >= PRICE[i] ? `Hold to build a bed (${PRICE[i]} petals)` : `A bed here costs ${PRICE[i]} petals` : null, interact: () => { if (owned[i] || c.inventory.petals < PRICE[i]) return; c.inventory.petals -= PRICE[i]; owned[i] = true; contact('craft', bedMesh[i].position, () => setBed(i, true)) } })
     })
     for (const [x, z] of TREES_AT) plots.push({ k: plots.length, bed: -1, tree: true, x, y: heightAt(x, z), z, tilled: true, id: null, stage: 0, prog: 0, wet: 0, seedPerfect: false, out: '', v: 0, pop: 1, pull: 0, sway: 9, dark: 0, care: 0, done: 0, big: false, odd: null, it: null! })
     for (const p of plots) { p.it = { space: 'world', position: P(p), radius: p.tree ? 2 : 1.75, get priority() { return p.tree ? 0 : p.big && p.stage === 4 ? 0.3 : (modeOf(p) === 'tend' ? shy(p) ? 0.1 : -0.06 : 0.05) + (interaction.current === p.it ? 0.03 : 0) /* the one you have keeps your attention a little longer */ }, prompt: () => say(p), interact: () => use(p) }; c.interactables.add(p.it) }
@@ -425,7 +422,7 @@ export const gardenSystem: System = {
   update(c, dt) {
     tick -= dt; if (tick < 0) { tick = 0.25; grow() } if (c.space.id !== 'world') { brush = null; return }
     if (Math.hypot(c.player.position.x + 25, c.player.position.z - 67) > 90 && !dirty) return
-    if (brush === 'water') water(dt); else sweep(); if (!c.input.down('interact')) upAt = c.time; moveMark(dt)
+    if (brush === 'water') water(dt); else sweep(); moveMark(dt)
     if (dark !== isDark(c.clock.hour)) { dark = !dark; dirty = true; let i = 0; for (const p of plots) if (p.id && (shy(p) || p.stage > 2 && kindOf(p.id) === 'evening-primrose')) { p.pop = 0.05; if (dark && c.space.id === 'world') { const n = i++; after(0.2 + n * 0.12, () => opening(P(p, 0.4), n)) } } }
     trug.update(dt); rill.update(dt)
     if (!noticed) { const p = plots.find(q => q.odd); if (!p) noticed = true; else if (Math.hypot(p.x - c.player.position.x, p.z - c.player.position.z) < 7) { noticed = true; p.pop = 0; p.sway = 0.001; ringPop(P(p, 0.3), '#cbb7ff', 1.6); sound('grow', P(p), 0.7, 0.8); c.ui.toast('Something has come up by itself. Nobody planted that', { kind: 'good' }) } }
