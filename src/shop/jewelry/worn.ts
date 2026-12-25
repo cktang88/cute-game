@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import type { CritterLook } from '../../core/types.ts'
 import { adorn } from '../../critters/index.ts'
+import { env } from '../../critters/rig.ts'
 import { getBody } from '../../critters/body.ts'
 import { buildWorn, metalMaterial } from './model.ts'
 import { decode, type Piece } from './spec.ts'
@@ -18,9 +19,9 @@ function lighten(g: THREE.BufferGeometry, cell: number) {
 }
 const cache = new Map<string, THREE.Object3D>()
 function light(p: Piece, part: 'all' | 'L' | 'R', s: number) {
-  const key = JSON.stringify([p, part, s.toFixed(2)]); let o = cache.get(key)
+  const low = env.quality === 'low', most = (low ? 1000 : 3200) * 3, key = JSON.stringify([p, part, s.toFixed(2), low]); let o = cache.get(key)
   if (!o) {
-    o = buildWorn(p, part); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh && (q.geometry.index?.count ?? q.geometry.attributes.position.count) > 900) { let cell = 0.0026 / s, g = lighten(q.geometry, cell); while (g.index!.count > 9600 && cell * s < 0.008) g = lighten(q.geometry, cell *= 1.25); q.geometry = g }; m.castShadow = false }); cache.set(key, o); if (cache.size > 60) cache.delete(cache.keys().next().value!)
+    o = buildWorn(p, part); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh && (q.geometry.index?.count ?? q.geometry.attributes.position.count) > 900) { let cell = (low ? 0.0035 : 0.0026) / s, g = lighten(q.geometry, cell); while (g.index!.count > most && cell * s < 0.012) g = lighten(q.geometry, cell *= 1.25); q.geometry = g }; m.castShadow = false }); cache.set(key, o); if (cache.size > 60) cache.delete(cache.keys().next().value!)
   }
   return o.clone()
 }
@@ -31,15 +32,15 @@ const facing = (n: THREE.Vector3, up: THREE.Vector3) => { const x = V().crossVec
 /** Hangs `look.necklace` on the bones of `root`, if it is one of ours. The bones are new after every change of look, so critters calls this again each time. */
 function hang(root: THREE.Object3D, look: CritterLook) {
   const id = look.necklace, p = id ? decode(id) : null; if (!p) return
-  const b = getBody(look.species as Kind), d = b.def, R = d.rest, hair = (tag: string) => Math.max(0, ...d.parts.filter(q => q.tag === tag).map(q => q.len ?? 0)) * (0.5 + look.fluff * 0.85) * 0.8 + 0.004, fluff = hair('head'), coat = hair('chest')
+  const b = getBody(look.species as Kind), d = b.def, R = d.rest, hair = (tag: string) => Math.max(0, ...d.parts.filter(q => q.tag === tag).map(q => q.len ?? 0)) * (0.5 + look.fluff * 0.85) * 0.8 + 0.004, fluff = hair('head'), coat = hair('chest'), paw = hair('hand')
   const put = (bone: 'head' | 'chest' | 'handL' | 'foreL', at: THREE.Vector3, q: THREE.Quaternion | null, s: number, part: 'all' | 'L' | 'R' = 'all', off = V()) => { const B = root.getObjectByName(bone); if (!B) return null; const g = new THREE.LOD(), o = light(p, part, s); g.name = 'shop:worn'; o.position.copy(off); g.addLevel(o, 0); g.addLevel(new THREE.Object3D(), 16); g.scale.setScalar(s); g.position.copy(at).sub(V(...(R[bone] as P3))); if (q) g.quaternion.copy(q); B.add(g); return g }
   if (p.form === 'circlet') {
     const y = d.top - 0.075, z = d.hc[2], front = b.field.ray([0, y, z + 0.6], [0, 0, -1])?.p[2] ?? 0.2, back = b.field.ray([0, y, z - 0.6], [0, 0, 1])?.p[2] ?? -0.18, side = b.field.ray([0.6, y - 0.005, z + 0.07], [-1, 0, 0])?.p[0] ?? 0.24, pad = 0.012 + fluff, r = 0.47
     const sx = (side + pad) / r, sz = ((front - back) / 2 + pad) / r, sy = (sx + sz) / 2 * 0.95, g = put('head', V(0, y - 0.16 * sy, (front + back) / 2), null, sx); if (g) { g.scale.set(sx, sy, sz); g.rotation.x = 0.1 }
   } else if (p.form === 'pendant' || p.form === 'lock') {
     // a chain round the neck, lying on the chest, and the piece from the front of it
-    const lock = p.form === 'lock', c: P3 = [0, 0.535, 0.01], n = 40, pts = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, u = unit([Math.sin(a), Math.cos(a) * -0.42, Math.cos(a) * 0.91]), e = b.torso.exit(c, u), k = coat + 0.006; return V(e[0] + u[0] * k, e[1] + u[1] * k, e[2] + u[2] * k) })
-    const B = root.getObjectByName('chest'); if (!B) return; const rest = V(...R.chest as P3), curve = new THREE.CatmullRomCurve3(pts, true), tube = new THREE.TubeGeometry(curve, 80, p.metal === 'grass' ? 0.0065 : 0.0045, 5, true).translate(-rest.x, -rest.y, -rest.z); tube.deleteAttribute('uv')
+    const lock = p.form === 'lock', c: P3 = [0, look.scarf ? 0.515 : 0.535, 0.01], n = 40, pts = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, u = unit([Math.sin(a), Math.cos(a) * (look.scarf ? -0.6 : -0.42), Math.cos(a) * 0.91]), e = b.torso.exit(c, u), k = coat + 0.006; return V(e[0] + u[0] * k, e[1] + u[1] * k, e[2] + u[2] * k) })
+    const B = root.getObjectByName('chest'); if (!B) return; const rest = V(...R.chest as P3), curve = new THREE.CatmullRomCurve3(pts, true), tube = new THREE.TubeGeometry(curve, env.quality === 'low' ? 44 : 80, p.metal === 'grass' ? 0.0065 : 0.0045, env.quality === 'low' ? 4 : 5, true).translate(-rest.x, -rest.y, -rest.z); tube.deleteAttribute('uv')
     const m = new THREE.Mesh(tube, metalMaterial(p.metal, p.quality, p.finish)); m.name = 'shop:worn'; m.receiveShadow = true; B.add(m)
     const f = pts[0], s = lock ? 0.3 : 0.32, top = lock ? 0.56 : 0.36, y = f.y - 0.004, z = Math.max(...[0.03, 0.07, 0.11].map(q => b.torso.exit([0, y - q, 0], [0, 0, 1])[2])) + coat + 0.01; put('chest', V(0, y, Math.max(f.z, z)), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.05, 0, 0)), s, 'all', V(0, -top, 0))
   } else if (p.form === 'brooch') {
@@ -51,7 +52,7 @@ function hang(root: THREE.Object3D, look: CritterLook) {
   } else {
     // on the left arm: a bracelet above the paw, a ring over the end of it with the stone outward
     const e = V(...R.foreL as P3), h = V(...R.handL as P3), w = h.clone().sub(e).normalize(), F = V(0.9, 0.25, 0.42), out = F.clone().addScaledVector(w, -F.dot(w)).normalize()
-    if (p.form === 'ring') put('handL', h.clone().addScaledVector(w, 0.022), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(out, w), out, w)), 0.047 / 0.36)
+    if (p.form === 'ring') put('handL', h.clone().addScaledVector(w, 0.022), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(out, w), out, w)), (0.044 + paw * 0.75) / 0.36)
     else { const up = w.clone().negate(); put('foreL', h.clone().addScaledVector(w, -0.045), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(up, out), up, out)), (0.056 + coat * 0.7) / 0.45, 'all', V(0, -0.16, 0)) }
   }
 }
