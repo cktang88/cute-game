@@ -97,7 +97,7 @@ function finish(s: Seam) { // a held breath of light, then it opens
   tween(0.3, t => { live.heat = 1 + t * 1.6; const w = Math.sin(t * 60) * 0.012 * t * (settings.reducedMotion ? 0 : 1); live.rock.position.x = s.x + w; live.rock.scale.setScalar(s.s * (1 - 0.05 * Math.sin(t * Math.PI * 0.5))) }, () => {
     const clean = live.clean; stop(); live.busy = false; s.back = ctx.clock.day + 3 + (s.v % 2); ctx.spaces.world.colliders.delete(s.col); if (s.it) { ctx.interactables.delete(s.it); s.it = undefined } dirty = true
     sound('mine', p, 0.55, 1); sound('gem', p, 1, 1); chipBurst(p, '#7d7880', { n: 22, speed: 3.6, up: 4.4, size: 0.17 }); chipBurst(p, c1, { n: 12, speed: 3, up: 5, size: 0.08 })
-    burst('dust', p, { n: 14, speed: 2.4, up: 1.2, size: 0.7, life: 0.8, colors: ['#c4bcb6', '#a9a2a2'] }); burst('spark', p, { n: 34, speed: 3.6, up: 3.2, size: 0.2, life: 0.75, colors: [c1, '#ffffff', c0] }); ringPop(p, c1, 3.2); after(0.06, () => ringPop(p, '#ffffff', 2.1))
+    burst('dust', p, { n: 14, speed: 2.4, up: 1.2, size: 0.7, life: 0.8, colors: ['#c4bcb6', '#a9a2a2'] }); burst('spark', p, { n: 34, speed: 3.6, up: 3.2, size: 0.2, life: 0.75, colors: [c1, '#ffffff', c0] }); ringPop(p, '#ffffff', 1.5)
     const rare = ctx.items.get(s.gem).rarity; reveal(s.gem, p, 0)
     const x = Math.random(); if (clean >= 2) { if (rare < 2) reveal(s.gem, p, 0.18, 0.4); else reveal('silver', p, 0.18, 0.36); after(0.9, () => ctx.ui.toast('Clean strikes. The seam gave up a little more', { kind: 'good' })) }
     if (x < 0.07) reveal('gold', p, 0.3, 0.38); else if (x < 0.27) reveal('silver', p, 0.3, 0.36)
