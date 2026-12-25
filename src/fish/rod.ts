@@ -59,3 +59,9 @@ export function makeRest(h: number, seed = 1) {
   const r = rng(seed), g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: '#7a5a3a', roughness: 0.9 }), t = (p: number[][], a: number) => { const q = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(e => new THREE.Vector3(e[0], e[1], e[2]))), 10, a, 7), m); q.castShadow = true; g.add(q) }
   t([[0.02, -0.25, 0], [0, h * 0.5, 0.01 * r()], [0, h - 0.08, 0]], 0.015); t([[0, h - 0.1, 0], [0.045, h - 0.03, 0], [0.055, h + 0.06, 0]], 0.0115); t([[0, h - 0.1, 0], [-0.04, h - 0.035, 0], [-0.052, h + 0.045, 0]], 0.0105); return g
 }
+/** A three-legged stool, a little worn on one side. */
+export function makeStool() {
+  const g = new THREE.Group(), w = new THREE.MeshStandardMaterial({ color: '#94704a', roughness: 0.8 }), l = new THREE.MeshStandardMaterial({ color: '#6f5238', roughness: 0.85 }), top = new THREE.Mesh(new THREE.LatheGeometry([[0, 0.375], [0.17, 0.375], [0.205, 0.39], [0.212, 0.41], [0.205, 0.43], [0.19, 0.437], [0.1, 0.428], [0, 0.425]].map(p => new THREE.Vector2(p[0], p[1])), 26), w); g.add(top)
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4, q = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(Math.cos(a) * 0.12, 0.39, Math.sin(a) * 0.12), new THREE.Vector3(Math.cos(a) * 0.2, -0.12, Math.sin(a) * 0.2)), 2, 0.019, 8), l); g.add(q) }
+  g.traverse(o => { o.castShadow = true }); return g
+}

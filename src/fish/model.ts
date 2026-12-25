@@ -17,6 +17,7 @@ export interface Shape {
 export interface Skin {
   back: string; side: string; belly: string; head?: string; fin: string; finTip?: string; lowFin?: string; lip?: string
   /** dark edge of each scale 0..1, bright middle 0..1, colour play 0..1 */ edge: number; shine: number; pearl?: number; rough?: number
+  /** rows of bony plates, at these heights */ plates?: number[]
   /** adds the pattern: u along, v 0 back .. 1 belly, n = noise(x, y, scale); returns a colour and its strength */
   mark?(u: number, v: number, n: (x: number, y: number) => number): [string, number] | null
 }
@@ -48,7 +49,7 @@ function skinAt(o: Out, s: Shape, t: number, v: number, side: number, out = 0): 
 const TW = 640, TH = 256
 /** Paints one side: colour, relief and wetness. Both sides share it. */
 function paint(s: Shape, k: Skin, seed: number) {
-  const px = new Uint8Array(TW * TH * 4), hi = new Float32Array(TW * TH), rf = new Uint8Array(TW * TH * 4), nm = new Uint8Array(TW * TH * 4), o = outline(s)
+  const px = new Uint8ClampedArray(TW * TH * 4), hi = new Float32Array(TW * TH), rf = new Uint8ClampedArray(TW * TH * 4), nm = new Uint8Array(TW * TH * 4), o = outline(s)
   const back = col(k.back), side = col(k.side), belly = col(k.belly), head = col(k.head ?? k.side), N = s.scales, G = s.gill, n0 = (x: number, y: number) => noise(x + seed * 7.3, y + seed * 3.1), mrow = 0.52 + s.mouth[0] * -0.09
   for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
     const u = (i + 0.5) / TW, v = (j + 0.5) / TH, q = j * TW + i, f = n0(u * 14, v * 7), f2 = n0(u * 60, v * 34)
@@ -60,13 +61,14 @@ function paint(s: Shape, k: Skin, seed: number) {
       let best = 9, by = 0, bx = 0; for (let e = 0; e < 2; e++) { const gx = g - gr + e, ry = r + ((odd + e) & 1) * 0.5, dy = ry - Math.floor(ry) - 0.5, d = Math.hypot((gx - 0.36) * 0.92, dy * 1.22); if (d < 0.66 && (e === 1 || best === 9)) { best = d; bx = gx; by = dy } }
       const d = Math.min(best, 0.7), on = 1 - inHead, id = h2(gr * 3 + 1, Math.floor(r + odd * 0.5) + seed); dark = ss(0.44, 0.64, d) * on; bright = ss(0.5, 0.1, Math.hypot(bx - 0.62, by)) * on * (0.3 + id * 0.9) * ss(0.2, 0.7, n0(u * 5 + v * 3, v * 4 - u * 2) + 0.12); h = (Math.sqrt(Math.max(0, 0.5 - d * d)) - 0.35 + (bx - 0.4) * 0.38) * on * s.relief; wet = (id - 0.5) * on
     } else { h = (f2 - 0.5) * 0.12 * (1 - inHead); dark = ss(0.72, 0.9, f2) * 0.25 }
+    for (const pv of k.plates ?? []) if (u > G + 0.01 && u < 0.95) { const x = u * (pv < 0.1 ? 15 : 34), e = Math.hypot((x - Math.floor(x) - 0.5) * 1.05, (v - pv) * (pv < 0.1 ? 11 : 17)); const on = ss(0.56, 0.4, e); h += on * (0.9 - e) * 1.6; bright = Math.max(bright, on * 0.9); dark = Math.max(dark, ss(0.4, 0.52, e) * ss(0.7, 0.56, e)) }
     // the line that feels the water
     const lat = 0.44 + 0.06 * Math.sin(u * 3), ll = u > G + 0.02 && u < 0.97 ? ss(0.011, 0.003, Math.abs(v - lat)) * (N ? ss(0.2, 0.45, Math.abs((u * N * 0.5 % 1) - 0.5) + 0.2) : 0.6) : 0
     if (inHead > 0) { const hc = lerp3(lerp3(back, head, ss(0.1, 0.36, w)), belly, ss(0.62, 0.9, w)); c = lerp3(c, hc, inHead); const m = n0(u * 90, v * 40); c = lerp3(c, [c[0] * 0.78, c[1] * 0.8, c[2] * 0.8], inHead * ss(0.5, 0.85, m) * 0.5) }
     const mk = k.mark?.(u, v, n0); if (mk) c = lerp3(c, col(mk[0]), cl(mk[1]))
     c = lerp3(c, [c[0] * 0.36, c[1] * 0.38, c[2] * 0.42], dark * k.edge); c = lerp3(c, [255, 252, 240], bright * k.shine * mix(0.35, 1, c1)); c = lerp3(c, [c[0] * 0.5, c[1] * 0.5, c[2] * 0.52], ll * 0.8)
     // the gill cover: a plate of its own, with a second one in front of it
-    const ge = u - edge; h += ss(0.03, 0.002, Math.abs(ge + 0.012)) * 0.7 * ss(0.03, 0.2, gv) - ss(0.012, 0.001, Math.abs(ge - 0.004)) * 1.1 * ss(0.05, 0.3, gv); c = lerp3(c, [c[0] * 0.25, c[1] * 0.22, c[2] * 0.24], ss(0.012, 0.001, Math.abs(ge - 0.003)) * 0.85 * ss(0.05, 0.35, gv))
+    const ge = u - edge; h += ss(0.03, 0.002, Math.abs(ge + 0.012)) * 0.7 * ss(0.03, 0.2, gv) - ss(0.012, 0.001, Math.abs(ge - 0.004)) * 1.1 * ss(0.05, 0.3, gv); c = lerp3(c, [c[0] * 0.25, c[1] * 0.22, c[2] * 0.24], ss(0.011, 0.001, Math.abs(ge - 0.003)) * 0.62 * ss(0.12, 0.6, gv))
     const pe = u - (G * 0.72 - 0.03 + 0.05 * gv); if (u > 0.05) { h += ss(0.018, 0.002, Math.abs(pe)) * 0.35 * ss(0.3, 0.7, gv); c = lerp3(c, [c[0] * 0.6, c[1] * 0.6, c[2] * 0.62], ss(0.009, 0.001, Math.abs(pe - 0.006)) * 0.5 * ss(0.3, 0.7, gv)) }
     // the corner of the mouth, and a nostril
     const ml = s.mouth[1] * (0.9 + (s.bill ?? 0)), my = mrow + 0.05 * ss(0, ml, u); if (u < ml) { const e = ss(0.02, 0.004, Math.abs(v - my)) * ss(ml, ml * 0.75, u); c = lerp3(c, [44, 26, 24], e * 0.9); h -= e * 1.4; h += ss(0.05, 0.02, Math.abs(v - my - 0.045)) * 0.35 * ss(ml, ml * 0.6, u) }
@@ -76,7 +78,7 @@ function paint(s: Shape, k: Skin, seed: number) {
     const r0 = (k.rough ?? 0.34) + dark * 0.14 + wet * 0.1 + (f - 0.5) * 0.12 - inHead * 0.06; rf[q * 4] = 255; rf[q * 4 + 1] = 255 * cl(r0, 0.1, 0.9); rf[q * 4 + 2] = 255 * cl(bright * 0.55 + ss(0.2, 0.5, v) * ss(0.95, 0.6, v) * k.shine * 0.35); rf[q * 4 + 3] = 255
   }
   for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) { const at = (x: number, y: number) => hi[cl(y, 0, TH - 1) * TW + cl(x, 0, TW - 1)], dx = (at(i + 1, j) - at(i - 1, j)) * 1.5, dy = (at(i, j + 1) - at(i, j - 1)) * 1.5, l = Math.hypot(dx, dy, 1), q = (j * TW + i) * 4; nm[q] = 127.5 - dx / l * 127; nm[q + 1] = 127.5 - dy / l * 127; nm[q + 2] = 127.5 + 127 / l; nm[q + 3] = 255 }
-  const T = (d: Uint8Array, srgb = false) => { const t = new THREE.DataTexture(d, TW, TH); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t }
+  const T = (d: Uint8Array | Uint8ClampedArray, srgb = false) => { const t = new THREE.DataTexture(new Uint8Array(d.buffer as ArrayBuffer), TW, TH); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t }
   return { map: T(px, true), normalMap: T(nm), rough: T(rf) }
 }
 /** Rays that fork towards the edge, with thin skin between them. */
@@ -109,7 +111,7 @@ function make(id: string, s: Shape, k: Skin, seed: number): Parts {
   const NT = 58, NV = 20, tt = (b: number) => b < 0.4 ? b * 0.75 : Math.min(1, 0.3 + (b - 0.4) / 0.54 * 0.7), end = (b: number) => cl((b - 0.94) / 0.06)
   for (const side of [1, -1]) g.grid(NV, NT, (a, b) => { const t = tt(b), G = s.gill - 0.045 + 0.055 * Math.sin(cl((a - 0.12) / 0.86) * Math.PI), lift = 0.007 * ss(G - 0.09, G - 0.012, t) * (1 - ss(G - 0.004, G + 0.014, t)) * Math.sin(a * Math.PI) * (s.deep / 0.25); const p = skinAt(o, s, t, a, side, lift), E = end(b); if (E) { p.x *= 1 - E; p.y *= 1 - 0.12 * E * E; p.z -= 0.035 * E * (1 - 0.4 * Math.cos((a - 0.5) * 6)) } return [p, t, a] }, side < 0)
   // ---- lips and the dark behind them
-  { const m = s.mouth[1] * 0.55 + 0.004, w0 = o.wid(0), c0 = skinAt(o, s, 0, 0.5, 1), lip = col(k.lip ?? k.side); g.grid(18, 6, (a, b) => { const q = a * Math.PI * 2, th = Math.min(1, b / 0.67) * Math.PI * 0.8, R = b < 0.67 ? 1 - 0.5 * (1 - Math.cos(th)) * 0.62 : 0.44 - (b - 0.67) * 1.2, z = b < 0.67 ? Math.sin(th) * m * 0.36 : m * 0.2 - (b - 0.67) * 0.12; void lip
+  { const m = s.mouth[1] * 0.55 + 0.004, w0 = o.wid(0), c0 = skinAt(o, s, 0, 0.5, 1), lip = col(k.lip ?? k.side); g.grid(18, 6, (a, b) => { const q = a * Math.PI * 2, th = Math.min(1, b / 0.67) * Math.PI * 0.8, R = b < 0.67 ? 1 - 0.5 * (1 - Math.cos(th)) * 0.62 : 0.44 - (b - 0.67) * 1.2, z = b < 0.67 ? Math.sin(th) * m * 0.2 : m * 0.1 - (b - 0.67) * 0.12; void lip
       const yy = (Math.cos(q) > 0 ? o.top(0) : o.bot(0)) * R; return [new THREE.Vector3(Math.sin(q) * w0 * R, c0.y + Math.cos(q) * yy, NOSE + z), 0.004 + b * 0.004, 0.5 - 0.35 * Math.cos(q) * (b < 0.67 ? 1 : 0), b > 0.7 ? [40, 20, 20] : undefined] }, true) }
   for (const [t, len] of s.barbels ?? []) for (const side of [1, -1]) { const b0 = skinAt(o, s, t, 0.6, side), dir = new THREE.Vector3(side * 0.6, -0.8, 0.25).normalize(); g.grid(5, 7, (a, b) => { const q = a * Math.PI * 2, R = 0.0048 * (1 - b * 0.75) * (s.deep / 0.28) ** 0.5, c = b0.clone().addScaledVector(dir, len * b); c.z -= b * b * len * 0.5; c.x += Math.cos(q) * R; c.z += Math.sin(q) * R; return [c, 0.06, 0.4] }) }
   // ---- fins

@@ -7,8 +7,9 @@ import type { Player } from '../critters/player.ts'
 import { heightAt, waterAt } from '../world/layout.ts'
 import { ripple } from '../world/water.ts'
 import { FishHud, key } from './hud.ts'
-import { kindOf, type Kind } from './kinds.ts'
+import { FINDS, kindOf, NOTES, type Kind } from './kinds.ts'
 import { fishLog } from './log.ts'
+import { buildFind } from './finds.ts'
 import { buildFish, swim, type FishModel } from './model.ts'
 import { Rod } from './rod.ts'
 import { depthAt, pickKind, pickSize, reachable, WATER_NAME, waterOf } from './water.ts'
@@ -31,12 +32,13 @@ const POSE = {
 const V = () => new THREE.Vector3(), A = V(), B = V(), F = V(), R = V(), HR = V(), HL = V(), DIR = V(), BUTT = V(), AIM = V()
 /** Length on screen in metres: small ones a good deal larger than life, large ones about as they are. */
 const shown = (cm: number) => cm < 60 ? 0.24 + cm * 0.0085 : 0.75 + (cm - 60) * 0.0045
+const GEMS = ['quartz', 'amber', 'amethyst', 'aquamarine', 'moonstone', 'sunopal']
 const LOST = ['It had somewhere to be.', 'Gone. It took the news with it.', 'The line went quiet.'], EARLY = ['A little early. It heard.', 'Not yet. That was only a look.'], LATE = ['It thought better of it.', 'Off it went. They do come back.']
 export class Play {
   phase: Phase | null = null; hud: FishHud; private rod = new Rod(); private un: (() => void) | null = null; private t = 0; private spot!: Spot; private base = 0; private yaw = 0; private power = 0; private armed = false
   private pose: Pose = {}; private rodEl = 0.5; private rodAz = 0; private rodElV = 0; private spin = 0
   float = V(); private from = V(); private to = V(); private fy = 0; private fv = 0; private lay = 0; private wy = 0
-  kind: Kind | null = null; private cm = 0; private len = 0.3; private fish: FishModel | null = null; private fp = V(); private fyaw = 0; private come = 0; private nibbles: number[] = []; private biteAt = 0; private dBank = 1.5
+  kind: Kind | null = null; private cm = 0; private len = 0.3; private gem = 'quartz'; private fish: FishModel | null = null; private fp = V(); private fyaw = 0; private come = 0; private nibbles: number[] = []; private biteAt = 0; private dBank = 1.5
   tension = 0; private dist = 0; private az = 0; private azTo = 0; private stam = 1; private run = 0; private runFor = 0; private rest = 0; private strain = 0
   private ptr = false; private ptrNew = false; private mouse = 0; private ring: THREE.Mesh; private reel: Held | null = null; private quiet = 0; private note = ''; private noteT = 0; private choose = -1; private twitch = 0; private wake = 0; private look = V(); private rnd = Math.random
   /** developer mode */ force: { kind?: string; now?: boolean } = {}
@@ -58,9 +60,9 @@ export class Play {
   private apply(to: Pose, k: number) { for (const c in chan) { const n = c as Ch, v = (this.pose[n] ?? 0) + ((to[n] ?? 0) - (this.pose[n] ?? 0)) * k; this.pose[n] = v; KEY2[n] = v; LAST[n] = v } }
   /** The next fish makes up its mind. */
   private plan() {
-    const c = this.ctx, w = waterOf(this.float.x, this.float.z), first = fishLog.total === 0; this.kind = this.force.kind ? kindOf(this.force.kind) : pickKind(w, c.clock.hour, this.rnd(), first); this.cm = pickSize(this.kind, this.rnd()); if (first) this.cm = Math.max(this.cm, this.kind.cm[1])
+    const c = this.ctx, w = waterOf(this.float.x, this.float.z), first = fishLog.total === 0; const odd = this.force.kind ? FINDS.find(f => f.id === this.force.kind) : fishLog.total > 1 && this.rnd() < 0.09 ? FINDS[!fishLog.finds()['fish-boot'] && this.rnd() < 0.5 ? 0 : this.rnd() < 0.6 ? 1 : 2] : null; this.kind = odd ?? (this.force.kind ? kindOf(this.force.kind) : pickKind(w, c.clock.hour, this.rnd(), first)); this.cm = pickSize(this.kind, this.rnd()); if (first) this.cm = Math.max(this.cm, this.kind.cm[1])
     const n = { dip: 1 + Math.floor(this.rnd() * 2), bob: 2 + Math.floor(this.rnd() * 2), lift: 1, slide: 1, run: 0 }[this.kind.bite]; this.biteAt = this.force.now ? 1.2 : (first ? 7 : 7 + this.rnd() * 10); this.nibbles = this.force.now ? [] : Array.from({ length: n }, (_, i) => this.biteAt - (n - i) * (1 + this.rnd() * 0.7) - 0.4); this.t = 0
-    this.fish?.removeFromParent(); const f = this.fish = buildFish(this.kind.id, this.kind.shape, this.kind.skin, 7); this.len = shown(this.cm); f.scale.setScalar(this.len); f.rotation.order = 'YXZ'; const a = this.yaw + (this.rnd() - 0.5) * 2.4; this.come = 6; this.fyaw = a + Math.PI; this.fp.set(this.float.x + Math.sin(a) * 6, 0, this.float.z + Math.cos(a) * 6); f.visible = false; this.ctx.spaces.world.scene.add(f)
+    this.fish?.removeFromParent(); if (odd?.find === 'gem') this.gem = GEMS[Math.floor(this.rnd() ** 1.7 * GEMS.length)]; const f = this.fish = odd ? buildFind(odd.find!, this.ctx.items, this.gem) : buildFish(this.kind.id, this.kind.shape, this.kind.skin, 7); this.len = shown(this.cm); f.scale.setScalar(this.len); f.rotation.order = 'YXZ'; const a = this.yaw + (this.rnd() - 0.5) * 2.4; this.come = odd ? -1 : 6; this.fyaw = a + Math.PI; this.fp.set(this.float.x + Math.sin(a) * 6, 0, this.float.z + Math.cos(a) * 6); f.visible = false; this.ctx.spaces.world.scene.add(f)
   }
   private bed(x: number, z: number, y: number) { return Math.max(heightAt(x, z) + 0.1, Math.min(this.wy - 0.05, y)) }
   update(dt: number) {
@@ -111,7 +113,7 @@ export class Play {
         const f = this.fish!, u = cl(this.t / 0.85), e = ss(0, 1, u); want = this.lean(POSE.pull, POSE.show, ss(0.35, 1, u)); this.paws(A); f.position.lerpVectors(this.from, A, e); f.position.y += Math.sin(u * Math.PI) * 0.55; this.fp.copy(f.position); this.turn(e); this.lie(f, e); f.userData.bend.x += (0.075 * (1 - u) - f.userData.bend.x) * 0.3; f.userData.bend.y = c.time * 24; el = mix(1, 1.25, e); az = 0.5 * e; this.float.lerp(A.copy(this.rod.tip).setY(this.rod.tip.y - 0.5), Math.min(1, dt * 7)); slack = 0; this.lay = 0; if (u >= 1) { this.go('show'); this.card() } break }
       case 'show': {
         const f = this.fish!; want = POSE.show; this.turn(1); f.userData.glow(0.26 * (1 - 0.75 * c.clock.night)); this.paws(A); f.position.copy(A); this.fp.copy(A); this.lie(f, 1); const b = f.userData.bend, kick = Math.max(0, Math.sin(c.time * 0.9) - 0.86) / 0.14; b.x = 0.004 + 0.05 * kick; b.y = c.time * (3 + 16 * (kick > 0 ? 1 : 0)); b.z = -0.1; el = 1.3; az = 0.75; this.float.lerp(B.copy(this.rod.tip).setY(this.rod.tip.y - 0.5), Math.min(1, dt * 7)); slack = 0
-        if (this.t > 0.45) { if (press && !this.ptrOnly) this.choose = 0; else if (I.pressed('secondary')) this.choose = 1 } if (this.choose >= 0) { const keep = this.choose === 1; this.choose = -1; this.decide(keep) } break }
+        if (this.t > 0.45) { if (press && !this.ptrOnly) this.choose = 0; else if (I.pressed('secondary')) this.choose = 1 } if (this.choose >= 0) { const keep = (this.choose === 1) !== !!this.kind!.find; this.choose = -1; this.decide(keep) } break }
       case 'free': {
         const f = this.fish, u = cl(this.t / 0.9); want = POSE.free; if (f) { f.position.lerpVectors(this.from, this.to, u); f.position.y += Math.sin(u * Math.PI) * 0.5; f.rotation.z *= 1 - Math.min(1, dt * 4); f.rotation.x = ss(0.3, 1, u) * 0.7; f.userData.bend.x = 0.05; f.userData.bend.y = c.time * 20; f.userData.bend.z *= 0.9 } this.turn(1 - ss(0.4, 1, u)); this.float.lerp(B.copy(this.rod.tip).setY(this.rod.tip.y - 0.4), Math.min(1, dt * 8)); slack = 0; el = 1; if (u >= 1) { if (f) { ripple(this.to.x, this.to.z, 1); this.pl().fx.drops(this.to, 10, 1); c.audio.play('splash', { at: this.to, volume: 0.35, pitch: 1.1 }) } this.drop(); this.go('ready'); this.power = 0; this.armed = false } break }
     }
@@ -149,12 +151,13 @@ export class Play {
   /** Round towards whoever is watching, with the water behind. */
   private turn(e: number) { this.p.yaw = this.yaw + (Math.PI - 0.12) * e }
   private card() {
-    const c = this.ctx, k = this.kind!, H = this.p.position, w = waterOf(this.to.x, this.to.z), r = fishLog.add(k.id, this.cm, { day: c.clock.day, hour: +c.clock.hour.toFixed(1), at: WATER_NAME[w], x: Math.round(H.x), z: Math.round(H.z) }); c.audio.play('pick', { volume: 0.5 }); if (r.first || r.best) c.audio.play('done', { volume: 0.6 }); this.p.rig.mood('happy')
+    const c = this.ctx, k = this.kind!, H = this.p.position, w = waterOf(this.to.x, this.to.z); if (k.find) { const n = fishLog.finds()[k.id] ?? 0; fishLog.find(k.id); c.audio.play('discover', { volume: 0.5 }); this.hud.card({ name: k.name, text: k.find === 'bottle' ? NOTES[n % NOTES.length] : k.desc, a: 'Keep it', b: 'Throw it back' }, b => { this.choose = b ? 1 : 0 }); return }
+    const r = fishLog.add(k.id, this.cm, { day: c.clock.day, hour: +c.clock.hour.toFixed(1), at: WATER_NAME[w], x: Math.round(H.x), z: Math.round(H.z) }); c.audio.play('pick', { volume: 0.5 }); if (r.first || r.best) c.audio.play('done', { volume: 0.6 }); this.p.rig.mood('happy')
     this.hud.card({ name: k.name, latin: k.latin, size: `${this.cm} cm`, mark: r.first ? 'The first' : r.best ? 'Your largest' : undefined, text: k.desc, a: 'Let it go', b: 'Keep it' }, keep => { this.choose = keep ? 1 : 0 })
   }
   private decide(keep: boolean) {
-    const k = this.kind!, c = this.ctx, H = this.p.position; this.hud.close(); this.p.rig.mood('neutral'); fishLog.choose(k.id, keep); this.from.copy(this.fish!.position)
-    if (keep) { c.inventory.add(k.id, 1, this.fish!.position.clone()); this.fish!.removeFromParent(); this.fish = null }
+    const k = this.kind!, c = this.ctx, H = this.p.position; this.hud.close(); this.p.rig.mood('neutral'); if (!k.find) fishLog.choose(k.id, keep); this.from.copy(this.fish!.position)
+    if (keep) { c.inventory.add(k.find === 'gem' ? this.gem : k.id, 1, this.fish!.position.clone()); this.fish!.removeFromParent(); this.fish = null }
     const d = this.dBank; this.to.set(H.x + Math.sin(this.yaw) * d, this.wy, H.z + Math.cos(this.yaw) * d); this.go('free')
   }
   /** Over the shoulder and towards the float; close and from the bank when there is something to look at. */
