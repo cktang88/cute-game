@@ -3,6 +3,7 @@
  * water, paths, forest or points of interest are reads it from here.
  * Units are metres. +x east, +z south, y up. World is a WORLD_SIZE square centred on 0,0.
  */
+import { EROSION } from './erosion.ts'
 export const WORLD_SIZE = 512
 export const HALF = WORLD_SIZE / 2
 /** Lake + lower river surface. */
@@ -128,12 +129,18 @@ const lakeDist = (x: number, z: number) => {
   const a = Math.atan2(z - LAKE.z, x - LAKE.x), wob = 1 + 0.1 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 5)
   return (Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz) / wob - 1) * 54
 }
+/** Pool at the foot of Veil Falls. Water at lake level. */
+export const PLUNGE = { x: 127, z: -115, r: 7.5 }
+const segDist = (x: number, z: number, ax: number, az: number, bx: number, bz: number) => { const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - ax - dx * t, z - az - dz * t) }
 /** 0 = valley floor, 1 = on the north-east plateau. Steep where it meets the lake, a ramp to the west. */
 function plateau(x: number, z: number) {
   const w = (fbm(x * 0.03, z * 0.03, 3) - 0.5) * 16
   // signed distance to the cliff line running from (84,-128) to (262,-70)
-  const d = -(z + 122 - (x - 128) * 0.35 + w * 0.6)
-  const cliff = smooth(-3, 9, d)
+  // buttresses and clefts along the face, except where the falls come over
+  const d = -(z + 122 - (x - 128) * 0.35 + w * 0.6) + ((fbm(x * 0.09 + 3, z * 0.05, 3) - 0.5) * 11 + Math.abs(noise(x * 0.21, 4) - 0.5) * 5 - 1.2) * smooth(6, 15, Math.abs(x - 132))
+  // the rock breaks in ledges
+  const c0 = smooth(-3, 9, d), ct = c0 * 4 + (noise(x * 0.07 + 20, z * 0.07) - 0.5) * 0.9, ledge = clamp((Math.floor(ct) + smooth(0.3, 0.72, ct - Math.floor(ct))) / 4, 0, 1)
+  const cliff = c0 <= 0 || c0 >= 1 ? c0 : lerp(c0, ledge, 0.75 * smooth(0, 0.12, c0) * smooth(1, 0.88, c0))
   const ramp = smooth(44, 130, x + w * 0.4)          // gentle climb from the west
   return cliff * ramp
 }
@@ -163,6 +170,9 @@ function rawHeight(x: number, z: number, dPath: number) {
   // lake and river
   const ld = lakeDist(x, z)
   if (ld < 26) h = Math.min(lerp(-7, h, smooth(-32, 0, ld)), lerp(h, lerp(-7, 0.9, smooth(-30, 3, ld)) , 1 - smooth(0, 26, ld) * 1)) * (p > 0.5 ? 0 : 1) + (p > 0.5 ? h : 0)
+  // plunge pool under Veil Falls, and the short run from it to the lake
+  const pd = Math.min(Math.hypot((x - PLUNGE.x) * 0.8, z - PLUNGE.z) - PLUNGE.r, segDist(x, z, PLUNGE.x, PLUNGE.z, 119, -84) - 4.2)
+  if (pd < 9 && z > -124.5) h = Math.min(h, lerp(-2.6, Math.max(h, 1.1), smooth(-4, 6.5, pd + (noise(x * 0.4, z * 0.4) - 0.5) * 2)))
   const rd = riverDist(x, z)
   if (rd < 26 && z > -36) {
     const bank = lerp(-2.4, 1.1, smooth(RIVER_W * 0.35, RIVER_W + 2.5, rd))
@@ -204,6 +214,16 @@ const H = new Float32Array(GRID * GRID)
   }
   for (let k = 0; k < H.length; k++) if (wt[k] > 0) {
     const w = 1 - smooth(2.2, 8.5, P[k]); if (H[k] > 0.9) H[k] = lerp(H[k], sum[k] / wt[k], w)
+  }
+}
+// Weathering: gullies, talus and ridgelines from an offline erosion run, already masked off paths, flats and shores.
+if (EROSION && !(globalThis as any).__noErosion) {
+  const b = atob(EROSION), n = 257, E = new Float32Array(n * n), at = (i: number, j: number) => E[clamp(j, 0, n - 1) * n + clamp(i, 0, n - 1)]
+  for (let k = 0; k < n * n; k++) E[k] = (((b.charCodeAt(k * 2) | (b.charCodeAt(k * 2 + 1) << 8)) << 16) >> 16) / 100
+  const mid = (a: number, c: number, d: number, e: number) => (-a + 9 * c + 9 * d - e) / 16
+  for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
+    const a = i >> 1, c = j >> 1, row = (y: number) => i & 1 ? mid(at(a - 1, y), at(a, y), at(a + 1, y), at(a + 2, y)) : at(a, y)
+    H[j * GRID + i] += j & 1 ? mid(row(c - 1), row(c), row(c + 1), row(c + 2)) : row(c)
   }
 }
 export const heightGrid: Readonly<Float32Array> = H

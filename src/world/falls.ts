@@ -1,0 +1,90 @@
+/** Veil Falls: overlapping sheets that accelerate as they drop, fraying into spray, over mossy boulders, with mist and a real 42 degree rainbow. */
+import * as THREE from 'three'
+import type { Ctx } from '../core/types.ts'
+import { UPPER_WATER, fbm, heightAt, noise, rng, smooth } from './layout.ts'
+import { ATMOS_GLSL } from './atmos.ts'
+import { GI_GLSL } from './gi.ts'
+import { waterUniforms } from './water.ts'
+import { terrainMaterial } from './terrain.ts'
+import { NOISE_GLSL } from './gpu.ts'
+
+const LIP = new THREE.Vector2(133.2, -125.4), OUT = new THREE.Vector2(-0.33, 0.944), SIDE = new THREE.Vector2(0.944, 0.33), G = 9.8
+export const FALLS_BASE = new THREE.Vector3(130.4, 0, -117.6)
+
+const HEAD = /* glsl */`precision highp sampler2DArray; uniform sampler2DArray uDetail; uniform float uTime; uniform vec3 uSunE, uKeyDir;
+${ATMOS_GLSL}
+${GI_GLSL}
+`
+const sheetVert = /* glsl */`attribute vec3 aFall; varying vec3 vP, vN, vF; varying vec2 vUv; uniform float uTime;
+void main(){ vUv = uv; vF = aFall; vec3 p = position; float w = aFall.x; p += normal * (sin(p.y * .55 + uTime * 3.1 + uv.x * 9.) * .10 + sin(p.y * 1.3 + uTime * 5.3 + uv.x * 23.) * .05) * smoothstep(0., .6, w); vP = p; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`
+// aFall: x = seconds since the lip, y = metres dropped / total, z = seed
+const sheetFrag = /* glsl */`${HEAD} varying vec3 vP, vN, vF; varying vec2 vUv; uniform float uOpen, uWide;
+vec4 D(vec2 u){ return texture(uDetail, vec3(u, 5.)); }
+void main(){
+  float s = vF.z, x = (vUv.x - .5) * uWide, t = vF.x - uTime, dr = vF.y; float wob = (D(vec2(x * .03 + s, t * .11)).z - .5) * (.6 + 1.6 * dr);
+  // in fall-time the pattern moves at constant speed, so on screen it stretches as the water speeds up
+  float a = D(vec2((x + wob) * .21 + s, t * .17)).z, b = D(vec2((x + wob) * .57 + s * 3., t * .29)).z, c = D(vec2(x * 1.35 + s * 5., t * .55)).z, web = D(vec2((x + wob) * .33 + s, t * .33 + .2)).w;
+  float body = a * .5 + b * .35 + c * .25; float edge = 1. - pow(abs(vUv.x - .5) * 2., 3.) ; float fray = mix(.32, .62, dr) + uOpen;
+  float den = smoothstep(fray - .20, fray + .20, body * (.72 + .42 * edge) + (1. - smoothstep(0., .22, vF.x)) * .5); den *= smoothstep(0., .22, edge + (b - .5) * .4);
+  float strand = smoothstep(.45, .78, b * .6 + c * .5), white = clamp(smoothstep(.0, .55, vF.x) * (.35 + .75 * strand + .3 * web) + dr * .35, 0., 1.);
+  vec3 V = normalize(cameraPosition - vP); float vis = giSunFar(vP) * cloudShade(vP), back = pow(max(dot(-V, uKeyDir), 0.), 4.);
+  vec3 sky = giIrradiance(vP, vec3(0., .5, .87)) * .3183, sun = uSunE * vis * .3183; vec3 lit = sky * 1.15 + sun * (.42 + .35 * max(dot(vN, uKeyDir), 0.) + 1.3 * back);
+  vec3 col = mix(vec3(.10, .34, .36), vec3(.90, .95, .97), white) * lit; col *= .72 + .42 * (b + c - .5);
+  float al = den * mix(.62, .96, white) * (1. - smoothstep(.90, 1., dr) * .5);
+  if (al < .01) discard; gl_FragColor = vec4(applyAir(col, cameraPosition, vP), al); }`
+const mistVert = /* glsl */`attribute vec4 aM; varying vec2 vQ; varying float vA, vS; varying vec3 vP; uniform float uTime;
+void main(){ float life = fract(uTime * aM.w * .05 + aM.z), r = mix(2.2, 7.5, life) * (.7 + .6 * aM.x); vec3 c = vec3(${FALLS_BASE.x.toFixed(1)}, .4, ${FALLS_BASE.z.toFixed(1)}) + vec3((aM.x - .5) * 11. - life * 2.5, life * (3.5 + 7. * aM.y), (aM.y - .4) * 5. + life * 7.);
+  vA = smoothstep(0., .18, life) * pow(1. - life, 1.4); vS = aM.z * 17.; vec3 v = (viewMatrix * vec4(c, 1.)).xyz; v.xy += position.xy * r; v.z += r * .4; vQ = position.xy; vP = c + vec3(0., position.y * r, 0.); gl_Position = projectionMatrix * vec4(v, 1.); }`
+const mistFrag = /* glsl */`${HEAD} varying vec2 vQ; varying float vA, vS; varying vec3 vP;
+void main(){ float d = length(vQ); if (d > 1.) discard; float n = texture(uDetail, vec3(vQ * .16 + vS + vec2(0., -uTime * .015), 5.)).z, m = texture(uDetail, vec3(vQ * .31 - vS, 5.)).z; float a = smoothstep(1., .1, d) * smoothstep(.30, .85, n * .65 + m * .45 + .12) * vA * .30; if (a < .004) discard;
+  vec3 V = normalize(cameraPosition - vP); float vis = giSunFar(vP) * cloudShade(vP), f = pow(max(dot(-V, uKeyDir), 0.), 5.); vec3 c = giIrradiance(vP, vec3(0., 1., 0.)) * .33 + uSunE * vis * .3183 * (.55 + 2.2 * f); gl_FragColor = vec4(applyAir(c, cameraPosition, vP), a); }`
+const sprayVert = /* glsl */`attribute vec4 aM; varying float vA; varying vec3 vP; uniform float uTime, uPxH; void main(){ float t = fract(uTime * (.45 + .3 * aM.w) + aM.z) * 1.5; vec3 v = vec3((aM.x - .5) * 6., 3. + 5. * aM.w, 1. + 4.5 * aM.y); vec3 p = vec3(${FALLS_BASE.x.toFixed(1)} + (aM.x - .5) * 9., .2, ${FALLS_BASE.z.toFixed(1)} + (aM.w - .5) * 2.) + v * t + vec3(0., -4.9 * t * t, 0.); vP = p; vA = step(0., p.y) * (1. - t / 1.6); vec4 q = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; gl_PointSize = clamp((.05 + .06 * aM.y) * uPxH * projectionMatrix[1][1] / -q.z, 1., 26.); }`
+const sprayFrag = /* glsl */`${HEAD} varying float vA; varying vec3 vP; void main(){ float d = length(gl_PointCoord - .5) * 2.; if (d > 1. || vA <= 0.) discard; vec3 c = (giIrradiance(vP, vec3(0., 1., 0.)) + uSunE * giSunFar(vP)) * .36; gl_FragColor = vec4(applyAir(c, cameraPosition, vP), (1. - d * d) * vA * .6); }`
+// The bow sits where it really would: on the cone 42 degrees from the shadow of your own head, wherever there is spray in sunlight.
+const bowFrag = /* glsl */`${HEAD} varying vec3 vP; uniform sampler2D uDepth; uniform vec2 uRes, uNF; ${NOISE_GLSL}
+void main(){ vec3 V = normalize(vP - cameraPosition), c = vec3(${FALLS_BASE.x.toFixed(1)}, 6., ${(FALLS_BASE.z + 4).toFixed(1)}); float tc = max(dot(c - cameraPosition, V), 0.); vec3 q = cameraPosition + V * tc - c; q.y *= .75; float m = exp(-dot(q, q) * .0065);
+  float zz = textureLod(uDepth, gl_FragCoord.xy / uRes, 0.).r; zz = uNF.x * uNF.y / (uNF.y - zz * (uNF.y - uNF.x)); m *= smoothstep(tc * .55, tc * .85, zz);
+  float a = degrees(acos(clamp(dot(V, -uKeyDir), -1., 1.))); float h = (a - 40.2) / 2.4, h2 = (53.6 - a) / 3.4; vec3 s = vec3(0.); s += vec3(exp(-pow((h - .92) * 3.6, 2.)) + .25 * exp(-pow((h - .05) * 5., 2.)), exp(-pow((h - .55) * 3.6, 2.)), exp(-pow((h - .20) * 3.6, 2.))); s += .22 * vec3(exp(-pow((h2 - .92) * 3.6, 2.)), exp(-pow((h2 - .55) * 3.6, 2.)), exp(-pow((h2 - .2) * 3.6, 2.)));
+  s += .05 * smoothstep(41., 34., a); float w = .75 + .5 * (vn(q.xy * .4 + uTime * .2, 512.) - .5); gl_FragColor = vec4(s * uSunE * giSunFar(c) * m * w * .075, 1.); }`
+const parts: { update(ctx: Ctx): void }[] = []
+export function createFalls(ctx: Ctx) {
+  const scene = ctx.spaces.world.scene, low = ctx.quality === 'low', U = waterUniforms, grp = new THREE.Group(); grp.name = 'Veil Falls'; scene.add(grp)
+  const sheet = (off: number, wide: number, v0: number, seed: number, open: number, lead: number, ledge: boolean) => {
+    const nu = 14, nv = 54, P: number[] = [], UV: number[] = [], F: number[] = [], I: number[] = []
+    for (let i = 0; i <= nu; i++) {
+      const u = i / nu, sx = off + (u - 0.5) * wide, lipJ = (fbm(sx * 0.35 + seed, 3, 2) - 0.5) * 1.6, v = v0 * (0.85 + 0.4 * noise(sx * 0.5 + seed, 1)); let px = 0, py = UPPER_WATER, t = 0, base = 0
+      for (let j = 0; j <= nv; j++) {
+        const run = 3.2, k = j / nv, d = j < 8 ? -run * (1 - j / 8) : 0; let y: number, o: number
+        if (j < 8) { o = d; y = UPPER_WATER + 0.05 - 0.10 * Math.pow(j / 8, 2); t = 0 } else { t = Math.pow((k - 8 / nv) / (1 - 8 / nv), 0.8) * Math.sqrt(2 * 30.2 / G); o = v * t; y = UPPER_WATER - 0.05 - 0.5 * G * t * t }
+        o += lipJ + lead; let x = LIP.x + SIDE.x * sx + OUT.x * o, z = LIP.y + SIDE.y * sx + OUT.y * o; const g = heightAt(x, z) + 0.25 + lead * 0.4
+        if (ledge && j >= 8 && y < g && g < 29) { base = g - y; y = g } else if (j >= 8) base *= 0.8
+        const spread = 1 + 0.10 * (t / 2.5); x += SIDE.x * sx * (spread - 1); z += SIDE.y * sx * (spread - 1); y = Math.max(y, -0.4); px = o; py = y; void px; void py
+        P.push(x, y, z); UV.push(u, k); F.push(t, (UPPER_WATER - y) / 30, seed); if (i && j) { const q = nv + 1, a = i * q + j; I.push(a - q - 1, a - q, a - 1, a - 1, a - q, a) }
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aFall', new THREE.Float32BufferAttribute(F, 3)); g.setIndex(I); g.computeVertexNormals(); { const n = g.attributes.normal; let s = 0; for (let i = 0; i < n.count; i++) s += n.getZ(i); if (s < 0) for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)) } g.computeBoundingSphere()
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'falls', vertexShader: sheetVert, fragmentShader: sheetFrag, uniforms: { ...U, uOpen: { value: open }, uWide: { value: wide } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); m.renderOrder = -90 + lead * 10; grp.add(m)
+  }
+  sheet(0, 9.5, 1.9, 1.3, -0.16, -0.35, true); sheet(-0.6, 8.2, 2.35, 4.7, 0.0, 0.05, true); if (!low) sheet(0.9, 7.4, 2.9, 8.1, 0.13, 0.4, false)
+  sheet(-5.3, 1.5, 1.2, 11.9, -0.1, 0.1, true); sheet(5.2, 1.8, 1.4, 15.2, -0.08, 0.1, true)
+  // mist and spray
+  const quad = new THREE.PlaneGeometry(2, 2), R = rng(44), rnd = (n: number) => { const a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = R(); return a }, nm = low ? 14 : 34, ig = new THREE.InstancedBufferGeometry(); ig.index = quad.index; ig.attributes.position = quad.attributes.position; const mr = rnd(nm); for (let i = 0; i < nm; i++) mr[i * 4 + 3] = 1 + Math.floor(mr[i * 4 + 3] * 3) * 0.5; ig.setAttribute('aM', new THREE.InstancedBufferAttribute(mr, 4)); ig.instanceCount = nm; ig.boundingSphere = new THREE.Sphere(FALLS_BASE.clone().setY(6), 26)
+  const mist = new THREE.Mesh(ig, new THREE.ShaderMaterial({ name: 'mist', vertexShader: mistVert, fragmentShader: mistFrag, uniforms: U, transparent: true, depthWrite: false, toneMapped: false })); mist.renderOrder = 20; grp.add(mist)
+  const ns = low ? 120 : 420, sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ns * 3), 3)); sg.setAttribute('aM', new THREE.BufferAttribute(rnd(ns), 4)); sg.boundingSphere = new THREE.Sphere(FALLS_BASE.clone(), 14); const uPxH = { value: 700 }
+  const spray = new THREE.Points(sg, new THREE.ShaderMaterial({ name: 'spray', vertexShader: sprayVert, fragmentShader: sprayFrag, uniforms: { ...U, uPxH }, transparent: true, depthWrite: false, toneMapped: false })); spray.renderOrder = 19; spray.userData.noReflect = true; grp.add(spray)
+  const bow = new THREE.Mesh(new THREE.SphereGeometry(30, 24, 16), new THREE.ShaderMaterial({ name: 'rainbow', vertexShader: 'varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }', fragmentShader: bowFrag, uniforms: U, transparent: true, depthWrite: false, depthTest: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, toneMapped: false })); bow.position.copy(FALLS_BASE).setY(6); bow.renderOrder = 21; bow.userData.noReflect = true; grp.add(bow)
+  // boulders at the lip, in the pool and along its banks
+  const bm = terrainMaterial(ctx, false, true), spots: [number, number, number, number][] = [[126.3, -126.6, 2.1, 0.5], [139.6, -123.6, 2.3, 0.4], [133.9, -127.4, 0.9, -0.35], [122.2, -120.2, 2.6, 0.1], [138.2, -116.2, 2.9, 0.1], [134.6, -119.6, 1.8, -0.5], [125.9, -121.0, 1.7, -0.3], [119.2, -114.2, 2.0, 0], [136.6, -110.6, 1.7, 0], [133.8, -106.9, 1.1, -0.1], [118.2, -107.8, 1.4, 0], [127.6, -108.6, 0.9, -0.55], [123.9, -103.2, 1.1, -0.4], [128.6, -99.4, 1.3, 0], [115.2, -98.6, 1.5, 0], [130.4, -112.8, 0.8, -0.5]]
+  const merged: { p: number[]; n: number[]; i: number[] } = { p: [], n: [], i: [] }, v = new THREE.Vector3()
+  spots.forEach(([x, z, s, dy], k) => {
+    const g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position, key = new Map<string, number>(), base = merged.p.length / 3, id: number[] = []; const cuts = Array.from({ length: 9 }, () => { const a = R() * 6.28, y = R() * 1.5 - 0.5; return new THREE.Vector4(Math.cos(a), y, Math.sin(a), 0.62 + 0.25 * R()) }); for (const c of cuts) { const l = Math.hypot(c.x, c.y, c.z); c.x /= l; c.y /= l; c.z /= l }
+    const sx = 1 + 0.35 * R(), sz = 0.8 + 0.3 * R(), sy = 0.72 + 0.25 * R(), a = R() * 6.28, y0 = Math.max(heightAt(x, z), dy < 0 && heightAt(x, z) < 0 ? -0.9 : -9)
+    const tp: number[] = [], ti: number[] = []
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const h = `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`; let q = key.get(h); if (q === undefined) { q = tp.length / 3; key.set(h, q); let r = 1; for (const c of cuts) { const d = v.x * c.x + v.y * c.y + v.z * c.z; if (d > 0.05) { const lim = c.w / d; if (lim < r) r = r + (lim - r) * smooth(0, 0.12, r - lim + 0.04) } } r *= 0.93 + 0.16 * fbm(v.x * 2.4 + k * 7 + v.y, v.z * 2.4 + v.y * 1.7, 4) + 0.05 * noise(v.x * 9 + v.y * 5, v.z * 9 - v.y * 6 + k); const X = v.x * r * s * sx, Z = v.z * r * s * sz; tp.push(x + X * Math.cos(a) - Z * Math.sin(a), y0 + dy + s * 0.32 + v.y * r * s * sy, z + X * Math.sin(a) + Z * Math.cos(a)) } id.push(q) }
+    for (let i = 0; i < id.length; i++) ti.push(id[i]); const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); t.setIndex(ti); t.computeVertexNormals(); merged.p.push(...tp); merged.n.push(...(t.attributes.normal.array as any)); for (const i of ti) merged.i.push(i + base)
+    if (s > 1) ctx.spaces.world.colliders.add({ kind: 'circle', x, z, r: s * 0.85, y0: y0 - 1, y1: y0 + dy + s * 1.05 })
+  })
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(merged.p, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(merged.n, 3)); bg.setIndex(merged.i); const bmesh = new THREE.Mesh(bg, bm); bmesh.castShadow = bmesh.receiveShadow = true; bmesh.name = 'falls boulders'; grp.add(bmesh)
+  parts.push({ update(c) { uPxH.value = c.renderer.domElement.height; const d = c.player.position.distanceTo(FALLS_BASE); bow.visible = d < 260 && !low; spray.visible = d < 120 } })
+}
+export function updateFalls(ctx: Ctx) { for (const p of parts) p.update(ctx) }

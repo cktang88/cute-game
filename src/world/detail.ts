@@ -11,13 +11,14 @@ vec2 S(vec2 u){ // x height, y tone
       float b = smoothstep(.17, .02, abs(c.x) * (1.2 + 1.4 * (c.y + .5))) * smoothstep(.5, .3, abs(c.y)) * (.55 + .45 * (c.y + .5)); if (b > h){ h = b; tn = h21(mod(id, f) + 40.); } }
     float tuft = vfbm(u * 10., 10., 4); return vec2(h * .62 + tuft * .5, mix(tuft, tn, h * .6)); }
   if (uL == 1){ // worn dirt with pebbles pressed into it
-    float t1, t2, t3; float b = vfbm(u * 8., 8., 5), s = stones(u * 11., 11., .52, t1), m = stones(u * 27. , 27., .45, t2), g = stones(u * 60., 60., .3, t3);
+    float t1, t2, t3; float b = vfbm(u * 8., 8., 5), s = stones(u * 13., 13., .86, t1), m = stones(u * 30. , 30., .74, t2), g = stones(u * 60., 60., .3, t3);
     float h = b * .34 + g * .1; float tn = .3 + b * .35; h = max(h, m * .55); tn = mix(tn, .45 + .4 * t2, smoothstep(.25, .4, m)); h = max(h, s * .95); tn = mix(tn, .5 + .5 * t1, smoothstep(.22, .38, s)); return vec2(h, tn); }
-  if (uL == 2){ // rock: bedded, chipped, cracked
-    vec2 w = vec2(vfbm(u * 5., 5., 4), vfbm(u * 5. + 2.3, 5., 4)) - .5; vec4 c = wor(u * vec2(4., 7.) + w * 1.6, 28.);
-    vec2 q = u + w * .12; vec4 a = wor(q * 5., 5.), d = wor(q * 13., 13.); float cr = smoothstep(0., .10, a.y - a.x), cr2 = smoothstep(0., .12, d.y - d.x);
-    float bed = vn(vec2(u.x * 2. + w.x, u.y * 18. + w.y * 5.), 18.); float n = vfbm(u * 14., 14., 5), facet = h21(a.zw + 5.) * .5 + h21(d.zw) * .3;
-    float h = facet * .5 + n * .35 + bed * .25; h *= .55 + .45 * cr; h *= .8 + .2 * cr2; return vec2(h, n * .5 + bed * .3 + facet * .3); }
+  if (uL == 2){ // rock: chiselled planes at three sizes, cracked where they meet
+    vec2 w = vec2(vfbm(u * 5., 5., 3), vfbm(u * 5. + 2.3, 5., 3)) - .5; float h = 0., tn = 0., cr = 1.; 
+    for (int i = 0; i < 3; i++){ float f = i == 0 ? 4. : i == 1 ? 9. : 21., am = i == 0 ? .62 : i == 1 ? .30 : .13; vec2 q = u * f + w * (i == 0 ? .9 : .7), ip = floor(q), fp = fract(q); float a = 9., b = 9.; vec2 id, off;
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), c = mod(ip + g, f), o = h22(c + float(i) * 57.); vec2 r = g + o - fp; r.x *= .62; float d = length(r); if (d < a){ b = a; a = d; id = c; off = r; } else if (d < b) b = d; }
+      vec2 t = h22(id + 31.) - .5; h += am * (h21(id + 5.) * .7 + dot(off, t) * 1.25 + .15); tn += am * h21(id + 11.); cr *= mix(1., smoothstep(0., .07, b - a), i == 0 ? .75 : .4); }
+    float n = vfbm(u * 24., 24., 4); return vec2((h * .85 + n * .12) * (.62 + .38 * cr), tn * .65 + n * .35); }
   if (uL == 3){ // shore: raked sand, scattered shingle
     float t1, t2; vec2 w = vec2(vfbm(u * 4., 4., 3), vfbm(u * 4. + 1.7, 4., 3)); float r = sin((u.y * 14. + w.x * 2.2) * 6.2831853) * .5 + .5, gr = vn(u * 200., 200.);
     float s = stones(u * 14., 14., .72, t1), m = stones(u * 34., 34., .66, t2); float h = r * .16 + gr * .07 + w.y * .18, tn = .35 + .2 * gr + .15 * w.y; h = max(h, m * .5); tn = mix(tn, .4 + .6 * t2, smoothstep(.2, .3, m)); h = max(h, s * .8); tn = mix(tn, .3 + .7 * t1, smoothstep(.2, .3, s)); return vec2(h, tn); }

@@ -1,0 +1,75 @@
+/** Everything past the playable square: foothills, a middle range and a wall of high peaks, weathered by an erosion filter, with forested lower slopes. */
+import * as THREE from 'three'
+import type { Ctx } from '../core/types.ts'
+import { HALF, RIVER, UPPER_RIVER, clamp, curve, fbm, heightAt, noise, normalAt, rng, smooth } from './layout.ts'
+import { NOISE_GLSL, draw, pass, rt } from './gpu.ts'
+
+const FARW = 6400
+export const farUniforms = { uFarMap: { value: null as THREE.Texture | null } }
+/** Both rivers carried on past the edge of the map, so the water never just stops. */
+export const valleyCurves = { south: curve([...RIVER.slice(-2), [40, 420], [-30, 700], [40, 1100], [0, 1700]] as any, 12), east: curve([[700, -20], [470, -70], ...UPPER_RIVER.slice(0, 2)] as any, 12) }
+
+// Gullies that follow the slope: cosine stripes aligned downhill in jittered cells, stacked in octaves (after Clay John and Rune Johansen's published idea).
+const heightFrag = `${NOISE_GLSL}
+vec3 nd(vec2 p){ vec2 i = floor(p), f = fract(p), u = f*f*f*(f*(f*6.-15.)+10.), du = 30.*f*f*(f*(f-2.)+1.); float a = h21(i+99.), b = h21(i+vec2(1,0)+99.), c = h21(i+vec2(0,1)+99.), d = h21(i+vec2(1,1)+99.);
+  return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y, du*(vec2(b-a,c-a)+(a-b-c+d)*u.yx)); }
+vec3 ero(vec2 p, vec2 dir){ vec2 ip = floor(p), fp = fract(p); vec3 va = vec3(0.); float wt = 0.; for (int j=-2;j<=1;j++) for (int i=-2;i<=1;i++){ vec2 o = vec2(i,j), h = h22(ip - o + 300.) * .5; vec2 pp = fp + o - h; float d = dot(pp,pp), w = exp(-d*2.); wt += w; float m = dot(pp, dir) * 6.2831853; va += vec3(cos(m), -sin(m) * (pp*0. + dir)) * w; } return va / wt; }
+vec3 mount(vec2 p){ // height and slope of the smooth ranges
+  float r = length(p), an = atan(p.y, p.x); vec2 w = p + (vec2(nd(p*.0016).x, nd(p*.0016+7.).x) - .5) * 260.; vec3 s = vec3(0.); float a = .5, f = .00115, n = 0.; mat2 R = mat2(1.); 
+  for (int i = 0; i < 4; i++){ vec3 g = nd(R * w * f + float(i)*13.); float v = 1. - abs(g.x*2.-1.); vec2 dv = -sign(g.x*2.-1.) * 2. * g.yz * f; s += a * vec3(v*v, 2.*v*(dv * R)); n += a; a *= .42; f *= 2.1; R = mat2(.8,.6,-.6,.8) * R; } s /= n;
+  float A = 150. + 330. * smoothstep(420., 1000., r) + (520. + 240. * sin(an*3.+2.1) + 150. * sin(an*7.+.6)) * smoothstep(1100., 2100., r); float B = 26. + 60. * smoothstep(300., 600., r) + 150. * smoothstep(1300., 2200., r);
+  return vec3(s.x * A + B, s.yz * A); }
+void main(){ vec2 p = (vUv - .5) * ${FARW}.; vec3 m = mount(p); float sl = length(m.yz); vec2 dir = m.zy * vec2(1., -1.) / (sl + .35) * 1.5; vec3 h = vec3(0.); float a = .5, f = 1. / 210.; 
+  for (int i = 0; i < 5; i++){ h += ero(p * f, dir + h.zy * vec2(1., -1.) * .55) * a * vec3(1., 1., 1.); a *= .5; f *= 2.; }
+  float r = length(p); o = vec4(m.x + h.x * smoothstep(.02, .7, sl) * (34. + 62. * smoothstep(700., 1700., r)) - smoothstep(2500., 3150., r) * 700., 0., 0., 1.); }`
+const slopeFrag = `uniform sampler2D uH; uniform float uE; void main(){ float h = textureLod(uH, vUv, 0.).r, k = 1. / (2. * uE * ${FARW}.); vec2 e = vec2(uE, 0.); o = vec4(h, (textureLod(uH, vUv - e, 0.).r - textureLod(uH, vUv + e, 0.).r) * k, (textureLod(uH, vUv - e.yx, 0.).r - textureLod(uH, vUv + e.yx, 0.).r) * k, 1.); }`
+
+function spruceTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d')!, R = rng(5)
+  for (let v = 0; v < 2; v++) {
+    const ox = 64 + v * 128; g.strokeStyle = '#2c2118'; g.lineWidth = 4; g.beginPath(); g.moveTo(ox, 254); g.lineTo(ox, 40); g.stroke()
+    for (let y = 8; y < 236; y += 2.2) { const t = (y - 8) / 228, w = (5 + 50 * Math.pow(t, 0.82)) * (0.72 + 0.28 * Math.sin(y * 0.42 + v * 2)) * (0.8 + 0.35 * R()); for (let k = 0; k < 7; k++) { const s = R() < 0.5 ? -1 : 1, l = w * (0.35 + 0.65 * R()), sh = 0.32 + 0.5 * R() + 0.22 * (l / w); g.strokeStyle = `rgb(${54 * sh + 8 | 0},${98 * sh + 10 | 0},${62 * sh + 12 | 0})`; g.lineWidth = 1.6 + 2.2 * R(); g.beginPath(); g.moveTo(ox + s * l * 0.15, y); g.quadraticCurveTo(ox + s * l * 0.6, y + 2, ox + s * l, y + 5 + 9 * t * (0.6 + R())); g.stroke() } }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t
+}
+export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
+  const scene = ctx.spaces.world.scene, r = ctx.renderer, T = ctx.quality === 'low' ? 384 : ctx.quality === 'medium' ? 512 : 800
+  const hT = rt(T, T, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), sT = rt(T, T, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
+  const hm = pass(heightFrag), sm = pass(slopeFrag, { uH: { value: hT.texture }, uE: { value: 1 / T } }); draw(r, hm, hT); draw(r, sm, sT)
+  const px = new Float32Array(T * T * 4); r.readRenderTargetPixels(hT, 0, 0, T, T, px); r.setRenderTarget(null); hm.dispose(); sm.dispose(); hT.dispose(); farUniforms.uFarMap.value = sT.texture
+  const far = (x: number, z: number) => { const u = clamp((x / FARW + 0.5) * T - 0.5, 0, T - 1.01), v = clamp((z / FARW + 0.5) * T - 0.5, 0, T - 1.01), i = u | 0, j = v | 0, a = u - i, b = v - j, k = (j * T + i) * 4; return (px[k] * (1 - a) + px[k + 4] * a) * (1 - b) + (px[k + T * 4] * (1 - a) + px[k + T * 4 + 4] * a) * b }
+  const near = (l: readonly (readonly [number, number])[], x: number, z: number) => { let m = 1e9; for (const p of l) m = Math.min(m, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(m) }
+  const height = (x: number, z: number, d: number, edge: number) => {
+    let h = far(x, z); const vs = d < 900 && z > 200 ? near(valleyCurves.south, x, z) : 1e9, ve = d < 420 && x > 200 ? near(valleyCurves.east, x, z) : 1e9
+    h += (Math.max(-3, -3 + (vs - 9) * 1.1 + (noise(x * 0.05, z * 0.05) - 0.5) * vs * 0.4) - h) * (1 - smooth(16, 150, vs)) * (1 - smooth(500, 900, d)); h += (Math.max(28, 28 + (ve - 8) * 0.9) - h) * (1 - smooth(14, 90, ve)) * (1 - smooth(200, 420, d))
+    return edge + (h - edge) * smooth(0, 90, d)
+  }
+  const per = ctx.quality === 'low' ? 512 : 768, S: number[] = [0]; for (let s = 0, w = 5; s < 3000; w *= 1.045) { s += w; S.push(s) }
+  const V = S.length * (per + 1), P = new Float32Array(V * 3), I = new Uint32Array((S.length - 1) * per * 6), q = per + 1; let n = 0
+  for (let a = 0; a <= per; a++) {
+    const t = (a % per) / per * 4, e = Math.floor(t), f = (t - e) * 2 - 1, ex = [f, 1, -f, -1][e] * HALF, ez = [-1, f, 1, -f][e] * HALF, L = Math.hypot(ex, ez), eh = heightAt(ex, ez)
+    for (let k = 0; k < S.length; k++) { const w = smooth(0, 500, S[k]), rr = (L + S[k]) * (1 - w) + (HALF * 1.2 + S[k]) * w, x = ex / L * rr, z = ez / L * rr, i = k * q + a; P[i * 3] = x; P[i * 3 + 1] = height(x, z, S[k], eh); P[i * 3 + 2] = z; if (k && a < per) { I[n++] = i - q; I[n++] = i - q + 1; I[n++] = i; I[n++] = i - q + 1; I[n++] = i + 1; I[n++] = i } }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); const N = g.attributes.normal, va = new THREE.Vector3(), vb = new THREE.Vector3()
+  for (let k = 0; k < S.length; k++) { const a = k * q, b = a + per; va.fromBufferAttribute(N, a).add(vb.fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, va.x, va.y, va.z); N.setXYZ(b, va.x, va.y, va.z) }
+  for (let a = 0; a <= per; a++) { const w = normalAt(clamp(P[a * 3], -255, 255), clamp(P[a * 3 + 2], -255, 255), 1); N.setXYZ(a, ...w) }
+  const m = new THREE.Mesh(g, mat); m.name = 'backdrop'; m.frustumCulled = false; m.matrixAutoUpdate = false; scene.add(m)
+
+  // ---- spruce on the slopes, thinning with height. Cards, only ever seen from afar.
+  const R = rng(911), want = ctx.quality === 'high' ? 15000 : ctx.quality === 'medium' ? 8000 : 3500, sect = 12, buckets: number[][] = Array.from({ length: sect }, () => [])
+  for (let i = 0, got = 0; i < want * 9 && got < want; i++) {
+    const a = R() * Math.PI * 2, rr = 246 + 820 * Math.pow(R(), 1.7), x = Math.cos(a) * rr, z = Math.sin(a) * rr, inside = Math.abs(x) < 254 && Math.abs(z) < 254; let h: number, ny: number
+    if (inside) { h = heightAt(x, z); ny = normalAt(x, z, 2)[1] } else { const mx = Math.max(Math.abs(x), Math.abs(z)), ex = x / mx * HALF, ez = z / mx * HALF, d = (Math.hypot(x, z) - Math.hypot(ex, ez)), eh = heightAt(ex, ez), H = (X: number, Z: number) => height(X, Z, Math.max(0, d), eh); h = H(x, z); const dx = H(x + 5, z) - h, dz = H(x, z + 5) - h; ny = 5 / Math.hypot(dx, 5, dz) }
+    if (h < 2 || (h > 27 && h < 31 && x > 200) || ny < 0.6 + 0.2 * R() || h > 105 + 90 * R() + rr * 0.07 || fbm(x * 0.011, z * 0.011, 3) < 0.40 + 0.14 * R()) continue
+    buckets[(a / Math.PI / 2 * sect) | 0].push(x, h, z, R(), R()); got++
+  }
+  // three crossed cards with normals bent outward, so a stand shades like round crowns
+  const c = new THREE.BufferGeometry(), cp: number[] = [], cn: number[] = [], cu: number[] = [], ci: number[] = []; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, dx = Math.cos(a), dz = Math.sin(a), b = cp.length / 3; for (const [s, y] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { cp.push(dx * s * 0.24, y, dz * s * 0.24); const nn = new THREE.Vector3(dx * s, 0.75, dz * s).normalize(); cn.push(nn.x, nn.y, nn.z); cu.push(s * 0.25 + 0.25, y) } ci.push(b, b + 1, b + 2, b + 2, b + 1, b + 3) }
+  c.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); c.setAttribute('normal', new THREE.Float32BufferAttribute(cn, 3)); c.setAttribute('uv', new THREE.Float32BufferAttribute(cu, 2)); c.setIndex(ci)
+  const tm = new THREE.MeshLambertMaterial({ map: spruceTexture(), alphaTest: 0.35, side: THREE.DoubleSide }); tm.onBeforeCompile = s => {
+    s.vertexShader = 'varying float vH;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvH = position.y; vMapUv.x += step(.5, fract(instanceMatrix[3].x * 7.31)) * .5;')
+    s.fragmentShader = 'varying float vH;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= .45 + .85 * vH;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (!gl_FrontFacing) normal = -normal;')
+  }
+  const o = new THREE.Object3D(), col = new THREE.Color()
+  for (const b of buckets) { if (!b.length) continue; const im = new THREE.InstancedMesh(c, tm, b.length / 5); for (let i = 0; i < b.length; i += 5) { const s = 9 + 9 * b[i + 3]; o.position.set(b[i], b[i + 1] - 0.6, b[i + 2]); o.rotation.y = b[i + 4] * 6.28; o.scale.set(s * (0.85 + 0.4 * b[i + 4]), s, s * (0.85 + 0.4 * b[i + 4])); o.updateMatrix(); im.setMatrixAt(i / 5, o.matrix); im.setColorAt(i / 5, col.setHSL(0.27 + 0.12 * b[i + 4], 0.35, 0.62 + 0.25 * b[i + 3])) } im.name = 'far trees'; im.computeBoundingSphere(); im.receiveShadow = false; scene.add(im) }
+}

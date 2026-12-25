@@ -5,7 +5,8 @@ import { HALF, RIVER_W, UPPER_RIVER_W, UPPER_WATER, WATER_LEVEL, WORLD_SIZE, cla
 import { ATMOS_GLSL, atmosUniform } from './atmos.ts'
 import { GI_GLSL, giUniforms } from './gi.ts'
 import { SKY_GLSL, skyUniforms } from './sky.ts'
-import { detailUniform, valleyCurves } from './terrain.ts'
+import { detailUniform } from './terrain.ts'
+import { valleyCurves } from './backdrop.ts'
 import { heightTexture } from './fields.ts'
 import { day } from './daylight.ts'
 
@@ -17,7 +18,7 @@ export const frame = {
 }
 const RN = 10, ripples = Array.from({ length: RN }, () => new THREE.Vector4(0, 0, -99, 0))
 const { copy: _copy, ...frameU } = frame
-export const waterUniforms: Record<string, THREE.IUniform> = { ...frameU, ...giUniforms, ...skyUniforms, uAtmos: atmosUniform, uDetail: detailUniform, uHeight: { value: null as THREE.Texture | null }, uTime: { value: 0 }, uSunE: { value: new THREE.Color() }, uRip: { value: ripples }, uFallsAt: { value: new THREE.Vector3(127, 0, -114.5) } }
+export const waterUniforms: Record<string, THREE.IUniform> = { ...frameU, ...giUniforms, ...skyUniforms, uAtmos: atmosUniform, uDetail: detailUniform, uHeight: { value: null as THREE.Texture | null }, uTime: { value: 0 }, uSunE: { value: new THREE.Color() }, uRip: { value: ripples }, uFallsAt: { value: new THREE.Vector3(130.2, 0, -117.4) } }
 
 const vert = /* glsl */`attribute vec4 aFlow; varying vec3 vP; varying vec4 vFlow; varying vec4 vMir; varying float vZ; uniform mat4 uMirrorMat;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vFlow = aFlow; vMir = uMirrorMat * w; vec4 v = viewMatrix * w; vZ = -v.z; gl_Position = projectionMatrix * v; }`
@@ -84,7 +85,7 @@ export function createWater(ctx: Ctx) {
   waterUniforms.uHeight.value = heightTexture(); waterUniforms.uTime = ctx.uniforms.uTime
   const low = (x: number, z: number, s: number, lv: number) => { for (let j = -s; j <= s; j++) for (let i = -s; i <= s; i++) if (heightAt(x + i, z + j) < lv + 0.12) return true; return false }
   const lake = sheet(WATER_LEVEL, 4, (x, z) => low(x, z, 2, 0), (x, z, o) => { const rd = riverDistAt(x, z); o[0] = o[1] = o[2] = o[3] = 0; if (rd < 16) { tangent(riverCurve, x, z, o); const s = 1.25 * smooth(16, 4, rd) * smooth(-14, 6, lakeDistAt(x, z)); o[0] *= s; o[1] *= s } }, [{ c: valleyCurves.south.filter(p => p[1] > 252 && p[1] < 700), w: RIVER_W + 5, v: 1.25 }])
-  const upper = sheet(UPPER_WATER, 2, (x, z) => x > 118 && upperRiverDistAt(x, z) < UPPER_RIVER_W + 6 && low(x, z, 1, 30) && heightAt(x, z) > 22, (x, z, o) => { tangent(upperRiverCurve, x, z, o); const s = 1.3 + 1.2 * smooth(160, 132, x); o[0] *= s; o[1] *= s; o[2] = smooth(142, 129, x) * 0.6; o[3] = clamp(29.5 - heightAt(x, z), -0.5, 3) }, [{ c: valleyCurves.east.filter(p => p[0] > 254), w: UPPER_RIVER_W + 4, v: 1.3 }])
+  const upper = sheet(UPPER_WATER, 2, (x, z) => (x - 133.2) * -0.33 + (z + 125.4) * 0.944 < -1.6 && x > 118 && upperRiverDistAt(x, z) < UPPER_RIVER_W + 6 && low(x, z, 1, 30) && heightAt(x, z) > 22, (x, z, o) => { tangent(upperRiverCurve, x, z, o); const s = 1.3 + 1.2 * smooth(160, 132, x); o[0] *= s; o[1] *= s; o[2] = smooth(142, 129, x) * 0.6; o[3] = clamp(29.5 - heightAt(x, z), -0.5, 3) }, [{ c: valleyCurves.east.filter(p => p[0] > 254), w: UPPER_RIVER_W + 4, v: 1.3 }])
   for (const [g, l] of [[lake, 0], [upper, 30]] as const) {
     const m = new THREE.Mesh(g, material(l)); m.renderOrder = -100; m.name = 'water'; m.userData.noReflect = true; m.matrixAutoUpdate = false
     m.onBeforeRender = () => frame.copy?.(); ctx.spaces.world.scene.add(m); waterMeshes.push(m)
