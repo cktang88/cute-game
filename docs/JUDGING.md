@@ -2,6 +2,9 @@
 
 The owner's instruction: *always find great references for every single part of the game, for the implementer and the judge; have an adversarial judge compare them with the three.js output; no empty, first-year-computer-graphics, low-poly AI slop.* This applies to every stream and every part, including UI, item icons, sound and writing.
 
+**Style anchor:** CRITTERZ, Kena, Tiny Glade (see Art direction in DESIGN.md). Realistic references are for craft: structure, light, materials. The judge scores a separate category, *style fit*: does it look like a frame from a gorgeous animated film about small animals, neither photoreal nor toy-like?
+CRITTERZ images to fetch with `--url`: https://images.ctfassets.net/kftzwdyauwt9/2PAogoMOeUC7GAnaJyEsw1/08252b15d581c71584bad54b297a8415/dc01c7adf851cb3bb3b5d776cc827073.jpg and https://static.tweaktown.com/news/1/1/115406_2_openai-builds-original-game-from-scratch-in-unreal-engine-and-you-can-play-it-now_full.jpg
+
 ## 1. Before building a part
 Collect 4 to 8 excellent references for **that specific part** (not one mood board for everything) and look at them. Write down 5 to 10 concrete observations you will build to: silhouette, density, value range, hue shifts, material response, edge detail, scale cues, what fills the empty space. List the sources (names and links) in `docs/refs/<stream>.md`.
 - `node tools/refs.mjs "Tiny Glade" "Kena Bridge of Spirits"` pulls Steam screenshots and a contact sheet.
