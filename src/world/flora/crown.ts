@@ -69,7 +69,12 @@ export function spray(b: Builder, s: Skin, size: number, L: Look, sway: number) 
   b.quad(id[0], id[1], id[2], id[3])
 }
 export function hullInto(b: Builder, C: Crown, cell: number, inset: number, L: Look, sway: (y: number) => number) {
-  const { P, T } = C.hull(cell, inset), base = b.count
+  const { P, T: all } = C.hull(cell, inset), base = b.count
+  // Crumbs of wall that lost their mass would hang in the air as slabs: keep only pieces of some size.
+  const up = P.map((_, i) => i), root = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, size = new Map<number, number>(), T: number[] = []
+  for (let i = 0; i < all.length; i += 3) { up[root(all[i])] = root(all[i + 1]); up[root(all[i + 1])] = root(all[i + 2]) }
+  for (let i = 0; i < all.length; i += 3) { const k = root(all[i]); size.set(k, (size.get(k) ?? 0) + 1) }
+  for (let i = 0; i < all.length; i += 3) if (size.get(root(all[i]))! >= 28) T.push(all[i], all[i + 1], all[i + 2])
   for (const p of P) { const n = C.grad(p), o = C.open(p, n); b.v(p, { n, c: [o[0], o[1], o[2]], ao: o[3], uv: [0, 0], sway: sway(p[1]), flutter: 0, layer: L.wall, mode: MODE.hull + L.kind / 16 }) }
   for (const i of T) b.i.push(base + i)
 }

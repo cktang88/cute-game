@@ -92,7 +92,8 @@ function cardMaterial(A: Atlas, lod: number[]): THREE.Material {
       .replace('#include <shadowmap_vertex>', '#if defined( USE_SHADOWMAP )\n worldPosition.xyz += uSunDir*iPos.w*7.;\n #endif\n #include <shadowmap_vertex>')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.), gEmit = vec3(0.);\n' + COMMON_FRAG + NOISE_GLSL + CROWN_GLSL + CARD_F)
       .replace('#include <map_fragment>', /* glsl */`
-        lodDiscard(); vec2 su = vCard/vHalf.xy*.5+.5, tu = vec2(vCard.x*cos(vHalf.z)+vCard.y*sin(vHalf.z), vCard.y*cos(vHalf.z)-vCard.x*sin(vHalf.z))/vHalf.x*.5+.5, dx = dFdx(su), dy = dFdy(su);
+        // The card arrives leaf patch by leaf patch, not in a screen of dots.
+        if (vFade.x > .002 && fnoise(vec3(vCard*4.5,vInfo.z*40.))*.8+.1 < vFade.x || ign(gl_FragCoord.xy) >= vFade.y) discard; vec2 su = vCard/vHalf.xy*.5+.5, tu = vec2(vCard.x*cos(vHalf.z)+vCard.y*sin(vHalf.z), vCard.y*cos(vHalf.z)-vCard.x*sin(vHalf.z))/vHalf.x*.5+.5, dx = dFdx(su), dy = dFdy(su);
         float lod = clamp(.5*log2(max(dot(dx,dx),dot(dy,dy))*uTile*uTile)-.8, 0., 4.5), top = vSee.w; vec4 a = vec4(0.), b = vec4(0.);
         tile(su, vSee.x, (1.-vSee.z)*(1.-top), lod, a, b); tile(su, vSee.y, vSee.z*(1.-top), lod, a, b); tile(tu, ${SIDES}., top, lod, a, b);
         if (a.a < .46) discard; a.rgb /= a.a; b /= a.a; vec2 nn = a.yz*2.-1.; vec3 wn = normalize(vR*nn.x + vU*nn.y + vD*sqrt(max(.02,1.-dot(nn,nn)))), alb;
