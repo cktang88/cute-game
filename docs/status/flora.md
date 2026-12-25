@@ -140,3 +140,6 @@ Bark got a faint moonlit floor of its own at night, so the giant trunks do not s
 
 ## Double flowers
 `dressPlant(id, { name, double: true, … })` for daisy, poppy and buttercup; works together with `petals`, `scale` and `glow`. The plant is hidden by a flag (+32 on its seed) and a row of the `double:*` scatter follows it, sway and regrowth included. 12 rows of each kind; false when all are taken or the kind has no double. No cost while none is in view.
+
+## Bark, moss and stems at night
+Capped bump and a weaker rim end the white flecks on the giants' bark; moss keeps one soft edge instead of crumbs; the ridges on pale trunks are a quarter as strong; saplings, seed heads and stems are darker. Blind pairs: 4 of 5 (one high, two medium, one low; the loss was low, "practically the same"). Day unchanged. Saplings were darkened a touch more afterwards, not judged.
