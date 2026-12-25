@@ -5,15 +5,15 @@ import { burst } from '../gather/fx.ts'
 import { el, touch } from './dom.ts'
 import { uiIcon } from './icons.ts'
 
-/** Just outside the front door, facing away from it: where "Go outside" puts you. */
-const DOOR = { x: -8, z: 68, yaw: 0 }, HOLD = 1.2, PINKS = ['#f6b4bf', '#fbe3e0', '#ffffff', '#f4b83a'], waits: [number, () => void][] = []
+/** On the path before the front door, looking at the house: home is what one sees first, and no porch is in the way. */
+const DOOR = { x: -8, z: 69.5, yaw: Math.PI }, HOLD = 1.2, PINKS = ['#f6b4bf', '#fbe3e0', '#ffffff', '#f4b83a'], waits: [number, () => void][] = []
 /** Counted in game time, so that the umbrella has opened even where frames are slow. */
 const sleep = (s: number) => new Promise<void>(r => { waits.push([s, r]) })
 let ctx: Ctx, ring: HTMLElement, arc: SVGCircleElement, say: HTMLElement, button: HTMLElement | null = null
 /** seconds held, or -1 */ let held = -1, from = '', told = 0, away = false, shown = '', again = false
 let back: { x: number; z: number; yaw: number; cam: number; day: number } | null = null
 /** Set for good once the way home has been used: the hint then has nothing to say. */
-export const homeward = { used: false, get back() { return trip() }, get far() { const p = ctx.player.position; return ctx.space.id === 'world' ? Math.hypot(p.x - DOOR.x, p.z - DOOR.z) : 0 } }
+export const homeward = { used: false, /** in the air on the way */ get away() { return away }, get back() { return trip() }, get far() { const p = ctx.player.position; return ctx.space.id === 'world' ? Math.hypot(p.x - DOOR.x, p.z - DOOR.z) : 0 } }
 
 const trip = () => { if (back && back.day !== ctx.clock.day) back = null; return back }
 const atHome = () => ctx.space.id === 'house' || homeward.far < 24
@@ -43,10 +43,10 @@ async function go() {
   away = true; homeward.used = true; told = 0
   const swirl = (n: number) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, q = ctx.player.position.clone(); q.x += Math.cos(a) * 0.8; q.z += Math.sin(a) * 0.8; q.y += 0.2 + i % 3 * 0.45; burst('petal', q, { n: 5, speed: 0.5, up: 1.7, vx: -Math.sin(a) * 1.7, vz: Math.cos(a) * 1.7, size: 0.13, life: 1.5, gravity: 0.5, spread: 0.3, colors: PINKS }) } }
   try {
-    ctx.audio.play('gust'); if (!inside) { swirl(12); await null /* after this frame, whose end forgets fresh presses */; ctx.input.simulate('jump', true); await sleep(0.3); swirl(8); await sleep(0.12) /* the fade begins at the top of the hop */ }
-    await ctx.enter('world', to.x, to.z, to.yaw); ctx.input.simulate('jump', false)
-    ctx.clock.hour += d / 4.5 * 24 / ctx.clock.dayLength; ctx.cam.yaw = there ? there.cam : to.yaw + Math.PI; back = there ? null : left; swirl(10); ctx.save.write()
-  } finally { ctx.input.simulate('jump', false); away = false }
+    ctx.audio.play('gust'); if (!inside) { swirl(12); await ctx.player.act('lift'); swirl(8); await sleep(0.22) }
+    await ctx.enter('world', to.x, to.z, to.yaw); const down = ctx.player.act('land') // the last metre and a half, as the picture opens
+    ctx.clock.hour += d / 4.5 * 24 / ctx.clock.dayLength; ctx.cam.yaw = there ? there.cam : to.yaw + Math.PI; back = there ? null : left; swirl(10); ctx.save.write(); await Promise.race([down, sleep(1.5)])
+  } finally { away = false }
 }
 
 // Before anybody else's listener, so that a hold at home is not taken for a tap by the decorating mode.
