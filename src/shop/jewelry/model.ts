@@ -22,7 +22,8 @@ const make = (p: Piece) => forge(p).done(p.quality, !!body)
 /** Every part of a piece, before it is melted together. */
 export function forge(p: Piece) {
   const stones: Stone[] = p.stones.map((g, i) => ({ g, cut: cutOf(p, i) })), s = new Smith(p.metal, p.setting, p.finish ?? 'bright', THREAD[p.stones[0]]), [a, b, c] = stones, n = stones.length, d = p.detail, F = V(0, 0, 1), side = hash(key(p)) % 2 ? 1 : -1
-  if (p.design && p.form === 'earrings') { s.worn = !!body; ears(s, p, stones, body); return s }
+  s.worn = !!body
+  if (p.design && p.form === 'earrings') { ears(s, p, stones, body); return s }
   const up = Math.PI / 2, down = -Math.PI / 2, sides = [0, Math.PI]
   /** an ornament growing out of the setting at angle `t`, from the end of its stub */
   const grow = (e: THREE.Vector3, L: number, t: number, r: number) => s.grow(d, e, L, t, r)

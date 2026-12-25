@@ -51,7 +51,9 @@ function hang(root: THREE.Object3D, look: CritterLook) {
     for (const k of [1, -1] as const) { const e = R.earL as P3, y = Math.min(e[1] - 0.02, d.hc[1] + 0.09), h = b.field.ray([k * 0.7, y, e[2] + 0.045], [-k, 0, 0]); if (!h) continue; const X = (q: number) => Math.abs(b.field.ray([k * 0.7, y - q, e[2] + 0.045], [-k, 0, 0])?.p[0] ?? 0), wide = Math.max(X(0), X(0.05), X(0.1))
       if (p.design) {
         // on a post: against the ear, or a little lower if something hangs from it that has to clear the cheek. On a wire: straight down, just outside the fur
-        const flat = p.design === 'stud' || p.design === 'climber' || p.design === 'huggie', post = flat || POSTS.has(p.design), dy = post && !flat ? 0.03 : 0, at = (q: number) => Math.abs(b.field.ray([k * 0.7, y - q, e[2] + 0.09], [-k, 0, 0])?.p[0] ?? X(q)), x = flat ? at(0) + fluff * 0.5 : Math.max(...[dy, 0.06, 0.1].map(at)) + fluff * 0.45 - (post ? 0.006 : p.design === 'hoop' || p.design === 'crescent' ? -0.012 : 0.003)
+        const flat = p.design === 'stud' || p.design === 'climber' || p.design === 'huggie', post = flat || POSTS.has(p.design), at = (q: number) => Math.abs(b.field.ray([k * 0.7, y - q, e[2] + 0.09], [-k, 0, 0])?.p[0] ?? X(q)), most = Math.max(...[0, 0.03, 0.06, 0.1].map(at))
+        let dy = 0; if (!flat) while (dy < 0.075 && at(dy) < most - 0.007) dy += 0.01 // the first place from which it can hang straight and still touch
+        const x = flat ? at(0) + fluff * 0.5 : most + fluff * 0.45 - (post ? 0.006 : p.design === 'hoop' || p.design === 'crescent' ? -0.012 : 0.003)
         put('head', V(k * x, y - dy, e[2] + 0.09), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, k * (post ? 1 : 0.8), 0)), 0.25, k > 0 ? 'L' : 'R'); continue
       }
       put('head', V(k * (wide + fluff * 0.45 - 0.004), y, h.p[2] + 0.045), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, k * 0.75, 0)), 0.25, k > 0 ? 'L' : 'R', V(-k * 0.23, -0.78, 0)) }

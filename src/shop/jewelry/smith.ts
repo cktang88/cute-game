@@ -12,18 +12,19 @@ const mats = new Map<string, THREE.MeshStandardMaterial>()
 export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
   const old = f === 'old' && m !== 'grass', k = m + (m === 'grass' ? '' : q) + (old ? 'old' : ''); let r = mats.get(k); if (r) return r
   r = m === 'grass' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })
-    : new THREE.MeshStandardMaterial({ vertexColors: true, color: old ? m === 'gold' ? '#f3a83a' : '#b4bac2' : m === 'gold' ? '#ffc35a' : '#d3d9e2', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.24, 0.13, 0.07][q], envMap: studioEnv() })
+    : new THREE.MeshStandardMaterial({ vertexColors: true, color: old ? m === 'gold' ? '#f0a236' : '#969da8' : m === 'gold' ? '#ffc35a' : '#c3cad6', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.24, 0.13, 0.07][q], envMap: studioEnv() })
   if (m !== 'grass') r.onBeforeCompile = sh => {
     // metal is nothing but what it reflects, so it reads the studio itself, sharp, and not the small blurred copy
     sh.uniforms.uStudio = { value: studioEnv() }
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uStudio;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { vec3 rd = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); vec2 su = vec2(atan(rd.z, rd.x) * .15915494 + .5, asin(clamp(rd.y, -1., 1.)) * .31830989 + .5);
         float fr = pow(1. - saturate(dot(normal, geometryViewDir)), 5.), lod = sqrt(material.roughness) * 6. - .8 + log2(1. + length(fwidth(normal)) * 24.) * .5;
-        reflectedLight.indirectSpecular = mix(material.specularColorBlended, vec3(1.), fr * .6) * max(textureLod(uStudio, su, max(0., lod)).rgb, textureLod(uStudio, su, 12.).rgb * (.2 + .12 * normal.y)) * envMapIntensity; } // even a flat face keeps some of the room's light`)
+        vec3 room = max(textureLod(uStudio, su, max(0., lod)).rgb, textureLod(uStudio, su, 12.).rgb * (.17 + .1 * normal.y)); room = mix(room, room * room * 1.5 / (.45 + room), .55); // darks darker, lights as they were
+        reflectedLight.indirectSpecular = mix(material.specularColorBlended, vec3(1.), fr * .6) * room * envMapIntensity; } // even a flat face keeps some of the room's light`)
     // old gold: a soft skin of hammer marks and sand, fixed to the piece
     if (!old) return
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;')
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = fract(sin(vec3(dot(floor(vObj*420.),vec3(12.99,78.23,37.7)),dot(floor(vObj*420.),vec3(39.3,11.1,83.1)),dot(floor(vObj*420.),vec3(73.1,52.2,9.1))))*43758.5)-.5; normal = normalize(normal + a*.075 + b*.10); }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = fract(sin(vec3(dot(floor(vObj*420.),vec3(12.99,78.23,37.7)),dot(floor(vObj*420.),vec3(39.3,11.1,83.1)),dot(floor(vObj*420.),vec3(73.1,52.2,9.1))))*43758.5)-.5; normal = normalize(normal + a*.06 + b*.07); }')
   }
   if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal' + (old ? '-old' : '')
   mats.set(k, r); return r
@@ -31,7 +32,7 @@ export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
 /** Pearl, enamel and silk: the things a piece is made of that are neither metal nor stone. */
 function extra(k: 'pearl' | 'enamel' | 'silk') {
   let r = mats.get(k); if (r) return r
-  r = k === 'pearl' ? new THREE.MeshPhysicalMaterial({ color: '#cfc0b6', roughness: 0.34, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.18, sheen: 0.6, sheenColor: new THREE.Color('#ffc9d8'), sheenRoughness: 0.4, envMap: studioEnv() })
+  r = k === 'pearl' ? new THREE.MeshPhysicalMaterial({ vertexColors: true, color: '#cdb698', roughness: 0.3, metalness: 0.12, clearcoat: 0.8, clearcoatRoughness: 0.12, iridescence: 0.35, iridescenceIOR: 1.5, sheen: 0.5, sheenColor: new THREE.Color('#ffc4cf'), sheenRoughness: 0.35, envMap: studioEnv() })
     : k === 'enamel' ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.06, envMap: studioEnv(), side: THREE.DoubleSide })
       : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })
   mats.set(k, r); return r
@@ -99,7 +100,11 @@ export class Smith {
     this.tinted(tube(c, 10, size * 0.16, 5, false, 0.4), 'silk', (_x, _y, _z, o) => { o.copy(leaf) })
     for (let i = 0; i < 6; i++) { const t = i / 5, n = i > 4 ? 1 : 5, R = size * (0.85 - t * 0.5); for (let j = 0; j < n; j++) { const q = j / n * 6.283 + i * 0.63, dir = u.clone().multiplyScalar(Math.cos(q)).addScaledVector(w, Math.sin(q)), p = a.clone().addScaledVector(d, L * (0.08 + t * 0.95)).addScaledVector(dir, n > 1 ? R * 0.75 : 0), up = d.clone().addScaledVector(dir, 0.75).normalize(), m = new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), up), V(1, 1, 1)); this.tinted(new THREE.SphereGeometry(size * (0.5 - t * 0.14), 7, 5).scale(0.8, 1.5, 0.8), 'silk', (_x, y, _z, o) => { o.copy(lilac).lerp(white, Math.max(0, Math.min(1, 0.55 + y / size))) }, undefined); this.made[this.made.length - 1].g.applyMatrix4(m) } }
   }
-  pearl(p: THREE.Vector3, r: number, m?: THREE.Matrix4) { const g = new THREE.SphereGeometry(r, r < 0.011 ? 8 : 14, r < 0.011 ? 6 : 10).translate(p.x, p.y, p.z); if (m) g.applyMatrix4(m); g.deleteAttribute('uv'); this.note(g, 'pearl') }
+  /** No two are the same: a little pinker, a little greyer, not quite round. */
+  pearl(p: THREE.Vector3, r: number, m?: THREE.Matrix4) {
+    const w = Math.sin(this.made.length * 12.9898) * 43758.5453, a = w - Math.floor(w), b = (a * 7.31) % 1, g = new THREE.SphereGeometry(r, r < 0.011 ? 8 : 18, r < 0.011 ? 6 : 12).scale(1 - 0.025 * a, 1, 1 - 0.03 * b).translate(p.x, p.y, p.z); if (m) g.applyMatrix4(m); g.deleteAttribute('uv')
+    const n = g.attributes.position.count, N = g.attributes.normal, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const l = 0.84 + 0.16 * N.getY(i) + 0.08 * (a - 0.5); c[i * 3] = l * (1.01 + 0.03 * b); c[i * 3 + 1] = l * (0.99 - 0.03 * b); c[i * 3 + 2] = l * (0.96 + 0.08 * (a - 0.5)) } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); this.note(g, 'pearl')
+  }
   cord(pts: THREE.Vector3[], r: number, closed = false, m?: THREE.Matrix4, seg = 0) {
     const c = new THREE.CatmullRomCurve3(pts, closed), L = c.getLength(), d = new THREE.Color(this.thread), l = d.clone().offsetHSL(0.01, 0, 0.09)
     this.tinted(tube(c, seg || Math.min(160, Math.round(L / r * 1.1)), r, 6, closed, 0), 'silk', (x, y, z, o) => { o.copy(d).lerp(l, 0.5 + 0.5 * Math.sin((x + y * 1.3 + z) / r * 1.6)) }, m)
@@ -153,8 +158,8 @@ export class Smith {
     g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); this.note(g, 'metal')
   }
   /** A wire along points: drawn metal, or three plaited blades of grass. taper 0..1 thins the ends. */
-  wire(pts: THREE.Vector3[], r: number, o: { closed?: boolean; taper?: number; m?: THREE.Matrix4; flat?: number; seg?: number; wood?: boolean } = {}) {
-    const curve = new THREE.CatmullRomCurve3(pts, o.closed), seg = o.seg ?? Math.max(12, Math.min(110, Math.round(curve.getLength() / r * 0.9)))
+  wire(pts: THREE.Vector3[], w0: number, o: { closed?: boolean; taper?: number; m?: THREE.Matrix4; flat?: number; seg?: number; wood?: boolean } = {}) {
+    const r = this.worn ? Math.max(w0, 0.0075) : w0, curve = new THREE.CatmullRomCurve3(pts, o.closed), seg = o.seg ?? Math.max(12, Math.min(110, Math.round(curve.getLength() / r * 0.9)))
     if (this.metal !== 'grass' || o.wood || r < 0.012) { this.put(tube(curve, seg, r * (this.metal === 'grass' ? 1.1 : 1), 8, !!o.closed, o.taper ?? 0), o.wood ? WOOD[this.n++ % 3] : GRASS[this.n++ % 4], o.m); return }
     const fr = curve.computeFrenetFrames(seg * 2, !!o.closed), L = curve.getLength(), turns = Math.max(2, Math.round(L / (r * 7)))
     for (let k = 0; k < 3; k++) {
@@ -195,7 +200,7 @@ export class Smith {
   /** From a stone's middle to the middle of the eye it hangs by. */
   eyeOut(st: Stone, full: number, a: number, R = 0.016) { return Math.max(this.reach(st, full, a) + R * 0.55, rimOf(st.cut, a) * full * SCALE[this.kindOf(st, full)] + R * 1.224) }
   /** A closed ring of round wire. `axis` is the way you would look through it. */
-  eye(c: THREE.Vector3, axis: THREE.Vector3, R: number, r: number, stretch?: THREE.Vector3) { const g = new THREE.TorusGeometry(R, r, 8, 22), u = axis.clone().normalize(), y = stretch ? stretch.clone().addScaledVector(u, -stretch.dot(u)).normalize() : (Math.abs(u.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0)).addScaledVector(u, -(Math.abs(u.y) > 0.9 ? u.x : u.y)).normalize(); this.put(g, WOOD[this.n++ % 3], new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, u), y, u).setPosition(c)) }
+  eye(c: THREE.Vector3, axis: THREE.Vector3, R: number, r: number, stretch?: THREE.Vector3) { const g = new THREE.TorusGeometry(R, this.worn ? Math.max(r, 0.0065) : r, 8, 22), u = axis.clone().normalize(), y = stretch ? stretch.clone().addScaledVector(u, -stretch.dot(u)).normalize() : (Math.abs(u.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0)).addScaledVector(u, -(Math.abs(u.y) > 0.9 ? u.x : u.y)).normalize(); this.put(g, WOOD[this.n++ % 3], new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, u), y, u).setPosition(c)) }
   /** A jump ring through an eye at `from`, and where the eye under it must be: every ring lies on the wire of the next, as they do when they hang. */
   jump(from: THREE.Vector3, way: THREE.Vector3, axis: THREE.Vector3, R = 0.016, r = 0.005, Rj = R * 1.1, rj = r, to = R, tr = r) {
     const d = way.clone().normalize(), c = from.clone().addScaledVector(d, R - r + Rj - rj + 0.0006); this.eye(c, axis, Rj, rj); return c.clone().addScaledVector(d, to - tr + Rj - rj - 0.0006)
@@ -331,7 +336,21 @@ export class Smith {
     void up
   }
   /** Melts the parts together, one mesh for each material; with `alive`, one set for each thing that swings. */
+  /** Oxide and dust stay where a cloth cannot reach: every surface looks out along its normal, and is darker the more of the piece it sees close by. */
+  patina() {
+    const cell = 0.0105, at = new Set<number>(), K = (x: number, y: number, z: number) => (Math.floor(x / cell) + 512) * 1048576 + (Math.floor(y / cell) + 512) * 1024 + Math.floor(z / cell) + 512, v = new THREE.Vector3()
+    for (const m of this.made) { const p = (m.stone ? m.g : m.g).attributes.position; for (let i = 0; i < p.count; i++) at.add(K(p.getX(i), p.getY(i), p.getZ(i))) }
+    const deep = this.finish === 'old' ? 1.25 : 1
+    for (const m of this.made) {
+      const c = m.g.attributes.color; if (!c || (m.of !== 'metal' && m.of !== 'enamel' && m.of !== 'pearl')) continue; const p = m.g.attributes.position, n = m.g.attributes.normal, k = m.of === 'metal' ? 1 : 0.6
+      for (let i = 0; i < p.count; i++) {
+        let o = 0; for (const [d, w] of [[1.7, 0.4], [2.8, 0.33], [4.2, 0.27]]) { v.set(p.getX(i) + n.getX(i) * d * cell, p.getY(i) + n.getY(i) * d * cell, p.getZ(i) + n.getZ(i) * d * cell); if (at.has(K(v.x, v.y, v.z))) o += w } if (!o) continue
+        o = Math.min(0.85, o * k * deep); c.setXYZ(i, c.getX(i) * (1 - o * 0.76), c.getY(i) * (1 - o * 0.85), c.getZ(i) * (1 - o * 0.9))
+      }
+    }
+  }
   done(q: number, own = false, alive = false) {
+    if (!this.worn) this.patina()
     const g = new THREE.Group(), into = this.units.map(() => g as THREE.Object3D), by = new Map<string, THREE.BufferGeometry[]>()
     if (alive) this.units.forEach((u, i) => { if (!i) return; const o = new THREE.Group(), up = this.units[u.up]; o.position.copy(u.pivot).sub(u.up ? up.pivot : V(0, 0, 0)); const low = this.made.filter(m => m.unit === i).reduce((a, m) => { m.g.computeBoundingBox(); return Math.min(a, m.g.boundingBox!.min.y) }, u.pivot.y); o.userData.swing = { long: Math.max(0.03, u.pivot.y - low), free: u.free, seed: i * 1.7 }; into[u.up].add(o); into[i] = o })
     for (const m of this.made) { const i = alive ? m.unit : 0, p = this.units[i].pivot; if (m.stone) { const st = m.stone.mesh; if (i) st.position.sub(p); into[i].add(st) } else { const k = i + m.of; (by.get(k) ?? by.set(k, []).get(k)!).push(m.g.index ? m.g.toNonIndexed() : m.g) } }
