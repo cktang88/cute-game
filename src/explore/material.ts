@@ -95,10 +95,13 @@ float gH, gR, gMo; vec3 gEm;`)
   else if (id < 8.5) { vec3 v = normalize(vViewPosition); float fr = pow(1.-abs(dot(v, normalize(vNormal))), 1.6);
     float vein = xf(p*2.6 + vec3(0.,-uTime*.05,0.)); c *= .75 + .5*vein; gEm = c * (.55 + 1.1*fr + .5*vein); }
   else if (id < 9.5) { // bark: ridges run along u
-    float w = xf(vec3(vM.x*.75, vM.y*.9, 2.))*3.2; float r = abs(fract(vM.y*2.1 + w) - .5)*2., rr = abs(fract(vM.y*4.7 + w*2.3 + 1.7*xn(vec3(vM.x*2.,vM.y*3.,6.))) - .5)*2.;
+    float w = xf(vec3(vM.x*.75, vM.y*.9, 2.))*.55; float r = abs(fract(vM.y*2.1 + w) - .5)*2., rr = abs(fract(vM.y*4.7 + w*2.3 + .55*xn(vec3(vM.x*2.,vM.y*3.,6.))) - .5)*2.;
     float r2 = xn(vec3(vM.x*2.4, vM.y*17., 3.)), bk = smoothstep(.62,.75,xn(vec3(vM.x*5., vM.y*3.2+w, 12.))); float h = smoothstep(.0,.34,r)*(.72+.28*smoothstep(0.,.3,rr))*(1.-.5*bk);
+    // long furrows broken into plates, then flakes and grain for when you stand beside it
+    float col_ = floor(vM.y*8.4 + w*3.), f1 = abs(fract(vM.y*8.4 + w*3.) - .5)*2., cu = vM.x*(3.2 + 1.6*fract(col_*.37)) + col_*.61 + xn(vec3(vM.x*6., vM.y*9., 4.))*.5, f2 = abs(fract(cu) - .5)*2.;
+    float pl = smoothstep(.04,.42,1.-f1)*smoothstep(.02,.26,1.-f2), gr = xn(vec3(vM.x*13., vM.y*70., 5.)), fl = xn(vec3(floor(cu)*3.1, col_*1.7, 8.)); h *= mix(1., .42 + .58*pl, det); c *= 1. + det*((fl-.5)*.34 + (gr-.5)*.3);
     c *= mix(.84, .34 + .62*h + .34*(r2-.35), max(det,.45)); c = mix(c, c*vec3(1.16,1.05,.84), smoothstep(.45,.75,big)); c += vec3(.05,.045,.035)*smoothstep(.75,1.,h)*r2*det;
-    gH = (h*.06 + r2*.010)*max(det,.25); }
+    gH = (h*.06 + r2*.010 + gr*.006*det)*max(det,.25); }
   else if (id < 10.5) { float l = sin(p.y*34. + xf(p*1.6)*9.); c *= .9 + .07*l + .14*xf(p*2.); c = mix(c, c*vec3(1.05,.86,.66), smoothstep(.5,.75,xf(vec3(p.x*.9,p.y*.25,p.z*.9)))*.55); gH = l*.008*det; }
   else if (id > 11.5) { // flesh of a mushroom: u round the cap, v from rim to crown; fibres, bruises, a pale edge
     float fib = xn(vec3(vM.x*7., vM.y*.8, 3.)), fine = xn(vec3(vM.x*26., vM.y*1.4, 7.)), blot = xf(p*1.5);
