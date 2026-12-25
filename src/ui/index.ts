@@ -1,6 +1,10 @@
 import type { AudioApi, Ctx, System, UiApi } from '../core/types.ts'
 import { onSettings, settings } from '../core/settings.ts'
 import './ui.css'
+import { valley } from '../core/valley.ts'
+import { RILL } from '../gather/rill.ts'
+import { heightAt, poi } from '../world/layout.ts'
+import { soundAt } from './audio/works.ts'
 import { makeAudio, type AudioExtra } from './audio/index.ts'
 import { bag } from './bag.ts'
 import { Dialogue } from './dialogue.ts'
@@ -88,6 +92,8 @@ export const uiSystems: System[] = [{
     const q = new URLSearchParams(location.search); let begin = false; try { begin = !!sessionStorage.getItem('mosswick-begin'); sessionStorage.removeItem('mosswick-begin') } catch { /* ignore */ }
     if (q.has('title') || (!TEST && !begin && !settings.dev && !q.has('play'))) title.show()
     if (settings.dev) devSetup(ctx)
+    // what already stands where it will stay; whoever builds a wheel, a fountain or another channel adds it with soundAt
+    soundAt('channel', [0, 0.25, 0.5, 0.75, 1].map(k => { const x = RILL.x0 + (RILL.x1 - RILL.x0) * k; return [x, heightAt(x, RILL.z), RILL.z] as const }), () => valley.has('wheel')); const mill = poi('windmill'); soundAt('mill', [[mill.x, 20, mill.z]], () => valley.has('mill'))
     ;(window as any).__ui = { hud, talk, title, bag, journal, openPause: () => openPause(ctx), openSettings: () => openSettings(ctx) }
   },
   update(ctx, dt) {
