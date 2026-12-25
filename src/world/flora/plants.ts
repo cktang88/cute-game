@@ -190,6 +190,15 @@ function tuft(layer: number, n: number, w: number, h: number, spread: number, le
   if (!leafy) for (let k = 0; k < 44; k++) { const u = Math.sqrt((k + 0.5) / 44), a = k * 2.399, q: V = [Math.cos(a) * 0.24 * u, -0.01, Math.sin(a) * 0.24 * u], len = 0.27 + r() * 0.12, c0 = mix3(hex('#4c6a50'), hex('#5f7d5a'), r()), c1 = mix3(hex('#8fa583'), hex('#b3c09c'), r()), e0 = 1.45 - u * 0.75
     leaf(HB, q, [Math.cos(a), 0, Math.sin(a)], [0, 1, 0], { len, wid: 0.024, e0, e1: e0 - 0.7, seg: 3, c0, c1, mode: MODE.leaf, cup: 0.5, ao0: 0.45 }); if (k % 2) ribbon(A, q, a, len * 1.05, 0.038, e0, 0.6, 2, { layer: L.solid, mode: MODE.leaf, c0, c1 }, blade) }
   const p: Plant = { lods: lods(A, B, leafy ? 6 : 13, 100), radius: 0.9, bend: 1 }; if (leafy) { p.lods[1].near = 13; p.lods.splice(1, 0, { geo: M.build(), near: 6, far: 13 }) } return close(HB, leafy ? 3.5 : 4, p) }
+/** Evening stars: buds along the paths by day, pale five-petalled lights once it is dark. */
+function moonflower(): Plant { const r = rng(610), A = new Builder(), B = new Builder(), c0 = hex('#ffd27a'), c1 = hex('#cdbcff')
+  for (let k = 0; k < 9; k++) { const a = k * 2.399, o: V = [Math.cos(a), 0, Math.sin(a)], q = { len: 0.13 + r() * 0.07, wid: 0.055, e0: 0.7 - k * 0.03, e1: -0.2, c0: hex('#3f6a3c'), c1: hex('#7fa35c'), mode: MODE.leaf, cup: 0.3 }; leaf(A, [0, -0.01, 0], o, [0, 1, 0], { ...q, seg: 3 }); if (k % 2) leaf(B, [0, -0.01, 0], o, [0, 1, 0], { ...q, wid: 0.09, seg: 1, across: 1 }) }
+  for (let k = 0; k < 6; k++) { const a = k * 2.399 + 0.5, d = 0.05 + 0.1 * r(), h = 0.15 + 0.17 * r(), t: V = [Math.cos(a) * d * 1.5, h, Math.sin(a) * d * 1.5], n = norm([Math.cos(a) * 0.55, 1, Math.sin(a) * 0.55]), [u, v] = frame(n), z = 0.046 + r() * 0.014
+    stem(A, [Math.cos(a) * d * 0.4, -0.02, Math.sin(a) * d * 0.4], t, 0.005, hex('#7f9a62')); if (k < 4) stem(B, [0, -0.02, 0], t, 0.007, hex('#7f9a62'), 3)
+    for (const [b, seg, across, w] of [[A, 3, 2, 0.8], [B, 1, 1, 1.05]] as const) for (let j = 0; j < 5; j++) { const q = j * 1.2566 + k, o: V = [u[0] * Math.cos(q) + v[0] * Math.sin(q), u[1] * Math.cos(q) + v[1] * Math.sin(q), u[2] * Math.cos(q) + v[2] * Math.sin(q)], one = new Builder(); leaf(one, t, o, n, { len: z, wid: z * w, e0: 0.55, e1: -0.15, cup: 0.25, seg, across, c0, c1, mode: MODE.moon, sway: h * 0.5, ao0: 0.8, prof: x => 0.35 + 0.75 * Math.sin(Math.min(1, x * 0.8 + 0.08) * Math.PI) })
+      const fold = norm([n[0] * 0.75 - o[0], n[1] * 0.75 - o[1], n[2] * 0.75 - o[2]]); one.n = one.n.map((_, i) => fold[i % 3]); b.append(one) }
+    dome(A, t, n, 0.009, 0.008, 5, hex('#ffd878'), hex('#fff0b8'), h * 0.5) }
+  return { lods: lods(A, B, 9, 42), radius: 0.4, bend: 1 } }
 /** Hosta-like clumps: big glossy leaves with sunken veins, for damp shade. */
 function broad(v: number): Plant { const r = rng(440 + v), H = new Builder(), A = new Builder(), B = new Builder(), blue = v ? 1 : 0
   for (let k = 0; k < 13; k++) { const t = k / 13, a = k * 2.399 + r() * 0.3, l = 0.24 + r() * 0.3 - t * 0.08, y = 0.1 + t * 0.26, o: V = [Math.cos(a), 0, Math.sin(a)], foot: V = [o[0] * 0.03, 0, o[2] * 0.03], c: V = [o[0] * (0.2 - t * 0.12), y, o[2] * (0.2 - t * 0.12)], c0 = mix3(hex('#2f6f3c'), hex('#2c6a5a'), blue), c1 = mix3(mix3(hex('#5f9f42'), hex('#4a8a72'), blue), hex('#86b84e'), r() * 0.5)
@@ -262,7 +271,7 @@ export const makePlants = () => ({
   daisy: across(faces(L.daisy, 5, 0.36, 0.78, 0.1), '#fffaf0'), cornflower: across(faces(L.cornflower, 4, 0.42, 0.72, 0.075), '#4c6fe0'), buttercup: across(faces(L.buttercup, 6, 0.24, 0.48, 0.055), '#e2ae34'), poppy: across(poppy(), '#ee4a26'), daisy1: across(faces(L.daisy, 6, 0.3, 0.72, 0.092, true, 1), '#fffaf0'), poppy1: across(poppy(1), '#ee4a26'), umbel: across(umbel(), '#c6cfae'), sorrel: sorrel(), lupin: across(lupin(), '#8a74e0'), foxglove: across(foxglove(), '#d98abb'),
   bluebell: across(tuft(L.bluebell, 5, 0.34, 0.46, 0.3, true), '#6f7de6'), lavender: across(tuft(L.lavender, 16, 0.44, 0.66, 0.3, false), '#a48ee0'), toadstool: mushrooms('#d13a28', '#f3e6cf', true, 0.13), browncap: mushrooms('#b87a45', '#ecd9b4', false, 0.11),
   trail: trail(), broad0: broad(0), broad1: broad(1),
-  twigs: floor('twigs'), cones: floor('cones'), needles: floor('needles'), husks: floor('husks'), glowcap: mushrooms('#4fd8c4', '#7fe8d0', false, 0.1, true),
+  twigs: floor('twigs'), cones: floor('cones'), needles: floor('needles'), husks: floor('husks'), moonflower: moonflower(), glowcap: mushrooms('#4fd8c4', '#7fe8d0', false, 0.1, true),
   log0: log(0), log1: log(1), stump: stump(), rock0: boulder(601, 0.78), rock1: boulder(617, 1.05), rock2: boulder(633, 0.6), stone: boulder(650, 0.55, true, 90, 3), pebbles: pebbles(),
 })
 export type PlantId = keyof ReturnType<typeof makePlants>

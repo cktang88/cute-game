@@ -5,7 +5,7 @@ const cache = new Map<string, V>()
 export const hex = (h: string): V => { let v = cache.get(h); if (!v) { _c.set(h); v = [_c.r, _c.g, _c.b]; cache.set(h, v) } return v }
 export const mix3 = (a: V, b: V, t: number): V => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 export const norm = (v: V): V => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l] }
-export const MODE = { leaf: 0, bark: 1, rock: 2, petal: 3, plain: 4, glow: 4.6, /** crown parts; the fraction is the tree kind in sixteenths */ spray: 5, hull: 6 } as const
+export const MODE = { leaf: 0, bark: 1, rock: 2, petal: 3, plain: 4, glow: 4.6, /** a petal that shuts by day and opens and glows by night; its normal points to where it folds */ moon: 4.7, /** crown parts; the fraction is the tree kind in sixteenths */ spray: 5, hull: 6 } as const
 export interface VertexOpt { n?: V; c?: V; ao?: number; uv?: readonly [number, number]; corner?: readonly [number, number, number]; sway?: number; flutter?: number; layer?: number; mode?: number }
 /** Collects vertices in the one format every plant and rock shares (see material.ts). */
 export class Builder {

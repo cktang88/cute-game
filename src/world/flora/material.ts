@@ -19,7 +19,7 @@ float crownGap(vec3 w, vec3 eye, vec3 player){ vec3 pd = player+vec3(0.,.55,0.)-
 
 const VERT = /* glsl */`
 attribute vec4 iPos; attribute vec4 iRot; attribute vec4 aCol; attribute vec2 aUv; attribute vec3 aCorner; attribute vec4 aData;
-uniform vec3 uEye; uniform vec4 uPlayer; uniform vec4 uLod; uniform float uBend; uniform vec2 uBody; uniform vec3 uSunDir;
+uniform vec3 uEye; uniform vec4 uPlayer; uniform vec4 uLod; uniform float uBend, uNight; uniform vec2 uBody; uniform vec3 uSunDir;
 varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp, vOp; varying vec4 vOpen;
 ${WIND_GLSL}${TRAMPLE_GLSL}${GAP_GLSL}
 vec3 unpackTint(float f){ return vec3(floor(f/65536.), mod(floor(f/256.),256.), mod(f,256.))/127.5; }
@@ -46,7 +46,7 @@ vec3 plantPos(){
   // Real flowers (blossom.ts, a bend too small to see): there only close by, never between the camera and the player.
   if (uBend > 0. && uBend < 1e-3) { float e = distance(uEye, iPos.xyz); vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-uEye; float pl = dot(pd,pd), t = dot(iPos.xyz-uEye,pd)/max(pl,.01); s = iPos.w*(1.-smoothstep(2.4,3.3,e))*smoothstep(.35,.8,e); if (pl < 200. && t > 0. && t < .95) s *= smoothstep(.5,1.,distance(iPos.xyz,uEye+pd*t)); }
   bool tree = iRot.z > 50. && iRot.z < 500.; float tall = tree ? .88+floor(iRot.z-100.)*.005 : 1., tip = tree ? fract(iRot.z)*.3 : iRot.z;
-  float gd = fract(iRot.w*5.31); vec3 lp = rotY(position*vec3(.86+.28*gd,tall,.86+.28*gd), iRot.x)*s; if (iRot.z > 500.) { float k = iRot.z-1000.; vec2 gr = vec2(floor(k/256.), mod(k,256.))/127.5-1.; lp.y += dot(gr, lp.xz); } else lp.xz += tip*lp.y*vec2(cos(iRot.w*40.), sin(iRot.w*40.));
+  float gd = fract(iRot.w*5.31); bool moonf = abs(aData.w-4.7) < .04; vec3 lp = rotY((moonf ? position + normal*aUv.y*.05*(1.-smoothstep(.45,.95,uNight+.12*sin(iRot.w*40.))) : position)*vec3(.86+.28*gd,tall,.86+.28*gd), iRot.x)*s; if (iRot.z > 500.) { float k = iRot.z-1000.; vec2 gr = vec2(floor(k/256.), mod(k,256.))/127.5-1.; lp.y += dot(gr, lp.xz); } else lp.xz += tip*lp.y*vec2(cos(iRot.w*40.), sin(iRot.w*40.));
   if (iRot.x > 6.2832 && aData.w < 4.9) { float k = floor(iRot.x/6.2831853)-1.; lp.y += dot(vec2(mod(k,64.), floor(k/64.))/31.5-1., lp.xz)*(1.-smoothstep(.1,1.1,lp.y)); } // the foot of a tree lies along the slope
   vec3 w = iPos.xyz + lp;
   vec2 g = windAt(vec3(iPos.x,0.,iPos.z) + lp*.35);
@@ -124,9 +124,9 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
             alb *= .93+.14*fnoise(vec3(q.x*3.+vWp.x*4., q.y*3., vWp.z*4.)); alb *= 1.+.14*smoothstep(.65,1.,m); gGloss = .12; } }
         if (mode < .5) { alb = mix(vec3(dot(alb,vec3(.3,.59,.11))), alb, .85)*vec3(.89,.87,.89); gThin = 1.; gWrap = .2; gRamp = 1.; gGlow = vec3(1.1,1.05,.5); }
         else if (mode > 2.5 && mode < 3.5) { if (vInfo.x < .5) alb *= vUv2.x > 1.5 ? 1. : .92+.12*fnoise(vWp*30.); gThin = vUv2.x > 1.5 ? .5 : .9; gWrap = vUv2.x > 1.5 ? .3 : .55; gAo = mix(1.,gAo,.7); gGlow = vec3(1.1,.95,.95); }
-        else if (mode > 4.5 && mode < 4.9) { gThin = .8; gWrap = .5; gEmit = alb*uNight*alb*mix(.35,1.,gAo)*1.7; }
+        else if (mode > 4.5 && mode < 4.9) { gThin = .8; gWrap = .5; if (mode > 4.65) { alb *= mix(vec3(.3,.42,.24), vec3(.6), uNight); gEmit = alb*uNight*mix(.4,1.,gAo)*.5; } else { alb = mix(alb, vec3(dot(alb,vec3(.33)))*vec3(1.1,1.2,1.3), .3*uNight); gEmit = alb*uNight*alb*mix(.35,1.,gAo)*1.7; } }
         // By night colours sink a little toward moonlight, pale things most: no white dots, no turquoise.
-        if (uNight > 0. && (mode < .5 || (mode > 2.5 && mode < 3.5))) { float lm = dot(alb, vec3(.25,.6,.15)); alb = mix(alb, vec3(lm)*(mode < .5 ? vec3(.98,.97,1.1) : vec3(1.)), uNight*(mode < .5 ? .3 : .12)); float cap = mode < .5 ? .16 : mix(.34, .15, smoothstep(10.,40.,length(vViewPosition))); alb *= mix(1., cap/max(lm,cap), uNight*(mode < .5 ? .75 : .85)); gGloss *= 1.-.6*uNight; }
+        if (uNight > 0. && (mode < .5 || (mode > 2.5 && mode < 3.5))) { float lm = dot(alb, vec3(.25,.6,.15)); alb = mix(alb, vec3(lm)*(mode < .5 ? vec3(.98,.97,1.1) : vec3(1.)), uNight*(mode < .5 ? .3 : .12)); float cap = mode < .5 ? .085 : mix(.25, .11, smoothstep(8.,30.,length(vViewPosition))); alb *= mix(1., cap/max(lm,cap), uNight*(mode < .5 ? .8 : .88)); gGloss *= 1.-.6*uNight; }
         if (mode > .5 && mode < 2.5) {
           float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = texture(uLayers, vec3(vUv2, vInfo.x), 2.).g*1.4;
           float mossy, pile = fnoise(vWp*vec3(46.,mode>1.5?46.:17.,46.))*.5+fnoise(vWp*90.+3.)*.3*near; vec3 mt = mode > 1.5 ? mix(triLayer(vWp*1.7, wn, 30.), triLayer(vWp.zxy*.61+.3, wn, 30.), .3+.4*n1) : mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;

@@ -5,6 +5,8 @@ import { clamp, heightAt, noise, poi, rng } from '../layout.ts'
 import { fields } from './fields.ts'
 import { shared } from './material.ts'
 import { theStand } from './place.ts'
+import { lamps } from '../../explore/kit.ts'
+import { onCull } from './scatter.ts'
 import { _setShaker } from './api.ts'
 const quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g }
 const FALL_V = /* glsl */`
@@ -21,17 +23,29 @@ void main(){ float r = length(vQ*vec2(1.25-.3*vQ.y,1.)); if (r > .95) discard; v
  #include <colorspace_fragment>
 }`
 const MOTE_V = /* glsl */`
-attribute vec4 iA; attribute vec4 iB; uniform vec3 uEye; uniform vec3 uSunDir; uniform float uNight; uniform sampler2D uWood; uniform highp sampler2D uLow; varying vec2 vQ; varying vec4 vC;
+attribute vec4 iA; attribute vec4 iB; uniform vec3 uEye; uniform vec3 uSunDir; uniform float uNight, uStill; uniform vec4 uPlayer; uniform sampler2D uWood; uniform highp sampler2D uLow; varying vec2 vQ; varying vec4 vC;
 ${WIND_GLSL}
 void main(){ vec3 box = vec3(34.,1.,34.); vec2 d = normalize(uWind); vec3 p = iA.xyz*box; p.xz += d*uTime*.35; vec2 c = uEye.xz; p.xz = mod(p.xz-c+17.,34.)-17.+c; vec4 wd = texture2D(uWood, p.xz/512.+.5); float g = texture2D(uLow, p.xz/512.+.5).r*96.-8.;
   float fly = step(iB.x,.42), ph = iB.y*40.; p.y = max(g,-.05) + mix(.4+iA.y*5.5, .3+iA.y*1.9, fly) + sin(uTime*.6+ph)*.35;
   p += vec3(sin(uTime*.5+ph),0.,cos(uTime*.43+ph*1.7))*mix(.35,1.1,fly);
+  // Fireflies are curious: whoever stands still for a while gets company.
+  { vec2 to = uPlayer.xz-p.xz; float L = length(to)+1e-3; p.xz += to/L*fly*uStill*smoothstep(10.,5.,L)*max(L-1.5-iB.w*1.6,0.)*.7; }
   vec3 v = normalize(p-uEye); float dist = distance(p,uEye), sun = pow(max(dot(v,uSunDir),0.),3.);
-  float seed = (1.-fly)*(.22+1.5*sun)*(1.-uNight)*mix(.75,1.,wd.r), blink = pow(.5+.5*sin(uTime*(1.1+iB.z)+ph),3.), glow = fly*uNight*blink*(.12+smoothstep(.15,.6,wd.r));
-  float s = mix(.011+.014*iB.w, .055, fly), a = max(seed,glow); s *= a > .01 ? 1. : 0.; a *= smoothstep(.8,2.,dist)*smoothstep(17.,12.,dist);
-  s = max(s, dist*.0014); vC = vec4(mix(vec3(1.,.95,.8), vec3(1.5,1.7,.5), fly), a*mix(.8,1.,fly)); vQ = position.xy;
+  float seed = (1.-fly)*(.22+1.5*sun)*(1.-uNight)*mix(.75,1.,wd.r), blink = pow(.5+.5*sin(uTime*(.6+.5*iB.z)+ph),2.), glow = fly*uNight*blink*(.35+.65*smoothstep(.15,.6,wd.r));
+  float s = mix(.011+.014*iB.w, .07, fly), a = max(seed,glow); s *= a > .01 ? 1. : 0.; a *= smoothstep(.8,2.,dist)*smoothstep(17.,12.,dist);
+  s = max(s, dist*.0014); vC = vec4(mix(vec3(1.,.95,.8), vec3(1.38,1.7,.52), fly), a*mix(.8,1.,fly)); vQ = position.xy;
   vec3 R = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), U = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); gl_Position = projectionMatrix*viewMatrix*vec4(p+(R*position.x+U*position.y)*s*mix(1.6,2.6,fly),1.); }`
 const MOTE_F = /* glsl */`varying vec2 vQ; varying vec4 vC; void main(){ float r = dot(vQ,vQ); if (r > 1.) discard; float q = sqrt(r), core = exp(-q*q*70.), a = vC.r > 1.2 ? core*3.+.1*pow(1.-q,3.) : pow(1.-r,2.5); gl_FragColor = vec4(vC.rgb*(1.+a), a*vC.a);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`
+const MOTH_V = /* glsl */`
+attribute vec4 iA; uniform vec3 uEye; uniform float uTime, uNight; varying float vK;
+vec3 way(float t, float s){ return vec3(sin(t*1.9+s)+.5*sin(t*4.3+s*2.), .55*sin(t*2.7+s*3.)+.3*sin(t*5.9+s), cos(t*1.6+s*1.7)+.5*cos(t*3.8+s))*(.24+.2*fract(s*3.7)); }
+void main(){ float s = iA.w, t = uTime*(.8+.4*fract(s)); vec3 o = way(t,s), d = normalize(way(t+.05,s)-o+1e-4); vec3 c = iA.xyz+o; float near = distance(c,uEye), z = .034*step(near,30.)*step(.4,near)*smoothstep(.3,.7,uNight);
+  float f = sin(uTime*34.+s*9.)*.95+.25, side = sign(position.x)*abs(position.x); vec3 r = normalize(cross(vec3(0.,1.,0.),d)+1e-4), up = cross(d,r); vec3 w = c + (r*side*cos(f) + up*abs(position.x)*sin(f) - d*position.z)*z;
+  vK = 1.2-min(length(o),1.); gl_Position = projectionMatrix*viewMatrix*vec4(w,1.); }`
+const MOTH_F = /* glsl */`varying float vK; void main(){ gl_FragColor = vec4(vec3(.95,.72,.46)*vK, 1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`
@@ -53,5 +67,12 @@ export function createParticles(ctx: Ctx, scene: THREE.Scene) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + 0.5) * 2 - H, z = (j + 0.5) * 2 - H, ho = poi('mushrooms'); d[(j * N + i) * 4] = 255 * clamp(F.forest(x, z) + (Math.hypot(x - ho.x, z - ho.z) < 34 ? 0.8 : 0) + (noise(x * 0.05, z * 0.05) > 0.7 ? 0.25 : 0), 0, 1); lo[j * N + i] = 255 * clamp((heightAt(x, z) + 8) / 96, 0, 1) }
   const wood = new THREE.DataTexture(d, N, N); wood.minFilter = wood.magFilter = THREE.LinearFilter; wood.needsUpdate = true; const low = new THREE.DataTexture(lo, N, N, THREE.RedFormat); low.minFilter = low.magFilter = THREE.LinearFilter; low.needsUpdate = true
   const n = Math.round(620 * k), q = quad(), a1 = new Float32Array(n * 4).map(() => r()), b1 = new Float32Array(n * 4).map(() => r()); q.setAttribute('iA', new THREE.InstancedBufferAttribute(a1, 4)); q.setAttribute('iB', new THREE.InstancedBufferAttribute(b1, 4))
-  const mm = new THREE.Mesh(q, new THREE.ShaderMaterial({ uniforms: { ...base, uWood: { value: wood }, uLow: { value: low } }, vertexShader: MOTE_V, fragmentShader: MOTE_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); mm.frustumCulled = false; mm.renderOrder = 5; mm.name = 'flora:motes'; mm.userData.noReflect = true; scene.add(mm)
+  const mm = new THREE.Mesh(q, new THREE.ShaderMaterial({ uniforms: { ...base, uWood: { value: wood }, uLow: { value: low }, uStill: { value: 0 }, uPlayer: u.uPlayer }, vertexShader: MOTE_V, fragmentShader: MOTE_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); mm.frustumCulled = false; mm.renderOrder = 5; mm.name = 'flora:motes'; mm.userData.noReflect = true; scene.add(mm)
+  // ---- moths round the lamps: two or three each, never leaving their light
+  const still = (mm.material as THREE.ShaderMaterial).uniforms.uStill; let moths: THREE.Mesh | undefined, px = 0, pz = 0, last = ctx.time, held = 0
+  onCull(() => { const p = ctx.player.position, dt = clamp(ctx.time - last, 0, 0.1); last = ctx.time; held = Math.hypot(p.x - px, p.z - pz) > 0.02 ? 0 : held + dt; px = p.x; pz = p.z; still.value += ((held > 3 ? 1 : 0) - still.value) * Math.min(1, dt * 0.7)
+    if (moths) { moths.visible = u.uNight.value > 0.3; return } if (u.uNight.value < 0.3 || !lamps.length) return
+    const M: number[] = []; for (const l of lamps) if (l.power > 0.3 && !l.always && l.c[0] > l.c[2] * 1.5) for (let i = 0; i < (ctx.quality === 'low' ? 1 : 3); i++) M.push(l.x, l.y, l.z, r() * 100)
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, -0.35, 1, 0, -0.9, 0.75, 0, 0.75, 0, 0, 0.3, -1, 0, -0.9, -0.75, 0, 0.75]), 3)); g.setIndex([0, 1, 2, 0, 2, 3, 0, 5, 4, 0, 3, 5]); g.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(M), 4))
+    moths = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: base, vertexShader: MOTH_V, fragmentShader: MOTH_F, side: THREE.DoubleSide })); moths.frustumCulled = false; moths.name = 'flora:moths'; moths.userData.noReflect = true; scene.add(moths) })
 }

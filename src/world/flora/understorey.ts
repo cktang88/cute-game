@@ -138,6 +138,11 @@ export function plantBags(density: number): Map<PlantId, Bag> {
       const L = Math.floor(clamp(noise(X * 0.04 + 7, Z * 0.04 + 52) * 1.6 - 0.3, 0, 0.99) * 6), n = 4 + Math.floor(w * 6)
       for (let k = 0; k < n; k++) { const a = k * 2.4 + v * 9, d = k ? 0.35 + q() * 1.5 : 0, x = X + Math.cos(a) * d, z = Z + Math.sin(a) * d, id: PlantId = k < 1 + w * 2 ? LEAD[L] : WITH[L][Math.floor(q() * 2.99)], e = 0.88 + q() * 0.24; if (pathDist(x, z) > 2.2) bag(id).add(x, heightAt(x, z), z, (k ? 0.6 : 0.95) + q() * 0.4, q() * 6.283, [e, e, e], FLAT.test(id) ? grad(x, z, 0.8) : q() * 0.14, q()) }
       if (w > 0.6) { const S = 0.3 + q() * 0.5, x = X + 0.9, z = Z - 0.6; if (pathDist(x, z) > 3) bag(w > 0.8 ? 'rock1' : 'rock0').add(x, heightAt(x, z) - S * 0.2, z, S, q() * 6.283, [1, 1, 0.95], 0.08, q()) } } }
+  // ---- lights of the night, with their own dice: evening stars in small companies beside the paths, glow caps where a path goes under trees
+  { const q = rng(6021), b = bag('moonflower'), g = bag('glowcap')
+    for (let i = 0; i < 15000; i++) { const x = (q() - 0.5) * 440, z = (q() - 0.5) * 440, v = q(), n = 2 + Math.floor(q() * 4), pd = pathDist(x, z); if (pd < 1.9 || pd > 3.3 || openHome(x, z) || Math.hypot(x, z) > 225 || solid(x, z) || waterDist(x, z) < 1 || heightAt(x, z) < 0.7 || F.slope(x, z) > 0.4) continue
+      const wood = F.forest(x, z); if (v > 0.5 + wood * 0.2) continue
+      for (let j = 0; j < n; j++) { const a = q() * 6.28, d = 0.25 + q() * 0.75, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d, s = 0.75 + q() * 0.5; if (pathDist(X, Z) < 1.6) continue; (wood > 0.55 && v < 0.35 ? g : b).add(X, heightAt(X, Z), Z, s, q() * 6.283, [0.94 + 0.12 * q(), 0.96, 1.04 - 0.1 * q()], 0.05, q()) } } }
   for (const [k, b] of bags) if (/^(bush|bramble|sapling|umbel|foxglove)/.test(k)) { const a = b.a; b.a = []; for (let i = 0; i < a.length; i += 8) if (!shutsView(a[i], a[i + 2])) for (let j = 0; j < 8; j++) b.a.push(a[i + j]) }
   void HALF; return bags
 }
