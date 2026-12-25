@@ -4,7 +4,7 @@ import { lazyIcon } from '../ui/journal.ts'
 import { uiIcon } from '../ui/icons.ts'
 import { DETAIL_INFO, FORM_INFO, type Detail, type Form } from './jewelry/spec.ts'
 import { style } from './jewelry/bench.ts'
-import { demand, demandNote, noteSale } from './market.ts'
+import { demand, demandNote, noteSale, table } from './market.ts'
 import { did, h, S, warm } from './state.ts'
 import { reward, sample, services } from './talk.ts'
 const CSS = `.shop-ware { display: grid; grid-template-columns: 58px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1.25px solid var(--line) } .shop-ware .cell { width: 58px } .shop-ware p { font-size: 15px; line-height: 1.25 } .shop-ware .btn { min-width: 84px }
@@ -48,11 +48,11 @@ export const offer = (ctx: Ctx, id: string, ahead = 0) => { const d = ctx.items.
 export const total = (ctx: Ctx, id: string, n: number) => { let s = 0; for (let k = 0; k < n; k++) s += offer(ctx, id, k); return s }
 export function openBuyer(ctx: Ctx) {
   const draw = (e: HTMLElement) => {
-    const f = fancy(ctx), card = h('div', 'card lilac'); card.append(h('p', '', WANT[f])); e.replaceChildren(purse(ctx), card)
+    const f = fancy(ctx), card = h('div', 'card lilac'), dear = (id: string) => ['gem', 'jewelry'].includes(ctx.items.get(id).category), T = table(ctx); card.append(h('p', '', WANT[f])); if (T.left <= 0) card.append(h('p', 'soft', 'He is out of petals for stones and jewelry until ' + (T.left > -110 ? 'tomorrow' : 'the day after tomorrow') + '. He will still take the fruit.')); e.replaceChildren(purse(ctx), card)
     const l = ctx.inventory.all().filter(i => { const d = ctx.items.get(i.id); return d.value > 0 && d.category !== 'furniture' && d.category !== 'keepsake' }).sort((a, b) => +(ctx.items.get(b.id).category === f) - +(ctx.items.get(a.id).category === f) || offer(ctx, b.id) - offer(ctx, a.id)); if (!l.length) e.append(h('p', 'soft', 'You have nothing he can pretend not to want.'))
     for (const i of l) {
-      const d = ctx.items.get(i.id), o = offer(ctx, i.id), b = h('button', 'btn small'); b.append(price(o)); b.setAttribute('aria-label', `Sell ${d.name} for ${o}`); const go = (n: number) => { if (!ctx.inventory.remove(i.id, n)) return; const sum = total(ctx, i.id, n); noteSale(ctx, i.id, n); ctx.inventory.petals += sum; ctx.audio.play('sell'); ctx.events.emit('sale', { id: i.id, petals: sum, buyer: 'Fennimore' }); warm('fennimore', 0.1 * n); draw(e) }; b.onclick = () => go(1)
-      const bs = h('div', 'btns', '', [b]); if (i.n > 1) { const all = h('button', 'btn small quiet', `All ${i.n} for`); all.append(price(total(ctx, i.id, i.n))); all.setAttribute('aria-label', `Sell all ${i.n} for ${total(ctx, i.id, i.n)}`); all.onclick = () => go(i.n); bs.prepend(all) }
+      const d = ctx.items.get(i.id), o = offer(ctx, i.id), b = h('button', 'btn small'); b.append(price(o)); b.setAttribute('aria-label', `Sell ${d.name} for ${o}`); b.disabled = dear(i.id) && T.left <= 0; const go = (n: number) => { if (!ctx.inventory.remove(i.id, n)) return; const sum = total(ctx, i.id, n); if (dear(i.id)) T.left -= sum; noteSale(ctx, i.id, n); ctx.inventory.petals += sum; ctx.audio.play('sell'); ctx.events.emit('sale', { id: i.id, petals: sum, buyer: 'Fennimore' }); warm('fennimore', 0.1 * n); draw(e) }; b.onclick = () => go(1)
+      const bs = h('div', 'btns', '', [b]); if (i.n > 1 && !(dear(i.id) && (T.left <= 0 || total(ctx, i.id, i.n) > 200))) { const all = h('button', 'btn small quiet', `All ${i.n} for`); all.append(price(total(ctx, i.id, i.n))); all.setAttribute('aria-label', `Sell all ${i.n} for ${total(ctx, i.id, i.n)}`); all.onclick = () => go(i.n); bs.prepend(all) }
       e.append(h('div', 'shop-ware', '', [cell(ctx, i.id), h('div', '', '', [h('div', 'h2', d.name), h('div', 'count', demandNote(ctx, i.id) || (d.category === f ? 'Wanted today, at the full price' : i.n > 1 ? `${i.n} in the bag` : 'One in the bag'))]), bs]))
     }
   }

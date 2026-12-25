@@ -79,7 +79,7 @@ export function openBoard(ctx: Ctx) {
   }
   const give = (w: Want, id: string) => {
     const t = thing(ctx, id); if (!w.ok(t)) { ctx.audio.play('rustle'); offer(w, w.no); return } if (!ctx.inventory.remove(id)) return
-    const pay = Math.round(t.d.value * 1.25) + (w.pay ?? 20); S.wants = S.wants.filter(x => x.key !== w.key); S.done.push(w.key); ctx.inventory.petals += pay; ctx.audio.play('sell'); warm(w.by, 4); let extra = ''
+    const pay = (t.p ? Math.min(140, t.d.value) : Math.round(t.d.value * 1.25)) + (w.pay ?? 20); S.wants = S.wants.filter(x => x.key !== w.key); S.done.push(w.key); ctx.inventory.petals += pay; ctx.audio.play('sell'); warm(w.by, 4); let extra = ''
     if (w.gift?.item) { reward(ctx, null, { item: w.gift.item }); extra = ctx.items.get(w.gift.item).name } else if (w.gift?.decor) { const l = [...ctx.items.list('decor'), ...ctx.items.list('furniture')].filter(d => d.value < 160); if (l.length) { const d = l[Math.floor(R() * l.length)]; ctx.inventory.add(d.id); extra = d.name } }
     if (S.done.length === 4 && !S.details.includes('wave')) reward(ctx, null, { detail: 'wave' })
     const card = h('div', 'card moss'), p = h('span', 'price'); p.innerHTML = uiIcon('petal'); p.append(String(pay)); card.append(rich(w.yes), h('div', 'by soft', who(w.by).name)); const r = h('div', 'row', extra ? `And ${extra.toLowerCase()}, wrapped in a page of the almanac.` : 'Left for you behind the board, in a twist of paper.'); r.prepend(p)
