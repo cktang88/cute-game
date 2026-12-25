@@ -21,4 +21,7 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 13 | P1 | explore | 5 to 8 optional environmental puzzles (see DESIGN.md) | queued to explore |
 | 14 | P0 | world | Global illumination shared by all materials (src/world/gi.ts), erosion-based terrain | queued to world |
 | 15 | P0 | flora | Grown trees, ecological forest generation | queued to flora |
-| 16 | P2 | later | More biomes, multiplayer visits, fishing | not started |
+| 16 | P0 | world, flora, explore | Triangle budget: low is 2.4M, target 0.7M | queued |
+| 17 | P0 | director | Trample map with tests | done |
+| 18 | P1 | world, flora, critters | docs/RENDERING-PLAN.md, from the owner's rendering study | queued |
+| 19 | P2 | later | More biomes, multiplayer visits, fishing | not started |
