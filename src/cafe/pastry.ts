@@ -14,7 +14,7 @@ export const BAKES: Record<Bake, { name: string; one: string; price: number; mak
   tart: { name: 'Fruit tart', one: 'a slice of tart', price: 11, makes: 6, hint: 'One flour, and three of any fruit.', said: ['That fruit knew somebody. You can tell.', 'The corner piece. On a round tart. How did you do that?'] },
   cake: { name: 'Honey cake', one: 'a slice of honey cake', price: 12, makes: 6, hint: 'One flour, one lavender honey.', said: ['It tastes of a whole hillside, and of no hurry.', 'I shall tell people it was a small piece.'] },
 }
-const KINDS = Object.keys(BAKES) as Bake[], FRUIT: Record<string, string> = { apple: '#d9a441', plum: '#5b2a55', pear: '#dcc66a', blackberry: '#33203f', strawberry: '#c92f35', blueberry: '#3b4478', cloudberry: '#ee9a3c' }, ROOM = 12
+const KINDS = Object.keys(BAKES) as Bake[], FRUIT: Record<string, string> = { apple: '#d9a441', plum: '#5b2a55', pear: '#dcc66a', blackberry: '#33203f', strawberry: '#c92f35', blueberry: '#3b4478', cloudberry: '#ee9a3c' }, ROOM = 12, SACK = 22
 export const anyBake = () => KINDS.filter(k => C.bakes[k] > 0)
 /** Takes one from the stand. */
 export function takeBake(): Bake | null { const l = anyBake(); if (!l.length) return null; const k = l[Math.floor(Math.random() * l.length)]; C.bakes[k]--; show(); return k }
@@ -48,7 +48,7 @@ function build(ctx: Ctx) {
 }
 /** Lays the stand out again after something was taken or put there. */
 export function show() {
-  if (!stand || !trays) return; stand.visible = C.leased && (KINDS.some(k => C.bakes[k] > 0) || C.baked > 0 || valley.has('mill')); for (const k of KINDS) { const t = trays[k]; for (const o of [...t.children]) { o.removeFromParent(); o.traverse(q => (q as THREE.Mesh).geometry?.dispose()) }
+  if (!stand || !trays) return; stand.visible = C.leased && (KINDS.some(k => C.bakes[k] > 0) || C.baked > 0 || C.served > 0 || valley.has('mill')); for (const k of KINDS) { const t = trays[k]; for (const o of [...t.children]) { o.removeFromParent(); o.traverse(q => (q as THREE.Mesh).geometry?.dispose()) }
     const n = Math.min(6, C.bakes[k]); for (let i = 0; i < n; i++) { const o = serving(k); if (k === 'tart' || k === 'cake') { o.children.forEach(q => { q.position.z += 0.05 }); o.rotation.y = i * TAU6 } else if (k === 'bun') { const a = i / 5 * 6.283; i < 5 ? o.position.set(Math.cos(a) * 0.085, 0, Math.sin(a) * 0.085) : o.position.set(0, 0.045, 0); o.rotation.y = i * 1.7 } else { o.children.forEach(q => { q.rotation.x = 0; q.position.z = 0 }); o.position.set(0, 0, -0.07 + i * 0.024); o.rotation.x = -0.16 } t.add(o) } }
 }
 // ---------------------------------------------------------------- the oven out the back
@@ -56,14 +56,17 @@ const flour = (ctx: Ctx) => ['flour', 'flour-fine'].find(k => ctx.items.has(k) &
 const fruits = (ctx: Ctx) => { const l = Object.keys(FRUIT).filter(k => bag(ctx, k) > 0).sort((a, b) => bag(ctx, b) - bag(ctx, a)); return bag(ctx, l[0] ?? '') >= 3 ? l[0] : null }
 /** Whether it could be made now, and what is missing, in words. */
 export function canMake(ctx: Ctx, k: Bake): true | string {
-  if (C.bakes[k] + BAKES[k].makes > ROOM) return 'The tray is full'; if (k === 'loaf') return bag(ctx, 'bread') + bag(ctx, 'bread-fine') ? true : 'No loaf in your bag'; if (!flour(ctx)) return valley.has('mill') ? 'No flour in your bag' : 'No flour until the mill turns'
+  if (C.bakes[k] + BAKES[k].makes > ROOM) return 'The tray is full'; if (k === 'loaf') return bag(ctx, 'bread') + bag(ctx, 'bread-fine') ? true : 'No loaf in your bag'; if (!flour(ctx)) return 'No flour in your bag'
   if (k === 'tart') return fruits(ctx) ? true : 'Three of one fruit'; if (k === 'cake') return bag(ctx, 'honey') ? true : 'No honey in your bag'; return true
 }
 export function make(ctx: Ctx, k: Bake, own = false) {
   if (canMake(ctx, k) !== true) return false; const I = ctx.inventory; if (k === 'bun' && !own) C.crust = 0.45; if (k === 'loaf') { const id = bag(ctx, 'bread') ? 'bread' : 'bread-fine'; I.remove(id, 1); C.bakes.loaf += BAKES.loaf.makes } else { const f = flour(ctx)!; if (k === 'tart') { C.filling = fruits(ctx)!; I.remove(C.filling, 3) } if (k === 'cake') I.remove('honey', 1); I.remove(f, 1); C.bakes[k] += BAKES[k].makes } C.baked++; show(); ctx.audio.play('place'); ctx.save.write(); return true
 }
 export function openStand(ctx: Ctx) {
-  const e = sheet(), draw = () => { const t = h('div', 'tins'); for (const k of KINDS) { const B = BAKES[k], can = canMake(ctx, k), l = h('div'), b = h('button', 'btn', can === true ? k === 'loaf' ? 'Slice a loaf' : `Bake ${B.makes}` : can); l.append(h('b', '', `${B.name}: ${C.bakes[k] || 'none'}`), h('small', '', `${B.hint} ${B.price} petals each.`)); b.disabled = can !== true; b.onclick = () => { ctx.audio.play('ui-click'); make(ctx, k); draw() }; const both = h('div', 'pair'); both.append(b); if (k === 'bun' && can === true) { const own = h('button', 'btn main', 'By hand'); own.onclick = () => { ctx.ui.close('pastry'); void openBake(ctx).then(d => { if (!d) return; C.crust = d.colour; make(ctx, 'bun', true); ctx.ui.toast(`${d.name}, on the stand.`, { kind: 'good' }) }) }; both.append(own) } t.append(l, both) } e.replaceChildren(h('p', '', 'People take something with their cup, if there is something. When it is gone, it is gone.'), t) }
+  const e = sheet(), draw = () => { const t = h('div', 'tins'); for (const k of KINDS) { const B = BAKES[k], can = canMake(ctx, k), l = h('div'), b = h('button', 'btn', can === true ? k === 'loaf' ? 'Slice a loaf' : `Bake ${B.makes}` : can); l.append(h('b', '', `${B.name}: ${C.bakes[k] || 'none'}`), h('small', '', `${B.hint} ${B.price} petals each.`)); b.disabled = can !== true; b.onclick = () => { ctx.audio.play('ui-click'); make(ctx, k); draw() }; const both = h('div', 'pair'); both.append(b); if (k === 'bun' && can === true) { const own = h('button', 'btn main', 'By hand'); own.onclick = () => { ctx.ui.close('pastry'); void openBake(ctx).then(d => { if (!d) return; C.crust = d.colour; make(ctx, 'bun', true); ctx.ui.toast(`${d.name}, on the stand.`, { kind: 'good' }) }) }; both.append(own) } t.append(l, both) }
+    // while the mill stands still, flour comes by the sack
+    if (!valley.has('mill')) { const l = h('div'), b = h('button', 'btn', `Buy a sack, ${SACK} petals`), n = bag(ctx, 'flour') + bag(ctx, 'flour-fine'); l.append(h('b', '', `Flour: ${n || 'none'}`), h('small', '', 'From over the hills, until the mill turns again. One makes a tray.')); b.disabled = ctx.inventory.petals < SACK; b.onclick = () => { ctx.inventory.petals -= SACK; ctx.inventory.add('flour', 1); ctx.audio.play('coin'); draw() }; t.prepend(l, b) }
+    e.replaceChildren(h('p', '', 'People take something with their cup, if there is something. When it is gone, it is gone.'), t) }
   draw(); ctx.ui.open({ id: 'pastry', title: 'To go with it', element: e, width: 'narrow' })
 }
 export function setupPastry(ctx: Ctx) { build(ctx); show(); const p = stand!.position; valley.watch('mill', show); ctx.interactables.add({ space: 'world', position: new THREE.Vector3(p.x, p.y + 0.6, p.z), radius: 1.5, priority: 2, prompt: () => stand!.visible ? 'Look over the bakes' : null, interact: () => openStand(ctx) }) }
