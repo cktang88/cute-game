@@ -1,5 +1,6 @@
 /** What the driver says. Placeholders by the world stream until the shop stream's own words are here. */
 export const NAME = 'The driver'
+export const LETTER = 'There is a bell on a post by your gate. It is ours.\nRing it and we come, with cushions. To the village, to the lavender, or anywhere you have been before. A few petals, or a flower. Home costs nothing.\nFrom six till eleven at night. After that we sleep.'
 export const LINES = {
   hello: ['You rang. So here we are.'],
   first: 'Sit anywhere that is soft. Say where, and we will be there by and by.',
