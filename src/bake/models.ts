@@ -38,7 +38,15 @@ function tart(s: Sculpt, g: Good) {
   s.surface({ nu: 48, nv: 5, close: true, s: [0.6, 0.2, 0, 0], c: () => mix(C('#f7e3a6'), C(filling(g.fills[0])!.jam), 0.12), p: (u, v) => { const q = (1 - v) * R * 0.88, A = u * TAU; return [Math.sin(A) * q, 0.12 + 0.012 * v + 0.004 * n3(Math.sin(A) * q * 14, 1, Math.cos(A) * q * 14), Math.cos(A) * q] } })
   let r = R * 0.76, row = 0, i = 0; while (r > 0.02) { const id = g.fills[row % g.fills.length], st = STEP[filling(id)!.cut], n = Math.max(1, Math.round(TAU * r / st)); for (let k = 0; k < n; k++, i++) { const A = k / n * TAU + row * 0.3; piece(s, plain(id), at(Math.sin(A) * r, 0.105, Math.cos(A) * r, 0.18, A, 0), i) } r -= STEP[filling(g.fills[(row + 1) % g.fills.length])!.cut] * 1.02; row++ }
 }
-const MAKE: Partial<Record<string, (s: Sculpt, g: Good) => void>> = { boule, tart }
+/** A deep dish, the juice, and ten strips woven over it. */
+function pie(s: Sculpt, g: Good) {
+  const R = 0.46, [a, b] = CRUST[g.tone], bake = (_u: number, _v: number, p: readonly number[]) => mix(mix(C(a), C('#f3cf8c'), g.tone === 'd' ? 0 : 0.35), C(b), ss(0.3, 0.8, n3(p[0] * 11, p[1] * 11, p[2] * 11)) * 0.6 + ss(0.24, 0.32, p[1]) * 0.25), jam = g.fills.map(f => C(filling(f)!.jam)), low = mix(jam[0], jam[jam.length - 1], 0.5)
+  s.lathe([[0, 0], [0.33, 0], [0.36, 0.01], [0.45, 0.15], [0.49, 0.165], [0.485, 0.18], [0.4, 0.17]], C('#f2ece0'), { nu: 48, nv: 18, s: [0.8, 0, 0, 0] }); s.surface({ nu: 48, nv: 6, close: true, s: [0.9, 0.1, 0, 0], c: (_u, _v, p) => mix(low, C('#1a0508'), 0.35 * n3(p[0] * 16, 2, p[2] * 16)), p: (u, v) => { const q = (1 - v) * 0.44, A = u * TAU; return [Math.sin(A) * q, 0.175 + 0.035 * v + 0.012 * n3(Math.sin(A) * q * 22, 1, Math.cos(A) * q * 22), Math.cos(A) * q] } })
+  for (let i = 0; i < 34; i++) { const r = 0.4 * Math.sqrt((i + 0.5) / 34), A = i * 2.39996; piece(s, plain(g.fills[i % g.fills.length]), at(Math.sin(A) * r, 0.16 + 0.03 * (1 - (r / 0.45) ** 2), Math.cos(A) * r, 0.3, i, 0), i) }
+  const D = [-0.3, -0.15, 0, 0.15, 0.3]; for (let k = 0; k < 2; k++) D.forEach((d, i) => { const half = Math.sqrt(R * R - d * d) * 1.0; s.with(at(0, 0, 0, 0, 0.5 + k * Math.PI / 2, 0), () => s.surface({ nu: s.seg(44, 10), nv: 8, s: [0.3, 0, 0, 0], c: bake, p: (u, v) => { const t = (u * 2 - 1) * half, A = v * TAU; let y = 0.215 + 0.045 * (1 - (t * t + d * d) / (R * R)); D.forEach((e, j) => { y += (((i + j + k) & 1) ? 0.02 : -0.006) * Math.exp(-(((t - (k ? -e : e)) / 0.042) ** 2)) }); return [t, y + Math.sin(A) * 0.012, d + Math.sign(Math.cos(A)) * Math.abs(Math.cos(A)) ** 0.4 * 0.046] } })) })
+  s.surface({ nu: 168, nv: 12, close: true, s: [0.28, 0, 0, 0], c: bake, p: (u, v) => { const A = u * TAU, w = Math.cos(A * 28), B = v * TAU, r = R + 0.004 + Math.cos(B) * 0.042 + w * 0.014; return [Math.sin(A) * r, 0.2 + Math.sin(B) * 0.026 + w * 0.009, Math.cos(A) * r] } })
+}
+const MAKE: Partial<Record<string, (s: Sculpt, g: Good) => void>> = { boule, tart, pie }
 const made = new Map<string, THREE.BufferGeometry>()
 export function buildGood(id: string, g: Good) {
   let q = made.get(id); if (!q) { const s = new Sculpt(1); (MAKE[g.r.form] ?? boule)(s, g); made.set(id, q = s.geometry()) }

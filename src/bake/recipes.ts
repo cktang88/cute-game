@@ -22,6 +22,6 @@ export const RECIPES: Recipe[] = [
   r('country', 'country loaf', 'bread', 'boule', { flour: 2 }, 1, 14, LOAF, 'Three things and an afternoon.', 'You know this one.', { start: true, prove: 1.5 }),
   r('tart', 'tart', 'bake', 'tart', { flour: 1 }, 1, 20, ['press', 'lay', 'bake'], 'The fruit does the talking.', 'You know this one.', { start: true, fill: { kinds: 2, each: 3 } }),
   r('walnutbread', 'bread', 'bread', 'boule', { flour: 2 }, 1, 18, LOAF, 'It stains the crumb violet, and nobody minds.', 'Try it: put any nut into a country loaf.', { prove: 1.5, fill: { kinds: 1, each: 3, only: NUTS } }),
-  r('pie', 'pie', 'bake', 'pie', { flour: 2 }, 1, 26, ['press', 'fill', 'lattice', 'bake'], 'Woven by hand, and it shows, and that is the point.', 'Bettony will teach you, once she has tasted a tart of yours.', { fill: { kinds: 2, each: 4 } }),
+  r('pie', 'pie', 'bake', 'pie', { flour: 2 }, 1, 26, ['press', 'fill', 'lattice', 'bake'], 'Woven by hand, and it shows, and that is the point.', 'Bettony will tell you how, once a tart of yours has been sold in the village.', { fill: { kinds: 2, each: 4 } }),
 ]
 export const recipe = (id: string) => RECIPES.find(q => q.id === id) ?? null

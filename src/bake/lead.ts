@@ -5,7 +5,7 @@ import { wildSpawns } from '../gather/wild.ts'
 import { S } from '../shop/state.ts'
 import { STALL } from '../shop/trade.ts'
 import { STEP } from '../cafe/tart/fruit.ts'
-import { B, ready } from './state.ts'
+import { B, learn, ready } from './state.ts'
 const DOOR: Spot = { x: -8, z: 66.5 }, GIFT = 3
 /** Any fruit will do; the nearest that is ripe is where the mark goes. */
 function fruit(c: Ctx): Spot | null { const p = c.player.position; let best: Spot | null = null, d = 1e9; for (const s of wildSpawns) if (s.on && s.id in STEP) { const q = Math.hypot(s.x - p.x, s.z - p.z); if (q < d) { d = q; best = { x: s.x, z: s.z } } } return best }
@@ -27,7 +27,7 @@ export function setupLead(c: Ctx) {
       ]
     },
   })
-  c.events.on('sale', s => { if (s.id.startsWith('bk_')) B.sold++ })
+  c.events.on('sale', s => { if (!s.id.startsWith('bk_')) return; B.sold++; if (s.id.startsWith('bk_tart.') && learn('pie')) c.ui.toast('Bettony heard about the tart. "Now put a lid on it, pet." A pie takes two flour and four fruit, one kind or two', { title: 'You can bake a pie', icon: 'bk_pie.plum.g', kind: 'good' }) })
 }
 /** One letter a morning for everybody. This one is patient, but not for more than a day after it could have come. */
 export function leadTick(c: Ctx) {
