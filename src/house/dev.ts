@@ -4,7 +4,7 @@ import { dev, type DevEntry } from '../core/dev.ts'
 import { save } from '../core/save.ts'
 import { type Placed, STYLES, furn, home, kids, own, refresh, shell, style, toWorld, type StyleId } from './home.ts'
 import { FURN, type Collection, type Furn } from './items/index.ts'
-import { ROOMS, SPOTS, inRoom, owned, planChanged, room, type Room, type RoomId } from './plan.ts'
+import { HOUSE, ROOMS, SPOTS, inRoom, owned, planChanged, room, type Room, type RoomId } from './plan.ts'
 import { evict, rehang, tidy, why } from './place.ts'
 import { giftFor, startFor } from './starts.ts'
 import { FLOORS, TIMBERS, WALLS } from './surfaces.ts'
@@ -78,7 +78,7 @@ async function kettle(c: Ctx) {
 const things = (id: RoomId) => home.items.filter((p: Placed) => p.room === id).length
 export function houseDev(_c: Ctx, moveTo: typeof move) {
   move = moveTo; const paid = ROOMS.filter(r => r.cost), all = [...WALLS, ...FLOORS, ...TIMBERS], wares = [...FURN.keys()].filter(id => !id.startsWith('_'))
-  const rooms: DevEntry[] = ROOMS.map(r => ({ group: 'House', label: r.name, find: `room ${r.id} go visit teleport furnish random decorate empty builders ceremony`, state: () => owned.has(r.id) ? `${things(r.id)} things in it` : r.id === 'terrace' ? 'Not part of Bramble House. Any button here moves you to the Fernery' : 'Not built. Any button here builds it', actions: {
+  const rooms: DevEntry[] = HOUSE.map(r => ({ group: 'House', label: r.name, find: `room ${r.id} go visit teleport furnish random decorate empty builders ceremony`, state: () => owned.has(r.id) ? `${things(r.id)} things in it` : r.id === 'terrace' ? 'Not part of Bramble House. Any button here moves you to the Fernery' : 'Not built. Any button here builds it', actions: {
     Go: c => goTo(c, r.id), Furnish: async c => { await inside(c); have(r.id); furnish(r.id); await goTo(c, r.id) }, Empty: async c => { await inside(c); have(r.id); empty(c, r.id); await goTo(c, r.id) },
     'Watch it built': async c => { await inside(c); have(r.id); if (!things(r.id)) furnish(r.id); await visit(c, r.id, home.items.filter(p => p.room === r.id)) } } }))
   dev(
