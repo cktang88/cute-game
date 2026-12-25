@@ -70,7 +70,7 @@ For others: the shop's "All" is the default button and sold everything on a stra
 
 ## Cost, my named groups, every pass (`tools/cost.mjs`, thousands of triangles)
 Limits given: 120 low, 450 high.
-**Over the limit:** with all six beds planted and ripe, 157 low and 749 high (767 high before December). Most of it is ripe flowers and berries, drawn and then drawn again for shadow, and six bed frames. The table below is for the usual garden and is older than the night garden.
+With all six beds planted and ripe, measured from the middle of the garden: 115 low and 448 high (it was 157 and 749). Crops beyond 9 m and all crop shadows use a merged, thinned shape (`coarse()` in `geo.ts`), and the path dressing is cut into 4 m squares (`spreadOut()` in `lod.ts`). High has almost no room left: the next thing added to the garden must pay for itself. The table below is for the usual garden and is older than this.
 
 | | in front of the house | in the garden | meadow | village | Hushwood |
 |---|---|---|---|---|---|

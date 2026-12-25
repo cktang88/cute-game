@@ -139,3 +139,19 @@ export function palmLeaf(s: Sculpt, m: THREE.Matrix4, R: number, o: { c?: RGB; m
     p: (u, v) => { const a = (u * 2 - 1) * W, f = (a / G - Math.round(a / G)) * 2, r = R * v * (1 + (edge(a) - 1) * v), dip = -0.05 * R * v * (1 - Math.abs(f)) /* the ribs sit low, the blade swells between them */; return [Math.sin(a) * r, Math.cos(a) * r, R * ((o.cup ?? 0.34) * v - 0.42 * v * v) + dip + 0.035 * R * v * v * Math.sin(a * 5.3 + k * 2)] },
     c: (u, v, p) => { const a = (u * 2 - 1) * W, d = Math.abs(a / G - Math.round(a / G)) * G * v, side = Math.max(0, Math.sin((v * 5.5 - d * 4.2) * TAU) - 0.75) * 2.6 * (1 - d), rib = ss(0.055, 0.012, d) + side * 0.45, bl = n3(p[0] / R * 3 + k, p[1] / R * 3, 2); return mix(mix(mix(mix(c, mid, bl * 0.9 + 0.1), tip, ss(0.72, 1, v) * 0.55), C('#b79c4a'), (o.tired ?? 0) * ss(0.45, 1, v + bl * 0.4)), vein, Math.min(1, rib) * 0.62 * (1 - v * 0.35)) } })
 }
+
+/** The same shape seen from far away: corners closer together than `cell` become one, and what falls flat is dropped. Merges several shapes that share a material. */
+export function coarse(list: { geo: THREE.BufferGeometry; m: THREE.Matrix4 }[], cell: number) {
+  const ids = new Map<string, number>(), sum: number[][] = [], idx: number[] = [], seen = new Set<string>(), v = new THREE.Vector3(), n = new THREE.Vector3()
+  for (const { geo, m } of list) {
+    const a = geo.attributes, map: number[] = []
+    for (let i = 0; i < a.position.count; i++) {
+      v.fromBufferAttribute(a.position as THREE.BufferAttribute, i).applyMatrix4(m); n.fromBufferAttribute(a.normal as THREE.BufferAttribute, i).transformDirection(m)
+      const key = `${Math.round(v.x / cell)},${Math.round(v.y / cell)},${Math.round(v.z / cell)}`; let k = ids.get(key); if (k === undefined) { ids.set(key, k = sum.length); sum.push(new Array(14).fill(0)) }
+      const s = sum[k], c = a.color, f = a.aSurf; s[0] += v.x; s[1] += v.y; s[2] += v.z; s[3] += n.x; s[4] += n.y; s[5] += n.z; s[6] += c.getX(i); s[7] += c.getY(i); s[8] += c.getZ(i); s[9] += f.getX(i); s[10] += f.getY(i); s[11] += f.getZ(i); s[12] += f.getW(i); s[13]++; map.push(k)
+    }
+    const ix = geo.index!; for (let i = 0; i < ix.count; i += 3) { const p = map[ix.getX(i)], q = map[ix.getX(i + 1)], r = map[ix.getX(i + 2)]; if (p === q || q === r || p === r) continue; const key = [p, q, r].sort((x, y) => x - y).join(); if (seen.has(key)) continue; seen.add(key); idx.push(p, q, r) }
+  }
+  const g = new THREE.BufferGeometry(), put = (name: string, o: number, w: number) => g.setAttribute(name, new THREE.Float32BufferAttribute(sum.flatMap(s => { const k = name === 'normal' ? Math.hypot(s[3], s[4], s[5]) || 1 : s[13]; return s.slice(o, o + w).map(x => x / k) }), w))
+  put('position', 0, 3); put('normal', 3, 3); put('color', 6, 3); put('aSurf', 9, 4); g.setIndex(idx); return g
+}

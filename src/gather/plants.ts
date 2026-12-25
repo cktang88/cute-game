@@ -1,7 +1,7 @@
 /** Things with roots: fruit trees, berry bushes, and every stage a garden plant goes through. Real metres. */
 import { moonFlower } from './dusk.ts'
 import * as THREE from 'three'
-import { at, C, GOLDEN, hash1, mix, mul, n3, ring, palmLeaf, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
+import { at, C, GOLDEN, hash1, mix, mul, n3, ring, coarse, palmLeaf, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
 import { plantMat, plantWindMat, goldMat } from './materials.ts'
 import { grainStage } from './grain.ts'
 import { bunch, hangAt, TREES, treeShape } from './orchard.ts'
@@ -73,7 +73,13 @@ const fronds = (s: Sculpt, n: number, L: number) => { for (let k = 0; k < n; k++
 export interface StagePart { parts: Part[]; m: THREE.Matrix4; shade?: THREE.BufferGeometry }
 const sc = new Map<string, StagePart[]>()
 /** Everything to draw for a plant at a stage 0..4 (4 = ripe). `fruit` false hides the crop (just picked). */
-export function stageModel(id: string, stage: number, variant = 0, far: 0 | 1 | 2 = 0): StagePart[] {
+export function stageModel(id: string, stage: number, variant = 0, lod: 0 | 1 | 2 | 3 | 4 = 0): StagePart[] {
+  if (lod > 2) { // 3: the whole plant merged and thinned, for across the garden. 4: thinner still, only ever drawn as a shadow
+    const key = `${id}:${stage}:${variant}:${lod}`; let r = sc.get(key); if (r) return r; const by = new Map<Part, { geo: THREE.BufferGeometry; m: THREE.Matrix4 }[]>(), mats = new Map<THREE.Material, Part>()
+    for (const q of stageModel(id, stage, variant, 2)) for (const p of q.parts) { const k = mats.get(p.mat) ?? p; mats.set(p.mat, k); (by.get(k) ?? by.set(k, []).get(k)!).push({ geo: p.geo, m: q.m }) }
+    r = [{ m: new THREE.Matrix4(), parts: [...by].map(([p, l]) => ({ ...p, geo: coarse(l, lod === 3 ? 0.05 : 0.085) })) }]; sc.set(key, r); return r
+  }
+  const far = lod as 0 | 1 | 2
   const key = `${id}:${stage}:${variant}:${far}`; let out = sc.get(key); if (out) return out
   const wide = variant >= 10 && variant < 20, giant = variant >= 20; variant %= 10 // ten more: the night flowers are open; twenty more: a giant, made with more care
   const b = baseId(id), k = kindOf(id), g = growOf(id)!, s = new Sculpt([0.62, 0.24, 0.07][far]), I = new THREE.Matrix4(); out = []; const def = b
