@@ -27,7 +27,7 @@ export function setupOpening(ctx: Ctx) {
   specials.push((c, b) => {
     if (S.ansel || b.v.id !== 'dorrit' || PEOPLE.filter(v => (S.people[v.id]?.story ?? 0) >= v.story.length).length < 8) return null
     return async () => {
-      await speak(c, b, ['I have got one for you.', 'I have had it since this morning, and I went round the green twice with it, because I know the handwriting.', 'I did not read the envelope. I want you to know that. I looked at it, and I *did not* read it.']); S.ansel = 1; c.ui.close()
+      await speak(c, b, ['I\'ve got one for you.', 'I\'ve had it since this morning, and I went round the green twice with it, because I know the handwriting.', 'I didn\'t read the envelope. I looked at it, and I *did not* read it.']); S.ansel = 1; c.ui.close()
       setTimeout(() => letter(c, 'ansel', 'Bramble House, Mosswick', [
         'You do not know me. I had your house before you, and I believe I left it in something of a hurry. My sister was ill. She is better now, and extremely rude.',
         'I have had eleven letters this season, all from Mosswick, and I must tell you I had to sit down. One of them forgives me. One of them asks my forgiveness. One is a ruling. The miller\'s simply says "Mm," with my name at the top.',
