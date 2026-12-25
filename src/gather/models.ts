@@ -258,11 +258,11 @@ const tomato: B = s => {
   s.leaf({ m: at(0.06, 0.42, 0, 0.9, 1.2, 0), len: 0.34, w: 0.1, serr: 0.25, bend: 0.6, c: DG, c2: G1, nv: 14, s: leafS })
 }
 const cabbage: B = s => {
-  s.ball(0.27, (u, v, p) => mix(C('#a9cf74'), C('#e6f2b4'), v * 0.7 + 0.3 * n3(p[0] * 5, p[1] * 5, p[2] * 5)), { nu: 24, nv: 16, m: at(0, 0.05, 0), s: [0.4, 0.4, 0, 0] })
+  s.ball(0.325, (u, v, p) => mix(C('#8fbf62'), C('#cfe49a'), v * 0.7 + 0.3 * n3(p[0] * 5, p[1] * 5, p[2] * 5)), { nu: 24, nv: 16, m: at(0, 0.09, 0), s: [0.4, 0.4, 0, 0] })
   const lf = (m: THREE.Matrix4, len: number, w: number, bend: number, cup: number, ruf: number, k: number) => s.leaf({ m, len, w, bend, fold: 0, cup, ruffle: ruf, rf: 34, belly: 1.75, tip: 0.42, nu: 16, nv: 22, s: [0.35, 0.5, 0, 0], col: (u, v) => { const au = Math.abs(u), vein = Math.max(0, 1 - au * 9) + Math.max(0, Math.sin((v * 5 - au * 1.9) * TAU) - 0.72) * 2; return mix(mix(mix(C('#cfe59a'), C('#4f8f50'), ss(0.05, 0.85, v) * k), C('#b9d89a'), ss(0.86, 1, Math.max(au, v)) * 0.6), C('#f0f7cf'), Math.min(1, vein) * 0.65) } })
-  for (let i = 0; i < 5; i++) lf(ring(i / 5 * TAU + 0.3, 0.05, -0.24, 1.08 + i * 0.02), 0.86, 0.36, -2.3, 0.5, 0.012, 0.5 + i * 0.08) // wrapped round the heart
-  for (let i = 0; i < 6; i++) lf(ring(i / 6 * TAU, 0.08, -0.27, 1.12 + hash1(i) * 0.1), 0.62, 0.34, -1.15, 0.4, 0.03, 0.75)
-  for (let i = 0; i < 7; i++) lf(ring(i / 7 * TAU + 0.4, 0.1, -0.29, 1.34 + hash1(i + 9) * 0.1), 0.66, 0.35, -0.6, 0.2, 0.045, 1)
+  for (let i = 0; i < 5; i++) { const R = 0.335 + i * 0.009, B = 2.5 + (i % 2) * 0.3; lf(ring(i * GOLDEN + 0.3, 0, 0.09 - R, 1.5), R * B, 0.43, -B, 1.1, 0.01, 0.35 + i * 0.1) } // wrapped round the heart
+  for (let i = 0; i < 6; i++) lf(ring(i / 6 * TAU, 0.06, -0.26, 1.4 + hash1(i) * 0.1), 0.66, 0.36, -1.55, 0.55, 0.03, 0.8)
+  for (let i = 0; i < 7; i++) lf(ring(i / 7 * TAU + 0.4, 0.1, -0.28, 1.32 + hash1(i + 9) * 0.12), 0.7, 0.36, -0.95, 0.3, 0.05, 1)
   dew(s, at(0.2, 0.34, 0.2), 0.022); dew(s, at(-0.12, 0.35, 0.22), 0.016); dew(s, at(0.42, 0.02, 0.3), 0.018)
 }
 // ------------------------------------------------------------ shore and sky

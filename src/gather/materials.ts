@@ -41,6 +41,10 @@ function organic(o: { wind?: boolean; gold?: boolean; crack?: boolean }) {
         diffuseColor.rgb = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3,0.59,0.11))), diffuseColor.rgb, 1.16), 0.0) * 0.78 * (1.0 - 0.6*vSurf.w); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.92, 0.2, clamp(vSurf.x,0.0,1.0));')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.w * 0.35;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { float mt = smoothstep(0.21, 0.13, vSurf.x) * smoothstep(0.03, 0.008, length(fwidth(vWp))); if (mt > 0.01) { // grain of stone, soil and old timber
+        float hb = (on(vObj*15.0)*0.030 + on(vObj*vec3(38.0,30.0,38.0))*0.014 + abs(on(vObj*7.0+3.0)-0.5)*0.05) * mt; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1);
+        vec3 gd = sign(dt) * (dFdx(hb)*r1 + dFdy(hb)*r2); normal = normalize(abs(dt)*normal - gd); } }`)
       .replace('#include <emissivemap_fragment>', `{
         vec3 Nw = inverseTransformDirection(normal, viewMatrix), Vw = normalize(isOrthographic ? vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]) : cameraPosition - vWp);
         float fr = pow(1.0 - clamp(dot(Nw, Vw), 0.0, 1.0), 3.0), day = mix(1.0, 0.16, uNight);
@@ -49,7 +53,7 @@ function organic(o: { wind?: boolean; gold?: boolean; crack?: boolean }) {
         totalEmissiveRadiance += env * env * diffuseColor.rgb * vSurf.w * 1.9;                                       // metal
         float back = max(dot(-Nw, uSunDir), 0.0), through = pow(max(dot(-Vw, uSunDir), 0.0), 3.0);
         totalEmissiveRadiance += diffuseColor.rgb * uSunColor * vSurf.y * (back*0.34 + through*0.5 + 0.05) * day; // light through petals and leaves
-        totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * (0.5 + 1.5*uNight) * (0.9 + 0.1*sin(uTime*1.7 + vObj.y*5.0));
+        totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * (0.5 + 4.6*uNight) * (0.9 + 0.1*sin(uTime*1.7 + vObj.y*5.0));
         ${o.crack ? `{ float reach = 0.0; for (int i=0;i<5;i++) reach = max(reach, uHits[i].w * smoothstep(1.0, 0.55, distance(vObj, uHits[i].xyz) / max(uHits[i].w, 0.001)) * step(0.001, uHits[i].w));
           vec3 q = vObj*3.4 + (on(vObj*6.0)-0.5)*0.9; vec3 ip = floor(q), fp = fract(q); float a = 9.0, b = 9.0; for (int x=-1;x<=1;x++) for (int y=-1;y<=1;y++) for (int z=-1;z<=1;z++) { vec3 g = vec3(x,y,z); vec3 r = g + vec3(oh(ip+g), oh(ip+g+7.3), oh(ip+g+3.1)) - fp; float d = dot(r,r); if (d<a){ b=a; a=d; } else if (d<b) b=d; }
           float e = sqrt(b)-sqrt(a), on1 = smoothstep(0.0,0.35,reach), w = 0.05 + 0.10*uHeat; float line = smoothstep(w, 0.0, e) * on1; diffuseColor.rgb *= 1.0 - 0.85*smoothstep(w*2.2, w*0.6, e)*on1;

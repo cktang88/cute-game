@@ -15,19 +15,28 @@ const ROUND: Record<string, number> = { amber: 1, moonstone: 2, sunopal: 3 }
 interface Seam { key: string; gem: string; x: number; y: number; z: number; yaw: number; s: number; v: number; back: number; col: Collider; it?: Interactable; grow: number }
 const seams: Seam[] = [], cache = new Map<string, Part[]>(); let ctx: Ctx, batch: Batch, dirty = true; const last = new THREE.Vector3(1e9, 0, 0)
 /** The rock, about 1.5 m across, with its gem showing in the clefts. */
-export function seamParts(gem: string, v: number): Part[] {
-  const key = `${gem}${v}`; let r = cache.get(key); if (r) return r
-  const s = new Sculpt(0.8), j = new Sculpt(0.7), [a, b] = COL[gem].map(C) as [RGB, RGB], sd = v * 9.7
-  const lump = (m: THREE.Matrix4, r0: number, k: number) => s.ball(r0, (_u, q, p) => {
-    const vein = Math.abs(n3(p[0] * 2.6 + k, p[1] * 2.6 + sd, p[2] * 2.6) - 0.5), g = n3(p[0] * 9, p[1] * 14, p[2] * 9), st = Math.sin(p[1] * 16 + n3(p[0] * 2, p[1] * 2, p[2] * 2) * 5) * 0.5 + 0.5
-    return mix(mix(mix(mix(C('#4b4a55'), C('#8a8488'), g * 0.6 + st * 0.3), C('#b3a898'), ss(0.55, 0.9, q) * 0.45), mix(a, b, 0.4), ss(0.045, 0.01, vein)), C('#6f9348'), ss(0.6, 0.95, q) * ss(0.5, 0.7, n3(p[0] * 4, 3, p[2] * 4 + k)) * 0.85)
-  }, { nu: 36, nv: 22, m, s: [0.32, 0, 0, 0], f: (x, y, z) => { const q = Math.pow(Math.abs(x) ** 2.6 + Math.abs(y) ** 2.6 + Math.abs(z) ** 2.6, -1 / 2.6), n = n3(x * 1.7 + k, y * 1.7, z * 1.7), c = Math.floor(n * 5) / 5; return q * (0.72 + 0.34 * (n * 0.45 + c * 0.55) + 0.05 * n3(x * 6, y * 6 + k, z * 6)) } })
-  lump(at(0, 0.36, 0, 0.1, sd, 0.08, [1.1, 0.95, 0.95]), 0.6, sd + 1); lump(at(0.5, 0.16, 0.2, 0, 1 + sd, 0.2), 0.34, sd + 4); lump(at(-0.48, 0.18, 0.12, 0.2, sd, -0.2), 0.37, sd + 8); lump(at(0.1, 0.12, -0.46, 0, sd, 0), 0.36, sd + 12)
-  for (let i = 0; i < 5; i++) { const t = i * 1.4 + sd; s.ball(0.07 + hash1(i + v) * 0.07, mix(C('#5a5862'), C('#8f898c'), hash1(i)), { nu: 9, nv: 7, m: at(Math.sin(t) * 0.86, 0.02, Math.cos(t) * 0.86), s: [0.1, 0, 0, 0], f: (x, y, z) => 0.7 + 0.5 * n3(x * 2 + i, y * 2, z * 2) }) }
-  for (let g = 0; g < 4; g++) {
-    const t = sd + g * 1.75 + 0.4, e = 0.5 + hash1(g + v * 3) * 0.6, d = ring(t, 0.42 * Math.cos(e * 0.6), 0.34 + Math.sin(e) * 0.32, 1.35 - e)
-    for (let i = 0; i < 5; i++) { const h = hash1(g * 11 + i + v), m = d.clone().multiply(at((h - 0.5) * 0.2, -0.04, (hash1(i + g * 5) - 0.5) * 0.2, (hash1(i * 3 + g) - 0.5) * 1.1, 0, (h - 0.5) * 1.1)); if (ROUND[gem]) j.ball(0.075 + h * 0.055, mix(a, b, 0.4 + h * 0.6), { nu: 16, nv: 11, m: m.multiply(at(0, 0.09, 0)), s: [ROUND[gem], 0.5, 0.5, 0], f: (x, y) => 1 + 0.08 * Math.sin(x * 3 + y * 2 + i) }); else prism(j, m, 0.045 + h * 0.035, 0.1 + h * 0.2, 0.09, a, b, 6, [0, 0.5, 1, 0], i + g * 7) }
+export function seamParts(gem: string, v: number, far = false): Part[] {
+  const key = `${gem}${v}${far ? 'f' : ''}`; let r = cache.get(key); if (r) return r
+  const s = new Sculpt(far ? 0.36 : 1), j = new Sculpt(far ? 0.4 : 0.8), [a, b] = COL[gem].map(C) as [RGB, RGB], sd = v * 9.7 + 1.3
+  // fractured boulders: a ball cut by random planes with worn edges, bedding lines, and a cleft where the gems grow
+  const lump = (m: THREE.Matrix4, r0: number, k: number, q: number, cleft?: [number, number, number][]) => {
+    const cut: [number, number, number, number][] = []; for (let i = 0; i < 15; i++) { const y = 1 - (i + 0.5) / 7.5, t = i * 2.4 + k * 3.1 + hash1(i + k * 31) * 1.1, e = Math.sqrt(1 - y * y); cut.push([Math.sin(t) * e, y, Math.cos(t) * e, 0.74 + hash1(i * 5 + k * 17) * 0.26]) }
+    const open = (x: number, y: number, z: number) => { let o = 0; for (const c of cleft ?? []) o = Math.max(o, ss(0.8, 0.95, (x * c[0] + y * c[1] + z * c[2]) + (n3(x * 5 + k, y * 5, z * 5) - 0.5) * 0.12)); return o }
+    s.ball(r0, (_u, h, p) => {
+      const l = Math.hypot(...p) || 1, x = p[0] / l, y = p[1] / l, z = p[2] / l, o = open(x, y, z), w = n3(p[0] * 3, p[1] * 3, p[2] * 3 + k), bed = Math.sin((p[1] + p[0] * 0.25) * 46 / (0.6 + r0) + w * 5) * 0.5 + 0.5, g = n3(p[0] * 22 + k, p[1] * 22, p[2] * 22)
+      let c = mix(mix(C('#625c5a'), C('#b3a592'), w * 0.7 + g * 0.35), C('#cdbfa8'), ss(0.62, 0.95, bed) * 0.45); c = mix(c, C('#3f3a40'), ss(0.3, 0, h) * 0.6); c = mix(c, C('#c9c3a2'), ss(0.68, 0.74, n3(p[0] * 11, p[1] * 11 + k, p[2] * 11)) * 0.6)
+      c = mix(c, mix(C('#4c7434'), C('#93b04c'), g), ss(0.68, 0.82, h * 0.62 + n3(p[0] * 4 + k, p[1] * 2, p[2] * 4) * 0.42) * (1 - o) * 0.95); return mix(c, mix(a, C('#2a2030'), 0.55), o * 0.92)
+    }, { nu: 60 * q, nv: 38 * q, m, s: [0.14, 0, 0, 0], f: (x, y, z) => { let d = 0; for (const c of cut) d += Math.pow(Math.max(0, (x * c[0] + y * c[1] + z * c[2]) / c[3]), 38); d = Math.pow(d, -1 / 38); return d * (0.9 + 0.12 * n3(x * 3 + k, y * 3, z * 3) + 0.05 * n3(x * 8, y * 11 + k, z * 8) + 0.022 * Math.sin(y * 24 + n3(x * 3, y * 3, z * 3) * 5)) * (1 - 0.34 * open(x, y, z)) } })
   }
+  const dir = (t: number, e: number): [number, number, number] => [Math.sin(t) * Math.cos(e), Math.sin(e), Math.cos(t) * Math.cos(e)], cl = [dir(sd, 0.95), dir(sd + 2.3, 0.45), dir(sd + 4.2, 0.4)]
+  lump(at(0, 0.34, 0, 0, 0, 0, [1.12, 1, 1.02]), 0.68, sd + 1, 1, cl); lump(at(Math.sin(sd + 1.2) * 0.62, 0.14, Math.cos(sd + 1.2) * 0.62, 0.2, 1 + sd, 0.25), 0.38, sd + 4, 0.7); lump(at(Math.sin(sd + 3.3) * 0.64, 0.12, Math.cos(sd + 3.3) * 0.64, 0.2, sd, -0.2), 0.42, sd + 8, 0.7); lump(at(Math.sin(sd + 5.3) * 0.7, 0.06, Math.cos(sd + 5.3) * 0.7, 0, sd, 0.3), 0.3, sd + 12, 0.6)
+  for (let i = 0; i < 9; i++) { const t = i * 2.4 + sd, q = 0.86 + hash1(i * 7 + v) * 0.3; lump(at(Math.sin(t) * q, 0.05, Math.cos(t) * q, i, i * 2, 0), 0.06 + hash1(i + v) * 0.08, i + sd, 0.3) }
+  for (let i = 0; i < 26; i++) { const t = Math.floor(i / 6) * 1.5 + sd + 0.6, r0 = 0.9 + hash1(Math.floor(i / 6) + v) * 0.12; s.leaf({ m: ring(t, r0, 0, 0).multiply(ring(i * 2.4, 0.03, 0, 0.25 + hash1(i) * 0.7)), len: 0.24 + hash1(i + 3) * 0.2, w: 0.022, bend: 0.9, c: C('#3f7434'), c2: C('#a8cc56'), veins: 0, nu: 2, nv: 5 }) }
+  // the gems: one leading crystal, its companions leaning away, small ones crowding the cleft
+  cl.forEach((c, g) => { const t = Math.atan2(c[0], c[2]), e = Math.asin(c[1]), big = g ? 0.85 : 1.35, d = ring(t, Math.cos(e) * 0.46, 0.34 + Math.sin(e) * 0.42, 1.5 - e), n = g ? 9 : 14
+    for (let i = 0; i < n; i++) { const h = hash1(g * 23 + i * 3 + v), lead = i === 0 ? 1 : i < 5 ? 0.62 + h * 0.2 : 0.26 + h * 0.22, w = i === 0 ? 0 : (i < 5 ? 0.09 : 0.16) * big, q = i * 2.4 + g, m = d.clone().multiply(at(Math.sin(q) * w, -0.03, Math.cos(q) * w)).multiply(ring(q, 0, 0, i === 0 ? 0.08 : 0.28 + h * 0.4))
+      if (ROUND[gem]) { if (i > 8) continue; const z = big * (i === 0 ? 0.15 : i < 5 ? 0.095 : 0.055); j.ball(z * (0.85 + h * 0.3), mix(a, b, 0.35 + h * 0.65), { nu: 22, nv: 15, m: m.multiply(at(0, z * 0.6, 0, 0, h * 6, 0, [1, 1.12, 0.9])), s: [ROUND[gem], 0.5, 0.5, 0], f: (x, y, z2) => 0.72 + 0.5 * n3(x * 1.6 + i, y * 1.6 + g, z2 * 1.6) }) } else prism(j, m, (0.052 + 0.045 * lead) * big, 0.42 * lead * big, 0.13 * lead * big, a, b, 6, [0, 0.5, 1, 0], i + g * 7) }
+  })
   r = [{ geo: s.geometry(), mat: plantMat }, { geo: j.geometry(), mat: gemMat }]; r.forEach(p => { p.geo.name = 'seam' + key }); cache.set(key, r); return r
 }
 let rubble: Part[] | null = null
@@ -35,7 +44,7 @@ const rubbleParts = () => { if (rubble) return rubble; const s = new Sculpt(0.7)
 
 function place() {
   const rnd = rng(4711), trees = treeList(), g = poi('grotto'), falls = poi('falls'), cols = [...ctx.spaces.world.colliders]
-  const ok = (x: number, z: number) => inBounds(x, z) && pathDist(x, z) > 2.9 && waterAt(x, z) === -Infinity && heightAt(x, z) > 0.8 && slopeAt(x, z) < 0.32 && !seams.some(s => Math.hypot(s.x - x, s.z - z) < 5) && !trees.some(t => Math.hypot(t.x - x, t.z - z) < t.trunk + 1.4) && !cols.some(c => Math.hypot(c.x - x, c.z - z) < (c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz)) + 1) && !(x > GARDEN.x0 - 2 && x < GARDEN.x1 + 2 && z > GARDEN.z0 - 2 && z < GARDEN.z1 + 2) && !POIS.some(p => p.id !== 'grotto' && p.id !== 'greattree' && Math.hypot(p.x - x, p.z - z) < (p.flatR ?? 0) * 0.8)
+  const ok = (x: number, z: number) => inBounds(x, z) && pathDist(x, z) > 2.9 && waterAt(x, z) === -Infinity && heightAt(x, z) > 0.8 && slopeAt(x, z) < 0.32 && !seams.some(s => Math.hypot(s.x - x, s.z - z) < 5) && !trees.some(t => Math.hypot(t.x - x, t.z - z) < t.trunk + 1.4) && !cols.some(c => Math.hypot(c.x - x, c.z - z) < (c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz)) + 1.7) && !(x > GARDEN.x0 - 2 && x < GARDEN.x1 + 2 && z > GARDEN.z0 - 2 && z < GARDEN.z1 + 2) && !POIS.some(p => p.id !== 'grotto' && p.id !== 'greattree' && Math.hypot(p.x - x, p.z - z) < (p.flatR ?? 0) * 0.8)
   const add = (x: number, z: number, gem: string) => { const s = 0.85 + rnd() * 0.4, y = heightAt(x, z) - 0.1, k = seams.length; seams.push({ key: `s${k}`, gem, x, y, z, yaw: rnd() * TAU, s, v: Math.floor(rnd() * 3), back: 0, grow: 1, col: { kind: 'circle', x, z, r: 0.72 * s, y0: y - 1, y1: y + 0.85 * s } }) }
   const roll = (t: [string, number][]) => { let r = rnd() * t.reduce((a, b) => a + b[1], 0); for (const [k, w] of t) if ((r -= w) <= 0) return k; return t[0][0] }
   for (let i = 0, n = 0; i < 900 && n < 14; i++) { const a = rnd() * TAU, r = 5 + rnd() * 20, x = g.x + Math.sin(a) * r, z = g.z + Math.cos(a) * r; if (ok(x, z)) { add(x, z, roll([['amethyst', 5], ['quartz', 3], ['moonstone', 2], ['emerald', 1.4], ['sunopal', 0.6]])); n++ } }
@@ -95,7 +104,7 @@ function refresh() {
   for (const s of seams) {
     const up = ctx.clock.day >= s.back, d = Math.hypot(s.x - p.x, s.z - p.z); if (up && s.grow === 0) { s.grow = 0.01; ctx.spaces.world.colliders.add(s.col) } else if (!up && s.grow) { s.grow = 0; ctx.spaces.world.colliders.delete(s.col) }
     if (up && d < 14 && !s.it) { const n = ctx.items.get(s.gem).name.toLowerCase(); ctx.interactables.add(s.it = { space: 'world', position: centre(s, 0.4), radius: 2.1 * s.s, priority: 0.1, prompt: () => live.busy ? null : live.s === s ? 'Strike' : `Mine the ${n}`, interact: () => strike(s) }) } else if ((d >= 14 || !up) && s.it) { ctx.interactables.delete(s.it); s.it = undefined }
-    if (d > 120 || live.s === s) continue; const k = s.s * (up ? ease.back(Math.min(1, s.grow)) : 1); M.compose(V2.set(s.x, s.y, s.z), Q.setFromAxisAngle(UP, s.yaw), V.setScalar(k)); batch.add(up ? seamParts(s.gem, s.v) : rubbleParts(), M)
+    if (d > 120 || live.s === s) continue; const k = s.s * (up ? ease.back(Math.min(1, s.grow)) : 1); M.compose(V2.set(s.x, s.y, s.z), Q.setFromAxisAngle(UP, s.yaw), V.setScalar(k)); batch.add(up ? seamParts(s.gem, s.v, d > 16) : rubbleParts(), M)
   }
   batch.end(); last.copy(p); dirty = false
 }
