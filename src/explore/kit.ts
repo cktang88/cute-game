@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import type { Collider, Ctx } from '../core/types.ts'
 import { heightAt, rng } from '../world/layout.ts'
+import { plantGuest } from '../world/flora/api.ts'
 import { S, type Surf, uber, uberDouble, leafMaterial, leafDepth, poolMat, glassMat } from './material.ts'
 import { addLod, dropLod } from './lod.ts'
 
@@ -184,11 +185,22 @@ export class Batch {
 }
 const tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpS = new THREE.Vector3()
 
+/** Flowers are flora's modelled ones, never a painted card: the kind nearest in colour, varied from spot to spot. World x, z. */
+function flower(x: number, y: number, z: number, size: number, c: readonly number[]) {
+  const v = Math.abs(Math.sin(x * 12.99 + z * 78.23) * 43758.5) % 1, [r, g, b] = c
+  if (b > r * 1.05) v < .72 ? plantGuest('lupin', x, z, size * .8, [1, 1, 1], y) : plantGuest('bluebell', x, z, size * .85, [1, 1, 1], y)
+  else if (g > .55 * r && b > .5 * r) v < .6 ? plantGuest('daisy', x, z, size * .8, [1, 1, 1], y) : plantGuest('lupin', x, z, size * .75, [1.7, 1.6, 1.1], y)
+  else if (g > .3 * r && g > b) plantGuest('buttercup', x, z, size * .8, [1, 1, 1], y)
+  else v < .55 ? plantGuest('lupin', x, z, size * .8, [1.75, .95, .98], y) : plantGuest('foxglove', x, z, size * .8, [1, 1, 1], y)
+}
 export class Leaves {
+  /** Set by a Place that stands in the world for good: where its flowers go. */
+  root: [number, number] | null = null; private lx = NaN; private lz = NaN
   pos: number[] = []; nor: number[] = []; col: number[] = []; uv: number[] = []; sw: number[] = []; idx: number[] = []
   constructor(public r: Rand) {}
   /** One textured card, lit as if its surface faced (nx,ny,nz). up: stands upright, rooted at y (ferns, grass). */
   card(x: number, y: number, z: number, size: number, nx: number, ny: number, nz: number, cell: number, c: readonly number[], sway = .3, up = false, flat = 0) {
+    if (up && cell === 5 && this.root) { if (x !== this.lx || z !== this.lz) flower(this.root[0] + x, y, this.root[1] + z, size, c); this.lx = x; this.lz = z; this.r(); return this }
     if (up && cell === 3) { for (const q of [1, .92, .85, .75, .6]) this.frond(x, y, z, size * q, c, sway); return this }
     const r = this.r, k = this.pos.length / 3; let ax: number, ay: number, az: number, bx: number, by: number, bz: number
     if (up) { const a = r() * 6.28; ax = Math.cos(a); ay = 0; az = Math.sin(a); bx = nx * .35; by = 1; bz = nz * .35 }
@@ -251,7 +263,7 @@ export class Place {
   drop() { for (const f of this.undo) f(); this.undo.length = 0; places.splice(places.indexOf(this), 1); dropLod(this.group); this.group.removeFromParent(); this.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()) }
   small: THREE.Object3D[] = []; big: THREE.Object3D[] = []; dist = 0; cast?: boolean
   constructor(public ctx: Ctx, public id: string, public ox: number, public oz: number, seed: number, public far = 330, public near = 95) {
-    this.r = rng(seed); this.b = new Batch(seed + 1); this.d = new Batch(seed + 2); this.s = new Batch(seed + 3); this.w = new Batch(seed + 4); this.w.water = true; this.g = new Batch(seed + 5); this.l = new Leaves(this.r)
+    this.r = rng(seed); this.b = new Batch(seed + 1); this.d = new Batch(seed + 2); this.s = new Batch(seed + 3); this.w = new Batch(seed + 4); this.w.water = true; this.g = new Batch(seed + 5); this.l = new Leaves(this.r); if (!/^(k|home)/.test(id)) this.l.root = [ox, oz] // the house is rebuilt with its style, too late to plant
     this.group.position.set(ox, 0, oz); this.group.name = 'place:' + id; places.push(this)
   }
   h(x: number, z: number) { return heightAt(this.ox + x, this.oz + z) }

@@ -18,9 +18,8 @@ const offPath = (p: Place, x: number, z: number, d: number) => pathDist(p.ox + x
 export function lavender(ctx: Ctx) {
   const p = new Place(ctx, 'lavender', 184, 26, 1212, 420), b = p.b
   // rows run along the contour: step across the slope
-  const cols = [[.42, .27, .72], [.5, .33, .8], [.6, .42, .86], [.36, .25, .66]]
   for (let rz = -25; rz <= 25; rz++) for (let q = -56; q <= 56; q++) { const z0 = rz * 1.5, x = q * .62 + (p.r() - .5) * .2, z = z0 + Math.sin(x * .1) * 2.2 + (p.r() - .5) * .16, d = Math.hypot(x - 4, z * .95); if (d > 33 || !offPath(p, x, z, 2.5)) continue; if (Math.hypot(x + 7, z - 9) < 5.4 || Math.hypot(x - 8.5, z + 9) < 6) continue; const X = p.ox + x, Z = p.oz + z, h = heightAt(X, Z); const s1 = Math.abs(heightAt(X + .5, Z) - heightAt(X - .5, Z)) + Math.abs(heightAt(X, Z + .5) - heightAt(X, Z - .5)); if (s1 > 1.1 || (d > 27 && p.r() < (d - 27) / 6)) continue
-    const c = cols[Math.floor(p.r() * 4)], v = .8 + p.r() * .4, s = .78 + p.r() * .26; for (let k = 0; k < 2; k++) p.l.card(x + (p.r() - .5) * .3, h - .05, z + (p.r() - .5) * .3, s, (p.r() - .5) * .5, 1, (p.r() - .5) * .5, L.lavender, [c[0] * v, c[1] * v, c[2] * v], .22, true); if (q % 2) p.l.card(x, h - .05, z, .5, 0, 1, 0, L.grass, [.24, .36, .2], .1, true) }
+    /* the lavender itself is flora's */ if (q % 2) p.l.card(x, h - .05, z, .5, 0, 1, 0, L.grass, [.24, .36, .2], .1, true) }
   // risers: walls where the terrace drops
   for (let i = 0; i < 5; i++) { const z = -20 + i * 9.5, pts: [number, number][] = []; for (let x = -20; x <= 22; x += 2.6) { const zz = z + Math.sin(x * .1) * 2.2; if (offPath(p, x, zz, 3) && Math.hypot(x + 7, zz - 9) > 5 && Math.hypot(x - 8.5, zz + 9) > 5.5) pts.push([x, zz]); else { if (pts.length > 2) A.dryWall(p, pts, .55, { broken: .8, solid: false }); pts.length = 0 } } if (pts.length > 2) A.dryWall(p, pts, .55, { broken: .8, solid: false }) }
   // bench and wisteria pergola looking west over the valley
