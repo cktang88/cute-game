@@ -59,7 +59,7 @@ function split(m: THREE.Mesh, scale: number): THREE.Mesh[] | null {
     const map = new Map<number, number>(), order: number[] = [], ix = l.map(i => { let t = map.get(i); if (t === undefined) { map.set(i, t = order.length); order.push(i) } return t }), t = new THREE.BufferGeometry()
     for (const [name, a] of Object.entries(g.attributes)) { const n = a.itemSize, A = (a as any).isInterleavedBufferAttribute ? null : a.array as any, arr = A ? new A.constructor(order.length * n) : new Float32Array(order.length * n); order.forEach((o, i) => { for (let k = 0; k < n; k++) arr[i * n + k] = A ? A[o * n + k] : a.getComponent(o, k) }); t.setAttribute(name, new THREE.BufferAttribute(arr, n, A ? a.normalized : false)) }
     t.setIndex(order.length > 65535 ? new THREE.BufferAttribute(new Uint32Array(ix), 1) : new THREE.BufferAttribute(new Uint16Array(ix), 1)); t.boundingBox = new THREE.Box3(); const q = t.attributes.position; for (let i = 0; i < q.count; i++) t.boundingBox.expandByPoint(v.fromBufferAttribute(q, i)); t.computeBoundingSphere()
-    const c = new THREE.Mesh(t, m.material); c.name = 'tile'; c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.renderOrder = m.renderOrder; c.customDepthMaterial = m.customDepthMaterial; c.matrixAutoUpdate = false; c.matrixWorld.copy(m.matrixWorld); out.push(c)
+    const c = new THREE.Mesh(t, m.material); c.name = 'tile'; c.layers.mask = m.layers.mask; c.userData = { ...m.userData, tiled: true }; c.visible = true; c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.renderOrder = m.renderOrder; c.customDepthMaterial = m.customDepthMaterial; c.matrixAutoUpdate = false; c.matrixWorld.copy(m.matrixWorld); out.push(c)
   }
   return out
 }
