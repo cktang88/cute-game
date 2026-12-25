@@ -57,15 +57,15 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
   }
   if (l.scarf) {
     const [c1, c2] = (SCARF[l.scarf] ?? SCARF[/^#/.test(l.scarf) ? '' : 'rust'] ?? [l.scarf, l.scarf]).map(C), stripe = (q: number) => Math.sin(q * 62) > 0.25 ? c2 : c1, n = 56, m = 14
-    for (const [y0, tip, R, H, tw] of [[0.578, -0.2, 0.026, 0.036, 0], [0.603, -0.1, 0.022, 0.03, 1.4]] as const) {
-      const base = ring([0, y0, 0.004], [1, tw ? 0.05 : -0.04, 0], [0, tip, 0.98], n, fluff * 0.3 + R * 0.6)
+    for (const [y0, tip, R, H, tw] of [[0.538, -0.24, 0.019, 0.026, 0], [0.558, -0.14, 0.016, 0.022, 1.4]] as const) {
+      const base = ring([0, y0, 0.004], [1, tw ? 0.05 : -0.04, 0], [0, tip, 0.98], n, fluff * 0.2 + R * 0.5)
       const rows = base.map((p, i) => { const a = i / n * Math.PI * 2, o = V(Math.sin(a), 0, Math.cos(a)), f = 1 + 0.14 * Math.sin(a * 5 + tw) + 0.08 * Math.sin(a * 11 + tw * 2); p.y -= 0.02 * Math.max(0, Math.cos(a - 0.35)) ** 2; return Array.from({ length: m }, (_, j) => { const q = j / m * Math.PI * 2, fold = 1 + 0.12 * Math.cos(q * 3 + a * 2); return p.clone().addScaledVector(o, Math.cos(q) * R * f * fold).add(V(0, Math.sin(q) * H * f * fold, 0)) }) })
       P.add(loft(rows, true, true), (x, _y, z) => stripe(Math.atan2(x, z) * 0.16), neck, 0.95, 1, 95)
     }
-    const kn = t.exit([0, 0.56, 0.01], [0.42, -0.06, 0.9]), kx = kn[0], kz = kn[2] + fluff * 0.55 + 0.026
-    P.add(at(ball(0.036, 1, 0.95, 0.75, 16), kx, 0.565, kz, 0, 0.35, 0.3), c1, B.chest, 0.95, 1, 7)
+    const kn = t.exit([0, 0.53, 0.01], [0.42, -0.06, 0.9]), kx = kn[0], kz = kn[2] + fluff * 0.55 + 0.026
+    P.add(at(ball(0.036, 1, 0.95, 0.75, 16), kx, 0.532, kz, 0, 0.35, 0.3), c1, B.chest, 0.95, 1, 7)
     for (const [dx, len, tilt] of [[-0.012, 0.2, -0.1], [0.03, 0.15, 0.22]] as const) {
-      const rows: THREE.Vector3[][] = []; for (let i = 0; i <= 14; i++) { const q = i / 14, y = 0.56 - q * len, x = kx + dx * (0.4 + q) + tilt * q * len, w = 0.022 + 0.014 * q ** 0.6, e = t.exit([x * 0.4, y, 0], [x * 0.6, 0, 0.2].map((v, _, a) => v / Math.hypot(...a)) as unknown as P3), z = Math.max(e[2] + fluff * 0.75, kz - 0.02 - q * 0.02) + 0.008; rows.push(([[-1, 0], [-0.5, 0.7], [0.5, 0.7], [1, 0], [0.5, -0.6], [-0.5, -0.6]] as const).map(([a, c]) => V(x + a * w, y, z + c * 0.009 + 0.003 * Math.sin(q * 9 + a)))) }
+      const rows: THREE.Vector3[][] = []; for (let i = 0; i <= 14; i++) { const q = i / 14, y = 0.528 - q * len, x = kx + dx * (0.4 + q) + tilt * q * len, w = 0.022 + 0.014 * q ** 0.6, e = t.exit([x * 0.4, y, 0], [x * 0.6, 0, 0.2].map((v, _, a) => v / Math.hypot(...a)) as unknown as P3), z = Math.max(e[2] + fluff * 0.75, kz - 0.02 - q * 0.02) + 0.008; rows.push(([[-1, 0], [-0.5, 0.7], [0.5, 0.7], [1, 0], [0.5, -0.6], [-0.5, -0.6]] as const).map(([a, c]) => V(x + a * w, y, z + c * 0.009 + 0.003 * Math.sin(q * 9 + a)))) }
       P.add(loft(rows, false, true), (_x, y) => stripe((0.56 - y) * 0.9), B.chest, 0.95, 1, 95)
       const e = rows[14]; for (let i = 0; i < 7; i++) { const u = i / 6, p = e[0].clone().lerp(e[3], u); P.add(tube([p, p.clone().add(V((u - 0.5) * 0.01, -0.016, 0.002)), p.clone().add(V((u - 0.5) * 0.016, -0.03, 0))], 0.0032, 4, 5), stripe((0.56 - p.y) * 0.9), B.chest, 0.95) }
     }
@@ -98,7 +98,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
     const kind = pick(WARDROBE.glasses, l.glasses), frame = kind === 'square' ? C('#5a3118') : C('#c99a4c'), w = kind === 'square' ? 0 : 4, r = kind === 'square' ? 0.0058 : 0.0042, ends: THREE.Vector3[] = [], inner: THREE.Vector3[] = []
     b.eyes.forEach((e, i) => {
       const s = i ? -1 : 1; if (kind === 'monocle' && s > 0) return
-      const n = e.n.clone().lerp(V(0, 0, 1), 0.45).normalize(), rt = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(rt), R = e.r * (kind === 'half' ? 1.02 : 1.3), c = e.p.clone().addScaledVector(n, e.r * 0.6 + 0.02).addScaledVector(up, kind === 'half' ? -e.r * 0.42 : -0.002)
+      const n = e.n.clone().lerp(V(0, 0, 1), 0.45).normalize(), rt = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(rt), R = e.r * (kind === 'half' ? 1.08 : 1.36), c = e.p.clone().addScaledVector(n, e.r * 0.6 + 0.02).addScaledVector(up, kind === 'half' ? -e.r * 0.42 : -0.002)
       const pt = (a: number) => { let x = Math.cos(a), y = Math.sin(a); if (kind === 'square') { const k = (Math.abs(x) ** 4 + Math.abs(y) ** 4) ** 0.25; x = x / k * 0.97; y = y / k * 0.84 + 0.05 * x * s } if (kind === 'half') y = y > 0 ? y * 0.16 : y * 0.85; return c.clone().addScaledVector(rt, x * R).addScaledVector(up, y * R) }
       const pts = Array.from({ length: 40 }, (_, k) => pt(k / 40 * Math.PI * 2)); P.add(tube(pts, r, 40, 5, true), frame, B.head, kind === 'square' ? 0.25 : 0.3, w)
       const g = new THREE.BufferGeometry().setFromPoints([c.clone().addScaledVector(n, 0.004), ...pts]); g.setIndex(pts.flatMap((_, k) => [0, k + 1, (k + 1) % 40 + 1])); g.computeVertexNormals(); glass.add(g, '#ffffff', B.head)

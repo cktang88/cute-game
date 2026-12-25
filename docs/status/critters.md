@@ -1,4 +1,6 @@
 # Critters
+
+**Cuteness pass (docs/refs/cuteness.md), step 1:** changes 1 to 6, 8 and 9 are in for all twelve. The numbers live in `src/critters/cute.ts` (one table for every animal) and `EYE` in species.ts. Eyes are dark with one white highlight, bigger, taller than wide and nearer the middle of the face; faces are short plush with no pointed locks; muzzles, noses and mouths are smaller; ears bigger; cheeks blush; scarves sit lower and thinner. Lids no longer droop for character. Happy now closes the eyes to upward arches for a second or so, every few seconds. Next: movement (changes 7 and 10).
 **In:** 12 species with shell fur, feathers, quills or skin; faces and moods; clothing; all act() clips; controller, camera, mouse, keyboard, gamepad and touch input; mirror panel; footprints, dust and splashes.
 **Judge** (fresh reviewer each round, average of eight areas): 5.0, 5.8, 5.9, 5.6, 5.9. Five rounds, not passed. No frame kept; the mirror portrait came closest.
 Round 5: faces 7, eyes 7, fur 6, clothing 6, from behind 6, body shape 5, motion 5, style 5.

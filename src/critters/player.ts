@@ -9,7 +9,7 @@ import { createFx, type Fx } from './fx.ts'
 import type { Input } from './input.ts'
 import { createRig, env, social, type CritterRigX } from './rig.ts'
 
-export const DEFAULT_LOOK: CritterLook = { species: 'redpanda', base: '#c9622f', belly: '#4d2f27', accent: '#f7ead6', eyes: '#3b2416', size: 1, fluff: 0.7, scarf: 'mustard', bag: 'satchel' }
+export const DEFAULT_LOOK: CritterLook = { species: 'redpanda', base: '#c9622f', belly: '#7c4e3a', accent: '#f7ead6', eyes: '#3b2416', size: 1, fluff: 0.7, scarf: 'mustard', bag: 'satchel' }
 const WALK = 4.4, RUN = 8.8, H = 1 / 120, R = 0.3, FLOAT = 0.4
 const cl = THREE.MathUtils.clamp, W = new THREE.Vector3()
 const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2

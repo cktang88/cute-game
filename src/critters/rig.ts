@@ -5,6 +5,7 @@ import { ACTS, CH, chan, sample, type Act } from './acts.ts'
 import { castRough, getBody, pick, simplify, Pieces, trimmings, type Body } from './body.ts'
 import { createFaceUniforms, eyeGeometry, eyeMaterial, mouthGeometry, mouthMaterial } from './face.ts'
 import { createFurUniforms, furMaterial, setFurColors } from './fur.ts'
+import { CUTE } from './cute.ts'
 import { persona } from './personas.ts'
 import { gliderFor, toolMesh } from './props.ts'
 import { B, BONES } from './species.ts'
@@ -54,7 +55,7 @@ const sm = (a: number, b: number, v: number) => { const t = cl((v - a) / (b - a)
 const T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), T3 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), HNL = new THREE.Vector3(), HNR = new THREE.Vector3(), W1 = new THREE.Vector3(), FT = new THREE.Vector3()
 const MOODS = {
   //        lidTop lidBot tilt pupil curve open ear headR
-  neutral: [0.05, 0.05, 0.12, 0.49, 0.8, 0, 0, 0], happy: [0.04, 0.66, 0.1, 0.6, 1.5, 0.62, -0.12, 0], surprised: [0, 0, 0.1, 0.5, -0.1, 0.45, -0.3, 0], sad: [0.26, 0.14, 0.95, 0.7, -0.5, 0, 0.55, 0.08], sleepy: [0.48, 0.05, 0.22, 0.62, 0.3, 0, 0.35, 0.1], smug: [0.2, 0.36, 0.06, 0.56, 1.0, 0, 0.05, -0.1],
+  neutral: [0.03, CUTE.low, 0.06, 0.49, 0.8, 0, 0, 0], happy: [0.02, 0.2, 0.1, 0.6, 1.5, 0.62, -0.12, 0], surprised: [0, 0, 0.1, 0.5, -0.1, 0.45, -0.3, 0], sad: [0.26, 0.14, 0.95, 0.7, -0.5, 0, 0.55, 0.08], sleepy: [0.48, 0.05, 0.22, 0.62, 0.3, 0, 0.35, 0.1], smug: [0.2, 0.36, 0.06, 0.56, 1.0, 0, 0.05, -0.1],
 } as const
 /** raise, tilt with the inner end up, strength. Never tilted the other way: that is a scowl. */
 const BROWS = { neutral: [0, 0.05, 0], happy: [0.75, 0.12, 0.7], surprised: [1.25, 0.08, 0.95], sad: [0.55, 0.62, 0.95], sleepy: [0.25, 0.22, 0.45], smug: [0.5, 0.02, 0.7] } as const
@@ -69,7 +70,7 @@ function shadeMat() {
   const t = new THREE.DataTexture(px, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true
   return shadeM = new THREE.MeshBasicMaterial({ color: '#1a1420', map: t, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -1 })
 }
-const lens = new THREE.MeshStandardMaterial({ color: '#dcecf2', roughness: 0.03, transparent: true, opacity: 0.045, depthWrite: false })
+const lens = new THREE.MeshStandardMaterial({ color: '#dcecf2', roughness: 0.03, transparent: true, opacity: 0.02, depthWrite: false })
 interface Limb { a: THREE.Vector3; d1: THREE.Vector3; d2: THREE.Vector3; l1: number; l2: number; pole: THREE.Vector3 }
 
 export function createRig(look: CritterLook, hero = false): CritterRigX {
@@ -125,7 +126,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
   let phase = rnd(), t = rnd() * 50, mood: keyof typeof MOODS = 'neutral', talking = false, look3: THREE.Vector3 | null = null, act: Act | null = null, actName = '', actT = 0, actDone: (() => void) | null = null
   let gestIn = 0.25, lastGest = ''; const brow = fu.uBrow.value
   let stance = seed % 4, stanceIn = 6 + rnd() * 10, weight = 0; const stF = S(1.6, 0.9), stB = S(1.6, 0.9), stS = S(1.1, 0.8)
-  let blinkIn = 1 + rnd() * 3, blinkT = -1, glanceIn = 1, gx = 0, gy = 0, hy = 0, hp = 0, tiltR = 0, flickIn = 2, sitting = false, sleeping = false, shakeT = -1, wasSwim = false, lastYaw = NaN, lastV = 0, shut = 0, low = false, breath = 0, lastDrip = 0, sniff = 0
+  let glee = 0.02, blinkIn = 1 + rnd() * 3, blinkT = -1, glanceIn = 1, gx = 0, gy = 0, hy = 0, hp = 0, tiltR = 0, flickIn = 2, sitting = false, sleeping = false, shakeT = -1, wasSwim = false, lastYaw = NaN, lastV = 0, shut = 0, low = false, breath = 0, lastDrip = 0, sniff = 0
   const lastP = new THREE.Vector3(NaN), A = new Float32Array(CH.length), g = (c: keyof typeof chan) => A[chan[c]]
   const emit = (e: RigEvent, bone?: number, name?: string) => { if (!api.onEvent) return; if (bone === undefined) W1.setFromMatrixPosition(root.matrixWorld); else { bones[bone].updateWorldMatrix(true, false); W1.setFromMatrixPosition(bones[bone].matrixWorld) } api.onEvent(e, W1, name) }
 
@@ -180,8 +181,9 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       fa.uGaze.value.set(sp.gx.to(cl((ex - HY) * 1.5, -1, 1), dt), sp.gy.to(cl(-(ey - HP) * 1.5 - (mood === 'sad' ? 0.45 : 0), -0.8, 0.8), dt))
       if ((blinkIn -= dt) < 0) { blinkT = 0; blinkIn = rnd() < 0.18 ? 0.22 : 1.8 + rnd() * 4.2 } if (blinkT >= 0) { blinkT += dt * 0.17 / (who.blink ?? 0.17); if (blinkT > 0.17) blinkT = -1 }
       const bl = blinkT >= 0 ? sm(0, 0.055, blinkT) * (1 - sm(0.09, 0.17, blinkT)) : 0; shut = Math.max(sl, sh, api.awake ? 0 : bl)
-      const squint = g('lid'); fa.uLids.value.set(Math.min(1, Math.max(sp.lid.to(lerp(Math.max(Md[0], who.lid * ({ neutral: 1, happy: 0.55, surprised: 0, sad: 1.1, sleepy: 1.4, smug: 1.15 })[mood]) + (b.def.id === 'frog' && !who.lid ? 0.07 : 0), 0.06, squint), dt), shut * 1.02)), cl(sp.lidB.to(lerp(Math.max(Md[1] * (b.def.id === 'owl' ? 0.6 : 1), mood === 'surprised' ? 0 : who.low), 0.75, squint), dt), 0, 1) * (1 - shut) + shut * 0.05, sp.tilt.to(Math.max(Md[2], who.tilt ?? 0), dt))
-      fa.uPupil.value = sp.pupil.to(Md[3] + (who.pupil ? who.pupil - 0.49 : 0) + (look3 ? 0.05 : 0), dt)
+      const squint = g('lid'); fa.uLids.value.set(Math.min(1, Math.max(sp.lid.to(lerp(Math.max(Md[0], Math.min(/cat|fox|frog/.test(b.def.id) ? CUTE.sly : CUTE.lid, who.lid) * ({ neutral: 1, happy: 0.55, surprised: 0, sad: 1.1, sleepy: 1.4, smug: 1.15 })[mood]) + (b.def.id === 'frog' && !who.lid ? 0.07 : 0), 0.06, squint), dt), shut * 1.02)), cl(sp.lidB.to(lerp(Math.max(Md[1] * (b.def.id === 'owl' ? 0.6 : 1), mood === 'surprised' ? 0 : who.low), 0.75, squint), dt), 0, 1) * (1 - shut) + shut * 0.05, sp.tilt.to(Math.max(Md[2], who.tilt ?? 0), dt))
+      { if (mood !== 'happy') glee = 0.02; else if (glee > 0 && (glee -= dt) <= 0) glee = -1.1 - rnd() * 0.4; else if (glee < 0 && (glee += dt) >= 0) glee = 3 + rnd() * 4; fa.uRound.value = sleeping ? 0 : glee < 0 ? 1 : 0 } // delight comes in moments, not on every line
+      fa.uPupil.value = sp.pupil.to(Md[3] + 0.2 + (who.pupil ? who.pupil - 0.49 : 0) + (look3 ? 0.05 : 0), dt)
       const yap = talking ? Math.max(0, Math.sin(t * 19) * 0.5 + Math.sin(t * 11.3 + seed) * 0.5) * 0.75 + 0.08 : 0
       fa.uMouth.value.set(sp.curve.to(Md[4] + (mood === 'neutral' || mood === 'smug' ? who.curve ?? 0 : 0) + g('smile') + (r1 > 0.5 ? 0.5 : 0), dt), cl(sp.open.to(Math.max(Md[5], yap, g('open'), r1 * 0.35, gl * 0.4), dt) * (1 - sl), 0, 1), sp.wide.to((mood === 'sad' ? 0.62 : 1) * (who.wide ?? 1) + (talking ? Math.sin(t * 7.3) * 0.08 : 0), dt), mood === 'smug' ? 1 : mood === 'sad' ? 0 : who.smirk ?? 0)
       if (sniff > 0) sniff -= dt

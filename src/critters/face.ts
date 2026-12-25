@@ -49,9 +49,9 @@ export function eyeMaterial(u: FaceUniforms) {
         float r = length(ip) / .9, rp = length(ip * vec2(1. + 1.15 * uWho.y, 1. - .22 * uWho.y)) / .9, a = atan(ip.y, ip.x), px = fwidth(r) * 1.3 + .008;
         float fib = .5 + .5 * sin(a * 23. + sin(a * 7.) * 2.); fib = mix(fib, .5 + .5 * sin(a * 41. + 1.7), .4);
         float pr = uPupil; float pup = smoothstep(pr + .05 + px, pr - .03, rp);
-        vec3 c = uIris * (.55 + .5 * fib * smoothstep(.25, .8, r));
-        float low = smoothstep(.55, -.85, ip.y + .25 * abs(ip.x)); c *= 1.05 + 2.1 * low * low; c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .86); c += uIris * low * smoothstep(1.05, .5, r) * .9; // light pooling low in the iris
-        c *= uWho.z; c = mix(c, uIris * .12, smoothstep(.8, 1., r)); c = mix(c, vec3(.012, .008, .008) + uIris * low * .22, pup);
+        vec3 ir = mix(uIris, vec3(dot(uIris, vec3(.33))) * vec3(1.15, .95, .8), .15); vec3 c = ir * (.5 + .3 * fib * smoothstep(.25, .8, r));
+        float low = smoothstep(.35, -.85, ip.y + .25 * abs(ip.x)); c *= 1.05 + 2.6 * low * low; c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .86); c += uIris * low * smoothstep(1.05, .5, r) * .9; // light pooling low in the iris
+        c *= min(uWho.z, 1.15); c = mix(c, uIris * .12, smoothstep(.8, 1., r)); c = mix(c, vec3(.012, .008, .008) + uIris * low * 1.1, pup);
         c = mix(c, vec3(.32, .29, .27), smoothstep(1. - px, 1. + px, r) * .55);
         c *= .5 + .5 * smoothstep(.95, .1, e.y + .2 * abs(e.x));
         // lids: two soft curves that meet a little below the middle
@@ -64,8 +64,10 @@ export function eyeMaterial(u: FaceUniforms) {
         lidM = max(smoothstep(up - fw, up + fw, e.y), smoothstep(lo + fw, lo - fw, e.y) * step(.01, uLids.y));
         lashM = max(smoothstep(.1, .04, abs(e.y - up)) * smoothstep(.0, .2, uLids.x), smoothstep(.07, .02, abs(e.y - lo)) * smoothstep(.02, .3, uLids.y));
         c *= 1. - .55 * smoothstep(up - .34, up, e.y) ;
-        vec3 lc = uLid * (.8 + .3 * dome) * (.82 + .3 * (.5 + .5 * sin(e.x * 58. + sin(e.y * 21.) * 2.)) * (.6 + .4 * sin(e.y * 37. + e.x * 9.))) * mix(.72, 1.08, smoothstep(0., .22, abs(e.y - up))); lc *= 1. - .3 * uWho.x * smoothstep(.09, .02, abs(e.y - up - .2 - .1 * (1. - e.x * e.x))); c = mix(c, lc, lidM); // a heavy lid has a fold c = mix(c, vec3(.03, .015, .015), lashM * .92);
+        vec3 lc = uLid * (.8 + .3 * dome) * (.82 + .3 * (.5 + .5 * sin(e.x * 58. + sin(e.y * 21.) * 2.)) * (.6 + .4 * sin(e.y * 37. + e.x * 9.))) * mix(.72, 1.08, smoothstep(0., .22, abs(e.y - up))); lc *= 1. - .3 * uWho.x * smoothstep(.09, .02, abs(e.y - up - .2 - .1 * (1. - e.x * e.x))); c = mix(c, lc, lidM); c = mix(c, vec3(.03, .015, .015), lashM * .92);
         c *= 1. - .75 * smoothstep(.9, 1., length(e)) * (1. - lidM * .5);
+        if (uRound > .01) { // eyes shut with delight: only one dark upward arch is drawn, and the fur of the face shows round it
+          float ar = .3 - .62 * e.x * e.x, ln = smoothstep(.15, .1, abs(e.y - ar) + .05 * e.x * e.x) * smoothstep(.9, .8, abs(e.x)); if (uRound > .5) { if (ln < .5) discard; c = vec3(.035, .018, .016); lidM = 1.; lashM = 1.; } }
         if (vEye.z > 2.) { c = vec3(.03, .015, .015); lidM = 1.; lashM = 1.; }
         diffuseColor.rgb = c;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.07, .85, max(lidM, lashM));')
@@ -74,16 +76,16 @@ export function eyeMaterial(u: FaceUniforms) {
         #if NUM_DIR_LIGHTS > 0
           key = directionalLights[0].color;
         #endif
-        vec3 L = clamp(amb * .55 + key * .16, vec3(.16), vec3(1.6));
+        vec3 L = clamp(amb * .55 + key * .16, vec3(.55), vec3(1.6));
         vec2 k = e - view * .3; // the reflections slide against the iris as you move
-        float q = 1.25 * smoothstep(.2, .165, length((k - vec2(-.27, .36)) * vec2(1., .9)));
-        q += .55 * smoothstep(.1, .06, length(k - vec2(.3, -.38))); q += .35 * smoothstep(.065, .035, length(k - vec2(-.02, .6)));
+        float q = 1.5 * smoothstep(.29, .25, length((k - vec2(-.25, .36)) * vec2(1., .9)));
+        q += .8 * smoothstep(.13, .09, length(k - vec2(.3, -.36)));
         float sky = smoothstep(.05, .95, k.y) * smoothstep(1., .72, length(e)) * .16;
         float rim = pow(1. - saturate(dot(normal, vd)), 3.) * .22;
         outgoingLight += wet * L * (q * 1.15 + (sky + rim) * vec3(.75, .88, 1.)); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-eye9'; return m
+  m.customProgramCacheKey = () => 'critter-eye14'; return m
 }
 /** A patch of skin under the nose that the mouth is drawn on. */
 export function mouthGeometry(b: Body) {
@@ -109,7 +111,7 @@ export function mouthMaterial(u: FaceUniforms, wide: boolean) {
           float curve = (x * x * .34 - .1) * uMouth.x; float th = .05 + .012 * sin(x * 3.1); float phil = 0.; float drop = uMouth.y * .42 * sqrt(max(0., 1. - x * x));
         #else
           // the soft w of an animal's lip: two little hammocks hung from the nose
-          float ham = -.2 * sin(min(x, 1.) * 3.14159) ; float curve = mix(-.24 * x * x + .06, ham + .1 * x * x, smoothstep(-.6, .5, uMouth.x)) + max(0., uMouth.x) * .2 * x * x; float th = .058;
+          float ham = -.2 * sin(min(x, 1.) * 3.14159) ; float curve = mix(-.24 * x * x + .06, ham + .1 * x * x, smoothstep(-.6, .5, uMouth.x)) + max(0., uMouth.x) * .2 * x * x; float th = .072;
           float phil = smoothstep(th + aa, th - aa, abs(p.x)) * step(0., p.y - curve) * smoothstep(1., .8, p.y); float drop = uMouth.y * .95 * sqrt(max(0., 1. - min(1., x * x * 1.7)));
         #endif
         float ends = smoothstep(1.03, .9, x);
@@ -121,5 +123,5 @@ export function mouthMaterial(u: FaceUniforms, wide: boolean) {
         vec3 c = mix(uLip, vec3(.2, .03, .035), inside * (1. - lip) * (1. - line)); c = mix(c, vec3(.72, .24, .24), tng * (1. - lip));
         float sh = smoothstep(th + .16, th, abs(p.y - curve + .05)) * smoothstep(1.15, .7, x) * .3; diffuseColor = vec4(c, max(al * .96, sh));`)
   }
-  m.customProgramCacheKey = () => 'critter-mouth3' + wide; return m
+  m.customProgramCacheKey = () => 'critter-mouth4' + wide; return m
 }

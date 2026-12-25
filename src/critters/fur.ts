@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { CritterLook } from '../core/types.ts'
 import { uniforms } from '../core/uniforms.ts'
+import { CUTE } from './cute.ts'
 import { rng } from '../world/layout.ts'
 
 let strand: THREE.Data3DTexture | null = null
@@ -33,7 +34,7 @@ export function createFurUniforms() {
   return {
     uBase: { value: new THREE.Color() }, uBelly: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() }, uDark: { value: new THREE.Color() },
     uMaskTex: { value: null as THREE.Texture | null }, uStrand: { value: strandTexture() as THREE.Texture }, uHeadC: { value: new THREE.Vector3() },
-    uShells: { value: 0 }, uFluff: { value: 1 }, uDens: { value: 9 }, uWet: { value: 0 }, uLag: { value: new THREE.Vector3() }, uPattern: { value: 0 }, uSkin: { value: 0 }, uTime: uniforms.uTime, uEyeP: { value: new THREE.Vector4(0, 9, 0, 0.05) }, /** brow: raise, tilt (inner end up), strength, how pale */ /** one brow above the other, thickness */ uBrowP: { value: new THREE.Vector2(0, 1) }, uBrow: { value: new THREE.Vector4() }, /** locks widen as their number drops */ uLockW: { value: 1 }, /** scarf (0 or 1); bag (0 none, 1 satchel, 2 on the back) */ uWrap: { value: new THREE.Vector2() }, /** cheek apple (x mirrored), and how far a smile lifts it */ uCheek: { value: new THREE.Vector3() }, uSmile: { value: 0 }, /** height, radius of a hat pressing the crown down (radius 0: none) */ uHat: { value: new THREE.Vector2(9, 0) },
+    uShells: { value: 0 }, uFluff: { value: 1 }, uDens: { value: 9 }, uWet: { value: 0 }, uLag: { value: new THREE.Vector3() }, uPattern: { value: 0 }, uSkin: { value: 0 }, uTime: uniforms.uTime, uEyeP: { value: new THREE.Vector4(0, 9, 0, 0.05) }, /** brow: raise, tilt (inner end up), strength, how pale */ /** one brow above the other, thickness */ uBrowP: { value: new THREE.Vector2(0, 1) }, uBrow: { value: new THREE.Vector4() }, /** locks widen as their number drops */ uLockW: { value: 1 }, /** scarf (0 or 1); bag (0 none, 1 satchel, 2 on the back) */ uWrap: { value: new THREE.Vector2() }, /** cheek apple (x mirrored), and how far a smile lifts it */ uCheek: { value: new THREE.Vector3() }, uSmile: { value: 0 }, uBlush: { value: CUTE.blush }, /** height, radius of a hat pressing the crown down (radius 0: none) */ uHat: { value: new THREE.Vector2(9, 0) },
     uSunDirW: uniforms.uSunDir, uIndoor: indoors,
   }
 }
@@ -113,7 +114,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           vH = 0.; transformed += objectNormal * len * mix(.55, -.04, step(.5, uShells));
         #endif
         { vec3 ck = vec3(abs(position.x), position.yz) - uCheek; float a = aMask.a * uSmile * exp(-dot(ck, ck) / .0022); transformed += (objectNormal * .02 + vec3(0., .022, 0.)) * a; }`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uEyeP, uBrow; uniform vec2 uBrowP;\n' + DEF + FRAG)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uEyeP, uBrow; uniform vec2 uBrowP; uniform vec3 uCheek; uniform float uBlush;\n' + DEF + FRAG)
       .replace('#include <color_fragment>', /* glsl */`
         vec4 nz = texture(uStrand, vP * uDens * .11);
         vec3 clump = vec3(nz.b, nz.a, texture(uStrand, vP * uDens * .11 + .37).b) - .5;
@@ -149,14 +150,15 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           #endif
           ao = mix(1., ao, smoothstep(.002, .012, vLen));
           fc *= mix(ao, 1., .25 * lum); fc *= mix(1., .92 + .12 * lockL, smoothstep(.006, .02, vLen)); fc *= mix(1., (.88 + .18 * lockL) * (.93 + .12 * tuft), far); fc = mix(fc, fc * 1.3 + vec3(.05, .036, .02), far * tuft * lockL * vH * .8); fc = mix(fc, fc * 1.16 + vec3(.034, .028, .022), smoothstep(.35, .95, vH));
-          fc *= 1. - .17 * smoothstep(.45, .95, lum) * (1.5 - st.g); fc *= 1. - .5 * uWet; { float bk = vMask.a * smoothstep(.06, -.1, vP.z); fc *= mix(vec3(1.), vec3(.74, .64, .62), bk * smoothstep(.94, .7, vP.y) * (1. - smoothstep(.3, .6, lum))); } // the nape sits in the head's own shade
-          fc *= mix(vec3(1.), vec3(.8, .735, .63), smoothstep(.32, .75, lum) * (.55 + .45 * vH)); // pale hair is cream, and its tips keep their shading in full sun
+          fc *= 1. - .08 * smoothstep(.45, .95, lum) * (1.5 - st.g); fc *= 1. - .5 * uWet; { float bk = vMask.a * smoothstep(.06, -.1, vP.z); fc *= mix(vec3(1.), vec3(.74, .64, .62), bk * smoothstep(.94, .7, vP.y) * (1. - smoothstep(.3, .6, lum))); } // the nape sits in the head's own shade
+          fc *= mix(vec3(1.), vec3(.88, .82, .73), smoothstep(.32, .75, lum) * (.55 + .45 * vH)); // pale hair is cream, and its tips keep their shading in full sun
           fc += vec3(.030, .022, .018) * smoothstep(.12, .02, lum); // dark coats still have form
         } else { float mot = texture(uStrand, vP * 3.1).b, wart = texture(uStrand, vP * 2.2).r; fc *= mix(.74 + .5 * mot, 1., vMask.r * .85); float sp = smoothstep(.57, .6, mot) * (1. - vMask.r) * (1. - .6 * vMask.a); fc = mix(fc, fc * vec3(.5, .56, .5), sp * .8); fc = mix(fc, fc * 1.35, smoothstep(.5, .56, mot) * (1. - sp) * (1. - vMask.r) * .35); fc = mix(fc, fc * vec3(1.12, 1.05, .8), texture(uStrand, vP * 1.3).a * .7 * (1. - vMask.r)); fc *= .94 + .16 * smoothstep(.5, .9, wart); }
         if (uBrow.z > .01 && vMask.a > .5 && vP.z > 0.) { // two soft strokes over the eyes that come up only with feeling
           float R = uEyeP.w; vec2 q = vec2(abs(vP.x) - uEyeP.x * 1.02, vP.y - uEyeP.y - R * (1.36 + .7 * (uBrow.x + uBrowP.x * sign(vP.x)))); q.y += uBrow.y * q.x + q.x * q.x * 2.6 / R * .3;
-          float s = smoothstep(1.3, .5, length(q / vec2(R * .9, R * .38 * uBrowP.y)) + (st.g - .5) * .75 + (st.b - .5) * .3) * min(1., uBrow.z * 1.45);
+          float s = smoothstep(1.3, .5, length(q / vec2(R * .62, R * .3 * uBrowP.y)) + (st.g - .5) * .2 + (st.b - .5) * .15) * min(1., uBrow.z * 1.45);
           fc = mix(fc, uBrow.w > .5 ? vec3(.8, .72, .6) : dot(fc, vec3(.3, .6, .1)) < .09 ? fc * 2.6 + .06 : fc * mix(vec3(.36, .33, .33), vec3(.42, .27, .19), smoothstep(.12, .45, 1. - fc.b / max(fc.r, .01))), s * .88); }
+        if (vMask.a > .5 && vP.z > 0.) { vec2 bq = (vec2(abs(vP.x), vP.y) - uCheek.xy - vec2(uEyeP.w * .62, -uEyeP.w * .02)) / vec2(uEyeP.w * .95, uEyeP.w * .62); float bl = uBlush * (1. - uSkin) * smoothstep(.02, .16, dot(fc, vec3(.3, .6, .1))) * smoothstep(1.25, .1, length(bq)); fc = mix(fc, vec3(dot(fc, vec3(.3, .6, .1))) * vec3(1.55, .72, .66) + vec3(.1, .012, .02), bl); }
         diffuseColor.rgb = fc;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), uSkin > .5 ? .38 : .3, max(uSkin * .85, uWet * .8));')
       .replace('#include <normal_fragment_maps>', /* glsl */`
@@ -171,7 +173,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
         { float nv = saturate(dot(geoN, normalize(vViewPosition))); float rim = 1.35 * pow(1. - nv, 2.4) * (.35 + .65 * vH);
           float back = pow(saturate(dot(-normalize(vViewPosition), (viewMatrix * vec4(uSunDirW, 0.)).xyz) * .5 + .5), 2.);
           vec3 amb = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.02)); vec3 key = vec3(0.);
-          { float green = .8 * max(0., amb.g - max(amb.r, amb.b)); amb.g -= green; outgoingLight.g -= green * diffuseColor.g; } // light off the grass, but not enough to look like a stain on pale fur
+          { float green = .8 * max(0., amb.g - max(amb.r, amb.b)); amb.g -= green; outgoingLight.g -= green * diffuseColor.g; vec3 am0 = amb; amb = mix(vec3(dot(amb, vec3(.34, .46, .2))) * vec3(1.04, 1., .95), amb, .4); outgoingLight += (amb - am0) * diffuseColor.rgb; } // light off the grass, but not enough to look like a stain on pale fur
           #if NUM_DIR_LIGHTS > 0
             key = directionalLights[0].color;
           #endif
@@ -186,6 +188,6 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur36-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur40-' + shells + locks
   return m
 }
