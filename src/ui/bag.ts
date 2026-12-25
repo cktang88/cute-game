@@ -55,7 +55,8 @@ let shown = ''
 const HOUSE = ['furniture', 'decor']
 function detail(d: ItemDef, n: number) {
   const e = el('aside', 'detail'), stage = el('div', 'plate live'); stage.dataset.cat = d.category
-  const old = document.querySelector<HTMLCanvasElement>('canvas.viewer'); stage.append(shown === d.id && old?.isConnected ? old : show(ctx.items.model(d.id), 258)); shown = d.id
+  // the print first; press it to take the real thing out and turn it
+  const old = document.querySelector<HTMLCanvasElement>('canvas.viewer'); if (shown === d.id && old?.isConnected) stage.append(old); else { hide(); shown = ''; const p = btn(`<img alt="" src="${ctx.items.icon(d.id)}">`, () => { ctx.audio.play('ui-click'); p.replaceWith(show(ctx.items.model(d.id), 258)); shown = d.id }, 'takeout'); p.dataset.f = 'turn'; p.title = 'Take it out and turn it'; p.setAttribute('aria-label', `Turn ${d.name} around`); stage.append(p) }
   e.append(stage, el('div', 'about', `<h3 class="h1">${esc(d.name)}</h3>${latin(d.id) ? `<p class="latin">${latin(d.id)}</p>` : ''}<p class="desc">${esc(d.desc)}</p><div class="row facts"><span class="chip" style="color:var(--r-${RVAR[d.rarity]})">${RAR[d.rarity]}</span>${d.value ? `<span class="chip"><span class="price">${uiIcon('petal')}${d.value}</span></span>` : '<span class="chip">Not for sale</span>'}<span class="chip num">${n} held</span></div>${journal.found(d.id) ? `<p class="soft where">First found<br><b>${journal.found(d.id)}</b></p>` : ''}`))
   const acts = el('div', 'acts'), l = itemActions.filter(a => a.when(d, ctx)); l.sort((a, b) => +(b.main ?? 0) - +(a.main ?? 0))
   l.forEach((a, i) => { const b = btn(`${uiIcon(a.icon ?? 'hand')}${esc(a.label)}`, () => { if (a.run(d.id, ctx) === false) draw(); else ctx.ui.close('bag') }, 'btn' + (i === 0 && a.id !== 'drop' ? ' main' : '')); b.dataset.f = 'a' + a.id; acts.append(b) })
