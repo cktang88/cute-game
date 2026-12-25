@@ -1,15 +1,21 @@
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { pathDist } from '../../world/layout.ts'
-import { type Batch, type P3, Place, mix3, n3, rgb, spline } from '../kit.ts'
+import { Batch, type P3, Place, mix3, n3, rgb, spline } from '../kit.ts'
 import * as A from '../arch.ts'
-import { L } from '../material.ts'
+import { L, poolMat } from '../material.ts'
 import { steams } from '../fx.ts'
+import { removeShrubs } from '../../world/flora/scatter.ts'
 import { tone } from '../sound.ts'
 import { bench } from './home.ts'
 import { found, reward } from '../state.ts'
 export { found, reward }
 
+/** A phrase to be played back. What is right so far stays lit; a repeat of the last note is forgiven; a wrong one lets the light go. */
+export const phrase = (seq: number[]) => ({ n: 0, tap(i: number): 'right' | 'again' | 'wrong' | 'done' {
+  if (this.n && i === seq[this.n - 1]) return 'again'
+  if (i === seq[this.n]) { if (++this.n < seq.length) return 'right'; this.n = 0; return 'done' }
+  this.n = i === seq[0] ? 1 : 0; return this.n ? 'right' : 'wrong' }, lit(i: number) { return seq.indexOf(i) >= 0 && seq.indexOf(i) < this.n } })
 /** Faceted crystal, base at the point, leaning by tilt toward yaw. */
 export function crystal(b: Batch, x: number, y: number, z: number, h: number, r: number, c: string, yaw = 0, tilt = 0, em = .75) {
   b.push(x, y, z, yaw, tilt); b.use('glow', c, { em, v: .12, rough: .12 }); const n = 6, tw = b.r(), off = (b.r() - .5) * r * .7, P = (i: number, Y: number, R: number): P3 => [Math.cos(tw + i / n * 6.2832) * R, Y, Math.sin(tw + i / n * 6.2832) * R]
@@ -24,7 +30,7 @@ export function grotto(ctx: Ctx) {
   const cols = ['#5fe0d6', '#8f7bf0', '#f08ac8', '#7ab8ff']
   for (let ring = 0; ring < 3; ring++) for (let i = 0; i < 17; i++) { const a = (i + ring * .5) / 17 * 6.2832, d = Math.abs(Math.atan2(Math.sin(a - mouth), Math.cos(a - mouth))); if (d < [.42, .36, .3][ring]) continue
     const R = [11, 12.8, 16][ring] + (p.r() - .5) * 1.2, s = [2.5, 3.5, 4.6][ring] * (.85 + p.r() * .35), h = [5.2, 8.2, 8][ring] * (.8 + p.r() * .45) * (d < .75 ? .92 : 1), x = Math.cos(a) * R, z = Math.sin(a) * R; if (pathDist(p.ox + x, p.oz + z) < s * .8 + 2.2) continue
-    const lean = ring === 2 ? 0 : .95 - ring * .3; b.use('stone', ['#5a606c', '#66686c', '#4f5866', '#6e6a68'][Math.floor(p.r() * 4)], { moss: ring ? .5 : .32 }); b.blob(s, h, s * .9, x, G + h * .32 + (p.h(x, z) - G) * .4, z, { d: 9, amp: .2, f: 1.5, cuts: 15, ry: p.r() * 6, fn: v => { const t = Math.max(0, v.y / h); v.x -= Math.cos(a) * lean * t * t * 1.7; v.z -= Math.sin(a) * lean * t * t * 1.7 } }); if (ring < 2) p.solid(x, z, s * .86) }
+    const lean = ring === 2 ? 0 : .95 - ring * .3; b.use('stone', ['#5a606c', '#66686c', '#4f5866', '#6e6a68'][Math.floor(p.r() * 4)], { moss: ring ? .5 : .32 }); b.blob(s, h, s * .9, x, G + h * .32 + (p.h(x, z) - G) * .4, z, { d: 9 - ring, amp: .2, f: 1.5, cuts: 15, ry: p.r() * 6, fn: v => { const t = Math.max(0, v.y / h); v.x -= Math.cos(a) * lean * t * t * 1.7; v.z -= Math.sin(a) * lean * t * t * 1.7 } }); if (ring < 2) p.solid(x, z, s * .86) }
   // the mouth: two leaning slabs and a capstone, wide enough for the path
   b.push(Math.cos(mouth) * 12, G, Math.sin(mouth) * 12, Math.PI / 2 - mouth); for (const s of [-1, 1]) { b.use('stone', '#575d68', { moss: .5 }); b.blob(1.6, 4.6, 1.9, s * 4.4, 2.6, 0, { d: 9, amp: .16, cuts: 14, fn: v => { v.x -= s * Math.max(0, v.y) * .3 } }); p.solid(s * 4.2, 0, 1.35) } for (const s of [-1, 1]) for (const [x, z, k] of [[3.1, 1.9, .8], [4.3, 2.5, .55], [5.6, 2.2, .95], [6.8, 1.6, .6]]) { const q = A.tp(p, s * x, 0, z), y = p.h(q[0], q[2]) - G; if (pathDist(p.ox + q[0], p.oz + q[2]) < 2.3) continue; cluster(p, s * x, y - .08, z, k, s > 0 ? ['#8f7bf0', '#b79cff', '#5fe0d6'] : ['#5fe0d6', '#7ab8ff', '#8f7bf0'], x === 3.1 ? 1.1 : 0) } b.use('stone', '#5f636b', { moss: .8 }); b.blob(5, 1.35, 2.2, 0, 6.9, 0, { d: 10, amp: .16, cuts: 12 })
   for (const s of [-1, 1]) { A.lantern(p, s * 2.35, 4.5, .9, .8, { hang: true }).always = true; A.skirt(p, s * 5, 1.2, 1.9, 13, { fern: .7, flowers: ['#8f7bf0', '#f0e6f2'], size: 1.1, keep: x => Math.abs(x) > 2.6 }); b.use('cloth', '#3a332c'); b.tube([[s * 2.35, 5, .9], [s * 2.35, 6.2, .7]], .015, 4, false) }
@@ -38,9 +44,16 @@ export function grotto(ctx: Ctx) {
   // glow-moss and little mushrooms on the floor
   for (let i = 0; i < 120; i++) { const a = p.r() * 6.283, r = 3 + p.r() * 6, x = Math.cos(a) * r, z = Math.sin(a) * r; if (pathDist(p.ox + x, p.oz + z) < 1.4) continue; if (i % 3) p.l.card(x, G - .03, z, .5 + p.r() * .6, 0, 1, 0, L.fern, mix3([.06, .3, .2], [.2, .55, .3], p.r()), .08, true); else { b.use('glow', cols[i % 4], { em: .5 }); b.blob(.09, .05, .09, x, G + .13, z, { d: 1, amp: 0 }); b.use('plain', '#e0e6dc'); b.cyl(.02, .018, .13, x, G, z, 5, .004) } }
   // five crystals that ring: a keepsake waits for anyone who plays them low to high
-  const notes = [0, 3, 5, 7, 10], order: number[] = []; let done = false
-  notes.forEach((n, i) => { const a = back + 1.05 + i * .3, x = Math.cos(a) * 6.4, z = Math.sin(a) * 6.4, h = 2.1 - i * .3; crystal(b, x, G - .05, z, h, .19, cols[i % 4], a, 0, 1.1); p.lamp(x, G + h * .7, z, cols[i % 4], 1.1, 0, true)
-    p.use(x, G + .6, z, 1.15, 'Tap the crystal', () => { tone(ctx, 330 * Math.pow(2, n / 12), 2.6, .5); order.push(i); if (order.length > 5) order.shift(); if (!done && order.join() === '0,1,2,3,4') { done = true; reward(ctx, 'grotto', 'ks-hum', p.world(x, G + 1, z), 'The chord hangs about for a while, pleased with itself.') } }) })
+  const notes = [0, 3, 5, 7, 10], tune = phrase([0, 1, 2, 3, 4]), sung: { v: number; m: THREE.MeshStandardMaterial; l: { on: number }; c: number[] }[] = []; let play = -1, wait = 0
+  const ring = (i: number, vol: number) => { sung[i].v = 1.5; tone(ctx, 330 * Math.pow(2, notes[i] / 12), 2.6, vol) }
+  notes.forEach((_, i) => { const a = back + 1.05 + i * .3, x = Math.cos(a) * 6.4, z = Math.sin(a) * 6.4, h = 2.1 - i * .3, q = new Batch(880 + i), m = uberClone(); crystal(q, x, G - .05, z, h, .19, cols[i % 4], a, 0, .55); p.attach(q.mesh(m)); const l = p.lamp(x, G + h * .7, z, cols[i % 4], 1.5, 0, true); sung.push({ v: 0, m, l, c: rgb(cols[i % 4]) })
+    p.use(x * .93, G + .6, z * .93, 1.9, 'Tap the crystal', () => { play = -1; ring(i, .6); const k = tune.tap(i)
+      if (k === 'done') { sung.forEach(o => o.v = 3); if (!reward(ctx, 'grotto', 'ks-hum', p.world(x, G + 1, z), 'The chord hangs about for a while, pleased with itself.')) ctx.ui.toast('It remembers you.', { kind: 'info' }) }
+      else if (k === 'wrong') { sung.forEach((o, n) => { if (n !== i) o.v = 0 }); setTimeout(() => tone(ctx, 165, 1.2, .25, 'stone'), 260); ctx.ui.toast('The others go dark. Perhaps from the deepest one up.', { kind: 'info' }) } }, 1) })
+  // the great crystal knows how it goes
+  p.use(Math.cos(back) * 5, G + .8, Math.sin(back) * 5, 1.9, () => play < 0 ? 'Listen to the great crystal' : null, () => { play = 0; wait = .35; tune.n = 0; sung.forEach(o => o.v = 0) })
+  p.movers.push((_, dt) => { if (play >= 0 && (wait -= dt) <= 0) { if (play < 5) { ring(play++, .4); wait = .8 } else play = -1 }
+    sung.forEach((o, i) => { const hold = tune.lit(i) || found.has('grotto') ? .55 : 0; o.v = Math.max(hold, o.v - dt * 1.1); o.m.emissive.setRGB(o.c[0] * o.v * 1.3, o.c[1] * o.v * 1.3, o.c[2] * o.v * 1.3); o.l.on = .25 + o.v }) })
   p.use(0, G + 1, 0, .1, '', () => {}); steams.push([p.ox - 3, G, p.oz - 3, 5, 6])
   p.finish(); return p
 }
@@ -59,9 +72,9 @@ export function stones(ctx: Ctx) {
     b.pop(); p.solid(x, z, .8, G - 1, fallen ? G + 1 : 99); A.skirt(p, x, z, .95, 7, { size: .55, flowers: ['#b8a6e8', '#f0e6f2'] }) }
   // low altar, off the path, with a dish for offerings
   { const x = -3.6, z = -4; b.use('stone', '#9da09a', { moss: .45 }); b.blob(1.25, .42, .85, x, G + .3, z, { d: 6, cuts: 9, amp: .08 }); b.use('stone', '#7f8685', { moss: .2 }); b.lathe([[0, .02], [.26, .02], [.34, .12], [.3, .13], [.22, .06], [0, .06]], x, G + .6, z, 14); p.solid(x, z, .95) }
-  const seq = [2, 0, 4, 1, 5].map(q => q % Math.max(1, k)); let t = 4, at = -1, mine: number[] = []; const near = () => Math.hypot(ctx.player.position.x - p.ox, ctx.player.position.z - p.oz)
-  function strike(i: number, byHand: boolean) { pulses[i].v = 1; tone(ctx, freq[i], 4.5, byHand ? .55 : .22 * Math.max(0, 1 - near() / 45), 'stone'); if (byHand) { t = 9; at = -1; mine.push(i); if (mine.length > 5) mine.shift(); if (mine.join() === seq.join() && !found.has('stones')) { pulses.forEach(q => q.v = 1.6); reward(ctx, 'stones', 'ks-pebble', p.world(-3.6, G + .9, -4), 'All of them at once, and then the wind, sounding surprised.'); ctx.inventory.add('moonstone', 1, p.world(-3.6, G + .9, -4)) } } }
-  p.movers.push((_, dt, d) => { if (d < 60) { t -= dt; if (t <= 0) { at++; if (at >= seq.length) { at = -1; t = 11 } else { strike(seq[at], false); t = 1.15 } } } for (const q of pulses) { q.v = Math.max(0, q.v - dt * .55); (q.mesh.material as THREE.MeshStandardMaterial).emissive.setRGB(.25 * q.v, .95 * q.v, .9 * q.v) } })
+  const seq = [2, 0, 4, 1, 5].map(q => q % Math.max(1, k)); let t = 4, at = -1; const tune = phrase(seq); const near = () => Math.hypot(ctx.player.position.x - p.ox, ctx.player.position.z - p.oz)
+  function strike(i: number, byHand: boolean) { pulses[i].v = 1; tone(ctx, freq[i], 4.5, byHand ? .55 : .22 * Math.max(0, 1 - near() / 45), 'stone'); if (byHand) { t = 14; at = -1; const k = tune.tap(i); if (k === 'wrong') { pulses.forEach((q, n) => { if (n !== i) q.v = 0 }); setTimeout(() => tone(ctx, 73, 2, .3, 'stone'), 350) } if (k === 'done' && !found.has('stones')) { pulses.forEach(q => q.v = 1.6); reward(ctx, 'stones', 'ks-pebble', p.world(-3.6, G + .9, -4), 'All of them at once, and then the wind, sounding surprised.'); ctx.inventory.add('moonstone', 1, p.world(-3.6, G + .9, -4)) } } }
+  p.movers.push((_, dt, d) => { if (d < 60) { t -= dt; if (t <= 0) { at++; if (at >= seq.length) { at = -1; t = 11 } else { if (!at) tune.n = 0; strike(seq[at], false); t = 1.15 } } } for (let i = 0; i < pulses.length; i++) { const q = pulses[i]; q.v = Math.max(tune.lit(i) ? .5 : 0, q.v - dt * .55); (q.mesh.material as THREE.MeshStandardMaterial).emissive.setRGB(.25 * q.v, .95 * q.v, .9 * q.v) } })
   for (let i = 0; i < 60; i++) { const a = p.r() * 6.283, r = 10 + p.r() * 7, x = Math.cos(a) * r, z = Math.sin(a) * r; if (pathDist(p.ox + x, p.oz + z) < 2) continue; if (i % 5 === 0) A.rock(p, x, z, .35 + p.r() * .5, { moss: .5 }); else p.l.card(x, p.h(x, z) - .04, z, .7 + p.r() * .5, 0, 1, 0, i % 3 ? L.grass : L.lavender, i % 3 ? [.2, .34, .08] : [.62, .5, .85], .2, true) }
   p.finish(); return p
 }
@@ -100,13 +113,25 @@ export function aqueduct(ctx: Ctx) {
   // the fountain and its three sluice wheels
   const fx = 6.2, fz = 7.2, fy = p.h(fx, fz); b.push(fx, fy, fz); for (let q = 0; q < 2; q++) for (let k = 0; k < 14; k++) { const a = (k + q * .5) / 14 * 6.2832; b.use('stone', cols[(k + q) % 6], { moss: .4 }); b.push(0, .14 + q * .3, 0, -a); b.box(.36, .29, .94, 2.05, 0, 0, 0, 0, 0, .045, .014); b.pop() } b.use('stone', '#b9aa88', { moss: .3 }); b.lathe([[0, 0], [1.95, 0], [1.95, .1], [0, .1]], 0, 0, 0, 24); b.lathe([[.42, 0], [.32, .3], [.2, .9], [.22, 1.2], [.9, 1.45], [1, 1.62], [.92, 1.64], [.6, 1.5], [.16, 1.5], [.13, 2], [.4, 2.16], [.44, 2.28], [.1, 2.24], [0, 2.4]], 0, 0, 0, 20, .02); b.pop(); p.solid(fx, fz, 2.25)
   const water = new Place(ctx, 'fountainwater', p.ox, p.oz, 1, 200), ww = water.w; pool(water, fx, fy + .48, fz, 1.9, '#4fb0b4', .35, 0); pool(water, fx, fy + 1.6, fz, .9, '#6cc4c4', .5, 0); ww.push(fx, fy, fz); for (const [r0, y0, r1, y1] of [[.95, 1.62, 1.35, .5], [.42, 2.27, .7, 1.62]]) for (let i = 0; i < 26; i++) { const a = i / 26 * 6.2832, a2 = (i + 1) / 26 * 6.2832, P = (q: number, t: number): P3 => { const R = r0 + (r1 - r0) * Math.sqrt(t); return [Math.cos(q) * R, y0 + (y1 - y0) * t, Math.sin(q) * R] }; for (let j = 0; j < 4; j++) { const t = j / 4, t2 = t + .25; ww.fl = [1, .25 * t2]; const k = ww.pos.length / 3; for (const [q, u] of [[a, t], [a2, t], [a2, t2], [a, t2]] as const) { const v = P(q, u); ww.vert(v[0], v[1], v[2], Math.cos(q), .2, Math.sin(q), q * r0, v[1]) } ww.idx.push(k, k + 1, k + 2, k, k + 2, k + 3) } } ww.pop(); water.finish(); water.group.visible = false; water.far = 0
-  const gates = [0, 1, 1], want = [1, 0, 1], wheels: THREE.Group[] = []; const name = ['left', 'middle', 'right']
-  gates.forEach((_, i) => { const x = fx - 5.2 + i * 1.5, z = fz + 2.6 - i * .75, y = p.h(x, z); b.push(x, y, z, .55); b.use('stone', '#b9aa88', { moss: .4 }); b.box(.75, 1.05, .6, 0, .42, 0, 0, 0, 0, .06, .02); b.use('plain', '#5a5040'); for (let k = 0; k <= i; k++) b.box(.05, .2, .02, -.12 + k * .12, .38, .305); b.pop(); p.solid(x, z, .5)
-    const q = new Place(ctx, 'wheel', 0, 0, 2); places_pop(); q.b.use('metal', '#a85a3a', { moss: .02 }); q.b.tube(Array.from({ length: 19 }, (_, k) => [Math.cos(k / 18 * 6.2832) * .34, 0, Math.sin(k / 18 * 6.2832) * .34] as P3), .035, 6, false); for (let k = 0; k < 4; k++) { q.b.beam([0, 0, 0], [Math.cos(k * 1.571) * .34, 0, Math.sin(k * 1.571) * .34], .04, .04); } q.b.cyl(.05, .05, .5, 0, -.42, 0, 8); q.b.ball(.05, .34, .07, 0, 1.4, 1); const g = new THREE.Group(); g.add(q.b.mesh(uber)); g.position.set(x, y + 1.35, z); p.attach(g, true); wheels.push(g)
-    p.use(x, y + 1, z, 1.35, () => found.has('fountain') ? null : `Turn the ${name[i]} sluice`, () => { gates[i] ^= 1; ctx.audio.play('ui-click', { pitch: .5 }); tone(ctx, 90 + i * 20, .8, .25, 'stone'); const good = gates.every((v, k) => v === want[k]); if (good) { water.far = 200; reward(ctx, 'fountain', 'ks-spout', p.world(fx, fy + 2, fz), 'Something gurgles, coughs up a leaf, and remembers how.') } else ctx.ui.toast(['Water rattles past underfoot and keeps going.', 'A dribble, then second thoughts.', 'The pipe sighs. Close.'][gates.reduce((n, v, k) => n + (v === want[k] ? 1 : 0), 0)], { kind: 'info' }) }) })
+  // each a tall painted gate in a frame: up, and water leaps out into its trough; down, and it is shut and dry. Readable from the path.
+  const want = [1, 0, 1], gates = [0, 1, 1], name = ['left', 'middle', 'right'], SY = .4636, lifts: { gate: THREE.Group; wheel: THREE.Group; jet: THREE.Mesh; y: number; k: number }[] = []
+  gates.forEach((_, i) => { const x = fx - 5.6 + i * 1.62, z = fz + 2.8 - i * .81, y = p.h(x, z); b.push(x, y, z, SY)
+    for (const e of [-1, 1]) for (let k = 0; k < 4; k++) { b.use('stone', cols[(i * 3 + k + (e > 0 ? 1 : 0)) % 6], { moss: .28 }); b.box(.3 - k * .012, .31, .66, e * .52, -.05 + k * .3, 0, (b.r() - .5) * .08, 0, 0, .05, .02) }
+    b.use('stone', '#a89a7c', { moss: .4 }); b.box(1.3, 1.1, .22, 0, .42, -.4, 0, 0, 0, .05, .02); b.box(.8, .3, .6, 0, .05, 0, 0, 0, 0, .03, .01); b.use('plain', '#2b2f2c', { v: 0 }); b.box(.74, .72, .02, 0, .58, -.27)
+    for (const e of [-1, 1]) { b.use('wood', '#6b503a', { moss: .12 }); b.box(.13, 1.75, .16, e * .47, 1.75, .06, 0, 0, 0, .015) } b.box(1.3, .16, .24, 0, 2.62, .06, 0, 0, 0, .02); b.use('plain', '#f1e6cc', { rough: .6 }); for (let k = 0; k <= i; k++) b.box(.05, .24, .02, -.52 - i * .045 + k * .09, .72, .345)
+    b.use('stone', '#b9aa88', { moss: .35 }); b.box(1.02, .8, 1.36, 0, -.31, 1.02, 0, 0, 0, .03, .01); for (const e of [-1, 1]) b.box(.16, .3, 1.36, e * .47, .1, 1, 0, 0, 0, .04, .015); b.box(1.1, .3, .16, 0, .1, 1.68, 0, 0, 0, .04, .015)
+    const g = new Batch(1040 + i); g.use('wood', '#c4472f', { v: .05, rough: .5 }); for (let k = 0; k < 4; k++) g.box(.195, .84, .07, -.3 + k * .2, .42, 0, 0, 0, 0, .012); g.use('plain', '#f1e6cc', { rough: .55 }); g.box(.8, .12, .09, 0, .16, 0, 0, 0, 0, .012); g.box(.8, .12, .09, 0, .68, 0, 0, 0, 0, .012); g.use('metal', '#34363c'); g.beam([0, .8, 0], [0, 1.75, 0], .05, .05)
+    const h = new Batch(1050 + i); h.use('metal', '#a85a3a'); h.tube(Array.from({ length: 25 }, (_, k) => [Math.cos(k / 24 * 6.2832) * .27, Math.sin(k / 24 * 6.2832) * .27, 0] as P3), .032, 6, false); for (let k = 0; k < 2; k++) h.beam([Math.cos(k * 1.571) * .27, Math.sin(k * 1.571) * .27, 0], [-Math.cos(k * 1.571) * .27, -Math.sin(k * 1.571) * .27, 0], .035, .035); h.use('wood', '#f1e6cc'); h.cyl(.03, .03, .13, .27, 0, .02, 8)
+    const j = new Batch(1060 + i); j.water = true; j.use('plain', '#8fd0d4', { v: 0 }); const n = 12; for (let k = 0; k <= n; k++) for (let c = 0; c <= 4; c++) { const t = k / n, u = c / 2 - 1; j.fl = [1, .25 + .7 * t * t]; j.vert(u * (.35 + .06 * t), .52 + .03 * (1 - u * u) - t * t * .36, -.2 + t * 1.15, 0, 1, .4, u * .4, t * 1.3) } for (let k = 0; k < n; k++) for (let c = 0; c < 4; c++) { const a = k * 5 + c; j.idx.push(a, a + 5, a + 1, a + 1, a + 5, a + 6) } j.fl = [0, .8]; j.quad([-.39, .19, 1.6], [.39, .19, 1.6], [.39, .19, .4], [-.39, .19, .4])
+    const at = (m: THREE.Mesh, X: number, Y: number, Z: number) => { const q = new THREE.Group(), v = A.tp(p, X, Y, Z); q.add(m); q.position.set(v[0], v[1], v[2]); q.rotation.order = 'YXZ'; q.rotation.y = SY; p.attach(q); return q }
+    const gate = at(g.mesh(uber), 0, .2, .08), wheel = at(h.mesh(uber), .72, 1.05, .4), jm = j.mesh(poolMat, false); at(jm, 0, 0, 0); lifts.push({ gate, wheel, jet: jm, y: gate.position.y, k: gates[i] }); b.use('metal', '#34363c'); b.beam([.72, 1.05, .1], [.72, 1.05, .4], .05, .05)
+    b.pop(); p.solid(x, z, .62)
+    p.use(x + Math.sin(SY) * .5, y + 1, z + Math.cos(SY) * .5, 1.5, () => found.has('fountain') ? null : `${gates[i] ? 'Lower' : 'Raise'} the ${name[i]} sluice gate`, () => { gates[i] ^= 1; ctx.audio.play('ui-click', { pitch: .5 }); if (gates[i]) ctx.audio.play('water'); tone(ctx, 90 + i * 20, .8, .25, 'stone'); const good = gates.every((v, k) => v === want[k]); if (good) { water.far = 200; reward(ctx, 'fountain', 'ks-spout', p.world(fx, fy + 2, fz), 'Something gurgles, coughs up a leaf, and remembers how.') } else ctx.ui.toast(gates[i] ? `The ${name[i]} gate goes up and the water comes through.` : `The ${name[i]} gate drops. The water stops.`, { kind: 'info' }) }) })
+  removeShrubs(p.ox + fx - 1, p.oz + fz + 4, 7); removeShrubs(p.ox + fx + 1, p.oz + fz + 11, 5.5)
   // the clue, scratched where you would sit to have lunch
   b.push(fx + 1.6, p.h(fx + 1.6, fz + 4.6), fz + 4.6, Math.PI - .2); bench(p, '#8a8468'); b.pop(); p.use(fx + 1.6, fy + .6, fz + 4.6, 1.9, 'Read the scratches on the bench', () => ctx.ui.toast('"Outer two open, middle one shut. HOW is this hard. - T."', { kind: 'info' })); p.seat(fx + 1.6, fy + .5, fz + 4.6, Math.PI - .2)
-  p.movers.push((c, dt) => { wheels.forEach((g, i) => { const w = gates[i] * 2.4; g.rotation.y += (w - g.rotation.y) * Math.min(1, dt * 6) }); if (found.has('fountain') && !water.far) water.far = 200; void c })
+  p.movers.push((_, dt) => { if (found.has('fountain')) { want.forEach((v, i) => gates[i] = v); if (!water.far) water.far = 200 }
+    lifts.forEach((g, i) => { g.k += (gates[i] - g.k) * Math.min(1, dt * 3); g.gate.position.y = g.y + g.k * .98; g.wheel.rotation.z = g.k * 5; g.jet.visible = g.k > .3; g.jet.scale.set(1, 1, Math.min(1, g.k * 1.05)) }) })
   for (const [x, z] of [[-5.6, -1.4], [3.6, -5.2]] as const) if (pathDist(p.ox + x, p.oz + z) > 1.9) A.lampPost(p, x, p.h(x, z), z, 2.9)
   A.skirt(p, fx, fz, 2.9, 26, { flowers: ['#f0e6f2', '#d86aa0', '#7a63c8'], size: .6 })
   p.finish(); return p
