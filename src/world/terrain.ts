@@ -120,10 +120,10 @@ vec3 terrainAlbedo(){
     { float t1, t2; vec3 w = vW * BSC + (tF(p * .4 * BSC) - .5) * 1.2; vec4 A = planes(w * vec3(.62, .40, .62), t1), B = planes(w * vec3(2.1, 1.3, 2.1) + 7., t2); rn = normalize(rn + (A.xyz * vec3(1., .8, 1.) * FACET + B.xyz * .30 * mid)); rc *= mix(1., .80 + .40 * t1, FACET * 1.6) * (.88 + .24 * t2) * mix(1., .62 + .38 * smoothstep(0., .07, A.w), .8) * mix(1., .75 + .25 * smoothstep(0., .08, B.w), mid); }
     #endif
     #ifndef BACKDROP
-    { vec2 fq = p - vec2(133.2, -125.4); float fs = abs(dot(fq, vec2(.944, .33))), fo = dot(fq, vec2(-.33, .944)), soak = (1. - smoothstep(7., 19., fs + (m2 - .5) * 8.)) * smoothstep(-2., 0., fo) * smoothstep(16., 9., fo) * smoothstep(31., 27., vW.y);
+    { vec2 fq = p - vec2(133.2, -125.4); float fs = abs(dot(fq, vec2(.944, .33))), fo = dot(fq, vec2(-.33, .944)), soak = (1. - smoothstep(6., 17., fs + (m2 - .5) * 8. + (tN(vec2(p.x * .4 + p.y * .3, vW.y * .08)) - .5) * 9.)) * smoothstep(-2., 0., fo) * smoothstep(26., 17., fo) * smoothstep(33., 29., vW.y + (m2 - .5) * 3.);
       // Silver Thread's gorge: spray keeps the rock dark and shining beside the water, drying outward and upward in ragged tongues
       float gr = dot(p, vec2(-0.96126, -0.27564)), gq = (244.5 - gr) / 55.5, gt = abs(dot(p, vec2(0.27564, -0.96126)) - sin(gq * 5.2) * 2.4 - sin(gq * 13.) * .7); soak = max(soak, (1. - smoothstep(2.5, 9.5, gt + (m2 - .5) * 6. + (tN(vec2(p.x * .5 + p.y * .4, vW.y * .09)) - .5) * 5.)) * smoothstep(192., 199., gr) * smoothstep(236., 226., gr));
-      rc *= mix(vec3(1.), vec3(.40, .46, .47), soak); tRough = mix(tRough, .45, soak); }
+      rc *= mix(vec3(1.), vec3(.36, .43, .44), soak); rc = mix(rc, rc * vec3(.62, 1.12, .60), soak * smoothstep(.52, .72, tN(vec2(p.x * .7 + p.y * .5, vW.y * .16 + 9.))) * .7); tRough = mix(tRough, .36, soak); }
     #endif
     up = smoothstep(.34, .72, N.y + (r.z - .5) * .4 + (m2 - .5) * .7) * (1. - smoothstep(40., 60., vW.y)) ; float moss = up * .85 + smoothstep(.55, .8, m1) * .25 * (1. - r.z) * smoothstep(.15, .45, N.y);
     rc = mix(rc, mix(vec3(.075, .13, .035), vec3(.21, .27, .07), r.z), clamp(moss, 0., .9) * mix(1., smoothstep(.08, .34, r.z), mid));
