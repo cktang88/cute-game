@@ -23,6 +23,7 @@ import { did, h, now, person, rich, S, warm } from './state.ts'
 import { orders, reward, specials, speak, talking, wearIt } from './talk.ts'
 import { STALL } from './trade.ts'
 import { valley } from '../core/valley.ts'
+import { journal } from '../ui/journal.ts'
 import { uiIcon } from '../ui/icons.ts'
 import { style } from './jewelry/bench.ts'
 import { worksWish } from './works.ts'
@@ -112,6 +113,19 @@ function entries(c: Ctx): Entry[] {
     { who: 'nettle', what: 'A ring, in jade. For nobody, she says. She said it three times.', by: 'Paid, in buttons.', margin: '*The green stone is in the hill, behind the big crystal. It will not come out for being hit. I sang it the notes, small voice last, and it more or less handed me one.*', done: has('ring'), wet: !dry, needs: [['Jade', () => inv.count('jade') > 0 || piece((_, id) => isRing(id))], ['Made at the bench: a ring, any metal', () => piece((_, id) => isRing(id))]] },
     { who: 'isolde', what: 'A circlet, with something white in it, for the Long Evening. *She is not to be told.*', by: 'Everybody has paid something.', margin: '*Lavender comes up white sometimes, if it is next to daisies. Not every time. I have tried asking.*', done: has('circlet'), wet: !dry, needs: [['White lavender', () => inv.count('lavender-white') > 0 || piece((_, id) => forIsolde(id))], ['Made at the bench: a circlet, with the lavender woven round it', () => piece((_, id) => forIsolde(id))]] },
   ]
+}
+/** The same book for the journal's page, which ui draws. The two wet pages stay shut until they are dry, so nothing in them is given away. */
+function ledger(c: Ctx): registry.OrderBook | null {
+  if (!T_().done.includes('tin') && !c.inventory.count('keepsake_book')) return null
+  const inv = c.inventory, list = entries(c), P: { need: [string, string][]; ok: (id: string) => boolean; note: string }[] = [
+    { need: [['moonstone', 'Moonstone'], ['silver', 'Silver']], ok: id => fits(decode(id)), note: 'This would do. He is on the pier from about eight.' },
+    { need: [['jade', 'Jade']], ok: isRing, note: 'This is the size he drew. I might ask Nettle whose it is.' },
+    { need: [['lavender-white', 'White lavender']], ok: forIsolde, note: T_().done.includes('circlet') ? 'It is made, and somebody is minding it.' : 'This is it. Somebody ought to see it before she does.' }]
+  return { stuck: list.some(e => e.wet && !e.done), orders: list.flatMap((e, i) => {
+    if (e.wet && !e.done) return []; const p = P[i], made = inv.all().find(q => p.ok(q.id))?.id, gave = e.done ? PEOPLE.flatMap(q => person(q.id).gifts).find(p.ok) : undefined, sung = i === 1 && inv.count('jade') > 0
+    return [{ who: PEOPLE.find(q => q.id === e.who)!.name, what: e.what, paid: e.by, margin: sung ? undefined : e.margin, needs: p.need.map(([item, name]) => ({ item, name, have: inv.count(item) })), made: made && !e.done ? { item: made, note: p.note } : undefined, done: e.done, gave }] }),
+    past: ['Bettony. Thimble, larger than the last one. *Done.*', 'Wick. The same clasp, but safer. *Done.* Again. *Done.* Again. *Done.*', 'Fennimore. Gold ring, to look inherited. *Done. Not paid. He knows.*', 'Sable. Nothing. She came in to say what time it was.'],
+    sig: 'Inside the back cover: *The wheel. One bearing, aquamarine, round. Out on Thursday, for the squeak. Back in on Friday. Tell somebody.*' }
 }
 let styled = false
 const CSS = `.shop-book { display: grid; gap: 14px; max-width: 620px } .shop-book .order { position: relative; display: grid; gap: 6px; padding: 14px 18px 14px 64px; background: var(--paper); border-radius: 10px }
@@ -252,7 +266,8 @@ export function setupAnsel(c: Ctx) {
   onPhrase(p => sung(c, new THREE.Vector3(p.x, p.y, p.z)))
   use.onKettle(() => whistle(c))
   c.events.on('house:expand', d => { if (step() === 'tin' && room(d.room as RoomId).cost > 0) T_().tin = d.room })
-  registry.registerItemAction({ id: 'read-orders', label: 'Read', icon: 'journal', main: true, when: d => d.id === 'keepsake_book', run: () => { c.ui.close(); setTimeout(() => openBook(c), 60) } })
+  registry.registerOrders(() => ledger(c))
+  registry.registerItemAction({ id: 'read-orders', label: 'Read', icon: 'journal', main: true, when: d => d.id === 'keepsake_book', run: () => { c.ui.close(); setTimeout(() => ledger(c) ? journal.open('orders') : openBook(c), 60) } })
   specials.push((ctx, b) => b.v.id === 'dorrit' && post(ctx) ? deliver(ctx, b) : null)
   specials.push((ctx, b) => b.v.id === 'bettony' && step() === 'paper' && (told('paper') || now(ctx) - T_().since > 1 / 24) && !told('bettony') && person('bettony').met ? async () => {
     tell('bettony'); tell('paper'); hush('bettony'); await speak(ctx, b, ['There\'s a bit of paper on that board with your house on it, pet. Under the others.', 'It\'s been there since the spring. Did anybody take it down? They did not. Did anybody read it? I couldn\'t say, pet.', 'It\'s his writing.'])
@@ -264,4 +279,4 @@ export function setupAnsel(c: Ctx) {
   orders.push((ctx, b) => b.v.id !== 'isolde' && ready(ctx) === 'circlet' ? { label: 'What do you think? It\'s for Isolde.', fits: forIsolde, take: id => minded(ctx, b, id) } : null)
   orders.push((ctx, b) => b.v.id === 'osric' && ready(ctx) === 'osric' ? { label: 'This was on order, I think.', fits: id => fits(decode(id)), take: id => hand(ctx, b, id) } : null)
 }
-export const anselTest = { openBook, where, sung, evening: eveningTest, step, ready, wish, done, lift, whistle, welcome, lit, under, post, corner, state: () => ({ guest: !!guest, knock: !!knock, tin: tin && tin.g.position.toArray() }) }
+export const anselTest = { openBook, ledger, where, sung, evening: eveningTest, step, ready, wish, done, lift, whistle, welcome, lit, under, post, corner, state: () => ({ guest: !!guest, knock: !!knock, tin: tin && tin.g.position.toArray() }) }
