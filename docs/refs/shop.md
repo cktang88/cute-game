@@ -17,6 +17,7 @@ Sheets made with `node tools/refs.mjs`: Moonlighter 2, Potionomics, Winkeltje, T
 - So: no meters. The word beside the slider is about people, the reaction happens at the counter, a haggle is one line and one key, and doing nothing is a fine answer.
 
 ## How they talk
+- Real lines read beside ours: [Frog and Toad, Cookies](https://www.thedartmouth.com/article/2000/09/the-annotated-cookies-by-arnold-lobel), [Too-ticky in Moominland Midwinter](https://www.themarginalian.org/2014/09/29/too-ticky-quotes-tove-jansson/), [Mae and Bea in Night in the Woods](https://unwinnable.com/?p=68098), [A Short Hike](https://kotaku.com/the-bittersweet-journey-of-a-short-hike-1841525700). They are plain, want something, and stop.
 - [Hardcore Gaming 101 on Night in the Woods](https://www.hardcoregaming101.net/night-in-the-woods/), [Inside the thoughtful design of Spiritfarer](https://www.gamedeveloper.com/disciplines/inside-the-thoughtful-design-of-thunder-lotus-i-spiritfarer-i-), [Animal Crossing villagers](https://quirkos.com/blog/post/the-animal-crossing-villagers-have-some-self-esteem-issues-and-heres-why), [Frog and Toad](https://slate.com/culture/2020/07/frog-and-toad-anniversary-arnold-lobel.html), [Sad, strange brilliance: Tove Jansson](https://themillions.com/2014/06/sad-strange-brilliance-on-tove-jansson-and-moomin.html).
 1. Short lines. The joke is in what the speaker does not notice they have said.
 2. Every person holds a contradiction and is not told off for it.
