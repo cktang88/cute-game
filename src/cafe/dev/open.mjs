@@ -7,7 +7,7 @@ const prompt = re => P.evaluate(src => { const re = new RegExp(src), i = [...__g
 const click = t => P.evaluate(t => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.startsWith(t)); if (!b) throw new Error('no button ' + t + ': ' + [...document.querySelectorAll('button')].map(b => b.textContent).join('|')); b.click() }, t)
 await P.evaluate(() => { const c = __game.ctx; c.inventory.petals = 200; c.clock.hour = 10; c.player.teleport(93.35, 118.6, 0) }); await sim(1); await shot('a-door')
 console.log(await prompt('notice on the door')); await sim(0.4); await shot('b-notice'); await click('Take it on'); await sim(3); await shot('c-leased'); await sim(4)
-console.log(await prompt('behind the counter')); await click('Turn the sign to open'); await sim(0.4); await shot('d-back'); await P.evaluate(() => __game.ctx.ui.close('tearoom'))
+console.log(await prompt('behind the counter')); await click('Turn it to open'); await sim(0.4); await shot('d-back'); await P.evaluate(() => __game.ctx.ui.close('tearoom'))
 for (const w of who) {
   await P.evaluate(w => { __cafe.welcome(__game.ctx, w, true); __game.ctx.player.teleport(91.4, 113.4, 0) }, w); for (let i = 0; i < 40; i++) { await sim(1); if (await P.evaluate(w => __cafe.guests().find(g => g.b.v.id === w)?.phase === 'wait', w)) break } await sim(1.2); await shot('e-' + w)
   const said = await P.evaluate(async w => { const g = __cafe.guests().find(g => g.b.v.id === w); const p = g.it.prompt(); g.it.interact(); return p + ' | ' + g.t.toFixed(1) }, w); console.log(said)

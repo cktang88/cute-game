@@ -15,7 +15,9 @@ export class Tea {
     const most = L(1.15, 0.22, this.thick), f = this.foam, l = Math.max(1e-4, Math.hypot(bx - ax, by - ay)); for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) { const x = (i - 31.5) / 31, y = (j - 31.5) / 31, u = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (l * l))), d = Math.hypot(x - ax - (bx - ax) * u, y - ay - (by - ay) * u); if (d < 0.75) { const k = j * F + i; f[k] += Math.max(0, most - f[k]) * Math.exp(-((d / 0.34) ** 2)) * e * dt * 1.7 } }
     this.spread(dt * (2 + v * 1.6)); const c = this.cover; this.coarse += dt * (S(c, 0.2, 0.5) * -0.24 * e * this.coarse - 0.02 * this.coarse)
   }
-  private spread(k: number) { const f = this.foam, a = Math.min(0.2, k); for (let j = 1; j < F - 1; j++) for (let i = 1; i < F - 1; i++) { const q = j * F + i; if (Math.hypot(i - 31.5, j - 31.5) > 31) continue; f[q] += (f[q - 1] + f[q + 1] + f[q - F] + f[q + F] - 4 * f[q]) * a * 0.5 } }
+  private spread(k: number) { const f = this.foam, a = Math.min(0.2, k); for (let j = 1; j < F - 1; j++) for (let i = 1; i < F - 1; i++) { const q = j * F + i; if (Math.hypot(i - 31.5, j - 31.5) > 31) continue; const at = (x: number, y: number) => Math.hypot(x - 31.5, y - 31.5) > 31 ? f[q] : f[y * F + x]; /* the wall gives nothing and takes nothing */ f[q] += (at(i - 1, j) + at(i + 1, j) + at(i, j - 1) + at(i, j + 1) - 4 * f[q]) * a * 0.5 } }
+  /** Left alone, the foam closes over whatever the whisk missed. */
+  rest(dt: number) { for (let i = 0; i < 3; i++) this.spread(Math.min(0.2, dt * 9)) }
 }
 /** What is in the bowl, in words. */
 export function teaOf(t: Tea): [string, string] {

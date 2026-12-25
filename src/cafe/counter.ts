@@ -5,7 +5,7 @@ import { Bowl } from './bowl/scene.ts'
 import { h } from './state.ts'
 /** One panel, one canvas, one line of words. A drink is a list of steps that take turns with it. */
 const CSS = `.cf{position:relative;height:min(660px,100%);min-height:430px;border-radius:var(--radius);overflow:hidden;background:#1c120c}.cf-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:opacity .6s}.cf.hold .cf-canvas{cursor:none}.cf.wait .cf-canvas{opacity:0}
-.cf-say{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:14px;padding:60px 22px 18px;color:#f6ecdc;background:linear-gradient(#1c120c00,#1c120cd9);pointer-events:none;font-size:var(--t-l);line-height:1.25}.cf-say .words{flex:1;max-width:34em}.cf-say .h1{color:#fff6e6;font-size:26px;margin-bottom:3px}.cf-say button,.cf-top>*,.cf-side{pointer-events:auto}.cf-say .btn:not(.main){color:var(--ink)}.cf-btns{margin-left:auto;display:flex;gap:10px;align-items:center}
+.cf-say{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:14px;padding:60px 22px 18px;color:#f6ecdc;text-shadow:0 1px 5px #1c120ccc;background:linear-gradient(#1c120c00,#1c120c9c);pointer-events:none;font-size:var(--t-l);line-height:1.25}.cf-say .words{flex:1;max-width:34em}.cf-say .h1{color:#fff6e6;font-size:26px;margin-bottom:3px}.cf-say button,.cf-top>*,.cf-side{pointer-events:auto}.cf-say .btn:not(.main){color:var(--ink)}.cf-btns{margin-left:auto;display:flex;gap:10px;align-items:center}
 .cf-top{position:absolute;top:14px;right:14px;display:flex;gap:8px}.cf-side{position:absolute;left:16px;top:16px;width:236px;padding:14px 16px 15px;border-radius:var(--radius);background:var(--panel);color:var(--ink);display:flex;flex-direction:column;gap:8px}.cf-side label{display:flex;justify-content:space-between;font-weight:700}.cf-side label span{font-weight:500;color:var(--ink-soft)}.cf-side input{width:100%}
 .cf{outline:none}.cf-slip{position:absolute;right:18px;top:62px;rotate:.8deg;max-width:min(270px,34%);padding:14px 20px 12px;background:#f6ecd6;color:#33271d;font-size:var(--t-m,17px);line-height:1.25;box-shadow:0 8px 20px -8px #0009;pointer-events:none;text-wrap:balance}.cf-slip b{display:block}
 .cf-lift{display:none}@media (pointer:coarse){.cf-lift{display:block}}@media (max-width:640px){.cf-side{width:176px;padding:10px 12px}}`
@@ -22,7 +22,12 @@ export interface Counter {
   /** every step makes itself, one after the other */ all: boolean; /** what was asked for, if it was for somebody */ readonly want: Want | null; run<T>(s: (c: Counter) => Step<T>): Promise<T>; close(): void; readonly closed: boolean
 }
 export let counterTest: (Counter & { /** simulate without drawing */ blind: boolean }) | null = null
-const getCup = (ctx: Ctx) => stage ??= new CupStage(ctx.quality === 'high' ? 1024 : ctx.quality === 'medium' ? 768 : 512)
+export function getCup(ctx: Ctx): CupStage
+export function getCup(ctx: Ctx, make: boolean): CupStage | null
+/** The one cup there is a renderer for; `make` false only looks whether it has been taken out yet. */
+export function getCup(ctx: Ctx, make = true) { if (!stage && !make) return null; return stage ??= new CupStage(ctx.quality === 'high' ? 1024 : ctx.quality === 'medium' ? 768 : 512) }
+/** nobody is at the counter */
+export const idle = () => !frame
 /** Lays out the counter. `gone` is called when it is put away, however that happens. */
 export function openCounter(ctx: Ctx, title: string, gone: () => void, want: Want | null = null): Counter {
   if (!styled) { const s = h('style'); s.textContent = CSS; document.head.append(s); styled = true }

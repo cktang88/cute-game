@@ -8,16 +8,17 @@ import { steamTest } from './bar/steam.ts'
 import { whiskTest } from './bowl/whisk.ts'
 import { openCoffee, openMatcha, openMilk, openPour } from './drink.ts'
 import { cafeGuests, fill, hand, lease, openBack, restoreTearoom, setupTearoom, tearoomTick, welcome } from './tearoom.ts'
+import { atWork, newHelp, share } from './help.ts'
 import { C, initCafe } from './state.ts'
 export { openCoffee, openMatcha, openPour }
-export const cafeTest = { C, openPour, openCoffee, openMilk, openMatcha, openBack, lease, welcome, hand, fill, guests: cafeGuests, get whisk() { return whiskTest }, get steam() { return steamTest }, get counter() { return counterTest }, get pour() { return pourTest }, get pull() { return pullTest } }
+export const cafeTest = { C, openPour, openCoffee, openMilk, openMatcha, openBack, lease, welcome, hand, fill, guests: cafeGuests, atWork, share, get whisk() { return whiskTest }, get steam() { return steamTest }, get counter() { return counterTest }, get pour() { return pourTest }, get pull() { return pullTest } }
 export const cafeSystems: System[] = [{
   name: 'cafe',
   setup(ctx) {
     initCafe(ctx, restoreTearoom); setupTearoom(ctx); (window as unknown as { __cafe?: unknown }).__cafe = cafeTest
     dev({ group: 'Cafe', label: 'The tearoom', find: 'lease open customers guests sign tins pantry money busy', state: () => C.leased ? `${C.open ? 'Open' : 'Closed'}, ${C.served} served` : 'To let', actions: {
-      'Open now': c => { lease(c); C.open = true; const d = tearoom.terrace; if (c.space.id === 'world') c.player.teleport(d.x + 1.5, d.z - 3, Math.PI) }, 'A guest': c => { lease(c, false); C.open = true; welcome(c, undefined, true) }, 'Busy morning': c => { lease(c, false); C.open = true; for (let i = 0; i < 5; i++) welcome(c, undefined, true) }, 'Fill the tins': () => { C.beans = C.tea = C.milk = 40 },
-      Reset: () => { Object.assign(C, { leased: false, open: false, beans: 0, tea: 0, milk: 0, served: 0, taken: 0, guests: {} }); tearoom.setOpen(false) } } },
+      'Open now': c => { lease(c); C.open = true; const d = tearoom.terrace; if (c.space.id === 'world') c.player.teleport(d.x + 1.5, d.z - 3, Math.PI) }, 'A guest': c => { lease(c, false); C.open = true; welcome(c, undefined, true) }, 'Busy morning': c => { lease(c, false); C.open = true; for (let i = 0; i < 5; i++) welcome(c, undefined, true) }, 'Help: Bettony': c => { lease(c, false); C.help = newHelp('bettony', 0); C.open = true }, 'Help: Wick': c => { lease(c, false); C.help = newHelp('wick', 0); C.open = true }, 'Help: Osric': c => { lease(c, false); C.help = newHelp('osric', 0); C.open = true }, 'Help: Barnaby': c => { lease(c, false); C.help = newHelp('barnaby', 0); C.open = true }, 'Nobody helps': () => { C.help = null }, 'Fill the tins': () => { C.beans = C.tea = C.milk = 40 },
+      Reset: () => { Object.assign(C, { leased: false, open: false, beans: 0, tea: 0, milk: 0, served: 0, taken: 0, guests: {}, help: null }); tearoom.setOpen(false) } } },
       { group: 'Cafe', label: 'A coffee, from the beans', find: 'espresso grinder tamp machine shot', actions: { Make: c => { void openCoffee(c) } } },
       { group: 'Cafe', label: 'A bowl of matcha', find: 'tea whisk sieve kettle green', actions: { Whisk: c => { void openMatcha(c) } } },
       { group: 'Cafe', label: 'Milk under the steam', find: 'foam froth steam wand jug', actions: { Steam: c => { void openMilk(c) } } },

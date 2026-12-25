@@ -2,7 +2,11 @@
 
 **In normal play:** the notice on the tearoom's door; take the lease for 120 petals; the terrace opens. Behind the counter: three tins (coffee, green tea, milk), filled from the bag (coffee cherries, tea leaves, oats, hazelnuts) or bought by the sack, a cup for yourself, and the sign. While it says open and you are near, neighbours walk over, sit down and order in their own words. You make it by hand, or "Make the whole cup". The cup stands on their table with your pattern in it; they sip, say something, pay and go. Nobody is ever cross, and closing the counter half way uses nothing up. `tearoom.ts` (lease, tins, guests), `orders.ts` (who asks for what, in what words; first drafts, the shop stream may correct them). In `src/shop/folk.ts` a villager can now be `busy: 'cafe'`. Test: `node src/cafe/dev/open.mjs nettle` (door to payment, with pictures). Developer mode: The tearoom.
 
-Not there yet: the room inside, hiring, regulars' stories, the wall of cups, baking.
+**Help** (`help.ts`): once Bettony, Wick, Osric or Barnaby have had two cups, they can be asked for a morning, from behind the counter. The first is a favour; if they stay, they keep a third of every cup. Each has hours, a day off and one drawing of their own (poured quietly on the hidden cup, one frame at a time, once). They stand by the door, leave you the first chance at every guest, serve whoever has sat about 25 seconds, and while you are away (also overnight) sell about a cup an hour out of your tins; the petals and a note wait in the drawer. Test: `node src/cafe/dev/help.mjs`. `keep.mjs` covers the quiet cases.
+
+**Judge round 6** (hostile, stills; b70eee4): player's coffee 5.5, player's matcha 5, mid-pour 6, paws 4, bench fern 7, tulip 5, surface 6, cup 6, light 6, basket 5, machine 7, steaming 6, powder 4.5, whisking 6, foam 6, screen 6.5. Answered since, not judged again: cup full to the brim at the end, a wider wrist, deeper lines, stream without a knob, foam that reaches the wall, finer powder, darker latte green, empty basket with holes, round mound, the arm clear of the tamper, both paws in focus.
+
+Not there yet: the room inside, regulars' stories, the wall of cups, baking.
 
 **Playable now** (developer mode, Cafe):
 - *A coffee, from the beans*: grind into the basket, level with a finger, lean on the tamper, turn it home, pull the lever, stop when it looks right, taste it in words, steam the milk, pour it. "Just make it" at every step.
