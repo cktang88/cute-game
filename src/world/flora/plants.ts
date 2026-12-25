@@ -40,7 +40,7 @@ function bush(v: number, layer: number, lit: string, shade: string, berries = fa
     for (let k = 0; k < n; k++) { const u = q() * 1.35 - 0.35, t = q() * 6.283, z = Math.sqrt(1 - u * u), e: V = [z * Math.cos(t), u, z * Math.sin(t)], P: V = [c[0] + e[0] * R * 0.8, c[1] + e[1] * R * 0.75, c[2] + e[2] * R * 0.8]
       b.card(P, s * (0.8 + 0.4 * q()), s * (0.8 + 0.4 * q()), berries ? (q() - 0.5) : q() * 6.28, { n: norm([e[0] + P[0] * 0.4, e[1] + 0.5, e[2] + P[2] * 0.4]), c: mix3(hex(shade), hex(lit), Math.min(1, Math.max(0, P[1] * 0.75 + q() * 0.35 - 0.05))), ao: Math.min(1, 0.35 + P[1] * 0.8), layer: lay, mode: MODE.leaf, sway: P[1] * 0.18, flutter: 0.012 }) } } }
   for (let k = 0; k < 5; k++) { const a = r() * 6.28; stem(A, [0, -0.05, 0], [Math.cos(a) * 0.4, 0.6, Math.sin(a) * 0.4], 0.018, hex('#6b5641'), 4) }
-  add(A, 16, 0.6, layer); add(B, 5, 0.92, layer); add(C, 3, 1.05, layer)
+  add(A, berries ? 18 : 34, berries ? 0.5 : 0.36, layer); add(B, 6, 0.85, layer); add(C, 3, 1.05, layer)
   return { lods: lods(A, B, 24, 120), radius: 1.1, bend: 0.5, shadow: { geo: C.build(), far: 34 } }
 }
 /** Broad glossy strap leaves, as beside the stream in a storybook. */
@@ -61,7 +61,8 @@ function lily(v: number): Plant { const r = rng(160 + v), A = new Builder(), B =
   return { lods: lods(A, B, 26, 110), radius: 1, bend: 0 } }
 function sapling(v: number): Plant { const r = rng(180 + v), A = new Builder(), B = new Builder(), h = 1.7
   for (const b of [A, B]) b.tube([[0, -0.05, 0], [0.04, h * 0.5, 0.03], [0, h, 0.06]], [0.035, 0.024, 0.008], 5, { c: hex('#8a7560'), mode: MODE.bark, layer: L.barkBeech, ao: 0.9 }, { sway: p => p[1] * 0.25 })
-  for (let k = 0; k < 18; k++) { const t = 0.38 + 0.66 * k / 18, a = k * 2.4, d = (0.2 + 0.62 * Math.sin((t - 0.3) * 3.4)) * (0.55 + 0.6 * r()), p: V = [Math.cos(a) * d, h * t + r() * 0.1, Math.sin(a) * d], o = { n: norm([p[0], 0.8, p[2]]), c: mix3(hex('#417f43'), hex('#86b34c'), t * 0.7 + r() * 0.3 - 0.1), ao: 0.6 + 0.4 * t, layer: v ? L.birch : L.beech, mode: MODE.leaf, sway: p[1] * 0.25, flutter: 0.02 }; A.card(p, 0.56, 0.56, r() * 6.28, o); if (k % 2 === 0) B.card(p, 0.78, 0.78, r() * 6.28, o) }
+  for (let k = 0; k < 9; k++) { const t = 0.36 + 0.06 * k, a = k * 2.4, l = 0.5 * Math.sin((t - 0.2) * 3); stem(A, [0.02, h * t - 0.12, 0.03], [Math.cos(a) * l, h * t + 0.12, Math.sin(a) * l], 0.008, hex('#8a7560')) }
+  for (let k = 0; k < 54; k++) { const t = 0.38 + 0.66 * k / 54, a = k * 2.4, d = (0.2 + 0.62 * Math.sin((t - 0.3) * 3.4)) * (0.55 + 0.6 * r()), p: V = [Math.cos(a) * d, h * t + r() * 0.1, Math.sin(a) * d], o = { n: norm([p[0], 0.8, p[2]]), c: mix3(hex('#417f43'), hex('#86b34c'), t * 0.7 + r() * 0.3 - 0.1), ao: 0.6 + 0.4 * t, layer: v ? L.birch : L.beech, mode: MODE.leaf, sway: p[1] * 0.25, flutter: 0.02 }; const z = 0.24 + r() * 0.14; A.card(p, z, z, r() * 6.28, o); if (k % 5 === 0) B.card(p, 0.72, 0.72, r() * 6.28, o) }
   return { lods: lods(A, B, 26, 110), radius: 1.1, bend: 0.6 } }
 /** Flat scatter of fallen leaves or petals. */
 function litter(cols: string[], n: number, size: number): Plant { const r = rng(200 + n), A = new Builder(), B = new Builder()
@@ -150,7 +151,7 @@ export function rock(seed: number, detail: number, flat: number, smoothish: bool
   let fs = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]
   for (let d = 0; d < detail; d++) { const mid = new Map<number, number>(), M = (a: number, c: number) => { const k = Math.min(a, c) * 65536 + Math.max(a, c); let m = mid.get(k); if (m === undefined) { m = vs.length; vs.push(norm([vs[a][0] + vs[c][0], vs[a][1] + vs[c][1], vs[a][2] + vs[c][2]])); mid.set(k, m) } return m }; fs = fs.flatMap(([a, c, e]) => { const x = M(a, c), y = M(c, e), z = M(e, a); return [[a, x, z], [c, y, x], [e, z, y], [x, y, z]] }) }
   const cuts = Array.from({ length: smoothish ? 5 : 11 }, () => ({ n: norm([r() * 2 - 1, r() * 1.7 - 0.6, r() * 2 - 1]), d: (smoothish ? 0.78 : 0.56) + r() * 0.26 }))
-  const P = vs.map(v => { let k = 1.05; for (const c of cuts) { const q = v[0] * c.n[0] + v[1] * c.n[1] + v[2] * c.n[2]; if (q > 0.05) { const l = c.d / q; k = -Math.log(Math.exp(-k * 16) + Math.exp(-l * 16)) / 16 } } k *= 1 + (noise(v[0] * 4 + seed, v[1] * 4 + v[2] * 3) - 0.5) * (smoothish ? 0.05 : 0.12); return [v[0] * k, v[1] * k * flat, v[2] * k * 0.86] as V })
+  const P = vs.map(v => { let k = 1.05; for (const c of cuts) { const q = v[0] * c.n[0] + v[1] * c.n[1] + v[2] * c.n[2]; if (q > 0.05) { const l = c.d / q; k = -Math.log(Math.exp(-k * 34) + Math.exp(-l * 34)) / 34 } } k *= 1 + (noise(v[0] * 4 + seed, v[1] * 4 + v[2] * 3) - 0.5) * (smoothish ? 0.05 : 0.12); return [v[0] * k, v[1] * k * flat, v[2] * k * 0.86] as V })
   const N = P.map(() => [0, 0, 0]); for (const [a, c, e] of fs) { const u = [P[c][0] - P[a][0], P[c][1] - P[a][1], P[c][2] - P[a][2]], v = [P[e][0] - P[a][0], P[e][1] - P[a][1], P[e][2] - P[a][2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const i of [a, c, e]) for (let k = 0; k < 3; k++) N[i][k] += n[k] }
   P.forEach((p, i) => b.v(p, { n: norm(N[i] as unknown as V), c: hex('#a39d96'), mode: MODE.rock, layer: L.solid, ao: Math.min(1, 0.5 + (p[1] / flat + 0.6) * 0.5) })); for (const f of fs) b.tri(f[0], f[1], f[2]); return b
 }

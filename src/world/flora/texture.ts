@@ -105,13 +105,13 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
   [L.beech]: (g, r) => cluster(g, r, 'beech', 200, 58, 0.39),
   [L.maple]: (g, r) => cluster(g, r, 'maple', 170, 74, 0.38),
   [L.bush]: (g, r) => cluster(g, r, 'round', 200, 48, 0.39),
-  [L.puff]: (g, r) => cluster(g, r, 'beech', 560, 29, 0.41),
+  [L.puff]: (g, r) => cluster(g, r, 'beech', 330, 38, 0.4),
   [L.cherry]: (g, r) => blossom(g, r, 420, 29, 0.4),
   [L.cherryPuff]: (g, r) => blossom(g, r, 560, 22, 0.43),
   [L.pine]: (g, r) => needles(g, r, 80, 70, 0.34),
   [L.pinePuff]: (g, r) => needles(g, r, 210, 44, 0.38),
   [L.willow]: (g, r) => { for (let s = 0; s < 5; s++) { const x0 = S * (0.18 + s * 0.16); g.strokeStyle = '#a7a860'; g.lineWidth = 4; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + 8, S * 0.95); g.stroke()
-    const len = S * (0.8 + 0.18 * r()); for (let y = 6; y < len; y += 12) { const side = r() < 0.5 ? -1 : 1; leaf(g, r, 'willow', x0 + side * 15 + 8 * y / S, y + 14, Math.PI + side * -0.55, 62 * (1.1 - 0.4 * y / S), 0.55 + 0.35 * r(), 1) } } },
+    const len = S * (0.42 + 0.56 * r()); for (let y = 6; y < len; y += 12) { const side = r() < 0.5 ? -1 : 1; leaf(g, r, 'willow', x0 + side * 15 + 8 * y / S, y + 14, Math.PI + side * -0.55, 62 * (1.1 - 0.4 * y / S), 0.55 + 0.35 * r(), 1) } } },
   [L.fern]: (g, r) => { g.strokeStyle = '#8a9a50'; g.lineWidth = 9; g.beginPath(); g.moveTo(S / 2, S); g.lineTo(S / 2, 12); g.stroke()
     for (let i = 0; i < 20; i++) { const t = i / 20, y = S * 0.97 - t * S * 0.94, w = S * 0.47 * Math.pow(Math.sin(Math.min(1, (t + 0.13) * 1.02) * Math.PI), 0.62) * (1 - t * 0.35)
       for (const m of [1, -1]) { const n = Math.max(3, Math.floor(w / 13)); for (let k = n; k > 0; k--) { const u = k / n, x = S / 2 + m * w * u, yy = y - w * u * 0.32, s = 25 * (1.1 - u * 0.75) * (1.12 - t * 0.6)
@@ -131,7 +131,7 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
     for (let i = 0; i < 8; i++) { const [x, y] = P(0.6 + i * 0.057), z = 1.1 - i * 0.05; g.save(); g.translate(x + dir * 4, y); g.rotate(-dir * (0.15 + r() * 0.35)); g.scale(z, z); g.fillStyle = ['#5f6fd2', '#7383e2', '#8a7fe0', '#5563c4'][Math.floor(r() * 4)]; g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(0, -12, 9, 0); g.lineTo(12, 26); g.lineTo(18, 34); g.lineTo(5, 30); g.lineTo(0, 37); g.lineTo(-5, 30); g.lineTo(-18, 34); g.lineTo(-12, 26); g.fill(); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(-6, 2, 4, 20); g.restore() } } },
   [L.pad]: (g, r) => { const s = S / 2; g.fillStyle = '#b9cf86'; g.beginPath(); g.moveTo(s, s); g.arc(s, s, s * 0.94, 0.2, TAU - 0.12); g.closePath(); g.fill(); g.strokeStyle = 'rgba(255,255,220,.4)'; g.lineWidth = 5; for (let i = 0; i < 15; i++) { const a = 0.3 + i / 15 * 5.8; g.beginPath(); g.moveTo(s, s); g.lineTo(s + Math.cos(a) * s * 0.88, s + Math.sin(a) * s * 0.88); g.stroke() } g.strokeStyle = 'rgba(150,90,60,.5)'; g.lineWidth = 9; g.beginPath(); g.arc(s, s, s * 0.92, 0.22, TAU - 0.14); g.stroke(); void r },
   [L.seedhead]: (g, r) => { for (let s = 0; s < 9; s++) { const x = S * (0.08 + s * 0.105), top = S * (0.03 + 0.34 * r()), b = (r() - 0.35) * 90, x0 = S / 2 + (x - S / 2) * 0.4; g.strokeStyle = ['#a9bb6a', '#c3c07c', '#93ad5c'][s % 3]; g.lineWidth = 4.5; g.beginPath(); g.moveTo(x0, S); g.quadraticCurveTo(x, S * 0.5, x + b, top); g.stroke()
-    const len = S * (0.17 + 0.1 * r()), fat = s % 3 === 0; for (let i = 0; i < 22; i++) { const t = i / 22, y = top + t * len, cx = x + b * (1 - t * 0.55); for (const m of [1, -1]) { const w = (fat ? 7 : 15) * Math.sin((t + 0.06) * 2.7) * (0.7 + 0.6 * r()); g.fillStyle = ['#e2d59b', '#cfc07c', '#efe5bb', '#c9a994', '#b9bf79'][Math.floor(r() * 5)]; g.beginPath(); g.ellipse(cx + m * w, y, 3.6, 9, m * 0.6, 0, TAU); g.fill() } } }
+    const len = S * (0.17 + 0.1 * r()), fat = s % 3 === 0; for (let i = 0; i < 22; i++) { const t = i / 22, y = top + t * len, cx = x + b * (1 - t * 0.55); for (const m of [1, -1]) { const w = (fat ? 4 : 9) * Math.sin((t + 0.06) * 2.7) * (0.7 + 0.6 * r()); g.fillStyle = ['#e2d59b', '#cfc07c', '#efe5bb', '#c9a994', '#b9bf79'][Math.floor(r() * 5)]; g.beginPath(); g.ellipse(cx + m * w, y, 2.5, 7.5, m * 0.6, 0, TAU); g.fill() } } }
     for (let k = 0; k < 7; k++) { g.strokeStyle = ['#8db052', '#79a049'][k % 2]; g.lineWidth = 7; const x = S * (0.2 + 0.1 * k); g.beginPath(); g.moveTo(S / 2 + (x - S / 2) * 0.5, S); g.quadraticCurveTo(x, S * 0.65, x + (r() - 0.5) * 150, S * (0.42 + 0.2 * r())); g.stroke() } },
   [L.petals]: (g) => { flower(g, S / 2, S * 0.95, 1, S * 0.9, S * 0.5, () => '#ffffff', 0, 0.9) },
   [L.barkOak]: g => bark(g, 5, (u, v, n) => { const f = furrow(n, u, v), brk = Math.abs(n[3](u, v) - 0.5) * 2.6 + 0.12, d = sm(0.0, 0.42, Math.min(f, brk + 0.25)), k = 0.66 + 0.18 * d + 0.16 * n[2](u, v) * (0.4 + 0.6 * d); return [k, k * lerp(0.86, 0.95, d), k * lerp(0.78, 0.88, d)] }),

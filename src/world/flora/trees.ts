@@ -112,7 +112,7 @@ export function buildTree(kind: Kind, variant: number): TreeGeo {
   const leaves = (b: Builder, frac: number, size: number, layer: number, cap = 1e9) => { let k = 0
     const list = cards.filter(c => c.rank <= frac); const st = Math.max(1, list.length / cap)
     for (let i = 0; i < list.length; i += st, k++) { const c = list[Math.floor(i)], o = { n: c.n, c: c.c, ao: c.ao, sway: sway(c.p[1]), flutter: 0.022, layer, mode: kind === 'cherry' ? MODE.petal : MODE.leaf }
-      if (c.strand) b.card(c.p, c.s * (size > 1 ? size * 0.8 : 1), c.strand, 0, { ...o, layer: L.willow, flutter: 0.11 }, true); else b.card(c.p, c.s * size * (kind === 'pine' ? 1.15 : 1), c.s * size * (kind === 'pine' ? 0.72 : 1), c.roll, o) } }
+      if (c.strand) b.card(c.p, c.s * (size > 1 ? 0.8 : 1), c.strand, 0, { ...o, layer: L.willow, flutter: 0.11 }, true); else b.card(c.p, c.s * size * (kind === 'pine' ? 1.15 : 1), c.s * size * (kind === 'pine' ? 0.72 : 1), c.roll, o) } }
   /** Far conifers: one wide drooping bough per storey, alternately offset, so the outline stays ragged and pointed. */
   const skirts = (b: Builder) => { for (let i = 0; i < 13; i++) { const t = 0.2 + 0.8 * i / 12.5, y = t * s.h, w = (s.w * Math.pow(1 - t, 0.8) + 0.28) * 2.5 * (0.85 + 0.3 * r()), a = i * 2.4, o = s.w * (1 - t) * 0.3
     for (const k of i < 8 ? [0, 1] : [0]) b.card([Math.cos(a + k * 3) * o, y - k * 0.35, Math.sin(a + k * 3) * o], w * (k ? 0.72 : 1), Math.max(1, w * 0.6), (r() - 0.5) * 0.14, { n: norm([Math.cos(a) * 0.3, 0.9, Math.sin(a) * 0.3]), c: mix3(s.shade, s.lit, 0.15 + t * 0.6 + k * 0.15), ao: 0.55 + 0.45 * t, sway: sway(y), flutter: 0.01, layer: L.pinePuff, mode: MODE.leaf }) } }
@@ -122,7 +122,7 @@ export function buildTree(kind: Kind, variant: number): TreeGeo {
   const A = new Builder(), B = new Builder(), C = new Builder(), D = new Builder()
   wood(A, 0.03, q => q > 0.5 ? 15 : q > 0.2 ? 11 : q > 0.09 ? 6 : 3, 1, true); leaves(A, 1, 1, s.layer); fuzz(A, Math.round(s.moss * 110), false); if ((kind === 'oak' || kind === 'beech' || kind === 'elder') && variant === 1) fuzz(A, 110, true)
   wood(B, 0.085, q => q > 0.3 ? 8 : q > 0.15 ? 5 : 3, 3, false); leaves(B, 0.34, 1.42, s.layer)
-  wood(C, s.trunk * 0.5, () => 4, 6, false); if (kind === 'pine') skirts(C); else leaves(C, 0.45, 1.3, s.far, 88)
+  wood(C, s.trunk * 0.5, () => 4, 6, false); if (kind === 'pine') skirts(C); else leaves(C, 0.55, 1.06, s.far, 128)
   wood(D, 0.14, () => 4, 4, false); leaves(D, 0.2, 1.25, s.layer, 64)
   const lods = [A.build(), B.build(), C.build()]; return { lods, shadow: D.build(), tris: [A, B, C, D].map(b => b.i.length / 3) }
 }
