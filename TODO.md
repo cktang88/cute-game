@@ -7,7 +7,7 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | # | Pri | Stream | Work | State |
 |---|---|---|---|---|
 | 1 | P0 | core | Map layout, contracts, boot, test harness | done |
-| 2 | P0 | world | Terrain, water, falls, sky, day/night, light, post | first version in, fixing review notes |
+| 2 | P0 | world | Terrain, water, falls, sky, light, post: complete, judged 5.5 to 6.5. Shadow, mirror and load cost now; art again after flora, crowns and critters | building |
 | 3 | P0 | flora | Grass, trees, flowers, bushes, rocks, wind | first version in, fixing review notes |
 | 4 | P0 | critters | Player body, fur, animation, controller, camera, customisation, 12 species | first version in, fixing review notes |
 | 5 | P0 | gather | Item models, gathering, mining, farming: playable, 23 of 23 play checks pass; art 5.5 to 7.5. Cost first, then a lusher garden and deeper gems | building |
@@ -30,4 +30,5 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 22 | P1 | house | Bramble House first (hall and bedroom 5.5, living and kitchen 6.5): scale, grouping, golden hour, triangle cost. Other three wait at 6.5 | building |
 | 23 | P1 | explore | House exterior in the valley matches the chosen house | queued |
 | 24 | P1 | critters | A body of its own for each species, stronger happy face (faces 7, bodies 5) | queued after 16 |
-| 25 | P2 | later | More biomes, multiplayer visits, fishing | not started |
+| 25 | P0 | owner, director | Real frame rate: press ` or F3 in the game and report the numbers | waiting for owner |
+| 26 | P2 | later | More biomes, multiplayer visits, fishing | not started |

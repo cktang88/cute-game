@@ -9,6 +9,7 @@ import { save } from './core/save.ts'
 import { createSpace } from './core/space.ts'
 import { interactSystem } from './core/interact.ts'
 import { settings } from './core/settings.ts'
+import { createPerf } from './core/perf.ts'
 import { NATURE_ITEMS } from './data/items.ts'
 import { heightAt, waterAt, inBounds } from './world/layout.ts'
 // Each stream exports its systems from its own index. Keep this list the only wiring there is.
@@ -91,7 +92,7 @@ async function boot() {
     setCam(a: number[] | null) { free = a },
   }
   update(1 / 60); render(1 / 60); if (TEST) loader.remove(); else loader.classList.add('done')
-  if (!TEST) { let last = performance.now(); renderer.setAnimationLoop(t => { const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000)); last = t; update(dt); render(dt) }) }
+  if (!TEST) { const perf = createPerf(ctx, performance.now()); let last = performance.now(); renderer.setAnimationLoop(t => { const ms = t - last, dt = Math.min(0.05, Math.max(0.001, ms / 1000)), w = performance.now(); last = t; update(dt); render(dt); perf(ms, performance.now() - w) }) }
   ;(window as any).__ready = true
 }
 boot().catch(e => { console.error('[boot]', e); document.getElementById('loading')!.insertAdjacentHTML('beforeend', '<p>The valley could not load. Try a browser with WebGL 2.</p>') })
