@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { GORGE, fbm, heightAt, noise, smooth } from './layout.ts'
 import { sheetFrag, sheetVert } from './falls.ts'
-import { material, waterUniforms } from './water.ts'
+import { frame, material, waterUniforms } from './water.ts'
 
 const G = 9.8, LV = GORGE.water
 /** Metres from the valley centre and metres across the channel, to the ground. */
@@ -21,7 +21,6 @@ function course(): Step[] {
 }
 export function createThread(ctx: Ctx) {
   const grp = new THREE.Group(), low = ctx.quality === 'low', path = course(), [dx, dz] = GORGE.dir; grp.name = 'Silver Thread water'; ctx.spaces.world.scene.add(grp)
-  grp.visible = false // explore/places/beacons.ts turns it on in the commit that takes its own water away
   const ribbon = (lift: number, seed: number, open: number, wide: number) => {
     const P: number[] = [], U: number[] = [], F: number[] = [], I: number[] = [], M = 12
     path.forEach((s, i) => { for (let j = 0; j <= M; j++) {
@@ -38,5 +37,5 @@ export function createThread(ctx: Ctx) {
     for (let i = 0; i <= nr; i++) for (let j = 0; j <= nt; j++) { const R = 186.4 + 23.6 * i / nr, t = (j / nt * 2 - 1) * half(R), q = at(R, t), h = heightAt(q[0], q[1]), rim = i === 0 || j === 0 || j === nt, far = Math.hypot((R - 207) * 1.1, t * 0.7), away = [at(R - 1, t)[0] - q[0], at(R - 1, t)[1] - q[1]], v = 0.35 + 1.1 * Math.exp(-far * 0.2)
       P.push(q[0], rim && h < LV ? h - 0.06 : LV, q[1]); F.push(away[0] * v, away[1] * v, Math.min(1.5, 2.6 * Math.exp(-far * 0.55)), LV - 0.5 - h); if (i && j) { const a = i * (nt + 1) + j; I.push(a - nt - 2, a - nt - 1, a - 1, a - 1, a - nt - 1, a) } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aFlow', new THREE.Float32BufferAttribute(F, 4)); g.setIndex(I); g.computeBoundingSphere()
-    const m = new THREE.Mesh(g, material(LV)); m.name = 'thread basin'; m.renderOrder = -100; m.userData.noReflect = true; grp.add(m) }
+    const m = new THREE.Mesh(g, material(LV)); m.name = 'thread basin'; m.renderOrder = -100; m.userData.noReflect = true; m.onBeforeRender = () => frame.copy?.() /* no river or lake in view here to do it: (explore) */; grp.add(m) }
 }

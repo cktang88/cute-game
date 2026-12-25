@@ -140,29 +140,12 @@ const xhash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311
 /** Silver Thread: a tall fall down the western rim, seen from half the valley. */
 function thread(ctx: Ctx) {
   // World cut a gorge for it: three lips, two ledges, a basin. Everything here is placed by R, metres from the valley centre, and t, metres across the channel.
-  const [cx, cz] = GORGE.dir, X = cx * 206, Z = cz * 206, p = new Place(ctx, 'thread', X, Z, 9404, 900), b = p.b, w = p.w, r = rng(61), LV = GORGE.water
+  const [cx, cz] = GORGE.dir, X = cx * 206, Z = cz * 206, p = new Place(ctx, 'thread', X, Z, 9404, 900), b = p.b, r = rng(61), LV = GORGE.water
   const sm = (a: number, c: number, v: number) => { const k = Math.min(1, Math.max(0, (v - a) / (c - a))); return k * k * (3 - 2 * k) }
   const at = (R: number, t: number): [number, number] => { const q = GORGE.at(R, GORGE.mid(R) + t - 2.4 * sm(224, 229, R)); return [q[0] - X, q[1] - Z] }, gh = (R: number, t: number) => { const q = at(R, t); return p.h(q[0], q[1]) }
   const bed = (R: number) => Math.max(gh(R, 0), gh(R, -.9), gh(R, .9)) + .28
-  // the way the water goes: [R, y, half width, foam, falling]. Along a ledge it lies level; off a lip it flies out and drops.
-  const path: [number, number, number, number, number][] = [], lay = (R0: number, R1: number, w0: number, w1: number, n: number) => { for (let i = 0; i < n; i++) { const k = i / n, R = R0 + (R1 - R0) * k, y = Math.min(bed(R), path.length ? path[path.length - 1][1] - .015 : 1e9); path.push([R, y, w0 + (w1 - w0) * k, .3 + .65 * Math.exp(-k * n * .32) * (path.length > n ? 1 : 0) + .4 * k ** 6, 0]) } }
-  const fall = (R0: number, y0: number, R1: number, y1: number, w0: number, w1: number, n: number) => { for (let i = 0; i < n; i++) { const k = i / n; path.push([R0 + (R1 - R0) * k, y0 + (y1 - y0) * k * k, w0 + (w1 - w0) * k, .08 + .5 * Math.exp(-k * 9) + .62 * k ** 7, Math.min(1, k * 5)]) } }
-  const hits: [number, number, number, number][] = [[224.4, 0, 1.7, 5], [218.2, 0, 2.3, 7], [207.4, LV, 3.4, 14]]
-  lay(231.5, 228.2, .9, 1.25, 8); hits[0][1] = bed(224.4); fall(228.2, bed(228.2), 224.4, hits[0][1], 1.25, 1.9, 22); lay(224.4, 222.3, 1.9, 1.8, 7)
-  hits[1][1] = bed(218.2); fall(222.3, bed(222.3), 218.2, hits[1][1], 1.8, 2.5, 26); lay(218.2, 213, 2.7, 2.5, 13); fall(213, bed(213), 207.3, LV - .5, 2.5, 3.7, 34)
-  const N = path.length - 1, M = 14
-  for (const [side, wk, lift, ph] of [[0, 1, 0, 0], [-.42, .5, .3, 5], [.46, .42, .42, 11], [.05, .3, .6, 23]]) { let run = ph; const k0 = w.pos.length / 3; w.use('plain', '#a9d6de', { v: 0 })
-    path.forEach(([R, y, W, foam, drop], i) => { if (i) run += Math.hypot(R - path[i - 1][0], y - path[i - 1][1])
-      for (let j = 0; j <= M; j++) { const u = j / M * 2 - 1, wob = 1 + .16 * n3(run * .12, u * 1.5 + ph, 3) * (.4 + drop), t = side * W + u * W * wk * wob, out = drop * (lift + .55 * (1 - u * u) + .3 * n3(u * 3.2 + ph, run * .16, 1)), q = at(R - out, t); w.fl = [1 + Math.max(Math.pow(Math.abs(u), 2.4), y < LV + 1.1 ? Math.min(1, (LV + 1.1 - y) / 1.3) * (.55 + .35 * n3(u * 5, ph, 2)) : 0), Math.min(1, foam)]
-        w.vert(q[0], y + (1 - drop) * (lift * .2 + .1 * (1 - u * u)), q[1], -cx * (.15 + drop), 1.1 - drop * .7, -cz * (.15 + drop), t, -run) } })
-    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = k0 + i * (M + 1) + j; w.idx.push(a, a + M + 1, a + 1, a + 1, a + M + 1, a + M + 2) } }
-  // the basin: one level sheet that the walls themselves cut to shape, foaming where the water lands and along the shore
-  { const R0 = 186.4, R1 = 210, nr = 36, nt = 26, k0 = w.pos.length / 3, half = (R: number) => R > 191 ? 10.4 : 10.4 - (191 - R) * 1.15; w.use('plain', '#4fa3a8', { v: 0 })
-    for (let i = 0; i <= nr; i++) for (let j = 0; j <= nt; j++) { const R = R0 + (R1 - R0) * i / nr, u = j / nt * 2 - 1, t = u * half(R), q = at(R, t), g = p.h(q[0], q[1]), rim = i === 0 || j === 0 || j === nt; w.fl = [0, Math.min(1, .95 * Math.exp(-Math.hypot((R - 207) * 1.1, t * .7) * .24) + .5 * Math.max(0, 1 - Math.abs(LV - g) / .22))]; w.vert(q[0], rim && g < LV ? g - .06 : LV, q[1], 0, 1, 0, t, R) }
-    for (let i = 0; i < nr; i++) for (let j = 0; j < nt; j++) { const a = k0 + i * (nt + 1) + j; w.idx.push(a, a + 1, a + nt + 1, a + 1, a + nt + 2, a + nt + 1) } }
-  // where it lands the pool heaps up and boils
-  { const k0 = w.pos.length / 3, na = 30, nq = 9; w.use('plain', '#cfe6e8', { v: 0 }); for (let i = 0; i <= nq; i++) for (let j = 0; j <= na; j++) { const f = i / nq, a = j / na * TAU, q = at(207 - Math.cos(a) * f * 3.1 * (1 + .2 * n3(a * 2, 3, 1)), Math.sin(a) * f * 5.6 * (1 + .16 * n3(a * 3, 8, 1))); w.fl = [0, 1 - .62 * f * f]; w.vert(q[0], LV + .03 + (1 - f ** 4) * (.5 + .3 * n3(q[0] * 1.7, q[1] * 1.7, 2) + .12 * n3(q[0] * 4, q[1] * 4, 5)), q[1], -cx * .3, 1, -cz * .3, j, i) }
-    for (let i = 0; i < nq; i++) for (let j = 0; j < na; j++) { const a = k0 + i * (na + 1) + j; w.idx.push(a, a + 1, a + na + 1, a + 1, a + na + 2, a + na + 1) } }
+  // the water itself is world's (src/world/thread.ts): the falls, the ledge runs, the basin and its boil. These are its landings: R, y, spread, strength.
+  const hits: [number, number, number, number][] = [[224.4, bed(224.4), 1.7, 5], [218.2, bed(218.2), 2.3, 7], [207.4, LV, 3.4, 14]]
   const wet = ['#5a636a', '#666c70', '#525b63'], dry = ['#5d6670', '#6f7478', '#555f69', '#7a7a76'], leafy = (x: number, z: number, n: number, sp: number, fl = '') => { for (let k = 0; k < n; k++) { const X1 = x + (r() - .5) * sp, Z1 = z + (r() - .5) * sp, c = fl && k < n / 3; p.l.card(X1, p.h(X1, Z1) - .06, Z1, .6 + r() * .7, 0, 1, 0, c ? L.flower : k % 3 ? L.fern : L.grass, c ? rgb(fl) : mix3([.1, .3, .12], [.36, .52, .18], r()), .2, true) } }
   const stone = (R: number, t: number, sz: number, sink = .1, moss = .1) => { const q = at(R, t), g = p.h(q[0], q[1]); b.use('stone', wet[Math.floor(r() * 3)], { moss, rough: .34 }); b.blob(sz, sz * (.75 + r() * .35), sz * .95, q[0], g + sz * sink, q[1], { d: sz > 1 ? 10 : 6, amp: .2, cuts: 13, ry: r() * 6 }) }
   const flat = (R: number, t: number, m: number) => Math.max(Math.abs(gh(R + .6, t) - gh(R - .6, t)), Math.abs(gh(R, t + .6) - gh(R, t - .6))) < m
