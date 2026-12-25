@@ -39,10 +39,42 @@ export function steer(I: InputApi, yaw: number) {
 const within = (c: Collider, x: number, z: number, m: number) => { const X = x - c.x, Z = z - c.z; if (c.kind === 'circle') return X * X + Z * Z < (c.r + m) ** 2; const a = c.yaw ?? 0, q = Math.cos(a), w = Math.sin(a); return Math.abs(X * q - Z * w) < c.hx + m && Math.abs(X * w + Z * q) < c.hz + m }
 /** Can somebody stand on this? Not on a roof, a lamp, or anything told not to be climbed. */
 const flat = (c: Collider, sp: Space) => c.y1 !== undefined && !c.noClimb && c.y1 - sp.groundAt(c.x, c.z) < 2.6
+/** How high something stands at this spot. Boulders are domes: treated as flat discs, their rims would be a floor of air. */
+const topAt = (c: Collider, x: number, z: number, sp: Space) => {
+  if (c.top) return c.top(x, z)
+  if (c.kind !== 'circle' || c.r < 0.5) return c.y1!
+  const g = Math.min(c.y1!, sp.groundAt(c.x, c.z)), u = Math.min(1, Math.hypot(x - c.x, z - c.z) / (c.r * 1.06)) ** 2.6; return g + (c.y1! - g) * Math.max(0.3, (1 - u) ** (1 / 2.6))
+}
+/**
+ * Keeps a body of radius r out of everything solid. `y` is the highest the feet have been this step, so that a landing is a landing and not a
+ * shove off the side; `step` is what they may simply walk up. Never faster than `most` metres, or whoever ends up inside something is flung.
+ */
+export function push(p: { x: number; y: number; z: number }, r: number, near: Collider[], sp: Space, y: number, step: number, most: number, was: { x: number; z: number }) {
+  const X0 = p.x, Z0 = p.z, out = sp.id === 'world', held = (c: Collider) => out && c.top !== undefined && topAt(c, was.x, was.z, sp) <= y + step /* a shaped thing: stay where you stood, instead of out to the rim of its circle */
+  for (const c of near) {
+    if (p.y > (c.y1 ?? Infinity) || p.y + 0.8 < (c.y0 ?? -Infinity)) continue
+    const dx = p.x - c.x, dz = p.z - c.z
+    if (c.kind === 'circle') {
+      const R = r + c.r, d2 = dx * dx + dz * dz; if (d2 >= R * R) continue
+      if (out && c.y1 === undefined && c.r < 1.2 && p.y > sp.groundAt(c.x, c.z) + 9) continue // over the top of a tree
+      if (out && c.y1 !== undefined && flat(c, sp) && topAt(c, p.x, p.z, sp) <= y + step && (!c.top || topAt(c, p.x - dx / (Math.sqrt(d2) || 1) * r * 0.7, p.z - dz / (Math.sqrt(d2) || 1) * r * 0.7, sp) <= y + step + 0.32) /* and no steep side pressed into */) continue
+      const d = Math.sqrt(d2) || 1e-4, Q = held(c) ? Math.max(d, Math.min(R, Math.hypot(was.x - c.x, was.z - c.z))) : R; p.x = c.x + dx / d * Q; p.z = c.z + dz / d * Q
+    } else {
+      const a = c.yaw ?? 0, cs = Math.cos(a), sn = Math.sin(a); let lx = dx * cs - dz * sn, lz = dx * sn + dz * cs
+      const qx = Math.max(-c.hx, Math.min(c.hx, lx)), qz = Math.max(-c.hz, Math.min(c.hz, lz)), ex = lx - qx, ez = lz - qz, d2 = ex * ex + ez * ez
+      if (d2 >= r * r || out && c.y1 !== undefined && flat(c, sp) && topAt(c, p.x, p.z, sp) <= y + step) continue
+      if (held(c)) { p.x = was.x; p.z = was.z; continue }
+      if (d2 > 1e-8) { const d = Math.sqrt(d2); lx = qx + ex / d * r; lz = qz + ez / d * r }
+      else if (c.hx - Math.abs(lx) < c.hz - Math.abs(lz)) lx = Math.sign(lx || 1) * (c.hx + r); else lz = Math.sign(lz || 1) * (c.hz + r)
+      p.x = c.x + lx * cs + lz * sn; p.z = c.z - lx * sn + lz * cs
+    }
+  }
+  const mx = p.x - X0, mz = p.z - Z0, l = Math.hypot(mx, mz); if (l > most) { p.x = X0 + mx / l * most; p.z = Z0 + mz / l * most }
+}
 /** The ground, and the tops of rocks, stumps, walls and crates that the feet are already level with. */
-export function footing(sp: Space, near: Collider[], x: number, z: number, y: number) {
+export function footing(sp: Space, near: Collider[], x: number, z: number, y: number, step = 0.03) {
   let g = sp.groundAt(x, z, y); if (sp.id !== 'world') return g
-  for (const c of near) if (c.y1 !== undefined && c.y1 + 0.01 > g && c.y1 <= y + 0.03 && within(c, x, z, 0.12) && flat(c, sp)) g = c.y1 + 0.01
+  for (const c of near) if (c.y1 !== undefined && c.y1 + 0.01 > g && within(c, x, z, c.kind === 'circle' && c.r >= 0.5 ? 0 : 0.12) && flat(c, sp)) { const t = topAt(c, x, z, sp) + 0.01; if (t > g && t <= y + step + 0.01) g = t }
   return g
 }
 export const ledge = { x: 0, z: 0, y: 0 }
@@ -52,7 +84,7 @@ export function findLedge(sp: Space, near: Collider[], p: { x: number; y: number
   if (sp.id !== 'world') return false
   for (let s = 0.34; s < 0.6; s += 0.08) {
     const x = p.x + dx * s, z = p.z + dz * s; let top = -Infinity, own: Collider | null = null
-    for (const c of near) { if (!within(c, x, z, 0) || p.y + 0.8 < (c.y0 ?? -Infinity)) continue; if (!flat(c, sp)) { if (p.y <= (c.y1 ?? Infinity)) return false; continue } if (c.y1! > top) { top = c.y1! + 0.01; own = c } }
+    for (const c of near) { if (!within(c, x, z, 0) || p.y + 0.8 < (c.y0 ?? -Infinity)) continue; if (!flat(c, sp)) { if (p.y <= (c.y1 ?? Infinity)) return false; continue } const t = topAt(c, x, z, sp); if (t > top) { top = t + 0.01; own = c } }
     const g = sp.groundAt(x, z, p.y + most - 0.6), h = heightAt(x, z)
     if (g > top) { if (g - h < 0.05 && (normalAt(x, z)[1] < 0.8 || g - sp.groundAt(p.x, p.z, p.y) < 0.3)) continue; top = g; own = null } // a deck or a pier, or a bank with a level top; never a hillside
     const rise = top - p.y; if (rise < 0.03 || rise > most) continue

@@ -1,14 +1,13 @@
 import { devMove } from '../core/dev.ts'
 import * as THREE from 'three'
 import type { Collider, CritterLook, Ctx, PlayerApi, Sfx, System } from '../core/types.ts'
-import { resolve } from '../core/space.ts'
 import { heightAt, normalAt, pathDist } from '../world/layout.ts'
 import { ripple } from '../world/water.ts'
 import { ACTS } from './acts.ts'
 import type { Cam } from './camera.ts'
 import { createFx, type Fx } from './fx.ts'
 import { type Input, windButton } from './input.ts'
-import { findLedge, footing, ledge, MOVE, steer } from './moves.ts'
+import { findLedge, push, footing, ledge, MOVE, steer } from './moves.ts'
 import { createRig, env, social, type CritterRigX } from './rig.ts'
 
 export const DEFAULT_LOOK: CritterLook = { species: 'redpanda', base: '#c9622f', belly: '#7c4e3a', accent: '#f7ead6', eyes: '#3b2416', size: 1, fluff: 0.7, scarf: 'mustard', bag: 'satchel' }
@@ -21,7 +20,7 @@ export function createPlayer(ctx: Ctx): Player {
   const rig = createRig(DEFAULT_LOOK, true), fx = createFx(ctx), position = rig.root.position, velocity = new THREE.Vector3(), cam = ctx.cam as Cam
   const p = new THREE.Vector3(-8, 6, 76), prev = p.clone(), out = p.clone(); position.copy(p); ctx.spaces.world.scene.add(rig.root); fx.space()
   let state: PlayerApi['state'] = 'idle', acc = 0, grounded = true, swim = false, glide = false, tap = false, coyote = 0, buffer = 9, wind = -1, cut = false, yaw = Math.PI, busy = 0, hit = 0, sat = false, still = 0, nx = 1e9, nz = 1e9, nn = -1, slide = 0, seatY = 0, fallV = 0, rustle = 0, wade = 0, last: unknown = null, airT = 0, from = 0
-  let climbT = -1, climbFor = 0, small = false, gust = 0, gusts = 3, wantGust = false; const c0 = new THREE.Vector3(), c1 = new THREE.Vector3()
+  let climbT = -1, climbFor = 0, small = false, gust = 0, gusts = 3, wantGust = false, shove = 0; const c0 = new THREE.Vector3(), c1 = new THREE.Vector3()
   const near: Collider[] = [], lunge = new THREE.Vector3(); let lungeT = 0, face: number | null = null
   const floor = (x: number, z: number, y: number) => footing(ctx.space, near, x, z, y)
   env.ground = (x, z, y) => floor(x, z, y ?? Infinity)
@@ -64,7 +63,7 @@ export function createPlayer(ctx: Ctx): Player {
     if (sat) { if (mag > 0.3 || buffer < 0.1) { sat = false; rig.sit(false); rig.sleep(false); if (seatY) { seatY = 0; velocity.y = 2.6; grounded = false; p.x += Math.sin(yaw) * 0.25; p.z += Math.cos(yaw) * 0.25 } buffer = 9 } else { velocity.set(0, 0, 0); return } }
     const g0 = floor(p.x, p.z, p.y), top0 = sp.groundAt(p.x, p.z, p.y) < g0, wy = sp.waterAt(p.x, p.z), deep = wy - g0
     // ---- water
-    if (!swim && deep > 0.62 && p.y < wy - 0.3) { swim = true; glide = false; const v = -velocity.y; ripples(p.x, p.z, 1); if (v > 2) { fx.drops(W.set(p.x, wy, p.z), Math.min(34, 10 + v * 3), Math.min(2.2, 0.9 + v * 0.13), 0.9); cam.kick(v * 0.1) } ctx.audio.play('splash', { at: p, volume: cl(0.35 + v * 0.06, 0, 1) }); velocity.y *= 0.45; grounded = false }
+    if (!swim && deep > 0.62 && p.y < wy - 0.3 && velocity.y < 1) { swim = true; glide = false; const v = -velocity.y; ripples(p.x, p.z, 1); if (v > 2) { fx.drops(W.set(p.x, wy, p.z), Math.min(34, 10 + v * 3), Math.min(2.2, 0.9 + v * 0.13), 0.9); cam.kick(v * 0.1) } ctx.audio.play('splash', { at: p, volume: cl(0.35 + v * 0.06, 0, 1) }); velocity.y *= 0.45; grounded = false }
     if (swim && (deep < 0.5 || p.y > wy + 0.15 && velocity.y > 0)) { swim = false; if (deep < 0.5 && velocity.y <= 0.5) grounded = true }
     const run = I.down('run') && !locked, shallow = !swim && deep > 0.05 ? cl(1 - deep * 0.6, 0.6, 1) : 1
     let top = (swim ? run ? 4.6 : 3.2 : glide ? 7.6 + (gust > 0 ? MOVE.gustPush : 0) : (run ? RUN : WALK) * devMove.speed) * mag * shallow
@@ -86,7 +85,7 @@ export function createPlayer(ctx: Ctx): Player {
     // ---- jump: a blink of a crouch, then up. Coyote time and a buffered press make it kind.
     coyote = grounded ? MOVE.coyote : coyote - h; if (grounded || swim) { from = p.y; gusts = MOVE.gusts; gust = 0 }; buffer += h
     if (buffer < MOVE.buffer && wind < 0 && (coyote > 0 || swim)) { wind = swim ? 0 : 0.045; buffer = 9 }
-    if (wind >= 0) { wind -= h; if (wind < 0) { velocity.y = swim ? 5 : 6.9; if (swim) { fx.drops(W.set(p.x, wy, p.z), 14, 1.1); ripples(p.x, p.z, 0.9); p.y = wy - 0.1; swim = false } else { const s = surface(p.x, p.z, p.y); if (sp0 > 5) fx.dust(p, 4, 0.8, s[1]) } grounded = false; coyote = 0; cut = false; airT = 0; ctx.audio.play('jump', { at: p, volume: 0.5 }) } }
+    if (wind >= 0) { wind -= h; if (wind < 0) { velocity.y = swim ? 6 : 6.9; if (swim) { fx.drops(W.set(p.x, wy, p.z), 14, 1.1); ripples(p.x, p.z, 0.9); swim = false } else { const s = surface(p.x, p.z, p.y); if (sp0 > 5) fx.dust(p, 4, 0.8, s[1]) } grounded = false; coyote = 0; cut = false; airT = 0; ctx.audio.play('jump', { at: p, volume: 0.5 }) } }
     let vy = velocity.y
     if (swim) { vy += ((wy - FLOAT - p.y) * 42 - vy * 7.5) * h; grounded = false }
     else if (!grounded) {
@@ -102,9 +101,12 @@ export function createPlayer(ctx: Ctx): Player {
     } else vy = 0
     // ---- move, collide, stand
     const ox = p.x, oz = p.z; p.x += vx * h; p.z += vz * h; p.y += vy * h
-    refresh(); resolve(p, R, near); sp.clamp(p)
+    refresh(); const yy = vy <= 0 ? Math.max(p.y, p.y - vy * h) : p.y, up1 = grounded ? 0.25 : 0.03; push(p, R, near, sp, yy, up1, Math.max(3 * h, Math.hypot(vx, vz) * h * 1.25), W.set(ox, 0, oz)); sp.clamp(p)
     if (!grounded && mag > 0.3 && airT > 0.04 && lungeT <= 0 && wind < 0 && catches(mx, mz, vy)) { velocity.set(vx, 0, vz); return }
-    let g = floor(p.x, p.z, p.y); const rise = g - p.y
+    let g = footing(sp, near, p.x, p.z, yy, up1); const rise = g - p.y
+    // a knee-high edge is a step, not a wall
+    shove = grounded && !swim && mag > 0.4 && Math.hypot(p.x - ox, p.z - oz) < Math.hypot(vx, vz) * h * 0.35 + 0.002 || rise > 0.35 && grounded && mag > 0.4 ? shove + h : 0
+    if (shove > 0.07 && lungeT <= 0 && busy <= 0 && findLedge(sp, near, p, mx, mz, 0.58)) { shove = 0; const v = ledge.y - p.y; small = true; climbFor = 0.1 + v * 0.2; climbT = 0; c0.copy(p); c1.set(ledge.x, ledge.y, ledge.z); velocity.set(vx, 0, vz); return }
     if (!Number.isFinite(g)) { p.x = ox; p.z = oz; g = floor(p.x, p.z, p.y); if (!Number.isFinite(g)) g = p.y }
     else if (rise > 0.35 && sp.id === 'world' && !swim) { p.x = ox; p.z = oz; g = floor(p.x, p.z, p.y) } // a wall of earth
     // what actually happened to our speed, so sliding along a fence is smooth and pushing at a wall is a walk on the spot
