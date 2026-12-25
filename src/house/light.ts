@@ -63,10 +63,10 @@ const col = (h: string) => new THREE.Color(h), C = { sunLow: col('#ff9a4e'), sun
 export function clockLight(h: number, time: number) {
   const day = sm(5.3, 7.2, h) * (1 - sm(18.6, 20.4, h)), t = Math.max(0.03, Math.min(0.97, (h - 5.6) / 13.8)), a = Math.PI * t, low = 1 - Math.sin(a); state.day = day; state.golden = day * sm(0.35, 0.85, low)
   if (day > 0.02) sun.set(Math.cos(a) * 0.95, 0.1 + 0.72 * Math.sin(a), 0.1 + 0.72 * Math.sin(a)).normalize(); else sun.set(0.8, 0.5, 0.2).normalize()
-  sunCol.copy(C.sunHi).lerp(C.sunLow, state.golden); if (day <= 0.02) sunCol.copy(C.moon); state.sunI = day > 0.02 ? (4.0 + state.golden * 6.5) * Math.sqrt(day) : 1.7
+  sunCol.copy(C.sunHi).lerp(C.sunLow, state.golden); if (day <= 0.02) sunCol.copy(C.moon); state.sunI = day > 0.02 ? (4.0 + state.golden * 4.6) * Math.sqrt(day) : 1.7
   state.lamp = zone === 'cellar' ? 1 : 0.3 + 0.7 * (sm(16.6, 19, h) + 1 - sm(5.8, 7.8, h)); state.lamp = Math.min(1, state.lamp)
   HU.uSkyE.value.copy(C.skyNight).multiplyScalar(1.7 * (1 - day)).add(tmp.copy(C.skyDay).lerp(C.skyGold, state.golden * 0.75).multiplyScalar(5.1 * day * (1 - state.golden * 0.55))); HU.uBounceE.value.copy(sunCol).multiply(tmp.set('#e8c79c')).multiplyScalar(state.sunI * 0.45 * (day > 0.02 ? 1 : 0.4))
-  HU.uAmbE.value.copy(C.ambNight).multiplyScalar(0.95).lerp(tmp.copy(C.ambDay).multiplyScalar(0.28), day).lerp(tmp.copy(C.ambNight).multiplyScalar(0.62), state.golden * 0.55); if (zone === 'cellar') HU.uAmbE.value.set('#6a5444').multiplyScalar(0.55)
+  HU.uAmbE.value.copy(C.ambNight).multiplyScalar(1.45).lerp(tmp.copy(C.ambDay).multiplyScalar(0.28), day).lerp(tmp.copy(C.ambNight).multiplyScalar(0.62), state.golden * 0.55); if (zone === 'cellar') HU.uAmbE.value.set('#6a5444').multiplyScalar(0.55)
   HU.uLampK.value = state.lamp; const fl = 0.86 + 0.09 * Math.sin(time * 7.3) * Math.sin(time * 3.1) + 0.05 * Math.sin(time * 17); HU.uFireE.value.set('#ff9a5c').multiplyScalar(2.0 * fl * (0.35 + 0.65 * state.lamp))
 }
 const tmp = new THREE.Color()
