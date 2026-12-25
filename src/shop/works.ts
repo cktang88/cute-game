@@ -4,7 +4,7 @@ import type { Ctx } from '../core/types.ts'
 import { valley, type Work } from '../core/valley.ts'
 import { bearing, mending } from '../explore/mend.ts'
 import * as registry from '../ui/registry.ts'
-import { bodies, body, days, release, send, spot, type Body } from './folk.ts'
+import { bodies, body, days, release, send, spot, willing, type Body } from './folk.ts'
 import { loose } from './jewelry/bench.ts'
 import { NOTES, SCENES, WORDS } from './people/works.ts'
 import type { Stop } from './people/types.ts'
@@ -60,12 +60,12 @@ const ROUND: [Stop[], Stop[]] = [[{ h: 0, at: 'home', do: 'home' }, { h: 7, at: 
 let knot: Body | null = null, busy = false
 async function tieKnot(b: Body) {
   const r = await speak(c, b, [...SCENES.knot], ['Would you tie it?', 'I thought you had no time for bridges.']); await speak(c, b, r ? ['I haven\'t.', 'Hold that end. No. That one.'] : ['Want to leave it a thumb of slack, a wet knot.', 'Hold that end. No. That one.'])
-  if (!S.known.includes('footbridge')) S.known.push('footbridge'); knot = null; b.it.priority = 1; busy = true; void b.rig?.act('craft'); setTimeout(() => { valley.mend('footbridge'); b.busy = 'shop'; apart() }, 250)
+  if (!S.known.includes('footbridge')) S.known.push('footbridge'); knot = null; b.it.priority = 1; willing.delete(b); busy = true; void b.rig?.act('craft'); setTimeout(() => { valley.mend('footbridge'); b.busy = 'shop'; apart() }, 250)
 }
 /** Dorrit, on her way round, looks over and sees that it has a middle. */
 function apart() {
   const m = body('marlow'), d = body('dorrit'); send(m, B(1.3, 0, Math.PI / 2)); d.busy = 'shop'; d.inside = false; { const p = B(27, 1); d.pos.set(p.x, c.spaces.world.groundAt(p.x, p.z), p.z) } send(d, B(2.6, 0, -Math.PI / 2)); const t0 = c.time
-  wait(() => c.time - t0 > 6 && (d.there && m.there || c.time - t0 > 26) && quiet(), () => { if (near(60.5, 12.5) > 24) { busy = false; did('w-bridge'); release(c, m); release(c, d); return } void scene([m, d], SCENES.bridge).then(() => { did('w-bridge'); busy = false; warm('marlow', 6); warm('dorrit', 6); m.busy = d.busy = null; release(c, d); m.stop = { h: 15, at: 'footseat', do: 'sit' }; send(m, PLACES.footseat); hold = { b: m, until: c.time + 90 }; m.busy = 'shop' }) })
+  wait(() => c.time - t0 > 6 && (d.there && m.there || c.time - t0 > 26) && quiet(), () => { if (near(60.5, 12.5) > 24) { busy = false; did('w-bridge'); release(c, m); release(c, d); return } void scene([m, d], SCENES.bridge).then(() => { did('w-bridge'); busy = false; warm('marlow', 6); warm('dorrit', 6); m.busy = d.busy = null; release(c, d); m.stop = { h: 15, at: 'footseat', do: 'sit' }; send(m, PLACES.footseat); hold = { b: m, until: c.time + 90 }; m.busy = 'shop'; willing.add(m) }) })
 }
 /** Somebody who stays where they are for a little, talkable, before the day takes them back. */
 let hold: { b: Body; until: number } | null = null
@@ -78,11 +78,11 @@ function meet(id: string, a: Body, b: Body, from: [Spot, Spot], to: [Spot, Spot]
   const end = (told: boolean) => { if (told) { did('w-' + id); warm(a.v.id, 6); warm(b.v.id, 6) } busy = false; for (const q of [a, b]) release(c, q) }
   wait(() => (a.there && b.there || c.time - t0 > 40) && c.time - t0 > 8 && quiet() || near(at.x, at.z) > 45, () => { if (near(at.x, at.z) > 30) return end(false); void play().then(() => end(true), () => end(true)) })
 }
-const byWheel = () => meet('follow', body('bettony'), body('nettle'), [{ x: 74, z: 98, yaw: 0 }, { x: 77, z: 98.6, yaw: 0 }], [bettonyAt, nettleAt], WHEEL, async () => { const b = body('bettony'), n = body('nettle'); await scene([b, n], SCENES.wheel1, ['The stone was gone. Somebody had taken it out, neatly.', 'It had nothing to turn on. The stone was taken out.'], WHEEL); await scene([n, b], SCENES.wheel2, undefined, WHEEL) })
+const byWheel = () => meet('follow', body('bettony'), body('nettle'), [{ x: 74, z: 98, yaw: 0 }, { x: 77, z: 98.6, yaw: 0 }], [bettonyAt, nettleAt], WHEEL, async () => { const b = body('bettony'), n = body('nettle'), book = S.tale.done.includes('tin'); await scene([b, n], SCENES.wheel1, book ? ['"Out on Thursday, for the squeak." It is in Ansel\'s book.', 'Ansel had the stone out, to mend the squeak.'] : ['The stone was gone. Somebody had taken it out, neatly.', 'It had nothing to turn on. The stone was taken out.'], WHEEL); await scene([n, b], [...(book ? SCENES.wheelBook : SCENES.wheelWho), ...SCENES.wheel2], undefined, WHEEL) })
 
 // ---------------------------------------------------------------- the fountain
 export const FOUNT = { x: 91, z: 116.2 }
-const byFountain = () => meet('frog', body('sable'), body('wick'), [{ x: 104, z: 108, yaw: 0 }, { x: 80, z: 106, yaw: 0 }], [{ x: 91.7, z: 113.5, yaw: 0 }, { x: 90.3, z: 113.5, yaw: 0 }], FOUNT, async () => { const s = body('sable'), w = body('wick'), r = await scene([s, w], SCENES.fountain1, ['"One evening. Then everybody forgot."', 'Leave the frog in. He has earned it.'], FOUNT); await scene([s, w], SCENES.fountain2[r], undefined, FOUNT) })
+const byFountain = () => meet('frog', body('sable'), body('wick'), [{ x: 104, z: 108, yaw: 0 }, { x: 80, z: 106, yaw: 0 }], [{ x: 91.7, z: 113.5, yaw: 0 }, { x: 90.3, z: 113.5, yaw: 0 }], FOUNT, async () => { const s = body('sable'), w = body('wick'), r = await scene([s, w], SCENES.fountain1, ['"One evening. Then everybody forgot."', 'Leave the frog in. He has earned it.'], FOUNT); if (r) did('w-frog-kept'); await scene([s, w], SCENES.fountain2[r], undefined, FOUNT) })
 
 /** The one plain stone: cut round at the bench, never set. */
 export const BEARING = 'wheel-stone'
@@ -93,10 +93,10 @@ let slow = 0
 export function worksTick(dt: number) {
   if (!c) return; if ((slow += dt) < 0.3) return; slow = 0
   for (const w of [...waits]) if (w.f()) { waits.splice(waits.indexOf(w), 1); w.then() }
-  if (hold && (c.time > hold.until || hold.b.busy === 'talk')) { if (c.time > hold.until) { hold.b.busy = null; hold = null } }
+  if (hold && (c.time > hold.until || hold.b.busy === 'talk')) { if (c.time > hold.until) { hold.b.busy = null; willing.delete(hold.b); hold = null } }
   if (busy || c.space.id !== 'world') return
   const m = body('marlow')
-  if (!valley.has('footbridge') && mending.step('footbridge') === 3) { if (!knot && near(60.5, 12.5) < 30 && !m.busy && quiet()) { knot = fetch('marlow', B(33, 2), B(1.2, 0.1, -Math.PI / 2)); knot.it.priority = 4 } else if (knot?.there && !did1('hail') && near(knot.pos.x, knot.pos.z) < 12) { did('w-hail'); bubble(c, 'marlow', () => m.pos.clone().setY(m.pos.y + (m.rig?.height ?? 1) + 0.05), 'You\'re not tying it with *that*.', 5) } else if (knot && near(60.5, 12.5) > 55 && m.busy === 'shop') { release(c, m); m.it.priority = 1; knot = null } }
+  if (!valley.has('footbridge') && mending.step('footbridge') === 3) { if (!knot && near(60.5, 12.5) < 30 && !m.busy && quiet()) { knot = fetch('marlow', B(33, 2), B(1.2, 0.1, -Math.PI / 2)); knot.it.priority = 4; willing.add(knot) } else if (knot?.there && !did1('hail') && near(knot.pos.x, knot.pos.z) < 12) { did('w-hail'); bubble(c, 'marlow', () => m.pos.clone().setY(m.pos.y + (m.rig?.height ?? 1) + 0.05), 'You\'re not tying it with *that*.', 5) } else if (knot && near(60.5, 12.5) > 55 && m.busy === 'shop') { release(c, m); m.it.priority = 1; knot = null } }
   { const d = body('dorrit'), D = Math.floor(c.clock.day); if (!valley.has('footbridge') && !S.known.includes('footbridge') && puff !== D && !d.busy && !d.inside && d.rig && near(d.pos.x, d.pos.z) < 9 && quiet()) { puff = D; bubble(c, 'dorrit', () => d.pos.clone().setY(d.pos.y + (d.rig?.height ?? 1) + 0.05), D % 2 ? 'Can\'t stop. I\'ve got to go the long way round.' : 'Eleven minutes there. Eleven minutes back.', 5) } }
   if (valley.has('wheel') && !said('follow') && c.clock.hour > 6 && c.clock.hour < 21 && c.time - turned > 26) { if (near(WHEEL.x, WHEEL.z) < 26 && quiet()) byWheel() }
   if (valley.has('fountain') && !busy && !said('frog') && c.time - ran > 9 && c.clock.hour > 7.5 && c.clock.hour < 20.5 && near(FOUNT.x, FOUNT.z) < 24 && quiet()) byFountain()

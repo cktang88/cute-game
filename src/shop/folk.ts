@@ -14,6 +14,8 @@ export interface Body {
   /** Set by the stall or a conversation: the routine waits. */ busy: null | 'talk' | 'shop' | /** a guest at the tearoom, see src/cafe/tearoom.ts */ 'cafe'; seated: number; stuck: number; /** already found another way round once */ again?: boolean; near: Collider[]; nearT: number; speed: number; act: number; stroll: number; look: THREE.Vector3 | null; it: Interactable
 }
 export const bodies: Body[] = []
+/** On an errand of ours, and still glad to be spoken to. Anybody else who is busy at the stall is not. */
+export const willing = new Set<Body>()
 /** While you look after the stall, customers are taken to have stepped back. */
 export const aside = { on: false, x: 92, z: 98 }
 export const body = (id: string) => bodies.find(b => b.v.id === id)!
@@ -47,7 +49,7 @@ export function arrive(ctx: Ctx, b: Body, p: Spot) { if (b.stop?.do !== 'home') 
 let solid: Iterable<Collider> = []
 export function send(b: Body, p: Spot) { p = freeSpot(b, p); b.inside = false; b.there = false; b.seated = 0; b.dest = p; b.path = route(b.pos.x, b.pos.z, p.x, p.z, solid); b.stuck = 0; b.again = false }
 /** Back to the day's routine. */
-export function release(ctx: Ctx, b: Body) { b.busy = null; b.look = null; b.stop = stopAt(b.v, ctx.clock.hour); send(b, spot(b.v, b.stop.at)) }
+export function release(ctx: Ctx, b: Body) { willing.delete(b); b.busy = null; b.look = null; b.stop = stopAt(b.v, ctx.clock.hour); send(b, spot(b.v, b.stop.at)) }
 
 export function updateFolk(ctx: Ctx, dt: number) {
   const h = ctx.clock.hour, jump = lastHour >= 0 && Math.abs(h - lastHour) > 0.4 && Math.abs(h - lastHour) < 23.6; if (lastHour < 0 || jump) snap(ctx); lastHour = h

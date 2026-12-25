@@ -10,7 +10,7 @@ import { jewelTick } from './jewelry/model.ts'
 import { Kit, kitTick, stone, T } from './kit.ts'
 import { bubbleTick } from './bubble.ts'
 import { chessStool } from '../explore/places/small.ts'
-import { arrive, bodies, club, setupFolk, spot, type Body, updateFolk } from './folk.ts'
+import { arrive, bodies, club, setupFolk, spot, type Body, updateFolk, willing } from './folk.ts'
 import { registerKeepsakes } from './keepsakes.ts'
 import { leadsTest, leadsTick, setupLeads } from './leads.ts'
 import { setupWorks, worksTest, worksTick } from './works.ts'
@@ -64,7 +64,7 @@ export const shopSystems: System[] = [{
   name: 'shop',
   setup(ctx) {
     registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupWorks(ctx); setupLeads(ctx); refill(ctx); seatSable()
-    setupTalk(ctx); setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
+    setupTalk(ctx); setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' && !willing.has(b) ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
     registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', main: true, when: d => d.category === 'jewelry', run: id => { wear(ctx, S.worn === id ? '' : id); ctx.audio.play('place'); return false } })
     initState(ctx, () => { if (S.worn) wear(ctx, S.worn); raise(ctx); dress(ctx); registerMet(); refill(ctx) })
     ctx.events.on('poi:discover', d => { if (!S.poi.includes(d.id)) S.poi.push(d.id); S.lastPoi = { id: d.id, day: ctx.clock.day } }); ctx.events.on('sale', d => { S.lastSale = { id: d.id, buyer: d.buyer ?? '', day: ctx.clock.day }; if (d.buyer === 'Fennimore') did('fennimore') }); (window as unknown as { __shop?: unknown }).__shop = shopTest
