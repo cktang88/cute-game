@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { printTones } from './print.ts'
 import type { ItemCategory, ItemDef, ItemsApi } from './types.ts'
 const defs = new Map<string, ItemDef>(), icons = new Map<string, string>(), families: [string, (id: string) => ItemDef | null][] = []
 function find(id: string) {
@@ -15,7 +16,7 @@ const SIZE = 192, BIG = 320; let flat: HTMLCanvasElement, trim: HTMLCanvasElemen
 function cropped(c: HTMLCanvasElement) {
   flat ??= Object.assign(document.createElement('canvas'), { width: BIG, height: BIG }); trim ??= Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE })
   const f = flat.getContext('2d', { willReadFrequently: true })!, t = trim.getContext('2d')!; f.clearRect(0, 0, BIG, BIG); f.drawImage(c, 0, 0, BIG, BIG)
-  const d = f.getImageData(0, 0, BIG, BIG).data; let x0 = BIG, y0 = BIG, x1 = 0, y1 = 0
+  const im = f.getImageData(0, 0, BIG, BIG), d = im.data; printTones(im); f.putImageData(im, 0, 0); let x0 = BIG, y0 = BIG, x1 = 0, y1 = 0
   for (let y = 0; y < BIG; y += 2) for (let x = 0; x < BIG; x += 2) if (d[(y * BIG + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
   t.clearRect(0, 0, SIZE, SIZE); if (x1 <= x0) return trim.toDataURL()
   const s = Math.max(x1 - x0, y1 - y0) + 16, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; t.imageSmoothingQuality = 'high'

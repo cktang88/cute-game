@@ -118,7 +118,7 @@ const portraits = new Map<string, string>()
 /** Head and shoulders of someone, in a mood. Empty if we do not know what they look like. */
 export function portrait(name: string, mood: Parameters<import('../core/types.ts').CritterRig['mood']>[0] = 'neutral') {
   const p = people.get(name), k = name + mood; if (!p?.look) return ''; if (portraits.has(k)) return portraits.get(k)!
-  try { const r = ctx.makeCritter(p.look); r.mood(mood); for (let i = 0; i < 14; i++) r.update(0.05, { speed: 0, grounded: true }); const u = snapshot(r.root, new THREE.Vector3(0, r.height * 0.66, 0), r.height * 2.05, 360); portraits.set(k, u); return u } catch (e) { console.warn('[portrait]', e); return '' }
+  try { const r = ctx.makeCritter(p.look); r.mood(mood); for (let i = 0; i < 14; i++) r.update(0.05, { speed: 0, grounded: true }); const u = snapshot(r.root, new THREE.Vector3(0, r.height * 0.68, 0), r.height * 2.12, 400); portraits.set(k, u); return u } catch (e) { console.warn('[portrait]', e); return '' }
 }
 const HUE = ['fruit', 'gem', 'jewelry', 'flower']
 function folk(page: HTMLElement, root: HTMLElement) {
@@ -142,7 +142,7 @@ function goals(page: HTMLElement, root: HTMLElement) {
     r.insertAdjacentHTML('beforeend', `<div class="gp">${labelArt(picOf(g))}</div>`); r.append(tick, el('div', 'grow', `<span>${esc(g.t)}</span>${g.done ? `<small class="soft">Done on day ${g.done}</small>` : d && d.of > 1 ? `<small class="soft num">${now} of ${d.of}</small><i class="prog"><i style="width:${now / d.of * 100}%"></i></i>` : ''}`))
     const x = btn(uiIcon('close'), () => { data.goals.splice(i, 1); ctx.audio.play('ui-close'); draw(root) }, 'let'); x.setAttribute('aria-label', 'Let it go'); x.title = 'Let it go'; r.append(x); mine.append(r) })
   const form = el('form', 'row jot'), f = el('input', 'field'); f.placeholder = 'Something of my own'; f.maxLength = 80; f.setAttribute('aria-label', 'Something of my own'); const add = el('button', 'btn main', 'Write it down'); form.append(f, add); form.onsubmit = e => { e.preventDefault(); if (!f.value.trim()) return; data.goals.push({ t: f.value.trim() }); ctx.audio.play('place'); draw(root); root.querySelector<HTMLInputElement>('.jot input')?.focus() }
-  list.append(mine, form); for (let i = data.goals.length; i < 5; i++) list.append(el('div', 'goal room')); side.append(el('h3', 'h2 sect', '<span>Ideas, if wanted</span>'))
+  list.append(mine, form); for (let i = data.goals.length; i < 1; i++) list.append(el('div', 'goal room')); side.append(el('h3', 'h2 sect', '<span>Ideas, if wanted</span>'))
   const ideas = IDEAS.filter(i => !data.goals.some(g => g.k === i.k) && i.now() < i.of).slice(0, 4); if (!ideas.length) side.append(el('p', 'soft', 'You have thought of everything.'))
   page.classList.add('wishes'); const deck = el('div', 'deck'); side.append(deck)
   for (const i of ideas) deck.append(btn(`<span class="gp">${labelArt(PIC[i.k])}</span><span class="grow">${esc(i.t)}</span>${uiIcon('plus')}`, () => { data.goals.push({ t: i.t, k: i.k }); ctx.audio.play('place'); draw(root) }, 'idea'))

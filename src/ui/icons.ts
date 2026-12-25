@@ -2,7 +2,7 @@
  *  `uiIcon('bag')` returns an SVG string. `iconHtml(x)` accepts an icon name, SVG markup, an image URL. */
 const K = 'var(--ko, var(--panel))' // knock-out colour: the paper showing through
 const P: Record<string, string> = {
-  bag: `<path d="M8 8V6.5a4 4 0 0 1 8 0V8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4.6 8.2h14.8l1.5 10.6A2.6 2.6 0 0 1 18.300 21.700H5.700a2.600 2.600 0 0 1-2.600-2.900z"/><path d="M12 18.200c-3.300-1.500-3.300-4.500 0-6.200 3.300 1.700 3.300 4.700 0 6.200zM12 11.500v8" fill="none" stroke="${K}" stroke-width="1.400"/>`,
+  bag: `<path d="M6.500 9V7.500a5.500 5.500 0 0 1 11 0V9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 11a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8.500a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 19.500z"/><path d="M4 12.500q8 5 16 0M12 13.500v4M7.500 22v-3.500h9V22" fill="none" stroke="${K}" stroke-width="1.500"/>`,
   journal: `<path d="M5 3.500A1.500 1.500 0 0 1 6.500 2H19v17H6.800a1.800 1.800 0 0 0 0 1.500H19V22H6.500A2.500 2.500 0 0 1 4 19.500V5z"/><path d="M12 16V7m0 3.500c2 0 3-1 3.200-3-2.200 0-3.200 1-3.200 3zm0 3c-2 0-3-1-3.200-3 2.200 0 3.200 1 3.200 3z" fill="${K}" stroke="${K}" stroke-width="1.300" stroke-linejoin="round"/>`,
   map: `<path d="M2 5.500 8.500 3l7 2.500L22 3v15.500L15.500 21l-7-2.500L2 21z"/><path d="M8.500 4v14M15.500 6v14" stroke="${K}" stroke-width="1.200"/><path d="M4.500 13c2-2.500 3 1 5.500-1s3 2 5.500.500 2-2.500 4-2" fill="none" stroke="${K}" stroke-width="1.400" stroke-dasharray="1.600 1.700"/>`,
   home: `<path d="M12 2.500 1.800 11.600l1.700 1.900L5 12.200V21h14v-8.800l1.500 1.300 1.700-1.900L18 7.900V4h-2.500v1.700z"/><path d="M10 21v-4.500a2 2 0 0 1 4 0V21z" fill="${K}"/><circle cx="12" cy="10.500" r="1.500" fill="${K}"/>`,
