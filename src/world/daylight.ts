@@ -10,15 +10,15 @@ const K: Key[] = [
   [0,     '#9fb9ff', 1.05, '#101f52', '#34548f', '#7d9bd6', '#1c2f4a', '#2b4679', 0.9, 1.6, 1.30, 1.02],
   [4.3,   '#9fb9ff', 0.80, '#16265c', '#46619c', '#8c9bd0', '#22334c', '#3a5186', 1.0, 3.0, 1.28, 1.02],
   [5.0,   '#c79bb0', 0.02, '#33498c', '#c98fa6', '#ffb27c', '#36405a', '#8b86ac', 1.3, 5.0, 1.20, 1.04],
-  [5.7,   '#ffab78', 2.00, '#4f78b8', '#f6bfa0', '#ffc27a', '#5b5c58', '#d8b4b4', 1.3, 6.5, 1.06, 1.05],
-  [7.0,   '#ffcf98', 3.60, '#4c8acc', '#f0dcc2', '#ffe0a0', '#6b6f4c', '#cfd2d0', 1.1, 3.6, 1.00, 1.05],
-  [9.5,   '#ffeccb', 4.60, '#3a80d2', '#bfe0f0', '#fff0c8', '#76803f', '#b4d2e4', 0.85, 1.1, 0.96, 1.05],
-  [13.0,  '#fff6e2', 4.90, '#2c74cc', '#b2daee', '#fff6dc', '#78843f', '#a8cee6', 0.75, 0.6, 0.94, 1.04],
-  [16.2,  '#ffe6b6', 4.80, '#377cc8', '#cfe2e2', '#ffe6ac', '#7c7f3f', '#bcd2d8', 0.85, 0.8, 0.96, 1.06],
-  [17.8,  '#ffc67c', 4.80, '#4a7fc0', '#f8d9a4', '#ffc968', '#7f7240', '#dcc6a6', 1.0, 1.5, 0.98, 1.09],
-  [18.7,  '#ffa552', 4.40, '#4b6fb4', '#ffbf80', '#ffa040', '#7b6141', '#e2ae88', 1.1, 2.2, 1.02, 1.10],
-  [19.4,  '#ff7c40', 2.40, '#46539c', '#f98a6c', '#ff7436', '#5f4d50', '#bf8190', 1.1, 2.8, 1.12, 1.08],
-  [19.9,  '#d88aa8', 0.02, '#323c86', '#c96f98', '#ff8a5a', '#40405e', '#80689c', 1.1, 3.0, 1.22, 1.06],
+  [5.7,   '#ffab78', 2.40, '#4f7cc0', '#f7c4aa', '#ffc27a', '#5b5c58', '#b9aec6', 1.0, 4.2, 1.10, 1.08],
+  [7.0,   '#ffd29c', 4.00, '#4388d0', '#f0dfc8', '#ffe0a0', '#6b6f4c', '#b8c8d6', 0.9, 2.4, 1.02, 1.07],
+  [9.5,   '#ffeccb', 4.60, '#3a80d2', '#bfe0f0', '#fff0c8', '#76803f', '#a9cde6', 0.62, 0.8, 1.02, 1.08],
+  [13.0,  '#fff6e2', 4.90, '#2c74cc', '#b2daee', '#fff6dc', '#78843f', '#9ecbe8', 0.58, 0.45, 1.00, 1.07],
+  [16.2,  '#ffe6b6', 5.00, '#337bca', '#c9e2e8', '#ffe6ac', '#7c7f3f', '#acc8da', 0.75, 0.6, 0.98, 1.08],
+  [17.8,  '#ffc877', 5.40, '#3f7cc6', '#f5dcb0', '#ffcf74', '#7f7240', '#b4b9cc', 0.72, 0.8, 1.02, 1.12],
+  [18.7,  '#ffa850', 5.40, '#4270bc', '#ffc890', '#ffa648', '#7b6141', '#b39cbc', 0.72, 1.0, 1.10, 1.14],
+  [19.4,  '#ff7a44', 3.20, '#4152a4', '#ff9672', '#ff7a3c', '#5f4d50', '#94749e', 0.80, 1.5, 1.22, 1.12],
+  [19.9,  '#d88aa8', 0.02, '#323f92', '#d87aa0', '#ff8a5a', '#40405e', '#6d62a0', 0.85, 2.0, 1.34, 1.08],
   [20.7,  '#93acf4', 0.65, '#192a66', '#5562a6', '#8f8fd0', '#263653', '#455694', 1.0, 2.6, 1.30, 1.04],
   [22.0,  '#9fb9ff', 1.00, '#112156', '#37568f', '#7d9bd6', '#1d304c', '#2e497d', 0.9, 1.8, 1.32, 1.02],
   [24,    '#9fb9ff', 1.05, '#101f52', '#34548f', '#7d9bd6', '#1c2f4a', '#2b4679', 0.9, 1.6, 1.30, 1.02],
@@ -66,8 +66,8 @@ export function updateDaylight(ctx: Ctx, dt: number) {
   u.uSunDir.value.copy(day.keyDir); u.uSunColor.value.copy(day.key); u.uNight.value = night; u.uGolden.value = golden
   u.uSkyColor.value.copy(day.zenith).lerp(day.horizon, 0.45); u.uGroundColor.value.copy(day.ground); u.uFogColor.value.copy(day.fog)
   // the air
-  const A = atmos; A[0] = day.keyDir.x; A[1] = day.keyDir.y; A[2] = day.keyDir.z; A[3] = 0.62 * (1 - night * 0.6)
-  tmp.copy(day.glow).lerp(day.key, 0.3).multiplyScalar(day.moonKey ? 0.5 : 1.15); A[4] = tmp.r; A[5] = tmp.g; A[6] = tmp.b; A[7] = day.moonKey ? 0.35 : 0.55 + 0.45 * golden
+  const A = atmos; A[0] = day.keyDir.x; A[1] = day.keyDir.y; A[2] = day.keyDir.z; A[3] = 0.55 * (1 - night * 0.6)
+  tmp.copy(day.glow).lerp(day.key, 0.3).multiplyScalar(day.moonKey ? 0.5 : 1.05); A[4] = tmp.r; A[5] = tmp.g; A[6] = tmp.b; A[7] = day.moonKey ? 0.35 : 0.5 + 0.3 * golden
   A[8] = day.fog.r; A[9] = day.fog.g; A[10] = day.fog.b; A[11] = n[1] * 0.00105
   tmp.copy(day.zenith).lerp(day.horizon, 0.6); A[12] = tmp.r; A[13] = tmp.g; A[14] = tmp.b; A[15] = n[2] * 0.0011
   A[16] = 0.075; A[17] = 2; A[18] = 1; A[19] = night

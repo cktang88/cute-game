@@ -28,7 +28,7 @@ void main(){
   float den = smoothstep(fray - .20, fray + .20, body * (.72 + .42 * edge) + (1. - smoothstep(0., .22, vF.x)) * .5); den *= smoothstep(0., .22, edge + (b - .5) * .4);
   float strand = smoothstep(.45, .78, b * .6 + c * .5), white = clamp(smoothstep(.0, .55, vF.x) * (.35 + .75 * strand + .3 * web) + dr * .35, 0., 1.);
   vec3 V = normalize(cameraPosition - vP); float vis = giSunFar(vP) * cloudShade(vP), back = pow(max(dot(-V, uKeyDir), 0.), 4.);
-  vec3 sky = giIrradiance(vP, vec3(0., .5, .87)) * .3183, sun = uSunE * vis * .3183; vec3 lit = sky * 1.15 + sun * (.42 + .35 * max(dot(vN, uKeyDir), 0.) + 1.3 * back);
+  vec3 sky = giIrradiance(vP, vec3(0., .5, .87)) * .3183, sun = uSunE * vis * .3183; vec3 lit = sky * .95 + sun * (.26 + .26 * max(dot(vN, uKeyDir), 0.) + 1.2 * back);
   vec3 col = mix(vec3(.10, .34, .36), vec3(.90, .95, .97), white) * lit; col *= .72 + .42 * (b + c - .5);
   float al = den * mix(.62, .96, white) * (1. - smoothstep(.90, 1., dr) * .5);
   if (al < .01) discard; gl_FragColor = vec4(applyAir(col, cameraPosition, vP), al); }`
@@ -37,7 +37,7 @@ void main(){ float life = fract(uTime * aM.w * .05 + aM.z), r = mix(2.2, 7.5, li
   vA = smoothstep(0., .18, life) * pow(1. - life, 1.4); vS = aM.z * 17.; vec3 v = (viewMatrix * vec4(c, 1.)).xyz; v.xy += position.xy * r; v.z += r * .4; vQ = position.xy; vP = c + vec3(0., position.y * r, 0.); gl_Position = projectionMatrix * vec4(v, 1.); }`
 const mistFrag = /* glsl */`${HEAD} varying vec2 vQ; varying float vA, vS; varying vec3 vP;
 void main(){ float d = length(vQ); if (d > 1.) discard; float n = texture(uDetail, vec3(vQ * .16 + vS + vec2(0., -uTime * .015), 5.)).z, m = texture(uDetail, vec3(vQ * .31 - vS, 5.)).z; float a = smoothstep(1., .1, d) * smoothstep(.30, .85, n * .65 + m * .45 + .12) * vA * .30; if (a < .004) discard;
-  vec3 V = normalize(cameraPosition - vP); float vis = giSunFar(vP) * cloudShade(vP), f = pow(max(dot(-V, uKeyDir), 0.), 5.); vec3 c = giIrradiance(vP, vec3(0., 1., 0.)) * .33 + uSunE * vis * .3183 * (.55 + 2.2 * f); gl_FragColor = vec4(applyAir(c, cameraPosition, vP), a); }`
+  vec3 V = normalize(cameraPosition - vP); float vis = giSunFar(vP) * cloudShade(vP), f = pow(max(dot(-V, uKeyDir), 0.), 5.); vec3 c = giIrradiance(vP, vec3(0., 1., 0.)) * .33 + uSunE * vis * .3183 * (.38 + 2.0 * f); gl_FragColor = vec4(applyAir(c, cameraPosition, vP), a); }`
 const sprayVert = /* glsl */`attribute vec4 aM; varying float vA; varying vec3 vP; uniform float uTime, uPxH; void main(){ float t = fract(uTime * (.45 + .3 * aM.w) + aM.z) * 1.5; vec3 v = vec3((aM.x - .5) * 6., 3. + 5. * aM.w, 1. + 4.5 * aM.y); vec3 p = vec3(${FALLS_BASE.x.toFixed(1)} + (aM.x - .5) * 9., .2, ${FALLS_BASE.z.toFixed(1)} + (aM.w - .5) * 2.) + v * t + vec3(0., -4.9 * t * t, 0.); vP = p; vA = step(0., p.y) * (1. - t / 1.6); vec4 q = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; gl_PointSize = clamp((.05 + .06 * aM.y) * uPxH * projectionMatrix[1][1] / -q.z, 1., 26.); }`
 const sprayFrag = /* glsl */`${HEAD} varying float vA; varying vec3 vP; void main(){ float d = length(gl_PointCoord - .5) * 2.; if (d > 1. || vA <= 0.) discard; vec3 c = (giIrradiance(vP, vec3(0., 1., 0.)) + uSunE * giSunFar(vP)) * .36; gl_FragColor = vec4(applyAir(c, cameraPosition, vP), (1. - d * d) * vA * .6); }`
 // The bow sits where it really would: on the cone 42 degrees from the shadow of your own head, wherever there is spray in sunlight.

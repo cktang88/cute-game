@@ -43,7 +43,7 @@ const FIELD = /* glsl */`uniform sampler2D uField; uniform vec3 uSun, uSunE;
 vec4 fieldAt(vec2 p){ return textureLod(uField, p / ${WORLD_SIZE}. + .5, 0.); }
 const float CAN0 = 3.5, CAN1 = 12.;`
 const sunFrag = `${FIELD}
-float vis(vec3 p){ float v = 1., od = 0., t = 1.2, pt = 0.; for (int i = 0; i < 26; i++){ vec3 q = p + uSun * t; vec4 f = fieldAt(q.xz); v = min(v, clamp((q.y - f.z) / (t * .06) + .5, 0., 1.)); float h = q.y - f.r; if (h > CAN0 && h < CAN1) od += f.g * (t - pt); pt = t; t *= 1.22; if (t > 190.) break; } return v * mix(.10, 1., exp(-od * .17)); }
+float vis(vec3 p){ float v = 1., od = 0., t = 1.2, pt = 0.; for (int i = 0; i < 26; i++){ vec3 q = p + uSun * t; vec4 f = fieldAt(q.xz); v = min(v, clamp((q.y - f.z) / (t * .06) + .5, 0., 1.)); float h = q.y - f.r; if (h > CAN0 && h < CAN1) od += f.g * (t - pt); pt = t; t *= 1.22; if (t > 190.) break; } return v * mix(.16, 1., exp(-od * .075)); }
 void main(){ vec2 p = (vUv - .5) * ${WORLD_SIZE}.; float h = fieldAt(p).r; o = vec4(h, vis(vec3(p.x, h + .5, p.y)), vis(vec3(p.x, h + 9., p.y)), fieldAt(p).g); }`
 const traceFrag = `layout(location=0) out vec4 oR; layout(location=1) out vec4 oG; layout(location=2) out vec4 oB; ${FIELD} uniform sampler2D uSunMap; uniform highp sampler3D uPrev; uniform float uHavePrev, uN;
 ${SKY_GLSL}
@@ -78,7 +78,7 @@ export function createGi(ctx: Ctx) {
   const sm = pass(sunFrag, { uField: { value: field }, uSun: sun, uSunE: sunE })
   const tm = pass(traceFrag, { ...skyUniforms, ...groundUniforms, uField: { value: field }, uSun: sun, uSunE: sunE, uSunMap: { value: sunMap.texture }, uPrev: { value: vol.texture }, uHavePrev: { value: 0 }, uN: { value: low ? 20 : 40 } })
   const cm = pass(copyFrag, { uT: { value: null }, uL: { value: 0 } }), mm = pass('uniform sampler2D uT; void main(){ o = textureLod(uT, vUv, 0.); }', { uT: { value: sunMap.texture } })
-  giUniforms.uGi.value = vol.texture as any
+  giDebug.sun = sunMap; giUniforms.uGi.value = vol.texture as any
   const grid: any = new (THREE.Light as any)(); Object.assign(grid, { isLightProbeGrid: true, type: 'LightProbeGrid', texture: vol.texture, boundingBox: new THREE.Box3(new THREE.Vector3(-1e4, -1e4, -1e4), new THREE.Vector3(1e4, 1e4, 1e4)), resolution: new THREE.Vector3(W, -LV, W), intensity: 1, priority: 0 })
   ctx.spaces.world.scene.add(grid)
   const copy = () => { draw(r, mm, vol as any, 0); for (let c = 0; c < 3; c++) { cm.uniforms.uT.value = sh.textures[c]; for (let s = 0; s < PAD; s++) { cm.uniforms.uL.value = Math.min(LV - 1, Math.max(0, s - 1)); draw(r, cm, vol as any, 1 + c * PAD + s) } } }
@@ -92,4 +92,5 @@ export function createGi(ctx: Ctx) {
   } }
 }
 export function updateGi() { state.step(); atmos[24] = giFade[0]; atmos[25] = giFade[1] }
+export const giDebug = { sun: null as THREE.WebGLRenderTarget | null }
 export const giFade = [100, 126]

@@ -17,7 +17,7 @@ vec3 ero(vec2 p, vec2 dir){ vec2 ip = floor(p), fp = fract(p); vec3 va = vec3(0.
 vec3 mount(vec2 p){ // height and slope of the smooth ranges
   float r = length(p), an = atan(p.y, p.x); vec2 w = p + (vec2(nd(p*.0016).x, nd(p*.0016+7.).x) - .5) * 260.; vec3 s = vec3(0.); float a = .5, f = .00115, n = 0.; mat2 R = mat2(1.); 
   for (int i = 0; i < 4; i++){ vec3 g = nd(R * w * f + float(i)*13.); float v = 1. - abs(g.x*2.-1.); vec2 dv = -sign(g.x*2.-1.) * 2. * g.yz * f; s += a * vec3(v*v, 2.*v*(dv * R)); n += a; a *= .42; f *= 2.1; R = mat2(.8,.6,-.6,.8) * R; } s /= n;
-  float A = 150. + 330. * smoothstep(420., 1000., r) + (520. + 240. * sin(an*3.+2.1) + 150. * sin(an*7.+.6)) * smoothstep(1100., 2100., r); float B = 26. + 60. * smoothstep(300., 600., r) + 150. * smoothstep(1300., 2200., r);
+  float A = 130. + 230. * smoothstep(420., 1000., r) + (330. + 190. * sin(an*3.+2.1) + 120. * sin(an*7.+.6)) * smoothstep(1100., 2100., r); float B = 26. + 60. * smoothstep(300., 600., r) + 150. * smoothstep(1300., 2200., r);
   return vec3(s.x * A + B, s.yz * A); }
 void main(){ vec2 p = (vUv - .5) * ${FARW}.; vec3 m = mount(p); float sl = length(m.yz); vec2 dir = m.zy * vec2(1., -1.) / (sl + .35) * 1.5; vec3 h = vec3(0.); float a = .5, f = 1. / 210.; 
   for (int i = 0; i < 5; i++){ h += ero(p * f, dir + h.zy * vec2(1., -1.) * .55) * a * vec3(1., 1., 1.); a *= .5; f *= 2.; }

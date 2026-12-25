@@ -27,7 +27,7 @@ let hTex: THREE.DataTexture, nTex: THREE.DataTexture, gTex: THREE.DataTexture
 export const heightTexture = () => hTex ??= half(512, 1, (x, z, o) => { o[0] = heightAt(x, z) })
 /** r height, g forest density, 4 m texels: what light marches through. The rim is lowered so it never hides the evening sun. */
 export const giField = () => gTex ??= half(128, 4, (x, z, o) => {
-  const h = heightAt(x, z), r = Math.hypot(x, z), k = clamp((r - 205) / 40, 0, 1); o[0] = h; o[1] = sampleGrid(ecoGrids().forest, x, z); o[2] = lerp(h, Math.min(h, 14), k)
+  const h = heightAt(x, z), r = Math.hypot(x, z), k = clamp((r - 185) / 40, 0, 1); o[0] = h; o[1] = sampleGrid(ecoGrids().forest, x, z); o[2] = lerp(h, Math.min(h, 5), k)
 })
 /** rg = normal xz, b = path distance / 12, a = forest */
 export function normalTexture() {
