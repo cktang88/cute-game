@@ -54,7 +54,7 @@ vec3 gN; vec3 bladePos(){
   vec2 cw = xz*.85 + vec2(sin(xz.y*1.7),cos(xz.x*1.9))*.35, cid = floor(cw); float ch = mix(hash2(cid), aRnd.z, .35), ca = hash2(cid+7.)*6.283;
   float keep = smoothstep(uRange.x,uRange.y,dist+(aRnd.x-.5)*uRange.y*.2)*(1.-smoothstep(uRange.z,uRange.w,dist+(aRnd.x-.5)*uRange.w*.2));
   keep *= step(aRnd.y*.92+.04, mix(g.a, smoothstep(0.,.45,g.a), m.a)); 
-  keep *= step(.5, texture2D(uClear, xz/512.+.5).r);
+  keep *= step(.5, texture2D(uClear, (xz+(aRnd.zw-.5)*(.45+.25*uSward))/512.+.5).r);   // cleared ground has a ragged edge
   float thatch = step(aRnd.w, .36); float h = m.r*mix(mix(.42,1.05,aRnd.z), .16+.3*aRnd.z, thatch)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*mix(.58,1.,smoothstep(-.42,-.12,turf(xz)+(ch-.5)*.22))*.95*keep*smoothstep(0.,.5,g.a);
   // The sward: a low, dense mat of leaning turf under the tall blades, so no smooth ground shows between them up close.
   if (uSward > .5) h = mix(.12,.32,aRnd.z*aRnd.z)*mix(.65,1.3,ch)*keep*smoothstep(0.,.4,g.a);

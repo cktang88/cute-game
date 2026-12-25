@@ -36,7 +36,7 @@ function fern(v: number): Plant {
   for (let k = 0; k < n; k++) { const inner = k > n - 4, a = k * 2.399 + r() * 0.4, len = (inner ? 0.78 : 1.02) * (0.8 + 0.4 * r()), rise = inner ? 1.15 + r() * 0.2 : 0.62 + flat + r() * 0.35, o = { layer: L.fern, mode: MODE.leaf, c0: G0, c1: mix3(G1, G0, r() * 0.35) }
     frond(H, [Math.cos(a) * 0.05, 0.02, Math.sin(a) * 0.05], a, len, rise, 0.62, G0, inner ? mix3(o.c1, hex('#a8c860'), 0.25) : k % 5 === 2 ? mix3(o.c1, hex('#9a8a45'), 0.4) : mix3(o.c1, G0, 0.22), inner ? 16 : 23)
     ribbon(A, [Math.cos(a) * 0.05, 0.02, Math.sin(a) * 0.05], a, len, 0.4 * len, rise, 0.62, 6, o, fernProf, 0.22, true); if (k % 3 !== 1) ribbon(B, [0, 0.02, 0], a, len * 1.04, 0.5 * len, rise, 0.62, 2, o, fernProf, 0.1, true) }
-  for (let k = 0; k < [2, 0, 3, 1][v]; k++) fiddle(H, [Math.cos(k * 2.2 + v) * 0.06, 0, Math.sin(k * 2.2 + v) * 0.06], k * 2.5 + v, 0.34 + 0.14 * k, hex('#7f6a38'), hex('#a9c95e'))
+  for (let k = 0; k < [2, 0, 3, 1][v]; k++) fiddle(H, [Math.cos(k * 2.2 + v) * 0.06, 0, Math.sin(k * 2.2 + v) * 0.06], k * 2.5 + v, 0.34 + 0.09 * k, hex('#7f6a38'), hex('#a9c95e'))
   return close(H, 5, { lods: lods(A, B, 10.5, 70), radius: 1, bend: 1 })
 }
 function bush(v: number, layer: number, lit: string, shade: string, berries = false): Plant {

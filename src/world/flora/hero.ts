@@ -68,6 +68,6 @@ export function fiddle(b: Builder, root: V, yaw: number, h: number, c0: V, c1: V
   const cx = Math.cos(yaw), cz = Math.sin(yaw), R = h * 0.17, P: V[] = [], W: number[] = []
   for (let i = 0; i <= 4; i++) { P.push([root[0] + cx * h * 0.1 * (i / 4) ** 2, root[1] + h * i / 4, root[2] + cz * h * 0.1 * (i / 4) ** 2]); W.push(h * (0.034 - i * 0.002)) }
   const bx = P[4]
-  for (let i = 1; i <= 13; i++) { const a = i / 13 * 9.4, q = R * (1 - i / 13 * 0.82), o = R - Math.cos(a) * q; P.push([bx[0] + cx * o, bx[1] + Math.sin(a) * q, bx[2] + cz * o]); W.push(h * 0.026 * (1 - i / 13 * 0.45)) }
+  for (let i = 1; i <= 24; i++) { const a = i / 24 * 9.4, q = R * (1 - i / 24 * 0.82), o = R - Math.cos(a) * q; P.push([bx[0] + cx * o, bx[1] + Math.sin(a) * q, bx[2] + cz * o]); W.push(h * 0.026 * (1 - i / 24 * 0.45)) }
   b.tube(P, W, 5, { c: c0, layer: L.solid, mode: MODE.plain, ao: 0.9 }, { tint: p => mix3(c0, c1, Math.min(1, Math.max(0, (p[1] - root[1]) / h))), sway: p => (p[1] - root[1]) * 0.3 })
 }

@@ -60,21 +60,26 @@ Blind pairs against main: new preferred in 7 of 9. Several of those were partly 
 |---|---|---|---|---|---|---|---|---|
 | Round 1 | 6 | 6 | 6 | 4 | 6 | 5 | 4 | 6 |
 | Round 2 | 6 | 6 | 5.5 | 5 | 6.5 | 6 | 4.5 | 7 |
+| Round 3 | 6 | 6 | 6 | 5 | 5.5 | 6 | 5.5 | 6 |
+| Round 4 | 5.5 | 7 | 6.5 | 5.5 | 6 | 6 | 6 | 6.5 |
+| Round 5 | 6 | 7 | 6 | 5.5 | 5.5 | 6 | 6 | 6.5 |
 
-**Not passed**, automatic fails remain in both rounds, and no frame was kept for the reference set. Between rounds: finer fern leaflets, rounded daisy petals, the trunk's moss on cushions and rocks, lighter blade bases, a short thatch under the tall grass, dead blades, contact patches under fallen leaves.
+**Not passed**, after five rounds: automatic fails remain in every round, and no frame was kept for the reference set. Best score is round 4. References won every pair in rounds 3 to 5; nearest frame was the poppy and daisy close-up (`j2`). Round 5 used a new fern close-up (`cam [-116.4,6.58,25.6,-118.4,5.18,23.6]`) because a new tree root covered the old one, and the random spot changes each round, so scores are not strictly comparable. Between rounds: finer fern leaflets, rounded daisy petals, the trunk's moss on cushions and rocks, lighter blade bases, a short thatch under the tall grass, dead blades, contact patches under fallen leaves.
 - Done since round 2, not yet scored: daisies in every stage from opening to dropping petals, in two plants; poppies with nodding buds and seed pods, in two plants; visible stems with stem leaves; curled young fern fronds; cow parsley, sorrel and seeding grasses through the meadows (`umbel`, `sorrel`, `seedA/B` close-ups); two-tone fold and more light through near blades; night bluebells softer.
-- Next, ours: fern fronds with brown ends and unequal lengths, cornflowers and buttercups in stages, darker coarse grass at the lens on the left of `36,-8`. Round 3 waits for the new ground texture.
+- After rounds 3 and 4: a low turf layer under the tall grass within 7.8 m (medium and high), small planted groups wherever 5 m of open ground was empty, clover, plantain and moss in the open green, darker and cooler greens under trees, dark and bright stretches in the meadow, lupins of mixed height and age, blotched leaves with browning margins.
+- After round 5, not scored: grass creeps raggedly over the edge of cleared ground (bald patches by the apple tree at `21,75`), smooth fiddleheads.
+- What the round 5 judge wants most, in order: darker, cooler, less saturated shaded greens with lime only in sun pools; no bald patches (`16,-57` hill, soil in the fern close-up, the night lawn in Hushwood); a rebuilt fruit tree (gather's model: spike branches, apples hanging in air); petals and bells with more veins, translucency and colour shift; flowers in large one-species drifts with quiet gaps, softly blurred stems in front.
 - Not ours, named by both judges: the printed leaf and swirl ground texture (terrain); the smooth boulder at `-123,32`; the cut-off comb fronds at `-126,34`, which are in mesh `place:grove`; dome-shaped far trees (crowns).
 
 ## Cost, flora with crowns (every pass, `tools/cost.mjs` spots)
 | Spot | ours, high | crowns, high | ours, low | crowns, low | whole game, high | whole game, low |
 |---|---|---|---|---|---|---|
-| home | 686k | 85k | 80k | 187k | 2.08M | 0.65M |
-| village | 655k | 137k | 82k | 125k | 2.43M | 0.77M |
-| hushwood | 900k | 195k | 108k | 174k | 2.18M | 0.70M |
-| falls | 272k | 158k | 28k | 50k | 1.50M | 0.31M |
-| meadow | 695k | 104k | 88k | 119k | 1.73M | 0.40M |
-| lake | 736k | 87k | 90k | 130k | 1.99M | 0.47M |
+| home | 965k | 98k | 92k | 3k | 2.32M | 0.49M |
+| village | 901k | 142k | 90k | 8k | 2.58M | 0.67M |
+| hushwood | 1149k | 231k | 131k | 59k | 2.44M | 0.60M |
+| falls | 312k | 191k | 33k | 0k | 1.52M | 0.27M |
+| meadow | 1004k | 117k | 110k | 42k | 2.00M | 0.35M |
+| lake | 1042k | 100k | 100k | 13k | 2.21M | 0.37M |
 
 Limits: flora with crowns 1.4M high, 350k low; whole game 3.5M high, 1M low. Fixed views, not a worst case. Frame rate on a real GPU, LOD popping and shimmer in motion are untested.
 
