@@ -158,6 +158,10 @@ export interface AudioApi {
   babble(seed: number, text: string): void
   /** The slow waltz of the Long Evening: starts within a second or two, goes round until told to stop. */
   evening(on: boolean): void
+  /** Holds the music of a scene that neither clock nor place can tell: 'lost' while somebody is missing in the mist, 'ending' for the kettle (it lets go by itself when you leave the house). null lets go. */
+  scene(s: 'lost' | 'ending' | 'cafe' | 'shop' | null): void
+  /** No music for so many seconds: a puzzle has notes of its own. */
+  quiet(seconds: number): void
 }
 export interface Clock {
   /** 0..24 */ hour: number

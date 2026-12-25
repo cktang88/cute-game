@@ -205,7 +205,7 @@ async function chat(c: Ctx) {
     if (!r) { did('told-osric'); await say(['The kettle.', 'surprised|He was sorry about the *kettle*.', '...', 'I have been forgiving him for the wrong thing. I had got rather good at it.', 'happy|I believe I shall carry on, if you do not object. It seems a pity to waste it.', 'Might I have the cup with the chip in it? One feels less of a visitor.']) }
     else await say(['Thank you. You have the look of somebody who knows something.', 'No, please do not. I have always thought that it was about the light. I should like it to go on being about the light.', 'happy|I do beg your pardon. Is there any jam?'])
     done(c, 'kettle'); warm('osric', 6)
-  } finally { g.rig.talk(false); g.rig.mood('happy'); c.cam.focus(null); un(); if (T_().done.includes('kettle') && !told('end')) { tell('end'); c.ui.banner('The kettle', 'It whistles flat. You have decided to leave it.') } }
+  } finally { g.rig.talk(false); g.rig.mood('happy'); c.cam.focus(null); un(); if (T_().done.includes('kettle') && !told('end')) { tell('end'); c.audio.scene('ending'); c.ui.banner('The kettle', 'It whistles flat. You have decided to leave it.') } }
 }
 function guestTick(c: Ctx, dt: number) {
   if (knock && c.space.id !== 'house') { c.interactables.delete(knock); knock = null } const g = guest; if (!g) return

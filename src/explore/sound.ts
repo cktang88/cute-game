@@ -2,8 +2,9 @@
 import type { Ctx } from '../core/types.ts'
 import { settings } from '../core/settings.ts'
 let ac: AudioContext | null = null, out: ConvolverNode | null = null
-export function tone(_: Ctx, f: number, len: number, vol: number, kind: 'glass' | 'stone' = 'glass') {
+export function tone(ctx: Ctx, f: number, len: number, vol: number, kind: 'glass' | 'stone' = 'glass') {
   if (vol < .01 || new URLSearchParams(location.search).has('test')) return
+  ctx.audio.quiet(9) // the tune in the air steps aside for the notes of a puzzle
   try {
     if (!ac) { if (!navigator.userActivation?.hasBeenActive) return; ac = new AudioContext(); out = ac.createConvolver(); const n = ac.sampleRate * 2.4, b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6) * .5 } out.buffer = b; out.connect(ac.destination) }
     const t = ac.currentTime, g = ac.createGain(), v = vol * settings.master * settings.effects * .16; g.connect(ac.destination); g.connect(out!)
