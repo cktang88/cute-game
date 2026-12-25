@@ -6,9 +6,11 @@ import './fish.css'
 export const key = (a: 'use' | 'back' | 'second') => touch ? '' : `<kbd>${padActive() ? { use: 'X', back: 'B', second: 'Y' }[a] : { use: 'E', back: 'Esc', second: 'F' }[a]}</kbd>`
 export class FishHud {
   private box = el('div', 'fish-hud'); private say = el('div', 'fish-say'); private bar = el('div', 'fish-line'); private last = ''; private cardEl: HTMLElement | null = null
-  constructor(ctx: Ctx) { this.box.append(this.bar, this.say); this.say.setAttribute('role', 'status'); ctx.ui.root.append(this.box); this.root = ctx.ui.root
+  /** touch has no Esc: this is it */ onBack: () => void = () => {}; private back = btn('Stop', () => this.onBack(), 'btn fish-back')
+  constructor(ctx: Ctx) { if (touch) { this.back.hidden = true; ctx.ui.root.append(this.back) } this.box.append(this.bar, this.say); this.say.setAttribute('role', 'status'); ctx.ui.root.append(this.box); this.root = ctx.ui.root
     this.bar.innerHTML = '<svg viewBox="0 0 276 24" aria-hidden="true"><path class="l" fill="none" stroke-width="2.6" stroke-linecap="round"/><path d="M0 4v16" stroke="#14302f" stroke-width="3" stroke-linecap="round"/><g class="f"><path d="M0 0C5-7 15-7 21-1L29-6 27 0 29 6 21 1C15 7 5 7 0 0z" fill="#14302f"/><circle cx="6" cy="-1.400" r="1.300" fill="#dfeade"/></g></svg>' }
   private root: HTMLElement
+  leave(label: string | null) { if (!touch) return; const h = label === null; if (this.back.hidden !== h) this.back.hidden = h; if (label && this.back.textContent !== label) this.back.textContent = label }
   /** words: html. now: this is the moment. */
   words(html: string, now = false) { const k = html + now; if (html && k !== this.last) { this.last = k; this.say.innerHTML = html; this.say.classList.toggle('now', now) } this.box.classList.toggle('on', !!html) }
   /** The line itself, drawn: it hangs when it is slack and is straight and red when it is about to give. far: 1 out .. 0 at the bank. */

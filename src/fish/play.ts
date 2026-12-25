@@ -4,6 +4,7 @@ import type { Ctx, Held } from '../core/types.ts'
 import { settings } from '../core/settings.ts'
 import { ACTS, chan, type Ch } from '../critters/acts.ts'
 import type { Player } from '../critters/player.ts'
+import { treeList } from '../world/flora/api.ts'
 import { heightAt, waterAt } from '../world/layout.ts'
 import { ripple } from '../world/water.ts'
 import { FishHud, key } from './hud.ts'
@@ -45,20 +46,20 @@ export class Play {
   float = V(); private from = V(); private to = V(); private fy = 0; private fv = 0; private lay = 0; private wy = 0
   kind: Kind | null = null; private cm = 0; private len = 0.3; private gem = 'quartz'; private fish: FishModel | null = null; private fp = V(); private fyaw = 0; private come = 0; private nibbles: number[] = []; private biteAt = 0; private dBank = 1.5
   tension = 0; private dist = 0; private az = 0; private azTo = 0; private stam = 1; private run = 0; private runFor = 0; private rest = 0; private strain = 0
-  private ptr = false; private ptrNew = false; private mouse = 0; private ring: THREE.Mesh; private shade = makeShade(); private reel: Held | null = null; private wire: Held | null = null; private quiet = 0; private note = ''; private noteT = 0; private choose = -1; private twitch = 0; private wake = 0; private look = V(); private rnd = Math.random
+  private ptr = false; private ptrNew = false; private mouse = 0; private ring: THREE.Mesh; private shade = makeShade(); private reel: Held | null = null; private wire: Held | null = null; private quiet = 0; private note = ''; private noteT = 0; private choose = -1; private twitch = 0; private wake = 0; private wantBack = false; private view = -0.17; private look = V(); private rnd = Math.random
   /** developer mode */ force: { kind?: string; now?: boolean } = {}
   constructor(private ctx: Ctx) {
-    this.hud = new FishHud(ctx); const m = new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.55, depthWrite: false, depthTest: false }); this.ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.345, 44).rotateX(-Math.PI / 2), m); this.ring.renderOrder = 4; this.ring.visible = false
+    this.hud = new FishHud(ctx); this.hud.onBack = () => { this.wantBack = true }; const m = new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.55, depthWrite: false, depthTest: false }); this.ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.345, 44).rotateX(-Math.PI / 2), m); this.ring.renderOrder = 4; this.ring.visible = false
     const cv = ctx.renderer.domElement; cv.addEventListener('pointerdown', e => { if (!this.phase || e.pointerType === 'mouse' && e.button !== 0) return; this.ptr = this.ptrNew = true }); addEventListener('pointerup', () => { this.ptr = false }); addEventListener('pointercancel', () => { this.ptr = false }); addEventListener('pointermove', e => { if (this.phase) this.mouse += Math.abs(e.movementX) < 200 ? e.movementX : 0 })
   }
   get busy() { return this.phase !== null }
   private get p() { return this.ctx.player as Player }
   start(s: Spot) {
-    if (this.phase) return; const c = this.ctx, W = c.spaces.world.scene; this.spot = s; this.base = this.yaw = s.yaw; this.un = c.input.lock('fishing'); s.onStart?.(); c.cam.yaw = s.yaw + Math.PI; if (s.seat) c.player.sit(s.seat.clone(), s.yaw); else { c.player.velocity.set(0, 0, 0); c.player.yaw = s.yaw }
+    if (this.phase) return; const c = this.ctx, W = c.spaces.world.scene; this.spot = s; this.base = this.yaw = s.yaw; this.un = c.input.lock('fishing'); document.body.classList.add('fishing'); s.onStart?.(); c.cam.yaw = s.yaw + Math.PI; if (s.seat) c.player.sit(s.seat.clone(), s.yaw); else { c.player.velocity.set(0, 0, 0); c.player.yaw = s.yaw }
     this.pose = { ...POSE.hold, w: 0 }; this.apply(this.pose, 1); void this.p.rig.act('fishing'); W.add(this.rod.group, this.ring, this.shade); this.rodEl = 0.9; this.rodAz = 0; this.go('ready'); this.wake = this.power = 0; this.armed = false; this.choose = -1; this.noteT = 0; this.ptr = this.ptrNew = false
   }
   /** Rod down. Moving afterwards gets up from a seat, as always. */
-  stop() { if (!this.phase || this.phase === 'away') return; this.drop(); this.hud.words(''); this.hud.line(null); this.hud.close(); this.ring.visible = false; this.reel?.stop(); this.wire?.stop(); this.reel = this.wire = null; this.go('away'); this.ctx.cam.focus(null); ACTS.fishing.dur = 1e9; if (this.p.rig.acting) void this.p.rig.act('fishing-end'); this.rod.group.removeFromParent(); this.ring.removeFromParent(); this.shade.removeFromParent(); this.spot.onEnd?.() }
+  stop() { if (!this.phase || this.phase === 'away') return; this.drop(); this.hud.words(''); this.hud.line(null); this.hud.close(); this.hud.leave(null); this.ring.visible = false; this.reel?.stop(); this.wire?.stop(); this.reel = this.wire = null; this.go('away'); this.ctx.cam.focus(null); ACTS.fishing.dur = 1e9; if (this.p.rig.acting) void this.p.rig.act('fishing-end'); this.rod.group.removeFromParent(); this.ring.removeFromParent(); this.shade.removeFromParent(); document.body.classList.remove('fishing'); this.spot.onEnd?.() }
   private go(p: Phase) { this.phase = p; this.t = 0 }
   private drop() { if (this.fish) { this.fish.removeFromParent(); this.fish = null } this.kind = null }
   private tell(s: string, sec = 2.6) { this.note = s; this.noteT = sec }
@@ -73,7 +74,7 @@ export class Play {
   update(dt: number) {
     if (!this.phase) return; const c = this.ctx, I = c.input, pl = this.p; if (this.phase === 'away') { if ((this.t += dt) > 0.05) { this.un?.(); this.un = null; this.phase = null } return }
     this.t += dt; const press = I.pressed('interact') || this.ptrNew, hold = I.down('interact') || this.ptr, calm = settings.reducedMotion, easy = settings.easyFishing; this.ptrNew = false
-    if (I.pressed('cancel') || (I.pressed('back') && (this.phase === 'ready' || this.phase === 'wait'))) { if (this.phase === 'show') this.choose = 0; else if (this.phase === 'ready') { this.stop(); return } else if (this.phase !== 'land' && this.phase !== 'free') { this.drop(); this.go('ready'); this.power = 0; this.armed = false } }
+    const back = this.wantBack; this.wantBack = false; if (back || I.pressed('cancel') || (I.pressed('back') && (this.phase === 'ready' || this.phase === 'wait'))) { if (this.phase === 'show') this.choose = 0; else if (this.phase === 'ready') { this.stop(); return } else if (this.phase !== 'land' && this.phase !== 'free') { this.drop(); this.go('ready'); this.power = 0; this.armed = false } }
     if (c.space.id !== 'world') { this.stop(); return }
     const H = pl.position; F.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); R.set(-F.z, 0, F.x); let want: Pose = POSE.hold, el = 0.42, az = 0, bend = 0.03, slack = 0.6, k = 9, reel = 0
     const mv = I.move.x; let words = '', now = false
@@ -82,7 +83,7 @@ export class Play {
         this.yaw = this.base + cl(wrap(this.yaw - mv * dt * 1.1 - this.mouse * 0.0025 * settings.sensitivity - this.base), -this.spot.turn, this.spot.turn); pl.yaw = this.yaw
         if (!hold) { if (this.power > 0.02 && this.armed) { const g = this.aimAt(); if (g) { this.to.set(g.x, waterAt(g.x, g.z), g.z); this.go('cast'); c.audio.play('cast', { at: H }); break } this.tell('There is not enough water that way.') } this.power = 0; this.armed = true } else if (this.armed) this.power = Math.min(1, this.power + dt / 1.25)
         const g = this.aimAt(); this.ring.visible = !!g; if (g) { this.wy = waterAt(g.x, g.z); AIM.set(g.x, this.wy + 0.03, g.z); this.ring.position.lerp(AIM, this.ring.position.distanceTo(AIM) > 6 ? 1 : 1 - Math.exp(-dt * 14)); const s = 1.25 - 0.35 * this.power + (calm ? 0 : 0.04 * Math.sin(c.time * 3)); this.ring.scale.set(s, 1, s); (this.ring.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.45 * this.power }
-        want = this.power > 0 ? this.lean(POSE.hold, POSE.wind, ss(0, 0.6, this.power)) : POSE.hold; el = mix(0.75, 2.25, ss(0, 0.8, this.power)); words = this.power > 0 ? `<span>Let go to cast</span>` : `<span>${key('use')} ${key('use') ? 'Hold' : 'Press and hold'}, then let go to cast</span><span class="soft">${key('back')} ${key('back') ? 'Stop' : ''}</span>`
+        want = this.power > 0 ? this.lean(POSE.hold, POSE.wind, ss(0, 0.6, this.power)) : POSE.hold; el = mix(0.75, 2.25, ss(0, 0.8, this.power)); words = this.power > 0 ? `<span>Let go to cast</span>` : `<span>${key('use')} ${key('use') ? 'Hold' : 'Press and hold'}, then let go to cast</span>${key('back') ? `<span class="soft">${key('back')} Stop</span>` : ''}`
         this.float.copy(this.rod.tip); this.float.y -= 0.42; slack = 0; break }
       case 'cast': {
         const q = this.t; want = POSE.throw; k = 20; el = q < 0.12 ? 1.6 : 0.3; bend = q < 0.2 ? 0.55 : 0.05; this.ring.visible = q < 0.8; if (q < 0.17) { this.float.copy(this.rod.tip); this.from.copy(this.rod.tip); slack = 0; break }
@@ -97,7 +98,7 @@ export class Play {
           if (b === 'lift' && this.t > this.biteAt - 4 && Math.random() < dt * 5) ripple(this.float.x + (Math.random() - 0.5) * 0.8, this.float.z + (Math.random() - 0.5) * 0.8, 0.16)
           if (this.t > this.biteAt) { this.go('bite'); ripple(this.float.x, this.float.z, 1); c.audio.play('bite'); break }
           if (press) { if (this.nibbles.length && this.t > this.biteAt - 5 || !this.nibbles.length && this.kind!.bite !== 'run' && this.t > this.biteAt - 2) { this.tell(EARLY[Math.floor(Math.random() * EARLY.length)]); this.shoo(); this.plan() } else { this.fv += 0.5; ripple(this.float.x, this.float.z, 0.3); if (this.biteAt - this.t > 7) this.biteAt -= 0.8 } }
-          words = `<span>Watch the float</span><span class="soft">${key('back')} ${key('back') ? 'Reel in' : ''}</span>`
+          words = `<span>Watch the float</span>${key('back') ? `<span class="soft">${key('back')} Reel in</span>` : ''}`
         } else {
           words = `<span>${key('use')} ${key('use') ? 'Now' : 'Press now'}</span>`; now = true; if (press) { this.hook(); break }
           if (this.t > (easy ? 5 : 1.9)) { this.tell(LATE[Math.floor(Math.random() * LATE.length)]); this.shoo(); this.go('wait'); this.plan() }
@@ -134,7 +135,7 @@ export class Play {
     // sound of the reel
     if (reel > 0.05) { this.reel ??= c.audio.held('reel'); this.reel.set(cl(reel / 0.9), 1); this.quiet = 0 } else if (this.reel) { this.reel.set(0, 1); if ((this.quiet += dt) > 1.5) { this.reel.stop(); this.reel = null } }
     if (this.phase === 'play') { this.wire ??= c.audio.held('line'); this.wire.set(this.tension, this.tension) } else if (this.wire) { this.wire.stop(); this.wire = null }
-    this.noteT -= dt; if (this.noteT > 0 && !now && this.phase !== 'play') words = `<span>${this.note}</span>`; this.hud.words(this.phase === 'show' || this.phase === 'land' || this.phase === 'free' || this.phase === 'cast' ? '' : words, now); this.hud.line(this.phase === 'play' ? this.tension : null, cl((this.dist - this.dBank) / this.spot.far), this.run); this.frame(dt)
+    this.hud.leave(this.phase === 'ready' ? 'Stop' : this.phase === 'wait' ? 'Reel in' : null); this.noteT -= dt; if (this.noteT > 0 && !now && this.phase !== 'play') words = `<span>${this.note}</span>`; this.hud.words(this.phase === 'show' || this.phase === 'land' || this.phase === 'free' || this.phase === 'cast' ? '' : words, now); this.hud.line(this.phase === 'play' ? this.tension : null, cl((this.dist - this.dBank) / this.spot.far), this.run); this.frame(dt)
   }
   private ptrOnly = false
   private pl() { return this.ctx.player as Player }
@@ -151,13 +152,18 @@ export class Play {
     const H = this.p.position; this.go('play'); this.tension = 0.3; this.stam = 1; this.run = 0; this.runFor = 0.5; this.rest = 1.2; this.strain = 0; this.dist = Math.hypot(this.fp.x - H.x, this.fp.z - H.z); this.az = this.azTo = wrap(Math.atan2(this.fp.x - H.x, this.fp.z - H.z) - this.yaw); let d = 1.2; while (d < 8 && depthAt(H.x + Math.sin(this.yaw) * d, H.z + Math.cos(this.yaw) * d) < 0.3) d += 0.2; this.dBank = Math.min(this.dist - 0.3, this.spot.high ? 3.4 : d + 0.9)
     this.ctx.audio.play('splash', { at: this.fp, volume: 0.45 }); ripple(this.fp.x, this.fp.z, 1); this.pl().fx.drops(A.copy(this.fp).setY(this.wy), 9, 1.2)
   }
-  private landed() { ripple(this.fp.x, this.fp.z, 1); this.pl().fx.drops(A.copy(this.fp).setY(this.wy), 16, 1.6, 0.8); this.ctx.audio.play('fish-out', { at: this.fp }) }
+  private landed() { this.findView(); ripple(this.fp.x, this.fp.z, 1); this.pl().fx.drops(A.copy(this.fp).setY(this.wy), 16, 1.6, 0.8); this.ctx.audio.play('fish-out', { at: this.fp }) }
+  /** From where to look at the catch: straight from the bank unless a tree or a rock is in the way. */
+  private findView() {
+    const H = this.p.position, s = cl(this.len / 0.42, 0.85, 1.7) * 1.78, near = treeList().filter(t => Math.hypot(t.x - H.x, t.z - H.z) < 7); let best = -9; for (const v of [-0.17, 0.2, -0.5, 0.5, -0.85, 0.85, -1.15, 1.15]) { const a = this.yaw + Math.PI + v, dx = Math.sin(a), dz = Math.cos(a); let room = 2; for (const t of near) { const u = cl((t.x - H.x) * dx + (t.z - H.z) * dz, 0.3, s + 0.25); room = Math.min(room, Math.hypot(H.x + dx * u - t.x, H.z + dz * u - t.z) - t.trunk * 2.1) }
+      for (let u = 0.6; u <= s; u += 0.3) room = Math.min(room, (H.y + 0.45 - this.ctx.space.groundAt(H.x + dx * u, H.z + dz * u, H.y + 1)) * 2); const q = Math.min(0.6, room) - Math.abs(v) * 0.22; if (q > best) { best = q; this.view = v } }
+  }
   /** Between the paws, a little above them. */
   private paws(o: THREE.Vector3) { this.hand('handL', HL); this.hand('handR', HR); o.addVectors(HL, HR).multiplyScalar(0.5); const y = this.p.yaw; o.x += Math.sin(y) * 0.06; o.z += Math.cos(y) * 0.06; o.y += 0.02 + (this.kind ? this.kind.shape.deep * this.len * 0.3 : 0) + (this.kind?.find === 'boot' ? -0.03 : 0); return o }
   /** Across the chest, nose to one side, tipped a little so that the light runs along it. */
   private lie(f: FishModel, e: number) { const y = this.p.yaw; f.rotation.y += wrap(y + Math.PI / 2 - 0.12 - f.rotation.y) * Math.min(1, e); f.rotation.x = mix(f.rotation.x, -0.1, e); f.rotation.z = mix(f.rotation.z, -0.14, e) }
   /** Round towards whoever is watching, with the water behind. */
-  private turn(e: number) { this.p.yaw = this.yaw + (Math.PI - 0.12) * e }
+  private turn(e: number) { this.p.yaw = this.yaw + (Math.PI + this.view + 0.05) * e }
   private card() {
     const c = this.ctx, k = this.kind!, H = this.p.position, w = waterOf(this.to.x, this.to.z); if (k.find) { const n = fishLog.finds()[k.id] ?? 0; fishLog.find(k.id); c.audio.play('discover', { volume: 0.5 }); this.p.rig.mood('happy'); this.hud.card({ name: k.name, text: k.find === 'bottle' ? NOTES[n % NOTES.length] : k.desc, a: 'Keep it', b: 'Throw it back' }, b => { this.choose = b ? 1 : 0 }); return }
     const r = fishLog.add(k.id, this.cm, { day: c.clock.day, hour: +c.clock.hour.toFixed(1), at: WATER_NAME[w], x: Math.round(H.x), z: Math.round(H.z) }); c.audio.play('pick', { volume: 0.5 }); if (r.first || r.best) c.audio.play('done', { volume: 0.6 }); this.p.rig.mood('happy')
@@ -171,10 +177,10 @@ export class Play {
   /** Over the shoulder and towards the float; close and from the bank when there is something to look at. */
   private frame(dt: number) {
     const c = this.ctx, H = this.p.position, sit = this.p.state === 'sit' ? -0.12 : 0, close = this.phase === 'land' && this.t > 0.25 || this.phase === 'show'
-    if (close) { const s = cl(this.len / 0.42, 0.85, 1.7), wide = innerWidth > innerHeight; A.copy(H).addScaledVector(F, -1.75 * s).addScaledVector(R, -0.3 * s); A.y = Math.max(H.y + 0.72 + sit, c.space.groundAt(A.x, A.z, H.y + 1) + 0.5); B.copy(H).addScaledVector(R, wide ? 0.3 * s : 0); B.y += 0.52 + sit; c.cam.focus({ position: A, target: B, fov: wide ? 40 : 52, sharp: A.distanceTo(this.fp), soft: 0.8 }); return }
+    if (close) { const s = cl(this.len / 0.42, 0.85, 1.7), wide = innerWidth > innerHeight; const va = this.yaw + Math.PI + this.view; A.copy(H); A.x += Math.sin(va) * 1.78 * s; A.z += Math.cos(va) * 1.78 * s; R.set(Math.cos(va), 0, -Math.sin(va)); A.y = Math.max(H.y + 0.72 + sit, c.space.groundAt(A.x, A.z, H.y + 1) + 0.5); B.copy(H).addScaledVector(R, wide ? 0.3 * s : 0); B.y += 0.52 + sit; c.cam.focus({ position: A, target: B, fov: wide ? 40 : 52, sharp: A.distanceTo(this.fp), soft: 0.8 }); return }
     // the hero low on the left, the float a little right of the middle and near enough to read
     const ready = this.phase === 'ready', q = ready ? A.set(this.ring.position.x, this.wy, this.ring.position.z) : A.copy(this.phase === 'play' ? this.fp : this.phase === 'free' ? this.to : this.float).setY(this.wy); if (this.phase !== 'cast') this.look.lerp(q, this.look.distanceTo(q) > 25 ? 1 : 1 - Math.exp(-dt * 2.4)); const d = Math.max(3, Math.hypot(this.look.x - H.x, this.look.z - H.z)), bite = this.phase === 'bite' && !settings.reducedMotion
-    A.copy(H).addScaledVector(F, this.spot.high ? -1.25 : -1.7).addScaledVector(R, 1.05); A.y = Math.max(H.y + (this.spot.high ? 2 : 1.75) + sit, c.space.groundAt(A.x, A.z, H.y + 1.2) + 0.9); B.lerpVectors(H, this.look, 0.8).addScaledVector(R, 0.35 - d * 0.1); B.y = this.look.y + 0.35 + (d < 6 ? 0.2 : 0); const f = A.distanceTo(this.look); c.cam.focus({ position: A, target: B, fov: cl((bite ? 300 : 345) / (f + 2), 28, 46) * (innerWidth < innerHeight ? 1.35 : 1), sharp: f, soft: 0.32 })
+    A.copy(H).addScaledVector(F, this.spot.high ? -1.25 : -1.7).addScaledVector(R, 1.05); A.y = Math.max(H.y + (this.spot.high ? 2 : 1.75) + sit, c.space.groundAt(A.x, A.z, H.y + 1.2) + 0.9); B.lerpVectors(H, this.look, innerWidth < innerHeight ? 0.95 : 0.8).addScaledVector(R, innerWidth < innerHeight ? 0.1 : 0.35 - d * 0.1); B.y = this.look.y + 0.35 + (d < 6 ? 0.2 : 0); const f = A.distanceTo(this.look); c.cam.focus({ position: A, target: B, fov: cl((bite ? 300 : 345) / (f + 2), 28, 46) * (innerWidth < innerHeight ? 1.35 : 1), sharp: f, soft: 0.32 })
   }
 }
 ACTS['fishing-end'] = { dur: 0.05, hit: 0.01, keys: [{ t: 0 }, { t: 0.05 }] }

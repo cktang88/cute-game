@@ -4,6 +4,11 @@
 .fish-say span { display: inline-flex; gap: 6px; align-items: center }
 .fish-say .soft { color: var(--ink-soft) }
 .fish-say.now { background: var(--accent); color: var(--accent-ink); font: 400 20px/1.2 var(--font-display); padding: 10px 20px }
+.fish-back { position: absolute; right: 18px; bottom: 30px; min-height: 52px; min-width: 84px; justify-content: center }
+/* fingers: the whole screen is the rod, so the walking buttons go */
+.fishing .tc-b { display: none !important }
+@media (pointer: coarse) { .fish-card .fish-do .btn { min-height: 50px } .fish-hud { bottom: 92px } }
+@media (pointer: coarse) and (max-height: 480px) { .fish-card .fish-do .btn, .fish-back { min-height: 72px } .fish-hud { bottom: 34px } } .fish-back[hidden] { display: none }
 .fish-line { width: 300px; height: 34px; opacity: 0; transition: opacity .2s; background: var(--panel); border-radius: var(--radius-s); box-shadow: inset 0 0 0 1.5px var(--line), var(--shadow); padding: 5px 12px }
 .fish-line.on { opacity: 1 }
 .fish-line svg { width: 100%; height: 100%; overflow: visible }
