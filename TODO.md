@@ -1,6 +1,6 @@
 # Queue (director owns this file)
 
-**10:15 UTC, second playthrough** (on fd55fbe): a second hour yes, a fifth doubtful. Writing 9, exploring 8, houses 8, shop 7, interface 7, clarity, pace, camera and feedback 6, puzzles 4. Nothing leads on after the first sale, villagers replay scenes, puzzles are broken or solve themselves. Those come first now (items 35 to 40). Checks at 09:37 all passed; triangles well inside limits (worst low 0.66M, high 2.33M). No part has passed its art judge yet (8 needed).
+**11:05 UTC, round 6:** fresh whole-game art judge on 2cd51b8: interface 8.5 (first part above the bar of 8), hero, night and grass 7.5, light, sky, buildings, interiors and villagers 7, colour, near trees and composition 6.5, far trees, flowers, rock and water 6 (rock, water and night were redone since). Second playthrough: a second hour yes, a fifth doubtful; puzzles 4, being rebuilt; story thread being built. Checks pass; triangles inside limits (worst high 2.6M of 3.5M).
 
 Status per stream lives in docs/status/. Every part is judged against real references (docs/JUDGING.md). P0 blocks a playable game, P1 makes it special, P2 is polish.
 
@@ -44,6 +44,10 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 36 | P0 | shop | No scene ever replays; lines about events check the event; one story step a day per villager | in (e10d685), cold read pending |
 | 37 | P0 | shop, director | A story thread after the first sale (docs/refs/story.md first), always one current wish in Intentions | approved; short version (steps 1-4 and the kettle) building, then all ten |
 | 38 | P1 | explore | Kite Overlook view and telescope; no trees in the hot springs; gorge place card; way to the sunflower | building |
-| 39 | P1 | ui | Phone dialogue, sliders by keyboard, names on journal tabs, correct controls list, pop-ups off the prompt | building |
-| 40 | P1 | house | Room building always visible, day and night, all four houses; kitchen haze; cellar camera | building |
-| 41 | P1 | world | Rock with real ledges, water, midday light, moon side at night | building |
+| 39 | P1 | ui | Phone dialogue, sliders by keyboard, names on journal tabs, correct controls list, pop-ups off the prompt | done; bench contrast and preview fade next |
+| 40 | P1 | house | Room building always visible, day and night, all four houses; kitchen haze; cellar camera | done |
+| 41 | P1 | world | Rock with real ledges, water, midday light, moon side at night | rock 6.5, water, night done; light pools, shore, clouds next |
+| 42 | P0 | critters | Follow camera composes the picture; hero fur from behind; villagers' 3D faces as adult as their portraits | building |
+| 43 | P0 | flora, world | Calmer greens, light in pools, flower drifts instead of confetti, village flower spikes replaced, turf to the path edges | building |
+| 44 | P1 | crowns | New far and middle tree outlines, silhouettes judged first | building |
+| 45 | P2 | explore, gather | Raised moss on built stone, round house dressed, lake path post, smaller fruit | building |
