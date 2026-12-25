@@ -15,12 +15,17 @@ export interface Seen {
   met(id: string): boolean
   /** What the player is called, safe to put in a line; '' if they have not said. */ you: string
   at: string
+  /** Things you have really done, see `S.did`. */ did(what: string): boolean
+  /** Whole days since you met this villager. */ known: number
+  /** A piece of yours this other villager owns. */ owns(id: string): boolean
+  /** Sold since yesterday, to somebody other than this villager. */ lastSale: { what: string; buyer: string } | null
+  /** The last place you found, if it was in the last two days. */ found: string
 }
 /** A line, optionally "mood|text". Moods: happy surprised sad sleepy smug. *Asterisks* lean on a word. */
 export type Say = string
-export interface Talk { id: string; if?(w: Seen): boolean; /** Said sooner when it applies. */ hot?: number; say: Say[] | ((w: Seen) => Say[]); /** [what you say, what they say back, warmth, flag] */ ask?: Ask[] | ((w: Seen) => Ask[]) }
+export interface Talk { id: string; if?(w: Seen): boolean; /** Said sooner when it applies. */ hot?: number; say: Say[] | ((w: Seen) => Say[]); /** [what you say, what they say back, warmth, flag] */ ask?: Ask[] | ((w: Seen) => Ask[]); gives?: { item?: string; petals?: number; form?: Form; detail?: Detail } }
 export type Ask = [string, Say[], number?, string?]
-export interface Step extends Talk { /** friendship needed */ need: number; /** whole days since the step before */ days?: number; gives?: { item?: string; petals?: number; form?: Form; detail?: Detail } }
+export interface Step extends Talk { /** friendship needed */ need: number; /** whole days since the step before */ days?: number }
 export interface Stop { /** from this hour */ h: number; at: string; do?: 'work' | 'sit' | 'look' | 'stroll' | 'home' }
 export interface Villager {
   id: string; name: string; role: string; note: string; look: CritterLook; voice?: number

@@ -27,5 +27,8 @@ export function seen(ctx: Ctx, v: Villager, at: string): Seen {
     worn, wornName: worn ? ctx.items.get(look).name : '', mine: [...p.bought, ...p.gifts].flatMap(id => { const q = decode(id); return q ? [{ p: q, name: ctx.items.get(id).name }] : [] }),
     been: id => S.poi.includes(id), places: S.poi.length, story: id => S.people[id]?.story ?? 0, has: f => Object.values(S.people).some(q => q.flags.includes(f)),
     tier: S.tier, made: S.made, sales: S.sold, stock: S.stock.filter(Boolean).length, met: id => !!S.people[id]?.met, at, you: sayable(journal.me),
+    did: k => S.did.includes(k), known: c.day - (p.metDay ?? 0), owns: id => { const q = S.people[id]; return !!q && [...q.bought, ...q.gifts].some(i => i.startsWith('jw_')) },
+    lastSale: S.lastSale && c.day - S.lastSale.day <= 1 && S.lastSale.buyer && S.lastSale.buyer !== v.name && ctx.items.has(S.lastSale.id) ? { what: S.lastSale.id.startsWith('jw_') ? `*${ctx.items.get(S.lastSale.id).name}*` : `the ${ctx.items.get(S.lastSale.id).name.toLowerCase()}`, buyer: S.lastSale.buyer } : null,
+    found: S.lastPoi && c.day - S.lastPoi.day <= 2 ? S.lastPoi.id : '',
   }
 }

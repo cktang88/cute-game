@@ -15,7 +15,7 @@ import { openingTick, setupOpening } from './opening.ts'
 import { buildBench, buildBuyer, buildCart } from './props.ts'
 import { openBuyer, openSeller, setupSellers } from './sellers.ts'
 import type { Stop } from './people/types.ts'
-import { initState, person, S, wear } from './state.ts'
+import { did, initState, person, S, wear } from './state.ts'
 import { costTick, keep, type Block } from './cost.ts'
 import { converse, registerMet, setupTalk, talkTick } from './talk.ts'
 import { dress, invite, raise, setupStall, tend, tradeTick } from './trade.ts'
@@ -39,7 +39,12 @@ function furnish(ctx: Ctx) {
   use(86.3, 98.5, 1.9, 'Sit down at the bench', () => openBench(ctx)); const there = (id: string, x: number, z: number) => () => { const b = bodies.find(q => q.v.id === id)!; return !person(id).met || b.inside || Math.hypot(b.pos.x - x, b.pos.z - z) > 6 ? null : id === 'nettle' ? 'Look over the cart' : 'Show Fennimore what you have' }
   use(75.4, 98.9, 2.1, there('nettle', 75, 98), () => openSeller(ctx), 1.2); use(77.5, 108.6, 2.1, there('fennimore', 77.5, 109.4), () => openBuyer(ctx), 1.2)
 }
-let poiT = 0
+let poiT = 0, lateT = 0, late = 0
+/** Notes what the villagers may later say they saw: being up at night, and who was under the bridge with a hammer. */
+function noticed(ctx: Ctx, dt: number) {
+  if ((lateT -= dt) > 0) return; lateT = 1; const h = ctx.clock.hour; if (h > 4 && h < 23.2) { late = 0; return } if (++late > 20) did('late')
+  if (ctx.space.id !== 'world' || S.did.includes('hammer') || h > 1.5 && h < 23) return; const b = bodies.find(q => q.v.id === 'marlow'); if (b?.there && b.stop?.at === 'bridge' && !b.inside && ctx.player.position.distanceTo(b.pos) < 26) did('hammer')
+}
 /** Places count as visited for conversation once you have stood in them. */
 function visited(ctx: Ctx, dt: number) { if ((poiT -= dt) > 0 || ctx.space.id !== 'world') return; poiT = 1; const p = ctx.player.position; for (const q of POIS) if (Math.hypot(p.x - q.x, p.z - q.z) < q.r * 0.7 && !S.poi.includes(q.id)) S.poi.push(q.id) }
 export const shopTest = { bench: openBench, benchTest, benchTick, S, bodies, converse, tend, dress, raise, invite, openSeller, openBuyer, openBoard, wants: answers, place(b: Body, s: Stop) { b.stop = s; arrive((window as unknown as { __game: { ctx: Ctx } }).__game.ctx, b, spot(b.v, s.at)) } }
@@ -50,7 +55,7 @@ export const shopSystems: System[] = [{
     setupTalk(ctx); setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
     registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', main: true, when: d => d.category === 'jewelry', run: id => { wear(ctx, S.worn === id ? '' : id); ctx.audio.play('place'); return false } })
     initState(ctx, () => { if (S.worn) wear(ctx, S.worn); raise(ctx); dress(ctx); registerMet(); refill(ctx) })
-    ctx.events.on('poi:discover', d => { if (!S.poi.includes(d.id)) S.poi.push(d.id) }); (window as unknown as { __shop?: unknown }).__shop = shopTest
+    ctx.events.on('poi:discover', d => { if (!S.poi.includes(d.id)) S.poi.push(d.id); S.lastPoi = { id: d.id, day: ctx.clock.day } }); ctx.events.on('sale', d => { S.lastSale = { id: d.id, buyer: d.buyer ?? '', day: ctx.clock.day }; if (d.buyer === 'Fennimore') did('fennimore') }); (window as unknown as { __shop?: unknown }).__shop = shopTest
   },
-  update(ctx, dt) { jewelTick(); kitTick(); benchTick(dt); updateFolk(ctx, dt); talkTick(ctx, dt); tradeTick(ctx, dt); costTick(ctx, dt); openingTick(ctx, dt); bubbleTick(ctx, dt); visited(ctx, dt) },
+  update(ctx, dt) { jewelTick(); kitTick(); benchTick(dt); updateFolk(ctx, dt); talkTick(ctx, dt); tradeTick(ctx, dt); costTick(ctx, dt); openingTick(ctx, dt); bubbleTick(ctx, dt); visited(ctx, dt); noticed(ctx, dt) },
 }]

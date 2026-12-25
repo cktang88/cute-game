@@ -4,6 +4,7 @@ import { lazyIcon } from '../ui/journal.ts'
 import { uiIcon } from '../ui/icons.ts'
 import { registerPerson } from '../ui/registry.ts'
 import { bodies, body, face, release, type Body } from './folk.ts'
+import { applies, fill, IDLE, weight, type Idle } from './people/idle.ts'
 import type { Say, Step, Talk } from './people/types.ts'
 import { DETAIL_INFO, FORM_INFO, decode } from './jewelry/spec.ts'
 import { h, now, person, S, warm } from './state.ts'
@@ -78,21 +79,19 @@ function frame(ctx: Ctx, b: Body) {
 }
 /** Hands the view back on the side it was talking from, so the other head is never between you and the lens. */
 function settle(ctx: Ctx) { const p = ctx.player.position, y = Math.atan2(eye.x - p.x, eye.z - p.z), c = ctx.cam; c.yaw += Math.atan2(Math.sin(y - c.yaw), Math.cos(y - c.yaw)); c.focus(null) }
-function choose(ctx: Ctx, b: Body, told: string[] = []): Talk | null {
-  const v = b.v, p = person(v.id), w = seen(ctx, v, b.stop?.at ?? ''), ok = (t: Talk) => !t.if || t.if(w)
-  const st = v.story[p.story]; if (st && p.f >= st.need && Math.floor(ctx.clock.day) - p.storyDay >= (st.days ?? 0) && ok(st)) return st
-  const fresh = v.talks.filter(t => !p.seen.includes(t.id) && ok(t)); if (fresh.length) return fresh.reduce((a, t) => (t.hot ?? 0) > (a.hot ?? 0) ? t : a)
-  const old = p.seen.map(id => v.talks.find(t => t.id === id)).find(t => t && ok(t) && !told.includes(t.id)); return old ?? null
+/** Something new to say, or null. Nothing is ever told twice: one step of a story, or two other things, is a day's worth, and nothing personal comes out on the day you meet. */
+function choose(ctx: Ctx, b: Body): Talk | null {
+  const v = b.v, p = person(v.id), D = Math.floor(ctx.clock.day), w = seen(ctx, v, b.stop?.at ?? ''), ok = (t: Talk) => !t.if || t.if(w), told = p.day === D ? p.told ?? 0 : 0; if (told >= 2) return null
+  const st = v.story[p.story]; if (st && !told && D > (p.metDay ?? 0) && p.f >= st.need && D - p.storyDay >= Math.max(1, st.days ?? 0) && ok(st)) return st
+  const fresh = v.talks.filter(t => !p.seen.includes(t.id) && ok(t)); return fresh.length ? fresh.reduce((a, t) => (t.hot ?? 0) > (a.hot ?? 0) ? t : a) : null
 }
-const count: Record<string, { n: number; t: number }> = {}
 /** Says all of a talk but its last line, which is handed back so that whatever you can answer goes under it. */
 async function run(ctx: Ctx, b: Body, t: Talk): Promise<Last> {
-  const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), say = typeof t.say === 'function' ? t.say(w) : t.say, again = p.seen.includes(t.id), ask = typeof t.ask === 'function' ? t.ask(w) : t.ask
-  let rest = say; if (ask) { const a = ask[await speak(ctx, b, say, ask.map(a => a[0]))]; rest = a[1]; if (!again) warm(b.v.id, a[2] ?? 1); if (a[3] && !p.flags.includes(a[3])) p.flags.push(a[3]) }
+  const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), say = typeof t.say === 'function' ? t.say(w) : t.say, D = Math.floor(ctx.clock.day), step = b.v.story.includes(t as Step), ask = typeof t.ask === 'function' ? t.ask(w) : t.ask
+  let rest = say; if (ask) { const a = ask[await speak(ctx, b, say, ask.map(a => a[0]))]; rest = a[1]; warm(b.v.id, a[2] ?? 1); if (a[3] && !p.flags.includes(a[3])) p.flags.push(a[3]) }
   await speak(ctx, b, rest.slice(0, -1))
-  if (!again) warm(b.v.id, 1); p.seen = p.seen.filter(x => x !== t.id); p.seen.push(t.id); let gives: Step['gives']
-  if (b.v.story.includes(t as Step)) { p.seen.pop(); p.story++; p.storyDay = Math.floor(ctx.clock.day); gives = (t as Step).gives }
-  return { line: rest[rest.length - 1], n: rest.length - 1, gives }
+  warm(b.v.id, 1); if (step) { p.story++; p.storyDay = D } else p.seen.push(t.id); p.told = step ? 2 : (p.day === D ? p.told ?? 0 : 0) + 1; p.day = D
+  return { line: rest[rest.length - 1], n: rest.length - 1, gives: t.gives }
 }
 interface Last { line: Say; n: number; gives?: Step['gives'] }
 export function reward(ctx: Ctx, b: Body | null, g?: Step['gives']) {
@@ -108,18 +107,18 @@ export async function converse(ctx: Ctx, b: Body) {
   const pl = ctx.player, dx = pl.position.x - b.pos.x, dz = pl.position.z - b.pos.z, d = Math.hypot(dx, dz) || 1, gap = 0.95 + 0.3 * b.rig.height; if (d < gap - 0.1) pl.teleport(b.pos.x + dx / d * gap, b.pos.z + dz / d * gap, pl.yaw)
   pl.yaw = Math.atan2(b.pos.x - pl.position.x, b.pos.z - pl.position.z); frame(ctx, b)
   try {
-    let last: Last | null = null; const told: string[] = []
-    if (!p.met) { p.met = true; registerPerson({ name: b.v.name, role: b.v.role, note: b.v.note, look: b.v.look }); void b.rig.act('wave'); const l = b.v.hello, n = l.length - 1; await speak(ctx, b, l.slice(0, n)); last = { line: l[n], n }; warm(b.v.id, 3) }
+    let last: Last | null = null, first = false
+    if (!p.met) { p.met = first = true; p.metDay = Math.floor(ctx.clock.day); registerPerson({ name: b.v.name, role: b.v.role, note: b.v.note, look: b.v.look }); void b.rig.act('wave'); const l = b.v.hello, n = l.length - 1; await speak(ctx, b, l.slice(0, n)); last = { line: l[n], n }; warm(b.v.id, 3) }
     else {
-      const sp = specials.map(f => f(ctx, b)).find(Boolean), c = count[b.v.id] ??= { n: 0, t: -9 }, T = now(ctx); if (T - c.t > 3 / 24) c.n = 0
+      const sp = specials.map(f => f(ctx, b)).find(Boolean)
       if (sp) await sp()
-      else { const t = c.n < 3 ? choose(ctx, b) : null; if (t) { told.push(t.id); c.n++; c.t = T; last = await run(ctx, b, t) } else last = { line: small(ctx, b), n: 0 } }
+      else { const t = choose(ctx, b), D = Math.floor(ctx.clock.day); if (!t && p.day !== D) { p.day = D; p.told = 0; warm(b.v.id, 0.7) } last = t ? await run(ctx, b, t) : { line: small(ctx, b), n: 0 } }
     }
     ctx.events.emit('talk', { who: b.v.name })
     for (let loop = 0; last; loop++) {
-      const opts: [string, () => Promise<Last | null>][] = [], sv = services[b.v.id], more = (count[b.v.id]?.n ?? 0) < 3 ? choose(ctx, b, told) : null
+      const opts: [string, () => Promise<Last | null>][] = [], sv = services[b.v.id], more = first ? null : choose(ctx, b)
       if (sv) opts.push([sv.label, async () => { after = () => sv.run(ctx); return null }])
-      if (more) opts.push([loop ? 'Go on.' : 'And how is everything else?', async () => { const c = count[b.v.id] ??= { n: 0, t: 0 }; c.n++; c.t = now(ctx); told.push(more.id); return run(ctx, b, more) }])
+      if (more) opts.push(['And how is everything else?', async () => run(ctx, b, more)])
       if (p.f >= 4 && gifts(ctx).length) opts.push(['I have something for you.', async () => { after = () => giftPanel(ctx, b); return null }])
       const end = !opts.length || loop > 3; opts.push([['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null])
       const { line, n, gives }: Last = last, i = await speak(ctx, b, [line], end ? undefined : opts.map(o => o[0]), n); reward(ctx, b, gives); last = end ? null : await opts[i][1]()
@@ -128,7 +127,15 @@ export async function converse(ctx: Ctx, b: Body) {
   const f = after; after = null; f?.()
 }
 let after: (() => void) | null = null
-function small(ctx: Ctx, b: Body): Say { const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), own = w.you ? b.v.named?.(w) ?? [] : [], k = Math.floor(now(ctx) * 24 + p.seen.length); if (own.length && k % 4 === 1) return own[(k >> 2) % own.length]; const l = b.v.small; return l[Math.floor(now(ctx) * 24 + p.seen.length) % l.length] }
+/** No news: something about the hour, what you have on, what you sold or where you have been, and not one they have used lately. */
+function small(ctx: Ctx, b: Body): Say {
+  const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), own = w.you ? b.v.named?.(w) ?? [] : [], used = p.idle ??= []
+  const pool = [...IDLE[b.v.id].filter(i => applies(i[0], w)), ...own.map((l): Idle => ['mine', l]), ...b.v.small.map((l): Idle => ['', l])], left = pool.filter(i => !used.includes(i[1]))
+  const pick = left.length ? left.reduce((a, i) => rank(i, ctx) > rank(a, ctx) ? i : a) : pool.reduce((a, i) => used.indexOf(i[1]) < used.indexOf(a[1]) ? i : a)
+  p.idle = [...used.filter(l => l !== pick[1]), pick[1]]; return fill(pick[1], w)
+}
+/** News first, then a mix that changes by the hour. */
+const rank = (i: Idle, ctx: Ctx) => { const x = Math.sin(i[1].length * 12.9 + i[1].charCodeAt(3) * 7.7 + Math.floor(now(ctx) * 24) * 3.1) * 4375.85; return weight(i[0]) + (x - Math.floor(x)) * 1.6 }
 const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furniture', 'decor', 'keepsake', 'seed'].includes(ctx.items.get(i.id).category))
 /** A grid of things from the bag. Shared by gifts and the notice board. */
 export function pickGrid(ctx: Ctx, ids: string[], pick: (id: string) => void) {

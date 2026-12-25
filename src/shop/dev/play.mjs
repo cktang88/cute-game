@@ -29,8 +29,18 @@ const r = await g.page.evaluate(async part => {
   if (part === 'talk') {
     c.player.teleport(92, 106); G.step(4); S.poi.push('arches', 'blossom', 'falls', 'greattree', 'grotto', 'lavender', 'log', 'mushrooms', 'overlook', 'pier', 'springs', 'stones', 'windmill'); pick = ch => { const i = ch.findIndex(x => /everything else|Go on/.test(x)); return i >= 0 ? i : ch.length - 1 }
     const makeRig = b => { b.rig ??= c.makeCritter(b.v.look) }; for (const b of X.bodies) { makeRig(b); b.inside = false }
-    const hours = [6.5, 9, 12, 15, 18.5, 22]; let talks = 0, d0 = c.clock.day
-    for (let day = 0; day < 26; day++) { c.clock.day = d0 + day; c.clock.hour = hours[day % 6]; for (const b of X.bodies) { c.player.teleport(b.pos.x + 1.3, b.pos.z); await X.converse(c, b); talks++ } c.ui.close() }
+    // twenty-six days, three visits a day at different hours, a sale and a new place now and then
+    const heard = {}, d0 = c.clock.day; let steps = 0, soon = 9999, ordinary = 0; S.stock.fill(null); S.sold = 9; S.made = 3;
+    for (let day = 0; day < 26; day++) { const doneToday = {}; for (const hour of [[6.5, 12, 18.5], [9, 15, 22], [10, 16.5, 0.5]][day % 3]) {
+      c.clock.day = d0 + day; c.clock.hour = hour; if (day % 2) S.lastSale = { id: day % 4 > 1 ? 'pear' : 'jw_ring_silver_moonstone_plain_1', buyer: ['Tilly', 'Wick', 'Isolde'][day % 3], day: d0 + day }; if (!(day % 3)) S.lastPoi = { id: S.poi[day % S.poi.length], day: d0 + day }
+      for (const b of X.bodies) {
+        const p = S.people[b.v.id], was = [p?.story ?? 0, p?.seen.length ?? 0], met = p?.met, n = said.length; b.stop = [...b.v.day].reverse().find(s => s.h <= hour) ?? b.v.day[0]; c.player.teleport(b.pos.x + 1.3, b.pos.z); await X.converse(c, b); c.ui.close()
+        const q = S.people[b.v.id], ds = q.story - was[0], dt = q.seen.length - was[1]; if (!met && (ds || dt)) fail(`${b.v.id} tells ${ds ? 'a story' : 'news'} at first meeting`); if (q.metDay === d0 + day && ds) fail(`${b.v.id} confides on the first day`)
+        doneToday[b.v.id] = (doneToday[b.v.id] ?? 0) + ds; steps += ds; if (doneToday[b.v.id] > 1) fail(`${b.v.id} two steps in a day`); if (new Set(q.seen).size !== q.seen.length) fail(`${b.v.id} repeats`)
+        if (met && !ds && !dt) { const l = said[n], h = heard[b.v.id] ??= []; ordinary++; const k = h.lastIndexOf(l); if (k >= 0) soon = Math.min(soon, h.length - k); h.push(l) }
+      } } if (day === 4 || day === 9) out.push(`day ${day + 1}: story steps ${steps}, friendship ${X.bodies.map(b => S.people[b.v.id].f.toFixed()).join(' ')}`) }
+    out.push(`idle lines ${ordinary}, soonest one came round again after ${soon} others`); if (soon < 12) fail('idle lines come round too soon')
+    for (const b of X.bodies) { const first = t => { try { const s = typeof t.say === 'function' ? null : t.say[0].replace(/^\w+\|/, ''); return s } catch { return null } }; for (const t of [...b.v.talks, ...b.v.story]) { const l = first(t); if (l && l.length > 12 && said.filter(x => x === l).length > 1) fail(`heard twice: ${b.v.id} ${l}`) } }
     for (const b of X.bodies) { const p = S.people[b.v.id], left = b.v.talks.filter(t => !p.seen.includes(t.id)).map(t => t.id); out.push(`${b.v.id}: story ${p.story}/${b.v.story.length} f ${p.f.toFixed()} unseen ${left.join(',') || '-'}`) }
     out.push(`ansel ${S.ansel}, lines ${said.length}`); const bad = said.filter(s => /undefined|NaN|\{|\||!/.test(s)); if (bad.length) out.push('look at: ' + bad.slice(0, 6).join(' // ')); if (c.input.locked && !c.ui.openPanel) fail('input still locked')
   }
