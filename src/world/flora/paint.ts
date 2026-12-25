@@ -194,10 +194,10 @@ function dab(g: G, r: R, shape: string, x: number, y: number, rot: number, len: 
 function bloom(g: G, r: R, x: number, y: number, z: number, tone: number) {
   const tx = (r() - 0.5) * 1.3, ty = (r() - 0.5) * 1.3, a0 = r() * TAU, sq = 0.68 + 0.32 * r()
   // A soft dark edge underneath keeps each flower apart from the next.
-  for (let k = 0; k < 5; k++) { const a = a0 + (k + 0.5) / 5 * TAU; disc(g, x + Math.cos(a) * z * 0.5 + z * 0.08, y + Math.sin(a) * z * 0.5 * sq + z * 0.14, z * 0.52, code(tone * 0.7, tx, ty)) }
+  for (let k = 0; k < 5; k++) { const a = a0 - 0.25 * TAU + k / 5 * TAU; disc(g, x + Math.cos(a) * z * 0.55 + z * 0.06, y + Math.sin(a) * z * 0.55 * sq + z * 0.12, z * 0.36, code(tone * 0.72, tx, ty)) }
   g.save(); g.translate(x, y); g.rotate(a0); g.scale(1, sq)
-  for (let k = 0; k < 5; k++) { g.save(); g.rotate(k / 5 * TAU); g.fillStyle = code(tone * (0.94 + 0.12 * r()), tx + (r() - 0.5) * 0.3, ty); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(z * 0.62, -z * 0.25, z * 0.62, -z * 1.12, 0, -z * 0.84); g.bezierCurveTo(-z * 0.62, -z * 1.12, -z * 0.62, -z * 0.25, 0, 0); g.fill(); g.restore() }
-  disc(g, 0, 0, z * 0.2, code(tone * 0.76, tx, ty)); g.restore()
+  for (let k = 0; k < 5; k++) { g.save(); g.rotate(k / 5 * TAU); g.fillStyle = code(tone * (0.86 + 0.24 * r()), tx + (r() - 0.5) * 0.5, ty + (r() - 0.5) * 0.4); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(z * 0.5, -z * 0.3, z * 0.6, -z * 1.2, 0, -z * 0.8); g.bezierCurveTo(-z * 0.6, -z * 1.2, -z * 0.5, -z * 0.3, 0, 0); g.fill(); g.restore() }
+  disc(g, 0, 0, z * 0.11, code(tone * 0.7, tx, ty)); g.restore()
 }
 const quarters = (g: G, f: (cx: number, y0: number, Q: number, k: number) => void) => { const Q = S / 2; [[0, Q], [Q, Q], [0, 0], [Q, 0]].forEach(([ox, oy], k) => { g.save(); g.beginPath(); g.rect(ox + 3, oy + 3, Q - 6, Q - 6); g.clip(); f(ox + Q / 2, oy + Q * 0.96, Q, k); g.restore() }) }
 /** Four sprays, each rooted at the bottom of its quarter: a fan, a leaning twig, a trio, a loose drooping one. */

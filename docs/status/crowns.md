@@ -7,6 +7,8 @@ New technique, live on `main` for all eight kinds. **It has not passed the judge
 - `crownlight.ts`, `palette.ts`: crown shading from four baked numbers per vertex, so the lit side follows the sun. Colours per kind are in `palette.ts`.
 - `poise` in `trees.ts`: every tree has its own height and lean, from where it stands. The second shape of oak, beech and maple is open, with limbs and sky showing.
 - `trunk.ts`: roots, ridges, knots, hollows and moss cushions. Bark and moss detail is in the tree branch of `material.ts`.
+- `rootsInto` in `trunk.ts`: tapering roots that fork and run into the ground, with grass (`lap` in `trees.ts`) growing over their edges. `yawOn` in `scatter.ts` packs the slope under a tree into its yaw as whole turns, and the shader lays the foot of the tree along it.
+- `blossom.ts`: real flowers (five cupped notched petals, dark throat, stamens) within about 3 m of the camera, on cherries and on fruit trees in bloom. One pool follows the camera; the cards shrink where the flowers swell. A new kind of flowering tree adds itself to `bearers`.
 - `trees.ts`: `SPEC` is the place to change a tree's shape. Two shapes per kind, each with a near and a middle level. The third level in `buildTree().lods` is only for gather's orchard.
 - `impostor.ts`: beyond about 45 m every tree is one card. At start each shape is photographed from eight sides and from above into an atlas that stores leaf tone, normal and openness, not colour, so cards are lit by the same shader as real trees. All far trees are one draw call (`flora:treesfar`).
 - Leaves between the camera and the player open like a curtain.
@@ -31,32 +33,37 @@ Some frames are not the same picture from round to round: the Hushwood camera mo
 
 Changed in the last round: neighbours differ in depth of colour, darker shade in far crowns, a fuller middle level so the crown keeps its size through the switch, trunks that go into the ground, edges between blossoms, 128 px pictures on medium and low. The judge rated distance and middle distance lower than in round 4 (5 against 6), so the first two did not have the effect intended.
 
+**After round 5, not judged** (the director will show the forest to a judge in the whole-game review): the roots and the real flowers.
+
 ## Cost
 Trees only, all passes, shadows included, summed from `tools/cost.mjs`. The cards add two triangles a tree and are not in the sums. "Before" is before the cards.
 
 | | home | village | hushwood | falls | meadow | lake | blossom | pines |
 |---|---|---|---|---|---|---|---|---|
 | low, before | 167k | 116k | 160k | 44k | 107k | 116k | - | - |
-| low, now | 5k | 9k | 58k | 1k | 41k | 14k | - | - |
+| low, now | 5k | 9k | 61k | 1k | 43k | 14k | - | - |
 | high, before | 452k | - | 489k | - | 292k | 273k | 543k | 252k |
-| high, now | 178k | - | 234k | - | - | - | 168k | 184k |
+| high, now | 113k | - | 257k | - | - | - | 303k | 195k |
 
-Flora and trees together in Hushwood: 1.14M of the shared 1.4M on high, 171k of 350k on low.
+The camera is not in quite the same place on every run, so home and Blossom vary between measurements.
+Flora and trees together in Hushwood: 1.17M of the shared 1.4M on high, 174k of 350k on low.
+Real flowers, standing right at a cherry: 47k to 171k triangles on high, 21k to 50k on low, nothing further away.
 Atlas memory, calculated: about 100 MB on high, 25 MB on medium and low, mipmaps included. All kinds use the 128 px size there, not only the round ones.
 Setup: trees are grown in a worker (`grove.ts`, `trees.worker.ts`), so that work is off the main thread. The setup step still took 0.87 s here, waiting for the worker and the painted textures included, against 1.18 s before; the 0.5 s target is **not met** by the clock. The photographs take 0.1 to 0.15 s of it on software rendering.
 
 ## Checked
 - Near and card side by side at 07:00, 12:00, 18:30 and 23:00 (oak): light and colour agree. Done before trees got their own height and lean.
 - An 8-frame walk through the switch (oak, morning light) on medium and on low, final state: the crown keeps its shape and size, leaves get a little sharper, no dots. On high only before the last change to the middle level. Not checked for other kinds or for turning on the spot.
-- Not checked: the roots of the near plum trunk after the change, because that tree is no longer in the test view.
+- Roots of two apples, two plums and a cherry from 2.5 to 4 m, on flat ground and on a steep slope, on high; an apple and a cherry on low. The rest of the forest gets the same roots but was not looked at one by one.
+- Seven steps towards a cherry on high: the flowers swell in with no jump. Blooming apple and plum seen once each. Not checked at night or on medium.
 - Not checked: the path without a worker, and how leaves shrink before a moving camera.
 
 ## Missing, most important first
 1. Far and middle broadleaf crowns, worst at night (equal round domes) and in the row behind the garden: they need uneven outlines with lobes and sky gaps. The pictures come from the same few shapes, so this wants new shapes, not tuning.
 2. Three clear steps of value from one light direction in every crown; a moon side at night is still not visible to the judge.
-3. Blossom still reads as round discs: notched petals, mixed sizes, twigs showing.
+3. Blossom beyond 3 m is still cards and reads as round shapes at 4 to 8 m.
 4. Larger, crisper leaves on lit edges and quiet shade inside.
-5. Thickness in the moss, cherry trunks bedded into the grass, and less burnt-out light on the left cherry at 17:00.
+5. Thickness in the moss, visible bare soil at the roots (there is grass, no soil), blunt limb ends inside open cherries, and less burnt-out light on the left cherry at 17:00.
 
 ## Changes in files owned by others
-`flora/index.ts` (levels per shape, one shadow set per kind), `flora/scatter.ts` (accepts a set with shadows only, or with its own material), `house/garden.ts` (trees come from `plainTree`, and its shader draws crowns).
+`flora/index.ts` (levels per shape, one shadow set per kind), `flora/scatter.ts` (accepts a set with shadows only, or with its own material), `house/garden.ts` (trees come from `plainTree`, and its shader draws crowns). For the last job: `gather/orchard.ts` (slope in the yaw, reports trees in bloom), `gather/wild.ts` (fruit trees sunk 4 cm instead of 13, ground contact stamped wider), and the tree and flower branches of `flora/material.ts`.

@@ -3,7 +3,7 @@ import { rng, noise } from '../layout.ts'
 import { Builder, MODE, hex, mix3, norm, type V } from './geo.ts'
 import { L } from './paint.ts'
 import { PALETTE } from './palette.ts'
-import { trunk } from './trunk.ts'
+import { heads, rootsInto, trunk } from './trunk.ts'
 import { Crown, hullInto, ringsInto, wrapInto, spray, strand, type Look, type Mass } from './crown.ts'
 export type Kind = 'oak' | 'birch' | 'pine' | 'beech' | 'willow' | 'cherry' | 'maple' | 'elder'
 export const KINDS: Kind[] = ['oak', 'birch', 'pine', 'beech', 'willow', 'cherry', 'maple', 'elder']
@@ -51,6 +51,12 @@ function limbs(s: Spec, r: () => number, seed: number, M: Mass[]): { nodes: Node
     for (const m of g) reach(hub, d, [m.p[0], m.p[1] - m.r * 0.1, m.p[2]], 4, 0.05) }
   return { nodes: thicken(s, nodes, s.h * 0.05), fork }
 }
+const BLADE: V[] = [hex('#50762a'), hex('#6a8733'), hex('#4b7034')], SOIL = hex('#4a3a2a')
+/** Grass that has grown up against a root and falls over its edge. It starts deep, so it stands on sloping ground too. */
+function lap(b: Builder, p: V, out: V, T: number, r: () => number) { const k = Math.min(1.4, 0.55 + T)
+  for (let i = 0; i < 6; i++) { const a = r() * 6.283, x = p[0] + (r() - 0.35) * out[0] * 0.14 + (r() - 0.5) * 0.12, z = p[2] + (r() - 0.35) * out[2] * 0.14 + (r() - 0.5) * 0.12, h = (0.24 + 0.26 * r()) * k, w = 0.021 * k, y0 = -0.24 * k, lx = -out[0] * 0.5 + Math.cos(a) * 0.6, lz = -out[2] * 0.5 + Math.sin(a) * 0.6, c = BLADE[Math.floor(r() * 3)], n = norm([lx * 0.4, 1, lz * 0.4]), px = Math.cos(a + 1.57) * w, pz = Math.sin(a + 1.57) * w
+    const v = (u: number, e: number) => b.v([x + lx * h * u * u * 0.7 + px * e * (1 - u * 0.75), y0 + (h - y0) * (u - 0.18 * u * u), z + lz * h * u * u * 0.7 + pz * e * (1 - u * 0.75)], { n, c: mix3(SOIL, c, Math.min(1, u * 1.6)), ao: 0.45 + 0.55 * u, uv: [2.5 + e * 0.4, u], mode: MODE.leaf, flutter: 0.02 * u })
+    const q = [v(0, -1), v(0, 1), v(0.55, 1), v(0.55, -1)], t = v(1, 0); b.quad(q[0], q[1], q[2], q[3]); b.tri(q[3], q[2], t) } }
 function woodwork(s: Spec, r: () => number, nodes: Node[], sway: (y: number) => number, seed: number, fork = 0, tuft?: (p: V, n: V) => void, /** signed distance to the crown */ skin?: (p: V) => number) {
   const f1 = r() * 6
   const barkOpt = { layer: s.bark, mode: MODE.bark, c: s.barkCol }
@@ -72,9 +78,7 @@ function woodwork(s: Spec, r: () => number, nodes: Node[], sway: (y: number) => 
       Rr[Rr.length - 1] = Math.min(Rr[Rr.length - 1], 0.012)
       b.tube(P, Rr, sides(Rr[0]), barkOpt, { sway: p => sway(p[1]), flare: stem && !roots ? (a, i) => flare(a, P[i][1]) : undefined, ao: p => mossAt(p, 0), uvScale: 0.32 }) }
     walk(0, -1)
-    if (roots) for (let k = 0; k < s.roots; k++) { const a = f1 + k / s.roots * 6.283 + (r() - 0.5) * 0.3, l = s.trunk * (2 + r() * 2.2), P: V[] = [], Rr: number[] = []
-      for (let j = 0; j <= 5; j++) { const u = j / 5, w = a + Math.sin(u * 3 + k) * 0.35 * u, d = s.trunk * 0.55 + l * u; P.push([Math.cos(w) * d, s.trunk * 0.4 * (1 - u) ** 2 - 0.12 * u - 0.015 + 0.05 * Math.sin(u * 9 + k) * s.trunk, Math.sin(w) * d]); Rr.push(s.trunk * 0.34 * (1 - u * 0.86)) }
-      b.tube(P, Rr, 6, barkOpt, { ao: p => mossAt(p, s.moss * 0.25), uvScale: 0.5 }) }
+    if (s.roots) rootsInto(b, heads(s.roots, f1, seed).map(q => ({ a: q.a + 0.18 * Math.sin(q.a), s: q.s })), s.trunk, { layer: s.bark, col: s.barkCol, moss: s.moss, seed, rows: roots ? 9 : 4, edge: roots ? (p, out) => lap(b, p, out, s.trunk, r) : undefined })
   }
 }
 /** The crown is composed first: storeys of big leaf masses, then small bumps that break their outline. */

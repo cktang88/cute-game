@@ -3,7 +3,8 @@
 import * as THREE from 'three'
 import type { Ctx, Quality } from '../core/types.ts'
 import { floraMaterial } from '../world/flora/material.ts'
-import { onCull } from '../world/flora/scatter.ts'
+import { bearers } from '../world/flora/blossom.ts'
+import { onCull, yawOn } from '../world/flora/scatter.ts'
 import { L } from '../world/flora/texture.ts'
 import { SPEC, buildTree, type Kind } from '../world/flora/trees.ts'
 import { hex } from '../world/flora/geo.ts'
@@ -27,7 +28,7 @@ const IDS = Object.keys(TREES)
 /** full: bearing size. bloom: the same tree in flower. young: a sapling, planted at its own scale. */
 export type Age = 'full' | 'bloom' | 'young'
 export interface TreeShape { anchors: P3[]; r: number; h: number }
-interface Level { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; near: number; far: number; n: number }
+interface Level { src: THREE.BufferGeometry; mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; near: number; far: number; n: number }
 interface Grown { shape: TreeShape; levels: Level[]; shade: Level }
 export interface Standing { id: string; age: Age; v: number; x: number; y: number; z: number; s: number; yaw: number; lean: number; seed: number }
 const grown = new Map<string, Grown>(), group = new THREE.Group(), groves = new Map<string, Standing[]>()
@@ -43,7 +44,7 @@ function level(src: THREE.BufferGeometry, near: number, far: number, lod: number
   const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(MAX * STRIDE), STRIDE); buf.setUsage(THREE.DynamicDrawUsage)
   geo.setAttribute('iPos', new THREE.InterleavedBufferAttribute(buf, 4, 0)); geo.setAttribute('iRot', new THREE.InterleavedBufferAttribute(buf, 4, 4)); geo.instanceCount = 0
   const mesh = new THREE.Mesh(geo, floraMaterial(lod)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.name = shade ? 'shadow' : 'tree'
-  const l: Level = { mesh, geo, buf, near, far, n: 0 }
+  const l: Level = { src, mesh, geo, buf, near, far, n: 0 }
   if (shade) { mesh.castShadow = true; mesh.userData.noReflect = true; mesh.customDepthMaterial = floraMaterial(lod, 0, true); mesh.onBeforeShadow = () => { geo.instanceCount = l.n }; mesh.onAfterShadow = () => { geo.instanceCount = 0 } } else mesh.receiveShadow = true
   group.add(mesh); return l
 }
@@ -80,7 +81,8 @@ export const eyeMoved = () => { if (seen.distanceToSquared(lens) < 1) return fal
 /** The list of trees one system keeps; fill it, then call replant(). */
 export function grove(name: string): Standing[] { let g = groves.get(name); if (!g) groves.set(name, g = []); return g }
 const pack = (t: Tint, k: number) => { const q = (c: number, j: number) => Math.max(0, Math.min(255, Math.round(c * (1 + 0.07 * Math.sin(k * 9.1 + j)) * 127.5))); return q(t[0], 0) * 65536 + q(t[1], 1) * 256 + q(t[2], 2) }
-function put(l: Level, t: Standing, tint: number) { if (l.n >= MAX) return; const a = l.buf.array as Float32Array, o = l.n++ * STRIDE; a[o] = t.x; a[o + 1] = t.y; a[o + 2] = t.z; a[o + 3] = t.s * K; a[o + 4] = t.yaw; a[o + 5] = tint; a[o + 6] = t.lean; a[o + 7] = t.seed }
+const footing = new WeakMap<Standing, number>(), turned = (t: Standing) => { let y = footing.get(t); if (y === undefined) footing.set(t, y = yawOn(t.yaw, t.x, t.z)); return y } // roots lie along the slope
+function put(l: Level, t: Standing, tint: number) { if (l.n >= MAX) return; const a = l.buf.array as Float32Array, o = l.n++ * STRIDE; a[o] = t.x; a[o + 1] = t.y; a[o + 2] = t.z; a[o + 3] = t.s * K; a[o + 4] = turned(t); a[o + 5] = tint; a[o + 6] = t.lean; a[o + 7] = t.seed }
 function flush(l: Level, shade: boolean) { l.mesh.visible = l.n > 0; if (!shade) l.geo.instanceCount = l.n; if (!l.n) return; l.buf.clearUpdateRanges(); l.buf.addUpdateRange(0, l.n * STRIDE); l.buf.needsUpdate = true }
 /** Works out afresh which trees are drawn, and at which level. */
 export function replant() {
@@ -99,6 +101,7 @@ export async function setupOrchard(ctx: Ctx) {
   for (const id of IDS) for (let v = 0; v < 2; v++) { grow(id, 'full', v); await new Promise(r => setTimeout(r)) }
   // The ones the garden grows, ready in every age, so nothing stalls on the morning they flower.
   for (const id of ['apple', 'plum', 'pear', 'hazelnut', 'acorn']) for (let v = 0; v < 2; v++) for (const age of ['young', 'bloom'] as const) { grow(id, age, v); await new Promise(r => setTimeout(r)) }
+  bearers.push((e, r, found) => { for (const list of groves.values()) for (const t of list) if (t.age === 'bloom' && TREES[t.id].bloom.some(c => c !== 1) && Math.hypot(t.x - e.x, t.z - e.z) < r) found({ geo: grow(t.id, 'bloom', t.v).levels[0].src, x: t.x, y: t.y, z: t.z, s: t.s * K, yaw: t.yaw, tall: 1, tip: t.lean, seed: t.seed, tint: TREES[t.id].bloom }) }) // real flowers up close
   onCull((p, e) => { planes = p; eye.copy(e); replant() })
 }
 const dir = new THREE.Vector2()

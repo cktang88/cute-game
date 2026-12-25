@@ -1,3 +1,4 @@
+import type * as THREE from 'three'
 import type { Collider, System } from '../../core/types.ts'
 import { heightAt, pathDist } from '../layout.ts'
 import { clearGround, clearVersion, isClear } from './api.ts'
@@ -6,11 +7,12 @@ import { shared } from './material.ts'
 import { createParticles } from './particles.ts'
 import { theStand } from './place.ts'
 import { makePlants, type PlantId } from './plants.ts'
-import { Bag, Scatter, applyClearing, cullAll, scatterStats } from './scatter.ts'
+import { Bag, Scatter, applyClearing, cullAll, scatterStats, yawOn } from './scatter.ts'
 import { cardGeometry, cards, shoot, type Shape } from './impostor.ts'
 import { layerTexture } from './texture.ts'
 import { shapeOf } from './grove.ts'
-import { KINDS, SPEC, poise, type Kind } from './trees.ts'
+import { bearers, createBlossoms, type Bearer } from './blossom.ts'
+import { KINDS, SPEC, poise, stretch, type Kind } from './trees.ts'
 import { plantBags } from './understorey.ts'
 export { treeList, shakeables, shakeTree, clearGround, restoreGround } from './api.ts'
 /** Tint range per kind: every tree is a slightly different green, and maples run from gold to crimson. */
@@ -28,16 +30,19 @@ export const floraSystems: System[] = [{
   async setup(ctx) {
     const scene = ctx.spaces.world.scene, far = ctx.quality === 'high' ? 1 : ctx.quality === 'medium' ? 0.8 : 0.55, fine = ctx.quality !== 'low'
     const tex = layerTexture()
-    const st = theStand(), bags = new Map<string, Bag>(), away = new Bag(), shapes: (Shape | undefined)[] = [], mid = fine ? 58 : 66, all = new Map<Kind, Bag>(), frac = (v: number) => v - Math.floor(v)
+    const st = theStand(), bags = new Map<string, Bag>(), away = new Bag(), shapes: (Shape | undefined)[] = [], mid = fine ? 58 : 66, all = new Map<Kind, Bag>(), cherries: (Omit<Bearer, 'geo'> & { v: number })[] = [], leaves = new Map<string, THREE.BufferGeometry>(), frac = (v: number) => v - Math.floor(v)
     for (const t of st.trees) { const r = frac(t.x * 7.13 + t.z * 3.31), q = frac(t.x * 2.77 - t.z * 5.19), tint = TINT[t.kind](r, q), pose = poise(t.kind, t.x, t.z), deep = 0.74 + 0.42 * frac(t.x * 0.37 + t.z * 5.83); for (let i = 0; i < 3; i++) tint[i] *= t.kind === 'cherry' ? 0.9 + deep * 0.1 : deep + (i === 2 ? (1 - deep) * 0.35 : 0) // neighbours differ in depth, so a wood reads as trees and not as one hedge
-      for (const [m, k] of [[bags, t.kind + t.variant % 2], [all, t.kind]] as [Map<string, Bag>, string][]) { let b = m.get(k); if (!b) m.set(k, b = new Bag()); b.add(t.x, t.y, t.z, t.s, t.yaw, tint, 100 + pose.tall + pose.lean, r) }
+      for (const [m, k] of [[bags, t.kind + t.variant % 2], [all, t.kind]] as [Map<string, Bag>, string][]) { let b = m.get(k); if (!b) m.set(k, b = new Bag()); b.add(t.x, t.y, t.z, t.s, yawOn(t.yaw, t.x, t.z), tint, 100 + pose.tall + pose.lean, r) }
+      if (t.kind === 'cherry' && !t.rim) cherries.push({ x: t.x, y: t.y, z: t.z, s: t.s, yaw: t.yaw, tall: stretch(pose.tall), tip: pose.lean * 0.3, seed: r, tint, v: t.variant % 2 })
       away.add(t.x, t.y, t.z, t.s, t.yaw, tint, KINDS.indexOf(t.kind) * 2 + t.variant % 2 + 16 * pose.tall + pose.lean, r)
       if (!t.rim) { const R = SPEC[t.kind].trunk * t.s * 1.12 + 0.06; if (pathDist(t.x, t.z) > 2.2 + R) ctx.spaces.world.colliders.add({ kind: 'circle', x: t.x, z: t.z, r: R }) } }
     for (const k of KINDS) { const big = SPEC[k].h
       // Two shapes per kind, each kept at every distance, so nothing changes outline as you walk up to it.
-      for (let v = 0; v < 2; v++) { const b = bags.get(k + v); if (!b) continue; const g = await shapeOf(k, v), near = k === 'pine' ? 20 : 27; shapes[KINDS.indexOf(k) * 2 + v] = { geo: g.near, kind: KINDS.indexOf(k) }
+      for (let v = 0; v < 2; v++) { const b = bags.get(k + v); if (!b) continue; const g = await shapeOf(k, v), near = k === 'pine' ? 20 : 27; leaves.set(k + v, fine ? g.near : g.mid); shapes[KINDS.indexOf(k) * 2 + v] = { geo: g.near, kind: KINDS.indexOf(k) }
         new Scatter(k + v, scene, fine ? [{ geo: g.near, near: 0, far: near }, { geo: g.mid, near, far: mid }] : [{ geo: g.mid, near: 0, far: mid }], b, { radius: big * 0.56, cell: 10 }, far)
         if (v === 0) new Scatter(k + 'shade', scene, [], all.get(k)!, { radius: big * 0.56, cell: 12, shadow: { geo: g.shadow, far: !fine ? 42 : k === 'elder' ? 70 : 95 } }) } }
+    // Cherries flower for real within arm's reach.
+    bearers.push((e, r, found) => { for (const q of cherries) if (Math.hypot(q.x - e.x, q.z - e.z) < r) found({ ...q, geo: leaves.get('cherry' + q.v)! }) }); createBlossoms(scene, ctx.quality)
     shared.uLayers.value = await tex
     const t0 = performance.now(), atlas = shoot(ctx.renderer, shapes, ctx.quality === 'high' ? 256 : 128); ;(window as any).__bake = performance.now() - t0
     new Scatter('treesfar', scene, [{ geo: cardGeometry(), near: mid, far: 620 }], away, { radius: SPEC.elder.h * 0.56, cell: 12, mat: cards(atlas) }, far)

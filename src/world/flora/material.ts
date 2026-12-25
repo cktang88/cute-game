@@ -38,8 +38,11 @@ vec3 plantPos(){
   // Plants swap levels the same way, whole: the new one swells up inside the old one, which then sinks away. No dither pattern up close.
   if (uBend > 0. && !face && !leafy) { s *= smoothstep(0., .5, 1.-vFade.x)*smoothstep(0., .5, vFade.y); vFade = vec2(0.,1.); }
   if (uBend > 0.) s *= 1.-inWay(iPos.xyz, iPos.w*uBody.x, iPos.w*uBody.y);
+  // Real flowers (blossom.ts, a bend too small to see): there only close by, never between the camera and the player.
+  if (uBend > 0. && uBend < 1e-3) { float e = distance(uEye, iPos.xyz); vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-uEye; float pl = dot(pd,pd), t = dot(iPos.xyz-uEye,pd)/max(pl,.01); s = iPos.w*(1.-smoothstep(2.4,3.3,e))*smoothstep(.35,.8,e); if (pl < 200. && t > 0. && t < .95) s *= smoothstep(.5,1.,distance(iPos.xyz,uEye+pd*t)); }
   bool tree = iRot.z > 50. && iRot.z < 500.; float tall = tree ? .88+floor(iRot.z-100.)*.005 : 1., tip = tree ? fract(iRot.z)*.3 : iRot.z;
   float gd = fract(iRot.w*5.31); vec3 lp = rotY(position*vec3(.86+.28*gd,tall,.86+.28*gd), iRot.x)*s; if (iRot.z > 500.) { float k = iRot.z-1000.; vec2 gr = vec2(floor(k/256.), mod(k,256.))/127.5-1.; lp.y += dot(gr, lp.xz); } else lp.xz += tip*lp.y*vec2(cos(iRot.w*40.), sin(iRot.w*40.));
+  if (iRot.x > 6.2832 && aData.w < 4.9) { float k = floor(iRot.x/6.2831853)-1.; lp.y += dot(vec2(mod(k,64.), floor(k/64.))/31.5-1., lp.xz)*(1.-smoothstep(.1,1.1,lp.y)); } // the foot of a tree lies along the slope
   vec3 w = iPos.xyz + lp;
   vec2 g = windAt(vec3(iPos.x,0.,iPos.z) + lp*.35);
   w.xz += g*aData.x*s; w.y -= dot(g,g)*aData.x*s*.5;
@@ -49,7 +52,7 @@ vec3 plantPos(){
   // Whoever walked here pushed it over; it leans as an arc and keeps its length.
   if (uBend > 0. && lp.y > 0.) { vec4 tr = trampleAt(iPos.xz); vec2 a = tr.xy*uBend*1.25; if (dot(a,a) > 1e-4) { vec3 o = arcBend(a, lp.y, max(s*.9,.35)); w += vec3(o.x, o.y-lp.y, o.z); } }
 #ifndef FLORA_DEPTH
-  if (leafy) { vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-uEye; float pl = dot(pd,pd), t = dot(w-uEye,pd)/max(pl,.01); grow *= smoothstep(.6, 2.8, distance(uEye,w)); if (pl < 200. && t > 0. && t < .95) grow *= smoothstep(.75, 1.9, distance(w,uEye+pd*t)); }
+  if (leafy) { vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-uEye; float pl = dot(pd,pd), t = dot(w-uEye,pd)/max(pl,.01); grow *= aCorner.z == 1. ? smoothstep(.7, 1.7, distance(uEye,w))*(.45+.55*smoothstep(1.9, 3.2, distance(uEye,w))) : smoothstep(.6, 2.8, distance(uEye,w)); if (pl < 200. && t > 0. && t < .95) grow *= smoothstep(.75, 1.9, distance(w,uEye+pd*t)); }
 #endif
   if (leafy && aCorner.z == 1.) w += (vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*aCorner.x + vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*aCorner.y)*s*grow;
   else if (leafy) w += rotY(aCorner*vec3(.86+.28*gd,1.,.86+.28*gd), iRot.x)*s*grow;
@@ -112,7 +115,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
           float mossy, pile = fnoise(vWp*vec3(46.,mode>1.5?46.:17.,46.))*.5+fnoise(vWp*90.+3.)*.3*near; vec3 mt = mode > 1.5 ? mix(triLayer(vWp*1.7, wn, 30.), triLayer(vWp.zxy*.61+.3, wn, 30.), .3+.4*n1) : mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;
           if (mode < 1.5) { float turnN = fnoise(vWp*vec3(.8,.35,.8)+11.), calm = smoothstep(.45,.75,fnoise(vWp*vec3(1.3,.6,1.3)+3.)); vec2 uv2 = vUv2*vec2(.47,.31)+vec2(turnN*.5,.37); vec3 wide = texture(uLayers, vec3(uv2, vInfo.x)).rgb, mean = textureLod(uLayers, vec3(vUv2, vInfo.x), 7.).rgb;
             float two = smoothstep(.38,.62,turnN); vec3 bk = mix(tx.rgb, wide, two); hgt = mix(hgt, texture(uLayers, vec3(uv2, vInfo.x), 2.).g*1.8, two)*(1.-.5*calm); alb = mix(bk, mean, .2+.45*calm)*vCol.rgb; }
-          if (mode < 1.5 && abs(vInfo.x-24.) < .5) { float rg = fnoise(vWp*vec3(6.,40.,6.)+n1*4.)*.55+fnoise(vWp*vec3(34.,8.,34.))*.45; alb *= mix(1., .78+.44*rg, .4+.6*near); hgt += rg*1.1; }
+          if (mode < 1.5 && abs(vInfo.x-24.) < .5) { float rg = fnoise(vWp*vec3(6.,40.,6.)+n1*4.)*.55+fnoise(vWp*vec3(34.,8.,34.))*.45; rg = mix(rg, fnoise(vWp*vec3(24.,5.,24.)), smoothstep(.35,.65,n1)); alb *= mix(1., .82+.36*rg, .4+.6*near); hgt += rg*.9; }
           if (mode > 1.5) { float n3 = fnoise(vWp*.9+7.), strata = fnoise(vec3(vWp.x*.7,vWp.y*4.,vWp.z*.7)); hgt = n2*.5+n1*.5+strata*.4+fnoise(vWp*26.)*.22*near;
             vec3 st = triLayer(vWp*.42, wn, 31.); hgt = hgt*.35 + st.g*1.1; alb = vCol.rgb*mix(vec3(.5,.56,.72),vec3(1.2,1.12,.98),clamp(st.g*1.5-.35+n3*.25-n2*.12,0.,1.)); float li = smoothstep(.66,.74,fnoise(vWp*5.+31.))*smoothstep(.5,.7,n3); alb = mix(alb, vec3(.42,.45,.3), li*.55); 
             mossy = smoothstep(.7,.9,wn.y*.86+(n1-.5)*1.15+(n2-.5)*.4+edge); }

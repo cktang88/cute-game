@@ -1,9 +1,12 @@
 import * as THREE from 'three'
 import { floraMaterial, shared } from './material.ts'
+import { heightAt } from '../layout.ts'
 /** Floats per instance: x y z scale | yaw tint lean seed */
 export const STRIDE = 8
 /** Packs a ground gradient into the lean slot: the plant is sheared to lie along the slope. */
 export const onSlope = (gx: number, gz: number) => { const q = (v: number) => Math.max(0, Math.min(255, Math.round((v + 1) * 127.5))); return 1000 + q(gx) * 256 + q(gz) }
+/** Whole turns added to a tree's yaw carry the slope it stands on, so its roots can lie along the ground (material.ts). */
+export const yawOn = (yaw: number, x: number, z: number) => { const T = Math.PI * 2, e = 0.7, q = (v: number) => Math.max(0, Math.min(63, Math.round((v + 1) * 31.5))), y = Math.min(T - 0.02, Math.max(0.02, yaw - Math.floor(yaw / T) * T)); return y + T * (1 + q((heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e)) + 64 * q((heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e))) }
 export class Bag {
   a: number[] = []
   get n() { return this.a.length / STRIDE }
