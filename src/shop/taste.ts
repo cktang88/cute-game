@@ -2,6 +2,8 @@ import type { Ctx } from '../core/types.ts'
 import { baseId } from '../gather/models.ts'
 import { decode } from './jewelry/spec.ts'
 import type { Seen, Villager, Weather } from './people/types.ts'
+import { journal } from '../ui/journal.ts'
+import { sayable } from './people/name.ts'
 import { person, S } from './state.ts'
 /** Garden items may carry a mark for quality; tastes are about the thing itself. */
 export const base = (id: string) => id.startsWith('jw_') ? id : baseId(id)
@@ -24,6 +26,6 @@ export function seen(ctx: Ctx, v: Villager, at: string): Seen {
     hour: c.hour, day: c.day, night: c.hour >= 20.5 || c.hour < 5, golden: c.golden > 0.45, morning: c.hour >= 5 && c.hour < 10.5, evening: c.hour >= 17 && c.hour < 20.5, weather: weather(ctx), f: p.f,
     worn, wornName: worn ? ctx.items.get(look).name : '', mine: [...p.bought, ...p.gifts].flatMap(id => { const q = decode(id); return q ? [{ p: q, name: ctx.items.get(id).name }] : [] }),
     been: id => S.poi.includes(id), places: S.poi.length, story: id => S.people[id]?.story ?? 0, has: f => Object.values(S.people).some(q => q.flags.includes(f)),
-    tier: S.tier, made: S.made, sales: S.sold, stock: S.stock.filter(Boolean).length, met: id => !!S.people[id]?.met, at,
+    tier: S.tier, made: S.made, sales: S.sold, stock: S.stock.filter(Boolean).length, met: id => !!S.people[id]?.met, at, you: sayable(journal.me),
   }
 }

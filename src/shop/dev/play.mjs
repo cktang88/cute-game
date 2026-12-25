@@ -1,8 +1,8 @@
-/* Plays the shop without drawing: node src/shop/dev/play.mjs [opening|routine|talk|wants]  (no argument: all, side by side) */
+/* Plays the shop without drawing: node src/shop/dev/play.mjs [opening|routine|talk|wants|designs|name]  (no argument: all, side by side) */
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 const part = process.argv[2]
-if (!part) { const c = await Promise.all(['opening', 'routine', 'talk', 'wants', 'designs'].map(p => new Promise(r => { const k = spawn('node', [fileURLToPath(import.meta.url), p], { stdio: 'inherit' }); k.on('exit', r) }))); process.exit(c.some(Boolean) ? 1 : 0) }
+if (!part) { const c = await Promise.all(['opening', 'routine', 'talk', 'wants', 'designs', 'name'].map(p => new Promise(r => { const k = spawn('node', [fileURLToPath(import.meta.url), p], { stdio: 'inherit' }); k.on('exit', r) }))); process.exit(c.some(Boolean) ? 1 : 0) }
 const { open } = await import('../../../tools/lib.mjs')
 const g = await open({ w: 320, h: 180, q: 'low' })
 const r = await g.page.evaluate(async part => {
@@ -33,6 +33,17 @@ const r = await g.page.evaluate(async part => {
     for (let day = 0; day < 26; day++) { c.clock.day = d0 + day; c.clock.hour = hours[day % 6]; for (const b of X.bodies) { c.player.teleport(b.pos.x + 1.3, b.pos.z); await X.converse(c, b); talks++ } c.ui.close() }
     for (const b of X.bodies) { const p = S.people[b.v.id], left = b.v.talks.filter(t => !p.seen.includes(t.id)).map(t => t.id); out.push(`${b.v.id}: story ${p.story}/${b.v.story.length} f ${p.f.toFixed()} unseen ${left.join(',') || '-'}`) }
     out.push(`ansel ${S.ansel}, lines ${said.length}`); const bad = said.filter(s => /undefined|NaN|\{|\||!/.test(s)); if (bad.length) out.push('look at: ' + bad.slice(0, 6).join(' // ')); if (c.input.locked && !c.ui.openPanel) fail('input still locked')
+  }
+  if (part === 'name') {
+    const N = await import('/src/shop/people/name.ts'), J = (await import('/src/ui/journal.ts')).journal, odd = ['', '   ', '!!!', '🦊🦊', '*Rosa*', 'happy|Rosa', '<b>Tom</b>', '{n}', 'undefined', 'Rosa', 'Tom', 'Ben', 'Leo', 'TOBY', 'Zoë', 'Al', 'X', '7', 'Anne-Marie', "O'Brien", 'J. R.', '小明', 'محمد', '\u202Eevil', 'a\nb', 'Bartholomew Featherstonehaugh', 'w'.repeat(5000), 'e' + '\u0301'.repeat(400), null]
+    out.push(odd.map(x => `${JSON.stringify(x)?.slice(0, 24)} -> ${N.sayable(x) || '(none)'} / ${N.misheard(N.sayable(x)) || '-'}`).join('\n'))
+    for (const x of odd) if (/[*|<>{}\n\u202e]/.test(N.sayable(x)) || [...N.sayable(x)].length > 60) fail('unsafe ' + x)
+    c.player.teleport(92, 106); G.step(4); for (const b of X.bodies) { b.rig ??= c.makeCritter(b.v.look); b.inside = false } pick = ch => { const i = ch.findIndex(x => /everything else|Go on/.test(x)); return i >= 0 ? i : 0 }
+    const fresh = JSON.stringify(S.people), d1 = c.clock.day; let d0 = d1 - 30; for (const nm of ['', 'Rosa', '小明', '*!*']) {
+      J.me = nm; d0 += 30; for (const k in S.people) delete S.people[k]; Object.assign(S.people, JSON.parse(fresh)); said.length = 0; const you = N.sayable(nm), who = {}
+      for (let day = 0; day < 26; day++) { c.clock.day = d0 + day; c.clock.hour = [6.5, 9, 12, 15, 18.5, 22][day % 6]; for (const b of X.bodies) { const n = said.length; c.player.teleport(b.pos.x + 1.3, b.pos.z); await X.converse(c, b); for (const l of said.slice(n)) if (you && (l.includes(you) || l.includes(N.misheard(you) || you))) (who[b.v.id] ??= new Set()).add(l) } c.ui.close() }
+      const n = said.filter(l => you && (l.includes(you) || l.includes(N.misheard(you) || you))).length; out.push(`"${nm}": ${said.length} lines, named in ${n}` + Object.entries(who).map(([k, v]) => `\n  ${k}: ${[...v].join(' // ')}`).join('')); const bad = said.filter(s => /undefined|NaN|\{|\||  |^[ ,.]| [,.](?!\.)|\*\*|""/.test(s)); if (bad.length) out.push('look at: ' + [...new Set(bad)].slice(0, 5).join(' // ')); if (!you && said.some(s => /fingers in my ears|register as|practising your name|off the envelope/.test(s))) fail('name lines without a name') }
+    J.me = ''
   }
   if (part === 'designs') {
     // every option at least once, then random ones: ids survive the round trip, models are sound, prices are sane

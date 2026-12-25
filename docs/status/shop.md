@@ -31,6 +31,7 @@ Set-up takes about 500 ms here on the software renderer (was 930); the budget is
 
 **Bench:** metal reads a 512 x 256 studio directly (`painted.ts`); the Piece tab ends with the last eight designs made, or Ansel's sketches. **Setup** 361 ms: wood, cloth, stone and studio are painted in `looks.worker.ts`, by hand if there is no worker.
 **After the first playthrough:** answers sit under the villager's own last line (no more "looks at the weather"); one talk is never told twice in a sitting. Talk camera: a two-shot for the first line, then the speaker's face (about a quarter of a wide screen, half of a phone, where there is no two-shot). `sight.ts` gathers the solid triangles nearby once per talk and picks an angle that sees the face; plants shrink aside. It hands the view back on its own side. Checked on all eleven at 1280 x 720 and 390 x 844, one spot each. From day 3, a third similar jewel or stone sold that day fetches 10% less, each one after that 10% less again, down to 60%; something new gets 6% more (`market.ts`). Eight mixed jewels lose 4%, eight the same 22%.
+**Your name** (`journal.me`): `people/name.ts` cleans it (letters and digits, 14 at most, '' if nothing is left) and villagers read it as `w.you`. Sable enters it in the register, Dorrit reads it off an envelope, Barnaby always has it slightly wrong, Nettle will not say it until you are friends. No name, no such lines. `play.mjs name` tries 29 odd names.
 **Next, in the shop:** jade that glows, crisper gold, resculpted shelf clutter, props in paws.
 
 ## For other streams

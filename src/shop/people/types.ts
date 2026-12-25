@@ -13,11 +13,13 @@ export interface Seen {
   tier: number; made: number; sales: number
   /** Things standing on the stall now. */ stock: number
   met(id: string): boolean
+  /** What the player is called, safe to put in a line; '' if they have not said. */ you: string
   at: string
 }
 /** A line, optionally "mood|text". Moods: happy surprised sad sleepy smug. *Asterisks* lean on a word. */
 export type Say = string
-export interface Talk { id: string; if?(w: Seen): boolean; /** Said sooner when it applies. */ hot?: number; say: Say[] | ((w: Seen) => Say[]); /** [what you say, what they say back, warmth, flag] */ ask?: [string, Say[], number?, string?][] }
+export interface Talk { id: string; if?(w: Seen): boolean; /** Said sooner when it applies. */ hot?: number; say: Say[] | ((w: Seen) => Say[]); /** [what you say, what they say back, warmth, flag] */ ask?: Ask[] | ((w: Seen) => Ask[]) }
+export type Ask = [string, Say[], number?, string?]
 export interface Step extends Talk { /** friendship needed */ need: number; /** whole days since the step before */ days?: number; gives?: { item?: string; petals?: number; form?: Form; detail?: Detail } }
 export interface Stop { /** from this hour */ h: number; at: string; do?: 'work' | 'sit' | 'look' | 'stroll' | 'home' }
 export interface Villager {
@@ -25,7 +27,7 @@ export interface Villager {
   home: { x: number; z: number; yaw: number }; day: Stop[]; speed: number
   taste: { gems: Partial<Record<Gem, number>>; metal: Partial<Record<Metal, number>>; form: Partial<Record<Form, number>>; detail: Partial<Record<Detail, number>>; setting?: Partial<Record<Setting, number>>; finish?: Partial<Record<Finish, number>>; /** other goods they fancy */ goods: string[] }
   /** 0 tight .. 1 careless */ purse: number
-  hello: Say[]; small: Say[]; talks: Talk[]; story: Step[]
+  hello: Say[]; small: Say[]; /** Small talk with your name in it, said now and then. */ named?(w: Seen): Say[]; talks: Talk[]; story: Step[]
   shop: { look: string[]; love: string[]; buy: string[]; dear: string[]; haggle: string[]; pass: string[]; thanks: string[] }
   gift: { love: Say[]; fine: Say[]; goods: Say[] }
 }

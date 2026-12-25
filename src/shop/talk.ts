@@ -87,8 +87,8 @@ function choose(ctx: Ctx, b: Body, told: string[] = []): Talk | null {
 const count: Record<string, { n: number; t: number }> = {}
 /** Says all of a talk but its last line, which is handed back so that whatever you can answer goes under it. */
 async function run(ctx: Ctx, b: Body, t: Talk): Promise<Last> {
-  const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), say = typeof t.say === 'function' ? t.say(w) : t.say, again = p.seen.includes(t.id)
-  let rest = say; if (t.ask) { const a = t.ask[await speak(ctx, b, say, t.ask.map(a => a[0]))]; rest = a[1]; if (!again) warm(b.v.id, a[2] ?? 1); if (a[3] && !p.flags.includes(a[3])) p.flags.push(a[3]) }
+  const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), say = typeof t.say === 'function' ? t.say(w) : t.say, again = p.seen.includes(t.id), ask = typeof t.ask === 'function' ? t.ask(w) : t.ask
+  let rest = say; if (ask) { const a = ask[await speak(ctx, b, say, ask.map(a => a[0]))]; rest = a[1]; if (!again) warm(b.v.id, a[2] ?? 1); if (a[3] && !p.flags.includes(a[3])) p.flags.push(a[3]) }
   await speak(ctx, b, rest.slice(0, -1))
   if (!again) warm(b.v.id, 1); p.seen = p.seen.filter(x => x !== t.id); p.seen.push(t.id); let gives: Step['gives']
   if (b.v.story.includes(t as Step)) { p.seen.pop(); p.story++; p.storyDay = Math.floor(ctx.clock.day); gives = (t as Step).gives }
@@ -128,7 +128,7 @@ export async function converse(ctx: Ctx, b: Body) {
   const f = after; after = null; f?.()
 }
 let after: (() => void) | null = null
-function small(ctx: Ctx, b: Body): Say { const p = person(b.v.id), l = b.v.small; return l[Math.floor(now(ctx) * 24 + p.seen.length) % l.length] }
+function small(ctx: Ctx, b: Body): Say { const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), own = w.you ? b.v.named?.(w) ?? [] : [], k = Math.floor(now(ctx) * 24 + p.seen.length); if (own.length && k % 4 === 1) return own[(k >> 2) % own.length]; const l = b.v.small; return l[Math.floor(now(ctx) * 24 + p.seen.length) % l.length] }
 const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furniture', 'decor', 'keepsake', 'seed'].includes(ctx.items.get(i.id).category))
 /** A grid of things from the bag. Shared by gifts and the notice board. */
 export function pickGrid(ctx: Ctx, ids: string[], pick: (id: string) => void) {

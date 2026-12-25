@@ -1,3 +1,4 @@
+import { misheard } from './name.ts'
 import type { Villager } from './types.ts'
 
 export const BARNABY: Villager = {
@@ -6,6 +7,7 @@ export const BARNABY: Villager = {
   home: { x: 166, z: 124, yaw: -2.2 }, day: [{ h: 0, at: 'springs', do: 'sit' }, { h: 1.5, at: 'home', do: 'home' }, { h: 9, at: 'springs', do: 'work' }, { h: 12, at: 'springs2', do: 'sit' }, { h: 14, at: 'green', do: 'sit' }, { h: 17, at: 'lavender', do: 'look' }, { h: 19, at: 'springs', do: 'sit' }],
   taste: { gems: { jade: 0.4, emerald: 0.45, moonstone: 0.3, amethyst: 0.2, sunopal: 0.1 }, metal: { grass: 0.45, silver: 0.05, gold: -0.1 }, form: { circlet: 0.5, pendant: 0.2, brooch: -0.1 }, detail: { bamboo: 0.35, ginkgo: 0.2, leaf: 0.3, wave: 0.2, plain: 0 }, setting: { lotus: 0.45 }, finish: { kingfisher: 0.1 }, goods: ['waterlily', 'glowcap', 'pear', 'foxglove'] },
   hello: ['Come in. Or, sorry, you are in. Hello.', 'I\'m Barnaby. I do the pools. I sort of sit in them and then somebody has to do it, so.', 'Is that the time?'],
+  named: w => misheard(w.you) ? [`Oh, hello, ${misheard(w.you)}. That\'s right, isn\'t it?`] : [],
   small: ['Mm? Steam.', 'I was going to say something. It was about a towel.', 'It\'s warm today. It was warm yesterday, I think.', 'Did you knock? I might have been under.'],
   talks: [
     { id: 'r1', say: ['I\'m writing a poem. I\'ve got a line. I had two.'], ask: [['Can I hear it?', ['"The heron, being mostly patience,"', '...', 'That\'s, um. That\'s where it stops.'], 4], ['What happened to the other one?', ['I went in to make tea and when I came out I didn\'t like it.'], 3]] },
@@ -22,6 +24,8 @@ export const BARNABY: Villager = {
     { id: 'r12', if: w => w.f > 25, hot: 1, say: ['Are you cross with me? You\'d say, wouldn\'t you.', 'Only Wick didn\'t wave on Monday, and I went and sat in the hot one until dark.'], ask: [['I\'m not cross with you.', ['Right. Good. That\'s one. I\'ll ask Tilly next, it\'ll take her a day or two.'], 6], ['Wick had his hands full.', ['Did he? What with?', 'No, that\'s, thank you. That\'s much better.'], 7]] },
     { id: 'r13', if: w => w.f > 45, hot: 1, say: ['I\'ve put you in the poem. Not in it. At the front, where it says who it\'s for.', 'It\'s got a bit long. It\'s longer than the poem.'], ask: [['What does it say?', ['"For the one who comes up the hill, and does not ask how it is going."', 'Because you don\'t. Everybody else does.'], 8], ['How\'s it going?', ['...', 'Well, now I\'ll have to change it.'], 5]] },
     { id: 'r14', if: w => w.golden, hot: 2, say: ['Oh, look at that. The whole hill.', 'I left my spectacles at the house. Is it good?'] },
+    { id: 'r16', if: w => !!misheard(w.you), hot: 1, say: w => ['I\'ve been practising your name, so that I don\'t, um.', `Hello, ${misheard(w.you)}.`], ask: w => [[`It\'s ${w.you}.`, [`${misheard(w.you)}. Yes. That\'s what I\'ve been saying. Is that all right?`], 3], ['Close enough.', ['happy|Oh, good. I was up quite late with it.'], 4]] },
+    { id: 'r17', if: w => !!misheard(w.you) && w.met('sable') && w.f > 25, hot: 1, say: w => [`I told Sable about you. She said there\'s no ${misheard(w.you)} in the register.`, 'I said, well, there ought to be.'] },
     { id: 'r15', say: ['I could tell you how the pools drain, if you have a minute. People don\'t generally have a minute.'], ask: [['Go on, then.', ['Well. The top one goes into the second one. The second one goes into the big one, through a pipe. The big one goes round the back.', 'There used to be another pipe.'], 4], ['Perhaps tomorrow.', ['Yes. Yes, that\'s what Dorrit says.'], 1]] },
   ],
   story: [
@@ -76,6 +80,7 @@ export const SABLE: Villager = {
   home: { x: 111, z: 101, yaw: -1.7 }, day: [{ h: 0, at: 'home', do: 'home' }, { h: 8, at: 'sablewall', do: 'sit' }, { h: 11.5, at: 'board', do: 'look' }, { h: 12.3, at: 'sablewall', do: 'sit' }, { h: 16, at: 'green', do: 'stroll' }, { h: 17.2, at: 'sablewall', do: 'sit' }, { h: 20, at: 'pier', do: 'look' }, { h: 23, at: 'home', do: 'home' }],
   taste: { gems: { jade: 0.35, amethyst: 0.35, moonstone: 0.35, emerald: 0.3, quartz: -0.4, sunopal: -0.1 }, metal: { silver: 0.4, gold: -0.1, grass: -0.2 }, form: { ring: 0.35, brooch: 0.3, bracelet: -0.2 }, detail: { bamboo: 0.15, knot: -0.1, plain: 0.5, filigree: -0.35, leaf: -0.1 }, setting: { unseen: 0.3, pearls: -0.2 }, finish: { old: 0.2, kingfisher: -0.3 }, goods: ['feather', 'chanterelle', 'moonbell'] },
   hello: ['You are the new occupant. You have been here for some time now without breaking anything. It has been noted.', 'Sable. I sit. In both senses.', 'You may approach the wall.'],
+  named: w => [`Good day, ${w.you} of Bramble House.`, `You may go, ${w.you}.`],
   small: ['Overruled.', 'I am in session.', 'Noted.', 'You may go.'],
   talks: [
     { id: 'l1', say: ['This morning I heard the matter of Nettle and the wheelbarrow. She claimed that it was hers because she had *thought about it more*.', 'I found in her favour. The other party could not remember what colour it was.'], ask: [['Is that the law?', ['It is now.'], 3], ['Who was the other party?', ['Also Nettle. It was a complicated morning.'], 4]] },
@@ -92,6 +97,7 @@ export const SABLE: Villager = {
     { id: 'l12', if: w => w.f > 45, hot: 1, say: ['There is a space on the wall. On the left. It gets the sun until three.', 'I have had it entered as yours. There is a form. I have filled it in. You need only sit.'], ask: [['Sit on the wall', ['...', 'Good. Now you look at that hedge, and you disapprove of it slightly.'], 8], ['What did you put on the form?', ['"Purpose of occupancy."', 'I put: "Company." It took me two drafts.'], 8]] },
     { id: 'l13', if: w => w.sales > 4, say: ['There has been a complaint about your stall. Marlow. He says it is "making people cheerful before noon".', 'I have fined him one petal for bringing it to me, and one because he was wearing your bracelet at the time.'] },
     { id: 'l14', if: w => w.weather === 'wind', hot: 2, say: ['Somebody\'s washing has crossed three boundaries since breakfast. I am letting it go. Technically it is now a *bird*.'] },
+    { id: 'l16', if: w => !!w.you, hot: 1, say: w => [`You are entered in the register as ${w.you}, of Bramble House.`, 'It said "the occupant". I have struck that out.'] },
     { id: 'l15', if: w => w.met('marlow'), say: ['I fined Marlow a petal on Monday, for the smell of fish.', 'It has since been established that it was my fish. The fine stands.'], ask: [['That\'s not fair.', ['It is not. I do not intend to go into it.'], 2], ['Did he pay?', ['He did. In fish.'], 2]] },
   ],
   story: [
