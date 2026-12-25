@@ -14,6 +14,7 @@ import { expand, openPlan } from './rooms.ts'
 import { openCamera } from './photo.ts'
 import { boiling, putOn, taken, teaSetup, teaUpdate, warm } from './tea.ts'
 export { eveningFalls, guestHere, guestLeft, guestSeat, onKettle, seatGuest, type Seat } from './tea.ts'
+import { dream, dreamsSetup, steeped } from './dreams.ts'
 import { oven, ovenPrompt, ovenUpdate, useOven } from './oven.ts'
 import { openBench } from '../shop/index.ts'
 let ctx: Ctx, mine: Interactable[] = [], seen = -1; const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), wait = (ms: number) => new Promise(r => setTimeout(r, ms))
@@ -40,10 +41,9 @@ function music(p: Placed | null, piano = false) {
 let lastTune = ''; const spin = new Set<number>()
 function pump() { const e = engine(); if (!play || !e) return; const n = play.tune.notes, now = e.ac.currentTime; const P = ctx.player.position, d = Math.hypot(P.x - play.x, P.z - play.z); play.out.gain.setTargetAtTime(1 / (1 + (d / 6) ** 2), now, 0.2); while (play.i < n.length && play.t0 + n[play.i][0] * play.tune.beat < now + 0.3) { const [b, m, l, g] = n[play.i++], t = play.t0 + b * play.tune.beat + Math.random() * 0.012, dur = l * play.tune.beat, f = hz(m); if (play.piano) { e.tone(t, { f, type: 'triangle', a: 0.003, d: 1.1 + dur, g: g * 0.2, out: play.out }); e.tone(t, { f: f * 2.003, a: 0.002, d: 0.5, g: g * 0.05, out: play.out }) } else { e.tone(t, { f, type: g > 0.6 ? 'sawtooth' : 'triangle', a: g > 0.6 ? 0.04 : 0.008, hold: dur * 0.5, d: dur * 0.6, g: g * (g > 0.6 ? 0.1 : 0.22), vib: g > 0.6 ? f * 0.007 : 0, vr: 5.4, out: play.out }) } } if (play.i >= n.length && now > play.t0 + play.tune.len * play.tune.beat) { if (play.piano) music(null); else { play.i = 0; play.t0 = now + 1 } } }
 // ---------------------------------------------------------------- sleeping
-const DREAMS = ['You dreamt of a very long staircase with excellent carpet.', 'You dreamt the lake was tea. It was fine.', 'No dreams. Just a good, thick dark.', 'You dreamt somebody returned your umbrella.', 'You dreamt you were late, then remembered for what: nothing.', 'You dreamt in the key of F.']
 async function sleep(p: Placed) {
   const b = furn(p), f = document.getElementById('fade'), un = ctx.input.lock('sleep'), [x, z] = toWorld(p, 0, 0.1), h = ctx.clock.hour, nap = h > 6 && h < 17.5; ctx.player.sit(V(x, Math.min(0.66, b.size[1] * 0.62), z), p.r); await wait(1100); f?.classList.add('on'); await wait(1300)
-  if (nap) ctx.clock.hour = Math.min(23.9, h + 2); else { if (h > 7) { ctx.clock.day++; ctx.clock.hour = 7; ctx.events.emit('day', { day: ctx.clock.day }) } else ctx.clock.hour = 7 } for (const q of home.items) if (furn(q).fire && !nap && q.id !== 'range') { q.off = true; touch(q) } home.relight = true; refresh(true); ctx.save.write(); await wait(700); f?.classList.remove('on'); un(); say(nap ? 'Two hours, gone. No regrets.' : pick(DREAMS))
+  if (nap) ctx.clock.hour = Math.min(23.9, h + 2); else { if (h > 7) { ctx.clock.day++; ctx.clock.hour = 7; ctx.events.emit('day', { day: ctx.clock.day }) } else ctx.clock.hour = 7 } for (const q of home.items) if (furn(q).fire && !nap && q.id !== 'range') { q.off = true; touch(q) } home.relight = true; refresh(true); ctx.save.write(); await wait(700); f?.classList.remove('on'); un(); say(nap ? 'Two hours, gone. No regrets.' : dream())
 }
 // ---------------------------------------------------------------- arranging finds
 export function arrange(p: Placed) {
@@ -70,7 +70,7 @@ function sync() {
     else if (f.lamp && !f.use) at(() => p.off ? `Light the ${cap(f.name)}` : null, () => { p.off = undefined; touch(p); refresh(true); ctx.audio.play('ui-click') }, -0.05, 0.6), f.kind !== 'ceiling' && at(() => p.off ? null : `Put out the ${cap(f.name)}`, () => { p.off = true; touch(p); refresh(true); ctx.audio.play('ui-click', { pitch: 0.7 }) }, -0.05, 0.4)
     if (f.use === 'gramophone') at(() => play?.u === p.u ? 'Lift the needle' : 'Put a record on', () => music(play?.u === p.u ? null : p), 0.2)
     if (f.use === 'mirror') at(() => 'Look in the mirror', () => openMirror(ctx), 0.1, 0.9)
-    if (f.use === 'kettle') at(() => boiling(p.u) ? null : 'Put the kettle on', () => putOn(p), 0.15, 0.8)
+    if (f.use === 'kettle') at(() => boiling(p.u) ? null : 'Put the kettle on', () => { putOn(p); steeped() }, 0.15, 0.8)
     if (p.id === 'range') at(ovenPrompt, () => useOven(p), 0.25, 0.9)
     if (f.use === 'bench') at(() => 'Sit down at the bench', () => openBench(ctx), 0.35)
     if (f.use === 'globe') at(() => 'Spin the globe', () => { whirl.set(p.u, 9); say(pick(['Your finger lands in the sea. Again.', 'Somewhere warm, by the look of it.', 'You are here. Good choice.'])) }, 0.1)
@@ -79,7 +79,7 @@ function sync() {
 }
 const whirl = new Map<number, number>()
 export function wire(c: Ctx) {
-  ctx = c; teaSetup(c); const door = V(-8, ctx.spaces.world.groundAt(-8, 66.5), 66.5); ctx.interactables.add({ space: 'world', position: door, radius: 2, priority: 1, prompt: () => 'Go inside', interact: () => void ctx.enter('house', SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw) })
+  ctx = c; teaSetup(c); dreamsSetup(c); const door = V(-8, ctx.spaces.world.groundAt(-8, 66.5), 66.5); ctx.interactables.add({ space: 'world', position: door, radius: 2, priority: 1, prompt: () => 'Go inside', interact: () => void ctx.enter('house', SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw) })
   ctx.events.on('space', () => { seen = -1; if (ctx.space.id !== 'house') music(null) })
 }
 export const useSystem: System = { name: 'house-use', setup() {}, update(_c, dt) {

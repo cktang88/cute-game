@@ -25,7 +25,7 @@ function hidden(c: THREE.Vector3, f: THREE.Vector3, zone: ZoneId, style: string)
     for (const p of home.items) { const k = furn(p); if (k.kind === 'rug' || k.kind === 'wall' || k.kind === 'window' || home.lifted.has(p.u) || Math.abs(p.x - f.x) > 6 || Math.abs(p.z - f.z) > 6) continue
       if (hit = crosses(c, tx, ty, tz, end, p.x, k.kind === 'ceiling' ? p.y - k.size[1] : p.y, p.z, p.r, k.size[0], k.size[1], k.size[2])) break }
     if (!hit && zone === 'cellar') { const r = room('cellar'); for (let j = 0; j < 6 && !hit; j++) hit = crosses(c, tx, ty, tz, end, r.x0 + (r.x1 - r.x0) * (j % 3 + 1) / 4, 0, j < 3 ? r.z0 : r.z1, 0, 0.4, 1.6, 0.5) }
-    if (!hit && style === 'hollow' && zone === 'main') hit = crosses(c, tx, ty, tz, end, TRUNK.x, 0, TRUNK.z, 0, TRUNK.r * 2, 5, TRUNK.r * 2)
+    if (!hit && style === 'hollow' && zone === 'main') hit = crosses(c, tx, ty, tz, end, TRUNK.x, 0, TRUNK.z, 0, TRUNK.r * 2, 5, TRUNK.r * 2) || crosses(c, tx, ty, tz, end, TRUNK.x, 2.2, TRUNK.z, 0, 1.8, 3, 1.8)
     if (hit) n++ }
   return n > 1 ? 1 : 0
 }

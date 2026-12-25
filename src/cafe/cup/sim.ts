@@ -37,7 +37,7 @@ export class CupSim {
   private M: Record<'init' | 'force' | 'diverge' | 'jacobi' | 'project' | 'advect' | 'sharpen' | 'copy', THREE.ShaderMaterial>
   /** 0 a still spout, which pools; 1 a busy one, which throws milk forward */ private busy = 0
   /** seconds of movement left worth simulating */ private awake = 0
-  private r: THREE.WebGLRenderer
+  private r: THREE.WebGLRenderer; private age = 0
   constructor(r: THREE.WebGLRenderer, n = 1024) {
     this.r = r; this.n = n; const rt = (s: number, f: THREE.PixelFormat = THREE.RGBAFormat) => new THREE.WebGLRenderTarget(s, s, { type: THREE.HalfFloatType, format: f, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false })
     this.dye = [rt(n), rt(n)]; this.vel = [rt(this.vn), rt(this.vn)]; this.prs = [rt(this.vn), rt(this.vn)]; this.div = rt(this.vn)
@@ -55,14 +55,14 @@ export class CupSim {
       // walls: a neighbour outside the disc answers with the pressure here, so nothing flows through the cup
       jacobi: mat(`uniform sampler2D tP,tD; float at(vec2 q,float c){ return length(pos(q))>1.?c:texture2D(tP,q).x; } void main(){ const float h=${px}; float c=texture2D(tP,u).x; gl_FragColor=vec4((at(u+vec2(h,0),c)+at(u-vec2(h,0),c)+at(u+vec2(0,h),c)+at(u-vec2(0,h),c)-texture2D(tD,u).x)*.25,0,0,1); }`, { tP: null, tD: null }),
       project: mat(`uniform sampler2D tP,tV; float at(vec2 q,float c){ return length(pos(q))>1.?c:texture2D(tP,q).x; } void main(){ const float h=${px}; float c=texture2D(tP,u).x; vec2 g=vec2(at(u+vec2(h,0),c)-at(u-vec2(h,0),c),at(u+vec2(0,h),c)-at(u-vec2(0,h),c))*.5; gl_FragColor=vec4(texture2D(tV,u).xy-g,0,1); }`, { tP: null, tV: null }),
-      advect: mat(SOURCE + /* glsl */`uniform sampler2D tC,tV; uniform float dt,N; uniform vec4 uDrop; /* milk laid down, froth, mixing under, crema tone */
+      advect: mat(SOURCE + /* glsl */`uniform sampler2D tC,tV; uniform float dt,N; uniform float uRing; uniform vec4 uDrop; /* milk laid down, froth, mixing under, crema tone */
         vec2 vAt(vec2 p){ return texture2D(tV,tex(p)).xy+sourceV(p); }
         vec4 cubic(vec2 q){ vec2 s=q*N,c=floor(s-.5)+.5,f=s-c; vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,o=w2/w12; vec2 a=(c-1.)/N,b=(c+o)/N,d=(c+2.)/N;
           vec4 r=texture2D(tC,vec2(b.x,a.y))*w12.x*w0.y+texture2D(tC,vec2(a.x,b.y))*w0.x*w12.y+texture2D(tC,b)*w12.x*w12.y+texture2D(tC,vec2(d.x,b.y))*w3.x*w12.y+texture2D(tC,vec2(b.x,d.y))*w12.x*w3.y; float w=w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y; r/=w;
           vec4 p0=texture2D(tC,c/N),p1=texture2D(tC,(c+vec2(1,0))/N),p2=texture2D(tC,(c+vec2(0,1))/N),p3=texture2D(tC,(c+1.)/N); return clamp(r,min(min(p0,p1),min(p2,p3)),max(max(p0,p1),max(p2,p3))); }
         void main(){ vec2 p=pos(u); if(length(p)>1.02){ gl_FragColor=texture2D(tC,tex(p/length(p)*.995)); return; } vec2 k=vAt(p); vec2 q=p-vAt(p-k*dt*.5)*dt; float l=length(q); if(l>.998) q*=.998/l; vec4 c=cubic(tex(q));
-          float d=length(p-uSrc.xy); if(d>uSrc.w*7.){ gl_FragColor=c; return; } float n=fbm(p*30.+uSrc.xy*9.); float m=smoothstep(uSrc.w*1.02,uSrc.w*.86,d*(1.+(n-.5)*.10*uDrop.y)); c.r=mix(c.r,1.,m*uDrop.x); c.b=mix(c.b,uDrop.y,m*uDrop.x);
-          float g=exp(-d*d/(uSrc.w*uSrc.w*9.)); c.g=mix(c.g,uDrop.w+(n-.5)*.35,clamp(g*uDrop.z*dt,0.,1.)); gl_FragColor=c; }`, { tC: null, tV: null, dt: 0, N: n, uSrc: new THREE.Vector4(), uDrop: new THREE.Vector4() }),
+          float d=length(p-uSrc.xy); if(d>uSrc.w*7.){ gl_FragColor=c; return; } float n=fbm(p*30.+uSrc.xy*9.); float m=smoothstep(uSrc.w*1.02,uSrc.w*.86,d*(1.+(n-.5)*.10*uDrop.y)); c.r=mix(c.r,1.,m*uDrop.x); c.b=mix(c.b,uDrop.y,m*uDrop.x); c.g=mix(c.g,uRing,m*uDrop.x);
+          float g=exp(-d*d/(uSrc.w*uSrc.w*9.)); c.g=mix(c.g,uDrop.w+(n-.5)*.35,clamp(g*uDrop.z*dt,0.,1.)); gl_FragColor=c; }`, { tC: null, tV: null, dt: 0, N: n, uSrc: new THREE.Vector4(), uDrop: new THREE.Vector4(), uRing: 0 }),
       sharpen: mat(/* glsl */`uniform sampler2D tC; uniform float N,k,eps; float c(vec2 o){ return texture2D(tC,u+o/N).r; }
         vec2 flux(vec2 o,vec2 ax,float a,float b,vec2 g){ float m=(a+b)*.5,l=length(g); return ax*(eps*(b-a)-m*(1.-m)*dot(g,ax)/max(l,.02)); }
         void main(){ vec4 t=texture2D(tC,u); if(length(pos(u))>1.01){ gl_FragColor=t; return; } float o=t.r,e=c(vec2(1,0)),w=c(vec2(-1,0)),n=c(vec2(0,1)),s=c(vec2(0,-1)),ne=c(vec2(1,1)),nw=c(vec2(-1,1)),se=c(vec2(1,-1)),sw=c(vec2(-1,-1));
@@ -95,7 +95,7 @@ export class CupSim {
       for (let i = 0; i < 12; i++) { M.jacobi.uniforms.tP.value = this.prs[0].texture; this.pass(M.jacobi, this.prs[1]); swap(this.prs) }
       M.project.uniforms.tP.value = this.prs[0].texture; M.project.uniforms.tV.value = this.vel[0].texture; this.pass(M.project, this.vel[1]); swap(this.vel)
       const a = M.advect.uniforms; a.tC.value = this.dye[0].texture; a.tV.value = this.vel[0].texture; a.dt.value = dt; (a.uSrc.value as THREE.Vector4).copy(src); (a.uDrop.value as THREE.Vector4).set(q > 0 ? THREE.MathUtils.smoothstep(fl, 0.35, 0.8) : 0, Math.max(0, stiff - 0.5) * 2, sink * 5, 0.42)
-      this.pass(M.advect, this.dye[1]); swap(this.dye)
+      /* the stream drags threads of crema in with it: thin rings, never quite regular */ this.age += dt * (0.4 + q); { const g = this.age; a.uRing.value = 0.5 + 0.5 * Math.sin(g * 17 + 2.5 * Math.sin(g * 3.1) + Math.sin(g * 7.3)) } this.pass(M.advect, this.dye[1]); swap(this.dye)
       M.sharpen.uniforms.k.value = T.sharp; M.sharpen.uniforms.eps.value = T.eps; M.sharpen.uniforms.tC.value = this.dye[0].texture; this.pass(M.sharpen, this.dye[1]); swap(this.dye)
     })
   }

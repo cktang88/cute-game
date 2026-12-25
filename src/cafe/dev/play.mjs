@@ -15,7 +15,7 @@ if (what === 'coffee') {
 }
 if (what === 'auto') { await click('Just make it'); for (let i = 0; i < 30; i++) { await leg(1, () => [0, 0, false]); if (await P.evaluate(() => __cafe.pull.phase === 'done')) break } await shot('a-shot'); await click('On to the milk'); await P.evaluate(() => new Promise(r => setTimeout(r, 50))); await ready(); await click('Just make it'); for (let i = 0; i < 20; i++) { await leg(1, () => [0, 0, false]); if (await P.evaluate(() => __cafe.pour.over)) break } await shot('b-done') }
 else {
-  await leg(3, k => [Math.cos(k * 14) * 0.08, Math.sin(k * 14) * 0.13 + 0.15, true]); await shot('g-base'); await leg(1.2, k => [Math.sin(k * 20) * 0.11, 0.12, true]); await leg(2.8, k => [Math.sin(k * 50) * (0.12 - 0.07 * k), 0.12 - 0.46 * k, true]); await shot('h-leaves')
-  await leg(1.3, k => [0, -0.38 + 0.8 * k, true, true]); await leg(1.4, () => [0.2, -0.5, false]); if (!await P.evaluate(() => __cafe.pour.over)) await click('That is it'); await leg(0.8, () => [0.5, -0.5, false]); await shot('i-done')
+  await leg(3, k => [Math.cos(k * 14) * 0.08, Math.sin(k * 14) * 0.13 + 0.15, true]); await shot('g-base'); await leg(1.2, k => [Math.sin(k * 20) * 0.11, 0.12, true]); await leg(2.8, k => [Math.sin(k * 50) * (0.17 - 0.12 * k), 0.12 - 0.50 * k, true]); await shot('h-leaves')
+  await leg(1.3, k => [0, -0.38 + 0.8 * k, true, true]); await leg(1.4, () => [0.2, -0.5, false]); if (!await P.evaluate(() => __cafe.pour.over)) await click('That is it'); await leg(1.8, () => [0.5, -0.5, false]); await shot('i-done'); console.log(await P.evaluate(() => JSON.stringify(__cafe.pour.g)))
 }
 await click('Set it down'); await P.waitForTimeout(1200); console.log(await P.evaluate(() => JSON.stringify({ open: !!document.querySelector('.cf'), cups: __cafe.C.cups.length, name: __cafe.C.cups[0]?.name })), Date.now() - t0, 'ms'); console.log(g.logs.filter(l => /^(error|pageerror)/.test(l)).join('\n') || 'no errors'); await g.close()

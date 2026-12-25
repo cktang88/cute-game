@@ -13,8 +13,9 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 7 | | 3 | 5 | 5 | 5 | 3 | 4 | 4 | | | |
 | 2 | 5 | 3 | 2 | 5 | 6 | 4 | 5 | 6 | 5 | 5 | 4 | 3 |
+| 3 | 7.5 | 7 | 5 | 6 | 6.5 | 4 | 5 | 5.5 | 6 | 6 | 4.5 | 5 |
 
-The photographs won every pair both times. After round 2: new hands for every pattern, the cup turns to the drinker, softer milk edges, steel, stream, tray, handle, streams. Not judged since.
+Round 3 also gave the swan 5 and a player's own pour 3.5. The photographs won every pair each time. After round 3: jug, stream and grip rebuilt, tan threads inside the milk, real reflections, new heart and swan, thinner milk from a quick wrist, a steadier last line, names that say what was drawn. Not judged since.
 
 **Not verified:** speed on a real graphics card (only a software renderer here); no person or blind player has tried it.
 
