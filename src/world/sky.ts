@@ -1,4 +1,5 @@
 /** Sky dome: gradient, sun, moon, stars, aurora, high cirrus, and ray-marched cumulus kept in a slowly refreshed panorama. */
+import { atmos } from './atmos.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { day } from './daylight.ts'
@@ -6,7 +7,7 @@ import { NOISE_GLSL, draw, pass, rt } from './gpu.ts'
 
 export const skyUniforms = {
   uZenith: { value: day.zenith }, uHorizon: { value: day.horizon }, uGlow: { value: day.glow }, uSunTrue: { value: day.sunTrue }, uMoonDir: { value: day.moonDir },
-  uKey: { value: new THREE.Color() }, uStars: { value: 0 }, uAurora: { value: 0 }, uShower: { value: 0 }, uGoldenSky: { value: 0 }, uMoonKey: { value: 0 }, uSkyTime: { value: 0 },
+  uKey: { value: new THREE.Color() }, uStars: { value: 0 }, uAurora: { value: 0 }, uShower: { value: 0 }, uMistSky: { value: new THREE.Vector4() }, uGoldenSky: { value: 0 }, uMoonKey: { value: 0 }, uSkyTime: { value: 0 },
   uCloudA: { value: null as THREE.Texture | null }, uCloudB: { value: null as THREE.Texture | null }, uCloudMix: { value: 1 }, uKeyDir: { value: day.keyDir },
 }
 /** vec3 skyBase(dir): the clear sky. vec4 skyClouds(dir): premultiplied cloud colour. vec3 skyAll(dir): both, no sun disk (for reflections). */
@@ -94,7 +95,7 @@ void main(){
   o = vec4(lit * k, amb * k, dep * k, al);
 }`
 const domeFrag = /* glsl */`
-precision highp float; varying vec3 vDir; uniform float uStars, uAurora, uShower, uSkyTime;
+precision highp float; varying vec3 vDir; uniform float uStars, uAurora, uShower, uSkyTime; uniform vec4 uMistSky;
 ${SKY_GLSL}
 ${NOISE_GLSL}
 float cirrus(vec3 d){ vec2 p = d.xz / (d.y + .14) * 1.4 + uSkyTime * vec2(.0011, .0005); vec2 w = vec2(vfbm(p * 1.3, 4096., 3), vfbm(p * 1.3 + 9., 4096., 3)) - .5;
@@ -132,6 +133,7 @@ void main(){
     c = mix(c, vec3(1., .97, .88) * (.16 + 1.0 * ph * (1. - .42 * smoothstep(.42, .66, mar))), disk * smoothstep(-.02, .1, uMoonDir.y)); }
   c = c * (1. - k.a) + k.rgb;
   if (d.y < 0.) c = mix(c, uHorizon, min(1., -d.y * 6.));
+  if (uMistSky.w > .001) c = mix(uMistSky.rgb, c, exp(-uMistSky.w * .092 * exp(-max(cameraPosition.y - 7., 0.) * .085) / (.085 * max(d.y, .012)))); // valley mist, as in atmos.ts
   gl_FragColor = vec4(c, 1.);
 }`
 let clouds: { step(dt: number): void }
@@ -163,6 +165,6 @@ export function createSky(ctx: Ctx) {
 }
 export function updateSky(ctx: Ctx, dt: number) {
   skyUniforms.uKey.value.copy(day.key).multiplyScalar(Math.min(1.35, day.keyI * 0.18))
-  skyUniforms.uStars.value = ctx.clock.night; skyUniforms.uAurora.value = day.aurora; skyUniforms.uShower.value = day.shower; skyUniforms.uGoldenSky.value = ctx.clock.golden; skyUniforms.uMoonKey.value = day.moonKey ? Math.min(1, day.keyI) : 0
+  skyUniforms.uStars.value = ctx.clock.night; skyUniforms.uAurora.value = day.aurora; skyUniforms.uShower.value = day.shower; { const f = day.fog, l = (f.r * 0.3 + f.g * 0.5 + f.b * 0.2) * 0.32; skyUniforms.uMistSky.value.set((f.r * 0.68 + l * 1.05) * 1.1, (f.g * 0.68 + l) * 1.1, (f.b * 0.68 + l * 1.12) * 1.1, atmos[96]) } skyUniforms.uGoldenSky.value = ctx.clock.golden; skyUniforms.uMoonKey.value = day.moonKey ? Math.min(1, day.keyI) : 0
   clouds.step(dt)
 }
