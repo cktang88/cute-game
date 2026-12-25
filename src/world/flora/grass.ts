@@ -3,6 +3,7 @@ import type { Ctx } from '../../core/types.ts'
 import { WIND_GLSL } from '../../core/uniforms.ts'
 import { GROUND_GLSL, groundUniforms } from '../groundcolor.ts'
 import { GRID, HALF, POIS, clamp, fbm, heightGrid, lakeDistAt, noise, rng, smooth } from '../layout.ts'
+import { clearMask, clearVersion } from './api.ts'
 import { fields, zone } from './fields.ts'
 import { IGN, LIGHT_GLSL, shared } from './material.ts'
 import { onCull } from './scatter.ts'
@@ -26,7 +27,7 @@ function patch(tile: number, blades: number, seg: number, seed: number) {
 }
 const VERT = /* glsl */`
 attribute vec4 aRnd; attribute vec3 iTile; uniform float uTileSize; uniform vec4 uRange; uniform float uWide; uniform vec3 uEye; uniform vec4 uPlayer; uniform vec3 uSunDir;
-uniform highp sampler2D uHeight; uniform sampler2D uMeadow; varying vec3 vG; varying vec4 vB; varying vec3 vGn;
+uniform highp sampler2D uHeight; uniform sampler2D uMeadow, uClear; varying vec3 vG; varying vec4 vB; varying vec3 vGn;
 ${WIND_GLSL}${GROUND_GLSL}
 float hAt(ivec2 p){ return texelFetch(uHeight, clamp(p, ivec2(0), ivec2(${GRID - 1})), 0).r; }
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
@@ -43,6 +44,7 @@ vec3 gN; vec3 bladePos(){
   vec2 cw = xz*.85 + vec2(sin(xz.y*1.7),cos(xz.x*1.9))*.35, cid = floor(cw); float ch = hash2(cid), ca = hash2(cid+7.)*6.283;
   float keep = smoothstep(uRange.x,uRange.y,dist+(aRnd.x-.5)*uRange.y*.2)*(1.-smoothstep(uRange.z,uRange.w,dist+(aRnd.x-.5)*uRange.w*.2));
   keep *= step(aRnd.y*.92+.04, g.a*mix(1.,.62,m.a)); 
+  keep *= step(.5, texture2D(uClear, xz/512.+.5).r);
   float h = m.r*mix(.62,1.,aRnd.z)*mix(.72,1.25,ch)*.78*keep*smoothstep(0.,.5,g.a); 
   float w = uWide*mix(.75,1.3,aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*step(.01,keep)*mix(1.,.8,m.b);
   float ang = aRnd.x*6.283; vec2 lean = normalize(vec2(cos(ang),sin(ang))*.7 + vec2(cos(ca),sin(ca)));
@@ -65,19 +67,20 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
   const hq = ctx.quality === 'high' ? 1 : ctx.quality === 'medium' ? 0.62 : 0.34, reach = ctx.quality === 'high' ? 1 : ctx.quality === 'medium' ? 0.82 : 0.6
   const height = new THREE.DataTexture(heightGrid as Float32Array<ArrayBuffer>, GRID, GRID, THREE.RedFormat, THREE.FloatType); height.minFilter = height.magFilter = THREE.NearestFilter; height.needsUpdate = true
   const meadow = meadowMap(), S2 = Math.SQRT2
+  const clear = new THREE.DataTexture(clearMask, 1024, 1024, THREE.RedFormat); clear.needsUpdate = true; let seen = clearVersion()
   const levels = [
-    { tile: 3, per: 150, seg: 3, wide: 0.034, r: [-2, -1, 10, 14] }, { tile: 6, per: 46, seg: 2, wide: 0.062, r: [9, 13, 30, 39] },
-    { tile: 12, per: 9, seg: 1, wide: 0.17, r: [28, 37, 74, 96] }, { tile: 24, per: 1.7, seg: 1, wide: 0.42, r: [70, 92, 150, 190] },
+    { tile: 2, per: 210, seg: 3, wide: 0.026, r: [-2, -1, 8, 11.5] }, { tile: 4, per: 60, seg: 2, wide: 0.05, r: [7, 10.5, 24, 31] },
+    { tile: 10, per: 13, seg: 1, wide: 0.14, r: [22, 30, 62, 80] }, { tile: 24, per: 2, seg: 1, wide: 0.42, r: [56, 76, 150, 190] },
   ]
   for (const [li, L] of levels.entries()) {
     const geo = patch(L.tile, Math.round(L.tile * L.tile * L.per * hq), L.seg, 31 + li), far = L.r[3] * reach, near = Math.max(0, L.r[0] * reach), max = Math.ceil((far * 2 / L.tile + 3) ** 2 * 0.75), buf = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); buf.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iTile', buf); geo.instanceCount = 0
-    const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), own = { uTileSize: { value: L.tile }, uRange: { value: new THREE.Vector4(...L.r).multiplyScalar(reach) }, uWide: { value: L.wide / Math.sqrt(hq) }, uHeight: { value: height }, uMeadow: { value: meadow } }
+    const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), own = { uTileSize: { value: L.tile }, uRange: { value: new THREE.Vector4(...L.r).multiplyScalar(reach) }, uWide: { value: L.wide / Math.sqrt(hq) }, uHeight: { value: height }, uMeadow: { value: meadow }, uClear: { value: clear } }
     mat.onBeforeCompile = s => {
-      const u = ctx.uniforms; Object.assign(s.uniforms, { uTime: u.uTime, uWind: u.uWind, uPlayer: u.uPlayer, uSunDir: u.uSunDir, uEye: shared.uEye, uGroundTex: groundUniforms.uGroundTex }, own)
+      const u = ctx.uniforms; Object.assign(s.uniforms, { uTime: u.uTime, uWind: u.uWind, uPlayer: u.uPlayer, uSunDir: u.uSunDir, uSkyColor: u.uSkyColor, uNight: u.uNight, uSunColor: u.uSunColor, uEye: shared.uEye, uGroundTex: groundUniforms.uGroundTex }, own)
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', 'vec3 bp = bladePos(); vec3 objectNormal = gN;').replace('#include <begin_vertex>', 'vec3 transformed = bp;')
         .replace('#include <shadowmap_vertex>', '#if defined( USE_SHADOWMAP )\nworldPosition.xyz += uSunDir*.12;\n#endif\n#include <shadowmap_vertex>')
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vG; varying vec4 vB; varying vec3 vGn; float gAo = 1., gThin = 0., gWrap = .3; vec3 gGlow = vec3(1.2,1.12,.45);\n${IGN}`)
-        .replace('#include <map_fragment>', 'diffuseColor.rgb = vG*(1.-.16*(1.-abs(vB.w))*vB.z); gAo = vB.y; gThin = vB.x*vB.z;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vG; varying vec4 vB; varying vec3 vGn; uniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = .3; vec3 gGlow = vec3(1.2,1.12,.45);\n${IGN}`)
+        .replace('#include <map_fragment>', 'diffuseColor.rgb = vG*(1.-.16*(1.-abs(vB.w))*vB.z); gAo = vB.y; gThin = vB.x*vB.z*.6;')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_lambert_pars_fragment>', LIGHT_GLSL)
     }
     mat.customProgramCacheKey = () => 'flora-grass'
@@ -88,8 +91,9 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
       for (let j = m0; j <= m1; j++) for (let i = n0; i <= n1; i++) {
         const x = (i + 0.5) * T, z = (j + 0.5) * T; if (Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4) continue
         const gi = Math.round(z + HALF) * GRID + Math.round(x + HALF), y = heightGrid[gi], d = Math.hypot(x - e.x, y - e.y, z - e.z); if (d - rad > far || d + rad < near || y < -1.5) continue
-        let out = false; const m = rad + (T > 6 ? T * 0.4 : 0.8) + d * 0.03; for (let k = 0; k < 4; k++) { const p = pl[k], q = p.normal; if (q.x * x + q.y * y + q.z * z + p.constant < -m) { out = true; break } } if (out || n >= max) continue
+        let out = false; const m = rad + (0.6) + d * 0.03; for (let k = 0; k < 4; k++) { const p = pl[k], q = p.normal; if (q.x * x + q.y * y + q.z * z + p.constant < -m) { out = true; break } } if (out || n >= max) continue
         a[n * 3] = i * T; a[n * 3 + 1] = j * T; a[n * 3 + 2] = Math.floor(noise(i * 7.31, j * 3.77) * 2.999); n++ }
       geo.instanceCount = n; mesh.visible = n > 0; buf.clearUpdateRanges(); buf.addUpdateRange(0, n * 3); buf.needsUpdate = true })
   }
+  return () => { if (seen !== clearVersion()) { seen = clearVersion(); clear.needsUpdate = true } }
 }

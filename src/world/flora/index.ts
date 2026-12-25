@@ -1,20 +1,25 @@
-import type { System } from '../../core/types.ts'
+import type { Collider, System } from '../../core/types.ts'
 import { heightAt, pathDist } from '../layout.ts'
+import { clearGround, clearVersion, isClear } from './api.ts'
 import { createGrass } from './grass.ts'
 import { shared } from './material.ts'
 import { createParticles } from './particles.ts'
 import { theStand } from './place.ts'
 import { makePlants, type PlantId } from './plants.ts'
-import { Bag, Scatter, cullAll, scatterStats } from './scatter.ts'
+import { Bag, Scatter, applyClearing, cullAll, scatterStats } from './scatter.ts'
 import { paintLayers } from './texture.ts'
 import { KINDS, SPEC, buildTree, type Kind } from './trees.ts'
 import { plantBags } from './understorey.ts'
-export { treeList, shakeables, shakeTree } from './api.ts'
+export { treeList, shakeables, shakeTree, clearGround, restoreGround } from './api.ts'
 /** Tint range per kind: every tree is a slightly different green, and maples run from gold to crimson. */
 const TINT: Record<Kind, (r: number, q: number) => [number, number, number]> = {
   oak: (r, q) => [0.86 + r * 0.32, 0.93 + q * 0.16, 0.8 + r * 0.2], birch: (r, q) => [0.95 + r * 0.3, 0.98 + q * 0.12, 0.85], pine: (r, q) => [0.85 + r * 0.25, 0.92 + q * 0.18, 0.95 + r * 0.15], beech: (r, q) => [0.85 + r * 0.3, 0.92 + q * 0.18, 0.9],
   willow: (r, q) => [0.98 + r * 0.16, 1 + q * 0.1, 0.92], cherry: (r, q) => [1 + r * 0.05, 0.9 + q * 0.13, 0.96 + q * 0.08], maple: (r, q) => [0.95 + r * 0.25, 0.68 + q * q * 0.75, 0.7 + r * 0.3], elder: (r, q) => [0.85 + r * 0.2, 0.98 + q * 0.12, 0.92 + r * 0.12],
 }
+let refresh = () => {}, settled = false, seen = 0
+const mine = new Set<Collider>()
+function footprint(c: Extract<Collider, { kind: 'box' }>) { const a = c.yaw ?? 0, cs = Math.cos(a), sn = Math.sin(a); if (c.hx > 30 || c.hz > 30) return
+  for (let u = -c.hx; u <= c.hx + 0.01; u += Math.min(0.5, c.hx)) for (let v = -c.hz; v <= c.hz + 0.01; v += Math.min(0.5, c.hz)) clearGround(c.x + u * cs + v * sn, c.z - u * sn + v * cs, 0.36, true) }
 const step = () => new Promise(r => setTimeout(r))
 export const floraSystems: System[] = [{
   name: 'flora:trees',
@@ -39,8 +44,15 @@ export const floraSystems: System[] = [{
   async setup(ctx) {
     const scene = ctx.spaces.world.scene, plants = makePlants(), q = ctx.quality, far = q === 'high' ? 1 : q === 'medium' ? 0.8 : 0.6; await step()
     for (const [k, bag] of plantBags(q === 'high' ? 1 : q === 'medium' ? 0.75 : 0.45)) { const p = plants[k as PlantId]
-      new Scatter(k, scene, p.lods, bag, { radius: p.radius, bend: p.bend, cell: 14, shadow: q === 'low' ? undefined : p.shadow }, far)
+      new Scatter(k, scene, p.lods, bag, { radius: p.radius, bend: p.bend, cell: 14, soft: !/^(rock|stone|log|stump|lily)/.test(k), shadow: q === 'low' ? undefined : p.shadow }, far)
       if (k.startsWith('rock') || k === 'stone') for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3]; if (s > 0.45 && pathDist(bag.a[i], bag.a[i + 2]) > 2.3 + s) ctx.spaces.world.colliders.add({ kind: 'circle', x: bag.a[i], z: bag.a[i + 2], r: s * 0.85, y1: bag.a[i + 1] + s * 0.75 }) }
       if (k.startsWith('log')) for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3], yaw = bag.a[i + 4], hx = (k === 'log1' ? 3.4 : 2.7) * s; if (pathDist(bag.a[i], bag.a[i + 2]) > 2.4 + hx) ctx.spaces.world.colliders.add({ kind: 'box', x: bag.a[i], z: bag.a[i + 2], hx, hz: 0.45 * s, yaw, y1: bag.a[i + 1] + 0.8 * s }) } }
   },
-}, { name: 'flora:grass', setup(ctx) { createGrass(ctx, ctx.spaces.world.scene) } }, { name: 'flora:particles', setup(ctx) { createParticles(ctx, ctx.spaces.world.scene) } }]
+}, {
+  name: 'flora:grass', setup(ctx) { refresh = createGrass(ctx, ctx.spaces.world.scene); for (const c of ctx.spaces.world.colliders) mine.add(c) },
+  update(ctx) {
+    // Whatever the other streams built by now has walls: keep plants out of them.
+    if (!settled) { settled = true; for (const c of ctx.spaces.world.colliders) if (!mine.has(c)) { if (c.kind === 'circle') { if (c.r > 0.3 && c.r < 14) clearGround(c.x, c.z, c.r + 0.1) } else footprint(c) } }
+    if (seen !== clearVersion()) { seen = clearVersion(); applyClearing(isClear); refresh() }
+  },
+}, { name: 'flora:particles', setup(ctx) { createParticles(ctx, ctx.spaces.world.scene) } }]

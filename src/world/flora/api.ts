@@ -15,3 +15,19 @@ let shaker: Shake = () => {}
 export const _setShaker = (f: Shake) => { shaker = f }
 /** Bursts a few leaves or petals out of the tree at x,z. */
 export const shakeTree: Shake = (x, z) => shaker(x, z)
+
+// ---- clearing: a half-metre mask of ground where nothing small may grow
+const N = 1024
+export const clearMask = new Uint8Array(N * N).fill(255)
+let version = 0
+export const clearVersion = () => version
+function stamp(x: number, z: number, r: number, v: number, square: boolean) {
+  const i0 = Math.max(0, Math.round((x - r + 256) * 2)), i1 = Math.min(N - 1, Math.round((x + r + 256) * 2 - 1)), j0 = Math.max(0, Math.round((z - r + 256) * 2)), j1 = Math.min(N - 1, Math.round((z + r + 256) * 2 - 1))
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (square || ((i + 0.5) / 2 - 256 - x) ** 2 + ((j + 0.5) / 2 - 256 - z) ** 2 < r * r) clearMask[j * N + i] = v
+  version++
+}
+/** Remove grass, flowers and litter from a patch (tilled soil, a placed bench). Cheap; takes effect next frame. Trees stay. */
+export const clearGround = (x: number, z: number, r: number, square = false) => stamp(x, z, r, 0, square)
+/** Let it grow back. */
+export const restoreGround = (x: number, z: number, r: number, square = false) => stamp(x, z, r, 255, square)
+export const isClear = (x: number, z: number) => clearMask[Math.min(N - 1, Math.max(0, Math.floor((z + 256) * 2))) * N + Math.min(N - 1, Math.max(0, Math.floor((x + 256) * 2)))] === 0

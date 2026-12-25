@@ -52,20 +52,21 @@ void lodDiscard(){ float n = ign(gl_FragCoord.xy); if (n >= vFade.y || n < vFade
 function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
   const own = { uLod: { value: new THREE.Vector4(...lod) }, uBend: { value: bend } }
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor }, shared, own)
+    Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uSunColor: uniforms.uSunColor }, shared, own)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT)
       .replace('#include <begin_vertex>', `vec3 transformed = plantPos(); vWp = transformed; vUv2 = aUv; vInfo = vec3(aData.z, aData.w, iRot.w); vCol = vec4(aCol.rgb*unpackTint(iRot.y), aCol.a);`)
     if (depth) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON_FRAG).replace('#include <map_fragment>', 'if (vInfo.y < .5 || vInfo.y > 2.5) { if (layerTex().a < .5) discard; }')
       return
     }
-    s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = rotY(normal, iRot.x);')
+    s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', `vec3 objectNormal = rotY(normal, iRot.x);
+        if (aCorner.z > .5) { vec3 cr = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), cu = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); vec2 k = aCorner.xy/max(length(aCorner.xy),1e-4); objectNormal = normalize(objectNormal + (cr*k.x + cu*k.y)*.62); }`)
       // Leaves look up shadow a little toward the sun, so a canopy shades the ground but not itself into noise.
       .replace('#include <shadowmap_vertex>', `#if defined( USE_SHADOWMAP )
-        worldPosition.xyz += uSunDir*(aData.w < .5 ? min(1.6, .12+iPos.w*.9*step(.5,aCorner.z)) : .06);
+        worldPosition.xyz += uSunDir*(aCorner.z > .5 ? .15+iPos.w*6.*step(1.5,position.y) : .06);
         #endif
         #include <shadowmap_vertex>`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor; float gAo = 1., gThin = 0., gWrap = 0.; vec3 gGlow = vec3(1.);\n' + COMMON_FRAG + NOISE_GLSL)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0.; vec3 gGlow = vec3(1.);\n' + COMMON_FRAG + NOISE_GLSL)
       .replace('#include <map_fragment>', /* glsl */`
         lodDiscard(); vec4 tx = layerTex(); float mode = vInfo.y; vec3 wn = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec3 alb = tx.rgb*vCol.rgb; gAo = vCol.a; vec3 bump = vec3(0.);
         if (mode < .5 || mode > 2.5) { if (tx.a < .5) discard; if (distance(vWp, cameraPosition) < 1.3*ign(gl_FragCoord.yx)) discard; }
@@ -77,9 +78,9 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
           if (mode > 1.5) { float n3 = fnoise(vWp*.9+7.), strata = fnoise(vec3(vWp.x*.7,vWp.y*4.,vWp.z*.7)); hgt = n2*.5+n1*.5+strata*.4+fnoise(vWp*26.)*.22*near;
             alb = vCol.rgb*mix(vec3(.62,.66,.78),vec3(1.16,1.1,.98),clamp(hgt*.95+n3*.35-.25,0.,1.)); float li = smoothstep(.66,.74,fnoise(vWp*5.+31.))*smoothstep(.5,.7,n3); alb = mix(alb, vec3(.42,.45,.3), li*.55); 
             mossy = smoothstep(.42,.72,wn.y+ (n1-.5)*.65+(n2-.5)*.35); }
-          else mossy = smoothstep(.55,.8, (1.-vCol.a) + (n1-.5)*.5+(n2-.5)*.4 + wn.y*.22);
+          else mossy = smoothstep(.55,.8, (1.-vCol.a) + (n1-.5)*.5+(n2-.5)*.35+(fnoise(vWp*29.)-.5)*.3*near + wn.y*.22);
           if (mode < 1.5) gAo = 1.;
-          vec3 moss = mix(vec3(.05,.095,.018),vec3(.2,.27,.04), n2*.6+fnoise(vWp*31.)*.4);
+          vec3 moss = mix(vec3(.075,.14,.03),vec3(.3,.4,.07), n2*.6+fnoise(vWp*31.)*.4);
           alb = mix(alb, moss, mossy); hgt = mix(hgt, .4+fnoise(vWp*31.)*.5, mossy);
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), N0 = normalize(vNormal); vec3 r1 = cross(py,N0), r2 = cross(N0,px); float det = dot(px,r1);
           bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.05:.045)/max(abs(det),1e-9); bump *= min(1., .9/max(length(bump),1e-4));
@@ -99,7 +100,9 @@ void RE_Direct_Lambert(const in IncidentLight directLight, const in vec3 gp, con
   vec3 c = directLight.color*RECIPROCAL_PI;
   reflectedLight.directDiffuse += c*material.diffuseColor*(d*mix(.55,1.,gAo)) + c*material.diffuseColor*gGlow*thru; }
 void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in LambertMaterial material, inout ReflectedLight reflectedLight){
-  reflectedLight.indirectDiffuse += irradiance*BRDF_Lambert(material.diffuseColor)*mix(vec3(.3,.4,.5),vec3(1.),gAo); }
+  // Leaves pass skylight down through the canopy, so shade under trees glows instead of going black.
+  vec3 leafy = gThin*uSkyColor*vec3(.5,.72,.42)*(.25+.75*gAo)*(1.-.92*uNight) + gThin*uSunColor*vec3(.52,.62,.1)*gAo*(1.-.95*uNight);
+  reflectedLight.indirectDiffuse += (irradiance+leafy)*BRDF_Lambert(material.diffuseColor)*mix(vec3(.42,.52,.6),vec3(1.),gAo); }
 #define RE_Direct RE_Direct_Lambert
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
 `

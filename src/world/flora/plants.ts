@@ -61,7 +61,7 @@ function lily(v: number): Plant { const r = rng(160 + v), A = new Builder(), B =
   return { lods: lods(A, B, 26, 110), radius: 1, bend: 0 } }
 function sapling(v: number): Plant { const r = rng(180 + v), A = new Builder(), B = new Builder(), h = 1.7
   for (const b of [A, B]) b.tube([[0, -0.05, 0], [0.04, h * 0.5, 0.03], [0, h, 0.06]], [0.035, 0.024, 0.008], 5, { c: hex('#8a7560'), mode: MODE.bark, layer: L.barkBeech, ao: 0.9 }, { sway: p => p[1] * 0.25 })
-  for (let k = 0; k < 26; k++) { const t = 0.3 + 0.75 * k / 26, a = k * 2.4, d = (1.12 - t) * 0.6 * (0.6 + 0.4 * r()), p: V = [Math.cos(a) * d, h * t + r() * 0.1, Math.sin(a) * d], o = { n: norm([p[0], 0.8, p[2]]), c: mix3(hex('#4f9440'), hex('#b9d655'), t * 0.8 + r() * 0.2), ao: 0.6 + 0.4 * t, layer: v ? L.birch : L.beech, mode: MODE.leaf, sway: p[1] * 0.25, flutter: 0.02 }; A.card(p, 0.62, 0.62, r() * 6.28, o); if (k % 3 === 0) B.card(p, 0.95, 0.95, r() * 6.28, o) }
+  for (let k = 0; k < 18; k++) { const t = 0.38 + 0.66 * k / 18, a = k * 2.4, d = (0.2 + 0.62 * Math.sin((t - 0.3) * 3.4)) * (0.55 + 0.6 * r()), p: V = [Math.cos(a) * d, h * t + r() * 0.1, Math.sin(a) * d], o = { n: norm([p[0], 0.8, p[2]]), c: mix3(hex('#4a8c46'), hex('#9cc552'), t * 0.7 + r() * 0.3 - 0.1), ao: 0.6 + 0.4 * t, layer: v ? L.birch : L.beech, mode: MODE.leaf, sway: p[1] * 0.25, flutter: 0.02 }; A.card(p, 0.56, 0.56, r() * 6.28, o); if (k % 2 === 0) B.card(p, 0.78, 0.78, r() * 6.28, o) }
   return { lods: lods(A, B, 26, 110), radius: 1.1, bend: 0.6 } }
 /** Flat scatter of fallen leaves or petals. */
 function litter(cols: string[], n: number, size: number): Plant { const r = rng(200 + n), A = new Builder(), B = new Builder()

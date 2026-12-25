@@ -12,16 +12,19 @@ export class Bag {
   }
 }
 export interface Lod { geo: THREE.BufferGeometry; near: number; far: number }
-export interface ScatterOpt { radius: number; cell?: number; bend?: number; shadow?: { geo: THREE.BufferGeometry; far: number } }
+export interface ScatterOpt { radius: number; cell?: number; /** may be removed by clearGround */ soft?: boolean; bend?: number; shadow?: { geo: THREE.BufferGeometry; far: number } }
 interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; near: number; far: number; n: number }
 const all: Scatter[] = []
+/** Hide (or bring back) every small plant whose foot is on cleared ground. */
+export function applyClearing(isClear: (x: number, z: number) => boolean) { for (const s of all) if (s.soft) s.clear(isClear); last.elements[12] = 1e9 }
 export const scatterStats = () => all.map(s => ({ name: s.name, n: s.total, draws: s.draws.map(d => [d.n, d.n * (d.geo.index!.count / 3)]), shadow: s.shadow && [s.shadow.n, s.shadow.n * s.shadow.geo.index!.count / 3] }))
 /** One plant kind across the whole valley: CPU cell culling into one instanced draw per level of detail. */
 export class Scatter {
   draws: Draw[] = []; shadow: Draw | null = null; total: number
+  soft: boolean; private full: Float32Array | null = null
   private data: Float32Array; private cells: { x: number; y: number; z: number; r: number; o: number; n: number }[] = []
   constructor(public name: string, scene: THREE.Scene, lods: Lod[], bag: Bag, opt: ScatterOpt, detail = 1) {
-    const N = this.total = bag.n, C = opt.cell ?? 16, map = new Map<number, number[]>()
+    this.soft = opt.soft ?? false; const N = this.total = bag.n, C = opt.cell ?? 16, map = new Map<number, number[]>()
     for (let i = 0; i < N; i++) { const k = Math.floor(bag.a[i * STRIDE] / C + 512) * 4096 + Math.floor(bag.a[i * STRIDE + 2] / C + 512); let l = map.get(k); if (!l) map.set(k, l = []); l.push(i) }
     this.data = new Float32Array(N * STRIDE); let o = 0
     for (const l of map.values()) {
@@ -47,6 +50,10 @@ export class Scatter {
       mesh.onBeforeShadow = () => { geo.instanceCount = d.n }; mesh.onAfterShadow = () => { geo.instanceCount = 0 }
     } else mesh.receiveShadow = true
     scene.add(mesh); return d
+  }
+  clear(isClear: (x: number, z: number) => boolean) {
+    this.full ??= new Float32Array(this.total).map((_, i) => this.data[i * STRIDE + 3])
+    for (let i = 0; i < this.total; i++) { const o = i * STRIDE; this.data[o + 3] = isClear(this.data[o], this.data[o + 2]) ? 0 : this.full[i] }
   }
   cull(planes: THREE.Plane[], e: THREE.Vector3) {
     const src = this.data, D = this.draws, sh = this.shadow; for (const d of D) d.n = 0; if (sh) sh.n = 0
