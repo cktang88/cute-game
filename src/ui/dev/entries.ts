@@ -79,8 +79,8 @@ const piece = (i: number, o: Partial<Piece> = {}): string => encode({ form: FORM
 const stall = () => { S.opening = Math.max(3, S.opening); shopTest.raise(ctx); shopTest.dress(ctx) }
 const stock = () => { const things = ['apple', 'lavender', 'amethyst', 'carrot', 'moonstone']; for (let i = 0; i < 14; i++) { const id = i % 3 === 2 ? things[(i / 3 | 0) % things.length] : piece(i); S.stock[i] = { id, price: fairOf(ctx, id) } } stall() }
 const callers = async (n: number) => { let k = 0; for (let i = 0; i < n * 4 && k < n; i++) { const b = bodies[(i * 5 + 2) % bodies.length]; if (shopTest.invite(ctx, b.v.id, true)) k++ } if (!k) throw Error('Nobody was free to come. Is anything on the stall?') }
-/** The edge of the dancing green, looking across it at the inn. */
-const green = () => put('world', DANCE.x - 6, DANCE.z + 5, Math.atan2(6, -5))
+/** The edge of the dancing green, looking across it at the clock and the inn. */
+const green = () => put('world', DANCE.x - 1.5, DANCE.z + 1.5, 2.36)
 const atStall = () => put('world', STALL.x - 5.5, STALL.z + 5.5, Math.atan2(5.5, -5.5))
 
 // ---------------------------------------------------------------- the villagers
@@ -122,7 +122,7 @@ export function build(c: Ctx): Entry[] {
     { group: 'Try it', label: 'Night in the village', find: 'lamps lanterns dark', actions: { Try: async () => { setHour(21.4); await green() }, 'At dusk': async () => { setHour(19.4); await green() } } },
     { group: 'Try it', label: 'Night by the lake', find: 'pier lanterns stars', actions: { Try: async () => { setHour(22); await beside(44, -22, 14) } } },
     { group: 'Try it', label: 'The Long Evening', find: 'party dance lanterns ending', actions: { Try: () => jump('evening') } },
-    { group: 'Try it', label: 'Everybody at once, all friends', find: 'villagers faces animals', actions: { Try: async () => { setHour(11); await green(); bodies.forEach((b, i) => { befriend(b.v.id, 60); fetchBody(b); const a = (i / (bodies.length - 1) - 0.5) * 2.4, p = ctx.player.position; b.pos.set(p.x + Math.sin(a) * 4.2, 0, p.z + Math.cos(a) * 4.2); b.pos.y = ctx.spaces.world.groundAt(b.pos.x, b.pos.z); b.yaw = a + Math.PI; b.dest = { x: b.pos.x, z: b.pos.z, yaw: b.yaw } }) } } },
+    { group: 'Try it', label: 'Everybody at once, all friends', find: 'villagers faces animals', actions: { Try: async () => { setHour(11); await green(); bodies.forEach((b, i) => { befriend(b.v.id, 60); fetchBody(b); const a = (i / (bodies.length - 1) - 0.5) * 1.7 + ctx.player.yaw, p = ctx.player.position; b.pos.set(p.x + Math.sin(a) * 5.4, 0, p.z + Math.cos(a) * 5.4); b.pos.y = ctx.spaces.world.groundAt(b.pos.x, b.pos.z); b.yaw = a + Math.PI; b.dest = { x: b.pos.x, z: b.pos.z, yaw: b.yaw } }) } } },
     { group: 'Try it', label: 'The first morning, from the letter', find: 'beginning opening start', state: () => S.opening ? 'opened' : 'not opened', actions: { Try: async () => { S.opening = 0; setHour(9.5); await put('world', -3.6, 74.4, Math.PI * 1.15) } } },
     { group: 'Try it', label: 'Everything in the bag, and money', find: 'items rich inventory', state: () => `${num(ctx.inventory.all().length, 'kind')}, ${ctx.inventory.petals} petals`, actions: { Try: () => { everything(5); rich(9999) } } },
   )
