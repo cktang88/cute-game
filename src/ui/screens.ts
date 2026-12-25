@@ -1,5 +1,4 @@
 /** Title over the living valley, pause, settings, controls. */
-import { creditsHtml } from './audio/credits.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { REAL_SAVE, SAVE_KEY } from '../core/save.ts'
@@ -10,6 +9,7 @@ import { heightAt, POIS } from '../world/layout.ts'
 import { speciesDef } from '../critters/species.ts'
 import { WARDROBE } from '../critters/wear.ts'
 import { btn, cap, el, esc } from './dom.ts'
+import { CREDITS, type Credit } from './audio/credits.ts'
 import { journal } from './journal.ts'
 import { uiIcon } from './icons.ts'
 import { labelArt } from './labels.ts'
@@ -55,14 +55,19 @@ export function switchDev(ctx: Ctx, on: boolean, from: 'copy' | 'fresh' | '' = '
   ctx.save.write(); if (from === 'copy') { const s = store.get(REAL_SAVE); s ? store.set(DEV_SAVE, s) : store.remove(DEV_SAVE) } else if (from === 'fresh') store.remove(DEV_SAVE)
   setSettings({ dev: on }); nosave(); try { sessionStorage.setItem('mosswick-begin', '1') } catch { /* the title it is */ } location.reload()
 }
+/** Who made what we did not make ourselves. The audio stream keeps its own list. */
+const MADE: Credit[] = [{ what: 'Alegreya Sans', by: 'The Alegreya Sans Project Authors', licence: 'SIL Open Font License 1.1', link: 'https://github.com/huertatipografica/Alegreya-Sans', group: 'Letters' }, { what: 'Dela Gothic One', by: 'The Dela Gothic Project Authors', licence: 'SIL Open Font License 1.1', link: 'https://github.com/syakuzen/DelaGothic', group: 'Letters' }, { what: 'three.js', by: 'three.js authors', licence: 'MIT', link: 'https://threejs.org', group: 'Drawing' }]
+export function openCredits(ctx: Ctx, back?: () => void) {
+  const e = el('div', 'credits'), l = [...CREDITS, ...MADE]; e.append(el('p', '', 'Things other people made, and let us use. Thank you.'))
+  for (const g of new Set(l.map(c => c.group))) { e.append(el('h3', 'h2 sect', `<span>${esc(g)}</span>`)); for (const c of l.filter(c => c.group === g)) e.append(el('p', 'credit', `<b>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.what)}</a>` : esc(c.what)}</b><span>${esc(c.by)}</span><small class="soft">${esc(c.licence)}${c.changed ? `. ${esc(c.changed)}` : ''}</small>`)) }
+  const f = el('div', 'row foot pin'); f.append(el('span', 'grow'), btn('Done', () => ctx.ui.close(), 'btn main')); e.append(f); ctx.ui.open({ id: 'credits', title: 'Credits', element: e, width: 'narrow', side: 'right', onClose: () => { if (back) setTimeout(back) } })
+}
 function devRow(ctx: Ctx) {
   const w = el('div', 'dev-set'), sw = el('button', 'switch'), ask = el('div', 'reload'); sw.type = 'button'; sw.setAttribute('aria-pressed', String(settings.dev))
   const starts = () => { ask.replaceChildren(el('span', 'soft grow', 'It opens in a save of its own. Your game waits exactly as you leave it.')); const real = !!store.get(REAL_SAVE) || !settings.dev; if (store.get(DEV_SAVE) && !settings.dev) ask.append(btn('Carry on testing', () => switchDev(ctx, true), 'btn small main')); if (real) ask.append(btn('A copy of my game', () => switchDev(ctx, true, 'copy'), 'btn small')); ask.append(btn('Start fresh', () => switchDev(ctx, true, 'fresh'), 'btn small')) }
   sw.onclick = e => { e.preventDefault(); ctx.audio.play('ui-click'); if (settings.dev) { switchDev(ctx, false); return } const open = sw.getAttribute('aria-pressed') !== 'true'; sw.setAttribute('aria-pressed', String(open)); if (open) { starts(); ask.scrollIntoView({ block: 'nearest' }) } else ask.replaceChildren() }
   if (settings.dev) starts(); w.append(row('Developer mode', settings.dev ? 'This is the test save. Off goes back to your real game.' : 'Go anywhere, have anything, try any part at once', sw), ask); return w
 }
-/** Who recorded the music and the birds. Closing it leads back to Settings. */
-export function openCredits(ctx: Ctx, back?: () => void) { ctx.ui.open({ id: 'credits', title: 'Credits', element: el('div', 'credits', creditsHtml()), width: 'narrow', side: 'right', onClose: () => setTimeout(() => { if (!ctx.ui.openPanel) back?.() }) }) }
 export function openSettings(ctx: Ctx, back?: () => void) {
   const e = el('div', 'settings'), pct = (v: number) => `${Math.round(v * 100)}%`, sec = (t: string, i: string) => e.append(el('h3', 'h2 sect', `${uiIcon(i)}<span>${t}</span>`))
   sec('Picture', 'eye'); const seg = el('div', 'tabs seg'), note = el('div', 'reload')

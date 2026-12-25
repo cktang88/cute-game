@@ -126,7 +126,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
         else if (mode > 2.5 && mode < 3.5) { if (vInfo.x < .5) alb *= vUv2.x > 1.5 ? 1. : .92+.12*fnoise(vWp*30.); gThin = vUv2.x > 1.5 ? .5 : .9; gWrap = vUv2.x > 1.5 ? .3 : .55; gAo = mix(1.,gAo,.7); gGlow = vec3(1.1,.95,.95); }
         else if (mode > 4.5 && mode < 4.9) { gThin = .8; gWrap = .5; if (mode > 4.65) { alb *= mix(vec3(.3,.42,.24), vec3(.6), uNight); gEmit = alb*uNight*mix(.4,1.,gAo)*.5; } else { alb = mix(alb, vec3(dot(alb,vec3(.33)))*vec3(1.1,1.2,1.3), .3*uNight); gEmit = alb*uNight*alb*mix(.35,1.,gAo)*1.7; } }
         // By night colours sink a little toward moonlight, pale things most: no white dots, no turquoise.
-        if (uNight > 0. && (mode < .5 || (mode > 2.5 && mode < 3.5))) { float lm = dot(alb, vec3(.25,.6,.15)); alb = mix(alb, vec3(lm)*(mode < .5 ? vec3(.98,.97,1.1) : vec3(1.)), uNight*(mode < .5 ? .3 : .12)); float cap = mode < .5 ? .085 : mix(.25, .11, smoothstep(8.,30.,length(vViewPosition))); alb *= mix(1., cap/max(lm,cap), uNight*(mode < .5 ? .8 : .88)); gGloss *= 1.-.6*uNight; }
+        if (uNight > 0. && (mode < .5 || (mode > 2.5 && mode < 3.5))) { float lm = dot(alb, vec3(.25,.6,.15)); alb = mode < .5 ? alb*mix(vec3(1.), vec3(1.4,1.12,.55), uNight) : mix(alb, vec3(lm), .1*uNight); float cap = mode < .5 ? .085 : mix(.25, .11, smoothstep(8.,30.,length(vViewPosition))); alb *= mix(1., cap/max(lm,cap), uNight*(mode < .5 ? .8 : .88)); gGloss *= 1.-.6*uNight; }
         if (mode > .5 && mode < 2.5) {
           float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = texture(uLayers, vec3(vUv2, vInfo.x), 2.).g*1.4;
           float mossy, pile = fnoise(vWp*vec3(46.,mode>1.5?46.:17.,46.))*.5+fnoise(vWp*90.+3.)*.3*near; vec3 mt = mode > 1.5 ? mix(triLayer(vWp*1.7, wn, 30.), triLayer(vWp.zxy*.61+.3, wn, 30.), .3+.4*n1) : mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;
@@ -167,7 +167,7 @@ void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 gp, cons
   leafy += gFill*uSkyColor*vec3(.5,.85,.95)*(1.-.9*uNight);
   if (gGloss > 0.) reflectedLight.indirectDiffuse += uSkyColor*gGloss*.05*pow(1.-saturate(dot(gn,gv)),2.)*gAo*(1.-.9*uNight);
   // Moonlight keeps a readable blue floor under the trees at night.
-  leafy += uNight*mix(vec3(.32,.31,.66),vec3(.40,.38,.80),gThin)*(.35+.65*gAo)*(.6+.4*gn.y);
+  leafy += uNight*mix(vec3(.31,.33,.60),vec3(.38,.41,.70),gThin)*(.35+.65*gAo)*(.6+.4*gn.y);
   float rim = pow(1.-saturate(dot(gn,gv)),3.)*saturate(gn.y+.5); reflectedLight.indirectDiffuse += uNight*rim*vec3(.045,.05,.11)*gAo;
   reflectedLight.indirectDiffuse += (irradiance+leafy)*BRDF_Lambert(material.diffuseColor)*mix(vec3(.3,.46,.6),vec3(1.),gAo)*mix(vec3(1.),vec3(.8,.96,1.08),gRamp); }
 #define RE_Direct RE_Direct_Lambert

@@ -41,6 +41,7 @@ vec3 crownSun(vec3 L, vec3 c, vec3 n, vec3 v){
   c = mix(c, vec3(dot(c, vec3(.3,.55,.15))), .18);
   c *= mix(vec3(1.2,.93,.52), vec3(1.), 1.-low)*(1.+.35*low);
   if (int(fract(vInfo.y)*16.+.5) == 5) glow += (.1+.5*pow(back, 1.5))*smoothstep(-.1,.7,open)*(1.-.5*s); // petals are thin: light soaks through
+  if (uNight > 0. && int(fract(vInfo.y)*16.+.5) != 5) { gLit = mix(gLit, dot(gLit, vec3(.3,.55,.15))*vec3(.5,.95,1.9), .5*uNight); tip = mix(tip, gLit*1.35, .7*uNight); }
   return c*RECIPROCAL_PI*(mix(gLit*.74, tip, hi)*s*(.34+.86*gTone)*.56 + mix(gGlo, dot(gGlo, vec3(.35,.5,.15))*vec3(1.3,1.,.5), .55*low)*glow*gTone*(1.-.5*low)); }
 vec3 crownSky(vec3 irr, vec3 n, vec3 v){ int k0 = int(fract(vInfo.y)*16.+.5);
   vec3 up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float ao = saturate(.16+gOpen.w*1.4), sky = saturate(crownOpen(vec3(0.,1.,0.)));
@@ -51,7 +52,7 @@ vec3 crownSky(vec3 irr, vec3 n, vec3 v){ int k0 = int(fract(vInfo.y)*16.+.5);
   float leaf = mix(.12+1.18*gTone + gTip.y*.34, .86, .6*uNight)*(vInfo.y > 5.99 ? mix(.8, 1.05, smoothstep(16.,34.,distance(vWp,cameraPosition))) : 1.);
  float dusk = (1.-smoothstep(.1,.5,uSunDir.y))*(1.-uNight); vec3 dim = mix(gDim, dot(gDim, vec3(.3,.5,.2))*vec3(.95,.8,1.45), .16*dusk);
   vec3 c = e*RECIPROCAL_PI*dim*mix(k0 == 5 ? vec3(.5,.36,.46) : mix(vec3(.27,.31,.46), vec3(.1,.17,.3), smoothstep(30.,55.,distance(vWp,cameraPosition))*(1.-.6*uNight)), vec3(1.), mix(ao*ao*.6+ao*.4, .3+.6*ao, .6*uNight))*leaf;
-  if (k0 != 5) c = mix(c, dot(c, vec3(.3,.55,.15))*vec3(.72,.88,1.62), .55*uNight);   // moonlit leaves are blue with a memory of green, never turquoise
+  if (k0 != 5) c = mix(c, dot(c, vec3(.3,.55,.15))*vec3(.46,.92,2.25), .5*uNight);   // moonlit leaves are blue with a memory of green, never turquoise
   if (k0 == 5) c *= vec3(1.24,1.03,1.04)*mix(vec3(1.), vec3(.42,.5,.68), uNight);
   c *= mix(vec3(1.18,.92,1.3), vec3(1.), max(uNight, smoothstep(.1,.5,uSunDir.y)));
   c += uNight*pow(1.-saturate(dot(n,v)),3.)*vec3(.042,.05,.1)*sky; return c; }

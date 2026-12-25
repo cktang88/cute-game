@@ -22,6 +22,8 @@ ACTS.waltz = { dur: 2.05, hit: 1, keys: [{ t: 0, ...left(0.17, 0.5, 0.26), ...ri
 
 /** Where each of them stands before the music, by angle and distance from the middle. */
 const RING: Record<string, [number, number]> = { tilly: [2.75, 4.2], bettony: [0.35, 4.3], marlow: [0.85, 4.45], nettle: [1.35, 4.25], fennimore: [1.85, 4.4], dorrit: [-0.2, 4.2], barnaby: [-0.72, 4.4], osric: [-1.68, 4.5], sable: [-2.1, 4.45], wick: [-2.52, 4.55], isolde: [3.3, 4.5] }
+/** Where the gramophone goes, outside the ring. */
+export const STAND = { x: C.x + Math.sin(2.32) * 5.7, z: C.z + Math.cos(2.32) * 5.7, yaw: 2.32 + Math.PI }
 /** The gap in the ring is yours. */
 const YOU = -1.2
 /** Who dances with whom, how far out, how fast, and which way round. Bettony goes the wrong way. */
@@ -80,6 +82,9 @@ export function setupEvening(ctx: Ctx, onOver: () => void, onLights: (on: boolea
   c = ctx; over = onOver; lights = onLights; for (const id in RING) PLACES['eve-' + id] = spotOf(id)
   specials.push((x, b) => { if ((stage !== 'dance' && stage !== 'gather') || heard.has(b.v.id) || b.inside || Math.hypot(b.pos.x - C.x, b.pos.z - C.z) > 7) return null; if (stage === 'gather' && b.v.id !== 'isolde') return null; return async () => { heard.add(b.v.id); const l = SAYS[b.v.id](S.people.isolde?.story >= 5 && !S.did.includes('evening')); await speak(x, b, S.did.includes('danced-' + b.v.id) ? [AFTER[b.v.id], ...l] : l) } })
 }
+let again = false
+/** Any other evening, with a record: no speeches, straight to the dancing. */
+export function music(ctx: Ctx) { if (stage) return false; c = ctx; again = true; open(); for (const b of bodies) heard.add(b.v.id); return true }
 function open() {
   stage = 'gather'; t = 0; n = 0; wait = 0; quiet.hides = i => i.space === 'world' && Math.hypot(i.position.x - C.x, i.position.z - C.z) < 14 && /^(Pick|Pluck|Gather|Shake|Dig|Water|Take|Cut|Harvest)\b/.test(i.prompt() ?? ''); shout = 6; heard.clear(); guests.on = true; lights(true); const p = spotOf('isolde'), y = heightAt(p.x, p.z)
   chair = theChair(); chair.name = 'shop:chair'; chair.position.set(p.x, y, p.z); chair.rotation.set(0, p.yaw, 0.035); chair.traverse(o => { o.userData.noReflect = true }); c.spaces.world.scene.add(chair)
@@ -95,9 +100,9 @@ function hurry() {
 }
 let wait = 0
 /** Everybody in place, whatever kept them, and you in the gap. Only ever done on a cut. */
-function settle() {
+function settle(you = true) {
   for (const b of bodies) if (b.v.id !== 'tilly' && b.busy !== 'talk') { const s = PLACES['eve-' + b.v.id]; if (b.inside || Math.hypot(b.pos.x - s.x, b.pos.z - s.z) > 0.5) { b.inside = false; b.pos.set(s.x, c.spaces.world.groundAt(s.x, s.z), s.z) } send(b, s) }
-  c.player.teleport(C.x + Math.sin(YOU) * 4.35, C.z + Math.cos(YOU) * 4.35, YOU + Math.PI)
+  if (you) c.player.teleport(C.x + Math.sin(YOU) * 4.35, C.z + Math.cos(YOU) * 4.35, YOU + Math.PI)
 }
 const near = (r: number) => c.space.id === 'world' && Math.hypot(c.player.position.x - C.x, c.player.position.z - C.z) < r
 const here = () => bodies.filter(b => { const s = PLACES['eve-' + b.v.id]; return !b.inside && Math.hypot(b.pos.x - s.x, b.pos.z - s.z) < 0.9 }).length
@@ -140,15 +145,15 @@ let cue = -1, shot: Body | null = null
 function on(b: Body, up: number) { shot = b; const P = c.player.position; seat(b.pos.x, b.pos.y + up, b.pos.z, b.v.id === 'tilly' ? 4.2 : b.v.id === 'wick' ? 2 : 2.7, b.v.id === 'wick' ? 0.05 : 0.45, b.v.id === 'tilly' ? Math.atan2(P.x - C.x, P.z - C.z) : Math.atan2(C.x - b.pos.x, C.z - b.pos.z)) }
 const wide = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3()
 function close(finished: boolean) {
-  if (un) c.cam.focus(null); quiet.hides = null; stage = ''; yours = 0; un?.(); un = null; guests.on = false; c.audio.evening(false); lights(false); chair?.removeFromParent(); chair = null; for (const i of its) c.interactables.delete(i); its = []
+  if (un) c.cam.focus(null); quiet.hides = null; stage = ''; again = false; yours = 0; un?.(); un = null; guests.on = false; c.audio.evening(false); lights(false); chair?.removeFromParent(); chair = null; for (const i of its) c.interactables.delete(i); its = []
   for (const b of bodies) if (b.busy !== 'talk') { b.busy = null; release(c, b) } if (finished) over()
 }
 /** `due`: tonight is the night. */
 export function eveningTick(ctx: Ctx, dt: number, due: boolean) {
   c = ctx; const h = c.clock.hour; if (!stage) { if (due && h >= 18.4 && h < 23.5) open(); return } t += dt
   if (stage === 'gather') {
-    if (!due || h < 18 && h > 1) { close(false); return } if (near(38) && t > 1) { if (n === 0) { n = 1; hurry(); c.audio.evening(true) } } else if (n && !near(60)) { n = 0; c.audio.evening(false) }
-    wait = n && near(11) ? wait + dt : 0; if (n && near(11) && !talking() && !c.ui.openPanel && (t > 12 && here() >= 10 || wait > 18)) { stage = 'still'; cue = -1; settle(); un = c.input.lock('evening'); seat(C.x, heightAt(C.x, C.z) + 0.6, C.z, 9.5, 2.5, YOU); wide.copy(eye); t = 0; n = 0; const b = body('tilly'); if (Math.hypot(b.pos.x - C.x, b.pos.z - C.z) > 7) { const s = PLACES['eve-tilly']; b.inside = false; b.pos.set(s.x, c.spaces.world.groundAt(s.x, s.z), s.z) } hold(b); send(b, { x: C.x, z: C.z, yaw: Math.atan2(c.player.position.x - C.x, c.player.position.z - C.z) }) } return
+    if (!due && !again || h < 18 && h > 1) { close(false); return } if (near(38) && t > 1) { if (n === 0) { n = 1; hurry(); c.audio.evening(true) } } else if (n && !near(60)) { n = 0; c.audio.evening(false) }
+    wait = n && near(11) ? wait + dt : 0; if (n && near(11) && !talking() && !c.ui.openPanel && (t > 12 && here() >= 10 || wait > 18)) { if (again) { settle(false); begin(); return } stage = 'still'; cue = -1; settle(); un = c.input.lock('evening'); seat(C.x, heightAt(C.x, C.z) + 0.6, C.z, 9.5, 2.5, YOU); wide.copy(eye); t = 0; n = 0; const b = body('tilly'); if (Math.hypot(b.pos.x - C.x, b.pos.z - C.z) > 7) { const s = PLACES['eve-tilly']; b.inside = false; b.pos.set(s.x, c.spaces.world.groundAt(s.x, s.z), s.z) } hold(b); send(b, { x: C.x, z: C.z, yaw: Math.atan2(c.player.position.x - C.x, c.player.position.z - C.z) }) } return
   }
   if (!near(40)) { close(stage === 'dance' && t > 8); return }
   if (stage === 'still') {
@@ -162,10 +167,13 @@ export function eveningTick(ctx: Ctx, dt: number, due: boolean) {
     b.dest.yaw = Math.atan2(eye.x - b.pos.x, eye.z - b.pos.z); if (cue === 0 || cue > 2) { const e = b.dest.yaw - b.yaw; b.yaw += Math.atan2(Math.sin(e), Math.cos(e)) * Math.min(1, dt * 3) }
     aim.set(shot!.pos.x, shot!.pos.y + (shot!.rig?.height ?? 1) * 0.62 + (shot!.v.id === 'isolde' ? SEAT * 0.6 : 0), shot!.pos.z); c.cam.focus({ position: eye, target: aim, fov: 38 })
     if (t > 14.2) {
-      un?.(); un = null; c.cam.focus(null); release(c, body('wick')); stage = 'dance'; t = 0; n = 0; shout = 5; beat = 9
-      its = bodies.filter(q => q.v.id !== 'isolde').map(q => ({ space: 'world', position: q.pos, radius: 2.1, priority: LOOSE.includes(q.v.id) ? 0.9 : 2.5, prompt: () => yours > 0 || q.inside || LOOSE.includes(q.v.id) && !heard.has(q.v.id) ? null : `Dance with ${q.v.name}`, interact: () => join(q.v.id) })); for (const i of its) c.interactables.add(i)
+      un?.(); un = null; c.cam.focus(null); release(c, body('wick')); begin()
     } return
   }
   dance(dt); joined(dt)
+}
+function begin() {
+      stage = 'dance'; t = 0; n = again ? 2 : 0; shout = 5; beat = 9
+      its = bodies.filter(q => q.v.id !== 'isolde').map(q => ({ space: 'world', position: q.pos, radius: 2.1, priority: LOOSE.includes(q.v.id) ? 0.9 : 2.5, prompt: () => yours > 0 || q.inside || LOOSE.includes(q.v.id) && !heard.has(q.v.id) ? null : `Dance with ${q.v.name}`, interact: () => join(q.v.id) })); for (const i of its) c.interactables.add(i)
 }
 export const eveningTest = { state: () => ({ cue, stage, t, here: stage ? here() : 0, yours }), join }

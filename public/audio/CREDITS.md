@@ -35,7 +35,7 @@ All in a Garden Green is a dance tune from John Playford's collection of 1651 an
 
 ## Birds, wind, water and other sounds
 
-Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) ([licence page](https://bigsoundbank.com/licenses.html)). No credit is required; it is given gladly. All shortened and set to one level.
+Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) ([licence page](https://bigsoundbank.com/licenses.html)). No credit is required; it is given gladly. Shortened and set to one level.
 
 | File | Recording |
 |---|---|

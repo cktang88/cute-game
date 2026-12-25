@@ -95,7 +95,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
   }
   if (l.glasses && b.eyes.length) {
     P.fine = true
-    const kind = pick(WARDROBE.glasses, l.glasses), frame = kind === 'square' ? C('#5a3118') : C('#c99a4c'), w = kind === 'square' ? 0 : 4, r = kind === 'square' ? 0.0058 : 0.0042, ends: THREE.Vector3[] = [], inner: THREE.Vector3[] = []
+    const kind = pick(WARDROBE.glasses, l.glasses), frame = kind === 'square' ? C('#5a3118') : kind === 'half' ? C('#6a3f1a') : C('#c99a4c'), w = kind === 'square' ? 0 : 4, r = kind !== 'round' && kind !== 'monocle' ? 0.0058 : 0.0042, ends: THREE.Vector3[] = [], inner: THREE.Vector3[] = []
     b.eyes.forEach((e, i) => {
       const s = i ? -1 : 1; if (kind === 'monocle' && s > 0) return
       const n = e.n.clone().lerp(V(0, 0, 1), 0.45).normalize(), rt = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(rt), R = e.r * (kind === 'half' ? 1.3 : 1.36), c = e.p.clone().addScaledVector(n, e.r * 0.6 + 0.02).addScaledVector(up, kind === 'half' ? -e.r * 0.06 : -0.002)

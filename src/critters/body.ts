@@ -5,7 +5,7 @@ import { rng } from '../world/layout.ts'
 import { Field, type P3 } from './sdf.ts'
 import { B, BONES, speciesDef, type Def, type Mask } from './species.ts'
 
-const INNER: Record<Species, [number, number, number]> = { redpanda: [0.85, 0, 0.1], fox: [0.9, 0, 0], bunny: [0, 0.85, 0], otter: [0, 0.6, 0.2], hedgehog: [0.3, 0.7, 0], badger: [0, 0.8, 0], mouse: [0.1, 0.9, 0], squirrel: [0.5, 0.2, 0.1], frog: [0, 0, 0], owl: [0, 0, 0], deer: [0.85, 0, 0.08], cat: [0.6, 0.1, 0.1] }
+const INNER: Record<Species, [number, number, number]> = { redpanda: [0.85, 0, 0.1], fox: [0.9, 0, 0], bunny: [0, 0.85, 0], otter: [0, 0.6, 0.2], hedgehog: [0.3, 0.7, 0], badger: [0, 0.8, 0], mouse: [0.1, 0.9, 0], squirrel: [0.5, 0.2, 0.1], frog: [0, 0, 0], owl: [0, 0, 0], deer: [0.85, 0, 0.08], cat: [0.9, 0, 0] }
 export interface Body {
   def: Def; field: Field
   /** trunk only, for fitting clothes */ torso: Field
@@ -146,13 +146,12 @@ export function trimmings(b: Body, l: CritterLook, P: Pieces) {
   for (const s of [1, -1]) {
     const L = s > 0, F = L ? B.footL : B.footR, H = L ? B.handL : B.handR, hr = d.rest.handL
     if (d.antlers) { // neat little hooves
-      for (const [bone, x, y, z, k] of [[F, s * 0.11, 0.028, 0.075, 1], [H, s * (hr[0] + 0.022), hr[1] - 0.05, hr[2] + 0.012, 0.86]] as const) for (const q of [1, -1]) P.add(at(ball(0.031 * k, 0.66, 0.85, 1.0, 14), x + q * 0.0175 * k, y, z), new THREE.Color('#5a4238'), bone, 0.6)
+      for (const [bone, x, y, z, k] of [[F, s * 0.11, 0.028, 0.075, 1], [H, s * (hr[0] + 0.085), hr[1] - 0.045, hr[2] + 0.012, 1.15]] as const) for (const q of [1, -1]) P.add(at(ball(0.031 * k, 0.66, 0.85, 1.0, 14), x + q * 0.0175 * k, y, z), new THREE.Color('#5a4238'), bone, 0.6)
     } else if (d.skin !== 'feather') {
       P.add(at(ball(0.03, 1.1, 0.35, 1, 10), s * 0.11, 0.004, 0.04), padC, F, 0.5)
       for (const t of [-1, 0, 1]) P.add(at(ball(0.0115, 1, 0.4, 1, 8), s * 0.11 + t * 0.03, 0.004, 0.1 - Math.abs(t) * 0.01), padC, F, 0.5)
-      const cx = s * (hr[0] + 0.012), cy = hr[1] - 0.02, cz = hr[2] + 0.052
-      P.add(at(ball(0.022, 1.1, 0.9, 0.45, 10), cx, cy, cz + 0.013), padC, H, 0.5)
-      for (const t of [-1, 0, 1]) P.add(at(ball(0.0115, 1, 1, 0.6, 8), cx + s * 0.013 + t * 0.018, cy - 0.027 + Math.abs(t) * 0.006 + t * s * 0.011, cz + 0.001), padC, H, 0.5)
+      const hp = d.parts.find(q => q.bone === H && q.tag === 'hand')!, [cx, cy, cz] = hp.a, R = hp.r as readonly number[], on = (u: number, v: number, k: number) => at(ball(R[0] * k, 1, 1, 0.42, 10), cx + s * R[0] * (u * 0.95 + v * 0.3), cy + R[0] * (v * 0.95 - u * 0.3), cz + R[2] * 0.97 * Math.sqrt(Math.max(0.1, 1 - u * u - v * v)))
+      P.add(on(-0.12, 0, 0.36), padC, H, 0.5); for (const t of [-1, 0, 1]) P.add(on(0.6 - 0.1 * Math.abs(t), t * 0.46, 0.17), padC, H, 0.5)
     } else for (const t of [-1, 0, 1]) P.add(tube([V(s * 0.11 + t * 0.012, 0.03, 0.05), V(s * 0.11 + t * 0.03, 0.026, 0.1), V(s * 0.11 + t * 0.036, 0.004, 0.13)], q => 0.015 * (1 - q * 0.75), 8, 6), padC, F, 0.5)
   }
   if (d.whiskers) for (const s of [1, -1]) for (let i = 0; i < 4; i++) {

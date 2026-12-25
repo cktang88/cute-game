@@ -15,6 +15,7 @@ import { updateLod } from './lod.ts'
 import { updateWild, wild } from './wild.ts'
 import { setupFx, updateFx } from './fx.ts'
 import { pathLights, updateMoths } from './places/lights.ts'
+import { waterwheel } from './places/wheel.ts'
 import { footbridge } from './places/works.ts'
 import { updateMending } from './mend.ts'
 import { registerKeepsakes } from './keepsakes.ts'
@@ -24,7 +25,7 @@ import { saveState } from './state.ts'
 /** Dev only: ?xp=home,village builds just those places, for quick looks. */
 const only = new URLSearchParams(location.search).get('xp')?.split(',')
 const build = (name: string, f: (ctx: Ctx) => void): System => ({ name: 'explore-' + name, setup: ctx => { if (!only || only.includes(name)) f(ctx) } })
-const MIRRORED = new Set(['pier', 'falls', 'bridge', 'home', 'village', 'greattree', 'arches', 'footbridge'])
+const MIRRORED = new Set(['pier', 'falls', 'bridge', 'home', 'village', 'greattree', 'arches', 'footbridge', 'wheel'])
 let tick = 0, dressed = 'bramble'
 /** The house outside follows the house inside. */
 function redress(ctx: Ctx) {
@@ -35,7 +36,7 @@ export const exploreSystems: System[] = [
   { name: 'explore-items', setup(ctx) { registerKeepsakes(ctx); saveState(ctx, mapLoaded) } },
   build('home', home), build('village', village), build('bridge', bridge), build('pier', pier), build('greattree', greatTree), build('log', fallenLog), build('grove', grove),
   build('grotto', grotto), build('stones', stones), build('arches', aqueduct), build('falls', falls),
-  build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('beacons', beacons), build('small', small), build('works', footbridge), build('lights', pathLights),
+  build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('beacons', beacons), build('small', small), build('works', footbridge), build('wheel', waterwheel), build('lights', pathLights),
   { name: 'explore', setup: setupFx, update(ctx, dt) {
     if (style.id !== dressed) redress(ctx)
     updateFx(ctx, dt); updateLod(ctx); updateMoths(ctx, dt); updateMending(ctx, dt)

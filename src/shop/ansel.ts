@@ -22,6 +22,7 @@ import { eveningTest, eveningTick, setupEvening, morningAfter } from './evening.
 import { did, now, person, S, warm } from './state.ts'
 import { orders, reward, specials, speak, talking, wearIt } from './talk.ts'
 import { STALL } from './trade.ts'
+import { afterWish } from './after.ts'
 import { slip } from './wants.ts'
 
 /** In the order they are told. Steps are saved by name, so more can be put in between and an old save simply meets them. */
@@ -45,7 +46,7 @@ export function wish(c: Ctx): { text: string; quiet?: boolean } | null {
   if (s === 'paper') return r ? { text: 'I might see what is under the other notices.' } : q('Somebody bought it. I might just stand here for a bit.')
   if (s === 'key') return r ? { text: 'The jackdaw has had the key. Nest by the path to the bridge, about head height.' } : q('Nest by the path to the bridge, about head height. It will still be there in the morning.')
   if (s === 'tin') return !r ? q('A very small key. I don\'t own anything with a lock that small.') : T_().tin ? { text: `Something is knocking behind the plaster in the ${room(T_().tin as RoomId).name.toLowerCase()}. I would like to know what.` } : { text: 'I would like one more room. Something is knocking behind the plaster.' }
-  if (s === 'osric') return r ? { text: 'Something in silver with a moonstone, for the end of the pier.' } : q('Most of the book is about clasps. I have got as far as the clasps.')
+  if (s === 'osric') return r ? { text: 'Something in silver with a moonstone, for the end of the pier. Osric is out there from about eight, once it is dark.' } : q('Most of the book is about clasps. I have got as far as the clasps.')
   if (s === 'jade') return r ? { text: 'The green stone is inside the hill. I would like to *hear* it.' } : q(lit(c) ? 'The ninth lantern ought to be lit by now.' : 'Osric says to look at the pier tomorrow, after dark. The ninth one along.')
   if (s === 'ring') return { text: 'A ring in jade, for nobody. I might ask Nettle about that.' }
   if (s === 'white') return r ? { text: 'White lavender. It doesn\'t grow here. I have a garden.' } : q('That is two of them done. There is one page left, and the whole village has signed it.')
@@ -224,7 +225,7 @@ export function anselTick(c: Ctx, dt: number) {
   const on = lit(c); if (on) tell('lit'); if (on !== lamp) { lamp = on; ninthLantern(on) }
 }
 export function setupAnsel(c: Ctx) {
-  registry.registerWish(() => wish(c))
+  registry.registerWish(() => wish(c) ?? afterWish())
   setupEvening(c, () => { if (T_().eve === undefined) T_().eve = day(c); did('evening'); done(c, 'evening') }, eveningLights)
   onPhrase(p => sung(c, new THREE.Vector3(p.x, p.y, p.z)))
   use.onKettle(() => whistle(c))

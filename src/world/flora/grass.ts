@@ -88,7 +88,7 @@ vec3 gN; vec3 bladePos(){
   float dr = abs(sin(xz.x*.043+sin(xz.y*.031)*2.1)*cos(xz.y*.052+sin(xz.x*.027)*1.7)), fl = smoothstep(55.,95.,dist)*step(aRnd.y,.34)*(1.-smoothstep(.1,.24,dr))*(1.-m.a)*(1.-m.b);
   vG = mix(vG, aRnd.z<.4 ? vec3(.62,.6,.55) : aRnd.z<.75 ? vec3(.36,.27,.62) : vec3(.68,.5,.1), fl*t*.85);
   vG = mix(vG, vG*vec3(1.6,1.42,1.5)+vec3(.05,.055,.03), smoothstep(.06,.4,max(length(tr.xy),tr.z*.8))*(.25+.75*t));   // flattened blades show their paler backs
-  { vec3 even = gc*mix(vec3(.8,.84,.8), vec3(.98,1.02,.94), t)*mix(.94,1.06,ch); vG = mix(vG, even, uNight*mix(.78,.88,hush)); }
+  { vec3 even = gc*mix(vec3(.8,.84,.8), vec3(.98,1.02,.94), t); vG = mix(vG, even, uNight*mix(.88,.94,hush)); }
   vG *= 1. + gust*t*.95*(1.-m.a)*(1.-.6*uNight);                                              // gusts silver the meadow as they roll over
   vB = vec4(t, mix(max(mix(.35,1.,t),max(foot*.72,uSward*.86)),1.,far*.8), mix(.95,.35,far), side); vGn = gn; return p; }`
 export function createGrass(ctx: Ctx, scene: THREE.Scene) {
@@ -111,7 +111,7 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', 'vec3 bp = bladePos(); vec3 objectNormal = gN;').replace('#include <begin_vertex>', 'vec3 transformed = bp;')
         .replace('#include <shadowmap_vertex>', '#if defined( USE_SHADOWMAP )\nworldPosition.xyz += uSunDir*.12;\n#endif\n#include <shadowmap_vertex>')
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vG; varying vec4 vB; varying vec3 vGn; uniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = .3, gRamp = .3; vec3 gGlow = vec3(.95,.95,.5);\n${IGN}`)
-        .replace('#include <map_fragment>', 'vec3 gg = mix(vec3(dot(vG,vec3(.3,.59,.11))), vG, 1.05)*mix(vec3(.85,.88,.92), vec3(.98,.93,.85), vB.x); float calm = 1.-.8*uNight; gg = mix(gg, vec3(dot(gg,vec3(.3,.59,.11)))*vec3(1.04,.96,1.16), .24*uNight); diffuseColor.rgb = gg*(1.+calm*(.3*smoothstep(.75,1.,abs(vB.w))-.22*smoothstep(.3,0.,abs(vB.w)))*smoothstep(.4,.95,vB.z)); gAo = mix(mix(.5,1.,vB.y), .86, .75*uNight); gFill = 1.1; gThin = mix(vB.x*vB.z*.8, .4, .7*uNight); diffuseColor.rgb *= 1.+calm*.13*sign(vB.w)*smoothstep(.0,.12,abs(vB.w))*smoothstep(.4,.95,vB.z);')
+        .replace('#include <map_fragment>', 'vec3 gg = mix(vec3(dot(vG,vec3(.3,.59,.11))), vG, 1.05)*mix(vec3(.85,.88,.92), vec3(.98,.93,.85), vB.x); float calm = 1.-.95*uNight; gg *= mix(vec3(1.), vec3(1.3,1.12,.52), uNight); diffuseColor.rgb = gg*(1.+calm*(.3*smoothstep(.75,1.,abs(vB.w))-.22*smoothstep(.3,0.,abs(vB.w)))*smoothstep(.4,.95,vB.z)); gAo = mix(mix(.5,1.,vB.y), .86, .75*uNight); gFill = 1.1; gThin = mix(vB.x*vB.z*.8, .4, .7*uNight); diffuseColor.rgb *= 1.+calm*.13*sign(vB.w)*smoothstep(.0,.12,abs(vB.w))*smoothstep(.4,.95,vB.z);')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_lambert_pars_fragment>', LIGHT_GLSL)
     }
     mat.customProgramCacheKey = () => 'flora-grass'
