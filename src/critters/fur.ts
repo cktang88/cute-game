@@ -88,9 +88,9 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
         vec3 fine = vec3(texture(uStrand, vP * uDens * .42).ba, .5) - .5;
         vec4 st = texture(uStrand, vP * uDens + (clump * 1.9 + fine * .8) * vH * (.55 + 1.2 * uWet), -.7);
         // locks: hairs lean into tapering tufts a couple of centimetres across, which is what still reads from ten metres away
-        vec3 lp = vP * uDens * .23 + clump * .16; lp -= vCb * dot(lp, vCb) * .52; float lock = texture(uStrand, lp + .13).r, lockL = smoothstep(.0, .7, lock); lockL = mix(lockL, .75, step(vLen, .012));
+        vec3 lp = vP * uDens * .23 + clump * .16; lp -= vCb * dot(lp, vCb) * mix(.52, .1, vMask.a); float lock = texture(uStrand, lp + .13).r, lockL = smoothstep(.0, .7, lock); lockL = mix(lockL, .75, step(vLen, .012));
         // and big soft tufts over those. Far off, single hairs blur into one felt surface, so the locks and tufts take over the outline and the shading
-        vec3 tq = vP * uDens * .105 + clump * .1; tq -= vCb * dot(tq, vCb) * .35; float tuft = smoothstep(.08, .7, texture(uStrand, tq + .31).r), far = smoothstep(.35, 1.5, length(fwidth(vP)) * uDens * 14.) * smoothstep(.012, .024, vLen);
+        vec3 tq = vP * uDens * .105 + clump * .1; tq -= vCb * dot(tq, vCb) * mix(.35, .05, vMask.a); float tuft = smoothstep(.08, .7, texture(uStrand, tq + .31).r), far = smoothstep(.35, 1.5, length(fwidth(vP)) * uDens * 14.) * smoothstep(.012, .024, vLen);
         float cut = (.56 + .5 * lockL) * mix(1., .72 + .34 * tuft, smoothstep(.014, .03, vLen)); cut = mix(cut, .3 + .5 * lockL + .3 * tuft, far * .8);
         float hh = vH / ((.62 + .38 * st.g) * cut);
         #ifdef SHELLS
@@ -125,6 +125,6 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
           outgoingLight += (diffuseColor.rgb * .95 + .09) * rim * k * (amb * 1.5 + key * back * .2); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur7-' + shells
+  m.customProgramCacheKey = () => 'critter-fur8-' + shells
   return m
 }

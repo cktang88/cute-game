@@ -71,8 +71,8 @@ export function getBody(sp: Species): Body {
   const mask = new THREE.DataTexture(px, W, H); mask.minFilter = mask.magFilter = THREE.LinearFilter; mask.wrapS = THREE.RepeatWrapping; mask.needsUpdate = true
   const eyes = [1, -1].map(s => {
     const e = d.eye, dir: P3 = [s * Math.sin(e.az) * Math.cos(e.el), Math.sin(e.el), Math.cos(e.az) * Math.cos(e.el)], h = f.out(d.hc, dir)!
-    const n = new THREE.Vector3(...h.n); n.lerp(new THREE.Vector3(s * 0.12, 0.02, 1), e.face ?? 0.35).normalize()
-    return { p: new THREE.Vector3(...h.p).addScaledVector(n, -(e.sink ?? 0.016)), n, r: e.r }
+    const n = new THREE.Vector3(...h.n); n.lerp(new THREE.Vector3(s * 0.12, 0.02, 1), e.face ?? 0.45).normalize()
+    return { p: new THREE.Vector3(...h.p).addScaledVector(n, -(e.sink ?? e.r * 0.2)), n, r: e.r }
   })
   const nh = f.ray([0, d.nose.y, 0.8], [0, 0, -1])!
   const b: Body = { def: d, field: f, torso: new Field(d.parts.filter(p => p.tag === 'hips' || p.tag === 'chest')), near, far, furNear: wrapFur(near), furFar: wrapFur(far), mask, eyes, nose: nh.p }

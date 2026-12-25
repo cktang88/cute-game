@@ -9,6 +9,22 @@ Images live in `.refs/` and are never committed. Learned from, not copied.
 - Shell fur, Lengyel, Praun, Finkelstein, Hoppe: https://www.hhoppe.com/fur.pdf
 - First hands-on with CRITTERZ (choppy movement, no choice of hero): https://www.axios.com/2026/12/22/openai-critterz-video-game-code
 
+- Wildlife photographs, most-liked observations on iNaturalist (red panda, harvest mouse, red squirrel, little owl, rabbit, badger cubs)
+- Eye size alone raises cuteness, in every expression: https://frontiersin.org/articles/10.3389/fpsyg.2021.674456/pdf
+- Head to body ratio raises cuteness, most of all in silhouette, though the face counts for more: https://pmc.ncbi.nlm.nih.gov/articles/PMC10813407/
+
+## Faces: small things that decide sweet or spooky
+The studies say big eyes, high forehead, small nose and mouth. They do not say how it goes wrong. From measuring photographs against our first attempt:
+- One eye is 10 to 18 percent of the head's width. Past that, and set wide, it stares.
+- Coloured or pale fur runs right up to a thin lash line. A dark ring reads as a socket, and as a skull from ten metres.
+- Eyes and nose make one small tight triangle, low on the face, with a lot of forehead above.
+- Eyes sit in the fur, not on it. Hair overlaps the edge a little; it never cuts into the pupil.
+- Wide pupils are friendly. A small pupil in a bright iris is a predator looking at you.
+- Pale brow marks sit over the inner half of the eye and lean up toward the middle. Anything that runs down toward the nose is a frown.
+- Resting upper lids stay nearly open. A smile lifts the lower lid in an arch; curved the other way it is an eye bag.
+- The muzzle is a shape, two puffs and a chin, before any line is drawn on it.
+- No neck. Big head low on a short pear, round belly, small feet.
+
 ## What we build to
 1. Big head, high forehead, eyes at or below the middle of the face, small nose and mouth close together.
 2. Fur is long, fine and clumped. The outline is never a clean curve, at any distance.

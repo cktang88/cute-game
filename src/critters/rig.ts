@@ -48,8 +48,10 @@ const sm = (a: number, b: number, v: number) => { const t = cl((v - a) / (b - a)
 const T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), T3 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), HNL = new THREE.Vector3(), HNR = new THREE.Vector3(), W1 = new THREE.Vector3(), FT = new THREE.Vector3()
 const MOODS = {
   //        lidTop lidBot tilt pupil curve open ear headR
-  neutral: [0.13, 0.03, 0.04, 0.46, 0.65, 0, 0, 0], happy: [0.14, 0.62, 0, 0.56, 1.2, 0.32, -0.08, 0], surprised: [0, 0, 0, 0.38, -0.1, 0.45, -0.3, 0], sad: [0.2, 0.05, 0.55, 0.58, -0.9, 0, 0.55, 0.08], sleepy: [0.52, 0.05, 0.1, 0.5, 0.3, 0, 0.35, 0.1], smug: [0.36, 0.22, -0.12, 0.44, 1.0, 0, 0.05, -0.1],
+  neutral: [0.05, 0.05, 0.1, 0.54, 0.8, 0, 0, 0], happy: [0.03, 0.78, 0.06, 0.62, 1.2, 0.32, -0.08, 0], surprised: [0, 0, 0.1, 0.5, -0.1, 0.45, -0.3, 0], sad: [0.2, 0.12, 0.6, 0.68, -0.9, 0, 0.55, 0.08], sleepy: [0.48, 0.05, 0.22, 0.62, 0.3, 0, 0.35, 0.1], smug: [0.2, 0.36, 0.06, 0.56, 1.0, 0, 0.05, -0.1],
 } as const
+/** A head this big on a body this short is what makes them read as young at any distance. */
+const HEAD = 1.17, SIZE = 0.93
 let serial = 0
 const lens = new THREE.MeshStandardMaterial({ color: '#dcecf2', roughness: 0.03, transparent: true, opacity: 0.13, depthWrite: false })
 interface Limb { a: THREE.Vector3; d1: THREE.Vector3; d2: THREE.Vector3; l1: number; l2: number; pole: THREE.Vector3 }
@@ -86,7 +88,7 @@ export function createRig(look: CritterLook): CritterRigX {
      fa.uLip.value.copy(fu.uBase.value).multiplyScalar(0.1).lerp(new THREE.Color('#2a1212'), 0.6)
     const limb = (a: readonly number[], m: readonly number[], e: readonly number[], pole: THREE.Vector3, o: readonly number[]): Limb => { const A = v3(a), Mi = v3(m), E = v3(e); return { a: A.clone().sub(v3(o)), l1: A.distanceTo(Mi), l2: Mi.distanceTo(E), d1: Mi.clone().sub(A).normalize(), d2: E.clone().sub(Mi).normalize(), pole } }
     limbs = { aL: limb(R.armL, R.foreL, R.handL, new THREE.Vector3(0.75, -0.6, -0.35), R.chest), aR: limb(R.armR, R.foreR, R.handR, new THREE.Vector3(-0.75, -0.6, -0.35), R.chest), lL: limb(R.legL, R.shinL, R.footL, new THREE.Vector3(0.25, 0, 1), R.hips), lR: limb(R.legR, R.shinR, R.footR, new THREE.Vector3(-0.25, 0, 1), R.hips) }
-    restH = v3(R.handL); restF = v3(R.footL); api.height = d.top * L.size; body.scale.setScalar(L.size)
+    restH = v3(R.handL); restF = v3(R.footL); api.height = d.top * L.size; body.scale.setScalar(L.size * SIZE)
   }
   const solve = (l: Limb, from: THREE.Vector3, to: THREE.Vector3, up: THREE.Bone, lo: THREE.Bone, end: THREE.Bone, stretch: number) => {
     T1.subVectors(to, from); let d = T1.length() || 1e-4; T1.divideScalar(d)
@@ -155,10 +157,10 @@ export function createRig(look: CritterLook): CritterRigX {
       fa.uGaze.value.set(sp.gx.to(cl((ex - HY) * 1.5, -1, 1), dt), sp.gy.to(cl(-(ey - HP) * 1.5, -0.8, 0.8), dt))
       if ((blinkIn -= dt) < 0) { blinkT = 0; blinkIn = rnd() < 0.18 ? 0.22 : 1.8 + rnd() * 4.2 } if (blinkT >= 0) { blinkT += dt; if (blinkT > 0.17) blinkT = -1 }
       const bl = blinkT >= 0 ? sm(0, 0.055, blinkT) * (1 - sm(0.09, 0.17, blinkT)) : 0; shut = Math.max(sl, sh, api.awake ? 0 : bl)
-      const squint = g('lid'); fa.uLids.value.set(Math.min(1, Math.max(sp.lid.to(lerp(Md[0], 0.35, squint), dt), shut * 1.02)), cl(sp.lidB.to(lerp(Md[1], 0.75, squint), dt), 0, 1) * (1 - shut) + shut * 0.05, sp.tilt.to(Md[2], dt))
+      const squint = g('lid'); fa.uLids.value.set(Math.min(1, Math.max(sp.lid.to(lerp(Md[0], 0.06, squint), dt), shut * 1.02)), cl(sp.lidB.to(lerp(Md[1], 0.75, squint), dt), 0, 1) * (1 - shut) + shut * 0.05, sp.tilt.to(Md[2], dt))
       fa.uPupil.value = sp.pupil.to(Md[3] + (look3 ? 0.05 : 0), dt)
       const yap = talking ? Math.max(0, Math.sin(t * 19) * 0.5 + Math.sin(t * 11.3 + seed) * 0.5) * 0.75 + 0.08 : 0
-      fa.uMouth.value.set(sp.curve.to(Md[4] + g('smile') + (r1 > 0.5 ? 0.5 : 0), dt), cl(sp.open.to(Math.max(Md[5], yap, g('open'), r1 * 0.35, gl * 0.4), dt) * (1 - sl), 0, 1), sp.wide.to(1 + (talking ? Math.sin(t * 7.3) * 0.08 : 0), dt), mood === 'smug' ? 1 : 0)
+      fa.uMouth.value.set(sp.curve.to(Md[4] + g('smile') + (r1 > 0.5 ? 0.5 : 0), dt), cl(sp.open.to(Math.max(Md[5], yap, g('open'), r1 * 0.35, gl * 0.4), dt) * (1 - sl), 0, 1), sp.wide.to((mood === 'sad' ? 0.62 : 1) + (talking ? Math.sin(t * 7.3) * 0.08 : 0), dt), mood === 'smug' ? 1 : 0)
       if (sniff > 0) sniff -= dt
       // ---- body
       breath += dt * lerp(lerp(1.7, 5, walk), 1.05, sl); const br = Math.sin(breath)
@@ -174,12 +176,12 @@ export function createRig(look: CritterLook): CritterRigX {
       const sway = stS.to(idle && st < 0.05 ? weight : 0, dt); hips.position.set(w1 * Math.sin(ph) * -0.018 + sway * 0.022, y - Math.abs(sway) * 0.004, z); hips.rotation.set(pitch * 0.62, w1 * Math.cos(ph) * 0.13 + Math.sin(shTw - 1.4) * sh * 0.3 - g('twist') * 0.3, roll - sway * 0.045)
       const R = b.def.rest; chest.position.set(0, R.chest[1] - R.hips[1], 0); chest.rotation.set(pitch * 0.38 + r1 * gather * 0.16, -w1 * Math.cos(ph) * 0.2 + Math.sin(shTw) * sh * 0.34 + g('twist'), -roll * 0.35 + sway * 0.06)
       const puff = 1 + br * 0.011 * (1 - walk * 0.6) + sl * br * 0.012; chest.scale.set(puff, 1, puff * 1.004)
-      head.position.set(0, R.head[1] - R.chest[1], R.head[2]); head.scale.set(1 / puff, 1, 1 / puff)
+      head.position.set(0, R.head[1] - R.chest[1] - 0.042, R.head[2] + 0.008); head.scale.set(HEAD / puff, HEAD, HEAD / puff)
       const sn = sniff > 0 ? Math.sin(t * 34) * 0.022 : 0, nod = talking ? Math.sin(t * 5.1) * 0.035 + Math.sin(t * 8.7) * 0.02 : 0
       head.rotation.set(HP + g('headP') - pitch * lerp(0.9, 0.8, sl) - r1 * gather * 0.1 + w1 * Math.sin(ph * 2 + 0.9) * 0.03 + sn + nod - air * cl(api.vy * 0.03, -0.25, 0.2) + sl * 0.12, HY + w1 * Math.cos(ph) * 0.06 + Math.sin(shTw + 1.2) * sh * 0.55, HR + g('headR') - roll * 0.5 - w1 * Math.sin(ph - 0.6) * 0.035 + Math.sin(shTw + 1.2) * sh * 0.16)
       hips.updateMatrix(); chest.updateMatrix(); M1.multiplyMatrices(hips.matrix, chest.matrix); M2.copy(M1).invert()
       // squash and stretch, keeping volume
-      const sq = cl(sp.squash.to(air * cl(Math.abs(api.vy) * 0.012, 0, 0.09) + (low ? -0.1 : 0), dt) + g('squash') + r1 * Math.cos(ph * 2) * 0.012, -0.34, 0.28); body.scale.set(L.size / Math.sqrt(1 + sq), L.size * (1 + sq), L.size / Math.sqrt(1 + sq))
+      const sq = cl(sp.squash.to(air * cl(Math.abs(api.vy) * 0.012, 0, 0.09) + (low ? -0.1 : 0), dt) + g('squash') + r1 * Math.cos(ph * 2) * 0.012, -0.34, 0.28); body.scale.set(L.size * SIZE * 1.05 / Math.sqrt(1 + sq), L.size * SIZE * (1 + sq), L.size * SIZE * 1.05 / Math.sqrt(1 + sq))
       body.position.y = sw * -0.02
       // ---- feet
       for (const side of [1, -1] as const) {
