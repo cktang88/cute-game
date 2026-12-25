@@ -48,3 +48,4 @@ Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). The
 **Still open, worst first (round 7):** page bodies are plain below the header (intentions, settings, half-empty shelves); some items read poorly (poem, button); bottom rows fade through their captions. The judge's advice: draw the portraits by hand in the title mascot's style.
 
 **Not checked:** a real gamepad, a real phone, and anybody listening to the sound (levels, spectra and tuning are measured only; not compared with reference recordings).
+- First-time hints (`Hud.hints`): each goes for good once the thing is done, showing or not, or after three ten-second showings; kept in `mosswick-hints`, cleared by New game. Held by uitest.

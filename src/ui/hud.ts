@@ -22,7 +22,7 @@ export class Hud {
   top = el('div', 'hud-top'); bar = el('nav', 'menubar'); prompt = el('button', 'prompt'); ticker = el('div', 'ticker'); toasts = el('div', 'toasts'); hint = el('div', 'hint'); stage = el('div', 'stage')
   private sky!: HTMLElement; private orb!: SVGGElement; private when!: HTMLElement; private roll: HTMLElement; private wallet: HTMLElement
   private lastPart = ''; private quiet = 0; private shown = 0; private target = 0; private px = 0; private py = 0; private label = ''; private rows = new Map<string, { e: HTMLElement; n: number; t: number }>()
-  private flip = false; private wide = 150; private banners: [string, string?][] = []; private bannerT = 0; private bannerAge = 0; private bannerEl: HTMLElement | null = null; private hintI = -1; private seedHint = false; private hintT = 3; private used = new Set<string>()
+  private flip = false; private wide = 150; private banners: [string, string?][] = []; private bannerT = 0; private bannerAge = 0; private bannerEl: HTMLElement | null = null; private hintOn = ''; private known = false; private hintT = 3; private used = new Set<string>()
   constructor(private ctx: Ctx, root: HTMLElement) {
     this.sky = el('div', 'dial', `<svg viewBox="0 0 76 44"><rect class="s" width="76" height="44"/><path d="M8 40A31 31 0 0 1 68 40" fill="none" stroke="currentColor" stroke-width="1.200" stroke-dasharray="1 4" stroke-linecap="round"/><g class="orb"><circle r="6.500"/><circle class="bite" cx="3.400" cy="-2" r="5.600"/></g><path class="h1x" d="M0 37Q18 28 38 36T76 33V44H0z"/></svg>`)
     this.orb = this.sky.querySelector('.orb')!; this.when = el('div', 'when'); this.roll = el('span', 'roll num'); this.wallet = el('div', 'wallet', uiIcon('petal')); this.wallet.append(this.roll); this.wallet.title = 'Petals'
@@ -70,21 +70,21 @@ export class Hud {
     const s = Math.round(this.shown).toLocaleString('en'), old = this.roll.dataset.v; if (s === old) return; this.roll.dataset.v = s; this.roll.textContent = s
   }
   /** Teaches by watching: each hint waits until it is relevant and leaves once you have done the thing. */
+  /** First-time hints. Each goes for good once the thing is done, whether or not it was showing, or after it has been shown three times. */
   private hints(dt: number) {
-    if (!settings.hints || this.ctx.input.locked) { this.hint.classList.remove('on'); return }
-    const c = this.ctx, I = c.input, list: [string, string, () => boolean][] = touch ? [['move', 'Drag on the left to walk, on the right to look', () => c.player.velocity.length() > 1]] : [
-      ['move', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, mouse to look around', () => Math.abs(I.move.x) + Math.abs(I.move.y) > 0],
-      ['run', 'Hold <kbd>Shift</kbd> to run', () => I.down('run')], ['jump', '<kbd>Space</kbd> to jump. Hold it on the way down and see', () => I.down('jump')],
-      ['bag', '<kbd>I</kbd> opens your bag', () => this.used.has('bag')], ['journal', '<kbd>J</kbd> opens your journal', () => this.used.has('journal')]]
-    if (this.hintI < 0) { this.hintI = 0; try { this.used = new Set(JSON.parse(localStorage.getItem('mosswick-hints') ?? '[]')) } catch { /* ignore */ } }
-    const lab = interaction.label ?? '', kinds = c.inventory.all().filter(i => c.items.get(i.id).growsInto).length
-    if (!this.used.has('seed') && kinds > 1 && lab.startsWith('Plant ')) { if (I.pressed('secondary')) { this.markUsed('seed'); this.hint.classList.remove('on') } else { const t = touch ? 'The <b>+</b> button chooses another seed' : `<kbd>${padActive() ? 'Y' : 'F'}</kbd> to choose another seed`; if (this.hint.innerHTML !== t) this.hint.innerHTML = t; this.hint.classList.add('on'); this.seedHint = true } return }
-    if (this.seedHint) { this.seedHint = false; this.hint.classList.remove('on') }
-    while (this.hintI < list.length && this.used.has(list[this.hintI][0])) this.hintI++
-    const h = list[this.hintI]; if (!h) { this.hint.classList.remove('on'); return }
-    if (h[2]()) { this.markUsed(h[0]); this.hint.classList.remove('on'); this.hintT = h[0] === 'jump' ? 25 : 7; return }
-    if (h[0] === 'bag' && !c.inventory.all().length) return
-    if ((this.hintT -= dt) < 0 && !this.hint.classList.contains('on')) { this.hint.innerHTML = h[1]; this.hint.classList.add('on') }
+    const c = this.ctx, I = c.input, off = () => this.hint.classList.remove('on'), pad = padActive(), K = (k: string, p: string) => `<kbd>${pad ? p : k}</kbd>`
+    if (!this.known) { this.known = true; try { this.used = new Set(JSON.parse(localStorage.getItem('mosswick-hints') ?? '[]')) } catch { /* ignore */ } }
+    const open = c.ui.openPanel; if (open === 'bag' || open === 'journal') this.markUsed(open)
+    if (!settings.hints || I.locked) { off(); return }
+    const list: [id: string, text: string, done: boolean, ready?: boolean][] = [
+      ['move', touch ? 'Drag on the left to walk, on the right to look' : pad ? 'Left stick to walk, right stick to look around' : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, mouse to look around', Math.abs(I.move.x) + Math.abs(I.move.y) > 0 || c.player.velocity.length() > 1],
+      ...(touch ? [] : [['run', `Hold ${K('Shift', 'RB')} to run`, I.down('run')], ['jump', `${K('Space', 'A')} to jump. Hold it on the way down and see`, I.down('jump')],
+        ['bag', `${K('I', 'Down')} opens your bag`, false, c.inventory.all().length > 0], ['journal', `${K('J', 'Up')} opens your journal`, false]] as [string, string, boolean, boolean?][])]
+    for (const h of list) if (h[2]) this.markUsed(h[0])
+    this.hintT -= dt
+    if (this.hintOn) { const h = list.find(x => x[0] === this.hintOn); if (!h || this.used.has(h[0]) || this.hintT < 0) { this.hintT = !h || this.used.has(h[0]) ? h?.[0] === 'jump' ? 25 : 7 : 40; this.hintOn = ''; off() } else { if (this.hint.innerHTML !== h[1]) this.hint.innerHTML = h[1]; this.hint.classList.add('on') } return }
+    if (this.hintT > 0) return; const h = list.find(x => !this.used.has(x[0]) && !this.used.has(x[0] + 3) && x[3] !== false); if (!h) return
+    const n = [1, 2, 3].find(k => !this.used.has(h[0] + k)); this.markUsed(h[0] + n); this.hintOn = h[0]; this.hintT = 10
   }
   private inWay: DOMRect[] = []; private look = 0
   /** Notices never lie over the prompt: it steps above or below whichever is in the way. */
