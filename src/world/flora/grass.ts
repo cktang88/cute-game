@@ -53,8 +53,8 @@ vec3 gN; vec3 bladePos(){
   float ang = aRnd.x*6.283; vec2 lean = normalize(vec2(cos(ang),sin(ang))*.7 + vec2(cos(ca),sin(ca)));
   vec2 wind = windAt(vec3(xz.x,0.,xz.y)); float gust = length(wind);
   // Wind, habit and footsteps add up to one lean, then the blade bends once, as an arc of constant length.
-  vec4 tr = trampleAt(xz); vec2 bow = lean*mix(.3,1.05,aRnd.w)*(1.-.7*tr.z) + wind*2.1*(1.-.8*tr.z) + tr.xy*2.3;
-  h *= 1.-.3*tr.z-.35*tr.w; vec3 arc = arcBend(bow, t*h, h);
+  vec4 tr = trampleAt(xz); vec2 bow = lean*mix(.3,1.05,aRnd.w)*(1.-.7*tr.z) + wind*2.1*(1.-.8*tr.z) + tr.xy*2.7;
+  h *= 1.-.45*smoothstep(.1,.6,tr.z)-.35*tr.w; vec3 arc = arcBend(bow, t*h, h);
   vec3 view = normalize(vec3(uEye.x-xz.x,0.,uEye.z-xz.y)+1e-4); vec2 face = normalize(mix(vec2(-lean.y,lean.x), vec2(view.z,-view.x)*sign(dot(vec2(-lean.y,lean.x),vec2(view.z,-view.x))+1e-4), .55));
   vec3 p = vec3(xz.x,y-.02,xz.y); p += arc; p.xz += face*side*w*.5;
   // Rounded normals, tipped back toward the ground's so the field shades as one soft surface.
@@ -70,7 +70,7 @@ vec3 gN; vec3 bladePos(){
   vG *= mix(vec3(1.), hue, (.45+.55*t)*(1.-.75*m.a)*mix(1.,.8,far));
   float dr = abs(sin(xz.x*.043+sin(xz.y*.031)*2.1)*cos(xz.y*.052+sin(xz.x*.027)*1.7)), fl = smoothstep(55.,95.,dist)*step(aRnd.y,.34)*(1.-smoothstep(.1,.24,dr))*(1.-m.a)*(1.-m.b);
   vG = mix(vG, aRnd.z<.4 ? vec3(.62,.6,.55) : aRnd.z<.75 ? vec3(.36,.27,.62) : vec3(.68,.5,.1), fl*t*.85);
-  vG = mix(vG, vG*vec3(1.6,1.42,1.65)+vec3(.05,.06,.035), smoothstep(.12,.6,length(tr.xy))*(.25+.75*t));   // flattened blades show their paler backs
+  vG = mix(vG, vG*vec3(1.6,1.42,1.5)+vec3(.05,.055,.03), smoothstep(.06,.4,max(length(tr.xy),tr.z*.8))*(.25+.75*t));   // flattened blades show their paler backs
   vG *= 1. + gust*t*.95*(1.-m.a);                                              // gusts silver the meadow as they roll over
   vB = vec4(t, mix(mix(.35,1.,t),1.,far*.8), mix(.95,.35,far), side); vGn = gn; return p; }`
 export function createGrass(ctx: Ctx, scene: THREE.Scene) {
