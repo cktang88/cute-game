@@ -32,7 +32,7 @@ float giFar(highp sampler3D t, vec3 wp){ vec2 uv = wp.xz / ${WORLD_SIZE}. + .5; 
 `
 const C = THREE.ShaderChunk as Record<string, string>
 C.lightprobes_pars_fragment = C.lightprobes_pars_fragment
-  .replace('bool isInsideLightProbeGrid(', DECODE + `float farShade(highp sampler3D t, vec3 res, vec3 wp, float vd){ if (res.y > 0.) return 1.; return mix(1., giFar(t, wp), smoothstep(uAtmos[6].x, uAtmos[6].y, vd)); }\nbool isInsideLightProbeGrid(`)
+  .replace('bool isInsideLightProbeGrid(', DECODE + `float farShade(highp sampler3D t, vec3 res, vec3 wp, float vd){ if (res.y > 0.) return 1.; return mix(1., max(giFar(t, wp), .62 * uAtmos[6].w), smoothstep(uAtmos[6].x, uAtmos[6].y, vd)); }\nbool isInsideLightProbeGrid(`)
   .replace(/(bool isInsideLightProbeGrid\([^{]*\{)/, '$1\n\tif (probesResolution.y < 0.) return true;')
   .replace(/(vec3 getLightProbeGridIrradiance\([^{]*\{)/, '$1\n\tif (probesResolution.y < 0.) return giEval(probesSH, worldPos, worldNormal);')
 

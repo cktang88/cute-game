@@ -40,6 +40,8 @@ void main(){ vec3 c = max(textureLod(uC, vUv, 0.).rgb, 0.); if (any(isnan(c))) c
   { float hiC = max(t.r, t.g), y = smoothstep(.25, .75, (min(t.r, t.g) - t.b) / max(hiC, .02)) * smoothstep(-.02, .10, (t.g - t.r) / max(t.g, .02)) * uWorld * (1. - smoothstep(.45, .85, l) * .6); t = mix(t, t * vec3(.80, .90, 1.) + vec3(0., .008, .055) * smoothstep(0., .3, l), y * .38); } // lime toward olive and sea green
   { float gn = smoothstep(.03, .22, (t.g - max(t.r, t.b)) / max(t.g, .02)) * uWorld * (1. - uNight), gl = dot(t, vec3(.2126, .7152, .0722)), dk = 1. - smoothstep(.05, .32, gl); // plants step back so that the animal, the flowers and the lamps carry the colour
     t = mix(t, mix(vec3(gl), t, .87 - .05 * dk) * mix(vec3(1.), vec3(.90, .92, 1.03), dk), gn); }
+  if (uNight > .01) { float mx = max(t.r, max(t.g, t.b)), tq = smoothstep(.08, .45, (min(t.g, t.b) - t.r) / max(mx, .02)) * smoothstep(-.35, .05, (t.g - t.b) / max(mx, .02)), cw = smoothstep(.34, .8, l) * smoothstep(.03, -.06, t.r - t.b) * (1. - smoothstep(.93, 1., l)); // moonlit leaves stay blue, and white flowers do not shine by themselves
+    t = mix(t, mix(vec3(l), t, .80) * vec3(.86, .86, 1.10), tq * uNight * uWorld); t *= 1. - .48 * cw * uNight * uWorld; }
   // split tone: cool violet shade, light keeps the colour of its hour
   vec3 sh = mix(vec3(.96, .985, 1.09), vec3(1.02, .95, 1.10), uGold), hi = mix(vec3(1.02, 1.005, .97), vec3(1.05, 1.0, .92), uGold); sh = mix(sh, vec3(.90, .98, 1.14), uNight); hi = mix(hi, vec3(.98, 1.0, 1.03), uNight);
   t *= mix(vec3(1.), mix(sh, hi, smoothstep(.08, .62, l)), mix(.35, 1., uWorld)); t += vec3(.004, .005, .012) * (1. - l) * uWorld;

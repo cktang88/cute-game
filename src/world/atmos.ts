@@ -39,7 +39,9 @@ void airAlong(vec3 cam, vec3 wp, out vec3 T, out vec3 I){
   I = mix(uAtmos[2].rgb, uAtmos[3].rgb, clamp(v.y * 2.2, 0., 1.));
   I = mix(I, uAtmos[1].rgb, clamp(uAtmos[1].w * (pow(s, 5.) * .75 + pow(s, 28.) * .5), 0., .92));
 }
-vec3 applyAir(vec3 c, vec3 cam, vec3 wp){ if (uAtmos[4].z < .5) return c; vec3 T, I; airAlong(cam, wp, T, I); return c * T + I * (1. - T); }
+vec3 applyAir(vec3 c, vec3 cam, vec3 wp){ if (uAtmos[4].z < .5) return c; vec3 T, I; airAlong(cam, wp, T, I);
+  float vd = distance(cam, wp), dk = uAtmos[6].w * smoothstep(14., 75., vd) * (1. - smoothstep(.16, .5, dot(c, vec3(.2126, .7152, .0722)))); c *= 1. + dk * vec3(1.25, .82, .18); // by day far shade opens up; one gain for light and dark alike, so the crowns keep their form
+  return c * T + I * (1. - T); }
 #endif
 `
 
@@ -90,7 +92,7 @@ if (uAtmos[6].z > .001) { vec3 stA = max(diffuseColor.rgb, vec3(.004)); float st
 	stT /= max(dot(stT * stA, vec3(.2126, .7152, .0722)) / stL, .01); reflectedLight.indirectDiffuse *= mix(vec3(1.), stT, uAtmos[6].z); }
 // painters' shade: what the sun does not reach drops most of a stop and cools, so sunlit patches read as pools. The player keeps their light.
 if (uAtmos[6].w > .001) { vec3 psP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz; float psA = max(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)), .004), psS = dot(reflectedLight.directDiffuse, vec3(.2126, .7152, .0722)) / psA * PI;
-	float psK = uAtmos[6].w * (1. - smoothstep(.15, 2.2, psS)) * mix(.25, 1., smoothstep(.9, 2.2, distance(psP, uAtmos[7].xyz))); float psU = smoothstep(-.1, .75, (vec4(geometryNormal, 0.) * viewMatrix).y);
+	float psK = uAtmos[6].w * (1. - smoothstep(.15, 2.2, psS)) * mix(.25, 1., smoothstep(.9, 2.2, distance(psP, uAtmos[7].xyz))); psK *= 1. - .65 * smoothstep(22., 80., distance(psP, cameraPosition)); float psU = smoothstep(-.1, .75, (vec4(geometryNormal, 0.) * viewMatrix).y);
 	reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(1.08, .95, .80), vec3(.50, .59, .73), psU), psK); } // what stands upright catches warm light thrown back by the ground
 // lamplight: warm pools on the ground, on walls and on fur, from the lamps nearest the player
 if (uAtmos[9].z > .5) { vec3 lmP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz, lmN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float lmE = 0., lmR = 0.; vec3 lmV = normalize(cameraPosition - lmP); float lmF = pow(1. - clamp(dot(lmN, lmV), 0., 1.), 3.5); int lmC = int(uAtmos[9].z);
