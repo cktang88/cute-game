@@ -62,7 +62,7 @@ const col = (h: string) => new THREE.Color(h), C = { sunLow: col('#ff9a4e'), sun
 /** Everything that follows the clock. */
 export function clockLight(h: number, time: number) {
   const day = sm(5.3, 7.2, h) * (1 - sm(18.6, 20.4, h)), t = Math.max(0.03, Math.min(0.97, (h - 5.6) / 13.8)), a = Math.PI * t, low = 1 - Math.sin(a); state.day = day; state.golden = day * sm(0.35, 0.85, low)
-  if (day > 0.02) sun.set(Math.cos(a) * 0.95, 0.1 + 0.72 * Math.sin(a), 0.1 + 0.72 * Math.sin(a)).normalize(); else sun.set(0.8, 0.5, 0.2).normalize()
+  if (day > 0.02) sun.set(Math.cos(a) * 0.95, 0.1 + 0.4 * Math.sin(a), 0.1 + 0.72 * Math.sin(a)).normalize(); else sun.set(0.8, 0.5, 0.2).normalize()
   sunCol.copy(C.sunHi).lerp(C.sunLow, state.golden); if (day <= 0.02) sunCol.copy(C.moon); state.sunI = day > 0.02 ? (4.0 + state.golden * 4.6) * Math.sqrt(day) : 1.7
   state.lamp = zone === 'cellar' ? 1 : 0.3 + 0.7 * (sm(16.6, 19, h) + 1 - sm(5.8, 7.8, h)); state.lamp = Math.min(1, state.lamp)
   HU.uSkyE.value.copy(C.skyNight).multiplyScalar(1.7 * (1 - day)).add(tmp.copy(C.skyDay).lerp(C.skyGold, state.golden * 0.75).multiplyScalar(5.1 * day * (1 - state.golden * 0.55))); HU.uBounceE.value.copy(sunCol).multiply(tmp.set('#e8c79c')).multiplyScalar(state.sunI * 0.45 * (day > 0.02 ? 1 : 0.4))
@@ -90,7 +90,7 @@ export function buildAir() {
   for (const e of E) { const big = e.n[1] < -0.9; for (let k = 0; k < N; k++) { A.iC.push(e.x, e.y, e.z); A.iT.push(...e.t); A.iU.push(...e.up); A.iN.push(...e.n); A.iS.push(e.w, e.h); A.iK.push((k + 0.5) / N); A.iG.push(Math.min(1, 3.2 / (e.w * e.h))) } for (let k = 0; k < (big ? 90 : 26 + e.w * e.h * 10); k++) { D.iC.push(e.x, e.y, e.z); D.iT.push(...e.t); D.iU.push(...e.up); D.iN.push(...e.n); D.iS.push(e.w, e.h); D.rnd.push(r(), r(), r(), r()); D.position.push(0, 0, 0) } }
   for (const k in A) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(A[k]), k === 'iS' ? 2 : k === 'iK' || k === 'iG' ? 1 : 3)); g.instanceCount = E.length * N; const m = new THREE.Mesh(g, beamMat); m.frustumCulled = false; m.renderOrder = 6; const dg = new THREE.BufferGeometry(); for (const k in D) dg.setAttribute(k, new THREE.Float32BufferAttribute(D[k], k === 'iS' ? 2 : k === 'rnd' ? 4 : 3)); const p = new THREE.Points(dg, dustMat); p.frustumCulled = false; p.renderOrder = 7; air.add(m, p)
 }
-export function airLight(h: number) { BU.uCol.value.copy(sunCol).multiplyScalar(state.day > 0.02 ? state.day * (0.014 + 0.15 * state.golden) : 0.014); dustMat.uniforms.uPx.value = h; air.visible = true }
+export function airLight(h: number) { BU.uCol.value.copy(sunCol).multiplyScalar(state.day > 0.02 ? state.day * (0.036 + 0.075 * state.golden) : 0.014); dustMat.uniforms.uPx.value = h; air.visible = true }
 // ---------------------------------------------------------------- outside
 export const OUT = GU; Object.assign(GU, { uTop: { value: col('#8db9e4') }, uHor: { value: col('#e4ecec') }, uSunC: { value: sunCol }, uSun: { value: sun }, uDay: { value: 1 }, uGold: { value: 0 }, uTime: uniforms.uTime })
 const domeF = `uniform vec3 uTop,uHor,uSunC,uSun; uniform float uDay,uGold,uTime; varying vec3 vD; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); } float fb(vec2 p){ return n(p)*.5+n(p*2.1+3.)*.28+n(p*4.3+7.)*.15+n(p*9.+1.)*.07; }

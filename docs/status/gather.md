@@ -9,30 +9,45 @@
 - Checks: `node tools/gathertest.mjs` plays the loop (23 checks, including blank icons); `node tools/icons.mjs` draws the icon sheet.
 
 ## Judge scores: the bar (8 in every category, one frame kept) was NOT met
-Five rounds, a fresh judge each time. No judge kept a frame. The frames are staged views, and the seam views were re-sited between rounds, so gem scores are not strictly like for like.
+Seven rounds, a fresh judge each time. No judge kept a frame. Rounds 1 to 5 gave one score per category; rounds 6 and 7 scored each frame, shown here as the range over the seven stills (j1, j3, j4, j5, k4, k6, k9). Frames changed between the two sets, so do not read R5 to R6 as a trend.
 
-| | R1 | R2 | R3 | R4 | R5 |
+| | R1 | R2 | R3 | R4 | R5 | R6 | R7 |
+|---|---|---|---|---|---|---|---|
+| Composition | 5.5 | 5.5 | 5.5 | 6 | 5.5 | 4-7 | 5-7 |
+| Lighting | 6 | 6.5 | 6.5 | 6.5 | 6.5 | 5-7 | 5-7 |
+| Density | 6 | 6.5 | 6.5 | 7 | 6.5 | 4-7 | 5-8 |
+| Material | 5.5 | 5 | 6 | 5.5 | 6 | 4-6 | 4-6 |
+| Silhouette | 5.5 | 6 | 6 | 6 | 6.5 | 5-7 | 5-7 |
+| Colour | 6.5 | 6.5 | 6.5 | 6.5 | 6.5 | 5-8 | 6-8 |
+| Style fit | 6 | 6 | 6.5 | 6.5 | 6.5 | 5-7 | 5-7 |
+| Readability | 7.5 | 7.5 | 5.5 (icons blank, since fixed) | 7.5 | 7.5 | 4-7 | 5-8 |
+
+Actions, from contact sheets (`node tools/film.mjs`), feel / readability, R6 then R7: pick 4/4, 5/6; shake 5/6, 3/5; mine 4/5, 5/6; till 4/6, 4/6; water 3/4, 3/4; pull 5/7, 5/7.
+Icons scored 6 in R6 and 5 to 8 in R7, but both judges were shown a sheet from before the printed icon style, so those icon scores no longer apply. The new sheet has no blank icons and has not been judged.
+Nearest to the bar: the garden before its beds are built (j3) and glowcaps at night (k4).
+
+Changed after round 7 and **not judged again**: fruit trees (visible limbs, separate leaf masses, light across the whole crown), ragged instead of round clearings under them, softer crystal edges, a smaller ring when a seam breaks, calmer brick and straw, clover in drifts.
+
+## Next, mine (from round 7)
+1. Crop leaves: strawberry as three toothed leaflets, lobed pumpkin leaves, veins in the surface, holes and yellowing.
+2. Gems: coloured light spilled on rock and fur, uneven tips, bases set in rubble. Seams should lose a chunk with each strike and leave a stump.
+3. Water: a continuous arc from the can's spout. Tilling: one furrow a stroke.
+4. Pick and pull: keep the item in the paws for a moment before it flies.
+5. More variation between cabbages and between strawberry plants.
+
+## Cost, my named groups, every pass (`tools/cost.mjs`, thousands of triangles)
+Limits given: 120 low, 450 high.
+
+| | in front of the house | in the garden | meadow | village | Hushwood |
 |---|---|---|---|---|---|
-| Composition | 5.5 | 5.5 | 5.5 | 6 | 5.5 |
-| Lighting | 6 | 6.5 | 6.5 | 6.5 | 6.5 |
-| Density | 6 | 6.5 | 6.5 | 7 | 6.5 |
-| Material | 5.5 | 5 | 6 | 5.5 | 6 |
-| Silhouette | 5.5 | 6 | 6 | 6 | 6.5 |
-| Colour | 6.5 | 6.5 | 6.5 | 6.5 | 6.5 |
-| Style fit | 6 | 6 | 6.5 | 6.5 | 6.5 |
-| Readability | 7.5 | 7.5 | 5.5 (icons blank, a bug since fixed) | 7.5 | 7.5 |
+| low | 87 | **136, over** | 32 | 40 | 46 |
+| high | 261 | 399 | 86 | 129 | 141 |
 
-Closest frame every time from round 2: the garden in late afternoon. Fixed after round 5 and not judged again: broken, dotted crack lines.
-
-## Next, mine (from round 5)
-1. Gems: darker roots, a bright core, inner fractures, light spilling on the rock.
-2. Crops: painted veins, holes and yellowing on big leaves; cabbages that differ.
-3. Garden: fuller beds, mulch instead of repeated sprigs, less bare path.
-4. Foxglove throats and buds; bent, tapering sunflower stalks. Hazel leaves are too big and flat beside the camera.
-5. Apple tree: visible branches, clustered fruit. Icons: acorn, hazelnut, cloudberry, silver.
+Starter garden, fixed views. A garden with all six beds full costs more and was not measured. Frame rate on a real GPU and level-of-detail popping in motion are untested.
+How: `lod.ts` builds fixed things at three levels with one merged shadow shape; `batch.ts` has `shade()` for shadow-only shapes; a `Sculpt` below 0.12 detail turns leaves into slivers and boards into boxes.
 
 ## Notes for others
 - **World:** the sun's soft shadow edges show a fine dither grid on smooth leaves and pumpkins. Also: even turf, the brown hill, near-black shade in the forest and at night, large crystal pillars that outshine the seams.
 - **Camera and character:** bushes, big mushrooms and the garden arch hide the player; the player is almost black at night.
-- **Budget at high quality:** whole game / without my meshes, measured before the last model edits: garden 452 calls, 5.85M triangles / 360, 4.24M; meadow 332, 4.09M / 291, 3.23M; grove 272, 4.82M / 232, 3.79M; village 590, 8.37M / 509, 6.57M. The target is 350 and 2.5M, so triangles are over even without mine.
+- **Critters:** the trowel, pick and can are in the paws but hide behind the big head from the follow camera, and both judges missed them. Larger tools, or arms held further out, would help every garden action.
 - `wear()` and `clearGround()` thin grass around my finds and garden through the shared ground map.

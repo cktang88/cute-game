@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { uniforms } from '../core/uniforms.ts'
+import { FINISH } from './finish.ts'
 import { detailArray, LAYER_SCALE } from './tex.ts'
 /** One light model for everything in the house: soft baked daylight, lamp glow and sun bounce live in 3D textures (see light.ts). */
 const v3d = () => { const t = new THREE.Data3DTexture(new Uint8Array([128, 128, 128, 128]), 1, 1, 1); t.needsUpdate = true; return t }
@@ -8,15 +9,17 @@ export const HU = {
   uHouse: { value: 0 }, tSky: { value: v3d() as THREE.Data3DTexture }, tLampC: { value: v3d() as THREE.Data3DTexture }, tLampD: { value: v3d() as THREE.Data3DTexture }, tContact: { value: c1() as THREE.Texture },
   uVolMin: { value: new THREE.Vector3() }, uVolInv: { value: new THREE.Vector3(1, 1, 1) },
   uSkyE: { value: new THREE.Color(1, 1, 1) }, uBounceE: { value: new THREE.Color(0, 0, 0) }, uFireE: { value: new THREE.Color(0, 0, 0) }, uAmbE: { value: new THREE.Color(0.2, 0.2, 0.2) },
+  tRoom: { value: null as THREE.CubeTexture | null }, uRoomA: { value: new THREE.Vector3() }, uRoomB: { value: new THREE.Vector3() }, uRoomC: { value: new THREE.Vector3() }, uRoomK: { value: 0 },
   uLampK: { value: 0.4 }, uCut: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(1, 0, 1e6, 0)) }, uCeil: { value: 0 }, uTime: uniforms.uTime,
 }
 const PARS = /* glsl */`
-uniform highp sampler3D tSky, tLampC, tLampD; uniform sampler2D tContact; uniform vec3 uVolMin, uVolInv, uSkyE, uBounceE, uFireE, uAmbE; uniform float uHouse, uLampK, uCeil, uTime; uniform vec4 uCut[6];
+uniform highp sampler3D tSky, tLampC, tLampD; uniform sampler2D tContact; uniform vec3 uVolMin, uVolInv, uSkyE, uBounceE, uFireE, uAmbE; uniform samplerCube tRoom; uniform vec3 uRoomA, uRoomB, uRoomC; uniform float uRoomK; uniform float uHouse, uLampK, uCeil, uTime; uniform vec4 uCut[6];
 varying vec3 vHW;
 float hIgn(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715)))); }
 void hCut(float bias, float keep){ if(uHouse<0.5||vHW.y<keep) return; float n=hIgn(gl_FragCoord.xy); for(int i=0;i<6;i++){ vec4 c=uCut[i]; if(c.w>0.001 && dot(c.xy,vHW.xz)>c.z-bias && n<c.w) discard; } }
-float hH(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
-float hN(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(hH(i),hH(i+vec3(1,0,0)),f.x),mix(hH(i+vec3(0,1,0)),hH(i+vec3(1,1,0)),f.x),f.y),mix(mix(hH(i+vec3(0,0,1)),hH(i+vec3(1,0,1)),f.x),mix(hH(i+vec3(0,1,1)),hH(i+vec3(1,1,1)),f.x),f.y),f.z); }
+${FINISH}
+/** The room itself, seen in something shiny: the picture is bent to fit the walls. */
+vec3 hRoom(vec3 r, float rough, vec3 other){ if(uRoomK<0.5||any(lessThan(vHW,uRoomA-0.25))||any(greaterThan(vHW,uRoomB+0.25))) return other; vec3 q=clamp(vHW,uRoomA+0.02,uRoomB-0.02), t=max((uRoomA-q)/r,(uRoomB-q)/r); return textureLod(tRoom,q+r*min(t.x,min(t.y,t.z))-uRoomC,rough*6.5).rgb; }
 vec3 hIrr(vec3 n, vec3 r, float rough, vec3 f0, vec2 dfg, float ao, out vec3 spec){
   vec3 q=(vHW+n*0.17-uVolMin)*uVolInv; vec4 s=texture(tSky,q), lc=texture(tLampC,q), ld=texture(tLampD,q);
   float si=s.a*s.a*4.0; si*=0.55+0.62*si; vec3 sd=s.xyz*2.0-1.0, l=lc.rgb*lc.rgb*6.0*uLampK, dd=ld.xyz*2.0-1.0; float bo=lc.a*lc.a*4.0, fi=ld.a*ld.a*4.0;
@@ -39,7 +42,7 @@ const LIGHT = /* glsl */`
   vec3 F0=mix(vec3(0.04),diffuseColor.rgb,metalnessFactor), sp; float hAO=1.0;
   HOUSE_AO
   if(uHouse>0.5){ vec3 E=hIrr(wn,reflect(-vd,wn),material.roughness,F0,material.dfg,hAO,sp);
-    reflectedLight.indirectDiffuse=E*diffuseColor.rgb*(1.0-metalnessFactor)*RECIPROCAL_PI; reflectedLight.indirectSpecular=sp*(1.0+0.7*metalnessFactor); }
+    reflectedLight.indirectDiffuse=E*diffuseColor.rgb*(1.0-metalnessFactor)*RECIPROCAL_PI; float gl=max(metalnessFactor,smoothstep(0.4,0.22,material.roughness)); if(gl>0.01){ vec3 k=F0*material.dfg.x+material.dfg.y; sp=mix(sp*(1.0+0.7*metalnessFactor),hRoom(reflect(-vd,wn),material.roughness,sp*(1.0+0.7*metalnessFactor)/max(k,vec3(1e-3)))*k*1.25*mix(hAO,1.0,0.4),gl); } reflectedLight.indirectSpecular=sp; }
   else { vec3 r=reflect(-vd,wn); reflectedLight.indirectSpecular+=F0*mix(vec3(0.35,0.3,0.26),vec3(1.0,0.98,0.95),smoothstep(-0.4,0.8,r.y+0.35*sin(r.x*5.0)*sin(r.z*4.0)))*(0.25+0.75*metalnessFactor)*0.8*(1.0-0.5*roughnessFactor); }
   HOUSE_POST
 }`
@@ -59,12 +62,12 @@ export function patch<T extends THREE.MeshStandardMaterial>(m: T, o: PatchOpts =
 }
 const uberOpts = (cut: PatchOpts['cut'], dbl: boolean): PatchOpts => ({
   cut, vertPars: 'attribute vec3 color2; attribute vec4 surf; varying vec3 vC2; varying vec4 vSurf; varying vec2 vDUv;', vert: 'vC2=color2; vSurf=surf; vDUv=uv;',
-  fragPars: `uniform mediump sampler2DArray tDetail; varying vec3 vC2; varying vec4 vSurf; varying vec2 vDUv; vec4 hT; const float LS[17]=float[17](${LAYER_SCALE.map(v => v.toFixed(2)).join(',')});`,
+  fragPars: `uniform mediump sampler2DArray tDetail; varying vec3 vC2; varying vec4 vSurf; varying vec2 vDUv; vec4 hT; const float LS[18]=float[18](${LAYER_SCALE.map(v => v.toFixed(2)).join(',')});`,
   color: `{ int L=int(vSurf.z+0.5); hT=texture(tDetail,vec3(vDUv*LS[L],float(L))); diffuseColor.rgb=mix(vColor.rgb,vC2,hT.a)*(hT.r*2.0)*0.86; float hv=hN(vHW*1.7)*0.65+hN(vHW*6.1)*0.35-0.5; diffuseColor.rgb*=1.0+hv*vec3(0.24,0.27,0.32); }`,
-  rough: 'roughnessFactor=clamp(vSurf.x+(hT.b-0.5)*0.5*(1.0-vSurf.y*0.4),0.05,1.0); metalnessFactor=vSurf.y;',
-  normal: `{ int L2=int(vSurf.z+0.5); float hh=hT.g*0.011; if((L2==2||L2==16||(L2>=9&&L2<=12))&&vSurf.w>0.05&&vSurf.w<2.0){ vec3 q=vHW*vec3(5.2,3.4,5.2); q+=1.3*vec3(hN(q*0.7),hN(q*0.7+7.0),hN(q*0.7+13.0)); float f=1.0-abs(2.0*hN(q)-1.0); hh+=f*f*0.017*(L2==16?0.6:1.0); } vec2 dh=vec2(dFdx(hh),dFdy(hh)); vec3 vS=normalize(dFdx(-vViewPosition)),vT=normalize(dFdy(-vViewPosition)); vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec3 R1=cross(sy,normal),R2=cross(normal,sx); float d=dot(sx,R1)*faceDirection; vec3 g=sign(d)*(dh.x*R1+dh.y*R2)/max(abs(d),1e-9); g*=min(1.0,0.55/max(length(g),1e-4)); normal=normalize(normal-g); }`,
+  rough: 'roughnessFactor=clamp(vSurf.x+(hT.b-0.5)*0.5*(1.0-vSurf.y*0.4),0.05,1.0); metalnessFactor=vSurf.y; { int L3=int(vSurf.z+0.5); float fe=(L3==17||vSurf.y>0.3)?fEdge(normalize(vNormal),vViewPosition):0.0; if(vSurf.y>0.3) fMetal(diffuseColor.rgb,roughnessFactor,fe,vHW); else if(L3==17) fPaint(diffuseColor.rgb,roughnessFactor,fe,vHW); }',
+  normal: `{ int L2=int(vSurf.z+0.5); float hh=hT.g*0.011; if((L2==2||L2==16||(L2>=9&&L2<=12))&&vSurf.w>0.05&&vSurf.w<2.0){ hh+=fFold(vHW)*(L2==16?0.6:1.0); } vec2 dh=vec2(dFdx(hh),dFdy(hh)); vec3 vS=normalize(dFdx(-vViewPosition)),vT=normalize(dFdy(-vViewPosition)); vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec3 R1=cross(sy,normal),R2=cross(normal,sx); float d=dot(sx,R1)*faceDirection; vec3 g=sign(d)*(dh.x*R1+dh.y*R2)/max(abs(d),1e-9); g*=min(1.0,0.55/max(length(g),1e-4)); normal=normalize(normal-g); }`,
   ao: 'hAO*=mix(1.0,mix(0.62,1.0,smoothstep(0.0,0.42,vHW.y)),(1.0-smoothstep(0.45,0.9,abs(wn.y)))*step(uHouse,1.5)); hAO*=1.0-0.22*smoothstep(0.0,0.95,-wn.y);',
-  post: `float sheen=min(vSurf.w,1.0); float fr=pow(1.0-saturate(dot(normal,normalize(vViewPosition))),2.5); reflectedLight.indirectDiffuse*=1.0+sheen*fr*1.6; reflectedLight.directDiffuse*=1.0+sheen*fr;
+  post: `float sheen=min(vSurf.w,1.0); float fr=fFuzz(normal,normalize(vViewPosition)); reflectedLight.indirectDiffuse*=1.0+sheen*fr*1.6; reflectedLight.directDiffuse*=1.0+sheen*fr;
     if(vSurf.w>=2.0){ float e=vSurf.w-2.0; vec3 g=vColor.rgb*(0.75+hT.r*0.5); if(e>=4.0) totalEmissiveRadiance+=g*(e-3.0)*(0.88+0.12*sin(uTime*9.0+vHW.x*13.0)*sin(uTime*6.3+vHW.z*17.0)); else totalEmissiveRadiance+=g*e*uLampK; }` + (dbl ? 'reflectedLight.indirectDiffuse*=1.1;' : ''),
 })
 const std = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(p)

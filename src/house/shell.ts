@@ -66,7 +66,7 @@ export const SEATS = ['living-s', 'library-n', 'hall-gallery']
 /** Build one room. The group holds a handful of meshes, one per material. */
 export function buildRoom(r: Room, lk: Look): THREE.Group {
   if (r.ceil === 'open') return buildTerrace(r, lk); const SKIN: Surf = { c: style.skin.wall, c2: style.skin.wall2, r: 0.9, l: style.skin.layer === 'plain' ? 'patina' : style.skin.layer }, BEAM: Surf = { ...OAK, c: style.beam[0], c2: style.beam[1] }
-  const G = new THREE.Group(); G.name = 'shell-' + r.id; const tf = finish(lk.trim), bare = TIMBERS.some(t => t.id === lk.trim), trim: Surf = { c: tf.swatch, c2: shadeHex(tf.swatch, bare ? -0.16 : -0.04), r: bare ? 0.6 : 0.45, l: bare ? 'wood' : 'plain' }, b = new Build(), cb = new Build(), sb = new Build(), WP: number[] = [], WN: number[] = [], WU: number[] = [], WE: number[] = [], WI: number[] = []
+  const G = new THREE.Group(); G.name = 'shell-' + r.id; const tf = finish(lk.trim), bare = TIMBERS.some(t => t.id === lk.trim), trim: Surf = { c: tf.swatch, c2: shadeHex(tf.swatch, bare ? -0.16 : -0.04), r: bare ? 0.6 : 0.45, l: bare ? 'wood' : 'paint' }, b = new Build(), cb = new Build(), sb = new Build(), WP: number[] = [], WN: number[] = [], WU: number[] = [], WE: number[] = [], WI: number[] = []
   const LX = r.x1 - r.x0, LZ = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2
   for (const s of ['n', 's', 'w', 'e'] as Side[]) {
     const len = sideLen(r, s), h = wallTop(r, s), [ox, oz] = sideOrigin(r, s), ops = openingsOn(r, s), yaw = SIDES[s].yaw, gable = (s === 'w' || s === 'e') ? r.ceil === 'slope' || r.ceil === 'vault' || r.ceil === 'glass' : r.ceil === 'gable'
