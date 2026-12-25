@@ -10,6 +10,7 @@ import { openCoffee, openMatcha, type Drink } from './drink.ts'
 import { isOdd, ORDERS, priceOf, type Order } from './orders.ts'
 import { helpSheet, helpTick, share } from './help.ts'
 import { C, h } from './state.ts'
+import { lightWindow } from './window.ts'
 /** The old tearoom as a business: the lease, the tins, the sign on the door, and whoever sits down outside. Nobody is ever cross and nobody ever waits against a clock. */
 export const LEASE = 120, ROOM = 45
 export interface Guest { b: Body; o: Order; t: number; phase: 'come' | 'wait' | 'sip'; table: Table; seat: Seat; it: Interactable; cup: THREE.Object3D | null; next: number; stay: number; said: number; away: number }
@@ -25,10 +26,10 @@ const said = (g: Guest) => g.o.milk ? g.o.kind === 'matcha' ? 'green tea with mi
 const lathe = (p: number[][], n = 28) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(q[0], q[1])), n); let china: THREE.MeshStandardMaterial | null = null, clay: THREE.MeshStandardMaterial | null = null
 export function cupModel(d: Drink) {
   const g = new THREE.Group(), add = (geo: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); return o }, bowl = d.kind === 'matcha' && !d.art, tiny = d.kind === 'coffee' && !d.art, R = bowl ? 0.092 : tiny ? 0.052 : 0.08, H = R * (bowl ? 0.95 : 1.05)
-  china ??= new THREE.MeshStandardMaterial({ color: '#f6f1e6', roughness: 0.3, side: THREE.DoubleSide }); clay ??= new THREE.MeshStandardMaterial({ color: '#e2d3b6', roughness: 0.45, side: THREE.DoubleSide }); const m = bowl ? clay : china, base = bowl ? 0 : 0.008
+  china ??= new THREE.MeshStandardMaterial({ color: '#f8efdd', emissive: '#3a2a18', emissiveIntensity: 0.55, roughness: 0.3, side: THREE.DoubleSide }); clay ??= new THREE.MeshStandardMaterial({ color: '#e2d3b6', roughness: 0.45, side: THREE.DoubleSide }); const m = bowl ? clay : china, base = bowl ? 0 : 0.008
   add(lathe([[R * 0.45, base], [R * 0.5, base + H * 0.08], [R * 0.86, base + H * 0.42], [R * 1.03, base + H], [R * 0.97, base + H], [R * 0.8, base + H * 0.44], [0.001, base + H * 0.14]]), m)
   if (!bowl) { add(lathe([[0.001, 0.004], [R * 0.9, 0.004], [R * 1.75, 0.018], [R * 1.75, 0.023], [R * 0.9, 0.01], [0.001, 0.009]]), m); const ear = add(new THREE.TorusGeometry(H * 0.3, R * 0.10, 8, 18, 4.2), m); ear.position.set(R * 0.98, base + H * 0.58, 0); ear.rotation.z = -2.1 }
-  const top = new THREE.CircleGeometry(R * 0.93, 32).rotateX(-Math.PI / 2), mm = new THREE.MeshStandardMaterial({ roughness: 0.42, color: bowl ? '#a9c26a' : '#8a4f24' }); if (d.art) { const uv = top.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + (uv.getX(i) - 0.5) * 0.92, 0.5 + (uv.getY(i) - 0.5) * 0.92); const tx = new THREE.TextureLoader().load(d.art.img); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; mm.map = tx; mm.color.set('#ffffff') } const lid = add(top, mm); lid.position.y = base + H * 0.86; lid.castShadow = false; return g
+  const top = new THREE.CircleGeometry(R * 0.93, 32).rotateX(-Math.PI / 2), mm = new THREE.MeshStandardMaterial({ roughness: 0.42, color: bowl ? '#a9c26a' : '#8a4f24' }); if (d.art) { const uv = top.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + (uv.getX(i) - 0.5) * 0.92, 0.5 + (uv.getY(i) - 0.5) * 0.92); const tx = new THREE.TextureLoader().load(d.art.img); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; mm.map = mm.emissiveMap = tx; mm.color.set('#fff6ea'); /* milk stays milk under a parasol, where the sky is all the light there is */ mm.emissive.set('#ffdcae'); mm.emissiveIntensity = 0.22 } const lid = add(top, mm); lid.position.y = base + H * 0.86; lid.castShadow = false; return g
 }
 const bin = (o: THREE.Object3D) => { o.removeFromParent(); o.traverse(q => { if (q instanceof THREE.Mesh) { q.geometry.dispose(); const m = q.material as THREE.MeshStandardMaterial; if (m !== china && m !== clay) { m.map?.dispose(); m.dispose() } } }) }
 
@@ -89,13 +90,15 @@ function openNotice(ctx: Ctx) {
   const e = sheet(), acts = h('div', 'acts'), short = ctx.inventory.petals < LEASE; acts.append(button(ctx, 'Leave it', () => ctx.ui.close('tearoom')), button(ctx, `Take it on, ${LEASE} petals`, () => { ctx.ui.close('tearoom'); ctx.inventory.petals -= LEASE; ctx.audio.play('coin'); lease(ctx); ctx.save.write() }, 'main', short))
   e.append(h('p', '', 'TO LET. One tearoom, six chairs, one machine (green, sulks), a view of the fountain. Shut since the last Long Evening, for no reason anybody can now remember.'), h('p', '', 'There is a little coffee in the tins, and some green tea. Apply within. There is nobody within. Leave the petals on the counter.'), ...(short ? [h('p', '', `You have ${ctx.inventory.petals}. It will still be here.`)] : []), acts); ctx.ui.open({ id: 'tearoom', title: 'To let', element: e, width: 'narrow' })
 }
+let pane = (_: number) => {}
 export function setupTearoom(ctx: Ctx) {
+  pane = lightWindow(ctx)
   const d = tearoom.door; ctx.interactables.add({ space: 'world', position: new THREE.Vector3(d.x, d.y, d.z - 0.5), radius: 2.2, priority: 2, prompt: () => making ? null : C.leased ? 'Go behind the counter' : 'Read the notice on the door', interact: () => C.leased ? openBack(ctx) : openNotice(ctx) })
 }
 export function restoreTearoom() { if (C.leased) tearoom.setOpen(true) }
 export function tearoomTick(ctx: Ctx, dt: number) {
   const D = tearoom.terrace, P = ctx.player.position, far = ctx.space.id !== 'world' || Math.hypot(P.x - D.x, P.z - D.z) > ROOM, H = ctx.clock.hour, on = C.leased && C.open && H > 7 && H < 21.5
-  helpTick(ctx, making ? 0 : dt, far)
+  pane(dt); helpTick(ctx, making ? 0 : dt, far)
   if (on && !far && !making && guests.filter(g => g.phase !== 'sip').length < 2 && guests.length < 5 && (next -= dt) < 0) next = welcome(ctx) ? 14 + Math.random() * 14 : 5
   for (const g of [...guests]) {
     if (g.b.busy !== 'cafe') { leave(ctx, g); continue } if (!making) g.t += dt; const b = g.b, close = Math.hypot(P.x - g.seat.x, P.z - g.seat.z)

@@ -81,7 +81,7 @@ float gH, gR, gMo; vec3 gEm;`)
     vec2 bq = vec2(h/.30 + step(1., mod(p.y/.13, 2.))*.5, p.y/.13), bf = fract(bq); float jo = smoothstep(.0,.12,min(bf.x,1.-bf.x)*2.)*smoothstep(.0,.2,min(bf.y,1.-bf.y)*2.), bt = xh(vec3(floor(bq),4.));
     vec3 bk = mix(vec3(.30,.135,.085), vec3(.46,.27,.16), bt)*(.75+.4*f); bk = mix(vec3(.42,.37,.29), bk, jo); c = mix(c*(1.-.32*smoothstep(.645,.70,cr)), bk, ex);
     gH = (f*.006 + n*.012 - ex*.03 + ex*jo*.012)*max(det,.3); }
-  else if (id < 4.5) { float w = sin(vM.x*260.)*sin(vM.y*260.); c *= .95 + .1*xn(p*4.) + .06*w*det; gH = w*.0008*det; }
+  else if (id < 4.5) { float w = sin(vM.x*260.)*sin(vM.y*260.)*smoothstep(1.9, .7, max(fwidth(vM.x), fwidth(vM.y))*260.); /* gone before it can turn into dots */ c *= .95 + .1*xn(p*4.) + .06*w*det; gH = w*.0008*det; }
   else if (id < 5.5) { float n = xf(p*3.); c *= .85 + .3*n; gR = mix(gR, gR+.3, smoothstep(.5,.7,n)); }
   else if (id < 6.5) { // coursed blocks, u along wall, v up
     float row = floor(vM.y/.42), u = vM.x/.82 + fract(row*.5)*1. + xh(vec3(row,1.,2.))*.35, col = floor(u);

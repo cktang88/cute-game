@@ -6,7 +6,9 @@
 
 **Judge round 6** (hostile, stills; b70eee4): player's coffee 5.5, player's matcha 5, mid-pour 6, paws 4, bench fern 7, tulip 5, surface 6, cup 6, light 6, basket 5, machine 7, steaming 6, powder 4.5, whisking 6, foam 6, screen 6.5. Answered since, not judged again: cup full to the brim at the end, a wider wrist, deeper lines, stream without a knob, foam that reaches the wall, finer powder, darker latte green, empty basket with holes, round mound, the arm clear of the tamper, both paws in focus.
 
-Not there yet: the room inside, regulars' stories, the wall of cups, baking.
+`window.ts`: the room seen through the big window while the place is open (one pane, drawn with depth).
+
+Not there yet: the door ajar, the room inside, regulars' stories, the wall of cups, baking.
 
 **Playable now** (developer mode, Cafe):
 - *A coffee, from the beans*: grind into the basket, level with a finger, lean on the tamper, turn it home, pull the lever, stop when it looks right, taste it in words, steam the milk, pour it. "Just make it" at every step.
