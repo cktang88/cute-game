@@ -36,3 +36,41 @@ Birds must be ones that could live together in one temperate valley. No loop any
 4. Edit with ffmpeg: trim, seamless loop or intro and loop, loudness to -18 LUFS music, -26 beds, true peak under -2 dB. Opus in .webm or .ogg plus AAC .m4a for Safari, 96 to 128 kbps music, 64 to 80 beds. Everything together under 35 MB, nothing fetched before the first click, each streamed when its scene comes near.
 5. Behaviour: crossfade 3 to 6 s on scene change, never restart a tune within two minutes, long rests between pieces (Animal Crossing plays always, Breath of the Wild almost never: we sit nearer the second outdoors), music ducks under speech, no two tunes at once, puzzles' notes in tune with the music or the music out of the way.
 6. A test that every file loads, loops without a click (compare samples round the seam), hits its loudness and is credited. Works in a sandboxed frame with relative addresses.
+
+---
+# What was done (audio stream, 25 December 2026)
+## Where it came from
+| Source | Licence as the author states it | Used for |
+|---|---|---|
+| [Axletree](https://freemusicarchive.org/music/Axletree/) on the Free Music Archive: English folk and chamber music, violin, whistle, guitar, piano, by one hand | CC BY 4.0 on each track's page, "AI generated? No" | the voice of the valley: theme and most scenes |
+| [Kevin MacLeod](https://incompetech.com/music/royalty-free/music.html) | CC BY 4.0 in the site's own catalogue | village, bench, café |
+| [Beat Mekanik, Waltz With Me](https://freemusicarchive.org/music/beat-mekanik/single/waltz-with-me/) | CC BY 4.0 | the Long Evening |
+| [Guifrog](https://freemusicarchive.org/music/Guifrog/single/valsa-branca-white-waltz/), [VME](https://freemusicarchive.org/music/vme/single/rose-light-clarinet-and-marimba/) | CC BY 4.0 | runners-up |
+| [BigSoundBank, Joseph Sardin](https://bigsoundbank.com/licenses.html) | CC0 | all nature, all beds |
+
+Left out, and why: **Scott Buckley** (his site adds limits on redistribution to the CC BY: in doubt). **Purple Planet** (own terms). **Axletree, Goldfinch** (author: inspired by Game of Thrones) and everything sung, and the whistle albums that are NC. **Maarten Schellekens, a lullaby** (marked AI generated). **FreePD** (closed). **Freesound, Josh Woodward** (refused automated reading; not worked round). **archive.org collections** with an unknown uploader. **Recordings of human crowds** (real speech is odd in a village of animals). **A cave** with a drip every four seconds, and two cricket recordings with a constant shrill tone: you would hear them come round.
+
+## Traits looked for
+From what is written about the scores named in Method 1 (not from their recordings, and nothing imitates them): outdoors few notes, long gaps, wide dynamic range, no drums; village a steady lilt, narrow range; bench and café steady, close, narrow range so that it never pulls at the ear; night slow, dark in tone. Of 134 tracks measured ([music-longlist.tsv](music-longlist.tsv): beats per minute are a guess of the program and often double or half), these fitted and had clean licences:
+
+| Scene | In the game | Measured (key, onsets/s, range) | Why | Runner-up |
+|---|---|---|---|---|
+| Title, theme | All in a Garden Green, whistle quartet | G, range 11 LU | a real country dance of 1651; can be sung; the same tune exists for trio and orchestra by the same player, so theme, mending and ending are one melody | the string trio |
+| Morning | Breezy May | D, 25 % silence | light, acoustic, breathes | Unexpected Gifts of Spring |
+| Day | Solitary Bee; Collecting Pebbles at Maddacombe Bay | E; 21 and 40 % silence | sparse, room for the birds | Unexpected Gifts of Spring |
+| Golden hour | Drops of Melting Snow (after Holst) | G, slow | a folk song set slowly, warm | Bluebell |
+| Night | Goodnight Esme | E, 44 % silence | a lullaby, nearly half of it rests | Hibernation |
+| Village | Crinoline Dreams | F, 3/4, range 2 LU | a walking lilt | Teddy Bear Waltz |
+| Bench | Cool Vibes | Dm, range 4.5 LU | even, soft, for work | Rose Light |
+| Café | Backbay Lounge | Am, range 3 LU | a small room in the evening | Bossa Antigua |
+| Hushwood, grotto | The Woods | D | low, slow, open | Three Kites Circling |
+| Home | The New Mown Hay (after Holst) | Dm, piano | indoors is where the piano is | Bluebell |
+| Barnaby lost | A Mist on Hinksey Stream | Am, very quiet | named for the weather | Three Kites Circling |
+| Long Evening | Waltz With Me | Dm, 3/4, bar 1.95 s, slowed 3.4 % to the dancers' 2.02 s | a slow waltz | Valsa Branca |
+| Kettle, walk home | the theme, string trio | Bb | the same tune, closer | whistle quartet |
+
+## How it was cut
+`tools/audio/music.json` and `beds.json` are the cut lists (in, out, fades), `tools/audio/make.py` does the work. MP3 only: it plays everywhere including Safari, and one format halves the size against Opus with AAC. The gap MP3 leaves at a seam does not matter because beds overlap with themselves by seven seconds on two players instead of looping.
+
+## What only ears can settle
+Nobody has listened yet; all of this is measurement, spectrograms and authors' notes. In developer mode, group **Music**: every scene and runner-up, "Right for it" and "Wrong for it". Most in doubt: Rose Light (three short bursts at 10, 23 and 37 s that may be clicks), whether Crinoline Dreams is too polite beside the folk pieces, how loud the birds should be against the music, whether the real mill wheel and the one made in code argue.

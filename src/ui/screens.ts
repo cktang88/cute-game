@@ -1,4 +1,5 @@
 /** Title over the living valley, pause, settings, controls. */
+import { creditsHtml } from './audio/credits.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { REAL_SAVE, SAVE_KEY } from '../core/save.ts'
@@ -60,6 +61,8 @@ function devRow(ctx: Ctx) {
   sw.onclick = e => { e.preventDefault(); ctx.audio.play('ui-click'); if (settings.dev) { switchDev(ctx, false); return } const open = sw.getAttribute('aria-pressed') !== 'true'; sw.setAttribute('aria-pressed', String(open)); if (open) { starts(); ask.scrollIntoView({ block: 'nearest' }) } else ask.replaceChildren() }
   if (settings.dev) starts(); w.append(row('Developer mode', settings.dev ? 'This is the test save. Off goes back to your real game.' : 'Go anywhere, have anything, try any part at once', sw), ask); return w
 }
+/** Who recorded the music and the birds. Closing it leads back to Settings. */
+export function openCredits(ctx: Ctx, back?: () => void) { ctx.ui.open({ id: 'credits', title: 'Credits', element: el('div', 'credits', creditsHtml()), width: 'narrow', side: 'right', onClose: () => setTimeout(() => { if (!ctx.ui.openPanel) back?.() }) }) }
 export function openSettings(ctx: Ctx, back?: () => void) {
   const e = el('div', 'settings'), pct = (v: number) => `${Math.round(v * 100)}%`, sec = (t: string, i: string) => e.append(el('h3', 'h2 sect', `${uiIcon(i)}<span>${t}</span>`))
   sec('Picture', 'eye'); const seg = el('div', 'tabs seg'), note = el('div', 'reload')
@@ -68,7 +71,7 @@ export function openSettings(ctx: Ctx, back?: () => void) {
   sec('Sound', 'sound'); e.append(row('Everything', '', slider('master', 0, 1, 0.05, pct)), row('Music', '', slider('music', 0, 1, 0.05, pct)), row('The valley', 'Wind, water, birds', slider('ambience', 0, 1, 0.05, pct)), row('Effects', '', slider('effects', 0, 1, 0.05, pct)), row('Voices', '', slider('voices', 0, 1, 0.05, pct)))
   sec('Looking about', 'camera'); e.append(row('Camera speed', '', slider('sensitivity', 0.3, 2.5, 0.1, v => v.toFixed(1))), row('Invert up and down', '', toggle('invertY')))
   sec('Behind the curtain', 'eye'); e.append(devRow(ctx))
-  const f = el('div', 'row foot pin'); f.append(btn('Back to defaults', () => { setSettings({ ...DEFAULT_SETTINGS, dev: settings.dev }); openSettings(ctx, back) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
+  const f = el('div', 'row foot pin'); f.append(btn('Back to defaults', () => { setSettings({ ...DEFAULT_SETTINGS, dev: settings.dev }); openSettings(ctx, back) }, 'btn quiet small'), btn('Credits', () => { ctx.audio.play('ui-click'); openCredits(ctx, () => openSettings(ctx, back)) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
   ctx.ui.open({ id: 'settings', title: 'Settings', element: e, width: 'narrow', side: 'right', onClose: back })
 }
 const KEYS: [string, [string, string][]][] = [

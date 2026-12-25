@@ -1,4 +1,4 @@
-/** Everything you hear is made here, at run time. No files. Every function takes an explicit time, so tools can render it offline. */
+/** The mixing desk, and everything that is made in code. Recordings come in through stream.ts. Every function takes an explicit time, so tools can render it offline. */
 export type AC = BaseAudioContext
 export const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 export const pick = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)]
@@ -6,7 +6,7 @@ export const mtof = (m: number) => 440 * 2 ** ((m - 69) / 12)
 export interface Tone { f: number; /** glide to */ f1?: number; glide?: number; type?: OscillatorType; a?: number; d: number; g: number; hold?: number; out: AudioNode; /** vibrato */ vib?: number; vr?: number }
 export interface Hiss { type?: BiquadFilterType; f: number; f1?: number; q?: number; a?: number; d: number; g: number; hold?: number; out: AudioNode; colour?: 'white' | 'pink' | 'brown'; rate?: number }
 export class Engine {
-  master: GainNode; music: GainNode; ambience: GainNode; effects: GainNode; voices: GainNode; hall: GainNode; room: GainNode
+  master: GainNode; /** for what is made in code: a little glue, a little less glare. Recordings go past it. */ made: GainNode; music: GainNode; ambience: GainNode; effects: GainNode; voices: GainNode; hall: GainNode; room: GainNode
   noise: Record<'white' | 'pink' | 'brown', AudioBuffer>
   constructor(public ac: AC) {
     const g = (v: number, to?: AudioNode) => { const n = ac.createGain(); n.gain.value = v; if (to) n.connect(to); return n }
@@ -14,9 +14,9 @@ export class Engine {
     const lim = ac.createDynamicsCompressor(); lim.threshold.value = -7; lim.knee.value = 3; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12
     const glue = ac.createDynamicsCompressor(); glue.threshold.value = -22; glue.knee.value = 18; glue.ratio.value = 2; glue.attack.value = 0.02; glue.release.value = 0.3
     const soft = ac.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 6500; soft.gain.value = -4
-    const out = g(0.85, ac.destination); lim.connect(out); glue.connect(lim); soft.connect(glue); this.master = g(0.8, soft)
-    this.music = g(0.7, this.master); this.ambience = g(0.8, this.master); this.effects = g(0.8, this.master); this.voices = g(0.7, this.master)
-    const verb = (sec: number, bright: number, pre: number, lvl: number) => { const c = ac.createConvolver(); c.buffer = this.impulse(sec, bright, pre); const o = g(lvl, this.master); c.connect(o); return g(1, c) }
+    const out = g(0.85, ac.destination); lim.connect(out); soft.connect(glue); this.master = g(0.8, lim); this.made = g(1, soft)
+    this.music = g(0.7, this.master); this.ambience = g(0.8, this.master); this.effects = g(0.8, this.made); this.voices = g(0.7, this.made)
+    glue.connect(this.master); const verb = (sec: number, bright: number, pre: number, lvl: number) => { const c = ac.createConvolver(); c.buffer = this.impulse(sec, bright, pre); const o = g(lvl, this.made); c.connect(o); return g(1, c) }
     this.hall = verb(3.2, 0.32, 0.025, 0.5); this.room = verb(0.9, 0.5, 0.006, 0.5)
     this.noise = { white: this.mk(3, 'white'), pink: this.mk(6, 'pink'), brown: this.mk(6, 'brown') }
   }

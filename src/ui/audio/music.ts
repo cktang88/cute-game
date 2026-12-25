@@ -41,7 +41,7 @@ function voicing(c: string, prev: number[] | null): { bass: number; up: number[]
 }
 export class Music {
   private bufs = new Map<string, AudioBuffer>(); /** exact pitch correction for strings whose loop is a whole number of samples */ private trim = new Map<string, number>(); private q: (() => void)[] = []; private now: { theme: Theme; out: GainNode; bar: number; t: number; notes: Bar[] } | null = null; nextAt = 0
-  constructor(private e: Engine) { for (let m = 36; m <= 88; m += 4) { this.q.push(() => this.sample('piano', m)); if (m >= 48) this.q.push(() => this.sample('pluck', m)) } }
+  constructor(private e: Engine, private to: AudioNode = e.music) { for (let m = 36; m <= 88; m += 4) { this.q.push(() => this.sample('piano', m)); if (m >= 48) this.q.push(() => this.sample('pluck', m)) } }
   /** Makes one instrument sample if any are missing. Call when idle. */
   prepare(all = false) { do { this.q.shift()?.() } while (all && this.q.length) ; return this.q.length }
   private sample(k: 'piano' | 'pluck', m: number) {
@@ -84,7 +84,7 @@ export class Music {
     else for (let k = 1; k < b.beats; k++) { if (b.beats === 4 && k === 2) { this.note('piano', at(2) + human(), b.bass + 7, 0.3 * L, out, -0.2); continue } up.slice(-3).forEach((m, i) => this.note(b.lead === 'pluck' ? 'piano' : 'pluck', at(k) + i * 0.012 + human(), m, soft * 0.74 * L, out, -0.15 + i * 0.12)) }
     if (b.pad) this.pad(t, b.beats * spb * 1.15, [b.bass + 12, ...up.slice(0, 3)], b.pad * L, out)
   }
-  start(theme: Theme, t: number) { const out = this.e.place(0, 0.56, 0.34, this.e.music, theme === 'home' ? this.e.room : this.e.hall); this.now = { theme, out, bar: 0, t, notes: this.compose(theme) }; return this.now.notes.length * TUNES[theme].beats * 60 / TUNES[theme].bpm }
+  start(theme: Theme, t: number) { const out = this.e.place(0, 0.56, 0.34, this.to, theme === 'home' ? this.e.room : this.e.hall); this.now = { theme, out, bar: 0, t, notes: this.compose(theme) }; return this.now.notes.length * TUNES[theme].beats * 60 / TUNES[theme].bpm }
   /** Leave gracefully: an indoor waltz should not follow you up a mountain. */
   stop(t: number, sec = 3) { if (!this.now) return; this.now.out.gain.setTargetAtTime(0, t, sec / 4); this.now = null; this.nextAt = t + sec + rnd(4, 9) }
   get playing() { return this.now?.theme ?? null }

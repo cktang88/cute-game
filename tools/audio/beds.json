@@ -1,0 +1,16 @@
+{
+"_":"The valley's own sound: loops from Joseph Sardin's recordings (CC0). Played on two players that overlap by some seconds, so the file has no seam to hear.",
+"dawn":{"src":"bsb/1906.ogg","in":100,"out":172},
+"birds":{"src":"bsb/1439.ogg","in":148,"out":226},
+"wood":{"src":"bsb/2749.ogg","in":134,"out":206},
+"wind":{"src":"bsb/0904.ogg","in":40,"out":108},
+"gusts":{"src":"bsb/0659.ogg","in":20,"out":92},
+"crickets":{"src":"bsb/1880.ogg","in":212,"out":284},
+"frogs":{"src":"bsb/0997.ogg","in":42,"out":90},
+"brook":{"src":"bsb/0823.ogg","in":4,"out":70},
+"river":{"src":"bsb/3133.ogg","in":4,"out":70},
+"falls":{"src":"bsb/0871.ogg","in":2,"out":68},
+"spray":{"src":"bsb/3222.ogg","in":10,"out":70},
+"fire":{"src":"bsb/2856.ogg","in":0.5,"out":78.5},
+"wheel":{"src":"bsb/2768.ogg","in":60,"out":124}
+}

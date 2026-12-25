@@ -1,0 +1,19 @@
+/** Developer mode, group Music: hear any scene, any runner-up, any recording at once, and say which are right. Ears decide; measurements only made the shortlist. */
+import { dev } from '../../core/dev.ts'
+import { store } from '../../core/store.ts'
+import type { AudioExtra } from './index.ts'
+import { BEDS, PIECES, SCENES, type Bed, type PieceId } from './library.ts'
+const KEY = 'mosswick-music-votes', NAMES: Record<Bed, string> = { dawn: 'Dawn chorus', birds: 'Birds by day', wood: 'In the wood', wind: 'Wind', gusts: 'Gusts in leaves', crickets: 'Crickets', frogs: 'Frogs', brook: 'Brook', river: 'River', falls: 'Falls', spray: 'Falls, close', fire: 'Fire', wheel: 'Mill wheel' }
+export function musicDev(a: AudioExtra) {
+  const votes = (): Record<string, 1 | -1> => { try { return JSON.parse(store.get(KEY) ?? '{}') } catch { return {} } }, name = (id: string) => PIECES[id as PieceId]?.title ?? id
+  const vote = (v: 1 | -1) => { if (a.piece) store.set(KEY, JSON.stringify({ ...votes(), [a.piece]: v })) }, said = (id: string) => votes()[id] === 1 ? ' (right)' : votes()[id] === -1 ? ' (wrong)' : ''
+  let bed: Bed | null = null
+  dev({ group: 'Music', label: 'Playing now', find: 'music tune vote thumbs', state: () => a.piece ? `${name(a.piece)}, ${PIECES[a.piece].by}${said(a.piece)}` : a.engine ? 'A rest between pieces' : 'Silent until the first click',
+    actions: { 'Right for it': () => vote(1), 'Wrong for it': () => vote(-1), 'Back to the valley': () => { a.hear(null) } } },
+  { group: 'Music', label: 'Your verdicts', find: 'votes thumbs', state: () => Object.entries(votes()).map(([id, v]) => `${name(id)}: ${v === 1 ? 'right' : 'wrong'}`).join('. ') || 'None yet', actions: { Forget: () => store.remove(KEY) } },
+  ...Object.values(SCENES).map(s => ({ group: 'Music' as const, label: s.name, find: 'music scene tune', state: () => `In the game: ${s.play.map(id => name(id) + said(id)).join(', ')}. Runner-up: ${s.more.map(id => name(id) + said(id)).join(', ')}`,
+    actions: Object.fromEntries([...s.play, ...s.more].map(id => [name(id), () => a.hear(id)])) })),
+  { group: 'Music', label: 'Something mended', find: 'sting ceremony', state: () => 'The closing bars of the theme', actions: { Play: () => a.hear('mend') } },
+  { group: 'Music', label: 'The valley, one recording at a time', find: 'ambience birds wind water', state: () => bed ? `Only: ${NAMES[bed].toLowerCase()}` : `Heard now: ${a.beds().map(([b, l]) => `${NAMES[b as Bed].toLowerCase()} ${Math.round(l * 100)}`).join(', ') || 'nothing recorded yet'}`,
+    actions: { ...Object.fromEntries(BEDS.map(b => [NAMES[b], () => a.solo(bed = b)])), 'All of it': () => a.solo(bed = null) } })
+}
