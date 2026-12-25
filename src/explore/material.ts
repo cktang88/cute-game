@@ -46,12 +46,15 @@ vWn = normalize(mat3(modelMatrix) * wn_);`)
       .replace('#include <common>', /* glsl */`#include <common>
 varying vec4 vMt; varying vec2 vM; varying vec3 vOp; varying vec3 vWn; uniform float uTime, uNight, uGolden; uniform vec3 uSkyColor, uSunDir, uSunColor;
 ${NOISE}
-float mossAt(vec3 p, float d) { return vMt.y <= 0. ? 0. : smoothstep(.0, .22, vMt.y*1.25 + vWn.y*.42*min(1.,vMt.y*3.) - .55 - (mix(xf(p*1.25+17.), xf(vec3(p.x*1.7,p.y*.45,p.z*1.7)+17.), .55)-.5)*1.5 + (xn(p*9.+3.)-.5)*.30 + (xn(p*31.)-.5)*.16*d); }
+float tuft(vec3 p) { float a = xn(p*13.+5.), b = xn(p*29.+1.), c = xn(p*61.); return a*.5 + b*.32 + c*.18; } // cushions, and the ragged tips on them
+float mossAt(vec3 p, float d) { if (vMt.y > 0. && vMt.x > 1.5 && vMt.x < 2.5) { // on worked stone: thick in some places, worn through to the stone in others, never a coat of paint
+    float up = max(vWn.y, 0.), lie = xf(p*1.25+17.), bare = xf(p*2.6+70.); return smoothstep(0., .16, vMt.y*1.2 + up*.40*min(1.,vMt.y*3.) - .58 - (lie-.5)*1.7 - smoothstep(.44,.66,bare)*(.30+.45*up) + (tuft(p)-.5)*mix(.35,.95,d)); }
+   return vMt.y <= 0. ? 0. : smoothstep(.0, .22, vMt.y*1.25 + vWn.y*.42*min(1.,vMt.y*3.) - .55 - (mix(xf(p*1.25+17.), xf(vec3(p.x*1.7,p.y*.45,p.z*1.7)+17.), .55)-.5)*1.5 + (xn(p*9.+3.)-.5)*.30 + (xn(p*31.)-.5)*.16*d); }
 float reliefAt(float id, vec3 p, vec2 M, float d) { float h = 0.;
   if (id > 1.5 && id < 2.5) { vec3 wp = p + (xf(p*1.1+3.)-.5)*1.3; float cr = (1.-smoothstep(.0,.006,abs(xf(wp*.8+40.)-.5)))*smoothstep(.5,.7,xn(p*.8+9.)); h = xf(p*2.3)*.05 + xn(p*19.)*.005 - cr*.012; }
   else if (id > 8.5 && id < 9.5) { float w = xf(vec3(M.x*.75, M.y*.9, 2.))*.55, r = abs(fract(M.y*2.1 + w) - .5)*2., rr = abs(fract(M.y*4.7 + w*2.3 + .55*xn(vec3(M.x*2.,M.y*3.,6.))) - .5)*2., bk = smoothstep(.62,.75,xn(vec3(M.x*5., M.y*3.2+w, 12.)));
     h = smoothstep(.0,.34,r)*(.72+.28*smoothstep(0.,.3,rr))*(1.-.5*bk)*.04 + xn(vec3(M.x*2.4, M.y*17., 3.))*.008; }
-  float g = mossAt(p, d); if (g > 0.) h = mix(h, h*.4, g) + g*(.018 + .018*xf(p*3.4+2.) + .006*xn(p*26.)*d); return h*d; }
+  float g = mossAt(p, d); if (g > 0.) h = mix(h, h*.4, g) + g*(.018 + .018*xf(p*3.4+2.) + .030*tuft(p)*d); return h*d; }
 float gH, gR, gMo; vec3 gEm;`)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
 {
@@ -124,7 +127,7 @@ float gH, gR, gMo; vec3 gEm;`)
     float bu = floor(vM.y*6.5 + xn(vec3(vM.x*1.4, vM.y*2., 8.))*1.6 + floor(vM.x*1.55)*.37), sd = xh(vec3(bu, floor(vM.x*1.55), 4.)), g = xn(vec3(vM.x*2.6 + sd*9., vM.y*62. + vM.x*(sd-.5)*9., 2.)), g2 = xn(vec3(vM.x*.8,vM.y*9.,5.)); c *= .80 + .32*sd; c = mix(c, vec3(dot(c, vec3(.34,.5,.16)))*vec3(1.02,1.,.92), .5*smoothstep(.42,.72,xf(p*.7+7.))); c *= mix(.92,.62+.55*g,det)*(.78+.42*g2); c = mix(c, c*vec3(1.12,.92,.66), smoothstep(.45,.75,xf(p*.9))*.5); gH = (g*.02 + g2*.02)*det; }
   // moss: settles on what faces up, creeps along damp noise
   gMo = mossAt(p, det);
-  if (gMo > 0.) { float mf = xn(p*26.), mg = xf(p*3.4+2.); vec3 mc = mix(vec3(.045,.10,.022), vec3(.19,.27,.045), mg*.75 + .25*mf); c = mix(c, mc, gMo*.94); gR = mix(gR,1.,gMo); c *= 1.-.35*smoothstep(0.,.35,gMo)*(1.-smoothstep(.35,.9,gMo)); gH += gMo*(.022 + .005*mf*det + .02*mg); gEm *= 1.-gMo; }
+  if (gMo > 0.) { float mf = xn(p*26.), mg = xf(p*3.4+2.); float tf = mix(.5, tuft(p), det); vec3 mc = mix(vec3(.030,.066,.014), vec3(.25,.33,.050), clamp((tf-.5)*1.7 + .12 + mg*.62 + .12*mf, 0., 1.)); c = mix(c, mc, gMo*.94); gR = mix(gR,1.,gMo); c *= 1.-.35*smoothstep(0.,.35,gMo)*(1.-smoothstep(.35,.9,gMo)); gH += gMo*(.022 + .005*mf*det + .02*mg); gEm *= 1.-gMo; }
   float em = vMt.w >= 0. ? vMt.w : -vMt.w*smoothstep(.1,.55,uNight + uGolden*.25);
   gEm = (id > 6.5 && id < 7.5) || id > 11.5 ? gEm : id > 7.5 && id < 8.5 ? gEm*em : c*em;
   diffuseColor.rgb = c;
