@@ -41,8 +41,8 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 33 | P1 | shop | Rarer filler lines; gentler jewel income from day 3 | done |
 | 34 | P0 | world | Forest floor texture reads as a print; characters dark at night | done; water, midday light and lawns next |
 | 35 | P0 | explore | Puzzles: stones readable and reacting, grotto not solved by accident, aqueduct without the answer beside it, chess with a choice, rewards that change something | building |
-| 36 | P0 | shop | No scene ever replays; lines about events check the event; one story step a day per villager | building |
-| 37 | P0 | shop, director | A story thread after the first sale (docs/refs/story.md first), always one current wish in Intentions | designing |
+| 36 | P0 | shop | No scene ever replays; lines about events check the event; one story step a day per villager | in (e10d685), cold read pending |
+| 37 | P0 | shop, director | A story thread after the first sale (docs/refs/story.md first), always one current wish in Intentions | approved; short version (steps 1-4 and the kettle) building, then all ten |
 | 38 | P1 | explore | Kite Overlook view and telescope; no trees in the hot springs; gorge place card; way to the sunflower | building |
 | 39 | P1 | ui | Phone dialogue, sliders by keyboard, names on journal tabs, correct controls list, pop-ups off the prompt | building |
 | 40 | P1 | house | Room building always visible, day and night, all four houses; kitchen haze; cellar camera | building |
