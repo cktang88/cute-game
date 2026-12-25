@@ -1,0 +1,118 @@
+/** Everything that floats over the world: prompt, pickups, petals, clock, menu bar, toasts, hints, banner. */
+import * as THREE from 'three'
+import type { Ctx, UiApi } from '../core/types.ts'
+import { interaction } from '../core/interact.ts'
+import { settings } from '../core/settings.ts'
+import { POIS } from '../world/layout.ts'
+import { btn, cap, el, esc, partOfDay, touch, word } from './dom.ts'
+import { iconHtml, uiIcon } from './icons.ts'
+import { hasLabel, labelArt } from './labels.ts'
+import { journal } from './journal.ts'
+
+export let zoom = 1
+/** Big screens get a bigger interface; the text-size setting multiplies it. */
+export function fitZoom(root: HTMLElement) {
+  const f = Math.min(innerWidth / 1440, innerHeight / 820), floor = innerHeight < 520 ? 0.62 : 0.84
+  zoom = Math.min(3, Math.max(floor, f < 1 ? 1 - (1 - f) * 0.75 : f)) * settings.textScale
+  // Never so large that a wide panel cannot fit.
+  zoom = Math.min(zoom, Math.max(floor, innerWidth / 900), Math.max(floor, innerHeight / 540)); (root.style as any).zoom = String(zoom)
+}
+const v = new THREE.Vector3()
+export class Hud {
+  top = el('div', 'hud-top'); bar = el('nav', 'menubar'); prompt = el('button', 'prompt'); ticker = el('div', 'ticker'); toasts = el('div', 'toasts'); hint = el('div', 'hint'); stage = el('div', 'stage')
+  private sky!: HTMLElement; private orb!: SVGGElement; private when!: HTMLElement; private roll: HTMLElement; private wallet: HTMLElement
+  private lastPart = ''; private quiet = 0; private shown = 0; private target = 0; private px = 0; private py = 0; private label = ''; private rows = new Map<string, { e: HTMLElement; n: number; t: number }>()
+  private banners: [string, string?][] = []; private bannerT = 0; private bannerEl: HTMLElement | null = null; private hintI = -1; private hintT = 3; private used = new Set<string>()
+  constructor(private ctx: Ctx, root: HTMLElement) {
+    this.sky = el('div', 'dial', `<svg viewBox="0 0 76 44"><rect class="s" width="76" height="44"/><path d="M8 40A31 31 0 0 1 68 40" fill="none" stroke="currentColor" stroke-width="1.200" stroke-dasharray="1 4" stroke-linecap="round"/><g class="orb"><circle r="6.500"/><circle class="bite" cx="3.400" cy="-2" r="5.600"/></g><path class="h1x" d="M0 37Q18 28 38 36T76 33V44H0z"/></svg>`)
+    this.orb = this.sky.querySelector('.orb')!; this.when = el('div', 'when'); this.roll = el('span', 'roll num'); this.wallet = el('div', 'wallet', uiIcon('petal')); this.wallet.append(this.roll); this.wallet.title = 'Petals'
+    this.top.append(this.sky, this.when, this.wallet)
+    this.prompt.type = 'button'; this.prompt.innerHTML = `<span class="key"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="ring" cx="22" cy="22" r="19" pathLength="1"/></svg><b></b></span><span class="what"></span>`
+    const press = (on: boolean) => (e: Event) => { e.preventDefault(); ctx.input.simulate('interact', on) }
+    this.prompt.addEventListener('pointerdown', press(true)); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) this.prompt.addEventListener(n, press(false))
+    this.toasts.setAttribute('role', 'status'); this.stage.setAttribute('role', 'status')
+    root.append(this.top, this.bar, this.prompt, this.ticker, this.toasts, this.hint, this.stage)
+    this.target = this.shown = ctx.inventory.petals; this.drawRoll()
+    ctx.events.on('petals', d => { this.target = d.total; if (d.delta) { this.wallet.classList.remove('bump'); void this.wallet.offsetWidth; this.wallet.classList.add('bump'); this.wake() } else this.shown = d.total })
+    ctx.events.on('item:add', d => this.pickup(d.id, d.n))
+    addEventListener('pointermove', () => { if (!document.pointerLockElement) this.wake(2.5) })
+  }
+  wake(t = 5) { this.quiet = Math.max(this.quiet, t) }
+  addMenu(m: Parameters<UiApi['addMenu']>[0]) {
+    if (this.bar.querySelector(`[data-id="${m.id}"]`)) return
+    const b = btn(`${iconHtml(m.icon)}<span>${esc(m.label)}</span>${m.key ? `<kbd>${esc(m.key)}</kbd>` : ''}`, () => { this.ctx.audio.play('ui-click'); m.onClick() }); b.className = 'menu-b'; b.dataset.id = m.id; b.setAttribute('aria-label', m.label)
+    const last = this.bar.querySelector('[data-id=pause]'); last ? last.before(b) : this.bar.append(b)
+  }
+  pickup(id: string, n: number) {
+    if (!this.ctx.items.has(id)) return
+    let r = this.rows.get(id); const d = this.ctx.items.get(id)
+    if (r) { r.n += n; r.t = 3.4; r.e.querySelector('.plus')!.textContent = '+' + r.n; r.e.querySelector('.own')!.textContent = `${this.ctx.inventory.count(id)} in the bag`; r.e.classList.remove('bump'); void r.e.offsetWidth; r.e.classList.add('bump'); return }
+    const first = journal.firstTime(id), e = el('div', 'pick' + (first ? ' first' : ''), `<div class="pic" data-cat="${d.category}"><img alt=""></div><div class="grow"><b>${esc(d.name)}</b><span class="own">${first ? 'New to the journal' : this.ctx.inventory.count(id) + ' in the bag'}</span></div><span class="plus num">+${n}</span>`)
+    const img = e.querySelector('img')!; setTimeout(() => { img.src = this.ctx.items.icon(id) })
+    this.ticker.append(e); this.rows.set(id, { e, n, t: first ? 5.5 : 3.4 })
+    if (this.rows.size > 5) { const [k, o] = this.rows.entries().next().value!; o.e.classList.add('out'); setTimeout(() => o.e.remove(), 300); this.rows.delete(k) }
+  }
+  toast(msg: string, o: Parameters<UiApi['toast']>[1] = {}) {
+    const k = o.kind ?? 'info', same = [...this.toasts.children].find(c => c.getAttribute('data-m') === msg && !c.classList.contains('out')); if (same) return
+    const icon = o.icon && this.ctx.items.has(o.icon) ? this.ctx.items.icon(o.icon) : o.icon ?? { item: 'bag', info: 'leaf', good: 'check', warn: 'warn' }[k]
+    const t = el('div', 'toast ' + k, `<i>${iconHtml(icon)}</i><span>${esc(msg)}</span>`); t.dataset.m = msg; this.toasts.append(t); while (this.toasts.children.length > 4) this.toasts.firstChild!.remove()
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300) }, 2600 + msg.length * 45)
+  }
+  banner(title: string, sub?: string) { this.banners.push([title, sub]) }
+  private showBanner([title, sub]: [string, string?]) {
+    const p = POIS.find(q => q.name === title), n = p ? journal.placeCount() : 0, e = el('div', 'banner' + (p && hasLabel(p.id) ? ' art' : ''))
+    const letters = title.split(' ').map(w => `<span class="w">${[...w].map(c => `<i>${esc(c)}</i>`).join('')}</span>`).join(' ')
+    e.innerHTML = `${p && hasLabel(p.id) ? `<div class="pic">${labelArt(p.id)}</div>` : ''}<div class="txt"><h2 aria-label="${esc(title)}">${letters}</h2>${sub || p ? `<p>${esc(sub ?? p!.blurb)}</p>` : ''}</div>${p ? `<div class="side"><span>${n ? `${cap(word(n))} of ${word(16) === '16' ? 'sixteen' : 16}` : 'Mosswick valley'}</span></div>` : ''}`
+    e.querySelectorAll<HTMLElement>('h2 i').forEach((c, i) => { c.style.animationDelay = `${0.5 + i * 0.035}s` })
+    this.stage.append(e); this.bannerEl = e; this.bannerT = 5.2 + (sub?.length ?? 30) * 0.02; this.ctx.audio.play('discover')
+  }
+  private drawRoll() {
+    const s = Math.round(this.shown).toLocaleString('en'), old = this.roll.dataset.v; if (s === old) return; this.roll.dataset.v = s; this.roll.textContent = s
+  }
+  /** Teaches by watching: each hint waits until it is relevant and leaves once you have done the thing. */
+  private hints(dt: number) {
+    if (!settings.hints || this.ctx.input.locked) { this.hint.classList.remove('on'); return }
+    const c = this.ctx, I = c.input, list: [string, string, () => boolean][] = touch ? [['move', 'Drag on the left to walk, on the right to look', () => c.player.velocity.length() > 1]] : [
+      ['move', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, mouse to look around', () => Math.abs(I.move.x) + Math.abs(I.move.y) > 0],
+      ['run', 'Hold <kbd>Shift</kbd> to run', () => I.down('run')], ['jump', '<kbd>Space</kbd> to jump. Hold it on the way down and see', () => I.down('jump')],
+      ['bag', '<kbd>I</kbd> opens your bag', () => this.used.has('bag')], ['journal', '<kbd>J</kbd> opens your journal', () => this.used.has('journal')]]
+    if (this.hintI < 0) { this.hintI = 0; try { this.used = new Set(JSON.parse(localStorage.getItem('mosswick-hints') ?? '[]')) } catch { /* ignore */ } }
+    while (this.hintI < list.length && this.used.has(list[this.hintI][0])) this.hintI++
+    const h = list[this.hintI]; if (!h) { this.hint.classList.remove('on'); return }
+    if (h[2]()) { this.markUsed(h[0]); this.hint.classList.remove('on'); this.hintT = h[0] === 'jump' ? 25 : 7; return }
+    if (h[0] === 'bag' && !c.inventory.all().length) return
+    if ((this.hintT -= dt) < 0 && !this.hint.classList.contains('on')) { this.hint.innerHTML = h[1]; this.hint.classList.add('on') }
+  }
+  markUsed(k: string) { if (this.used.has(k)) return; this.used.add(k); try { localStorage.setItem('mosswick-hints', JSON.stringify([...this.used])) } catch { /* ignore */ } }
+  update(dt: number) {
+    const c = this.ctx, h = c.clock.hour
+    // clock: sun crosses the arc 5.5 to 20.5, moon the rest
+    const day = h > 5.5 && h < 20.5, t = day ? (h - 5.5) / 15 : ((h - 20.5 + 24) % 24) / 9, a = Math.PI * (1 - t)
+    this.orb.setAttribute('transform', `translate(${(38 + Math.cos(a) * 30).toFixed(1)} ${(40 - Math.sin(a) * 30).toFixed(1)})`)
+    const part = `Day ${c.clock.day}|${partOfDay(h)}`; if (part !== this.lastPart) { const [d, w] = part.split('|'); this.when.innerHTML = `<b>${d}</b><span>${cap(w)}</span>`; this.sky.dataset.t = !day ? 'night' : h < 7.5 ? 'dawn' : h > 17.5 ? 'gold' : 'day'; if (this.lastPart) this.wake(4); this.lastPart = part }
+    if (this.shown !== this.target) { const g = this.target - this.shown; this.shown = Math.abs(g) < 0.6 ? this.target : this.shown + g * (1 - Math.exp(-dt * 7)); this.drawRoll() }
+    // quiet while exploring
+    const v0 = c.player.velocity, moving = Math.hypot(v0.x, v0.z) > 1; if (!moving) this.wake(1.2); this.quiet -= dt
+    const root = document.documentElement; root.classList.toggle('exploring', this.quiet < 0 && !touch)
+    for (const [k, r] of this.rows) if ((r.t -= dt) < 0) { this.rows.delete(k); r.e.classList.add('out'); setTimeout(() => r.e.remove(), 300) }
+    this.hints(dt)
+    if (this.bannerEl) { if ((this.bannerT -= dt) < 0) { const b = this.bannerEl; this.bannerEl = null; b.classList.add('out'); setTimeout(() => b.remove(), 700); this.bannerT = 0.8 } }
+    else if (this.banners.length && (this.bannerT -= dt) < 0 && !c.input.locked) this.showBanner(this.banners.shift()!)
+    // prompt, by the thing itself
+    const cur = interaction.current, on = !!cur && !!interaction.label && !c.input.locked
+    if (on) {
+      v.copy(cur!.position); v.y += 0.55; v.project(c.cam.camera); const W = innerWidth / zoom, H = innerHeight / zoom
+      let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; if (v.z > 1) { x = W / 2; y = H * 0.72 }
+      x = Math.min(W - 150, Math.max(150, x)); y = Math.min(H - 90, Math.max(90, y))
+      const k = this.prompt.classList.contains('on') ? 1 - Math.exp(-dt * 16) : 1; this.px += (x - this.px) * k; this.py += (y - this.py) * k
+      this.prompt.style.transform = `translate(${this.px.toFixed(1)}px,${this.py.toFixed(1)}px)`
+      const key = touch ? '' : padActive() ? 'X' : 'E', id = key + interaction.label + (cur!.hold ? 'h' : '')
+      if (id !== this.label) { this.label = id; this.prompt.querySelector('b')!.innerHTML = key || uiIcon('hand'); this.prompt.querySelector('.what')!.textContent = interaction.label; this.prompt.classList.toggle('hold', !!cur!.hold) }
+      this.prompt.style.setProperty('--h', String(interaction.progress))
+    }
+    this.prompt.classList.toggle('on', on)
+  }
+}
+let padT = -1e9
+export const padUsed = () => { padT = performance.now() }
+export const padActive = () => performance.now() - padT < 20000

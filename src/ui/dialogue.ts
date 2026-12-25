@@ -1,0 +1,52 @@
+/** Talking. The text is laid out whole and revealed, so lines never jump; the pace breathes with the punctuation. */
+import type { Ctx, DialogueLine } from '../core/types.ts'
+import { el, esc, seedOf } from './dom.ts'
+import { settings } from '../core/settings.ts'
+const PAUSE: Record<string, number> = { '.': 0.3, '!': 0.28, '?': 0.32, '…': 0.5, ',': 0.13, ';': 0.2, ':': 0.2, '—': 0.2 }
+interface Talk { lines: DialogueLine[]; choices: string[]; done(i: number): void; i: number; shown: number; wait: number; text: string; em: boolean[]; full: boolean; asked: boolean; sel: number }
+export class Dialogue {
+  box = el('div', 'dlg'); private who = el('div', 'who'); private say = el('p', 'say'); private opts = el('div', 'opts'); private more = el('div', 'more'); private queue: Talk[] = []; private t: Talk | null = null; private unlock: (() => void) | null = null
+  constructor(private ctx: Ctx, root: HTMLElement) {
+    const card = el('div', 'dlg-card'); card.append(this.who, this.say, this.more); this.box.append(this.opts, card); this.box.setAttribute('role', 'dialog'); this.box.setAttribute('aria-live', 'polite'); root.append(this.box)
+    card.onclick = () => this.advance()
+    addEventListener('keydown', e => { if (!this.t) return; const n = +e.key; if (this.t.asked && n >= 1 && n <= this.t.choices.length) { e.preventDefault(); this.choose(n - 1) } })
+  }
+  get active() { return !!this.t }
+  start(lines: DialogueLine[], choices: string[] = []) {
+    return new Promise<number>(done => { const t: Talk = { lines, choices, done, i: -1, shown: 0, wait: 0, text: '', em: [], full: true, asked: false, sel: 0 }; this.t ? this.queue.push(t) : this.begin(t) })
+  }
+  private begin(t: Talk) { this.t = t; document.exitPointerLock?.(); this.unlock ??= this.ctx.input.lock('dialogue'); this.box.classList.add('on'); document.documentElement.classList.add('talking'); this.opts.innerHTML = ''; if (!t.lines.length) this.end(); else this.line() }
+  private line() {
+    const t = this.t!; t.i++; const l = t.lines[t.i]; t.shown = 0; t.wait = 0.08; t.full = false; t.text = ''; t.em = []
+    let em = false; for (const c of l.text) { if (c === '*') { em = !em; continue } t.text += c; t.em.push(em) }
+    this.who.textContent = l.who; this.who.classList.toggle('none', !l.who); this.box.classList.remove('full'); this.draw()
+  }
+  private html(a: number, b: number) { const t = this.t!; let s = '', on = false; for (let i = a; i < b; i++) { if (t.em[i] !== on) { s += on ? '</em>' : '<em>'; on = t.em[i] } s += esc(t.text[i]) } return s + (on ? '</em>' : '') }
+  private draw() { const t = this.t!; this.say.innerHTML = this.html(0, t.shown) + `<span class="off">${this.html(t.shown, t.text.length)}</span>` }
+  private complete() { const t = this.t!; t.full = true; t.shown = t.text.length; this.draw(); this.box.classList.add('full'); if (t.i === t.lines.length - 1 && t.choices.length) this.ask() }
+  private ask() {
+    const t = this.t!; t.asked = true; this.opts.innerHTML = ''; this.box.classList.add('asking')
+    t.choices.forEach((c, i) => { const b = el('button', 'opt', `<span class="k">${i + 1}</span><span>${esc(c)}</span>`); b.type = 'button'; b.style.animationDelay = `${i * 0.05}s`; b.onclick = e => { e.stopPropagation(); this.choose(i) }; b.onmouseenter = () => b.focus(); this.opts.append(b) })
+    requestAnimationFrame(() => (this.opts.firstChild as HTMLElement)?.focus())
+  }
+  private choose(i: number) { this.ctx.audio.play('ui-click'); this.end(i) }
+  advance() { const t = this.t; if (!t) return; if (!t.full) this.complete(); else if (t.asked) return; else if (t.i < t.lines.length - 1) { this.ctx.audio.play('ui-hover'); this.line() } else this.end() }
+  /** Jump to the last line, or to the question. */
+  skip() { const t = this.t; if (!t || t.asked) return; if (t.i < t.lines.length - 1) { t.i = t.lines.length - 2; this.line(); this.complete() } else if (!t.full) this.complete(); else this.end() }
+  private end(i = 0) {
+    const t = this.t!; this.t = null; this.box.classList.remove('asking', 'full'); t.done(i)
+    // Give the caller a moment to continue the conversation before the box leaves.
+    setTimeout(() => { if (this.t) return; const n = this.queue.shift(); if (n) this.begin(n); else { this.box.classList.remove('on'); this.opts.innerHTML = ''; document.documentElement.classList.remove('talking'); this.unlock?.(); this.unlock = null } }, 30)
+  }
+  update(dt: number) {
+    const t = this.t; if (!t || t.full) return; if ((t.wait -= dt) > 0) return
+    let moved = false
+    while (t.wait <= 0 && t.shown < t.text.length) {
+      const c = t.text[t.shown], prev = t.text[t.shown - 1]
+      if (t.shown === 0 || (/[.!?…,;:—]/.test(prev ?? '') || /[.!?…,;:—]/.test(t.text[t.shown - 2] ?? '')) && /\w/.test(c) && !/\w/.test(prev ?? '')) this.ctx.audio.babble(seedOf(t.lines[t.i].who), t.text.slice(t.shown).match(/^[^.!?…,;:—]+[.!?…]?/)?.[0] ?? '')
+      t.shown++; moved = true; const next = t.text[t.shown], stop = PAUSE[c] && (!next || /[\s"'’]/.test(next)) ? PAUSE[c] : 0
+      t.wait += (t.em[t.shown - 1] ? 0.034 : 0.021) + (settings.reducedMotion ? 0 : stop)
+    }
+    if (moved) this.draw(); if (t.shown >= t.text.length) this.complete()
+  }
+}

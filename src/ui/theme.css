@@ -55,7 +55,7 @@
   --shadow: 0 1px 0 #0a1c1b40, 0 10px 28px -8px #0a1c1b80;
   --spring: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017 19.4%, 1.067 22.4%, 1.089 25.9%, 1.085 30%, 1.013 41.5%, .995 48%, .99 55%, 1);
   --quick: cubic-bezier(.2, .8, .3, 1);
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .19 0 0 0 0 .18 0 0 0 -1.6 1.02'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.3'/%3E%3C/svg%3E");
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .19 0 0 0 0 .18 0 0 0 -1.6 1.02'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.15'/%3E%3C/svg%3E");
 }
 * { box-sizing: border-box; margin: 0 }
 html, body { height: 100%; overflow: hidden; background: #17403c; color: var(--ink); font: 500 var(--t)/1.4 var(--font); user-select: none; -webkit-tap-highlight-color: transparent }
@@ -82,7 +82,7 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
 .scroll, .panel-body { scrollbar-width: thin; scrollbar-color: var(--spruce) transparent }
 
 /* ---- buttons */
-.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 8px 18px; border-radius: var(--radius-s); background: var(--panel-3); font-weight: 700; line-height: 1.1; transition: transform .28s var(--spring), background .12s }
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 8px 18px; border-radius: var(--radius-s); background: var(--panel-3); font-weight: 700; line-height: 1.1; white-space: nowrap; transition: transform .28s var(--spring), background .12s }
 .btn::after, .card::after { content: ''; position: absolute; inset: 3px; border: 1.25px solid currentColor; border-radius: 3px; opacity: .32; pointer-events: none }
 .btn svg { width: 19px; height: 19px }
 .btn:hover, .btn:focus-visible { transform: translateY(-2px); background: var(--marigold); color: var(--ink) } .btn:active { transform: translateY(1px) scale(.98); transition-duration: .06s }
@@ -129,6 +129,8 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
 /* ---- loading */
 #loading { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; background: var(--spruce); color: var(--paper); transition: opacity .8s } #loading.done { opacity: 0; pointer-events: none }
 #loading h1 { font: 400 56px/1 var(--font-display) } .bar { width: 240px; height: 6px; background: #ffffff26; border-radius: 3px; overflow: hidden } .bar i { display: block; height: 100%; width: 0; background: var(--marigold); transition: width .2s }
+/* the bar is a match, burning down */
+.bar.match { overflow: visible; width: 300px; background: #e4eee2 } .bar.match i { position: relative; background: #0d2826; border-radius: 3px 0 0 3px } .bar.match i::after { content: ''; position: absolute; right: -10px; bottom: 2px; width: 20px; height: 30px; background: var(--marigold); clip-path: path('M10 0C11 7 19 11 19 20A9 9 0 0 1 1 21C1 15 5 13 6.5 9C8 12 11 9 10 0z'); animation: burn .5s infinite alternate ease-in-out; transform-origin: 50% 100% } @keyframes burn { from { transform: scaleY(.9) skewX(-4deg) } to { transform: scaleY(1.1) skewX(5deg) } }
 .stub-panel { position: absolute; right: 24px; top: 80px; width: 420px; max-height: 70%; overflow: auto; background: var(--panel); border-radius: var(--radius); padding: var(--s4) }
 .stub-prompt { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); background: var(--panel); padding: 8px 14px; border-radius: 99px }
 .stub-prompt:empty { display: none }

@@ -1,20 +1,74 @@
 import type { AudioApi, Ctx, System, UiApi } from '../core/types.ts'
-import { interaction } from '../core/interact.ts'
-// STUB: replaced by the UI + audio stream.
-let promptEl: HTMLElement
-export function createUi(_: Ctx): UiApi {
-  const root = document.getElementById('ui')!; promptEl = document.createElement('div'); promptEl.className = 'stub-prompt'; root.append(promptEl)
-  let cur: { id: string; el: HTMLElement; onClose?: () => void } | null = null
-  const api: UiApi = {
-    root, toast: m => console.info('[toast]', m), banner: (t, s) => console.info('[banner]', t, s),
-    open(p) { api.close(); const el = document.createElement('div'); el.className = 'stub-panel'; const h = document.createElement('h2'); h.textContent = p.title; el.append(h, p.element); root.append(el); cur = { id: p.id, el, onClose: p.onClose } },
-    close(id) { if (cur && (!id || cur.id === id)) { const c = cur; cur = null; c.el.remove(); c.onClose?.() } },
-    get openPanel() { return cur?.id ?? null }, async dialogue(l) { l.forEach(x => console.info('[dialogue]', x.who, x.text)); return 0 },
-    addMenu(m) { const b = document.createElement('button'); b.textContent = m.label; b.onclick = m.onClick; root.append(b) },
+import { onSettings, settings } from '../core/settings.ts'
+import './ui.css'
+import { bag } from './bag.ts'
+import { Dialogue } from './dialogue.ts'
+import { TEST } from './dom.ts'
+import { fitZoom, Hud, padUsed } from './hud.ts'
+import { journal } from './journal.ts'
+import { focusables, moveFocus, panels } from './panels.ts'
+import { openPause, openSettings, Title } from './screens.ts'
+import { tick } from './viewer.ts'
+export { registerItemAction, registerPerson } from './registry.ts'
+
+let hud: Hud, talk: Dialogue, title: Title
+export function createUi(ctx: Ctx): UiApi {
+  const root = document.getElementById('ui')!; hud = new Hud(ctx, root); talk = new Dialogue(ctx, root); title = new Title(ctx, root)
+  onSettings(() => { fitZoom(root); document.documentElement.classList.toggle('calm', settings.reducedMotion) }); addEventListener('resize', () => fitZoom(root))
+  return {
+    root, toast: (m, o) => hud.toast(m, o), banner: (t, s) => hud.banner(t, s), open: p => panels.open(ctx, root, p),
+    close(id) { const was = panels.id; panels.close(id); if (was && !panels.id) ctx.audio.play('ui-close') },
+    get openPanel() { return panels.id }, dialogue: (l, c) => talk.start(l, c), addMenu: m => hud.addMenu(m),
   }
-  return api
 }
 export function createAudio(_: Ctx): AudioApi { return { play() {}, babble() {} } }
-export const uiSystems: System[] = [{ name: 'ui', update(ctx) { promptEl.textContent = interaction.label ? `E  ${interaction.label}` : ''; if (ctx.input.pressed('cancel')) ctx.ui.close() } },
-  // Must stay last: clears one-frame key presses.
-  { name: 'input-end', update(ctx) { (ctx.input as any).endFrame?.() } }]
+
+/** The element that currently owns arrow keys, Enter and the d-pad. */
+const scope = () => panels.node ?? (talk.active ? talk.box : title.on ? document.querySelector('.title') : null)
+function keys(ctx: Ctx) {
+  // Capture phase: while something modal is up, navigation keys belong to it and never reach the game.
+  addEventListener('keydown', e => {
+    const s = scope(); if (!s) return; const a = document.activeElement as HTMLElement | null, typing = a instanceof HTMLInputElement && a.type !== 'range', range = a instanceof HTMLInputElement && a.type === 'range'
+    const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.code]
+    if (typing) { if (e.code !== 'Escape') { e.stopImmediatePropagation(); if (d && d[1]) moveFocus(s, d[0], d[1]); return } a!.blur(); return }
+    if (d && !(range && d[0])) { e.preventDefault(); e.stopImmediatePropagation(); if (!(talk.active && !panels.node && !focusables(s).length)) moveFocus(s, d[0], d[1]) }
+    else if (d) e.stopImmediatePropagation()
+    else if (e.code === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); const l = focusables(s), i = l.indexOf(a!); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]?.focus() }
+    else if (['Enter', 'NumpadEnter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) activate(s, a) }
+  }, true)
+  void ctx
+}
+function activate(s: Element, a: HTMLElement | null) { if (talk.active && !panels.node && !(a?.classList.contains('opt'))) talk.advance(); else if (a && s.contains(a)) a.click() }
+const padWas: boolean[] = []; let padRep = 0
+function pad(ctx: Ctx, dt: number) {
+  const g = navigator.getGamepads?.().find(p => p?.connected); if (!g) return
+  const b = (i: number) => !!g.buttons[i]?.pressed, hit = (i: number) => b(i) && !padWas[i], s = scope()
+  if (g.buttons.some(x => x.pressed) || g.axes.some(x => Math.abs(x) > 0.5)) padUsed()
+  if (s) {
+    const dx = b(14) || g.axes[0] < -0.6 ? -1 : b(15) || g.axes[0] > 0.6 ? 1 : 0, dy = b(12) || g.axes[1] < -0.6 ? -1 : b(13) || g.axes[1] > 0.6 ? 1 : 0, a = document.activeElement as HTMLElement
+    if (dx || dy) { if ((padRep -= dt) <= 0) { padRep = padRep < -0.5 ? 0.35 : 0.14; if (dx && a instanceof HTMLInputElement && a.type === 'range') { dx > 0 ? a.stepUp() : a.stepDown(); a.dispatchEvent(new Event('input')); a.dispatchEvent(new Event('change')) } else moveFocus(s, dx, dy) } } else padRep = -1
+    if (hit(0)) activate(s, a)
+    for (const [i, d] of [[4, -1], [5, 1]] as const) if (hit(i)) { const t = [...s.querySelectorAll<HTMLElement>('.tabs > button')], k = t.findIndex(x => x.getAttribute('aria-selected') === 'true'); t[(k + d + t.length) % t.length]?.click() }
+    const sc = s.querySelector('.scroll') ?? s.querySelector('.panel-body'); if (sc && Math.abs(g.axes[3] ?? 0) > 0.2) sc.scrollTop += g.axes[3] * 900 * dt
+  }
+  g.buttons.forEach((x, i) => { padWas[i] = x.pressed })
+}
+export const uiSystems: System[] = [{
+  name: 'ui',
+  setup(ctx) {
+    journal.setup(ctx); bag.setup(ctx); keys(ctx)
+    ctx.ui.addMenu({ id: 'bag', label: 'Bag', key: 'I', icon: 'bag', onClick: () => bag.open() }); ctx.ui.addMenu({ id: 'journal', label: 'Field notes', key: 'J', icon: 'journal', onClick: () => journal.open() }); ctx.ui.addMenu({ id: 'pause', label: 'Pause', key: 'Esc', icon: 'gear', onClick: () => openPause(ctx) })
+    const q = new URLSearchParams(location.search); let begin = false; try { begin = !!sessionStorage.getItem('mosswick-begin'); sessionStorage.removeItem('mosswick-begin') } catch { /* ignore */ }
+    if (q.has('title') || (!TEST && !begin && !q.has('play'))) title.show()
+    ;(window as any).__ui = { hud, talk, title, bag, journal, openPause: () => openPause(ctx), openSettings: () => openSettings(ctx) }
+  },
+  update(ctx, dt) {
+    const I = ctx.input; pad(ctx, dt)
+    if (I.pressed('cancel')) { if (talk.active && !panels.id) talk.skip(); else if (panels.id) ctx.ui.close(); else if (!I.locked && !title.on) openPause(ctx) }
+    const free = !talk.active && !title.on && (!I.locked || !!panels.id)
+    if (free) for (const [a, id, open] of [['inventory', 'bag', bag.open], ['journal', 'journal', journal.open]] as const) if (I.pressed(a)) { if (panels.id === id) ctx.ui.close(id); else { hud.markUsed(id); open() } }
+    talk.update(dt); hud.update(dt); tick(dt); title.update(dt)
+  },
+},
+// Must stay last: clears one-frame key presses.
+{ name: 'input-end', update(ctx) { (ctx.input as any).endFrame?.() } }]

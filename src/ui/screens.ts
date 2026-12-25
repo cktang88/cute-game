@@ -1,0 +1,59 @@
+/** Title over the living valley, pause, settings, controls. */
+import * as THREE from 'three'
+import type { Ctx } from '../core/types.ts'
+import { DEFAULT_SETTINGS, onSettings, setSettings, settings, type Settings } from '../core/settings.ts'
+import { heightAt } from '../world/layout.ts'
+import { btn, el } from './dom.ts'
+import { uiIcon } from './icons.ts'
+import { labelArt } from './labels.ts'
+import { panels } from './panels.ts'
+const KEY = 'mosswick-save-1', hasSave = () => { try { return !!localStorage.getItem(KEY) } catch { return false } }
+const nosave = () => { (window as any).__nosave = true }
+/** The wordmark: the i in wick is a wick. */
+export const logo = () => `<span class="logo" role="img" aria-label="Mosswick"><span aria-hidden="true">Mossw</span><span class="wick" aria-hidden="true">ı<svg viewBox="0 0 24 34"><path d="M12 0c1 7 9 11 9 20a9 9 0 0 1-18 1C3 15 6.500 13 8 9c1 2 1.500 3 2.500 3.500C12 9 11 4 12 0z"/><path class="in" d="M12 15c.8 3 4 4.500 4 8a4 4 0 0 1-8 0c0-3 3-4.500 4-8z"/></svg></span><span aria-hidden="true">ck</span></span>`
+export class Title {
+  on = false; private e: HTMLElement | null = null; private t = 0; private unlock: (() => void) | null = null; private p = new THREE.Vector3(); private a = new THREE.Vector3(); private leave = 0
+  constructor(private ctx: Ctx, private root: HTMLElement) {}
+  show() {
+    this.on = true; this.t = 0; this.unlock = this.ctx.input.lock('title'); document.documentElement.classList.add('at-title')
+    const e = this.e = el('div', 'title', `<div class="box"><div class="pic">${labelArt('home')}</div><div class="in">${logo()}<p>A small house in a large valley</p></div></div>`), menu = el('div', 'title-menu'), saved = hasSave() && !new URLSearchParams(location.search).has('fresh')
+    if (saved) menu.append(btn('Continue', () => this.begin(), 'btn main'))
+    const ng = btn('New game', () => { if (!saved) return this.begin(); if (ng.dataset.sure) { nosave(); this.ctx.save.clear(); try { localStorage.removeItem('mosswick-hints'); sessionStorage.setItem('mosswick-begin', '1') } catch { /* ignore */ } location.reload() } else { ng.dataset.sure = '1'; ng.textContent = 'Start over? The old valley goes.'; setTimeout(() => { delete ng.dataset.sure; ng.textContent = 'New game' }, 5000) } }, saved ? 'btn' : 'btn main')
+    menu.append(ng, btn('Settings', () => openSettings(this.ctx), 'btn')); e.querySelector('.in')!.append(menu); this.root.append(e)
+    setTimeout(() => menu.querySelector('button')?.focus({ preventScroll: true }), 60)
+  }
+  begin() { if (!this.on) return; this.on = false; this.leave = 1; this.ctx.audio.play('ui-open'); this.unlock?.(); const e = this.e!; e.classList.add('out'); e.inert = true; setTimeout(() => e.remove(), 900); document.documentElement.classList.remove('at-title'); (document.activeElement as HTMLElement)?.blur?.() }
+  /** Runs after the player camera, so it has the last word. Eases back to the player when leaving. */
+  update(dt: number) {
+    if (!this.on && this.leave <= 0) return; this.t += settings.reducedMotion ? 0 : dt; if (!this.on) this.leave = Math.max(0, this.leave - dt / (settings.reducedMotion ? 0.01 : 2.4))
+    const c = this.ctx.cam.camera, u = this.t * 0.012 + 0.45, x = 16 + Math.sin(u) * 30, z = 118 + Math.cos(u) * 8, k = this.on ? 1 : this.leave * this.leave * (3 - 2 * this.leave)
+    this.p.set(x, Math.max(heightAt(x, z), heightAt(x - 4, z - 6)) + 4.2, z); this.a.set(-12, 9.500, 40)
+    if (k >= 1) { c.position.copy(this.p); c.lookAt(this.a) } else { const q = c.quaternion.clone(), f = c.position.clone(); c.position.copy(this.p); c.lookAt(this.a); c.position.lerp(f, 1 - k); c.quaternion.slerp(q, 1 - k) }
+    c.updateMatrixWorld()
+  }
+}
+function row(label: string, note: string, ctl: HTMLElement) { const r = el('label', 'set', `<span class="grow"><b>${label}</b>${note ? `<small class="soft">${note}</small>` : ''}</span>`); r.append(ctl); return r }
+function slider(k: keyof Settings, min: number, max: number, step: number, fmt: (v: number) => string) {
+  const w = el('div', 'row sl'), i = el('input', 'slider'), o = el('span', 'num'); i.type = 'range'; i.min = String(min); i.max = String(max); i.step = String(step); i.value = String(settings[k])
+  const p = () => { i.style.setProperty('--p', `${(+i.value - min) / (max - min) * 100}%`); o.textContent = fmt(+i.value) }; p(); i.oninput = () => { p(); if (k !== 'textScale') setSettings({ [k]: +i.value }) }; if (k === 'textScale') i.onchange = () => setSettings({ textScale: +i.value }); w.append(i, o); return w
+}
+function toggle(k: 'invertY' | 'reducedMotion' | 'hints') { const b = el('button', 'switch'); b.type = 'button'; b.setAttribute('aria-pressed', String(settings[k])); b.onclick = e => { e.preventDefault(); setSettings({ [k]: !settings[k] }); b.setAttribute('aria-pressed', String(settings[k])) }; return b }
+export function openSettings(ctx: Ctx, back?: () => void) {
+  const e = el('div', 'settings'), pct = (v: number) => `${Math.round(v * 100)}%`, sec = (t: string, i: string) => e.append(el('h3', 'h2 sect', `${uiIcon(i)}<span>${t}</span>`))
+  sec('Picture', 'eye'); const seg = el('div', 'tabs seg'), note = el('div', 'reload')
+  for (const [q, n] of [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']] as const) { const b = btn(n, () => { ctx.audio.play('ui-click'); setSettings({ quality: q }); seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', String(x === b))); note.innerHTML = ''; if (q !== 'auto' && q !== ctx.quality) note.append(el('span', 'soft grow', 'Needs a moment to redraw the valley.'), btn('Redraw now', () => { ctx.save.write(); location.reload() }, 'btn small')) }, ''); b.setAttribute('aria-selected', String(settings.quality === q)); seg.append(b) }
+  e.append(row('Quality', '', seg), note, row('Text and interface size', '', slider('textScale', 0.85, 1.5, 0.05, pct)), row('Reduced motion', 'No drift, springs or flourishes', toggle('reducedMotion')), row('Control hints', '', toggle('hints')))
+  sec('Sound', 'sound'); e.append(row('Everything', '', slider('master', 0, 1, 0.05, pct)), row('Music', '', slider('music', 0, 1, 0.05, pct)), row('The valley', 'Wind, water, birds', slider('ambience', 0, 1, 0.05, pct)), row('Effects', '', slider('effects', 0, 1, 0.05, pct)), row('Voices', '', slider('voices', 0, 1, 0.05, pct)))
+  sec('Looking about', 'camera'); e.append(row('Camera speed', '', slider('sensitivity', 0.3, 2.5, 0.1, v => v.toFixed(1))), row('Invert up and down', '', toggle('invertY')))
+  const f = el('div', 'row foot'); f.append(btn('Back to defaults', () => { setSettings(DEFAULT_SETTINGS); openSettings(ctx, back) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
+  ctx.ui.open({ id: 'settings', title: 'Settings', element: e, width: 'narrow', side: 'right', onClose: back })
+}
+const KEYS: [string, string][] = [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, then hold to glide'], ['Mouse', 'Look'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I', 'Bag'], ['J', 'Field notes'], ['M', 'Map'], ['P', 'Photograph'], ['R', 'Turn furniture'], ['Esc', 'Pause, or leave']]
+export function openPause(ctx: Ctx, again = false) {
+  const e = el('div', 'pause'), un = (() => { ctx.clock.paused = true; return () => { ctx.clock.paused = false } })(); let keep = false
+  const go = (f: () => void) => () => { keep = true; ctx.audio.play('ui-click'); f() }
+  const m = el('div', 'col'); m.append(btn('Carry on', () => ctx.ui.close(), 'btn main'), btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'btn'), btn('Controls', go(() => { const k = el('div', 'keys', KEYS.map(([a, b]) => `<div>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</div><span>${b}</span>`).join('') + `<p class="soft">A gamepad works too. So do arrow keys, everywhere.</p>`); ctx.ui.open({ id: 'controls', title: 'Controls', element: k, width: 'narrow', side: 'center', onClose: () => { ctx.clock.paused = false } }) }), 'btn'),
+    btn('Save and leave', () => { ctx.save.write(); nosave(); location.reload() }, 'btn'))
+  e.append(m, el('p', 'soft', `Day ${ctx.clock.day}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => { if (!keep) un() } }); void again
+}
+export { onSettings }
