@@ -22,10 +22,10 @@ export function createCamera(ctx: Ctx): Cam {
     if (!inside) for (const c of near) { // thin trunks are let through; walls and boulders are not
       if (c.kind === 'circle' ? c.r < 0.7 : Math.min(c.hx, c.hz) < 0.3 && Math.max(c.hx, c.hz) < 1) continue
       const y1 = c.y1 ?? 60, y0 = c.y0 ?? -60
-      for (let s = 0.5; s < lim; s += 0.25) {
+      for (let s = 0.2; s < lim; s += s < 1 ? 0.1 : 0.25) {
         const x = T.x + D.x * s - c.x, y = T.y + D.y * s, z = T.z + D.z * s - c.z; if (y > y1 + 0.15 || y < y0) continue
         let hit; if (c.kind === 'circle') hit = x * x + z * z < (c.r + 0.18) ** 2; else { const a = c.yaw ?? 0, q = Math.cos(a), w = Math.sin(a); hit = Math.abs(x * q - z * w) < c.hx + 0.2 && Math.abs(x * w + z * q) < c.hz + 0.2 }
-        if (hit) { lim = Math.max(0.9, s - 0.2); break }
+        if (hit) { lim = Math.max(0.15, s - (s < 1 ? 0.1 : 0.2)); break }
       }
     }
     return lim
@@ -50,8 +50,10 @@ export function createCamera(ctx: Ctx): Cam {
       const want = Math.min(api.distance * (gl ? 1.35 : 1), inside ? 4.6 : 20); dist += (want - dist) * (1 - Math.exp(-dt * (fresh ? 1e3 : 5)))
       const lim = clear(dist, near); room = fresh ? lim : lim < room ? room + (lim - room) * (1 - Math.exp(-dt * 16)) : room + (lim - room) * (1 - Math.exp(-dt * 2.8)); room = Math.min(room, dist)
       pos.copy(at).addScaledVector(D, room)
+      // back against a wall: rise and look out over the ears rather than step back into the plaster
+      const tight = inside ? 0 : cl((1.3 - room) / 1.1, 0, 1); pos.y += tight * 1.05
       if (!inside) { const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.25; if (pos.y < g) pos.y = g }
-      T.copy(at); T.y += (1 - cl(room / 3, 0, 1)) * 0.1; rot.setFromRotationMatrix(M.lookAt(pos, T, UP))
+      T.copy(at); T.y += (1 - cl(room / 3, 0, 1)) * 0.1; T.x -= D.x * tight * 2.4; T.z -= D.z * tight * 2.4; rot.setFromRotationMatrix(M.lookAt(pos, T, UP))
       const fov = sf.to((inside ? 56 : 50) + calm * (gl ? 9 : cl((speed - 5) / 4, 0, 1) * 5.5), dt)
       // cinematic framing blends in and out over the follow camera
       if (f) { const e2 = 1 - Math.exp(-dt * 5); if (k < 0.02) { fp.copy(f.position); ft.copy(f.target); ff = f.fov ?? 40 } else { fp.lerp(f.position, e2); ft.lerp(f.target, e2); ff += ((f.fov ?? 40) - ff) * e2 } }
@@ -59,7 +61,7 @@ export function createCamera(ctx: Ctx): Cam {
       camera.position.copy(pos).lerp(fp, q); if (q > 0) { QT.setFromRotationMatrix(M.lookAt(fp, ft, UP)); camera.quaternion.copy(rot).slerp(QT, q) } else camera.quaternion.copy(rot)
       const F = fov + (ff - fov) * q; if (Math.abs(camera.fov - F) > 0.01) { camera.fov = F; camera.updateProjectionMatrix() }
       camera.updateMatrixWorld(); fresh = false
-      p.object.visible = room > 0.75 || q > 0.4 // never look out through your own ears
+      p.object.visible = Math.hypot(room, tight * 1.05) > 0.75 || q > 0.4 // never look out through your own ears
     },
   }
   return api
