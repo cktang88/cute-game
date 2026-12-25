@@ -83,7 +83,7 @@ const bedSeat = [{ x: 0, y: 0.62, z: 0.2 }]
 const bedding = (b: Build, o: Opts, w: number, y: number, L = 1.9) => {
   b.mat({ c: '#f3eee2', r: 0.95, l: 'linen', s: 0.1 }).soft(w - 0.06, 0.2, L - 0.1, 0, y, 0, { r: 0.07 }); for (const s of w > 1.1 ? [-1, 1] : [0]) { b.mat({ c: '#f7f3ea', r: 0.95, l: 'linen', s: 0.2 }).cushion(0.6, 0.4, 0.2, s * w * 0.23, y + 0.29, -L / 2 + 0.27, { rx: 0.45 }); b.mat(o.cloth2).cushion(0.42, 0.34, 0.15, s * w * 0.21, y + 0.31, -L / 2 + 0.46, { rx: 0.75, pipe: o.cloth }) }
   b.mat(o.cloth).soft(w + 0.05, 0.15, L * 0.68, 0, y + 0.1, L * 0.145, { r: 0.07, puff: 0.03, n: 9 }).soft(w + 0.09, 0.2, L * 0.6, 0, y - 0.06, L * 0.17, { r: 0.05, puff: 0.015, n: 8 }); b.mat({ c: '#f7f3ea', r: 0.95, l: 'linen' }).soft(w + 0.06, 0.05, 0.26, 0, y + 0.215, -L * 0.18, { r: 0.024, puff: 0.01 })
-  b.mat2(o.cloth2); throwCloth(b, w + 0.12, [[L / 2 - 0.62, y + 0.262], [L / 2 - 0.45, y + 0.275], [L / 2 - 0.3, y + 0.262]], 0, false)
+  b.mat2(o.cloth2); throwCloth(b, w + 0.12, [[L / 2 - 0.62, y + 0.292], [L / 2 - 0.45, y + 0.306], [L / 2 - 0.3, y + 0.292]], 0, false)
 }
 const bed = (id: string, name: string, col: any, price: number, desc: string, cloth: string, cloth2: string, wood: string, size: V3, build: (b: Build, o: Opts) => void) => def({ id, name, group: 'Beds', col, kind: 'floor', size, price, desc, cloth, cloth2, wood, bed: true, seats: bedSeat, build })
 bed('orchard-bed', 'Inherited bed', 'Orchard', 90, 'It creaks on the left. You will learn.', 'chalk', 'gingham', 'cream', [1.32, 1.05, 2.02], (b, o) => {

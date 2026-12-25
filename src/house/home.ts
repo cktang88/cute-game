@@ -32,7 +32,7 @@ export function model(p: Placed): THREE.Group {
 const headroom = (p: Placed) => +(Math.min(...[-0.7, 0, 0.7].map(q => ceilAt(room(p.room), p.z, p.x + q))) - p.y).toFixed(2)
 function raw(p: Placed): THREE.Group {
   const f = furn(p), b = new Build(), o = optsFor(f, p, !p.off); if (f.tall) o.top = headroom(p); if (f.kind === 'window') { const w = OPENINGS.find(q => q.id === p.win), sh = w && winDims(w.id, p.side!); curtain(b, o, sh ? sh.w : 1.4, sh ? sh.head + 0.22 : 2.4) } else f.build(b, o)
-  if (f.kind === 'ceiling') { const up = ceilAt(room(p.room), p.z, p.x) - p.y; if (up > 0.05) b.mat(S.iron).tube([[0, 0, 0], [0, up, 0]], 0.006, { seg: 1, rad: 6 }) } return b.done()
+  if (f.kind === 'ceiling') { const up = ceilAt(room(p.room), p.z, p.x) - p.y; if (up > 0.05) b.mat(S.iron).tube([[0, 0, 0], [0, up, 0]], 0.006, { seg: 1, rad: 6 }).lathe([[0, up], [0.045, up], [0.05, up - 0.012], [0.018, up - 0.03], [0, up - 0.045]], 0, 0, 0, { seg: 16 }) } return b.done()
 }
 export const winDims = (id: string, _s: Side) => { for (const r of ROOMS) for (const s of ['n', 's', 'e', 'w'] as Side[]) for (const o of openingsOn(r, s)) if (o.id === id && o.primary) return o; return null }
 // ---------------------------------------------------------------- geometry queries

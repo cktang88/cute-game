@@ -50,7 +50,7 @@ export const books = (b: Build, w: number, x: number, y: number, z: number, h = 
 export const shade = (b: Build, y: number, r0: number, r1: number, h: number, c: string, lit: boolean, x = 0, z = 0, l: 'linen' | 'pages' | 'plain' = 'linen') => { const e = lit ? 1.15 : 0.04; b.mat2(glow(c, e, l)).lathe([[r0, y], [(r0 + r1) / 2 + 0.006, y + h / 2], [r1, y + h]], x, 0, z, { seg: 28 }); b.mat(tint(S.brass, '#b89058')).tube(ring(r0, y, x, z), 0.005, { closed: true, seg: 28, rad: 6 }).tube(ring(r1, y + h, x, z), 0.005, { closed: true, seg: 28, rad: 6 }); b.mat(glow('#ffe9c4', lit ? 3 : 0.1, 'plain')).ball(0.03, x, y + h * 0.4, z) }
 export const ring = (r: number, y: number, x = 0, z = 0, n = 10): V3[] => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * 6.2832) * r, y, z + Math.sin(i / n * 6.2832) * r])
 /** Curved, creased leaf that starts at the origin and grows along +x. */
-export const leafGeo = (len: number, w: number, droop = 0.3, fold = 0.25, sg = 4) => {
+export const leafGeo = (len: number, w: number, droop = 0.3, fold = 0.14, sg = 4) => {
   const p: number[] = [], u: number[] = [], id: number[] = []
   for (let i = 0; i <= sg; i++) { const t = i / sg, W = w * Math.sin(Math.pow(t, 0.75) * 3.14159) * 0.5 + (i === 0 ? 0.002 : 0), y = -droop * len * t * t; for (const s of [-1, 0, 1]) { p.push(t * len * (1 - droop * 0.25 * t), y + Math.abs(s) * W * fold, s * W); u.push(t, 0.5 + s * 0.5) } }
   for (let i = 0; i < sg; i++) for (let s = 0; s < 2; s++) { const a = i * 3 + s; id.push(a, a + 1, a + 4, a, a + 4, a + 3) }
