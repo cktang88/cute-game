@@ -65,7 +65,7 @@ export const skylights = (r: Room): Emitter[] => {
 export const SEATS = ['living-s', 'library-n']
 /** Build one room. The group holds a handful of meshes, one per material. */
 export function buildRoom(r: Room, lk: Look): THREE.Group {
-  if (r.ceil === 'open') return buildTerrace(r, lk); const SKIN: Surf = { c: style.skin.wall, c2: style.skin.wall2, r: 0.9, l: style.skin.layer }, BEAM: Surf = { ...OAK, c: style.beam[0], c2: style.beam[1] }
+  if (r.ceil === 'open') return buildTerrace(r, lk); const SKIN: Surf = { c: style.skin.wall, c2: style.skin.wall2, r: 0.9, l: style.skin.layer === 'plain' ? 'patina' : style.skin.layer }, BEAM: Surf = { ...OAK, c: style.beam[0], c2: style.beam[1] }
   const G = new THREE.Group(); G.name = 'shell-' + r.id; const tf = finish(lk.trim), bare = TIMBERS.some(t => t.id === lk.trim), trim: Surf = { c: tf.swatch, c2: shadeHex(tf.swatch, bare ? -0.16 : -0.04), r: bare ? 0.6 : 0.45, l: bare ? 'wood' : 'plain' }, b = new Build(), cb = new Build(), sb = new Build(), WP: number[] = [], WN: number[] = [], WU: number[] = [], WE: number[] = [], WI: number[] = []
   const LX = r.x1 - r.x0, LZ = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2
   for (const s of ['n', 's', 'w', 'e'] as Side[]) {
@@ -97,6 +97,7 @@ export function buildRoom(r: Room, lk: Look): THREE.Group {
       for (const [a, e] of S1) { field(a, e, low); b.mat(trim).box(e - a, 0.045, 0.036, (a + e) / 2, low - 0.02, 0.018, { b: 0.012 }).box(e - a, 0.02, 0.026, (a + e) / 2, low - 0.045, 0.012, { b: 0.006 }) } for (const o of under) field(o.u - o.w / 2 - 0.1, o.u + o.w / 2 + 0.1, o.sill - 0.11)
     }
     if (r.lower === 'dado' || r.ceil === 'coffer') { b.mat(trim).box(len, 0.03, 0.03, len / 2, h - 0.62, 0.015, { b: 0.01 }) }
+    if (style.id !== 'bramble' && ['hall', 'kitchen', 'bedroom'].includes(r.id)) { sb.push(ox, 0, oz, { ry: yaw }); plateShelf(sb, len, ops, bare ? trim : BEAM, r.id.length * 7 + yaw * 10); sb.pop() }
     b.pop(); cb.push(ox, 0, oz, { ry: yaw }); if (!gable && r.ceil !== 'slope' && r.ceil !== 'vault' && r.ceil !== 'glass' && r.ceil !== 'gable' && r.ceil !== 'slats' && r.ceil !== 'bower') { cb.mat(PLASTER); cornice(cb, len, h, r.ceil === 'beams' ? 0.75 : 1.15) } cb.pop()
   }
   // ---- ceiling
@@ -144,6 +145,19 @@ export function emitters(rs: Room[]): Emitter[] {
 void ROOMS; void OPENINGS; void owned; void room
 
 /** Outside: a roof edge over the south walls, and climbers that have been left to get on with it. */
+/** A shelf above head height, all the way round, filling up with pots and things with no better home. */
+function plateShelf(b: Build, len: number, ops: SideOpening[], wood: Surf, seed: number) {
+  const R = rng(Math.abs(Math.round(seed)) + 3), Y = 2.42, POTS = [S.terracotta, S.stoneware, S.celadon, S.blueware, S.tenmoku]; let a = 0.02; const runs: [number, number][] = []
+  for (const o of ops.filter(q => q.head > Y - 0.12 && q.sill < Y + 0.4).sort((p, q) => p.u - q.u)) { runs.push([a, o.u - o.w / 2 - 0.14]); a = o.u + o.w / 2 + 0.14 } runs.push([a, len - 0.02])
+  for (const [x0, x1] of runs) { const L = x1 - x0; if (L < 0.7) continue; const m = (x0 + x1) / 2; b.mat(wood).box(L, 0.03, 0.21, m, Y, 0.105, { b: 0.007 }).box(L, 0.075, 0.022, m, Y - 0.076, 0.012, { b: 0.006 })
+    const n = Math.max(2, Math.round(L / 1.15)); for (let i = 0; i <= n; i++) { const x = x0 + 0.06 + (L - 0.12) * i / n; b.mat(wood).box(0.04, 0.15, 0.03, x, Y - 0.15, 0.016, { b: 0.006 }).box(0.032, 0.032, 0.17, x, Y - 0.045, 0.095, { rx: 0.0, b: 0.006 }) }
+    for (let x = x0 + 0.16; x < x1 - 0.14;) { const k = R(), z = 0.105, y = Y + 0.03
+      if (k < 0.42) { const rr = 0.055 + R() * 0.025, trail = R() > 0.45; b.push(x, y, z); pot(b, rr, rr * 1.5, POTS[Math.floor(R() * 5)]); if (trail) for (let v = 0; v < 5; v++) { const an = -0.9 + v * 0.45, d = 0.16 + R() * 0.5; b.mat(S.leafy).tube([[0, rr * 1.5, 0], [Math.sin(an) * 0.1, rr * 1.7, 0.09], [Math.sin(an) * 0.17, -d * 0.4, 0.125], [Math.sin(an) * 0.19, -d, 0.11]], 0.0024, { seg: 8, rad: 4 }); for (let q = 0; q < 7; q++) { const t = (q + 0.5) / 7; b.mat2(v % 2 ? S.leafy : S.fern); leaf(b, 0.06 + R() * 0.03, 0.045, Math.sin(an) * (0.12 + t * 0.07), rr * 1.6 - t * (d + rr), 0.125, R() * 6.28, -0.5 - R() * 0.6) } } else for (let v = 0; v < 13; v++) { const an = v * 2.4; b.mat2(v % 3 ? S.fern : S.leafy); leaf(b, 0.11 + R() * 0.09, 0.03 + R() * 0.03, 0, rr * 1.45, 0, an, 0.5 + R() * 0.7, 0.7) } b.pop(); x += 0.26 + R() * 0.16 }
+      else if (k < 0.62) { const w = 0.16 + R() * 0.14; if (x + w > x1 - 0.05) break; books(b, w, x + w / 2 - 0.05, y, z, 0.2, Math.floor(R() * 99) + 1, 0.13); x += w + 0.12 }
+      else if (k < 0.8) { const h = 0.12 + R() * 0.09, q = 0.045 + R() * 0.02; b.mat(POTS[Math.floor(R() * 5)]).lathe([[0, 0], [q * 0.8, 0], [q * 1.1, h * 0.35], [q, h * 0.7], [q * 0.55, h * 0.86], [q * 0.65, h]], x, y, z, { seg: 18 }); x += 0.17 + R() * 0.12 }
+      else if (k < 0.92) { b.mat(S.wicker ?? wood).lathe([[0, 0], [0.09, 0], [0.105, 0.1], [0.1, 0.13], [0.088, 0.12], [0, 0.1]], x, y, z, { seg: 20 }); x += 0.27 }
+      else { b.mat({ c: ['#e9e2d2', '#7f95a8', '#a9b699'][Math.floor(R() * 3)], c2: '#cfc6b2', r: 0.25 }).lathe([[0, 0], [0.05, 0], [0.105, 0.016], [0.108, 0.02], [0, 0.012]], x, y + 0.105, 0.035, { rx: 1.38, seg: 26 } as any); x += 0.25 } } }
+}
 /** The outside face of the front wall: a rough stone foot, and enough thickness to believe in. */
 function stonework(b: Build, len: number, h: number, ops: SideOpening[], skin: Surf) {
   const R = rng(Math.round(len * 91)), C = ['#a99f8c', '#8f887a', '#b7ab94', '#978f80', '#a3937c']; b.mat(skin); for (const x of [-0.14, len + 0.14]) b.box(0.02, h, 0.3, x, 0, -0.15, { b: 0.001 })
@@ -178,4 +192,4 @@ function buildTerrace(r: Room, lk: Look): THREE.Group {
   G.add(b.done()); return G
 }
 import { rng } from '../world/layout.ts'
-import { leaf } from './items/kit.ts'
+import { books, leaf, pot } from './items/kit.ts'
