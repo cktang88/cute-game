@@ -64,3 +64,5 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 56 | P0 | gather, ui | Owner: gardening glitchy. The mouse chooses any square, seeds always in sight, no carrots by default, one press one square | building |
 | 57 | P0 | flora, gather, explore | Owner: what looks pickable is pickable: scattered flowers and mushrooms too, each with a use | building |
 | 58 | P1 | fishing (former crowns session) | Owner: every fishing rod works. Casting, bites, about 14 fish, notes page, aquarium, letter from Marlow | building |
+| 59 | P0 | critters | Owner: the hero sometimes runs backwards. Never may. Known: the back-step before a near pick (player.ts act). Test: tools/facing.mjs | building |
+| 60 | P0 | shop, cafe | Owner: talks break off ("I have something for you" and they leave). Presents, orders and services stay inside the conversation; every reply tested | building |
