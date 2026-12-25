@@ -31,6 +31,8 @@ const crew: THREE.Object3D[] = [], leave = () => { if (!work.length) return; wor
 const land = (q: Gift) => { q.landed = true; q.g.visible = true; const f = furn(q.p), w = Math.max(f.size[0], f.size[2]) / 2; run!.ctx.audio.play('place', { pitch: 1.2 - Math.min(0.5, f.size[0] * 0.2) }); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; puff(q.p.x + Math.cos(a) * w, q.p.y, q.p.z + Math.sin(a) * w, 1, 0.5) } }
 const settle = () => { const R = run!; if (!R.gifts.length && !R.lamps.length) return; for (const q of R.gifts) home.scene.remove(q.g); R.gifts = []; for (const p of R.lamps) p.off = undefined; R.lamps = []; for (const p of home.items) if (p.room === R.id) home.lifted.delete(p.u); home.dirty.add(R.id); home.relight = true; refresh(true) }
 function show() { const R = run!, r = room(R.id), e = document.createElement('div'); e.className = 'house-raised'; e.setAttribute('role', 'status'); e.innerHTML = `<small>${uiIcon('home')}New room</small><h2>${r.name}</h2><p>${r.blurb}</p>`; R.ctx.ui.root.append(e); R.card = e; R.ctx.audio.play('discover') }
+/** Straight to the end, if there is anything going on. */
+export const endRaise = () => { if (run) finish() }
 function finish() { const R = run!; leave(); settle(); HU.uRiseY.value = 1e3; stage.on = false; run = null; dust.visible = false; home.scene.remove(dust); R.card?.remove(); document.documentElement.classList.remove('house-raising'); R.un(); home.rev++; R.ctx.save.write() }
 const P = new THREE.Vector3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), L = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0), PITCH = 0.8
 export const raiseSystem: System = {

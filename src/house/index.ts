@@ -20,6 +20,7 @@ import { chooseHouse, onMove } from './rooms.ts'
 import { decor, decorSystem, toggle } from './decorate.ts'
 import { useSystem, wire } from './use.ts'
 import { raiseSystem, stage } from './raise.ts'
+import { houseDev } from './dev.ts'
 export { houseGround }
 let key: THREE.DirectionalLight, hemi: THREE.HemisphereLight, lamp: THREE.PointLight, outside: THREE.Group | null = null, garden: THREE.Group | null = null, planted = '', lastHour = -9, pending: (() => void)[] | null = null
 const cuts = new Map<string, { n: [number, number]; d: number; a: number; to: number; room: string; side: string }>(), lastCam = new THREE.Vector3(), tmpC = new THREE.Color(); let ceilTo = 0, focusRoom: Room | null = null
@@ -40,6 +41,8 @@ const target = (cam: THREE.Camera) => {   // which walls stand between the camer
 const WORK = new THREE.Color('#8f90a4').multiplyScalar(0.5), night = (k: number) => { const q = k * (zoneNow() === 'cellar' ? 1 : Math.max(0.4, 1 - state.day)), a = HU.uAmbE.value, e = q * (decor.on && !stage.on ? 1 + 1.8 * (1 - state.day) : 1); a.r += WORK.r * e; a.g += WORK.g * e; a.b += WORK.b * e }
 /** Skylights go with the ceiling they are set in. */
 const panes = (g: THREE.Object3D) => { const out: THREE.Object3D[] = []; g.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m?.transparent) out.push(o) }); return out }
+/** How used to the dark, 0 to 1. */
+let eyes = 0
 const EARTH = new THREE.Color('#1c120d')
 /** The view is outside the room. Over the cellar that is where the lawn lies, so the garden has to go. */
 let above = false
@@ -61,13 +64,14 @@ const apply = (dt: number) => { HU.uCeil.value += (ceilTo - HU.uCeil.value) * Ma
   for (const [k, b] of batches) { const [rid, s] = k.split('|'); if (room(rid as RoomId).zone !== zoneNow()) { b.g.visible = false; continue } if (s) { const v = cuts.get(rid + s); b.g.visible = !(v && v.a > 0.5) } else b.g.visible = true; const q = gone.get(rid) ?? 0; if (q > 0.97) b.g.visible = false; for (const o of b.live) o.visible = q < 0.4 }
   for (const g of home.shells.values()) for (const c of g.children) if (c.name === 'ceiling') { const t: THREE.Object3D[] = c.userData.panes ??= panes(c); for (const o of t) o.visible = HU.uCeil.value < 0.5 }
   for (const [id, g] of home.shells) for (const c of g.children) if (c.name === 'high') for (const i of c.children) { const v = cuts.get(id + i.userData.side); i.visible = !(v && v.a > 0.5) && (gone.get(id) ?? 0) < 0.5 } }
-/** Take the house down and put up another. A fresh start brings its own furniture; otherwise yours comes along. */
-const furnish = (id: StyleId) => { home.items = []; startFor(id); for (const r of ROOMS) if (r.cost && owned.has(r.id)) giftFor(r.id) }
-/** The first house, chosen after things have been bought or built: rooms keep their furniture, and what was added goes into storage. */
+/** The first house, chosen after things have been bought or built: added rooms stay as they are, and what was brought into the others goes into storage. */
 function settleIn(id: StyleId) {
-  const had = home.items, was = new Map<string, number>(); furnish(style.id); for (const p of home.items) was.set(p.id, (was.get(p.id) ?? 0) + 1); restyle(id); furnish(id); home.lifted.clear()
-  for (const p of had) { const n = was.get(p.id) ?? 0; if (n) { was.set(p.id, n - 1); continue } home.ctx.inventory.add(p.id, 1); if (p.cloth || p.cloth2 || p.wood) home.dye[p.id] = { cloth: p.cloth, cloth2: p.cloth2, wood: p.wood }; for (const [f] of p.fill ?? []) if (home.ctx.items.has(f)) home.ctx.inventory.add(f, 1) }
+  const bag = (p: Placed) => { home.ctx.inventory.add(p.id, 1); if (p.cloth || p.cloth2 || p.wood) home.dye[p.id] = { cloth: p.cloth, cloth2: p.cloth2, wood: p.wood }; for (const [f] of p.fill ?? []) if (home.ctx.items.has(f)) home.ctx.inventory.add(f, 1) }
+  const kept = home.items.filter(p => room(p.room).cost), had = home.items.filter(p => !room(p.room).cost), was = new Map<string, number>(); home.items = []; startFor(style.id); for (const p of home.items) was.set(p.id, (was.get(p.id) ?? 0) + 1)
+  restyle(id); home.items = []; startFor(id); const first = home.items; home.items = kept; home.lifted.clear(); evict().forEach(bag); home.items = first.concat(home.items)
+  for (const p of had) { const n = was.get(p.id) ?? 0; if (n) was.set(p.id, n - 1); else bag(p) }
 }
+/** Take the house down and put up another. A fresh start brings its own furniture; otherwise yours comes along. */
 export function moveTo(id: StyleId, fresh: boolean) { guestLeft(); if (fresh) settleIn(id); else restyle(id); if (!fresh) for (const p of evict()) home.ctx.inventory.add(p.id, 1); home.shells.forEach(g => SHELL.remove(g)); home.shells.clear(); batches.forEach(b => LIVE.remove(b.g)); batches.clear(); cuts.clear(); home.ready = false; pending = null; if (home.ctx.space.id === 'house') { finishBuild(); refresh(true); lastHour = -9 } }
 /** Where the animal meets the floor: a soft dark pool the big shadow map is too coarse to draw. */
 const blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, vertexShader: 'varying vec2 v; void main(){ v=position.xz/.42; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ float d=length(v); gl_FragColor=vec4(.09,.045,.03,.62*pow(max(0.,1.-d),1.4)); }' })); blob.renderOrder = 1
@@ -94,7 +98,7 @@ export const houseSystem: System = {
   update(ctx, dt) {
     if (ctx.space.id !== 'house') { if (!pending) plan(); if (pending!.length && ctx.time > 4) pending!.shift()!(); return }
     if (!home.ready) finishBuild()
-    const h = ctx.clock.hour; clockLight(h, ctx.time); if (Math.abs(h - lastHour) > 0.3) { lastHour = h; home.relight = true } refresh(); plant(); { const z = zoneNow(), g = garden!.position; g.set(z === 'main' ? 0 : z === 'attic' ? 60.3 : -60.8, z === 'main' ? 0 : z === 'attic' ? -4.6 : 1.75, 0); GU.uOff.value.copy(g) } frame(); { const on = decor.on || stage.on, k = GU.uSeeK, f = stage.on ? stage.at : decor.target, q = on ? roomAt(f.x, f.z, -0.2) : null; if (q && k.value < 0.02) GU.uSee.value.set(q.x0, q.z0, q.x1, q.z1); else if (q) { const e = Math.min(1, dt * 7), v = GU.uSee.value; v.x += (q.x0 - v.x) * e; v.y += (q.z0 - v.y) * e; v.z += (q.x1 - v.z) * e; v.w += (q.z1 - v.w) * e } k.value = Math.max(0, Math.min(1, k.value + (on ? dt : -dt) * 2.5)); night(k.value) } flameMat.uniforms.uTime.value = ctx.time; outsideLight(); airLight(ctx.renderer.domElement.height)
+    const h = ctx.clock.hour; clockLight(h, ctx.time); if (Math.abs(h - lastHour) > 0.3) { lastHour = h; home.relight = true } refresh(); plant(); { const z = zoneNow(), g = garden!.position; g.set(z === 'main' ? 0 : z === 'attic' ? 60.3 : -60.8, z === 'main' ? 0 : z === 'attic' ? -4.6 : 1.75, 0); GU.uOff.value.copy(g) } frame(); { const c = ctx.cam.camera.position, at = ctx.player.position, work = decor.on || stage.on, on = work || !roomAt(c.x, c.z, -0.1), k = GU.uSeeK, f = stage.on ? stage.at : decor.on ? decor.target : at, q = on ? roomAt(f.x, f.z, -0.2) : null; if (q && k.value < 0.02) GU.uSee.value.set(q.x0, q.z0, q.x1, q.z1); else if (q) { const e = Math.min(1, dt * 7), v = GU.uSee.value; v.x += (q.x0 - v.x) * e; v.y += (q.z0 - v.y) * e; v.z += (q.x1 - v.z) * e; v.w += (q.z1 - v.w) * e } k.value = Math.max(0, Math.min(1, k.value + (on ? dt : -dt) * 2.5)); eyes = Math.max(0, Math.min(1, eyes + (work ? dt : -dt) * 2.5)); night(eyes) } flameMat.uniforms.uTime.value = ctx.time; outsideLight(); airLight(ctx.renderer.domElement.height)
     const { cx, cz, hw } = fit; key.target.position.set(cx, 0, cz); key.position.copy(key.target.position).addScaledVector(sun, 40); const c = key.shadow.camera; if (c.right !== hw) { c.left = -hw; c.right = hw; c.top = hw; c.bottom = -hw; c.near = 5; c.far = 80; c.updateProjectionMatrix() } key.color.copy(sunCol); key.intensity = state.sunI
     { const p = ctx.player.position, out = roomAt(p.x, p.z)?.id === 'terrace' ? 1 : 0.64, u = GU.uDim; u.value += (out * state.day + 0.42 * (1 - state.day) - u.value) * Math.min(1, dt * 3); blob.position.set(p.x, p.y + 0.012, p.z); blob.visible = ctx.player.object.visible }
     { const at = roomAt(ctx.player.position.x, ctx.player.position.z)?.id ?? ''; if (at && !decor.on && !stage.on) for (const g of LIVE.children) if (g.name.startsWith('items-') && g.children.length) { const on = g.name.startsWith('items-' + at) || at === 'terrace' && g.name.startsWith('items-living') || at === 'living' && g.name.startsWith('items-terrace'); if (g.userData.cast !== on || g.userData.n !== g.children.length) { g.userData.cast = on; g.userData.n = g.children.length; g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.userData.cast0 ??= m.castShadow; m.castShadow = on && m.userData.cast0 } }) } } }
@@ -102,4 +106,4 @@ export const houseSystem: System = {
     apply(dt); if (probe(ctx) || mirrors(ctx, dt)) apply(0)
   },
 }
-export const houseSystems: System[] = [houseSystem, useSystem, decorSystem, raiseSystem]
+export const houseSystems: System[] = [houseSystem, useSystem, decorSystem, raiseSystem, { name: 'house-dev', setup: c => houseDev(c, moveTo) }]
