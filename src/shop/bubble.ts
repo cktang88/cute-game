@@ -1,0 +1,29 @@
+/** Small paper speech labels that float over a villager, or over nothing in particular. */
+import * as THREE from 'three'
+import type { Ctx } from '../core/types.ts'
+import { zoom } from '../ui/hud.ts'
+import { h } from './state.ts'
+import { style } from './jewelry/bench.ts'
+interface B { el: HTMLElement; at: () => THREE.Vector3; t: number; key: string; shown: boolean }
+const all: B[] = [], v = new THREE.Vector3(); let layer: HTMLElement | null = null
+const CSS = `
+.vb-layer { position: absolute; inset: 0; pointer-events: none !important; overflow: hidden; transition: opacity .2s } .talking .vb-layer, .panel-open .vb-layer { opacity: 0 }
+.vb { position: absolute; left: 0; top: 0; max-width: 250px; width: max-content; will-change: transform; pointer-events: none }
+.vb > div { translate: -50% calc(-100% - 12px); background: var(--paper); color: var(--ink); padding: 8px 13px 9px; border-radius: 10px; font: 500 16px/1.28 var(--font); text-align: center; text-wrap: balance; box-shadow: 0 6px 18px -6px #0a1c1b90; scale: 0; opacity: 0; transform-origin: 50% 100%; transition: scale .34s var(--spring), opacity .14s; position: relative }
+.vb.on > div { scale: 1; opacity: 1 } .vb > div::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 14px; height: 14px; margin-left: -7px; background: inherit; rotate: 45deg; border-radius: 0 0 3px 0; z-index: -1 }
+.vb.dot > div { font-weight: 800; letter-spacing: .14em; padding: 3px 13px 7px } .vb.coin > div { background: var(--marigold); font-weight: 800; color: var(--ink) } .vb em { font-style: italic }`
+export function bubble(ctx: Ctx, key: string, at: () => THREE.Vector3, text: string, sec = 0, cls = '') {
+  if (!layer) { style(CSS); layer = h('div', 'vb-layer'); ctx.ui.root.prepend(layer) }
+  hush(key); const el = h('div', 'vb ' + cls), d = h('div'); d.innerHTML = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*([^*]+)\*/g, '<em>$1</em>'); el.append(d); layer.append(el)
+  all.push({ el, at, key, t: sec || 1.6 + text.length * 0.055, shown: false })
+}
+export const hush = (key: string) => { for (const b of all) if (b.key === key && b.t > 0) b.t = 0 }
+export const saying = (key: string) => all.some(b => b.key === key && b.t > 0)
+export function bubbleTick(ctx: Ctx, dt: number) {
+  for (let i = all.length - 1; i >= 0; i--) {
+    const b = all[i]; b.t -= dt; v.copy(b.at()); const d = v.distanceTo(ctx.cam.camera.position); v.project(ctx.cam.camera)
+    const on = b.t > 0 && v.z < 1 && d < 22 && ctx.space.id === 'world' && Math.abs(v.x) < 1.05; if (on !== b.shown) { b.shown = on; b.el.classList.toggle('on', on) }
+    if (on) { const W = innerWidth / zoom, H = innerHeight / zoom; b.el.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${Math.max(70, (1 - v.y) / 2 * H).toFixed(1)}px)` }
+    if (b.t < -0.4) { b.el.remove(); all.splice(i, 1) }
+  }
+}

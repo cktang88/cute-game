@@ -55,9 +55,9 @@ export function gemSign(k: Kit, m: THREE.Matrix4, w: number, h: number) {
     for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const t = i / 2, x = q * (h * 0.52 + t * w * 0.2); k.add(paintwood(), new THREE.SphereGeometry(h * 0.1, 10, 6).scale(1.5, 0.62, 0.25), CREAM, at(x, -h * 0.06 + Math.sin(t * 3) * h * 0.1, z, q * (0.7 - t * 0.9))); k.add(paintwood(), new THREE.SphereGeometry(h * 0.1, 10, 6).scale(1.3, 0.5, 0.25), '#a9c98a', at(x + q * 0.03, -h * 0.22 + Math.sin(t * 3) * h * 0.08, z, -q * (0.5 + t * 0.4))) }
   }
 }
-export function buildStall(tier: 0 | 1 | 2, ground: (x: number, z: number) => number) {
+export function buildStall(tier: 0 | 1 | 2, ground: (x: number, z: number) => number = () => 0) {
   const k = new Kit(40 + tier), top = tier === 2
-  k.flags(0, 0.55, 6, 3.9, ground)
+  k.flags(0, 1.5, 6.4, 5.6, ground)
   // ---- frame
   const fx = 2.42, bz = -1.15, fz = 1.28, fh = 2.02, bh = 2.72
   for (const x of [-fx, fx]) { k.beam(V(x * 1.02, -0.1, fz), V(x, fh, fz + 0.02), 0.15, 0.15, OAK).beam(V(x * 1.02, -0.1, bz), V(x, bh, bz), 0.15, 0.15, OAK); k.beam(V(x, fh - 0.05, fz + 0.1), V(x, bh - 0.05, bz - 0.12), 0.11, 0.11, DARK); for (const [z, h] of [[fz, fh], [bz, bh]]) { k.lathe([[0, 0], [0.13, 0], [0.14, 0.05], [0.12, 0.1], [0.1, 0.11]], '#8f897d', T(x * 1.02, -0.02, z), stone()); void h } }
