@@ -7,7 +7,7 @@ import { ripple } from '../world/water.ts'
 import { ACTS } from './acts.ts'
 import type { Cam } from './camera.ts'
 import { createFx, type Fx } from './fx.ts'
-import type { Input } from './input.ts'
+import { type Input, windButton } from './input.ts'
 import { findLedge, footing, ledge, MOVE, steer } from './moves.ts'
 import { createRig, env, social, type CritterRigX } from './rig.ts'
 
@@ -46,7 +46,7 @@ export function createPlayer(ctx: Ctx): Player {
     const rise = ledge.y - p.y; if (apex > ledge.y + 0.04 && ledge.y - from < 1) return false // this jump will make it by itself
     if (vy > 2.2 && rise > 0.75) return false // still going up: let it carry us as near as it can
     small = rise <= MOVE.nudge; climbFor = small ? 0.1 + rise * 0.2 : 0.36 + (rise - MOVE.nudge) * 0.15; climbT = 0; c0.copy(p); c1.set(ledge.x, ledge.y, ledge.z); glide = tap = false; gust = 0; buffer = 9; face = null; lungeT = 0; yaw = wrap(yaw + wrap(Math.atan2(mx, mz) - yaw) * 0.7)
-    if (!small) { rig.climb(climbFor); fx.dust(W.set(p.x + mx * 0.3, ledge.y, p.z + mz * 0.3), 3, 0.5); ctx.audio.play('rustle', { at: p, volume: 0.4, pitch: 1.3 }) }
+    if (!small) { rig.climb(climbFor); fx.dust(W.set(p.x + mx * 0.3, ledge.y, p.z + mz * 0.3), 3, 0.5); ctx.audio.play('scramble', { at: p }) }
     return true
   }
   const hoist = (h: number) => {
@@ -95,7 +95,7 @@ export function createPlayer(ctx: Ctx): Player {
       else if (!glide && jumpDown && vy < -0.6 && over > 1.2 && airT > 0.25 && over > from - p.y + 0.6 && (from - Math.max(g0, wy) > 0.8 || over > 1.6)) { glide = true; tap = false; ctx.audio.play('glide', { at: p }) }
       if (glide && !tap && !jumpDown) glide = false
       // a warm gust under the umbrella: Shift again while hanging from it
-      if (wantGust && glide && gust <= 0 && (gusts > 0 || MOVE.endless)) { gust = MOVE.gustFor; if (!MOVE.endless) gusts--; ctx.audio.play('glide', { at: p, pitch: 1.35, volume: 1 }); ctx.audio.play('rustle', { at: p, volume: 0.6, pitch: 0.8 }); rig.gust() } wantGust = false
+      if (wantGust && glide && gust <= 0 && (gusts > 0 || MOVE.endless)) { gust = MOVE.gustFor; if (!MOVE.endless) gusts--; ctx.audio.play('gust', { at: p }); rig.gust() } wantGust = false
       if (!cut && !jumpDown && !glide && vy > 2.4) { vy *= 0.55; cut = true }
       if (glide && gust > 0) { const u = 1 - gust / MOVE.gustFor, t = MOVE.gustUp / MOVE.gustFor * Math.PI / 2 * Math.sin(Math.PI * u); vy += (t - vy) * (1 - Math.exp(-h * 14)); gust -= h; if (Math.random() < h * 34) fx.leaves(p, vx, vz) }
       else if (glide) { const t = -1.35 - (mag < 0.1 ? 0.35 : 0); vy += (t - vy) * (1 - Math.exp(-h * (vy < t ? 7 : 2.4))) } else { vy -= (vy > 1.2 ? 16.5 : vy > -1.2 ? 12.5 : 23) * h; vy = Math.max(vy, -19) }
@@ -126,7 +126,7 @@ export function createPlayer(ctx: Ctx): Player {
   const api: Player = {
     position, velocity, object: rig.root, rig, fx, near, look: { ...DEFAULT_LOOK },
     get yaw() { return yaw }, set yaw(v) { yaw = v; rig.root.rotation.y = v },
-    get state() { return state },
+    get state() { return state }, get gusts() { return MOVE.endless ? 3 : gusts },
     teleport(x, z, y = 0) {
       p.set(x, ctx.space.groundAt(x, z), z); prev.copy(p); out.copy(p); position.copy(p); velocity.set(0, 0, 0); yaw = y; rig.root.rotation.y = y; acc = 0; grounded = true; glide = false; sat = false; seatY = 0; rig.sit(false); rig.sleep(false); busy = 0; face = null; still = 0; swim = false; climbT = -1; from = p.y; gust = 0; wind = -1; buffer = 9
       if (rig.root.parent !== ctx.space.scene) ctx.space.scene.add(rig.root); fx.space(); refresh(); ctx.space.clamp(p); position.copy(p); prev.copy(p); out.copy(p); ctx.cam.yaw = y + Math.PI; cam.snap()
@@ -157,7 +157,7 @@ export function createPlayer(ctx: Ctx): Player {
       // left alone, it sits; left longer, it nods off
       if (state === 'idle' && !I.locked && !ctx.ui.openPanel && look0 === ctx.cam.yaw) still += dt; else if (state !== 'sit') still = 0; look0 = ctx.cam.yaw
       if (!sat && still > 24) { sat = true; seatY = 0; rig.sit(true) } if (sat && !seatY) still += dt; if (sat) { if (!seatY && still > 75) rig.sleep(true) }
-      if (!glide) wantGust = false; rig.gusts = MOVE.endless ? 3 : gusts; rig.crouch(wind >= 0); rig.vy = velocity.y
+      if (!glide) wantGust = false; windButton(glide && (gusts > 0 || MOVE.endless)); rig.gusts = MOVE.endless ? 3 : gusts; rig.crouch(wind >= 0); rig.vy = velocity.y
       if (swim) { wade -= dt * (0.4 + speed); if (wade < 0) { wade = 1.1; ripples(p.x, p.z, 0.3 + speed * 0.1); if (speed > 1) ctx.audio.play('splash', { at: p, volume: 0.12, pitch: 0.8 }) } }
       if (grounded && speed > 3 && ctx.space.id === 'world') { rustle -= speed * dt; if (rustle < 0) { rustle = 3 + Math.random() * 4; if (surface(p.x, p.z, p.y)[0] === 'step-grass') ctx.audio.play('rustle', { at: p, volume: 0.18 + speed * 0.02 }) } }
       rig.update(dt, { speed: busy > 0 ? 0 : speed, grounded: (grounded || sat) && climbT < 0, swimming: swim, gliding: glide })

@@ -6,6 +6,9 @@ const KEYS: Record<string, Action> = { KeyW: 'forward', ArrowUp: 'forward', KeyS
 const PAD: Record<number, Action> = { 0: 'jump', 1: 'cancel', 2: 'interact', 3: 'secondary', 4: 'rotate', 5: 'run', 7: 'run', 8: 'map', 9: 'cancel', 10: 'run', 11: 'recentre', 12: 'journal', 13: 'inventory', 15: 'photo' }
 /** Camera deltas since the last frame, in radians and metres. The camera drains them. */
 export const look = { x: 0, y: 0, zoom: 0, /** all the turning ever done by hand */ turned: 0, /** seconds since the player last steered the view */ idle: 9 }
+/** On a phone, the button for a gust is there only while hanging from the umbrella. */
+let wind: HTMLElement | null = null, windOn = false
+export const windButton = (on: boolean) => { if (on === windOn) return; windOn = on; if (wind) wind.style.display = on ? 'grid' : 'none' }
 export interface Input extends InputApi { endFrame(): void; poll(dt: number): void }
 
 export function createInput(ctx: Ctx): Input {
@@ -35,9 +38,9 @@ export function createInput(ctx: Ctx): Input {
   const build = () => {
     built = true; const st = document.createElement('style'); st.textContent = '.tc-b{position:fixed;display:grid;place-items:center;border-radius:50%;background:#14302f73;color:#e4eee2;border:1.5px solid #e4eee266;touch-action:none;transition:transform .12s,background .12s}.tc-b.on{transform:scale(.9);background:#14302fb0}.tc-b svg{width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.tc-s{position:fixed;width:124px;height:124px;margin:-62px;border-radius:50%;background:#14302f40;border:1.5px solid #e4eee24d;opacity:0;transition:opacity .15s;pointer-events:none}.tc-s i{position:absolute;left:34px;top:34px;width:56px;height:56px;border-radius:50%;background:#e4eee2a6}.panel-open .tc-b,.talking .tc-b,.at-title .tc-b{display:none}'
     document.head.append(st); base = document.createElement('div'); base.className = 'tc-s'; knob = document.createElement('i'); base.append(knob); document.body.append(base)
-    for (const [a, label, r, b, s, path] of [['jump', 'Jump, hold to glide', 22, 30, 76, 'M12 20V5M5 12l7-7 7 7'], ['interact', 'Use', 112, 34, 62, 'M8 13V6a2 2 0 0 1 4 0v5l5 1.500a2 2 0 0 1 1.500 2.300L18 20H10l-4-5'], ['secondary', 'Second action', 34, 122, 54, 'M5 12h14M12 5v14']] as const) {
+    for (const [a, label, r, b, s, path] of [['jump', 'Jump, hold to glide', 22, 30, 76, 'M12 20V5M5 12l7-7 7 7'], ['interact', 'Use', 112, 34, 62, 'M8 13V6a2 2 0 0 1 4 0v5l5 1.500a2 2 0 0 1 1.500 2.300L18 20H10l-4-5'], ['secondary', 'Second action', 34, 122, 54, 'M5 12h14M12 5v14'], ['run', 'A warm gust', 104, 112, 64, 'M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7']] as const) {
       const e = document.createElement('button'); e.className = 'tc-b'; e.setAttribute('aria-label', label); e.innerHTML = `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`; Object.assign(e.style, { right: `calc(${r}px + env(safe-area-inset-right))`, bottom: `calc(${b}px + env(safe-area-inset-bottom))`, width: s + 'px', height: s + 'px', zIndex: '6' })
-      const on = (v: boolean) => (ev: Event) => { ev.preventDefault(); set(a, v, 'touch'); e.classList.toggle('on', v) }; e.addEventListener('pointerdown', on(true)); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) e.addEventListener(n, on(false)); document.body.append(e)
+      const on = (v: boolean) => (ev: Event) => { ev.preventDefault(); set(a, v, 'touch'); e.classList.toggle('on', v) }; e.addEventListener('pointerdown', on(true)); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) e.addEventListener(n, on(false)); document.body.append(e); if (a === 'run') { wind = e; e.style.display = windOn ? 'grid' : 'none' }
     }
   }
   cv.style.touchAction = 'none'

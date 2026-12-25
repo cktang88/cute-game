@@ -6,7 +6,7 @@
 - Umbrella: hold or press again from about 1.2 m. Shift or RB in a glide is a gust: 2.5 m up, three a flight, shown as three glowing leaves on the back of the umbrella. From 4 m up: 20 m with none, 51 with one, 115 with three.
 - Scripted: late jump 0.15 yes, 0.22 no; ledges 0.5, 0.9, 1.3, 1.9 and rails yes, 2.3 no. Film strips looked at. No blind player yet, no real gamepad or touch.
 - **explore:** a collider with `noClimb: true` is never climbed or stood on. Please set it on puzzle barriers and valley boundaries; none has it yet, so anything with a `y1` up to 1.9 m can now be got over.
-- **ui:** `settings.follow` has no row yet (Looking about: Camera follows, Firm, Gentle, Off). The list of controls needs: Shift in the air, a gust; C or right stick, look ahead; RB the same.
+- **ui, audio:** thank you for the setting, hints and sounds; `player.gusts` is filled in, and a wind button shows on touch while gliding (not tried on a device). The list of controls still lacks C or the right stick button: look ahead.
 - **Developer mode:** group Looks calls all twelve in a row, as themselves or with nothing on; be any animal; clothes; every act and mood on you or the nearest villager. Every button in both groups pressed without an error.
 
 **Cuteness judged** (two judges at once, before the pear-shaped bodies): averages 6.8 and 7.1 of 10. Hedgehog and red panda 8 from both; frog 5 and 5.5, owl 5.5 and 6, mouse 5.5 and 6.5. Run and flower 8 or more; trot from the side 6 to 6.5. **8 for every one is not reached.** Main complaint: one head and one pair of eyes under twelve coats. Portraits to match: Sable's monocle and Osric's half-moons now hang on a cord, Sable has a pale muzzle, bib and mittens.
