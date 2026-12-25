@@ -115,9 +115,10 @@ export function buildTree(kind: Kind, variant: number, /** false leaves the clos
   const s = SPEC[kind], seed = KINDS.indexOf(kind) * 31 + variant * 7 + 3
   return sculpted(kind, variant, fine, s, rng(seed * 977), seed, y => (Math.max(0, y) / s.h) ** 1.7 * s.h * 0.075)
 }
-/** The middle level of a tree with its colours and leaf corners baked in, for materials that do not know crowns (the garden seen from the house). */
-export function plainTree(kind: Kind, variant: number): THREE.BufferGeometry {
-  const g = buildTree(kind, variant, false).lods[1], P = g.attributes.position.array, K = g.attributes.aCorner.array, C = g.attributes.aCol.array, D = g.attributes.aData.array, [lit, dim] = PALETTE[KINDS.indexOf(kind)]
-  for (let i = 0, n = P.length / 3; i < n; i++) { if (D[i * 4 + 3] < 4.9) continue; const w = C[i * 4 + 3], c = mix3(dim, lit, Math.min(1, Math.max(0, w * 0.7 + C[i * 4 + 1] * 0.45))); for (let k = 0; k < 3; k++) { P[i * 3 + k] += K[i * 3 + k]; K[i * 3 + k] = 0; C[i * 4 + k] = c[k] } C[i * 4 + 3] = Math.min(1, w * 1.5) }
-  return g
+/** The middle and far levels of a tree with colours and leaf corners baked in, for materials that do not know crowns (the garden seen from the house). */
+export function plainTree(kind: Kind, variant: number): THREE.BufferGeometry[] {
+  const [lit, dim] = PALETTE[KINDS.indexOf(kind)]
+  return buildTree(kind, variant, false).lods.slice(1).map(g => { const P = g.attributes.position.array, K = g.attributes.aCorner.array, C = g.attributes.aCol.array, D = g.attributes.aData.array
+    for (let i = 0, n = P.length / 3; i < n; i++) { if (D[i * 4 + 3] < 4.9) continue; const w = C[i * 4 + 3], c = mix3(dim, lit, Math.min(1, Math.max(0, w * 0.7 + C[i * 4 + 1] * 0.45))); for (let k = 0; k < 3; k++) { P[i * 3 + k] += K[i * 3 + k]; K[i * 3 + k] = 0; C[i * 4 + k] = c[k] } C[i * 4 + 3] = Math.min(1, w * 1.5) }
+    return g })
 }

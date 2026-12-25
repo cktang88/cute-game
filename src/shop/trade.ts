@@ -7,6 +7,7 @@ import { clearGround } from '../world/flora/api.ts'
 import { aside, bodies, release, send, type Body } from './folk.ts'
 import { decode } from './jewelry/spec.ts'
 import { buildStall, SPOTS } from './stallmodel.ts'
+import { display } from './display.ts'
 import { style } from './jewelry/bench.ts'
 import { now, person, S, h, warm } from './state.ts'
 import { base, score, willing } from './taste.ts'
@@ -32,12 +33,12 @@ function tag(price: number) {
 export function dress(ctx: Ctx) {
   for (let i = 0; i < 14; i++) {
     const s = S.stock[i], key = s ? `${s.id}@${s.price}` : ''; if (ids[i] === key) continue; ids[i] = key
-    const old = shown[i]; if (old) { old.removeFromParent(); const t = old.getObjectByName('tag') as THREE.Mesh | undefined; if (t) { t.geometry.dispose(); const m = t.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.dispose() } shown[i] = null }
+    const old = shown[i]; if (old) { old.removeFromParent(); old.getObjectByName('stand')?.traverse(o => (o as THREE.Mesh).geometry?.dispose()); const t = old.getObjectByName('tag') as THREE.Mesh | undefined; if (t) { t.geometry.dispose(); const m = t.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.dispose() } shown[i] = null }
     if (!s) continue
-    const g = new THREE.Group(), m = new THREE.Group(), inner = ctx.items.model(s.id), pc = decode(s.id); m.add(inner); if (pc && (pc.form === 'circlet' || pc.form === 'bracelet')) inner.rotation.x = -0.8
-    const d = ctx.items.get(s.id), bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), k = Math.min((d.category === 'jewelry' ? 0.3 : 0.34) / Math.max(sz.y, 0.01), 0.36 / Math.max(sz.x, sz.z, 0.01))
-    m.scale.multiplyScalar(k); m.position.y = -bb.min.y * k + 0.004; m.rotation.y = d.category === 'jewelry' ? 0 : -0.3 + (i % 3) * 0.3; g.add(m)
-    const t = tag(s.price); t.name = 'tag'; t.position.set(i % 2 ? 0.2 : -0.2, 0, 0.09); t.rotation.y = i % 2 ? -0.2 : 0.2; g.add(t)
+    const g = new THREE.Group(), m = new THREE.Group(), inner = ctx.items.model(s.id), pc = decode(s.id)
+    if (pc) { m.add(display(inner, pc.form)); m.position.y = 0.004; g.add(m) }
+    else { m.add(inner); const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), k = Math.min(0.34 / Math.max(sz.y, 0.01), 0.36 / Math.max(sz.x, sz.z, 0.01)); m.scale.multiplyScalar(k); m.position.y = -bb.min.y * k + 0.004; m.rotation.y = -0.3 + (i % 3) * 0.3; g.add(m) }
+    const t = tag(s.price); t.name = 'tag'; t.position.set(i % 2 ? 0.19 : -0.19, -0.046, 0.12); t.rotation.y = i % 2 ? -0.2 : 0.2; g.add(t)
     g.traverse(o => { o.castShadow = true; o.receiveShadow = true; o.userData.noReflect = true }); g.position.copy(at(SPOTS[i].p.x, SPOTS[i].p.y, SPOTS[i].p.z)); ctx.spaces.world.scene.add(g); shown[i] = g; pop[i] = 0.01
   }
 }

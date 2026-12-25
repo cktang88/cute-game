@@ -38,12 +38,12 @@ export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
 /** Pearl, enamel and silk: the things a piece is made of that are neither metal nor stone. */
 function extra(k: 'pearl' | 'enamel' | 'silk') {
   let r = mats.get(k); if (r) return r
-  r = k === 'pearl' ? new THREE.MeshPhysicalMaterial({ color: '#d9c9bd', roughness: 0.34, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.18, sheen: 0.6, sheenColor: new THREE.Color('#ffc9d8'), sheenRoughness: 0.4, envMap: studioEnv() })
+  r = k === 'pearl' ? new THREE.MeshPhysicalMaterial({ color: '#cfc0b6', roughness: 0.34, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.18, sheen: 0.6, sheenColor: new THREE.Color('#ffc9d8'), sheenRoughness: 0.4, envMap: studioEnv() })
     : k === 'enamel' ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.06, envMap: studioEnv(), side: THREE.DoubleSide })
       : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })
   mats.set(k, r); return r
 }
-const amp = (k: string) => k.startsWith('silver') ? 0.5 : k === 'pearl' ? 0.1 : k === 'enamel' ? 0.3 : k === 'silk' ? 0.2 : 0.72
+const amp = (k: string) => k.startsWith('silver') ? 0.5 : k === 'pearl' ? 0.2 : k === 'enamel' ? 0.3 : k === 'silk' ? 0.2 : 0.72
 /** Keeps metal and stones in step with the hour. Called once a frame by the shop. */
 export function jewelTick() {
   jewelLight.value = 1 - 0.52 * uniforms.uNight.value
@@ -93,6 +93,10 @@ class Smith {
   }
   /** Lotus petal, from its root at the origin out along +x and curling up +z. */
   petal(L: number, W: number, rise: number, m: THREE.Matrix4) {
+    if (this.metal !== 'grass') { // gold wire round the edge and up the veins, as cloisonne has
+      const gz = this.glaze; this.glaze = false; const P = (t: number, v: number, o = 0) => { const w = Math.pow(Math.sin(Math.pow(t, 0.62) * Math.PI), 0.8) * W * (1 - 0.1 * t) + 0.02 * W; return V(L * Math.sin(t * 1.5), v * w, rise * (1 - Math.cos(t * 1.75)) * 0.85 + v * v * w * 0.55 + o * L) }, line = (q: THREE.Vector3[], seg: number, r: number) => this.put(tube(new THREE.CatmullRomCurve3(q), seg, r * L, 4, false, 0.4), '#fff', m)
+      line([0.04, 0.2, 0.4, 0.62, 0.8, 0.93, 1].map(t => P(t, 1)).concat([0.93, 0.8, 0.62, 0.4, 0.2, 0.04].map(t => P(t, -1))), 26, 0.017); for (const v of gz ? [-0.42, 0, 0.42] : [0]) line([0.1, 0.4, 0.7, v ? 0.82 : 0.92].map((t, i) => P(t, v * (i === 3 ? 0.5 : 1), 0.013)), 7, 0.009); this.glaze = gz
+    }
     const nx = 10, ny = 6, pos: number[] = [], idx: number[] = []
     for (const s of [1, -1]) for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) { const t = i / nx, v = j / ny * 2 - 1, w = Math.pow(Math.sin(Math.pow(t, 0.62) * Math.PI), 0.8) * W * (1 - 0.1 * t) + 0.02 * W; pos.push(L * Math.sin(t * 1.5) , v * w, rise * (1 - Math.cos(t * 1.75)) * 0.85 + v * v * w * 0.55 + s * 0.012 * L * (1 - v * v * 0.8)) }
     const o = (nx + 1) * (ny + 1); for (const s of [0, 1]) for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const a = s * o + i * (ny + 1) + j, b = a + ny + 1; s ? idx.push(a, a + 1, b, b, a + 1, b + 1) : idx.push(a, b, a + 1, b, b + 1, a + 1) }
@@ -127,7 +131,7 @@ class Smith {
   }
   bead(p: THREE.Vector3, r: number, m?: THREE.Matrix4) { this.put(new THREE.SphereGeometry(r, 10, 8).translate(p.x, p.y, p.z), WOOD[this.n++ % 3], m) }
   /** How high above a band a stone must sit for its seat to rest on the metal. */
-  seat({ cut }: Stone, size: number) { const k = this.setting ?? 'claw', d = depthOf(cut), lo = k === 'lotus' && size > 0.095 ? Math.min(0.78, d + 0.12) * 0.74 + 0.1 : isRound(cut) && cut !== 'bead' && cut !== 'gourd' ? d + 0.12 : k === 'moongate' ? 0.6 : 0.78; return 0.035 + lo * size }
+  seat({ cut }: Stone, size: number) { const k = this.setting ?? 'claw', d = depthOf(cut), lo = k === 'lotus' && size > 0.095 ? Math.min(0.78, d + 0.12) * 0.74 + 0.1 : (k === 'rim' || k === 'pearls' || k === 'ruyi') && cut !== 'bead' && cut !== 'gourd' ? Math.min(0.36, d * 0.5 + 0.2) + 0.02 : isRound(cut) && cut !== 'bead' && cut !== 'gourd' ? d + 0.12 : k === 'moongate' ? 0.6 : 0.78; return 0.035 + lo * size }
   /** Sets a stone with its table facing `dir`; `long` runs the stone's longer axis (and a pear's point). */
   set({ g, cut }: Stone, at: THREE.Vector3, dir: THREE.Vector3, full: number, long = V(0, 1, 0)) {
     const small = full < 0.095, round = isRound(cut), want = this.setting ?? (cut === 'dome' ? 'rim' : 'claw')
@@ -146,7 +150,7 @@ class Smith {
     const collar = (beads: boolean) => {
       const lo = -Math.min(0.36, dp * 0.5 + 0.2)
       if (this.metal === 'grass') { this.wire(ell(1, -0.05, 28, 0.08), size * 0.13, { closed: true, m }); this.wire(ell(0.8, lo + 0.06, 28), size * 0.1, { closed: true, m }) }
-      else { loft([[-0.55, lo + 0.05], [0.01, lo + 0.03], [0.08, lo + 0.12], [0.09, 0.05], [0.05, 0.12], [-0.01, 0.1], [0.0, -0.08], [-0.5, lo + 0.08]]); if (beads) for (const p of along(Math.round(girth * 3.6), 1, lo + 0.13, 0.12)) this.bead(p, size * 0.062, m) }
+      else { loft([[-0.55, lo + 0.05], [0.01, lo + 0.03], [0.08, lo + 0.12], [0.09, 0.05], [0.05, 0.12], [-0.01, 0.1], [0.0, -0.08], [-0.5, lo + 0.08]]); if (round && dp > 0.45) loft([[0.02, lo + 0.08], [-0.35, -dp * 0.62], [-0.8, -dp - 0.06], [-0.97, -dp - 0.07]]); if (beads) for (const p of along(Math.round(girth * 3.6), 1, lo + 0.13, 0.12)) this.bead(p, size * 0.062, m) }
     }
     const claws = (N: number, r: number) => {
       const lo = -Math.min(0.72, dp * 0.8 + 0.06), mid = lo * 0.5, tip = cut === 'bead' ? 0.42 : 0.25, inn = cut === 'bead' ? 0.93 : 0.86; if (!round) { this.wire(ell(0.74, mid, 28), size * r, { closed: true, m, seg: 36 }); this.wire(ell(0.42, lo + 0.04, 28), size * r * 0.86, { closed: true, m, seg: 24 }) } else this.wire(ell(0.7, lo, 28), size * r, { closed: true, m, seg: 32 })
@@ -244,7 +248,9 @@ function make(p: Piece) {
     else {
       // a comfortable band: rounded outside, wider at the shoulders
       const g = new THREE.TorusGeometry(R, 0.04, 12, 72), q = g.attributes.position
-      for (let i = 0; i < q.count; i++) { const an = Math.atan2(q.getY(i), q.getX(i)), top = Math.max(0, Math.sin(an)), k = 1.25 + top * top * (n > 1 ? 0.9 : 0.35); q.setZ(i, q.getZ(i) * k) } g.computeVertexNormals(); s.put(g)
+      for (let i = 0; i < q.count; i++) { const an = Math.atan2(q.getY(i), q.getX(i)), top = Math.max(0, Math.sin(an)), k = 1.25 + top * top * (n > 1 ? 0.9 : 0.35); const thin = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(an)), rr = Math.hypot(q.getX(i), q.getY(i)), n2 = R - 0.03 + (rr - R + 0.03) * thin; q.setXYZ(i, q.getX(i) / rr * n2, q.getY(i) / rr * n2, q.getZ(i) * k * thin) } g.computeVertexNormals(); s.put(g)
+      // grain along both edges of the shoulders, and a cut line round the middle that stops short of the stone
+      for (const z of [-1, 1]) for (let i = 0; i < 17; i++) for (const e of [-1, 1]) { const t = Math.PI / 2 + e * (0.3 + i * 0.062), w = 0.034 + 0.016 * Math.max(0, Math.sin(t)); s.bead(V(Math.cos(t) * (R + 0.033), Math.sin(t) * (R + 0.033), z * w), 0.0085 * (1 - i * 0.022)) }
       if (d !== 'plain') for (const z of [-1, 1]) s.wire(circle(40, t => V(Math.cos(t) * (R + 0.012), Math.sin(t) * (R + 0.012), z * (0.052 + 0.02 * Math.max(0, Math.sin(t))))), 0.011, { closed: true })
     }
     if (n === 2) { s.set(a, V(-0.12, R + s.seat(a, 0.15) - 0.01, 0.05), V(-0.22, 1, 0.12), 0.15, V(1, 0, 1)); s.set(b, V(0.13, R + s.seat(b, 0.135) - 0.02, -0.05), V(0.24, 1, -0.05), 0.135, V(1, 0, 1)) }
@@ -260,18 +266,19 @@ function make(p: Piece) {
     s.wire(circle(14, t => V(0, top - 0.005 + Math.sin(t) * 0.03, Math.cos(t) * 0.024)), 0.011, { closed: true }); s.bead(V(0, top - 0.045, 0), 0.016)
     const big = n === 1 ? 0.15 : 0.12; let y = top - 0.05 - big * 1.12; s.set(a, V(0, y, 0), F, big)
     if (n === 1) { s.wire([V(0, y - big * 1.1, 0), V(0, y - big * 1.3, 0)], 0.01); s.bead(V(0, y - big * 1.38, 0), 0.02) }
-    else { s.set(b, V(n === 3 ? -0.055 : 0, y - big * 1.12 - 0.07, 0), F, 0.062); if (c) s.set(c, V(0.065, y - big * 1.12 - 0.085, 0), F, 0.052) }
+    if (n > 1) for (const x of n === 3 ? [-0.055, 0.065] : [0]) { const y0 = y - big * 1.02; s.wire([V(x * 0.55, y0 + 0.012, 0), V(x, y0 - 0.035, 0)], 0.009, { seg: 6 }); s.wire(circle(12, t => V(x + Math.cos(t) * 0.004, y0 - 0.03 + Math.sin(t) * 0.02, Math.cos(t) * 0.02)), 0.0065, { closed: true, seg: 18 }); s.bead(V(x * 0.55, y0 + 0.004, 0), 0.015) }
+    if (n > 1) { s.set(b, V(n === 3 ? -0.055 : 0, y - big * 1.12 - 0.07, 0), F, 0.062); if (c) s.set(c, V(0.065, y - big * 1.12 - 0.085, 0), F, 0.052) }
     if (d === 'knot') { const yy = y - big * 1.12 - (n === 1 ? 0.1 : 0.2); s.cord([V(0, yy + 0.05, 0), V(0, yy - 0.02, 0)], 0.008); s.knot(0.055, at(0, yy - 0.05, 0)); s.tassel(V(0, yy - 0.135, 0), 0.26) }
     else if (d !== 'plain') { s.ornament(d, 0.17, at(big * 0.98, y, -0.015, 0.25), 0.015); s.ornament(d, 0.17, at(-big * 0.98, y, -0.015, Math.PI - 0.25), 0.015) }
   } else if (p.form === 'earrings') {
     for (const k of [-1, 1]) {
       const x = k * 0.23, M = (y: number, rz: number) => at(x, y, -0.01, rz)
       s.wire([V(x, 0.64, 0), V(x, 0.76, 0.03), V(x, 0.85, -0.01), V(x, 0.8, -0.085), V(x, 0.62, -0.1)], 0.012, { seg: 26 }); s.bead(V(x, 0.63, 0), 0.022)
-      const main = n === 1 ? 0.13 : 0.11, st = k === -side || n < 3 ? [a, b, c] : [a, c, b]; let y = 0.6 - main * 1.1
+      const main = n === 1 ? 0.13 : 0.11, st = k === -side || n < 3 ? [a, b, c] : [a, c, b]; let y = 0.6 - main * 1.1; s.wire([V(x, 0.625, 0), V(x, 0.6 - main * 0.12, 0)], 0.009, { seg: 5 })
       s.set(st[0], V(x, y, 0), F, main); if (d !== 'plain' && d !== 'knot') { s.ornament(d, 0.115, M(y + 0.02, 0.55), 0.012); s.ornament(d, 0.115, M(y + 0.02, Math.PI - 0.55), 0.012) }
       y -= main * 1.15
       for (const g of st.slice(1, n)) { s.wire([V(x, y + 0.01, 0), V(x, y - 0.03, 0)], 0.009); y -= 0.03 + 0.07; s.set(g, V(x, y, 0), F, 0.065); y -= 0.075 }
-      s.bead(V(x, y - 0.025, 0), 0.02); if (d === 'knot') { s.knot(0.045, at(x, y - 0.09, 0)); s.tassel(V(x, y - 0.155, 0), 0.24) }
+      s.wire([V(x, y + (n === 1 ? 0.03 : 0.02), 0), V(x, y - 0.025, 0)], 0.008, { seg: 5 }); s.bead(V(x, y - 0.025, 0), 0.02); if (d === 'knot') { s.knot(0.045, at(x, y - 0.09, 0)); s.tassel(V(x, y - 0.155, 0), 0.24) }
     }
   } else if (p.form === 'brooch') {
     const O = 0.32, tilt = 0
@@ -295,7 +302,7 @@ function make(p: Piece) {
     // a ruyi-headed lock on a fine chain, three little bells under it
     const O = 0.36; s.enamel(() => s.plate([[-0.19, 0.075, 0.125], [0.19, 0.075, 0.125], [0, 0.13, 0.13], [-0.1, -0.02, 0.15], [0.1, -0.02, 0.15], [0, -0.13, 0.115]], 0, 0, 0.055, 0.015, at(0, O, 0), true, 0.87))
     if (d === 'plain' || d === 'knot') for (const k of [-1, 1]) for (const [x, y, R, u] of [[0.2, 0.075, 0.055, 1], [0.16, -0.075, 0.04, -1]]) if (!(b && u > 0)) s.wire(Array.from({ length: 18 }, (_, i) => { const t = i / 17, q = 1.2 + t * Math.PI * 2.7, w = R * (1 - t * 0.82); return V(k * (x + Math.cos(q) * w), O + y + u * Math.sin(q) * w, 0.056) }), 0.0062, { taper: 0.4, wood: true })
-    for (const k of [-1, 1]) { s.wire(circle(14, t => V(k * 0.245, O + 0.2 + Math.sin(t) * 0.027, Math.cos(t) * 0.022)), 0.009, { closed: true, wood: true }); s.chain([V(k * 0.245, O + 0.215, 0), V(k * 0.235, O + 0.38, -0.02), V(k * 0.15, O + 0.54, -0.07), V(0, O + 0.6, -0.1)], 0.0125); s.bead(V(k * 0.243, O + 0.25, 0), 0.022) }
+    for (const k of [-1, 1]) { s.wire(circle(14, t => V(k * 0.245, O + 0.2 + Math.sin(t) * 0.027, Math.cos(t) * 0.022)), 0.009, { closed: true, wood: true }); s.chain([V(k * 0.245, O + 0.215, 0), V(k * 0.235, O + 0.38, -0.012), V(k * 0.15, O + 0.52, -0.018), V(0, O + 0.58, -0.02)], 0.0125); s.bead(V(k * 0.243, O + 0.25, 0), 0.022) }
     s.set(a, V(0, O + 0.0, 0.065), F, n === 1 ? 0.115 : 0.1, V(0, 1, 0)); if (b) { s.set(b, V(-0.215, O + 0.03, 0.05), V(-0.2, 0, 1), 0.058); s.set(c ?? b, V(0.215, O + 0.03, 0.05), V(0.2, 0, 1), 0.058) }
     if (d !== 'plain' && d !== 'knot') { s.ornament(d, b ? 0.13 : 0.16, at(0.125, O + (b ? -0.075 : -0.01), 0.05, b ? -0.35 : 0.1), 0.011); s.ornament(d, b ? 0.13 : 0.16, at(-0.125, O + (b ? -0.075 : -0.01), 0.05, Math.PI + (b ? 0.35 : -0.1), 0, 0), 0.011) }
     for (const k of [-1, 0, 1]) { if (d === 'knot' && !k) { s.knot(0.05, at(0, O - 0.3, 0)); s.tassel(V(0, O - 0.37, 0), 0.24); continue } const x = k * 0.115, y = O - (k ? 0.175 : 0.24); s.chain([V(x, y, 0), V(x, y - 0.03, 0), V(x, y - 0.065, 0)], 0.008); s.put(new THREE.LatheGeometry([[0, 0], [0.012, -0.002], [0.022, -0.018], [0.025, -0.04], [0.034, -0.058], [0.03, -0.06], [0.02, -0.04]].reverse().map(q => new THREE.Vector2(q[0], q[1])), 20).translate(x, y - 0.066, 0)); s.bead(V(x, y - 0.13, 0), 0.0125) }
