@@ -74,11 +74,18 @@ const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
 export const note = (n: number) => 2 ** (SCALE[Math.min(SCALE.length - 1, n)] / 12)
 const sound = (s: Sfx, at: THREE.Vector3, pitch = 1, volume = 1) => ctx.audio.play(s, { at, pitch, volume })
 export { sound }
+/** Into the bag, now: a note that climbs while the run lasts, and one extra for every sixth. */
+export function take(id: string, count: number, p: THREE.Vector3, silent = false) {
+  const def = ctx.items.get(id); chain.n = ctx.time < chain.t ? chain.n + 1 : 0; chain.t = ctx.time + 3.2
+  const bonus = chain.n > 0 && chain.n % 6 === 0 ? 1 : 0, n = count + bonus; ctx.inventory.add(id, n, p.clone()); ctx.events.emit('gather', { id, n })
+  if (!silent) sound(def.category === 'gem' ? 'gem' : 'pick', p, note(chain.n), 0.85); burst('spark', p, { n: bonus ? 14 : 4, speed: 1.1, up: 0.8, size: 0.1, life: 0.35, colors: ['#fff6d8', def.color] })
+  if (bonus) { ringPop(p, '#ffe08a', 1.5); ctx.ui.toast(`In the rhythm. One extra ${def.name.toLowerCase()}`, { icon: ctx.items.icon(id), kind: 'good' }) }
+}
 const chest = new THREE.Vector3(), q0 = new THREE.Vector3()
 let carry = 0
 /** The item pops out of `from`, hangs a moment, then arcs into the player. Chains raise the pitch; every sixth in a run brings one more. */
 export function collect(id: string, from: THREE.Vector3, o: { n?: number; delay?: number; size?: number; up?: number; hang?: number; silent?: boolean; model?: THREE.Object3D; quiet?: boolean } = {}) {
-  const def = ctx.items.get(id), m = o.model ?? buildItem(id, 1), S = o.size ?? 0.46, a0 = Math.random() * 6.28, out = 0.18 + Math.random() * 0.16, sx = Math.cos(a0) * out, sz2 = Math.sin(a0) * out, up = o.up ?? 0.75, hang = o.hang ?? 0.26, D = hang + 0.3, start = from.clone(), space = ctx.space, scene = space.scene
+  const m = o.model ?? buildItem(id, 1), S = o.size ?? 0.46, a0 = Math.random() * 6.28, out = 0.18 + Math.random() * 0.16, sx = Math.cos(a0) * out, sz2 = Math.sin(a0) * out, up = o.up ?? 0.75, hang = o.hang ?? 0.26, D = hang + 0.3, start = from.clone(), space = ctx.space, scene = space.scene
   m.visible = false; scene.add(m); carry++
   tween(D, k => {
     m.visible = true; const t = k * D; if (t < hang) { // pop: stretch up, squash at the top
@@ -88,10 +95,7 @@ export function collect(id: string, from: THREE.Vector3, o: { n?: number; delay?
       m.position.lerpVectors(q0, chest, e); m.position.y += Math.sin(h * Math.PI) * 0.28; const s = S * (1 - 0.72 * e); m.scale.set(s * 0.88, s * 1.2, s * 0.88); m.rotation.y = a0 + 2.2 + h * 5
     }
   }, () => {
-    scene.remove(m); carry--; chain.n = ctx.time < chain.t ? chain.n + 1 : 0; chain.t = ctx.time + 3.2
-    const bonus = chain.n > 0 && chain.n % 6 === 0 ? 1 : 0, n = (o.n ?? 1) + bonus; ctx.inventory.add(id, n, m.position.clone()); ctx.events.emit('gather', { id, n })
-    if (!o.silent) sound(def.category === 'gem' ? 'gem' : 'pick', m.position, note(chain.n), 0.85); burst('spark', m.position, { n: bonus ? 14 : 4, speed: 1.1, up: 0.8, size: 0.1, life: 0.35, colors: ['#fff6d8', def.color] })
-    if (bonus) { ringPop(m.position, '#ffe08a', 1.5); ctx.ui.toast(`In the rhythm. One extra ${def.name.toLowerCase()}`, { icon: ctx.items.icon(id), kind: 'good' }) }
+    scene.remove(m); carry--; take(id, o.n ?? 1, m.position, o.silent)
   }, o.delay ?? 0)
 }
 export const carrying = () => carry

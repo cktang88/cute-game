@@ -1,0 +1,56 @@
+/** The harvest basket. It hops along beside you while you work down a bed, the crop tumbles in and heaps up, and when you stop it comes with you. */
+import * as THREE from 'three'
+import type { Ctx } from '../core/types.ts'
+import { heightAt } from '../world/layout.ts'
+import { at, C, hash1, mix, n3, Sculpt, TAU, type P3 } from './geo.ts'
+import { plantMat } from './materials.ts'
+import { buildItem } from './models.ts'
+import { burst, ease, ringPop, sound, take, tween } from './fx.ts'
+
+/** A shallow basket of split willow, about 0.8 m long, with a hoop handle. */
+export function trugModel() {
+  const s = new Sculpt(0.8), a = C('#8f673c'), b = C('#d9b074'), L = 0.42, W = 0.27
+  const shell = (k: number, inner: boolean) => s.surface({ nu: 56, nv: 9, close: true, s: [0.12, 0, 0, 0], p: (u, v) => { const t = inner ? 1 - v : v, r = (0.62 + 0.38 * Math.sin(t * 1.5)) * k, q = u * TAU, weave = 0.008 * Math.sin(u * TAU * 28 + Math.floor(t * 8) * Math.PI); return [Math.sin(q) * L * r + Math.sin(q) * weave, 0.02 + t * 0.2 + (inner ? 0.012 : 0), Math.cos(q) * W * r + Math.cos(q) * weave] }, c: (u, v) => { const row = Math.floor((inner ? 1 - v : v) * 8), over = Math.sin(u * TAU * 28 + row * Math.PI) * 0.5 + 0.5; return mix(a, b, (inner ? 0.12 : 0.3) + over * (inner ? 0.35 : 0.6) + (hash1(row * 7) - 0.5) * 0.15) } })
+  shell(1, false); shell(0.94, true)
+  for (const y of [0.03, 0.036]) s.lathe([[0, y], [0.6, y], [0.63, y - 0.02]], (_u, _v, p) => mix(a, b, n3(p[0] * 20, 1, p[2] * 6) * 0.6), { nu: 24, nv: 4, m: at(0, 0, 0, 0, 0, 0, [L, 1, W]) })
+  const rim: P3[] = []; for (let i = 0; i <= 28; i++) { const q = i / 28 * TAU; rim.push([Math.sin(q) * L * 1.01, 0.225, Math.cos(q) * W * 1.01]) } s.tube(rim, 0.02, (_u, v) => mix(a, b, 0.55 + 0.45 * Math.sin(v * 170)), { nu: 8, nv: 84 })
+  s.tube([[0, 0.05, -W * 0.92], [0, 0.3, -W * 1.02], [0, 0.52, -W * 0.55], [0, 0.57, 0], [0, 0.52, W * 0.55], [0, 0.3, W * 1.02], [0, 0.05, W * 0.92]], 0.019, (_u, v) => mix(a, b, 0.45 + 0.35 * Math.sin(v * 60)), { nu: 8, nv: 26 })
+  return s.geometry()
+}
+const MOST = 40, REST = 1.5 // models shown in the heap; seconds without a new thing before it comes to you
+let ctx: Ctx, box: THREE.Group, heap: THREE.Group, out = false, leaving = false, quiet = 0, flying = 0, hop = 1, bounce = 9, landed = 0
+const from = new THREE.Vector3(), to = new THREE.Vector3(), count = new Map<string, number>(), V = new THREE.Vector3()
+export const trug = {
+  get out() { return out }, get heaped() { return landed },
+  setup(c: Ctx) { ctx = c; box = new THREE.Group(); box.name = 'gather:trug'; heap = new THREE.Group(); const m = new THREE.Mesh(trugModel(), plantMat); m.castShadow = c.quality !== 'low'; m.receiveShadow = true; box.add(m, heap); box.visible = false; c.spaces.world.scene.add(box); c.events.on('space', () => away()) },
+  /** Something from the bed goes in: it jumps out of `p`, falls into the heap, and is yours as it lands. */
+  drop(id: string, p: THREE.Vector3, o: { delay?: number; size?: number; up?: number } = {}) {
+    if (!out || leaving) { away(); out = true; box.visible = true; spot(box.position); hop = 1; bounce = 0; box.scale.setScalar(1); box.rotation.set(0, ctx.player.yaw + Math.PI / 2, 0); sound('place', box.position, 1.1, 0.5) }
+    quiet = 0; flying++; const m = buildItem(id, 1), S = Math.min(0.34, o.size ?? 0.3), start = p.clone(), spin = Math.random() * 5, q = landed + flying - 1, ring = q % 9, layer = Math.floor(q / 9), a = q * 2.4, r = 0.21 * Math.sqrt((ring + 0.4) / 9) * Math.max(0.35, 1 - layer * 0.16); m.visible = false; ctx.spaces.world.scene.add(m)
+    const rest = V.set(Math.sin(a) * r * 1.45, 0.13 + layer * S * 0.33 + (1 - r / 0.21) * 0.05, Math.cos(a) * r * 0.9).clone(), end = new THREE.Vector3()
+    tween(0.46, k => {
+      m.visible = true; end.copy(rest).applyAxisAngle(UP, box.rotation.y).add(box.position); m.position.lerpVectors(start, end, k); m.position.y += Math.sin(k * Math.PI) * (o.up ?? 0.95) + (1 - k) * 0.1
+      const st = 1 + 0.3 * Math.cos(k * Math.PI) * (1 - k * 0.5); m.scale.set(S / Math.sqrt(st), S * st, S / Math.sqrt(st)); m.rotation.set(k * 3.2, spin + k * 4, 0)
+    }, () => {
+      m.removeFromParent(); flying--; count.set(id, (count.get(id) ?? 0) + 1); take(id, 1, end.lengthSq() ? end : start)
+      if (!out || leaving) return; landed++; quiet = 0; bounce = 0; if (landed > MOST) return
+      m.position.copy(rest); m.scale.setScalar(S); m.rotation.set(1.1 + hash1(q) * 0.9, hash1(q + 3) * 6, (hash1(q + 5) - 0.5) * 1.2); heap.add(m)
+    }, o.delay ?? 0)
+  },
+  update(dt: number) {
+    if (!out || leaving) return; const p = ctx.player.position; bounce += dt; if (flying === 0) quiet += dt
+    if (hop >= 1 && Math.hypot(p.x - box.position.x, p.z - box.position.z) > 1.75) { from.copy(box.position); spot(to); hop = 0 }
+    if (hop < 1) { hop = Math.min(1, hop + dt * 3.4); box.position.lerpVectors(from, to, ease.io(hop)); box.position.y += Math.sin(hop * Math.PI) * 0.34; box.rotation.z = Math.sin(hop * TAU) * 0.13; if (hop === 1) { bounce = 0; sound('place', box.position, 0.9 - Math.min(0.3, landed * 0.01), 0.35); burst('dust', box.position, { n: 4, speed: 0.8, up: 0.3, size: 0.28, colors: ['#a98a66'] }) } }
+    const w = Math.exp(-bounce * 7) * Math.cos(bounce * 24) * 0.13; box.scale.set(1 + w * 0.6, 1 - w, 1 + w * 0.6)
+    if (quiet > REST || Math.hypot(p.x - box.position.x, p.z - box.position.z) > 7) carryOff()
+  },
+}
+const UP = new THREE.Vector3(0, 1, 0)
+/** On the walk beside the hero, a little behind, so it never hides the bed. */
+function spot(v: THREE.Vector3) { const p = ctx.player.position, y = ctx.player.yaw, x = p.x - Math.sin(y) * 0.25 + Math.cos(y) * 0.62, z = p.z - Math.cos(y) * 0.25 - Math.sin(y) * 0.62; return v.set(x, heightAt(x, z) + 0.06, z) }
+function away() { out = leaving = false; landed = 0; quiet = 0; count.clear(); heap?.clear(); if (box) { box.visible = false; box.scale.setScalar(1); box.rotation.z = 0 } }
+function carryOff() {
+  leaving = true; const n = [...count.values()].reduce((a, b) => a + b, 0), kinds = [...count].sort((a, b) => b[1] - a[1]); from.copy(box.position)
+  if (n >= 6) ctx.ui.toast(`${n} in the basket: ${kinds.slice(0, 3).map(([id, k]) => `${k} ${ctx.items.get(id).name.toLowerCase()}`).join(', ')}${kinds.length > 3 ? ' and more' : ''}`, { icon: ctx.items.icon(kinds[0][0]), kind: 'good' })
+  tween(0.5, k => { if (!leaving) return; const p = ctx.player.position, h = k < 0.35 ? 0 : (k - 0.35) / 0.65, e = h * h; box.position.set(from.x + (p.x - from.x) * e, from.y + ease.out(Math.min(1, k / 0.35)) * 0.45 + e * 0.15, from.z + (p.z - from.z) * e); box.scale.setScalar(1 - 0.85 * e); box.rotation.z = Math.sin(k * 14) * 0.06 }, () => { if (!leaving) return; V.copy(ctx.player.position).y += 0.55; sound('pick', V, 0.7, 0.8); if (n >= 6) sound('gem', V, 0.9, 0.35); ringPop(V, '#ffe9a8', 0.8 + Math.min(1, n * 0.05)); burst('leaf', V, { n: 6, speed: 1.3, up: 1.3, size: 0.09, life: 0.6, colors: ['#8fc24c', '#d6ec8a'] }); away() })
+}
