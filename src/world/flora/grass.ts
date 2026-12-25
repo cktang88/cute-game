@@ -58,7 +58,7 @@ vec3 gN; vec3 bladePos(){
   vec3 bn = normalize(vec3(-lean.x*t*.8,1.,-lean.y*t*.8)); gN = normalize(gn*1.5 + bn*.45 + vec3(face.x,0.,face.y)*side*.42 + vec3(wind.x,0.,wind.y)*-.9*t);
   float far = smoothstep(18.,95.,dist); vec3 gc = g.rgb;
   float dry = m.g*mix(.6,1.2,aRnd.z)*(.35+.65*smoothstep(.35,.7,m.r));
-  vec3 tip = mix(gc*vec3(1.42,1.36,1.02), vec3(.52,.5,.14), .22*(1.-m.a)); tip = mix(tip, vec3(.62,.5,.23), dry*.42); tip *= mix(vec3(.86,.96,1.12), vec3(1.12,1.04,.86), ch);
+  vec3 tip = mix(gc*vec3(1.75,1.62,1.1), vec3(.62,.6,.17), .24*(1.-m.a)); tip = mix(tip, vec3(.62,.5,.23), dry*.42); tip *= mix(vec3(.86,.96,1.12), vec3(1.12,1.04,.86), ch);
   vec3 root = gc*mix(vec3(.36,.47,.5), vec3(.75,.82,.8), max(far,m.b*.6));
   vG = mix(root, mix(tip, gc*1.12, far*.75), pow(t, mix(1.15,.7,far)));
   vG *= 1. + gust*t*.95*(1.-m.a);                                              // gusts silver the meadow as they roll over
@@ -84,7 +84,7 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_lambert_pars_fragment>', LIGHT_GLSL)
     }
     mat.customProgramCacheKey = () => 'flora-grass'
-    const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = `flora:grass${li}`; scene.add(mesh)
+    const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData.noReflect = true; mesh.name = `flora:grass${li}`; scene.add(mesh)
     const T = L.tile, rad = T * S2 / 2 + 1.2, a = buf.array as Float32Array
     onCull((pl, e) => {
       let n = 0; const n0 = Math.floor((e.x - far) / T), n1 = Math.floor((e.x + far) / T), m0 = Math.floor((e.z - far) / T), m1 = Math.floor((e.z + far) / T)

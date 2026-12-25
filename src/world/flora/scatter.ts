@@ -14,6 +14,8 @@ export class Bag {
 export interface Lod { geo: THREE.BufferGeometry; near: number; far: number }
 export interface ScatterOpt { radius: number; cell?: number; /** may be removed by clearGround */ soft?: boolean; bend?: number; shadow?: { geo: THREE.BufferGeometry; far: number } }
 interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; near: number; far: number; n: number }
+/** Only trees and tall bushes are worth a second drawing in the lake mirror. */
+const reflects = (n: string) => n.endsWith('far') || n.startsWith('bush') || n.startsWith('rock') || /^(oak|birch|pine|beech|willow|cherry|maple|elder)\d/.test(n)
 const all: Scatter[] = []
 /** Hide (or bring back) every small plant whose foot is on cleared ground. */
 export function applyClearing(isClear: (x: number, z: number) => boolean) { for (const s of all) if (s.soft) s.clear(isClear); last.elements[12] = 1e9 }
@@ -43,7 +45,7 @@ export class Scatter {
     const geo = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]); geo.setIndex(src.index)
     const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(this.total * STRIDE), STRIDE); buf.setUsage(THREE.DynamicDrawUsage)
     geo.setAttribute('iPos', new THREE.InterleavedBufferAttribute(buf, 4, 0)); geo.setAttribute('iRot', new THREE.InterleavedBufferAttribute(buf, 4, 4)); geo.instanceCount = 0
-    const mesh = new THREE.Mesh(geo, floraMaterial(lod, bend)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.name = `flora:${this.name}${shadow ? ':shadow' : ''}`
+    const mesh = new THREE.Mesh(geo, floraMaterial(lod, bend)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.userData.noReflect = !reflects(this.name); mesh.name = `flora:${this.name}${shadow ? ':shadow' : ''}`
     const d: Draw = { mesh, geo, buf, near: near * 0.9 - 1.5, far, n: 0 }
     if (shadow) { // Drawn only into shadow maps, from its own unculled list, so trees behind the camera still cast.
       mesh.castShadow = true; mesh.customDepthMaterial = floraMaterial(lod, bend, true)
