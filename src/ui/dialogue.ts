@@ -14,8 +14,13 @@ export class Dialogue {
   constructor(private ctx: Ctx, root: HTMLElement) {
     const card = el('div', 'dlg-card'); card.append(this.bust, this.who, this.say, this.more); this.box.append(this.opts, card); this.box.setAttribute('role', 'dialog'); this.box.setAttribute('aria-live', 'polite'); root.append(this.box)
     card.onclick = () => this.advance()
+    this.say.addEventListener('scroll', () => this.reached())
     addEventListener('keydown', e => { if (!this.t) return; const n = +e.key; if (this.t.asked && n >= 1 && n <= this.t.choices.length) { e.preventDefault(); this.choose(n - 1) } })
   }
+  /** How much of a long line is still out of sight below. */
+  private get below() { const s = this.say; return s.scrollHeight - s.clientHeight - s.scrollTop }
+  /** The answers wait until the end of the line has been on screen. */
+  private reached() { const t = this.t, more = this.below > 6; this.box.classList.toggle('under', more); if (t && t.full && !t.asked && !more && t.i === t.lines.length - 1 && t.choices.length) this.ask() }
   get active() { return !!this.t }
   start(lines: DialogueLine[], choices: string[] = []) {
     return new Promise<number>(done => { const t: Talk = { lines, choices, done, i: -1, shown: 0, wait: 0, text: '', em: [], full: true, asked: false, sel: 0 }; this.t ? this.queue.push(t) : this.begin(t) })
@@ -24,20 +29,20 @@ export class Dialogue {
   private line() {
     const t = this.t!; t.i++; const l = t.lines[t.i]; t.shown = 0; t.wait = 0.08; t.full = false; t.text = ''; t.em = []
     let em = false; for (const c of l.text) { if (c === '*') { em = !em; continue } t.text += c; t.em.push(em) }
-    this.who.textContent = l.who; this.who.classList.toggle('none', !l.who); const src = l.who ? portrait(l.who, (l.mood !== 'sad' && ownMood(l.who, l.text)) || (l.mood ?? guess(l.text))) : ''; this.box.classList.toggle('faced', !!src); if (src) { if (this.bust.dataset.w !== l.who) { this.bust.dataset.w = l.who; this.bust.dataset.cat = ['fruit', 'gem', 'jewelry', 'flower'][Math.max(0, [...people.keys()].indexOf(l.who)) % 4]; this.bust.innerHTML = '<i></i><img alt="">' } const im = this.bust.querySelector('img')!; if (im.src !== src) { im.src = src; im.classList.remove('hop'); void im.offsetWidth; im.classList.add('hop') } } this.box.classList.remove('full'); this.draw()
+    this.who.textContent = l.who; this.who.classList.toggle('none', !l.who); const src = l.who ? portrait(l.who, (l.mood !== 'sad' && ownMood(l.who, l.text)) || (l.mood ?? guess(l.text))) : ''; this.box.classList.toggle('faced', !!src); if (src) { if (this.bust.dataset.w !== l.who) { this.bust.dataset.w = l.who; this.bust.dataset.cat = ['fruit', 'gem', 'jewelry', 'flower'][Math.max(0, [...people.keys()].indexOf(l.who)) % 4]; this.bust.innerHTML = '<i></i><img alt="">' } const im = this.bust.querySelector('img')!; if (im.src !== src) { im.src = src; im.classList.remove('hop'); void im.offsetWidth; im.classList.add('hop') } } this.box.classList.remove('full'); this.say.style.maxHeight = `${Math.round(this.box.parentElement!.clientHeight * 0.4 - 64)}px`; this.draw(); this.say.scrollTop = 0
   }
   private html(a: number, b: number) { const t = this.t!; let s = '', on = false; for (let i = a; i < b; i++) { if (t.em[i] !== on) { s += on ? '</em>' : '<em>'; on = t.em[i] } s += esc(t.text[i]) } return s + (on ? '</em>' : '') }
   private draw() { const t = this.t!; this.say.innerHTML = this.html(0, t.shown) + `<span class="off">${this.html(t.shown, t.text.length)}</span>` }
-  private complete() { const t = this.t!; t.full = true; t.shown = t.text.length; this.draw(); this.box.classList.add('full'); if (t.i === t.lines.length - 1 && t.choices.length) this.ask() }
+  private complete() { const t = this.t!; t.full = true; t.shown = t.text.length; this.draw(); this.box.classList.add('full'); this.reached() }
   private ask() {
     const t = this.t!; t.asked = true; this.opts.innerHTML = ''; this.box.classList.add('asking')
     t.choices.forEach((c, i) => { const b = el('button', 'opt', `<span class="k">${i + 1}</span><span>${esc(c)}</span>`); b.type = 'button'; b.style.animationDelay = `${i * 0.05}s`; b.onclick = e => { e.stopPropagation(); this.choose(i) }; b.onmouseenter = () => b.focus(); this.opts.append(b) })
     requestAnimationFrame(() => (this.opts.firstChild as HTMLElement)?.focus())
   }
   private choose(i: number) { this.ctx.audio.play('ui-click'); this.end(i) }
-  advance() { const t = this.t; if (!t) return; if (!t.full) this.complete(); else if (t.asked) return; else if (t.i < t.lines.length - 1) { this.ctx.audio.play('ui-hover'); this.line() } else this.end() }
+  advance() { const t = this.t; if (!t) return; if (!t.full) this.complete(); else if (this.below > 6) { this.say.scrollBy({ top: this.say.clientHeight - 40, behavior: settings.reducedMotion ? 'auto' : 'smooth' }) } else if (t.asked) return; else if (t.i < t.lines.length - 1) { this.ctx.audio.play('ui-hover'); this.line() } else this.end() }
   /** Jump to the last line, or to the question. */
-  skip() { const t = this.t; if (!t || t.asked) return; if (t.i < t.lines.length - 1) { t.i = t.lines.length - 2; this.line(); this.complete() } else if (!t.full) this.complete(); else this.end() }
+  skip() { const t = this.t; if (!t || t.asked) return; if (t.choices.length) { if (t.i < t.lines.length - 1) { t.i = t.lines.length - 2; this.line() } this.complete(); this.say.scrollTop = 1e5; this.reached(); return } if (t.i < t.lines.length - 1) { t.i = t.lines.length - 2; this.line(); this.complete() } else if (!t.full) this.complete(); else this.end() }
   private end(i = 0) {
     const t = this.t!; this.t = null; this.box.classList.remove('asking', 'full'); t.done(i)
     // Give the caller a moment to continue the conversation before the box leaves.
@@ -52,6 +57,6 @@ export class Dialogue {
       t.shown++; moved = true; const next = t.text[t.shown], stop = PAUSE[c] && (!next || /[\s"'’]/.test(next)) ? PAUSE[c] : 0
       t.wait += (t.em[t.shown - 1] ? 0.034 : 0.021) + (settings.reducedMotion ? 0 : stop)
     }
-    if (moved) this.draw(); if (t.shown >= t.text.length) this.complete()
+    if (moved) { this.draw(); const s = this.say, o = s.lastElementChild as HTMLElement, d = o.offsetTop + 38 - s.clientHeight; if (d > s.scrollTop) s.scrollTop = d } if (t.shown >= t.text.length) this.complete()
   }
 }
