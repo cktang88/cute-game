@@ -7,13 +7,15 @@ import { journal } from '../ui/journal.ts'
 import { found } from '../explore/state.ts'
 import { sayable } from './people/name.ts'
 import { person, S } from './state.ts'
+import { bakeScore } from '../bake/taste.ts'
 import { FISHY } from './people/fishy.ts'
 /** Garden items may carry a mark for quality; tastes are about the thing itself. */
-export const base = (id: string) => id.startsWith('jw_') ? id : baseId(id)
+export const base = (id: string) => id.startsWith('jw_') || id.startsWith('bk_') ? id : baseId(id)
 /** Roughly -1..1.2: how much this villager wants this thing. */
 export function score(v: Villager, id: string): number {
   const p = decode(id), t = v.taste
   if (!p && id.startsWith('fish-')) return FISHY[v.id] ?? 0
+  if (id.startsWith('bk_')) return bakeScore(v.id, id)
   if (!p) return t.goods.includes(base(id)) ? 0.6 : 0
   return p.stones.reduce((a, g) => a + (t.gems[g] ?? 0), 0) / p.stones.length + (t.metal[p.metal] ?? 0) + (t.form[p.form] ?? 0) + (t.detail[p.detail] ?? 0) + (t.setting?.[p.setting ?? 'claw'] ?? 0) + (t.finish?.[p.finish ?? 'bright'] ?? 0) + (p.quality - 0.5) * 0.14
 }

@@ -11,7 +11,8 @@
 - A pie (`board/pie.ts`): one fruit or two, a lattice laid strip by strip that weaves itself, a pinched rim, juice in the oven. Learnt when the first tart is sold. `board/bench.ts` is the shared table, oven and paw for further bakes.
 - The shared tart takes every fruit (`moreFruit` in cafe/tart/fruit.ts).
 - Speed, one frame against a valley frame at medium, software drawing (`dev/cost.mjs`): loaf 0.20 to 0.26, pie 0.29, kneading 0.19. Not tried on a real graphics card.
-- Tests: `dev/pie.mjs`, `dev/tarts.mjs`.
+- Selling: up to six of a bake lie together in one place on the stall, loaves in a basket, tarts and pies on a stand (`display.ts`); every neighbour has a taste (`taste.ts`); each buys at most one bake a day, and not every day (`hungry` in shop/market.ts); more of one recipe on a day fetches less.
+- Tests: `dev/stall.mjs`, `dev/pie.mjs`, `dev/tarts.mjs`.
 - Tests: `dev/keep.mjs` (saving, letter, steps).
 - Dev: House, Baking. Scripts: `src/bake/dev/loaf.mjs`, `sell.mjs`.
 

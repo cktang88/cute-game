@@ -6,8 +6,8 @@ import { person, S } from './state.ts'
 import { base } from './taste.ts'
 
 const today = (ctx: Ctx) => S.market.day === ctx.clock.day ? S.market.n : (S.market = { day: ctx.clock.day, n: {} }).n
-/** A jewel counts by its form and by its first stone, a loose stone by itself. Garden and forest goods are not affected. */
-const kinds = (ctx: Ctx, id: string) => { const p = decode(id); return p ? [p.form, 'of ' + p.stones[0]] : ctx.items.get(id).category === 'gem' ? [base(id)] : [] }
+/** A jewel counts by its form and by its first stone, a loose stone by itself. A bake counts by its recipe. Garden and forest goods are not affected. */
+const kinds = (ctx: Ctx, id: string) => { if (id.startsWith('bk_')) return [id.split('.')[0]]; /* another tart is another tart, whatever is in it */ const p = decode(id); return p ? [p.form, 'of ' + p.stones[0]] : ctx.items.get(id).category === 'gem' ? [base(id)] : [] }
 export function noteSale(ctx: Ctx, id: string, n = 1) { const t = today(ctx), k = kinds(ctx, id); for (const x of k) t[x] = (t[x] ?? 0) + n; if (decode(id)) t.jewels = (t.jewels ?? 0) + n }
 /** Multiplies the price; `ahead` is how many more like it go first. */
 export function demand(ctx: Ctx, id: string, ahead = 0) {
@@ -15,6 +15,9 @@ export function demand(ctx: Ctx, id: string, ahead = 0) {
   const t = today(ctx), n = Math.max(...k.map(x => t[x] ?? 0)) + ahead
   return n >= 2 ? Math.max(0.6, 1 - 0.1 * (n - 1)) : n === 0 && (t.jewels ?? 0) >= 2 && k.length > 1 ? 1.06 : 1
 }
+/** A neighbour buys one thing out of the oven a day at most, and not every day. */
+export function hungry(ctx: Ctx, v: Villager, id: string) { if (!id.startsWith('bk_')) return true; if (today(ctx)['ate ' + v.id]) return false; let h = Math.floor(ctx.clock.day) * 97; for (const c of v.id) h = (h * 31 + c.charCodeAt(0)) % 9973; return h % 100 < 45 }
+export const ate = (ctx: Ctx, v: Villager) => { today(ctx)['ate ' + v.id] = 1 }
 export const demandNote = (ctx: Ctx, id: string) => { const d = demand(ctx, id); return d < 1 ? 'Several sold already, so less today' : d > 1 ? 'None sold yet, so more today' : '' }
 
 // ---------------------------------------------------------------- what people have to spend

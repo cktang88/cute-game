@@ -48,7 +48,7 @@ function pie(s: Sculpt, g: Good) {
 }
 const MAKE: Partial<Record<string, (s: Sculpt, g: Good) => void>> = { boule, tart, pie }
 const made = new Map<string, THREE.BufferGeometry>()
-export function buildGood(id: string, g: Good) {
-  let q = made.get(id); if (!q) { const s = new Sculpt(1); (MAKE[g.r.form] ?? boule)(s, g); made.set(id, q = s.geometry()) }
+export function buildGood(id: string, g: Good, detail = 1) {
+  const k = `${id}:${detail}`; let q = made.get(k); if (!q) { const s = new Sculpt(detail); (MAKE[g.r.form] ?? boule)(s, g); made.set(k, q = s.geometry()) }
   const m = new THREE.Mesh(q, plantMat); m.castShadow = m.receiveShadow = true; return new THREE.Group().add(m)
 }

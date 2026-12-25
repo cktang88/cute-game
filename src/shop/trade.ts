@@ -7,12 +7,13 @@ import { clearGround } from '../world/flora/api.ts'
 import { aside, bodies, release, send, type Body } from './folk.ts'
 import { decode } from './jewelry/spec.ts'
 import { buildStall, SPOTS } from './stallmodel.ts'
+import { batch } from '../bake/display.ts'
 import { display } from './display.ts'
 import { forget, keep, type Block } from './cost.ts'
 import { litter } from './litter.ts'
 import { style } from './jewelry/bench.ts'
 import { now, person, S, h, warm } from './state.ts'
-import { days, demand, demandNote, noteSale, outright, saved, spend } from './market.ts'
+import { ate, hungry, days, demand, demandNote, noteSale, outright, saved, spend } from './market.ts'
 import { base, score, willing } from './taste.ts'
 import { interaction } from '../core/interact.ts'
 import { bubble, hush, saying } from './bubble.ts'
@@ -40,11 +41,12 @@ function tag(price: number | string) {
 }
 export function dress(ctx: Ctx) {
   for (let i = 0; i < 14; i++) {
-    const s = S.stock[i], key = s ? `${s.id}@${s.kept ? 'kept' : s.price}` : ''; if (ids[i] === key) continue; ids[i] = key
-    const old = shown[i]; if (old) { old.removeFromParent(); forget(old); old.getObjectByName('stand')?.traverse(o => (o as THREE.Mesh).geometry?.dispose()); const t = old.getObjectByName('tag') as THREE.Mesh | undefined; if (t) { t.geometry.dispose(); const m = t.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.dispose() } shown[i] = null }
+    const s = S.stock[i], key = s ? `${s.id}@${s.kept ? 'kept' : s.price}x${s.n ?? 1}` : ''; if (ids[i] === key) continue; ids[i] = key
+    const old = shown[i]; if (old) { old.removeFromParent(); forget(old); old.traverse(o => { if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose() }); old.getObjectByName('stand')?.traverse(o => (o as THREE.Mesh).geometry?.dispose()); const t = old.getObjectByName('tag') as THREE.Mesh | undefined; if (t) { t.geometry.dispose(); const m = t.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.dispose() } shown[i] = null }
     if (!s) continue
-    const g = new THREE.Group(), m = new THREE.Group(), inner = ctx.items.model(s.id), pc = decode(s.id)
-    if (pc) { m.add(display(inner, pc.form)); m.position.y = 0.004; g.add(m) }
+    const g = new THREE.Group(), m = new THREE.Group(), pc = decode(s.id), inner = ctx.items.model(s.id)
+    if (s.id.startsWith('bk_')) { m.add(batch(ctx, s.id, s.n ?? 1)); m.position.y = 0.004; g.add(m) }
+    else if (pc) { m.add(display(inner, pc.form)); m.position.y = 0.004; g.add(m) }
     else { m.add(inner); const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), k = Math.min(0.34 / Math.max(sz.y, 0.01), 0.36 / Math.max(sz.x, sz.z, 0.01)); m.scale.multiplyScalar(k); m.position.y = -bb.min.y * k + 0.004; m.rotation.y = -0.3 + (i % 3) * 0.3; g.add(m) }
     const t = tag(s.kept ? 'kept' : s.price); t.position.set(i % 2 ? 0.19 : -0.19, -0.046, 0.12); t.rotation.y = i % 2 ? -0.2 : 0.2; g.add(t)
     g.traverse(o => { o.castShadow = true; o.receiveShadow = true; o.userData.noReflect = true }); g.position.copy(at(SPOTS[i].p.x, SPOTS[i].p.y, SPOTS[i].p.z)); ctx.spaces.world.scene.add(g); keep('goods', g); shown[i] = g; pop[i] = 0.01
@@ -72,7 +74,7 @@ function coinTick(ctx: Ctx, dt: number) {
 }
 /** Somebody bought slot i. */
 function sell(ctx: Ctx, i: number, price: number, b: Body | null, name: string) {
-  const s = S.stock[i]!; S.stock[i] = null; S.sold++; if (!s.kept) noteSale(ctx, s.id); if (b) { if (decode(s.id)) spend(ctx, b.v, price); const p = person(b.v.id); if (decode(s.id)) { p.bought.push(s.id); if (score(b.v, s.id) > 0.1 || !p.wearing) wearIt(b, s.id) } else p.bought.push(base(s.id)); if (p.bought.length > 24) p.bought.shift(); warm(b.v.id, 1.5 + (price < fairOf(ctx, s.id) * 0.9 ? 1 : 0)) }
+  const s = S.stock[i]!; if ((s.n ?? 1) > 1) s.n!--; else S.stock[i] = null; S.sold++; if (!s.kept) noteSale(ctx, s.id); if (b) { if (s.id.startsWith('bk_')) ate(ctx, b.v); if (decode(s.id)) spend(ctx, b.v, price); const p = person(b.v.id); if (decode(s.id)) { p.bought.push(s.id); if (score(b.v, s.id) > 0.1 || !p.wearing) wearIt(b, s.id) } else p.bought.push(base(s.id)); if (p.bought.length > 24) p.bought.shift(); warm(b.v.id, 1.5 + (price < fairOf(ctx, s.id) * 0.9 ? 1 : 0)) }
   ctx.events.emit('sale', { id: s.id, petals: price, buyer: name }); return s.id
 }
 
@@ -110,8 +112,10 @@ function collect(ctx: Ctx, near: boolean) {
 export function invite(ctx: Ctx, who?: string, sure = false) {
   const st = S.stock.map((s, i) => s && !s.kept ? i : -1).filter(i => i >= 0 && !visits.some(v => v.i === i && v.phase !== 'come')); if (!st.length) return false
   const T = now(ctx), cand = bodies.filter(b => !b.busy && !visits.some(v => v.b === b) && (who ? b.v.id === who : !b.inside && !b.wait && interaction.current !== b.it && Math.hypot(b.pos.x - STALL.x, b.pos.z - STALL.z) < 42 && T - (last[b.v.id] ?? -9) > 0.13)); if (!cand.length) return false
-  const w = cand.map(b => Math.max(...st.map(i => score(b.v, S.stock[i]!.id))) + R() * 0.9), b = cand[w.indexOf(Math.max(...w))]; last[b.v.id] = T
-  const lane = [0, -1.5, 1.5].find(x => !visits.some(v => v.spot === x)) ?? 0, rank = [...st].sort((x, y) => score(b.v, S.stock[y]!.id) - score(b.v, S.stock[x]!.id)), best = rank[0], tour = rank.length > 1 && !sure ? [rank[1 + Math.floor(R() * (rank.length - 1))], best] : [best]
+  const all = st; if (!who) for (let i = cand.length - 1; i >= 0; i--) if (!all.some(q => hungry(ctx, cand[i].v, S.stock[q]!.id))) cand.splice(i, 1); if (!cand.length) return false
+  const fit = (b: Body) => { const l = all.filter(q => hungry(ctx, b.v, S.stock[q]!.id)); return l.length ? l : all }
+  const w = cand.map(b => Math.max(...fit(b).map(i => score(b.v, S.stock[i]!.id))) + R() * 0.9), b = cand[w.indexOf(Math.max(...w))]; last[b.v.id] = T
+  const lane = [0, -1.5, 1.5].find(x => !visits.some(v => v.spot === x)) ?? 0, rank = [...fit(b)].sort((x, y) => score(b.v, S.stock[y]!.id) - score(b.v, S.stock[x]!.id)), best = rank[0], tour = rank.length > 1 && !sure ? [rank[1 + Math.floor(R() * (rank.length - 1))], best] : [best]
   if (sure && Math.hypot(b.pos.x - STALL.x, b.pos.z - STALL.z) > 13) { b.pos.set(STALL.x + 7, 0, STALL.z + 8); b.inside = false }
   b.busy = 'shop'; send(b, { x: STALL.x + lane, z: STALL.z + 2.35, yaw: Math.PI }); visits.push({ b, phase: 'come', t: 0, i: tour[0], tour, offer: 0, spot: lane, it: null, first: sure }); return true
 }
@@ -131,7 +135,7 @@ function visitTick(ctx: Ctx, dt: number) {
   for (const v of [...visits]) {
     const { b } = v, s = S.stock[v.i]; if (b.busy === 'talk') continue; v.t += dt; const sh = b.v.shop
     if (v.due && !s && v.phase !== 'pay' && v.phase !== 'leave') { bye(ctx, v); continue }
-    if (!s && v.phase !== 'pay' && v.phase !== 'leave') { const j = S.stock.findIndex(x => x && !x.kept); if (j < 0) { bye(ctx, v); continue } v.i = j; v.tour = [j]; v.phase = 'come'; stand(v); continue }
+    if (!s && v.phase !== 'pay' && v.phase !== 'leave') { const j = S.stock.findIndex(x => x && !x.kept && hungry(ctx, b.v, x.id)); if (j < 0) { bye(ctx, v); continue } v.i = j; v.tour = [j]; v.phase = 'come'; stand(v); continue }
     if (s) { const p = SPOTS[v.i].p; look.copy(at(p.x, p.y + 0.1, p.z)); b.look = b.there ? (b.look ?? new THREE.Vector3()).copy(look) : null }
     if (v.phase === 'come') { if (b.there) { v.phase = 'look'; v.t = 0; const sc = score(b.v, s!.id); if (v.due) { pay(ctx, v, s!.price); continue } bubble(ctx, b.v.id, head(b), line(v.tour.length === 1 && sc > 0.35 ? sh.love : sh.look)); b.rig?.mood(sc > 0.35 ? 'surprised' : 'neutral') } else if (v.t > 60) bye(ctx, v) }
     else if (v.phase === 'look') { if (v.t > 3.6 && read(v)) { if (v.tour.length > 1) { v.tour.shift(); v.i = v.tour[0]; v.phase = 'come'; stand(v); v.t = 0 } else { v.phase = 'think'; v.t = 0; bubble(ctx, b.v.id, head(b), '...', 2.2, 'dot') } } }
@@ -160,7 +164,7 @@ function awayTick(ctx: Ctx) {
   while (collect(ctx, false)) { /* everybody whose day it is */ }
   for (let k = 0; k < hours; k++) {
     const hr = ((H - k) % 24 + 24) % 24; if (homeDay !== ctx.clock.day) { homeDay = ctx.clock.day; homeSales = 0 } if (hr < 8 || hr > 20 || homeSales >= 3 || R() > 0.26) continue
-    const st = S.stock.map((s, i) => s && !s.kept ? i : -1).filter(i => i >= 0), i = st[Math.floor(R() * st.length)]; if (i === undefined) return; const s = S.stock[i]!, jw = !!decode(s.id), who = bodies.filter(b => !b.busy && (!jw || outright(ctx) && saved(ctx, b.v) >= s.price) && willing(b.v, s.id) * demand(ctx, s.id) >= s.price / fairOf(ctx, s.id) && score(b.v, s.id) > -0.1); if (!who.length) continue
+    const st = S.stock.map((s, i) => s && !s.kept ? i : -1).filter(i => i >= 0), i = st[Math.floor(R() * st.length)]; if (i === undefined) return; const s = S.stock[i]!, jw = !!decode(s.id), who = bodies.filter(b => !b.busy && hungry(ctx, b.v, s.id) && (!jw || outright(ctx) && saved(ctx, b.v) >= s.price) && willing(b.v, s.id) * demand(ctx, s.id) >= s.price / fairOf(ctx, s.id) && score(b.v, s.id) > -0.1); if (!who.length) continue
     const b = who[Math.floor(R() * who.length)]; homeSales++; S.till += s.price; tell(ctx, b, s.id, s.price, line(BOX)); sell(ctx, i, s.price, b, b.v.name)
   }
   dress(ctx)
@@ -173,14 +177,16 @@ let styled = false
 const NUM = ['Nobody', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Everybody']
 const WORDS: [number, string, string][] = [[0.7, 'Practically a gift', 'They will take it, and then worry about you.'], [0.92, 'Kind', 'Somebody will leave pleased with themselves.'], [1.1, 'Fair', 'Nobody will mention it, which is the highest praise.'], [1.3, 'Firm', 'For somebody who already loves it.'], [1.55, 'Hopeful', 'Expect a conversation.'], [9, 'More an opinion than a price', 'People will come just to read the tag.']]
 export const UPGRADE = [{ cost: 260, name: 'A second shelf', note: 'Room for four more things, and a little velvet to go under them.' }, { cost: 880, name: 'A roof of its own', note: 'Shingles, a gable, a lamp by the door. People will start calling it a shop.' }]
+/** Bread and bakes come in batches, and lie together. */
+const BATCH = 6, many = (id: string) => id.startsWith('bk_')
 export function tend(ctx: Ctx, sel = -1) {
   if (!styled) { style(CSS); styled = true }
   const root = h('div', 'shop-tend'), un = () => { aside.on = false; ctx.cam.focus(null) }; let slot = sel >= 0 ? sel : S.stock.findIndex((s, i) => !s && open(i)); if (slot < 0) slot = 0
   aside.on = true; ctx.cam.focus({ position: at(1.05, 1.95, 3.7), target: at(0.72, 0.86, 0.5), fov: 44 })
   const sellable = () => ctx.inventory.all().map(i => i.id).filter(id => { const d = ctx.items.get(id); return d.value > 0 && d.category !== 'furniture' && d.category !== 'keepsake' }).sort((a, b) => +b.startsWith('jw_') - +a.startsWith('jw_') || ctx.items.get(b).value - ctx.items.get(a).value)
   const going = (id: string) => Math.max(1, Math.round(fairOf(ctx, id) * demand(ctx, id))), suggest = (id: string) => { const was = S.prices[id] ?? S.prices[base(id)] ?? going(id); return demand(ctx, id) < 1 ? Math.min(was, going(id)) : was }
-  const put = (i: number, id: string) => { if (!ctx.inventory.remove(id)) return; const cur = S.stock[i]; if (cur) ctx.inventory.add(cur.id); S.stock[i] = { id, price: suggest(id) }; ctx.audio.play('place'); dress(ctx); draw() }
-  const cellFor = (i: number) => { const s = S.stock[i], ok = open(i), c = h('button', 'cell' + (i === slot ? ' on' : '') + (s ? '' : ' empty') + (ok ? '' : ' locked')); c.disabled = !ok; if (s) { const d = ctx.items.get(s.id), im = h('img'); lazyIcon(im, s.id); c.dataset.cat = d.category; c.title = d.name; c.append(im, h('span', 'n', s.kept ? 'Kept' : String(s.price))) } else c.setAttribute('aria-label', ok ? 'Empty place' : 'Not built yet'); c.onclick = () => { slot = i; ctx.audio.play('ui-click'); draw() }; return c }
+  const put = (i: number, id: string) => { if (!ctx.inventory.remove(id)) return; const cur = S.stock[i]; if (cur) ctx.inventory.add(cur.id, cur.n ?? 1); S.stock[i] = { id, price: suggest(id) }; if (many(id)) { const more = Math.min(BATCH - 1, ctx.inventory.count(id)); if (more && ctx.inventory.remove(id, more)) S.stock[i]!.n = more + 1 } ctx.audio.play('place'); dress(ctx); draw() }
+  const cellFor = (i: number) => { const s = S.stock[i], ok = open(i), c = h('button', 'cell' + (i === slot ? ' on' : '') + (s ? '' : ' empty') + (ok ? '' : ' locked')); c.disabled = !ok; if (s) { const d = ctx.items.get(s.id), im = h('img'); lazyIcon(im, s.id); c.dataset.cat = d.category; c.title = d.name; c.append(im, h('span', 'n', s.kept ? 'Kept' : (s.n ?? 1) > 1 ? `${s.n} at ${s.price}` : String(s.price))) } else c.setAttribute('aria-label', ok ? 'Empty place' : 'Not built yet'); c.onclick = () => { slot = i; ctx.audio.play('ui-click'); draw() }; return c }
   function draw() {
     const rows = [[10, 11, 12, 13], [6, 7, 5, 8, 9], [0, 1, 2, 3, 4]].map(r => r.filter(open)).filter(r => r.length), sl = h('div', 'col'); for (const r of rows) { const e = h('div', 'slots'); e.style.gridTemplateColumns = `repeat(${Math.max(5, r.length)}, 1fr)`; r.forEach((i, k) => { const c = cellFor(i); if (r.length < 5) c.style.gridColumn = String(k + 1 + Math.floor((5 - r.length) / 2)); e.append(c) }); sl.append(e) }
     root.replaceChildren(sl); const s = S.stock[slot]
@@ -190,8 +196,9 @@ export function tend(ctx: Ctx, sel = -1) {
     } else if (s) {
       const d = ctx.items.get(s.id), fair = going(s.id), sd = h('input', 'slider'); sd.type = 'range'; const lo = Math.max(1, Math.round(fair * 0.5)), hi = Math.max(lo + 4, Math.round(fair * 1.9)); sd.min = String(lo); sd.max = String(hi); sd.value = String(s.price); sd.setAttribute('aria-label', 'Price')
       const word = h('b'), means = decode(s.id) ? h('p', 'soft') : null, price = h('span', 'price'), note = h('p', 'soft'), upd = () => { const v = +sd.value, w = WORDS.find(q => v / fair <= q[0])!; s.price = v; S.prices[s.id] = v; word.textContent = w[1]; note.textContent = w[2]; if (means) { const k = bodies.map(b => days(ctx, b.v, v)), now = k.filter(q => q === 0).length, soon = k.filter(q => q).length; means.textContent = now ? `${NUM[now]} in the village ${now > 1 ? 'have' : 'has'} that much put by.` : soon ? 'Nobody will have that today. Somebody may ask you to keep it for them.' : 'More than anybody here can put by. Fennimore might, or the notice board.' } price.innerHTML = uiIcon('petal'); price.append(String(v)); sd.style.setProperty('--p', `${(v - lo) / (hi - lo) * 100}%`) }
-      sd.oninput = upd; sd.onchange = () => { dress(ctx); const n = root.querySelector('.slots .cell.on .n'); if (n) n.textContent = String(s.price) } /* no redraw: the slider keeps the keyboard */; upd(); const f = h('div', 'fair'); f.append(word, price), root.append(h('div', 'col', '', [h('div', 'h1', d.name), f, sd, note, ...(means ? [means] : [])])); const dn = demandNote(ctx, s.id); if (dn) root.append(h('p', 'soft', dn))
-      const off = h('button', 'btn small', 'Take it back'); off.onclick = () => { ctx.inventory.add(s.id); S.stock[slot] = null; ctx.audio.play('ui-close'); dress(ctx); draw() }; root.append(off)
+      sd.oninput = upd; sd.onchange = () => { dress(ctx); const n = root.querySelector('.slots .cell.on .n'); if (n) n.textContent = (s.n ?? 1) > 1 ? `${s.n} at ${s.price}` : String(s.price) } /* no redraw: the slider keeps the keyboard */; upd(); const f = h('div', 'fair'); f.append(word, price), root.append(h('div', 'col', '', [h('div', 'h1', d.name), f, sd, note, ...(means ? [means] : [])])); const dn = demandNote(ctx, s.id); if (dn) root.append(h('p', 'soft', dn))
+      if (many(s.id) && (s.n ?? 1) < BATCH && ctx.inventory.count(s.id)) { const add = h('button', 'btn small', `Put out another (${ctx.inventory.count(s.id)} in the bag)`); add.onclick = () => { if (!ctx.inventory.remove(s.id)) return; s.n = (s.n ?? 1) + 1; ctx.audio.play('place'); dress(ctx); draw() }; root.append(add) }
+      const off = h('button', 'btn small', (s.n ?? 1) > 1 ? 'Take them back' : 'Take it back'); off.onclick = () => { ctx.inventory.add(s.id, s.n ?? 1); S.stock[slot] = null; ctx.audio.play('ui-close'); dress(ctx); draw() }; root.append(off)
     } else {
       const ids = sellable(); root.append(h('div', 'h2', ids.length ? 'What goes here?' : 'Nothing in the bag to sell')); if (!ids.length) root.append(h('p', 'soft', 'Fruit, flowers, stones, jewelry. Most things find somebody.'))
       const g = h('div', 'grid'); for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'), n = ctx.inventory.count(id); c.dataset.cat = d.category; lazyIcon(im, id); c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => put(slot, id); g.append(c) } root.append(g)
