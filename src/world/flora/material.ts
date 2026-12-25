@@ -27,7 +27,7 @@ vec3 plantPos(){
     float a = uLod.y <= 0. ? 1. : smoothstep(0., .5, (dist/uLod.y-.9)*10. - h*.4), b = last > .5 ? vFade.y : 1.-smoothstep(0., .5, (dist/uLod.w-.9)*10. - .5 + h*.4 - .4);
     grow = a*b; s = iPos.w*step(.001, grow); vFade = vec2(0.,1.); }
   else if (uLod.w-uLod.z > uLod.w*.1) { s *= smoothstep(0., .8, vFade.y); vFade.y = 1.; }
-  vec3 lp = rotY(position, iRot.x)*s; if (iRot.z > 500.) { float k = iRot.z-1000.; vec2 gr = vec2(floor(k/256.), mod(k,256.))/127.5-1.; lp.y += dot(gr, lp.xz); } else lp.xz += iRot.z*lp.y*vec2(cos(iRot.w*40.), sin(iRot.w*40.));
+  float gd = fract(iRot.w*5.31); vec3 lp = rotY(position*vec3(.86+.28*gd,1.,.86+.28*gd), iRot.x)*s; if (iRot.z > 500.) { float k = iRot.z-1000.; vec2 gr = vec2(floor(k/256.), mod(k,256.))/127.5-1.; lp.y += dot(gr, lp.xz); } else lp.xz += iRot.z*lp.y*vec2(cos(iRot.w*40.), sin(iRot.w*40.));
   vec3 w = iPos.xyz + lp;
   vec2 g = windAt(vec3(iPos.x,0.,iPos.z) + lp*.35);
   w.xz += g*aData.x*s; w.y -= dot(g,g)*aData.x*s*.5;
@@ -51,6 +51,8 @@ ${IGN}
 vec4 layerTex(){
   vec2 q = vUv2*512.; vec2 dx = dFdx(q), dy = dFdy(q); float lod = max(0., .5*log2(max(dot(dx,dx),dot(dy,dy))));
   vec4 t = texture(uLayers, vec3(vUv2, vInfo.x)); t.a *= 1.+min(lod,4.)*.15; return t; }
+vec3 triLayer(vec3 p, vec3 n, float layer){ vec3 b = pow(abs(n), vec3(4.)); b /= b.x+b.y+b.z;
+  return texture(uLayers, vec3(p.zy,layer)).rgb*b.x + texture(uLayers, vec3(p.xz,layer)).rgb*b.y + texture(uLayers, vec3(p.xy,layer)).rgb*b.z; }
 void lodDiscard(){ float n = ign(gl_FragCoord.xy); if (n >= vFade.y || n < vFade.x) discard; }`
 
 function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
@@ -74,18 +76,18 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
       .replace('#include <map_fragment>', /* glsl */`
         lodDiscard(); vec4 tx = layerTex(); float mode = vInfo.y; vec3 wn = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec3 alb = tx.rgb*vCol.rgb; gAo = vCol.a; vec3 bump = vec3(0.);
         if (mode < .5 || mode > 2.5) { if (tx.a < .5) discard; if (distance(vWp, cameraPosition) < 1.3*ign(gl_FragCoord.yx)) discard; }
-        if (mode < .5) { gThin = 1.; gWrap = .34; gRamp = 1.; gGlow = vec3(1.25,1.12,.5); }
+        if (mode < .5) { gThin = 1.; gWrap = .34; gRamp = 1.; gGlow = vec3(1.1,1.05,.5); }
         else if (mode > 2.5 && mode < 3.5) { gThin = .9; gWrap = .55; gAo = mix(1.,gAo,.7); gGlow = vec3(1.1,.95,.95); }
         else if (mode < 2.5) {
           float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = tx.g;
           float mossy;
           if (mode > 1.5) { float n3 = fnoise(vWp*.9+7.), strata = fnoise(vec3(vWp.x*.7,vWp.y*4.,vWp.z*.7)); hgt = n2*.5+n1*.5+strata*.4+fnoise(vWp*26.)*.22*near;
-            alb = vCol.rgb*mix(vec3(.62,.66,.78),vec3(1.16,1.1,.98),clamp(hgt*.95+n3*.35-.25,0.,1.)); float li = smoothstep(.66,.74,fnoise(vWp*5.+31.))*smoothstep(.5,.7,n3); alb = mix(alb, vec3(.42,.45,.3), li*.55); 
+            vec3 st = triLayer(vWp*.42, wn, 31.); hgt = hgt*.35 + st.g*1.1; alb = vCol.rgb*mix(vec3(.5,.56,.72),vec3(1.2,1.12,.98),clamp(st.g*1.5-.35+n3*.25-n2*.12,0.,1.)); float li = smoothstep(.66,.74,fnoise(vWp*5.+31.))*smoothstep(.5,.7,n3); alb = mix(alb, vec3(.42,.45,.3), li*.55); 
             mossy = smoothstep(.62,.95,wn.y*.9+ (n1-.5)*.8+(n2-.5)*.35); }
           else mossy = smoothstep(.55,.8, (1.-vCol.a) + (n1-.5)*.5+(n2-.5)*.35+(fnoise(vWp*29.)-.5)*.3*near + wn.y*.22);
           if (mode < 1.5) gAo = 1.;
-          float fz = fnoise(vWp*vec3(95.,60.,95.))*near; vec3 moss = mix(vec3(.06,.12,.025),vec3(.32,.41,.075), clamp(n2*.5+fnoise(vWp*31.)*.3+fz*.55-.12,0.,1.));
-          alb = mix(alb, moss, mossy); hgt = mix(hgt, .3+fnoise(vWp*31.)*.4+fz*.35, mossy);
+          vec3 mt = mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g; vec3 moss = mix(vec3(.04,.1,.045),vec3(.3,.37,.085), clamp(fz*1.7+n2*.35-.16,0.,1.));
+          alb = mix(alb, moss, mossy); hgt = mix(hgt, fz*1.5+n2*.4, mossy);
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), N0 = normalize(vNormal); vec3 r1 = cross(py,N0), r2 = cross(N0,px); float det = dot(px,r1);
           bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.05:.06)/max(abs(det),1e-9); bump *= min(1., 1.3/max(length(bump),1e-4));
           gThin = mossy*.25; gWrap = mossy*.3; }
@@ -101,14 +103,16 @@ varying vec3 vViewPosition; struct LambertMaterial { vec3 diffuseColor; float sp
 void RE_Direct_Lambert(const in IncidentLight directLight, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in LambertMaterial material, inout ReflectedLight reflectedLight){
   float nl = dot(gn, directLight.direction), d = saturate((nl+gWrap)/(1.+gWrap)); d *= mix(1., d, gWrap*.6);
   float back = saturate(-dot(gv, directLight.direction)); float thru = gThin*(pow(back,4.)*.95 + .3*saturate(.35-nl))*mix(.4,1.,gAo);
-  vec3 c = directLight.color*RECIPROCAL_PI*mix(vec3(1.+.7*gThin*d),mix(vec3(.85,1.05,1.),vec3(2.25,2.05,1.28),d),gRamp);
+  vec3 c = directLight.color*RECIPROCAL_PI*mix(vec3(1.+.7*gThin*d),mix(vec3(.85,1.05,1.),vec3(1.92,1.78,1.32),d),gRamp);
+  c *= mix(vec3(1.),vec3(1.,.93,.97),gRamp);
   reflectedLight.directDiffuse += c*material.diffuseColor*(d*mix(.55,1.,gAo)) + c*material.diffuseColor*gGlow*thru; }
 void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in LambertMaterial material, inout ReflectedLight reflectedLight){
   // Leaves pass skylight down through the canopy, so shade under trees glows instead of going black.
   vec3 leafy = gThin*uSkyColor*mix(vec3(.62,.62,.6),vec3(.62,.86,.5),gRamp)*(.3+.7*gAo)*(1.-.92*uNight) + gThin*uSunColor*mix(vec3(.5,.44,.42),vec3(.4,.5,.08),gRamp)*gAo*gAo*(1.-.95*uNight);
   // Moonlight keeps a readable blue floor under the trees at night.
   leafy += uNight*mix(vec3(.19,.31,.56),vec3(.26,.45,.66),gThin)*(.35+.65*gAo)*(.6+.4*gn.y);
-  reflectedLight.indirectDiffuse += (irradiance+leafy)*BRDF_Lambert(material.diffuseColor)*mix(vec3(.34,.46,.56),vec3(1.),gAo)*mix(vec3(1.),vec3(.8,.96,1.08),gRamp); }
+  float rim = pow(1.-saturate(dot(gn,gv)),3.)*saturate(gn.y+.5); reflectedLight.indirectDiffuse += uNight*rim*vec3(.035,.06,.11)*gAo;
+  reflectedLight.indirectDiffuse += (irradiance+leafy)*BRDF_Lambert(material.diffuseColor)*mix(vec3(.3,.46,.6),vec3(1.),gAo)*mix(vec3(1.),vec3(.8,.96,1.08),gRamp); }
 #define RE_Direct RE_Direct_Lambert
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
 `

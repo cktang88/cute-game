@@ -49,8 +49,10 @@ export function plantBags(density: number): Map<PlantId, Bag> {
       const tall = smooth(0.52, 0.66, fbm(cx * 0.03 + 60, cz * 0.03 + 8, 2)) * (home ? 0 : 1); at(o * (0.05 + tall * 0.75) * (1 - blos * 0.6), (x, z) => put(r() < 0.6 ? 'seedA' : 'seedB', x, z, 0.8 + r() * 0.5, jit(0.18)))
       at((1 - f) * (home ? 0.5 : 0.1 + 0.34 * smooth(0.5, 0.7, patch2)) * (1 - tall), (x, z) => put('clover', x, z, 0.8 + r() * 0.5, jit(0.2), 0, 0), 1.7)
       at(o * 0.013 * (1 + north * 1.5 + m), (x, z) => { const s = 0.3 + r() * r() * 1.1; put((['rock0', 'rock1', 'rock2'] as const)[Math.floor(r() * 3)], x, z, s, jit(0.25, 0.03), -s * 0.18, 0.1) }, 4)
-      at((home ? 0 : 1) * o * 0.012 * smooth(0.6, 0.75, patch2), (x, z) => put('bush0', x, z, 0.8 + r() * 0.6, jit(0.25), -0.05), 3.5)
+      at((home ? 0 : 1) * o * 0.05 * smooth(0.56, 0.74, patch2), (x, z) => put(r() < 0.6 ? 'bush0' : 'bush1', x, z, 0.8 + r() * 0.6, jit(0.25), -0.05), 3.5)
     }
+    // village greens and landmark lawns: low daisies, buttercups and clover in loose pools
+    if (poi && lav < 0.4 && blos < 0.4) { const g = smooth(0.46, 0.66, patch) * (1 - smooth(0.2, 0.34, sl)); at(g * 0.5, (x, z) => put(patch2 > 0.52 ? 'daisy' : 'buttercup', x, z, 0.5 + r() * 0.3, jit(0.1)), 2); at(0.14 + g * 0.3, (x, z) => put('clover', x, z, 0.7 + r() * 0.5, jit(0.2), 0, 0), 1.7); at(0.07, (x, z) => put(r() < 0.5 ? 'dock0' : 'seedB', x, z, 0.55 + r() * 0.4, jit(0.2)), 2.2) }
     // path verges, so the walk itself is always dressed
     if (pd > 1.4 && pd < 4.5 && !poi && lav < 0.5) { at(0.1, (x, z) => put('pebbles', x, z, 0.6 + r() * 0.5, jit(0.3, 0.04), 0, 0), 1.25)
       if (!home) { const k = Math.floor(noise(cx * 0.045 + 70, cz * 0.045) * 4.99); at(0.26 * (1 - f * 0.6) * smooth(0.36, 0.6, patch), (x, z) => put((['daisy', 'buttercup', 'lupin', 'poppy', 'cornflower'] as const)[k], x, z, 0.75 + r() * 0.4, jit(0.1))); at(0.07, (x, z) => put(f > 0.3 || north > 0.5 ? 'fern0' : 'strap', x, z, 0.6 + r() * 0.4)) } }

@@ -4,9 +4,9 @@ import { rng } from '../layout.ts'
 export const L = {
   solid: 0, oak: 1, birch: 2, beech: 3, maple: 4, cherry: 5, willow: 6, pine: 7, puff: 8, cherryPuff: 9, fern: 10, bush: 11,
   ivy: 12, daisy: 13, cornflower: 14, buttercup: 15, lupin: 16, foxglove: 17, bluebell: 18, lavender: 19, pad: 20, seedhead: 21,
-  barkOak: 22, barkBirch: 23, barkBeech: 24, barkPine: 25, clover: 26, bramble: 27, petals: 28, pinePuff: 29,
+  barkOak: 22, barkBirch: 23, barkBeech: 24, barkPine: 25, clover: 26, bramble: 27, petals: 28, pinePuff: 29, moss: 30, stone: 31, poppy: 32,
 } as const
-const COUNT = 30
+const COUNT = 33
 type G = CanvasRenderingContext2D
 type R = () => number
 const S = 512, TAU = Math.PI * 2
@@ -98,7 +98,29 @@ function bark(g: G, seed: number, f: (u: number, v: number, n: ((u: number, v: n
 const sm = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 const furrow = (n: ((u: number, v: number) => number)[], u: number, v: number) => Math.abs(n[1](u + n[0](u, v) * 0.12, v) - 0.5) * 2
 
+/** Draws a stroke and its copies across the borders, so the picture tiles. */
+const wrap = (x: number, y: number, m: number, f: (x: number, y: number) => void) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) if (x + dx > -m && x + dx < S + m && y + dy > -m && y + dy < S + m) f(x + dx, y + dy) }
 const PAINT: Record<number, (g: G, r: R) => void> = {
+  // Moss: thousands of little star tufts, dark hollows first, pale tips last.
+  [L.moss]: (g, r) => { g.fillStyle = '#26331c'; g.fillRect(0, 0, S, S); g.lineCap = 'round'
+    for (let i = 0; i < 3000; i++) { const t = i / 3000, x = r() * S, y = r() * S, z = 9 + r() * 12, a0 = r() * TAU, v = 0.16 + 0.62 * t + r() * 0.16, n = 5
+      wrap(x, y, 24, (X, Y) => { g.strokeStyle = `rgb(${255 * v * (0.72 + 0.2 * t)},${255 * v},${255 * v * 0.42})`; g.lineWidth = 2.6; g.beginPath(); for (let k = 0; k < n; k++) { const a = a0 + k / n * TAU; g.moveTo(X, Y); g.lineTo(X + Math.cos(a) * z, Y + Math.sin(a) * z * 0.8 - 2) } g.stroke() }) } },
+  // Stone: broken planes with chipped edges, cracks and lichen rings.
+  [L.stone]: (g, r) => { const pts = Array.from({ length: 34 }, () => [r() * S, r() * S, 0.6 + r() * 0.3, r() * TAU]), im = g.createImageData(S, S), nz = [tileNoise(r, 12, 12), tileNoise(r, 40, 40), tileNoise(r, 128, 128), tileNoise(r, 6, 22)]
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const u = i / S, v = j / S, wx = i + (nz[0](u, v) - 0.5) * 70, wy = j + (nz[0](v, u) - 0.5) * 70; let d1 = 1e9, d2 = 1e9, c = pts[0]
+      for (const p of pts) { let dx = Math.abs(wx - p[0]) % S, dy = Math.abs(wy - p[1]) % S; dx = Math.min(dx, S - dx); dy = Math.min(dy, S - dy); const d = Math.sqrt(dx * dx + dy * dy); if (d < d1) { d2 = d1; d1 = d; c = p } else if (d < d2) d2 = d }
+      const e = d2 - d1, crack = 1 - sm(0, 5, e), chip = sm(4, 9, e) * (1 - sm(9, 22, e)); let k = c[2] + 0.12 * (nz[1](u, v) - 0.5) + 0.16 * (nz[2](u, v) - 0.5) + 0.14 * (nz[3](u, v) - 0.5) + 0.1 * chip; k *= 1 - 0.62 * crack * sm(0.35, 0.6, nz[0](u, v) + 0.12)
+      const o = (j * S + i) * 4; im.data[o] = 255 * Math.min(1, k * 1.02); im.data[o + 1] = 255 * Math.min(1, k); im.data[o + 2] = 255 * Math.min(1, k * 0.96); im.data[o + 3] = 255 }
+    g.putImageData(im, 0, 0) },
+  // A whole poppy plant from the side, for the middle distance: stems, buds, cups at every tilt.
+  [L.poppy]: (g, r) => { for (let s = 0; s < 7; s++) { const x = S * (0.12 + s * 0.127), y = S * (0.12 + 0.42 * ((s * 0.618) % 1)), x0 = S / 2 + (x - S / 2) * 0.35, z = 44 + r() * 14, bud = s === 2 || s === 5, tilt = (r() - 0.5) * 1.1
+      g.strokeStyle = '#7d9a52'; g.lineWidth = 6; g.beginPath(); g.moveTo(x0, S); g.quadraticCurveTo(x, S * 0.6, x, y + 8); g.stroke(); g.save(); g.translate(x, y); g.rotate(tilt)
+      if (bud) { g.fillStyle = '#7f9a4c'; g.beginPath(); g.ellipse(0, 6, 13, 21, 0.3, 0, TAU); g.fill(); g.fillStyle = '#d8402a'; g.beginPath(); g.ellipse(4, 0, 4, 13, 0.3, 0, TAU); g.fill() } else {
+        const red = [['#8f1a18', '#c92a1e', '#e8472c'], ['#9c2016', '#d93a20', '#f26a3c'], ['#7d1420', '#b8202a', '#d93a3a']][s % 3]
+        red.forEach((c, k) => { const w = z * (1.05 - k * 0.1), y1 = -z * (0.75 - k * 0.32); g.fillStyle = c; g.beginPath(); g.moveTo(0, z * 0.42); g.bezierCurveTo(-w * 1.15, z * 0.3, -w * 1.2, y1, -w * 0.5, y1 + 5); g.quadraticCurveTo(-w * 0.2, y1 - 11, 0, y1 + 3); g.quadraticCurveTo(w * 0.3, y1 - 10, w * 0.55, y1 + 4); g.bezierCurveTo(w * 1.2, y1, w * 1.15, z * 0.3, 0, z * 0.42); g.fill()
+          if (k === 0) { g.fillStyle = '#24121c'; g.beginPath(); g.ellipse(0, -z * 0.2, z * 0.36, z * 0.22, 0, 0, TAU); g.fill() } }) }
+      g.restore() }
+    for (let k = 0; k < 9; k++) { g.strokeStyle = ['#6f9a48', '#5d8a42'][k % 2]; g.lineWidth = 9; const x = S * (0.14 + 0.09 * k); g.beginPath(); g.moveTo(S / 2, S); g.quadraticCurveTo(x, S * 0.8, x + (r() - 0.5) * 60, S * (0.68 + 0.1 * r())); g.stroke() } },
   [L.solid]: g => { g.fillStyle = '#fff'; g.fillRect(0, 0, S, S) },
   [L.oak]: (g, r) => cluster(g, r, 'oak', 190, 70, 0.38),
   [L.birch]: (g, r) => cluster(g, r, 'birch', 230, 42, 0.41),
@@ -131,7 +153,7 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
     for (let i = 0; i < 8; i++) { const [x, y] = P(0.6 + i * 0.057), z = 1.1 - i * 0.05; g.save(); g.translate(x + dir * 4, y); g.rotate(-dir * (0.15 + r() * 0.35)); g.scale(z, z); g.fillStyle = ['#5f6fd2', '#7383e2', '#8a7fe0', '#5563c4'][Math.floor(r() * 4)]; g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(0, -12, 9, 0); g.lineTo(12, 26); g.lineTo(18, 34); g.lineTo(5, 30); g.lineTo(0, 37); g.lineTo(-5, 30); g.lineTo(-18, 34); g.lineTo(-12, 26); g.fill(); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(-6, 2, 4, 20); g.restore() } } },
   [L.pad]: (g, r) => { const s = S / 2; g.fillStyle = '#b9cf86'; g.beginPath(); g.moveTo(s, s); g.arc(s, s, s * 0.94, 0.2, TAU - 0.12); g.closePath(); g.fill(); g.strokeStyle = 'rgba(255,255,220,.4)'; g.lineWidth = 5; for (let i = 0; i < 15; i++) { const a = 0.3 + i / 15 * 5.8; g.beginPath(); g.moveTo(s, s); g.lineTo(s + Math.cos(a) * s * 0.88, s + Math.sin(a) * s * 0.88); g.stroke() } g.strokeStyle = 'rgba(150,90,60,.5)'; g.lineWidth = 9; g.beginPath(); g.arc(s, s, s * 0.92, 0.22, TAU - 0.14); g.stroke(); void r },
   [L.seedhead]: (g, r) => { for (let s = 0; s < 9; s++) { const x = S * (0.08 + s * 0.105), top = S * (0.03 + 0.34 * r()), b = (r() - 0.35) * 90, x0 = S / 2 + (x - S / 2) * 0.4; g.strokeStyle = ['#a9bb6a', '#c3c07c', '#93ad5c'][s % 3]; g.lineWidth = 4.5; g.beginPath(); g.moveTo(x0, S); g.quadraticCurveTo(x, S * 0.5, x + b, top); g.stroke()
-    const len = S * (0.17 + 0.1 * r()), fat = s % 3 === 0; for (let i = 0; i < 22; i++) { const t = i / 22, y = top + t * len, cx = x + b * (1 - t * 0.55); for (const m of [1, -1]) { const w = (fat ? 4 : 9) * Math.sin((t + 0.06) * 2.7) * (0.7 + 0.6 * r()); g.fillStyle = ['#e2d59b', '#cfc07c', '#efe5bb', '#c9a994', '#b9bf79'][Math.floor(r() * 5)]; g.beginPath(); g.ellipse(cx + m * w, y, 2.5, 7.5, m * 0.6, 0, TAU); g.fill() } } }
+    const len = S * (0.17 + 0.1 * r()), fat = s % 3 === 0; for (let i = 0; i < 17; i++) { const t = i / 17, y = top + t * len, cx = x + b * (1 - t * 0.55); for (const m of [1, -1]) { const w = (fat ? 4 : 9) * Math.sin((t + 0.06) * 2.7) * (0.7 + 0.6 * r()); g.fillStyle = ['#e2d59b', '#cfc07c', '#efe5bb', '#c9a994', '#b9bf79'][Math.floor(r() * 5)]; g.beginPath(); g.ellipse(cx + m * w, y, 1.9, 7, m * 0.6, 0, TAU); g.fill() } } }
     for (let k = 0; k < 7; k++) { g.strokeStyle = ['#8db052', '#79a049'][k % 2]; g.lineWidth = 7; const x = S * (0.2 + 0.1 * k); g.beginPath(); g.moveTo(S / 2 + (x - S / 2) * 0.5, S); g.quadraticCurveTo(x, S * 0.65, x + (r() - 0.5) * 150, S * (0.42 + 0.2 * r())); g.stroke() } },
   [L.petals]: (g) => { flower(g, S / 2, S * 0.95, 1, S * 0.9, S * 0.5, () => '#ffffff', 0, 0.9) },
   [L.barkOak]: g => bark(g, 5, (u, v, n) => { const f = furrow(n, u, v), brk = Math.abs(n[3](u, v) - 0.5) * 2.6 + 0.12, d = sm(0.0, 0.42, Math.min(f, brk + 0.25)), k = 0.66 + 0.18 * d + 0.16 * n[2](u, v) * (0.4 + 0.6 * d); return [k, k * lerp(0.86, 0.95, d), k * lerp(0.78, 0.88, d)] }),

@@ -11,14 +11,14 @@ interface Spec {
 }
 const round = (t: number) => Math.sqrt(Math.max(0, 1 - (t * 2 - 0.86) ** 2 * 0.8)), dome = (t: number) => Math.pow(Math.max(0, 1 - t ** 2.3), 0.5) * (0.72 + 0.28 * Math.min(1, t * 5))
 export const SPEC: Record<Kind, Spec> = {
-  oak: { h: 11.5, clear: 0.27, w: 5.6, trunk: 0.5, layer: L.oak, far: L.puff, card: 1.75, cards: 620, puffs: 40, puffR: 1.55, bark: L.barkOak, barkCol: hex('#8a6d55'), moss: 0.3, roots: 6, lit: hex('#b3cc48'), shade: hex('#4a8a48'), shape: dome, points: 420, up: 0.05, twist: 0.3 },
-  birch: { h: 11, clear: 0.3, w: 2.5, trunk: 0.19, layer: L.birch, far: L.puff, card: 1.35, cards: 420, puffs: 32, puffR: 1.02, bark: L.barkBirch, barkCol: hex('#f6f1e8'), moss: 0, roots: 3, lit: hex('#bdd052'), shade: hex('#5c9450'), shape: t => Math.pow(Math.sin(Math.min(1, t * 0.86 + 0.13) * Math.PI), 0.7), points: 260, up: 0.12, lean: 0.06 },
+  oak: { h: 11.5, clear: 0.27, w: 5.6, trunk: 0.5, layer: L.oak, far: L.puff, card: 1.75, cards: 620, puffs: 40, puffR: 1.55, bark: L.barkOak, barkCol: hex('#8a6d55'), moss: 0.3, roots: 6, lit: hex('#aec25a'), shade: hex('#40835a'), shape: dome, points: 420, up: 0.05, twist: 0.3 },
+  birch: { h: 11, clear: 0.3, w: 2.5, trunk: 0.19, layer: L.birch, far: L.puff, card: 1.35, cards: 420, puffs: 32, puffR: 1.02, bark: L.barkBirch, barkCol: hex('#f6f1e8'), moss: 0, roots: 3, lit: hex('#b9c765'), shade: hex('#578f5a'), shape: t => Math.pow(Math.sin(Math.min(1, t * 0.86 + 0.13) * Math.PI), 0.7), points: 260, up: 0.12, lean: 0.06 },
   pine: { h: 16, clear: 0.2, w: 3.1, trunk: 0.34, layer: L.pine, far: L.pinePuff, card: 1.7, cards: 520, puffs: 0, puffR: 1.2, bark: L.barkPine, barkCol: hex('#b98a66'), moss: 0.05, roots: 4, lit: hex('#6e9a4c'), shade: hex('#275a4c'), shape: t => 1 - t, points: 0 },
-  beech: { h: 14, clear: 0.33, w: 4.7, trunk: 0.44, layer: L.beech, far: L.puff, card: 1.65, cards: 600, puffs: 42, puffR: 1.45, bark: L.barkBeech, barkCol: hex('#a5a596'), moss: 0.2, roots: 6, lit: hex('#a9cd4c'), shade: hex('#3b8150'), shape: t => Math.pow(Math.sin(Math.min(1, t * 0.84 + 0.14) * Math.PI), 0.55), points: 420, up: 0.12 },
+  beech: { h: 14, clear: 0.33, w: 4.7, trunk: 0.44, layer: L.beech, far: L.puff, card: 1.65, cards: 600, puffs: 42, puffR: 1.45, bark: L.barkBeech, barkCol: hex('#a5a596'), moss: 0.2, roots: 6, lit: hex('#a3c25a'), shade: hex('#357a5c'), shape: t => Math.pow(Math.sin(Math.min(1, t * 0.84 + 0.14) * Math.PI), 0.55), points: 420, up: 0.12 },
   willow: { h: 8.6, clear: 0.3, w: 4.6, trunk: 0.46, layer: L.beech, far: L.puff, card: 1.3, cards: 260, puffs: 26, puffR: 1.1, bark: L.barkOak, barkCol: hex('#8b8068'), moss: 0.35, roots: 5, lit: hex('#c3cf63'), shade: hex('#6c9a5a'), shape: dome, points: 320, lean: 0.12, twist: 0.3 },
-  cherry: { h: 6.6, clear: 0.24, w: 4.2, trunk: 0.27, layer: L.cherry, far: L.cherryPuff, card: 1.4, cards: 640, puffs: 34, puffR: 1.02, bark: L.barkBeech, barkCol: hex('#93706a'), moss: 0.12, roots: 4, lit: hex('#fff0ee'), shade: hex('#eaa9bf'), shape: dome, points: 380, lean: 0.12, up: -0.02, twist: 0.35 },
+  cherry: { h: 6.6, clear: 0.24, w: 4.2, trunk: 0.27, layer: L.cherry, far: L.cherryPuff, card: 1.4, cards: 640, puffs: 34, puffR: 1.02, bark: L.barkBeech, barkCol: hex('#a98a80'), moss: 0.12, roots: 4, lit: hex('#fff0ee'), shade: hex('#eaa9bf'), shape: dome, points: 380, lean: 0.12, up: -0.02, twist: 0.35 },
   maple: { h: 9.4, clear: 0.25, w: 3.9, trunk: 0.3, layer: L.maple, far: L.puff, card: 1.6, cards: 540, puffs: 36, puffR: 1.3, bark: L.barkBeech, barkCol: hex('#8d7a69'), moss: 0.12, roots: 5, lit: hex('#f2a63c'), shade: hex('#c2523a'), shape: round, points: 380, up: 0.06 },
-  elder: { h: 20, clear: 0.38, w: 8.2, trunk: 1.15, layer: L.oak, far: L.puff, card: 2.3, cards: 820, puffs: 52, puffR: 2.1, bark: L.barkOak, barkCol: hex('#7d6c58'), moss: 1.05, roots: 9, lit: hex('#8bb544'), shade: hex('#2c6a4e'), shape: dome, points: 520, twist: 0.5 },
+  elder: { h: 20, clear: 0.38, w: 8.2, trunk: 1.15, layer: L.oak, far: L.puff, card: 2.5, cards: 620, puffs: 52, puffR: 2.1, bark: L.barkOak, barkCol: hex('#7d6c58'), moss: 1.05, roots: 9, lit: hex('#8bb544'), shade: hex('#2c6a4e'), shape: dome, points: 520, twist: 0.5 },
 }
 interface Node { p: V; parent: number; r: number; kids: number[] }
 /** Space colonisation (Runions et al. 2007): branches race toward points of light and split the crown between them. */
@@ -80,17 +80,17 @@ export function buildTree(kind: Kind, variant: number): TreeGeo {
     for (let k = 0; k < 5; k++) cards.push({ p: [nodes[24].p[0], s.h * (0.95 + k * 0.014), nodes[24].p[2]], n: [0, 1, 0], c: s.lit, ao: 1, s: 0.95 - k * 0.12, roll: (r() - 0.5) * 0.5, rank: 0 })
   } else {
     // Leaf masses gather at the lightest branch ends; gaps between them let sky and limbs show.
-    const tips = nodes.filter(n => n.parent > 0 && n.kids.length === 0 && n.p[1] > y0 * 0.95), pf: { p: V; r: number }[] = [], gap = s.puffR * 0.9
-    for (let pass = 0; pass < 2; pass++) for (const n of tips) { if (pf.length >= s.puffs) break; if (pf.every(q => Math.hypot(q.p[0] - n.p[0], (q.p[1] - n.p[1]) * 1.3, q.p[2] - n.p[2]) > gap * (pass ? 0.72 : 1.1))) pf.push({ p: n.p, r: s.puffR * (0.75 + 0.5 * r()) }) }
+    const tips = nodes.filter(n => n.parent > 0 && n.kids.length === 0 && n.p[1] > y0 * 0.95), pf: { p: V; r: number }[] = [], gap = s.puffR * (kind === 'willow' ? 0.9 : 1.22)
+    for (let pass = 0; pass < 2; pass++) for (const n of tips) { if (pf.length >= s.puffs) break; if (pf.every(q => Math.hypot(q.p[0] - n.p[0], (q.p[1] - n.p[1]) * 1.3, q.p[2] - n.p[2]) > gap * (pass ? 0.86 : 1.12))) pf.push({ p: n.p, r: s.puffR * (0.68 + 0.5 * r()) }) }
     // No bare sticks: any twig the big masses miss gets its own small one.
-    for (const n of tips) if (pf.every(q => Math.hypot(q.p[0] - n.p[0], q.p[1] - n.p[1], q.p[2] - n.p[2]) > q.r * 0.95)) pf.push({ p: n.p, r: s.puffR * 0.62 })
+    for (const n of tips) if (pf.every(q => Math.hypot(q.p[0] - n.p[0], q.p[1] - n.p[1], q.p[2] - n.p[2]) > q.r * 1.15)) pf.push({ p: n.p, r: s.puffR * 0.5 })
     const tot = pf.reduce((a, q) => a + q.r * q.r, 0)
     pf.forEach((q, pi) => { const n = Math.round(s.cards * q.r * q.r / tot), hue = (noise(pi * 3.7, seed) - 0.5) * 0.3
-      for (let k = 0; k < n; k++) { const u = r() * 1.62 - 0.62, a = r() * 6.283, z = Math.sqrt(Math.max(0, 1 - u * u)), d: V = [z * Math.cos(a), u, z * Math.sin(a)], rr = q.r * (0.55 + 0.45 * Math.sqrt(r()))
+      for (let k = 0; k < n; k++) { const u = r() * 1.62 - 0.62, a = r() * 6.283, z = Math.sqrt(Math.max(0, 1 - u * u)), d: V = [z * Math.cos(a), u, z * Math.sin(a)], rr = q.r * (0.42 + 0.58 * Math.sqrt(r()))
         const p: [number, number, number] = [q.p[0] + d[0] * rr, q.p[1] + d[1] * rr * 0.74, q.p[2] + d[2] * rr], out = norm([p[0], (p[1] - cy) * 1.1 + s.h * 0.06, p[2]])
         const nn = norm([d[0] * 0.42 + out[0] * 0.95, d[1] * 0.42 + out[1] * 0.95 + 0.1, d[2] * 0.42 + out[2] * 0.95]), depth = Math.min(1, Math.hypot(p[0] / s.w, (p[1] - cy) / (s.h * 0.4), p[2] / s.w))
-        const loose = r() < 0.12; if (loose) { p[0] += d[0] * q.r * 0.3; p[1] += d[1] * q.r * 0.2; p[2] += d[2] * q.r * 0.3 }
-        cards.push({ p, n: nn, c: mix3(s.shade, s.lit, Math.min(1, Math.max(0, light(p, d[1] * 0.35 + 0.12) + hue))), ao: Math.min(1, (0.12 + 0.88 * depth ** 1.6) * (0.62 + 0.38 * Math.min(1, d[1] + 0.75))), s: s.card * (loose ? 0.45 + 0.2 * r() : 0.62 + 0.55 * r()) * (q.r / s.puffR) ** 0.4, roll: r() * 6.283, rank: k / n }) } })
+        const loose = r() < 0.2; if (loose) { p[0] += d[0] * q.r * 0.3; p[1] += d[1] * q.r * 0.2; p[2] += d[2] * q.r * 0.3 }
+        cards.push({ p, n: nn, c: mix3(s.shade, s.lit, Math.min(1, Math.max(0, light(p, d[1] * 0.35 + 0.12) + hue))), ao: Math.min(1, (0.12 + 0.88 * depth ** 1.6) * (0.62 + 0.38 * Math.min(1, d[1] + 0.75))), s: s.card * (loose ? 0.34 + 0.2 * r() : 0.5 + 0.5 * r()) * (q.r / s.puffR) ** 0.4, roll: r() * 6.283, rank: k / n }) } })
     if (kind === 'willow') for (const q of pf) for (let k = 0; k < 7; k++) { const a = r() * 6.283, p: V = [q.p[0] + Math.cos(a) * q.r * 0.8, q.p[1] + (r() - 0.3) * 0.5, q.p[2] + Math.sin(a) * q.r * 0.8], len = Math.min(p[1] - 0.5, 2.2 + r() * 3.2)
       if (Math.hypot(p[0], p[2]) > 1.4) cards.push({ p: [p[0], p[1] - len / 2, p[2]], n: norm([p[0], 1.6, p[2]]), c: mix3(s.shade, s.lit, 0.35 + 0.55 * r()), ao: 0.75, s: 1.5, roll: 0, strand: len, rank: r() }) }
   }
@@ -103,6 +103,7 @@ export function buildTree(kind: Kind, variant: number): TreeGeo {
       for (;;) { chain.push(k); const kids = nodes[k].kids; if (!kids.length) break; let best = kids[0]; for (const c of kids) if (nodes[c].r > nodes[best].r) best = c; for (const c of kids) if (c !== best && nodes[c].r > minR) walk(c, k); if (nodes[best].r <= minR) { break } k = best }
       if (chain.length < 2) return; const every = Math.max(skip, nodes[chain[1]].r < 0.09 ? 2 : 1); const keep = chain.filter((_, i) => i === 0 || i === chain.length - 1 || i % every === 0 || (skip > 1 && from < 0 && i < 3)), P = keep.map(i => nodes[i].p), Rr = keep.map((i, j) => from >= 0 && j === 0 ? Math.min(nodes[i].r, nodes[keep[1]].r * 1.25) : nodes[i].r)
       const trunk = from < 0
+      Rr[Rr.length - 1] = Math.min(Rr[Rr.length - 1], 0.012)
       b.tube(P, Rr, sides(Rr[0]), barkOpt, { sway: p => sway(p[1]), flare: trunk ? (a, i) => flare(a, P[i][1]) : undefined, ao: p => mossAt(p, 0), uvScale: 0.32 }) }
     walk(0, -1)
     if (roots) for (let k = 0; k < s.roots; k++) { const a = f1 + k / s.roots * 6.283 + (r() - 0.5) * 0.5, l = s.trunk * (2.2 + r() * 2.4), P: V[] = [], Rr: number[] = []
@@ -114,15 +115,15 @@ export function buildTree(kind: Kind, variant: number): TreeGeo {
     for (let i = 0; i < list.length; i += st, k++) { const c = list[Math.floor(i)], o = { n: c.n, c: c.c, ao: c.ao, sway: sway(c.p[1]), flutter: 0.022, layer, mode: kind === 'cherry' ? MODE.petal : MODE.leaf }
       if (c.strand) b.card(c.p, c.s * (size > 1 ? 0.8 : 1), c.strand, 0, { ...o, layer: L.willow, flutter: 0.11 }, true); else b.card(c.p, c.s * size * (kind === 'pine' ? 1.15 : 1), c.s * size * (kind === 'pine' ? 0.72 : 1), c.roll, o) } }
   /** Far conifers: one wide drooping bough per storey, alternately offset, so the outline stays ragged and pointed. */
-  const skirts = (b: Builder) => { for (let i = 0; i < 13; i++) { const t = 0.2 + 0.8 * i / 12.5, y = t * s.h, w = (s.w * Math.pow(1 - t, 0.8) + 0.28) * 2.5 * (0.85 + 0.3 * r()), a = i * 2.4, o = s.w * (1 - t) * 0.3
-    for (const k of i < 8 ? [0, 1] : [0]) b.card([Math.cos(a + k * 3) * o, y - k * 0.35, Math.sin(a + k * 3) * o], w * (k ? 0.72 : 1), Math.max(1, w * 0.6), (r() - 0.5) * 0.14, { n: norm([Math.cos(a) * 0.3, 0.9, Math.sin(a) * 0.3]), c: mix3(s.shade, s.lit, 0.15 + t * 0.6 + k * 0.15), ao: 0.55 + 0.45 * t, sway: sway(y), flutter: 0.01, layer: L.pinePuff, mode: MODE.leaf }) } }
+  const skirts = (b: Builder) => { for (let i = 0; i < 17; i++) { const t = 0.17 + 0.83 * (i + (r() - 0.5) * 0.9 * (i < 15 ? 1 : 0)) / 16.4, y = t * s.h, w = (s.w * Math.pow(1 - t, 0.8) + 0.24) * 2.5 * (0.55 + 0.6 * r()), a = i * 2.4, o = s.w * (1 - t) * 0.48
+    for (const k of i < 8 ? [0, 1] : [0]) b.card([Math.cos(a + k * 3) * o, y - k * 0.35, Math.sin(a + k * 3) * o], w * (k ? 0.72 : 1), Math.max(1, w * (0.52 + 0.3 * r())), (r() - 0.5) * 0.5, { n: norm([Math.cos(a) * 0.3, 0.9, Math.sin(a) * 0.3]), c: mix3(s.shade, s.lit, 0.15 + t * 0.6 + k * 0.15), ao: 0.55 + 0.45 * t, sway: sway(y), flutter: 0.01, layer: L.pinePuff, mode: MODE.leaf }) } }
   /** Moss tufts and ivy: small cards that give the trunk a soft, broken edge. */
   const fuzz = (b: Builder, n: number, ivy: boolean) => { for (let k = 0; k < n; k++) { const y = ivy ? r() * s.h * 0.42 : Math.pow(r(), 1.7) * s.h * 0.2, a = ivy ? variant * 2 + y * 0.7 + (r() - 0.5) * 1.5 : r() * 6.283, seg = nodes[Math.min(nodes.length - 1, Math.max(1, Math.round(y / (s.h * 0.035 + 0.06)) + 1))], rad = s.trunk * (1 + Math.exp(-y / (s.trunk * 1.25)) * 0.72) * 0.99, d: V = [Math.cos(a), 0.25, Math.sin(a)], z = ivy ? 0.34 + r() * 0.3 : 0.2 + r() * 0.24
     b.card([seg.p[0] + d[0] * rad, y, seg.p[2] + d[2] * rad], z, z * (ivy ? 1 : 0.7), ivy ? r() * 6.28 : (r() - 0.5), { n: norm(d), c: ivy ? mix3(hex('#2f6a3c'), hex('#86b04c'), r() * r()) : mix3(hex('#4f7a2a'), hex('#a9b848'), r()), ao: 0.75, layer: ivy ? L.ivy : L.puff, mode: MODE.leaf, sway: sway(y), flutter: 0.004 }) } }
   const A = new Builder(), B = new Builder(), C = new Builder(), D = new Builder()
-  wood(A, 0.03, q => q > 0.5 ? 15 : q > 0.2 ? 11 : q > 0.09 ? 6 : 3, 1, true); leaves(A, 1, 1, s.layer); fuzz(A, Math.round(s.moss * 110), false); if ((kind === 'oak' || kind === 'beech' || kind === 'elder') && variant === 1) fuzz(A, 110, true)
+  wood(A, 0.045, q => q > 0.5 ? 15 : q > 0.2 ? 11 : q > 0.09 ? 6 : 3, 1, true); leaves(A, 1, 1, s.layer); fuzz(A, Math.round(s.moss * 110), false); if ((kind === 'oak' || kind === 'beech' || kind === 'elder') && variant === 1) fuzz(A, 110, true)
   wood(B, 0.085, q => q > 0.3 ? 8 : q > 0.15 ? 5 : 3, 3, false); leaves(B, 0.34, 1.42, s.layer)
-  wood(C, s.trunk * 0.5, () => 4, 6, false); if (kind === 'pine') skirts(C); else leaves(C, 0.55, 1.06, s.far, 128)
+  wood(C, s.trunk * 0.5, () => 4, 6, false); if (kind === 'pine') skirts(C); else leaves(C, 0.5, 1.5, s.far, 104)
   wood(D, 0.14, () => 4, 4, false); leaves(D, 0.2, 1.25, s.layer, 64)
   const lods = [A.build(), B.build(), C.build()]; return { lods, shadow: D.build(), tris: [A, B, C, D].map(b => b.i.length / 3) }
 }

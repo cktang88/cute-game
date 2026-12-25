@@ -46,7 +46,7 @@ vec3 gN; vec3 bladePos(){
   keep *= step(aRnd.y*.92+.04, g.a*mix(1.,.62,m.a)); 
   keep *= step(.5, texture2D(uClear, xz/512.+.5).r);
   float h = m.r*mix(.38,1.,aRnd.z)*mix(.6,1.45,ch*ch)*.95*keep*smoothstep(0.,.5,g.a); 
-  float w = uWide*mix(.75,1.3,aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*step(.01,keep)*mix(1.,.8,m.b);
+  float w = uWide*mix(.55,1.5,aRnd.w*aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*step(.01,keep)*mix(1.,.8,m.b);
   float ang = aRnd.x*6.283; vec2 lean = normalize(vec2(cos(ang),sin(ang))*.7 + vec2(cos(ca),sin(ca)));
   vec2 wind = windAt(vec3(xz.x,0.,xz.y)); float gust = length(wind);
   float bend = mix(.18,.62,aRnd.w)*h; vec2 off = lean*bend*t*t + wind*h*1.55*pow(t,1.5);
@@ -58,9 +58,12 @@ vec3 gN; vec3 bladePos(){
   vec3 bn = normalize(vec3(-lean.x*t*.8,1.,-lean.y*t*.8)); gN = normalize(gn*1.5 + bn*.45 + vec3(face.x,0.,face.y)*side*.42 + vec3(wind.x,0.,wind.y)*-.9*t);
   float far = smoothstep(18.,95.,dist); vec3 gc = g.rgb;
   float dry = m.g*mix(.6,1.2,aRnd.z)*(.35+.65*smoothstep(.35,.7,m.r));
-  vec3 tip = mix(gc*vec3(1.75,1.62,1.1), vec3(.62,.6,.17), .24*(1.-m.a)); tip = mix(tip, vec3(.62,.5,.23), dry*.42); tip *= mix(vec3(.74,.93,1.12), vec3(1.2,1.06,.8), ch)*mix(vec3(.9,.98,1.06),vec3(1.1,1.03,.84),smoothstep(.3,.7,.5+.5*sin(xz.x*.21+sin(xz.y*.17)*2.)*cos(xz.y*.19+sin(xz.x*.13)*2.)))*mix(.82,1.15,aRnd.w);
-  vec3 root = gc*mix(vec3(.26,.38,.4), vec3(.72,.8,.78), max(far,m.b*.6));
+  vec3 tip = mix(gc*vec3(1.6,1.42,1.2), vec3(.56,.52,.22), .24*(1.-m.a)); tip = mix(tip, vec3(.62,.5,.23), dry*.42); tip *= mix(vec3(.74,.93,1.12), vec3(1.2,1.06,.8), ch)*mix(vec3(.9,.98,1.06),vec3(1.1,1.03,.84),smoothstep(.3,.7,.5+.5*sin(xz.x*.21+sin(xz.y*.17)*2.)*cos(xz.y*.19+sin(xz.x*.13)*2.)))*mix(.82,1.15,aRnd.w);
+  vec3 root = gc*mix(vec3(.2,.32,.36), vec3(.72,.8,.78), max(far,m.b*.6));
   vG = mix(root, mix(tip, gc*1.12, far*.75), pow(t, mix(1.15,.7,far)));
+  // Beyond the reach of real flowers a few blades carry their colours, so far banks still show drifts.
+  float dr = abs(sin(xz.x*.043+sin(xz.y*.031)*2.1)*cos(xz.y*.052+sin(xz.x*.027)*1.7)), fl = smoothstep(55.,95.,dist)*step(aRnd.y,.34)*(1.-smoothstep(.1,.24,dr))*(1.-m.a)*(1.-m.b);
+  vG = mix(vG, aRnd.z<.4 ? vec3(.62,.6,.55) : aRnd.z<.75 ? vec3(.36,.27,.62) : vec3(.68,.5,.1), fl*t*.85);
   vG *= 1. + gust*t*.95*(1.-m.a);                                              // gusts silver the meadow as they roll over
   vB = vec4(t, mix(mix(.35,1.,t),1.,far*.8), mix(.95,.35,far), side); vGn = gn; return p; }`
 export function createGrass(ctx: Ctx, scene: THREE.Scene) {
@@ -69,7 +72,7 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
   const meadow = meadowMap(), S2 = Math.SQRT2
   const clear = new THREE.DataTexture(clearMask, 1024, 1024, THREE.RedFormat); clear.needsUpdate = true; let seen = clearVersion()
   const levels = [
-    { tile: 2, per: 265, seg: 3, wide: 0.0195, r: [-2, -1, 7.5, 10.5] }, { tile: 4, per: 74, seg: 2, wide: 0.04, r: [6.5, 9.5, 24, 31] },
+    { tile: 2, per: 285, seg: 3, wide: 0.0135, r: [-2, -1, 7.5, 10.5] }, { tile: 4, per: 74, seg: 2, wide: 0.034, r: [6.5, 9.5, 24, 31] },
     { tile: 10, per: 13, seg: 1, wide: 0.14, r: [22, 30, 62, 80] }, { tile: 24, per: 2, seg: 1, wide: 0.42, r: [56, 76, 150, 190] },
   ]
   for (const [li, L] of levels.entries()) {
@@ -79,8 +82,8 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
       const u = ctx.uniforms; Object.assign(s.uniforms, { uTime: u.uTime, uWind: u.uWind, uPlayer: u.uPlayer, uSunDir: u.uSunDir, uSkyColor: u.uSkyColor, uNight: u.uNight, uSunColor: u.uSunColor, uEye: shared.uEye, uGroundTex: groundUniforms.uGroundTex }, own)
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', 'vec3 bp = bladePos(); vec3 objectNormal = gN;').replace('#include <begin_vertex>', 'vec3 transformed = bp;')
         .replace('#include <shadowmap_vertex>', '#if defined( USE_SHADOWMAP )\nworldPosition.xyz += uSunDir*.12;\n#endif\n#include <shadowmap_vertex>')
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vG; varying vec4 vB; varying vec3 vGn; uniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = .3, gRamp = .3; vec3 gGlow = vec3(1.2,1.12,.45);\n${IGN}`)
-        .replace('#include <map_fragment>', 'diffuseColor.rgb = vG*(1.-.16*(1.-abs(vB.w))*vB.z); gAo = vB.y; gThin = vB.x*vB.z*.6;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vG; varying vec4 vB; varying vec3 vGn; uniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = .3, gRamp = .3; vec3 gGlow = vec3(.95,.95,.5);\n${IGN}`)
+        .replace('#include <map_fragment>', 'diffuseColor.rgb = vG*(1.+(.3*smoothstep(.75,1.,abs(vB.w))-.22*smoothstep(.3,0.,abs(vB.w)))*smoothstep(.4,.95,vB.z)); gAo = vB.y; gThin = vB.x*vB.z*.45;')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_lambert_pars_fragment>', LIGHT_GLSL)
     }
     mat.customProgramCacheKey = () => 'flora-grass'

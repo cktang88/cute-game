@@ -41,7 +41,7 @@ function bush(v: number, layer: number, lit: string, shade: string, berries = fa
       b.card(P, s * (0.8 + 0.4 * q()), s * (0.8 + 0.4 * q()), berries ? (q() - 0.5) : q() * 6.28, { n: norm([e[0] + P[0] * 0.4, e[1] + 0.5, e[2] + P[2] * 0.4]), c: mix3(hex(shade), hex(lit), Math.min(1, Math.max(0, P[1] * 0.75 + q() * 0.35 - 0.05))), ao: Math.min(1, 0.35 + P[1] * 0.8), layer: lay, mode: MODE.leaf, sway: P[1] * 0.18, flutter: 0.012 }) } } }
   for (let k = 0; k < 5; k++) { const a = r() * 6.28; stem(A, [0, -0.05, 0], [Math.cos(a) * 0.4, 0.6, Math.sin(a) * 0.4], 0.018, hex('#6b5641'), 4) }
   add(A, berries ? 18 : 34, berries ? 0.5 : 0.36, layer); add(B, 6, 0.85, layer); add(C, 3, 1.05, layer)
-  return { lods: lods(A, B, 24, 120), radius: 1.1, bend: 0.5, shadow: { geo: C.build(), far: 34 } }
+  return { lods: lods(A, B, 24, 230), radius: 1.1, bend: 0.5, shadow: { geo: C.build(), far: 34 } }
 }
 /** Broad glossy strap leaves, as beside the stream in a storybook. */
 function straps(v: number, flower: string | null): Plant { const r = rng(120 + v), A = new Builder(), B = new Builder()
@@ -50,8 +50,8 @@ function straps(v: number, flower: string | null): Plant { const r = rng(120 + v
     for (let j = 0; j < 6; j++) { const q = a + j / 6 * 6.283, o = { layer: L.solid, mode: MODE.petal, c0: hex(flower), c1: mix3(hex(flower), W, 0.35) }; ribbon(A, t, q, 0.15, 0.075, j % 2 ? 0.7 : 0.25, 0.9, 3, o, blade, 0.3); if (j % 2) ribbon(B, t, q, 0.17, 0.12, 0.5, 0.9, 1, o, () => 1, 0) } }
   return { lods: lods(A, B, 20, 70), radius: 0.8, bend: 1 } }
 function reeds(v: number): Plant { const r = rng(140 + v), A = new Builder(), B = new Builder()
-  for (let k = 0; k < 16; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * 0.42, len = 1.1 + r() * 0.95, o = { layer: L.solid, mode: MODE.leaf, c0: hex('#4c8048'), c1: hex(r() < 0.25 ? '#d2c878' : '#a3c35a') }, p: V = [Math.cos(a) * d, -0.25, Math.sin(a) * d]; ribbon(A, p, a, len, 0.05, 1.36, 0.22 + r() * 0.35, 5, o, blade, 0.3); if (k % 2) ribbon(B, p, a, len, 0.085, 1.36, 0.4, 2, o, blade, 0) }
-  for (let k = 0; k < 4; k++) { const a = r() * 6.28, d = r() * 0.3, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 1.5 + r() * 0.5; for (const b of [A, B]) { stem(b, [x, -0.2, z], [x * 1.3, h, z * 1.3], 0.011); const s = h * 0.6
+  for (let k = 0; k < 16; k++) { const a = r() * 6.28, d = r() * 0.62, len = 0.7 + r() * 1.5, o = { layer: L.solid, mode: MODE.leaf, c0: hex('#4c8048'), c1: hex(r() < 0.25 ? '#d2c878' : '#a3c35a') }, p: V = [Math.cos(a) * d, -0.25, Math.sin(a) * d]; ribbon(A, p, a, len, 0.042, 1.12 + r() * 0.36, 0.25 + r() * 0.6, 5, o, blade, 0.3); if (k % 2) ribbon(B, p, a, len, 0.085, 1.36, 0.4, 2, o, blade, 0) }
+  for (let k = 0; k < 4; k++) { const a = r() * 6.28, d = r() * 0.42, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 1.05 + r() * 1.0; for (const b of [A, B]) { stem(b, [x, -0.2, z], [x * 1.3, h, z * 1.3], 0.011); const s = h * 0.6
     b.tube([[x * 1.3, h - 0.05, z * 1.3], [x * 1.31, h, z * 1.31], [x * 1.32, h + 0.17, z * 1.32], [x * 1.33, h + 0.21, z * 1.33]], [0.008, 0.032, 0.03, 0.006], b === A ? 7 : 4, { c: hex('#7a4c2e'), mode: MODE.plain, layer: L.solid, sway: s }) } }
   return { lods: lods(A, B, 26, 120), radius: 1.2, bend: 0.8 } }
 function lily(v: number): Plant { const r = rng(160 + v), A = new Builder(), B = new Builder()
@@ -90,9 +90,8 @@ function poppy(): Plant { const r = rng(300), A = new Builder(), B = new Builder
         for (const m of [-1, -0.35, 0.35, 1]) { const an = q + m * w, ruf = u === rows ? (r() - 0.5) * R * 0.17 : 0, X = Math.cos(an) * rr, Y = Math.sin(an) * rr, Z = hh + ruf - Math.abs(m) * R * 0.06; A.v([t[0] + U[0] * X + VV[0] * Y + nod[0] * Z, t[1] + U[1] * X + VV[1] * Y + nod[1] * Z, t[2] + U[2] * X + VV[2] * Y + nod[2] * Z], { layer: L.solid, mode: MODE.petal, c: u === 0 ? hex('#451423') : mix3(c, hex('#ff8a55'), e * e * 0.3), n: norm([nod[0] * 0.8 + Math.cos(an) * 0.5, 0.8, nod[2] * 0.8 + Math.sin(an) * 0.5]), sway: sw, flutter: 0.007, ao: 0.65 + 0.35 * e }) }
         if (pr >= 0) for (const k2 of [0, 1, 2]) A.quad(pr + k2, pr + k2 + 1, f + k2 + 1, f + k2); pr = f } }
     A.card([t[0], t[1] + 0.02, t[2]], 0.045, 0.045, 0, { c: hex('#2a1a24'), layer: L.puff, mode: MODE.plain, sway: sw })
-    B.card([t[0], t[1] + 0.04, t[2]], R * 2.3, R * 1.8, r() * 6, { c: hex('#f04c2c'), layer: L.buttercup, mode: MODE.petal, sway: sw, n: [0, 1, 0] }) }
-  // The buttercup picture is yellow, so push red hard and drop green for the far poppies.
-  for (let i = 0; i < B.c.length; i += 4) { B.c[i] = 0.86; B.c[i + 1] = 0.09; B.c[i + 2] = 0.12 }
+  }
+  for (let k = 0; k < 3; k++) upcard(B, [Math.cos(k * 2.1) * 0.13, -0.02, Math.sin(k * 2.1) * 0.13], 0.62, 0.78 - k * 0.09, L.poppy, { mode: MODE.petal })
   for (let k = 0; k < 6; k++) ribbon(A, [0, -0.01, 0], k * 1.1, 0.24, 0.07, 0.9, 0.7, 3, { layer: L.solid, mode: MODE.leaf, c0: G0, c1: hex('#9ab865') }, blade)
   return { lods: lods(A, B, 15, 110), radius: 0.8, bend: 1 } }
 function lupin(): Plant { const r = rng(320), A = new Builder(), B = new Builder()
@@ -155,7 +154,7 @@ export function rock(seed: number, detail: number, flat: number, smoothish: bool
   const N = P.map(() => [0, 0, 0]); for (const [a, c, e] of fs) { const u = [P[c][0] - P[a][0], P[c][1] - P[a][1], P[c][2] - P[a][2]], v = [P[e][0] - P[a][0], P[e][1] - P[a][1], P[e][2] - P[a][2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const i of [a, c, e]) for (let k = 0; k < 3; k++) N[i][k] += n[k] }
   P.forEach((p, i) => b.v(p, { n: norm(N[i] as unknown as V), c: hex('#a39d96'), mode: MODE.rock, layer: L.solid, ao: Math.min(1, 0.5 + (p[1] / flat + 0.6) * 0.5) })); for (const f of fs) b.tri(f[0], f[1], f[2]); return b
 }
-const boulder = (s: number, flat: number, sm = false, far = 170, a = 3): Plant => { const g2 = rock(s, a - 2, flat, sm).build(); return { lods: [{ geo: rock(s, a, flat, sm).build(), near: 0, far: 22 }, { geo: rock(s, a - 1, flat, sm).build(), near: 22, far: 60 }, { geo: g2, near: 60, far }], radius: 1.1, bend: 0, shadow: { geo: g2, far: 45 } } }
+const boulder = (s: number, flat: number, sm = false, far = 250, a = 3): Plant => { const g2 = rock(s, a - 2, flat, sm).build(); return { lods: [{ geo: rock(s, a, flat, sm).build(), near: 0, far: 22 }, { geo: rock(s, a - 1, flat, sm).build(), near: 22, far: 60 }, { geo: g2, near: 60, far }], radius: 1.1, bend: 0, shadow: { geo: g2, far: 45 } } }
 function pebbles(): Plant { const r = rng(500), A = new Builder(), B = new Builder(); for (let k = 0; k < 9; k++) { const s = 0.05 + r() * 0.12, a = r() * 6.28, d = Math.sqrt(r()) * 0.75; for (const [b, l] of [[A, 2], [B, 1]] as [Builder, number][]) { if (b === B && k % 2) continue; const q = rock(510 + k, l, 0.6, true), t = 0.75 + r() * 0.5; for (let i = 0; i < q.p.length; i += 3) { q.p[i] = q.p[i] * s + Math.cos(a) * d; q.p[i + 1] = q.p[i + 1] * s + s * 0.25; q.p[i + 2] = q.p[i + 2] * s + Math.sin(a) * d } for (let i = 0; i < q.c.length; i += 4) { q.c[i] *= t; q.c[i + 1] *= t; q.c[i + 2] *= t * 1.04 } b.append(q) } } return { lods: lods(A, B, 12, 45), radius: 0.9, bend: 0 } }
 /** All small plants and stones, built once. */
 export const makePlants = () => ({
