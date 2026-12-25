@@ -1,0 +1,7 @@
+import './seating.ts'
+import './tables.ts'
+import './lights.ts'
+import './things.ts'
+import './rugs.ts'
+import '../art.ts'
+export * from './kit.ts'
