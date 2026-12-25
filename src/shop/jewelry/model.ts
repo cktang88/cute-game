@@ -15,9 +15,9 @@ export function studioEnv() {
   const s = (e0: number, e1: number, v: number) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t) }
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const th = (j + 0.5) / h * Math.PI, ph = (i + 0.5) / w * Math.PI * 2; d.set(Math.sin(th) * Math.cos(ph), -Math.cos(th), Math.sin(th) * Math.sin(ph))
-    const lo = s(-0.5, 0.1, d.y), hi = s(0, 0.7, d.y), c = [0.03 + 0.3 * lo, 0.024 + 0.2 * lo, 0.035 + 0.14 * lo]
+    const lo = s(-0.5, 0.1, d.y), hi = s(0, 0.7, d.y), c = [0.012 + 0.2 * lo, 0.009 + 0.12 * lo, 0.014 + 0.08 * lo]
     c[0] += (0.5 - c[0]) * hi; c[1] += (0.62 - c[1]) * hi; c[2] += (0.8 - c[2]) * hi
-    const flag = 1 - 0.75 * s(0.02, 0.1, d.y) * s(0.42, 0.3, d.y) * s(0.1, 0.4, Math.sin(ph * 3 + 0.4)); for (let q = 0; q < 3; q++) c[q] *= flag
+    const flag = 1 - 0.92 * s(-0.02, 0.06, d.y) * s(0.46, 0.36, d.y) * s(0.1, 0.4, Math.sin(ph * 3 + 0.4)); for (let q = 0; q < 3; q++) c[q] *= flag
     for (const q of k) { const f = s(q[3], q[3] + 0.04, d.x * q[0] + d.y * q[1] + d.z * q[2]); c[0] += q[4] * f; c[1] += q[5] * f; c[2] += q[6] * f }
     a.set([c[0], c[1], c[2], 1], (j * w + i) * 4)
   }
