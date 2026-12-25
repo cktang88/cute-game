@@ -44,14 +44,15 @@ vec3 crownSun(vec3 L, vec3 c, vec3 n, vec3 v){
   return c*RECIPROCAL_PI*(mix(gLit*.74, tip, hi)*s*(.34+.86*gTone)*.56 + mix(gGlo, dot(gGlo, vec3(.35,.5,.15))*vec3(1.3,1.,.5), .55*low)*glow*gTone*(1.-.5*low)); }
 vec3 crownSky(vec3 irr, vec3 n, vec3 v){ int k0 = int(fract(vInfo.y)*16.+.5);
   vec3 up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float ao = saturate(.16+gOpen.w*1.4), sky = saturate(crownOpen(vec3(0.,1.,0.)));
-  vec3 e = irr*.85 + uSkyColor*(.35+1.1*sky)*(1.-.9*uNight) + uSunColor*(k0 == 5 ? vec3(.24,.2,.22) : vec3(.30,.36,.10))*(1.-sky)*.8*(1.-.95*uNight) + uNight*vec3(.26,.42,.72)*(.05+.3*sky+1.15*smoothstep(.2,1.4,crownOpen(uSunDir)));
+  vec3 e = irr*.85 + uSkyColor*(.35+1.1*sky)*(1.-.9*uNight) + uSunColor*(k0 == 5 ? vec3(.24,.2,.22) : vec3(.30,.36,.10))*(1.-sky)*.8*(1.-.95*uNight) + uNight*vec3(.40,.38,.80)*(.05+.3*sky+1.15*smoothstep(.2,1.4,crownOpen(uSunDir)));
   // Sun that has found its way in lies in warm patches on the leaves inside a canopy.
   if (vInfo.y < 5.99) e += uSunColor*vec3(.5,.55,.16)*smoothstep(.56,.74,fnoise(vWp*1.15))*(1.-smoothstep(.35,.8,sky))*(1.-uNight)*smoothstep(.15,.4,uSunDir.y)*.9;
   if (k0 == 5) e = mix(e, vec3(dot(e, vec3(.3,.5,.2)))*vec3(1.06,.95,1.1), .8);
   float leaf = (.12+1.18*gTone + gTip.y*.34)*(vInfo.y > 5.99 ? mix(.8, 1.05, smoothstep(16.,34.,distance(vWp,cameraPosition))) : 1.);
  float dusk = (1.-smoothstep(.1,.5,uSunDir.y))*(1.-uNight); vec3 dim = mix(gDim, dot(gDim, vec3(.3,.5,.2))*vec3(.95,.8,1.45), .16*dusk);
   vec3 c = e*RECIPROCAL_PI*dim*mix(k0 == 5 ? vec3(.5,.36,.46) : mix(vec3(.27,.31,.46), vec3(.1,.17,.3), smoothstep(30.,55.,distance(vWp,cameraPosition))*(1.-.6*uNight)), vec3(1.), ao*ao*.6+ao*.4)*leaf;
+  if (k0 != 5) c = mix(c, dot(c, vec3(.3,.55,.15))*vec3(.72,.88,1.62), .55*uNight);   // moonlit leaves are blue with a memory of green, never turquoise
   if (k0 == 5) c *= vec3(1.24,1.03,1.04)*mix(vec3(1.), vec3(.42,.5,.68), uNight);
   c *= mix(vec3(1.18,.92,1.3), vec3(1.), max(uNight, smoothstep(.1,.5,uSunDir.y)));
-  c += uNight*pow(1.-saturate(dot(n,v)),3.)*vec3(.03,.055,.1)*sky; return c; }
+  c += uNight*pow(1.-saturate(dot(n,v)),3.)*vec3(.042,.05,.1)*sky; return c; }
 `

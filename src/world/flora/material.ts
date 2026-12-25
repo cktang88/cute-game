@@ -125,7 +125,9 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
         if (mode < .5) { alb = mix(vec3(dot(alb,vec3(.3,.59,.11))), alb, .85)*vec3(.89,.87,.89); gThin = 1.; gWrap = .2; gRamp = 1.; gGlow = vec3(1.1,1.05,.5); }
         else if (mode > 2.5 && mode < 3.5) { if (vInfo.x < .5) alb *= vUv2.x > 1.5 ? 1. : .92+.12*fnoise(vWp*30.); gThin = vUv2.x > 1.5 ? .5 : .9; gWrap = vUv2.x > 1.5 ? .3 : .55; gAo = mix(1.,gAo,.7); gGlow = vec3(1.1,.95,.95); }
         else if (mode > 4.5 && mode < 4.9) { gThin = .8; gWrap = .5; gEmit = alb*uNight*alb*mix(.35,1.,gAo)*1.7; }
-        else if (mode < 2.5) {
+        // By night colours sink a little toward moonlight, pale things most: no white dots, no turquoise.
+        if (uNight > 0. && (mode < .5 || (mode > 2.5 && mode < 3.5))) { float lm = dot(alb, vec3(.25,.6,.15)); alb = mix(alb, vec3(lm)*(mode < .5 ? vec3(.98,.97,1.1) : vec3(1.)), uNight*(mode < .5 ? .3 : .12)); float cap = mode < .5 ? .16 : mix(.34, .15, smoothstep(10.,40.,length(vViewPosition))); alb *= mix(1., cap/max(lm,cap), uNight*(mode < .5 ? .75 : .85)); gGloss *= 1.-.6*uNight; }
+        if (mode > .5 && mode < 2.5) {
           float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = texture(uLayers, vec3(vUv2, vInfo.x), 2.).g*1.4;
           float mossy, pile = fnoise(vWp*vec3(46.,mode>1.5?46.:17.,46.))*.5+fnoise(vWp*90.+3.)*.3*near; vec3 mt = mode > 1.5 ? mix(triLayer(vWp*1.7, wn, 30.), triLayer(vWp.zxy*.61+.3, wn, 30.), .3+.4*n1) : mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;
           if (mode < 1.5) { float turnN = fnoise(vWp*vec3(.8,.35,.8)+11.), calm = smoothstep(.45,.75,fnoise(vWp*vec3(1.3,.6,1.3)+3.)); vec2 uv2 = vUv2*vec2(.47,.31)+vec2(turnN*.5,.37); vec3 wide = texture(uLayers, vec3(uv2, vInfo.x)).rgb, mean = textureLod(uLayers, vec3(vUv2, vInfo.x), 7.).rgb;
@@ -157,7 +159,7 @@ void RE_Direct_Lambert(const in IncidentLight directLight, const in vec3 gp, con
   float back = saturate(-dot(gv, directLight.direction)); float thru = gThin*(pow(back,4.)*.95 + .3*saturate(.35-nl))*mix(.4,1.,gAo);
   vec3 c = directLight.color*RECIPROCAL_PI*mix(vec3(1.+.7*gThin*d),mix(vec3(.85,1.05,1.),vec3(1.92,1.78,1.32),d),gRamp);
   c *= mix(vec3(1.),vec3(1.,.93,.97),gRamp);
-  if (gGloss > 0.) { float sp = pow(saturate(dot(gn, normalize(directLight.direction+gv))), 26.); reflectedLight.directDiffuse += directLight.color*sp*gGloss*.16; }
+  if (gGloss > 0.) { float sp = pow(saturate(dot(gn, normalize(directLight.direction+gv))), 26.); reflectedLight.directDiffuse += directLight.color*sp*gGloss*.16*(1.-.7*uNight); }
   reflectedLight.directDiffuse += c*material.diffuseColor*(d*mix(.38,1.,gAo)) + c*material.diffuseColor*gGlow*thru; }
 void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in LambertMaterial material, inout ReflectedLight reflectedLight){
   // Leaves pass skylight down through the canopy, so shade under trees glows instead of going black.
@@ -165,8 +167,8 @@ void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 gp, cons
   leafy += gFill*uSkyColor*vec3(.5,.85,.95)*(1.-.9*uNight);
   if (gGloss > 0.) reflectedLight.indirectDiffuse += uSkyColor*gGloss*.05*pow(1.-saturate(dot(gn,gv)),2.)*gAo*(1.-.9*uNight);
   // Moonlight keeps a readable blue floor under the trees at night.
-  leafy += uNight*mix(vec3(.19,.31,.56),vec3(.26,.45,.66),gThin)*(.35+.65*gAo)*(.6+.4*gn.y);
-  float rim = pow(1.-saturate(dot(gn,gv)),3.)*saturate(gn.y+.5); reflectedLight.indirectDiffuse += uNight*rim*vec3(.035,.06,.11)*gAo;
+  leafy += uNight*mix(vec3(.32,.31,.66),vec3(.40,.38,.80),gThin)*(.35+.65*gAo)*(.6+.4*gn.y);
+  float rim = pow(1.-saturate(dot(gn,gv)),3.)*saturate(gn.y+.5); reflectedLight.indirectDiffuse += uNight*rim*vec3(.045,.05,.11)*gAo;
   reflectedLight.indirectDiffuse += (irradiance+leafy)*BRDF_Lambert(material.diffuseColor)*mix(vec3(.3,.46,.6),vec3(1.),gAo)*mix(vec3(1.),vec3(.8,.96,1.08),gRamp); }
 #define RE_Direct RE_Direct_Lambert
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
