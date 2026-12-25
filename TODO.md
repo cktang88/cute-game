@@ -10,7 +10,7 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 2 | P0 | world | Terrain, water, falls, sky, day/night, light, post | first version in, fixing review notes |
 | 3 | P0 | flora | Grass, trees, flowers, bushes, rocks, wind | first version in, fixing review notes |
 | 4 | P0 | critters | Player body, fur, animation, controller, camera, customisation, 12 species | first version in, fixing review notes |
-| 5 | P0 | gather | Item models, gathering, mining, farming | first version in, fixing review notes |
+| 5 | P0 | gather | Item models, gathering, mining, farming: playable, 23 of 23 play checks pass; art 5.5 to 7.5. Cost first, then a lusher garden and deeper gems | building |
 | 6 | P0 | explore | 16 landmarks, map that uncovers, wildlife, secrets | first version in, fixing review notes |
 | 7 | P0 | house | Interior, furniture, decorating, paintings, expansion | first version in, fixing review notes |
 | 8 | P0 | shop | Villagers, dialogue, jewelry bench, stall, customers | first version in, fixing review notes |
