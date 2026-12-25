@@ -1,4 +1,3 @@
-import { hang, lookWith } from './jewelry/worn.ts'
 import * as THREE from 'three'
 import type { Collider, CritterRig, Ctx, DialogueLine } from '../core/types.ts'
 import { lazyIcon } from '../ui/journal.ts'
@@ -163,7 +162,7 @@ async function give(ctx: Ctx, b: Body, id: string) {
     if (!today) warm(b.v.id, jw ? 4 + Math.max(0, sc) * 6 : sc > 0.4 ? 4 : 2); else warm(b.v.id, 0.5)
   } finally { on = null; b.rig.talk(false); b.rig.mood('neutral'); settle(ctx); un(); b.busy = was === 'talk' ? null : was }
 }
-export function wearIt(b: Body, id: string) { person(b.v.id).wearing = id; if (b.rig) { b.rig.setLook(lookWith(b.v.look, id)); hang(b.rig.root, b.v.look, id) } }
+export function wearIt(b: Body, id: string) { person(b.v.id).wearing = id; b.rig?.setLook({ ...b.v.look, necklace: id }) }
 export function talkTick(ctx: Ctx, dt: number) { sway(ctx, dt); if (!on) return; const { b } = on, p = ctx.player.position;if (ctx.time > on.until) b.rig?.talk(false); const turn = on.near ? 0.4 : 0; if (!b.seated) face(b, p.x + (eye.x - p.x) * turn, p.z + (eye.z - p.z) * turn, dt); const T = ctx.time - (on.t0 ?? 0), away = on.shy ? T > 0.25 && T < 2.4 : (on.line ?? 0) % 3 === 1 && T > 0.5 && T < 1.5, s = (on.line ?? 0) % 2 ? 1 : -1; b.rig?.lookAt(away ? mine.set(p.x + (p.z - b.pos.z) * 0.9 * s, p.y + (on.shy ? 0.25 : 1.15), p.z - (p.x - b.pos.x) * 0.9 * s) : on.near ? mine.set(p.x, eye.y, p.z).lerp(eye, 0.6) : mine.set(p.x, p.y + 0.8, p.z).lerp(eye, 0.3)) }
 /** While they talk, plants shrink out of the way of the speaker as they otherwise do for you. Set just before drawing, after the main loop has set it to the player. */
 export function setupTalk(ctx: Ctx) {
