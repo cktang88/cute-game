@@ -95,10 +95,11 @@ class Geo { p: number[] = []; u: number[] = []; c: number[] = []; i: number[] = 
   build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeVertexNormals(); return g } }
 
 /** One of these per fish on screen; swim() moves it. x: sway, y: phase, z: how curled, w: fins */
-export interface FishModel extends THREE.Group { userData: { bend: THREE.Vector4; glow(k: number): void; [k: string]: unknown } }
+export interface FishModel extends THREE.Group { userData: { bend: THREE.Vector4; glow(k: number): void; droop(k: number): void; [k: string]: unknown } }
 const bendGlsl = `#include <begin_vertex>
   { float bz = position.z, bk = .16 + .84 * smoothstep(.35, -.6, bz); float off = uBend.x * bk * sin(bz * 5.2 + uBend.y) + uBend.z * (bz * bz * 1.6 - .12); transformed.x += off;
     float slope = uBend.z * 3.2 * bz + uBend.x * bk * 5.2 * cos(bz * 5.2 + uBend.y); transformed.z -= position.x * slope;
+    transformed.y -= uDroop * (bz * bz * 1.5 - .1);
     #ifdef FIN
     transformed.x += uBend.w * .02 * sin(bz * 16. + uBend.y * 1.7 + position.y * 20.) * smoothstep(0., 1., uv.y);
     #endif
@@ -134,13 +135,13 @@ function make(id: string, s: Shape, k: Skin, seed: number): Parts {
   return r
 }
 export function buildFish(id: string, s: Shape, k: Skin, seed: number): FishModel {
-  const p = make(id, s, k, seed), u = { uBend: { value: new THREE.Vector4(0, 0, 0, 0) } }, o = new THREE.Group() as FishModel
-  const hook = (m: THREE.Material, fin = false) => { m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.vertexShader = (fin ? '#define FIN\n' : '') + sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uBend;').replace('#include <begin_vertex>', bendGlsl) }; m.customProgramCacheKey = () => 'fish' + fin; return m }
+  const p = make(id, s, k, seed), u = { uBend: { value: new THREE.Vector4(0, 0, 0, 0) }, uDroop: { value: 0 } }, o = new THREE.Group() as FishModel
+  const hook = (m: THREE.Material, fin = false) => { m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.vertexShader = (fin ? '#define FIN\n' : '') + sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uBend; uniform float uDroop;').replace('#include <begin_vertex>', bendGlsl) }; m.customProgramCacheKey = () => 'fish' + fin; return m }
   const body = hook(new THREE.MeshPhysicalMaterial({ map: p.tex.map, normalMap: p.tex.normalMap, roughnessMap: p.tex.rough, metalnessMap: p.tex.rough, roughness: 1, metalness: 0.4, vertexColors: true, emissive: '#ffffff', emissiveMap: p.tex.map, emissiveIntensity: 0, clearcoat: 0.85, clearcoatRoughness: 0.13, iridescence: k.pearl ?? 0.25, iridescenceIOR: 1.35, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 380, normalScale: new THREE.Vector2(0.42, 0.42) }))
   const fins = hook(new THREE.MeshPhysicalMaterial({ map: rays(), vertexColors: true, side: THREE.DoubleSide, transparent: true, roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.25, emissive: '#ffffff', emissiveMap: rays(), emissiveIntensity: 0 }), true)
   const eyes = hook(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.02 }))
   for (const [g, m] of [[p.body, body], [p.eyes, eyes], [p.fins, fins]] as const) { const q = new THREE.Mesh(g, m); q.castShadow = m !== eyes; q.frustumCulled = false; o.add(q) }
-  o.userData = { bend: u.uBend.value, /** light in the hand, when the sun is behind it */ glow: (k: number) => { (body as THREE.MeshPhysicalMaterial).emissiveIntensity = k; (fins as THREE.MeshPhysicalMaterial).emissiveIntensity = 0 } }; return o
+  o.userData = { bend: u.uBend.value, /** light in the hand, when the sun is behind it */ /** hangs over the paws at both ends, long ones most */ droop: (k: number) => { u.uDroop.value = k * Math.max(0.05, (0.24 - s.deep) * 3.4) }, glow: (k: number) => { (body as THREE.MeshPhysicalMaterial).emissiveIntensity = k; (fins as THREE.MeshPhysicalMaterial).emissiveIntensity = 0 } }; return o
 }
 /** Swimming, once a frame. speed 0 hanging still .. 1 fleeing. */
 export function swim(m: FishModel, t: number, speed: number) { const b = m.userData.bend; b.x += (0.012 + 0.04 * speed - b.x) * 0.2; b.y += 0; b.y = t * (3 + 15 * speed); b.w = 1 }

@@ -20,6 +20,6 @@ for (const s of shots) {
     G.render(); G.render()
   }, s)
   await g.page.waitForTimeout(s.wait ?? 350)
-  await g.page.screenshot({ path: `.shots/${s.out}.jpg`, type: 'jpeg', quality: 88 }); console.log(`.shots/${s.out}.jpg ${Date.now() - t}ms`)
+  await g.page.screenshot({ path: `.shots/${s.out}.jpg`, type: 'jpeg', quality: 88, timeout: 120000 }); console.log(`.shots/${s.out}.jpg ${Date.now() - t}ms`)
 }
 const bad = g.logs.filter(l => /^(error|pageerror)/.test(l)); console.log(opt('verbose') !== undefined || a.includes('--verbose') ? g.logs.join('\n') : bad.join('\n') || 'no errors'); await g.close()

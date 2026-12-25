@@ -8,6 +8,7 @@ import { buildFind } from './finds.ts'
 import { fishLog } from './log.ts'
 import { buildFish } from './model.ts'
 import { Play } from './play.ts'
+import { setupLead } from './lead.ts'
 import { setupSites } from './sites.ts'
 import { bestYaw, depthAt } from './water.ts'
 export { FISH, fishLog } from './log.ts'
@@ -20,7 +21,7 @@ export const fishSystem: System = {
   setup(ctx: Ctx) {
     fishLog.setup(ctx.save); ctx.items.register(KINDS.map(k => ({ id: k.id, name: k.name, category: 'fish' as const, desc: k.desc, value: k.value, rarity: k.rarity, color: k.skin.side, build: () => { const g = new THREE.Group(), f = fishModel(k.id); f.position.y = k.cm[1] / 100 * k.shape.deep * 0.5; g.add(f); return g } })))
     ctx.items.register(([['boot', 'The right boot', 'It has dried out nicely. It is waiting to be asked for.', '#5a4030'], ['bottle', 'A bottle, with post', 'The note is inside. It said what it had to say.', '#8fb79a']] as const).map(([f, name, desc, color]) => ({ id: 'fish-' + f, name, category: 'keepsake' as const, desc, value: 0, rarity: 1 as const, color, build: () => { const g = new THREE.Group(), m = buildFind(f, ctx.items, ''); m.position.y = f === 'boot' ? 0.42 : 0.17; g.add(m); return g } })))
-    play = new Play(ctx); sites = setupSites(ctx, play)
+    play = new Play(ctx); sites = setupSites(ctx, play); setupLead(ctx)
     // your own rod, wherever the water is deep enough
     const own = { yaw: 0, ok: false, at: 0 }; ctx.interactables.add({ space: 'world', position: ctx.player.position, radius: 1, priority: -2, prompt: () => { if (!fishLog.rod || play.busy) return null; const p = ctx.player; if (p.state !== 'idle' && p.state !== 'walk') return null; if (ctx.time > own.at) { own.at = ctx.time + 0.25; const y = depthAt(p.position.x, p.position.z) < 0.25 ? bestYaw(p.position.x, p.position.z, p.yaw) : null; own.ok = y !== null && Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))) < 0.75; if (y !== null) own.yaw = y } return own.ok ? 'Cast your line' : null }, interact: () => play.start({ yaw: own.yaw, turn: 0.9, far: 9.5 }) })
     const go = (i: number) => { const s = sites.sites[i], q = s.go(); play.stop(); ctx.player.teleport(q.x - Math.sin(s.yaw) * 1.1, q.z - Math.cos(s.yaw) * 1.1, s.yaw) }

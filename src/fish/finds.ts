@@ -1,5 +1,6 @@
 /** What comes up that is not a fish. Length about 1, middle at the origin, like the fish themselves. */
 import * as THREE from 'three'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { ItemsApi } from '../core/types.ts'
 import type { FishModel } from './model.ts'
 import { rng } from '../world/layout.ts'
@@ -10,7 +11,7 @@ function boot(g: THREE.Group) {
   // the foot: the outline of the sole drawn in as it rises, high at the ankle and low over the toes
   const o = s.getSpacedPoints(56), pos: number[] = [], ix: number[] = [], n = o.length, K = 14; for (let k = 0; k <= K; k++) { const a = k / K * Math.PI / 2; for (const q of o) { const r = Math.cos(a) ** 0.62, x = q.x * r + 0.005 * (1 - r), z = (q.y + 0.02) * r - 0.02, h = 0.17 + 0.2 * Math.min(1, Math.max(0, (0.2 - z) / 0.34)) ** 1.5; pos.push(x, -0.35 + Math.sin(a) ** 0.85 * h * (1 + 0.03 * Math.sin(z * 52) * Math.exp(-(((z - 0.12) / 0.09) ** 2))), z) } } for (let k = 0; k < K; k++) for (let i = 0; i < n - 1; i++) { const A = k * n + i, B = A + n; ix.push(A, B, A + 1, A + 1, B, B + 1) }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(ix); geo.computeVertexNormals(); leather.side = THREE.DoubleSide; g.add(new THREE.Mesh(geo, leather)); const leg = lathe([[0.15, -0.3], [0.152, -0.16], [0.147, -0.04], [0.15, 0.1], [0.146, 0.16], [0.152, 0.22], [0.158, 0.36], [0.17, 0.5]], leather, 34); leg.scale.z = 1.1; leg.position.z = -0.2; g.add(leg)
-  const slab = (d: number, y: number) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: d, bevelSize: 0.014, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 18 }), sole); m.rotation.x = Math.PI / 2; m.position.y = y; g.add(m); return m }; slab(0.028, -0.35); const heel = slab(0.05, -0.39); heel.scale.y = 0.42; heel.position.z = -0.22
+  const slab = (d: number, y: number) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: d, bevelSize: 0.014, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 18 }), sole); m.rotation.x = Math.PI / 2; m.position.y = y; g.add(m); return m }; slab(0.028, -0.35); const heel = slab(0.05, -0.374); heel.scale.y = 0.42; heel.position.z = -0.22
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.168, 0.016, 8, 30), leather); rim.scale.y = 1.1; rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.5, -0.2); const dark = new THREE.Mesh(new THREE.CircleGeometry(0.16, 24), inner); dark.rotation.x = -Math.PI / 2; dark.position.set(0, 0.42, -0.2); g.add(rim, dark)
   for (let i = 0; i < 4; i++) for (const e of [-1, 1]) { const q = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.006, 6, 12), brass); q.position.set(e * 0.05, 0.4 - i * 0.1, -0.2 + (0.166 - i * 0.004) * 1.02); g.add(q) }
   const r = rng(5); for (let i = 0; i < 6; i++) { const a = r() * 6.28, x = Math.cos(a) * 0.17, z = -0.2 + Math.sin(a) * 0.18, q = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(x * 0.8, 0.44, z), new THREE.Vector3(x, 0.52, z), new THREE.Vector3(x * 1.25, 0.36, z * 1.05), new THREE.Vector3(x * 1.15 + 0.03, 0.12 - r() * 0.15, z + 0.03)]), 14, 0.013, 5), weed); q.scale.z = 1; g.add(q) }
@@ -23,9 +24,9 @@ function bottle(g: THREE.Group) {
 }
 function lump(g: THREE.Group, items: ItemsApi, id: string) {
   const m = items.model(id), box = new THREE.Box3().setFromObject(m), s = box.getSize(new THREE.Vector3()); const k = 0.72 / Math.max(s.x, s.y, s.z); m.scale.multiplyScalar(k); box.setFromObject(m); m.position.sub(box.getCenter(new THREE.Vector3())); m.position.y += 0.12; g.add(m)
-  const mud = new THREE.MeshPhysicalMaterial({ color: '#4b3a28', roughness: 0.5, clearcoat: 0.8, clearcoatRoughness: 0.3 }), geo = new THREE.IcosahedronGeometry(0.4, 5), p = geo.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = 0.86 + 0.07 * Math.sin(v.x * 11 + v.z * 7) + 0.06 * Math.sin(v.y * 13 + v.x * 9) + 0.04 * Math.sin(v.z * 23); v.multiplyScalar(n); v.y *= v.y > 0 ? 0.34 : 0.62; p.setXYZ(i, v.x * 1.15, v.y - 0.14, v.z * 1.15) } geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, mud))
+  const mud = new THREE.MeshPhysicalMaterial({ color: '#4b3a28', roughness: 0.5, clearcoat: 0.8, clearcoatRoughness: 0.3 }), geo = mergeVertices(new THREE.IcosahedronGeometry(0.4, 9).deleteAttribute('uv').deleteAttribute('normal')), p = geo.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = 0.86 + 0.07 * Math.sin(v.x * 11 + v.z * 7) + 0.06 * Math.sin(v.y * 13 + v.x * 9) + 0.04 * Math.sin(v.z * 23); v.multiplyScalar(n); v.y *= v.y > 0 ? 0.34 : 0.62; p.setXYZ(i, v.x * 1.15, v.y - 0.14, v.z * 1.15) } geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, mud))
 }
 export function buildFind(f: 'boot' | 'bottle' | 'gem', items: ItemsApi, gem: string): FishModel {
   const g = new THREE.Group() as FishModel; if (f === 'boot') boot(g); else if (f === 'bottle') bottle(g); else lump(g, items, gem)
-  g.traverse(o => { o.castShadow = true }); g.userData = { bend: new THREE.Vector4(), glow() {} }; return g
+  g.traverse(o => { o.castShadow = true }); g.userData = { bend: new THREE.Vector4(), glow() {}, droop() {} }; return g
 }
