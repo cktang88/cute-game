@@ -13,7 +13,7 @@ export function growLocks(g: THREE.BufferGeometry, bones: readonly string[], cou
   const A = new THREE.Vector3(), D = new THREE.Vector3(), E = new THREE.Vector3(), cdf: number[] = []; let sum = 0
   const want = (i: number) => {
     const bone = bones[si.getX(i)], len = fu.getW(i), z = p.getZ(i), head = mk.getW(i)
-    const w = bone.startsWith('tail') ? 2.6 : /ear|tip|hand|foot/.test(bone) ? 0 : bone === 'head' ? Math.min(1, Math.max(0, -z / 0.05)) : /fore|shin/.test(bone) ? 0.6 : bone === 'chest' ? 0.7 : z < 0 ? 0.95 : 0.7
+    const w = bone.startsWith('tail') ? 2.6 : /ear|tip|hand|foot/.test(bone) ? 0 : bone === 'head' ? Math.min(1, Math.max(0, -z / 0.05)) : /fore|shin/.test(bone) ? 0.6 : bone === 'chest' ? (z > 0 ? 0 : 0.7) : z < 0 ? 0.95 : 0.7
     return w * Math.max(0, Math.min(1, (len - 0.009) / 0.016)) * (head > 0.5 && len < 0.014 ? 0 : 1)
   }
   for (let t = 0; t < ix.count; t += 3) {

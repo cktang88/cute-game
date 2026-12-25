@@ -110,7 +110,7 @@ export function mouthMaterial(u: FaceUniforms, wide: boolean) {
       .replace('#include <color_fragment>', /* glsl */`
         vec2 p = vM; p.y -= uMouth.w * p.x * .18; float w = uMouth.z, x = abs(p.x) / w, aa = fwidth(p.y) + .012;
         #ifdef WIDE
-          float curve = (x * x * .34 - .1) * uMouth.x; float th = .05 + .012 * sin(x * 3.1); float phil = 0.; float drop = uMouth.y * .42 * sqrt(max(0., 1. - x * x));
+          float curve = (x * x * .34 - .1) * uMouth.x; float th = .05 + .012 * sin(x * 3.1); float phil = 0.; float drop = uMouth.y * 1.05 * sqrt(max(0., 1. - x * x));
         #else
           // the soft w of an animal's lip: two little hammocks hung from the nose
           float ham = -.2 * sin(min(x, 1.) * 3.14159) ; float curve = mix(-.24 * x * x + .06, ham + .1 * x * x, smoothstep(-.6, .5, uMouth.x)) + max(0., uMouth.x) * .2 * x * x; float th = .072;
@@ -127,5 +127,5 @@ export function mouthMaterial(u: FaceUniforms, wide: boolean) {
         if (uTeeth > .5) { float ax = abs(p.x), bx = max(abs(ax - .155) - .115, abs(p.y + .16) - .15), tt = smoothstep(aa, -aa, bx) * step(p.y, curve - .03), ed = smoothstep(.055 + aa, .02, bx) * step(p.y, curve); al = max(al, ed * .45); c = mix(c, vec3(1.25, 1.2, 1.1), tt); al = max(al, tt); } // two front teeth, hanging from the lip
         diffuseColor = vec4(c, max(al * .96, sh));`)
   }
-  m.customProgramCacheKey = () => 'critter-mouth6' + wide; return m
+  m.customProgramCacheKey = () => 'critter-mouth7' + wide; return m
 }
