@@ -18,29 +18,29 @@ New technique, live on `main` for all eight kinds. **It has not passed the judge
 | 4 | oak | 6.5 | 7 | 5.5 | 6.5 | 6.5 | 6.5 | 5.5 |
 | 5 | oak | 6 | 6.5 | 5.5 | 6 | 6 | 6 | 6 |
 | 1 | forest in place | 5 | 5 | 4 | 5 | 5 | distance 4 | - |
+| 2 | forest in place | 6 | 6.5 | 5 | 5.5 | 6 | distance 5, middle 4.5 | - |
 
-No frame was kept for the reference set. The oak stopped at the five-round limit. After the forest round a real bug was fixed (streaks on every rotated tree: the wall texture was projected in the wrong frame); the forest has not been judged since. The elder, cherry and pine never had rounds of their own.
+Forest round 2 by frame: Hushwood 6.5, cherry 6, evening 5.5, garden 5, pines 5, night 4.5. No frame was kept in any round. The oak stopped at the five-round limit. The elder, cherry and pine never had rounds of their own.
+
+Fixed after round 2 and **not judged since**: combed streaks on the leaf wall, limb ends poking out of crowns, the hard yellow and grey split at dusk, the cherry glowing at night.
 
 ## Cost
-Trees only, main view, triangles, at 11:00, taken before the last small changes (pine rows, cherry distance) except home and pines on high:
+Trees only, all passes, shadows included (summed from `tools/cost.mjs`, before the last limb trim, which only removes triangles):
 
-| | home | meadow | hush | blossom | pines | lake |
-|---|---|---|---|---|---|---|
-| high, old trees | 88k | 269k | 346k | 210k | - | - |
-| high, now | 70k | 232k | 199k | 217k | 262k | 176k |
-| low, old trees | 74k | 197k | 224k | 94k | 275k | 125k |
-| low, now | 63k | 103k | 86k | 36k | 135k | 97k |
+| | home | village | hushwood | falls | meadow | lake | blossom | pines |
+|---|---|---|---|---|---|---|---|---|
+| low (share 175k) | 167k | 116k | 160k | 44k | 107k | 116k | - | - |
+| high (share 700k) | 452k | - | 489k | - | 292k | 273k | 543k | 252k |
 
-Tree draw calls on high: home 14 to 16, meadow 18 to 21, hush 22 to 21, blossom 21 to 19. Home and meadow are over the "no more calls" target, and blossom was slightly over on triangles.
-Setup: about 0.95 s for all 16 trees in Node. The target of 0.5 s is **not met**; nothing is baked yet.
+Trees are inside their half everywhere measured. Flora and trees together were still 1.425M in Hushwood on high, 25k over the shared 1.4M.
+Setup: about 0.9 s for all 16 trees in Node. The target of 0.5 s is **not met**; nothing is baked.
 
 ## Missing, most important first
-1. Middle and far round crowns read as plain domes, worst on hillsides at night and at dusk. They need lobed outlines and leafier edges.
-2. Cherries at middle distance merge into a hedge; they want separate clumps with sky between.
-3. Dusk leaves are still too yellow when backlit close up.
-4. Bark in Hushwood repeats; it needs broader moss and bare patches.
-5. Bake the trees, or build them in the worker, to get setup under 0.5 s.
-6. Level changes were only checked in stills, not in motion.
+1. Middle-distance crowns have leafy edges now, but still want more varied outlines and sky gaps. The judge's main complaint.
+2. Bark in Hushwood has one scale and high contrast on every trunk; it needs broad moss, quiet areas and slimmer trunks.
+3. Cherry blossoms are all one size and face; the underside is closed, so no branches are seen entering it.
+4. Bake the trees, or build them in the worker, to get setup under 0.5 s.
+5. Level changes were only checked in stills, not in motion.
 
 ## Changes in files owned by others
 `flora/index.ts` (levels per shape, one shadow set per kind), `flora/scatter.ts` (accepts a set with shadows only), `house/garden.ts` (trees come from `plainTree`, and its shader draws crowns).

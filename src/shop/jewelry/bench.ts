@@ -4,7 +4,8 @@ import { lazyIcon } from '../../ui/journal.ts'
 import { uiIcon } from '../../ui/icons.ts'
 import { S, h, wear } from '../state.ts'
 import { weave } from '../kit.ts'
-import { CUTS, CUT_INFO, DETAILS, DETAIL_INFO, FINISHES, FINISH_INFO, FORMS, FORM_INFO, GEMS, GEM_INFO, METALS, METAL_INFO, QUALITY, SETTINGS, SETTING_INFO, USUAL, encode, valueOf, type Cut, type Detail, type Finish, type Form, type Gem, type Metal, type Piece, type Setting } from './spec.ts'
+import { whenPainted } from '../painted.ts'
+import { CUTS, CUT_INFO, DETAILS, DETAIL_INFO, FINISHES, FINISH_INFO, FORMS, FORM_INFO, GEMS, GEM_INFO, METALS, METAL_INFO, QUALITY, SETTINGS, SETTING_INFO, USUAL, decode, encode, valueOf, type Cut, type Detail, type Finish, type Form, type Gem, type Metal, type Piece, type Setting } from './spec.ts'
 import { facetsOf, isRound, gemMaterial, rimOf, roughFacets, roseFacets, setFacets, solid, type Facet } from './gems.ts'
 import { buildPiece, jewelLightOverride, studioEnv } from './model.ts'
 import { descOf, nameOf } from './names.ts'
@@ -20,7 +21,7 @@ class Stage {
     this.s.add(new THREE.HemisphereLight('#dfe4ff', '#4a2436', 0.9)); this.key = new THREE.SpotLight('#ffe6bd', 60, 12, 0.5, 0.7); this.key.position.set(1.7, 3.6, 2.4); this.key.target.position.set(0, 0.3, 0); this.key.castShadow = true; this.key.shadow.mapSize.set(1024, 1024); this.key.shadow.radius = 5; this.key.shadow.bias = -0.0006; this.s.add(this.key, this.key.target)
     const rim = new THREE.DirectionalLight('#9fb8ff', 1.1); rim.position.set(-3, 2, -2); this.s.add(rim)
     const vel = new THREE.MeshPhysicalMaterial({ color: '#4c1a33', roughness: 1, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color('#c86a96') })
-    const nm = weave().normalMap!.clone(); nm.wrapS = nm.wrapT = THREE.RepeatWrapping; nm.repeat.set(9, 9); nm.anisotropy = 8; nm.needsUpdate = true; const nm2 = nm.clone(); nm2.repeat.set(14, 14); nm2.anisotropy = 8; nm2.needsUpdate = true; vel.normalMap = nm2; vel.normalScale.set(0.16, 0.16)
+    const nm = weave().normalMap!.clone(); nm.wrapS = nm.wrapT = THREE.RepeatWrapping; nm.repeat.set(9, 9); nm.anisotropy = 8; nm.needsUpdate = true; const nm2 = nm.clone(); nm2.repeat.set(14, 14); nm2.anisotropy = 8; nm2.needsUpdate = true; whenPainted(() => { nm.needsUpdate = nm2.needsUpdate = true }); vel.normalMap = nm2; vel.normalScale.set(0.16, 0.16)
     // a brass arm for whatever ought to hang
     const bm = new THREE.MeshStandardMaterial({ color: '#c9974a', roughness: 0.32, metalness: 0.85, envMap: studioEnv(), envMapIntensity: 0.7 }), rod = (r: number, ...q: number[][]) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q.map(v => new THREE.Vector3(...v as [number, number, number]))), 40, r, 10), bm); m.castShadow = true; return m }
     this.arm.add(rod(0.013, [0, 0, -0.3], [0, 0.5, -0.3], [0, 0.94, -0.29], [0, 1.04, -0.2], [0, 1.02, -0.06], [0, 0.965, 0]), new THREE.Mesh(new THREE.LatheGeometry([[0, 0.03], [0.02, 0.028], [0.05, 0.012], [0.09, 0.006], [0.095, 0]].reverse().map(q => new THREE.Vector2(q[0], q[1])), 32).translate(0, 0, -0.3), bm)); this.bar.add(rod(0.009, [-0.36, 0, 0], [0, 0.004, 0], [0.36, 0, 0])); this.arm.add(this.bar); this.s.add(this.arm)
@@ -65,12 +66,15 @@ const CSS = `.sb{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340p
 .sb-cuts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.sb-cuts button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 6px;border-radius:var(--radius-s);background:var(--panel-2);font-size:14px;font-weight:600;color:var(--ink-soft)}.sb-cuts button:hover{color:var(--ink)}.sb-cuts button[aria-pressed=true]{background:var(--spruce);color:var(--paper)}.sb-cuts svg{width:46px;height:46px}
 .sb-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.sb-cards button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 3px 6px;border-radius:var(--radius-s);background:var(--panel-2);font-size:14px;line-height:1.15;font-weight:600;color:var(--ink-soft)}.sb-cards button:hover:not(:disabled){color:var(--ink)}.sb-cards button[aria-pressed=true]{background:var(--spruce);color:var(--paper)}.sb-cards button:disabled{background:none;box-shadow:inset 0 0 0 1.25px var(--line);cursor:default}.sb-cards button:disabled img{filter:brightness(0) opacity(.2)}.sb-cards img{height:62px;width:100%;object-fit:contain;transition:opacity .2s}.sb-cards.near button{overflow:hidden}.sb-cards.near img{height:112px;margin-top:-50px;transform:translateY(0)}.sb-cards img:not([src]){opacity:0}
 .sb-sock button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--spruce)}.sb-sock .sb-out{width:auto;height:auto;border-radius:4px;background:none;box-shadow:none;font-size:var(--t-s);font-weight:700;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;padding:6px}
+.sb-book button{padding:4px}.sb-book img{height:58px}.sb-side>.btn.quiet{align-self:center;padding-block:4px}
 .sb-foot{margin-top:auto;display:flex;align-items:center;gap:14px;position:sticky;bottom:0;padding:10px 0 2px}.sb-foot .soft{flex:1;line-height:1.25}
 @media (max-width:820px){.sb{grid-template-columns:1fr;height:auto}.sb-stage{height:300px}}`
 let styled = false
 export function style(css: string) { const s = document.createElement('style'); s.textContent = css; document.head.append(s) }
 
 const pick: { form: Form; metal: Metal; stones: Gem[]; cuts: Cut[]; setting: Setting; finish: Finish; detail: Detail } = { form: 'ring', metal: 'silver', stones: [], cuts: [], setting: 'claw', finish: 'bright', detail: 'plain' }
+/** Four pages out of Ansel's sketchbook, for a bench with nothing made at it yet. */
+const SKETCHES = ['jw_pendant_silver_jade_cloud_1_peace_ruyi_bright', 'jw_earrings_gold_aquamarine_leaf_1_pear_pearls_kingfisher', 'jw_ring_gold_amber.quartz.quartz_bamboo_1_step.round.round_rim_old', 'jw_bracelet_silver_moonstone.amethyst.amethyst_plain_1_dome.round.round_rim_bright', 'jw_ring_silver_aquamarine.moonstone.moonstone_cloud_1_cushion.bead.bead_lotus_kingfisher', 'jw_pendant_gold_amethyst_leaf_1_gourd_moongate_bright', 'jw_earrings_silver_jade.quartz_bamboo_1_gourd.round_ruyi_old', 'jw_bracelet_gold_emerald.quartz.quartz_cloud_1_step.round.round_lotus_bright']
 type Tab = 'piece' | 'stones' | 'setting'; let tab: Tab = 'piece', slot = 0
 /** The outline of a cut from above, with its facets drawn in. */
 function cutIcon(c: Cut) {
@@ -111,11 +115,19 @@ export function openBench(ctx: Ctx) {
     const lo = valueOf({ ...p, quality: 0 }), hi = valueOf({ ...p, quality: 2 }), foot = h('div', 'sb-foot'), w = h('div', 'soft', gotMetal ? `Worth ${lo} to ${hi} petals, depending on you.` : `You have no ${metal.item === 'driftwood' ? 'driftwood' : metal.item}.`); foot.append(w, go)
     const tabs = h('div', 'tabs'); for (const [k, t] of [['piece', 'Piece'], ['stones', 'Stones'], ['setting', 'Setting']] as const) { const b = h('button', '', t); b.setAttribute('aria-selected', String(k === tab)); b.onclick = () => { tab = k; ctx.audio.play('ui-click'); choose() }; tabs.append(b) }
     const cuts = h('div', 'sb-cuts'); for (const c of CUTS) { const b = h('button'); b.innerHTML = cutIcon(c); b.append(CUT_INFO[c].label); b.setAttribute('aria-pressed', String(have && pick.cuts[slot] === c)); b.disabled = !have; b.onclick = () => { pick.cuts[slot] = c; ctx.audio.play('gem', { pitch: 1.2, volume: 0.5 }); choose() }; cuts.append(b) }
+    // what has been made here before, and what the last tenant had drawn
+    const mine = S.book.filter(id => decode(id)), pages8 = [...mine, ...SKETCHES.filter(id => !mine.includes(id) && decode(id))].slice(0, 8), book = h('div', 'sb-cards sb-book')
+    for (const id of pages8) {
+      const q = decode(id)!, b = h('button'), im = h('img'), was = thumbs.get(id), short = [...new Set(q.stones)].filter(g => inv.count(g) < q.stones.filter(x => x === g).length), known = S.forms.includes(q.form) && S.details.includes(q.detail)
+      im.alt = nameOf(q); if (was) im.src = was; else queue.push(() => { const u = ctx.items.icon(id); thumbs.set(id, u); im.src = u })
+      b.title = nameOf(q) + (short.length ? `. Needs ${short.map(g => GEM_INFO[g].label.toLowerCase()).join(' and ')}.` : ''); b.disabled = !known; b.append(im)
+      b.onclick = () => { Object.assign(pick, { form: q.form, detail: q.detail, setting: q.setting ?? 'claw', finish: q.finish ?? 'bright' }); if (inv.count(METAL_INFO[q.metal].item)) pick.metal = q.metal; if (!short.length) { pick.stones = [...q.stones]; pick.cuts = q.stones.map((g, k) => q.cuts?.[k] ?? USUAL[g]) } else pick.cuts = pick.stones.map((g, k) => q.cuts?.[k] ?? USUAL[g]); slot = 0; ctx.audio.play('gem', { pitch: 1.3 }); choose() }; book.append(b)
+    }
     const luck = h('button', 'btn quiet', 'Surprise me'); luck.onclick = () => { const any = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]; pick.form = any(S.forms); pick.detail = any(S.details); pick.setting = any(SETTINGS); pick.finish = any(FINISHES); pick.metal = any(METALS.filter(m => inv.count(METAL_INFO[m].item))) ?? pick.metal; pick.cuts = pick.cuts.map(() => any(CUTS)); ctx.audio.play('gem', { pitch: 1.4 }); choose() }
     const pages: Record<Tab, Node[]> = {
       piece: [sect('Form', FORM_INFO[pick.form].note, cards(FORMS, pick.form, k => FORM_INFO[k].label, k => S.forms.includes(k), form => ({ form }), k => { pick.form = k })),
         sect('Metal', metal.note, chips(METALS, pick.metal, k => `${METAL_INFO[k].label}  ${inv.count(METAL_INFO[k].item)}`, k => inv.count(METAL_INFO[k].item) > 0 || 'None in the bag.', k => { pick.metal = k })),
-        sect('Finish', p.metal === 'grass' ? 'Grass comes as it is.' : FINISH_INFO[p.finish].note, chips(FINISHES, p.finish, k => k === 'old' && p.metal !== 'gold' ? 'Hammered' : FINISH_INFO[k].label, k => p.metal !== 'grass' || k === 'bright' || 'Grass comes as it is.', k => { pick.finish = k })), luck],
+        sect('Finish', p.metal === 'grass' ? 'Grass comes as it is.' : FINISH_INFO[p.finish].note, chips(FINISHES, p.finish, k => k === 'old' && p.metal !== 'gold' ? 'Hammered' : FINISH_INFO[k].label, k => p.metal !== 'grass' || k === 'bright' || 'Grass comes as it is.', k => { pick.finish = k })), sect(mine.length ? 'Your book' : "Ansel's sketchbook", mine.length ? 'Press one to make it again, or make it differently.' : 'Press one to start from his drawing.', book), luck],
       stones: [sect('Stones', '', stones), sect(have ? `How the ${GEM_INFO[pick.stones[slot]].label} is cut` : 'Cut', have ? CUT_INFO[pick.cuts[slot]].note : '', cuts)],
       setting: [sect('Setting', SETTING_INFO[pick.setting].note, cards(SETTINGS, pick.setting, k => SETTING_INFO[k].label, () => true, setting => ({ setting }), k => { pick.setting = k })),
         sect('Detail', DETAIL_INFO[pick.detail].note, cards(DETAILS, pick.detail, k => DETAIL_INFO[k].label, k => S.details.includes(k), detail => ({ detail }), k => { pick.detail = k }))],
@@ -152,7 +164,7 @@ export function openBench(ctx: Ctx) {
   }
   function finish(q: 0 | 1 | 2) {
     if (phase !== 'cut') return; phase = 'done'; benchTest.phase = phase; cutTick = null; onTap = () => {}; st.lean = 0
-    const p: Piece = { ...shown(), stones: [...pick.stones], cuts: [...pick.cuts], quality: q }, id = encode(p); for (const g of p.stones) inv.remove(g); inv.remove(METAL_INFO[p.metal].item); S.made++
+    const p: Piece = { ...shown(), stones: [...pick.stones], cuts: [...pick.cuts], quality: q }, id = encode(p); for (const g of p.stones) inv.remove(g); inv.remove(METAL_INFO[p.metal].item); S.made++; { const d = encode({ ...p, quality: 1 }); S.book = [d, ...S.book.filter(x => x !== d)].slice(0, 8) }
     st.show(p); st.sparks(60); ctx.audio.play('craft'); ctx.audio.play('gem', { pitch: 1.3 + q * 0.2 }); inv.add(id, 1); ctx.events.emit('craft', { id }); pips.replaceChildren()
     caption(nameOf(p), descOf(p)); const line = [['Honest work. It looks like a person made it, which one did.', 'A little soft on one side. So are most things worth keeping.'], ['Fine work. The light goes in and comes out better for it.', 'Properly cut. You could charge for this with a straight face.'], ['Exquisite. You check behind you for whoever really did it.', 'Exquisite. Best not to look directly at it before lunch.']][q][S.made % 2]
     const b = (t: string, c: string, f: () => void) => { const e = h('button', 'btn ' + c, t); e.onclick = f; return e }, f = h('div', 'col'), price = h('span', 'price'); price.innerHTML = uiIcon('petal'); price.append(String(valueOf(p)))

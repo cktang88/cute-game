@@ -1,38 +1,31 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { studioEnv } from '../painted.ts'
 import { uniforms } from '../../core/uniforms.ts'
 import { cutOf, hash, type Cut, type Detail, type Finish, type Gem, type Metal, type Piece, type Setting } from './spec.ts'
 import { depthOf, isRound, jewelLight, rimOf, stoneMesh } from './gems.ts'
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 // ---------------------------------------------------------------- materials
-let env: THREE.DataTexture | null = null
-/** A small painted studio: warm key, cool fill, dark floor and a few flags. Equirect, so every renderer can use it. */
-export function studioEnv() {
-  if (env) return env
-  const w = 128, h = 64, a = new Float32Array(w * h * 4), d = V(0, 0, 0), k = [[0.55, 0.72, 0.42, 0.86, 17, 15.5, 13], [-0.72, 0.42, 0.35, 0.9, 8, 9.6, 12], [0.1, 0.3, -0.95, 0.9, 9, 6.4, 4.4], [-0.2, 0.9, -0.3, 0.95, 5, 5, 5]]
-  k.forEach(q => { const l = Math.hypot(q[0], q[1], q[2]); q[0] /= l; q[1] /= l; q[2] /= l })
-  const s = (e0: number, e1: number, v: number) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t) }
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const th = (j + 0.5) / h * Math.PI, ph = (i + 0.5) / w * Math.PI * 2; d.set(Math.sin(th) * Math.cos(ph), -Math.cos(th), Math.sin(th) * Math.sin(ph))
-    const lo = s(-0.5, 0.1, d.y), hi = s(0, 0.7, d.y), c = [0.012 + 0.2 * lo, 0.009 + 0.12 * lo, 0.014 + 0.08 * lo]
-    c[0] += (0.5 - c[0]) * hi; c[1] += (0.62 - c[1]) * hi; c[2] += (0.8 - c[2]) * hi
-    const flag = 1 - 0.92 * s(-0.02, 0.06, d.y) * s(0.46, 0.36, d.y) * s(0.1, 0.4, Math.sin(ph * 3 + 0.4)); for (let q = 0; q < 3; q++) c[q] *= flag
-    for (const q of k) { const f = s(q[3], q[3] + 0.04, d.x * q[0] + d.y * q[1] + d.z * q[2]); c[0] += q[4] * f; c[1] += q[5] * f; c[2] += q[6] * f }
-    a.set([c[0], c[1], c[2], 1], (j * w + i) * 4)
-  }
-  env = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); env.mapping = THREE.EquirectangularReflectionMapping; env.magFilter = env.minFilter = THREE.LinearFilter; env.needsUpdate = true; return env
-}
+export { studioEnv }
 const mats = new Map<string, THREE.MeshStandardMaterial>()
 export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
   const old = f === 'old' && m !== 'grass', k = m + (m === 'grass' ? '' : q) + (old ? 'old' : ''); let r = mats.get(k); if (r) return r
   r = m === 'grass' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })
-    : new THREE.MeshStandardMaterial({ color: old ? m === 'gold' ? '#f3a83a' : '#b4bac2' : m === 'gold' ? '#ffc35a' : '#d3d9e2', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.3, 0.2, 0.12][q], envMap: studioEnv() })
-  // old gold: a soft skin of hammer marks and sand, fixed to the piece
-  if (old) r.onBeforeCompile = sh => {
+    : new THREE.MeshStandardMaterial({ color: old ? m === 'gold' ? '#f3a83a' : '#b4bac2' : m === 'gold' ? '#ffc35a' : '#d3d9e2', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.24, 0.13, 0.07][q], envMap: studioEnv() })
+  if (m !== 'grass') r.onBeforeCompile = sh => {
+    // metal is nothing but what it reflects, so it reads the studio itself, sharp, and not the small blurred copy
+    sh.uniforms.uStudio = { value: studioEnv() }
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uStudio;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      { vec3 rd = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); vec2 su = vec2(atan(rd.z, rd.x) * .15915494 + .5, asin(clamp(rd.y, -1., 1.)) * .31830989 + .5);
+        float fr = pow(1. - saturate(dot(normal, geometryViewDir)), 5.), lod = sqrt(material.roughness) * 6. - .8 + log2(1. + length(fwidth(normal)) * 24.) * .5;
+        reflectedLight.indirectSpecular = mix(material.specularColorBlended, vec3(1.), fr * .6) * textureLod(uStudio, su, max(0., lod)).rgb * envMapIntensity; }`)
+    // old gold: a soft skin of hammer marks and sand, fixed to the piece
+    if (!old) return
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;')
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = fract(sin(vec3(dot(floor(vObj*420.),vec3(12.99,78.23,37.7)),dot(floor(vObj*420.),vec3(39.3,11.1,83.1)),dot(floor(vObj*420.),vec3(73.1,52.2,9.1))))*43758.5)-.5; normal = normalize(normal + a*.075 + b*.10); }')
   }
+  if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal' + (old ? '-old' : '')
   mats.set(k, r); return r
 }
 /** Pearl, enamel and silk: the things a piece is made of that are neither metal nor stone. */

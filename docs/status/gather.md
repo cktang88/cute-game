@@ -26,9 +26,13 @@ Actions, from contact sheets (`node tools/film.mjs`), feel / readability, R6 the
 Icons scored 6 in R6 and 5 to 8 in R7, but both judges were shown a sheet from before the printed icon style, so those icon scores no longer apply. The new sheet has no blank icons and has not been judged.
 Nearest to the bar: the garden before its beds are built (j3) and glowcaps at night (k4).
 
-Changed after round 7 and **not judged again**: fruit trees (visible limbs, separate leaf masses, light across the whole crown), ragged instead of round clearings under them, softer crystal edges, a smaller ring when a seam breaks, calmer brick and straw, clover in drifts.
+**Round 8** (fresh judge; five stills: garden by day, plum tree, garden at dusk, wild oak, chestnut): light 5-7, density 5-7, silhouette 5-6, material 3-6, colour 6-7, style 5-6. None kept, automatic fails in all five. Best: the garden apple tree. Worst: the plum tree close up (material 3). Shake film: feel 5, readability 6.
+Fixed since, **not judged again**: faceted plums near the camera, larger nuts, root tips set into the soil, a stronger shake with more leaves.
 
-## Next, mine (from round 7)
+Unbuilt beds are now old furrows with self-sown fennel, beans on canes, squash, kale and leeks (`fallow()` in `garden.ts`), and garden soil is darker. Also **not judged**; the director asked for no more rounds before the playthrough. The survivors vanish when a bed is bought and cast no sun shadow.
+
+## Next, mine (from rounds 7 and 8)
+0. Lavender in the bed is smooth purple blobs, the slate markers vanish edge-on, and the cloche glass is almost invisible.
 1. Crop leaves: strawberry as three toothed leaflets, lobed pumpkin leaves, veins in the surface, holes and yellowing.
 2. Gems: coloured light spilled on rock and fur, uneven tips, bases set in rubble. Seams should lose a chunk with each strike and leave a stump.
 3. Water: a continuous arc from the can's spout. Tilling: one furrow a stroke.
@@ -40,13 +44,15 @@ Limits given: 120 low, 450 high.
 
 | | in front of the house | in the garden | meadow | village | Hushwood |
 |---|---|---|---|---|---|
-| low | 87 | **136, over** | 32 | 40 | 46 |
-| high | 261 | 399 | 86 | 129 | 141 |
+| low | 75 | 105 (116 beside the planted bed) | 20 | 26 | 31 |
+| high | 234 | 397 | 51 | 95 | 89 |
 
-Starter garden, fixed views. A garden with all six beds full costs more and was not measured. Frame rate on a real GPU and level-of-detail popping in motion are untested.
+Starter garden, fixed views. House and garden were measured last; the other three columns are slightly older. A garden with all six beds full costs more and was not measured. Frame rate on a real GPU and level-of-detail popping in motion are untested.
+Fruit trees are in `orchard.ts`: it lends our tree shapes to the forest's `buildTree` and draws them with the forest's material, so changes to `src/world/flora/trees.ts` or its instance layout reach them too. They add about 0.6 s to loading here.
 How: `lod.ts` builds fixed things at three levels with one merged shadow shape; `batch.ts` has `shade()` for shadow-only shapes; a `Sculpt` below 0.12 detail turns leaves into slivers and boards into boxes.
 
 ## Notes for others
+- **World/flora:** round 8 also marked down things fruit trees share with the forest: hard-edged moss on trunks, canopy dither near the camera, flat repeated blossom discs, smooth far crowns.
 - **World:** the sun's soft shadow edges show a fine dither grid on smooth leaves and pumpkins. Also: even turf, the brown hill, near-black shade in the forest and at night, large crystal pillars that outshine the seams.
 - **Camera and character:** bushes, big mushrooms and the garden arch hide the player; the player is almost black at night.
 - **Critters:** the trowel, pick and can are in the paws but hide behind the big head from the follow camera, and both judges missed them. Larger tools, or arms held further out, would help every garden action.

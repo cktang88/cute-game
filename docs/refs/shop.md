@@ -16,6 +16,21 @@ Sheets made with `node tools/refs.mjs`: Moonlighter 2, Potionomics, Winkeltje, T
 - [Moonlighter: gouging customers just right](https://www.siliconera.com/moonlighter-gouging-customers-just-right/), [Recettear analysis](https://www.gamedeveloper.com/design/saving-the-world-through-profit-recettear-an-item-shop-s-tale-analysis-), [Moonlighter 2 shop pricing](https://saschb2b.github.io/game-mechanics/games/moonlighter-2/shop-pricing): the customer's face is the price gauge; prices are remembered.
 - So: no meters. The word beside the slider is about people, the reaction happens at the counter, a haggle is one line and one key, and doing nothing is a fine answer.
 
+## Who says what
+| | wants | won't talk about | sentences | nobody else does this |
+|---|---|---|---|---|
+| Tilly | to be left to finish | her sister | four or five words | says what she is doing now |
+| Osric | to be needed | being lonely | long, polite, "one" | begs pardon before anything |
+| Bettony | somebody to feed | Alder's last week | runs on | "pet"; asks a question and answers it |
+| Nettle | her things back | the chair | short, suspicious | counts |
+| Fennimore | to be believed | his name | sales patter | "my dear"; contracts only when sincere |
+| Dorrit | news | her own post | rushed, breaks off | gives the time it will take |
+| Marlow | to be asked | the bridge | drops the first word | weather and water first |
+| Barnaby | to hear it is all right | finishing | loses his place, "um" | asks you if that was all right |
+| Isolde | people to stand up straight | the knee | short orders | tells you what to do with your body |
+| Sable | to be fair | being lonely | one clause, never contracted | everything is a ruling |
+| Wick | to be sure | Ivo | stops and restarts | "sorry", then checks |
+
 ## How they talk
 - Real lines read beside ours: [Frog and Toad, Cookies](https://www.thedartmouth.com/article/2000/09/the-annotated-cookies-by-arnold-lobel), [Too-ticky in Moominland Midwinter](https://www.themarginalian.org/2014/09/29/too-ticky-quotes-tove-jansson/), [Mae and Bea in Night in the Woods](https://unwinnable.com/?p=68098), [A Short Hike](https://kotaku.com/the-bittersweet-journey-of-a-short-hike-1841525700). They are plain, want something, and stop.
 - [Hardcore Gaming 101 on Night in the Woods](https://www.hardcoregaming101.net/night-in-the-woods/), [Inside the thoughtful design of Spiritfarer](https://www.gamedeveloper.com/disciplines/inside-the-thoughtful-design-of-thunder-lotus-i-spiritfarer-i-), [Animal Crossing villagers](https://quirkos.com/blog/post/the-animal-crossing-villagers-have-some-self-esteem-issues-and-heres-why), [Frog and Toad](https://slate.com/culture/2020/07/frog-and-toad-anniversary-arnold-lobel.html), [Sad, strange brilliance: Tove Jansson](https://themillions.com/2014/06/sad-strange-brilliance-on-tove-jansson-and-moomin.html).

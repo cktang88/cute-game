@@ -36,10 +36,10 @@ float drift(vec2 p){ return .6*sin(p.x*.11+sin(p.y*.083)*1.9)*cos(p.y*.097+sin(p
 ${WIND_GLSL}${GROUND_GLSL}${TRAMPLE_GLSL}
 float hAt(ivec2 p){ return texelFetch(uHeight, clamp(p, ivec2(0), ivec2(${GRID - 1})), 0).r; }
 // The tallest a blade may stand here and still leave the player in view: under the line from the lens to the feet, and low around the lens.
-float headroom(vec3 p){ vec3 a = uEye, b = uPlayer.xyz; vec2 d = b.xz-a.xz; float L = dot(d,d), e = distance(p.xz,a.xz), cap = max(a.y-p.y-.55, .11) + max(0.,e-1.1)*.55;
+float headroom(vec3 p){ vec3 a = uEye, b = uPlayer.xyz; vec2 d = b.xz-a.xz; float L = dot(d,d), e = distance(p.xz,a.xz), cap = max(a.y-p.y-.5, .13) + max(0.,e-.8)*.6;
   if (L < 200. && L > .5) { float t = dot(p.xz-a.xz,d)/L, h = distance(p.xz,a.xz+d*t), line = max(mix(a.y,b.y+.12,clamp(t,0.,1.))-p.y, .07);
     cap = min(cap, line + 3.*smoothstep(.4,1.15,h) + 3.*smoothstep(-.15,.25,(t-1.)*sqrt(L)) + 3.*smoothstep(0.,.3,-t*sqrt(L))); }
-  return cap; }
+  return min(cap, .5 + 2.5*smoothstep(1.1,3.4,distance(p.xz,b.xz))); }
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 vec3 gN; vec3 bladePos(){
   float side = position.y >= 3.9 ? 0. : position.y >= 1.9 ? 1. : -1., t = position.y - (side == 0. ? 4. : side > 0. ? 2. : 0.); t = clamp(t,0.,1.);
@@ -55,13 +55,13 @@ vec3 gN; vec3 bladePos(){
   float keep = smoothstep(uRange.x,uRange.y,dist+(aRnd.x-.5)*uRange.y*.2)*(1.-smoothstep(uRange.z,uRange.w,dist+(aRnd.x-.5)*uRange.w*.2));
   keep *= step(aRnd.y*.92+.04, mix(g.a, smoothstep(0.,.45,g.a), m.a)); 
   keep *= step(.5, texture2D(uClear, xz/512.+.5).r);
-  float h = m.r*mix(.38,1.,aRnd.z)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*mix(.3,1.,smoothstep(-.42,-.12,turf(xz)+(ch-.5)*.22))*.95*keep*smoothstep(0.,.5,g.a); 
+  float thatch = step(aRnd.w, .36); float h = m.r*mix(mix(.42,1.05,aRnd.z), .16+.3*aRnd.z, thatch)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*mix(.3,1.,smoothstep(-.42,-.12,turf(xz)+(ch-.5)*.22))*.95*keep*smoothstep(0.,.5,g.a); 
   float w = uWide*mix(.55,1.5,aRnd.w*aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*step(.01,keep)*mix(1.,.8,m.b);
   float ang = aRnd.x*6.283; vec2 lean = normalize(vec2(cos(ang),sin(ang))*.7 + vec2(cos(ca),sin(ca)));
   vec2 wind = windAt(vec3(xz.x,0.,xz.y)); float gust = length(wind);
   // Wind, habit and footsteps add up to one lean, then the blade bends once, as an arc of constant length.
   vec4 tr = trampleAt(xz); vec2 bow = lean*mix(.3,1.05,aRnd.w)*(1.-.7*tr.z) + wind*2.1*(1.-.8*tr.z) + tr.xy*2.7;
-  h *= 1.-.45*smoothstep(.1,.6,tr.z)-.35*tr.w; if (dist < 16.) { float cap = headroom(vec3(xz.x,y,xz.y)); w *= mix(.5,1.,smoothstep(0.,.4,cap/max(h,.01))); h = min(h, cap); } vec3 arc = arcBend(bow, t*h, h);
+  h *= 1.-.45*smoothstep(.1,.6,tr.z)-.35*tr.w; if (dist < 16.) { float cap = headroom(vec3(xz.x,y,xz.y)); w *= mix(.32,1.,smoothstep(0.,.7,cap/max(h,.01))); h = min(h, cap); } vec3 arc = arcBend(bow, t*h, h);
   vec3 view = normalize(vec3(uEye.x-xz.x,0.,uEye.z-xz.y)+1e-4); vec2 face = normalize(mix(vec2(-lean.y,lean.x), vec2(view.z,-view.x)*sign(dot(vec2(-lean.y,lean.x),vec2(view.z,-view.x))+1e-4), .55));
   vec3 p = vec3(xz.x,y-.02,xz.y); p += arc; p.xz += face*side*w*.5;
   // Rounded normals, tipped back toward the ground's so the field shades as one soft surface.
@@ -69,9 +69,10 @@ vec3 gN; vec3 bladePos(){
   float far = smoothstep(18.,95.,dist); vec3 gc = g.rgb;
   float dry = m.g*mix(.6,1.2,aRnd.z)*(.35+.65*smoothstep(.35,.7,m.r));
   vec3 tip = mix(gc*vec3(1.6,1.42,1.2), vec3(.56,.52,.22), .24*(1.-m.a)); tip = mix(tip, vec3(.62,.5,.23), dry*.42); tip *= mix(vec3(.74,.93,1.12), vec3(1.2,1.06,.8), ch)*mix(.82,1.15,aRnd.w);
-  vec3 root = gc*mix(vec3(.2,.32,.36), vec3(.72,.8,.78), max(far,m.b*.6));
+  vec3 root = gc*mix(mix(vec3(.36,.47,.46), vec3(.62,.68,.55), thatch), vec3(.72,.8,.78), max(far,m.b*.6));
   vG = mix(root, mix(tip, gc*1.12, far*.75), pow(t, mix(1.55,.7,far)));
   // Beyond the reach of real flowers a few blades carry their colours, so far banks still show drifts.
+  vG = mix(vG, mix(vec3(.2,.15,.07), vec3(.5,.42,.2), t), step(.93,fract(aRnd.w*17.3+aRnd.x*5.1))*.7*(1.-far));   // last year's blades
   // Drifts of different grasses: blue-green fescue, lime meadow grass, ripe gold. Ragged edges, because each tuft chooses.
   float sw = drift(xz) + (ch-.5)*.3; vec3 hue = mix(vec3(.62,.96,1.3), vec3(1.), smoothstep(-.6,-.2,sw)); hue = mix(hue, vec3(1.2,1.12,.72), smoothstep(.1,.38,sw)); hue = mix(hue, vec3(1.5,1.14,.66), smoothstep(.55,.8,sw));
   vG *= mix(vec3(1.), hue, (.45+.55*t)*(1.-.75*m.a)*mix(1.,.8,far));
@@ -86,7 +87,7 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
   const meadow = meadowMap(), S2 = Math.SQRT2
   const clear = new THREE.DataTexture(clearMask, 1024, 1024, THREE.RedFormat); clear.needsUpdate = true; let seen = clearVersion()
   const levels = [
-    { tile: 2, per: 250, seg: 3, wide: 0.0148, r: [-2, -1, 6.6, 9.2] }, { tile: 4, per: 66, seg: 2, wide: 0.037, r: [5.8, 8.4, 21, 28] },
+    { tile: 2, per: 250, seg: 3, wide: 0.0148, r: [-2, -1, 5.9, 8.3] }, { tile: 4, per: 66, seg: 2, wide: 0.037, r: [5.2, 7.6, 21, 27] },
     { tile: 10, per: 13, seg: 1, wide: 0.14, r: [19, 27, 62, 80] }, { tile: 24, per: 2, seg: 1, wide: 0.42, r: [56, 76, 150, 190] },
   ]
   for (const [li, L] of levels.entries()) {
@@ -97,7 +98,7 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', 'vec3 bp = bladePos(); vec3 objectNormal = gN;').replace('#include <begin_vertex>', 'vec3 transformed = bp;')
         .replace('#include <shadowmap_vertex>', '#if defined( USE_SHADOWMAP )\nworldPosition.xyz += uSunDir*.12;\n#endif\n#include <shadowmap_vertex>')
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vG; varying vec4 vB; varying vec3 vGn; uniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = .3, gRamp = .3; vec3 gGlow = vec3(.95,.95,.5);\n${IGN}`)
-        .replace('#include <map_fragment>', 'vec3 gg = mix(vec3(dot(vG,vec3(.3,.59,.11))), vG, .95); diffuseColor.rgb = gg*(1.+(.3*smoothstep(.75,1.,abs(vB.w))-.22*smoothstep(.3,0.,abs(vB.w)))*smoothstep(.4,.95,vB.z)); gAo = mix(.34,1.,vB.y); gFill = 1.1; gThin = vB.x*vB.z*.45;')
+        .replace('#include <map_fragment>', 'vec3 gg = mix(vec3(dot(vG,vec3(.3,.59,.11))), vG, .95); diffuseColor.rgb = gg*(1.+(.3*smoothstep(.75,1.,abs(vB.w))-.22*smoothstep(.3,0.,abs(vB.w)))*smoothstep(.4,.95,vB.z)); gAo = mix(.5,1.,vB.y); gFill = 1.1; gThin = vB.x*vB.z*.45;')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_lambert_pars_fragment>', LIGHT_GLSL)
     }
     mat.customProgramCacheKey = () => 'flora-grass'
