@@ -68,7 +68,7 @@ function growPine(s: Spec, r: () => number, seed: number): Node[] {
 }
 interface Card { p: V; n: V; c: V; ao: number; s: number; roll: number; strand?: number; rank: number }
 export interface TreeGeo { lods: THREE.BufferGeometry[]; shadow: THREE.BufferGeometry; tris: number[] }
-export function buildTree(kind: Kind, variant: number): TreeGeo {
+export function buildTree(kind: Kind, variant: number, fine = true): TreeGeo {
   const s = SPEC[kind], seed = KINDS.indexOf(kind) * 31 + variant * 7 + 3, r = rng(seed * 977), nodes = kind === 'pine' ? growPine(s, r, seed) : grow(s, r, seed)
   const y0 = s.h * s.clear, cy = y0 + (s.h - y0) * 0.42, sway = (y: number) => (Math.max(0, y) / s.h) ** 1.7 * s.h * 0.075
   const cards: Card[] = [], light = (p: V, q: number) => { const ph = Math.min(1, Math.max(0, (p[1] - y0) / (s.h - y0))); return Math.min(1, Math.max(0, 0.26 + ph * 0.38 + q * 0.48)) }
@@ -121,7 +121,7 @@ export function buildTree(kind: Kind, variant: number): TreeGeo {
   const fuzz = (b: Builder, n: number, ivy: boolean) => { for (let k = 0; k < n; k++) { const y = ivy ? r() * s.h * 0.42 : Math.pow(r(), 1.7) * s.h * 0.2, a = ivy ? variant * 2 + y * 0.7 + (r() - 0.5) * 1.5 : r() * 6.283, seg = nodes[Math.min(nodes.length - 1, Math.max(1, Math.round(y / (s.h * 0.035 + 0.06)) + 1))], rad = s.trunk * (1 + Math.exp(-y / (s.trunk * 1.25)) * 0.72) * 0.99, d: V = [Math.cos(a), 0.25, Math.sin(a)], z = ivy ? 0.34 + r() * 0.3 : 0.2 + r() * 0.24
     b.card([seg.p[0] + d[0] * rad, y, seg.p[2] + d[2] * rad], z, z * (ivy ? 1 : 0.7), ivy ? r() * 6.28 : (r() - 0.5), { n: norm(d), c: ivy ? mix3(hex('#2f6a3c'), hex('#86b04c'), r() * r()) : mix3(hex('#4f7a2a'), hex('#a9b848'), r()), ao: 0.75, layer: ivy ? L.ivy : L.puff, mode: MODE.leaf, sway: sway(y), flutter: 0.004 }) } }
   const A = new Builder(), B = new Builder(), C = new Builder(), D = new Builder()
-  wood(A, 0.06, q => q > 0.5 ? 15 : q > 0.2 ? 11 : q > 0.09 ? 6 : 3, 1, true); leaves(A, 1, 1, s.layer); fuzz(A, Math.round(s.moss * 90), false); if ((kind === 'oak' || kind === 'beech' || kind === 'elder') && variant === 1) fuzz(A, 110, true)
+  if (fine) { wood(A, 0.06, q => q > 0.5 ? 15 : q > 0.2 ? 11 : q > 0.09 ? 6 : 3, 1, true); leaves(A, 1, 1, s.layer); fuzz(A, Math.round(s.moss * 90), false); if ((kind === 'oak' || kind === 'beech' || kind === 'elder') && variant === 1) fuzz(A, 110, true) }
   wood(B, 0.085, q => q > 0.3 ? 8 : q > 0.15 ? 5 : 3, 3, false); leaves(B, kind === 'elder' || kind === 'pine' ? 0.34 : 0.27, kind === 'elder' || kind === 'pine' ? 1.42 : 1.72, s.layer)
   wood(C, s.trunk * 0.5, () => 4, 6, false); if (kind === 'pine') skirts(C); else leaves(C, 0.5, kind === 'elder' ? 1.5 : 1.78, s.far, 104)
   wood(D, 0.14, () => 4, 4, false); leaves(D, 0.2, 1.25, s.layer, 64)

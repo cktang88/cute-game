@@ -24,7 +24,7 @@ const MOTE_V = /* glsl */`
 attribute vec4 iA; attribute vec4 iB; uniform vec3 uEye; uniform vec3 uSunDir; uniform float uNight; uniform sampler2D uWood; uniform highp sampler2D uLow; varying vec2 vQ; varying vec4 vC;
 ${WIND_GLSL}
 void main(){ vec3 box = vec3(34.,1.,34.); vec2 d = normalize(uWind); vec3 p = iA.xyz*box; p.xz += d*uTime*.35; vec2 c = uEye.xz; p.xz = mod(p.xz-c+17.,34.)-17.+c; vec4 wd = texture2D(uWood, p.xz/512.+.5); float g = texture2D(uLow, p.xz/512.+.5).r*96.-8.;
-  float fly = step(iB.x,.3), ph = iB.y*40.; p.y = max(g,-.05) + mix(.4+iA.y*5.5, .3+iA.y*1.9, fly) + sin(uTime*.6+ph)*.35;
+  float fly = step(iB.x,.42), ph = iB.y*40.; p.y = max(g,-.05) + mix(.4+iA.y*5.5, .3+iA.y*1.9, fly) + sin(uTime*.6+ph)*.35;
   p += vec3(sin(uTime*.5+ph),0.,cos(uTime*.43+ph*1.7))*mix(.35,1.1,fly);
   vec3 v = normalize(p-uEye); float dist = distance(p,uEye), sun = pow(max(dot(v,uSunDir),0.),3.);
   float seed = (1.-fly)*(.22+1.5*sun)*(1.-uNight)*mix(.75,1.,wd.r), blink = pow(.5+.5*sin(uTime*(1.1+iB.z)+ph),3.), glow = fly*uNight*blink*(.12+smoothstep(.15,.6,wd.r));
@@ -52,6 +52,6 @@ export function createParticles(ctx: Ctx, scene: THREE.Scene) {
   const N = 256, d = new Uint8Array(N * N * 4), lo = new Uint8Array(N * N), F = fields(), H = 256
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + 0.5) * 2 - H, z = (j + 0.5) * 2 - H, ho = poi('mushrooms'); d[(j * N + i) * 4] = 255 * clamp(F.forest(x, z) + (Math.hypot(x - ho.x, z - ho.z) < 34 ? 0.8 : 0) + (noise(x * 0.05, z * 0.05) > 0.7 ? 0.25 : 0), 0, 1); lo[j * N + i] = 255 * clamp((heightAt(x, z) + 8) / 96, 0, 1) }
   const wood = new THREE.DataTexture(d, N, N); wood.minFilter = wood.magFilter = THREE.LinearFilter; wood.needsUpdate = true; const low = new THREE.DataTexture(lo, N, N, THREE.RedFormat); low.minFilter = low.magFilter = THREE.LinearFilter; low.needsUpdate = true
-  const n = Math.round(420 * k), q = quad(), a1 = new Float32Array(n * 4).map(() => r()), b1 = new Float32Array(n * 4).map(() => r()); q.setAttribute('iA', new THREE.InstancedBufferAttribute(a1, 4)); q.setAttribute('iB', new THREE.InstancedBufferAttribute(b1, 4))
+  const n = Math.round(620 * k), q = quad(), a1 = new Float32Array(n * 4).map(() => r()), b1 = new Float32Array(n * 4).map(() => r()); q.setAttribute('iA', new THREE.InstancedBufferAttribute(a1, 4)); q.setAttribute('iB', new THREE.InstancedBufferAttribute(b1, 4))
   const mm = new THREE.Mesh(q, new THREE.ShaderMaterial({ uniforms: { ...base, uWood: { value: wood }, uLow: { value: low } }, vertexShader: MOTE_V, fragmentShader: MOTE_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); mm.frustumCulled = false; mm.renderOrder = 5; mm.name = 'flora:motes'; mm.userData.noReflect = true; scene.add(mm)
 }

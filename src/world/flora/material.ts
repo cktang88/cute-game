@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { uniforms, WIND_GLSL } from '../../core/uniforms.ts'
+import { TRAMPLE_GLSL, trampleUniforms } from '../trample.ts'
 /** Shared by all flora: the main camera position (also valid in shadow passes) and the painted layers. */
 export const shared = { uEye: { value: new THREE.Vector3() }, uLayers: { value: null as THREE.Texture | null } }
 
@@ -12,9 +13,9 @@ export const IGN = 'float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2
 
 const VERT = /* glsl */`
 attribute vec4 iPos; attribute vec4 iRot; attribute vec4 aCol; attribute vec2 aUv; attribute vec3 aCorner; attribute vec4 aData;
-uniform vec3 uEye; uniform vec4 uPlayer; uniform vec4 uLod; uniform float uBend; uniform vec3 uSunDir;
+uniform vec3 uEye; uniform vec4 uLod; uniform float uBend; uniform vec3 uSunDir;
 varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp;
-${WIND_GLSL}
+${WIND_GLSL}${TRAMPLE_GLSL}
 vec3 unpackTint(float f){ return vec3(floor(f/65536.), mod(floor(f/256.),256.), mod(f,256.))/127.5; }
 vec3 rotY(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, c*p.z-s*p.x); }
 vec3 plantPos(){
@@ -34,12 +35,12 @@ vec3 plantPos(){
   float ph = dot(position, vec3(3.1,2.3,4.7)) + iRot.w*30.;
   float gust = .35 + 1.6*length(g);
   w += vec3(sin(uTime*2.1+ph), cos(uTime*2.6+ph*1.3)*.6, sin(uTime*1.7+ph*.7))*aData.y*gust*s;
-  if (uBend > 0.) { vec2 d = w.xz-uPlayer.xz; float l = length(d)+.001, R = uPlayer.w+.35;
-    float k = (1.-smoothstep(.15,R,l))*smoothstep(1.6,0.,abs(iPos.y-uPlayer.y))*smoothstep(0.,.5,lp.y)*uBend; w.xz += d/l*k*(R-l)*.9*min(1.,lp.y*1.4); w.y -= k*lp.y*.25; }
+  // Whoever walked here pushed it over; it leans as an arc and keeps its length.
+  if (uBend > 0. && lp.y > 0.) { vec4 tr = trampleAt(iPos.xz); vec2 a = tr.xy*uBend*1.25; if (dot(a,a) > 1e-4) { vec3 o = arcBend(a, lp.y, max(s*.9,.35)); w += vec3(o.x, o.y-lp.y, o.z); } }
   if (aCorner.z > .5) {
     vec3 R = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), U = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
     if (aCorner.z > 1.5) { U = vec3(0.,1.,0.); R = normalize(vec3(R.x,0.,R.z)+vec3(1e-4,0.,0.)); }
-    grow *= smoothstep(.45, 1.5, distance(uEye, w));
+    grow *= smoothstep(.7, 3., distance(uEye, w));
     float tw = aCorner.z > 1.5 ? 0. : sin(uTime*1.3+ph)*.05*gust, c = cos(tw), n = sin(tw); vec2 q = mat2(c,n,-n,c)*aCorner.xy*s*grow;
     w += R*q.x + U*q.y;
   }
@@ -59,7 +60,7 @@ void lodDiscard(){ float n = ign(gl_FragCoord.xy); if (n >= vFade.y || n < vFade
 function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
   const own = { uLod: { value: new THREE.Vector4(...lod) }, uBend: { value: bend } }
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uSunColor: uniforms.uSunColor }, shared, own)
+    Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uSunColor: uniforms.uSunColor }, shared, own, trampleUniforms)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT)
       .replace('#include <begin_vertex>', `vec3 transformed = plantPos(); vWp = transformed; vUv2 = aUv; vInfo = vec3(aData.z, aData.w, iRot.w); vCol = vec4(aCol.rgb*unpackTint(iRot.y), aCol.a);`)
     if (depth) {
@@ -73,12 +74,13 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
         worldPosition.xyz += uSunDir*(aCorner.z > .5 ? .15+iPos.w*6.*step(1.5,position.y) : .06);
         #endif
         #include <shadowmap_vertex>`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.);\n' + COMMON_FRAG + NOISE_GLSL)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.), gEmit = vec3(0.);\n' + COMMON_FRAG + NOISE_GLSL)
       .replace('#include <map_fragment>', /* glsl */`
         lodDiscard(); vec4 tx = layerTex(); float mode = vInfo.y; vec3 wn = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec3 alb = tx.rgb*vCol.rgb; gAo = vCol.a; vec3 bump = vec3(0.);
         if (mode < .5 || mode > 2.5) { if (tx.a < .5) discard; if (distance(vWp, cameraPosition) < .4) discard; }
         if (mode < .5) { alb = mix(vec3(dot(alb,vec3(.3,.59,.11))), alb, .89)*vec3(1.,1.01,1.04); gThin = 1.; gWrap = .2; gRamp = 1.; gGlow = vec3(1.1,1.05,.5); }
         else if (mode > 2.5 && mode < 3.5) { if (vInfo.x < .5) alb *= .84+.3*fnoise(vWp*vec3(70.,24.,70.)); gThin = .9; gWrap = .55; gAo = mix(1.,gAo,.7); gGlow = vec3(1.1,.95,.95); }
+        else if (mode > 4.5) { gThin = .8; gWrap = .5; gEmit = alb*uNight*alb*mix(.35,1.,gAo)*1.7; }
         else if (mode < 2.5) {
           float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = tx.g;
           float mossy; vec3 mt = mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;
@@ -93,6 +95,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
           bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.05:.06)/max(abs(det),1e-9); bump *= min(1., 1.3/max(length(bump),1e-4));
           gThin = max(mossy*.25, .16); gWrap = mossy*.3; }
         diffuseColor.rgb = alb;`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEmit;')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal + bump); vec3 nonPerturbedNormal = normal;')
       .replace('#include <lights_lambert_pars_fragment>', LIGHT_GLSL)
   }
