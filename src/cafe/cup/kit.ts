@@ -8,20 +8,22 @@ float n1(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1
 float f1(vec2 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*n1(p); p=mat2(1.6,1.2,-1.2,1.6)*p+3.7; a*=.5; } return s; }`
 
 /** A kitchen in the morning, as the porcelain and steel see it: one tall window, warm plaster, a dark counter. */
-export function room(r: THREE.WebGLRenderer) {
+export function room(r: THREE.WebGLRenderer, hard = false) {
   const s = new THREE.Scene(), add = (w: number, h: number, c: string, k: number, p: THREE.Vector3) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.copy(p); m.lookAt(0, 0, 0); s.add(m) }
   s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 d; void main(){ float y=normalize(d).y; vec3 c=mix(vec3(.30,.25,.20),vec3(.62,.56,.48),smoothstep(-.1,.9,y)); c=mix(c,mix(vec3(.34,.21,.13),vec3(.13,.075,.045),smoothstep(-.15,-.95,y))*(.8+.35*sin(atan(d.x,d.z)*3.+1.)),smoothstep(.02,-.10,y)); gl_FragColor=vec4(c,1.); }' })))
   for (const x of [-1, 1]) for (const y of [0, 1]) add(2.5, 2.7, '#e8f1ff', 16, V(-7 + x * 1.35, 5 + y * 2.9, -6.5 - x * 1.4)); add(6, 5, '#ffe6c8', 2.2, V(7, 4, 5)); add(5, 4, '#fff1dd', 1.8, V(-5, 3, 8)); add(10, 0.7, '#3b2618', 0.5, V(0, 2.2, -11))
-  const p = new THREE.PMREMGenerator(r), t = p.fromScene(s, 0.012).texture; p.dispose(); return t
+  // what steel wants to see: near-black beside near-white, all the way round
+  if (hard) for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + 0.3, d = i % 2 ? 9 : 10; add(1.1 + (i * 7 % 4) * 0.7, i % 2 ? 9 : 7, i % 2 ? '#0c0806' : i % 4 ? '#fff2e0' : '#cfdcea', i % 2 ? 1 : 1.5, V(Math.cos(a) * d, i % 3 - 0.5, Math.sin(a) * d)) }
+  const p = new THREE.PMREMGenerator(r), t = p.fromScene(s, hard ? 0.004 : 0.012).texture; p.dispose(); return t
 }
 /** A furred arm and paw: shells of cut strands over a smooth form, in the player's own coat. Points along -z from the wrist. */
 export class Paw {
   group = new THREE.Group(); private u = { uFur: { value: new THREE.Color('#b5602f') }, uTip: { value: new THREE.Color('#e9b98c') } }
-  constructor(right: boolean) {
+  constructor(right: boolean, grip = false) {
     const sd = (x: number, y: number, z: number) => {
       const el = (cx: number, cy: number, cz: number, a: number, b: number, c: number) => { const q = Math.hypot((x - cx) / a, (y - cy) / b, (z - cz) / c); return (q - 1) * Math.min(a, b, c) }
       const arm = () => { const t = Math.min(1, Math.max(0, (z - 0.05) / 2.2)), r = 0.3 + 0.12 * t; return Math.hypot(x - (right ? 0.28 : -0.28) * t * t, y - t * 0.06, Math.min(0, z - 0.05)) - r }
-      let d = arm(); const o = right ? -1 : 1; for (const e of [el(0, 0.02, -0.08, 0.41, 0.3, 0.42), el(-0.27, 0.03, -0.44, 0.15, 0.17, 0.2), el(-0.3, -0.13, -0.60, 0.135, 0.17, 0.15), el(0, 0.06, -0.52, 0.16, 0.18, 0.21), el(0, -0.11, -0.70, 0.145, 0.18, 0.155), el(0.27, 0.03, -0.44, 0.15, 0.17, 0.2), el(0.3, -0.13, -0.60, 0.135, 0.17, 0.15), el(o * 0.42, -0.06, -0.16, 0.14, 0.14, 0.24)]) { const h = Math.max(0.05 - Math.abs(d - e), 0) / 0.05; d = Math.min(d, e) - h * h * 0.0125 } return d }
+      let d = arm(); const o = right ? -1 : 1; for (const e of grip ? [el(0, 0.02, -0.08, 0.41, 0.3, 0.42), ...[-0.29, 0, 0.29].flatMap((c, i) => [el(c, 0.06, -0.42, 0.155, 0.18, 0.2), el(c * 1.04, -0.08 - (i === 1 ? 0 : 0.02), -0.60 - (i === 1 ? 0.05 : 0), 0.15, 0.2, 0.15), el(c * 1.02, -0.28, -0.50, 0.14, 0.15, 0.15)]), el(o * 0.40, -0.16, -0.30, 0.13, 0.14, 0.2)] : [el(0, 0.02, -0.08, 0.41, 0.3, 0.42), el(-0.27, 0.03, -0.44, 0.15, 0.17, 0.2), el(-0.3, -0.13, -0.60, 0.135, 0.17, 0.15), el(0, 0.06, -0.52, 0.16, 0.18, 0.21), el(0, -0.11, -0.70, 0.145, 0.18, 0.155), el(0.27, 0.03, -0.44, 0.15, 0.17, 0.2), el(0.3, -0.13, -0.60, 0.135, 0.17, 0.15), el(o * 0.42, -0.06, -0.16, 0.14, 0.14, 0.24)]) { const h = Math.max(0.05 - Math.abs(d - e), 0) / 0.05; d = Math.min(d, e) - h * h * 0.0125 } return d }
     // rings along a line that stays inside the form, each point marched outwards to its skin; closed at the paw, open at the elbow (out of the picture)
     const N = 84, M = 72, sp = new THREE.BufferGeometry(), P = new Float32Array((N + 1) * (M + 1) * 3), ix: number[] = []
     for (let i = 0; i <= N; i++) { const k = i / N, a = Math.min(1, k * 1.5) * Math.PI / 2, tip = k * 1.5 < 1, z0 = tip ? -0.12 : 4.6 * (k - 1 / 1.5) / (1 - 1 / 1.5) - 0.12, u = Math.max(0, (z0 - 0.05) / 2.2), cx = (right ? 0.28 : -0.28) * u * u; for (let j = 0; j <= M; j++) { const q = j / M * TAU, s = tip ? Math.sin(a) : 1, d = V(Math.cos(q) * s, Math.sin(q) * s, tip ? -Math.cos(a) : 0); let t = 0.02; for (let n = 0; n < 60; n++) t += Math.max(0.002, -sd(cx + d.x * t, u * 0.06 + d.y * t, z0 + d.z * t) * 0.6) * (sd(cx + d.x * t, u * 0.06 + d.y * t, z0 + d.z * t) < 0 ? 1 : 0); P.set([cx + d.x * t, u * 0.06 + d.y * t, z0 + d.z * t], (i * (M + 1) + j) * 3); if (i < N && j < M) { const v = i * (M + 1) + j; ix.push(v, v + 1, v + M + 1, v + 1, v + M + 2, v + M + 1) } } }
@@ -57,3 +59,15 @@ export function indoors(s: THREE.Scene) {
   const seen = new Set<THREE.Material>(); s.traverse(o => { const m = (o as THREE.Mesh).material; for (const q of Array.isArray(m) ? m : m ? [m] : []) seen.add(q) })
   for (const m of seen) { if ((m as THREE.ShaderMaterial).isShaderMaterial) continue; const f = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.uniforms.uAtmos = calm }; m.customProgramCacheKey = () => 'indoors|' + key }
 }
+/** A steel milk jug standing on its base: 1.88 tall, spout towards -z, handle towards +z. The lip is one clean fold that begins half way up the body. */
+export function jugMeshes(steel: THREE.Material) {
+  const prof = [[0.0001, 0], [0.74, 0], [0.8, 0.04], [0.83, 0.12], [0.82, 0.5], [0.76, 0.95], [0.66, 1.4], [0.62, 1.7], [0.64, 1.86], [0.655, 1.875], [0.645, 1.88], [0.615, 1.86], [0.59, 1.7], [0.63, 1.4], [0.73, 0.95], [0.79, 0.5], [0.79, 0.1], [0.0001, 0.06]].map(a => new THREE.Vector2(a[0], a[1])), g = new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(110).map(v => new THREE.Vector2(Math.max(0.0001, v.x), v.y)), 160, Math.PI / 2), q = g.attributes.position
+  for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), rr = Math.hypot(x, z); if (rr < 0.01) continue; const a = Math.atan2(x, -z), k = S(y, 0.8, 1.88), n = 0.62 - 0.36 * k, b = 1 / (1 + (a / n) ** 2) ** 2, f = 1 + k * k * b * 0.55 - k * 0.035 * Math.exp(-(((Math.abs(a) - 1) / 0.4) ** 2)); q.setXYZ(i, x * f * (1 - 0.12 * k * b), y + k * k * k * b * 0.12, z * f) }
+  g.computeVertexNormals(); { const n = g.attributes.normal, R = 110 + 1; for (let j = 0; j < R; j++) { const a = j, b = 160 * R + j; if (b >= n.count) break; const v = V(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, v.x, v.y, v.z); n.setXYZ(b, v.x, v.y, v.z) } }
+  const shell = new THREE.Mesh(g, steel), c = new THREE.CatmullRomCurve3([V(0, 1.56, 0.60), V(0, 1.60, 0.78), V(0, 1.57, 1.02), V(0, 1.40, 1.20), V(0, 1.05, 1.24), V(0, 0.72, 1.12), V(0, 0.52, 0.94), V(0, 0.46, 0.78)]), h = new THREE.TubeGeometry(c, 72, 0.05, 28), p = h.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * 2.1); h.computeVertexNormals(); const out: THREE.Mesh[] = [shell, new THREE.Mesh(h, steel)]
+  // where the strap is brazed to the body
+  for (const [y, z, t] of [[1.55, 0.635, 0.1], [0.46, 0.822, -0.02]]) { const o = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), steel); o.scale.set(0.17, 0.15, 0.035); o.position.set(0, y, z); o.rotation.x = t; out.push(o) }
+  for (const o of out) o.castShadow = o.receiveShadow = true; return out
+}
+/** Steel as it is: a clear mirror with a little breath on it. */
+export const steelMaterial = (env: THREE.Texture) => new THREE.MeshPhysicalMaterial({ color: '#dcdad6', metalness: 1, roughness: 0.12, envMap: env, envMapIntensity: 1, side: THREE.DoubleSide })
