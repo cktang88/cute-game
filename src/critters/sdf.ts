@@ -63,6 +63,12 @@ export class Field {
   }
   /** From inside, out to the last surface in direction d. */
   out(o: P3, d: P3, max = 0.9) { return this.ray([o[0] + d[0] * max, o[1] + d[1] * max, o[2] + d[2] * max], [-d[0], -d[1], -d[2]], max * 1.2) }
+  /** From inside, the first way out in direction d. */
+  exit(o: P3, d: P3, max = 0.6): [number, number, number] {
+    let a = 0, b = 0.01; while (b < max && this.at(o[0] + d[0] * b, o[1] + d[1] * b, o[2] + d[2] * b) < 0) { a = b; b += 0.012 }
+    for (let i = 0; i < 7; i++) { const m = (a + b) / 2; if (this.at(o[0] + d[0] * m, o[1] + d[1] * m, o[2] + d[2] * m) < 0) a = m; else b = m }
+    return [o[0] + d[0] * a, o[1] + d[1] * a, o[2] + d[2] * a]
+  }
   mesh(cell: number) {
     const lo = [9, 9, 9], hi = [-9, -9, -9]
     for (const c of this.parts) if (!c.p.cut) [c.cx, c.cy, c.cz].forEach((v, i) => { lo[i] = Math.min(lo[i], v - c.R - cell * 2); hi[i] = Math.max(hi[i], v + c.R + cell * 2) })

@@ -7,6 +7,7 @@ import { B, BONES, speciesDef, type Def, type Mask } from './species.ts'
 const INNER: Record<Species, [number, number, number]> = { redpanda: [0.85, 0, 0.1], fox: [0.9, 0, 0], bunny: [0, 0.85, 0], otter: [0, 0.6, 0.2], hedgehog: [0.3, 0.7, 0], badger: [0, 0.8, 0], mouse: [0.1, 0.9, 0], squirrel: [0.5, 0.2, 0.1], frog: [0, 0, 0], owl: [0, 0, 0], deer: [0.85, 0, 0.08], cat: [0.6, 0.1, 0.1] }
 export interface Body {
   def: Def; field: Field
+  /** trunk only, for fitting clothes */ torso: Field
   near: THREE.BufferGeometry; far: THREE.BufferGeometry
   /** near mesh wrapped for instanced shells */ furNear: THREE.InstancedBufferGeometry; furFar: THREE.InstancedBufferGeometry
   mask: THREE.DataTexture
@@ -74,19 +75,20 @@ export function getBody(sp: Species): Body {
     return { p: new THREE.Vector3(...h.p).addScaledVector(n, -(e.sink ?? 0.016)), n, r: e.r }
   })
   const nh = f.ray([0, d.nose.y, 0.8], [0, 0, -1])!
-  const b: Body = { def: d, field: f, near, far, furNear: wrapFur(near), furFar: wrapFur(far), mask, eyes, nose: nh.p }
+  const b: Body = { def: d, field: f, torso: new Field(d.parts.filter(p => p.tag === 'hips' || p.tag === 'chest')), near, far, furNear: wrapFur(near), furFar: wrapFur(far), mask, eyes, nose: nh.p }
   cache.set(d.id, b); return b
 }
 
 /** Collects little rigid and skinned pieces (nose, claws, quills, clothes) into one mesh. */
 export class Pieces {
-  pos: number[] = []; nor: number[] = []; col: number[] = []; si: number[] = []; sw: number[] = []; mat: number[] = []; idx: number[] = []
-  /** mat: [roughness, weave] where weave 0 plain, 1 knit, 2 woven, 3 straw, 4 metal */
-  add(g: THREE.BufferGeometry, color: THREE.ColorRepresentation | ((x: number, y: number, z: number, i: number) => THREE.Color), bone: number | ((x: number, y: number, z: number) => { bones: number[]; weights: number[] }), rough = 0.6, weave = 0) {
+  pos: number[] = []; nor: number[] = []; col: number[] = []; si: number[] = []; sw: number[] = []; mat: number[] = []; uv: number[] = []; idx: number[] = []
+  /** weave: 0 plain, 1 knit, 2 tweed, 3 straw, 4 metal, 5 gem, 6 leather. uv is in stitches once scaled. */
+  add(g: THREE.BufferGeometry, color: THREE.ColorRepresentation | ((x: number, y: number, z: number, i: number) => THREE.Color), bone: number | ((x: number, y: number, z: number) => { bones: number[]; weights: number[] }), rough = 0.6, weave = 0, uvs = 1) {
+    const tx = g.attributes.uv
     const p = g.attributes.position, n = g.attributes.normal, o = this.pos.length / 3, c0 = typeof color === 'function' ? null : new THREE.Color(color)
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i); this.pos.push(x, y, z); this.nor.push(n.getX(i), n.getY(i), n.getZ(i))
-      const c = c0 ?? (color as Function)(x, y, z, i); this.col.push(c.r, c.g, c.b); this.mat.push(rough, weave)
+      const c = c0 ?? (color as Function)(x, y, z, i); this.col.push(c.r, c.g, c.b); this.mat.push(rough, weave); this.uv.push(tx ? tx.getX(i) * uvs : 0, tx ? tx.getY(i) * uvs : 0)
       if (typeof bone === 'number') { this.si.push(bone, 0, 0, 0); this.sw.push(1, 0, 0, 0) } else { const b = bone(x, y, z); this.si.push(...b.bones); this.sw.push(...b.weights) }
     }
     const ix = g.index; if (ix) for (let i = 0; i < ix.count; i++) this.idx.push(ix.getX(i) + o); else for (let i = 0; i < p.count; i++) this.idx.push(i + o)
@@ -94,7 +96,7 @@ export class Pieces {
   }
   build() {
     const g = new THREE.BufferGeometry(), a = (n: string, v: number[], s: number) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, s))
-    a('position', this.pos, 3); a('normal', this.nor, 3); a('color', this.col, 3); a('aMat', this.mat, 2); a('skinWeight', this.sw, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); g.setIndex(this.idx); return g
+    a('position', this.pos, 3); a('normal', this.nor, 3); a('color', this.col, 3); a('aMat', this.mat, 2); while (this.uv.length < this.mat.length) this.uv.push(0); a('uv', this.uv, 2); a('skinWeight', this.sw, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); g.setIndex(this.idx); return g
   }
 }
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
@@ -126,10 +128,10 @@ export function trimmings(b: Body, l: CritterLook, P: Pieces) {
       for (const [bone, x, y, z, k] of [[F, s * 0.11, 0.028, 0.075, 1], [H, s * (hr[0] + 0.022), hr[1] - 0.05, hr[2] + 0.012, 0.86]] as const) for (const q of [1, -1]) P.add(at(ball(0.036 * k, 0.62, 0.8, 1.05, 10), x + q * 0.019 * k, y, z), padC, bone, 0.35)
     } else if (d.skin !== 'feather') {
       P.add(at(ball(0.03, 1.1, 0.35, 1, 10), s * 0.11, 0.004, 0.04), padC, F, 0.5)
-      for (const t of [-1, 0, 1]) P.add(at(ball(0.0125, 1, 0.5, 1.1, 8), s * 0.11 + t * 0.032, 0.004, 0.112 - Math.abs(t) * 0.01), padC, F, 0.5)
+      for (const t of [-1, 0, 1]) P.add(at(ball(0.0115, 1, 0.4, 1, 8), s * 0.11 + t * 0.03, 0.004, 0.1 - Math.abs(t) * 0.01), padC, F, 0.5)
       const cx = s * (hr[0] + 0.012), cy = hr[1] - 0.02, cz = hr[2] + 0.052
-      P.add(at(ball(0.025, 1.1, 0.9, 0.5, 10), cx, cy, cz + 0.006), padC, H, 0.5)
-      for (const t of [-1, 0, 1]) P.add(at(ball(0.0115, 1, 1, 0.6, 8), cx + s * 0.018 + t * 0.021, cy - 0.031 + Math.abs(t) * 0.006 + t * s * 0.013, cz - 0.006), padC, H, 0.5)
+      P.add(at(ball(0.022, 1.1, 0.9, 0.45, 10), cx, cy, cz + 0.013), padC, H, 0.5)
+      for (const t of [-1, 0, 1]) P.add(at(ball(0.0115, 1, 1, 0.6, 8), cx + s * 0.013 + t * 0.018, cy - 0.027 + Math.abs(t) * 0.006 + t * s * 0.011, cz + 0.001), padC, H, 0.5)
     } else for (const t of [-1, 0, 1]) P.add(tube([V(s * 0.11 + t * 0.012, 0.03, 0.05), V(s * 0.11 + t * 0.03, 0.026, 0.1), V(s * 0.11 + t * 0.036, 0.004, 0.13)], q => 0.015 * (1 - q * 0.75), 8, 6), padC, F, 0.5)
   }
   if (d.whiskers) for (const s of [1, -1]) for (let i = 0; i < 4; i++) {
@@ -165,7 +167,7 @@ function cover(b: Body, P: Pieces, base: THREE.Color, belly: THREE.Color, accent
       for (let k = 0; k < 4; k++) for (let a = 0; a < 3; a++) {
         const t = [0, 0.45, 0.8, 1][k], w = R * [0.9, 1, 0.7, 0.05][k], th = a * 2.094; q.copy(S).multiplyScalar(Math.cos(th)).addScaledVector(C, Math.sin(th)); P.nor.push(q.x * 0.6 + N.x * 0.6, q.y * 0.6 + N.y * 0.6, q.z * 0.6 + N.z * 0.6)
         P.pos.push(x + D.x * L * t + q.x * w, y + D.y * L * t + q.y * w, z + D.z * L * t + q.z * w); const c = k === 0 ? base.clone().multiplyScalar(0.4) : k === 1 ? base.clone().multiplyScalar(v) : k === 2 ? lerpC(base, belly, 0.8).multiplyScalar(v) : belly
-        P.col.push(c.r, c.g, c.b); P.mat.push(0.55, 0); sk()
+        P.col.push(c.r, c.g, c.b); P.mat.push(0.55, -1); sk()
       }
       for (let k = 0; k < 3; k++) for (let a = 0; a < 3; a++) { const u = o + k * 3 + a, w = o + k * 3 + (a + 1) % 3; P.idx.push(u, w, u + 3, w, w + 3, u + 3) }
     } else {
@@ -176,7 +178,7 @@ function cover(b: Body, P: Pieces, base: THREE.Color, belly: THREE.Color, accent
       const c0 = lerpC(lerpC(base, belly, m0), accent, a0).multiplyScalar(v), tip = m0 > 0.5 ? (r() < 0.45 ? lerpC(accent, belly, 0.25) : belly.clone()) : (r() < 0.22 ? lerpC(base, belly, 0.75) : lerpC(base, accent, 0.55))
       for (let k = 0; k < 4; k++) for (const s of [-1, 0, 1]) {
         const t = k / 3, lift = 0.004 + (wing ? 0.012 : 0.016) * Math.sin(t * 1.9) + (s === 0 ? 0.004 : 0), w = W * lob[k] * s; q.set(x, y, z).addScaledVector(C, L * (t - 0.25) + (s && k === 3 ? -L * 0.12 : 0)).addScaledVector(N, lift).addScaledVector(S, w)
-        P.pos.push(q.x, q.y, q.z); P.nor.push(N.x + S.x * s * 0.45 + C.x * 0.15, N.y + S.y * s * 0.45 + C.y * 0.15, N.z + S.z * s * 0.45 + C.z * 0.15); const c = k === 3 || (k === 2 && s) ? tip : s ? c0 : c0.clone().multiplyScalar(0.82); P.col.push(c.r, c.g, c.b); P.mat.push(0.75, 0); sk()
+        P.pos.push(q.x, q.y, q.z); P.nor.push(N.x + S.x * s * 0.45 + C.x * 0.15, N.y + S.y * s * 0.45 + C.y * 0.15, N.z + S.z * s * 0.45 + C.z * 0.15); const c = k === 3 || (k === 2 && s) ? tip : s ? c0 : c0.clone().multiplyScalar(0.82); P.col.push(c.r, c.g, c.b); P.mat.push(0.75, -1); sk()
       }
       for (let k = 0; k < 3; k++) for (let a = 0; a < 2; a++) { const u = o + k * 3 + a; P.idx.push(u, u + 1, u + 3, u + 1, u + 4, u + 3) }
     }

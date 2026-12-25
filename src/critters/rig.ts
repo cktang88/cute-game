@@ -43,9 +43,10 @@ const sm = (a: number, b: number, v: number) => { const t = cl((v - a) / (b - a)
 const T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), T3 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), HNL = new THREE.Vector3(), HNR = new THREE.Vector3(), W1 = new THREE.Vector3(), FT = new THREE.Vector3()
 const MOODS = {
   //        lidTop lidBot tilt pupil curve open ear headR
-  neutral: [0.03, 0, 0, 0.5, 0.65, 0, 0, 0], happy: [0.1, 0.46, 0, 0.56, 1.2, 0.32, -0.08, 0], surprised: [0, 0, 0, 0.38, -0.1, 0.45, -0.3, 0], sad: [0.2, 0.05, 0.55, 0.58, -0.9, 0, 0.55, 0.08], sleepy: [0.52, 0.05, 0.1, 0.5, 0.3, 0, 0.35, 0.1], smug: [0.36, 0.22, -0.12, 0.44, 1.0, 0, 0.05, -0.1],
+  neutral: [0.13, 0.03, 0.04, 0.46, 0.65, 0, 0, 0], happy: [0.14, 0.62, 0, 0.56, 1.2, 0.32, -0.08, 0], surprised: [0, 0, 0, 0.38, -0.1, 0.45, -0.3, 0], sad: [0.2, 0.05, 0.55, 0.58, -0.9, 0, 0.55, 0.08], sleepy: [0.52, 0.05, 0.1, 0.5, 0.3, 0, 0.35, 0.1], smug: [0.36, 0.22, -0.12, 0.44, 1.0, 0, 0.05, -0.1],
 } as const
 let serial = 0
+const lens = new THREE.MeshStandardMaterial({ color: '#dcecf2', roughness: 0.03, transparent: true, opacity: 0.13, depthWrite: false })
 interface Limb { a: THREE.Vector3; d1: THREE.Vector3; d2: THREE.Vector3; l1: number; l2: number; pole: THREE.Vector3 }
 
 export function createRig(look: CritterLook): CritterRigX {
@@ -53,7 +54,7 @@ export function createRig(look: CritterLook): CritterRigX {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body)
   const fu = createFurUniforms(), fa = createFaceUniforms(), mSkin = furMaterial(fu, false), mFur = furMaterial(fu, true), mEye = eyeMaterial(fa), mBits = wearMaterial(fu)
   let mMouth = mouthMaterial(fa, false), b!: Body, bones: THREE.Bone[] = [], skel!: THREE.Skeleton, L = { ...look }
-  let skin!: THREE.SkinnedMesh, fur: THREE.SkinnedMesh | null = null, bits!: THREE.SkinnedMesh, eyes!: THREE.SkinnedMesh, mouth: THREE.SkinnedMesh | null = null
+  let skin!: THREE.SkinnedMesh, fur: THREE.SkinnedMesh | null = null, bits!: THREE.SkinnedMesh, eyes!: THREE.SkinnedMesh, mouth: THREE.SkinnedMesh | null = null, glass: THREE.SkinnedMesh | null = null
   let limbs: Record<'aL' | 'aR' | 'lL' | 'lR', Limb>, restH: THREE.Vector3, restF: THREE.Vector3
   const sphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1.5)
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, shadow: boolean) => { const s = new THREE.SkinnedMesh(g, m); s.bind(skel, new THREE.Matrix4()); s.boundingSphere = sphere; s.castShadow = shadow; s.receiveShadow = true; body.add(s); return s }
@@ -61,7 +62,7 @@ export function createRig(look: CritterLook): CritterRigX {
   let glider: THREE.Object3D | null = null, tool: THREE.Object3D | null = null, toolKind = ''
 
   function rebuild() {
-    for (const o of [skin, fur, bits, eyes, mouth]) if (o) { body.remove(o); if (o === bits || o === eyes || o === mouth) o.geometry.dispose() }
+    for (const o of [skin, fur, bits, eyes, mouth, glass]) if (o) { body.remove(o); if (o === bits || o === eyes || o === mouth || o === glass) o.geometry.dispose() }
     for (const o of bones) if (o.parent === body) body.remove(o); skel?.dispose()
     if (glider) { body.remove(glider); glider = null } if (tool) { tool.removeFromParent(); tool = null; toolKind = '' }
     b = getBody(L.species); const d = b.def, R = d.rest
@@ -73,10 +74,11 @@ export function createRig(look: CritterLook): CritterRigX {
     skel = new THREE.Skeleton(bones); root.position.copy(op); root.quaternion.copy(oq); root.scale.copy(os); root.matrix.copy(save); par?.add(root)
     skin = mesh(b.near, mSkin, true); fur = d.skin === 'skin' ? null : mesh(b.furNear, mFur, false)
     eyes = mesh(eyeGeometry(b), mEye, false); if (!d.mouth.hidden) { mMouth.dispose(); mMouth = mouthMaterial(fa, !!d.mouth.wide); mouth = mesh(mouthGeometry(b), mMouth, false); mouth.renderOrder = 1 } else mouth = null
-    const P = new Pieces(); trimmings(b, L, P); dress(b, L, P); bits = mesh(P.build(), mBits, true)
-    fu.uMaskTex.value = b.mask; fu.uHeadC.value.set(...d.hc); fu.uDens.value = 9 * (d.dens ?? 1); fu.uPattern.value = d.pattern === 'spots' ? 1 : d.pattern === 'tabby' ? 2 : 0; fu.uSkin.value = d.skin === 'skin' ? 1 : 0
-    const m = { belly: 0, accent: 0, dark: 0, len: 1 }; d.headMask(d.eye.az, d.eye.el + 0.42, m)
-    setFurColors(fu, L); fa.uLid.value.copy(fu.uBase.value).lerp(fu.uBelly.value, m.belly).lerp(fu.uAccent.value, m.accent); fa.uIris.value.set(L.eyes); fa.uLip.value.copy(fu.uBase.value).multiplyScalar(0.1).lerp(new THREE.Color('#2a1212'), 0.6)
+    const P = new Pieces(), G = new Pieces(); trimmings(b, L, P); dress(b, L, P, G); bits = mesh(P.build(), mBits, true); glass = G.idx.length ? mesh(G.build(), lens, false) : null; if (glass) { glass.renderOrder = 2; glass.receiveShadow = false }
+    fu.uMaskTex.value = b.mask; fu.uHeadC.value.set(...d.hc); fu.uDens.value = 13 * (d.dens ?? 1); fu.uPattern.value = d.pattern === 'spots' ? 1 : d.pattern === 'tabby' ? 2 : 0; fu.uSkin.value = d.skin === 'skin' ? 1 : 0
+    const m = { belly: 0, accent: 0, dark: 0, len: 1 }; d.headMask(d.eye.az + 0.1, d.eye.el + 0.5, m); if (d.id !== 'badger') { m.accent = 0; m.belly *= 0.4 }
+    setFurColors(fu, L); fa.uLid.value.copy(fu.uBase.value).lerp(fu.uBelly.value, m.belly).lerp(fu.uAccent.value, m.accent); fa.uIris.value.set(L.eyes); { const c = fa.uIris.value, l = c.r * 0.3 + c.g * 0.6 + c.b * 0.1; if (l < 0.09) c.multiplyScalar(Math.min(3.2, 0.09 / Math.max(l, 0.004))) } // even dark eyes need some light in them
+     fa.uLip.value.copy(fu.uBase.value).multiplyScalar(0.1).lerp(new THREE.Color('#2a1212'), 0.6)
     const limb = (a: readonly number[], m: readonly number[], e: readonly number[], pole: THREE.Vector3, o: readonly number[]): Limb => { const A = v3(a), Mi = v3(m), E = v3(e); return { a: A.clone().sub(v3(o)), l1: A.distanceTo(Mi), l2: Mi.distanceTo(E), d1: Mi.clone().sub(A).normalize(), d2: E.clone().sub(Mi).normalize(), pole } }
     limbs = { aL: limb(R.armL, R.foreL, R.handL, new THREE.Vector3(0.75, -0.6, -0.35), R.chest), aR: limb(R.armR, R.foreR, R.handR, new THREE.Vector3(-0.75, -0.6, -0.35), R.chest), lL: limb(R.legL, R.shinL, R.footL, new THREE.Vector3(0.25, 0, 1), R.hips), lR: limb(R.legR, R.shinR, R.footR, new THREE.Vector3(-0.25, 0, 1), R.hips) }
     restH = v3(R.handL); restF = v3(R.footL); api.height = d.top * L.size; body.scale.setScalar(L.size)
@@ -112,7 +114,7 @@ export function createRig(look: CritterLook): CritterRigX {
     },
     mood(m) { mood = m }, talk(on) { talking = on }, lookAt(p) { look3 = p }, 
     setLook(l) { L = { ...l }; rebuild() },
-    dispose() { skel.dispose(); for (const o of [bits, eyes, mouth]) o?.geometry.dispose(); for (const m of [mSkin, mFur, mEye, mBits, mMouth]) m.dispose() },
+    dispose() { skel.dispose(); for (const o of [bits, eyes, mouth, glass]) o?.geometry.dispose(); for (const m of [mSkin, mFur, mEye, mBits, mMouth]) m.dispose() },
     update(dt, s) {
       if (dt <= 0) return; dt = Math.min(dt, 0.1); t += dt
       const speed = s.speed, swim = !!s.swimming, gliding = !!s.gliding, ground = s.grounded && !swim
@@ -155,8 +157,8 @@ export function createRig(look: CritterLook): CritterRigX {
       // ---- body
       breath += dt * lerp(lerp(1.7, 5, walk), 1.05, sl); const br = Math.sin(breath)
       const lean = cl(acc * 0.007, -0.16, 0.16), gather = Math.sin(ph) // run: +1 stretched, -1 gathered
-      let crouch = sp.crouch.to((low ? 0.075 : 0) + g('crouch') * 0, dt) + g('crouch') + w1 * (0.012 - bob * 0.045 * amp) + r1 * 0.055 - air * 0.0 + br * 0.0025
-      let pitch = sp.pitch.to(w1 * 0.1 * amp + lean + st * -0.04, dt) + r1 * (0.86 + Math.cos(ph) * 0.13) + sw * 0.98 + gl * (0.12 + speed * 0.018) + g('pitch') + air * cl(-api.vy * 0.03, -0.18, 0.24)
+      let crouch = sp.crouch.to((low ? 0.075 : 0) + g('crouch') * 0, dt) + g('crouch') + w1 * (0.012 - bob * 0.045 * amp) + r1 * 0.062 + br * 0.0025
+      let pitch = sp.pitch.to(w1 * 0.1 * amp + lean + st * -0.04, dt) + r1 * (1.06 + Math.cos(ph) * 0.14) + sw * 0.98 + gl * (0.12 + speed * 0.018) + g('pitch') + air * cl(-api.vy * 0.03, -0.18, 0.24)
       const roll = sp.roll.to(cl(-turn * speed * 0.0075, -0.3, 0.3), dt) + w1 * Math.sin(ph) * 0.085 * lerp(1, 0.75, amp) + g('roll') + sw * Math.sin(t * 5) * 0.06 + Math.sin(shTw) * sh * 0.16 + gl * Math.sin(t * 1.9) * 0.1
       let y = 0.27 + g('lift') + r1 * (0.05 + Math.sin(ph * 2 - 0.6) * 0.045), z = -r1 * 0.05
       const sitK = st * (1 - sl); y -= crouch; y = lerp(y, 0.15 + br * 0.002, sitK); z -= sitK * 0.03
@@ -203,7 +205,7 @@ export function createRig(look: CritterLook): CritterRigX {
         const Lft = side > 0, h = Lft ? HNL : HNR, q = ph + (Lft ? Math.PI : 0)
         h.set(side * (restH.x - 0.025 + w1 * 0.01), restH.y - cr + br * 0.003, restH.z)
         h.z += w1 * Math.cos(q) * 0.1 * amp + w1 * 0.03; h.y += w1 * (0.05 * amp + Math.max(0, Math.cos(q)) * 0.04)
-        if (r1 > 0.01) { const rq = ph - Math.PI + (Lft ? 0 : -0.5), up = Math.max(0, -Math.sin(rq)); T1.set(side * 0.115, 0.055 + up * 0.13, 0.3 + Math.cos(rq) * 0.2).applyMatrix4(M2); h.lerp(T1, r1) }
+        if (r1 > 0.01) { const rq = ph - Math.PI + (Lft ? 0 : -0.5), up = Math.max(0, -Math.sin(rq)); T1.set(side * 0.115, 0.05 + up * 0.14, 0.34 + Math.cos(rq) * 0.21).applyMatrix4(M2); h.lerp(T1, r1) }
         if (air > 0.01) h.lerp(T1.set(side * 0.32, 0.53 - cr + cl(-api.vy * 0.022, -0.1, 0.2), 0.07), air * 0.85)
         if (sitK > 0.01) h.lerp(T1.set(side * 0.115, 0.31 - cr, 0.17), sitK)
         if (sl > 0.01) h.lerp(T1.set(side * 0.1, 0.05, 0.33).applyMatrix4(M2), sl)

@@ -1,0 +1,65 @@
+import * as THREE from 'three'
+import type { CameraApi, Collider, Ctx } from '../core/types.ts'
+import { settings } from '../core/settings.ts'
+import { look } from './input.ts'
+import { env, Spring } from './rig.ts'
+
+export interface Cam extends CameraApi { update(dt: number, near: Iterable<Collider>): void; snap(): void; kick(v: number): void }
+type Focus = Parameters<CameraApi['focus']>[0]
+const cl = THREE.MathUtils.clamp, T = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Vector3(), M = new THREE.Matrix4(), QT = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0)
+export function createCamera(ctx: Ctx): Cam {
+  const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900); env.camera = camera; env.quality = ctx.quality
+  const at = new THREE.Vector3(), ahead = new THREE.Vector3(), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), fp = new THREE.Vector3(), ft = new THREE.Vector3()
+  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true
+  /** How far back the view can go along D before ground, a wall or a house gets in the way. */
+  const clear = (want: number, near: Iterable<Collider>) => {
+    const sp = ctx.space, inside = sp.id === 'house'; let lim = want
+    for (let s = 0.4; s <= want + 0.3; s += 0.3) {
+      const x = T.x + D.x * s, y = T.y + D.y * s, z = T.z + D.z * s, g = sp.groundAt(x, z, y)
+      if (g === -Infinity || !inside && y < g + 0.22) { lim = Math.max(0.5, s - 0.45); break }
+    }
+    if (!inside) for (const c of near) { // thin trunks are let through; walls and boulders are not
+      if (c.kind === 'circle' ? c.r < 0.7 : Math.min(c.hx, c.hz) < 0.3 && Math.max(c.hx, c.hz) < 1) continue
+      const y1 = c.y1 ?? 60, y0 = c.y0 ?? -60
+      for (let s = 0.5; s < lim; s += 0.25) {
+        const x = T.x + D.x * s - c.x, y = T.y + D.y * s, z = T.z + D.z * s - c.z; if (y > y1 + 0.15 || y < y0) continue
+        let hit; if (c.kind === 'circle') hit = x * x + z * z < (c.r + 0.18) ** 2; else { const a = c.yaw ?? 0, q = Math.cos(a), w = Math.sin(a); hit = Math.abs(x * q - z * w) < c.hx + 0.2 && Math.abs(x * w + z * q) < c.hz + 0.2 }
+        if (hit) { lim = Math.max(0.9, s - 0.2); break }
+      }
+    }
+    return lim
+  }
+  const api: Cam = {
+    camera, yaw: 0, pitch: 0.28, distance: 5.4,
+    focus(n) { if (n) { f = n } else f = null }, snap() { fresh = true }, kick(v) { dip.kick(-v) },
+    update(dt, near) {
+      const p = ctx.player, v = p.velocity, speed = Math.hypot(v.x, v.z), inside = ctx.space.id === 'house', gl = p.state === 'glide', free = !ctx.input.locked && !ctx.ui.openPanel
+      if (free) { api.yaw += look.x; api.pitch = cl(api.pitch + look.y, -0.32, 1.25); api.distance = cl(api.distance * (1 + look.zoom * 0.12), 1.9, 13) } look.x = look.y = look.zoom = 0
+      if (speed > 1.5 && look.idle > 1.4 && free && !inside) { // drift round behind, never fighting someone who walks toward the lens
+        let d = p.yaw + Math.PI - api.yaw; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; const s = Math.sin(d); api.yaw += s * Math.max(0, Math.cos(d * 0.5)) * Math.min(1, speed / 7) * Math.min(1, (look.idle - 1.4) * 0.8) * 0.85 * dt
+      }
+      const e = 1 - Math.exp(-dt * 22); let dy = api.yaw - yaw; if (Math.abs(dy) > Math.PI * 2) { yaw += Math.round(dy / (Math.PI * 2)) * Math.PI * 2; dy = api.yaw - yaw }
+      yaw += dy * e; pitch += (api.pitch - pitch) * e
+      const h = p.look.size * (p.state === 'sit' ? 0.62 : 0.86), calm = settings.reducedMotion ? 0 : 1
+      if (fresh) { yaw = api.yaw; pitch = api.pitch; sy.x = p.position.y; sy.v = 0; ahead.set(0, 0, 0); dist = room = api.distance }
+      Q.set(v.x, 0, v.z).multiplyScalar(0.075 * calm); ahead.lerp(Q, 1 - Math.exp(-dt * 2.6))
+      const oy = sy.to(p.position.y, dt); sy.x = cl(oy, p.position.y - 1.1, p.position.y + 1.3)
+      at.set(p.position.x, sy.x + h + dip.to(0, dt) * calm, p.position.z).add(ahead)
+      const pi = inside ? Math.max(0.12, pitch) : pitch, cp = Math.cos(pi); T.copy(at); D.set(Math.sin(yaw) * cp, Math.sin(pi), Math.cos(yaw) * cp)
+      const want = Math.min(api.distance * (gl ? 1.35 : 1), inside ? 4.6 : 20); dist += (want - dist) * (1 - Math.exp(-dt * (fresh ? 1e3 : 5)))
+      const lim = clear(dist, near); room = fresh ? lim : lim < room ? room + (lim - room) * (1 - Math.exp(-dt * 16)) : room + (lim - room) * (1 - Math.exp(-dt * 2.8)); room = Math.min(room, dist)
+      pos.copy(at).addScaledVector(D, room)
+      if (!inside) { const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.25; if (pos.y < g) pos.y = g }
+      T.copy(at); T.y += (1 - cl(room / 3, 0, 1)) * 0.1; rot.setFromRotationMatrix(M.lookAt(pos, T, UP))
+      const fov = sf.to((inside ? 56 : 50) + calm * (gl ? 9 : cl((speed - 5) / 4, 0, 1) * 5.5), dt)
+      // cinematic framing blends in and out over the follow camera
+      if (f) { const e2 = 1 - Math.exp(-dt * 5); if (k < 0.02) { fp.copy(f.position); ft.copy(f.target); ff = f.fov ?? 40 } else { fp.lerp(f.position, e2); ft.lerp(f.target, e2); ff += ((f.fov ?? 40) - ff) * e2 } }
+      k = settings.reducedMotion ? (f ? 1 : 0) : cl(k + (f ? dt : -dt) / 0.75, 0, 1); const q = k * k * (3 - 2 * k)
+      camera.position.copy(pos).lerp(fp, q); if (q > 0) { QT.setFromRotationMatrix(M.lookAt(fp, ft, UP)); camera.quaternion.copy(rot).slerp(QT, q) } else camera.quaternion.copy(rot)
+      const F = fov + (ff - fov) * q; if (Math.abs(camera.fov - F) > 0.01) { camera.fov = F; camera.updateProjectionMatrix() }
+      camera.updateMatrixWorld(); fresh = false
+      p.object.visible = room > 0.75 || q > 0.4 // never look out through your own ears
+    },
+  }
+  return api
+}

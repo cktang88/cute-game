@@ -9,7 +9,7 @@ export function eyeGeometry(b: Body) {
     const rt = new THREE.Vector3(0, 1, 0).cross(e.n).normalize(), up = e.n.clone().cross(rt), o = pos.length / 3, q = new THREE.Vector3(), n = new THREE.Vector3()
     for (let i = 0; i <= R; i++) for (let j = 0; j < S; j++) {
       const t = Math.sin(i / R * Math.PI / 2), a = j / S * Math.PI * 2, u = Math.cos(a) * t, v = Math.sin(a) * t, h = Math.sqrt(Math.max(0, 1 - t * t))
-      q.copy(e.p).addScaledVector(rt, u * e.r).addScaledVector(up, v * e.r * asp).addScaledVector(e.n, h * e.r * 0.62); n.copy(e.n).multiplyScalar(h / 0.62 + 0.02).addScaledVector(rt, u).addScaledVector(up, v / asp).normalize()
+      q.copy(e.p).addScaledVector(rt, u * e.r).addScaledVector(up, v * e.r * asp).addScaledVector(e.n, h * e.r * 0.5); n.copy(e.n).multiplyScalar(h / 0.5 + 0.02).addScaledVector(rt, u).addScaledVector(up, v / asp).normalize()
       pos.push(q.x, q.y, q.z); nor.push(n.x, n.y, n.z); uv.push(u, v, s ? -1 : 1); si.push(B.head, 0, 0, 0); sw.push(1, 0, 0, 0)
       if (i < R) { const j2 = (j + 1) % S; idx.push(o + i * S + j, o + (i + 1) * S + j, o + (i + 1) * S + j2, o + i * S + j, o + (i + 1) * S + j2, o + i * S + j2) }
     }
@@ -45,8 +45,8 @@ export function eyeMaterial(u: FaceUniforms) {
         float fib = .5 + .5 * sin(a * 23. + sin(a * 7.) * 2.); fib = mix(fib, .5 + .5 * sin(a * 41. + 1.7), .4);
         float pr = uPupil; float pup = smoothstep(pr + .05 + px, pr - .03, r);
         vec3 c = uIris * (.55 + .5 * fib * smoothstep(.25, .8, r));
-        float low = smoothstep(.55, -.85, ip.y + .25 * abs(ip.x)); c *= .38 + 1.9 * low * low; c += uIris * uIris * low * smoothstep(.95, .55, r) * .7; // light pooling low in the iris
-        c = mix(c, uIris * .12, smoothstep(.76, .98, r)); c = mix(c, vec3(.006, .004, .005), pup);
+        float low = smoothstep(.55, -.85, ip.y + .25 * abs(ip.x)); c *= .62 + 2.3 * low * low; c += uIris * low * smoothstep(1., .5, r) * .55; // light pooling low in the iris
+        c = mix(c, uIris * .12, smoothstep(.8, 1., r)); c = mix(c, vec3(.006, .004, .005), pup);
         c = mix(c, vec3(.32, .29, .27), smoothstep(1. - px, 1. + px, r) * .55);
         c *= .5 + .5 * smoothstep(.95, .1, e.y + .2 * abs(e.x));
         // lids: two soft curves that meet a little below the middle

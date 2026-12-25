@@ -86,7 +86,7 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
         vec4 nz = texture(uStrand, vP * uDens * .11);
         vec3 clump = vec3(nz.b, nz.a, texture(uStrand, vP * uDens * .11 + .37).b) - .5;
         vec3 fine = vec3(texture(uStrand, vP * uDens * .42).ba, .5) - .5;
-        vec4 st = texture(uStrand, vP * uDens + (clump * 1.0 + fine * .55) * vH * (.5 + 1.2 * uWet), -.7);
+        vec4 st = texture(uStrand, vP * uDens + (clump * 1.9 + fine * .8) * vH * (.55 + 1.2 * uWet), -.7);
         float hh = vH / (.62 + .38 * st.g);
         #ifdef SHELLS
           if (vLen < .0016) discard;
@@ -99,11 +99,12 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
           float ao = uShells > .5 ? mix(.42, 1.06, smoothstep(0., .75, vH)) : .92; ao = mix(1., ao, smoothstep(.002, .012, vLen));
           fc *= mix(ao, 1., .25 * lum); fc = mix(fc, fc * 1.12 + vec3(.035, .03, .024) , smoothstep(.55, 1., vH));
           fc *= 1. - .5 * uWet;
-        } else { float mot = texture(uStrand, vP * 3.1).b; fc *= .86 + .3 * mot; }
+        } else { float mot = texture(uStrand, vP * 3.1).b, wart = texture(uStrand, vP * 2.2).r; fc *= .8 + .4 * mot; fc *= .94 + .16 * smoothstep(.5, .9, wart); }
         diffuseColor.rgb = fc;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), .34, max(uSkin * .85, uWet * .8));')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), uSkin > .5 ? .52 : .3, max(uSkin * .85, uWet * .8));')
       .replace('#include <normal_fragment_maps>', /* glsl */`
         vec3 geoN = normal;
+        if (uSkin > .5) { vec3 g = vec3(texture(uStrand, vP * 2.2).r, texture(uStrand, vP * 6.).ba) - .45; normal = normalize(normal + g * .16); }
         if (uSkin < .5) { vec3 j = (vec3(st.g, st.b, fract(st.g * 7.3)) - .5); normal = normalize(normal + j * .55 + (viewMatrix * vec4(uSunDirW, 0.)).xyz * .28); }`)
       .replace('#include <opaque_fragment>', /* glsl */`
         { float nv = saturate(dot(geoN, normalize(vViewPosition))); float rim = pow(1. - nv, 2.6) * (.35 + .65 * vH);
