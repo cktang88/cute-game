@@ -11,7 +11,7 @@ import { Batch } from './batch.ts'
 import { at, hash1 } from './geo.ts'
 import { buildItem, hungParts, itemParts } from './models.ts'
 import { bushFruit, bushModel, stageModel, type Woody } from './plants.ts'
-import { eyeDist, eyeMoved, grove, replant, seedOf, setupOrchard, TREES, treeMatrix, treeShape, type Standing } from './orchard.ts'
+import { bunch, eyeDist, eyeMoved, grove, hangAt, replant, seedOf, setupOrchard, TREES, treeMatrix, treeShape, type Standing } from './orchard.ts'
 import { after, burst, busy, chipBurst, collect, contact, ease, glint, note, sound, tween } from './fx.ts'
 type Kind = 'item' | 'patch' | 'lily' | 'bush' | 'tree'
 interface Spawn { key: string; id: string; kind: Kind; x: number; y: number; z: number; yaw: number; s: number; v: number; days: number; night: boolean; luck: number; rare: number; back: number; r: number
@@ -91,7 +91,7 @@ function place() {
         const s: Spawn = { key: `${R.id}${ri}-${c}-${got}`, id: R.id, kind, x: px, z: pz, y: kind === 'lily' ? 0.02 : py - (tree ? 0.04 : bush ? 0.06 : 0.02) - (R.sink ?? 0), yaw: rnd() * 6.283, s: R.s * (0.82 + rnd() * 0.4), v: uid++, days: R.days, night: !!R.night, luck: R.luck ?? 1, rare: ctx.items.get(R.id).rarity, back: 0, r: 0, sq: 0, wob: 9, amp: 0, dir: 0, grow: 1, on: true }
         if (shore) s.y = py - 0.04
         spawns.push(s); if (tree || bush) { big.push(s); const w = tree ? treeShape(s.id, s.v % 2) : bushModel(s.id, 1, s.v % 3); s.fruit = w.anchors.map(() => 1); s.r = w.r; s.s = 0.9 + rnd() * 0.25; removeShrubs(px, pz, tree ? 3.6 : 1.7); if (tree) for (let q = 0; q < 5; q++) { const a = q * 1.9 + px, e = 0.5 + hash1(q + uid) * 0.9; clearGround(px + Math.sin(a) * e, pz + Math.cos(a) * e, 0.45 + hash1(q * 3 + uid) * 0.5) } if (tree) { stampContact(px, pz, w.r * s.s * 2.2, { litter: 0.9, moss: 0.5, shade: 0.6, spread: 1.1 }); ctx.spaces.world.colliders.add({ kind: 'circle', x: px, z: pz, r: w.r * s.s })
-          for (let q = 0; q < 3; q++) { const b = s.yaw + q * 2.2, br = 0.95 + hash1(s.v * 5 + q) * 1.1, wx = px + Math.sin(b) * br, wz = pz + Math.cos(b) * br, k = key(wx, wz), fall: Spawn = { ...s, key: `${s.key}w${q}`, kind: 'item', x: wx, z: wz, y: heightAt(wx, wz) - 0.02, yaw: b * 3, s: TREES[s.id].fruit * 1.25, v: uid++, r: 0, fruit: undefined, it: undefined, luck: q ? 0.6 : 1 }; spawns.push(fall); (grid.get(k) ?? grid.set(k, []).get(k)!).push(fall) } } }
+          for (let q = 0; q < 3; q++) { const b = s.yaw + q * 2.2, br = 0.95 + hash1(s.v * 5 + q) * 1.1, wx = px + Math.sin(b) * br, wz = pz + Math.cos(b) * br, k = key(wx, wz), fall: Spawn = { ...s, key: `${s.key}w${q}`, kind: 'item', x: wx, z: wz, y: heightAt(wx, wz) - 0.02, yaw: b * 3, s: TREES[s.id].fruit * 1.6, v: uid++, r: 0, fruit: undefined, it: undefined, luck: q ? 0.6 : 1 }; spawns.push(fall); (grid.get(k) ?? grid.set(k, []).get(k)!).push(fall) } } }
         else { const k = key(px, pz); (grid.get(k) ?? grid.set(k, []).get(k)!).push(s) }
       }
       if (got) c++
@@ -141,7 +141,7 @@ function shake(s: Spawn) {
     burst('leaf', pos(s, H * 0.7), { n: tree ? 34 : 10, speed: tree ? 1.6 : 1.2, up: 0.5, radius: tree ? 1.3 : 0.5, size: 0.13, life: tree ? 1.8 : 0.8, gravity: 1.3, colors: plantColors })
     take.forEach((i, n) => after(0.05 + n * (tree ? 0.09 : 0.07) + Math.random() * 0.04, () => {
       s.fruit![i] = 0; dirty = true; const q = anchor(s, i, new THREE.Vector3()), size = (tree ? TREES[s.id].fruit : bushFruit(s.id)) * s.s
-      if (tree) { const dx = ctx.player.position.x - q.x, dz = ctx.player.position.z - q.z; q.y -= size * 0.5; dropFruit(s.id, q, size * 1.1, new THREE.Vector3(dx * 0.12 + Math.random() - 0.5, 0.6, dz * 0.12 + Math.random() - 0.5)); sound('pick', q, 0.7 * note(n), 0.35) }
+      if (tree) { const dx = ctx.player.position.x - q.x, dz = ctx.player.position.z - q.z; q.y -= size * 0.5; dropFruit(s.id, q, size * 1.4 /* easier to spot in the grass */, new THREE.Vector3(dx * 0.12 + Math.random() - 0.5, 0.6, dz * 0.12 + Math.random() - 0.5)); sound('pick', q, 0.7 * note(n), 0.35) }
       else collect(s.id, q, { size: 0.34, up: 0.5, hang: 0.2 })
     }))
     if (left.length <= take.length) { s.back = ctx.clock.day + s.days; s.on = false }
@@ -165,8 +165,9 @@ function refresh() {
   }
   for (const s of big) {
     const d = Math.hypot(s.x - p.x, s.z - p.z), av = ctx.clock.day >= s.back; if (av && !s.on) { s.on = true; s.fruit!.fill(1); s.grow = 0 } use(s, d, 16); if (d > (s.kind === 'tree' ? 210 : 80) * q) continue
-    woodMatrix(s, M); if (s.kind === 'bush') { const w = woody(s, d < 8 * q ? 0 : d < 20 * q ? 1 : d < 52 * q ? 2 : 3); woods.add(w.parts, M); if (d < 60 * q) woods.shade(w.shade, M) } if (d > (s.kind === 'tree' ? 60 : 30) * q) continue; const size = (s.kind === 'tree' ? TREES[s.id].fruit : bushFruit(s.id)) * (0.1 + 0.9 * ease.back(Math.min(1, s.grow))), an = shape(s).anchors
-    const close = eyeDist(s.x, s.y + 2, s.z) < 8, fl = near(d + 2); for (let i = 0; i < an.length; i++) if (s.fruit![i]) { const a = an[i]; const m = M2.multiplyMatrices(M, at(a[0], a[1] - size * 0.92, a[2], 0, i * 1.9, 0, size)), e = close ? eyeDist(m.elements[12], m.elements[13], m.elements[14]) : 99; plants.add((s.kind === 'tree' ? hungParts : itemParts)(s.id, e < 3.2 ? 0 : e < 6 ? 1 : fl), m) }
+    woodMatrix(s, M); if (s.kind === 'bush') { const w = woody(s, d < 8 * q ? 0 : d < 20 * q ? 1 : d < 52 * q ? 2 : 3); woods.add(w.parts, M); if (d < 60 * q) woods.shade(w.shade, M) } if (d > (s.kind === 'tree' ? 60 : 30) * q) continue; const size = (s.kind === 'tree' ? TREES[s.id].fruit : bushFruit(s.id)) * (0.1 + 0.9 * ease.back(Math.min(1, s.grow))), an = s.kind === 'tree' ? treeShape(s.id, s.v % 2).bunches : shape(s).anchors
+    const close = eyeDist(s.x, s.y + 2, s.z) < 8, fl = near(s.kind === 'tree' ? d * 1.5 + 2 : d + 2); for (let i = 0; i < an.length; i++) if (s.fruit![i % s.fruit!.length]) { const a = an[i], tree = s.kind === 'tree'; for (let b = 0, n = tree ? bunch(s.id, i) : 1; b < n; b++) {
+      const m = tree ? hangAt(a, i, b, size, M2).premultiply(M) : M2.multiplyMatrices(M, at(a[0], a[1] - size * 0.92, a[2], 0, i * 1.9, 0, size)), e = close ? eyeDist(m.elements[12], m.elements[13], m.elements[14]) : 99; plants.add((tree ? hungParts : itemParts)(s.id, e < (tree ? 2.2 : 3.2) ? 0 : e < (tree ? 4.5 : 6) ? 1 : fl), m) } }
     if (s.on && d < 42) glint.add(s.x, s.y + (s.kind === 'tree' ? 1.7 : 0.8), s.z, hash1(s.v), s.rare)
   }
   extraGlints.forEach(f => f()); replant(); plants.end(); woods.end(); glint.end(); haloEnd(); near2.copy(p); dirty = false

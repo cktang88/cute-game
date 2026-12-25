@@ -17,17 +17,17 @@ interface Fruiter { name: string; like: Kind; tint: Tint; bloom: Tint; fruit: nu
 const spec = (h: number, w: number, trunk: number, bark: number, col: string, spray: number, o: Partial<Spec>, rings: Spec['sculpt']['rings'], len = 0.52, q = 0.82): Spec =>
   ({ h, w, clear: 0.27, trunk, bark, barkCol: hex(col), moss: 0.4, roots: 5, lean: 0.07, twist: 0.35, twigs: true, ...o, sculpt: { rings, q, spray, len, gap: 0.215, hang: 0.5, stand: 0.5 } })
 export const TREES: Record<string, Fruiter> = {
-  apple: { name: 'apple tree', like: 'oak', tint: [1.05, 1.04, 0.86], bloom: [1.02, 1.08, 1.1], fruit: 0.215, n: 20, spec: spec(6, 2.7, 0.32, L.barkOak, '#94785f', L.sprayBeech, { twist: 0.5, lean: 0.12 }, [[5, 0.1, 0.72, 0.95], [4, 0.36, 0.6, 1.1], [2, 0.6, 0.25, 1.15], [1, 0.32, 0, 1.2]]) },
-  plum: { name: 'plum tree', like: 'beech', tint: [1.04, 0.97, 0.94], bloom: [1, 0.92, 1], fruit: 0.19, n: 22, spec: spec(5.8, 2.5, 0.27, L.barkBeech, '#93766c', L.sprayBeech, { lean: 0.1, moss: 0.3 }, [[4, 0.12, 0.72, 0.95], [4, 0.4, 0.58, 1.05], [2, 0.64, 0.3, 1], [1, 0.36, 0, 1.15]], 0.46) },
-  pear: { name: 'pear tree', like: 'beech', tint: [1.02, 1.04, 0.78], bloom: [1.05, 1.16, 1.08], fruit: 0.24, n: 20, spec: spec(7.2, 2.1, 0.29, L.barkOak, '#8d7762', L.sprayBeech, { twist: 0.15, lean: 0.04 }, [[4, 0.08, 0.66, 0.9], [4, 0.3, 0.66, 1], [3, 0.52, 0.5, 0.95], [1, 0.76, 0, 0.95], [1, 0.4, 0, 1.15]], 0.5, 0.95) },
-  hazelnut: { name: 'hazel', like: 'birch', tint: [0.92, 1, 0.86], bloom: [1, 1, 1], fruit: 0.31, n: 20, spec: spec(5, 2.5, 0.22, L.barkBeech, '#a58a68', L.sprayBeech, { clear: 0.2, moss: 0.25, lean: 0.03 }, [[5, 0.14, 0.7, 0.95], [4, 0.42, 0.55, 1], [2, 0.62, 0.25, 1], [1, 0.32, 0, 1.1]], 0.6) },
-  chestnut: { name: 'chestnut', like: 'elder', tint: [1.08, 1.05, 0.88], bloom: [1, 1, 1], fruit: 0.37, n: 22, spec: spec(8.4, 3.3, 0.42, L.barkOak, '#87705a', L.sprayBeech, { moss: 0.5, roots: 6 }, [[5, 0.1, 0.74, 1.25], [5, 0.36, 0.64, 1.35], [3, 0.6, 0.34, 1.35], [1, 0.34, 0, 1.6]], 0.7) },
-  acorn: { name: 'oak', like: 'oak', tint: [0.94, 0.98, 0.9], bloom: [1, 1, 1], fruit: 0.32, n: 24, spec: spec(8.4, 3.7, 0.46, L.barkOak, '#8a6d55', L.sprayOak, { moss: 0.6, roots: 6 }, [[6, 0.1, 0.74, 1.3], [5, 0.36, 0.62, 1.45], [3, 0.6, 0.3, 1.45], [1, 0.32, 0, 1.75]], 0.6) },
+  apple: { name: 'apple tree', like: 'oak', tint: [1.05, 1.04, 0.86], bloom: [1.02, 1.08, 1.1], fruit: 0.135, n: 20, spec: spec(6, 2.7, 0.32, L.barkOak, '#94785f', L.sprayBeech, { twist: 0.5, lean: 0.12 }, [[5, 0.1, 0.72, 0.95], [4, 0.36, 0.6, 1.1], [2, 0.6, 0.25, 1.15], [1, 0.32, 0, 1.2]]) },
+  plum: { name: 'plum tree', like: 'beech', tint: [1.04, 0.97, 0.94], bloom: [1, 0.92, 1], fruit: 0.120, n: 22, spec: spec(5.8, 2.5, 0.27, L.barkBeech, '#93766c', L.sprayBeech, { lean: 0.1, moss: 0.3 }, [[4, 0.12, 0.72, 0.95], [4, 0.4, 0.58, 1.05], [2, 0.64, 0.3, 1], [1, 0.36, 0, 1.15]], 0.46) },
+  pear: { name: 'pear tree', like: 'beech', tint: [1.02, 1.04, 0.78], bloom: [1.05, 1.16, 1.08], fruit: 0.151, n: 20, spec: spec(7.2, 2.1, 0.29, L.barkOak, '#8d7762', L.sprayBeech, { twist: 0.15, lean: 0.04 }, [[4, 0.08, 0.66, 0.9], [4, 0.3, 0.66, 1], [3, 0.52, 0.5, 0.95], [1, 0.76, 0, 0.95], [1, 0.4, 0, 1.15]], 0.5, 0.95) },
+  hazelnut: { name: 'hazel', like: 'birch', tint: [0.92, 1, 0.86], bloom: [1, 1, 1], fruit: 0.195, n: 20, spec: spec(5, 2.5, 0.22, L.barkBeech, '#a58a68', L.sprayBeech, { clear: 0.2, moss: 0.25, lean: 0.03 }, [[5, 0.14, 0.7, 0.95], [4, 0.42, 0.55, 1], [2, 0.62, 0.25, 1], [1, 0.32, 0, 1.1]], 0.6) },
+  chestnut: { name: 'chestnut', like: 'elder', tint: [1.08, 1.05, 0.88], bloom: [1, 1, 1], fruit: 0.233, n: 22, spec: spec(8.4, 3.3, 0.42, L.barkOak, '#87705a', L.sprayBeech, { moss: 0.5, roots: 6 }, [[5, 0.1, 0.74, 1.25], [5, 0.36, 0.64, 1.35], [3, 0.6, 0.34, 1.35], [1, 0.34, 0, 1.6]], 0.7) },
+  acorn: { name: 'oak', like: 'oak', tint: [0.94, 0.98, 0.9], bloom: [1, 1, 1], fruit: 0.202, n: 24, spec: spec(8.4, 3.7, 0.46, L.barkOak, '#8a6d55', L.sprayOak, { moss: 0.6, roots: 6 }, [[6, 0.1, 0.74, 1.3], [5, 0.36, 0.62, 1.45], [3, 0.6, 0.3, 1.45], [1, 0.32, 0, 1.75]], 0.6) },
 }
 const IDS = Object.keys(TREES)
 /** full: bearing size. bloom: the same tree in flower. young: a sapling, planted at its own scale. */
 export type Age = 'full' | 'bloom' | 'young'
-export interface TreeShape { anchors: P3[]; r: number; h: number }
+export interface TreeShape { anchors: P3[]; /** every bunch: bunch i is picked with anchor i % anchors.length */ bunches: P3[]; r: number; h: number }
 interface Level { src: THREE.BufferGeometry; mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; near: number; far: number; n: number }
 interface Grown { shape: TreeShape; levels: Level[]; shade: Level }
 export interface Standing { id: string; age: Age; v: number; x: number; y: number; z: number; s: number; yaw: number; lean: number; seed: number }
@@ -55,7 +55,7 @@ function sink(g: THREE.BufferGeometry, by: number) { const P = g.attributes.posi
 /** Places for fruit: leaf sprays round the skirt of the crown, well apart, a little proud of the leaves. */
 function hang(g: THREE.BufferGeometry, n: number, h: number): P3[] {
   const P = g.attributes.position.array, N = g.attributes.normal.array, D = g.attributes.aData.array, all: P3[] = [], out: P3[] = []
-  for (let i = 0; i < P.length / 3; i += 1) { const m = D[i * 4 + 3]; if (m < 4.9 || m > 5.99 || N[i * 3 + 1] > 0.45 || N[i * 3 + 1] < -0.75 || P[i * 3 + 1] > h * 0.86) continue; all.push([P[i * 3] + N[i * 3] * 0.1, P[i * 3 + 1] + N[i * 3 + 1] * 0.1, P[i * 3 + 2] + N[i * 3 + 2] * 0.1]) }
+  for (let i = 0; i < P.length / 3; i += 1) { const m = D[i * 4 + 3]; if (m < 4.9 || m > 5.99 || N[i * 3 + 1] > 0.45 || N[i * 3 + 1] < -0.75 || P[i * 3 + 1] > h * 0.86) continue; all.push([P[i * 3] + N[i * 3] * 0.24, P[i * 3 + 1] + N[i * 3 + 1] * 0.14, P[i * 3 + 2] + N[i * 3 + 2] * 0.24]) }
   for (let gap = 1.5; out.length < n && gap > 0.3; gap *= 0.8) for (let i = 0; i < all.length && out.length < n; i++) { const p = all[(i * 7919) % all.length]; if (out.every(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > gap)) out.push(p) }
   return out.map(p => [p[0] * K, p[1] * K, p[2] * K])
 }
@@ -69,7 +69,8 @@ function grow(id: string, age: Age, v: number): Grown {
   if (!bloom) { if (fine) sink(t.lods[0], 0.2); sink(t.lods[1], 0.12) }
   const cut = (geo: THREE.BufferGeometry, n: number, f: number, last = false) => level(geo, n, f, [n ? n - w(n) : -1, n, last ? f * 0.82 : f - w(f), f], false)
   const levels = fine ? [cut(t.lods[0], 0, a), cut(t.lods[1], a, b), cut(t.lods[2], b, end, true)] : [cut(t.lods[1], 0, b), cut(t.lods[2], b, end, true)]
-  g = { shape: { anchors: hang(fine ? t.lods[0] : t.lods[1], T.n, s.h), r: s.trunk * K * 1.2, h: s.h * K }, levels, shade: level(t.shadow, 0, fine ? 60 * far : 32, [-1, 0, 1e5, 2e5], true) }
+  const spots = hang(fine ? t.lods[0] : t.lods[1], T.n * 2, s.h)
+  g = { shape: { anchors: spots.slice(0, T.n), bunches: spots, r: s.trunk * K * 1.2, h: s.h * K }, levels, shade: level(t.shadow, 0, fine ? 60 * far : 32, [-1, 0, 1e5, 2e5], true) }
   grown.set(key, g); return g
 }
 export const treeShape = (id: string, v = 0): TreeShape => grow(id, 'full', v).shape
@@ -110,3 +111,12 @@ export function treeMatrix(t: Standing, out: THREE.Matrix4): THREE.Matrix4 {
   out.makeRotationY(t.yaw); const e = out.elements; rock(t.seed, dir); for (let i = 0; i < 11; i++) e[i] *= t.s
   e[4] = t.lean * t.s * dir.x; e[6] = t.lean * t.s * dir.y; e[12] = t.x; e[13] = t.y; e[14] = t.z; return out
 }
+/** Fruit hangs in twos and threes: where each sits round its stem, in fruit widths, and its size. One bunch falls as one pickup. */
+const BUNCH: [number, number, number, number][] = [[0, 0, 0, 1], [0.62, 0.3, 0.12, 0.9], [-0.28, 0.55, 0.55, 0.82]]
+export const bunch = (id: string, i: number) => id === 'plum' || i % 5 < 2 ? 2 : 3
+/** Matrix of fruit q of bunch i on a tree, before the tree's own. */
+export function hangAt(a: P3, i: number, q: number, size: number, out: THREE.Matrix4): THREE.Matrix4 {
+  const o = BUNCH[q], t = i * 2.4, c = Math.cos(t), n = Math.sin(t), k = size * o[3]
+  return out.makeRotationY(i * 1.9 + q * 2.1).scale(scl.setScalar(k)).setPosition(a[0] + (o[0] * c + o[2] * n) * size, a[1] - k * 0.92 - o[1] * size * 0.7, a[2] + (o[2] * c - o[0] * n) * size)
+}
+const scl = new THREE.Vector3()
