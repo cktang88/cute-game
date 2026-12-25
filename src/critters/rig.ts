@@ -7,7 +7,7 @@ import { createFaceUniforms, eyeGeometry, eyeMaterial, mouthGeometry, mouthMater
 import { createFurUniforms, furMaterial, setFurColors } from './fur.ts'
 import { CUTE } from './cute.ts'
 import { persona } from './personas.ts'
-import { gliderFor, toolMesh } from './props.ts'
+import { gliderFor, toolMesh, type Charm } from './props.ts'
 import { B, BONES } from './species.ts'
 import { dress, wearMaterial } from './wear.ts'
 
@@ -47,6 +47,9 @@ export interface CritterRigX extends CritterRig {
   /** never caught mid-blink, for portraits */ awake: boolean
   /** landing impact, m/s */ land(v: number): void
   crouch(on: boolean): void
+  /** paws catch an edge and scramble over it, in this many seconds */ climb(d: number): void
+  /** a gust fills the umbrella */ gust(): void
+  /** gusts still in hand, shown as glowing leaves on the umbrella */ gusts: number
   vy: number
   dispose(): void
 }
@@ -62,6 +65,8 @@ const BROWS = { neutral: [0, 0.05, 0], happy: [0.75, 0.12, 0.7], surprised: [1.2
 /** A head this big on a body this short is what makes them read as young at any distance. */
 const HEAD = 1.1, SIZE = 0.94
 let serial = 0
+/** every villager's body in being, for developer mode */
+export const living = new Set<CritterRigX>()
 const shadeGeo = new THREE.CircleGeometry(0.34, 28)
 let shadeM: THREE.MeshBasicMaterial | null = null
 function shadeMat() {
@@ -70,6 +75,7 @@ function shadeMat() {
   const t = new THREE.DataTexture(px, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true
   return shadeM = new THREE.MeshBasicMaterial({ color: '#1a1420', map: t, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -1 })
 }
+const GOLD = new THREE.Color('#ffc861')
 const lens = new THREE.MeshStandardMaterial({ color: '#dcecf2', roughness: 0.03, transparent: true, opacity: 0.02, depthWrite: false })
 interface Limb { a: THREE.Vector3; d1: THREE.Vector3; d2: THREE.Vector3; l1: number; l2: number; pole: THREE.Vector3 }
 
@@ -126,12 +132,14 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
   let phase = rnd(), t = rnd() * 50, mood: keyof typeof MOODS = 'neutral', talking = false, look3: THREE.Vector3 | null = null, act: Act | null = null, actName = '', actT = 0, actDone: (() => void) | null = null
   let gestIn = 0.25, lastGest = ''; const brow = fu.uBrow.value
   let stance = seed % 4, stanceIn = 6 + rnd() * 10, weight = 0; const stF = S(1.6, 0.9), stB = S(1.6, 0.9), stS = S(1.1, 0.8), joyS = S(3, 0.8), peekS = S(1.6, 0.9)
+  let climbK = 9, climbD = 1, gustT = 9; const gustS = S(2.4, 0.6), climbS = S(6, 1)
   let glee = 0.02, seen = 99, away = 99, tiltIn = 3, hop = 9, tiltFor = 0, stillT = 0, backIn = 0, peekT = 0, joy0 = 0, blinkIn = 1 + rnd() * 3, blinkT = -1, glanceIn = 1, gx = 0, gy = 0, hy = 0, hp = 0, tiltR = 0, flickIn = 2, sitting = false, sleeping = false, shakeT = -1, wasSwim = false, lastYaw = NaN, lastV = 0, shut = 0, low = false, breath = 0, lastDrip = 0, sniff = 0
   const lastP = new THREE.Vector3(NaN), A = new Float32Array(CH.length), g = (c: keyof typeof chan) => A[chan[c]]
   const emit = (e: RigEvent, bone?: number, name?: string) => { if (!api.onEvent) return; if (bone === undefined) W1.setFromMatrixPosition(root.matrixWorld); else { bones[bone].updateWorldMatrix(true, false); W1.setFromMatrixPosition(bones[bone].matrixWorld) } api.onEvent(e, W1, name) }
 
   const api: CritterRigX = {
-    root, height: 1.05, wet: 0, onEvent: null, actAt: null, studio: false, hero, awake: false, vy: 0,
+    root, height: 1.05, wet: 0, onEvent: null, actAt: null, studio: false, hero, awake: false, vy: 0, gusts: 3,
+    climb(d) { climbK = 0; climbD = d; void api.act('climb') }, gust() { gustT = 0; sp.earA.kick(-6); sp.earB.kick(-6); sp.squash.kick(1.6) },
     get acting() { return act !== null },
     sit(on) { sitting = on }, sleep(on) { sleeping = on }, land(v) { sp.squash.kick(-Math.min(6, v * 0.42)); sp.crouch.kick(Math.min(1.7, v * 0.13)); sp.earA.kick(v * 0.9); sp.earB.kick(v * 0.9); sp.hp.kick(v * 0.22); tailP.forEach(s => s.kick(-v * 0.35)) }, crouch(on) { low = on },
     shakeOff() { if (shakeT < 0) shakeT = 0 },
@@ -143,7 +151,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
     },
     mood(m) { mood = m }, talk(on) { talking = on }, lookAt(p) { look3 = p }, 
     setLook(l) { L = { ...l }; who = persona(L, hero); rebuild() },
-    dispose() { skel.dispose(); for (const o of [bits, eyes, mouth, glass]) o?.geometry.dispose(); for (const m of [mSkin, mFur, mLock, mEye, mBits, mMouth]) m.dispose() },
+    dispose() { living.delete(api); skel.dispose(); for (const o of [bits, eyes, mouth, glass]) o?.geometry.dispose(); for (const m of [mSkin, mFur, mLock, mEye, mBits, mMouth]) m.dispose() },
     update(dt, s) {
       if (dt <= 0) return; dt = Math.min(dt, 0.1); t += dt
       const speed = s.speed, swim = !!s.swimming, gliding = !!s.gliding, ground = s.grounded && !swim
@@ -201,6 +209,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       breath += dt * lerp(lerp(3.1, 5, walk), 1.6, sl); const br = Math.sin(breath), calmB = (1 - walk) * (1 - sw)
       const lean = cl(acc * 0.007, -0.16, 0.16), leanRun = ru * 0.2
       let crouch = sp.crouch.to((low ? 0.075 : 0) + g('crouch') * 0, dt) + g('crouch') + w1 * (0.02 + lerp(-0.03 * (1 - up1), 0.045 - lerp(0.105, 0.135, run) * up1, amp))
+      climbK += dt; gustT += dt; const cb = climbS.to(climbK < climbD * 0.8 ? 1 : 0, dt), gu = gustS.to(gustT < 0.75 ? 1 : 0, dt)
       let pitch = sp.pitch.to(w1 * 0.1 * amp + lean + st * -0.04, dt) + leanRun + sw * 0.98 + gl * (0.12 + speed * 0.018) + g('pitch') + air * cl(-api.vy * 0.03, -0.18, 0.24)
       const roll = sp.roll.to(cl(-turn * speed * 0.0075, -0.3, 0.3), dt) + w1 * -Math.sin(ph) * lerp(0.29, 0.1, amp) + g('roll') + joy0 * Math.sin(t * 7.6) * 0.16 + sw * Math.sin(t * 5) * 0.06 + Math.sin(shTw) * sh * 0.16 + gl * Math.sin(t * 1.9) * 0.1
       hop += dt; const leap = 0.1 * Math.sin(cl(hop / 0.3, 0, 1) * Math.PI); const joy = joy0 = joyS.to(glee < 0 && idle ? 1 : 0, dt), joyY = joy * 0.18 * Math.max(0, Math.abs(Math.sin(t * 7.6)) * 1.25 - 0.25), up2 = (leap + joyY) * 0.9; let y = 0.27 + g('lift') + leap + joyY, z = 0
@@ -227,9 +236,9 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         if (air > 0.01) { FT.y += air * (0.05 + (Lft ? 0.05 : 0) + cl(api.vy * 0.008, -0.04, 0.05)); FT.z += air * (Lft ? 0.07 : -0.07) - air * cl(api.vy * 0.01, -0.06, 0.08); toe += air * 0.45 }
         if (sitK > 0.01) { FT.lerp(T1.set(side * 0.13, 0.075, 0.2), sitK); toe = lerp(toe, -1.05, sitK) }
         if (sl > 0.01) { FT.lerp(T1.set(side * 0.15, 0.06, 0.03), sl) }
-        const dang = Math.max(sw, gl)
+        const dang = Math.max(sw, gl, cb)
         if (dang > 0.01) { // legs trail from the hips
-          const kk = sw > gl ? Math.sin(t * lerp(5, 11, cl(kick / 4, 0, 1)) + (Lft ? 0 : Math.PI)) : Math.sin(t * 2.3 + (Lft ? 0 : 0.9)) * 0.45
+          const kk = cb > Math.max(sw, gl) ? Math.sin(t * 24 + (Lft ? 0 : Math.PI)) * 1.5 : sw > gl ? Math.sin(t * lerp(5, 11, cl(kick / 4, 0, 1)) + (Lft ? 0 : Math.PI)) : Math.sin(t * 2.3 + (Lft ? 0 : 0.9)) * 0.45
           T1.set(side * 0.1, sw > gl ? -0.2 : -0.2, sw > gl ? 0.02 + kk * 0.07 : 0.0 + kk * 0.05).applyQuaternion(hips.quaternion).add(hips.position); FT.lerp(T1, dang); toe = lerp(toe, sw > gl ? 1.7 : 0.75 + kk * 0.3, dang)
         }
         // stand on the actual slope
@@ -275,10 +284,10 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       if (tool && act) { tool.position.copy(bones[B.handR].position); tool.rotation.set(g('tool'), 0, 0); if (toolKind === 'can') { tool.position.y -= 0.05 } }
       // ---- glider
       if (gl > 0.02 && !glider) { glider = gliderFor(L); body.add(glider) }
-      if (glider) { glider.visible = gl > 0.02; if (glider.visible) { T1.set(0, 0.8, 0.27); glider.position.copy(T1); glider.scale.setScalar(Math.max(0.02, gl)); glider.rotation.set(-0.1 + Math.sin(t * 2.3) * 0.05, t * 0.0, roll * 0.8 + Math.sin(t * 1.9) * 0.05) } }
+      if (glider) { glider.visible = gl > 0.02; if (glider.visible) { T1.set(0, 0.8, 0.27); glider.position.copy(T1); { const k = Math.max(0.02, gl); glider.scale.set(k * (1 - gu * 0.1), k * (1 + gu * 0.32), k * (1 - gu * 0.1)) } (glider.userData.charms as Charm[]).forEach((c, i) => { const on = i < api.gusts ? 1 : 0; c.lit += (on - c.lit) * Math.min(1, dt * (on ? 5 : 3)); c.m.emissiveIntensity = 0.03 + c.lit * (1.5 + 0.35 * Math.sin(t * 3 + i * 1.7)); c.m.color.set('#6d665c').lerp(GOLD, c.lit); const p = c.lit > 0.03 && c.lit < 0.97 ? Math.sin(c.lit * Math.PI) * 0.7 : 0; c.k.scale.setScalar(0.85 + c.lit * 0.25 + p); c.o.rotation.set(-0.35 - gu * 0.9 + Math.sin(t * 2.6 + i) * 0.12, 0, Math.sin(t * 2.1 + i * 2) * 0.16) }); glider.rotation.set(-0.1 + Math.sin(t * 2.3) * 0.05, t * 0.0, roll * 0.8 + Math.sin(t * 1.9) * 0.05) } }
       // ---- ears: springs driven by what the head just did
       if ((flickIn -= dt) < 0) { flickIn = 1.5 + rnd() * 5; if (!sleeping || rnd() < 0.4) (rnd() < 0.5 ? sp.earA : sp.earB).kick((rnd() < 0.5 ? -1 : 1) * (5 + rnd() * 4)) }
-      const back = sp.ear.to(Md[6] + (sl > 0.3 ? 0 : who.ear ?? 0) + g('ear') + ru * 0.5 - (seen > 0.15 && seen < 1.6 ? 0.3 : 0) + sw * 0.4 + sl * 0.35 + gl * 0.3 + sh * 0.3, dt), eTarget = cl(-vy * 0.05, -0.45, 0.5) + w1 * Math.sin(ph * 2 - 0.9) * lerp(0.24, 0.42, run) * amp + calmB * Math.sin(breath - 0.5) * 0.05
+      const back = sp.ear.to(Md[6] + (sl > 0.3 ? 0 : who.ear ?? 0) + g('ear') + ru * 0.5 - (seen > 0.15 && seen < 1.6 ? 0.3 : 0) + sw * 0.4 + sl * 0.35 + gl * 0.3 + gu * 0.7 + sh * 0.3, dt), eTarget = cl(-vy * 0.05, -0.45, 0.5) + w1 * Math.sin(ph * 2 - 0.9) * lerp(0.24, 0.42, run) * amp + calmB * Math.sin(breath - 0.5) * 0.05
       const ea = sp.earA.to(eTarget, dt), eb = sp.earB.to(eTarget, dt), eY = sp.earY.to(cl(-turn * 0.06, -0.35, 0.35) + Math.sin(shTw + 0.4) * sh * 0.8, dt)
       for (const side of [1, -1] as const) { const v = side > 0 ? ea : eb, E = bones[side > 0 ? B.earL : B.earR], Tp = bones[side > 0 ? B.tipL : B.tipR]; E.rotation.set(-back * 0.75 - v * 0.35, eY * 0.3, -side * (back * 0.3 + v * 0.35) + eY * 0.55); Tp.rotation.set((b.def.id === 'bunny' && side < 0 ? 1.15 : 0) /* one ear never quite stands up */ - v * 0.9 - back * 0.3, 0, eY * 0.7 - side * v * 0.3) }
       // ---- tail follows through, one joint after another
@@ -286,7 +295,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       for (let i = 0; i < 5; i++) {
         const q = t * (mood === 'happy' ? 5 : 1.35) - i * 0.75, tb = bones[B.tail0 + i]
         const ty = (Math.sin(q) * wag * (plume ? 0.6 : 1) * (0.22 + i * 0.07) * (idle || sitting ? 1 : 0.5)) * live - cl(turn * 0.075, -0.45, 0.45) * (0.5 + i * 0.16) - w1 * Math.sin(ph - i * 0.6) * (plume ? 0.075 : 0.13) + Math.sin(shTw - 2 - i * 0.5) * sh * 0.3 + sl * 0.42 + (plume ? (i ? 0.09 : 0.56) * live : 0)
-        const drag = cl(vy * 0.028, -0.3, 0.3), tp = (ru * (i === 0 ? -0.18 : 0.06) + drag * (0.6 + i * 0.1) + sw * (i === 0 ? -0.6 : 0.0) + w1 * Math.sin(ph * 2 - i * 0.7) * lerp(0.06, 0.2, amp) + cl(acc * 0.006, -0.12, 0.12) + sitK * (i === 0 ? 0.25 : 0.0) - sl * (i === 0 ? 0.5 : 0)) - (plume && i > 1 ? 0.17 * live : 0)
+        const drag = cl(vy * 0.028, -0.3, 0.3) - gu * 0.28, tp = (ru * (i === 0 ? -0.18 : 0.06) + drag * (0.6 + i * 0.1) + sw * (i === 0 ? -0.6 : 0.0) + w1 * Math.sin(ph * 2 - i * 0.7) * lerp(0.06, 0.2, amp) + cl(acc * 0.006, -0.12, 0.12) + sitK * (i === 0 ? 0.25 : 0.0) - sl * (i === 0 ? 0.5 : 0)) - (plume && i > 1 ? 0.17 * live : 0)
         if (plume && !i) tb.scale.setScalar(0.88)
         tb.rotation.set(tailP[i].to(tp, dt), tailY[i].to(ty, dt), 0)
       }
@@ -311,6 +320,6 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
   // geometry is shared between critters, so each sets its own shell count just before it is drawn
   const hook = () => { if (fur) fur.onBeforeRender = (_r, _s, _c, geo) => { (geo as THREE.InstancedBufferGeometry).instanceCount = fur!.userData.n ?? 12 }; if (locks) locks.onBeforeRender = (_r, _s, _c, geo) => { (geo as THREE.InstancedBufferGeometry).instanceCount = locks!.userData.n ?? 1600 } }
   hook(); const set0 = api.setLook; api.setLook = l => { set0(l); hook(); api.update(1 / 60, { speed: 0, grounded: true }) }
-  api.update(1 / 60, { speed: 0, grounded: true })
+  api.update(1 / 60, { speed: 0, grounded: true }); if (!hero) living.add(api)
   return api
 }

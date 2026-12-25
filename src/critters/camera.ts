@@ -4,6 +4,7 @@ import type { CameraApi, Collider, Ctx } from '../core/types.ts'
 import { heightAt, pathDist } from '../world/layout.ts'
 import { settings } from '../core/settings.ts'
 import { look } from './input.ts'
+import { MOVE } from './moves.ts'
 import { env, newFrame, social, Spring } from './rig.ts'
 
 export interface Cam extends CameraApi { update(dt: number, near: Iterable<Collider>): void; snap(): void; kick(v: number): void }
@@ -16,7 +17,7 @@ const CLOTH = [{ x: 92, z: 95.75, hx: 2.9, hz: 1.8, lo: 1.5, hi: 2.8 }]
 export function createCamera(ctx: Ctx): Cam {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900); env.camera = camera; env.quality = ctx.quality
   const at = new THREE.Vector3(), ahead = new THREE.Vector3(), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), fp = new THREE.Vector3(), ft = new THREE.Vector3()
-  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, through = false
+  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, through = false, swing = 0, rest = 0, recentre = false
   /** How far back the view can go along D before ground, a wall or a house gets in the way. */
   const clear = (want: number, near: Iterable<Collider>) => {
     const sp = ctx.space, inside = sp.id === 'house'; let lim = want
@@ -75,10 +76,14 @@ export function createCamera(ctx: Ctx): Cam {
     focus(n) { if (n) { f = n } else f = null }, snap() { fresh = true }, kick(v) { dip.kick(-v) },
     update(dt, near) { newFrame(); indoors.value = ctx.space.id === 'house' ? 1 : 0
       const p = ctx.player, v = p.velocity, speed = Math.hypot(v.x, v.z), inside = ctx.space.id === 'house', gl = p.state === 'glide', free = !ctx.input.locked && !ctx.ui.openPanel
-      if (free) { api.yaw += look.x; api.pitch = cl(api.pitch + look.y, -0.32, 1.25); api.distance = cl(api.distance * (1 + look.zoom * 0.12), 1.9, 13) } look.x = look.y = look.zoom = 0
-      if (speed > 1.5 && look.idle > 1.4 && free && !inside && goal === null) { // drift round behind, never fighting someone who walks toward the lens
-        let d = p.yaw + Math.PI - api.yaw; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; const s = Math.sin(d); api.yaw += s * Math.max(0, Math.cos(d * 0.5)) * Math.min(1, speed / 7) * Math.min(1, (look.idle - 1.4) * 0.8) * 0.85 * dt
-      }
+      if (free) { api.yaw += look.x; look.turned += look.x; if (look.x) recentre = false; api.pitch = cl(api.pitch + look.y, -0.32, 1.25); api.distance = cl(api.distance * (1 + look.zoom * 0.12), 1.9, 13) } look.x = look.y = look.zoom = 0
+      // come round behind whoever is moving: a critically damped turn that waits for the mouse and leaves small steering alone
+      { if (free && ctx.input.pressed('recentre')) recentre = true
+        const mode = settings.follow, k0 = mode === 'gentle' ? 0.5 : 1, wait = mode === 'gentle' ? 1.2 : MOVE.wait, d = Math.atan2(Math.sin(p.yaw + Math.PI - api.yaw), Math.cos(p.yaw + Math.PI - api.yaw)); rest -= dt; if (goal !== null) rest = 1.2 // it has just moved to keep you in sight
+        const on = recentre || mode !== 'off' && free && !inside && !f && goal === null && rest < 0 && speed > 1.2 && look.idle > wait && p.state !== 'action'
+        const w = recentre ? 9 : (gl ? 3.2 : 2.3 + 1.1 * cl((speed - 4) / 4, 0, 1)) * k0 * MOVE.brisk * (settings.reducedMotion ? 0.6 : 1), slack = recentre ? 0 : 0.1, e = Math.sign(d) * Math.max(0, Math.abs(d) - slack), most = recentre ? 9 : Math.abs(d) > 2 ? 2 : 2.6
+        swing += on ? (w * w * e * (recentre ? 1 : cl((look.idle - wait) * 2.5, 0, 1)) - 2 * w * swing) * dt : -swing * Math.min(1, dt * (look.idle < 0.1 ? 40 : 7)); swing = cl(swing, -most, most); if (Math.abs(swing) > 1e-4) api.yaw += swing * dt
+        if (recentre) { api.pitch += (0.26 - api.pitch) * (1 - Math.exp(-dt * 7)); if (Math.abs(d) < 0.02 && Math.abs(swing) < 0.1) recentre = false } }
       const e = 1 - Math.exp(-dt * 22); let dy = api.yaw - yaw; if (Math.abs(dy) > Math.PI * 2) { yaw += Math.round(dy / (Math.PI * 2)) * Math.PI * 2; dy = api.yaw - yaw }
       yaw += dy * e; pitch += (api.pitch - pitch) * e
       const h = p.look.size * (p.state === 'sit' ? 0.62 : 0.86), calm = settings.reducedMotion ? 0 : 1

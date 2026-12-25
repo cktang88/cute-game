@@ -13,7 +13,19 @@ export const toolMesh = (k: string) => kinds[k]()
 
 /** Origin at the paws. A patchwork umbrella, or one very good leaf. */
 export const GLIDERS = ['patchwork', 'leaf'] as const
-export function gliderFor(l: CritterLook): THREE.Object3D {
+export function gliderFor(l: CritterLook): THREE.Object3D { const g = canopy(l), leaf = l.glider ? l.glider === 'leaf' : /frog|mouse|hedgehog/.test(l.species); g.userData.charms = charms(g, leaf); return g }
+/** Three little glass leaves along the back edge, where the player sees them: one glows for every gust still in hand. */
+function charms(g: THREE.Object3D, leaf: boolean) {
+  const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.055, -0.05, 0, -0.14); s.quadraticCurveTo(-0.055, -0.05, 0, 0)
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 8 }).translate(0, 0, -0.006)
+  return [-1, 0, 1].map(i => {
+    const a = -Math.PI / 2 + i * 0.42, x = leaf ? i * 0.2 : Math.cos(a) * 0.68, z = leaf ? -0.62 + Math.abs(i) * 0.05 : Math.sin(a) * 0.68, y = leaf ? 0.17 : 0.25
+    const m = new THREE.MeshStandardMaterial({ color: '#e8b04a', roughness: 0.25, emissive: '#ffb53d', emissiveIntensity: 1.6 }), o = new THREE.Group(); o.position.set(x, y, z)
+    o.add(me(new THREE.CylinderGeometry(0.003, 0.003, 0.07, 5), brass, 0, -0.03, 0)); const k = me(geo, m, 0, -0.06, 0); o.add(k); g.add(o); return { o, k, m, lit: 1 }
+  })
+}
+export type Charm = ReturnType<typeof charms>[number]
+function canopy(l: CritterLook): THREE.Object3D {
   const kind = l.glider ?? (l.species === 'frog' || l.species === 'mouse' || l.species === 'hedgehog' ? 'leaf' : 'patchwork'), g = new THREE.Group()
   if (kind === 'leaf') {
     const nx = 28, nz = 40, pos: number[] = [], col: number[] = [], idx: number[] = [], a = new THREE.Color('#7fa648'), c = new THREE.Color('#d8e29a'), d = new THREE.Color('#4f7a34')

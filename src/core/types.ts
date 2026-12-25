@@ -8,8 +8,8 @@ export type SpaceId = 'world' | 'house'
 
 /** Solid thing the player cannot walk through. y range optional (defaults to infinitely tall). */
 export type Collider =
-  | { kind: 'circle'; x: number; z: number; r: number; y0?: number; y1?: number }
-  | { kind: 'box'; x: number; z: number; hx: number; hz: number; yaw?: number; y0?: number; y1?: number }
+  | { kind: 'circle'; x: number; z: number; r: number; y0?: number; y1?: number; /** part of a puzzle or a boundary: paws never catch its edge, and nobody stands on it */ noClimb?: boolean }
+  | { kind: 'box'; x: number; z: number; hx: number; hz: number; yaw?: number; y0?: number; y1?: number; noClimb?: boolean }
 
 /** A place the player can stand in: the outdoor valley, or the inside of the house. */
 export interface Space {
@@ -107,7 +107,7 @@ export interface InputApi {
   /** Test hook: hold or release an action. */
   simulate(a: Action, on: boolean): void
 }
-export type Action = 'forward' | 'back' | 'left' | 'right' | 'run' | 'jump' | 'interact' | 'secondary' | 'inventory' | 'map' | 'journal' | 'rotate' | 'cancel' | 'photo'
+export type Action = 'forward' | 'back' | 'left' | 'right' | 'run' | 'jump' | 'interact' | 'secondary' | 'inventory' | 'map' | 'journal' | 'rotate' | 'cancel' | 'photo' | 'recentre'
 
 export interface CameraApi {
   readonly camera: THREE.PerspectiveCamera
