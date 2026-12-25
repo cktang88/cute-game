@@ -9,11 +9,12 @@ import { coinArc } from '../shop/trade.ts'
 import { openCoffee, openMatcha, type Drink } from './drink.ts'
 import { isOdd, ORDERS, priceOf, type Order } from './orders.ts'
 import { helpSheet, helpTick, share } from './help.ts'
+import { BAKES, plate, setupPastry, show, takeBake, type Bake } from './pastry.ts'
 import { C, h } from './state.ts'
 import { lightWindow } from './window.ts'
 /** The old tearoom as a business: the lease, the tins, the sign on the door, and whoever sits down outside. Nobody is ever cross and nobody ever waits against a clock. */
 export const LEASE = 120, ROOM = 45
-export interface Guest { b: Body; o: Order; t: number; phase: 'come' | 'wait' | 'sip'; table: Table; seat: Seat; it: Interactable; cup: THREE.Object3D | null; next: number; stay: number; said: number; away: number }
+export interface Guest { b: Body; o: Order; t: number; phase: 'come' | 'wait' | 'sip'; table: Table; seat: Seat; it: Interactable; cup: THREE.Object3D | null; next: number; plate?: THREE.Object3D; eat?: Bake; stay: number; said: number; away: number }
 const guests: Guest[] = [], lastSeen: Record<string, number> = {}; let next = 3, making = false
 export const cafeGuests = () => guests
 const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)], v = new THREE.Vector3()
@@ -55,22 +56,22 @@ async function serve(ctx: Ctx, g: Guest) {
 }
 /** Puts the cup in front of them. */
 export function hand(ctx: Ctx, g: Guest, d: Drink, helped = false) {
-  use(d.kind, !!d.art); const p0 = priceOf({ kind: d.kind, milk: !!d.art }), p = helped ? share(p0) : p0, id = g.b.v.id, n = C.guests[id] = (C.guests[id] ?? 0) + 1; C.served++; const day = Math.floor(ctx.clock.day); if (C.day !== day) { C.day = day; C.taken = 0 } C.taken += p; ctx.inventory.petals += p
-  const o = g.cup = cupModel(d), q = 0.36; o.position.set(g.table.x + (g.seat.x - g.table.x) * q, g.table.top, g.table.z + (g.seat.z - g.table.z) * q); o.rotation.y = g.seat.yaw + Math.PI; ctx.spaces.world.scene.add(o); coinArc(ctx, v.set(g.table.x, g.table.top + 0.2, g.table.z).clone(), p); ctx.audio.play('set')
+  use(d.kind, !!d.art); const p0 = priceOf({ kind: d.kind, milk: !!d.art }), eat = Math.random() < 0.65 ? takeBake() : null, p1 = p0 + (eat ? BAKES[eat].price : 0), p = helped ? share(p1) : p1, id = g.b.v.id, n = C.guests[id] = (C.guests[id] ?? 0) + 1; C.served++; const day = Math.floor(ctx.clock.day); if (C.day !== day) { C.day = day; C.taken = 0 } C.taken += p; ctx.inventory.petals += p
+  const o = g.cup = cupModel(d), q = 0.36; o.position.set(g.table.x + (g.seat.x - g.table.x) * q, g.table.top, g.table.z + (g.seat.z - g.table.z) * q); o.rotation.y = g.seat.yaw + Math.PI; if (eat) { const pl = plate(eat), sx = Math.cos(o.rotation.y) * 0.21, sz = -Math.sin(o.rotation.y) * 0.21; pl.position.set(g.table.x + (g.seat.x - g.table.x) * 0.26 + sx, g.table.top, g.table.z + (g.seat.z - g.table.z) * 0.26 + sz); pl.rotation.y = o.rotation.y; ctx.spaces.world.scene.add(pl); g.plate = pl; g.eat = eat } ctx.spaces.world.scene.add(o); coinArc(ctx, v.set(g.table.x, g.table.top + 0.2, g.table.z).clone(), p); ctx.audio.play('set')
   g.phase = 'sip'; g.t = 0; g.next = 5; g.stay = 55 + Math.random() * 40; warm(id, n === 1 ? 2 : 0.7); say(ctx, g, isOdd(d) ? g.o.odd : d.art && n % 2 ? g.o.art : pick(g.o.ok), 6); g.b.rig?.mood(isOdd(d) ? 'surprised' : 'happy'); ctx.save.write()
 }
-function leave(ctx: Ctx, g: Guest, t = '') { if (t) say(ctx, g, t, 4); ctx.interactables.delete(g.it); if (g.cup) bin(g.cup); guests.splice(guests.indexOf(g), 1); g.b.rig?.mood('neutral'); if (g.b.busy === 'cafe') release(ctx, g.b) }
+function leave(ctx: Ctx, g: Guest, t = '') { if (t) say(ctx, g, t, 4); ctx.interactables.delete(g.it); if (g.cup) bin(g.cup); if (g.plate) { g.plate.removeFromParent(); g.plate.traverse(q => (q as THREE.Mesh).geometry?.dispose()) } guests.splice(guests.indexOf(g), 1); g.b.rig?.mood('neutral'); if (g.b.busy === 'cafe') release(ctx, g.b) }
 
 // ---------------------------------------------------------------- the notice on the door, and the back of the counter
 const CSS = `.tr{display:flex;flex-direction:column;gap:14px;font-size:var(--t-l,18px);line-height:1.35}.tr p{margin:0;max-width:36em}.tr .tins{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center;padding:14px 0;border-block:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}.tr .tins small{display:block;color:var(--ink-soft);font-size:.86em}.tr .hand{display:flex;gap:14px;align-items:center;justify-content:space-between}.tr .hand small,.tr .note small{display:block;color:var(--ink-soft);font-size:.86em}.tr .hand .btn{flex:none}.tr .hand .acts{flex:none;max-width:52%}.tr .soft{color:var(--ink-soft)}.tr .note{background:#f6ecd6;color:#33271d;padding:14px 18px;rotate:-.5deg;box-shadow:0 6px 14px -8px #0008}.tr .note small{color:#6d5a48;margin:4px 0 10px}
 .tr .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:4px}`
-let styled = false; const sheet = () => { if (!styled) { const s = h('style'); s.textContent = CSS; document.head.append(s); styled = true } return h('div', 'tr') }
+let styled = false; export const sheet = () => { if (!styled) { const s = h('style'); s.textContent = CSS; document.head.append(s); styled = true } return h('div', 'tr') }
 const button = (ctx: Ctx, t: string, f: () => void, cls = '', off = false) => { const b = h('button', 'btn ' + cls, t); b.disabled = off; b.onclick = () => { ctx.audio.play('ui-click'); f() }; return b }
 type Tin = 'beans' | 'tea' | 'milk'
 /** What fills a tin, and how many cups of it one makes; and what a sack costs from the cart. */
-const FILL: Record<Tin, { name: string; from: [string, number][]; hint: string; sack: number }> = {
-  beans: { name: 'Coffee', from: [['coffee-cherry', 2], ['perfect-coffee-cherry', 4]], hint: 'Coffee cherries, roasted out the back.', sack: 60 }, tea: { name: 'Green tea', from: [['tea-leaves', 2], ['perfect-tea-leaves', 4]], hint: 'Tea leaves from the Terraces, ground fine.', sack: 48 },
-  milk: { name: 'Milk', from: [['oats', 2], ['hazelnut', 2], ['perfect-oats', 4], ['perfect-hazelnut', 4]], hint: 'Oats or hazelnuts, soaked and pressed.', sack: 24 },
+export const FILL: Record<Tin, { name: string; from: [string, number][]; hint: string; sack: number }> = {
+  beans: { name: 'Coffee', from: [['coffee-cherry', 2], ['perfect-coffee-cherry', 4]], hint: 'Coffee cherries, roasted out the back.', sack: 32 }, tea: { name: 'Green tea', from: [['tea-leaves', 2], ['perfect-tea-leaves', 4]], hint: 'Tea leaves from the Terraces, ground fine.', sack: 28 },
+  milk: { name: 'Milk', from: [['oats', 2], ['hazelnut', 2], ['perfect-oats', 4], ['perfect-hazelnut', 4]], hint: 'Oats or hazelnuts, soaked and pressed.', sack: 12 },
 }
 /** Takes everything of that kind out of the bag and into the tin. */
 export function fill(ctx: Ctx, t: Tin) { let n = 0; for (const [id, k] of FILL[t].from) { if (!ctx.items.has(id)) continue; const c = ctx.inventory.count(id); if (c && ctx.inventory.remove(id, c)) n += c * k } C[t] += n; if (n) ctx.audio.play('place'); return n }
@@ -82,28 +83,28 @@ export function openBack(ctx: Ctx) {
     const acts = h('div', 'acts'), self = (k: 'coffee' | 'matcha') => async () => { ctx.ui.close('tearoom'); const d = await (k === 'matcha' ? openMatcha : openCoffee)(ctx); if (!d) return; use(k, !!d.art); void ctx.player.act('eat'); ctx.ui.toast(d.art ? `${d.art.name}, and you drank it yourself.` : (d.tea?.note ?? d.shot?.note ?? 'All yours.'), { kind: 'info' }) }
     acts.append(button(ctx, 'A coffee for yourself', self('coffee'), '', !C.beans || !C.milk), button(ctx, 'A green tea for yourself', self('matcha'), '', !C.tea || !C.milk));
     const sign = button(ctx, C.open ? 'Turn it to closed' : 'Turn it to open', () => { C.open = !C.open; next = 2; ctx.audio.play('set'); draw(); (e.querySelector('[data-focus]') as HTMLElement | null)?.focus() }, C.open ? '' : 'main'), top = h('div', 'hand'); sign.dataset.focus = ''; top.append(h('p', '', !C.open ? 'The sign says closed. The chairs are out anyway, because they look better that way.' : C.help ? 'The sign says open, and somebody is minding the counter.' : 'The sign says open. Stay within sight of the terrace, and people will sit down.'), sign)
-    e.replaceChildren(top, ...helpSheet(ctx, (t, f, cls) => button(ctx, t, f, cls), draw), tins, ...(C.served ? [h('p', '', `${C.served} cup${C.served === 1 ? '' : 's'} carried out so far${C.day === Math.floor(ctx.clock.day) && C.taken ? `, and ${C.taken} petals today` : ''}.`)] : []), acts)
-  }; draw(); ctx.ui.open({ id: 'tearoom', title: 'The tearoom', element: e, width: 'narrow' })
+    const w = guests.filter(g => g.phase === 'wait').map(g => h('p', 'note', `${person(g.b.v.id).met ? g.b.v.name : 'Somebody'} is waiting outside: ${g.o.ask[0]} Go to the table to make it.`)); e.replaceChildren(top, ...w, ...helpSheet(ctx, (t, f, cls) => button(ctx, t, f, cls), draw), tins, ...(C.served ? [h('p', '', `${C.served} cup${C.served === 1 ? '' : 's'} carried out so far${C.day === Math.floor(ctx.clock.day) && C.taken ? `, and ${C.taken} petals today` : ''}.`)] : []), acts)
+  }; draw(); const d = tearoom.door; ctx.cam.focus({ position: new THREE.Vector3(d.x - 1.2, d.y + 2.7, d.z - 9.6), target: new THREE.Vector3(d.x - 4.6, d.y + 1.2, d.z), fov: 46 }); ctx.ui.open({ id: 'tearoom', title: 'The tearoom', element: e, width: 'narrow', onClose: () => ctx.cam.focus(null) })
 }
-export function lease(ctx: Ctx, show = true) { if (C.leased) return; C.leased = true; C.beans += 6; C.tea += 6; C.milk += 8; tearoom.setOpen(true, show) }
+export function lease(ctx: Ctx, reveal = true) { if (C.leased) return; C.leased = true; C.beans += 6; C.tea += 6; C.milk += 8; tearoom.setOpen(true, reveal); show() }
 function openNotice(ctx: Ctx) {
   const e = sheet(), acts = h('div', 'acts'), short = ctx.inventory.petals < LEASE; acts.append(button(ctx, 'Leave it', () => ctx.ui.close('tearoom')), button(ctx, `Take it on, ${LEASE} petals`, () => { ctx.ui.close('tearoom'); ctx.inventory.petals -= LEASE; ctx.audio.play('coin'); lease(ctx); ctx.save.write() }, 'main', short))
   e.append(h('p', '', 'TO LET. One tearoom, six chairs, one machine (green, sulks), a view of the fountain. Shut since the last Long Evening, for no reason anybody can now remember.'), h('p', '', 'There is a little coffee in the tins, and some green tea. Apply within. There is nobody within. Leave the petals on the counter.'), ...(short ? [h('p', '', `You have ${ctx.inventory.petals}. It will still be here.`)] : []), acts); ctx.ui.open({ id: 'tearoom', title: 'To let', element: e, width: 'narrow' })
 }
-let pane = (_: number) => {}
+let pane = () => {}
 export function setupTearoom(ctx: Ctx) {
-  pane = lightWindow(ctx)
+  pane = lightWindow(ctx); setupPastry(ctx)
   const d = tearoom.door; ctx.interactables.add({ space: 'world', position: new THREE.Vector3(d.x, d.y, d.z - 0.5), radius: 2.2, priority: 2, prompt: () => making ? null : C.leased ? 'Go behind the counter' : 'Read the notice on the door', interact: () => C.leased ? openBack(ctx) : openNotice(ctx) })
 }
-export function restoreTearoom() { if (C.leased) tearoom.setOpen(true) }
+export function restoreTearoom() { if (C.leased) tearoom.setOpen(true); show() }
 export function tearoomTick(ctx: Ctx, dt: number) {
   const D = tearoom.terrace, P = ctx.player.position, far = ctx.space.id !== 'world' || Math.hypot(P.x - D.x, P.z - D.z) > ROOM, H = ctx.clock.hour, on = C.leased && C.open && H > 7 && H < 21.5
-  pane(dt); helpTick(ctx, making ? 0 : dt, far)
+  pane(); helpTick(ctx, making ? 0 : dt, far)
   if (on && !far && !making && guests.filter(g => g.phase !== 'sip').length < 2 && guests.length < 5 && (next -= dt) < 0) next = welcome(ctx) ? 14 + Math.random() * 14 : 5
   for (const g of [...guests]) {
     if (g.b.busy !== 'cafe') { leave(ctx, g); continue } if (!making) g.t += dt; const b = g.b, close = Math.hypot(P.x - g.seat.x, P.z - g.seat.z)
     if (g.phase === 'come') { if (b.there && Math.hypot(b.pos.x - g.seat.x, b.pos.z - g.seat.z) < 0.6 || g.t > 75) { b.pos.set(g.seat.x, b.pos.y, g.seat.z); b.pos.y = ctx.spaces.world.groundAt(g.seat.x, g.seat.z, g.table.y + 0.3); b.path = []; b.there = true; g.phase = 'wait'; g.t = 0; if (!far) { order(ctx, g); ctx.audio.play('bell', { at: g.it.position, volume: 0.5 }); ctx.ui.toast(`${person(b.v.id).met ? b.v.name : 'Somebody'} has sat down on the terrace.`, { kind: 'info' }) } } }
     else if (g.phase === 'wait') { if (close < 7 && g.t - g.said > 16 && !saying(b.v.id) && !making) order(ctx, g); g.away = far && !making ? g.away + dt : 0; if (!on || g.away > 25) leave(ctx, g, far ? '' : 'Another day, then.') }
-    else { if ((g.next -= dt) < 0) { g.next = 8 + Math.random() * 6; void b.rig?.act('eat') } if (g.t > g.stay) leave(ctx, g, g.o.bye) }
+    else { if (g.eat && g.t > 14) { say(ctx, g, pick(BAKES[g.eat].said), 6); g.eat = undefined; const pl = g.plate!.children[1]; pl?.scale.setScalar(0.62) } if ((g.next -= dt) < 0) { g.next = 8 + Math.random() * 6; void b.rig?.act('eat') } if (g.t > g.stay) leave(ctx, g, g.o.bye) }
   }
 }

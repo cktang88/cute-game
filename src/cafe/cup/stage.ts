@@ -11,7 +11,7 @@ export class CupStage {
   cup = new THREE.Group(); jug = new THREE.Group(); paws = [new Paw(true, true), new Paw(false, true)]; private surf: THREE.Mesh; private stream: THREE.Mesh; private rim = new Float32Array(97); private yc = 0; private pool!: THREE.Mesh
   /** 0..1 how full; the cup starts with the coffee in it */ level = 0.26; tilt = 0; /** how much milk is already mixed in under the crema */ mixed = 0
   u = { tDye: { value: null as THREE.Texture | null }, uMix: { value: 0 }, uGreen: { value: 0 }, uT: { value: 0 }, uSeed: { value: 0 }, uLand: { value: new THREE.Vector4() }, uTurn: { value: new THREE.Vector2(1, 0) } }
-  /** 0 as it was poured .. 1 turned round to whoever will drink it */ turn = 0; private around = new THREE.Group(); private inJug = { value: new THREE.Matrix4() }
+  /** 0 as it was poured .. 1 turned round to whoever will drink it */ turn = 0; /** whether it was drawn away from the paw, so that it stands on its head until it is turned */ flip = true; private around = new THREE.Group(); private inJug = { value: new THREE.Matrix4() }
   private glaze: THREE.MeshPhysicalMaterial; private inside: THREE.MeshPhysicalMaterial; private lift = 1; private show = 0; private at = V(0.5, 0, 0.6); t = 0; private pos: THREE.BufferAttribute
   constructor(n = 1024) {
     const r = this.r; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 0.93; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.domElement.className = 'cf-canvas'
@@ -58,7 +58,7 @@ export class CupStage {
   begin(seed: number, dark: number) { this.u.uSeed.value = seed * 1.37 % 11; this.sim.reset(seed, dark); this.level = 0.26; this.mixed = 0; this.turn = 0; this.settle() }
   /** Lay the liquid flat inside the leaning cup. */
   private settle() {
-    const e = this.level; const tn = S(this.turn, 0, 1); this.tilt = 0.42 * (1 - S(e, 0.35, 0.99)) * (1 - tn); this.around.rotation.y = tn * Math.PI; this.u.uTurn.value.set(Math.cos(tn * Math.PI), Math.sin(tn * Math.PI)); const c = Math.cos(this.tilt), s = Math.sin(this.tilt), piv = 0.55; this.cup.rotation.x = this.tilt; this.cup.position.set(0, piv - piv * c, -piv * s)
+    const e = this.level; const tn = S(this.turn, 0, 1); this.tilt = 0.42 * (1 - S(e, 0.35, 0.99)) * (1 - tn); const ta = this.flip ? tn * Math.PI : 0; this.around.rotation.y = ta; this.u.uTurn.value.set(Math.cos(ta), Math.sin(ta)); const c = Math.cos(this.tilt), s = Math.sin(this.tilt), piv = 0.55; this.cup.rotation.x = this.tilt; this.cup.position.set(0, piv - piv * c, -piv * s)
     this.yc = Math.min(H * (0.30 + 0.672 * e), piv + (H - piv) * c - s - 0.05); const A = 96, R = 14, p = this.pos
     for (let j = 0; j <= A; j++) { const a = j / A * TAU, x = Math.cos(a), z = Math.sin(a); let lo = 0, hi = 1.5; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2, Y = this.yc - piv, Z = z * m, cy = Y * c + Z * s + piv, cz = -Y * s + Z * c; if (cy < H && Math.hypot(x * m, cz) < inner(cy)) lo = m; else hi = m } this.rim[j] = lo; for (let i = 0; i <= R; i++) { const k = Math.pow(i / R, 0.8); p.setXYZ(i * (A + 1) + j, x * lo * k * 1.004, this.yc + (i === R ? 0.012 : 0), z * lo * k * 1.004) } } p.needsUpdate = true
   }
@@ -92,7 +92,7 @@ export class CupStage {
   /** The pattern as a picture from straight above: for the cup in somebody's hand, and for the wall. */
   snapshot(size: number) {
     const c = document.createElement('canvas'); c.width = c.height = size; const keep = [this.jug.visible, this.stream.visible, ...this.paws.map(p => p.group.visible)]; this.jug.visible = this.stream.visible = this.paws[0].group.visible = this.paws[1].group.visible = false
-    const o = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20); o.position.set(0, 10, 0); o.up.set(0, 0, this.turn > 0.5 ? -1 : 1); o.lookAt(0, 0, 0); this.u.tDye.value = this.sim.texture; const w = new THREE.Vector2(), pr = this.r.getPixelRatio(); this.r.getSize(w); this.r.setPixelRatio(1); this.r.setSize(size, size, false); this.r.setRenderTarget(null); this.r.render(this.s, o); c.getContext('2d')!.drawImage(this.r.domElement, 0, 0); this.r.setPixelRatio(pr); this.r.setSize(w.x, w.y, false)
+    const o = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20); o.position.set(0, 10, 0); o.up.set(0, 0, this.flip && this.turn <= 0.5 ? 1 : -1); o.lookAt(0, 0, 0); this.u.tDye.value = this.sim.texture; const w = new THREE.Vector2(), pr = this.r.getPixelRatio(); this.r.getSize(w); this.r.setPixelRatio(1); this.r.setSize(size, size, false); this.r.setRenderTarget(null); this.r.render(this.s, o); c.getContext('2d')!.drawImage(this.r.domElement, 0, 0); this.r.setPixelRatio(pr); this.r.setSize(w.x, w.y, false)
     this.jug.visible = keep[0]; this.stream.visible = keep[1]; this.paws[0].group.visible = keep[2]; this.paws[1].group.visible = keep[3]; return c.toDataURL('image/jpeg', 0.86)
   }
   /** which way the jug comes in */ yaw = 0.82; /** where the other paw holds the cup, and how it is turned */ hug = [V(-1.25, 0.57, 0.90), V(0.43, -0.86, -0.36)]

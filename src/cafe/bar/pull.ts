@@ -22,7 +22,7 @@ export const pull = (c: Counter): Step<Pulled> => {
     if (p === 'pull') { ctx.audio.play('set'); shot = new Shot(puck) }
     if (p === 'done') { b.pull = 0; running = false; const [t, n] = tasteOf(shot!); c.words(n, t); c.tools(); out = { shot: shot!, taste: t, note: n, dark: shot!.dark }; c.buttons(['Another shot', () => { b.reset(); b.view = 'basket'; b.lock = 0; shot = null; tools(); go('grind') }], [c.want?.milk === false ? 'Serve it' : 'On to the milk', () => give(out!)]) }
   }
-  const tools = () => c.tools(['Make the whole cup', () => { c.all = true; self() }], ['Just make it', self]), self = () => { if (!auto && phase !== 'done') { auto = 1; c.words(''); c.side(null); c.tools(['By hand', () => { auto = 0; c.all = false; idle = 0; b.finger = null; tools() }]) } }; tools(); go('grind'); if (c.all) self(); pullTest = { get phase() { return phase }, puck, get shot() { return shot } }
+  const tools = () => c.tools(['Make the whole cup for me', () => { c.all = true; self() }], ['Do this step for me', self]), self = () => { if (!auto && phase !== 'done') { auto = 1; c.words(''); c.side(null); c.tools(['By hand', () => { auto = 0; c.all = false; idle = 0; b.finger = null; tools() }]) } }; tools(); go('grind'); if (c.all) self(); pullTest = { get phase() { return phase }, puck, get shot() { return shot } }
   const stop = () => { if (shot && shot.out > 2) { ctx.audio.play('rotate', { pitch: 0.8 }); go('done') } }
   return { on: 'bar', done, tick(dt, w, hh) {
     const press = hand.down || hand.key, hit = press && !was; idle += dt; if (c.all && phase === 'done' && idle > 1.6 && out) give(out); b.aim(hand.x, hand.y, at); const rr = at.length(), sound = (s: 'mine' | 'water' | 'rustle', every: number, pitch: number, volume: number) => { if ((hum -= dt) < 0) { hum = every; ctx.audio.play(s, { pitch, volume }) } }
@@ -35,17 +35,17 @@ export const pull = (c: Counter): Step<Pulled> => {
     } else if (phase === 'level') {
       if (auto) { auto += dt * 9; at.set(Math.sin(auto) * 0.45, Math.cos(auto * 1.31) * 0.45); b.finger = b.finger ?? at.clone() }
       if (auto || press && rr < 1.1) { if (rr > 0.62 && !auto) at.multiplyScalar(0.62 / rr); if (!b.finger) { b.finger = at.clone(); last.copy(at) } b.sweep(last.x, last.y, at.x, at.y); if (last.distanceTo(at) > 0.01) sound('rustle', 0.16, 1.4, 0.10); last.copy(at); b.finger.copy(at); b.shape() } else b.finger = null
-      if (!auto) c.words(b.level > 0.86 ? 'Flat as a pond.' : 'Draw a finger through it until it lies flat. Water always finds the low side.'); else if (idle > 1.1) go('tamp')
+      if (!auto) c.words(b.level > 0.8 ? 'Flat as a pond.' : 'Draw a finger through it until it lies flat. Water always finds the low side.'); else if (idle > 1.1) go('tamp')
     } else if (phase === 'tamp') {
       const rest = b.surfaceY, on = auto ? puck.tamp < 0.65 : press; if (on && b.tamperY <= rest + 0.02) { puck.tamp = Math.min(1, puck.tamp + dt * 0.62); b.pressed = puck.tamp; b.shape(); if (!was) ctx.audio.play('place', { pitch: 1.3, volume: 0.6 }) }
       b.tamperY += ((on || puck.tamp > 0 && after < 0.15 ? b.surfaceY : 1.0) - b.tamperY) * (1 - Math.exp(-dt * 13)); if (!on && puck.tamp > 0.04) after += dt; else after = 0
       if (!auto) c.words(puck.tamp < 0.05 ? 'Hold to lean on it. Let go when it feels like enough.' : puck.tamp < 0.4 ? 'Lightly.' : puck.tamp < 0.75 ? 'Firm, like a handshake.' : 'With the whole animal.'); if (after > 0.45) { after = 0; go('lock') }
     } else if (phase === 'lock') {
-      if (hit) x0 = hand.x; if (auto) { if (idle > 0.7) b.lock = Math.min(1, b.lock + dt * 2.4) } else if (hand.key) b.lock = Math.min(1, b.lock + dt * 1.6); else if (hand.down) { b.lock = Math.min(1, Math.max(b.lock, (hand.x - x0) * 1.7)) } else if (b.lock < 0.9) b.lock *= Math.exp(-dt * 4)
-      c.words(auto ? '' : 'Drag to the right to turn it home. It should stop on its own.'); if (b.lock >= 0.97) { b.lock = 1; go('pull') }
+      if (hit) x0 = hand.x; if (auto) { if (idle > 0.7) b.lock = Math.min(1, b.lock + dt * 2.4) } else if (hand.key) b.lock = Math.min(1, b.lock + dt * 1.6); else if (hand.down) { b.lock = Math.min(1, Math.max(b.lock, (hand.x - x0) * 2.3)) } else if (b.lock < 0.6) b.lock *= Math.exp(-dt * 4)
+      c.words(auto ? '' : b.lock > 0.12 ? 'Further round. It holds by itself once it is home.' : 'Drag to the right, all the way round, until it is tight.'); if (!auto && !hand.down && b.lock >= 0.6) b.lock = Math.min(1, b.lock + dt * 2); if (b.lock >= 0.97) { b.lock = 1; go('pull') }
     } else if (phase === 'pull' && shot) {
       if (!running) { c.words(auto ? '' : 'Tap to pull the lever.'); if (hit || auto && idle > 0.4) { running = true; b.pull = 1; ctx.audio.play('set', { pitch: 0.7 }); c.buttons(['Stop', stop]) } }
-      else { shot.step(dt); sound('water', 0.14, 0.5 + shot.thread * 0.5, 0.05 + shot.thread * 0.09); const bl = shot.blond; if (!auto) c.words(shot.out <= 0 ? 'Nothing yet. The coffee is drinking first.' : shot.thread < 0.35 ? 'Drops. Slow ones.' : bl < 0.12 ? 'Dark, and thick as honey.' : bl < 0.5 ? 'Hazel now. This is the sweet part. Tap to stop when you like.' : bl < 0.85 ? 'Going blond.' : 'Pale as straw. It has nothing more to say.')
+      else { shot.step(dt); sound('water', 0.14, 0.5 + shot.thread * 0.5, 0.05 + shot.thread * 0.09); const bl = shot.blond; if (!auto) c.words(shot.out <= 0 ? 'Nothing yet. The coffee is drinking first.' : shot.thread < 0.35 ? 'Drops. Slow ones.' : shot.balance < -0.2 && bl < 0.85 ? 'Dark, and thick as honey. Not yet.' : bl < 0.6 ? 'Hazel now. This is the sweet part. Tap to stop, now or a little later.' : bl < 0.85 ? 'Going blond.' : 'Pale as straw. It has nothing more to say.')
         if (hit && shot.out > 2 || auto && shot.out >= 36 || shot.out > 75 || shot.t > 130) stop() }
     }
     was = press; if (w && hh) b.draw(dt, w, hh, shot, shot ? shot.out / 42 : 0, (c as { blind?: boolean }).blind)

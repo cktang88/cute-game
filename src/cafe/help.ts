@@ -5,6 +5,7 @@ import { bubble } from '../shop/bubble.ts'
 import { getCup, idle } from './counter.ts'
 import { handAt, lengthOf, type Pattern } from './cup/hands.ts'
 import { ORDERS, priceOf } from './orders.ts'
+import { BAKES, takeBake } from './pastry.ts'
 import { C, h } from './state.ts'
 import { cafeGuests, hand, hasFor, use, type Guest } from './tearoom.ts'
 /** Neighbours who will stand behind the counter. Each draws one thing well, has hours, a day off, and leaves a note by the till. */
@@ -40,7 +41,7 @@ export function helpTick(ctx: Ctx, dt: number, far: boolean) {
   const K = C.help, now = ctx.clock.day + ctx.clock.hour / 24; if (!K || !C.open) { if (body) { release(ctx, body); body = null } last = now; return }
   const on = works(K.id, ctx.clock.day, ctx.clock.hour), H = HANDS[K.id]; paint(ctx)
   // while nobody is looking: a cup or so an hour, out of the same tins
-  if (far && now > last && now - last < 3) for (let t = last; t < now; t += 0.25 / 24) { const q = Math.min(0.25 / 24, now - t), hr = (t % 1) * 24; if (!works(K.id, Math.floor(t), hr)) continue; part += q * 24 * 1.1; if (part >= 1) { part--; const l = Object.values(ORDERS).filter(o => hasFor(o)); if (!l.length) { K.till.out = true; continue } const o = l[Math.floor(Math.random() * l.length)]; use(o.kind, o.milk); K.till.cups++; K.cups++; C.served++; K.till.petals += share(priceOf(o)) } }
+  if (far && now > last && now - last < 3) for (let t = last; t < now; t += 0.25 / 24) { const q = Math.min(0.25 / 24, now - t), hr = (t % 1) * 24; if (!works(K.id, Math.floor(t), hr)) continue; part += q * 24 * 1.1; if (part >= 1) { part--; const l = Object.values(ORDERS).filter(o => hasFor(o)); if (!l.length) { K.till.out = true; continue } const o = l[Math.floor(Math.random() * l.length)]; use(o.kind, o.milk); K.till.cups++; K.cups++; C.served++; const eat = Math.random() < 0.5 ? takeBake() : null; K.till.petals += share(priceOf(o) + (eat ? BAKES[eat].price : 0)) } }
   last = now
   if (!on) { if (body) { say(ctx, body, ORDERS[K.id].bye, 4); release(ctx, body); body = null; serving = null } return }
   if (body && body.busy !== 'cafe') { body = null; serving = null; return } // something larger in the village has called them away

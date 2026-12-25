@@ -6,6 +6,10 @@
 
 **Judge round 6** (hostile, stills; b70eee4): player's coffee 5.5, player's matcha 5, mid-pour 6, paws 4, bench fern 7, tulip 5, surface 6, cup 6, light 6, basket 5, machine 7, steaming 6, powder 4.5, whisking 6, foam 6, screen 6.5. Answered since, not judged again: cup full to the brim at the end, a wider wrist, deeper lines, stream without a knob, foam that reaches the wall, finer powder, darker latte green, empty basket with holes, round mound, the arm clear of the tamper, both paws in focus.
 
+`pastry.ts`: the stand under the window: bread (a loaf from the oven at home), buns, fruit tart, honey cake; two guests in three take one with their cup, a helper sells them too. Baking by hand is not there yet: a button does it.
+
+Blind player 2 made both drinks by hand; steaming was the hard step (now told in two stages, with how warm and how grown), pictures stand the right way up, the slip no longer covers the gauge.
+
 `window.ts`: the room seen through the big window while the place is open (one pane, drawn with depth).
 
 Not there yet: the door ajar, the room inside, regulars' stories, the wall of cups, baking.

@@ -3,11 +3,11 @@ import type { Ctx } from '../core/types.ts'
 import { tearoom } from '../explore/places/tearoom.ts'
 /** What one sees through the big window while the tearoom is open: a room with depth, drawn on one pane. Lamps, shelves with cups and tins, the back of the machine. */
 export function lightWindow(ctx: Ctx) {
-  const W = 3.02, H = 1.34, eye = { value: new THREE.Vector3() }, u = { uEye: eye, uT: { value: 0 } }, m = new THREE.MeshStandardMaterial({ color: '#000000', roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+  const W = 3.02, H = 1.34, eye = { value: new THREE.Vector3() }, u = { uEye: eye }, m = new THREE.MeshStandardMaterial({ color: '#000000', roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position;')
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
-      varying vec3 vL; uniform vec3 uEye; uniform float uT;
+      varying vec3 vL; uniform vec3 uEye;
       float hh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); }
       float bx(vec2 p,vec2 b,float w){ vec2 d=abs(p)-b; return smoothstep(w,-w,max(d.x,d.y)); }
       vec3 room(vec3 o,vec3 d){ const float DEEP=1.7; vec3 lo=vec3(-1.75,-.95,-DEEP),hi=vec3(1.75,1.0,.0); vec3 t3=(mix(lo,hi,step(0.,d))-o)/d; float t=min(t3.x,min(t3.y,t3.z)); vec3 p=o+d*t; float w=max(.004,fwidth(p.x)+fwidth(p.y)); vec3 c=vec3(.52,.37,.22);
@@ -21,6 +21,7 @@ export function lightWindow(ctx: Ctx) {
         return c*vec3(1.,.74,.46)*lit*.62+gl; }`)
       .replace('#include <emissivemap_fragment>', `{ vec3 d=normalize(vL-uEye); vec3 c=room(vec3(vL.xy,-.001),d); float fr=pow(1.-abs(d.z),3.); float st=smoothstep(.05,.0,abs(fract((vL.x+vL.y*.55)*.42+.2)-.5)-.13); c=mix(c,vec3(.55,.66,.70),.05+.30*fr+.05*st); totalEmissiveRadiance=c*1.15; }`)
   }; m.customProgramCacheKey = () => 'cafe-window'
-  const o = new THREE.Mesh(new THREE.PlaneGeometry(W, H), m), d = tearoom.door; o.position.set(d.x - 3.3, d.y + 1.39, d.z - 0.0235); o.rotation.y = Math.PI; o.visible = false; ctx.spaces.world.scene.add(o)
-  const c = new THREE.Vector3(); return (dt: number) => { o.visible = tearoom.open; if (!o.visible) return; u.uT.value += dt; eye.value.copy(o.worldToLocal(c.copy(ctx.cam.camera.position))) }
+  const c = new THREE.Vector3(), o = new THREE.Mesh(new THREE.PlaneGeometry(W, H), m), d = tearoom.door; o.position.set(d.x - 3.3, d.y + 1.39, d.z - 0.0235); o.rotation.y = Math.PI; o.visible = false; ctx.spaces.world.scene.add(o)
+  o.onBeforeRender = (_r, _s, cam) => { eye.value.copy(o.worldToLocal(c.setFromMatrixPosition(cam.matrixWorld))) }
+  return () => { o.visible = tearoom.open }
 }
