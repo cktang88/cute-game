@@ -5,6 +5,10 @@ const r = await g.page.evaluate(async () => {
   const G = window.__game, c = G.ctx, W = await import('/src/gather/wild.ts'), S = await import('/src/gather/seams.ts'), D = await import('/src/gather/garden.ts'), I = (await import('/src/core/interact.ts')).interaction, out = [], ok = (n, v, x = '') => out.push(`${v ? 'ok  ' : 'FAIL'} ${n} ${x}`)
   const step = async (s) => { for (let t = 0; t < s; t += 1 / 30) { G.step(1 / 30); await 0 } }, tap = async (s = 0.1) => { c.input.simulate('interact', true); await step(s); c.input.simulate('interact', false); await step(0.05) }
   const goto = async (x, z, tx, tz) => { c.player.teleport(x, z, Math.atan2(tx - x, tz - z)); await step(0.15) }, ev = {}; for (const e of ['gather', 'crop:plant', 'crop:harvest']) c.events.on(e, () => { ev[e] = (ev[e] ?? 0) + 1 })
+  // every gathered thing must draw as an icon: a shader that fails without shadows leaves these blank
+  { const blank = [], cv = document.createElement('canvas'); cv.width = cv.height = 48; const x2 = cv.getContext('2d', { willReadFrequently: true })
+    for (const id of ['apple', 'foxglove', 'glowcap', 'gold', 'quartz', 'moonstone', 'perfect-carrot']) { const im = new Image(); im.src = c.items.icon(id); await im.decode(); x2.clearRect(0, 0, 48, 48); x2.drawImage(im, 0, 0, 48, 48); const d = x2.getImageData(0, 0, 48, 48).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 128; if (n < 150) blank.push(id) }
+    ok('icons', !blank.length, blank.length ? 'blank: ' + blank : 'all drawn') }
   c.clock.hour = 10; const total = () => c.inventory.all().reduce((a, i) => a + i.n, 0)
   // wild: one of each kind of thing
   for (const id of ['daisy', 'porcini', 'strawberry', 'riverstone', 'feather', 'waterlily', 'blackberry']) { const s = W.wildSpawns.find(s => s.id === id && s.luck >= 1), n = c.inventory.count(id); await goto(s.x + 0.8, s.z, s.x, s.z); const l = I.label; await tap(); await step(1.6); ok('wild ' + id, c.inventory.count(id) > n, `"${l}" +${c.inventory.count(id) - n}`) }
