@@ -1,12 +1,13 @@
 # Café
 
 **Playable now** (developer mode, Cafe):
-- *A coffee, from the beans*: grind into the basket, level with a finger, lean on the tamper, turn it home, pull the lever, stop when it looks right, taste it in words, pour the milk. "Just make it" at every step.
-- *The cup*: only the milk. Hold to pour, wiggle for leaves, right button or Space lifts the jug to draw a line through. The cup then turns round to whoever will drink it. Silk, thin or stiff milk; matcha.
+- *A coffee, from the beans*: grind into the basket, level with a finger, lean on the tamper, turn it home, pull the lever, stop when it looks right, taste it in words, steam the milk, pour it. "Just make it" at every step.
+- *Milk under the steam*: the tip at the surface lets air in and the milk rises, so the jug has to follow it down; deeper it turns and the bubbles fold away. How it came out changes the pour.
+- *The cup*: only the pour. Hold to pour, wiggle for leaves, right button or Space lifts the jug to draw a line through. The cup then turns round to whoever will drink it. Silk, thin or stiff milk; matcha.
 
-**How it works:** `cup/sim.ts` is the fluid (exact source flow in a disc plus a small Navier-Stokes grid), `cup/stage.ts` the cup, `cup/pour.ts` the pouring, `cup/hands.ts` known pours for hired neighbours and tests; `bar/shot.ts` how a shot runs and tastes, `bar/scene.ts` basket and machine, `bar/pull.ts` the steps; `counter.ts` the one panel they share.
+**How it works:** `cup/sim.ts` is the fluid (exact source flow in a disc plus a small Navier-Stokes grid), `cup/stage.ts` the cup, `cup/pour.ts` the pouring, `cup/hands.ts` known pours for hired neighbours and tests; `bar/shot.ts` how a shot runs and tastes, `bar/scene.ts` basket and machine, `bar/pull.ts` the steps; `bar/milk.ts` how milk takes air and heat, `bar/steam.ts` the steaming; `counter.ts` the one panel they share.
 
-**Check:** `node src/cafe/dev/cups.mjs` (bare patterns, as the drinker sees them), `stage.mjs` (dressed; `PAGE=bar` for the machine), `play.mjs pour|coffee|auto` (in the game, as a player).
+**Check:** `node src/cafe/dev/cups.mjs` (bare patterns, as the drinker sees them), `stage.mjs` (dressed; `PAGE=bar` for the machine), `play.mjs pour|milk|coffee|auto` (in the game, as a player).
 
 **Judged** (fresh hostile judge each time, beside photographs; the bar is 8):
 | | fern | tulip | heart | surface | cup | jug, stream | paws | light | composition | basket | machine | shot |
@@ -19,4 +20,4 @@ Round 3 also gave the swan 5 and a player's own pour 3.5. The photographs won ev
 
 **Not verified:** speed on a real graphics card (only a software renderer here); no person or blind player has tried it.
 
-**Next:** steaming the milk, matcha, judge again; then the room, customers, hiring, money; baking.
+**Next:** judge again; matcha; then opening the tearoom (outside by explore, room by house), customers, hiring, money; baking.

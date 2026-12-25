@@ -5,7 +5,7 @@ import { handAt, lengthOf, type Pattern } from './hands.ts'
 import type { Pour } from './sim.ts'
 
 /** What came before: how the shot was pulled and the milk steamed. Perfect unless somebody made them by hand. */
-export interface Made { /** -0.4 pale .. 0.4 dark crema */ dark: number; /** 0 thin .. 0.5 silk .. 1 stiff */ foam: number; matcha?: boolean }
+export interface Made { /** -0.4 pale .. 0.4 dark crema */ dark: number; /** 0 thin .. 0.5 silk .. 1 stiff */ foam: number; froth?: number; matcha?: boolean }
 export interface Poured { name: string; note: string; img: string }
 interface Did { white: number; turns: number; drops: number; pulled: boolean; /** how far the hand backed away while it wiggled */ back: number; /** how far it still drew, lying low, after the line */ after: number }
 /** Says what it is from how it was poured, never how good it is. */
@@ -25,7 +25,7 @@ export const pour = (made: Made) => (c: Counter): Step<Poured> => {
   const st = c.cup, { ctx, hand } = c, look = ctx.player.look; st.look({ glaze: C.glaze, green: made.matcha ? 1 : 0, fur: look.base, tip: look.belly })
   let give = (_: Poured) => {}; const done = new Promise<Poured>(r => { give = r })
   let latch = false, over = false, act: { p: Pattern; t: number } | null = null, still = 0, asked = false, g: Did = nil(), was = false, side = 0, ext = 0, pull = 0, y0 = 0, hum = 0, /** the middle of what lies there */ axis = 0, busy = 0, top = NaN
-  const at = new THREE.Vector2(0.3, -0.5), to = new THREE.Vector2(), p: Pour = { x: 0, y: 0, vx: 0, vy: 0, flow: 0, float: 0 }, milk = { foam: made.foam }
+  const at = new THREE.Vector2(0.3, -0.5), to = new THREE.Vector2(), p: Pour = { x: 0, y: 0, vx: 0, vy: 0, flow: 0, float: 0 }, milk = { foam: made.foam, froth: made.froth ?? 0 }
   const auto = (q?: Pattern) => { if (!over && !act) act = { p: q ?? (['heart', 'tulip', 'rosetta', 'swan'] as const)[C.poured % 4], t: -Math.max(0, 0.6 - st.level) / 0.115 - 0.3 } }
   const tools = () => { c.tools(...(hand.touch || matchMedia('(pointer: coarse)').matches ? [[latch ? 'Lower the jug' : 'Lift the jug', () => { latch = !latch; tools() }] as [string, () => void]] : []), ['Just make it', () => auto()], ['Start again', start]) }
   const start = () => { st.begin(C.poured + ctx.clock.day * 7 + 1, made.dark); over = asked = false; act = null; still = 0; g = nil(); axis = busy = 0; top = NaN; was = latch = false; side = 0; c.root.classList.add('hold'); c.buttons(); tools() }

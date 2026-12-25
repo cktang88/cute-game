@@ -15,7 +15,7 @@ export interface Pour {
   /** 0..1 */ flow: number
   /** 1 = lies on top, 0 = dives */ float: number
 }
-export interface Milk { /** 0 thin .. 0.5 silk .. 1 stiff foam */ foam: number }
+export interface Milk { /** 0 thin .. 0.5 silk .. 1 stiff foam */ foam: number; /** 0 fine .. 1 soapy bubbles */ froth?: number }
 
 /** Tuned by eye against photographs of real pours (docs/refs/cafe.md). */
 export const TUNE = { grow: 0.34, pull: 0.7, r0: 0.03, r1: 0.055, thrust: 2, reach: 1.4, damp: 1.6, sharp: 0.01, eps: 0.6, drag: 0.45 }
@@ -94,7 +94,7 @@ export class CupSim {
       M.diverge.uniforms.tV.value = this.vel[0].texture; this.pass(M.diverge, this.div); M.jacobi.uniforms.tD.value = this.div.texture
       for (let i = 0; i < 12; i++) { M.jacobi.uniforms.tP.value = this.prs[0].texture; this.pass(M.jacobi, this.prs[1]); swap(this.prs) }
       M.project.uniforms.tP.value = this.prs[0].texture; M.project.uniforms.tV.value = this.vel[0].texture; this.pass(M.project, this.vel[1]); swap(this.vel)
-      const a = M.advect.uniforms; a.tC.value = this.dye[0].texture; a.tV.value = this.vel[0].texture; a.dt.value = dt; (a.uSrc.value as THREE.Vector4).copy(src); (a.uDrop.value as THREE.Vector4).set(q > 0 ? THREE.MathUtils.smoothstep(fl, 0.35, 0.8) : 0, Math.max(0, stiff - 0.5) * 2, sink * 5, 0.42)
+      const a = M.advect.uniforms; a.tC.value = this.dye[0].texture; a.tV.value = this.vel[0].texture; a.dt.value = dt; (a.uSrc.value as THREE.Vector4).copy(src); (a.uDrop.value as THREE.Vector4).set(q > 0 ? THREE.MathUtils.smoothstep(fl, 0.35, 0.8) : 0, Math.max(0, stiff - 0.5) * 2 + (milk.froth ?? 0), sink * 5, 0.42)
       /* the stream drags threads of crema in with it: thin rings, never quite regular */ this.age += dt * (0.4 + q); { const g = this.age; a.uRing.value = 0.5 + 0.5 * Math.sin(g * 17 + 2.5 * Math.sin(g * 3.1) + Math.sin(g * 7.3)) } this.pass(M.advect, this.dye[1]); swap(this.dye)
       M.sharpen.uniforms.k.value = T.sharp; M.sharpen.uniforms.eps.value = T.eps; M.sharpen.uniforms.tC.value = this.dye[0].texture; this.pass(M.sharpen, this.dye[1]); swap(this.dye)
     })

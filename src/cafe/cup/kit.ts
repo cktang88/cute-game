@@ -9,11 +9,12 @@ float f1(vec2 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*n1(p); p=mat2(1.6,
 
 /** A kitchen in the morning, as the porcelain and steel see it: one tall window, warm plaster, a dark counter. */
 export function room(r: THREE.WebGLRenderer, hard = false) {
-  const s = new THREE.Scene(), add = (w: number, h: number, c: string, k: number, p: THREE.Vector3) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.copy(p); m.lookAt(0, 0, 0); s.add(m) }
+  const s = new THREE.Scene(), add = (w: number, h: number, c: string, k: number, p: THREE.Vector3) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.copy(p); m.up.set(0, 1, Math.abs(p.y) > 6 ? 1 : 0); m.lookAt(0, 0, 0); s.add(m) }
   s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 d; void main(){ float y=normalize(d).y; vec3 c=mix(vec3(.30,.25,.20),vec3(.62,.56,.48),smoothstep(-.1,.9,y)); c=mix(c,mix(vec3(.34,.21,.13),vec3(.13,.075,.045),smoothstep(-.15,-.95,y))*(.8+.35*sin(atan(d.x,d.z)*3.+1.)),smoothstep(.02,-.10,y)); gl_FragColor=vec4(c,1.); }' })))
   for (const x of [-1, 1]) for (const y of [0, 1]) add(2.5, 2.7, '#e8f1ff', 16, V(-7 + x * 1.35, 5 + y * 2.9, -6.5 - x * 1.4)); add(6, 5, '#ffe6c8', 2.2, V(7, 4, 5)); add(5, 4, '#fff1dd', 1.8, V(-5, 3, 8)); add(10, 0.7, '#3b2618', 0.5, V(0, 2.2, -11))
   // what steel wants to see: near-black beside near-white, all the way round
   if (hard) for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + 0.3, d = i % 2 ? 9 : 10; add(1.1 + (i * 7 % 4) * 0.7, i % 2 ? 9 : 7, i % 2 ? '#0c0806' : i % 4 ? '#fff2e0' : '#cfdcea', i % 2 ? 1 : 1.5, V(Math.cos(a) * d, i % 3 - 0.5, Math.sin(a) * d)) }
+  if (hard) for (let i = 0; i < 7; i++) add(2.2 - (i % 3) * 0.6, 24, i % 2 ? '#e9dcc6' : '#4a3020', i % 2 ? 0.62 : 0.8, V((i - 3) * 2.3, -7, 0.01 * i))
   const p = new THREE.PMREMGenerator(r), t = p.fromScene(s, hard ? 0.004 : 0.012).texture; p.dispose(); return t
 }
 /** A furred arm and paw: shells of cut strands over a smooth form, in the player's own coat. Points along -z from the wrist. */
@@ -54,7 +55,7 @@ export function cupMeshes(glaze: THREE.Material) {
     return [body, handle]
 }
 /** The game lights every material with its weather, its hour and its street lamps. The counter has a kitchen's own light, so it is told that nothing is happening outside. */
-const calm = { value: Array.from({ length: 32 }, () => new THREE.Vector4()) }
+const calm = { value: new Float32Array(128) } // floats, as atmos.ts has them: a new Vector4 is not zero, its w is 1
 export function indoors(s: THREE.Scene) {
   const seen = new Set<THREE.Material>(); s.traverse(o => { const m = (o as THREE.Mesh).material; for (const q of Array.isArray(m) ? m : m ? [m] : []) seen.add(q) })
   for (const m of seen) { if ((m as THREE.ShaderMaterial).isShaderMaterial) continue; const f = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.uniforms.uAtmos = calm }; m.customProgramCacheKey = () => 'indoors|' + key }
