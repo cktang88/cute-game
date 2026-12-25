@@ -1,0 +1,111 @@
+import * as THREE from 'three'
+import { uniforms, WIND_GLSL } from '../../core/uniforms.ts'
+/** Shared by all flora: the main camera position (also valid in shadow passes) and the painted layers. */
+export const shared = { uEye: { value: new THREE.Vector3() }, uLayers: { value: null as THREE.Texture | null } }
+
+export const NOISE_GLSL = /* glsl */`
+float fh(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float fnoise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+ return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`
+/** Interleaved gradient noise: the dither used for LOD crossfades. */
+export const IGN = 'float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056,.00583715)))); }'
+
+const VERT = /* glsl */`
+attribute vec4 iPos; attribute vec4 iRot; attribute vec4 aCol; attribute vec2 aUv; attribute vec3 aCorner; attribute vec4 aData;
+uniform vec3 uEye; uniform vec4 uPlayer; uniform vec4 uLod; uniform float uBend; uniform vec3 uSunDir;
+varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp;
+${WIND_GLSL}
+vec3 unpackTint(float f){ return vec3(floor(f/65536.), mod(floor(f/256.),256.), mod(f,256.))/127.5; }
+vec3 rotY(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, c*p.z-s*p.x); }
+vec3 plantPos(){
+  float dist = distance(uEye, iPos.xyz);
+  vFade = vec2(1.-smoothstep(uLod.x,uLod.y,dist), 1.-smoothstep(uLod.z,uLod.w,dist));
+  if (uLod.y <= 0.) vFade.x = 0.;
+  float live = step(.001, vFade.y)*step(vFade.x, .999);
+  float s = iPos.w*live;
+  vec3 lp = rotY(position, iRot.x)*s; lp.xz += iRot.z*lp.y*vec2(cos(iRot.w*40.), sin(iRot.w*40.));
+  vec3 w = iPos.xyz + lp;
+  vec2 g = windAt(vec3(iPos.x,0.,iPos.z) + lp*.35);
+  w.xz += g*aData.x*s; w.y -= dot(g,g)*aData.x*s*.5;
+  float ph = dot(position, vec3(3.1,2.3,4.7)) + iRot.w*30.;
+  float gust = .35 + 1.6*length(g);
+  w += vec3(sin(uTime*2.1+ph), cos(uTime*2.6+ph*1.3)*.6, sin(uTime*1.7+ph*.7))*aData.y*gust*s;
+  if (uBend > 0.) { vec2 d = w.xz-uPlayer.xz; float l = length(d)+.001, R = uPlayer.w+.35;
+    float k = (1.-smoothstep(.15,R,l))*smoothstep(1.6,0.,abs(iPos.y-uPlayer.y))*smoothstep(0.,.5,lp.y)*uBend; w.xz += d/l*k*(R-l)*.9; w.y -= k*lp.y*.45; }
+  if (aCorner.z > .5) {
+    vec3 R = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), U = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
+    if (aCorner.z > 1.5) { U = vec3(0.,1.,0.); R = normalize(vec3(R.x,0.,R.z)+vec3(1e-4,0.,0.)); }
+    float tw = aCorner.z > 1.5 ? 0. : sin(uTime*1.3+ph)*.05*gust, c = cos(tw), n = sin(tw); vec2 q = mat2(c,n,-n,c)*aCorner.xy*s;
+    w += R*q.x + U*q.y;
+  }
+  return w;
+}`
+const COMMON_FRAG = /* glsl */`
+precision highp sampler2DArray;
+uniform sampler2DArray uLayers; varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp;
+${IGN}
+vec4 layerTex(){
+  vec2 q = vUv2*512.; vec2 dx = dFdx(q), dy = dFdy(q); float lod = max(0., .5*log2(max(dot(dx,dx),dot(dy,dy))));
+  vec4 t = texture(uLayers, vec3(vUv2, vInfo.x)); t.a *= 1.+lod*.2; return t; }
+void lodDiscard(){ float n = ign(gl_FragCoord.xy); if (n >= vFade.y || n < vFade.x) discard; }`
+
+function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
+  const own = { uLod: { value: new THREE.Vector4(...lod) }, uBend: { value: bend } }
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor }, shared, own)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT)
+      .replace('#include <begin_vertex>', `vec3 transformed = plantPos(); vWp = transformed; vUv2 = aUv; vInfo = vec3(aData.z, aData.w, iRot.w); vCol = vec4(aCol.rgb*unpackTint(iRot.y), aCol.a);`)
+    if (depth) {
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON_FRAG).replace('#include <map_fragment>', 'if (vInfo.y < .5 || vInfo.y > 2.5) { if (layerTex().a < .5) discard; }')
+      return
+    }
+    s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = rotY(normal, iRot.x);')
+      // Leaves look up shadow a little toward the sun, so a canopy shades the ground but not itself into noise.
+      .replace('#include <shadowmap_vertex>', `#if defined( USE_SHADOWMAP )
+        worldPosition.xyz += uSunDir*(aData.w < .5 ? min(1.6, .12+iPos.w*.9*step(.5,aCorner.z)) : .06);
+        #endif
+        #include <shadowmap_vertex>`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor; float gAo = 1., gThin = 0., gWrap = 0.; vec3 gGlow = vec3(1.);\n' + COMMON_FRAG + NOISE_GLSL)
+      .replace('#include <map_fragment>', /* glsl */`
+        lodDiscard(); vec4 tx = layerTex(); float mode = vInfo.y; vec3 wn = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec3 alb = tx.rgb*vCol.rgb; gAo = vCol.a; vec3 bump = vec3(0.);
+        if (mode < .5 || mode > 2.5) { if (tx.a < .5) discard; if (distance(vWp, cameraPosition) < 1.3*ign(gl_FragCoord.yx)) discard; }
+        if (mode < .5) { gThin = 1.; gWrap = .45; gGlow = vec3(1.25,1.12,.5); }
+        else if (mode > 2.5 && mode < 3.5) { gThin = .9; gWrap = .55; gGlow = vec3(1.1,.95,.95); }
+        else if (mode < 2.5) {
+          float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = tx.g;
+          float mossy;
+          if (mode > 1.5) { float n3 = fnoise(vWp*.9+7.), strata = fnoise(vec3(vWp.x*.7,vWp.y*4.,vWp.z*.7)); hgt = n2*.5+n1*.5+strata*.4+fnoise(vWp*26.)*.22*near;
+            alb = vCol.rgb*mix(vec3(.62,.66,.78),vec3(1.16,1.1,.98),clamp(hgt*.95+n3*.35-.25,0.,1.)); float li = smoothstep(.66,.74,fnoise(vWp*5.+31.))*smoothstep(.5,.7,n3); alb = mix(alb, vec3(.42,.45,.3), li*.55); 
+            mossy = smoothstep(.42,.72,wn.y+ (n1-.5)*.65+(n2-.5)*.35); }
+          else mossy = smoothstep(.55,.8, (1.-vCol.a) + (n1-.5)*.5+(n2-.5)*.4 + wn.y*.22);
+          if (mode < 1.5) gAo = 1.;
+          vec3 moss = mix(vec3(.05,.095,.018),vec3(.2,.27,.04), n2*.6+fnoise(vWp*31.)*.4);
+          alb = mix(alb, moss, mossy); hgt = mix(hgt, .4+fnoise(vWp*31.)*.5, mossy);
+          vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), N0 = normalize(vNormal); vec3 r1 = cross(py,N0), r2 = cross(N0,px); float det = dot(px,r1);
+          bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.05:.045)/max(abs(det),1e-9); bump *= min(1., .9/max(length(bump),1e-4));
+          gThin = mossy*.25; gWrap = mossy*.3; }
+        diffuseColor.rgb = alb;`)
+      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal + bump); vec3 nonPerturbedNormal = normal;')
+      .replace('#include <lights_lambert_pars_fragment>', LIGHT_GLSL)
+  }
+  m.customProgramCacheKey = () => 'flora' + (depth ? 'D' : 'C')
+}
+/** Wrapped diffuse plus light coming through leaves and petals when you look toward the sun. */
+export const LIGHT_GLSL = /* glsl */`
+varying vec3 vViewPosition; struct LambertMaterial { vec3 diffuseColor; float specularStrength; };
+void RE_Direct_Lambert(const in IncidentLight directLight, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in LambertMaterial material, inout ReflectedLight reflectedLight){
+  float nl = dot(gn, directLight.direction), d = saturate((nl+gWrap)/(1.+gWrap)); d *= mix(1., d, gWrap*.6);
+  float back = saturate(-dot(gv, directLight.direction)); float thru = gThin*(pow(back,4.)*.95 + .3*saturate(.35-nl))*mix(.4,1.,gAo);
+  vec3 c = directLight.color*RECIPROCAL_PI;
+  reflectedLight.directDiffuse += c*material.diffuseColor*(d*mix(.55,1.,gAo)) + c*material.diffuseColor*gGlow*thru; }
+void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in LambertMaterial material, inout ReflectedLight reflectedLight){
+  reflectedLight.indirectDiffuse += irradiance*BRDF_Lambert(material.diffuseColor)*mix(vec3(.3,.4,.5),vec3(1.),gAo); }
+#define RE_Direct RE_Direct_Lambert
+#define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
+`
+const cache = new Map<string, THREE.Material>()
+export function floraMaterial(lod: number[], bend = 0, depth = false): THREE.Material {
+  const k = lod.join() + bend + depth; let m = cache.get(k)
+  if (!m) { m = depth ? new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); patch(m, lod, bend, depth); cache.set(k, m) }
+  return m
+}

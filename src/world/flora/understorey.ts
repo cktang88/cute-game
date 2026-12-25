@@ -1,0 +1,74 @@
+import { HALF, POIS, clamp, fbm, heightAt, lakeDistAt, noise, pathDist, rng, smooth } from '../layout.ts'
+import { fields, waterDist, zone } from './fields.ts'
+import { theStand } from './place.ts'
+import type { PlantId } from './plants.ts'
+import { Bag } from './scatter.ts'
+type RGB = readonly [number, number, number]
+/** Ribbon of one species: a winding contour of noise, so drifts have direction and edges instead of confetti. */
+const ribbon = (x: number, z: number, seed: number, f: number, w: number) => 1 - smooth(w * 0.4, w, Math.abs(fbm(x * f + seed * 13.7, z * f + seed * 5.1, 2) - 0.5))
+export function plantBags(density: number): Map<PlantId, Bag> {
+  const F = fields(), r = rng(777), bags = new Map<PlantId, Bag>(), st = theStand(), bag = (k: PlantId) => { let b = bags.get(k); if (!b) bags.set(k, b = new Bag()); return b }
+  const jit = (v: number, w = 0): RGB => { const a = 1 + (r() - 0.5) * v; return [a * (1 + w), a, a * (1 - w)] }
+  const put = (k: PlantId, x: number, z: number, s: number, t: RGB = jit(0.24), dy = 0, lean = 0.12) => bag(k).add(x, heightAt(x, z) + dy, z, s, r() * 6.283, t, r() * lean, r())
+  const openHome = (x: number, z: number) => Math.hypot(x + 8, z - 62) < 25
+  const flats = POIS.filter(p => p.flatR !== undefined && p.id !== 'home')
+  const solid = (x: number, z: number) => flats.some(p => Math.hypot(x - p.x, z - p.z) < p.flatR! * 0.92)
+  // ---- walk the valley in 2 m steps
+  for (let cz = -240; cz < 240; cz += 2) for (let cx = -240; cx < 240; cx += 2) {
+    if (cx * cx + cz * cz > 240 * 240) continue
+    const f = F.forest(cx, cz), m = F.meadow(cx, cz), w = F.moist(cx, cz), sl = F.slope(cx, cz), h0 = heightAt(cx, cz); if (h0 < -3 || sl > 0.5) continue
+    const wd = waterDist(cx, cz), pd = pathDist(cx, cz), home = openHome(cx, cz), poi = solid(cx, cz), hush = zone('grove', cx, cz, 30, 60), lav = zone('lavender', cx, cz, 27, 36), blos = zone('blossom', cx, cz, 26, 48), hollow = zone('mushrooms', cx, cz, 26, 50), east = smooth(60, 130, cx), north = smooth(-70, -150, cz)
+    const at = (n: number, fn: (x: number, z: number) => void, clear = 1.9) => { n *= density; for (let k = Math.floor(n) + (r() < n % 1 ? 1 : 0); k > 0; k--) { const x = cx + r() * 2, z = cz + r() * 2; if (pathDist(x, z) > clear && heightAt(x, z) > 0.55) fn(x, z) } }
+    const patch = noise(cx * 0.09 + 5, cz * 0.09 + 40), patch2 = noise(cx * 0.07 + 80, cz * 0.07 + 2)
+    if (!home && !poi) {
+      const fernD = f * (0.12 + 0.75 * smooth(0.42, 0.75, patch) * (0.5 + w)) + hush * 0.62 * smooth(0.25, 0.6, patch) + hollow * 0.3 * patch + (wd < 9 && wd > 0.5 ? 0.12 : 0)
+      at(fernD, (x, z) => { const t = 1 + (r() - 0.5) * 0.25; put(r() < 0.5 ? 'fern0' : 'fern1', x, z, (0.7 + r() * 0.6) * (1 + hush * 0.35), hollow > 0.4 ? [0.8 * t, 1.02 * t, 1.25 * t] : hush > 0.3 ? [0.92 * t, 1.05 * t, 0.95 * t] : [t, t, t * 0.95]) })
+      const edge = f * (1 - f) * 4
+      at((edge * 0.075 + f * 0.02) * smooth(0.4, 0.7, patch2), (x, z) => put(r() < 0.55 ? 'bush0' : 'bush1', x, z, 0.8 + r() * 0.75, east > 0.5 && r() < 0.4 ? [1.5, 0.95, 0.6] : jit(0.25, 0.04), -0.05), 3)
+      at(edge * 0.05 * smooth(0.55, 0.75, patch), (x, z) => put('bramble', x, z, 0.8 + r() * 0.5, jit(0.2), -0.06), 3.2)
+      at(f * 0.32 * (1 - hollow * 0.6), (x, z) => put('leaves', x, z, 0.8 + r() * 0.5, east > 0.5 ? [1.35, 0.9, 0.7] : jit(0.3), 0, 0), 1.2)
+      at(f * 0.028 * smooth(0.45, 0.7, w + patch * 0.3) + hollow * 0.05 + hush * 0.02, (x, z) => put(r() < 0.35 ? 'toadstool' : 'browncap', x, z, 0.8 + r() * 0.9, jit(0.2), 0, 0.1))
+      // woodland flowers
+      const bb = f * smooth(0.5, 0.62, fbm(cx * 0.035 + 9, cz * 0.035 + 21, 2)) * (1 - hollow) * (1 - north * 0.6) + hush * smooth(0.44, 0.56, patch2) * 0.9
+      at(bb * 1.5, (x, z) => { const v = r(); put('bluebell', x, z, 0.8 + r() * 0.5, [0.92 + v * 0.2, 0.95, 1.1]) })
+      at((edge * 0.12 + hush * 0.05) * smooth(0.55, 0.72, patch), (x, z) => put('foxglove', x, z, 0.8 + r() * 0.4, r() < 0.25 ? [1.18, 1.35, 1.12] : jit(0.12)))
+      // waterside
+      if (wd > -1.5 && wd < 11) { const near = 1 - smooth(1.5, 7, wd); at(near * 0.55 * smooth(0.35, 0.65, patch), (x, z) => put(r() < 0.6 ? 'strap' : r() < 0.65 ? 'iris' : 'lilium', x, z, 0.9 + r() * 0.6)); at(near * 0.16, (x, z) => put('pebbles', x, z, 0.9 + r() * 0.8, jit(0.25), 0, 0), 1.2) }
+    }
+    // meadows: every species keeps its own ribbon and its own part of the valley
+    if (!poi && lav < 0.4 && f < 0.5) {
+      const o = (1 - f) * (1 - smooth(0.2, 0.34, sl)) * (home ? 0.12 : 1) * smooth(0.7, 2.5, wd), g = 0.35 + m, south = smooth(-20, 60, cz) * (1 - east)
+      at(o * g * 1.0 * ribbon(cx, cz, 1, 0.016, 0.055) * (1 - blos * 0.4), (x, z) => put('daisy', x, z, 0.75 + r() * 0.5, jit(0.08)))
+      at(o * g * 1.15 * ribbon(cx, cz, 2, 0.013, 0.045) * (0.3 + south * 0.9), (x, z) => put('poppy', x, z, 0.8 + r() * 0.45, [1 + r() * 0.15, 0.8 + r() * 0.5, 1]))
+      at(o * g * 0.8 * ribbon(cx, cz, 3, 0.017, 0.045) * (0.35 + east), (x, z) => put('cornflower', x, z, 0.85 + r() * 0.45, jit(0.15)))
+      at(o * g * 0.95 * ribbon(cx, cz, 4, 0.02, 0.06) * (0.45 + w), (x, z) => put('buttercup', x, z, 0.85 + r() * 0.5, jit(0.08)))
+      const lk = 1 - smooth(6, 30, Math.abs(lakeDistAt(cx, cz) - 9))
+      at(o * (0.55 * ribbon(cx, cz, 5, 0.018, 0.035) * (0.5 + north) + lk * 0.8 * smooth(0.5, 0.66, patch)), (x, z) => { const v = r(), pk = noise(x * 0.06, z * 0.06 + 33) > 0.6; put('lupin', x, z, 0.78 + r() * 0.5, pk ? [1.75, 0.95, 0.98] : [0.92 + v * 0.22, 0.95 + v * 0.1, 1.04]) })
+      const tall = smooth(0.52, 0.66, fbm(cx * 0.03 + 60, cz * 0.03 + 8, 2)) * (home ? 0 : 1); at(o * (0.05 + tall * 0.75) * (1 - blos * 0.6), (x, z) => put(r() < 0.6 ? 'seedA' : 'seedB', x, z, 0.8 + r() * 0.5, jit(0.18)))
+      at((1 - f) * (home ? 0.5 : 0.1 + 0.34 * smooth(0.5, 0.7, patch2)) * (1 - tall), (x, z) => put('clover', x, z, 0.8 + r() * 0.5, jit(0.2), 0, 0), 1.7)
+      at(o * 0.013 * (1 + north * 1.5 + m), (x, z) => { const s = 0.3 + r() * r() * 1.1; put((['rock0', 'rock1', 'rock2'] as const)[Math.floor(r() * 3)], x, z, s, jit(0.25, 0.03), -s * 0.18, 0.1) }, 4)
+      at((home ? 0 : 1) * o * 0.012 * smooth(0.6, 0.75, patch2), (x, z) => put('bush0', x, z, 0.8 + r() * 0.6, jit(0.25), -0.05), 3.5)
+    }
+    // path verges, so the walk itself is always dressed
+    if (pd > 1.4 && pd < 4.5 && !poi && lav < 0.5) { at(0.1, (x, z) => put('pebbles', x, z, 0.6 + r() * 0.5, jit(0.3, 0.04), 0, 0), 1.25)
+      if (!home) { const k = Math.floor(noise(cx * 0.045 + 70, cz * 0.045) * 4.99); at(0.26 * (1 - f * 0.6) * smooth(0.36, 0.6, patch), (x, z) => put((['daisy', 'buttercup', 'lupin', 'poppy', 'cornflower'] as const)[k], x, z, 0.75 + r() * 0.4, jit(0.1))); at(0.07, (x, z) => put(f > 0.3 || north > 0.5 ? 'fern0' : 'strap', x, z, 0.6 + r() * 0.4)) } }
+    if (blos > 0.05 && !home) at(blos * 0.85, (x, z) => put('petals', x, z, 0.8 + r() * 0.5, jit(0.08), 0, 0), 0)
+  }
+  // ---- lavender in rows that follow the terraces
+  for (let row = -17; row <= 17; row++) for (let i = -32; i < 32; i += 0.62 / density) { const x = 184 + i + (r() - 0.5) * 0.12, z = 26 + row * 1.9 + Math.sin(i * 0.09) * 2.4, d = Math.hypot(x - 184, z - 26); if (d > 33 - 4 * noise(x * 0.2, z * 0.2) || pathDist(x, z) < 2.3 || F.slope(x, z) > 0.3 || d < 7.5 || noise(i * 0.16 + row * 3, row) < 0.13) continue; const v = noise(x * 0.12, z * 0.12); put('lavender', x, z, 0.95 + r() * 0.35, [0.9 + v * 0.25, 0.92, 1.02 + v * 0.1], 0, 0.06) }
+  // ---- water's edge
+  for (let i = 0; i < 26000 * density; i++) { const x = (r() - 0.5) * 420, z = (r() - 0.5) * 470, h = heightAt(x, z); if (h > 0.4 || h < -2.4 || Math.hypot(x, z) > 236) continue; if (Math.hypot(x - 44, z + 22) < 13 || Math.hypot(x - 43, z - 97) < 12 || Math.hypot(x - 128, z + 112) < 24) continue
+    const c = noise(x * 0.07 + 4, z * 0.07 + 9); if (h > -0.5 && c > 0.5) put('reeds', x, z, 0.75 + r() * 0.5, jit(0.2), 0, 0.05); else if (h < -0.6 && h > -2.2 && c < 0.47 && lakeDistAt(x, z) < 4) { const b = bag(r() < 0.5 ? 'lily0' : 'lily1'); b.add(x, 0.015, z, 0.9 + r() * 0.8, r() * 6.28, jit(0.2), 0, r()) } }
+  for (let i = 0; i < 5200; i++) { const x = (r() - 0.5) * 420, z = (r() - 0.5) * 470, d = waterDist(x, z), h = heightAt(x, z); if (d < -4 || d > 3.5 || h > 34 || pathDist(x, z) < 3 || Math.hypot(x, z) > 236 || noise(x * 0.11, z * 0.11 + 70) < 0.45) continue; if (Math.hypot(x - 44, z + 22) < 11) continue; const s = 0.25 + r() * r() * 0.95; put(r() < 0.7 ? 'stone' : 'rock2', x, z, s, [0.86 + r() * 0.2, 0.9 + r() * 0.2, 0.98 + r() * 0.2], -s * 0.2, 0.05) }
+  // ---- boulders in families: a big one, its children, ferns in the lee
+  for (let i = 0; i < 260; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 232, x = Math.cos(a) * d, z = Math.sin(a) * d, h = heightAt(x, z); if (h < 1 || pathDist(x, z) < 5.5 || openHome(x, z) || solid(x, z) || zone('lavender', x, z, 30, 40) > 0 || r() > 0.25 + smooth(8, 26, h) * 0.7) continue
+    const n = 2 + Math.floor(r() * 4), S = 0.9 + r() * 1.1; for (let k = 0; k < n; k++) { const b = r() * 6.28, q = k ? S * (0.8 + r()) : 0, s = k ? S * (0.2 + r() * 0.4) : S, X = x + Math.cos(b) * q, Z = z + Math.sin(b) * q; if (pathDist(X, Z) < 2.6 + s) continue; put((['rock0', 'rock1', 'rock2'] as const)[(i + k) % 3], X, Z, s, jit(0.18, 0.03), -s * 0.22, 0.12); if (k) put('fern0', X + 0.5, Z + 0.4, 0.6 + r() * 0.3) } }
+  // ---- what the forest left behind
+  for (const l of st.logs) { const b = bag(l.s > 0.95 ? 'log1' : 'log0'), s = clamp(l.s, 0.55, 1.15); b.add(l.x, heightAt(l.x, l.z) - 0.08, l.z, s, l.yaw, jit(0.15), 0, r()); for (let k = 0; k < 5; k++) { const a = r() * 6.28, x = l.x + Math.cos(a) * 1.6, z = l.z + Math.sin(a) * 1.6; if (pathDist(x, z) > 2) put(k < 3 ? 'fern1' : 'browncap', x, z, 0.7 + r() * 0.4) } }
+  for (const s of st.stumps) { put('stump', s.x, s.z, clamp(s.s, 0.6, 1.3), jit(0.15)); if (r() < 0.6) put('browncap', s.x + 0.6, s.z + 0.3, 0.9) }
+  for (const s of st.saplings) if (pathDist(s.x, s.z) > 2.6) put(s.kind === 'birch' || s.kind === 'pine' ? 'sapling1' : 'sapling0', s.x, s.z, s.s, s.kind === 'maple' ? [1.7, 0.8, 0.5] : s.kind === 'cherry' ? [1.2, 0.9, 1.1] : jit(0.2))
+  for (const t of st.trees) { if (t.rim) continue; const n = t.kind === 'elder' ? 8 : t.kind === 'pine' || t.kind === 'cherry' ? 1 : 2; for (let k = 0; k < n; k++) { const a = r() * 6.28, d = (t.kind === 'elder' ? 1.9 : 0.8) * t.s + r() * 1.6, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d; if (pathDist(x, z) > 2) put(t.kind === 'cherry' ? 'daisy' : r() < 0.7 ? 'fern1' : 'clover', x, z, 0.65 + r() * 0.5) } }
+  // ---- a few border flowers round the home lawn
+  for (let i = 0; i < 150; i++) { const a = r() * 6.28, d = 23.5 + r() * 4.5, x = -8 + Math.cos(a) * d, z = 62 + Math.sin(a) * d; if (pathDist(x, z) < 2.6 || noise(a * 3, 4) < 0.42) continue; put((['lupin', 'foxglove', 'daisy', 'lavender', 'cornflower'] as const)[Math.floor(noise(a * 4 + 9, 8) * 4.99)], x, z, 0.8 + r() * 0.3) }
+  void HALF; return bags
+}

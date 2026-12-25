@@ -1,0 +1,95 @@
+import * as THREE from 'three'
+import type { Ctx } from '../../core/types.ts'
+import { WIND_GLSL } from '../../core/uniforms.ts'
+import { GROUND_GLSL, groundUniforms } from '../groundcolor.ts'
+import { GRID, HALF, POIS, clamp, fbm, heightGrid, lakeDistAt, noise, rng, smooth } from '../layout.ts'
+import { fields, zone } from './fields.ts'
+import { IGN, LIGHT_GLSL, shared } from './material.ts'
+import { onCull } from './scatter.ts'
+/** R height scale, G dryness, B trodden (mown), A forest shade. 2 m map. */
+function meadowMap() {
+  const N = 256, d = new Uint8Array(N * N * 4), F = fields()
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + 0.5) * 2 - HALF, z = (j + 0.5) * 2 - HALF, f = F.forest(x, z), k = (j * N + i) * 4
+    const home = 1 - smooth(20, 34, Math.hypot(x + 8, z - 62)); let mown = home
+    for (const p of POIS) if (p.flatR && p.id !== 'home') mown = Math.max(mown, (1 - smooth(p.flatR * 0.6, p.flatR * 1.15, Math.hypot(x - p.x, z - p.z))) * 0.75)
+    mown = Math.max(mown, zone('lavender', x, z, 30, 38) * 0.7, zone('blossom', x, z, 20, 46) * 0.45)
+    const tall = 0.42 + 0.75 * smooth(0.38, 0.68, fbm(x * 0.03 + 60, z * 0.03 + 8, 2)) + 0.25 * (1 - smooth(2, 12, Math.abs(lakeDistAt(x, z) - 4)))
+    d[k] = 255 * clamp(tall * (1 - mown * 0.68) * (1 - f * 0.45), 0.12, 1); d[k + 1] = 255 * smooth(0.45, 0.75, fbm(x * 0.021 + 5, z * 0.021 + 77, 3)) * (1 - f); d[k + 2] = 255 * mown; d[k + 3] = 255 * f }
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t
+}
+function patch(tile: number, blades: number, seg: number, seed: number) {
+  const r = rng(seed), g = new THREE.InstancedBufferGeometry(), V = seg * 2 + 1, pos = new Float32Array(blades * V * 3), rnd = new Float32Array(blades * V * 4), idx: number[] = []
+  for (let b = 0; b < blades; b++) { const x = r() * tile, z = r() * tile, q = [r(), r(), r(), r()]
+    for (let v = 0; v < V; v++) { const k = b * V + v, t = v === V - 1 ? 1 : Math.floor(v / 2) / seg, s = v === V - 1 ? 0 : v % 2 ? 1 : -1; pos.set([x, t + (s > 0 ? 2 : s < 0 ? 0 : 4), z], k * 3); rnd.set(q, k * 4) }
+    for (let i = 0; i < seg - 1; i++) { const o = b * V + i * 2; idx.push(o, o + 1, o + 3, o, o + 3, o + 2) } const o = b * V + (seg - 1) * 2; idx.push(o, o + 1, o + 2) }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(blades * V * 3), 3, true)); g.setAttribute('aRnd', new THREE.BufferAttribute(rnd, 4)); g.setIndex(idx); return g
+}
+const VERT = /* glsl */`
+attribute vec4 aRnd; attribute vec3 iTile; uniform float uTileSize; uniform vec4 uRange; uniform float uWide; uniform vec3 uEye; uniform vec4 uPlayer; uniform vec3 uSunDir;
+uniform highp sampler2D uHeight; uniform sampler2D uMeadow; varying vec3 vG; varying vec4 vB; varying vec3 vGn;
+${WIND_GLSL}${GROUND_GLSL}
+float hAt(ivec2 p){ return texelFetch(uHeight, clamp(p, ivec2(0), ivec2(${GRID - 1})), 0).r; }
+float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+vec3 gN; vec3 bladePos(){
+  float side = position.y >= 3.9 ? 0. : position.y >= 1.9 ? 1. : -1., t = position.y - (side == 0. ? 4. : side > 0. ? 2. : 0.); t = clamp(t,0.,1.);
+  vec2 l = position.xz; if (iTile.z > .5) l = vec2(l.y, uTileSize-l.x); if (iTile.z > 1.5) l = uTileSize-l;
+  vec2 xz = iTile.xy + l;
+  vec2 q = xz + ${HALF.toFixed(1)}; ivec2 i = ivec2(floor(q)); vec2 f = q-vec2(i);
+  float a = hAt(i), b = hAt(i+ivec2(1,0)), c = hAt(i+ivec2(0,1)), d = hAt(i+ivec2(1,1)), y = mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
+  vec3 gn = normalize(vec3(mix(a-b,c-d,f.y), 1., mix(a-c,b-d,f.x)));
+  vec4 g = groundAt(xz); vec4 m = texture2D(uMeadow, xz/512.+.5);
+  float dist = distance(uEye, vec3(xz.x,y,xz.y));
+  // Clumps: neighbours lean together and share a height, so the meadow has tufts and partings.
+  vec2 cw = xz*.85 + vec2(sin(xz.y*1.7),cos(xz.x*1.9))*.35, cid = floor(cw); float ch = hash2(cid), ca = hash2(cid+7.)*6.283;
+  float keep = smoothstep(uRange.x,uRange.y,dist+(aRnd.x-.5)*uRange.y*.2)*(1.-smoothstep(uRange.z,uRange.w,dist+(aRnd.x-.5)*uRange.w*.2));
+  keep *= step(aRnd.y*.92+.04, g.a*mix(1.,.62,m.a)); 
+  float h = m.r*mix(.62,1.,aRnd.z)*mix(.72,1.25,ch)*.78*keep*smoothstep(0.,.5,g.a); 
+  float w = uWide*mix(.75,1.3,aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*step(.01,keep)*mix(1.,.8,m.b);
+  float ang = aRnd.x*6.283; vec2 lean = normalize(vec2(cos(ang),sin(ang))*.7 + vec2(cos(ca),sin(ca)));
+  vec2 wind = windAt(vec3(xz.x,0.,xz.y)); float gust = length(wind);
+  float bend = mix(.18,.62,aRnd.w)*h; vec2 off = lean*bend*t*t + wind*h*1.55*pow(t,1.5);
+  vec2 pd = xz-uPlayer.xz; float pl = length(pd)+.001, R = uPlayer.w+.25, k = (1.-smoothstep(.2,R,pl))*smoothstep(1.4,0.,abs(y-uPlayer.y)); off += pd/pl*k*t*(R-pl+.15); 
+  float drop = dot(off,off)/max(h,.05)*.42; 
+  vec3 view = normalize(vec3(uEye.x-xz.x,0.,uEye.z-xz.y)+1e-4); vec2 face = normalize(mix(vec2(-lean.y,lean.x), vec2(view.z,-view.x)*sign(dot(vec2(-lean.y,lean.x),vec2(view.z,-view.x))+1e-4), .55));
+  vec3 p = vec3(xz.x,y-.02,xz.y); p.y += h*t*(1.-k*.55) - min(drop,h*t*.7); p.xz += off + face*side*w*.5;
+  // Rounded normals, tipped back toward the ground's so the field shades as one soft surface.
+  vec3 bn = normalize(vec3(-lean.x*t*.8,1.,-lean.y*t*.8)); gN = normalize(gn*1.5 + bn*.45 + vec3(face.x,0.,face.y)*side*.42 + vec3(wind.x,0.,wind.y)*-.9*t);
+  float far = smoothstep(18.,95.,dist); vec3 gc = g.rgb;
+  float dry = m.g*mix(.6,1.2,aRnd.z)*(.35+.65*smoothstep(.35,.7,m.r));
+  vec3 tip = mix(gc*vec3(1.42,1.36,1.02), vec3(.52,.5,.14), .22*(1.-m.a)); tip = mix(tip, vec3(.62,.5,.23), dry*.42); tip *= mix(vec3(.86,.96,1.12), vec3(1.12,1.04,.86), ch);
+  vec3 root = gc*mix(vec3(.36,.47,.5), vec3(.75,.82,.8), max(far,m.b*.6));
+  vG = mix(root, mix(tip, gc*1.12, far*.75), pow(t, mix(1.15,.7,far)));
+  vG *= 1. + gust*t*.95*(1.-m.a);                                              // gusts silver the meadow as they roll over
+  vB = vec4(t, mix(mix(.35,1.,t),1.,far*.8), mix(.95,.35,far), side); vGn = gn; return p; }`
+export function createGrass(ctx: Ctx, scene: THREE.Scene) {
+  const hq = ctx.quality === 'high' ? 1 : ctx.quality === 'medium' ? 0.62 : 0.34, reach = ctx.quality === 'high' ? 1 : ctx.quality === 'medium' ? 0.82 : 0.6
+  const height = new THREE.DataTexture(heightGrid as Float32Array<ArrayBuffer>, GRID, GRID, THREE.RedFormat, THREE.FloatType); height.minFilter = height.magFilter = THREE.NearestFilter; height.needsUpdate = true
+  const meadow = meadowMap(), S2 = Math.SQRT2
+  const levels = [
+    { tile: 3, per: 150, seg: 3, wide: 0.034, r: [-2, -1, 10, 14] }, { tile: 6, per: 46, seg: 2, wide: 0.062, r: [9, 13, 30, 39] },
+    { tile: 12, per: 9, seg: 1, wide: 0.17, r: [28, 37, 74, 96] }, { tile: 24, per: 1.7, seg: 1, wide: 0.42, r: [70, 92, 150, 190] },
+  ]
+  for (const [li, L] of levels.entries()) {
+    const geo = patch(L.tile, Math.round(L.tile * L.tile * L.per * hq), L.seg, 31 + li), far = L.r[3] * reach, near = Math.max(0, L.r[0] * reach), max = Math.ceil((far * 2 / L.tile + 3) ** 2 * 0.75), buf = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); buf.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iTile', buf); geo.instanceCount = 0
+    const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), own = { uTileSize: { value: L.tile }, uRange: { value: new THREE.Vector4(...L.r).multiplyScalar(reach) }, uWide: { value: L.wide / Math.sqrt(hq) }, uHeight: { value: height }, uMeadow: { value: meadow } }
+    mat.onBeforeCompile = s => {
+      const u = ctx.uniforms; Object.assign(s.uniforms, { uTime: u.uTime, uWind: u.uWind, uPlayer: u.uPlayer, uSunDir: u.uSunDir, uEye: shared.uEye, uGroundTex: groundUniforms.uGroundTex }, own)
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', 'vec3 bp = bladePos(); vec3 objectNormal = gN;').replace('#include <begin_vertex>', 'vec3 transformed = bp;')
+        .replace('#include <shadowmap_vertex>', '#if defined( USE_SHADOWMAP )\nworldPosition.xyz += uSunDir*.12;\n#endif\n#include <shadowmap_vertex>')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vG; varying vec4 vB; varying vec3 vGn; float gAo = 1., gThin = 0., gWrap = .3; vec3 gGlow = vec3(1.2,1.12,.45);\n${IGN}`)
+        .replace('#include <map_fragment>', 'diffuseColor.rgb = vG*(1.-.16*(1.-abs(vB.w))*vB.z); gAo = vB.y; gThin = vB.x*vB.z;')
+        .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_lambert_pars_fragment>', LIGHT_GLSL)
+    }
+    mat.customProgramCacheKey = () => 'flora-grass'
+    const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = `flora:grass${li}`; scene.add(mesh)
+    const T = L.tile, rad = T * S2 / 2 + 1.2, a = buf.array as Float32Array
+    onCull((pl, e) => {
+      let n = 0; const n0 = Math.floor((e.x - far) / T), n1 = Math.floor((e.x + far) / T), m0 = Math.floor((e.z - far) / T), m1 = Math.floor((e.z + far) / T)
+      for (let j = m0; j <= m1; j++) for (let i = n0; i <= n1; i++) {
+        const x = (i + 0.5) * T, z = (j + 0.5) * T; if (Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4) continue
+        const gi = Math.round(z + HALF) * GRID + Math.round(x + HALF), y = heightGrid[gi], d = Math.hypot(x - e.x, y - e.y, z - e.z); if (d - rad > far || d + rad < near || y < -1.5) continue
+        let out = false; const m = rad + (T > 6 ? T * 0.4 : 0.8) + d * 0.03; for (let k = 0; k < 4; k++) { const p = pl[k], q = p.normal; if (q.x * x + q.y * y + q.z * z + p.constant < -m) { out = true; break } } if (out || n >= max) continue
+        a[n * 3] = i * T; a[n * 3 + 1] = j * T; a[n * 3 + 2] = Math.floor(noise(i * 7.31, j * 3.77) * 2.999); n++ }
+      geo.instanceCount = n; mesh.visible = n > 0; buf.clearUpdateRanges(); buf.addUpdateRange(0, n * 3); buf.needsUpdate = true })
+  }
+}

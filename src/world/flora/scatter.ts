@@ -1,0 +1,84 @@
+import * as THREE from 'three'
+import { floraMaterial, shared } from './material.ts'
+/** Floats per instance: x y z scale | yaw tint lean seed */
+export const STRIDE = 8
+export class Bag {
+  a: number[] = []
+  get n() { return this.a.length / STRIDE }
+  /** tint multiplies plant colour, 1 = unchanged, up to 2. */
+  add(x: number, y: number, z: number, s: number, yaw: number, tint: readonly [number, number, number] = [1, 1, 1], lean = 0, seed = 0) {
+    const q = (v: number) => Math.max(0, Math.min(255, Math.round(v * 127.5)))
+    this.a.push(x, y, z, s, yaw, q(tint[0]) * 65536 + q(tint[1]) * 256 + q(tint[2]), lean, seed)
+  }
+}
+export interface Lod { geo: THREE.BufferGeometry; near: number; far: number }
+export interface ScatterOpt { radius: number; cell?: number; bend?: number; shadow?: { geo: THREE.BufferGeometry; far: number } }
+interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; near: number; far: number; n: number }
+const all: Scatter[] = []
+export const scatterStats = () => all.map(s => ({ name: s.name, n: s.total, draws: s.draws.map(d => [d.n, d.n * (d.geo.index!.count / 3)]), shadow: s.shadow && [s.shadow.n, s.shadow.n * s.shadow.geo.index!.count / 3] }))
+/** One plant kind across the whole valley: CPU cell culling into one instanced draw per level of detail. */
+export class Scatter {
+  draws: Draw[] = []; shadow: Draw | null = null; total: number
+  private data: Float32Array; private cells: { x: number; y: number; z: number; r: number; o: number; n: number }[] = []
+  constructor(public name: string, scene: THREE.Scene, lods: Lod[], bag: Bag, opt: ScatterOpt, detail = 1) {
+    const N = this.total = bag.n, C = opt.cell ?? 16, map = new Map<number, number[]>()
+    for (let i = 0; i < N; i++) { const k = Math.floor(bag.a[i * STRIDE] / C + 512) * 4096 + Math.floor(bag.a[i * STRIDE + 2] / C + 512); let l = map.get(k); if (!l) map.set(k, l = []); l.push(i) }
+    this.data = new Float32Array(N * STRIDE); let o = 0
+    for (const l of map.values()) {
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, s = 0; const start = o
+      for (const i of l) { const b = i * STRIDE; for (let k = 0; k < STRIDE; k++) this.data[o * STRIDE + k] = bag.a[b + k]; o++
+        const x = bag.a[b], y = bag.a[b + 1], z = bag.a[b + 2]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); s = Math.max(s, bag.a[b + 3]) }
+      const h = opt.radius * s; this.cells.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 + h, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + h * 1.15, o: start, n: l.length })
+    }
+    if (!N) return
+    lods.forEach((l, i) => { const near = l.near * detail, far = l.far * detail, w = (f: number) => Math.max(1.5, f * 0.1), last = i === lods.length - 1
+      this.draws.push(this.make(scene, l.geo, near, far, [near ? near - w(near) : -1, near ? near : 0, last ? far * 0.82 : far - w(far), far], opt.bend ?? 0, false)) })
+    if (opt.shadow) this.shadow = this.make(scene, opt.shadow.geo, 0, opt.shadow.far, [-1, 0, 1e5, 2e5], opt.bend ?? 0, true)
+    all.push(this)
+  }
+  private make(scene: THREE.Scene, src: THREE.BufferGeometry, near: number, far: number, lod: number[], bend: number, shadow: boolean): Draw {
+    const geo = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]); geo.setIndex(src.index)
+    const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(this.total * STRIDE), STRIDE); buf.setUsage(THREE.DynamicDrawUsage)
+    geo.setAttribute('iPos', new THREE.InterleavedBufferAttribute(buf, 4, 0)); geo.setAttribute('iRot', new THREE.InterleavedBufferAttribute(buf, 4, 4)); geo.instanceCount = 0
+    const mesh = new THREE.Mesh(geo, floraMaterial(lod, bend)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.name = `flora:${this.name}${shadow ? ':shadow' : ''}`
+    const d: Draw = { mesh, geo, buf, near: near * 0.9 - 1.5, far, n: 0 }
+    if (shadow) { // Drawn only into shadow maps, from its own unculled list, so trees behind the camera still cast.
+      mesh.castShadow = true; mesh.customDepthMaterial = floraMaterial(lod, bend, true)
+      mesh.onBeforeShadow = () => { geo.instanceCount = d.n }; mesh.onAfterShadow = () => { geo.instanceCount = 0 }
+    } else mesh.receiveShadow = true
+    scene.add(mesh); return d
+  }
+  cull(planes: THREE.Plane[], e: THREE.Vector3) {
+    const src = this.data, D = this.draws, sh = this.shadow; for (const d of D) d.n = 0; if (sh) sh.n = 0
+    for (const c of this.cells) {
+      const dx = c.x - e.x, dy = c.y - e.y, dz = c.z - e.z, dist = Math.sqrt(dx * dx + dy * dy + dz * dz), lo = dist - c.r, hi = dist + c.r
+      if (sh && lo < sh.far) copy(src, c.o, c.n, sh)
+      if (lo > D[D.length - 1].far) continue
+      let out = false; const m = c.r + 0.8 + dist * 0.03
+      for (let i = 0; i < 5; i++) { const p = planes[i], n = p.normal; if (n.x * c.x + n.y * c.y + n.z * c.z + p.constant < -m) { out = true; break } }
+      if (out) continue
+      for (const d of D) if (hi > d.near && lo < d.far) copy(src, c.o, c.n, d)
+    }
+    for (const d of D) { d.geo.instanceCount = d.n; flush(d); d.mesh.visible = d.n > 0 }
+    if (sh) { flush(sh); sh.mesh.visible = sh.n > 0 }
+  }
+}
+function copy(src: Float32Array, o: number, n: number, d: Draw) {
+  const t = d.buf.array as Float32Array; let a = o * STRIDE, b = d.n * STRIDE; const e = a + n * STRIDE
+  while (a < e) t[b++] = src[a++]
+  d.n += n
+}
+function flush(d: Draw) { if (!d.n) return; d.buf.clearUpdateRanges(); d.buf.addUpdateRange(0, d.n * STRIDE); d.buf.needsUpdate = true }
+
+let lastZoom = 0
+const F = new THREE.Frustum(), M = new THREE.Matrix4(), last = new THREE.Matrix4(), hooks: ((planes: THREE.Plane[], e: THREE.Vector3) => void)[] = []
+export const onCull = (f: (planes: THREE.Plane[], e: THREE.Vector3) => void) => { hooks.push(f) }
+/** Runs just before the scene is drawn with the main camera, and only when the view has really changed. */
+export function cullAll(cam: THREE.Camera) {
+  const e = cam.matrixWorld.elements, l = last.elements; shared.uEye.value.setFromMatrixPosition(cam.matrixWorld)
+  const moved = Math.abs(e[12] - l[12]) + Math.abs(e[13] - l[13]) + Math.abs(e[14] - l[14]), turned = e[8] * l[8] + e[9] * l[9] + e[10] * l[10]
+  const zoom = cam.projectionMatrix.elements[5]; if (moved < 0.7 && turned > 0.9997 && zoom === lastZoom) return; lastZoom = zoom
+  last.copy(cam.matrixWorld); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), (cam as any).coordinateSystem, (cam as any).reversedDepth)
+  // Side planes and near; distance is handled per level of detail.
+  for (const s of all) s.cull(F.planes, shared.uEye.value); for (const h of hooks) h(F.planes, shared.uEye.value)
+}
