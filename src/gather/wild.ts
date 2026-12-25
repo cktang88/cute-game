@@ -55,7 +55,7 @@ const CELL = 16, key = (x: number, z: number) => Math.floor((x + HALF) / CELL) *
 export const GARDEN = { x0: -39.5, x1: -16, z0: 55.5, z1: 77 }
 const spawns: Spawn[] = [], grid = new Map<number, Spawn[]>(), big: Spawn[] = []; let ctx: Ctx, dirty = true
 const near2 = new THREE.Vector3(1e9, 0, 0), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3()
-let plants: Batch, woods: Batch
+let plants: Batch, woods: Batch, plantsFar: Batch, woodsFar: Batch
 const isNight = () => ctx.clock.hour >= 20 || ctx.clock.hour < 5.5
 const available = (s: Spawn) => ctx.clock.day >= s.back && (!s.night || isNight()) && (s.luck >= 1 || hash1(s.v * 977 + ctx.clock.day * 31) < s.luck)
 
@@ -123,7 +123,7 @@ function stepDrops(dt: number) {
     if (ctx.space.id === 'world' && d.t > 0.75 && dist < 1.5 && Math.abs(p.y - pl.y) < 2.4) { drops.delete(d); const s = d.m.scale.x; d.m.removeFromParent(); collect(d.id, p, { up: 0.3, hang: 0.12, size: s }) }
   }
 }
-const woody = (s: Spawn, lod: 0 | 1): Woody => s.kind === 'tree' ? treeModel(s.id, lod, s.v % 2) : bushModel(s.id, lod, s.v % 3)
+const woody = (s: Spawn, lod: 0 | 1 | 2): Woody => s.kind === 'tree' ? treeModel(s.id, lod, s.v % 2) : bushModel(s.id, lod, s.v % 3)
 function woodMatrix(s: Spawn, out: THREE.Matrix4) { const w = s.wob < 1.4 ? Math.sin(s.wob * 22) * Math.exp(-s.wob * 4.2) * s.amp : 0; E.set(Math.cos(s.dir) * w, s.yaw, Math.sin(s.dir) * w, 'XZY'); return out.compose(P.set(s.x, s.y, s.z), Q.setFromEuler(E), S.setScalar(s.s)) }
 function anchor(s: Spawn, i: number, out: THREE.Vector3) { const a = woody(s, 1).anchors[i]; return out.set(a[0], a[1], a[2]).applyMatrix4(woodMatrix(s, M2)) }
 function shake(s: Spawn) {
@@ -144,23 +144,23 @@ function makeInteract(s: Spawn): Interactable {
   return { space: 'world', position: pos(s, big1 ? 0.6 : 0.2), radius: s.kind === 'tree' ? s.r * s.s + 1.5 : s.kind === 'bush' ? 1.7 : s.kind === 'lily' ? 2.2 : 1.55, priority: s.kind === 'tree' ? -0.05 : 0, prompt: () => s.on && !s.sq && (big1 ? s.fruit!.some(Boolean) : true) ? label : null, interact: () => big1 ? shake(s) : pick(s) }
 }
 function refresh() {
-  const p = ctx.player.position, q = ctx.quality === 'low' ? 0.62 : ctx.quality === 'medium' ? 0.8 : 1, R = 58 * q, cells = Math.ceil(R / CELL); plants.begin(); woods.begin(); glint.begin()
+  const p = ctx.player.position, q = ctx.quality === 'low' ? 0.62 : ctx.quality === 'medium' ? 0.8 : 1, R = 54 * q, cells = Math.ceil(R / CELL); plants.begin(); woods.begin(); plantsFar.begin(); woodsFar.begin(); glint.begin()
   const use = (s: Spawn, d: number, r: number) => { const want = d < r && s.on; if (want && !s.it) ctx.interactables.add(s.it = makeInteract(s)); else if (!want && s.it) { ctx.interactables.delete(s.it); s.it = undefined } }
   const cx = Math.floor((p.x + HALF) / CELL), cz = Math.floor((p.z + HALF) / CELL)
   for (let i = -cells - 1; i <= cells + 1; i++) for (let j = -cells - 1; j <= cells + 1; j++) for (const s of grid.get((cx + i) * 64 + cz + j) ?? []) {
     const d = Math.hypot(s.x - p.x, s.z - p.z), av = available(s); if (av && !s.on) { s.on = true; s.grow = 0 } else if (!av) s.on = false; use(s, d, 14); if (d > R) continue
     const k = s.s * (1 - smooth(R - 9, R, d)) * (0.15 + 0.85 * ease.back(Math.min(1, s.grow))), sq = s.sq * 0.28, gy = s.yaw
-    if (s.kind === 'patch') { M.compose(P.set(s.x, s.y, s.z), Q.setFromEuler(E.set(0, gy, 0)), S.set(k * (1 + sq), k * (1 - sq), k * (1 + sq))); for (const q2 of stageModel(s.id, s.on ? 4 : 1, s.v % 2)) plants.add(q2.parts, M2.multiplyMatrices(M, q2.m)) }
-    else if (s.on) { const lay = s.id === 'feather' ? 1.15 : 0; M.compose(P.set(s.x, s.y + (s.kind === 'lily' ? Math.sin(s.v) * 0.01 : 0), s.z), Q.setFromEuler(E.set(lay, gy, 0, 'YXZ')), S.set(k * (1 + sq), k * (1 - sq), k * (1 + sq))); plants.add(itemParts(s.id, d < 13 ? 1 : 2), M) }
+    if (s.kind === 'patch') { M.compose(P.set(s.x, s.y, s.z), Q.setFromEuler(E.set(0, gy, 0)), S.set(k * (1 + sq), k * (1 - sq), k * (1 + sq))); for (const q2 of stageModel(s.id, s.on ? 4 : 1, s.v % 2)) (d < 20 ? plants : plantsFar).add(q2.parts, M2.multiplyMatrices(M, q2.m)) }
+    else if (s.on) { const lay = s.id === 'feather' ? 1.15 : 0; M.compose(P.set(s.x, s.y + (s.kind === 'lily' ? Math.sin(s.v) * 0.01 : 0), s.z), Q.setFromEuler(E.set(lay, gy, 0, 'YXZ')), S.set(k * (1 + sq), k * (1 - sq), k * (1 + sq))); (d < 20 ? plants : plantsFar).add(itemParts(s.id, d < 11 ? 1 : 2), M) }
     if (s.on && d < 42) glint.add(s.x, s.y + (s.kind === 'item' ? s.s * 0.75 : 0.35), s.z, hash1(s.v), s.rare)
   }
   for (const s of big) {
     const d = Math.hypot(s.x - p.x, s.z - p.z), av = ctx.clock.day >= s.back; if (av && !s.on) { s.on = true; s.fruit!.fill(1); s.grow = 0 } use(s, d, 16); if (d > (s.kind === 'tree' ? 230 : 95) * q) continue
-    woodMatrix(s, M); woods.add(woody(s, d < 20 * q ? 0 : 1).parts, M); if (d > (s.kind === 'tree' ? 75 : 34)) continue; const size = (s.kind === 'tree' ? TREES[s.id].fruit : bushFruit(s.id)) * (0.1 + 0.9 * ease.back(Math.min(1, s.grow))), an = woody(s, 1).anchors
-    for (let i = 0; i < an.length; i++) if (s.fruit![i]) { const a = an[i]; plants.add(itemParts(s.id, d < 14 ? 1 : 2), M2.multiplyMatrices(M, at(a[0], a[1] - size * 0.92, a[2], 0, i * 1.9, 0, size))) }
+    woodMatrix(s, M); const lv = d < 13 * q ? 0 : d < 42 * q ? 1 : 2; (d < 55 ? woods : woodsFar).add(woody(s, lv).parts, M); if (d > (s.kind === 'tree' ? 75 : 34)) continue; const size = (s.kind === 'tree' ? TREES[s.id].fruit : bushFruit(s.id)) * (0.1 + 0.9 * ease.back(Math.min(1, s.grow))), an = woody(s, 1).anchors
+    for (let i = 0; i < an.length; i++) if (s.fruit![i]) { const a = an[i]; (d < 20 ? plants : plantsFar).add(itemParts(s.id, d < 7 ? 1 : 2), M2.multiplyMatrices(M, at(a[0], a[1] - size * 0.92, a[2], 0, i * 1.9, 0, size))) }
     if (s.on && d < 42) glint.add(s.x, s.y + (s.kind === 'tree' ? 1.7 : 0.8), s.z, hash1(s.v), s.rare)
   }
-  extraGlints.forEach(f => f()); plants.end(); woods.end(); glint.end(); near2.copy(p); dirty = false
+  extraGlints.forEach(f => f()); plants.end(); woods.end(); plantsFar.end(); woodsFar.end(); glint.end(); near2.copy(p); dirty = false
 }
 export const extraGlints = new Set<() => void>()
 export const wildDirty = () => { dirty = true }
@@ -169,7 +169,7 @@ let hourSeen = -1, growing = false
 export const wildSystem: System = {
   name: 'gather-wild',
   setup(c) {
-    ctx = c; plants = new Batch(true, c.quality !== 'low'); woods = new Batch(true); c.spaces.world.scene.add(plants.group, woods.group); place()
+    ctx = c; plants = new Batch(true, c.quality !== 'low'); woods = new Batch(true, true, true); plantsFar = new Batch(true, false); woodsFar = new Batch(true, false, true); c.spaces.world.scene.add(plants.group, woods.group, plantsFar.group, woodsFar.group); place()
     c.save.slice<{ back: [string, number][]; half?: [string, number[]][]; drops?: [string, number, number, number][] }>('wild', { save: () => ({ back: spawns.filter(s => s.back > c.clock.day).map(s => [s.key, s.back]), half: big.filter(s => s.on && s.fruit!.includes(0)).map(s => [s.key, s.fruit!]), drops: [...drops].map(d => [d.id, +d.m.position.x.toFixed(2), +d.m.position.z.toFixed(2), d.m.scale.x]) }), load: d => {
       const by = new Map(spawns.map(s => [s.key, s])); for (const [k, b] of d.back) { const s = by.get(k); if (s) { s.back = b; s.on = false; s.fruit?.fill(0) } } for (const [k, f] of d.half ?? []) { const s = by.get(k); if (s?.fruit?.length === f.length) s.fruit = f }
       for (const [id, x, z, s] of d.drops ?? []) if (c.items.has(id)) dropFruit(id, new THREE.Vector3(x, heightAt(x, z) + 0.4, z), s); dirty = true } })

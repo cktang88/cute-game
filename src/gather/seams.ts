@@ -28,7 +28,7 @@ export function seamParts(gem: string, v: number): Part[] {
     const t = sd + g * 1.75 + 0.4, e = 0.5 + hash1(g + v * 3) * 0.6, d = ring(t, 0.42 * Math.cos(e * 0.6), 0.34 + Math.sin(e) * 0.32, 1.35 - e)
     for (let i = 0; i < 5; i++) { const h = hash1(g * 11 + i + v), m = d.clone().multiply(at((h - 0.5) * 0.2, -0.04, (hash1(i + g * 5) - 0.5) * 0.2, (hash1(i * 3 + g) - 0.5) * 1.1, 0, (h - 0.5) * 1.1)); if (ROUND[gem]) j.ball(0.075 + h * 0.055, mix(a, b, 0.4 + h * 0.6), { nu: 16, nv: 11, m: m.multiply(at(0, 0.09, 0)), s: [ROUND[gem], 0.5, 0.5, 0], f: (x, y) => 1 + 0.08 * Math.sin(x * 3 + y * 2 + i) }); else prism(j, m, 0.045 + h * 0.035, 0.1 + h * 0.2, 0.09, a, b, 6, [0, 0.5, 1, 0], i + g * 7) }
   }
-  r = [{ geo: s.geometry(), mat: plantMat }, { geo: j.geometry(), mat: gemMat }]; cache.set(key, r); return r
+  r = [{ geo: s.geometry(), mat: plantMat }, { geo: j.geometry(), mat: gemMat }]; r.forEach(p => { p.geo.name = 'seam' + key }); cache.set(key, r); return r
 }
 let rubble: Part[] | null = null
 const rubbleParts = () => { if (rubble) return rubble; const s = new Sculpt(0.7); for (let i = 0; i < 11; i++) { const t = i * 2.4, r = 0.15 + 0.5 * Math.sqrt(hash1(i)); s.ball(0.09 + hash1(i + 4) * 0.12, (_u, v) => mix(C('#55535d'), C('#99929a'), v), { nu: 10, nv: 7, m: at(Math.sin(t) * r, 0.03, Math.cos(t) * r, 0, i, 0), s: [0.2, 0, 0, 0], f: (x, y, z) => 0.6 + 0.6 * n3(x * 2 + i, y * 2, z * 2) }) } return rubble = [{ geo: s.geometry(), mat: plantMat }] }

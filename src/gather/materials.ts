@@ -25,6 +25,9 @@ function organic(o: { wind?: boolean; gold?: boolean; crack?: boolean }) {
       #ifdef USE_INSTANCING
         iMat = instanceMatrix;
       #endif
+      #ifdef USE_BATCHING
+        iMat = batchingMatrix;
+      #endif
       vec4 w0 = modelMatrix * iMat * vec4(position, 1.0);
       ${o.wind ? `{ float h = max(w0.y - (modelMatrix * iMat * vec4(0.,0.,0.,1.)).y, 0.0); vec2 wd = windAt(w0.xyz) * h * 0.55;
         vec2 away = w0.xz - uPlayer.xz; float dp = length(away); float push = smoothstep(uPlayer.w + 0.35, 0.1, dp) * step(abs(w0.y - uPlayer.y), 1.6); wd += away / max(dp, 0.05) * push * min(h, 0.5) * 0.5;
@@ -67,10 +70,15 @@ export const gemMat = new THREE.ShaderMaterial({
   vertexShader: /* glsl */`
     attribute vec4 aSurf; varying vec4 vSurf; varying vec3 vN, vWp, vC, vO, vNo; varying float vSeed;
     #include <fog_pars_vertex>
+    #include <batching_pars_vertex>
     void main(){
+      #include <batching_vertex>
       vSurf = aSurf; vC = color; vO = position; vNo = normal; vec3 transformed = position; mat4 iMat = mat4(1.0);
       #ifdef USE_INSTANCING
         iMat = instanceMatrix;
+      #endif
+      #ifdef USE_BATCHING
+        iMat = batchingMatrix;
       #endif
       vec4 w = modelMatrix * iMat * vec4(position,1.0); vWp = w.xyz; vN = normalize(mat3(modelMatrix * iMat) * normal); vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>

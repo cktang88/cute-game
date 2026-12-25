@@ -55,16 +55,16 @@ const pear: B = s => {
 }
 const berrySprig = (s: Sculpt, y: number) => { s.tube([[0, y, 0], [0.02, y + 0.16, 0], [-0.06, y + 0.3, -0.02]], 0.02, (_u, v) => mix(G1, C('#a45a48'), v), { s: mat }) }
 const blackberry: B = s => {
-  const sf: Surf = [1, 0.1, 0, 0]
-  drupes(s, 46, [0.27, 0.34], 0.082, C('#231a3c'), C('#5a2352'), sf, at(-0.16, 0, 0.05, 0, 0, 0.14)); s.with(at(-0.2, 0, 0.05), () => { calyx(s, 0.33, 0.03, 6, 0.24, 1.35); berrySprig(s, 0.32) })
-  drupes(s, 38, [0.21, 0.26], 0.074, C('#6d1c3c'), C('#c0393f'), sf, at(0.34, -0.09, -0.02, 0, 0, -0.2)); s.with(at(0.4, -0.08, -0.02, 0, 0, -0.1), () => { calyx(s, 0.24, 0.02, 6, 0.19, 1.35); s.tube([[0, 0.24, 0], [-0.14, 0.52, 0], [-0.6, 0.7, 0]], 0.017, G1, { s: mat }) })
+  const sf: Surf = [1, 0.1, 0, 0], q = s.d > 0.6 ? 1 : s.d > 0.3 ? 0.75 : 0.45
+  drupes(s, Math.round(46 * q), [0.27, 0.34], 0.082 / Math.sqrt(q), C('#231a3c'), C('#5a2352'), sf, at(-0.16, 0, 0.05, 0, 0, 0.14)); s.with(at(-0.2, 0, 0.05), () => { calyx(s, 0.33, 0.03, 6, 0.24, 1.35); berrySprig(s, 0.32) })
+  drupes(s, Math.round(38 * q), [0.21, 0.26], 0.074 / Math.sqrt(q), C('#6d1c3c'), C('#c0393f'), sf, at(0.34, -0.09, -0.02, 0, 0, -0.2)); s.with(at(0.4, -0.08, -0.02, 0, 0, -0.1), () => { calyx(s, 0.24, 0.02, 6, 0.19, 1.35); s.tube([[0, 0.24, 0], [-0.14, 0.52, 0], [-0.6, 0.7, 0]], 0.017, G1, { s: mat }) })
   twigLeaf(s, at(-0.24, 0.6, 0, 1.1, 0.7, 0), 0.5, DG); twigLeaf(s, at(-0.26, 0.6, 0, 1.0, -1.1, 0), 0.42)
 }
 const strawberry: B = s => {
   const one = (m: THREE.Matrix4, h: number) => s.with(m, () => {
     const prof: [number, number][] = [[0, -0.46], [0.1, -0.42], [0.24, -0.2], [0.34, 0.06], [0.33, 0.24], [0.2, 0.34], [0, 0.36]]
     s.lathe(prof, (_u, v, p) => mix(mix(C('#c01528'), C('#e8382e'), n3(p[0] * 4 + h, p[1] * 4, p[2] * 4)), C('#f3c9a0'), ss(0.8, 1, v) * 0.75), { nu: 36, nv: 26, s: skin, bump: (a, t) => 1 + 0.02 * Math.sin(a * 3 + h) + 0.014 * Math.sin(t * 60) * Math.sin(a * 16) })
-    for (let i = 0; i < (s.d > 0.6 ? 70 : 26); i++) { const N = s.d > 0.6 ? 70 : 26, t = (i + 1) / (N + 4), a = i * GOLDEN, k = Math.min(prof.length - 1.001, t * 5.0), q = Math.floor(k), f = k - q, r = prof[q][0] + (prof[q + 1][0] - prof[q][0]) * f, y = prof[q][1] + (prof[q + 1][1] - prof[q][1]) * f; s.ball(0.019, C('#f2cf6a'), { nu: 6, nv: 4, s: [0.6, 0, 0, 0], m: at(Math.sin(a) * r * 1.015, y, Math.cos(a) * r * 1.015, -0.3, a, 0, [0.75, 1.5, 0.55]) }) }
+    for (let i = 0; i < (s.d > 0.6 ? 70 : s.d > 0.3 ? 26 : 12); i++) { const N = s.d > 0.6 ? 70 : s.d > 0.3 ? 26 : 12, t = (i + 1) / (N + 4), a = i * GOLDEN, k = Math.min(prof.length - 1.001, t * 5.0), q = Math.floor(k), f = k - q, r = prof[q][0] + (prof[q + 1][0] - prof[q][0]) * f, y = prof[q][1] + (prof[q + 1][1] - prof[q][1]) * f; s.ball(0.019, C('#f2cf6a'), { nu: 6, nv: 4, s: [0.6, 0, 0, 0], m: at(Math.sin(a) * r * 1.015, y, Math.cos(a) * r * 1.015, -0.3, a, 0, [0.75, 1.5, 0.55]) }) }
     calyx(s, 0.335, 0.03, 9, 0.29, 1.62, G1, G2, 0.27); s.tube([[0, 0.34, 0], [0.02, 0.48, 0], [0.09, 0.6, 0]], 0.022, STEM, { s: mat })
   })
   one(at(-0.14, 0, 0.04, 0.12, 0, 0.18), 0); one(at(0.36, -0.14, -0.05, 0, 0.6, -0.3, 0.7), 4)
@@ -88,7 +88,7 @@ const acorn: B = s => {
   const one = (m: THREE.Matrix4, g: number) => s.with(m, () => {
     s.lathe([[0, -0.47], [0.025, -0.43], [0.09, -0.4], [0.2, -0.27], [0.255, -0.04], [0.245, 0.14], [0.2, 0.2]], (u, v, p) => mix(mix(C('#b9793a'), C('#7d4a22'), n3(Math.sin(u * TAU) * 6, p[1], Math.cos(u * TAU) * 6)), mix(C('#e2b568'), C('#a9b054'), g), ss(0.35, 1, v) * 0.6 + ss(0.08, 0, v) * 0.5), { nu: 32, nv: 20, s: [0.75, 0.05, 0, 0] })
     s.lathe([[0.22, 0.07], [0.3, 0.08], [0.325, 0.16], [0.28, 0.29], [0.16, 0.37], [0, 0.39]], (_u, v) => mix(C('#6b4a2a'), C('#a98352'), v), { nu: 24, nv: 8, s: mat })
-    for (let r = 0; r < 6; r++) { const n = [20, 20, 18, 15, 11, 6][r], y = [0.1, 0.16, 0.22, 0.285, 0.335, 0.37][r], q = [0.315, 0.318, 0.3, 0.255, 0.18, 0.08][r]; for (let i = 0; i < n; i++) s.ball(0.052, (_u, v) => mix(C('#5d3f24'), mix(C('#c19a63'), C('#a4a25a'), g * 0.5), v), { nu: 6, nv: 5, s: mat, m: ring((i + (r & 1) * 0.5) / n * TAU, q, y, 0.55 + r * 0.14, 1).multiply(at(0, 0, 0, 0, 0, 0, [1, 1.15, 0.55])) }) }
+    if (s.d > 0.3) for (let r = 0; r < 6; r++) { const n = [20, 20, 18, 15, 11, 6][r], y = [0.1, 0.16, 0.22, 0.285, 0.335, 0.37][r], q = [0.315, 0.318, 0.3, 0.255, 0.18, 0.08][r]; for (let i = 0; i < n; i++) s.ball(0.052, (_u, v) => mix(C('#5d3f24'), mix(C('#c19a63'), C('#a4a25a'), g * 0.5), v), { nu: 6, nv: 5, s: mat, m: ring((i + (r & 1) * 0.5) / n * TAU, q, y, 0.55 + r * 0.14, 1).multiply(at(0, 0, 0, 0, 0, 0, [1, 1.15, 0.55])) }) }
     s.tube([[0, 0.37, 0], [0.02, 0.47, 0], [0.08, 0.56, 0]], 0.025, BARK, { s: mat })
   })
   one(at(-0.12, 0.02, 0, 0, 0, 0.28), 0); one(at(0.34, -0.1, 0.05, 0.2, 0, -0.5, 0.78), 1)
@@ -106,7 +106,7 @@ const chestnut: B = s => {
   nut(at(0.32, -0.04, 0.22, 0.1, 0, -0.55)); nut(at(-0.13, 0.12, 0.05, 0.5, 0.2, 0.2, 0.88))
   s.with(at(-0.16, 0.02, -0.04, 0.42, 0.1, 0.1), () => {
     s.lathe([[0, -0.36], [0.2, -0.32], [0.37, -0.12], [0.4, 0.08], [0.36, 0.17], [0.31, 0.1], [0.28, -0.05]], (_u, v) => mix(C('#8f9a40'), C('#efe2b8'), ss(0.66, 0.8, v)), { nu: 28, nv: 16, s: mat })
-    const n = s.d > 0.6 ? 230 : 70; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, y = -0.35 + t * 0.52, r = y < -0.12 ? 0.37 * Math.sqrt(Math.max(0.01, 1 - ((y + 0.12) / 0.25) ** 2)) : 0.385; s.tube([[0, 0, 0], [0, 0.1, 0.01], [0, 0.17 + hash1(i) * 0.05, 0.0]], q => 0.013 * (1 - q) + 0.002, (_u, v) => mix(C('#8a9a3c'), C('#e6d98a'), v), { nu: 4, nv: 2, s: mat, m: ring(i * GOLDEN, r, y, 1.55 - (y + 0.1) * 1.8 + (hash1(i + 9) - 0.5) * 0.5) }) }
+    const n = s.d > 0.6 ? 230 : s.d > 0.3 ? 70 : 36; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, y = -0.35 + t * 0.52, r = y < -0.12 ? 0.37 * Math.sqrt(Math.max(0.01, 1 - ((y + 0.12) / 0.25) ** 2)) : 0.385; s.tube([[0, 0, 0], [0, 0.1, 0.01], [0, 0.17 + hash1(i) * 0.05, 0.0]], q => 0.013 * (1 - q) + 0.002, (_u, v) => mix(C('#8a9a3c'), C('#e6d98a'), v), { nu: 4, nv: 2, s: mat, m: ring(i * GOLDEN, r, y, 1.55 - (y + 0.1) * 1.8 + (hash1(i + 9) - 0.5) * 0.5) }) }
   })
 }
 const pinecone: B = s => {
@@ -124,7 +124,7 @@ const chanterelle: B = s => {
   })
   one(at(-0.1, 0, 0, 0.18, 0, 0.12), 0, 0); one(at(0.27, -0.17, 0.16, 0.12, 1, -0.24, 0.62), 0, 2.4); one(at(-0.36, -0.28, 0.2, 0.1, 2, 0.4, 0.42), -0.05, 4); s.with(at(0, -0.5, 0), () => moss(s, 0.36, 0, 18))
 }
-const cap = (s: Sculpt, prof: [number, number][], o: { n: number; under: [RGB, RGB]; top: (u: number, v: number, p: P3) => RGB; edge: number; s?: Surf; s2?: Surf; gill?: number }) => s.lathe(prof, (u, v, p) => v < o.edge ? mix(o.under[0], o.under[1], Math.sin(u * TAU * o.n) * 0.5 + 0.5) : o.top(u, v, p), { nu: Math.max(40, o.n * 2), nv: 26, s: (_u, v) => v < o.edge ? o.s2 ?? mat : o.s ?? skin, dy: (a, v, _r) => v < o.edge ? Math.sin(a * o.n) * (o.gill ?? 0.008) : 0 })
+const cap = (s: Sculpt, prof: [number, number][], o: { n: number; under: [RGB, RGB]; top: (u: number, v: number, p: P3) => RGB; edge: number; s?: Surf; s2?: Surf; gill?: number }) => s.lathe(prof, (u, v, p) => v < o.edge ? mix(o.under[0], o.under[1], Math.sin(u * TAU * o.n) * 0.5 + 0.5) : o.top(u, v, p), { nu: s.d > 0.3 ? Math.max(40, o.n * 2) : 60, nv: 26, s: (_u, v) => v < o.edge ? o.s2 ?? mat : o.s ?? skin, dy: (a, v, _r) => v < o.edge ? Math.sin(a * o.n) * (o.gill ?? 0.008) : 0 })
 const porcini: B = s => {
   s.lathe([[0, -0.5], [0.2, -0.49], [0.29, -0.36], [0.25, -0.12], [0.18, 0.1], [0.165, 0.2]], (u, _v, p) => { const net = Math.abs(Math.sin(u * TAU * 9 + p[1] * 22)) * Math.abs(Math.sin(u * TAU * 9 - p[1] * 22)); return mix(mix(C('#ead7b2'), C('#c49a68'), ss(0.1, -0.5, p[1]) * 0.7), C('#fff4dc'), ss(0.35, 0.05, net) * 0.55 * ss(-0.35, 0.1, p[1])) }, { nu: 40, nv: 22, s: mat, bump: a => 1 + 0.025 * Math.sin(a * 2 + 1) })
   s.with(at(0, 0, 0, 0.1, 0, 0.07), () => cap(s, [[0.1, 0.1], [0.3, 0.07], [0.45, 0.1], [0.49, 0.17], [0.44, 0.33], [0.26, 0.47], [0, 0.51]], { n: 30, under: [C('#e8d58c'), C('#c9b264')], edge: 0.4, gill: 0.003, s: [0.62, 0.05, 0, 0], top: (_u, v, p) => mix(mix(C('#dcae74'), C('#8a4f28'), ss(0.42, 0.72, v)), C('#6b3518'), ss(0.45, 0.8, n3(p[0] * 6, p[1] * 6, p[2] * 6)) * 0.6 * ss(0.5, 0.7, v)) }))
@@ -137,7 +137,7 @@ const flyagaric: B = s => {
   const prof: [number, number][] = [[0.08, 0.17], [0.3, 0.12], [0.46, 0.09], [0.5, 0.12], [0.47, 0.25], [0.34, 0.41], [0.16, 0.49], [0, 0.505]]
   s.with(at(0, 0, 0, 0.14, 0, -0.1), () => {
     cap(s, prof, { n: 40, under: [C('#fff6e0'), C('#d6c096')], edge: 0.36, gill: 0.012, s: [0.92, 0.2, 0, 0], top: (_u, v) => mix(mix(C('#f0702c'), C('#d22a1e'), ss(0.38, 0.6, v)), C('#a81420'), ss(0.65, 1, v) * 0.7) })
-    for (let i = 0; i < 40; i++) { const t = 0.47 + 0.52 * (1 - Math.sqrt((i + 0.4) / 40)), a = i * GOLDEN, k = t * 7, q = Math.min(6, Math.floor(k)), f = k - q, r = prof[q][0] + (prof[q + 1][0] - prof[q][0]) * f, y = prof[q][1] + (prof[q + 1][1] - prof[q][1]) * f, z = 0.022 + hash1(i) * 0.034 * (0.5 + t * 0.5); s.ball(z, (_u, v) => mix(C('#d9c39a'), C('#fff8e6'), v), { nu: 7, nv: 5, s: mat, m: ring(a, r * 1.0, y + 0.004, 1.5 - ss(0.4, 1, t) * 1.4).multiply(at(0, 0, 0, 0, hash1(i + 2) * 3, 0, [1.25, 0.62, 1])), f: (x, _y, w) => 1 + 0.2 * Math.sin(x * 5 + i) * w }) }
+    const wn = s.d > 0.3 ? 40 : 18; for (let i = 0; i < wn; i++) { const t = 0.47 + 0.52 * (1 - Math.sqrt((i + 0.4) / wn)), a = i * GOLDEN, k = t * 7, q = Math.min(6, Math.floor(k)), f = k - q, r = prof[q][0] + (prof[q + 1][0] - prof[q][0]) * f, y = prof[q][1] + (prof[q + 1][1] - prof[q][1]) * f, z = 0.022 + hash1(i) * 0.034 * (0.5 + t * 0.5); s.ball(z, (_u, v) => mix(C('#d9c39a'), C('#fff8e6'), v), { nu: 7, nv: 5, s: mat, m: ring(a, r * 1.0, y + 0.004, 1.5 - ss(0.4, 1, t) * 1.4).multiply(at(0, 0, 0, 0, hash1(i + 2) * 3, 0, [1.25, 0.62, 1])), f: (x, _y, w) => 1 + 0.2 * Math.sin(x * 5 + i) * w }) }
   }); s.with(at(0, -0.52, 0), () => moss(s, 0.34, 0, 20))
 }
 const morel: B = s => {
@@ -160,7 +160,7 @@ const glowcap: B = s => {
 const blossom = (s: Sculpt, o: { n: number; len: number; w: number; t: number; bend: number; c: RGB; c2: RGB; r?: number; y?: number; ruffle?: number; fold?: number; notch?: number; belly?: number; s?: Surf; seed?: number; tip?: number; cup?: number; nu?: number; nv?: number; col?: (u: number, v: number) => RGB }) => {
   for (let i = 0; i < o.n; i++) { const h = hash1(i + (o.seed ?? 0) * 31); s.leaf({ m: ring((i + (o.seed ?? 0) * 0.5) / o.n * TAU, o.r ?? 0.05, (o.y ?? 0) + h * 0.004, o.t + (h - 0.5) * 0.16), len: o.len * (0.94 + h * 0.12), w: o.w, bend: o.bend, c: o.c, c2: o.c2, ruffle: o.ruffle ?? 0, fold: o.fold ?? 0.1, notch: o.notch, belly: o.belly ?? 1.25, tip: o.tip ?? 0.7, cup: o.cup, vein: 0, veins: 0, nu: o.nu ?? 4, nv: o.nv ?? 8, s: o.s ?? pet, col: o.col }) }
 }
-const disc = (s: Sculpt, r: number, h: number, n: number, a: RGB, b: RGB, k = 0.1) => { s.ball(r, a, { nu: 18, nv: 8, m: at(0, 0, 0, 0, 0, 0, [1, h, 1]), s: mat }); const N = Math.round(n * (s.d > 0.6 ? 1 : 0.45)); for (let i = 0; i < N; i++) { const q = Math.sqrt((i + 0.5) / N), z = q * r * 0.97; s.ball(r * k * (s.d > 0.6 ? 1 : 1.5), (_u, v) => mix(mul(b, 0.7), mix(a, b, q), v), { nu: 6, nv: 4, s: mat, m: at(Math.sin(i * GOLDEN) * z, Math.sqrt(Math.max(0, 1 - q * q * 0.94)) * r * h, Math.cos(i * GOLDEN) * z) }) } }
+const disc = (s: Sculpt, r: number, h: number, n: number, a: RGB, b: RGB, k = 0.1) => { s.ball(r, a, { nu: 18, nv: 8, m: at(0, 0, 0, 0, 0, 0, [1, h, 1]), s: mat }); const N = Math.round(n * (s.d > 0.6 ? 1 : s.d > 0.3 ? 0.4 : 0.12)); for (let i = 0; i < N; i++) { const q = Math.sqrt((i + 0.5) / N), z = q * r * 0.97; s.ball(r * k * (s.d > 0.6 ? 1 : s.d > 0.3 ? 1.55 : 2.6), (_u, v) => mix(mul(b, 0.7), mix(a, b, q), v), { nu: 6, nv: 4, s: mat, m: at(Math.sin(i * GOLDEN) * z, Math.sqrt(Math.max(0, 1 - q * q * 0.94)) * r * h, Math.cos(i * GOLDEN) * z) }) } }
 const stalk = (s: Sculpt, pts: P3[], r = 0.018, c = STEM, c0 = DG) => s.tube(pts, t => r * (1.15 - t * 0.3), (_u, v) => mix(c0, c, v), { nu: 7, s: leafS })
 const strap = (s: Sculpt, m: THREE.Matrix4, len: number, w: number, bend = 0.8, c = DG, c2 = G1, o = {}) => s.leaf({ m, len, w, bend, fold: 0.45, c, c2, veins: 0, vein: 0.3, belly: 0.7, nv: 10, nu: 4, s: leafS, ...o })
 const daisy = (p: Pal = ['#efe9d8', '#fffdf6', '#f0b21f']): B => s => {
@@ -181,10 +181,12 @@ const poppy = (p: Pal = ['#b01418', '#ea3a1e', '#2a1c26']): B => s => {
   for (let i = 0; i < 5; i++) s.with(ring(i * 1.3, 0.02, -0.48, 0.75), () => { for (let k = 0; k < 4; k++) for (const q of [-1, 1]) strap(s, at(0, 0.05 + k * 0.07, 0.01 * k, 0, 0, q * -0.9), 0.13 - k * 0.018, 0.022, 0.3); strap(s, at(), 0.36, 0.03, 0.4) })
 }
 const lavender = (p: Pal = ['#6d54b0', '#b7a1ea', '#8f7bc8']): B => s => {
+  const far = s.d < 0.6
   for (let k = 0; k < 9; k++) {
     const a = k * GOLDEN, r = k ? 0.13 + hash1(k) * 0.15 : 0, top = 0.42 - r * 0.7 + hash1(k + 3) * 0.08, e: P3 = [Math.sin(a) * r, top - 0.34, Math.cos(a) * r], tip: P3 = [Math.sin(a) * r * 1.35, top + 0.06, Math.cos(a) * r * 1.35]
     stalk(s, [[Math.sin(a) * 0.03, -0.5, Math.cos(a) * 0.03], [e[0] * 0.55, -0.2, e[2] * 0.55], e, tip], 0.0105, C('#9ab072'))
-    for (let w = 0; w < 8; w++) { const t = w / 7, n = w === 7 ? 3 : 7, cx = e[0] + (tip[0] - e[0]) * t, cy = e[1] + (tip[1] - e[1]) * t, cz = e[2] + (tip[2] - e[2]) * t, R = 0.036 * (1 - t * 0.35); for (let i = 0; i < n; i++) { const h = hash1(i + w * 9 + k * 50); s.ball(0.025 * (1.05 - t * 0.2), (_u, v) => mix(C(p[0]), mix(C(p[2]), C(p[1]), h), v), { nu: 5, nv: 4, s: pet, m: at(cx, cy, cz).multiply(ring((i + w * 0.5) / n * TAU, R, 0, 0.75)).multiply(at(0, 0, 0, 0, 0, 0, [0.75, 1.5, 0.75])) }) } }
+    if (far) s.lathe([[0.02, -0.03], [0.05, 0.03], [0.046, 0.2], [0.03, 0.36], [0, 0.43]], (u, v) => mix(C(p[0]), C(p[1]), 0.5 + 0.5 * Math.sin(v * 48 + Math.floor(u * 6) * 2)), { nu: s.d < 0.3 ? 25 : 17, nv: s.d < 0.3 ? 35 : 36, s: pet, bump: (_a, t) => 0.8 + 0.4 * Math.abs(Math.sin(t * 24)), m: at(e[0], e[1], e[2], Math.cos(a) * r * 1.0, 0, -Math.sin(a) * r * 1.0) })
+    else for (let w = 0; w < 8; w++) { const t = w / 7, n = w === 7 ? 3 : 7, cx = e[0] + (tip[0] - e[0]) * t, cy = e[1] + (tip[1] - e[1]) * t, cz = e[2] + (tip[2] - e[2]) * t, R = 0.036 * (1 - t * 0.35); for (let i = 0; i < n; i++) { const h = hash1(i + w * 9 + k * 50); s.ball(0.025 * (1.05 - t * 0.2), (_u, v) => mix(C(p[0]), mix(C(p[2]), C(p[1]), h), v), { nu: 5, nv: 4, s: pet, m: at(cx, cy, cz).multiply(ring((i + w * 0.5) / n * TAU, R, 0, 0.75)).multiply(at(0, 0, 0, 0, 0, 0, [0.75, 1.5, 0.75])) }) } }
   }
   for (let i = 0; i < 14; i++) strap(s, ring(i * GOLDEN, 0.03, -0.49, 0.3 + hash1(i) * 0.6), 0.3 + hash1(i + 2) * 0.14, 0.016, 0.4, C('#7d9a72'), C('#b4c79a'))
 }
@@ -342,9 +344,9 @@ const parts = new Map<string, Part[]>()
 export function itemParts(id: string, lod: 0 | 1 | 2 = 0): Part[] {
   const b = baseId(id), key = `${id}:${lod}`; let r = parts.get(key); if (r) return r
   if (isPerfect(id)) { r = itemParts(b, lod).map(p => ({ geo: p.geo, mat: p.mat === plantMat ? goldMat : p.mat })); parts.set(key, r); return r }
-  const d = [1, 0.5, 0.3][lod], s = new Sculpt(d), j = new Sculpt(Math.max(d, 0.5)); BUILD[b](s, j); (s.pos.length ? s : j).fit(1, s.pos.length ? [j] : []); r = []
+  const d = [1, 0.42, 0.2][lod], s = new Sculpt(d), j = new Sculpt(Math.max(d, 0.45)); BUILD[b](s, j); (s.pos.length ? s : j).fit(1, s.pos.length ? [j] : []); r = []
   if (s.pos.length) r.push({ geo: s.geometry(), mat: plantMat, wind: plantWindMat }); if (j.pos.length) r.push({ geo: j.geometry(), mat: gemMat })
-  parts.set(key, r); return r
+  r.forEach(p => { p.geo.name = key }); parts.set(key, r); return r
 }
 export function buildItem(id: string, lod: 0 | 1 = 0) { const g = new THREE.Group(); for (const p of itemParts(id, lod)) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = true; m.receiveShadow = true; g.add(m) } g.name = id; return g }
 /** Attaches builders to the shared defs, adds cross-breeds and the perfect specimens of anything that can be grown. */

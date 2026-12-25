@@ -10,7 +10,7 @@ interface Leafy { c0: RGB; c1: RGB; c2: RGB; len: number; w: number; serr?: numb
 /** A lobe of foliage: a dark lumpy core, wrapped in overlapping leaves whose normals follow the lobe so light rolls over it. */
 function lobe(s: Sculpt, x: number, y: number, z: number, r: number, n: number, o: Leafy, seed: number, flat = 0.82) {
   s.ball(r * 0.86, (_u, v) => mix(mul(o.c0, 0.6), mul(mix(o.c0, o.c1, 0.6), 0.9), v), { nu: 14, nv: 9, s: bark, m: at(x, y, z, 0, seed, 0, [1, flat, 1]), f: (a, b, c) => 0.86 + 0.28 * n3(a * 2.3 + seed, b * 2.3, c * 2.3) })
-  const N = Math.round(n * s.d), big = Math.sqrt(1 / s.d) ** 0.9
+  const N = Math.round(n * s.d), big = Math.sqrt(1 / s.d) ** 0.92 * 0.92
   for (let i = 0; i < N; i++) {
     const h = hash1(i * 7 + ((seed * 131) | 0)), h2 = hash1(i * 13 + ((seed * 77) | 0) + 5000), h3 = hash1(i * 5 + ((seed * 53) | 0) + 9000), v = Math.max(-0.8, 1 - (i + 0.5) / N * 1.75 - h3 * 0.12), q = Math.sqrt(1 - v * v), a = i * GOLDEN + seed + (h2 - 0.5) * 0.7, lump = 0.86 + 0.26 * n3(Math.sin(a) * q * 2.3 + seed, v * 2.3, Math.cos(a) * q * 2.3), R = r * lump * (0.86 + h * 0.16)
     const px = Math.sin(a) * q * R, py = v * R * flat, pz = Math.cos(a) * q * R, k0 = s.pos.length, tilt = Math.acos(v)
@@ -31,9 +31,9 @@ export const TREES: Record<string, { leaf: Leafy; bark: [RGB, RGB]; h: number; s
   acorn: { name: 'oak', leaf: { c0: C('#2d5a32'), c1: C('#5b8c36'), c2: C('#b9c850'), len: 0.3, w: 0.32, serr: 0.16 }, bark: [C('#41372f'), C('#8b7b66')], h: 5.4, spread: 2.15, fruit: 0.22, n: 11, lean: -0.1 },
 }
 /** grow 0..1: sapling to full tree. blossom: before the first fruit. */
-export function treeModel(id: string, lod: 0 | 1, variant = 0, grow = 1, blossom = false): Woody {
+export function treeModel(id: string, lod: 0 | 1 | 2, variant = 0, grow = 1, blossom = false): Woody {
   const key = `${id}:${lod}:${variant}:${grow}:${blossom}`; let r = cache.get(key); if (r) return r
-  const T = TREES[id], s = new Sculpt(lod ? 0.36 : 1), H = T.h * grow, W = T.spread * grow, sd = variant * 17 + id.length * 3, R = (0.13 + T.h * 0.022) * (0.35 + grow * 0.65), hz = (i: number) => hash1(sd + i * 11), leaf = blossom ? { ...T.leaf, blossom: id === 'plum' ? C('#f4b6cb') : C('#fbdfe4') } : T.leaf
+  const T = TREES[id], s = new Sculpt([0.62, 0.3, 0.1][lod]), H = T.h * grow, W = T.spread * grow, sd = variant * 17 + id.length * 3, R = (0.13 + T.h * 0.022) * (0.35 + grow * 0.65), hz = (i: number) => hash1(sd + i * 11), leaf = blossom ? { ...T.leaf, blossom: id === 'plum' ? C('#f4b6cb') : C('#fbdfe4') } : T.leaf
   const col = (u: number, v: number, p: P3): RGB => { const g = n3(Math.sin(u * TAU) * 3.2, p[1] * 2.2 + sd, Math.cos(u * TAU) * 3.2), rg = Math.abs(Math.sin(u * TAU * 5 + g * 6 + p[1] * 2)); return mix(mix(mul(T.bark[0], 0.8), T.bark[1], g * 0.5 + rg * 0.45), C('#6d9440'), ss(0.5, 0.05, p[1]) * 0.55 * ss(0.3, 0.7, g) + v * 0) }
   const fork: P3 = [T.lean * H * 0.45, H * 0.4, 0.06 * H * (hz(1) - 0.5)], trunk: P3[] = [[0, -0.15, 0], [T.lean * 0.12 * H + 0.03, H * 0.12, 0.02], [T.lean * 0.32 * H - 0.05 * grow, H * 0.27, 0.05 * grow], fork, [fork[0] * 1.15, H * 0.56, fork[2]]]
   s.tube(trunk, (t, a) => R * (1.15 - t * 0.6 + 0.95 * Math.exp(-t * 9) * (0.75 + 0.5 * Math.cos(a * 5 + sd))) * (1 + 0.07 * Math.sin(a * 7 + t * 9)), col, { nu: 18, nv: 18, s: bark })
@@ -41,22 +41,22 @@ export function treeModel(id: string, lod: 0 | 1, variant = 0, grow = 1, blossom
   const n = Math.max(3, Math.round(T.n * (0.35 + grow * 0.65))), anchors: P3[] = [], lobes: [number, number, number, number][] = []
   for (let i = 0; i < n; i++) { const top = i >= n - 2, a = i * GOLDEN + sd, rr = top ? W * 0.3 : W * (0.62 + hz(i) * 0.24), y = top ? H * (0.84 + (i - n + 2) * 0.03) : H * (0.52 + hz(i + 5) * 0.22), lr = W * (0.42 + hz(i + 9) * 0.16) * (top ? 1.1 : 1); lobes.push([fork[0] + Math.sin(a) * rr, y, Math.cos(a) * rr, lr]) }
   lobes.push([fork[0], H * 0.7, 0, W * 0.62])
-  lobes.forEach(([x, y, z, lr], i) => { if (i < n) s.tube([[fork[0], fork[1] - 0.1 * grow, fork[2]], [fork[0] + (x - fork[0]) * 0.35, fork[1] + (y - fork[1]) * 0.55, z * 0.35], [fork[0] + (x - fork[0]) * 0.85, y - lr * 0.1, z * 0.85]], t => R * 0.5 * (1.05 - t * 0.75), col, { nu: 8, nv: 8, s: bark }); lobe(s, x, y, z, lr, Math.round((lod ? 230 : 300) * (0.5 + grow * 0.5)), leaf, sd + i * 1.7) })
+  lobes.forEach(([x, y, z, lr], i) => { if (i < n) s.tube([[fork[0], fork[1] - 0.1 * grow, fork[2]], [fork[0] + (x - fork[0]) * 0.35, fork[1] + (y - fork[1]) * 0.55, z * 0.35], [fork[0] + (x - fork[0]) * 0.85, y - lr * 0.1, z * 0.85]], t => R * 0.5 * (1.05 - t * 0.75), col, { nu: 8, nv: 8, s: bark }); lobe(s, x, y, z, lr, Math.round([330, 260, 330][lod] * (0.5 + grow * 0.5)), leaf, sd + i * 1.7) })
   for (let i = 0; i < n * 2 && anchors.length < 9; i++) { const l = lobes[i % n]; if (l[1] > H * 0.76) continue; const a = Math.atan2(l[0] - fork[0], l[2]) + (hz(i + 30) - 0.5) * 1.7, q = l[3] * 0.84; anchors.push([l[0] + Math.sin(a) * q, l[1] - l[3] * (0.38 + hz(i + 40) * 0.2), l[2] + Math.cos(a) * q]) }
-  r = { parts: part(s), anchors, r: R * 1.25, h: H }; cache.set(key, r); return r
+  r = { parts: part(s), anchors, r: R * 1.25, h: H }; r.parts[0].geo.name = key; cache.set(key, r); return r
 }
 const BUSH: Record<string, Leafy & { h: number; w: number; lobes: number; fruit: number }> = {
   blackberry: { c0: C('#28553a'), c1: C('#4e8a3e'), c2: C('#a3c653'), len: 0.24, w: 0.42, serr: 0.1, h: 0.85, w2: 0, lobes: 6, fruit: 0.24 } as any,
   blueberry: { c0: C('#25603f'), c1: C('#4f9a4c'), c2: C('#a4d468'), len: 0.16, w: 0.42, h: 0.62, lobes: 5, fruit: 0.23 } as any,
 }
 BUSH.blackberry.w = 0.42; BUSH.blueberry.w = 0.42
-export function bushModel(id: string, lod: 0 | 1, variant = 0): Woody {
+export function bushModel(id: string, lod: 0 | 1 | 2, variant = 0): Woody {
   const key = `bush:${id}:${lod}:${variant}`; let r = cache.get(key); if (r) return r
-  const B = BUSH[id], s = new Sculpt(lod ? 0.42 : 1), anchors: P3[] = [], sd = variant * 5.3 + 1
-  for (let i = 0; i < B.lobes; i++) { const a = i / (B.lobes - 1) * TAU + sd, mid = i === B.lobes - 1, rr = mid ? 0 : 0.48 * (0.8 + hash1(i + variant) * 0.4), lr = (mid ? 0.55 : 0.36 + hash1(i * 3 + variant) * 0.1) * (B.h / 0.8), y = mid ? B.h * 0.55 : lr * 0.62; lobe(s, Math.sin(a) * rr, y, Math.cos(a) * rr, lr, lod ? 200 : 260, B, sd + i * 2.1, 0.86)
+  const B = BUSH[id], s = new Sculpt([0.7, 0.32, 0.12][lod]), anchors: P3[] = [], sd = variant * 5.3 + 1
+  for (let i = 0; i < B.lobes; i++) { const a = i / (B.lobes - 1) * TAU + sd, mid = i === B.lobes - 1, rr = mid ? 0 : 0.48 * (0.8 + hash1(i + variant) * 0.4), lr = (mid ? 0.55 : 0.36 + hash1(i * 3 + variant) * 0.1) * (B.h / 0.8), y = mid ? B.h * 0.55 : lr * 0.62; lobe(s, Math.sin(a) * rr, y, Math.cos(a) * rr, lr, [260, 220, 260][lod], B, sd + i * 2.1, 0.86)
     for (let k = 0; k < (mid ? 3 : 2); k++) { const b = a + (mid ? k * 2.1 : (k - 0.5) * 1.1), e = 0.35 + hash1(i * 5 + k) * 0.45, q = lr * 0.98; anchors.push([Math.sin(a) * rr + Math.sin(b) * q * Math.cos(e), y + Math.sin(e) * q * 0.86 - 0.12, Math.cos(a) * rr + Math.cos(b) * q * Math.cos(e)]) } }
   if (id === 'blackberry') for (let i = 0; i < 6; i++) { const a = i * 1.05 + sd; s.tube([[Math.sin(a) * 0.1, 0.1, Math.cos(a) * 0.1], [Math.sin(a) * 0.55, 0.98 + hash1(i) * 0.2, Math.cos(a) * 0.55], [Math.sin(a) * 1.0, 0.75, Math.cos(a) * 1.0], [Math.sin(a) * 1.18, 0.35, Math.cos(a) * 1.18]], t => 0.017 * (1.2 - t), (_u, v) => mix(C('#7a4a4a'), G1, v), { nu: 5, nv: 10, s: bark }); for (let k = 0; k < 4; k++) s.leaf({ m: at(Math.sin(a) * (0.5 + k * 0.2), 1.05 - k * k * 0.055, Math.cos(a) * (0.5 + k * 0.2), 1.1, a + (k % 2 ? 1 : -1), 0), len: 0.24, w: 0.1, bend: 0.8, c: G1, c2: G2, serr: 0.1, veins: 4, nv: 8, s: leafS }) }
-  r = { parts: part(s), anchors, r: 0.5, h: B.h }; cache.set(key, r); return r
+  r = { parts: part(s), anchors, r: 0.5, h: B.h }; r.parts[0].geo.name = key; cache.set(key, r); return r
 }
 export const bushFruit = (id: string) => BUSH[id].fruit
 
@@ -82,8 +82,8 @@ const sc = new Map<string, StagePart[]>()
 /** Everything to draw for a plant at a stage 0..4 (4 = ripe). `fruit` false hides the crop (just picked). */
 export function stageModel(id: string, stage: number, variant = 0): StagePart[] {
   const key = `${id}:${stage}:${variant}`; let out = sc.get(key); if (out) return out
-  const b = baseId(id), k = kindOf(id), g = growOf(id)!, s = new Sculpt(0.62), I = new THREE.Matrix4(); out = []; const def = b
-  const put = (item: string, m: THREE.Matrix4) => out!.push({ parts: itemParts(item, 1), m }), tint = (h: string) => C(h), v = (i: number) => hash1(variant * 19 + i)
+  const b = baseId(id), k = kindOf(id), g = growOf(id)!, s = new Sculpt(0.5), I = new THREE.Matrix4(); out = []; const def = b
+  const small = g.form === 'berry' || g.form === 'stake' || g.form === 'tree', put = (item: string, m: THREE.Matrix4) => out!.push({ parts: itemParts(item, small ? 2 : 1), m }), tint = (h: string) => C(h), v = (i: number) => hash1(variant * 19 + i)
   const pal = ({ daisy: '#fdf6e4', poppy: '#ee4a26', lavender: '#8f7bd8', foxglove: '#d873b2', bluebell: '#6d7ae6', sunflower: '#ffc42e', moonbell: '#c9dcff' } as Record<string, string>)[k]
   if (g.form === 'tree') { const gr = [0.12, 0.3, 0.55, 0.85, 1][stage]; if (stage === 0) sprout(s, 1.7, 3); else { const t = treeModel(k, stage > 2 ? 0 : 1, variant % 2, gr, stage === 3); out.push({ parts: t.parts, m: I }); if (stage === 4) t.anchors.forEach((a, i) => put(id, at(a[0], a[1] - g.size, a[2], 0, i, 0, g.size))) } }
   else if (stage === 0) { if (g.form === 'mushroom') { for (let i = 0; i < 9; i++) s.ball(0.022 + v(i) * 0.016, (_u, q) => mix(C('#cdbfa4'), C('#fff8ea'), q), { nu: 8, nv: 6, m: at((v(i + 3) - 0.5) * 0.3, 0.012, (v(i + 7) - 0.5) * 0.3, 0, 0, 0, [1, 1.2, 1]) }) } else sprout(s, 0.9 + v(1) * 0.3) }
@@ -109,6 +109,6 @@ export function stageModel(id: string, stage: number, variant = 0): StagePart[] 
       if (stage === 4) for (let i = 0; i < (st ? 5 : 5); i++) { const a = i * 1.3 + 0.4, y = st ? 0.2 + i * 0.13 : H * 0.72, r = st ? 0.15 : 0.1 + H * 0.42; put(id, at(Math.sin(a) * r, y - g.size * 0.35, Math.cos(a) * r, 0.1, a, 0, g.size)) }
     }
   }
-  if (s.pos.length) out.push({ parts: part(s), m: I }); sc.set(key, out); return out
+  if (s.pos.length) { out.push({ parts: part(s), m: I }); out[out.length - 1].parts[0].geo.name = key } sc.set(key, out); return out
 }
 export { goldMat }
