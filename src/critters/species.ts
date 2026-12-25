@@ -33,6 +33,7 @@ export interface Def {
   pads: string
   antlers?: boolean
   top: number
+  /** extra length in the back, in metres: everything from the chest up is raised by this */ long?: number
   /** build: overall size, head against body, breadth, height */ phys: { size: number; head: number; wide: number; tall: number; /** forward slouch at rest, radians */ slouch?: number }
 }
 
@@ -273,6 +274,23 @@ const defs: Record<Species, () => Def> = {
     coats: [{ name: 'Marmalade', base: '#dc9446', belly: '#fff5e4', accent: '#a85a20', eyes: '#77864a' }, { name: 'Tabby', base: '#94846e', belly: '#ece4d6', accent: '#3a322c', eyes: '#8aa04a' }, { name: 'Soot', base: '#26262c', belly: '#34343c', accent: '#16161a', eyes: '#d8a82a' }, { name: 'Siamese', base: '#e9dcc6', belly: '#f8f0e2', accent: '#5a4238', eyes: '#4a86b8' }, { name: 'Russian', base: '#74808e', belly: '#9aa6b2', accent: '#5c6876', eyes: '#5a9a5a' }],
   }),
 }
+/** Raises the chest, arms and head by `by` and fills in the back between, so an animal can be long without being stretched. */
+function lengthen(d: Def, by: number, waist: number, neck: number): Def {
+  const up = (p: P3): P3 => [p[0], p[1] + by, p[2]], low = /hips|leg|shin|foot|tail/, mask = d.bodyMask
+  const parts = d.parts.map(p => low.test(p.tag ?? '') ? p : { ...p, a: up(p.a), b: p.b && up(p.b) }), len = 0.022, flow: P3 = [0, -1, -0.1], mid = 0.36 + by * 0.5
+  parts.splice(2, 0, { bone: B.hips, a: [0, 0.3, 0], b: [0, mid, 0], r: [waist * 1.06, waist], k: 0.1, len, flow, tag: 'hips' }, { bone: B.chest, a: [0, mid, 0], b: [0, 0.5 + by, 0], r: [waist, waist * 0.95], k: 0.08, len, flow, tag: 'chest' }, { bone: B.chest, a: [0, 0.5 + by, 0], b: [0, 0.68 + by, -0.01], r: [waist * 0.95, neck], k: 0.09, len, flow, tag: 'chest' })
+  const rest = { ...d.rest }; for (const b of BONES) if (!low.test(b)) rest[b] = up(rest[b]); rest.chest = [0, 0.43 + by * 0.6, 0]
+  return { ...d, parts, rest, long: by, hc: up(d.hc), top: d.top + by, nose: { ...d.nose, y: d.nose.y + by }, mouth: { ...d.mouth, y: d.mouth.y + by }, bodyMask: (x, y, z, b, m, t) => mask(x, y < 0.3 ? y : Math.max(0.3, y - by), z, b, m, t) }
+}
+/** Body builds being tried out, shown only with ?bodies=1. */
+const trial = typeof location !== 'undefined' && new URLSearchParams(location.search).has('bodies')
+const builds: Partial<Record<Species, () => Def>> = {
+  otter: () => {
+    const o = defs.otter(), b = build({ head: [0.262, 0.196, 0.235], hc: [0, 0.8, 0.02], cheek: 1.14, cheekY: 0.735, ruff: 0.9, muz: { y: 0.735, z: 0.215, r: [0.122, 0.07, 0.07] }, hip: [0.178, 0.175, 0.172], chest: [0.13, 0.16, 0.122], arm: 0.94, leg: 0.96, foot: [0.082, 0.034, 0.105], furBody: 0.022, furHead: 0.018, furTail: 0.02, furLimb: 0.014, tail: chain([0, 0.23, -0.09, 0.125], [0, 0.13, -0.25, 0.1], [0, 0.085, -0.42, 0.078], [0, 0.075, -0.58, 0.058], [0, 0.085, -0.73, 0.04], [0, 0.11, -0.85, 0.022]) },
+      p => ear(p, { x: 0.215, y: 0.86, z: -0.02, w: 0.04, h: 0.034, d: 0.026, tilt: 1.05, len: 0.01 }))
+    return lengthen({ ...o, ...b, phys: { size: 0.93, head: 0.84, wide: 1.04, tall: 1.0, slouch: 0.05 } }, 0.2, 0.18, 0.155)
+  },
+}
 const made = new Map<Species, Def>()
 export const SPECIES = Object.keys(defs) as Species[]
-export const speciesDef = (s: Species): Def => { const k = s in defs ? s : 'redpanda'; let d = made.get(k); if (!d) made.set(k, d = defs[k]()); return d }
+export const speciesDef = (s: Species): Def => { const k = s in defs ? s : 'redpanda'; let d = made.get(k); if (!d) made.set(k, d = (trial && builds[k] || defs[k])()); return d }
