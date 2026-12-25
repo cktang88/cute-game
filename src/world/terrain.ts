@@ -92,7 +92,7 @@ vec3 terrainAlbedo(){
   rockW = smoothstep(.17, .31, slope + (m2 - .5) * .13 + (clump - .5) * .10);
   float up = 0.;
   #ifndef BACKDROP
-  rockW = max(rockW * smoothstep(-1., .8, wet), smoothstep(46., 64., vW.y + m1 * 14.) * .85);
+  rockW = max(rockW * smoothstep(-1., .8, wet), smoothstep(46., 64., vW.y + m1 * 14.) * .85 * mix(smoothstep(.05, .17, slope + (m2 - .5) * .12 + (clump - .5) * .10), 1., smoothstep(84., 112., vW.y + m1 * 14.))); // alpine turf holds on wherever it is not steep
   #else
   rockW = max(rockW, smoothstep(70., 190., vW.y + m1 * 90.));
   #endif
@@ -126,7 +126,7 @@ vec3 terrainAlbedo(){
       float gr = dot(p, vec2(-0.96126, -0.27564)), gq = (244.5 - gr) / 55.5, gt = abs(dot(p, vec2(0.27564, -0.96126)) - sin(gq * 5.2) * 2.4 - sin(gq * 13.) * .7); soak = max(soak, (1. - smoothstep(2.5, 9.5, gt + (m2 - .5) * 6. + (tN(vec2(p.x * .5 + p.y * .4, vW.y * .09)) - .5) * 5.)) * smoothstep(192., 199., gr) * smoothstep(236., 226., gr));
       rc *= mix(vec3(1.), vec3(.105, .135, .155) * (.6 + .8 * r.z), soak); wetK = soak; rc = mix(rc, rc * vec3(.62, 1.12, .60), soak * smoothstep(.52, .72, tN(vec2(p.x * .7 + p.y * .5, vW.y * .16 + 9.))) * .7); tRough = mix(tRough, .27, soak); }
     #endif
-    up = smoothstep(.34, .72, N.y + (r.z - .5) * .4 + (m2 - .5) * .7) * (1. - smoothstep(40., 60., vW.y)) ; float moss = up * .85 + smoothstep(.55, .8, m1) * .25 * (1. - r.z) * smoothstep(.15, .45, N.y);
+    up = smoothstep(.34, .72, N.y + (r.z - .5) * .4 + (m2 - .5) * .7) * (1. - smoothstep(64., 96., vW.y + (m1 - .5) * 20.)) ; float moss = up * .85 + smoothstep(.55, .8, m1) * .25 * (1. - r.z) * smoothstep(.15, .45, N.y);
     rc = mix(rc, mix(vec3(.075, .13, .035), vec3(.21, .27, .07), r.z), clamp(moss, 0., .9) * mix(1., smoothstep(.08, .34, r.z), mid) * (1. - .55 * wetK));
     #ifdef CLIFF
     rc *= mix(.22, 1., smoothstep(.40, .80, vRock.x)); // creases stay dark whatever grows in them
