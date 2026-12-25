@@ -72,7 +72,7 @@ function sync() {
 }
 const whirl = new Map<number, number>()
 export function wire(c: Ctx) {
-  ctx = c; home.scene.add(steam); const door = V(-8, 0, 66.5); ctx.interactables.add({ space: 'world', position: door, radius: 2, priority: 1, prompt: () => { door.y = ctx.player.position.y; return 'Go inside' }, interact: () => void ctx.enter('house', SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw) })
+  ctx = c; home.scene.add(steam); const door = V(-8, ctx.spaces.world.groundAt(-8, 66.5), 66.5); ctx.interactables.add({ space: 'world', position: door, radius: 2, priority: 1, prompt: () => 'Go inside', interact: () => void ctx.enter('house', SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw) })
   ctx.events.on('space', () => { seen = -1; if (ctx.space.id !== 'house') music(null) })
 }
 export const useSystem: System = { name: 'house-use', setup() {}, update(_c, dt) {
