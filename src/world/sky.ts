@@ -31,7 +31,7 @@ vec4 skyClouds(vec3 d){
   float s = max(dot(d, uKeyDir), 0.), lit = t.r / t.a, amb = t.g / t.a, haze = t.b / t.a;
   vec3 shade = mix(uZenith * .62 + uHorizon * .30, uHorizon * .92 + uZenith * .12, amb);
   vec3 sun = uKey * (1. + .5 * pow(s, 4.));
-  vec3 c = shade * (.55 + .5 * amb) + sun * lit;
+  vec3 c = shade * (.50 + .5 * amb) + sun * lit * .84;
   c += sun * pow(s, 14.) * (1. - t.a) * t.a * 2.4;           // silver lining
   c = mix(c, skyBase(d), haze);                               // distance
   return vec4(c, 1.) * smoothstep(0., .97, t.a) * smoothstep(.004, .05, d.y);
@@ -52,15 +52,17 @@ vec3 ch(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += d
 float smn(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
 // one cloud per cell: a wide flat-bottomed bank, then broad shoulders, then a few low heads of unequal size. Every head sits on something wider, so no necks, ears or pairs
 float heap(vec3 p){
-  vec2 c = floor(p.xz / CELL); vec3 r = ch(c + 11.); float far = length((c + .5) * CELL - uDrift); if (r.x > uCover * smoothstep(2000., 4200., far)) return 900.;
+  vec2 c = floor(p.xz / CELL); vec3 r = ch(c + 11.); float far = length((c + .5) * CELL - uDrift); if (r.x > uCover * smoothstep(3000., 4400., far)) return 900.;
   float S = mix(1150., 1800., r.y) * (.9 + .15 * smoothstep(4000., 14000., far)); vec3 q = p - vec3((c.x + .5) * CELL + (r.z - .5) * 700., B, (c.y + .5) * CELL + (r.x * 9.7 - floor(r.x * 9.7) - .5) * 700.); if (length(q.xz) > S * 1.75) return length(q.xz) - S * 1.5;
   float ang = r.y * 37.7, ca = cos(ang), sa = sin(ang); q.xz = mat2(ca, sa, -sa, ca) * q.xz; q.x -= q.y * .18;
-  float peak = mix(-.34, .34, fract(r.z * 7.3)), tall = .75 + .5 * fract(r.x * 23.1), d = 900.;
+  float peak = mix(-.34, .34, fract(r.z * 7.3)), tall = 1.0 + .6 * fract(r.x * 23.1), d = 900.;
   for (int k = 0; k < 14; k++){ vec3 h = ch(c * 3. + float(k) * 7.7 + 40.); float u, v, y, rr;
     if (k < 6){ u = (float(k) - 2.5) * .37 + (h.x - .5) * .2; v = (h.y - .5) * .8; rr = (.30 + .14 * h.z) * (1. - .30 * abs(u)); y = .02 + .06 * h.x; }
     else if (k < 10){ u = mix((float(k) - 7.5) * .36, peak, .45) + (h.x - .5) * .22; v = (h.y - .5) * .55; rr = .27 + .13 * h.z; y = (.24 + .13 * h.x - .22 * abs(u - peak)) * tall; }
     else { u = peak + (h.x - .5) * .52; v = (h.y - .5) * .4; rr = .17 + .13 * h.z; y = (.44 + .20 * h.y - .45 * abs(u - peak)) * tall; }
     d = smn(d, length((q - vec3(u, y, v) * S) * vec3(.9, 1.08, 1.)) - rr * S, .09 * S); }
+  // torn scraps drifting beside it
+  for (int k = 0; k < 4; k++){ vec3 h = ch(c * 5. + float(k) * 3.1 + 90.); vec2 e = vec2(cos(h.x * 6.28), sin(h.x * 6.28)) * (1.12 + .3 * h.y); d = min(d, (length((q - vec3(e.x, .10 + .14 * h.z, e.y) * S) * vec3(.62, 1.5, .8)) - (.05 + .08 * h.z) * S)); }
   return d;
 }
 float gD = 0.;
@@ -68,8 +70,9 @@ float dens(vec3 p, bool fine){
   gD = 0.; if (p.y < B - 20. || p.y > B + H) return 0.; p.xz += uDrift; float d = heap(p); gD = d; if (d > 400.) return 0.; float h = clamp((p.y - B) / 900., 0., 1.);
   d += (textureLod(uVol, vec3(p.x * .00021, p.y * .00034, p.z * .00021) + .37, 0.).r - .5) * 380. * h;      // big slow warp: breaks round outlines
   vec3 sh = vec3(p.x * .00016, p.y * .0011, p.z * .00042); d += smoothstep(.52, .70, textureLod(uVol, sh, 0.).r) * 210. * smoothstep(.15, .7, h);   // sheared wisps
-  d += (1. - textureLod(uVol, p * .00058, 0.).g) * 270. * (.35 + .65 * h) - 125.; d += ((1. - textureLod(uVol, p * .00115 + .2, 0.).b) * 210. - 100.) * (.3 + .7 * h); if (fine) d += (1. - textureLod(uVol, p * .0021, 0.).b) * 90. - 42.;
-  return clamp(-d / 110., 0., 1.) * smoothstep(-10., 80., p.y - B - 70. * textureLod(uVol, p * .0006, 0.).b);
+  d += (1. - textureLod(uVol, p * .00058, 0.).g) * 420. * (.30 + .70 * h) - 185.; d += ((1. - textureLod(uVol, p * .00115 + .2, 0.).b) * 330. - 150.) * (.3 + .7 * h); if (fine) d += (1. - textureLod(uVol, p * .0021, 0.).b) * 150. - 66.;
+  float torn = smoothstep(.40, .66, textureLod(uVol, p * vec3(.00013, .0003, .00013) + .61, 0.).r); // one side crisp, another frayed into the blue
+  return clamp(-d / mix(95., 520., torn), 0., 1.) * smoothstep(-10., 80., p.y - B - 70. * textureLod(uVol, p * .0006, 0.).b);
 }
 void main(){
   float el = vUv.y * vUv.y * 1.5707963, az = (vUv.x - .5) * 6.2831853; vec3 d = vec3(cos(az) * cos(el), sin(el), sin(az) * cos(el));
@@ -82,7 +85,7 @@ void main(){
   for (int i = 0; i < N; i++){
     if (t > t1) break; vec3 p = d * t; float q = dens(p, true), go = q < .01 ? clamp(gD - 370., dt, 420.) : dt; t += go; if (q < .01) continue;
     float od = 0., s = 60.; vec3 lp = p; for (int k = 0; k < 5; k++){ lp += uL * s; od += dens(lp, k < 2) * s; s *= 1.7; }
-    float e = exp(-od * .0075) * .80 + exp(-od * .0013) * .20; e *= 1. - .55 * exp(-q * 9.);
+    float e = exp(-od * .0085) * .84 + exp(-od * .0016) * .12; e *= 1. - .55 * exp(-q * 9.);
     float h = clamp((p.y - B) / H, 0., 1.), up = dens(p + vec3(0., 160., 0.), false);
     float a = (.18 + .82 * smoothstep(0., .5, h)) * (1. - .45 * up);
     float st = 1. - exp(-q * dt * .011), w = T * st; lit += w * e * ph; amb += w * a; dep += w * smoothstep(5000., 30000., t); T *= 1. - st; if (T < .02) break;
@@ -136,7 +139,7 @@ export function createSky(ctx: Ctx) {
   let cur = 0, tile = 0, drift = 0, seen = -1, fade = 1
   const bake = (t: number, n: number, m = maps[(cur + 1) % 3]) => { for (let i = t; i < t + n; i++) { m.scissor.set(i % TX * W / TX, (i / TX | 0) * H / TY, W / TX, H / TY); draw(r, mm, m) } }
   const show = (a: number, b: number) => { skyUniforms.uCloudA.value = maps[a].texture; skyUniforms.uCloudB.value = maps[b].texture }
-  const aim = () => { L.copy(day.keyDir); mm.uniforms.uDrift.value.set(-drift * 7 + ctx.clock.day * 5300, -drift * 3); mm.uniforms.uCover.value = 0.8 + 0.14 * Math.sin(ctx.clock.day * 2.4) - 0.35 * day.aurora - 0.2 * ctx.clock.night }
+  const aim = () => { L.copy(day.keyDir); mm.uniforms.uDrift.value.set(-drift * 7 + ctx.clock.day * 5300, -drift * 3); mm.uniforms.uCover.value = 0.9 + 0.14 * Math.sin(ctx.clock.day * 2.4) - 0.35 * day.aurora - 0.2 * ctx.clock.night }
   clouds = { step(dt) {
     drift += dt
     if (seen !== day.jumpId) { seen = day.jumpId; aim(); bake(0, TX * TY); cur = (cur + 1) % 3; show(cur, cur); tile = 0; fade = 1; aim(); return }

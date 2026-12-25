@@ -93,7 +93,10 @@ if (uAtmos[6].z > .001) { vec3 stA = max(diffuseColor.rgb, vec3(.004)); float st
 // painters' shade: what the sun does not reach drops most of a stop and cools, so sunlit patches read as pools. The player keeps their light.
 if (uAtmos[6].w > .001) { vec3 psP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz; float psA = max(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)), .004), psS = dot(reflectedLight.directDiffuse, vec3(.2126, .7152, .0722)) / psA * PI;
 	float psK = uAtmos[6].w * (1. - smoothstep(.15, 2.2, psS)) * mix(.25, 1., smoothstep(.9, 2.2, distance(psP, uAtmos[7].xyz))); psK *= 1. - .65 * smoothstep(22., 80., distance(psP, cameraPosition)); float psU = smoothstep(-.1, .75, (vec4(geometryNormal, 0.) * viewMatrix).y);
-	reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(1.08, .95, .80), vec3(.50, .59, .73), psU), psK); } // what stands upright catches warm light thrown back by the ground
+	reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(1.08, .95, .80), vec3(.50, .59, .73), psU), psK);
+	// the hill behind the green looks away from the sun all day: a fill light of its own, so that it is a wood in daylight and not a dark wall
+	float psH = smoothstep(95., 45., distance(psP.xz, vec2(140., 152.))); if (psH > 0.) reflectedLight.indirectDiffuse *= 1. + vec3(1.75, 1.25, .15) * (uAtmos[6].w * psH * smoothstep(20., 45., distance(psP, cameraPosition)) * (1. - smoothstep(.02, .6, psS)));
+	} // what stands upright catches warm light thrown back by the ground
 // lamplight: warm pools on the ground, on walls and on fur, from the lamps nearest the player
 if (uAtmos[9].z > .5) { vec3 lmP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz, lmN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float lmE = 0., lmR = 0.; vec3 lmV = normalize(cameraPosition - lmP); float lmF = pow(1. - clamp(dot(lmN, lmV), 0., 1.), 3.5); int lmC = int(uAtmos[9].z);
 	for (int i = 0; i < 14; i++) { if (i >= lmC) break; vec4 lm = uAtmos[10 + i]; vec3 lmD = lm.xyz - lmP; float lmQ = dot(lmD, lmD); if (lmQ > 80. || lm.w <= 0.) continue; float lmW = 1. - lmQ / 80.; lmD *= inversesqrt(lmQ + .02); lmW *= lm.w * lmW / (.55 + lmQ * lmQ * .034 + lmQ * .1); lmE += lmW * clamp(dot(lmN, lmD) * .62 + .38, 0., 1.); lmR += lmW * smoothstep(.1, -.7, dot(lmV, lmD)); }
