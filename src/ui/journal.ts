@@ -6,6 +6,7 @@ import { POIS } from '../world/layout.ts'
 import { btn, cap, el, esc, partOfDay, word } from './dom.ts'
 import { uiIcon } from './icons.ts'
 import { bandArt, labelArt, miniMap } from './labels.ts'
+import { face, hasFace } from './faces.ts'
 import { people, registerPerson } from './registry.ts'
 import { PEOPLE } from '../shop/people/index.ts'
 import { snapshot } from './viewer.ts'
@@ -106,7 +107,8 @@ function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {
 const stampOf = (id: string) => { const s = data.seen[id]; return s ? s.d * 24 + s.h : 0 }
 const idle: (() => void)[] = []; let busy = false
 /** Icons are rendered from real models, so make them a few at a time. */
-export function lazyIcon(img: HTMLImageElement, id: string) { idle.push(() => { if (img.isConnected) img.src = ctx.items.icon(id) }); if (!busy) { busy = true; const go = () => { const t = performance.now(); while (idle.length && performance.now() - t < 10) idle.shift()!(); idle.length ? setTimeout(go) : (busy = false) }; setTimeout(go) } }
+const made = new Set<string>()
+export function lazyIcon(img: HTMLImageElement, id: string) { if (made.has(id)) { img.src = ctx.items.icon(id); return } idle.push(() => { if (img.isConnected) { img.src = ctx.items.icon(id); made.add(id) } }); if (!busy) { busy = true; const go = () => { const t = performance.now(); while (idle.length && performance.now() - t < 10) idle.shift()!(); idle.length ? setTimeout(go) : (busy = false) }; setTimeout(go) } }
 function places(page: HTMLElement, root: HTMLElement) {
   const list = el('div', 'scroll sheet'), side = el('aside', 'jnote'); page.append(list, side); const n = Object.keys(data.places).length
   if (!POIS.some(p => p.id === pick)) pick = POIS.filter(p => data.places[p.id]).sort((a, b) => data.places[b.id].d * 24 + data.places[b.id].h - data.places[a.id].d * 24 - data.places[a.id].h)[0]?.id ?? POIS[0].id
@@ -120,7 +122,7 @@ const POSE: Record<string, [number, number, number, number]> = { neutral: [-0.42
 const portraits = new Map<string, string>()
 /** Head and shoulders of someone, in a mood. Empty if we do not know what they look like. */
 export function portrait(name: string, mood: Parameters<import('../core/types.ts').CritterRig['mood']>[0] = 'neutral') {
-  const p = people.get(name), k = name + mood; if (!p?.look) return ''; if (portraits.has(k)) return portraits.get(k)!
+  const p = people.get(name), k = name + mood; if (hasFace(name)) return face(name, mood); if (!p?.look) return ''; if (portraits.has(k)) return portraits.get(k)!
   try { const po = POSE[mood], r = ctx.makeCritter(p.look); r.mood(mood); for (let i = 0; i < 14; i++) r.update(0.05, { speed: 0, grounded: true }); const u = snapshot(r.root, new THREE.Vector3(0, r.height * 0.71, 0), r.height * po[3] * 1.13, 400, po[0], po[1], po[2], name); portraits.set(k, u); return u } catch (e) { console.warn('[portrait]', e); return '' }
 }
 const HUE = ['fruit', 'gem', 'jewelry', 'flower']

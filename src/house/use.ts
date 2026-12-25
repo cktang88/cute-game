@@ -1,4 +1,5 @@
 /** Living in it: doors, chairs, bed, fire, music, tea, and the business of arranging flowers. */
+import { lazyIcon } from '../ui/journal.ts'
 import * as THREE from 'three'
 import type { Ctx, Interactable, System } from '../core/types.ts'
 import { settings } from '../core/settings.ts'
@@ -43,7 +44,7 @@ async function sleep(p: Placed) {
 }
 // ---------------------------------------------------------------- arranging finds
 export function arrange(p: Placed) {
-  const h = furn(p).hold!, el = document.createElement('div'); el.className = 'col'; const draw = () => { p.fill ??= []; const have = ctx.inventory.all().filter(i => h.accept.includes(ctx.items.get(i.id).category) || h.accept.includes(i.id)), cell = (id: string, n: number, on: () => void, label: string) => { const b = document.createElement('button'); b.className = 'cell'; b.type = 'button'; b.dataset.cat = ctx.items.get(id).category; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = `<img alt="" src="${ctx.items.icon(id)}">${n > 1 ? `<span class="n">${n}</span>` : ''}`; b.onclick = on; return b }
+  const h = furn(p).hold!, el = document.createElement('div'); el.className = 'col'; const draw = () => { p.fill ??= []; const have = ctx.inventory.all().filter(i => h.accept.includes(ctx.items.get(i.id).category) || h.accept.includes(i.id)), cell = (id: string, n: number, on: () => void, label: string) => { const b = document.createElement('button'); b.className = 'cell'; b.type = 'button'; b.dataset.cat = ctx.items.get(id).category; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = `<img alt="">${n > 1 ? `<span class="n">${n}</span>` : ''}`; lazyIcon(b.querySelector('img')!, id); b.onclick = on; return b }
     const sec = (t: string, cells: HTMLElement[], none: string) => { const s = document.createElement('div'); s.className = 'col'; s.innerHTML = `<div class="h2">${t}</div>`; if (cells.length) { const g = document.createElement('div'); g.className = 'grid'; g.append(...cells); s.append(g) } else s.insertAdjacentHTML('beforeend', `<p class="soft">${none}</p>`); return s }
     const change = () => { touch(p); refresh(true); ctx.audio.play('place', { pitch: 1.5 }); draw() }
     el.replaceChildren(sec(`In it (${p.fill.length} of ${h.spots.length})`, p.fill.map(([id], i) => cell(id, 1, () => { p.fill!.splice(i, 1); ctx.inventory.add(id, 1); change() }, `Take out ${ctx.items.get(id).name}`)), 'Empty, but hopeful.'), sec('From your bag', have.map(i => cell(i.id, i.n, () => { const used = new Set(p.fill!.map(q => q[1])), s = h.spots.findIndex((_, k) => !used.has(k)); if (s < 0) { say('Full. Tastefully so.'); return } if (!ctx.inventory.remove(i.id, 1)) return; p.fill!.push([i.id, s]); change() }, `Add ${ctx.items.get(i.id).name}`)), `No ${h.what} in the bag just now.`)) }
