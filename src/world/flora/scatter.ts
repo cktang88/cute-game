@@ -50,14 +50,19 @@ export class Scatter {
     if (opt.shadow) this.shadow = this.make(scene, opt.shadow.geo, 0, opt.shadow.far, [-1, 0, 1e5, 2e5], opt.bend ?? 0, true)
     all.push(this)
   }
+  /** Half width and height of a plant one unit tall, leaf cards included, so it knows when it blocks the view of the player. */
+  private body(geo: THREE.BufferGeometry): [number, number] { const p = geo.attributes.position, c = geo.attributes.aCorner; let w = 0, h = 0
+    for (let i = 0; i < p.count; i++) { const e = c && c.getZ(i) > 0.5 ? Math.hypot(c.getX(i), c.getY(i)) * 0.7 : 0; w = Math.max(w, Math.hypot(p.getX(i), p.getZ(i)) + e); h = Math.max(h, p.getY(i) + e) }
+    return [Math.round(Math.min(w, 1.6) * 8.5) / 10, Math.round(h * 10) / 10] }
   private make(scene: THREE.Scene, src: THREE.BufferGeometry, near: number, far: number, lod: number[], bend: number, shadow: boolean): Draw {
+    const body = this.body(src)
     const geo = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]); geo.setIndex(src.index)
     const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(this.total * STRIDE), STRIDE); buf.setUsage(THREE.DynamicDrawUsage)
     geo.setAttribute('iPos', new THREE.InterleavedBufferAttribute(buf, 4, 0)); geo.setAttribute('iRot', new THREE.InterleavedBufferAttribute(buf, 4, 4)); geo.instanceCount = 0
-    const mesh = new THREE.Mesh(geo, floraMaterial(lod, bend)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.userData.noReflect = !reflects(this.name); mesh.name = `flora:${this.name}${shadow ? ':shadow' : ''}`
+    const mesh = new THREE.Mesh(geo, floraMaterial(lod, bend, false, body)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.userData.noReflect = !reflects(this.name); mesh.name = `flora:${this.name}${shadow ? ':shadow' : ''}`
     const d: Draw = { mesh, geo, buf, near: near * 0.9 - 1.5, far, n: 0 }
     if (shadow) { // Drawn only into shadow maps, from its own unculled list, so trees behind the camera still cast.
-      mesh.castShadow = true; mesh.customDepthMaterial = floraMaterial(lod, bend, true)
+      mesh.castShadow = true; mesh.customDepthMaterial = floraMaterial(lod, bend, true, body)
       mesh.onBeforeShadow = () => { geo.instanceCount = d.n }; mesh.onAfterShadow = () => { geo.instanceCount = 0 }
     } else mesh.receiveShadow = true
     scene.add(mesh); return d

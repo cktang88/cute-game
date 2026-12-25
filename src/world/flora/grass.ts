@@ -28,13 +28,18 @@ function patch(tile: number, blades: number, seg: number, seed: number) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(blades * V * 3), 3, true)); g.setAttribute('aRnd', new THREE.BufferAttribute(rnd, 4)); g.setIndex(idx); return g
 }
 const VERT = /* glsl */`
-attribute vec4 aRnd; attribute vec3 iTile; uniform float uTileSize; uniform vec4 uRange; uniform float uWide; uniform vec3 uEye; uniform vec3 uSunDir;
+attribute vec4 aRnd; attribute vec3 iTile; uniform float uTileSize; uniform vec4 uRange; uniform float uWide; uniform vec3 uEye; uniform vec4 uPlayer; uniform vec3 uSunDir;
 uniform highp sampler2D uHeight; uniform sampler2D uMeadow, uClear; varying vec3 vG; varying vec4 vB; varying vec3 vGn;
 // Short turf in rounded patches a few metres across: understorey.ts puts clover and daisies there.
 float turf(vec2 p){ return .55*sin(p.x*.37+sin(p.y*.21)*2.)*sin(p.y*.33+sin(p.x*.17)*2.4) + .45*sin(p.x*.13+1.3)*cos(p.y*.11+sin(p.x*.09)); }
 float drift(vec2 p){ return .6*sin(p.x*.11+sin(p.y*.083)*1.9)*cos(p.y*.097+sin(p.x*.061)*2.3) + .4*sin(p.x*.31-p.y*.17+sin(p.y*.23)*1.4); }
 ${WIND_GLSL}${GROUND_GLSL}${TRAMPLE_GLSL}
 float hAt(ivec2 p){ return texelFetch(uHeight, clamp(p, ivec2(0), ivec2(${GRID - 1})), 0).r; }
+// The tallest a blade may stand here and still leave the player in view: under the line from the lens to the feet, and low around the lens.
+float headroom(vec3 p){ vec3 a = uEye, b = uPlayer.xyz; vec2 d = b.xz-a.xz; float L = dot(d,d), e = distance(p.xz,a.xz), cap = max(a.y-p.y-.55, .11) + max(0.,e-1.1)*.55;
+  if (L < 200. && L > .5) { float t = dot(p.xz-a.xz,d)/L, h = distance(p.xz,a.xz+d*t), line = max(mix(a.y,b.y+.12,clamp(t,0.,1.))-p.y, .07);
+    cap = min(cap, line + 3.*smoothstep(.4,1.15,h) + 3.*smoothstep(-.15,.25,(t-1.)*sqrt(L)) + 3.*smoothstep(0.,.3,-t*sqrt(L))); }
+  return cap; }
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 vec3 gN; vec3 bladePos(){
   float side = position.y >= 3.9 ? 0. : position.y >= 1.9 ? 1. : -1., t = position.y - (side == 0. ? 4. : side > 0. ? 2. : 0.); t = clamp(t,0.,1.);
@@ -56,7 +61,7 @@ vec3 gN; vec3 bladePos(){
   vec2 wind = windAt(vec3(xz.x,0.,xz.y)); float gust = length(wind);
   // Wind, habit and footsteps add up to one lean, then the blade bends once, as an arc of constant length.
   vec4 tr = trampleAt(xz); vec2 bow = lean*mix(.3,1.05,aRnd.w)*(1.-.7*tr.z) + wind*2.1*(1.-.8*tr.z) + tr.xy*2.7;
-  h *= 1.-.45*smoothstep(.1,.6,tr.z)-.35*tr.w; vec3 arc = arcBend(bow, t*h, h);
+  h *= 1.-.45*smoothstep(.1,.6,tr.z)-.35*tr.w; if (dist < 16.) { float cap = headroom(vec3(xz.x,y,xz.y)); w *= mix(.5,1.,smoothstep(0.,.4,cap/max(h,.01))); h = min(h, cap); } vec3 arc = arcBend(bow, t*h, h);
   vec3 view = normalize(vec3(uEye.x-xz.x,0.,uEye.z-xz.y)+1e-4); vec2 face = normalize(mix(vec2(-lean.y,lean.x), vec2(view.z,-view.x)*sign(dot(vec2(-lean.y,lean.x),vec2(view.z,-view.x))+1e-4), .55));
   vec3 p = vec3(xz.x,y-.02,xz.y); p += arc; p.xz += face*side*w*.5;
   // Rounded normals, tipped back toward the ground's so the field shades as one soft surface.
@@ -81,7 +86,7 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
   const meadow = meadowMap(), S2 = Math.SQRT2
   const clear = new THREE.DataTexture(clearMask, 1024, 1024, THREE.RedFormat); clear.needsUpdate = true; let seen = clearVersion()
   const levels = [
-    { tile: 2, per: 285, seg: 3, wide: 0.0135, r: [-2, -1, 6.6, 9.2] }, { tile: 4, per: 74, seg: 2, wide: 0.034, r: [5.8, 8.4, 21, 28] },
+    { tile: 2, per: 250, seg: 3, wide: 0.0148, r: [-2, -1, 6.6, 9.2] }, { tile: 4, per: 66, seg: 2, wide: 0.037, r: [5.8, 8.4, 21, 28] },
     { tile: 10, per: 13, seg: 1, wide: 0.14, r: [19, 27, 62, 80] }, { tile: 24, per: 2, seg: 1, wide: 0.42, r: [56, 76, 150, 190] },
   ]
   for (const [li, L] of levels.entries()) {

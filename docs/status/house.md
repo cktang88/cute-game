@@ -14,7 +14,7 @@ The four houses came from the owner, typed directly into the house session: "can
 
 **Shared materials**: `src/house/finish.ts` is plain GLSL any stream can paste in: worn edges, brushed paint, tarnished metal, cloth creases, soft cloth edges. The note at the top says how. Tried on copper pans and kettle, wardrobe and bed before spreading.
 
-**Bramble House, last two rounds**: a 4.4 m garden window over the living room seat with roses round it; an arched window with a seat at the end of the hall (a doorway if the gallery is built); taller windows by the front door and a lower sun, so light runs down the hall. Metal and mirrors show the real room (medium and high quality, without the hero). Papers hang in widths with seams and fade near windows. Bed with turned posts, carved spray and a knitted throw. Fernery bedroom has the large bed. After the last judging, looked at but not judged: fog, sooty corners, throw and carving corrected, blank shelf in the living room replaced by a print.
+**Bramble House, last two rounds**: a 4.4 m garden window over the living room seat with roses round it; an arched window with a seat at the end of the hall (a doorway if the gallery is built); taller windows by the front door and a lower sun, so light runs down the hall. Metal and mirrors show the real room (medium and high quality, without the hero). Papers hang in widths with seams and fade near windows. Bed with turned posts, carved spray and a knitted throw. Fernery bedroom has the large bed. After the last judging, looked at but not judged: fog, sooty corners, throw and carving corrected, blank shelf in the living room replaced by a print. The dashed lines on panelling were grooves and beads thinner than a pixel, not occlusion; mouldings are now broader and paint wear fades out with distance.
 
 **Cost** at high, all passes. Bramble, nine judged views: 0.75M to 1.59M, seven under 1.2M; over 1.4M: the view from the hall into three rooms. Fernery living room 1.66M and Hollow Oak living room 1.52M looking at the garden. Vase flowers are thinned here because the new garden models are about 16k triangles each.
 
@@ -26,7 +26,6 @@ The four houses came from the owner, typed directly into the house session: "can
 5. Cost of garden views in the Fernery and Hollow Oak.
 
 **Needs from others**
-- pipeline (src/world): dashed dark lines along wall panelling indoors come from the ambient occlusion pass counting mouldings 1 to 2 cm deep. Ignoring occluders nearer than about 3 cm in house mode should clear them.
 - world: thin bright and dark edges still crawl a little because the main target has no multisampling. Worth a try on high if it fits the budget.
 - explore: the outside of the house in the valley is still Bramble House whichever one is chosen. `home.style` in the `house` save slice says which.
 - critters: the hero turns salmon pink under warm light and the longer fur reads as spikes, says the last judge. Part of the pink is house light.
