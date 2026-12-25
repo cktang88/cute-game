@@ -83,7 +83,7 @@ function draw(root: HTMLElement) {
   const s = root.querySelector('.scroll'); if (s) s.scrollTop = y
 }
 function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {
-  const list = el('div', 'scroll sheet'), side = el('aside', 'note'); page.append(list, side)
+  const list = el('div', 'scroll sheet'), side = el('aside', 'jnote'); page.append(list, side)
   const defs = ctx.items.list().filter(d => cats.includes(d.category) && plain(d.id) === d.id), known = defs.filter(d => data.seen[d.id])
   // Made and kept things are never hinted at in advance: only what you own is listed.
   const secret = cats === THINGS, shownDefs = secret ? known : defs
@@ -107,7 +107,7 @@ const idle: (() => void)[] = []; let busy = false
 /** Icons are rendered from real models, so make them a few at a time. */
 export function lazyIcon(img: HTMLImageElement, id: string) { idle.push(() => { if (img.isConnected) img.src = ctx.items.icon(id) }); if (!busy) { busy = true; const go = () => { const t = performance.now(); while (idle.length && performance.now() - t < 10) idle.shift()!(); idle.length ? setTimeout(go) : (busy = false) }; setTimeout(go) } }
 function places(page: HTMLElement, root: HTMLElement) {
-  const list = el('div', 'scroll sheet'), side = el('aside', 'note'); page.append(list, side); const n = Object.keys(data.places).length
+  const list = el('div', 'scroll sheet'), side = el('aside', 'jnote'); page.append(list, side); const n = Object.keys(data.places).length
   if (!POIS.some(p => p.id === pick)) pick = POIS.filter(p => data.places[p.id]).sort((a, b) => data.places[b.id].d * 24 + data.places[b.id].h - data.places[a.id].d * 24 - data.places[a.id].h)[0]?.id ?? POIS[0].id
   list.append(el('h3', 'h2 sect', `<span>Places worth naming</span><span class="soft num">${n} of ${POIS.length}</span>`)); const g = el('div', 'album')
   for (const p of POIS) { const s = data.places[p.id], b = btn(s ? `${labelArt(p.id)}<b>${esc(p.name)}</b>` : `<span class="gone">${uiIcon('pin')}</span>`, () => { ctx.audio.play('ui-click'); pick = p.id; draw(root); root.querySelector<HTMLElement>('.lab.on')?.focus() }, `lab${s ? '' : ' un'}${p.id === pick ? ' on' : ''}`); if (!s) b.setAttribute('aria-label', 'Not found yet'); g.append(b) }
@@ -122,7 +122,7 @@ export function portrait(name: string, mood: Parameters<import('../core/types.ts
 }
 const HUE = ['fruit', 'gem', 'jewelry', 'flower']
 function folk(page: HTMLElement, root: HTMLElement) {
-  const list = el('div', 'scroll sheet'), side = el('aside', 'note'); page.append(list, side); const met = Object.keys(data.people), all = [...new Set([...people.keys(), ...met])]
+  const list = el('div', 'scroll sheet'), side = el('aside', 'jnote'); page.append(list, side); const met = Object.keys(data.people), all = [...new Set([...people.keys(), ...met])]
   if (!all.includes(pick)) pick = met[met.length - 1] ?? all[0]
   list.append(el('h3', 'h2 sect', `<span>People you could ask for sugar</span><span class="soft num">${met.length} of ${all.length}</span>`)); const g = el('div', 'folk')
   all.forEach((n, i) => { const s = data.people[n], p = people.get(n), src = portrait(n), b = btn(`<span class="face${s ? '' : ' shade'}">${src ? `<img alt="" src="${src}">` : uiIcon('person')}</span><b>${s ? esc(n) : 'Somebody'}</b><small>${s ? esc(p?.role ?? 'Neighbour') : 'Not introduced'}</small>`, () => { ctx.audio.play('ui-click'); pick = n; draw(root); root.querySelector<HTMLElement>('.person.on')?.focus() }, 'person' + (n === pick ? ' on' : '') + (s ? '' : ' un')); b.dataset.cat = HUE[i % 4]; g.append(b) }); list.append(g)
@@ -133,7 +133,7 @@ function folk(page: HTMLElement, root: HTMLElement) {
 const PIC: Record<string, string> = { fungi: 'mushrooms', walk: 'overlook', posy: 'lavender', save: 'home', folk: 'village', moon: 'pier', sell: 'windmill', gems: 'grotto', high: 'arches' }
 const picOf = (g: Goal) => PIC[g.k ?? ''] ?? ['falls', 'grove', 'stones', 'blossom', 'springs', 'log', 'greattree'][g.t.length % 7]
 function goals(page: HTMLElement, root: HTMLElement) {
-  const list = el('div', 'scroll sheet'), side = el('aside', 'note'); page.append(list, side)
+  const list = el('div', 'scroll sheet'), side = el('aside', 'jnote'); page.append(list, side)
   const mine = el('div', 'goals')
   if (!data.goals.length) mine.append(el('p', 'blank', 'Nothing. A respectable plan. If that changes, borrow an idea or write your own.'))
   data.goals.forEach((g, i) => { const d = IDEAS.find(x => x.k === g.k), now = d ? Math.min(d.of, d.now()) : 0, r = el('div', 'goal' + (g.done ? ' done' : ''))

@@ -68,7 +68,7 @@ let once = false
 /** Shared SVG filters: a wobbly knife edge and ink that did not quite cover. */
 export function defs() {
   if (once) return; once = true
-  document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lino" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.200" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.100" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .91 0 0 0 0 .94 0 0 0 0 .89 0 0 0 -7 1.950" result="g"/><feComposite in="g" in2="d" operator="in"/><feBlend in2="d"/></filter>${cut('cut', 2.600, 0.550)}${cut('cut-s', 1.700, 0.300)}</svg>`)
+  document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lino" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.200" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.100" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .91 0 0 0 0 .94 0 0 0 0 .89 0 0 0 -7 1.950" result="g"/><feComposite in="g" in2="d" operator="in"/><feBlend in2="d"/></filter>${cut('cut', 2.600, 0.400)}${cut('cut-s', 1.700, 0.300)}</svg>`)
 }
 /** Wide strips that head each section of the notebook (900 x 120). */
 const BW = 900, BAND: Record<string, (i: Ink) => string> = {
