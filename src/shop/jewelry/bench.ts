@@ -48,7 +48,7 @@ class Stage {
     const un = jewelLightOverride(1); this.r.render(this.s, this.cam); un()
   }
 }
-let stage: Stage | null = null
+let stage: Stage | null = null, /** the stage's shaders are ready: until then a drawing stands in, and the game keeps moving */ warm = false
 const thumbs = new Map<string, string>(), queue: (() => void)[] = []
 /** The live bench, if open. The shop system calls tick each frame. */
 let tick: ((dt: number) => void) | null = null
@@ -56,12 +56,12 @@ export const benchTick = (dt: number) => tick?.(dt)
 export const benchTest = { tap: () => {}, aim: () => 9, start: () => {}, phase: '' }
 
 const CSS = `.sb{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);gap:var(--s4);height:min(620px,100%);min-height:520px}
-.sb-stage{position:relative;border-radius:var(--radius);overflow:hidden;background:#0f2225;min-height:300px}.sb-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.sb-stage{position:relative;border-radius:var(--radius);overflow:hidden;background:#0f2225;min-height:300px}.sb-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:opacity .7s}.sb-stage.wait .sb-canvas{opacity:0}.sb-draw{position:absolute;left:50%;top:44%;width:min(46%,250px);translate:-50% -50%;color:#e9c98f;--ko:#0f2225;opacity:0;transition:opacity .5s;pointer-events:none}.sb-draw svg{width:100%;height:auto;display:block}.sb-stage.wait .sb-draw{opacity:.5}
 .sb-cap{position:absolute;left:0;right:0;bottom:0;padding:56px 22px 18px;color:#f3ead8;background:linear-gradient(#0f222500,#0f2225e6);pointer-events:none}.sb-cap .h1{margin-bottom:5px;font-size:26px;color:#fff6e4}
 .sb-word{position:absolute;left:0;right:0;top:15%;text-align:center;font:400 28px var(--font-display);color:#ffe9bf;opacity:0;pointer-events:none}.sb-word.go{animation:sbw .6s var(--quick)}@keyframes sbw{0%{opacity:0;transform:translateY(10px) scale(.9)}25%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
 .sb-pips{position:absolute;top:18px;left:0;right:0;display:flex;justify-content:center;gap:8px;pointer-events:none}.sb-pips i{width:11px;height:11px;transform:rotate(45deg);border:1.5px solid #f3ead8aa;border-radius:2px}.sb-pips i.a{background:#ffd98a;border-color:#ffd98a}.sb-pips i.b{background:#c79bd0;border-color:#c79bd0}.sb-pips i.c{background:#7f9a9a;border-color:#7f9a9a}
 .sb-side{display:flex;flex-direction:column;gap:14px;overflow:auto;padding:2px 6px 2px 2px;scrollbar-width:thin}.sb-side section>.h2{margin-bottom:6px;display:flex;justify-content:space-between;gap:10px}.sb-side section>.h2 span{font-weight:500;color:var(--ink-soft);font-size:var(--t-s);text-align:right}
-.sb-opts{display:flex;flex-wrap:wrap;gap:6px}.sb-opts .chip{padding:7px 13px;font-size:var(--t);cursor:pointer}.sb-opts .chip:disabled{opacity:.62;cursor:default;background:none;box-shadow:inset 0 0 0 1.25px var(--ink-faint)}.sb-opts .chip:disabled:hover{background:none}
+.sb-opts{display:flex;flex-wrap:wrap;gap:6px}.sb-opts .chip{padding:7px 13px;font-size:var(--t);cursor:pointer}.sb-opts .chip:disabled{opacity:.62;cursor:default;background:none;box-shadow:inset 0 0 0 1.25px var(--ink-faint)}.sb-opts .chip:disabled:hover{background:none}.sb-opts .chip.on:disabled{opacity:1;color:var(--ink);background:none;box-shadow:inset 0 0 0 2px var(--spruce)}
 .sb-gems{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.sb-gems .cell:disabled{opacity:.38;cursor:default}.sb-sock{display:flex;gap:6px;align-items:center;margin-top:8px;min-height:40px}.sb-sock button{width:40px;height:40px;border-radius:50%;background:var(--panel-2);box-shadow:inset 0 0 0 1.25px var(--ink-faint);display:grid;place-items:center}.sb-sock button img{width:32px;height:32px;object-fit:contain}
 .sb-cuts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.sb-cuts button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 6px;border-radius:var(--radius-s);background:var(--panel-2);font-size:14px;font-weight:600;color:var(--ink-soft)}.sb-cuts button:hover{color:var(--ink)}.sb-cuts button[aria-pressed=true]{background:var(--spruce);color:var(--paper)}.sb-cuts svg{width:46px;height:46px}
 .sb-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.sb-cards button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 3px 6px;border-radius:var(--radius-s);background:var(--panel-2);font-size:14px;line-height:1.15;font-weight:600;color:var(--ink-soft)}.sb-cards button:hover:not(:disabled){color:var(--ink)}.sb-cards button[aria-pressed=true]{background:var(--spruce);color:var(--paper)}.sb-cards button:disabled{background:none;box-shadow:inset 0 0 0 1.25px var(--line);cursor:default}.sb-cards button:disabled img{filter:brightness(0) opacity(.2)}.sb-cards img{height:62px;width:100%;object-fit:contain;transition:opacity .2s}.sb-cards.near button{overflow:hidden}.sb-cards.near img{height:112px;margin-top:-50px;transform:translateY(0)}.sb-cards img:not([src]){opacity:0}
@@ -95,7 +95,7 @@ export function openBench(ctx: Ctx) {
   for (let i = pick.stones.length - 1; i >= 0; i--) if (left(pick.stones[i]) < 0) out(i)
   if (!pick.stones.length) { const g = GEMS.find(x => inv.count(x)); if (g) take(g) }
   if (!inv.count(METAL_INFO[pick.metal].item)) pick.metal = METALS.find(m => inv.count(METAL_INFO[m].item)) ?? pick.metal
-  const root = h('div', 'sb'), box = h('div', 'sb-stage'), side = h('div', 'sb-side scroll'), cap = h('div', 'sb-cap'), word = h('div', 'sb-word'), pips = h('div', 'sb-pips'); box.append(st.r.domElement, pips, word, cap); root.append(box, side)
+  const root = h('div', 'sb'), box = h('div', 'sb-stage'), side = h('div', 'sb-side scroll'), cap = h('div', 'sb-cap'), word = h('div', 'sb-word'), pips = h('div', 'sb-pips'), draft = h('div', 'sb-draw'); draft.innerHTML = uiIcon('jewelry'); box.append(draft, st.r.domElement, pips, word, cap); root.append(box, side)
   const shown = () => ({ ...pick, finish: pick.metal === 'grass' ? 'bright' as Finish : pick.finish, stones: pick.stones.length ? pick.stones : ['quartz' as Gem], cuts: pick.stones.length ? pick.cuts : ['round' as Cut], quality: 1 as const }), caption = (t: string, d: string) => { cap.replaceChildren(h('div', 'h1', t), h('div', '', d)) }
   let phase: 'choose' | 'cut' | 'done' = 'choose', cutTick: ((dt: number) => void) | null = null, onTap = () => {}, turn = 0
   const sect = (t: string, note: string, body: Node) => { const s = h('section'), l = h('div', 'h2', t); l.append(h('span', '', note)); s.append(l, body); return s }
@@ -174,6 +174,8 @@ export function openBench(ctx: Ctx) {
   // the panel offers us each key first. Enter still presses a button that has been moved to
   const keys = (e: KeyboardEvent) => { if (phase !== 'cut') return false; if (e.code === 'Space' || e.code === 'KeyE' || (e.code === 'Enter' && !side.contains(document.activeElement))) { if (!e.repeat) onTap(); return true } if (e.code === 'KeyA' || e.code === 'ArrowLeft') { turn = -1; return true } if (e.code === 'KeyD' || e.code === 'ArrowRight') { turn = 1; return true } return false }, ku = () => { turn = 0 }
   addEventListener('keyup', ku); box.addEventListener('pointerdown', () => { if (phase === 'cut') onTap() }); box.addEventListener('pointermove', e => { if (phase !== 'cut' && e.buttons) st.turn += e.movementX * 0.012 })
-  tick = dt => { cutTick?.(dt); if (phase === 'choose') queue.shift()?.(); const w = box.clientWidth, hh = box.clientHeight; if (w && hh) st.draw(dt, w, hh) }
+  let ready = warm, drawn = 0; box.classList.toggle('wait', !warm)
+  tick = dt => { cutTick?.(dt); if (phase === 'choose') queue.shift()?.(); const w = box.clientWidth, hh = box.clientHeight; if (w && hh && ready) { st.draw(dt, w, hh); if (box.classList.contains('wait') && ++drawn > 1) box.classList.remove('wait') } }
   ctx.ui.open({ id: 'bench', title: 'The bench', element: root, width: 'full', keys, onClose: () => { tick = null; queue.length = 0; phase = 'choose'; removeEventListener('keyup', ku) } }); choose()
+  if (!warm) { const un = jewelLightOverride(1), go = () => { ready = warm = true }; st.r.compileAsync(st.s, st.cam).then(go, go); un() }
 }
