@@ -40,22 +40,29 @@ After the last judging, cones got smaller, acorns and twigs slightly larger, and
 ## Close-up rework (director's rounds of 06:14 to 06:52)
 - `hero.ts`: real curved geometry within 5 to 8 m for ferns, bluebells, poppies, daisies, cornflowers, buttercups, foxgloves, lupins, clover, and a new broad glossy leaf (`broad0`, `broad1`). Veins are drawn in the material from uv. Left out on low.
 - Culling is per plant, not per 14 m cell. Before, whole cells were drawn at every level and hidden in the shader (bluebells 651k triangles in Hushwood, now about 26k before the new close-ups).
-- Small plants and leaf cards between the camera and the player shrink away. Grass and trunks do not.
+- Small plants and leaf cards between the camera and the player shrink away. Grass now does too (next section); trunks do not.
 - Short turf patches with clover, mixed flower paths, flowers on slopes, lighter blue-green shade in grass, craggier rocks with moss on top only.
 
 Blind pairs against main: new preferred in 7 of 9. Several of those were partly framing luck. Close-up craft scores, old to new: 3 to 7, 4 to 5, 5 to 7, 5 to 7. The two losses were the open meadow at `16,-57` (too few flowers) and trunk moss I had stretched. Both were changed afterwards and **not judged again**. The merge with the new crowns was also not judged.
 
 **Not done:** the two hero square metres judged beside references; zone-by-zone value composition; night mismatch between pale and dark bush leaves; leaves lit per vertex on medium and low; litter from the contact map.
 
+## Player in view (director's 07:05 note)
+- Grass blades are capped under the line from the lens to the player's feet, and kept low around the lens (`headroom` in grass.ts).
+- Plants shrink by their own measured width and height, not one guess for all (`body` in scatter.ts, `inWay` in material.ts).
+- Plants change level by swelling and shrinking, so ferns no longer show a dither pattern.
+- Test: 22 spots (the director's two and 20 random), player drawn in a flat colour and counted with and without flora. Numbers below are from high. Before: grass and plants hid more than a quarter of the player at 8 spots, more than half at 3. After: 2 spots, both a pine trunk standing in the line of sight. Everywhere else they hide at most about 10%.
+- **Open, not ours:** `clear()` in `src/critters/camera.ts` skips round colliders under 0.7 m, so a trunk can hide the player completely: tp `[10,-160,3.4]` orbit `[0.2,0,8]`, tp `[-15.26,-152.19,0.06]` orbit `[0.75,0.23,6.97]`.
+
 ## Cost, flora with crowns (every pass, `tools/cost.mjs` spots)
-| Spot | high triangles | high calls | low triangles | whole game, high | whole game, low |
-|---|---|---|---|---|---|
-| home | 1176k | 115 | 241k | 2.53M | 0.63M |
-| village | 1205k | 114 | 194k | 2.97M | 0.83M |
-| hushwood | 1446k | 138 | 255k | 2.51M | 0.64M |
-| falls | 592k | 103 | 72k | 1.58M | 0.31M |
-| meadow | 999k | 121 | 200k | 1.99M | 0.40M |
-| lake | 1136k | 127 | 214k | 2.33M | 0.47M |
+| Spot | ours, high | crowns, high | ours, low | crowns, low | whole game, high | whole game, low |
+|---|---|---|---|---|---|---|
+| home | 711k | 408k | 84k | 149k | 2.55M | 0.63M |
+| village | 681k | 472k | 81k | 106k | 2.96M | 0.84M |
+| hushwood | 926k | 452k | 103k | 144k | 2.49M | 0.64M |
+| falls | 269k | 285k | 33k | 36k | 1.64M | 0.31M |
+| meadow | 722k | 216k | 97k | 95k | 1.92M | 0.40M |
+| lake | 760k | 244k | 96k | 101k | 2.23M | 0.47M |
 
 Limits: flora with crowns 1.4M high, 350k low; whole game 3.5M high, 1M low. Fixed views, not a worst case. Frame rate on a real GPU, LOD popping and shimmer in motion are untested.
 

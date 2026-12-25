@@ -14,15 +14,16 @@ export const IGN = 'float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2
 
 const VERT = /* glsl */`
 attribute vec4 iPos; attribute vec4 iRot; attribute vec4 aCol; attribute vec2 aUv; attribute vec3 aCorner; attribute vec4 aData;
-uniform vec3 uEye; uniform vec4 uPlayer; uniform vec4 uLod; uniform float uBend; uniform vec3 uSunDir;
+uniform vec3 uEye; uniform vec4 uPlayer; uniform vec4 uLod; uniform float uBend; uniform vec2 uBody; uniform vec3 uSunDir;
 varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp, vOp; varying vec4 vOpen;
 ${WIND_GLSL}${TRAMPLE_GLSL}
 vec3 unpackTint(float f){ return vec3(floor(f/65536.), mod(floor(f/256.),256.), mod(f,256.))/127.5; }
 vec3 rotY(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, c*p.z-s*p.x); }
-// 1 where something would stand between the camera and the player: q is a point, r its half width.
-float inWay(vec3 q, float r, float tall){ vec3 a = uEye, b = uPlayer.xyz+vec3(0.,.55,0.); vec2 d = b.xz-a.xz; float L = dot(d,d); if (L > 200. || L < .5) return 0.;
-  float t = dot(q.xz-a.xz,d)/L, h = distance(q.xz, a.xz+d*t), y = mix(a.y,b.y,clamp(t,0.,1.));
-  return smoothstep(-.02,.06,t)*(1.-smoothstep(.88,.97,t))*(1.-smoothstep(r+.3,r+.75,h))*(1.-smoothstep(q.y+tall,q.y+tall*1.3+.25,y)); }
+// 1 where something would stand between the camera and the player, or right in front of the lens: q is a point, r its half width.
+float inWay(vec3 q, float r, float tall){ vec3 a = uEye, b = uPlayer.xyz+vec3(0.,.2,0.); vec2 d = b.xz-a.xz; float L = dot(d,d), e = distance(q.xz,a.xz);
+  float lens = (1.-smoothstep(r+.7,r+1.9,e))*(1.-smoothstep(q.y+tall,q.y+tall*1.2+.3,a.y-.35)); if (L > 200. || L < .5) return lens;
+  float t = dot(q.xz-a.xz,d)/L, h = distance(q.xz, a.xz+d*t), y = mix(a.y,b.y,clamp(t,0.,1.)), back = (1.-t)*sqrt(L);
+  return max(lens, smoothstep(-.02,.06,t)*smoothstep(.1,.55,back+r*.3)*(1.-smoothstep(r+.35,r+.8,h))*(1.-smoothstep(q.y+tall,q.y+tall*1.2+.2,y))); }
 vec3 plantPos(){
   float dist = distance(uEye, iPos.xyz);
   vFade = vec2(1.-smoothstep(uLod.x,uLod.y,dist), 1.-smoothstep(uLod.z,uLod.w,dist));
@@ -34,7 +35,9 @@ vec3 plantPos(){
     float a = uLod.y <= 0. ? 1. : smoothstep(0., .5, (dist/uLod.y-.9)*10. - h*.4), b = last > .5 ? vFade.y : 1.-smoothstep(0., .5, (dist/uLod.w-.9)*10. - .5 + h*.4 - .4);
     grow = a*b; s = iPos.w*step(.001, grow); vFade = vec2(0.,1.); }
   else if (uLod.w-uLod.z > uLod.w*.1) { s *= smoothstep(0., .8, vFade.y); vFade.y = 1.; }
-  if (uBend > 0.) s *= 1.-inWay(iPos.xyz, iPos.w*.55, iPos.w*1.25);
+  // Plants swap levels the same way, whole: the new one swells up inside the old one, which then sinks away. No dither pattern up close.
+  if (uBend > 0. && !face && !leafy) { s *= smoothstep(0., .5, 1.-vFade.x)*smoothstep(0., .5, vFade.y); vFade = vec2(0.,1.); }
+  if (uBend > 0.) s *= 1.-inWay(iPos.xyz, iPos.w*uBody.x, iPos.w*uBody.y);
   float gd = fract(iRot.w*5.31); vec3 lp = rotY(position*vec3(.86+.28*gd,1.,.86+.28*gd), iRot.x)*s; if (iRot.z > 500.) { float k = iRot.z-1000.; vec2 gr = vec2(floor(k/256.), mod(k,256.))/127.5-1.; lp.y += dot(gr, lp.xz); } else lp.xz += iRot.z*lp.y*vec2(cos(iRot.w*40.), sin(iRot.w*40.));
   vec3 w = iPos.xyz + lp;
   vec2 g = windAt(vec3(iPos.x,0.,iPos.z) + lp*.35);
@@ -69,8 +72,8 @@ uniform vec3 uSunDir;
 bool dapple(vec3 p){ vec3 u = normalize(cross(uSunDir, vec3(.31,.02,.95))), v = cross(uSunDir, u); vec2 q = vec2(dot(p,u), dot(p,v)); vec2 w = q + .35*vec2(sin(q.y*2.3+1.), sin(q.x*2.7)); float a = sin(w.x*4.1+sin(w.y*1.7)*1.4)*sin(w.y*4.7+sin(w.x*1.3)*1.6), g = sin(q.x*.8+1.7)*sin(q.y*.7+.4), c = sin(w.x*9.3+w.y*4.)*sin(w.y*10.1-w.x*3.); return a*.75 + c*.3 + g*.45 > .5; }
 void lodDiscard(){ float n = ign(gl_FragCoord.xy); if (n >= vFade.y || n < vFade.x) discard; }`
 
-function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
-  const own = { uLod: { value: new THREE.Vector4(...lod) }, uBend: { value: bend } }
+function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, body: [number, number]) {
+  const own = { uLod: { value: new THREE.Vector4(...lod) }, uBend: { value: bend }, uBody: { value: new THREE.Vector2(...body) } }
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uSunColor: uniforms.uSunColor }, shared, own, trampleUniforms)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT)
@@ -145,8 +148,8 @@ void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 gp, cons
 /** The same, with crowns (sprays and hulls) lit their own way. */
 const CROWN_LIGHT = LIGHT_GLSL.replace('  float nl', '  if (gCrown > .5) { reflectedLight.directDiffuse += crownSun(directLight.direction, directLight.color, gn, gv); return; }' + '\n  float nl').replace('  // Leaves pass', '  if (gCrown > .5) { reflectedLight.indirectDiffuse += crownSky(irradiance, gn, gv); return; }' + '\n  // Leaves pass')
 const cache = new Map<string, THREE.Material>()
-export function floraMaterial(lod: number[], bend = 0, depth = false): THREE.Material {
-  const k = lod.join() + bend + depth; let m = cache.get(k)
-  if (!m) { m = depth ? new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); patch(m, lod, bend, depth); cache.set(k, m) }
+export function floraMaterial(lod: number[], bend = 0, depth = false, body: [number, number] = [0.5, 1.2]): THREE.Material {
+  const k = lod.join() + bend + depth + '|' + body.join(); let m = cache.get(k)
+  if (!m) { m = depth ? new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); patch(m, lod, bend, depth, body); cache.set(k, m) }
   return m
 }
