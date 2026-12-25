@@ -11,10 +11,12 @@ type Focus = Parameters<CameraApi['focus']>[0]
 const cl = THREE.MathUtils.clamp, T = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Vector3(), M = new THREE.Matrix4(), QT = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0)
 /** Places worth facing squarely: the stall. */
 const FACING = [{ x: 92, z: 98, r: 7 }]
+/** Cloth overhead, which has no collider: middle, half size, and how high above the ground it hangs. The stall's awning. */
+const CLOTH = [{ x: 92, z: 95.75, hx: 2.9, hz: 1.8, lo: 1.5, hi: 2.8 }]
 export function createCamera(ctx: Ctx): Cam {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900); env.camera = camera; env.quality = ctx.quality
   const at = new THREE.Vector3(), ahead = new THREE.Vector3(), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), fp = new THREE.Vector3(), ft = new THREE.Vector3()
-  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0
+  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0
   /** How far back the view can go along D before ground, a wall or a house gets in the way. */
   const clear = (want: number, near: Iterable<Collider>) => {
     const sp = ctx.space, inside = sp.id === 'house'; let lim = want
@@ -24,7 +26,7 @@ export function createCamera(ctx: Ctx): Cam {
     }
     if (!inside) for (const c of near) { // thin trunks are let through; walls and boulders are not
       if (c.kind === 'circle' ? c.r < 0.7 : Math.min(c.hx, c.hz) < 0.3 && Math.max(c.hx, c.hz) < 1) continue
-      const y1 = c.y1 ?? 60, y0 = c.y0 ?? -60
+      const y1 = c.y1 ?? 60, y0 = c.y0 ?? -60; if (under && y1 < T.y + 0.6 && y0 > -50) continue // the counter you are standing behind: the view goes over it
       for (let s = 0.2; s < lim; s += s < 1 ? 0.1 : 0.25) {
         const x = T.x + D.x * s - c.x, y = T.y + D.y * s, z = T.z + D.z * s - c.z; if (y > y1 + 0.15 || y < y0) continue
         let hit; if (c.kind === 'circle') hit = x * x + z * z < (c.r + 0.18) ** 2; else { const a = c.yaw ?? 0, q = Math.cos(a), w = Math.sin(a); hit = Math.abs(x * q - z * w) < c.hx + 0.2 && Math.abs(x * w + z * q) < c.hz + 0.2 }
@@ -54,11 +56,18 @@ export function createCamera(ctx: Ctx): Cam {
       for (let s = 0.6; s <= l; s += 0.3) { if (D.y * s < 0.3) continue; const X = T.x + D.x * s - c.x, Z = T.z + D.z * s - c.z; if (Math.hypot(Math.max(0, Math.abs(X * q - Z * w) - c.hx), Math.max(0, Math.abs(X * w + Z * q) - c.hz)) < 0.85) return true } }
     return false
   }
+  /** Is there cloth between the lens and the player, or right over the lens? */
+  const cloth = (l: number) => {
+    if (ctx.space.id !== 'world') return false
+    for (const c of CLOTH) { if (Math.abs(T.x - c.x) > 16 || Math.abs(T.z - c.z) > 16) continue; const g = heightAt(c.x, c.z)
+      for (let s = 0.3; s < l + 0.2; s += 0.2) { const y = T.y + D.y * s - g; if (Math.abs(T.x + D.x * s - c.x) < c.hx && Math.abs(T.z + D.z * s - c.z) < c.hz && (y > c.lo && y < c.hi || s > l - 0.2 && y < c.hi)) return true } }
+    return false
+  }
   /** How far the sight line dips into the height that grass and ferns reach. */
   const overgrowth = (l: number) => { let d = 0; for (let s = 0.9; s < l - 0.8; s += 0.5) d = Math.max(d, ctx.space.groundAt(T.x + D.x * s, T.z + D.z * s, T.y + D.y * s) + 0.85 - T.y - D.y * s); return d }
   /** The nearest yaw from which the player can be seen, or null. */
   const findClear = (y0: number, pi: number, near: Iterable<Collider>) => {
-    for (const [least, roof] of [[Math.min(2.8, dist * 0.75), 1], [1.6, 1], [1.6, 0]]) for (let a = 0.12; a < 2.4; a += 0.12) for (const s of [side, -side]) { aim(y0 + a * s, pi); const l = clear(dist, near); if (l > least && cover(l, near) < 0.08 && !(roof && eaves(l, near))) { side = s; return y0 + (a + 0.06) * s } }
+    for (const [least, roof] of [[Math.min(2.8, dist * 0.75), 1], [1.6, 1], [1.6, 0]]) for (let a = 0.12; a < 3.1; a += 0.12) for (const s of [side, -side]) { aim(y0 + a * s, pi); const l = clear(dist, near); if (l > least && cover(l, near) < 0.08 && !cloth(l) && !(roof && eaves(l, near))) { side = s; return y0 + (a + 0.06) * s } }
     return null
   }
   const api: Cam = {
@@ -87,15 +96,17 @@ export function createCamera(ctx: Ctx): Cam {
       aim(yaw + peek, pi)
       const want = Math.min(api.distance * (gl ? 1.35 : 1) * (1 - 0.14 * near01), inside ? 4.6 : 20); dist += (want - dist) * (1 - Math.exp(-dt * (fresh ? 1e3 : 5)))
       // ground rising behind, or a low view through tall grass: climb a little rather than push into the back of the head. Never while the player steers.
-      if (inside || f || gl) climbTo = 0; else if (look.idle > 0.8 && (fresh || (tick -= dt) < 0)) { tick = 0.12; const p0 = pi - climb, low = pathDist(p.position.x, p.position.z) > 1.6 && p.state !== 'swim' ? Math.max(0, 0.27 - Math.max(0, p0)) : 0; climbTo = low
-        let best = -9; for (let c = low; c <= 0.6; c += 0.1) { aim(yaw + peek, p0 + c); const l = clear(dist, near), over = low || pathDist(p.position.x, p.position.z) > 1.6 ? overgrowth(l) : 0, score = Math.min(l, dist * 0.85) - (c - low) * 3 - over * 5; if (score > best) { best = score; climbTo = c } if (l >= dist * 0.85 && !over) break } aim(yaw + peek, pi) }
+      if (inside || f || gl) { climbTo = 0; under = false } else if (look.idle > 0.8 && (fresh || (tick -= dt) < 0)) { tick = 0.12; const p0 = pi - climb, low = pathDist(p.position.x, p.position.z) > 1.6 && p.state !== 'swim' ? Math.max(0, 0.27 - Math.max(0, p0)) : 0; climbTo = low
+        under = ctx.space.id === 'world' && CLOTH.some(c => Math.abs(p.position.x - c.x) < c.hx && Math.abs(p.position.z - c.z) < c.hz) // behind the counter: over it, and in under the cloth
+        if (under) climbTo = 0.09 - p0; else { let best = -9; for (let c = low; c <= 0.6; c += 0.1) { aim(yaw + peek, p0 + c); const l = clear(dist, near), over = low || pathDist(p.position.x, p.position.z) > 1.6 ? overgrowth(l) : 0, score = Math.min(l, dist * 0.85) - (c - low) * 3 - over * 5; if (score > best) { best = score; climbTo = c } if (l >= dist * 0.85 && !over) break } } aim(yaw + peek, pi) }
       if (fresh && climbTo) { climb = climbTo; aim(yaw + peek, (inside ? Math.max(0.12, pitch) : pitch) + climb) } else if (look.idle > 0.8 || climbTo < climb) climb += (climbTo - climb) * (1 - Math.exp(-dt * 1.4))
       let lim = clear(dist, near); wade += ((climbTo > 0.02 && pathDist(p.position.x, p.position.z) > 1.6 ? 1 : 0) - wade) * (1 - Math.exp(-dt * (fresh ? 1e3 : 1.4))); lim = Math.min(lim, dist + (Math.min(dist, 4.9) - dist) * wade) // deep in the grass, stay near enough to see who is in it
       // a trunk or a wall that stays in the way: drift round to where you can be seen, and stay there. Things merely passed change nothing.
       if (!inside && !f && !gl && look.idle > 0.7) {
-        const L = Math.min(lim, room); D.multiplyScalar(L); D.x += Math.cos(yaw + peek) * off; D.z -= Math.sin(yaw + peek) * off; const L1 = D.length(); D.divideScalar(L1); const hid = cover(L1, near); aim(yaw + peek, pi)
+        const L = Math.min(lim, room); D.multiplyScalar(L); D.x += Math.cos(yaw + peek) * off; D.z -= Math.sin(yaw + peek) * off; const L1 = D.length(); D.divideScalar(L1); const hid = cloth(L1) ? 1 : cover(L1, near); aim(yaw + peek, pi)
+        settle = fresh ? 0.3 : settle - dt; const now = settle > 0 // just arrived: choose at once, and again as the walls around come in
         const bad = hid > 0.55 || lim < 1.5 && speed < 1.5; blocked = bad ? blocked + dt : Math.max(0, blocked - dt * 2)
-        if (goal === null && (fresh && bad || blocked > 0.4)) { goal = findClear(yaw, pi, near); blocked = goal === null ? -0.6 : 0; if (goal !== null && fresh) { api.yaw = yaw = goal; goal = null } aim(yaw + peek, pi); if (fresh) lim = clear(dist, near) }
+        if (goal === null && (now && bad || blocked > 0.4)) { goal = findClear(yaw, pi - climb + climbTo, near); blocked = goal === null ? -0.6 : 0; if (goal !== null && now) { api.yaw = yaw = goal; goal = null } aim(yaw + peek, pi); if (now) lim = clear(dist, near) }
       } else { goal = null; blocked = f ? 0.36 : 0 } // straight after a talk, whoever you spoke to may be standing in the way
       { const d = goal === null ? 0 : goal - api.yaw; if (goal !== null && Math.abs(d) < 0.03) goal = null; turn += (cl(d * 2.6, -1.5, 1.5) - turn) * (1 - Math.exp(-dt * 6)); if (Math.abs(turn) > 0.002) api.yaw += turn * dt; if (look.idle < 0.1) turn = 0 }
       room = fresh ? lim : lim < room ? room + (lim - room) * (1 - Math.exp(-dt * 16)) : room + (lim - room) * (1 - Math.exp(-dt * 2.8)); room = Math.min(room, dist)
