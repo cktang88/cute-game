@@ -19,14 +19,15 @@ ${GI_GLSL}
 const sheetVert = /* glsl */`attribute vec4 aFall; varying vec3 vP, vN; varying vec4 vF; varying vec2 vUv; uniform float uTime;
 void main(){ vUv = uv; vF = aFall; vec3 p = position; float w = aFall.x; p += normal * (sin(p.y * .55 + uTime * 3.1 + uv.x * 9.) * .10 + sin(p.y * 1.3 + uTime * 5.3 + uv.x * 23.) * .05) * smoothstep(0., .6, w); vP = p; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`
 // aFall: x = seconds since the lip, y = metres dropped / total, z = seed
-const sheetFrag = /* glsl */`${HEAD} varying vec3 vP, vN; varying vec4 vF; varying vec2 vUv; uniform float uOpen, uWide;
+const sheetFrag = /* glsl */`${HEAD} varying vec3 vP, vN; varying vec4 vF; varying vec2 vUv; uniform float uOpen, uWide; uniform sampler2D uDepth; uniform vec2 uRes, uNF;
 vec4 D(vec2 u){ return texture(uDetail, vec3(u, 5.)); }
 void main(){
   float s = vF.z, x = (vUv.x - .5) * uWide, t = vF.x - uTime, dr = vF.y; float wob = (D(vec2(x * .03 + s, t * .11)).z - .5) * (.6 + 1.6 * dr);
   // in fall-time the pattern moves at constant speed, so on screen it stretches as the water speeds up
   float a = D(vec2((x + wob) * .21 + s, t * .17)).z, b = D(vec2((x + wob) * .57 + s * 3., t * .29)).z, c = D(vec2(x * 1.35 + s * 5., t * .55)).z, web = D(vec2((x + wob) * .33 + s, t * .33 + .2)).w;
   float body = a * .5 + b * .35 + c * .25; float edge = 1. - pow(abs(vUv.x - .5) * 2., 3.) ; float fray = mix(.50, .62, dr) + uOpen;
-  float den = smoothstep(fray - .20, fray + .20, body * (.72 + .42 * edge) + (1. - smoothstep(0., .22, vF.x)) * .5 + vF.w * .22); den *= smoothstep(.05, .62, edge + (b - .5) * 1.1 + (a - .5) * .8); float lat = dot(vP.xz - vec2(133.2, -125.4), vec2(.944, .33)), rope = D(vec2(lat * .085 + dr * .03 + .31, dr * .16 + uTime * .004)).z; den *= mix(1., smoothstep(.36, .50, rope + (b - .5) * .25 + vF.w * .10), smoothstep(.02, .18, dr) * .92); // parts into ropes with wet rock between
+  float den = smoothstep(fray - .20, fray + .20, body * (.72 + .42 * edge) + (1. - smoothstep(0., .22, vF.x)) * .5 + vF.w * .22); den *= smoothstep(.05, .62, edge + (b - .5) * 1.1 + (a - .5) * .8); den *= smoothstep(.02, .42, edge + (c - .5) * .3) * smoothstep(0., .1, edge);
+  { float zz = textureLod(uDepth, gl_FragCoord.xy / uRes, 0.).r, me = gl_FragCoord.z; zz = uNF.x * uNF.y / (uNF.y - zz * (uNF.y - uNF.x)); me = uNF.x * uNF.y / (uNF.y - me * (uNF.y - uNF.x)); den *= mix(smoothstep(.05, 1.5, zz - me + (b - .5) * 1.6), 1., smoothstep(.55, .97, edge)); } // thins to spray where it slides over rock float lat = dot(vP.xz - vec2(133.2, -125.4), vec2(.944, .33)), rope = D(vec2(lat * .085 + dr * .03 + .31, dr * .16 + uTime * .004)).z; den *= mix(1., smoothstep(.36, .50, rope + (b - .5) * .25 + vF.w * .10), smoothstep(.02, .18, dr) * .92); // parts into ropes with wet rock between
   float clot = smoothstep(.50, .66, D(vec2((x + wob * 1.6) * .10 + s * 2., t * .42)).z * .7 + b * .3); float strand = smoothstep(.45, .78, b * .6 + c * .5) * .7 + clot * .5, white = clamp(smoothstep(.0, .55, vF.x) * (.35 + .75 * strand + .3 * web) + dr * .35 + vF.w * (.3 + clot), 0., 1.);
   vec3 V = normalize(cameraPosition - vP); float vis = giSunFar(vP) * cloudShade(vP), back = pow(max(dot(-V, uKeyDir), 0.), 4.);
   vec3 sky = giIrradiance(vP, vec3(0., .5, .87)) * .3183, sun = uSunE * vis * .3183; vec3 lit = sky * .92 + sun * (.09 + .15 * max(dot(vN, uKeyDir), 0.) + 1.2 * back);
@@ -53,13 +54,13 @@ export function createFalls(ctx: Ctx) {
   const sheet = (off: number, wide: number, v0: number, seed: number, open: number, lead: number, ledge: boolean) => {
     const nu = 14, nv = 54, P: number[] = [], UV: number[] = [], F: number[] = [], I: number[] = []
     for (let i = 0; i <= nu; i++) {
-      const u = i / nu, sx = off + (u - 0.5) * wide, lipJ = (fbm(sx * 0.35 + seed, 3, 2) - 0.5) * 1.6, v = v0 * (0.85 + 0.4 * noise(sx * 0.5 + seed, 1)); let px = 0, py = UPPER_WATER, t = 0, base = 0
+      const u = i / nu, sx = off + (u - 0.5) * wide, lipJ = (fbm(sx * 0.35 + seed, 3, 2) - 0.5) * 1.6, v = v0 * (0.85 + 0.4 * noise(sx * 0.5 + seed, 1)); let px = 0, py = UPPER_WATER, t = 0, base = 0; const calm = 1 - 0.75 * smooth(2.8, 4.8, Math.abs(sx)) // the outline falls straight; only the middle leaps
       for (let j = 0; j <= nv; j++) {
         const run = 3.2, k = j / nv, d = j < 8 ? -run * (1 - j / 8) : 0; let y: number, o: number
         if (j < 8) { o = d; y = UPPER_WATER + 0.05 - 0.10 * Math.pow(j / 8, 2); t = 0 } else { t = Math.pow((k - 8 / nv) / (1 - 8 / nv), 0.8) * Math.sqrt(2 * 30.2 / G); o = v * t; y = UPPER_WATER - 0.05 - 0.5 * G * t * t }
-        const y1 = 17 + 3 * noise(sx * 0.45 + 3, 5), y2 = 8 + 2.4 * noise(sx * 0.4 + 9, 7), burst = Math.exp(-(((y - y1 + 0.9) / 1.3) ** 2)) + Math.exp(-(((y - y2 + 1.1) / 1.6) ** 2)); o += lipJ + lead + 1.1 * smooth(y1 + 1.1, y1 - 0.3, y) + 1.5 * smooth(y2 + 1.2, y2 - 0.4, y); let x = LIP.x + SIDE.x * sx + OUT.x * o, z = LIP.y + SIDE.y * sx + OUT.y * o; const g = heightAt(x, z) + 0.25 + lead * 0.4
+        const y1 = 17 + 3 * noise(sx * 0.45 + 3, 5), y2 = 8 + 2.4 * noise(sx * 0.4 + 9, 7), burst = Math.exp(-(((y - y1 + 0.9) / 1.3) ** 2)) + Math.exp(-(((y - y2 + 1.1) / 1.6) ** 2)); o += lipJ + lead + calm * (1.1 * smooth(y1 + 1.1, y1 - 0.3, y) + 1.5 * smooth(y2 + 1.2, y2 - 0.4, y)); let x = LIP.x + SIDE.x * sx + OUT.x * o, z = LIP.y + SIDE.y * sx + OUT.y * o; const g = heightAt(x, z) + 0.25 + lead * 0.4
         if (ledge && j >= 8 && y < g && g < 29) { base = g - y; y = g } else if (j >= 8) base *= 0.8
-        const spread = 0.86 + 0.14 * smooth(y1 + 1, y1 - 2, y) + 0.18 * smooth(y2 + 1, y2 - 2, y); x += SIDE.x * sx * (spread - 1); z += SIDE.y * sx * (spread - 1); y = Math.max(y, -0.4); px = o; py = y; void px; void py
+        const spread = 0.86 + 0.14 * smooth(y1 + 1, y1 - 2, y) + 0.18 * smooth(y2 + 1, y2 - 2, y); x += SIDE.x * sx * (spread - 1) * calm; z += SIDE.y * sx * (spread - 1) * calm; y = Math.max(y, -0.4); px = o; py = y; void px; void py
         P.push(x, y, z); UV.push(u, k); F.push(t, (UPPER_WATER - y) / 30, seed, burst); if (i && j) { const q = nv + 1, a = i * q + j; I.push(a - q - 1, a - q, a - 1, a - 1, a - q, a) }
       }
     }

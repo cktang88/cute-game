@@ -1,8 +1,8 @@
 /** Close-up surface textures, painted once on the GPU into a mip-mapped texture array. rg = normal xy, b = height, a = tone. */
 import * as THREE from 'three'
-import { NOISE_GLSL, draw, pass } from './gpu.ts'
+import { NOISE_GLSL, draw, pass, rt } from './gpu.ts'
 export const LAYER = { turf: 0, soil: 1, rock: 2, shore: 3, litter: 4, water: 5 }
-const frag = `uniform int uL; uniform float uPx; ${NOISE_GLSL}
+const frag = `uniform int uL; ${NOISE_GLSL}
 float stones(vec2 p, float per, float rough, out float tone){ vec4 w = wor(p, per); float e = w.y - w.x; tone = h21(w.zw + 3.); float keep = step(rough, h21(w.zw + 17.)); return keep * smoothstep(.02, .42, e) * (.5 + .5 * tone); }
 vec2 S(vec2 u){ // x height, y tone
   if (uL == 0){ // turf: thousands of short combed strokes over soft tufts
@@ -29,14 +29,16 @@ vec2 S(vec2 u){ // x height, y tone
   vec2 w = vec2(vn(u * 6., 6.), vn(u * 6. + 2.5, 6.)) - .5; vec4 a = wor(u * 7. + w * 1.1, 7.); float web = pow(1. - smoothstep(0., .34, a.y - a.x), 2.2);
   return vec2(vfbm(u * 5. + w * .7, 5., 5), web);
 }
-void main(){ vec2 s = S(vUv); float e = uPx, k = uL == 5 ? .035 : uL == 2 ? .03 : .018; float hx = S(vUv + vec2(e, 0.)).x, hy = S(vUv + vec2(0., e)).x;
-  vec2 n = (s.x - vec2(hx, hy)) / e * k; n /= sqrt(1. + dot(n, n)); o = vec4(n * .5 + .5, clamp(s, 0., 1.)); }`
+void main(){ o = vec4(S(vUv), 0., 1.); }`
+// normals come from the painted heights, so each surface is worked out once and not three times
+const normFrag = `uniform sampler2D uH; uniform int uL; uniform float uPx; void main(){ ivec2 i = ivec2(gl_FragCoord.xy); int n = textureSize(uH, 0).x; vec2 s = texelFetch(uH, i, 0).xy; float k = uL == 5 ? .035 : uL == 2 ? .03 : .018;
+  float hx = texelFetch(uH, ivec2((i.x + 1) % n, i.y), 0).x, hy = texelFetch(uH, ivec2(i.x, (i.y + 1) % n), 0).x; vec2 g = (s.x - vec2(hx, hy)) / uPx * k; g /= sqrt(1. + dot(g, g)); o = vec4(g * .5 + .5, clamp(s, 0., 1.)); }`
 let tex: THREE.Texture
 export function detailTexture(r?: THREE.WebGLRenderer, n = 1024) {
   if (tex) return tex
   const t = new THREE.WebGLArrayRenderTarget(n, n, 6, { depthBuffer: false, generateMipmaps: true }); tex = t.texture
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 8
-  const m = pass(frag, { uL: { value: 0 }, uPx: { value: 1 / n } })
-  for (let i = 0; i < 6; i++) { m.uniforms.uL.value = i; draw(r!, m, t as any, i) }
-  m.dispose(); return tex
+  const uL = { value: 0 }, h = rt(n, n, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), m = pass(frag, { uL }), nm = pass(normFrag, { uL, uH: { value: h.texture }, uPx: { value: 1 / n } })
+  for (let i = 0; i < 6; i++) { uL.value = i; draw(r!, m, h); draw(r!, nm, t as any, i) }
+  m.dispose(); nm.dispose(); h.dispose(); return tex
 }
