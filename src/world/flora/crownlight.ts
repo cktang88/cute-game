@@ -14,24 +14,26 @@ void crownSurface(vec4 tx, inout vec3 wn, inout vec3 alb, inout float ao){
   gCrown = 1.; gTone = tx.r; gTip = tx.gb*2.-1.; if (k == 8) { gTip *= .25; gTone = .55+gTone*.4; }
   float hue = fnoise(vOp*.55+vInfo.z*19.)-.5 + gTip.x*.16;
   vec3 warm = vec3(1.+hue*.4, 1.+hue*.04, 1.-hue*.3);
+  float patches = smoothstep(.3,.7,fnoise(vOp*.42+vInfo.z*31.)); warm *= mix(vec3(.9,.98,1.12), vec3(1.1,1.02,.86), patches);
   gLit = palLit(k)*vCol.rgb*warm; gDim = palDim(k)*mix(vec3(1.),vCol.rgb,.6)*mix(vec3(1.),warm,.5); gGlo = palGlow(k)*vCol.rgb; ao = vOpen.w; alb = gLit; }
 float crownOpen(vec3 l){ return vOpen.w + dot(vOpen.xyz, l); }
 vec3 crownSun(vec3 L, vec3 c, vec3 n, vec3 v){
   vec3 lw = inverseTransformDirection(L, viewMatrix), T = normalize(vec3(n.y+.01, -n.x, .02));
   float leaf = dot(normalize(vec3(gTip, 1.3)), normalize(vec3(dot(L, T), dot(L, cross(n, T)), 1.))) - .75;
-  float o = crownOpen(lw) + leaf*.5 + (gTone-.72)*.35, s = smoothstep(.5, 1.2, o), hi = smoothstep(1.1, 1.85, o); s *= .35+.65*smoothstep(.2, .52, vOpen.w);
+  float low = 1.-smoothstep(.1, .5, uSunDir.y), top = smoothstep(.15, 1.15, crownOpen(vec3(0.,1.,0.))); float o = crownOpen(lw) + leaf*.5 + (gTone-.72)*.35 - .3*low - .55*(1.-top), s = smoothstep(.2, 1.3, o), hi = smoothstep(1.1, 1.85, o); s *= .35+.65*smoothstep(.2, .52, vOpen.w);
   float back = saturate(-dot(v, L)), edge = 1.-abs(dot(n, v)), open = crownOpen(lw), leafy = step(vInfo.y, 5.99);
-  float glow = pow(back, 2.5)*smoothstep(.3, .9, open+.3)*(.12+.88*edge*edge)*1.35 + leafy*pow(back, 1.5)*.2*vOpen.w;
+  float glow = pow(back, 2.5)*smoothstep(.3, .9, open+.3)*(.05+.95*edge*edge*edge)*1.15 + leafy*pow(back, 1.5)*.1*vOpen.w;
+  gLit = mix(gLit, dot(gLit, vec3(.35,.5,.15))*vec3(1.75,1.25,.35), .1*low);
   // Three values: shade, a full mid green, and warm pale tips where a leaf squarely meets the light.
-  vec3 tip = mix(gLit, vec3(dot(gLit, vec3(.4,.5,.1))), .28)*vec3(1.5, 1.28, 1.12);
+  vec3 tip = mix(gLit, vec3(dot(gLit, vec3(.4,.5,.1))), .28-.24*low)*vec3(1.5, 1.28, 1.12);
   c = mix(c, vec3(dot(c, vec3(.3,.55,.15))), .18);
-  c *= mix(vec3(1.3,.86,.6), vec3(1.), smoothstep(.1,.5,uSunDir.y));
-  return c*RECIPROCAL_PI*(mix(gLit*.74, tip, hi)*s*(.34+.86*gTone)*.7 + gGlo*glow*gTone); }
+  c *= mix(vec3(1.12,.93,.6), vec3(1.), 1.-low);
+  return c*RECIPROCAL_PI*(mix(gLit*.74, tip, hi)*s*(.34+.86*gTone)*.62 + gGlo*glow*gTone); }
 vec3 crownSky(vec3 irr, vec3 n, vec3 v){
   vec3 up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float ao = saturate(.16+vOpen.w*1.4), sky = saturate(crownOpen(vec3(0.,1.,0.)));
   vec3 e = irr*.85 + uSkyColor*(.35+1.1*sky)*(1.-.9*uNight) + uSunColor*vec3(.30,.36,.10)*(1.-sky)*.8*(1.-.95*uNight) + uNight*vec3(.26,.42,.72)*(.3+.7*sky);
   float leaf = (.12+1.18*gTone + gTip.y*.34)*(vInfo.y > 5.99 ? .8 : 1.);
   vec3 c = e*RECIPROCAL_PI*gDim*mix(vec3(.24,.27,.5), vec3(1.), ao*ao*.6+ao*.4)*leaf;
-  c *= mix(vec3(1.2,.86,1.5), vec3(1.), max(uNight, smoothstep(.08,.5,uSunDir.y)));
+  c *= mix(vec3(1.35,.84,1.75), vec3(1.), max(uNight, smoothstep(.1,.5,uSunDir.y)));
   c += uNight*pow(1.-saturate(dot(n,v)),3.)*vec3(.03,.055,.1)*sky; return c; }
 `

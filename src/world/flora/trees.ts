@@ -62,7 +62,7 @@ function woodwork(s: Spec, r: () => number, nodes: Node[], sway: (y: number) => 
       const stem = from < 0
       if (stem && roots) { // the lower trunk is sculpted; the leader above it stays a plain tube
         let e = fork ? P.findIndex(p => p === nodes[fork].p) : Rr.findIndex((q, i) => i > 3 && q < s.trunk * 0.3); if (e < 0) e = P.length - 1
-        trunk(b, P.slice(0, e + 1), Rr.slice(0, e + 1), { layer: s.bark, col: s.barkCol, moss: s.moss, roots: s.roots, rootAt: f1, radius: s.trunk, ridge: s.bark === L.barkOak ? 0.24 : s.bark === L.barkPine ? 0.15 : 0.05, twist: (s.twist ?? 0.1) * 0.9, hollow: s.trunk > 0.42 && seed % 3 === 1, seed, sides: Math.round(16 + s.trunk * 20), step: 0.13 + s.trunk * 0.07, sway, dome: fork > 0, tuft })
+        trunk(b, P.slice(0, e + 1), Rr.slice(0, e + 1), { layer: s.bark, col: s.barkCol, moss: s.moss, roots: s.roots, rootAt: f1, radius: s.trunk, ridge: s.bark === L.barkOak ? 0.24 : s.bark === L.barkPine ? 0.15 : 0.05, twist: (s.twist ?? 0.1) * 0.9, hollow: s.trunk > 0.42 && seed % 3 === 1, seed, sides: Math.round(20 + s.trunk * 24), step: 0.13 + s.trunk * 0.07, sway, dome: fork > 0, tuft })
         P.splice(0, e); Rr.splice(0, e); if (P.length < 2) return }
       Rr[Rr.length - 1] = Math.min(Rr[Rr.length - 1], 0.012)
       b.tube(P, Rr, sides(Rr[0]), barkOpt, { sway: p => sway(p[1]), flare: stem && !roots ? (a, i) => flare(a, P[i][1]) : undefined, ao: p => mossAt(p, 0), uvScale: 0.32 }) }

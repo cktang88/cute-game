@@ -127,8 +127,8 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
           if (k === 0) { g.fillStyle = '#24121c'; g.beginPath(); g.ellipse(0, -z * 0.2, z * 0.36, z * 0.22, 0, 0, TAU); g.fill() } }) }
       g.restore() }
     for (let k = 0; k < 9; k++) { g.strokeStyle = ['#6f9a48', '#5d8a42'][k % 2]; g.lineWidth = 9; const x = S * (0.14 + 0.09 * k); g.beginPath(); g.moveTo(S / 2, S); g.quadraticCurveTo(x, S * 0.8, x + (r() - 0.5) * 60, S * (0.68 + 0.1 * r())); g.stroke() } },
-  [L.sprayOak]: (g, r) => sprays(g, r, 'oval', 0.44), [L.sprayBirch]: (g, r) => sprays(g, r, 'birch', 0.31), [L.sprayBeech]: (g, r) => sprays(g, r, 'beech', 0.4), [L.sprayMaple]: (g, r) => sprays(g, r, 'maple', 0.46),
-  [L.wall]: (g, r) => thatch(g, r, 'oval', 62, 800),
+  [L.sprayOak]: (g, r) => sprays(g, r, 'oval', 0.29), [L.sprayBirch]: (g, r) => sprays(g, r, 'birch', 0.23), [L.sprayBeech]: (g, r) => sprays(g, r, 'beech', 0.28), [L.sprayMaple]: (g, r) => sprays(g, r, 'maple', 0.33),
+  [L.wall]: (g, r) => thatch(g, r, 'oval', 44, 1500),
   [L.sprayCherry]: (g, r) => quarters(g, (cx, y0, Q, k) => { const n = [15, 13, 16, 12][k], w = [0.36, 0.28, 0.38, 0.3][k]; for (let i = 0; i < 3; i++) dab(g, r, 'beech', cx + (i - 1) * Q * 0.1, y0 - Q * 0.2, (i - 1) * 0.8 + (r() - 0.5), Q * 0.36, 0.4); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, a = i * 2.4, d = Math.sqrt(1 - t * 0.85) * w * Q; bloom(g, r, cx + Math.cos(a) * d, y0 - Q * 0.46 + Math.sin(a) * d * 1.02, Q * (0.105 + 0.04 * r()), 0.66 + 0.3 * t) } }),
   [L.sprayMoss]: (g, r) => quarters(g, (cx, y0, Q) => { for (let i = 0; i < 46; i++) { const t = i / 46, u = r() * 2 - 1; dab(g, r, 'needle', cx + u * Q * 0.3, y0 - Q * 0.1 * (1 - u * u), u * 0.95 + (r() - 0.5) * 0.5, Q * (0.72 - 0.34 * t) * (1 - 0.35 * u * u) * (0.75 + 0.3 * r()), 0.45 + 0.4 * t + 0.14 * (r() - 0.5)) } }),
   [L.wallCherry]: (g, r) => { g.fillStyle = code(0.42, 0, 0); g.fillRect(0, 0, S, S); for (let i = 0; i < 620; i++) { const x = r() * S, y = r() * S, z = 17 + r() * 8, s0 = Math.floor(r() * 1e6); wrap(x, y, 30, (X, Y) => bloom(g, rng(s0), X, Y, z, 0.42 + 0.42 * i / 620)) } },
@@ -195,8 +195,8 @@ const quarters = (g: G, f: (cx: number, y0: number, Q: number, k: number) => voi
 /** Four sprays, each rooted at the bottom of its quarter: a fan, a leaning twig, a trio, a loose drooping one. */
 function sprays(g: G, r: R, shape: string, len: number) {
   const Q = S / 2, at = [[0, Q], [Q, Q], [0, 0], [Q, 0]]
-  at.forEach(([ox, oy], k) => { g.save(); g.beginPath(); g.rect(ox + 3, oy + 3, Q - 6, Q - 6); g.clip(); const cx = ox + Q / 2, y0 = oy + Q * 0.96, lean = [0, 0.35, -0.12, -0.4][k], n = [7, 8, 6, 7][k], tall = [0.5, 0.56, 0.42, 0.58][k] * Q
-    const L: [number, number, number, number][] = []; for (let i = 0; i < n; i++) { const t = i / (n - 1), m = i % 2 ? 1 : -1, a = lean * t + m * (0.8 - t * 0.5) * (0.7 + 0.5 * r()), px = cx + Math.sin(lean) * tall * t, py = y0 - tall * t; L.push([px, py, i === n - 1 ? lean : a, len * Q * (0.8 + 0.35 * r()) * (1 - 0.12 * t)]) }
+  at.forEach(([ox, oy], k) => { g.save(); g.beginPath(); g.rect(ox + 3, oy + 3, Q - 6, Q - 6); g.clip(); const cx = ox + Q / 2, y0 = oy + Q * 0.96, lean = [0, 0.35, -0.12, -0.4][k], n = [18, 20, 15, 18][k], tall = [0.62, 0.68, 0.54, 0.7][k] * Q
+    const L: [number, number, number, number][] = []; for (let i = 0; i < n; i++) { const t = i / (n - 1), m = i % 2 ? 1 : -1, a = lean * t + m * (0.8 - t * 0.5) * (0.7 + 0.5 * r()), out = m * r() * (0.3 - 0.2 * t) * Q, px = cx + Math.sin(lean) * tall * t + out, py = y0 - tall * t - Math.abs(out) * 0.45; L.push([px, py, i === n - 1 ? lean : a, len * Q * (0.65 + 0.6 * r()) * (1 - 0.12 * t)]) }
     L.forEach((q, i) => dab(g, r, shape, q[0], q[1], q[2], q[3], 0.62 + 0.3 * i / n + 0.12 * (r() - 0.5))); g.restore() })
 }
 /** Tiling thatch of the same leaves, for the hull that shows between sprays. */
