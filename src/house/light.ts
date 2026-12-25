@@ -60,6 +60,8 @@ export function bakeLamps(ls: Glow[]) {
 }
 const col = (h: string) => new THREE.Color(h), C = { sunLow: col('#ff9a4e'), sunHi: col('#fff0d8'), skyDay: col('#f3eee4'), skyGold: col('#ffd9b4'), skyNight: col('#4a62a8'), ambDay: col('#f4e2cf'), ambNight: col('#4a5684'), moon: col('#8fb0ff') }, sm = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 /** Everything that follows the clock. */
+/** A shower outside the tearoom, 0..1. */
+export const WET = { k: 0 }
 export function clockLight(h: number, time: number) {
   const day = sm(5.3, 7.2, h) * (1 - sm(18.6, 20.4, h)), t = Math.max(0.03, Math.min(0.97, (h - 5.6) / 13.8)), a = Math.PI * t, low = 1 - Math.sin(a); state.day = day; state.golden = day * sm(0.35, 0.85, low)
   if (day > 0.02) sun.set(Math.cos(a) * 0.95, 0.1 + 0.4 * Math.sin(a), 0.1 + 0.72 * Math.sin(a)).normalize(); else sun.set(0.8, 0.5, 0.2).normalize()
@@ -68,6 +70,7 @@ export function clockLight(h: number, time: number) {
   HU.uSkyE.value.copy(C.skyNight).multiplyScalar(1.7 * (1 - day)).add(tmp.copy(C.skyDay).lerp(C.skyGold, state.golden * 0.75).multiplyScalar(5.1 * day * (1 - state.golden * 0.55))); HU.uBounceE.value.copy(sunCol).multiply(tmp.set('#e8c79c')).multiplyScalar(state.sunI * 0.45 * (day > 0.02 ? 1 : 0.4))
   HU.uAmbE.value.copy(C.ambNight).multiplyScalar(1.45).lerp(tmp.copy(C.ambDay).multiplyScalar(0.28), day).lerp(tmp.copy(C.ambNight).multiplyScalar(0.62), state.golden * 0.55); if (zone === 'cellar') HU.uAmbE.value.set('#6a5444').multiplyScalar(0.55)
   HU.uLampK.value = state.lamp; const fl = 0.86 + 0.09 * Math.sin(time * 7.3) * Math.sin(time * 3.1) + 0.05 * Math.sin(time * 17); HU.uFireE.value.set('#ff9a5c').multiplyScalar(2.0 * fl * (0.35 + 0.65 * state.lamp))
+  if (WET.k > 0.001 && zone === 'cafe') { const k = WET.k * day; state.sunI *= 1 - 0.93 * k; HU.uBounceE.value.multiplyScalar(1 - 0.9 * k); HU.uSkyE.value.lerp(tmp.set('#c9d6da').multiplyScalar(3.3), k); HU.uLampK.value = Math.max(HU.uLampK.value, 0.62 * k) }
 }
 const tmp = new THREE.Color()
 /** Average light at a point, for things that do not use the house materials (animals, flowers). */
@@ -89,7 +92,7 @@ export const air = new THREE.Group()
 const wall = (e: Emitter) => ems.reduce((s, o) => s + (o.room === e.room && o.n[0] * e.n[0] + o.n[1] * e.n[1] + o.n[2] * e.n[2] > 0.9 ? o.w * o.h : 0), 0)
 export function buildAir() {
   air.clear(); const N = 9, E = ems, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, -0.5, 0, 1, -0.5, 0, 1, 0.5, 0, 0, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const A: Record<string, number[]> = { iC: [], iT: [], iU: [], iN: [], iS: [], iK: [], iG: [] }, D: Record<string, number[]> = { iC: [], iT: [], iU: [], iN: [], iS: [], rnd: [], position: [] }, r = rng(77)
-  for (const e of E) { const big = e.n[1] < -0.9; for (let k = 0; k < N; k++) { A.iC.push(e.x, e.y, e.z); A.iT.push(...e.t); A.iU.push(...e.up); A.iN.push(...e.n); A.iS.push(e.w, e.h); A.iK.push((k + 0.5) / N); A.iG.push(Math.min(1, 3.2 / (e.w * e.h)) * Math.min(1, 4.5 / wall(e))) } for (let k = 0; k < (big ? 90 : 26 + e.w * e.h * 10); k++) { D.iC.push(e.x, e.y, e.z); D.iT.push(...e.t); D.iU.push(...e.up); D.iN.push(...e.n); D.iS.push(e.w, e.h); D.rnd.push(r(), r(), r(), r()); D.position.push(0, 0, 0) } }
+  for (const e of E) { const big = e.n[1] < -0.9; for (let k = 0; k < N; k++) { A.iC.push(e.x, e.y, e.z); A.iT.push(...e.t); A.iU.push(...e.up); A.iN.push(...e.n); A.iS.push(e.w, e.h); A.iK.push((k + 0.5) / N); A.iG.push(Math.min(1, 3.2 / (e.w * e.h)) * Math.min(1, 4.5 / wall(e)) * ((e as any).beam ?? 1)) } for (let k = 0; k < (big ? 90 : 26 + e.w * e.h * 10 + ((e as any).beam ?? 0) * 40); k++) { D.iC.push(e.x, e.y, e.z); D.iT.push(...e.t); D.iU.push(...e.up); D.iN.push(...e.n); D.iS.push(e.w, e.h); D.rnd.push(r(), r(), r(), r()); D.position.push(0, 0, 0) } }
   for (const k in A) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(A[k]), k === 'iS' ? 2 : k === 'iK' || k === 'iG' ? 1 : 3)); g.instanceCount = E.length * N; const m = new THREE.Mesh(g, beamMat); m.frustumCulled = false; m.renderOrder = 6; const dg = new THREE.BufferGeometry(); for (const k in D) dg.setAttribute(k, new THREE.Float32BufferAttribute(D[k], k === 'iS' ? 2 : k === 'rnd' ? 4 : 3)); const p = new THREE.Points(dg, dustMat); p.frustumCulled = false; p.renderOrder = 7; air.add(m, p)
 }
 export function airLight(h: number) { BU.uCol.value.copy(sunCol).multiplyScalar(state.day > 0.02 ? state.day * (0.011 + 0.072 * state.golden) : 0.014); dustMat.uniforms.uPx.value = h; air.visible = true }

@@ -19,7 +19,10 @@ export function mirrors(ctx: Ctx, dt: number): boolean {
 }
 
 /** What shiny things see: a small picture of the room round you, one face a frame, swapped in when all six are done. */
+export const probes = () => cc
 let cc: THREE.CubeCamera[] = [], face = -1, live = 0, at = '', when = -9; const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3()
+/** The room has changed a good deal: look again. */
+export const reprobe = () => { at = ''; face = -1 }
 export function probe(ctx: Ctx): boolean {
   if (ctx.quality === 'low') return false; const e = ctx.player.position, r = roomAt(e.x, e.z), R = ctx.renderer
   if (face < 0) { if (!r || r.ceil === 'open' || r.id === at && Math.abs(ctx.clock.hour - when) < 0.3) return false; at = r.id; when = ctx.clock.hour; face = 0; A.set(r.x0, 0, r.z0); B.set(r.x1, r.h, r.z1); C.set((r.x0 + r.x1) / 2, 1.5, (r.z0 + r.z1) / 2) }

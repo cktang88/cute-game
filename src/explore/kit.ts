@@ -1,4 +1,5 @@
 /** Geometry kit. Everything is written straight into merged buffers in local metres. */
+import { measure } from './truth.ts'
 import * as THREE from 'three'
 import type { Collider, Ctx } from '../core/types.ts'
 import { heightAt, rng } from '../world/layout.ts'
@@ -269,12 +270,22 @@ export class Place {
   h(x: number, z: number) { return heightAt(this.ox + x, this.oz + z) }
   private wp(x: number, z: number): [number, number, number] { const e = this.b.m.elements; return [this.ox + e[0] * x + e[8] * z + e[12], this.oz + e[2] * x + e[10] * z + e[14], Math.atan2(-e[2], e[0])] }
   /** Colliders and lamps respect the current frame of batch b. */
+  /** The piece of a puzzle, or something too fine to stand on: no paw catches its edge. */
+  solo(x: number, z: number, r: number, y0?: number, y1?: number) { this.solid(x, z, r, y0, y1); this.last!.noClimb = true }
+  private last?: Collider
   solid(x: number, z: number, r: number, y0?: number, y1?: number) { const [X, Z] = this.wp(x, z); this.add({ kind: 'circle', x: X, z: Z, r, y0, y1 }); if (y0 === undefined || y0 < -50) this.feet.push([X - this.ox, Z - this.oz, r, r, 0]) }
   wall(x: number, z: number, hx: number, hz: number, yaw = 0, y0?: number, y1?: number) { const [X, Z, a] = this.wp(x, z); this.add({ kind: 'box', x: X, z: Z, hx, hz, yaw: a + yaw, y0, y1 }); if (y0 === undefined || y0 < -50) this.feet.push([X - this.ox, Z - this.oz, hx, hz, a + yaw]) }
+  /** A railing that holds: points along its foot, in the current frame, y in world metres. On stairs and high walks nobody gets past it, jumping or not.
+   *  `hop`: a lookout or a bridge, where you may climb on to the rail and jump off on purpose, but never walk off. */
+  rail(pts: readonly P3[], o: { hop?: boolean; h?: number } = {}) {
+    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz); if (L < .02) continue; const lo = Math.min(a[1], b[1]), hi = Math.max(a[1], b[1])
+      this.wall((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, L / 2 + .04, .06, -Math.atan2(dz, dx), lo - .35, hi + (o.hop ? o.h ?? 1 : 2.6)); if (!o.hop) this.last!.noClimb = this.last!.rail = true }
+  }
   /** Soft contact shade on the ground, in the current frame. Solids and walls get one by themselves. */
   foot(x: number, z: number, rx: number, rz = rx, yaw = 0) { const [X, Z, a] = this.wp(x, z); this.feet.push([X - this.ox, Z - this.oz, rx, rz, a + yaw]) }
   private feet: [number, number, number, number, number][] = []
-  add(c: Collider) { const s = this.ctx.spaces.world.colliders; s.add(c); this.undo.push(() => s.delete(c)) }
+  private solids: Collider[] = []
+  add(c: Collider) { this.last = c; this.solids.push(c); const s = this.ctx.spaces.world.colliders; s.add(c); this.undo.push(() => s.delete(c)) }
   lamp(x: number, y: number, z: number, c?: string, size?: number, power?: number, always?: boolean) { const e = this.b.m.elements; const l = lamp(this.ox + e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], this.oz + e[2] * x + e[6] * y + e[10] * z + e[14], c, size, power, always); if (Place.again) lamps.pop(); return l }
   /** Local point to world. */
   world(x: number, y: number, z: number) { return new THREE.Vector3(x, y, z).applyMatrix4(this.b.m).add(new THREE.Vector3(this.ox, 0, this.oz)) }
@@ -307,8 +318,11 @@ export class Place {
       for (let i = 0; i < R.length - 1; i++) for (let k = 0; k < N; k++) { const o = K + i * (N + 1) + k; I.push(o, o + 1, o + N + 1, o + 1, o + N + 2, o + N + 1) } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); const m = new THREE.Mesh(g, footMat); m.renderOrder = -1; m.name = 'contact'; this.attach(m, true)
   }
+  /** The meshes that were attached, as triangles in place coordinates. */
+  private attached() { const out: { pos: number[]; idx: number[] }[] = [], v = new THREE.Vector3(), inv = new THREE.Matrix4(), m = new THREE.Matrix4(); this.group.updateMatrixWorld(true); inv.copy(this.group.matrixWorld).invert()
+    this.group.traverse(o => { const q = o as THREE.Mesh, g = q.geometry as THREE.BufferGeometry | undefined; if (!q.isMesh || (q as unknown as THREE.InstancedMesh).isInstancedMesh || (q.material as THREE.Material).transparent || !g?.index) return; const P = g.getAttribute('position'), pos: number[] = []; m.multiplyMatrices(inv, q.matrixWorld); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); pos.push(v.x, v.y, v.z) } out.push({ pos, idx: g.index.array as unknown as number[] }) }); return out }
   finish() {
-    this.contact()
+    this.contact(); const tops = this.id === 'k' ? null : measure(this.id, this.ox, this.oz, this.solids, [this.b, this.s], () => this.attached()); if (tops) this.floor(tops)
     const add = (b: Batch, m: THREE.Material, small: boolean, cast = true) => { if (b.idx.length) { const k = this.attach(b.mesh(m, cast), small) as THREE.Mesh; if (m !== poolMat && m !== glassMat) addLod(k, this.ox, this.oz, false, small); return k } }
     add(this.b, uber, false); add(this.s, uber, true); add(this.d, uberDouble, true); add(this.w, poolMat, false, false)?.renderOrder !== undefined; const g = add(this.g, glassMat, false, false); if (g) g.renderOrder = 3
     if (this.l.idx.length) addLod(this.attach(this.l.mesh()) as THREE.Mesh, this.ox, this.oz, true)

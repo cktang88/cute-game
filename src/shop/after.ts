@@ -11,7 +11,7 @@ import { iron, Kit, paper, T, V, wood } from './kit.ts'
 import { letter } from './opening.ts'
 import type { Say } from './people/types.ts'
 import { person, S, warm } from './state.ts'
-import { converse, orders, specials, speak, wearIt } from './talk.ts'
+import { converse, orders, specials, speak, wearIt, type Last } from './talk.ts'
 import { STALL } from './trade.ts'
 
 interface Call { ask: Say[]; /** what your notes say */ note: string; ok(p: Piece): boolean; yes: Say[]; /** who ends up wearing it, if not them */ to?: string }
@@ -35,10 +35,11 @@ const ORDER = Object.keys(CALLS), A = () => S.after, started = () => S.tale.done
 const nextUp = () => A().open.length < 3 ? ORDER.find(k => !A().open.includes(k) && !A().done.includes(k)) : undefined
 let c: Ctx, here: { b: Body; it: Interactable; said: boolean } | null = null
 const SPOT = { x: STALL.x + 3.1, z: STALL.z + 2.6, yaw: 0.5 }
-function leave() { if (!here) return; const { b, it } = here; here = null; c.interactables.delete(it); if (b.busy === 'shop') release(c, b) }
+function leave() { if (!here) return; const { b, it } = here; here = null; c.interactables.delete(it); if (b.busy) release(c, b) }
 function caller() {
   const k = nextUp(), h = c.clock.hour, due = started() && !!k && A().day !== today(c) && S.tale.eve !== today(c) && late(h) && !eveningOn()
-  if (here) { if (here.b.busy === 'talk') return; if (!due || here.b.v.id !== k) { leave(); return } const p = c.player.position, d = Math.hypot(p.x - here.b.pos.x, p.z - here.b.pos.z); if (!here.said && here.b.there && d < 9 && c.space.id === 'world') { here.said = true; bubble(c, k!, () => body(k!).pos.clone().setY(body(k!).pos.y + (body(k!).rig?.height ?? 1) + 0.05), CATCH[k!], 5) } return }
+  if (here) { if (here.b.busy === 'talk') return; const p = c.player.position, d = Math.hypot(p.x - here.b.pos.x, p.z - here.b.pos.z); if (here.b.v.id !== k || !due && (d > 7 || h > 23 || h < 17 || eveningOn())) { leave(); return } // not while you are on your way over
+    if (!here.said && here.b.there && d < 9 && c.space.id === 'world') { here.said = true; bubble(c, k!, () => body(k!).pos.clone().setY(body(k!).pos.y + (body(k!).rig?.height ?? 1) + 0.05), CATCH[k!], 5) } return }
   if (!due) return; const b = body(k!); if (b.busy) return; const p = c.player.position
   if (Math.hypot(b.pos.x - SPOT.x, b.pos.z - SPOT.z) > 34 && Math.hypot(b.pos.x - p.x, b.pos.z - p.z) > 30) { const a = Math.atan2(b.pos.x - SPOT.x, b.pos.z - SPOT.z), r = Math.hypot(SPOT.x - p.x, SPOT.z - p.z) > 45 ? 0 : 26, x = SPOT.x + Math.sin(a) * r, z = SPOT.z + Math.cos(a) * r; b.pos.set(x, c.spaces.world.groundAt(x, z), z) } // the last stretch only: some of them live a long way off
   b.inside = false; b.busy = 'shop'; send(b, SPOT)
@@ -47,10 +48,10 @@ function caller() {
 /** To catch your eye. */
 const CATCH: Record<string, string> = { tilly: 'I came to see you.', osric: 'Good evening. Only if you are not busy.', nettle: 'Are you still open or aren\'t you?', marlow: 'Evening.', bettony: 'Have you got a minute, pet?', barnaby: 'Hello. Um. I can wait.', dorrit: 'There you are. I\'ve got four minutes.', fennimore: 'A word, my dear. A quiet one.', isolde: 'You are late. Come here.', sable: 'I have a matter to raise.', wick: 'Sorry, are you, is this a bad time?' }
 async function ask(b: Body) { const k = b.v.id, C = CALLS[k]; await speak(c, b, C.ask); A().open.push(k); A().day = today(c); c.ui.toast(C.note, { title: `For ${b.v.name}`, icon: 'jewelry' }); leave(); c.save.write() }
-async function given(b: Body, id: string) {
+async function given(b: Body, id: string): Promise<Last> {
   const k = b.v.id, C = CALLS[k], p = decode(id)!, to = C.to ?? k, pay = Math.min(150, c.items.get(id).value) + 60; A().open = A().open.filter(x => x !== k); A().done.push(k); A().lit.push(p.stones[0]); person(to).gifts.push(id); if (!C.to) wearIt(b, id)
-  void b.rig?.act('cheer'); warm(k, 8); await speak(c, b, C.yes); c.inventory.petals += pay; c.audio.play('coin'); if (C.to) wearIt(body(C.to), id)
-  c.ui.toast(A().done.length < ORDER.length ? 'Somebody has hung a lantern over the stall.' : 'That is eleven lanterns over the stall.', { icon: 'home', kind: 'good' }); hang(); c.save.write()
+  void b.rig?.act('cheer'); warm(k, 8); await speak(c, b, C.yes.slice(0, -1)); c.inventory.petals += pay; c.audio.play('coin'); if (C.to) wearIt(body(C.to), id)
+  c.ui.toast(A().done.length < ORDER.length ? 'Somebody has hung a lantern over the stall.' : 'That is eleven lanterns over the stall.', { icon: 'home', kind: 'good' }); hang(); c.save.write(); return { line: C.yes[C.yes.length - 1], n: C.yes.length - 1 }
 }
 
 // ---------------------------------------------------------------- the string over the stall

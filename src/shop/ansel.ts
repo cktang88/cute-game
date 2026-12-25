@@ -71,7 +71,7 @@ let caller: { b: Body; t: number; said: boolean } | null = null
 /** An hour after the first sale Bettony comes to the stall, says one thing, and waits a minute in case you want the rest. */
 function call(c: Ctx, dt: number) {
   if (caller) {
-    const { b } = caller; if (b.busy === 'talk') { caller.t = Math.min(caller.t, 2); return } caller.t -= dt
+    const { b } = caller; if (b.busy === 'talk') { caller.t = Math.min(caller.t, 2); return } if (Math.hypot(c.player.position.x - b.pos.x, c.player.position.z - b.pos.z) > 5 || caller.t > 3) caller.t -= dt // not while you are on your way over
     if (b.there && !caller.said) { caller.said = true; tell('paper'); bubble(c, 'bettony', () => b.pos.clone().setY(b.pos.y + (b.rig?.height ?? 1) + 0.05), 'There\'s a bit of paper on that board with your house on it, pet.', 7) }
     if (caller.t < 0) { release(c, b); caller = null } return
   }

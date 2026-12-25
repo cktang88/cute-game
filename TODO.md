@@ -66,3 +66,10 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 58 | P1 | fishing (former crowns session) | Owner: every fishing rod works. Casting, bites, about 14 fish, notes page, aquarium, letter from Marlow | building |
 | 59 | P0 | critters | Owner: the hero sometimes runs backwards. Never may. Known: the back-step before a near pick (player.ts act). Test: tools/facing.mjs | building |
 | 60 | P0 | shop, cafe | Owner: talks break off ("I have something for you" and they leave). Presents, orders and services stay inside the conversation; every reply tested | building |
+| 61 | P0 | audio, ui, house | Owner: more and better music. 45 pieces or more, melodic and warm, shorter rests, songbook with hearts and skip | building |
+| 62 | P0 | critters (central), explore, house | Owner: sits the right way round, faces what it uses (benches, striking stones). Turn towards every interactable, act for each, measured | building |
+| 63 | P0 | activities (cafe session), explore | Owner: board the balloon, fly kites, and every place has an activity of its own. docs/refs/activities.md, src/play | building |
+| 64 | P0 | shop (leads), activities, ui, explore | Owner: the door that says Tuesday. Weekdays on screen (src/core/week.ts, day 1 is a Monday); the door opens on Tuesdays; no text that sounds like a clue and is not | building |
+| 65 | P0 | explore | Owner: nobody falls off a staircase; railings hold everywhere. kit.ts rail(), tools/rails.mjs. The Old Mother is done | building |
+| 66 | P1 | gather, flora | Owner: rare wild varieties (giant strawberry, glowing mushrooms), found by eye | building |
+| 67 | P1 | ui (hold B), world (wagon and bell posts), activities (balloon home) | Owner: fast travel | building |

@@ -2,6 +2,8 @@
 
 **State (25 December):** done until the room exists. What a player can do is below; what follows here is the newest.
 
+**The way in** (`lead.ts`): once there are 100 petals Bettony writes (one letter a morning for everybody, the main story first, a day later at most); the steps go from the notice to the first cup served, by way of the stall if petals are short. **Staying put** (`dev/stay.mjs`, real keys): nobody arrives, leaves or talks on while you are at the counter, closing time does not send a waiting guest home while you are near, Esc goes one step back (cup to counter, dough to stand to counter), nothing stays locked.
+
 **A measured week** (`dev/week.mjs 7 6`; cups by hand cost 50 s, food put out every day, half the week with Wick; all prices stay):
 | | guests a day | petals by hand | from the helper's drawer | spent on supplies | left over |
 |---|---|---|---|---|---|

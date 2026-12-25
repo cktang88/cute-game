@@ -35,11 +35,14 @@ export class Dialogue {
   private draw() { const t = this.t!; this.say.innerHTML = this.html(0, t.shown) + `<span class="off">${this.html(t.shown, t.text.length)}</span>` }
   private complete() { const t = this.t!; t.full = true; t.shown = t.text.length; this.draw(); this.box.classList.add('full'); this.reached() }
   private ask() {
+    this.since = performance.now()
     const t = this.t!; t.asked = true; this.opts.innerHTML = ''; this.box.classList.add('asking')
     t.choices.forEach((c, i) => { const b = el('button', 'opt', `<span class="k">${i + 1}</span><span>${esc(c)}</span>`); b.type = 'button'; b.style.animationDelay = `${i * 0.05}s`; b.onclick = e => { e.stopPropagation(); this.choose(i) }; b.onmouseenter = () => b.focus(); this.opts.append(b) })
     requestAnimationFrame(() => (this.opts.firstChild as HTMLElement)?.focus())
   }
-  private choose(i: number) { this.ctx.audio.play('ui-click'); this.end(i) }
+  private since = 0
+  /** A press meant to hurry the line must not answer it: replies count only once they have been up a moment. */
+  private choose(i: number) { if (performance.now() - this.since < 350) return; this.ctx.audio.play('ui-click'); this.end(i) }
   advance() { const t = this.t; if (!t) return; if (!t.full) this.complete(); else if (this.below > 6) { this.say.scrollBy({ top: this.say.clientHeight - 40, behavior: settings.reducedMotion ? 'auto' : 'smooth' }) } else if (t.asked) return; else if (t.i < t.lines.length - 1) { this.ctx.audio.play('ui-hover'); this.line() } else this.end() }
   /** Jump to the last line, or to the question. */
   skip() { const t = this.t; if (!t || t.asked) return; if (t.choices.length) { if (t.i < t.lines.length - 1) { t.i = t.lines.length - 2; this.line() } this.complete(); this.say.scrollTop = 1e5; this.reached(); return } if (t.i < t.lines.length - 1) { t.i = t.lines.length - 2; this.line(); this.complete() } else if (!t.full) this.complete(); else this.end() }

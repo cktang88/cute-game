@@ -5,9 +5,10 @@ import './things.ts'
 import './rugs.ts'
 import './wildwood.ts'
 import '../art.ts'
+import './tearoom.ts'
 import { FURN, type V3 } from './kit.ts'
 /** Pieces drawn too small for these rooms, and by how much. Everything measured on them grows too. */
-const GROW: Record<string, number> = { 'hedgerow-table': 1.25, 'orchard-table': 1.2, 'orchard-chair': 1.15, 'orchard-armchair': 1.25, 'wing-chair': 1.18, 'rocking-chair': 1.14, 'hedgerow-sofa': 1.12, 'harbour-coffee': 1.15, 'orchard-bedside': 1.15, wardrobe: 1.12, 'chest-of-drawers': 1.14, 'blanket-chest': 1.2, 'welsh-dresser': 1.1, larder: 1.1, range: 1.14, console: 1.14, 'grandfather-clock': 1.12, 'hall-bench': 1.15, 'coat-hooks': 1.35, 'coat-stand': 1.08, 'rug-persian-red': 1.12, 'rug-garden': 1.5, 'rug-braided': 1.25, 'orchard-pendant': 1.4, 'wildflower-jug': 1.3, 'hedgerow-floor-lamp': 1.12, pouffe: 1.15, 'umbrella-stand': 1.1 }
+const GROW: Record<string, number> = { 'espresso-machine': 1.32, 'coffee-grinder': 1.28, till: 1.22, 'pastry-case': 1.27, 'matcha-tray': 1.18, 'cake-stand': 1.35, 'croissant-board': 1.25, 'cup-shelves': 1.22, 'menu-board': 1.3,  'bentwood-chair': 1.1, 'bistro-table': 1.1, 'cup-on-table': 1.3, '_left-cup': 1.3, 'hedgerow-table': 1.25, 'orchard-table': 1.2, 'orchard-chair': 1.15, 'orchard-armchair': 1.25, 'wing-chair': 1.18, 'rocking-chair': 1.14, 'hedgerow-sofa': 1.12, 'harbour-coffee': 1.15, 'orchard-bedside': 1.15, wardrobe: 1.12, 'chest-of-drawers': 1.14, 'blanket-chest': 1.2, 'welsh-dresser': 1.1, larder: 1.1, range: 1.14, console: 1.14, 'grandfather-clock': 1.12, 'hall-bench': 1.15, 'coat-hooks': 1.35, 'coat-stand': 1.08, 'rug-persian-red': 1.12, 'rug-garden': 1.5, 'rug-braided': 1.25, 'orchard-pendant': 1.4, 'wildflower-jug': 1.3, 'hedgerow-floor-lamp': 1.12, pouffe: 1.15, 'umbrella-stand': 1.1 }
 for (const [id, k] of Object.entries(GROW)) { const f = FURN.get(id)!, v = (q: V3): V3 => [q[0] * k, q[1] * k, q[2] * k]
   f.k = k; f.size = v(f.size); if (f.foot) f.foot = [f.foot[0] * k, f.foot[1] * k]; f.tops = f.tops?.map(t => ({ y: t.y * k, x: (t.x ?? 0) * k, z: (t.z ?? 0) * k, hx: t.hx * k, hz: t.hz * k, h: t.h && t.h * k })); f.seats = f.seats?.map(s => ({ ...s, x: s.x * k, y: s.y * k, z: s.z * k })); if (f.lamp) f.lamp = { ...f.lamp, p: v(f.lamp.p) }; if (f.fire) f.fire = v(f.fire) }
 export * from './kit.ts'

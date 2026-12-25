@@ -5,10 +5,14 @@ import type { Ctx } from '../core/types.ts'
 import { clamp, fbm, HALF, heightAt, inBounds, noise, pathCurves, POIS, poi, smooth, waterAt, type Poi } from '../world/layout.ts'
 import { labelArt } from '../ui/labels.ts'
 import { btn, el, esc } from '../ui/dom.ts'
+import { uiIcon } from '../ui/icons.ts'
 import { ART, INK, paint } from './mapart.ts'
 import { kiteIcon, placeIcon, youIcon } from './mapicons.ts'
 import { reveal } from './places/farm.ts'
-import { FOG, state } from './state.ts'
+import { FOG, PINS, state } from './state.ts'
+import { addPin, bigMarks, goTo, letGo, marksLoaded, miniMarks, miniSetup, movePin, type Sel, setupMarks, sidePage, updateMarks, where } from './marks.ts'
+import { leads } from '../core/leads.ts'
+import { settings } from '../core/settings.ts'
 import { Place, places } from './kit.ts'
 import * as A from './arch.ts'
 import './map.css'
@@ -86,32 +90,32 @@ async function walkTo(q: Poi) {
 }
 
 // ------------------------------------------------------------------ the panel
-let view = { k: 1, x: 0, z: 0 }, pick: string | null = null, open: { root: HTMLElement; side: HTMLElement; inner: HTMLElement; sheet: HTMLElement; you: HTMLElement; way: HTMLElement; marks: Map<string, HTMLElement>; fresh: Set<string> } | null = null
+let view = { k: 1, x: 0, z: 0 }, pick: string | null = null, open: { root: HTMLElement; side: HTMLElement; inner: HTMLElement; sheet: HTMLElement; you: HTMLElement; way: HTMLElement; marks: Map<string, HTMLElement>; fresh: Set<string> } | null = null, sel: Sel = {}, laid: HTMLElement[] = []
 const seenOnMap = new Set<string>(), pct = (v: number) => `${((v + HALF) / 512 * 100).toFixed(3)}%`
 function finishArt() { if (art) return; painter ??= paint(); let r = painter.next(); while (!r.done) r = painter.next(); art = r.value }
 let sheetC: HTMLCanvasElement | null = null
-export function openMap(at?: string) {
-  if (open) { ctx.ui.close('map'); return }
-  finishArt(); if (fogRev !== state.rev) soak(); wet = 0; develop(0)
+export function openMap(at?: string, look?: { x: number; z: number }) {
+  if (open && !look) { ctx.ui.close('map'); return }
+  if (open) ctx.ui.close('map'); finishArt(); if (fogRev !== state.rev) soak(); wet = 0; develop(0)
   const p = ctx.player.position, root = el('div', 'map'), sh = el('div', 'map-sheet'), inner = el('div', 'map-in'), side = el('aside', 'map-side'); root.append(sh, side); sh.append(inner); inner.append(sheetC ??= sheet(), shown)
   const rose = el('i', '', ROSE); rose.style.cssText = 'position:absolute;left:2%;bottom:3%;width:11%;opacity:.85'; inner.append(rose)
   const mark = (x: number, z: number, cls: string, html = '') => { const m = el('div', 'mk ' + cls, html); m.style.left = pct(x); m.style.top = pct(z); inner.append(m); return m }
   const marks = new Map<string, HTMLElement>(), fresh = new Set<string>()
-  for (const q of POIS) if (state.places.has(q.id)) { const m = mark(q.x, q.z, 'mk-p'); m.append(btn(`${placeIcon(q.id)}<span>${esc(q.name)}</span>`, () => { ctx.audio.play('ui-click'); pick = pick === q.id ? null : q.id; draw() }, '')); if (!seenOnMap.has(q.id)) { m.classList.add('pop'); seenOnMap.add(q.id) } marks.set(q.id, m) }
+  for (const q of POIS) if (state.places.has(q.id)) { const m = mark(q.x, q.z, 'mk-p'); m.append(btn(`${placeIcon(q.id)}<span>${esc(q.name)}</span>`, () => { ctx.audio.play('ui-click'); pick = pick === q.id ? null : q.id; sel = {}; draw() }, '')); if (!seenOnMap.has(q.id)) { m.classList.add('pop'); seenOnMap.add(q.id) } marks.set(q.id, m) }
   const you = mark(p.x, p.z, 'mk-you', `<i>${youIcon}</i>`), way = mark(0, 0, 'mk-way', `<i>${kiteIcon}</i>`)
   const tools = el('div', 'map-tools'); const z = (f: number) => () => { zoom(f); ctx.audio.play('ui-click') }; for (const [t, l, f] of [['+', 'Closer', z(1.45)], ['−', 'Further', z(1 / 1.45)]] as const) { const b = btn(t, f, ''); b.setAttribute('aria-label', l); tools.append(b) } sh.append(tools)
-  open = { root, side, inner, sheet: sh, you, way, marks, fresh }; pick = at && state.places.has(at) ? at : null
-  const inWorld = ctx.space.id === 'world', h = poi('home'); view = { k: 1, x: inWorld ? p.x : h.x, z: inWorld ? p.z : h.z }; const me = open
+  open = { root, side, inner, sheet: sh, you, way, marks, fresh }; pick = at && state.places.has(at) ? at : null; sel = {}; laid = []
+  const inWorld = ctx.space.id === 'world', h = poi('home'); view = { k: 1, x: inWorld ? p.x : h.x, z: inWorld ? p.z : h.z }; const me = open; if (look) { view = { k: 2.4, x: look.x, z: look.z }; const l = leads.list().find(q => q.spot && Math.hypot(q.spot.x - look.x, q.spot.z - look.z) < 1 && q.id !== 'pin'); if (l) sel = { lead: l.id }; else mark(look.x, look.z, 'mk-here', '<i></i>') }
   if (!inWorld) { you.style.left = pct(h.x); you.style.top = pct(h.z) }
   // drag, wheel, click
   const pts = new Map<number, [number, number]>(); let moved = 0, gap = 0; const px = () => inner.getBoundingClientRect().width / 512
   sh.addEventListener('pointerdown', e => { if ((e.target as Element).closest('button')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; gap = 0; try { sh.setPointerCapture(e.pointerId) } catch { /* synthetic */ } })
   sh.addEventListener('pointermove', e => { const o = pts.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (moved > 5) sh.classList.add('drag'); if (pts.size === 2) { const [a, b] = [...pts.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(g / gap); gap = g } else { view.x -= dx / px(); view.z -= dy / px(); place() } })
-  const up = (e: PointerEvent) => { if (!pts.delete(e.pointerId)) return; sh.classList.remove('drag'); if (moved > 5 || e.type !== 'pointerup') return; const r = inner.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * 512 - HALF, mz = (e.clientY - r.top) / r.height * 512 - HALF; if (devMove.map) devMove.map(mx, mz); else setWay(mx, mz) }
+  const up = (e: PointerEvent) => { if (!pts.delete(e.pointerId)) return; sh.classList.remove('drag'); if (moved > 5 || e.type !== 'pointerup') return; const r = inner.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * 512 - HALF, mz = (e.clientY - r.top) / r.height * 512 - HALF; if (devMove.map) devMove.map(mx, mz); else click(mx, mz) }
   sh.addEventListener('pointerup', up); sh.addEventListener('pointercancel', up)
   sh.addEventListener('wheel', e => { e.preventDefault(); const r = inner.getBoundingClientRect(), wx = (e.clientX - r.left) / r.width * 512 - HALF, wz = (e.clientY - r.top) / r.height * 512 - HALF, k0 = view.k; view.k = clamp(k0 * Math.exp(-e.deltaY * .0016), 1, 5); const f = 1 - k0 / view.k; view.x += (wx - view.x) * f; view.z += (wz - view.z) * f; place() }, { passive: false })
   const ro = new ResizeObserver(() => place()); ro.observe(sh)
-  draw(); ctx.ui.open({ id: 'map', title: 'The valley', element: root, width: 'full', side: 'center', onClose: () => { ro.disconnect(); if (open === me) open = null; F0.set(F1); wet = 1 } }); place()
+  const off = leads.watch(() => { if (open === me && !root.contains(document.activeElement?.matches('input') ? document.activeElement : null)) draw() }); draw(); ctx.ui.open({ id: 'map', title: 'The valley', element: root, width: 'full', side: 'center', onClose: () => { off(); ro.disconnect(); if (open === me) open = null; F0.set(F1); wet = 1 } }); place()
 }
 function zoom(f: number) { view.k = clamp(view.k * f, 1, 5); place() }
 /** k = 1 fits the whole valley in the frame. */
@@ -120,24 +124,29 @@ function place() {
   view.x = hx >= HALF ? 0 : clamp(view.x, -HALF + hx, HALF - hx); view.z = hz >= HALF ? 0 : clamp(view.z, -HALF + hz, HALF - hz)
   open.inner.style.transform = `translate(${(-(view.x + HALF) * s).toFixed(1)}px,${(-(view.z + HALF) * s).toFixed(1)}px) scale(${view.k.toFixed(4)})`; open.inner.style.setProperty('--k', String(1 / view.k * (1 + (view.k - 1) * .16)))
 }
-function setWay(x: number, z: number) {
-  if (state.way && Math.hypot(state.way[0] - x, state.way[1] - z) < 9 / view.k) state.way = null
-  else { if (Math.hypot(x, z) > 232) { const l = 230 / Math.hypot(x, z); x *= l; z *= l } state.way = [x, z] }
-  pick = null; ctx.audio.play(state.way ? 'place' : 'ui-close'); draw()
+/** A click on the paper: puts a pin in, or sets down the one being moved. */
+function click(x: number, z: number) {
+  if (Math.hypot(x, z) > 232) { const l = 230 / Math.hypot(x, z); x *= l; z *= l }
+  if (sel.pin && sel.moving) { movePin(sel.pin, x, z); sel = { pin: sel.pin } } else if (sel.pin || sel.lead || pick) { sel = {}; pick = null; ctx.audio.play('ui-close') } else { const p = addPin(x, z); if (p) sel = { pin: p } }
+  if (sel.pin) pick = null; draw()
 }
 function draw() {
   const o = open; if (!o) return
   for (const [id, m] of o.marks) m.classList.toggle('on', id === pick)
   o.way.style.display = state.way ? '' : 'none'; if (state.way) { o.way.style.left = pct(state.way[0]); o.way.style.top = pct(state.way[1]) }
+  for (const m of laid) m.remove(); laid = bigMarks((x, z, c) => { const m = el('div', 'mk ' + c); m.style.left = pct(x); m.style.top = pct(z); o.inner.append(m); return m }, sel, q => { sel = q; pick = null; draw() })
   o.side.innerHTML = ''; const n = state.places.size, frac = explored()
-  if (pick) { const q = poi(pick), p = ctx.player.position, to = posts.get(q.id)!, d = Math.hypot(to.x - p.x, to.z - p.z), here = ctx.space.id === 'world' && Math.hypot(q.x - p.x, q.z - p.z) < q.r
+  if ((sel.lead || sel.pin) && sidePage(o.side, sel, q => { if (q) sel = q; draw() })) { /* its page is laid out */ } else if (pick) { const q = poi(pick), p = ctx.player.position, to = posts.get(q.id)!, d = Math.hypot(to.x - p.x, to.z - p.z), here = ctx.space.id === 'world' && Math.hypot(q.x - p.x, q.z - p.z) < q.r
     const mins = Math.max(5, Math.round(d / 4.5 * 24 * 60 / ctx.clock.dayLength / 5) * 5)
     o.side.append(el('div', 'plate art', labelArt(q.id)), el('h3', 'h1', esc(q.name)), el('p', '', esc(q.blurb)))
     if (here) o.side.append(el('p', 'soft', 'You are standing in it.')); else { const go = btn('Walk there', () => { void walkTo(q) }, 'btn main'); o.side.append(go, el('p', 'soft map-tip', `Follow the signposts. About ${mins < 60 ? mins + ' minutes' : mins < 90 ? 'an hour' : Math.round(mins / 60) + ' hours'}, at your pace.`)) }
-    o.side.append(btn('Fly a kite over it', () => { state.way = [q.x, q.z]; ctx.audio.play('place'); draw() }))
+    const mine = state.way && state.way[0] === q.x && state.way[1] === q.z; if (!here) o.side.append(btn(mine ? 'Stop following' : 'Follow it, with a kite', () => { if (mine) letGo(); else goTo(q.x, q.z, q.name); ctx.audio.play('place'); draw() }))
   } else {
-    o.side.append(el('p', '', n ? 'Pick a place you have been, and the signposts will see you there.' : 'Mostly paper, so far. It fills in where you walk.'), el('p', 'soft', state.way ? 'Your kite is up. You can see it from most of the valley.' : 'Click anywhere to fly a kite over it. It will be there when you look up.'))
-    if (state.way) o.side.append(btn('Reel it in', () => { state.way = null; ctx.audio.play('ui-close'); draw() }))
+    o.side.append(el('p', '', n ? 'Pick a place you have been, and the signposts will see you there.' : 'Mostly paper, so far. It fills in where you walk.'))
+    if (settings.guide !== 'off') { const L = leads.list().filter(l => l.id !== 'pin' && l.spot && (l.state === 'open' || l.state === 'new')).slice(0, 5); if (L.length) { const box = el('div', 'maplist'); for (const l of L) box.append(btn(`${uiIcon(l.state === 'new' ? 'letter' : 'lead')}<span>${esc(l.title)}</span>`, () => { ctx.audio.play('ui-click'); sel = { lead: l.id }; const w = where(l.spot)!; if (view.k > 1.3) { view.x = w.x; view.z = w.z; place() } draw() }, leads.now === l ? 'now' : l.state)); o.side.append(box) } }
+    o.side.append(el('p', 'soft', state.pins.length ? `Click the paper for another pin. ${PINS - state.pins.length} left in the box.` : 'Click the paper anywhere to put a pin in it.'))
+    if (ctx.space.id === 'world' && state.pins.length < PINS) o.side.append(btn('Pin where I stand', () => { const q = ctx.player.position, p = addPin(q.x, q.z); if (p) sel = { pin: p }; draw() }))
+    if (state.way) o.side.append(btn('Reel the kite in', () => { letGo(); ctx.audio.play('ui-close'); draw() }))
   }
   o.side.append(el('div', 'map-count', `<b class="num">${Math.floor(frac * 100)}%</b><span>of the valley walked</span>`), el('div', 'bar2', `<i style="width:${(frac * 100).toFixed(1)}%"></i>`), el('p', 'soft num', `${n} of ${POIS.length} places found`))
 }
@@ -147,11 +156,11 @@ let mini: HTMLElement, mc: HTMLCanvasElement, mx: CanvasRenderingContext2D, nort
 const MS = 296, VIEW = 44 // metres from middle to edge
 const imgs = new Map<string, HTMLImageElement>()
 function setupMini() {
-  mini = btn('', () => openMap(), 'mini'); mini.setAttribute('aria-label', 'Open the map'); mc = el('canvas'); mc.width = mc.height = MS; mx = mc.getContext('2d')!; north = el('b', '', 'N'); me = el('div', 'me', youIcon); mway = el('i', '', kiteIcon); mini.append(mc, north, me, mway); ctx.ui.root.append(mini); document.documentElement.classList.add('has-mini')
+  mini = btn('', () => openMap(), 'mini'); mini.setAttribute('aria-label', 'Open the map'); mc = el('canvas'); mc.width = mc.height = MS; mx = mc.getContext('2d')!; north = el('b', '', 'N'); me = el('div', 'mm-you', youIcon); mway = el('i', ''); mini.append(mc, north, me, mway); miniSetup(mini); ctx.ui.root.append(mini); document.documentElement.classList.add('has-mini')
   for (const q of POIS) { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(placeIcon(q.id).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ')); imgs.set(q.id, i) }
 }
 function drawMini() {
-  const p = ctx.player.position, a = ctx.cam.yaw, s = MS / 2 / VIEW, c = Math.cos(a), n = Math.sin(a), R = 66
+  const p = ctx.player.position, a = ctx.cam.yaw, s = MS / 2 / VIEW, c = Math.cos(a), n = Math.sin(a), W = mini.clientWidth || 148, R = W / 2 - 8, f = W / MS
   mx.setTransform(1, 0, 0, 1, 0, 0); mx.fillStyle = '#e9efe0'; mx.fillRect(0, 0, MS, MS)
   // up on the little map is the way the camera looks
   if (art) { mx.setTransform(c * s, n * s, -n * s, c * s, MS / 2, MS / 2); mx.drawImage(shown, -HALF - p.x, -HALF - p.z, 512, 512) }
@@ -160,7 +169,8 @@ function drawMini() {
   for (const q of POIS) if (state.places.has(q.id)) { const [x, y] = pos(q.x, q.z); if (Math.hypot(x, y) < MS / 2 - 14) { const i = imgs.get(q.id)!; if (i.complete && i.naturalWidth) mx.drawImage(i, MS / 2 + x - 25, MS / 2 + y - 25, 50, 50) } }
   north.style.transform = `translate(${(n * R).toFixed(1)}px,${(-c * R).toFixed(1)}px)`
   me.style.transform = `rotate(${(Math.PI - ctx.player.yaw + a).toFixed(3)}rad)`
-  if (state.way) { let [x, y] = pos(state.way[0], state.way[1]); const l = Math.hypot(x, y) / 2, k = Math.min(1, R / (l || 1)) / 2; mway.style.display = ''; mway.style.transform = `translate(${(x * k).toFixed(1)}px,${(y * k).toFixed(1)}px)` } else mway.style.display = 'none'
+  if (state.way) { let [x, y] = pos(state.way[0], state.way[1]); const l = Math.hypot(x, y) * f, k = Math.min(1, R / (l || 1)) * f; mway.style.display = ''; mway.style.transform = `translate(${(x * k).toFixed(1)}px,${(y * k).toFixed(1)}px)` } else mway.style.display = 'none'
+  miniMarks((x, z) => { const q = pos(x, z); return [q[0] * f, q[1] * f] }, R)
 }
 
 // ------------------------------------------------------------------ the kite you fly over a spot
@@ -177,19 +187,19 @@ function flyKite() {
   if (kx !== w[0] || kz !== w[1]) { kx = w[0]; kz = w[1] } const g = Math.max(heightAt(kx, kz), 0), t = ctx.time, x = kx + 5 + Math.sin(t * .5) * 1.6, y = g + 26 + Math.sin(t * .83) * 1.2, z = kz + 2 + Math.cos(t * .37) * 1.5
   kite.position.set(x, y, z); const c = ctx.cam.camera.position; kite.rotation.set(-.35, Math.atan2(c.x - x, c.z - z) * .6 + .3, Math.sin(t * .9) * .22, 'YXZ'); const d = c.distanceTo(kite.position); kite.scale.setScalar(clamp(d / 60, 1, 4))
   const a = line.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i <= 16; i++) { const q = i / 16, s = q * (1 - q) * 3.4; a.setXYZ(i, kx + (x - kx) * q + s, g + (y - g) * q - s * 1.4, kz + (z - kz) * q) } a.needsUpdate = true
-  if (ctx.space.id === 'world' && Math.hypot(ctx.player.position.x - kx, ctx.player.position.z - kz) < 5) { state.way = null; ctx.audio.play('ui-close') }
+  if (ctx.space.id === 'world' && Math.hypot(ctx.player.position.x - kx, ctx.player.position.z - kz) < 5) { letGo(); ctx.audio.play('done') }
 }
 
 export function setupMap(c: Ctx) {
   ctx = c; for (let j = 0; j < FOG; j++) for (let i = 0; i < FOG; i++) if (inBounds(i * 4 + 2 - HALF, j * 4 + 2 - HALF)) walkable++
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) N0[j * M + i] = fbm(i * .07 + 3, j * .07 + 8, 3)
-  signposts(); setupMini(); setupKite()
+  setupMarks(c); signposts(); setupMini(); setupKite(); c.events.on('map:show', q => openMap(undefined, q))
   c.ui.addMenu({ id: 'map', label: 'Map', key: 'M', icon: 'map', onClick: () => openMap() })
   reveal.now = r => { const p = c.player.position; uncover(p.x, p.z, r) }
   c.events.on('space', d => document.documentElement.classList.toggle('indoors', d.id !== 'world'))
 }
 /** Everything already known when a save is opened should not pop. */
-export const mapLoaded = () => { for (const p of state.places) seenOnMap.add(p); soak(); F0.set(F1); shownWet = -1 }
+export const mapLoaded = () => { for (const p of state.places) seenOnMap.add(p); soak(); F0.set(F1); shownWet = -1; marksLoaded() }
 let lx = 1e9, lz = 1e9
 export function updateMap(c: Ctx, dt: number) {
   tick++
@@ -200,6 +210,6 @@ export function updateMap(c: Ctx, dt: number) {
   if (open) { if (wet < 1) { wet = Math.min(1, wet + dt / 2.2); develop(smooth(0, 1, wet)) } const y = open.you.firstElementChild as HTMLElement; y.style.transform = `rotate(${(Math.PI - c.player.yaw).toFixed(3)}rad)` }
   else if (art && fogRev !== state.rev && tick % 20 === 0) { soak(); develop(1) } else if (art && shownWet !== 1) develop(1)
   if (!open && out && tick % 2 === 0) drawMini()
-  flyKite()
+  flyKite(); updateMarks(dt)
 }
 function discover(q: Poi) { state.places.add(q.id); uncover(q.x, q.z, q.r + 8); ctx.events.emit('poi:discover', { id: q.id, name: q.name }); ctx.ui.banner(q.name, q.blurb) }

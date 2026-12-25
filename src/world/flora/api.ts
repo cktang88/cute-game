@@ -1,4 +1,5 @@
 /** Public face of the flora stream. Safe to call at any time after import; the forest is computed once and never changes. */
+import { hex } from './geo.ts'
 import { theStand, type Tree } from './place.ts'
 import { SPEC, poise, stretch, type Kind } from './trees.ts'
 export type { Kind, Tree }
@@ -18,9 +19,14 @@ export const shakeTree: Shake = (x, z) => shaker(x, z)
 
 /** Real plants for the other streams, instead of painted cards: they sway, shrink near the lens and have close-up petals. Call during setup.
  *  tint multiplies the colour (lupin is violet; [1.75, 0.95, 0.98] makes it pink, [1.7, 1.6, 1.1] near white). y defaults to the ground. */
-export type GuestKind = 'lupin' | 'foxglove' | 'daisy' | 'poppy' | 'buttercup' | 'cornflower' | 'bluebell' | 'umbel' | 'fern0' | 'fern1' | 'fern2' | 'fern3' | 'strap' | 'broad0' | 'seedA' | 'trail' | 'reeds'
+export type GuestKind = 'lupin' | 'foxglove' | 'daisy' | 'poppy' | 'buttercup' | 'cornflower' | 'bluebell' | 'umbel' | 'fern0' | 'fern1' | 'fern2' | 'fern3' | 'strap' | 'broad0' | 'seedA' | 'trail' | 'reeds' | 'capspot' | 'capplain' | 'capglow'
 export const _guests = new Map<GuestKind, number[]>()
 export function plantGuest(kind: GuestKind, x: number, z: number, scale = 0.8, tint: readonly [number, number, number] = [1, 1, 1], y?: number) { let l = _guests.get(kind); if (!l) _guests.set(kind, l = []); l.push(x, y ?? NaN, z, scale, ...tint) }
+
+/** One mushroom s metres tall that can be picked, in the look and size of explore's toadstool(). World x and z; y defaults to the ground. Call during setup. */
+export function plantMushroom(x: number, z: number, s: number, cap = '#c7402f', o: { spots?: boolean; glow?: string; y?: number } = {}) { const c = hex(cap); plantGuest(o.glow ? 'capglow' : o.spots === false ? 'capplain' : 'capspot', x, z, s, [c[0] * 0.72, c[1] * 0.72, c[2] * 0.72], o.y) }
+/** What the player could pick here, and picking it; see picks.ts. */
+export { pickable, takePlant, type PickKind, type PlantSpot } from './picks.ts'
 
 // ---- clearing: a half-metre mask of ground where nothing small may grow
 const N = 1024

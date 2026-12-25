@@ -4,10 +4,11 @@ import { heightAt, pathDist } from '../layout.ts'
 import { _guests, clearGround, clearVersion, isClear } from './api.ts'
 import { createGrass } from './grass.ts'
 import { shared } from './material.ts'
+import { indexPicks, repick, savePicks, stepPicks } from './picks.ts'
 import { createParticles } from './particles.ts'
 import { theStand } from './place.ts'
-import { makePlants, type PlantId } from './plants.ts'
-import { Bag, Scatter, applyClearing, cullAll, scatterStats, yawOn } from './scatter.ts'
+import { makePlants, type Plant, type PlantId } from './plants.ts'
+import { Bag, Scatter, type ScatterOpt, applyClearing, cullAll, scatterStats, yawOn } from './scatter.ts'
 import { cardGeometry, cards, shoot, type Shape } from './impostor.ts'
 import { layerTexture } from './texture.ts'
 import { shapeOf } from './grove.ts'
@@ -20,7 +21,12 @@ const TINT: Record<Kind, (r: number, q: number) => [number, number, number]> = {
   oak: (r, q) => [0.86 + r * 0.32, 0.93 + q * 0.16, 0.8 + r * 0.2], birch: (r, q) => [0.8 + r * 0.24, 0.92 + q * 0.12, 0.98], pine: (r, q) => [0.85 + r * 0.25, 0.92 + q * 0.18, 0.95 + r * 0.15], beech: (r, q) => [0.85 + r * 0.3, 0.92 + q * 0.18, 0.9],
   willow: (r, q) => [0.98 + r * 0.16, 1 + q * 0.1, 0.92], cherry: (r, q) => [1 + r * 0.05, 0.9 + q * 0.13, 0.96 + q * 0.08], maple: (r, q) => [0.84 + r * 0.2, 0.95 + q * q * 0.5, 0.85 + r * 0.25], elder: (r, q) => [0.85 + r * 0.2, 0.98 + q * 0.12, 0.92 + r * 0.12],
 }
-let host = (_k: PlantId, _b: Bag) => {}, refresh = () => {}, settled = false, seen = 0
+/** One scatter per plant, or one per piece of a patch that is picked piece by piece. */
+function sow(name: string, p: Plant, low: boolean, scene: THREE.Scene, bag: Bag, opt: ScatterOpt, far: number) {
+  const fit = (l: Plant['lods']) => low && l.length > 1 ? l.slice(p.hero ? 2 : 1).map((q, i) => i ? q : { ...q, near: 0 }) : l
+  if (p.parts) p.parts.forEach((q, i) => new Scatter(`${name}:${i}`, scene, fit(q.lods), bag, { ...opt, mid: q.mid, count: q.count }, far)); else new Scatter(name, scene, fit(p.lods), bag, { ...opt, mid: p.mid }, far)
+}
+let host = (_k: PlantId, _b: Bag) => {}, refresh = () => {}, settled = false, indexed = false, seen = 0
 const mine = new Set<Collider>()
 function footprint(c: Extract<Collider, { kind: 'box' }>) { const a = c.yaw ?? 0, cs = Math.cos(a), sn = Math.sin(a); if (c.hx > 30 || c.hz > 30) return
   for (let u = -c.hx; u <= c.hx + 0.01; u += Math.min(0.5, c.hx)) for (let v = -c.hz; v <= c.hz + 0.01; v += Math.min(0.5, c.hz)) clearGround(c.x + u * cs + v * sn, c.z - u * sn + v * cs, 0.36, true) }
@@ -44,7 +50,7 @@ export const floraSystems: System[] = [{
         new Scatter(k + v + 'shade', scene, [], b, { radius: big * 0.56, cell: 12, shadow: { geo: g.shadow, far: !fine ? 42 : k === 'elder' ? 70 : 95 } }) } }
     // Cherries flower for real within arm's reach.
     bearers.push((e, r, found) => { for (const q of cherries) if (Math.hypot(q.x - e.x, q.z - e.z) < r) found({ ...q, geo: leaves.get('cherry' + q.v)! }) }); createBlossoms(scene, ctx.quality)
-    shared.uLayers.value = await tex
+    savePicks(ctx); shared.uLayers.value = await tex
     const t0 = performance.now(), atlas = shoot(ctx.renderer, shapes, ctx.quality === 'high' ? 224 : 128); ;(window as any).__bake = performance.now() - t0
     new Scatter('treesfar', scene, [{ geo: cardGeometry(), near: mid, far: 620 }], away, { radius: SPEC.elder.h * 0.56, cell: 12, mat: cards(atlas) }, far)
     for (const t of st.stumps) ctx.spaces.world.colliders.add({ kind: 'circle', x: t.x, z: t.z, r: 0.45, y1: heightAt(t.x, t.z) + 0.7 })
@@ -56,9 +62,9 @@ export const floraSystems: System[] = [{
   name: 'flora:understorey',
   async setup(ctx) {
     const scene = ctx.spaces.world.scene, plants = makePlants(), q = ctx.quality, far = q === 'high' ? 1 : q === 'medium' ? 0.8 : 0.6; await step()
-    host = (k, bag) => { const p = plants[k]; new Scatter(k + ':guest', scene, q === 'low' && p.lods.length > 1 ? p.lods.slice(p.hero ? 2 : 1).map((l, i) => i ? l : { ...l, near: 0 }) : p.lods, bag, { radius: p.radius, bend: p.bend, cell: 14 }, far) }
+    host = (k, bag) => { const p = plants[k]; sow(k + ':guest', p, q === 'low', scene, bag, { radius: p.radius, bend: p.bend, cell: 14 }, far) }
     for (const [k, bag] of plantBags(q === 'high' ? 1 : q === 'medium' ? 0.75 : 0.42)) { const p = plants[k as PlantId]
-      new Scatter(k, scene, q === 'low' && p.lods.length > 1 ? p.lods.slice(p.hero ? 2 : 1).map((l, i) => i ? l : { ...l, near: 0 }) : p.lods, bag, { radius: p.radius, bend: p.bend, cell: 14, soft: !/^(rock|stone|log|stump|lily)/.test(k), shadow: q === 'low' ? undefined : p.shadow }, far)
+      sow(k, p, q === 'low', scene, bag, { radius: p.radius, bend: p.bend, cell: 14, soft: !/^(rock|stone|log|stump|lily)/.test(k), shadow: q === 'low' ? undefined : p.shadow }, far)
       if (k.startsWith('rock') || k === 'stone') for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3]; if (s > 0.45 && pathDist(bag.a[i], bag.a[i + 2]) > 2.3 + s) ctx.spaces.world.colliders.add({ kind: 'circle', x: bag.a[i], z: bag.a[i + 2], r: s * 0.85, y1: bag.a[i + 1] + s * 0.75 }) }
       if (k.startsWith('log')) for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3], yaw = bag.a[i + 4], hx = (k === 'log1' ? 3.4 : 2.7) * s; if (pathDist(bag.a[i], bag.a[i + 2]) > 2.4 + hx) ctx.spaces.world.colliders.add({ kind: 'box', x: bag.a[i], z: bag.a[i + 2], hx, hz: 0.45 * s, yaw, y1: bag.a[i + 1] + 0.8 * s }) } }
   },
@@ -66,7 +72,8 @@ export const floraSystems: System[] = [{
   name: 'flora:grass', setup(ctx) { refresh = createGrass(ctx, ctx.spaces.world.scene); for (const c of ctx.spaces.world.colliders) mine.add(c) },
   update(ctx) {
     // Whatever the other streams built by now has walls: keep plants out of them.
-    if (!settled) { settled = true; for (const [k, l] of _guests) { const b = new Bag(); for (let i = 0; i < l.length; i += 7) b.add(l[i], Number.isNaN(l[i + 1]) ? heightAt(l[i], l[i + 2]) - 0.02 : l[i + 1], l[i + 2], l[i + 3], (l[i] * 7.3 + l[i + 2] * 3.1) % 6.283, [l[i + 4], l[i + 5], l[i + 6]], 0.06, Math.abs(l[i] * 1.7 + l[i + 2]) % 1); host(k, b) } _guests.clear(); for (const c of ctx.spaces.world.colliders) if (!mine.has(c)) { if (c.kind === 'circle') { if (c.r > 0.3 && c.r < 14) clearGround(c.x, c.z, c.r + 0.1) } else footprint(c) } }
-    if (seen !== clearVersion()) { seen = clearVersion(); applyClearing(isClear); refresh() }
+    if (!settled) { settled = true; for (const [k, l] of _guests) { const b = new Bag(); for (let i = 0; i < l.length; i += 7) b.add(l[i], Number.isNaN(l[i + 1]) ? heightAt(l[i], l[i + 2]) - 0.02 : l[i + 1], l[i + 2], l[i + 3], (l[i] * 7.3 + l[i + 2] * 3.1) % 6.283, [l[i + 4], l[i + 5], l[i + 6]], 0.06, Math.abs(l[i] * 1.7 + l[i + 2]) % 1 + (k.startsWith('cap') ? 4 : 0)); host(k, b) } _guests.clear(); for (const c of ctx.spaces.world.colliders) if (!mine.has(c)) { if (c.kind === 'circle') { if (c.r > 0.3 && c.r < 14) clearGround(c.x, c.z, c.r + 0.1) } else footprint(c) } }
+    if (seen !== clearVersion()) { seen = clearVersion(); applyClearing(isClear); refresh(); repick() }
+    if (!indexed) { indexed = true; indexPicks() } stepPicks(ctx)
   },
 }, { name: 'flora:particles', setup(ctx) { createParticles(ctx, ctx.spaces.world.scene) } }]

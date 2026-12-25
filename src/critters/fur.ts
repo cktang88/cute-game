@@ -44,7 +44,7 @@ export function setFurColors(u: FurUniforms, l: CritterLook) {
   u.uBase.value.set(l.base); u.uBelly.value.set(l.belly); u.uAccent.value.set(l.accent)
   u.uDark.value.set(l.base).multiplyScalar(0.05).lerp(new THREE.Color('#120b0a'), 0.65)
   for (const c of [u.uBase.value, u.uBelly.value, u.uAccent.value]) { const m = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b, k = c === u.uBelly.value ? 0.1 : 0.05; if (m < k) { const f = (k - m) * 0.9; c.r += f * 1.12; c.g += f * 0.97; c.b += f * 0.95 } } // even black fur is a warm charcoal: the face and the arms have to show
-  if (l.species === 'cat') { const c = u.uBelly.value, m = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b; if (m < 0.16) { c.lerp(new THREE.Color('#d8c6c0'), 0.66); u.uBase.value.lerp(new THREE.Color('#8a7f86'), 0.14) } } // a black cat wears a pale muzzle, bib and mittens, or its face is only two eyes
+  if (l.species === 'cat') { const c = u.uBelly.value, m = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b; if (m < 0.16) { c.lerp(new THREE.Color('#d8c6c0'), 0.66); u.uBase.value.setRGB(0.026, 0.025, 0.034) } } // a black cat wears a pale muzzle, bib and mittens, or its face is only two eyes
   u.uFluff.value = 0.5 + l.fluff * 0.85
 }
 
@@ -101,7 +101,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           { float v = aStrip.y, wet = uWet; vH = v; vLk = vec3(aStrip, aRnd.x);
             vec3 N = objectNormal, C = aFur.xyz - N * dot(aFur.xyz, N);  float cl = length(C); C = cl > .05 ? C / cl : normalize(cross(N, vec3(.3, .2, 1.)));
             vec3 S = normalize(cross(N, C)); C = normalize(C + S * (aRnd.y - .5) * .7); S = normalize(cross(N, C));
-            float L = len * (1.3 + 1.35 * aRnd.z * aRnd.z), lift = mix(.62 + .3 * aRnd.w, .3, wet);
+            float L = len * (1.3 + 1.35 * aRnd.z * aRnd.z) * mix(.72, 1., smoothstep(-.1, -.2, position.z)) * step(aMask.a, .3) /* the head keeps a clean soft outline; the tail keeps its tufts */, lift = mix(.62 + .3 * aRnd.w, .3, wet);
             // rises out of the coat, then lies over with the hair, the pull of the ground, the body's movement and the wind
             vec3 wind = vec3(sin(uTime * 1.7 + position.y * 5. + aRnd.x * 2.), 0., cos(uTime * 1.3 + position.x * 6.)) * .045;
             transformed += N * (len * .3 + L * lift * v * (1. - .42 * v)) + C * L * v * .72 + (uLag * 1.35 + wind - vec3(0., .24 + .3 * wet, 0.)) * L * v * v;
@@ -138,8 +138,8 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
         #endif
         #ifdef SHELLS
           if (vLen < .0016) discard;
-          float graze = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); // seen edge on, the gaps between layers open into crumbs, so the coat closes up there
-          if (mix(st.r, .25 + .6 * lockL, far * .6) < mix(.1, .66, pow(hh, 1.35)) * mix(1., .3, smoothstep(.45, .85, graze)) || hh > 1. - .22 * far) discard;
+          vec3 vd = normalize(vViewPosition); float graze = smoothstep(.45, .75, 1. - min(abs(dot(normalize(vNormal), vd)), abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), vd)))); /* the layers lean, so their own surface has a say as well */ // seen edge on, the gaps between layers open into crumbs, so the coat closes up there
+          if (mix(st.r, .25 + .6 * lockL, far * .6) < mix(.1, .66, pow(hh, 1.35)) * (1. - graze) || mix(hh / (1. - .22 * far), vH / (.62 + .3 * tuft), graze) > 1.) discard;
         #endif
         vec3 fc = coat(vP, (clump * .035 + (st.g - .5) * .012) * (1. - uSkin), st.g);
         float lum = dot(fc, vec3(.3, .6, .1));
@@ -161,7 +161,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           float R = uEyeP.w; vec2 q = vec2(abs(vP.x) - uEyeP.x * 1.02, vP.y - uEyeP.y - R * (1.36 + .7 * (uBrow.x + uBrowP.x * sign(vP.x)))); q.y += uBrow.y * q.x + q.x * q.x * 2.6 / R * .3;
           float s = smoothstep(1.3, .5, length(q / vec2(R * .62, R * .3 * uBrowP.y)) + (st.g - .5) * .2 + (st.b - .5) * .15) * min(1., uBrow.z * 1.45);
           fc = mix(fc, uBrow.w > .5 ? vec3(.8, .72, .6) : dot(fc, vec3(.3, .6, .1)) < .09 ? fc * 2.6 + .06 : fc * mix(vec3(.36, .33, .33), vec3(.42, .27, .19), smoothstep(.12, .45, 1. - fc.b / max(fc.r, .01))), s * .88); }
-        if (vMask.a > .5 && vP.z > 0.) { vec2 bq = (vec2(abs(vP.x), vP.y) - uCheek.xy - vec2(uEyeP.w * .62, -uEyeP.w * .02)) / vec2(uEyeP.w * .95, uEyeP.w * .62); float bl = uBlush * (1. + .5 * uSkin) * smoothstep(.02, .16, dot(fc, vec3(.3, .6, .1))) * smoothstep(1.25, .1, length(bq)); fc = mix(fc, vec3(dot(fc, vec3(.3, .6, .1))) * vec3(1.55, .72, .66) + vec3(.1, .012, .02) + uSkin * vec3(.34, .07, .1), bl * (1. - .25 * uSkin)); }
+        if (vMask.a > .5 && vP.z > 0.) { vec2 bq = (vec2(abs(vP.x), vP.y) - uCheek.xy - vec2(uEyeP.w * .62, -uEyeP.w * .02)) / vec2(uEyeP.w * .95, uEyeP.w * .62) / (1. - .22 * uSkin); float bl = uBlush * (1. + .5 * uSkin) * smoothstep(.02, .16, dot(fc, vec3(.3, .6, .1))) * mix(smoothstep(1.25, .1, length(bq)), smoothstep(1.15, .3, length(bq)), uSkin); fc = mix(fc, vec3(dot(fc, vec3(.3, .6, .1))) * mix(vec3(1.55, .72, .66), vec3(.9, .4, .42), uSkin) + vec3(.1, .012, .02) + uSkin * vec3(.4, .1, .14), min(.82, bl * (1. + .6 * uSkin))); }
         diffuseColor.rgb = fc;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), uSkin > .5 ? .56 : .3, max(uSkin * .85, uWet * .8));')
       .replace('#include <normal_fragment_maps>', /* glsl */`
@@ -195,6 +195,6 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur52-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur56-' + shells + locks
   return m
 }

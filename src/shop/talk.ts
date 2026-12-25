@@ -3,7 +3,7 @@ import type { Collider, CritterRig, Ctx, DialogueLine } from '../core/types.ts'
 import { lazyIcon } from '../ui/journal.ts'
 import { uiIcon } from '../ui/icons.ts'
 import { registerPerson } from '../ui/registry.ts'
-import { bodies, body, face, release, type Body } from './folk.ts'
+import { bodies, body, face, freed, release, type Body } from './folk.ts'
 import { applies, fill, IDLE, weight, type Idle } from './people/idle.ts'
 import type { Say, Step, Talk } from './people/types.ts'
 import { DETAIL_INFO, FORM_INFO, decode, encode, type Detail, type Form } from './jewelry/spec.ts'
@@ -107,7 +107,7 @@ export function reward(ctx: Ctx, b: Body | null, g?: Step['gives']) {
 /** Something new to say that is not a scene: said first, and the usual replies follow it. */
 export const news: ((ctx: Ctx, b: Body) => (() => Promise<Last>) | null)[] = []
 export async function converse(ctx: Ctx, b: Body) {
-  if (on || !b.rig) return; const p = person(b.v.id), un = ctx.input.lock('talk'), wasShop = b.busy === 'shop'; hush(b.v.id); b.busy = 'talk'; on = { b, until: 0 }
+  if (on || !b.rig) return; freed.delete(b); let given = false; const p = person(b.v.id), un = ctx.input.lock('talk'), wasShop = b.busy === 'shop'; hush(b.v.id); b.busy = 'talk'; on = { b, until: 0 }
   // step back to a comfortable distance and face one another
   const pl = ctx.player, dx = pl.position.x - b.pos.x, dz = pl.position.z - b.pos.z, d = Math.hypot(dx, dz) || 1, gap = 0.95 + 0.3 * b.rig.height; if (d < gap - 0.1) pl.teleport(b.pos.x + dx / d * gap, b.pos.z + dz / d * gap, pl.yaw)
   pl.yaw = Math.atan2(b.pos.x - pl.position.x, b.pos.z - pl.position.z); frame(ctx, b)
@@ -122,18 +122,35 @@ export async function converse(ctx: Ctx, b: Body) {
     ctx.events.emit('talk', { who: b.v.name })
     for (let loop = 0; last; loop++) {
       const opts: [string, () => Promise<Last | null>][] = [], sv = services[b.v.id], more = first ? null : choose(ctx, b)
-      if (sv) opts.push([sv.label, async () => { after = () => sv.run(ctx); return null }])
+      if (sv) opts.push([sv.label, async () => { sv.run(ctx); beside(ctx, b); await shut(ctx); return null }])
       if (more) opts.push(['And how is everything else?', async () => run(ctx, b, more)])
       const od = first ? null : order(ctx, b), fit = od ? held(ctx, od) : []
-      if (od && fit.length) opts.push([od.label, async () => { if (fit.length > 1) after = () => giftPanel(ctx, b, fit); else if (ctx.inventory.remove(fit[0])) await od.take(fit[0]); return null }])
-      if (p.f >= 4 && gifts(ctx).length) opts.push(['I have something for you.', async () => { after = () => giftPanel(ctx, b); return null }])
-      const end = !opts.length || loop > 3; opts.push([['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null])
+      if (od && fit.length) opts.push([od.label, async () => { const id = fit.length > 1 ? await present(ctx, b, fit) : fit[0]; if (!id || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; ctx.audio.play('place'); return (await od.take(id)) ?? null }])
+      if (!given && p.f >= 4 && gifts(ctx).length) opts.push(['I have something for you.', async () => { const id = await present(ctx, b, gifts(ctx).map(i => i.id)); if (!id || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; if (od?.fits(id)) return (await od.take(id)) ?? null; given = true; return give(ctx, b, id) }])
+      const end = !opts.length; opts.push([['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null])
       const { line, n, gives }: Last = last, i = await speak(ctx, b, [line], end ? undefined : opts.map(o => o[0]), n); reward(ctx, b, gives); last = end ? null : await opts[i][1]()
     }
-  } finally { p.lastTalk = now(ctx); b.rig?.talk(false); b.rig?.mood('neutral'); on = null; settle(ctx); un(); if (wasShop) b.busy = 'shop'; else { b.busy = null; const s = b.stop; if (!b.path.length && !(s && b.there)) release(ctx, b) } }
-  const f = after; after = null; f?.()
+  } finally { p.lastTalk = now(ctx); b.rig?.talk(false); b.rig?.mood('neutral'); on = null; settle(ctx); un(); const go = freed.delete(b)
+    if (wasShop && !go) b.busy = 'shop'; else { b.busy = null; const s = b.stop; if (go || !b.path.length && !(s && b.there)) release(ctx, b); b.wait = 2.2 } }
 }
-let after: (() => void) | null = null
+/** Until nothing is open. By the clock on the wall, since a panel may be swapped for another on the way. */
+const shut = (ctx: Ctx) => new Promise<void>(r => { const f = () => ctx.ui.openPanel ? void setTimeout(f, 50) : r(); f() })
+/** The same face, moved over to make room for what is open next to it. */
+function beside(ctx: Ctx, b: Body) {
+  if (!on || !ctx.ui.openPanel) return; close(ctx, b); const vx = eye.x - skull.x, vz = eye.z - skull.z, D = Math.hypot(vx, vz) || 1, t = Math.tan(fv * Math.PI / 360), asp = ctx.cam.camera.aspect, k = asp > 1 ? 0.42 * t * asp : 0
+  to.set(skull.x + vz * k, skull.y - (asp > 1 ? 0.1 : 0.7) * t * D, skull.z - vx * k); ctx.cam.focus({ position: eye, target: to, fov: fv })
+}
+/** Changed your mind. */
+const KEPT: Record<string, Say> = {
+  tilly: 'I will put my paw down.', osric: 'Quite all right. One was only being hopeful, in passing.', bettony: 'Changed your mind, pet? You keep it, then.', nettle: 'Nothing, then. I\'ll put that down as nothing.',
+  fennimore: 'Ah. Show it and put it away again, my dear. I do that myself.', dorrit: 'No? Right. That was nine seconds, I can make that up.', marlow: 'Hm. Hold on to it, then.', barnaby: 'Oh. Um. I forget things as well.',
+  isolde: 'Then keep it. And stand up straight.', sable: 'The matter is adjourned.', wick: 'No, that\'s, I wasn\'t holding it out for anything. I was checking for rain.' }
+/** They hold out a paw and wait while you look in the bag. */
+async function present(ctx: Ctx, b: Body, ids: string[]) {
+  let got: string | null = null; const e = h('div', 'col'), l = [...ids].sort((a, c) => +c.startsWith('jw_') - +a.startsWith('jw_'))
+  e.append(h('p', 'soft', b.v.note), pickGrid(ctx, l, id => { got ??= id; ctx.ui.close('gift') })); b.rig?.talk(false); if (!b.seated) void b.rig?.act('place'); ctx.ui.open({ id: 'gift', title: `For ${b.v.name}`, element: e, width: 'narrow', side: 'right' })
+  beside(ctx, b); await shut(ctx); if (on) close(ctx, b); return got
+}
 /** No news. A sale or a place gets remarked on by two people, then the village has had enough of it: something about the hour, what you have on, what you sold or where you have been, and not one they have used lately. */
 function small(ctx: Ctx, b: Body): Say {
   const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), own = w.you ? b.v.named?.(w) ?? [] : [], used = p.idle ??= []
@@ -145,7 +162,7 @@ function small(ctx: Ctx, b: Body): Say {
 /** News first, then a mix that changes by the hour. */
 const rank = (i: Idle, ctx: Ctx) => { const x = Math.sin(i[1].length * 12.9 + i[1].charCodeAt(3) * 7.7 + Math.floor(now(ctx) * 24) * 3.1) * 4375.85; return weight(i[0]) + (x - Math.floor(x)) * 1.6 }
 /** Something a villager has on order: taken in place of an ordinary present. */
-export interface Order { label: string; fits(id: string): boolean; take(id: string): Promise<void> }
+export interface Order { label: string; fits(id: string): boolean; /** What they say last comes back, if the talk may go on after it. */ take(id: string): Promise<Last | void> }
 export const orders: ((ctx: Ctx, b: Body) => Order | null)[] = []
 const order = (ctx: Ctx, b: Body) => orders.map(f => f(ctx, b)).find(Boolean) ?? null, held = (ctx: Ctx, o: Order) => ctx.inventory.all().map(i => i.id).filter(o.fits)
 const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furniture', 'decor', 'keepsake', 'seed'].includes(ctx.items.get(i.id).category))
@@ -153,19 +170,12 @@ const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furni
 export function pickGrid(ctx: Ctx, ids: string[], pick: (id: string) => void) {
   const g = h('div', 'grid'); for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'); c.dataset.cat = d.category; if (d.rarity) c.dataset.r = String(d.rarity); lazyIcon(im, id); im.alt = d.name; c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); const n = ctx.inventory.count(id); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => pick(id); g.append(c) } return g
 }
-export function giftPanel(ctx: Ctx, b: Body, only?: string[]) {
-  const e = h('div', 'col'), ids = (only ?? gifts(ctx).map(i => i.id)).sort((a, c) => +c.startsWith('jw_') - +a.startsWith('jw_'))
-  e.append(h('p', 'soft', b.v.note), pickGrid(ctx, ids, id => { ctx.ui.close('gift'); void give(ctx, b, id) })); ctx.ui.open({ id: 'gift', title: `For ${b.v.name}`, element: e, width: 'narrow', side: 'right' })
-}
-async function give(ctx: Ctx, b: Body, id: string) {
-  if (!b.rig || !ctx.inventory.remove(id)) return; const p = person(b.v.id), un = ctx.input.lock('talk'), sc = score(b.v, id), jw = !!decode(id), today = p.flags.includes('gift' + ctx.clock.day), was = b.busy; b.busy = 'talk'; on = { b, until: 0 }; frame(ctx, b)
-  try {
-    ctx.audio.play('place'); const od = order(ctx, b); if (od?.fits(id)) { await od.take(id); return }
-    if (jw) { p.gifts.push(id); if (sc > 0.25 || !p.wearing) wearIt(b, id) } else p.gifts.push(base(id)); if (p.gifts.length > 24) p.gifts.shift()
-    p.flags = p.flags.filter(f => !/^gift\d/.test(f)); p.flags.push('gift' + ctx.clock.day)
-    if (!jw && sc < 0.4) await speak(ctx, b, b.v.gift.goods); else { void b.rig.act('cheer'); await speak(ctx, b, !jw ? b.v.gift.goods : sc > 0.35 ? b.v.gift.love : b.v.gift.fine) }
-    if (!today) warm(b.v.id, jw ? 4 + Math.max(0, sc) * 6 : sc > 0.4 ? 4 : 2); else warm(b.v.id, 0.5)
-  } finally { on = null; b.rig.talk(false); b.rig.mood('neutral'); settle(ctx); un(); b.busy = was === 'talk' ? null : was }
+/** Their face when they have it. The last of what they say is handed back, so that the talk goes on. */
+async function give(ctx: Ctx, b: Body, id: string): Promise<Last> {
+  const p = person(b.v.id), sc = score(b.v, id), jw = !!decode(id), today = p.flags.includes('gift' + ctx.clock.day); ctx.audio.play('place')
+  if (jw) { p.gifts.push(id); if (sc > 0.25 || !p.wearing) wearIt(b, id) } else p.gifts.push(base(id)); if (p.gifts.length > 24) p.gifts.shift()
+  p.flags = p.flags.filter(f => !/^gift\d/.test(f)); p.flags.push('gift' + ctx.clock.day); warm(b.v.id, today ? 0.5 : jw ? 4 + Math.max(0, sc) * 6 : sc > 0.4 ? 4 : 2)
+  if (jw || sc >= 0.4) void b.rig?.act('cheer'); const l = !jw ? b.v.gift.goods : sc > 0.35 ? b.v.gift.love : b.v.gift.fine, n = l.length - 1; await speak(ctx, b, l.slice(0, n)); return { line: l[n], n }
 }
 export function wearIt(b: Body, id: string) { person(b.v.id).wearing = id; b.rig?.setLook({ ...b.v.look, necklace: id }) }
 export function talkTick(ctx: Ctx, dt: number) { sway(ctx, dt); if (!on) return; const { b } = on, p = ctx.player.position;if (ctx.time > on.until) b.rig?.talk(false); const turn = on.near ? 0.4 : 0; if (!b.seated) face(b, p.x + (eye.x - p.x) * turn, p.z + (eye.z - p.z) * turn, dt); const T = ctx.time - (on.t0 ?? 0), away = on.shy ? T > 0.25 && T < 2.4 : (on.line ?? 0) % 3 === 1 && T > 0.5 && T < 1.5, s = (on.line ?? 0) % 2 ? 1 : -1; b.rig?.lookAt(away ? mine.set(p.x + (p.z - b.pos.z) * 0.9 * s, p.y + (on.shy ? 0.25 : 1.15), p.z - (p.x - b.pos.x) * 0.9 * s) : on.near ? mine.set(p.x, eye.y, p.z).lerp(eye, 0.6) : mine.set(p.x, p.y + 0.8, p.z).lerp(eye, 0.3)) }

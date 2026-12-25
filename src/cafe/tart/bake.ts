@@ -20,7 +20,9 @@ export const tart = (fruit: string) => (c: Counter): Step<Tart> => {
   const lay = (x: number, z: number, a: number) => { if (b.pieces.length >= FULL * 3) return; b.pieces.push(x, z, a); b.fall = 0; ctx.audio.play('ui-click', { pitch: 0.7 + Math.random() * 0.2, volume: 0.35 }) }
   const tools = () => c.tools(...(phase === 'lay' ? [['Take one off', () => { b.pieces.splice(-3); b.fall = 1 }] as [string, () => void]] : []), ['Make it for me', self]), self = () => { auto = true; c.words(''); c.buttons(); c.tools(['By hand', () => { auto = false; shown = -1; tools() }]) }; tools()
   tartTest = { get phase() { return phase }, get pressed() { return b.pressed }, get pieces() { return b.pieces } }
-  return { on: 'tart', done, tick(dt, w, hh) {
+  const fire = ctx.audio.held('oven')
+  return { on: 'tart', done, end() { fire.stop() }, tick(dt, w, hh) {
+    fire.set(phase === 'bake' && b.hot ? 0.8 : 0, 0.4)
     clock += dt; const held = hand.down || hand.key; if (!held) was = false; let press = held && !was; b.aim(hand.x, hand.y, to); if (auto && phase === 'press') { press = true; const a = clock * 4; to.set(Math.cos(a) * 1.02, Math.sin(a) * 1.02) } if (!auto && hand.key && !hand.down && phase === 'press') to.set(Math.cos(clock * 2.5) * 1.02, Math.sin(clock * 2.5) * 1.02)
     const r = to.length(); if (r > 1.35) to.multiplyScalar(1.35 / r); old.copy(b.at); b.at.lerp(to, 1 - Math.exp(-dt * 22)); b.lean += ((press ? 1 : 0) - b.lean) * (1 - Math.exp(-dt * 16)); const v = b.at.distanceTo(old) / Math.max(1e-4, dt)
     if (phase === 'press') {

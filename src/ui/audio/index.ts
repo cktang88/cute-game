@@ -69,7 +69,7 @@ export function makeAudio(ctx: Ctx): AudioExtra {
     },
   }
   // Somebody found: the whole theme, slowly, for the walk home. Otherwise the end of it when something is mended, a breath after the thing itself has been heard; the Long Evening has its own music
-  ctx.events.on('valley:mend', ({ id, on }: { id: string; on: boolean }) => { if (on && id !== 'evening') setTimeout(() => { if (!e || ac?.state !== 'running') return; if (id === 'lost') { held = null; mus.force('theme-trio') } else mus.mended() }, 1600) })
+  ctx.events.on('valley:mend', ({ id, on }: { id: string; on: boolean }) => { if (on && id === 'bell') tolled = 3; if (on && id !== 'evening') setTimeout(() => { if (!e || ac?.state !== 'running') return; if (id === 'lost') { held = null; mus.force('theme-trio') } else mus.mended() }, 1600) })
   // guidance (docs/refs/guidance.md): a letter has come, a step is done. Heard here for every lead, so nobody else needs to play them
   const far = new Map<string, number>(); let post = -1, letterT = 0
   leads.watch(() => {
