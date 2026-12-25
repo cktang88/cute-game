@@ -1,7 +1,7 @@
 /** Small written tunes for felt piano, plucked strings and a breath of strings, performed a little differently each time, with long silences between. */
 import { Engine, mtof, pick, rnd } from './engine.ts'
 interface Tune { bpm: number; beats: number; lead: 'piano' | 'pluck'; comp: 'roll' | 'waltz' | 'arp' | 'held'; swing?: number; A: [string, string]; B: [string, string] }
-export type Theme = 'morning' | 'day' | 'golden' | 'night' | 'home' | 'village' | 'woods'
+export type Theme = 'morning' | 'day' | 'golden' | 'night' | 'home' | 'village' | 'woods' | 'evening'
 const TUNES: Record<Theme, Tune> = {
   morning: { bpm: 88, beats: 3, lead: 'piano', comp: 'roll',
     A: ['D D/F# G Gmaj7 Bm Em7 Asus A7 D F#m G Em7 Bm G Asus D', 'a4/1 d5/1 e5/1|f#5/2 d5/1|b4/1 d5/1 g5/1|f#5/3|d5/1 f#5/1 b5/1|g5/2 e5/1|d5/1.5 e5/.5 d5/1|c#5/2 a4/1|a4/1 d5/1 e5/1|f#5/1 a5/2|b5/1 a5/1 g5/1|g5/1 f#5/1 e5/1|d5/2 f#5/1|b4/1 e5/1 d5/1|e5/1.5 d5/.5 c#5/1|d5/3'],
@@ -21,6 +21,10 @@ const TUNES: Record<Theme, Tune> = {
   village: { bpm: 100, beats: 4, lead: 'pluck', comp: 'waltz', swing: 0.12,
     A: ['C Am7 Dm7 G7 Em7 A7 Dm7 G7', 'e5/.5 g5/.5 c5/1 e5/1 d5/1|c5/.5 e5/.5 a4/1 c5/2|f5/.5 a5/.5 d5/1 f5/1 e5/1|d5/3 r/1|g5/1 b5/1 e5/1 g5/1|e5/1 c#5/1 a4/2|a5/1 f5/.5 e5/.5 d5/1 c5/1|b4/2 g4/1 r/1'],
     B: ['F Fm6 C/E A7 D7 G7 C C', 'a5/2 f5/1 c5/1|g#5/2 f5/1 c5/1|g5/3 e5/1|a5/1 g5/1 e5/1 c#5/1|d5/1 f#5/1 a5/1 c6/1|b5/1 a5/1 g5/1 f5/1|e5/1 g5/1 c5/2|r/4'] },
+  // the Long Evening: slow enough for people who say they do not dance
+  evening: { bpm: 92, beats: 3, lead: 'piano', comp: 'waltz', swing: 0.06,
+    A: ['G D/F# Em Bm C G/B Am7 D7 G B7 Em G7 C Cm6 D7 G', 'b4/2 d5/1|a4/3|g4/1 b4/1 e5/1|d5/2 b4/1|c5/1 e5/1 g5/1|d5/2 b4/1|a4/1 b4/1 c5/1|d5/3|b4/2 d5/1|d#5/2 f#5/1|g5/2 e5/1|f5/2 d5/1|e5/1 g5/1 e5/1|eb5/2 c5/1|a4/1 b4/.5 c5/.5 f#4/1|g4/3'],
+    B: ['Em Am7 D7 Gmaj7 Cmaj7 Am7 B7 D7', 'g5/2 f#5/1|e5/2 c5/1|f#5/2 e5/1|d5/3|e5/1 g5/1 b5/1|a5/2 e5/1|d#5/2 f#5/1|d5/3'] },
   woods: { bpm: 66, beats: 4, lead: 'pluck', comp: 'roll',
     A: ['Em9 D/F# G Cmaj7 Am7 Em/G C D', 'e5/3 g5/1|f#5/2 d5/2|b4/1 d5/1 g5/2|e5/4|c5/1 e5/1 a5/2|g5/2 b4/2|c5/1 d5/1 e5/1 g5/1|f#5/4'],
     B: ['C G/B Am7 Em C G/B Am7 B7', 'g5/2 e5/2|d5/4|c5/1 b4/1 a4/2|b4/4|g5/2 c6/2|b5/3 g5/1|a5/1 g5/1 e5/2|f#5/2 d#5/2'] },

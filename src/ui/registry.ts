@@ -1,7 +1,7 @@
 /** Open points for other streams. Import and call from your setup().
  *   registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', when: d => d.category === 'jewelry', run: (id, ctx) => ... })
  *   registerErrands(() => [{ who: 'Osric', text: 'Something for the shelf.', ok: id => id === 'moonbell' }])   listed in the journal's Intentions
- *   registerStory(() => ({ title: 'The lighthouse', text: 'Ask Dorrit about the parcel.', who: 'Dorrit' }))   the one current step, or null
+ *   registerWish(() => ({ text: 'A jackdaw would want something *small*.' }))   the one card at the top of Intentions, or null
  *   registerPerson({ name: 'Tilly', role: 'Miller', note: 'Grinds slowly.', look })   fills the journal's People page once met */
 import type { CritterLook, Ctx, ItemDef } from '../core/types.ts'
 export interface ItemAction { id: string; label: string; icon?: string; when(d: ItemDef, ctx: Ctx): boolean; /** Return false to keep the bag open. */ run(id: string, ctx: Ctx): boolean | void; main?: boolean }
@@ -10,11 +10,11 @@ export interface Person { name: string; role?: string; note?: string; look?: Cri
 export interface Errand { who: string; text: string; ok?(id: string): boolean }
 export const errands: (() => Errand[])[] = []
 export function registerErrands(f: () => Errand[]) { errands.push(f) }
-/** The story, one step at a time: what is to be done now. Shown first in Intentions and on the pause page; it goes when you return null. `at` is a place id, for the picture when nobody in particular asks. Text may use *emphasis*. */
-export interface Step { title: string; text: string; hint?: string; who?: string; at?: string }
-let telling: (() => Step | null) | null = null
-export function registerStory(f: () => Step | null) { telling = f }
-export const story = () => telling?.() ?? null
+/** The slow story: one wish, in the player's own voice, first in Intentions. Never a task: no name, face, tick or progress. `quiet` is for mornings with nothing to wish for, and is set as a note in the margin. Text may use *emphasis*. */
+export interface Wish { text: string; quiet?: boolean }
+let wishing: (() => Wish | null) | null = null
+export function registerWish(f: () => Wish | null) { wishing = f }
+export const wish = () => wishing?.() ?? null
 export const itemActions: ItemAction[] = []
 export const people = new Map<string, Person>()
 /** Adding an action with an existing id replaces it. */

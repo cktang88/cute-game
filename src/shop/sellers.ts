@@ -8,7 +8,8 @@ import { demand, demandNote, noteSale } from './market.ts'
 import { did, h, S, warm } from './state.ts'
 import { reward, services } from './talk.ts'
 const CSS = `.shop-ware { display: grid; grid-template-columns: 58px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1.25px solid var(--line) } .shop-ware .cell { width: 58px } .shop-ware p { font-size: 15px; line-height: 1.25 } .shop-ware .btn { min-width: 84px }
-.shop-deal { display: flex; flex-direction: column; gap: 4px } .shop-deal .shop-ware .btns { display: flex; gap: 6px } .shop-deal .count { font-weight: 700; color: var(--ink-faint); font-size: 14px }`
+.shop-deal { display: flex; flex-direction: column; gap: 4px } .shop-deal .shop-ware .btns { display: flex; gap: 6px } .shop-deal .count { font-weight: 700; color: var(--ink-faint); font-size: 14px }
+@media (max-width: 620px) { .shop-ware { grid-template-columns: 58px minmax(0, 1fr) auto } .shop-ware:has(> .btns) { grid-template-columns: 58px minmax(0, 1fr); row-gap: 6px } .shop-ware > .btns { grid-column: 2; display: flex; gap: 6px; justify-content: flex-end } }`
 let styled = false
 const mix = (d: number, k: number) => { const x = Math.sin(d * 91.7 + k * 37.3) * 43758.5453; return x - Math.floor(x) }
 const price = (n: number) => { const p = h('span', 'price'); p.innerHTML = uiIcon('petal'); p.append(String(n)); return p }
