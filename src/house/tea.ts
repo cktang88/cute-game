@@ -30,7 +30,7 @@ const steam = new THREE.Points(geo, new THREE.ShaderMaterial({ transparent: true
 function blow(x: number, y: number, z: number, vx: number, vy: number, vz: number, l: number, s: number) { const k = slot = (slot + 1) % N, j = () => Math.random() - 0.5; pos[k * 3] = x + j() * 0.012; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z + j() * 0.012; vel[k * 3] = vx + j() * 0.05; vel[k * 3 + 1] = vy * (0.85 + Math.random() * 0.3); vel[k * 3 + 2] = vz + j() * 0.05; age[k] = 0; life[k] = l * (0.75 + Math.random() * 0.5); size[k] = s * (0.8 + Math.random() * 0.4) }
 let owed = 0, live = 0
 /** Anything else that steams, such as a bath. */
-export const warm: { x: number; y: number; z: number; t: number }[] = []
+export const warm: { x: number; y: number; z: number; t: number; /** how wide the steam rises; a bath's width if left out */ w?: number }[] = []
 function drift(dt: number) {
   let src: { x: number; y: number; z: number } | null = null; owed += dt
   const puff = owed > 1 / 24; if (puff) owed %= 1 / 24
@@ -40,7 +40,7 @@ function drift(dt: number) {
     if (!puff) continue; const c = Math.cos(p.r), s = Math.sin(p.r), jet = b.t > HEAT && b.t < HEAT + BLOW
     if (jet) blow(at.x, at.y, at.z, c * 0.5, 0.62, -s * 0.5, 1.7, 0.16); else if (Math.random() < (b.t < HEAT ? 0.06 + 0.4 * (b.t / HEAT) ** 2 : 0.34 * Math.min(1, (HEAT + BLOW + b.rest - b.t) / 8))) blow(at.x, at.y, at.z, c * 0.05, 0.2, -s * 0.05, 2.9, 0.1)
   }
-  for (let i = warm.length - 1; i >= 0; i--) { const q = warm[i]; q.t -= dt; if (q.t <= 0) { warm.splice(i, 1); continue } src = q; if (puff && Math.random() < 0.3) blow(q.x + (Math.random() - 0.5) * 0.7, q.y, q.z + (Math.random() - 0.5) * 0.4, 0, 0.16, 0, 3, 0.2) }
+  for (let i = warm.length - 1; i >= 0; i--) { const q = warm[i]; q.t -= dt; if (q.t <= 0) { warm.splice(i, 1); continue } src = q; if (puff && Math.random() < 0.3) blow(q.x + (Math.random() - 0.5) * (q.w ?? 0.7), q.y, q.z + (Math.random() - 0.5) * (q.w ?? 0.4), 0, 0.16, 0, 3, q.w ? 0.12 : 0.2) }
   if (src) { live = 4; if (puff) { sampleAt(src.x, src.y + 0.3, src.z, U.uC.value); U.uC.value.multiplyScalar(0.5).addScalar(0.04); U.uSunC.value.copy(sunCol).multiplyScalar(state.day * (0.25 + 0.55 * state.golden)) } }
   live -= dt; steam.visible = live > 0; if (!steam.visible) return
   for (let k = 0; k < N; k++) if (age[k] < 1) { age[k] = Math.min(1, age[k] + dt / life[k]); const q = k * 3, w = ctx.time * 1.4 + pos[q + 1] * 5; vel[q] += (Math.sin(w + k) * 0.05 - vel[q]) * Math.min(1, dt * 1.7); vel[q + 2] += (Math.cos(w * 0.8 + k * 2) * 0.05 - vel[q + 2]) * Math.min(1, dt * 1.7); vel[q + 1] += (0.17 - vel[q + 1]) * Math.min(1, dt * 1.4); for (let a = 0; a < 3; a++) pos[q + a] += vel[q + a] * dt } else pos[k * 3 + 1] = -99

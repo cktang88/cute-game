@@ -53,11 +53,16 @@ const which = () => ctx.inventory.count('flour-fine') >= LOAF ? 'flour-fine' : c
 /** Is there flour enough for a loaf. */
 export const canBake = () => !!ctx && !!which()
 /** Takes the flour now; a moment later the loaf comes out at `p`, in whatever space the player is in. Returns false without flour. */
-export function bake(p: THREE.Vector3) {
-  const f = which(); if (!f) return false; ctx.inventory.remove(f, LOAF); const from = p.clone(), fine = f === 'flour-fine'
+export function bake(p: THREE.Vector3) { const at = p.clone(), id = knead(at); if (id) after(1.5, () => takeLoaf(id, at)); return !!id }
+/** The same in two steps, for an oven that takes its time. First the flour goes in; the answer is what will come out. */
+export function knead(p: THREE.Vector3) {
+  const f = which(); if (!f) return null; ctx.inventory.remove(f, LOAF); const from = p.clone()
   burst('dust', from, { n: 10, speed: 0.8, up: 0.9, size: 0.24, life: 0.8, colors: ['#fffaf0', '#f0e4c8'] }); sound('place', from, 0.8, 0.6)
-  after(1.5, () => { burst('dust', from, { n: 12, speed: 0.4, up: 1.5, size: 0.3, life: 1.3, gravity: -0.6, colors: ['#ffffff', '#fdeed2'] }); sound('discover', from, 1, 0.45); collect(fine ? 'bread-fine' : 'bread', from, { size: 0.5, up: 0.6, hang: 0.7 }); after(1.1, () => ctx.ui.toast(fine ? 'It sings while it cools. Put your ear to it' : 'It crackles while it cools. That is it talking', { icon: ctx.items.icon(fine ? 'bread-fine' : 'bread'), kind: 'good' })) })
-  return true
+  return f === 'flour-fine' ? 'bread-fine' : 'bread'
+}
+/** Then the loaf comes out at `p`. */
+export function takeLoaf(id: string, p: THREE.Vector3) {
+  const from = p.clone(), fine = id === 'bread-fine'; burst('dust', from, { n: 12, speed: 0.4, up: 1.5, size: 0.3, life: 1.3, gravity: -0.6, colors: ['#ffffff', '#fdeed2'] }); sound('discover', from, 1, 0.45); collect(id, from, { size: 0.5, up: 0.6, hang: 0.7 }); after(1.1, () => ctx.ui.toast(fine ? 'It sings while it cools. Put your ear to it' : 'It crackles while it cools. That is it talking', { icon: ctx.items.icon(id), kind: 'good' }))
 }
 const CRUST = ['Crust first. Then the middle. Then the crumbs, one by one.', 'You meant to save half.', 'Still warm. You burn your tongue and regret nothing.']
 export const breadSystem: System = {
