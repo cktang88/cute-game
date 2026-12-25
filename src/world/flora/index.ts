@@ -27,13 +27,13 @@ export const floraSystems: System[] = [{
     const scene = ctx.spaces.world.scene, far = ctx.quality === 'high' ? 1 : ctx.quality === 'medium' ? 0.8 : 0.55
     shared.uLayers.value = paintLayers(); await step()
     const st = theStand(), bags = new Map<string, Bag>(), all = new Map<Kind, Bag>(), frac = (v: number) => v - Math.floor(v); await step()
-    for (const t of st.trees) { const r = frac(t.x * 7.13 + t.z * 3.31), q = frac(t.x * 2.77 - t.z * 5.19), tint = TINT[t.kind](r, q); for (const [m, k] of [[bags, t.kind + t.variant], [all, t.kind]] as [Map<string, Bag>, string][]) { let b = m.get(k); if (!b) m.set(k, b = new Bag()); b.add(t.x, t.y, t.z, t.s, t.yaw, tint, 0, r) }
+    for (const t of st.trees) { const r = frac(t.x * 7.13 + t.z * 3.31), q = frac(t.x * 2.77 - t.z * 5.19), tint = TINT[t.kind](r, q); for (const [m, k] of [[bags, t.kind + t.variant % 2], [all, t.kind]] as [Map<string, Bag>, string][]) { let b = m.get(k); if (!b) m.set(k, b = new Bag()); b.add(t.x, t.y, t.z, t.s, t.yaw, tint, 0, r) }
       if (!t.rim) { const R = SPEC[t.kind].trunk * t.s * 1.12 + 0.06; if (pathDist(t.x, t.z) > 2.2 + R) ctx.spaces.world.colliders.add({ kind: 'circle', x: t.x, z: t.z, r: R }) } }
     for (const k of KINDS) { const big = SPEC[k].h
-      for (let v = 0; v < 3; v++) { const b = bags.get(k + v); if (!b) continue; const g = buildTree(k, v), near = k === 'elder' ? 21 : big > 15 ? 34 : 29
-        new Scatter(k + v, scene, [{ geo: g.lods[0], near: 0, far: near }, { geo: g.lods[1], near, far: 82 }], b, { radius: big * 0.56, cell: 10 }, far)
-        // Past 82 m the variants share one light shape; tint, size and yaw keep them apart.
-        if (v === 0) new Scatter(k + 'far', scene, [{ geo: g.lods[2], near: 82 * far, far: 620 }], all.get(k)!, { radius: big * 0.56, cell: 12, shadow: { geo: g.shadow, far: k === 'elder' ? 70 : 95 } }); await step() } }
+      // Two shapes per kind, each kept at every distance, so nothing changes outline as you walk up to it.
+      for (let v = 0; v < 2; v++) { const b = bags.get(k + v); if (!b) continue; const g = buildTree(k, v), near = k === 'elder' ? 20 : 18
+        new Scatter(k + v, scene, [{ geo: g.lods[0], near: 0, far: near }, { geo: g.lods[1], near, far: 74 }, { geo: g.lods[2], near: 74, far: 620 }], b, { radius: big * 0.56, cell: 10 }, far)
+        if (v === 0) new Scatter(k + 'shade', scene, [], all.get(k)!, { radius: big * 0.56, cell: 12, shadow: { geo: g.shadow, far: k === 'elder' ? 70 : 95 } }); await step() } }
     for (const t of st.stumps) ctx.spaces.world.colliders.add({ kind: 'circle', x: t.x, z: t.z, r: 0.45, y1: heightAt(t.x, t.z) + 0.7 })
     const prev = scene.onBeforeRender
     scene.onBeforeRender = function (rn, s, cam, ...rest) { prev.call(this, rn, s, cam, ...rest); if ((cam as unknown) === ctx.cam.camera) cullAll(cam) }

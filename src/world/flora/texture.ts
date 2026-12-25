@@ -2,11 +2,13 @@ import * as THREE from 'three'
 import { rng } from '../layout.ts'
 /** Every painted foliage picture, one per layer of a texture array: no atlas bleeding, one bind for all plants. */
 export const L = {
-  solid: 0, oak: 1, birch: 2, beech: 3, maple: 4, cherry: 5, willow: 6, pine: 7, puff: 8, cherryPuff: 9, fern: 10, bush: 11,
+  solid: 0, birch: 2, beech: 3, puff: 8, cherryPuff: 9, fern: 10, bush: 11,
   ivy: 12, daisy: 13, cornflower: 14, buttercup: 15, lupin: 16, foxglove: 17, bluebell: 18, lavender: 19, pad: 20, seedhead: 21,
-  barkOak: 22, barkBirch: 23, barkBeech: 24, barkPine: 25, clover: 26, bramble: 27, petals: 28, pinePuff: 29, moss: 30, stone: 31, poppy: 32,
+  barkOak: 22, barkBirch: 23, barkBeech: 24, barkPine: 25, clover: 26, bramble: 27, petals: 28, moss: 30, stone: 31, poppy: 32,
+  // Crowns (see crown.ts). r = tone, gb = how each leaf is tipped. Sprays hold four silhouettes, 2 x 2; walls tile.
+  sprayOak: 1, sprayMaple: 4, sprayCherry: 5, sprayWillow: 6, sprayPine: 7, wallPine: 29, sprayBirch: 33, sprayBeech: 34, wall: 35, wallCherry: 36, sprayMoss: 37,
 } as const
-const COUNT = 33
+const COUNT = 38
 type G = CanvasRenderingContext2D
 type R = () => number
 const S = 512, TAU = Math.PI * 2
@@ -79,11 +81,6 @@ function spire(g: G, r: R, n: number, w0: number, w1: number, cols: string[], bl
       g.fillStyle = 'rgba(40,20,90,.18)'; g.beginPath(); g.ellipse(0, b * 0.55, b * 0.5, b * 0.35, 0, 0, TAU); g.fill(); g.restore() } }
 }
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-/** A drooping conifer bough seen from outside: two arms falling from the middle, hung with needles. */
-function needles(g: G, r: R, tufts: number, len: number, spread: number) {
-  for (let i = 0; i < tufts; i++) { const t = i / tufts, u = (r() * 2 - 1) * Math.pow(r(), 0.25), hang = r(), x = S / 2 + u * spread * S * 1.28, top = S * (0.24 + 0.3 * u * u), y = top + hang * S * 0.3 * (1.1 - Math.abs(u) * 0.75), dir = Math.PI / 2 - u * 1.05
-    for (let k = 0; k < 22; k++) { const b = dir + (r() - 0.5) * 1.7, q = len * (0.55 + 0.65 * r()); g.strokeStyle = leafTone(0.25 + 0.42 * t + (1 - hang) * 0.32, r, 0.7); g.lineWidth = 2.6 + 2.6 * r(); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(b) * q * 0.6, y + Math.sin(b) * q * 0.5, x + Math.cos(b) * q, y + Math.sin(b) * q); g.stroke() } }
-}
 /** Tileable value noise for bark. */
 function tileNoise(r: R, fx: number, fy: number) {
   const g = Float32Array.from({ length: fx * fy }, () => r())
@@ -91,13 +88,19 @@ function tileNoise(r: R, fx: number, fy: number) {
     return lerp(lerp(q(i, j), q(i + 1, j), s), lerp(q(i, j + 1), q(i + 1, j + 1), s), t) }
 }
 function bark(g: G, seed: number, f: (u: number, v: number, n: ((u: number, v: number) => number)[]) => [number, number, number]) {
-  const r = rng(seed), n = [tileNoise(r, 8, 3), tileNoise(r, 22, 6), tileNoise(r, 64, 20), tileNoise(r, 5, 32), tileNoise(r, 128, 128)], N = 256, im = g.createImageData(N, N)
+  const r = rng(seed), n = [tileNoise(r, 8, 3), tileNoise(r, 22, 6), tileNoise(r, 64, 20), tileNoise(r, 5, 32), tileNoise(r, 128, 128), tileNoise(r, 150, 7)], N = 384, im = g.createImageData(N, N)
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const c = f(i / N, j / N, n), k = (j * N + i) * 4; im.data[k] = c[0] * 255; im.data[k + 1] = c[1] * 255; im.data[k + 2] = c[2] * 255; im.data[k + 3] = 255 }
   const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d')!.putImageData(im, 0, 0); g.drawImage(c, 0, 0, S, S)
 }
 const sm = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 const furrow = (n: ((u: number, v: number) => number)[], u: number, v: number) => Math.abs(n[1](u + n[0](u, v) * 0.12, v) - 0.5) * 2
 
+/** Tiling stretched cells: distance to the nearest crack, and a shade per plate. */
+function plates(seed: number, nx: number, ny: number) {
+  const r = rng(seed), P = Array.from({ length: nx * ny }, () => [0.15 + r() * 0.7, 0.05 + r() * 0.9, r()])
+  return (u: number, v: number): [number, number] => { const x = (u % 1 + 1) % 1 * nx, y = (v % 1 + 1) % 1 * ny, i = Math.floor(x), j = Math.floor(y); let a = 9, b = 9, t = 0
+    for (let dj = -1; dj < 2; dj++) for (let di = -1; di < 2; di++) { const q = P[((j + dj + ny) % ny) * nx + (i + di + nx) % nx], d = Math.hypot(i + di + q[0] - x, (j + dj + q[1] - y) * 0.8); if (d < a) { b = a; a = d; t = q[2] } else if (d < b) b = d } return [b - a, t] }
+}
 /** Draws a stroke and its copies across the borders, so the picture tiles. */
 const wrap = (x: number, y: number, m: number, f: (x: number, y: number) => void) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) if (x + dx > -m && x + dx < S + m && y + dy > -m && y + dy < S + m) f(x + dx, y + dy) }
 const PAINT: Record<number, (g: G, r: R) => void> = {
@@ -121,19 +124,24 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
           if (k === 0) { g.fillStyle = '#24121c'; g.beginPath(); g.ellipse(0, -z * 0.2, z * 0.36, z * 0.22, 0, 0, TAU); g.fill() } }) }
       g.restore() }
     for (let k = 0; k < 9; k++) { g.strokeStyle = ['#6f9a48', '#5d8a42'][k % 2]; g.lineWidth = 9; const x = S * (0.14 + 0.09 * k); g.beginPath(); g.moveTo(S / 2, S); g.quadraticCurveTo(x, S * 0.8, x + (r() - 0.5) * 60, S * (0.68 + 0.1 * r())); g.stroke() } },
+  [L.sprayOak]: (g, r) => sprays(g, r, 'oval', 0.44), [L.sprayBirch]: (g, r) => sprays(g, r, 'birch', 0.31), [L.sprayBeech]: (g, r) => sprays(g, r, 'beech', 0.4), [L.sprayMaple]: (g, r) => sprays(g, r, 'maple', 0.46),
+  [L.wall]: (g, r) => thatch(g, r, 'oval', 62, 800),
+  [L.sprayCherry]: (g, r) => quarters(g, (cx, y0, Q, k) => { const n = [15, 13, 16, 12][k], w = [0.36, 0.28, 0.38, 0.3][k]; for (let i = 0; i < 3; i++) dab(g, r, 'beech', cx + (i - 1) * Q * 0.1, y0 - Q * 0.2, (i - 1) * 0.8 + (r() - 0.5), Q * 0.36, 0.4); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, a = i * 2.4, d = Math.sqrt(1 - t * 0.85) * w * Q; bloom(g, r, cx + Math.cos(a) * d, y0 - Q * 0.46 + Math.sin(a) * d * 1.02, Q * (0.105 + 0.04 * r()), 0.66 + 0.3 * t) } }),
+  [L.sprayMoss]: (g, r) => quarters(g, (cx, y0, Q) => { for (let i = 0; i < 46; i++) { const t = i / 46, u = r() * 2 - 1; dab(g, r, 'needle', cx + u * Q * 0.3, y0 - Q * 0.1 * (1 - u * u), u * 0.95 + (r() - 0.5) * 0.5, Q * (0.72 - 0.34 * t) * (1 - 0.35 * u * u) * (0.75 + 0.3 * r()), 0.45 + 0.4 * t + 0.14 * (r() - 0.5)) } }),
+  [L.wallCherry]: (g, r) => { g.fillStyle = code(0.42, 0, 0); g.fillRect(0, 0, S, S); for (let i = 0; i < 620; i++) { const x = r() * S, y = r() * S, z = 17 + r() * 8, s0 = Math.floor(r() * 1e6); wrap(x, y, 30, (X, Y) => bloom(g, rng(s0), X, Y, z, 0.42 + 0.42 * i / 620)) } },
+  // A hanging plume: one long stem and two short ones, needles swept toward the tip with air between them.
+  [L.sprayPine]: (g, r) => quarters(g, (cx, y0, Q, k) => { const lean = [0, 0.16, -0.1, -0.2][k], H = Q * [0.74, 0.7, 0.62, 0.72][k]
+    const plume = (x: number, y: number, a: number, l: number, z: number, tone: number, n: number) => { for (let i = 0; i < n; i++) { const t = i / (n - 1), m = i % 2 ? 1 : -1; dab(g, r, 'needle', x + Math.sin(a) * l * t, y - Math.cos(a) * l * t, a + m * (0.95 - 0.8 * t) * (0.8 + 0.3 * r()), z * (1.1 - 0.35 * t), tone + 0.16 * t + 0.14 * (r() - 0.5)) } }
+    for (const m of [1, -1]) plume(cx, y0 - H * (0.12 + 0.14 * r()), lean + m * 0.62, H * 0.52, Q * 0.2, 0.46, 9); plume(cx, y0, lean, H, Q * 0.29, 0.56, 17) }),
+  [L.wallPine]: (g, r) => { g.fillStyle = code(0.26, 0, 0); g.fillRect(0, 0, S, S); for (let i = 0; i < 1500; i++) { const x = r() * S, y = r() * S, l = 46 + r() * 26, a = Math.PI + (r() - 0.5) * 1.9, tone = 0.3 + 0.4 * i / 1500, s0 = Math.floor(r() * 1e6); wrap(x, y, 74, (X, Y) => dab(g, rng(s0), 'needle', X, Y, a, l, tone)) } },
+  // Four hanging shoots side by side, foot of the shoot at the top.
+  [L.sprayWillow]: (g, r) => { for (let q = 0; q < 4; q++) for (let s = 0; s < 3; s++) { const x0 = S * (q + 0.24 + s * 0.26) / 4, len = S * (0.6 + 0.38 * r()), bow = (r() - 0.5) * 26; for (let y = 4; y < len; y += 11) { const t = y / S, m = r() < 0.5 ? 1 : -1; dab(g, r, 'slip', x0 + bow * Math.sin(t * 3), y, Math.PI - m * (0.5 - 0.2 * t), 40 * (1.1 - 0.45 * t), 0.5 + 0.35 * t + 0.16 * (r() - 0.5)) } } },
   [L.solid]: g => { g.fillStyle = '#fff'; g.fillRect(0, 0, S, S) },
-  [L.oak]: (g, r) => cluster(g, r, 'oak', 190, 70, 0.38),
   [L.birch]: (g, r) => cluster(g, r, 'birch', 230, 42, 0.41),
   [L.beech]: (g, r) => cluster(g, r, 'beech', 200, 58, 0.39),
-  [L.maple]: (g, r) => cluster(g, r, 'maple', 170, 74, 0.38),
   [L.bush]: (g, r) => cluster(g, r, 'round', 200, 48, 0.39),
   [L.puff]: (g, r) => cluster(g, r, 'beech', 330, 38, 0.4),
-  [L.cherry]: (g, r) => blossom(g, r, 420, 29, 0.4),
   [L.cherryPuff]: (g, r) => blossom(g, r, 560, 22, 0.43),
-  [L.pine]: (g, r) => needles(g, r, 80, 70, 0.34),
-  [L.pinePuff]: (g, r) => needles(g, r, 210, 44, 0.38),
-  [L.willow]: (g, r) => { for (let s = 0; s < 9; s++) { const x0 = S * (0.1 + s * 0.098); g.strokeStyle = '#a7a860'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + 8, S * 0.95); g.stroke()
-    const len = S * (0.42 + 0.56 * r()); for (let y = 6; y < len; y += 9) { const side = r() < 0.5 ? -1 : 1; leaf(g, r, 'willow', x0 + side * 9 + 8 * y / S, y + 14, Math.PI + side * -0.55, 36 * (1.1 - 0.4 * y / S), 0.55 + 0.35 * r(), 1) } } },
   [L.fern]: (g, r) => { g.strokeStyle = '#8a9a50'; g.lineWidth = 9; g.beginPath(); g.moveTo(S / 2, S); g.lineTo(S / 2, 12); g.stroke()
     for (let i = 0; i < 20; i++) { const t = i / 20, y = S * 0.97 - t * S * 0.94, w = S * 0.47 * Math.pow(Math.sin(Math.min(1, (t + 0.13) * 1.02) * Math.PI), 0.62) * (1 - t * 0.35)
       for (const m of [1, -1]) { const n = Math.max(3, Math.floor(w / 13)); for (let k = n; k > 0; k--) { const u = k / n, x = S / 2 + m * w * u, yy = y - w * u * 0.32, s = 25 * (1.1 - u * 0.75) * (1.12 - t * 0.6)
@@ -156,10 +164,42 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
     const len = S * (0.17 + 0.1 * r()), fat = s % 3 === 0; for (let i = 0; i < 17; i++) { const t = i / 17, y = top + t * len, cx = x + b * (1 - t * 0.55); for (const m of [1, -1]) { const w = (fat ? 4 : 9) * Math.sin((t + 0.06) * 2.7) * (0.7 + 0.6 * r()); g.fillStyle = ['#e2d59b', '#cfc07c', '#efe5bb', '#c9a994', '#b9bf79'][Math.floor(r() * 5)]; g.beginPath(); g.ellipse(cx + m * w, y, 1.9, 7, m * 0.6, 0, TAU); g.fill() } } }
     for (let k = 0; k < 7; k++) { g.strokeStyle = ['#8db052', '#79a049'][k % 2]; g.lineWidth = 7; const x = S * (0.2 + 0.1 * k); g.beginPath(); g.moveTo(S / 2 + (x - S / 2) * 0.5, S); g.quadraticCurveTo(x, S * 0.65, x + (r() - 0.5) * 150, S * (0.42 + 0.2 * r())); g.stroke() } },
   [L.petals]: (g) => { flower(g, S / 2, S * 0.95, 1, S * 0.9, S * 0.5, () => '#ffffff', 0, 0.9) },
-  [L.barkOak]: g => bark(g, 5, (u, v, n) => { const f = furrow(n, u, v), brk = Math.abs(n[3](u, v) - 0.5) * 2.6 + 0.12, d = sm(0.0, 0.42, Math.min(f, brk + 0.25)), k = 0.66 + 0.18 * d + 0.16 * n[2](u, v) * (0.4 + 0.6 * d); return [k, k * lerp(0.86, 0.95, d), k * lerp(0.78, 0.88, d)] }),
+  // Plated bark: long lozenges split by deep fissures, grain running down each plate.
+  [L.barkOak]: g => { const c = plates(41, 11, 2); bark(g, 5, (u, v, n) => { const [e, t] = c(u + (n[0](u, v) - 0.5) * 0.13 + (n[1](u, v) - 0.5) * 0.03, v + (n[1](u, v) - 0.5) * 0.1), d = sm(0.0, 0.34, e), lip = sm(0.16, 0.34, e) * (1 - sm(0.34, 0.6, e)), grain = n[5](u + (n[0](u, v) - 0.5) * 0.13, v), k = 0.5 + d * (0.2 + 0.12 * t) + 0.09 * lip + (grain - 0.5) * 0.2 * (0.35 + 0.65 * d) + (n[2](u, v) - 0.5) * 0.06; return [k * lerp(0.9, 1.03, d), k * lerp(0.84, 0.95, d), k * lerp(0.98, 0.86, d)] }) },
   [L.barkBirch]: g => bark(g, 9, (u, v, n) => { const b = n[3](u, v), l = sm(0.7, 0.8, b) * sm(0.35, 0.55, n[1](u, v * 0.9)), s = 0.9 + 0.1 * n[2](u, v) - 0.13 * sm(0.45, 0.8, n[0](u, v)), k = lerp(s, 0.16, l); return [k, k * lerp(0.975, 0.92, l), k * lerp(0.93, 0.88, l)] }),
   [L.barkBeech]: g => bark(g, 13, (u, v, n) => { const sc = sm(0.72, 0.8, n[3](u, v)) * sm(0.4, 0.6, n[1](u, v)), li = sm(0.55, 0.75, n[1](u * 0.5, v * 2)), k = 0.6 + 0.22 * n[0](u, v) + 0.14 * n[2](u, v) + 0.06 * n[4](u, v) - 0.26 * sc + 0.1 * li; return [k * lerp(1, 0.93, li), k, k * lerp(0.92, 0.84, li)] }),
-  [L.barkPine]: g => bark(g, 17, (u, v, n) => { const f = Math.min(furrow(n, u, v), Math.abs(n[3](u, v) - 0.5) * 2.4 + 0.1), d = sm(0.03, 0.34, f), k = 0.6 + 0.24 * d + 0.16 * n[2](u, v); return [k * 1.05, k * lerp(0.76, 0.84, d), k * lerp(0.64, 0.7, d)] }),
+  [L.barkPine]: g => { const c = plates(77, 9, 7); bark(g, 17, (u, v, n) => { const [e, t] = c(u + (n[0](u, v) - 0.5) * 0.1, v + (n[1](u, v) - 0.5) * 0.06), d = sm(0.02, 0.26, e), k = 0.56 + d * (0.17 + 0.18 * t) + (n[2](u, v) - 0.5) * 0.14 * d; return [k * 1.05, k * lerp(0.72, 0.84, d), k * lerp(0.66, 0.68, d)] }) },
+}
+/** Stored so that the sampler's sRGB decoding gives the plain number back. */
+const enc = (v: number) => { v = Math.min(1, Math.max(0, v)); return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)) }
+const code = (tone: number, tx: number, ty: number) => `rgb(${enc(tone)},${enc(0.5 + tx * 0.5)},${enc(0.5 + ty * 0.5)})`
+/** One brush-mark leaf: a flat plane of light with a soft fold, darker toward the stalk. Points along -y from its foot. */
+function dab(g: G, r: R, shape: string, x: number, y: number, rot: number, len: number, tone: number) {
+  const tx = (r() - 0.5) * 1.5, ty = (r() - 0.5) * 1.5, w = len * ({ oval: 0.225, birch: 0.35, beech: 0.24, maple: 0.4, needle: 0.085, slip: 0.12 }[shape] ?? 0.26) * (0.8 + 0.4 * r()), bend = (r() - 0.5) * len * 0.22
+  const path = (k: number) => { g.beginPath(); g.moveTo(0, 0)
+    if (shape === 'maple') { const q = len * k; g.bezierCurveTo(w * 0.9, 0, w * 1.25, -q * 0.28, w * 0.98, -q * 0.46); g.quadraticCurveTo(w * 0.42, -q * 0.52, bend * 0.6, -q); g.quadraticCurveTo(-w * 0.42, -q * 0.52, -w * 0.98, -q * 0.46); g.bezierCurveTo(-w * 1.25, -q * 0.28, -w * 0.9, 0, 0, 0) }
+    else { g.bezierCurveTo(w * 1.3, -len * 0.25, w * 1.1 + bend, -len * 0.7, bend, -len); g.bezierCurveTo(-w * 1.1 + bend, -len * 0.7, -w * 1.3, -len * 0.25, 0, 0) } g.closePath() }
+  g.save(); g.translate(x, y); g.rotate(rot); path(1); const gr = g.createLinearGradient(0, 0, 0, -len); gr.addColorStop(0, code(tone * 0.72, tx, ty)); gr.addColorStop(0.45, code(tone, tx, ty)); gr.addColorStop(1, code(tone * 1.07, tx, ty)); g.fillStyle = gr; g.fill()
+  g.clip(); g.fillStyle = code(tone * 0.9, tx - 0.35, ty); g.globalAlpha = 0.55; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(bend * 0.4, -len * 0.5, bend, -len); g.lineTo(w * 3, -len); g.lineTo(w * 3, 0); g.fill(); g.restore()
+}
+/** An open five-petal blossom with a darker heart. */
+function bloom(g: G, r: R, x: number, y: number, z: number, tone: number) {
+  const tx = (r() - 0.5) * 1.3, ty = (r() - 0.5) * 1.3, a0 = r() * TAU, sq = 0.68 + 0.32 * r(); g.save(); g.translate(x, y); g.rotate(a0); g.scale(1, sq)
+  for (let k = 0; k < 5; k++) { g.save(); g.rotate(k / 5 * TAU); g.fillStyle = code(tone * (0.94 + 0.12 * r()), tx + (r() - 0.5) * 0.3, ty); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(z * 0.75, -z * 0.25, z * 0.6, -z * 1.05, 0, -z * 0.95); g.bezierCurveTo(-z * 0.6, -z * 1.05, -z * 0.75, -z * 0.25, 0, 0); g.fill(); g.restore() }
+  disc(g, 0, 0, z * 0.2, code(tone * 0.6, tx, ty)); g.restore()
+}
+const quarters = (g: G, f: (cx: number, y0: number, Q: number, k: number) => void) => { const Q = S / 2; [[0, Q], [Q, Q], [0, 0], [Q, 0]].forEach(([ox, oy], k) => { g.save(); g.beginPath(); g.rect(ox + 3, oy + 3, Q - 6, Q - 6); g.clip(); f(ox + Q / 2, oy + Q * 0.96, Q, k); g.restore() }) }
+/** Four sprays, each rooted at the bottom of its quarter: a fan, a leaning twig, a trio, a loose drooping one. */
+function sprays(g: G, r: R, shape: string, len: number) {
+  const Q = S / 2, at = [[0, Q], [Q, Q], [0, 0], [Q, 0]]
+  at.forEach(([ox, oy], k) => { g.save(); g.beginPath(); g.rect(ox + 3, oy + 3, Q - 6, Q - 6); g.clip(); const cx = ox + Q / 2, y0 = oy + Q * 0.96, lean = [0, 0.35, -0.12, -0.4][k], n = [7, 8, 6, 7][k], tall = [0.5, 0.56, 0.42, 0.58][k] * Q
+    const L: [number, number, number, number][] = []; for (let i = 0; i < n; i++) { const t = i / (n - 1), m = i % 2 ? 1 : -1, a = lean * t + m * (0.8 - t * 0.5) * (0.7 + 0.5 * r()), px = cx + Math.sin(lean) * tall * t, py = y0 - tall * t; L.push([px, py, i === n - 1 ? lean : a, len * Q * (0.8 + 0.35 * r()) * (1 - 0.12 * t)]) }
+    L.forEach((q, i) => dab(g, r, shape, q[0], q[1], q[2], q[3], 0.62 + 0.3 * i / n + 0.12 * (r() - 0.5))); g.restore() })
+}
+/** Tiling thatch of the same leaves, for the hull that shows between sprays. */
+function thatch(g: G, r: R, shape: string, len: number, n: number) {
+  g.fillStyle = code(0.3, 0, 0); g.fillRect(0, 0, S, S)
+  for (let i = 0; i < n; i++) { const x = r() * S, y = r() * S, a = Math.PI + (r() - 0.5) * 3.4, l = len * (0.75 + 0.5 * r()), tone = 0.34 + 0.4 * (i / n) + 0.1 * (r() - 0.5), s0 = Math.floor(r() * 1e6); wrap(x, y, l * 1.1, (X, Y) => dab(g, rng(s0), shape, X, Y, a, l, tone)) }
 }
 export function paintLayers(): THREE.DataArrayTexture {
   const data = new Uint8Array(S * S * 4 * COUNT), c = document.createElement('canvas'); c.width = c.height = S

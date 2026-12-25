@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { uniforms, WIND_GLSL } from '../../core/uniforms.ts'
+import { CROWN_GLSL } from './crownlight.ts'
 /** Shared by all flora: the main camera position (also valid in shadow passes) and the painted layers. */
 export const shared = { uEye: { value: new THREE.Vector3() }, uLayers: { value: null as THREE.Texture | null } }
 
@@ -13,7 +14,7 @@ export const IGN = 'float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2
 const VERT = /* glsl */`
 attribute vec4 iPos; attribute vec4 iRot; attribute vec4 aCol; attribute vec2 aUv; attribute vec3 aCorner; attribute vec4 aData;
 uniform vec3 uEye; uniform vec4 uPlayer; uniform vec4 uLod; uniform float uBend; uniform vec3 uSunDir;
-varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp;
+varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp, vOp; varying vec4 vOpen;
 ${WIND_GLSL}
 vec3 unpackTint(float f){ return vec3(floor(f/65536.), mod(floor(f/256.),256.), mod(f,256.))/127.5; }
 vec3 rotY(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, c*p.z-s*p.x); }
@@ -23,7 +24,8 @@ vec3 plantPos(){
   if (uLod.y <= 0.) vFade.x = 0.;
   float live = step(.001, vFade.y)*step(vFade.x, .999), s = iPos.w*live, grow = 1.;
   // Leaf cards never dither between levels: the new ones swell while the old ones shrink, each in its own moment.
-  if (aCorner.z > .5) { float h = fract(dot(position, vec3(12.99,7.23,3.71)) + iRot.w*7.), last = step(uLod.w*.1, uLod.w-uLod.z);
+  bool leafy = aData.w > 4.9 && aData.w < 5.99, face = aData.w < 4.9 && aCorner.z > .5;
+  if (face || leafy) { float h = fract(dot(position, vec3(12.99,7.23,3.71)) + iRot.w*7.), last = step(uLod.w*.1, uLod.w-uLod.z);
     float a = uLod.y <= 0. ? 1. : smoothstep(0., .5, (dist/uLod.y-.9)*10. - h*.4), b = last > .5 ? vFade.y : 1.-smoothstep(0., .5, (dist/uLod.w-.9)*10. - .5 + h*.4 - .4);
     grow = a*b; s = iPos.w*step(.001, grow); vFade = vec2(0.,1.); }
   else if (uLod.w-uLod.z > uLod.w*.1) { s *= smoothstep(0., .8, vFade.y); vFade.y = 1.; }
@@ -36,7 +38,8 @@ vec3 plantPos(){
   w += vec3(sin(uTime*2.1+ph), cos(uTime*2.6+ph*1.3)*.6, sin(uTime*1.7+ph*.7))*aData.y*gust*s;
   if (uBend > 0.) { vec2 d = w.xz-uPlayer.xz; float l = length(d)+.001, R = uPlayer.w+.35;
     float k = (1.-smoothstep(.15,R,l))*smoothstep(1.6,0.,abs(iPos.y-uPlayer.y))*smoothstep(0.,.5,lp.y)*uBend; w.xz += d/l*k*(R-l)*.9*min(1.,lp.y*1.4); w.y -= k*lp.y*.25; }
-  if (aCorner.z > .5) {
+  if (leafy) w += rotY(aCorner*vec3(.86+.28*gd,1.,.86+.28*gd), iRot.x)*s*grow*smoothstep(.5, 1.6, distance(uEye, w));
+  if (face) {
     vec3 R = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), U = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
     if (aCorner.z > 1.5) { U = vec3(0.,1.,0.); R = normalize(vec3(R.x,0.,R.z)+vec3(1e-4,0.,0.)); }
     grow *= smoothstep(.45, 1.5, distance(uEye, w));
@@ -47,13 +50,16 @@ vec3 plantPos(){
 }`
 const COMMON_FRAG = /* glsl */`
 precision highp sampler2DArray;
-uniform sampler2DArray uLayers; varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp;
+uniform sampler2DArray uLayers; varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp, vOp; varying vec4 vOpen;
 ${IGN}
 vec4 layerTex(){
   vec2 q = vUv2*512.; vec2 dx = dFdx(q), dy = dFdy(q); float lod = max(0., .5*log2(max(dot(dx,dx),dot(dy,dy))));
   vec4 t = texture(uLayers, vec3(vUv2, vInfo.x)); t.a *= 1.+min(lod,4.)*.15; return t; }
 vec3 triLayer(vec3 p, vec3 n, float layer){ vec3 b = pow(abs(n), vec3(4.)); b /= b.x+b.y+b.z;
   return texture(uLayers, vec3(p.zy,layer)).rgb*b.x + texture(uLayers, vec3(p.xz,layer)).rgb*b.y + texture(uLayers, vec3(p.xy,layer)).rgb*b.z; }
+uniform vec3 uSunDir;
+// Holes in the crown's shadow, read along the sunbeam so front and back agree.
+bool dapple(vec3 p){ vec3 u = normalize(cross(uSunDir, vec3(.31,.02,.95))), v = cross(uSunDir, u); vec2 q = vec2(dot(p,u), dot(p,v)); vec2 w = q + .35*vec2(sin(q.y*2.3+1.), sin(q.x*2.7)); float a = sin(w.x*4.1+sin(w.y*1.7)*1.4)*sin(w.y*4.7+sin(w.x*1.3)*1.6), g = sin(q.x*.8+1.7)*sin(q.y*.7+.4), c = sin(w.x*9.3+w.y*4.)*sin(w.y*10.1-w.x*3.); return a*.75 + c*.3 + g*.45 > .5; }
 void lodDiscard(){ float n = ign(gl_FragCoord.xy); if (n >= vFade.y || n < vFade.x) discard; }`
 
 function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
@@ -61,40 +67,42 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uSunColor: uniforms.uSunColor }, shared, own)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT)
-      .replace('#include <begin_vertex>', `vec3 transformed = plantPos(); vWp = transformed; vUv2 = aUv; vInfo = vec3(aData.z, aData.w, iRot.w); vCol = vec4(aCol.rgb*unpackTint(iRot.y), aCol.a);`)
+      .replace('#include <begin_vertex>', `vec3 transformed = plantPos(); vWp = transformed; vUv2 = aUv; vInfo = vec3(aData.z, aData.w, iRot.w); vCol = vec4(aCol.rgb*unpackTint(iRot.y), aCol.a); vOp = position*iPos.w; vOpen = vec4(0.);
+ if (aData.w > 4.9) { vCol.rgb = unpackTint(iRot.y); vOpen = vec4(rotY(aCol.rgb, iRot.x), aCol.a); }`)
     if (depth) {
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON_FRAG).replace('#include <map_fragment>', 'if (vInfo.y < .5 || vInfo.y > 2.5) { if (layerTex().a < .5) discard; }')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON_FRAG).replace('#include <map_fragment>', 'if (vInfo.y > 5.99) { if (dapple(vWp)) discard; } else if (vInfo.y < .5 || vInfo.y > 2.5) { if (layerTex().a < .5) discard; }')
       return
     }
     s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', `vec3 objectNormal = rotY(normal, iRot.x);
-        if (aCorner.z > .5) { vec3 cr = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), cu = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); vec2 k = aCorner.xy/max(length(aCorner.xy),1e-4); objectNormal = normalize(objectNormal + (cr*k.x + cu*k.y)*.38); }`)
+        if (aData.w < 4.9 && aCorner.z > .5) { vec3 cr = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), cu = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); vec2 k = aCorner.xy/max(length(aCorner.xy),1e-4); objectNormal = normalize(objectNormal + (cr*k.x + cu*k.y)*.38); }`)
       // Leaves look up shadow a little toward the sun, so a canopy shades the ground but not itself into noise.
       .replace('#include <shadowmap_vertex>', `#if defined( USE_SHADOWMAP )
-        worldPosition.xyz += uSunDir*(aCorner.z > .5 ? .15+iPos.w*6.*step(1.5,position.y) : .06);
+        worldPosition.xyz += uSunDir*(aData.w > 4.9 ? iPos.w*7. : aCorner.z > .5 ? .15+iPos.w*6.*step(1.5,position.y) : .06);
         #endif
         #include <shadowmap_vertex>`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.);\n' + COMMON_FRAG + NOISE_GLSL)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.);\n' + COMMON_FRAG + NOISE_GLSL + CROWN_GLSL)
       .replace('#include <map_fragment>', /* glsl */`
         lodDiscard(); vec4 tx = layerTex(); float mode = vInfo.y; vec3 wn = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec3 alb = tx.rgb*vCol.rgb; gAo = vCol.a; vec3 bump = vec3(0.);
-        if (mode < .5 || mode > 2.5) { if (tx.a < .5) discard; if (distance(vWp, cameraPosition) < .4) discard; }
+        if (mode > 4.9) crownSurface(tx, wn, alb, gAo); else
+        if (mode < .5 || (mode > 2.5 && mode < 4.9)) { if (tx.a < .5) discard; if (distance(vWp, cameraPosition) < .4) discard; }
         if (mode < .5) { alb = mix(vec3(dot(alb,vec3(.3,.59,.11))), alb, .89)*vec3(1.,1.01,1.04); gThin = 1.; gWrap = .2; gRamp = 1.; gGlow = vec3(1.1,1.05,.5); }
         else if (mode > 2.5 && mode < 3.5) { if (vInfo.x < .5) alb *= .84+.3*fnoise(vWp*vec3(70.,24.,70.)); gThin = .9; gWrap = .55; gAo = mix(1.,gAo,.7); gGlow = vec3(1.1,.95,.95); }
         else if (mode < 2.5) {
-          float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = tx.g;
+          float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = texture(uLayers, vec3(vUv2, vInfo.x), 2.).g*1.4;
           float mossy; vec3 mt = mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;
           if (mode > 1.5) { float n3 = fnoise(vWp*.9+7.), strata = fnoise(vec3(vWp.x*.7,vWp.y*4.,vWp.z*.7)); hgt = n2*.5+n1*.5+strata*.4+fnoise(vWp*26.)*.22*near;
             vec3 st = triLayer(vWp*.42, wn, 31.); hgt = hgt*.35 + st.g*1.1; alb = vCol.rgb*mix(vec3(.5,.56,.72),vec3(1.2,1.12,.98),clamp(st.g*1.5-.35+n3*.25-n2*.12,0.,1.)); float li = smoothstep(.66,.74,fnoise(vWp*5.+31.))*smoothstep(.5,.7,n3); alb = mix(alb, vec3(.42,.45,.3), li*.55); 
             mossy = smoothstep(.62,.95,wn.y*.9+ (n1-.5)*.8+(n2-.5)*.35+edge); }
           else mossy = smoothstep(.48,.86, (1.-vCol.a) + (n1-.5)*.5+(n2-.5)*.35+edge*near + wn.y*.22); alb *= mix(1., .6, smoothstep(.3,.6,mossy)*(1.-smoothstep(.6,.95,mossy)));
-          if (mode < 1.5) gAo = 1.;
-          vec3 moss = mix(vec3(.04,.1,.045),vec3(.3,.37,.085), clamp(fz*1.2+n2*.4-.08,0.,1.));
+          if (mode < 1.5) { gAo = 1.; alb *= 1.12; }
+          vec3 moss = mix(vec3(.045,.12,.055),vec3(.27,.38,.09), clamp(fz*.55+n1*.45+n2*.25+wn.y*.22-.12,0.,1.));
           alb = mix(alb, moss, mossy); hgt = mix(hgt, fz*1.5+n2*.4, mossy);
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), N0 = normalize(vNormal); vec3 r1 = cross(py,N0), r2 = cross(N0,px); float det = dot(px,r1);
           bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.05:.06)/max(abs(det),1e-9); bump *= min(1., 1.3/max(length(bump),1e-4));
           gThin = max(mossy*.25, .16); gWrap = mossy*.3; }
         diffuseColor.rgb = alb;`)
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal + bump); vec3 nonPerturbedNormal = normal;')
-      .replace('#include <lights_lambert_pars_fragment>', LIGHT_GLSL)
+      .replace('#include <lights_lambert_pars_fragment>', CROWN_LIGHT)
   }
   m.customProgramCacheKey = () => 'flora' + (depth ? 'D' : 'C')
 }
@@ -117,6 +125,8 @@ void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 gp, cons
 #define RE_Direct RE_Direct_Lambert
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
 `
+/** The same, with crowns (sprays and hulls) lit their own way. */
+const CROWN_LIGHT = LIGHT_GLSL.replace('  float nl', '  if (gCrown > .5) { reflectedLight.directDiffuse += crownSun(directLight.direction, directLight.color, gn, gv); return; }' + '\n  float nl').replace('  // Leaves pass', '  if (gCrown > .5) { reflectedLight.indirectDiffuse += crownSky(irradiance, gn, gv); return; }' + '\n  // Leaves pass')
 const cache = new Map<string, THREE.Material>()
 export function floraMaterial(lod: number[], bend = 0, depth = false): THREE.Material {
   const k = lod.join() + bend + depth; let m = cache.get(k)

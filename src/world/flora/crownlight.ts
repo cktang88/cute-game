@@ -1,0 +1,35 @@
+import { KIND_COUNT, PALETTE } from './palette.ts'
+const arr = (n: string, i: 0 | 1 | 2) => `vec3 ${n}(int k){ vec3 c[${KIND_COUNT}] = vec3[${KIND_COUNT}](${PALETTE.map(p => `vec3(${p[i].map(v => v.toFixed(4)).join(',')})`).join(', ')}); return c[clamp(k,0,${KIND_COUNT - 1})]; }`
+/** Crown shading: broad light and shade first (from the baked openness), single leaves second, glow at the rim last. */
+export const CROWN_GLSL = /* glsl */`
+float gCrown = 0., gTone = 1.; vec2 gTip = vec2(0.); vec3 gLit = vec3(1.), gDim = vec3(1.), gGlo = vec3(1.);
+${arr('palLit', 0)}
+${arr('palDim', 1)}
+${arr('palGlow', 2)}
+void crownSurface(vec4 tx, inout vec3 wn, inout vec3 alb, inout float ao){
+  bool hull = vInfo.y > 5.99; int k = int(fract(vInfo.y)*16.+.5);
+  if (hull) { vec3 b = pow(abs(wn), vec3(5.)); b /= b.x+b.y+b.z; vec3 q = vOp*.36; tx.rgb = texture(uLayers, vec3(q.zy,vInfo.x)).rgb*b.x + texture(uLayers, vec3(q.xz,vInfo.x)).rgb*b.y + texture(uLayers, vec3(q.xy,vInfo.x)).rgb*b.z; }
+  else if (tx.a < .5) discard;
+  if (distance(vWp, cameraPosition) < .5) discard;
+  gCrown = 1.; gTone = tx.r; gTip = tx.gb*2.-1.; if (k == 8) { gTip *= .25; gTone = .55+gTone*.4; }
+  float hue = fnoise(vOp*.55+vInfo.z*19.)-.5 + gTip.x*.16;
+  vec3 warm = vec3(1.+hue*.4, 1.+hue*.04, 1.-hue*.3);
+  gLit = palLit(k)*vCol.rgb*warm; gDim = palDim(k)*mix(vec3(1.),vCol.rgb,.6)*mix(vec3(1.),warm,.5); gGlo = palGlow(k)*vCol.rgb; ao = vOpen.w; alb = gLit; }
+float crownOpen(vec3 l){ return vOpen.w + dot(vOpen.xyz, l); }
+vec3 crownSun(vec3 L, vec3 c, vec3 n, vec3 v){
+  vec3 lw = inverseTransformDirection(L, viewMatrix), T = normalize(vec3(n.y+.01, -n.x, .02));
+  float leaf = dot(normalize(vec3(gTip, 1.3)), normalize(vec3(dot(L, T), dot(L, cross(n, T)), 1.))) - .75;
+  float o = crownOpen(lw) + leaf*.8 + (gTone-.72)*.45, s = smoothstep(.55, .95, o), hi = smoothstep(1., 1.75, o); s *= .35+.65*smoothstep(.2, .52, vOpen.w);
+  float back = saturate(-dot(v, L)), edge = 1.-abs(dot(n, v)), open = crownOpen(lw), leafy = step(vInfo.y, 5.99);
+  float glow = pow(back, 2.5)*smoothstep(.3, .9, open+.3)*(.12+.88*edge*edge)*1.35 + leafy*pow(back, 1.5)*.2*vOpen.w;
+  // Three values: shade, a full mid green, and warm pale tips where a leaf squarely meets the light.
+  vec3 tip = mix(gLit, vec3(dot(gLit, vec3(.4,.5,.1))), .28)*vec3(1.5, 1.28, 1.12);
+  c = mix(c, vec3(dot(c, vec3(.3,.55,.15))), .18);
+  return c*RECIPROCAL_PI*(mix(gLit*.74, tip, hi)*s*(.34+.86*gTone)*.7 + gGlo*glow*gTone); }
+vec3 crownSky(vec3 irr, vec3 n, vec3 v){
+  vec3 up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float ao = saturate(vOpen.w*1.55), sky = saturate(crownOpen(vec3(0.,1.,0.)));
+  vec3 e = irr*.85 + uSkyColor*(.35+1.1*sky)*(1.-.9*uNight) + uSunColor*vec3(.30,.36,.10)*(1.-sky)*.8*(1.-.95*uNight) + uNight*vec3(.26,.42,.72)*(.3+.7*sky);
+  float leaf = .42+.8*gTone + gTip.y*.16;
+  vec3 c = e*RECIPROCAL_PI*gDim*mix(vec3(.24,.27,.5), vec3(1.), ao*ao*.6+ao*.4)*leaf;
+  c += uNight*pow(1.-saturate(dot(n,v)),3.)*vec3(.03,.055,.1)*sky; return c; }
+`

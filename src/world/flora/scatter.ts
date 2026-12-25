@@ -77,7 +77,7 @@ export class Scatter {
     for (const c of this.cells) {
       const dx = c.x - e.x, dy = c.y - e.y, dz = c.z - e.z, dist = Math.sqrt(dx * dx + dy * dy + dz * dz), lo = dist - c.r, hi = dist + c.r
       if (sh && lo < sh.far) copy(src, c.o, c.n, sh)
-      if (lo > D[D.length - 1].far) continue
+      if (!D.length || lo > D[D.length - 1].far) continue
       let out = false; const m = c.r + 0.8 + dist * 0.03
       for (let i = 0; i < 5; i++) { const p = planes[i], n = p.normal; if (n.x * c.x + n.y * c.y + n.z * c.z + p.constant < -m) { out = true; break } }
       if (out) continue

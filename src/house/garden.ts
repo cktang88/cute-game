@@ -5,7 +5,7 @@ import { rng, noise } from '../world/layout.ts'
 import { shared } from '../world/flora/material.ts'
 import { paintLayers } from '../world/flora/texture.ts'
 import { makePlants, type PlantId } from '../world/flora/plants.ts'
-import { buildTree, type Kind } from '../world/flora/trees.ts'
+import { plainTree, type Kind } from '../world/flora/trees.ts'
 import { ROOMS, owned } from './plan.ts'
 import type { StyleId } from './styles.ts'
 interface Scheme { trees: [Kind, number, number, number][]; edge: Kind[]; shrubs: PlantId[]; beds: [PlantId, number][]; meadow: [PlantId, number][]; pond: [number, number, number]; moss: number; rocks: number; grass: string; grass2: string }
@@ -28,7 +28,7 @@ void main(){ float c=cos(iB.w),s=sin(iB.w); vec3 p=position*iA.w; p=vec3(c*p.x+s
  vCol=vec4(aCol.rgb*iB.rgb,aCol.a); vU=aUv; vI=aData.zw; vN=n; vP=w; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(w,1.); }`,
   fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray uLayers; in vec4 vCol; in vec2 vU; flat in vec2 vI; in vec3 vN,vP; out vec4 oC; ${LIT.replace('texture2D', 'texture')}
 float h(vec3 p){ p=fract(p*.3183+.1)*17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
-void main(){ vec4 t=texture(uLayers,vec3(vU,vI.x)); float m=vI.y; vec2 q=vU*512.; float lod=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))); vec3 n=normalize(vN), a=t.rgb*vCol.rgb; float thin=0.;
+void main(){ vec4 t=texture(uLayers,vec3(vU,vI.x)); float m=vI.y; vec2 q=vU*512.; float lod=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))); vec3 n=normalize(vN), a=t.rgb*vCol.rgb; float thin=0.; if(m>4.9) a=vCol.rgb*(m<5.99?.3+t.r:.6);
  if(m<.5||m>2.5){ if(t.a*(1.+lod*.2)<.5) discard; thin=m<3.5?1.:.3; } else { float b=n3(vP*2.3)*.5+n3(vP*9.)*.35+n3(vP*27.)*.15; if(m>1.5) a=vCol.rgb*mix(vec3(.6,.64,.74),vec3(1.12,1.07,.96),b); float mo=smoothstep(.5,.72,n.y*.9+(b-.5)*1.2+(m<1.5?(1.-vCol.a)*.5-.25:0.)); a=mix(a,mix(vec3(.08,.15,.03),vec3(.3,.42,.08),n3(vP*31.)*.5+b*.5),mo); n=normalize(n+(vec3(n3(vP*14.),n3(vP*14.+7.),n3(vP*14.+13.))-.5)*.7); }
  oC=vec4(garden(a,n,vP,thin,vCol.a),1.); }` })
 const height = (x: number, z: number) => { const dx = Math.max(0, Math.abs(x - G0[0]) - 17), dz = Math.max(0, Math.abs(z + 1) - 13), d = Math.hypot(dx, dz), t = Math.min(1, d / 34); return -0.1 + t * t * (3 - 2 * t) * 4.2 + Math.min(1, d / 5) * (noise(x * 0.12, z * 0.12) - 0.4) * 0.5 }
@@ -42,7 +42,7 @@ const inst = (src: THREE.BufferGeometry, a: number[], mat: THREE.Material): THRE
   for (const p of parts) if (p.length) { const m = inst1(src, p, mat); box.makeEmpty(); let big = 0; for (let i = 0; i < p.length; i += 8) { box.expandByPoint(v.set(p[i], p[i + 1], p[i + 2])); big = Math.max(big, p[i + 3]) } m.geometry.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); m.geometry.boundingSphere.radius += R * big; m.frustumCulled = true; G.add(m) }
   return G
 }
-export function warmGarden(style: StyleId, step: number) { if (!shared.uLayers.value) shared.uLayers.value = paintLayers(); cache ??= { plants: makePlants(), trees: new Map() }; const ks = [...new Set([...SCHEMES[style].trees.map(t => t[0]), ...SCHEMES[style].edge])], k = ks[step]; if (k && !cache.trees.has(k)) { const t = buildTree(k, 0); cache.trees.set(k, t.lods[Math.min(1, t.lods.length - 1)]) } return step + 1 < ks.length }
+export function warmGarden(style: StyleId, step: number) { if (!shared.uLayers.value) shared.uLayers.value = paintLayers(); cache ??= { plants: makePlants(), trees: new Map() }; const ks = [...new Set([...SCHEMES[style].trees.map(t => t[0]), ...SCHEMES[style].edge])], k = ks[step]; if (k && !cache.trees.has(k)) { cache.trees.set(k, plainTree(k, 0)) } return step + 1 < ks.length }
 export function buildGarden(style: StyleId): THREE.Group {
   let i = 0; while (warmGarden(style, i)) i++; const S = SCHEMES[style], G = new THREE.Group(), r = rng(700 + style.length * 13), { plants, trees } = cache!; G.name = 'garden'
   const rooms = ROOMS.filter(q => q.zone === 'main'), hit = (x: number, z: number, m: number) => rooms.some(q => owned.has(q.id) && x > q.x0 - m && x < q.x1 + m && z > q.z0 - m && z < q.z1 + m), [px, pz, pr] = S.pond, pond = (x: number, z: number) => Math.hypot(x - px, (z - pz) * 1.35) / (pr * (1 + 0.16 * Math.sin(Math.atan2(z - pz, x - px) * 3 + 1)))

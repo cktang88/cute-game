@@ -1,0 +1,15 @@
+import { hex, type V } from './geo.ts'
+/** Crown colours in KINDS order: sunlit leaf, shaded leaf, light coming through. Sun leans yellow, shade leans teal. */
+const P: [string, string, string][] = [
+  ['#a3c961', '#4f9684', '#d2e04e'], // oak
+  ['#bccf6c', '#5fa184', '#d8dc70'], // birch
+  ['#7fae68', '#397a78', '#9cc060'], // pine
+  ['#93c35e', '#3f8e7c', '#b8d458'], // beech
+  ['#c6d472', '#69a27e', '#dce07a'], // willow
+  ['#ffd6d6', '#c98abc', '#ffb0b0'], // cherry
+  ['#f2a83c', '#b04c58', '#ff9038'], // maple
+  ['#8fbc5c', '#3a8478', '#acd050'], // elder
+  ['#8ea544', '#47794a', '#a8b43c'], // moss tufts
+]
+export const KIND_COUNT = P.length
+export const PALETTE: [V, V, V][] = P.map(p => [hex(p[0]), hex(p[1]), hex(p[2])])
