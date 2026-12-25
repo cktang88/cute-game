@@ -5,6 +5,8 @@ import { valley } from '../core/valley.ts'
 import { RILL } from '../gather/rill.ts'
 import { heightAt, poi } from '../world/layout.ts'
 import { Post } from './letters.ts'
+import { tuneLine } from './songpage.ts'
+import { songs } from './audio/songs.ts'
 import { press, release, setupHomeward, updateHomeward } from './homeward.ts'
 import { soundAt } from './audio/works.ts'
 import { makeAudio, type AudioExtra } from './audio/index.ts'
@@ -40,7 +42,7 @@ function keys(ctx: Ctx) {
   // Capture phase: while something modal is up, navigation keys belong to it and never reach the game.
   addEventListener('keydown', e => {
     if (slide(e) || devKeys(e)) return
-    const s = scope(); if (!s) { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !ctx.input.locked && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { if (e.code === 'KeyL') { e.preventDefault(); post.read(); return } if (e.code === 'KeyN') { post.next(); return } } tools(e); return } const a = document.activeElement as HTMLElement | null, field = a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement, typing = field && a.type !== 'range'
+    const s = scope(); if (!s) { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !ctx.input.locked && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { if (e.code === 'KeyL') { e.preventDefault(); post.read(); return } if (e.code === 'KeyN') { post.next(); return } if (e.code === 'KeyT') { songs.skip(); return } } tools(e); return } const a = document.activeElement as HTMLElement | null, field = a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement, typing = field && a.type !== 'range'
     // the game does not hear keys pressed in a field, so leaving is seen to here
     if (e.code === 'Escape' && field && s.contains(a)) { e.preventDefault(); e.stopImmediatePropagation(); a.blur(); if (panels.id) ctx.ui.close(); return }
     const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.code]
@@ -107,7 +109,7 @@ export const uiSystems: System[] = [{
     // letters, and the next thing to do; on a gamepad the left shoulder
     // tapped: the next lead. Held: home
     if (free && !panels.id && padTap(4)) { shoulder = 0; press('pad') } if (shoulder >= 0) { shoulder += dt; if (!padWas[4]) { release('pad', false); if (shoulder < 0.4 && free && !panels.id) post.next(); shoulder = -1 } }
-    updateHomeward(dt)
+    updateHomeward(dt); tuneLine(ctx, dt)
     talk.update(dt); hud.update(dt); post.update(dt, padActive() ? { read: 'Up', next: 'LB' } : { read: 'L', next: 'N' }); tick(dt); title.update(dt); devTick(dt); audio.update(ctx, dt)
   },
 },
