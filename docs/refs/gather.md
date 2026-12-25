@@ -38,3 +38,10 @@ Stills: Stardew Valley, Fae Farm, Tiny Glade.
 3. Dark, wet soil makes leaves glow. Dry soil should look warm, not dead.
 4. An arch, a shed and pots frame the beds and give the eye a place to start.
 5. An unused bed still needs life in it: clover, speedwell, seedlings.
+
+## The garden floor, moonstone and actions (second pass)
+Sources: Tiny Glade, Kena and Fae Farm stills. Written guidance only, no photographs (Wikimedia refused the image downloads): [Gardeners' World on potagers](https://www.gardenersworld.com/how-to/maintain-the-garden/potager-garden-design/), [Hartley Botanic on potager plots](https://hartley-botanic.com/magazine/potager-plots-decorative-productive), [GIA on moonstone](https://www.gia.edu/moonstone), [geology.com on moonstone](https://geology.com/gemstones/moonstone/). This part is short of the 4 to 8 references the rule asks for.
+1. A potager is a grid: beds around a cross path, wide enough for a barrow.
+2. Old brick, step-over fruit, forcing pots and weathered clay carry the garden in winter, when nothing grows.
+3. A hazel wigwam of six to eight poles, about 1.8 m, with scarlet runners, is the vertical accent.
+4. The best moonstone is nearly colourless with a blue sheen that floats inside a smooth dome; it shows on broken faces of the rough too.
