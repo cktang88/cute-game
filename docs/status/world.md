@@ -43,7 +43,7 @@ Worst spots after this round, measured before those last corrections (no geometr
 
 **Falls and shore**: Veil Falls runs in uneven strands that keep their place, with dark wet rock between and beside them; spray covers the whole foot; the lake's lace foam comes and goes, over a dark wet edge. Five blind pairs: new preferred in 5 (3 strong, 2 slight); falls about 4.5 before, 6.5 after; shore barely moved (4 to 4.5).
 
-**Shore, second pass**: `shore.ts` lays wave-sorted stones along the lake's edge (one merged mesh, name `shore stones`, 30k triangles at the falls on high); side threads of the fall fray into drops; lip foam softened. Four blind pairs: new preferred in 4 (1 strong, 2 clear, 1 slight to clear). After that the big stones were cut to facets, made smaller and sunk, by eye only. Still open: no real splash or churned foam at the foot, white blobs at the lip, no ripples round the stones.
+**Shore, second pass**: `shore.ts` lays wave-sorted stones along the lake's edge (one merged mesh, name `shore stones`, 30k triangles at the falls on high); side threads of the fall fray into drops; lip foam softened. Four blind pairs: new preferred in 4 (1 strong, 2 clear, 1 slight to clear). After that the big stones were cut to facets, made smaller and sunk, by eye only. Setup: falls and cliffs take about 490 ms on high (over the 400 ms rule, before this change too), shore 31 ms. Still open: no real splash or churned foam at the foot, white blobs at the lip, no ripples round the stones.
 
 ## Cost, all passes, worst of six spots (`tools/cost.mjs`, 25 December, all streams' work included)
 | | At first | Now | Limit |
