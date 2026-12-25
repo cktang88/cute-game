@@ -51,8 +51,8 @@ function hang(root: THREE.Object3D, look: CritterLook) {
     const frog = d.id === 'frog', u = unit(frog ? [0.02, 1, -0.05] : [0.5, 0.74, 0.46]), h = b.field.ray([d.hc[0] + u[0] * 0.8, d.hc[1] + u[1] * 0.8, d.hc[2] + u[2] * 0.8], [-u[0], -u[1], -u[2]]); if (!h) return; const N = frog ? V(0, 0.62, 0.78) : V(...h.n); put('head', V(...h.p).addScaledVector(N, fluff + (frog ? 0.075 : 0.008)), facing(N, V(frog ? 0.5 : -0.25, 1, 0)), 0.27, 'all', V(-0.1, -0.42, 0))
   } else {
     // on the left arm: a bracelet above the paw, a ring over the end of it with the stone outward
-    const e = V(...R.foreL as P3), h = V(...R.handL as P3), w = h.clone().sub(e).normalize(), F = V(0.9, 0.25, 0.42), out = F.clone().addScaledVector(w, -F.dot(w)).normalize()
-    if (p.form === 'ring') put('handL', h.clone().addScaledVector(w, 0.022), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(out, w), out, w)), (0.044 + paw * 0.75) / 0.36)
+    const e = V(...R.foreL as P3), h = V(...R.handL as P3), w = h.clone().sub(e).normalize(), F = p.form === 'bracelet' ? V(0.9, 0.25, 0.42) : V(-0.1, -0.42, -0.9) /* the paw hangs turned right round from how it was modelled: this is outward and forward, measured in every idle pose */, out = F.clone().addScaledVector(w, -F.dot(w)).normalize()
+    if (p.form === 'ring') { const k = (0.046 + paw * 0.55) / 0.36; put('handL', h.clone().addScaledVector(w, 0.02).addScaledVector(out, 0.004 + paw * 0.35), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(out, w), out, w)), k) }
     else { const up = w.clone().negate(); put('foreL', h.clone().addScaledVector(w, -0.045), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(up, out), up, out)), (0.056 + coat * 0.7) / 0.45, 'all', V(0, -0.16, 0)) }
   }
 }
