@@ -8,7 +8,7 @@ import type { Ctx, Quality } from '../core/types.ts'
 import { type Attrs, type Built, type Cell, simplify } from './lodbuild.ts'
 
 /** Where each coarser level starts, metres from the eye to the edge of the cell. */
-export const FROM: Record<Quality, [number, number, number]> = { high: [15, 42, 120], medium: [10, 32, 90], low: [0, 6, 24] }
+export const FROM: Record<Quality, [number, number, number]> = { high: [15, 42, 120], medium: [10, 32, 90], low: [0, 3.5, 14.5] }
 const SHADOW: Record<Quality, [number, number, number]> = { high: [1, 24, 70], medium: [2, 20, 55], low: [2, 0, 28] } // level near, reach of the near section, reach of the far one
 
 const jobs: Lod[] = [], live: Lod[] = []

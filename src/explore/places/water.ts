@@ -65,7 +65,8 @@ export function pier(ctx: Ctx) {
     let v = -1
     p.movers.push((c, dt) => { const want = ninth ? 1 : 0; v = v < 0 ? want : v + (want - v) * Math.min(1, dt * .8); old.scale.setScalar(v > .5 ? 1e-4 : 1); moon.scale.setScalar(v > .5 ? 1 : 1e-4); real.on = v; const n = c.clock.night, T = c.time, sh = .86 + .1 * Math.sin(T * 1.3) + .06 * Math.sin(T * 3.1 + 1), col = v > .5 ? COOL : WARM, pw = n * (v > .5 ? 1.25 * sh * (v * 2 - 1) : .34 * (1 - v * 2)); gl.mesh.visible = streak.visible = n > .02; if (n <= .02) return
       gl.set(0, at.x - p.ox, at.y + .2, at.z - p.oz, v > .5 ? 2.1 : 1, col, pw); const e = c.cam.camera.position, w = .05, h = at.y + .2 - w, k = h / (h + Math.max(.5, e.y - w)), dx = e.x - at.x, dz = e.z - at.z, d = Math.hypot(dx, dz); streak.position.set(at.x + dx * k - p.ox, w, at.z + dz * k - p.oz); streak.rotation.y = Math.atan2(dx, dz); streak.scale.set(v > .5 ? 1.5 : .7, 1, Math.min(9, 2.4 + d * .16)); su.uC.value.setRGB(col[0] * pw, col[1] * pw, col[2] * pw); su.uT.value = T; gl.flush() }) }
-  { const h = hangs.slice(-6); for (const [a, c] of [[0, 2], [2, 4], [1, 3], [3, 5], [4, 5], [0, 5], [1, 4]]) A.bulbs(p, h[a], h[c], .55, .5) }
+  { // strung round the edge on thin masts, well over the head: across the middle they hung between the camera and whoever stood there
+    const h = hangs.slice(-6).map(([x, y, z]) => { const s = Math.sign(z), Z = z + s * .2; b.use('wood', '#6f5e4b', { moss: .1 }); b.tube([[x, Y - .3, Z], [x, y + .6, Z], [x, y + 1.55, Z + s * .05]], .045, 7); return [x, y + 1.5, Z + s * .05] as P3 }); for (const [a, c] of [[0, 2], [2, 4], [1, 3], [3, 5], [4, 5]]) A.bulbs(p, h[a], h[c], .3, .5) }
   // rope rail
   for (const s of [-1, 1]) for (let x = -2.6; x < 14.3; x += 3.4) { b.use('cloth', '#c4b48e'); b.tube(sag([x, Y + .5, s * (W + .1)], [x + 3.4, Y + .5, s * (W + .1)], .2, 8), .028, 5, false) }
   // end of the pier: a little open-sided pavilion corner, bench, telescope of bottles, crates

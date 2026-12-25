@@ -14,6 +14,7 @@ import { beacons } from './places/beacons.ts'
 import { updateLod } from './lod.ts'
 import { updateWild, wild } from './wild.ts'
 import { setupFx, updateFx } from './fx.ts'
+import { pathLights, updateMoths } from './places/lights.ts'
 import { registerKeepsakes } from './keepsakes.ts'
 import { mapLoaded, setupMap, updateMap } from './map.ts'
 import { saveState } from './state.ts'
@@ -32,10 +33,10 @@ export const exploreSystems: System[] = [
   { name: 'explore-items', setup(ctx) { registerKeepsakes(ctx); saveState(ctx, mapLoaded) } },
   build('home', home), build('village', village), build('bridge', bridge), build('pier', pier), build('greattree', greatTree), build('log', fallenLog), build('grove', grove),
   build('grotto', grotto), build('stones', stones), build('arches', aqueduct), build('falls', falls),
-  build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('beacons', beacons), build('small', small),
+  build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('beacons', beacons), build('small', small), build('lights', pathLights),
   { name: 'explore', setup: setupFx, update(ctx, dt) {
     if (style.id !== dressed) redress(ctx)
-    updateFx(ctx, dt); updateLod(ctx)
+    updateFx(ctx, dt); updateLod(ctx); updateMoths(ctx, dt)
     const c = ctx.cam.camera.position; const again = tick++ % 12 === 0
     for (const p of places) {
       if (again) { p.dist = Math.hypot(c.x - p.ox, c.z - p.oz); const k = ctx.quality === 'low' ? .7 : 1; p.group.visible = p.dist < p.far * k; const s = p.dist < p.near * k; for (const o of p.small) o.visible = s
