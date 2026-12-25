@@ -44,7 +44,7 @@ const spot = () => ctx.space.id === 'house' ? { x: POIS[0].x, z: POIS[0].z } : {
 const stamp = () => ({ d: ctx.clock.day, h: +ctx.clock.hour.toFixed(1) })
 const when = (s: { d: number; h: number }) => `${dated(s.d)}, ${partOfDay(s.h)}`
 const PLANTS: ItemCategory[] = ['flower', 'mushroom', 'fruit', 'nut', 'crop'], ROCKS: ItemCategory[] = ['gem', 'material'], THINGS: ItemCategory[] = ['keepsake', 'jewelry']
-const CATN: Record<string, string> = { flower: 'Flowers', mushroom: 'Fungi', fruit: 'Fruit', nut: 'Nuts and cones', crop: 'From the garden', gem: 'Stones that shine', material: 'Stones and oddments', keepsake: 'Keepsakes', jewelry: 'Made at the bench', furniture: 'Furniture', decor: 'Decoration', seed: 'Seeds' }
+const CATN: Record<string, string> = { flower: 'Flowers', mushroom: 'Fungi', fruit: 'Fruit', nut: 'Nuts and cones', baked: 'Baked', crop: 'From the garden', gem: 'Stones that shine', material: 'Stones and oddments', keepsake: 'Keepsakes', jewelry: 'Made at the bench', furniture: 'Furniture', decor: 'Decoration', seed: 'Seeds' }
 export const catName = (c: string) => CATN[c] ?? cap(c)
 export const latin = (id: string) => FIELD[plain(id)]?.[0]
 
