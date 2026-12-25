@@ -31,7 +31,7 @@ const finalFrag = `uniform sampler2D uC, uAO, uBloom, uRays; uniform float uAOn,
 vec3 gt(vec3 x){ const float P = 1., a = 1.06, m = .21, l = .40, c = 1.42; float l0 = (P - m) * l / a, S0 = m + l0, S1 = m + a * l0, C2 = a * P / (P - S1), CP = -C2 / P; vec3 w0 = 1. - smoothstep(0., m, x), w2 = step(m + l0, x), w1 = 1. - w0 - w2; return m * pow(x / m, vec3(c)) * w0 + (m + a * (x - m)) * w1 + (P - (P - S1) * exp(CP * (x - S0))) * w2; }
 vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 void main(){ vec3 c = max(textureLod(uC, vUv, 0.).rgb, 0.); if (any(isnan(c))) c = vec3(0.);
-  if (uAOn > .5){ vec4 a = textureLod(uAO, vUv, 0.); float l = dot(c, vec3(.2126, .7152, .0722)); vec3 ao = pow(vec3(a.a), vec3(1.12, 1.03, .88)); ao = mix(ao, vec3(1.), smoothstep(.5, 2.2, l) * .7); c = c * ao + a.rgb * (c / (l + .12)) * .16; }
+  if (uAOn > .5){ vec4 a = textureLod(uAO, vUv, 0.); if (uWorld < .5) a = mix(vec4(0., 0., 0., 1.), a, .65); float l = dot(c, vec3(.2126, .7152, .0722)); vec3 ao = pow(vec3(a.a), vec3(1.12, 1.03, .88)); ao = mix(ao, vec3(1.), smoothstep(.5, 2.2, l) * .7); c = c * ao + a.rgb * (c / (l + .12)) * .16; }
   c += textureLod(uBloom, vUv, 0.).rgb * uBloomK; c += textureLod(uRays, vUv, 0.).rgb * uRayC * uRayK; c *= uExp;
   vec2 q = vUv - .5; c *= 1. - dot(q, q) * .52;
   vec3 t = gt(c); float L = dot(c, vec3(.2126, .7152, .0722)); vec3 h = c / max(L, 1e-4) * gt(vec3(L)); t = mix(t, clamp(h, 0., 1.), .28);

@@ -23,8 +23,9 @@ float aNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+1
 float cloudShade(vec3 wp){
   if (uAtmos[0].w <= 0.) return 1.;
   vec2 p = (wp.xz + uAtmos[0].xz / max(uAtmos[0].y, .3) * (300. - wp.y)) * uAtmos[5].z + uAtmos[5].xy;
-  float n = aNoise(p) * .68 + aNoise(p * 2.3 + 7.) * .32;
-  return 1. - uAtmos[0].w * smoothstep(uAtmos[5].w, uAtmos[5].w + .2, n);
+  float n = aNoise(p) * .62 + aNoise(p * 2.3 + 7.) * .38;
+  vec2 mk = wp.xz - vec2(88., 97.); n -= .30 * exp(-dot(mk, mk) * .0022); // the market always stands in a gap between the clouds
+  return 1. - uAtmos[0].w * smoothstep(uAtmos[5].w, uAtmos[5].w + .14, n);
 }
 /** Aerial perspective: rgb inscatter and per-channel transmittance. */
 void airAlong(vec3 cam, vec3 wp, out vec3 T, out vec3 I){
@@ -87,6 +88,16 @@ if (uAtmos[6].z > .001) { vec3 stA = max(diffuseColor.rgb, vec3(.004)); float st
 	float stG = clamp((stA.g - max(stA.r, stA.b)) / stA.g * 3., 0., 1.), stW = clamp((stA.r - stA.b) / stA.r * 1.4, 0., 1.) * (1. - stG); stT *= mix(mix(vec3(1.), vec3(.84, 1., 1.30), stG), vec3(1.05, .95, 1.16), stW);
 	stT /= max(dot(stT * stA, vec3(.2126, .7152, .0722)) / stL, .01); reflectedLight.indirectDiffuse *= mix(vec3(1.), stT, uAtmos[6].z); }
 if (uAtmos[7].w > .001) { vec3 nfP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz; float nfW = uAtmos[7].w * smoothstep(3.2, .8, distance(nfP, uAtmos[7].xyz));
+	#ifndef NO_MOON_SIDE
+	vec3 mnN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float mnK = uAtmos[7].w * (1. - nfW) * (1. - .85 * smoothstep(.80, .98, mnN.y));
+	if (mnK > .01) { // the moon has a side: crowns, walls and cliffs turn from cool light to deep shade, and neighbours are not equally bright
+		float mnS = dot(mnN, uAtmos[0].xyz), mnV = clamp(dot(geometryNormal, geometryViewDir), 0., 1.); vec2 mnQ = nfP.xz * .105, mnI = floor(mnQ), mnF = mnQ - mnI; mnF *= mnF * (3. - 2. * mnF);
+		#define MNH(o) fract(sin(dot(mnI + o, vec2(41.3, 289.1))) * 4375.85)
+		float mnB = mix(mix(MNH(vec2(0.)), MNH(vec2(1., 0.)), mnF.x), mix(MNH(vec2(0., 1.)), MNH(vec2(1.)), mnF.x), mnF.y), mnL = smoothstep(-.35, .75, mnS), mnG = mix(.55, 1.12, smoothstep(.2, .8, mnB));
+		reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(.40, .46, .62), vec3(.86, .86, .96), mnL) * mnG, mnK); reflectedLight.directDiffuse *= 1. + mnK * (mnG * 1.2 - 1.);
+		reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, dot(reflectedLight.directDiffuse, vec3(.2126, .7152, .0722)) * vec3(.80, .95, 1.30), .24 * mnK); // moonlight is silver: it carries little of a leaf's own colour
+		RE_IndirectDiffuse(mnK * mnG * vec3(.34, .52, .92) * pow(1. - mnV, 4.) * smoothstep(.1, .7, mnS) * .7, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
+	#endif
 	if (nfW > .001) { vec3 nfN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float nfV = clamp(dot(geometryNormal, geometryViewDir), 0., 1.), nfUp = 1. - .8 * smoothstep(.75, .98, nfN.y);
 		RE_IndirectDiffuse(nfW * nfUp * (vec3(.42, .32, .26) * (.35 + .75 * nfV) + vec3(.50, .72, 1.25) * pow(1. - nfV, 3.) * 1.2 * (.5 + .5 * nfN.y)), geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
 #endif`

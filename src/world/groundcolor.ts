@@ -30,6 +30,8 @@ function bake() {
     const wetH = h > 25 && upperRiverDistAt(x, z) < 20 ? h - UPPER_WATER : h - WATER_LEVEL, damp = 1 - smooth(0.8, 4.5, wetH)
     // big soft darks and lights, cooler in the darks, so open ground is never one value
     const mass = lerp(0.46, 0.98, smooth(0.40, 0.66, fbm(x * 0.04 + 140, z * 0.04 + 61, 3)))
+    // at walking scale: straw-pale stands that dried first, blue-green clover in the dips, darker thick tussock between
+    const w1 = fbm(x * 0.105 + 210, z * 0.105 + 33, 3), w2 = fbm(x * 0.13 + 17, z * 0.13 + 160, 3), straw = smooth(0.54, 0.64, w1) * (1 - f) * (1 - damp * 0.7), clover = smooth(0.56, 0.66, w2) * (1 - straw), tuft = lerp(0.74, 1.06, smooth(0.36, 0.58, w2 * 0.5 + w1 * 0.5))
     for (let q = 0; q < 3; q++) {
       let v = lerp(LUSH[q], FRESH[q], sun)
       v = lerp(v, LIME[q], patch * (0.25 + 0.55 * m) * sun)
@@ -37,7 +39,8 @@ function bake() {
       v = lerp(v, TEAL[q], clamp((1 - sun) * 0.45 + damp * 0.4, 0, 0.7))
       v = lerp(v, HEATH[q], smooth(26, 52, h) * 0.6)
       v = lerp(v, lerp(MOSS[q], LITTER[q], smooth(0.4, 0.62, b)), f * 0.72)
-      v *= (0.88 + 0.2 * c) * mass * (q === 0 ? 0.55 + 0.45 * mass : q === 2 ? 1.14 - 0.14 * mass : 1)
+      v = lerp(lerp(v, GOLD[q], straw * 0.36), TEAL[q], clover * 0.42)
+      v *= (0.88 + 0.2 * c) * mass * tuft * (q === 0 ? 0.55 + 0.45 * mass : q === 2 ? 1.14 - 0.14 * mass : 1)
       map[k + q] = Math.round(clamp(S(v), 0, 1) * 255)
     }
     const edge = pathDist(x, z) + (noise(x * 0.9, z * 0.9) - 0.5) * 1.1
