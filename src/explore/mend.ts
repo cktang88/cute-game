@@ -59,3 +59,9 @@ export function part(p: Place, seed: number, f: (q: Place) => void, at?: THREE.V
 }
 /** Forget the steps of a work: its keys in `found` and `tally` all begin with this. */
 export function forget(prefix: string) { for (const k of [...found]) if (k.startsWith(prefix)) found.delete(k); for (const k in state.tally) if (k.startsWith(prefix)) delete state.tally[k] }
+/** The stone the wheel turns on. shop may replace this: name what the player would set (null: they have nothing that will do), and take it. */
+export const bearing = {
+  has: (ctx: Ctx): { name: string; colour: string } | null => { for (const id of ['amethyst', 'aquamarine', 'emerald', 'amber', 'quartz', 'moonstone', 'sunopal']) if (ctx.inventory.count(id)) return { name: id === 'sunopal' ? 'sun opal' : id === 'quartz' ? 'rose quartz' : id, colour: ({ amethyst: '#9a63d6', aquamarine: '#79d0dc', emerald: '#2fa56e', amber: '#e99a2c', quartz: '#f0a9bd', moonstone: '#dfe8f7', sunopal: '#ffb27a' } as Record<string, string>)[id] }; return null },
+  take: (ctx: Ctx) => { for (const id of ['amethyst', 'aquamarine', 'emerald', 'amber', 'quartz', 'moonstone', 'sunopal']) if (ctx.inventory.count(id)) { ctx.inventory.remove(id, 1); return } },
+  /** Said when they have nothing. */ none: 'An empty socket, no bigger than a hazelnut. It wants a stone: something hard, cut smooth. There is a bench at home for that.',
+}
