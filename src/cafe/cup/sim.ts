@@ -18,7 +18,7 @@ export interface Pour {
 export interface Milk { /** 0 thin .. 0.5 silk .. 1 stiff foam */ foam: number }
 
 /** Tuned by eye against photographs of real pours (docs/refs/cafe.md). */
-export const TUNE = { grow: 0.34, pull: 1, r0: 0.03, r1: 0.055, thrust: 2, reach: 1.4, damp: 1.6, sharp: 0.01, eps: 0.6, drag: 0.3 }
+export const TUNE = { grow: 0.34, pull: 0.7, r0: 0.03, r1: 0.055, thrust: 2, reach: 1.4, damp: 1.6, sharp: 0.01, eps: 0.6, drag: 0.45 }
 const VERT = 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }'
 const HEAD = /* glsl */`precision highp float; varying vec2 u; const float EXT=1.04;
 vec2 pos(vec2 q){ return (q*2.-1.)*EXT; } vec2 tex(vec2 p){ return p/EXT*.5+.5; }
@@ -47,7 +47,7 @@ export class CupSim {
       copy: mat('uniform sampler2D t; void main(){ gl_FragColor=texture2D(t,u); }', { t: null }),
       // fresh crema: darker flecks ("tiger skin"), streaks round the cup from the pour, paler toward the wall
       init: mat(/* glsl */`uniform float seed,dark,milk; void main(){ vec2 p=pos(u); float r=length(p),a=atan(p.y,p.x); vec2 w=vec2(fbm(p*2.3+seed),fbm(p*2.3+seed+31.))-.5;
-        float s=fbm(vec2(r*9.+w.x*5.,seed)+w*3.+p*1.2); float f=fbm(p*16.+w*7.+seed); float tone=.5+(s-.5)*1.1+(f-.5)*.45; gl_FragColor=vec4(milk,clamp(tone+dark,0.,1.),0.,1.); }`, { seed: 0, dark: 0, milk: 0 }),
+        float s=fbm(vec2(r*9.+w.x*5.,seed)+w*3.+p*1.2); float f=fbm(p*16.+w*7.+seed); float tone=.5+(s-.5)*.8+(f-.5)*.3; gl_FragColor=vec4(milk,clamp(tone+dark,0.,1.),0.,1.); }`, { seed: 0, dark: 0, milk: 0 }),
       // carry velocity, slow it, and push where the stream lands
       force: mat(SOURCE + /* glsl */`uniform sampler2D tV; uniform float dt,damp; uniform vec4 uJet; /* target velocity, grip, radius */ void main(){ vec2 p=pos(u); vec2 v=texture2D(tV,u).xy; vec2 q=p-(v+sourceV(p))*dt; v=texture2D(tV,tex(q)).xy; v*=exp(-dt*damp);
         vec2 d=p-uSrc.xy; float g=exp(-dot(d,d)/(uJet.w*uJet.w)); v=mix(v,uJet.xy,clamp(g*uJet.z*dt,0.,1.)); float r=length(p); if(r>1.) v=vec2(0.); else { vec2 nn=p/max(r,1e-4); float e=smoothstep(.90,1.,r); v-=nn*dot(v,nn)*e; v*=1.-.35*e; } gl_FragColor=vec4(v,0.,1.); }`, { tV: null, dt: 0, damp: 0, uSrc: new THREE.Vector4(), uJet: new THREE.Vector4() }),

@@ -1,7 +1,21 @@
 # Café
 
-**Playable now:** developer mode, Cafe, The cup. Hold to pour, wiggle for leaves, right button or Space lifts the jug to draw a line through. "Just make it" pours one for you. Coffee or matcha; silk, thin or stiff milk.
-**How it works:** `src/cafe/cup/sim.ts` is the fluid (exact source flow in a disc plus a small Navier-Stokes grid), `stage.ts` the counter, `pour.ts` the station, `hands.ts` known pours for hired neighbours and tests.
-**Check:** `node src/cafe/dev/cups.mjs` (bare patterns), `stage.mjs` (dressed cup), `play.mjs` (in the game, as a player).
-**Not verified:** speed on a real graphics card (only a software renderer here).
-**Next:** judge the cup; grinder, machine, milk, matcha whisk; then the room.
+**Playable now** (developer mode, Cafe):
+- *A coffee, from the beans*: grind into the basket, level with a finger, lean on the tamper, turn it home, pull the lever, stop when it looks right, taste it in words, pour the milk. "Just make it" at every step.
+- *The cup*: only the milk. Hold to pour, wiggle for leaves, right button or Space lifts the jug to draw a line through. The cup then turns round to whoever will drink it. Silk, thin or stiff milk; matcha.
+
+**How it works:** `cup/sim.ts` is the fluid (exact source flow in a disc plus a small Navier-Stokes grid), `cup/stage.ts` the cup, `cup/pour.ts` the pouring, `cup/hands.ts` known pours for hired neighbours and tests; `bar/shot.ts` how a shot runs and tastes, `bar/scene.ts` basket and machine, `bar/pull.ts` the steps; `counter.ts` the one panel they share.
+
+**Check:** `node src/cafe/dev/cups.mjs` (bare patterns, as the drinker sees them), `stage.mjs` (dressed; `PAGE=bar` for the machine), `play.mjs pour|coffee|auto` (in the game, as a player).
+
+**Judged** (fresh hostile judge each time, beside photographs; the bar is 8):
+| | fern | tulip | heart | surface | cup | jug, stream | paws | light | composition | basket | machine | shot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 7 | | 3 | 5 | 5 | 5 | 3 | 4 | 4 | | | |
+| 2 | 5 | 3 | 2 | 5 | 6 | 4 | 5 | 6 | 5 | 5 | 4 | 3 |
+
+The photographs won every pair both times. After round 2: new hands for every pattern, the cup turns to the drinker, softer milk edges, steel, stream, tray, handle, streams. Not judged since.
+
+**Not verified:** speed on a real graphics card (only a software renderer here); no person or blind player has tried it.
+
+**Next:** steaming the milk, matcha, judge again; then the room, customers, hiring, money; baking.

@@ -7,7 +7,7 @@ import { gardenSystem } from './garden.ts'
 import { breadSystem } from './bread.ts'
 import { cupSystem } from './glasshouse.ts'
 import { gatherDev } from './dev.ts'
-export { bake, canBake } from './bread.ts'
+export { bake, canBake, knead, takeLoaf } from './bread.ts'
 export const gatherSystems: System[] = [
   { name: 'gather-items', setup(ctx) { ctx.items.register(itemDefs(ctx.items.list())) } },
   fxSystem, wildSystem, seamSystem, gardenSystem, breadSystem, cupSystem, { name: 'gather-dev', setup: gatherDev },

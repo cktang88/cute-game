@@ -12,6 +12,7 @@ import { endRaise } from './raise.ts'
 import { visit } from './rooms.ts'
 import { zoneNow } from './light.ts'
 import { putOn } from './tea.ts'
+import { oven } from './oven.ts'
 
 const FREE: RoomId[] = ['hall', 'living', 'kitchen', 'bedroom'], pick = <T>(a: readonly T[]) => a[Math.random() * a.length | 0], PANELS = ['house-pick', 'house-plan', 'arrange']
 let move: (id: StyleId, fresh: boolean) => void
@@ -63,11 +64,14 @@ function empty(c: Ctx, id: RoomId) {
 async function reset(c: Ctx) {
   await inside(c); if (zoneNow() !== 'main') await c.enter('house', SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw)
   for (const i of [...c.inventory.all()]) if (FURN.has(i.id)) c.inventory.remove(i.id, i.n)
-  owned.clear(); FREE.forEach(r => owned.add(r)); planChanged(); home.items = []; home.known = []; home.dye = {}; home.lifted.clear(); move('bramble', true); c.player.teleport(SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw)
+  owned.clear(); FREE.forEach(r => owned.add(r)); planChanged(); home.items = []; home.known = []; home.dye = {}; home.lifted.clear(); oven.loaf = null; move('bramble', true); c.player.teleport(SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw)
 }
+/** The range, or the kitchen as it came if there is none. */
+async function atRange(c: Ctx) { await inside(c); const find = () => home.items.find(p => p.id === 'range'); if (!find()) asItCame('kitchen'); const p = find()!, r = room(p.room), [x, z] = toWorld(p, 0.35, furn(p).size[2] / 2 + 0.6), [a, b] = inRoom(r, x, z, 0.3) ? [x, z] : clear(r); await stand(c, a, b, Math.atan2(p.x - a, p.z - b), r.zone) }
+function asItCame(id: RoomId) { const rest = home.items.filter(p => p.room !== id); home.items = []; startFor(style.id); home.items = rest.concat(home.items.filter(p => p.room === id)); home.dirty.add(id); home.relight = true; refresh(true) }
 /** A kettle, with somewhere hot to stand; if neither is left, the kitchen is furnished as it came. */
 async function kettle(c: Ctx) {
-  await inside(c); const find = () => home.items.find(p => furn(p).use === 'kettle' && !home.lifted.has(p.u)); let k = find(); if (!k) { const rest = home.items.filter(p => p.room !== 'kitchen'); home.items = []; startFor(style.id); home.items = rest.concat(home.items.filter(p => p.room === 'kitchen')); home.dirty.add('kitchen'); home.relight = true; refresh(true); k = find() } if (!k) throw new Error('There is no kettle in the house.')
+  await inside(c); const find = () => home.items.find(p => furn(p).use === 'kettle' && !home.lifted.has(p.u)); let k = find(); if (!k) { asItCame('kitchen'); k = find() } if (!k) throw new Error('There is no kettle in the house.')
   const r = room(k.room), host = home.items.find(q => q.u === k!.p), [x, z] = host ? toWorld(host, 0, furn(host).size[2] / 2 + 0.6) : [k.x, k.z + 0.9], ok = inRoom(r, x, z, 0.3), [a, b] = ok ? [x, z] : clear(r); await stand(c, a, b, Math.atan2(k.x - a, k.z - b), r.zone); putOn(k)
 }
 const things = (id: RoomId) => home.items.filter((p: Placed) => p.room === id).length
@@ -82,6 +86,7 @@ export function houseDev(_c: Ctx, moveTo: typeof move) {
     { group: 'House', label: 'Furniture', find: 'all catalogue storage put away chairs beds paintings', state: () => `${wares.filter(id => home.ctx.inventory.count(id) > 0).length} of ${wares.length} kinds put away`, actions: { 'One of each': c => { for (const id of wares) if (!c.inventory.count(id)) c.inventory.add(id, 1) } } },
     { group: 'House', label: 'Wallpaper and floors', find: 'paint walls finishes woodwork', state: () => `${all.filter(f => home.known.includes(f.id)).length} of ${all.length} finishes`, actions: { 'Own them all': () => { home.known = [...new Set([...home.known, ...all.map(f => f.id)])] } } },
     { group: 'House', label: 'Kettle', find: 'tea guest whistle evening scene', state: () => home.items.some(p => furn(p).use === 'kettle') ? 'On the range' : 'No kettle. The button puts the kitchen back', actions: { 'Put it on': kettle } },
+    { group: 'House', label: 'Oven', find: 'bake bread loaf flour range kitchen', state: () => oven.loaf ? oven.t > 12 ? 'A loaf is ready' : 'A loaf is in' : `${home.ctx.inventory.count('flour')} flour in the bag`, actions: { 'Flour and range': async c => { if (c.inventory.count('flour') < 2) c.inventory.add('flour', 2); await atRange(c) } } },
     { group: 'House', label: 'Whole house', find: 'reset start over first', state: () => `${home.items.length} things in ${owned.size} rooms`, actions: { Reset: reset, 'Reset and choose': async c => { await reset(c); home.chosen = false; await c.enter('house', SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw) } } },
     ...rooms,
   )

@@ -28,8 +28,8 @@ export class Paw {
     sp.setAttribute('position', new THREE.BufferAttribute(P, 3)); sp.setIndex(ix); sp.computeVertexNormals(); { const n = sp.attributes.normal; for (let i = 0; i <= N; i++) { const A = i * (M + 1), B = A + M, v = V(n.getX(A) + n.getX(B), n.getY(A) + n.getY(B), n.getZ(A) + n.getZ(B)).normalize(); n.setXYZ(A, v.x, v.y, v.z); n.setXYZ(B, v.x, v.y, v.z) } for (let j = 0; j <= M; j++) n.setXYZ(j, 0, 0, -1) }
     for (let i = 0; i < 22; i++) {
       const k = i / 21, m = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide, alphaToCoverage: true }); m.onBeforeCompile = sh => {
-        Object.assign(sh.uniforms, this.u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vN0;').replace('#include <begin_vertex>', `vO=position; vN0=normal; vec3 transformed=position+normal*${(k * 0.10).toFixed(4)}+vec3(0.,-.03,-.075)*${(k * k).toFixed(4)};`)
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vN0; uniform vec3 uFur,uTip; ${NOISE}`).replace('#include <map_fragment>', `vec3 w=pow(abs(normalize(vN0)),vec3(5.)); w/=w.x+w.y+w.z; vec2 a=w.x>.5?vO.zy:w.y>.5?vO.xz:vO.xy; a+=(f1(a*7.)-.5)*.09*${k.toFixed(3)}; vec2 g=floor(a*46.); float len=h1(g+17.)*.6+.3+.35*(f1(a*4.)-.4); float cd=length(fract(a*46.)-.5+(vec2(h1(g+3.),h1(g+8.))-.5)*.3); ${i ? `float wd=.66*(1.-${k.toFixed(3)}/max(len,.01)),fw=fwidth(a.x+a.y)*46.*.5+.02; fw=min(fw,.16); diffuseColor.a=smoothstep(-fw,fw,wd-cd); if(diffuseColor.a<.3||wd<.03) discard;` : ''}
+        Object.assign(sh.uniforms, this.u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vN0;').replace('#include <begin_vertex>', `vO=position; vN0=normal; vec3 transformed=position+normal*${(k * 0.08).toFixed(4)}+vec3(0.,-.03,-.075)*${(k * k).toFixed(4)};`)
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vN0; uniform vec3 uFur,uTip; ${NOISE}`).replace('#include <map_fragment>', `vec3 w=pow(abs(normalize(vN0)),vec3(5.)); w/=w.x+w.y+w.z; vec2 a=w.x>.5?vO.zy:w.y>.5?vO.xz:vO.xy; a+=(f1(a*7.)-.5)*.07*${k.toFixed(3)}; a+=(vec2(f1(a*3.),f1(a*3.+9.))-.5)*.16; vec2 g=floor(a*46.); float len=h1(g+17.)*.6+.3+.35*(f1(a*4.)-.4); float cd=length(fract(a*46.)-.5+(vec2(h1(g+3.),h1(g+8.))-.5)*.62); ${i ? `float wd=.66*(1.-${k.toFixed(3)}/max(len,.01)),fw=fwidth(a.x+a.y)*46.*.5+.02; fw=min(fw,.16); diffuseColor.a=smoothstep(-fw,fw,wd-cd); if(diffuseColor.a<.3||wd<.03) discard;` : ''}
           float tone=f1(a*5.); diffuseColor.rgb=mix(uFur*.34,mix(uFur,uTip,.12+.55*tone),${(0.2 + 0.8 * k).toFixed(3)}); diffuseColor.rgb*=mix(.92,1.1,h1(g));`) }; m.customProgramCacheKey = () => 'cafe-paw' + i
       const q = new THREE.Mesh(sp, m); q.castShadow = i === 8; q.receiveShadow = true; this.group.add(q)
     }
@@ -50,4 +50,10 @@ export function cupMeshes(glaze: THREE.Material) {
     const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 128), glaze); body.castShadow = body.receiveShadow = true;
     const hp = new THREE.CatmullRomCurve3([V(-1.02, 0.97, 0), V(-1.2, 1.03, 0), V(-1.44, 0.93, 0), V(-1.47, 0.68, 0), V(-1.3, 0.44, 0), V(-1.04, 0.35, 0), V(-0.9, 0.36, 0)]), hg = new THREE.TubeGeometry(hp, 48, 0.095, 16), q = hg.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, q.getZ(i) * 1.45); hg.computeVertexNormals(); const handle = new THREE.Mesh(hg, glaze); handle.castShadow = handle.receiveShadow = true; handle.rotation.y = -1.05;
     return [body, handle]
+}
+/** The game lights every material with its weather, its hour and its street lamps. The counter has a kitchen's own light, so it is told that nothing is happening outside. */
+const calm = { value: Array.from({ length: 32 }, () => new THREE.Vector4()) }
+export function indoors(s: THREE.Scene) {
+  const seen = new Set<THREE.Material>(); s.traverse(o => { const m = (o as THREE.Mesh).material; for (const q of Array.isArray(m) ? m : m ? [m] : []) seen.add(q) })
+  for (const m of seen) { if ((m as THREE.ShaderMaterial).isShaderMaterial) continue; const f = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.uniforms.uAtmos = calm }; m.customProgramCacheKey = () => 'indoors|' + key }
 }

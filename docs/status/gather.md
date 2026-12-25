@@ -9,11 +9,11 @@
 - **River stones:** 18 lie in eight clusters on the bank between home and the bridge (`BANK` in `wild.ts`), back after two days. `node tools/stonetest.mjs high` walks home to village and back once a day, picks only stones whose pixels show on screen, within 16 m of the path: 12, 3 and 10 stones on days 1 to 3. It takes about 20 minutes headless.
 - **Tending** (`garden.ts`, `trug.ts`): one optional job a stage, part of hold-and-walk; dry plants droop; a sweep climbs a scale and a finished bed ripples; harvests heap up in a willow basket (`trug.ts`). Now and then a giant (three heaves) or a stranger that sowed itself overnight. **Not judged, and seen only in stills.**
 - **The rill** (`rill.ts`): along the north beds, dry with leaves in it until `valley.has('wheel')`. The first water waits until the player is within 13 m, then runs down it; the row beside it (two plots in each north bed) stays wet by itself.
-- **Grain and bread** (`grain.ts`, `bread.ts`): `wheat` and `oats` grow in beds and run wild round the mill. A hopper beside the mill door turns two wheat into one `flour` once `valley.has('mill')`; perfect wheat makes `flour-fine`. `canBake()` and `bake(at)` in `src/gather/index.ts` are for the kitchen range: two flour make a `bread`, or `bread-fine`. Eating a loaf makes every fourth thing in a run bring one more for seven game hours (every third for fourteen with the proud loaf); without it, every sixth. Prices of flour and bread are first guesses.
+- **Grain and bread** (`grain.ts`, `bread.ts`): `wheat` and `oats` grow in beds and run wild in the fields round the mill: 4 m clear of paths, 3 m of anything solid, never inside a place's levelled ground. A hopper beside the mill door turns two wheat into one `flour` once `valley.has('mill')`; perfect wheat makes `flour-fine`. `canBake()` and `bake(at)` in `src/gather/index.ts` are for the kitchen range: two flour make a `bread`, or `bread-fine`. Eating a loaf makes every fourth thing in a run bring one more for seven game hours (every third for fourteen with the proud loaf); without it, every sixth. Prices of flour and bread are first guesses.
 - **For the café** (`glasshouse.ts`, `cups.ts`): ids `coffee-cherry`, `tea-leaves`, `honey`, each with a `perfect-` version. Three coffee shrubs in a glasshouse by the potting shed (30 game hours watered a crop; never dry for more than 4 hours gives perfect). Twelve tea bushes round the Steaming Terraces, back after two days, perfect from 5 to 10 in the morning. Two jars of honey every second day from the hives at Lavender Steps, perfect from 15 to 19.
 - **The wheel's jewel** is an aquamarine (the director's decision). Two seams stand beside the path between home and the village, one on each bank, so there are now nine in the valley.
 - **Developer mode** (`dev.ts`): Farm and Go entries for all of the above; `tools/devtest.mjs` presses them.
-- Checks: `node tools/gathertest.mjs` plays the loop (44 checks, including blank icons); `node tools/icons.mjs` draws the icon sheet.
+- Checks: `node tools/gathertest.mjs` plays the loop (45 checks, including blank icons); `node tools/icons.mjs` draws the icon sheet.
 
 ## Judge scores: the bar (8 in every category, one frame kept) was NOT met
 Seven rounds, a fresh judge each time. No judge kept a frame. Rounds 1 to 5 gave one score per category; rounds 6 and 7 scored each frame, shown here as the range over the seven stills (j1, j3, j4, j5, k4, k6, k9). Frames changed between the two sets, so do not read R5 to R6 as a trend.
@@ -57,7 +57,7 @@ Limits given: 120 low, 450 high.
 | | in front of the house | in the garden | meadow | village | Hushwood |
 |---|---|---|---|---|---|
 | low | 75 | 105 (118 beside the planted bed, with the rill and the glasshouse) | 20 | 26 | 31 |
-| high | 234 | 397 (444 beside the planted bed) | 51 | 95 | 89 |
+| high | 234 | 397 (419 beside the planted bed) | 51 | 95 | 89 |
 
 Starter garden, fixed views. House and garden were measured last; the other three columns are slightly older. A garden with all six beds full costs more and was not measured. Frame rate on a real GPU and level-of-detail popping in motion are untested.
 Fruit trees are in `orchard.ts`: it lends our tree shapes to the forest's `buildTree` and draws them with the forest's material, so changes to `src/world/flora/trees.ts` or its instance layout reach them too. They add about 0.6 s to loading here.

@@ -14,6 +14,7 @@ import { expand, openPlan } from './rooms.ts'
 import { openCamera } from './photo.ts'
 import { boiling, putOn, taken, teaSetup, teaUpdate, warm } from './tea.ts'
 export { eveningFalls, guestHere, guestLeft, guestSeat, onKettle, seatGuest, type Seat } from './tea.ts'
+import { oven, ovenPrompt, ovenUpdate, useOven } from './oven.ts'
 import { openBench } from '../shop/index.ts'
 let ctx: Ctx, mine: Interactable[] = [], seen = -1; const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 const pick = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)], say = (t: string) => ctx.ui.toast(t)
@@ -65,11 +66,12 @@ function sync() {
     else if (f.use === 'piano') at(() => play?.u === p.u ? 'Stop playing' : 'Play something', () => music(play?.u === p.u ? null : p, true), 0.2)
     else if (f.use === 'bath') at(() => 'Get in', () => { const [x, z] = toWorld(p, -0.1, 0); ctx.player.sit(V(x, 0.36, z), p.r + Math.PI / 2); ctx.audio.play('splash', { volume: 0.5 }); warm.push({ x, y: 0.62, z, t: 40 }); say(pick(['The world can wait. It is good at it.', 'Too hot. Perfect.', 'You have taken off nothing, being mostly fur.'])) }, 0.1)
     else if (f.seats?.length) at(() => taken(p.u) && f.seats!.length < 2 ? null : 'Sit down', () => { let b = f.seats![0], bd = 1e9; const P = ctx.player.position; for (const s of f.seats!) { const [x, z] = toWorld(p, s.x, s.z), d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; b = s } } const [x, z] = toWorld(p, b.x, b.z); ctx.player.sit(V(x, b.y, z), p.r + (b.yaw ?? 0)) }, 0, 0.45)
-    if (f.fire) at(() => p.off ? 'Light the fire' : 'Put the fire out', () => { p.off = !p.off || undefined; touch(p); refresh(true); ctx.audio.play(p.off ? 'water' : 'craft', { volume: 0.6 }); if (!p.off) say(pick(['First match. Nobody saw, but still.', 'It catches. The room leans in.', 'Third match. We will say first.'])) }, 0.1, 0.9)
+    if (f.fire) at(() => p.id === 'range' && (oven.loaf || ovenPrompt()) ? null : p.off ? 'Light the fire' : 'Put the fire out', () => { p.off = !p.off || undefined; touch(p); refresh(true); ctx.audio.play(p.off ? 'water' : 'craft', { volume: 0.6 }); if (!p.off) say(pick(['First match. Nobody saw, but still.', 'It catches. The room leans in.', 'Third match. We will say first.'])) }, 0.1, 0.9)
     else if (f.lamp && !f.use) at(() => p.off ? `Light the ${cap(f.name)}` : null, () => { p.off = undefined; touch(p); refresh(true); ctx.audio.play('ui-click') }, -0.05, 0.6), f.kind !== 'ceiling' && at(() => p.off ? null : `Put out the ${cap(f.name)}`, () => { p.off = true; touch(p); refresh(true); ctx.audio.play('ui-click', { pitch: 0.7 }) }, -0.05, 0.4)
     if (f.use === 'gramophone') at(() => play?.u === p.u ? 'Lift the needle' : 'Put a record on', () => music(play?.u === p.u ? null : p), 0.2)
     if (f.use === 'mirror') at(() => 'Look in the mirror', () => openMirror(ctx), 0.1, 0.9)
     if (f.use === 'kettle') at(() => boiling(p.u) ? null : 'Put the kettle on', () => putOn(p), 0.15, 0.8)
+    if (p.id === 'range') at(ovenPrompt, () => useOven(p), 0.25, 0.9)
     if (f.use === 'bench') at(() => 'Sit down at the bench', () => openBench(ctx), 0.35)
     if (f.use === 'globe') at(() => 'Spin the globe', () => { whirl.set(p.u, 9); say(pick(['Your finger lands in the sea. Again.', 'Somewhere warm, by the look of it.', 'You are here. Good choice.'])) }, 0.1)
     if (f.use === 'telescope') at(() => 'Look through it', () => say(pick(PEEK)), 0.1); if (f.use === 'clock') at(() => null, () => {}, 0)
@@ -83,6 +85,6 @@ export function wire(c: Ctx) {
 export const useSystem: System = { name: 'house-use', setup() {}, update(_c, dt) {
   if (!decor.on && ctx.input.pressed('photo') && !ctx.input.locked && !ctx.ui.openPanel) openCamera(ctx); if (ctx.space.id !== 'house' || !home.ready) return; if (seen !== home.rev && !decor.on) { seen = home.rev; sync(); (ctx.audio as any).fire = home.items.some(p => furn(p).fire && !p.off) ? 1 : 0 } pump()
   const h = ctx.clock.hour, m = (h % 1) * 60; for (const b of batches.values()) if (b.g.visible) for (const o of b.live) { if (o.name === 'hand-h') o.rotation.z = -(h % 12) / 12 * Math.PI * 2; else if (o.name === 'hand-m') o.rotation.z = -m / 60 * Math.PI * 2; else if (o.name === 'pendulum') o.rotation.z = Math.sin(ctx.time * 3.14) * 0.1; else if (o.name === 'record') { if (spin.has(o.userData.u)) o.rotateY(-dt * 4.6) } else if (o.name === 'globe') { const w = whirl.get(o.userData.u) ?? 0; if (w > 0.02) { o.rotateY(w * dt); whirl.set(o.userData.u, w * Math.exp(-dt * 0.9)) } } }
-  teaUpdate(dt)
+  teaUpdate(dt); ovenUpdate(ctx, dt)
 } }
 void byU; void ROOMS; void ceilAt; void expand; void _

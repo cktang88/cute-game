@@ -62,3 +62,11 @@ All exported from `src/house/use.ts`.
 **Doors and stairs step aside (`aside.ts`).** An open door between the camera and the player fades out, and so does the staircase when the camera is inside it. Both filled the screen in play. `aside.ts` has to agree with the door hinges in `shell.ts`.
 
 **Kitchens.** The range has a lit firebox, a tea towel and its own light, and stays in overnight. New pieces: `dried-herbs`, `crockery-shelf`. Every kitchen now has low lamps on both sides, candles on the table, and Bramble House has a carpet and gingham curtains. Homes already begun get the new range at once; the rest is in the catalogue.
+
+**After the third playthrough**
+- The player stays in view. Sweep: `node src/house/dev/sight.mjs --styles bramble --grid 0.9` stands the hero on every free spot in eight directions and measures how much of them can be seen. In Bramble House 39 views had lost the hero behind furniture and about one in ten did not draw them at all, because with your back to a wall the camera came too close. Now furniture, cellar piers, the tree and the terrace doors dissolve round the hero (`aside.ts`), and with your back to a wall the camera goes out through it and the wall is cut away (one line in `src/critters/camera.ts`).
+- Choosing a house after buying a room: added rooms keep everything in them, anything brought into the first four rooms goes to Put away, and the choice waits until the builders are done.
+- The floating flower bed was the garden outside the cellar window, which lies higher than the cellar. It is put away whenever the camera is outside the cellar.
+- **Developer mode**, group House (`dev.ts`): each room (go, furnish by chance, empty, watch it built), build or furnish all, the four houses, one of each furnishing, all finishes, kettle, oven, reset. Checked with `tools/devtest.mjs house` and 60 random presses from any state.
+- **Baking** (`oven.ts`): with two flour in the bag the range offers to bake. Twelve seconds, a smell on the way, then you take the loaf out. It waits in the oven for as long as you like, also in the save. The café can build on `knead` and `takeLoaf` in `src/gather/bread.ts`.
+- Tending the garden is with gather.
