@@ -27,7 +27,7 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 19 | P0 | crowns (new) | New tree crown and trunk technique; old one failed five judges at 5 to 6.5 | building |
 | 20 | P0 | flora | Real geometry for close-up ferns, flowers and leaves; value grouping | queued |
 | 21 | P1 | ui | Items as flat prints so the notebook has one art style (round 6 scored lower: 6.5) | building |
-| 22 | P1 | house | Four houses are the owner's request. Bramble House first (hall and bedroom 5.5, living and kitchen 6.5); the other three wait at 6.3 | building |
+| 22 | P1 | house | Four houses, all furnished; Bramble 6.0, others 6.3, best rooms 7 to 7.5. Paused until the full playtest, except dashed lines on panelling | paused |
 | 23 | P1 | explore | House exterior in the valley matches the chosen house | queued |
 | 24 | P1 | critters | Fur outline locks done and preferred blind 4 of 4. Next: hero cost, then a body of its own for each species | building |
 | 25 | P0 | owner, director | Real frame rate: press ` or F3 in the game and report the numbers | waiting for owner |
