@@ -21,7 +21,7 @@ export function createPlayer(ctx: Ctx): Player {
   const p = new THREE.Vector3(-8, 6, 76), prev = p.clone(), out = p.clone(); position.copy(p); ctx.spaces.world.scene.add(rig.root); fx.space()
   let state: PlayerApi['state'] = 'idle', acc = 0, grounded = true, swim = false, glide = false, tap = false, coyote = 0, buffer = 9, wind = -1, cut = false, yaw = Math.PI, busy = 0, hit = 0, sat = false, still = 0, nx = 1e9, nz = 1e9, nn = -1, slide = 0, seatY = 0, fallV = 0, rustle = 0, wade = 0, last: unknown = null, airT = 0, from = 0
   let climbT = -1, climbFor = 0, small = false, gust = 0, gusts = 3, wantGust = false, shove = 0, turnFor = 0, seatT = -1, seatWay: THREE.Vector3[] = [], seatYaw = 0; const seatAt = new THREE.Vector3(), c0 = new THREE.Vector3(), c1 = new THREE.Vector3()
-  let carried: Carry | null = null
+  let carried: Carry | null = null, loft = 0, loftT = 0, loftY = 0, lofted: (() => void) | null = null
   const near: Collider[] = [], lunge = new THREE.Vector3(); let lungeT = 0, face: number | null = null
   const floor = (x: number, z: number, y: number) => footing(ctx.space, near, x, z, y)
   env.ground = (x, z, y) => floor(x, z, y ?? Infinity)
@@ -157,10 +157,14 @@ export function createPlayer(ctx: Ctx): Player {
     }, get gusts() { return MOVE.endless ? 3 : gusts },
     teleport(x, z, y = 0) {
       if (carried) this.carry(null)
-      p.set(x, ctx.space.groundAt(x, z), z); prev.copy(p); out.copy(p); position.copy(p); velocity.set(0, 0, 0); yaw = y; rig.root.rotation.y = y; acc = 0; grounded = true; glide = false; sat = false; seatY = 0; rig.sit(false); rig.sleep(false); busy = 0; face = null; still = 0; swim = false; climbT = -1; seatT = -1; turnFor = 0; from = p.y; gust = 0; wind = -1; buffer = 9
+      p.set(x, ctx.space.groundAt(x, z), z); prev.copy(p); out.copy(p); position.copy(p); velocity.set(0, 0, 0); yaw = y; rig.root.rotation.y = y; acc = 0; grounded = true; glide = false; sat = false; seatY = 0; rig.sit(false); rig.sleep(false); busy = 0; face = null; still = 0; swim = false; climbT = -1; seatT = -1; turnFor = 0; loft = 0; lofted?.(); lofted = null; from = p.y; gust = 0; wind = -1; buffer = 9
       if (rig.root.parent !== ctx.space.scene) ctx.space.scene.add(rig.root); fx.space(); refresh(); ctx.space.clamp(p); position.copy(p); prev.copy(p); out.copy(p); ctx.cam.yaw = y + Math.PI; cam.snap()
     },
     act(kind, at) {
+      if (kind === 'lift' || kind === 'land') { // the umbrella does the work, see tick
+        if (carried) return Promise.resolve(); lofted?.(); sat = false; seatY = 0; seatT = -1; rig.sit(false); rig.sleep(false); busy = 0; face = null; turnFor = lungeT = 0; still = 0; climbT = -1; glide = tap = swim = false; velocity.set(0, 0, 0)
+        loft = kind === 'lift' ? 1 : -1; loftT = 0; loftY = kind === 'lift' ? p.y : ctx.space.groundAt(p.x, p.z, p.y + 0.5); return new Promise<void>(r => { lofted = r })
+      }
       if (sat && !seatY && seatT < 0) { sat = false; rig.sit(false); rig.sleep(false) } const a = ACTS[kind]; busy = a.dur; hit = a.hit; still = 0; if (turnFor <= 0) face = null; rig.actAt = null; lungeT = 0; if (a.tool) social.tool = a.dur + 1.1
       if (at) {
         const dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz); if (d > 0.12) face = Math.atan2(dx, dz)
@@ -184,6 +188,12 @@ export function createPlayer(ctx: Ctx): Player {
         prev.copy(p); position.copy(p); out.copy(p); velocity.set(0, 0, 0); acc = 0; nx = 1e9; if (c.air) near.length = 0; else refresh()
         rig.root.rotation.order = 'YXZ'; rig.root.rotation.y = yaw; rig.root.rotation.x = -(c.tilt ?? 0); state = c.sit ? 'sit' : (c.speed ?? 0) > 0.4 ? 'walk' : 'idle'; rig.sit(!!c.sit); rig.hold = c; rig.vy = 0; windButton(false); look0 = ctx.cam.yaw
         rig.update(dt, { speed: c.speed ?? 0, grounded: true, swimming: false, gliding: false }); return
+      }
+      if (loft) {
+        loftT += dt; const t = loftT, up = loft > 0, y = up ? Math.max(0, t - 0.34) ** 2 * 7.5 : Math.max(0, 1.5 - t * 1.75 + Math.max(0, t - 0.55) ** 2 * 1.1), off = y > 0.02
+        p.y = loftY + y + (up && t > 0.2 ? cl((t - 0.2) / 0.14, 0, 1) * 0.02 : 0); prev.copy(p); position.copy(p); out.copy(p); acc = 0; grounded = !off; state = off ? 'glide' : 'action'; rig.root.rotation.y = yaw; rig.crouch(up && t < 0.2); rig.vy = up ? 2 : -1.6; refresh()
+        if (lofted && (up ? off : !off)) { lofted(); lofted = null; if (!up) { rig.land(1.6); ctx.audio.play('land', { at: p, volume: 0.2 }) } }
+        rig.update(dt, { speed: 0, grounded: !off, swimming: false, gliding: up ? t > 0.06 : off }); if (up ? t > 0.95 : !off) { loft = 0; from = p.y; airT = 1; if (up) { glide = true; velocity.set(0, 0, 0) } } return
       }
       if (devMove.fly) { // developer mode: level, through anything; Space goes up, F comes down
         const m = I.locked || ctx.ui.openPanel ? { x: 0, y: 0 } : I.move, c = Math.cos(ctx.cam.yaw), s = Math.sin(ctx.cam.yaw), v = dt * (I.down('run') ? 60 : 20) * Math.max(1, devMove.speed / 2), x = m.x * c - m.y * s, z = -m.x * s - m.y * c, up = I.locked ? 0 : +I.down('jump') - +I.down('secondary')
