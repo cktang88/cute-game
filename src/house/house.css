@@ -1,4 +1,4 @@
-.house-decorating #ui > :not(.house-raised):not(.house-deco):not(.panel):not(.toasts) { opacity: 0; pointer-events: none; transition: opacity .2s }
+.house-decorating #ui > :not(.house-raised):not(.house-deco):not(.panel):not(.toasts):not(.dev) { opacity: 0; pointer-events: none; transition: opacity .2s }
 .house-deco { position: absolute; inset: 0; pointer-events: none } .house-deco > * { pointer-events: auto }
 #ui > .house-deco { pointer-events: none }
 .house-deco-top { position: absolute; left: 20px; right: 20px; top: 16px; display: flex; justify-content: space-between; align-items: center; pointer-events: none } .house-deco-top .house-acts { margin-left: auto } .house-deco-top > * { pointer-events: auto }

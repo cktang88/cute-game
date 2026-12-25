@@ -11,6 +11,7 @@ import { defs } from './labels.ts'
 import { focusables, moveFocus, panels } from './panels.ts'
 import { openPause, openSettings, Title } from './screens.ts'
 import { tick } from './viewer.ts'
+import { devKeys, devSetup, devTick } from './dev/panel.ts'
 export { registerItemAction, registerPerson } from './registry.ts'
 
 let hud: Hud, talk: Dialogue, title: Title
@@ -31,7 +32,7 @@ const scope = () => panels.node ?? (talk.active ? talk.box : title.on ? document
 function keys(ctx: Ctx) {
   // Capture phase: while something modal is up, navigation keys belong to it and never reach the game.
   addEventListener('keydown', e => {
-    if (slide(e)) return
+    if (slide(e) || devKeys(e)) return
     const s = scope(); if (!s) { tools(e); return } const a = document.activeElement as HTMLElement | null, field = a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement, typing = field && a.type !== 'range'
     // the game does not hear keys pressed in a field, so leaving is seen to here
     if (e.code === 'Escape' && field && s.contains(a)) { e.preventDefault(); e.stopImmediatePropagation(); a.blur(); if (panels.id) ctx.ui.close(); return }
@@ -84,7 +85,8 @@ export const uiSystems: System[] = [{
     document.getElementById('ui')!.addEventListener('pointerover', e => { const b = (e.target as Element).closest('button'); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget as Node | null) && !(b as HTMLButtonElement).disabled) audio.play('ui-hover', { volume: 0.5 }) })
     ctx.ui.addMenu({ id: 'bag', label: 'Bag', key: 'I', icon: 'bag', onClick: () => bag.open() }); ctx.ui.addMenu({ id: 'journal', label: 'Field notes', key: 'J', icon: 'journal', onClick: () => journal.open() }); ctx.ui.addMenu({ id: 'pause', label: 'Pause', key: 'Esc', icon: 'gear', onClick: () => openPause(ctx) })
     const q = new URLSearchParams(location.search); let begin = false; try { begin = !!sessionStorage.getItem('mosswick-begin'); sessionStorage.removeItem('mosswick-begin') } catch { /* ignore */ }
-    if (q.has('title') || (!TEST && !begin && !q.has('play'))) title.show()
+    if (q.has('title') || (!TEST && !begin && !settings.dev && !q.has('play'))) title.show()
+    if (settings.dev) devSetup(ctx)
     ;(window as any).__ui = { hud, talk, title, bag, journal, openPause: () => openPause(ctx), openSettings: () => openSettings(ctx) }
   },
   update(ctx, dt) {
@@ -92,7 +94,7 @@ export const uiSystems: System[] = [{
     if (I.pressed('cancel')) { if (talk.active && !panels.id) talk.skip(); else if (panels.id) ctx.ui.close(); else if (!I.locked && !title.on) openPause(ctx) }
     const free = !talk.active && !title.on && (!I.locked || !!panels.id)
     if (free) for (const [a, id, open] of [['inventory', 'bag', bag.open], ['journal', 'journal', journal.open]] as const) if (I.pressed(a)) { if (panels.id === id) ctx.ui.close(id); else { hud.markUsed(id); open() } }
-    talk.update(dt); hud.update(dt); tick(dt); title.update(dt); audio.update(ctx, dt)
+    talk.update(dt); hud.update(dt); tick(dt); title.update(dt); devTick(dt); audio.update(ctx, dt)
   },
 },
 // Must stay last: clears one-frame key presses.

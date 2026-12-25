@@ -25,8 +25,8 @@ import { STALL } from './trade.ts'
 import { slip } from './wants.ts'
 
 /** In the order they are told. Steps are saved by name, so more can be put in between and an old save simply meets them. */
-const STEPS = ['paper', 'key', 'tin', 'osric', 'jade', 'ring', 'white', 'circlet', 'evening', 'kettle'] as const
-type Step = typeof STEPS[number]
+export const STEPS = ['paper', 'key', 'tin', 'osric', 'jade', 'ring', 'white', 'circlet', 'evening', 'kettle'] as const
+export type Step = typeof STEPS[number]
 /** Whole days before a step may open, counted from the one before. */
 const REST: Partial<Record<Step, number>> = {}
 const T_ = () => S.tale, day = (c: Ctx) => Math.floor(c.clock.day), told = (k: string) => T_().told.includes(k), tell = (k: string) => { if (!told(k)) T_().told.push(k) }

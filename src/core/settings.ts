@@ -1,5 +1,6 @@
 /** Player preferences. Kept apart from the save, so a new game keeps them. Read live: `settings.sensitivity`. The UI stream draws the screen for them. */
 import type { Quality } from './types.ts'
+import { store } from './store.ts'
 export interface Settings {
   quality: Quality | 'auto'
   /** 0..1 each */ master: number; music: number; ambience: number; effects: number; voices: number
@@ -12,9 +13,9 @@ export interface Settings {
 }
 const KEY = 'mosswick-settings'
 export const DEFAULT_SETTINGS: Settings = { quality: 'auto', master: 0.8, music: 0.7, ambience: 0.8, effects: 0.8, voices: 0.7, sensitivity: 1, invertY: false, textScale: 1, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, hints: true, dev: false }
-let stored: Partial<Settings> = {}; try { stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {} } catch { /* storage blocked */ }
+let stored: Partial<Settings> = {}; try { stored = JSON.parse(store.get(KEY) ?? '{}') ?? {} } catch { /* unreadable: the defaults will do */ }
 export const settings: Settings = { ...DEFAULT_SETTINGS, ...stored }
 const subs = new Set<(s: Settings) => void>()
 /** Runs now and after every change. */
 export function onSettings(f: (s: Settings) => void) { subs.add(f); f(settings); return () => { subs.delete(f) } }
-export function setSettings(p: Partial<Settings>) { Object.assign(settings, p); try { localStorage.setItem(KEY, JSON.stringify(settings)) } catch { /* ignore */ } subs.forEach(f => f(settings)) }
+export function setSettings(p: Partial<Settings>) { Object.assign(settings, p); store.set(KEY, JSON.stringify(settings)); subs.forEach(f => f(settings)) }

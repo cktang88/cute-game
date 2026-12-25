@@ -1,4 +1,5 @@
 /** Everything that floats over the world: prompt, pickups, petals, clock, menu bar, toasts, hints, banner. */
+import { store } from '../core/store.ts'
 import * as THREE from 'three'
 import type { Ctx, UiApi } from '../core/types.ts'
 import { interaction } from '../core/interact.ts'
@@ -73,7 +74,7 @@ export class Hud {
   /** First-time hints. Each goes for good once the thing is done, whether or not it was showing, or after it has been shown three times. */
   private hints(dt: number) {
     const c = this.ctx, I = c.input, off = () => this.hint.classList.remove('on'), pad = padActive(), K = (k: string, p: string) => `<kbd>${pad ? p : k}</kbd>`
-    if (!this.known) { this.known = true; try { this.used = new Set(JSON.parse(localStorage.getItem('mosswick-hints') ?? '[]')) } catch { /* ignore */ } }
+    if (!this.known) { this.known = true; try { this.used = new Set(JSON.parse(store.get('mosswick-hints') ?? '[]')) } catch { /* ignore */ } }
     const open = c.ui.openPanel; if (open === 'bag' || open === 'journal') this.markUsed(open)
     if (!settings.hints || I.locked) { off(); return }
     const list: [id: string, text: string, done: boolean, ready?: boolean][] = [
@@ -94,7 +95,7 @@ export class Hud {
     let up = y, down = y; for (let i = 0; i < 8; i++) { const q = hits(up); if (!q) break; up = q.top - 30 } for (let i = 0; i < 8; i++) { const q = hits(down); if (!q) break; down = q.bottom + 30 }
     const okU = up > 28, okD = down < H - 28; return okD && (!okU || down - y <= y - up) ? down : okU ? up : y
   }
-  markUsed(k: string) { if (this.used.has(k)) return; this.used.add(k); try { localStorage.setItem('mosswick-hints', JSON.stringify([...this.used])) } catch { /* ignore */ } }
+  markUsed(k: string) { if (this.used.has(k)) return; this.used.add(k); store.set('mosswick-hints', JSON.stringify([...this.used])) }
   update(dt: number) {
     const c = this.ctx, h = c.clock.hour
     // clock: sun crosses the arc from first light to the end of dusk, moon the rest

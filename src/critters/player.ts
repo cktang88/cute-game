@@ -1,3 +1,4 @@
+import { devMove } from '../core/dev.ts'
 import * as THREE from 'three'
 import type { Collider, CritterLook, Ctx, PlayerApi, Sfx, System } from '../core/types.ts'
 import { resolve } from '../core/space.ts'
@@ -48,7 +49,7 @@ export function createPlayer(ctx: Ctx): Player {
     if (!swim && deep > 0.62 && p.y < wy - 0.3) { swim = true; glide = false; const v = -velocity.y; ripples(p.x, p.z, 1); if (v > 2) { fx.drops(W.set(p.x, wy, p.z), Math.min(34, 10 + v * 3), Math.min(2.2, 0.9 + v * 0.13), 0.9); cam.kick(v * 0.1) } ctx.audio.play('splash', { at: p, volume: cl(0.35 + v * 0.06, 0, 1) }); velocity.y *= 0.45; grounded = false }
     if (swim && (deep < 0.5 || p.y > wy + 0.15 && velocity.y > 0)) { swim = false; if (deep < 0.5 && velocity.y <= 0.5) grounded = true }
     const run = I.down('run') && !locked, shallow = !swim && deep > 0.05 ? cl(1 - deep * 0.6, 0.6, 1) : 1
-    let top = (swim ? run ? 4.6 : 3.2 : glide ? 7.6 : run ? RUN : WALK) * mag * shallow
+    let top = (swim ? run ? 4.6 : 3.2 : glide ? 7.6 : (run ? RUN : WALK) * devMove.speed) * mag * shallow
     let vx = velocity.x, vz = velocity.z; const sp0 = Math.hypot(vx, vz)
     // ---- slopes: a little slower up, a little quicker down; too steep and you slip
     let gx = 0, gz = 0
@@ -121,6 +122,11 @@ export function createPlayer(ctx: Ctx): Player {
     tick(dt) {
       const I = ctx.input as Input; I.poll(dt); if (!I.locked && !ctx.ui.openPanel && I.pressed('jump')) buffer = 0
       if (position.distanceToSquared(out) > 1e-8) { p.copy(position); prev.copy(position) } // somebody moved us directly
+      if (devMove.fly) { // developer mode: level, through anything; Space goes up, F comes down
+        const m = I.locked || ctx.ui.openPanel ? { x: 0, y: 0 } : I.move, c = Math.cos(ctx.cam.yaw), s = Math.sin(ctx.cam.yaw), v = dt * (I.down('run') ? 60 : 20) * Math.max(1, devMove.speed / 2), x = m.x * c - m.y * s, z = -m.x * s - m.y * c, up = I.locked ? 0 : +I.down('jump') - +I.down('secondary')
+        p.x += x * v; p.z += z * v; p.y = Math.max(p.y + up * v, Math.max(ctx.space.groundAt(p.x, p.z, p.y + 0.4), -50) + 0.02); prev.copy(p); position.copy(p); out.copy(p); velocity.set(0, 0, 0); if (Math.hypot(x, z) > 0.1) yaw = Math.atan2(x, z); rig.root.rotation.y = yaw; state = 'glide'; acc = 0; grounded = false; refresh()
+        rig.update(dt, { speed: 0, grounded: false, swimming: false, gliding: true }); return
+      }
       acc += dt; while (acc >= H - 1e-9) { prev.copy(p); fixed(H); acc -= H }
       if (busy <= 0) { face = null; lungeT = 0 }
       position.lerpVectors(prev, p, cl(acc / H, 0, 1)); if (acc < 1e-6) position.copy(p); out.copy(position); rig.root.rotation.y = yaw

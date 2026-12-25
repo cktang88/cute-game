@@ -1,7 +1,9 @@
 /** Title over the living valley, pause, settings, controls. */
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
-import { SAVE_KEY } from '../core/save.ts'
+import { REAL_SAVE, SAVE_KEY } from '../core/save.ts'
+import { store } from '../core/store.ts'
+import { DEV_SAVE } from '../core/dev.ts'
 import { DEFAULT_SETTINGS, onSettings, setSettings, settings, type Settings } from '../core/settings.ts'
 import { heightAt, POIS } from '../world/layout.ts'
 import { speciesDef } from '../critters/species.ts'
@@ -11,7 +13,7 @@ import { journal } from './journal.ts'
 import { uiIcon } from './icons.ts'
 import { labelArt } from './labels.ts'
 import { panels } from './panels.ts'
-const KEY = SAVE_KEY, hasSave = () => { try { return !!localStorage.getItem(KEY) } catch { return false } }
+const KEY = SAVE_KEY, hasSave = () => !!store.get(KEY)
 const nosave = () => { (window as any).__nosave = true }
 /** The wordmark: the i in wick is a wick. */
 export const logo = () => `<span class="logo" role="img" aria-label="Mosswick"><span aria-hidden="true">Mossw</span><span class="wick" aria-hidden="true">ı<svg viewBox="0 0 24 34"><path d="M12 0c1 7 9 11 9 20a9 9 0 0 1-18 1C3 15 6.500 13 8 9c1 2 1.500 3 2.500 3.500C12 9 11 4 12 0z"/><path class="in" d="M12 15c.8 3 4 4.500 4 8a4 4 0 0 1-8 0c0-3 3-4.500 4-8z"/></svg></span><span aria-hidden="true">ck</span></span>`
@@ -22,7 +24,7 @@ export class Title {
     this.on = true; this.t = 0; this.ctx.clock.paused = true; this.fresh = !hasSave() || new URLSearchParams(location.search).has('fresh'); if (this.fresh) { this.hour = this.ctx.clock.hour; this.ctx.clock.hour = 18.4; nosave() } this.unlock = this.ctx.input.lock('title'); document.documentElement.classList.add('at-title')
     const e = this.e = el('div', 'title', `<div class="box"><div class="pic">${labelArt('hero')}</div><div class="in">${logo()}<p>A small house in a large valley</p></div></div>`), menu = el('div', 'title-menu list'), saved = hasSave() && !new URLSearchParams(location.search).has('fresh')
     if (saved) menu.append(btn('Continue', () => this.begin(), 'li'))
-    const ng = btn('New game', () => { if (!saved) return this.begin(); if (ng.dataset.sure) { nosave(); this.ctx.save.clear(); try { localStorage.removeItem('mosswick-hints'); sessionStorage.setItem('mosswick-begin', '1') } catch { /* ignore */ } location.reload() } else { ng.dataset.sure = '1'; ng.textContent = 'Start over? The old valley goes.'; setTimeout(() => { delete ng.dataset.sure; ng.textContent = 'New game' }, 5000) } }, 'li')
+    const ng = btn('New game', () => { if (!saved) return this.begin(); if (ng.dataset.sure) { nosave(); this.ctx.save.clear(); store.remove('mosswick-hints'); try { sessionStorage.setItem('mosswick-begin', '1') } catch { /* ignore */ } location.reload() } else { ng.dataset.sure = '1'; ng.textContent = 'Start over? The old valley goes.'; setTimeout(() => { delete ng.dataset.sure; ng.textContent = 'New game' }, 5000) } }, 'li')
     menu.append(ng, btn('Settings', () => openSettings(this.ctx), 'li')); e.querySelector('.in')!.append(menu); this.root.append(e)
     setTimeout(() => menu.querySelector('button')?.focus({ preventScroll: true }), 60)
   }
@@ -47,6 +49,17 @@ function slider(k: keyof Settings, min: number, max: number, step: number, fmt: 
   const p = () => { i.style.setProperty('--p', `${(+i.value - min) / (max - min) * 100}%`); o.textContent = fmt(+i.value) }; p(); i.oninput = () => { p(); if (k !== 'textScale') setSettings({ [k]: +i.value }) }; if (k === 'textScale') i.onchange = () => setSettings({ textScale: +i.value }); w.append(i, o); return w
 }
 function toggle(k: 'invertY' | 'reducedMotion' | 'hints') { const b = el('button', 'switch'); b.type = 'button'; b.setAttribute('aria-pressed', String(settings[k])); b.onclick = e => { e.preventDefault(); setSettings({ [k]: !settings[k] }); b.setAttribute('aria-pressed', String(settings[k])) }; return b }
+/** Into developer mode, out of it, or round again. Each side keeps its own save, so nothing done in one is seen in the other. */
+export function switchDev(ctx: Ctx, on: boolean, from: 'copy' | 'fresh' | '' = '') {
+  ctx.save.write(); if (from === 'copy') { const s = store.get(REAL_SAVE); s ? store.set(DEV_SAVE, s) : store.remove(DEV_SAVE) } else if (from === 'fresh') store.remove(DEV_SAVE)
+  setSettings({ dev: on }); nosave(); try { sessionStorage.setItem('mosswick-begin', '1') } catch { /* the title it is */ } location.reload()
+}
+function devRow(ctx: Ctx) {
+  const w = el('div', 'dev-set'), sw = el('button', 'switch'), ask = el('div', 'reload'); sw.type = 'button'; sw.setAttribute('aria-pressed', String(settings.dev))
+  const starts = () => { ask.replaceChildren(el('span', 'soft grow', 'It opens in a save of its own. Your game waits exactly as you leave it.')); const real = !!store.get(REAL_SAVE) || !settings.dev; if (store.get(DEV_SAVE) && !settings.dev) ask.append(btn('Carry on testing', () => switchDev(ctx, true), 'btn small main')); if (real) ask.append(btn('A copy of my game', () => switchDev(ctx, true, 'copy'), 'btn small')); ask.append(btn('Start fresh', () => switchDev(ctx, true, 'fresh'), 'btn small')) }
+  sw.onclick = e => { e.preventDefault(); ctx.audio.play('ui-click'); if (settings.dev) { switchDev(ctx, false); return } const open = sw.getAttribute('aria-pressed') !== 'true'; sw.setAttribute('aria-pressed', String(open)); if (open) { starts(); ask.scrollIntoView({ block: 'nearest' }) } else ask.replaceChildren() }
+  if (settings.dev) starts(); w.append(row('Developer mode', settings.dev ? 'This is the test save. Off goes back to your real game.' : 'Go anywhere, have anything, try any part at once', sw), ask); return w
+}
 export function openSettings(ctx: Ctx, back?: () => void) {
   const e = el('div', 'settings'), pct = (v: number) => `${Math.round(v * 100)}%`, sec = (t: string, i: string) => e.append(el('h3', 'h2 sect', `${uiIcon(i)}<span>${t}</span>`))
   sec('Picture', 'eye'); const seg = el('div', 'tabs seg'), note = el('div', 'reload')
@@ -54,7 +67,8 @@ export function openSettings(ctx: Ctx, back?: () => void) {
   e.append(row('Quality', '', seg), note, row('Text and interface size', '', slider('textScale', 0.85, 1.5, 0.05, pct)), row('Reduced motion', 'No drift, springs or flourishes', toggle('reducedMotion')), row('Control hints', '', toggle('hints')))
   sec('Sound', 'sound'); e.append(row('Everything', '', slider('master', 0, 1, 0.05, pct)), row('Music', '', slider('music', 0, 1, 0.05, pct)), row('The valley', 'Wind, water, birds', slider('ambience', 0, 1, 0.05, pct)), row('Effects', '', slider('effects', 0, 1, 0.05, pct)), row('Voices', '', slider('voices', 0, 1, 0.05, pct)))
   sec('Looking about', 'camera'); e.append(row('Camera speed', '', slider('sensitivity', 0.3, 2.5, 0.1, v => v.toFixed(1))), row('Invert up and down', '', toggle('invertY')))
-  const f = el('div', 'row foot pin'); f.append(btn('Back to defaults', () => { setSettings(DEFAULT_SETTINGS); openSettings(ctx, back) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
+  sec('Behind the curtain', 'eye'); e.append(devRow(ctx))
+  const f = el('div', 'row foot pin'); f.append(btn('Back to defaults', () => { setSettings({ ...DEFAULT_SETTINGS, dev: settings.dev }); openSettings(ctx, back) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
   ctx.ui.open({ id: 'settings', title: 'Settings', element: e, width: 'narrow', side: 'right', onClose: back })
 }
 const KEYS: [string, [string, string][]][] = [

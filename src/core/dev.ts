@@ -15,3 +15,5 @@ export interface DevEntry {
 export const devEntries: DevEntry[] = []
 export const dev = (...e: DevEntry[]) => { devEntries.push(...e) }
 export const DEV_SAVE = 'mosswick-dev-save'
+/** Getting about in developer mode. Read by the player and the map; at rest these change nothing. */
+export const devMove = { /** through walls, over hills */ fly: false, /** times walking and running pace */ speed: 1, /** a click on the map goes there */ map: null as ((x: number, z: number) => void) | null }

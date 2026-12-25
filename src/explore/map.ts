@@ -1,4 +1,5 @@
 /** The map: a painting that comes up out of the paper wherever you have walked. Panel, corner map, discovery, waypoint, walking back. */
+import { devMove } from '../core/dev.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { clamp, fbm, HALF, heightAt, inBounds, noise, pathCurves, POIS, poi, smooth, waterAt, type Poi } from '../world/layout.ts'
@@ -106,7 +107,7 @@ export function openMap(at?: string) {
   const pts = new Map<number, [number, number]>(); let moved = 0, gap = 0; const px = () => inner.getBoundingClientRect().width / 512
   sh.addEventListener('pointerdown', e => { if ((e.target as Element).closest('button')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; gap = 0; try { sh.setPointerCapture(e.pointerId) } catch { /* synthetic */ } })
   sh.addEventListener('pointermove', e => { const o = pts.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (moved > 5) sh.classList.add('drag'); if (pts.size === 2) { const [a, b] = [...pts.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(g / gap); gap = g } else { view.x -= dx / px(); view.z -= dy / px(); place() } })
-  const up = (e: PointerEvent) => { if (!pts.delete(e.pointerId)) return; sh.classList.remove('drag'); if (moved > 5 || e.type !== 'pointerup') return; const r = inner.getBoundingClientRect(); setWay((e.clientX - r.left) / r.width * 512 - HALF, (e.clientY - r.top) / r.height * 512 - HALF) }
+  const up = (e: PointerEvent) => { if (!pts.delete(e.pointerId)) return; sh.classList.remove('drag'); if (moved > 5 || e.type !== 'pointerup') return; const r = inner.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * 512 - HALF, mz = (e.clientY - r.top) / r.height * 512 - HALF; if (devMove.map) devMove.map(mx, mz); else setWay(mx, mz) }
   sh.addEventListener('pointerup', up); sh.addEventListener('pointercancel', up)
   sh.addEventListener('wheel', e => { e.preventDefault(); const r = inner.getBoundingClientRect(), wx = (e.clientX - r.left) / r.width * 512 - HALF, wz = (e.clientY - r.top) / r.height * 512 - HALF, k0 = view.k; view.k = clamp(k0 * Math.exp(-e.deltaY * .0016), 1, 5); const f = 1 - k0 / view.k; view.x += (wx - view.x) * f; view.z += (wz - view.z) * f; place() }, { passive: false })
   const ro = new ResizeObserver(() => place()); ro.observe(sh)

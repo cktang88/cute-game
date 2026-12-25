@@ -42,7 +42,7 @@ export function setupFolk(ctx: Ctx, talk: (b: Body) => void, prompt: (b: Body) =
   }
 }
 /** Put everyone where the hour says they should be. */
-export function snap(ctx: Ctx) { for (const b of bodies) if (!b.busy) { b.stop = stopAt(b.v, ctx.clock.hour); arrive(ctx, b, spot(b.v, b.stop.at)) } }
+export function snap(ctx: Ctx) { lastHour = ctx.clock.hour; for (const b of bodies) if (!b.busy) { b.stop = stopAt(b.v, ctx.clock.hour); arrive(ctx, b, spot(b.v, b.stop.at)) } }
 export function arrive(ctx: Ctx, b: Body, p: Spot) { if (b.stop?.do !== 'home') p = freeSpot(b, p); b.dest = p; b.path = []; b.pos.set(p.x, ctx.spaces.world.groundAt(p.x, p.z), p.z); b.yaw = p.yaw; b.there = true; b.inside = b.stop?.do === 'home' }
 let solid: Iterable<Collider> = []
 export function send(b: Body, p: Spot) { p = freeSpot(b, p); b.inside = false; b.there = false; b.seated = 0; b.dest = p; b.path = route(b.pos.x, b.pos.z, p.x, p.z, solid); b.stuck = 0; b.again = false }
