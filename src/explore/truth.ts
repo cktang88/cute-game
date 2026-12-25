@@ -51,7 +51,7 @@ export function measure(id: string, ox: number, oz: number, cs: Collider[], geo:
       if (e.length > 5) { e.sort((a, b) => a - b); top = Math.min(top, e[Math.floor(e.length * .3)]) } else q.roof = null
       if (q.roof) for (let w = 0; w < R.nz; w++) for (let u = 0; u < R.nx; u++) { const x = Math.abs(R.x0 + u * CELL), z = Math.abs(R.z0 + w * CELL), inside = c.kind === 'box' ? x < c.hx && z < c.hz : Math.hypot(x, z) < c.r; if (!inside && R.h[w * R.nx + u] < top - .4) R.h[w * R.nx + u] = -Infinity } }
     if (top < g + .1 && from === null) { rec.small = true }
-    if (c.y1 === undefined || top - .06 < c.y1) c.y1 = top - .06
+    if (!c.rail && (c.y1 === undefined || top - .06 < c.y1)) c.y1 = top - .06
     q.top = top }
   const tops = items.filter(q => q.top > -Infinity && !q.c.noClimb), cells = new Map<number, Item[]>(); if (!tops.length) return null
   for (const q of tops) { const w = q.roof ? OUT : .16, rx = Math.abs(q.cs) * q.hx + Math.abs(q.sn) * q.hz + w, rz = Math.abs(q.sn) * q.hx + Math.abs(q.cs) * q.hz + w; for (let i = Math.floor((q.lx - rx) / G); i <= Math.floor((q.lx + rx) / G); i++) for (let j = Math.floor((q.lz - rz) / G); j <= Math.floor((q.lz + rz) / G); j++) { const k = key(i, j), l = cells.get(k); if (l) l.push(q); else cells.set(k, [q]) } }
