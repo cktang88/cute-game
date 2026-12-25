@@ -53,6 +53,10 @@ const PLOT: Plot[] = [
   { id: 'fountain', title: 'The dry fountain', who: 'Wick', main: true, letter: 'You\'ve seen the, there\'s a fountain on the green, and it doesn\'t go.\nIt\'s only three sluice gates. They\'re at the Aqueduct, up north, past the lake, and they\'re shut, and it wants somebody to raise the right ones until the water gets all the way along. I\'d come with you, but, sorry.', due: () => valley.has('wheel'), begun: () => S.known.includes('fountain'), done: () => valley.has('fountain'), at: () => FOUNT,
     steps: () => [...(valley.has('wheel') ? [] : [{ text: 'Get the waterwheel turning', done: false, at: WHEEL }]), { text: 'Set the three sluice gates', done: false, at: poi('arches') }] },
 ]
+/** For letters that other folders write: they wait their turn in the same post, after ours. The lead itself is theirs to add; it is 'new' once `sent` is true. */
+const later: { id: string; due(): boolean }[] = []
+export const queue = (id: string, due: () => boolean) => { later.push({ id, due }) }
+export const sent = (id: string) => S.mail[id] !== undefined
 const status = (p: Plot): LeadStatus => p.done() ? 'done' : p.begun() ? 'open' : S.mail[p.id] ? 'new' : 'hidden'
 const active = () => leads.list().some(l => l.state === 'new' || l.state === 'open')
 /** Stood in front of it, or heard it from somebody: it needs no letter. */
@@ -74,7 +78,7 @@ let slow = 0
 export function leadsTick(ctx: Ctx, dt: number) {
   if ((slow += dt) < 0.5) return; slow = 0; const P = ctx.player.position, D = Math.floor(ctx.clock.day)
   if (ctx.space.id === 'world') for (const [w, q, r] of SITES) if (!valley.has(w) && !S.known.includes(w) && Math.hypot(P.x - q.x, P.z - q.z) < r) known(w)
-  const next = PLOT.find(p => !S.mail[p.id] && !p.done() && !p.begun() && p.due()); if (!next || ctx.ui.openPanel) return
+  const next: { id: string; now?: true } | undefined = PLOT.find(p => !S.mail[p.id] && !p.done() && !p.begun() && p.due()) ?? later.find(q => !sent(q.id) && q.due()); if (!next || ctx.ui.openPanel) return
   if (next.now || !active() || S.mailDay < D && ctx.clock.hour >= 7) { S.mail[next.id] = D; S.mailDay = D; leads.refresh() }
 }
 export const leadsTest = { PLOT }
