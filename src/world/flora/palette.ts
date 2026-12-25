@@ -9,7 +9,7 @@ const P: [string, string, string][] = [
   ['#ffd6d6', '#c98abc', '#ffb0b0'], // cherry
   ['#f2a83c', '#b04c58', '#ff9038'], // maple
   ['#8fbc5c', '#3a8478', '#acd050'], // elder
-  ['#8ea544', '#47794a', '#a8b43c'], // moss tufts
+  ['#6c8733', '#3a6638', '#8a9a34'], // moss tufts
 ]
 export const KIND_COUNT = P.length
 export const PALETTE: [V, V, V][] = P.map(p => [hex(p[0]), hex(p[1]), hex(p[2])])

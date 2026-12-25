@@ -93,7 +93,7 @@ function pineMasses(s: Spec, r: () => number, seed: number): { big: Mass[]; all:
 }
 function sculpted(kind: Kind, variant: number, fine: boolean, s: Spec, r: () => number, seed: number, sway: (y: number) => number): TreeGeo {
   const q = s.sculpt, pine = kind === 'pine', pm = pine ? pineMasses(s, r, seed) : null, { big, all } = pm ?? masses(s, r, seed), lb = pm ? null : limbs(s, r, seed, big), nodes = pm ? pm.nodes : lb!.nodes, R = pine ? 1.25 : q.rings.reduce((a, g) => Math.max(a, g[3]), 0)
-  const C = new Crown(all, big, R * 0.22, pine ? 0.2 : 0.3, variant * 9 + 2), pts = C.skin(q.gap, r), tufts: { p: V; n: V }[] = [], wood = woodwork(s, r, nodes, sway, seed, lb?.fork, (p, n) => { if (r() < 0.6) tufts.push({ p, n }) }), look: Look = { layer: q.spray, wall: q.wall ?? L.wall, kind: KINDS.indexOf(kind), stand: q.stand, hang: q.hang, aspect: q.aspect }
+  const C = new Crown(all, big, R * 0.22, pine ? 0.2 : 0.3, variant * 9 + 2), pts = C.skin(q.gap, r), tufts: { p: V; n: V }[] = [], wood = woodwork(s, r, nodes, sway, seed, lb?.fork, (p, n) => { if (n[1] > 0.1 && r() < 0.12) tufts.push({ p, n }) }), look: Look = { layer: q.spray, wall: q.wall ?? L.wall, kind: KINDS.indexOf(kind), stand: q.stand, hang: q.hang, aspect: q.aspect }
   const A = new Builder(), B = new Builder(), F = new Builder(), D = new Builder(), rim = q.strands ? pts.filter(p => p.n[1] < 0.35 && p.n[1] > -0.75 && Math.hypot(p.p[0], p.p[2]) > s.w * 0.34) : []
   const cover = (b: Builder, n: number, size: number) => { for (const p of pts) if (p.rank <= n) spray(b, p, q.len * size, look, sway(p.p[1]))
     for (const p of rim) if (p.rank <= n * 0.42) strand(b, p, Math.min(p.p[1] - 0.45, 1.6 + p.size * 1.7 * (0.6 + p.low * 0.6)), 0.62 * size, { ...look, layer: L.sprayWillow }, sway(p.p[1])) }
@@ -107,7 +107,7 @@ function sculpted(kind: Kind, variant: number, fine: boolean, s: Spec, r: () => 
   for (const t of tufts) spray(A, { ...t, o: [t.n[0] * 0.7, 0.2 + t.n[1] * 0.6, t.n[2] * 0.7, 0.68], rank: 0, size: 0.75 + 0.5 * r(), roll: r(), low: 0 }, 0.13 + s.trunk * 0.05, { layer: L.sprayMoss, wall: 0, kind: 8, stand: 0.5, hang: 0.3 }, sway(t.p[1]))
   wood(B, 0.13, q => q > 0.3 ? 7 : 4, 3, false); skin(B, 4, 0.18, 17, 9); cover(B, Math.min(0.3, 330 / pts.length), 1.7)
   post(F); skin(F, 2, 0.05, 7, 5); cover(F, (pine ? 14 : 42) / pts.length, pine ? 1.7 : 2.05)
-  post(D); skin(D, 2, 0.05, 11, 6); if (rim.length) for (const p of rim) if (p.rank < 0.1) strand(D, p, 2, 1.2, { ...look, layer: L.sprayWillow }, sway(p.p[1]))
+  post(D); skin(D, 2, 0.05, 11, 6); if (!pine) cover(D, 44 / pts.length, 2); if (rim.length) for (const p of rim) if (p.rank < 0.1) strand(D, p, 2, 1.2, { ...look, layer: L.sprayWillow }, sway(p.p[1]))
   return { lods: [A, B, F].map(b => b.build()), shadow: D.build(), tris: [A, B, F, D].map(b => b.i.length / 3) }
 }
 export interface TreeGeo { lods: THREE.BufferGeometry[]; shadow: THREE.BufferGeometry; tris: number[] }

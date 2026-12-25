@@ -97,10 +97,10 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
             mossy = smoothstep(.62,.95,wn.y*.9+ (n1-.5)*.8+(n2-.5)*.35+edge); }
           else mossy = smoothstep(.48,.86, (1.-vCol.a) + (n1-.5)*.5+(n2-.5)*.35+edge*near + wn.y*.22); alb *= mix(1., .6, smoothstep(.3,.6,mossy)*(1.-smoothstep(.6,.95,mossy)));
           if (mode < 1.5) { gAo = 1.; alb *= 1.12; }
-          vec3 moss = mix(vec3(.045,.12,.055),vec3(.27,.38,.09), clamp(fz*.55+n1*.45+n2*.25+wn.y*.22-.12,0.,1.));
-          alb = mix(alb, moss, mossy); hgt = mix(hgt, fz*1.5+n2*.4, mossy);
+          vec3 moss = mix(vec3(.045,.12,.055),vec3(.27,.38,.09), clamp((mode < 1.5 ? fz*.24+n1*.42+n2*.42 : fz*.55+n1*.45+n2*.25)+wn.y*.24-.1,0.,1.));
+          alb = mix(alb, moss, mossy); hgt = mix(hgt, mode < 1.5 ? fz*.7+n2*1.1 : fz*1.5+n2*.4, mossy);
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), N0 = normalize(vNormal); vec3 r1 = cross(py,N0), r2 = cross(N0,px); float det = dot(px,r1);
-          bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.05:.06)/max(abs(det),1e-9); bump *= min(1., 1.3/max(length(bump),1e-4));
+          bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.05:.06)/max(abs(det),1e-9); bump *= min(1., 1.3/max(length(bump),1e-4)); if (mode < 1.5) bump *= 1.-.85*mossy;
           gThin = max(mossy*.25, .16); gWrap = mossy*.3; }
         diffuseColor.rgb = alb;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEmit;')
