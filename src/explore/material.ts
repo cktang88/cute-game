@@ -1,0 +1,189 @@
+/** One material for nearly everything we build. The surface (wood, stone, plaster...) is a vertex attribute,
+ *  so a whole village can be a single draw call. Patterns are procedural, evaluated in local metres. */
+import * as THREE from 'three'
+import { uniforms, WIND_GLSL } from '../core/uniforms.ts'
+
+/** Surface ids for aMat.x */
+export const S = { plain: 0, wood: 1, stone: 2, plaster: 3, cloth: 4, metal: 5, ashlar: 6, window: 7, glow: 8, bark: 9, travertine: 10, thatch: 11 } as const
+export type Surf = keyof typeof S
+
+const NOISE = /* glsl */`
+float xh(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz+33.33); return fract((p.x+p.y)*p.z); }
+float xn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(mix(xh(i),xh(i+vec3(1,0,0)),f.x),mix(xh(i+vec3(0,1,0)),xh(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(xh(i+vec3(0,0,1)),xh(i+vec3(1,0,1)),f.x),mix(xh(i+vec3(0,1,1)),xh(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float xf(vec3 p){ return xn(p)*.55 + xn(p*2.13+7.1)*.29 + xn(p*4.4+3.7)*.16; }
+`
+export type UberKind = 'static' | 'creature'
+function patch(m: THREE.MeshStandardMaterial, kind: UberKind) {
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uNight: uniforms.uNight, uGolden: uniforms.uGolden, uSkyColor: uniforms.uSkyColor })
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', /* glsl */`#include <common>
+${kind === 'creature' ? '' : WIND_GLSL}
+attribute vec4 aMat; attribute vec2 aUv; varying vec4 vMt; varying vec2 vM; varying vec3 vOp; varying vec3 vWn;
+${kind === 'creature' ? 'attribute vec3 aAnim; uniform float uTime;' : ''}`)
+      .replace('#include <beginnormal_vertex>', /* glsl */`#include <beginnormal_vertex>
+${kind === 'creature' ? /* glsl */`
+float wing = step(50., aUv.x), tail = step(50., aUv.y);
+float fa = wing * aAnim.x * sign(position.x); float fc = cos(fa), fs = sin(fa);
+objectNormal.xy = mat2(fc, fs, -fs, fc) * objectNormal.xy;` : ''}`)
+      .replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
+${kind === 'creature' ? /* glsl */`
+transformed.xy = mat2(fc, fs, -fs, fc) * transformed.xy;
+transformed.x += tail * aAnim.y * (-position.z) ;` : /* glsl */`
+if (aMat.y < 0.) { vec3 wp_ = (modelMatrix*vec4(transformed,1.)).xyz; vec2 w_ = windAt(wp_); transformed.xz += w_ * -aMat.y; transformed.y += sin(uTime*2.3 + wp_.x*2. + wp_.z*1.7)*.03*aMat.y; }`}
+vMt = aMat; vM = aUv; vOp = position; vec3 wn_ = objectNormal;
+#ifdef USE_INSTANCING
+ wn_ = mat3(instanceMatrix) * wn_; vOp += vec3(float(gl_InstanceID) * 3.7);
+#endif
+vWn = normalize(mat3(modelMatrix) * wn_);`)
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', /* glsl */`#include <common>
+varying vec4 vMt; varying vec2 vM; varying vec3 vOp; varying vec3 vWn; uniform float uTime, uNight, uGolden; uniform vec3 uSkyColor;
+${NOISE}
+float gH, gR, gMo; vec3 gEm;`)
+      .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
+{
+  float id = floor(vMt.x + .5), px = length(fwidth(vOp)), det = 1. - smoothstep(.02, .16, px); vec3 p = vOp;
+  vec3 c = diffuseColor.rgb; gH = 0.; gR = vMt.z; gEm = vec3(0.);
+  float big = xf(p*.55 + 11.);
+  if (id < .5) { c *= .92 + .16*xn(p*3.); }
+  else if (id < 1.5) { // wood: grain along u, silvered where big noise says so
+    float g = xn(vec3(vM.x*.9, vM.y*22., 1.) + 5.), k = xn(vec3(vM.x*.6, vM.y*5., 4.));
+    float ring = sin((vM.y*26. + k*7. + sin(vM.x*1.3)*.7)); 
+    c *= mix(1., .74 + .34*g + .07*ring, det); c = mix(c, vec3(dot(c, vec3(.35,.45,.2)))*vec3(1.05,1.05,1.0), .28*smoothstep(.45,.75,big));
+    gH = (g*.6 + ring*.12)*.011*det; }
+  else if (id < 2.5) { // field stone
+    float n = xf(p*2.3), f = xn(p*19.); c *= .72 + .5*n; c *= mix(1., .86 + .28*f, det);
+    float li = smoothstep(.62,.72,xf(p*1.4+31.)); c = mix(c, c*vec3(1.16,1.13,.86)+vec3(.05,.055,.02), li*.7);
+    float cr = 1.-smoothstep(0.,.035,abs(xf(p*1.1+3.)-.5)); c *= 1.-.28*cr*det; gH = (n*.05 + f*.008 - cr*.02)*det; }
+  else if (id < 3.5) { // limewash
+    float n = xf(p*1.3), f = xn(p*9.); c *= .9 + .16*n; c *= mix(1., .96+.07*f, det); c = mix(c, c*vec3(.86,.83,.74), .5*smoothstep(.55,.8,big)); gH = (f*.006 + n*.01)*det; }
+  else if (id < 4.5) { float w = sin(vM.x*260.)*sin(vM.y*260.); c *= .95 + .1*xn(p*4.) + .06*w*det; gH = w*.0008*det; }
+  else if (id < 5.5) { float n = xf(p*3.); c *= .85 + .3*n; gR = mix(gR, gR+.3, smoothstep(.5,.7,n)); }
+  else if (id < 6.5) { // coursed blocks, u along wall, v up
+    float row = floor(vM.y/.42), u = vM.x/.82 + fract(row*.5)*1. + xh(vec3(row,1.,2.))*.35, col = floor(u);
+    vec2 q = vec2(fract(u), fract(vM.y/.42)); vec2 e = min(q,1.-q)*vec2(.82,.42); float mo = smoothstep(.012,.045,min(e.x,e.y) + (xn(p*8.)-.5)*.018);
+    float t = xh(vec3(col,row,9.)); float n = xf(p*2.6);
+    c *= (.72 + .3*t + .28*n); c = mix(c, c*mix(vec3(1.08,1.,.88),vec3(.92,.98,1.06),xh(vec3(col,row,3.))), .7); c = mix(c*.62, c, mix(.8, mo, max(det,.35)));
+    gH = (mo*.03 + n*.02)*det; }
+  else if (id < 7.5) { // window glass: vM is a per-window seed
+    float on = smoothstep(.12,.5,uNight + uGolden*.32) * step(.18, fract(vM.x*7.31)); 
+    vec3 v = normalize(vViewPosition); float fr = pow(1.-abs(dot(v, normalize(vNormal))), 3.);
+    float ref = smoothstep(.35,.65, xn(vec3(p.x*.8+p.z*.8, p.y*.9 - p.x*.4, 3.)));
+    c = mix(vec3(.05,.085,.10), uSkyColor*.55, .16 + .3*ref + .5*fr); gR = .12;
+    float fl = .93 + .07*sin(uTime*(1.1+fract(vM.x*3.7)) + vM.x*40.);
+    gEm = mix(vec3(1.,.50,.17), vec3(1.,.66,.32), xn(p*1.8)) * on * fl * (1.25 + .5*xn(p*vec3(2.5,1.2,2.5))); c = mix(c, vec3(.25,.12,.04), on*.8); }
+  else if (id < 8.5) { vec3 v = normalize(vViewPosition); float fr = pow(1.-abs(dot(v, normalize(vNormal))), 1.6);
+    float vein = xf(p*2.6 + vec3(0.,-uTime*.05,0.)); c *= .75 + .5*vein; gEm = c * (.55 + 1.1*fr + .5*vein); }
+  else if (id < 9.5) { // bark: ridges run along u
+    float w = xf(vec3(vM.x*.55, vM.y*.9, 2.))*2.6; float r = abs(fract(vM.y*2.1 + w + xn(vec3(vM.x*1.7,vM.y*6.,8.))*.5) - .5)*2.;
+    float r2 = xn(vec3(vM.x*2.4, vM.y*13., 3.)); float h = smoothstep(.0,.55,r); c *= mix(.86, .46 + .5*h + .26*r2, max(det,.45)); c = mix(c, c*vec3(1.1,1.04,.9), big);
+    gH = (h*.09 + r2*.02)*max(det,.25); }
+  else if (id < 10.5) { float l = sin(p.y*34. + xf(p*1.6)*9.); c *= .9 + .07*l + .14*xf(p*2.); c = mix(c, c*vec3(1.05,.86,.66), smoothstep(.5,.75,xf(vec3(p.x*.9,p.y*.25,p.z*.9)))*.55); gH = l*.008*det; }
+  else { float g = xn(vec3(vM.x*2.,vM.y*40.,2.)); c *= mix(.92,.62+.55*g,det); gH = g*.02*det; }
+  // moss: settles on what faces up, creeps along damp noise
+  float mn = xf(p*1.25 + 17.); gMo = vMt.y <= 0. ? 0. : smoothstep(.0, .22, vMt.y*1.25 + vWn.y*.42*min(1.,vMt.y*3.) - .55 - (mn-.5)*1.5);
+  if (gMo > 0.) { float mf = xn(p*26.), mg = xf(p*3.4+2.); vec3 mc = mix(vec3(.045,.10,.022), vec3(.19,.27,.045), mg*.75 + .25*mf); c = mix(c, mc, gMo*.94); gR = mix(gR,1.,gMo); gH += gMo*(.03 + .022*mf*det + .02*mg); gEm *= 1.-gMo; }
+  float em = vMt.w >= 0. ? vMt.w : -vMt.w*smoothstep(.1,.55,uNight + uGolden*.25);
+  gEm = id > 6.5 && id < 7.5 ? gEm : id > 7.5 && id < 8.5 ? gEm*em : c*em;
+  diffuseColor.rgb = c;
+}`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gR, .05, 1.);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = (vMt.x > 4.5 && vMt.x < 5.5) ? .75*(1.-gMo) : 0.;')
+      .replace('#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
+{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float hx = dFdx(gH), hy = dFdy(gH);
+  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1);
+  vec3 gr = sign(dt)*(hx*r1 + hy*r2); float lim = abs(dt)*1.1; float gl = length(gr); if (gl > lim) gr *= lim/gl;
+  normal = normalize(abs(dt)*normal - gr); }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+ totalEmissiveRadiance += gEm;`)
+  }
+  m.customProgramCacheKey = () => 'mw-uber-' + kind
+}
+const mk = (kind: UberKind, o: THREE.MeshStandardMaterialParameters = {}) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, ...o }); patch(m, kind); return m }
+export const uber = mk('static')
+/** Thin things seen from both sides: cloth, petals, paper. */
+export const uberDouble = mk('static', { side: THREE.DoubleSide })
+export const creature = mk('creature', { side: THREE.DoubleSide })
+
+// ------------------------------------------------------------------ leaves
+/** Atlas cells, 4 x 2 */
+export const L = { broad: 0, ivy: 1, rose: 2, fern: 3, blossom: 4, lavender: 5, grass: 6, reed: 7 } as const
+function atlas() {
+  const N = 256, c = document.createElement('canvas'); c.width = N * 4; c.height = N * 2; const g = c.getContext('2d')!
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647
+  const cell = (i: number, f: () => void) => { g.save(); g.beginPath(); g.rect((i % 4) * N, (i >> 2) * N, N, N); g.clip(); g.translate((i % 4) * N + N / 2, (i >> 2) * N + N / 2); f(); g.restore() }
+  const leaf = (x: number, y: number, a: number, l: number, w: number, v: number, warm = 0) => {
+    g.save(); g.translate(x, y); g.rotate(a); const b = Math.round(150 + v * 105)
+    const gr = g.createLinearGradient(0, 0, 0, -l); gr.addColorStop(0, `rgb(${b * .72},${b * .74},${b * .74})`); gr.addColorStop(1, `rgb(${Math.min(255, b + warm)},${b},${b * .92})`); g.fillStyle = gr
+    g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-w, -l * .3, -w * .8, -l * .8, 0, -l); g.bezierCurveTo(w * .8, -l * .8, w, -l * .3, 0, 0); g.fill()
+    g.strokeStyle = `rgba(255,255,255,.28)`; g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, -2); g.lineTo(0, -l * .9); g.stroke(); g.restore()
+  }
+  cell(L.broad, () => { for (let i = 0; i < 46; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 72 * (1 - i / 90); leaf(Math.cos(a) * d, Math.sin(a) * d, a + 1.57 + (r() - .5) * 1.2, 34 + r() * 18, 13 + r() * 6, i / 46, 12) } })
+  cell(L.ivy, () => { for (let i = 0; i < 20; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 82, x = Math.cos(a) * d, y = Math.sin(a) * d, q = 22 + r() * 13, t = r() * 6.28, v = .25 + i / 28
+    for (const [da, l] of [[-1.25, .72], [1.25, .72], [-.62, .9], [.62, .9], [0, 1.25]]) leaf(x, y, t + da, q * l, q * .36, v) } })
+  cell(L.rose, () => { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + r(), d = i ? 40 + r() * 40 : 0, x = Math.cos(a) * d, y = Math.sin(a) * d, q = 25 + r() * 12
+    for (let k = 0; k < 5; k++) { for (let p = 0; p < 6; p++) { const t = p / 6 * 6.283 + k * .6, R = q * (1 - k * .19); const b = 255 - k * 20 - (p % 2) * 10; g.fillStyle = `rgb(${b},${b - 6},${b - 4})`; g.beginPath(); g.ellipse(x + Math.cos(t) * R * .46, y + Math.sin(t) * R * .46, R * .52, R * .44, t, 0, 7); g.fill() } }
+    g.fillStyle = 'rgba(120,90,60,.5)'; g.beginPath(); g.arc(x, y, q * .1, 0, 7); g.fill() } })
+  cell(L.fern, () => { for (let f = 0; f < 5; f++) { const A = (f - 2) * .42; for (let i = 0; i < 17; i++) { const t = i / 17, y = 112 - t * 205, x = A * 95 * t * t * 1.5 + A * 45 * t, l = 40 * (1 - t) * (.4 + Math.min(1, t * 4) * .6) + 5; leaf(x, y, A * .8 - 1.2, l, 6, .3 + t * .6); leaf(x, y, A * .8 + 1.2, l, 6, .3 + t * .6) } } })
+  cell(L.blossom, () => { for (let i = 0; i < 30; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 92, x = Math.cos(a) * d, y = Math.sin(a) * d, q = 13 + r() * 8, t0 = r() * 6; for (let p = 0; p < 5; p++) { const t = t0 + p / 5 * 6.283, b = 205 + r() * 50; g.fillStyle = `rgb(${b},${b - 8},${b - 3})`; g.beginPath(); g.ellipse(x + Math.cos(t) * q * .6, y + Math.sin(t) * q * .6, q * .62, q * .46, t, 0, 7); g.fill() } g.fillStyle = 'rgb(215,160,120)'; g.beginPath(); g.arc(x, y, q * .2, 0, 7); g.fill() } })
+  cell(L.lavender, () => { for (let f = 0; f < 11; f++) { const x0 = (r() - .5) * 60, x1 = x0 * 2.3 + (r() - .5) * 26, h = 170 + r() * 60; g.strokeStyle = 'rgb(120,150,105)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, 124); g.quadraticCurveTo(x0, 30, x1, 124 - h); g.stroke()
+    for (let i = 0; i < 12; i++) { const t = i / 12, y = 124 - h + t * 78, w = 5 + 5 * Math.sin(t * 2.6 + .4), b = 175 + r() * 80; g.fillStyle = `rgb(${b},${b * .95},${b})`; for (const s of [-1, 0, 1]) { g.beginPath(); g.ellipse(x1 + (x0 - x1) * t * .25 + s * w * .7, y + (s ? 2 : -1), w * .55, 5.4, s * .5, 0, 7); g.fill() } } } })
+  const blades = (n: number, w: number, sp: number) => { for (let i = 0; i < n; i++) { const x0 = (r() - .5) * 90, x1 = x0 + (r() - .5) * sp, h = 130 + r() * 105, b = 150 + r() * 100; g.fillStyle = `rgb(${b},${b},${b * .9})`; g.beginPath(); g.moveTo(x0 - w, 126); g.quadraticCurveTo(x0 - w * .6, 40, x1, 126 - h); g.quadraticCurveTo(x0 + w * 1.2, 40, x0 + w, 126); g.fill() } }
+  cell(L.grass, () => blades(26, 5, 130)); cell(L.reed, () => { blades(12, 4, 60); for (let i = 0; i < 5; i++) { const x = (i - 2) * 24 + r() * 8, h = 150 + r() * 70; g.strokeStyle = 'rgb(170,180,130)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, 126); g.lineTo(x, 126 - h); g.stroke(); g.fillStyle = 'rgb(150,100,70)'; g.beginPath(); g.ellipse(x, 126 - h + 16, 6.5, 22, 0, 0, 7); g.fill() } })
+  // bleed colour outward so mips do not go dark at the edges
+  const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i + 3] < 8) { a[i] = a[i + 1] = a[i + 2] = 190; a[i + 3] = 0 }
+  const t = new THREE.DataTexture(new Uint8Array(a.buffer), c.width, c.height, THREE.RGBAFormat); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true
+  return t
+}
+let _leaf: THREE.MeshStandardMaterial | null = null, _depth: THREE.MeshDepthMaterial | null = null
+const LEAF_VERT = /* glsl */`
+{ vec3 wp = (modelMatrix * vec4(transformed, 1.)).xyz; vec2 w = windAt(wp); transformed.xz += w * aSway; transformed.y -= dot(w,w)*aSway*.3; }`
+export function leafMaterial() {
+  if (_leaf) return _leaf
+  const map = atlas()
+  _leaf = new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85 })
+  _leaf.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor, uNight: uniforms.uNight })
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute float aSway; varying vec3 vLn; varying vec3 vLw;\n${WIND_GLSL}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${LEAF_VERT}\nvLn = normalize(mat3(modelMatrix)*objectNormal); vLw = (modelMatrix*vec4(transformed,1.)).xyz;`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLn; varying vec3 vLw; uniform vec3 uSunDir, uSunColor; uniform float uNight;')
+      // normals point out of the clump, not out of the card, and are not flipped on back faces
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix*vec4(vLn,0.)).xyz); nonPerturbedNormal = normal;')
+      .replace('#include <alphatest_fragment>', 'diffuseColor.a = smoothstep(.0,1.,(diffuseColor.a-.42)/max(fwidth(diffuseColor.a),.0001)+.5)*.6; if (diffuseColor.a < .3) discard; diffuseColor.a = 1.;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+ { vec3 V = normalize(cameraPosition - vLw); float back = pow(max(dot(-V, uSunDir),0.),3.); float wrap = max(dot(vLn,-uSunDir)*.5+.35,0.);
+   totalEmissiveRadiance += diffuseColor.rgb*vec3(1.15,1.1,.55)*uSunColor*(back*.55 + wrap*.10)*(1.-uNight*.85); }`)
+  }
+  _leaf.customProgramCacheKey = () => 'mw-leaf'
+  _depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.42 })
+  _depth.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind }); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute float aSway;\n${WIND_GLSL}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${LEAF_VERT}`) }
+  return _leaf
+}
+export const leafDepth = () => (leafMaterial(), _depth!)
+
+// ------------------------------------------------------------------ water for pools and little falls
+/** aFlow: x = 0 still pool .. 1 falling sheet, y = foam 0..1. uv in metres. */
+export const poolMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.08, metalness: 0, depthWrite: false, side: THREE.DoubleSide })
+poolMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, { uTime: uniforms.uTime, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight })
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFlow; attribute vec2 aUv; varying vec2 vF; varying vec2 vU; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = aFlow; vU = aUv; vP = (modelMatrix*vec4(position,1.)).xyz;')
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vF; varying vec2 vU; varying vec3 vP; uniform float uTime, uNight; uniform vec3 uSkyColor;\n${NOISE}`)
+    .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
+ { vec3 V = normalize(cameraPosition - vP); float fr = pow(1.-abs(V.y), 4.)*(1.-vF.x);
+   float ca = xn(vec3(vP.xz*1.7, uTime*.45)) - xn(vec3(vP.zx*1.9+4., uTime*.38)); float caust = pow(1.-abs(ca), 9.);
+   float st = xf(vec3(vU.x*5., vU.y*.7 + uTime*2.6, 1.)); float streak = smoothstep(.42,.72,st);
+   vec3 c = diffuseColor.rgb; c = mix(c, uSkyColor, fr*.55); c += caust*.16*(1.-vF.x)*(1.-uNight*.7);
+   float foam = clamp(vF.x*streak*.95 + smoothstep(.35,.75,vF.y + (xf(vec3(vP.xz*3.,uTime*.5))-.5)*.7)*vF.y*1.2, 0., 1.);
+   diffuseColor.rgb = mix(c, vec3(.93,.97,1.)*(1.-uNight*.55), foam); diffuseColor.a = mix(mix(.74,.42,vF.x), .95, foam); }`)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+ { vec2 e = vec2(.05,0.); vec3 q = vec3(vP.xz*1.6, uTime*.6); float h0 = xf(q); normal = normalize(normal + (viewMatrix*vec4((h0-xf(q+e.xyy))*2.2,0.,(h0-xf(q+e.yxy))*2.2,0.)).xyz*(1.-vF.x)); }`)
+}
+poolMat.customProgramCacheKey = () => 'mw-pool'
+/** Conservatory panes. */
+export const glassMat = new THREE.MeshStandardMaterial({ color: '#cfe9ea', transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false })
+glassMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, { uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight })
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor; uniform float uNight;').replace('#include <opaque_fragment>', `{ float fr = pow(1.-abs(dot(normalize(vViewPosition), normal)),3.); outgoingLight = mix(outgoingLight, uSkyColor, fr*.7); diffuseColor.a = mix(diffuseColor.a, .75, fr); outgoingLight += vec3(1.,.55,.22)*uNight*.28; diffuseColor.a += uNight*.12; }\n#include <opaque_fragment>`)
+}
