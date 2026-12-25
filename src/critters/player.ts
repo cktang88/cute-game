@@ -20,7 +20,7 @@ export function createPlayer(ctx: Ctx): Player {
   const rig = createRig(DEFAULT_LOOK, true), fx = createFx(ctx), position = rig.root.position, velocity = new THREE.Vector3(), cam = ctx.cam as Cam
   const p = new THREE.Vector3(-8, 6, 76), prev = p.clone(), out = p.clone(); position.copy(p); ctx.spaces.world.scene.add(rig.root); fx.space()
   let state: PlayerApi['state'] = 'idle', acc = 0, grounded = true, swim = false, glide = false, tap = false, coyote = 0, buffer = 9, wind = -1, cut = false, yaw = Math.PI, busy = 0, hit = 0, sat = false, still = 0, nx = 1e9, nz = 1e9, nn = -1, slide = 0, seatY = 0, fallV = 0, rustle = 0, wade = 0, last: unknown = null, airT = 0, from = 0
-  let climbT = -1, climbFor = 0, small = false, gust = 0, gusts = 3, wantGust = false, shove = 0; const c0 = new THREE.Vector3(), c1 = new THREE.Vector3()
+  let climbT = -1, climbFor = 0, small = false, gust = 0, gusts = 3, wantGust = false, shove = 0, turnFor = 0, seatT = -1, seatWay: THREE.Vector3[] = [], seatYaw = 0; const seatAt = new THREE.Vector3(), c0 = new THREE.Vector3(), c1 = new THREE.Vector3()
   let carried: Carry | null = null
   const near: Collider[] = [], lunge = new THREE.Vector3(); let lungeT = 0, face: number | null = null
   const floor = (x: number, z: number, y: number) => footing(ctx.space, near, x, z, y)
@@ -55,13 +55,34 @@ export function createPlayer(ctx: Ctx): Player {
     if (u < 1) return
     p.copy(c1); climbT = -1; swim = false; grounded = true; coyote = MOVE.coyote; from = p.y; airT = 0; const s = small ? 3.4 : 2.2; velocity.set(Math.sin(want) * s, 0, Math.cos(want) * s); if (!small) { rig.land(2.4); ctx.audio.play(surface(p.x, p.z, p.y)[0], { at: p, volume: 0.5 }) }
   }
+  /** Off a seat: forwards, on to the ground in front of it, or to whichever side is free. */
+  const getUp = () => {
+    seatY = 0; buffer = 9; const y0 = p.y; for (const [d, a] of [[0.62, 0], [0.5, 0.7], [0.5, -0.7], [0.55, 1.5], [0.55, -1.5], [0.4, 0]]) { c1.set(p.x + Math.sin(yaw + a) * d, y0, p.z + Math.cos(yaw + a) * d); c1.y = floor(c1.x, c1.z, y0 + 0.35); W.copy(c1); refresh(); push(W, R * 0.9, near, ctx.space, W.y, 0.1, 9, c1); if (Math.hypot(W.x - c1.x, W.z - c1.z) < 0.06 && Math.abs(c1.y - y0) < 1.3) break }
+    small = true; climbFor = 0.26; climbT = 0; c0.copy(p); grounded = true; velocity.set(0, 0, 0)
+  }
+  /** On to a seat: to the front of it, round, and down. */
+  const settle = (h: number, leave: boolean) => {
+    const to = seatWay[0]
+    if (leave && to) { seatT = -1; sat = false; seatY = 0; seatWay = []; return false }
+    if (to) {
+      const dx = to.x - p.x, dz = to.z - p.z, d = Math.hypot(dx, dz), v = 2.6; seatT += h; if (d > 0.05) yaw = wrap(yaw + wrap(Math.atan2(dx, dz) - yaw) * (1 - Math.exp(-h * 16)))
+      if (d <= v * h || seatT > 1.6) { seatWay.shift(); if (!seatWay.length) seatT = 0; velocity.set(0, 0, 0) } else { p.x += dx / d * v * h; p.z += dz / d * v * h; const g = floor(p.x, p.z, p.y); if (Number.isFinite(g)) p.y += (g - p.y) * Math.min(1, h * 20); velocity.set(dx / d * v, 0, dz / d * v) }
+      return true
+    }
+    if (Math.abs(wrap(seatYaw - yaw)) > 0.12 && seatT < 0.5) { seatT += h; yaw = wrap(yaw + wrap(seatYaw - yaw) * (1 - Math.exp(-h * 15))); c0.copy(p); return true }
+    if (seatT < 1) { seatT = 1; c0.copy(p); rig.sit(true) }
+    seatT += h; const u = cl((seatT - 1) / 0.34, 0, 1), e = u * u * (3 - 2 * u); p.lerpVectors(c0, seatAt, e); p.y = c0.y + (seatAt.y - c0.y) * e + 0.06 * Math.sin(Math.PI * u); yaw = seatYaw; velocity.set(0, 0, 0)
+    if (u >= 1) { p.copy(seatAt); seatT = -1; seatY = 1 } return true
+  }
   const fixed = (h: number) => {
     const I = ctx.input, sp = ctx.space, locked = I.locked || !!ctx.ui.openPanel, way = steer(I, ctx.cam.yaw)
     let mx = 0, mz = 0, mag = 0; if (!locked && way.mag) { mx = way.x; mz = way.z; mag = way.mag }
     if (climbT >= 0) { hoist(h); return }
+    if (seatT >= 0) { if (settle(h, mag > 0.3)) return }
+    turnFor -= h; if (turnFor > 0 && mag > 0.3 && busy <= 0) { turnFor = 0; face = null }
     const jumpDown = !locked && I.down('jump')
     if (busy > 0) { busy -= h; hit -= h; if (hit < -0.06 && mag > 0.3) busy = 0; else { mag = 0; buffer = 9 } }
-    if (sat) { if (mag > 0.3 || buffer < 0.1) { sat = false; rig.sit(false); rig.sleep(false); if (seatY) { seatY = 0; velocity.y = 2.6; grounded = false; p.x += Math.sin(yaw) * 0.25; p.z += Math.cos(yaw) * 0.25 } buffer = 9 } else { velocity.set(0, 0, 0); return } }
+    if (sat) { if (mag > 0.3 || buffer < 0.1) { sat = false; rig.sit(false); rig.sleep(false); if (seatY) { getUp(); return } buffer = 9 } else { velocity.set(0, 0, 0); return } }
     const g0 = floor(p.x, p.z, p.y), top0 = sp.groundAt(p.x, p.z, p.y) < g0, wy = sp.waterAt(p.x, p.z), deep = wy - g0
     // ---- water
     if (!swim && deep > 0.62 && p.y < wy - 0.3 && velocity.y < 1) { swim = true; glide = false; const v = -velocity.y; ripples(p.x, p.z, 1); if (v > 2) { fx.drops(W.set(p.x, wy, p.z), Math.min(34, 10 + v * 3), Math.min(2.2, 0.9 + v * 0.13), 0.9); cam.kick(v * 0.1) } ctx.audio.play('splash', { at: p, volume: cl(0.35 + v * 0.06, 0, 1) }); velocity.y *= 0.45; grounded = false }
@@ -123,7 +144,7 @@ export function createPlayer(ctx: Ctx): Player {
     // ---- facing
     const sp1 = Math.hypot(vx, vz); let want: number | null = null
     if (face !== null) want = face; else if (sp1 > 0.35 && (mag > 0.05 || sp1 > 1.5)) want = Math.atan2(vx, vz); if (mag > 0.1 && sp1 < 1.2 && face === null) want = Math.atan2(mx, mz)
-    if (want !== null) yaw = wrap(yaw + wrap(want - yaw) * (1 - Math.exp(-h * (face !== null ? 18 : glide ? 5 : swim ? 7 : 15))))
+    if (want !== null) yaw = wrap(yaw + wrap(want - yaw) * (1 - Math.exp(-h * (face !== null ? 18 : Math.abs(wrap(want - yaw)) > 1.3 && sp1 > 0.8 ? 15 : glide ? 5 : swim ? 7 : 15))))
   }
 
   const api: Player = {
@@ -131,23 +152,29 @@ export function createPlayer(ctx: Ctx): Player {
     get yaw() { return yaw }, set yaw(v) { yaw = v; rig.root.rotation.y = v },
     get state() { return state }, get carried() { return carried },
     carry(c, leave) {
-      if (c === carried) return; const was = carried; carried = c; sat = false; seatY = 0; busy = 0; still = 0; face = null; lungeT = 0; glide = tap = swim = false; climbT = -1; wind = -1; gust = 0; buffer = 9; rig.sleep(false); rig.sit(!!c?.sit); rig.hold = null; rig.root.rotation.x = 0; velocity.set(0, 0, 0)
+      if (c === carried) return; const was = carried; carried = c; sat = false; seatY = 0; busy = 0; still = 0; face = null; lungeT = 0; glide = tap = swim = false; climbT = -1; wind = -1; seatT = -1; turnFor = 0; gust = 0; buffer = 9; rig.sleep(false); rig.sit(!!c?.sit); rig.hold = null; rig.root.rotation.x = 0; velocity.set(0, 0, 0)
       if (!c) { p.copy(position); prev.copy(p); out.copy(p); acc = 0; grounded = !leave; airT = 0; cut = true; from = p.y; nx = 1e9; refresh(); if (leave) velocity.copy(leave) } was?.off?.()
     }, get gusts() { return MOVE.endless ? 3 : gusts },
     teleport(x, z, y = 0) {
       if (carried) this.carry(null)
-      p.set(x, ctx.space.groundAt(x, z), z); prev.copy(p); out.copy(p); position.copy(p); velocity.set(0, 0, 0); yaw = y; rig.root.rotation.y = y; acc = 0; grounded = true; glide = false; sat = false; seatY = 0; rig.sit(false); rig.sleep(false); busy = 0; face = null; still = 0; swim = false; climbT = -1; from = p.y; gust = 0; wind = -1; buffer = 9
+      p.set(x, ctx.space.groundAt(x, z), z); prev.copy(p); out.copy(p); position.copy(p); velocity.set(0, 0, 0); yaw = y; rig.root.rotation.y = y; acc = 0; grounded = true; glide = false; sat = false; seatY = 0; rig.sit(false); rig.sleep(false); busy = 0; face = null; still = 0; swim = false; climbT = -1; seatT = -1; turnFor = 0; from = p.y; gust = 0; wind = -1; buffer = 9
       if (rig.root.parent !== ctx.space.scene) ctx.space.scene.add(rig.root); fx.space(); refresh(); ctx.space.clamp(p); position.copy(p); prev.copy(p); out.copy(p); ctx.cam.yaw = y + Math.PI; cam.snap()
     },
     act(kind, at) {
-      if (sat) { sat = false; seatY = 0; rig.sit(false); rig.sleep(false) } const a = ACTS[kind]; busy = a.dur; hit = a.hit; still = 0; face = null; rig.actAt = null; lungeT = 0; if (a.tool) social.tool = a.dur + 1.1
+      if (sat && !seatY && seatT < 0) { sat = false; rig.sit(false); rig.sleep(false) } const a = ACTS[kind]; busy = a.dur; hit = a.hit; still = 0; if (turnFor <= 0) face = null; rig.actAt = null; lungeT = 0; if (a.tool) social.tool = a.dur + 1.1
       if (at) {
-        const dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz); if (d > 0.08) face = Math.atan2(dx, dz)
-        const go = cl(d - 0.42, -0.25, 0.7); if (grounded && Math.abs(go) > 0.06 && d > 0.05) { lungeT = a.hit * 0.75; lunge.set(dx / d * go / lungeT, 0, dz / d * go / lungeT) } rig.actAt = at.clone()
+        const dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz); if (d > 0.12) face = Math.atan2(dx, dz)
+        const go = cl(d - 0.42, 0, 0.7) /* never backwards: from too near, it only turns */; if (grounded && go > 0.06) { lungeT = a.hit * 0.75; lunge.set(dx / d * go / lungeT, 0, dz / d * go / lungeT) } rig.actAt = at.clone()
       }
       const done = rig.act(kind); return done
     },
-    sit(at, y) { p.copy(at); p.y = at.y - 0.13 * api.look.size; prev.copy(p); position.copy(p); out.copy(p); yaw = y; seatY = 1; sat = true; grounded = true; velocity.set(0, 0, 0); rig.sit(true) },
+    turnTo(at) { if (sat || seatT >= 0 || carried) return; const dx = at.x - p.x, dz = at.z - p.z; if (Math.hypot(dx, dz) < 0.15) return; face = Math.atan2(dx, dz); turnFor = 0.7 },
+    sit(at, y) {
+      seatAt.copy(at); seatAt.y -= 0.03 * api.look.size; seatYaw = y; sat = true; grounded = true; glide = swim = false; velocity.set(0, 0, 0); climbT = -1; busy = 0; face = null; turnFor = lungeT = 0; seatWay = []; still = 0; const dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz)
+      if (d > 3 || d < 0.12 && seatY) { p.copy(seatAt); prev.copy(p); position.copy(p); out.copy(p); yaw = y; seatY = 1; seatT = -1; rig.sit(true); return }
+      const s = Math.sin(y), c = Math.cos(y), front = dx * s + dz * c, side = dx * c - dz * s < 0 ? -1 : 1, go = (f: number, l: number) => new THREE.Vector3(at.x + s * f + c * l * side, 0, at.z + c * f - s * l * side)
+      if (front < 0.2) { if (front < -0.25) seatWay.push(go(-0.1, 0.75)); seatWay.push(go(0.55, 0.6)) } seatWay.push(go(0.5, 0)); seatY = 0; seatT = 0; rig.sit(false)
+    },
     setLook(l) { this.look = { ...l }; rig.setLook(l) },
     tick(dt) {
       const I = ctx.input as Input; I.poll(dt); if (!I.locked && !ctx.ui.openPanel && I.pressed('jump')) buffer = 0; if (!I.locked && !ctx.ui.openPanel && glide && I.pressed('run')) wantGust = true
@@ -164,7 +191,7 @@ export function createPlayer(ctx: Ctx): Player {
         rig.update(dt, { speed: 0, grounded: false, swimming: false, gliding: true }); return
       }
       acc += dt; while (acc >= H - 1e-9) { prev.copy(p); fixed(H); acc -= H }
-      if (busy <= 0) { face = null; lungeT = 0 }
+      if (busy <= 0) { if (turnFor <= 0) face = null; lungeT = 0 }
       position.lerpVectors(prev, p, cl(acc / H, 0, 1)); if (acc < 1e-6) position.copy(p); out.copy(position); rig.root.rotation.y = yaw
       const speed = Math.hypot(velocity.x, velocity.z)
       state = sat ? 'sit' : busy > 0 ? 'action' : swim ? 'swim' : glide ? 'glide' : !grounded || climbT >= 0 ? 'jump' : speed > 5.6 ? 'run' : speed > 0.4 ? 'walk' : 'idle'
@@ -174,7 +201,7 @@ export function createPlayer(ctx: Ctx): Player {
       if (!glide) wantGust = false; windButton(glide && (gusts > 0 || MOVE.endless)); rig.gusts = MOVE.endless ? 3 : gusts; rig.crouch(wind >= 0); rig.vy = velocity.y
       if (swim) { wade -= dt * (0.4 + speed); if (wade < 0) { wade = 1.1; ripples(p.x, p.z, 0.3 + speed * 0.1); if (speed > 1) ctx.audio.play('splash', { at: p, volume: 0.12, pitch: 0.8 }) } }
       if (grounded && speed > 3 && ctx.space.id === 'world') { rustle -= speed * dt; if (rustle < 0) { rustle = 3 + Math.random() * 4; if (surface(p.x, p.z, p.y)[0] === 'step-grass') ctx.audio.play('rustle', { at: p, volume: 0.18 + speed * 0.02 }) } }
-      rig.update(dt, { speed: busy > 0 ? 0 : speed, grounded: (grounded || sat) && climbT < 0, swimming: swim, gliding: glide })
+      rig.update(dt, { speed: busy > 0 ? 0 : speed, grounded: grounded || sat || climbT >= 0 && small && c0.y - p.y > -0.02, swimming: swim, gliding: glide })
     },
   }
   let look0 = 0
