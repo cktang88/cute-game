@@ -102,7 +102,7 @@ function verdicts() {
 }
 /** To the clipboard; where that is not allowed, a box with the words already selected. */
 async function copy(s: string) {
-  try { await navigator.clipboard.writeText(s); ctx.ui.toast('Copied. Paste it anywhere.', { icon: 'check' }); return } catch { /* not in this page */ }
+  try { if ((document as any).featurePolicy?.allowsFeature('clipboard-write') === false) throw 0; await navigator.clipboard.writeText(s); ctx.ui.toast('Copied. Paste it anywhere.', { icon: 'check' }); return } catch { /* not in this page */ }
   root!.querySelector('.dv-out')?.remove(); const w = el('div', 'dv-out'), t = el('textarea'); t.value = s; t.readOnly = true; w.append(el('p', '', 'This page may not copy by itself. It is selected: press Ctrl or Cmd and C.'), t, btn('Done', () => w.remove(), 'dv-do')); root!.append(w); t.focus(); t.select(); try { if (document.execCommand('copy')) { w.remove(); ctx.ui.toast('Copied. Paste it anywhere.', { icon: 'check' }) } } catch { /* by hand, then */ }
 }
 
