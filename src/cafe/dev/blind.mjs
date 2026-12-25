@@ -1,9 +1,9 @@
 /* A pair of hands for somebody who has never seen the game. Time only passes while a command runs; every answer is a picture.
-   node src/cafe/dev/blind.mjs [port] [petals]     then: curl -s localhost:PORT -d 'key w 1.5'      (one command a line)
+   node src/cafe/dev/blind.mjs [port] [petals] [strawberry:4,plum:3]     then: curl -s localhost:PORT -d 'key w 1.5'      (one command a line)
    look | wait S | key K [S] | click X Y | path S X,Y X,Y ... (button held) | right S X,Y ... (right button held as well) | wiggle S X Y DX DY TIMES | move X Y | turn DX DY */
 import { createServer } from 'node:http'; import { mkdirSync } from 'node:fs'; import { open } from '../../../tools/lib.mjs'
-const [port = 7801, petals = 200] = process.argv.slice(2), dir = `.shots/blind-${port}`; mkdirSync(dir, { recursive: true }); const g = await open({ w: 1200, h: 720, q: 'low' }), P = g.page, HZ = 20; let n = 0, last = [600, 360]
-await P.evaluate(p => { const c = __game.ctx; c.inventory.petals = p; c.clock.hour = 9; c.player.teleport(93.35, 116.5, 0); __game.step(2, 1 / 20) }, +petals)
+const [port = 7801, petals = 200, bag = ''] = process.argv.slice(2), dir = `.shots/blind-${port}`; mkdirSync(dir, { recursive: true }); const g = await open({ w: 1200, h: 720, q: 'low' }), P = g.page, HZ = 20; let n = 0, last = [600, 360]
+await P.evaluate(([p, bag]) => { const c = __game.ctx; for (const b of bag.split(',').filter(Boolean)) { const [id, n] = b.split(':'); c.inventory.add(id, +n) } c.inventory.petals = p; c.clock.hour = 9; c.player.teleport(93.35, 116.5, 0); __game.step(2, 1 / 20) }, [+petals, bag])
 const tick = blind => P.evaluate(([b, HZ]) => { const c = window.__cafe?.counter; if (c) c.blind = b; __game.step(1 / HZ, 1 / HZ); if (c && !b) { const q = c.cup.r.getContext(); q.readPixels(0, 0, 1, 1, q.RGBA, q.UNSIGNED_BYTE, new Uint8Array(4)) } }, [blind, HZ])
 const run = async (sec, f) => { const N = Math.max(1, Math.round(sec * HZ)); for (let i = 1; i <= N; i++) { if (f) { last = f(i / N); await P.mouse.move(...last) } await tick(i < N && i % 40 !== 0) } }
 const along = pts => k => { const s = k * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(s)), t = s - i; return pts.length < 2 ? pts[0] : [0, 1].map(j => pts[i][j] + (pts[i + 1][j] - pts[i][j]) * t) }

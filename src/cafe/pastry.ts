@@ -51,7 +51,7 @@ function build(ctx: Ctx) {
 }
 /** Lays the stand out again after something was taken or put there. */
 export function show() {
-  if (!stand || !trays) return; stand.visible = C.leased && (KINDS.some(k => C.bakes[k] > 0) || C.baked > 0 || C.served > 0 || valley.has('mill')); for (const k of KINDS) { const t = trays[k]; for (const o of [...t.children]) { o.removeFromParent(); o.traverse(q => { if (!(q as THREE.InstancedMesh).isInstancedMesh) (q as THREE.Mesh).geometry?.dispose() }) }
+  if (!stand || !trays) return; stand.visible = C.leased; for (const k of KINDS) { const t = trays[k]; for (const o of [...t.children]) { o.removeFromParent(); o.traverse(q => { if (!(q as THREE.InstancedMesh).isInstancedMesh) (q as THREE.Mesh).geometry?.dispose() }) }
     const n = Math.min(6, C.bakes[k]); for (let i = 0; i < n; i++) { const o = serving(k, i); if (k === 'tart' || k === 'cake') { o.children.forEach(q => { q.position.z += 0.05 }); o.rotation.y = i * TAU6 } else if (k === 'bun') { const a = i / 5 * 6.283; i < 5 ? o.position.set(Math.cos(a) * 0.085, 0, Math.sin(a) * 0.085) : o.position.set(0, 0.045, 0); o.rotation.y = i * 1.7 } else { o.children.forEach(q => { q.rotation.x = 0; q.position.z = 0 }); o.position.set(0, 0, -0.07 + i * 0.024); o.rotation.x = -0.16 } t.add(o) } }
 }
 // ---------------------------------------------------------------- the oven out the back

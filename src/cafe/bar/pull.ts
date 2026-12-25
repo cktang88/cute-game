@@ -35,11 +35,11 @@ export const pull = (c: Counter): Step<Pulled> => {
     } else if (phase === 'level') {
       if (auto) { auto += dt * 9; at.set(Math.sin(auto) * 0.45, Math.cos(auto * 1.31) * 0.45); b.finger = b.finger ?? at.clone() }
       if (auto || press && rr < 1.1) { if (rr > 0.62 && !auto) at.multiplyScalar(0.62 / rr); if (!b.finger) { b.finger = at.clone(); last.copy(at) } b.sweep(last.x, last.y, at.x, at.y); if (last.distanceTo(at) > 0.01) sound('rustle', 0.16, 1.4, 0.10); last.copy(at); b.finger.copy(at); b.shape() } else b.finger = null
-      if (!auto) c.words(b.level > 0.8 ? 'Flat as a pond.' : 'Draw a finger through it until it lies flat. Water always finds the low side.'); else if (idle > 1.1) go('tamp')
+      if (!auto) c.words(b.level > 0.8 ? 'Flat as a pond.' : b.level > 0.5 ? 'Nearly. One side still lies lower.' : 'Draw a finger through it until it lies flat. Water always finds the low side.'); else if (idle > 1.1) go('tamp')
     } else if (phase === 'tamp') {
       const rest = b.surfaceY, on = auto ? puck.tamp < 0.65 : press; if (on && b.tamperY <= rest + 0.02) { puck.tamp = Math.min(1, puck.tamp + dt * 0.62); b.pressed = puck.tamp; b.shape(); if (!was) ctx.audio.play('place', { pitch: 1.3, volume: 0.6 }) }
       b.tamperY += ((on || puck.tamp > 0 && after < 0.15 ? b.surfaceY : 1.0) - b.tamperY) * (1 - Math.exp(-dt * 13)); if (!on && puck.tamp > 0.04) after += dt; else after = 0
-      if (!auto) c.words(puck.tamp < 0.05 ? 'Hold to lean on it. Let go when it feels like enough.' : puck.tamp < 0.4 ? 'Lightly.' : puck.tamp < 0.75 ? 'Firm, like a handshake.' : 'With the whole animal.'); if (after > 0.45) { after = 0; go('lock') }
+      if (!auto) c.words(puck.tamp < 0.05 ? 'Hold to lean on it. Let go when it feels like enough.' : puck.tamp < 0.4 ? 'Lightly.' : puck.tamp < 0.75 ? (b.level > 0.6 ? 'Firm, like a handshake.' : 'Firm, but it leans. The water will find that.') : 'With the whole animal.'); if (after > 0.45) { after = 0; go('lock') }
     } else if (phase === 'lock') {
       if (hit) x0 = hand.x; if (auto) { if (idle > 0.7) b.lock = Math.min(1, b.lock + dt * 2.4) } else if (hand.key) b.lock = Math.min(1, b.lock + dt * 1.6); else if (hand.down) { b.lock = Math.min(1, Math.max(b.lock, (hand.x - x0) * 2.3)) } else if (b.lock < 0.6) b.lock *= Math.exp(-dt * 4)
       c.words(auto ? '' : b.lock > 0.12 ? 'Further round. It holds by itself once it is home.' : 'Drag to the right, all the way round, until it is tight.'); if (!auto && !hand.down && b.lock >= 0.6) b.lock = Math.min(1, b.lock + dt * 2); if (b.lock >= 0.97) { b.lock = 1; go('pull') }
