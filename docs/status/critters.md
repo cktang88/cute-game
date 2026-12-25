@@ -16,7 +16,7 @@ Badger's scarf end no longer floats and its ears are clean; scarves and ears loo
 Pale hair (tail bands, ruffs, cheeks) is now cream and keeps its shading in full sun and indoors.
 Old Mother camera spot: checked at noon, view is clear since flora's change.
 
-**Camera among people:** near other animals or the stall the view eases down and in, and faces the counter; looking down on purpose switches it off. Backed against something outdoors, it rises and looks over the head instead of into the fur.
+**Camera among people:** near other animals or the stall the view eases down and in, and faces the counter; looking down on purpose switches it off. Backed against a wall outdoors, it rises and looks over the ears (world's fix in fcef30d; I only start the rise a little earlier).
 **Talking:** `rig.talk(true)` now also moves the hands (four small gestures, chosen by mood) and brows appear with feeling, readable in the conversation shot. The owl has no brows and uses its eyelids. No change needed in talk.ts.
 **White specks on fur edges:** lock tips thinner than about 1.5 pixels are cut, distant shells stop a little lower, and edge light keeps the hair's own colour. Far fewer specks at 4 to 6 m; a few remain where a pale strand crosses a dark background.
 None of these three has been judged.

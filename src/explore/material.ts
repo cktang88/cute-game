@@ -49,7 +49,7 @@ ${NOISE}
 float mossAt(vec3 p, float d) { return vMt.y <= 0. ? 0. : smoothstep(.0, .22, vMt.y*1.25 + vWn.y*.42*min(1.,vMt.y*3.) - .55 - (mix(xf(p*1.25+17.), xf(vec3(p.x*1.7,p.y*.45,p.z*1.7)+17.), .55)-.5)*1.5 + (xn(p*9.+3.)-.5)*.30 + (xn(p*31.)-.5)*.16*d); }
 float reliefAt(float id, vec3 p, vec2 M, float d) { float h = 0.;
   if (id > 1.5 && id < 2.5) { vec3 wp = p + (xf(p*1.1+3.)-.5)*1.3; float cr = (1.-smoothstep(.0,.006,abs(xf(wp*.8+40.)-.5)))*smoothstep(.5,.7,xn(p*.8+9.)); h = xf(p*2.3)*.05 + xn(p*19.)*.005 - cr*.012; }
-  else if (id > 8.5 && id < 9.5) { float w = xf(vec3(M.x*.75, M.y*.9, 2.))*3.2, r = abs(fract(M.y*2.1 + w) - .5)*2., rr = abs(fract(M.y*4.7 + w*2.3 + 1.7*xn(vec3(M.x*2.,M.y*3.,6.))) - .5)*2., bk = smoothstep(.62,.75,xn(vec3(M.x*5., M.y*3.2+w, 12.)));
+  else if (id > 8.5 && id < 9.5) { float w = xf(vec3(M.x*.75, M.y*.9, 2.))*.55, r = abs(fract(M.y*2.1 + w) - .5)*2., rr = abs(fract(M.y*4.7 + w*2.3 + .55*xn(vec3(M.x*2.,M.y*3.,6.))) - .5)*2., bk = smoothstep(.62,.75,xn(vec3(M.x*5., M.y*3.2+w, 12.)));
     h = smoothstep(.0,.34,r)*(.72+.28*smoothstep(0.,.3,rr))*(1.-.5*bk)*.04 + xn(vec3(M.x*2.4, M.y*17., 3.))*.008; }
   float g = mossAt(p, d); if (g > 0.) h = mix(h, h*.4, g) + g*(.018 + .018*xf(p*3.4+2.) + .006*xn(p*26.)*d); return h*d; }
 float gH, gR, gMo; vec3 gEm;`)
@@ -108,7 +108,7 @@ float gH, gR, gMo; vec3 gEm;`)
     c *= .60 + .34*fib + .16*fine*det + .28*blot; c = mix(c, c*vec3(.62,.50,.46), smoothstep(.5,.8,blot)*.55);
     vec3 v = normalize(vViewPosition); float fr = pow(1.-abs(dot(v, normalize(vNormal))), 2.2); c = mix(c, c*1.35+vec3(.05,.04,.03), fr*.7);
     gR = .5 + .3*fib; gH = (fib*.022 + fine*.006 + blot*.03)*det; gEm = c*(.03 + uNight*.10); }
-  else { float g = xn(vec3(vM.x*2.,vM.y*40.,2.)); c *= mix(.92,.62+.55*g,det); gH = g*.02*det; }
+  else { float g = xn(vec3(vM.x*2.,vM.y*40.,2.)), g2 = xn(vec3(vM.x*.8,vM.y*9.,5.)); c *= mix(.92,.62+.55*g,det)*(.78+.42*g2); c = mix(c, c*vec3(1.12,.92,.66), smoothstep(.45,.75,xf(p*.9))*.5); gH = (g*.02 + g2*.02)*det; }
   // moss: settles on what faces up, creeps along damp noise
   gMo = mossAt(p, det);
   if (gMo > 0.) { float mf = xn(p*26.), mg = xf(p*3.4+2.); vec3 mc = mix(vec3(.045,.10,.022), vec3(.19,.27,.045), mg*.75 + .25*mf); c = mix(c, mc, gMo*.94); gR = mix(gR,1.,gMo); c *= 1.-.35*smoothstep(0.,.35,gMo)*(1.-smoothstep(.35,.9,gMo)); gH += gMo*(.022 + .005*mf*det + .02*mg); gEm *= 1.-gMo; }
