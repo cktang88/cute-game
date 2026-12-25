@@ -66,3 +66,4 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 58 | P1 | fishing (former crowns session) | Owner: every fishing rod works. Casting, bites, about 14 fish, notes page, aquarium, letter from Marlow | building |
 | 59 | P0 | critters | Owner: the hero sometimes runs backwards. Never may. Known: the back-step before a near pick (player.ts act). Test: tools/facing.mjs | building |
 | 60 | P0 | shop, cafe | Owner: talks break off ("I have something for you" and they leave). Presents, orders and services stay inside the conversation; every reply tested | building |
+| 61 | P0 | audio, ui, house | Owner: more and better music. 45 pieces or more, melodic and warm, shorter rests, songbook with hearts and skip | building |
