@@ -3,7 +3,7 @@
  * You sit in front and look around; "Doze" skips to the end. It stops for whoever is in the way.
  */
 import * as THREE from 'three'
-import type { Carry, Collider, Ctx } from '../core/types.ts'
+import type { Carry, Collider, Ctx, Held } from '../core/types.ts'
 import { quiet } from '../core/interact.ts'
 import { social } from '../critters/rig.ts'
 import type { Player } from '../critters/player.ts'
@@ -182,8 +182,14 @@ export function setupWagon(c: Ctx) {
   c.interactables.add({ ...at, position: seatAt, prompt: () => w.aboard || !W.root.visible ? null : w.mode === 'wait' ? 'Climb in' : w.mode === 'roam' && w.v > 0.2 ? 'Wave it down' : null, interact: () => { if (w.mode === 'wait') board(); else if (w.mode === 'roam') { w.mode = 'halt'; speak(pick(LINES.stop)) } } })
 }
 const seatAt = new THREE.Vector3()
+/** Wheels on gravel and creaking wood: loud on the seat, fading with distance. */
+let roll: Held | null = null
+function rumble(on: boolean) {
+  const d = w.aboard ? 0 : Math.hypot(ctx.player.position.x - w.x, ctx.player.position.z - w.z), l = on && w.v > 0.05 && d < 60 ? Math.min(1, w.v / 2.5) / (1 + (d / 10) ** 2) : 0
+  if (l > 0.02) { roll ??= ctx.audio.held('wagon'); roll.set(l, Math.min(1, w.v / FAST)) } else if (roll) { roll.stop(); roll = null }
+}
 export function updateWagon(dt: number) {
-  const P = ctx.player.position, far = Math.hypot(P.x - w.x, P.z - w.z), out = ctx.space.id === 'world', I = ctx.input, free = !I.locked && !ctx.ui.openPanel; if ((sayT -= dt) < 0) pull.talk(false)
+  const P = ctx.player.position, far = Math.hypot(P.x - w.x, P.z - w.z), out = ctx.space.id === 'world', I = ctx.input, free = !I.locked && !ctx.ui.openPanel; if ((sayT -= dt) < 0) pull.talk(false); rumble(out && w.mode !== 'away')
   if (w.mode === 'away') { drop(); W.root.visible = false; glow.mesh.visible = false; for (const l of halos) l.on = 0; solids(false); if (out && open() && (roamT -= dt) < 0) { roamT = 12; roam() } return }
   if (w.mode === 'roam') { if (drive(dt, T!.s1, EASY)) { w.at = w.to; w.mode = 'wait'; waitT = 0; drop() } }
   else if (w.mode === 'come') { if (drive(dt, T!.s1, cl((T!.s1 - T!.s0) / 10, 3.4, 6.2))) { w.at = w.to; w.mode = 'wait'; waitT = 0; speak(pick(w.met ? LINES.come : LINES.hello)) } }
