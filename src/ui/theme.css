@@ -110,7 +110,7 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
 .cell.empty { background: none; cursor: default } .cell.empty::after { border-style: dashed; opacity: .3 }
 .cell.new::after { border-color: var(--accent); opacity: 1; border-width: 2px }
 /* four inks: what grows, what you eat, what is dug up, what is made */
-[data-cat=flower], [data-cat=mushroom], [data-cat=crop], [data-cat=seed] { --f: #a9d3cf } [data-cat=fruit], [data-cat=nut] { --f: #f5bcc3 } [data-cat=gem], [data-cat=material] { --f: #c6b8e6 } [data-cat=jewelry], [data-cat=furniture], [data-cat=decor], [data-cat=keepsake] { --f: #f4c65c }
+[data-cat=flower], [data-cat=mushroom], [data-cat=crop], [data-cat=seed] { --f: #c3ded6 } [data-cat=fruit], [data-cat=nut] { --f: #f1d0d0 } [data-cat=gem], [data-cat=material] { --f: #d3cbe6 } [data-cat=jewelry], [data-cat=furniture], [data-cat=decor], [data-cat=keepsake] { --f: #efdba4 }
 
 /* ---- form controls */
 .slider { appearance: none; width: 100%; height: 30px; background: none; cursor: pointer; --p: 50% }
@@ -126,7 +126,7 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
 /* ---- poster list */
 .list { display: grid; gap: 2px } .li { position: relative; padding: 8px 10px 9px 44px; font: 400 25px/1.150 var(--font-display); color: var(--paper); transition: transform .3s var(--spring), color .12s; text-align: left } .list.dark .li { color: var(--ink) }
 .li::before { content: ''; position: absolute; left: 13px; top: 7px; width: 20px; height: 27px; background: var(--marigold); clip-path: path('M10 0C11 6 19 10 19 18A9 9 0 0 1 1 18C1 13 5 11 6.500 7C8 10 11 7 10 0z'); transform: scale(0); transform-origin: 50% 100%; transition: transform .35s var(--spring) } .list.dark .li::before { background: var(--accent) }
-.li:hover, .li:focus { transform: translateX(6px); color: var(--marigold) } .list.dark .li:hover, .list.dark .li:focus { color: var(--accent) } .li:hover::before, .li:focus::before { transform: none } .list:hover .li:focus:not(:hover)::before { transform: scale(0) } .li:focus-visible { outline: none; box-shadow: none }
+.li:hover, .li:focus { color: var(--marigold) } .list.dark .li:hover, .list.dark .li:focus { color: var(--accent) } .li:hover::before, .li:focus::before { transform: none } .list:hover .li:focus:not(:hover)::before { transform: scale(0) } .li:focus-visible { outline: none; box-shadow: none }
 
 /* ---- label cards */
 .card::after { content: ''; position: absolute; inset: 3px; border: 1.25px solid currentColor; border-radius: 3px; opacity: .32; pointer-events: none }

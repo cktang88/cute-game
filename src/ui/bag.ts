@@ -35,12 +35,14 @@ function draw() {
   const r = root!, y = r.querySelector('.scroll')?.scrollTop ?? 0, all = ctx.inventory.all().filter(o => o.n > 0 && ctx.items.has(o.id)).map(o => ({ ...o, d: ctx.items.get(o.id) })), cats = ORDER.filter(c => all.some(o => o.d.category === c)); if (cat !== 'all' && !cats.includes(cat)) cat = 'all'
   const f = (document.activeElement as HTMLElement)?.dataset?.f; r.innerHTML = ''
   const head = el('div', 'bag-head'), tabs = el('div', 'tabs icons')
-  for (const c of ['all', ...cats]) { const b = btn(uiIcon(c), () => { ctx.audio.play('ui-click'); cat = c; draw() }, ''); b.title = c === 'all' ? 'Everything' : catName(c); b.setAttribute('aria-label', b.title); b.setAttribute('aria-selected', String(c === cat)); b.dataset.f = 't' + c; tabs.append(b) }
+  for (const c of ['all', ...cats]) { const b = btn(uiIcon(c), () => { ctx.audio.play('ui-click'); cat = c; draw() }, ''); b.title = c === 'all' ? 'Pockets' : catName(c); if (c === cat) b.append(el('span', '', b.title)); b.setAttribute('aria-label', b.title); b.setAttribute('aria-selected', String(c === cat)); b.dataset.f = 't' + c; tabs.append(b) }
   head.append(tabs); r.append(head)
+  const loose = all.every(o => HOUSE.includes(o.d.category)) // nothing but house things: show them after all
   if (!all.length) { r.append(el('div', 'empty-bag', `${uiIcon('bag')}<h3 class="h1">Nothing but lint</h3><p class="soft">Go outside. Pick something up.</p>`)); hide(); return }
-  const list = all.filter(o => cat === 'all' || o.d.category === cat).sort((a, b) => sort === 'name' ? a.d.name.localeCompare(b.d.name) : sort === 'value' ? b.d.value - a.d.value : sort === 'rarity' ? b.d.rarity - a.d.rarity || a.d.name.localeCompare(b.d.name) : (recent.indexOf(a.id) + 999) % 999 - (recent.indexOf(b.id) + 999) % 999)
+  const shows = (o: { d: ItemDef }) => cat === 'all' ? loose || !HOUSE.includes(o.d.category) : o.d.category === cat
+  const list = all.filter(shows).sort((a, b) => sort === 'name' ? a.d.name.localeCompare(b.d.name) : sort === 'value' ? b.d.value - a.d.value : sort === 'rarity' ? b.d.rarity - a.d.rarity || a.d.name.localeCompare(b.d.name) : (recent.indexOf(a.id) + 999) % 999 - (recent.indexOf(b.id) + 999) % 999)
   if (!list.some(o => o.id === sel)) sel = list[0].id
-  const split = el('div', 'split'), left = el('div', 'col leftcol'), sorts = el('div', 'row sorts', `<span class="soft grow">${cat === 'all' ? 'Everything' : catName(cat)}, ${all.filter(o => cat === 'all' || o.d.category === cat).reduce((s, o) => s + o.n, 0)} in all</span>`)
+  const split = el('div', 'split'), left = el('div', 'col leftcol'), sorts = el('div', 'row sorts', `<span class="soft grow">${all.filter(shows).reduce((s, o) => s + o.n, 0)} in all</span>`)
   for (const [k, n] of SORTS) { const b = btn(n, () => { ctx.audio.play('ui-click'); sort = k; draw() }, 'chip' + (k === sort ? ' on' : '')); b.dataset.f = 's' + k; b.setAttribute('aria-pressed', String(k === sort)); sorts.append(b) }
   const sc = el('div', 'scroll'), grid = el('div', 'grid'); sc.append(grid); left.append(sorts, sc)
   for (const o of list) { const b = btn(`<img alt=""><span class="n">${o.n}</span>`, () => { if (sel !== o.id) ctx.audio.play('ui-hover'); sel = o.id; draw() }, 'cell' + (o.id === sel ? ' on' : '')); if (o.id === sel) b.dataset.focus = ''; b.dataset.cat = o.d.category; b.dataset.r = String(o.d.rarity); b.dataset.f = 'i' + o.id; b.title = o.d.name; b.setAttribute('aria-label', `${o.d.name}, ${o.n}`); lazyIcon(b.querySelector('img')!, o.id); grid.append(b) }
@@ -49,6 +51,8 @@ function draw() {
   if (f) r.querySelector<HTMLElement>(`[data-f="${f}"]`)?.focus({ preventScroll: true })
 }
 let shown = ''
+/** Things for the house stay on their own tab, so forty paintings never bury the apples. */
+const HOUSE = ['furniture', 'decor']
 function detail(d: ItemDef, n: number) {
   const e = el('aside', 'detail'), stage = el('div', 'plate live'); stage.dataset.cat = d.category
   const old = document.querySelector<HTMLCanvasElement>('canvas.viewer'); stage.append(shown === d.id && old?.isConnected ? old : show(ctx.items.model(d.id), 258)); shown = d.id
