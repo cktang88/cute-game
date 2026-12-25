@@ -1,7 +1,7 @@
 import { dev } from '../core/dev.ts'
 import { tearoom } from '../explore/places/tearoom.ts'
 import type { System } from '../core/types.ts'
-import { counterTest, counterTick } from './counter.ts'
+import { counterTest, counterTick, prepare } from './counter.ts'
 import { pourTest } from './cup/pour.ts'
 import { pullTest } from './bar/pull.ts'
 import { steamTest } from './bar/steam.ts'
@@ -18,6 +18,8 @@ import { person, S } from '../shop/state.ts'
 import { leads } from '../core/leads.ts'
 import { C, initCafe } from './state.ts'
 export { openCoffee, openMatcha, openPour }
+/** The counter is made ready while you walk up to it. Tests step the game by hand and ask for it with &warm. */
+const QS = new URLSearchParams(location.search), WARM = !QS.has('test') || QS.has('warm'); let ahead = false
 export const cafeTest = { C, leads, shop: S, who: (id: string) => { const b = bodies.find(b => b.v.id === id)!; return { busy: b.busy, inside: b.inside, at: b.stop?.at, x: b.pos.x, z: b.pos.z } }, heard, newHelp, get door() { return tearoom.door }, openTart, get tart() { return tartTest }, orderOf, PAIRS, openBake, get bake() { return bakeTest }, openPour, openCoffee, openMilk, openMatcha, openBack, lease, welcome, hand, fill, canMake, make, openStand, show, person, guests: cafeGuests, atWork, share, get whisk() { return whiskTest }, get steam() { return steamTest }, get counter() { return counterTest }, get pour() { return pourTest }, get pull() { return pullTest } }
 export const cafeSystems: System[] = [{
   name: 'cafe',
@@ -33,5 +35,5 @@ export const cafeSystems: System[] = [{
       { group: 'Cafe', label: 'Milk under the steam', find: 'foam froth steam wand jug', actions: { Steam: c => { void openMilk(c) } } },
       { group: 'Cafe', label: 'The cup', find: 'latte art milk pour matcha foam', state: () => `${C.poured} poured`, actions: { 'Perfect milk': c => { void openPour(c) }, 'Stiff foam': c => { void openPour(c, { dark: 0.1, foam: 0.95 }) }, 'Thin milk': c => { void openPour(c, { dark: -0.2, foam: 0.05 }) }, Matcha: c => { void openPour(c, { dark: 0, foam: 0.5, matcha: true }) } } })
   },
-  update(ctx, dt) { counterTick(dt); tearoomTick(ctx, dt) },
+  update(ctx, dt) { counterTick(dt); if (!ahead && WARM && ctx.space.id === 'world' && Math.hypot(ctx.player.position.x - tearoom.terrace.x, ctx.player.position.z - tearoom.terrace.z) < 40) { ahead = true; prepare(ctx, ['bar', 'cup', 'bowl', 'tart', 'dough']) } tearoomTick(ctx, dt) },
 }]

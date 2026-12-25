@@ -71,6 +71,7 @@ export class CupSim {
     }
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.M.copy); this.quad.frustumCulled = false; this.scene.add(this.quad)
   }
+  get materials() { return Object.values(this.M) as THREE.Material[] }
   get texture() { return this.dye[0].texture }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam) }
   private guard(f: () => void) { const t = this.r.getRenderTarget(), a = this.r.autoClear, s = this.r.shadowMap.autoUpdate; this.r.autoClear = false; this.r.shadowMap.autoUpdate = false; f(); this.r.setRenderTarget(t); this.r.autoClear = a; this.r.shadowMap.autoUpdate = s }

@@ -7,6 +7,7 @@ import type { Ctx, Interactable } from '../core/types.ts'
 import { did } from '../gather/guide.ts'
 import { home, toWorld } from '../house/home.ts'
 import { oven } from '../house/oven.ts'
+import { room } from '../house/plan.ts'
 import { btn, cap, el, esc } from '../ui/dom.ts'
 import { lazyIcon } from '../ui/journal.ts'
 import { knead, loaf } from './board/hands.ts'
@@ -24,6 +25,7 @@ export const enough = (c: Ctx, r: Recipe) => Object.entries(r.needs).every(([k, 
 export const fruits = (c: Ctx, r: Recipe) => r.fill ? c.inventory.all().map(i => i.id).filter(id => filling(id) && (!r.fill!.only || r.fill!.only.includes(plain(id))) && (r.id !== 'tart' || plain(id) in STEP) && c.inventory.count(id) >= r.fill!.each) : []
 const spend = (c: Ctx, r: Recipe, fills: string[]) => { for (const [k, n] of Object.entries(r.needs)) take(c, k, n); for (const f of fills) c.inventory.remove(f, Math.ceil(r.fill!.each / fills.length)) }
 function finish(c: Ctx, r: Recipe, fills: string[], tone: Tone, note = '') {
+  if (r.group === 'bread') did('baked') // Tilly's first bread is this one too
   const id = encode(r.id, fills, tone), first = !B.made[r.id]; B.made[r.id] = (B.made[r.id] ?? 0) + r.makes; c.inventory.add(id, r.makes); c.events.emit('craft', { id }); const n = c.items.get(id).name
   if (learn(r.id)) c.ui.toast('Nobody showed you that one. It is yours now.', { title: `You have invented ${n.toLowerCase()}`, icon: id, kind: 'good' }); else c.ui.toast(first ? `${n}. The first of its kind from this kitchen` : note || n, { icon: c.items.icon(id), kind: 'good' })
 }
@@ -53,7 +55,7 @@ export function openKitchen(c: Ctx) {
 }
 /** The range says "Bake something" when there is something to do it with; its own fire and kettle come first when there is not. */
 export function kitchenTick(c: Ctx) {
-  if (c.space.id !== 'house') return; const p = home.items.find(q => q.id === 'range' && !home.lifted.has(q.u)); if (!p) { spot.position.y = -99; return } const [x, z] = toWorld(p, 0, 0); spot.position.set(x, p.y, z); if (!c.interactables.has(spot)) c.interactables.add(spot)
+  if (c.space.id !== 'house') return; const p = home.items.find(q => q.id === 'range' && !home.lifted.has(q.u)), k = p ? null : room('kitchen'); /* no range: the middle of the kitchen will do, on a camping stove nobody mentions */ if (p) { const [x, z] = toWorld(p, 0, 0); spot.position.set(x, p.y, z) } else spot.position.set((k!.x0 + k!.x1) / 2, 0, (k!.z0 + k!.z1) / 2); if (!c.interactables.has(spot)) c.interactables.add(spot)
 }
 let ctx: Ctx
 const spot: Interactable = { space: 'house', position: new THREE.Vector3(0, -99, 0), radius: 1.75, priority: 0.32, prompt: () => busy || oven.loaf ? null : B.doughs.some(d => ready(ctx, d)) ? 'See to the dough' : flour(ctx) ? 'Bake something' : B.doughs.length ? 'Look at the dough' : null, interact: () => openKitchen(ctx) }
