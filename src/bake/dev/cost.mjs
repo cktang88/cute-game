@@ -1,6 +1,6 @@
 /* node src/bake/dev/cost.mjs [medium]   one frame of the loaf beside one frame of the valley and the cafe's dough. Software drawing: compare the numbers with each other only */
 import { open } from '../../../tools/lib.mjs'
-const g = await open({ w: 1000, h: 640, q: process.argv[2] ?? 'medium' }), run = (f, a) => g.page.evaluate(f, a)
+setTimeout(() => process.exit(1), 100000).unref(); const g = await open({ w: 1000, h: 640, q: process.argv[2] ?? 'medium' }), run = (f, a) => g.page.evaluate(f, a)
 console.log(await run(async () => {
   const c = __game.ctx, out = []; c.player.teleport(92, 116, 0); __game.step(1); const wait = r => { const q = r.getContext(); q.readPixels(0, 0, 1, 1, q.RGBA, q.UNSIGNED_BYTE, new Uint8Array(4)) }, time = (r, f, n = 3) => { f(); f(); wait(r); const l = []; for (let i = 0; i < n; i++) { const t = performance.now(); f(); wait(r); l.push(performance.now() - t) } return Math.round(l.sort((a, b) => a - b)[n >> 1]) }
   out.push('valley ' + time(c.renderer, () => __game.render())); const { LoafStage } = await import('/src/bake/board/loaf.ts'), C = (await import('/src/cafe/counter.ts')).openCounter(c, 'x', () => {}), t0 = performance.now(), s = new LoafStage(C.cup.r); out.push('build ' + Math.round(performance.now() - t0)); s.reset()

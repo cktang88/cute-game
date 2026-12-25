@@ -2,7 +2,6 @@
 import * as THREE from 'three'
 import { hearth, indoors, Paw, room, V, woodMaterial } from '../../cafe/cup/kit.ts'
 import { lens } from '../../cafe/cup/lens.ts'
-import { crisp } from '../../core/crisp.ts'
 export class Bench {
   s = new THREE.Scene(); cam = new THREE.PerspectiveCamera(26, 1, 0.1, 60); t = 0; at = new THREE.Vector2(0.8, 0.7); lean = 0; /** in the oven */ hot = false; /** finished: the paw goes away */ showing = false
   protected paw = new Paw(true, false, 7); protected k = 0; protected show = 0; protected pawY = 1.6; protected framed = false; protected u = { uBake: { value: 0 }, uT: { value: 0 } }
@@ -24,7 +23,7 @@ export class Bench {
   aim(nx: number, ny: number, out: THREE.Vector2, y = 0.35) { if (!this.framed) return out; const v = V(nx, ny, 0.5).unproject(this.cam).sub(this.cam.position), t = (y - this.cam.position.y) / v.y; return out.set(this.cam.position.x + v.x * t, this.cam.position.z + v.z * t) }
   /** Light, oven, paw and the picture itself. `rest`: how high the paw hangs over the table, up and pressed. */
   protected shoot(dt: number, w: number, h: number, rest: [number, number], blind: boolean, look = V(0, 0.3, 0.15)) {
-    this.t += dt; this.u.uT.value = this.t; const pr = crisp(), c = this.r.domElement; if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false) } this.frame(w, h, dt)
+    this.t += dt; this.u.uT.value = this.t; lens.fit(this.r, w, h); this.frame(w, h, dt)
     this.k += ((this.hot ? 1 : 0) - this.k) * (1 - Math.exp(-dt * 3)); const e = this.k, fl = 1 + 0.06 * Math.sin(this.t * 7) + 0.04 * Math.sin(this.t * 17); this.oven.set(e, this.t); this.key.intensity = 2.2 - 1.5 * e; this.sky.intensity = 0.5 - 0.22 * e; this.s.environmentIntensity = 0.9 - 0.45 * e; for (const f of this.fire) f.intensity = 9 * e * fl
     this.show += ((this.hot || this.showing ? 0 : 1) - this.show) * (1 - Math.exp(-dt * 7)); const P = this.paw.group, away = 1 - this.show; P.visible = this.show > 0.03; this.pawY += (rest[0] + (rest[1] - rest[0]) * this.lean + away * 1.6 - this.pawY) * (1 - Math.exp(-dt * 18)); P.position.set(this.at.x + 0.05 + away, this.pawY, this.at.y + 0.36 + away * 2.2); P.rotation.set(0.26 - 0.1 * this.lean, 0.12 - this.at.x * 0.1, 0)
     if (!blind) lens.shoot(this.r, this.s, this.cam, look, 0.03, 0.06)

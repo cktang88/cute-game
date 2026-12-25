@@ -1,12 +1,12 @@
 import * as THREE from 'three'
 import type { Counter, Step } from '../counter.ts'
-import { STEP, wreath } from './fruit.ts'
+import { MORE, STEP, wreath } from './fruit.ts'
 export interface Tart { pieces: number[]; name: string; note: string }
 export let tartTest: { readonly phase: string; readonly pressed: number; readonly pieces: number[] } | null = null
 const FULL = 90, WORD: Record<string, string> = { apple: 'Apple', plum: 'Plum', pear: 'Pear', blackberry: 'Blackberry', strawberry: 'Strawberry', blueberry: 'Bilberry', cloudberry: 'Cloudberry' }
 /** What it looks like, from where the pieces lie. */
 export function callIt(l: number[], fruit: string): [string, string] {
-  const n = l.length / 3, w = WORD[fruit] ?? 'Fruit'; if (!n) return ['A cream tart', 'Nothing on it at all. It looks very calm.']; if (n < 7) return [`${w} tart, spare`, n === 1 ? 'One. Whoever gets that slice will feel chosen.' : 'A few, and a lot of sky round them.']
+  const n = l.length / 3, w = WORD[fruit] ?? MORE[fruit]?.name ?? 'Fruit'; if (!n) return ['A cream tart', 'Nothing on it at all. It looks very calm.']; if (n < 7) return [`${w} tart, spare`, n === 1 ? 'One. Whoever gets that slice will feel chosen.' : 'A few, and a lot of sky round them.']
   let ring = 0, mirror = 0; const R: number[] = []; for (let i = 0; i < n; i++) { const x = l[i * 3], z = l[i * 3 + 1]; R.push(Math.hypot(x, z)); if (R[i] > 0.6) ring++; for (let j = 0; j < n; j++) if (Math.hypot(l[j * 3] + x, l[j * 3 + 1] - z) < 0.12) { mirror++; break } }
   if (n > 40) return [`${w} tart, full`, 'There is cream under there somewhere. It has been told to wait.']; if (ring / n > 0.85) return [`${w} wreath`, 'All round the edge, like people at a dance.']; if (mirror / n > 0.92) return [`${w} tart, in order`, 'The same on both sides. Wick would like this one.']; return [`${w} tart`, 'Nobody else would have put them just there.']
 }

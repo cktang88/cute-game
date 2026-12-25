@@ -8,7 +8,10 @@
 - Both stand on the stall and sell (no change to the shop needed).
 - Bettony's letter (`lead.ts`): one of the first mornings, three sacks of flour by the range, steps from picking fruit to the first sale.
 - Sixteen new fruits as items with models (`fruit.ts`). Their trees and bushes are flora's.
-- Speed: one frame of the loaf costs 0.23 to 0.37 of a valley frame at medium, in software drawing (`dev/cost.mjs`); the cafe's dough, used for kneading, 0.44.
+- A pie (`board/pie.ts`): one fruit or two, a lattice laid strip by strip that weaves itself, a pinched rim, juice in the oven. Learnt when the first tart is sold. `board/bench.ts` is the shared table, oven and paw for further bakes.
+- The shared tart takes every fruit (`moreFruit` in cafe/tart/fruit.ts).
+- Speed, one frame against a valley frame at medium, software drawing (`dev/cost.mjs`): loaf 0.20 to 0.26, pie 0.29, kneading 0.19. Not tried on a real graphics card.
+- Tests: `dev/pie.mjs`, `dev/tarts.mjs`.
 - Tests: `dev/keep.mjs` (saving, letter, steps).
 - Dev: House, Baking. Scripts: `src/bake/dev/loaf.mjs`, `sell.mjs`.
 

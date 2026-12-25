@@ -1,6 +1,7 @@
 /** Fruit into bread, tarts and the rest. */
 import { dev } from '../core/dev.ts'
 import { leads } from '../core/leads.ts'
+import { moreFruit } from '../cafe/tart/fruit.ts'
 import type { System } from '../core/types.ts'
 import { fed } from '../gather/fx.ts'
 import { registerItemAction } from '../ui/registry.ts'
@@ -9,11 +10,13 @@ import { fruitDefs, NEW_FRUIT } from './fruit.ts'
 import { decodeBake, encode, makeDef } from './goods.ts'
 import { kitchenTick, openKitchen, setupKitchen } from './kitchen.ts'
 import { leadTick, setupLead } from './lead.ts'
+import { FILLINGS } from './fillings.ts'
 import { buildGood } from './models.ts'
 import { RECIPES } from './recipes.ts'
 import { B, initBake, learn, now } from './state.ts'
 const CRUMBS = ['Still warm. You burn your tongue and regret nothing.', 'You meant to share it. You shared it with yourself.', 'Crumbs in the fur until Thursday.', 'Good. Better than good. You look round for somebody to tell.']
 export const bakeTest = { B, encode, openKitchen, get board() { return boardTest }, get pie() { return pieTest } }
+for (const [k, q] of Object.entries(FILLINGS)) moreFruit(k, { name: q.word, cut: q.cut, skin: q.skin, flesh: q.flesh })
 export const bakeSystems: System[] = [{
   name: 'bake',
   setup(c) {

@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import type { Counter, Step } from '../../cafe/counter.ts'
 import type { Tone } from '../goods.ts'
+import { lens } from '../../cafe/cup/lens.ts'
 import { LoafStage } from './loaf.ts'
 import { PieStage } from './pie.ts'
 let stage: LoafStage | null = null
@@ -33,7 +34,7 @@ const toneOf = (k: number): Tone => k < 0.4 ? 'p' : k > 0.8 ? 'd' : 'g'
 export const loaf = (nuts: boolean): ((c: Counter) => Step<Baked>) => c => {
   const b = stage ??= new LoafStage(c.cup.r), { ctx, hand } = c; let give = (_: Baked) => {}; const done = new Promise<Baked>(r => { give = r }); b.coat(ctx.player.look.base, ctx.player.look.belly); b.reset(nuts)
   let phase: 'shape' | 'flour' | 'score' | 'oven' | 'done' = 'shape', auto = false, clock = 0, was = true, hum = 0, drew = false, shown = '', ok = false, out: Baked | null = null; const to = new THREE.Vector2(), old = new THREE.Vector2(); boardTest = { get phase() { return phase }, stage: b, get work() { return b.round } }
-  const compiled = () => { ok = true }; c.cup.r.compileAsync(b.s, b.cam).then(compiled, compiled)
+  const compiled = () => { ok = true }; lens.ready(c.cup.r, b.s, b.cam).then(compiled, compiled)
   const offer = (...l: [string, () => void][]) => { const k = l.map(q => q[0]).join('|'); if (k !== shown) { shown = k; c.buttons(...l) } }, ovenOut: [string, () => void] = ['Take it out', () => go('done')]
   const tools = () => { const me: [string, () => void] = ['Do it for me', () => { auto = true; clock = 0; offer(); c.words(''); c.tools(['By hand', () => { auto = false; tools(); if (phase === 'oven') offer(ovenOut) }]) }]; c.tools(...(phase === 'score' ? [['Smooth that cut over', () => { b.undo(); ctx.audio.play('rustle') }] as [string, () => void]] : []), me) }
   const go = (p: typeof phase) => { phase = b.view = p; clock = 0; was = true; offer(); if (!auto) tools(); if (p === 'flour' || p === 'score') ctx.audio.play('set'); if (p === 'oven') { ctx.audio.play('place', { pitch: 0.7 }); if (!auto) offer(ovenOut) }
@@ -62,7 +63,7 @@ function lid(s: { a: number }[]) { const n = s.length; if (!n) return 'No lid. T
 export const pie = (fills: string[]): ((c: Counter) => Step<Baked>) => c => {
   const b = pies ??= new PieStage(c.cup.r), { ctx, hand } = c; let give = (_: Baked) => {}; const done = new Promise<Baked>(r => { give = r }); b.coat(ctx.player.look.base, ctx.player.look.belly); b.reset(fills)
   let phase: 'fill' | 'lattice' | 'rim' | 'oven' | 'done' = 'fill', auto = false, clock = 0, was = true, hum = 0, shown = '', ok = false, out: Baked | null = null, from: [number, number] | null = null, next = 0; const to = new THREE.Vector2(), old = new THREE.Vector2(), at = new THREE.Vector2(); pieTest = { get phase() { return phase }, stage: b }
-  const compiled = () => { ok = true }; c.cup.r.compileAsync(b.s, b.cam).then(compiled, compiled); const fire = ctx.audio.held('oven'), offer = (...l: [string, () => void][]) => { const k = l.map(q => q[0]).join('|'); if (k !== shown) { shown = k; c.buttons(...l) } }, ovenOut: [string, () => void] = ['Take it out', () => go('done')]
+  const compiled = () => { ok = true }; lens.ready(c.cup.r, b.s, b.cam).then(compiled, compiled); const fire = ctx.audio.held('oven'), offer = (...l: [string, () => void][]) => { const k = l.map(q => q[0]).join('|'); if (k !== shown) { shown = k; c.buttons(...l) } }, ovenOut: [string, () => void] = ['Take it out', () => go('done')]
   const tools = () => c.tools(...(phase === 'lattice' ? [['Lift the last strip', () => { b.strips.pop(); ctx.audio.play('rustle') }] as [string, () => void]] : []), ['Do it for me', () => { auto = true; clock = 0; next = 0; b.draft = null; from = null; offer(); c.words(''); c.tools(['By hand', () => { auto = false; tools(); if (phase === 'oven') offer(ovenOut) }]) }])
   const go = (p: typeof phase) => { phase = p; clock = 0; was = true; next = 0; b.draft = null; from = null; offer(); if (!auto) tools(); if (p === 'lattice' || p === 'rim') ctx.audio.play('set'); if (p === 'oven') { b.hot = true; ctx.audio.play('place', { pitch: 0.7 }); if (!auto) offer(ovenOut) }
     if (p === 'done') { b.hot = false; b.showing = true; const tone = toneOf(b.colour); out = { tone, note: lid(b.strips) + (tone === 'd' ? ' Dark at the edges, for Osric.' : tone === 'p' ? ' Pale, and very tender about it.' : '') }; ctx.audio.play('ting', { volume: 0.7 }); c.words(out.note, 'Still bubbling'); c.tools(); offer(['Let it stand', () => give(out!)]) } }
