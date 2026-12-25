@@ -1,0 +1,10 @@
+/* Boots the production build in dist/ as a player would (no test mode) and reports errors. Writes .shots/prod.jpg. */
+import { preview } from 'vite'
+import { createRequire } from 'node:module'
+const pw = createRequire('/opt/node22/lib/node_modules/')('playwright')
+const s = await preview({ preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' })
+const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+const p = await b.newPage({ viewport: { width: 960, height: 540 } }), bad = []
+p.on('console', m => m.type() === 'error' && bad.push(m.text())); p.on('pageerror', e => bad.push(e.message)); p.on('requestfailed', r => bad.push('failed ' + r.url()))
+const t = Date.now(); await p.goto(`http://127.0.0.1:${s.httpServer.address().port}/?q=low`); await p.waitForFunction('window.__ready', null, { timeout: 90000 }); console.log('ready', Date.now() - t, 'ms')
+await p.waitForTimeout(4000); await p.screenshot({ path: '.shots/prod.jpg', type: 'jpeg', timeout: 60000 }).catch(e => console.log('shot', e.message.slice(0, 80))); console.log(bad.join('\n') || 'no errors'); await b.close(); process.exit(bad.length ? 1 : 0)
