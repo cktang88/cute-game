@@ -129,11 +129,12 @@ export async function converse(ctx: Ctx, b: Body) {
   const f = after; after = null; f?.()
 }
 let after: (() => void) | null = null
-/** No news: something about the hour, what you have on, what you sold or where you have been, and not one they have used lately. */
+/** No news. A sale or a place gets remarked on by two people, then the village has had enough of it: something about the hour, what you have on, what you sold or where you have been, and not one they have used lately. */
 function small(ctx: Ctx, b: Body): Say {
   const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), own = w.you ? b.v.named?.(w) ?? [] : [], used = p.idle ??= []
-  const pool = [...IDLE[b.v.id].filter(i => applies(i[0], w)), ...own.map((l): Idle => ['mine', l]), ...b.v.small.map((l): Idle => ['', l])], left = pool.filter(i => !used.includes(i[1]))
+  const about = (k: string) => k === 'sold' ? S.lastSale : k && k === S.lastPoi?.id ? S.lastPoi : null, pool = [...IDLE[b.v.id].filter(i => applies(i[0], w) && (about(i[0])?.n ?? 0) < 2), ...own.map((l): Idle => ['mine', l]), ...b.v.small.map((l): Idle => ['', l])], left = pool.filter(i => !used.includes(i[1]))
   const pick = left.length ? left.reduce((a, i) => rank(i, ctx) > rank(a, ctx) ? i : a) : pool.reduce((a, i) => used.indexOf(i[1]) < used.indexOf(a[1]) ? i : a)
+  const news = about(pick[0]); if (news) news.n = (news.n ?? 0) + 1
   p.idle = [...used.filter(l => l !== pick[1]), pick[1]]; return fill(pick[1], w)
 }
 /** News first, then a mix that changes by the hour. */
