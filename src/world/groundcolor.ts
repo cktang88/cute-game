@@ -28,6 +28,8 @@ function bake() {
     // broad sweeps from lush to sunny, then patches, then mottling
     const sun = smooth(0.32, 0.68, a * 0.75 + b * 0.35 - 0.05), patch = smooth(0.46, 0.74, b), gold = smooth(0.6, 0.82, fbm(x * 0.028 + 77, z * 0.04 + 13, 2)) * (1 - f)
     const wetH = h > 25 && upperRiverDistAt(x, z) < 20 ? h - UPPER_WATER : h - WATER_LEVEL, damp = 1 - smooth(0.8, 4.5, wetH)
+    // big soft darks and lights, cooler in the darks, so open ground is never one value
+    const mass = lerp(0.6, 1.1, smooth(0.36, 0.62, fbm(x * 0.04 + 140, z * 0.04 + 61, 3)))
     for (let q = 0; q < 3; q++) {
       let v = lerp(LUSH[q], FRESH[q], sun)
       v = lerp(v, LIME[q], patch * (0.25 + 0.55 * m) * sun)
@@ -35,11 +37,11 @@ function bake() {
       v = lerp(v, TEAL[q], clamp((1 - sun) * 0.45 + damp * 0.4, 0, 0.7))
       v = lerp(v, HEATH[q], smooth(26, 52, h) * 0.6)
       v = lerp(v, lerp(MOSS[q], LITTER[q], smooth(0.4, 0.62, b)), f * 0.72)
-      v *= 0.9 + 0.2 * c
+      v *= (0.88 + 0.2 * c) * mass * (q === 0 ? 0.55 + 0.45 * mass : q === 2 ? 1.14 - 0.14 * mass : 1)
       map[k + q] = Math.round(clamp(S(v), 0, 1) * 255)
     }
     const edge = pathDist(x, z) + (noise(x * 0.9, z * 0.9) - 0.5) * 1.1
-    const cover = smooth(1.35, 2.5, edge) * (1 - smooth(0.24, 0.4, sl + (c - 0.5) * 0.1)) * smooth(0.5, 1.2, wetH + (c - 0.5) * 0.8 + (b - 0.5) * 1.5) * (1 - smooth(48, 62, h + b * 14))
+    const cover = smooth(1.35, 2.5, edge) * (1 - smooth(0.24, 0.4, sl + (c - 0.5) * 0.1)) * smooth(0.5, 1.2, wetH + (c - 0.5) * 0.8 + (a - 0.5) * 2.6) * (1 - smooth(48, 62, h + b * 14))
     map[k + 3] = Math.round(clamp(cover, 0, 1) * 255)
   }
   return map

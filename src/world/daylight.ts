@@ -12,9 +12,9 @@ const K: Key[] = [
   [5.0,   '#c79bb0', 0.02, '#33498c', '#c98fa6', '#ffb27c', '#36405a', '#8b86ac', 1.3, 5.0, 1.20, 1.04],
   [5.7,   '#ff9d66', 4.60, '#4576c2', '#f9bfa2', '#ffb96a', '#565a52', '#a9a6cc', 0.72, 3.4, 1.10, 1.13],
   [7.0,   '#ffd094', 6.20, '#3f86d2', '#f2dcc0', '#ffdc98', '#6b6f4c', '#b0c4da', 0.72, 1.9, 1.02, 1.07],
-  [9.5,   '#ffe6b8', 7.60, '#3a80d2', '#bfe0f0', '#fff0c8', '#76803f', '#a9cde6', 0.72, 1.1, 1.02, 1.08],
-  [13.0,  '#fff1d4', 7.40, '#2c74cc', '#b2daee', '#fff6dc', '#78843f', '#9ecbe8', 0.58, 0.45, 1.00, 1.07],
-  [16.2,  '#ffe2aa', 7.80, '#337bca', '#c9e2e8', '#ffe6ac', '#7c7f3f', '#acc8da', 0.80, 0.9, 0.98, 1.08],
+  [9.5,   '#ffe6b8', 7.60, '#3a80d2', '#bfe0f0', '#fff0c8', '#76803f', '#a9cde6', 0.86, 1.4, 1.02, 1.08],
+  [13.0,  '#fff1d4', 7.40, '#2c74cc', '#b2daee', '#fff6dc', '#78843f', '#9ecbe8', 0.72, 0.7, 1.00, 1.07],
+  [16.2,  '#ffd994', 8.60, '#337bca', '#c9e2e8', '#ffe6ac', '#7c7f3f', '#b2c4d4', 0.95, 1.3, 0.98, 1.08],
   [17.8,  '#ffc168', 9.00, '#3f7cc6', '#f5dcb0', '#ffcf74', '#7f7240', '#b9b8cc', 0.80, 1.4, 1.02, 1.12],
   [18.7,  '#ffa54c', 8.00, '#4270bc', '#ffc890', '#ffa648', '#7b6141', '#b39cbc', 0.85, 1.7, 1.10, 1.14],
   [19.4,  '#ff7a44', 4.00, '#4152a4', '#ff9672', '#ff7a3c', '#5f4d50', '#94749e', 0.80, 1.5, 1.22, 1.12],
@@ -24,7 +24,7 @@ const K: Key[] = [
   [24,    '#9fb9ff', 1.05, '#101f52', '#34548f', '#7d9bd6', '#1c2f4a', '#2b4679', 0.9, 1.6, 1.30, 1.02],
 ]
 /* Where the sun is: hour, elevation, azimuth clockwise from north. It rises over the falls and sets across the lake. */
-const SUN = [[4.6, -6, 52], [5, 0, 58], [5.7, 8, 66], [7, 16, 82], [9.5, 32, 128], [12.6, 55, 182], [15.5, 41, 248], [17.5, 25, 292], [18.5, 16.5, 316], [19.3, 9, 330], [19.9, 1, 338], [20.4, -7, 343]]
+const SUN = [[4.6, -6, 52], [5, 0, 58], [5.7, 8, 66], [7, 16, 82], [9.5, 32, 128], [12.6, 47, 182], [15.5, 33, 248], [17.5, 21, 292], [18.5, 16.5, 316], [19.3, 9, 330], [19.9, 1, 338], [20.4, -7, 343]]
 const MOON = [[19.5, 4, 100], [21, 22, 125], [24.4, 44, 195], [27.5, 26, 262], [29.2, 6, 290]]
 const D = Math.PI / 180
 function arc(t: number[][], h: number, out: THREE.Vector3) {
@@ -66,10 +66,10 @@ export function updateDaylight(ctx: Ctx, dt: number) {
   u.uSunDir.value.copy(day.keyDir); u.uSunColor.value.copy(day.key); u.uNight.value = night; u.uGolden.value = golden
   u.uSkyColor.value.copy(day.zenith).lerp(day.horizon, 0.45); u.uGroundColor.value.copy(day.ground); u.uFogColor.value.copy(day.fog)
   // the air
-  const A = atmos; A[0] = day.keyDir.x; A[1] = day.keyDir.y; A[2] = day.keyDir.z; A[3] = 0.60 * (1 - night * 0.6)
-  tmp.copy(day.glow).lerp(day.key, 0.3).multiplyScalar(day.moonKey ? 0.5 : 1.05); A[4] = tmp.r; A[5] = tmp.g; A[6] = tmp.b; A[7] = day.moonKey ? 0.35 : 0.5 + 0.3 * golden
+  const A = atmos; A[0] = day.keyDir.x; A[1] = day.keyDir.y; A[2] = day.keyDir.z; A[3] = 0.63 * (1 - night * 0.6)
+  tmp.copy(day.glow).lerp(day.key, 0.3).multiplyScalar(day.moonKey ? 0.5 : 1.05); A[4] = tmp.r; A[5] = tmp.g; A[6] = tmp.b; A[7] = day.moonKey ? 0.35 : 0.46 + 0.2 * golden
   A[8] = day.fog.r; A[9] = day.fog.g; A[10] = day.fog.b; A[11] = n[1] * 0.00105
   tmp.copy(day.zenith).lerp(day.horizon, 0.6); A[12] = tmp.r; A[13] = tmp.g; A[14] = tmp.b; A[15] = n[2] * 0.0011
   A[16] = 0.075; A[17] = 2; A[18] = 1; A[19] = night
-  A[20] -= u.uWind.value.x * dt * 0.022; A[21] -= u.uWind.value.y * dt * 0.022; A[22] = 0.0082; A[23] = 0.60
+  A[20] -= u.uWind.value.x * dt * 0.022; A[21] -= u.uWind.value.y * dt * 0.022; A[22] = 0.0082; A[23] = 0.49
 }
