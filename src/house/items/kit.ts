@@ -15,7 +15,7 @@ export interface Furn {
   /** what it needs on the floor, when the rest is leaves */ foot?: [number, number]; /** grows to meet the ceiling */ tall?: boolean
   /** defaults; presence means it can be recoloured */ cloth?: string; cloth2?: string; wood?: string
   tops?: Top[]; seats?: { x: number; y: number; z: number; yaw?: number }[]; bed?: boolean; lamp?: { p: V3; c: string; e: number; r?: number }; fire?: V3; use?: 'gramophone' | 'piano' | 'mirror' | 'clock' | 'kettle' | 'globe' | 'telescope' | 'bath' | 'bench'
-  hold?: Hold; ghost?: boolean; /** flat front that pictures can hang on */ face?: { y0: number; y1: number; hx: number; z: number }; build(b: Build, o: Opts): void
+  hold?: Hold; ghost?: boolean; /** drawn at this scale; sizes here already include it */ k?: number; /** flat front that pictures can hang on */ face?: { y0: number; y1: number; hx: number; z: number }; build(b: Build, o: Opts): void
 }
 export const FURN = new Map<string, Furn>()
 export const def = (f: Furn) => { FURN.set(f.id, f) }
