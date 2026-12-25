@@ -1,6 +1,7 @@
 /** Developer mode for the house: go anywhere, build anything, furnish a room by chance, and watch the set pieces. Nothing here runs in the real game. */
 import type { Ctx } from '../core/types.ts'
 import { dev, type DevEntry } from '../core/dev.ts'
+import { save } from '../core/save.ts'
 import { type Placed, STYLES, furn, home, kids, own, refresh, shell, style, toWorld, type StyleId } from './home.ts'
 import { FURN, type Collection, type Furn } from './items/index.ts'
 import { ROOMS, SPOTS, inRoom, owned, planChanged, room, type Room, type RoomId } from './plan.ts'
@@ -83,7 +84,7 @@ export function houseDev(_c: Ctx, moveTo: typeof move) {
   dev(
     { group: 'House', label: 'Rooms', find: 'open unlock all build expand', state: () => `${paid.filter(r => owned.has(r.id)).length} of ${paid.length} extra rooms built`, actions: { 'Build all': async c => { await inside(c); for (const r of paid) have(r.id) }, 'Furnish all': async c => { await inside(c); for (const r of ROOMS) if (owned.has(r.id)) furnish(r.id); await goTo(c, 'living') } } },
     { group: 'House', label: 'Which house', find: 'switch change style ' + STYLES.map(s => s.name).join(' '), state: () => style.name, actions: Object.fromEntries(STYLES.map(s => [s.name, async (c: Ctx) => { await inside(c); if (s.id !== style.id) move(s.id, false); await goTo(c, 'living') }])) },
-    { group: 'House', label: 'Furniture', find: 'all catalogue storage put away chairs beds paintings', state: () => `${wares.filter(id => home.ctx.inventory.count(id) > 0).length} of ${wares.length} kinds put away`, actions: { 'One of each': c => { for (const id of wares) if (!c.inventory.count(id)) c.inventory.add(id, 1) } } },
+    { group: 'House', label: 'Furniture', find: 'all catalogue storage put away chairs beds paintings', state: () => `${wares.filter(id => home.ctx.inventory.count(id) > 0).length} of ${wares.length} kinds put away`, actions: { 'One of each': c => { const d = save.peek('inventory'), m = new Map<string, number>(d.items); for (const id of wares) if (!m.get(id)) m.set(id, 1); save.put('inventory', { ...d, items: [...m] }) } } },
     { group: 'House', label: 'Wallpaper and floors', find: 'paint walls finishes woodwork', state: () => `${all.filter(f => home.known.includes(f.id)).length} of ${all.length} finishes`, actions: { 'Own them all': () => { home.known = [...new Set([...home.known, ...all.map(f => f.id)])] } } },
     { group: 'House', label: 'Kettle', find: 'tea guest whistle evening scene', state: () => home.items.some(p => furn(p).use === 'kettle') ? 'On the range' : 'No kettle. The button puts the kitchen back', actions: { 'Put it on': kettle } },
     { group: 'House', label: 'Oven', find: 'bake bread loaf flour range kitchen', state: () => oven.loaf ? oven.t > 12 ? 'A loaf is ready' : 'A loaf is in' : `${home.ctx.inventory.count('flour')} flour in the bag`, actions: { 'Flour and range': async c => { if (c.inventory.count('flour') < 2) c.inventory.add('flour', 2); await atRange(c) } } },
