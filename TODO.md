@@ -57,3 +57,4 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 49 | P0 | shop (lead), explore, gather, critters, ui | Owner: quests help people, puzzles mend the world, all of it one plot. docs/refs/valley-mends.md, shared state in src/core/valley.ts | building |
 | 50 | P0 | ui (panel), everybody (entries) | Owner: developer mode in Settings: go anywhere, reset puzzles, try farming, any item, jewelry, house. src/core/dev.ts | building |
 | 51 | P0 | shop, house, explore, critters | Third playthrough: story 8, writing 9, economy 4, puzzles 6, camera 5; ten faults assigned | building |
+| 52 | P0 | cafe (new), shop, gather, house | Owner: a café with coffee, matcha and baking; a full craft with latte art, or hire a neighbour to run it. docs/refs/cafe.md | building |
