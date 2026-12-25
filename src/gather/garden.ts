@@ -85,7 +85,9 @@ function water(dt: number) {
   const pl = ctx.player, held = ctx.input.down('interact'); pour.t += dt; if (!held && pour.t > pour.min) { brush = null; return }
   if (ctx.time >= pour.next) { pour.next = ctx.time + 0.8; pl.act('water', F); sound('water', F, 0.95 + Math.random() * 0.1, 0.7) } if (pour.t < 0.2) return
   F.set(pl.position.x + Math.sin(pl.yaw) * 1.05, pl.position.y, pl.position.z + Math.cos(pl.yaw) * 1.05); pour.drip += dt * 60
-  while (pour.drip > 1) { pour.drip--; R0.set(pl.position.x + Math.sin(pl.yaw) * 0.62, pl.position.y + 0.62, pl.position.z + Math.cos(pl.yaw) * 0.62); burst('drop', R0, { n: 1, speed: 0.6, up: 0.9, size: 0.075, radius: 0.1, life: 0.55, gravity: 7, colors: ['#bfe8f2', '#8fd0e4', '#ffffff'] }) }
+  while (pour.drip > 1) { pour.drip--; R0.set(pl.position.x + Math.sin(pl.yaw) * 0.62, pl.position.y + 0.62, pl.position.z + Math.cos(pl.yaw) * 0.62); // a fan of water that swings a little, and small crowns where it lands
+    const a = pl.yaw + Math.sin(ctx.time * 5) * 0.28, sp = 1.3 + Math.random() * 1.6; R0.y += 0.12; burst('drop', R0, { n: 3, speed: 0.4, up: 1.3, size: 0.085, radius: 0.07, life: 0.62, gravity: 8, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, colors: ['#d9f6ff', '#a4e2f7', '#ffffff', '#7fd0f0'] })
+    if (Math.random() < 0.35) { R0.set(pl.position.x + Math.sin(a) * (1.1 + Math.random() * 0.6), pl.position.y + 0.3, pl.position.z + Math.cos(a) * (1.1 + Math.random() * 0.6)); burst('drop', R0, { n: 3, speed: 0.8, up: 1.1, size: 0.07, radius: 0.05, life: 0.3, gravity: 7, colors: ['#ffffff', '#c9f0ff'] }) } }
   for (const p of plots) if (open(p) && (p.tilled || p.tree) && Math.hypot(p.x - F.x, p.z - F.z) < (p.tree ? 1.5 : 1.2) && p.wet < WET - 0.5) { p.wet = WET; dirty = true; sound('water', P(p), 1.3 + Math.random() * 0.3, 0.35); if (p.id) { p.sway = 0.001; burst('spark', P(p, 0.3), { n: 3, speed: 0.6, up: 0.9, size: 0.08, life: 0.45, colors: ['#d8f4ff'] }) } burst('dust', P(p, 0.05), { n: 3, speed: 0.6, up: 0.2, size: 0.3, colors: ['#5a3d2c'] }) }
 }
 function sweep() { // hold E and walk: the same job, plot after plot
