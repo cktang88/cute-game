@@ -14,9 +14,9 @@ export const env = { camera: null as THREE.PerspectiveCamera | null, quality: 'h
 /** Critters close by share one shell budget, so a market square costs about as much as four friends. Counts per rendered frame. */
 const crowd = { here: 0, share: 1 }
 /** How close the nearest other animal is to the player, for the camera. */
-export const social = { d: 99, next: 99, x: 0, z: 0, /** seconds left of leaning round to see the tool in hand */ tool: 0 }
+export const social = { d: 99, next: 99, x: 0, z: 0, /** seconds left of leaning round to see the tool in hand */ tool: 0, /** everybody else in this space, last frame: x, y, z, height */ all: [] as number[], fill: [] as number[] }
 /** The camera calls this once a frame. The share eases, so nobody's coat thins at a stroke. */
-export const newFrame = () => { social.d = social.next; social.next = 99; const want = Math.max(0.42, Math.sqrt(4 / Math.max(4, crowd.here))); crowd.share += (want - crowd.share) * 0.08; crowd.here = 0 }
+export const newFrame = () => { social.d = social.next; social.next = 99; { const a = social.all; social.all = social.fill; social.fill = a; a.length = 0 }; const want = Math.max(0.42, Math.sqrt(4 / Math.max(4, crowd.here))); crowd.share += (want - crowd.share) * 0.08; crowd.here = 0 }
 
 /** Damped spring solved exactly, so it behaves the same at any frame rate. */
 export class Spring {
@@ -275,6 +275,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       }
       // ---- hair lags behind the body
       fu.uLag.value.set(sp.lagX.to(cl(-turn * 0.05, -0.5, 0.5) + Math.sin(shTw - 0.5) * sh * 0.9, dt), sp.lagY.to(cl(-vy * 0.06, -0.5, 0.5), dt), sp.lagZ.to(cl(-speed * 0.035 - acc * 0.012, -0.6, 0.4), dt)); fu.uWet.value = api.wet
+      if (!api.hero && !api.studio && Math.abs(wx - social.x) + Math.abs(wz - social.z) < 12 && root.visible) social.fill.push(wx, root.position.y, wz, api.height)
       if (!api.hero && !api.studio) social.next = Math.min(social.next, Math.hypot(wx - social.x, wz - social.z))
       // ---- detail by size on screen
       let d = 3; if (env.camera && !api.studio) { T1.setFromMatrixPosition(env.camera.matrixWorld); d = Math.hypot(T1.x - wx, T1.y - wy, T1.z - wz) * Math.tan(env.camera.fov * 0.00873) / 0.466 }
