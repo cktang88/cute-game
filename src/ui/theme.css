@@ -74,7 +74,7 @@ svg { display: block }
 .h2 { font: 800 var(--t)/1.2 var(--font) }
 .soft { color: var(--ink-soft) } .num { font-variant-numeric: tabular-nums lining-nums }
 .price { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-variant-numeric: tabular-nums lining-nums; color: var(--petal) } .price svg { width: 1.05em; height: 1.05em }
-kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 4px; background: var(--ink); color: var(--paper); font: 700 13px/1 ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace }
+kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 4px; background: var(--ink); color: var(--paper); font: 800 14px/1 var(--font) }
 
 /* ---- layout */
 .row { display: flex; align-items: center; gap: var(--s2) } .col { display: flex; flex-direction: column; gap: var(--s2) } .grow { flex: 1; min-width: 0 }
@@ -106,7 +106,7 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
 .cell:hover img, .cell:focus-visible img { transform: scale(1.12) rotate(-4deg) } .cell:active { transform: scale(.95) }
 .cell.on::after { opacity: 1; border-width: 3px }
 .cell .n { position: absolute; right: 0; bottom: 0; min-width: 24px; padding: 2px 6px; background: var(--ink); color: var(--paper); border-radius: 4px 0 var(--radius-s) 0; font: 800 14px/1.25 var(--font); font-variant-numeric: tabular-nums lining-nums; text-align: center; z-index: 1 }
-.cell[data-r="1"]::before, .cell[data-r="2"]::before, .cell[data-r="3"]::before { content: ''; position: absolute; left: 9px; top: 9px; height: 6px; width: 6px; background: radial-gradient(circle, var(--ink) 2.6px, transparent 3px) 0 0 / 8px 6px; z-index: 1 } .cell[data-r="2"]::before { width: 14px } .cell[data-r="3"]::before { width: 22px }
+.cell[data-r="1"]::before, .cell[data-r="2"]::before, .cell[data-r="3"]::before { content: ''; position: absolute; left: 8px; top: 8px; height: 8px; width: 8px; background: radial-gradient(circle, var(--ink) 3px, transparent 3.5px) 0 0 / 8px 8px; z-index: 1 } .cell[data-r="2"]::before { width: 16px } .cell[data-r="3"]::before { width: 24px }
 .cell.empty { background: none; cursor: default } .cell.empty::after { border-style: dashed; opacity: .3 }
 .cell.new::after { border-color: var(--accent); opacity: 1; border-width: 2px }
 /* four inks: what grows, what you eat, what is dug up, what is made */

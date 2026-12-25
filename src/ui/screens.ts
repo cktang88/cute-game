@@ -54,9 +54,8 @@ export function openSettings(ctx: Ctx, back?: () => void) {
   ctx.ui.open({ id: 'settings', title: 'Settings', element: e, width: 'narrow', side: 'right', onClose: back })
 }
 const KEYS: [string, string][] = [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, then hold to glide'], ['Mouse', 'Look'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I', 'Bag'], ['J', 'Field notes'], ['M', 'Map'], ['P', 'Photograph'], ['R', 'Turn furniture'], ['Esc', 'Pause, or leave']]
-const nearest = (c: Ctx) => { const p = c.player.position; return [...POIS].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0].id }
 export function openPause(ctx: Ctx, again = false) {
-  const e = el('div', 'pause', `<div class="band">${labelArt(ctx.space.id === 'house' ? 'home' : nearest(ctx))}</div>`), un = (() => { ctx.clock.paused = true; return () => { ctx.clock.paused = false } })(); let keep = false
+  const e = el('div', 'pause', `<div class="band">${labelArt('pause')}</div>`), un = (() => { ctx.clock.paused = true; return () => { ctx.clock.paused = false } })(); let keep = false
   const go = (f: () => void) => () => { keep = true; ctx.audio.play('ui-click'); f() }
   const m = el('div', 'list dark'); m.append(btn('Carry on', () => ctx.ui.close(), 'li'), btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => { const k = el('div', 'keys', KEYS.map(([a, b]) => `<div>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</div><span>${b}</span>`).join('') + `<p class="soft">A gamepad works too. So do arrow keys, everywhere.</p>`); ctx.ui.open({ id: 'controls', title: 'Controls', element: k, width: 'narrow', side: 'center', onClose: () => { ctx.clock.paused = false } }) }), 'li'),
     btn('Save and leave', () => { ctx.save.write(); nosave(); location.reload() }, 'li'))

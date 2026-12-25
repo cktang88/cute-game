@@ -1,4 +1,5 @@
 /** The bag: a wall of small labels, and the thing itself turning in your paw. */
+import { bandArt } from './labels.ts'
 import * as THREE from 'three'
 import type { Ctx, Interactable, ItemDef } from '../core/types.ts'
 import { btn, el, esc } from './dom.ts'
@@ -34,7 +35,7 @@ export const bag = {
 function draw() {
   const r = root!, y = r.querySelector('.scroll')?.scrollTop ?? 0, all = ctx.inventory.all().filter(o => o.n > 0 && ctx.items.has(o.id)).map(o => ({ ...o, d: ctx.items.get(o.id) })), cats = ORDER.filter(c => all.some(o => o.d.category === c)); if (cat !== 'all' && !cats.includes(cat)) cat = 'all'
   const f = (document.activeElement as HTMLElement)?.dataset?.f; r.innerHTML = ''
-  const head = el('div', 'bag-head'), tabs = el('div', 'tabs icons')
+  r.append(el('header', 'band bagband', `${bandArt('bag')}<h2>What I picked up</h2>`)); const head = el('div', 'bag-head'), tabs = el('div', 'tabs icons')
   for (const c of ['all', ...cats]) { const b = btn(uiIcon(c), () => { ctx.audio.play('ui-click'); cat = c; draw() }, ''); b.title = c === 'all' ? 'Pockets' : catName(c); if (c === cat) b.append(el('span', '', b.title)); b.setAttribute('aria-label', b.title); b.setAttribute('aria-selected', String(c === cat)); b.dataset.f = 't' + c; tabs.append(b) }
   head.append(tabs); r.append(head)
   const loose = all.every(o => HOUSE.includes(o.d.category)) // nothing but house things: show them after all
@@ -56,7 +57,7 @@ const HOUSE = ['furniture', 'decor']
 function detail(d: ItemDef, n: number) {
   const e = el('aside', 'detail'), stage = el('div', 'plate live'); stage.dataset.cat = d.category
   const old = document.querySelector<HTMLCanvasElement>('canvas.viewer'); stage.append(shown === d.id && old?.isConnected ? old : show(ctx.items.model(d.id), 258)); shown = d.id
-  e.append(stage, el('div', 'about', `<h3 class="h1">${esc(d.name)}</h3>${latin(d.id) ? `<p class="latin">${latin(d.id)}</p>` : ''}<p class="desc">${esc(d.desc)}</p><div class="row facts"><span class="chip" style="color:var(--r-${RVAR[d.rarity]})">${RAR[d.rarity]}</span>${d.value ? `<span class="chip"><span class="price">${uiIcon('petal')}${d.value}</span></span>` : '<span class="chip">Not for sale</span>'}<span class="chip num">${n} held</span></div>${journal.found(d.id) ? `<p class="soft where">First found<br><b>${journal.found(d.id)}</b></p>${journal.map(d.id)}` : ''}`))
+  e.append(stage, el('div', 'about', `<h3 class="h1">${esc(d.name)}</h3>${latin(d.id) ? `<p class="latin">${latin(d.id)}</p>` : ''}<p class="desc">${esc(d.desc)}</p><div class="row facts"><span class="chip" style="color:var(--r-${RVAR[d.rarity]})">${RAR[d.rarity]}</span>${d.value ? `<span class="chip"><span class="price">${uiIcon('petal')}${d.value}</span></span>` : '<span class="chip">Not for sale</span>'}<span class="chip num">${n} held</span></div>${journal.found(d.id) ? `<p class="soft where">First found<br><b>${journal.found(d.id)}</b></p>` : ''}`))
   const acts = el('div', 'acts'), l = itemActions.filter(a => a.when(d, ctx)); l.sort((a, b) => +(b.main ?? 0) - +(a.main ?? 0))
   l.forEach((a, i) => { const b = btn(`${uiIcon(a.icon ?? 'hand')}${esc(a.label)}`, () => { if (a.run(d.id, ctx) === false) draw(); else ctx.ui.close('bag') }, 'btn' + (i === 0 && a.id !== 'drop' ? ' main' : '')); b.dataset.f = 'a' + a.id; acts.append(b) })
   e.append(acts); return e
