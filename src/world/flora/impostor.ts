@@ -13,8 +13,8 @@ function basis(view: number) { const top = view === SIDES, a = top ? 0 : view / 
 /** Half width, half height, middle height. */
 function bounds(g: THREE.BufferGeometry): THREE.Vector3 {
   const P = g.attributes.position, C = g.attributes.aCorner, n = P.count; let y0 = 1e9, y1 = -1e9, w = 0, h = 0
-  for (let i = 0; i < n; i++) { const y = P.getY(i) + C.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y) } const cy = (y0 + y1) / 2
-  for (let i = 0; i < n; i++) { const r = Math.hypot(P.getX(i) + C.getX(i), P.getZ(i) + (C.getZ(i) === 1 ? 0 : C.getZ(i))); w = Math.max(w, r); h = Math.max(h, Math.abs(P.getY(i) + C.getY(i) - cy) * Math.cos(TILT) + r * Math.sin(TILT) * 0.6) }
+  for (let i = 0; i < n; i++) { if (P.getY(i) < -0.15) continue; const y = P.getY(i) + C.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y) } const cy = (y0 + y1) / 2
+  for (let i = 0; i < n; i++) { if (P.getY(i) < -0.15) continue; const r = Math.hypot(P.getX(i) + C.getX(i), P.getZ(i) + (C.getZ(i) === 1 ? 0 : C.getZ(i))); w = Math.max(w, r); h = Math.max(h, Math.abs(P.getY(i) + C.getY(i) - cy) * Math.cos(TILT) + r * Math.sin(TILT) * 0.6) }
   return new THREE.Vector3(w * 1.08, h * 1.05, cy)
 }
 const SHOT_V = /* glsl */`
@@ -27,7 +27,8 @@ const SHOT_F = /* glsl */`
 precision highp float; precision highp sampler2DArray; uniform sampler2DArray uLayers; uniform vec3 uR, uU, uD; in vec4 vC; in vec2 vT; flat in vec2 vI; flat in float vH; in vec3 vN, vP; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 ${NOISE_GLSL}
 vec3 tri(vec3 q, vec3 b){ return texture(uLayers, vec3(q.zy,vI.x)).rgb*b.x + texture(uLayers, vec3(q.xz,vI.x)).rgb*b.y + texture(uLayers, vec3(q.xy,vI.x)).rgb*b.z; }
-void main(){ vec3 n = normalize(vN); vec4 tx = texture(uLayers, vec3(vT, vI.x)); float tone = tx.r; bool tuft = fract(vI.y) > .45 && vI.y > 4.9;
+void main(){ if (vP.y < -.1) discard; vec3 n = normalize(vN); // nothing below ground in the picture
+  vec4 tx = texture(uLayers, vec3(vT, vI.x)); float tone = tx.r; bool tuft = fract(vI.y) > .45 && vI.y > 4.9;
   if (vI.y > 5.99) { vec3 b = pow(abs(n), vec3(5.)); b /= b.x+b.y+b.z; tone = tri(vP*.36, b).r; if (tone < 1.02-1.6*dot(uD,n)) discard; tone = clamp(.6+(tone-.56)*1.9, .12, 1.); }
   else if (vI.y > 4.9) { if (tx.a < .5) discard; tone = (tone + (tx.g-.5)*.16)*(.72+.5*fract(vH*7.3)); }
   vec2 nn = vec2(dot(n,uR), dot(n,uU));

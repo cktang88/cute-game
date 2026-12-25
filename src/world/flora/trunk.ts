@@ -6,7 +6,7 @@ const sm = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max
 const turn = (a: number) => a - Math.round(a / 6.28319) * 6.28319
 /** Skins the path (rising, evenly parameterised by height) and returns nothing; the top ring is plain so a limb can take over. */
 export function trunk(b: Builder, path: V[], rad: number[], o: TrunkOpt) {
-  const r = rng(o.seed * 71 + 5), top = path[path.length - 1][1], y0 = path[0][1], T = o.radius, N = o.sides, ys: number[] = []; for (let y = y0; y < top - o.step * 0.4;) { ys.push(y); y += o.step * (1 + 0.55 * Math.max(0, y) / (T * 2.4 + 0.6)) } ys.push(top)
+  const r = rng(o.seed * 71 + 5), top = path[path.length - 1][1], y0 = path[0][1], T = o.radius, N = o.sides, ys: number[] = []; for (let y = y0 - T * 1.4; y < top - o.step * 0.4;) { ys.push(y); y += o.step * (1 + 0.55 * Math.max(0, y) / (T * 2.4 + 0.6)) } ys.push(top)
   const roots = Array.from({ length: o.roots }, (_, k) => ({ a: o.rootAt + k / o.roots * 6.283 + (r() - 0.5) * 0.4, s: 0.65 + 0.6 * r(), w: 0.17 + 0.1 * r() })), knots = Array.from({ length: 3 }, () => ({ a: r() * 6.283, y: T * 2 + r() * Math.max(0.5, top * 0.75 - T * 2), s: T * (0.24 + 0.16 * r()) })), hol = { a: r() * 6.283, y: T * 1.9 + r() * T, s: T * 0.62 }, side = r() * 6.283
   const end = path[path.length - 1], eR = rad[rad.length - 1]; if (o.dome) ys.push(top + eR * 0.28, top + eR * 0.5, top + eR * 0.62)
   const at = (y: number): [V, number] => { let i = 0; while (i < path.length - 2 && path[i + 1][1] < y) i++; const p = path[i], q = path[i + 1], t = Math.min(1, Math.max(0, (y - p[1]) / (q[1] - p[1] || 1))); return [mix3(p, q, t), rad[i] + (rad[i + 1] - rad[i]) * t] }

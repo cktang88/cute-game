@@ -132,9 +132,9 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
   // Loose sprigs, ragged and unequal, so no spray reads as a round stamp: a few soft petals behind, single blossoms strayed over the edge.
   [L.sprayCherry]: (g, r) => quarters(g, (cx, y0, Q, k) => { const n = [44, 36, 48, 32][k], cy = y0 - Q * 0.46, arms = [3, 2, 4, 3][k], a0 = r() * TAU
     const at = (t: number): [number, number] => { const arm = Math.floor(r() * arms), a = a0 + arm / arms * TAU + (r() - 0.5) * 1.15, d = Math.pow(t, 0.7) * (0.28 + 0.15 * ((arm * 0.618 + k * 0.37) % 1)) * Q; return [cx + Math.cos(a) * d, cy + Math.sin(a) * d] }
-    for (let i = 0; i < 16; i++) { const [x, y] = at(r() * 0.7); disc(g, x, y, Q * (0.05 + 0.03 * r()), code(0.6 + 0.1 * r(), (r() - 0.5) * 0.8, (r() - 0.5) * 0.8)) }
+    for (let i = 0; i < 9; i++) { const [x, y] = at(r() * 0.6); disc(g, x, y, Q * (0.05 + 0.03 * r()), code(0.6 + 0.1 * r(), (r() - 0.5) * 0.8, (r() - 0.5) * 0.8)) }
     for (let i = 0; i < 3; i++) { const [x, y] = at(0.8); dab(g, r, 'beech', x, y, r() * TAU, Q * 0.13, 0.55) }
-    for (let i = 0; i < n; i++) { const [x, y] = at(r()); if (i % 4 === 3) for (let j = 0; j < 3; j++) disc(g, x + (r() - 0.5) * Q * 0.08, y + (r() - 0.5) * Q * 0.08, Q * (0.014 + 0.012 * r()), code(0.66 + 0.2 * r(), (r() - 0.5) * 1.4, 0)); else bloom(g, r, x, y, Q * (0.036 + 0.044 * r() * r()), 0.66 + 0.32 * (i / n)) } }),
+    for (let i = 0; i < n; i++) { const [x, y] = at(r()); if (i % 4 === 3) for (let j = 0; j < 3; j++) disc(g, x + (r() - 0.5) * Q * 0.08, y + (r() - 0.5) * Q * 0.08, Q * (0.014 + 0.012 * r()), code(0.66 + 0.2 * r(), (r() - 0.5) * 1.4, 0)); else bloom(g, r, x, y, Q * (0.044 + 0.046 * r() * r()), 0.66 + 0.32 * (i / n)) } }),
   [L.sprayMoss]: (g, r) => quarters(g, (cx, y0, Q) => { for (let i = 0; i < 46; i++) { const t = i / 46, u = r() * 2 - 1; dab(g, r, 'needle', cx + u * Q * 0.3, y0 - Q * 0.1 * (1 - u * u), u * 0.95 + (r() - 0.5) * 0.5, Q * (0.72 - 0.34 * t) * (1 - 0.35 * u * u) * (0.75 + 0.3 * r()), 0.45 + 0.4 * t + 0.14 * (r() - 0.5)) } }),
   [L.wallCherry]: (g, r) => { g.fillStyle = code(0.5, 0, 0); g.fillRect(0, 0, S, S); for (let i = 0; i < 1300; i++) { const x = r() * S, y = r() * S, z = 11 + r() * 5, s0 = Math.floor(r() * 1e6); wrap(x, y, 30, (X, Y) => bloom(g, rng(s0), X, Y, z, 0.48 + 0.4 * i / 1300)) } },
   // A hanging plume: one long stem and two short ones, needles swept toward the tip with air between them.
@@ -192,8 +192,11 @@ function dab(g: G, r: R, shape: string, x: number, y: number, rot: number, len: 
 }
 /** An open five-petal blossom with a darker heart. */
 function bloom(g: G, r: R, x: number, y: number, z: number, tone: number) {
-  const tx = (r() - 0.5) * 1.3, ty = (r() - 0.5) * 1.3, a0 = r() * TAU, sq = 0.68 + 0.32 * r(); g.save(); g.translate(x, y); g.rotate(a0); g.scale(1, sq)
-  for (let k = 0; k < 5; k++) { g.save(); g.rotate(k / 5 * TAU); g.fillStyle = code(tone * (0.94 + 0.12 * r()), tx + (r() - 0.5) * 0.3, ty); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(z * 0.75, -z * 0.25, z * 0.6, -z * 1.05, 0, -z * 0.95); g.bezierCurveTo(-z * 0.6, -z * 1.05, -z * 0.75, -z * 0.25, 0, 0); g.fill(); g.restore() }
+  const tx = (r() - 0.5) * 1.3, ty = (r() - 0.5) * 1.3, a0 = r() * TAU, sq = 0.68 + 0.32 * r()
+  // A soft dark edge underneath keeps each flower apart from the next.
+  for (let k = 0; k < 5; k++) { const a = a0 + (k + 0.5) / 5 * TAU; disc(g, x + Math.cos(a) * z * 0.5 + z * 0.08, y + Math.sin(a) * z * 0.5 * sq + z * 0.14, z * 0.52, code(tone * 0.7, tx, ty)) }
+  g.save(); g.translate(x, y); g.rotate(a0); g.scale(1, sq)
+  for (let k = 0; k < 5; k++) { g.save(); g.rotate(k / 5 * TAU); g.fillStyle = code(tone * (0.94 + 0.12 * r()), tx + (r() - 0.5) * 0.3, ty); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(z * 0.62, -z * 0.25, z * 0.62, -z * 1.12, 0, -z * 0.84); g.bezierCurveTo(-z * 0.62, -z * 1.12, -z * 0.62, -z * 0.25, 0, 0); g.fill(); g.restore() }
   disc(g, 0, 0, z * 0.2, code(tone * 0.76, tx, ty)); g.restore()
 }
 const quarters = (g: G, f: (cx: number, y0: number, Q: number, k: number) => void) => { const Q = S / 2; [[0, Q], [Q, Q], [0, 0], [Q, 0]].forEach(([ox, oy], k) => { g.save(); g.beginPath(); g.rect(ox + 3, oy + 3, Q - 6, Q - 6); g.clip(); f(ox + Q / 2, oy + Q * 0.96, Q, k); g.restore() }) }

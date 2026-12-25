@@ -50,7 +50,7 @@ vec3 crownSky(vec3 irr, vec3 n, vec3 v){ int k0 = int(fract(vInfo.y)*16.+.5);
   if (k0 == 5) e = mix(e, vec3(dot(e, vec3(.3,.5,.2)))*vec3(1.06,.95,1.1), .8);
   float leaf = (.12+1.18*gTone + gTip.y*.34)*(vInfo.y > 5.99 ? mix(.8, 1.05, smoothstep(16.,34.,distance(vWp,cameraPosition))) : 1.);
  float dusk = (1.-smoothstep(.1,.5,uSunDir.y))*(1.-uNight); vec3 dim = mix(gDim, dot(gDim, vec3(.3,.5,.2))*vec3(.95,.8,1.45), .16*dusk);
-  vec3 c = e*RECIPROCAL_PI*dim*mix(k0 == 5 ? vec3(.5,.36,.46) : vec3(.27,.31,.46), vec3(1.), ao*ao*.6+ao*.4)*leaf;
+  vec3 c = e*RECIPROCAL_PI*dim*mix(k0 == 5 ? vec3(.5,.36,.46) : mix(vec3(.27,.31,.46), vec3(.1,.17,.3), smoothstep(30.,55.,distance(vWp,cameraPosition))*(1.-.6*uNight)), vec3(1.), ao*ao*.6+ao*.4)*leaf;
   if (k0 == 5) c *= vec3(1.24,1.03,1.04)*mix(vec3(1.), vec3(.42,.5,.68), uNight);
   c *= mix(vec3(1.18,.92,1.3), vec3(1.), max(uNight, smoothstep(.1,.5,uSunDir.y)));
   c += uNight*pow(1.-saturate(dot(n,v)),3.)*vec3(.03,.055,.1)*sky; return c; }
