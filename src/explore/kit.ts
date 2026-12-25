@@ -250,7 +250,7 @@ export const lamp = (x: number, y: number, z: number, c = '#ffb255', size = 1, p
 // ------------------------------------------------------------------ places
 export const places: Place[] = []
 /** A composed spot. Local x/z are relative to (ox, oz); y is world height. */
-const footMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide })
+const footMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide, forceSinglePass: true })
 export class Place {
   group = new THREE.Group(); r: Rand
   /** main solid / thin double-sided / small props (culled sooner) / leaves / water / glass */

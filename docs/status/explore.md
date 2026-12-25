@@ -86,3 +86,13 @@ For world: the gorge walls read as crackled leather with see-through overlapping
 - Everybody: high quality views run 200 to 670 draw calls and 2 to 9.3 M triangles in total.
 - Flora: the reviewer saw smooth inner shells and smeared streaks in tree canopies (right of the belfry base, the conifers behind the balloon).
 - Flora: both reviewers marked down smooth dome canopies with leaf cards only on top. World: the heart-shaped cloud reads as mascot-game to the second reviewer.
+
+## Third playthrough and night (25 December)
+**Done.** Sluices and the aqueduct leak pour real water (`src/explore/cascade.ts`, world's falls shader at small scale; reuse it for any small fall). Drums show their note (a ring over the cap, spores that jump as high as the pitch), and four buttons by the frogs count the bar: gold is theirs, blue is yours. Chess says why a move was put back and when the answer comes. The fountain's note names the moss; the middle gate says its water has nowhere to go. Pier bulbs hang 1.5 m higher, round the edge only. Lamps about every 15 m along the main paths where nothing else was lit, with pots or small glowing caps at the foot, and moths round the five nearest lamps (`src/explore/places/lights.ts`).
+**Village on low.** 219k and 214k in two views, 252k in the busiest (looking back over the square from 97,104). A coarser middle level reached 230k but tore the stepped gable, so it stayed. Whole view 0.78M of 1M.
+**Night plan, in order** (after `docs/refs/night.md`):
+1. Lake: small lanterns afloat off the pier and along the far bank, 8 or more in view, with their reflections.
+2. Moon-flowers that open at 20:00 beside the path lamps and at the grotto, the stones and the great tree; small, pale at the core.
+3. Sleepers: a hedgehog under the mushrooms, ducks with heads tucked in on the lake, an owl awake on the bell tower, a cat on an inn windowsill. Walk softly or they lift their heads.
+4. Village windows that go out one by one from 22:30, never all.
+5. A stargazing blanket on the best hill, facing the shooting stars.
