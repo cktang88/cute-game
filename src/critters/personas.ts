@@ -28,13 +28,13 @@ const WHO: Record<string, Persona> = {
   // little steady eyes under big brows
   'otter#6e4a34': { eye: 0.99, lid: 0.16, low: 0.2, flat: 0.5, brow: [0.2, 0.1, 0.95], thick: 1.5, curve: 0.4, wide: 1.14, pitch: 0.02, glance: 2.2, blink: 0.24, hat: '#2c3c70', band: '#b03058' },
   // very comfortable here, thank you
-  'frog#6a8c3e': { eye: 1.02, lid: 0.42, low: 0.12, flat: 0.6, glow: 1.5, pupil: 0.5, brow: [0, 0, 0], curve: 0.5, smirk: 0.35, wide: 1.05, pitch: -0.09, glance: 2.6, blink: 0.34 },
+  'frog#6a8c3e': { eye: 1.02, lid: 0, low: 0.12, flat: 0.6, glow: 1.5, pupil: 0.5, brow: [0, 0, 0], curve: 0.5, smirk: 0.35, wide: 1.05, pitch: -0.09, glance: 2.6, blink: 0.34 },
   // long heavy lids and lashes, thin high brows, looking down a long nose
   'deer#b5793f': { eye: 1.06, lid: 0.42, low: 0.05, flat: 0.45, tilt: 0.3, lashes: 1, brow: [0.85, 0.2, 0.8], thick: 0.62, curve: 0.2, pitch: -0.12, roll: 0.08, ear: 0.18, glance: 2.4, blink: 0.36 },
   // judges the paperwork: gold slits under a level lid, chin up, slow blinks
   'cat#26262c': { eye: 1.06, lid: 0.42, low: 0.12, flat: 0.7, slit: 0, glow: 1, brow: [0.45, 0.06, 0.7], thick: 0.7, cock: 0.2, curve: 0.45, pitch: -0.08, roll: 0.04, glance: 2.8, blink: 0.62 },
   // worried about the time: small eyes, brows up in the middle, head forward
-  'mouse#8d9098': { eye: 0.97, lid: 0.03, low: 0.04, flat: 0, glow: 1.2, brow: [0.75, 0.36, 0.8], thick: 0.8, curve: 0.45, pitch: 0.07, roll: 0.06, ear: 0.24, glance: 0.55 },
+  'mouse#8d9098': { eye: 0.97, lid: 0.03, low: 0.04, flat: 0, glow: 1.2, brow: [0.7, 0.2, 0.5], thick: 0.7, curve: 0.45, pitch: 0.07, roll: 0.06, ear: 0.24, glance: 0.55 },
 }
 const PLAIN: Persona = { eye: 1, lid: 0, low: 0, flat: 0, brow: [0, 0, 0] }
 /** Only for the people of the valley. The player's face is their own, whatever coat they pick. */

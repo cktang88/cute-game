@@ -43,7 +43,7 @@ export type FurUniforms = ReturnType<typeof createFurUniforms>
 export function setFurColors(u: FurUniforms, l: CritterLook) {
   u.uBase.value.set(l.base); u.uBelly.value.set(l.belly); u.uAccent.value.set(l.accent)
   u.uDark.value.set(l.base).multiplyScalar(0.05).lerp(new THREE.Color('#120b0a'), 0.65)
-  for (const c of [u.uBase.value, u.uBelly.value, u.uAccent.value]) { const m = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b, k = c === u.uBelly.value ? 0.085 : 0.036; if (m < k) { const f = (k - m) * 0.9; c.r += f * 1.12; c.g += f * 0.97; c.b += f * 0.95 } } // even black fur is a warm charcoal: the face and the arms have to show
+  for (const c of [u.uBase.value, u.uBelly.value, u.uAccent.value]) { const m = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b, k = c === u.uBelly.value ? 0.1 : 0.05; if (m < k) { const f = (k - m) * 0.9; c.r += f * 1.12; c.g += f * 0.97; c.b += f * 0.95 } } // even black fur is a warm charcoal: the face and the arms have to show
   u.uFluff.value = 0.5 + l.fluff * 0.85
 }
 
@@ -178,9 +178,9 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           #if NUM_DIR_LIGHTS > 0
             key = directionalLights[0].color;
           #endif
-          float k = uSkin > .5 ? .35 : 1.;
+          float k = uSkin > .5 ? .35 : 1., lum0 = dot(diffuseColor.rgb, vec3(.3, .6, .1)); // dark coats keep more of the sky's light, so arms and legs show
           // light that has bounced between hairs comes back stronger and more saturated than off a flat wall
-          vec3 multi = diffuseColor.rgb * mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, 1.2); outgoingLight += max(multi, 0.) * amb * .85 * k + diffuseColor.rgb * (amb * .6 + key * .16) * k;
+          vec3 multi = diffuseColor.rgb * mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, 1.2); outgoingLight += max(multi, 0.) * amb * .85 * k + diffuseColor.rgb * (amb * mix(1.15, .7, smoothstep(.04, .3, lum0)) + key * .16) * k;
           vec3 rimC = (diffuseColor.rgb * 1.05 + .09 * uSkin + .015) * rim * k * (1. - .5 * smoothstep(.25, .6, dot(diffuseColor.rgb, vec3(.3, .6, .1)))) * (amb * 1.5 + key * vec3(1.08, .96, .8) * back * mix(.2, .62, back));
           if (uSkin < .5) { // on hair the edge glow keeps the hair's own colour, and a lone far-off strand never outshines the coat behind it
             float body = max(dot(outgoingLight, vec3(.3, .6, .1)), .001), lit = dot(rimC, vec3(.3, .6, .1)), cap = body * mix(.8, .25, far) * (1. + 2.4 * back * back); rimC *= min(1., cap / max(lit, .001)); }
@@ -189,6 +189,6 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur41-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur42-' + shells + locks
   return m
 }

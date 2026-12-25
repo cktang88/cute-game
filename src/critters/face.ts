@@ -50,8 +50,8 @@ export function eyeMaterial(u: FaceUniforms) {
         float fib = .5 + .5 * sin(a * 23. + sin(a * 7.) * 2.); fib = mix(fib, .5 + .5 * sin(a * 41. + 1.7), .4);
         float pr = uPupil; float pup = smoothstep(pr + .05 + px, pr - .03, rp);
         vec3 ir = mix(uIris, vec3(dot(uIris, vec3(.33))) * vec3(1.15, .95, .8), .15); vec3 c = ir * (.5 + .3 * fib * smoothstep(.25, .8, r));
-        float low = smoothstep(.35, -.85, ip.y + .25 * abs(ip.x)); c *= 1.05 + 2.6 * low * low; c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .86); c += uIris * low * smoothstep(1.05, .5, r) * .9; // light pooling low in the iris
-        c *= min(uWho.z, 1.15); c = mix(c, uIris * .12, smoothstep(.8, 1., r)); c = mix(c, vec3(.012, .008, .008) + uIris * low * 1.1, pup);
+        float low = smoothstep(.25, -.75, ip.y + .25 * abs(ip.x)); c *= 1.05 + 3. * low * low; c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .86); c += uIris * low * smoothstep(1.05, .5, r) * .9; // light pooling low in the iris
+        c *= min(uWho.z, 1.15); c = mix(c, uIris * .12, smoothstep(.8, 1., r)); c = mix(c, vec3(.012, .008, .008) + uIris * low * low * 1.9, pup);
         c = mix(c, vec3(.32, .29, .27), smoothstep(1. - px, 1. + px, r) * .55);
         c *= .5 + .5 * smoothstep(.95, .1, e.y + .2 * abs(e.x));
         // lids: two soft curves that meet a little below the middle
@@ -85,7 +85,7 @@ export function eyeMaterial(u: FaceUniforms) {
         outgoingLight += wet * L * (q * 1.15 + (sky + rim) * vec3(.75, .88, 1.)); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-eye15'; return m
+  m.customProgramCacheKey = () => 'critter-eye16'; return m
 }
 /** A patch of skin under the nose that the mouth is drawn on. */
 export function mouthGeometry(b: Body) {
