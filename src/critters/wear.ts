@@ -106,7 +106,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
       if (kind === 'monocle') { const q = pt(-1.9), z = t.exit([0, 0.5, 0], [-0.5, 0, 0.86]); P.add(tube([q, V(q.x * 1.25, q.y - 0.09, q.z - 0.03), V(-0.13, 0.56, z[2] + 0.02), V(z[0], 0.5, z[2] + fluff)], 0.0022, 40, 5), frame, neck, 0.3, 4) }
     })
     if (kind !== 'monocle') {
-      const m = inner[0].clone().add(inner[1]).multiplyScalar(0.5); m.y += 0.012; m.z = Math.max(m.z, b.field.ray([0, m.y, 0.8], [0, 0, -1])!.p[2] + 0.022); P.add(tube([inner[0], m, inner[1]], r, 14, 6), frame, B.head, 0.3, w)
+      const m = inner[0].clone().add(inner[1]).multiplyScalar(0.5); m.y += 0.012; m.z = Math.max(m.z, b.field.ray([0, m.y, 0.8], [0, 0, -1])!.p[2] + 0.022); if (b.def.nose.kind !== 'beak') P.add(tube([inner[0], m, inner[1]], r, 14, 6), frame, B.head, 0.3, w) /* on a beak they simply sit */
       ends.forEach((e, i) => { const s = i ? -1 : 1, pts = [e]; for (const z of [0.09, 0.02, -0.04]) { const q = b.field.ray([s * 0.7, e.y + 0.012, z], [-s, 0, 0]); if (q) pts.push(V(q.p[0] + s * (0.004 + fluff * 0.15), e.y + 0.012 - (z < 0 ? 0.014 : 0), z)) } P.add(tube(pts, r * 0.9, 24, 6), frame, B.head, 0.3, w) })
     }
     P.fine = false

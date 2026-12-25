@@ -23,7 +23,7 @@ export function eyeGeometry(b: Body, who: Persona) {
 }
 export const createFaceUniforms = () => ({
   uIris: { value: new THREE.Color() }, uLid: { value: new THREE.Color() }, uGaze: { value: new THREE.Vector2() }, uPupil: { value: 0.5 },
-  /** upper lid, lower lid (0 open .. 1 shut), tilt (+ worried, - cross) */ uLids: { value: new THREE.Vector3(0.06, 0, 0) }, uRound: { value: 0 },
+  /** upper lid, lower lid (0 open .. 1 shut), tilt (+ worried, - cross) */ uLids: { value: new THREE.Vector3(0.06, 0, 0) }, uRound: { value: 0 }, /** two front teeth */ uTeeth: { value: 0 },
   /** straight lid, upright pupil, light in the iris */ uWho: { value: new THREE.Vector3(0, 0, 1) },
   /** curve, open, width, smirk */ uMouth: { value: new THREE.Vector4(0.6, 0, 1, 0) }, uLip: { value: new THREE.Color('#2a1614') },
 })
@@ -104,7 +104,7 @@ export function mouthMaterial(u: FaceUniforms, wide: boolean) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aM; varying vec2 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = aM;')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${wide ? '#define WIDE\n' : ''}uniform vec4 uMouth; uniform vec3 uLip; varying vec2 vM;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${wide ? '#define WIDE\n' : ''}uniform vec4 uMouth; uniform float uTeeth; uniform vec3 uLip; varying vec2 vM;`)
       .replace('#include <color_fragment>', /* glsl */`
         vec2 p = vM; p.y -= uMouth.w * p.x * .18; float w = uMouth.z, x = abs(p.x) / w, aa = fwidth(p.y) + .012;
         #ifdef WIDE
@@ -121,7 +121,9 @@ export function mouthMaterial(u: FaceUniforms, wide: boolean) {
         float al = max(max(line, phil * .9), max(inside, lip)); 
         float tng = smoothstep(.36, .3, length(vec2(p.x / w * .9, (p.y - lo) / max(.2, drop * 1.6)))) * inside;
         vec3 c = mix(uLip, vec3(.2, .03, .035), inside * (1. - lip) * (1. - line)); c = mix(c, vec3(.72, .24, .24), tng * (1. - lip));
-        float sh = smoothstep(th + .16, th, abs(p.y - curve + .05)) * smoothstep(1.15, .7, x) * .3; diffuseColor = vec4(c, max(al * .96, sh));`)
+        float sh = smoothstep(th + .16, th, abs(p.y - curve + .05)) * smoothstep(1.15, .7, x) * .3; 
+        if (uTeeth > .5) { float ax = abs(p.x), bx = max(abs(ax - .155) - .115, abs(p.y + .16) - .15), tt = smoothstep(aa, -aa, bx) * step(p.y, curve - .03), ed = smoothstep(.055 + aa, .02, bx) * step(p.y, curve); al = max(al, ed * .45); c = mix(c, vec3(1.25, 1.2, 1.1), tt); al = max(al, tt); } // two front teeth, hanging from the lip
+        diffuseColor = vec4(c, max(al * .96, sh));`)
   }
-  m.customProgramCacheKey = () => 'critter-mouth4' + wide; return m
+  m.customProgramCacheKey = () => 'critter-mouth6' + wide; return m
 }
