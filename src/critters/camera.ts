@@ -15,8 +15,8 @@ export function createCamera(ctx: Ctx): Cam {
   const clear = (want: number, near: Iterable<Collider>) => {
     const sp = ctx.space, inside = sp.id === 'house'; let lim = want
     for (let s = 0.4; s <= want + 0.3; s += 0.3) {
-      const x = T.x + D.x * s, y = T.y + D.y * s, z = T.z + D.z * s, g = sp.groundAt(x, z, y)
-      if (g === -Infinity || !inside && y < g + 0.22) { lim = Math.max(0.5, s - 0.45); break }
+      const x = T.x + D.x * s, y = T.y + D.y * s, z = T.z + D.z * s, g = sp.groundAt(x, z, y), deck = inside ? -Infinity : sp.groundAt(x, z)
+      if (g === -Infinity || T.y < deck - 0.2 && y > deck - 0.7 || !inside && y < g + 0.22) { lim = Math.max(0.5, s - 0.45); break }
     }
     if (!inside) for (const c of near) { // thin trunks are let through; walls and boulders are not
       if (c.kind === 'circle' ? c.r < 0.7 : Math.min(c.hx, c.hz) < 0.3 && Math.max(c.hx, c.hz) < 1) continue
@@ -30,7 +30,7 @@ export function createCamera(ctx: Ctx): Cam {
     return lim
   }
   const api: Cam = {
-    camera, yaw: 0, pitch: 0.28, distance: 5.4,
+    camera, yaw: 0, pitch: 0.26, distance: 4.6,
     focus(n) { if (n) { f = n } else f = null }, snap() { fresh = true }, kick(v) { dip.kick(-v) },
     update(dt, near) {
       const p = ctx.player, v = p.velocity, speed = Math.hypot(v.x, v.z), inside = ctx.space.id === 'house', gl = p.state === 'glide', free = !ctx.input.locked && !ctx.ui.openPanel

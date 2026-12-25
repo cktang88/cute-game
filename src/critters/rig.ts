@@ -97,6 +97,7 @@ export function createRig(look: CritterLook): CritterRigX {
   const sp = { crouch: S(3.2, 0.5), pitch: S(3, 0.7), roll: S(2.6, 0.55), hy: S(3, 0.75), hp: S(3.4, 0.62), hr: S(2.6, 0.6), squash: S(4.2, 0.32), earA: S(4.6, 0.26), earB: S(4.2, 0.24), earY: S(4, 0.3), lid: S(14, 1), lidB: S(7, 0.9), tilt: S(6, 1), pupil: S(3, 0.8, 0.5), curve: S(5, 0.8, 0.65), open: S(9, 0.7), gx: S(11, 0.95), gy: S(11, 0.95), run: S(2.2, 1), walk: S(4.5, 1), air: S(6, 1), swim: S(2.4, 0.9), glide: S(2.6, 0.75), sit: S(2, 0.75), sleep: S(1, 1), lagX: S(3, 0.35), lagY: S(3.2, 0.35), lagZ: S(3, 0.35), sway: S(1.1, 0.25), wide: S(6, 0.8, 1), ear: S(4, 0.5), gL: S(9, 1), gR: S(9, 1) }
   const tailY = [0, 1, 2, 3, 4].map(i => S(2.6 - i * 0.25, 0.32)), tailP = [0, 1, 2, 3, 4].map(i => S(2.8 - i * 0.25, 0.34))
   let phase = rnd(), t = rnd() * 50, mood: keyof typeof MOODS = 'neutral', talking = false, look3: THREE.Vector3 | null = null, act: Act | null = null, actName = '', actT = 0, actDone: (() => void) | null = null
+  let stance = seed % 4, stanceIn = 6 + rnd() * 10, weight = 0; const stF = S(1.6, 0.9), stB = S(1.6, 0.9), stS = S(1.1, 0.8)
   let blinkIn = 1 + rnd() * 3, blinkT = -1, glanceIn = 1, gx = 0, gy = 0, hy = 0, hp = 0, tiltR = 0, flickIn = 2, sitting = false, sleeping = false, shakeT = -1, wasSwim = false, lastYaw = NaN, lastV = 0, shut = 0, low = false, breath = 0, lastDrip = 0, sniff = 0
   const lastP = new THREE.Vector3(NaN), A = new Float32Array(CH.length), g = (c: keyof typeof chan) => A[chan[c]]
   const emit = (e: RigEvent, bone?: number, name?: string) => { if (!api.onEvent) return; if (bone === undefined) W1.setFromMatrixPosition(root.matrixWorld); else { bones[bone].updateWorldMatrix(true, false); W1.setFromMatrixPosition(bones[bone].matrixWorld) } api.onEvent(e, W1, name) }
@@ -165,8 +166,8 @@ export function createRig(look: CritterLook): CritterRigX {
       if (sl > 0) { y = lerp(y, 0.165 + br * 0.006, sl); pitch = lerp(pitch, 0.98, sl) } // a loaf: belly down, chin on paws
       const kick = swim ? speed : 0; if (sw > 0.01) y += sw * Math.sin(t * 3.1) * 0.015
       const hips = bones[B.hips], chest = bones[B.chest], head = bones[B.head]
-      hips.position.set(w1 * Math.sin(ph) * -0.018, y, z); hips.rotation.set(pitch * 0.62, w1 * Math.cos(ph) * 0.13 + Math.sin(shTw - 1.4) * sh * 0.3 - g('twist') * 0.3, roll)
-      const R = b.def.rest; chest.position.set(0, R.chest[1] - R.hips[1], 0); chest.rotation.set(pitch * 0.38 + r1 * gather * 0.16, -w1 * Math.cos(ph) * 0.2 + Math.sin(shTw) * sh * 0.34 + g('twist'), -roll * 0.35)
+      const sway = stS.to(idle && st < 0.05 ? weight : 0, dt); hips.position.set(w1 * Math.sin(ph) * -0.018 + sway * 0.022, y - Math.abs(sway) * 0.004, z); hips.rotation.set(pitch * 0.62, w1 * Math.cos(ph) * 0.13 + Math.sin(shTw - 1.4) * sh * 0.3 - g('twist') * 0.3, roll - sway * 0.045)
+      const R = b.def.rest; chest.position.set(0, R.chest[1] - R.hips[1], 0); chest.rotation.set(pitch * 0.38 + r1 * gather * 0.16, -w1 * Math.cos(ph) * 0.2 + Math.sin(shTw) * sh * 0.34 + g('twist'), -roll * 0.35 + sway * 0.06)
       const puff = 1 + br * 0.011 * (1 - walk * 0.6) + sl * br * 0.012; chest.scale.set(puff, 1, puff * 1.004)
       head.position.set(0, R.head[1] - R.chest[1], R.head[2]); head.scale.set(1 / puff, 1, 1 / puff)
       const sn = sniff > 0 ? Math.sin(t * 34) * 0.022 : 0, nod = talking ? Math.sin(t * 5.1) * 0.035 + Math.sin(t * 8.7) * 0.02 : 0
@@ -199,12 +200,16 @@ export function createRig(look: CritterLook): CritterRigX {
         foot.rotation.set(toe, side * 0.12 * (1 - r1), 0)
       }
       if (ground && speed < 6) { const lowf = Math.min(sp.gL.x, sp.gR.x); if (lowf < 0) hips.position.y += lowf * 0.75 }
+      // ---- standing about: paws clasped in front, or behind the back, or just hanging; weight shifts from foot to foot
+      if ((stanceIn -= dt) < 0) { stanceIn = 5 + rnd() * 9; stance = Math.floor(rnd() * 4); weight = rnd() < 0.4 ? 0 : rnd() < 0.5 ? 1 : -1 }
+      const calm = idle && st < 0.05 && sw < 0.05 && gl < 0.05, cF = stF.to(calm && (stance === 1 || mood === 'sad') ? 1 : 0, dt), cB = stB.to(calm && stance === 2 ? 1 : 0, dt)
       // ---- hands: gait in chest space, ground contact and acts on top
       const cr = R.chest[1]
       for (const side of [1, -1] as const) {
         const Lft = side > 0, h = Lft ? HNL : HNR, q = ph + (Lft ? Math.PI : 0)
         h.set(side * (restH.x - 0.025 + w1 * 0.01), restH.y - cr + br * 0.003, restH.z)
         h.z += w1 * Math.cos(q) * 0.1 * amp + w1 * 0.03; h.y += w1 * (0.05 * amp + Math.max(0, Math.cos(q)) * 0.04)
+        if (cF > 0.01) h.lerp(T1.set(side * 0.034, 0.4 - cr, 0.212 + (Lft ? 0.018 : 0)), cF); if (cB > 0.01) { h.lerp(T1.set(side * 0.235, 0.36 - cr, -0.09), cB) }
         if (r1 > 0.01) { const rq = ph - Math.PI + (Lft ? 0 : -0.5), up = Math.max(0, -Math.sin(rq)); T1.set(side * 0.115, 0.05 + up * 0.14, 0.34 + Math.cos(rq) * 0.21).applyMatrix4(M2); h.lerp(T1, r1) }
         if (air > 0.01) h.lerp(T1.set(side * 0.32, 0.53 - cr + cl(-api.vy * 0.022, -0.1, 0.2), 0.07), air * 0.85)
         if (sitK > 0.01) h.lerp(T1.set(side * 0.115, 0.31 - cr, 0.17), sitK)
