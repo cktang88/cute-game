@@ -1,3 +1,4 @@
+import { topOf } from '../../critters/tops.ts'
 import type * as THREE from 'three'
 import type { Collider, System } from '../../core/types.ts'
 import { heightAt, pathDist } from '../layout.ts'
@@ -65,8 +66,9 @@ export const floraSystems: System[] = [{
     host = (k, bag) => { const p = plants[k]; sow(k + ':guest', p, q === 'low', scene, bag, { radius: p.radius, bend: p.bend, cell: 14 }, far) }
     for (const [k, bag] of plantBags(q === 'high' ? 1 : q === 'medium' ? 0.75 : 0.42)) { const p = plants[k as PlantId]
       sow(k, p, q === 'low', scene, bag, { radius: p.radius, bend: p.bend, cell: 14, soft: !/^(rock|stone|log|stump|lily)/.test(k), shadow: q === 'low' ? undefined : p.shadow }, far)
-      if (k.startsWith('rock') || k === 'stone') for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3]; if (s > 0.45 && pathDist(bag.a[i], bag.a[i + 2]) > 2.3 + s) ctx.spaces.world.colliders.add({ kind: 'circle', x: bag.a[i], z: bag.a[i + 2], r: s * 0.85, y1: bag.a[i + 1] + s * 0.75 }) }
-      if (k.startsWith('log')) for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3], yaw = bag.a[i + 4], hx = (k === 'log1' ? 3.4 : 2.7) * s; if (pathDist(bag.a[i], bag.a[i + 2]) > 2.4 + hx) ctx.spaces.world.colliders.add({ kind: 'box', x: bag.a[i], z: bag.a[i + 2], hx, hz: 0.45 * s, yaw, y1: bag.a[i + 1] + 0.8 * s }) } }
+      const top = /^(rock|stone|log)/.test(k) ? topOf(p.lods[0].geo) : null, topAt = (i: number) => top!.at(bag.a[i], bag.a[i + 1], bag.a[i + 2], bag.a[i + 3], bag.a[i + 4], bag.a[i + 6], bag.a[i + 7])
+      if (k.startsWith('rock') || k === 'stone') for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3]; if (s > 0.45 && pathDist(bag.a[i], bag.a[i + 2]) > 2.3 + s) ctx.spaces.world.colliders.add({ kind: 'circle', x: bag.a[i], z: bag.a[i + 2], r: s * 0.85, y1: bag.a[i + 1] + s * 0.75, top: topAt(i) }) }
+      if (k.startsWith('log')) for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3], yaw = bag.a[i + 4], hx = (k === 'log1' ? 3.4 : 2.7) * s; if (pathDist(bag.a[i], bag.a[i + 2]) > 2.4 + hx) ctx.spaces.world.colliders.add({ kind: 'box', x: bag.a[i], z: bag.a[i + 2], hx, hz: 0.45 * s, yaw, y1: bag.a[i + 1] + 0.8 * s, top: topAt(i) }) } }
   },
 }, {
   name: 'flora:grass', setup(ctx) { refresh = createGrass(ctx, ctx.spaces.world.scene); for (const c of ctx.spaces.world.colliders) mine.add(c) },
