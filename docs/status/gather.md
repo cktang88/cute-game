@@ -6,6 +6,7 @@
 - **Gem seams** (`seams.ts`): three or four blows, optional timing bonus, cracks from each blow, burst, return after a few days. Sites are spread so that no gem is scarce (3 to 19 of each).
 - **Garden** (`garden.ts`, `plants.ts`, `props.ts`): beds, seed wheel, brush tilling, planting, watering and harvest, growth that never wilts, neighbours, perfect crops, cross-breeding, orchard, beds to buy.
 - **Outdoor display:** plinths, shelf, pots. Everything saves.
+- **River stones:** 18 lie in eight clusters on the bank between home and the bridge (`BANK` in `wild.ts`), back after two days. `node tools/stonetest.mjs high` walks home to village and back once a day, picks only stones whose pixels show on screen, within 16 m of the path: 12, 3 and 10 stones on days 1 to 3. It takes about 20 minutes headless.
 - Checks: `node tools/gathertest.mjs` plays the loop (23 checks, including blank icons); `node tools/icons.mjs` draws the icon sheet.
 
 ## Judge scores: the bar (8 in every category, one frame kept) was NOT met

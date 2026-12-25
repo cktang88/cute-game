@@ -55,6 +55,8 @@ const RULES: Rule[] = [
   { id: 'chestnut', n: 7, per: [1, 1], rad: 0, w: (x, z, f) => 0.1 + f * 0.4 + N.springs(x, z) + N.stones(x, z) * 0.6, s: 1, days: 1, kind: 'tree' },
   { id: 'acorn', n: 7, per: [1, 1], rad: 0, w: (x, z, f) => 0.12 + f * 0.6 + N.mother(x, z) * 0.6, s: 1, days: 1, kind: 'tree' },
 ]
+/** River stones in twos to fours on the bank between home and the bridge, where the path looks over it: x, z, how many. The water's edge itself is under the bank, out of sight. */
+const BANK: [number, number, number][] = [[34, 74, 3], [36.2, 82, 2], [34, 90.2, 3], [32.4, 98, 2], [30, 102, 2], [51, 97, 2], [47.4, 104, 2], [44.6, 109, 2]]
 const VERB: Record<string, string> = { feather: 'Pick up', driftwood: 'Pick up', riverstone: 'Pick up', acorn: 'Pick up', pinecone: 'Pick up', carrot: 'Pull' }
 const CELL = 16, key = (x: number, z: number) => Math.floor((x + HALF) / CELL) * 64 + Math.floor((z + HALF) / CELL)
 export const GARDEN = { x0: -39.5, x1: -16, z0: 55.5, z1: 77 }
@@ -95,6 +97,15 @@ function place() {
         else { const k = key(px, pz); (grid.get(k) ?? grid.set(k, []).get(k)!).push(s) }
       }
       if (got) c++
+    }
+  })
+  const rnd = rng(4711); BANK.forEach(([x, z, n], c) => {
+    const a0 = rnd() * 6.283; clearGround(x, z, 1.5)
+    for (let i = 0, got = 0; i < 24 && got < n; i++) {
+      const rr = i ? 0.75 + 0.03 * i + rnd() * 0.3 : 0, a = a0 + i * 2.4, px = x + Math.cos(a) * rr * 0.8, pz = z + Math.sin(a) * rr * 1.3, py = heightAt(px, pz)
+      if (py < 0.1 || waterAt(px, pz) > -Infinity || slopeAt(px, pz) > 0.42 || pathDist(px, pz) < 1.5 || cols.some(c => { const dx = px - c.x, dz = pz - c.z; if (c.kind === 'circle') return Math.hypot(dx, dz) < c.r + 0.4; const cs = Math.cos(c.yaw ?? 0), sn = Math.sin(c.yaw ?? 0); return Math.abs(dx * cs - dz * sn) < c.hx + 0.4 && Math.abs(dx * sn + dz * cs) < c.hz + 0.4 }) || taken.some(t => Math.hypot(t.x - px, t.z - pz) < 0.8)) continue
+      taken.push({ x: px, z: pz, r: 0.62 }); got++
+      const s: Spawn = { key: `bank${c}-${got}`, id: 'riverstone', kind: 'item', x: px, z: pz, y: py - 0.04, yaw: rnd() * 6.283, s: 0.5 + rnd() * 0.12, v: uid++, days: 2, night: false, luck: 1, rare: ctx.items.get('riverstone').rarity, back: 0, r: 0, sq: 0, wob: 9, amp: 0, dir: 0, grow: 1, on: true }, k = key(px, pz); spawns.push(s); (grid.get(k) ?? grid.set(k, []).get(k)!).push(s)
     }
   })
 }
