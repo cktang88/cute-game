@@ -1,3 +1,4 @@
+import { valley, WORKS, type Work } from '../core/valley.ts'
 import type { Ctx } from '../core/types.ts'
 import { baseId } from '../gather/models.ts'
 import { decode } from './jewelry/spec.ts'
@@ -30,6 +31,7 @@ export function seen(ctx: Ctx, v: Villager, at: string): Seen {
     tier: S.tier, made: S.made, sales: S.sold, stock: S.stock.filter(Boolean).length, met: id => !!S.people[id]?.met, at, you: sayable(journal.me),
     did: k => S.did.includes(k), solved: k => found.has(k), known: c.day - (p.metDay ?? 0), owns: id => { const q = S.people[id]; return !!q && [...q.bought, ...q.gifts].some(i => i.startsWith('jw_')) },
     lastSale: S.lastSale && c.day - S.lastSale.day <= 1 && S.lastSale.buyer && S.lastSale.buyer !== v.name && ctx.items.has(S.lastSale.id) ? { what: S.lastSale.id.startsWith('jw_') ? `*${ctx.items.get(S.lastSale.id).name}*` : `the ${ctx.items.get(S.lastSale.id).name.toLowerCase()}`, buyer: S.lastSale.buyer } : null,
+    mendedAgo: k => valley.has(k as Work) ? Math.floor(c.day) - Math.floor(valley.since(k as Work)) : -1, mended: (Object.keys(WORKS) as Work[]).filter(k => valley.has(k) && c.day - valley.since(k) <= 3).sort((a, b) => valley.since(b) - valley.since(a))[0] ?? '', bearing: S.bearing,
     found: S.lastPoi && c.day - S.lastPoi.day <= 2 ? S.lastPoi.id : '',
   }
 }

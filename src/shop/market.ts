@@ -25,11 +25,12 @@ export function saved(ctx: Ctx, v: Villager) {
   if (d > (p.putDay ?? d)) p.put = Math.min(start(v) + daily(v) * 9, p.put + daily(v) * (d - p.putDay!)); p.putDay = d; return p.put
 }
 export const spend = (ctx: Ctx, v: Villager, n: number) => { person(v.id).put = Math.max(0, saved(ctx, v) - n) }
-/** Pieces the whole village will buy outright in one day. After that they ask you to keep things. */
-const OUTRIGHT = 2
-export const outright = (ctx: Ctx) => (today(ctx).jewels ?? 0) < OUTRIGHT
+/** Pieces the whole village will buy outright in one day. After that they ask you to keep things. The first two days are easier: a new stall is news, and people find the money somewhere. */
+const early = (ctx: Ctx) => ctx.clock.day < 3
+export const outright = (ctx: Ctx) => (today(ctx).jewels ?? 0) < (early(ctx) ? 3 : 2)
 /** Days until they could pay for it: 0 today, null if it is out of reach. */
 export function days(ctx: Ctx, v: Villager, price: number) {
+  if (early(ctx) && outright(ctx) && price <= 240) return 0
   const n = Math.max(0, Math.ceil((price - saved(ctx, v)) / daily(v))); return n > 6 ? null : Math.max(n, outright(ctx) ? 0 : 1)
 }
 /** What Fennimore has for stones and jewelry. He may overspend once, and then he is out for a day or two. */

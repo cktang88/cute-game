@@ -53,7 +53,7 @@ const thumbs = new Map<string, string>(), queue: (() => void)[] = []
 /** The live bench, if open. The shop system calls tick each frame. */
 let tick: ((dt: number) => void) | null = null
 export const benchTick = (dt: number) => tick?.(dt)
-export const benchTest = { tap: () => {}, aim: () => 9, start: () => {}, phase: '' }
+export const benchTest = { tap: () => {}, aim: () => 9, start: () => {}, plain: () => {}, phase: '' }
 
 const CSS = `.sb{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);gap:var(--s4);height:min(620px,100%);min-height:520px}
 .sb-stage{position:relative;border-radius:var(--radius);overflow:hidden;background:#0f2225;min-height:300px}.sb-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:opacity .7s}.sb-stage.wait .sb-canvas{opacity:0}.sb-draw{position:absolute;left:50%;top:44%;width:min(46%,250px);translate:-50% -50%;color:#e9c98f;--ko:#0f2225;opacity:0;transition:opacity .5s;pointer-events:none}.sb-draw svg{width:100%;height:auto;display:block}.sb-stage.wait .sb-draw{opacity:.5}
@@ -87,6 +87,8 @@ function cutIcon(c: Cut) {
   else { d += ring(0.55, c === 'step' ? 8 : 16); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + (c === 'step' || c === 'cushion' ? 0 : TAU / 16); d += `M${at(a, 0.55)}L${at(a, 1)}` } }
   return `<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>`
 }
+/** A stone that is wanted for something other than jewelry: cut round, and never set. */
+export const loose = { wants: () => false as boolean, done: (_q: 0 | 1 | 2) => {} }
 /** Opens the jeweller's bench. Works anywhere; it brings its own light. */
 export function openBench(ctx: Ctx) {
   if (!styled) { style(CSS); styled = true }
@@ -99,6 +101,7 @@ export function openBench(ctx: Ctx) {
   const root = h('div', 'sb'), box = h('div', 'sb-stage'), side = h('div', 'sb-side scroll'), cap = h('div', 'sb-cap'), word = h('div', 'sb-word'), pips = h('div', 'sb-pips'), draft = h('div', 'sb-draw'); draft.innerHTML = uiIcon('jewelry'); box.append(draft, st.r.domElement, pips, word, cap); root.append(box, side)
   const SPRIG = 'lavender-white', sprigs = () => inv.count(SPRIG); let asked = false
   const shown = () => ({ ...pick, sprig: pick.form === 'circlet' && !!pick.sprig && sprigs() > 0 || undefined, finish: pick.metal === 'grass' ? 'bright' as Finish : pick.finish, stones: pick.stones.length ? pick.stones : ['quartz' as Gem], cuts: pick.stones.length ? pick.cuts : ['round' as Cut], quality: 1 as const }), caption = (t: string, d: string) => { cap.replaceChildren(h('div', 'h1', t), h('div', '', d)) }
+  let plain = false
   let phase: 'choose' | 'cut' | 'done' = 'choose', cutTick: ((dt: number) => void) | null = null, onTap = () => {}, turn = 0
   const sect = (t: string, note: string, body: Node) => { const s = h('section'), l = h('div', 'h2', t); l.append(h('span', '', note)); s.append(l, body); return s }
   const chips = <T extends string>(all: readonly T[], cur: T, label: (k: T) => string, ok: (k: T) => string | true, set: (k: T) => void) => { const o = h('div', 'sb-opts'); for (const k of all) { const b = h('button', 'chip' + (k === cur ? ' on' : ''), label(k)), r = ok(k); if (r !== true) { b.disabled = true; b.title = r } b.onclick = () => { set(k); ctx.audio.play('ui-click'); choose() }; o.append(b) } return o }
@@ -135,7 +138,8 @@ export function openBench(ctx: Ctx) {
       setting: [sect('Setting', SETTING_INFO[pick.setting].note, cards(SETTINGS, pick.setting, k => SETTING_INFO[k].label, () => true, setting => ({ setting }), k => { pick.setting = k })),
         sect('Detail', DETAIL_INFO[pick.detail].note, cards(DETAILS, pick.detail, k => DETAIL_INFO[k].label, k => S.details.includes(k), detail => ({ detail }), k => { pick.detail = k }))],
     }
-    side.replaceChildren(tabs, ...pages[tab], foot)
+    const work = loose.wants() && inv.count('aquamarine') ? [(() => { const d = h('div', 'card marigold'), b = h('button', 'btn main', 'Cut the aquamarine'); b.onclick = () => { pick.stones = ['aquamarine']; pick.cuts = ['round']; slot = 0; plain = true; cut() }; benchTest.plain = () => b.click(); d.append(h('div', 'h2', 'A stone for the wheel'), h('p', '', 'Round, and left plain. Nobody will ever see it.'), b); return d })()] : []
+    side.replaceChildren(tabs, ...work, ...pages[tab], foot)
   }
   function cut() {
     phase = 'cut'; benchTest.phase = phase; ctx.audio.play('ui-open'); st.clear(); st.lean = 0.5; const g = pick.stones[0], shape = pick.cuts[0], final = facetsOf(shape) ?? roseFacets(), rough = roughFacets(7 + S.made * 13), done = Array<number>(8).fill(-1)
@@ -167,6 +171,10 @@ export function openBench(ctx: Ctx) {
   }
   function finish(q: 0 | 1 | 2) {
     if (phase !== 'cut') return; phase = 'done'; benchTest.phase = phase; cutTick = null; onTap = () => {}; st.lean = 0
+    if (plain) {
+      plain = false; inv.remove('aquamarine'); pick.stones = []; pick.cuts = []; st.clear(); st.sparks(60); ctx.audio.play('gem', { pitch: 1.3 + q * 0.2 }); loose.done(q); pips.replaceChildren(); caption('A stone for the wheel', 'Aquamarine, cut round, and left plain.')
+      const f = h('div', 'col'), b = h('button', 'btn main', 'Put it in your pocket'), cd = h('div', 'card marigold'); b.onclick = () => ctx.ui.close('bench'); f.append(b); cd.append(h('div', 'h2', QUALITY[q]), h('p', '', ['It is round, near enough. It has only got to turn.', 'You roll it across the bench, and it comes back.', 'You roll it across the bench, and it does not make a sound.'][q])); side.replaceChildren(cd, h('div', 'grow'), f); return
+    }
     const p: Piece = { ...shown(), stones: [...pick.stones], cuts: [...pick.cuts], quality: q }, id = encode(p); for (const g of p.stones) inv.remove(g); inv.remove(METAL_INFO[p.metal].item); if (p.sprig) inv.remove(SPRIG); S.made++; { const d = encode({ ...p, quality: 1 }); S.book = [d, ...S.book.filter(x => x !== d)].slice(0, 8) }
     st.show(p); st.sparks(60); ctx.audio.play('craft'); ctx.audio.play('gem', { pitch: 1.3 + q * 0.2 }); inv.add(id, 1); ctx.events.emit('craft', { id }); pips.replaceChildren()
     caption(nameOf(p), descOf(p)); const line = [['Honest work. It looks like a person made it, which one did.', 'A little soft on one side. So are most things worth keeping.'], ['Fine work. The light goes in and comes out better for it.', 'Properly cut. You could charge for this with a straight face.'], ['Exquisite. You check behind you for whoever really did it.', 'Exquisite. Best not to look directly at it before lunch.']][q][S.made % 2]

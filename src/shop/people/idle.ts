@@ -1,4 +1,5 @@
 import type { Say, Seen } from './types.ts'
+import { REMARKS } from './works.ts'
 /** Short lines for when there is no news. `when`: weather, hour, metal worn, a place found in the last two days, 'jewel', 'sold' (to somebody else, since yesterday), 'empty' (stall), 'mine' (they own a piece of yours), '' any time.
  *  {worn} your piece, {sold} and {buyer} the last sale, {mine} the last piece of yours they took home. */
 export type Idle = [when: string, line: Say]
@@ -86,6 +87,7 @@ export const IDLE: Record<string, Idle[]> = {
     ['falls', 'Did you go near the edge, at the falls? You don\'t have to say. I\'d rather you\'d had somebody with you.'], ['grotto', 'What\'s holding the roof up, in the Grotto? Did you see? Is it just, is it *leaning* on itself?'], ['overlook', 'You went up the Overlook. Could you see the clock? Did it look, from there, sort of straight?'],
     ['', 'Barnaby asked me the time and I told him, and then he asked me if I was all right, and nobody, sorry, I\'ve got to go and wind something.'], ['', 'I dropped a screw. It\'s that big. It could be, just don\'t, could you lift that foot?'], ['', 'I\'ve got a spring under my thumb and I can\'t let go of it, so could you scratch my nose?'], ],
 }
+for (const [work, who, line] of REMARKS) IDLE[who].push(['fix-' + work, line])
 export function applies(k: string, w: Seen) {
   switch (k) {
     case '': return true
@@ -94,7 +96,7 @@ export function applies(k: string, w: Seen) {
     case 'morning': return w.morning; case 'evening': return w.evening; case 'night': return w.night; case 'golden': return w.golden
     case 'jewel': return !!w.worn; case 'gold': case 'silver': case 'grass': return w.worn?.metal === k
     case 'sold': return w.lastSale?.what[0] === '*'; case 'empty': return !w.stock && w.sales > 0; case 'mine': return w.mine.length > 0
-    default: return w.found === k
+    default: return k.startsWith('fix-') ? w.mended === k.slice(4) : w.found === k
   }
 }
 /** What was just true comes before what is always true. */

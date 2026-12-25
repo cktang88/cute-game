@@ -21,8 +21,8 @@ export const spot = (v: Villager, at: string): Spot => at === 'home' ? HOMES[v.i
 /** Afternoons at the chess table, on odd days, once somebody has beaten her. */
 const CHESS: Stop = { h: 13.8, at: 'chess', do: 'sit' }; export const club = { on: false }
 /** The Long Evening: everybody has a place on the green. */
-export const guests = { on: false }; const EVE: Record<string, Stop> = {}
-export const stopAt = (v: Villager, h: number) => { if (guests.on) return EVE[v.id] ??= { h: 18, at: 'eve-' + v.id, do: v.id === 'isolde' ? 'sit' : 'look' }; if (club.on && v.id === 'sable' && h >= 13.8 && h < 16) return CHESS; let s = v.day[v.day.length - 1]; for (const d of v.day) if (d.h <= h) s = d; return s }
+export const guests = { on: false }; /** Days that change once something is mended. */ export const days: Record<string, () => Stop[] | null> = {}; const EVE: Record<string, Stop> = {}
+export const stopAt = (v: Villager, h: number) => { if (guests.on) return EVE[v.id] ??= { h: 18, at: 'eve-' + v.id, do: v.id === 'isolde' ? 'sit' : 'look' }; if (club.on && v.id === 'sable' && h >= 13.8 && h < 16) return CHESS; const D = days[v.id]?.() ?? v.day; let s = D[D.length - 1]; for (const d of D) if (d.h <= h) s = d; return s }
 /** The same place, or the next free bit of it when somebody is already there. */
 function freeSpot(b: Body, p: Spot): Spot {
   for (const k of [0, 1, -1, 2, -2]) {

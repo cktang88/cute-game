@@ -19,9 +19,14 @@ import { letter } from './opening.ts'
 import { PEOPLE } from './people/index.ts'
 import type { Say } from './people/types.ts'
 import { eveningTest, eveningTick, setupEvening, morningAfter } from './evening.ts'
-import { did, now, person, S, warm } from './state.ts'
+import { did, h, now, person, rich, S, warm } from './state.ts'
 import { orders, reward, specials, speak, talking, wearIt } from './talk.ts'
 import { STALL } from './trade.ts'
+import { valley } from '../core/valley.ts'
+import { journal } from '../ui/journal.ts'
+import { uiIcon } from '../ui/icons.ts'
+import { style } from './jewelry/bench.ts'
+import { worksWish } from './works.ts'
 import { afterWish } from './after.ts'
 import { slip } from './wants.ts'
 
@@ -46,11 +51,11 @@ export function wish(c: Ctx): { text: string; quiet?: boolean } | null {
   if (s === 'paper') return r ? { text: 'I might see what is under the other notices.' } : q('Somebody bought it. I might just stand here for a bit.')
   if (s === 'key') return r ? { text: 'The jackdaw has had the key. Nest by the path to the bridge, about head height.' } : q('Nest by the path to the bridge, about head height. It will still be there in the morning.')
   if (s === 'tin') return !r ? q('A very small key. I don\'t own anything with a lock that small.') : T_().tin ? { text: `Something is knocking behind the plaster in the ${room(T_().tin as RoomId).name.toLowerCase()}. I would like to know what.` } : { text: 'I would like one more room. Something is knocking behind the plaster.' }
-  if (s === 'osric') return r ? { text: 'Something in silver with a moonstone, for the end of the pier. Osric is out there from about eight, once it is dark.' } : q('Most of the book is about clasps. I have got as far as the clasps.')
-  if (s === 'jade') return r ? { text: 'The green stone is inside the hill. I would like to *hear* it.' } : q(lit(c) ? 'The ninth lantern ought to be lit by now.' : 'Osric says to look at the pier tomorrow, after dark. The ninth one along.')
-  if (s === 'ring') return { text: 'A ring in jade, for nobody. I might ask Nettle about that.' }
-  if (s === 'white') return r ? { text: 'White lavender. It doesn\'t grow here. I have a garden.' } : q('That is two of them done. There is one page left, and the whole village has signed it.')
-  if (s === 'circlet') return c.inventory.all().some(i => forIsolde(i.id)) ? { text: 'Somebody ought to see the circlet before Isolde does.' } : c.inventory.count('lavender-white') ? { text: 'A circlet, with the white lavender woven round it. I can do that at the bench.' } : { text: 'I had some white lavender and now I haven\'t. There was more where that came from.' }
+  if (s === 'osric') return r ? { text: 'The first order, for Osric: something in silver with a moonstone, for the end of the pier. He is out there from about eight, once it is dark.' } : q('Most of the book is about clasps. I have got as far as the clasps.')
+  if (s === 'jade') return r ? { text: 'The second order, for Nettle: a ring in jade. The green stone is inside the hill, and I would like to *hear* it.' } : q(lit(c) ? 'The ninth lantern ought to be lit by now.' : 'Osric says to look at the pier tomorrow, after dark. The ninth one along.')
+  if (s === 'ring') return { text: 'The second order: I have the jade. A ring, for nobody. I might ask Nettle about that.' }
+  if (s === 'white') return r ? { text: 'The third order, for Isolde: a circlet with something white in it. White lavender doesn\'t grow here. I have a garden.' } : q('That is two orders done. There is one left, and the whole village has signed it.')
+  if (s === 'circlet') return c.inventory.all().some(i => forIsolde(i.id)) ? { text: 'The third order is made. Somebody ought to see the circlet before Isolde does.' } : c.inventory.count('lavender-white') ? { text: 'The third order: a circlet, with the white lavender woven round it. I can do that at the bench.' } : { text: 'I had some white lavender and now I haven\'t. There was more where that came from.' }
   if (s === 'evening') return r ? { text: c.clock.hour >= 18 || c.clock.hour < 1 ? 'The lanterns are lit. Go down to the green.' : 'Go down to the green when the lanterns are lit.' } : q(`${PEOPLE.find(v => v.id === T_().keeper)?.name ?? 'Isolde'} has the circlet. It is a secret, and I have been asked about it four times.`)
   if (!r) return q(d1 ? 'Everybody is still talking about it. I might just walk about and let them.' : 'My feet hurt. I might not do very much this morning.')
   return S.ansel ? { text: 'Put the kettle on.' } : { text: 'Dorrit has something for me. I could stand still for once.' }
@@ -99,14 +104,45 @@ function tinTick(c: Ctx, dt: number) {
 export function where() {
   let best = 'Glimmer Grotto', n = 0; for (const p of POIS) { const k = seamList.filter(s => s.gem === 'moonstone' && Math.hypot(s.x - p.x, s.z - p.z) < 45).length; if (k > n) { n = k; best = p.name } } return best
 }
+/** One order: whose it is, what it asks for, and what you have of it. */
+interface Entry { who: string; what: string; by: string; margin: string; needs: [string, () => boolean][]; done: boolean; wet?: boolean }
+function entries(c: Ctx): Entry[] {
+  const has = (k: Step) => T_().done.includes(k), inv = c.inventory, dry = has('osric') && (step() !== 'jade' || !!ready(c)), piece = (f: (p: Piece | null, id: string) => boolean) => inv.all().some(i => f(decode(i.id), i.id))
+  return [
+    { who: 'osric', what: 'Silver, with a moonstone, and something to hang it by. Will not say what it is for.', by: 'Paid, in candles.', margin: `A line runs from the word moonstone to the margin: *${where()}, outside, in the rocks. Bring something to eat.*`, done: has('osric'), needs: [['A moonstone', () => inv.count('moonstone') > 0 || piece(p => fits(p))], ['Silver', () => inv.count('silver') > 0 || piece(p => fits(p))], ['Made at the bench: a pendant, earrings, a hairpin or a lock', () => piece(p => fits(p))]] },
+    { who: 'nettle', what: 'A ring, in jade. For nobody, she says. She said it three times.', by: 'Paid, in buttons.', margin: '*The green stone is in the hill, behind the big crystal. It will not come out for being hit. I sang it the notes, small voice last, and it more or less handed me one.*', done: has('ring'), wet: !dry, needs: [['Jade', () => inv.count('jade') > 0 || piece((_, id) => isRing(id))], ['Made at the bench: a ring, any metal', () => piece((_, id) => isRing(id))]] },
+    { who: 'isolde', what: 'A circlet, with something white in it, for the Long Evening. *She is not to be told.*', by: 'Everybody has paid something.', margin: '*Lavender comes up white sometimes, if it is next to daisies. Not every time. I have tried asking.*', done: has('circlet'), wet: !dry, needs: [['White lavender', () => inv.count('lavender-white') > 0 || piece((_, id) => forIsolde(id))], ['Made at the bench: a circlet, with the lavender woven round it', () => piece((_, id) => forIsolde(id))]] },
+  ]
+}
+/** The same book for the journal's page, which ui draws. The two wet pages stay shut until they are dry, so nothing in them is given away. */
+function ledger(c: Ctx): registry.OrderBook | null {
+  if (!T_().done.includes('tin') && !c.inventory.count('keepsake_book')) return null
+  const inv = c.inventory, list = entries(c), P: { need: [string, string][]; ok: (id: string) => boolean; note: string }[] = [
+    { need: [['moonstone', 'Moonstone'], ['silver', 'Silver']], ok: id => fits(decode(id)), note: 'This would do. He is on the pier from about eight.' },
+    { need: [['jade', 'Jade']], ok: isRing, note: 'This is the size he drew. I might ask Nettle whose it is.' },
+    { need: [['lavender-white', 'White lavender']], ok: forIsolde, note: T_().done.includes('circlet') ? 'It is made, and somebody is minding it.' : 'This is it. Somebody ought to see it before she does.' }]
+  return { stuck: list.some(e => e.wet && !e.done), orders: list.flatMap((e, i) => {
+    if (e.wet && !e.done) return []; const p = P[i], made = inv.all().find(q => p.ok(q.id))?.id, gave = e.done ? PEOPLE.flatMap(q => person(q.id).gifts).find(p.ok) : undefined, sung = i === 1 && inv.count('jade') > 0
+    return [{ who: PEOPLE.find(q => q.id === e.who)!.name, what: e.what, paid: e.by, margin: sung ? undefined : e.margin, needs: p.need.map(([item, name]) => ({ item, name, have: inv.count(item) })), made: made && !e.done ? { item: made, note: p.note } : undefined, done: e.done, gave }] }),
+    past: ['Bettony. Thimble, larger than the last one. *Done.*', 'Wick. The same clasp, but safer. *Done.* Again. *Done.* Again. *Done.*', 'Fennimore. Gold ring, to look inherited. *Done. Not paid. He knows.*', 'Sable. Nothing. She came in to say what time it was.'],
+    sig: 'Inside the back cover: *The wheel. One bearing, aquamarine, round. Out on Thursday, for the squeak. Back in on Friday. Tell somebody.*' }
+}
+let styled = false
+const CSS = `.shop-book { display: grid; gap: 14px; max-width: 620px } .shop-book .order { position: relative; display: grid; gap: 6px; padding: 14px 18px 14px 64px; background: var(--paper); border-radius: 10px }
+.shop-book .order > img { position: absolute; left: 12px; top: 14px; width: 42px; height: 42px; object-fit: cover; border-radius: 50% } .shop-book .order .n { position: absolute; left: 22px; top: 12px; font: 400 30px/1 var(--font) } .shop-book .order p { margin: 0 } .shop-book ul { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 4px }
+.shop-book li { display: flex; gap: 9px; align-items: center } .shop-book li i { flex: none; width: 17px; height: 17px; border: 2px solid currentColor; border-radius: 4px; opacity: .45; display: grid; place-items: center } .shop-book li.on i { opacity: 1 } .shop-book li i svg { width: 13px; height: 13px } .shop-book .order.done p, .shop-book .order.wet p { opacity: .7 } .shop-book .stamp { position: absolute; right: 16px; top: 13px; font-weight: 800; color: var(--raspberry, #b2255c); rotate: -4deg } .shop-book .margin { font-size: .93em; opacity: .85 }`
+/** The book, open at the three that were never made. Can be read at any time once the tin is open. */
 export function openBook(c: Ctx, then = () => {}) {
-  const has = (k: Step) => T_().done.includes(k), made = has('osric'), dry = made && (step() !== 'jade' || !!ready(c))
-  letter(c, 'orders', 'The order book', ['Most of it is ticked, and beside about half of them the price has been crossed out and a smaller one put in.',
-    ['Bettony. Thimble, larger than the last one. *Done.*', 'Wick. The same clasp, but safer. *Done.* Again. *Done.* Again. *Done.*', 'Fennimore. Gold ring, to look inherited. *Done. Not paid. He knows.*', 'Sable. Nothing. She came in to say what time it was.', `Osric. Silver, with a moonstone, and something to hang it by. Will not say what it is for. Paid, in candles. ${made ? '*Done.*' : ''}`],
-    ...(dry ? [] : ['The last one has no tick. A line runs from the word moonstone to the margin, where he has written *' + where() + '*, and under that, *outside, in the rocks. Bring something to eat.*', 'After that two pages have got wet and stuck together. They might come apart if they were left to dry.']),
-    ...(dry ? ['The two wet pages have come apart. They have dried rather wavy.', [`Nettle. A ring, in jade. For nobody, she says. She said it three times. Paid, in buttons. ${has('ring') ? '*Done.*' : ''}`, `Isolde. A circlet, with something white in it, for the Long Evening. *She is not to be told.* Everybody has paid something. ${has('evening') ? '*Done.*' : ''}`],
-      has('jade') ? 'There is a drawing of the circlet folded into the back.' : 'Beside the ring: *The green stone is in the hill, behind the big crystal. It will not come out for being hit. I sang it the notes, small voice last, and it more or less handed me one.*',
-      'Beside the circlet: *Lavender comes up white sometimes, if it is next to daisies. Not every time. I have tried asking.*'] : [])], 'I will catch up in the spring.', 'Close it', then)
+  if (!styled) { style(CSS); styled = true } const list = entries(c), left = list.filter(e => !e.done).length, root = h('div', 'shop-book'), wheel = valley.has('wheel')
+  root.append(rich(`A hundred and four orders. A hundred and one are ticked, and beside about half of those the price has been crossed out and a smaller one put in. ${left ? 'The last three are not.' : 'So are the last three, now.'}`))
+  list.forEach((e, i) => {
+    const o = h('div', 'order' + (e.done ? ' done' : e.wet ? ' wet' : '')), n = h('span', 'n', String(i + 1)); o.append(n)
+    if (e.wet && !e.done) o.append(h('div', 'h2', i === 1 ? 'The second order' : 'The third order'), rich(i === 1 ? 'The page has got wet, and is stuck to the next. You can make out *paid, in buttons.*' : 'Stuck to the one before. They will come apart when they have dried.'))
+    else { o.append(h('div', 'h2', PEOPLE.find(p => p.id === e.who)!.name), rich(`${e.what} ${e.by}`)); if (e.done) o.append(h('span', 'stamp', 'Done')); else { const ul = h('ul'); for (const [t, f] of e.needs) { const on = f(), li = h('li', on ? 'on' : ''), box = h('i'); if (on) box.innerHTML = uiIcon('check'); li.append(box, h('span', '', t)); li.setAttribute('aria-label', `${t}: ${on ? 'yes' : 'not yet'}`); ul.append(li) } o.append(ul, rich(e.margin, 'margin')) } }
+    root.append(o)
+  })
+  root.append(rich('Inside the back cover, not an order: *The wheel. One bearing, aquamarine, round. Out on Thursday, for the squeak. Back in on Friday. Tell somebody.*' + (wheel ? ' You have ticked it for him.' : '')))
+  c.ui.open({ id: 'orders', title: 'Ansel\'s order book', element: root, width: 'narrow', side: 'center', onClose: then }); c.audio.play('ui-open')
 }
 
 // ---------------------------------------------------------------- something for the end of the pier
@@ -225,12 +261,13 @@ export function anselTick(c: Ctx, dt: number) {
   const on = lit(c); if (on) tell('lit'); if (on !== lamp) { lamp = on; ninthLantern(on) }
 }
 export function setupAnsel(c: Ctx) {
-  registry.registerWish(() => wish(c) ?? afterWish())
+  registry.registerWish(() => { const w = wish(c), v = w && !w.quiet ? null : worksWish(); return v ?? w ?? afterWish() })
   setupEvening(c, () => { if (T_().eve === undefined) T_().eve = day(c); did('evening'); done(c, 'evening') }, eveningLights)
   onPhrase(p => sung(c, new THREE.Vector3(p.x, p.y, p.z)))
   use.onKettle(() => whistle(c))
   c.events.on('house:expand', d => { if (step() === 'tin' && room(d.room as RoomId).cost > 0) T_().tin = d.room })
-  registry.registerItemAction({ id: 'read-orders', label: 'Read', icon: 'journal', main: true, when: d => d.id === 'keepsake_book', run: () => { c.ui.close(); setTimeout(() => openBook(c), 60) } })
+  registry.registerOrders(() => ledger(c))
+  registry.registerItemAction({ id: 'read-orders', label: 'Read', icon: 'journal', main: true, when: d => d.id === 'keepsake_book', run: () => { c.ui.close(); setTimeout(() => ledger(c) ? journal.open('orders') : openBook(c), 60) } })
   specials.push((ctx, b) => b.v.id === 'dorrit' && post(ctx) ? deliver(ctx, b) : null)
   specials.push((ctx, b) => b.v.id === 'bettony' && step() === 'paper' && (told('paper') || now(ctx) - T_().since > 1 / 24) && !told('bettony') && person('bettony').met ? async () => {
     tell('bettony'); tell('paper'); hush('bettony'); await speak(ctx, b, ['There\'s a bit of paper on that board with your house on it, pet. Under the others.', 'It\'s been there since the spring. Did anybody take it down? They did not. Did anybody read it? I couldn\'t say, pet.', 'It\'s his writing.'])
@@ -242,4 +279,4 @@ export function setupAnsel(c: Ctx) {
   orders.push((ctx, b) => b.v.id !== 'isolde' && ready(ctx) === 'circlet' ? { label: 'What do you think? It\'s for Isolde.', fits: forIsolde, take: id => minded(ctx, b, id) } : null)
   orders.push((ctx, b) => b.v.id === 'osric' && ready(ctx) === 'osric' ? { label: 'This was on order, I think.', fits: id => fits(decode(id)), take: id => hand(ctx, b, id) } : null)
 }
-export const anselTest = { where, sung, evening: eveningTest, step, ready, wish, done, lift, whistle, welcome, lit, under, post, corner, state: () => ({ guest: !!guest, knock: !!knock, tin: tin && tin.g.position.toArray() }) }
+export const anselTest = { openBook, ledger, where, sung, evening: eveningTest, step, ready, wish, done, lift, whistle, welcome, lit, under, post, corner, state: () => ({ guest: !!guest, knock: !!knock, tin: tin && tin.g.position.toArray() }) }
