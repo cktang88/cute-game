@@ -24,6 +24,8 @@ vec4 det(vec2 uv, float l, vec2 dx, vec2 dy){
   vec2 oa = sin(vec2(3., 7.) * (i + 0.)) * 9.7, ob = sin(vec2(3., 7.) * (i + 1.)) * 9.7;
   return mix(textureGrad(uDetail, vec3(uv + oa, l), dx, dy), textureGrad(uDetail, vec3(uv + ob, l), dx, dy), f);
 }
+float seg(vec2 p, vec2 a, vec2 b){ p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.)); }
+bool upperBed(vec2 p){ return p.x > 118. && dot(p - vec2(133.2, -125.4), vec2(-.33, .944)) < 0. && min(min(seg(p, vec2(262, -120), vec2(222, -140)), seg(p, vec2(222, -140), vec2(184, -128))), min(seg(p, vec2(184, -128), vec2(156, -134)), seg(p, vec2(156, -134), vec2(132, -122)))) < 11.; }
 vec3 tNrm; float tRough, tAO, tCaus;
 void tLayer(inout vec3 c, inout vec2 n, inout float h, vec3 col, vec4 d, float w, float str){ // height-aware blend keeps edges crisp and natural
   float a = smoothstep(.32, .68, w + (d.z - h) * .55 * (1. - abs(w * 2. - 1.)) ); c = mix(c, col, a); n = mix(n, (d.xy * 2. - 1.) * str, a); h = mix(h, d.z, a); }
@@ -42,7 +44,7 @@ vec3 terrainAlbedo(){
   #ifdef BACKDROP
   vec4 g = vec4(mix(vec3(.055, .17, .07), vec3(.16, .27, .085), m1), 1.); float path = 9., forest = smoothstep(.42, .6, tF(p * .012 + 3.)) , wet = 9.;
   #else
-  vec4 g = groundAt(p); float path = nt.z * 12., forest = nt.w, wet = vW.y - (vW.y > 25. && p.x > 100. ? 30. : 0.);
+  vec4 g = groundAt(p); float path = nt.z * 12., forest = nt.w, wet = vW.y - (vW.y > 25. && vW.y < 34. && upperBed(p) ? 30. : 0.);
   #endif
   // ---- turf
   vec4 t = det(p * .62, 0., dx * .62, dy * .62), tb = det(p * .083, 0., dx * .083, dy * .083);
@@ -61,7 +63,7 @@ vec3 terrainAlbedo(){
   #endif
   vec3 Nw = N; float rockW = 0.;
   // ---- rock: triplanar, bedded, mossy where it faces up
-  rockW = smoothstep(.20, .36, slope + (m2 - .5) * .13 + (clump - .5) * .10);
+  rockW = smoothstep(.17, .31, slope + (m2 - .5) * .13 + (clump - .5) * .10);
   float up = 0.;
   #ifndef BACKDROP
   rockW = max(rockW * smoothstep(-1., .8, wet), smoothstep(46., 64., vW.y + m1 * 14.) * .85);
@@ -90,7 +92,7 @@ vec3 terrainAlbedo(){
   #ifndef BACKDROP
   float sh = 1. - smoothstep(.45, 1.15, wet + (m2 - .5) * .9); sh *= 1. - smoothstep(.30, .5, slope) * step(0., wet);
   #ifdef PROP
-  float wl = 1. - smoothstep(.25, .8, wet + (m3 - .5) * .3); col *= mix(1., .5, wl); tRough = mix(tRough, .3, wl); sh = 0.;
+  float wl = (1. - smoothstep(.25, .8, wet + (m3 - .5) * .3)) * smoothstep(-1.6, -1., wet); col *= mix(1., .5, wl); tRough = mix(tRough, .3, wl); sh = 0.;
   #endif
   if (sh > .01){ vec4 d = det(p * .36, 3., dx * .36, dy * .36); vec3 sand = mix(vec3(.44, .36, .24), vec3(.60, .51, .36), d.z + m2 * .3), peb = mix(vec3(.17, .18, .20), vec3(.55, .50, .45), d.w); float pw = smoothstep(.36, .52, d.z) ; vec3 s = mix(sand * (.7 + .5 * d.w), peb, pw);
     s = mix(s, mix(vec3(.10, .17, .08), s, .45), smoothstep(-.6, -3., wet) * smoothstep(.35, .65, m2));

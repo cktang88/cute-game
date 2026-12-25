@@ -104,7 +104,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
       if (!low && world && day.keyI > 0.1) { v3.setFromMatrixPosition(cam.matrixWorld).addScaledVector(day.moonKey ? day.moonDir : day.sunTrue, 1000).project(cam); look.set(0, 0, -1).transformDirection(cam.matrixWorld); const f = look.dot(day.moonKey ? day.moonDir : day.sunTrue)
         if (f > 0.15) { sun.set(v3.x * 0.5 + 0.5, v3.y * 0.5 + 0.5); const off = Math.max(Math.abs(v3.x), Math.abs(v3.y)); rk = (1 - THREE.MathUtils.smoothstep(off, 1, 2.2)) * (day.moonKey ? 0.10 : 0.16 + 0.24 * ctx.clock.golden)
           if (rk > 0.004) { draw(r, mRm, rA); mRb.uniforms.uT.value = rA.texture; mRb.uniforms.uLen.value = 0.9; draw(r, mRb, rB); mRb.uniforms.uT.value = rB.texture; mRb.uniforms.uLen.value = 0.22; draw(r, mRb, rA); uv.uRays.value = rA.texture } } }
-      uv.uRayK.value = rk; uv.uRayC.value.copy(day.glow).lerp(day.key, 0.5); uv.uWorld.value = world ? 1 : 0; uv.uExp.value = world ? day.exposure : 1; uv.uSat.value = world ? day.sat : 1.03; uv.uNight.value = world ? ctx.clock.night : 0; uv.uGold.value = world ? ctx.clock.golden : 0; uv.uBloomK.value = world ? 0.10 + 0.05 * ctx.clock.golden + 0.04 * ctx.clock.night : 0.08
+      uv.uRayK.value = rk; uv.uRayC.value.copy(day.glow).lerp(day.key, 0.5); uv.uWorld.value = world ? 1 : 0; uv.uExp.value = world ? day.exposure : 1; uv.uSat.value = world ? day.sat : 1.03; uv.uNight.value = world ? ctx.clock.night : 0; uv.uGold.value = world ? ctx.clock.golden : 0; uv.uBloomK.value = world ? 0.10 + 0.05 * ctx.clock.golden - 0.035 * ctx.clock.night : 0.08
       draw(r, mFi, ldr); if (smaa) smaa.render(r, null as any, ldr as any, 0, false); else draw(r, mFx, null)
       r.setRenderTarget(null); r.toneMapping = tm
     },

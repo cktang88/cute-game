@@ -16,8 +16,8 @@ vec2 S(vec2 u){ // x height, y tone
   if (uL == 2){ // rock: chiselled planes at three sizes, cracked where they meet
     vec2 w = vec2(vfbm(u * 5., 5., 3), vfbm(u * 5. + 2.3, 5., 3)) - .5; float h = 0., tn = 0., cr = 1.; 
     for (int i = 0; i < 3; i++){ float f = i == 0 ? 4. : i == 1 ? 9. : 21., am = i == 0 ? .62 : i == 1 ? .30 : .13; vec2 q = u * f + w * (i == 0 ? .9 : .7), ip = floor(q), fp = fract(q); float a = 9., b = 9.; vec2 id, off;
-      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), c = mod(ip + g, f), o = h22(c + float(i) * 57.); vec2 r = g + o - fp; r.x *= .62; float d = length(r); if (d < a){ b = a; a = d; id = c; off = r; } else if (d < b) b = d; }
-      vec2 t = h22(id + 31.) - .5; h += am * (h21(id + 5.) * .7 + dot(off, t) * 1.25 + .15); tn += am * h21(id + 11.); cr *= mix(1., smoothstep(0., .07, b - a), i == 0 ? .75 : .4); }
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), c = mod(ip + g, f), o = h22(c + float(i) * 57.); vec2 r = g + o - fp; r.x *= i == 1 ? 1.5 : .58; float d = length(r); if (d < a){ b = a; a = d; id = c; off = r; } else if (d < b) b = d; }
+      vec2 t = h22(id + 31.) - .5; h += am * (h21(id + 5.) * .7 + dot(off, t) * 1.25 + .15); tn += am * h21(id + 11.); cr *= mix(1., smoothstep(0., .07, b - a), i == 0 ? .42 : .25); }
     float n = vfbm(u * 24., 24., 4); return vec2((h * .85 + n * .12) * (.62 + .38 * cr), tn * .65 + n * .35); }
   if (uL == 3){ // shore: raked sand, scattered shingle
     float t1, t2; vec2 w = vec2(vfbm(u * 4., 4., 3), vfbm(u * 4. + 1.7, 4., 3)); float r = sin((u.y * 14. + w.x * 2.2) * 6.2831853) * .5 + .5, gr = vn(u * 200., 200.);

@@ -52,8 +52,8 @@ float smn(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; ret
 // one cloud per cell: a broad heap of puffs, tallest near the middle, sliced flat underneath
 float heap(vec3 p){
   vec2 c = floor(p.xz / CELL); vec3 r = ch(c + 11.); float far = length((c + .5) * CELL - uDrift); if (r.x > uCover * smoothstep(2000., 4200., far)) return 900.;
-  float S = mix(800., 1750., r.y) * (.9 + .15 * smoothstep(4000., 14000., far)); vec3 q = p - vec3((c.x + .5) * CELL + (r.z - .5) * 700., B, (c.y + .5) * CELL + (r.x * 9.7 - floor(r.x * 9.7) - .5) * 700.); if (length(q.xz) > S * 1.75) return length(q.xz) - S * 1.5;
-  float d = 900.; for (int k = 0; k < 9; k++){ vec3 h = ch(c * 3. + float(k) * 7.7 + 40.); float a = h.x * 6.2831853, ro, y, rr; if (k == 0){ ro = .05; y = .30; rr = .56; } else if (k < 5){ a = (float(k) + h.x * .8) * 1.5707963; ro = .55 + .3 * h.y; y = .12 + .12 * h.z; rr = .30 + .16 * h.y; } else if (k < 7){ ro = .28 * h.y; y = .68 + .22 * h.z; rr = .30 + .10 * h.x; } else { ro = .3 * h.y; y = 1.02 + .3 * h.z; rr = .17 + .09 * h.y; }
+  float S = mix(1150., 1800., r.y) * (.9 + .15 * smoothstep(4000., 14000., far)); vec3 q = p - vec3((c.x + .5) * CELL + (r.z - .5) * 700., B, (c.y + .5) * CELL + (r.x * 9.7 - floor(r.x * 9.7) - .5) * 700.); if (length(q.xz) > S * 1.75) return length(q.xz) - S * 1.5;
+  float d = 900.; for (int k = 0; k < 9; k++){ vec3 h = ch(c * 3. + float(k) * 7.7 + 40.); float a = h.x * 6.2831853, ro, y, rr; if (k == 0){ ro = .05; y = .30; rr = .56; } else if (k < 5){ a = (float(k) + h.x * .8) * 1.5707963; ro = .55 + .3 * h.y; y = .12 + .12 * h.z; rr = .30 + .16 * h.y; } else if (k < 7){ ro = .36 * h.y; y = .60 + .18 * h.z; rr = .34 + .10 * h.x; } else { ro = .34 * h.y; y = .88 + .22 * h.z; rr = .22 + .09 * h.y; }
     vec3 o = vec3(cos(a) * ro * 1.15, y, sin(a) * ro * 1.15) * S; d = smn(d, length((q - o) * vec3(1., 1.08, 1.)) - rr * S, .10 * S); }
   return max(d, -q.y);
 }
