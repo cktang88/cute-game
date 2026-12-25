@@ -240,7 +240,7 @@ export class Place {
   /** main solid / thin double-sided / small props (culled sooner) / leaves / water / glass */
   b: Batch; d: Batch; s: Batch; w: Batch; g: Batch; l: Leaves
   movers: ((ctx: Ctx, dt: number, near: number) => void)[] = []
-  small: THREE.Object3D[] = []; big: THREE.Object3D[] = []; dist = 0
+  small: THREE.Object3D[] = []; big: THREE.Object3D[] = []; dist = 0; cast?: boolean
   constructor(public ctx: Ctx, public id: string, public ox: number, public oz: number, seed: number, public far = 330, public near = 95) {
     this.r = rng(seed); this.b = new Batch(seed + 1); this.d = new Batch(seed + 2); this.s = new Batch(seed + 3); this.w = new Batch(seed + 4); this.w.water = true; this.g = new Batch(seed + 5); this.l = new Leaves(this.r)
     this.group.position.set(ox, 0, oz); this.group.name = 'place:' + id; places.push(this)
