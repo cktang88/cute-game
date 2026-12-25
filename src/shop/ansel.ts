@@ -5,6 +5,8 @@ import { ninthLantern } from '../explore/places/water.ts'
 import { found } from '../explore/state.ts'
 import * as use from '../house/use.ts'
 import { stage } from '../house/raise.ts'
+import { seamList } from '../gather/seams.ts'
+import { POIS } from '../world/layout.ts'
 import { inRoom, owned, room, type RoomId } from '../house/plan.ts'
 import * as registry from '../ui/registry.ts'
 import { bubble, hush } from './bubble.ts'
@@ -84,11 +86,15 @@ function tinTick(c: Ctx, dt: number) {
   const p = corner(c, T_().tin as RoomId), y = c.spaces.house.groundAt(p.x, p.z, 0.5), g = buildTin(), r = room(T_().tin as RoomId); g.name = 'shop:tin'; g.position.set(p.x, y, p.z); g.rotation.y = Math.atan2((r.x0 + r.x1) / 2 - p.x, (r.z0 + r.z1) / 2 - p.z) + 0.3; c.spaces.house.scene.add(g)
   const it: Interactable = { space: 'house', position: new THREE.Vector3(p.x, y, p.z), radius: 1.5, priority: 2, prompt: () => 'Try the very small key', interact: () => { c.audio.play('place', { pitch: 1.7 }); openBook(c, () => { done(c, 'tin'); if (!c.inventory.count('keepsake_book')) c.inventory.add('keepsake_book', 1, it.position.clone()) }) } }; c.interactables.add(it); tin = { g, it }
 }
+/** Where moonstone really is: the named place with the most of it close by. The seams have moved before. */
+export function where() {
+  let best = 'Glimmer Grotto', n = 0; for (const p of POIS) { const k = seamList.filter(s => s.gem === 'moonstone' && Math.hypot(s.x - p.x, s.z - p.z) < 45).length; if (k > n) { n = k; best = p.name } } return best
+}
 export function openBook(c: Ctx, then = () => {}) {
   const made = T_().done.includes('osric')
   letter(c, 'orders', 'The order book', ['Most of it is ticked, and beside about half of them the price has been crossed out and a smaller one put in.',
     ['Bettony. Thimble, larger than the last one. *Done.*', 'Wick. The same clasp, but safer. *Done.* Again. *Done.* Again. *Done.*', 'Fennimore. Gold ring, to look inherited. *Done. Not paid. He knows.*', 'Sable. Nothing. She came in to say what time it was.', `Osric. Silver, with a moonstone, and something to hang it by. Will not say what it is for. Paid, in candles. ${made ? '*Done.*' : ''}`],
-    made ? 'The tick beside the last one is in your handwriting.' : 'The last one has no tick. A line is drawn from the word moonstone to the margin: up by the Kite Overlook, where the grass gives in.', 'After that two pages have got wet and stuck together. They might come apart if they were left to dry.'], 'I will catch up in the spring.', 'Close it', then)
+    made ? 'The tick beside the last one is in your handwriting.' : 'The last one has no tick. A line runs from the word moonstone to the margin, where he has written *' + where() + '*, and under that, *outside, in the rocks. Bring something to eat.*', 'After that two pages have got wet and stuck together. They might come apart if they were left to dry.'], 'I will catch up in the spring.', 'Close it', then)
 }
 
 // ---------------------------------------------------------------- something for the end of the pier
@@ -181,4 +187,4 @@ export function setupAnsel(c: Ctx) {
   specials.push((ctx, b) => { const id = b.v.id === 'osric' && ready(ctx) === 'osric' ? [...person('osric').gifts].reverse().find(g => fits(decode(g))) : undefined; return id ? () => hand(ctx, b, id, true) : null })
   orders.push((ctx, b) => b.v.id === 'osric' && ready(ctx) === 'osric' ? { label: 'This was on order, I think.', fits: id => fits(decode(id)), take: id => hand(ctx, b, id) } : null)
 }
-export const anselTest = { step, ready, wish, done, lift, whistle, welcome, lit, under, post, corner, state: () => ({ guest: !!guest, knock: !!knock, tin: tin && tin.g.position.toArray() }) }
+export const anselTest = { where, step, ready, wish, done, lift, whistle, welcome, lit, under, post, corner, state: () => ({ guest: !!guest, knock: !!knock, tin: tin && tin.g.position.toArray() }) }
