@@ -116,7 +116,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
     P.fine = false
   }
   if (l.hat) {
-    const kind = pick(WARDROBE.hat, l.hat), hc = d.hc, k = d.id === 'frog' ? 0.9 : d.id === 'deer' ? (who.lashes ? 0.9 : 0.72) : d.id === 'bunny' ? 1.08 : d.id === 'hedgehog' ? 1.3 : 1.18, top = b.field.exit(hc, [0, 1, 0])[1] + (d.id === 'hedgehog' ? 0.012 : d.id === 'frog' ? 0.03 : d.id === 'bunny' ? 0.016 : l.hat === 'flowers' ? (who.lashes ? 0.012 : -0.01) : -0.014), o = V(0, top, -0.022), pitch = -0.16
+    const kind = pick(WARDROBE.hat, l.hat), hc = d.hc, k = d.id === 'frog' ? 0.9 : d.id === 'deer' ? (who.lashes ? 0.9 : 0.72) : d.id === 'bunny' ? 1.08 : d.id === 'hedgehog' ? 1.3 : 1.18, top = b.field.exit(hc, [0, 1, 0])[1] + (d.id === 'hedgehog' ? 0.012 : d.id === 'frog' ? 0.03 : d.id === 'bunny' ? 0.016 : l.hat === 'flowers' ? (who.lashes ? 0.012 : -0.01) : -0.014), o = V(0, top, d.id === 'frog' ? -0.1 : -0.022), pitch = -0.16
     const put = (g: THREE.BufferGeometry, c: Parameters<Pieces['add']>[1], rough = 0.95, weave = 0, uvs = 60, rz = 0) => { g.scale(k, k, k); g.rotateZ(rz); g.rotateX(pitch); g.translate(o.x, o.y, o.z); P.add(g, c, B.head, rough, weave, uvs) }
     const sag = (r: number) => -r * r * 1.15
     if (kind === 'felt' || kind === 'straw') {
