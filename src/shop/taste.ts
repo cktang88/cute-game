@@ -9,7 +9,7 @@ export const base = (id: string) => id.startsWith('jw_') ? id : baseId(id)
 export function score(v: Villager, id: string): number {
   const p = decode(id), t = v.taste
   if (!p) return t.goods.includes(base(id)) ? 0.6 : 0
-  return p.stones.reduce((a, g) => a + (t.gems[g] ?? 0), 0) / p.stones.length + (t.metal[p.metal] ?? 0) + (t.form[p.form] ?? 0) + (t.detail[p.detail] ?? 0) + (p.quality - 0.5) * 0.14
+  return p.stones.reduce((a, g) => a + (t.gems[g] ?? 0), 0) / p.stones.length + (t.metal[p.metal] ?? 0) + (t.form[p.form] ?? 0) + (t.detail[p.detail] ?? 0) + (t.setting?.[p.setting ?? 'claw'] ?? 0) + (t.finish?.[p.finish ?? 'bright'] ?? 0) + (p.quality - 0.5) * 0.14
 }
 /** How many times the fair price they would pay for it. */
 export const willing = (v: Villager, id: string) => 0.98 + Math.max(-0.3, score(v, id)) * 0.42 + v.purse * 0.22 + person(v.id).f * 0.001

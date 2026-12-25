@@ -25,3 +25,29 @@ Sheets made with `node tools/refs.mjs`: Moonlighter 2, Potionomics, Winkeltje, T
 5. Facts are allowed to be sad and left alone.
 6. People talk about one another. Rumours cross the green and arrive changed.
 7. Lines notice something true now: the hour, the mist, what you have on, what they bought.
+
+## Modern Chinese jewelry
+The bench should not be a European jeweller's with a jade shelf. References (pictures stay in `.refs/`; we learn shapes and techniques, we do not copy pieces):
+
+| Who | What we looked at | What it taught us |
+|---|---|---|
+| [Dickson Yewn, Hong Kong](https://www.thejewelleryeditor.com/jewellery/article/dickson-yewn-at-annoushka/), [essay by GIA](https://www.gia.edu/gems-gemology/spring-2015-chinese-soul-contemporary-jewelry-design) | lattice-window ring, lotus earrings, orchid panel on seed pearls, "Lock of Good Wishes" | architecture as a setting (our moon gate), seed pearls in crowds, the longevity lock as something grown-up |
+| [Qeelin](https://www.luxuo.com/style/jewelry/miracle-garden-qeelin-unveils-fantastical-new-fine-jewellery-creations-in-shanghai.html), [brand history](https://en.wikipedia.org/wiki/Qeelin) | gourd line, bamboo necklace in green enamel, shown on moss | an auspicious shape drawn as one clean line; bamboo nodes as rhythm |
+| [Austy Lee](https://somethingaboutrocks.com/the-best-new-chinese-jewellery-designers-to-know/) | peridot in a ring of white enamel petals | the lotus seat: the stone sits in the flower, seen from the side |
+| [Feng J, Shanghai](https://katerinaperez.com/articles/Chinese-jeweller-feng-j-invents-floating-set-new-way-of-setting-gemstones) | "floating set", dahlia and dragonfly | metal reduced to hairs, stone as brush stroke (our unseen setting) |
+| [Wallis Hong, Aso Leon](https://somethingaboutrocks.com/the-best-new-chinese-jewellery-designers-to-know/), [Wallace Chan](https://www.wallace-chan.com/innovations/) | blue titanium butterfly, longan branch earrings | coloured metal is allowed to be the main event |
+| [Laopu Gold](https://daoinsights.com/opinions/who-is-laopu-gold-the-hermes-of-gold-goes-public-in-hong-kong/) (read, few pictures) | gu fa "ancient method" gold | matte, sandy, hammered gold as a modern luxury, not an antique |
+| [New Chinese style earrings](https://m.sohu.com/a/773079808_121124707/) | jade beads, seed pearls, plum blossom in wire, bead caps | what people wear on a Tuesday: small, round, pale green, thin gold |
+| [New Chinese style hairpins](https://news.qq.com/rain/a/20221124A032AR00) | single pins, kingfisher blue, trembling strings | one long line, all the event at one end, something that moves |
+
+Observations
+1. Jade is bound, capped or rimmed, hardly ever clawed. Peace rings are wrapped, beads get flower caps, gourds a belt.
+2. Polished shapes outnumber faceted ones. The glow is inside, the highlight is one soft window.
+3. Empty space is part of the piece: a stone low in a big ring reads as a moon gate.
+4. Clouds are drawn with two or three curls and a tail, never as fluff. Ruyi heads are three lobes and a pair of spirals.
+5. Blue enamel sits in cells with a gold line around each. Without the line it looks like plastic.
+6. Red silk belongs to green stones; teal and navy silk to pink and white ones.
+7. Asymmetry is small and deliberate: one fan leaf larger than the other, strings of two lengths.
+8. The words matter: safe journeys, a hundred days, as you wish. Our cards say it once, lightly.
+
+What came of it: jade; ten cuts (peace ring, gourd, bead, willow leaf among them); seven settings (lotus seat, ruyi clouds, moon gate, seed pearls, unseen, and two plain ones); old gold and kingfisher enamel; hairpin and longevity lock; bamboo, auspicious cloud, ginkgo, knot and tassel.

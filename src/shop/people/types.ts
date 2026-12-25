@@ -1,5 +1,5 @@
 import type { CritterLook, Ctx } from '../../core/types.ts'
-import type { Detail, Form, Gem, Metal, Piece } from '../jewelry/spec.ts'
+import type { Detail, Finish, Form, Gem, Metal, Piece, Setting } from '../jewelry/spec.ts'
 export type Weather = 'clear' | 'wind' | 'mist' | 'grey'
 /** What a villager can notice. */
 export interface Seen {
@@ -23,7 +23,7 @@ export interface Stop { /** from this hour */ h: number; at: string; do?: 'work'
 export interface Villager {
   id: string; name: string; role: string; note: string; look: CritterLook; voice?: number
   home: { x: number; z: number; yaw: number }; day: Stop[]; speed: number
-  taste: { gems: Partial<Record<Gem, number>>; metal: Partial<Record<Metal, number>>; form: Partial<Record<Form, number>>; detail: Partial<Record<Detail, number>>; /** other goods they fancy */ goods: string[] }
+  taste: { gems: Partial<Record<Gem, number>>; metal: Partial<Record<Metal, number>>; form: Partial<Record<Form, number>>; detail: Partial<Record<Detail, number>>; setting?: Partial<Record<Setting, number>>; finish?: Partial<Record<Finish, number>>; /** other goods they fancy */ goods: string[] }
   /** 0 tight .. 1 careless */ purse: number
   hello: Say[]; small: Say[]; talks: Talk[]; story: Step[]
   shop: { look: string[]; love: string[]; buy: string[]; dear: string[]; haggle: string[]; pass: string[]; thanks: string[] }

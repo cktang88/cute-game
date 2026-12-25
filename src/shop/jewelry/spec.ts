@@ -1,11 +1,19 @@
-/** A piece of jewelry is fully described by its item id: jw_<form>_<metal>_<gem.gem.gem>_<detail>_<quality>. */
-export const FORMS = ['ring', 'pendant', 'earrings', 'brooch', 'circlet', 'bracelet'] as const
+/** A piece of jewelry is fully described by its item id: jw_<form>_<metal>_<gem.gem.gem>_<detail>_<quality>[_<cut.cut.cut>_<setting>_<finish>].
+ *  The last three are the player's own design. Ids without them are older pieces: each stone takes its usual cut. */
+export const FORMS = ['ring', 'pendant', 'earrings', 'brooch', 'circlet', 'bracelet', 'hairpin', 'lock'] as const
 export const METALS = ['grass', 'silver', 'gold'] as const
-export const DETAILS = ['plain', 'leaf', 'wave', 'filigree'] as const
-export const GEMS = ['quartz', 'amber', 'amethyst', 'aquamarine', 'emerald', 'moonstone', 'sunopal'] as const
+export const DETAILS = ['plain', 'leaf', 'wave', 'filigree', 'bamboo', 'cloud', 'ginkgo', 'knot'] as const
+export const GEMS = ['quartz', 'amber', 'amethyst', 'aquamarine', 'emerald', 'moonstone', 'sunopal', 'jade'] as const
+export const CUTS = ['round', 'oval', 'cushion', 'step', 'pear', 'marquise', 'dome', 'bead', 'peace', 'gourd'] as const
+export const SETTINGS = ['claw', 'rim', 'pearls', 'lotus', 'ruyi', 'moongate', 'unseen'] as const
+export const FINISHES = ['bright', 'old', 'kingfisher'] as const
 export const QUALITY = ['Honest', 'Fine', 'Exquisite'] as const
 export type Form = typeof FORMS[number]; export type Metal = typeof METALS[number]; export type Detail = typeof DETAILS[number]; export type Gem = typeof GEMS[number]
-export interface Piece { form: Form; metal: Metal; stones: Gem[]; detail: Detail; quality: 0 | 1 | 2 }
+export type Cut = typeof CUTS[number]; export type Setting = typeof SETTINGS[number]; export type Finish = typeof FINISHES[number]
+export interface Piece { form: Form; metal: Metal; stones: Gem[]; detail: Detail; quality: 0 | 1 | 2; cuts?: Cut[]; setting?: Setting; finish?: Finish }
+/** How each stone is cut when nobody says otherwise. */
+export const USUAL: Record<Gem, Cut> = { quartz: 'round', amber: 'dome', amethyst: 'oval', aquamarine: 'step', emerald: 'step', moonstone: 'dome', sunopal: 'dome', jade: 'dome' }
+export const cutOf = (p: Piece, i: number): Cut => p.cuts?.[i] ?? USUAL[p.stones[i]]
 
 export const FORM_INFO: Record<Form, { label: string; note: string; base: number }> = {
   ring: { label: 'Ring', note: 'A small circle with ideas above its station.', base: 12 },
@@ -14,6 +22,8 @@ export const FORM_INFO: Record<Form, { label: string; note: string; base: number
   brooch: { label: 'Brooch', note: 'For coats, and for having the last word.', base: 20 },
   circlet: { label: 'Circlet', note: 'Not a crown. Nobody will believe you.', base: 34 },
   bracelet: { label: 'Bracelet', note: 'Taps on the table when you are losing at cards.', base: 18 },
+  hairpin: { label: 'Hairpin', note: 'One long pin, and something that trembles when you change your mind.', base: 24 },
+  lock: { label: 'Longevity lock', note: 'To lock a long life in. There is no key. That is the idea.', base: 30 },
 }
 /** `item` is what it costs from the bag. Grass is free; it only asks for the driftwood. */
 export const METAL_INFO: Record<Metal, { label: string; note: string; item: string; value: number; color: string }> = {
@@ -26,25 +36,49 @@ export const DETAIL_INFO: Record<Detail, { label: string; note: string; mul: num
   leaf: { label: 'Leaf', note: 'Two small leaves, mid-gossip.', mul: 1.1 },
   wave: { label: 'Wave', note: 'A line that could not sit still.', mul: 1.12 },
   filigree: { label: 'Filigree', note: 'Hours of your life, in wire.', mul: 1.25 },
+  bamboo: { label: 'Bamboo', note: 'Bends. Has never once broken in front of anybody.', mul: 1.12 },
+  cloud: { label: 'Auspicious cloud', note: 'Good news, on its way, in no hurry.', mul: 1.14 },
+  ginkgo: { label: 'Ginkgo', note: 'Older than flowers. Does not bring it up.', mul: 1.16 },
+  knot: { label: 'Knot and tassel', note: 'Silk cord, no beginning, no end, one tassel.', mul: 1.15 },
 }
 export const GEM_INFO: Record<Gem, { label: string; value: number; color: string; hue: Hue }> = {
   quartz: { label: 'rose quartz', value: 18, color: '#f0a9bd', hue: 'pink' }, amber: { label: 'amber', value: 24, color: '#e99a2c', hue: 'orange' },
   amethyst: { label: 'amethyst', value: 32, color: '#9a63d6', hue: 'purple' }, aquamarine: { label: 'aquamarine', value: 40, color: '#79d0dc', hue: 'blue' },
   emerald: { label: 'emerald', value: 64, color: '#2fa56e', hue: 'green' }, moonstone: { label: 'moonstone', value: 80, color: '#dfe8f7', hue: 'white' },
-  sunopal: { label: 'sun opal', value: 130, color: '#ffb27a', hue: 'orange' },
+  sunopal: { label: 'sun opal', value: 130, color: '#ffb27a', hue: 'orange' }, jade: { label: 'jade', value: 72, color: '#8fc3a0', hue: 'green' },
+}
+export const CUT_INFO: Record<Cut, { label: string; note: string; word: string }> = {
+  round: { label: 'Round', note: 'All the light, all at once.', word: 'round-cut' }, oval: { label: 'Oval', note: 'A round one that has relaxed.', word: 'oval' },
+  cushion: { label: 'Cushion', note: 'Square, but you could sleep on it.', word: 'cushion-cut' }, step: { label: 'Step', note: 'Long, clean and slightly judgemental.', word: 'step-cut' },
+  pear: { label: 'Pear', note: 'A drop that thought better of it.', word: 'pear-cut' }, marquise: { label: 'Willow leaf', note: 'Two points and a long story between them.', word: 'willow-leaf' },
+  dome: { label: 'Cabochon', note: 'Polished, not cut. It glows instead of arguing.', word: 'cabochon' }, bead: { label: 'Bead', note: 'Round from every side. Nothing to hide.', word: 'bead of' },
+  peace: { label: 'Peace ring', note: 'Ping an kou: a smooth ring for safe journeys. The hole is the important part.', word: 'peace ring of' }, gourd: { label: 'Gourd', note: 'Hulu: good fortune, and it cannot roll off the table.', word: 'gourd of' },
+}
+export const SETTING_INFO: Record<Setting, { label: string; note: string; add: number; phrase: string }> = {
+  claw: { label: 'Claws', note: 'Holds on, politely.', add: 0, phrase: 'held in claws' }, rim: { label: 'Rim', note: 'A collar of metal, turned up against the weather.', add: 4, phrase: 'in a plain rim' },
+  pearls: { label: 'Seed pearls', note: 'A small crowd, all looking inward.', add: 20, phrase: 'among seed pearls' }, lotus: { label: 'Lotus seat', note: 'The stone sits in an open flower, as the calm do.', add: 16, phrase: 'on a lotus seat' },
+  ruyi: { label: 'Ruyi clouds', note: 'Four cloud heads. Ruyi means as you wish.', add: 14, phrase: 'between ruyi clouds' }, moongate: { label: 'Moon gate', note: 'A round door in a garden wall, with somebody standing in it.', add: 12, phrase: 'in a moon gate' },
+  unseen: { label: 'Unseen', note: 'Four hairs of wire. People will ask what is holding it.', add: 10, phrase: 'held by almost nothing' },
+}
+export const FINISH_INFO: Record<Finish, { label: string; note: string; mul: number }> = {
+  bright: { label: 'Bright', note: 'Polished until it answers back.', mul: 1 }, old: { label: 'Old gold', note: 'Gu fa: a soft hammered skin, the way it was done before mirrors.', mul: 1.06 },
+  kingfisher: { label: 'Kingfisher enamel', note: 'Petals, leaves and clouds in glassy blue. No birds were asked.', mul: 1.14 },
 }
 export type Hue = 'pink' | 'orange' | 'purple' | 'blue' | 'green' | 'white' | 'red' | 'yellow' | 'brown'
 
-export const encode = (p: Piece) => `jw_${p.form}_${p.metal}_${p.stones.join('.')}_${p.detail}_${p.quality}`
+export const encode = (p: Piece) => `jw_${p.form}_${p.metal}_${p.stones.join('.')}_${p.detail}_${p.quality}` + (p.cuts || p.setting || p.finish ? `_${p.stones.map((_, i) => cutOf(p, i)).join('.')}_${p.setting ?? 'claw'}_${p.finish ?? 'bright'}` : '')
+const has = <T extends string>(l: readonly T[], x: string | undefined): x is T => l.includes(x as T)
 export function decode(id: string): Piece | null {
-  const [k, form, metal, st, detail, q] = id.split('_'), stones = (st ?? '').split('.')
-  if (k !== 'jw' || !FORMS.includes(form as Form) || !METALS.includes(metal as Metal) || !DETAILS.includes(detail as Detail) || !/^[012]$/.test(q ?? '')) return null
-  if (stones.length < 1 || stones.length > 3 || stones.some(s => !GEMS.includes(s as Gem))) return null
-  return { form: form as Form, metal: metal as Metal, stones: stones as Gem[], detail: detail as Detail, quality: +q as 0 | 1 | 2 }
+  const [k, form, metal, st, detail, q, ct, setting, finish] = id.split('_'), stones = (st ?? '').split('.')
+  if (k !== 'jw' || !has(FORMS, form) || !has(METALS, metal) || !has(DETAILS, detail) || !/^[012]$/.test(q ?? '')) return null
+  if (stones.length < 1 || stones.length > 3 || !stones.every(s => has(GEMS, s))) return null
+  const p: Piece = { form, metal, stones: stones as Gem[], detail, quality: +q as 0 | 1 | 2 }; if (ct === undefined) return p
+  const cuts = ct.split('.'); if (cuts.length !== stones.length || !cuts.every(c => has(CUTS, c)) || !has(SETTINGS, setting) || !has(FINISHES, finish)) return null
+  return { ...p, cuts: cuts as Cut[], setting, finish }
 }
 export const QUALITY_MUL = [1, 1.35, 1.85]
 export function valueOf(p: Piece) {
   const s = p.stones.reduce((a, g) => a + GEM_INFO[g].value, 0) * 1.35
-  return Math.round((FORM_INFO[p.form].base + METAL_INFO[p.metal].value + s) * DETAIL_INFO[p.detail].mul * QUALITY_MUL[p.quality])
+  return Math.round((FORM_INFO[p.form].base + METAL_INFO[p.metal].value + s + SETTING_INFO[p.setting ?? 'claw'].add) * DETAIL_INFO[p.detail].mul * FINISH_INFO[p.finish ?? 'bright'].mul * QUALITY_MUL[p.quality])
 }
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return (h ^ (h >>> 15)) >>> 0 }

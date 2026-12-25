@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { uiIcon } from '../../ui/icons.ts'
 import { S, h, wear } from '../state.ts'
-import { DETAILS, DETAIL_INFO, FORMS, FORM_INFO, GEMS, GEM_INFO, METALS, METAL_INFO, QUALITY, encode, valueOf, type Detail, type Form, type Gem, type Metal, type Piece } from './spec.ts'
-import { facetsOf, gemMaterial, roughFacets, roseFacets, setFacets, solid, type Facet } from './gems.ts'
+import { CUTS, CUT_INFO, DETAILS, DETAIL_INFO, FINISHES, FINISH_INFO, FORMS, FORM_INFO, GEMS, GEM_INFO, METALS, METAL_INFO, QUALITY, SETTINGS, SETTING_INFO, USUAL, encode, valueOf, type Cut, type Detail, type Finish, type Form, type Gem, type Metal, type Piece, type Setting } from './spec.ts'
+import { facetsOf, isRound, gemMaterial, rimOf, roughFacets, roseFacets, setFacets, solid, type Facet } from './gems.ts'
 import { buildPiece, jewelLightOverride } from './model.ts'
 import { descOf, nameOf } from './names.ts'
 
@@ -11,7 +11,7 @@ const TAU = Math.PI * 2, NOTES = [0, 2, 4, 7, 9, 12, 14, 16]
 /** One small theatre, kept between visits: velvet, a lamp, a slow turntable. */
 class Stage {
   r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' }); s = new THREE.Scene(); cam = new THREE.PerspectiveCamera(26, 1, 0.05, 30)
-  spin = new THREE.Group(); glints: THREE.Sprite[] = []; dust: THREE.Points; dv = new Float32Array(180); key: THREE.SpotLight; piece: THREE.Object3D | null = null; t = 0; kick = 0; last = 0; pts: THREE.Vector3[] = []; lean = 0
+  spin = new THREE.Group(); glints: THREE.Sprite[] = []; dust: THREE.Points; dv = new Float32Array(180); key: THREE.SpotLight; piece: THREE.Object3D | null = null; t = 0; kick = 0; last = 0; pts: THREE.Vector3[] = []; lean = 0; turn = 0
   constructor() {
     this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.shadowMap.enabled = true; this.r.domElement.className = 'sb-canvas'
     this.s.add(new THREE.HemisphereLight('#dfe4ff', '#4a2436', 0.9)); this.key = new THREE.SpotLight('#ffe6bd', 60, 12, 0.5, 0.7); this.key.position.set(1.7, 3.6, 2.4); this.key.target.position.set(0, 0.3, 0); this.key.castShadow = true; this.key.shadow.mapSize.set(1024, 1024); this.key.shadow.radius = 5; this.key.shadow.bias = -0.0006; this.s.add(this.key, this.key.target)
@@ -33,7 +33,7 @@ class Stage {
   draw(dt: number, w: number, hh: number) {
     this.t += dt; const pr = Math.min(devicePixelRatio, 2); if (this.r.domElement.width !== Math.floor(w * pr) || this.r.domElement.height !== Math.floor(hh * pr)) { this.r.setPixelRatio(pr); this.r.setSize(w, hh, false); this.cam.aspect = w / hh; this.cam.updateProjectionMatrix() }
     const d = Math.max(3.05, 2.5 / Math.min(1.2, this.cam.aspect)); this.cam.position.set(Math.sin(this.t * 0.21) * 0.06, 1.12 + this.lean * 0.5, d); this.cam.lookAt(0, 0.44, 0)
-    this.kick *= Math.exp(-dt * 6); if (this.piece) { this.spin.rotation.y += dt * 0.55; this.piece.scale.setScalar(0.92 * (1 - 0.1 * this.kick * Math.cos(this.kick * 9))) }
+    this.kick *= Math.exp(-dt * 6); if (this.piece) { this.spin.rotation.y = this.turn + Math.sin(this.t * 0.55) * 0.72; this.piece.scale.setScalar(0.92 * (1 - 0.1 * this.kick * Math.cos(this.kick * 9))) }
     this.spin.updateMatrixWorld(true)
     this.glints.forEach((g, i) => { const m = g.material as THREE.SpriteMaterial; if (!this.pts.length) { m.opacity = 0; return } const k = (this.t * 0.55 + i * 0.37) % 1, q = this.pts[(i * 5 + Math.floor(this.t * 0.55 + i * 0.37)) % this.pts.length]; g.position.copy(q).applyMatrix4(this.spin.matrixWorld); m.opacity = Math.pow(Math.sin(k * Math.PI), 6) * (q.length() > 0 ? 0.95 : 0); g.scale.setScalar(0.1 + 0.17 * Math.sin(k * Math.PI)); m.rotation = i })
     const p = this.dust.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < 60; i++) { this.dv[i * 3 + 1] -= dt * 4.2; p.setXYZ(i, p.getX(i) + this.dv[i * 3] * dt, p.getY(i) + this.dv[i * 3 + 1] * dt, p.getZ(i) + this.dv[i * 3 + 2] * dt) } p.needsUpdate = true
@@ -41,6 +41,7 @@ class Stage {
   }
 }
 let stage: Stage | null = null
+const thumbs = new Map<string, string>(), queue: (() => void)[] = []
 /** The live bench, if open. The shop system calls tick each frame. */
 let tick: ((dt: number) => void) | null = null
 export const benchTick = (dt: number) => tick?.(dt)
@@ -53,49 +54,77 @@ const CSS = `.sb{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340p
 .sb-pips{position:absolute;top:18px;left:0;right:0;display:flex;justify-content:center;gap:8px;pointer-events:none}.sb-pips i{width:11px;height:11px;transform:rotate(45deg);border:1.5px solid #f3ead8aa;border-radius:2px}.sb-pips i.a{background:#ffd98a;border-color:#ffd98a}.sb-pips i.b{background:#c79bd0;border-color:#c79bd0}.sb-pips i.c{background:#7f9a9a;border-color:#7f9a9a}
 .sb-side{display:flex;flex-direction:column;gap:14px;overflow:auto;padding:2px 6px 2px 2px;scrollbar-width:thin}.sb-side section>.h2{margin-bottom:6px;display:flex;justify-content:space-between;gap:10px}.sb-side section>.h2 span{font-weight:500;color:var(--ink-soft);font-size:var(--t-s);text-align:right}
 .sb-opts{display:flex;flex-wrap:wrap;gap:6px}.sb-opts .chip{padding:7px 13px;font-size:var(--t);cursor:pointer}.sb-opts .chip:disabled{opacity:.62;cursor:default;background:none;box-shadow:inset 0 0 0 1.25px var(--ink-faint)}.sb-opts .chip:disabled:hover{background:none}
-.sb-gems{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.sb-gems .cell:disabled{opacity:.38;cursor:default}.sb-sock{display:flex;gap:6px;align-items:center;margin-top:8px;min-height:40px}.sb-sock button{width:40px;height:40px;border-radius:50%;background:var(--panel-2);box-shadow:inset 0 0 0 1.25px var(--ink-faint);display:grid;place-items:center}.sb-sock button img{width:32px;height:32px;object-fit:contain}
+.sb-gems{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.sb-gems .cell:disabled{opacity:.38;cursor:default}.sb-sock{display:flex;gap:6px;align-items:center;margin-top:8px;min-height:40px}.sb-sock button{width:40px;height:40px;border-radius:50%;background:var(--panel-2);box-shadow:inset 0 0 0 1.25px var(--ink-faint);display:grid;place-items:center}.sb-sock button img{width:32px;height:32px;object-fit:contain}
+.sb-cuts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.sb-cuts button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 6px;border-radius:var(--radius-s);background:var(--panel-2);font-size:14px;font-weight:600;color:var(--ink-soft)}.sb-cuts button:hover{color:var(--ink)}.sb-cuts button[aria-pressed=true]{background:var(--spruce);color:var(--paper)}.sb-cuts svg{width:46px;height:46px}
+.sb-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.sb-cards button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 3px 6px;border-radius:var(--radius-s);background:var(--panel-2);font-size:14px;line-height:1.15;font-weight:600;color:var(--ink-soft)}.sb-cards button:hover:not(:disabled){color:var(--ink)}.sb-cards button[aria-pressed=true]{background:var(--spruce);color:var(--paper)}.sb-cards button:disabled{background:none;box-shadow:inset 0 0 0 1.25px var(--line);cursor:default}.sb-cards button:disabled img{filter:brightness(0) opacity(.2)}.sb-cards img{height:62px;width:100%;object-fit:contain;transition:opacity .2s}.sb-cards.near button{overflow:hidden}.sb-cards.near img{height:112px;margin-top:-50px;transform:translateY(0)}.sb-cards img:not([src]){opacity:0}
+.sb-sock button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--spruce)}.sb-sock .sb-out{width:auto;height:auto;border-radius:4px;background:none;box-shadow:none;font-size:var(--t-s);font-weight:700;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;padding:6px}
 .sb-foot{margin-top:auto;display:flex;align-items:center;gap:14px;position:sticky;bottom:0;background:var(--panel);padding-top:10px}.sb-foot .soft{flex:1;line-height:1.25}
 @media (max-width:820px){.sb{grid-template-columns:1fr;height:auto}.sb-stage{height:300px}}`
 let styled = false
 export function style(css: string) { const s = document.createElement('style'); s.textContent = css; document.head.append(s) }
 
-const pick: { form: Form; metal: Metal; stones: Gem[]; detail: Detail } = { form: 'ring', metal: 'silver', stones: [], detail: 'plain' }
+const pick: { form: Form; metal: Metal; stones: Gem[]; cuts: Cut[]; setting: Setting; finish: Finish; detail: Detail } = { form: 'ring', metal: 'silver', stones: [], cuts: [], setting: 'claw', finish: 'bright', detail: 'plain' }
+type Tab = 'piece' | 'stones' | 'setting'; let tab: Tab = 'piece', slot = 0
+/** The outline of a cut from above, with its facets drawn in. */
+function cutIcon(c: Cut) {
+  const at = (a: number, k: number) => { const r = rimOf(c, a) * 13.2 * k; return `${(18 + Math.cos(a) * r).toFixed(1)} ${(18 - Math.sin(a) * r).toFixed(1)}` }, ring = (k: number, n = 48) => 'M' + Array.from({ length: n }, (_, i) => at(i / n * TAU, k)).join('L') + 'Z'
+  let d = ring(1); if (c === 'gourd') d = 'M18 3.5V6M18 6c-3.4 0-5.6 2.3-5.6 5.2 0 2 1 3.200 2 4.300-3.400 1.200-5.700 4.300-5.700 8 0 5.200 4 8.700 9.300 8.700s9.300-3.500 9.300-8.700c0-3.700-2.300-6.800-5.700-8 1-1.100 2-2.300 2-4.300C23.600 8.300 21.400 6 18 6Z'
+  else if (c === 'peace') d += 'M' + Array.from({ length: 24 }, (_, i) => at(i / 24 * TAU, 0.3)).join('L') + 'Z'
+  else if (c === 'dome') d += `M${at(2.6, 0.62)}Q${at(2, 0.8)} ${at(1.3, 0.66)}`
+  else if (c === 'bead') d += 'M18 2.500V6M18 30v3.500M12.500 13q1.800-3 5-3.300'
+  else { d += ring(0.55, c === 'step' ? 8 : 16); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + (c === 'step' || c === 'cushion' ? 0 : TAU / 16); d += `M${at(a, 0.55)}L${at(a, 1)}` } }
+  return `<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>`
+}
 /** Opens the jeweller's bench. Works anywhere; it brings its own light. */
 export function openBench(ctx: Ctx) {
   if (!styled) { style(CSS); styled = true }
   stage ??= new Stage(); const st = stage, inv = ctx.inventory
   const left = (g: Gem) => inv.count(g) - pick.stones.filter(x => x === g).length
-  pick.stones = pick.stones.filter((g, i, a) => a.slice(0, i + 1).filter(x => x === g).length <= inv.count(g))
-  if (!pick.stones.length) { const g = GEMS.find(x => inv.count(x)); if (g) pick.stones = [g] }
+  const take = (g: Gem) => { pick.stones.push(g); pick.cuts.push(USUAL[g]); slot = pick.stones.length - 1 }, out = (i: number) => { pick.stones.splice(i, 1); pick.cuts.splice(i, 1); slot = Math.max(0, Math.min(slot, pick.stones.length - 1)) }
+  for (let i = pick.stones.length - 1; i >= 0; i--) if (left(pick.stones[i]) < 0) out(i)
+  if (!pick.stones.length) { const g = GEMS.find(x => inv.count(x)); if (g) take(g) }
   if (!inv.count(METAL_INFO[pick.metal].item)) pick.metal = METALS.find(m => inv.count(METAL_INFO[m].item)) ?? pick.metal
   const root = h('div', 'sb'), box = h('div', 'sb-stage'), side = h('div', 'sb-side'), cap = h('div', 'sb-cap'), word = h('div', 'sb-word'), pips = h('div', 'sb-pips'); box.append(st.r.domElement, pips, word, cap); root.append(box, side)
-  const shown = () => ({ ...pick, stones: pick.stones.length ? pick.stones : ['quartz' as Gem], quality: 1 as const }), caption = (t: string, d: string) => { cap.replaceChildren(h('div', 'h1', t), h('div', '', d)) }
+  const shown = () => ({ ...pick, finish: pick.metal === 'grass' ? 'bright' as Finish : pick.finish, stones: pick.stones.length ? pick.stones : ['quartz' as Gem], cuts: pick.stones.length ? pick.cuts : ['round' as Cut], quality: 1 as const }), caption = (t: string, d: string) => { cap.replaceChildren(h('div', 'h1', t), h('div', '', d)) }
   let phase: 'choose' | 'cut' | 'done' = 'choose', cutTick: ((dt: number) => void) | null = null, onTap = () => {}, turn = 0
   const sect = (t: string, note: string, body: Node) => { const s = h('section'), l = h('div', 'h2', t); l.append(h('span', '', note)); s.append(l, body); return s }
   const chips = <T extends string>(all: readonly T[], cur: T, label: (k: T) => string, ok: (k: T) => string | true, set: (k: T) => void) => { const o = h('div', 'sb-opts'); for (const k of all) { const b = h('button', 'chip' + (k === cur ? ' on' : ''), label(k)), r = ok(k); if (r !== true) { b.disabled = true; b.title = r } b.onclick = () => { set(k); ctx.audio.play('ui-click'); choose() }; o.append(b) } return o }
+  /** Options shown as the player's own piece, tried each way. Pictures arrive one a frame, so choosing stays quick. */
+  const cards = <T extends string>(all: readonly T[], cur: T, label: (k: T) => string, ok: (k: T) => boolean, as: (k: T) => Partial<Piece>, set: (k: T) => void) => {
+    const o = h('div', 'sb-cards' + (pick.form === 'pendant' && (all as readonly string[]) !== FORMS ? ' near' : '')); for (const k of all) { const b = h('button'), im = h('img'), key = all[0] + k, id = encode({ ...shown(), ...as(k) }); im.alt = ''; const was = thumbs.get(key); if (was) im.src = was; queue.push(() => { const u = ctx.items.icon(id); thumbs.set(key, u); im.src = u }); b.append(im, label(k)); b.setAttribute('aria-pressed', String(k === cur)); if (!ok(k)) { b.disabled = true; b.title = 'Somebody in the valley knows how.' } b.onclick = () => { set(k); ctx.audio.play('ui-click'); choose() }; o.append(b) } return o
+  }
   function choose() {
+    queue.length = 0
     phase = 'choose'; benchTest.phase = phase; pips.replaceChildren(); st.lean = 0; const p = shown(), have = pick.stones.length > 0, metal = METAL_INFO[pick.metal], gotMetal = inv.count(metal.item) > 0
     st.show(p); caption(have ? nameOf(p) : 'Nothing yet', have ? descOf({ ...p, quality: 1 }).replace(/^Fine /, '').replace(/^./, c => c.toUpperCase()) : 'It would look something like this, with a stone in it.')
-    const gems = h('div', 'sb-gems'); for (const g of GEMS) { const n = left(g), c = h('button', 'cell'); c.dataset.cat = 'gem'; c.title = GEM_INFO[g].label; const im = h('img'); im.src = ctx.items.icon(g); c.append(im); if (n) c.append(h('span', 'n', String(n))); c.disabled = !n || pick.stones.length > 2; c.onclick = () => { pick.stones.push(g); ctx.audio.play('gem', { pitch: 1 + pick.stones.length * 0.12 }); choose() }; gems.append(c) }
-    const sock = h('div', 'sb-sock'); pick.stones.forEach((g, i) => { const b = h('button'), im = h('img'); im.src = ctx.items.icon(g); b.append(im); b.title = 'Take it out'; b.onclick = () => { pick.stones.splice(i, 1); ctx.audio.play('ui-click'); choose() }; sock.append(b) }); sock.append(h('span', 'soft', have ? pick.stones.length > 1 ? 'The first sits in the middle.' : 'Room for two more, if it wants company.' : GEMS.some(g => inv.count(g)) ? 'Choose a stone.' : 'No stones in the bag. The hills have some.'))
+    const gems = h('div', 'sb-gems'); for (const g of GEMS) { const n = left(g), c = h('button', 'cell'); c.dataset.cat = 'gem'; c.title = GEM_INFO[g].label; const im = h('img'); im.src = ctx.items.icon(g); c.append(im); if (n) c.append(h('span', 'n', String(n))); c.disabled = !n || pick.stones.length > 2; c.onclick = () => { take(g); ctx.audio.play('gem', { pitch: 1 + pick.stones.length * 0.12 }); choose() }; gems.append(c) }
+    const sock = h('div', 'sb-sock'); pick.stones.forEach((g, i) => { const b = h('button'), im = h('img'); im.src = ctx.items.icon(g); b.append(im); b.title = GEM_INFO[g].label; b.setAttribute('aria-pressed', String(i === slot)); b.onclick = () => { slot = i; ctx.audio.play('ui-click'); choose() }; sock.append(b) }); if (have) { const b = h('button', 'sb-out', 'Take it out'); b.onclick = () => { out(slot); ctx.audio.play('ui-click'); choose() }; sock.append(b) }; sock.append(h('span', 'soft', have ? pick.stones.length > 1 ? 'The first is the middle one.' : 'Room for two more.' : GEMS.some(g => inv.count(g)) ? 'Choose a stone.' : 'No stones in the bag. The hills have some.'))
     const stones = h('div'); stones.append(gems, sock)
     const go = h('button', 'btn main', 'Cut the stone'); go.disabled = !have || !gotMetal; go.onclick = () => cut(); benchTest.start = () => go.click()
     const lo = valueOf({ ...p, quality: 0 }), hi = valueOf({ ...p, quality: 2 }), foot = h('div', 'sb-foot'), w = h('div', 'soft', gotMetal ? `Worth ${lo} to ${hi} petals, depending on you.` : `You have no ${metal.item === 'driftwood' ? 'driftwood' : metal.item}.`); foot.append(w, go)
-    side.replaceChildren(
-      sect('Form', FORM_INFO[pick.form].note, chips(FORMS, pick.form, k => FORM_INFO[k].label, k => S.forms.includes(k) || 'Somebody in the valley knows how.', k => { pick.form = k })),
-      sect('Metal', metal.note, chips(METALS, pick.metal, k => `${METAL_INFO[k].label}  ${inv.count(METAL_INFO[k].item)}`, k => inv.count(METAL_INFO[k].item) > 0 || 'None in the bag.', k => { pick.metal = k })),
-      sect('Stones', '', stones), sect('Detail', DETAIL_INFO[pick.detail].note, chips(DETAILS, pick.detail, k => DETAIL_INFO[k].label, k => S.details.includes(k) || 'Somebody in the valley knows how.', k => { pick.detail = k })), foot)
+    const tabs = h('div', 'tabs'); for (const [k, t] of [['piece', 'Piece'], ['stones', 'Stones'], ['setting', 'Setting']] as const) { const b = h('button', '', t); b.setAttribute('aria-selected', String(k === tab)); b.onclick = () => { tab = k; ctx.audio.play('ui-click'); choose() }; tabs.append(b) }
+    const cuts = h('div', 'sb-cuts'); for (const c of CUTS) { const b = h('button'); b.innerHTML = cutIcon(c); b.append(CUT_INFO[c].label); b.setAttribute('aria-pressed', String(have && pick.cuts[slot] === c)); b.disabled = !have; b.onclick = () => { pick.cuts[slot] = c; ctx.audio.play('gem', { pitch: 1.2, volume: 0.5 }); choose() }; cuts.append(b) }
+    const luck = h('button', 'btn quiet', 'Surprise me'); luck.onclick = () => { const any = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]; pick.form = any(S.forms); pick.detail = any(S.details); pick.setting = any(SETTINGS); pick.finish = any(FINISHES); pick.metal = any(METALS.filter(m => inv.count(METAL_INFO[m].item))) ?? pick.metal; pick.cuts = pick.cuts.map(() => any(CUTS)); ctx.audio.play('gem', { pitch: 1.4 }); choose() }
+    const pages: Record<Tab, Node[]> = {
+      piece: [sect('Form', FORM_INFO[pick.form].note, cards(FORMS, pick.form, k => FORM_INFO[k].label, k => S.forms.includes(k), form => ({ form }), k => { pick.form = k })),
+        sect('Metal', metal.note, chips(METALS, pick.metal, k => `${METAL_INFO[k].label}  ${inv.count(METAL_INFO[k].item)}`, k => inv.count(METAL_INFO[k].item) > 0 || 'None in the bag.', k => { pick.metal = k })),
+        sect('Finish', p.metal === 'grass' ? 'Grass comes as it is.' : FINISH_INFO[p.finish].note, chips(FINISHES, p.finish, k => k === 'old' && p.metal !== 'gold' ? 'Hammered' : FINISH_INFO[k].label, k => p.metal !== 'grass' || k === 'bright' || 'Grass comes as it is.', k => { pick.finish = k })), luck],
+      stones: [sect('Stones', '', stones), sect(have ? `How the ${GEM_INFO[pick.stones[slot]].label} is cut` : 'Cut', have ? CUT_INFO[pick.cuts[slot]].note : '', cuts)],
+      setting: [sect('Setting', SETTING_INFO[pick.setting].note, cards(SETTINGS, pick.setting, k => SETTING_INFO[k].label, () => true, setting => ({ setting }), k => { pick.setting = k })),
+        sect('Detail', DETAIL_INFO[pick.detail].note, cards(DETAILS, pick.detail, k => DETAIL_INFO[k].label, k => S.details.includes(k), detail => ({ detail }), k => { pick.detail = k }))],
+    }
+    side.replaceChildren(tabs, ...pages[tab], foot)
   }
   function cut() {
-    phase = 'cut'; benchTest.phase = phase; ctx.audio.play('ui-open'); st.clear(); st.lean = 0.5; const g = pick.stones[0], final = facetsOf(g) ?? roseFacets(), rough = roughFacets(7 + S.made * 13), done = Array<number>(8).fill(-1)
+    phase = 'cut'; benchTest.phase = phase; ctx.audio.play('ui-open'); st.clear(); st.lean = 0.5; const g = pick.stones[0], shape = pick.cuts[0], final = facetsOf(shape) ?? roseFacets(), rough = roughFacets(7 + S.made * 13), done = Array<number>(8).fill(-1)
     const dop = new THREE.Group(), tilt = new THREE.Group(); tilt.position.set(0, 0.62, 0); tilt.scale.setScalar(0.4); tilt.rotation.x = 0.42; tilt.add(dop); st.spin.rotation.y = 0; st.spin.add(tilt)
     const facets = (): Facet[] => [...(done.every(d => d >= 0) ? final.filter(f => f.sector < 0) : rough.filter(f => f.sector < 0)), ...done.flatMap((d, i) => (d >= 0 ? final : rough).filter(f => f.sector === i))]
     const mat = gemMaterial(g, facets()), mesh = new THREE.Mesh(solid(facets()), mat); mesh.castShadow = true; dop.add(mesh)
     const brass = new THREE.MeshStandardMaterial({ color: '#d8a850', metalness: 0.7, roughness: 0.3 }), stick = new THREE.Mesh(new THREE.LatheGeometry([[0, -2.4], [0.16, -2.4], [0.13, -1.2], [0.34, -0.92], [0.42, -0.7], [0, -0.6]].map(q => new THREE.Vector2(q[0], q[1])), 24), brass); stick.castShadow = true; dop.add(stick)
     const lineAt = (a: number, r: number, c: string) => { const l = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.62, 0.62], [1.0, 0.36], [1.24, 0.03], [1.02, -0.36], [0.62, -0.66]].map(([x, y]) => new THREE.Vector3(Math.cos(a) * x * r, y * r, Math.sin(a) * x * r))), 20, 0.02, 6), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })); return l }
     const ang = (i: number) => (i + 0.5) / 8 * TAU, lines = done.map((_, i) => { const l = lineAt(ang(i), 1.06, '#ffd890'); dop.add(l); return l }), guide = lineAt(Math.PI / 2, 1.2, '#ffffff'); (guide.material as THREE.MeshBasicMaterial).opacity = 0.75; tilt.add(guide)
-    pips.replaceChildren(...done.map(() => h('i'))); caption(GEM_INFO[g].label.replace(/^./, c => c.toUpperCase()), 'Space or a tap, as each line meets the light. A and D if you would rather turn it yourself.')
-    side.replaceChildren(sect('At the wheel', '', h('p', 'soft', 'Eight cuts. It goes around as often as you like, and the stone has all day.')), h('div', 'grow'), (() => { const f = h('div', 'sb-foot'), b = h('button', 'btn quiet', 'Honest work will do'); b.onclick = () => finish(0); f.append(h('div', 'soft'), b); return f })())
+    pips.replaceChildren(...done.map(() => h('i'))); caption(`${CUT_INFO[shape].label}, ${GEM_INFO[g].label}`, 'Space or a tap, as each line meets the light. A and D if you would rather turn it yourself.')
+    side.replaceChildren(sect('At the wheel', '', h('p', 'soft', 'Eight cuts. It goes around as often as you like, and the stone has all day.' + (isRound(shape) ? ' Then a long polish, until the corners forget they were corners.' : ''))), h('div', 'grow'), (() => { const f = h('div', 'sb-foot'), b = h('button', 'btn quiet', 'Honest work will do'); b.onclick = () => finish(0); f.append(h('div', 'soft'), b); return f })())
     let rot = 0.2, n = 0, over = 0, jolt = 0, cool = 0; const SPD = TAU / 8 / 0.68
     const near = () => { let b = -1, e = 9; done.forEach((d, i) => { if (d >= 0) return; const x = Math.atan2(Math.sin(ang(i) - rot - Math.PI / 2), Math.cos(ang(i) - rot - Math.PI / 2)); if (Math.abs(x) < Math.abs(e)) { e = x; b = i } }); return [b, e] as const }
     benchTest.aim = () => near()[1]
@@ -116,15 +145,15 @@ export function openBench(ctx: Ctx) {
   }
   function finish(q: 0 | 1 | 2) {
     if (phase !== 'cut') return; phase = 'done'; benchTest.phase = phase; cutTick = null; onTap = () => {}; st.lean = 0
-    const p: Piece = { ...pick, stones: [...pick.stones], quality: q }, id = encode(p); for (const g of p.stones) inv.remove(g); inv.remove(METAL_INFO[p.metal].item); S.made++
+    const p: Piece = { ...shown(), stones: [...pick.stones], cuts: [...pick.cuts], quality: q }, id = encode(p); for (const g of p.stones) inv.remove(g); inv.remove(METAL_INFO[p.metal].item); S.made++
     st.show(p); st.sparks(60); ctx.audio.play('craft'); ctx.audio.play('gem', { pitch: 1.3 + q * 0.2 }); inv.add(id, 1); ctx.events.emit('craft', { id }); pips.replaceChildren()
     caption(nameOf(p), descOf(p)); const line = [['Honest work. It looks like a person made it, which one did.', 'A little soft on one side. So are most things worth keeping.'], ['Fine work. The light goes in and comes out better for it.', 'Properly cut. You could charge for this with a straight face.'], ['Exquisite. You check behind you for whoever really did it.', 'Exquisite. Best not to look directly at it before lunch.']][q][S.made % 2]
     const b = (t: string, c: string, f: () => void) => { const e = h('button', 'btn ' + c, t); e.onclick = f; return e }, f = h('div', 'col'), price = h('span', 'price'); price.innerHTML = uiIcon('petal'); price.append(String(valueOf(p)))
-    f.append(b('Keep it for now', 'main', () => ctx.ui.close('bench')), b('Wear it', '', () => { wear(ctx, id); ctx.audio.play('place'); ctx.ui.close('bench') }), b('Make another', 'quiet', () => { pick.stones = []; const g = GEMS.find(x => inv.count(x)); if (g) pick.stones = [g]; choose() }))
+    f.append(b('Keep it for now', 'main', () => ctx.ui.close('bench')), b('Wear it', '', () => { wear(ctx, id); ctx.audio.play('place'); ctx.ui.close('bench') }), b('Make another', 'quiet', () => { pick.stones = []; pick.cuts = []; const g = GEMS.find(x => inv.count(x)); if (g) take(g); choose() }))
     const card = h('div', 'card marigold'); card.append(h('div', 'h2', QUALITY[q]), h('p', '', line)); const v = h('div', 'row', 'A fair price would be about'); v.append(price); side.replaceChildren(card, v, h('div', 'grow'), f)
   }
   const kd = (e: KeyboardEvent) => { if (phase !== 'cut') return; if (['Space', 'KeyE', 'Enter'].includes(e.code)) { e.preventDefault(); if (!e.repeat) onTap() } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') turn = -1; else if (e.code === 'KeyD' || e.code === 'ArrowRight') turn = 1 }, ku = () => { turn = 0 }
-  addEventListener('keydown', kd); addEventListener('keyup', ku); box.addEventListener('pointerdown', () => { if (phase === 'cut') onTap() }); box.addEventListener('pointermove', e => { if (phase !== 'cut' && e.buttons) st.spin.rotation.y += e.movementX * 0.012 })
-  tick = dt => { cutTick?.(dt); const w = box.clientWidth, hh = box.clientHeight; if (w && hh) st.draw(dt, w, hh) }
-  ctx.ui.open({ id: 'bench', title: 'The bench', element: root, width: 'full', onClose: () => { tick = null; phase = 'choose'; removeEventListener('keydown', kd); removeEventListener('keyup', ku) } }); choose()
+  addEventListener('keydown', kd); addEventListener('keyup', ku); box.addEventListener('pointerdown', () => { if (phase === 'cut') onTap() }); box.addEventListener('pointermove', e => { if (phase !== 'cut' && e.buttons) st.turn += e.movementX * 0.012 })
+  tick = dt => { cutTick?.(dt); if (phase === 'choose') queue.shift()?.(); const w = box.clientWidth, hh = box.clientHeight; if (w && hh) st.draw(dt, w, hh) }
+  ctx.ui.open({ id: 'bench', title: 'The bench', element: root, width: 'full', onClose: () => { tick = null; queue.length = 0; phase = 'choose'; removeEventListener('keydown', kd); removeEventListener('keyup', ku) } }); choose()
 }

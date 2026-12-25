@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { uniforms } from '../../core/uniforms.ts'
-import { GEM_INFO, type Gem } from './spec.ts'
+import { GEM_INFO, type Cut, type Gem } from './spec.ts'
 /**
  * Real cut stones. Each faceted gem is a convex solid given by its facet planes: the mesh is built from them, and the
  * fragment shader traces the refracted ray through the same planes with total internal reflection, absorption and
@@ -31,10 +31,37 @@ function step(sx: number, sz: number): Facet[] {
   }
   return f
 }
-/** Facets for a gem, or null when it is a dome. */
-export function facetsOf(g: Gem): Facet[] | null {
-  return g === 'quartz' ? brilliant(1, 1) : g === 'amethyst' ? brilliant(0.86, 1.08) : g === 'aquamarine' ? step(0.78, 1.12) : g === 'emerald' ? step(0.9, 1.04) : null
+/** Shapes that are not ellipses: `h` is how far the outline reaches in a direction, so any convex outline can be cut. */
+function shaped(h: (phi: number) => number, warp = 0, table = 0.34): Facet[] {
+  const f: Facet[] = [{ n: new THREE.Vector3(0, 1, 0), d: table, sector: -1 }]
+  const put = (phi: number, tilt: number, k: number, y: number, up: number, sector: number) => { const s = Math.sin(tilt * D), c = Math.cos(tilt * D); f.push({ n: new THREE.Vector3(Math.cos(phi) * s, up * c, Math.sin(phi) * s), d: s * h(phi) * k + c * up * y, sector }) }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, b = a - warp * Math.sin(2 * a) / 2, m = i % 2; put(b, m ? 46 : 39, 1, 0.05, 1, i >> 1); put(b, m ? 50 : 44, m ? 0.985 : 0.99, -0.03, -1, i >> 1) }
+  return f
 }
+/** Outline reach by direction. The long way is z; pears point to +z, which settings turn upward. */
+const REACH: Record<Cut, (phi: number) => number> = (() => {
+  const el = (a: number, b: number) => (p: number) => Math.hypot(Math.cos(p) * a, Math.sin(p) * b), R = 1.33, c = 0.74
+  return {
+    round: el(1, 1), oval: el(0.84, 1.1), step: el(0.8, 1.1), dome: el(0.9, 1.08), bead: el(0.92, 0.92), peace: el(1.04, 1.04), gourd: el(0.74, 1.12),
+    cushion: (p: number) => 0.42 * (Math.abs(Math.cos(p)) + Math.abs(Math.sin(p))) + 0.5,
+    pear: (p: number) => Math.max(0.78 - 0.3 * Math.sin(p), 1.18 * Math.sin(p)),
+    marquise: (p: number) => { const L = Math.sqrt(R * R - c * c), s = Math.abs(Math.sin(p)); return s < L / R ? R - c * Math.abs(Math.cos(p)) : L * s },
+  }
+})()
+const rims = new Map<Cut, Float32Array>()
+/** Distance from the middle to the edge of a cut at angle `a`, for settings that follow the stone. */
+export function rimOf(cut: Cut, a: number) {
+  let t = rims.get(cut)
+  if (!t) { t = new Float32Array(96); const h = REACH[cut]; for (let i = 0; i < 96; i++) { let r = 9; for (let j = -40; j <= 40; j++) { const d = j / 40 * 1.35; r = Math.min(r, h(i / 96 * Math.PI * 2 + d) / Math.cos(d)) } t[i] = r } rims.set(cut, t) }
+  const x = ((a / (Math.PI * 2)) % 1 + 1) % 1 * 96, i = Math.floor(x), f = x - i; return t[i % 96] * (1 - f) + t[(i + 1) % 96] * f
+}
+/** Facets for a cut, or null when it is polished round. */
+export function facetsOf(cut: Cut): Facet[] | null {
+  return cut === 'round' ? brilliant(1, 1) : cut === 'oval' ? brilliant(0.84, 1.1) : cut === 'step' ? step(0.8, 1.1) : cut === 'cushion' ? shaped(REACH.cushion) : cut === 'pear' ? shaped(REACH.pear) : cut === 'marquise' ? shaped(REACH.marquise, 0.5, 0.28) : null
+}
+export const isRound = (c: Cut) => c === 'dome' || c === 'bead' || c === 'peace' || c === 'gourd'
+/** How far a cut reaches below its girdle, so the seat can clear it. */
+export const depthOf = (c: Cut) => c === 'dome' ? 0.2 : c === 'peace' ? 0.24 : c === 'bead' ? 0.92 : c === 'gourd' ? 0.74 : 0.9
 /** What a stone looks like while it is still under the wheel. Same sectors, so cuts can arrive one at a time. */
 export const roseFacets = () => brilliant(0.98, 0.98)
 /** The rough: a lumpy solid slightly larger than the cut, one plane set per sector. */
@@ -64,6 +91,14 @@ export function solid(fs: Facet[]): THREE.BufferGeometry {
     for (let i = 1; i < poly.length - 1; i++) for (const p of [poly[0], poly[i], poly[i + 1]]) { pos.push(p.x, p.y, p.z); nor.push(f.n.x, f.n.y, f.n.z) }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.computeBoundingSphere(); return g
+}
+/** Smooth bodies: a cabochon, a bead with its drill hole, a peace ring, a gourd lying along z. */
+function body(cut: Cut) {
+  const v = (x: number, y: number) => new THREE.Vector2(x, y)
+  if (cut === 'bead') return new THREE.SphereGeometry(0.92, 40, 28)
+  if (cut === 'peace') { const p: THREE.Vector2[] = []; for (let i = 0; i <= 36; i++) { const a = i / 36 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); p.push(v(0.67 + Math.sign(c) * Math.pow(Math.abs(c), 0.8) * 0.37, Math.sign(s) * Math.pow(Math.abs(s), 0.9) * 0.24)) } return new THREE.LatheGeometry(p, 64) }
+  if (cut === 'gourd') { const p: THREE.Vector2[] = [], at = [[0, -1.12], [0.3, -1.08], [0.62, -0.86], [0.74, -0.52], [0.66, -0.16], [0.4, 0.13], [0.3, 0.25], [0.4, 0.42], [0.47, 0.62], [0.38, 0.86], [0.17, 1.02], [0.07, 1.12], [0, 1.14]]; const c = new THREE.SplineCurve(at.map(q => v(q[0], q[1]))); for (let i = 0; i <= 44; i++) { const q = c.getPoint(i / 44); p.push(v(Math.max(0, q.x), q.y)) } return new THREE.LatheGeometry(p, 40).rotateX(Math.PI / 2) }
+  return dome()
 }
 function dome() {
   const p: THREE.Vector2[] = [new THREE.Vector2(0, -0.2), new THREE.Vector2(0.9, -0.2)]
@@ -128,7 +163,7 @@ void main(){
   #include <colorspace_fragment>
 }`
 const DOME = /* glsl */`
-uniform vec3 uColor; uniform int uKind; varying vec3 vP, vN, vCam; varying mat3 vRot;
+uniform vec3 uColor; uniform int uKind; uniform float uMilk, uSeed; varying vec3 vP, vN, vCam; varying mat3 vRot;
 ${COMMON}
 vec3 h33(vec3 p){ p = vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5453); }
 vec3 spec(float h){ return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.); }
@@ -149,6 +184,13 @@ void main(){
     vec3 v = vRot*r; float bill = pow(max(dot(normalize(vRot*vP*vec3(1,.6,1)+vec3(0,.3,0)), normalize(vec3(-L.x,L.y*.8,-L.z)+vec3(0,0,.7))),0.),5.);
     float inner = pow(max(dot(reflect(v,wn),normalize(L+vec3(-.5,0,.2))),0.),3.);
     col = vec3(.22,.25,.33)*(.35+.5*nl) + vec3(.12,.12,.15)*back; col += vec3(.10,.30,.95)*(bill*1.0+inner*.5); col += vec3(.6,.8,1.)*pow(bill,4.)*.8;
+  } else if (uKind==3) { // jade, and any clear stone polished round: light soaks in and wanders
+    vec3 q = vP*1.7 + r*.35; float cl = .5+.5*sin(q.x*2.3+sin(q.z*1.9+q.y*2.7)*1.6+uSeed), fib = .5+.5*sin(q.z*5.+sin(q.x*3.1+uSeed)*2.);
+    float wrap = clamp((dot(wn,L)+.55)/1.55,0.,1.), thin = pow(1.-c0,1.6);
+    vec3 deep = uColor*uColor*mix(.55,.30,uMilk), lit = mix(uColor, vec3(.86,.95,.84), .14+.14*cl);
+    col = mix(deep, lit, clamp(wrap*.82+back*.42+thin*.20*uMilk,0.,1.)); col *= .90+.14*cl*uMilk+.05*fib*uMilk;
+    col = mix(col, col*(.55+1.1*back)+uColor*pow(back,2.)*.6, 1.-uMilk);         // clear stones gather the light low and opposite
+    col += uColor*.16*pow(max(dot(r,-L*vec3(1,.4,1)),0.),2.);
   } else {               // sun opal
     vec3 body = mix(vec3(.55,.11,.03), vec3(.95,.38,.16), clamp(.35+.6*nl+.4*back,0.,1.)); col = body*(.45+.45*nl);
     for (int l=0;l<2;l++){
@@ -167,7 +209,7 @@ void main(){
 const shared = () => ({ uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor, uTime: uniforms.uTime, uLight: jewelLight })
 const TINT: Record<Gem, [string, number, number, number]> = { // colour, ior, density, glow
   quartz: ['#f79ab6', 1.6, 0.55, 0.9], amethyst: ['#8a45d8', 1.62, 0.62, 0.7], aquamarine: ['#57cfe0', 1.6, 0.5, 0.7], emerald: ['#0fa565', 1.62, 0.6, 0.6],
-  amber: ['#e88b1c', 1.55, 0.7, 1], moonstone: ['#cfdcf2', 1.55, 0.25, 1], sunopal: ['#ff9a5c', 1.55, 0.5, 1],
+  jade: ['#5fb98a', 1.6, 0.75, 0.9], amber: ['#e88b1c', 1.55, 0.7, 1], moonstone: ['#cfdcf2', 1.55, 0.25, 1], sunopal: ['#ff9a5c', 1.55, 0.5, 1],
 }
 export function setFacets(m: THREE.ShaderMaterial, fs: Facet[]) { const a = m.uniforms.uF.value as THREE.Vector4[]; fs.forEach((f, i) => a[i].set(f.n.x, f.n.y, f.n.z, f.d)); m.uniforms.uCount.value = fs.length }
 export function gemMaterial(g: Gem, fs: Facet[]) {
@@ -175,18 +217,12 @@ export function gemMaterial(g: Gem, fs: Facet[]) {
   const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...shared(), uF: { value: Array.from({ length: MAX_FACETS }, () => new THREE.Vector4()) }, uCount: { value: 0 }, uColor: { value: new THREE.Color(c) }, uIor: { value: ior }, uDense: { value: dense }, uRough: { value: 0 }, uGlow: { value: glow } } })
   setFacets(m, fs); return m
 }
-const cache = new Map<Gem, { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial }>()
-/** Girdle radius 1, table up +y. Geometry and material are shared. */
-export function stoneMesh(g: Gem): THREE.Mesh {
-  let c = cache.get(g)
-  if (!c) {
-    const fs = facetsOf(g)
-    c = fs ? { geo: solid(fs), mat: gemMaterial(g, fs) }
-      : { geo: dome(), mat: new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, uniforms: { ...shared(), uColor: { value: new THREE.Color(GEM_INFO[g].color) }, uKind: { value: g === 'amber' ? 0 : g === 'moonstone' ? 1 : 2 } } }) }
-    cache.set(g, c)
-  }
-  return new THREE.Mesh(c.geo, c.mat)
+const cache = new Map<string, THREE.ShaderMaterial>(), geos = new Map<string, THREE.BufferGeometry>()
+const KIND: Partial<Record<Gem, number>> = { amber: 0, moonstone: 1, sunopal: 2 }, POLISH: Partial<Record<Gem, string>> = { jade: '#4fa577', quartz: '#ee8fab', amethyst: '#8d50cf', aquamarine: '#5fc6d6', emerald: '#1c9a62' }
+/** Girdle radius about 1, table up +y. Geometry and material are shared. */
+export function stoneMesh(g: Gem, cut: Cut): THREE.Mesh {
+  const k = g + cut, fs = isRound(cut) ? null : facetsOf(cut); let m = cache.get(k), geo = geos.get(cut)
+  if (!geo) geos.set(cut, geo = fs ? solid(fs) : body(cut))
+  if (!m) cache.set(k, m = fs ? gemMaterial(g, fs) : new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, uniforms: { ...shared(), uColor: { value: new THREE.Color(POLISH[g] ?? GEM_INFO[g].color) }, uKind: { value: KIND[g] ?? 3 }, uMilk: { value: g === 'jade' ? 1 : 0.25 }, uSeed: { value: g.length * 1.7 } } }))
+  return new THREE.Mesh(geo, m)
 }
-/** How much wider than deep each stone is, so settings fit. */
-export const stoneShape: Record<Gem, [number, number]> = { quartz: [1, 1], amethyst: [0.86, 1.08], aquamarine: [0.78, 1.12], emerald: [0.9, 1.04], amber: [0.9, 1.08], moonstone: [0.9, 1.08], sunopal: [0.9, 1.08] }
-export const isDome = (g: Gem) => !facetsOf(g)

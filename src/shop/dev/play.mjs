@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 const part = process.argv[2]
-if (!part) { const c = await Promise.all(['opening', 'routine', 'talk', 'wants'].map(p => new Promise(r => { const k = spawn('node', [fileURLToPath(import.meta.url), p], { stdio: 'inherit' }); k.on('exit', r) }))); process.exit(c.some(Boolean) ? 1 : 0) }
+if (!part) { const c = await Promise.all(['opening', 'routine', 'talk', 'wants', 'designs'].map(p => new Promise(r => { const k = spawn('node', [fileURLToPath(import.meta.url), p], { stdio: 'inherit' }); k.on('exit', r) }))); process.exit(c.some(Boolean) ? 1 : 0) }
 const { open } = await import('../../../tools/lib.mjs')
 const g = await open({ w: 320, h: 180, q: 'low' })
 const r = await g.page.evaluate(async part => {
@@ -34,8 +34,21 @@ const r = await g.page.evaluate(async part => {
     for (const b of X.bodies) { const p = S.people[b.v.id], left = b.v.talks.filter(t => !p.seen.includes(t.id)).map(t => t.id); out.push(`${b.v.id}: story ${p.story}/${b.v.story.length} f ${p.f.toFixed()} unseen ${left.join(',') || '-'}`) }
     out.push(`ansel ${S.ansel}, lines ${said.length}`); const bad = said.filter(s => /undefined|NaN|\{|\||!/.test(s)); if (bad.length) out.push('look at: ' + bad.slice(0, 6).join(' // ')); if (c.input.locked && !c.ui.openPanel) fail('input still locked')
   }
+  if (part === 'designs') {
+    // every option at least once, then random ones: ids survive the round trip, models are sound, prices are sane
+    const J = await import('/src/shop/jewelry/spec.ts'), M = await import('/src/shop/jewelry/model.ts'), N = await import('/src/shop/jewelry/names.ts'), at = l => l[Math.floor(Math.random() * l.length)], list = []
+    for (const form of J.FORMS) for (const setting of J.SETTINGS) list.push({ form, setting }); for (const form of J.FORMS) for (const detail of J.DETAILS) list.push({ form, detail }); for (const g of J.GEMS) for (const cut of J.CUTS) list.push({ stones: [g], cuts: [cut] })
+    let ms = 0, worst = [0, ''], tris = [0, ''], sum = 0, val = [1e9, 0]; for (const o of list) {
+      const stones = o.stones ?? Array.from({ length: 1 + Math.floor(Math.random() * 3) }, () => at(J.GEMS)), p = { form: at(J.FORMS), metal: at(J.METALS), detail: at(J.DETAILS), quality: at([0, 1, 2]), setting: at(J.SETTINGS), finish: at(J.FINISHES), cuts: stones.map(() => at(J.CUTS)), ...o, stones }, id = J.encode(p), q = J.decode(id)
+      if (!q || J.encode(q) !== id || !c.items.has(id)) { fail('id ' + id); continue } const t = performance.now(), m = M.buildPiece(q), d = performance.now() - t; ms += d; if (d > worst[0]) worst = [d, id]
+      let n = 0, nan = 0; m.traverse(x => { if (!x.isMesh) return; const a = x.geometry.attributes.position.array; n += (x.geometry.index?.count ?? a.length / 3) / 3; for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) nan++ }); if (nan) fail(`${nan} bad numbers in ${id}`); sum += n; if (n > tris[0]) tris = [n, id]
+      const v = J.valueOf(q); val = [Math.min(val[0], v), Math.max(val[1], v)]; if (!Number.isFinite(v) || /undefined|NaN/.test(N.nameOf(q) + N.descOf(q))) fail('words or price ' + id)
+    }
+    for (const id of ['jw_ring_grass_quartz_plain_1', 'jw_pendant_gold_emerald.amber_filigree_2']) if (J.encode(J.decode(id)) !== id) fail('old id ' + id)
+    out.push(`${list.length} designs, ${(ms / list.length).toFixed(1)} ms each, slowest ${worst[0].toFixed(0)} ms ${worst[1]}`, `triangles ${(sum / list.length).toFixed(0)} on average, most ${tris[0]} ${tris[1]}`, `worth ${val}`)
+  }
   if (part === 'wants') {
-    const ids = [...c.items.list().filter(d => !['furniture', 'decor', 'keepsake', 'seed'].includes(d.category)).map(d => d.id), ...['ring', 'pendant', 'earrings', 'brooch', 'circlet', 'bracelet'].flatMap(f => ['grass', 'silver', 'gold'].flatMap(m => ['quartz', 'amber', 'amethyst', 'aquamarine', 'emerald', 'moonstone', 'sunopal'].map((s, i) => `jw_${f}_${m}_${s}_${['plain', 'leaf', 'wave', 'filigree'][i % 4]}_${i % 3}`)))]
+    const ids = [...c.items.list().filter(d => !['furniture', 'decor', 'keepsake', 'seed'].includes(d.category)).map(d => d.id), ...['ring', 'pendant', 'earrings', 'brooch', 'circlet', 'bracelet'].flatMap(f => ['grass', 'silver', 'gold'].flatMap(m => ['quartz', 'amber', 'amethyst', 'aquamarine', 'emerald', 'moonstone', 'sunopal'].map((s, i) => `jw_${f}_${m}_${s}_${['plain', 'leaf', 'wave', 'filigree'][i % 4]}_${i % 3}`))), 'jw_lock_gold_jade_cloud_1_dome_rim_old', 'jw_hairpin_silver_quartz_bamboo_1_pear_lotus_kingfisher', 'jw_pendant_gold_jade_knot_1_peace_claw_bright', 'jw_earrings_gold_jade_plain_1_gourd_claw_old']
     const w = X.wants(c, ids); for (const [k, nat, jw] of w) if (nat + jw < 4) fail(`want ${k} has only ${nat + jw} answers`); out.push(w.map(([k, n, j]) => `${k} ${n}+${j}`).join('  '))
     X.openBoard(c); if (document.querySelectorAll('.note').length !== 3) fail('board shows ' + document.querySelectorAll('.note').length); c.ui.close(); c.inventory.petals = 5000; X.openSeller(c); let n = 0; for (let i = 0; i < 40; i++) { const b = document.querySelector('.ware .btn:not(:disabled)'); if (!b) break; b.click(); n++ } out.push(`bought ${n}, petals ${petals()}, forms ${S.forms}, details ${S.details}`)
     X.openBuyer(c); await sleep(400); for (let i = 0; i < 60; i++) { const b = document.querySelector('.ware .btn'); if (!b) break; b.click() } out.push('sold back, petals ' + petals()); c.ui.close()
