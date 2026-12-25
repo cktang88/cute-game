@@ -21,7 +21,7 @@ export function bell(b: Builder, p: V, d: V, rings: [number, number, number][], 
   const [u, v] = frame(d), N = lobes * per; let prev = -1
   rings.forEach(([l, r, k], i) => { const f = b.count, t = i / (rings.length - 1)
     for (let j = 0; j <= N; j++) { const a = j / N * 6.2832, o = 0.5 + 0.5 * Math.cos(a * lobes), low = lip * t * t * Math.max(0, -(u[1] * Math.cos(a) + v[1] * Math.sin(a))), x = Math.cos(a), y = Math.sin(a), R = r * (1 + 0.28 * k * o), D = l * (1 - 0.2 * k * (1 - o)) - k * o * r * 0.16 + low, n: V = [u[0] * x + v[0] * y, u[1] * x + v[1] * y, u[2] * x + v[2] * y]
-      b.v([p[0] + d[0] * D + n[0] * R, p[1] + d[1] * D + n[1] * R, p[2] + d[2] * D + n[2] * R], { n: norm([n[0] - d[0] * 0.25, n[1] - d[1] * 0.25 + 0.25, n[2] - d[2] * 0.25]), c: mix3(mix3(c0, c1, t), c0, (1 - o) * 0.35), ao: 0.75 + 0.25 * t, sway, layer: L.solid, mode: MODE.petal, uv: [0.5, 0.5] }) }
+      b.v([p[0] + d[0] * D + n[0] * R, p[1] + d[1] * D + n[1] * R, p[2] + d[2] * D + n[2] * R], { n: norm([n[0] - d[0] * 0.25, n[1] - d[1] * 0.25 + 0.25, n[2] - d[2] * 0.25]), c: mix3(mix3(c0, c1, t * t * (1.6 - 0.6 * t)), c0, (1 - o) * 0.5), ao: 0.75 + 0.25 * t, sway, layer: L.solid, mode: MODE.petal, uv: [2.5 + 0.46 * Math.cos(a * lobes), t] }) }
     if (prev >= 0) for (let j = 0; j < N; j++) b.quad(prev + j, prev + j + 1, f + j + 1, f + j); prev = f })
 }
 /** Small dome: flower hearts, seed pods. */
