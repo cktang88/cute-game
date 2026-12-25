@@ -21,3 +21,11 @@ Round 3 also gave the swan 5 and a player's own pour 3.5. The photographs won ev
 **Not verified:** speed on a real graphics card (only a software renderer here); no person or blind player has tried it.
 
 **Next:** judge again; matcha; then opening the tearoom (outside by explore, room by house), customers, hiring, money; baking.
+
+## Matcha, and judge round 4
+
+- `src/cafe/bowl/`: `tea.ts` (how powder, water and foam behave, and the words for it), `scene.ts` (bowl, sieve, kettle, whisk), `whisk.ts` (sift, water, whisk), `froth.ts` (bubbles, shared with the milk jug). `openMatcha(ctx)` in `drink.ts`: drink it as it is, or go on to steam milk and pour on green. Developer mode: Cafe, "A bowl of matcha".
+- Look at it: `PAGE=bowl node src/cafe/dev/stage.mjs name '[["sift"],["water"],["half"],["foam"]]' 1200 750`. Play it: `node src/cafe/dev/play.mjs matcha` or `automatcha`. Both finish without errors.
+- Round 4 (fresh hostile judge, stills only; photographs won every pair): rosetta 7.5, mid-pour 6, tulip 6.5, heart 6, swan 5.5, a player's own cup 5, surface 6, cup 6.5, jug and stream 5, paws 4.5, light 6, basket 6, machine 6, espresso 5, steaming 6 and 5. The target is 8.
+- Changed since, not judged again: whiter milk with solid hearts, finer crema, a rolled jug rim, shorter fur with darker folds, whiter steamed milk, cleaner drip tray. Matcha has not been judged at all.
+- Known and open: the paw on the sieve lets the handle show through; the levelling step does not read; espresso streams look like rods; no pantry use yet, so tea and milk are free.

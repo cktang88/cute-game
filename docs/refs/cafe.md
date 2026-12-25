@@ -46,3 +46,11 @@ Measured or seen in them, and built to:
 6. A finished pattern fills 70 to 85 percent of the cup's width.
 7. Crema is streaked round the cup by the base pour, with sparse pin bubbles and a darker line at the wall.
 8. The cup leans toward the jug and comes level as it fills. The jug's spout almost touches.
+
+## Matcha, measured
+
+- Thin tea: about 2 g sifted, 60-70 ml of water at 70-80 C. Whisk 15-45 s in quick W or M strokes from the wrist, just above the bottom of the bowl, then finish gently at the surface. Thick tea: 3-4 g with 30-50 ml, kneaded slowly, with no foam.
+- Bowl about 12 cm across the mouth. Whisk cut from one piece of bamboo, 80-120 tines, black thread, a node in the handle.
+- What the photographs show, in order: bright yellow-green clumpy powder; near-black green liquid with a glossy skin; large bubbles first; then pale, dense foam with scattered pinholes.
+- In the game: strokes that change direction make foam, circles only stir. Two strokes a second for nine seconds is enough (real whisking is faster and longer; a mouse wrist is not a tea whisk).
+- Read at: hibiki-an.com, justonecookbook.com, t2tea.com, ohhowcivilized.com, japanesetea.sg. Photographs are kept in `.refs/` only.

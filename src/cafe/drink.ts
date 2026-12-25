@@ -2,8 +2,9 @@ import type { Ctx } from '../core/types.ts'
 import { openCounter } from './counter.ts'
 import { pour, type Made, type Poured } from './cup/pour.ts'
 import { pull, type Pulled } from './bar/pull.ts'
+import { whisk, type Whisked } from './bowl/whisk.ts'
 import { steam, type Steamed } from './bar/steam.ts'
-export interface Drink { kind: 'coffee' | 'matcha'; art: Poured; shot?: Pulled; milk?: Steamed }
+export interface Drink { kind: 'coffee' | 'matcha'; /** none if it was drunk from the bowl as it is */ art?: Poured; tea?: Whisked; shot?: Pulled; milk?: Steamed }
 /** Only the milk, with everything before it already done. */
 export async function openPour(ctx: Ctx, made: Made = { dark: 0, foam: 0.5 }): Promise<Drink | null> {
   let out: Drink | null = null; return new Promise(r => { const c = openCounter(ctx, made.matcha ? 'Matcha' : 'The cup', () => r(out)); void c.run(pour(made)).then(art => { out = { kind: made.matcha ? 'matcha' : 'coffee', art }; c.close() }) })
@@ -16,4 +17,8 @@ export async function openMilk(ctx: Ctx): Promise<Drink | null> {
 /** A coffee from the beans on. Closing the panel at any point just puts it down. */
 export async function openCoffee(ctx: Ctx): Promise<Drink | null> {
   let out: Drink | null = null; return new Promise(r => { const c = openCounter(ctx, 'Coffee', () => r(out)); void (async () => { const shot = await c.run(pull), milk = await c.run(steam), art = await c.run(pour(withMilk(shot.dark, milk))); out = { kind: 'coffee', art, shot, milk }; c.close() })() })
+}
+/** Matcha: sifted, whisked, and then either left alone or taken on to the milk. */
+export async function openMatcha(ctx: Ctx): Promise<Drink | null> {
+  let out: Drink | null = null; return new Promise(r => { const c = openCounter(ctx, 'Matcha', () => r(out)); void (async () => { const tea = await c.run(whisk); if (!tea.latte) { out = { kind: 'matcha', tea }; c.close(); return } const milk = await c.run(steam), art = await c.run(pour({ ...withMilk(Math.min(0.35, tea.tea.thick * 0.5 - tea.tea.cover * 0.2), milk), matcha: true })); out = { kind: 'matcha', tea, milk, art }; c.close() })() })
 }
