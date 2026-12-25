@@ -43,6 +43,7 @@ export type FurUniforms = ReturnType<typeof createFurUniforms>
 export function setFurColors(u: FurUniforms, l: CritterLook) {
   u.uBase.value.set(l.base); u.uBelly.value.set(l.belly); u.uAccent.value.set(l.accent)
   u.uDark.value.set(l.base).multiplyScalar(0.05).lerp(new THREE.Color('#120b0a'), 0.65)
+  for (const c of [u.uBase.value, u.uBelly.value, u.uAccent.value]) { const m = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b, k = c === u.uBelly.value ? 0.085 : 0.036; if (m < k) { const f = (k - m) * 0.9; c.r += f * 1.12; c.g += f * 0.97; c.b += f * 0.95 } } // even black fur is a warm charcoal: the face and the arms have to show
   u.uFluff.value = 0.5 + l.fluff * 0.85
 }
 
@@ -160,7 +161,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           fc = mix(fc, uBrow.w > .5 ? vec3(.8, .72, .6) : dot(fc, vec3(.3, .6, .1)) < .09 ? fc * 2.6 + .06 : fc * mix(vec3(.36, .33, .33), vec3(.42, .27, .19), smoothstep(.12, .45, 1. - fc.b / max(fc.r, .01))), s * .88); }
         if (vMask.a > .5 && vP.z > 0.) { vec2 bq = (vec2(abs(vP.x), vP.y) - uCheek.xy - vec2(uEyeP.w * .62, -uEyeP.w * .02)) / vec2(uEyeP.w * .95, uEyeP.w * .62); float bl = uBlush * (1. - uSkin) * smoothstep(.02, .16, dot(fc, vec3(.3, .6, .1))) * smoothstep(1.25, .1, length(bq)); fc = mix(fc, vec3(dot(fc, vec3(.3, .6, .1))) * vec3(1.55, .72, .66) + vec3(.1, .012, .02), bl); }
         diffuseColor.rgb = fc;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), uSkin > .5 ? .38 : .3, max(uSkin * .85, uWet * .8));')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), uSkin > .5 ? .56 : .3, max(uSkin * .85, uWet * .8));')
       .replace('#include <normal_fragment_maps>', /* glsl */`
         #ifdef LOCKS
           normal = normalize(vNormal);
@@ -188,6 +189,6 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur40-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur41-' + shells + locks
   return m
 }

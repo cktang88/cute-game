@@ -98,7 +98,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
     const kind = pick(WARDROBE.glasses, l.glasses), frame = kind === 'square' ? C('#5a3118') : C('#c99a4c'), w = kind === 'square' ? 0 : 4, r = kind === 'square' ? 0.0058 : 0.0042, ends: THREE.Vector3[] = [], inner: THREE.Vector3[] = []
     b.eyes.forEach((e, i) => {
       const s = i ? -1 : 1; if (kind === 'monocle' && s > 0) return
-      const n = e.n.clone().lerp(V(0, 0, 1), 0.45).normalize(), rt = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(rt), R = e.r * (kind === 'half' ? 1.08 : 1.36), c = e.p.clone().addScaledVector(n, e.r * 0.6 + 0.02).addScaledVector(up, kind === 'half' ? -e.r * 0.42 : -0.002)
+      const n = e.n.clone().lerp(V(0, 0, 1), 0.45).normalize(), rt = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(rt), R = e.r * (kind === 'half' ? 1.08 : 1.36), c = e.p.clone().addScaledVector(n, e.r * 0.6 + 0.02).addScaledVector(up, kind === 'half' ? -e.r * 0.78 : -0.002)
       const pt = (a: number) => { let x = Math.cos(a), y = Math.sin(a); if (kind === 'square') { const k = (Math.abs(x) ** 4 + Math.abs(y) ** 4) ** 0.25; x = x / k * 0.97; y = y / k * 0.84 + 0.05 * x * s } if (kind === 'half') y = y > 0 ? y * 0.16 : y * 0.85; return c.clone().addScaledVector(rt, x * R).addScaledVector(up, y * R) }
       const pts = Array.from({ length: 40 }, (_, k) => pt(k / 40 * Math.PI * 2)); P.add(tube(pts, r, 40, 5, true), frame, B.head, kind === 'square' ? 0.25 : 0.3, w)
       const g = new THREE.BufferGeometry().setFromPoints([c.clone().addScaledVector(n, 0.004), ...pts]); g.setIndex(pts.flatMap((_, k) => [0, k + 1, (k + 1) % 40 + 1])); g.computeVertexNormals(); glass.add(g, '#ffffff', B.head)

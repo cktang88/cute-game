@@ -187,7 +187,7 @@ function cover(b: Body, P: Pieces, base: THREE.Color, belly: THREE.Color, accent
     const o = P.pos.length / 3, sk = () => { P.si.push(si.getX(i), si.getY(i), si.getZ(i), si.getW(i)); P.sw.push(sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)) }
     if (spine) {
       const cover = head ? az > 1.3 || e > 0.56 - 0.1 * Math.cos(az * 5) : z < 0.035 && y > 0.12; if (isLimb || !cover || r() > 0.8) continue
-      const L = (head ? 0.082 : 0.115) * (0.8 + r() * 0.4), R = 0.0062; D.copy(N).multiplyScalar(0.8).addScaledVector(C, 0.55).addScaledVector(S, (r() - 0.5) * 0.35).normalize()
+      const L = (head ? 0.06 : 0.074) * (0.8 + r() * 0.4), R = 0.0074; D.copy(N).multiplyScalar(0.8).addScaledVector(C, 0.55).addScaledVector(S, (r() - 0.5) * 0.35).normalize()
       const v = 0.85 + r() * 0.3
       for (let k = 0; k < 4; k++) for (let a = 0; a < 3; a++) {
         const t = [0, 0.45, 0.8, 1][k], w = R * [0.9, 1, 0.7, 0.05][k], th = a * 2.094; q.copy(S).multiplyScalar(Math.cos(th)).addScaledVector(C, Math.sin(th)); P.nor.push(q.x * 0.6 + N.x * 0.6, q.y * 0.6 + N.y * 0.6, q.z * 0.6 + N.z * 0.6)

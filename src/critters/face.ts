@@ -66,8 +66,8 @@ export function eyeMaterial(u: FaceUniforms) {
         c *= 1. - .55 * smoothstep(up - .34, up, e.y) ;
         vec3 lc = uLid * (.8 + .3 * dome) * (.82 + .3 * (.5 + .5 * sin(e.x * 58. + sin(e.y * 21.) * 2.)) * (.6 + .4 * sin(e.y * 37. + e.x * 9.))) * mix(.72, 1.08, smoothstep(0., .22, abs(e.y - up))); lc *= 1. - .3 * uWho.x * smoothstep(.09, .02, abs(e.y - up - .2 - .1 * (1. - e.x * e.x))); c = mix(c, lc, lidM); c = mix(c, vec3(.03, .015, .015), lashM * .92);
         c *= 1. - .75 * smoothstep(.9, 1., length(e)) * (1. - lidM * .5);
-        if (uRound > .01) { // eyes shut with delight: only one dark upward arch is drawn, and the fur of the face shows round it
-          float ar = .3 - .62 * e.x * e.x, ln = smoothstep(.15, .1, abs(e.y - ar) + .05 * e.x * e.x) * smoothstep(.9, .8, abs(e.x)); if (uRound > .5) { if (ln < .5) discard; c = vec3(.035, .018, .016); lidM = 1.; lashM = 1.; } }
+        if (uRound > .01) { // eyes shut with delight: only one dark arch is drawn (1 upward, 2 a blink or sleep), and the fur of the face shows round it
+          float ar = uRound > 1.5 ? -.42 + .5 * e.x * e.x : .3 - .62 * e.x * e.x, ln = smoothstep(.15, .1, abs(e.y - ar) + .05 * e.x * e.x) * smoothstep(.9, .8, abs(e.x)); if (uRound > .5) { if (ln < .5) discard; c = vec3(.035, .018, .016); lidM = 1.; lashM = 1.; } }
         if (vEye.z > 2.) { c = vec3(.03, .015, .015); lidM = 1.; lashM = 1.; }
         diffuseColor.rgb = c;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.07, .85, max(lidM, lashM));')
@@ -78,14 +78,14 @@ export function eyeMaterial(u: FaceUniforms) {
         #endif
         vec3 L = clamp(amb * .55 + key * .16, vec3(.55), vec3(1.6));
         vec2 k = e - view * .3; // the reflections slide against the iris as you move
-        float q = 1.5 * smoothstep(.29, .25, length((k - vec2(-.25, .36)) * vec2(1., .9)));
+        float q = 1.45 * smoothstep(.29, .2, length((k - vec2(-.25, .35)) * vec2(1., .88)));
         q += .8 * smoothstep(.13, .09, length(k - vec2(.3, -.36)));
         float sky = smoothstep(.05, .95, k.y) * smoothstep(1., .72, length(e)) * .16;
         float rim = pow(1. - saturate(dot(normal, vd)), 3.) * .22;
         outgoingLight += wet * L * (q * 1.15 + (sky + rim) * vec3(.75, .88, 1.)); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-eye14'; return m
+  m.customProgramCacheKey = () => 'critter-eye15'; return m
 }
 /** A patch of skin under the nose that the mouth is drawn on. */
 export function mouthGeometry(b: Body) {
