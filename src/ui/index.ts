@@ -22,7 +22,7 @@ export { soundAt } from './audio/works.ts'
 
 let hud: Hud, talk: Dialogue, title: Title, post: Post
 export function createUi(ctx: Ctx): UiApi {
-  defs(); const root = document.getElementById('ui')!; hud = new Hud(ctx, root); talk = new Dialogue(ctx, root); title = new Title(ctx, root); post = new Post(ctx, root, id => journal.open('letters', id))
+  defs(); const root = document.getElementById('ui')!; hud = new Hud(ctx, root); talk = new Dialogue(ctx, root); title = new Title(ctx, root); post = new Post(ctx, root, id => journal.open('letters', id), () => hud.signing)
   onSettings(() => { fitZoom(root); document.documentElement.classList.toggle('calm', settings.reducedMotion); document.documentElement.classList.toggle('guide-light', settings.guide === 'light') }); addEventListener('resize', () => fitZoom(root))
   return {
     root, toast: (m, o) => hud.toast(m, o), banner: (t, s) => hud.banner(t, s), open: p => panels.open(ctx, root, p),
