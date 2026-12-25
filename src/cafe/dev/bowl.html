@@ -5,7 +5,7 @@ import { Bowl } from '../bowl/scene.ts'
 import { Tea } from '../bowl/tea.ts'
 atmosUniform.value.fill(.6) // the weather must not reach the counter
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = .93; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; document.body.append(r.domElement)
-const b = new Bowl(r); b.coat('#c0622e', '#f0d2ae'); window.bowl = b
+const b = new Bowl(r); b.coat('#b5602f', '#e9b98c'); window.bowl = b
 window.run = what => { const t = new Tea(), D = (n, last) => { for (let i = 0; i < n; i++) b.draw(1 / 30, last && i === n - 1 ? innerWidth : 8, last && i === n - 1 ? innerHeight : 6, t, !(last && i === n - 1)) }; b.pouring = false; b.at.set(0, 0); b.load = 1; b.tool = 'sieve'
   if (what === 'sift') { D(30); t.powder = 1.1; b.load = .5; for (let i = 0; i < 30; i++) { b.at.set(Math.sin(i * .5) * .4, 0); b.sift(3); D(1) } D(1, true) }
   else { t.powder = 2; b.load = 0; b.tool = 'kettle'; D(40); if (what === 'water') { b.pouring = true; b.at.set(.2, .1); t.water = 42; D(14); D(1, true) }

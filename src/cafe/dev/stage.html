@@ -7,6 +7,7 @@ const sync = () => { const g = st.r.getContext(); g.readPixels(0, 0, 1, 1, g.RGB
 window.run = (p, upto = 1, o = {}) => { const dt = 1 / (+q.get('hz') || 60), T = lengthOf(p) * upto; st.begin(o.seed ?? 3, o.dark ?? 0); st.level = .6; st.mixed = 1; if (o.show) { o.show.split(' ').length } if (o.look) st.look(o.look); if (o.yaw) st.yaw = o.yaw; if (o.hug) st.hug.forEach((v, i) => v.fromArray(o.hug[i])); if (o.view) Object.assign(st.view, o.view)
   const E = T + (upto < 1 ? 0 : .5); let n = 0; for (let t = dt; t < E; t += dt) { if (++n % 10 === 0) sync(); st.level = Math.min(1, .6 + .4 * t / lengthOf(p)); st.step(dt, t <= T ? handAt(p, t, dt) : null, { foam: o.foam ?? .5 }, upto < 1 ? null : { x: 1.9, y: -1.2, rest: true }) }
   if (upto >= 1 || o.away) { st.jug.visible = st.paws[0].group.visible = false } else st.jug.visible = st.paws[0].group.visible = true
-  st.turn = upto >= 1 ? 1 : 0; st.step(1e-4, null, { foam: .5 }, upto < 1 ? null : { x: 1.9, y: -1.2, rest: true }); st.draw(innerWidth, innerHeight); sync() }
+  if (o.level) st.level = o.level; st.turn = o.turn ?? (upto >= 1 ? 1 : 0); st.step(1e-4, null, { foam: .5 }, upto < 1 ? null : { x: 1.9, y: -1.2, rest: true }); st.draw(innerWidth, innerHeight); sync() }
+window.where = () => ({ paw: st.paws[1].group.position.toArray(), rot: st.paws[1].group.rotation.toArray(), tilt: st.tilt, turn: st.turn, level: st.level })
 window.__ready = true
 </script>

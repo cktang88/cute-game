@@ -6,7 +6,7 @@ import { Bar } from '../bar/scene.ts'
 import { JugMilk } from '../bar/milk.ts'
 import { Shot, IDEAL } from '../bar/shot.ts'
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = .93; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; document.body.append(r.domElement)
-const b = new Bar(r); window.bar = b; b.coat('#c0622e', '#f0d2ae'); const W = innerWidth, H = innerHeight, D = (n, s = null, f = 0) => { for (let i = 0; i < n; i++) b.draw(1 / 30, i === n - 1 ? W : 8, i === n - 1 ? H : 6, s, f) }
+const b = new Bar(r); window.bar = b; b.coat('#b5602f', '#e9b98c'); const W = innerWidth, H = innerHeight, D = (n, s = null, f = 0) => { for (let i = 0; i < n; i++) b.draw(1 / 30, i === n - 1 ? W : 8, i === n - 1 ? H : 6, s, f) }
 window.run = what => { b.reset(); b.view = 'basket'; b.showTamper = false; b.finger = null; b.pull = 0; b.lock = 0; b.grinding = false
   const grind = () => { for (let i = 0; i < 90; i++) { b.at.set(Math.sin(i * .11) * .22, Math.cos(i * .07) * .2); b.drop(.2) } }
   if (what === 'grind') { b.grinding = true; b.at.set(-.1, .05); for (let i = 0; i < 60; i++) { b.drop(.2); if (i > 50) D(1) } b.shape(); D(1) }
