@@ -42,7 +42,7 @@ function pump() { const e = engine(); if (!play || !e) return; const n = play.tu
 const DREAMS = ['You dreamt of a very long staircase with excellent carpet.', 'You dreamt the lake was tea. It was fine.', 'No dreams. Just a good, thick dark.', 'You dreamt somebody returned your umbrella.', 'You dreamt you were late, then remembered for what: nothing.', 'You dreamt in the key of F.']
 async function sleep(p: Placed) {
   const b = furn(p), f = document.getElementById('fade'), un = ctx.input.lock('sleep'), [x, z] = toWorld(p, 0, 0.1), h = ctx.clock.hour, nap = h > 6 && h < 17.5; ctx.player.sit(V(x, Math.min(0.66, b.size[1] * 0.62), z), p.r); await wait(1100); f?.classList.add('on'); await wait(1300)
-  if (nap) ctx.clock.hour = Math.min(23.9, h + 2); else { if (h > 7) { ctx.clock.day++; ctx.clock.hour = 7; ctx.events.emit('day', { day: ctx.clock.day }) } else ctx.clock.hour = 7 } for (const q of home.items) if (furn(q).fire && !nap) { q.off = true; touch(q) } home.relight = true; refresh(true); ctx.save.write(); await wait(700); f?.classList.remove('on'); un(); say(nap ? 'Two hours, gone. No regrets.' : pick(DREAMS))
+  if (nap) ctx.clock.hour = Math.min(23.9, h + 2); else { if (h > 7) { ctx.clock.day++; ctx.clock.hour = 7; ctx.events.emit('day', { day: ctx.clock.day }) } else ctx.clock.hour = 7 } for (const q of home.items) if (furn(q).fire && !nap && q.id !== 'range') { q.off = true; touch(q) } home.relight = true; refresh(true); ctx.save.write(); await wait(700); f?.classList.remove('on'); un(); say(nap ? 'Two hours, gone. No regrets.' : pick(DREAMS))
 }
 // ---------------------------------------------------------------- arranging finds
 export function arrange(p: Placed) {

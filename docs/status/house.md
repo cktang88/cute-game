@@ -55,6 +55,10 @@ All exported from `src/house/use.ts`.
 - `guestSeat()`: the best free kitchen chair, or null. It reserves nothing.
 - `seatGuest()` / `guestLeft()`: the same chair, kept for the guest (it can't be sat on, moved or stored), plus `yours`, a chair facing it. With no chair in the kitchen, the guest brings a stool. Leaving the house ends it.
 - `eveningFalls(seconds = 7)`: runs the day on to 17:24, when the low sun crosses the kitchen floor. Does nothing later than that or before 05:00.
-- Seen in all four houses with a badger as guest. The whistle has not been listened to.
+- Seen in all four houses with a badger as guest. The whistle is ui's `play('kettle')`; the steam jet lasts as long as it does.
 
 **The card by keyboard.** With a piece chosen, F steps onto its card. Arrows or Tab go round the buttons and colours, Enter tries one and stays there, F or Esc goes back to the piece. `tools/layout.mjs` holds it.
+
+**Doors and stairs step aside (`aside.ts`).** An open door between the camera and the player fades out, and so does the staircase when the camera is inside it. Both filled the screen in play. `aside.ts` has to agree with the door hinges in `shell.ts`.
+
+**Kitchens.** The range has a lit firebox, a tea towel and its own light, and stays in overnight. New pieces: `dried-herbs`, `crockery-shelf`. Every kitchen now has low lamps on both sides, candles on the table, and Bramble House has a carpet and gingham curtains. Homes already begun get the new range at once; the rest is in the catalogue.
