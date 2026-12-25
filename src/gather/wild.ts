@@ -18,7 +18,7 @@ interface Spawn { key: string; id: string; kind: Kind; x: number; y: number; z: 
   /** squash 0..1, wobble */ sq: number; wob: number; amp: number; dir: number; grow: number; fruit?: number[]; it?: Interactable; on: boolean }
 type W = (x: number, z: number, f: number, h: number) => number
 const near = (id: string, r0: number, r1: number) => { const q = poi(id); return (x: number, z: number) => 1 - smooth(r0, r1, Math.hypot(x - q.x, z - q.z)) }
-const N = { lav: near('lavender', 18, 46), hollow: near('mushrooms', 16, 42), grove: near('grove', 18, 50), mother: near('greattree', 16, 44), stones: near('stones', 14, 36), grotto: near('grotto', 10, 30), mill: near('windmill', 12, 34), village: near('village', 24, 50), springs: near('springs', 12, 34), blossom: near('blossom', 14, 44), log: near('log', 10, 28), home: near('home', 22, 48), falls: near('falls', 16, 40) }
+const N = { lav: near('lavender', 18, 46), hollow: near('mushrooms', 16, 42), grove: near('grove', 18, 50), mother: near('greattree', 16, 44), stones: near('stones', 14, 36), grotto: near('grotto', 10, 30), mill: near('windmill', 12, 34), farm: near('windmill', 26, 64), village: near('village', 24, 50), springs: near('springs', 12, 34), blossom: near('blossom', 14, 44), log: near('log', 10, 28), home: near('home', 22, 48), falls: near('falls', 16, 40) }
 const mead: W = (x, z, f) => meadowAt(x, z) * (1 - f), shoreH = (h: number) => h > 0.12 && h < 1.5 ? 1 : 0
 interface Rule { id: string; n: number; per: [number, number]; rad: number; w: W; s: number; days: number; kind?: Kind; night?: boolean; luck?: number; sink?: number }
 const RULES: Rule[] = [
@@ -54,8 +54,8 @@ const RULES: Rule[] = [
   { id: 'hazelnut', n: 10, per: [1, 1], rad: 0, w: (_x, _z, f) => 0.1 + smooth(0.05, 0.3, f), s: 1, days: 1, kind: 'tree' },
   { id: 'chestnut', n: 7, per: [1, 1], rad: 0, w: (x, z, f) => 0.1 + f * 0.4 + N.springs(x, z) + N.stones(x, z) * 0.6, s: 1, days: 1, kind: 'tree' },
   { id: 'acorn', n: 7, per: [1, 1], rad: 0, w: (x, z, f) => 0.12 + f * 0.6 + N.mother(x, z) * 0.6, s: 1, days: 1, kind: 'tree' },
-  { id: 'wheat', n: 7, per: [3, 5], rad: 1.5, w: (x, z, f) => (1 - f) * (N.mill(x, z) + N.home(x, z) * 0.12), s: 1, days: 2, kind: 'patch' },
-  { id: 'oats', n: 6, per: [3, 5], rad: 1.5, w: (x, z, f) => (1 - f) * (N.mill(x, z) * 0.6 + N.village(x, z) * 0.4), s: 1, days: 2, kind: 'patch' },
+  { id: 'wheat', n: 7, per: [3, 5], rad: 1.5, w: (x, z, f) => (1 - f) * (N.farm(x, z) + N.home(x, z) * 0.12), s: 1, days: 2, kind: 'patch' },
+  { id: 'oats', n: 6, per: [3, 5], rad: 1.5, w: (x, z, f) => (1 - f) * (N.farm(x, z) * 0.6 + N.village(x, z) * 0.4), s: 1, days: 2, kind: 'patch' },
   { id: 'tea-leaves', n: 11, per: [2, 4], rad: 3, w: (x, z) => N.springs(x, z), s: 1, days: 2, kind: 'bush' },
 ]
 /** River stones in twos to fours on the bank between home and the bridge, where the path looks over it: x, z, how many. The water's edge itself is under the bank, out of sight. */
@@ -72,11 +72,11 @@ const available = (s: Spawn) => ctx.clock.day >= s.back && (!s.night || isNight(
 function place() {
   const cols = [...ctx.spaces.world.colliders], cg = new Map<number, typeof cols>(); for (const c of cols) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = key(c.x + i * CELL, c.z + j * CELL); (cg.get(k) ?? cg.set(k, []).get(k)!).push(c) }
   const tg = new Map<number, { x: number; z: number; r: number }[]>(); for (const t of treeList()) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = key(t.x + i * CELL, t.z + j * CELL); (tg.get(k) ?? tg.set(k, []).get(k)!).push({ x: t.x, z: t.z, r: t.trunk }) }
-  const free = (x: number, z: number, r: number) => { for (const t of tg.get(key(x, z)) ?? []) if (Math.hypot(t.x - x, t.z - z) < (r > 3 ? 6 : t.r + r + 0.3)) return false;  for (const c of cg.get(key(x, z)) ?? []) { const cr = c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz); if (Math.hypot(c.x - x, c.z - z) < cr + r) return false } return true }
+  const free = (x: number, z: number, r: number, solid = r) => { for (const t of tg.get(key(x, z)) ?? []) if (Math.hypot(t.x - x, t.z - z) < (r > 3 ? 6 : t.r + r + 0.3)) return false;  for (const c of cg.get(key(x, z)) ?? []) { const cr = c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz); if (Math.hypot(c.x - x, c.z - z) < cr + solid) return false } return true }
   const taken: { x: number; z: number; r: number }[] = []; let uid = 0
   RULES.forEach((R, ri) => {
-    const rnd = rng(9001 + ri * 77), kind = R.kind ?? 'item', tree = kind === 'tree', bush = kind === 'bush', pad = tree ? 4.2 : bush ? 2.7 : 1.5, shore = R.id === 'driftwood' || R.id === 'riverstone'
-    for (let c = 0, tries = 0; c < R.n && tries < R.n * 260; tries++) {
+    const rnd = rng(9001 + ri * 77), kind = R.kind ?? 'item', tree = kind === 'tree', bush = kind === 'bush', grain = R.id === 'wheat' || R.id === 'oats', pad = tree ? 4.2 : grain ? 4 : bush ? 2.7 : 1.5, shore = R.id === 'driftwood' || R.id === 'riverstone'
+    for (let c = 0, tries = 0; c < R.n && tries < R.n * (grain ? 2400 : 260); tries++) {
       let x: number, z: number
       if (kind === 'lily') { const a = rnd() * 6.283; x = 96 + Math.cos(a) * 62; z = -56 + Math.sin(a) * 50; const l = lakeDistAt(x, z); if (l > -3 || l < -16) { const k = 0.72 + rnd() * 0.2; x = 96 + Math.cos(a) * 62 * k; z = -56 + Math.sin(a) * 50 * k } if (waterAt(x, z) !== 0 || heightAt(x, z) > -0.7) continue }
       else if (shore) { const a = rnd() * 6.283, k = 0.92 + rnd() * 0.3; if (rnd() < 0.6) { x = 96 + Math.cos(a) * 62 * k; z = -56 + Math.sin(a) * 50 * k } else { x = 20 + rnd() * 60; z = -20 + rnd() * 220; if (riverDistAt(x, z) > 11) continue } }
@@ -87,8 +87,9 @@ function place() {
       for (let i = 0; i < m * 3 && got < m; i++) {
         const rr = i ? R.rad * (0.45 + 0.55 * rnd()) : 0, a = a0 + i * 2.4 + rnd() * 0.6, px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr, py = heightAt(px, pz)
         if (kind === 'lily' ? py > -0.5 : waterAt(px, pz) > -Infinity || slopeAt(px, pz) > (shore ? 0.3 : 0.24)) continue
-        if (pathDist(px, pz) < pad || !free(px, pz, tree ? 4.6 : bush ? 1.6 : 0.35)) continue
+        if (pathDist(px, pz) < pad || !free(px, pz, tree ? 4.6 : grain ? 0.9 : bush ? 1.6 : 0.35, grain ? 3 : undefined)) continue
         if (px > GARDEN.x0 && px < GARDEN.x1 && pz > GARDEN.z0 && pz < GARDEN.z1) continue
+        if (grain && POIS.some(q => Math.hypot(px - q.x, pz - q.z) < (q.flatR ?? 0) + 3)) continue // as tall as you are: fields and field edges, never paving, greens, doors or seats
         if (tree || bush) { let ok = true; for (const q of POIS) if (q.flatR && Math.hypot(px - q.x, pz - q.z) < q.flatR * (q.id === 'greattree' ? 0.75 : 0.95)) ok = false; if (!ok) continue }
         else if (Math.hypot(px + 8, pz - 62) < 11) continue
         const sep = tree ? 7.5 : bush ? 4 : 0.62; if (taken.some(t => Math.hypot(t.x - px, t.z - pz) < Math.max(sep * (t.r > 2 && (tree || bush) ? 1 : 0.6), (tree ? 1.2 : bush ? 1 : 0.62), t.r > 2 ? 1.1 : t.r > 1 ? 1.0 : 0))) continue
