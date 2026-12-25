@@ -12,7 +12,8 @@ export function plantBags(density: number): Map<PlantId, Bag> {
   const grad = (x: number, z: number, e: number) => onSlope((heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)), FLAT = /^(pebbles|leaves|petals|clover|moss|dock|twigs|cones|needles|husks|rock|stone|log|stump)/
   /** Half the daisies and poppies come from a second plant: other heights, buds, seed pods, flowers going over. */
   const twin = (k: PlantId, x: number, z: number): PlantId => (k === 'daisy' || k === 'poppy') && Math.abs(Math.sin(x * 12.9 + z * 78.2) * 437.5) % 1 < 0.5 ? (k + '1') as PlantId : k
-  const put = (k: PlantId, x: number, z: number, s: number, t: RGB = jit(0.24), dy = 0, lean = 0.12) => bag(twin(k, x, z)).add(x, heightAt(x, z) + dy, z, s, r() * 6.283, t, FLAT.test(k) ? grad(x, z, 0.8) : r() * lean, r())
+  const SHADY = /^(fern|bush|bramble|clover|dock|broad|strap|moss|sapling)/  // leaves under trees grow deeper and cooler
+  const put = (k: PlantId, x: number, z: number, s: number, t: RGB = jit(0.24), dy = 0, lean = 0.12) => { if (SHADY.test(k)) { const f = F.forest(x, z); t = [t[0] * (1 - 0.3 * f), t[1] * (1 - 0.2 * f), t[2] * (1 - 0.05 * f)] } return bag(twin(k, x, z)).add(x, heightAt(x, z) + dy, z, s, r() * 6.283, t, FLAT.test(k) ? grad(x, z, 0.8) : r() * lean, r()) }
   const openHome = (x: number, z: number) => Math.hypot(x + 8, z - 62) < 25
   const flats = POIS.filter(p => p.flatR !== undefined && p.id !== 'home')
   const solid = (x: number, z: number) => flats.some(p => Math.hypot(x - p.x, z - p.z) < p.flatR! * 0.92)

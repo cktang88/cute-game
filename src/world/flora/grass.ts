@@ -58,11 +58,11 @@ vec3 gN; vec3 bladePos(){
   float thatch = step(aRnd.w, .36); float h = m.r*mix(mix(.42,1.05,aRnd.z), .16+.3*aRnd.z, thatch)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*mix(.58,1.,smoothstep(-.42,-.12,turf(xz)+(ch-.5)*.22))*.95*keep*smoothstep(0.,.5,g.a);
   // The sward: a low, dense mat of leaning turf under the tall blades, so no smooth ground shows between them up close.
   if (uSward > .5) h = mix(.12,.32,aRnd.z*aRnd.z)*mix(.65,1.3,ch)*keep*smoothstep(0.,.4,g.a);
-  float w = uWide*mix(.55,1.5,aRnd.w*aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*step(.01,keep)*mix(1.,.8,m.b);
+  float w = uWide*mix(.42,1.95,aRnd.w*aRnd.w*aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*step(.01,keep)*mix(1.,.8,m.b);
   float ang = aRnd.x*6.283; vec2 lean = normalize(vec2(cos(ang),sin(ang))*.7 + vec2(cos(ca),sin(ca)));
   vec2 wind = windAt(vec3(xz.x,0.,xz.y)); float gust = length(wind);
   // Wind, habit and footsteps add up to one lean, then the blade bends once, as an arc of constant length.
-  vec4 tr = trampleAt(xz); vec2 bow = lean*(mix(.3,1.05,aRnd.w)+uSward*.5)*(1.-.7*tr.z) + wind*2.1*(1.-.8*tr.z) + tr.xy*2.7;
+  vec4 tr = trampleAt(xz); vec2 bow = lean*(mix(.3,1.05,aRnd.w)+uSward*.5)*(1.+1.1*step(.86,aRnd.x))*(1.-.7*tr.z) + wind*2.1*(1.-.8*tr.z) + tr.xy*2.7;
   h *= 1.-.45*smoothstep(.1,.6,tr.z)-.35*tr.w; if (dist < 16.) { float cap = max(headroom(vec3(xz.x,y,xz.y)), uSward*.2); w *= mix(.16,1.,max(uSward,min(1.,cap/max(h,.01)))); h = min(h, cap); } vec3 arc = arcBend(bow, t*h, h);
   float foot = 1.-smoothstep(0.,.3,t); w *= 1.-.55*foot;   // blades leave the ground narrow and in its colour
   vec3 view = normalize(vec3(uEye.x-xz.x,0.,uEye.z-xz.y)+1e-4); vec2 face = normalize(mix(vec2(-lean.y,lean.x), vec2(view.z,-view.x)*sign(dot(vec2(-lean.y,lean.x),vec2(view.z,-view.x))+1e-4), .55));
@@ -81,7 +81,8 @@ vec3 gN; vec3 bladePos(){
   float sw = drift(xz) + (ch-.5)*.3; vec3 hue = mix(vec3(.7,1.,1.1), vec3(1.), smoothstep(-.6,-.2,sw)); hue = mix(hue, vec3(1.2,1.12,.72), smoothstep(.1,.38,sw)); hue = mix(hue, vec3(1.5,1.14,.66), smoothstep(.55,.8,sw));
   vG *= mix(vec3(1.), hue, (.45+.55*t)*(1.-.75*m.a)*mix(1.,.8,far));
   float pool = smoothstep(-.35,.45,drift(xz.yx*.55+17.)+(ch-.5)*.35); vG *= mix(mix(vec3(.56,.68,.74),vec3(1.06,1.02,.94),pool), vec3(1.), far*.6);   // the field has quiet dark stretches and bright ones
-  vG = mix(vG, gc*.62, foot*.75*(1.-far)*(1.-uSward));
+  vG *= mix(vec3(1.), vec3(.6,.76,.88), m.a*(1.-far*.7));   // under trees the floor drops into cool, deep green
+  vG = mix(vG, gc*mix(.62,.42,m.a), foot*.75*(1.-far)*(1.-uSward));
   float dr = abs(sin(xz.x*.043+sin(xz.y*.031)*2.1)*cos(xz.y*.052+sin(xz.x*.027)*1.7)), fl = smoothstep(55.,95.,dist)*step(aRnd.y,.34)*(1.-smoothstep(.1,.24,dr))*(1.-m.a)*(1.-m.b);
   vG = mix(vG, aRnd.z<.4 ? vec3(.62,.6,.55) : aRnd.z<.75 ? vec3(.36,.27,.62) : vec3(.68,.5,.1), fl*t*.85);
   vG = mix(vG, vG*vec3(1.6,1.42,1.5)+vec3(.05,.055,.03), smoothstep(.06,.4,max(length(tr.xy),tr.z*.8))*(.25+.75*t));   // flattened blades show their paler backs

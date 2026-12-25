@@ -180,10 +180,10 @@ function tuft(layer: number, n: number, w: number, h: number, spread: number, le
   const p: Plant = { lods: lods(A, B, leafy ? 7 : 19, 100), radius: 0.9, bend: 1 }; return leafy ? close(HB, 3.5, p) : p }
 /** Hosta-like clumps: big glossy leaves with sunken veins, for damp shade. */
 function broad(v: number): Plant { const r = rng(440 + v), H = new Builder(), A = new Builder(), B = new Builder(), blue = v ? 1 : 0
-  for (let k = 0; k < 13; k++) { const t = k / 13, a = k * 2.399 + r() * 0.3, l = 0.34 + r() * 0.16 - t * 0.08, y = 0.1 + t * 0.26, o: V = [Math.cos(a), 0, Math.sin(a)], foot: V = [o[0] * 0.03, 0, o[2] * 0.03], c: V = [o[0] * (0.2 - t * 0.12), y, o[2] * (0.2 - t * 0.12)], c0 = mix3(hex('#2f6f3c'), hex('#2c6a5a'), blue), c1 = mix3(mix3(hex('#5f9f42'), hex('#4a8a72'), blue), hex('#86b84e'), r() * 0.5)
+  for (let k = 0; k < 13; k++) { const t = k / 13, a = k * 2.399 + r() * 0.3, l = 0.24 + r() * 0.3 - t * 0.08, y = 0.1 + t * 0.26, o: V = [Math.cos(a), 0, Math.sin(a)], foot: V = [o[0] * 0.03, 0, o[2] * 0.03], c: V = [o[0] * (0.2 - t * 0.12), y, o[2] * (0.2 - t * 0.12)], c0 = mix3(hex('#2f6f3c'), hex('#2c6a5a'), blue), c1 = mix3(mix3(hex('#5f9f42'), hex('#4a8a72'), blue), hex('#86b84e'), r() * 0.5)
     for (const b of [H, A]) stem(b, foot, c, 0.009, hex('#86a552'), 3)
-    const q = { len: l, wid: l * 0.72, e0: 0.75 - t * 0.1, e1: -0.85 + t * 0.7, cup: 0.22, c0, c1, mode: MODE.leaf, sway: 0.12, ao0: 0.45 + t * 0.3 }
-    leaf(H, c, o, [0, 1, 0], { ...q, seg: 7, across: 6, ruf: 0.012, phase: k }); leaf(A, c, o, [0, 1, 0], { ...q, seg: 3, across: 2 }); if (k % 2 === 0) leaf(B, c, o, [0, 1, 0], { ...q, wid: l, seg: 1, across: 1, prof: () => 0.75 }) }
+    const q = { len: l, wid: l * (0.56 + 0.22 * Math.sin(k * 3.7)), e0: 0.6 + 0.35 * Math.sin(k * 5.1) - t * 0.1, e1: -0.85 + t * 0.7 - 0.4 * Math.sin(k * 2.3), cup: 0.22, c0, c1, mode: MODE.leaf, sway: 0.12, ao0: 0.45 + t * 0.3 }
+    leaf(H, c, o, [0, 1, 0], { ...q, seg: 7, across: 6, ruf: 0.026, phase: k }); leaf(A, c, o, [0, 1, 0], { ...q, seg: 3, across: 2 }); if (k % 2 === 0) leaf(B, c, o, [0, 1, 0], { ...q, wid: l, seg: 1, across: 1, prof: () => 0.75 }) }
   return close(H, 7, { lods: lods(A, B, 16, 60), radius: 0.7, bend: 0.8 }) }
 /** Plantain and dock: low broad leaves that break up the lawn. */
 function rosette(v: number): Plant { const r = rng(380 + v), A = new Builder(), B = new Builder(), H = new Builder(), h2 = rng(390 + v)
