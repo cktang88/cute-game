@@ -11,7 +11,7 @@ import { PEOPLE } from './people/index.ts'
 import { hush } from './bubble.ts'
 
 type Mood = Parameters<CritterRig['mood']>[0]
-let on: { b: Body; until: number } | null = null; const eye = new THREE.Vector3(), to = new THREE.Vector3(), mine = new THREE.Vector3(), theirs = new THREE.Vector3()
+let on: { b: Body; until: number; line?: number; t0?: number; shy?: boolean } | null = null; const eye = new THREE.Vector3(), to = new THREE.Vector3(), mine = new THREE.Vector3(), theirs = new THREE.Vector3()
 export const talking = () => !!on
 /** Things a particular villager can also do for you: open the cart, buy from you, hand over a letter. */
 export const services: Record<string, { label: string; run(ctx: Ctx): void }> = {}
@@ -21,7 +21,7 @@ export async function speak(ctx: Ctx, b: Body, lines: Say[], choices?: string[])
   let r = 0
   for (let i = 0; i < lines.length; i++) {
     const m = /^(\w+)\|/.exec(lines[i]), text = m ? lines[i].slice(m[0].length) : lines[i], mood = (m?.[1] ?? 'neutral') as Mood
-    b.rig?.mood(mood); b.rig?.talk(true); if (on) on.until = ctx.time + text.length * 0.032 + 0.2
+    b.rig?.mood(mood); b.rig?.talk(true); if (on) { on.until = ctx.time + text.length * 0.032 + 0.2; on.line = i; on.t0 = ctx.time; on.shy = /^\.\.\.|^\(|\bI had\b|\bused to\b/.test(text) || mood === 'sad' }
     const l: DialogueLine = { who: b.v.name, text, mood }; r = await ctx.ui.dialogue([l], i === lines.length - 1 ? choices : undefined)
   }
   return r
@@ -32,13 +32,13 @@ function frame(ctx: Ctx, b: Body) {
   const dx = theirs.x - mine.x, dz = theirs.z - mine.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L; let best = -1e9
   const cs: Collider[] = []; for (const c of ctx.space.colliders) if (Math.abs(c.x - p.x) < 9 && Math.abs(c.z - p.z) < 9) cs.push(c)
   const hit = (x: number, z: number, y: number) => cs.some(c => { if (y > (c.y1 ?? 99) || y < (c.y0 ?? -99)) return false; if (c.kind === 'circle') return Math.hypot(x - c.x, z - c.z) < c.r + 0.25; const q = Math.cos(c.yaw ?? 0), s = Math.sin(c.yaw ?? 0), X = x - c.x, Z = z - c.z; return Math.abs(X * q - Z * s) < c.hx + 0.25 && Math.abs(X * s + Z * q) < c.hz + 0.25 })
-  for (const s of [1, -1]) for (const a of [0.62, 0.95, 0.35, 1.25]) {
+  for (const s of [1, -1]) for (const a of [0.98, 0.7, 1.25, 0.4]) {
     const D = 2.05 + L * 0.42, x = mine.x + ux * L * 0.5 + (-uz * s * Math.sin(a) - ux * Math.cos(a)) * D, z = mine.z + uz * L * 0.5 + (ux * s * Math.sin(a) - uz * Math.cos(a)) * D, y = Math.max(ctx.space.groundAt(x, z, p.y + 1) + 0.5, Math.max(mine.y, theirs.y) + 0.22)
-    let bad = Math.abs(a - 0.62) * 0.6; for (let k = 0; k <= 5; k++) { const t = k / 5 * 0.85; if (hit(x + (theirs.x - x) * t, z + (theirs.z - z) * t, y)) bad += 2 }
+    let bad = Math.abs(a - 0.98) * 0.6; for (let k = 0; k <= 5; k++) { const t = k / 5 * 0.85; if (hit(x + (theirs.x - x) * t, z + (theirs.z - z) * t, y)) bad += 2 }
     for (const o of bodies) if (o !== b && !o.inside) for (const e of [theirs, mine]) { const ux2 = e.x - x, uz2 = e.z - z, t = Math.max(0, Math.min(1, ((o.pos.x - x) * ux2 + (o.pos.z - z) * uz2) / (ux2 * ux2 + uz2 * uz2))); if (Math.hypot(o.pos.x - x - ux2 * t, o.pos.z - z - uz2 * t) < 0.75) bad += 1.5 } const now = ctx.cam.camera.position; bad += Math.hypot(now.x - x, now.z - z) * 0.03
     if (-bad > best) { best = -bad; eye.set(x, y, z) }
   }
-  to.copy(theirs).lerp(mine, 0.24); to.y = theirs.y * 0.72 + mine.y * 0.28 - 0.12; ctx.cam.focus({ position: eye, target: to, fov: 36 })
+  to.copy(theirs).lerp(mine, 0.3); to.y = theirs.y * 0.72 + mine.y * 0.28 - 0.12; ctx.cam.focus({ position: eye, target: to, fov: 36 })
 }
 function choose(ctx: Ctx, b: Body): Talk | null {
   const v = b.v, p = person(v.id), w = seen(ctx, v, b.stop?.at ?? ''), ok = (t: Talk) => !t.if || t.if(w)
@@ -67,7 +67,7 @@ export async function converse(ctx: Ctx, b: Body) {
   const pl = ctx.player, dx = pl.position.x - b.pos.x, dz = pl.position.z - b.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 1.15) pl.teleport(b.pos.x + dx / d * 1.25, b.pos.z + dz / d * 1.25, pl.yaw)
   pl.yaw = Math.atan2(b.pos.x - pl.position.x, b.pos.z - pl.position.z); frame(ctx, b)
   try {
-    if (!p.met) { p.met = true; registerPerson({ name: b.v.name, role: b.v.role, note: b.v.note, look: b.v.look }); await speak(ctx, b, b.v.hello); warm(b.v.id, 3) }
+    if (!p.met) { p.met = true; registerPerson({ name: b.v.name, role: b.v.role, note: b.v.note, look: b.v.look }); void b.rig.act('wave'); await speak(ctx, b, b.v.hello); warm(b.v.id, 3) }
     else {
       const sp = specials.map(f => f(ctx, b)).find(Boolean), c = count[b.v.id] ??= { n: 0, t: -9 }, T = now(ctx); if (T - c.t > 3 / 24) c.n = 0
       if (sp) await sp()
@@ -106,6 +106,6 @@ async function give(ctx: Ctx, b: Body, id: string) {
   } finally { on = null; b.rig.talk(false); b.rig.mood('neutral'); ctx.cam.focus(null); un(); b.busy = was === 'talk' ? null : was }
 }
 export function wearIt(b: Body, id: string) { person(b.v.id).wearing = id; b.rig?.setLook({ ...b.v.look, necklace: id }) }
-export function talkTick(ctx: Ctx, dt: number) { if (!on) return; const { b } = on, p = ctx.player.position; if (ctx.time > on.until) b.rig?.talk(false); if (!b.seated) face(b, p.x, p.z, dt); b.rig?.lookAt(mine.set(p.x, p.y + 0.8, p.z)) }
+export function talkTick(ctx: Ctx, dt: number) { if (!on) return; const { b } = on, p = ctx.player.position; if (ctx.time > on.until) b.rig?.talk(false); if (!b.seated) face(b, p.x, p.z, dt); const T = ctx.time - (on.t0 ?? 0), away = on.shy ? T > 0.25 && T < 2.4 : (on.line ?? 0) % 3 === 1 && T > 0.5 && T < 1.5, s = (on.line ?? 0) % 2 ? 1 : -1; b.rig?.lookAt(away ? mine.set(p.x + (p.z - b.pos.z) * 0.9 * s, p.y + (on.shy ? 0.25 : 1.15), p.z - (p.x - b.pos.x) * 0.9 * s) : mine.set(p.x, p.y + 0.8, p.z)) }
 export function registerMet() { for (const v of PEOPLE) if (S.people[v.id]?.met) registerPerson({ name: v.name, role: v.role, note: v.note, look: v.look }) }
 export { body }

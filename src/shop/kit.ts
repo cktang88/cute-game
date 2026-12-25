@@ -45,7 +45,7 @@ export const cloth = lazy('cloth', () => {
   return m
 })
 let wv: ReturnType<typeof paint> | null = null
-const weave = () => wv ??= paint(256, (u, v) => { const a = Math.sin(u * Math.PI * 32), b = Math.sin(v * Math.PI * 32), o = (Math.floor(u * 32) + Math.floor(v * 32)) % 2 ? Math.abs(a) : Math.abs(b), n = per(u, v, 5, 5, 3); const g = 0.84 + o * 0.12 + (n - 0.5) * 0.2; return { c: [g, g, g], h: o * 0.5, r: 0.95 } }, 1)
+export const weave = () => wv ??= paint(256, (u, v) => { const a = Math.sin(u * Math.PI * 32), b = Math.sin(v * Math.PI * 32), o = (Math.floor(u * 32) + Math.floor(v * 32)) % 2 ? Math.abs(a) : Math.abs(b), n = per(u, v, 5, 5, 3); const g = 0.84 + o * 0.12 + (n - 0.5) * 0.2; return { c: [g, g, g], h: o * 0.5, r: 0.95 } }, 1)
 export const velvet = lazy('velvet', () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 1, sheen: 1, sheenRoughness: 0.38, sheenColor: new THREE.Color('#a96a88'), normalMap: weave().normalMap, normalScale: new THREE.Vector2(0.15, 0.15) }))
 export const iron = lazy('iron', () => new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.5 }))
 export const stone = lazy('stone', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, ...paint(256, (u, v) => { const a = per(u, v, 6, 6, 5), b = per(u, v, 30, 30, 3, 9), l = smooth(0.6, 0.7, per(u, v, 9, 9, 4, 50)); const g = 0.6 + a * 0.4 + (b - 0.5) * 0.3; return { c: [g * (1 - l * 0.25), g * (0.98 - l * 0.04), g * (0.93 - l * 0.4)], h: a * 1.6 + b, r: 0.9 } }, 2.4) }))

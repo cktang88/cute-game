@@ -7,7 +7,7 @@ import { GEM_INFO, type Cut, type Gem } from './spec.ts'
  * dispersion. Moonstone, amber and sun opal are polished domes with their own inner light.
  */
 export interface Facet { n: THREE.Vector3; d: number; /** 0..7, or -1 for the table */ sector: number }
-export const MAX_FACETS = 34
+export const MAX_FACETS = 42
 const facet = (phi: number, tilt: number, r: number, y: number, up: number, sx = 1, sz = 1): Facet => {
   // plane whose normal leans `tilt` from vertical, touching the circle of radius r at height y
   const n = new THREE.Vector3(Math.cos(phi) * Math.sin(tilt), up * Math.cos(tilt), Math.sin(phi) * Math.sin(tilt)), d0 = Math.sin(tilt) * r + up * Math.cos(tilt) * y
@@ -19,7 +19,7 @@ function brilliant(sx: number, sz: number): Facet[] {
   const f: Facet[] = [{ n: new THREE.Vector3(0, 1, 0), d: 0.36, sector: -1 }]
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * Math.PI * 2, b = a + Math.PI / 8
-    f.push(facet(a, 36 * D, 0.99, 0.05, 1, sx, sz), facet(b, 44 * D, 1.0, 0.05, 1, sx, sz), facet(a, 42 * D, 0.99, -0.03, -1, sx, sz), facet(b, 49 * D, 0.985, -0.03, -1, sx, sz))
+    f.push(facet(a, 36 * D, 0.99, 0.05, 1, sx, sz), facet(b, 44 * D, 1.0, 0.05, 1, sx, sz), facet(a, 42 * D, 0.99, -0.03, -1, sx, sz), facet(b, 49 * D, 0.985, -0.03, -1, sx, sz), facet(b, 24 * D, 0.72, 0.245, 1, sx, sz))
   }
   return f
 }
@@ -35,7 +35,7 @@ function step(sx: number, sz: number): Facet[] {
 function shaped(h: (phi: number) => number, warp = 0, table = 0.34): Facet[] {
   const f: Facet[] = [{ n: new THREE.Vector3(0, 1, 0), d: table, sector: -1 }]
   const put = (phi: number, tilt: number, k: number, y: number, up: number, sector: number) => { const s = Math.sin(tilt * D), c = Math.cos(tilt * D); f.push({ n: new THREE.Vector3(Math.cos(phi) * s, up * c, Math.sin(phi) * s), d: s * h(phi) * k + c * up * y, sector }) }
-  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, b = a - warp * Math.sin(2 * a) / 2, m = i % 2; put(b, m ? 46 : 39, 1, 0.05, 1, i >> 1); put(b, m ? 50 : 44, m ? 0.985 : 0.99, -0.03, -1, i >> 1) }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, b = a - warp * Math.sin(2 * a) / 2, m = i % 2; put(b, m ? 46 : 39, 1, 0.05, 1, i >> 1); put(b, m ? 50 : 44, m ? 0.985 : 0.99, -0.03, -1, i >> 1); if (m) put(b, 24, 0.73, 0.235, 1, i >> 1) }
   return f
 }
 /** Outline reach by direction. The long way is z; pears point to +z, which settings turn upward. */
@@ -139,7 +139,7 @@ void main(){
   if (uRough > .01) n = normalize(n + uRough*.55*(vec3(nz(vP*7.),nz(vP*7.+9.),nz(vP*7.+21.))-.5));
   float c0 = max(-dot(rd,n),0.), F = .05 + .95*pow(1.-c0,5.);
   vec3 col = F * gemEnv(vRot*reflect(rd,n)) * (1.-uRough*.8);
-  vec3 r = refract(rd,n,1./uIor), p = vP, T = vec3(1.-F), sig = -log(max(uColor,vec3(.02)))*uDense, lit = vec3(0.);
+  vec3 r = refract(rd,n,1./uIor), p = vP, T = vec3(1.-F), sig = -log(max(uColor,vec3(.02)))*uDense*1.55, lit = vec3(0.);
   for (int b=0;b<5;b++){
     float t = 1e3; vec3 hn = vec3(0,1,0);
     for (int i=0;i<N;i++){ if (i>=uCount) break; float q = dot(uF[i].xyz,r); if (q>1e-4){ float s = (uF[i].w-dot(uF[i].xyz,p))/q; if (s>1e-4 && s<t){ t=s; hn=uF[i].xyz; } } }
@@ -155,7 +155,7 @@ void main(){
     r = reflect(r,-hn); if (max(T.r,max(T.g,T.b))<.03) break;
   }
   // never let a stone go dead: a little of its own colour lives inside
-  lit += uColor * (.10 + .20*uGlow) * uLight * (.6 + .8*max(dot(vRot*n, normalize(vec3(.4,.8,.4))),0.)) + T*uColor*.25*uLight;
+  lit += uColor*uColor * (.07 + .17*uGlow) * uLight * (.6 + .8*max(dot(vRot*n, normalize(vec3(.4,.8,.4))),0.)) + T*uColor*.25*uLight;
   vec3 frosted = mix(uColor, vec3(.86,.84,.82), .35) * (.3 + .62*max(dot(vRot*n,normalize(vec3(.5,.75,.4))),0.)) * (.75+.5*nz(vP*4.)) * uLight;
   col += mix(lit, frosted, uRough*.86);
   gl_FragColor = vec4(col,1.);

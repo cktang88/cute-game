@@ -72,7 +72,7 @@ export function buildStall(tier: 0 | 1 | 2, ground: (x: number, z: number) => nu
   step(0.84, 0.5, 3.5, 0.42); if (tier === 2) step(1.08, 0.05, 2.9, 0.4)
   // velvet runner with a soft fold over the counter edge
   const run = (w: number, y: number, z0: number, z1: number, drop: number, c: string) => k.add(velvet(), sheet(60, 12, (u, v) => { const x = (u - 0.5) * w, f = Math.sin(u * 46) * 0.012 + Math.sin(u * 17 + 1) * 0.012; if (v < 0.6) return V(x, y + 0.008 + noiseish(u, v) * 0.004, z0 + (z1 - z0) * (v / 0.6)); const t = (v - 0.6) / 0.4; return V(x, y - t * drop + 0.01, z1 + 0.02 * Math.min(1, t * 5) + f * t) }, () => 0, (_u, v) => v > 0.93 ? '#d8a64a' : c), '#fff')
-  run(4.3, 0.631, 0.72, 1.245, 0.2, '#6b2440'); run(3.1, 0.874, 0.36, 0.72, 0.1, '#6b2440'); if (tier === 2) run(2.6, 1.114, -0.1, 0.27, 0.1, '#6b2440')
+  run(4.3, 0.631, 0.72, 1.245, 0.2, '#96325a'); run(3.1, 0.874, 0.36, 0.72, 0.1, '#96325a'); if (tier === 2) run(2.6, 1.114, -0.1, 0.27, 0.1, '#96325a')
   // little plinths under every open spot
   for (const s of SPOTS) if (s.tier <= tier) k.lathe([[0, 0], [0.155, 0], [0.165, 0.012], [0.15, 0.03], [0.142, 0.036], [0, 0.036]], '#5b4030', T(s.p.x, s.p.y - 0.062, s.p.z)).cushion(0.27, 0.23, 0.05, '#8d3557', T(s.p.x, s.p.y - 0.018, s.p.z))
   // ---- back: planks, a shelf of working clutter
