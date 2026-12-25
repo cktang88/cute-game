@@ -129,7 +129,7 @@ void main(){
   float s = dot(d, uSunTrue); c += uKey * (1. - uMoonKey) * (smoothstep(.99952, .99972, s) * 9. + smoothstep(.9985, .9998, s) * .5);
   float m = dot(d, uMoonDir); if (uMoonDir.y > 0. && m > .8) c += uStars * vec3(.62, .70, 1.) * (.22 * exp((m - 1.) * 420.) + .10 * exp((m - 1.) * 45.)) * smoothstep(-.02, .1, uMoonDir.y); if (m > .998 && uMoonDir.y > 0.){ vec3 x = normalize(cross(uMoonDir, vec3(0., 1., 0.))), y = cross(x, uMoonDir); vec2 p = vec2(dot(d, x), dot(d, y)) / .050; float r = length(p);
     float disk = smoothstep(1., .95, r), mar = vfbm(p * 2.2 + 5., 4096., 3); vec3 n = vec3(p, sqrt(max(0., 1. - r * r))); float ph = smoothstep(-.15, .5, dot(n, normalize(vec3(-.55, .25, .75))));
-    c = mix(c, vec3(1., .97, .88) * (.30 + 2.3 * ph * (1. - .42 * smoothstep(.42, .66, mar))), disk * smoothstep(-.02, .1, uMoonDir.y)); }
+    c = mix(c, vec3(1., .97, .88) * (.16 + 1.0 * ph * (1. - .42 * smoothstep(.42, .66, mar))), disk * smoothstep(-.02, .1, uMoonDir.y)); }
   c = c * (1. - k.a) + k.rgb;
   if (d.y < 0.) c = mix(c, uHorizon, min(1., -d.y * 6.));
   gl_FragColor = vec4(c, 1.);

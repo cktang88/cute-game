@@ -114,10 +114,14 @@ if (uAtmos[7].w > .001) { vec3 nfP = ((vec4(geometryPosition, 1.) - viewMatrix[3
 	#ifndef NO_MOON_SIDE
 	vec3 mnN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float mnK = uAtmos[7].w * (1. - nfW) * (1. - .85 * smoothstep(.80, .98, mnN.y));
 	if (mnK > .01) { // the moon has a side: crowns, walls and cliffs turn from cool light to deep shade, and neighbours are not equally bright
-		float mnS = dot(mnN, uAtmos[0].xyz), mnV = clamp(dot(geometryNormal, geometryViewDir), 0., 1.); vec2 mnQ = nfP.xz * .105, mnI = floor(mnQ), mnF = mnQ - mnI; mnF *= mnF * (3. - 2. * mnF);
+		float mnS = dot(mnN, uAtmos[0].xyz), mnV = clamp(dot(geometryNormal, geometryViewDir), 0., 1.);
+		#ifndef FLAT_SHADED
+		mnV = max(mnV, abs(dot(normalize(vNormal), geometryViewDir))); // the rim follows the form, not every bump of the bark
+		#endif
+		vec2 mnQ = nfP.xz * .105, mnI = floor(mnQ), mnF = mnQ - mnI; mnF *= mnF * (3. - 2. * mnF);
 		#define MNH(o) fract(sin(dot(mnI + o, vec2(41.3, 289.1))) * 4375.85)
 		float mnB = mix(mix(MNH(vec2(0.)), MNH(vec2(1., 0.)), mnF.x), mix(MNH(vec2(0., 1.)), MNH(vec2(1.)), mnF.x), mnF.y), mnL = smoothstep(-.35, .75, mnS), mnG = mix(.70, 1.0, smoothstep(.2, .8, mnB));
-		reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(.50, .50, .70), vec3(.86, .86, .96), mnL) * mnG, mnK); reflectedLight.directDiffuse *= 1. + mnK * (mnG * 1.2 - 1.);
+		reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(.50, .50, .70), vec3(.86, .86, .96), mnL) * mnG, mnK); reflectedLight.directDiffuse *= 1. + mnK * (mnG * 1.2 - 1.); reflectedLight.directSpecular *= 1. - .8 * mnK; /* no frost on bark and moss */
 		reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, dot(reflectedLight.directDiffuse, vec3(.2126, .7152, .0722)) * vec3(.94, .92, 1.30), .25 * mnK); // moonlight is silver: it carries little of a leaf's own colour
 		RE_IndirectDiffuse(mnK * mnG * vec3(.34, .52, .92) * pow(1. - mnV, 4.) * smoothstep(.1, .7, mnS) * .7, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
 	#endif
