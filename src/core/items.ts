@@ -7,8 +7,19 @@ function find(id: string) {
 }
 let r: THREE.WebGLRenderer | null = null
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.01, 200)
-scene.add(new THREE.HemisphereLight('#fff6e8', '#8a7a68', 1.9))
-for (const [c, i, x, y, z] of [['#fff1d8', 3, 2, 4, 3], ['#bcd4ff', 1.3, -3, 2, -2]] as const) { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); scene.add(l) }
+// Product photography: a warm key, weak cool fill, a crisp rim, and tone mapping that keeps the colour.
+scene.add(new THREE.HemisphereLight('#e8f1ff', '#6d6a55', 0.85))
+for (const [c, i, x, y, z] of [['#fff0d6', 2.3, 2.2, 4, 3], ['#cfe0ff', 1.5, -3.5, 2.5, -2.5]] as const) { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); scene.add(l) }
+const SIZE = 192, BIG = 320; let flat: HTMLCanvasElement, trim: HTMLCanvasElement
+/** Crops to the picture itself, so small and spindly things fill their frame as well as round ones. */
+function cropped(c: HTMLCanvasElement) {
+  flat ??= Object.assign(document.createElement('canvas'), { width: BIG, height: BIG }); trim ??= Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE })
+  const f = flat.getContext('2d', { willReadFrequently: true })!, t = trim.getContext('2d')!; f.clearRect(0, 0, BIG, BIG); f.drawImage(c, 0, 0, BIG, BIG)
+  const d = f.getImageData(0, 0, BIG, BIG).data; let x0 = BIG, y0 = BIG, x1 = 0, y1 = 0
+  for (let y = 0; y < BIG; y += 2) for (let x = 0; x < BIG; x += 2) if (d[(y * BIG + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+  t.clearRect(0, 0, SIZE, SIZE); if (x1 <= x0) return trim.toDataURL()
+  const s = Math.max(x1 - x0, y1 - y0) + 10, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; t.imageSmoothingQuality = 'high'; t.drawImage(flat, cx - s / 2, cy - s / 2, s, s, 0, 0, SIZE, SIZE); return trim.toDataURL()
+}
 export const items: ItemsApi = {
   register(l) { for (const d of l) defs.set(d.id, { ...defs.get(d.id), ...d }) },
   family(p, f) { families.push([p, f]) },
@@ -22,11 +33,11 @@ export const items: ItemsApi = {
   },
   icon(id) {
     if (icons.has(id)) return icons.get(id)!
-    if (!r) { r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(144, 144); r.toneMapping = THREE.ACESFilmicToneMapping }
+    if (!r) { r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(BIG, BIG); r.toneMapping = THREE.NeutralToneMapping }
     const o = items.model(id); scene.add(o); o.updateMatrixWorld(true)
     const b = new THREE.Box3().setFromObject(o), s = b.getBoundingSphere(new THREE.Sphere())
     const dist = s.radius / Math.sin(THREE.MathUtils.degToRad(12)) * 0.96
     cam.position.copy(s.center).add(new THREE.Vector3(0.5, 0.42, 1).normalize().multiplyScalar(dist)); cam.lookAt(s.center)
-    r.render(scene, cam); const u = r.domElement.toDataURL(); scene.remove(o); icons.set(id, u); return u
+    r.render(scene, cam); const u = cropped(r.domElement); scene.remove(o); icons.set(id, u); return u
   },
 }

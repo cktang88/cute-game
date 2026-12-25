@@ -78,7 +78,7 @@ async function boot() {
   const seen = new Set<string>()
   const render = (dt: number) => ctx.pipeline.render(ctx.space.scene, ctx.cam.camera, dt)
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); ctx.cam.camera.aspect = innerWidth / innerHeight; ctx.cam.camera.updateProjectionMatrix(); ctx.pipeline.resize(innerWidth, innerHeight) })
-  addEventListener('beforeunload', () => { if (!(window as any).__nosave) save.write() }); setInterval(() => { if (!TEST) save.write() }, 30000)
+  addEventListener('beforeunload', () => { if (!(window as any).__nosave) save.write() }); setInterval(() => { if (!TEST && !(window as any).__nosave) save.write() }, 30000)
 
   // Test and debugging hooks. See tools/shot.mjs.
   let free: number[] | null = null
