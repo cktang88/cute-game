@@ -7,6 +7,7 @@ import { fallenLog, greatTree, grove } from './places/tree.ts'
 import { aqueduct, falls, grotto, stones } from './places/stone.ts'
 import { blossom, lavender, mushrooms, overlook, springs, windmill } from './places/farm.ts'
 import { small } from './places/small.ts'
+import { updateWild, wild } from './wild.ts'
 import { setupFx, updateFx } from './fx.ts'
 import { registerKeepsakes } from './keepsakes.ts'
 import { mapLoaded, setupMap, updateMap } from './map.ts'
@@ -29,5 +30,6 @@ export const exploreSystems: System[] = [
       if (p.group.visible) for (const m of p.movers) m(ctx, dt, p.dist)
     }
   } },
+  { name: 'explore-wild', setup(ctx) { if (!only || only.includes('wild')) wild(ctx) }, update: updateWild },
   { name: 'explore-map', setup: setupMap, update: updateMap },
 ]

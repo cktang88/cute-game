@@ -28,9 +28,13 @@ ${kind === 'creature' ? /* glsl */`
 float wing = step(50., aUv.x), tail = step(50., aUv.y);
 float fa = wing * aAnim.x * sign(position.x); float fc = cos(fa), fs = sin(fa);
 objectNormal.xy = mat2(fc, fs, -fs, fc) * objectNormal.xy;` : ''}`)
+      .replace('#include <color_vertex>', kind === 'creature' ? /* glsl */`vColor = vec4(color.rgb, 1.);
+#ifdef USE_INSTANCING_COLOR
+ vColor.rgb *= mix(vec3(1.), instanceColor.rgb, smoothstep(.55, .85, min(color.r, min(color.g, color.b)))); // only white takes the dye
+#endif` : '#include <color_vertex>')
       .replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
 ${kind === 'creature' ? /* glsl */`
-transformed.xy = mat2(fc, fs, -fs, fc) * transformed.xy;
+transformed.xy = mat2(fc, fs, -fs, fc) * transformed.xy; transformed *= 1. - wing * step(aAnim.x, -1.3); // folded away
 transformed.x += tail * aAnim.y * (-position.z) ;` : /* glsl */`
 if (aMat.y < 0.) { vec3 wp_ = (modelMatrix*vec4(transformed,1.)).xyz; vec2 w_ = windAt(wp_); transformed.xz += w_ * -aMat.y; transformed.y += sin(uTime*2.3 + wp_.x*2. + wp_.z*1.7)*.03*aMat.y; }`}
 vMt = aMat; vM = aUv; vOp = position; vec3 wn_ = objectNormal;

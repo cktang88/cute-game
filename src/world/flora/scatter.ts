@@ -23,6 +23,10 @@ const all: Scatter[] = []
 export function applyClearing(isClear: (x: number, z: number) => boolean) { for (const s of all) if (s.soft) s.clear(isClear); last.elements[12] = 1e9 }
 /** Take the big shrubs out of a spot for good, foot within r (explore uses it so nothing hides its small finds). */
 export function removeShrubs(x: number, z: number, r: number) { for (const s of all) if (/^(bush|bramble|sapling)/.test(s.name)) s.remove(x, z, r) }
+/** A random plant whose name matches, within r of x,z: fills out with x, y, z, scale. For anything that wants to land on a flower. */
+export function pickPlant(re: RegExp, x: number, z: number, r: number, out: number[]): boolean {
+  for (let t = 0; t < 8; t++) { const s = all[Math.floor(Math.random() * all.length)]; if (s && re.test(s.name) && s.pick(x, z, r, out)) return true } return false
+}
 export const scatterStats = () => all.map(s => ({ name: s.name, n: s.total, draws: s.draws.map(d => [d.n, d.n * (d.geo.index!.count / 3)]), shadow: s.shadow && [s.shadow.n, s.shadow.n * s.shadow.geo.index!.count / 3] }))
 /** One plant kind across the whole valley: CPU cell culling into one instanced draw per level of detail. */
 export class Scatter {
@@ -56,6 +60,9 @@ export class Scatter {
       mesh.onBeforeShadow = () => { geo.instanceCount = d.n }; mesh.onAfterShadow = () => { geo.instanceCount = 0 }
     } else mesh.receiveShadow = true
     scene.add(mesh); return d
+  }
+  pick(x: number, z: number, r: number, out: number[]) {
+    const n = this.cells.length, k0 = Math.floor(Math.random() * n); for (let k = 0; k < n; k++) { const c = this.cells[(k0 + k) % n]; if (Math.hypot(c.x - x, c.z - z) > r) continue; const o = (c.o + Math.floor(Math.random() * c.n)) * STRIDE; if (!this.data[o + 3]) continue; for (let i = 0; i < 4; i++) out[i] = this.data[o + i]; return true } return false
   }
   remove(x: number, z: number, r: number) {
     this.full ??= new Float32Array(this.total).map((_, i) => this.data[i * STRIDE + 3])
