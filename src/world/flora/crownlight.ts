@@ -19,17 +19,19 @@ float crownOpen(vec3 l){ return vOpen.w + dot(vOpen.xyz, l); }
 vec3 crownSun(vec3 L, vec3 c, vec3 n, vec3 v){
   vec3 lw = inverseTransformDirection(L, viewMatrix), T = normalize(vec3(n.y+.01, -n.x, .02));
   float leaf = dot(normalize(vec3(gTip, 1.3)), normalize(vec3(dot(L, T), dot(L, cross(n, T)), 1.))) - .75;
-  float o = crownOpen(lw) + leaf*.8 + (gTone-.72)*.45, s = smoothstep(.55, .95, o), hi = smoothstep(1., 1.75, o); s *= .35+.65*smoothstep(.2, .52, vOpen.w);
+  float o = crownOpen(lw) + leaf*.5 + (gTone-.72)*.35, s = smoothstep(.5, 1.2, o), hi = smoothstep(1.1, 1.85, o); s *= .35+.65*smoothstep(.2, .52, vOpen.w);
   float back = saturate(-dot(v, L)), edge = 1.-abs(dot(n, v)), open = crownOpen(lw), leafy = step(vInfo.y, 5.99);
   float glow = pow(back, 2.5)*smoothstep(.3, .9, open+.3)*(.12+.88*edge*edge)*1.35 + leafy*pow(back, 1.5)*.2*vOpen.w;
   // Three values: shade, a full mid green, and warm pale tips where a leaf squarely meets the light.
   vec3 tip = mix(gLit, vec3(dot(gLit, vec3(.4,.5,.1))), .28)*vec3(1.5, 1.28, 1.12);
   c = mix(c, vec3(dot(c, vec3(.3,.55,.15))), .18);
+  c *= mix(vec3(1.3,.86,.6), vec3(1.), smoothstep(.1,.5,uSunDir.y));
   return c*RECIPROCAL_PI*(mix(gLit*.74, tip, hi)*s*(.34+.86*gTone)*.7 + gGlo*glow*gTone); }
 vec3 crownSky(vec3 irr, vec3 n, vec3 v){
-  vec3 up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float ao = saturate(vOpen.w*1.55), sky = saturate(crownOpen(vec3(0.,1.,0.)));
+  vec3 up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float ao = saturate(.16+vOpen.w*1.4), sky = saturate(crownOpen(vec3(0.,1.,0.)));
   vec3 e = irr*.85 + uSkyColor*(.35+1.1*sky)*(1.-.9*uNight) + uSunColor*vec3(.30,.36,.10)*(1.-sky)*.8*(1.-.95*uNight) + uNight*vec3(.26,.42,.72)*(.3+.7*sky);
-  float leaf = .42+.8*gTone + gTip.y*.16;
+  float leaf = (.12+1.18*gTone + gTip.y*.34)*(vInfo.y > 5.99 ? .8 : 1.);
   vec3 c = e*RECIPROCAL_PI*gDim*mix(vec3(.24,.27,.5), vec3(1.), ao*ao*.6+ao*.4)*leaf;
+  c *= mix(vec3(1.2,.86,1.5), vec3(1.), max(uNight, smoothstep(.08,.5,uSunDir.y)));
   c += uNight*pow(1.-saturate(dot(n,v)),3.)*vec3(.03,.055,.1)*sky; return c; }
 `

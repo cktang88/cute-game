@@ -103,7 +103,7 @@ function sculpted(kind: Kind, variant: number, fine: boolean, s: Spec, r: () => 
   const post = (b: Builder) => { const top: V = [(C.lo[0] + C.hi[0]) / 2, C.lo[1] + (C.hi[1] - C.lo[1]) * 0.55, (C.lo[2] + C.hi[2]) / 2], f = lb?.fork ? nodes[lb.fork].p : mix3(nodes[0].p, top, 0.5); b.tube([nodes[0].p, mix3(nodes[0].p, f, 0.35), f, top], [s.trunk * 1.5, s.trunk * 0.9, s.trunk * 0.75, 0.1], 4, { layer: s.bark, mode: MODE.bark, c: s.barkCol }, { sway: p => sway(p[1]), uvScale: 0.32 }) }
   // Hull cell size for a wanted triangle count, from the crown's own area.
   const area = pts.length * q.gap * q.gap * 1.25, cell = (tris: number) => Math.sqrt(2.3 * area / tris)
-  if (fine) { wood(A, 0.07, q => q > 0.5 ? 12 : q > 0.2 ? 9 : q > 0.1 ? 5 : 3, 1, true); pine ? ringsInto(A, C, stem, 27, 12, 0.55, look, sway) : hullInto(A, C, cell(520), 0.3, look, sway); cover(A, 1, 1) }
+  if (fine) { wood(A, 0.07, q => q > 0.5 ? 12 : q > 0.2 ? 9 : q > 0.1 ? 5 : 3, 1, true); pine ? ringsInto(A, C, stem, 27, 12, 0.55, look, sway) : hullInto(A, C, cell(520), 0.42, look, sway); cover(A, 1, 1.14) }
   for (const t of tufts) spray(A, { ...t, o: [t.n[0] * 0.7, 0.2 + t.n[1] * 0.6, t.n[2] * 0.7, 0.68], rank: 0, size: 0.75 + 0.5 * r(), roll: r(), low: 0 }, 0.13 + s.trunk * 0.05, { layer: L.sprayMoss, wall: 0, kind: 8, stand: 0.5, hang: 0.3 }, sway(t.p[1]))
   wood(B, 0.13, q => q > 0.3 ? 7 : 4, 3, false); skin(B, 4, 0.18, 17, 9); cover(B, Math.min(0.3, 330 / pts.length), 1.7)
   post(F); skin(F, 2, 0.05, 7, 5); cover(F, (pine ? 14 : 42) / pts.length, pine ? 1.7 : 2.05)
@@ -115,10 +115,10 @@ export function buildTree(kind: Kind, variant: number, /** false leaves the clos
   const s = SPEC[kind], seed = KINDS.indexOf(kind) * 31 + variant * 7 + 3
   return sculpted(kind, variant, fine, s, rng(seed * 977), seed, y => (Math.max(0, y) / s.h) ** 1.7 * s.h * 0.075)
 }
-/** The middle and far levels of a tree with colours and leaf corners baked in, for materials that do not know crowns (the garden seen from the house). */
+/** The near and middle levels of a tree with colours and leaf corners baked in, for materials that do not know crowns (the garden seen from the house). */
 export function plainTree(kind: Kind, variant: number): THREE.BufferGeometry[] {
   const [lit, dim] = PALETTE[KINDS.indexOf(kind)]
-  return buildTree(kind, variant, false).lods.slice(1).map(g => { const P = g.attributes.position.array, K = g.attributes.aCorner.array, C = g.attributes.aCol.array, D = g.attributes.aData.array
+  return buildTree(kind, variant).lods.slice(0, 2).map(g => { const P = g.attributes.position.array, K = g.attributes.aCorner.array, C = g.attributes.aCol.array, D = g.attributes.aData.array
     for (let i = 0, n = P.length / 3; i < n; i++) { if (D[i * 4 + 3] < 4.9) continue; const w = C[i * 4 + 3], c = mix3(dim, lit, Math.min(1, Math.max(0, w * 0.7 + C[i * 4 + 1] * 0.45))); for (let k = 0; k < 3; k++) { P[i * 3 + k] += K[i * 3 + k]; K[i * 3 + k] = 0; C[i * 4 + k] = c[k] } C[i * 4 + 3] = Math.min(1, w * 1.5) }
     return g })
 }
