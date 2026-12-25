@@ -78,6 +78,8 @@ function sync() {
     if (f.hold) at(() => f.hold!.verb, () => arrange(p), 0.05, 0.7); if (f.id.startsWith('photo-frame')) at(() => p.snap ? 'Change the photograph' : 'Frame a photograph', () => frame(p), 0.05, 0.9) }
 }
 const whirl = new Map<number, number>()
+/** The music stops. */
+export const hush = () => music(null)
 export function wire(c: Ctx) {
   ctx = c; teaSetup(c); dreamsSetup(c); const door = V(-8, ctx.spaces.world.groundAt(-8, 66.5), 66.5); ctx.interactables.add({ space: 'world', position: door, radius: 2, priority: 1, prompt: () => 'Go inside', interact: () => void ctx.enter('house', SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw) })
   ctx.events.on('space', () => { seen = -1; if (ctx.space.id !== 'house') music(null) })

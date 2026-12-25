@@ -32,7 +32,7 @@ export function probe(ctx: Ctx): boolean {
   return true
 }
 /** Run a private render: no hero, no cut walls, no new shadows, and everything put back afterwards. */
-function taken(ctx: Ctx, f: () => void) {
+export function taken(ctx: Ctx, f: () => void) {
   const R = ctx.renderer, k = R.shadowMap.autoUpdate, was = R.getRenderTarget(), me = ctx.player.object.visible, cut = HU.uCut.value.map(v => v.w), ceil = HU.uCeil.value
   taking.on = true; R.shadowMap.autoUpdate = false; ctx.player.object.visible = false; HU.uCeil.value = 0; for (const v of HU.uCut.value) v.w = 0
   try { f() } finally { R.setRenderTarget(was); taking.on = false; R.shadowMap.autoUpdate = k; ctx.player.object.visible = me; HU.uCeil.value = ceil; HU.uCut.value.forEach((v, i) => { v.w = cut[i] }) }

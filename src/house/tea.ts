@@ -69,6 +69,8 @@ export function seatGuest(): { seat: Seat; yours: Seat | null; stool: boolean } 
   held = { u: s.u, seat: bare(s), stool: g }; home.rev++; const far = (q: Seat) => Math.hypot(q.x - s!.x, q.z - s!.z) + (Math.cos(q.yaw - s!.yaw) > 0.6 ? 2 : 0), yours = free().filter(q => q.u !== s!.u).sort((a, b) => far(a) - far(b))[0]; return { seat: held.seat, yours: yours ? bare(yours) : null, stool: !!g }
 }
 export function guestLeft() { if (!held) return; if (held.stool) home.scene.remove(held.stool); held = null; home.rev++ }
+/** The house has changed round somebody who was sitting in it: they get up and sit down again in the new kitchen. */
+export function moveGuest() { const g = home.scene.getObjectByName('shop:guest'), k = home.scene.getObjectByName('shop:cushions'); if (!g) return; const old = held?.seat, was = g.position.clone(), q = seatGuest(); if (!old || !q) return; for (const o of [g, k]) if (o) { o.position.set(q.seat.x, o.position.y - old.y + q.seat.y, q.seat.z); o.rotation.y = q.seat.yaw } for (const i of ctx.interactables) if (i.space === 'house' && i.position.distanceTo(was) < 0.02) i.position.copy(g.position) }
 // ---------------------------------------------------------------- the afternoon goes
 let dusk = 0, from = 0; const SUNSET = 17.4
 /** Let the day run on to early evening, sun and all, in a few seconds. After dark, and in the evening already, it does nothing. */
