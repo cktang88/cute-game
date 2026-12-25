@@ -5,11 +5,11 @@ import { heightAt, pathDist } from '../layout.ts'
 import { _guests, clearGround, clearVersion, isClear } from './api.ts'
 import { createGrass } from './grass.ts'
 import { shared } from './material.ts'
-import { indexPicks, repick, savePicks, stepPicks } from './picks.ts'
+import { SEATS, addDouble, indexPicks, repick, savePicks, stepPicks } from './picks.ts'
 import { createParticles } from './particles.ts'
 import { theStand } from './place.ts'
-import { makePlants, type Plant, type PlantId } from './plants.ts'
-import { Bag, Scatter, type ScatterOpt, applyClearing, cullAll, scatterStats, yawOn } from './scatter.ts'
+import { double, makePlants, type Plant, type PlantId } from './plants.ts'
+import { Bag, Scatter, all, type ScatterOpt, applyClearing, cullAll, scatterStats, yawOn } from './scatter.ts'
 import { cardGeometry, cards, shoot, type Shape } from './impostor.ts'
 import { layerTexture } from './texture.ts'
 import { shapeOf } from './grove.ts'
@@ -64,6 +64,7 @@ export const floraSystems: System[] = [{
   async setup(ctx) {
     const scene = ctx.spaces.world.scene, plants = makePlants(), q = ctx.quality, far = q === 'high' ? 1 : q === 'medium' ? 0.8 : 0.6; await step()
     host = (k, bag) => { const p = plants[k]; sow(k + ':guest', p, q === 'low', scene, bag, { radius: p.radius, bend: p.bend, cell: 14 }, far) }
+    for (const k of ['daisy', 'poppy', 'buttercup'] as const) { const b = new Bag(); for (let i = 0; i < SEATS; i++) b.add(i * 20 - 120, -900, 0, 1, 0); sow('double:' + k, double(k), q === 'low', scene, b, { radius: 0.8, bend: 1, cell: 14 }, far); addDouble(k, all[all.length - 1]) }
     for (const [k, bag] of plantBags(q === 'high' ? 1 : q === 'medium' ? 0.75 : 0.42)) { const p = plants[k as PlantId]
       sow(k, p, q === 'low', scene, bag, { radius: p.radius, bend: p.bend, cell: 14, soft: !/^(rock|stone|log|stump|lily)/.test(k), shadow: q === 'low' ? undefined : p.shadow }, far)
       const top = /^(rock|stone|log)/.test(k) ? topOf(p.lods[0].geo) : null, topAt = (i: number) => top!.at(bag.a[i], bag.a[i + 1], bag.a[i + 2], bag.a[i + 3], bag.a[i + 4], bag.a[i + 6], bag.a[i + 7])

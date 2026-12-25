@@ -6,7 +6,7 @@ import { all, touch, type Scatter } from './scatter.ts'
 export type PickKind = 'daisy' | 'cornflower' | 'buttercup' | 'poppy' | 'bluebell' | 'lavender' | 'foxglove' | 'lupin' | 'umbel' | 'sorrel' | 'iris' | 'lilium' | 'waterlily' | 'moonflower' | 'toadstool' | 'browncap' | 'glowcap' | 'reeds' | 'fern' | 'dock' | 'clover' | 'bramble' | 'cone' | 'twig' | 'husk'
 export interface PlantSpot { id: number; kind: PickKind; x: number; y: number; z: number; /** metres above y */ height: number; /** stems, caps or cones in one pick */ count: number; /** the name given by dressPlant, or null */ rare: string | null }
 /** How a rare plant differs: size, petal colour (any colour: white lupins, golden daisies), and a glow. Leaves and stems keep theirs. */
-export interface RareLook { name: string; scale?: number; petals?: string; glow?: boolean }
+export interface RareLook { name: string; scale?: number; petals?: string; glow?: boolean; /** heads full of petals: daisy, poppy and buttercup only, at most 12 of each at a time */ double?: boolean }
 /** What is left after a pick: nothing, a stump that grows, or the green of it without flowers or berries. */
 type Leaves = 'none' | 'stump' | 'green'
 const K = (kind: PickKind, height: number, count: number, petals: string[], leaves: Leaves = 'none') => ({ kind, height, count, petals, leaves })
@@ -24,6 +24,13 @@ interface Taken { i: number; day: number; /** seconds since the pick, only for i
 /** One entry per pickable plant: its scatter, its row there, where to reach for it. Linked by 2 m squares. */
 let head: Int32Array | null = null, next = new Int32Array(0), from = new Uint16Array(0), row = new Int32Array(0), at = new Float32Array(0), gone = new Uint8Array(0)
 let owners: { s: Scatter; k: ReturnType<typeof K> }[] = [], fresh: Taken[] = [], due = 0, last = 0, wait: number[] | null = null
+const SEATS = 12, doubles = new Map<string, { s: Scatter; held: (number | null)[] }>()
+/** index.ts hands over one scatter per double flower, with a cell for each of its rows. */
+export function addDouble(kind: PickKind, s: Scatter) { const held = Array<number | null>(s.total).fill(null); held.forEach((_, i) => s.seat(i, null)); doubles.set(kind, { s, held }) }
+export { SEATS }
+const seatOf = (id: number) => { const d = doubles.get(owners[from[id]].k.kind), n = d ? d.held.indexOf(id) : -1; return n < 0 ? null : { d: d!, n } }
+/** The double form follows the plant it stands for: its sway, size and colour. */
+function follow(id: number) { const q = dressed.has(id) ? seatOf(id) : null; if (q) { q.d.s.seat(q.n, owners[from[id]].s, row[id]); touch(q.d.s) } }
 const dressed = new Map<number, RareLook>(), taken = new Map<number, Taken>(), spot: PlantSpot = { id: 0, kind: 'daisy', x: 0, y: 0, z: 0, height: 0, count: 0, rare: null }
 let clock: Ctx['clock'], puff = (_x: number, _y: number, _z: number, _h: string) => {}
 export const _setPuff = (f: typeof puff) => { puff = f }
@@ -52,7 +59,7 @@ export function pickable(x: number, z: number, r: number, yaw?: number): PlantSp
 }
 /** How much of the plant stands, a days after the pick. */
 const grown = (a: number, l: Leaves) => { const u = Math.min(1, Math.max(0, (a - 0.15) / (DAYS - 0.15))), e = u * u * (3 - 2 * u); return l === 'green' ? 1 : l === 'stump' ? 0.38 + 0.62 * e : a < 0.15 ? 0 : 0.2 + 0.8 * e }
-function show(t: Taken, g: number, sway = 0) { const { s, k } = owners[from[t.i]]; t.g = g; s.grow(row[t.i], g, sway, k.leaves === 'green' && gone[t.i] === 1); touch(s) }
+function show(t: Taken, g: number, sway = 0) { const { s, k } = owners[from[t.i]]; t.g = g; s.grow(row[t.i], g, sway, k.leaves === 'green' && gone[t.i] === 1); touch(s); follow(t.i) }
 export function takePlant(id: number): boolean {
   if (!head || !(id >= 0 && id < gone.length) || gone[id]) return false
   const { s, k } = owners[from[id]], z = s.size(row[id]); if (z <= 0) return false
@@ -64,11 +71,12 @@ export function takePlant(id: number): boolean {
 /** Turns one standing plant into a rare one, or back with null. Not saved: whoever chooses the rare ones does it again after loading. Picked, it grows back as an ordinary plant. False if it is not there. */
 export function dressPlant(id: number, look: RareLook | null): boolean {
   if (!head || !(id >= 0 && id < gone.length) || gone[id] || owners[from[id]].s.size(row[id]) <= 0) return false
-  if (!look) { if (dressed.has(id)) undress(id); return true }
+  if (dressed.has(id)) undress(id); if (!look) return true
+  const d = look.double ? doubles.get(owners[from[id]].k.kind) : null, seat = d ? d.held.indexOf(null) : -1; if (look.double && seat < 0) return false
   const s = owners[from[id]].s, c = look.petals ? hex(look.petals) : null, q = (v: number) => Math.min(255, Math.round(v * 127.5))
-  dressed.set(id, look); s.dress(row[id], { k: look.scale ?? 1, tint: c && q(c[0]) * 65536 + q(c[1]) * 256 + q(c[2]), glow: !!look.glow }); s.grow(row[id], 1, 0, false); touch(s); return true
+  dressed.set(id, look); s.dress(row[id], { k: look.scale ?? 1, tint: c && q(c[0]) * 65536 + q(c[1]) * 256 + q(c[2]), glow: !!look.glow }); s.grow(row[id], 1, 0, false); if (d) { d.held[seat] = id; s.veil(row[id], true); follow(id) } touch(s); return true
 }
-function undress(i: number) { const s = owners[from[i]].s; dressed.delete(i); s.dress(row[i], null); if (!gone[i]) s.grow(row[i], 1, 0, false); touch(s) }
+function undress(i: number) { const s = owners[from[i]].s, q = seatOf(i); if (q) { q.d.held[q.n] = null; q.d.s.seat(q.n, null); touch(q.d.s) } dressed.delete(i); s.dress(row[i], null); if (!gone[i]) s.grow(row[i], 1, 0, false); touch(s) }
 function back(t: Taken) { gone[t.i] = 0; taken.delete(t.i); show(t, 1) }
 export function stepPicks(ctx: Ctx) {
   if (!head) return; const dt = ctx.time - last; last = ctx.time; const p = ctx.player.position
@@ -78,7 +86,7 @@ export function stepPicks(ctx: Ctx) {
   const now = today(); for (const t of taken.values()) { const a = now - t.day; if (a >= DAYS || a < -0.01) { if (owners[from[t.i]].k.leaves !== 'green' || Math.hypot(p.x - at[t.i * 3], p.z - at[t.i * 3 + 2]) > 14) back(t) /* flowers do not pop open in front of you */ } else { const g = grown(a, owners[from[t.i]].k.leaves); if (t.t >= 0.28 && Math.abs(g - t.g) > 0.025) show(t, g) } }
 }
 /** Clearing ground rewrites every size, so what is taken has to be taken again. */
-export function repick() { for (const t of taken.values()) show(t, t.g) }
+export function repick() { for (const t of taken.values()) show(t, t.g); for (const i of dressed.keys()) follow(i) }
 function restore(p: number[]) {
   for (const t of [...taken.values()]) back(t)
   const want = new Map<number, number>(); for (let i = 0; i + 1 < p.length; i += 2) want.set(p[i], p[i + 1] / 20); if (!want.size) return

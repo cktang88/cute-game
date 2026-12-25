@@ -136,3 +136,7 @@ Limits: flora with crowns 1.4M high, 350k low; whole game 3.5M high, 1M low. Fix
 
 ## Crowns at night
 Pale ice-blue tops became a dark blue-green (`crownlight.ts`), under World's new night light. Blind pairs: new chosen in 5 of 5 tree views (2 high, 2 medium, 1 low confidence). Smoother bark lost its one pair, so only a quarter of the bump is taken off at night. Still open: moss on the giant roots looks smeared at arm's length, and grass is lit very evenly at night.
+Bark got a faint moonlit floor of its own at night, so the giant trunks do not sink into black (checked by eye only).
+
+## Double flowers
+`dressPlant(id, { name, double: true, … })` for daisy, poppy and buttercup; works together with `petals`, `scale` and `glow`. The plant is hidden by a flag (+32 on its seed) and a row of the `double:*` scatter follows it, sway and regrowth included. 12 rows of each kind; false when all are taken or the kind has no double. No cost while none is in view.

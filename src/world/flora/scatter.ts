@@ -91,6 +91,13 @@ export class Scatter {
     this.full ??= new Float32Array(this.total).map((_, k) => this.data[k * STRIDE + 3]); this.rest ??= new Float32Array(this.total).map((_, k) => this.data[k * STRIDE + 6]); const o = i * STRIDE
     this.data[o + 3] = this.bare?.[i] ? 0 : this.full[i] * g; if (this.rest[i] < 50) this.data[o + 6] = this.rest[i] + sway; const w = this.data[o + 7]; this.data[o + 7] = w - w % 4 + w % 2 + (picked ? 2 : 0)
   }
+  /** Puts row i here in place of whatever it held: a copy of plant j of another scatter, or nothing. For scatters with a cell for each row. */
+  seat(i: number, from: Scatter | null, j = 0) {
+    const o = i * STRIDE, c = this.cells[i], d = this.data; if (!from) { d[o + 3] = 0; c.y = -900; return }
+    for (let k = 0; k < STRIDE; k++) d[o + k] = from.data[j * STRIDE + k]; d[o + 7] %= 32; const h = this.radius * Math.max(0.1, d[o + 3]); c.x = d[o]; c.y = d[o + 1] + h; c.z = d[o + 2]; c.r = h * 1.15
+  }
+  /** Hides plant i while a double form stands in its place. */
+  veil(i: number, on: boolean) { const o = i * STRIDE + 7; this.data[o] = this.data[o] % 32 + (on ? 32 : 0) }
   /** Plant i as a rare one: its size times k, its petals in a colour of their own, glowing or not. Null: as it was. */
   dress(i: number, look: { k: number; tint: number | null; glow: boolean } | null) {
     this.full ??= new Float32Array(this.total).map((_, n) => this.data[n * STRIDE + 3]); this.plain ??= new Map(); const o = i * STRIDE; let p = this.plain.get(i); if (!p) this.plain.set(i, p = [this.full[i], this.data[o + 5]])
