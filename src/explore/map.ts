@@ -143,7 +143,7 @@ function draw() {
 
 // ------------------------------------------------------------------ the corner map
 let mini: HTMLElement, mc: HTMLCanvasElement, mx: CanvasRenderingContext2D, north: HTMLElement, me: HTMLElement, mway: HTMLElement, tick = 0
-const MS = 296, VIEW = 62 // metres from middle to edge
+const MS = 296, VIEW = 44 // metres from middle to edge
 const imgs = new Map<string, HTMLImageElement>()
 function setupMini() {
   mini = btn('', () => openMap(), 'mini'); mini.setAttribute('aria-label', 'Open the map'); mc = el('canvas'); mc.width = mc.height = MS; mx = mc.getContext('2d')!; north = el('b', '', 'N'); me = el('div', 'me', youIcon); mway = el('i', '', kiteIcon); mini.append(mc, north, me, mway); ctx.ui.root.append(mini); document.documentElement.classList.add('has-mini')
@@ -192,12 +192,12 @@ export const mapLoaded = () => { for (const p of state.places) seenOnMap.add(p);
 let lx = 1e9, lz = 1e9
 export function updateMap(c: Ctx, dt: number) {
   tick++
-  if (!art) { painter ??= paint(); const t0 = performance.now(); do { const r = painter.next(); if (r.done) { art = r.value; if (fogRev !== state.rev) soak(); F0.set(F1); develop(1); break } } while (performance.now() - t0 < 3.5) }
+  if (!art) { painter ??= paint(); const t0 = performance.now(); do { const r = painter.next(); if (r.done) { art = r.value; if (fogRev !== state.rev) soak(); F0.set(F1); develop(1); break } } while (performance.now() - t0 < 7) }
   const p = c.player.position, out = c.space.id === 'world'
   if (out && Math.hypot(p.x - lx, p.z - lz) > 3) { lx = p.x; lz = p.z; uncover(p.x, p.z, 24 + clamp((p.y - 14) * .9, 0, 22)); for (const q of POIS) if (!state.places.has(q.id) && Math.hypot(p.x - q.x, p.z - q.z) < q.r) discover(q) }
   if (c.input.pressed('map') && (open || (!c.input.locked && !c.ui.openPanel) || c.ui.openPanel)) openMap()
   if (open) { if (wet < 1) { wet = Math.min(1, wet + dt / 2.2); develop(smooth(0, 1, wet)) } const y = open.you.firstElementChild as HTMLElement; y.style.transform = `rotate(${(Math.PI - c.player.yaw).toFixed(3)}rad)` }
-  else if (art && fogRev !== state.rev && tick % 40 === 0) { soak(); develop(1) } else if (art && shownWet !== 1) develop(1)
+  else if (art && fogRev !== state.rev && tick % 20 === 0) { soak(); develop(1) } else if (art && shownWet !== 1) develop(1)
   if (!open && out && tick % 2 === 0) drawMini()
   flyKite()
 }
