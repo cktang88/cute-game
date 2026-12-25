@@ -115,10 +115,10 @@ function dance(dt: number) {
   const bar = (beat += dt) > 2.02; if (bar) beat = 0
   for (const p of PAIRS) {
     const lent = yours > 0 && (mate === p.a || mate === p.b), a = body(lent && mate === p.a ? 'tilly' : p.a), b = body(lent && mate === p.b ? 'tilly' : p.b); // Tilly takes the place of whoever you have asked
-    if (a.busy === 'talk' || b.busy === 'talk') continue; hold(a); hold(b); const u = p.at + t * p.w * 1.6, s = t * (p.w > 0 ? 0.8 : -0.7) + p.at, x = C.x + Math.sin(u) * p.r, z = C.z + Math.cos(u) * p.r, d = 0.44
+    if (a.busy === 'talk' || b.busy === 'talk') continue; hold(a); hold(b); const u = p.at + t * p.w * 1.6, s = t * (p.w > 0 ? 0.8 : -0.7) + p.at, R = yours > 0 ? Math.max(p.r, 3.8) : p.r, x = C.x + Math.sin(u) * R, z = C.z + Math.cos(u) * R, d = 0.44 /* while you dance the others keep outside the camera */
     move(a, x + Math.sin(s) * d, z + Math.cos(s) * d, s + Math.PI, dt); move(b, x - Math.sin(s) * d, z - Math.cos(s) * d, s, dt); if (bar) { void a.rig?.act('waltz'); void b.rig?.act('waltz') }
   }
-  if (yours > 0) { const m = body(mate), P = c.player.position, s = t * 0.75; hold(m); move(m, P.x + Math.sin(s) * 0.92, P.z + Math.cos(s) * 0.92, s + Math.PI, dt); if (bar) void m.rig?.act('waltz') }
+  if (yours > 0) { const m = body(mate), P = c.player.position, s = turn(); hold(m); move(m, P.x + Math.sin(s) * 0.92, P.z + Math.cos(s) * 0.92, s + Math.PI, dt); if (bar) void m.rig?.act('waltz') }
   const T0 = body('tilly'); if (T0.busy !== 'talk' && !(yours > 0 && (mate === 'tilly' || PAIRS.some(p => p.a === mate || p.b === mate)))) { hold(T0); { const s = yours > 0 ? RING[mate] : null; if (s) { move(T0, C.x + Math.sin(s[0]) * (s[1] - 0.6), C.z + Math.cos(s[0]) * (s[1] - 0.6), t * 0.35, dt); if (bar) void T0.rig?.act('waltz') } else  { move(T0, C.x, C.z, t * 0.35, dt); if (bar) void T0.rig?.act('waltz') } } }
   for (const id of ['osric', 'sable', 'wick']) { const b = body(id); if (bar && !b.busy && b.there && !(yours > 0 && mate === id) && Math.random() < 0.45) void b.rig?.act(id === 'wick' ? 'waltz' : 'talkC') }
   if ((shout -= dt) < 0 && !talking()) { shout = 11 + (n % 3) * 4; if (n < SHOUT.length) { const b = body('isolde'); bubble(c, 'isolde', head(b), SHOUT[n++], 4) } }
@@ -129,13 +129,16 @@ function seat(x: number, y: number, z: number, r: number, up: number, from: numb
   for (let i = 0; i < 24; i++) for (const k of [1, 0.8]) { const a = from + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.27, ex = x + Math.sin(a) * r * k, ez = z + Math.cos(a) * r * k, ey = y + up; let bad = Math.ceil(i / 2) * 0.12 + (1 - k) * 2; for (const [dx, dy] of [[0, 0], [0.7, 0], [-0.7, 0], [0, -0.45]]) if (barred(ex, ey, ez, x + dx * Math.cos(a), y + dy, z - dx * Math.sin(a), 0.95)) bad += 2; if (bad < best) { best = bad; eye.set(ex, ey, ez) } }
 }
 let un: (() => void) | null = null
+/** Where your partner is round you. The turn lingers when the camera has the two of you side on. */
+const turn = () => { const q = t * 0.75; return q + 0.42 * Math.sin(2 * (q - view)) }
+let view = 0
 /** Three turns with whoever you ask. */
 function join(id = 'tilly') {
-  if (yours > 0 || talking()) return; mate = id; yours = 16.4; hush(id); did('danced-' + id); un = c.input.lock('dance'); c.player.teleport(C.x, C.z, c.player.yaw); seat(C.x, c.player.position.y + 0.75, C.z, 4.1, 1.15, 0.6)
+  if (yours > 0 || talking()) return; mate = id; yours = 16.4; hush(id); did('danced-' + id); un = c.input.lock('dance'); c.player.teleport(C.x, C.z, c.player.yaw); seat(C.x, c.player.position.y + 0.75, C.z, 3, 0.4, 0.6); view = Math.atan2(eye.x - C.x, eye.z - C.z)
 }
 function joined(dt: number) {
   if (yours <= 0) return; yours -= dt; const P = c.player.position, b = body(mate); c.player.yaw = Math.atan2(b.pos.x - P.x, b.pos.z - P.z); if (beat === 0 && yours > 1.5) void (c.player.act as (k: string) => Promise<void>)('waltz')
-  aim.set(P.x, P.y + 0.7, P.z); c.cam.focus({ position: eye, target: aim, fov: 40 })
+  { const s = turn(); aim.set(P.x + Math.sin(s) * 0.46, P.y + 0.6, P.z + Math.cos(s) * 0.46) } c.cam.focus({ position: eye, target: aim, fov: 40 })
   if (yours <= 0) { un?.(); un = null; c.cam.focus(null); did('danced'); c.player.teleport(P.x, P.z, c.player.yaw); if (heard.has(mate)) { bubble(c, mate, head(b), AFTER[mate], 4); if (LOOSE.includes(mate)) release(c, b) } else { b.busy = LOOSE.includes(mate) ? null : 'shop'; void converse(c, b) } }
 }
 /** Not in a pair: these three can be spoken to as well as danced with. */

@@ -95,10 +95,10 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
   }
   if (l.glasses && b.eyes.length) {
     P.fine = true
-    const kind = pick(WARDROBE.glasses, l.glasses), frame = kind === 'square' ? C('#5a3118') : kind === 'half' ? C('#6a3f1a') : C('#c99a4c'), w = kind === 'square' ? 0 : 4, r = kind !== 'round' && kind !== 'monocle' ? 0.0058 : 0.0042, ends: THREE.Vector3[] = [], inner: THREE.Vector3[] = []
+    const kind = pick(WARDROBE.glasses, l.glasses), up0 = kind === 'half' && b.def.nose.kind === 'beak' /* pushed up on the forehead: nothing may ring an owl's eyes */, frame = kind === 'square' ? C('#5a3118') : C('#c99a4c'), w = kind === 'square' ? 0 : 4, r = kind === 'square' ? 0.0058 : up0 ? 0.005 : 0.0034, ends: THREE.Vector3[] = [], inner: THREE.Vector3[] = []
     b.eyes.forEach((e, i) => {
       const s = i ? -1 : 1; if (kind === 'monocle' && s > 0) return
-      const n = e.n.clone().lerp(V(0, 0, 1), 0.45).normalize(), rt = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(rt), R = e.r * (kind === 'half' ? 1.3 : 1.36), c = e.p.clone().addScaledVector(n, e.r * 0.6 + 0.02).addScaledVector(up, kind === 'half' ? -e.r * 0.06 : -0.002)
+      const n = e.n.clone().lerp(V(0, 0, 1), 0.45).normalize(), rt = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(rt), R = up0 ? 0.062 : e.r * (kind === 'half' ? 1.3 : 1.3), c = up0 ? (q => V(q.p[0], q.p[1], q.p[2] + 0.062))(b.field.ray([s * 0.08, 0.945, 0.8], [0, 0, -1])!) : e.p.clone().addScaledVector(n, e.r * 0.6 + 0.02).addScaledVector(up, kind === 'half' ? -e.r * 0.06 : 0.004)
       const pt = (a: number) => { let x = Math.cos(a), y = Math.sin(a); if (kind === 'square') { const k = (Math.abs(x) ** 4 + Math.abs(y) ** 4) ** 0.25; x = x / k * 0.97; y = y / k * 0.84 + 0.05 * x * s } if (kind === 'half') y = y > 0 ? y * 0.16 : y * 0.85; return c.clone().addScaledVector(rt, x * R).addScaledVector(up, y * R) }
       const pts = Array.from({ length: 40 }, (_, k) => pt(k / 40 * Math.PI * 2)); P.add(kind === 'half' ? tube(Array.from({ length: 24 }, (_, k) => pt(Math.PI * (1 + k / 23))), r, 30, 5) /* only a rim under the eye: nothing crosses it */ : tube(pts, r, 40, 5, true), frame, B.head, kind === 'square' ? 0.25 : 0.3, w)
       const g = new THREE.BufferGeometry().setFromPoints([c.clone().addScaledVector(n, 0.004), ...pts]); g.setIndex(pts.flatMap((_, k) => [0, k + 1, (k + 1) % 40 + 1])); g.computeVertexNormals(); glass.add(g, '#ffffff', B.head)
@@ -106,7 +106,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
       if (kind === 'monocle') { const q = pt(-1.9), z = t.exit([0, 0.5, 0], [-0.5, 0, 0.86]); P.add(tube([q, V(q.x * 1.25, q.y - 0.09, q.z - 0.03), V(-0.13, 0.56, z[2] + 0.02), V(z[0], 0.5, z[2] + fluff)], 0.0022, 40, 5), frame, neck, 0.3, 4) }
     })
     if (kind !== 'monocle') {
-      const m = inner[0].clone().add(inner[1]).multiplyScalar(0.5); m.y += 0.012; m.z = Math.max(m.z, b.field.ray([0, m.y, 0.8], [0, 0, -1])!.p[2] + 0.022); if (b.def.nose.kind !== 'beak') P.add(tube([inner[0], m, inner[1]], r, 14, 6), frame, B.head, 0.3, w) /* on a beak they simply sit */
+      const m = inner[0].clone().add(inner[1]).multiplyScalar(0.5); m.y += 0.012; m.z = Math.max(m.z, b.field.ray([0, m.y, 0.8], [0, 0, -1])!.p[2] + 0.022); if (b.def.nose.kind !== 'beak' || up0) P.add(tube([inner[0], m, inner[1]], r, 14, 6), frame, B.head, 0.3, w) /* on a beak they simply sit */
       ends.forEach((e, i) => { const s = i ? -1 : 1, pts = [e]; for (const z of [0.09, 0.02, -0.04]) { const q = b.field.ray([s * 0.7, e.y + 0.012, z], [-s, 0, 0]); if (q) pts.push(V(q.p[0] + s * (0.004 + fluff * 0.15), e.y + 0.012 - (z < 0 ? 0.014 : 0), z)) } P.add(tube(pts, r * 0.9, 24, 6), frame, B.head, 0.3, w) })
     }
     P.fine = false

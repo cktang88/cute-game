@@ -146,7 +146,7 @@ export function trimmings(b: Body, l: CritterLook, P: Pieces) {
   for (const s of [1, -1]) {
     const L = s > 0, F = L ? B.footL : B.footR, H = L ? B.handL : B.handR, hr = d.rest.handL
     if (d.antlers) { // neat little hooves
-      for (const [bone, x, y, z, k] of [[F, s * 0.11, 0.028, 0.075, 1], [H, s * (hr[0] + 0.085), hr[1] - 0.045, hr[2] + 0.012, 1.15]] as const) for (const q of [1, -1]) P.add(at(ball(0.031 * k, 0.66, 0.85, 1.0, 14), x + q * 0.0175 * k, y, z), new THREE.Color('#5a4238'), bone, 0.6)
+      for (const [bone, x, y, z, k] of [[F, s * 0.11, 0.028, 0.075, 1], [H, s * (hr[0] + 0.085), hr[1] - 0.045, hr[2] + 0.012, 1.15]] as const) for (const q of [1, -1]) P.add(at(ball(0.034 * k, 0.72, 0.9, 1.0, 14), x + q * 0.0195 * k, y, z), new THREE.Color('#7a5c4a'), bone, 0.6)
     } else if (d.skin !== 'feather') {
       P.add(at(ball(0.03, 1.1, 0.35, 1, 10), s * 0.11, 0.004, 0.04), padC, F, 0.5)
       for (const t of [-1, 0, 1]) P.add(at(ball(0.0115, 1, 0.4, 1, 8), s * 0.11 + t * 0.03, 0.004, 0.1 - Math.abs(t) * 0.01), padC, F, 0.5)
@@ -197,11 +197,11 @@ function cover(b: Body, P: Pieces, base: THREE.Color, belly: THREE.Color, accent
     } else {
       if (/foot|shin/.test(bone)) continue
       const disc = head ? Math.hypot((az - 0.5) / 1.02, e + 0.05) : 9; if (disc < 0.66) continue
-      const wing = /fore|hand|arm/.test(bone), tail = bone.startsWith('tail'); if (r() > (wing || !head ? 0.85 : 0.65)) continue
-      const m0 = mk.getX(i), L = (wing ? 0.075 : tail ? 0.09 : head ? 0.034 : m0 > 0.5 ? 0.042 : 0.05) * (0.85 + r() * 0.3), W = L * (wing || tail ? 0.24 : m0 > 0.5 ? 0.33 : 0.36), a0 = mk.getY(i), v = 0.82 + r() * 0.36
-      const c0 = lerpC(lerpC(base, belly, m0), accent, a0).multiplyScalar(v), tip = m0 > 0.5 ? (r() < 0.3 ? lerpC(accent, belly, 0.55) : belly.clone().multiplyScalar(1.08)) : (r() < 0.22 ? lerpC(base, belly, 0.75) : lerpC(base, accent, 0.55))
+      const wing = /hand/.test(bone), tail = bone.startsWith('tail'); if (!wing && !tail) continue /* down everywhere else, like an owlet */; if (r() > (wing || !head ? 0.85 : 0.65)) continue
+      const m0 = mk.getX(i), L = (wing ? 0.088 : tail ? 0.09 : head ? 0.034 : m0 > 0.5 ? 0.042 : 0.05) * (0.85 + r() * 0.3), W = L * (wing || tail ? 0.34 : m0 > 0.5 ? 0.33 : 0.36), a0 = mk.getY(i), v = 0.92 + r() * 0.16
+      const c0 = lerpC(lerpC(base, belly, m0), accent, a0).multiplyScalar(v), tip = m0 > 0.5 ? (r() < 0.3 ? lerpC(accent, belly, 0.55) : belly.clone().multiplyScalar(1.08)) : lerpC(base, belly, 0.25)
       for (let k = 0; k < 4; k++) for (const s of [-1, 0, 1]) {
-        const t = k / 3, lift = 0.004 + (wing ? 0.012 : 0.016) * Math.sin(t * 1.9) + (s === 0 ? 0.004 : 0), w = W * lob[k] * s; q.set(x, y, z).addScaledVector(C, L * (t - 0.25) + (s && k === 3 ? -L * 0.12 : 0)).addScaledVector(N, lift).addScaledVector(S, w)
+        const t = k / 3, lift = 0.004 + (wing ? 0.003 : 0.008) * Math.sin(t * 1.9) + (s === 0 ? 0.004 : 0), w = W * lob[k] * s; q.set(x, y, z).addScaledVector(C, L * (t - 0.25) + (s && k === 3 ? -L * 0.12 : 0)).addScaledVector(N, lift).addScaledVector(S, w)
         P.pos.push(q.x, q.y, q.z); P.nor.push(N.x + S.x * s * 0.45 + C.x * 0.15, N.y + S.y * s * 0.45 + C.y * 0.15, N.z + S.z * s * 0.45 + C.z * 0.15); const c = k === 3 || (k === 2 && s) ? tip : s ? c0 : c0.clone().multiplyScalar(0.82); P.col.push(c.r, c.g, c.b); P.mat.push(0.75, -1); sk()
       }
       for (let k = 0; k < 3; k++) for (let a = 0; a < 2; a++) { const u = o + k * 3 + a; P.idx.push(u, u + 1, u + 3, u + 1, u + 4, u + 3) }
