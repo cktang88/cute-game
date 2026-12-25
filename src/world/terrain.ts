@@ -65,7 +65,7 @@ vec3 terrainAlbedo(){
   float stroke = mix(.4, t.z, mid), clump = tF(p * .8 + 21.);
   vec3 col = g.rgb; vec3 tip = col * vec3(1.10, 1.12, .92) + vec3(.015, .02, 0.), low = col * vec3(.50, .66, .74);
   col = mix(low, tip, smoothstep(.12, .85, stroke * .55 + clump * .55 + (m2 - .5) * .35)); col = mix(col, col * vec3(1.12, 1.04, .8), smoothstep(.5, .8, m1) * .5);
-  col *= mix(vec3(1.), vec3(1.12, 1.42, .52), uAtmos[7].w * g.a); // moonlit soil keeps to the green of the blades above it
+  col *= mix(vec3(1.), vec3(1.04, 1.30, .64), uAtmos[7].w * g.a); // moonlit soil keeps to the green of the blades above it
   vec2 n2 = (t.xy * 2. - 1.) * .8 * near + (vec2(m3, m2) - .5) * .22; float h = t.z * .7;
   vec3 ct = vec3(0.);
   #if !defined(BACKDROP) && !defined(PROP)
