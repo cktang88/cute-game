@@ -141,7 +141,7 @@ export function createSky(ctx: Ctx) {
   skyUniforms.uSkyTime = ctx.uniforms.uTime as any; mat.uniforms.uSkyTime = ctx.uniforms.uTime
 }
 export function updateSky(ctx: Ctx, dt: number) {
-  skyUniforms.uKey.value.copy(day.key).multiplyScalar(Math.min(1.35, day.keyI * 0.29))
+  skyUniforms.uKey.value.copy(day.key).multiplyScalar(Math.min(1.35, day.keyI * 0.21))
   skyUniforms.uStars.value = ctx.clock.night; skyUniforms.uAurora.value = day.aurora; skyUniforms.uGoldenSky.value = ctx.clock.golden; skyUniforms.uMoonKey.value = day.moonKey ? Math.min(1, day.keyI) : 0
   clouds.step(dt)
 }

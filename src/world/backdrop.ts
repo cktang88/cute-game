@@ -59,7 +59,7 @@ export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
   const R = rng(911), want = ctx.quality === 'high' ? 15000 : ctx.quality === 'medium' ? 8000 : 3500, sect = 12, buckets: number[][] = Array.from({ length: sect }, () => [])
   for (let i = 0, got = 0; i < want * 9 && got < want; i++) {
     const a = R() * Math.PI * 2, rr = 246 + 820 * Math.pow(R(), 1.7), x = Math.cos(a) * rr, z = Math.sin(a) * rr, inside = Math.abs(x) < 254 && Math.abs(z) < 254; let h: number, ny: number
-    if (inside) { h = heightAt(x, z); ny = normalAt(x, z, 2)[1] } else { const mx = Math.max(Math.abs(x), Math.abs(z)), ex = x / mx * HALF, ez = z / mx * HALF, d = (Math.hypot(x, z) - Math.hypot(ex, ez)), eh = heightAt(ex, ez), H = (X: number, Z: number) => height(X, Z, Math.max(0, d), eh); h = H(x, z); const dx = H(x + 5, z) - h, dz = H(x, z + 5) - h; ny = 5 / Math.hypot(dx, 5, dz) }
+    if (inside) { h = heightAt(x, z); ny = normalAt(x, z, 2)[1]; if (h > 2.5 + (heightAt(x + 9, z) + heightAt(x - 9, z) + heightAt(x, z + 9) + heightAt(x, z - 9)) / 4) continue } else { const mx = Math.max(Math.abs(x), Math.abs(z)), ex = x / mx * HALF, ez = z / mx * HALF, d = (Math.hypot(x, z) - Math.hypot(ex, ez)), eh = heightAt(ex, ez), H = (X: number, Z: number) => height(X, Z, Math.max(0, d), eh); h = H(x, z); const dx = H(x + 5, z) - h, dz = H(x, z + 5) - h; ny = 5 / Math.hypot(dx, 5, dz) }
     if (h < 2 || (h > 27 && h < 31 && x > 200) || ny < 0.6 + 0.2 * R() || h > 105 + 90 * R() + rr * 0.07 || fbm(x * 0.011, z * 0.011, 3) < 0.40 + 0.14 * R()) continue
     buckets[(a / Math.PI / 2 * sect) | 0].push(x, h, z, R(), R()); got++
   }

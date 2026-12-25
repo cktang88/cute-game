@@ -113,7 +113,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, groundUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms })
     s.defines = { ...(s as any).defines }
-    const D = backdrop ? '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : '#define BSC .16\n#define SSC .42\n#define SNOW0 60.\n#define SNOW1 78.\n#define SNOWV 26.\n'
+    const D = backdrop ? '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : '#define BSC .16\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
     s.vertexShader = 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
     s.fragmentShader = (prop ? '#define PROP\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + COLOR)
       .replace('#include <map_fragment>', 'diffuseColor.rgb = terrainAlbedo();')

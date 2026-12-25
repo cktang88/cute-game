@@ -64,7 +64,7 @@ void main(){
         vec3 leaf = vec3(.16, .30, .045); L += T * (1. - tr) * leaf * (uSunE * sv * .22 + (uZenith + uHorizon) * .55); T *= tr; }
       pt = t; t *= 1.48; if (q.y > 135. && d.y > 0.) break;
     }
-    if (!hit) L += T * (d.y > 0. ? mix(skyBase(d), uHorizon * .95 + uZenith * .15, .25) : uHorizon * .5);
+    if (!hit) L += T * .85 * (d.y > 0. ? mix(skyBase(d), uHorizon * .95 + uZenith * .15, .25) : uHorizon * .5);
     vec4 sh = vec4(.282095, .488603 * d.yzx) * 12.566371 / uN; oR += L.r * sh; oG += L.g * sh; oB += L.b * sh;
   }
 }`
