@@ -6,16 +6,16 @@
  */
 import * as THREE from 'three'
 
-/** vec4 x 8. A Float32Array survives UniformsUtils.clone by reference, which is what keeps it global. */
-export const atmos = new Float32Array(32); atmos[20] = 5.25; atmos[21] = 13.2 // the first morning opens with home in the sun and shade across the near lawn
+/** vec4 x 9. A Float32Array survives UniformsUtils.clone by reference, which is what keeps it global. */
+export const atmos = new Float32Array(36); atmos[20] = 5.25; atmos[21] = 13.2 // the first morning opens with home in the sun and shade across the near lawn
 export const atmosUniform = { value: atmos }
 /* 0 key light dir, cloud shadow strength | 1 haze colour toward the sun, its strength | 2 horizon fog colour, distance density
-   3 high fog colour, height-fog density | 4 height falloff, base height, on, night | 5 cloud offset xz, scale, coverage | 6 far-shadow start, end, shade tint, - | 7 player's chest xyz, strength of the night fill */
+   3 high fog colour, height-fog density | 4 height falloff, base height, on, night | 5 cloud offset xz, scale, coverage | 6 far-shadow start, end, shade tint, depth of day shade | 7 player's chest xyz, strength of the night fill | 8 the gap in the clouds that goes with the player: xz, strength, - */
 
 export const ATMOS_GLSL = /* glsl */`
 #ifndef ATMOS
 #define ATMOS
-uniform vec4 uAtmos[8];
+uniform vec4 uAtmos[9];
 float aHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float aNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.);
   return mix(mix(aHash(i), aHash(i+vec2(1,0)), f.x), mix(aHash(i+vec2(0,1)), aHash(i+vec2(1,1)), f.x), f.y); }
@@ -25,6 +25,7 @@ float cloudShade(vec3 wp){
   vec2 p = (wp.xz + uAtmos[0].xz / max(uAtmos[0].y, .3) * (300. - wp.y)) * uAtmos[5].z + uAtmos[5].xy;
   float n = aNoise(p) * .62 + aNoise(p * 2.3 + 7.) * .38;
   vec2 mk = wp.xz - vec2(88., 97.); n -= .30 * exp(-dot(mk, mk) * .0022); // the market always stands in a gap between the clouds
+  mk = wp.xz - uAtmos[8].xy; n -= uAtmos[8].z * exp(-dot(mk, mk) * .0026); // and one gap keeps a little ahead of whoever is looking
   return 1. - uAtmos[0].w * smoothstep(uAtmos[5].w, uAtmos[5].w + .14, n);
 }
 /** Aerial perspective: rgb inscatter and per-channel transmittance. */
@@ -87,6 +88,10 @@ C.lights_fragment_end += `
 if (uAtmos[6].z > .001) { vec3 stA = max(diffuseColor.rgb, vec3(.004)); float stL = dot(stA, vec3(.2126, .7152, .0722)); vec3 stT = pow(stA / stL, vec3(.38));
 	float stG = clamp((stA.g - max(stA.r, stA.b)) / stA.g * 3., 0., 1.), stW = clamp((stA.r - stA.b) / stA.r * 1.4, 0., 1.) * (1. - stG); stT *= mix(mix(vec3(1.), vec3(.84, 1., 1.30), stG), vec3(1.05, .95, 1.16), stW);
 	stT /= max(dot(stT * stA, vec3(.2126, .7152, .0722)) / stL, .01); reflectedLight.indirectDiffuse *= mix(vec3(1.), stT, uAtmos[6].z); }
+// painters' shade: what the sun does not reach drops most of a stop and cools, so sunlit patches read as pools. The player keeps their light.
+if (uAtmos[6].w > .001) { vec3 psP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz; float psA = max(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)), .004), psS = dot(reflectedLight.directDiffuse, vec3(.2126, .7152, .0722)) / psA * PI;
+	float psK = uAtmos[6].w * (1. - smoothstep(.15, 2.2, psS)) * mix(.25, 1., smoothstep(.9, 2.2, distance(psP, uAtmos[7].xyz))); float psU = smoothstep(-.1, .75, (vec4(geometryNormal, 0.) * viewMatrix).y);
+	reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(1.08, .95, .80), vec3(.50, .59, .73), psU), psK); } // what stands upright catches warm light thrown back by the ground
 if (uAtmos[7].w > .001) { vec3 nfP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz; float nfW = uAtmos[7].w * smoothstep(3.2, .8, distance(nfP, uAtmos[7].xyz));
 	#ifndef NO_MOON_SIDE
 	vec3 mnN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float mnK = uAtmos[7].w * (1. - nfW) * (1. - .85 * smoothstep(.80, .98, mnN.y));
@@ -115,6 +120,18 @@ if (!C.lights_fragment_begin.includes('sunWP')) console.error('[atmos] three cha
 	shadow = (TAP(0,0) + TAP(1,0) + TAP(2,0) + TAP(0,1) + TAP(1,1) + TAP(2,1) + TAP(0,2) + TAP(1,2) + TAP(2,2)) / 144.;
 } else { ${all} }`)
   if (C.shadowmap_pars_fragment === from) console.error('[atmos] three changed its shadow filter') }
+// Gaps in the canopy. Leaves more than 3 m up let the sun through along ragged shafts, so a closed wood still has pools of light on its floor; ferns, fences and the player inside a pool keep their shadows.
+{ const D = THREE.ShaderLib.depth as any, from = D.vertexShader + D.fragmentShader
+  D.vertexShader = D.vertexShader.replace('void main() {', 'varying vec4 vGap;\nvoid main() {').replace('#include <clipping_planes_vertex>', `#include <clipping_planes_vertex>
+	vGap = vec4(0.);
+	#ifdef FLORA_DEPTH
+	{ vec3 gw = (mvPosition.xyz - viewMatrix[3].xyz) * mat3(viewMatrix); vGap = vec4(gw, gw.y - iPos.y); } // plants stand at iPos
+	#endif`)
+  D.fragmentShader = D.fragmentShader.replace('void main() {', ATMOS_GLSL + `varying vec4 vGap;
+void main() {
+	if (vGap.w > 3.) { vec2 gq = (vGap.xz - uAtmos[0].xz / max(uAtmos[0].y, .25) * (vGap.y - 6.)) / 12., gi = floor(gq), gc = vec2(aHash(gi + 3.), aHash(gi + 17.)) * .5 + .25; float gr = aHash(gi + 31.);
+		if (gr > .30 && length((gq - gi - gc) * 12.) + (aNoise(gq * 9.) - .5) * 2.6 < 1.4 + 3.2 * gr * gr) discard; }`)
+  if (!/vGap = vec4\(gw/.test(D.vertexShader) || D.vertexShader + D.fragmentShader === from) console.error('[atmos] three changed its depth shader') }
 const add = { uAtmos: atmosUniform }
 Object.assign(THREE.UniformsLib.fog, add); Object.assign(THREE.UniformsLib.lights, add)
 for (const k in THREE.ShaderLib) { const u = (THREE.ShaderLib as any)[k].uniforms; if (u) u.uAtmos = atmosUniform }

@@ -35,6 +35,8 @@ After round 6 the rock shading was redone (single crack scale, sharp blends, no 
 
 Worst spots after this round, measured before those last corrections (no geometry changed since): high 2.59M, medium 1.88M, low 0.68M triangles, all at the village.
 
+**Day light and value** (asked for by flora's judges): shade is most of a stop darker and cooler (`uAtmos[6].w`), upright surfaces in shade get warm light thrown back from the ground, and the player keeps theirs. A soft gap in the clouds stays about 15 m ahead of the player and drifts after them (`uAtmos[8]`), so views have one bright place and a darker foreground. Leaves more than 3 m up let sun through in ragged shafts (`ShaderLib.depth` in `atmos.ts`, plants placed by `iPos` only). Eight blind pairs: new light preferred in 6 (2 strong, 3 clear, 1 slight), one tie (village 10:00), one slight loss (Hushwood 18:00); light 5 before, 6.5 after. Evening shade was then eased and bounce on walls raised, checked by eye only. The village green at 10:00 seen from the west looks into the sun, so house fronts there are on their shade side; before about 9:30 the valley rim hides the sun. Hushwood at 18:00 has no sun either: the rim is in the way.
+
 ## Cost, all passes, worst of six spots (`tools/cost.mjs`, 25 December, all streams' work included)
 | | At first | Now | Limit |
 |---|---|---|---|

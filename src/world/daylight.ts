@@ -24,7 +24,7 @@ const K: Key[] = [
   [24,    '#9fb9ff', 1.05, '#101f52', '#34548f', '#7d9bd6', '#1c2f4a', '#2b4679', 0.9, 1.6, 1.40, 1.02],
 ]
 /* Where the sun is: hour, elevation, azimuth clockwise from north. It rises over the falls and sets across the lake. */
-const SUN = [[4.6, -6, 52], [5, 0, 58], [5.7, 9, 72], [7, 22, 98], [9.5, 31, 128], [12.6, 47, 182], [15.5, 29, 252], [17.5, 17, 292], [18.5, 16.5, 316], [19.3, 9, 330], [19.9, 1, 338], [20.4, -7, 343]]
+const SUN = [[4.6, -6, 52], [5, 0, 58], [5.7, 9, 72], [7, 22, 98], [9.5, 33.5, 128], [12.6, 47, 182], [15.5, 29, 252], [17.5, 17, 292], [18.5, 16.5, 316], [19.3, 9, 330], [19.9, 1, 338], [20.4, -7, 343]]
 const MOON = [[19.5, 4, 100], [21, 22, 125], [24.4, 44, 195], [27.5, 26, 262], [29.2, 6, 290]]
 const D = Math.PI / 180
 function arc(t: number[][], h: number, out: THREE.Vector3) {
@@ -70,7 +70,12 @@ export function updateDaylight(ctx: Ctx, dt: number) {
   tmp.copy(day.glow).lerp(day.key, 0.3).multiplyScalar(day.moonKey ? 0.5 : 1.05); A[4] = tmp.r; A[5] = tmp.g; A[6] = tmp.b; A[7] = day.moonKey ? 0.35 : 0.46 + 0.2 * golden
   A[8] = day.fog.r; A[9] = day.fog.g; A[10] = day.fog.b; A[11] = n[1] * 0.00105
   tmp.copy(day.zenith).lerp(day.horizon, 0.6); A[12] = tmp.r; A[13] = tmp.g; A[14] = tmp.b; A[15] = n[2] * 0.0011
-  const P = ctx.player?.position; A[28] = P ? P.x : 0; A[29] = P ? P.y + 0.7 : 0; A[30] = P ? P.z : 0; A[26] = ctx.space?.id === 'world' && !(globalThis as any).__noTint ? 1 : 0; A[31] = P && ctx.space?.id === 'world' ? night : 0
+  const P = ctx.player?.position
+  if (P && ctx.cam) { // the bright place in the picture: 15 m on from the player, the way the camera looks. It wanders over slowly, like any gap between clouds
+    const e = ctx.cam.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, gx = P.x - e[8] / l * 15, gz = P.z - e[10] / l * 15, k = day.jumped || Math.hypot(gx - A[32], gz - A[33]) > 90 ? 1 : 1 - Math.exp(-dt * 0.22)
+    A[32] += (gx - A[32]) * k; A[33] += (gz - A[33]) * k; A[34] = 0.34 * (1 - night)
+  }
+   A[28] = P ? P.x : 0; A[29] = P ? P.y + 0.7 : 0; A[30] = P ? P.z : 0; A[26] = ctx.space?.id === 'world' && !(globalThis as any).__noTint ? 1 : 0; A[27] = A[26] * (1 - night) * (1 - 0.85 * golden); A[31] = P && ctx.space?.id === 'world' ? night : 0
   A[16] = 0.075; A[17] = 2; A[18] = 1; A[19] = night
   A[20] -= u.uWind.value.x * dt * 0.022; A[21] -= u.uWind.value.y * dt * 0.022; A[22] = 0.0082; A[23] = 0.49 - 0.015 * smooth(9.8, 11.5, h) * smooth(16, 14, h)
 }
