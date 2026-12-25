@@ -1,10 +1,10 @@
 /** The floor plan. Pure data and queries. Metres, y up, front door faces +z (south). Attic and cellar sit far off to the side. */
-export type RoomId = 'hall' | 'living' | 'kitchen' | 'bedroom' | 'library' | 'conservatory' | 'studio' | 'gallery' | 'bathroom' | 'attic' | 'cellar'
+export type RoomId = 'hall' | 'living' | 'kitchen' | 'bedroom' | 'library' | 'conservatory' | 'studio' | 'gallery' | 'bathroom' | 'attic' | 'cellar' | 'terrace'
 export type Side = 'n' | 's' | 'e' | 'w'
 export type ZoneId = 'main' | 'attic' | 'cellar'
 export interface Room {
   id: RoomId; name: string; zone: ZoneId; x0: number; x1: number; z0: number; z1: number; h: number
-  ceil: 'beams' | 'flat' | 'coffer' | 'glass' | 'lantern' | 'slope' | 'vault'
+  ceil: 'beams' | 'flat' | 'coffer' | 'glass' | 'lantern' | 'slope' | 'vault' | 'gable' | 'slats' | 'bower' | 'open'; /** wall height where the ceiling slopes */ eave?: number
   /** lower wall treatment */ lower: 'dado' | 'tall' | 'tongue' | 'tile' | 'brick' | 'none'
   cost: number; mats: [string, number][]; blurb: string
 }
@@ -21,11 +21,13 @@ export const ROOMS: Room[] = [
   R('gallery', 'Gallery', 'main', [-2.4, 2.4, -11.3, -3.7], 3.9, 'lantern', 'dado', 850, [['silver', 2], ['riverstone', 6]], 'One long room for everything you cannot stop looking at.'),
   R('attic', 'Attic bedroom', 'attic', [56, 64.6, -3.4, 3.4], 3.9, 'slope', 'tongue', 550, [['driftwood', 8], ['feather', 2]], 'Rain sounds better up here.'),
   R('cellar', 'Wine and jam cellar', 'cellar', [-65, -56.6, -3.2, 3.2], 3.3, 'vault', 'brick', 320, [['riverstone', 12]], 'It stays the same temperature whatever anybody says.'),
+  R('terrace', 'Garden terrace', 'main', [-9.9, -2.7, 6.7, 10.9], 3.4, 'open', 'none', 0, [], 'Outdoors, but with chairs.'),
 ]
 export const room = (id: RoomId) => ROOMS.find(r => r.id === id)!
 export const WALL = 0.15
 export interface Opening {
-  id: string; kind: 'arch' | 'door' | 'window' | 'french' | 'front'
+  id: string; kind: 'arch' | 'door' | 'window' | 'french' | 'front' | 'garden'
+  shape?: 'gable' | 'moon'; shapeAlt?: 'moon'; slope?: number; /** walk-through in the middle of a glass wall */ gap?: number; altSill?: number; altHead?: number
   a: RoomId; side: Side; b?: RoomId
   /** centre along the wall in world units (x for n/s walls, z for e/w walls) */ c: number
   w: number; sill: number; head: number; arched?: boolean
@@ -70,7 +72,7 @@ export const sideOrigin = (r: Room, s: Side): [number, number] => s === 'n' ? [r
 /** World coordinate along the wall -> local u (0..len). */
 export const toU = (r: Room, s: Side, c: number) => s === 'n' ? c - r.x0 : s === 's' ? r.x1 - c : s === 'w' ? r.z1 - c : c - r.z0
 export const OPP: Record<Side, Side> = { n: 's', s: 'n', e: 'w', w: 'e' }
-export interface SideOpening extends Opening { u: number; mode: 'arch' | 'door' | 'window' | 'french' | 'front'; primary: boolean }
+export interface SideOpening extends Opening { u: number; mode: 'arch' | 'door' | 'window' | 'french' | 'front' | 'garden'; primary: boolean }
 /** Openings that exist right now in one wall of a room. */
 export function openingsOn(r: Room, s: Side): SideOpening[] {
   const out: SideOpening[] = []
@@ -80,7 +82,7 @@ export function openingsOn(r: Room, s: Side): SideOpening[] {
     const open = !q.b || (owned.has(q.b) && owned.has(q.a))
     if (!open && (!q.alt || sec)) continue
     const mode = open ? q.kind : 'window'
-    const alt = !open ? { sill: 0.75, head: Math.min(q.head, 2.6) } : {}
+    const alt = !open ? { sill: q.altSill ?? 0.75, head: q.altHead ?? Math.min(q.head, 2.6), shape: q.shapeAlt ?? q.shape } : {}
     out.push({ ...q, ...alt, u: toU(r, s, q.c), mode, primary: prim })
   }
   return out
@@ -91,7 +93,7 @@ export function roomAt(x: number, z: number, m = 0): Room | null { for (const r 
 export function passages() {
   return OPENINGS.filter(q => q.b && owned.has(q.b) && owned.has(q.a)).map(q => {
     const r = room(q.a), ns = q.side === 'n' || q.side === 's', line = q.side === 'n' ? r.z0 - WALL : q.side === 's' ? r.z1 + WALL : q.side === 'w' ? r.x0 - WALL : r.x1 + WALL
-    return { id: q.id, x: ns ? q.c : line, z: ns ? line : q.c, hx: ns ? q.w / 2 : WALL + 0.02, hz: ns ? WALL + 0.02 : q.w / 2 }
+    return { id: q.id, x: ns ? q.c : line, z: ns ? line : q.c, hx: ns ? (q.gap ?? q.w) / 2 : WALL + 0.02, hz: ns ? WALL + 0.02 : (q.gap ?? q.w) / 2 }
   })
 }
 let pass: ReturnType<typeof passages> | null = null
@@ -103,5 +105,5 @@ export function houseGround(x: number, z: number) {
   return -Infinity
 }
 export const ZONES: Record<ZoneId, { x0: number; x1: number; z0: number; z1: number; h: number }> = {
-  main: { x0: -16.8, x1: 17, z0: -11.8, z1: 6.9, h: 5 }, attic: { x0: 55.5, x1: 65.1, z0: -3.9, z1: 3.9, h: 4.25 }, cellar: { x0: -65.5, x1: -56.1, z0: -3.7, z1: 3.7, h: 3.5 },
+  main: { x0: -16.8, x1: 17, z0: -11.8, z1: 11.4, h: 6.6 }, attic: { x0: 55.5, x1: 65.1, z0: -3.9, z1: 3.9, h: 4.25 }, cellar: { x0: -65.5, x1: -56.1, z0: -3.7, z1: 3.7, h: 3.5 },
 }

@@ -39,10 +39,10 @@ export function detailArray() {
   const put = (l: number, f: (i: number, x: number, y: number) => [number, number, number, number]) => { let k = l * P * 4; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = f(y * N + x, x, y); D[k++] = C(v[0]); D[k++] = C(v[1]); D[k++] = C(v[2]); D[k++] = C(v[3]) } }
   const cloud = mixN(N, [[4, 4, 3], [9, 9, 2], [23, 23, 1]], 3), fine = mixN(N, [[128, 128, 1], [256, 256, 1]], 9), v4 = [0, 0, 0, 0] as [number, number, number, number]
   const S = (a: number, b: number, c: number, d: number) => { v4[0] = a; v4[1] = b; v4[2] = c; v4[3] = d; return v4 }
-  put(0, i => S(0.47 + cloud[i] * 0.06, 0.5 + (cloud[i] - 0.5) * 0.25 + fine[i] * 0.06, 0.45 + cloud[i] * 0.1, 0))
+  put(0, i => S(0.485 + cloud[i] * 0.03, 0.5 + (cloud[i] - 0.5) * 0.1 + fine[i] * 0.04, 0.47 + cloud[i] * 0.06, 0))
   // wood: long streaks along u, cathedral figure, pores
   const st = mixN(N, [[2, 40, 3], [4, 110, 3], [7, 230, 2]], 21), fig = mixN(N, [[2, 5, 2], [3, 9, 1]], 33), pore = tileNoise(N, 22, 256, 41)
-  put(1, (i) => { const ring = 0.5 + 0.5 * Math.sin(fig[i] * 46), g = st[i] * 0.7 + ring * 0.3, p = pore[i] > 0.86 ? (pore[i] - 0.86) * 4.5 : 0; return S(0.33 + g * 0.34 - p * 0.32, 0.5 + g * 0.18 - p * 0.6, 0.42 + g * 0.18 + p * 0.2, Math.max(0, 0.62 - g) * 1.2 + p) })
+  put(1, (i) => { const ring = 0.5 + 0.5 * Math.sin(fig[i] * 46), g = st[i] * 0.7 + ring * 0.3, p = pore[i] > 0.86 ? (pore[i] - 0.86) * 4.5 : 0; return S(0.35 + g * 0.31 - p * 0.13, 0.5 + g * 0.14 - p * 0.28, 0.42 + g * 0.18 + p * 0.2, Math.max(0, 0.62 - g) * 1.15 + p * 0.45) })
   const weave = (x: number, y: number, n: number) => { const a = x / N * n * 6.2832, b = y / N * n * 6.2832, o = Math.sin(a) * Math.sin(b) > 0; return o ? Math.abs(Math.cos(a * 0.5 + b * 0)) * 0.6 + 0.4 : Math.abs(Math.cos(b * 0.5)) * 0.6 + 0.3 }
   const slub = mixN(N, [[6, 150, 1], [150, 6, 1]], 55), W = new Float32Array(P); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) W[y * N + x] = weave(x, y, 64) * 0.55 + slub[y * N + x] * 0.45
   put(2, i => S(0.32 + W[i] * 0.36, W[i], 0.5, 0))

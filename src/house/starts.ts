@@ -33,3 +33,5 @@ export const GIFTS: Record<string, (full: boolean) => void> = {
   cellar(full) { put('wine-rack', 'cellar', -62.6, -2.95); put('barrel', 'cellar', -64.2, 2.3); if (!full) return; put('wine-rack', 'cellar', -61.2, -2.95); put('jam-shelves', 'cellar', -60.5, 2.98, 180); put('jam-shelves', 'cellar', -62.2, 2.98, 180); put('barrel', 'cellar', -64.4, 1.4); const t = put('orchard-table', 'cellar', -60.9, 0.2, 0, { wood: 'walnut' }); on(t, 'candle-trio', 0, 0); on(t, 'bread-board', 0.25, 0.2); put('milking-stool', 'cellar', -61.9, 0.4); put('milking-stool', 'cellar', -60.0, 0.1); hang('sconce-candle', 'cellar', 'w', 0, 1.7); const b = put('barrel', 'cellar', -57.3, 0.6); on(b, 'storm-lantern', 0, 0); put('rug-braided', 'cellar', -60.9, 0.2); put('orchard-pendant', 'cellar', -60.9, 0.2, 0, { wood: 'ink' }) },
 }
 export const giftFor = (r: RoomId, full = false) => GIFTS[r]?.(full)
+
+export function startFor(_id: string) { dayOne() }

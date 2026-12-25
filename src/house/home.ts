@@ -8,15 +8,11 @@ import { curtain } from './items/lights.ts'
 import { flameMat } from './items/things.ts'
 import { FRAMES, buildSnap } from './art.ts'
 import { OPENINGS, OPP, ROOMS, SIDES, STAIR, WALL, ZONES, inRoom, openingsOn, owned, passages, planChanged, room, roomAt, sideLen, sideOrigin, type Room, type RoomId, type Side, type ZoneId } from './plan.ts'
-import { SEATS, buildRoom, type Look } from './shell.ts'
+import { SEATS, TRUNK, buildRoom, ceilAt, type Look } from './shell.ts'
 import { bakeLamps, buildAir, setZone, zoneNow, type Glow } from './light.ts'
 export interface Placed { u: number; id: string; room: RoomId; x: number; y: number; z: number; r: number; cloth?: string; cloth2?: string; wood?: string; /** resting on or hung from */ p?: number; off?: boolean; fill?: [string, number][]; snap?: string; win?: string; side?: Side }
-export const DEFAULT_LOOKS: Record<RoomId, Look> = {
-  hall: { wall: 'stripe-stone', trim: 'lichen', floor: 'checker-bw' }, living: { wall: 'willow', trim: 'limewash', floor: 'oak-herringbone' }, kitchen: { wall: 'buttermilk', trim: 'duckegg', floor: 'flagstone' }, bedroom: { wall: 'sprig-rose', trim: 'limewash', floor: 'pine-boards' },
-  library: { wall: 'thistle', trim: 'bottle', floor: 'walnut-herringbone' }, conservatory: { wall: 'limewash', trim: 'limewash', floor: 'terracotta-hex' }, studio: { wall: 'limewash', trim: 'string', floor: 'white-boards' }, gallery: { wall: 'plasterpink', trim: 'limewash', floor: 'ash-herringbone' },
-  bathroom: { wall: 'fern-plate', trim: 'limewash', floor: 'encaustic-moss' }, attic: { wall: 'starfield', trim: 'limewash', floor: 'oak-boards' }, cellar: { wall: 'wall-brick', trim: 'string', floor: 'brick-floor' },
-}
-export const home = { items: [] as Placed[], looks: structuredClone(DEFAULT_LOOKS), next: 1, moved: false, ctx: null as unknown as Ctx, scene: null as unknown as THREE.Scene, lifted: new Set<number>(), dirty: new Set<string>(), relight: false, ready: false, shells: new Map<RoomId, THREE.Group>() }
+import { STYLES, applyStyle, style, type StyleId } from './styles.ts'
+export const home = { items: [] as Placed[], looks: structuredClone(STYLES[0].looks), /** picked by the player yet? */ chosen: false, next: 1, moved: false, ctx: null as unknown as Ctx, scene: null as unknown as THREE.Scene, lifted: new Set<number>(), dirty: new Set<string>(), relight: false, ready: false, shells: new Map<RoomId, THREE.Group>() }
 export const byU = (u?: number) => home.items.find(p => p.u === u)
 export const furn = (p: Placed) => FURN.get(p.id)!
 const surf = (id: string | undefined, d: string | undefined, art: boolean): Surf => (art ? FRAMES[id ?? d ?? 'oak'] ?? FRAMES.oak : (CLOTHS as any)[id ?? d ?? ''] ?? (WOODS as any)[id ?? d ?? '']) ?? S.porcelain
@@ -28,7 +24,7 @@ function filled(f: Furn, p: Placed) {
     w.traverse(o => { o.castShadow = o.receiveShadow = true }); w.userData.live = true; g.add(w) } return g }
 export function model(p: Placed): THREE.Group {
   const f = furn(p), b = new Build(), o = optsFor(f, p, !p.off); if (f.kind === 'window') { const w = OPENINGS.find(q => q.id === p.win), sh = w && winDims(w.id, p.side!); curtain(b, o, sh ? sh.w : 1.4, sh ? sh.head + 0.22 : 2.4) } else f.build(b, o)
-  const g = b.done(); if (f.hold) g.add(filled(f, p)); g.position.set(p.x, p.y, p.z); g.rotation.y = p.r; return g
+  if (f.kind === 'ceiling') { const up = ceilAt(room(p.room), p.z, p.x) - p.y; if (up > 0.05) b.mat(S.iron).tube([[0, 0, 0], [0, up, 0]], 0.006, { seg: 1, rad: 6 }) } const g = b.done(); if (f.hold) g.add(filled(f, p)); g.position.set(p.x, p.y, p.z); g.rotation.y = p.r; return g
 }
 export const winDims = (id: string, _s: Side) => { for (const r of ROOMS) for (const s of ['n', 's', 'e', 'w'] as Side[]) for (const o of openingsOn(r, s)) if (o.id === id && o.primary) return o; return null }
 // ---------------------------------------------------------------- geometry queries
@@ -40,7 +36,7 @@ export const local = (p: Placed, x: number, z: number): [number, number] => { co
 export const toWorld = (p: { x: number; z: number; r: number }, x: number, z: number): [number, number] => { const c = Math.cos(p.r), s = Math.sin(p.r); return [p.x + x * c + z * s, p.z - x * s + z * c] }
 export const kids = (u: number): Placed[] => { const k = home.items.filter(q => q.p === u); return k.concat(...k.map(q => kids(q.u))) }
 /** Fixed joinery that furniture must keep off. */
-export function fixtures(r: Room): Obb[] { const out: Obb[] = []; if (r.id === 'hall') out.push({ x: (STAIR.x0 + STAIR.x1) / 2, z: (STAIR.z0 + STAIR.z1) / 2, hx: (STAIR.x1 - STAIR.x0) / 2, hz: (STAIR.z1 - STAIR.z0) / 2, r: 0 }, { x: -0.85, z: -1.7, hx: 0.35, hz: 0.45, r: 0 }, { x: 0, z: 5.7, hx: 0.6, hz: 0.65, r: 0 }); for (const p of passages()) if (inRoom(r, p.x, p.z, -0.5)) out.push({ x: p.x, z: p.z, hx: Math.max(p.hx, 0.45), hz: Math.max(p.hz, 0.45), r: 0 }); for (const s of ['n', 's', 'e', 'w'] as Side[]) for (const o of openingsOn(r, s)) if (SEATS.includes(o.id)) { const [ox, oz] = sideOrigin(r, s), a = SIDES[s].yaw; const [x, z] = toWorld({ x: ox, z: oz, r: a }, o.u, 0.27); out.push({ x, z, hx: o.w / 2 + 0.15, hz: 0.27, r: a }) } return out }
+export function fixtures(r: Room): Obb[] { const out: Obb[] = []; if (r.id === 'living' && r.ceil === 'bower') out.push({ x: TRUNK.x, z: TRUNK.z, hx: 0.5, hz: 0.5, r: 0 }); if (r.id === 'hall') out.push({ x: (STAIR.x0 + STAIR.x1) / 2, z: (STAIR.z0 + STAIR.z1) / 2, hx: (STAIR.x1 - STAIR.x0) / 2, hz: (STAIR.z1 - STAIR.z0) / 2, r: 0 }, { x: -0.85, z: -1.7, hx: 0.35, hz: 0.45, r: 0 }, { x: 0, z: 5.7, hx: 0.6, hz: 0.65, r: 0 }); for (const p of passages()) if (inRoom(r, p.x, p.z, -0.5)) out.push({ x: p.x, z: p.z, hx: Math.max(p.hx, 0.45), hz: Math.max(p.hz, 0.45), r: 0 }); for (const s of ['n', 's', 'e', 'w'] as Side[]) for (const o of openingsOn(r, s)) if (SEATS.includes(o.id) && o.mode === 'window' && !o.shape) { const [ox, oz] = sideOrigin(r, s), a = SIDES[s].yaw; const [x, z] = toWorld({ x: ox, z: oz, r: a }, o.u, 0.27); out.push({ x, z, hx: o.w / 2 + 0.15, hz: 0.27, r: a }) } return out }
 /** The wall a thing stands or hangs against, if any. */
 export function wallOf(p: Placed): Side | null { if (p.side) return p.side; const par = byU(p.p); if (par && furn(p).kind === 'wall') return wallOf(par); const f = furn(p); if (f.kind !== 'floor' || f.size[1] < 1.6) return null; const r = room(p.room), e = ext(p); for (const [s, d] of [['n', p.z - r.z0], ['s', r.z1 - p.z], ['w', p.x - r.x0], ['e', r.x1 - p.x]] as [Side, number][]) if (d < e.hz + 0.2 && Math.abs(Math.cos(p.r - SIDES[s].yaw)) > 0.9) return s; return null }
 // ---------------------------------------------------------------- drawing
@@ -66,7 +62,7 @@ export function glows(): Glow[] { const out: Glow[] = []; for (const p of home.i
 const mine = new Set<Collider>()
 export function colliders() {
   const C = home.ctx.spaces.house.colliders; mine.forEach(c => C.delete(c)); mine.clear(); const add = (c: Collider) => { mine.add(c); C.add(c) }, ps = passages()
-  for (const r of ROOMS) if (owned.has(r.id)) { for (const s of ['n', 's', 'e', 'w'] as Side[]) { const len = sideLen(r, s), [ox, oz] = sideOrigin(r, s), a = SIDES[s].yaw, cuts = openingsOn(r, s).filter(o => o.b && ps.some(p => p.id === o.id)).map(o => [o.u - o.w / 2, o.u + o.w / 2]).sort((x, y) => x[0] - y[0]); let c = 0; for (const [q, e] of [...cuts, [len, 0]]) { if (q > c) { const [x, z] = toWorld({ x: ox, z: oz, r: a }, (c + q) / 2, -WALL / 2); add({ kind: 'box', x, z, hx: (q - c) / 2, hz: WALL / 2, yaw: a, y0: -1, y1: r.h }) } c = e } } for (const f of fixtures(r).filter(f => f.hx > 0.5 && (f.hx === (STAIR.x1 - STAIR.x0) / 2 || f.hz === 0.27))) add({ kind: 'box', x: f.x, z: f.z, hx: f.hx, hz: f.hz, yaw: f.r, y0: -1, y1: f.hz === 0.27 ? 0.5 : 3.4 }) }
+  for (const r of ROOMS) if (owned.has(r.id)) { for (const s of ['n', 's', 'e', 'w'] as Side[]) { const len = sideLen(r, s), [ox, oz] = sideOrigin(r, s), a = SIDES[s].yaw, cuts = openingsOn(r, s).filter(o => o.b && ps.some(p => p.id === o.id)).map(o => [o.u - (o.gap ?? o.w) / 2, o.u + (o.gap ?? o.w) / 2]).sort((x, y) => x[0] - y[0]); let c = 0; for (const [q, e] of [...cuts, [len, 0]]) { if (q > c) { const [x, z] = toWorld({ x: ox, z: oz, r: a }, (c + q) / 2, -WALL / 2); add({ kind: 'box', x, z, hx: (q - c) / 2, hz: WALL / 2, yaw: a, y0: -1, y1: r.h }) } c = e } } for (const f of fixtures(r).filter(f => f.hx > 0.5 && (f.hx === (STAIR.x1 - STAIR.x0) / 2 || f.hz === 0.27 || f.hx === f.hz))) add({ kind: 'box', x: f.x, z: f.z, hx: f.hx, hz: f.hz, yaw: f.r, y0: -1, y1: f.hz === 0.27 ? 0.5 : 3.4 }) }
   for (const p of home.items) { const f = furn(p); if (f.kind !== 'floor' || p.p || home.lifted.has(p.u)) continue; const e = ext(p), h = f.fire && f.size[1] > 3 ? 3 : f.size[1]; add({ kind: 'box', x: p.x, z: p.z, hx: Math.max(0.05, e.hx - 0.05), hz: Math.max(0.05, e.hz - 0.05), yaw: p.r, y0: -1, y1: h }) }
 }
 // ---------------------------------------------------------------- keeping it all in step
@@ -75,10 +71,13 @@ import { HU as HUref } from './mats.ts'
 export function openZone(z: ZoneId) { setZone(z); buildAir(); for (const [id, g] of home.shells) g.visible = room(id).zone === z; for (const [k, b] of batches) b.g.visible = room(k.split('|')[0] as RoomId).zone === z; home.relight = true }
 export function own(id: RoomId) { owned.add(id); planChanged(); const near = new Set<RoomId>([id]); for (const o of OPENINGS) if (o.b === id) near.add(o.a); else if (o.a === id && o.b && owned.has(o.b)) near.add(o.b); if (home.ready) { near.forEach(shell); openZone(zoneNow()) } }
 // ---------------------------------------------------------------- arranging
-export const put = (id: string, rm: RoomId, x: number, z: number, deg = 0, o: Partial<Placed> = {}) => { const p: Placed = { u: home.next++, id, room: rm, x, y: FURN.get(id)!.kind === 'ceiling' ? room(rm).h : 0, z, r: deg * Math.PI / 180, ...o }; home.items.push(p); return p }
+export const put = (id: string, rm: RoomId, x: number, z: number, deg = 0, o: Partial<Placed> = {}) => { const p: Placed = { u: home.next++, id, room: rm, x, y: FURN.get(id)!.kind === 'ceiling' ? Math.min(3.25, ceilAt(room(rm), z, x)) : 0, z, r: deg * Math.PI / 180, ...o }; home.items.push(p); return p }
 export const on = (par: Placed, id: string, lx: number, lz: number, deg = 0, top = 0, o: Partial<Placed> = {}) => { const t = furn(par).tops![top], [x, z] = toWorld(par, (t.x ?? 0) + lx, (t.z ?? 0) + lz); return put(id, par.room, x, z, deg + par.r * 180 / Math.PI, { y: par.y + t.y, p: par.u, ...o }) }
 export const hang = (id: string, rm: RoomId, s: Side, c: number, y: number, o: Partial<Placed> = {}) => { const r = room(rm), ns = s === 'n' || s === 's'; return put(id, rm, ns ? c : s === 'w' ? r.x0 : r.x1, ns ? (s === 'n' ? r.z0 : r.z1) : c, SIDES[s].yaw * 180 / Math.PI, { y, side: s, ...o }) }
 export const onFace = (par: Placed, id: string, lx: number, y: number, o: Partial<Placed> = {}) => { const [x, z] = toWorld(par, lx, furn(par).face!.z); return put(id, par.room, x, z, par.r * 180 / Math.PI, { y, p: par.u, ...o }) }
 export const drapeWin = (id: string, win: string, o: Partial<Placed> = {}) => { const w = OPENINGS.find(q => q.id === win)!, p = hang(id, w.a, w.side, w.c, 0, { win, ...o }); return p }
 export { roomAt, OPP, M, flameMat }
 export const isArt = (d: ItemDef) => FURN.get(d.id)?.group === 'Paintings'
+/** Move to another of the four houses. Rooms stay put, so the furniture does too. */
+export function restyle(id: StyleId, looks = true) { applyStyle(id); if (id === 'bramble') owned.delete('terrace'); else owned.add('terrace'); planChanged(); if (looks) home.looks = structuredClone(style.looks) }
+export { STYLES, style, type StyleId }

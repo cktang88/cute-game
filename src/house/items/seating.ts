@@ -8,7 +8,7 @@ function hedgerowSeat(b: Build, o: Opts, W: number, n: number) {           // ro
   for (const s of [-1, 1]) { b.soft(0.16, 0.36, D - 0.1, s * (W / 2 - 0.12), 0.26, 0.02, { r: 0.05 }); b.lathe([[0, 0], [0.085, 0], [0.105, 0.012], [0.105, D - 0.08], [0, D - 0.07]], s * (W / 2 - 0.1), 0.61, D / 2 - 0.01, { rx: -Math.PI / 2, seg: 18 }) }
   const cw = iw / n; for (let i = 0; i < n; i++) { const x = (i + 0.5) * cw - iw / 2; b.soft(cw - 0.01, 0.15, D - 0.26, x, 0.36, 0.09, { r: 0.055, puff: 0.03 }).soft(cw - 0.02, 0.42, 0.16, x, 0.47, -0.17, { r: 0.075, puff: 0.045, rx: -0.2 }) }
   // box-pleat skirt
-  for (const [w, x, z, ry] of [[W - 0.06, 0, D / 2 - 0.02, 0], [D - 0.08, W / 2 - 0.02, 0, Math.PI / 2], [D - 0.08, -W / 2 + 0.02, 0, -Math.PI / 2]]) { b.push(x, 0, z, { ry }); const k = Math.max(3, Math.round(w / 0.24)); for (let i = 0; i < k; i++) b.box(w / k - 0.004, 0.2, 0.016, (i + 0.5) * w / k - w / 2, 0.025, 0, { b: 0.006 }); b.pop() }
+  for (const [w, x, z, ry] of [[W - 0.09, 0, D / 2 - 0.044, 0], [W - 0.09, 0, -D / 2 + 0.044, Math.PI], [D - 0.09, W / 2 - 0.044, 0, Math.PI / 2], [D - 0.09, -W / 2 + 0.044, 0, -Math.PI / 2]]) { b.push(x, 0, z, { ry }); const k = Math.max(3, Math.round(w / 0.24)); for (let i = 0; i < k; i++) b.box(w / k - 0.004, 0.2, 0.016, (i + 0.5) * w / k - w / 2, 0.025, 0, { b: 0.006 }); b.pop() }
   b.mat(o.wood); b.four(W / 2 - 0.1, D / 2 - 0.1, () => b.cyl(0.018, 0.026, 0.06))
 }
 function harbourSeat(b: Build, o: Opts, W: number, n: number) {            // slim ash frame, loose cushions

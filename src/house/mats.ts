@@ -17,7 +17,7 @@ float hIgn(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.005837
 void hCut(float bias, float keep){ if(uHouse<0.5||vHW.y<keep) return; float n=hIgn(gl_FragCoord.xy); for(int i=0;i<6;i++){ vec4 c=uCut[i]; if(c.w>0.001 && dot(c.xy,vHW.xz)>c.z-bias && n<c.w) discard; } }
 vec3 hIrr(vec3 n, vec3 r, float rough, vec3 f0, vec2 dfg, float ao, out vec3 spec){
   vec3 q=(vHW+n*0.17-uVolMin)*uVolInv; vec4 s=texture(tSky,q), lc=texture(tLampC,q), ld=texture(tLampD,q);
-  float si=s.a*s.a*4.0; vec3 sd=s.xyz*2.0-1.0, l=lc.rgb*lc.rgb*6.0*uLampK, dd=ld.xyz*2.0-1.0; float bo=lc.a*lc.a*4.0, fi=ld.a*ld.a*4.0;
+  float si=s.a*s.a*4.0; si*=0.55+0.62*si; vec3 sd=s.xyz*2.0-1.0, l=lc.rgb*lc.rgb*6.0*uLampK, dd=ld.xyz*2.0-1.0; float bo=lc.a*lc.a*4.0, fi=ld.a*ld.a*4.0;
   if(vHW.y<0.09&&n.y>0.5) ao*=texture(tContact,q.xz).r;
   vec3 warmth=vec3(1.0,0.93,0.84);
   vec3 E=uSkyE*si*max(0.12,1.0+1.05*dot(n,sd))+l*max(0.1,1.0+0.95*dot(n,dd))+uBounceE*bo*(1.0-0.45*n.y)+uFireE*fi+uAmbE*mix(vec3(1.0),warmth,0.5-0.5*n.y)*(0.85+0.15*n.y);
@@ -55,9 +55,9 @@ export function patch<T extends THREE.MeshStandardMaterial>(m: T, o: PatchOpts =
 const uberOpts = (cut: PatchOpts['cut'], dbl: boolean): PatchOpts => ({
   cut, vertPars: 'attribute vec3 color2; attribute vec4 surf; varying vec3 vC2; varying vec4 vSurf; varying vec2 vDUv;', vert: 'vC2=color2; vSurf=surf; vDUv=uv;',
   fragPars: `uniform mediump sampler2DArray tDetail; varying vec3 vC2; varying vec4 vSurf; varying vec2 vDUv; vec4 hT; const float LS[16]=float[16](${LAYER_SCALE.map(v => v.toFixed(2)).join(',')});`,
-  color: `{ int L=int(vSurf.z+0.5); hT=texture(tDetail,vec3(vDUv*LS[L],float(L))); diffuseColor.rgb=mix(vColor.rgb,vC2,hT.a)*(hT.r*2.0); }`,
+  color: `{ int L=int(vSurf.z+0.5); hT=texture(tDetail,vec3(vDUv*LS[L],float(L))); diffuseColor.rgb=mix(vColor.rgb,vC2,hT.a)*(hT.r*2.0)*0.86; }`,
   rough: 'roughnessFactor=clamp(vSurf.x+(hT.b-0.5)*0.5*(1.0-vSurf.y*0.4),0.05,1.0); metalnessFactor=vSurf.y;',
-  normal: `{ vec2 dh=vec2(dFdx(hT.g),dFdy(hT.g))*0.011; vec3 vS=normalize(dFdx(-vViewPosition)),vT=normalize(dFdy(-vViewPosition)); vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec3 R1=cross(sy,normal),R2=cross(normal,sx); float d=dot(sx,R1)*faceDirection; vec3 g=sign(d)*(dh.x*R1+dh.y*R2); normal=normalize(abs(d)*normal-g); }`,
+  normal: `{ vec2 dh=vec2(dFdx(hT.g),dFdy(hT.g))*0.011; vec3 vS=normalize(dFdx(-vViewPosition)),vT=normalize(dFdy(-vViewPosition)); vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec3 R1=cross(sy,normal),R2=cross(normal,sx); float d=dot(sx,R1)*faceDirection; vec3 g=sign(d)*(dh.x*R1+dh.y*R2)/max(abs(d),1e-9); g*=min(1.0,0.55/max(length(g),1e-4)); normal=normalize(normal-g); }`,
   ao: 'hAO*=mix(1.0,mix(0.62,1.0,smoothstep(0.0,0.42,vHW.y)),step(abs(wn.y),0.7)*step(uHouse,1.5)); if(wn.y<-0.5) hAO*=0.6;',
   post: `float sheen=min(vSurf.w,1.0); float fr=pow(1.0-saturate(dot(normal,normalize(vViewPosition))),2.5); reflectedLight.indirectDiffuse*=1.0+sheen*fr*1.6; reflectedLight.directDiffuse*=1.0+sheen*fr;
     if(vSurf.w>=2.0){ float e=vSurf.w-2.0; vec3 g=vColor.rgb*(0.75+hT.r*0.5); if(e>=4.0) totalEmissiveRadiance+=g*(e-3.0)*(0.88+0.12*sin(uTime*9.0+vHW.x*13.0)*sin(uTime*6.3+vHW.z*17.0)); else totalEmissiveRadiance+=g*e*uLampK; }` + (dbl ? 'reflectedLight.indirectDiffuse*=1.1;' : ''),
@@ -67,7 +67,7 @@ const mk = (cut: PatchOpts['cut'], side: THREE.Side) => { const m = std({ vertex
 /** Everything solid, leafy or sheer in the house uses one of these. Vertex data carries the colours and finish. */
 export const M = {
   solid: mk('item', THREE.FrontSide), leaf: mk('item', THREE.DoubleSide), trim: mk('shell', THREE.DoubleSide), ceil: mk('ceil', THREE.DoubleSide), ground: mk('floor', THREE.FrontSide),
-  glass: patch(std({ vertexColors: true, transparent: true, opacity: 0.22, roughness: 0.06, metalness: 0, depthWrite: false }), { cut: 'item', post: 'float gf=pow(1.0-saturate(abs(dot(normal,normalize(vViewPosition)))),3.0); diffuseColor.a=clamp(0.16+gf*0.6+dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(0.6)),0.0,0.92);' }),
+  glass: patch(std({ vertexColors: true, transparent: true, opacity: 0.22, roughness: 0.06, metalness: 0, depthWrite: false }), { cut: 'item', post: 'float gf=pow(1.0-saturate(abs(dot(normal,normalize(vViewPosition)))),3.0); float big=1.0-step(1.5,uHouse); reflectedLight.indirectDiffuse*=0.25; reflectedLight.directDiffuse*=0.1; diffuseColor.a=clamp(0.045+gf*0.5+dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(0.3)),0.0,0.92);' }),
 }
 M.trim.name = 'house-trim'
 for (const k in M) (M as any)[k].userData.shared = true
