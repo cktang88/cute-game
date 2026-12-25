@@ -3,6 +3,7 @@ import { openCounter, type Want } from './counter.ts'
 import { pour, type Made, type Poured } from './cup/pour.ts'
 import { pull, type Pulled } from './bar/pull.ts'
 import { whisk, type Whisked } from './bowl/whisk.ts'
+import { tart, type Tart } from './tart/bake.ts'
 import { bake, type Baked } from './dough/bake.ts'
 import { steam, type Steamed } from './bar/steam.ts'
 export interface Drink { kind: 'coffee' | 'matcha'; /** none if it was drunk from the bowl as it is */ art?: Poured; tea?: Whisked; shot?: Pulled; milk?: Steamed }
@@ -26,4 +27,8 @@ export async function openMatcha(ctx: Ctx, want: Want | null = null): Promise<Dr
 /** A tray of buns, from the flour on. */
 export async function openBake(ctx: Ctx): Promise<Baked | null> {
   let out: Baked | null = null; return new Promise(r => { const c = openCounter(ctx, 'Buns', () => r(out)); void c.run(bake).then(b => { out = b; c.close() }) })
+}
+/** A tart with that fruit on it. */
+export async function openTart(ctx: Ctx, fruit: string): Promise<Tart | null> {
+  let out: Tart | null = null; return new Promise(r => { const c = openCounter(ctx, 'Tart', () => r(out)); void c.run(tart(fruit)).then(b => { out = b; c.close() }) })
 }

@@ -8,6 +8,8 @@
 
 `pastry.ts`: the stand under the window: bread (a loaf from the oven at home), buns, fruit tart, honey cake; two guests in three take one with their cup, a helper sells them too. `regulars.ts`: orders that move on at a turn in a neighbour's story (told once, then a new usual), and nine pairs who take the same table and settle something; both only after the player has heard that step of the story. Test: `dev/regulars.mjs [pair]`. While the mill is broken, flour is sold by the sack at the stand (22 petals).
 
+A tart can be made by hand (`tart/`): press the pastry into its flutes, it bakes, then lay the fruit wherever you like by tapping or drawing rows; the stand and every slice show exactly what was laid (`C.laid`). Seven fruits. Test: `dev/tart.mjs [fruit]`.
+
 Buns can be made by hand (`dough/scene.ts`, `dough/bake.ts`: knead, rise, roll six, take them out when the colour pleases; the stand shows that colour); tart, cake and bread are a button. Test: `dev/bake.mjs`.
 
 Judge round 7 (last one for the picture, by the director's word): bench tulip 7, player's fern 4, mid-pour 6, surface 6.5, cup 6.5, paws 5, basket 6.5, tamping 4.5, machine 7, steaming 6, matcha powder 6, whisking 6, bowl 6.5, matcha latte 4, bakes 4 (relit since, not judged again), layout 6.5.
