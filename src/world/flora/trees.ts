@@ -47,7 +47,7 @@ function limbs(s: Spec, r: () => number, seed: number, M: Mass[]): { nodes: Node
     for (const m of g) reach(hub, d, [m.p[0], m.p[1] - m.r * 0.1, m.p[2]], 4, 0.05) }
   return { nodes: thicken(s, nodes, s.h * 0.05), fork }
 }
-function woodwork(s: Spec, r: () => number, nodes: Node[], sway: (y: number) => number, seed: number, fork = 0, tuft?: (p: V, n: V) => void) {
+function woodwork(s: Spec, r: () => number, nodes: Node[], sway: (y: number) => number, seed: number, fork = 0, tuft?: (p: V, n: V) => void, /** signed distance to the crown */ skin?: (p: V) => number) {
   const f1 = r() * 6
   const barkOpt = { layer: s.bark, mode: MODE.bark, c: s.barkCol }
   const mossAt = (p: V, n: number) => 1 - Math.min(0.95, s.moss * (0.35 + 0.75 * Math.exp(-Math.max(0, p[1]) * 0.42)) + n)
@@ -59,6 +59,7 @@ function woodwork(s: Spec, r: () => number, nodes: Node[], sway: (y: number) => 
       if (chain.length < 2) return; const every = Math.max(skip, nodes[chain[1]].r < 0.09 ? 2 : 1); const keep = chain.filter((_, i) => i === 0 || i === chain.length - 1 || i % every === 0 || (skip > 1 && from < 0 && i < 3)), P = keep.map(i => nodes[i].p), Rr = keep.map((i, j) => from >= 0 && j === 0 ? Math.min(nodes[i].r, nodes[keep[1]].r * 1.25) : nodes[i].r)
       if (fork && from >= 0) { // collar: start deep inside the parent, swollen, so the joint reads as one piece of wood
         const g = nodes[from].parent; Rr[0] = Math.min(nodes[from].r * 0.86, nodes[keep[1]].r * 1.5); if (g > 0) { P.unshift(mix3(nodes[from].p, nodes[g].p, 0.9)); Rr.unshift(Math.min(nodes[from].r * 0.8, nodes[keep[1]].r * 1.45)) } }
+      if (skin) { let was = false; for (let i = 0; i < P.length; i++) { const d = skin(P[i]); if (was && d > -0.3 && i > 1) { P.length = Rr.length = i; break } was ||= d < -0.4 } } // a limb that has entered the crown never pokes out again
       const stem = from < 0
       if (stem && roots) { // the lower trunk is sculpted; the leader above it stays a plain tube
         let e = fork ? P.findIndex(p => p === nodes[fork].p) : Rr.findIndex((q, i) => i > 3 && q < s.trunk * 0.3); if (e < 0) e = P.length - 1
@@ -93,7 +94,7 @@ function pineMasses(s: Spec, r: () => number, seed: number): { big: Mass[]; all:
 }
 function sculpted(kind: Kind, variant: number, fine: boolean, s: Spec, r: () => number, seed: number, sway: (y: number) => number): TreeGeo {
   const q = s.sculpt, pine = kind === 'pine', pm = pine ? pineMasses(s, r, seed) : null, { big, all } = pm ?? masses(s, r, seed), lb = pm ? null : limbs(s, r, seed, big), nodes = pm ? pm.nodes : lb!.nodes, R = pine ? 1.25 : q.rings.reduce((a, g) => Math.max(a, g[3]), 0)
-  const C = new Crown(all, big, R * (pine ? 0.22 : 0.34), pine ? 0.2 : 0.3, variant * 9 + 2), pts = C.skin(q.gap, r), tufts: { p: V; n: V }[] = [], wood = woodwork(s, r, nodes, sway, seed, lb?.fork, (p, n) => { if (n[1] > 0.1 && r() < 0.12) tufts.push({ p, n }) }), look: Look = { layer: q.spray, wall: q.wall ?? L.wall, kind: KINDS.indexOf(kind), stand: q.stand, hang: q.hang, aspect: q.aspect, puff: kind === 'cherry' }
+  const C = new Crown(all, big, R * (pine ? 0.22 : 0.34), pine ? 0.2 : 0.3, variant * 9 + 2), pts = C.skin(q.gap, r), tufts: { p: V; n: V }[] = [], wood = woodwork(s, r, nodes, sway, seed, lb?.fork, (p, n) => { if (n[1] > 0.1 && r() < 0.12) tufts.push({ p, n }) }, pine ? undefined : p => C.d(p[0], p[1], p[2])), look: Look = { layer: q.spray, wall: q.wall ?? L.wall, kind: KINDS.indexOf(kind), stand: q.stand, hang: q.hang, aspect: q.aspect, puff: kind === 'cherry' }
   const A = new Builder(), B = new Builder(), F = new Builder(), D = new Builder(), rim = q.strands ? pts.filter(p => p.n[1] < 0.35 && p.n[1] > -0.75 && Math.hypot(p.p[0], p.p[2]) > s.w * 0.34) : []
   const cover = (b: Builder, n: number, size: number) => { for (const p of pts) if (p.rank <= n) spray(b, p, q.len * size, look, sway(p.p[1]))
     for (const p of rim) if (p.rank <= n * 0.42) strand(b, p, Math.min(p.p[1] - 0.45, 1.6 + p.size * 1.7 * (0.6 + p.low * 0.6)), 0.62 * size, { ...look, layer: L.sprayWillow }, sway(p.p[1])) }
