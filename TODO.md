@@ -73,6 +73,6 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 65 | P0 | explore | Owner: nobody falls off a staircase; railings hold everywhere. kit.ts rail(), tools/rails.mjs. The Old Mother is done | building |
 | 66 | P1 | gather, flora | Owner: rare wild varieties (giant strawberry, glowing mushrooms), found by eye | building |
 | 67 | P1 | ui (hold B), world (wagon and bell posts), activities (balloon home) | Owner: fast travel | building |
-| 68 | P1 | director | Owner: a much better README with pictures and moving pictures | building |
+| 68 | P1 | director | Owner: a much better README with pictures and moving pictures | done |
 | 69 | P0 | house (lead), ui, explore | Owner: the four homes: obvious how to switch, at any time; each keeps its own furniture; four real fronts outside | building |
 | 70 | P0 | critters, house | Owner: indoors the camera never goes through a wall; only the inside is seen. Sweep of every spot must show 0 | building |
