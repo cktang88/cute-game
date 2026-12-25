@@ -62,4 +62,4 @@ export function createSun(ctx: Ctx) {
   giFade[0] = far * 0.78; giFade[1] = far * 0.97
   ctx.spaces.world.scene.add(light)
 }
-export function updateSun() { light.color.copy(day.key); light.intensity = day.keyI; light.position.copy(day.keyDir) }
+export function updateSun() { light.color.copy(day.key); light.intensity = day.keyI; if (light.shadow.mapSize.x > 1024) light.shadow.radius = 1.7 + (day.moonKey ? 1.3 : 0); light.position.copy(day.keyDir) }

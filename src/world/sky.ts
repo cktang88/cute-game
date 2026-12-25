@@ -6,7 +6,7 @@ import { NOISE_GLSL, draw, pass, rt } from './gpu.ts'
 
 export const skyUniforms = {
   uZenith: { value: day.zenith }, uHorizon: { value: day.horizon }, uGlow: { value: day.glow }, uSunTrue: { value: day.sunTrue }, uMoonDir: { value: day.moonDir },
-  uKey: { value: new THREE.Color() }, uStars: { value: 0 }, uAurora: { value: 0 }, uGoldenSky: { value: 0 }, uMoonKey: { value: 0 }, uSkyTime: { value: 0 },
+  uKey: { value: new THREE.Color() }, uStars: { value: 0 }, uAurora: { value: 0 }, uShower: { value: 0 }, uGoldenSky: { value: 0 }, uMoonKey: { value: 0 }, uSkyTime: { value: 0 },
   uCloudA: { value: null as THREE.Texture | null }, uCloudB: { value: null as THREE.Texture | null }, uCloudMix: { value: 1 }, uKeyDir: { value: day.keyDir },
 }
 /** vec3 skyBase(dir): the clear sky. vec4 skyClouds(dir): premultiplied cloud colour. vec3 skyAll(dir): both, no sun disk (for reflections). */
@@ -94,7 +94,7 @@ void main(){
   o = vec4(lit * k, amb * k, dep * k, al);
 }`
 const domeFrag = /* glsl */`
-precision highp float; varying vec3 vDir; uniform float uStars, uAurora, uSkyTime;
+precision highp float; varying vec3 vDir; uniform float uStars, uAurora, uShower, uSkyTime;
 ${SKY_GLSL}
 ${NOISE_GLSL}
 float cirrus(vec3 d){ vec2 p = d.xz / (d.y + .14) * 1.4 + uSkyTime * vec2(.0011, .0005); vec2 w = vec2(vfbm(p * 1.3, 4096., 3), vfbm(p * 1.3 + 9., 4096., 3)) - .5;
@@ -108,8 +108,15 @@ void main(){
     vec3 a = abs(d); vec2 q = a.y > .6 ? d.xz / a.y : (a.x > a.z ? d.yz / a.x + 5. : d.xy / a.z + 11.);
     float st = 0.; for (int i = 0; i < 2; i++){ vec2 g = q * (i == 0 ? 42. : 95.), id = floor(g), h = h22(id + float(i) * 71.), f = fract(g) - .2 - .6 * h; float r = h21(id + 9.);
       float b = pow(r, i == 0 ? 7. : 4.) * (.7 + .3 * sin(uSkyTime * (1. + 3. * h.x) + 40. * h.y)); st += b * smoothstep(i == 0 ? .075 : .11, 0., length(f)) * (i == 0 ? 2.6 : .7); }
+    { vec2 g = q * 9., id = floor(g), h = h22(id + 317.), f = fract(g) - .25 - .5 * h; float r = h21(id + 53.), l = length(f); if (r > .84) { float tw = .72 + .28 * sin(uSkyTime * (.5 + .8 * h.x) + 40. * h.y); // a few large ones that twinkle slowly
+      c += uStars * smoothstep(.02, .2, d.y) * tw * mix(vec3(1., .86, .66), vec3(.72, .84, 1.2), h.y) * (smoothstep(.030, .008, l) * 2.6 + .22 * exp(-l * l * 420.)); } }
+    for (int i = 0; i < 2; i++){ // a shooting star now and then; on some nights a shower
+      float T = i == 0 ? mix(83., 9., uShower) : mix(131., 6.5, uShower), n = floor(uSkyTime / T), t = (uSkyTime - n * T) / 1.3; if (t > 1.) continue;
+      vec2 h = h22(vec2(n, float(i) * 7. + 3.)); float az = h.x * 6.2832; vec3 A = normalize(vec3(cos(az), .55 + .5 * h.y, sin(az))), B = normalize(A + vec3(-sin(az), -.45, cos(az)) * (.42 + .3 * h.y)), ax = normalize(cross(A, B)), si = cross(ax, A);
+      float u = atan(dot(d, si), dot(d, A)) / acos(clamp(dot(A, B), -1., 1.)), v = abs(dot(d, ax)), b = u - t * 1.15, tail = smoothstep(-.42, 0., b) * step(b, 0.);
+      c += uStars * vec3(.92, .96, 1.15) * 3.2 * tail * tail * smoothstep(.0034, .0004, v / max(.25, tail)) * smoothstep(1., .65, t) * step(0., u) * step(0., dot(d, A)); }
     float band = exp(-pow(dot(d, normalize(vec3(.55, .42, -.72))) * 3.2, 2.)), mw = band * vfbm(d.xz * 5. + d.y * 3., 4096., 4);
-    c += uStars * smoothstep(0., .25, d.y) * (st * (1. + 1.6 * band) * vec3(.9, .95, 1.1) + vec3(.16, .2, .4) * mw * mw * 1.5);
+    c += uStars * smoothstep(0., .25, d.y) * (st * (.55 + 2. * band) * vec3(.9, .95, 1.1) + vec3(.16, .2, .4) * mw * mw * 1.5);
   }
   if (uAurora > .01 && d.y > .03){ // curtains: a few sheets of folded light
     vec3 au = vec3(0.); float jt = .3 + .4 * h21(gl_FragCoord.xy); // no ordered noise here: it reads as a printed dot screen
@@ -120,9 +127,9 @@ void main(){
   }
   // sun and moon, behind the clouds
   float s = dot(d, uSunTrue); c += uKey * (1. - uMoonKey) * (smoothstep(.99952, .99972, s) * 9. + smoothstep(.9985, .9998, s) * .5);
-  float m = dot(d, uMoonDir); if (m > .998 && uMoonDir.y > 0.){ vec3 x = normalize(cross(uMoonDir, vec3(0., 1., 0.))), y = cross(x, uMoonDir); vec2 p = vec2(dot(d, x), dot(d, y)) / .036; float r = length(p);
+  float m = dot(d, uMoonDir); if (uMoonDir.y > 0. && m > .8) c += uStars * vec3(.62, .70, 1.) * (.22 * exp((m - 1.) * 420.) + .10 * exp((m - 1.) * 45.)) * smoothstep(-.02, .1, uMoonDir.y); if (m > .998 && uMoonDir.y > 0.){ vec3 x = normalize(cross(uMoonDir, vec3(0., 1., 0.))), y = cross(x, uMoonDir); vec2 p = vec2(dot(d, x), dot(d, y)) / .050; float r = length(p);
     float disk = smoothstep(1., .95, r), mar = vfbm(p * 2.2 + 5., 4096., 3); vec3 n = vec3(p, sqrt(max(0., 1. - r * r))); float ph = smoothstep(-.15, .5, dot(n, normalize(vec3(-.55, .25, .75))));
-    c = mix(c, vec3(.95, .97, 1.) * (.09 + 1.5 * ph * (1. - .42 * smoothstep(.42, .66, mar))), disk * smoothstep(-.02, .1, uMoonDir.y)); }
+    c = mix(c, vec3(1., .97, .88) * (.30 + 2.3 * ph * (1. - .42 * smoothstep(.42, .66, mar))), disk * smoothstep(-.02, .1, uMoonDir.y)); }
   c = c * (1. - k.a) + k.rgb;
   if (d.y < 0.) c = mix(c, uHorizon, min(1., -d.y * 6.));
   gl_FragColor = vec4(c, 1.);
@@ -156,6 +163,6 @@ export function createSky(ctx: Ctx) {
 }
 export function updateSky(ctx: Ctx, dt: number) {
   skyUniforms.uKey.value.copy(day.key).multiplyScalar(Math.min(1.35, day.keyI * 0.18))
-  skyUniforms.uStars.value = ctx.clock.night; skyUniforms.uAurora.value = day.aurora; skyUniforms.uGoldenSky.value = ctx.clock.golden; skyUniforms.uMoonKey.value = day.moonKey ? Math.min(1, day.keyI) : 0
+  skyUniforms.uStars.value = ctx.clock.night; skyUniforms.uAurora.value = day.aurora; skyUniforms.uShower.value = day.shower; skyUniforms.uGoldenSky.value = ctx.clock.golden; skyUniforms.uMoonKey.value = day.moonKey ? Math.min(1, day.keyI) : 0
   clouds.step(dt)
 }

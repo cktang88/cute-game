@@ -7,8 +7,8 @@ import { atmos } from './atmos.ts'
 type Key = [h: number, key: string, keyI: number, zenith: string, horizon: string, glow: string, ground: string, fog: string, dist: number, low: number, exposure: number, sat: number]
 /*        hour  key light        zenith     horizon    glow       ground     fog       dist  low   exp  sat */
 const K: Key[] = [
-  [0,     '#9fb9ff', 1.05, '#101f52', '#34548f', '#7d9bd6', '#1c2f4a', '#2b4679', 0.9, 1.6, 1.40, 1.02],
-  [4.3,   '#9fb9ff', 0.80, '#16265c', '#46619c', '#8c9bd0', '#22334c', '#3a5186', 1.0, 3.0, 1.28, 1.02],
+  [0,     '#b3bcff', 2.05, '#19235f', '#3f539a', '#8c9ce0', '#33355f', '#3a4a90', 0.9, 1.6, 1.40, 1.03],
+  [4.3,   '#b3bcff', 2.00, '#222c70', '#6f6bb0', '#c99ac0', '#38385e', '#4c5698', 1.0, 3.0, 1.36, 1.02],
   [5.0,   '#c79bb0', 0.02, '#33498c', '#c98fa6', '#ffb27c', '#36405a', '#8b86ac', 1.3, 5.0, 1.20, 1.04],
   [5.7,   '#ff9d66', 4.60, '#4576c2', '#f9bfa2', '#ffb96a', '#565a52', '#a9a6cc', 0.72, 3.4, 1.10, 1.13],
   [7.0,   '#ffc88c', 7.80, '#3f86d2', '#f2dcc0', '#ffdc98', '#6b6f4c', '#b9c6dc', 0.85, 3.2, 1.14, 1.07],
@@ -19,9 +19,9 @@ const K: Key[] = [
   [18.7,  '#ffa54c', 8.00, '#4270bc', '#ffc890', '#ffa648', '#7b6141', '#93a0cc', 0.80, 1.5, 1.10, 1.14],
   [19.3,  '#ff9058', 4.20, '#4168b8', '#f8b898', '#ff9a58', '#625a54', '#8c92c0', 0.80, 1.5, 1.26, 1.07],
   [19.9,  '#c8b0d0', 0.02, '#3a6ac4', '#b6b4e0', '#ff9e80', '#4a5668', '#6c80ba', 0.85, 1.8, 1.33, 1.04],
-  [20.7,  '#93acf4', 0.80, '#24458e', '#6a86c4', '#a8a8d8', '#2e4262', '#4864a4', 1.0, 2.4, 1.24, 1.03],
-  [22.0,  '#9fb9ff', 1.00, '#112156', '#37568f', '#7d9bd6', '#1d304c', '#2e497d', 0.9, 1.8, 1.40, 1.02],
-  [24,    '#9fb9ff', 1.05, '#101f52', '#34548f', '#7d9bd6', '#1c2f4a', '#2b4679', 0.9, 1.6, 1.40, 1.02],
+  [20.7,  '#a2b0fa', 2.10, '#2f3f8e', '#8088cc', '#a8a8d8', '#2e4262', '#4864a4', 1.0, 2.2, 1.44, 1.03],
+  [22.0,  '#b3bcff', 2.05, '#19235f', '#3f539a', '#8c9ce0', '#33355f', '#3a4a90', 0.9, 1.8, 1.40, 1.03],
+  [24,    '#b3bcff', 2.05, '#19235f', '#3f539a', '#8c9ce0', '#33355f', '#3a4a90', 0.9, 1.6, 1.40, 1.03],
 ]
 /* Where the sun is: hour, elevation, azimuth clockwise from north. It rises over the falls and sets across the lake. */
 const SUN = [[4.6, -6, 52], [5, 0, 58], [5.7, 9, 72], [7, 22, 98], [9.5, 33.5, 128], [12.6, 47, 182], [15.5, 29, 252], [17.5, 17, 292], [18.5, 16.5, 316], [19.3, 9, 330], [19.9, 1, 338], [20.4, -7, 343]]
@@ -41,7 +41,7 @@ const keys = K.map(k => ({ h: k[0], c: [k[1], k[3], k[4], k[5], k[6], k[7]].map(
 export const day = {
   sunTrue: new THREE.Vector3(0, 1, 0), moonDir: new THREE.Vector3(0, -1, 0), keyDir: new THREE.Vector3(0, 1, 0), key: new THREE.Color(), keyI: 1,
   zenith: new THREE.Color(), horizon: new THREE.Color(), glow: new THREE.Color(), ground: new THREE.Color(), fog: new THREE.Color(),
-  exposure: 1, sat: 1, aurora: 0, moonKey: false,
+  exposure: 1, sat: 1, aurora: 0, /** 1 on a night of shooting stars, one in five, never together with the aurora */ shower: 0, moonKey: false,
   /** Set when the hour jumps (sleep, load, tests): caches must refill at once. */ jumped: true, jumpId: 0,
 }
 let last = -99, settle = 0
@@ -63,11 +63,12 @@ export function updateDaylight(ctx: Ctx, dt: number) {
   const golden = clamp(Math.max(smooth(16.6, 18.3, h) * (1 - smooth(19.0, 19.7, h)), smooth(5, 5.7, h) * (1 - smooth(6.6, 8, h)) * 0.8), 0, 1)
   ctx.clock.night = night; ctx.clock.golden = golden
   day.aurora = (Math.imul(ctx.clock.day + (h < 12 ? -1 : 0) + 3, 2654435761) >>> 0) % 5 === 0 ? smooth(0.75, 1, night) : 0
+  day.shower = (Math.imul(ctx.clock.day + (h < 12 ? -1 : 0) + 3, 2654435761) >>> 0) % 5 === 2 ? 1 : 0
   const u = ctx.uniforms
   u.uSunDir.value.copy(day.keyDir); u.uSunColor.value.copy(day.key); u.uNight.value = night; u.uGolden.value = golden
   u.uSkyColor.value.copy(day.zenith).lerp(day.horizon, 0.45); u.uGroundColor.value.copy(day.ground); u.uFogColor.value.copy(day.fog)
   // the air
-  const A = atmos; A[0] = day.keyDir.x; A[1] = day.keyDir.y; A[2] = day.keyDir.z; A[3] = (0.70 + 0.14 * smooth(8.5, 10.5, h) * smooth(16.5, 14.5, h)) * (1 - night * 0.6) * (0.4 + 0.6 * smooth(0.18, 0.42, day.keyDir.y))
+  const A = atmos; A[0] = day.keyDir.x; A[1] = day.keyDir.y; A[2] = day.keyDir.z; A[3] = (0.70 + 0.14 * smooth(8.5, 10.5, h) * smooth(16.5, 14.5, h)) * (1 - night * 0.85) * (0.4 + 0.6 * smooth(0.18, 0.42, day.keyDir.y))
   tmp.copy(day.glow).lerp(day.key, 0.3).multiplyScalar(day.moonKey ? 0.5 : 1.05); A[4] = tmp.r; A[5] = tmp.g; A[6] = tmp.b; A[7] = day.moonKey ? 0.35 : 0.46 + 0.2 * golden
   A[8] = day.fog.r; A[9] = day.fog.g; A[10] = day.fog.b; A[11] = n[1] * 0.00105
   tmp.copy(day.zenith).lerp(day.horizon, 0.6); A[12] = tmp.r; A[13] = tmp.g; A[14] = tmp.b; A[15] = n[2] * 0.0011
