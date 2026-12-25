@@ -51,7 +51,7 @@ Blind pairs against main: new preferred in 7 of 9. Several of those were partly 
 - Grass blades are capped under the line from the lens to the player's feet, and kept low around the lens (`headroom` in grass.ts).
 - Plants shrink by their own measured width and height, not one guess for all (`body` in scatter.ts, `inWay` in material.ts).
 - Plants change level by swelling and shrinking, so ferns no longer show a dither pattern.
-- Test: 22 spots (the director's two and 20 random), player drawn in a flat colour and counted with and without flora. Numbers below are from high. Before: grass and plants hid more than a quarter of the player at 8 spots, more than half at 3. After: 2 spots, both a pine trunk standing in the line of sight. Everywhere else they hide at most about 10%.
+- Test: 22 spots (the director's two and 20 random), player drawn in a flat colour and counted with and without flora. Numbers below are from high. Before: grass and plants hid more than a quarter of the player at 8 spots, more than half at 3. After: 2 spots, both a pine trunk standing in the line of sight. Everywhere else they hide at most about 10%. Rerun after the camera fix for trunks: high 1 spot over half and 1 over a quarter, low 0 and 1. The two on high are the player standing right behind a fallen log, head and back in view; left as natural cover.
 - Filmed two walks through tall grass, one frame every 0.1 s (tp `[36,-8]` and `[75.7,142.7]`): the grass parts and leaves a trail, no popping seen between frames. Not watched live at 60 fps. Shortened blades now thin in proportion, and every blade leaves the ground narrow and in the ground's colour (after judge round 2, so not scored).
 - **Open, not ours:** `clear()` in `src/critters/camera.ts` skips round colliders under 0.7 m, so a trunk can hide the player completely: tp `[10,-160,3.4]` orbit `[0.2,0,8]`, tp `[-15.26,-152.19,0.06]` orbit `[0.75,0.23,6.97]`.
 
@@ -62,18 +62,19 @@ Blind pairs against main: new preferred in 7 of 9. Several of those were partly 
 | Round 2 | 6 | 6 | 5.5 | 5 | 6.5 | 6 | 4.5 | 7 |
 
 **Not passed**, automatic fails remain in both rounds, and no frame was kept for the reference set. Between rounds: finer fern leaflets, rounded daisy petals, the trunk's moss on cushions and rocks, lighter blade bases, a short thatch under the tall grass, dead blades, contact patches under fallen leaves.
-- Next, ours: several versions of each flower head and fern (they read as clones), low plants and seed heads in one-species grass, midrib and backlight on near blades, visible stems, night bluebells less self-lit, curled frond tips.
+- Done since round 2, not yet scored: daisies in every stage from opening to dropping petals, in two plants; poppies with nodding buds and seed pods, in two plants; visible stems with stem leaves; curled young fern fronds; cow parsley, sorrel and seeding grasses through the meadows (`umbel`, `sorrel`, `seedA/B` close-ups); two-tone fold and more light through near blades; night bluebells softer.
+- Next, ours: fern fronds with brown ends and unequal lengths, cornflowers and buttercups in stages, darker coarse grass at the lens on the left of `36,-8`. Round 3 waits for the new ground texture.
 - Not ours, named by both judges: the printed leaf and swirl ground texture (terrain); the smooth boulder at `-123,32`; the cut-off comb fronds at `-126,34`, which are in mesh `place:grove`; dome-shaped far trees (crowns).
 
 ## Cost, flora with crowns (every pass, `tools/cost.mjs` spots)
 | Spot | ours, high | crowns, high | ours, low | crowns, low | whole game, high | whole game, low |
 |---|---|---|---|---|---|---|
-| home | 673k | 436k | 80k | 187k | 2.43M | 0.65M |
-| village | 650k | 513k | 82k | 125k | 2.80M | 0.77M |
-| hushwood | 910k | 498k | 108k | 174k | 2.53M | 0.69M |
-| falls | 270k | 318k | 28k | 50k | 1.64M | 0.31M |
-| meadow | 687k | 237k | 88k | 119k | 1.84M | 0.40M |
-| lake | 716k | 273k | 90k | 130k | 2.16M | 0.47M |
+| home | 686k | 85k | 80k | 187k | 2.08M | 0.65M |
+| village | 655k | 137k | 82k | 125k | 2.43M | 0.77M |
+| hushwood | 900k | 195k | 108k | 174k | 2.18M | 0.70M |
+| falls | 272k | 158k | 28k | 50k | 1.50M | 0.31M |
+| meadow | 695k | 104k | 88k | 119k | 1.73M | 0.40M |
+| lake | 736k | 87k | 90k | 130k | 1.99M | 0.47M |
 
 Limits: flora with crowns 1.4M high, 350k low; whole game 3.5M high, 1M low. Fixed views, not a worst case. Frame rate on a real GPU, LOD popping and shimmer in motion are untested.
 

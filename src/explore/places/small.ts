@@ -1,7 +1,7 @@
 /** Small surprises. Nothing here is on the map, nobody mentions them, and several are none of your business. */
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
-import { heightAt, pathDist, POIS, riverCurve, rng, slopeAt } from '../../world/layout.ts'
+import { GORGE, heightAt, pathDist, POIS, riverCurve, rng, slopeAt } from '../../world/layout.ts'
 import { clearGround, shakeTree, treeList } from '../../world/flora/api.ts'
 import { removeShrubs } from '../../world/flora/scatter.ts'
 import { Batch, type P3, Place, mix3, n3, rgb, sag, spline } from '../kit.ts'
@@ -16,7 +16,7 @@ import { shelf, toadstool } from './tree.ts'
 
 const TILE = 128
 interface Spot { p: Place; b: Batch; x: number; z: number; y: number; yaw: number; g: (lx: number, lz: number) => number; card: (x: number, y: number, z: number, s: number, cell: number, c: readonly number[], n?: number, sway?: number) => void }
-let C: Ctx, woods: ReturnType<typeof treeList> = []; const tiles = new Map<string, Place>(), taken: [number, number, number][] = []
+let C: Ctx, woods: ReturnType<typeof treeList> = []; const tiles = new Map<string, Place>(), taken: [number, number, number][] = [[...GORGE.at(198, GORGE.mid(198)), 12]] // Silver Thread's basin is under water
 /** What got placed and where, for tools and for the wildlife. */
 export const spots: Record<string, { x: number; z: number; y: number; yaw: number }> = {}
 const say = (m: string) => C.ui.toast(m, { kind: 'info' })
@@ -120,7 +120,7 @@ export function small(ctx: Ctx) {
   // 18. Boots, retired.
   at('boots', -112, 142, .8, 'path', s => { const { p, b } = s; wood(b, '#8a7050', .3); b.box(.11, 1.3, .11, 0, .6, 0, .3); [['#a8583e', .16, .62], ['#7a5a42', -.15, .98]].forEach(([c, x, y], i) => { b.push(x as number, y as number, .08, i ? .5 : -.4, .16); b.use('cloth', c as string, { rough: .7 }); b.lathe([[0, 0], [.075, 0], [.07, .1], [.078, .26], [.085, .27], [.07, .27]], 0, 0, 0, 12); b.blob(.075, .055, .14, 0, .045, .09, { d: 4, amp: .02 }); plain(b, '#33291f'); b.blob(.08, .02, .15, 0, 0, .09, { d: 3, amp: 0 }); b.pop(); A.clump(p, x as number, y as number + .36, .08, .13, .12, 7, .22, L.broad, '#24523a', '#8cbb52'); A.clump(p, x as number, y as number + .42, .08, .13, .1, 5, .2, L.rose, i ? '#f4b83a' : '#8f6fd0', i ? '#ffe08a' : '#c3b3e4') }); p.solid(0, 0, .2); p.use(0, .8, .1, 1.4, 'Read the label', () => say('"Walked here. Will walk no further. Water weekly."')) }, { off: 1.6 })
   // 19. The bench with two sets of initials.
-  at('initials', -204, -34, 1.7, Math.PI / 2, s => { const { p } = s; bench(p, '#8a6f58', 1.5); p.seat(0, .5, 0, 0, 'Sit on the left'); A.lantern(p, .95, s.g(.95, 0), 0, .8); for (const x of [-1.1, 1.15]) s.card(x, s.g(x, -.2), -.2, .7, L.lavender, [.78, .6, .9], 3); p.use(.3, .9, -.3, 1.6, 'Read the back of the bench', () => say('"D.P. + A.W." and, underneath, in newer paint, "still".')) }, { steep: .16 })
+  at('initials', ...GORGE.at(182.5, GORGE.mid(182.5) - 6.5), 1.7, Math.atan2(GORGE.dir[0], GORGE.dir[1]) - .35, s => { const { p } = s; bench(p, '#8a6f58', 1.5); p.seat(0, .5, 0, 0, 'Sit on the left'); A.lantern(p, .95, s.g(.95, 0), 0, .8); for (const x of [-1.1, 1.15]) s.card(x, s.g(x, -.2), -.2, .7, L.lavender, [.78, .6, .9], 3); p.use(.3, .9, -.3, 1.6, 'Read the back of the bench', () => say('"D.P. + A.W." and, underneath, in newer paint, "still".')) }, { steep: .16 })
   // 20. A letterbox, a mile from any house.
   at('letterbox', 4, -92, 1, 'path', s => { const { p, b } = s; b.use('metal', '#a5283a', { rough: .45 }); b.lathe([[0, 0], [.27, 0], [.27, .1], [.22, .14], [.22, 1.08], [.28, 1.12], [.28, 1.18], [.2, 1.28], [.06, 1.34], [0, 1.35]], 0, 0, 0, 24); plain(b, '#1c1414'); b.box(.22, .035, .02, 0, .96, .215); iron(b); b.box(.25, .03, .05, 0, .995, .225); plain(b, '#f4eedd'); b.box(.15, .19, .012, 0, .72, .222); plain(b, '#3a3a3a'); for (let i = 0; i < 4; i++) b.box(.1, .008, .006, 0, .78 - i * .035, .23); p.solid(0, 0, .3); for (let i = 0; i < 12; i++) { const a = i * 2.4; s.card(Math.cos(a) * .36, 0, Math.sin(a) * .36, .6, i % 2 ? L.grass : L.ivy, [.2, .4, .11], 2) } const R = ['Dear Sir or Madam, thank you for your letter of no date, which had nothing in it. We agreed with all of it.', 'Dear Friend, still nothing here either. It is lovely, isn\'t it.', 'Dear You, I have started looking forward to these.', 'Dear You, the view from this end is mostly hills. What is yours?']; p.use(0, .9, .3, 1.5, () => (state.tally.postDay ?? 0) && (state.tally.postDay ?? 0) < ctx.clock.day ? 'There is a reply' : (state.tally.postDay ?? 0) === ctx.clock.day ? null : 'Post nothing in particular', () => { ctx.audio.play('ui-open', { pitch: .8 }); if (state.tally.postDay) { say(R[(state.tally.post ?? 0) % R.length]); state.tally.post = (state.tally.post ?? 0) + 1; state.tally.postDay = 0 } else { state.tally.postDay = ctx.clock.day; say('It lands on something soft. Other people\'s nothing, probably.') } }) })
   // 21. Four stone frogs, and a fifth.

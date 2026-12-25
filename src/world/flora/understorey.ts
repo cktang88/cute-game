@@ -10,7 +10,9 @@ export function plantBags(density: number): Map<PlantId, Bag> {
   const F = fields(), r = rng(777), bags = new Map<PlantId, Bag>(), st = theStand(), bag = (k: PlantId) => { let b = bags.get(k); if (!b) bags.set(k, b = new Bag()); return b }
   const jit = (v: number, w = 0): RGB => { const a = 1 + (r() - 0.5) * v; return [a * (1 + w), a, a * (1 - w)] }
   const grad = (x: number, z: number, e: number) => onSlope((heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)), FLAT = /^(pebbles|leaves|petals|clover|moss|dock|twigs|cones|needles|husks|rock|stone|log|stump)/
-  const put = (k: PlantId, x: number, z: number, s: number, t: RGB = jit(0.24), dy = 0, lean = 0.12) => bag(k).add(x, heightAt(x, z) + dy, z, s, r() * 6.283, t, FLAT.test(k) ? grad(x, z, 0.8) : r() * lean, r())
+  /** Half the daisies and poppies come from a second plant: other heights, buds, seed pods, flowers going over. */
+  const twin = (k: PlantId, x: number, z: number): PlantId => (k === 'daisy' || k === 'poppy') && Math.abs(Math.sin(x * 12.9 + z * 78.2) * 437.5) % 1 < 0.5 ? (k + '1') as PlantId : k
+  const put = (k: PlantId, x: number, z: number, s: number, t: RGB = jit(0.24), dy = 0, lean = 0.12) => bag(twin(k, x, z)).add(x, heightAt(x, z) + dy, z, s, r() * 6.283, t, FLAT.test(k) ? grad(x, z, 0.8) : r() * lean, r())
   const openHome = (x: number, z: number) => Math.hypot(x + 8, z - 62) < 25
   const flats = POIS.filter(p => p.flatR !== undefined && p.id !== 'home')
   const solid = (x: number, z: number) => flats.some(p => Math.hypot(x - p.x, z - p.z) < p.flatR! * 0.92)
@@ -95,6 +97,11 @@ export function plantBags(density: number): Map<PlantId, Bag> {
   for (const k of ['rock0', 'rock1', 'rock2', 'stone'] as const) { const b = bags.get(k); if (!b) continue; for (let i = 0; i < b.a.length; i += 8) { const s = b.a[i + 3], n = s < 0.35 ? 1 : 3 + Math.round(s * 3); if (b.a[i + 1] < 0.3) continue; for (let q = 0; q < n; q++) { const a = r() * 6.28, d = s * (0.85 + r() * 0.3), x = b.a[i] + Math.cos(a) * d, z = b.a[i + 2] + Math.sin(a) * d; if (pathDist(x, z) > 1.8 && heightAt(x, z) > 0.4) put((['dock0', 'clover', 'fern0', 'seedA', 'strap'] as const)[Math.floor(r() * 4.99)], x, z, 0.4 + r() * 0.35 + s * 0.15) } } }
   // ---- a few border flowers round the home lawn
   for (let i = 0; i < 150; i++) { const a = r() * 6.28, d = 23.5 + r() * 4.5, x = -8 + Math.cos(a) * d, z = 62 + Math.sin(a) * d; if (pathDist(x, z) < 2.6 || noise(a * 3, 4) < 0.42) continue; put((['lupin', 'foxglove', 'daisy', 'lavender', 'cornflower'] as const)[Math.floor(noise(a * 4 + 9, 8) * 4.99)], x, z, 0.8 + r() * 0.3) }
+  // ---- company for the grass: cow parsley in loose drifts, sorrel and seeding grasses singly between. Own dice, so nothing else moves.
+  { const q = rng(9091), set = (k: PlantId, x: number, z: number, s: number, t: RGB) => bag(k).add(x, heightAt(x, z), z, s, q() * 6.283, t, q() * 0.14, q())
+    for (let i = 0; i < 30000 * density; i++) { const x = (q() - 0.5) * 460, z = (q() - 0.5) * 460, v = q(), u = q(); if (Math.hypot(x, z) > 232 || pathDist(x, z) < 2.1 || openHome(x, z) || solid(x, z) || waterDist(x, z) < 1.2 || heightAt(x, z) < 0.7 || F.slope(x, z) > 0.42 || zone('lavender', x, z, 30, 38) > 0.1) continue
+      const f = F.forest(x, z), n = noise(x * 0.055 + 14, z * 0.055 + 90), e = 0.88 + u * 0.24
+      if (f < 0.55 && v < 0.62 * smooth(0.56, 0.7, n)) set('umbel', x, z, 0.7 + u * 0.5, [e, e, e]); else if (f < 0.3 && v > 0.86) set('sorrel', x, z, 0.75 + u * 0.55, [e, e * 0.97, e]); else if (f < 0.3 && v > 0.76) set(u < 0.5 ? 'seedA' : 'seedB', x, z, 0.7 + u * 0.4, [e, e, e]) } }
   // ---- (explore) the fox's clearing: ferns through it, and ferns, litter and moss cushions banked against its two boulders. Own dice, so nothing else moves.
   { const q = rng(4207), set = (k: PlantId, x: number, z: number, s: number, dy = 0) => { if (pathDist(x, z) > 2) bag(k).add(x, heightAt(x, z) + dy, z, s, q() * 6.283, [0.85 + q() * 0.3, 0.9 + q() * 0.25, 0.8 + q() * 0.25], FLAT.test(k) ? grad(x, z, 0.8) : q() * 0.12, q()) }, ferns = ['fern0', 'fern1', 'fern2', 'fern3'] as const
     for (let i = 0; i < 120 * density; i++) { const a = q() * 6.283, d = 3 + Math.sqrt(q()) * 19, x = -136 + Math.cos(a) * d, z = 22 + Math.sin(a) * d; if (noise(x * 0.15, z * 0.15) > 0.42) set(ferns[i % 4], x, z, 0.6 + q() * 0.7) }

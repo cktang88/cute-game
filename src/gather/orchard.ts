@@ -32,6 +32,7 @@ interface Grown { shape: TreeShape; levels: Level[]; shade: Level }
 export interface Standing { id: string; age: Age; v: number; x: number; y: number; z: number; s: number; yaw: number; lean: number; seed: number }
 const grown = new Map<string, Grown>(), group = new THREE.Group(), groves = new Map<string, Standing[]>()
 let quality: Quality = 'high', planes: THREE.Plane[] = []
+let lens = new THREE.Vector3(0, 1e6, 0) // the camera itself; eye is where it was when trees were last chosen
 const eye = new THREE.Vector3(0, 1e6, 0), STRIDE = 8, MAX = 96
 /** The forest shader reads a plant's width from its seed; these five keep the width as built, so fruit hangs where the leaves are. */
 export const seedOf = (k: number) => (Math.abs(Math.round(k)) % 5 + 0.5) / 5.31
@@ -72,7 +73,10 @@ function grow(id: string, age: Age, v: number): Grown {
 }
 export const treeShape = (id: string, v = 0): TreeShape => grow(id, 'full', v).shape
 /** How far the camera is from a spot; the camera can be nearer to a branch than the player is. */
-export const eyeDist = (x: number, y: number, z: number) => Math.hypot(x - eye.x, y - eye.y, z - eye.z)
+export const eyeDist = (x: number, y: number, z: number) => Math.hypot(x - lens.x, y - lens.y, z - lens.z)
+/** True once the camera has moved enough since the last call for close-up detail to need choosing again. */
+const seen = new THREE.Vector3(1e9, 0, 0)
+export const eyeMoved = () => { if (seen.distanceToSquared(lens) < 1) return false; seen.copy(lens); return true }
 /** The list of trees one system keeps; fill it, then call replant(). */
 export function grove(name: string): Standing[] { let g = groves.get(name); if (!g) groves.set(name, g = []); return g }
 const pack = (t: Tint, k: number) => { const q = (c: number, j: number) => Math.max(0, Math.min(255, Math.round(c * (1 + 0.07 * Math.sin(k * 9.1 + j)) * 127.5))); return q(t[0], 0) * 65536 + q(t[1], 1) * 256 + q(t[2], 2) }
@@ -91,7 +95,7 @@ export function replant() {
 }
 /** Grows every wild shape while the loading screen is up. */
 export async function setupOrchard(ctx: Ctx) {
-  quality = ctx.quality; group.name = 'gather:orchard'; ctx.spaces.world.scene.add(group)
+  quality = ctx.quality; lens = ctx.cam.camera.position; group.name = 'gather:orchard'; ctx.spaces.world.scene.add(group)
   for (const id of IDS) for (let v = 0; v < 2; v++) { grow(id, 'full', v); await new Promise(r => setTimeout(r)) }
   // The ones the garden grows, ready in every age, so nothing stalls on the morning they flower.
   for (const id of ['apple', 'plum', 'pear', 'hazelnut', 'acorn']) for (let v = 0; v < 2; v++) for (const age of ['young', 'bloom'] as const) { grow(id, age, v); await new Promise(r => setTimeout(r)) }
