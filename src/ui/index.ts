@@ -13,6 +13,7 @@ import { openPause, openSettings, Title } from './screens.ts'
 import { tick } from './viewer.ts'
 import { devKeys, devSetup, devTick } from './dev/panel.ts'
 export { registerItemAction, registerPerson } from './registry.ts'
+export { soundAt } from './audio/works.ts'
 
 let hud: Hud, talk: Dialogue, title: Title
 export function createUi(ctx: Ctx): UiApi {

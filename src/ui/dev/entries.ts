@@ -30,6 +30,7 @@ import { customers, fairOf, STALL } from '../../shop/trade.ts'
 import { BOARD } from '../../shop/wants.ts'
 import { openBuyer, openSeller } from '../../shop/sellers.ts'
 import { cap } from '../dom.ts'
+import { journal } from '../journal.ts'
 import { panels } from '../panels.ts'
 
 type Entry = Omit<DevEntry, 'group'> & { group: DevEntry['group'] | 'Try it' }
@@ -153,7 +154,8 @@ export function build(c: Ctx): Entry[] {
   for (const [k, name, find, x, z, r] of PUZZLES) { const at = spotOf(k, x, z); add({ group: 'Puzzles', label: name, find: `${k} ${find}`, state: () => found.has(k) ? 'Solved' : 'Not solved', actions: { ...(at ? { Go: () => beside(at[0], at[1], r ?? 4) } : {}), 'Reset and reload': () => { forget(k); again.reload() } } }) }
   add({ group: 'Puzzles', label: 'All puzzles', state: () => `${found.size} solved`, actions: { 'Reset and reload': () => { for (const k of [...found]) forget(k); again.reload() } } })
   // Valley
-  add({ group: 'Valley', label: 'Everything that can be mended', find: 'works all', state: () => `${valley.count} of ${Object.keys(WORKS).length} mended`, actions: { 'Mend all': () => { for (const w in WORKS) valley.mend(w as Work) }, 'Break all': () => { for (const w in WORKS) valley.undo(w as Work) } } })
+  add({ group: 'Valley', label: 'Everything that can be mended', find: 'works all', state: () => `${valley.count} of ${Object.keys(WORKS).length} mended`, actions: { 'Mend all': () => { for (const w in WORKS) valley.mend(w as Work) }, 'Break all': () => { for (const w in WORKS) valley.undo(w as Work) } } }, { group: 'Valley', label: 'The page in the field notes', find: 'journal mended what works again', state: () => valley.count ? '' : 'Comes with the first thing mended', actions: { Open: () => { clear(); if (!valley.count) valley.mend('footbridge'); journal.open('mended') } } },
+    { group: 'Valley', label: 'The bell', find: 'sound hours ring', actions: { 'Ring it': () => ctx.audio.play('bell') } })
   for (const w of Object.keys(WORKS) as Work[]) add({ group: 'Valley', label: WORKS[w], find: 'mend works ' + w, state: () => valley.has(w) ? `Mended on day ${valley.since(w)}` : 'Broken', actions: { Mend: () => { valley.mend(w) }, Break: () => { valley.undo(w) } } })
   // Story
   STEPS.forEach((s, i) => add({ group: 'Story', label: `${i + 1}. ${cap(STORY[s][0])}`, find: `ansel order book step ${s}`, state: () => S.tale.done.includes(s) ? 'Done' : shopTest.ansel.step() === s ? 'You are here' : '', actions: { 'Jump here': () => jump(s) } }))
@@ -168,7 +170,7 @@ export function build(c: Ctx): Entry[] {
     { group: 'Checks', label: 'Hide the interface', find: 'clean screenshot ui', state: () => document.documentElement.classList.contains('dev-bare') ? 'Hidden, all but this' : 'Shown', actions: { 'On or off': () => { document.documentElement.classList.toggle('dev-bare') } } },
     { group: 'Checks', label: 'Save now', state: () => 'Every half minute it saves by itself', actions: { Save: () => ctx.save.write(), 'Reload from it': () => again.reload() } }, { group: 'Checks', label: 'This test save, from nothing', find: 'reset fresh new', actions: { 'Clear and reload': () => { ctx.save.clear(); (window as any).__nosave = true; try { sessionStorage.setItem('mosswick-begin', '1') } catch { /* fine */ } wipe.reload() } } },
     { group: 'Checks', label: 'Reduced motion', state: () => settings.reducedMotion ? 'On' : 'Off', actions: { 'On or off': () => setSettings({ reducedMotion: !settings.reducedMotion }) } },
-    { group: 'Checks', label: 'Sounds', find: 'audio hear', actions: Object.fromEntries((['step-grass', 'step-stone', 'step-wood', 'splash', 'pluck', 'dig', 'water', 'plant', 'grow', 'mine', 'gem', 'coin', 'craft', 'sell', 'discover', 'solved', 'rustle', 'set', 'nearer', 'amiss', 'kettle'] as const).map(s => [cap(s.replace('-', ', ')), () => ctx.audio.play(s)])) },
+    { group: 'Checks', label: 'Sounds', find: 'audio hear', actions: Object.fromEntries((['step-grass', 'step-stone', 'step-wood', 'splash', 'pluck', 'dig', 'water', 'plant', 'grow', 'mine', 'gem', 'coin', 'craft', 'sell', 'discover', 'solved', 'rustle', 'set', 'nearer', 'amiss', 'kettle', 'bell'] as const).map(s => [cap(s.replace('-', ', ')), () => ctx.audio.play(s)])) },
     { group: 'Checks', label: 'The waltz', find: 'music evening', state: () => '', actions: { Play: () => ctx.audio.evening(true), Stop: () => ctx.audio.evening(false) } })
   return all
 }
