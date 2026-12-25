@@ -23,6 +23,9 @@ uniform vec3 uEye; uniform vec4 uPlayer; uniform vec4 uLod; uniform float uBend,
 varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp, vOp; varying vec4 vOpen;
 ${WIND_GLSL}${TRAMPLE_GLSL}${GAP_GLSL}
 vec3 unpackTint(float f){ return vec3(floor(f/65536.), mod(floor(f/256.),256.), mod(f,256.))/127.5; }
+// The seed also says that a plant has been picked (+2) and that only its cap takes the tint (+4); see picks.ts.
+#define SEED mod(iRot.w, 2.)
+#define PICKED (mod(iRot.w, 4.) > 1.5)
 vec3 rotY(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, c*p.z-s*p.x); }
 // 1 where something would stand between the camera and the player, or right in front of the lens: q is a point, r its half width.
 float inWay(vec3 q, float r, float tall){ vec3 a = uEye, b = uPlayer.xyz+vec3(0.,.2,0.); vec2 d = b.xz-a.xz; float L = dot(d,d), e = distance(q.xz,a.xz);
@@ -36,7 +39,7 @@ vec3 plantPos(){
   float live = step(.001, vFade.y)*step(vFade.x, .999), s = iPos.w*live, grow = 1.;
   // Leaf cards never dither between levels: the new ones swell while the old ones shrink, each in its own moment.
   bool leafy = aData.w > 4.9 && aData.w < 5.99, face = aData.w < 4.9 && aCorner.z > .5;
-  if (face || leafy) { float h = fract(dot(position, vec3(12.99,7.23,3.71)) + iRot.w*7.), last = step(uLod.w*.1, uLod.w-uLod.z);
+  if (face || leafy) { float h = fract(dot(position, vec3(12.99,7.23,3.71)) + SEED*7.), last = step(uLod.w*.1, uLod.w-uLod.z);
     float a = uLod.y <= 0. ? 1. : smoothstep(0., .5, (dist/uLod.y-.9)*10. - h*.4), b = last > .5 ? vFade.y : 1.-smoothstep(0., .5, (dist/uLod.w-.9)*10. - .5 + h*.4 - .4);
     grow = a*b; s = iPos.w*step(.001, grow); vFade = vec2(0.,1.); }
   else if (uLod.w-uLod.z > uLod.w*.1) { s *= smoothstep(0., .8, vFade.y); vFade.y = 1.; }
@@ -45,13 +48,14 @@ vec3 plantPos(){
   if (uBend > 0.) s *= 1.-inWay(iPos.xyz, iPos.w*uBody.x, iPos.w*uBody.y);
   // Real flowers (blossom.ts, a bend too small to see): there only close by, never between the camera and the player.
   if (uBend > 0. && uBend < 1e-3) { float e = distance(uEye, iPos.xyz); vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-uEye; float pl = dot(pd,pd), t = dot(iPos.xyz-uEye,pd)/max(pl,.01); s = iPos.w*(1.-smoothstep(2.4,3.3,e))*smoothstep(.35,.8,e); if (pl < 200. && t > 0. && t < .95) s *= smoothstep(.5,1.,distance(iPos.xyz,uEye+pd*t)); }
+  if (PICKED && abs(aData.w-3.) < .1) s = 0.;
   bool tree = iRot.z > 50. && iRot.z < 500.; float tall = tree ? .88+floor(iRot.z-100.)*.005 : 1., tip = tree ? fract(iRot.z)*.3 : iRot.z;
-  float gd = fract(iRot.w*5.31); bool moonf = abs(aData.w-4.7) < .04; vec3 lp = rotY((moonf ? position + normal*aUv.y*.05*(1.-smoothstep(.45,.95,uNight+.12*sin(iRot.w*40.))) : position)*vec3(.86+.28*gd,tall,.86+.28*gd), iRot.x)*s; if (iRot.z > 500.) { float k = iRot.z-1000.; vec2 gr = vec2(floor(k/256.), mod(k,256.))/127.5-1.; lp.y += dot(gr, lp.xz); } else lp.xz += tip*lp.y*vec2(cos(iRot.w*40.), sin(iRot.w*40.));
+  float gd = fract(SEED*5.31); bool moonf = abs(aData.w-4.7) < .04; vec3 lp = rotY((moonf ? position + normal*aUv.y*.05*(1.-smoothstep(.45,.95,uNight+.12*sin(SEED*40.))) : position)*vec3(.86+.28*gd,tall,.86+.28*gd), iRot.x)*s; if (iRot.z > 500.) { float k = iRot.z-1000.; vec2 gr = vec2(floor(k/256.), mod(k,256.))/127.5-1.; lp.y += dot(gr, lp.xz); } else lp.xz += tip*lp.y*vec2(cos(SEED*40.), sin(SEED*40.));
   if (iRot.x > 6.2832 && aData.w < 4.9) { float k = floor(iRot.x/6.2831853)-1.; lp.y += dot(vec2(mod(k,64.), floor(k/64.))/31.5-1., lp.xz)*(1.-smoothstep(.1,1.1,lp.y)); } // the foot of a tree lies along the slope
   vec3 w = iPos.xyz + lp;
   vec2 g = windAt(vec3(iPos.x,0.,iPos.z) + lp*.35);
   w.xz += g*aData.x*s; w.y -= dot(g,g)*aData.x*s*.5;
-  float ph = dot(position, vec3(3.1,2.3,4.7)) + iRot.w*30.;
+  float ph = dot(position, vec3(3.1,2.3,4.7)) + SEED*30.;
   float gust = .35 + 1.6*length(g);
   w += vec3(sin(uTime*2.1+ph), cos(uTime*2.6+ph*1.3)*.6, sin(uTime*1.7+ph*.7))*aData.y*gust*s;
   // Whoever walked here pushed it over; it leans as an arc and keeps its length.
@@ -80,7 +84,7 @@ uniform sampler2DArray uLayers; varying vec4 vCol; varying vec2 vUv2; flat varyi
 ${IGN}
 vec4 layerTex(){
   vec2 q = vUv2*512.; vec2 dx = dFdx(q), dy = dFdy(q); float lod = max(0., .5*log2(max(dot(dx,dx),dot(dy,dy))));
-  vec4 t = texture(uLayers, vec3(vUv2, vInfo.x)); t.a *= 1.+min(lod,4.)*.15; return t; }
+  vec4 t = texture(uLayers, vec3(vUv2, vInfo.x)); t.a *= 1.+min(lod,4.)*.15; if (vInfo.z > 1.5 && vInfo.z < 3.5 && t.r > t.g) t.rgb = vec3(.2,.36,.12)+t.r*.2; return t; }
 vec3 triLayer(vec3 p, vec3 n, float layer){ vec3 b = pow(abs(n), vec3(4.)); b /= b.x+b.y+b.z;
   return texture(uLayers, vec3(p.zy,layer)).rgb*b.x + texture(uLayers, vec3(p.xz,layer)).rgb*b.y + texture(uLayers, vec3(p.xy,layer)).rgb*b.z; }
 uniform vec3 uSunDir;
@@ -95,7 +99,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uSunColor: uniforms.uSunColor }, shared, own, trampleUniforms)
     s.vertexShader = (depth ? '#define FLORA_DEPTH\n' : '') + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT)
-      .replace('#include <begin_vertex>', `vec3 transformed = plantPos(); vWp = transformed; vUv2 = aUv; vInfo = vec3(aData.z, aData.w, iRot.w); vCol = vec4(aCol.rgb*unpackTint(iRot.y), aCol.a); vOp = rotY(position, iRot.x)*iPos.w; vOpen = vec4(0.);
+      .replace('#include <begin_vertex>', `vec3 transformed = plantPos(); vWp = transformed; vUv2 = aUv; vInfo = vec3(aData.z, aData.w, iRot.w); vCol = vec4(aCol.rgb*(iRot.w > 3.5 && abs(aData.w-4.) < .1 ? vec3(1.) : unpackTint(iRot.y)), aCol.a); vOp = rotY(position, iRot.x)*iPos.w; vOpen = vec4(0.);
  if (aData.w > 4.9) { vCol.rgb = unpackTint(iRot.y); vOpen = vec4(rotY(aCol.rgb, iRot.x), aCol.a); }`)
     if (depth) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON_FRAG).replace('#include <map_fragment>', 'if (vInfo.y > 5.99) { if (dapple(vWp)) discard; } else if (vInfo.y < .5 || vInfo.y > 2.5) { if (layerTex().a < .5) discard; }')

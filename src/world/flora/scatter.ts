@@ -17,11 +17,11 @@ export class Bag {
   }
 }
 export interface Lod { geo: THREE.BufferGeometry; near: number; far: number }
-export interface ScatterOpt { radius: number; cell?: number; /** may be removed by clearGround */ soft?: boolean; bend?: number; shadow?: { geo: THREE.BufferGeometry; far: number }; /** own material for a given fade range */ mat?: (lod: number[]) => THREE.Material }
+export interface ScatterOpt { radius: number; cell?: number; /** may be removed by clearGround */ soft?: boolean; bend?: number; shadow?: { geo: THREE.BufferGeometry; far: number }; /** where to reach for it, off the plant's foot, when it is one part of a patch */ mid?: readonly [number, number]; /** stems or caps in that part */ count?: number; /** own material for a given fade range */ mat?: (lod: number[]) => THREE.Material }
 interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; near: number; far: number; n: number }
 /** Only trees and tall bushes are worth a second drawing in the lake mirror. */
 const reflects = (n: string) => n.endsWith('far') || n.startsWith('bush') || n.startsWith('rock') || /^(oak|birch|pine|beech|willow|cherry|maple|elder)\d/.test(n)
-const all: Scatter[] = []
+export const all: Scatter[] = []
 /** Hide (or bring back) every small plant whose foot is on cleared ground. */
 export function applyClearing(isClear: (x: number, z: number) => boolean) { for (const s of all) if (s.soft) s.clear(isClear); last.elements[12] = 1e9 }
 /** Take the big shrubs out of a spot for good, foot within r (explore uses it so nothing hides its small finds). */
@@ -36,10 +36,10 @@ export class Scatter {
   draws: Draw[] = []; shadow: Draw | null = null; total: number
   private radius: number
   /** trees taller than usual keep their detail longer, up to this factor (material.ts, impostor.ts) */ private stretch = 1
-  soft: boolean; private full: Float32Array | null = null
+  soft: boolean; private full: Float32Array | null = null; private bare: Uint8Array | null = null; private rest: Float32Array | null = null; private mid: readonly [number, number]; count: number
   private data: Float32Array; private cells: { x: number; y: number; z: number; r: number; o: number; n: number }[] = []
   constructor(public name: string, scene: THREE.Scene, lods: Lod[], bag: Bag, opt: ScatterOpt, detail = 1) {
-    this.soft = opt.soft ?? false; this.radius = opt.radius; if (/^(oak|birch|pine|beech|willow|cherry|maple|elder)\d$|^treesfar$/.test(name)) this.stretch = 1.35; const N = this.total = bag.n, C = opt.cell ?? 16, map = new Map<number, number[]>()
+    this.soft = opt.soft ?? false; this.mid = opt.mid ?? [0, 0]; this.count = opt.count ?? 0; this.radius = opt.radius; if (/^(oak|birch|pine|beech|willow|cherry|maple|elder)\d$|^treesfar$/.test(name)) this.stretch = 1.35; const N = this.total = bag.n, C = opt.cell ?? 16, map = new Map<number, number[]>()
     for (let i = 0; i < N; i++) { const k = Math.floor(bag.a[i * STRIDE] / C + 512) * 4096 + Math.floor(bag.a[i * STRIDE + 2] / C + 512); let l = map.get(k); if (!l) map.set(k, l = []); l.push(i) }
     this.data = new Float32Array(N * STRIDE); let o = 0
     for (const l of map.values()) {
@@ -79,8 +79,17 @@ export class Scatter {
     for (const c of this.cells) if (Math.hypot(c.x - x, c.z - z) < r + c.r) for (let i = c.o; i < c.o + c.n; i++) { const o = i * STRIDE; if ((this.data[o] - x) ** 2 + (this.data[o + 2] - z) ** 2 < r * r) this.data[o + 3] = this.full[i] = 0 }
   }
   clear(isClear: (x: number, z: number) => boolean) {
-    this.full ??= new Float32Array(this.total).map((_, i) => this.data[i * STRIDE + 3])
-    for (let i = 0; i < this.total; i++) { const o = i * STRIDE; this.data[o + 3] = isClear(this.data[o], this.data[o + 2]) ? 0 : this.full[i] }
+    this.full ??= new Float32Array(this.total).map((_, i) => this.data[i * STRIDE + 3]); this.bare ??= new Uint8Array(this.total)
+    for (let i = 0; i < this.total; i++) { const o = i * STRIDE; this.data[o + 3] = (this.bare[i] = isClear(this.data[o], this.data[o + 2]) ? 1 : 0) ? 0 : this.full[i] }
+  }
+  /** Size of plant i now, 0 when it is cleared away. */
+  size(i: number) { return this.data[i * STRIDE + 3] }
+  /** Where a hand reaches for plant i. */
+  foot(i: number, out: number[]) { const d = this.data, o = i * STRIDE, a = d[o + 4], s = this.full?.[i] ?? d[o + 3], g = (d[o + 7] % 2 * 5.31) % 1, k = (0.86 + 0.28 * g) * s, X = (Math.cos(a) * this.mid[0] + Math.sin(a) * this.mid[1]) * k, Z = (Math.cos(a) * this.mid[1] - Math.sin(a) * this.mid[0]) * k; out[0] = d[o] + X; out[2] = d[o + 2] + Z; out[1] = (X || Z) && d[o + 1] > 0.1 ? heightAt(out[0], out[2]) : d[o + 1] }
+  /** Shows plant i at a part of its full size, leaning a little further than it does; two whole added to its seed takes its berries off (material.ts). */
+  grow(i: number, g: number, sway: number, picked: boolean) {
+    this.full ??= new Float32Array(this.total).map((_, k) => this.data[k * STRIDE + 3]); this.rest ??= new Float32Array(this.total).map((_, k) => this.data[k * STRIDE + 6]); const o = i * STRIDE
+    this.data[o + 3] = this.bare?.[i] ? 0 : this.full[i] * g; if (this.rest[i] < 50) this.data[o + 6] = this.rest[i] + sway; const w = this.data[o + 7]; this.data[o + 7] = w - w % 4 + w % 2 + (picked ? 2 : 0)
   }
   cull(planes: THREE.Plane[], e: THREE.Vector3) {
     const src = this.data, D = this.draws, sh = this.shadow, R = this.radius; for (const d of D) d.n = 0; if (sh) sh.n = 0
@@ -114,6 +123,9 @@ function copy(src: Float32Array, o: number, n: number, d: Draw) {
 }
 function flush(d: Draw) { if (!d.n) return; d.buf.clearUpdateRanges(); d.buf.addUpdateRange(0, d.n * STRIDE); d.buf.needsUpdate = true }
 
+const stale = new Set<Scatter>()
+/** This one changed: gather it again at the next frame, even if the camera stands still. */
+export const touch = (s: Scatter) => { stale.add(s) }
 let lastZoom = 0
 const F = new THREE.Frustum(), M = new THREE.Matrix4(), last = new THREE.Matrix4(), hooks: ((planes: THREE.Plane[], e: THREE.Vector3) => void)[] = []
 export const onCull = (f: (planes: THREE.Plane[], e: THREE.Vector3) => void) => { hooks.push(f) }
@@ -121,7 +133,7 @@ export const onCull = (f: (planes: THREE.Plane[], e: THREE.Vector3) => void) => 
 export function cullAll(cam: THREE.Camera) {
   const e = cam.matrixWorld.elements, l = last.elements; shared.uEye.value.setFromMatrixPosition(cam.matrixWorld)
   const moved = Math.abs(e[12] - l[12]) + Math.abs(e[13] - l[13]) + Math.abs(e[14] - l[14]), turned = e[8] * l[8] + e[9] * l[9] + e[10] * l[10]
-  const zoom = cam.projectionMatrix.elements[5]; if (moved < 0.7 && turned > 0.9997 && zoom === lastZoom) return; lastZoom = zoom
+  const zoom = cam.projectionMatrix.elements[5]; if (moved < 0.7 && turned > 0.9997 && zoom === lastZoom) { if (stale.size) { for (const s of stale) s.cull(F.planes, shared.uEye.value); stale.clear() } return } stale.clear(); lastZoom = zoom
   last.copy(cam.matrixWorld); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), (cam as any).coordinateSystem, (cam as any).reversedDepth)
   // Side planes and near; distance is handled per level of detail.
   for (const s of all) s.cull(F.planes, shared.uEye.value); for (const h of hooks) h(F.planes, shared.uEye.value)

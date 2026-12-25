@@ -7,11 +7,12 @@ import { shared } from './material.ts'
 import { theStand } from './place.ts'
 import { onCull } from './scatter.ts'
 import { _setShaker } from './api.ts'
+import { _setPuff } from './picks.ts'
 const quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g }
 const FALL_V = /* glsl */`
 attribute vec4 iA; attribute vec4 iB; varying vec3 vC; varying vec2 vQ; varying float vL; varying float vD; uniform vec3 uEye; uniform vec3 uSunDir;
 ${WIND_GLSL}
-void main(){ float life = iB.x, t = fract((uTime+iB.y)/life), h = iA.w; vec3 p = iA.xyz; vec2 w = windAt(vec3(p.x,0.,p.z));
+void main(){ float life = abs(iB.x), t = iB.x < 0. ? clamp((uTime+iB.y)/life, 0., 1.) : fract((uTime+iB.y)/life), h = iA.w; vec3 p = iA.xyz; vec2 w = windAt(vec3(p.x,0.,p.z));
   float fall = min(1., t*1.25); p.y += h*(1.-fall)+.04; p.xz += normalize(uWind)*fall*h*.55 + w*2.*fall + vec2(sin(uTime*1.3+iB.y*9.), cos(uTime*1.1+iB.y*7.))*.4*sin(fall*3.14);
   float a = (uTime*1.7+iB.y*13.)*(1.-step(1.,fall)) + iB.y*5., b = fall < 1. ? sin(uTime*2.3+iB.y*5.)*1.1 : 1.45; vec3 q = vec3(position.x, position.y*.8, 0.)*iB.z*smoothstep(0.,.06,t)*smoothstep(1.,.94,t);
   float cb=cos(b), sb=sin(b), ca=cos(a), sa=sin(a); q = vec3(q.x, q.y*cb, q.y*sb); vec3 n = vec3(0.,-sb,cb); q = vec3(ca*q.x+sa*q.z, q.y, ca*q.z-sa*q.x); n = vec3(sa*n.z,n.y,ca*n.z);
@@ -45,12 +46,13 @@ export function createParticles(ctx: Ctx, scene: THREE.Scene) {
   const A: number[] = [], B: number[] = []
   for (const t of theStand().trees) { if (t.rim || t.kind === 'pine') continue; const ch = t.kind === 'cherry', n = Math.round((ch ? 26 : t.kind === 'maple' ? 6 : 2) * k), R = (ch ? 4.2 : 4) * t.s
     for (let i = 0; i < n; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * R, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d; A.push(x, heightAt(x, z), z, t.height * (0.45 + 0.4 * r())); B.push(9 + r() * 9, r() * 100, ch ? 0.045 + r() * 0.02 : 0.07, pack(ch ? ['#ffe3ec', '#fbc6d8', '#fff2f5'][i % 3] : t.kind === 'maple' ? ['#e07a35', '#c94f30'][i % 2] : ['#b9b848', '#c99a45'][i % 2])) } }
-  // Sixty spare leaves for shakeTree.
+  // Sixty spare leaves for shakeTree and for picked flowers; a life below zero falls only once.
   const spare = A.length / 4, SP = 60; for (let i = 0; i < SP; i++) { A.push(0, -500, 0, 1); B.push(1e6, 0, 0, 0) }
   const g = quad(), ia = new THREE.InstancedBufferAttribute(new Float32Array(A), 4), ib = new THREE.InstancedBufferAttribute(new Float32Array(B), 4); g.setAttribute('iA', ia); g.setAttribute('iB', ib)
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: base, vertexShader: FALL_V, fragmentShader: FALL_F, side: THREE.DoubleSide })); m.frustumCulled = false; m.name = 'flora:petals'; m.userData.noReflect = true; scene.add(m)
   let next = 0; const cols: Record<string, string> = { cherry: '#ffd9e6', maple: '#e07a35' }
-  _setShaker((x, z) => { const t = theStand().trees.reduce((a, b) => (a.x - x) ** 2 + (a.z - z) ** 2 < (b.x - x) ** 2 + (b.z - z) ** 2 ? a : b); for (let i = 0; i < 20; i++) { const j = spare + next; next = (next + 1) % SP; const a = Math.random() * 6.28, d = Math.random() * 2.4, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d, life = 5 + Math.random() * 3; ia.setXYZW(j, X, heightAt(X, Z), Z, t.height * (0.35 + 0.3 * Math.random())); ib.setXYZW(j, life, -ctx.time - 0.1 + life * 0.05, 0.075, pack(cols[t.kind] ?? '#a9c24a')) } ia.needsUpdate = ib.needsUpdate = true })
+  _setShaker((x, z) => { const t = theStand().trees.reduce((a, b) => (a.x - x) ** 2 + (a.z - z) ** 2 < (b.x - x) ** 2 + (b.z - z) ** 2 ? a : b); for (let i = 0; i < 20; i++) { const j = spare + next; next = (next + 1) % SP; const a = Math.random() * 6.28, d = Math.random() * 2.4, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d, life = 5 + Math.random() * 3; ia.setXYZW(j, X, heightAt(X, Z), Z, t.height * (0.35 + 0.3 * Math.random())); ib.setXYZW(j, -life, -ctx.time - 0.1 + life * 0.05, 0.075, pack(cols[t.kind] ?? '#a9c24a')) } ia.needsUpdate = ib.needsUpdate = true })
+  _setPuff((x, y, z, c) => { const j = spare + next; next = (next + 1) % SP; const life = 2.2 + Math.random(), g = heightAt(x, z); ia.setXYZW(j, x, g, z, Math.max(0.1, y - g)); ib.setXYZW(j, -life, life * 0.05 - ctx.time, 0.03, pack(c)); ia.needsUpdate = ib.needsUpdate = true })
   // ---- seeds and pollen by day, fireflies by night: one cloud that travels with the camera
   const N = 256, d = new Uint8Array(N * N * 4), lo = new Uint8Array(N * N), F = fields(), H = 256
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + 0.5) * 2 - H, z = (j + 0.5) * 2 - H, ho = poi('mushrooms'); d[(j * N + i) * 4] = 255 * clamp(F.forest(x, z) + (Math.hypot(x - ho.x, z - ho.z) < 34 ? 0.8 : 0) + (noise(x * 0.05, z * 0.05) > 0.7 ? 0.25 : 0), 0, 1); lo[j * N + i] = 255 * clamp((heightAt(x, z) + 8) / 96, 0, 1) }
