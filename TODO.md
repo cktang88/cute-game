@@ -21,7 +21,7 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 13 | P1 | explore | 5 to 8 optional environmental puzzles (see DESIGN.md) | queued to explore |
 | 14 | P0 | world | Global illumination shared by all materials (src/world/gi.ts), erosion-based terrain | queued to world |
 | 15 | P0 | flora | Grown trees, ecological forest generation | queued to flora |
-| 16 | P0 | all | Triangle limits in docs/RENDERING-PLAN.md. 07:12: worst spot low 1.84M (started at 3.78M, limit 1.0M), high 4.68M (started at 7.80M, limit 3.5M) | building |
+| 16 | P0 | all | Triangle limits in docs/RENDERING-PLAN.md. 07:20: worst spot low 0.91M (started at 3.78M, limit 1.0M), high 3.39M (started at 7.80M, limit 3.5M). Keep it there: `node tools/cost.mjs low --gate` | met, hold |
 | 17 | P0 | director | Trample map with tests | done |
 | 18 | P1 | world, flora, critters | docs/RENDERING-PLAN.md, from the owner's rendering study | queued |
 | 19 | P0 | crowns (new) | New tree crown and trunk technique; old one failed five judges at 5 to 6.5 | building |
