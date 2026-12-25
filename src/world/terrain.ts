@@ -82,9 +82,9 @@ vec3 terrainAlbedo(){
     vec4 r = rx * b.x + ry * b.y + rz * b.z; vec3 q2 = q * .19; vec4 big = b.x > b.z ? textureGrad(uDetail, vec3(q2.zy, 2.), qx.zy * .19, qy.zy * .19) : textureGrad(uDetail, vec3(q2.xy, 2.), qx.xy * .19, qy.xy * .19);
     float bed = vW.y * SSC + (tF(p * .05 * BSC * 4.) - .5) * 5.; float st = mix(tF(q.xz * 1.3 + q.y * 2.1), tN(vec2(bed, m1 * 2.)) * .65 + tN(vec2(bed * 3.1, 7.)) * .35, .38);
     vec3 rc = mix(vec3(.150, .150, .165), vec3(.40, .355, .30), smoothstep(.2, .8, st)); rc = mix(rc, vec3(.36, .25, .175), smoothstep(.62, .85, tF(p * .06 + vW.y * .05)) * .45);
-    float pz = smoothstep(.16, .74, r.z), bz = smoothstep(.2, .7, big.z); rc *= (.34 + .92 * pz) * (.62 + .62 * bz); rc = mix(rc, rc * vec3(1.16, .98, .80), smoothstep(.45, .7, r.w)); rc = mix(rc, rc * vec3(.74, .88, 1.12), smoothstep(.55, .3, big.w) * .7);
+    float pz = smoothstep(.16, .74, r.z), bz = smoothstep(.2, .7, big.z); rc *= mix(.9, (.34 + .92 * pz) * (.62 + .62 * bz), CALM); rc = mix(rc, rc * vec3(1.16, .98, .80), smoothstep(.45, .7, r.w)); rc = mix(rc, rc * vec3(.74, .88, 1.12), smoothstep(.55, .3, big.w) * .7);
     float seep = smoothstep(.56, .82, tN(vec2(p.x * .33 + p.y * .21, vW.y * .035 + 3.)) * .7 + m2 * .4) * smoothstep(.75, .35, N.y); rc *= mix(vec3(1.), vec3(.50, .56, .52), seep * .8); rc = max(rc, .012);
-    vec3 rn = normalize(N + (vec3(0., rx.y - .5, rx.x - .5) * b.x + vec3(ry.x - .5, 0., ry.y - .5) * b.y + vec3(rz.x - .5, rz.y - .5, 0.) * b.z) * 3.6 * mix(.35, 1., mid) + vec3(big.x - .5, big.y - .5, big.x - .5) * vec3(1., .6, -1.) * 1.1);
+    vec3 rn = normalize(N + (vec3(0., rx.y - .5, rx.x - .5) * b.x + vec3(ry.x - .5, 0., ry.y - .5) * b.y + vec3(rz.x - .5, rz.y - .5, 0.) * b.z) * 3.6 * mix(.35, 1., mid) + vec3(big.x - .5, big.y - .5, big.x - .5) * vec3(1., .6, -1.) * 1.1); rn = normalize(mix(N, rn, CALM));
     #ifndef PROP
     { float t1, t2; vec3 w = vW * BSC + (tF(p * .4 * BSC) - .5) * 1.2; vec4 A = planes(w * vec3(.62, .40, .62), t1), B = planes(w * vec3(2.1, 1.3, 2.1) + 7., t2); rn = normalize(rn + (A.xyz * vec3(1., .8, 1.) * FACET + B.xyz * .30 * mid)); rc *= mix(1., .80 + .40 * t1, FACET * 1.6) * (.88 + .24 * t2) * mix(1., .62 + .38 * smoothstep(0., .07, A.w), .8) * mix(1., .75 + .25 * smoothstep(0., .08, B.w), mid); }
     #endif
@@ -124,7 +124,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, groundUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms })
     s.defines = { ...(s as any).defines }
-    const D = backdrop ? '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define FACET .34\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : '#define BSC .16\n#define FACET .62\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
+    const D = backdrop ? '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : '#define BSC .16\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
     s.vertexShader = 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
     s.fragmentShader = (prop ? '#define PROP\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + COLOR)
       .replace('#include <map_fragment>', 'diffuseColor.rgb = terrainAlbedo();')

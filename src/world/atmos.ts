@@ -7,7 +7,7 @@
 import * as THREE from 'three'
 
 /** vec4 x 8. A Float32Array survives UniformsUtils.clone by reference, which is what keeps it global. */
-export const atmos = new Float32Array(32); atmos[20] = 5; atmos[21] = 7.2 // the first morning opens with home in the sun
+export const atmos = new Float32Array(32); atmos[20] = 5.25; atmos[21] = 13.35 // the first morning opens with home in the sun and shade across the near lawn
 export const atmosUniform = { value: atmos }
 /* 0 key light dir, cloud shadow strength | 1 haze colour toward the sun, its strength | 2 horizon fog colour, distance density
    3 high fog colour, height-fog density | 4 height falloff, base height, on, night | 5 cloud offset xz, scale, coverage | 6 far-shadow start, end, -, - */
@@ -30,7 +30,7 @@ float cloudShade(vec3 wp){
 void airAlong(vec3 cam, vec3 wp, out vec3 T, out vec3 I){
   vec3 v = wp - cam; float d = length(v); v /= max(d, 1e-3);
   float b = uAtmos[4].x, k = v.y * b; k = abs(k) < 1e-5 ? 1e-5 : k;
-  float hd = uAtmos[3].w * exp(-(cam.y - uAtmos[4].y) * b) * clamp((1. - exp(-clamp(d * k, -30., 30.))) / k, 0., 6000.);
+  float hd = uAtmos[3].w * exp(-(cam.y - uAtmos[4].y) * b) * clamp((1. - exp(-clamp(d * k, -30., 30.))) / k, 0., 6000.) * (.45 + 1.25 * smoothstep(.25, .8, aNoise(wp.xz * .0075 + uAtmos[5].xy * .6)));
   float dd = uAtmos[2].w * max(0., d - 18.);
   T = exp(-dd * vec3(.72, 1., 1.32) - hd);
   float s = max(dot(v, uAtmos[0].xyz), 0.);
