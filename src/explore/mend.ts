@@ -65,3 +65,5 @@ export const bearing = {
   take: (ctx: Ctx) => { for (const id of ['amethyst', 'aquamarine', 'emerald', 'amber', 'quartz', 'moonstone', 'sunopal']) if (ctx.inventory.count(id)) { ctx.inventory.remove(id, 1); return } },
   /** Said when they have nothing. */ none: 'An empty socket, no bigger than a hazelnut. It wants a stone: something hard, cut smooth. There is a bench at home for that.',
 }
+/** The four mended sails. shop may replace this: may they be hung yet, and what is said while they may not. */
+export const cloth = { ready: (_ctx: Ctx): boolean => true, none: 'Four bare arms and a few grey rags. It wants cloth: a lot of it, and strong. Somebody in the valley must have a very large pair of curtains.' }
