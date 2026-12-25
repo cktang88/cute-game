@@ -49,7 +49,7 @@ export function grotto(ctx: Ctx) {
   notes.forEach((_, i) => { const a = back + 1.05 + i * .3, x = Math.cos(a) * 6.4, z = Math.sin(a) * 6.4, h = 2.1 - i * .3, q = new Batch(880 + i), m = uberClone(); crystal(q, x, G - .05, z, h, .19, cols[i % 4], a, 0, .55); p.attach(q.mesh(m)); const l = p.lamp(x, G + h * .7, z, cols[i % 4], 1.5, 0, true); sung.push({ v: 0, m, l, c: rgb(cols[i % 4]) })
     p.use(x * .93, G + .6, z * .93, 1.9, 'Tap the crystal', () => { play = -1; ring(i, .6); const k = tune.tap(i)
       if (k === 'done') { sung.forEach(o => o.v = 3); if (!reward(ctx, 'grotto', 'ks-hum', p.world(x, G + 1, z), 'The chord hangs about for a while, pleased with itself.')) ctx.ui.toast('It remembers you.', { kind: 'info' }) }
-      else if (k === 'wrong') { sung.forEach((o, n) => { if (n !== i) o.v = 0 }); setTimeout(() => tone(ctx, 165, 1.2, .25, 'stone'), 260); ctx.ui.toast('The others go dark. Perhaps from the deepest one up.', { kind: 'info' }) } }, 1) })
+      else if (k === 'wrong') { sung.forEach((o, n) => { if (n !== i) o.v = 0 }); setTimeout(() => tone(ctx, 165, 1.2, .25, 'stone'), 260); ctx.ui.toast('The others go dark. Perhaps from the deepest one up.', { kind: 'info' }) } }, .1) }) // level with a gem seam (one stands 1.1 m away), so the nearer one in front wins
   // the great crystal knows how it goes
   p.use(Math.cos(back) * 5, G + .8, Math.sin(back) * 5, 1.9, () => play < 0 ? 'Listen to the great crystal' : null, () => { play = 0; wait = .35; tune.n = 0; sung.forEach(o => o.v = 0) })
   p.movers.push((_, dt) => { if (play >= 0 && (wait -= dt) <= 0) { if (play < 5) { ring(play++, .4); wait = .8 } else play = -1 }
