@@ -7,7 +7,7 @@ Built from docs/refs/rendering-study.md, which the owner supplied as "a good sta
 ## Corrections to the study (checked numerically)
 | Study | Problem | Use instead |
 |---|---|---|
-| `heightBlend` | At mask 0 it still returns 0.5 where B is high and A is low, so material B leaks everywhere | `smoothstep(-s, s, mix(-1.-s, 1.+s, mask) + hB - hA)`, which is exactly 0 and 1 at the ends |
+| `heightBlend` | At mask 0 it still returns 0.5 where B is high and A is low, so material B leaks everywhere | `smoothstep(-s, s, mix(-1.-s, 1.+s, mask) + hB - hA)`, which reaches 0 and 1 at the ends (to float rounding) for every height pair |
 | `arc()` "length stays the same" | False when the angle grows with height: blades stretch 29% at 1 rad, 55% at 1.5 rad | `arcBend` in `src/world/trample.ts`, exact at any angle |
 | `windPush` with height squared, in radians | A 4 m sapling bends about 280 degrees | Bend by height *relative to the plant* times a stiffness per species, capped near 1 rad. Keep WIND_GLSL as the single wind and feed gust into sway into flutter there |
 | `shadeAndSun` shoulder | Applied to the sunlit colour only, so bright surfaces can end up darker in sun than in shade; it also fights our tone curve | Leave highlight roll-off to the pipeline |
