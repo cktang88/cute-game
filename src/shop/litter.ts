@@ -1,4 +1,5 @@
 /** Leaves and petals the wind has left where wind leaves things: along the foot of the stall, against the cart, in the lee of barrels. */
+import { keep } from './cost.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { fbm, noise, rng, smooth, clamp } from '../world/layout.ts'
@@ -13,8 +14,8 @@ export function litter(ctx: Ctx, STALL: { x: number; z: number }) {
   // flagstones stand 6 to 8 cm proud of the walking height
   for (const [x, z, a, L, count] of DRIFTS) for (let i = 0; i < count; i++) {
     const s = (r() + r() - 1) * L, t = (r() + r() + r() - 1.5) * 0.34, X = STALL.x + x + Math.cos(a) * s - Math.sin(a) * t, Z = STALL.z + z + Math.sin(a) * s + Math.cos(a) * t, z2 = 0.7 + r() * 0.65
-    e.set((r() - 0.5) * 0.5, r() * 6.28, (r() - 0.5) * 0.5); M.compose(new THREE.Vector3(X, W.groundAt(X, Z, 99) + 0.082 + r() * 0.012, Z), q.setFromEuler(e), new THREE.Vector3(z2, z2, z2)); m.setMatrixAt(k, M)
+    e.set((r() - 0.5) * 0.5, r() * 6.28, (r() - 0.5) * 0.5); M.compose(new THREE.Vector3(X - STALL.x, W.groundAt(X, Z, 99) + 0.082 + r() * 0.012, Z - STALL.z), q.setFromEuler(e), new THREE.Vector3(z2, z2, z2)); m.setMatrixAt(k, M)
     m.setColorAt(k++, c.set(COLS[Math.floor(r() * r() * COLS.length)]).multiplyScalar(0.75 + r() * 0.35))
   }
-  m.receiveShadow = m.castShadow = true; m.userData.noReflect = true; W.scene.add(m)
+  m.receiveShadow = m.castShadow = true; m.userData.noReflect = true; W.scene.add(m); m.position.set(STALL.x, 0, STALL.z); keep('litter', m)
 }

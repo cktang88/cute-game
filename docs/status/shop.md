@@ -14,6 +14,7 @@
 
 No keeper frame; the night stall and the lotus pendant on the bench came nearest. Automatic fails still open: weak foreground (paving) by the stall, simple shapes in the back-shelf jars and drawers, repeated moss slabs, clipped "Read the notice board" prompt, speckled fur edges.
 Set-up takes about 500 ms here on the software renderer (was 930); the budget is 400. Two thirds of it is painting material textures.
+**Triangles** (`tools/cost.mjs`, village spot): furniture 31k at low, shadows of the whole village 124k to 59k. Groups are named `shop:*`; `src/shop/cost.ts` swaps true shadows for blocks past 22 m and hides everything past 90 m. Standing at the counter the stall is 97k low, 111k high. `shop:villager` (77k low, 199k high) is bodies from the critter stream.
 **Next, in the shop:** jade that glows, crisper gold, resculpted shelf clutter, props in paws.
 
 ## For other streams
