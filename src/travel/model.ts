@@ -7,7 +7,7 @@ import { barrel, crate } from '../explore/arch.ts'
 import { Batch, sag, spline, type P3 } from '../explore/kit.ts'
 import { uber, uberDouble } from '../explore/material.ts'
 
-export const FRONT = 0.44, REAR = 0.62, BASE = 2.15, /** half the track */ TRACK = 0.84, /** where one sits: x, y, z */ SEAT: P3 = [0.27, 1.27, 0.33], HITCH = 2.35
+export const FRONT = 0.44, REAR = 0.62, BASE = 2.15, /** half the track */ TRACK = 0.84, /** where one sits: x, y, z */ SEAT: P3 = [0.27, 1.235, 0.36], HITCH = 2.35
 const RED = '#8f2532', DEEP = '#6d1a28', GOLD = '#d9a94a', CREAM = '#ecd9ab', GREEN = '#2f6656', WOOD = '#8a5f3e'
 function wheel(r: number, n: number) {
   const b = new Batch(77 + n), T = 0.075, N = 36
@@ -22,7 +22,7 @@ function scroll(b: Batch, z: number, y: number, s: number, dir: number, x: numbe
   b.use('metal', GOLD, { rough: 0.42, v: 0.05 }); const p: P3[] = []; for (let i = 0; i <= 16; i++) { const t = i / 16, a = t * 5.4, r = s * (1 - t * 0.78) * 0.5; p.push([x, y + Math.sin(a) * r, z + dir * (Math.cos(a) * r - s * 0.5)]) } b.tube(p, t => (0.017 - 0.008 * t) * (0.6 + s * 1.2), 6)
   for (const [q, k] of [[0.55, 1], [1.5, 0.8], [2.6, 0.6]] as const) { const r = s * (0.5 - q * 0.05); b.blob(0.012, 0.022 * k + 0.012, 0.05 * k * (0.5 + s), x, y + Math.sin(q) * r * 1.12, z + dir * (Math.cos(q) * r * 1.12 - s * 0.5), { amp: 0, d: 1 }) }
 }
-export interface Wagon { root: THREE.Group; /** turns with the front axle; shafts and whoever pulls hang on it */ pole: THREE.Group; wheels: THREE.Object3D[]; lamps: THREE.Object3D[]; swing: THREE.Object3D[]; bells: THREE.Object3D }
+export interface Wagon { root: THREE.Group; /** turns with the front axle; shafts and whoever pulls hang on it */ pole: THREE.Group; wheels: THREE.Object3D[]; lamps: THREE.Object3D[]; swing: THREE.Object3D[] }
 export function makeWagon(low: boolean): Wagon {
   const root = new THREE.Group(), pole = new THREE.Group(), swing: THREE.Object3D[] = []; root.name = 'Wagon'; const b = new Batch(4207), c = new Batch(4208)
   const Z0 = -2.75, Z1 = 0.62, FL = 0.86, HW = 0.70, TOP = 2.36, RISE = 0.40, OUT = 0.88 // back, front, floor, half width at the floor, eaves, crown of the roof, half width at the eaves
@@ -75,23 +75,10 @@ export function makeWagon(low: boolean): Wagon {
   // lanterns that swing: two at the front, one behind
   const L = new Batch(4210); L.use('metal', '#b98b45', { rough: 0.4 }); L.tube([[0, 0, 0], [0, -0.10, 0]], 0.008, 4); L.lathe([[0.02, -0.10], [0.05, -0.12], [0.115, -0.17], [0.115, -0.185]], 0, 0, 0, 8); L.lathe([[0.10, -0.42], [0.105, -0.44], [0.05, -0.47], [0, -0.47]], 0, 0, 0, 8); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; L.beam([Math.cos(a) * 0.10, -0.18, Math.sin(a) * 0.10], [Math.cos(a) * 0.085, -0.42, Math.sin(a) * 0.085], 0.012, 0.012) } L.use('glow', '#ffb04a', { em: -1.7, v: 0 }); L.lathe([[0, -0.41], [0.07, -0.41], [0.09, -0.19], [0, -0.185]], 0, 0, 0, 8)
   const lg = L.mesh(uber), lamps: THREE.Object3D[] = []; for (const [x, y, z] of [[OUT + 0.02, TOP - 0.03, RF - 0.02], [-(OUT + 0.02), TOP - 0.03, RF - 0.02], [0.5, TOP + 0.20, RB - 0.02]]) { const m = lamps.length ? new THREE.Mesh(lg.geometry, lg.material) : lg; m.castShadow = true; m.position.set(x, y, z); root.add(m); lamps.push(m); swing.push(m) }
-  const B = new Batch(4211); B.use('cloth', '#6b3a2a', { v: 0 }); B.tube([[-0.36, 0, 0], [-0.2, 0.10, 0.02], [0, 0.13, 0.03], [0.2, 0.10, 0.02], [0.36, 0, 0]], 0.03, 6); for (let i = 0; i < 7; i++) { const t = i / 6, x = -0.33 + 0.66 * t, y = 0.12 * (1 - (t * 2 - 1) ** 2) - 0.03; B.use('metal', GOLD, { rough: 0.3 }); B.ball(0.043, x, y - 0.02, 0.05, 1, 2); B.use('plain', '#2b1b12'); B.box(0.05, 0.007, 0.012, x, y - 0.045, 0.085) }
-  const bells = B.mesh(uber); bells.name = 'harness bells'; return { root, pole, wheels, lamps, swing, bells }
+  return { root, pole, wheels, lamps, swing }
 }
 
-export interface Puller { root: THREE.Object3D; update(dt: number, s: { speed: number; turn: number }): void; talk(on: boolean): void; lookAt(p: THREE.Vector3 | null): void; height: number }
-/** A plain stand-in until the critters stream's own animal is there: large, brown and in no hurry. */
-export function standIn(): Puller {
-  const root = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), b = new Batch(61), h = new Batch(62), l = new Batch(63), FUR = '#93643f', DARK = '#6b452c'; root.add(body); body.add(head)
-  b.use('bark', FUR, { rough: 1, v: 0 }); b.use('plain', FUR, { rough: 1, v: 0 }); b.blob(0.50, 0.50, 0.98, 0, 0.88, -0.05, { d: 4, amp: 0.02, fn: p => { p.y += 0.05 * Math.cos(p.z * 2.4); const k = p.z > 0.4 ? 1 - (p.z - 0.4) * 0.35 : 1; p.x *= k } }); b.blob(0.34, 0.40, 0.42, 0, 1.12, 0.72, { d: 3, amp: 0.02 })
-  h.use('plain', FUR, { rough: 1, v: 0 }); h.blob(0.27, 0.28, 0.46, 0, 0, 0.24, { d: 4, amp: 0.015, fn: p => { if (p.z > 0.2) { p.x *= 0.92; p.y *= 0.95 } } }); h.use('plain', DARK, { rough: 0.9, v: 0 }); h.blob(0.215, 0.20, 0.12, 0, -0.02, 0.63, { d: 3, amp: 0.01 }); h.use('plain', '#2a1a12', { rough: 0.4, v: 0 }); for (const s of [1, -1]) { h.ball(0.03, s * 0.07, 0.04, 0.735, 0.7, 2); h.ball(0.042, s * 0.235, 0.12, 0.22, 0.6, 2) } h.use('plain', DARK, { rough: 1, v: 0 }); for (const s of [1, -1]) h.blob(0.075, 0.075, 0.04, s * 0.19, 0.27, -0.04, { d: 2, amp: 0 })
-  h.use('cloth', '#d9b566', { v: 0.04 }); h.push(0, 0.27, 0.06, 0, 0.12); h.lathe([[0.36, 0], [0.37, 0.02], [0.17, 0.05], [0.15, 0.17], [0.09, 0.20], [0, 0.205]], 0, 0, 0, 22, 0.02); h.use('cloth', '#b8402f'); h.lathe([[0.172, 0.05], [0.178, 0.055], [0.165, 0.095], [0.155, 0.095]], 0, 0, 0, 22); h.pop()
-  body.add(b.mesh(uber)); head.add(h.mesh(uber)); head.position.set(0, 1.30, 0.88); l.use('plain', DARK, { rough: 1, v: 0 }); l.tube([[0, 0, 0], [0, -0.22, 0.01], [0, -0.44, 0], [0, -0.55, 0.03]], t => 0.13 - 0.045 * t, 12); l.blob(0.095, 0.05, 0.13, 0, -0.56, 0.05, { d: 2, amp: 0 }); const lm = l.mesh(uber), legs: THREE.Object3D[] = []
-  for (const [x, z] of [[0.27, 0.62], [-0.27, 0.62], [0.27, -0.66], [-0.27, -0.66]]) { const m = legs.length ? new THREE.Mesh(lm.geometry, lm.material) : lm; m.castShadow = true; m.position.set(x, 0.60, z); root.add(m); legs.push(m) }
-  let ph = 0, go = 0, t = 0, say = false; return { root, height: 1.75, talk(on) { say = on }, lookAt() { /* the stand-in looks where it is going */ }, update(dt, s) {
-    t += dt; go += (Math.min(1, s.speed / 1.2) - go) * Math.min(1, dt * 6); ph += s.speed * dt * 3.3; legs.forEach((m, i) => { const a = ph + [0, Math.PI, Math.PI * 1.25, Math.PI * 0.25][i]; m.rotation.x = Math.sin(a) * 0.42 * go; m.position.y = 0.60 + Math.max(0, Math.cos(a)) * 0.05 * go })
-    body.position.y = Math.abs(Math.sin(ph)) * 0.025 * go + Math.sin(t * 1.4) * 0.006; body.rotation.z = Math.sin(ph) * 0.018 * go; head.rotation.x = 0.05 + Math.sin(ph * 2) * 0.03 * go + Math.sin(t * 0.7) * 0.03 + (say ? Math.sin(t * 9) * 0.05 : 0); head.rotation.y = s.turn * 0.5 } }
-}
+export interface Puller { root: THREE.Object3D; update(dt: number, s: { speed: number; turn: number }, cam?: THREE.Vector3): void; talk(on: boolean): void; lookAt(p: THREE.Vector3 | null): void; height: number }
 /** One post by the road: a turned post, an iron arm, a brass bell with a rope, a painted wheel for a sign. The bell is a mesh of its own, so that it can swing. */
 export function makePost() {
   const b = new Batch(71), k = new Batch(72); b.use('stone', '#a99c84', { moss: 0.45 }); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28; b.blob(0.12, 0.09, 0.10, Math.cos(a) * 0.17, 0.03, Math.sin(a) * 0.17, { cuts: 4 }) }

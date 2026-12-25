@@ -10,6 +10,7 @@ import { state } from '../explore/state.ts'
 import { heightAt } from '../world/layout.ts'
 import { makePost } from './model.ts'
 import { buildRoad, stops, type Stop } from './road.ts'
+import { bubble } from '../shop/bubble.ts'
 import { call, open, setupWagon, updateWagon, w, wagonTest } from './wagon.ts'
 
 const swing: number[] = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1); let bells: THREE.InstancedMesh, arm: readonly number[], hinges: { x: number; y: number; z: number; yaw: number }[] = []
@@ -23,9 +24,10 @@ function posts(ctx: Ctx) {
   })
   for (const o of [post, bells]) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; S.scene.add(o) } hang(0)
 }
+const q3 = new THREE.Vector3(), pick = ['Small bells answer, down the road. It is coming.', 'Bells, round the bend. It is on its way.']; let n = 0
 function ring(ctx: Ctx, s: Stop, i: number) {
   swing[i] = 1; const h = hinges[i]; ctx.audio.play('wagon-bell', { at: p.set(h.x, h.y, h.z) }); void ctx.player.act('pluck', new THREE.Vector3(h.x, h.y - 0.9, h.z))
-  if (!open()) { ctx.ui.toast('Nobody answers. The wagon sleeps from eleven to six.', { kind: 'info' }); return } call(s); if (w.rides === 0) ctx.ui.toast('Bells answer, somewhere along the road.', { kind: 'info' })
+  if (!open()) { ctx.ui.toast('Nobody answers. The wagon sleeps from eleven to six.', { kind: 'info' }); return } call(s); bubble(ctx, 'post', () => q3.set(h.x, h.y + 0.55, h.z), pick[n++ % pick.length], 4)
 }
 /** One letter a morning for everybody (docs/refs/guidance.md). This one waits until the box by the door is done with, and lets the story's own go first. */
 let wrote = -1
@@ -33,11 +35,12 @@ function post(ctx: Ctx) {
   const D = Math.floor(ctx.clock.day), H = ctx.clock.hour; if (wrote >= 0 || w.rides || S.opening < 3 || H < 8 || H > 20 || S.mailDay >= D || ctx.ui.openPanel) return; wrote = S.mailDay = D; leads.refresh()
 }
 let time = 0
-function hang(dt: number) { time += dt; let any = !dt; hinges.forEach((h, i) => { if (swing[i] > 0.004 || !dt) { any = true; swing[i] *= Math.exp(-dt * 0.9); e.set(Math.sin(time * 7) * swing[i] * 0.7, h.yaw, Math.sin(time * 6.1) * swing[i] * 0.3); q.setFromEuler(e); bells.setMatrixAt(i, m.compose(p.set(h.x, h.y, h.z), q, one)) } }); if (any) bells.instanceMatrix.needsUpdate = true }
+function hang(dt: number) { time += dt; let any = !dt; hinges.forEach((h, i) => { if (swing[i] > 0.004 || !dt) { any = true; swing[i] *= Math.exp(-dt * 0.55); e.set(Math.sin(time * 7) * swing[i] * 1.0, h.yaw, Math.sin(time * 6.1) * swing[i] * 0.3); q.setFromEuler(e); bells.setMatrixAt(i, m.compose(p.set(h.x, h.y, h.z), q, one)) } }); if (any) bells.instanceMatrix.needsUpdate = true }
 
 export const travelSystems: System[] = [{
   name: 'travel',
   setup(ctx) {
+    { const e = document.createElement('style'); e.textContent = '.carried .hint{display:none!important}'; document.head.append(e) } // no walking lessons while somebody else does the walking
     buildRoad(ctx); posts(ctx); setupWagon(ctx); (window as unknown as { __travel?: unknown }).__travel = wagonTest
     ctx.save.slice<{ n: number; m: boolean; w?: number }>('travel', { save: () => ({ n: w.rides, m: w.met, w: wrote }), load: d => { wrote = d.w ?? -1; w.rides = d.n ?? 0; w.met = !!d.m } })
     const home = stops[0]; leads.add({ id: 'wagon', title: 'The bell at your gate', who: NAME, letter: LETTER, status: () => w.rides ? 'done' : wrote >= 0 ? w.met || w.mode === 'come' ? 'open' : 'new' : 'hidden', at: () => ({ x: home.px, z: home.pz }), steps: () => [
