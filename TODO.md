@@ -11,7 +11,7 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 3 | P0 | flora | Grass, trees, flowers, bushes, rocks, wind | first version in, fixing review notes |
 | 4 | P0 | critters | Player body, fur, animation, controller, camera, customisation, 12 species | first version in, fixing review notes |
 | 5 | P0 | gather | Item models, gathering, mining, farming: playable, 23 of 23 play checks pass; art 5.5 to 7.5. Cost first, then a lusher garden and deeper gems | building |
-| 6 | P0 | explore | 16 landmarks, map that uncovers, wildlife, secrets | first version in, fixing review notes |
+| 6 | P0 | explore | 16 landmarks, map, wildlife, puzzles, plus skyline landmarks and waymarks the owner asked for (92.7% of land sees one): complete, judged 6. New landmarks not judged | building |
 | 7 | P0 | house | Interior, furniture, decorating, paintings, expansion | first version in, fixing review notes |
 | 8 | P0 | shop | Villagers, dialogue, jewelry bench, stall, customers | first version in, fixing review notes |
 | 9 | P0 | ui | HUD, bag, dialogue, journal, sound and music | first version in, fixing review notes |
@@ -21,7 +21,7 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 13 | P1 | explore | 5 to 8 optional environmental puzzles (see DESIGN.md) | queued to explore |
 | 14 | P0 | world | Global illumination shared by all materials (src/world/gi.ts), erosion-based terrain | queued to world |
 | 15 | P0 | flora | Grown trees, ecological forest generation | queued to flora |
-| 16 | P0 | all | Triangle limits in docs/RENDERING-PLAN.md: low is 3.78M (limit 1.0M), high 7.51M (limit 3.5M) at the worst spot | building |
+| 16 | P0 | all | Triangle limits in docs/RENDERING-PLAN.md. 07:05: low 2.41M (was 3.78M, limit 1.0M), high 5.78M (was 7.80M, limit 3.5M) at the worst spot, after automatic levels of detail | building |
 | 17 | P0 | director | Trample map with tests | done |
 | 18 | P1 | world, flora, critters | docs/RENDERING-PLAN.md, from the owner's rendering study | queued |
 | 19 | P0 | crowns (new) | New tree crown and trunk technique; old one failed five judges at 5 to 6.5 | building |

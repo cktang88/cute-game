@@ -48,6 +48,8 @@ Measured by `node tools/cost.mjs low|medium|high`, which counts one real frame w
 | world (terrain, backdrop, falls) | about 0.25M at low | 150k / 450k |
 | flora and crowns | about 0.6M at low | 350k / 1.4M |
 
+**Done for you:** `src/core/lod.ts` gives every opaque static mesh coarser versions by distance and per shadow cascade, and cuts merged regions into 20 m tiles. It does not cover alpha-cut or see-through materials, skinned bodies in view, `BatchedMesh`, custom instanced geometry, terrain or backdrop: those are still yours. `cluster()` in that file makes coarser index lists you can use for them. Opt out with `mesh.userData.lod = false`.
+
 How: name every top-level group (`obj.name = 'gather:beds'`) so the tool can attribute it; levels of detail by distance; cull whole places beyond about 90 m; only simple proxy meshes cast shadows, small things cast none, and nothing casts past the first cascade unless it is a building or tree; low has one cascade and no fur shadow.
 
 ## Proof
