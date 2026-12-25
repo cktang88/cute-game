@@ -25,6 +25,7 @@ import { gatherSystems } from './gather/index.ts'
 import { houseSystems, houseGround } from './house/index.ts'
 import { shopSystems } from './shop/index.ts'
 import { cafeSystems } from './cafe/index.ts'
+import { playSystems } from './play/index.ts'
 import { fishSystems } from './fish/index.ts'
 import { uiSystems, createUi, createAudio } from './ui/index.ts'
 
@@ -66,7 +67,7 @@ async function boot() {
   valley.setup(events, save, () => ctx.clock.day); leads.setup(events, save)
   save.slice('clock', { save: () => ({ h: ctx.clock.hour, d: ctx.clock.day }), load: d => { ctx.clock.hour = d.h; ctx.clock.day = d.d } })
 
-  const systems: System[] = [...worldSystems, ...floraSystems, ...critterSystems, trampleSystem, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, ...cafeSystems, ...fishSystems, interactSystem, ...uiSystems]
+  const systems: System[] = [...worldSystems, ...floraSystems, ...critterSystems, trampleSystem, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, ...cafeSystems, ...fishSystems, ...playSystems, interactSystem, ...uiSystems]
   let n = 0
   for (const s of systems) {
     const t = performance.now()

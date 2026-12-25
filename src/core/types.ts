@@ -69,8 +69,19 @@ export interface PlayerApi {
   /** Plays a one-shot body animation. Resolves at its contact moment (when the fruit leaves the branch, the soil turns). */
   act(kind: 'pick' | 'pluck' | 'dig' | 'water' | 'shake' | 'mine' | 'place' | 'eat' | 'wave' | 'cheer' | 'craft', at?: THREE.Vector3): Promise<void>
   sit(at: THREE.Vector3, yaw: number): void
+  /** Something has hold of the player: a basket, a swing, a boat. Until it lets go (null) it alone says where they are, every frame; walking, falling and bumping are off.
+   *  `leave`: the speed they go off with. A teleport ends it as well. */
+  carry(c: Carry | null, leave?: THREE.Vector3): void
+  readonly carried: Carry | null
   look: CritterLook
   setLook(l: CritterLook): void
+}
+export interface Carry {
+  /** Writes the place of the feet (sitting: of the seat) into p and returns the way they face. Called once a frame, before the camera. */ at(dt: number, p: THREE.Vector3): number
+  sit?: boolean; /** walking pace shown by the legs */ speed?: number; /** radians, leaning back is positive */ tilt?: number
+  /** Up in the air: the camera pays no heed to trees and walls. */ air?: boolean
+  /** World points the paws hold on to, left and right. */ hands?: [THREE.Vector3 | null, THREE.Vector3 | null] | null; /** sitting: -1 legs tucked back .. 1 stretched out */ kick?: number
+  /** It ended, by whatever way. */ off?(): void
 }
 export type Species = 'redpanda' | 'fox' | 'bunny' | 'otter' | 'hedgehog' | 'badger' | 'mouse' | 'squirrel' | 'frog' | 'owl' | 'deer' | 'cat'
 export interface CritterLook {

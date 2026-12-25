@@ -1,6 +1,6 @@
 import { shadowRule } from '../world/sun.ts'
 import * as THREE from 'three'
-import type { CritterLook, CritterRig, Quality } from '../core/types.ts'
+import type { CritterLook, CritterRig, Quality, Carry } from '../core/types.ts'
 import { ACTS, CH, chan, sample, type Act } from './acts.ts'
 import { castRough, getBody, pick, simplify, Pieces, trimmings, type Body } from './body.ts'
 import { createFaceUniforms, eyeGeometry, eyeMaterial, mouthGeometry, mouthMaterial } from './face.ts'
@@ -42,6 +42,7 @@ export interface CritterRigX extends CritterRig {
   wet: number
   onEvent: ((e: RigEvent, p: THREE.Vector3, act?: string) => void) | null
   /** where a hand should go during the current act, in world space */ actAt: THREE.Vector3 | null
+  /** what the paws hold on to and the legs do while something carries the player, see Carry in core/types.ts */ hold: Pick<Carry, 'hands' | 'kick' | 'speed'> | null
   readonly acting: boolean
   /** flat studio floor: no foot placement, always full detail */ studio: boolean; /** the player: keeps more detail than the villagers */ hero: boolean
   /** never caught mid-blink, for portraits */ awake: boolean
@@ -133,12 +134,13 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
   let gestIn = 0.25, lastGest = ''; const brow = fu.uBrow.value
   let stance = seed % 4, stanceIn = 6 + rnd() * 10, weight = 0; const stF = S(1.6, 0.9), stB = S(1.6, 0.9), stS = S(1.1, 0.8), joyS = S(3, 0.8), peekS = S(1.6, 0.9)
   let climbK = 9, climbD = 1, gustT = 9; const gustS = S(2.4, 0.6), climbS = S(6, 1)
+  let gripL = 0, gripR = 0; const GRL = new THREE.Vector3(), GRR = new THREE.Vector3()
   let glee = 0.02, seen = 99, away = 99, tiltIn = 3, hop = 9, tiltFor = 0, stillT = 0, backIn = 0, peekT = 0, joy0 = 0, blinkIn = 1 + rnd() * 3, blinkT = -1, glanceIn = 1, gx = 0, gy = 0, hy = 0, hp = 0, tiltR = 0, flickIn = 2, sitting = false, sleeping = false, shakeT = -1, wasSwim = false, lastYaw = NaN, lastV = 0, shut = 0, low = false, breath = 0, lastDrip = 0, sniff = 0
   const lastP = new THREE.Vector3(NaN), A = new Float32Array(CH.length), g = (c: keyof typeof chan) => A[chan[c]]
   const emit = (e: RigEvent, bone?: number, name?: string) => { if (!api.onEvent) return; if (bone === undefined) W1.setFromMatrixPosition(root.matrixWorld); else { bones[bone].updateWorldMatrix(true, false); W1.setFromMatrixPosition(bones[bone].matrixWorld) } api.onEvent(e, W1, name) }
 
   const api: CritterRigX = {
-    root, height: 1.05, wet: 0, onEvent: null, actAt: null, studio: false, hero, awake: false, vy: 0, gusts: 3,
+    root, height: 1.05, wet: 0, onEvent: null, actAt: null, hold: null, studio: false, hero, awake: false, vy: 0, gusts: 3,
     climb(d) { climbK = 0; climbD = d; void api.act('climb') }, gust() { gustT = 0; sp.earA.kick(-6); sp.earB.kick(-6); sp.squash.kick(1.6) },
     get acting() { return act !== null },
     sit(on) { sitting = on }, sleep(on) { sleeping = on }, land(v) { sp.squash.kick(-Math.min(6, v * 0.42)); sp.crouch.kick(Math.min(1.7, v * 0.13)); sp.earA.kick(v * 0.9); sp.earB.kick(v * 0.9); sp.hp.kick(v * 0.22); tailP.forEach(s => s.kick(-v * 0.35)) }, crouch(on) { low = on },
@@ -234,7 +236,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         const lift = Math.max(0, Math.sin(q - Math.PI)), zz = Math.cos(q) // on the ground while sin(q) > 0, sweeping back
         FT.y += w1 * lift * lerp(0.12, 0.2, amp) + fly * 0.075 + up2; FT.z += w1 * zz * (lerp(0.08, 0.27, amp) + ru * 0.02) - ru * 0.05; let toe = w1 * (-Math.max(0, -Math.sin(q + 0.7)) * 0.75 * amp + Math.max(0, Math.cos(q)) * 0.25 * amp); FT.x += side * w1 * 0.014
         if (air > 0.01) { FT.y += air * (0.05 + (Lft ? 0.05 : 0) + cl(api.vy * 0.008, -0.04, 0.05)); FT.z += air * (Lft ? 0.07 : -0.07) - air * cl(api.vy * 0.01, -0.06, 0.08); toe += air * 0.45 }
-        if (sitK > 0.01) { FT.lerp(T1.set(side * 0.13, 0.075, 0.2), sitK); toe = lerp(toe, -1.05, sitK) }
+        if (sitK > 0.01) { FT.lerp(T1.set(side * 0.13, 0.075, 0.2), sitK); toe = lerp(toe, -1.05, sitK); const kk = api.hold?.kick; if (kk !== undefined) { const f = cl(kk * 0.5 + 0.5, 0, 1); FT.lerp(T1.set(side * 0.12, lerp(-0.13, 0.13, f), lerp(-0.02, 0.36, f)), sitK); toe = lerp(toe, lerp(0.5, -0.5, f), sitK) } }
         if (sl > 0.01) { FT.lerp(T1.set(side * 0.15, 0.06, 0.03), sl) }
         const dang = Math.max(sw, gl, cb)
         if (dang > 0.01) { // legs trail from the hips
@@ -243,7 +245,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         }
         // stand on the actual slope
         const gs = Lft ? sp.gL : sp.gR; let off = 0
-        if (env.ground && !api.studio && s.grounded && !swim && speed < 6) { T1.copy(FT).multiplyScalar(L.size).applyAxisAngle(T2.set(0, 1, 0), yaw); off = cl((env.ground(wx + T1.x, wz + T1.z, wy + 0.2) - wy) / L.size, -0.16, 0.16) }
+        if (env.ground && !(api.hold && !api.hold.speed) && !api.studio && s.grounded && !swim && speed < 6) { T1.copy(FT).multiplyScalar(L.size).applyAxisAngle(T2.set(0, 1, 0), yaw); off = cl((env.ground(wx + T1.x, wz + T1.z, wy + 0.2) - wy) / L.size, -0.16, 0.16) }
         FT.y += gs.to(off, dt); 
         T1.copy((Lft ? limbs.lL : limbs.lR).a).applyQuaternion(hips.quaternion).add(hips.position); W1.copy(T1)
         solve(Lft ? limbs.lL : limbs.lR, W1, FT, bones[Lft ? B.legL : B.legR], bones[Lft ? B.shinL : B.shinR], foot, 1.35)
@@ -269,6 +271,8 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         if (sw > 0.01) { const a = t * lerp(4.5, 9, cl(kick / 4, 0, 1)) + (Lft ? 0 : Math.PI); h.lerp(T1.set(side * 0.13, 0.27 + Math.sin(a) * 0.08, 0.36 + lg + Math.cos(a) * 0.1).applyMatrix4(M2), sw) }
         if (gl > 0.01) h.lerp(T1.set(side * 0.055, 0.8, 0.27).applyMatrix4(M2), gl)
         if (sh > 0.01) h.x += side * 0.04 * sh
+        const grip = api.hold?.hands?.[Lft ? 0 : 1], gk = Lft ? (gripL += ((grip ? 1 : 0) - gripL) * (1 - Math.exp(-dt * 9))) : (gripR += ((grip ? 1 : 0) - gripR) * (1 - Math.exp(-dt * 9)))
+        if (grip) { root.updateWorldMatrix(true, false); (Lft ? GRL : GRR).copy(root.worldToLocal(T2.copy(grip)).divideScalar(L.size).applyMatrix4(M2)) } if (gk > 0.01) h.lerp(Lft ? GRL : GRR, gk)
         const w = g('w'); if (act && w > 0.001) {
           const o = Lft ? HAND.L : HAND.R; T1.set(A[o], A[o + 1], A[o + 2]); if (act.body) T1.applyMatrix4(M2); else T1.y -= cr
           if (api.actAt && act.reach && (act.reach === 'LR' || !Lft)) { const near = Math.exp(-(((actT - act.hit) / 0.085) ** 2)); T2.copy(api.actAt); root.worldToLocal(T2); T2.divideScalar(L.size).applyMatrix4(M2); if (act.reach === 'LR') T2.x += side * 0.05; const lb = Lft ? limbs.aL : limbs.aR; W1.subVectors(T2, lb.a); const mx = (lb.l1 + lb.l2) * 1.3; if (W1.length() > mx) W1.setLength(mx); if (W1.z > 0.02) T1.lerp(T2.copy(lb.a).add(W1), near * 0.85) }

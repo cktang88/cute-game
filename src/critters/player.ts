@@ -1,6 +1,6 @@
 import { devMove } from '../core/dev.ts'
 import * as THREE from 'three'
-import type { Collider, CritterLook, Ctx, PlayerApi, Sfx, System } from '../core/types.ts'
+import type { Carry, Collider, CritterLook, Ctx, PlayerApi, Sfx, System } from '../core/types.ts'
 import { heightAt, normalAt, pathDist } from '../world/layout.ts'
 import { ripple } from '../world/water.ts'
 import { ACTS } from './acts.ts'
@@ -21,6 +21,7 @@ export function createPlayer(ctx: Ctx): Player {
   const p = new THREE.Vector3(-8, 6, 76), prev = p.clone(), out = p.clone(); position.copy(p); ctx.spaces.world.scene.add(rig.root); fx.space()
   let state: PlayerApi['state'] = 'idle', acc = 0, grounded = true, swim = false, glide = false, tap = false, coyote = 0, buffer = 9, wind = -1, cut = false, yaw = Math.PI, busy = 0, hit = 0, sat = false, still = 0, nx = 1e9, nz = 1e9, nn = -1, slide = 0, seatY = 0, fallV = 0, rustle = 0, wade = 0, last: unknown = null, airT = 0, from = 0
   let climbT = -1, climbFor = 0, small = false, gust = 0, gusts = 3, wantGust = false, shove = 0; const c0 = new THREE.Vector3(), c1 = new THREE.Vector3()
+  let carried: Carry | null = null
   const near: Collider[] = [], lunge = new THREE.Vector3(); let lungeT = 0, face: number | null = null
   const floor = (x: number, z: number, y: number) => footing(ctx.space, near, x, z, y)
   env.ground = (x, z, y) => floor(x, z, y ?? Infinity)
@@ -128,8 +129,13 @@ export function createPlayer(ctx: Ctx): Player {
   const api: Player = {
     position, velocity, object: rig.root, rig, fx, near, look: { ...DEFAULT_LOOK },
     get yaw() { return yaw }, set yaw(v) { yaw = v; rig.root.rotation.y = v },
-    get state() { return state }, get gusts() { return MOVE.endless ? 3 : gusts },
+    get state() { return state }, get carried() { return carried },
+    carry(c, leave) {
+      if (c === carried) return; const was = carried; carried = c; sat = false; seatY = 0; busy = 0; still = 0; face = null; lungeT = 0; glide = tap = swim = false; climbT = -1; wind = -1; gust = 0; buffer = 9; rig.sleep(false); rig.sit(!!c?.sit); rig.hold = null; rig.root.rotation.x = 0; velocity.set(0, 0, 0)
+      if (!c) { p.copy(position); prev.copy(p); out.copy(p); acc = 0; grounded = !leave; airT = 0; cut = true; from = p.y; nx = 1e9; refresh(); if (leave) velocity.copy(leave) } was?.off?.()
+    }, get gusts() { return MOVE.endless ? 3 : gusts },
     teleport(x, z, y = 0) {
+      if (carried) this.carry(null)
       p.set(x, ctx.space.groundAt(x, z), z); prev.copy(p); out.copy(p); position.copy(p); velocity.set(0, 0, 0); yaw = y; rig.root.rotation.y = y; acc = 0; grounded = true; glide = false; sat = false; seatY = 0; rig.sit(false); rig.sleep(false); busy = 0; face = null; still = 0; swim = false; climbT = -1; from = p.y; gust = 0; wind = -1; buffer = 9
       if (rig.root.parent !== ctx.space.scene) ctx.space.scene.add(rig.root); fx.space(); refresh(); ctx.space.clamp(p); position.copy(p); prev.copy(p); out.copy(p); ctx.cam.yaw = y + Math.PI; cam.snap()
     },
@@ -146,6 +152,12 @@ export function createPlayer(ctx: Ctx): Player {
     tick(dt) {
       const I = ctx.input as Input; I.poll(dt); if (!I.locked && !ctx.ui.openPanel && I.pressed('jump')) buffer = 0; if (!I.locked && !ctx.ui.openPanel && glide && I.pressed('run')) wantGust = true
       if (position.distanceToSquared(out) > 1e-8) { p.copy(position); prev.copy(position) } // somebody moved us directly
+      if (carried) {
+        const c = carried; yaw = wrap(c.at(dt, p)); if (carried !== c) return // it let go just now
+        prev.copy(p); position.copy(p); out.copy(p); velocity.set(0, 0, 0); acc = 0; nx = 1e9; if (c.air) near.length = 0; else refresh()
+        rig.root.rotation.order = 'YXZ'; rig.root.rotation.y = yaw; rig.root.rotation.x = -(c.tilt ?? 0); state = c.sit ? 'sit' : (c.speed ?? 0) > 0.4 ? 'walk' : 'idle'; rig.sit(!!c.sit); rig.hold = c; rig.vy = 0; windButton(false); look0 = ctx.cam.yaw
+        rig.update(dt, { speed: c.speed ?? 0, grounded: true, swimming: false, gliding: false }); return
+      }
       if (devMove.fly) { // developer mode: level, through anything; Space goes up, F comes down
         const m = I.locked || ctx.ui.openPanel ? { x: 0, y: 0 } : I.move, c = Math.cos(ctx.cam.yaw), s = Math.sin(ctx.cam.yaw), v = dt * (I.down('run') ? 60 : 20) * Math.max(1, devMove.speed / 2), x = m.x * c - m.y * s, z = -m.x * s - m.y * c, up = I.locked ? 0 : +I.down('jump') - +I.down('secondary')
         p.x += x * v; p.z += z * v; p.y = Math.max(p.y + up * v, Math.max(ctx.space.groundAt(p.x, p.z, p.y + 0.4), -50) + 0.02); prev.copy(p); position.copy(p); out.copy(p); velocity.set(0, 0, 0); if (Math.hypot(x, z) > 0.1) yaw = Math.atan2(x, z); rig.root.rotation.y = yaw; state = 'glide'; acc = 0; grounded = false; refresh()
