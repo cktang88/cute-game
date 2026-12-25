@@ -1,0 +1,28 @@
+/** Recorded single sounds, all on one strip: footfalls, drops, coins, a spade, birds that sing near by. Fetched after the first click; until then, and if it cannot be had, the recipes in sfx.ts play. */
+import { rnd, type Engine } from './engine.ts'
+import type { Sound } from './sfx.ts'
+import STRIP from './strip.json'
+import { fileUrl } from './stream.ts'
+export type Shot = keyof typeof STRIP.at
+/** What is made of recordings: which, how loud, and what the recipe still adds. Loudness was set against the recipes by measurement (tools/audio.mjs strip). */
+export const FROM: Partial<Record<Sound, { shot: Shot; g: number; synth?: number; /** softened above so many Hz: what is heard a thousand times must not hiss */ lp?: number }>> = {
+  'step-grass': { shot: 'step-grass', g: 0.42, lp: 2600 }, 'step-dirt': { shot: 'step-dirt', g: 0.4, lp: 4200 }, 'step-stone': { shot: 'step-stone', g: 0.33 }, 'step-wood': { shot: 'step-wood', g: 0.45 },
+  splash: { shot: 'splash', g: 0.85 }, dig: { shot: 'dig', g: 1, lp: 6500 }, plant: { shot: 'dig', g: 0.5, synth: 0.5, lp: 5000 }, coin: { shot: 'coin', g: 0.4, synth: 0.7, lp: 9000 }, rustle: { shot: 'leaves', g: 0.5, lp: 6000 }, pluck: { shot: 'leaves', g: 0.25, synth: 0.85, lp: 6000 },
+}
+export class Strip {
+  private buf: AudioBuffer | null = null; private off = 0; private last = new Map<Shot, number>()
+  constructor(private e: Engine) {}
+  get ready() { return !!this.buf }
+  async load() {
+    try {
+      const r = await fetch(fileUrl('fx/strip.mp3')); if (!r.ok) return; const b = await this.e.ac.decodeAudioData(await r.arrayBuffer()), d = b.getChannelData(0); let k = 0, m = 0
+      for (let i = 0; i < b.sampleRate * 0.35; i++) if (Math.abs(d[i]) > m) { m = Math.abs(d[i]); k = i } // the tick: decoders disagree about where a file begins
+      if (m > 0.2) { this.off = k / b.sampleRate; this.buf = b }
+    } catch { /* the recipes, then */ }
+  }
+  /** Never the same one twice running; each a little higher or lower, a little louder or softer. */
+  play(s: Shot, t: number, out: AudioNode, g = 1, rate = 1, vary = 0.06, lp = 0) {
+    if (!this.buf) return 0; const l = STRIP.at[s] as number[][]; let i = Math.floor(Math.random() * l.length); if (i === this.last.get(s)) i = (i + 1) % l.length; this.last.set(s, i)
+    const n = this.e.ac.createBufferSource(), a = this.e.ac.createGain(), [at, len] = l[i]; n.buffer = this.buf; n.playbackRate.value = Math.min(2, Math.max(0.5, rate * rnd(1 - vary, 1 + vary))); a.gain.value = g * rnd(0.82, 1.08); n.connect(a); if (lp) { const f = this.e.ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.4; a.connect(f).connect(out) } else a.connect(out); n.start(t, this.off + at, len); return len
+  }
+}

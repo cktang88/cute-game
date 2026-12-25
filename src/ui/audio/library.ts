@@ -46,6 +46,6 @@ export const SCENES: Record<Scene, { name: string; play: PieceId[]; more: PieceI
 /** Seconds in one bar of the Long Evening's waltz, for whoever moves the dancers. */
 export const WALTZ_BAR = 2.02
 /** All recorded by one person in the French countryside, and given away: birds that live together. */
-export const NATURE = { by: 'Joseph Sardin', page: 'https://bigsoundbank.com', licence: 'CC0', what: 'Birds, wind, water, crickets, frogs, fire and the mill wheel' }
+export const NATURE = { by: 'Joseph Sardin', page: 'https://bigsoundbank.com', licence: 'CC0', what: 'Birds, wind, water, frogs, fire, the mill wheel, footsteps, coins and a spade' }
 export const BEDS = ['dawn', 'birds', 'wood', 'wind', 'gusts', 'crickets', 'frogs', 'brook', 'river', 'falls', 'spray', 'fire', 'wheel'] as const
 export type Bed = typeof BEDS[number]

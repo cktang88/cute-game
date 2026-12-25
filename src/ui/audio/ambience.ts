@@ -2,6 +2,7 @@
 import { Engine, pick, rnd } from './engine.ts'
 import { BEDS, type Bed } from './library.ts'
 import { Loop, type Decks } from './stream.ts'
+import type { Shot, Strip } from './strip.ts'
 export interface Place { hour: number; indoors: boolean; gust: number; forest: number; height: number; /** metres and -1..1 pan */ river: number; riverPan: number; lake: number; lakePan: number; falls: number; fallsPan: number; cave: number; fire: number; meadow: number }
 const near = (d: number, r: number) => { const k = Math.max(0, 1 - d / r); return k * k }
 const bell = (h: number, c: number, w: number) => { const d = Math.min(Math.abs(h - c), 24 - Math.abs(h - c)); return Math.max(0, 1 - (d / w) ** 2) }
@@ -23,7 +24,7 @@ export const LENGTH: Record<Bed, number> = { dawn: 72, birds: 78, wood: 72, wind
 export class Ambience {
   /** Recordings. Without players (in tools) everything is made in code, as it also is until a file arrives. */ readonly beds: Partial<Record<Bed, Loop>> = {}; private wall: BiquadFilterNode; /** developer mode: only this one, loud and clear */ solo: Bed | null = null
   private L: Record<'wind' | 'low' | 'grass' | 'leaves' | 'river' | 'brook' | 'lap' | 'falls' | 'roar' | 'fire' | 'hush' | 'air', { g: AudioParam; f: AudioParam }>; private pan: Record<string, StereoPannerNode> = {}; private next: Record<string, number> = {}; private chirps: { at: number; f: number; pan: number; r: number; g: number }[]
-  constructor(private e: Engine, decks?: Decks) {
+  constructor(private e: Engine, decks?: Decks, private strip?: Strip) {
     this.wall = e.ac.createBiquadFilter(); this.wall.type = 'lowpass'; this.wall.frequency.value = 18000; this.wall.connect(e.ambience); if (decks) for (const b of BEDS) this.beds[b] = new Loop(e, decks, `beds/${b}.mp3`, LENGTH[b], b === 'fire' ? e.ambience : this.wall)
     const P = (n: string) => { const p = e.ac.createStereoPanner(); p.connect(e.ambience); this.pan[n] = p; return p }, c = e.ambience, l = e.loop.bind(e), rv = P('river'), lk = P('lake'), fl = P('falls')
     this.L = { wind: l('pink', 'bandpass', 420, 0.55, c), low: l('brown', 'lowpass', 180, 0.3, c), grass: l('white', 'bandpass', 4200, 0.5, c, 0.7), leaves: l('pink', 'bandpass', 2300, 0.6, c, 0.9), river: l('pink', 'bandpass', 620, 0.4, rv), brook: l('white', 'bandpass', 1700, 0.8, rv, 0.6), lap: l('brown', 'bandpass', 380, 0.5, lk), falls: l('pink', 'lowpass', 900, 0.3, fl), roar: l('brown', 'lowpass', 220, 0.4, fl), fire: l('brown', 'lowpass', 260, 0.4, c), hush: l('pink', 'lowpass', 240, 0.3, c), air: l('white', 'highpass', 6500, 0.3, c, 0.8) }
@@ -47,11 +48,13 @@ export class Ambience {
     // water has a voice: small bubbles
     if (rv > 0.02 && !i && hRiver < 0.5) for (let k = 0; k < 2; k++) if (Math.random() < 0.5) { const f = rnd(380, 1150); e.tone(t + rnd(0, 0.25), { f, f1: f * rnd(1.15, 1.6), glide: 0.05, a: 0.006, d: 0.07, g: rv * rnd(0.004, 0.02), out: this.pan.river }) }
     if (p.fire > 0 && hFire < 0.5) { const n = Math.random() < 0.3 ? 4 : 1; for (let k = 0; k < n; k++) if (Math.random() < 0.6) e.hiss(t + rnd(0, 0.25), { f: rnd(900, 3400), q: rnd(1, 5), a: 0.001, d: rnd(0.008, 0.035), g: p.fire * rnd(0.02, 0.13), out: this.e.place(-0.2, 1, 0.25, e.ambience, e.room) }) }
-    if (p.cave > 0 && this.due('drip', t, 1.8)) { const f = rnd(900, 1900); e.tone(t, { f, f1: f * 1.5, glide: 0.04, d: 0.08, g: 0.05 * p.cave, out: e.place(rnd(-0.8, 0.8), 1, 1.4, e.ambience) }) }
+    if (p.cave > 0 && this.due('drip', t, 1.8)) { const f = rnd(900, 1900), o = e.place(rnd(-0.8, 0.8), 1, 1.4, e.ambience); if (this.strip?.ready) this.strip.play('drip', t, o, 0.5 * p.cave, 1, 0.15); else e.tone(t, { f, f1: f * 1.5, glide: 0.04, d: 0.08, g: 0.05 * p.cave, out: o }) }
     // birds: a proper chorus at dawn, an exchange or two by day, blackbirds at dusk
     const wood = 0.35 + p.forest * 0.65, call = (k: string, mean: number, g: number) => { if (mean < 200 && this.due(k, t, mean)) { const d = rnd(0.35, 1); BIRDS[k](e, t + 0.02, out(rnd(-0.8, 0.8), g * d), rnd(0.95, 1.06)) } }
-    if (sung < 0.5 && q > 0.3 && day + dawn > 0.3) { call('blackbird', 9 / (dawn * 2.6 + dusk * 1.6 + 0.12), 1); call('robin', 10 / (dawn * 2.2 + dusk * 0.8 + 0.3), 1); call('wren', 16 / (dawn * 2 + 0.3 * wood), 0.9); call('tit', 14 / (dawn * 1.4 + 0.45 * day), 0.9); call('chiffchaff', 16 / (dawn + 0.5 * day * wood), 0.9); call('pigeon', 24 / (dawn + 0.5 * day * wood), 0.75); if (p.hour > 5 && p.hour < 13) call('cuckoo', 85, 0.4) }
-    if (night > 0.35 && !p.cave) { call('owl', 34 / (night * wood + 0.2), 0.8); if (hFrogs < 0.5 && lk + rv > 0.03) call('frog', 7, 0.7 * Math.min(1, (lk + rv) * 4)) }
+    const real = !!this.strip?.ready, near1 = (k: Shot, mean: number, g: number) => { if (mean < 300 && this.due('real ' + k, t, mean)) { const d = rnd(0.3, 1); this.strip!.play(k, t + 0.02, out(rnd(-0.8, 0.8), 1), g * d * d, 1, 0.03) } }
+    if (real && !this.solo && q > 0.3) { near1('blackbird', 14 / (dawn * 1.4 + dusk * 1.6 + sun * 0.2 + 0.01), 0.3 * q); near1('robin', 16 / (dawn + dusk * 0.6 + sun * 0.3 + 0.01), 0.17 * q); near1('blackcap', 26 / (dawn * 0.5 + sun * wood * 0.6 + 0.01), 0.2 * q) }
+    if (!real && sung < 0.5 && q > 0.3 && day + dawn > 0.3) { call('blackbird', 9 / (dawn * 2.6 + dusk * 1.6 + 0.12), 1); call('robin', 10 / (dawn * 2.2 + dusk * 0.8 + 0.3), 1); call('wren', 16 / (dawn * 2 + 0.3 * wood), 0.9); call('tit', 14 / (dawn * 1.4 + 0.45 * day), 0.9); call('chiffchaff', 16 / (dawn + 0.5 * day * wood), 0.9); call('pigeon', 24 / (dawn + 0.5 * day * wood), 0.75); if (p.hour > 5 && p.hour < 13) call('cuckoo', 85, 0.4) }
+    if (night > 0.35 && !p.cave) { if (real) near1('owl', 38 / (night * wood + 0.2), 0.32); else call('owl', 34 / (night * wood + 0.2), 0.8); if (real && lk + rv > 0.03) near1('toad', 5, 0.14); else if (hFrogs < 0.5 && lk + rv > 0.03) call('frog', 7, 0.7 * Math.min(1, (lk + rv) * 4)) }
     if (cr > 0.1 && hCr < 0.5) for (const c of this.chirps) { if (c.at < t) c.at = t + Math.random() * 0.1; while (c.at < t + 0.3) { const pn = out(c.pan, 1); for (let k = 0; k < 3; k++) e.tone(c.at + k * 0.034, { f: c.f, a: 0.006, d: 0.024, g: c.g * cr, out: pn }); c.at += c.r * rnd(0.97, 1.05) + (Math.random() < 0.04 ? rnd(1.5, 5) : 0) } }
   }
 }

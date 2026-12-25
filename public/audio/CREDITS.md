@@ -52,3 +52,18 @@ Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), release
 | beds/spray.mp3 | [no. 3222](https://bigsoundbank.com/UPLOAD/ogg/3222.ogg) |
 | beds/fire.mp3 | [no. 2856](https://bigsoundbank.com/UPLOAD/ogg/2856.ogg) |
 | beds/wheel.mp3 | [no. 2768](https://bigsoundbank.com/UPLOAD/ogg/2768.ogg) |
+| fx/strip.mp3, step-grass | [no. 1253](https://bigsoundbank.com/UPLOAD/ogg/1253.ogg), [no. 0854](https://bigsoundbank.com/UPLOAD/ogg/0854.ogg), [no. 0855](https://bigsoundbank.com/UPLOAD/ogg/0855.ogg) |
+| fx/strip.mp3, step-dirt | [no. 0510](https://bigsoundbank.com/UPLOAD/ogg/0510.ogg), [no. 3216](https://bigsoundbank.com/UPLOAD/ogg/3216.ogg), [no. 0085](https://bigsoundbank.com/UPLOAD/ogg/0085.ogg) |
+| fx/strip.mp3, step-stone | [no. 0606](https://bigsoundbank.com/UPLOAD/ogg/0606.ogg) |
+| fx/strip.mp3, step-wood | [no. 1515](https://bigsoundbank.com/UPLOAD/ogg/1515.ogg), [no. 1517](https://bigsoundbank.com/UPLOAD/ogg/1517.ogg), [no. 0165](https://bigsoundbank.com/UPLOAD/ogg/0165.ogg) |
+| fx/strip.mp3, leaves | [no. 0137](https://bigsoundbank.com/UPLOAD/ogg/0137.ogg), [no. 2889](https://bigsoundbank.com/UPLOAD/ogg/2889.ogg) |
+| fx/strip.mp3, twig | [no. 1299](https://bigsoundbank.com/UPLOAD/ogg/1299.ogg), [no. 1300](https://bigsoundbank.com/UPLOAD/ogg/1300.ogg), [no. 1301](https://bigsoundbank.com/UPLOAD/ogg/1301.ogg) |
+| fx/strip.mp3, splash | [no. 1529](https://bigsoundbank.com/UPLOAD/ogg/1529.ogg), [no. 1530](https://bigsoundbank.com/UPLOAD/ogg/1530.ogg), [no. 1531](https://bigsoundbank.com/UPLOAD/ogg/1531.ogg), [no. 1532](https://bigsoundbank.com/UPLOAD/ogg/1532.ogg), [no. 1533](https://bigsoundbank.com/UPLOAD/ogg/1533.ogg), [no. 1534](https://bigsoundbank.com/UPLOAD/ogg/1534.ogg) |
+| fx/strip.mp3, dig | [no. 1305](https://bigsoundbank.com/UPLOAD/ogg/1305.ogg) |
+| fx/strip.mp3, coin | [no. 0193](https://bigsoundbank.com/UPLOAD/ogg/0193.ogg), [no. 0194](https://bigsoundbank.com/UPLOAD/ogg/0194.ogg) |
+| fx/strip.mp3, drip | [no. 1384](https://bigsoundbank.com/UPLOAD/ogg/1384.ogg), [no. 1385](https://bigsoundbank.com/UPLOAD/ogg/1385.ogg), [no. 1386](https://bigsoundbank.com/UPLOAD/ogg/1386.ogg), [no. 1387](https://bigsoundbank.com/UPLOAD/ogg/1387.ogg) |
+| fx/strip.mp3, blackbird | [no. 3474](https://bigsoundbank.com/UPLOAD/ogg/3474.ogg), [no. 3478](https://bigsoundbank.com/UPLOAD/ogg/3478.ogg), [no. 3483](https://bigsoundbank.com/UPLOAD/ogg/3483.ogg), [no. 3486](https://bigsoundbank.com/UPLOAD/ogg/3486.ogg), [no. 3493](https://bigsoundbank.com/UPLOAD/ogg/3493.ogg), [no. 3499](https://bigsoundbank.com/UPLOAD/ogg/3499.ogg) |
+| fx/strip.mp3, robin | [no. 1667](https://bigsoundbank.com/UPLOAD/ogg/1667.ogg), [no. 1669](https://bigsoundbank.com/UPLOAD/ogg/1669.ogg), [no. 1671](https://bigsoundbank.com/UPLOAD/ogg/1671.ogg), [no. 1673](https://bigsoundbank.com/UPLOAD/ogg/1673.ogg) |
+| fx/strip.mp3, blackcap | [no. 3467](https://bigsoundbank.com/UPLOAD/ogg/3467.ogg), [no. 3469](https://bigsoundbank.com/UPLOAD/ogg/3469.ogg), [no. 3470](https://bigsoundbank.com/UPLOAD/ogg/3470.ogg) |
+| fx/strip.mp3, owl | [no. 1763](https://bigsoundbank.com/UPLOAD/ogg/1763.ogg), [no. 1764](https://bigsoundbank.com/UPLOAD/ogg/1764.ogg), [no. 3459](https://bigsoundbank.com/UPLOAD/ogg/3459.ogg), [no. 3460](https://bigsoundbank.com/UPLOAD/ogg/3460.ogg) |
+| fx/strip.mp3, toad | [no. 1053](https://bigsoundbank.com/UPLOAD/ogg/1053.ogg), [no. 1054](https://bigsoundbank.com/UPLOAD/ogg/1054.ogg) |

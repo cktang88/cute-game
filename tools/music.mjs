@@ -6,13 +6,14 @@ import { createRequire } from 'node:module'
 import { promisify } from 'node:util'
 import { PIECES, SCENES, NATURE, BEDS } from '../src/ui/audio/library.ts'
 const run = promisify(execFile), root = new URL('../public/audio/', import.meta.url).pathname, CHECKED = '25 December 2026', URLS = { 'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', CC0: 'https://creativecommons.org/publicdomain/zero/1.0/' }
-const cuts = n => JSON.parse(readFileSync(new URL(`./audio/${n}.json`, import.meta.url), 'utf8'))
+const strip = JSON.parse(readFileSync(new URL('../src/ui/audio/strip.json', import.meta.url), 'utf8')), cuts = n => JSON.parse(readFileSync(new URL(`./audio/${n}.json`, import.meta.url), 'utf8'))
 const credits = () => {
   const beds = cuts('beds'), id = b => String(beds[b].src).match(/(\d+)\.\w+$/)[1]
   return `# Recordings in Mosswick\n\nEvery recording in \`public/audio\`, its author, and the licence given on the author's own page, checked ${CHECKED}.\nWritten by \`node tools/music.mjs credits\` from \`src/ui/audio/library.ts\`; do not edit by hand.\n\n## Music\n\n| File | Title | Author | Licence | What was changed |\n|---|---|---|---|---|\n`
     + Object.entries(PIECES).map(([k, p]) => `| music/${k}.mp3 | [${p.title}](${p.page}) | ${p.by} | [${p.licence}](${URLS[p.licence]}) | ${p.changes} |`).join('\n')
     + `\n\nAll in a Garden Green is a dance tune from John Playford's collection of 1651 and in the public domain; the recordings are the performer's.\n\n## Birds, wind, water and other sounds\n\nRecorded by ${NATURE.by}, [BigSoundBank.com](${NATURE.page}), released under [CC0](${URLS.CC0}) ([licence page](https://bigsoundbank.com/licenses.html)). No credit is required; it is given gladly. Shortened and set to one level.\n\n| File | Recording |\n|---|---|\n`
-    + BEDS.map(b => `| beds/${b}.mp3 | [no. ${id(b)}](https://bigsoundbank.com/UPLOAD/ogg/${id(b)}.ogg) |`).join('\n') + '\n'
+    + BEDS.map(b => `| beds/${b}.mp3 | [no. ${id(b)}](https://bigsoundbank.com/UPLOAD/ogg/${id(b)}.ogg) |`).join('\n')
+    + Object.entries(strip.from).map(([k, l]) => `\n| fx/strip.mp3, ${k} | ${l.map(i => `[no. ${i}](https://bigsoundbank.com/UPLOAD/ogg/${i}.ogg)`).join(', ')} |`).join('') + '\n'
 }
 if (process.argv[2] === 'credits') { writeFileSync(root + 'CREDITS.md', credits()); process.exit() }
 let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m) }
@@ -29,6 +30,10 @@ const server = await createServer({ logLevel: 'error', server: { port: 0, host: 
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] })
 const page = async () => { const p = await browser.newPage(); p.on('pageerror', e => ok(false, 'page error ' + e.message)); await p.route('**/blank', r => r.fulfill({ contentType: 'text/html', body: '<body></body>' })); await p.goto(url + 'blank'); return p }
 const jobs = [
+  async () => { // the strip: every sound is where the list says, starts at once and stands clear of its neighbours
+    const p = await page(), r = await p.evaluate(async () => { const [{ Engine }, { Strip }, { default: T }] = await Promise.all([import('/src/ui/audio/engine.ts'), import('/src/ui/audio/strip.ts'), import('/src/ui/audio/strip.json')]), ac = new AudioContext({ sampleRate: 44100 }), s = new Strip(new Engine(ac)); await s.load(); if (!s.ready) return ['not loaded']; const d = s.buf.getChannelData(0), pk = (a, b) => { let m = 0; for (let i = Math.floor(a * 44100); i < b * 44100; i++) m = Math.max(m, Math.abs(d[i])); return m }, out = []
+      for (const k in T.at) for (const [at, len] of T.at[k]) { const a = s.off + at, m = pk(a, a + len); if (m < 0.08 || m > 1 || pk(a - 0.05, a - 0.005) > 0.02 || pk(a + len + 0.005, a + len + 0.05) > 0.02) out.push(`${k} ${at} ${m.toFixed(2)}`) } return out }); ok(!r.length, 'the strip of single sounds is in order ' + r)
+  },
   ...[0, 1, 2, 3].map(part => async () => { // scenes, a quarter of them on each page
     const mine = Object.keys(SCENES).filter((_, i) => i % 4 === part), p = await page(), r = await p.evaluate(async ([SC, part]) => {
       const [{ Engine }, { Score }, { Decks }] = await Promise.all(['engine', 'score', 'stream'].map(n => import(`/src/ui/audio/${n}.ts`))), ac = new AudioContext(), e = new Engine(ac), d = new Decks(e, 4), s = new Score(e, d); s.first = false; const out = [], an = ac.createAnalyser(); an.fftSize = 8192; e.master.connect(an); await ac.resume()

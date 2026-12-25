@@ -1,5 +1,7 @@
 /** Developer mode, group Music: hear any scene, any runner-up, any recording at once, and say which are right. Ears decide; measurements only made the shortlist. */
 import { dev } from '../../core/dev.ts'
+import STRIP from './strip.json'
+import type { Shot } from './strip.ts'
 import { store } from '../../core/store.ts'
 import type { AudioExtra } from './index.ts'
 import { BEDS, PIECES, SCENES, type Bed, type PieceId } from './library.ts'
@@ -14,6 +16,7 @@ export function musicDev(a: AudioExtra) {
   ...Object.values(SCENES).map(s => ({ group: 'Music' as const, label: s.name, find: 'music scene tune', state: () => `In the game: ${s.play.map(id => name(id) + said(id)).join(', ')}. Runner-up: ${s.more.map(id => name(id) + said(id)).join(', ')}`,
     actions: Object.fromEntries([...s.play, ...s.more].map(id => [name(id), () => a.hear(id)])) })),
   { group: 'Music', label: 'Something mended', find: 'sting ceremony', state: () => 'The closing bars of the theme', actions: { Play: () => a.hear('mend') } },
+  { group: 'Music', label: 'Single sounds, recorded', find: 'effects steps owl blackbird coin splash', state: () => 'Each press is another take. The rest are under Checks, Sounds', actions: Object.fromEntries((Object.keys(STRIP.at) as Shot[]).map(s => [s[0].toUpperCase() + s.slice(1).replace('-', ', '), () => a.shot(s)])) },
   { group: 'Music', label: 'The valley, one recording at a time', find: 'ambience birds wind water', state: () => bed ? `Only: ${NAMES[bed].toLowerCase()}` : `Heard now: ${a.beds().map(([b, l]) => `${NAMES[b as Bed].toLowerCase()} ${Math.round(l * 100)}`).join(', ') || 'nothing recorded yet'}`,
     actions: { ...Object.fromEntries(BEDS.map(b => [NAMES[b], () => a.solo(bed = b)])), 'All of it': () => a.solo(bed = null) } })
 }
