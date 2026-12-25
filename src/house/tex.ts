@@ -18,10 +18,10 @@ export const mixN = (n: number, parts: [number, number, number][], seed: number)
 }
 export function canvas(w: number, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })!] as const }
 /** Layers of the detail array. Colour comes from vertices; layers add grain, height, gloss and a second-colour mask. */
-export const LAYER = { plain: 0, wood: 1, linen: 2, velvet: 3, cane: 4, stone: 5, leather: 6, wool: 7, patina: 8, stripe: 9, gingham: 10, bloom: 11, vine: 12, pages: 13, wicker: 14, leaf: 15 } as const
+export const LAYER = { plain: 0, wood: 1, linen: 2, velvet: 3, cane: 4, stone: 5, leather: 6, wool: 7, patina: 8, stripe: 9, gingham: 10, bloom: 11, vine: 12, pages: 13, wicker: 14, leaf: 15, knit: 16 } as const
 export type LayerName = keyof typeof LAYER
 /** Repeats per metre. */
-export const LAYER_SCALE = [1.2, 1.5, 5, 2.2, 8, 1.1, 4, 4.5, 2.5, 2.6, 3.4, 2.1, 1.7, 12, 5, 1]
+export const LAYER_SCALE = [1.2, 1.5, 5, 2.2, 8, 1.1, 4, 4.5, 2.5, 2.6, 3.4, 2.1, 1.7, 12, 5, 1, 5]
 const N = 512
 function printMask(draw: (g: CanvasRenderingContext2D, n: number) => void) {
   const [, g] = canvas(N); g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.fillStyle = g.strokeStyle = '#fff'
@@ -35,7 +35,7 @@ export const leafShape = (g: CanvasRenderingContext2D, x: number, y: number, len
 let arr: THREE.DataArrayTexture | null = null
 export function detailArray() {
   if (arr) return arr
-  const D = new Uint8Array(N * N * 4 * 16), P = N * N, C = (v: number) => v < 0 ? 0 : v > 1 ? 255 : v * 255
+  const D = new Uint8Array(N * N * 4 * 17), P = N * N, C = (v: number) => v < 0 ? 0 : v > 1 ? 255 : v * 255
   const put = (l: number, f: (i: number, x: number, y: number) => [number, number, number, number]) => { let k = l * P * 4; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = f(y * N + x, x, y); D[k++] = C(v[0]); D[k++] = C(v[1]); D[k++] = C(v[2]); D[k++] = C(v[3]) } }
   const cloud = mixN(N, [[4, 4, 3], [9, 9, 2], [23, 23, 1]], 3), fine = mixN(N, [[128, 128, 1], [256, 256, 1]], 9), v4 = [0, 0, 0, 0] as [number, number, number, number]
   const S = (a: number, b: number, c: number, d: number) => { v4[0] = a; v4[1] = b; v4[2] = c; v4[3] = d; return v4 }
@@ -45,7 +45,7 @@ export function detailArray() {
   put(1, (i) => { const ring = 0.5 + 0.5 * Math.sin(fig[i] * 34), g = st[i] * 0.8 + ring * 0.2, p = pore[i] > 0.86 ? (pore[i] - 0.86) * 4.5 : 0; return S(0.35 + g * 0.31 - p * 0.13, 0.5 + g * 0.14 - p * 0.28, 0.42 + g * 0.18 + p * 0.2, Math.max(0, 0.62 - g) * 1.15 + p * 0.45) })
   const weave = (x: number, y: number, n: number) => { const a = x / N * n * 6.2832, b = y / N * n * 6.2832, o = Math.sin(a) * Math.sin(b) > 0; return o ? Math.abs(Math.cos(a * 0.5 + b * 0)) * 0.6 + 0.4 : Math.abs(Math.cos(b * 0.5)) * 0.6 + 0.3 }
   const slub = mixN(N, [[6, 150, 1], [150, 6, 1]], 55), W = new Float32Array(P); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) W[y * N + x] = weave(x, y, 64) * 0.55 + slub[y * N + x] * 0.45
-  put(2, i => S(0.32 + W[i] * 0.36, W[i], 0.5, 0))
+  put(2, i => S(0.36 + W[i] * 0.27, W[i], 0.5, 0))
   const nap = mixN(N, [[5, 4, 3], [11, 7, 2], [40, 40, 1]], 61)
   put(3, i => S(0.36 + nap[i] * 0.28, 0.5 + fine[i] * 0.08, 0.5, 0))
   put(4, (i, x, y) => { const c = 64, u = (x % c) / c - 0.5, v = (y % c) / c - 0.5, h = Math.hypot(u, v) < 0.24 ? 0 : 1, l = Math.min(Math.abs(u), Math.abs(v), Math.abs(Math.abs(u) - Math.abs(v)) * 0.7); return S(h ? 0.55 - Math.min(0.2, l) * 0.5 + fine[i] * 0.06 : 0.1, h, 0.5, h ? 0 : 1) })
@@ -64,7 +64,9 @@ export function detailArray() {
   put(13, (i, _x, y) => { const l = tileNoiseRow(y); return S(0.4 + l * 0.16 + fine[i] * 0.03, l, 0.55, 0) })
   put(14, (i, x, y) => { const c = 64, u = (x % c) / c, v = (y % c) / c, o = (Math.floor(x / c) + Math.floor(y / c)) % 2, h = Math.sin((o ? u : v) * 3.1416) * (0.7 + 0.3 * Math.abs(Math.sin((o ? v : u) * 9.42))); return S(0.18 + h * 0.4 + fine[i] * 0.06, h, 0.5, 0) })
   put(15, (i, x, y) => { const u = x / N, v = y / N - 0.5, m = Math.max(0, 1 - Math.abs(v) * 40), s = Math.max(0, 1 - Math.abs(((u * 9 - Math.abs(v) * 7) % 1 + 1) % 1 - 0.5) * 14) * 0.6; return S(0.42 + cloud[i] * 0.16, 0.5 - m * 0.3 - s * 0.2, 0.42, Math.max(m, s) * 0.8) })
-  arr = new THREE.DataArrayTexture(D, N, N, 16); arr.wrapS = arr.wrapT = THREE.RepeatWrapping; arr.magFilter = THREE.LinearFilter; arr.minFilter = THREE.LinearMipmapLinearFilter
+  // knit: columns of plump V stitches, with a cable every fourth rib
+  put(16, (i, x, y) => { const c = 64, u = (x % c) / c - 0.5, a = Math.abs(u) * 2, q = ((y / 42.667 + a * 0.75) % 1 + 1) % 1, yarn = Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2)) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(a - 0.47) * 2, 4))); return S(0.2 + yarn * 0.34 + fine[i] * 0.08, yarn, 0.6, 0) })
+  arr = new THREE.DataArrayTexture(D, N, N, 17); arr.wrapS = arr.wrapT = THREE.RepeatWrapping; arr.magFilter = THREE.LinearFilter; arr.minFilter = THREE.LinearMipmapLinearFilter
   arr.generateMipmaps = true; arr.anisotropy = 4; arr.needsUpdate = true
   return arr
 }

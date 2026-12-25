@@ -11,6 +11,7 @@ import { Build } from './geo.ts'
 import { giftFor, startFor } from './starts.ts'
 import { evict, why } from './place.ts'
 import { look, prune, sight } from './sight.ts'
+import { mirrors, taking } from './mirror.ts'
 import { snaps } from './art.ts'
 import { GU, buildGarden, warmGarden } from './garden.ts'
 import { chooseHouse, onMove } from './rooms.ts'
@@ -50,7 +51,7 @@ export const houseSystem: System = {
   setup(ctx: Ctx) {
     home.ctx = ctx; home.scene = ctx.spaces.house.scene; const s = home.scene; s.add(SHELL, LIVE, air); s.background = null; s.fog = null
     key = new THREE.DirectionalLight('#fff', 4); key.castShadow = ctx.quality !== 'low' || true; const ms = ctx.quality === 'high' ? 4096 : ctx.quality === 'medium' ? 2048 : 1024; key.shadow.mapSize.set(ms, ms); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.045; key.shadow.radius = 2.5; s.add(key, key.target, blob); hemi = new THREE.HemisphereLight('#fff', '#a58a70', 1); s.add(hemi); lamp = new THREE.PointLight('#ffc58a', 0, 6, 2); s.add(lamp)
-    s.onBeforeRender = (_r, _s, cam) => { HU.uHouse.value = 1; if (!home.ready) return; target(cam); look(cam, focusRoom, zoneNow()); hide(); if (lastCam.distanceToSquared(cam.position) > 2.2) { apply(9); } lastCam.copy(cam.position) }; s.onAfterRender = () => { HU.uHouse.value = 0 }
+    s.onBeforeRender = (_r, _s, cam) => { HU.uHouse.value = 1; if (!home.ready) return; if (taking.on) { apply(0); for (const v of HU.uCut.value) v.w = 0; HU.uCeil.value = 0; look(cam, roomAt(cam.position.x, cam.position.z) ?? focusRoom, zoneNow()); hide(); return } target(cam); look(cam, focusRoom, zoneNow()); hide(); if (lastCam.distanceToSquared(cam.position) > 2.2) { apply(9); } lastCam.copy(cam.position) }; s.onAfterRender = () => { HU.uHouse.value = 0 }
     ctx.items.register([...FURN.values()].map(f => ({ id: f.id, name: f.name, category: ['Paintings', 'Curios', 'Plants', 'Textiles', 'Rugs'].includes(f.group) || f.kind === 'small' ? 'decor' as const : 'furniture' as const, desc: f.desc, value: f.price, rarity: (f.price > 300 ? 3 : f.price > 150 ? 2 : f.price > 60 ? 1 : 0) as 0 | 1 | 2 | 3, color: '#b98a57', tags: ['house', f.group.toLowerCase(), f.col.toLowerCase()].filter(Boolean), build: () => { const b = new Build(); f.build(b, optsFor(f, {})); const g = b.done(); g.scale.setScalar(f.k ?? 1); return g } })))
     startFor('bramble')
     ctx.save.slice('house', {
@@ -70,7 +71,7 @@ export const houseSystem: System = {
     { const p = ctx.player.position, out = roomAt(p.x, p.z)?.id === 'terrace' ? 1 : 0.64, u = GU.uDim; u.value += (out * state.day + 0.42 * (1 - state.day) - u.value) * Math.min(1, dt * 3); blob.position.set(p.x, p.y + 0.012, p.z); blob.visible = ctx.player.object.visible }
     { const at = roomAt(ctx.player.position.x, ctx.player.position.z)?.id ?? ''; if (at && !decor.on) for (const g of LIVE.children) if (g.name.startsWith('items-') && g.children.length) { const on = g.name.startsWith('items-' + at) || at === 'terrace' && g.name.startsWith('items-living') || at === 'living' && g.name.startsWith('items-terrace'); if (g.userData.cast !== on || g.userData.n !== g.children.length) { g.userData.cast = on; g.userData.n = g.children.length; g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.userData.cast0 ??= m.castShadow; m.castShadow = on && m.userData.cast0 } }) } } }
     const p = ctx.player.position; sampleAt(p.x, 0.8, p.z, tmpC); const m = Math.max(tmpC.r, tmpC.g, tmpC.b, 0.01); hemi.color.copy(tmpC).multiplyScalar(1 / m); hemi.groundColor.copy(hemi.color).multiplyScalar(0.55); hemi.intensity = m * 0.72; lamp.intensity = 0
-    apply(dt)
+    apply(dt); if (mirrors(ctx, dt)) apply(0)
   },
 }
 export const houseSystems: System[] = [houseSystem, useSystem, decorSystem]
