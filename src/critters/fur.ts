@@ -44,7 +44,7 @@ export function setFurColors(u: FurUniforms, l: CritterLook) {
   u.uBase.value.set(l.base); u.uBelly.value.set(l.belly); u.uAccent.value.set(l.accent)
   u.uDark.value.set(l.base).multiplyScalar(0.05).lerp(new THREE.Color('#120b0a'), 0.65)
   for (const c of [u.uBase.value, u.uBelly.value, u.uAccent.value]) { const m = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b, k = c === u.uBelly.value ? 0.1 : 0.05; if (m < k) { const f = (k - m) * 0.9; c.r += f * 1.12; c.g += f * 0.97; c.b += f * 0.95 } } // even black fur is a warm charcoal: the face and the arms have to show
-  if (l.species === 'cat') { const c = u.uBelly.value, m = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b; if (m < 0.16) c.lerp(new THREE.Color('#cfc4bf'), 0.62) } // a black cat wears a pale muzzle, bib and mittens, or its face is only two eyes
+  if (l.species === 'cat') { const c = u.uBelly.value, m = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b; if (m < 0.16) { c.lerp(new THREE.Color('#d8c6c0'), 0.66); u.uBase.value.lerp(new THREE.Color('#8a7f86'), 0.14) } } // a black cat wears a pale muzzle, bib and mittens, or its face is only two eyes
   u.uFluff.value = 0.5 + l.fluff * 0.85
 }
 
@@ -176,12 +176,16 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           float back = pow(saturate(dot(-normalize(vViewPosition), (viewMatrix * vec4(uSunDirW, 0.)).xyz) * .5 + .5), 2.);
           vec3 amb = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.02)); vec3 key = vec3(0.);
           { float green = .8 * max(0., amb.g - max(amb.r, amb.b)); amb.g -= green; outgoingLight.g -= green * diffuseColor.g; vec3 am0 = amb; amb = mix(vec3(dot(amb, vec3(.34, .46, .2))) * vec3(1.04, 1., .95), amb, .4); outgoingLight += (amb - am0) * diffuseColor.rgb; } // light off the grass, but not enough to look like a stain on pale fur
-          #if NUM_DIR_LIGHTS > 0
-            key = directionalLights[0].color;
+          #if NUM_SUN_LIGHTS > 0
+            key = sunLights[0].color * .2;
+          #elif NUM_DIR_LIGHTS > 0
+            key = directionalLights[0].color * .2;
           #endif
           float k = uSkin > .5 ? .35 : 1., lum0 = dot(diffuseColor.rgb, vec3(.3, .6, .1)); // dark coats keep more of the sky's light, so arms and legs show
           // light that has bounced between hairs comes back stronger and more saturated than off a flat wall
-          vec3 multi = diffuseColor.rgb * mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, 1.2); outgoingLight += max(multi, 0.) * amb * .85 * k + diffuseColor.rgb * (amb * mix(1.15, .7, smoothstep(.04, .3, lum0)) + key * .16) * k + diffuseColor.rgb * (amb * .3 + key * .07) * (.3 + .7 * nv); /* a little light from where you stand, so a face with the sun behind it is never lost */
+          vec3 multi = diffuseColor.rgb * mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, 1.2); outgoingLight += max(multi, 0.) * amb * .85 * k + diffuseColor.rgb * (amb * mix(1.15, .7, smoothstep(.04, .3, lum0)) + key * mix(.16, .05, smoothstep(.2, .6, lum0))) * k;
+          { // a face with the sun behind it still has to be seen: whatever is darker than about half of full daylight is lifted toward it, softly, most where the surface turns to you
+            const vec3 Y = vec3(.3, .6, .1); float E = dot(outgoingLight, Y) / max(dot(diffuseColor.rgb, Y), .012); vec3 want = (amb * 2.5 + key * .42) * vec3(1.06, 1., .92); float w = dot(want, Y); outgoingLight += diffuseColor.rgb * want / max(w, .001) * max(0., w - E) * (.4 + .5 * nv); }
           vec3 rimC = (diffuseColor.rgb * 1.05 + .09 * uSkin + .015) * rim * k * (1. - .5 * smoothstep(.25, .6, dot(diffuseColor.rgb, vec3(.3, .6, .1)))) * (amb * 1.5 + key * vec3(1.08, .96, .8) * back * mix(.2, .62, back));
           if (uSkin < .5) { // on hair the edge glow keeps the hair's own colour, and a lone far-off strand never outshines the coat behind it
             float body = max(dot(outgoingLight, vec3(.3, .6, .1)), .001), lit = dot(rimC, vec3(.3, .6, .1)), cap = body * mix(.8, .25, far) * (1. + 2.4 * back * back); rimC *= min(1., cap / max(lit, .001)); }
@@ -190,6 +194,6 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur44-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur48-' + shells + locks
   return m
 }
