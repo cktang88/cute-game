@@ -28,4 +28,5 @@ Round 3 also gave the swan 5 and a player's own pour 3.5. The photographs won ev
 - Look at it: `PAGE=bowl node src/cafe/dev/stage.mjs name '[["sift"],["water"],["half"],["foam"]]' 1200 750`. Play it: `node src/cafe/dev/play.mjs matcha` or `automatcha`. Both finish without errors.
 - Round 4 (fresh hostile judge, stills only; photographs won every pair): rosetta 7.5, mid-pour 6, tulip 6.5, heart 6, swan 5.5, a player's own cup 5, surface 6, cup 6.5, jug and stream 5, paws 4.5, light 6, basket 6, machine 6, espresso 5, steaming 6 and 5. The target is 8.
 - Changed since, not judged again: whiter milk with solid hearts, finer crema, a rolled jug rim, shorter fur with darker folds, whiter steamed milk, cleaner drip tray. Matcha has not been judged at all.
-- Known and open: the paw on the sieve lets the handle show through; the levelling step does not read; espresso streams look like rods; no pantry use yet, so tea and milk are free.
+- Known and open: the levelling step does not read; espresso streams look like rods; no pantry use yet, so tea and milk are free.
+- After that: the jug comes in from the side (`CupStage.yaw`), its milk is a level sheet cut to the inside of the jug, paws wear striped linen oversleeves, deeper crema, a swan with a head. The by-hand coffee play, steaming included, finishes without errors.
