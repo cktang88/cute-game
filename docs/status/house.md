@@ -2,6 +2,11 @@
 
 **Done**: four houses on one floor plan (Bramble House, The Fernery, Stillwater, Hollow Oak), picked on first entry and changeable from Rooms; 4 starting rooms, 7 to build, a walkable garden terrace in the three new houses; double-height living rooms with big windows on a planted garden; baked room light plus real sun; about 187 furnishings in six collections; decorating mode (B) with catalogue, storage, recolouring, finishes per room and undo; usable things; photo mode (P) with frames. Checked in the real game: in by the front door, choose, build, sleep, move house, save, reload, back out; place a piece by mouse in decorating mode; the jeweller's bench opens.
 
+**Your homes** (`homes.ts`, `openHomes(ctx)`): the four houses as pictures of their living rooms as they are now, one button each. Works indoors and out, by day and night, in the middle of decorating or building.
+- Ways in: a board with four keys beside the front door, inside and by the path outside ("Change house"); "Your homes" in decorating and on the Rooms plan; the first evening it opens by itself. Bar button, H and the pause menu are for ui.
+- Every house keeps its furniture, colours and what is in the vases. First time in a house you are asked once: bring your things, or take it furnished. Things brought along belong to both houses and stand in each as you left them there. What does not fit stays behind; Put away lists everything standing in the other houses, to be fetched. A room built once is there in all four. The tearoom is the same whichever house you live in.
+- Tested: 200 moves at random points (carrying, building, tea, a guest, bread in the oven, decorating, outdoors, attic): nothing lost, nothing doubled, colours and places as left, never stuck. A move is about 1.2 s of door plus 0.4 to 1.8 s of building on this slow machine without a graphics card. An older save loads. Not tried on a real graphics card.
+
 The four houses came from the owner, typed directly into the house session: "can we get several houses that the user can select by default, mostly same layout but doube height windows and ceilines would be nice occasionally in living room generally really exploring blending w nature and focusing on nature andhighligint gnature".
 
 **Judge** (fresh reviewer each round)
