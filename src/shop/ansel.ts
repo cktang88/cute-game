@@ -1,8 +1,8 @@
 /** Ansel's order book: the slow story (docs/refs/story.md). One step at a time, never urgent, and each checks what has really happened. */
 import * as THREE from 'three'
 import type { CritterRig, Ctx, Interactable } from '../core/types.ts'
-import * as stones from '../explore/places/stone.ts'
-import * as village from '../explore/places/village.ts'
+import { onPhrase } from '../explore/places/stone.ts'
+import { eveningLights } from '../explore/places/village.ts'
 import { ninthLantern } from '../explore/places/water.ts'
 import { found } from '../explore/state.ts'
 import * as use from '../house/use.ts'
@@ -151,7 +151,6 @@ async function minded(c: Ctx, b: Body, id: string) {
   c.inventory.remove('lavender-white', 1); T_().circlet = id; T_().keeper = b.v.id; done(c, 'circlet'); did('circlet'); warm(b.v.id, 6); await speak(c, b, MIND[b.v.id])
 }
 /** The Grotto has sung its phrase: one piece of the green stone, once. */
-let heardIt = 0
 export function sung(c: Ctx, at?: THREE.Vector3) { if (ready(c) !== 'jade') return; c.inventory.add('jade', 1, at); done(c, 'jade') }
 
 // ---------------------------------------------------------------- the letter, and the kettle
@@ -218,8 +217,6 @@ export function anselTick(c: Ctx, dt: number) {
   if (slip) slip.visible = under(); if (T_().since < 0) T_().since = now(c); call(c, d); tinTick(c, d)
   if (step() === 'key' && (found.has('nest') || c.inventory.count('ks-key'))) done(c, 'key')
   if (ready(c) === 'jade') { if (!told('dry') && !c.ui.openPanel && !talking()) { tell('dry'); c.ui.toast('The wet pages of the order book have come apart.') } if (c.inventory.count('jade') || c.inventory.all().some(i => isRing(i.id))) done(c, 'jade') }
-  // explore has no call for the finished phrase yet: solving the Grotto counts, and where it was solved long ago, standing in there and listening does
-  if (!('onPhrase' in stones) && ready(c) === 'jade' && found.has('grotto')) { const P = c.player.position; if (c.space.id !== 'world' || Math.hypot(P.x + 150, P.z + 146) > 8.5) heardIt = 0; else if (!heardIt) heardIt = c.time; else if (c.time - heardIt > 4) { heardIt = 0; sung(c, P.clone().setY(P.y + 1.2)) } }
   if (ready(c) === 'ring') { const g = ['nettle', 'fennimore'].find(k => S.people[k]?.gifts.some(isRing)); if (g) { did('ring-' + g); done(c, 'ring') } }
   if (ready(c) === 'white') { did('third'); if (c.inventory.count('lavender-white')) { done(c, 'white'); reward(c, null, { form: 'circlet' }) } }
   if (ready(c) === 'circlet') { const g = S.people.isolde?.gifts.find(k => decode(k)?.form === 'circlet'); if (g) { T_().circlet = g; T_().keeper = ''; done(c, 'circlet') } }
@@ -227,8 +224,8 @@ export function anselTick(c: Ctx, dt: number) {
 }
 export function setupAnsel(c: Ctx) {
   registry.registerWish(() => wish(c))
-  setupEvening(c, () => { did('evening'); done(c, 'evening') }, on => { (village as unknown as { eveningLights?: (on: boolean) => void }).eveningLights?.(on) })
-  ;(stones as unknown as { onPhrase?: (f: (at: { x: number; y: number; z: number }) => void) => void }).onPhrase?.(p => sung(c, new THREE.Vector3(p.x, p.y, p.z)))
+  setupEvening(c, () => { did('evening'); done(c, 'evening') }, eveningLights)
+  onPhrase(p => sung(c, new THREE.Vector3(p.x, p.y, p.z)))
   use.onKettle(() => whistle(c))
   c.events.on('house:expand', d => { if (step() === 'tin' && room(d.room as RoomId).cost > 0) T_().tin = d.room })
   registry.registerItemAction({ id: 'read-orders', label: 'Read', icon: 'journal', main: true, when: d => d.id === 'keepsake_book', run: () => { c.ui.close(); setTimeout(() => openBook(c), 60) } })

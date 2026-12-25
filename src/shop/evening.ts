@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import type { Ctx, Interactable } from '../core/types.ts'
 import { ACTS } from '../critters/acts.ts'
+import { DANCE } from '../explore/places/village.ts'
 import { heightAt } from '../world/layout.ts'
 import { bubble } from './bubble.ts'
 import { bodies, body, guests, release, send, type Body } from './folk.ts'
@@ -12,7 +13,7 @@ import { barred, survey } from './sight.ts'
 import { did, person, S } from './state.ts'
 import { specials, speak, talking, wearIt } from './talk.ts'
 
-const C = { x: 94, z: 102.4 }, SEAT = 0.46
+const C = { x: DANCE.x, z: DANCE.z }, SEAT = 0.46
 /** An arm lifted and left there; and the holds of a slow waltz, each about one bar. */
 const right = (x: number, y: number, z: number) => ({ Rx: -x, Ry: y, Rz: z, w: 1 }), left = (x: number, y: number, z: number) => ({ Lx: x, Ly: y, Lz: z, w: 1 })
 ACTS.arm = { dur: 5.2, hit: 1.6, keys: [{ t: 0 }, { t: 0.7, crouch: 0.02, ...left(0.24, 0.34, 0.05), ...right(0.24, 0.36, 0.08) }, { t: 2.1, ...left(0.24, 0.34, 0.04), ...right(0.3, 0.88, 0.1), headP: -0.24, roll: -0.03, lift: 0.015 }, { t: 4.1, ...left(0.24, 0.34, 0.04), ...right(0.32, 0.9, 0.08), headP: -0.26, roll: -0.03, lid: 0.3 }, { t: 5.2 }] }
