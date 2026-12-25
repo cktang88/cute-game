@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import type { Ctx, ItemCategory, ItemDef } from '../core/types.ts'
 import { ground, pairs, plant, tall } from './plate.ts'
-import { POIS } from '../world/layout.ts'
+import { POIS, riverDistAt } from '../world/layout.ts'
 import { btn, cap, el, esc, partOfDay, word } from './dom.ts'
 import { uiIcon } from './icons.ts'
 import { bandArt, hasLabel, labelArt, miniMap } from './labels.ts'
@@ -31,7 +31,7 @@ const FIELD: Record<string, [string, string]> = {
   driftwood: ['Lignum errans', 'The shore, after weather.'], feather: ['Garrulus glandarius', 'Beneath where the jays argue.'], riverstone: ['Schist, mostly', 'Where the water has had centuries.'], silver: ['Argentum', 'In rock, in threads.'], gold: ['Aurum', 'In rock, seldom.'],
   quartz: ['Silicon dioxide', 'The commonest seam, and none the worse for it.'], amber: ['Fossil resin', 'Near very old roots.'], amethyst: ['Quartz, iron, patience', 'Inside dull stones.'], aquamarine: ['Beryl, blue-green', 'Rock that hears water.'], emerald: ['Beryl, chromium', 'Deep, and well behaved about it.'], moonstone: ['Feldspar, layered', 'Hollow hills.'], sunopal: ['Hydrated silica', 'High rock that keeps the evening.'],
 }
-const near = () => { const p = ctx.player.position; if (ctx.space.id === 'house') return 'indoors'; let b = '', bd = 60; for (const q of POIS) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; b = q.name } } return b ? 'near ' + b : p.x > 60 ? 'in the eastern meadows' : p.z < -60 ? 'in the northern woods' : 'on the way somewhere' }
+const near = () => { const p = ctx.player.position; if (ctx.space.id === 'house') return 'indoors'; let b = '', bd = 60; for (const q of POIS) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; b = q.name } } if (riverDistAt(p.x, p.z) < 15) return b ? 'by the river, near ' + b : 'by the river'; return b ? 'near ' + b : p.x > 60 ? 'in the eastern meadows' : p.z < -60 ? 'in the northern woods' : 'on the way somewhere' }
 const spot = () => ctx.space.id === 'house' ? { x: POIS[0].x, z: POIS[0].z } : { x: Math.round(ctx.player.position.x), z: Math.round(ctx.player.position.z) }
 const stamp = () => ({ d: ctx.clock.day, h: +ctx.clock.hour.toFixed(1) })
 const when = (s: { d: number; h: number }) => `day ${s.d}, ${partOfDay(s.h)}`
