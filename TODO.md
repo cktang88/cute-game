@@ -31,7 +31,7 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 23 | P1 | explore | House exterior in the valley matches the chosen house | done |
 | 24 | P1 | critters | Fur outline locks done and preferred blind 4 of 4. Next: hero cost, then a body of its own for each species | body per species waits for the owner |
 | 25 | P0 | owner, director | Real frame rate: press ` or F3 in the game and report the numbers | waiting for owner |
-| 26 | P2 | later | More biomes, multiplayer visits, fishing | not started |
+| 26 | P2 | later | More biomes, multiplayer visits | not started |
 | 27 | P0 | ui | Panels scroll and keep their main button visible at every window size; test at four sizes | done |
 | 28 | P0 | ui | Purse shows the right amount after Continue; Space cuts gems | done |
 | 29 | P0 | ui | Accepted wants appear in Intentions; hint where ingredients were found | done |
@@ -63,3 +63,4 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 55 | P0 | shop (content), ui, explore, everybody | Owner: always clear where to go and what to do. Letters, marks on the maps, own pins, plain steps at every site. docs/refs/guidance.md, src/core/leads.ts | building |
 | 56 | P0 | gather, ui | Owner: gardening glitchy. The mouse chooses any square, seeds always in sight, no carrots by default, one press one square | building |
 | 57 | P0 | flora, gather, explore | Owner: what looks pickable is pickable: scattered flowers and mushrooms too, each with a use | building |
+| 58 | P1 | fishing (former crowns session) | Owner: every fishing rod works. Casting, bites, about 14 fish, notes page, aquarium, letter from Marlow | building |
