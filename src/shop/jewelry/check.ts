@@ -49,11 +49,17 @@ export interface Report { parts: number; groups: { who: string[]; n: number; gap
 /** The free cylinder a finger, wrist or neck needs: axis, middle, radius, half length. */
 export interface Hole { axis: 'x' | 'y' | 'z'; at: [number, number, number]; r: number; h: number; /** squash of the second axis */ k?: number }
 /** `mm` is the length of a millimetre in drawing units. */
-export function inspect(made: Made[], mm: number, holes: Hole[] = [], deep = 0.17): Report {
+export function inspect(made: Made[], mm: number, holes: Hole[] = [], deep = 0.17, units: { up: number; pivot: THREE.Vector3 }[] = []): Report {
   const T = made.map(m => soup(m.g)), up = made.map((_, i) => i), find = (i: number): number => up[i] === i ? i : (up[i] = find(up[i])), tol = 0.2 * mm, bad: string[] = []
   made.forEach((m, i) => { for (let k = 0; k < T[i].t.length; k++) if (!Number.isFinite(T[i].t[k])) { bad.push(`${m.who}: not a number`); break } })
   const order = T.map((_, i) => i).sort((a, b) => T[a].box[0] - T[b].box[0])
   for (let k = 0; k < order.length; k++) for (let l = k + 1; l < order.length; l++) { const a = order[k], b = order[l]; if (T[b].box[0] > T[a].box[3] + tol) break; if (find(a) === find(b)) continue; if (gap(T[a], T[b], tol) <= tol || within(V3(T[a].t, 0), T[b]) || within(V3(T[b].t, 0), T[a])) up[find(a)] = find(b) }
+  // what hangs may touch what it hangs from at the joint and nowhere else, and never its neighbours; silk gives way
+  const rub = new Map<string, number>(); if (units.length) made.forEach((a, i) => made.forEach((b, j) => {
+    if (j <= i || a.unit === b.unit || a.of === 'silk' || b.of === 'silk') return; for (let k = 0; k < 3; k++) if (T[i].box[k] > T[j].box[k + 3] || T[j].box[k] > T[i].box[k + 3]) return
+    const child = units[b.unit]?.up === a.unit ? b.unit : units[a.unit]?.up === b.unit ? a.unit : -1, p = child < 0 ? null : units[child].pivot; let far = 0
+    gap(T[i], T[j], 0, 1e-6, (x, y, z) => { far = Math.max(far, p ? Math.hypot(x - p.x, y - p.y, z - p.z) : 9 * mm) }); if (far > 3 * mm) { const w = `${a.who || a.of} on ${b.who || b.of}`; rub.set(w, Math.max(rub.get(w) ?? 0, far / mm)) }
+  })); for (const [w, d] of rub) bad.push(`rubs ${d.toFixed(1)} mm from the joint: ${w}`)
   const by = new Map<number, number[]>(); made.forEach((_, i) => { const r = find(i); by.set(r, [...(by.get(r) ?? []), i]) })
   const gs = [...by.values()].sort((a, b) => b.length - a.length), groups: Report['groups'] = []
   const far = (A: Tri, B: Tri) => Math.hypot(...[0, 1, 2].map(a => Math.max(0, A.box[a] - B.box[a + 3], B.box[a] - A.box[a + 3])))

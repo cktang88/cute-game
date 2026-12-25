@@ -20,9 +20,9 @@ if (isMainThread) {
     const p = list[i], id = S.encode(p), kind = p.form + (p.design ? '.' + p.design : ''), faults = []
     try {
       for (const side of p.form === 'earrings' ? [1, -1] : [0]) { // two earrings are two bodies
-        const look = on => { watch.on = on; const all = forge(p).made; return inspect(side ? all.filter(q => { q.g.computeBoundingBox(); return (q.g.boundingBox.min.x + q.g.boundingBox.max.x) * side > 0 }) : all, mmOf(p), holesOf(p)) }
-        let m = look(false); if (m.groups.length || m.sunk.length || m.hole.length) m = look(true) // names are slow to find, so only for the bad ones
-      for (const g of m.groups) faults.push({ k: `loose: ${g.who.slice(0, 3).join(' + ').slice(0, 110)}`, v: g.gap }); for (const g of m.sunk) faults.push({ k: `run through: ${g.who}`, v: g.depth }); for (const g of m.hole) faults.push({ k: `in the hole: ${g.who}`, v: g.depth }); for (const b of m.bad) faults.push({ k: b, v: 9 })
+        const look = on => { watch.on = on; const S0 = forge(p), all = S0.made; return inspect(side ? all.filter(q => { q.g.computeBoundingBox(); return (q.g.boundingBox.min.x + q.g.boundingBox.max.x) * side > 0 }) : all, mmOf(p), holesOf(p), undefined, S0.units) }
+        let m = look(false); if (m.groups.length || m.sunk.length || m.hole.length || m.bad.length) m = look(true) // names are slow to find, so only for the bad ones
+      for (const g of m.groups) faults.push({ k: `loose: ${g.who.slice(0, 3).join(' + ').slice(0, 110)}`, v: g.gap }); for (const g of m.sunk) faults.push({ k: `run through: ${g.who}`, v: g.depth }); for (const g of m.hole) faults.push({ k: `in the hole: ${g.who}`, v: g.depth }); for (const b of m.bad) faults.push({ k: b.replace(/ [\d.]+ mm from/, ' away from'), v: 9 })
       }
     } catch (e) { faults.push({ k: 'broke: ' + String(e.stack).split('\n').slice(0, 2).join(' '), v: 9 }) }
     out.push({ id, kind, faults })

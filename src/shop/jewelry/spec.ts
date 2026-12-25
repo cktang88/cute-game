@@ -1,4 +1,6 @@
+import { DESIGNS, SIZE_INFO, designOf } from './designs.ts'
 /** A piece of jewelry is fully described by its item id: jw_<form>_<metal>_<gem.gem.gem>_<detail>_<quality>[_<cut.cut.cut>_<setting>_<finish>].
+ *  A piece in one of the named designs ends in _d-<design>_<size>.
  *  A circlet with white lavender in it ends in _sprig. The three before that are the player's own design. Ids without them are older pieces: each stone takes its usual cut. */
 export const FORMS = ['ring', 'pendant', 'earrings', 'brooch', 'circlet', 'bracelet', 'hairpin', 'lock'] as const
 export const METALS = ['grass', 'silver', 'gold'] as const
@@ -10,7 +12,9 @@ export const FINISHES = ['bright', 'old', 'kingfisher'] as const
 export const QUALITY = ['Honest', 'Fine', 'Exquisite'] as const
 export type Form = typeof FORMS[number]; export type Metal = typeof METALS[number]; export type Detail = typeof DETAILS[number]; export type Gem = typeof GEMS[number]
 export type Cut = typeof CUTS[number]; export type Setting = typeof SETTINGS[number]; export type Finish = typeof FINISHES[number]
-export interface Piece { form: Form; metal: Metal; stones: Gem[]; detail: Detail; quality: 0 | 1 | 2; cuts?: Cut[]; setting?: Setting; finish?: Finish; /** white lavender woven round a circlet */ sprig?: boolean }
+export const SIZES = ['s', 'm', 'l', 'xl'] as const
+export type Size = typeof SIZES[number]
+export interface Piece { /** which build of its form; none is the first one ever made, and older pieces */ design?: string; size?: Size; form: Form; metal: Metal; stones: Gem[]; detail: Detail; quality: 0 | 1 | 2; cuts?: Cut[]; setting?: Setting; finish?: Finish; /** white lavender woven round a circlet */ sprig?: boolean }
 /** How each stone is cut when nobody says otherwise. */
 export const USUAL: Record<Gem, Cut> = { quartz: 'round', amber: 'dome', amethyst: 'oval', aquamarine: 'step', emerald: 'step', moonstone: 'dome', sunopal: 'dome', jade: 'dome' }
 export const cutOf = (p: Piece, i: number): Cut => p.cuts?.[i] ?? USUAL[p.stones[i]]
@@ -68,12 +72,16 @@ export const FINISH_INFO: Record<Finish, { label: string; note: string; mul: num
 }
 export type Hue = 'pink' | 'orange' | 'purple' | 'blue' | 'green' | 'white' | 'red' | 'yellow' | 'brown'
 
-export const encode = (p: Piece) => `jw_${p.form}_${p.metal}_${p.stones.join('.')}_${p.detail}_${p.quality}` + (p.cuts || p.setting || p.finish || p.sprig ? `_${p.stones.map((_, i) => cutOf(p, i)).join('.')}_${p.setting ?? 'claw'}_${p.finish ?? 'bright'}${p.sprig ? '_sprig' : ''}` : '')
+export const encode = (p: Piece): string => p.design ? encode({ ...p, design: undefined, cuts: p.cuts ?? p.stones.map((_, i) => cutOf(p, i)) }) + `_d-${p.design}_${p.size ?? 'm'}` : `jw_${p.form}_${p.metal}_${p.stones.join('.')}_${p.detail}_${p.quality}` + (p.cuts || p.setting || p.finish || p.sprig ? `_${p.stones.map((_, i) => cutOf(p, i)).join('.')}_${p.setting ?? 'claw'}_${p.finish ?? 'bright'}${p.sprig ? '_sprig' : ''}` : '')
 const has = <T extends string>(l: readonly T[], x: string | undefined): x is T => l.includes(x as T)
 export function decode(id: string): Piece | null {
+  const own = /^(.*)_d-([a-z]+)_(s|m|l|xl)$/.exec(id); if (own) { const f = id.split('_')[1] as Form, d = designOf(f, own[2]), p = d && read(own[1], d.stones[1]); return p && p.cuts ? { ...p, design: d.id, size: own[3] as Size } : null }
+  return read(id, 3)
+}
+function read(id: string, most: number): Piece | null {
   const [k, form, metal, st, detail, q, ct, setting, finish, sprig] = id.split('_'), stones = (st ?? '').split('.')
   if (k !== 'jw' || !has(FORMS, form) || !has(METALS, metal) || !has(DETAILS, detail) || !/^[012]$/.test(q ?? '')) return null
-  if (stones.length < 1 || stones.length > 3 || !stones.every(s => has(GEMS, s))) return null
+  if (stones.length < 1 || stones.length > most || !stones.every(s => has(GEMS, s))) return null
   const p: Piece = { form, metal, stones: stones as Gem[], detail, quality: +q as 0 | 1 | 2 }; if (ct === undefined) return p
   const cuts = ct.split('.'); if (cuts.length !== stones.length || !cuts.every(c => has(CUTS, c)) || !has(SETTINGS, setting) || !has(FINISHES, finish) || sprig !== undefined && (sprig !== 'sprig' || form !== 'circlet')) return null
   return { ...p, cuts: cuts as Cut[], setting, finish, ...(sprig ? { sprig: true } : {}) }
@@ -81,11 +89,12 @@ export function decode(id: string): Piece | null {
 export const QUALITY_MUL = [1, 1.2, 1.5]
 export function valueOf(p: Piece) {
   const s = p.stones.reduce((a, g) => a + GEM_INFO[g].value, 0) * 1.15
-  return Math.round((FORM_INFO[p.form].base + METAL_INFO[p.metal].value + s + SETTING_INFO[p.setting ?? 'claw'].add + (p.sprig ? 14 : 0)) * DETAIL_INFO[p.detail].mul * FINISH_INFO[p.finish ?? 'bright'].mul * QUALITY_MUL[p.quality])
+  const d = designOf(p.form, p.design), k = d ? SIZE_INFO[p.size ?? 'm'].mul : 1
+  return Math.round((FORM_INFO[p.form].base + (d?.add ?? 0) * k + METAL_INFO[p.metal].value * (d ? SIZE_INFO[p.size ?? 'm'].metal : 1) + s + SETTING_INFO[p.setting ?? 'claw'].add + (p.sprig ? 14 : 0)) * DETAIL_INFO[p.detail].mul * FINISH_INFO[p.finish ?? 'bright'].mul * QUALITY_MUL[p.quality])
 }
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return (h ^ (h >>> 15)) >>> 0 }
 /** The i-th piece of an even tour through everything that can be made. For the connection test and the sheets. */
-export function sample(i: number, of: <T>(a: readonly T[]) => T, form?: Form, _design?: string): Piece {
-  const f = form ?? FORMS[i % FORMS.length], n = 1 + Math.floor(i / FORMS.length) % 3, stones = Array.from({ length: n }, () => of(GEMS)), metal = of(METALS)
-  return { form: f, metal, stones, detail: of(DETAILS), quality: 1, cuts: stones.map(() => of(CUTS)), setting: of(SETTINGS), finish: metal === 'grass' ? 'bright' : of(FINISHES), ...(f === 'circlet' && i % 3 === 0 ? { sprig: true } : {}) }
+export function sample(i: number, of: <T>(a: readonly T[]) => T, form?: Form, design?: string): Piece {
+  const all = (form ? [form] : FORMS).flatMap(f => [undefined, ...DESIGNS[f]].map(d => [f, d] as const)).filter(q => !design || q[1]?.id === design), [f, D] = all[i % all.length], lo = D?.stones[0] ?? 1, hi = D?.stones[1] ?? 3, n = lo + Math.floor(i / all.length) % (hi - lo + 1), stones = Array.from({ length: n }, () => of(GEMS)), metal = of(METALS)
+  return { form: f, metal, stones, detail: of(DETAILS), quality: 1, cuts: stones.map(() => of(CUTS)), setting: of(SETTINGS), finish: metal === 'grass' ? 'bright' : of(FINISHES), ...(f === 'circlet' && !D && i % 3 === 0 ? { sprig: true } : {}), ...(D ? { design: D.id, size: of(SIZES) } : {}) }
 }

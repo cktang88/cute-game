@@ -25,6 +25,8 @@ function light(p: Piece, part: 'all' | 'L' | 'R', s: number) {
   }
   return o.clone()
 }
+/** Earrings that sit on a post, flat against the ear; the others hang from a wire through it. */
+const POSTS = new Set(['long', 'jhumka', 'girandole', 'tassel', 'leaf'])
 const unit = (v: P3): P3 => { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l] }
 /** z points out along `n`, y as near to `up` as it can. */
 const facing = (n: THREE.Vector3, up: THREE.Vector3) => { const x = V().crossVectors(up, n).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, V().crossVectors(n, x), n)) }
@@ -33,7 +35,7 @@ const facing = (n: THREE.Vector3, up: THREE.Vector3) => { const x = V().crossVec
 function hang(root: THREE.Object3D, look: CritterLook) {
   const id = look.necklace, p = id ? decode(id) : null; if (!p) return
   const b = getBody(look.species as Kind), d = b.def, R = d.rest, hair = (tag: string) => Math.max(0, ...d.parts.filter(q => q.tag === tag).map(q => q.len ?? 0)) * (0.5 + look.fluff * 0.85) * 0.8 + 0.004, fluff = hair('head'), coat = hair('chest'), paw = hair('hand')
-  const put = (bone: 'head' | 'chest' | 'handL' | 'foreL', at: THREE.Vector3, q: THREE.Quaternion | null, s: number, part: 'all' | 'L' | 'R' = 'all', off = V()) => { const B = root.getObjectByName(bone); if (!B) return null; const g = new THREE.LOD(), o = light(p, part, s); g.name = 'shop:worn'; o.position.copy(off); g.addLevel(o, 0); g.addLevel(new THREE.Object3D(), 16); g.scale.setScalar(s); g.position.copy(at).sub(V(...(R[bone] as P3))); if (q) g.quaternion.copy(q); B.add(g); return g }
+  const put = (bone: 'head' | 'chest' | 'handL' | 'foreL', at: THREE.Vector3, q: THREE.Quaternion | null, s: number, part: 'all' | 'L' | 'R' = 'all', off = V()) => { const B = root.getObjectByName(bone); if (!B) return null; const g = new THREE.LOD(), o = light(p, part, s); g.name = 'shop:worn'; const lobe = o.userData.lobe as P3 | undefined; if (lobe) o.position.set(-lobe[0], -lobe[1], -lobe[2]); else o.position.copy(off); g.addLevel(o, 0); g.addLevel(new THREE.Object3D(), 16); g.scale.setScalar(s); g.position.copy(at).sub(V(...(R[bone] as P3))); if (q) g.quaternion.copy(q); B.add(g); return g }
   if (p.form === 'circlet') {
     const y = d.top - 0.075, z = d.hc[2], front = b.field.ray([0, y, z + 0.6], [0, 0, -1])?.p[2] ?? 0.2, back = b.field.ray([0, y, z - 0.6], [0, 0, 1])?.p[2] ?? -0.18, side = b.field.ray([0.6, y - 0.005, z + 0.07], [-1, 0, 0])?.p[0] ?? 0.24, pad = 0.012 + fluff, r = 0.47
     const sx = (side + pad) / r, sz = ((front - back) / 2 + pad) / r, sy = (sx + sz) / 2 * 0.95, g = put('head', V(0, y - 0.16 * sy, (front + back) / 2), null, sx); if (g) { g.scale.set(sx, sy, sz); g.rotation.x = 0.1 }
@@ -46,7 +48,13 @@ function hang(root: THREE.Object3D, look: CritterLook) {
   } else if (p.form === 'brooch') {
     const u = unit([-0.5, -0.03, 0.86]), h = b.torso.out([0, 0.475, 0], u); if (!h) return; const N = V(...h.n).setY(0.12).normalize(); put('chest', V(...h.p).addScaledVector(N, coat + 0.008), facing(N, V(0.12, 1, 0)), 0.15, 'all', V(0, -0.32, 0))
   } else if (p.form === 'earrings') {
-    for (const k of [1, -1] as const) { const e = R.earL as P3, y = Math.min(e[1] - 0.02, d.hc[1] + 0.09), h = b.field.ray([k * 0.7, y, e[2] + 0.045], [-k, 0, 0]); if (!h) continue; const wide = Math.max(...[0, 0.05, 0.1].map(q => Math.abs(b.field.ray([k * 0.7, y - q, e[2] + 0.045], [-k, 0, 0])?.p[0] ?? 0))); put('head', V(k * (wide + fluff * 0.45 - 0.004), y, h.p[2] + 0.045), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, k * 0.75, 0)), 0.25, k > 0 ? 'L' : 'R', V(-k * 0.23, -0.78, 0)) }
+    for (const k of [1, -1] as const) { const e = R.earL as P3, y = Math.min(e[1] - 0.02, d.hc[1] + 0.09), h = b.field.ray([k * 0.7, y, e[2] + 0.045], [-k, 0, 0]); if (!h) continue; const X = (q: number) => Math.abs(b.field.ray([k * 0.7, y - q, e[2] + 0.045], [-k, 0, 0])?.p[0] ?? 0), wide = Math.max(X(0), X(0.05), X(0.1))
+      if (p.design) {
+        // on a post: against the ear, or a little lower if something hangs from it that has to clear the cheek. On a wire: straight down, just outside the fur
+        const flat = p.design === 'stud' || p.design === 'climber' || p.design === 'huggie', post = flat || POSTS.has(p.design), dy = post && !flat ? 0.03 : 0, at = (q: number) => Math.abs(b.field.ray([k * 0.7, y - q, e[2] + 0.09], [-k, 0, 0])?.p[0] ?? X(q)), x = flat ? at(0) + fluff * 0.5 : Math.max(...[dy, 0.06, 0.1].map(at)) + fluff * 0.45 - (post ? 0.006 : p.design === 'hoop' || p.design === 'crescent' ? -0.012 : 0.003)
+        put('head', V(k * x, y - dy, e[2] + 0.09), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, k * (post ? 1 : 0.8), 0)), 0.25, k > 0 ? 'L' : 'R'); continue
+      }
+      put('head', V(k * (wide + fluff * 0.45 - 0.004), y, h.p[2] + 0.045), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, k * 0.75, 0)), 0.25, k > 0 ? 'L' : 'R', V(-k * 0.23, -0.78, 0)) }
   } else if (p.form === 'hairpin') {
     const frog = d.id === 'frog', u = unit(frog ? [0.02, 1, -0.05] : [0.5, 0.74, 0.46]), h = b.field.ray([d.hc[0] + u[0] * 0.8, d.hc[1] + u[1] * 0.8, d.hc[2] + u[2] * 0.8], [-u[0], -u[1], -u[2]]); if (!h) return; const N = frog ? V(0, 0.62, 0.78) : V(...h.n); put('head', V(...h.p).addScaledVector(N, fluff + (frog ? 0.075 : 0.008)), facing(N, V(frog ? 0.5 : -0.25, 1, 0)), 0.27, 'all', V(-0.1, -0.42, 0))
   } else {
