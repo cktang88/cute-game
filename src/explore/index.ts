@@ -8,6 +8,7 @@ import { fallenLog, greatTree, grove } from './places/tree.ts'
 import { aqueduct, falls, grotto, stones } from './places/stone.ts'
 import { blossom, lavender, mushrooms, overlook, springs, windmill } from './places/farm.ts'
 import { small } from './places/small.ts'
+import { beacons } from './places/beacons.ts'
 import { updateWild, wild } from './wild.ts'
 import { setupFx, updateFx } from './fx.ts'
 import { registerKeepsakes } from './keepsakes.ts'
@@ -23,7 +24,7 @@ export const exploreSystems: System[] = [
   { name: 'explore-items', setup(ctx) { registerKeepsakes(ctx); saveState(ctx, mapLoaded) } },
   build('home', home), build('village', village), build('bridge', bridge), build('pier', pier), build('greattree', greatTree), build('log', fallenLog), build('grove', grove),
   build('grotto', grotto), build('stones', stones), build('arches', aqueduct), build('falls', falls),
-  build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('small', small),
+  build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('beacons', beacons), build('small', small),
   { name: 'explore', setup: setupFx, update(ctx, dt) {
     updateFx(ctx, dt)
     const c = ctx.cam.camera.position; const again = tick++ % 12 === 0

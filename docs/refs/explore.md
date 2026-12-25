@@ -29,3 +29,16 @@ Sheets made with `node tools/refs.mjs`: Tiny Glade, Kena: Bridge of Spirits, Fab
 
 ## Map
 Flat ink on sage paper, like the rest of the interface. The world comes up through the paper like a wash, wettest at the edge. Icons are drawn over it and name themselves only when you are near enough to care.
+
+## Finding the way without the map
+What the big ones do:
+- Ghost of Tsushima ([taxonomy](https://gamedeveloper.com/design/a-taxonomy-of-weenies-the-landmarks-that-define-i-ghost-of-tsushima-i-)): tall flags on the skyline, short flags that confirm you have arrived, breadcrumbs at ground level between them. Trees that hid a flag were cut. Smoke and light keep a flag readable at night.
+- Breath of the Wild ([summary](https://gmtk.substack.com/p/how-nintendo-solved-zeldas-open-world)): big shapes are goals, middle shapes hide and reveal, small ones set the pace. Flags differ in how far they pull, so there is always a choice.
+- Kevin Lynch's paths, edges, districts, nodes and landmarks, [applied to games](https://gamedeveloper.com/design/realism-and-legibility-in-open-world-level-design): put landmarks at nodes, give each district its own look, avoid dead ends.
+
+Rules here:
+1. From anywhere, at least one landmark on the skyline; from most places two, so you can tell which way you face. `node tools/legible.mjs` measures it against the real terrain and trees.
+2. No two flags share an outline. Round balloon, thin tower, striped sail, white line of water, spread of the Great Tree, turning windmill.
+3. A flag is lit at night, and pays you for reaching it: climb it, and the map fills in as far as you can see.
+4. Between flags, a waymark about every 26 m of path: painted arrows in the colour of the place at each end, a cap that glows after dark.
+5. When a tree hides a flag from a path, the tree goes (`SIGHT` in `src/world/flora/place.ts`), not the flag.

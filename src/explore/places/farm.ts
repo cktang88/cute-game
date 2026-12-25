@@ -77,6 +77,8 @@ export function mushrooms(ctx: Ctx) {
     b.pop(); lamp(p.ox + x + lx, y + h - D * .4, p.oz + z + lz, gl, R * 1.15, 1.25, false); p.solid(x, z, r0 * 1.5); return [x + lx, y + h + D, z + lz] as P3 }
   const G: [number, number, number, number, number][] = [[-7, 4.5, 6.6, 4.1, 0], [5.8, 6.4, 5.2, 3.3, 1], [-3.8, -7, 4.4, 2.9, 2], [7.4, -5.2, 3.6, 2.6, 4], [-11.5, -2.4, 4.4, 2.7, 3], [0.6, 11.5, 3.4, 2.2, 3], [12, 1.6, 4.6, 2.6, 0], [-12.8, 9.4, 3.6, 2.4, 1], [12.6, 10.6, 3, 1.9, 2], [-7.6, 13.6, 4.2, 2.5, 4], [2, -12.6, 3.4, 2.2, 1], [-13.5, -10.5, 3, 2, 4], [15.5, -8, 3.2, 2.1, 3]]
   G.forEach((g, i) => { if (offPath(p, g[0], g[1], 2.4 + g[3] * .25)) { giant(...g); if (i < 7) p.use(g[0], p.h(g[0], g[1]) + 1, g[1], g[3] * .45 + .6, 'Drum on the stem', () => { tone(ctx, 98 * Math.pow(2, [0, 3, 5, 7, 10, 12, 15][i] / 12), 1.6, .7, 'stone'); p.group.userData.beat = 1 }) } })
+  // the one you can see from the other side of the valley
+  giant(8.4, .6, 15.5, 6.6, 0, .12)
   // trampoline: squat, wide, irresistible
   { const x = 4.4, z = -10.2, y = p.h(x, z); if (offPath(p, x, z, 2)) { b.use('plain', '#efe2ca'); b.lathe([[.55, -.2], [.42, .3], [.4, .6]], x, y, z, 16); b.use('glow', '#ffb066', { em: -.8 }); b.lathe([[.4, .58], [1.3, .5]], x, y, z, 24); b.use('plain', '#d4574a', { rough: .35 }); b.lathe([[1.3, .5], [1.38, .58], [1.2, .78], [.7, .92], [0, .96]], x, y, z, 28, .04); p.disc(x, z, 1.32, y + .92); p.use(x, y + 1, z, 1.7, 'Bounce', () => { const v = ctx.player.velocity; v.y = 12.5; ctx.player.position.y = Math.max(ctx.player.position.y, y + 1.3); ctx.audio.play('jump', { pitch: .7 }); tone(ctx, 147, .7, .5, 'stone') }) } }
   // someone lives in the big one

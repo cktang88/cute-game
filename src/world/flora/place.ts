@@ -13,6 +13,12 @@ const VIEWS: [V2, V2, number][] = [
   [[-8, 76], [96, -56], 11], [[-8, 76], [-60, 30], 8], [[18, 0], [128, -112], 12], [[44, -22], [128, -112], 16], [[-66, -8], [-122, -84], 9], [[-44, 24], [-122, -84], 7], [[38, 96], [92, 104], 9], [[62, 102], [104, 174], 9],
   [[-86, -136], [-36, -182], 8], [[-6, -152], [26, -128], 8], [[116, -170], [40, -40], 30], [[160, 50], [184, 26], 9], [[176, -20], [128, -112], 10], [[-22, 116], [-62, 168], 7], [[92, 104], [160, 130], 8], [[184, 26], [96, -40], 14], [[-120, 158], [-174, 122], 6], [[-122, -84], [-60, -20], 9],
 ]
+/** Sightlines from the paths to the skyline landmarks (explore/places/beacons.ts). Cut after the forest has grown, so no other tree moves. From, to, half width at the far end. */
+const SIGHT: [V2, V2, number][] = [[[-86, -136], [-54, -93], 5], [[-92, -40], [-54, -93], 6], [[-100, 12], [-121, 44], 5], [[-155, 58], [-121, 44], 5], [[-6, -152], [6, -174], 7], [[72, -164], [6, -174], 7], [[-122, -84], [-198, -56], 8], [[-136, 22], [-205, -52], 8], [[-120, 158], [-168, 122], 6], [[-22, 116], [-121, 44], 7]]
+function onSight(x: number, z: number, pad: number) {
+  for (const [a, b, w] of SIGHT) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < 1.5 + w * t + pad) return true }
+  return false
+}
 function inView(x: number, z: number, pad: number) {
   for (const [a, b, w] of VIEWS) { const dx = b[0] - a[0], dz = b[1] - a[1], q = dx * dx + dz * dz, t = ((x - a[0]) * dx + (z - a[1]) * dz) / q; if (t < 0.02 || t > 1) continue; if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < 2.5 + w * t + pad) return true }
   return false
@@ -80,5 +86,5 @@ export function theStand(): Stand {
     if (!free(x, z, 1.1) || inView(x, z, 0)) continue
     const t = add(x, z, h < 16 && r() < 0.3 ? 'birch' : 'pine', 9), s = 0.42 + r() * r() * 0.95; t.crown = 1.9; trees.push({ x, z, y: h - 0.25, kind: t.k, variant: Math.floor(r() * 3), s, yaw: r() * 6.283, age: 9, height: BIO[t.k].h * s, rim: true }) }
   const far = <T extends { x: number; z: number }>(l: T[], d: number) => l.filter(q => pathDist(q.x, q.z) > d && !trees.some(t => Math.abs(t.x - q.x) < 1.6 && Math.abs(t.z - q.z) < 1.6))
-  return stand = { trees, saplings, logs: far(logs, 5).filter((_, i) => i % 2 === 0), stumps: far(stumps, 3.4).filter((_, i) => i % 5 === 0) }
+  return stand = { trees: trees.filter(t => !onSight(t.x, t.z, BIO[t.kind].crown * t.s * 0.6)), saplings, logs: far(logs, 5).filter((_, i) => i % 2 === 0), stumps: far(stumps, 3.4).filter((_, i) => i % 5 === 0) }
 }
