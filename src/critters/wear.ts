@@ -64,8 +64,8 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
     }
     const kn = t.exit([0, 0.53, 0.01], [0.42, -0.06, 0.9]), kx = kn[0], kz = kn[2] + fluff * 0.55 + 0.026
     P.add(at(ball(0.036, 1, 0.95, 0.75, 16), kx, 0.532, kz, 0, 0.35, 0.3), c1, B.chest, 0.95, 1, 7)
-    for (const [dx, len, tilt] of [[-0.012, 0.2, -0.1], [0.03, 0.15, 0.22]] as const) {
-      const rows: THREE.Vector3[][] = []; for (let i = 0; i <= 14; i++) { const q = i / 14, y = 0.528 - q * len, x = kx + dx * (0.4 + q) + tilt * q * len, w = 0.022 + 0.014 * q ** 0.6, e = t.exit([x * 0.4, y, 0], [x * 0.6, 0, 0.2].map((v, _, a) => v / Math.hypot(...a)) as unknown as P3), z = Math.max(e[2] + fluff * 0.75, kz - 0.02 - q * 0.02) + 0.008; rows.push(([[-1, 0], [-0.5, 0.7], [0.5, 0.7], [1, 0], [0.5, -0.6], [-0.5, -0.6]] as const).map(([a, c]) => V(x + a * w, y, z + c * 0.009 + 0.003 * Math.sin(q * 9 + a)))) }
+    for (const [dx, len, tilt] of [[-0.014, 0.1, -0.16], [0.03, 0.078, 0.3]] as const) {
+      const rows: THREE.Vector3[][] = []; for (let i = 0; i <= 14; i++) { const q = i / 14, y = 0.528 - q * len, x = kx + dx * (0.4 + q) + tilt * q * len, w = 0.022 + 0.014 * q ** 0.6, e = t.exit([x * 0.4, y, 0], [x * 0.6, 0, 0.2].map((v, _, a) => v / Math.hypot(...a)) as unknown as P3), z = Math.max(e[2] + fluff * 0.75, kz - 0.012) + 0.03; rows.push(([[-1, 0], [-0.5, 0.7], [0.5, 0.7], [1, 0], [0.5, -0.6], [-0.5, -0.6]] as const).map(([a, c]) => V(x + a * w, y, z + c * 0.009 + 0.003 * Math.sin(q * 9 + a)))) }
       P.add(loft(rows, false, true), (_x, y) => stripe((0.56 - y) * 0.9), B.chest, 0.95, 1, 95)
       const e = rows[14]; for (let i = 0; i < 7; i++) { const u = i / 6, p = e[0].clone().lerp(e[3], u); P.add(tube([p, p.clone().add(V((u - 0.5) * 0.01, -0.016, 0.002)), p.clone().add(V((u - 0.5) * 0.016, -0.03, 0))], 0.0032, 4, 5), stripe((0.56 - p.y) * 0.9), B.chest, 0.95) }
     }
