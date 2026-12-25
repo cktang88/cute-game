@@ -7,7 +7,7 @@ const DIRS: V[] = Array.from({ length: 18 }, (_, i) => { const y = 1 - (i + 0.5)
 export class Crown {
   lo: number[]; hi: number[]; /** masses that matter where we are working */ private near: Mass[]
   constructor(public m: Mass[], /** the big masses, which cast the broad shade */ public big: Mass[], public k: number, public rough: number, public seed: number) {
-    this.near = m; this.lo = [0, 1, 2].map(a => Math.min(...m.map(q => q.p[a] - q.r)) - 0.5); this.hi = [0, 1, 2].map(a => Math.max(...m.map(q => q.p[a] + q.r)) + 0.5)
+    this.near = m; this.lo = [0, 1, 2].map(a => Math.min(...m.map(q => q.p[a] - q.r * (a === 1 ? Math.max(1, q.q) : 1))) - 0.5); this.hi = [0, 1, 2].map(a => Math.max(...m.map(q => q.p[a] + q.r * (a === 1 ? Math.max(1, q.q) : 1))) + 0.5)
   }
   /** Smooth union of flattened balls; undersides are flatter than tops. Creases stay readable because k is small. */
   d(x: number, y: number, z: number) {
@@ -56,25 +56,26 @@ export class Crown {
     return out
   }
 }
-export interface Look { layer: number; wall: number; kind: number; /** 0 lies flat .. 1 stands out */ stand: number; /** how much tips hang */ hang: number; aspect?: number; /** blossom: round clusters that face the viewer (corner z = 1 marks them) */ puff?: boolean }
+export interface Look { layer: number; wall: number; kind: number; /** 0 lies flat .. 1 stands out */ stand: number; /** how much tips hang */ hang: number; aspect?: number; /** blossom: round clusters that face the viewer (corner z = 1 marks them) */ comb?: boolean; puff?: boolean }
 /** One leaf spray: a quad rooted on the hull, tip leaning out and down like a shingle. Which of the four painted sprays comes from roll. */
 export function spray(b: Builder, s: Skin, size: number, L: Look, sway: number) {
   const n = s.n, a = s.roll * 6.283, up: V = Math.abs(n[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0], T = norm([up[1] * n[2] - up[2] * n[1], up[2] * n[0] - up[0] * n[2], up[0] * n[1] - up[1] * n[0]]), B: V = [n[1] * T[2] - n[2] * T[1], n[2] * T[0] - n[0] * T[2], n[0] * T[1] - n[1] * T[0]]
   // Azimuth is random near the top and settles downhill on the flanks.
-  const side = Math.sqrt(Math.max(0, 1 - n[1] * n[1])) * L.hang, c0 = Math.cos(a), s0 = Math.sin(a) - side * 1.5, m = Math.hypot(c0, s0) || 1, t: V = [(T[0] * c0 + B[0] * s0) / m, (T[1] * c0 + B[1] * s0) / m, (T[2] * c0 + B[2] * s0) / m]
+  const side = Math.sqrt(Math.max(0, 1 - n[1] * n[1])) * L.hang, c0 = Math.cos(a), s0 = Math.sin(a) - side * 1.5, m = Math.hypot(c0, s0) || 1, t: [number, number, number] = [(T[0] * c0 + B[0] * s0) / m, (T[1] * c0 + B[1] * s0) / m, (T[2] * c0 + B[2] * s0) / m]
+  if (L.comb) { const q = Math.hypot(s.p[0], s.p[2]) || 1, g = (s.roll - 0.5) * 1.3, ox = (s.p[0] * Math.cos(g) - s.p[2] * Math.sin(g)) / q, oz = (s.p[0] * Math.sin(g) + s.p[2] * Math.cos(g)) / q, dn = -0.45 + 0.3 * ((s.roll * 13) % 1), k = ox * n[0] + dn * n[1] + oz * n[2]; if (Math.abs(k) < 0.9) { const e = norm([ox - n[0] * k * 0.8, dn - n[1] * k * 0.8, oz - n[2] * k * 0.8]); t[0] = e[0]; t[1] = e[1]; t[2] = e[2] } } // needles sweep out along the bough and droop
   const st = L.stand * (0.55 + 0.9 * ((s.roll * 7.3) % 1)), u = norm([t[0] + n[0] * st, t[1] + n[1] * st, t[2] + n[2] * st]), w: V = norm([n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]])
   const h = size * s.size, W = h * (L.aspect ?? 1) * 0.5, cell = Math.floor(s.roll * 97) % 4, cx = (cell & 1) * 0.5, cy = (cell >> 1) * 0.5, id: number[] = [], sink = 0.24
   const pc = Math.cos(a) * h * 0.5, ps = Math.sin(a) * h * 0.5
   for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) id.push(b.v(s.p, { n, c: [s.o[0], s.o[1], s.o[2]], ao: s.o[3], uv: [cx + (x * 0.5 + 0.5) * 0.5, cy + y * 0.5], corner: L.puff ? [x * pc - (y * 2 - 1) * ps, x * ps + (y * 2 - 1) * pc, 1] : [w[0] * x * W + u[0] * h * (y - sink), w[1] * x * W + u[1] * h * (y - sink), w[2] * x * W + u[2] * h * (y - sink)], sway, flutter: y ? 0.03 : 0.004, layer: L.layer, mode: MODE.spray + L.kind / 16 }))
   b.quad(id[0], id[1], id[2], id[3])
 }
-export function hullInto(b: Builder, C: Crown, cell: number, inset: number, L: Look, sway: (y: number) => number) {
+export function hullInto(b: Builder, C: Crown, cell: number, inset: number, L: Look, sway: (y: number) => number, /** smaller loose pieces are dropped */ crumb = 28) {
   const { P, T: all } = C.hull(cell, inset), base = b.count
   // Crumbs of wall that lost their mass would hang in the air as slabs: keep only pieces of some size.
   const up = P.map((_, i) => i), root = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, size = new Map<number, number>(), T: number[] = []
   for (let i = 0; i < all.length; i += 3) { up[root(all[i])] = root(all[i + 1]); up[root(all[i + 1])] = root(all[i + 2]) }
   for (let i = 0; i < all.length; i += 3) { const k = root(all[i]); size.set(k, (size.get(k) ?? 0) + 1) }
-  for (let i = 0; i < all.length; i += 3) if (size.get(root(all[i]))! >= 28) T.push(all[i], all[i + 1], all[i + 2])
+  for (let i = 0; i < all.length; i += 3) if (size.get(root(all[i]))! >= crumb) T.push(all[i], all[i + 1], all[i + 2])
   for (const p of P) { const n = C.grad(p), o = C.open(p, n); b.v(p, { n, c: [o[0], o[1], o[2]], ao: o[3], uv: [0, 0], sway: sway(p[1]), flutter: 0, layer: L.wall, mode: MODE.hull + L.kind / 16 }) }
   for (const i of T) b.i.push(base + i)
 }

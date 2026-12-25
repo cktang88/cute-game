@@ -35,10 +35,11 @@ export const scatterStats = () => all.map(s => ({ name: s.name, n: s.total, draw
 export class Scatter {
   draws: Draw[] = []; shadow: Draw | null = null; total: number
   private radius: number
+  /** trees taller than usual keep their detail longer, up to this factor (material.ts, impostor.ts) */ private stretch = 1
   soft: boolean; private full: Float32Array | null = null
   private data: Float32Array; private cells: { x: number; y: number; z: number; r: number; o: number; n: number }[] = []
   constructor(public name: string, scene: THREE.Scene, lods: Lod[], bag: Bag, opt: ScatterOpt, detail = 1) {
-    this.soft = opt.soft ?? false; this.radius = opt.radius; const N = this.total = bag.n, C = opt.cell ?? 16, map = new Map<number, number[]>()
+    this.soft = opt.soft ?? false; this.radius = opt.radius; if (/^(oak|birch|pine|beech|willow|cherry|maple|elder)\d$|^treesfar$/.test(name)) this.stretch = 1.35; const N = this.total = bag.n, C = opt.cell ?? 16, map = new Map<number, number[]>()
     for (let i = 0; i < N; i++) { const k = Math.floor(bag.a[i * STRIDE] / C + 512) * 4096 + Math.floor(bag.a[i * STRIDE + 2] / C + 512); let l = map.get(k); if (!l) map.set(k, l = []); l.push(i) }
     this.data = new Float32Array(N * STRIDE); let o = 0
     for (const l of map.values()) {
@@ -84,8 +85,8 @@ export class Scatter {
   cull(planes: THREE.Plane[], e: THREE.Vector3) {
     const src = this.data, D = this.draws, sh = this.shadow, R = this.radius; for (const d of D) d.n = 0; if (sh) sh.n = 0
     for (const c of this.cells) {
-      const dx = c.x - e.x, dy = c.y - e.y, dz = c.z - e.z, dist = Math.sqrt(dx * dx + dy * dy + dz * dz), lo = dist - c.r, hi = dist + c.r
-      if (sh && lo < sh.far) copy(src, c.o, c.n, sh)
+      const dx = c.x - e.x, dy = c.y - e.y, dz = c.z - e.z, dist = Math.sqrt(dx * dx + dy * dy + dz * dz), near0 = dist - c.r, lo = near0 / this.stretch, hi = dist + c.r
+      if (sh && near0 < sh.far) copy(src, c.o, c.n, sh)
       if (!D.length || lo > D[D.length - 1].far) continue
       let out = 0; const m = c.r + 0.8 + dist * 0.03
       for (let i = 0; i < 5; i++) { const p = planes[i], n = p.normal, q = n.x * c.x + n.y * c.y + n.z * c.z + p.constant; if (q < -m) { out = 2; break } if (q < c.r) out = 1 }
@@ -98,7 +99,7 @@ export class Scatter {
         const s = src[a + 3]; if (s <= 0) continue
         const x = src[a], y = src[a + 1], zz = src[a + 2], d2 = Math.sqrt((x - e.x) ** 2 + (y - e.y) ** 2 + (zz - e.z) ** 2)
         if (out && d2 > 3) { const r = R * s, w = r * 1.25 + 0.8 + d2 * 0.03; let off = false; for (let i = 0; i < 5; i++) { const p = planes[i], n = p.normal; if (n.x * x + n.y * (y + r) + n.z * zz + p.constant < -w) { off = true; break } } if (off) continue }
-        for (const d of D) if (d2 > d.near && d2 < d.far + 0.8) one(src, a, d)
+        const dl = this.stretch > 1 ? d2 / Math.min(this.stretch, Math.max(1, s)) : d2; for (const d of D) if (dl > d.near && dl < d.far + 0.8) one(src, a, d)
       }
     }
     for (const d of D) { d.geo.instanceCount = d.n; flush(d); d.mesh.visible = d.n > 0 }

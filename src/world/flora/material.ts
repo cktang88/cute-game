@@ -14,7 +14,7 @@ export const IGN = 'float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2
 
 /** How open a crown is at a point: 0 where it would hide the player or fill the lens, 1 where it is whole. Leaves and the fruit among them both follow it. */
 export const GAP_GLSL = /* glsl */`
-float crownGap(vec3 w, vec3 eye, vec3 player){ vec3 pd = player+vec3(0.,.55,0.)-eye; float pl = dot(pd,pd), t = dot(w-eye,pd)/max(pl,.01), g = smoothstep(.6, 2.8, distance(eye,w));
+float crownGap(vec3 w, vec3 eye, vec3 player){ vec3 pd = player+vec3(0.,.55,0.)-eye; float pl = dot(pd,pd), t = dot(w-eye,pd)/max(pl,.01), g = smoothstep(1.4, 3.2, distance(eye,w));
   return pl < 200. && t > 0. && t < .95 ? g*smoothstep(.75, 1.9, distance(w,eye+pd*t)) : g; }`
 
 const VERT = /* glsl */`
@@ -30,7 +30,7 @@ float inWay(vec3 q, float r, float tall){ vec3 a = uEye, b = uPlayer.xyz+vec3(0.
   float t = dot(q.xz-a.xz,d)/L, h = distance(q.xz, a.xz+d*t), y = mix(a.y,b.y,clamp(t,0.,1.)), back = (1.-t)*sqrt(L);
   return max(lens, smoothstep(-.02,.06,t)*smoothstep(.1,.55,back+r*.3)*(1.-smoothstep(r+.35,r+.8,h))*(1.-smoothstep(q.y+tall,q.y+tall*1.2+.2,y))); }
 vec3 plantPos(){
-  float dist = distance(uEye, iPos.xyz);
+  float dist = distance(uEye, iPos.xyz); if (iRot.z > 50. && iRot.z < 500.) dist /= clamp(iPos.w,1.,1.35); // a taller tree keeps its detail for longer
   vFade = vec2(1.-smoothstep(uLod.x,uLod.y,dist), 1.-smoothstep(uLod.z,uLod.w,dist));
   if (uLod.y <= 0.) vFade.x = 0.;
   float live = step(.001, vFade.y)*step(vFade.x, .999), s = iPos.w*live, grow = 1.;
@@ -59,7 +59,7 @@ vec3 plantPos(){
 #ifndef FLORA_DEPTH
   if (leafy) { float e = distance(uEye,w), g = crownGap(w, uEye, uPlayer.xyz); if (aCorner.z == 1. && e < 3.2) g = min(g, smoothstep(.7, 1.7, e)*(.45+.55*smoothstep(1.9, 3.2, e)));
     // The crown thins to scattered sprays and never to bare limbs; only the lens and the player's own outline stay clear.
-    vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-uEye; float t = clamp(dot(w-uEye,pd)/max(dot(pd,pd),.01),0.,1.), some = step(.62, fract(dot(position, vec3(7.13,3.77,11.9))))*.62*smoothstep(.5,1.3,e)*smoothstep(.35,.75,distance(w,uEye+pd*t));
+    vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-uEye; float t = clamp(dot(w-uEye,pd)/max(dot(pd,pd),.01),0.,1.), some = step(.62, fract(dot(position, vec3(7.13,3.77,11.9))))*.62*smoothstep(1.5,2.8,e)*smoothstep(.35,.75,distance(w,uEye+pd*t));
     grow *= max(g, some); }
 #endif
   if (leafy && aCorner.z == 1.) w += (vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*aCorner.x + vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*aCorner.y)*s*grow;
@@ -86,7 +86,9 @@ vec3 triLayer(vec3 p, vec3 n, float layer){ vec3 b = pow(abs(n), vec3(4.)); b /=
 uniform vec3 uSunDir;
 // Holes in the crown's shadow, read along the sunbeam so front and back agree.
 bool dapple(vec3 p){ vec3 u = normalize(cross(uSunDir, vec3(.31,.02,.95))), v = cross(uSunDir, u); vec2 q = vec2(dot(p,u), dot(p,v)); vec2 w = q + .35*vec2(sin(q.y*2.3+1.), sin(q.x*2.7)); float a = sin(w.x*4.1+sin(w.y*1.7)*1.4)*sin(w.y*4.7+sin(w.x*1.3)*1.6), g = sin(q.x*.8+1.7)*sin(q.y*.7+.4), c = sin(w.x*9.3+w.y*4.)*sin(w.y*10.1-w.x*3.); return a*.75 + c*.3 + g*.45 > .5; }
-void lodDiscard(){ float n = ign(gl_FragCoord.xy); if (n >= vFade.y || n < vFade.x) discard; }`
+// Levels hand over patch by patch on the plant itself, never in a screen of dots.
+float patchy(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); vec4 a = vec4(0.); for (int k = 0; k < 4; k++) { vec2 o = vec2(float(k&1), float(k>>1)); vec3 q = i+vec3(o,0.); a[k] = mix(fract(sin(dot(q,vec3(12.99,78.23,37.72)))*4375.5), fract(sin(dot(q+vec3(0,0,1),vec3(12.99,78.23,37.72)))*4375.5), f.z); } return mix(mix(a.x,a.y,f.x), mix(a.z,a.w,f.x), f.y); }
+void lodDiscard(){ if (vFade.y > .999 && vFade.x < .001) return; float n = .1+.8*patchy(vWp*1.7); if (n >= vFade.y || n < vFade.x) discard; }`
 
 function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, body: [number, number]) {
   const own = { uLod: { value: new THREE.Vector4(...lod) }, uBend: { value: bend }, uBody: { value: new THREE.Vector2(...body) } }

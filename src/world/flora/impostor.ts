@@ -6,7 +6,7 @@ import { uniforms, WIND_GLSL } from '../../core/uniforms.ts'
 import { COMMON_FRAG, CROWN_LIGHT, NOISE_GLSL, shared } from './material.ts'
 import { CROWN_GLSL } from './crownlight.ts'
 
-const SIDES = 8, VIEWS = SIDES + 1, SHAPES = 16, TILT = 0.17
+const SIDES = 8, VIEWS = SIDES + 1, SHAPES = 24, TILT = 0.17
 export interface Shape { geo: THREE.BufferGeometry; kind: number }
 /** Right and up of a picture taken from azimuth a, and the direction towards the viewer. */
 function basis(view: number) { const top = view === SIDES, a = top ? 0 : view / SIDES * Math.PI * 2, e = top ? Math.PI / 2 : TILT, D = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)), R = new THREE.Vector3(Math.sin(a), 0, -Math.cos(a)); return { D, R, U: R.clone().cross(D.clone().negate()) } }
@@ -24,7 +24,7 @@ void main(){ vec3 p = position; bool leaf = aData.w > 4.9 && aData.w < 5.99; vH 
   if (leaf) { vH = fract(sin(dot(floor(position*50.), vec3(12.99,78.23,37.7)))*4375.5); p += (vH > .72 ? 1.1+vH*.9 : .72+vH*.45)*(aCorner.z == 1. ? uR*aCorner.x + uU*aCorner.y : aCorner) + normal*(vH > .72 ? .16 : 0.)*length(aCorner); }
   vC = aCol; vT = aUv; vI = aData.zw; vN = normal; vP = position; vec3 q = p - vec3(0.,uBox.z,0.); gl_Position = vec4(dot(q,uR)/uHalf.x, dot(q,uU)/uHalf.y, -dot(q,uD)/(uBox.x+uBox.y)*.9, 1.); }`
 const SHOT_F = /* glsl */`
-precision highp float; precision highp sampler2DArray; uniform sampler2DArray uLayers; uniform vec3 uR, uU, uD; in vec4 vC; in vec2 vT; flat in vec2 vI; flat in float vH; in vec3 vN, vP; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
+precision highp float; precision highp sampler2DArray; uniform sampler2DArray uLayers; uniform vec3 uR, uU, uD, uBox; in vec4 vC; in vec2 vT; flat in vec2 vI; flat in float vH; in vec3 vN, vP; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 ${NOISE_GLSL}
 vec3 tri(vec3 q, vec3 b){ return texture(uLayers, vec3(q.zy,vI.x)).rgb*b.x + texture(uLayers, vec3(q.xz,vI.x)).rgb*b.y + texture(uLayers, vec3(q.xy,vI.x)).rgb*b.z; }
 void main(){ if (vP.y < -.1) discard; vec3 n = normalize(vN); // nothing below ground in the picture
@@ -32,7 +32,9 @@ void main(){ if (vP.y < -.1) discard; vec3 n = normalize(vN); // nothing below g
   if (vI.y > 5.99) { vec3 b = pow(abs(n), vec3(5.)); b /= b.x+b.y+b.z; tone = tri(vP*.36, b).r; if (tone < 1.02-1.6*dot(uD,n)) discard; tone = clamp(.6+(tone-.56)*1.9, .12, 1.); }
   else if (vI.y > 4.9) { if (tx.a < .5) discard; tone = (tone + (tx.g-.5)*.16)*(.72+.5*fract(vH*7.3)); }
   vec2 nn = vec2(dot(n,uR), dot(n,uU));
-  if (vI.y < 4.9 || tuft) { float m = smoothstep(.62,.85,1.-vC.a+(fnoise(vP*2.3)-.5)*.5+n.y*.2); vec3 c = mix(tx.rgb*vC.rgb*mix(.8,1.35,tx.g), mix(vec3(.05,.09,.025),vec3(.16,.22,.05),fnoise(vP*5.)), tuft ? .8 : m*.45); c *= mix(.45,1.,smoothstep(-.05,.6,vP.y)); o0 = vec4(0., nn*.5+.5, 1.); o1 = vec4(sqrt(clamp(c,0.,1.)), 1.); }
+  if (vI.y < 4.9 || tuft) { float m = smoothstep(.62,.85,1.-vC.a+(fnoise(vP*2.3)-.5)*.5+n.y*.2); vec3 c = mix(tx.rgb*vC.rgb*mix(.8,1.35,tx.g), mix(vec3(.05,.09,.025),vec3(.16,.22,.05),fnoise(vP*5.)), tuft ? .8 : m*.45); c *= mix(.45,1.,smoothstep(-.05,.6,vP.y))*mix(1.,.3,smoothstep(.22,.5,vP.y/(uBox.z+uBox.y))); c *= min(1., .3/max(.01, dot(c, vec3(.3,.59,.11)))); // and pale bark does not shout through the haze
+    // limbs stand in the shade of their crown
+    o0 = vec4(0., nn*.5+.5, 1.); o1 = vec4(sqrt(clamp(c,0.,1.)), 1.); }
   else { o0 = vec4(.3+.7*clamp(tone,0.,1.), nn*.5+.5, 1.); o1 = vec4(vC.rgb*.36+.5, vC.a); } }`
 // Shrinks a double-size picture and spreads its edge colours into the empty part, so no dark fringe appears when a tree gets small.
 const FIT_F = /* glsl */`
@@ -50,8 +52,8 @@ export function shoot(gl: THREE.WebGLRenderer, shapes: (Shape | undefined)[], si
   const fit = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FIT_F, uniforms: f, depthTest: false, depthWrite: false })
   const cam = new THREE.Camera(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fit), one = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(quad.geometry, shot), s1 = new THREE.Scene(), s2 = new THREE.Scene(); quad.frustumCulled = one.frustumCulled = false; s1.add(one); s2.add(quad)
   const was = { rt: gl.getRenderTarget(), auto: gl.autoClear, col: gl.getClearColor(new THREE.Color()), a: gl.getClearAlpha(), sh: gl.shadowMap.autoUpdate }; gl.autoClear = false; gl.shadowMap.autoUpdate = false; gl.setClearColor(0, 0)
-  const box: THREE.Vector3[] = []; atlas.scissorTest = true; atlas.scissor.set(0, 0, atlas.width, atlas.height); gl.setRenderTarget(atlas); gl.clear()
-  shapes.forEach((q, i) => { box[i] = new THREE.Vector3(1, 1, 1); if (!q) return; box[i] = bounds(q.geo); u.uBox.value.copy(box[i]); one.geometry = q.geo
+  const box = Array.from({ length: SHAPES }, () => new THREE.Vector3(1, 1, 1)); atlas.scissorTest = true; atlas.scissor.set(0, 0, atlas.width, atlas.height); gl.setRenderTarget(atlas); gl.clear()
+  shapes.forEach((q, i) => { if (!q) return; box[i] = bounds(q.geo); u.uBox.value.copy(box[i]); one.geometry = q.geo
     for (let v = 0; v < VIEWS; v++) { const b = basis(v); u.uR.value.copy(b.R); u.uU.value.copy(b.U); u.uD.value.copy(b.D); u.uHalf.value.set(box[i].x, v === SIDES ? box[i].x : box[i].y); shot.uniformsNeedUpdate = true
       gl.setRenderTarget(big); gl.clear(); gl.render(s1, cam)
       atlas.viewport.set(i * size, v * size, size, size); atlas.scissor.copy(atlas.viewport); f.uAt.value.set(i * size, v * size); fit.uniformsNeedUpdate = true
@@ -69,7 +71,7 @@ attribute vec4 iPos; attribute vec4 iRot; uniform vec3 uEye, uSunDir; uniform ve
 varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp, vOp; varying vec4 vOpen; varying vec2 vCard; flat varying vec4 vSee; flat varying vec3 vR, vU, vD; flat varying vec4 vHalf;
 ${WIND_GLSL}
 vec3 unpackTint(float f){ return vec3(floor(f/65536.), mod(floor(f/256.),256.), mod(f,256.))/127.5; }
-vec3 cardPos(){ int code = int(floor(iRot.z)), k = code%16; float tall = .88+float(code/16)*.005, lean = fract(iRot.z)*.3; vec3 box = uBox[k]*vec3(1.,tall,tall); float s = iPos.w, gd = fract(iRot.w*5.31), dist = distance(uEye, iPos.xyz);
+vec3 cardPos(){ int code = int(floor(iRot.z)), k = code%32; float tall = .88+float(code/32)*.005, lean = fract(iRot.z)*.3; vec3 box = uBox[k]*vec3(1.,tall,tall); float s = iPos.w, gd = fract(iRot.w*5.31), dist = distance(uEye, iPos.xyz)/clamp(s,1.,1.35);
   vFade = vec2(1.-smoothstep(uLod.x,uLod.y,dist), 1.-smoothstep(uLod.z,uLod.w,dist));
   vec3 c = iPos.xyz + vec3(lean*box.z*s*cos(iRot.w*40.),box.z*s,lean*box.z*s*sin(iRot.w*40.)), to = cameraPosition - c; float L = length(to); vec3 D = to/L; vec2 h = normalize(D.xz+vec2(1e-5,0.));
   float top = smoothstep(.6,.92,D.y), az = atan(h.y,h.x) + iRot.x, v = fract(az/6.2831853)*${SIDES}.; // the tree's own yaw turns the view the other way
@@ -94,13 +96,13 @@ function cardMaterial(A: Atlas, lod: number[]): THREE.Material {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.), gEmit = vec3(0.);\n' + COMMON_FRAG + NOISE_GLSL + CROWN_GLSL + CARD_F)
       .replace('#include <map_fragment>', /* glsl */`
         // The card arrives leaf patch by leaf patch, not in a screen of dots.
-        if (vFade.x > .002 && fnoise(vec3(vCard*4.5,vInfo.z*40.))*.8+.1 < vFade.x || ign(gl_FragCoord.xy) >= vFade.y) discard; vec2 su = vCard/vHalf.xy*.5+.5, tu = vec2(vCard.x*cos(vHalf.z)+vCard.y*sin(vHalf.z), vCard.y*cos(vHalf.z)-vCard.x*sin(vHalf.z))/vHalf.x*.5+.5, dx = dFdx(su), dy = dFdy(su);
+        if (vFade.x > .002 && fnoise(vec3(vCard*4.5,vInfo.z*40.))*.8+.1 < vFade.x || fnoise(vec3(vCard*2.,vInfo.z*40.))*.8+.1 >= vFade.y) discard; vec2 su = vCard/vHalf.xy*.5+.5, tu = vec2(vCard.x*cos(vHalf.z)+vCard.y*sin(vHalf.z), vCard.y*cos(vHalf.z)-vCard.x*sin(vHalf.z))/vHalf.x*.5+.5, dx = dFdx(su), dy = dFdy(su);
         float lod = clamp(.5*log2(max(dot(dx,dx),dot(dy,dy))*uTile*uTile)-.8, 0., 4.5), top = vSee.w; vec4 a = vec4(0.), b = vec4(0.);
         tile(su, vSee.x, (1.-vSee.z)*(1.-top), lod, a, b); tile(su, vSee.y, vSee.z*(1.-top), lod, a, b); tile(tu, ${SIDES}., top, lod, a, b);
         if (a.a < .46) discard; a.rgb /= a.a; b /= a.a; vec2 nn = a.yz*2.-1.; vec3 wn = normalize(vR*nn.x + vU*nn.y + vD*sqrt(max(.02,1.-dot(nn,nn)))), alb;
-        if (a.x < .15) { alb = b.rgb*b.rgb; gAo = 1.; gThin = .16; gEmit = alb*(uSkyColor*vec3(.42,.38,.36)+uSunColor*vec3(.09,.075,.05))*(1.-.93*uNight); }
-        else crownTexel(clamp((a.x-.3)/.7,0.,1.), vec2(0.), vec4(turn((b.rgb-.5)/.36, vCol.a), b.a), alb, gAo);
-        diffuseColor.rgb = alb;`)
+        if (a.x < .1) { alb = b.rgb*b.rgb; gAo = 1.; gThin = .16; gEmit = alb*(uSkyColor*vec3(.42,.38,.36)+uSunColor*vec3(.09,.075,.05))*(1.-.93*uNight); }
+        else crownTexel(a.x < .29 ? .42 : clamp((a.x-.3)/.7,0.,1.), vec2(0.), vec4(turn((b.rgb-.5)/.36, vCol.a), b.a), alb, gAo);
+        diffuseColor.rgb = alb*(1.-.3*uNight);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEmit;')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix*vec4(wn,0.)).xyz); vec3 nonPerturbedNormal = normal;')
       .replace('#include <lights_lambert_pars_fragment>', CROWN_LIGHT)

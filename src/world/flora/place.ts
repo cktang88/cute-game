@@ -24,6 +24,8 @@ function inView(x: number, z: number, pad: number) {
   for (const [a, b, w] of VIEWS) { const dx = b[0] - a[0], dz = b[1] - a[1], q = dx * dx + dz * dz, t = ((x - a[0]) * dx + (z - a[1]) * dz) / q; if (t < 0.02 || t > 1) continue; if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < 2.5 + w * t + pad) return true }
   return false
 }
+/** The skyline of the wood: groups of tall trees, ordinary cover, and openings where only young ones stand. Size alone, so no tree changes place. */
+function relief(x: number, z: number, vary: number) { const c = noise(x * 0.036 + 11, z * 0.036 + 5), d = noise(x * 0.09 + 31, z * 0.09), up = smooth(0.52, 0.72, c * 0.7 + d * 0.3), gap = smooth(0.44, 0.34, c * 0.65 + d * 0.35); return (0.66 + 0.46 * vary + 0.34 * up) * (1 - (0.2 + 0.45 * vary) * gap) }
 /** How well each kind likes a spot: soil moisture, altitude, slope, and which corner of the valley it is. */
 function suit(k: Kind, x: number, z: number, m: number, h: number, sl: number): number {
   const north = smooth(-60, -150, z), east = smooth(50, 130, x) * smooth(-10, 50, z), hush = zone('grove', x, z, 30, 62), drift = noise(x * 0.022 + k.length * 9.7, z * 0.022 + k.charCodeAt(0)) * 1.1
@@ -80,7 +82,7 @@ export function theStand(): Stand {
   }
   const trees: Tree[] = [], saplings: Stand['saplings'] = []
   for (const t of all) { if (t.dead) continue; if (t.age < 4) { saplings.push({ x: t.x, z: t.z, s: 0.5 + t.age * 0.32 + r() * 0.3, kind: t.k }); continue }
-    const vary = Math.abs(Math.sin(t.x * 12.9 + t.z * 78.2) * 43758.5) % 1, s = t.s * Math.min(1.06, 0.42 + t.age * 0.066) * (t.fixed ? 1 : 0.7 + 0.55 * vary); trees.push({ x: t.x, z: t.z, y: heightAt(t.x, t.z) - 0.05, kind: t.k, variant: Math.floor(r() * 3), s, yaw: r() * 6.283, age: t.age, height: BIO[t.k].h * s }) }
+    const vary = Math.abs(Math.sin(t.x * 12.9 + t.z * 78.2) * 43758.5) % 1, s = t.s * Math.min(1.06, 0.42 + t.age * 0.066) * (t.fixed ? 1 : t.k === 'elder' ? 0.7 + 0.55 * vary : relief(t.x, t.z, vary)); trees.push({ x: t.x, z: t.z, y: heightAt(t.x, t.z) - 0.05, kind: t.k, variant: Math.floor(r() * 3), s, yaw: r() * 6.283, age: t.age, height: BIO[t.k].h * s }) }
   // ---- pines climb the valley walls until it gets too steep
   for (let i = 0; i < 9000; i++) { const a = r() * 6.283, d = 206 + r() * 49, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x) > 252 || Math.abs(z) > 252) continue
     const h = heightAt(x, z), sl = F.slope(x, z); if (h < 6 || h > 74 || sl > 0.5 || waterDist(x, z) < 4 || pathDist(x, z) < 6) continue; if (r() > (1 - smooth(34, 74, h)) * (1 - smooth(0.26, 0.5, sl)) * (0.25 + 1.1 * noise(x * 0.04, z * 0.04 + 9))) continue
