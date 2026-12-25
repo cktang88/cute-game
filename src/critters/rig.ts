@@ -1,0 +1,260 @@
+import * as THREE from 'three'
+import type { CritterLook, CritterRig, Quality } from '../core/types.ts'
+import { ACTS, CH, chan, sample, type Act } from './acts.ts'
+import { getBody, Pieces, trimmings, type Body } from './body.ts'
+import { createFaceUniforms, eyeGeometry, eyeMaterial, mouthGeometry, mouthMaterial } from './face.ts'
+import { createFurUniforms, furMaterial, setFurColors } from './fur.ts'
+import { gliderFor, toolMesh } from './props.ts'
+import { B, BONES } from './species.ts'
+import { dress, wearMaterial } from './wear.ts'
+
+/** Things every critter shares: who is looking, and what they stand on. Filled in by the player system. */
+export const env = { camera: null as THREE.PerspectiveCamera | null, quality: 'high' as Quality, ground: null as null | ((x: number, z: number, y: number) => number) }
+
+/** Damped spring solved exactly, so it behaves the same at any frame rate. */
+export class Spring {
+  v = 0; x: number; w: number; z: number
+  constructor(freq: number, damp: number, x = 0) { this.w = freq * Math.PI * 2; this.z = damp; this.x = x }
+  to(t: number, dt: number) {
+    const w = this.w, z = this.z, x0 = this.x - t, v0 = this.v
+    if (z < 0.999) { const wd = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * dt), c = Math.cos(wd * dt), s = Math.sin(wd * dt), b = (v0 + z * w * x0) / wd; this.x = t + e * (x0 * c + b * s); this.v = e * (v0 * c - (z * w * b + wd * x0) * s) }
+    else { const e = Math.exp(-w * dt), b = v0 + w * x0; this.x = t + e * (x0 + b * dt); this.v = e * (v0 - w * b * dt) }
+    return this.x
+  }
+  kick(v: number) { this.v += v }
+}
+export type RigEvent = 'step' | 'hand' | 'shake' | 'drip' | 'snore' | 'hit'
+export interface CritterRigX extends CritterRig {
+  sit(on: boolean): void
+  sleep(on: boolean): void
+  /** Shake the water out. */ shakeOff(): void
+  wet: number
+  onEvent: ((e: RigEvent, p: THREE.Vector3, act?: string) => void) | null
+  /** where a hand should go during the current act, in world space */ actAt: THREE.Vector3 | null
+  readonly acting: boolean
+  /** flat studio floor: no foot placement, always full detail */ studio: boolean
+  /** landing impact, m/s */ land(v: number): void
+  crouch(on: boolean): void
+  vy: number
+  dispose(): void
+}
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t, cl = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v
+const sm = (a: number, b: number, v: number) => { const t = cl((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
+const T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), T3 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), HNL = new THREE.Vector3(), HNR = new THREE.Vector3(), W1 = new THREE.Vector3(), FT = new THREE.Vector3()
+const MOODS = {
+  //        lidTop lidBot tilt pupil curve open ear headR
+  neutral: [0.03, 0, 0, 0.5, 0.65, 0, 0, 0], happy: [0.1, 0.46, 0, 0.56, 1.2, 0.32, -0.08, 0], surprised: [0, 0, 0, 0.38, -0.1, 0.45, -0.3, 0], sad: [0.2, 0.05, 0.55, 0.58, -0.9, 0, 0.55, 0.08], sleepy: [0.52, 0.05, 0.1, 0.5, 0.3, 0, 0.35, 0.1], smug: [0.36, 0.22, -0.12, 0.44, 1.0, 0, 0.05, -0.1],
+} as const
+let serial = 0
+interface Limb { a: THREE.Vector3; d1: THREE.Vector3; d2: THREE.Vector3; l1: number; l2: number; pole: THREE.Vector3 }
+
+export function createRig(look: CritterLook): CritterRigX {
+  const seed = ++serial, rnd = (() => { let s = seed * 7919 + 13; return () => (s = (s * 16807) % 2147483647) / 2147483647 })()
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body)
+  const fu = createFurUniforms(), fa = createFaceUniforms(), mSkin = furMaterial(fu, false), mFur = furMaterial(fu, true), mEye = eyeMaterial(fa), mBits = wearMaterial(fu)
+  let mMouth = mouthMaterial(fa, false), b!: Body, bones: THREE.Bone[] = [], skel!: THREE.Skeleton, L = { ...look }
+  let skin!: THREE.SkinnedMesh, fur: THREE.SkinnedMesh | null = null, bits!: THREE.SkinnedMesh, eyes!: THREE.SkinnedMesh, mouth: THREE.SkinnedMesh | null = null
+  let limbs: Record<'aL' | 'aR' | 'lL' | 'lR', Limb>, restH: THREE.Vector3, restF: THREE.Vector3
+  const sphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1.5)
+  const mesh = (g: THREE.BufferGeometry, m: THREE.Material, shadow: boolean) => { const s = new THREE.SkinnedMesh(g, m); s.bind(skel, new THREE.Matrix4()); s.boundingSphere = sphere; s.castShadow = shadow; s.receiveShadow = true; body.add(s); return s }
+  const v3 = (p: readonly number[]) => new THREE.Vector3(p[0], p[1], p[2])
+  let glider: THREE.Object3D | null = null, tool: THREE.Object3D | null = null, toolKind = ''
+
+  function rebuild() {
+    for (const o of [skin, fur, bits, eyes, mouth]) if (o) { body.remove(o); if (o === bits || o === eyes || o === mouth) o.geometry.dispose() }
+    for (const o of bones) if (o.parent === body) body.remove(o); skel?.dispose()
+    if (glider) { body.remove(glider); glider = null } if (tool) { tool.removeFromParent(); tool = null; toolKind = '' }
+    b = getBody(L.species); const d = b.def, R = d.rest
+    body.scale.setScalar(1); root.updateMatrixWorld(true)
+    bones = BONES.map(n => { const o = new THREE.Bone(); o.name = n; return o })
+    const parent: Record<string, string> = { chest: 'hips', head: 'chest', earL: 'head', earR: 'head', tipL: 'earL', tipR: 'earR', armL: 'chest', foreL: 'chest', handL: 'chest', armR: 'chest', foreR: 'chest', handR: 'chest', tail0: 'hips', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2', tail4: 'tail3' }
+    BONES.forEach((n, i) => { const p = parent[n]; bones[i].position.copy(v3(R[n])); if (p) { bones[i].position.sub(v3(R[p as 'hips'])); bones[B[p as 'hips']].add(bones[i]) } else body.add(bones[i]) })
+    const save = root.matrix.clone(), par = root.parent; par?.remove(root); const op = root.position.clone(), oq = root.quaternion.clone(), os = root.scale.clone(); root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.set(1, 1, 1); root.updateMatrixWorld(true)
+    skel = new THREE.Skeleton(bones); root.position.copy(op); root.quaternion.copy(oq); root.scale.copy(os); root.matrix.copy(save); par?.add(root)
+    skin = mesh(b.near, mSkin, true); fur = d.skin === 'skin' ? null : mesh(b.furNear, mFur, false)
+    eyes = mesh(eyeGeometry(b), mEye, false); if (!d.mouth.hidden) { mMouth.dispose(); mMouth = mouthMaterial(fa, !!d.mouth.wide); mouth = mesh(mouthGeometry(b), mMouth, false); mouth.renderOrder = 1 } else mouth = null
+    const P = new Pieces(); trimmings(b, L, P); dress(b, L, P); bits = mesh(P.build(), mBits, true)
+    fu.uMaskTex.value = b.mask; fu.uHeadC.value.set(...d.hc); fu.uDens.value = 9 * (d.dens ?? 1); fu.uPattern.value = d.pattern === 'spots' ? 1 : d.pattern === 'tabby' ? 2 : 0; fu.uSkin.value = d.skin === 'skin' ? 1 : 0
+    const m = { belly: 0, accent: 0, dark: 0, len: 1 }; d.headMask(d.eye.az, d.eye.el + 0.42, m)
+    setFurColors(fu, L); fa.uLid.value.copy(fu.uBase.value).lerp(fu.uBelly.value, m.belly).lerp(fu.uAccent.value, m.accent); fa.uIris.value.set(L.eyes); fa.uLip.value.copy(fu.uBase.value).multiplyScalar(0.1).lerp(new THREE.Color('#2a1212'), 0.6)
+    const limb = (a: readonly number[], m: readonly number[], e: readonly number[], pole: THREE.Vector3, o: readonly number[]): Limb => { const A = v3(a), Mi = v3(m), E = v3(e); return { a: A.clone().sub(v3(o)), l1: A.distanceTo(Mi), l2: Mi.distanceTo(E), d1: Mi.clone().sub(A).normalize(), d2: E.clone().sub(Mi).normalize(), pole } }
+    limbs = { aL: limb(R.armL, R.foreL, R.handL, new THREE.Vector3(0.75, -0.6, -0.35), R.chest), aR: limb(R.armR, R.foreR, R.handR, new THREE.Vector3(-0.75, -0.6, -0.35), R.chest), lL: limb(R.legL, R.shinL, R.footL, new THREE.Vector3(0.25, 0, 1), R.hips), lR: limb(R.legR, R.shinR, R.footR, new THREE.Vector3(-0.25, 0, 1), R.hips) }
+    restH = v3(R.handL); restF = v3(R.footL); api.height = d.top * L.size; body.scale.setScalar(L.size)
+  }
+  const solve = (l: Limb, from: THREE.Vector3, to: THREE.Vector3, up: THREE.Bone, lo: THREE.Bone, end: THREE.Bone, stretch: number) => {
+    T1.subVectors(to, from); let d = T1.length() || 1e-4; T1.divideScalar(d)
+    const max = (l.l1 + l.l2) * stretch; if (d > max) d = max; const full = l.l1 + l.l2, k = d > full * 0.995 ? d / (full * 0.995) : 1, a = l.l1 * k, c = l.l2 * k
+    const x = (a * a - c * c + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - x * x))
+    T2.copy(l.pole).addScaledVector(T1, -l.pole.dot(T1)).normalize()
+    T3.copy(from).addScaledVector(T1, x).addScaledVector(T2, h) // joint
+    up.position.copy(from); lo.position.copy(T3); end.position.copy(from).addScaledVector(T1, d)
+    up.quaternion.setFromUnitVectors(l.d1, T2.subVectors(T3, from).normalize()); lo.quaternion.setFromUnitVectors(l.d2, T2.subVectors(end.position, T3).normalize())
+  }
+  // ---- state
+  const S = (f: number, z: number, x = 0) => new Spring(f, z, x)
+  const sp = { crouch: S(3.2, 0.5), pitch: S(3, 0.7), roll: S(2.6, 0.55), hy: S(3, 0.75), hp: S(3.4, 0.62), hr: S(2.6, 0.6), squash: S(4.2, 0.32), earA: S(4.6, 0.26), earB: S(4.2, 0.24), earY: S(4, 0.3), lid: S(14, 1), lidB: S(7, 0.9), tilt: S(6, 1), pupil: S(3, 0.8, 0.5), curve: S(5, 0.8, 0.65), open: S(9, 0.7), gx: S(11, 0.95), gy: S(11, 0.95), run: S(2.2, 1), walk: S(4.5, 1), air: S(6, 1), swim: S(2.4, 0.9), glide: S(2.6, 0.75), sit: S(2, 0.75), sleep: S(1, 1), lagX: S(3, 0.35), lagY: S(3.2, 0.35), lagZ: S(3, 0.35), sway: S(1.1, 0.25), wide: S(6, 0.8, 1), ear: S(4, 0.5), gL: S(9, 1), gR: S(9, 1) }
+  const tailY = [0, 1, 2, 3, 4].map(i => S(2.6 - i * 0.25, 0.32)), tailP = [0, 1, 2, 3, 4].map(i => S(2.8 - i * 0.25, 0.34))
+  let phase = rnd(), t = rnd() * 50, mood: keyof typeof MOODS = 'neutral', talking = false, look3: THREE.Vector3 | null = null, act: Act | null = null, actName = '', actT = 0, actDone: (() => void) | null = null
+  let blinkIn = 1 + rnd() * 3, blinkT = -1, glanceIn = 1, gx = 0, gy = 0, hy = 0, hp = 0, tiltR = 0, flickIn = 2, sitting = false, sleeping = false, shakeT = -1, wasSwim = false, lastYaw = NaN, lastV = 0, shut = 0, low = false, breath = 0, lastDrip = 0, sniff = 0
+  const lastP = new THREE.Vector3(NaN), A = new Float32Array(CH.length), g = (c: keyof typeof chan) => A[chan[c]]
+  const emit = (e: RigEvent, bone?: number, name?: string) => { if (!api.onEvent) return; if (bone === undefined) W1.setFromMatrixPosition(root.matrixWorld); else { bones[bone].updateWorldMatrix(true, false); W1.setFromMatrixPosition(bones[bone].matrixWorld) } api.onEvent(e, W1, name) }
+
+  const api: CritterRigX = {
+    root, height: 1.05, wet: 0, onEvent: null, actAt: null, studio: false, vy: 0,
+    get acting() { return act !== null },
+    sit(on) { sitting = on }, sleep(on) { sleeping = on }, land(v) { sp.squash.kick(-Math.min(6, v * 0.42)); sp.crouch.kick(Math.min(1.7, v * 0.13)); sp.earA.kick(v * 0.9); sp.earB.kick(v * 0.9); sp.hp.kick(v * 0.22); tailP.forEach(s => s.kick(-v * 0.35)) }, crouch(on) { low = on },
+    shakeOff() { if (shakeT < 0) shakeT = 0 },
+    act(kind) {
+      actDone?.(); actDone = null; const a = ACTS[kind]; if (!a) return Promise.resolve()
+      act = a; actName = kind; actT = 0
+      if (a.tool !== toolKind) { tool?.removeFromParent(); tool = null; toolKind = a.tool ?? ''; if (a.tool) { tool = toolMesh(a.tool); bones[B.chest].add(tool) } }
+      return new Promise<void>(r => { actDone = r })
+    },
+    mood(m) { mood = m }, talk(on) { talking = on }, lookAt(p) { look3 = p }, 
+    setLook(l) { L = { ...l }; rebuild() },
+    dispose() { skel.dispose(); for (const o of [bits, eyes, mouth]) o?.geometry.dispose(); for (const m of [mSkin, mFur, mEye, mBits, mMouth]) m.dispose() },
+    update(dt, s) {
+      if (dt <= 0) return; dt = Math.min(dt, 0.1); t += dt
+      const speed = s.speed, swim = !!s.swimming, gliding = !!s.gliding, ground = s.grounded && !swim
+      const e = root.matrixWorld.elements; root.updateWorldMatrix(true, false); const wx = e[12], wy = e[13], wz = e[14], yaw = Math.atan2(e[8], e[10])
+      if (Number.isNaN(lastYaw)) lastYaw = yaw; let dy = yaw - lastYaw; dy -= Math.round(dy / (Math.PI * 2)) * Math.PI * 2; lastYaw = yaw; const turn = cl(dy / dt, -9, 9)
+      let vy = Number.isNaN(lastP.x) ? 0 : (wy - lastP.y) / dt; if (Math.abs(vy) > 25) vy = 0; lastP.set(wx, wy, wz)
+      const acc = cl((speed - lastV) / dt, -40, 40); lastV = speed
+      // ---- blends
+      const run = sp.run.to(ground || !swim ? sm(5.2, 7.4, speed) : 0, dt), walk = sp.walk.to(ground ? sm(0.05, 1.2, speed) : 0, dt), air = sp.air.to(!s.grounded && !swim && !gliding ? 1 : 0, dt), sw = sp.swim.to(swim ? 1 : 0, dt), gl = sp.glide.to(gliding ? 1 : 0, dt), sl = sp.sleep.to(sleeping ? 1 : 0, dt), st = sp.sit.to(sitting || sleeping ? 1 : 0, dt) 
+      if (wasSwim && !swim && shakeT < 0 && s.grounded) { shakeT = -2 } wasSwim = swim; if (swim) { api.wet = Math.min(1, api.wet + dt * 3); if (shakeT === -2) shakeT = -1 }
+      if (shakeT === -2 && speed < 6.5 && s.grounded) shakeT = 0
+      // ---- act
+      A.fill(0)
+      if (act) { actT += dt; sample(act, actT, A); if (actDone && actT >= act.hit) { const f = actDone; actDone = null; emit('hit', B.handR, actName); f() } if (actT >= act.dur) { act = null; api.actAt = null } }
+      if (tool) { const on = act !== null && actT > 0.03; tool.visible = on }
+      // ---- gait. Stride grows with speed so the little legs patter but never skate.
+      const stride = lerp(lerp(0.62, 1.28, sm(0.5, 4.6, speed)), 2.5, run), p0 = phase
+      if (ground) phase = (phase + speed / stride * dt * (speed > 0.02 ? 1 : 0)) % 1
+      const ph = phase * Math.PI * 2, w1 = walk * (1 - run) * (1 - sw), r1 = walk * run * (1 - sw), bob = Math.abs(Math.sin(ph + 0.5)), amp = sm(0, 4, speed)
+      if (ground && speed > 0.3) { const cross = (q: number) => (p0 < q && phase >= q) || (p0 > phase && (p0 < q || phase >= q)); if (run < 0.5) { if (cross(0.03)) emit('step', B.footL); if (cross(0.53)) emit('step', B.footR) } else { if (cross(0.02)) emit('step', B.footL); if (cross(0.09)) emit('step', B.footR); if (cross(0.52)) emit('hand', B.handL); if (cross(0.6)) emit('hand', B.handR) } }
+      // ---- shake off
+      let sh = 0, shTw = 0; if (shakeT >= 0) { shakeT += dt; const q = shakeT / 0.95; if (q >= 1) { shakeT = -1; sp.earA.kick(5); sp.earB.kick(-5) } else { sh = Math.sin(Math.min(1, q) * Math.PI) ** 0.6; shTw = shakeT * 47; api.wet = Math.max(0.12, api.wet - dt * 1.25); if (t - lastDrip > 0.035) { lastDrip = t; emit('shake', rnd() < 0.45 ? B.head : rnd() < 0.6 ? B.chest : B.tail2) } } } else if (!swim) api.wet = Math.max(0, api.wet - dt * 0.05)
+      // ---- face and attention
+      const Md = MOODS[mood], idle = ground && speed < 0.2 && !act && shakeT < 0 && !sleeping
+      if ((glanceIn -= dt) < 0) { const far = rnd() < 0.55; gx = (rnd() * 2 - 1) * (far ? 0.9 : 0.35); gy = (rnd() * 2 - 1) * 0.28 - 0.04; if (rnd() < 0.35) { gx = 0; gy = 0 } glanceIn = 0.7 + rnd() * 3.2; if (rnd() < 0.22) tiltR = (rnd() < 0.5 ? -1 : 1) * 0.2; else tiltR = 0; if (rnd() < 0.3) blinkIn = 0; if (rnd() < 0.25) sniff = 0.55 }
+      let ex = 0, ey = 0; hy = 0; hp = 0
+      if (look3) { T1.copy(look3); root.worldToLocal(T1); const d = b.def; T1.x /= L.size; T1.y = T1.y / L.size - d.hc[1]; T1.z /= L.size; const a = Math.atan2(T1.x, T1.z), h = Math.hypot(T1.x, T1.z); if (Math.abs(a) < 2.3) { ex = cl(a, -1.15, 1.15); ey = cl(-Math.atan2(T1.y, h), -0.6, 0.55) } hy = ex * 0.85; hp = ey * 0.8 }
+      else if (idle) { ex = gx; ey = -gy; hy = gx * 0.75; hp = -gy * 0.7 } else { hy = cl(turn * 0.075, -0.5, 0.5); ex = hy * 1.5 }
+      const k = sm(1.6, 0, speed); hy = lerp(cl(turn * 0.075, -0.5, 0.5), hy, look3 ? 0.85 : k)
+      if (sl > 0.3) { hy = 0; hp = 0; ex = 0; ey = 0 }
+      const HY = sp.hy.to(hy + g('headY'), dt), HP = sp.hp.to(hp, dt), HR = sp.hr.to((idle ? tiltR : 0) + Md[7] - turn * 0.012, dt)
+      fa.uGaze.value.set(sp.gx.to(cl((ex - HY) * 1.5, -1, 1), dt), sp.gy.to(cl(-(ey - HP) * 1.5, -0.8, 0.8), dt))
+      if ((blinkIn -= dt) < 0) { blinkT = 0; blinkIn = rnd() < 0.18 ? 0.22 : 1.8 + rnd() * 4.2 } if (blinkT >= 0) { blinkT += dt; if (blinkT > 0.17) blinkT = -1 }
+      const bl = blinkT >= 0 ? sm(0, 0.055, blinkT) * (1 - sm(0.09, 0.17, blinkT)) : 0; shut = Math.max(sl, sh, bl)
+      const squint = g('lid'); fa.uLids.value.set(Math.min(1, Math.max(sp.lid.to(lerp(Md[0], 0.35, squint), dt), shut * 1.02)), cl(sp.lidB.to(lerp(Md[1], 0.75, squint), dt), 0, 1) * (1 - shut) + shut * 0.05, sp.tilt.to(Md[2], dt))
+      fa.uPupil.value = sp.pupil.to(Md[3] + (look3 ? 0.05 : 0), dt)
+      const yap = talking ? Math.max(0, Math.sin(t * 19) * 0.5 + Math.sin(t * 11.3 + seed) * 0.5) * 0.75 + 0.08 : 0
+      fa.uMouth.value.set(sp.curve.to(Md[4] + g('smile') + (r1 > 0.5 ? 0.5 : 0), dt), cl(sp.open.to(Math.max(Md[5], yap, g('open'), r1 * 0.35, gl * 0.4), dt) * (1 - sl), 0, 1), sp.wide.to(1 + (talking ? Math.sin(t * 7.3) * 0.08 : 0), dt), mood === 'smug' ? 1 : 0)
+      if (sniff > 0) sniff -= dt
+      // ---- body
+      breath += dt * lerp(lerp(1.7, 5, walk), 1.05, sl); const br = Math.sin(breath)
+      const lean = cl(acc * 0.007, -0.16, 0.16), gather = Math.sin(ph) // run: +1 stretched, -1 gathered
+      let crouch = sp.crouch.to((low ? 0.075 : 0) + g('crouch') * 0, dt) + g('crouch') + w1 * (0.012 - bob * 0.045 * amp) + r1 * 0.055 - air * 0.0 + br * 0.0025
+      let pitch = sp.pitch.to(w1 * 0.1 * amp + lean + st * -0.04, dt) + r1 * (0.86 + Math.cos(ph) * 0.13) + sw * 0.98 + gl * (0.12 + speed * 0.018) + g('pitch') + air * cl(-api.vy * 0.03, -0.18, 0.24)
+      const roll = sp.roll.to(cl(-turn * speed * 0.0075, -0.3, 0.3), dt) + w1 * Math.sin(ph) * 0.085 * lerp(1, 0.75, amp) + g('roll') + sw * Math.sin(t * 5) * 0.06 + Math.sin(shTw) * sh * 0.16 + gl * Math.sin(t * 1.9) * 0.1
+      let y = 0.27 + g('lift') + r1 * (0.05 + Math.sin(ph * 2 - 0.6) * 0.045), z = -r1 * 0.05
+      const sitK = st * (1 - sl); y -= crouch; y = lerp(y, 0.15 + br * 0.002, sitK); z -= sitK * 0.03
+      if (sl > 0) { y = lerp(y, 0.165 + br * 0.006, sl); pitch = lerp(pitch, 0.98, sl) } // a loaf: belly down, chin on paws
+      const kick = swim ? speed : 0; if (sw > 0.01) y += sw * Math.sin(t * 3.1) * 0.015
+      const hips = bones[B.hips], chest = bones[B.chest], head = bones[B.head]
+      hips.position.set(w1 * Math.sin(ph) * -0.018, y, z); hips.rotation.set(pitch * 0.62, w1 * Math.cos(ph) * 0.13 + Math.sin(shTw - 1.4) * sh * 0.3 - g('twist') * 0.3, roll)
+      const R = b.def.rest; chest.position.set(0, R.chest[1] - R.hips[1], 0); chest.rotation.set(pitch * 0.38 + r1 * gather * 0.16, -w1 * Math.cos(ph) * 0.2 + Math.sin(shTw) * sh * 0.34 + g('twist'), -roll * 0.35)
+      const puff = 1 + br * 0.011 * (1 - walk * 0.6) + sl * br * 0.012; chest.scale.set(puff, 1, puff * 1.004)
+      head.position.set(0, R.head[1] - R.chest[1], R.head[2]); head.scale.set(1 / puff, 1, 1 / puff)
+      const sn = sniff > 0 ? Math.sin(t * 34) * 0.022 : 0, nod = talking ? Math.sin(t * 5.1) * 0.035 + Math.sin(t * 8.7) * 0.02 : 0
+      head.rotation.set(HP + g('headP') - pitch * lerp(0.9, 0.8, sl) - r1 * gather * 0.1 + w1 * Math.sin(ph * 2 + 0.9) * 0.03 + sn + nod - air * cl(api.vy * 0.03, -0.25, 0.2) + sl * 0.12, HY + w1 * Math.cos(ph) * 0.06 + Math.sin(shTw + 1.2) * sh * 0.55, HR + g('headR') - roll * 0.5 - w1 * Math.sin(ph - 0.6) * 0.035 + Math.sin(shTw + 1.2) * sh * 0.16)
+      hips.updateMatrix(); chest.updateMatrix(); M1.multiplyMatrices(hips.matrix, chest.matrix); M2.copy(M1).invert()
+      // squash and stretch, keeping volume
+      const sq = cl(sp.squash.to(air * cl(Math.abs(api.vy) * 0.012, 0, 0.09) + (low ? -0.1 : 0), dt) + g('squash') + r1 * Math.cos(ph * 2) * 0.012, -0.34, 0.28); body.scale.set(L.size / Math.sqrt(1 + sq), L.size * (1 + sq), L.size / Math.sqrt(1 + sq))
+      body.position.y = sw * -0.02
+      // ---- feet
+      for (const side of [1, -1] as const) {
+        const Lft = side > 0, q = ph + (Lft ? 0 : Math.PI), foot = bones[Lft ? B.footL : B.footR]
+        FT.set(side * restF.x, restF.y, restF.z)
+        const lift = Math.max(0, Math.sin(q - Math.PI)), zz = Math.cos(q) // on the ground while sin(q) > 0, sweeping back
+        FT.y += w1 * lift * lerp(0.045, 0.1, amp); FT.z += w1 * zz * lerp(0.05, 0.15, amp); let toe = w1 * (-Math.max(0, -Math.sin(q + 0.7)) * 0.75 * amp + Math.max(0, Math.cos(q)) * 0.25 * amp); FT.x -= side * w1 * 0.02
+        if (r1 > 0.01) { const rq = ph + (Lft ? 0 : -0.45), up = Math.max(0, -Math.sin(rq)); FT.y += r1 * (up * 0.13 + 0.0); FT.z += r1 * (Math.cos(rq) * 0.21 - 0.06); toe += r1 * (up * 1.1 * (Math.cos(rq) < 0 ? 1 : -0.2)) }
+        if (air > 0.01) { FT.y += air * (0.05 + (Lft ? 0.05 : 0) + cl(api.vy * 0.008, -0.04, 0.05)); FT.z += air * (Lft ? 0.07 : -0.07) - air * cl(api.vy * 0.01, -0.06, 0.08); toe += air * 0.45 }
+        if (sitK > 0.01) { FT.lerp(T1.set(side * 0.13, 0.075, 0.2), sitK); toe = lerp(toe, -1.05, sitK) }
+        if (sl > 0.01) { FT.lerp(T1.set(side * 0.15, 0.06, 0.03), sl) }
+        const dang = Math.max(sw, gl)
+        if (dang > 0.01) { // legs trail from the hips
+          const kk = sw > gl ? Math.sin(t * lerp(5, 11, cl(kick / 4, 0, 1)) + (Lft ? 0 : Math.PI)) : Math.sin(t * 2.3 + (Lft ? 0 : 0.9)) * 0.45
+          T1.set(side * 0.1, sw > gl ? -0.2 : -0.2, sw > gl ? 0.02 + kk * 0.07 : 0.0 + kk * 0.05).applyQuaternion(hips.quaternion).add(hips.position); FT.lerp(T1, dang); toe = lerp(toe, sw > gl ? 1.7 : 0.75 + kk * 0.3, dang)
+        }
+        // stand on the actual slope
+        const gs = Lft ? sp.gL : sp.gR; let off = 0
+        if (env.ground && !api.studio && s.grounded && !swim && speed < 6) { T1.copy(FT).multiplyScalar(L.size).applyAxisAngle(T2.set(0, 1, 0), yaw); off = cl((env.ground(wx + T1.x, wz + T1.z, wy + 0.2) - wy) / L.size, -0.16, 0.16) }
+        FT.y += gs.to(off, dt); 
+        T1.copy((Lft ? limbs.lL : limbs.lR).a).applyQuaternion(hips.quaternion).add(hips.position); W1.copy(T1)
+        solve(Lft ? limbs.lL : limbs.lR, W1, FT, bones[Lft ? B.legL : B.legR], bones[Lft ? B.shinL : B.shinR], foot, 1.35)
+        foot.rotation.set(toe, side * 0.12 * (1 - r1), 0)
+      }
+      if (ground && speed < 6) { const lowf = Math.min(sp.gL.x, sp.gR.x); if (lowf < 0) hips.position.y += lowf * 0.75 }
+      // ---- hands: gait in chest space, ground contact and acts on top
+      const cr = R.chest[1]
+      for (const side of [1, -1] as const) {
+        const Lft = side > 0, h = Lft ? HNL : HNR, q = ph + (Lft ? Math.PI : 0)
+        h.set(side * (restH.x - 0.025 + w1 * 0.01), restH.y - cr + br * 0.003, restH.z)
+        h.z += w1 * Math.cos(q) * 0.1 * amp + w1 * 0.03; h.y += w1 * (0.05 * amp + Math.max(0, Math.cos(q)) * 0.04)
+        if (r1 > 0.01) { const rq = ph - Math.PI + (Lft ? 0 : -0.5), up = Math.max(0, -Math.sin(rq)); T1.set(side * 0.115, 0.055 + up * 0.13, 0.3 + Math.cos(rq) * 0.2).applyMatrix4(M2); h.lerp(T1, r1) }
+        if (air > 0.01) h.lerp(T1.set(side * 0.32, 0.53 - cr + cl(-api.vy * 0.022, -0.1, 0.2), 0.07), air * 0.85)
+        if (sitK > 0.01) h.lerp(T1.set(side * 0.115, 0.31 - cr, 0.17), sitK)
+        if (sl > 0.01) h.lerp(T1.set(side * 0.1, 0.05, 0.33).applyMatrix4(M2), sl)
+        if (sw > 0.01) { const a = t * lerp(4.5, 9, cl(kick / 4, 0, 1)) + (Lft ? 0 : Math.PI); h.lerp(T1.set(side * 0.13, 0.27 + Math.sin(a) * 0.08, 0.36 + Math.cos(a) * 0.1).applyMatrix4(M2), sw) }
+        if (gl > 0.01) h.lerp(T1.set(side * 0.055, 0.8, 0.27).applyMatrix4(M2), gl)
+        if (sh > 0.01) h.x += side * 0.04 * sh
+        const w = g('w'); if (act && w > 0.001) {
+          const o = Lft ? HAND.L : HAND.R; T1.set(A[o], A[o + 1], A[o + 2]); if (act.body) T1.applyMatrix4(M2); else T1.y -= cr
+          if (api.actAt && act.reach && (act.reach === 'LR' || !Lft)) { const near = Math.exp(-(((actT - act.hit) / 0.085) ** 2)); T2.copy(api.actAt); root.worldToLocal(T2); T2.divideScalar(L.size).applyMatrix4(M2); if (act.reach === 'LR') T2.x += side * 0.05; const lb = Lft ? limbs.aL : limbs.aR; W1.subVectors(T2, lb.a); const mx = (lb.l1 + lb.l2) * 1.3; if (W1.length() > mx) W1.setLength(mx); if (W1.z > 0.02) T1.lerp(T2.copy(lb.a).add(W1), near * 0.85) }
+          h.lerp(T1, w)
+        }
+        const lb = Lft ? limbs.aL : limbs.aR, hand = bones[Lft ? B.handL : B.handR]
+        solve(lb, lb.a, h, bones[Lft ? B.armL : B.armR], bones[Lft ? B.foreL : B.foreR], hand, 1.32)
+        hand.quaternion.copy(bones[Lft ? B.foreL : B.foreR].quaternion)
+        // palms face back when the arms hang, forward when raised
+        const face = cl(1 - (h.y - (restH.y - cr)) * 4, 0, 1) * (1 - g('w') * 0.7) * (1 - sw); hand.quaternion.multiply(Q1.setFromAxisAngle(lb.d2, side * face * 2.4))
+        if (r1 > 0.01 || sl > 0.01) { Q2.setFromUnitVectors(lb.d2, T1.set(0, -0.55, 0.83)); Q1.setFromRotationMatrix(M3.extractRotation(M2)).multiply(Q2); hand.quaternion.slerp(Q1, Math.max(r1, sl)) }
+      }
+      if (tool && act) { tool.position.copy(bones[B.handR].position); tool.rotation.set(g('tool'), 0, 0); if (toolKind === 'can') { tool.position.lerp(bones[B.handL].position, 0.5) } }
+      // ---- glider
+      if (gl > 0.02 && !glider) { glider = gliderFor(L); body.add(glider) }
+      if (glider) { glider.visible = gl > 0.02; if (glider.visible) { T1.set(0, 0.8, 0.27); glider.position.copy(T1); glider.scale.setScalar(Math.max(0.02, gl)); glider.rotation.set(-0.1 + Math.sin(t * 2.3) * 0.05, t * 0.0, roll * 0.8 + Math.sin(t * 1.9) * 0.05) } }
+      // ---- ears: springs driven by what the head just did
+      if ((flickIn -= dt) < 0) { flickIn = 1.5 + rnd() * 5; if (!sleeping || rnd() < 0.4) (rnd() < 0.5 ? sp.earA : sp.earB).kick((rnd() < 0.5 ? -1 : 1) * (5 + rnd() * 4)) }
+      const back = sp.ear.to(Md[6] + g('ear') + r1 * 0.55 + sw * 0.4 + sl * 0.35 + gl * 0.3 + sh * 0.3, dt), eTarget = cl(-vy * 0.05, -0.45, 0.5) + w1 * Math.sin(ph * 2) * 0.07 * amp + r1 * Math.sin(ph * 2 + 0.6) * 0.22
+      const ea = sp.earA.to(eTarget, dt), eb = sp.earB.to(eTarget, dt), eY = sp.earY.to(cl(-turn * 0.06, -0.35, 0.35) + Math.sin(shTw + 0.4) * sh * 0.8, dt)
+      for (const side of [1, -1] as const) { const v = side > 0 ? ea : eb, E = bones[side > 0 ? B.earL : B.earR], Tp = bones[side > 0 ? B.tipL : B.tipR]; E.rotation.set(-back * 0.75 - v * 0.35, eY * 0.3, -side * (back * 0.3 + v * 0.35) + eY * 0.55); Tp.rotation.set(-v * 0.9 - back * 0.3, 0, eY * 0.7 - side * v * 0.3) }
+      // ---- tail follows through, one joint after another
+      const D = b.def, wag = D.tailWag * (mood === 'happy' ? 1.7 : 1), live = 1 - sl
+      for (let i = 0; i < 5; i++) {
+        const q = t * (mood === 'happy' ? 5 : 1.35) - i * 0.75, tb = bones[B.tail0 + i]
+        const ty = (Math.sin(q) * wag * (0.22 + i * 0.07) * (idle || sitting ? 1 : 0.5)) * live - cl(turn * 0.075, -0.45, 0.45) * (0.5 + i * 0.16) - w1 * Math.sin(ph - i * 0.6) * 0.13 + r1 * Math.sin(ph - i * 0.5) * 0.05 + Math.sin(shTw - 2 - i * 0.5) * sh * 0.3 + sl * 0.42
+        const drag = cl(vy * 0.028, -0.3, 0.3), tp = (r1 * (i === 0 ? -0.35 : 0.12) + r1 * Math.sin(ph * 2 - i * 0.7) * 0.1 + drag * (0.6 + i * 0.1) + sw * (i === 0 ? -0.6 : 0.0) + w1 * Math.sin(ph * 2 - i * 0.7) * 0.05 + cl(acc * 0.006, -0.12, 0.12) + sitK * (i === 0 ? 0.25 : 0.0) - sl * (i === 0 ? 0.5 : 0))
+        tb.rotation.set(tailP[i].to(tp, dt), tailY[i].to(ty, dt), 0)
+      }
+      // ---- hair lags behind the body
+      fu.uLag.value.set(sp.lagX.to(cl(-turn * 0.05, -0.5, 0.5) + Math.sin(shTw - 0.5) * sh * 0.9, dt), sp.lagY.to(cl(-vy * 0.06, -0.5, 0.5), dt), sp.lagZ.to(cl(-speed * 0.035 - acc * 0.012, -0.6, 0.4), dt)); fu.uWet.value = api.wet
+      // ---- detail by size on screen
+      let d = 3; if (env.camera && !api.studio) { T1.setFromMatrixPosition(env.camera.matrixWorld); d = Math.hypot(T1.x - wx, T1.y - wy, T1.z - wz) * Math.tan(env.camera.fov * 0.00873) / 0.466 }
+      const max = env.quality === 'high' ? 28 : env.quality === 'medium' ? 20 : 12, n = d > 46 ? 0 : Math.round(max * lerp(1, 0.2, sm(5, 26, d))), nearM = d < 9
+      skin.geometry = nearM ? b.near : b.far; fu.uShells.value = fur ? n : 0
+      if (fur) { fur.visible = n > 0; fur.geometry = nearM ? b.furNear : b.furFar; fur.userData.n = n }
+      if (mouth) mouth.visible = d < 28
+      if (b.def.skin === 'spines' || b.def.skin === 'feather') bits.castShadow = d < 20
+    },
+  }
+  const HAND = { L: chan.Lx, R: chan.Rx }
+  rebuild()
+  // geometry is shared between critters, so each sets its own shell count just before it is drawn
+  const hook = () => { if (fur) fur.onBeforeRender = (_r, _s, _c, geo) => { (geo as THREE.InstancedBufferGeometry).instanceCount = fur!.userData.n ?? 12 } }
+  hook(); const set0 = api.setLook; api.setLook = l => { set0(l); hook(); api.update(1 / 60, { speed: 0, grounded: true }) }
+  api.update(1 / 60, { speed: 0, grounded: true })
+  return api
+}

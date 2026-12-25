@@ -1,0 +1,118 @@
+import * as THREE from 'three'
+import type { Body } from './body.ts'
+import { B } from './species.ts'
+
+/** Two glossy domes with an iris that sits behind the surface, painted lids, and catch lights. */
+export function eyeGeometry(b: Body) {
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [], si: number[] = [], sw: number[] = [], idx: number[] = [], R = 14, S = 40, asp = b.def.eye.asp ?? 1.04
+  b.eyes.forEach((e, s) => {
+    const rt = new THREE.Vector3(0, 1, 0).cross(e.n).normalize(), up = e.n.clone().cross(rt), o = pos.length / 3, q = new THREE.Vector3(), n = new THREE.Vector3()
+    for (let i = 0; i <= R; i++) for (let j = 0; j < S; j++) {
+      const t = Math.sin(i / R * Math.PI / 2), a = j / S * Math.PI * 2, u = Math.cos(a) * t, v = Math.sin(a) * t, h = Math.sqrt(Math.max(0, 1 - t * t))
+      q.copy(e.p).addScaledVector(rt, u * e.r).addScaledVector(up, v * e.r * asp).addScaledVector(e.n, h * e.r * 0.62); n.copy(e.n).multiplyScalar(h / 0.62 + 0.02).addScaledVector(rt, u).addScaledVector(up, v / asp).normalize()
+      pos.push(q.x, q.y, q.z); nor.push(n.x, n.y, n.z); uv.push(u, v, s ? -1 : 1); si.push(B.head, 0, 0, 0); sw.push(1, 0, 0, 0)
+      if (i < R) { const j2 = (j + 1) % S; idx.push(o + i * S + j, o + (i + 1) * S + j, o + (i + 1) * S + j2, o + i * S + j, o + (i + 1) * S + j2, o + i * S + j2) }
+    }
+  })
+  const g = new THREE.BufferGeometry(), a = (n: string, v: number[], s: number) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, s))
+  a('position', pos, 3); a('normal', nor, 3); a('aEye', uv, 3); a('skinWeight', sw, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setIndex(idx); return g
+}
+export const createFaceUniforms = () => ({
+  uIris: { value: new THREE.Color() }, uLid: { value: new THREE.Color() }, uGaze: { value: new THREE.Vector2() }, uPupil: { value: 0.5 },
+  /** upper lid, lower lid (0 open .. 1 shut), tilt (+ worried, - cross) */ uLids: { value: new THREE.Vector3(0.06, 0, 0) }, uRound: { value: 0 },
+  /** curve, open, width, smirk */ uMouth: { value: new THREE.Vector4(0.6, 0, 1, 0) }, uLip: { value: new THREE.Color('#2a1614') },
+})
+export type FaceUniforms = ReturnType<typeof createFaceUniforms>
+export function eyeMaterial(u: FaceUniforms) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.07 })
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aEye; varying vec3 vEye; varying vec3 vRt; varying vec3 vUp;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEye = aEye;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        { vec3 n0 = normalize(vec3(aEye.z * .3, 0., 1.)); vec4 r = vec4(normalize(vec3(n0.z, 0., -n0.x)), 0.), w = vec4(0., 1., 0., 0.);
+        #ifdef USE_SKINNING
+          r = bindMatrixInverse * skinMatrix * bindMatrix * r; w = bindMatrixInverse * skinMatrix * bindMatrix * w;
+        #endif
+        vRt = normalize((modelViewMatrix * r).xyz); vUp = normalize((modelViewMatrix * w).xyz); }`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      uniform vec3 uIris, uLid, uLids; uniform vec2 uGaze; uniform float uPupil, uRound; varying vec3 vEye; varying vec3 vRt; varying vec3 vUp; float lidM; float lashM;`)
+      .replace('#include <color_fragment>', /* glsl */`
+        vec2 e = vEye.xy; vec3 vd = normalize(vViewPosition); vec2 view = vec2(dot(vd, vRt), dot(vd, vUp));
+        float dome = sqrt(max(0., 1. - dot(e, e)));
+        vec2 ip = e - uGaze * .2 - view * .12 * dome; // iris lies below the wet surface
+        float r = length(ip) / .9, a = atan(ip.y, ip.x), px = fwidth(r) * 1.3 + .008;
+        float fib = .5 + .5 * sin(a * 23. + sin(a * 7.) * 2.); fib = mix(fib, .5 + .5 * sin(a * 41. + 1.7), .4);
+        float pr = uPupil; float pup = smoothstep(pr + .05 + px, pr - .03, r);
+        vec3 c = uIris * (.55 + .5 * fib * smoothstep(.25, .8, r));
+        float low = smoothstep(.55, -.85, ip.y + .25 * abs(ip.x)); c *= .38 + 1.9 * low * low; c += uIris * uIris * low * smoothstep(.95, .55, r) * .7; // light pooling low in the iris
+        c = mix(c, uIris * .12, smoothstep(.76, .98, r)); c = mix(c, vec3(.006, .004, .005), pup);
+        c = mix(c, vec3(.32, .29, .27), smoothstep(1. - px, 1. + px, r) * .55);
+        c *= .5 + .5 * smoothstep(.95, .1, e.y + .2 * abs(e.x));
+        // lids: two soft curves that meet a little below the middle
+        float sx = e.x * vEye.z; // toward the outside of the face
+        float arch = 1. - e.x * e.x * .62, top = mix(1.02, -.24, uLids.x) , bot = mix(-1.04, -.2, uLids.y);
+        float up = top * (top > 0. ? arch : 1.) - (top <= 0. ? (1. - arch) * -.55 : 0.) - uLids.z * sx * .5, lo = bot * arch + uLids.y * (1. - arch) * .9;
+        float fw = fwidth(e.y) + .004;
+        float shut = smoothstep(.0, .06, uLids.x + uLids.y - .02);
+        lidM = max(smoothstep(up - fw, up + fw, e.y), smoothstep(lo + fw, lo - fw, e.y) * step(.01, uLids.y));
+        lashM = max(smoothstep(.1, .04, abs(e.y - up)) * smoothstep(.0, .2, uLids.x), smoothstep(.07, .02, abs(e.y - lo)) * smoothstep(.02, .3, uLids.y));
+        c *= 1. - .55 * smoothstep(up - .34, up, e.y) ;
+        vec3 lc = uLid * (.82 + .25 * dome); c = mix(c, lc, lidM); c = mix(c, vec3(.03, .015, .015), lashM * .92);
+        c *= 1. - .75 * smoothstep(.9, 1., length(e)) * (1. - lidM * .5);
+        diffuseColor.rgb = c;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.07, .85, max(lidM, lashM));')
+      .replace('#include <opaque_fragment>', /* glsl */`{
+        float wet = (1. - lidM) * (1. - lashM); vec3 amb = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.01)), key = vec3(0.);
+        #if NUM_DIR_LIGHTS > 0
+          key = directionalLights[0].color;
+        #endif
+        vec3 L = clamp(amb * .55 + key * .16, vec3(.16), vec3(1.6));
+        vec2 k = e - view * .3; // the reflections slide against the iris as you move
+        float q = smoothstep(.235, .185, length((k - vec2(-.3, .36)) * vec2(1., .86)));
+        q += .55 * smoothstep(.1, .06, length(k - vec2(.3, -.38))); q += .35 * smoothstep(.065, .035, length(k - vec2(-.02, .6)));
+        float sky = smoothstep(.05, .95, k.y) * smoothstep(1., .72, length(e)) * .16;
+        float rim = pow(1. - saturate(dot(normal, vd)), 3.) * .22;
+        outgoingLight += wet * L * (q * 1.15 + (sky + rim) * vec3(.75, .88, 1.)); }
+        #include <opaque_fragment>`)
+  }
+  m.customProgramCacheKey = () => 'critter-eye'; return m
+}
+/** A patch of skin under the nose that the mouth is drawn on. */
+export function mouthGeometry(b: Body) {
+  const m = b.def.mouth, W = m.w * 1.9, H = m.wide ? m.w * 0.85 : m.w * 1.55, nx = 26, ny = 18, pos: number[] = [], nor: number[] = [], uv: number[] = [], si: number[] = [], sw: number[] = [], idx: number[] = [], ok: boolean[] = []
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const u = i / nx * 2 - 1, v = j / ny * 2 - 1, x = u * W * (m.wide ? 1 : 1), y = m.y + v * H, h = b.field.ray([x * 1.6, y - 0.03, 0.75], [-x * 0.6 / 0.5, 0.03 / 0.5, -1].map((q, _, a) => q / Math.hypot(...a)) as any)
+    const p = h?.p ?? [x, y, 0], n = h?.n ?? [0, 0, 1]; ok.push(!!h && n[2] > 0.05)
+    pos.push(p[0] + n[0] * 0.0065, p[1] + n[1] * 0.0065, p[2] + n[2] * 0.0065); nor.push(...n); uv.push(u * W / m.w, v * H / m.w); si.push(B.head, 0, 0, 0); sw.push(1, 0, 0, 0)
+    if (i && j) { const q = j * (nx + 1) + i, A = q - nx - 2, C = q - nx - 1, D = q - 1; if (ok[q] && ok[A] && ok[C] && ok[D]) idx.push(A, C, q, A, q, D) }
+  }
+  const g = new THREE.BufferGeometry(), a = (n: string, v: number[], s: number) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, s))
+  a('position', pos, 3); a('normal', nor, 3); a('aM', uv, 2); a('skinWeight', sw, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setIndex(idx); return g
+}
+export function mouthMaterial(u: FaceUniforms, wide: boolean) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.5, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aM; varying vec2 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = aM;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${wide ? '#define WIDE\n' : ''}uniform vec4 uMouth; uniform vec3 uLip; varying vec2 vM;`)
+      .replace('#include <color_fragment>', /* glsl */`
+        vec2 p = vM; p.y -= uMouth.w * p.x * .18; float w = uMouth.z, x = abs(p.x) / w, aa = fwidth(p.y) + .012;
+        #ifdef WIDE
+          float curve = (x * x * .34 - .1) * uMouth.x; float th = .045; float phil = 0.; float drop = uMouth.y * .42 * sqrt(max(0., 1. - x * x));
+        #else
+          // the soft w of an animal's lip: two little hammocks hung from the nose
+          float ham = -.2 * sin(min(x, 1.) * 3.14159) ; float curve = mix(-.12 * x * x + .06, ham + .1 * x * x, smoothstep(-.6, .5, uMouth.x)) + max(0., uMouth.x) * .2 * x * x; float th = .058;
+          float phil = smoothstep(th + aa, th - aa, abs(p.x)) * step(0., p.y - curve) * smoothstep(1., .8, p.y); float drop = uMouth.y * .95 * sqrt(max(0., 1. - min(1., x * x * 1.7)));
+        #endif
+        float ends = smoothstep(1.03, .9, x);
+        float line = smoothstep(th + aa, th - aa, abs(p.y - curve)) * ends;
+        float lo = curve - drop; float inside = smoothstep(curve + aa, curve - aa, p.y) * smoothstep(lo - aa, lo + aa, p.y) * step(.02, uMouth.y) * step(x, 1.);
+        float lip = smoothstep(th + aa, th - aa, abs(p.y - lo)) * step(.02, drop);
+        float al = max(max(line, phil * .9), max(inside, lip)); if (al < .02) discard;
+        float tng = smoothstep(.36, .3, length(vec2(p.x / w * .9, (p.y - lo) / max(.2, drop * 1.6)))) * inside;
+        vec3 c = mix(uLip, vec3(.2, .03, .035), inside * (1. - lip) * (1. - line)); c = mix(c, vec3(.72, .24, .24), tng * (1. - lip));
+        diffuseColor = vec4(c, al * .96);`)
+  }
+  m.customProgramCacheKey = () => 'critter-mouth' + wide; return m
+}

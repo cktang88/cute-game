@@ -1,0 +1,121 @@
+import * as THREE from 'three'
+import type { CritterLook } from '../core/types.ts'
+import { uniforms } from '../core/uniforms.ts'
+import { rng } from '../world/layout.ts'
+
+let strand: THREE.Data3DTexture | null = null
+/** Tiling volume of hair cores: r = nearness to a hair's axis, g = that hair's random number, b,a = soft noise. */
+export function strandTexture() {
+  if (strand) return strand
+  const N = 64, C = 14, d = new Uint8Array(N * N * N * 4), r = rng(77), s = N / C
+  const g = new Float32Array(8 * 8 * 8 * 2).map(() => r()), cub = (t: number) => t * t * (3 - 2 * t)
+  for (let z = 0, q = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, q += 4) for (let c = 0; c < 2; c++) {
+    const X = x / 8, Y = y / 8, Z = z / 8, i = X | 0, j = Y | 0, k = Z | 0, u = cub(X - i), v = cub(Y - j), w = cub(Z - k); let t = 0
+    for (let e = 0; e < 8; e++) t += g[((((k + (e >> 2)) & 7) * 8 + ((j + ((e >> 1) & 1)) & 7)) * 8 + ((i + (e & 1)) & 7)) * 2 + c] * (e & 1 ? u : 1 - u) * ((e >> 1) & 1 ? v : 1 - v) * (e >> 2 ? w : 1 - w)
+    d[q + 2 + c] = t * 255
+  }
+  const R = s * 0.78, W = Math.ceil(R)
+  for (let k = 0; k < C; k++) for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) {
+    const x = (i + r()) * s, y = (j + r()) * s, z = (k + r()) * s, id = r() * 255
+    for (let c = -W; c <= W; c++) for (let b = -W; b <= W; b++) for (let a = -W; a <= W; a++) {
+      const X = Math.floor(x) + a, Y = Math.floor(y) + b, Z = Math.floor(z) + c, v = 255 * (1 - Math.hypot(X - x, Y - y, Z - z) / R); if (v <= 0) continue
+      const q = ((((Z + N) % N) * N + (Y + N) % N) * N + (X + N) % N) * 4; if (v > d[q]) { d[q] = v; d[q + 1] = id }
+    }
+  }
+  strand = new THREE.Data3DTexture(d, N, N, N); strand.format = THREE.RGBAFormat; strand.wrapS = strand.wrapT = strand.wrapR = THREE.RepeatWrapping
+  strand.minFilter = THREE.LinearMipmapLinearFilter; strand.magFilter = THREE.LinearFilter; strand.generateMipmaps = true; strand.needsUpdate = true
+  return strand
+}
+
+export function createFurUniforms() {
+  return {
+    uBase: { value: new THREE.Color() }, uBelly: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() }, uDark: { value: new THREE.Color() },
+    uMaskTex: { value: null as THREE.Texture | null }, uStrand: { value: strandTexture() as THREE.Texture }, uHeadC: { value: new THREE.Vector3() },
+    uShells: { value: 0 }, uFluff: { value: 1 }, uDens: { value: 9 }, uWet: { value: 0 }, uLag: { value: new THREE.Vector3() }, uPattern: { value: 0 }, uSkin: { value: 0 },
+    uSunDirW: uniforms.uSunDir,
+  }
+}
+export type FurUniforms = ReturnType<typeof createFurUniforms>
+
+export function setFurColors(u: FurUniforms, l: CritterLook) {
+  u.uBase.value.set(l.base); u.uBelly.value.set(l.belly); u.uAccent.value.set(l.accent)
+  u.uDark.value.set(l.base).multiplyScalar(0.05).lerp(new THREE.Color('#120b0a'), 0.65)
+  u.uFluff.value = 0.5 + l.fluff * 0.85
+}
+
+const VERT = /* glsl */`
+attribute vec4 aFur; attribute vec4 aMask;
+uniform float uShells, uFluff, uWet; uniform vec3 uLag;
+varying vec3 vP; varying vec4 vMask; varying float vH; varying float vLen;
+`
+const FRAG = /* glsl */`
+uniform vec3 uBase, uBelly, uAccent, uDark, uHeadC, uSunDirW; uniform sampler2D uMaskTex; uniform highp sampler3D uStrand;
+uniform float uShells, uDens, uWet, uPattern, uSkin, uFluff;
+varying vec3 vP; varying vec4 vMask; varying float vH; varying float vLen;
+vec3 coat(vec3 p, vec3 jit, float id){
+  vec3 q = p + jit; vec3 m = vMask.rgb; vec3 hd = normalize(q - uHeadC);
+  if (vMask.a > .01) { vec3 t = texture2D(uMaskTex, vec2(atan(hd.x, hd.z) * .15915494 + .5, hd.y * .5 + .5)).rgb; m = mix(m, t, smoothstep(.0, 1., vMask.a)); }
+  vec3 c = uBase;
+  if (uPattern > 0.) {
+    float open = (1. - m.r) * (1. - m.g) * (1. - vMask.a);
+    if (uPattern < 1.5) { // spots in loose rows along the back
+      vec3 g = q * vec3(15., 13., 15.); vec3 i = floor(g + .5); vec3 h = fract(sin(vec3(dot(i, vec3(12.7, 31.1, 7.4)), dot(i, vec3(26.9, 18.3, 41.2)), dot(i, vec3(9.4, 27.7, 16.1)))) * 437.5);
+      float d = length(g - i - (h - .5) * .35); c = mix(c, uSkin > .5 ? uBase * .5 : uBelly, open * smoothstep(.3, .22, d) * step(.25, h.x) * smoothstep(uSkin > .5 ? .06 : .02, -.05, q.z) * (uSkin > .5 ? .7 : .85));
+    } else { float s = sin(q.y * 62. + sin(q.x * 14.) * 1.3 + q.z * 9.); c = mix(c, uAccent, open * .75 * smoothstep(.25, .75, s) * smoothstep(.05, -.02, q.z)); }
+  }
+  c = mix(c, uBelly, m.r); c = mix(c, uAccent, m.g); return mix(c, uDark, m.b);
+}
+`
+/** Patches a standard material into critter hide: layer 0 is the skin, layers above it are hair. */
+export function furMaterial(u: FurUniforms, shells: boolean) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0 })
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (shells ? '#define SHELLS\n' : '') + VERT)
+      .replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
+        vP = position; vMask = aMask; float len = aFur.w * uFluff * (1. - .35 * uWet); vLen = len;
+        #ifdef SHELLS
+          vH = (float(gl_InstanceID) + 1.) / uShells;
+          vec3 bend = aFur.xyz * (.95 + .5 * uWet) + uLag - vec3(0., .16, 0.); bend -= objectNormal * min(0., dot(bend, objectNormal));
+          transformed += (objectNormal * vH + bend * vH * vH * .8) * len;
+        #else
+          vH = 0.; transformed += objectNormal * len * mix(.55, -.04, step(.5, uShells));
+        #endif`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (shells ? '#define SHELLS\n' : '') + FRAG)
+      .replace('#include <color_fragment>', /* glsl */`
+        vec4 nz = texture(uStrand, vP * uDens * .11);
+        vec3 clump = vec3(nz.b, nz.a, texture(uStrand, vP * uDens * .11 + .37).b) - .5;
+        vec3 fine = vec3(texture(uStrand, vP * uDens * .42).ba, .5) - .5;
+        vec4 st = texture(uStrand, vP * uDens + (clump * 1.0 + fine * .55) * vH * (.5 + 1.2 * uWet), -.7);
+        float hh = vH / (.62 + .38 * st.g);
+        #ifdef SHELLS
+          if (vLen < .0016) discard;
+          if (st.r < mix(.12, .86, pow(hh, 1.35)) || hh > 1.) discard;
+        #endif
+        vec3 fc = coat(vP, (clump * .035 + (st.g - .5) * .012) * (1. - uSkin), st.g);
+        float lum = dot(fc, vec3(.3, .6, .1));
+        if (uSkin < .5) {
+          fc *= .86 + .28 * st.g; fc *= .93 + .28 * (nz.b - .5) + .07;
+          float ao = uShells > .5 ? mix(.42, 1.06, smoothstep(0., .75, vH)) : .92; ao = mix(1., ao, smoothstep(.002, .012, vLen));
+          fc *= mix(ao, 1., .25 * lum); fc = mix(fc, fc * 1.12 + vec3(.035, .03, .024) , smoothstep(.55, 1., vH));
+          fc *= 1. - .5 * uWet;
+        } else { float mot = texture(uStrand, vP * 3.1).b; fc *= .86 + .3 * mot; }
+        diffuseColor.rgb = fc;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), .34, max(uSkin * .85, uWet * .8));')
+      .replace('#include <normal_fragment_maps>', /* glsl */`
+        vec3 geoN = normal;
+        if (uSkin < .5) { vec3 j = (vec3(st.g, st.b, fract(st.g * 7.3)) - .5); normal = normalize(normal + j * .55 + (viewMatrix * vec4(uSunDirW, 0.)).xyz * .28); }`)
+      .replace('#include <opaque_fragment>', /* glsl */`
+        { float nv = saturate(dot(geoN, normalize(vViewPosition))); float rim = pow(1. - nv, 2.6) * (.35 + .65 * vH);
+          float back = pow(saturate(dot(-normalize(vViewPosition), (viewMatrix * vec4(uSunDirW, 0.)).xyz) * .5 + .5), 2.);
+          vec3 amb = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.02)); vec3 key = vec3(0.);
+          #if NUM_DIR_LIGHTS > 0
+            key = directionalLights[0].color;
+          #endif
+          float k = uSkin > .5 ? .35 : 1.;
+          outgoingLight += (diffuseColor.rgb * .8 + .06) * rim * k * (amb * .75 + key * back * .16); }
+        #include <opaque_fragment>`)
+  }
+  m.customProgramCacheKey = () => 'critter-fur-' + shells
+  return m
+}

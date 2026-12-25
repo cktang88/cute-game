@@ -78,6 +78,7 @@ export interface CritterLook {
   /** 0.8 .. 1.2 */ size: number
   /** 0 .. 1 */ fluff: number
   hat?: string; scarf?: string; necklace?: string; glasses?: string; bag?: string
+  /** 'patchwork' umbrella or 'leaf'; a species default when unset */ glider?: string
 }
 /** A posable critter body (player and villagers alike). */
 export interface CritterRig {
