@@ -10,6 +10,7 @@ import { at, C, hash1, mix, n3, ring, Sculpt, ss, TAU, type RGB } from './geo.ts
 import { crack, crackMat, gemMat, plantMat } from './materials.ts'
 import { buildItem, prism, type Part } from './models.ts'
 import { after, burst, chipBurst, collect, contact, ease, glint, ringPop, sound, tween } from './fx.ts'
+import { haloAdd } from './halo.ts'
 import { wear } from './wear.ts'
 import { extraGlints, GARDEN } from './wild.ts'
 const COL: Record<string, [string, string]> = { quartz: ['#e47a9c', '#ffd3df'], amber: ['#c25c08', '#ffb52e'], amethyst: ['#4d1f96', '#c79bff'], aquamarine: ['#2fa6c0', '#c4f6f4'], emerald: ['#04603a', '#3fd98c'], moonstone: ['#8fa4d8', '#eef4ff'], sunopal: ['#d9582a', '#ffc27a'] }
@@ -37,7 +38,7 @@ export function seamParts(gem: string, v: number, far = false): Part[] {
   // the gems: one leading crystal, its companions leaning away, small ones crowding the cleft
   cl.forEach((c, g) => { const t = Math.atan2(c[0], c[2]), e = Math.asin(c[1]), big = g ? 0.85 : 1.35, d = ring(t, Math.cos(e) * 0.46, 0.34 + Math.sin(e) * 0.42, 1.5 - e), n = g ? 9 : 14
     for (let i = 0; i < n; i++) { const h = hash1(g * 23 + i * 3 + v), lead = i === 0 ? 1 : i < 5 ? 0.62 + h * 0.2 : 0.26 + h * 0.22, w = i === 0 ? 0 : (i < 5 ? 0.09 : 0.16) * big, q = i * 2.4 + g, m = d.clone().multiply(at(Math.sin(q) * w, -0.03, Math.cos(q) * w)).multiply(ring(q, 0, 0, i === 0 ? 0.08 : 0.28 + h * 0.4))
-      if (ROUND[gem]) { if (i > 8) continue; const z = big * (i === 0 ? 0.19 : i < 5 ? 0.125 : 0.07); j.ball(z * (0.85 + h * 0.3), mix(a, b, 0.35 + h * 0.65), { nu: 22, nv: 15, m: m.multiply(at(0, z * 0.6, 0, 0, h * 6, 0, [1, 1.12, 0.9])), s: [ROUND[gem], 0.5, 0.5, 0], f: (x, y, z2) => 0.86 + 0.26 * n3(x * 1.6 + i, y * 1.6 + g, z2 * 1.6) }) } else prism(j, m, (0.052 + 0.045 * lead) * big, 0.42 * lead * big, 0.13 * lead * big, a, b, 6, [0, 0.5, 1, 0], i + g * 7) }
+      if (ROUND[gem]) { const z = big * (i === 0 ? 0.125 : i < 5 ? 0.09 : 0.06); m.multiply(at((h - 0.5) * 0.12, -0.03, (hash1(i * 7 + g) - 0.5) * 0.12)); j.ball(z * (0.8 + h * 0.4), mix(a, b, 0.35 + h * 0.65), { nu: 22, nv: 15, m: m.multiply(at(0, z * 0.6, 0, h, h * 6, 0, [1.15, 0.95 + h * 0.3, 0.8])), s: [ROUND[gem], 0.5, 0.5, 0], f: (x, y, z2) => 0.86 + 0.26 * n3(x * 1.6 + i, y * 1.6 + g, z2 * 1.6) }) } else prism(j, m, (0.052 + 0.045 * lead) * big, 0.42 * lead * big, 0.13 * lead * big, a, b, 6, [0, 0.5, 1, 0], i + g * 7) }
   })
   r = [{ geo: s.geometry(), mat: plantMat }, { geo: j.geometry(), mat: gemMat }]; r.forEach(p => { p.geo.name = 'seam' + key }); cache.set(key, r); return r
 }
@@ -116,7 +117,7 @@ export const seamSystem: System = {
   setup(c) {
     ctx = c; batch = new Batch(false); c.spaces.world.scene.add(batch.group, ringMesh); place(); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.25, 0.4); clearGround(s.x, s.z, 1.05 * s.s) }
     c.save.slice('seams', { save: () => seams.filter(s => s.back > c.clock.day).map(s => [s.key, s.back] as [string, number]), load: d => { for (const [k, b] of d) { const s = seams.find(q => q.key === k); if (s) s.back = b } dirty = true } })
-    c.events.on('day', () => { dirty = true }); extraGlints.add(() => { const p = c.player.position; for (const s of seams) if (s.grow && Math.hypot(s.x - p.x, s.z - p.z) < 44) { glint.add(s.x, s.y + 0.85, s.z, hash1(s.v + s.x), 3); glint.add(s.x + 0.3, s.y + 0.5, s.z + 0.3, hash1(s.v + s.z), 3) } })
+    c.events.on('day', () => { dirty = true }); extraGlints.add(() => { const p = c.player.position; for (const s of seams) if (s.grow && Math.hypot(s.x - p.x, s.z - p.z) < 44) { haloAdd(s.x, s.y + 0.5 * s.s, s.z, 1.5 * s.s, COL[s.gem][1], 0.16); glint.add(s.x, s.y + 0.85, s.z, hash1(s.v + s.x), 3); glint.add(s.x + 0.3, s.y + 0.5, s.z + 0.3, hash1(s.v + s.z), 3) } })
   },
   update(c, dt) {
     if (c.space.id !== 'world') { stop(); live.busy = false; return }

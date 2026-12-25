@@ -87,7 +87,8 @@ function place() {
         taken.push({ x: px, z: pz, r: sep }); got++
         const s: Spawn = { key: `${R.id}${ri}-${c}-${got}`, id: R.id, kind, x: px, z: pz, y: kind === 'lily' ? 0.02 : py - (tree || bush ? 0.06 : 0.02), yaw: rnd() * 6.283, s: R.s * (0.82 + rnd() * 0.4), v: uid++, days: R.days, night: !!R.night, luck: R.luck ?? 1, rare: ctx.items.get(R.id).rarity, back: 0, r: 0, sq: 0, wob: 9, amp: 0, dir: 0, grow: 1, on: true }
         if (shore) s.y = py - 0.04
-        spawns.push(s); if (tree || bush) { big.push(s); const w = tree ? treeModel(s.id, 1, s.v % 2) : bushModel(s.id, 1, s.v % 3); s.fruit = w.anchors.map(() => 1); s.r = w.r; s.s = 0.9 + rnd() * 0.25; if (tree) ctx.spaces.world.colliders.add({ kind: 'circle', x: px, z: pz, r: w.r * s.s }) }
+        spawns.push(s); if (tree || bush) { big.push(s); const w = tree ? treeModel(s.id, 1, s.v % 2) : bushModel(s.id, 1, s.v % 3); s.fruit = w.anchors.map(() => 1); s.r = w.r; s.s = 0.9 + rnd() * 0.25; if (tree) { ctx.spaces.world.colliders.add({ kind: 'circle', x: px, z: pz, r: w.r * s.s })
+          for (let q = 0; q < 3; q++) { const b = s.yaw + q * 2.2, br = 0.95 + hash1(s.v * 5 + q) * 1.1, wx = px + Math.sin(b) * br, wz = pz + Math.cos(b) * br, k = key(wx, wz), fall: Spawn = { ...s, key: `${s.key}w${q}`, kind: 'item', x: wx, z: wz, y: heightAt(wx, wz) - 0.02, yaw: b * 3, s: TREES[s.id].fruit * 1.25, v: uid++, r: 0, fruit: undefined, it: undefined, luck: q ? 0.6 : 1 }; spawns.push(fall); (grid.get(k) ?? grid.set(k, []).get(k)!).push(fall) } } }
         else { const k = key(px, pz); (grid.get(k) ?? grid.set(k, []).get(k)!).push(s) }
       }
       if (got) c++
@@ -131,7 +132,7 @@ function anchor(s: Spawn, i: number, out: THREE.Vector3) { const a = woody(s, 1)
 function shake(s: Spawn) {
   if (busy()) return; const tree = s.kind === 'tree', p = pos(s, tree ? 1.2 : 0.5); s.dir = Math.atan2(s.z - ctx.player.position.z, s.x - ctx.player.position.x)
   contact('shake', p, () => {
-    s.wob = 0; s.amp = tree ? 0.055 : 0.2; dirty = true; sound('rustle', p, tree ? 0.85 : 1.15); const left = s.fruit!.map((f, i) => f ? i : -1).filter(i => i >= 0), take = left.sort((a, b) => hash1(a + s.v) - hash1(b + s.v)).slice(0, tree ? 4 : 5), H = woody(s, 1).h * s.s
+    s.wob = 0; s.amp = tree ? 0.055 : 0.2; dirty = true; sound('rustle', p, tree ? 0.85 : 1.15); const left = s.fruit!.map((f, i) => f ? i : -1).filter(i => i >= 0), take = left.sort((a, b) => hash1(a + s.v) - hash1(b + s.v)).slice(0, tree ? 7 : 5), H = woody(s, 1).h * s.s
     burst('leaf', pos(s, H * 0.7), { n: tree ? 22 : 10, speed: tree ? 1.6 : 1.2, up: 0.5, radius: tree ? 1.3 : 0.5, size: 0.13, life: tree ? 1.8 : 0.8, gravity: 1.3, colors: plantColors })
     take.forEach((i, n) => after(0.05 + n * (tree ? 0.09 : 0.07) + Math.random() * 0.04, () => {
       s.fruit![i] = 0; dirty = true; const q = anchor(s, i, new THREE.Vector3()), size = (tree ? TREES[s.id].fruit : bushFruit(s.id)) * s.s

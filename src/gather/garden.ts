@@ -183,6 +183,7 @@ export const gardenSystem: System = {
     // what the last tenant left growing
     const left: [number, string, number][] = [[0, 'carrot', 4], [1, 'lavender', 4], [2, 'carrot', 4], [3, 'strawberry', 4], [4, 'carrot', 4], [5, 'cabbage', 3], [6, 'daisy', 2], [7, 'tomato', 3]]; for (const [i, id, s] of left) Object.assign(plots[i], { tilled: true, id, out: id, stage: s, v: i % 3 }); Object.assign(plots[49], { id: 'apple', out: 'apple', stage: 4, v: 0 })
     for (let i = 0; i < 6; i++) setBed(i)
+    setSlot(slots[5], 'pumpkin'); setSlot(slots[6], 'amethyst'); setSlot(slots[7], 'riverstone'); setSlot(slots[1], 'pinecone'); setSlot(slots[3], 'feather') // the last tenant left a few things
     c.save.slice<{ owned: boolean[]; t: number; seed: string; plots: any[][]; show: (string | null)[] }>('garden', {
       save: () => ({ owned: [...owned], t: isDay(), seed, plots: plots.map(p => [+p.tilled, p.id, p.stage, +p.prog.toFixed(3), +p.wet.toFixed(2), +p.seedPerfect, p.out, p.v]), show: slots.map(s => s.id) }),
       load: d => { d.owned.forEach((o, i) => { owned[i] = o }); for (let i = 0; i < 6; i++) setBed(i); clock = d.t; if (d.seed) seed = d.seed; d.plots.forEach((q, i) => { const p = plots[i]; if (!p) return; const ok = !q[1] || growOf(q[1]); Object.assign(p, { tilled: !!q[0], id: ok ? q[1] : null, stage: q[2], prog: q[3], wet: q[4], seedPerfect: !!q[5], out: q[6], v: q[7], pop: 1, pull: 0 }) }); d.show.forEach((id, i) => { if (slots[i]) setSlot(slots[i], id) }); dirty = true },
