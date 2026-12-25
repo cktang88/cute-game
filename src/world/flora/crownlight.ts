@@ -6,11 +6,16 @@ uniform vec4 uPlayer; float gCrown = 0., gTone = 1.; vec2 gTip = vec2(0.); vec3 
 ${arr('palLit', 0)}
 ${arr('palDim', 1)}
 ${arr('palGlow', 2)}
+vec3 wallTex(vec3 q, vec3 b){ return texture(uLayers, vec3(q.zy,vInfo.x)).rgb*b.x + texture(uLayers, vec3(q.xz,vInfo.x)).rgb*b.y + texture(uLayers, vec3(q.xy,vInfo.x)).rgb*b.z; }
 void crownSurface(vec4 tx, inout vec3 wn, inout vec3 alb, inout float ao){
   bool hull = vInfo.y > 5.99; int k = int(fract(vInfo.y)*16.+.5);
-  if (hull) { vec3 b = pow(abs(wn), vec3(5.)); b /= b.x+b.y+b.z; vec3 q = vOp*.36; tx.rgb = texture(uLayers, vec3(q.zy,vInfo.x)).rgb*b.x + texture(uLayers, vec3(q.xz,vInfo.x)).rgb*b.y + texture(uLayers, vec3(q.xy,vInfo.x)).rgb*b.z; }
-  if (hull ? tx.r < .7-1.35*abs(dot(normalize(cameraPosition-vWp), wn)) : tx.a < .5) discard;
-  if (distance(vWp, cameraPosition) < .5) discard;
+  float dc = distance(vWp, cameraPosition);
+  if (hull) { // The wall shows leaves of a readable size at any distance, and the same picture cuts a leafy rim into its outline.
+    vec3 b = pow(abs(wn), vec3(5.)); b /= b.x+b.y+b.z; float l = log2(max(dc/26., 1.)), f = floor(l); vec3 q = vOp*.36*exp2(-f);
+    tx.rgb = mix(wallTex(q, b), wallTex(q*.5+.37, b), smoothstep(.5, 1., l-f));
+    float face = dot(normalize(cameraPosition-vWp), wn); if (!gl_FrontFacing || tx.r < 1.02-1.6*face) discard; }
+  else if (tx.a < .5) discard;
+  if (smoothstep(.6, 2.6, dc) < ign(gl_FragCoord.xy)) discard;
   // Leaves between the camera and the player open like a curtain.
   vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-cameraPosition; float pl = dot(pd, pd); if (pl < 200.) { float t = dot(vWp-cameraPosition, pd)/pl; if (t > 0. && t < .93 && smoothstep(1.5, .8, distance(vWp, cameraPosition+pd*t)) > ign(gl_FragCoord.xy)) discard; }
   gCrown = 1.; gTone = hull ? clamp(.6+(tx.r-.56)*1.9, .12, 1.) : tx.r; gTip = tx.gb*2.-1.; if (k == 8) { gTip *= .25; gTone = .55+gTone*.4; }
@@ -31,11 +36,12 @@ vec3 crownSun(vec3 L, vec3 c, vec3 n, vec3 v){
   c = mix(c, vec3(dot(c, vec3(.3,.55,.15))), .18);
   c *= mix(vec3(1.2,.93,.52), vec3(1.), 1.-low)*(1.+.35*low);
   return c*RECIPROCAL_PI*(mix(gLit*.74, tip, hi)*s*(.34+.86*gTone)*.56 + gGlo*glow*gTone*(1.-.4*low)); }
-vec3 crownSky(vec3 irr, vec3 n, vec3 v){
+vec3 crownSky(vec3 irr, vec3 n, vec3 v){ int k0 = int(fract(vInfo.y)*16.+.5);
   vec3 up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float ao = saturate(.16+vOpen.w*1.4), sky = saturate(crownOpen(vec3(0.,1.,0.)));
-  vec3 e = irr*.85 + uSkyColor*(.35+1.1*sky)*(1.-.9*uNight) + uSunColor*vec3(.30,.36,.10)*(1.-sky)*.8*(1.-.95*uNight) + uNight*vec3(.26,.42,.72)*(.3+.7*sky);
+  vec3 e = irr*.85 + uSkyColor*(.35+1.1*sky)*(1.-.9*uNight) + uSunColor*(k0 == 5 ? vec3(.24,.2,.22) : vec3(.30,.36,.10))*(1.-sky)*.8*(1.-.95*uNight) + uNight*vec3(.26,.42,.72)*(.3+.7*sky);
+  if (k0 == 5) e = mix(e, vec3(dot(e, vec3(.3,.5,.2)))*vec3(1.06,.95,1.1), .8);
   float leaf = (.12+1.18*gTone + gTip.y*.34)*(vInfo.y > 5.99 ? .8 : 1.);
-  int k0 = int(fract(vInfo.y)*16.+.5); float dusk = (1.-smoothstep(.1,.5,uSunDir.y))*(1.-uNight); vec3 dim = mix(gDim, dot(gDim, vec3(.3,.5,.2))*vec3(.95,.8,1.45), .32*dusk);
+ float dusk = (1.-smoothstep(.1,.5,uSunDir.y))*(1.-uNight); vec3 dim = mix(gDim, dot(gDim, vec3(.3,.5,.2))*vec3(.95,.8,1.45), .32*dusk);
   vec3 c = e*RECIPROCAL_PI*dim*mix(k0 == 5 ? vec3(.5,.36,.46) : vec3(.27,.31,.46), vec3(1.), ao*ao*.6+ao*.4)*leaf;
   if (k0 == 5) c *= vec3(1.16,.98,.98);
   c *= mix(vec3(1.18,.92,1.3), vec3(1.), max(uNight, smoothstep(.1,.5,uSunDir.y)));

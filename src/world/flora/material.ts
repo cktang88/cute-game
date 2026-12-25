@@ -47,7 +47,8 @@ vec3 plantPos(){
   w += vec3(sin(uTime*2.1+ph), cos(uTime*2.6+ph*1.3)*.6, sin(uTime*1.7+ph*.7))*aData.y*gust*s;
   // Whoever walked here pushed it over; it leans as an arc and keeps its length.
   if (uBend > 0. && lp.y > 0.) { vec4 tr = trampleAt(iPos.xz); vec2 a = tr.xy*uBend*1.25; if (dot(a,a) > 1e-4) { vec3 o = arcBend(a, lp.y, max(s*.9,.35)); w += vec3(o.x, o.y-lp.y, o.z); } }
-  if (leafy) w += rotY(aCorner*vec3(.86+.28*gd,1.,.86+.28*gd), iRot.x)*s*grow*smoothstep(.5, 1.6, distance(uEye, w));
+  if (leafy && aCorner.z == 1.) w += (vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*aCorner.x + vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*aCorner.y)*s*grow;
+  else if (leafy) w += rotY(aCorner*vec3(.86+.28*gd,1.,.86+.28*gd), iRot.x)*s*grow*smoothstep(.5, 1.6, distance(uEye, w));
   if (face) {
     vec3 R = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), U = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
     if (aCorner.z > 1.5) { U = vec3(0.,1.,0.); R = normalize(vec3(R.x,0.,R.z)+vec3(1e-4,0.,0.)); }
@@ -109,7 +110,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
             vec3 st = triLayer(vWp*.42, wn, 31.); hgt = hgt*.35 + st.g*1.1; alb = vCol.rgb*mix(vec3(.5,.56,.72),vec3(1.2,1.12,.98),clamp(st.g*1.5-.35+n3*.25-n2*.12,0.,1.)); float li = smoothstep(.66,.74,fnoise(vWp*5.+31.))*smoothstep(.5,.7,n3); alb = mix(alb, vec3(.42,.45,.3), li*.55); 
             mossy = smoothstep(.7,.9,wn.y*.86+(n1-.5)*1.15+(n2-.5)*.4+edge); }
           else { pile = fnoise(vWp*vec3(46.,17.,46.))*.5+fnoise(vWp*vec3(90.,38.,90.)+3.)*.3*near+fz*.35; mossy = smoothstep(.57,.66, (1.-vCol.a) + (n1-.5)*.55+(n2-.5)*.4+(pile-.5)*.45 + wn.y*.2); } alb *= mix(1., .6, smoothstep(.3,.6,mossy)*(1.-smoothstep(.6,.95,mossy)));
-          if (mode < 1.5) { gAo = 1.; float k1 = abs(fnoise(vWp*vec3(7.,2.6,7.)+n1*2.)-.5)*2., k2 = abs(fnoise(vWp*vec3(19.,8.,19.)+n2)-.5)*2., crk = mix(.8, smoothstep(.02,.3,k1), .25+.75*near)*mix(1.,smoothstep(.0,.35,k2),.7*near); alb = mix(vec3(dot(alb,vec3(.35,.5,.15))), alb, .72)*mix(vec3(.72,.68,.74),vec3(1.62,1.56,1.46),crk)*(.85+.4*n1); hgt = hgt*.6+crk*.9; gEmit = alb*(uSkyColor*vec3(.42,.38,.36)+uSunColor*vec3(.09,.075,.05))*(1.-.93*uNight)*(1.-smoothstep(.3,.6,mossy)*.6); }
+          if (mode < 1.5) { gAo = 1.; float k1 = abs(fnoise(vWp*vec3(7.,2.6,7.)+n1*2.)-.5)*2., k2 = abs(fnoise(vWp*vec3(19.,8.,19.)+n2)-.5)*2., crk = mix(.8, smoothstep(.02,.3,k1), .25+.75*near)*mix(1.,smoothstep(.0,.35,k2),.7*near); crk = mix(.72, crk, abs(vInfo.x-22.) < .5 || abs(vInfo.x-25.) < .5 ? 1. : .22); alb = mix(vec3(dot(alb,vec3(.35,.5,.15))), alb, .72)*mix(vec3(.72,.68,.74),vec3(1.62,1.56,1.46),crk)*(.85+.4*n1); hgt = hgt*.6+crk*.9; gEmit = alb*(uSkyColor*vec3(.42,.38,.36)+uSunColor*vec3(.09,.075,.05))*(1.-.93*uNight)*(1.-smoothstep(.3,.6,mossy)*.6); }
           vec3 moss = mix(vec3(.045,.12,.055),vec3(.27,.38,.09), clamp(fz*.55+n1*.45+n2*.25+wn.y*.24-.1,0.,1.)); if (mode < 1.5) { float c = clamp(fnoise(vWp*3.1+5.)*.5+n2*.4+pile*.95+wn.y*.12-.56,0.,1.); moss = mix(mix(vec3(.012,.04,.022),vec3(.075,.135,.028),smoothstep(0.,.45,c)),vec3(.25,.32,.075),smoothstep(.4,1.,c)); }
           alb = mix(alb, moss, mossy); if (mode < 1.5) alb *= mix(.38,1.,smoothstep(-.05,.5,vOp.y+(n1-.5)*.2)); hgt = mix(hgt, mode < 1.5 ? pile*1.6+n2*1.1 : fz*1.5+n2*.4, mossy);
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), N0 = normalize(vNormal); vec3 r1 = cross(py,N0), r2 = cross(N0,px); float det = dot(px,r1);

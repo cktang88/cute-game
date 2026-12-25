@@ -56,7 +56,7 @@ export class Crown {
     return out
   }
 }
-export interface Look { layer: number; wall: number; kind: number; /** 0 lies flat .. 1 stands out */ stand: number; /** how much tips hang */ hang: number; aspect?: number }
+export interface Look { layer: number; wall: number; kind: number; /** 0 lies flat .. 1 stands out */ stand: number; /** how much tips hang */ hang: number; aspect?: number; /** blossom: round clusters that face the viewer (corner z = 1 marks them) */ puff?: boolean }
 /** One leaf spray: a quad rooted on the hull, tip leaning out and down like a shingle. Which of the four painted sprays comes from roll. */
 export function spray(b: Builder, s: Skin, size: number, L: Look, sway: number) {
   const n = s.n, a = s.roll * 6.283, up: V = Math.abs(n[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0], T = norm([up[1] * n[2] - up[2] * n[1], up[2] * n[0] - up[0] * n[2], up[0] * n[1] - up[1] * n[0]]), B: V = [n[1] * T[2] - n[2] * T[1], n[2] * T[0] - n[0] * T[2], n[0] * T[1] - n[1] * T[0]]
@@ -64,7 +64,8 @@ export function spray(b: Builder, s: Skin, size: number, L: Look, sway: number) 
   const side = Math.sqrt(Math.max(0, 1 - n[1] * n[1])) * L.hang, c0 = Math.cos(a), s0 = Math.sin(a) - side * 1.5, m = Math.hypot(c0, s0) || 1, t: V = [(T[0] * c0 + B[0] * s0) / m, (T[1] * c0 + B[1] * s0) / m, (T[2] * c0 + B[2] * s0) / m]
   const st = L.stand * (0.55 + 0.9 * ((s.roll * 7.3) % 1)), u = norm([t[0] + n[0] * st, t[1] + n[1] * st, t[2] + n[2] * st]), w: V = norm([n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]])
   const h = size * s.size, W = h * (L.aspect ?? 1) * 0.5, cell = Math.floor(s.roll * 97) % 4, cx = (cell & 1) * 0.5, cy = (cell >> 1) * 0.5, id: number[] = [], sink = 0.24
-  for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) id.push(b.v(s.p, { n, c: [s.o[0], s.o[1], s.o[2]], ao: s.o[3], uv: [cx + (x * 0.5 + 0.5) * 0.5, cy + y * 0.5], corner: [w[0] * x * W + u[0] * h * (y - sink), w[1] * x * W + u[1] * h * (y - sink), w[2] * x * W + u[2] * h * (y - sink)], sway, flutter: y ? 0.03 : 0.004, layer: L.layer, mode: MODE.spray + L.kind / 16 }))
+  const pc = Math.cos(a) * h * 0.5, ps = Math.sin(a) * h * 0.5
+  for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) id.push(b.v(s.p, { n, c: [s.o[0], s.o[1], s.o[2]], ao: s.o[3], uv: [cx + (x * 0.5 + 0.5) * 0.5, cy + y * 0.5], corner: L.puff ? [x * pc - (y * 2 - 1) * ps, x * ps + (y * 2 - 1) * pc, 1] : [w[0] * x * W + u[0] * h * (y - sink), w[1] * x * W + u[1] * h * (y - sink), w[2] * x * W + u[2] * h * (y - sink)], sway, flutter: y ? 0.03 : 0.004, layer: L.layer, mode: MODE.spray + L.kind / 16 }))
   b.quad(id[0], id[1], id[2], id[3])
 }
 export function hullInto(b: Builder, C: Crown, cell: number, inset: number, L: Look, sway: (y: number) => number) {
@@ -87,7 +88,7 @@ export function ringsInto(b: Builder, C: Crown, stem: (y: number) => V, rows: nu
       if (j < rows) for (let q = C.hi[0] - C.lo[0]; q > 0.1; q -= 0.22) if (C.d(c[0] + ca * q * 0.5, y, c[2] + sa * q * 0.5) < 0.12 - inset) { R = q * 0.5; break }
       if (rows < 13) R *= j % 2 ? 0.66 : 1.16 // few rings: skirts of boughs instead of a smooth spindle
       const p: V = [c[0] + ca * R, y - (rows < 13 && !(j % 2) && j > 0 ? 0.35 : 0), c[2] + sa * R], n = norm([ca, 0.45, sa]), o = C.open(p, n); b.v(p, { n, c: [o[0], o[1], o[2]], ao: o[3], uv: [0, 0], sway: sway(y), layer: L.wall, mode: MODE.hull + L.kind / 16 }) } }
-  for (let j = 0; j < rows; j++) for (let k = 0; k < cols; k++) { const q = base + j * W + k; if (j % 2) { b.tri(q, q + 1, q + W + 1); if (j < rows - 1) b.tri(q, q + W + 1, q + W) } else { b.tri(q, q + 1, q + W); if (j < rows - 1) b.tri(q + 1, q + W + 1, q + W) } }
+  for (let j = 0; j < rows; j++) for (let k = 0; k < cols; k++) { const q = base + j * W + k; if (j % 2) { b.tri(q, q + W + 1, q + 1); if (j < rows - 1) b.tri(q, q + W, q + W + 1) } else { b.tri(q, q + W, q + 1); if (j < rows - 1) b.tri(q + 1, q + W, q + W + 1) } }
 }
 /** A hull for round crowns at a distance: a ball of f*f*20 triangles pulled in from outside onto the leaf masses. Always closed and always smooth. */
 export function wrapInto(b: Builder, C: Crown, f: number, inset: number, L: Look, sway: (y: number) => number) {
