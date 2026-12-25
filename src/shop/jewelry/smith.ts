@@ -1,0 +1,363 @@
+import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { studioEnv } from '../painted.ts'
+import { uniforms } from '../../core/uniforms.ts'
+import { type Cut, type Detail, type Finish, type Gem, type Metal, type Setting } from './spec.ts'
+import { depthOf, isRound, jewelLight, rimOf, skinOf, stoneMesh, sunk } from './gems.ts'
+/** The smith: metals, wire, plates, settings and ornaments. What is made with them is in model.ts and in forms/. */
+export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
+// ---------------------------------------------------------------- materials
+export { studioEnv }
+const mats = new Map<string, THREE.MeshStandardMaterial>()
+export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
+  const old = f === 'old' && m !== 'grass', k = m + (m === 'grass' ? '' : q) + (old ? 'old' : ''); let r = mats.get(k); if (r) return r
+  r = m === 'grass' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })
+    : new THREE.MeshStandardMaterial({ color: old ? m === 'gold' ? '#f3a83a' : '#b4bac2' : m === 'gold' ? '#ffc35a' : '#d3d9e2', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.24, 0.13, 0.07][q], envMap: studioEnv() })
+  if (m !== 'grass') r.onBeforeCompile = sh => {
+    // metal is nothing but what it reflects, so it reads the studio itself, sharp, and not the small blurred copy
+    sh.uniforms.uStudio = { value: studioEnv() }
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uStudio;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      { vec3 rd = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); vec2 su = vec2(atan(rd.z, rd.x) * .15915494 + .5, asin(clamp(rd.y, -1., 1.)) * .31830989 + .5);
+        float fr = pow(1. - saturate(dot(normal, geometryViewDir)), 5.), lod = sqrt(material.roughness) * 6. - .8 + log2(1. + length(fwidth(normal)) * 24.) * .5;
+        reflectedLight.indirectSpecular = mix(material.specularColorBlended, vec3(1.), fr * .6) * textureLod(uStudio, su, max(0., lod)).rgb * envMapIntensity; }`)
+    // old gold: a soft skin of hammer marks and sand, fixed to the piece
+    if (!old) return
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = fract(sin(vec3(dot(floor(vObj*420.),vec3(12.99,78.23,37.7)),dot(floor(vObj*420.),vec3(39.3,11.1,83.1)),dot(floor(vObj*420.),vec3(73.1,52.2,9.1))))*43758.5)-.5; normal = normalize(normal + a*.075 + b*.10); }')
+  }
+  if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal' + (old ? '-old' : '')
+  mats.set(k, r); return r
+}
+/** Pearl, enamel and silk: the things a piece is made of that are neither metal nor stone. */
+function extra(k: 'pearl' | 'enamel' | 'silk') {
+  let r = mats.get(k); if (r) return r
+  r = k === 'pearl' ? new THREE.MeshPhysicalMaterial({ color: '#cfc0b6', roughness: 0.34, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.18, sheen: 0.6, sheenColor: new THREE.Color('#ffc9d8'), sheenRoughness: 0.4, envMap: studioEnv() })
+    : k === 'enamel' ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.06, envMap: studioEnv(), side: THREE.DoubleSide })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })
+  mats.set(k, r); return r
+}
+const amp = (k: string) => k.startsWith('silver') ? 0.5 : k === 'pearl' ? 0.2 : k === 'enamel' ? 0.3 : k === 'silk' ? 0.2 : 0.72
+/** Keeps metal and stones in step with the hour. Called once a frame by the shop. */
+export function jewelTick() {
+  jewelLight.value = 1 - 0.52 * uniforms.uNight.value
+  for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = amp(k) * jewelLight.value
+}
+/** Lights metal and stones as if at noon for one render elsewhere (the bench). Returns the undo. */
+export function jewelLightOverride(v: number) { const a = jewelLight.value, set = (x: number) => { jewelLight.value = x; for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = (amp(k) < 0.4 ? amp(k) * 1.4 : 1.05) * x }; set(v); return () => set(a) }
+// ---------------------------------------------------------------- smithing
+export const GRASS = ['#9db05a', '#b9c06a', '#c9bd78', '#7f9a4a'], WOOD = ['#a8937a', '#8d7862', '#c2b096']
+export type Stone = { g: Gem; cut: Cut }
+/** Kingfisher blue: teal at the root, deep sky at the tip, a little uneven like real enamel. */
+const BLUE = ['#0a5f8f', '#0f86b4', '#123f9c'].map(c => new THREE.Color(c))
+/** One thing the smith made: a wire, a bead, a stone. `who` is filled in only while the connection test watches. */
+type Stuff = 'metal' | 'enamel' | 'pearl' | 'silk' | 'stone'
+export interface Made { g: THREE.BufferGeometry; who: string; of: Stuff; unit: number; /** a plate with a hole sawn under each stone, which nobody can see */ sawn?: boolean; stone?: { cut: Cut; m: THREE.Matrix4; mesh: THREE.Mesh } }
+/** Something that hangs and may swing: its own rigid body, held at `pivot` by its parent. */
+export interface Unit { up: number; pivot: THREE.Vector3; free: number }
+export const watch = { on: false }
+const maker = () => watch.on ? (new Error().stack ?? '').split('\n').slice(3, 9).map(l => /at (?:new )?(?:\w+\.)?(\w+) \(/.exec(l)?.[1] ?? '').filter(w => w && !/^(put|tinted|note|Array|forge|look|processTicksAndRejections|map|forEach|from)$/.test(w)).join('<') || 'frame' : ''
+export class Smith {
+  made: Made[] = []; units: Unit[] = [{ up: -1, pivot: V(0, 0, 0), free: 0 }]; unit = 0; n = 0; glaze = false
+  note(g: THREE.BufferGeometry, of: Stuff, stone?: Made['stone']) { this.made.push({ g, who: maker(), of, unit: this.unit, stone }) }
+  /** What f makes hangs from `pivot` and swings by itself. */
+  hang(pivot: THREE.Vector3, f: () => void, free = 1) { const was = this.unit; this.units.push({ up: was, pivot: pivot.clone(), free }); this.unit = this.units.length - 1; f(); this.unit = was }
+  constructor(public metal: Metal, public setting: Setting | undefined, public finish: Finish, public thread = '#c1272d') {}
+  /** Does anything made since part `k` run into a stone, or a stone made since into anything? */
+  clash(k: number, deep = 0.13) {
+    const v = new THREE.Vector3(), inv = new THREE.Matrix4(), c = new THREE.Vector3()
+    for (let i = 0; i < this.made.length; i++) {
+      const st = this.made[i].stone; if (!st) continue; inv.copy(st.m).invert(); c.setFromMatrixPosition(st.m); const R = st.m.getMaxScaleOnAxis() * 1.34
+      for (let j = i < k ? k : 0; j < this.made.length; j++) { const o = this.made[j]; if (j === i || o.sawn) continue; o.g.computeBoundingBox(); if (o.g.boundingBox!.distanceToPoint(c) > R) continue; const p = o.g.attributes.position; for (let q = 0; q < p.count; q++) if (sunk(st.cut, (v.fromBufferAttribute(p, q).applyMatrix4(inv)).x, v.y, v.z) > deep) return true }
+    } return false
+  }
+  /** Makes something, and if it runs into a stone takes it back and tries again a little further off. */
+  fit<T>(f: (i: number) => T, most = 14, deep = 0.13): T { for (let i = 0; ; i++) { const k = this.made.length, u = this.units.length, n = this.n, r = f(i); if (i >= most - 1 || !this.clash(k, deep)) return r; this.made.length = k; this.units.length = u; this.n = n } }
+  /** An ornament on a stalk from `e`, growing in direction `t`, as near the stone as it can be. Where there is no room for one it is left out. */
+  grow(d: Detail, e: THREE.Vector3, L: number, t: number, r: number) {
+    for (let i = 0; i < 12; i++) { const k = this.made.length, n = this.n, q = V(e.x + Math.cos(t) * i * 0.011, e.y + Math.sin(t) * i * 0.011, e.z); if (i) this.wire([e, q], r * 0.6, { seg: 4, wood: true }); this.ornament(d, L * (1 - i * 0.035), at(q.x, q.y, q.z, t), r); if (!this.clash(k, 0.1)) return true; this.made.length = k; this.n = n }
+    return false
+  }
+  /** Parts made inside take the enamel, when the piece is enamelled. */
+  enamel(f: () => void) { this.glaze = this.finish === 'kingfisher' && this.metal !== 'grass'; f(); this.glaze = false }
+  tinted(g: THREE.BufferGeometry, to: Stuff, c: (x: number, y: number, z: number, o: THREE.Color) => void, m?: THREE.Matrix4) {
+    if (m) g.applyMatrix4(m); const p = g.attributes.position, a = new Float32Array(p.count * 3), o = new THREE.Color()
+    for (let i = 0; i < p.count; i++) { c(p.getX(i), p.getY(i), p.getZ(i), o); a.set([o.r, o.g, o.b], i * 3) } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); this.note(g, to)
+  }
+  /** One head of white lavender, from `a` leaning to `b`: a green stem, and buds in rings that get smaller. */
+  lavender(a: THREE.Vector3, b: THREE.Vector3, size: number, from?: THREE.Vector3) {
+    const d = b.clone().sub(a), L = d.length(); d.normalize(); const u = V(0.3, 0.1, 1).cross(d).normalize(), w = d.clone().cross(u), leaf = new THREE.Color('#7f9a6c'), white = new THREE.Color('#fffdf6'), lilac = new THREE.Color('#cfc6e6'), c = new THREE.CatmullRomCurve3([from ?? a.clone().addScaledVector(d, -L * 0.45), a, b])
+    this.tinted(tube(c, 10, size * 0.16, 5, false, 0.4), 'silk', (_x, _y, _z, o) => { o.copy(leaf) })
+    for (let i = 0; i < 6; i++) { const t = i / 5, n = i > 4 ? 1 : 5, R = size * (0.85 - t * 0.5); for (let j = 0; j < n; j++) { const q = j / n * 6.283 + i * 0.63, dir = u.clone().multiplyScalar(Math.cos(q)).addScaledVector(w, Math.sin(q)), p = a.clone().addScaledVector(d, L * (0.08 + t * 0.95)).addScaledVector(dir, n > 1 ? R * 0.75 : 0), up = d.clone().addScaledVector(dir, 0.75).normalize(), m = new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), up), V(1, 1, 1)); this.tinted(new THREE.SphereGeometry(size * (0.5 - t * 0.14), 7, 5).scale(0.8, 1.5, 0.8), 'silk', (_x, y, _z, o) => { o.copy(lilac).lerp(white, Math.max(0, Math.min(1, 0.55 + y / size))) }, undefined); this.made[this.made.length - 1].g.applyMatrix4(m) } }
+  }
+  pearl(p: THREE.Vector3, r: number, m?: THREE.Matrix4) { const g = new THREE.SphereGeometry(r, 14, 10).translate(p.x, p.y, p.z); if (m) g.applyMatrix4(m); g.deleteAttribute('uv'); this.note(g, 'pearl') }
+  cord(pts: THREE.Vector3[], r: number, closed = false, m?: THREE.Matrix4, seg = 0) {
+    const c = new THREE.CatmullRomCurve3(pts, closed), L = c.getLength(), d = new THREE.Color(this.thread), l = d.clone().offsetHSL(0.01, 0, 0.09)
+    this.tinted(tube(c, seg || Math.min(160, Math.round(L / r * 1.1)), r, 6, closed, 0), 'silk', (x, y, z, o) => { o.copy(d).lerp(l, 0.5 + 0.5 * Math.sin((x + y * 1.3 + z) / r * 1.6)) }, m)
+  }
+  /** A silk tassel hanging from p, L long: metal cap, bound neck, loose skirt. */
+  tassel(p: THREE.Vector3, L: number) {
+    const r = L * 0.13; this.put(new THREE.LatheGeometry([[0, 0], [0.45, -0.05], [0.85, -0.45], [1.05, -1.0], [0.9, -1.1]].reverse().map(q => new THREE.Vector2(q[0] * r, q[1] * r)), 20).translate(p.x, p.y, p.z)); this.bead(V(p.x, p.y + r * 0.35, p.z), r * 0.42)
+    for (let i = 0; i < 34; i++) { const a = i * 2.39996, q = Math.sqrt((i + 0.5) / 34), x = Math.cos(a) * q * r, z = Math.sin(a) * q * r, l = L * (0.97 + 0.06 * Math.sin(i * 7.1)); this.cord([V(p.x + x * 0.85, p.y - r * 0.9, p.z + z * 0.85), V(p.x + x * 0.8, p.y - L * 0.35, p.z + z * 0.8), V(p.x + x * 1.0, p.y - L * 0.7, p.z + z * 1.0), V(p.x + x * 1.25, p.y - l, p.z + z * 1.25)], r * 0.15, false, undefined, 8) }
+    this.wire(circle(16, t => V(p.x + Math.cos(t) * r * 0.86, p.y - r * 1.5, p.z + Math.sin(t) * r * 0.86)), r * 0.13, { closed: true })
+  }
+  /** Endless flat knot in silk, radius R, in the xy plane. */
+  knot(R: number, m: THREE.Matrix4) { this.cord(Array.from({ length: 96 }, (_, i) => { const t = i / 96 * Math.PI * 6, q = R * (0.62 + 0.38 * Math.cos(t * 4 / 3)); return V(Math.cos(t) * q, Math.sin(t) * q, Math.sin(t * 8 / 3) * R * 0.09) }), R * 0.1, true, m) }
+  /** A domed plate whose outline is a union of circles (clouds, ruyi heads, locks), with a wire around it. Faces +z. */
+  plate(cs: number[][], cx: number, cy: number, th: number, wire: number, m: THREE.Matrix4, back = true, inset = 0) {
+    const N = 120, edge = Array.from({ length: N }, (_, i) => { const a = i / N * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a); let q = 0; for (const [x, y, r] of cs) { const ox = cx - x, oy = cy - y, b = ox * dx + oy * dy, d = b * b - ox * ox - oy * oy + r * r; if (d > 0) q = Math.max(q, -b + Math.sqrt(d)) } return V(cx + dx * q, cy + dy * q, 0) }), M = 6, pos: number[] = [], idx: number[] = []
+    for (const s of back ? [1, -1] : [1]) for (let j = 0; j <= M; j++) for (let i = 0; i < N; i++) { const t = j / M, e = edge[i]; pos.push(cx + (e.x - cx) * t, cy + (e.y - cy) * t, s * th * (0.35 + 0.65 * (1 - t ** 5))) }
+    for (let s = 0; s < (back ? 2 : 1); s++) for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const o = s * (M + 1) * N, a = o + j * N + i, b = o + j * N + (i + 1) % N, c = a + N, d = b + N; s ? idx.push(a, b, c, b, d, c) : idx.push(a, c, b, b, c, d) }
+    if (back) for (let i = 0; i < N; i++) { const a = M * N + i, b = M * N + (i + 1) % N, o = (M + 1) * N; idx.push(a, a + o, b, b, a + o, b + o) }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); this.put(g, GRASS[this.n++ % 4], m)
+    const gz = this.glaze; this.glaze = false; this.wire(edge, wire, { closed: true, m, wood: true, seg: N }); if (inset) this.wire(edge.map(e => V(cx + (e.x - cx) * inset, cy + (e.y - cy) * inset, th * 0.86)), wire * 0.55, { closed: true, m, wood: true, seg: N }); this.glaze = gz
+  }
+  /** A ruyi cloud head pointing along +x, L long. */
+  ruyi(L: number, m: THREE.Matrix4) {
+    this.enamel(() => this.plate([[0.3, 0.27, 0.25], [0.3, -0.27, 0.25], [0.62, 0, 0.34], [0.2, 0, 0.2]].map(q => q.map(v => v * L)), 0.4 * L, 0, 0.09 * L, 0.035 * L, m))
+    for (const k of [-1, 1]) this.wire(Array.from({ length: 16 }, (_, i) => { const t = i / 15, a = t * Math.PI * 2.6 - 0.5, q = 0.17 * (1 - t * 0.8); return V((0.3 + Math.cos(a) * q) * L, k * (0.27 + Math.sin(a) * q) * L, 0.1 * L) }), 0.025 * L, { m, taper: 0.3, wood: true })
+  }
+  /** Lotus petal, from its root at the origin out along +x and curling up +z. */
+  petal(L: number, W: number, rise: number, m: THREE.Matrix4) {
+    if (this.metal !== 'grass') { // gold wire round the edge and up the veins, as cloisonne has
+      const gz = this.glaze; this.glaze = false; const P = (t: number, v: number, o = 0) => { const w = Math.pow(Math.sin(Math.pow(t, 0.62) * Math.PI), 0.8) * W * (1 - 0.1 * t) + 0.02 * W; return V(L * Math.sin(t * 1.5), v * w, rise * (1 - Math.cos(t * 1.75)) * 0.85 + v * v * w * 0.55 + o * L) }, line = (q: THREE.Vector3[], seg: number, r: number) => this.put(tube(new THREE.CatmullRomCurve3(q), seg, r * L, 4, false, 0.4), '#fff', m)
+      line([0.04, 0.2, 0.4, 0.62, 0.8, 0.93, 1].map(t => P(t, 1)).concat([0.93, 0.8, 0.62, 0.4, 0.2, 0.04].map(t => P(t, -1))), 26, 0.017); for (const v of gz ? [-0.42, 0, 0.42] : [0]) line([0.1, 0.4, 0.7, v ? 0.82 : 0.92].map((t, i) => P(t, v * (i === 3 ? 0.5 : 1), 0.013)), 7, 0.009); this.glaze = gz
+    }
+    const nx = 10, ny = 6, pos: number[] = [], idx: number[] = []
+    for (const s of [1, -1]) for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) { const t = i / nx, v = j / ny * 2 - 1, w = Math.pow(Math.sin(Math.pow(t, 0.62) * Math.PI), 0.8) * W * (1 - 0.1 * t) + 0.02 * W; pos.push(L * Math.sin(t * 1.5) , v * w, rise * (1 - Math.cos(t * 1.75)) * 0.85 + v * v * w * 0.55 + s * 0.012 * L * (1 - v * v * 0.8)) }
+    const o = (nx + 1) * (ny + 1); for (const s of [0, 1]) for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const a = s * o + i * (ny + 1) + j, b = a + ny + 1; s ? idx.push(a, a + 1, b, b, a + 1, b + 1) : idx.push(a, b, a + 1, b, b + 1, a + 1) }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); this.put(g, GRASS[this.n++ % 4], m)
+  }
+  /** A ginkgo fan on its stalk. */
+  fan(L: number, m: THREE.Matrix4) {
+    const na = 36, nr = 6, pos: number[] = [], idx: number[] = [], edge: THREE.Vector3[] = []
+    const at = (a: number, t: number, s: number) => { const n = a / 1.12, R = L * 0.62 * (1 - 0.26 * Math.exp(-n * n * 60) - 0.1 * n * n + 0.022 * Math.sin(a * 17)); return V(L * 0.36 + Math.cos(a) * R * t, Math.sin(a) * R * t, (Math.sin(a * 26) * 0.012 * t + Math.sin(a * 2.4 + 0.6) * 0.09 * t * t + s * 0.012) * L) }
+    for (const s of [1, -1]) for (let i = 0; i <= na; i++) for (let j = 0; j <= nr; j++) { const p = at((i / na * 2 - 1) * 1.12, j / nr, s); pos.push(p.x, p.y, p.z) }
+    const o = (na + 1) * (nr + 1); for (const s of [0, 1]) for (let i = 0; i < na; i++) for (let j = 0; j < nr; j++) { const a = s * o + i * (nr + 1) + j, b = a + nr + 1; s ? idx.push(a, b, a + 1, b, b + 1, a + 1) : idx.push(a, a + 1, b, b, a + 1, b + 1) }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); this.enamel(() => this.put(g, GRASS[this.n++ % 4], m))
+    for (let i = 0; i <= 30; i++) edge.push(at((i / 30 * 2 - 1) * 1.12, 1, 0)); this.wire([V(L * 0.36, 0, 0), ...edge, V(L * 0.36, 0, 0)], L * 0.018, { m, wood: true, seg: 70 }); this.wire([V(-0.04 * L, -0.03 * L, 0), V(L * 0.2, 0.02 * L, 0.01 * L), V(L * 0.38, 0, 0)], L * 0.03, { m, wood: true, seg: 10 })
+  }
+  put(g: THREE.BufferGeometry, color = '#ffffff', m?: THREE.Matrix4) {
+    if (this.glaze) { const k = 9.7; this.tinted(g, 'enamel', (x, y, z, o) => { const v = Math.sin(x * k + y * 4.1) * 0.5 + Math.sin(y * k * 1.3 - z * 7) * 0.5; o.copy(BLUE[1]).lerp(v > 0 ? BLUE[0] : BLUE[2], Math.abs(v) * 0.75) }, m); return }
+    if (m) g.applyMatrix4(m); const c = new THREE.Color(this.metal === 'grass' ? color : '#ffffff'), n = g.attributes.position.count, a = new Float32Array(n * 3), p = g.attributes.position
+    for (let i = 0; i < n; i++) { const v = this.metal === 'grass' ? 0.86 + 0.28 * Math.abs(Math.sin(p.getX(i) * 31 + p.getY(i) * 47 + p.getZ(i) * 23)) : 1; a[i * 3] = c.r * v; a[i * 3 + 1] = c.g * v; a[i * 3 + 2] = c.b * v }
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); this.note(g, 'metal')
+  }
+  /** A wire along points: drawn metal, or three plaited blades of grass. taper 0..1 thins the ends. */
+  wire(pts: THREE.Vector3[], r: number, o: { closed?: boolean; taper?: number; m?: THREE.Matrix4; flat?: number; seg?: number; wood?: boolean } = {}) {
+    const curve = new THREE.CatmullRomCurve3(pts, o.closed), seg = o.seg ?? Math.max(12, Math.min(110, Math.round(curve.getLength() / r * 0.9)))
+    if (this.metal !== 'grass' || o.wood || r < 0.012) { this.put(tube(curve, seg, r * (this.metal === 'grass' ? 1.1 : 1), 8, !!o.closed, o.taper ?? 0), o.wood ? WOOD[this.n++ % 3] : GRASS[this.n++ % 4], o.m); return }
+    const fr = curve.computeFrenetFrames(seg * 2, !!o.closed), L = curve.getLength(), turns = Math.max(2, Math.round(L / (r * 7)))
+    for (let k = 0; k < 3; k++) {
+      const q: THREE.Vector3[] = []
+      for (let i = 0; i < seg * 2 + (o.closed ? 0 : 1); i++) { const t = i / (seg * 2), a = t * turns * Math.PI * 2 + k * Math.PI * 2 / 3, tp = 1 - (o.taper ?? 0) * Math.pow(Math.abs(t * 2 - 1), 3); q.push(curve.getPointAt(t).addScaledVector(fr.normals[i], Math.cos(a) * r * 0.62 * tp).addScaledVector(fr.binormals[i], Math.sin(a * 2) * r * 0.42 * tp)) }
+      this.put(tube(new THREE.CatmullRomCurve3(q, o.closed), seg * 2, r * 0.58, 5, !!o.closed, (o.taper ?? 0) * 0.7), GRASS[(k + this.n) % 4], o.m)
+    }
+    this.n++
+  }
+  bead(p: THREE.Vector3, r: number, m?: THREE.Matrix4) { this.put(new THREE.SphereGeometry(r, 10, 8).translate(p.x, p.y, p.z), WOOD[this.n++ % 3], m) }
+  /** The setting a stone really gets: small ones cannot carry the big flowers. */
+  kindOf({ cut }: Stone, full: number): Setting { const w = this.setting ?? (cut === 'dome' ? 'rim' : 'claw'); return full >= 0.095 ? w : w === 'pearls' || w === 'ruyi' ? 'rim' : w === 'moongate' || w === 'lotus' ? 'claw' : w }
+  /** How high above a band a stone sits when it stands on its own foot. */
+  seat(st: Stone, full: number) { const k = this.kindOf(st, full); return footOf(st.cut, k) * full * SCALE[k] }
+  /** How far a set stone reaches in direction `a` across its face (0 is right, a quarter turn is along `long`), measured on the real metal. */
+  reach(st: Stone, full: number, a: number) {
+    const k = this.kindOf(st, full), id = [this.metal === 'grass', k, st.cut, full < 0.095, full > 0.1, Math.round(a * 50)].join(); let r = reaches.get(id)
+    if (r === undefined) { const s = new Smith(this.metal, k, 'bright'), c = Math.cos(a), d = Math.sin(a); s.set(st, V(0, 0, 0), V(0, 1, 0), full, V(0, 0, 1)); r = 0; for (const m of s.made) { const p = m.g.attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i) * d - p.getZ(i) * c) < 0.13 * full) r = Math.max(r, p.getX(i) * c + p.getZ(i) * d) } reaches.set(id, r /= full) }
+    return r * full
+  }
+  /** From a stone's middle to the under side of the washer on its back. */
+  base(st: Stone, full: number) {
+    const k = this.kindOf(st, full), id = ['b', this.metal === 'grass', k, st.cut, full > 0.1].join(); let r = reaches.get(id)
+    if (r === undefined) { const s = new Smith(this.metal, k, 'bright'); s.set(st, V(0, 0, 0), V(0, 1, 0), full, V(0, 0, 1)); r = 0; for (const m of s.made) if (!m.stone) { m.g.computeBoundingBox(); r = Math.max(r, -m.g.boundingBox!.min.y) } if (isRound(st.cut) || k === 'rim' || k === 'pearls' || k === 'ruyi') r = Math.max(r, (depthOf(st.cut) + (isRound(st.cut) ? 0.03 : 0)) * full * SCALE[k]); reaches.set(id, r = r / full + 0.035 * SCALE[k]) }
+    return r * full
+  }
+  /** Silk hanging from an eye: a loop, an endless knot, a tassel. */
+  silkDrop(e: THREE.Vector3, R: number, L: number, eyeR = 0.016) {
+    const r = eyeR * 0.32, w = R * 0.1, q = eyeR * 0.95; this.hang(V(e.x, e.y - eyeR, e.z), () => { const c = V(e.x, e.y - eyeR + r + w - q, e.z); this.cord(circle(12, t => V(c.x, c.y + Math.cos(t) * q, c.z + Math.sin(t) * q)), w, true, undefined, 24); const k = V(e.x, c.y - q - R + w * 0.4, e.z); this.knot(R, at(k.x, k.y, k.z)); this.tassel(V(e.x, k.y - R - w * 0.4 - L * 0.13 * 0.6, e.z), L) })
+  }
+  /** What makes a brooch a brooch, on its back: a hinge, a pin, and a catch it springs into. From a to b, both on the metal, `z` behind it. */
+  pin(a: THREE.Vector3, b: THREE.Vector3, z: number, r = 0.011) {
+    const d = b.clone().sub(a).normalize(), u = V(-d.y, d.x, 0), A = a.clone().setZ(a.z - z), B = b.clone().setZ(b.z - z), rot = new THREE.Matrix4().makeBasis(d, u, V(0, 0, 1))
+    for (const k of [-1, 1]) this.wire([a.clone().addScaledVector(u, k * r * 2.1).setZ(a.z), A.clone().addScaledVector(u, k * r * 2.1)], r * 0.95, { seg: 5, wood: true }); this.wire([A.clone().addScaledVector(u, -r * 3), A.clone().addScaledVector(u, r * 3)], r * 0.85, { seg: 5, wood: true })
+    this.wire([A.clone().addScaledVector(d, -r * 1.2), A.clone().lerp(B, 0.5).setZ(A.z - r * 0.8), B.clone().addScaledVector(d, r * 5)], r * 0.85, { taper: 0.35, seg: 40, wood: true }); this.eye(A, u, r * 1.7, r * 0.85)
+    this.wire([[0, 0, z], [0, 0.6, z * 0.5], [0, 1.6, 0], [0, 0.6, -r * 2], [0, -0.7, -r * 1.75], [0, -1.6, -r * 0.4]].map(([x, y, q]) => V(x, y * r, q).applyMatrix4(rot).add(B)), r * 0.8, { seg: 24, wood: true })
+  }
+  /** From a stone's middle to the middle of the eye it hangs by. */
+  eyeOut(st: Stone, full: number, a: number, R = 0.016) { return Math.max(this.reach(st, full, a) + R * 0.55, rimOf(st.cut, a) * full * SCALE[this.kindOf(st, full)] + R * 1.224) }
+  /** A closed ring of round wire. `axis` is the way you would look through it. */
+  eye(c: THREE.Vector3, axis: THREE.Vector3, R: number, r: number, stretch?: THREE.Vector3) { const g = new THREE.TorusGeometry(R, r, 8, 22), u = axis.clone().normalize(), y = stretch ? stretch.clone().addScaledVector(u, -stretch.dot(u)).normalize() : (Math.abs(u.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0)).addScaledVector(u, -(Math.abs(u.y) > 0.9 ? u.x : u.y)).normalize(); this.put(g, WOOD[this.n++ % 3], new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, u), y, u).setPosition(c)) }
+  /** A jump ring through an eye at `from`, and where the eye under it must be: every ring lies on the wire of the next, as they do when they hang. */
+  jump(from: THREE.Vector3, way: THREE.Vector3, axis: THREE.Vector3, R = 0.016, r = 0.005, Rj = R * 1.1, rj = r, to = R, tr = r) {
+    const d = way.clone().normalize(), c = from.clone().addScaledVector(d, R - r + Rj - rj + 0.0006); this.eye(c, axis, Rj, rj); return c.clone().addScaledVector(d, to - tr + Rj - rj - 0.0006)
+  }
+  /** Sets a stone with its table facing `dir`; `long` runs the stone's longer axis (and a pear's point). */
+  set({ g, cut }: Stone, at: THREE.Vector3, dir: THREE.Vector3, full: number, long = V(0, 1, 0), o: { foot?: boolean; back?: boolean; lugs?: number[]; eye?: number; stubs?: number[]; tips?: number[][] } = {}): { eyes: THREE.Vector3[]; ends: THREE.Vector3[] } {
+    const round = isRound(cut), kind = this.kindOf({ g, cut }, full), size = full * SCALE[kind]
+    const y = dir.clone().normalize(), z = long.clone().addScaledVector(y, -long.dot(y)).normalize(), x = new THREE.Vector3().crossVectors(y, z), low = Math.max(0, Math.min(0.42, 1.36 - rimOf(cut, -Math.PI / 2))), base = new THREE.Matrix4().makeBasis(x, y, z).setPosition(o.foot && kind === 'moongate' ? at.clone().addScaledVector(z, low * size) : at)
+    const m = kind === 'moongate' ? base.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, -low * size)) : base
+    const st = stoneMesh(g, cut); st.applyMatrix4(m.clone().multiply(new THREE.Matrix4().makeScale(size, size, size))); st.updateMatrix(); this.note(st.geometry.clone().applyMatrix4(st.matrix), 'stone', { cut, m: st.matrix.clone(), mesh: st })
+    /** a point beside the stone: k times its outline, plus `out` */
+    const by = (a: number, k: number, yy: number, out = 0) => { const q = rimOf(cut, a) * k + out; return V(Math.cos(a) * q * size, yy * size, Math.sin(a) * q * size) },
+      /** the same, but never inside the stone: `r` is the metal's own radius */
+      off = (a: number, k: number, yy: number, r: number, out = 0) => { const q = Math.max(rimOf(cut, a) * k + out, skinOf(cut, a, yy) + r * 0.72); return V(Math.cos(a) * q * size, yy * size, Math.sin(a) * q * size) }, ring = (k: number, yy: number, r: number, n = 40, out = 0) => Array.from({ length: n }, (_, i) => off(i / n * Math.PI * 2, k, yy, r, out)), ell = (k: number, yy: number, n = 40, out = 0) => Array.from({ length: n }, (_, i) => by(i / n * Math.PI * 2, k, yy, out)), dp = depthOf(cut)
+    /** even steps along the outline, not in angle, so rows of beads stay regular */
+    const along = (n: number, k: number, yy: number, out: number) => new THREE.CatmullRomCurve3(ell(k, yy, 72, out), true).getSpacedPoints(n).slice(0, n), girth = Array.from({ length: 48 }, (_, i) => rimOf(cut, i / 48 * Math.PI * 2)).reduce((a, b) => a + b, 0) / 48 * Math.PI * 2
+    const loft = (prof: number[][]) => {
+      const N = 72, pos: number[] = [], idx: number[] = []; for (const [k, yy] of prof) for (let i = 0; i < N; i++) { const p = off(i / N * Math.PI * 2, 1, yy, 0.01, k); pos.push(p.x, p.y, p.z) }
+      for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; idx.push(a, a + N, b, b, a + N, b + N) } const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setIndex(idx); ge.computeVertexNormals(); this.put(ge, '#fff', m)
+    }
+    const collar = (beads: boolean) => {
+      const lo = -Math.min(0.36, dp * 0.5 + 0.2)
+      if (this.metal === 'grass') { this.wire(ring(1, -0.05, 0.13, 28, 0.08), size * 0.13, { closed: true, m }); this.wire(ring(0.8, lo + 0.06, 0.13, 28), size * 0.1, { closed: true, m }); if (!round && (o.back || o.foot)) for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; this.wire([off(a, 0.8, lo + 0.06, 0.08), off(a, 0.5, (lo - dp) / 2, 0.08), off(a, 0.42, -dp + 0.02, 0.08)], size * 0.07, { m, seg: 8, wood: true }) } }
+      else { loft([[-0.55, lo + 0.05], [0.01, lo + 0.03], [0.08, lo + 0.12], [0.09, 0.05], [0.05, 0.12], [-0.01, 0.1], [0.0, -0.08], [-0.5, lo + 0.08]]); if (round && dp > 0.45) loft([[0.02, lo + 0.08], [-0.35, -dp * 0.62], [-0.8, -dp - 0.06], [-0.97, -dp - 0.07]]); if (!round && (o.back || o.foot)) loft([[0.04, lo + 0.1], [-0.16, (lo - dp) / 2], [-0.42, -dp - 0.02], [-0.52, -dp - 0.02], [-0.3, (lo - dp) / 2]]); if (beads) for (const p of along(Math.round(girth * 3.6), 1, lo + 0.13, 0.12)) this.bead(p, size * 0.062, m) }
+    }
+    const claws = (N: number, r: number, base = -Math.min(0.72, dp * 0.8 + 0.06)) => {
+      const lo = -Math.min(0.72, dp * 0.8 + 0.06), mid = lo * 0.5, tip = cut === 'bead' ? 0.42 : 0.25, inn = cut === 'bead' ? 0.93 : 0.86; if (!round) { this.wire(ring(0.74, mid, r, 28), size * r, { closed: true, m, seg: 36 }); this.wire(ring(0.42, base + 0.04, r, 28), size * r * 0.86, { closed: true, m, seg: 24 }) } else this.wire(ring(0.7, base, r, 28), size * r, { closed: true, m, seg: 32 })
+      /** where the claw comes over the edge and lies down: just on the stone, never in it */
+      const lie = (a: number) => { let y = tip; while (y > 0 && skinOf(cut, a, y) < rimOf(cut, a) * inn * 0.97) y -= 0.02; while (y < 0.6 && skinOf(cut, a, y) > rimOf(cut, a) * inn) y += 0.02; return y }
+      const start = cut === 'pear' || cut === 'marquise' ? Math.PI / 2 : Math.PI / N
+      for (let i = 0; i < N; i++) { const a = start + i / N * Math.PI * 2, t = lie(a) + r * 0.45, end = by(a, inn, t); this.wire([off(a, round ? 0.7 : 0.38, base, r), off(a, round ? 0.95 : 0.74, mid - 0.02, r), off(a, 1.03, -0.02, r), off(a, 1.0, t * 0.6, r, 0.01), end], size * r, { m, seg: 12, wood: true }); if (this.metal !== 'grass') this.bead(end, size * r * 1.22, m) }
+    }
+    /** polished Chinese shapes are bound rather than clawed: gold around jade */
+    const bind = () => {
+      if (cut === 'peace') { for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; for (const o of [-0.07, 0, 0.07]) this.wire(circle(14, t => by(a + o * 1.4, 1, Math.sin(t) * 0.27, -0.37 + Math.cos(t) * 0.42)), size * 0.036, { closed: true, m, seg: 20, wood: true }) } return true }
+      if (cut === 'gourd') { this.wire(circle(24, t => V(Math.cos(t) * 0.33 * size, Math.sin(t) * 0.33 * size, 0.25 * size)), size * 0.06, { closed: true, m, wood: true }); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; this.wire([V(0, 0, 1.2), V(Math.cos(a) * 0.17, Math.sin(a) * 0.17, 1.06), V(Math.cos(a) * 0.37, Math.sin(a) * 0.37, 0.9)].map(p => p.multiplyScalar(size)), size * 0.05, { m, seg: 8, wood: true }) } this.bead(V(0, 0, 1.2 * size), size * 0.1, m); this.bead(V(0, 0, -1.14 * size), size * 0.08, m); return true }
+      if (cut === 'bead') { for (const e of [1, -1]) { for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, q = (t: number, r: number) => V(Math.cos(a) * Math.sin(t) * r * size, Math.sin(a) * Math.sin(t) * r * size, e * Math.cos(t) * r * size); this.wire([q(0.08, 0.98), q(0.35, 0.97), q(0.6, 0.95)], size * 0.075, { m, seg: 8, wood: true }); this.bead(q(0.62, 0.95), size * 0.07, m) } this.bead(V(0, 0, e * size), size * 0.11, m) } return true }
+      return false
+    }
+    if (kind === 'rim') collar(true)
+    else if (kind === 'claw') { if (!bind()) claws(size > 0.1 ? 6 : 4, 0.07); else if (o.foot) collar(false) }
+    else if (kind === 'unseen') { if (!bind()) claws(4, 0.034) }
+    else if (kind === 'pearls') { collar(false); const n = Math.round(girth * 2.55); for (const p of along(n, 1, -0.06, 0.25)) this.pearl(p, size * 0.165, m); this.wire(ell(1, -0.17, 40, 0.24), size * 0.05, { closed: true, m, wood: true }) }
+    else if (kind === 'lotus') {
+      const lo = -Math.min(0.78, dp + 0.12) - dropOf(cut); if (!bind()) claws(6, 0.05, lo + (round ? 0.24 : 0.14)); else this.wire([V(0, lo * size, 0), V(0, -skinDown(cut) * size, 0)], size * 0.2, { m, seg: 4, wood: true })
+      for (const [n, len, w, off, up] of [[8, 1.3, 0.42, 0, 0.5], [8, 1.62, 0.42, 0.5, 0.12]]) for (let i = 0; i < n; i++) { const a = (i + off) / n * Math.PI * 2, k = 0.55 + 0.45 * rimOf(cut, a), X = V(Math.cos(a), 0, Math.sin(a)), Y = V(-Math.sin(a), 0, Math.cos(a)); const f = m.clone().multiply(new THREE.Matrix4().makeBasis(X, Y.negate(), V(0, 1, 0)).setPosition(0, (lo - off * 0.1) * size, 0)); this.enamel(() => this.petal(len * k * size * 1.12, w * size * 1.12, (up + Math.abs(lo) * 0.62) * size, f)) }
+      this.bead(V(0, Math.min(lo, -skinDown(cut) - 0.08) * size, 0), size * 0.16, m)
+    } else if (kind === 'ruyi') { collar(false); const n = 4; for (let i = 0; i < n; i++) { const a = Math.PI / 4 + i / n * Math.PI * 2, X = V(Math.cos(a), 0, Math.sin(a)), Y = V(-Math.sin(a), 0, Math.cos(a)).negate(), p = off(a, 1, -0.08, 0.02, 0.03); this.ruyi(size * 0.98, m.clone().multiply(new THREE.Matrix4().makeBasis(X, Y, V(0, 1, 0)).setPosition(p))) } for (let i = 0; i < n; i++) this.bead(by(i / n * Math.PI * 2, 1, -0.05, 0.165), size * 0.12, m) }
+    else if (kind === 'moongate') {
+      if (!bind()) claws(4, 0.05); const R = 1.62 * size, w = (r: number, t: number, yy: number) => this.wire(circle(64, a => V(Math.cos(a) * r, yy * size, Math.sin(a) * r)), t * size, { closed: true, m: base })
+      w(R, 0.085, 0); w(R - 0.17 * size, 0.035, 0.02); if (this.metal !== 'grass') for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; this.bead(V(Math.cos(a) * (R - 0.095 * size), 0.03 * size, Math.sin(a) * (R - 0.095 * size)), 0.04 * size, base) }
+      for (const a of [-0.9, -Math.PI + 0.9, -Math.PI / 2]) { const p = off(a, 0.95, -0.1, 0.03), q = V(p.x, p.y, p.z - low * size), l = Math.hypot(q.x, q.z); this.wire([q, V(q.x / l * R, 0, q.z / l * R)], 0.05 * size, { m: base, seg: 5, wood: true }) }
+    }
+    if (o.foot) { // four legs gather under the stone into one small foot, which is what is soldered to the band
+      const yb = -footOf(cut, kind), lo = -Math.min(0.72, dp * 0.8 + 0.06), cl = -Math.min(0.36, dp * 0.5 + 0.2), bound = cut === 'peace' || cut === 'gourd' || cut === 'bead', from = (a: number) => kind === 'rim' || kind === 'pearls' || kind === 'ruyi' ? off(a, 1, cl + 0.08, 0.06, 0.02) : bound ? off(a, 0, -0.1, 0.05) : round ? off(a, 0.7, lo, 0.05) : off(a, 0.42, lo + 0.04, 0.05)
+      if (kind !== 'lotus') for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, p = from(a), q = Math.hypot(p.x, p.z), h = (yb + 0.05) * size, mid = off(a, 0.15, (p.y / size + yb) / 2, 0.07); this.wire([p, V(mid.x, mid.y, mid.z), V(p.x / q * 0.14 * size, h, p.z / q * 0.14 * size)], size * 0.062, { m, seg: 10, wood: true }) }
+      this.put(new THREE.LatheGeometry([[0, 0], [0.2, 0], [0.25, 0.03], [0.24, 0.07], [0.15, 0.1], [0, 0.11]].map(q => new THREE.Vector2(q[0] * size, (q[1] + yb) * size)), 20), WOOD[1], m)
+    }
+    if (o.back) { // an open washer behind, as the back of a real piece is open under a cut stone
+      const h = -this.base({ g, cut }, full) / size, inn = kind === 'lotus' || cut === 'bead' || cut === 'gourd' ? 0 : cut === 'peace' ? 0.42 : 0.32, out = !inn ? 0.5 : cut === 'peace' ? 0.94 : round ? 0.84 : 0.64
+      this.put(new THREE.LatheGeometry([[inn, 0], [out - 0.03, 0], [out, 0.03], [out - 0.03, 0.08], [inn, 0.08], [inn, 0]].map(q => new THREE.Vector2(q[0] * size, (q[1] + h) * size)), 36), WOOD[1], m)
+      if (cut === 'gourd' && kind !== 'lotus' && kind !== 'rim' && kind !== 'pearls' && kind !== 'ruyi') for (const k of [-1, 1]) this.wire([V(k * 0.35, 0, 0.25), V(k * 0.36, -0.3, 0.25), V(k * 0.22, h + 0.04, 0.2)].map(q => q.multiplyScalar(size)), size * 0.06, { m, seg: 10, wood: true })
+    }
+    const collared = kind === 'rim' || kind === 'pearls' || kind === 'ruyi', lo2 = -Math.min(0.72, dp * 0.8 + 0.06), h = -0.06, reach = (a: number) => this.reach({ g, cut }, full, a), P = (a: number, q: number, yy = h * size) => V(Math.cos(a) * q, yy, Math.sin(a) * q).applyMatrix4(base)
+    /** where something can be soldered to the gallery, under the stone's edge */
+    const root = (a: number) => kind === 'moongate' ? P(a, 1.62 * size) : (collared ? off(a, 1, h, 0, 0.04) : cut === 'gourd' ? Math.abs(Math.cos(a)) > 0.5 ? V(Math.sign(Math.cos(a)) * 0.33 * size, 0, 0.25 * size) : by(a, 1, 0) : cut === 'bead' ? by(a, 1.03, 0) : cut === 'peace' ? by(a, 1, h) : round ? off(a, 0.7, lo2, 0.05) : off(a, 0.74, lo2 * 0.5, 0.05)).applyMatrix4(m)
+    /** a bead or a jade ring has no gallery: one more turn of wire carries what hangs from it */
+    const belt = (a: number) => { if (collared) return; if (cut === 'bead') this.wire(circle(40, t => V(Math.cos(a) * Math.cos(t), Math.sin(t), Math.sin(a) * Math.cos(t)).multiplyScalar(0.955 * size)), size * 0.05, { closed: true, m, wood: true }); if (cut === 'peace') this.wire(circle(14, t => by(a, 1, Math.sin(t) * 0.27, -0.37 + Math.cos(t) * 0.42)), size * 0.045, { closed: true, m, seg: 20, wood: true }) }
+    const eyes: THREE.Vector3[] = [], ends: THREE.Vector3[] = []
+    const rim = (a: number) => rimOf(cut, a) * size, under = (a: number, r: number) => { const w = r / size; return off(a, 0.98, -0.1 - w, w).applyMatrix4(m) }
+    const seen = (a: number) => Math.PI - a // angles are given as you see them from the front
+    for (const a of (o.lugs ?? []).map(seen)) { const R = o.eye ?? 0.016, r = R * 0.32, out = this.eyeOut({ g, cut }, full, a, R), e = P(a, out); belt(a); this.wire(round || collared || kind === 'moongate' ? [root(a), P(a, out - R * 0.95)] : [root(a), under(a, r), P(a, out - R * 0.95)], r * 1.1, { seg: 8, wood: true }); this.eye(e, y, R, r); eyes.push(e) }
+    /** from the gallery to the edge, going round the stone and not through it */
+    const way = (a: number, r: number) => { if (kind === 'moongate') return [root(a)]; if (cut === 'gourd' && !collared && Math.abs(Math.cos(a)) > 0.5) { const w = Math.cos(a) > 0 ? 0.65 : Math.PI - 0.65, d = Math.atan2(Math.sin(a - w), Math.cos(a - w)); return [root(a), ...[0.25, 0.5, 0.75].map(q => by(w + d * q, 1.1, 0).applyMatrix4(m))] } return round || collared ? [root(a)] : [root(a), under(a, r)] }
+    for (const a of (o.stubs ?? []).map(seen)) { const e = P(a, Math.max(reach(a) * 0.99, rim(a) + 0.006)); belt(a); this.wire([...way(a, 0.0075), e], 0.0075, { seg: 8, wood: true }); ends.push(e) }
+    for (const [a, r] of (o.tips ?? []).map(([a, r]) => [seen(a), r])) { const e = P(a, Math.max(reach(a) + r * 0.75, rim(a) + r * 0.96)); belt(a); this.wire([...way(a, r * 0.35), e], Math.max(0.005, r * 0.35), { seg: 8, wood: true }); this.bead(e, r) }
+    return { eyes, ends }
+  }
+  /** Ornament growing along +x from the origin, in the xy plane, `L` long. */
+  ornament(d: Detail, L: number, m: THREE.Matrix4, r: number) {
+    if (d === 'leaf') this.enamel(() => { for (const [x, a, s] of [[0, 0.5, 1], [0.12, -0.42, 0.82]] as const) this.leaf(L * 0.72 * s, m.clone().multiply(new THREE.Matrix4().makeTranslation(L * x, 0, 0)).multiply(new THREE.Matrix4().makeRotationZ(a))) })
+    else if (d === 'wave') for (const o of [0, 1]) this.wire(Array.from({ length: 13 }, (_, i) => { const t = i / 12; return V(t * L * 1.05, Math.sin(t * Math.PI * 3 + o * Math.PI) * L * 0.15 * (1 - t * 0.75), o * r * 0.5) }), r * (o ? 0.55 : 0.8), { m, taper: 0.6 })
+    else if (d === 'bamboo') {
+      const y = (t: number) => Math.sin(t * 1.5) * 0.1 * L; this.wire(Array.from({ length: 8 }, (_, i) => V(i / 7 * L * 0.92, y(i / 7), 0)), r * 1.0, { m, wood: true }); for (const t of [0.12, 0.4, 0.68, 0.98]) { const g = new THREE.TorusGeometry(r * 1.02, r * 0.34, 6, 12).rotateY(Math.PI / 2).translate(t * L * 0.92, y(t), 0); this.put(g, WOOD[1], m) }
+      this.enamel(() => { for (const [t, a, k] of [[0.4, 0.75, 0.55], [0.42, 0.3, 0.6], [0.7, -0.62, 0.5], [0.72, -0.2, 0.56], [0.98, 0.35, 0.42]]) this.leaf(L * k, m.clone().multiply(new THREE.Matrix4().makeTranslation(t * L * 0.92, y(t), r * 0.25)).multiply(new THREE.Matrix4().makeRotationZ(a)).multiply(new THREE.Matrix4().makeScale(1, 0.52, 0.9))) })
+    } else if (d === 'cloud') {
+      this.enamel(() => this.plate([[0.3, 0.02, 0.17], [0.54, 0.12, 0.2], [0.78, 0.02, 0.15], [0.5, -0.05, 0.16], [0.12, -0.04, 0.09]].map(q => q.map(v => v * L)), 0.5 * L, 0.02 * L, r * 0.5, r * 0.5, m))
+      const curl = (x: number, yy: number, R: number, a0: number, s: number) => this.wire(Array.from({ length: 20 }, (_, i) => { const t = i / 19, a = a0 + s * t * Math.PI * 2.9, q = R * (1 - t * 0.85); return V((x + Math.cos(a) * q) * L, (yy + Math.sin(a) * q) * L, r * 0.62) }), r * 0.4, { m, taper: 0.3, wood: true })
+      curl(0.54, 0.12, 0.15, -2.2, -1); curl(0.3, 0.02, 0.115, -0.6, 1); curl(0.78, 0.02, 0.105, 3.6, -1); this.wire([V(-0.02, -0.05, 0), V(0.14, -0.13, 0), V(0.4, -0.2, 0), V(0.68, -0.17, 0), V(1.06, -0.05, 0)].map(p => p.multiplyScalar(L)), r * 0.55, { m, taper: 0.7 })
+    } else if (d === 'ginkgo') { this.fan(L * 0.92, m.clone().multiply(new THREE.Matrix4().makeRotationZ(0.22))); this.fan(L * 0.6, m.clone().multiply(new THREE.Matrix4().makeTranslation(L * 0.06, -L * 0.05, r * 0.7)).multiply(new THREE.Matrix4().makeRotationZ(-0.72))); this.bead(V(L * 0.03, -L * 0.03, r * 0.35), r * 0.95, m) }
+    else if (d === 'knot') { this.knot(L * 0.33, m.clone().multiply(new THREE.Matrix4().makeTranslation(L * 0.42, 0, 0))); this.bead(V(L * 0.04, 0, 0), r * 1.1, m); this.bead(V(L * 0.82, 0, 0), r * 1.3, m); this.bead(V(L * 0.42, 0, 0), r * 0.9, m) }
+    else if (d === 'crystal') { // a spray of six-sided points, each cut clean, on a bed of grains
+      this.enamel(() => { for (const [a, l, w, x, z] of [[0.04, 1, 0.095, 0, 0.5], [0.42, 0.74, 0.078, 0.02, 0], [-0.36, 0.66, 0.07, 0.02, 0.2], [0.86, 0.46, 0.06, 0, -0.1], [-0.8, 0.4, 0.056, 0, 0]]) {
+        const R = w * L, H = l * L, tip = R * 2.3, ps: number[] = [], P = (i: number, X: number, q: number): number[] => { const b = i * Math.PI / 3 + a * 5; return [X, Math.cos(b) * q, Math.sin(b) * q * 0.86] }, top = [H, R * 0.22, R * 0.12]
+        for (let i = 0; i < 6; i++) { const c0 = H - tip * (0.82 + (i % 3) * 0.12), c1 = H - tip * (0.82 + ((i + 1) % 6 % 3) * 0.12), A = P(i, 0, R * 0.72), B = P(i + 1, 0, R * 0.72), C = P(i + 1, c1, R), D = P(i, c0, R); ps.push(...A, ...B, ...C, ...A, ...C, ...D, ...D, ...C, ...top) }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.computeVertexNormals(); this.put(g, WOOD[this.n++ % 3], m.clone().multiply(new THREE.Matrix4().makeTranslation(x * L, 0, z * r)).multiply(new THREE.Matrix4().makeRotationZ(a)))
+      } }); for (const [x, y, k] of [[0.02, 0.08, 1], [0.04, -0.07, 0.9], [-0.02, 0, 1.1], [0.1, 0.17, 0.6], [0.09, -0.15, 0.55], [0.14, 0.02, 0.6]]) this.bead(V(x * L, y * L, r * 0.6), r * 0.75 * k, m)
+    } else if (d === 'moons') { // five moons on one bent wire: the lit part a dome, the rest only a ring
+      const T = L * 1.22, y = (x: number) => 0.16 * Math.sin(x * Math.PI) * T; this.wire(Array.from({ length: 12 }, (_, i) => V(i / 11 * T * 0.95, y(i / 11), -r * 0.5)), r * 0.42, { m, wood: true, seg: 24 })
+      for (const [x, q, k] of [[0.08, 0.082, 0.45], [0.275, 0.106, 0], [0.525, 0.15, -1], [0.775, 0.106, 0], [0.97, 0.082, 0.45]]) {
+        const s = x > 0.6 ? -1 : 1, R = q * T, M = m.clone().multiply(new THREE.Matrix4().makeTranslation(x * T, y(x), 0)), nu = 20, nv = 8, ps: number[] = [], ix: number[] = []
+        for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const a = (i / nu - 0.5) * Math.PI, X = Math.cos(a) * (k + (1 - k) * j / nv), Y = Math.sin(a); ps.push(s * X * R, Y * R, Math.sqrt(Math.max(0, 1 - X * X - Y * Y)) * R * 0.55) }
+        for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; s > 0 ? ix.push(a, a + 1, b, b, a + 1, b + 1) : ix.push(a, b, a + 1, b, b + 1, a + 1) }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setIndex(ix); g.computeVertexNormals(); this.enamel(() => this.put(g, GRASS[this.n++ % 4], M))
+        this.wire(circle(36, t => V(Math.cos(t) * R, Math.sin(t) * R, 0)), r * 0.32, { closed: true, m: M, wood: true }); if (k > -1) this.wire(Array.from({ length: 10 }, (_, i) => { const a = (i / 9 - 0.5) * Math.PI; return V(s * k * Math.cos(a) * R, Math.sin(a) * R, Math.sqrt(Math.max(0, (1 - k * k) * Math.cos(a) ** 2)) * R * 0.55) }), r * 0.2, { m: M, wood: true })
+      }
+    } else if (d === 'filigree') {
+      const sc = (x: number, y: number, R: number, s: number) => this.wire(Array.from({ length: 20 }, (_, i) => { const t = i / 19, a = t * Math.PI * 3.1, q = R * (1 - t * 0.82); return V(x + R - Math.cos(a) * q, y + s * Math.sin(a) * q, 0) }), r * 0.42, { m, taper: 0.35 })
+      this.wire([V(-r * 0.5, 0, 0), V(L * 0.5, 0, 0), V(L * 0.92, 0, 0)], r * 0.36, { m, taper: 0.4 }); sc(0, 0, L * 0.24, 1); sc(0, 0, L * 0.24, -1); sc(L * 0.42, L * 0.05, L * 0.15, 1); sc(L * 0.42, -L * 0.05, L * 0.15, -1)
+      for (const [x, k] of [[0.5, 1], [0.8, 0.9], [0.92, 0.65]]) this.bead(V(x * L, 0, 0), r * 0.75 * k, m)
+      // the small grains sit on the outside of the scrolls, touching
+      for (const [x, y, R, t, k] of [[0, 0, L * 0.24, 0.24, 0.7], [L * 0.42, L * 0.05, L * 0.15, 0.24, 0.6]]) for (const e of [1, -1]) { const a = t * Math.PI * 3.1, q = R * (1 - t * 0.82), o = q + r * (0.36 + 0.62 * k); this.bead(V(x + R - Math.cos(a) * o, e * (y + Math.sin(a) * o), 0), r * 0.75 * k, m) }
+    }
+  }
+  leaf(l: number, m: THREE.Matrix4) {
+    const gz = this.glaze, nx = 12, ny = 4, pos: number[] = [], idx: number[] = []
+    for (const s of [1, -1]) for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) {
+      const t = i / nx, w = Math.sin(Math.pow(t, 0.75) * Math.PI) * 0.24 * (1 - t * 0.15), v = j / ny * 2 - 1
+      const vein = Math.cos((t * 9 - Math.abs(v) * 2.4) * 2) * 0.008 * (1 - Math.abs(v))
+      pos.push(t * l, v * w * l + Math.sin(t * 2.4) * 0.06 * l, (Math.abs(v) * 0.09 + Math.sin(t * 3) * 0.07 + s * (0.02 * (1 - v * v) + 0.004) + vein * s) * l)
+    }
+    const o = (nx + 1) * (ny + 1)
+    for (const s of [0, 1]) for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const a = s * o + i * (ny + 1) + j, b = a + ny + 1; s ? idx.push(a, a + 1, b, b, a + 1, b + 1) : idx.push(a, b, a + 1, b, b + 1, a + 1) }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals()
+    this.put(g, GRASS[this.n++ % 4], m); this.glaze = false; this.wire([V(-0.05 * l, 0, 0), V(l * 0.4, Math.sin(0.96) * 0.06 * l, 0.085 * l), V(l * 0.96, 0.045 * l, 0.03 * l)], l * 0.022, { m, taper: 0.7, seg: 10 }); this.glaze = gz
+  }
+  chain(pts: THREE.Vector3[], r: number, closed = false) {
+    if (this.metal === 'grass') { this.wire(pts, r * 0.8); return }
+    const c = new THREE.CatmullRomCurve3(pts), n = Math.round(c.getLength() / (r * 2.5)), up = V(0, 0, 1), q = new THREE.Quaternion(), m = new THREE.Matrix4()
+    for (let i = 0; i <= n - +closed; i++) { const t = i / n, tan = c.getTangentAt(t); q.setFromUnitVectors(V(1, 0, 0), tan); m.compose(c.getPointAt(t), q, V(1, 1, 1)); this.put(new THREE.TorusGeometry(r, r * 0.3, 5, 10).scale(1.35, 0.85, 1).rotateX(i % 2 ? Math.PI / 2 * 0.85 : 0.15), '#fff', m) }
+    void up
+  }
+  /** Melts the parts together, one mesh for each material; with `alive`, one set for each thing that swings. */
+  done(q: number, own = false, alive = false) {
+    const g = new THREE.Group(), into = this.units.map(() => g as THREE.Object3D), by = new Map<string, THREE.BufferGeometry[]>()
+    if (alive) this.units.forEach((u, i) => { if (!i) return; const o = new THREE.Group(), up = this.units[u.up]; o.position.copy(u.pivot).sub(u.up ? up.pivot : V(0, 0, 0)); const low = this.made.filter(m => m.unit === i).reduce((a, m) => { m.g.computeBoundingBox(); return Math.min(a, m.g.boundingBox!.min.y) }, u.pivot.y); o.userData.swing = { long: Math.max(0.03, u.pivot.y - low), free: u.free, seed: i * 1.7 }; into[u.up].add(o); into[i] = o })
+    for (const m of this.made) { const i = alive ? m.unit : 0, p = this.units[i].pivot; if (m.stone) { const st = m.stone.mesh; if (i) st.position.sub(p); into[i].add(st) } else { const k = i + m.of; (by.get(k) ?? by.set(k, []).get(k)!).push(m.g.index ? m.g.toNonIndexed() : m.g) } }
+    for (const [k, l] of by) { const i = parseInt(k), of = k.slice(String(i).length) as Stuff, me = new THREE.Mesh(mergeGeometries(l)!, of === 'metal' ? metalMaterial(this.metal, q, this.finish) : extra(of as 'pearl')), p = this.units[i].pivot; if (i) me.geometry.translate(-p.x, -p.y, -p.z); me.castShadow = true; me.receiveShadow = of === 'metal' && this.metal === 'grass'; into[i].add(me) }
+    if (own) return g
+    const b = new THREE.Box3().setFromObject(g), s = 1 / Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z), inner = new THREE.Group(); inner.add(...g.children)
+    inner.scale.setScalar(s); inner.position.set(-(b.max.x + b.min.x) / 2 * s, -b.min.y * s, -(b.max.z + b.min.z) / 2 * s); return new THREE.Group().add(inner)
+  }
+}
+/** How far under a stone its lowest point in the middle is. */
+const skinDown = (cut: Cut) => cut === 'peace' ? 0.24 : depthOf(cut)
+const reaches = new Map<string, number>(), SCALE: Record<Setting, number> = { claw: 1, rim: 0.96, pearls: 0.82, lotus: 0.74, ruyi: 0.7, moongate: 0.72, unseen: 1.03 }
+/** From a stone's middle down to the sole of its foot, in girdle radii. */
+const footOf = (cut: Cut, k: Setting) => k === 'lotus' ? -Math.min(-Math.min(0.78, depthOf(cut) + 0.12) - dropOf(cut), -skinDown(cut) - 0.08) + 0.12 : Math.max(skinDown(cut), k === 'claw' || k === 'unseen' || k === 'moongate' ? Math.min(0.72, depthOf(cut) * 0.8 + 0.06) : Math.min(0.36, depthOf(cut) * 0.5 + 0.2)) + 0.17
+const drops = new Map<Cut, number>()
+/** How much lower a lotus must open so that no petal cuts the stone sitting in it. */
+export function dropOf(cut: Cut) {
+  let d = drops.get(cut); if (d !== undefined) return d; const lo0 = -Math.min(0.78, depthOf(cut) + 0.12)
+  for (d = 0; d < 0.6; d += 0.04) { let deep = 0; for (const [len, o, up] of [[1.3, 0, 0.5], [1.62, 0.5, 0.12]]) for (let i = 0; i < 8; i++) { const a = (i + o) / 8 * Math.PI * 2, k = 0.55 + 0.45 * rimOf(cut, a), L = len * k * 1.12, rise = up + Math.abs(lo0 - d) * 0.62; for (let j = 1; j <= 10; j++) for (const v of [-0.8, 0, 0.8]) { const t = j / 10, w = Math.pow(Math.sin(Math.pow(t, 0.62) * Math.PI), 0.8) * 0.47 * (1 - 0.1 * t), X = L * Math.sin(t * 1.5), Y = v * w, Z = lo0 - d - o * 0.1 + rise * (1 - Math.cos(t * 1.75)) * 0.85 + v * v * w * 0.55; deep = Math.max(deep, sunk(cut, Math.cos(a) * X - Math.sin(a) * Y, Z, Math.sin(a) * X + Math.cos(a) * Y)) } } if (deep < 0.06) break }
+  drops.set(cut, d); return d
+}
+function pipe(c: THREE.Curve<THREE.Vector3>, seg: number, r: number, rad: number, closed: boolean, taper: number) {
+  const g = new THREE.TubeGeometry(c, seg, r, rad, closed)
+  if (taper) { const p = g.attributes.position, v = V(0, 0, 0), ce = V(0, 0, 0); for (let i = 0; i <= seg; i++) { c.getPointAt(i / seg, ce); const k = 1 - taper * Math.pow(Math.abs(i / seg * 2 - 1), 3); for (let j = 0; j <= rad; j++) { const q = i * (rad + 1) + j; v.fromBufferAttribute(p, q).sub(ce).multiplyScalar(k).add(ce); p.setXYZ(q, v.x, v.y, v.z) } } }
+  return g
+}
+/** Drawn wire. Open ends are rounded over, as a file leaves them. */
+export function tube(c: THREE.Curve<THREE.Vector3>, seg: number, r: number, rad: number, closed: boolean, taper: number) {
+  const g = pipe(c, seg, r, rad, closed, taper); if (closed) return g
+  const p = g.attributes.position, P = Array.from(p.array), N = Array.from(g.attributes.normal.array), I = Array.from(g.index!.array), a = V(0, 0, 0), t = V(0, 0, 0), v = V(0, 0, 0)
+  for (const e of [0, 1]) {
+    c.getPointAt(e, a); c.getTangentAt(e, t); if (!e) t.negate(); const k = e * seg * (rad + 1), w = v.fromBufferAttribute(p, k).distanceTo(a), o = P.length / 3
+    for (const [s, q] of [[1, 0], [0.72, 0.42]]) for (let j = 0; j <= rad; j++) { v.fromBufferAttribute(p, k + j).sub(a).multiplyScalar(s); const x = v.clone().normalize().multiplyScalar(s).addScaledVector(t, 0.35 + q).normalize(); v.add(a).addScaledVector(t, w * q); P.push(v.x, v.y, v.z); N.push(x.x, x.y, x.z) }
+    v.copy(a).addScaledVector(t, w * 0.62); P.push(v.x, v.y, v.z); N.push(t.x, t.y, t.z); const z = P.length / 3 - 1
+    for (let j = 0; j < rad; j++) { const A = o + j, B = A + rad + 1; e ? I.push(A, A + 1, B, A + 1, B + 1, B, B, B + 1, z) : I.push(A, B, A + 1, A + 1, B, B + 1, B, z, B + 1) }
+  }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); o.setIndex(I); return o
+}
+export const at = (x: number, y: number, z: number, rz = 0, ry = 0, rx = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)
+export const circle = (n: number, f: (a: number) => THREE.Vector3) => Array.from({ length: n }, (_, i) => f(i / n * Math.PI * 2))
+

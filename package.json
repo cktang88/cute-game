@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && node src/shop/dev/connect.mjs --n 240 && vite build",
     "check": "tsc --noEmit",
     "shot": "node tools/shot.mjs",
     "smoke": "node tools/smoke.mjs",
+    "jewels": "node src/shop/dev/blocks.mjs && node src/shop/dev/connect.mjs",
     "map": "node tools/mappreview.mjs"
   },
   "dependencies": {
