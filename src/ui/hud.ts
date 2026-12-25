@@ -86,6 +86,14 @@ export class Hud {
     if (h[0] === 'bag' && !c.inventory.all().length) return
     if ((this.hintT -= dt) < 0 && !this.hint.classList.contains('on')) { this.hint.innerHTML = h[1]; this.hint.classList.add('on') }
   }
+  private inWay: DOMRect[] = []; private look = 0
+  /** Notices never lie over the prompt: it steps above or below whichever is in the way. */
+  private clear(x: number, y: number, H: number, dt: number) {
+    if ((this.look -= dt) < 0) { this.look = 0.15; this.inWay = [...this.toasts.children, ...this.ticker.children, ...(this.bannerEl ? [this.bannerEl] : []), ...(this.hint.classList.contains('on') ? [this.hint] : []), ...(document.documentElement.classList.contains('exploring') ? [] : [this.bar, this.top])].filter(e => !e.classList.contains('out')).map(e => { const r = e.getBoundingClientRect(); return new DOMRect(r.x / zoom, r.y / zoom, r.width / zoom, r.height / zoom) }) }
+    const l = this.flip ? x - this.wide - 14 : x - 24, r = this.flip ? x + 24 : x + this.wide + 14, hits = (v: number) => this.inWay.find(q => q.left < r && q.right > l && q.top < v + 28 && q.bottom > v - 28)
+    let up = y, down = y; for (let i = 0; i < 8; i++) { const q = hits(up); if (!q) break; up = q.top - 30 } for (let i = 0; i < 8; i++) { const q = hits(down); if (!q) break; down = q.bottom + 30 }
+    const okU = up > 28, okD = down < H - 28; return okD && (!okU || down - y <= y - up) ? down : okU ? up : y
+  }
   markUsed(k: string) { if (this.used.has(k)) return; this.used.add(k); try { localStorage.setItem('mosswick-hints', JSON.stringify([...this.used])) } catch { /* ignore */ } }
   update(dt: number) {
     const c = this.ctx, h = c.clock.hour
@@ -114,6 +122,7 @@ export class Hud {
       w.copy(c.player.position); w.y += 0.6; w.project(c.cam.camera); const me = (w.x * 0.5 + 0.5) * W; if (Math.abs(x - me) > 26) this.flip = x < me; const gap = 104 - Math.abs(x - me); if (w.z < 1 && gap > 0) x += this.flip ? -gap : gap
       const far = this.wide + 34; if (this.flip && x < far) this.flip = false; else if (!this.flip && x > W - far) this.flip = true; this.prompt.classList.toggle('flip', this.flip)
       x = Math.min(W - (this.flip ? 40 : far), Math.max(this.flip ? far : 40, x)); y = Math.min(H - 90, Math.max(90, y))
+      y = this.clear(x, y, H, dt)
       const k = this.prompt.classList.contains('on') ? 1 - Math.exp(-dt * 16) : 1; this.px += (x - this.px) * k; this.py += (y - this.py) * k
       this.prompt.style.transform = `translate(${this.px.toFixed(1)}px,${this.py.toFixed(1)}px)`
       this.prompt.style.setProperty('--h', String(interaction.progress))

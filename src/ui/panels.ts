@@ -53,5 +53,7 @@ export function moveFocus(scope: Element, dx: number, dy: number) {
     if (along < 4 || (dx ? q.left + q.width / 2 === cx : false)) continue
     const s = along + off * 3; if (s < bs) { bs = s; best = e }
   }
-  best?.focus(); best?.scrollIntoView({ block: 'nearest' })
+  if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }) }
+  // nothing further to press that way, but there may be more to read
+  if (dy) { const b = [a.closest('.scroll'), scope.querySelector('.panel-body')].find(e => e && (dy > 0 ? e.scrollHeight - e.clientHeight - e.scrollTop > 2 : e.scrollTop > 2)); if (!best) b?.scrollBy({ top: dy * 120 }) }
 }

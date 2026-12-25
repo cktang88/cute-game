@@ -10,6 +10,7 @@ import { journal } from './journal.ts'
 import { uiIcon } from './icons.ts'
 import { labelArt } from './labels.ts'
 import { panels } from './panels.ts'
+import { story } from './registry.ts'
 const KEY = 'mosswick-save-1', hasSave = () => { try { return !!localStorage.getItem(KEY) } catch { return false } }
 const nosave = () => { (window as any).__nosave = true }
 /** The wordmark: the i in wick is a wick. */
@@ -56,7 +57,13 @@ export function openSettings(ctx: Ctx, back?: () => void) {
   const f = el('div', 'row foot pin'); f.append(btn('Back to defaults', () => { setSettings(DEFAULT_SETTINGS); openSettings(ctx, back) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
   ctx.ui.open({ id: 'settings', title: 'Settings', element: e, width: 'narrow', side: 'right', onClose: back })
 }
-const KEYS: [string, string][] = [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, then hold to glide'], ['Mouse', 'Look'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I', 'Bag'], ['J', 'Field notes'], ['M', 'Map'], ['P', 'Photograph'], ['R', 'Turn furniture'], ['Esc', 'Pause, or leave']]
+const KEYS: [string, [string, string][]][] = [
+  ['Out and about', [['W A S D', 'Walk (or the arrows)'], ['Shift', 'Run'], ['Space', 'Jump, then hold to glide'], ['Mouse', 'Look'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I Tab', 'Bag'], ['J', 'Field notes'], ['M', 'Map'], ['P', 'Photograph'], ['B', 'Decorate, at home'], ['Esc', 'Pause, or leave']]],
+  ['Pages and lists', [['Arrows', 'Move about'], ['Tab', 'The next button'], ['Enter', 'Choose (E and Space do too)'], ['Left Right', 'Move a slider; with Shift, by tens'], ['1 2 3', 'Answer somebody'], ['Esc', 'Close']]],
+  ['Decorating', [['Tab', 'The next piece, then the buttons'], ['Enter', 'Pick up, and put down'], ['Arrows', 'Move it a step; with Shift, a little'], ['Q E', 'Turn it'], ['PgUp PgDn', 'Another shelf'], ['N', 'The next room'], ['C', 'Catalogue'], ['T', 'Look from above'], ['X', 'Put away'], ['Ctrl Z', 'Undo; with Shift, redo'], ['B', 'Done']]],
+  ['Taking a photograph', [['W A S D', 'Move the camera'], ['Q E', 'Down, up'], ['Wheel', 'Lens'], ['Space', 'Take it'], ['P', 'Done']]],
+  ['Gamepad', [['A', 'Jump and glide, choose'], ['X', 'Pick, use, talk'], ['Y', 'The other thing'], ['B', 'Back'], ['RB', 'Run'], ['Up', 'Field notes'], ['Down', 'Bag'], ['Right', 'Photograph'], ['Back', 'Map'], ['Start', 'Pause']]],
+]
 export function openPause(ctx: Ctx, again = false) {
   const e = el('div', 'pause'), un = (() => { ctx.clock.paused = true; return () => { ctx.clock.paused = false } })(); let keep = false
   // who you are, as a label: your colours and clothes, and a name if you care to give one
@@ -64,9 +71,9 @@ export function openPause(ctx: Ctx, again = false) {
   const me = el('div', 'me', `<i></i><img alt="" src="${journal.self(l, 'neutral')}"><div class="tag"></div>`), nm = el('input', 'myname'); nm.placeholder = 'No name yet'; nm.maxLength = 14; nm.value = journal.me; nm.setAttribute('aria-label', 'Your name'); const fit = () => nm.classList.toggle('long', nm.value.length > 9); fit(); nm.oninput = () => { journal.me = nm.value; fit() }; nm.onchange = () => ctx.save.write(); nm.onfocus = () => nm.select()
   me.querySelector('.tag')!.append(nm, el('p', '', esc(`${sp.name}${coat ? `, ${coat.toLowerCase()}` : ''}. ${worn.length ? cap(worn.join(', ')) + '.' : 'Nothing on but fur.'}`))); e.append(me)
   const go = (f: () => void) => () => { keep = true; ctx.audio.play('ui-click'); f() }
-  const first = btn('Carry on', () => ctx.ui.close(), 'li'); first.dataset.focus = ''
-  const m = el('div', 'list dark'); m.append(first, btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => { const k = el('div', 'keys', KEYS.map(([a, b]) => `<div>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</div><span>${b}</span>`).join('') + `<p class="soft">A gamepad works too. So do arrow keys, everywhere.</p>`); ctx.ui.open({ id: 'controls', title: 'Controls', element: k, width: 'narrow', side: 'center', onClose: () => { ctx.clock.paused = false } }) }), 'li'),
+  const now = story(), first = btn('Carry on', () => ctx.ui.close(), 'li'); first.dataset.focus = ''
+  const m = el('div', 'list dark'); m.append(first, btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => { const k = el('div', 'keys', KEYS.map(([t, l]) => `<h3 class="h2">${t}</h3>` + l.map(([a, b]) => `<div>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</div><span>${b}</span>`).join('')).join('')); ctx.ui.open({ id: 'controls', title: 'Controls', element: k, width: 'narrow', side: 'center', onClose: () => { ctx.clock.paused = false } }) }), 'li'),
     btn('Save and leave', () => { ctx.save.write(); nosave(); location.reload() }, 'li'))
-  e.append(m, el('p', 'soft', `Day ${ctx.clock.day}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => { if (!keep) un() } }); void again
+  e.append(m, ...(now ? [el('p', 'next', `<b>${esc(now.title)}.</b> ${esc(now.text.replace(/\*/g, ''))}`)] : []), el('p', 'soft', `Day ${ctx.clock.day}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => { if (!keep) un() } }); void again
 }
 export { onSettings }
