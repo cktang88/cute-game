@@ -1,0 +1,184 @@
+/** Wild gathering: what grows where, when it comes back, and what happens when you take it. */
+import * as THREE from 'three'
+import type { Ctx, Interactable, System } from '../core/types.ts'
+import { forestAt, heightAt, HALF, inBounds, lakeDistAt, meadowAt, normalAt, pathCurves, pathDist, poi, POIS, riverDistAt, rng, slopeAt, smooth, waterAt } from '../world/layout.ts'
+import { treeList } from '../world/flora/api.ts'
+import { Batch } from './batch.ts'
+import { at, hash1 } from './geo.ts'
+import { buildItem, itemParts } from './models.ts'
+import { bushFruit, bushModel, stageModel, treeModel, TREES, type Woody } from './plants.ts'
+import { after, burst, busy, chipBurst, collect, contact, ease, glint, note, sound, tween } from './fx.ts'
+type Kind = 'item' | 'patch' | 'lily' | 'bush' | 'tree'
+interface Spawn { key: string; id: string; kind: Kind; x: number; y: number; z: number; yaw: number; s: number; v: number; days: number; night: boolean; luck: number; rare: number; back: number; r: number
+  /** squash 0..1, wobble */ sq: number; wob: number; amp: number; dir: number; grow: number; fruit?: number[]; it?: Interactable; on: boolean }
+type W = (x: number, z: number, f: number, h: number) => number
+const near = (id: string, r0: number, r1: number) => { const q = poi(id); return (x: number, z: number) => 1 - smooth(r0, r1, Math.hypot(x - q.x, z - q.z)) }
+const N = { lav: near('lavender', 18, 46), hollow: near('mushrooms', 16, 42), grove: near('grove', 18, 50), mother: near('greattree', 16, 44), stones: near('stones', 14, 36), grotto: near('grotto', 10, 30), mill: near('windmill', 12, 34), village: near('village', 24, 50), springs: near('springs', 12, 34), blossom: near('blossom', 14, 44), log: near('log', 10, 28), home: near('home', 22, 48), falls: near('falls', 16, 40) }
+const mead: W = (x, z, f) => meadowAt(x, z) * (1 - f), shoreH = (h: number) => h > 0.12 && h < 1.5 ? 1 : 0
+interface Rule { id: string; n: number; per: [number, number]; rad: number; w: W; s: number; days: number; kind?: Kind; night?: boolean; luck?: number; sink?: number }
+const RULES: Rule[] = [
+  { id: 'daisy', n: 30, per: [3, 6], rad: 2.4, w: mead, s: 0.72, days: 1 },
+  { id: 'poppy', n: 20, per: [3, 5], rad: 2.6, w: (x, z, f, h) => mead(x, z, f, h) * smooth(-60, 40, z), s: 0.74, days: 1 },
+  { id: 'lavender', n: 20, per: [3, 6], rad: 2.2, w: (x, z, f) => (1 - f) * (N.lav(x, z) + 0.025), s: 0.72, days: 1 },
+  { id: 'foxglove', n: 16, per: [2, 4], rad: 1.8, w: (_x, _z, f) => smooth(0.12, 0.35, f) * smooth(0.95, 0.6, f), s: 1.25, days: 2 },
+  { id: 'bluebell', n: 22, per: [4, 7], rad: 2.4, w: (x, z, f) => smooth(0.35, 0.8, f) * (0.35 + N.grove(x, z) + N.blossom(x, z) * 0.5), s: 0.7, days: 1 },
+  { id: 'sunflower', n: 8, per: [2, 4], rad: 1.8, w: (x, z, f) => (1 - f) * (N.mill(x, z) + N.village(x, z) * 0.3 + N.home(x, z) * 0.12), s: 1.45, days: 2 },
+  { id: 'moonbell', n: 14, per: [1, 3], rad: 1.4, w: (x, z) => N.stones(x, z) + N.mother(x, z) + N.springs(x, z) * 0.7 + N.falls(x, z) * 0.6, s: 0.85, days: 3, night: true, luck: 0.7 },
+  { id: 'chanterelle', n: 18, per: [2, 4], rad: 1.4, w: (_x, _z, f) => smooth(0.4, 0.8, f), s: 0.58, days: 2 },
+  { id: 'porcini', n: 16, per: [1, 3], rad: 1.6, w: (_x, _z, f) => smooth(0.3, 0.7, f), s: 0.6, days: 2 },
+  { id: 'flyagaric', n: 18, per: [2, 4], rad: 1.7, w: (_x, z, f) => smooth(0.3, 0.7, f) * (z < 40 ? 1 : 0.4), s: 0.66, days: 1 },
+  { id: 'morel', n: 12, per: [1, 2], rad: 1.0, w: (x, z, f) => f * (N.mother(x, z) + N.log(x, z)) + N.log(x, z) * 0.4 + f * 0.03, s: 0.56, days: 3, luck: 0.55 },
+  { id: 'glowcap', n: 22, per: [2, 4], rad: 1.7, w: (x, z, f) => N.hollow(x, z) + N.grotto(x, z) * 0.8 + N.grove(x, z) * f * 0.5, s: 0.66, days: 2, night: true },
+  { id: 'acorn', n: 14, per: [1, 3], rad: 1.8, w: (_x, z, f) => f * (z > -60 ? 1 : 0.3), s: 0.32, days: 1 },
+  { id: 'pinecone', n: 16, per: [1, 3], rad: 2.0, w: (_x, _z, f, h) => f * smooth(6, 14, h), s: 0.36, days: 1 },
+  { id: 'strawberry', n: 18, per: [2, 4], rad: 1.5, w: (x, z, f, h) => mead(x, z, f, h) * 0.6 + smooth(0.05, 0.2, f) * smooth(0.5, 0.3, f) * 0.6, s: 1, days: 1, kind: 'patch' },
+  { id: 'cloudberry', n: 10, per: [2, 3], rad: 1.4, w: (_x, _z, f, h) => (1 - f) * smooth(14, 26, h), s: 0.56, days: 3, luck: 0.6 },
+  { id: 'carrot', n: 7, per: [2, 4], rad: 1.4, w: (x, z, f) => (1 - f) * (N.village(x, z) + N.mill(x, z) + N.home(x, z) * 0.5), s: 1, days: 2, kind: 'patch' },
+  { id: 'cabbage', n: 5, per: [1, 3], rad: 1.4, w: (x, z, f) => (1 - f) * (N.village(x, z) + N.mill(x, z)), s: 1, days: 3, kind: 'patch' },
+  { id: 'pumpkin', n: 4, per: [1, 2], rad: 1.6, w: (x, z, f) => (1 - f) * (N.mill(x, z) + N.village(x, z) * 0.4), s: 1, days: 4, kind: 'patch' },
+  { id: 'tomato', n: 4, per: [1, 2], rad: 1.4, w: (x, z, f) => (1 - f) * (N.village(x, z) + N.springs(x, z) * 0.6), s: 1, days: 2, kind: 'patch' },
+  { id: 'feather', n: 24, per: [1, 1], rad: 0, w: (x, z, f) => 0.25 + f * 0.4 + N.mother(x, z), s: 0.55, days: 2 },
+  { id: 'driftwood', n: 22, per: [1, 2], rad: 1.8, w: (_x, _z, _f, h) => shoreH(h), s: 0.95, days: 2 },
+  { id: 'riverstone', n: 30, per: [1, 3], rad: 1.6, w: (_x, _z, _f, h) => shoreH(h), s: 0.46, days: 1 },
+  { id: 'waterlily', n: 16, per: [2, 4], rad: 2.6, w: () => 1, s: 0.85, days: 2, kind: 'lily' },
+  { id: 'blackberry', n: 22, per: [1, 1], rad: 0, w: (_x, _z, f) => 0.25 + smooth(0.05, 0.3, f) * smooth(0.9, 0.5, f), s: 1, days: 1, kind: 'bush' },
+  { id: 'blueberry', n: 20, per: [1, 1], rad: 0, w: (_x, _z, f, h) => 0.1 + smooth(0.1, 0.4, f) * smooth(4, 10, h), s: 1, days: 1, kind: 'bush' },
+  { id: 'apple', n: 10, per: [1, 1], rad: 0, w: (x, z, f) => (1 - f) * (N.home(x, z) + N.village(x, z) + N.blossom(x, z) + 0.15), s: 1, days: 1, kind: 'tree' },
+  { id: 'plum', n: 8, per: [1, 1], rad: 0, w: (x, z, f) => (1 - f) * (N.blossom(x, z) * 1.5 + N.log(x, z) + 0.1), s: 1, days: 1, kind: 'tree' },
+  { id: 'pear', n: 8, per: [1, 1], rad: 0, w: (x, z, f) => (1 - f) * (N.lav(x, z) * 0.6 + N.mill(x, z) + N.village(x, z) + 0.1), s: 1, days: 1, kind: 'tree' },
+  { id: 'hazelnut', n: 10, per: [1, 1], rad: 0, w: (_x, _z, f) => 0.1 + smooth(0.05, 0.3, f), s: 1, days: 1, kind: 'tree' },
+  { id: 'chestnut', n: 7, per: [1, 1], rad: 0, w: (x, z, f) => 0.1 + f * 0.4 + N.springs(x, z) + N.stones(x, z) * 0.6, s: 1, days: 1, kind: 'tree' },
+  { id: 'acorn', n: 7, per: [1, 1], rad: 0, w: (x, z, f) => 0.12 + f * 0.6 + N.mother(x, z) * 0.6, s: 1, days: 1, kind: 'tree' },
+]
+const VERB: Record<string, string> = { feather: 'Pick up', driftwood: 'Pick up', riverstone: 'Pick up', acorn: 'Pick up', pinecone: 'Pick up', carrot: 'Pull' }
+const CELL = 16, key = (x: number, z: number) => Math.floor((x + HALF) / CELL) * 64 + Math.floor((z + HALF) / CELL)
+export const GARDEN = { x0: -39.5, x1: -16, z0: 55.5, z1: 77 }
+const spawns: Spawn[] = [], grid = new Map<number, Spawn[]>(), big: Spawn[] = []; let ctx: Ctx, dirty = true
+const near2 = new THREE.Vector3(1e9, 0, 0), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3()
+let plants: Batch, woods: Batch
+const isNight = () => ctx.clock.hour >= 20 || ctx.clock.hour < 5.5
+const available = (s: Spawn) => ctx.clock.day >= s.back && (!s.night || isNight()) && (s.luck >= 1 || hash1(s.v * 977 + ctx.clock.day * 31) < s.luck)
+
+function place() {
+  const cols = [...ctx.spaces.world.colliders], cg = new Map<number, typeof cols>(); for (const c of cols) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = key(c.x + i * CELL, c.z + j * CELL); (cg.get(k) ?? cg.set(k, []).get(k)!).push(c) }
+  const tg = new Map<number, { x: number; z: number; r: number }[]>(); for (const t of treeList()) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = key(t.x + i * CELL, t.z + j * CELL); (tg.get(k) ?? tg.set(k, []).get(k)!).push({ x: t.x, z: t.z, r: t.trunk }) }
+  const free = (x: number, z: number, r: number) => { for (const t of tg.get(key(x, z)) ?? []) if (Math.hypot(t.x - x, t.z - z) < (r > 3 ? 6 : t.r + r + 0.3)) return false;  for (const c of cg.get(key(x, z)) ?? []) { const cr = c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz); if (Math.hypot(c.x - x, c.z - z) < cr + r) return false } return true }
+  const taken: { x: number; z: number; r: number }[] = []; let uid = 0
+  RULES.forEach((R, ri) => {
+    const rnd = rng(9001 + ri * 77), kind = R.kind ?? 'item', tree = kind === 'tree', bush = kind === 'bush', pad = tree ? 4.2 : bush ? 2.7 : 1.5, shore = R.id === 'driftwood' || R.id === 'riverstone'
+    for (let c = 0, tries = 0; c < R.n && tries < R.n * 260; tries++) {
+      let x: number, z: number
+      if (kind === 'lily') { const a = rnd() * 6.283; x = 96 + Math.cos(a) * 62; z = -56 + Math.sin(a) * 50; const l = lakeDistAt(x, z); if (l > -3 || l < -16) { const k = 0.72 + rnd() * 0.2; x = 96 + Math.cos(a) * 62 * k; z = -56 + Math.sin(a) * 50 * k } if (waterAt(x, z) !== 0 || heightAt(x, z) > -0.7) continue }
+      else if (shore) { const a = rnd() * 6.283, k = 0.92 + rnd() * 0.3; if (rnd() < 0.6) { x = 96 + Math.cos(a) * 62 * k; z = -56 + Math.sin(a) * 50 * k } else { x = 20 + rnd() * 60; z = -20 + rnd() * 220; if (riverDistAt(x, z) > 11) continue } }
+      else if (rnd() < 0.62) { const p = pathCurves[Math.floor(rnd() * pathCurves.length)], q = p[Math.floor(rnd() * p.length)], a = rnd() * 6.283, r = (tree ? 5 : 2.5) + rnd() * rnd() * 18; x = q[0] + Math.cos(a) * r; z = q[1] + Math.sin(a) * r }
+      else { x = (rnd() - 0.5) * 440; z = (rnd() - 0.5) * 440 }
+      if (!inBounds(x, z)) continue; const h = heightAt(x, z), f = forestAt(x, z); if (kind !== 'lily' && (h < 0.12 || rnd() > R.w(x, z, f, h))) continue
+      const m = R.per[0] + Math.floor(rnd() * (R.per[1] - R.per[0] + 1)); let got = 0, a0 = rnd() * 6.283
+      for (let i = 0; i < m * 3 && got < m; i++) {
+        const rr = i ? R.rad * (0.45 + 0.55 * rnd()) : 0, a = a0 + i * 2.4 + rnd() * 0.6, px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr, py = heightAt(px, pz)
+        if (kind === 'lily' ? py > -0.5 : waterAt(px, pz) > -Infinity || slopeAt(px, pz) > (shore ? 0.3 : 0.24)) continue
+        if (pathDist(px, pz) < pad || !free(px, pz, tree ? 3.4 : bush ? 1.6 : 0.35)) continue
+        if (px > GARDEN.x0 && px < GARDEN.x1 && pz > GARDEN.z0 && pz < GARDEN.z1) continue
+        if (tree || bush) { let ok = true; for (const q of POIS) if (q.flatR && Math.hypot(px - q.x, pz - q.z) < q.flatR * (q.id === 'greattree' ? 0.75 : 0.95)) ok = false; if (!ok) continue }
+        else if (Math.hypot(px + 8, pz - 62) < 11) continue
+        const sep = tree ? 7.5 : bush ? 4 : 0.62; if (taken.some(t => Math.hypot(t.x - px, t.z - pz) < Math.max(sep * (t.r > 2 && (tree || bush) ? 1 : 0.6), (tree ? 1.2 : bush ? 1 : 0.62), t.r > 2 ? 1.1 : t.r > 1 ? 1.0 : 0))) continue
+        taken.push({ x: px, z: pz, r: sep }); got++
+        const s: Spawn = { key: `${R.id}${ri}-${c}-${got}`, id: R.id, kind, x: px, z: pz, y: kind === 'lily' ? 0.02 : py - (tree || bush ? 0.06 : 0.02), yaw: rnd() * 6.283, s: R.s * (0.82 + rnd() * 0.4), v: uid++, days: R.days, night: !!R.night, luck: R.luck ?? 1, rare: ctx.items.get(R.id).rarity, back: 0, r: 0, sq: 0, wob: 9, amp: 0, dir: 0, grow: 1, on: true }
+        if (shore) s.y = py - 0.04
+        spawns.push(s); if (tree || bush) { big.push(s); const w = tree ? treeModel(s.id, 1, s.v % 2) : bushModel(s.id, 1, s.v % 3); s.fruit = w.anchors.map(() => 1); s.r = w.r; s.s = 0.9 + rnd() * 0.25; if (tree) ctx.spaces.world.colliders.add({ kind: 'circle', x: px, z: pz, r: w.r * s.s }) }
+        else { const k = key(px, pz); (grid.get(k) ?? grid.set(k, []).get(k)!).push(s) }
+      }
+      if (got) c++
+    }
+  })
+}
+const pos = (s: Spawn, dy = 0.25) => new THREE.Vector3(s.x, s.y + dy, s.z)
+const plantColors = ['#7fb545', '#a9cf5a', '#5c8f3a']
+function pick(s: Spawn) {
+  if (busy()) return; const p = pos(s), base = ctx.items.get(s.id), patch = s.kind === 'patch', soft = base.category === 'flower' || base.category === 'fruit', pull = s.id === 'carrot'
+  tween(0.16, k => { s.sq = ease.out(k); dirty = true })
+  contact(pull ? 'pluck' : base.category === 'material' || base.category === 'nut' ? 'pick' : 'pluck', p, () => {
+    s.sq = 0; s.back = ctx.clock.day + s.days; s.on = false; dirty = true; const n = patch ? (s.id === 'strawberry' || s.id === 'tomato' ? 3 : 1) : 1
+    sound(base.category === 'mushroom' || pull ? 'pluck' : base.category === 'material' ? 'pick' : 'pluck', p, 0.95 + Math.random() * 0.12, 0.8)
+    for (let i = 0; i < n; i++) collect(s.id, pos(s, s.kind === 'item' ? 0.05 : 0.12), { delay: i * 0.08, size: s.kind === 'item' || s.kind === 'lily' ? Math.min(0.75, s.s) : undefined, up: pull ? 1.05 : 0.7 })
+    if (s.kind === 'lily') { burst('drop', pos(s, 0.05), { n: 14, speed: 1.6, up: 2.4, size: 0.09, colors: ['#bfe6ea', '#e6f8f8'] }); sound('splash', p, 1.4, 0.4) }
+    else if (base.category === 'material') burst('dust', p, { n: 4, speed: 0.8, up: 0.5, size: 0.24, colors: ['#cbbd9a'] })
+    else { burst(soft ? 'petal' : 'leaf', p, { n: 6, speed: 1.5, up: 1.8, size: 0.09, life: 0.8, colors: soft ? [base.color, '#a9cf5a', base.color] : plantColors }); chipBurst(pos(s, 0.05), '#6a4a30', { n: pull ? 7 : 3, speed: 1.4, up: 2, size: 0.05 }) }
+  }, 0.42)
+}
+// ---------------------------------------------------------------- shaking, and fruit that rolls
+interface Drop { id: string; m: THREE.Object3D; v: THREE.Vector3; t: number; r: number; spin: THREE.Vector3; sq: number; still: number }
+const drops = new Set<Drop>()
+export function dropFruit(id: string, p: THREE.Vector3, size: number, v = new THREE.Vector3()) { const m = buildItem(id, 1), g = new THREE.Group(); m.position.y = -0.42; g.add(m); g.position.copy(p); g.scale.setScalar(size); ctx.spaces.world.scene.add(g); drops.add({ id, m: g, v, t: 0, r: size * 0.4, spin: new THREE.Vector3(Math.random() * 8 - 4, 0, Math.random() * 8 - 4), sq: 0, still: 0 }) }
+const axis = new THREE.Vector3()
+function stepDrops(dt: number) {
+  const pl = ctx.player.position
+  for (const d of drops) {
+    d.t += dt; const p = d.m.position; d.v.y -= 15 * dt; p.addScaledVector(d.v, dt); const wet = waterAt(p.x, p.z), g = Math.max(heightAt(p.x, p.z), wet) + d.r
+    if (p.y < g) { p.y = g; const hit = -d.v.y; if (hit > 1.1) { d.sq = Math.min(0.4, hit * 0.06); d.v.y = hit * 0.42; sound(wet > -Infinity ? 'splash' : 'step-grass', p, 1.2 + Math.random() * 0.5, Math.min(0.6, hit * 0.09)); burst(wet > -Infinity ? 'drop' : 'leaf', p, { n: 3, speed: 0.9, up: 1, size: 0.06, life: 0.4, colors: ['#8ab84e'] }) } else d.v.y = 0
+      const n = normalAt(p.x, p.z), fr = Math.exp(-1.5 * dt); d.v.x = (d.v.x + n[0] * 9 * dt) * fr; d.v.z = (d.v.z + n[2] * 9 * dt) * fr }
+    const sp = Math.hypot(d.v.x, d.v.z); if (sp > 0.05) { axis.set(d.v.z, 0, -d.v.x).normalize(); Q.setFromAxisAngle(axis, sp * dt / d.r); d.m.quaternion.premultiply(Q) }
+    d.sq *= Math.exp(-14 * dt); d.m.children[0].scale.set(1 + d.sq * 0.5, 1 - d.sq, 1 + d.sq * 0.5); d.still = sp < 0.25 ? d.still + dt : 0
+    const dist = Math.hypot(p.x - pl.x, p.z - pl.z)
+    if (ctx.space.id === 'world' && d.t > 0.75 && dist < 1.5 && Math.abs(p.y - pl.y) < 2.4) { drops.delete(d); const s = d.m.scale.x; d.m.removeFromParent(); collect(d.id, p, { up: 0.3, hang: 0.12, size: s }) }
+  }
+}
+const woody = (s: Spawn, lod: 0 | 1): Woody => s.kind === 'tree' ? treeModel(s.id, lod, s.v % 2) : bushModel(s.id, lod, s.v % 3)
+function woodMatrix(s: Spawn, out: THREE.Matrix4) { const w = s.wob < 1.4 ? Math.sin(s.wob * 22) * Math.exp(-s.wob * 4.2) * s.amp : 0; E.set(Math.cos(s.dir) * w, s.yaw, Math.sin(s.dir) * w, 'XZY'); return out.compose(P.set(s.x, s.y, s.z), Q.setFromEuler(E), S.setScalar(s.s)) }
+function anchor(s: Spawn, i: number, out: THREE.Vector3) { const a = woody(s, 1).anchors[i]; return out.set(a[0], a[1], a[2]).applyMatrix4(woodMatrix(s, M2)) }
+function shake(s: Spawn) {
+  if (busy()) return; const tree = s.kind === 'tree', p = pos(s, tree ? 1.2 : 0.5); s.dir = Math.atan2(s.z - ctx.player.position.z, s.x - ctx.player.position.x)
+  contact('shake', p, () => {
+    s.wob = 0; s.amp = tree ? 0.055 : 0.2; dirty = true; sound('rustle', p, tree ? 0.85 : 1.15); const left = s.fruit!.map((f, i) => f ? i : -1).filter(i => i >= 0), take = left.sort((a, b) => hash1(a + s.v) - hash1(b + s.v)).slice(0, tree ? 4 : 5), H = woody(s, 1).h * s.s
+    burst('leaf', pos(s, H * 0.7), { n: tree ? 22 : 10, speed: tree ? 1.6 : 1.2, up: 0.5, radius: tree ? 1.3 : 0.5, size: 0.13, life: tree ? 1.8 : 0.8, gravity: 1.3, colors: plantColors })
+    take.forEach((i, n) => after(0.05 + n * (tree ? 0.09 : 0.07) + Math.random() * 0.04, () => {
+      s.fruit![i] = 0; dirty = true; const q = anchor(s, i, new THREE.Vector3()), size = (tree ? TREES[s.id].fruit : bushFruit(s.id)) * s.s
+      if (tree) { const dx = ctx.player.position.x - q.x, dz = ctx.player.position.z - q.z; q.y -= size * 0.5; dropFruit(s.id, q, size * 1.1, new THREE.Vector3(dx * 0.12 + Math.random() - 0.5, 0.6, dz * 0.12 + Math.random() - 0.5)); sound('pick', q, 0.7 * note(n), 0.35) }
+      else collect(s.id, q, { size: 0.34, up: 0.5, hang: 0.2 })
+    }))
+    if (left.length <= take.length) { s.back = ctx.clock.day + s.days; s.on = false }
+  }, 0.42)
+}
+function makeInteract(s: Spawn): Interactable {
+  const nm = ctx.items.get(s.id).name.toLowerCase(), big1 = s.kind === 'tree' || s.kind === 'bush', label = s.kind === 'tree' ? `Shake the ${TREES[s.id].name}` : s.kind === 'bush' ? `Pick ${nm.replace(/y$/, 'ies')}` : `${VERB[s.id] ?? 'Pick'} ${nm}`
+  return { space: 'world', position: pos(s, big1 ? 0.6 : 0.2), radius: s.kind === 'tree' ? s.r * s.s + 1.5 : s.kind === 'bush' ? 1.7 : s.kind === 'lily' ? 2.2 : 1.55, priority: s.kind === 'tree' ? -0.05 : 0, prompt: () => s.on && !s.sq && (big1 ? s.fruit!.some(Boolean) : true) ? label : null, interact: () => big1 ? shake(s) : pick(s) }
+}
+function refresh() {
+  const p = ctx.player.position, q = ctx.quality === 'low' ? 0.62 : ctx.quality === 'medium' ? 0.8 : 1, R = 58 * q, cells = Math.ceil(R / CELL); plants.begin(); woods.begin(); glint.begin()
+  const use = (s: Spawn, d: number, r: number) => { const want = d < r && s.on; if (want && !s.it) ctx.interactables.add(s.it = makeInteract(s)); else if (!want && s.it) { ctx.interactables.delete(s.it); s.it = undefined } }
+  const cx = Math.floor((p.x + HALF) / CELL), cz = Math.floor((p.z + HALF) / CELL)
+  for (let i = -cells - 1; i <= cells + 1; i++) for (let j = -cells - 1; j <= cells + 1; j++) for (const s of grid.get((cx + i) * 64 + cz + j) ?? []) {
+    const d = Math.hypot(s.x - p.x, s.z - p.z), av = available(s); if (av && !s.on) { s.on = true; s.grow = 0 } else if (!av) s.on = false; use(s, d, 14); if (d > R) continue
+    const k = s.s * (1 - smooth(R - 9, R, d)) * (0.15 + 0.85 * ease.back(Math.min(1, s.grow))), sq = s.sq * 0.28, gy = s.yaw
+    if (s.kind === 'patch') { M.compose(P.set(s.x, s.y, s.z), Q.setFromEuler(E.set(0, gy, 0)), S.set(k * (1 + sq), k * (1 - sq), k * (1 + sq))); for (const q2 of stageModel(s.id, s.on ? 4 : 1, s.v % 2)) plants.add(q2.parts, M2.multiplyMatrices(M, q2.m)) }
+    else if (s.on) { const lay = s.id === 'feather' ? 1.15 : 0; M.compose(P.set(s.x, s.y + (s.kind === 'lily' ? Math.sin(s.v) * 0.01 : 0), s.z), Q.setFromEuler(E.set(lay, gy, 0, 'YXZ')), S.set(k * (1 + sq), k * (1 - sq), k * (1 + sq))); plants.add(itemParts(s.id, d < 13 ? 1 : 2), M) }
+    if (s.on && d < 42) glint.add(s.x, s.y + (s.kind === 'item' ? s.s * 0.75 : 0.35), s.z, hash1(s.v), s.rare)
+  }
+  for (const s of big) {
+    const d = Math.hypot(s.x - p.x, s.z - p.z), av = ctx.clock.day >= s.back; if (av && !s.on) { s.on = true; s.fruit!.fill(1); s.grow = 0 } use(s, d, 16); if (d > (s.kind === 'tree' ? 230 : 95) * q) continue
+    woodMatrix(s, M); woods.add(woody(s, d < 20 * q ? 0 : 1).parts, M); if (d > (s.kind === 'tree' ? 75 : 34)) continue; const size = (s.kind === 'tree' ? TREES[s.id].fruit : bushFruit(s.id)) * (0.1 + 0.9 * ease.back(Math.min(1, s.grow))), an = woody(s, 1).anchors
+    for (let i = 0; i < an.length; i++) if (s.fruit![i]) { const a = an[i]; plants.add(itemParts(s.id, d < 14 ? 1 : 2), M2.multiplyMatrices(M, at(a[0], a[1] - size * 0.92, a[2], 0, i * 1.9, 0, size))) }
+    if (s.on && d < 42) glint.add(s.x, s.y + (s.kind === 'tree' ? 1.7 : 0.8), s.z, hash1(s.v), s.rare)
+  }
+  extraGlints.forEach(f => f()); plants.end(); woods.end(); glint.end(); near2.copy(p); dirty = false
+}
+export const extraGlints = new Set<() => void>()
+export const wildDirty = () => { dirty = true }
+export const wildSpawns = spawns
+let hourSeen = -1, growing = false
+export const wildSystem: System = {
+  name: 'gather-wild',
+  setup(c) {
+    ctx = c; plants = new Batch(true, c.quality !== 'low'); woods = new Batch(true); c.spaces.world.scene.add(plants.group, woods.group); place()
+    c.save.slice<{ back: [string, number][]; half?: [string, number[]][]; drops?: [string, number, number, number][] }>('wild', { save: () => ({ back: spawns.filter(s => s.back > c.clock.day).map(s => [s.key, s.back]), half: big.filter(s => s.on && s.fruit!.includes(0)).map(s => [s.key, s.fruit!]), drops: [...drops].map(d => [d.id, +d.m.position.x.toFixed(2), +d.m.position.z.toFixed(2), d.m.scale.x]) }), load: d => {
+      const by = new Map(spawns.map(s => [s.key, s])); for (const [k, b] of d.back) { const s = by.get(k); if (s) { s.back = b; s.on = false; s.fruit?.fill(0) } } for (const [k, f] of d.half ?? []) { const s = by.get(k); if (s?.fruit?.length === f.length) s.fruit = f }
+      for (const [id, x, z, s] of d.drops ?? []) if (c.items.has(id)) dropFruit(id, new THREE.Vector3(x, heightAt(x, z) + 0.4, z), s); dirty = true } })
+    c.events.on('day', () => { dirty = true })
+  },
+  update(c, dt) {
+    if (c.space.id !== 'world') return; stepDrops(dt); const h = Math.floor(c.clock.hour * 2); if (h !== hourSeen) { hourSeen = h; dirty = true }
+    let anim = false; if (growing || dirty) { growing = false; for (const s of spawns) if (s.grow < 1) { s.grow = Math.min(1, s.grow + dt * 1.8); growing = anim = true } }
+    for (const s of big) if (s.wob < 1.4) { s.wob += dt; anim = true }
+    if (dirty || anim || near2.distanceToSquared(c.player.position) > 6) refresh()
+  },
+}

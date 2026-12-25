@@ -13,22 +13,24 @@ vec3 envAt(vec3 d){
 }`
 const wire = (s: any, o: object) => { for (const k of ['uSunDir', 'uSunColor', 'uSkyColor', 'uGroundColor', 'uNight', 'uTime', 'uWind', 'uPlayer'] as const) s.uniforms[k] = U[k]; Object.assign(s.uniforms, o) }
 
-function organic(o: { wind?: boolean; gold?: boolean }) {
+/** Shared by the one rock being struck right now. xyz + reach of each blow, in the rock's own space. */
+export const crack = { uHits: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uCrackGlow: { value: new THREE.Color('#ffffff') }, uHeat: { value: 0 } }
+function organic(o: { wind?: boolean; gold?: boolean; crack?: boolean }) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: THREE.DoubleSide })
   m.onBeforeCompile = s => {
-    wire(s, {})
+    wire(s, o.crack ? crack : {})
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aSurf; varying vec4 vSurf; varying vec3 vObj; varying vec3 vWp;\n${o.wind ? WIND_GLSL + '\nuniform vec4 uPlayer;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-      vSurf = aSurf; vObj = position; mat4 im = mat4(1.0);
+      vSurf = aSurf; vObj = position; mat4 iMat = mat4(1.0);
       #ifdef USE_INSTANCING
-        im = instanceMatrix;
+        iMat = instanceMatrix;
       #endif
-      vec4 w0 = modelMatrix * im * vec4(position, 1.0);
-      ${o.wind ? `{ float h = max(w0.y - (modelMatrix * im * vec4(0.,0.,0.,1.)).y, 0.0); vec2 wd = windAt(w0.xyz) * h * 0.55;
+      vec4 w0 = modelMatrix * iMat * vec4(position, 1.0);
+      ${o.wind ? `{ float h = max(w0.y - (modelMatrix * iMat * vec4(0.,0.,0.,1.)).y, 0.0); vec2 wd = windAt(w0.xyz) * h * 0.55;
         vec2 away = w0.xz - uPlayer.xz; float dp = length(away); float push = smoothstep(uPlayer.w + 0.35, 0.1, dp) * step(abs(w0.y - uPlayer.y), 1.6); wd += away / max(dp, 0.05) * push * min(h, 0.5) * 0.5;
-        mat3 lin = mat3(modelMatrix * im); float sc = dot(lin[0], lin[0]); vec3 dl = transpose(lin) * vec3(wd.x, -length(wd) * 0.25, wd.y) / sc; transformed += dl; }` : ''}
+        mat3 lin = mat3(modelMatrix * iMat); float sc = dot(lin[0], lin[0]); vec3 dl = transpose(lin) * vec3(wd.x, -length(wd) * 0.25, wd.y) / sc; transformed += dl; }` : ''}
       vWp = w0.xyz;`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vSurf; varying vec3 vObj; varying vec3 vWp; uniform float uTime;\n${ENV}
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vSurf; varying vec3 vObj; varying vec3 vWp; uniform float uTime;\n${o.crack ? 'uniform vec4 uHits[5]; uniform vec3 uCrackGlow; uniform float uHeat;' : ''}\n${ENV}
       float oh(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float on(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(mix(oh(i),oh(i+vec3(1,0,0)),f.x),mix(oh(i+vec3(0,1,0)),oh(i+vec3(1,1,0)),f.x),f.y),mix(mix(oh(i+vec3(0,0,1)),oh(i+vec3(1,0,1)),f.x),mix(oh(i+vec3(0,1,1)),oh(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -45,14 +47,18 @@ function organic(o: { wind?: boolean; gold?: boolean }) {
         float back = max(dot(-Nw, uSunDir), 0.0), through = pow(max(dot(-Vw, uSunDir), 0.0), 3.0);
         totalEmissiveRadiance += diffuseColor.rgb * uSunColor * vSurf.y * (back*0.34 + through*0.5 + 0.05) * day; // light through petals and leaves
         totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * (0.5 + 1.5*uNight) * (0.9 + 0.1*sin(uTime*1.7 + vObj.y*5.0));
+        ${o.crack ? `{ float reach = 0.0; for (int i=0;i<5;i++) reach = max(reach, uHits[i].w * smoothstep(1.0, 0.55, distance(vObj, uHits[i].xyz) / max(uHits[i].w, 0.001)) * step(0.001, uHits[i].w));
+          vec3 q = vObj*3.4 + (on(vObj*6.0)-0.5)*0.9; vec3 ip = floor(q), fp = fract(q); float a = 9.0, b = 9.0; for (int x=-1;x<=1;x++) for (int y=-1;y<=1;y++) for (int z=-1;z<=1;z++) { vec3 g = vec3(x,y,z); vec3 r = g + vec3(oh(ip+g), oh(ip+g+7.3), oh(ip+g+3.1)) - fp; float d = dot(r,r); if (d<a){ b=a; a=d; } else if (d<b) b=d; }
+          float e = sqrt(b)-sqrt(a), on1 = smoothstep(0.0,0.35,reach), w = 0.05 + 0.10*uHeat; float line = smoothstep(w, 0.0, e) * on1; diffuseColor.rgb *= 1.0 - 0.85*smoothstep(w*2.2, w*0.6, e)*on1;
+          totalEmissiveRadiance += uCrackGlow * (line * (0.7 + 3.2*uHeat) + on1*uHeat*0.30*smoothstep(0.5,0.0,e)); }` : ''}
         ${o.gold ? `float gl = pow(1.0 - clamp(dot(Nw, Vw), 0.0, 1.0), 2.6); float sw = smoothstep(0.93,1.0, sin(dot(vWp, vec3(2.2,3.0,1.1)) * 2.0 - uTime*2.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0,0.72,0.22), 0.06 + gl*0.8); totalEmissiveRadiance += vec3(1.0,0.50,0.07) * (gl*0.8 + sw*0.22) * mix(1.0,0.55,uNight);` : ''}
       }`)
   }
-  m.customProgramCacheKey = () => `mossgather-${!!o.wind}-${!!o.gold}`
+  m.customProgramCacheKey = () => `mossgather-${!!o.wind}-${!!o.gold}-${!!o.crack}`
   return m
 }
-export const plantMat = organic({}), plantWindMat = organic({ wind: true }), goldMat = organic({ gold: true })
+export const plantMat = organic({}), plantWindMat = organic({ wind: true }), goldMat = organic({ gold: true }), crackMat = organic({ crack: true })
 
 /** Gems. aSurf = kind (0 facet, 1 amber, 2 moonstone, 3 opal), depth, sparkle, facet seed. Opaque, so no sorting trouble. */
 export const gemMat = new THREE.ShaderMaterial({
@@ -62,11 +68,11 @@ export const gemMat = new THREE.ShaderMaterial({
     attribute vec4 aSurf; varying vec4 vSurf; varying vec3 vN, vWp, vC, vO, vNo; varying float vSeed;
     #include <fog_pars_vertex>
     void main(){
-      vSurf = aSurf; vC = color; vO = position; vNo = normal; vec3 transformed = position; mat4 im = mat4(1.0);
+      vSurf = aSurf; vC = color; vO = position; vNo = normal; vec3 transformed = position; mat4 iMat = mat4(1.0);
       #ifdef USE_INSTANCING
-        im = instanceMatrix;
+        iMat = instanceMatrix;
       #endif
-      vec4 w = modelMatrix * im * vec4(position,1.0); vWp = w.xyz; vN = normalize(mat3(modelMatrix * im) * normal); vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      vec4 w = modelMatrix * iMat * vec4(position,1.0); vWp = w.xyz; vN = normalize(mat3(modelMatrix * iMat) * normal); vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`,
   fragmentShader: /* glsl */`

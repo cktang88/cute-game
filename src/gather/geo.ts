@@ -82,7 +82,7 @@ export class Sculpt {
       p: (u, v) => {
         const e = v === 0 || v === 1, q = spline(pts, v), q0 = spline(pts, Math.max(0, v - 0.02)), q1 = spline(pts, Math.min(1, v + 0.02))
         t.set(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]).normalize(); b.crossVectors(t, ref).normalize(); n.crossVectors(b, t)
-        const a = -u * TAU, r = R(v, a) * (e ? 0.0 : 1), cs = Math.cos(a) * r, sn = Math.sin(a) * r
+        const a = u * TAU, r = R(v, a) * (e ? 0.0 : 1), cs = Math.cos(a) * r, sn = Math.sin(a) * r
         return [q[0] + n.x * cs + b.x * sn, q[1] + n.y * cs + b.y * sn, q[2] + n.z * cs + b.z * sn]
       },
     })

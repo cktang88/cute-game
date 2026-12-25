@@ -19,7 +19,7 @@ let ctx: Ctx
 const actions = { busy: 0 }
 export const busy = () => ctx.time < actions.busy
 /** Plays the body animation and calls f at its contact, or after `max` seconds if the animation is slow or missing. */
-export function contact(kind: Parameters<Ctx['player']['act']>[0], p: THREE.Vector3, f: () => void, max = 0.3, min = 0.12) {
+export function contact(kind: Parameters<Ctx['player']['act']>[0], p: THREE.Vector3, f: () => void, max = 0.42, min = 0.12) {
   let done = false, ready = false; const t0 = ctx.time; actions.busy = t0 + max + 0.06; const go = () => { if (!done) { done = true; f() } }
   ctx.player.act(kind, p).then(() => { ready = true }, () => { ready = true }); const stop = tween(max, () => { if (ready && ctx.time - t0 >= min) { stop(); go() } }, go)
 }

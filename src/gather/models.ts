@@ -338,11 +338,11 @@ export const isPerfect = (id: string) => id.startsWith('perfect-')
 export const baseId = (id: string) => isPerfect(id) ? id.slice(8) : id
 export interface Part { geo: THREE.BufferGeometry; mat: THREE.Material; wind?: THREE.Material }
 const parts = new Map<string, Part[]>()
-/** Shared geometry for an item. lod 0 = held and icons, 1 = standing in the world. */
-export function itemParts(id: string, lod: 0 | 1 = 0): Part[] {
+/** Shared geometry for an item. lod 0 = held and icons, 1 = close by in the world, 2 = across a field. */
+export function itemParts(id: string, lod: 0 | 1 | 2 = 0): Part[] {
   const b = baseId(id), key = `${id}:${lod}`; let r = parts.get(key); if (r) return r
   if (isPerfect(id)) { r = itemParts(b, lod).map(p => ({ geo: p.geo, mat: p.mat === plantMat ? goldMat : p.mat })); parts.set(key, r); return r }
-  const d = lod ? 0.5 : 1, s = new Sculpt(d), j = new Sculpt(d); BUILD[b](s, j); (s.pos.length ? s : j).fit(1, s.pos.length ? [j] : []); r = []
+  const d = [1, 0.5, 0.3][lod], s = new Sculpt(d), j = new Sculpt(Math.max(d, 0.5)); BUILD[b](s, j); (s.pos.length ? s : j).fit(1, s.pos.length ? [j] : []); r = []
   if (s.pos.length) r.push({ geo: s.geometry(), mat: plantMat, wind: plantWindMat }); if (j.pos.length) r.push({ geo: j.geometry(), mat: gemMat })
   parts.set(key, r); return r
 }

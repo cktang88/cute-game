@@ -1,0 +1,11 @@
+.gw { position: absolute; inset: 0; display: grid; place-items: center; z-index: 4; animation: gw-in .14s var(--quick) }
+.gw::before { content: ''; position: absolute; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(closest-side, #14302f8c 55%, #14302f00) }
+.gw.out { opacity: 0; transition: opacity .14s; pointer-events: none }
+.gw-ring { position: absolute; left: 50%; top: 50% }
+.gw-ring .cell { position: absolute; width: 88px; height: 88px; left: -44px; top: -44px; transform: translate(var(--x), var(--y)); animation: gw-pop .34s var(--spring) var(--d) backwards; box-shadow: var(--shadow) }
+.gw-ring .cell.on { transform: translate(var(--x), var(--y)) scale(1.16); z-index: 2 }
+.gw-mid { position: relative; width: 212px; height: 212px; padding: 18px; border-radius: 50%; background: var(--panel); box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-align: center }
+.gw-mid::after { content: ''; position: absolute; inset: 5px; border: 1.25px solid var(--ink); opacity: .3; border-radius: 50%; pointer-events: none }
+.gw-mid .soft { font-size: var(--t-s); line-height: 1.25; text-wrap: balance } .gw-mid small { font-size: 13px; color: var(--ink-faint) }
+@keyframes gw-in { from { opacity: 0 } }
+@keyframes gw-pop { from { transform: translate(0, 0) scale(.3); opacity: 0 } }
