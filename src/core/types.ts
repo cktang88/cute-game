@@ -30,6 +30,7 @@ export interface Space {
 export interface Interactable {
   space: SpaceId
   position: THREE.Vector3
+  /** false: the player does not turn to `position` when using it */ turn?: false
   radius: number
   /** Verb phrase, e.g. "Pick chanterelle". Return null to hide right now. */
   prompt(): string | null
@@ -67,12 +68,14 @@ export interface PlayerApi {
   /** warm gusts left in this glide (run, in the air) */ readonly gusts?: number
   teleport(x: number, z: number, yaw?: number): void
   /** Plays a one-shot body animation. Resolves at its contact moment (when the fruit leaves the branch, the soil turns). */
-  act(kind: 'pick' | 'pluck' | 'dig' | 'water' | 'shake' | 'mine' | 'place' | 'eat' | 'wave' | 'cheer' | 'craft', at?: THREE.Vector3): Promise<void>
+  act(kind: 'pick' | 'pluck' | 'dig' | 'water' | 'shake' | 'mine' | 'place' | 'eat' | 'wave' | 'cheer' | 'craft' | 'strike' | 'push' | 'pull' | 'crank', at?: THREE.Vector3): Promise<void>
+  /** Sits down on `at` facing `yaw`: walks round to the front, turns its back to the seat and lowers itself. From further than 3 m it is simply there. */
   sit(at: THREE.Vector3, yaw: number): void
   /** Something has hold of the player: a basket, a swing, a boat. Until it lets go (null) it alone says where they are, every frame; walking, falling and bumping are off.
    *  `leave`: the speed they go off with. A teleport ends it as well. */
   carry(c: Carry | null, leave?: THREE.Vector3): void
   readonly carried: Carry | null
+  /** Turns on the spot to look at something, and stays so for the act that follows. interact.ts does this for everything that is used. */ turnTo(at: { x: number; z: number }): void
   look: CritterLook
   setLook(l: CritterLook): void
 }
