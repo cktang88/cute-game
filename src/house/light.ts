@@ -37,7 +37,7 @@ function bakeSky() {
       const o = ((k * ny + j) * nx + i) * 4, w = 127 / I; sky[o] = 128 + X * w; sky[o + 1] = 128 + Y * w; sky[o + 2] = 128 + Z2 * w; raw[o / 4] = I; if (y < 2.2) { const s = sum.get(c.r.id) ?? [0, 0]; s[0] += I; s[1]++; sum.set(c.r.id, s) } }
   }
   // the eye adapts to a room: big windows read as bright and soft, never as fog
-  gains.clear(); for (const [id, [s, n]] of sum) gains.set(id, room(id as any).ceil === 'open' ? 1 : Math.min(1.25, Math.pow(0.27 / (s / n), 0.8)))
+  gains.clear(); for (const [id, [s, n]] of sum) gains.set(id, room(id as any).ceil === 'open' ? 1 : Math.min(1.25, Math.pow(0.2 / (s / n), 0.8)))
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { const c = cells[k * nx + i]; if (!c.r) continue; const q = gains.get(c.r.id) ?? 1; for (let j = 0; j < ny; j++) { const o = (k * ny + j) * nx + i; sky[o * 4 + 3] = Math.min(255, Math.sqrt(raw[o] * q / 4) * 255) } }
   HU.tSky.value.needsUpdate = true
 }
@@ -65,8 +65,8 @@ export function clockLight(h: number, time: number) {
   if (day > 0.02) sun.set(Math.cos(a) * 0.95, 0.2 + 0.62 * Math.sin(a), 0.32 + 0.5 * Math.sin(a)).normalize(); else sun.set(-0.35, 0.62, 0.7).normalize()
   sunCol.copy(C.sunHi).lerp(C.sunLow, state.golden); if (day <= 0.02) sunCol.copy(C.moon); state.sunI = day > 0.02 ? (4.0 + state.golden * 2.2) * day : 0.6
   state.lamp = zone === 'cellar' ? 1 : 0.1 + 0.9 * (sm(16.6, 19, h) + 1 - sm(5.8, 7.8, h)); state.lamp = Math.min(1, state.lamp)
-  HU.uSkyE.value.copy(C.skyNight).multiplyScalar(1.0 * (1 - day)).add(tmp.copy(C.skyDay).lerp(C.skyGold, state.golden * 0.75).multiplyScalar(5.1 * day * (1 - state.golden * 0.42))); HU.uBounceE.value.copy(sunCol).multiply(tmp.set('#e8c79c')).multiplyScalar(state.sunI * 0.7 * (day > 0.02 ? 1 : 0.4))
-  HU.uAmbE.value.copy(C.ambNight).multiplyScalar(1.15).lerp(tmp.copy(C.ambDay).multiplyScalar(0.42), day); if (zone === 'cellar') HU.uAmbE.value.set('#6a5444').multiplyScalar(0.55)
+  HU.uSkyE.value.copy(C.skyNight).multiplyScalar(1.0 * (1 - day)).add(tmp.copy(C.skyDay).lerp(C.skyGold, state.golden * 0.75).multiplyScalar(5.1 * day * (1 - state.golden * 0.42))); HU.uBounceE.value.copy(sunCol).multiply(tmp.set('#e8c79c')).multiplyScalar(state.sunI * 0.45 * (day > 0.02 ? 1 : 0.4))
+  HU.uAmbE.value.copy(C.ambNight).multiplyScalar(1.15).lerp(tmp.copy(C.ambDay).multiplyScalar(0.33), day); if (zone === 'cellar') HU.uAmbE.value.set('#6a5444').multiplyScalar(0.55)
   HU.uLampK.value = state.lamp; const fl = 0.86 + 0.09 * Math.sin(time * 7.3) * Math.sin(time * 3.1) + 0.05 * Math.sin(time * 17); HU.uFireE.value.set('#ff8640').multiplyScalar(2.5 * fl * (0.35 + 0.65 * state.lamp))
 }
 const tmp = new THREE.Color()

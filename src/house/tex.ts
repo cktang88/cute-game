@@ -21,7 +21,7 @@ export function canvas(w: number, h = w) { const c = document.createElement('can
 export const LAYER = { plain: 0, wood: 1, linen: 2, velvet: 3, cane: 4, stone: 5, leather: 6, wool: 7, patina: 8, stripe: 9, gingham: 10, bloom: 11, vine: 12, pages: 13, wicker: 14, leaf: 15 } as const
 export type LayerName = keyof typeof LAYER
 /** Repeats per metre. */
-export const LAYER_SCALE = [1.2, 0.9, 5, 2.2, 8, 1.1, 4, 4.5, 2.5, 2.6, 3.4, 2.1, 1.7, 12, 5, 1]
+export const LAYER_SCALE = [1.2, 1.5, 5, 2.2, 8, 1.1, 4, 4.5, 2.5, 2.6, 3.4, 2.1, 1.7, 12, 5, 1]
 const N = 512
 function printMask(draw: (g: CanvasRenderingContext2D, n: number) => void) {
   const [, g] = canvas(N); g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.fillStyle = g.strokeStyle = '#fff'
