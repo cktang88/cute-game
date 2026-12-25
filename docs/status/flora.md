@@ -47,17 +47,17 @@ Blind pairs against main: new preferred in 7 of 9. Several of those were partly 
 
 **Not done:** the two hero square metres judged beside references; zone-by-zone value composition; night mismatch between pale and dark bush leaves; leaves lit per vertex on medium and low; litter from the contact map.
 
-## Cost, flora with crowns (shadows included), measured after merging the crowns work
+## Cost, flora with crowns (every pass, `tools/cost.mjs` spots)
 | Spot | high triangles | high calls | low triangles | whole game, high | whole game, low |
 |---|---|---|---|---|---|
-| home | 446k | 66 | 160k | 2.54M | 0.96M |
-| meadow | 774k | 57 | 181k | 2.75M | 1.21M |
-| hush | 751k | 62 | 182k | 2.46M | 1.17M |
-| blossom | 1062k | 127 | 149k | 2.05M | 0.62M |
-| pine | 1089k | 102 | 175k | 2.13M | 0.53M |
-| lake | 715k | 49 | 175k | 2.54M | 0.85M |
+| home | 1176k | 115 | 241k | 2.53M | 0.63M |
+| village | 1205k | 114 | 194k | 2.97M | 0.83M |
+| hushwood | 1446k | 138 | 255k | 2.51M | 0.64M |
+| falls | 592k | 103 | 72k | 1.58M | 0.31M |
+| meadow | 999k | 121 | 200k | 1.99M | 0.40M |
+| lake | 1136k | 127 | 214k | 2.33M | 0.47M |
 
-Limits: 1.4M high, 350k low. Six fixed views, not a worst case; crown parts with new names may be missing from the flora columns. Frame rate on a real GPU, LOD popping and shimmer in motion are untested.
+Limits: flora with crowns 1.4M high, 350k low; whole game 3.5M high, 1M low. Fixed views, not a worst case. Frame rate on a real GPU, LOD popping and shimmer in motion are untested.
 
 ## For other streams
 - `flora/api.ts`: `treeList()`, `shakeables()`, `shakeTree()`, `clearGround(x, z, r)`, `restoreGround`.
