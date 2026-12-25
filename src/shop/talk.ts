@@ -17,11 +17,23 @@ export const talking = () => !!on
 export const services: Record<string, { label: string; run(ctx: Ctx): void }> = {}
 export const specials: ((ctx: Ctx, b: Body) => (() => Promise<void>) | null)[] = []
 
+/** the face each of them wears when nothing in particular is the matter */
+const REST: Record<string, Mood> = { nettle: 'smug', sable: 'smug', fennimore: 'smug', dorrit: 'happy', tilly: 'happy', marlow: 'sleepy', barnaby: 'sleepy' }
+/** Weight goes from foot to foot; they lean in for the good part, and back when it is their own business. */
+let leanZ = 0, leanX = 0, leaned: Body | null = null
+function sway(ctx: Ctx, dt: number) {
+  const b = on?.b ?? leaned; if (!b?.rig) { leaned = null; leanX = leanZ = 0; return }
+  const T = on ? ctx.time - (on.t0 ?? 0) : 9, i = on?.line ?? 0, live = !!on && !b.seated, k = 1 - Math.exp(-dt * 4)
+  leanZ += ((live ? (i % 2 ? -1 : 1) * 0.055 : 0) - leanZ) * k; leanX += ((live ? on!.shy ? -0.05 : T < 2.2 ? 0.085 : 0.035 : 0) - leanX) * k
+  b.rig.root.rotation.z = leanZ; b.rig.root.rotation.x = leanX; leaned = b
+  if (!on && Math.abs(leanZ) + Math.abs(leanX) < 0.002) { b.rig.root.rotation.x = b.rig.root.rotation.z = 0; leaned = null; leanX = leanZ = 0 }
+}
+
 export async function speak(ctx: Ctx, b: Body, lines: Say[], choices?: string[]) {
   let r = 0
   for (let i = 0; i < lines.length; i++) {
-    const m = /^(\w+)\|/.exec(lines[i]), text = m ? lines[i].slice(m[0].length) : lines[i], mood = (m?.[1] ?? 'neutral') as Mood
-    b.rig?.mood(mood); b.rig?.talk(true); if (on) { on.until = ctx.time + text.length * 0.032 + 0.2; on.line = i; on.t0 = ctx.time; on.shy = /^\.\.\.|^\(|\bI had\b|\bused to\b/.test(text) || mood === 'sad' }
+    const m = /^(\w+)\|/.exec(lines[i]), text = m ? lines[i].slice(m[0].length) : lines[i], mood = (m?.[1] ?? 'neutral') as Mood, face = mood === 'neutral' ? REST[b.v.id] ?? mood : mood
+    b.rig?.mood(face); b.rig?.talk(true); if (on) { on.until = ctx.time + text.length * 0.032 + 0.2; on.line = i; on.t0 = ctx.time; on.shy = /^\.\.\.|^\(|\bI had\b|\bused to\b/.test(text) || mood === 'sad' }
     const l: DialogueLine = { who: b.v.name, text, mood }; r = await ctx.ui.dialogue([l], i === lines.length - 1 ? choices : undefined)
   }
   return r
@@ -106,6 +118,6 @@ async function give(ctx: Ctx, b: Body, id: string) {
   } finally { on = null; b.rig.talk(false); b.rig.mood('neutral'); ctx.cam.focus(null); un(); b.busy = was === 'talk' ? null : was }
 }
 export function wearIt(b: Body, id: string) { person(b.v.id).wearing = id; b.rig?.setLook({ ...b.v.look, necklace: id }) }
-export function talkTick(ctx: Ctx, dt: number) { if (!on) return; const { b } = on, p = ctx.player.position; if (ctx.time > on.until) b.rig?.talk(false); if (!b.seated) face(b, p.x, p.z, dt); const T = ctx.time - (on.t0 ?? 0), away = on.shy ? T > 0.25 && T < 2.4 : (on.line ?? 0) % 3 === 1 && T > 0.5 && T < 1.5, s = (on.line ?? 0) % 2 ? 1 : -1; b.rig?.lookAt(away ? mine.set(p.x + (p.z - b.pos.z) * 0.9 * s, p.y + (on.shy ? 0.25 : 1.15), p.z - (p.x - b.pos.x) * 0.9 * s) : mine.set(p.x, p.y + 0.8, p.z)) }
+export function talkTick(ctx: Ctx, dt: number) { sway(ctx, dt); if (!on) return; const { b } = on, p = ctx.player.position; if (ctx.time > on.until) b.rig?.talk(false); if (!b.seated) face(b, p.x, p.z, dt); const T = ctx.time - (on.t0 ?? 0), away = on.shy ? T > 0.25 && T < 2.4 : (on.line ?? 0) % 3 === 1 && T > 0.5 && T < 1.5, s = (on.line ?? 0) % 2 ? 1 : -1; b.rig?.lookAt(away ? mine.set(p.x + (p.z - b.pos.z) * 0.9 * s, p.y + (on.shy ? 0.25 : 1.15), p.z - (p.x - b.pos.x) * 0.9 * s) : mine.set(p.x, p.y + 0.8, p.z)) }
 export function registerMet() { for (const v of PEOPLE) if (S.people[v.id]?.met) registerPerson({ name: v.name, role: v.role, note: v.note, look: v.look }) }
 export { body }
