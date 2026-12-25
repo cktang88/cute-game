@@ -62,3 +62,4 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 54 | P0 | critters (lead), explore, ui | Owner: moving feels good. Camera stays behind, kinder jumps, climbing edges, jump off every bridge, umbrella with an updraft on Shift, collision boxes swept | building |
 | 55 | P0 | shop (content), ui, explore, everybody | Owner: always clear where to go and what to do. Letters, marks on the maps, own pins, plain steps at every site. docs/refs/guidance.md, src/core/leads.ts | building |
 | 56 | P0 | gather, ui | Owner: gardening glitchy. The mouse chooses any square, seeds always in sight, no carrots by default, one press one square | building |
+| 57 | P0 | flora, gather, explore | Owner: what looks pickable is pickable: scattered flowers and mushrooms too, each with a use | building |
