@@ -9,6 +9,7 @@ import { aqueduct, falls, grotto, stones } from './places/stone.ts'
 import { blossom, lavender, mushrooms, overlook, springs, windmill } from './places/farm.ts'
 import { small } from './places/small.ts'
 import { beacons } from './places/beacons.ts'
+import { updateLod } from './lod.ts'
 import { updateWild, wild } from './wild.ts'
 import { setupFx, updateFx } from './fx.ts'
 import { registerKeepsakes } from './keepsakes.ts'
@@ -26,7 +27,7 @@ export const exploreSystems: System[] = [
   build('grotto', grotto), build('stones', stones), build('arches', aqueduct), build('falls', falls),
   build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('beacons', beacons), build('small', small),
   { name: 'explore', setup: setupFx, update(ctx, dt) {
-    updateFx(ctx, dt)
+    updateFx(ctx, dt); updateLod(ctx)
     const c = ctx.cam.camera.position; const again = tick++ % 12 === 0
     for (const p of places) {
       if (again) { p.dist = Math.hypot(c.x - p.ox, c.z - p.oz); const k = ctx.quality === 'low' ? .7 : 1; p.group.visible = p.dist < p.far * k; const s = p.dist < p.near * k; for (const o of p.small) o.visible = s

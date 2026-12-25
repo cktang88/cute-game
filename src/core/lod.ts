@@ -1,0 +1,93 @@
+/**
+ * AUTOMATIC LEVELS OF DETAIL for every opaque static mesh. Nothing to call: main.ts sweeps both spaces.
+ * Coarser versions reuse the mesh's own vertices (vertex clustering) and sit after the full triangles in the same index buffer; just before
+ * each draw we point drawRange at the right one, by distance for views and by texel size for shadows. No extra objects, materials or vertices.
+ * Opt out with `mesh.userData.lod = false`. Skipped on purpose: see-through and alpha-cut materials, terrain, skinned bodies in view.
+ * If you merge or edit geometry that has already been drawn, use the first `geometry.userData.lodFull` indices only.
+ */
+import * as THREE from 'three'
+import type { Ctx } from './types.ts'
+
+/** Cluster sizes in metres. Each is used once it is about five pixels wide, so the error stays near two. */
+const CELLS = [0.04, 0.12, 0.35, 0.9], MIN = 300
+interface Lods { full: number; start: number[]; count: number[]; box: THREE.Box3 }
+
+/** Triangles left after snapping vertices to a grid. With `byNormal`, hard edges stay hard. */
+export function cluster(pos: ArrayLike<number>, nor: ArrayLike<number> | null, idx: ArrayLike<number>, count: number, cell: number, from?: number[]): number[] {
+  const n = pos.length / 3, bits = Math.ceil(Math.log2(n * 2 + 2)), mask = (1 << bits) - 1, table = new Int32Array(mask + 1).fill(-1), id = new Int32Array(n), key: number[] = [], sum: number[] = [], inv = 1 / cell; let m = 0
+  for (let i = 0; i < n; i++) {
+    const x = Math.floor(pos[i * 3] * inv), y = Math.floor(pos[i * 3 + 1] * inv), z = Math.floor(pos[i * 3 + 2] * inv); let f = 0
+    if (nor) { const a = nor[i * 3], b = nor[i * 3 + 1], c = nor[i * 3 + 2], A = Math.abs(a), B = Math.abs(b), C = Math.abs(c); f = A > B && A > C ? (a > 0 ? 1 : 2) : B > C ? (b > 0 ? 3 : 4) : c > 0 ? 5 : 6 }
+    let h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791) ^ Math.imul(f, 2654435761)); h = (h ^ (h >>> 15)) & mask
+    for (;;) { const t = table[h]; if (t < 0) { table[h] = m; key.push(x, y, z, f); sum.push(0, 0, 0, 0); id[i] = m++; break } const k = t * 4; if (key[k] === x && key[k + 1] === y && key[k + 2] === z && key[k + 3] === f) { id[i] = t; break } h = (h + 1) & mask }
+    const s = id[i] * 4; sum[s] += pos[i * 3]; sum[s + 1] += pos[i * 3 + 1]; sum[s + 2] += pos[i * 3 + 2]; sum[s + 3]++
+  }
+  const rep = new Int32Array(m), best = new Float32Array(m).fill(Infinity)
+  for (let i = 0; i < n; i++) { const c = id[i], s = c * 4, w = sum[s + 3], d = (pos[i * 3] - sum[s] / w) ** 2 + (pos[i * 3 + 1] - sum[s + 1] / w) ** 2 + (pos[i * 3 + 2] - sum[s + 2] / w) ** 2; if (d < best[c]) { best[c] = d; rep[c] = i } }
+  const out: number[] = []
+  for (let i = 0; i < count; i += 3) { const a = id[idx[i]], b = id[idx[i + 1]], c = id[idx[i + 2]]; if (a !== b && b !== c && a !== c) { out.push(rep[a], rep[b], rep[c]); from?.push(i) } }
+  return out
+}
+const flat = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => { if (!(a as any).isInterleavedBufferAttribute && !a.normalized && a.itemSize === 3) return a.array as ArrayLike<number>; const o = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { o[i * 3] = a.getX(i); o[i * 3 + 1] = a.getY(i); o[i * 3 + 2] = a.getZ(i) } return o }
+const made = new WeakMap<THREE.BufferGeometry, Lods | null>(), seen = new WeakSet<THREE.Object3D>()
+function build(g: THREE.BufferGeometry, scale: number): Lods | null {
+  const p = g.attributes.position, full = g.index ? g.index.count : p.count; if (full < MIN * 3 || g.groups.length > 1 || g.drawRange.start || g.drawRange.count !== Infinity || Object.keys(g.morphAttributes).length) return null
+  return levels(g, scale, full)
+}
+function levels(g: THREE.BufferGeometry, scale: number, full: number): Lods | null {
+  const p = g.attributes.position, pos = flat(p), nor = g.attributes.normal ? flat(g.attributes.normal) : null, src: ArrayLike<number> = g.index ? g.index.array : Uint32Array.from({ length: full }, (_, i) => i), parts: number[][] = [], L: Lods = { full, start: [], count: [], box: new THREE.Box3() }
+  let at = full, prev = full, ps = 0
+  for (const c of CELLS) { const t = cluster(pos, nor, src, full, c / scale); if (t.length < prev * 0.75) { parts.push(t); ps = at; at += t.length; prev = t.length } L.start.push(ps); L.count.push(prev) }
+  if (!parts.length) return null
+  const ix = p.count > 65535 ? new Uint32Array(at) : new Uint16Array(at); ix.set(src as any, 0); let o = full; for (const t of parts) { ix.set(t, o); o += t.length }
+  if (!g.boundingBox) g.computeBoundingBox(); L.box.copy(g.boundingBox!)
+  g.setIndex(new THREE.BufferAttribute(ix, 1)); g.setDrawRange(0, full); g.userData.lodFull = full; return L
+}
+/** Regions merged into one mesh are always partly near, so they never get coarser. Cut them into tiles that share the same vertices. */
+const TILE = 20
+function split(m: THREE.Mesh, scale: number): THREE.Mesh[] | null {
+  const g = m.geometry, p = g.attributes.position, full = g.index ? g.index.count : p.count; if (full < 12000 || g.groups.length > 1 || g.drawRange.count !== Infinity || m.children.length) return null
+  if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!, w = (b.max.x - b.min.x) * scale, d = (b.max.z - b.min.z) * scale; if (Math.max(w, d) < TILE * 1.4) return null
+  const nx = Math.max(1, Math.round(w / TILE)), nz = Math.max(1, Math.round(d / TILE)), pos = flat(p), src: ArrayLike<number> = g.index ? g.index.array : Uint32Array.from({ length: full }, (_, i) => i), bins = new Map<number, number[]>()
+  // A connected quad must not straddle two rules, so tiles are chosen by triangle centre.
+  for (let i = 0; i < full; i += 3) { const x = (pos[src[i] * 3] + pos[src[i + 1] * 3] + pos[src[i + 2] * 3]) / 3, z = (pos[src[i] * 3 + 2] + pos[src[i + 1] * 3 + 2] + pos[src[i + 2] * 3 + 2]) / 3
+    const k = Math.min(nx - 1, Math.floor((x - b.min.x) / (b.max.x - b.min.x) * nx)) + nx * Math.min(nz - 1, Math.floor((z - b.min.z) / (b.max.z - b.min.z) * nz)); let l = bins.get(k); if (!l) bins.set(k, l = []); l.push(src[i], src[i + 1], src[i + 2]) }
+  if (bins.size < 2) return null
+  const v = new THREE.Vector3(), out: THREE.Mesh[] = []
+  for (const l of bins.values()) {
+    // Own compact vertices per tile, so clustering and upload cost what the tile holds and no more.
+    const map = new Map<number, number>(), order: number[] = [], ix = l.map(i => { let t = map.get(i); if (t === undefined) { map.set(i, t = order.length); order.push(i) } return t }), t = new THREE.BufferGeometry()
+    for (const [name, a] of Object.entries(g.attributes)) { const n = a.itemSize, A = (a as any).isInterleavedBufferAttribute ? null : a.array as any, arr = A ? new A.constructor(order.length * n) : new Float32Array(order.length * n); order.forEach((o, i) => { for (let k = 0; k < n; k++) arr[i * n + k] = A ? A[o * n + k] : a.getComponent(o, k) }); t.setAttribute(name, new THREE.BufferAttribute(arr, n, A ? a.normalized : false)) }
+    t.setIndex(order.length > 65535 ? new THREE.BufferAttribute(new Uint32Array(ix), 1) : new THREE.BufferAttribute(new Uint16Array(ix), 1)); t.boundingBox = new THREE.Box3(); const q = t.attributes.position; for (let i = 0; i < q.count; i++) t.boundingBox.expandByPoint(v.fromBufferAttribute(q, i)); t.computeBoundingSphere()
+    const c = new THREE.Mesh(t, m.material); c.name = 'tile'; c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.renderOrder = m.renderOrder; c.customDepthMaterial = m.customDepthMaterial; c.matrixAutoUpdate = false; c.matrixWorld.copy(m.matrixWorld); out.push(c)
+  }
+  return out
+}
+const eye = new THREE.Vector3(), inv = new THREE.Matrix4(), near = new THREE.Vector3(), size = new THREE.Vector3()
+export let lodStats = { meshes: 0, ms: 0 }
+let bias = 1, on = true
+export const setLod = (v: boolean) => { on = v }
+function attach(m: THREE.Mesh, main: THREE.Camera) {
+  seen.add(m); const mat = m.material as THREE.Material; if (m.userData.lod === false || Array.isArray(mat) || !mat || mat.transparent || mat.alphaTest > 0 || mat.alphaHash) return
+  for (let o: THREE.Object3D | null = m; o; o = o.parent) if (/terrain|backdrop|water|^flora/.test(o.name) || o.userData.lod === false) return
+  const g = m.geometry, skinned = (m as THREE.SkinnedMesh).isSkinnedMesh; if (!g?.attributes?.position || (g as any).isInstancedBufferGeometry || m.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender || m.onBeforeShadow !== THREE.Object3D.prototype.onBeforeShadow) return
+  const e = m.matrixWorld.elements; let scale = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])) || 1
+  const many = (m as THREE.InstancedMesh).isInstancedMesh; if (many) { const a = (m as THREE.InstancedMesh).instanceMatrix.array; scale *= Math.hypot(a[0], a[1], a[2]) || 1 }
+  if (!skinned && !many && !m.userData.tiled) { const t = split(m, scale); if (t) { m.userData.tiled = true; m.layers.disableAll(); m.add(...t); for (const c of t) attach(c, main); return } }
+  if (!made.has(g)) made.set(g, build(g, scale)); const L = made.get(g); if (!L) return; lodStats.meshes++
+  const reach = L.box.getSize(size).length() * scale / 2, pick = (i: number) => i < 0 ? g.setDrawRange(0, L.full) : g.setDrawRange(L.start[i], L.count[i]), full = () => { g.setDrawRange(0, L.full) }
+  if (!skinned && !many) {
+    m.onBeforeRender = (_r, _s, cam) => { if (!on) return; eye.setFromMatrixPosition(main.matrixWorld).applyMatrix4(inv.copy(m.matrixWorld).invert()); const d = L.box.clampPoint(eye, near).distanceTo(eye) * scale * bias * ((cam as unknown) === main ? 1 : 2.5); let i = -1; while (i < 3 && d > CELLS[i + 1] * 250) i++; pick(i) }
+    m.onAfterRender = full
+  }
+  m.onBeforeShadow = (_r, _o, _c, sc) => { if (!on) return; const c = sc as unknown as THREE.OrthographicCamera, texel = (c.right - c.left) / shadowPx; if (!(texel > 0)) return; if (reach < texel * 4 && !many) { g.setDrawRange(0, 0); return } let i = 0; while (i < 3 && CELLS[i + 1] < texel * 3.6) i++; pick(i) }
+  m.onAfterShadow = full
+}
+let shadowPx = 1024
+/** Gives every new mesh its levels. `budget` in ms keeps later sweeps from being felt; boot passes Infinity. */
+export function sweepLod(ctx: Ctx, budget: number) {
+  const t = performance.now(); bias = ctx.quality === 'low' ? 2.6 : ctx.quality === 'medium' ? 1.7 : 1.2; shadowPx = ctx.quality === 'high' ? 2048 : ctx.quality === 'medium' ? 1536 : 1024
+  const list: THREE.Mesh[] = []; for (const s of Object.values(ctx.spaces)) { if (budget === Infinity) s.scene.updateMatrixWorld(); s.scene.traverse(o => { if ((o as THREE.Mesh).isMesh && !seen.has(o)) list.push(o as THREE.Mesh) }) }
+  for (const m of list) { attach(m, ctx.cam.camera); if (performance.now() - t > budget) break }
+  lodStats.ms += performance.now() - t
+}

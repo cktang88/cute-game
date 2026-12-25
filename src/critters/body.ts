@@ -1,3 +1,4 @@
+import { growLocks } from './locks.ts'
 import * as THREE from 'three'
 import type { CritterLook, Species } from '../core/types.ts'
 import { rng } from '../world/layout.ts'
@@ -9,7 +10,7 @@ export interface Body {
   def: Def; field: Field
   /** trunk only, for fitting clothes */ torso: Field
   near: THREE.BufferGeometry; far: THREE.BufferGeometry
-  /** near mesh wrapped for instanced shells */ furNear: THREE.InstancedBufferGeometry; furFar: THREE.InstancedBufferGeometry
+  /** near mesh wrapped for instanced shells */ furNear: THREE.InstancedBufferGeometry; furFar: THREE.InstancedBufferGeometry; locks: THREE.InstancedBufferGeometry | null
   mask: THREE.DataTexture
   eyes: { p: THREE.Vector3; n: THREE.Vector3; r: number }[]
   nose: P3
@@ -76,7 +77,7 @@ export function getBody(sp: Species): Body {
     return { p: new THREE.Vector3(...h.p).addScaledVector(n, -(e.sink ?? e.r * 0.2)), n, r: e.r }
   })
   const nh = f.ray([0, d.nose.y, 0.8], [0, 0, -1])!
-  const b: Body = { def: d, field: f, torso: new Field(d.parts.filter(p => p.tag === 'hips' || p.tag === 'chest')), near, far, furNear: wrapFur(near), furFar: wrapFur(far), mask, eyes, nose: nh.p }
+  const b: Body = { def: d, field: f, torso: new Field(d.parts.filter(p => p.tag === 'hips' || p.tag === 'chest')), near, far, furNear: wrapFur(near), furFar: wrapFur(far), locks: d.skin === 'fur' ? growLocks(near, BONES, 4000) : null, mask, eyes, nose: nh.p }
   cache.set(d.id, b); return b
 }
 

@@ -138,7 +138,7 @@ const EYE = {
 const defs: Record<Species, () => Def> = {
   redpanda: () => ({
     id: 'redpanda', phys: { size: 1, head: 1.03, wide: 1.08, tall: 0.97 }, name: 'Red panda',
-    ...build({ cheek: 1.12, muz: { y: 0.722, z: 0.2, r: [0.092, 0.062, 0.075] }, furTail: 0.066, furBody: 0.046, furHead: 0.042, tail: chain([0, 0.25, -0.12, 0.065], [0, 0.21, -0.25, 0.09], [0, 0.26, -0.38, 0.102], [0, 0.4, -0.47, 0.104], [0, 0.55, -0.5, 0.094], [0, 0.68, -0.47, 0.055]) },
+    ...build({ cheek: 1.12, muz: { y: 0.722, z: 0.2, r: [0.092, 0.062, 0.075] }, furTail: 0.074, furBody: 0.046, furHead: 0.042, tail: chain([0, 0.25, -0.12, 0.07], [0, 0.21, -0.26, 0.1], [0, 0.27, -0.41, 0.122], [0, 0.43, -0.51, 0.126], [0, 0.61, -0.54, 0.112], [0, 0.76, -0.49, 0.06]) },
       p => ear(p, { x: 0.185, y: 0.955, w: 0.082, h: 0.082, tilt: 0.55, len: 0.03, point: 0.25 })),
     eye: { ...EYE.redpanda }, nose: { y: 0.752, w: 0.032, h: 0.022, kind: 'nose', color: '#1d1414' }, mouth: { y: 0.7, w: 0.05 },
     headMask(az, e, m) {
@@ -150,7 +150,7 @@ const defs: Record<Species, () => Def> = {
     },
     bodyMask(x, y, z, b, m, t) { if (limb(b)) m.belly = 1; else if (b.startsWith('tail')) { m.accent = 0.62 * ss(-0.2, 0.25, Math.sin(t * 27)); if (t > 0.93) m.belly = ss(0.93, 0.98, t) } else if (b === 'ear') m.accent = 0.95 * (1 - 0.85 * ss(-0.028, -0.045, z)); else m.belly = Math.max(ss(-0.02, 0.05, z) * ss(0.6, 0.54, y), ss(0.24, 0.18, y)) },
     skin: 'fur', ears: { spread: 0 }, tailWag: 0.22, pads: '#2a1a1a', whiskers: 0.7,
-    coats: [{ name: 'Ember', base: '#c9622f', belly: '#6b4638', accent: '#f7ead6', eyes: '#3b2416' }, { name: 'Chestnut', base: '#8a4a2c', belly: '#2c1c1a', accent: '#ecd9bd', eyes: '#5a3a1c' }, { name: 'Honey', base: '#d99a4e', belly: '#5a3a28', accent: '#fdf4e2', eyes: '#4a2f16' }, { name: 'Smoke', base: '#7d7f86', belly: '#2a2c33', accent: '#eceae4', eyes: '#8a5a22' }, { name: 'Plum', base: '#8a4a63', belly: '#32202e', accent: '#f6e3e0', eyes: '#3a2a4a' }],
+    coats: [{ name: 'Ember', base: '#b9572b', belly: '#6b4638', accent: '#f7ead6', eyes: '#3b2416' }, { name: 'Chestnut', base: '#8a4a2c', belly: '#2c1c1a', accent: '#ecd9bd', eyes: '#5a3a1c' }, { name: 'Honey', base: '#d99a4e', belly: '#5a3a28', accent: '#fdf4e2', eyes: '#4a2f16' }, { name: 'Smoke', base: '#7d7f86', belly: '#2a2c33', accent: '#eceae4', eyes: '#8a5a22' }, { name: 'Plum', base: '#8a4a63', belly: '#32202e', accent: '#f6e3e0', eyes: '#3a2a4a' }],
   }),
   fox: () => ({
     id: 'fox', phys: { size: 1.03, head: 0.97, wide: 0.94, tall: 1.06 }, name: 'Fox',
@@ -195,7 +195,7 @@ const defs: Record<Species, () => Def> = {
   badger: () => ({
     id: 'badger', phys: { size: 1.15, head: 0.93, wide: 1.22, tall: 0.96, slouch: 0.13 }, name: 'Badger',
     ...build({ head: [0.252, 0.212, 0.255], cheek: 1.0, cheekX: 0.135, ruff: 0.94, muz: { y: 0.73, z: 0.258, r: [0.08, 0.058, 0.112] }, hip: [0.21, 0.185, 0.185], chest: [0.178, 0.17, 0.15], arm: 1.16, leg: 1.08, furBody: 0.044, furHead: 0.036, furTail: 0.05, tail: chain([0, 0.24, -0.15, 0.045], [0, 0.23, -0.2, 0.05], [0, 0.23, -0.25, 0.05], [0, 0.24, -0.29, 0.045], [0, 0.25, -0.33, 0.035], [0, 0.26, -0.36, 0.02]) },
-      p => ear(p, { x: 0.2, y: 0.93, w: 0.054, h: 0.05, tilt: 0.7, len: 0.014 })),
+      p => ear(p, { x: 0.2, y: 0.93, w: 0.058, h: 0.054, tilt: 0.7, len: 0.007 })),
     eye: { ...EYE.badger }, nose: { y: 0.765, w: 0.034, h: 0.024, kind: 'nose', color: '#171416' }, mouth: { y: 0.705, w: 0.05 },
     headMask(az, e, m) {
       groom(m, az, e, EYE.badger, 1.6); m.belly = 1

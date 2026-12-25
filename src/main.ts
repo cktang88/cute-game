@@ -10,6 +10,7 @@ import { createSpace } from './core/space.ts'
 import { interactSystem } from './core/interact.ts'
 import { settings } from './core/settings.ts'
 import { createPerf } from './core/perf.ts'
+import { sweepLod, setLod, lodStats } from './core/lod.ts'
 import { NATURE_ITEMS } from './data/items.ts'
 import { heightAt, waterAt, inBounds } from './world/layout.ts'
 // Each stream exports its systems from its own index. Keep this list the only wiring there is.
@@ -69,12 +70,15 @@ async function boot() {
     bar.style.width = `${++n / systems.length * 100}%`; await new Promise(r => setTimeout(r))
   }
   if (!q.has('fresh')) save.loadAll()
+  sweepLod(ctx, Infinity); if (TEST) console.info(`setup lod ${lodStats.ms.toFixed(0)}ms, ${lodStats.meshes} meshes`)
+  let sweepAt = 1
 
   const update = (dt: number) => {
     ctx.time += dt; uniforms.uTime.value = ctx.time
     const c = ctx.clock
     if (!c.paused) { c.hour += dt * 24 / c.dayLength; if (c.hour >= 24) { c.hour -= 24; c.day++; events.emit('day', { day: c.day }) } }
     for (const s of systems) { try { s.update?.(ctx, dt) } catch (e) { const k = `${s.name}:${(e as Error).message}`; if (!seen.has(k)) { seen.add(k); console.error(`[update ${s.name}]`, e) } } }
+    if (ctx.time > sweepAt) { sweepAt = ctx.time + 0.5; sweepLod(ctx, 3) }
     const p = ctx.player.position; uniforms.uPlayer.value.set(p.x, p.y, p.z, 0.7)
   }
   const seen = new Set<string>()
@@ -85,7 +89,7 @@ async function boot() {
   // Test and debugging hooks. See tools/shot.mjs.
   let free: number[] | null = null
   ;(window as any).__game = {
-    ctx, THREE, layout: await import('./world/layout.ts'), systems, errors: seen, readTrample: (x: number, z: number) => readTrample(ctx, x, z),
+    ctx, THREE, layout: await import('./world/layout.ts'), systems, errors: seen, setLod, readTrample: (x: number, z: number) => readTrample(ctx, x, z),
     step(sec: number, dt = 1 / 30) { for (let t = 0; t < sec - 1e-6; t += dt) update(dt) },
     render() { if (free) { const c = ctx.cam.camera; c.position.set(free[0], free[1], free[2]); c.lookAt(free[3], free[4], free[5]); c.updateMatrixWorld() } render(1 / 30) },
     /** Fixed camera: [x,y,z, lookx,looky,lookz], or null. */

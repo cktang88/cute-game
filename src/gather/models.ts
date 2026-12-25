@@ -9,7 +9,8 @@ const skin: Surf = [0.8, 0.12, 0, 0], leafS: Surf = [0.35, 0.75, 0, 0], pet: Sur
 const an = (a: number, b: number) => Math.cos(a - b) * 0.5 + 0.5
 type B = (s: Sculpt, j: Sculpt) => void
 /** Palette of a flower: petal base, petal tip, heart. Cross-breeds pass their own. */
-export type Pal = [string, string, string]
+/** outer, inner, centre; a fourth entry marks a garden cross, which grows a different shape of petal */
+export type Pal = [string, string, string, 'cross'?]
 
 // ------------------------------------------------------------ shared parts
 const twigLeaf = (s: Sculpt, m: THREE.Matrix4, len = 0.4, c = G1, c2 = G2, w = 0.26) => s.leaf({ m, len, w: w * len / 0.55, bend: 0.8, fold: 0.35, c, c2, veins: 6, nv: 14, s: leafS })
@@ -164,14 +165,14 @@ const disc = (s: Sculpt, r: number, h: number, n: number, a: RGB, b: RGB, k = 0.
 const stalk = (s: Sculpt, pts: P3[], r = 0.018, c = STEM, c0 = DG) => s.tube(pts, t => r * (1.15 - t * 0.3), (_u, v) => mix(c0, c, v), { nu: 7, s: leafS })
 const strap = (s: Sculpt, m: THREE.Matrix4, len: number, w: number, bend = 0.8, c = DG, c2 = G1, o = {}) => s.leaf({ m, len, w, bend, fold: 0.45, c, c2, veins: 0, vein: 0.3, belly: 0.7, nv: 10, nu: 4, s: leafS, ...o })
 const daisy = (p: Pal = ['#efe9d8', '#fffdf6', '#f0b21f']): B => s => {
-  const head = (m: THREE.Matrix4, k: number, sd: number) => s.with(m, () => { blossom(s, { n: 19, len: 0.25 * k, w: 0.043 * k, t: 1.42, bend: 0.3, c: C(p[0]), c2: C(p[1]), r: 0.07 * k, seed: sd, notch: 0.06, fold: -0.2, belly: 1.5, tip: 0.5 }); s.with(at(0, -0.012, 0), () => disc(s, 0.095 * k, 0.55, 90, C(p[2]), mul(C(p[2]), 0.75), 0.11)); calyx(s, -0.03, 0.02, 8, 0.1 * k, 1.5) })
+  const head = (m: THREE.Matrix4, k: number, sd: number) => s.with(m, () => { blossom(s, { n: 19, len: 0.25 * k, w: 0.043 * k, t: 1.42, bend: 0.3, c: C(p[0]), c2: C(p[1]), r: 0.07 * k, seed: sd, notch: 0.06, fold: -0.2, belly: 1.5, tip: 0.5 }); if (p[3]) for (const [n, l, t, y, q] of [[14, 0.19, 1.12, 0.02, 0.25], [11, 0.145, 0.78, 0.035, 0.6], [8, 0.1, 0.42, 0.045, 0.95]]) blossom(s, { n, len: l * k, w: 0.05 * k, t, bend: 0.5, c: mix(C(p[0]), C('#a83460'), q * 0.5), c2: mix(C(p[1]), C(p[0]), q * 0.6), r: 0.05 * k, y, seed: sd + n, belly: 1.4, tip: 0.5, fold: 0.2, nv: 6 }); s.with(at(0, -0.012, 0), () => disc(s, (p[3] ? 0.05 : 0.095) * k, 0.55, 90, C(p[2]), mul(C(p[2]), 0.75), 0.11)); calyx(s, -0.03, 0.02, 8, 0.1 * k, 1.5) })
   const f = (x: number, y: number, z: number, t: number, a: number, k: number, sd: number) => { stalk(s, [[0, -0.5, 0], [x * 0.25, -0.2, z * 0.3], [x, y, z]], 0.017); head(at(x, y, z, t, a, 0), k, sd) }
   f(-0.12, 0.3, 0.1, 0.85, -0.1, 1.15, 1); f(0.26, 0.08, 0.16, 0.8, 0.55, 0.92, 2); f(0.12, 0.44, -0.14, 0.55, 0.3, 0.78, 3)
   for (let i = 0; i < 6; i++) strap(s, ring(i * 1.1, 0.02, -0.48 + i * 0.02, 0.9 + hash1(i) * 0.4), 0.3, 0.055, 0.7, DG, G1, { serr: 0.14 })
 }
-const poppy = (p: Pal = ['#b01418', '#ea3a1e', '#2a1c26']): B => s => {
+const poppy = (p: Pal = ['#e0361c', '#ff7a45', '#3a2430']): B => s => {
   const head = (m: THREE.Matrix4, k: number) => s.with(m, () => {
-    for (let L = 0; L < 2; L++) blossom(s, { n: 3, len: 0.36 * k, w: 0.235 * k, t: 1.12 - L * 0.22, bend: -0.55, c: C(p[0]), c2: C(p[1]), r: 0.015, seed: L, ruffle: 0.035 * k, belly: 1.55, tip: 0.55, cup: 0.35, nu: 12, nv: 14, col: (u, v) => mix(mix(C(p[2]), C(p[0]), ss(0.13, 0.27, v + Math.abs(u) * 0.05)), C(p[1]), ss(0.3, 1, v) * 0.85 + Math.sin(u * 22) * 0.06) })
+    for (let L = 0; L < 2; L++) blossom(s, { n: 3, len: 0.36 * k, w: 0.235 * k, t: 1.12 - L * 0.22, bend: -0.55, c: C(p[0]), c2: C(p[1]), r: 0.015, seed: L, ruffle: (p[3] ? 0.085 : 0.035) * k, notch: p[3] ? 0.14 : undefined, belly: 1.55, tip: 0.55, cup: 0.35, nu: 12, nv: 14, col: (u, v) => mix(mix(C(p[2]), C(p[0]), ss(0.13, 0.27, v + Math.abs(u) * 0.05)), C(p[1]), p[3] ? ss(0.62, 0.8, v + Math.sin(u * 30) * 0.05) : ss(0.3, 1, v) * 0.85 + Math.sin(u * 22) * 0.06) })
     s.lathe([[0, 0], [0.05, 0.02], [0.062, 0.08], [0.05, 0.11], [0, 0.115]], (_u, v) => mix(C('#7a9a52'), C('#c7cf86'), v), { nu: 14, nv: 8, s: mat, m: at(0, 0, 0, 0, 0, 0, k) })
     for (let i = 0; i < 26; i++) { const a = i * GOLDEN, h = hash1(i); s.tube([[0, 0.02, 0], [0, 0.07, 0.01], [0, 0.1 + h * 0.03, 0]], t => 0.004 + ss(0.75, 0.9, t) * 0.009, C(p[2]), { nu: 4, nv: 5, s: mat, m: ring(a, 0.03, 0, 0.45 + h * 0.5, k) }) }
   })
@@ -182,13 +183,14 @@ const poppy = (p: Pal = ['#b01418', '#ea3a1e', '#2a1c26']): B => s => {
 }
 const lavender = (p: Pal = ['#6d54b0', '#b7a1ea', '#8f7bc8']): B => s => {
   const far = s.d < 0.6
-  for (let k = 0; k < 9; k++) {
-    const a = k * GOLDEN, r = k ? 0.13 + hash1(k) * 0.15 : 0, top = 0.42 - r * 0.7 + hash1(k + 3) * 0.08, e: P3 = [Math.sin(a) * r, top - 0.34, Math.cos(a) * r], tip: P3 = [Math.sin(a) * r * 1.35, top + 0.06, Math.cos(a) * r * 1.35]
-    stalk(s, [[Math.sin(a) * 0.03, -0.5, Math.cos(a) * 0.03], [e[0] * 0.55, -0.2, e[2] * 0.55], e, tip], 0.0105, C('#9ab072'))
-    if (far) s.lathe([[0.02, -0.03], [0.05, 0.03], [0.046, 0.2], [0.03, 0.36], [0, 0.43]], (u, v) => mix(C(p[0]), C(p[1]), 0.5 + 0.5 * Math.sin(v * 48 + Math.floor(u * 6) * 2)), { nu: s.d < 0.3 ? 25 : 17, nv: s.d < 0.3 ? 35 : 36, s: pet, bump: (_a, t) => 0.8 + 0.4 * Math.abs(Math.sin(t * 24)), m: at(e[0], e[1], e[2], Math.cos(a) * r * 1.0, 0, -Math.sin(a) * r * 1.0) })
-    else for (let w = 0; w < 8; w++) { const t = w / 7, n = w === 7 ? 3 : 7, cx = e[0] + (tip[0] - e[0]) * t, cy = e[1] + (tip[1] - e[1]) * t, cz = e[2] + (tip[2] - e[2]) * t, R = 0.036 * (1 - t * 0.35); for (let i = 0; i < n; i++) { const h = hash1(i + w * 9 + k * 50); s.ball(0.025 * (1.05 - t * 0.2), (_u, v) => mix(C(p[0]), mix(C(p[2]), C(p[1]), h), v), { nu: 5, nv: 4, s: pet, m: at(cx, cy, cz).multiply(ring((i + w * 0.5) / n * TAU, R, 0, 0.75)).multiply(at(0, 0, 0, 0, 0, 0, [0.75, 1.5, 0.75])) }) } }
-  }
-  for (let i = 0; i < 14; i++) strap(s, ring(i * GOLDEN, 0.03, -0.49, 0.3 + hash1(i) * 0.6), 0.3 + hash1(i + 2) * 0.14, 0.016, 0.4, C('#7d9a72'), C('#b4c79a'))
+  for (let k = 0; k < 4; k++) s.with(k === 3 ? at(-0.02, -0.12, -0.12, 0, 0, 0, 0.75) : at(), () => {
+    const a = [0.2, 1.75, 4.5, 3.4][k], r = [0.03, 0.25, 0.27, 0.12][k], top = [0.44, 0.3, 0.2, 0.36][k], e: P3 = [Math.sin(a) * r, top - 0.34, Math.cos(a) * r], tip: P3 = [Math.sin(a) * r * 1.35, top + 0.06, Math.cos(a) * r * 1.35]
+    stalk(s, [[Math.sin(a) * 0.03, -0.5, Math.cos(a) * 0.03], [e[0] * 0.55, -0.2, e[2] * 0.55], e, tip], 0.016, C('#9ab072'))
+    if (far) s.lathe([[0.03, -0.03], [0.082, 0.04], [0.076, 0.2], [0.05, 0.36], [0, 0.45]], (u, v) => mix(C(p[0]), C(p[1]), 0.5 + 0.5 * Math.sin(v * 48 + Math.floor(u * 6) * 2)), { nu: s.d < 0.3 ? 25 : 17, nv: s.d < 0.3 ? 35 : 36, s: pet, bump: (_a, t) => 0.8 + 0.4 * Math.abs(Math.sin(t * 24)), m: at(e[0], e[1], e[2], Math.cos(a) * r * 1.0, 0, -Math.sin(a) * r * 1.0) })
+    else for (let w = 0; w < 8; w++) { const t = w / 7, n = w === 7 ? 3 : 7, cx = e[0] + (tip[0] - e[0]) * t, cy = e[1] + (tip[1] - e[1]) * t, cz = e[2] + (tip[2] - e[2]) * t, R = 0.058 * (1 - t * 0.4); for (let i = 0; i < n; i++) { const h = hash1(i + w * 9 + k * 50); s.ball(0.036 * (1.05 - t * 0.3), (_u, v) => mix(C(p[0]), mix(C(p[2]), C(p[1]), h), v), { nu: 5, nv: 4, s: pet, m: at(cx, cy, cz).multiply(ring((i + w * 0.5) / n * TAU, R, 0, 0.75)).multiply(at(0, 0, 0, 0, 0, 0, [0.75, 1.5, 0.75])) }) } }
+  })
+  if (p[3]) for (let k = 0; k < 4; k++) s.with(k === 3 ? at(-0.02, -0.12, -0.12, 0, 0, 0, 0.75) : at(), () => { const a = [0.2, 1.75, 4.5, 3.4][k], r = [0.03, 0.25, 0.27, 0.12][k] * 1.35, top = [0.44, 0.3, 0.2, 0.36][k]; for (let i = 0; i < 4; i++) s.leaf({ m: at(Math.sin(a) * r, top + 0.02, Math.cos(a) * r, 0, i * 1.57 + k, 0).multiply(at(0, 0, 0.01, 0.42, 0, 0)), len: 0.2, w: 0.05, bend: 0.5, ruffle: 0.015, c: C('#c9a5e0'), c2: C('#ffffff'), veins: 0, vein: 0.15, nu: 4, nv: 8, s: pet }) })
+  for (let i = 0; i < 12; i++) strap(s, ring(i * GOLDEN, 0.03, -0.49, 0.3 + hash1(i) * 0.6), 0.3 + hash1(i + 2) * 0.14, 0.022, 0.4, C('#7d9a72'), C('#b4c79a'))
 }
 const bell = (s: Sculpt, m: THREE.Matrix4, k: number, o: { c: RGB; c2: RGB; inn: RGB; lobes: number; flare: number; spots?: boolean; s?: Surf; long?: number }) => s.with(m, () => {
   const L = o.long ?? 1 // hangs down from the origin
@@ -202,7 +204,7 @@ const bell = (s: Sculpt, m: THREE.Matrix4, k: number, o: { c: RGB; c2: RGB; inn:
 const foxglove = (p: Pal = ['#b8258a', '#ef86c4', '#fff3f2']): B => s => {
   stalk(s, [[0, -0.5, 0], [0.012, -0.1, 0], [-0.01, 0.25, 0], [0.03, 0.52, 0]], 0.02)
   const nb = s.d > 0.3 ? 23 : 12; for (let i = 0; i < nb; i++) { const t = i / (nb - 1), y = -0.2 + t * 0.72, a = i * GOLDEN + (hash1(i) - 0.5) * 0.3, k = (0.8 - t * 0.5) * (nb < 20 ? 1.2 : 1), open = ss(0.86, 0.6, t)
-    if (t < 0.84) bell(s, at(0, y, 0, 0, a, 0).multiply(at(0, 0, 0.02, -0.72 + t * 0.2 - hash1(i + 9) * 0.15, 0, 0, [0.8 + open * 0.2, 1, 0.8 + open * 0.2])), k, { c: mix(C(p[0]), G2, t * 0.3), c2: mix(C(p[1]), G2, ss(0.55, 0.9, t) * 0.6), inn: C(p[2]), lobes: 4, flare: 0.012, spots: true, long: 1.12 })
+    if (t < 0.84) bell(s, at(0, y, 0, 0, a, 0).multiply(at(0, 0, 0.02, -0.72 + t * 0.2 - hash1(i + 9) * 0.15, 0, 0, [0.8 + open * 0.2, 1, 0.8 + open * 0.2])), k, { c: mix(C(p[0]), G2, t * 0.3), c2: mix(C(p[1]), G2, ss(0.55, 0.9, t) * 0.6), inn: C(p[2]), lobes: p[3] ? 5 : 4, flare: p[3] ? 0.09 : 0.012, spots: !p[3], long: p[3] ? 0.8 : 1.12 })
     else s.ball(0.03 - (t - 0.84) * 0.09, mix(G2, C(p[1]), 0.25), { nu: 9, nv: 7, m: at(Math.sin(a) * 0.026, y, Math.cos(a) * 0.026, 0.9, a, 0, [0.8, 1.3, 0.8]), s: leafS }) }
   for (let i = 0; i < 7; i++) s.leaf({ m: ring(i * GOLDEN, 0.015, -0.49 + i * 0.025, 0.95 - i * 0.03), len: 0.38 - i * 0.02, w: 0.092, bend: 0.75, fold: 0.3, ruffle: 0.012, c: DG, c2: C('#86b257'), veins: 7, nv: 14, s: leafS })
 }
@@ -210,14 +212,14 @@ const bluebell = (p: Pal = ['#3a46b8', '#7f8ff0', '#f3f0c8']): B => s => {
   for (let k = 0; k < 2; k++) s.with(at(k * 0.06, 0, k * -0.05, 0, k * 2.4 + 0.2, 0, 1 - k * 0.16), () => {
     const c: P3[] = [[0, -0.5, 0], [-0.05, -0.1, 0], [-0.02, 0.3, 0], [0.12, 0.47, 0.02], [0.33, 0.44, 0.04], [0.42, 0.33, 0.05]]; stalk(s, c, 0.016, C('#8a9a66'), DG)
     const P: [number, number, number, number][] = [[-0.01, 0.31, 0.01, 0.92], [0.08, 0.43, 0.01, 0.98], [0.2, 0.475, 0.02, 0.92], [0.32, 0.445, 0.04, 0.8], [0.41, 0.345, 0.05, 0.62]]
-    P.forEach(([x, y, z, q], i) => { const sx = (i & 1 ? 1 : -1) * 0.06; s.tube([[x, y, z], [x + 0.02, y + 0.02, z + sx], [x + 0.03, y - 0.035, z + sx * 1.6]], 0.007, C(p[0]), { nu: 5, nv: 4 }); bell(s, at(x + 0.03, y - 0.035, z + sx * 1.6, sx * -4, 0, 0.12), q * 0.86, { c: C(p[0]), c2: C(p[1]), inn: C(p[2]), lobes: 6, flare: 0.06, long: 1.5 }) })
+    P.forEach(([x, y, z, q], i) => { const sx = (i & 1 ? 1 : -1) * 0.06; s.tube([[x, y, z], [x + 0.02, y + 0.02, z + sx], [x + 0.03, y - 0.035, z + sx * 1.6]], 0.007, C(p[0]), { nu: 5, nv: 4 }); if (p[3]) s.with(at(x + 0.03, y - 0.03, z + sx * 1.6, 0.95, sx * 3, 0, q), () => { blossom(s, { n: 6, len: 0.165, w: 0.05, t: 1.2, bend: 0.45, c: C(p[1]), c2: C(p[0]), r: 0.012, seed: i, tip: 0.9, col: (u, v) => mix(C(p[1]), C(p[0]), ss(0.3, 0.05, Math.abs(u)) * 0.8 + ss(0.85, 1, v) * 0.5) }); s.ball(0.024, C(p[2]), { nu: 8, nv: 5, s: mat, m: at(0, 0.02, 0) }) }); else bell(s, at(x + 0.03, y - 0.035, z + sx * 1.6, sx * -4, 0, 0.12), q * 0.86, { c: C(p[0]), c2: C(p[1]), inn: C(p[2]), lobes: 6, flare: 0.06, long: 1.5 }) })
   })
   for (let i = 0; i < 9; i++) strap(s, ring(i * GOLDEN, 0.02, -0.49, 0.3 + hash1(i) * 0.5), 0.46 + hash1(i + 5) * 0.16, 0.028, 1.0)
 }
 const sunflower = (p: Pal = ['#e88f12', '#ffcf34', '#4a2a16']): B => s => {
   stalk(s, [[0, -0.5, 0], [0.03, -0.2, -0.03], [0, 0.12, -0.02]], 0.028)
   s.with(at(0, 0.16, 0.02, 1.02, 0.12, 0), () => {
-    blossom(s, { n: 17, len: 0.24, w: 0.052, t: 1.5, bend: 0.25, c: C(p[0]), c2: C(p[1]), r: 0.15, belly: 0.95, tip: 0.9, fold: 0.3, nv: 10 }); blossom(s, { n: 17, len: 0.21, w: 0.05, t: 1.28, bend: 0.2, c: mix(C(p[0]), C(p[2]), 0.12), c2: C(p[1]), r: 0.145, y: 0.015, seed: 1, belly: 0.95, tip: 0.9, fold: 0.3, nv: 10 })
+    blossom(s, { n: 17, len: 0.24, w: 0.052, t: 1.5, bend: 0.25, c: C(p[0]), c2: C(p[1]), r: 0.15, belly: 0.95, tip: 0.9, fold: 0.3, nv: 10, col: p[3] ? (_u, v) => mix(mix(C(p[0]), C(p[1]), ss(0.42, 0.5, v)), C('#ffd76a'), ss(0.74, 0.82, v)) : undefined }); if (p[3]) blossom(s, { n: 26, len: 0.13, w: 0.026, t: 0.75, bend: 0.3, c: C(p[0]), c2: C('#ffb84a'), r: 0.115, y: 0.02, seed: 4, nv: 6 }); blossom(s, { n: 17, len: 0.21, w: 0.05, t: 1.28, bend: 0.2, c: mix(C(p[0]), C(p[2]), 0.12), c2: C(p[1]), r: 0.145, y: 0.015, seed: 1, belly: 0.95, tip: 0.9, fold: 0.3, nv: 10 })
     s.with(at(0, 0, 0), () => disc(s, 0.175, 0.32, 200, C(p[2]), C('#b26a1e'), 0.075)); s.ball(0.06, C('#6f8a34'), { nu: 14, nv: 6, m: at(0, 0.045, 0, 0, 0, 0, [1, 0.35, 1]), s: mat })
     calyx(s, -0.04, 0.08, 11, 0.2, 1.45); s.ball(0.15, G1, { nu: 14, nv: 6, m: at(0, -0.03, 0, 0, 0, 0, [1, 0.4, 1]), s: leafS })
   })
@@ -231,7 +233,7 @@ const waterlily: B = s => {
 }
 const moonbell = (p: Pal = ['#6f8ee0', '#e8f2ff', '#fff6c8']): B => s => {
   const g: Surf = [0.3, 0.9, 0.55, 0]
-  const f = (pts: P3[], k: number, a: number) => { stalk(s, pts, 0.013, C('#a9c4c0'), C('#4f7a78')); const e = pts[pts.length - 1]; s.with(at(e[0], e[1], e[2], 0.25, a, 0.1), () => { bell(s, at(0, 0, 0), k, { c: C(p[0]), c2: C(p[1]), inn: C(p[2]), lobes: 5, flare: 0.085, s: g, long: 1.05 }); s.ball(0.02 * k, C(p[2]), { nu: 8, nv: 6, m: at(0, -0.25 * k, 0), s: [0.4, 0.5, 1, 0] }) }) }
+  const f = (pts: P3[], k: number, a: number) => { stalk(s, pts, 0.013, C('#a9c4c0'), C('#4f7a78')); const e = pts[pts.length - 1]; s.with(at(e[0], e[1], e[2], 0.25, a, 0.1), () => { bell(s, at(0, 0, 0), k, { c: C(p[0]), c2: C(p[1]), inn: C(p[2]), lobes: p[3] ? 8 : 5, flare: p[3] ? 0.03 : 0.085, s: g, long: p[3] ? 1.35 : 1.05 }); if (p[3]) for (let i = 0; i < 8; i++) s.leaf({ m: at(0, -0.02 * k, 0, 0, i * 0.785, 0).multiply(at(0, 0, 0.05 * k, 2.5, 0, 0)), len: 0.24 * k, w: 0.035 * k, bend: -0.9, c: C('#ffffff'), c2: C(p[0]), veins: 0, nu: 2, nv: 7, s: g }); s.ball(0.02 * k, C(p[2]), { nu: 8, nv: 6, m: at(0, -0.25 * k, 0), s: [0.4, 0.5, 1, 0] }) }) }
   f([[0, -0.5, 0], [-0.1, 0.1, 0], [-0.1, 0.42, 0.02], [0.02, 0.5, 0.08], [0.06, 0.41, 0.11]], 1.3, 0); f([[0.01, -0.5, 0], [0.12, -0.1, 0], [0.25, 0.14, 0], [0.34, 0.15, 0.04], [0.37, 0.07, 0.06]], 0.98, 0.5); f([[-0.01, -0.5, 0], [-0.18, -0.12, 0.03], [-0.3, 0.0, 0.08], [-0.36, -0.02, 0.12], [-0.37, -0.09, 0.14]], 0.82, -0.6)
   for (let i = 0; i < 8; i++) strap(s, ring(i * GOLDEN + 0.4, 0.02, -0.49, 0.45 + hash1(i) * 0.6), 0.42, 0.05, 0.9, C('#4a7c7a'), C('#a7cfc4'))
 }
@@ -323,7 +325,11 @@ const emerald: B = (s, j) => {
   const stub = (m: THREE.Matrix4, r: number, h: number, k: number) => { const T: P3[][] = [], P = (i: number, y: number, q: number): P3 => { const t = i / 6 * TAU + 0.2; return [Math.sin(t) * r * q, y, Math.cos(t) * r * q] }; for (let i = 0; i < 6; i++) { const A = P(i, 0, 0.98), B1 = P(i + 1, 0, 0.98), D = P(i, h, 1), E = P(i + 1, h, 1), F = P(i, h + r * 0.17, 0.8), H = P(i + 1, h + r * 0.17, 0.8); T.push([A, B1, E], [A, E, D], [D, E, H], [D, H, F], [F, H, [0, h + r * 0.17, 0]]) } j.facets(T, (_i, _f, p) => mix(a, b, ss(0, h * 1.3, p[1])), [0, 0.5, 1, k], m) }
   stub(at(0, 0.02, 0.02, 0.1, 0, -0.08), 0.215, 0.5, 1); stub(at(-0.25, 0.01, 0.12, 0.25, 0.3, 0.5), 0.125, 0.29, 2); stub(at(0.26, 0.02, 0.08, 0.2, 0.7, -0.52), 0.115, 0.25, 3); stub(at(0.03, 0, 0.26, 0.85, 0.1, 0), 0.085, 0.17, 4)
 }
-const moonstone: B = (_s, j) => { j.ball(0.46, [0.86, 0.91, 0.98], { nu: 48, nv: 32, s: [2, 0.5, 0.2, 0], m: at(-0.04, 0, 0, 0.18, 0, -0.1, [1.06, 0.8, 0.86]), f: (x, y, z) => 1 + 0.03 * Math.sin(x * 3 + 1) * z - 0.02 * y }); j.ball(0.17, [0.84, 0.88, 0.97], { nu: 26, nv: 18, s: [2, 0.5, 0.2, 0], m: at(0.44, -0.2, 0.2, 0, 0.5, 0, [1.15, 0.85, 0.95]) }) }
+const moonstone: B = (s, j) => { // a cabochon still half in its feldspar, broken open on one side so the blue shows
+  s.ball(0.46, (_u, _v, p) => { const a = n3(p[0] * 5, p[1] * 5, p[2] * 5), c = mix(C('#8f7f74'), C('#e2d3c0'), ss(0.25, 0.75, a)); return mix(mix(c, C('#fff6e8'), ss(0.62, 0.7, n3(p[0] * 11 + 4, p[1] * 11, p[2] * 11)) * 0.7), C('#4f4744'), ss(0.7, 0.76, n3(p[0] * 17, p[1] * 17 + 9, p[2] * 17)) * 0.8) }, { nu: 60, nv: 40, s: [0.2, 0, 0, 0], m: at(0, -0.14, -0.06, 0, 0.4, 0, [1.08, 0.78, 0.86]), f: (x, y, z) => { let d = 1; for (const [a, b, c, k] of [[0.8, 0.3, 0.5, 0.8], [-0.7, 0.45, 0.55, 0.82], [0.1, 0.85, -0.5, 0.8], [-0.5, -0.2, -0.84, 0.84], [0.62, -0.5, -0.6, 0.86], [0, -0.95, 0.3, 0.78], [-0.86, -0.4, 0.3, 0.86], [0.2, -0.5, 0.84, 0.86]]) { const q = x * a + y * b + z * c; if (q > 0) d = Math.min(d, k / q) } return d + (n3(x * 4, y * 4, z * 4) - 0.5) * 0.08 } })
+  j.ball(0.4, (_u, v, p) => mix(mix(C('#dfeaff'), C('#5f9bff'), ss(0.1, 0.85, 0.5 + p[0] * 0.9 - p[1] * 1.1) * 0.85), C('#ffffff'), ss(0.8, 1, v) * 0.5), { nu: 48, nv: 32, s: [2, 0.55, 0.3, 0], m: at(-0.03, 0.12, 0.1, 0.5, 0, -0.18, [0.98, 0.82, 0.8]), f: (x, y, z) => { const q = x * 0.62 + y * 0.34 + z * 0.7; return q > 0.86 ? 0.86 / q : 1 } })
+  for (const [x, y, z, r, a] of [[0.36, -0.12, 0.3, 0.13, 0.5], [-0.4, -0.2, 0.26, 0.1, 2]]) j.ball(r, (_u, v) => mix(C('#7fb0ff'), C('#f3f7ff'), v), { nu: 22, nv: 14, s: [2, 0.55, 0.25, 0], m: at(x, y, z, 0.4, a, 0.3, [1.2, 0.8, 0.9]) })
+}
 const sunopal: B = (s, j) => {
   s.lathe([[0, -0.36], [0.24, -0.35], [0.44, -0.2], [0.485, 0.02], [0.45, 0.1], [0.38, 0.08]], (_u, v, p) => mix(mix(C('#4a3026'), C('#8a5a3c'), n3(p[0] * 9, p[1] * 9, p[2] * 9)), C('#c88a5a'), ss(0.8, 1, v) * 0.6), { nu: 36, nv: 18, s: mat, m: at(0, 0, 0, 0.35, 0, 0), bump: (a, t) => 1 + 0.06 * Math.sin(a * 4 + 1) + 0.03 * Math.sin(a * 9 + t * 9) })
   j.ball(0.41, [1.0, 0.62, 0.36], { nu: 52, nv: 34, s: [3, 0.5, 0.6, 0], m: at(0, 0.03, 0.03, 0.35, 0, 0, [1, 0.86, 1]), f: (x, _y, z) => 1 + 0.03 * Math.sin(x * 4) * Math.cos(z * 3) })
@@ -332,13 +338,13 @@ const sunopal: B = (s, j) => {
 // ------------------------------------------------------------ registry
 /** Colours that only appear when two flowers have been neighbours for a while. parent -> [id suffix, name, description, palette, mate]. */
 export const CROSSES: { id: string; of: string; mate: string; name: string; desc: string; color: string; pal: Pal }[] = [
-  { id: 'daisy-rose', of: 'daisy', mate: 'poppy', name: 'Blushing daisy', desc: 'Something was said to it.', color: '#f4a9b8', pal: ['#e0708e', '#ffe3e4', '#e8902a'] },
-  { id: 'poppy-apricot', of: 'poppy', mate: 'sunflower', name: 'Apricot poppy', desc: 'The colour of a late lunch.', color: '#f7a765', pal: ['#ee7f3c', '#ffd09a', '#5a3018'] },
-  { id: 'lavender-white', of: 'lavender', mate: 'daisy', name: 'Snow lavender', desc: 'Smells the same. Feels superior.', color: '#f2eefa', pal: ['#b9b0d4', '#ffffff', '#e6e0f2'] },
-  { id: 'foxglove-apricot', of: 'foxglove', mate: 'poppy', name: 'Peach foxglove', desc: 'A fox did ask, this time.', color: '#f5b48c', pal: ['#e07f58', '#ffdcb8', '#fff6e0'] },
-  { id: 'bluebell-pink', of: 'bluebell', mate: 'foxglove', name: 'Pink bluebell', desc: 'The name is under review.', color: '#eea0c8', pal: ['#cf5a9c', '#ffc6e0', '#fff0c8'] },
-  { id: 'sunflower-russet', of: 'sunflower', mate: 'poppy', name: 'Russet sunflower', desc: 'Has seen things, facing west.', color: '#b4481f', pal: ['#7a1f14', '#e8762c', '#2c1812'] },
-  { id: 'moonbell-rose', of: 'moonbell', mate: 'foxglove', name: 'Dawnbell', desc: 'Stayed up so late it got early.', color: '#ffc3d6', pal: ['#c05a9c', '#ffe6ea', '#fff0b0'] },
+  { id: 'daisy-rose', of: 'daisy', mate: 'poppy', name: 'Blushing daisy', desc: 'Something was said to it.', color: '#f4a9b8', pal: ['#e0708e', '#ffe3e4', '#e8902a', 'cross'] },
+  { id: 'poppy-apricot', of: 'poppy', mate: 'sunflower', name: 'Apricot poppy', desc: 'The colour of a late lunch.', color: '#f7a765', pal: ['#ee7f3c', '#ffd09a', '#5a3018', 'cross'] },
+  { id: 'lavender-white', of: 'lavender', mate: 'daisy', name: 'Snow lavender', desc: 'Smells the same. Feels superior.', color: '#f2eefa', pal: ['#b9b0d4', '#ffffff', '#e6e0f2', 'cross'] },
+  { id: 'foxglove-apricot', of: 'foxglove', mate: 'poppy', name: 'Peach foxglove', desc: 'A fox did ask, this time.', color: '#f5b48c', pal: ['#e07f58', '#ffdcb8', '#fff6e0', 'cross'] },
+  { id: 'bluebell-pink', of: 'bluebell', mate: 'foxglove', name: 'Pink bluebell', desc: 'The name is under review.', color: '#eea0c8', pal: ['#cf5a9c', '#ffc6e0', '#fff0c8', 'cross'] },
+  { id: 'sunflower-russet', of: 'sunflower', mate: 'poppy', name: 'Russet sunflower', desc: 'Has seen things, facing west.', color: '#b4481f', pal: ['#7a1f14', '#e8762c', '#2c1812', 'cross'] },
+  { id: 'moonbell-rose', of: 'moonbell', mate: 'foxglove', name: 'Dawnbell', desc: 'Stayed up so late it got early.', color: '#ffc3d6', pal: ['#c05a9c', '#ffe6ea', '#fff0b0', 'cross'] },
 ]
 const FLOWERS: Record<string, (p?: Pal) => B> = { daisy, poppy, lavender, foxglove, bluebell, sunflower, moonbell }
 const BUILD: Record<string, B> = {
@@ -350,11 +356,11 @@ export const isPerfect = (id: string) => id.startsWith('perfect-')
 export const baseId = (id: string) => isPerfect(id) ? id.slice(8) : id
 export interface Part { geo: THREE.BufferGeometry; mat: THREE.Material; wind?: THREE.Material }
 const parts = new Map<string, Part[]>()
-/** Shared geometry for an item. lod 0 = held and icons, 1 = close by in the world, 2 = across a field. */
-export function itemParts(id: string, lod: 0 | 1 | 2 = 0): Part[] {
+/** Shared geometry for an item. lod 0 = held and icons, 1 = close by in the world, 2 = across a clearing, 3 = across a field. */
+export function itemParts(id: string, lod: 0 | 1 | 2 | 3 = 0): Part[] {
   const b = baseId(id), key = `${id}:${lod}`; let r = parts.get(key); if (r) return r
   if (isPerfect(id)) { r = itemParts(b, lod).map(p => ({ geo: p.geo, mat: p.mat === plantMat ? goldMat : p.mat })); parts.set(key, r); return r }
-  const d = [1, 0.52, 0.2][lod], s = new Sculpt(d), j = new Sculpt(Math.max(d, 0.45)); BUILD[b](s, j); (s.pos.length ? s : j).fit(1, s.pos.length ? [j] : []); r = []
+  const d = [1, 0.42, 0.16, 0.05][lod], s = new Sculpt(d), j = new Sculpt([1, 0.5, 0.3, 0.16][lod]); BUILD[b](s, j); (s.pos.length ? s : j).fit(1, s.pos.length ? [j] : []); r = []
   if (s.pos.length) r.push({ geo: s.geometry(), mat: plantMat, wind: plantWindMat }); if (j.pos.length) r.push({ geo: j.geometry(), mat: gemMat })
   r.forEach(p => { p.geo.name = key }); parts.set(key, r); return r
 }

@@ -1,0 +1,65 @@
+/**
+ * Levels of detail for merged places. A place is one mesh per material; this cuts it into 14 m cells, makes three coarser versions of
+ * each cell by pulling vertices together, and writes one index buffer with a section for each pass: main view, lake mirror, near shadow, far shadow.
+ * Still one draw call. Coarse versions are made in a worker in the first seconds, nearest place first; until then a mesh draws in full.
+ */
+import * as THREE from 'three'
+import type { Ctx, Quality } from '../core/types.ts'
+import { type Attrs, type Built, type Cell, simplify } from './lodbuild.ts'
+
+/** Where each coarser level starts, metres from the eye to the edge of the cell. */
+export const FROM: Record<Quality, [number, number, number]> = { high: [15, 42, 120], medium: [10, 32, 90], low: [3, 11, 34] }
+const SHADOW: Record<Quality, [number, number, number]> = { high: [1, 24, 70], medium: [2, 20, 55], low: [2, 0, 28] } // level near, reach of the near section, reach of the far one
+
+const jobs: Lod[] = [], live: Lod[] = []
+let main: THREE.Camera | null = null
+class Lod {
+  cells: Cell[] = []; ready = false; sig = ''; sec = [0, 0, 0, 0, 0]; idx!: Uint32Array; full: number
+  constructor(public mesh: THREE.Mesh, public ox: number, public oz: number, public leaf: boolean, public small: boolean) {
+    this.full = mesh.geometry.index!.count; const g = mesh.geometry, set = (i: number) => g.setDrawRange(this.sec[i], this.sec[i + 1] - this.sec[i])
+    mesh.onBeforeRender = (_r, _s, cam) => { if (this.ready) set(cam === main ? 0 : 1) }
+    // the first cascade is the narrow one
+    mesh.onBeforeShadow = (_r, _o, _c, sc) => { if (this.ready) set(2 / sc.projectionMatrix.elements[0] < 60 && !low ? 2 : 3) }; mesh.onAfterShadow = () => { if (this.ready) set(0) }
+  }
+  attrs() { const g = this.mesh.geometry, at: Attrs = {}; for (const k in g.attributes) at[k] = { a: g.attributes[k].array as Float32Array, n: g.attributes[k].itemSize }; return at }
+  take(b: Built) {
+    const g = this.mesh.geometry; g.dispose(); this.cells = b.cells; for (const k in b.at) g.setAttribute(k, new THREE.BufferAttribute(b.at[k].a, b.at[k].n))
+    this.idx = new Uint32Array(this.cells.reduce((s, c) => s + c.lv[0].length + c.lv[2].length * 2 + c.lv[1].length, 0)); const ib = new THREE.BufferAttribute(this.idx, 1); ib.setUsage(THREE.DynamicDrawUsage); g.setIndex(ib); live.push(this)
+  }
+  /** Choose a level for each cell; rewrite the index only when one has changed. True if it did. */
+  pick(e: THREE.Vector3, q: Quality) {
+    const F = FROM[q], S = SHADOW[q]; let sig = ''
+    for (const c of this.cells) { const d = Math.max(0, Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) - c.r); let k = 0; while (k < 3 && d > F[k] * (k < c.at ? .9 : 1.05)) k++; c.at = k; sig += k + (d < S[1] ? 3 : d < S[2] ? 1 : 0) * 4 + ',' }
+    if (sig === this.sig) return false; this.sig = sig; const I = this.idx, on = sig.split(',').map(Number); let o = 0; const put = (a: Uint32Array) => { I.set(a, o); o += a.length }
+    this.sec[0] = 0; this.cells.forEach(c => put(c.lv[c.at])); this.sec[1] = o; this.cells.forEach(c => put(c.lv[Math.max(2, c.at)])); this.sec[2] = o
+    this.cells.forEach((c, i) => { if (on[i] >> 2 & 2) put(c.lv[S[0]]) }); this.sec[3] = o; this.cells.forEach((c, i) => { if (on[i] >> 2 && !this.small) put(c.lv[q === 'low' && (this.leaf || c.at > 1) ? 3 : 2]) }); this.sec[4] = o
+    const ib = this.mesh.geometry.index!; ib.clearUpdateRanges(); ib.addUpdateRange(0, o); ib.needsUpdate = true; this.mesh.geometry.setDrawRange(0, this.sec[1]); this.ready = true; return true
+  }
+}
+let low = false
+export function addLod(mesh: THREE.Mesh, ox: number, oz: number, leaf = false, small = false) { if (mesh.geometry.index && mesh.geometry.index.count > 3600) jobs.push(new Lod(mesh, ox, oz, leaf, small)) }
+let worker: Worker | null = null, busy: Lod | null = null, done: [Lod, Built] | null = null
+function send(l: Lod) {
+  if (!worker) { worker = new Worker(new URL('./lod.worker.ts', import.meta.url), { type: 'module' })
+    worker.onmessage = e => { if (busy) done = [busy, e.data]; busy = null }; worker.onerror = e => { console.warn('[explore] no levels of detail:', e.message); jobs.length = 0; busy = null } }
+  busy = l; worker.postMessage({ at: l.attrs(), idx: new Uint32Array(l.mesh.geometry.index!.array), leaf: l.leaf, ox: l.ox, oz: l.oz })
+}
+/** For tools/cost.mjs: true until every coarse level is in place. */
+;(globalThis as any).__lodBusy = () => jobs.length > 0 || !!busy || !!done
+let turn = 0; const last = new THREE.Vector3(1e6, 0, 0)
+/** Call every frame. Makes one mesh's levels at a time, then keeps them matched to the eye. */
+export function updateLod(ctx: Ctx) {
+  main = ctx.cam.camera; low = ctx.quality === 'low'; const e = main.position
+  const jump = Math.hypot(last.x - e.x, last.z - e.z) > 12; last.copy(e)
+  // one mesh in the worker at a time; its answer is taken up at the top of a frame, one a frame
+  if (done) { const [l, b] = done; done = null; l.take(b); l.pick(e, ctx.quality) }
+  else if (jobs.length && !busy) { let b = 0, bd = 1e9; jobs.forEach((j, i) => { const d = Math.hypot(j.ox - e.x, j.oz - e.z); if (d < bd) { bd = d; b = i } }); send(jobs.splice(b, 1)[0]) }
+  // at walking pace one buffer rewrite a frame is plenty; after a teleport, catch up at once
+  for (let i = jump ? live.length : Math.min(16, live.length); i-- > 0;) { const l = live[turn++ % live.length]; if (l.mesh.visible && l.mesh.parent?.visible && l.pick(e, ctx.quality) && !jump) break }
+}
+/** A coarser copy of a whole geometry (animals). Vertices whose uv holds the 100 marker keep to themselves, so wings still hinge. */
+export function coarse(g: THREE.BufferGeometry, k = .1): THREE.BufferGeometry {
+  const at: Attrs = {}; for (const n in g.attributes) if (!(g.attributes[n] as any).isInstancedBufferAttribute) at[n] = { a: g.attributes[n].array as Float32Array, n: g.attributes[n].itemSize }
+  const u = at.aUv.a, r = simplify(at, g.attributes.position.count, g.index!.array, g.boundingSphere!.radius * k, i => (u[i * 2] === 100 ? 1 : 0) + (u[i * 2 + 1] === 100 ? 2 : 0)), o = new THREE.BufferGeometry()
+  for (const n in r.at) o.setAttribute(n, new THREE.BufferAttribute(r.at[n].a, r.at[n].n)); o.setIndex(r.idx); o.boundingSphere = g.boundingSphere; return o
+}

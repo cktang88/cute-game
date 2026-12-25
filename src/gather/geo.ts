@@ -29,10 +29,13 @@ export type P3 = [number, number, number]
 type ColFn = RGB | ((u: number, v: number, p: P3) => RGB)
 export interface LeafOpts { len?: number; w?: number; bend?: number; fold?: number; ruffle?: number; rf?: number; tip?: number; belly?: number; c?: RGB; c2?: RGB; vein?: number; veins?: number; serr?: number; s?: Surf; nu?: number; nv?: number; m?: THREE.Matrix4; col?: (u: number, v: number) => RGB; notch?: number; cup?: number }
 
+/** Turned down while building the same model for further away. */
+export const detail = { k: 1 }
 export class Sculpt {
   pos: number[] = []; nor: number[] = []; col: number[] = []; srf: number[] = []; idx: number[] = []
   /** current transform applied to everything added */ M = new THREE.Matrix4()
-  constructor(/** 1 = close-up, 0.5 = in the world */ public d = 1) {}
+  d: number; /** far enough away that a leaf is a sliver and a board is a box */ crude: boolean; private skip = 0
+  constructor(/** 1 = close-up, 0.5 = in the world */ d = 1) { this.d = d * detail.k; this.crude = this.d < 0.12 }
   seg(n: number, min = 3) { return Math.max(min, Math.round(n * this.d)) }
   /** Run f with an extra transform. */
   with(m: THREE.Matrix4, f: () => void) { const o = this.M; this.M = o.clone().multiply(m); f(); this.M = o; return this }
@@ -58,27 +61,28 @@ export class Sculpt {
       const x = nm[0] * n[0] + nm[3] * n[1] + nm[6] * n[2], y = nm[1] * n[0] + nm[4] * n[1] + nm[7] * n[2], z = nm[2] * n[0] + nm[5] * n[1] + nm[8] * n[2], l = Math.hypot(x, y, z) || 1
       this.nor.push(x / l, y / l, z / l); this.col.push(c[0], c[1], c[2]); this.srf.push(...s)
     }
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * W + i, b = a + 1, c = a + W + 1, d = a + W; this.idx.push(a, b, c, a, c, d) }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * W + i, b = a + 1, c = a + W + 1, d = a + W; if (!this.same(a, b) && !this.same(b, c)) this.idx.push(a, b, c); if (!this.same(c, d) && !this.same(a, d)) this.idx.push(a, c, d) }
     return this
   }
+  private same(a: number, b: number) { const p = this.pos; return Math.abs(p[a * 3] - p[b * 3]) + Math.abs(p[a * 3 + 1] - p[b * 3 + 1]) + Math.abs(p[a * 3 + 2] - p[b * 3 + 2]) < 1e-6 }
   /** Revolve a smooth profile of [radius, y], bottom to top. bump(angle, t) scales the radius. */
   lathe(prof: [number, number][], c: ColFn, o: { nu?: number; nv?: number; s?: Surf | ((u: number, v: number) => Surf); m?: THREE.Matrix4; bump?: (a: number, t: number) => number; dy?: (a: number, t: number, r: number) => number } = {}) {
     return this.surface({
-      nu: this.seg(o.nu ?? 32, 6), nv: this.seg(o.nv ?? 24, 4), close: true, c, s: o.s, m: o.m,
+      nu: this.seg(o.nu ?? 32, 6), nv: this.seg(o.nv ?? 24, 5), close: true, c, s: o.s, m: o.m,
       p: (u, v) => { const q = spline(prof, v), a = u * TAU, r = Math.max(0, q[0]) * (o.bump ? o.bump(a, v) : 1); return [Math.sin(a) * r, q[1] + (o.dy ? o.dy(a, v, r) : 0), Math.cos(a) * r] },
     })
   }
   ball(r: number, c: ColFn, o: { nu?: number; nv?: number; s?: Surf; m?: THREE.Matrix4; f?: (x: number, y: number, z: number) => number } = {}) {
     return this.surface({
-      nu: this.seg(o.nu ?? 16, 5), nv: this.seg(o.nv ?? 10, 4), close: true, c, s: o.s, m: o.m,
+      nu: this.seg(o.nu ?? 16, this.crude ? 4 : 5), nv: this.seg(o.nv ?? 10, this.crude ? 3 : 4), close: true, c, s: o.s, m: o.m,
       p: (u, v) => { const a = u * TAU, b = (v - 0.5) * Math.PI, x = Math.sin(a) * Math.cos(b), y = v === 0 ? -1 : v === 1 ? 1 : Math.sin(b), z = Math.cos(a) * Math.cos(b), k = r * (o.f ? o.f(x, y, z) : 1); return v === 0 || v === 1 ? [0, y * k, 0] : [x * k, y * k, z * k] },
     })
   }
   /** Tube through points. rad(t) is the radius. */
   tube(pts: P3[], rad: number | ((t: number, a: number) => number), c: ColFn, o: { nu?: number; nv?: number; s?: Surf; m?: THREE.Matrix4 } = {}) {
-    const R = typeof rad === 'number' ? () => rad : rad, t = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3(), ref = new THREE.Vector3(0.31, 0.12, 0.94), nv = this.seg(o.nv ?? pts.length * 4, 2)
+    const R = typeof rad === 'number' ? () => rad : rad, t = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3(), ref = new THREE.Vector3(0.31, 0.12, 0.94), nv = this.seg(o.nv ?? pts.length * 4, 3)
     return this.surface({
-      nu: this.seg(o.nu ?? 8, 4), nv, close: true, c, s: o.s, m: o.m,
+      nu: this.seg(o.nu ?? 8, this.crude ? 3 : 4), nv, close: true, c, s: o.s, m: o.m,
       p: (u, v) => {
         const e = v === 0 || v === 1, q = spline(pts, v), q0 = spline(pts, Math.max(0, v - 0.02)), q1 = spline(pts, Math.min(1, v + 0.02))
         t.set(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]).normalize(); b.crossVectors(t, ref).normalize(); n.crossVectors(b, t)
@@ -89,11 +93,12 @@ export class Sculpt {
   }
   /** Leaf or petal: grows along +y from the origin, faces +z, positive bend curls it towards +z. */
   leaf(o: LeafOpts) {
-    const L = o.len ?? 1, W = o.w ?? 0.3, B = o.bend || 1e-3, tip = o.tip ?? 1, belly = o.belly ?? 0.9, c = o.c ?? C('#5f9a3a'), c2 = o.c2 ?? c, vein = o.vein ?? 0.25, vn = o.veins ?? 7
+    let L = o.len ?? 1, W = o.w ?? 0.3; if (this.crude && L < 0.075) { if (this.skip++ % 3) return this; L *= 1.5; W *= 1.6 }
+    const nu = this.crude ? 1 : this.seg(o.nu ?? 6, 2) & ~1 || 2, nv = this.crude ? 2 : this.seg(o.nv ?? 10, this.d < 0.3 ? 2 : 3), few = nv < 4, B = o.bend || 1e-3, tip = o.tip ?? 1, belly = o.belly ?? 0.9, c = o.c ?? C('#5f9a3a'), c2 = o.c2 ?? c, vein = o.vein ?? 0.25, vn = o.veins ?? 7
     return this.surface({
-      nu: this.seg(o.nu ?? 6, 2) & ~1 || 2, nv: this.seg(o.nv ?? 10, 3), m: o.m, s: o.s ?? [0.25, 0.7, 0, 0],
+      nu, nv, m: o.m, s: o.s ?? [0.25, 0.7, 0, 0],
       p: (U, v) => {
-        const u = U * 2 - 1, au = Math.abs(u), w = W * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, v * 0.985 + 0.012), belly)), tip) * (1 + (o.serr ?? 0) * (Math.round(v * (o.nv ?? 10)) & 1 ? au : -au))
+        const u = U * 2 - 1, au = Math.abs(u), w = few && (v === 0 || v === 1) ? 0 : W * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, v * 0.985 + 0.012), belly)), tip) * (1 + (o.serr ?? 0) * (Math.round(v * (o.nv ?? 10)) & 1 ? au : -au))
         const lx = u * w, th = B * v, nt = (o.notch ?? 0) * (1 - au) * ss(0.7, 1, v), y0 = Math.sin(th) / B * L, z0 = (1 - Math.cos(th)) / B * L
         const up = (o.fold ?? 0.25) * au * w * -1 + (o.ruffle ?? 0) * au * au * Math.sin(v * (o.rf ?? 14) + (u > 0 ? 1.3 : 0)) + (o.cup ?? 0) * u * u * w * -1
         return [lx, y0 - Math.sin(th) * up - nt * L * Math.cos(th), z0 + Math.cos(th) * up]
