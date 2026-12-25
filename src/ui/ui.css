@@ -51,7 +51,7 @@
 @keyframes rise { from { transform: translateY(70px) scale(.86) rotate(-2.500deg); opacity: 0 } } @keyframes print { 0% { clip-path: inset(0 100% 0 0); filter: brightness(1.8) saturate(.2) } 55% { filter: brightness(1.300) saturate(.6) } 100% { clip-path: inset(0); filter: none } } @keyframes letter { from { transform: translateY(26px) rotate(8deg); opacity: 0 } } @keyframes fade { from { opacity: 0 } } @keyframes strip { from { transform: translateX(-36px) } }
 
 /* ---- panels: tray and sleeve */
-.panel { position: absolute; top: 28px; bottom: 28px; display: grid; grid-template-columns: 1fr 66px; filter: drop-shadow(0 22px 36px #0a1c1b8c); z-index: 20 }
+.panel { position: absolute; top: 28px; bottom: 28px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; grid-template-rows: minmax(0, 1fr); filter: drop-shadow(0 22px 36px #0a1c1b8c); z-index: 20 }
 .panel.right { right: 28px } .panel.left { left: 28px } .panel.center { left: 50%; translate: -50% 0; margin: auto 0 }
 .panel.narrow { width: min(500px, 100% - 56px) } .panel.wide { width: min(1080px, 100% - 56px) } .panel.full { width: calc(100% - 56px) } .panel.narrow { height: fit-content; max-height: calc(100% - 56px); margin: auto 0; min-height: 330px } .panel.wide { max-height: 800px; margin: auto 0; height: calc(100% - 56px) }
 
@@ -60,9 +60,14 @@
 .sleeve::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 10px; border-radius: 0 var(--radius) var(--radius) 0; background: radial-gradient(circle at 2px 2px, #0a1c1b99 1px, transparent 1.4px) 0 0 / 5px 5px, #8d4a56 }
 .sleeve h2 { flex: 1; writing-mode: vertical-rl; font: 400 32px/1 var(--font-display); letter-spacing: 0; padding-top: 15px; white-space: nowrap }
 .sleeve-close { width: 42px; height: 42px; display: grid; place-items: center; border-radius: var(--radius-s); transition: background .12s, transform .3s var(--spring) } .sleeve-close:hover, .sleeve-close:focus-visible { background: var(--marigold); color: var(--ink); transform: rotate(90deg) } .sleeve-close svg { width: 22px; height: 22px }
-.tray { grid-area: 1 / 1; min-height: 0; overflow: clip; border-radius: var(--radius) 0 0 var(--radius); margin-right: -6px; display: grid } .panel-body { min-height: 0; overflow: auto; padding: 24px 30px 24px 26px; background: var(--grain) var(--panel); display: flex; flex-direction: column; overscroll-behavior: contain; border-radius: var(--radius) 0 0 var(--radius); animation: tray .62s var(--spring) both } .panel-body > * { flex: 1 0 auto } .panel-body:has(.split) { overflow: hidden } .panel-body:has(.split) > * { flex: 1 1 0; min-height: 0 }
+.tray { grid-area: 1 / 1; min-height: 0; overflow: clip; border-radius: var(--radius) 0 0 var(--radius); margin-right: -6px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); position: relative } .panel-body { min-height: 0; overflow: auto; padding: 24px 30px 24px 26px; background: var(--grain) var(--panel); display: flex; flex-direction: column; overscroll-behavior: contain; border-radius: var(--radius) 0 0 var(--radius); animation: tray .62s var(--spring) both } .panel-body > * { flex: 1 0 auto } .panel-body:has(.split) { overflow: hidden } .panel-body:has(.split) > * { flex: 1 1 0; min-height: 0 }
 @keyframes tray { from { transform: translateX(102%) } } @keyframes sleeve { from { transform: translateX(34px); opacity: 0 } } .panel.swap .sleeve { animation: none } .panel.swap .panel-body { animation: tray .45s var(--quick) both }
 .panel.out { opacity: 1; transition: opacity .1s .15s; opacity: 0 } .panel.out .panel-body { animation: none; transform: translateX(102%); transition: transform .22s cubic-bezier(.6, 0, .9, .5) }
+
+/* what is past the edge shows through a soft fade; the main button stays put under it. panels.ts sets --up, --down and --pin */
+.tray::before, .tray::after { content: ''; position: absolute; left: 0; right: 6px; height: 38px; pointer-events: none; z-index: 3; transition: opacity .2s; border-radius: var(--radius) 0 0 0 } .tray::before { top: 0; background: linear-gradient(#cadacb, #cadacb00); opacity: var(--up, 0) } .tray::after { bottom: var(--pin, 0px); background: linear-gradient(#cadacb00, #cadacb); opacity: var(--down, 0) }
+.panel-body { scroll-padding: 30px 0 calc(var(--pin, 0px) + 34px) } .panel-body > * { max-width: 100% }
+.pin { position: sticky; bottom: -24px; z-index: 2; margin: auto -30px -24px -26px; padding: 12px 30px 22px 26px; background: var(--grain) #cadacb; box-shadow: 0 -1.25px 0 var(--line) } .pin > .btn:only-child { width: 100% }
 
 /* ---- bag */
 .bag, .journal { display: flex; flex-direction: column; gap: 16px } .bag > .split, .journal > .split { flex: 1; min-height: 0; height: auto } .split { gap: 22px } .leftcol { min-height: 0; gap: 10px } .leftcol .scroll { flex: 1; min-height: 0; padding: 3px 8px 8px 3px; margin: -3px }
@@ -105,7 +110,7 @@
 .keys { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; align-content: start; align-items: center } .keys kbd { margin-right: 3px; height: 27px; min-width: 27px } .keys p { grid-column: 1 / 3; margin-top: 8px }
 
 @media (max-width: 900px), (max-height: 560px) { .split { grid-template-columns: 1fr 250px } .title .pic { display: none } .journal .tabs button:not([aria-selected=true]) span { display: none } .journal .tabs > button { min-height: 46px; padding: 6px 16px } .journal .tabs svg { width: 25px; height: 25px } .bagband { display: none } .menu-b kbd { display: none } }
-@media (max-width: 620px) { .split { grid-template-columns: 1fr; grid-template-rows: 1fr auto } .detail, .jnote { max-height: 46% } .plate { height: 120px } }
+
 
 dl .mini-map { float: right; width: 92px; height: 92px; min-height: 0; margin: 2px 0 0 8px }
 .panel.wide:not(:has(.split)) { height: fit-content; max-height: min(800px, 100% - 56px); min-height: 420px }
@@ -117,6 +122,7 @@ dl .mini-map { float: right; width: 92px; height: 92px; min-height: 0; margin: 2
 /* ---- bag: the picture and words scroll, what you can do about it does not */
 .detail { overflow: hidden } .detail .about { flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: none } .detail .acts { flex: none; margin: 0 } .about .mini-map { width: 128px; height: 128px } .tabs.icons { gap: 1px } .tabs.icons > button { padding: 6px 11px }
 /* ---- intentions: ideas are cards you can take */
+.wishlist { display: flex; flex-direction: column; min-height: 0 } .wishlist .goals { flex: 0 1 auto; min-height: 0; padding: 3px 10px 3px 3px; margin: -3px; align-content: start } .goal.ask { align-items: start } .goal.ask .gp { width: 74px; height: 74px; background: var(--blush) } .goal.ask .gp img { width: 100%; height: 100%; object-fit: cover } .goal.ask .grow > span { font-size: 17px; font-weight: 500; display: block } .goal.ask .held { font-weight: 700; margin-top: 4px } .wishes .jnote { overflow: auto }
 .wishes { grid-template-columns: 1.150fr 1fr } .deck { display: grid; grid-template-columns: 1fr 1fr; gap: 12px } .deck .idea { flex-direction: column; align-items: stretch; gap: 0; padding: 6px; background: var(--paper); position: relative; text-align: left } .deck .idea .gp { width: 100%; height: 138px } .deck .idea .grow { padding: 8px 26px 5px 4px; font-size: 15.500px } .deck .idea > svg { position: absolute; right: 10px; bottom: 12px } .deck .idea:hover, .deck .idea:focus-visible { transform: translateY(-3px) }
 /* ---- the little map sits on moss, so ground nobody has walked is dark country and not a blank plate */
 #ui .mini { background: #cddcb0; isolation: isolate } #ui .mini canvas { mix-blend-mode: multiply }
@@ -125,6 +131,9 @@ body .tc-b { background: var(--paper); color: var(--ink); border: 0; box-shadow:
 
 .bagband { background: #a5c67a; height: 92px } .bagband h2 { font-size: 36px; bottom: 11px; max-width: none } .goal.room { margin-top: 7px; min-height: 66px; background: none; outline: 1.500px dashed #14302f38; outline-offset: -2px } .banner.art .txt { padding: 12px 14px 13px } .banner.art h2 { font-size: 28px } .banner.art p { font-size: 16.500px; margin-top: 4px }
 @media (max-width: 900px), (max-height: 560px) { .bagband { display: none } .banner.art h2 { font-size: 23px } .banner.art p { font-size: 15px } }
+
+/* the page beside a list scrolls too, and says so the same way */
+.jnote, .detail .about, .map-side { scroll-padding: 26px 0; mask-image: linear-gradient(#0000, #000 var(--up, 0px), #000 calc(100% - var(--down, 0px)), #0000) }
 
 /* ---- depth: a darker bed, paper things lying on it */
 .panel-body { background-color: #cadacb } .panel-body .chip:not(.on) { background: #b9cebf }
@@ -151,3 +160,12 @@ body .tc-b { background: var(--paper); color: var(--ink); border: 0; box-shadow:
 @media (max-width: 900px), (max-height: 560px) { .stage .banner.art small { display: none } .stage .banner.art.kept h2 { font-size: 24px } }
 
 .plate > img, .takeout img { position: absolute; inset: 16px; width: calc(100% - 32px); height: calc(100% - 32px); object-fit: contain } .takeout { position: absolute; inset: 0; cursor: grab } .takeout img { transition: rotate .3s var(--spring) } .takeout:hover img { rotate: -3deg }
+
+/* ---- a phone held upright: the list above, what you chose below it, both the full width */
+@media (max-width: 620px) {
+  .panel { top: 12px; bottom: 12px; grid-template-columns: minmax(0, 1fr) 54px } .panel.right { right: 12px } .panel.left { left: 12px } .panel.narrow, .panel.wide, .panel.full { width: calc(100% - 24px); max-height: none } .panel.wide { height: calc(100% - 24px) } .panel.narrow, .panel.wide:not(:has(.split)) { max-height: calc(100% - 24px) } .sleeve h2 { font-size: 26px }
+  .panel-body { padding: 18px 20px 20px 18px } .pin { bottom: -20px; margin: auto -20px -20px -18px; padding: 10px 20px 16px 18px }
+  .split, .wishes { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 40%); gap: 12px } .wishes { grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr) } .bag, .journal { gap: 10px }
+  .band, .journal .band:has(h2) { height: 84px; margin: -18px -20px 0 -18px } .band h2 { font-size: 29px; bottom: 10px; left: 18px } .band-art { opacity: .5 } .tabs { flex-wrap: wrap }
+  .plate, .plate.art, .jnote .plate { height: 112px } .jnote .plate.bust, .jnote .plate:has(.face) { height: 150px } .detail, .jnote { gap: 9px } .detail .h1, .jnote .h1 { font-size: 22px }
+}

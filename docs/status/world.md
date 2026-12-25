@@ -21,15 +21,19 @@ Still open in this folder: lawns read as mown, even ground; peaks too busy at th
 Automatic fails still standing: blank lawn, faceted flowers, stray white lines, uniform scatter, haze at 8am, dark slope in late afternoon.
 Black specks named in rounds 3 to 5 were ours (stray AO pixels on leaf edges). Fixed after round 5; commit "Fix black specks (NaN in AO)" had the wrong cause and did not fix them.
 
-No full round has been run since round 5, so the changes below are not scored yet.
+**Round 6** (new judge, eleven stills with a random spot, an off-path spot and a ground close-up, new category list): overall **6, not passed**. Light 6, colour 6, sky 6, terrain and rock 4.5, water 5, air and depth 6.5, ground 5.5, night 6, composition 6, style fit 6.5. Nearest to the references: the pier at dusk, then the random spot under the trees. Weakest: the slope beside Silver Thread, before explore moved the water into the gorge.
+Asked for, in order: rebuild rock; light midday with one bright pool and a darker foreground; break up lawns; depth, glitter and splash in water; darker unlit trees at night, no pattern in the aurora.
+After round 6 the rock shading was redone (single crack scale, sharp blends, no fake facets). A blind judge preferred it in 4 of 4 views (strong, clear, strong, slight). The joints were then made straighter and far relief stronger on that judge's notes; that last step was checked by eye only, and rock has not been re-scored.
 
 ## Cost, all passes, worst of six spots (`tools/cost.mjs`, 25 December, all streams' work included)
-| | Before | Now | Limit |
+| | At first | Now | Limit |
 |---|---|---|---|
-| low | 3.28M (village) | 0.84M (village) | 1.0M |
-| high | 7.31M (village) | 3.01M (village) | 3.5M |
+| low | 3.28M (village) | 0.84M (village; six spots measured before the gorge. Home and village since: 0.64M, 0.77M) | 1.0M |
+| medium | not measured | 2.09M (village) | 2.2M |
+| high | 7.31M (village) | 2.75M (village) | 3.5M |
 
-`medium` not measured. Terrain setup is about 2.5 s here in software rendering, from 4 to 7 s; most of what is left is GPU texture painting. **Nobody has measured setup or frame rate on a real GPU.**
+Lake mirror at high: 0.31M to 0.55M (home 0.50M to 0.42M, village 0.60M to 0.51M in the last step).
+**Setup time:** terrain takes 2.5 to 4 s here in software rendering. In the profile, 1.8 s of about 3 s is one readback waiting for the software renderer to finish painting, which a worker or cache would not remove. Script work is roughly 1.2 s, about half of it growing the forest that flora needs anyway. So no worker was built. **Nobody has measured setup or frame rate on a real GPU.**
 
 ## Rendering plan, item by item
 Blind comparisons: one fresh judge per sheet, sides shuffled, 800x450 or 960x540 stills on `high`. Motion was never judged.
@@ -41,13 +45,16 @@ Blind comparisons: one fresh judge per sheet, sides shuffled, 800x450 or 960x540
 | P2 lake mist | Shipped. Won at two lake views (strength 2 and 1); then made less bright on the judge's advice, not judged again |
 | P2 mist in Hushwood, Lamplight Hollow, terraces | Left out: lost or could not be seen |
 | P2 two-step parallax, corrected height blend, wear on paths | Left out: judged together, lost three rows of four, jagged stones |
-| P2 shade tint, olive side light | Not started. GI already bounces ground and leaf colour |
+| P2 shade tint | Shipped, day and night, outdoors only. Won 4 of 5 views (two clear, two slight), no difference at night. The judge warned that foliage shade is near the limit of green. Pier dusk not judged (bad camera) |
+| P2 olive side light | Not started. GI already bounces leaf colour |
 | P3 tone curve | Ours kept: 7 rows of 8 over `softFilm`. Night lost, so night exposure went up |
 | P3 finer GI, temporal AA | Not started |
 
 ## Director's round 2 faults
 Changed and checked by eye only: Hushwood at 22:00, pier dusk, falls pool, falls outline, 07:00 meadow, darker garden soil, shore foam on swimmers (foam not seen with a swimmer in water).
-Still open: dither grid in soft shadows, characters dark at night, falls still combed, wider AO blur indoors.
+Since then: sun shadows use a fixed smooth kernel, so the dots are gone (compared by eye at 3x). Faces at night get a little warm fill and a moon edge within about 3 m of the player: won 4 of 4 blind, then cut by about a third as that judge asked, not judged again.
+Clouds: flat bases, broad shoulders, low uneven heads. Checked by eye in four directions at 10:00; none reads as a symbol.
+Still open: falls still combed, wider AO blur indoors, one bright pool of sun on the village stall.
 Player ripples not checked by eye.
 
 ## Requests
@@ -64,4 +71,5 @@ Player ripples not checked by eye.
 - Custom shaders: `groundcolor.ts` (soil colour, grass cover), `gi.ts` (`giUniforms`, `GI_GLSL`), `atmos.ts` (`atmosUniform`, `ATMOS_GLSL`: `cloudShade`, `applyAir`), `water.ts` (`ripple(x, z, strength)`).
 - Set `object.userData.noReflect = true` on grass, small props and particles so the lake mirror skips them.
 - Sun and sky are HDR; the pipeline tone maps. Emissive above about 1 blooms.
-- **Ground moved (once):** the rim, plateau cliff and open hills are now eroded (`src/world/erosion.ts`, made by `tools/erode.mjs`). Paths, landmark flats and shores did not move. Veil Falls now lands in a plunge pool (`PLUNGE` in layout.ts, centre 127,-115, radius about 7.5) that joins the lake, so the `falls` point of interest is over water: place things on its banks, not at its centre.
+- **Silver Thread's gorge** (`GORGE` in layout.ts): `GORGE.at(r, t)` gives x,z along it. Heights at every landmark, all 566 path points, home and the village are unchanged. The forest is grown on the ground as it was before the cut (`gorge.ts`, `beforeGorge`), because the seeded growth would otherwise replant the whole valley. **Do the same for any later change to heights**: wrap seeded placement in `beforeGorge` or everything moves.
+- **Ground moved (before that):** the rim, plateau cliff and open hills are now eroded (`src/world/erosion.ts`, made by `tools/erode.mjs`). Paths, landmark flats and shores did not move. Veil Falls now lands in a plunge pool (`PLUNGE` in layout.ts, centre 127,-115, radius about 7.5) that joins the lake, so the `falls` point of interest is over water: place things on its banks, not at its centre.

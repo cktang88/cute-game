@@ -28,6 +28,12 @@ vec4 det(vec2 uv, float l, vec2 dx, vec2 dy){
   vec2 oa = sin(vec2(3., 7.) * (i + 0.)) * 9.7, ob = sin(vec2(3., 7.) * (i + 1.)) * 9.7;
   return mix(textureGrad(uDetail, vec3(uv + oa, l), dx, dy), textureGrad(uDetail, vec3(uv + ob, l), dx, dy), f);
 }
+// the same for rock, but the higher surface wins: a cross-fade would show two sets of cracks through each other
+vec4 detR(vec2 uv, vec2 dx, vec2 dy){
+  float k = tN(uv * .37 + 14.) * 6., i = floor(k), f = fract(k);
+  vec4 a = textureGrad(uDetail, vec3(uv + sin(vec2(3., 7.) * i) * 9.7, 2.), dx, dy), b = textureGrad(uDetail, vec3(uv + sin(vec2(3., 7.) * (i + 1.)) * 9.7, 2.), dx, dy);
+  return mix(a, b, smoothstep(.46, .54, f + (b.z - a.z) * .6 * (1. - abs(f * 2. - 1.))));
+}
 vec3 h33(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 // the big planes a cliff breaks into: nearest of eight jittered cells, each with its own tilt. xyz tilt, w distance to the crack
 vec4 planes(vec3 p, out float tone){ vec3 i = floor(p - .5), f = p - i; float a = 9., b = 9.; vec3 id = vec3(0.); for (int k = 0; k < 8; k++){ vec3 g = vec3(k & 1, (k >> 1) & 1, k >> 2), r = g + .15 + .7 * h33(i + g) - f; float d = dot(r, r); if (d < a){ b = a; a = d; id = i + g; } else if (d < b) b = d; } vec3 h = h33(id + 71.); tone = h.x; return vec4(h33(id + 19.) * 2. - 1., sqrt(b) - sqrt(a)); }
@@ -90,21 +96,22 @@ vec3 terrainAlbedo(){
   #endif
   if (rockW > .01){
     vec3 b = pow(abs(N), vec3(5.)); b /= b.x + b.y + b.z; float sc = BSC; vec3 q = vW * sc, qx = dFdx(q), qy = dFdy(q);
-    vec4 rx = b.x > .02 ? det(q.zy, 2., qx.zy, qy.zy) : vec4(.5), rz = b.z > .02 ? det(q.xy, 2., qx.xy, qy.xy) : vec4(.5), ry = b.y > .02 ? det(q.xz, 2., qx.xz, qy.xz) : vec4(.5);
+    vec4 rx = b.x > .02 ? detR(q.zy, qx.zy, qy.zy) : vec4(.5), rz = b.z > .02 ? detR(q.xy, qx.xy, qy.xy) : vec4(.5), ry = b.y > .02 ? detR(q.xz, qx.xz, qy.xz) : vec4(.5);
+    { vec3 bh = b + vec3(rx.z, ry.z, rz.z) * .45 * step(.02, b); bh = max(bh - max(bh.x, max(bh.y, bh.z)) + .10, 0.); b = bh / (bh.x + bh.y + bh.z); }
     vec4 r = rx * b.x + ry * b.y + rz * b.z; vec3 q2 = q * .19; vec4 big = b.x > b.z ? textureGrad(uDetail, vec3(q2.zy, 2.), qx.zy * .19, qy.zy * .19) : textureGrad(uDetail, vec3(q2.xy, 2.), qx.xy * .19, qy.xy * .19);
     float bed = vW.y * SSC + (tF(p * .05 * BSC * 4.) - .5) * 5.; float st = mix(tF(q.xz * 1.3 + q.y * 2.1), tN(vec2(bed, m1 * 2.)) * .65 + tN(vec2(bed * 3.1, 7.)) * .35, .38);
     vec3 rc = mix(vec3(.150, .150, .165), vec3(.40, .355, .30), smoothstep(.2, .8, st)); rc = mix(rc, vec3(.36, .25, .175), smoothstep(.62, .85, tF(p * .06 + vW.y * .05)) * .45);
-    float pz = smoothstep(.16, .74, r.z), bz = smoothstep(.2, .7, big.z); rc *= mix(.9, (.34 + .92 * pz) * (.62 + .62 * bz), CALM); rc = mix(rc, rc * vec3(1.16, .98, .80), smoothstep(.45, .7, r.w)); rc = mix(rc, rc * vec3(.74, .88, 1.12), smoothstep(.55, .3, big.w) * .7);
+    float pz = smoothstep(.16, .74, r.z), bz = smoothstep(.2, .7, big.z); rc *= mix(.9, mix(.86, .34 + .92 * pz, .18 + .82 * mid) * mix(.42 + .92 * bz, .80 + .32 * bz, mid), CALM); rc = mix(rc, rc * vec3(1.16, .98, .80), smoothstep(.45, .7, r.w)); rc = mix(rc, rc * vec3(.74, .88, 1.12), smoothstep(.55, .3, big.w) * .7);
     float seep = smoothstep(.56, .82, tN(vec2(p.x * .33 + p.y * .21, vW.y * .035 + 3.)) * .7 + m2 * .4) * smoothstep(.75, .35, N.y); rc *= mix(vec3(1.), vec3(.50, .56, .52), seep * .8); rc = max(rc, .012);
-    vec3 rn = normalize(N + (vec3(0., rx.y - .5, rx.x - .5) * b.x + vec3(ry.x - .5, 0., ry.y - .5) * b.y + vec3(rz.x - .5, rz.y - .5, 0.) * b.z) * 3.6 * mix(.35, 1., mid) + vec3(big.x - .5, big.y - .5, big.x - .5) * vec3(1., .6, -1.) * 1.1); rn = normalize(mix(N, rn, CALM));
-    #ifndef PROP
+    vec3 rn = normalize(N + (vec3(0., rx.y - .5, rx.x - .5) * b.x + vec3(ry.x - .5, 0., ry.y - .5) * b.y + vec3(rz.x - .5, rz.y - .5, 0.) * b.z) * 3.6 * mix(.35, 1., mid) + vec3(big.x - .5, big.y - .5, big.x - .5) * vec3(1., .6, -1.) * mix(1.3, BIGN, mid)); rn = normalize(mix(N, rn, CALM));
+    #ifdef BACKDROP
     { float t1, t2; vec3 w = vW * BSC + (tF(p * .4 * BSC) - .5) * 1.2; vec4 A = planes(w * vec3(.62, .40, .62), t1), B = planes(w * vec3(2.1, 1.3, 2.1) + 7., t2); rn = normalize(rn + (A.xyz * vec3(1., .8, 1.) * FACET + B.xyz * .30 * mid)); rc *= mix(1., .80 + .40 * t1, FACET * 1.6) * (.88 + .24 * t2) * mix(1., .62 + .38 * smoothstep(0., .07, A.w), .8) * mix(1., .75 + .25 * smoothstep(0., .08, B.w), mid); }
     #endif
     #ifndef BACKDROP
     { vec2 fq = p - vec2(133.2, -125.4); float fs = abs(dot(fq, vec2(.944, .33))), fo = dot(fq, vec2(-.33, .944)), soak = (1. - smoothstep(7., 19., fs + (m2 - .5) * 8.)) * smoothstep(-2., 0., fo) * smoothstep(16., 9., fo) * smoothstep(31., 27., vW.y); rc *= mix(vec3(1.), vec3(.40, .46, .47), soak); tRough = mix(tRough, .45, soak); }
     #endif
     up = smoothstep(.34, .72, N.y + (r.z - .5) * .4 + (m2 - .5) * .7) * (1. - smoothstep(40., 60., vW.y)) ; float moss = up * .85 + smoothstep(.55, .8, m1) * .25 * (1. - r.z);
-    rc = mix(rc, mix(vec3(.075, .13, .035), vec3(.21, .27, .07), r.z), clamp(moss, 0., .9));
+    rc = mix(rc, mix(vec3(.075, .13, .035), vec3(.21, .27, .07), r.z), clamp(moss, 0., .9) * mix(1., smoothstep(.08, .34, r.z), mid));
     float a = smoothstep(.3, .7, rockW + (r.z - h) * .4 * (1. - abs(rockW * 2. - 1.))); col = mix(col, rc, a); Nw = normalize(mix(N, rn, a)); n2 *= 1. - a; tRough = mix(tRough, .8 + .15 * up, a); tAO *= mix(1., .55 + .45 * smoothstep(.1, .5, r.z), a * mid);
   }
   // blades stand up and face a low sun, so turf catches far more of it than flat ground would
@@ -137,7 +144,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms })
     s.defines = { ...(s as any).defines }
-    const D = backdrop ? '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : '#define BSC .16\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
+    const D = backdrop ? '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define BIGN 1.1\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : '#define BSC .16\n#define BIGN .45\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
     s.vertexShader = 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
     s.fragmentShader = (prop ? '#define PROP\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + COLOR)
       .replace('#include <map_fragment>', 'diffuseColor.rgb = terrainAlbedo();')

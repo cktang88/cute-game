@@ -135,7 +135,7 @@ export interface ItemsApi {
   icon(id: string): string
 }
 
-export interface PanelSpec { id: string; title: string; element: HTMLElement; onClose?: () => void; width?: 'narrow' | 'wide' | 'full'; side?: 'left' | 'right' | 'center' }
+export interface PanelSpec { id: string; title: string; element: HTMLElement; onClose?: () => void; width?: 'narrow' | 'wide' | 'full'; side?: 'left' | 'right' | 'center'; /** Sees each key press first, while the panel is open. Return true to keep it. */ keys?: (e: KeyboardEvent) => boolean }
 export interface DialogueLine { who: string; text: string; mood?: Parameters<CritterRig['mood']>[0] }
 export interface UiApi {
   root: HTMLElement

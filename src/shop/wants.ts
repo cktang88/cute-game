@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { Ctx, ItemDef } from '../core/types.ts'
 import { rng } from '../world/layout.ts'
 import { uiIcon } from '../ui/icons.ts'
+import { registerErrands } from '../ui/registry.ts'
 import { decode, GEM_INFO, type Hue, type Piece } from './jewelry/spec.ts'
 import { style } from './jewelry/bench.ts'
 import { who } from './people/index.ts'
@@ -68,10 +69,10 @@ export function refill(ctx: Ctx) {
 }
 export function openBoard(ctx: Ctx) {
   if (!styled) { style(CSS); styled = true } refill(ctx); const root = h('div')
-  const list = () => { const g = h('div', 'shop-notes'); for (const s of S.wants) { const w = WANTS.find(x => x.key === s.key); if (!w) continue; const n = h('article', 'shop-note'), b = h('button', 'btn small', 'Offer something'); b.onclick = () => offer(w); n.append(rich(w.text), h('div', 'by', who(w.by).name), b); g.append(n) } root.replaceChildren(g) }
+  const list = () => { const g = h('div', 'shop-notes'); for (const s of S.wants) { const w = WANTS.find(x => x.key === s.key); if (!w) continue; s.read = true; const n = h('article', 'shop-note'), b = h('button', 'btn small', 'Offer something'); b.onclick = () => offer(w); n.append(rich(w.text), h('div', 'by', who(w.by).name), b); g.append(n) } root.replaceChildren(g) }
   const offer = (w: Want, said = '') => {
     const ids = ctx.inventory.all().map(i => i.id).filter(id => !['furniture', 'decor', 'keepsake'].includes(ctx.items.get(id).category)), back = h('button', 'btn small quiet', 'Back to the board'); back.onclick = list
-    const top = h('div', 'card marigold'); top.append(rich(said || w.text), h('div', 'soft', who(w.by).name)); const c = h('div', 'col', '', [top, ids.length ? pickGrid(ctx, ids, id => give(w, id)) : h('p', 'soft', 'Your bag is empty. It suits you, but it does not help.'), back]); c.style.gap = '14px'; root.replaceChildren(c)
+    const top = h('div', 'card marigold'); top.append(rich(said || w.text), h('div', 'soft', who(w.by).name)); const c = h('div', 'col', '', [top, ids.length ? pickGrid(ctx, ids, id => give(w, id)) : h('p', 'soft', 'Your bag is empty. It suits you, but it does not help.'), h('div', 'pin', '', [back])]); c.style.gap = '14px'; root.replaceChildren(c)
   }
   const give = (w: Want, id: string) => {
     const t = thing(ctx, id); if (!w.ok(t)) { ctx.audio.play('rustle'); offer(w, w.no); return } if (!ctx.inventory.remove(id)) return
@@ -91,6 +92,10 @@ export function pins(ctx: Ctx) {
   ;['#fbf3df', '#f6cfcb', '#d3e6ea'].forEach((c, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.36, 4, 4), new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, side: THREE.DoubleSide })), p = m.geometry.attributes.position; for (let k = 0; k < p.count; k++) p.setZ(k, Math.pow(Math.max(0, 0.18 - p.getY(k)) / 0.36, 2) * 0.045); m.geometry.computeVertexNormals(); m.position.set(-0.48 + i * 0.47, 1.3 - (i % 2) * 0.05, 0.075); m.rotation.z = (i - 1) * 0.07; const pin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), new THREE.MeshStandardMaterial({ color: '#c0265a', roughness: 0.3 })); pin.position.set(0, 0.15, 0.012); m.add(pin); m.userData.noReflect = true; pinned!.add(m) })
   ctx.spaces.world.scene.add(pinned); keep('notices', pinned)
 }
-export function setupBoard(ctx: Ctx) { pins(ctx); ctx.interactables.add({ space: 'world', position: new THREE.Vector3(BOARD.x, ctx.spaces.world.groundAt(BOARD.x, BOARD.z, 50), BOARD.z), radius: 2.5, priority: 0.6, prompt: () => 'Read the notice board', interact: () => openBoard(ctx) }) }
+/** What the field notes list: every want you have read, and what to do with the box until the stall has made a sale. */
+const asked = (ctx: Ctx) => [
+  ...(S.opening === 1 ? [{ who: 'The workbox', text: 'Make something with the rose quartz. The bench is in the box, outside Bramble House.' }] : S.opening === 2 ? [{ who: 'The stall', text: 'Put something out to sell. It is on the green, across the bridge.' }] : []),
+  ...S.wants.filter(s => s.read).flatMap(s => { const w = WANTS.find(x => x.key === s.key); return w ? [{ who: who(w.by).name, text: w.text, ok: (id: string) => !['furniture', 'decor', 'keepsake'].includes(ctx.items.get(id).category) && w.ok(thing(ctx, id)) }] : [] })]
+export function setupBoard(ctx: Ctx) { registerErrands(() => asked(ctx)); pins(ctx); ctx.interactables.add({ space: 'world', position: new THREE.Vector3(BOARD.x, ctx.spaces.world.groundAt(BOARD.x, BOARD.z, 50), BOARD.z), radius: 2.5, priority: 0.6, prompt: () => 'Read the notice board', interact: () => openBoard(ctx) }) }
 /** For the test: how many natural things and how many jewels answer each want. */
 export const answers = (ctx: Ctx, ids: string[]) => WANTS.map(w => { const l = ids.map(id => thing(ctx, id)).filter(t => w.ok(t)); return [w.key, l.filter(t => !t.p).length, l.filter(t => t.p).length] as const })

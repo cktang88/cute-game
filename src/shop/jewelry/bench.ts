@@ -67,8 +67,8 @@ const CSS = `.sb{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340p
 .sb-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.sb-cards button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 3px 6px;border-radius:var(--radius-s);background:var(--panel-2);font-size:14px;line-height:1.15;font-weight:600;color:var(--ink-soft)}.sb-cards button:hover:not(:disabled){color:var(--ink)}.sb-cards button[aria-pressed=true]{background:var(--spruce);color:var(--paper)}.sb-cards button:disabled{background:none;box-shadow:inset 0 0 0 1.25px var(--line);cursor:default}.sb-cards button:disabled img{filter:brightness(0) opacity(.2)}.sb-cards img{height:62px;width:100%;object-fit:contain;transition:opacity .2s}.sb-cards.near button{overflow:hidden}.sb-cards.near img{height:112px;margin-top:-50px;transform:translateY(0)}.sb-cards img:not([src]){opacity:0}
 .sb-sock button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--spruce)}.sb-sock .sb-out{width:auto;height:auto;border-radius:4px;background:none;box-shadow:none;font-size:var(--t-s);font-weight:700;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;padding:6px}
 .sb-book button{padding:4px}.sb-book img{height:58px}.sb-side>.btn.quiet{align-self:center;padding-block:4px}
-.sb-foot{margin-top:auto;display:flex;align-items:center;gap:14px;position:sticky;bottom:0;padding:10px 0 2px}.sb-foot .soft{flex:1;line-height:1.25}
-@media (max-width:820px){.sb{grid-template-columns:1fr;height:auto}.sb-stage{height:300px}}`
+.sb-foot{margin-top:auto;display:flex;align-items:center;gap:14px;position:sticky;bottom:-2px;z-index:2;padding:10px 0 4px;background:#cadacb;box-shadow:0 -1.25px 0 var(--line)}.sb-foot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:30px;pointer-events:none;background:linear-gradient(#cadacb00,#cadacb);opacity:min(1,calc(var(--down,0px) / 26px))}.sb-side.scroll{mask-image:none;scroll-padding:20px 0 96px}.sb-foot .soft{flex:1;line-height:1.25}
+@media (max-width:820px){.sb{grid-template-columns:minmax(0,1fr);height:auto}.sb-side{overflow:visible}.sb-foot{bottom:-20px;margin-bottom:-20px;padding-bottom:18px}.panel-body:has(.sb){scroll-padding-bottom:110px}.sb-stage{height:300px}}`
 let styled = false
 export function style(css: string) { const s = document.createElement('style'); s.textContent = css; document.head.append(s) }
 
@@ -95,7 +95,7 @@ export function openBench(ctx: Ctx) {
   for (let i = pick.stones.length - 1; i >= 0; i--) if (left(pick.stones[i]) < 0) out(i)
   if (!pick.stones.length) { const g = GEMS.find(x => inv.count(x)); if (g) take(g) }
   if (!inv.count(METAL_INFO[pick.metal].item)) pick.metal = METALS.find(m => inv.count(METAL_INFO[m].item)) ?? pick.metal
-  const root = h('div', 'sb'), box = h('div', 'sb-stage'), side = h('div', 'sb-side'), cap = h('div', 'sb-cap'), word = h('div', 'sb-word'), pips = h('div', 'sb-pips'); box.append(st.r.domElement, pips, word, cap); root.append(box, side)
+  const root = h('div', 'sb'), box = h('div', 'sb-stage'), side = h('div', 'sb-side scroll'), cap = h('div', 'sb-cap'), word = h('div', 'sb-word'), pips = h('div', 'sb-pips'); box.append(st.r.domElement, pips, word, cap); root.append(box, side)
   const shown = () => ({ ...pick, finish: pick.metal === 'grass' ? 'bright' as Finish : pick.finish, stones: pick.stones.length ? pick.stones : ['quartz' as Gem], cuts: pick.stones.length ? pick.cuts : ['round' as Cut], quality: 1 as const }), caption = (t: string, d: string) => { cap.replaceChildren(h('div', 'h1', t), h('div', '', d)) }
   let phase: 'choose' | 'cut' | 'done' = 'choose', cutTick: ((dt: number) => void) | null = null, onTap = () => {}, turn = 0
   const sect = (t: string, note: string, body: Node) => { const s = h('section'), l = h('div', 'h2', t); l.append(h('span', '', note)); s.append(l, body); return s }
@@ -171,8 +171,9 @@ export function openBench(ctx: Ctx) {
     f.append(b('Keep it for now', 'main', () => ctx.ui.close('bench')), b('Wear it', '', () => { wear(ctx, id); ctx.audio.play('place'); ctx.ui.close('bench') }), b('Make another', 'quiet', () => { pick.stones = []; pick.cuts = []; const g = GEMS.find(x => inv.count(x)); if (g) take(g); choose() }))
     const card = h('div', 'card marigold'); card.append(h('div', 'h2', QUALITY[q]), h('p', '', line)); const v = h('div', 'row', 'A fair price would be about'); v.append(price); side.replaceChildren(card, v, h('div', 'grow'), f)
   }
-  const kd = (e: KeyboardEvent) => { if (phase !== 'cut') return; if (['Space', 'KeyE', 'Enter'].includes(e.code)) { e.preventDefault(); if (!e.repeat) onTap() } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') turn = -1; else if (e.code === 'KeyD' || e.code === 'ArrowRight') turn = 1 }, ku = () => { turn = 0 }
-  addEventListener('keydown', kd); addEventListener('keyup', ku); box.addEventListener('pointerdown', () => { if (phase === 'cut') onTap() }); box.addEventListener('pointermove', e => { if (phase !== 'cut' && e.buttons) st.turn += e.movementX * 0.012 })
+  // the panel offers us each key first. Enter still presses a button that has been moved to
+  const keys = (e: KeyboardEvent) => { if (phase !== 'cut') return false; if (e.code === 'Space' || e.code === 'KeyE' || (e.code === 'Enter' && !side.contains(document.activeElement))) { if (!e.repeat) onTap(); return true } if (e.code === 'KeyA' || e.code === 'ArrowLeft') { turn = -1; return true } if (e.code === 'KeyD' || e.code === 'ArrowRight') { turn = 1; return true } return false }, ku = () => { turn = 0 }
+  addEventListener('keyup', ku); box.addEventListener('pointerdown', () => { if (phase === 'cut') onTap() }); box.addEventListener('pointermove', e => { if (phase !== 'cut' && e.buttons) st.turn += e.movementX * 0.012 })
   tick = dt => { cutTick?.(dt); if (phase === 'choose') queue.shift()?.(); const w = box.clientWidth, hh = box.clientHeight; if (w && hh) st.draw(dt, w, hh) }
-  ctx.ui.open({ id: 'bench', title: 'The bench', element: root, width: 'full', onClose: () => { tick = null; queue.length = 0; phase = 'choose'; removeEventListener('keydown', kd); removeEventListener('keyup', ku) } }); choose()
+  ctx.ui.open({ id: 'bench', title: 'The bench', element: root, width: 'full', keys, onClose: () => { tick = null; queue.length = 0; phase = 'choose'; removeEventListener('keyup', ku) } }); choose()
 }
