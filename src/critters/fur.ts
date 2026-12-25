@@ -27,12 +27,14 @@ export function strandTexture() {
   return strand
 }
 
+/** 1 in the house, whose lamps are far dimmer than the valley sun: coats must not outshine the room. Set once a frame by the camera. */
+export const indoors = { value: 0 }
 export function createFurUniforms() {
   return {
     uBase: { value: new THREE.Color() }, uBelly: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() }, uDark: { value: new THREE.Color() },
     uMaskTex: { value: null as THREE.Texture | null }, uStrand: { value: strandTexture() as THREE.Texture }, uHeadC: { value: new THREE.Vector3() },
     uShells: { value: 0 }, uFluff: { value: 1 }, uDens: { value: 9 }, uWet: { value: 0 }, uLag: { value: new THREE.Vector3() }, uPattern: { value: 0 }, uSkin: { value: 0 }, /** cheek apple (x mirrored), and how far a smile lifts it */ uCheek: { value: new THREE.Vector3() }, uSmile: { value: 0 }, /** height, radius of a hat pressing the crown down (radius 0: none) */ uHat: { value: new THREE.Vector2(9, 0) },
-    uSunDirW: uniforms.uSunDir,
+    uSunDirW: uniforms.uSunDir, uIndoor: indoors,
   }
 }
 export type FurUniforms = ReturnType<typeof createFurUniforms>
@@ -50,7 +52,7 @@ varying vec3 vP; varying vec4 vMask; varying float vH; varying float vLen; varyi
 `
 const FRAG = /* glsl */`
 uniform vec3 uBase, uBelly, uAccent, uDark, uHeadC, uSunDirW; uniform sampler2D uMaskTex; uniform highp sampler3D uStrand;
-uniform float uShells, uDens, uWet, uPattern, uSkin, uFluff;
+uniform float uShells, uDens, uWet, uPattern, uSkin, uFluff, uIndoor;
 varying vec3 vP; varying vec4 vMask; varying float vH; varying float vLen; varying vec3 vCb;
 vec3 coat(vec3 p, vec3 jit, float id){
   vec3 q = p + jit; vec3 m = vMask.rgb; vec3 hd = normalize(q - uHeadC);
@@ -124,9 +126,10 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
           float k = uSkin > .5 ? .35 : 1.;
           // light that has bounced between hairs comes back stronger and more saturated than off a flat wall
           vec3 multi = diffuseColor.rgb * mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, 1.6); outgoingLight += max(multi, 0.) * amb * .85 * k + diffuseColor.rgb * (amb * .6 + key * .16) * k;
-          outgoingLight += (diffuseColor.rgb * .95 + .09) * rim * k * (amb * 1.5 + key * back * .2); }
+          outgoingLight += (diffuseColor.rgb * .95 + .09) * rim * k * (amb * 1.5 + key * back * .2);
+          outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur12-' + shells
+  m.customProgramCacheKey = () => 'critter-fur13-' + shells
   return m
 }

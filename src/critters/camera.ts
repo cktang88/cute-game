@@ -1,3 +1,4 @@
+import { indoors } from './fur.ts'
 import * as THREE from 'three'
 import type { CameraApi, Collider, Ctx } from '../core/types.ts'
 import { settings } from '../core/settings.ts'
@@ -32,7 +33,7 @@ export function createCamera(ctx: Ctx): Cam {
   const api: Cam = {
     camera, yaw: 0, pitch: 0.26, distance: 4.6,
     focus(n) { if (n) { f = n } else f = null }, snap() { fresh = true }, kick(v) { dip.kick(-v) },
-    update(dt, near) { newFrame()
+    update(dt, near) { newFrame(); indoors.value = ctx.space.id === 'house' ? 1 : 0
       const p = ctx.player, v = p.velocity, speed = Math.hypot(v.x, v.z), inside = ctx.space.id === 'house', gl = p.state === 'glide', free = !ctx.input.locked && !ctx.ui.openPanel
       if (free) { api.yaw += look.x; api.pitch = cl(api.pitch + look.y, -0.32, 1.25); api.distance = cl(api.distance * (1 + look.zoom * 0.12), 1.9, 13) } look.x = look.y = look.zoom = 0
       if (speed > 1.5 && look.idle > 1.4 && free && !inside) { // drift round behind, never fighting someone who walks toward the lens
