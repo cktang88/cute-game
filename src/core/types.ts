@@ -124,6 +124,8 @@ export interface InventoryApi {
 }
 export interface ItemsApi {
   register(defs: ItemDef[]): void
+  /** Ids starting with `prefix` are made on demand (crafted things whose id encodes how they were made). */
+  family(prefix: string, make: (id: string) => ItemDef | null): void
   get(id: string): ItemDef
   has(id: string): boolean
   list(cat?: ItemCategory): ItemDef[]
