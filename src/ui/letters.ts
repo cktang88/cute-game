@@ -1,0 +1,89 @@
+/** Knowing what to do (docs/refs/guidance.md): the Letters page in the field notes, the letter that slides in when it arrives, and the line under the day. All of it is drawn from src/core/leads.ts. */
+import * as THREE from 'three'
+import type { Ctx } from '../core/types.ts'
+import { leads, type Lead } from '../core/leads.ts'
+import { settings } from '../core/settings.ts'
+import { openMap } from '../explore/map.ts'
+import { btn, el, esc, touch, word } from './dom.ts'
+import { face, hasFace } from './faces.ts'
+import { uiIcon } from './icons.ts'
+
+const stampOf = (l: Lead) => l.who && hasFace(l.who) ? `<img alt="" src="${face(l.who)}">` : uiIcon(l.state === 'open' ? 'lead' : 'letter')
+const em = (s: string) => esc(s).replace(/\*(.+?)\*/g, '<em>$1</em>')
+export const unread = () => leads.list().filter(l => l.unread)
+
+// ---------------------------------------------------------------- how far, and which way
+const F = new THREE.Vector3()
+/** Metres and a direction on screen (0 = ahead, clockwise), or words where a distance would say nothing. */
+export function way(ctx: Ctx, l: Lead): { text: string; turn: number | null } {
+  const s = l.spot; if (!s) return { text: '', turn: null }; const here = ctx.space.id, there = s.space ?? 'world'
+  if (here !== there) return { text: there === 'house' ? 'At home' : here === 'house' ? 'Outside' : 'Elsewhere', turn: null }
+  const p = ctx.player.position, dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (s.r && d < s.r) return { text: 'Somewhere here', turn: null }; if (d < 4) return { text: 'Here', turn: null }
+  ctx.cam.camera.getWorldDirection(F); return { text: `${d > 30 ? Math.round(d / 5) * 5 : Math.round(d)} m`, turn: Math.atan2(F.x * dz - F.z * dx, F.x * dx + F.z * dz) }
+}
+
+// ---------------------------------------------------------------- the page
+const TICK = '<svg class="pen" viewBox="0 0 64 56" aria-hidden="true"><path pathLength="1" d="M7 31q6 3 12 17Q31 21 58 5"/></svg>'
+export function lettersPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (id: string) => void) {
+  const all = leads.list(), list = el('div', 'scroll sheet post'), side = el('aside', 'missive'); page.classList.add('letters'); page.append(list, side)
+  if (!all.length) { list.append(el('p', 'blank', 'No post yet. Somebody is probably still looking for a pen.')); side.remove(); page.classList.add('one'); return }
+  const on = all.find(l => l.id === pick) ?? unread()[0] ?? leads.now ?? all[0]; if (on.unread) leads.read(on.id)
+  const part = (t: string, l: Lead[]) => {
+    if (!l.length) return; list.append(el('h3', 'h2 sect', `<span>${t}</span><span class="soft num">${l.length}</span>`))
+    for (const q of l) {
+      const b = btn(`<span class="stampy">${stampOf(q)}</span><span class="grow"><b>${esc(q.title)}</b><small>${q.unread ? `A letter${q.who ? ` from ${esc(q.who)}` : ''}` : q.state === 'done' ? 'Done' : esc(q.step?.text ?? '')}${q.step?.count && !q.unread ? ` <span class="num">${esc(q.step.count)}</span>` : ''}</small></span>${q === leads.now ? `<i class="flame">${uiIcon('lead')}</i>` : ''}`, () => { ctx.audio.play('ui-click'); choose(q.id) }, `env${q === on ? ' on' : ''}${q.unread ? ' sealed' : ''}${q.state === 'done' ? ' past' : ''}`); b.dataset.id = q.id; list.append(b)
+    }
+  }
+  part('New', all.filter(l => l.state === 'new')); part('Under way', all.filter(l => l.state === 'open')); part('Done', all.filter(l => l.state === 'done'))
+  const w = way(ctx, on), steps = on.steps?.() ?? [], cur = steps.findIndex(s => !s.done)
+  const read = el('div', 'scroll'); side.append(read); read.innerHTML = `<div class="paper"><span class="postage">${stampOf(on)}</span><h3 class="h1">${esc(on.title)}</h3>${on.letter ? on.letter.split('\n').map(p => `<p>${em(p)}</p>`).join('') : '<p class="soft">Nobody wrote to me about this one. I found it myself.</p>'}</div>`
+    + (on.state === 'done' ? `<p class="fin">${TICK}<b>Done.</b></p>` : steps.length ? `<ol class="steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : i === cur ? 'now' : ''}"><i>${s.done ? TICK : ''}</i><span>${esc(s.text)}${s.count && !s.done ? ` <b class="num">${esc(s.count)}</b>` : ''}</span></li>`).join('')}</ol>` : '')
+  if (on.state === 'done') return
+  const f = el('div', 'row pin sending'), mine = leads.now?.id === on.id
+  f.append(btn(mine ? `${uiIcon('lead')}<span>Following</span>` : 'Follow this', () => { ctx.audio.play(mine ? 'ui-close' : 'set'); leads.follow(mine ? null : on.id); choose(on.id) }, mine ? 'btn' : 'btn main')); f.lastElementChild!.setAttribute('aria-pressed', String(mine))
+  if (on.spot && !on.spot.space) f.append(btn('Show on the map', () => { ctx.audio.play('ui-click'); ctx.events.emit('map:show', { x: on.spot!.x, z: on.spot!.z }); if (ctx.ui.openPanel !== 'map') { ctx.ui.close(); openMap() } }, 'btn quiet'))
+  if (w.text) f.append(el('span', 'soft num', w.text)); side.append(f)
+}
+
+// ---------------------------------------------------------------- on screen
+export class Post {
+  line = btn('', () => this.open(leads.now?.id ?? unread()[0]?.id), 'leadline'); card = btn('', () => this.open(this.showing), 'arrival')
+  private showing = ''; private left = 0; private rest = 4; private queue: string[] = []; private told = new Set<string>(); private last = ''; private ending: Lead | null = null; private endT = 0; private t = 0; private badge: HTMLElement | null = null; private count = -1; private first = 6
+  constructor(private ctx: Ctx, root: HTMLElement, private page: (id: string) => void) {
+    root.append(this.line, this.card); this.card.setAttribute('role', 'status'); this.line.setAttribute('aria-label', 'What I am doing')
+    ctx.events.on('lead', ({ id, state }) => { const l = leads.get(id); if (!l) return
+      if (state === 'new' && l.unread) this.queue.push(id); if (state !== 'new') this.queue = this.queue.filter(q => q !== id)
+      if (state === 'done') { this.ending = l; this.endT = 4.5; this.last = '' } })
+  }
+  private open(id?: string) { this.ctx.audio.play('ui-click'); this.hide(); this.page(id ?? '') }
+  private hide() { this.left = 0; this.card.classList.remove('on'); this.rest = 1.5 }
+  /** The one key: whatever has just come, or else the newest that is unopened. */
+  read() { this.open(this.showing && this.left > 0 ? this.showing : unread()[0]?.id ?? leads.now?.id) }
+  /** The other key: the next thing on the list, and round again. */
+  next() {
+    const l = leads.list().filter(q => q.state === 'open' || q.state === 'new'); if (!l.length) { this.ctx.ui.toast('Nothing that needs me just now.'); return }
+    this.ending = null; const i = l.findIndex(q => q === leads.now); if (l.length === 1 && i === 0) { this.ctx.ui.toast('That is the only thing there is to do.'); return } leads.follow(l[(i + 1) % l.length].id); this.ctx.audio.play('ui-click'); this.t = 0
+  }
+  update(dt: number, key: { read: string; next: string }) {
+    const free = !this.ctx.input.locked && !this.ctx.ui.openPanel, off = settings.guide === 'off'
+    // an unopened letter from last time says so once, a little after the game is entered
+    if (this.first > 0 && free && (this.first -= dt) <= 0 && !this.queue.length && !this.told.size) { const u = unread()[0]; if (u) this.queue.push(u.id) }
+    if (this.left > 0) { if (free) this.left -= dt; if (this.left <= 0 || !leads.get(this.showing)?.unread) this.hide() }
+    else if (free && !off && (this.rest -= dt) < 0 && this.queue.length && (this.rest < -8 || !document.querySelector('.toasts > .toast'))) {
+      const l = leads.get(this.queue.shift()!); if (l?.unread) { this.told.add(l.id); this.showing = l.id; this.left = 11; this.card.innerHTML = `<span class="stampy">${stampOf(l)}</span><span class="grow"><small>${l.who ? `A letter from ${esc(l.who)}` : 'A letter'}</small><b>${esc(l.title)}</b></span>${touch ? '<span class="tap">Read</span>' : `<kbd>${key.read}</kbd>`}`; void this.card.offsetWidth; this.card.classList.add('on'); this.ctx.audio.play('ui-open') }
+    }
+    if ((this.t -= dt) > 0 && !this.ending) return; this.t = 0.1
+    const n = unread().length; if (n !== this.count || !this.badge?.isConnected) { this.count = n; this.badge ??= el('em', 'badge num'); const b = document.querySelector('.menu-b[data-id=letters]'); if (b) { b.append(this.badge); this.badge.textContent = n ? String(n) : ''; this.badge.hidden = !n; b.setAttribute('aria-label', n ? `Letters, ${word(n)} unopened` : 'Letters') } }
+    if (this.ending && (this.endT -= dt) < 0) this.ending = null
+    const l = this.ending ?? leads.now, u = !l ? unread()[0] : null; if (off || !l && !u) { this.line.classList.remove('on'); this.last = ''; return }
+    const many = leads.list().filter(q => q.state === 'open' || q.state === 'new').length > 1, cap1 = !touch && many && !this.ending ? `<kbd>${key.next}</kbd>` : ''
+    const id = this.ending ? 'end' + l!.id : l ? l.id + l.step?.text + l.step?.count + cap1 : 'u' + u!.id
+    if (id !== this.last) {
+      const same = l && this.line.dataset.lead === l.id; this.last = id; this.line.dataset.lead = l?.id ?? ''; this.line.classList.toggle('ending', !!this.ending)
+      this.line.innerHTML = this.ending ? `<i>${TICK}</i><span class="grow"><small>${esc(l!.title)}</small><b>Done</b></span>` : l ? `<i>${uiIcon('lead')}</i><span class="grow"><small>${esc(l.title)}</small><b>${esc(l.step?.text ?? 'Go and see')}${l.step?.count ? ` <span class="num">${esc(l.step.count)}</span>` : ''}</b><span class="far"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l6 15-6-3.500L4 17z"/></svg><span class="num"></span></span></span>${cap1}`
+        : `<i>${uiIcon('letter')}</i><span class="grow"><small>In the post</small><b>${u!.who ? `A letter from ${esc(u!.who)}` : 'A letter'}</b></span>${touch ? '' : `<kbd>${key.read}</kbd>`}`
+      this.line.classList.remove('step', 'fresh'); void this.line.offsetWidth; this.line.classList.add(same ? 'step' : 'fresh')
+    }
+    this.line.classList.add('on'); const far = this.line.querySelector<HTMLElement>('.far'); if (far && l) { const w = way(this.ctx, l); far.hidden = !w.text; far.lastElementChild!.textContent = w.text; const s = far.firstElementChild as SVGElement; s.style.display = w.turn === null ? 'none' : ''; if (w.turn !== null) s.style.transform = `rotate(${w.turn.toFixed(2)}rad)` }
+  }
+}

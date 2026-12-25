@@ -4,12 +4,13 @@ import './ui.css'
 import { valley } from '../core/valley.ts'
 import { RILL } from '../gather/rill.ts'
 import { heightAt, poi } from '../world/layout.ts'
+import { Post } from './letters.ts'
 import { soundAt } from './audio/works.ts'
 import { makeAudio, type AudioExtra } from './audio/index.ts'
 import { bag } from './bag.ts'
 import { Dialogue } from './dialogue.ts'
 import { TEST } from './dom.ts'
-import { fitZoom, Hud, padUsed } from './hud.ts'
+import { fitZoom, Hud, padActive, padUsed } from './hud.ts'
 import { journal } from './journal.ts'
 import { defs } from './labels.ts'
 import { focusables, moveFocus, panels } from './panels.ts'
@@ -19,10 +20,10 @@ import { devKeys, devSetup, devTick } from './dev/panel.ts'
 export { registerItemAction, registerPerson } from './registry.ts'
 export { soundAt } from './audio/works.ts'
 
-let hud: Hud, talk: Dialogue, title: Title
+let hud: Hud, talk: Dialogue, title: Title, post: Post
 export function createUi(ctx: Ctx): UiApi {
-  defs(); const root = document.getElementById('ui')!; hud = new Hud(ctx, root); talk = new Dialogue(ctx, root); title = new Title(ctx, root)
-  onSettings(() => { fitZoom(root); document.documentElement.classList.toggle('calm', settings.reducedMotion) }); addEventListener('resize', () => fitZoom(root))
+  defs(); const root = document.getElementById('ui')!; hud = new Hud(ctx, root); talk = new Dialogue(ctx, root); title = new Title(ctx, root); post = new Post(ctx, root, id => journal.open('letters', id))
+  onSettings(() => { fitZoom(root); document.documentElement.classList.toggle('calm', settings.reducedMotion); document.documentElement.classList.toggle('guide-light', settings.guide === 'light') }); addEventListener('resize', () => fitZoom(root))
   return {
     root, toast: (m, o) => hud.toast(m, o), banner: (t, s) => hud.banner(t, s), open: p => panels.open(ctx, root, p),
     close(id) { const was = panels.id; panels.close(id); if (was && !panels.id) ctx.audio.play('ui-close') },
@@ -38,7 +39,7 @@ function keys(ctx: Ctx) {
   // Capture phase: while something modal is up, navigation keys belong to it and never reach the game.
   addEventListener('keydown', e => {
     if (slide(e) || devKeys(e)) return
-    const s = scope(); if (!s) { tools(e); return } const a = document.activeElement as HTMLElement | null, field = a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement, typing = field && a.type !== 'range'
+    const s = scope(); if (!s) { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !ctx.input.locked && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { if (e.code === 'KeyL') { e.preventDefault(); post.read(); return } if (e.code === 'KeyN') { post.next(); return } } tools(e); return } const a = document.activeElement as HTMLElement | null, field = a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement, typing = field && a.type !== 'range'
     // the game does not hear keys pressed in a field, so leaving is seen to here
     if (e.code === 'Escape' && field && s.contains(a)) { e.preventDefault(); e.stopImmediatePropagation(); a.blur(); if (panels.id) ctx.ui.close(); return }
     const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.code]
@@ -68,7 +69,8 @@ function activate(s: Element, a: HTMLElement | null) { if (talk.active && !panel
     const i = focusables(s).indexOf(a); a.click(); requestAnimationFrame(() => { if (!a.isConnected && scope() === s && !s.contains(document.activeElement)) { const l = focusables(s); l[Math.min(i, l.length - 1)]?.focus() } })
   }
 }
-const padWas: boolean[] = []; let padRep = 0
+const padWas: boolean[] = [], padNew = new Set<number>(); let padRep = 0
+const padTap = (i: number) => padNew.has(i)
 function pad(ctx: Ctx, dt: number) {
   const g = navigator.getGamepads?.().find(p => p?.connected); if (!g) return
   const b = (i: number) => !!g.buttons[i]?.pressed, hit = (i: number) => b(i) && !padWas[i], s = scope()
@@ -80,7 +82,7 @@ function pad(ctx: Ctx, dt: number) {
     for (const [i, d] of [[4, -1], [5, 1]] as const) if (hit(i)) { const t = [...s.querySelectorAll<HTMLElement>('.tabs > button')], k = t.findIndex(x => x.getAttribute('aria-selected') === 'true'); t[(k + d + t.length) % t.length]?.click() }
     const sc = s.querySelector('.scroll') ?? s.querySelector('.panel-body'); if (sc && Math.abs(g.axes[3] ?? 0) > 0.2) sc.scrollTop += g.axes[3] * 900 * dt
   }
-  g.buttons.forEach((x, i) => { padWas[i] = x.pressed })
+  padNew.clear(); g.buttons.forEach((x, i) => { if (x.pressed && !padWas[i]) padNew.add(i); padWas[i] = x.pressed })
 }
 export const uiSystems: System[] = [{
   name: 'ui',
@@ -88,20 +90,22 @@ export const uiSystems: System[] = [{
     journal.setup(ctx); bag.setup(ctx); keys(ctx); ctx.events.on('item:add', d => audio.collect(d.from))
     // every button gives a little under the paw
     document.getElementById('ui')!.addEventListener('pointerover', e => { const b = (e.target as Element).closest('button'); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget as Node | null) && !(b as HTMLButtonElement).disabled) audio.play('ui-hover', { volume: 0.5 }) })
-    ctx.ui.addMenu({ id: 'bag', label: 'Bag', key: 'I', icon: 'bag', onClick: () => bag.open() }); ctx.ui.addMenu({ id: 'journal', label: 'Field notes', key: 'J', icon: 'journal', onClick: () => journal.open() }); ctx.ui.addMenu({ id: 'pause', label: 'Pause', key: 'Esc', icon: 'gear', onClick: () => openPause(ctx) })
+    ctx.ui.addMenu({ id: 'bag', label: 'Bag', key: 'I', icon: 'bag', onClick: () => bag.open() }); ctx.ui.addMenu({ id: 'letters', label: 'Letters', key: 'L', icon: 'letter', onClick: () => post.read() }); ctx.ui.addMenu({ id: 'journal', label: 'Field notes', key: 'J', icon: 'journal', onClick: () => journal.open() }); ctx.ui.addMenu({ id: 'pause', label: 'Pause', key: 'Esc', icon: 'gear', onClick: () => openPause(ctx) })
     const q = new URLSearchParams(location.search); let begin = false; try { begin = !!sessionStorage.getItem('mosswick-begin'); sessionStorage.removeItem('mosswick-begin') } catch { /* ignore */ }
     if (q.has('title') || (!TEST && !begin && !settings.dev && !q.has('play'))) title.show()
     if (settings.dev) devSetup(ctx)
     // what already stands where it will stay; whoever builds a wheel, a fountain or another channel adds it with soundAt
     soundAt('channel', [0, 0.25, 0.5, 0.75, 1].map(k => { const x = RILL.x0 + (RILL.x1 - RILL.x0) * k; return [x, heightAt(x, RILL.z), RILL.z] as const }), () => valley.has('wheel')); const mill = poi('windmill'); soundAt('mill', [[mill.x, 20, mill.z]], () => valley.has('mill'))
-    ;(window as any).__ui = { hud, talk, title, bag, journal, openPause: () => openPause(ctx), openSettings: () => openSettings(ctx) }
+    ;(window as any).__ui = { post, hud, talk, title, bag, journal, openPause: () => openPause(ctx), openSettings: () => openSettings(ctx) }
   },
   update(ctx, dt) {
     const I = ctx.input; pad(ctx, dt)
     if (I.pressed('cancel')) { if (talk.active && !panels.id) talk.skip(); else if (panels.id) ctx.ui.close(); else if (!I.locked && !title.on) openPause(ctx) }
     const free = !talk.active && !title.on && (!I.locked || !!panels.id)
     if (free) for (const [a, id, open] of [['inventory', 'bag', bag.open], ['journal', 'journal', journal.open]] as const) if (I.pressed(a)) { if (panels.id === id) ctx.ui.close(id); else { hud.markUsed(id); open() } }
-    talk.update(dt); hud.update(dt); tick(dt); title.update(dt); devTick(dt); audio.update(ctx, dt)
+    // letters, and the next thing to do; on a gamepad the left shoulder
+    if (free && !panels.id && padTap(4)) post.next()
+    talk.update(dt); hud.update(dt); post.update(dt, padActive() ? { read: 'Up', next: 'LB' } : { read: 'L', next: 'N' }); tick(dt); title.update(dt); devTick(dt); audio.update(ctx, dt)
   },
 },
 // Must stay last: clears one-frame key presses.

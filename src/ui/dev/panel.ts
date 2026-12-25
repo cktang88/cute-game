@@ -9,7 +9,7 @@ import { btn, el, esc, TEST } from '../dom.ts'
 import { uiIcon } from '../icons.ts'
 import { catName, lazyIcon } from '../journal.ts'
 import { focusables, moveFocus } from '../panels.ts'
-import { again, build, clear, clockText, everything, goTo, mapGo, rich, setDay, setHour, wipe, type Entry } from './entries.ts'
+import { again, build, clear, clockText, everything, goTo, mapGo, rich, setDay, setHour, wipe, type Entry, moreLeads } from './entries.ts'
 import './dev.css'
 
 const GROUPS = ['Try it', ...DEV_GROUPS] as const, NOTES = 'mosswick-dev-notes'
@@ -145,5 +145,5 @@ export function devSetup(c: Ctx) {
   if (!TEST) setTimeout(() => show(true), 700)
 }
 export function devTick(_dt: number) {
-  if (!ctx || !root) return; tuck(); frames++; const t = performance.now(); if (t - since > 1000) { fps = since && t - since < 5000 ? frames * 1000 / (t - since) : 0; frames = 0; since = t } if (t - slow > 500) { slow = t; headline(); if (!strip && !body.contains(document.activeElement)) refresh() }
+  if (!ctx || !root) return; tuck(); frames++; const t = performance.now(); if (t - since > 1000) { fps = since && t - since < 5000 ? frames * 1000 / (t - since) : 0; frames = 0; since = t } if (t - slow > 500) { slow = t; moreLeads(); headline(); if (!strip && !body.contains(document.activeElement)) refresh() }
 }

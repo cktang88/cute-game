@@ -5,6 +5,8 @@ import { ground, pairs, plant, tall } from './plate.ts'
 import { POIS, riverDistAt } from '../world/layout.ts'
 import { anyMended, mendedPage } from './mended.ts'
 import { hasBook, ordersPage } from './orders.ts'
+import { lettersPage, unread } from './letters.ts'
+import { leads } from '../core/leads.ts'
 import { btn, cap, el, esc, partOfDay, word } from './dom.ts'
 import { uiIcon } from './icons.ts'
 import { bandArt, hasLabel, labelArt, miniMap } from './labels.ts'
@@ -75,12 +77,12 @@ export const journal = {
     c.events.on('sale', d => { data.sales++; data.earned += d.petals; checkGoals() }); c.events.on('petals', () => checkGoals())
     c.save.slice<Data>('journal', { save: () => data, load: d => { data = { ...blank(), ...d } } })
   },
-  open(t?: string) { if (t) tab = t; const e = el('div', 'journal'); draw(e); ctx.ui.open({ id: 'journal', title: 'Field notes', element: e, width: 'wide', side: 'center', onClose: () => fresh.clear() }) },
+  open(t?: string, p?: string) { if (t) { tab = t; pick = p ?? '' } else if (unread().length) { tab = 'letters'; pick = '' } const e = el('div', 'journal'); draw(e); ctx.ui.open({ id: 'journal', title: 'Field notes', element: e, width: 'wide', side: 'center', onClose: () => fresh.clear() }) },
 }
 function checkGoals() { if (!data) return; for (const g of data.goals) if (g.k && !g.done) { const i = IDEAS.find(x => x.k === g.k); if (i && i.now() >= i.of) { g.done = ctx.clock.day; ctx.ui.toast(`${g.t}. Done, then.`, { kind: 'good', icon: 'goal' }) } } }
 
-const TABS: [string, string, string][] = [['plants', 'Herbarium', 'flower'], ['rocks', 'Minerals', 'gem'], ['places', 'Places', 'pin'], ['people', 'Neighbours', 'person'], ['things', 'Keepsakes', 'keepsake'], ['mended', 'Mended', 'mend'], ['orders', 'Orders', 'orders'], ['goals', 'Intentions', 'goal']]
-const HEAD: Record<string, string> = { plants: 'Things that grow', rocks: 'Things underfoot', places: 'The valley, collected', people: 'The neighbours', mended: 'What works again', orders: 'Ansel’s order book', things: 'Kept for no reason', goals: 'Things I mean to do' }
+const TABS: [string, string, string][] = [['letters', 'Letters', 'letter'], ['plants', 'Herbarium', 'flower'], ['rocks', 'Minerals', 'gem'], ['places', 'Places', 'pin'], ['people', 'Neighbours', 'person'], ['things', 'Keepsakes', 'keepsake'], ['mended', 'Mended', 'mend'], ['orders', 'Orders', 'orders'], ['goals', 'Intentions', 'goal']]
+const HEAD: Record<string, string> = { letters: 'What people have asked', plants: 'Things that grow', rocks: 'Things underfoot', places: 'The valley, collected', people: 'The neighbours', mended: 'What works again', orders: 'Ansel’s order book', things: 'Kept for no reason', goals: 'Things I mean to do' }
 function draw(root: HTMLElement) {
   const y = root.querySelector('.scroll')?.scrollTop ?? 0; root.innerHTML = ''
   const tabs = el('div', 'tabs'); tabs.setAttribute('role', 'tablist')
@@ -88,7 +90,7 @@ function draw(root: HTMLElement) {
   for (const [k, n, i] of TABS) { if (closed(k)) continue; const b = btn(uiIcon(i) + `<span>${n}</span>`, () => { ctx.audio.play('ui-click'); tab = k; pick = ''; draw(root); root.querySelector<HTMLElement>('[aria-selected=true]')?.focus() }, ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-label', n); b.dataset.tip = n; b.setAttribute('aria-selected', String(k === tab)); if (k === tab) b.dataset.focus = ''; tabs.append(b) }
   const page = el('div', 'split book'); root.append(el('header', 'band ' + tab, `${bandArt(tab)}<h2>${HEAD[tab]}</h2>`), tabs, page)
   if (tab === 'plants') specimens(page, root, PLANTS); else if (tab === 'rocks') specimens(page, root, ROCKS); else if (tab === 'things') specimens(page, root, THINGS)
-  else if (tab === 'places') places(page, root); else if (tab === 'people') folk(page, root); else if (tab === 'mended') mendedPage(ctx, page, pick, w => { pick = w; draw(root); root.querySelector<HTMLElement>('.stamp.on')?.focus() }); else if (tab === 'orders') ordersPage(ctx, page); else goals(page, root)
+  else if (tab === 'places') places(page, root); else if (tab === 'people') folk(page, root); else if (tab === 'mended') mendedPage(ctx, page, pick, w => { pick = w; draw(root); root.querySelector<HTMLElement>('.stamp.on')?.focus() }); else if (tab === 'orders') ordersPage(ctx, page); else if (tab === 'letters') lettersPage(ctx, page, pick, id => { pick = id; draw(root); root.querySelector<HTMLElement>('.env.on')?.focus() }); else goals(page, root)
   const s = root.querySelector('.scroll'); if (s) s.scrollTop = y
 }
 function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {
@@ -97,7 +99,7 @@ function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {
   // Made and kept things are never hinted at in advance: only what you own is listed.
   const secret = cats === THINGS, shownDefs = secret ? known : defs
   if (!shownDefs.length) { list.append(el('p', 'blank', 'Nothing kept yet. Give it an afternoon.')); return }
-  if (!shownDefs.some(d => d.id === pick)) pick = (known.sort((a, b) => cats.indexOf(a.category) - cats.indexOf(b.category) || stampOf(b.id) - stampOf(a.id))[0] ?? shownDefs[0]).id
+  if (!shownDefs.some(d => d.id === pick)) pick = (known.sort((a, b) => cats.indexOf(a.category) - cats.indexOf(b.category) || stampOf(b.id) - stampOf(a.id))[0] ?? shownDefs.find(d => !d.tags?.includes('cross')) ?? shownDefs[0]).id
   for (const c of cats) {
     const l = shownDefs.filter(d => d.category === c); if (!l.length) continue
     list.append(el('h3', 'h2 sect', `<span>${catName(c)}</span><span class="soft num">${secret ? l.length : `${seenOf(l)} of ${l.length}`}</span>`)); const g = el('div', 'plot'); const high = Math.max(...l.map(tall)) + 10; g.style.backgroundImage = ground(secret, high); g.style.setProperty('--stand', high + 'px')
@@ -149,6 +151,7 @@ const em = (s: string) => esc(s).replace(/\*(.+?)\*/g, '<em>$1</em>')
 function goals(page: HTMLElement, root: HTMLElement) {
   const list = el('div', 'scroll sheet'), side = el('aside', 'jnote'); page.append(list, side)
   const mine = el('div', 'goals scroll'), asks = errands.flatMap(f => f()), own = wish()
+  for (const l of leads.list().filter(q => q.state === 'open' || q.state === 'new')) { const b = btn(`<div class="gp">${l.who && hasFace(l.who) ? `<img alt="" src="${face(l.who)}">` : uiIcon(l.state === 'new' ? 'letter' : 'lead')}</div><div class="grow"><small><b>${esc(l.title)}</b></small><span>${l.unread ? `There is a letter${l.who ? ` from ${esc(l.who)}` : ''}.` : `${esc(l.step?.text ?? 'Go and see.')}${l.step?.count ? ` <b class="num">${esc(l.step.count)}</b>` : ''}`}</span></div>`, () => { ctx.audio.play('ui-click'); tab = 'letters'; pick = l.id; draw(root) }, 'goal ask lead' + (l === leads.now ? ' on' : '')); mine.append(b) }
   if (own) mine.append(el('p', 'wish' + (own.quiet ? ' quiet' : ''), em(own.text)))
   for (const a of asks) {
     const held = a.ok ? ctx.inventory.all().filter(i => ctx.items.has(i.id) && a.ok!(i.id)) : [], n = held.reduce((t, i) => t + i.n, 0)
@@ -156,7 +159,7 @@ function goals(page: HTMLElement, root: HTMLElement) {
     const last = (id: string) => { const s = data.seen[id]; return s.last ?? s }, known = a.ok ? Object.keys(data.seen).filter(id => ctx.items.has(id) && a.ok!(id)).sort((x, y) => last(y).d * 24 + last(y).h - last(x).d * 24 - last(x).h)[0] : undefined
     mine.append(el('div', 'goal ask', `<div class="gp">${hasFace(a.who) ? `<img alt="" src="${face(a.who)}">` : labelArt('stall')}</div><div class="grow"><small><b>${esc(a.who)}</b>${a.ok ? ', on the notice board' : ''}</small><span>${em(a.text)}</span>${a.ok ? `<small class="held">${n ? `${n === 1 ? 'One thing' : cap(word(n)) + ' things'} in the bag would do: ${held.slice(0, 2).map(i => esc(ctx.items.get(i.id).name.toLowerCase())).join(', ')}${held.length > 2 ? ' and others' : ''}.` : 'Nothing in the bag would do.'}</small>${known ? `<small class="soft">${esc(ctx.items.get(known).name)}, last found ${esc(when(last(known)))}, ${esc(last(known).at)}.</small>` : ''}` : ''}</div>`))
   }
-  if (!data.goals.length && !asks.length && !own) mine.append(el('p', 'blank', 'Nothing. A respectable plan. If that changes, borrow an idea or write your own.'))
+  if (!data.goals.length && !asks.length && !own && !mine.children.length) mine.append(el('p', 'blank', 'Nothing. A respectable plan. If that changes, borrow an idea or write your own.'))
   data.goals.forEach((g, i) => { const d = IDEAS.find(x => x.k === g.k), now = d ? Math.min(d.of, d.now()) : 0, r = el('div', 'goal' + (g.done ? ' done' : ''))
     const tick = btn(g.done ? uiIcon('check') : '', () => { if (d) return; g.done = g.done ? undefined : ctx.clock.day; ctx.audio.play(g.done ? 'place' : 'ui-click'); draw(root) }, 'tick'); tick.disabled = !!d; tick.setAttribute('aria-label', g.done ? 'Done' : 'Mark as done')
     r.insertAdjacentHTML('beforeend', `<div class="gp">${labelArt(picOf(g))}</div>`); r.append(tick, el('div', 'grow', `<span>${esc(g.t)}</span>${g.done ? `<small class="soft">Done on day ${g.done}</small>` : d && d.of > 1 ? `<small class="soft num">${now} of ${d.of}</small><i class="prog"><i style="width:${now / d.of * 100}%"></i></i>` : ''}`))

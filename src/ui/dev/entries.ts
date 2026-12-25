@@ -30,6 +30,7 @@ import { customers, fairOf, STALL } from '../../shop/trade.ts'
 import { BOARD } from '../../shop/wants.ts'
 import { openBuyer, openSeller } from '../../shop/sellers.ts'
 import { cap } from '../dom.ts'
+import { leadEntries } from './leads.ts'
 import { journal } from '../journal.ts'
 import { panels } from '../panels.ts'
 
@@ -112,6 +113,8 @@ const spotOf = (k: string, x: number, z: number): [number, number] | null => { c
 const forget = (k: string) => { found.delete(k); for (const t in known.tally) if (t === k || t.startsWith(k)) delete known.tally[t]; if (k === 'grotto') delete known.tally.geode; if (k === 'stones') delete known.tally.lily }
 
 /** Every entry this file brings. Built once the game is up; the lists inside follow whatever the other streams have by then. */
+/** Leads other streams register after us get their buttons too. */
+export let moreLeads = () => {}
 export function build(c: Ctx): Entry[] {
   ctx = c; const all: Entry[] = [], add = (...e: Entry[]) => { all.push(...e) }
   add(
@@ -172,6 +175,7 @@ export function build(c: Ctx): Entry[] {
     { group: 'Checks', label: 'Reduced motion', state: () => settings.reducedMotion ? 'On' : 'Off', actions: { 'On or off': () => setSettings({ reducedMotion: !settings.reducedMotion }) } },
     { group: 'Checks', label: 'Sounds', find: 'audio hear', actions: Object.fromEntries((['step-grass', 'step-stone', 'step-wood', 'splash', 'pluck', 'dig', 'water', 'plant', 'grow', 'mine', 'gem', 'coin', 'craft', 'sell', 'discover', 'solved', 'rustle', 'set', 'nearer', 'amiss', 'kettle', 'bell', 'cup', 'tamp', 'ting', 'gust', 'scramble', 'letter', 'done', 'pin', 'lamp'] as const).map(s => [cap(s.replace('-', ', ')), () => ctx.audio.play(s)])) },
     { group: 'Checks', label: 'The waltz', find: 'music evening', state: () => '', actions: { Play: () => ctx.audio.evening(true), Stop: () => ctx.audio.evening(false) } })
+  moreLeads = leadEntries(add, clear); moreLeads()
   return all
 }
 export const wipe = { reload: () => location.reload() }
