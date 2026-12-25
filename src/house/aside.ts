@@ -2,6 +2,8 @@
 import type * as THREE from 'three'
 import { ROOMS, SIDES, STAIR, openingsOn, owned, sideOrigin, type Side, type ZoneId } from './plan.ts'
 import { HU } from './mats.ts'
+import { decor } from './decorate.ts'
+import { furn, home } from './home.ts'
 interface Leaf { ax: number; az: number; bx: number; bz: number; h: number; k: number; to: number }
 let leaves: Leaf[] = [], key = ''; const stair = { k: 0, to: 0 }
 /** Where each open door stands. It has to agree with doorLeaf's hinges in shell.ts. */
@@ -12,9 +14,21 @@ function find(zone: ZoneId, id: string) {
   } key = id
 }
 const near = (l: Leaf, x: number, z: number) => { const dx = l.bx - l.ax, dz = l.bz - l.az, t = Math.max(0, Math.min(1, ((x - l.ax) * dx + (z - l.az) * dz) / (dx * dx + dz * dz))); return Math.hypot(l.ax + dx * t - x, l.az + dz * t - z) }
+const veil = { k: 0, to: 0, x: 0, y: 0, z: 0 }
+/** Is a piece of furniture standing in front of the player's face? Two of three points across it have to be covered. */
+function hidden(c: THREE.Vector3, f: THREE.Vector3) {
+  const dx = f.x - c.x, dz = f.z - c.z, L = Math.hypot(dx, dz) || 1, sx = -dz / L * 0.2, sz = dx / L * 0.2; let n = 0
+  for (let i = -1; i < 2; i++) { const tx = f.x + sx * i, tz = f.z + sz * i, ty = f.y + 0.52
+    for (const p of home.items) { const k = furn(p); if (k.kind === 'rug' || k.kind === 'wall' || k.kind === 'window' || home.lifted.has(p.u) || Math.abs(p.x - f.x) > 6 || Math.abs(p.z - f.z) > 6) continue
+      const y0 = k.kind === 'ceiling' ? p.y - k.size[1] : p.y, q = Math.cos(p.r), w = Math.sin(p.r); let a = 0, b = 1 - 0.3 / Math.max(L, 0.5)
+      const cx = c.x - p.x, cz = c.z - p.z, ex = tx - c.x, ez = tz - c.z, ey = ty - c.y
+      for (let j = 0; j < 3 && a < b; j++) { const o = j === 0 ? cx * q - cz * w : j === 1 ? c.y - y0 - k.size[1] / 2 : cx * w + cz * q, e = j === 0 ? ex * q - ez * w : j === 1 ? ey : ex * w + ez * q, h = k.size[j] / 2; if (Math.abs(e) < 1e-5) { if (Math.abs(o) > h) a = 2; continue } const t0 = (-h - o) / e, t1 = (h - o) / e; a = Math.max(a, Math.min(t0, t1)); b = Math.min(b, Math.max(t0, t1)) }
+      if (a < b) { n++; break } } }
+  return n > 1 ? 1 : 0
+}
 /** Look along the line from the camera to a point, stopping just short of it. */
 export function stepAside(c: THREE.Vector3, f: THREE.Vector3, zone: ZoneId, style: string, off: boolean) {
-  const id = style + zone + [...owned].length; if (id !== key) find(zone, id); for (const l of leaves) l.to = 0; stair.to = 0; if (off) return
+  const id = style + zone + [...owned].length; if (id !== key) find(zone, id); veil.to = off || decor.on ? 0 : hidden(c, f); veil.x = f.x; veil.y = f.y + 0.5; veil.z = f.z; for (const l of leaves) l.to = 0; stair.to = 0; if (off) return
   const len = Math.hypot(c.x - f.x, c.z - f.z), n = 16, end = Math.max(0, 1 - 0.32 / Math.max(0.33, len)), st = zone === 'main' && owned.has('hall')
   for (let i = 0; i <= n; i++) { const t = i / n * end, x = c.x + (f.x - c.x) * t, z = c.z + (f.z - c.z) * t, y = c.y + (f.y + 0.6 - c.y) * t
     for (const l of leaves) if (!l.to && y < l.h + 0.1 && near(l, x, z) < 0.2) l.to = 1
@@ -23,6 +37,7 @@ export function stepAside(c: THREE.Vector3, f: THREE.Vector3, zone: ZoneId, styl
 const move = (v: { k: number; to: number }, dt: number) => { v.k += Math.sign(v.to - v.k) * Math.min(Math.abs(v.to - v.k), dt * 6) }
 export function fadeAside(dt: number) {
   const U = HU.uAside.value, K = HU.uAsideK.value; let i = 0; for (const l of leaves) { move(l, dt); if (l.k > 0 && i < 2) { U[i].set(Math.min(l.ax, l.bx) - 0.11, Math.min(l.az, l.bz) - 0.11, Math.max(l.ax, l.bx) + 0.11, Math.max(l.az, l.bz) + 0.11); K.setComponent(i++, l.k * 1.01) } } for (; i < 2; i++) K.setComponent(i, 0)
+  move(veil, dt); HU.uVeil.value.set(veil.x, veil.y, veil.z, veil.k * 1.01)
   move(stair, dt); U[2].set(STAIR.x0 - 0.02, STAIR.z0 - 0.3, STAIR.x1 + 0.13, STAIR.z1 + 0.2); K.z = stair.k * 1.01
 }
 
