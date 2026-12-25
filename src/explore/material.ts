@@ -61,7 +61,9 @@ float gH, gR, gMo; vec3 gEm;`)
   else if (id < 2.5) { // field stone
     float n = xf(p*2.3), f = xn(p*19.); c *= .72 + .5*n; c *= mix(1., .86 + .28*f, det);
     float li = smoothstep(.62,.72,xf(p*1.4+31.)); c = mix(c, c*vec3(1.16,1.13,.86)+vec3(.05,.055,.02), li*.7);
-    float ly = p.y*2.6 + p.x*.35 + (xf(p*.8)-.5)*3.2, sf = fract(ly), st = smoothstep(0.,.16,sf)*(1.-.35*sf); float wk = smoothstep(.5,.74,xf(p*.9+9.)) * smoothstep(.3,.6,xn(vec3(p.x*1.9,p.y*.6,p.z*1.9)+21.)); c *= 1. - (1.-st)*.26*wk*det; gH = (n*.05 + f*.007 + st*.03*wk)*det; }
+    vec3 wp = p + (xf(p*1.1+3.)-.5)*1.3; float cn = abs(xf(wp*.8+40.)-.5), cr = (1.-smoothstep(.0,.014,cn))*smoothstep(.42,.6,xn(p*.8+9.));
+    float fc = xn(floor(wp*1.7)+.5), sp = smoothstep(.70,.78,xn(p*13.+6.)), ls = smoothstep(.70,.74,xf(p*4.5+60.)); c *= .90 + .2*fc; c = mix(c, c*.72, sp*.5*det); c = mix(c, vec3(.60,.60,.44)*(.7+.5*f), ls*.55);
+    c *= 1.-cr*.6*max(det,.4); gH = (n*.06 + f*.006 - cr*.045 - sp*.006)*det; }
   else if (id < 3.5) { // limewash: blotched, streaked by rain, damp at the foot, and fallen away to the brick here and there
     float n = xf(p*1.3), f = xn(p*9.), h = dot(p.xz, normalize(vec2(vWn.z, -vWn.x) + 1e-4)); c *= .84 + .26*n; c *= mix(1., .93+.12*f, det);
     float st = smoothstep(.5,.85,xn(vec3(h*3.4, p.y*.28, 2.)))*smoothstep(.35,.7,xf(vec3(h*.6,p.y*.4,8.))); c = mix(c, c*vec3(.74,.71,.60), st*.75);
@@ -87,9 +89,10 @@ float gH, gR, gMo; vec3 gEm;`)
   else if (id < 8.5) { vec3 v = normalize(vViewPosition); float fr = pow(1.-abs(dot(v, normalize(vNormal))), 1.6);
     float vein = xf(p*2.6 + vec3(0.,-uTime*.05,0.)); c *= .75 + .5*vein; gEm = c * (.55 + 1.1*fr + .5*vein); }
   else if (id < 9.5) { // bark: ridges run along u
-    float w = xf(vec3(vM.x*.55, vM.y*.9, 2.))*2.6; float r = abs(fract(vM.y*2.1 + w + xn(vec3(vM.x*1.7,vM.y*6.,8.))*.5) - .5)*2.;
-    float r2 = xn(vec3(vM.x*2.4, vM.y*13., 3.)); float h = smoothstep(.0,.55,r); c *= mix(.86, .46 + .5*h + .26*r2, max(det,.45)); c = mix(c, c*vec3(1.1,1.04,.9), big);
-    gH = (h*.055 + r2*.012)*max(det,.25); }
+    float w = xf(vec3(vM.x*.75, vM.y*.9, 2.))*3.2; float r = abs(fract(vM.y*2.1 + w) - .5)*2., rr = abs(fract(vM.y*4.7 + w*2.3 + 1.7*xn(vec3(vM.x*2.,vM.y*3.,6.))) - .5)*2.;
+    float r2 = xn(vec3(vM.x*2.4, vM.y*17., 3.)), bk = smoothstep(.62,.75,xn(vec3(vM.x*5., vM.y*3.2+w, 12.))); float h = smoothstep(.0,.34,r)*(.72+.28*smoothstep(0.,.3,rr))*(1.-.5*bk);
+    c *= mix(.84, .34 + .62*h + .34*(r2-.35), max(det,.45)); c = mix(c, c*vec3(1.16,1.05,.84), smoothstep(.45,.75,big)); c += vec3(.05,.045,.035)*smoothstep(.75,1.,h)*r2*det;
+    gH = (h*.06 + r2*.010)*max(det,.25); }
   else if (id < 10.5) { float l = sin(p.y*34. + xf(p*1.6)*9.); c *= .9 + .07*l + .14*xf(p*2.); c = mix(c, c*vec3(1.05,.86,.66), smoothstep(.5,.75,xf(vec3(p.x*.9,p.y*.25,p.z*.9)))*.55); gH = l*.008*det; }
   else if (id > 11.5) { // flesh of a mushroom: u round the cap, v from rim to crown; fibres, bruises, a pale edge
     float fib = xn(vec3(vM.x*7., vM.y*.8, 3.)), fine = xn(vec3(vM.x*26., vM.y*1.4, 7.)), blot = xf(p*1.5);
@@ -98,8 +101,8 @@ float gH, gR, gMo; vec3 gEm;`)
     gR = .5 + .3*fib; gH = (fib*.022 + fine*.006 + blot*.03)*det; gEm = c*(.03 + uNight*.10); }
   else { float g = xn(vec3(vM.x*2.,vM.y*40.,2.)); c *= mix(.92,.62+.55*g,det); gH = g*.02*det; }
   // moss: settles on what faces up, creeps along damp noise
-  float mn = xf(p*1.25 + 17.); gMo = vMt.y <= 0. ? 0. : smoothstep(.0, .22, vMt.y*1.25 + vWn.y*.42*min(1.,vMt.y*3.) - .55 - (mn-.5)*1.5);
-  if (gMo > 0.) { float mf = xn(p*26.), mg = xf(p*3.4+2.); vec3 mc = mix(vec3(.045,.10,.022), vec3(.19,.27,.045), mg*.75 + .25*mf); c = mix(c, mc, gMo*.94); gR = mix(gR,1.,gMo); gH += gMo*(.02 + .012*mf*det + .016*mg); gEm *= 1.-gMo; }
+  float mn = xf(p*1.25 + 17.); gMo = vMt.y <= 0. ? 0. : smoothstep(.0, .22, vMt.y*1.25 + vWn.y*.42*min(1.,vMt.y*3.) - .55 - (mn-.5)*1.5 + (xn(p*9.+3.)-.5)*.30 + (xn(p*31.)-.5)*.22*det);
+  if (gMo > 0.) { float mf = xn(p*26.), mg = xf(p*3.4+2.); vec3 mc = mix(vec3(.045,.10,.022), vec3(.19,.27,.045), mg*.75 + .25*mf); c = mix(c, mc, gMo*.94); gR = mix(gR,1.,gMo); c *= 1.-.35*smoothstep(0.,.35,gMo)*(1.-smoothstep(.35,.9,gMo)); gH += gMo*(.022 + .005*mf*det + .02*mg); gEm *= 1.-gMo; }
   float em = vMt.w >= 0. ? vMt.w : -vMt.w*smoothstep(.1,.55,uNight + uGolden*.25);
   gEm = (id > 6.5 && id < 7.5) || id > 11.5 ? gEm : id > 7.5 && id < 8.5 ? gEm*em : c*em;
   diffuseColor.rgb = c;
