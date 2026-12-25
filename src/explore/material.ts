@@ -46,6 +46,12 @@ vWn = normalize(mat3(modelMatrix) * wn_);`)
       .replace('#include <common>', /* glsl */`#include <common>
 varying vec4 vMt; varying vec2 vM; varying vec3 vOp; varying vec3 vWn; uniform float uTime, uNight, uGolden; uniform vec3 uSkyColor;
 ${NOISE}
+float mossAt(vec3 p, float d) { return vMt.y <= 0. ? 0. : smoothstep(.0, .22, vMt.y*1.25 + vWn.y*.42*min(1.,vMt.y*3.) - .55 - (xf(p*1.25+17.)-.5)*1.5 + (xn(p*9.+3.)-.5)*.30 + (xn(p*31.)-.5)*.16*d); }
+float reliefAt(float id, vec3 p, vec2 M, float d) { float h = 0.;
+  if (id > 1.5 && id < 2.5) { vec3 wp = p + (xf(p*1.1+3.)-.5)*1.3; float cr = (1.-smoothstep(.0,.006,abs(xf(wp*.8+40.)-.5)))*smoothstep(.5,.7,xn(p*.8+9.)); h = xf(p*2.3)*.05 + xn(p*19.)*.005 - cr*.012; }
+  else if (id > 8.5 && id < 9.5) { float w = xf(vec3(M.x*.75, M.y*.9, 2.))*3.2, r = abs(fract(M.y*2.1 + w) - .5)*2., rr = abs(fract(M.y*4.7 + w*2.3 + 1.7*xn(vec3(M.x*2.,M.y*3.,6.))) - .5)*2., bk = smoothstep(.62,.75,xn(vec3(M.x*5., M.y*3.2+w, 12.)));
+    h = smoothstep(.0,.34,r)*(.72+.28*smoothstep(0.,.3,rr))*(1.-.5*bk)*.04 + xn(vec3(M.x*2.4, M.y*17., 3.))*.008; }
+  float g = mossAt(p, d); if (g > 0.) h = mix(h, h*.4, g) + g*(.018 + .018*xf(p*3.4+2.) + .006*xn(p*26.)*d); return h*d; }
 float gH, gR, gMo; vec3 gEm;`)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
 {
@@ -61,7 +67,7 @@ float gH, gR, gMo; vec3 gEm;`)
   else if (id < 2.5) { // field stone
     float n = xf(p*2.3), f = xn(p*19.); c *= .72 + .5*n; c *= mix(1., .86 + .28*f, det);
     float li = smoothstep(.62,.72,xf(p*1.4+31.)); c = mix(c, c*vec3(1.16,1.13,.86)+vec3(.05,.055,.02), li*.7);
-    vec3 wp = p + (xf(p*1.1+3.)-.5)*1.3; float cn = abs(xf(wp*.8+40.)-.5), cr = (1.-smoothstep(.0,.014,cn))*smoothstep(.42,.6,xn(p*.8+9.));
+    vec3 wp = p + (xf(p*1.1+3.)-.5)*1.3; float cn = abs(xf(wp*.8+40.)-.5), cr = (1.-smoothstep(.0,.006,cn))*smoothstep(.5,.7,xn(p*.8+9.));
     float fc = xn(floor(wp*1.7)+.5), sp = smoothstep(.70,.78,xn(p*13.+6.)), ls = smoothstep(.70,.74,xf(p*4.5+60.)); c *= .90 + .2*fc; c = mix(c, c*.72, sp*.5*det); c = mix(c, vec3(.60,.60,.44)*(.7+.5*f), ls*.55);
     c *= 1.-cr*.6*max(det,.4); gR = max(gR, .9); gH = (n*.03 + f*.006 - cr*.018)*det; }
   else if (id < 3.5) { // limewash: blotched, streaked by rain, damp at the foot, and fallen away to the brick here and there
@@ -101,7 +107,7 @@ float gH, gR, gMo; vec3 gEm;`)
     gR = .5 + .3*fib; gH = (fib*.022 + fine*.006 + blot*.03)*det; gEm = c*(.03 + uNight*.10); }
   else { float g = xn(vec3(vM.x*2.,vM.y*40.,2.)); c *= mix(.92,.62+.55*g,det); gH = g*.02*det; }
   // moss: settles on what faces up, creeps along damp noise
-  float mn = xf(p*1.25 + 17.); gMo = vMt.y <= 0. ? 0. : smoothstep(.0, .22, vMt.y*1.25 + vWn.y*.42*min(1.,vMt.y*3.) - .55 - (mn-.5)*1.5 + (xn(p*9.+3.)-.5)*.30 + (xn(p*31.)-.5)*.22*det);
+  gMo = mossAt(p, det);
   if (gMo > 0.) { float mf = xn(p*26.), mg = xf(p*3.4+2.); vec3 mc = mix(vec3(.045,.10,.022), vec3(.19,.27,.045), mg*.75 + .25*mf); c = mix(c, mc, gMo*.94); gR = mix(gR,1.,gMo); c *= 1.-.35*smoothstep(0.,.35,gMo)*(1.-smoothstep(.35,.9,gMo)); gH += gMo*(.022 + .005*mf*det + .02*mg); gEm *= 1.-gMo; }
   float em = vMt.w >= 0. ? vMt.w : -vMt.w*smoothstep(.1,.55,uNight + uGolden*.25);
   gEm = (id > 6.5 && id < 7.5) || id > 11.5 ? gEm : id > 7.5 && id < 8.5 ? gEm*em : c*em;
@@ -110,7 +116,7 @@ float gH, gR, gMo; vec3 gEm;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gR, .05, 1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = (vMt.x > 4.5 && vMt.x < 5.5) ? .75*(1.-gMo) : 0.;')
       .replace('#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
-{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float hx = dFdx(gH), hy = dFdy(gH);
+{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float id_ = floor(vMt.x+.5), hx, hy, px_ = length(fwidth(vOp)); if ((id_ == 2. || id_ == 9. || vMt.y > .12) && id_ != 7. && px_ < .12) { float d_ = 1.-smoothstep(.02,.16,px_), h0 = reliefAt(id_, vOp, vM, d_); hx = reliefAt(id_, vOp + dFdx(vOp), vM + dFdx(vM), d_) - h0; hy = reliefAt(id_, vOp + dFdy(vOp), vM + dFdy(vM), d_) - h0; if (gMo < .5 && id_ != 2. && id_ != 9.) { hx += dFdx(gH); hy += dFdy(gH); } } else { hx = dFdx(gH); hy = dFdy(gH); }
   vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1);
   vec3 gr = sign(dt)*(hx*r1 + hy*r2); float lim = abs(dt)*1.1; float gl = length(gr); if (gl > lim) gr *= lim/gl;
   normal = normalize(abs(dt)*normal - gr); }`)
