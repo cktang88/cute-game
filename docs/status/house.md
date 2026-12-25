@@ -10,7 +10,7 @@ The four houses came from the owner, typed directly into the house session: "can
 
 **Bramble House, this round**: main furniture 10 to 50% larger (for every house, and it keeps its size in the bag), lower ceilings, the high shelf only on one kitchen wall and in uneven groups, a flower table under the pendant as the hall's subject, coats and boots by the door, softer chequer, a farmhouse table and island in the kitchen, a large feather bed, low sun across the rooms at golden hour with stronger beams, moonlight in the bedroom. After the judging: the garden is now dark at night and moonlight is a little stronger.
 
-**Cost**: only rooms and garden seen through a door or window are drawn. Bramble House at high, all passes: 0.8M to 1.41M triangles in the nine judged views; five are under 1.2M. Over it: kitchen (1.28M) and the long hall view (1.41M).
+**Cost**: only rooms and garden seen through a door or window are drawn. Bramble House at high, all passes: 0.8M to 1.41M triangles in the nine judged views; six are under 1.2M. Over it: two kitchen views (1.28M) and the long hall view (1.41M).
 
 **Next**, from the last judge
 1. Hall by day: warm window light, coloured bounce, no grey ceiling. The same for all ceilings.
