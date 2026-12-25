@@ -208,9 +208,9 @@ const foxglove = (p: Pal = ['#b8258a', '#ef86c4', '#fff3f2']): B => s => {
 }
 const bluebell = (p: Pal = ['#3a46b8', '#7f8ff0', '#f3f0c8']): B => s => {
   for (let k = 0; k < 2; k++) s.with(at(k * 0.06, 0, k * -0.05, 0, k * 2.4 + 0.2, 0, 1 - k * 0.16), () => {
-    const c: P3[] = [[0, -0.5, 0], [-0.05, -0.1, 0], [-0.02, 0.26, 0], [0.13, 0.42, 0.02], [0.3, 0.38, 0.04]]; stalk(s, c, 0.016, C('#8a9a66'), DG)
-    const P: [number, number, number, number][] = [[-0.03, 0.17, 0.02, 0.8], [0.0, 0.3, 0.0, 0.92], [0.07, 0.385, 0.0, 1], [0.15, 0.42, 0.02, 0.98], [0.23, 0.41, 0.03, 0.86], [0.3, 0.375, 0.04, 0.72]]
-    P.forEach(([x, y, z, q], i) => { const sx = (i & 1 ? 1 : -1) * 0.045; s.tube([[x, y, z], [x + 0.02, y + 0.015, z + sx], [x + 0.03, y - 0.025, z + sx * 1.5]], 0.007, C(p[0]), { nu: 5, nv: 4 }); bell(s, at(x + 0.03, y - 0.025, z + sx * 1.5, sx * -3, 0, 0.12), q * 1.3, { c: C(p[0]), c2: C(p[1]), inn: C(p[2]), lobes: 6, flare: 0.035 }) })
+    const c: P3[] = [[0, -0.5, 0], [-0.05, -0.1, 0], [-0.02, 0.3, 0], [0.12, 0.47, 0.02], [0.33, 0.44, 0.04], [0.42, 0.33, 0.05]]; stalk(s, c, 0.016, C('#8a9a66'), DG)
+    const P: [number, number, number, number][] = [[-0.01, 0.31, 0.01, 0.92], [0.08, 0.43, 0.01, 0.98], [0.2, 0.475, 0.02, 0.92], [0.32, 0.445, 0.04, 0.8], [0.41, 0.345, 0.05, 0.62]]
+    P.forEach(([x, y, z, q], i) => { const sx = (i & 1 ? 1 : -1) * 0.06; s.tube([[x, y, z], [x + 0.02, y + 0.02, z + sx], [x + 0.03, y - 0.035, z + sx * 1.6]], 0.007, C(p[0]), { nu: 5, nv: 4 }); bell(s, at(x + 0.03, y - 0.035, z + sx * 1.6, sx * -4, 0, 0.12), q * 0.86, { c: C(p[0]), c2: C(p[1]), inn: C(p[2]), lobes: 6, flare: 0.06, long: 1.5 }) })
   })
   for (let i = 0; i < 9; i++) strap(s, ring(i * GOLDEN, 0.02, -0.49, 0.3 + hash1(i) * 0.5), 0.46 + hash1(i + 5) * 0.16, 0.028, 1.0)
 }
@@ -247,7 +247,7 @@ const carrot: B = s => {
 }
 const pumpkin: B = s => {
   const rib = (a: number) => Math.pow(Math.abs(Math.sin(a * 5.5)), 0.55)
-  s.lathe([[0, -0.24], [0.12, -0.3], [0.3, -0.31], [0.47, -0.17], [0.5, 0.02], [0.42, 0.2], [0.25, 0.28], [0.1, 0.24], [0, 0.19]], (u, v, p) => { const r = rib(u * TAU); return mix(mix(C('#a8440c'), mix(C('#e8791a'), C('#f7a63a'), ss(0.4, 0.8, v)), r), C('#ffc872'), ss(0.62, 0.85, n3(p[0] * 14, p[1] * 5, p[2] * 14)) * 0.4 * r) }, { nu: 88, nv: 28, s: [0.3, 0.06, 0, 0], bump: (a, t) => 0.86 + 0.14 * rib(a) + 0.03 * Math.sin(a * 2 + 0.5) * Math.sin(t * 3) })
+  s.lathe([[0, -0.24], [0.12, -0.3], [0.3, -0.31], [0.47, -0.17], [0.5, 0.02], [0.42, 0.2], [0.25, 0.28], [0.1, 0.24], [0, 0.19]], (u, v, p) => { const r = rib(u * TAU); const dirt = ss(0.3, 0.05, v) * 0.5, scar = ss(0.76, 0.82, n3(p[0] * 16 + 3, p[1] * 26, p[2] * 16)) * r * 0.5, stem = ss(0.86, 1, v) * (0.4 + 0.5 * n3(u * 40, v * 3, 1)); return mix(mix(mix(mix(mix(C('#8a3208'), mix(C('#e8791a'), C('#f7a63a'), ss(0.4, 0.8, v)), r), C('#ffc872'), ss(0.62, 0.85, n3(p[0] * 14, p[1] * 5, p[2] * 14)) * 0.4 * r), C('#8a6a48'), dirt), C('#c9a878'), scar), C('#7d8a34'), stem) }, { nu: 88, nv: 28, s: [0.24, 0.06, 0, 0], bump: (a, t) => 0.86 + 0.14 * rib(a) + 0.03 * Math.sin(a * 2 + 0.5) * Math.sin(t * 3) })
   s.tube([[0, 0.18, 0], [0.01, 0.32, 0], [0.08, 0.44, 0.02], [0.16, 0.47, 0.03]], (t, a) => (0.062 - t * 0.02 + ss(0.2, 0, t) * 0.04) * (1 + 0.16 * Math.cos(a * 5)), (_u, v) => mix(C('#7f8f3e'), C('#c2b878'), v), { nu: 20, nv: 12, s: mat })
   const co: P3[] = []; for (let i = 0; i < 26; i++) { const t = i / 25; co.push([0.06 + t * 0.34 + Math.sin(t * 19) * 0.045, 0.33 + Math.cos(t * 19) * 0.045 - t * t * 0.06, -0.05 - t * 0.2]) } s.tube(co, t => 0.011 * (1.2 - t), G2, { nu: 5, nv: 60, s: leafS })
   s.leaf({ m: at(-0.03, 0.27, -0.02, 1.25, -0.9, 0), len: 0.48, w: 0.27, bend: 0.8, fold: 0.15, belly: 0.55, tip: 0.6, c: DG, c2: C('#8fbb52'), serr: 0.07, ruffle: 0.02, veins: 5, nu: 10, nv: 16, s: leafS })
@@ -290,6 +290,12 @@ const riverstone: B = s => {
 const nugget = (a: string, b: string, d: string): B => s => {
   const lump = (m: THREE.Matrix4, r: number, k: number) => s.ball(r, (_u, _v, p) => { const g = n3(p[0] * 9 + k, p[1] * 9, p[2] * 9); return mix(mix(C(a), C(b), ss(0.3, 0.75, g)), C(d), ss(0.36, 0.2, g) * 0.75) }, { nu: 40, nv: 28, m, s: [0.95, 0, 0, 1], f: (x, y, z) => 0.8 + 0.34 * n3(x * 2.1 + k, y * 2.1, z * 2.1) + 0.13 * n3(x * 5 + k, y * 5, z * 5) - 0.05 * ss(0.4, 0.2, n3(x * 9 + k, y * 9, z * 9)) })
   lump(at(-0.1, 0, 0, 0, 0, 0.2, [1.15, 0.86, 0.95]), 0.36, 2); lump(at(0.28, 0.08, 0.06), 0.24, 7); lump(at(0.05, 0.26, -0.04), 0.21, 12); lump(at(0.42, -0.17, 0.2), 0.12, 5)
+}
+/** Native silver grows as curling wires out of dark stone, so it never reads as grey gold. */
+const silverWire: B = s => {
+  s.ball(0.4, (_u, v, p) => { const g = n3(p[0] * 9, p[1] * 9, p[2] * 9); return mix(mix(C('#34313f'), C('#6d6a78'), g), C('#8f8c96'), ss(0.6, 0.9, v) * g) }, { nu: 40, nv: 26, m: at(0, -0.24, 0, 0, 0, 0, [1.25, 0.62, 1]), s: [0.14, 0, 0, 0], f: (x, y, z) => 0.76 + 0.3 * n3(x * 2.4, y * 2.4 + 5, z * 2.4) + 0.12 * n3(x * 6, y * 6, z * 6) })
+  for (let i = 0; i < 9; i++) { const a = i * GOLDEN, h = 0.62 - i * 0.045, R = 0.07 + hash1(i) * 0.05, x = Math.sin(a) * 0.05 * Math.sqrt(i), z = Math.cos(a) * 0.05 * Math.sqrt(i), c: P3[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16, q = t * t * 5.2, l = 0.34 * t * (0.3 + i * 0.1); c.push([x * 2 + Math.sin(a) * (l + R * Math.sin(q) * t * 1.6), -0.12 + h * (t - 0.42 * t * t * t) + R * (1 - Math.cos(q)) * t * 0.4, z * 2 + Math.cos(a) * (l + R * Math.sin(q) * t * 1.6)]) }
+    s.tube(c, t => 0.062 * (1.05 - t * 0.72), (_u, v) => mix(C('#9aa6b8'), C('#f4f7fb'), 0.35 + v * 0.6), { nu: 9, nv: 30, s: [0.95, 0, 0, 1] }) }
 }
 // ------------------------------------------------------------ gems
 /** Hexagonal crystal standing on y=0 with an off-centre point. */
@@ -337,7 +343,7 @@ export const CROSSES: { id: string; of: string; mate: string; name: string; desc
 const FLOWERS: Record<string, (p?: Pal) => B> = { daisy, poppy, lavender, foxglove, bluebell, sunflower, moonbell }
 const BUILD: Record<string, B> = {
   apple, plum, pear, blackberry, strawberry, blueberry, cloudberry, acorn, hazelnut, chestnut, pinecone, chanterelle, porcini, flyagaric, morel, glowcap, waterlily, carrot, pumpkin, tomato, cabbage, driftwood, feather, riverstone,
-  silver: nugget('#aeb8c4', '#f2f6fa', '#5f6874'), gold: nugget('#e0a128', '#ffe08a', '#8a4f10'), quartz, amber, amethyst, aquamarine, emerald, moonstone, sunopal,
+  silver: silverWire, gold: nugget('#e0a128', '#ffe08a', '#8a4f10'), quartz, amber, amethyst, aquamarine, emerald, moonstone, sunopal,
   ...Object.fromEntries(Object.entries(FLOWERS).map(([k, f]) => [k, f()])), ...Object.fromEntries(CROSSES.map(c => [c.id, FLOWERS[c.of](c.pal)])),
 }
 export const isPerfect = (id: string) => id.startsWith('perfect-')

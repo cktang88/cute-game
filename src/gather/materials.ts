@@ -39,7 +39,9 @@ function organic(o: { wind?: boolean; gold?: boolean; crack?: boolean }) {
       float oh(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float on(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(mix(oh(i),oh(i+vec3(1,0,0)),f.x),mix(oh(i+vec3(0,1,0)),oh(i+vec3(1,1,0)),f.x),f.y),mix(mix(oh(i+vec3(0,0,1)),oh(i+vec3(1,0,1)),f.x),mix(oh(i+vec3(0,1,1)),oh(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      { float g1 = on(vObj*22.0), g2 = on(vObj*70.0); diffuseColor.rgb *= 1.0 + (g1-0.5)*0.16*(1.0-vSurf.w) + (g2-0.5)*0.12*(1.0-vSurf.x);
+      { float g1 = on(vObj*22.0), g2 = on(vObj*70.0); diffuseColor.rgb *= 1.0 + (g1-0.5)*0.16*(1.0-vSurf.w) + (g2-0.5)*0.12*(1.0-vSurf.x)*step(vSurf.y,0.03);
+        float rk = step(0.11,vSurf.x)*step(vSurf.x,0.21)*step(vSurf.y,0.03)*step(vSurf.w,0.05); if (rk > 0.5) { vec3 rp = vObj + (on(vObj*4.0)-0.5)*0.25; float fis = smoothstep(0.035,0.0,abs(on(rp*4.6)-0.5))*smoothstep(0.45,0.6,on(rp*2.3+7.0)); // fissures and flecks in stone
+          diffuseColor.rgb *= (1.0-0.55*fis)*(0.86+0.28*on(vObj*vec3(46.0,58.0,46.0)))*(1.0+0.3*smoothstep(0.72,0.8,on(vObj*31.0+3.0))); }
         diffuseColor.rgb = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3,0.59,0.11))), diffuseColor.rgb, 1.16), 0.0) * 0.78 * (1.0 - 0.6*vSurf.w); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.92, 0.2, clamp(vSurf.x,0.0,1.0));')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.w * 0.35;')
@@ -56,10 +58,12 @@ function organic(o: { wind?: boolean; gold?: boolean; crack?: boolean }) {
         float back = max(dot(-Nw, uSunDir), 0.0), through = pow(max(dot(-Vw, uSunDir), 0.0), 3.0);
         totalEmissiveRadiance += diffuseColor.rgb * uSunColor * vSurf.y * (back*0.34 + through*0.5 + 0.05) * day; // light through petals and leaves
         totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * (0.35 + 0.75*uNight) * (0.9 + 0.1*sin(uTime*1.7 + vObj.y*5.0));
-        ${o.crack ? `{ float reach = 0.0; for (int i=0;i<5;i++) reach = max(reach, uHits[i].w * smoothstep(1.0, 0.55, distance(vObj, uHits[i].xyz) / max(uHits[i].w, 0.001)) * step(0.001, uHits[i].w));
-          vec3 q = vObj*3.4 + (on(vObj*6.0)-0.5)*0.9; vec3 ip = floor(q), fp = fract(q); float a = 9.0, b = 9.0; for (int x=-1;x<=1;x++) for (int y=-1;y<=1;y++) for (int z=-1;z<=1;z++) { vec3 g = vec3(x,y,z); vec3 r = g + vec3(oh(ip+g), oh(ip+g+7.3), oh(ip+g+3.1)) - fp; float d = dot(r,r); if (d<a){ b=a; a=d; } else if (d<b) b=d; }
-          float e = sqrt(b)-sqrt(a), on1 = smoothstep(0.0,0.35,reach), w = 0.05 + 0.10*uHeat; float line = smoothstep(w, 0.0, e) * on1; diffuseColor.rgb *= 1.0 - 0.85*smoothstep(w*2.2, w*0.6, e)*on1;
-          totalEmissiveRadiance += uCrackGlow * (line * (0.7 + 3.2*uHeat) + on1*uHeat*0.30*smoothstep(0.5,0.0,e)); }` : ''}
+        ${o.crack ? `{ float line = 0.0, core = 0.0, dark = 0.0;
+          for (int i=0;i<5;i++) { if (uHits[i].w < 0.02) continue; vec3 hd = vObj - uHits[i].xyz, hn = normalize(uHits[i].xyz - vec3(0.0,0.25,0.0)), tu = normalize(cross(hn, vec3(0.13,1.0,0.21))), tv = cross(hn, tu); // fissures that run out from the blow and taper
+            float rr = length(hd), tp = 1.0 - rr/(uHits[i].w*1.15); if (tp <= 0.0) { continue; } float th = atan(dot(hd,tv), dot(hd,tu))/6.2832 + (on(vObj*9.0+float(i)*5.0)-0.5)*0.13 + (on(vObj*24.0)-0.5)*0.03 + float(i)*0.21;
+            float a1 = abs(fract(th*5.0)-0.5)/5.0*6.2832*rr, a2 = abs(fract(th*11.0+0.3)-0.5)/11.0*6.2832*rr + 0.02*step(rr, uHits[i].w*0.3); float w = (0.010 + 0.022*uHeat)*tp;
+            line = max(line, max(smoothstep(w, w*0.25, a1), smoothstep(w*0.5, w*0.1, a2)*0.7)*smoothstep(0.0,0.12,tp)); dark = max(dark, smoothstep(w*3.2, w, a1)*tp); core = max(core, exp(-rr*rr*55.0)); }
+          diffuseColor.rgb *= 1.0 - 0.7*dark; totalEmissiveRadiance += uCrackGlow * (line*(0.9+3.0*uHeat) + core*uHeat*1.6 + dark*uHeat*0.35) + vec3(1.0,0.9,0.8)*core*line*uHeat*2.0; }` : ''}
         ${o.gold ? `float gl = pow(1.0 - clamp(dot(Nw, Vw), 0.0, 1.0), 2.6); float sw = smoothstep(0.93,1.0, sin(dot(vWp, vec3(2.2,3.0,1.1)) * 2.0 - uTime*2.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0,0.72,0.22), 0.06 + gl*0.8); totalEmissiveRadiance += vec3(1.0,0.50,0.07) * (gl*0.8 + sw*0.22) * mix(1.0,0.55,uNight);` : ''}
       }`)

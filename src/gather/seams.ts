@@ -48,9 +48,11 @@ const rubbleParts = () => { if (rubble) return rubble; const s = new Sculpt(0.7)
 
 function place() {
   const rnd = rng(4711), trees = treeList(), young = theStand().saplings, g = poi('grotto'), falls = poi('falls'), cols = [...ctx.spaces.world.colliders]
-  const ok = (x: number, z: number) => inBounds(x, z) && pathDist(x, z) > 2.9 && waterAt(x, z) === -Infinity && heightAt(x, z) > 0.8 && Math.hypot(x - falls.x, z - falls.z) > 46 && slopeAt(x, z) < 0.32 && [0, 1, 2, 3, 4, 5].every(k => slopeAt(x + Math.sin(k * 1.05) * 3.6, z + Math.cos(k * 1.05) * 3.6) < 0.62) && !seams.some(s => Math.hypot(s.x - x, s.z - z) < 5) && !trees.some(t => Math.hypot(t.x - x, t.z - z) < t.trunk + 1.4) && !young.some(t => Math.hypot(t.x - x, t.z - z) < 2.6) && !cols.some(c => Math.hypot(c.x - x, c.z - z) < (c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz)) + 1.7) && !(x > GARDEN.x0 - 2 && x < GARDEN.x1 + 2 && z > GARDEN.z0 - 2 && z < GARDEN.z1 + 2) && !POIS.some(p => p.id !== 'grotto' && p.id !== 'greattree' && Math.hypot(p.x - x, p.z - z) < (p.flatR ?? 0) * 0.8)
+  const ok = (x: number, z: number) => inBounds(x, z) && pathDist(x, z) > 2.9 && waterAt(x, z) === -Infinity && heightAt(x, z) > 0.8 && Math.hypot(x - falls.x, z - falls.z) > 46 && slopeAt(x, z) < 0.32 && [0, 1, 2, 3, 4, 5, 6, 7].every(k => [3, 6].every(r => Math.abs(heightAt(x + Math.sin(k * 0.785) * r, z + Math.cos(k * 0.785) * r) - heightAt(x, z)) < 0.5 + r * 0.3)) && !seams.some(s => Math.hypot(s.x - x, s.z - z) < 5) && !trees.some(t => Math.hypot(t.x - x, t.z - z) < t.trunk + 1.4) && !young.some(t => Math.hypot(t.x - x, t.z - z) < 2.6) && !cols.some(c => Math.hypot(c.x - x, c.z - z) < (c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz)) + 1.7) && !(x > GARDEN.x0 - 2 && x < GARDEN.x1 + 2 && z > GARDEN.z0 - 2 && z < GARDEN.z1 + 2) && !POIS.some(p => p.id !== 'grotto' && p.id !== 'greattree' && Math.hypot(p.x - x, p.z - z) < (p.flatR ?? 0) * 0.8)
   const add = (x: number, z: number, gem: string) => { const s = 0.85 + rnd() * 0.4, y = heightAt(x, z) - 0.1, k = seams.length; seams.push({ key: `s${k}`, gem, x, y, z, yaw: rnd() * TAU, s, v: Math.floor(rnd() * 3), back: 0, grow: 1, col: { kind: 'circle', x, z, r: 0.72 * s, y0: y - 1, y1: y + 0.85 * s } }) }
-  const roll = (t: [string, number][]) => { let r = rnd() * t.reduce((a, b) => a + b[1], 0); for (const [k, w] of t) if ((r -= w) <= 0) return k; return t[0][0] }
+  // the scarcest gem that suits the place comes first, so no kind is ever a needle in a haystack
+  const roll = (t: [string, number][]) => { let lo = 5, pick = ''; for (const [k] of t) { let n = 0; for (const s of seams) if (s.gem === k) n++; if (n < lo) { lo = n; pick = k } } if (pick) return pick
+    let r = rnd() * t.reduce((a, b) => a + b[1], 0); for (const [k, w] of t) if ((r -= w) <= 0) return k; return t[0][0] }
   for (let i = 0, n = 0; i < 900 && n < 14; i++) { const a = rnd() * TAU, r = 5 + rnd() * 20, x = g.x + Math.sin(a) * r, z = g.z + Math.cos(a) * r; if (ok(x, z)) { add(x, z, roll([['amethyst', 5], ['quartz', 3], ['moonstone', 2], ['emerald', 1.4], ['sunopal', 0.6]])); n++ } }
   for (let i = 0, n = 0; i < 9000 && n < 40; i++) {
     const x = (rnd() - 0.5) * 2 * (HALF - 20), z = (rnd() - 0.5) * 2 * (HALF - 20); if (!ok(x, z)) continue
@@ -58,12 +60,14 @@ function place() {
     const h = heightAt(x, z), wet = Math.hypot(x - falls.x, z - falls.z) < 90 || h < 3
     add(x, z, roll(wet ? [['aquamarine', 5], ['quartz', 2], ['moonstone', 1]] : f > 0.4 ? [['amber', 5], ['quartz', 2], ['emerald', 1]] : h > 24 ? [['moonstone', 3], ['quartz', 3], ['aquamarine', 2], ['sunopal', 0.8]] : [['quartz', 4], ['amber', 3], ['amethyst', 2], ['emerald', 0.8], ['sunopal', 0.5]])); n++
   }
+  // the shore keeps enough aquamarine to go round
+  for (let i = 0, n = seams.filter(s => s.gem === 'aquamarine').length; i < 20000 && n < 5; i++) { const x = (rnd() - 0.5) * 2 * (HALF - 20), z = (rnd() - 0.5) * 2 * (HALF - 20); if (ok(x, z) && (heightAt(x, z) < 3.5 || Math.hypot(x - falls.x, z - falls.z) < 110)) { add(x, z, 'aquamarine'); n++ } }
 }
 // ---------------------------------------------------------------- the one being struck
 const live = { s: null as Seam | null, rock: new THREE.Group(), prog: 0, hits: 0, clean: 0, beat: 0, busy: false, idle: 0, heat: 0 }
 const BEAT = 0.72, WINDOW = 0.13
 const ringMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uK: { value: 0 }, uC: { value: new THREE.Color() }, uA: { value: 0 }, uHit: { value: 0 } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv*2.0-1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: 'varying vec2 vU; uniform float uK, uA, uHit; uniform vec3 uC; void main(){ float r = length(vU), w = fwidth(r)*1.4; float tgt = smoothstep(w+0.012, 0.010, abs(r-0.30))*0.4; float mv = mix(0.96,0.30,uK); float m = (smoothstep(w+0.012,0.010,abs(r-mv)) + 0.35*smoothstep(0.09,0.0,abs(r-mv)))*(0.35+0.65*pow(abs(sin(atan(vU.y,vU.x)*2.0+uK*2.5)),1.5))*smoothstep(0.0,0.35,uK); float glow = smoothstep(0.30,0.0,r)*uHit; float a = max(max(tgt, m), glow*0.8)*uA; if (a<0.01) discard; vec3 c = mix(uC, vec3(1.0), 0.45 + 0.4*uHit); gl_FragColor = vec4(c*(1.0+uHit), a); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })
+  fragmentShader: 'varying vec2 vU; uniform float uK, uA, uHit; uniform vec3 uC; void main(){ float r = length(vU), w = fwidth(r)*1.4; vec2 q = abs(vec2(vU.x+vU.y, vU.x-vU.y)*0.7071); if (q.x < q.y) q = q.yx; float mv = mix(0.92,0.30,uK); vec2 p = q - vec2(mv,0.0), t2 = q - vec2(0.30,0.0); float tgt = smoothstep(0.05,0.0,abs(t2.x)+abs(t2.y)*2.2)*0.45; float m = (smoothstep(0.085,0.0,abs(p.x)*0.75+abs(p.y)*4.0) + 0.4*smoothstep(0.12,0.0,length(p)))*smoothstep(0.0,0.35,uK); float glow = smoothstep(0.30,0.0,r)*uHit; float a = max(max(tgt, m), glow*0.8)*uA; if (a<0.01) discard; vec3 c = mix(uC, vec3(1.0), 0.45 + 0.4*uHit); gl_FragColor = vec4(c*(1.0+uHit), a); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })
 const ringMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), ringMat); ringMesh.renderOrder = 8; ringMesh.visible = false; ringMesh.userData.noReflect = true
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0)
 const centre = (s: Seam, h = 0.5) => new THREE.Vector3(s.x, s.y + h * s.s, s.z)
@@ -81,8 +85,8 @@ function strike(s: Seam) {
     live.hits++; live.prog += clean ? 1.36 : 1; if (clean) live.clean++; const done = live.prog >= 4, k = Math.min(1, live.prog / 4), local = live.rock.worldToLocal(face.clone()); live.rock.updateMatrixWorld()
     const h = crack.uHits.value[Math.min(4, live.hits - 1)]; h.set(local.x, local.y, local.z, 0.01); const reach = 0.42 + k * 0.75; tween(0.22, t => { h.w = reach * ease.out(t); crack.uHits.value.forEach((q, i) => { if (i < live.hits - 1) q.w = Math.max(q.w, reach * 0.9 * ease.out(t)) }) })
     live.heat = k; sound('mine', face, 0.82 + live.hits * 0.12 + (clean ? 0.14 : 0), 0.9); if (clean) { sound('gem', face, 0.7 + live.clean * 0.2, 0.5); ringPop(face, COL[s.gem][1], 1.5); ringMat.uniforms.uHit.value = 1 }
-    burst('spark', face, { n: clean ? 16 : 7, speed: clean ? 3.4 : 2.2, up: 1.8, size: 0.13, life: 0.38, colors: ['#fff2cc', COL[s.gem][1]] }); burst('dust', face, { n: 4, speed: 1.1, up: 0.7, size: 0.32, life: 0.5, colors: ['#b8b0ab'] })
-    chipBurst(face, '#8b858c', { n: clean ? 8 : 5, speed: 2.6, up: 2.8, size: 0.08 }); chipBurst(face, COL[s.gem][1], { n: clean ? 5 : 2, speed: 2.2, up: 3, size: 0.06 })
+    burst('spark', face, { n: clean ? 16 : 7, speed: clean ? 3.4 : 2.2, up: 1.8, size: 0.13, life: 0.38, colors: ['#fff2cc', COL[s.gem][1]] }); burst('dust', face, { n: 4, speed: 1.1, up: 0.7, size: 0.4, life: 0.6, colors: ['#d8c4a4'] })
+    chipBurst(face, '#8b7f74', { n: clean ? 12 : 9, speed: 2.8, up: 3, size: 0.12 }); chipBurst(face, COL[s.gem][1], { n: clean ? 5 : 2, speed: 2.2, up: 3, size: 0.06 })
     const jolt = settings.reducedMotion ? 0.3 : 1; tween(0.26, t => { const w = Math.exp(-t * 5) * Math.cos(t * 26) * jolt; live.rock.scale.set(s.s * (1 + 0.05 * w), s.s * (1 - 0.09 * w), s.s * (1 + 0.05 * w)); live.rock.position.x = s.x - V.x * 0.045 * w; live.rock.position.z = s.z - V.z * 0.045 * w }, () => { if (!done) live.busy = false })
     live.beat = 0; if (done) after(0.14, () => finish(s))
   }, 0.44, 0.16)
@@ -118,7 +122,7 @@ export const seamSystem: System = {
   setup(c) {
     ctx = c; batch = new Batch(false); c.spaces.world.scene.add(batch.group, ringMesh); place(); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.25, 0.4); clearGround(s.x, s.z, 1.05 * s.s) }
     c.save.slice('seams', { save: () => seams.filter(s => s.back > c.clock.day).map(s => [s.key, s.back] as [string, number]), load: d => { for (const [k, b] of d) { const s = seams.find(q => q.key === k); if (s) s.back = b } dirty = true } })
-    c.events.on('day', () => { dirty = true }); extraGlints.add(() => { const p = c.player.position; for (const s of seams) if (s.grow && Math.hypot(s.x - p.x, s.z - p.z) < 44) { haloAdd(s.x, s.y + 0.5 * s.s, s.z, 1.5 * s.s, COL[s.gem][1], 0.16); glint.add(s.x, s.y + 0.85, s.z, hash1(s.v + s.x), 3); glint.add(s.x + 0.3, s.y + 0.5, s.z + 0.3, hash1(s.v + s.z), 3) } })
+    c.events.on('day', () => { dirty = true }); extraGlints.add(() => { const p = c.player.position; for (const s of seams) if (s.grow && Math.hypot(s.x - p.x, s.z - p.z) < 44) { haloAdd(s.x, s.y + 0.5 * s.s, s.z, (live.s === s ? 1.5 + live.heat * 0.8 : 1.5) * s.s, COL[s.gem][1], live.s === s ? 0.2 + live.heat * 0.5 : 0.16); glint.add(s.x, s.y + 0.85, s.z, hash1(s.v + s.x), 3); glint.add(s.x + 0.3, s.y + 0.5, s.z + 0.3, hash1(s.v + s.z), 3) } })
   },
   update(c, dt) {
     if (c.space.id !== 'world') { stop(); live.busy = false; return }
