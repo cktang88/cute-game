@@ -15,7 +15,7 @@ const wallTop = (r: Room, s: Side) => (r.ceil === 'slope' || r.ceil === 'vault')
 /** Outline of an opening from bottom left, over the top, to bottom right. */
 export function outline(o: { u: number; w: number; sill: number; head: number; arched?: boolean; shape?: string; slope?: number }, grow = 0): P2[] {
   if (o.shape === 'gable') { const w = o.w / 2 + grow, y = o.head + grow * Math.hypot(1, o.slope!), q = o.slope! * w; return [[o.u - w, o.sill], [o.u - w, y - q], [o.u, y], [o.u + w, y - q], [o.u + w, o.sill]] }
-  if (o.shape === 'moon') { const R = o.w / 2 + grow, cy = o.head - o.w / 2, low = o.sill < 0.01, a = low ? Math.asin(Math.min(1, cy / R)) : Math.PI / 2, p: P2[] = [], n = 56; for (let i = 0; i <= (low ? n : n - 1); i++) { const t = Math.PI + a - (Math.PI + 2 * a) * i / n; p.push([o.u + Math.cos(t) * R, i === 0 && low || i === n && low ? 0 : cy + Math.sin(t) * R]) } return p }
+  if (o.shape === 'moon') { const R = o.w / 2 + grow, cy = o.head - o.w / 2, low = o.sill < 0.01, a = low ? Math.asin(Math.min(1, cy / R)) : Math.PI / 2, p: P2[] = [], n = 96; for (let i = 0; i <= (low ? n : n - 1); i++) { const t = Math.PI + a - (Math.PI + 2 * a) * i / n; p.push([o.u + Math.cos(t) * R, i === 0 && low || i === n && low ? 0 : cy + Math.sin(t) * R]) } return p }
   const x0 = o.u - o.w / 2 - grow, x1 = o.u + o.w / 2 + grow, y0 = o.sill, y1 = o.head + grow; if (!o.arched) return [[x0, y0], [x0, y1], [x1, y1], [x1, y0]]
   const rise = Math.min(o.w / 2, 0.72) + grow, p: P2[] = [[x0, y0]]; for (let i = 0; i <= 40; i++) { const a = Math.PI * (1 - i / 40); p.push([o.u + Math.cos(a) * (o.w / 2 + grow), y1 - rise + Math.sin(a) * rise]) } p.push([x1, y0]); return p
 }
