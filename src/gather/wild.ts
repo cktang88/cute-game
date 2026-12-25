@@ -2,7 +2,8 @@
 import * as THREE from 'three'
 import type { Ctx, Interactable, System } from '../core/types.ts'
 import { forestAt, heightAt, HALF, inBounds, lakeDistAt, meadowAt, normalAt, pathCurves, pathDist, poi, POIS, riverDistAt, rng, slopeAt, smooth, waterAt } from '../world/layout.ts'
-import { treeList } from '../world/flora/api.ts'
+import { clearGround, treeList } from '../world/flora/api.ts'
+import { removeShrubs } from '../world/flora/scatter.ts'
 import { halo, haloBegin, haloEnd, haloFor } from './halo.ts'
 import { wear } from './wear.ts'
 import { Batch } from './batch.ts'
@@ -79,7 +80,7 @@ function place() {
       for (let i = 0; i < m * 3 && got < m; i++) {
         const rr = i ? R.rad * (0.45 + 0.55 * rnd()) : 0, a = a0 + i * 2.4 + rnd() * 0.6, px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr, py = heightAt(px, pz)
         if (kind === 'lily' ? py > -0.5 : waterAt(px, pz) > -Infinity || slopeAt(px, pz) > (shore ? 0.3 : 0.24)) continue
-        if (pathDist(px, pz) < pad || !free(px, pz, tree ? 3.4 : bush ? 1.6 : 0.35)) continue
+        if (pathDist(px, pz) < pad || !free(px, pz, tree ? 4.6 : bush ? 1.6 : 0.35)) continue
         if (px > GARDEN.x0 && px < GARDEN.x1 && pz > GARDEN.z0 && pz < GARDEN.z1) continue
         if (tree || bush) { let ok = true; for (const q of POIS) if (q.flatR && Math.hypot(px - q.x, pz - q.z) < q.flatR * (q.id === 'greattree' ? 0.75 : 0.95)) ok = false; if (!ok) continue }
         else if (Math.hypot(px + 8, pz - 62) < 11) continue
@@ -87,7 +88,7 @@ function place() {
         taken.push({ x: px, z: pz, r: sep }); got++
         const s: Spawn = { key: `${R.id}${ri}-${c}-${got}`, id: R.id, kind, x: px, z: pz, y: kind === 'lily' ? 0.02 : py - (tree || bush ? 0.06 : 0.02) - (R.sink ?? 0), yaw: rnd() * 6.283, s: R.s * (0.82 + rnd() * 0.4), v: uid++, days: R.days, night: !!R.night, luck: R.luck ?? 1, rare: ctx.items.get(R.id).rarity, back: 0, r: 0, sq: 0, wob: 9, amp: 0, dir: 0, grow: 1, on: true }
         if (shore) s.y = py - 0.04
-        spawns.push(s); if (tree || bush) { big.push(s); const w = tree ? treeModel(s.id, 1, s.v % 2) : bushModel(s.id, 1, s.v % 3); s.fruit = w.anchors.map(() => 1); s.r = w.r; s.s = 0.9 + rnd() * 0.25; if (tree) { ctx.spaces.world.colliders.add({ kind: 'circle', x: px, z: pz, r: w.r * s.s })
+        spawns.push(s); if (tree || bush) { big.push(s); const w = tree ? treeModel(s.id, 1, s.v % 2) : bushModel(s.id, 1, s.v % 3); s.fruit = w.anchors.map(() => 1); s.r = w.r; s.s = 0.9 + rnd() * 0.25; removeShrubs(px, pz, tree ? 3.6 : 1.7); if (tree) clearGround(px, pz, 2.3); if (tree) { ctx.spaces.world.colliders.add({ kind: 'circle', x: px, z: pz, r: w.r * s.s })
           for (let q = 0; q < 3; q++) { const b = s.yaw + q * 2.2, br = 0.95 + hash1(s.v * 5 + q) * 1.1, wx = px + Math.sin(b) * br, wz = pz + Math.cos(b) * br, k = key(wx, wz), fall: Spawn = { ...s, key: `${s.key}w${q}`, kind: 'item', x: wx, z: wz, y: heightAt(wx, wz) - 0.02, yaw: b * 3, s: TREES[s.id].fruit * 1.25, v: uid++, r: 0, fruit: undefined, it: undefined, luck: q ? 0.6 : 1 }; spawns.push(fall); (grid.get(k) ?? grid.set(k, []).get(k)!).push(fall) } } }
         else { const k = key(px, pz); (grid.get(k) ?? grid.set(k, []).get(k)!).push(s) }
       }

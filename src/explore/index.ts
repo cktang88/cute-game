@@ -1,7 +1,9 @@
 import type * as THREE from 'three'
 import type { Ctx, System } from '../core/types.ts'
-import { places } from './kit.ts'
+import { Place, places } from './kit.ts'
 import { home } from './places/home.ts'
+import { style } from '../house/styles.ts'
+import { POIS } from '../world/layout.ts'
 import { village } from './places/village.ts'
 import { bridge, pier } from './places/water.ts'
 import { fallenLog, greatTree, grove } from './places/tree.ts'
@@ -20,13 +22,19 @@ import { saveState } from './state.ts'
 const only = new URLSearchParams(location.search).get('xp')?.split(',')
 const build = (name: string, f: (ctx: Ctx) => void): System => ({ name: 'explore-' + name, setup: ctx => { if (!only || only.includes(name)) f(ctx) } })
 const MIRRORED = new Set(['pier', 'falls', 'bridge', 'home', 'village', 'greattree', 'arches'])
-let tick = 0
+let tick = 0, dressed = 'bramble'
+/** The house outside follows the house inside. */
+function redress(ctx: Ctx) {
+  dressed = style.id; const q = POIS.find(p => p.id === 'home')!; q.name = style.name; if (only && !only.includes('home')) return
+  places.find(p => p.id === 'home')?.drop(); Place.again = true; home(ctx, style.id); Place.again = false
+}
 export const exploreSystems: System[] = [
   { name: 'explore-items', setup(ctx) { registerKeepsakes(ctx); saveState(ctx, mapLoaded) } },
   build('home', home), build('village', village), build('bridge', bridge), build('pier', pier), build('greattree', greatTree), build('log', fallenLog), build('grove', grove),
   build('grotto', grotto), build('stones', stones), build('arches', aqueduct), build('falls', falls),
   build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('beacons', beacons), build('small', small),
   { name: 'explore', setup: setupFx, update(ctx, dt) {
+    if (style.id !== dressed) redress(ctx)
     updateFx(ctx, dt); updateLod(ctx)
     const c = ctx.cam.camera.position; const again = tick++ % 12 === 0
     for (const p of places) {

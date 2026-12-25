@@ -69,7 +69,7 @@ let bias = 1, on = true
 export const setLod = (v: boolean) => { on = v }
 function attach(m: THREE.Mesh, main: THREE.Camera) {
   seen.add(m); const mat = m.material as THREE.Material; if (m.userData.lod === false || Array.isArray(mat) || !mat || mat.transparent || mat.alphaTest > 0 || mat.alphaHash) return
-  for (let o: THREE.Object3D | null = m; o; o = o.parent) if (/terrain|backdrop|water|^flora/.test(o.name) || o.userData.lod === false) return
+  for (let o: THREE.Object3D | null = m; o; o = o.parent) if (/^sky$|terrain|backdrop|water|^flora/.test(o.name) || o.userData.lod === false) return
   const g = m.geometry, skinned = (m as THREE.SkinnedMesh).isSkinnedMesh; if (!g?.attributes?.position || (g as any).isInstancedBufferGeometry || m.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender || m.onBeforeShadow !== THREE.Object3D.prototype.onBeforeShadow) return
   const e = m.matrixWorld.elements; let scale = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])) || 1
   const many = (m as THREE.InstancedMesh).isInstancedMesh; if (many) { const a = (m as THREE.InstancedMesh).instanceMatrix.array; scale *= Math.hypot(a[0], a[1], a[2]) || 1 }

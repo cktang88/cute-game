@@ -37,21 +37,30 @@ After the last judging, cones got smaller, acorns and twigs slightly larger, and
 
 **Not done:** leaves lit per vertex on medium and low (P2); litter from the contact map. The judge also saw a semi-transparent foxglove at the overlook, probably the level-of-detail dither band.
 
-## Cost, flora only (shadows included), triangles before > after
-| Spot | low | high | high calls |
-|---|---|---|---|
-| Home | 308k > 199k | 1.13M > 1.17M | 119 > 126 |
-| Meadow | 373k > 221k | 1.35M > 1.39M | 113 > 125 |
-| Hushwood | 668k > 313k | 1.60M > 1.56M | 95 > 107 |
-| Blossom Walk | 421k > 204k | 1.40M > 1.43M | 132 > 138 |
-| Pines | 528k > 258k | 1.56M > 1.58M | 127 > 135 |
-| Lake | 350k > 229k | 1.30M > 1.29M | 109 > 111 |
+## Close-up rework (director's rounds of 06:14 to 06:52)
+- `hero.ts`: real curved geometry within 5 to 8 m for ferns, bluebells, poppies, daisies, cornflowers, buttercups, foxgloves, lupins, clover, and a new broad glossy leaf (`broad0`, `broad1`). Veins are drawn in the material from uv. Left out on low.
+- Culling is per plant, not per 14 m cell. Before, whole cells were drawn at every level and hidden in the shader (bluebells 651k triangles in Hushwood, now about 26k before the new close-ups).
+- Small plants and leaf cards between the camera and the player shrink away. Grass and trunks do not.
+- Short turf patches with clover, mixed flower paths, flowers on slopes, lighter blue-green shade in grass, craggier rocks with moss on top only.
 
-Whole game on low at those spots is still 1.1M to 2.6M, so the under-1M gate is not met; flora is now 8 to 19% of it. Tree setup is about 0.55 s in the headless browser (was 1.1 s): texture painting moved to a worker (`paint.worker.ts`).
+Blind pairs against main: new preferred in 7 of 9. Several of those were partly framing luck. Close-up craft scores, old to new: 3 to 7, 4 to 5, 5 to 7, 5 to 7. The two losses were the open meadow at `16,-57` (too few flowers) and trunk moss I had stretched. Both were changed afterwards and **not judged again**. The merge with the new crowns was also not judged.
 
-These are six fixed views, not a worst case. Frame rate on a real GPU, LOD popping and shimmer in motion are untested.
+**Not done:** the two hero square metres judged beside references; zone-by-zone value composition; night mismatch between pale and dark bush leaves; leaves lit per vertex on medium and low; litter from the contact map.
+
+## Cost, flora with crowns (every pass, `tools/cost.mjs` spots)
+| Spot | high triangles | high calls | low triangles | whole game, high | whole game, low |
+|---|---|---|---|---|---|
+| home | 1176k | 115 | 241k | 2.53M | 0.63M |
+| village | 1205k | 114 | 194k | 2.97M | 0.83M |
+| hushwood | 1446k | 138 | 255k | 2.51M | 0.64M |
+| falls | 592k | 103 | 72k | 1.58M | 0.31M |
+| meadow | 999k | 121 | 200k | 1.99M | 0.40M |
+| lake | 1136k | 127 | 214k | 2.33M | 0.47M |
+
+Limits: flora with crowns 1.4M high, 350k low; whole game 3.5M high, 1M low. Fixed views, not a worst case. Frame rate on a real GPU, LOD popping and shimmer in motion are untested.
 
 ## For other streams
 - `flora/api.ts`: `treeList()`, `shakeables()`, `shakeTree()`, `clearGround(x, z, r)`, `restoreGround`.
 - Plants are cleared from inside any world collider that exists at the first update.
 - Seen in our frames, not ours: smooth green dome in Hushwood by `-122,36`; ribbed purple spikes in the lavender; near-black bark and very large flat leaves on fruit trees; spiky root plate in the poppy meadow; black stump near `18,56`.
+- Not ours, seen in our frames: smooth mossy boulders by `-123,32` and in the falls pool; comb-like striped fronds near `-126,34`.

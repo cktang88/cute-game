@@ -14,7 +14,6 @@
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",
     "@fontsource/dela-gothic-one": "^5.3.1",
-    "@fontsource/reenie-beanie": "^5.3.1",
     "three": "^0.188.0"
   },
   "devDependencies": {

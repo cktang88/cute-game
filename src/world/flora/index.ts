@@ -45,7 +45,7 @@ export const floraSystems: System[] = [{
   async setup(ctx) {
     const scene = ctx.spaces.world.scene, plants = makePlants(), q = ctx.quality, far = q === 'high' ? 1 : q === 'medium' ? 0.8 : 0.6; await step()
     for (const [k, bag] of plantBags(q === 'high' ? 1 : q === 'medium' ? 0.75 : 0.42)) { const p = plants[k as PlantId]
-      new Scatter(k, scene, q === 'low' && p.lods.length > 1 ? p.lods.slice(1).map((l, i) => i ? l : { ...l, near: 0 }) : p.lods, bag, { radius: p.radius, bend: p.bend, cell: 14, soft: !/^(rock|stone|log|stump|lily)/.test(k), shadow: q === 'low' ? undefined : p.shadow }, far)
+      new Scatter(k, scene, q === 'low' && p.lods.length > 1 ? p.lods.slice(p.hero ? 2 : 1).map((l, i) => i ? l : { ...l, near: 0 }) : p.lods, bag, { radius: p.radius, bend: p.bend, cell: 14, soft: !/^(rock|stone|log|stump|lily)/.test(k), shadow: q === 'low' ? undefined : p.shadow }, far)
       if (k.startsWith('rock') || k === 'stone') for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3]; if (s > 0.45 && pathDist(bag.a[i], bag.a[i + 2]) > 2.3 + s) ctx.spaces.world.colliders.add({ kind: 'circle', x: bag.a[i], z: bag.a[i + 2], r: s * 0.85, y1: bag.a[i + 1] + s * 0.75 }) }
       if (k.startsWith('log')) for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3], yaw = bag.a[i + 4], hx = (k === 'log1' ? 3.4 : 2.7) * s; if (pathDist(bag.a[i], bag.a[i + 2]) > 2.4 + hx) ctx.spaces.world.colliders.add({ kind: 'box', x: bag.a[i], z: bag.a[i + 2], hx, hz: 0.45 * s, yaw, y1: bag.a[i + 1] + 0.8 * s }) } }
   },

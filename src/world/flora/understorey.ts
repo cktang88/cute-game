@@ -31,6 +31,7 @@ export function plantBags(density: number): Map<PlantId, Bag> {
       at(f * 0.028 * smooth(0.45, 0.7, w + patch * 0.3) + hollow * 0.05 + hush * 0.02, (x, z) => put(r() < 0.35 ? 'toadstool' : 'browncap', x, z, 0.8 + r() * 0.9, jit(0.2), 0, 0.1))
       at((hush * 0.16 + hollow * 0.12) * smooth(0.4, 0.6, patch2 * 0.5 + w * 0.5), (x, z) => put('glowcap', x, z, 0.8 + r() * 1.1, jit(0.2), 0, 0.1))
       at(f * (0.28 + 0.4 * smooth(0.4, 0.6, patch2)), (x, z) => { const v = r(); put(v < 0.45 ? 'clover' : v < 0.75 ? 'dock0' : v < 0.9 ? 'pebbles' : 'strap', x, z, 0.55 + r() * 0.6, jit(0.25)) }, 1.6)
+      at(f * 0.05 * smooth(0.45, 0.7, w) + hush * 0.13 * smooth(0.5, 0.72, noise(cx * 0.2 + 3, cz * 0.2)) + (wd > 0.6 && wd < 7 ? 0.09 : 0), (x, z) => put(r() < 0.6 ? 'broad0' : 'broad1', x, z, 0.8 + r() * 0.8, jit(0.18)), 1.9)
       // woodland flowers
       const bb = f * smooth(0.5, 0.62, fbm(cx * 0.035 + 9, cz * 0.035 + 21, 2)) * (1 - hollow) * (1 - north * 0.6) + hush * smooth(0.44, 0.56, patch2) * 0.9
       at(bb * bb * 3.2 * (0.35 + noise(cx * 0.31, cz * 0.31)), (x, z) => { const v = r(); put('bluebell', x, z, 0.62 + r() * 0.75, [0.92 + v * 0.2, 0.95, 1.1]) })
@@ -38,14 +39,18 @@ export function plantBags(density: number): Map<PlantId, Bag> {
       // waterside
       if (wd > -1.5 && wd < 11) { const near = 1 - smooth(1.5, 7, wd); at(near * 0.55 * smooth(0.35, 0.65, patch), (x, z) => put(r() < 0.6 ? 'strap' : r() < 0.65 ? 'iris' : 'lilium', x, z, 0.9 + r() * 0.6)); at(near * 0.16, (x, z) => put('pebbles', x, z, 0.9 + r() * 0.8, jit(0.25), 0, 0), 1.2) }
     }
+    const turf = 0.55 * Math.sin(cx * 0.37 + 0.37 + Math.sin(cz * 0.21 + 0.21) * 2) * Math.sin(cz * 0.33 + 0.33 + Math.sin(cx * 0.17 + 0.17) * 2.4) + 0.45 * Math.sin((cx + 1) * 0.13 + 1.3) * Math.cos((cz + 1) * 0.11 + Math.sin((cx + 1) * 0.09)), short = smooth(-0.1, -0.36, turf)
+    if (short > 0 && f < 0.4 && !home && lav < 0.3 && sl < 0.4 && h0 > 0.6) { at(short * 1.1, (x, z) => put('clover', x, z, 0.85 + r() * 0.6, jit(0.2), 0, 0), 1.7); at(short * 0.55 * smooth(0.45, 0.6, noise(cx * 0.4, cz * 0.4 + 9)), (x, z) => put(patch > 0.5 ? 'daisy' : 'buttercup', x, z, 0.42 + r() * 0.25, jit(0.08)), 2) }
     const core = 0.12 + 2.1 * smooth(0.4, 0.75, noise(cx * 0.3 + 11, cz * 0.3 + 5)) // dense hearts, thinning edges
     // meadows: every species keeps its own ribbon and its own part of the valley
     if (!poi && lav < 0.4 && f < 0.5) {
-      const o = (1 - f) * (1 - smooth(0.2, 0.34, sl)) * (home ? 0.12 : 1) * smooth(0.7, 2.5, wd), g = 0.35 + m, south = smooth(-20, 60, cz) * (1 - east)
+      const o = (1 - f) * (1 - smooth(0.36, 0.5, sl)) * (home ? 0.12 : 1) * smooth(0.7, 2.5, wd), g = 0.35 + m, south = smooth(-20, 60, cz) * (1 - east)
       at(o * g * core * 1.0 * ribbon(cx, cz, 1, 0.016, 0.075) * (1 - blos * 0.4), (x, z) => put('daisy', x, z, 0.55 + r() * 0.8, jit(0.08)))
       at(o * g * core * 1.15 * ribbon(cx, cz, 2, 0.013, 0.065) * (0.3 + south * 0.9), (x, z) => put('poppy', x, z, 0.55 + r() * 0.8, [1 + r() * 0.15, 0.8 + r() * 0.5, 1]))
       at(o * g * core * 0.8 * ribbon(cx, cz, 3, 0.017, 0.065) * (0.35 + east), (x, z) => put('cornflower', x, z, 0.55 + r() * 0.8, jit(0.15)))
       at(o * g * core * 0.95 * ribbon(cx, cz, 4, 0.02, 0.08) * (0.45 + w), (x, z) => put('buttercup', x, z, 0.55 + r() * 0.8, jit(0.08)))
+      // paths of mixed flowers winding through the open grass, one species leading at a time
+      if (!home) { const lead = (['daisy', 'cornflower', 'buttercup', 'poppy', 'lupin'] as const)[Math.floor(noise(cx * 0.03 + 21, cz * 0.03 + 63) * 4.99)]; at(o * 0.95 * ribbon(cx, cz, 9, 0.034, 0.085) * (0.4 + core * 0.6), (x, z) => put(r() < 0.72 ? lead : r() < 0.6 ? 'daisy' : 'cornflower', x, z, 0.55 + r() * 0.65, jit(0.1))) }
       at(o * (0.2 + 0.4 * patch2), (x, z) => put(r() < 0.7 ? 'dock0' : 'dock1', x, z, 0.75 + r() * 0.8, jit(0.3)), 1.6)
       const lk = 1 - smooth(6, 30, Math.abs(lakeDistAt(cx, cz) - 9))
       at(o * (0.55 * ribbon(cx, cz, 5, 0.018, 0.035) * (0.5 + north) + lk * 0.8 * smooth(0.5, 0.66, patch)), (x, z) => { const v = r(), pk = noise(x * 0.06, z * 0.06 + 33) > 0.6; put('lupin', x, z, 0.78 + r() * 0.5, pk ? [1.75, 0.95, 0.98] : [0.92 + v * 0.22, 0.95 + v * 0.1, 1.04]) })

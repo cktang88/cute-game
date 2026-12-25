@@ -10,7 +10,7 @@
 | Tiny Glade (Steam) | HUD that is simply not there |
 | Strange Horticulture (Steam) | The joy of filling in a specimen book; what to avoid: brown on brown |
 
-**Built to:** flat fields only; no outer outlines, gradients, glass or hard offset shadows; category is a colour, so the bag is a wall of labels; panels slide from a sleeve; cyclamen means "do this" and nothing else; pictures of places are lino cuts, pictures of things are the real models.
+**Built to:** flat fields only; no outer outlines, gradients, glass or hard offset shadows; category is a colour, so the bag is a wall of labels; panels slide from a sleeve; cyclamen means "do this" and nothing else; pictures of places are lino cuts, and pictures of things and people are lino cuts pulled from their own models.
 **Sound:** soft attacks, energy below 5 kHz, woody and kalimba-like partials; pickups climb a pentatonic scale; tunes are written (real progressions, borrowed minor fourths), then performed with variation and long silences. Measured with `node tools/audio.mjs`.
 
 ## Sound references

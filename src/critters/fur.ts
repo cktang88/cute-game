@@ -148,6 +148,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           ao = mix(1., ao, smoothstep(.002, .012, vLen));
           fc *= mix(ao, 1., .25 * lum); fc *= mix(1., .92 + .12 * lockL, smoothstep(.006, .02, vLen)); fc *= mix(1., (.88 + .18 * lockL) * (.93 + .12 * tuft), far); fc = mix(fc, fc * 1.3 + vec3(.05, .036, .02), far * tuft * lockL * vH * .8); fc = mix(fc, fc * 1.16 + vec3(.034, .028, .022), smoothstep(.35, .95, vH));
           fc *= 1. - .17 * smoothstep(.45, .95, lum) * (1.5 - st.g); fc *= 1. - .5 * uWet;
+          fc *= mix(vec3(1.), vec3(.8, .735, .63), smoothstep(.32, .75, lum) * (.55 + .45 * vH)); // pale hair is cream, and its tips keep their shading in full sun
           fc += vec3(.030, .022, .018) * smoothstep(.12, .02, lum); // dark coats still have form
         } else { float mot = texture(uStrand, vP * 3.1).b, wart = texture(uStrand, vP * 2.2).r; fc *= mix(.74 + .5 * mot, 1., vMask.r * .85); float sp = smoothstep(.57, .6, mot) * (1. - vMask.r) * (1. - .6 * vMask.a); fc = mix(fc, fc * vec3(.5, .56, .5), sp * .8); fc = mix(fc, fc * 1.35, smoothstep(.5, .56, mot) * (1. - sp) * (1. - vMask.r) * .35); fc = mix(fc, fc * vec3(1.12, 1.05, .8), texture(uStrand, vP * 1.3).a * .7 * (1. - vMask.r)); fc *= .94 + .16 * smoothstep(.5, .9, wart); }
         diffuseColor.rgb = fc;`)
@@ -170,10 +171,10 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           float k = uSkin > .5 ? .35 : 1.;
           // light that has bounced between hairs comes back stronger and more saturated than off a flat wall
           vec3 multi = diffuseColor.rgb * mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, 1.35); outgoingLight += max(multi, 0.) * amb * .85 * k + diffuseColor.rgb * (amb * .6 + key * .16) * k;
-          outgoingLight += (diffuseColor.rgb * .95 + .09) * rim * k * (amb * 1.5 + key * back * .2);
+          outgoingLight += (diffuseColor.rgb * .95 + .09) * rim * k * (1. - .5 * smoothstep(.25, .6, dot(diffuseColor.rgb, vec3(.3, .6, .1)))) * (amb * 1.5 + key * back * .2);
           outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur20-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur21-' + shells + locks
   return m
 }

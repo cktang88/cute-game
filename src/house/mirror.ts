@@ -1,0 +1,19 @@
+/** The nearest mirror gets a real picture of its room, taken now and then rather than every frame. */
+import * as THREE from 'three'
+import { HU } from './mats.ts'
+import { MIR } from './items/things.ts'
+import { LIVE } from './home.ts'
+import type { Ctx } from '../core/types.ts'
+const cam = new THREE.PerspectiveCamera(94, 1, 0.06, 40), p = new THREE.Vector3(), n = new THREE.Vector3(), best = new THREE.Vector3(), bn = new THREE.Vector3(), eye = new THREE.Vector3(), shot = new THREE.Vector3(1e9, 0, 0)
+let rt: THREE.WebGLRenderTarget | null = null, wait = 0, hour = -9; export const taking = { on: false }
+/** True when a picture was taken. */
+export function mirrors(ctx: Ctx, dt: number): boolean {
+  wait -= dt; if (wait > 0 || ctx.quality === 'low') return false; wait = 0.5; eye.copy(ctx.cam.camera.position); let d = 9
+  LIVE.traverse(o => { if (o.name !== 'mirror') return; o.getWorldPosition(p); const q = p.distanceTo(eye); if (q > d) return; n.set(0, 0, 1).transformDirection(o.matrixWorld); if ((eye.x - p.x) * n.x + (eye.y - p.y) * n.y + (eye.z - p.z) * n.z < 0) return; d = q; best.copy(p); bn.copy(n) })
+  if (d >= 9 || shot.distanceToSquared(best) < 0.01 && Math.abs(ctx.clock.hour - hour) < 0.12) return false
+  shot.copy(best); hour = ctx.clock.hour; const R = ctx.renderer, k = R.shadowMap.autoUpdate, was = R.getRenderTarget(), me = ctx.player.object.visible, cut = HU.uCut.value.map((v: THREE.Vector4) => v.w), ceil = HU.uCeil.value
+  rt ??= new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 4 }); cam.position.copy(best).addScaledVector(bn, 0.08); cam.lookAt(p.copy(cam.position).add(bn)); cam.updateMatrixWorld()
+  MIR.uMirK.value = 0; MIR.tMir.value = null; taking.on = true; R.shadowMap.autoUpdate = false; ctx.player.object.visible = false; HU.uCeil.value = 0; for (const v of HU.uCut.value) v.w = 0
+  try { R.setRenderTarget(rt); R.clear(); R.render(ctx.space.scene, cam) } finally { R.setRenderTarget(was); taking.on = false; R.shadowMap.autoUpdate = k; ctx.player.object.visible = me; HU.uCeil.value = ceil; HU.uCut.value.forEach((v: THREE.Vector4, i: number) => { v.w = cut[i] }) }
+  MIR.tMir.value = rt.texture; MIR.uMirM.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); MIR.uMirK.value = 1; return true
+}

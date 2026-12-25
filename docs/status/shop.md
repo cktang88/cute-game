@@ -1,10 +1,28 @@
 # Shop, jewelry, villagers
-**In:** jewelry as ids with traced stones, the bench and its cutting step, the stall (14 spots, 3 tiers, prices, customers, haggling, honesty box), Nettle's cart, Fennimore's table, the notice board (38 open wants), 11 villagers with routines, 14 conversations and a 5-step story each, gifts, the first letter and the last one.
-**Next:** judge rounds, tuning.
-**Check:** `node src/shop/dev/play.mjs` plays the opening, a day of routines, every conversation and every want without drawing (about a minute).
+**In:** a jewelry designer (8 forms, 3 metals, 3 finishes, up to 3 stones from 8 gems, a cut for each stone from 10, 7 settings, 8 details; some forms and details are bought or earned), the cutting step, stands for each kind of piece, the stall (14 spots, 3 tiers, prices, customers, haggling, honesty box), Nettle's cart, Fennimore's table, the notice board (41 wants), 11 villagers with routines, 14 conversations and a 5-step story each, gifts, the first letter and the last one. The Chinese half of the design set (longevity lock, hairpin with drops, jade peace ring and gourd, lotus seat, ruyi clouds, moon gate, kingfisher enamel, old gold, bamboo, ginkgo, knot and tassel) comes from the references in `docs/refs/shop.md`.
+
+**Judges, five rounds, not passed (8 needed):**
+
+| | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Stall and props | 6 | 6 | 6 | 6 | 6 |
+| Jewelry and stones | 6 | 6 | 7 | 6.5 | 6.5 |
+| Bench UI | 6.5 | 7 | 7 | 7 | 7 |
+| Composition and light | 5.5 | 5.5 | 6 | 5.5 | 5.5 |
+| Conversation | 6 | 6 | 5.5 | 5 | 5.5 |
+| Style fit | 6 | 6.5 | 6.5 | 6.5 | 6.5 |
+
+No keeper frame; the night stall and the lotus pendant on the bench came nearest. Automatic fails still open: weak foreground (paving) by the stall, simple shapes in the back-shelf jars and drawers, repeated moss slabs, clipped "Read the notice board" prompt, speckled fur edges.
+Set-up takes about 500 ms here on the software renderer (was 930); the budget is 400. Two thirds of it is painting material textures.
+**Next, in the shop:** jade that glows, crisper gold, resculpted shelf clutter, props in paws.
 
 ## For other streams
+- Camera: by day it sits high behind the hero, so paving fills half the frame at the stall. Every judge put this first or near it.
+- World: one bright pool of light on the stall by day, quieter flowers behind it. The dark lamp post by the notice board cuts that view in two.
+- Critters: brows and eyelids that read at conversation distance, a talking gesture in `acts.ts`, white specks along fur edges.
+- UI: the interact prompt is cut off at its right edge while it opens.
 - `openBench(ctx)` and `buildBench()` from `src/shop/index.ts`.
-- Villagers notice places through `poi:discover` or by the player standing there.
 - `ctx.weather.kind` ('clear' | 'wind' | 'mist' | 'grey') is used in conversation if anybody ever sets it.
-- The post office stands on the path to the springs; the player squeezes past, villagers go round.
+- `jade` has no note in the journal, and no seam: only Nettle sells it.
+
+**Check:** `node src/shop/dev/play.mjs opening|wants|talk|designs|routine` (the last takes about four minutes).

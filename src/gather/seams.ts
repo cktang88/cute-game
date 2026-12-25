@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import type { Collider, Ctx, Interactable, System } from '../core/types.ts'
 import { HALF, forestAt, heightAt, inBounds, pathDist, poi, POIS, rng, slopeAt, waterAt } from '../world/layout.ts'
 import { clearGround, treeList } from '../world/flora/api.ts'
+import { removeShrubs } from '../world/flora/scatter.ts'
 import { theStand } from '../world/flora/place.ts'
 import { settings } from '../core/settings.ts'
 import { Batch } from './batch.ts'
@@ -120,7 +121,7 @@ export const seamList = seams
 export const seamSystem: System = {
   name: 'gather-seams',
   setup(c) {
-    ctx = c; batch = new Batch('gather:seams', false); live.rock.name = 'gather:seam struck';  c.spaces.world.scene.add(batch.group, ringMesh); place(); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.25, 0.4); clearGround(s.x, s.z, 1.05 * s.s) }
+    ctx = c; batch = new Batch('gather:seams', false); live.rock.name = 'gather:seam struck';  c.spaces.world.scene.add(batch.group, ringMesh); place(); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.25, 0.4); clearGround(s.x, s.z, 1.9 * s.s); removeShrubs(s.x, s.z, 3.2) }
     c.save.slice('seams', { save: () => seams.filter(s => s.back > c.clock.day).map(s => [s.key, s.back] as [string, number]), load: d => { for (const [k, b] of d) { const s = seams.find(q => q.key === k); if (s) s.back = b } dirty = true } })
     c.events.on('day', () => { dirty = true }); extraGlints.add(() => { const p = c.player.position; for (const s of seams) if (s.grow && Math.hypot(s.x - p.x, s.z - p.z) < 44) { haloAdd(s.x, s.y + 0.5 * s.s, s.z, (live.s === s ? 1.5 + live.heat * 0.8 : 1.5) * s.s, COL[s.gem][1], live.s === s ? 0.2 + live.heat * 0.5 : 0.16); glint.add(s.x, s.y + 0.85, s.z, hash1(s.v + s.x), 3); glint.add(s.x + 0.3, s.y + 0.5, s.z + 0.3, hash1(s.v + s.z), 3) } })
   },

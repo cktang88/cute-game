@@ -2,7 +2,7 @@ import { KIND_COUNT, PALETTE } from './palette.ts'
 const arr = (n: string, i: 0 | 1 | 2) => `vec3 ${n}(int k){ vec3 c[${KIND_COUNT}] = vec3[${KIND_COUNT}](${PALETTE.map(p => `vec3(${p[i].map(v => v.toFixed(4)).join(',')})`).join(', ')}); return c[clamp(k,0,${KIND_COUNT - 1})]; }`
 /** Crown shading: broad light and shade first (from the baked openness), single leaves second, glow at the rim last. */
 export const CROWN_GLSL = /* glsl */`
-float gCrown = 0., gTone = 1.; vec2 gTip = vec2(0.); vec3 gLit = vec3(1.), gDim = vec3(1.), gGlo = vec3(1.);
+uniform vec4 uPlayer; float gCrown = 0., gTone = 1.; vec2 gTip = vec2(0.); vec3 gLit = vec3(1.), gDim = vec3(1.), gGlo = vec3(1.);
 ${arr('palLit', 0)}
 ${arr('palDim', 1)}
 ${arr('palGlow', 2)}
@@ -11,6 +11,8 @@ void crownSurface(vec4 tx, inout vec3 wn, inout vec3 alb, inout float ao){
   if (hull) { vec3 b = pow(abs(wn), vec3(5.)); b /= b.x+b.y+b.z; vec3 q = vOp*.36; tx.rgb = texture(uLayers, vec3(q.zy,vInfo.x)).rgb*b.x + texture(uLayers, vec3(q.xz,vInfo.x)).rgb*b.y + texture(uLayers, vec3(q.xy,vInfo.x)).rgb*b.z; }
   if (hull ? tx.r < .62-1.5*abs(dot(normalize(cameraPosition-vWp), wn)) : tx.a < .5) discard;
   if (distance(vWp, cameraPosition) < .5) discard;
+  // Leaves between the camera and the player open like a curtain.
+  vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-cameraPosition; float pl = dot(pd, pd); if (pl < 200.) { float t = dot(vWp-cameraPosition, pd)/pl; if (t > 0. && t < .93 && smoothstep(1.5, .8, distance(vWp, cameraPosition+pd*t)) > ign(gl_FragCoord.xy)) discard; }
   gCrown = 1.; gTone = hull ? clamp(.6+(tx.r-.56)*1.9, .12, 1.) : tx.r; gTip = tx.gb*2.-1.; if (k == 8) { gTip *= .25; gTone = .55+gTone*.4; }
   float hue = fnoise(vOp*.55+vInfo.z*19.)-.5 + gTip.x*.16 + smoothstep(.45,.6,gTip.x)*.22;
   vec3 warm = vec3(1.+hue*.4, 1.+hue*.04, 1.-hue*.3);

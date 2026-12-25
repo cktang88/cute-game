@@ -1,4 +1,4 @@
-/** Printed plates for the field notes: every specimen at its own size, standing on drawn ground. Ones not found yet are pencil outlines of the real thing. */
+/** Printed plates for the field notes: every specimen at its own size, standing on drawn ground. Ones not found yet are pressed in without ink. */
 import type { Ctx, ItemDef } from '../core/types.ts'
 import { rng } from '../world/layout.ts'
 /** Standing height on the plate, in px. Crosses take after a parent through their name. */
@@ -10,7 +10,7 @@ export const tall = (d: ItemDef) => Math.round((TALL.find(t => t[0].test(d.id + 
 /** Small things are never found alone. */
 export const pairs = (d: ItemDef) => ['fruit', 'nut'].includes(d.category) || /tomato|riverstone|amber/.test(d.id)
 const cuts = new Map<string, Promise<{ src: string; share: number }>>()
-/** The picture trimmed to itself, or only its outline in pencil. `share` is how much of the frame's height it filled. */
+/** The picture trimmed to itself, or only its shape pressed into the paper. `share` is how much of the frame's height it filled. */
 function trimmed(ctx: Ctx, id: string, pencil: boolean) {
   const key = id + pencil; let p = cuts.get(key); if (p) return p
   p = (async () => {
@@ -19,9 +19,9 @@ function trimmed(ctx: Ctx, id: string, pencil: boolean) {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 40) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j }
     if (x1 <= x0) return { src: im.src, share: 1 }
     if (pencil) {
-      // two passes of a soft pencil that do not quite agree
-      const o = mk(), y = o.getContext('2d')!; const ring = (r: number, ox: number, oy: number, a: number) => { const q = mk(), z = q.getContext('2d')!; for (let k = 0; k < 14; k++) z.drawImage(c, ox + Math.cos(k / 14 * 6.283) * r, oy + Math.sin(k / 14 * 6.283) * r); z.globalCompositeOperation = 'destination-out'; z.drawImage(c, ox, oy); z.drawImage(c, ox, oy); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#14302f'; z.fillRect(0, 0, w, h); y.globalAlpha = a; y.drawImage(q, 0, 0) }
-      ring(1.7, 0, 0, 0.75); ring(1, 1.8, -1.4, 0.4); const g = y.getImageData(0, 0, w, h), e = g.data; for (let i = 3; i < e.length; i += 4) if (e[i]) e[i] *= 0.55 + 0.45 * Math.abs(Math.sin(i * 12.9898) * 43758.5 % 1); y.globalAlpha = 1; y.putImageData(g, 0, 0); x.clearRect(0, 0, w, h); x.drawImage(o, 0, 0)
+      // pressed into the paper without ink: a pale face, a lit upper edge and a shaded lower one
+      const o = mk(), y = o.getContext('2d')!, stamp = (dx: number, dy: number, ink: string) => { const q = mk(), z = q.getContext('2d')!; z.drawImage(c, dx, dy); z.drawImage(c, dx, dy); z.globalCompositeOperation = 'source-in'; z.fillStyle = ink; z.fillRect(0, 0, w, h); y.drawImage(q, 0, 0) }
+      stamp(2.4, 2.6, '#9fb8a8'); stamp(-1.8, -2, '#eef5e9'); stamp(0, 0, '#bfd2c3'); x.clearRect(0, 0, w, h); x.drawImage(o, 0, 0)
     }
     x0 = Math.max(0, x0 - 3); y0 = Math.max(0, y0 - 3); x1 = Math.min(w, x1 + 4); y1 = Math.min(h, y1 + 4); const out = document.createElement('canvas'); out.width = x1 - x0; out.height = y1 - y0; out.getContext('2d')!.drawImage(c, -x0, -y0); return { src: out.toDataURL(), share: (y1 - y0) / h }
   })(); cuts.set(key, p); return p
@@ -31,14 +31,14 @@ export function plant(ctx: Ctx, imgs: HTMLImageElement[], d: ItemDef, pencil: bo
   queue.push(async () => { if (!imgs[0].isConnected) return; const t = await trimmed(ctx, d.id, pencil); imgs.forEach((im, n) => { im.style.height = `${Math.round(Math.max(tall(d) * t.share, 26) * (n ? 0.68 : 1))}px`; im.src = t.src }) })
   if (!going) { going = true; void (async () => { await new Promise(r => setTimeout(r)); while (queue.length) { await queue.shift()!().catch(e => console.warn('[plate]', e)); await new Promise(r => setTimeout(r)) } going = false })() }
 }
-/** One strip of ground to repeat under each row: a line drawn once and not corrected, tufts, and the soil below it. */
+/** One strip of ground to repeat under each row: a solid block with a white cut along its top and tufts gouged out, as in the headers. Names are printed on it. */
 const strip = (shelf: boolean, stand: number) => {
-  const W = 760, Y = stand - 3, r = rng(shelf ? 4 : 12); let d = '', g = ''
-  if (shelf) { d = `M0 ${Y}H${W}M0 ${Y + 7}H${W}`; for (let x = 20; x < W; x += 120) g += `M${x} ${Y + 7}l5 9M${x + 9} ${Y + 7}l-4 9` } else {
-    d = `M0 ${Y}`; for (let x = 40; x <= W; x += 40) d += `Q${x - 20} ${(Y + (x < W ? r() * 5 - 2.5 : 0)).toFixed(1)} ${x} ${x === W ? Y : (Y + r() * 3 - 1.5).toFixed(1)}`
-    for (let k = 0; k < 26; k++) { const x = r() * W; g += `M${x.toFixed(0)} ${Y}q${(r() * 4 - 2).toFixed(1)}-5 ${(r() * 8 - 4).toFixed(1)}-${(6 + r() * 7).toFixed(1)}` } for (let k = 0; k < 70; k++) { const x = r() * W, y = Y + 5 + r() * r() * 13; g += `M${x.toFixed(0)} ${y.toFixed(1)}l${(5 + r() * 9).toFixed(1)}-1` }
+  const W = 760, Y = stand - 5, r = rng(shelf ? 4 : 12); let d = `M0 ${Y}`, g = ''
+  if (shelf) { for (let x = 0; x < W; x += 76) d += `L${x + 38} ${(Y + r() * 4).toFixed(1)}L${x + 76} ${Y}` ; for (let k = 0; k < 16; k++) g += `M${(r() * W).toFixed(0)} ${(Y + 9 + r() * 5).toFixed(1)}l${(10 + r() * 18).toFixed(0)} ${(r() * 3 - 1.5).toFixed(1)}` } else {
+    for (let x = 95; x <= W; x += 95) d += `Q${x - 48} ${(Y + (x / 95 % 2 ? 5 : -3)).toFixed(1)} ${x} ${Y}`
+    for (let k = 0; k < 15; k++) { const x = (k + r() * 0.8) * W / 15; for (let q = -1; q < 2; q++) g += `M${(x + q * 3).toFixed(1)} ${Y + 12}q${q} -5 ${q * 4} -${(8 + r() * 4).toFixed(1)}` }
   }
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${stand + 51}"><g fill="none" stroke="#14302f" stroke-linecap="round"><path d="${d}" stroke-width="2"/><path d="${g}" stroke-width="1.3" opacity=".6"/></g></svg>`)}")`
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${stand + 51}"><path d="${d}V${Y + 42}H0z" fill="#1b4a45"/><path d="${d}" fill="none" stroke="#e8f0e2" stroke-width="2.6"/><path d="${g}" fill="none" stroke="${shelf ? '#e8f0e2' : '#a5c67a'}" stroke-width="1.9" stroke-linecap="round" opacity="${shelf ? 0.55 : 1}"/></svg>`)}")`
 }
 const made: Record<string, string> = {}
 export const ground = (shelf: boolean, stand: number) => made[`${shelf}${stand}`] ??= strip(shelf, stand)

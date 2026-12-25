@@ -136,7 +136,7 @@ export function createSky(ctx: Ctx) {
   } }
   const g = new THREE.SphereGeometry(1, 48, 24), mat = new THREE.ShaderMaterial({ name: 'sky', uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, toneMapped: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position * 100., 1.); gl_Position = p.xyww; }`, fragmentShader: domeFrag })
-  const dome = new THREE.Mesh(g, mat); dome.frustumCulled = false; dome.renderOrder = 900; dome.name = 'sky'; dome.userData.noAO = true
+  const dome = new THREE.Mesh(g, mat); dome.frustumCulled = false; dome.renderOrder = 900; dome.name = 'sky'; dome.userData.noAO = true; dome.userData.lod = false
   ctx.spaces.world.scene.add(dome)
   skyUniforms.uSkyTime = ctx.uniforms.uTime as any; mat.uniforms.uSkyTime = ctx.uniforms.uTime
 }

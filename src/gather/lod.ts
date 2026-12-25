@@ -7,7 +7,7 @@ type Make = () => THREE.BufferGeometry | THREE.Object3D
 interface Fixed { hold: THREE.Object3D; lv: THREE.Object3D[]; cur: number; box: THREE.Box3; own: boolean }
 const all: Fixed[] = [], casters: { hold: THREE.Object3D; o: THREE.Object3D }[] = []
 export const lowQ = (c: Ctx) => c.quality === 'low'
-const K = { low: [0.24, 0.1, 0.05], medium: [0.45, 0.2, 0.06], high: [0.6, 0.25, 0.08] }, D = { low: [4, 10, 42], medium: [7, 18, 60], high: [9, 24, 80] }
+const K = { low: [0.17, 0.08, 0.05], medium: [0.45, 0.2, 0.06], high: [0.52, 0.22, 0.08] }, D = { low: [3.5, 9, 40], medium: [7, 18, 60], high: [9, 24, 80] }
 /** Never drawn to the screen, only into shadow maps. */
 export function shadowOnly(m: THREE.Mesh) { const g = m.geometry; g.setDrawRange(0, 0); m.castShadow = true; m.receiveShadow = false; m.userData.noReflect = true; m.onBeforeShadow = () => g.setDrawRange(0, Infinity); m.onAfterShadow = () => g.setDrawRange(0, 0); return m }
 const wrap = (r: THREE.BufferGeometry | THREE.Object3D) => { const o = r instanceof THREE.Object3D ? r : new THREE.Mesh(r, plantMat); o.traverse(q => { const m = q as THREE.Mesh; if (!m.isMesh) return; m.castShadow = false; m.receiveShadow = true }); return o }

@@ -9,16 +9,21 @@ type Px = (u: number, v: number) => { c: [number, number, number]; h: number; r?
 /** Tileable-enough painted texture with matching normal and roughness maps. */
 function paint(size: number, f: Px, bump: number) {
   const col = new Uint8ClampedArray(size * size * 4), H = new Float32Array(size * size), nor = new Uint8ClampedArray(size * size * 4), rgh = new Uint8ClampedArray(size * size * 4)
-  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const k = j * size + i, p = f(i / size, j / size); H[k] = p.h; col.set([p.c[0] * 255, p.c[1] * 255, p.c[2] * 255, 255], k * 4); const r = (p.r ?? 0.8) * 255; rgh.set([255, r, 0, 255], k * 4) }
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const k = j * size + i, p = f(i / size, j / size); H[k] = p.h; const q = k * 4; col[q] = p.c[0] * 255; col[q + 1] = p.c[1] * 255; col[q + 2] = p.c[2] * 255; rgh[q] = rgh[q + 3] = col[q + 3] = 255; rgh[q + 1] = (p.r ?? 0.8) * 255 }
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-    const g = (a: number, b: number) => H[((b + size) % size) * size + (a + size) % size], dx = (g(i - 1, j) - g(i + 1, j)) * bump, dy = (g(i, j - 1) - g(i, j + 1)) * bump, l = 1 / Math.hypot(dx, dy, 1)
-    nor.set([(dx * l * 0.5 + 0.5) * 255, (dy * l * 0.5 + 0.5) * 255, (l * 0.5 + 0.5) * 255, 255], (j * size + i) * 4)
+    const w = size - 1, o = j * size, dx = (H[o + (i + w) % size] - H[o + (i + 1) % size]) * bump, dy = (H[(j + w) % size * size + i] - H[(j + 1) % size * size + i]) * bump, l = 1 / Math.sqrt(dx * dx + dy * dy + 1), q = (o + i) * 4
+    nor[q] = (dx * l * 0.5 + 0.5) * 255; nor[q + 1] = (dy * l * 0.5 + 0.5) * 255; nor[q + 2] = (l * 0.5 + 0.5) * 255; nor[q + 3] = 255
   }
   const t = (d: Uint8ClampedArray, srgb: boolean) => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d')!.putImageData(new ImageData(d as any, size, size), 0, 0); const x = new THREE.CanvasTexture(c); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x }
   return { map: t(col, true), normalMap: t(nor, false), roughnessMap: t(rgh, false) }
 }
 /** Periodic noise: blends two copies so the seam vanishes. */
-const per = (u: number, v: number, fx: number, fy: number, o = 3, s = 0) => { const n = (a: number, b: number) => fbm(a * fx + s, b * fy + s, o), w = smooth(0.8, 1, u), z = smooth(0.8, 1, v); return (n(u, v) * (1 - w) + n(u - 1, v) * w) * (1 - z) + (n(u, v - 1) * (1 - w) + n(u - 1, v - 1) * w) * z }
+const per = (u: number, v: number, fx: number, fy: number, o = 3, s = 0) => {
+  const w = u > 0.8 ? smooth(0.8, 1, u) : 0, z = v > 0.8 ? smooth(0.8, 1, v) : 0, x = u * fx + s, y = v * fy + s; let a = fbm(x, y, o) // most of the tile needs only the one copy
+  if (w) a = a * (1 - w) + fbm(x - fx, y, o) * w
+  if (z) { let b = fbm(x, y - fy, o); if (w) b = b * (1 - w) + fbm(x - fx, y - fy, o) * w; a = a * (1 - z) + b * z }
+  return a
+}
 const mats = new Map<string, THREE.MeshStandardMaterial>()
 const lazy = (k: string, f: () => THREE.MeshStandardMaterial) => () => { let m = mats.get(k); if (!m) { m = f(); m.name = 'shop-' + k; mats.set(k, m) } return m }
 export const wood = lazy('wood', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, normalScale: new THREE.Vector2(0.9, 0.9), ...paint(384, (u, v) => {
@@ -46,7 +51,7 @@ export const cloth = lazy('cloth', () => {
 })
 let wv: ReturnType<typeof paint> | null = null
 export const weave = () => wv ??= paint(256, (u, v) => { const a = Math.sin(u * Math.PI * 32), b = Math.sin(v * Math.PI * 32), o = (Math.floor(u * 32) + Math.floor(v * 32)) % 2 ? Math.abs(a) : Math.abs(b), n = per(u, v, 5, 5, 3); const g = 0.84 + o * 0.12 + (n - 0.5) * 0.2; return { c: [g, g, g], h: o * 0.5, r: 0.95 } }, 1)
-export const velvet = lazy('velvet', () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 1, sheen: 1, sheenRoughness: 0.38, sheenColor: new THREE.Color('#a96a88'), normalMap: weave().normalMap, normalScale: new THREE.Vector2(0.15, 0.15) }))
+export const velvet = lazy('velvet', () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 1, sheen: 1, sheenRoughness: 0.38, sheenColor: new THREE.Color('#a96a88'), normalMap: weave().normalMap, normalScale: new THREE.Vector2(0.38, 0.38) }))
 export const iron = lazy('iron', () => new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.5 }))
 export const stone = lazy('stone', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, ...paint(256, (u, v) => { const a = per(u, v, 6, 6, 5), b = per(u, v, 30, 30, 3, 9), l = smooth(0.6, 0.7, per(u, v, 9, 9, 4, 50)); const g = 0.6 + a * 0.4 + (b - 0.5) * 0.3; return { c: [g * (1 - l * 0.25), g * (0.98 - l * 0.04), g * (0.93 - l * 0.4)], h: a * 1.6 + b, r: 0.9 } }, 2.4) }))
 export const paper = lazy('paper', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }))

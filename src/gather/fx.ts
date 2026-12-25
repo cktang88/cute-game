@@ -46,13 +46,13 @@ const pointMat = new THREE.ShaderMaterial({
   }`,
 })
 const tc = new THREE.Color()
-export interface BurstOpts { n?: number; speed?: number; up?: number; size?: number; life?: number; spread?: number; gravity?: number; colors?: string[]; radius?: number }
+export interface BurstOpts { /** a push along x and z, metres a second */ vx?: number; vz?: number; n?: number; speed?: number; up?: number; size?: number; life?: number; spread?: number; gravity?: number; colors?: string[]; radius?: number }
 export function burst(kind: Puff, p: THREE.Vector3, o: BurstOpts = {}) {
   const n = Math.round((o.n ?? 8) * (settings.reducedMotion ? 0.5 : 1)), cs = o.colors ?? ['#ffffff'], gy = ctx.space.groundAt(p.x, p.z, p.y) + 0.03
   for (let i = 0; i < n; i++) {
     const k = head; head = (head + 1) % N; if (life[k] <= 0) live++; const a = Math.random() * 6.283, s = (o.speed ?? 2) * (0.45 + Math.random() * 0.75), r = (o.radius ?? 0.12) * Math.sqrt(Math.random())
     P[k * 3] = p.x + Math.cos(a) * r; P[k * 3 + 1] = p.y + (Math.random() - 0.5) * r; P[k * 3 + 2] = p.z + Math.sin(a) * r; const sp = o.spread ?? 1
-    V[k * 3] = Math.cos(a) * s * sp; V[k * 3 + 1] = (o.up ?? 1.6) * (0.5 + Math.random() * 0.8); V[k * 3 + 2] = Math.sin(a) * s * sp
+    V[k * 3] = Math.cos(a) * s * sp + (o.vx ?? 0); V[k * 3 + 1] = (o.up ?? 1.6) * (0.5 + Math.random() * 0.8); V[k * 3 + 2] = Math.sin(a) * s * sp + (o.vz ?? 0)
     life[k] = max[k] = (o.life ?? 0.6) * (0.7 + Math.random() * 0.6); sz[k] = (o.size ?? 0.14) * (0.65 + Math.random() * 0.7); grav[k] = o.gravity ?? (kind === 'spark' ? 1.5 : kind === 'dust' ? -0.2 : kind === 'leaf' || kind === 'petal' ? 2.2 : 9); floor[k] = gy
     tc.set(cs[(Math.random() * cs.length) | 0]); CO.set([tc.r, tc.g, tc.b], k * 3); K[k * 4] = KIND[kind]; K[k * 4 + 3] = Math.random() * 6.28
   }

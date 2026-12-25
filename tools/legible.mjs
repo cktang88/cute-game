@@ -6,8 +6,9 @@ const { POIS, heightAt, forestAt, pathDist, waterAt, pathCurves, clamp } = L
 const { theStand } = await import('../src/world/flora/place.ts')
 /** Skyline landmarks: id, x, z, height of the top above the ground there. Keep in step with src/explore. */
 const FLAGS = [['falls', 128, -118, 0], ['greattree', -122, -84, 30], ['windmill', 104, 174, 17], ['overlook', 116, -170, 9], ['arches', 7, -139, 13], ['village', 92, 104, 12], ['home', -8, 62, 13], ['grotto', -150, -146, 12]]
-const NEW = [['mushrooms', -166, 122.6, 19], ['belfry', -54, -93, +(process.env.BELFRY ?? 34)], ['landlocked', -121, 44, +(process.env.BOAT ?? 33)], ['balloon', 6, -174, +(process.env.BALLOON ?? 42)], ['thread', -212, -61, 34]]
+const NEW = [['mushrooms', -166, 122.6, 19], ['belfry', -54, -93, +(process.env.BELFRY ?? 34)], ['landlocked', -121, 44, +(process.env.BOAT ?? 33)], ['balloon', 6, -174, +(process.env.BALLOON ?? 42)], ['sunflower', -20, 195, 22], ['thread', -212, -61, 34]]
 if (process.argv.includes('--before')) FLAGS.push(['mushrooms', -174, 122, 9]); else FLAGS.push(...NEW)
+if (process.env.EXTRA) FLAGS.push(['extra', ...process.env.EXTRA.split(',').map(Number)]) // try a site: EXTRA=x,z,height
 const CROWN = { oak: 4.9, birch: 2.3, pine: 2.8, beech: 4.1, willow: 4.3, cherry: 3.7, maple: 3.6, elder: 7.2 }
 const trees = theStand().trees, buckets = new Map(), key = (x, z) => (Math.floor(x / 12) + 60) * 200 + Math.floor(z / 12) + 60
 for (const t of trees) { const r = CROWN[t.kind] * t.s * .8, q = { x: t.x, z: t.z, r, lo: t.y + t.height * .32, hi: t.y + t.height * .95 }; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = key(t.x + i * 12, t.z + j * 12); (buckets.get(k) ?? buckets.set(k, []).get(k)).push(q) } }
