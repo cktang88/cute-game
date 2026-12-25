@@ -39,6 +39,7 @@ export function surface(d: Def, f: Field, x: number, y: number, z: number, n: Ar
   for (const [t, v] of tags) {
     tmp.belly = tmp.accent = tmp.dark = 0; tmp.len = 1; const q = v / tw
     if (t === 'head') { head += q; d.headMask(...headDir(d, x, y, z), tmp) } else d.bodyMask(x, y, z, t, tmp, tt)
+    if (t === 'chest' && !/skin|feather/.test(d.skin)) tmp.dark = Math.max(tmp.dark, 0.3 * Math.max(0, Math.min(1, (y - 0.52) / 0.05))) // the shade under the jaw
     mk.belly += q * tmp.belly; mk.accent += q * tmp.accent; mk.dark += q * tmp.dark; ml += q * tmp.len
   }
   let cut = 0; for (const c of f.parts) if (c.p.cut) cut = Math.max(cut, 1 - Math.abs(f.one(c, x, y, z)) / 0.008)
