@@ -45,6 +45,8 @@ Worst spots after this round, measured before those last corrections (no geometr
 
 **Shore, second pass**: `shore.ts` lays wave-sorted stones along the lake's edge (one merged mesh, name `shore stones`, 30k triangles at the falls on high); side threads of the fall fray into drops; lip foam softened. Four blind pairs: new preferred in 4 (1 strong, 2 clear, 1 slight to clear). After that the big stones were cut to facets, made smaller and sunk, by eye only. Setup: falls and cliffs take about 490 ms on high (over the 400 ms rule, before this change too), shore 31 ms. Still open: no real splash or churned foam at the foot, white blobs at the lip, no ripples round the stones.
 
+**Silver Thread's water** is now world's (`thread.ts`, group `Silver Thread water`): three leaps, two ledges and the basin, on the same path, landing points and water level as explore's. It ships hidden; explore turns it on in the commit that removes its own. Three blind pairs: new preferred in 3 (1 strong, 1 clear, 1 slight). Bands on the lower body, the basin's colour and the landing foam were changed after that, by eye only.
+
 ## Cost, all passes, worst of six spots (`tools/cost.mjs`, 25 December, all streams' work included)
 | | At first | Now | Limit |
 |---|---|---|---|

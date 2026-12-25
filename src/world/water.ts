@@ -53,10 +53,12 @@ void main(){
   } else under = mix(vec3(.30, .26, .18), vec3(.12, .15, .09), smoothstep(.5, 3., dep)) * (sunE * .8 + sky);
   vec3 T = exp(-K * len); vec3 body = mix(vec3(.030, .215, .185), vec3(.008, .075, .120), smoothstep(.8, 4.2, dep)); body = mix(body, body.ggg * vec3(.72, .95, 1.), LEVEL < 1. ? .6 * exp(-fall * .05) : 0.); float sss = pow(max(dot(-V, uKeyDir), 0.), 3.);
   body = body * (sky * .95 + sunE * (.42 + .4 * sss) * max(uKeyDir.y + .25, .3)) + vec3(.0, .012, .012) * sunE * dep * .08;
+  if (LEVEL > 1. && LEVEL < 20.) body = mix(body, vec3(.02, .16, .19) * (sky * 1.5 + sunE * .4), .6);
   vec3 col = under * T + body * (1. - T);
   // what it mirrors
   vec3 R = reflect(-V, Nf); R.y = abs(R.y) + .01; vec3 mir;
   if (uMirrorOn > .5 && LEVEL < 1.){ vec2 m = vMir.xy / vMir.w + Nf.xz * vec2(.05, .16) * smoothstep(.0, 25., dist + 6.); mir = textureLod(uMirror, clamp(m, .002, .998), 0.).rgb; } else mir = mix(skyAll(normalize(R)), sky * vec3(.55, .8, .5), smoothstep(.45, .1, R.y) * .6);
+  if (LEVEL > 1. && LEVEL < 20.) mir = mix(sky * mix(vec3(.10, .12, .10), vec3(.34, .33, .27), smoothstep(.1, .5, R.y + g.x * .5)), mir, smoothstep(.60, .85, R.y)); // the gorge's basin mirrors its walls
   float nv = max(dot(N, V), 0.), F = .022 + .978 * pow(1. - nv, 5.); F = mix(F, 1., .06) * smoothstep(0., .1, dep + .05); F = min(F * 1.12, .92);
   col = mix(col, mir, F);
   // glitter: sharp facets catching the key light
@@ -65,12 +67,13 @@ void main(){
   vec4 f1 = flowing(p, fl * 1.2 + vec2(.05, .02), .21, 6.), f2 = flowing(p, fl * 1.2 - vec2(.04, .03), .47, 4.); float lace = f1.w * .6 + f2.w * .55, ns = f1.z;
   float sd = min(dep, touch * 1.3 + .22 * smoothstep(.8, 1.5, dep)), br = .05 * sin(uTime * .8 + p.x * .3 + p.y * .23); float shy = smoothstep(.40, .62, W(p * .021 + .3).z + (ns - .5) * .35); if (LEVEL < 1.) shy = max(shy, smoothstep(16., 8., fall)); // the lace comes and goes along the shore
   float edge = smoothstep(.30 + br, .03, sd + (ns - .5) * .62 + .05) * mix(.16, 1., shy); float band = smoothstep(.05, .0, abs(sd - .48 - br * 2. - (ns - .5) * .7)) * .55 * shy;
+  if (LEVEL > 1. && LEVEL < 20.) { edge *= .35; band *= .3; }
   float fo = edge * (.45 + .75 * lace) + band * lace; fo += smoothstep(.62, 1.25, lace + ns * .5) * smoothstep(.5, 2.2, sp) * .55 * smoothstep(1.6, .3, dep + (ns - .5)); fo += rf * .22;
-  if (LEVEL < 1.) { vec2 fq = p - uFallsAt.xz; float fx = max(abs(dot(fq, vec2(.944, .33))) - 5.5, 0.), fz = dot(fq, vec2(-.33, .944)); fo += exp(-length(vec2(fx, fz)) * .34) * (.75 + 1.1 * lace); } if (LEVEL < 1.) fo += exp(-fall * .20) * (.45 + 1.2 * lace) + exp(-fall * .13) * smoothstep(.50, .70, W((p - uFallsAt.xz) * .045 / (1. + fall * .02) - normalize(p - uFallsAt.xz + 1e-3) * uTime * .035).z + (ns - .5) * .5) * .7; else { fo += vFlow.z * smoothstep(.25, .95, lace) * .6; float lp = dot(p - vec2(133.2, -125.4), vec2(-.33, .944)); if (abs(dot(p - vec2(133.2, -125.4), vec2(.944, .33))) < 8. && lp > -4.6 + (ns - .5) * 1.6) discard; } // the falls' own sheet takes over before the brink
+  if (LEVEL < 1.) { vec2 fq = p - uFallsAt.xz; float fx = max(abs(dot(fq, vec2(.944, .33))) - 5.5, 0.), fz = dot(fq, vec2(-.33, .944)); fo += exp(-length(vec2(fx, fz)) * .34) * (.75 + 1.1 * lace); } if (LEVEL < 1.) fo += exp(-fall * .20) * (.45 + 1.2 * lace) + exp(-fall * .13) * smoothstep(.50, .70, W((p - uFallsAt.xz) * .045 / (1. + fall * .02) - normalize(p - uFallsAt.xz + 1e-3) * uTime * .035).z + (ns - .5) * .5) * .7; else { fo += vFlow.z * (LEVEL < 20. ? .25 + 1.1 * lace : smoothstep(.25, .95, lace) * .6); float lp = dot(p - vec2(133.2, -125.4), vec2(-.33, .944)); if (abs(dot(p - vec2(133.2, -125.4), vec2(.944, .33))) < 8. && lp > -4.6 + (ns - .5) * 1.6) discard; } // the falls' own sheet takes over before the brink
   fo = clamp(fo, 0., 1.) * smoothstep(-.02, .03, dep); col = mix(col, vec3(.80, .86, .88) * (sky * .95 + sunE * max(uKeyDir.y * .8 + .12, .16)), fo * .9);
   gl_FragColor = vec4(applyAir(col, cameraPosition, vP), uCopyOn > .5 ? 1. : max(clamp(1. - exp(-dep * 1.6), 0., 1.), fo));
 }`
-const material = (level: number) => { const m = new THREE.ShaderMaterial({ name: 'water' + level, vertexShader: vert, fragmentShader: `#define LEVEL ${level.toFixed(1)}\n` + frag, uniforms: waterUniforms, transparent: true, depthWrite: true, side: THREE.DoubleSide, toneMapped: false }); return m }
+export const material = (level: number) => { const m = new THREE.ShaderMaterial({ name: 'water' + level, vertexShader: vert, fragmentShader: `#define LEVEL ${level.toFixed(1)}\n` + frag, uniforms: waterUniforms, transparent: true, depthWrite: true, side: THREE.DoubleSide, toneMapped: false }); return m }
 
 function sheet(level: number, step: number, inside: (x: number, z: number) => boolean, flow: (x: number, z: number, o: number[]) => void, strips: { c: readonly (readonly [number, number])[]; w: number; v: number }[]) {
   const P: number[] = [], F: number[] = [], I: number[] = [], id = new Map<number, number>(), o = [0, 0, 0, 0]

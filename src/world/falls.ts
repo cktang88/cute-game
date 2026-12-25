@@ -9,6 +9,7 @@ import { shadowProxy, shadowRule } from './sun.ts'
 import { terrainMaterial } from './terrain.ts'
 import { NOISE_GLSL } from './gpu.ts'
 import { createCliffs } from './cliffs.ts'
+import { createThread } from './thread.ts'
 
 const LIP = new THREE.Vector2(133.2, -125.4), OUT = new THREE.Vector2(-0.33, 0.944), SIDE = new THREE.Vector2(0.944, 0.33), G = 9.8
 export const FALLS_BASE = new THREE.Vector3(130.4, 0, -117.6)
@@ -17,10 +18,10 @@ const HEAD = /* glsl */`precision highp sampler2DArray; uniform sampler2DArray u
 ${ATMOS_GLSL}
 ${GI_GLSL}
 `
-const sheetVert = /* glsl */`attribute vec4 aFall; varying vec3 vP, vN; varying vec4 vF; varying vec2 vUv; uniform float uTime;
+export const sheetVert = /* glsl */`attribute vec4 aFall; varying vec3 vP, vN; varying vec4 vF; varying vec2 vUv; uniform float uTime;
 void main(){ vUv = uv; vF = aFall; vec3 p = position; float w = aFall.x; p += normal * (sin(p.y * .55 + uTime * 3.1 + uv.x * 9.) * .10 + sin(p.y * 1.3 + uTime * 5.3 + uv.x * 23.) * .05) * smoothstep(0., .6, w); vP = p; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`
 // aFall: x = seconds since the lip, y = metres dropped / total, z = seed
-const sheetFrag = /* glsl */`${HEAD} varying vec3 vP, vN; varying vec4 vF; varying vec2 vUv; uniform float uOpen, uWide; uniform sampler2D uDepth; uniform vec2 uRes, uNF; uniform float uCopyOn;
+export const sheetFrag = /* glsl */`${HEAD} varying vec3 vP, vN; varying vec4 vF; varying vec2 vUv; uniform float uOpen, uWide; uniform sampler2D uDepth; uniform vec2 uRes, uNF; uniform float uCopyOn;
 vec4 D(vec2 u){ return texture(uDetail, vec3(u, 5.)); }
 void main(){
   float s = vF.z, x = (vUv.x - .5) * uWide, t = vF.x - uTime, dr = vF.y; float wob = (D(vec2(x * .03 + s, t * .11)).z - .5) * (.6 + 1.6 * dr);
@@ -29,20 +30,42 @@ void main(){
   float body = a * .5 + b * .35 + c * .25; float edge = 1. - pow(abs(vUv.x - .5) * 2., 3.) ; float fray = mix(.50, .62, dr) + uOpen;
   float den = smoothstep(fray - .20, fray + .20, body * (.72 + .42 * edge) + (1. - smoothstep(0., .22, vF.x)) * .5 + vF.w * .22); den *= smoothstep(.05, .62, edge + (b - .5) * 1.1 + (a - .5) * .8); den *= smoothstep(.02, .42, edge + (c - .5) * .3) * smoothstep(0., .1, edge);
   if (uCopyOn > .5){ float zz = textureLod(uDepth, gl_FragCoord.xy / uRes, 0.).r, me = gl_FragCoord.z; // low keeps no copy of depth, so there it meets rock with a plain edge
-    zz = uNF.x * uNF.y / (uNF.y - zz * (uNF.y - uNF.x)); me = uNF.x * uNF.y / (uNF.y - me * (uNF.y - uNF.x)); float gap = zz - me; den *= mix(smoothstep(.05, 1.5, gap + (b - .5) * 1.6), smoothstep(0., .22, gap + (b - .5) * .2), smoothstep(.55, .97, edge)); } // thins to spray where it slides over rock
-  float lat = dot(vP.xz - vec2(133.2, -125.4), vec2(.944, .33)), rope = D(vec2(lat * .085 + dr * .03 + .31, dr * .16 + uTime * .004)).z; den *= mix(1., smoothstep(.36, .50, rope + (b - .5) * .25 + vF.w * .10), smoothstep(.02, .18, dr) * .92); // parts into ropes with wet rock between
+    zz = uNF.x * uNF.y / (uNF.y - zz * (uNF.y - uNF.x)); me = uNF.x * uNF.y / (uNF.y - me * (uNF.y - uNF.x)); float gap = zz - me;
+    #ifdef THREAD
+    den *= smoothstep(0., .16, gap + (b - .5) * .12);
+    #else
+    den *= mix(smoothstep(.05, 1.5, gap + (b - .5) * 1.6), smoothstep(0., .22, gap + (b - .5) * .2), smoothstep(.55, .97, edge));
+    #endif
+  } // thins to spray where it slides over rock
+  #ifdef THREAD
+  float lat = (vUv.x - .5) * 9.4;
+  #else
+  float lat = dot(vP.xz - vec2(133.2, -125.4), vec2(.944, .33));
+  #endif
+  float rope = D(vec2(lat * .085 + dr * .03 + .31, dr * .16 + uTime * .004)).z; den *= mix(1., smoothstep(.36, .50, rope + (b - .5) * .25 + vF.w * .10), smoothstep(.02, .18, dr) * .92); // parts into ropes with wet rock between
   // four uneven strands: the lip and its ledges part the water in the same places for every sheet, so the wet rock shows through
   { float w1 = (D(vec2(dr * .23, .13)).z - .5) * 1.6, w2 = (D(vec2(dr * .19 + .4, .57)).z - .5) * 1.8, rag = (b - .5) * .55 + (c - .5) * .3, op = smoothstep(.03, .16, dr), foot = 1. - .75 * smoothstep(.80, .97, dr);
     float g1 = abs(lat + 2.35 + w1) - (.42 + .40 * smoothstep(.2, .5, dr)) * op * foot, g2 = abs(lat - .55 - w2) - (.20 + .34 * smoothstep(.42, .62, dr)) * op * foot, g3 = abs(lat - 2.75 + w1 * .7) - (.34 + .26 * smoothstep(.55, .3, dr)) * op * foot;
+    #ifdef THREAD
+    g1 += .30 * op; g2 += .12 * op; g3 += .34 * op; // a thin fall hangs closer together
+    #endif
     float gap = min(g1, min(g2, g3)); den *= mix(1., smoothstep(-.05, .38, gap + rag), op); }
   if (uWide < 4.) den *= 1. - smoothstep(.16, .52, dr + (b - .5) * .35 + (c - .5) * .25); // the side threads break into drops part way down
   // air gathers in falling clots: each has a bright, sharp leading edge and trails away above it
   float ct = D(vec2((x + wob * 1.6) * .11 + s * 2., t * .62)).z * .7 + b * .3, cu = D(vec2((x + wob * 1.6) * .11 + s * 2., t * .62 + .05)).z * .7 + b * .3, clot = smoothstep(.47, .66, ct), lead = clamp((ct - cu) * 7., 0., 1.) * smoothstep(.1, .4, dr); float strand = smoothstep(.45, .78, b * .6 + c * .5) * .7 + clot * .5, white = clamp(smoothstep(.0, .55, vF.x) * (.35 + .75 * strand + .3 * web) + dr * .35 + vF.w * (.3 + clot), 0., 1.);
   vec3 V = normalize(cameraPosition - vP); float vis = giSunFar(vP) * cloudShade(vP), back = pow(max(dot(-V, uKeyDir), 0.), 4.);
-  vec3 sky = giIrradiance(vP, vec3(0., .5, .87)) * .3183, sun = uSunE * vis * .3183; vec3 lit = sky * .92 + sun * (.09 + .15 * max(dot(vN, uKeyDir), 0.) + 1.2 * back);
+  #ifdef THREAD
+  vec3 sky = giIrradiance(vP, vec3(.83, .5, .24)) * .3183; sky = mix(sky, dot(sky, vec3(.2126, .7152, .0722)) * vec3(.94, 1., 1.08), .75); // white water shows little of what the leaves throw at it
+  #else
+  vec3 sky = giIrradiance(vP, vec3(0., .5, .87)) * .3183;
+  #endif
+  vec3 sun = uSunE * vis * .3183; vec3 lit = sky * .92 + sun * (.09 + .15 * max(dot(vN, uKeyDir), 0.) + 1.2 * back);
   white = clamp(white * (.62 + .55 * clot) + lead * .4, 0., 1.);
   vec3 col = mix(vec3(.06, .30, .36), vec3(.90, .95, .97), white) * lit; col *= .46 + .62 * (b + c - .5) + .40 * clot + .40 * lead + .22 * vF.w;
   float al = den * mix(.62, .96, white) * (1. - smoothstep(.90, 1., dr) * .5);
+  #ifdef THREAD
+  al *= 1. - smoothstep(.90, 1.02, dr + (c - .5) * .16) * .8;
+  #endif
   if (al < .01) discard; gl_FragColor = vec4(applyAir(col, cameraPosition, vP), al); }`
 const mistVert = /* glsl */`attribute vec4 aM; varying vec2 vQ; varying float vA, vS, vZ; varying vec3 vP; uniform float uTime;
 void main(){ float life = fract(uTime * aM.w * .05 + aM.z), r = mix(2.2, 7.5, life) * (.7 + .6 * aM.x); vec3 c = vec3(${FALLS_BASE.x.toFixed(1)}, .4, ${FALLS_BASE.z.toFixed(1)}) + vec3((aM.x - .5) * 11. - life * 2.5, life * (3.5 + 7. * aM.y), (aM.y - .4) * 5. + life * 7.);
@@ -106,7 +129,7 @@ export function createFalls(ctx: Ctx) {
   for (const [s, o, y, size] of [[-2.6, 0.5, 29.5, 1.25], [1.3, 0.7, 29.2, 1.0], [3.7, 0.3, 29.6, 1.4], [-0.7, -2.6, 29.4, 0.9]]) spots.push([LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o, size, y, 0.85])
   // fallen blocks along the foot of the wall
   { const Q = rng(909); for (let i = 0; i < (low ? 12 : 30); i++) { const s = (i % 2 ? 1 : -1) * (8.5 + 28 * Q()), size = .45 + 1.1 * Q() * Q() + .25 * Q(), [x, z] = face(s, heightAt(LIP.x + SIDE.x * s + OUT.x * 14, LIP.y + SIDE.y * s + OUT.y * 14) + 2.2), o = 2.2 + 2.6 * Q(), X = x + OUT.x * o, Z = z + OUT.y * o; if (pathDist(X, Z) > 3) spots.push([X, Z, size, -.1 * size]) } }
-  createCliffs(ctx, grp, LIP, OUT, SIDE)
+  createCliffs(ctx, grp, LIP, OUT, SIDE); createThread(ctx)
   const rocks = (spots: number[][], tallN: number, looseN: number, solid: boolean) => {
   const R = rng(441), merged: { p: number[]; n: number[]; i: number[] } = { p: [], n: [], i: [] }, v = new THREE.Vector3()
   spots.forEach(([x, z, s, dy, tall], k) => {
