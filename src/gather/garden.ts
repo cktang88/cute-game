@@ -16,6 +16,7 @@ import { bedModel, BH, BL, BW, buttModel, fenceModel, gateModel, pegsModel, shed
 import { after, burst, busy, chipBurst, collect, contact, ease, glint, note, ringPop, sound, tween } from './fx.ts'
 import { dropFruit, extraGlints } from './wild.ts'
 import { trug } from './trug.ts'
+import { rill, rillModel } from './rill.ts'
 import { openWheel, wheelOpen, type WheelItem } from './wheel.ts'
 
 const BEDS = [[-22.4, 70.3], [-22.4, 64.6], [-26.1, 70.3], [-26.1, 64.6], [-29.8, 70.3], [-29.8, 64.6]] as const, PRICE = [0, 0, 90, 180, 320, 520]
@@ -26,6 +27,8 @@ interface Slot { x: number; y: number; z: number; yaw: number; size: number; id:
 const plots: Plot[] = [], slots: Slot[] = [], owned = [true, true, false, false, false, false], bedMesh: THREE.Object3D[] = [], pegs: THREE.Object3D[] = []; let ctx: Ctx, batch: Batch, soilT: THREE.InstancedMesh, soilU: THREE.InstancedMesh, dirty = true, clock = -1, seed = 'carrot', tick = 0
 const orchard = grove('garden'), trees = new Map<Plot, Standing>()
 const open = (p: Plot) => p.tree || owned[p.bed], P = (p: Plot, h = 0.15) => new THREE.Vector3(p.x, p.y + h, p.z), W = () => ctx.spaces.world.scene
+/** The row along the rill in the three north beds. */
+const byRill = (p: Plot) => !p.tree && p.bed % 2 === 0 && p.k % 8 > 5
 const isDay = () => ctx.clock.day * 24 + ctx.clock.hour
 const neighbours = (p: Plot) => p.tree ? [] : plots.filter(q => q !== p && q.bed === p.bed && !q.tree && Math.hypot(q.x - p.x, q.z - p.z) < 1.2)
 const friends = (p: Plot) => { if (!p.id) return 0; const a = kindOf(p.id), g = growOf(p.id)!; let n = 0; for (const q of neighbours(p)) if (q.id && q.stage > 0) { const b = kindOf(q.id); if (b === g.likes || growOf(q.id)!.likes === a) n++ } return n }
@@ -160,7 +163,7 @@ function ripen(p: Plot) {
   const id = p.id!, f = friends(p), x = CROSSES.find(c => c.of === id && neighbours(p).some(q => q.id && kindOf(q.id) === c.mate && q.stage >= 2)); p.out = x && Math.random() < 0.3 ? x.id : id; if (Math.random() < 0.05 + f * 0.09 + p.care * 0.05 + (p.seedPerfect ? 0.18 : 0)) p.out = `perfect-${p.out}`
 }
 function grow() {
-  const now = isDay(); if (clock < 0) clock = now; const dh = Math.max(0, now - clock); clock = now; if (!dh) return; let shown = 0
+  const now = isDay(); if (clock < 0) clock = now; const dh = Math.max(0, now - clock); clock = now; if (rill.on) for (const p of plots) if (byRill(p) && p.wet < WET) { if (p.wet <= 0.2) dirty = true; p.wet = WET + dh /* what the row drinks, it gets back */ } if (!dh) return; let shown = 0
   for (const p of plots) {
     if (!open(p) || p.wet <= 0) continue; const d = Math.min(dh, p.wet), was = p.wet; p.wet -= d; if (was > 0.2 && p.wet <= 0.2) dirty = true; if (!p.id || p.stage >= 4 || p.pull) continue
     p.prog += d / (growOf(p.id)!.hours * (1 - Math.min(0.24, friends(p) * 0.12))); let up = 0; while (p.prog >= 1 && p.stage < 4) { p.prog--; p.stage++; up++; if (p.stage === 4) ripen(p) } if (!up) continue
@@ -361,7 +364,7 @@ export const gardenSystem: System = {
     const run: { a: [number, number]; b: [number, number] }[] = [{ a: [-18.6, 66.6], b: [-18.6, 63.6] }, { a: [-18.6, 63.6], b: [-20.7, 60.6] }, { a: [-20.7, 60.6], b: [-27.9, 60.5] }, { a: [-32.6, 60.6], b: [-32.6, 66.5] }, { a: [-32.6, 68.4], b: [-32.6, 74.7] }, { a: [-32.6, 74.7], b: [-18.6, 74.7] }, { a: [-18.6, 74.7], b: [-18.6, 68.3] }]
     put(() => fenceModel(run, heightAt), 0, 0, 0); for (const { a, b } of run) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 1.2); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, y = heightAt(x, z); cols.add({ kind: 'box', x, z, hx: L / n / 2, hz: 0.06, yaw: -Math.atan2(b[1] - a[1], b[0] - a[0]), y0: y - 1, y1: y + 0.72 }) } }
     for (const z of [69.35, 69.95, 70.4]) cols.add({ kind: 'circle', x: -19.45 + (z - 69.75) * 0.12, z, r: z > 70.2 ? 0.2 : 0.36, y1: heightAt(-19.45, 69.75) + 0.7 }) // the barrow
-    put(dressing, 0, 0, 0, 0, { shadow: false })
+    put(dressing, 0, 0, 0, 0, { shadow: false }); put(rillModel, 0, 0, 0, 0, { shadow: false })
     const slot = (x: number, y: number, z: number, yaw: number, size: number) => { const s: Slot = { x, y, z, yaw, size, id: null, mesh: null, it: null! }; s.it = { space: 'world', position: new THREE.Vector3(x, y, z), radius: 1.35, priority: -0.02, prompt: () => wheelOpen() ? null : s.id ? `Take the ${c.items.get(s.id).name.toLowerCase()}` : 'Put something on show', interact: () => onSlot(s) }; c.interactables.add(s.it); slots.push(s) }
     const stand = (k: keyof typeof STANDS, x: number, z: number, ry: number, r: number) => { const o = obj(STANDS[k].build, x, z, ry); if (r) cols.add({ kind: 'circle', x, z, r }); return o.position.y + STANDS[k].top }
     const sx = -25.9, sz = 73.95, sy = stand('shelf', sx, sz, Math.PI, 0); cols.add({ kind: 'box', x: sx, z: sz, hx: 1.7, hz: 0.28 }); for (let i = 0; i < 5; i++) slot(sx - 1.36 + i * 0.68, sy, sz, Math.PI, 0.44)
@@ -377,6 +380,7 @@ export const gardenSystem: System = {
       save: () => ({ owned: [...owned], t: isDay(), seed, plots: plots.map(p => [+p.tilled, p.id, p.stage, +p.prog.toFixed(3), +p.wet.toFixed(2), +p.seedPerfect, p.out, p.v, p.care, p.done, +p.big, p.odd]), luck, show: slots.map(s => s.id), hint: hinted }),
       load: d => { d.owned.forEach((o, i) => { owned[i] = o }); for (let i = 0; i < 6; i++) setBed(i); clock = d.t; hinted = d.hint ?? 0; luck = d.luck ?? 0; noticed = true; if (d.seed) seed = d.seed; d.plots.forEach((q, i) => { const p = plots[i]; if (!p) return; const ok = !q[1] || growOf(q[1]); Object.assign(p, { tilled: !!q[0], id: ok ? q[1] : null, stage: q[2], prog: q[3], wet: q[4], seedPerfect: !!q[5], out: q[6], v: q[7], care: q[8] ?? 0, done: q[9] ?? 0, big: !!q[10], odd: q[11] && growOf(q[11]) ? q[11] : null, pop: 1, pull: 0 }) }); d.show.forEach((id, i) => { if (slots[i]) setSlot(slots[i], id) }); dirty = true },
     })
+    rill.setup(c, plantMat, x => { for (const p of plots) if (byRill(p) && p.wet < WET - 1 && p.x > x - 0.15) { p.wet = WET; p.sway = 0.001; dirty = true; burst('spark', P(p, 0.3), { n: 5, speed: 0.7, up: 1.1, size: 0.09, life: 0.5, colors: ['#d8f4ff', '#ffffff'] }); sound('plant', P(p), 1.4, 0.4) } })
     trug.setup(c); c.events.on('day', () => { stranger() })
     extraGlints.add(() => { for (const p of plots) if (p.id && (p.odd || p.stage === 4 && (p.big || isPerfect(p.out)))) glint.add(p.x, p.y + 0.5, p.z, hash1(p.k), 3) })
   },
@@ -384,7 +388,7 @@ export const gardenSystem: System = {
     tick -= dt; if (tick < 0) { tick = 0.25; grow() } if (c.space.id !== 'world') { brush = null; return }
     if (Math.hypot(c.player.position.x + 25, c.player.position.z - 67) > 90 && !dirty) return
     if (brush === 'water') water(dt); else sweep()
-    trug.update(dt)
+    trug.update(dt); rill.update(dt)
     if (!noticed) { const p = plots.find(q => q.odd); if (!p) noticed = true; else if (Math.hypot(p.x - c.player.position.x, p.z - c.player.position.z) < 7) { noticed = true; p.pop = 0; p.sway = 0.001; ringPop(P(p, 0.3), '#cbb7ff', 1.6); sound('grow', P(p), 0.7, 0.8); c.ui.toast('Something has come up by itself. Nobody planted that', { kind: 'good' }) } }
     if (c.input.pressed('secondary') && !c.input.locked && !c.ui.openPanel && !wheelOpen()) { const p = plots.find(q => open(q) && !q.id && q.tilled && Math.hypot(q.x - c.player.position.x, q.z - c.player.position.z) < 2.2); if (p) hinted = 5; if (p) openWheel(c, 'Plant', plantable(p.tree), id => { seed = id; doPlant(p, true) }, seed) }
     let anim = false; for (const p of plots) { if (p.pop < 1) { p.pop = Math.min(1, p.pop + dt * 1.5); anim = true } if (p.sway > 0 && p.sway < 1.2) { p.sway += dt; anim = true } const t = p.wet > 0.2 ? 1 : 0; if (Math.abs(p.dark - t) > 0.01) { p.dark += (t - p.dark) * Math.min(1, dt * 7); anim = true } }

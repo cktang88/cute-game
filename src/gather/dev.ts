@@ -1,6 +1,7 @@
 /** Developer mode: buttons that show the garden, the seams and the wild finds in seconds. Nothing here runs in the real game. */
 import type { Ctx } from '../core/types.ts'
 import { dev } from '../core/dev.ts'
+import { valley } from '../core/valley.ts'
 import { gardenDev as G } from './garden.ts'
 import { GROW } from './plants.ts'
 import { CROSSES } from './models.ts'
@@ -26,6 +27,7 @@ export function gatherDev(ctx: Ctx) {
     { group: 'Farm', label: 'Field', find: 'crops harvest water ripe dry', state: G.field, actions: { 'Ripe field': async c => { await there(c); G.fill(4) }, 'Dry field': async c => { await there(c); G.fill(2); G.dry() }, 'Plant everything': async c => { await there(c); G.fill(0) } } },
     { group: 'Farm', label: 'Growing', find: 'time grow stage', state: G.field, actions: { 'Grow one stage': async c => { await there(c); G.stage() }, 'Grow a day': async c => { await there(c); G.day() }, 'Water everything': async c => { await there(c); G.wet() } } },
     { group: 'Farm', label: 'Seeds', find: 'plantable can', state: () => `${Object.keys(GROW).filter(id => ctx.inventory.count(id) > 0).length} of ${Object.keys(GROW).length} kinds in the bag. The can never runs dry`, actions: { 'Ten of each': c => { for (const id of Object.keys(GROW)) c.inventory.add(id, 10) } } },
+    { group: 'Farm', label: 'Garden rill', find: 'wheel water channel row', state: () => valley.has('wheel') ? 'running: the wheel is mended' : 'dry: the wheel is broken', actions: { 'Let it run': async c => { await garden(c); valley.undo('wheel'); valley.mend('wheel') }, 'Dry it up': () => valley.undo('wheel') } },
     { group: 'Farm', label: 'Surprises', find: 'giant stranger volunteer', state: G.state, actions: { 'Grow a giant': async c => { await there(c); G.giant() }, 'Sow a stranger': async c => { await there(c); G.stranger() } } },
     { group: 'Farm', label: 'Cross-breeding', find: 'flowers neighbours perfect', state: () => `${CROSSES.length} crosses`, actions: { 'Try a cross': async c => { await there(c); G.cross() }, 'All perfect': async c => { await there(c); G.perfect() } } },
     { group: 'Farm', label: 'Wild plants', find: 'gather pick forage nearest ' + kinds.map(nm).join(' '), state: () => `Next: ${nm(kinds[find])}, ${wildDev.count(kinds[find])} out`, actions: { 'Go to nearest': async c => { const s = nearest(out(c, kinds[find])); if (!s) throw new Error(NOTHING_LEFT); await beside(c, s.x, s.z, s.kind === 'tree' ? 2 : 1) }, 'Other kind': () => { find = (find + 1) % kinds.length }, 'Refresh all': () => wildDev.refresh() } },
