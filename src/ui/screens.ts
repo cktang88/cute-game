@@ -1,6 +1,7 @@
 /** Title over the living valley, pause, settings, controls. */
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
+import { SAVE_KEY } from '../core/save.ts'
 import { DEFAULT_SETTINGS, onSettings, setSettings, settings, type Settings } from '../core/settings.ts'
 import { heightAt, POIS } from '../world/layout.ts'
 import { speciesDef } from '../critters/species.ts'
@@ -10,7 +11,7 @@ import { journal } from './journal.ts'
 import { uiIcon } from './icons.ts'
 import { labelArt } from './labels.ts'
 import { panels } from './panels.ts'
-const KEY = 'mosswick-save-1', hasSave = () => { try { return !!localStorage.getItem(KEY) } catch { return false } }
+const KEY = SAVE_KEY, hasSave = () => { try { return !!localStorage.getItem(KEY) } catch { return false } }
 const nosave = () => { (window as any).__nosave = true }
 /** The wordmark: the i in wick is a wick. */
 export const logo = () => `<span class="logo" role="img" aria-label="Mosswick"><span aria-hidden="true">Mossw</span><span class="wick" aria-hidden="true">ı<svg viewBox="0 0 24 34"><path d="M12 0c1 7 9 11 9 20a9 9 0 0 1-18 1C3 15 6.500 13 8 9c1 2 1.500 3 2.500 3.500C12 9 11 4 12 0z"/><path class="in" d="M12 15c.8 3 4 4.500 4 8a4 4 0 0 1-8 0c0-3 3-4.500 4-8z"/></svg></span><span aria-hidden="true">ck</span></span>`

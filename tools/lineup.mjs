@@ -23,7 +23,7 @@ await P.waitForTimeout(600); await P.evaluate(() => { __game.render(); __game.re
 await P.screenshot({ path: `.shots/${out}-bodies.jpg`, type: 'jpeg', quality: 90 })
 // faces: hide the valley (only lights, sky and the animals stay), which is most of the drawing time
 const f = [], only = opt('only') // e.g. --only 0,6 for the hero and the bunny
-await P.setViewportSize({ width: 480, height: 480 })
+await P.setViewportSize({ width: 480, height: 480 }); await P.waitForTimeout(500)
 await P.evaluate(() => { const mine = new Set(__line.rigs.map(r => r.root)); for (const o of __game.ctx.space.scene.children) if (!mine.has(o) && !o.isLight) { let keep = false; o.traverse(q => { if (q.isLight || /sky/i.test(q.name)) keep = true }); if (!keep) o.visible = false } })
 for (let i = 0; i < n; i++) {
   if (only && !only.split(',').includes(String(i))) continue

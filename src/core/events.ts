@@ -14,6 +14,7 @@ export interface GameEvents {
   'day': { day: number }
   'space': { id: string }
   'petals': { total: number; delta: number }
+  'valley:mend': { id: string; on: boolean }
   'quality': { quality: string }
 }
 export class Emitter {

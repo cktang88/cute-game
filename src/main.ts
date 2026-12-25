@@ -6,6 +6,7 @@ import { uniforms } from './core/uniforms.ts'
 import { items } from './core/items.ts'
 import { createInventory } from './core/inventory.ts'
 import { save } from './core/save.ts'
+import { valley } from './core/valley.ts'
 import { createSpace } from './core/space.ts'
 import { interactSystem } from './core/interact.ts'
 import { settings } from './core/settings.ts'
@@ -59,6 +60,7 @@ async function boot() {
     ctx.space.scene.remove(ctx.player.object); ctx.space = spaces[id]; ctx.space.scene.add(ctx.player.object)
     ctx.player.teleport(x, z, yaw); events.emit('space', { id }); fade.classList.remove('on'); un()
   }
+  valley.setup(events, save, () => ctx.clock.day)
   save.slice('clock', { save: () => ({ h: ctx.clock.hour, d: ctx.clock.day }), load: d => { ctx.clock.hour = d.h; ctx.clock.day = d.d } })
 
   const systems: System[] = [...worldSystems, ...floraSystems, ...critterSystems, trampleSystem, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, interactSystem, ...uiSystems]

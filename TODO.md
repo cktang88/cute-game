@@ -1,6 +1,6 @@
 # Queue (director owns this file)
 
-**14:00 UTC, round 8** (11b530c): build, smoke, production, 28 gather checks, trample, interface and the whole story test pass; layout and cost running. Dusk and the Long Evening are beautiful now. Flat flower spikes gone, worn jewellery is the real piece, river stones by the river, gorge pool redone, puzzles 7 to 8 blind. Third playthrough running, following the story from day 1. Still open: mornings too dark, night crowns turquoise, trees 5.5.
+**16:00 UTC, round 9**: every check passes (d0747b0). Three requests from the owner lead the queue: cuter animals, brighter nights, a plot where helping people mends the valley; and a developer mode (rows 47 to 50).
 
 Status per stream lives in docs/status/. Every part is judged against real references (docs/JUDGING.md). P0 blocks a playable game, P1 makes it special, P2 is polish.
 
@@ -52,3 +52,8 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 44 | P1 | crowns | New far and middle tree outlines, silhouettes judged first | in, trees 5.5; stopped until the next whole-game judge |
 | 45 | P2 | explore, gather | Raised moss on built stone, round house dressed, lake path post, smaller fruit | done |
 | 46 | P0 | world, shop | Dusk 18:30 to 21:00 beautiful and readable; warm pools of light on the green for the Long Evening | done |
+| 47 | P0 | critters | Owner: the animals are not cute yet. docs/refs/cuteness.md, ten changes, all twelve judged with tools/lineup.mjs until each is 8+ | building |
+| 48 | P0 | world, flora, explore | Owner: nights bright, cozy and cute. docs/refs/night.md, targets and gates | building |
+| 49 | P0 | shop (lead), explore, gather, critters, ui | Owner: quests help people, puzzles mend the world, all of it one plot. docs/refs/valley-mends.md, shared state in src/core/valley.ts | building |
+| 50 | P0 | ui (panel), everybody (entries) | Owner: developer mode in Settings: go anywhere, reset puzzles, try farming, any item, jewelry, house. src/core/dev.ts | building |
+| 51 | P0 | shop, house, explore, critters | Third playthrough: story 8, writing 9, economy 4, puzzles 6, camera 5; ten faults assigned | building |
