@@ -44,7 +44,8 @@ export const day = {
   exposure: 1, sat: 1, aurora: 0, moonKey: false,
   /** Set when the hour jumps (sleep, load, tests): caches must refill at once. */ jumped: true, jumpId: 0,
 }
-let last = -99
+let last = -99, settle = 0
+const at = { x: 0, y: 0, k: 1 }
 const tmp = new THREE.Color()
 export function updateDaylight(ctx: Ctx, dt: number) {
   const h = ctx.clock.hour, gap = Math.abs(h - last)
@@ -71,9 +72,14 @@ export function updateDaylight(ctx: Ctx, dt: number) {
   A[8] = day.fog.r; A[9] = day.fog.g; A[10] = day.fog.b; A[11] = n[1] * 0.00105
   tmp.copy(day.zenith).lerp(day.horizon, 0.6); A[12] = tmp.r; A[13] = tmp.g; A[14] = tmp.b; A[15] = n[2] * 0.0011
   const P = ctx.player?.position
-  if (P && ctx.cam) { // the bright place in the picture: 15 m on from the player, the way the camera looks. It wanders over slowly, like any gap between clouds
-    const e = ctx.cam.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, gx = P.x - e[8] / l * 15, gz = P.z - e[10] / l * 15, k = day.jumped || Math.hypot(gx - A[32], gz - A[33]) > 90 ? 1 : 1 - Math.exp(-dt * 0.22)
-    A[32] += (gx - A[32]) * k; A[33] += (gz - A[33]) * k; A[34] = 0.34 * (1 - night)
+  if (P && ctx.cam) { // light arranged for the picture: a gap in the clouds 15 m on, shade behind. It is laid on the ground and stays there; once the player is well past, it thins out and forms again where they are
+    const out = Math.hypot(P.x - at.x, P.z - at.y); if (day.jumped || out > 90) settle = 0.6; else settle -= dt // after a jump the camera needs a moment to swing round
+    if (settle > 0 || (out > 34 && at.k <= 0)) {
+      const e = ctx.cam.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, fx = -e[8] / l, fz = -e[10] / l
+      at.x = P.x; at.y = P.z; A[32] = P.x + fx * 15; A[33] = P.z + fz * 15; A[36] = P.x - fx * 10.5; A[37] = P.z - fz * 10.5; if (settle > 0) at.k = 1
+    }
+    at.k = clamp(at.k + (out > 34 && settle <= 0 ? -dt : dt) / 5, 0, 1); const k = at.k * at.k * (3 - 2 * at.k)
+    A[34] = 0.34 * (1 - night) * k; A[35] = smooth(9, 10.5, h) * smooth(16.5, 14.5, h) * k
   }
    A[28] = P ? P.x : 0; A[29] = P ? P.y + 0.7 : 0; A[30] = P ? P.z : 0; A[26] = ctx.space?.id === 'world' && !(globalThis as any).__noTint ? 1 : 0; A[27] = A[26] * (1 - night) * (1 - 0.85 * golden); A[31] = P && ctx.space?.id === 'world' ? night : 0
   A[16] = 0.075; A[17] = 2; A[18] = 1; A[19] = night

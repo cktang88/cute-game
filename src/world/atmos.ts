@@ -6,16 +6,16 @@
  */
 import * as THREE from 'three'
 
-/** vec4 x 9. A Float32Array survives UniformsUtils.clone by reference, which is what keeps it global. */
-export const atmos = new Float32Array(36); atmos[20] = 5.25; atmos[21] = 13.2 // the first morning opens with home in the sun and shade across the near lawn
+/** vec4 x 10. A Float32Array survives UniformsUtils.clone by reference, which is what keeps it global. */
+export const atmos = new Float32Array(40); atmos[20] = 5.25; atmos[21] = 13.2 // the first morning opens with home in the sun and shade across the near lawn
 export const atmosUniform = { value: atmos }
 /* 0 key light dir, cloud shadow strength | 1 haze colour toward the sun, its strength | 2 horizon fog colour, distance density
-   3 high fog colour, height-fog density | 4 height falloff, base height, on, night | 5 cloud offset xz, scale, coverage | 6 far-shadow start, end, shade tint, depth of day shade | 7 player's chest xyz, strength of the night fill | 8 the gap in the clouds that goes with the player: xz, strength, - */
+   3 high fog colour, height-fog density | 4 height falloff, base height, on, night | 5 cloud offset xz, scale, coverage | 6 far-shadow start, end, shade tint, depth of day shade | 7 player's chest xyz, strength of the night fill | 8 a gap in the clouds laid near the player: xz, strength, and by midday the strength of a shade laid beside it | 9 that shade: xz, -, - */
 
 export const ATMOS_GLSL = /* glsl */`
 #ifndef ATMOS
 #define ATMOS
-uniform vec4 uAtmos[9];
+uniform vec4 uAtmos[10];
 float aHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float aNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.);
   return mix(mix(aHash(i), aHash(i+vec2(1,0)), f.x), mix(aHash(i+vec2(0,1)), aHash(i+vec2(1,1)), f.x), f.y); }
@@ -25,7 +25,7 @@ float cloudShade(vec3 wp){
   vec2 p = (wp.xz + uAtmos[0].xz / max(uAtmos[0].y, .3) * (300. - wp.y)) * uAtmos[5].z + uAtmos[5].xy;
   float n = aNoise(p) * .62 + aNoise(p * 2.3 + 7.) * .38;
   vec2 mk = wp.xz - vec2(88., 97.); n -= .30 * exp(-dot(mk, mk) * .0022); // the market always stands in a gap between the clouds
-  mk = wp.xz - uAtmos[8].xy; n -= uAtmos[8].z * exp(-dot(mk, mk) * .0026); // and one gap keeps a little ahead of whoever is looking
+  mk = wp.xz - uAtmos[8].xy; n -= uAtmos[8].z * exp(-dot(mk, mk) * .0040); mk = wp.xz - uAtmos[9].xy; n = mix(n, max(n, .74 + (n - .4) * .35), uAtmos[8].w * exp(-dot(mk, mk) * .0036)); // a gap and a shade laid on the ground near whoever is looking (daylight.ts)
   return 1. - uAtmos[0].w * smoothstep(uAtmos[5].w, uAtmos[5].w + .14, n);
 }
 /** Aerial perspective: rgb inscatter and per-channel transmittance. */
