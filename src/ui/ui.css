@@ -108,5 +108,5 @@
 dl .mini-map { float: right; width: 112px; height: 112px; min-height: 0; margin: 2px 0 0 8px }
 .panel.wide:not(:has(.split)) { height: fit-content; max-height: min(800px, 100% - 56px); min-height: 420px }
 /* Thumbs own the lower corners: the menu goes up beside the little map. */
-@media (pointer: coarse) { .menubar { bottom: auto; top: 20px; right: 150px } .menubar kbd { display: none } }
+@media (pointer: coarse) { .menubar { bottom: auto; top: 20px; right: 172px } .menubar kbd { display: none } }
 @media (max-height: 560px) { .banner.art { width: 300px } .banner .pic { height: 150px } #ui:has(.banner:not(.out)) .ticker { opacity: 0 } }
