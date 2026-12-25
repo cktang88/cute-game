@@ -54,11 +54,12 @@ vec3 gN; vec3 bladePos(){
   vec2 cw = xz*.85 + vec2(sin(xz.y*1.7),cos(xz.x*1.9))*.35, cid = floor(cw); float ch = mix(hash2(cid), aRnd.z, .35), ca = hash2(cid+7.)*6.283;
   float keep = smoothstep(uRange.x,uRange.y,dist+(aRnd.x-.5)*uRange.y*.2)*(1.-smoothstep(uRange.z,uRange.w,dist+(aRnd.x-.5)*uRange.w*.2));
   keep *= step(aRnd.y*.92+.04, mix(g.a, smoothstep(0.,.45,g.a), m.a)); 
-  keep *= step(.5, texture2D(uClear, (xz+(aRnd.zw-.5)*(.45+.25*uSward))/512.+.5).r);   // cleared ground has a ragged edge
+  float cl = texture2D(uClear, (xz+(aRnd.zw-.5)*(.45+.25*uSward))/512.+.5).r; keep *= step(.25, cl);   // cleared ground has a ragged edge
   float thatch = step(aRnd.w, .36); float h = m.r*mix(mix(.42,1.05,aRnd.z), .16+.3*aRnd.z, thatch)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*mix(.58,1.,smoothstep(-.42,-.12,turf(xz)+(ch-.5)*.22))*.95*keep*smoothstep(0.,.9,g.a);
   if (uSward < .5) h = max(h, mix(.07,.17,aRnd.z)*mix(.7,1.3,ch)*(1.+smoothstep(12.,60.,dist)*.9)*smoothstep(5.,14.,dist)*keep*smoothstep(0.,.4,g.a));   // mown lawns still have a pile
   // The sward: a low, dense mat of leaning turf under the tall blades, so no smooth ground shows between them up close.
   if (uSward > .5) h = mix(.12,.32,aRnd.z*aRnd.z)*mix(.65,1.3,ch)*keep*smoothstep(0.,.4,g.a);
+  if (cl < .75) h = min(h, mix(.05,.12,aRnd.z)*mix(.75,1.2,ch));   // trimmed turf round the café tables
   float w = uWide*mix(.42,1.95,aRnd.w*aRnd.w*aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*step(.01,keep)*mix(1.,.8,m.b);
   float ang = aRnd.x*6.283; vec2 lean = normalize(vec2(cos(ang),sin(ang))*.7 + vec2(cos(ca),sin(ca)));
   vec2 wind = windAt(vec3(xz.x,0.,xz.y)); float gust = length(wind);

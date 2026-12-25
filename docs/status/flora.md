@@ -118,3 +118,6 @@ Limits: flora with crowns 1.4M high, 350k low; whole game 3.5M high, 1M low. Fix
 ### Hill behind the village by day
 - Crowns no longer go mint in shade (`crownSky`: when blue comes near green, shade is held at a quiet green) and maples are russet, not signal red (tint in `index.ts`, shade in `crownSky`). Blind: 4 of 5 (two high, one medium), one low loss at home called nearly the same. Night frames are not touched by it, except that maple tints are a little less crimson. World's hill light and haze are unchanged.
 - Left by that judge: shaded crowns on the hill are flat, with little lit side or dark underside.
+
+### Trimmed lawn round the café
+- `clearGround` used to leave bare green ground. Inside the boxes in `TRIM` (`api.ts`) it now leaves turf 4 to 14 cm high (mask value 128) wherever the ground is lawn; flowers still keep out. Only the terrace by the fountain is listed (x 89 to 97, z 111 to 118). Checked by eye from four sides at 11:00 on high; not looked at on low.
