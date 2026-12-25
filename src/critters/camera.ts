@@ -16,7 +16,7 @@ const CLOTH = [{ x: 92, z: 95.75, hx: 2.9, hz: 1.8, lo: 1.5, hi: 2.8 }]
 export function createCamera(ctx: Ctx): Cam {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900); env.camera = camera; env.quality = ctx.quality
   const at = new THREE.Vector3(), ahead = new THREE.Vector3(), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), fp = new THREE.Vector3(), ft = new THREE.Vector3()
-  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0
+  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, through = false
   /** How far back the view can go along D before ground, a wall or a house gets in the way. */
   const clear = (want: number, near: Iterable<Collider>) => {
     const sp = ctx.space, inside = sp.id === 'house'; let lim = want
@@ -100,7 +100,8 @@ export function createCamera(ctx: Ctx): Cam {
         under = ctx.space.id === 'world' && CLOTH.some(c => Math.abs(p.position.x - c.x) < c.hx && Math.abs(p.position.z - c.z) < c.hz) // behind the counter: over it, and in under the cloth
         if (under) climbTo = 0.09 - p0; else { let best = -9; for (let c = low; c <= 0.6; c += 0.1) { aim(yaw + peek, p0 + c); const l = clear(dist, near), over = low || pathDist(p.position.x, p.position.z) > 1.6 ? overgrowth(l) : 0, score = Math.min(l, dist * 0.85) - (c - low) * 3 - over * 5; if (score > best) { best = score; climbTo = c } if (l >= dist * 0.85 && !over) break } } aim(yaw + peek, pi) }
       if (fresh && climbTo) { climb = climbTo; aim(yaw + peek, (inside ? Math.max(0.12, pitch) : pitch) + climb) } else if (look.idle > 0.8 || climbTo < climb) climb += (climbTo - climb) * (1 - Math.exp(-dt * 1.4))
-      let lim = clear(dist, near); wade += ((climbTo > 0.02 && pathDist(p.position.x, p.position.z) > 1.6 ? 1 : 0) - wade) * (1 - Math.exp(-dt * (fresh ? 1e3 : 1.4))); lim = Math.min(lim, dist + (Math.min(dist, 4.9) - dist) * wade) // deep in the grass, stay near enough to see who is in it
+      let lim = clear(dist, near); if (inside) { through = lim < Math.min(dist, through ? 2.3 : 1.7); if (through) lim = dist } // back to a wall at home: out through it, since the house opens up on the side you look from
+      wade += ((climbTo > 0.02 && pathDist(p.position.x, p.position.z) > 1.6 ? 1 : 0) - wade) * (1 - Math.exp(-dt * (fresh ? 1e3 : 1.4))); lim = Math.min(lim, dist + (Math.min(dist, 4.9) - dist) * wade) // deep in the grass, stay near enough to see who is in it
       // a trunk or a wall that stays in the way: drift round to where you can be seen, and stay there. Things merely passed change nothing.
       if (!inside && !f && !gl && look.idle > 0.7) {
         const L = Math.min(lim, room); D.multiplyScalar(L); D.x += Math.cos(yaw + peek) * off; D.z -= Math.sin(yaw + peek) * off; const L1 = D.length(); D.divideScalar(L1); const hid = cloth(L1) ? 1 : cover(L1, near); aim(yaw + peek, pi)
