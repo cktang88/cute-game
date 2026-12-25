@@ -18,7 +18,7 @@ export const SPEC: Record<Kind, Spec> = {
   willow: { h: 8.6, clear: 0.3, w: 4.6, trunk: 0.46, layer: L.beech, far: L.puff, card: 1.3, cards: 260, puffs: 26, puffR: 1.1, bark: L.barkOak, barkCol: hex('#8b8068'), moss: 0.35, roots: 5, lit: hex('#c3cf63'), shade: hex('#6c9a5a'), shape: dome, points: 320, lean: 0.12, twist: 0.3 },
   cherry: { h: 6.6, clear: 0.24, w: 4.2, trunk: 0.27, layer: L.cherry, far: L.cherryPuff, card: 1.18, cards: 860, puffs: 34, puffR: 1.02, bark: L.barkBeech, barkCol: hex('#a98a80'), moss: 0.12, roots: 4, lit: hex('#fff0ee'), shade: hex('#eaa9bf'), shape: dome, points: 380, lean: 0.12, up: -0.02, twist: 0.35 },
   maple: { h: 9.4, clear: 0.25, w: 3.9, trunk: 0.3, layer: L.maple, far: L.puff, card: 1.32, cards: 760, puffs: 36, puffR: 1.3, bark: L.barkBeech, barkCol: hex('#8d7a69'), moss: 0.12, roots: 5, lit: hex('#f7bd52'), shade: hex('#a83a44'), shape: round, points: 380, up: 0.06 },
-  elder: { h: 20, clear: 0.38, w: 8.2, trunk: 1.15, layer: L.oak, far: L.puff, card: 2.5, cards: 620, puffs: 52, puffR: 2.1, bark: L.barkOak, barkCol: hex('#7d6c58'), moss: 1.05, roots: 9, lit: hex('#8bb544'), shade: hex('#2c6a4e'), shape: dome, points: 520, twist: 0.5 },
+  elder: { h: 20, clear: 0.38, w: 8.2, trunk: 1.15, layer: L.oak, far: L.puff, card: 2.55, cards: 580, puffs: 52, puffR: 2.1, bark: L.barkOak, barkCol: hex('#7d6c58'), moss: 1.05, roots: 9, lit: hex('#8bb544'), shade: hex('#2c6a4e'), shape: dome, points: 520, twist: 0.5 },
 }
 interface Node { p: V; parent: number; r: number; kids: number[] }
 /** Space colonisation (Runions et al. 2007): branches race toward points of light and split the crown between them. */
@@ -92,7 +92,7 @@ export function buildTree(kind: Kind, variant: number): TreeGeo {
         const loose = r() < 0.2; if (loose) { p[0] += d[0] * q.r * 0.3; p[1] += d[1] * q.r * 0.2; p[2] += d[2] * q.r * 0.3 }
         cards.push({ p, n: nn, c: mix3(s.shade, s.lit, Math.min(1, Math.max(0, light(p, d[1] * 0.35 + 0.12) + hue))), ao: Math.min(1, (0.06 + 0.94 * depth ** 1.9) * (0.4 + 0.6 * Math.min(1, Math.max(0, d[1] * 0.8 + 0.62))) * (0.72 + 0.28 * Math.min(1, (p[1] - y0) / (s.h - y0) * 1.8))), s: s.card * (loose ? 0.34 + 0.2 * r() : 0.5 + 0.5 * r()) * (q.r / s.puffR) ** 0.4, roll: r() * 6.283, rank: k / n }) } })
     if (kind === 'willow') for (const q of pf) for (let k = 0; k < 7; k++) { const a = r() * 6.283, p: V = [q.p[0] + Math.cos(a) * q.r * 0.8, q.p[1] + (r() - 0.3) * 0.5, q.p[2] + Math.sin(a) * q.r * 0.8], len = Math.min(p[1] - 0.5, 2.2 + r() * 3.2)
-      if (Math.hypot(p[0], p[2]) > 1.4) cards.push({ p: [p[0], p[1] - len / 2, p[2]], n: norm([p[0], 1.6, p[2]]), c: mix3(s.shade, s.lit, 0.35 + 0.55 * r()), ao: 0.75, s: 1.5, roll: 0, strand: len, rank: r() }) }
+      if (Math.hypot(p[0], p[2]) > 1.4) cards.push({ p: [p[0], p[1] - len / 2, p[2]], n: norm([p[0], 1.6, p[2]]), c: mix3(s.shade, s.lit, 0.35 + 0.55 * r()), ao: 0.45 + 0.5 * r(), s: 1.05, roll: 0, strand: len, rank: r() }) }
   }
   const barkOpt = { layer: s.bark, mode: MODE.bark, c: s.barkCol }
   const mossAt = (p: V, n: number) => 1 - Math.min(0.95, s.moss * (0.35 + 0.75 * Math.exp(-Math.max(0, p[1]) * 0.42)) + n)

@@ -132,8 +132,8 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
   [L.cherryPuff]: (g, r) => blossom(g, r, 560, 22, 0.43),
   [L.pine]: (g, r) => needles(g, r, 80, 70, 0.34),
   [L.pinePuff]: (g, r) => needles(g, r, 210, 44, 0.38),
-  [L.willow]: (g, r) => { for (let s = 0; s < 5; s++) { const x0 = S * (0.18 + s * 0.16); g.strokeStyle = '#a7a860'; g.lineWidth = 4; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + 8, S * 0.95); g.stroke()
-    const len = S * (0.42 + 0.56 * r()); for (let y = 6; y < len; y += 12) { const side = r() < 0.5 ? -1 : 1; leaf(g, r, 'willow', x0 + side * 15 + 8 * y / S, y + 14, Math.PI + side * -0.55, 62 * (1.1 - 0.4 * y / S), 0.55 + 0.35 * r(), 1) } } },
+  [L.willow]: (g, r) => { for (let s = 0; s < 9; s++) { const x0 = S * (0.1 + s * 0.098); g.strokeStyle = '#a7a860'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + 8, S * 0.95); g.stroke()
+    const len = S * (0.42 + 0.56 * r()); for (let y = 6; y < len; y += 9) { const side = r() < 0.5 ? -1 : 1; leaf(g, r, 'willow', x0 + side * 9 + 8 * y / S, y + 14, Math.PI + side * -0.55, 36 * (1.1 - 0.4 * y / S), 0.55 + 0.35 * r(), 1) } } },
   [L.fern]: (g, r) => { g.strokeStyle = '#8a9a50'; g.lineWidth = 9; g.beginPath(); g.moveTo(S / 2, S); g.lineTo(S / 2, 12); g.stroke()
     for (let i = 0; i < 20; i++) { const t = i / 20, y = S * 0.97 - t * S * 0.94, w = S * 0.47 * Math.pow(Math.sin(Math.min(1, (t + 0.13) * 1.02) * Math.PI), 0.62) * (1 - t * 0.35)
       for (const m of [1, -1]) { const n = Math.max(3, Math.floor(w / 13)); for (let k = n; k > 0; k--) { const u = k / n, x = S / 2 + m * w * u, yy = y - w * u * 0.32, s = 25 * (1.1 - u * 0.75) * (1.12 - t * 0.6)
