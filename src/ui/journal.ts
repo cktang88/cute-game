@@ -4,13 +4,14 @@ import type { Ctx, ItemCategory, ItemDef } from '../core/types.ts'
 import { POIS } from '../world/layout.ts'
 import { btn, cap, el, esc, partOfDay, word } from './dom.ts'
 import { uiIcon } from './icons.ts'
-import { labelArt } from './labels.ts'
-import { people } from './registry.ts'
+import { bandArt, labelArt, miniMap } from './labels.ts'
+import { people, registerPerson } from './registry.ts'
+import { PEOPLE } from '../shop/people/index.ts'
 import { snapshot } from './viewer.ts'
 
-interface Seen { d: number; h: number; at: string; n: number; /** a perfect specimen has been grown */ best?: boolean }
+interface Seen { x?: number; z?: number; d: number; h: number; at: string; n: number; /** a perfect specimen has been grown */ best?: boolean }
 interface Goal { t: string; k?: string; done?: number }
-interface Data { seen: Record<string, Seen>; places: Record<string, { d: number; h: number }>; people: Record<string, { d: number; h: number; at: string; n: number }>; goals: Goal[]; sales: number; earned: number }
+interface Data { seen: Record<string, Seen>; places: Record<string, { d: number; h: number }>; people: Record<string, Seen>; goals: Goal[]; sales: number; earned: number }
 const blank = (): Data => ({ seen: {}, places: {}, people: {}, goals: [], sales: 0, earned: 0 })
 let data = blank(), ctx: Ctx, tab = 'plants', pick = '', fresh = new Set<string>(); const firstNow = new Set<string>()
 /** Perfect specimens share the page of the ordinary kind. */
@@ -28,6 +29,7 @@ const FIELD: Record<string, [string, string]> = {
   quartz: ['Silicon dioxide, blushing', 'The commonest seam, and none the worse for it.'], amber: ['Fossil resin', 'Near very old roots.'], amethyst: ['Quartz, iron, patience', 'Inside dull stones.'], aquamarine: ['Beryl, blue-green', 'Rock that hears water.'], emerald: ['Beryl, chromium', 'Deep, and well behaved about it.'], moonstone: ['Feldspar, layered', 'Hollow hills.'], sunopal: ['Hydrated silica', 'High rock that keeps the evening.'],
 }
 const near = () => { const p = ctx.player.position; if (ctx.space.id === 'house') return 'indoors'; let b = '', bd = 60; for (const q of POIS) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; b = q.name } } return b ? 'near ' + b : p.x > 60 ? 'in the eastern meadows' : p.z < -60 ? 'in the northern woods' : 'on the way somewhere' }
+const spot = () => ctx.space.id === 'house' ? { x: POIS[0].x, z: POIS[0].z } : { x: Math.round(ctx.player.position.x), z: Math.round(ctx.player.position.z) }
 const stamp = () => ({ d: ctx.clock.day, h: +ctx.clock.hour.toFixed(1) })
 const when = (s: { d: number; h: number }) => `day ${s.d}, ${partOfDay(s.h)}`
 const PLANTS: ItemCategory[] = ['flower', 'mushroom', 'fruit', 'nut', 'crop'], ROCKS: ItemCategory[] = ['gem', 'material'], THINGS: ItemCategory[] = ['keepsake', 'jewelry']
@@ -51,14 +53,17 @@ const IDEAS: { k: string; t: string; of: number; now(): number }[] = [
 export const journal = {
   /** True the first time an item is ever picked up. */
   firstTime: (id: string) => firstNow.has(plain(id)),
+  /** A small map marking where it was first found, or nothing. */
+  map: (id: string) => { const s = data.seen[plain(id)]; return s?.x === undefined ? '' : miniMap(s.x, s.z!) },
+  portrait,
   /** Where and when it was first found, in words. */
   found: (id: string) => { const s = data.seen[plain(id)]; return s ? `${cap(when(s))}, ${s.at}` : '' },
   placeCount: () => Object.keys(data.places).length,
   setup(c: Ctx) {
-    ctx = c
-    c.events.on('item:add', d => { const id = plain(d.id), s = data.seen[id]; if (s) { s.n += d.n; if (id !== d.id) s.best = true; return } data.seen[id] = { ...stamp(), at: near(), n: d.n, best: id !== d.id || undefined }; fresh.add(id); firstNow.add(id); setTimeout(() => firstNow.delete(id)); checkGoals() })
+    ctx = c; for (const p of PEOPLE) registerPerson(p)
+    c.events.on('item:add', d => { const id = plain(d.id), s = data.seen[id]; if (s) { s.n += d.n; if (id !== d.id) s.best = true; return } data.seen[id] = { ...stamp(), ...spot(), at: near(), n: d.n, best: id !== d.id || undefined }; fresh.add(id); firstNow.add(id); setTimeout(() => firstNow.delete(id)); checkGoals() })
     c.events.on('poi:discover', d => { data.places[d.id] ??= stamp(); checkGoals() })
-    c.events.on('talk', d => { const p = data.people[d.who]; if (p) p.n++; else { data.people[d.who] = { ...stamp(), at: near(), n: 1 }; checkGoals() } })
+    c.events.on('talk', e => { const d = { who: PEOPLE.find(q => q.id === e.who)?.name ?? e.who }, p = data.people[d.who]; if (p) p.n++; else { data.people[d.who] = { ...stamp(), ...spot(), at: near(), n: 1 }; checkGoals() } })
     c.events.on('sale', d => { data.sales++; data.earned += d.petals; checkGoals() }); c.events.on('petals', () => checkGoals())
     c.save.slice<Data>('journal', { save: () => data, load: d => { data = { ...blank(), ...d } } })
   },
@@ -67,11 +72,12 @@ export const journal = {
 function checkGoals() { if (!data) return; for (const g of data.goals) if (g.k && !g.done) { const i = IDEAS.find(x => x.k === g.k); if (i && i.now() >= i.of) { g.done = ctx.clock.day; ctx.ui.toast(`${g.t}. Done, then.`, { kind: 'good', icon: 'goal' }) } } }
 
 const TABS: [string, string, string][] = [['plants', 'Herbarium', 'flower'], ['rocks', 'Minerals', 'gem'], ['places', 'Places', 'pin'], ['people', 'Neighbours', 'person'], ['things', 'Keepsakes', 'keepsake'], ['goals', 'Intentions', 'goal']]
+const HEAD: Record<string, string> = { plants: 'Things that grow', rocks: 'Things that glitter', places: 'The valley, collected', people: 'The neighbours', things: 'Kept for no reason', goals: 'Things I mean to do' }
 function draw(root: HTMLElement) {
   const y = root.querySelector('.scroll')?.scrollTop ?? 0; root.innerHTML = ''
   const tabs = el('div', 'tabs'); tabs.setAttribute('role', 'tablist')
   for (const [k, n, i] of TABS) { const b = btn(uiIcon(i) + `<span>${n}</span>`, () => { ctx.audio.play('ui-click'); tab = k; pick = ''; draw(root); root.querySelector<HTMLElement>('[aria-selected=true]')?.focus() }, ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === tab)); if (k === tab) b.dataset.focus = ''; tabs.append(b) }
-  const page = el('div', 'split book'); root.append(tabs, page)
+  const page = el('div', 'split book'); root.append(el('header', 'band ' + tab, `${bandArt(tab)}<h2>${HEAD[tab]}</h2>`), tabs, page)
   if (tab === 'plants') specimens(page, root, PLANTS); else if (tab === 'rocks') specimens(page, root, ROCKS); else if (tab === 'things') specimens(page, root, THINGS)
   else if (tab === 'places') places(page, root); else if (tab === 'people') folk(page, root); else goals(page, root)
   const s = root.querySelector('.scroll'); if (s) s.scrollTop = y
@@ -93,7 +99,7 @@ function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {
     list.append(g)
   }
   const d = ctx.items.get(pick), s = data.seen[pick], f = FIELD[pick]
-  side.innerHTML = s ? `<div class="plate" data-cat="${d.category}"><img alt="" src="${ctx.items.icon(pick)}"></div><h3 class="h1">${esc(d.name)}</h3>${f ? `<p class="latin">${f[0]}</p>` : ''}<p class="desc">${esc(d.desc)}</p><dl><dt>First found</dt><dd>${cap(when(s))}, ${s.at}</dd><dt>Since then</dt><dd>${s.n === 1 ? 'Just the one' : cap(word(s.n)) + ' in all'}</dd>${s.best ? '<dt>Best specimen</dt><dd>Perfect. No notes.</dd>' : ''}${d.value ? `<dt>Goes for about</dt><dd><span class="price">${uiIcon('petal')}${d.value}</span></dd>` : ''}</dl>`
+  side.innerHTML = s ? `<div class="plate" data-cat="${d.category}"><img alt="" src="${ctx.items.icon(pick)}"></div><h3 class="h1">${esc(d.name)}</h3>${f ? `<p class="latin">${f[0]}</p>` : ''}<p class="desc">${esc(d.desc)}</p><dl><dt>First found</dt><dd>${cap(when(s))}, ${s.at}</dd>${s.x === undefined ? '' : miniMap(s.x, s.z!)}<dt>Since then</dt><dd>${s.n === 1 ? 'Just the one' : cap(word(s.n)) + ' in all'}</dd>${s.best ? '<dt>Best specimen</dt><dd>Perfect. No notes.</dd>' : ''}${d.value ? `<dt>Goes for about</dt><dd><span class="price">${uiIcon('petal')}${d.value}</span></dd>` : ''}</dl>`
     : `<div class="plate un"><span class="gone">${uiIcon(d.category)}</span></div><h3 class="h1">A gap in the page</h3><p class="desc">${esc(f?.[1] ?? d.tags?.includes('cross') ? 'Not a wild thing. Two good neighbours in a flower bed, perhaps, and some patience.' : 'No notes. Somebody should look into that.')}</p>`
 }
 const stampOf = (id: string) => { const s = data.seen[id]; return s ? s.d * 24 + s.h : 0 }
@@ -103,30 +109,39 @@ export function lazyIcon(img: HTMLImageElement, id: string) { idle.push(() => { 
 function places(page: HTMLElement, root: HTMLElement) {
   const list = el('div', 'scroll sheet'), side = el('aside', 'note'); page.append(list, side); const n = Object.keys(data.places).length
   if (!POIS.some(p => p.id === pick)) pick = POIS.filter(p => data.places[p.id]).sort((a, b) => data.places[b.id].d * 24 + data.places[b.id].h - data.places[a.id].d * 24 - data.places[a.id].h)[0]?.id ?? POIS[0].id
-  list.append(el('h3', 'h2 sect', `<span>The valley, collected</span><span class="soft num">${n} of ${POIS.length}</span>`)); const g = el('div', 'album')
+  list.append(el('h3', 'h2 sect', `<span>Places worth naming</span><span class="soft num">${n} of ${POIS.length}</span>`)); const g = el('div', 'album')
   for (const p of POIS) { const s = data.places[p.id], b = btn(s ? `${labelArt(p.id)}<b>${esc(p.name)}</b>` : `<span class="gone">${uiIcon('pin')}</span>`, () => { ctx.audio.play('ui-click'); pick = p.id; draw(root); root.querySelector<HTMLElement>('.lab.on')?.focus() }, `lab${s ? '' : ' un'}${p.id === pick ? ' on' : ''}`); if (!s) b.setAttribute('aria-label', 'Not found yet'); g.append(b) }
   list.append(g); const p = POIS.find(q => q.id === pick)!, s = data.places[pick], home = POIS[0], dx = p.x - home.x, dz = p.z - home.z, dir = `${Math.abs(dz) > Math.abs(dx) * 0.5 ? (dz < 0 ? 'north' : 'south') : ''}${Math.abs(dx) > Math.abs(dz) * 0.5 ? (dx < 0 ? 'west' : 'east') : ''}`
-  side.innerHTML = s ? `<div class="plate art">${labelArt(p.id)}</div><h3 class="h1">${esc(p.name)}</h3><p class="desc">${esc(p.blurb)}</p><dl><dt>First seen</dt><dd>${cap(when(s))}</dd>${p.id === 'home' ? '' : `<dt>From the house</dt><dd>${cap(dir)}, ${Math.round(Math.hypot(dx, dz) / 10) * 10} metres or so</dd>`}</dl>` : `<div class="plate un"><span class="gone">${uiIcon('pin')}</span></div><h3 class="h1">Unlabelled</h3><p class="desc">There is an empty space here about the size of somewhere ${dir} of the house.</p>`
+  side.innerHTML = s ? `<div class="plate art">${labelArt(p.id)}</div><h3 class="h1">${esc(p.name)}</h3><p class="desc">${esc(p.blurb)}</p><dl><dt>First seen</dt><dd>${cap(when(s))}</dd>${p.id === 'home' ? '' : `<dt>From the house</dt><dd>${cap(dir)}, ${Math.round(Math.hypot(dx, dz) / 10) * 10} metres or so</dd>`}</dl>${miniMap(p.x, p.z)}` : `<div class="plate un"><span class="gone">${uiIcon('pin')}</span></div><h3 class="h1">Unlabelled</h3><p class="desc">There is an empty space here about the size of somewhere ${dir} of the house.</p>`
 }
 const portraits = new Map<string, string>()
-function portrait(name: string) { const p = people.get(name); if (!p?.look) return ''; if (!portraits.has(name)) { try { const r = ctx.makeCritter(p.look); for (let i = 0; i < 8; i++) r.update(0.05, { speed: 0, grounded: true }); portraits.set(name, snapshot(r.root, new THREE.Vector3(0, r.height * 0.7, 0), r.height * 2.3)) } catch (e) { console.warn('[portrait]', e); return '' } } return portraits.get(name)! }
-function folk(page: HTMLElement, root: HTMLElement) {
-  const list = el('div', 'scroll sheet'), side = el('aside', 'note'); page.append(list, side); const ids = Object.keys(data.people)
-  if (!ids.length) { list.append(el('p', 'blank', 'No neighbours noted. They have certainly noted you.')); return } if (!ids.includes(pick)) pick = ids[ids.length - 1]
-  list.append(el('h3', 'h2 sect', `<span>People you could ask for sugar</span><span class="soft num">${people.size ? `${ids.length} of ${Math.max(ids.length, people.size)}` : ids.length}</span>`)); const g = el('div', 'specs')
-  ids.forEach((n, i) => { const src = portrait(n), b = btn(`${src ? `<img alt="" src="${src}">` : `<span class="gone">${uiIcon('person')}</span>`}<b>${esc(n)}</b>`, () => { ctx.audio.play('ui-click'); pick = n; draw(root); root.querySelector<HTMLElement>('.spec.on')?.focus() }, 'spec' + (n === pick ? ' on' : '')); b.dataset.cat = ['fruit', 'gem', 'jewelry', 'flower', 'crop', 'material'][i % 6]; g.append(b) }); list.append(g)
-  const s = data.people[pick], p = people.get(pick), src = portrait(pick); side.innerHTML = `<div class="plate" data-cat="${['fruit', 'gem', 'jewelry', 'flower', 'crop', 'material'][ids.indexOf(pick) % 6]}">${src ? `<img alt="" src="${src}">` : `<span class="gone">${uiIcon('person')}</span>`}</div><h3 class="h1">${esc(pick)}</h3>${p?.role ? `<p class="latin">${esc(p.role)}</p>` : ''}${p?.note ? `<p class="desc">${esc(p.note)}</p>` : ''}<dl><dt>Met</dt><dd>${cap(when(s))}, ${s.at}</dd><dt>Conversations</dt><dd>${cap(word(s.n))}</dd></dl>`
+/** Head and shoulders of someone, in a mood. Empty if we do not know what they look like. */
+export function portrait(name: string, mood: Parameters<import('../core/types.ts').CritterRig['mood']>[0] = 'neutral') {
+  const p = people.get(name), k = name + mood; if (!p?.look) return ''; if (portraits.has(k)) return portraits.get(k)!
+  try { const r = ctx.makeCritter(p.look); r.mood(mood); for (let i = 0; i < 14; i++) r.update(0.05, { speed: 0, grounded: true }); const u = snapshot(r.root, new THREE.Vector3(0, r.height * 0.66, 0), r.height * 2.05, 360); portraits.set(k, u); return u } catch (e) { console.warn('[portrait]', e); return '' }
 }
+const HUE = ['fruit', 'gem', 'jewelry', 'flower']
+function folk(page: HTMLElement, root: HTMLElement) {
+  const list = el('div', 'scroll sheet'), side = el('aside', 'note'); page.append(list, side); const met = Object.keys(data.people), all = [...new Set([...people.keys(), ...met])]
+  if (!all.includes(pick)) pick = met[met.length - 1] ?? all[0]
+  list.append(el('h3', 'h2 sect', `<span>People you could ask for sugar</span><span class="soft num">${met.length} of ${all.length}</span>`)); const g = el('div', 'folk')
+  all.forEach((n, i) => { const s = data.people[n], p = people.get(n), src = portrait(n), b = btn(`<span class="face${s ? '' : ' shade'}">${src ? `<img alt="" src="${src}">` : uiIcon('person')}</span><b>${s ? esc(n) : 'Somebody'}</b><small>${s ? esc(p?.role ?? 'Neighbour') : 'Not introduced'}</small>`, () => { ctx.audio.play('ui-click'); pick = n; draw(root); root.querySelector<HTMLElement>('.person.on')?.focus() }, 'person' + (n === pick ? ' on' : '') + (s ? '' : ' un')); b.dataset.cat = HUE[i % 4]; g.append(b) }); list.append(g)
+  const s = data.people[pick], p = people.get(pick), src = portrait(pick); if (!s) { side.innerHTML = `<div class="plate un"><span class="face shade">${src ? `<img alt="" src="${src}">` : uiIcon('person')}</span></div><h3 class="h1">Somebody</h3><p class="desc">You have seen the shape of them. An introduction would help.</p>`; return }
+  side.innerHTML = `<div class="plate bust" data-cat="${HUE[all.indexOf(pick) % 4]}">${src ? `<img alt="" src="${src}">` : `<span class="gone">${uiIcon('person')}</span>`}</div><h3 class="h1">${esc(pick)}</h3>${p?.role ? `<p class="latin">${esc(p.role)}</p>` : ''}${p?.note ? `<p class="desc">${esc(p.note)}</p>` : ''}<dl><dt>Met</dt><dd>${cap(when(s))}, ${s.at}</dd>${s.x === undefined ? '' : miniMap(s.x, s.z!)}<dt>Conversations</dt><dd>${cap(word(s.n))}</dd></dl>`
+}
+/** Every intention gets a picture; your own get whichever print suits their first letter. */
+const PIC: Record<string, string> = { fungi: 'mushrooms', walk: 'overlook', posy: 'lavender', save: 'home', folk: 'village', moon: 'pier', sell: 'windmill', gems: 'grotto', high: 'arches' }
+const picOf = (g: Goal) => PIC[g.k ?? ''] ?? ['falls', 'grove', 'stones', 'blossom', 'springs', 'log', 'greattree'][g.t.length % 7]
 function goals(page: HTMLElement, root: HTMLElement) {
   const list = el('div', 'scroll sheet'), side = el('aside', 'note'); page.append(list, side)
-  list.append(el('h3', 'h2 sect', '<span>Things I mean to do</span>')); const mine = el('div', 'goals')
+  const mine = el('div', 'goals')
   if (!data.goals.length) mine.append(el('p', 'blank', 'Nothing. A respectable plan. If that changes, borrow an idea or write your own.'))
   data.goals.forEach((g, i) => { const d = IDEAS.find(x => x.k === g.k), now = d ? Math.min(d.of, d.now()) : 0, r = el('div', 'goal' + (g.done ? ' done' : ''))
     const tick = btn(g.done ? uiIcon('check') : '', () => { if (d) return; g.done = g.done ? undefined : ctx.clock.day; ctx.audio.play(g.done ? 'place' : 'ui-click'); draw(root) }, 'tick'); tick.disabled = !!d; tick.setAttribute('aria-label', g.done ? 'Done' : 'Mark as done')
-    r.append(tick, el('div', 'grow', `<span>${esc(g.t)}</span>${g.done ? `<small class="soft">Done on day ${g.done}</small>` : d && d.of > 1 ? `<small class="soft num">${now} of ${d.of}</small><i class="prog"><i style="width:${now / d.of * 100}%"></i></i>` : ''}`))
+    r.insertAdjacentHTML('beforeend', `<div class="gp">${labelArt(picOf(g))}</div>`); r.append(tick, el('div', 'grow', `<span>${esc(g.t)}</span>${g.done ? `<small class="soft">Done on day ${g.done}</small>` : d && d.of > 1 ? `<small class="soft num">${now} of ${d.of}</small><i class="prog"><i style="width:${now / d.of * 100}%"></i></i>` : ''}`))
     const x = btn(uiIcon('close'), () => { data.goals.splice(i, 1); ctx.audio.play('ui-close'); draw(root) }, 'let'); x.setAttribute('aria-label', 'Let it go'); x.title = 'Let it go'; r.append(x); mine.append(r) })
   const form = el('form', 'row jot'), f = el('input', 'field'); f.placeholder = 'Something of my own'; f.maxLength = 80; f.setAttribute('aria-label', 'Something of my own'); const add = el('button', 'btn', 'Write it down'); form.append(f, add); form.onsubmit = e => { e.preventDefault(); if (!f.value.trim()) return; data.goals.push({ t: f.value.trim() }); ctx.audio.play('place'); draw(root); root.querySelector<HTMLInputElement>('.jot input')?.focus() }
-  list.append(mine, form); side.append(el('h3', 'h2', 'Ideas, if wanted'))
+  list.append(mine, form); side.append(el('h3', 'h2 sect', '<span>Ideas, if wanted</span>'))
   const ideas = IDEAS.filter(i => !data.goals.some(g => g.k === i.k) && i.now() < i.of).slice(0, 5); if (!ideas.length) side.append(el('p', 'soft', 'You have thought of everything.'))
-  for (const i of ideas) side.append(btn(`<span class="grow">${esc(i.t)}</span>${uiIcon('plus')}`, () => { data.goals.push({ t: i.t, k: i.k }); ctx.audio.play('place'); draw(root) }, 'idea'))
+  for (const i of ideas) side.append(btn(`<span class="gp">${labelArt(PIC[i.k])}</span><span class="grow">${esc(i.t)}</span>${uiIcon('plus')}`, () => { data.goals.push({ t: i.t, k: i.k }); ctx.audio.play('place'); draw(root) }, 'idea'))
 }

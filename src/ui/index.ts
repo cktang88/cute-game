@@ -7,6 +7,7 @@ import { Dialogue } from './dialogue.ts'
 import { TEST } from './dom.ts'
 import { fitZoom, Hud, padUsed } from './hud.ts'
 import { journal } from './journal.ts'
+import { defs } from './labels.ts'
 import { focusables, moveFocus, panels } from './panels.ts'
 import { openPause, openSettings, Title } from './screens.ts'
 import { tick } from './viewer.ts'
@@ -14,7 +15,7 @@ export { registerItemAction, registerPerson } from './registry.ts'
 
 let hud: Hud, talk: Dialogue, title: Title
 export function createUi(ctx: Ctx): UiApi {
-  const root = document.getElementById('ui')!; hud = new Hud(ctx, root); talk = new Dialogue(ctx, root); title = new Title(ctx, root)
+  defs(); const root = document.getElementById('ui')!; hud = new Hud(ctx, root); talk = new Dialogue(ctx, root); title = new Title(ctx, root)
   onSettings(() => { fitZoom(root); document.documentElement.classList.toggle('calm', settings.reducedMotion) }); addEventListener('resize', () => fitZoom(root))
   return {
     root, toast: (m, o) => hud.toast(m, o), banner: (t, s) => hud.banner(t, s), open: p => panels.open(ctx, root, p),

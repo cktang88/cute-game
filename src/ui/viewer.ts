@@ -26,5 +26,5 @@ export function tick(dt: number, still = false) {
 /** Still picture of any object, looking at a point and from a distance. */
 export function snapshot(o: THREE.Object3D, at: THREE.Vector3, d: number, size = 256) {
   const g = renderer(), old = g.getSize(new THREE.Vector2()), pr = g.getPixelRatio(), vis = pivot.visible; pivot.visible = false; g.setPixelRatio(1); g.setSize(size, size); scene.add(o); o.updateMatrixWorld(true)
-  cam.position.copy(at).add(new THREE.Vector3(d * 0.35, d * 0.06, d)); cam.lookAt(at); g.render(scene, cam); const u = g.domElement.toDataURL(); scene.remove(o); pivot.visible = vis; g.setPixelRatio(pr); g.setSize(old.x, old.y); if (live) tick(0, true); return u
+  cam.position.copy(at).add(new THREE.Vector3(d * 0.35, d * 0.06, d)); const rim = new THREE.DirectionalLight('#ffe9c8', 5), rim2 = new THREE.DirectionalLight('#bfe0ff', 4); rim.position.set(-3, 3, -2.5); rim2.position.set(3.5, 2, -2); scene.add(rim, rim2); cam.lookAt(at); g.render(scene, cam); scene.remove(rim, rim2); const u = g.domElement.toDataURL(); scene.remove(o); pivot.visible = vis; g.setPixelRatio(pr); g.setSize(old.x, old.y); if (live) tick(0, true); return u
 }

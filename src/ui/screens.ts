@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { DEFAULT_SETTINGS, onSettings, setSettings, settings, type Settings } from '../core/settings.ts'
-import { heightAt } from '../world/layout.ts'
+import { heightAt, POIS } from '../world/layout.ts'
 import { btn, el } from './dom.ts'
 import { uiIcon } from './icons.ts'
 import { labelArt } from './labels.ts'
@@ -16,10 +16,10 @@ export class Title {
   constructor(private ctx: Ctx, private root: HTMLElement) {}
   show() {
     this.on = true; this.t = 0; this.ctx.clock.paused = true; this.fresh = !hasSave() || new URLSearchParams(location.search).has('fresh'); if (this.fresh) { this.hour = this.ctx.clock.hour; this.ctx.clock.hour = 18.4; nosave() } this.unlock = this.ctx.input.lock('title'); document.documentElement.classList.add('at-title')
-    const e = this.e = el('div', 'title', `<div class="box"><div class="pic">${labelArt('home')}</div><div class="in">${logo()}<p>A small house in a large valley</p></div></div>`), menu = el('div', 'title-menu'), saved = hasSave() && !new URLSearchParams(location.search).has('fresh')
-    if (saved) menu.append(btn('Continue', () => this.begin(), 'btn main'))
-    const ng = btn('New game', () => { if (!saved) return this.begin(); if (ng.dataset.sure) { nosave(); this.ctx.save.clear(); try { localStorage.removeItem('mosswick-hints'); sessionStorage.setItem('mosswick-begin', '1') } catch { /* ignore */ } location.reload() } else { ng.dataset.sure = '1'; ng.textContent = 'Start over? The old valley goes.'; setTimeout(() => { delete ng.dataset.sure; ng.textContent = 'New game' }, 5000) } }, saved ? 'btn' : 'btn main')
-    menu.append(ng, btn('Settings', () => openSettings(this.ctx), 'btn')); e.querySelector('.in')!.append(menu); this.root.append(e)
+    const e = this.e = el('div', 'title', `<div class="box"><div class="pic">${labelArt('hero')}</div><div class="in">${logo()}<p>A small house in a large valley</p></div></div>`), menu = el('div', 'title-menu list'), saved = hasSave() && !new URLSearchParams(location.search).has('fresh')
+    if (saved) menu.append(btn('Continue', () => this.begin(), 'li'))
+    const ng = btn('New game', () => { if (!saved) return this.begin(); if (ng.dataset.sure) { nosave(); this.ctx.save.clear(); try { localStorage.removeItem('mosswick-hints'); sessionStorage.setItem('mosswick-begin', '1') } catch { /* ignore */ } location.reload() } else { ng.dataset.sure = '1'; ng.textContent = 'Start over? The old valley goes.'; setTimeout(() => { delete ng.dataset.sure; ng.textContent = 'New game' }, 5000) } }, 'li')
+    menu.append(ng, btn('Settings', () => openSettings(this.ctx), 'li')); e.querySelector('.in')!.append(menu); this.root.append(e)
     setTimeout(() => menu.querySelector('button')?.focus({ preventScroll: true }), 60)
   }
   begin() {
@@ -54,11 +54,12 @@ export function openSettings(ctx: Ctx, back?: () => void) {
   ctx.ui.open({ id: 'settings', title: 'Settings', element: e, width: 'narrow', side: 'right', onClose: back })
 }
 const KEYS: [string, string][] = [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, then hold to glide'], ['Mouse', 'Look'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I', 'Bag'], ['J', 'Field notes'], ['M', 'Map'], ['P', 'Photograph'], ['R', 'Turn furniture'], ['Esc', 'Pause, or leave']]
+const nearest = (c: Ctx) => { const p = c.player.position; return [...POIS].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0].id }
 export function openPause(ctx: Ctx, again = false) {
-  const e = el('div', 'pause'), un = (() => { ctx.clock.paused = true; return () => { ctx.clock.paused = false } })(); let keep = false
+  const e = el('div', 'pause', `<div class="band">${labelArt(ctx.space.id === 'house' ? 'home' : nearest(ctx))}</div>`), un = (() => { ctx.clock.paused = true; return () => { ctx.clock.paused = false } })(); let keep = false
   const go = (f: () => void) => () => { keep = true; ctx.audio.play('ui-click'); f() }
-  const m = el('div', 'col'); m.append(btn('Carry on', () => ctx.ui.close(), 'btn main'), btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'btn'), btn('Controls', go(() => { const k = el('div', 'keys', KEYS.map(([a, b]) => `<div>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</div><span>${b}</span>`).join('') + `<p class="soft">A gamepad works too. So do arrow keys, everywhere.</p>`); ctx.ui.open({ id: 'controls', title: 'Controls', element: k, width: 'narrow', side: 'center', onClose: () => { ctx.clock.paused = false } }) }), 'btn'),
-    btn('Save and leave', () => { ctx.save.write(); nosave(); location.reload() }, 'btn'))
+  const m = el('div', 'list dark'); m.append(btn('Carry on', () => ctx.ui.close(), 'li'), btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => { const k = el('div', 'keys', KEYS.map(([a, b]) => `<div>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</div><span>${b}</span>`).join('') + `<p class="soft">A gamepad works too. So do arrow keys, everywhere.</p>`); ctx.ui.open({ id: 'controls', title: 'Controls', element: k, width: 'narrow', side: 'center', onClose: () => { ctx.clock.paused = false } }) }), 'li'),
+    btn('Save and leave', () => { ctx.save.write(); nosave(); location.reload() }, 'li'))
   e.append(m, el('p', 'soft', `Day ${ctx.clock.day}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => { if (!keep) un() } }); void again
 }
 export { onSettings }

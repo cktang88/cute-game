@@ -18,7 +18,10 @@ function cropped(c: HTMLCanvasElement) {
   const d = f.getImageData(0, 0, BIG, BIG).data; let x0 = BIG, y0 = BIG, x1 = 0, y1 = 0
   for (let y = 0; y < BIG; y += 2) for (let x = 0; x < BIG; x += 2) if (d[(y * BIG + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
   t.clearRect(0, 0, SIZE, SIZE); if (x1 <= x0) return trim.toDataURL()
-  const s = Math.max(x1 - x0, y1 - y0) + 10, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; t.imageSmoothingQuality = 'high'; t.drawImage(flat, cx - s / 2, cy - s / 2, s, s, 0, 0, SIZE, SIZE); return trim.toDataURL()
+  const s = Math.max(x1 - x0, y1 - y0) + 16, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; t.imageSmoothingQuality = 'high'
+  // A thin ink contour, as if each picture had been cut and printed: the silhouette, stamped in a ring behind it.
+  const put = (dx = 0, dy = 0) => t.drawImage(flat, cx - s / 2, cy - s / 2, s, s, dx, dy, SIZE, SIZE); for (let a = 0; a < 12; a++) put(Math.cos(a / 12 * 6.283) * 1.7, Math.sin(a / 12 * 6.283) * 1.7)
+  t.globalCompositeOperation = 'source-in'; t.fillStyle = '#14302f'; t.fillRect(0, 0, SIZE, SIZE); t.globalCompositeOperation = 'source-over'; put(); return trim.toDataURL()
 }
 export const items: ItemsApi = {
   register(l) { for (const d of l) defs.set(d.id, { ...defs.get(d.id), ...d }) },
