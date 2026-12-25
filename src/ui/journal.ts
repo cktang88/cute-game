@@ -99,7 +99,7 @@ function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {
   // Made and kept things are never hinted at in advance: only what you own is listed.
   const secret = cats === THINGS, shownDefs = secret ? known : defs
   if (!shownDefs.length) { list.append(el('p', 'blank', 'Nothing kept yet. Give it an afternoon.')); return }
-  if (!shownDefs.some(d => d.id === pick)) pick = (known.sort((a, b) => cats.indexOf(a.category) - cats.indexOf(b.category) || stampOf(b.id) - stampOf(a.id))[0] ?? shownDefs.find(d => !d.tags?.includes('cross')) ?? shownDefs[0]).id
+  if (!shownDefs.some(d => d.id === pick)) pick = (known.sort((a, b) => cats.indexOf(a.category) - cats.indexOf(b.category) || stampOf(b.id) - stampOf(a.id))[0] ?? cats.flatMap(c => shownDefs.filter(d => d.category === c))[0] ?? shownDefs[0]).id
   for (const c of cats) {
     const l = shownDefs.filter(d => d.category === c); if (!l.length) continue
     list.append(el('h3', 'h2 sect', `<span>${catName(c)}</span><span class="soft num">${secret ? l.length : `${seenOf(l)} of ${l.length}`}</span>`)); const g = el('div', 'plot'); const high = Math.max(...l.map(tall)) + 10; g.style.backgroundImage = ground(secret, high); g.style.setProperty('--stand', high + 'px')
@@ -111,7 +111,7 @@ function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {
   }
   const d = ctx.items.get(pick), s = data.seen[pick], f = FIELD[pick]
   side.innerHTML = s ? `<div class="plate" data-cat="${d.category}"><img alt="" src="${ctx.items.icon(pick)}"></div><h3 class="h1">${esc(d.name)}</h3>${f ? `<p class="latin">${f[0]}</p>` : ''}<p class="desc">${esc(d.desc)}</p><dl><dt>First found</dt><dd>${cap(when(s))}, ${s.at}</dd>${s.x === undefined ? '' : miniMap(s.x, s.z!)}<dt>Since then</dt><dd>${s.n === 1 ? 'Just the one' : cap(word(s.n)) + ' in all'}</dd>${s.best ? '<dt>Best specimen</dt><dd>Perfect. No notes.</dd>' : ''}${d.value ? `<dt>Goes for about</dt><dd><span class="price">${uiIcon('petal')}${d.value}</span></dd>` : ''}</dl>`
-    : `<div class="plate un"><span class="gone">${uiIcon(d.category)}</span></div><h3 class="h1">A gap in the page</h3><p class="desc">${esc(f?.[1] ?? d.tags?.includes('cross') ? 'Not a wild thing. Two good neighbours in a flower bed, perhaps, and some patience.' : 'No notes. Somebody should look into that.')}</p>`
+    : `<div class="plate un"><span class="gone">${uiIcon(d.category)}</span></div><h3 class="h1">A gap in the page</h3><p class="desc">${esc(f?.[1] ?? (d.tags?.includes('cross') ? 'Not a wild thing. Two good neighbours in a flower bed, perhaps, and some patience.' : 'No notes. Somebody should look into that.'))}</p>`
 }
 const stampOf = (id: string) => { const s = data.seen[id]; return s ? s.d * 24 + s.h : 0 }
 const idle: (() => void)[] = []; let busy = false
