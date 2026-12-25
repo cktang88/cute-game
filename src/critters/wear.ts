@@ -1,3 +1,4 @@
+import type { Persona } from './personas.ts'
 import * as THREE from 'three'
 import type { CritterLook } from '../core/types.ts'
 import { items } from '../core/items.ts'
@@ -37,7 +38,7 @@ const strap = (pts: THREE.Vector3[], out: (p: THREE.Vector3) => THREE.Vector3, w
   return loft(rows, closed, true)
 }
 
-export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces) {
+export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Persona) {
   const d = b.def, t = b.torso, fl = 0.5 + l.fluff * 0.85, fluff = (d.skin === 'fur' ? 0.02 : d.skin === 'skin' ? 0.002 : 0.012) * fl
   const pick = <T extends object>(o: T, k: string) => (k in o ? k : Object.keys(o)[0]) as keyof T
   const ring = (c: P3, ux: P3, uz: P3, n: number, off: number) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, s = Math.sin(a), k = Math.cos(a), q: P3 = [ux[0] * s + uz[0] * k, ux[1] * s + uz[1] * k, ux[2] * s + uz[2] * k], e = t.exit(c, q); return V(e[0] + q[0] * off, e[1] + q[1] * off, e[2] + q[2] * off) })
@@ -111,30 +112,33 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces) {
     P.fine = false
   }
   if (l.hat) {
-    const kind = pick(WARDROBE.hat, l.hat), hc = d.hc, k = d.id === 'frog' ? 0.78 : d.id === 'deer' ? 0.72 : d.id === 'bunny' ? 0.9 : d.id === 'hedgehog' ? 1.3 : 1.18, top = b.field.exit(hc, [0, 1, 0])[1] + (d.id === 'hedgehog' ? 0.012 : l.hat === 'flowers' ? -0.01 : -0.014), o = V(0, top, -0.022), pitch = -0.16
+    const kind = pick(WARDROBE.hat, l.hat), hc = d.hc, k = d.id === 'frog' ? 0.9 : d.id === 'deer' ? (who.lashes ? 0.9 : 0.72) : d.id === 'bunny' ? 1.08 : d.id === 'hedgehog' ? 1.3 : 1.18, top = b.field.exit(hc, [0, 1, 0])[1] + (d.id === 'hedgehog' ? 0.012 : d.id === 'frog' ? 0.03 : d.id === 'bunny' ? 0.016 : l.hat === 'flowers' ? (who.lashes ? 0.012 : -0.01) : -0.014), o = V(0, top, -0.022), pitch = -0.16
     const put = (g: THREE.BufferGeometry, c: Parameters<Pieces['add']>[1], rough = 0.95, weave = 0, uvs = 60, rz = 0) => { g.scale(k, k, k); g.rotateZ(rz); g.rotateX(pitch); g.translate(o.x, o.y, o.z); P.add(g, c, B.head, rough, weave, uvs) }
     const sag = (r: number) => -r * r * 1.15
     if (kind === 'felt' || kind === 'straw') {
-      const st = kind === 'straw', R = st ? 0.215 : 0.18, c = C(st ? '#dcb873' : '#7d8a63'), band = C(st ? '#9c4a3a' : '#33291f')
+      const st = kind === 'straw', R = st ? 0.215 : 0.18, c = C(who.hat ?? (st ? '#dcb873' : '#7d8a63')), band = C(who.band ?? (st ? '#9c4a3a' : '#33291f'))
       const pr: [number, number][] = st ? [[0.0005, 0.088], [0.05, 0.09], [0.088, 0.078], [0.108, 0.045], [0.114, 0.005], [0.13, -0.005], [0.17, -0.004], [R, 0.004], [R + 0.003, -0.001], [R, -0.007], [0.15, -0.016], [0.11, -0.022]] : [[0.0005, 0.088], [0.04, 0.094], [0.074, 0.103], [0.092, 0.08], [0.104, 0.03], [0.109, 0.002], [0.125, -0.006], [0.155, 0.0], [R, 0.012], [R + 0.003, 0.007], [R, 0.002], [0.14, -0.014], [0.105, -0.022]]
       put(lathe(smoothProf(pr, 60), 64, (a, r, h) => [r * (1 + (r > 0.12 ? 0.02 * Math.sin(a * 3 + 1) : 0)), h + sag(Math.min(r, 0.2)) * (st ? 0.8 : 0.6) - (st ? 0 : 0.016 * Math.exp(-((r / 0.05) ** 2)) + 0.02 * Math.max(0, Math.cos(a)) * (r > 0.13 ? 1 : 0) * (r - 0.12) / 0.06)]), st ? (_x, y) => c.clone().multiplyScalar(0.92 + 0.16 * Math.sin(y * 300)) : c, st ? 0.75 : 0.98, st ? 3 : 2, st ? 70 : 90)
       put(lathe([[0.108, -0.02], [0.1175, -0.018], [0.117, 0.004], [0.1115, 0.02], [0.104, 0.02]], 64, (_a, r, h) => [r, h]), band, 0.6, 0)
       if (!st) for (const [q, c2, L] of [[-0.35, '#e9dcc0', 0.13], [-0.52, '#b0603a', 0.1]] as const) { const rows: THREE.Vector3[][] = []; for (let i = 0; i <= 10; i++) { const u = i / 10, w = 0.013 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1)) ** 0.7; const p = V(0.112 + Math.sin(u * 1.2) * 0.02 - q * 0.0, 0.0 + u * L, 0.02 + q * L * u - u * u * 0.03); rows.push([p.clone().add(V(0.002, 0, -w)), p.clone().add(V(0.006, 0, 0)), p.clone().add(V(0.002, 0, w)), p.clone()]) } put(loft(rows, false, true), C(c2), 0.8) }
       else for (let i = 0; i < 3; i++) flower(put, V(0.085 - i * 0.032, 0.004, 0.083 + i * 0.022), V(0.6 - i * 0.25, 0.3, 0.75), ['#f2e6cc', '#e2a5a0', '#f2e6cc'][i], 0.022)
     } else if (kind === 'beret' || kind === 'newsboy') {
-      const nb = kind === 'newsboy', c = C(nb ? '#8a755c' : '#a8404a'), c2 = C('#b39e80'), pr: [number, number][] = [[0.0005, 0.05], [0.07, 0.054], [0.13, 0.038], [0.158, 0.008], [0.145, -0.014], [0.118, -0.018], [0.112, -0.026], [0.106, -0.026]]
+      const nb = kind === 'newsboy', c = C(who.hat ?? (nb ? '#8a755c' : '#a8404a')), c2 = who.hat ? c.clone().multiplyScalar(1.3) : C('#b39e80'), pr: [number, number][] = [[0.0005, 0.05], [0.07, 0.054], [0.13, 0.038], [0.158, 0.008], [0.145, -0.014], [0.118, -0.018], [0.112, -0.026], [0.106, -0.026]]
       put(lathe(smoothProf(pr, 40), 56, (a, r, h) => { const f = nb ? 1 - 0.035 * Math.abs(Math.cos(a * 4)) : 1 + 0.03 * Math.sin(a * 4 + 0.6); return [r * f, h + sag(r) * 0.7 + 0.014 * Math.sin(a + (nb ? 1.57 : 0.5)) * r / 0.15 * (nb ? -1 : 1)] }), nb ? (x, y, z) => (Math.sin(x * 190) * Math.sin(z * 190 + y * 90) > 0.55 ? c2 : c) : c, 0.98, 2, 100, nb ? 0 : -0.16)
       if (nb) { const rows: THREE.Vector3[][] = []; for (let i = 0; i <= 20; i++) { const a = (i / 20 - 0.5) * 2, r = 0.055 * Math.sqrt(Math.max(0, 1 - a * a)); rows.push([0, 0.5, 1, 1, 0.5, 0].map((u, j) => V(Math.sin(a * 0.95) * (0.115 + r * u * 0.5), -0.024 - u * 0.022 * (1 - a * a) - 0.02 * a * a + (j > 2 ? -0.006 : 0), Math.cos(a * 0.95) * 0.112 + r * u))) } put(loft(rows, false, true), c, 0.98, 2, 100); put(at(ball(0.011, 1, 0.6, 1, 10), 0, 0.052, 0), c) }
       else put(tube([V(0, 0.048, 0), V(0.002, 0.06, 0), V(0.008, 0.072, 0.002)], 0.004, 6, 6), c, 0.98, 0, 1, -0.16)
     } else if (kind === 'beanie') {
-      const c = C('#b98a3c'), c2 = C('#efe3c8'), pr: [number, number][] = [[0.0005, 0.076], [0.05, 0.072], [0.1, 0.046], [0.132, 0.0], [0.142, -0.04]]
-      put(lathe(smoothProf(pr, 26), 64, (a, r, h) => [r * (1 + 0.012 * Math.abs(Math.sin(a * 16))), h]), (_x, _y, _z) => c, 0.98, 1, 85); put(lathe(smoothProf([[0.134, -0.012], [0.153, -0.02], [0.157, -0.044], [0.148, -0.062], [0.134, -0.056]], 16), 72, (a, r, h) => [r * (1 + 0.022 * Math.abs(Math.sin(a * 18))), h]), c2, 0.98, 1, 85)
+      const c = C(who.hat ?? '#b98a3c'), c2 = C('#efe3c8'), cb = who.band ? C(who.band) : c2, pr: [number, number][] = [[0.0005, 0.076], [0.05, 0.072], [0.1, 0.046], [0.132, 0.0], [0.142, -0.04]]
+      put(lathe(smoothProf(pr, 26), 64, (a, r, h) => [r * (1 + 0.012 * Math.abs(Math.sin(a * 16))), h]), (_x, _y, _z) => c, 0.98, 1, 85); put(lathe(smoothProf([[0.134, -0.012], [0.153, -0.02], [0.157, -0.044], [0.148, -0.062], [0.134, -0.056]], 16), 72, (a, r, h) => [r * (1 + 0.022 * Math.abs(Math.sin(a * 18))), h]), cb, 0.98, 1, 85)
       const pom = new THREE.SphereGeometry(0.036, 26, 20), p = pom.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 + 0.16 * (((i * 7919) % 97) / 97 - 0.4); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f) } put(at(pom, 0, 0.098, 0), c2, 1)
     } else if (kind === 'acorn') {
       const c = C('#7d5836'); put(lathe(smoothProf([[0.0005, 0.07], [0.06, 0.062], [0.11, 0.03], [0.134, -0.014], [0.132, -0.034], [0.118, -0.034]], 34), 60, (a, r, h) => { const n = Math.sin(a * 15 + h * 150) * Math.sin(a * 15 - h * 150); return [r * (1 + 0.035 * n), h + 0.004 * n] }), (x, y, z) => c.clone().multiplyScalar(0.8 + 0.35 * Math.abs(Math.sin(Math.atan2(x, z) * 15 + y * 150))), 0.85); put(tube([V(0, 0.06, 0), V(0.004, 0.09, 0), V(0.018, 0.115, 0.004)], u => 0.011 * (1 - 0.35 * u), 8, 8), C('#5c3f26'), 0.85)
     } else { // daisies
       const n = 11, vine: THREE.Vector3[] = []; for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; vine.push(V(Math.sin(a) * 0.137, sag(0.137) + 0.008 * Math.sin(a * 6), Math.cos(a) * 0.137)) } put(tube(vine, 0.006, 90, 6, true), C('#6d8544'), 0.8)
-      for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI * 2, h = V(Math.sin(a), 0.75, Math.cos(a)); flower(put, V(Math.sin(a) * 0.14, sag(0.137) + 0.008, Math.cos(a) * 0.14), h, i % 4 === 1 ? '#e6a7a0' : i % 4 === 3 ? '#b7a3d0' : '#f8f1e0', 0.03 - (i % 3) * 0.004); const lf = ball(0.022, 0.45, 0.12, 1, 8); lf.rotateY(a + 1.2); put(at(lf, Math.sin(a + 0.27) * 0.142, sag(0.137), Math.cos(a + 0.27) * 0.142), C('#7c9a4e'), 0.7) }
+      if (who.lashes) for (let i = 0; i < 13; i++) { // a full garland, the largest bloom in front
+        const a = i / 13 * Math.PI * 2, f = Math.max(0, Math.cos(a)), r = 0.046 + 0.026 * f * f - (i % 2) * 0.007, y = sag(0.137) + 0.014 + (i % 2) * 0.008
+        flower(put, V(Math.sin(a) * 0.142, y, Math.cos(a) * 0.142), V(Math.sin(a), 0.55, Math.cos(a)), i ? ['#f8f1e0', '#b9a2e0', '#f0a9b4', '#b9a2e0'][i % 4] : '#c93a66', r); const lf = ball(0.036, 0.4, 0.12, 1, 8); lf.rotateY(a + 1.1); put(at(lf, Math.sin(a + 0.24) * 0.15, y - 0.012, Math.cos(a + 0.24) * 0.15), C('#5f8a4a'), 0.7) }
+      else for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI * 2, h = V(Math.sin(a), 0.75, Math.cos(a)); flower(put, V(Math.sin(a) * 0.14, sag(0.137) + 0.008, Math.cos(a) * 0.14), h, i % 4 === 1 ? '#e6a7a0' : i % 4 === 3 ? '#b7a3d0' : '#f8f1e0', 0.03 - (i % 3) * 0.004); const lf = ball(0.022, 0.45, 0.12, 1, 8); lf.rotateY(a + 1.2); put(at(lf, Math.sin(a + 0.27) * 0.142, sag(0.137), Math.cos(a + 0.27) * 0.142), C('#7c9a4e'), 0.7) }
     }
   }
 }

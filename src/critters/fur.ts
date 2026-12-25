@@ -33,7 +33,7 @@ export function createFurUniforms() {
   return {
     uBase: { value: new THREE.Color() }, uBelly: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() }, uDark: { value: new THREE.Color() },
     uMaskTex: { value: null as THREE.Texture | null }, uStrand: { value: strandTexture() as THREE.Texture }, uHeadC: { value: new THREE.Vector3() },
-    uShells: { value: 0 }, uFluff: { value: 1 }, uDens: { value: 9 }, uWet: { value: 0 }, uLag: { value: new THREE.Vector3() }, uPattern: { value: 0 }, uSkin: { value: 0 }, uTime: uniforms.uTime, uEyeP: { value: new THREE.Vector4(0, 9, 0, 0.05) }, /** brow: raise, tilt (inner end up), strength, how pale */ uBrow: { value: new THREE.Vector4() }, /** locks widen as their number drops */ uLockW: { value: 1 }, /** scarf (0 or 1); bag (0 none, 1 satchel, 2 on the back) */ uWrap: { value: new THREE.Vector2() }, /** cheek apple (x mirrored), and how far a smile lifts it */ uCheek: { value: new THREE.Vector3() }, uSmile: { value: 0 }, /** height, radius of a hat pressing the crown down (radius 0: none) */ uHat: { value: new THREE.Vector2(9, 0) },
+    uShells: { value: 0 }, uFluff: { value: 1 }, uDens: { value: 9 }, uWet: { value: 0 }, uLag: { value: new THREE.Vector3() }, uPattern: { value: 0 }, uSkin: { value: 0 }, uTime: uniforms.uTime, uEyeP: { value: new THREE.Vector4(0, 9, 0, 0.05) }, /** brow: raise, tilt (inner end up), strength, how pale */ /** one brow above the other, thickness */ uBrowP: { value: new THREE.Vector2(0, 1) }, uBrow: { value: new THREE.Vector4() }, /** locks widen as their number drops */ uLockW: { value: 1 }, /** scarf (0 or 1); bag (0 none, 1 satchel, 2 on the back) */ uWrap: { value: new THREE.Vector2() }, /** cheek apple (x mirrored), and how far a smile lifts it */ uCheek: { value: new THREE.Vector3() }, uSmile: { value: 0 }, /** height, radius of a hat pressing the crown down (radius 0: none) */ uHat: { value: new THREE.Vector2(9, 0) },
     uSunDirW: uniforms.uSunDir, uIndoor: indoors,
   }
 }
@@ -86,7 +86,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
     Object.assign(s.uniforms, u)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + DEF + VERT)
       .replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
-        vP = position; vCb = aFur.xyz; vMask = aMask; float len = aFur.w * uFluff * (1. - .35 * uWet); float bk = aMask.a * smoothstep(.09, -.05, position.z); float tl = (1. - aMask.a) * smoothstep(-.16, -.24, position.z); len *= 1. + .16 * bk; len *= 1. - .38 * bk * smoothstep(.86, .7, position.y); // the back of the head follows the skull and tucks in at the nape if (uHat.y > 0.) len *= 1. - .85 * aMask.a * smoothstep(uHat.x - .05, uHat.x - .01, position.y) * smoothstep(uHat.y + .02, uHat.y - .02, length(position.xz + vec2(0., .022))); 
+        vP = position; vCb = aFur.xyz; vMask = aMask; float len = aFur.w * uFluff * (1. - .35 * uWet); len *= 1. + .4 * aMask.a * smoothstep(.12, -.05, position.z); len *= 1. - .22 * aMask.a * smoothstep(.09, -.05, position.z) * smoothstep(.84, .7, position.y); if (uHat.y > 0.) len *= 1. - .85 * aMask.a * smoothstep(uHat.x - .05, uHat.x - .01, position.y) * smoothstep(uHat.y + .02, uHat.y - .02, length(position.xz + vec2(0., .022))); 
         { // cloth holds the hair down: scarf ring and its two ends, the satchel's strap and pouch, a pack and its straps
               vec3 q = position; float hold = 0., front = step(0., q.z), torso = (1. - aMask.a) * smoothstep(-.24, -.2, q.z);
               if (uWrap.x > 0.) hold = max(smoothstep(.5, .54, q.y), front * smoothstep(.34, .37, q.y) * smoothstep(.085, .06, abs(q.x - .075)));
@@ -98,11 +98,11 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           { float v = aStrip.y, wet = uWet; vH = v; vLk = vec3(aStrip, aRnd.x);
             vec3 N = objectNormal, C = aFur.xyz - N * dot(aFur.xyz, N);  float cl = length(C); C = cl > .05 ? C / cl : normalize(cross(N, vec3(.3, .2, 1.)));
             vec3 S = normalize(cross(N, C)); C = normalize(C + S * (aRnd.y - .5) * .7); S = normalize(cross(N, C));
-            float L = len * (1.25 + 1.5 * aRnd.z * aRnd.z) * (1. + .35 * bk), lift = mix(.62 + .3 * aRnd.w, .3, wet) * (1. - .22 * bk - .34 * tl);
+            float L = len * (1.3 + 1.35 * aRnd.z * aRnd.z), lift = mix(.62 + .3 * aRnd.w, .3, wet);
             // rises out of the coat, then lies over with the hair, the pull of the ground, the body's movement and the wind
             vec3 wind = vec3(sin(uTime * 1.7 + position.y * 5. + aRnd.x * 2.), 0., cos(uTime * 1.3 + position.x * 6.)) * .045;
-            transformed += N * (len * .3 + L * lift * v * (1. - .42 * v)) - N * L * v * v * (.2 * bk + .14 * tl) + C * L * v * (.72 + .22 * bk + .3 * tl) + (uLag * 1.35 + wind - vec3(0., .24 + .3 * wet, 0.)) * L * v * v;
-            float w = L * mix(.09, .055, wet) * uLockW * (.55 + .8 * aRnd.w) * (1. - .62 * v - .3 * v * v);
+            transformed += N * (len * .3 + L * lift * v * (1. - .42 * v)) + C * L * v * .72 + (uLag * 1.35 + wind - vec3(0., .24 + .3 * wet, 0.)) * L * v * v;
+            float w = L * mix(.12, .07, wet) * uLockW * (.55 + .8 * aRnd.w) * (1. - .62 * v - .3 * v * v);
             transformed += S * aStrip.x * w;
             objectNormal = normalize(N + S * aStrip.x * .5 + C * .12); }
         #elif defined(SHELLS)
@@ -113,7 +113,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           vH = 0.; transformed += objectNormal * len * mix(.55, -.04, step(.5, uShells));
         #endif
         { vec3 ck = vec3(abs(position.x), position.yz) - uCheek; float a = aMask.a * uSmile * exp(-dot(ck, ck) / .0022); transformed += (objectNormal * .02 + vec3(0., .022, 0.)) * a; }`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uEyeP, uBrow;\n' + DEF + FRAG)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uEyeP, uBrow; uniform vec2 uBrowP;\n' + DEF + FRAG)
       .replace('#include <color_fragment>', /* glsl */`
         vec4 nz = texture(uStrand, vP * uDens * .11);
         vec3 clump = vec3(nz.b, nz.a, texture(uStrand, vP * uDens * .11 + .37).b) - .5;
@@ -127,8 +127,8 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
         float hh = vH / ((.62 + .38 * st.g) * cut);
         #ifdef LOCKS
           { // a lock is a handful of hairs that part toward the tip; far off they close up into one soft tuft
-            float x = vLk.x * 3.4 + vLk.z * 17., cell = floor(x), h = fract(sin(cell * 91.7 + vLk.z * 437.) * 4375.5), fz = smoothstep(.6, 1.4, fwidth(x));
-            float hair = abs(fract(x) - .5) * 2., tip = .5 + .5 * h; tip = mix(tip, .92, fz);
+            float x = vLk.x * 2.6 + vLk.z * 17., cell = floor(x), h = fract(sin(cell * 91.7 + vLk.z * 437.) * 4375.5), fz = smoothstep(.6, 1.4, fwidth(x));
+            float hair = abs(fract(x) - .5) * 2., tip = .62 + .38 * h; tip = mix(tip, .92, fz);
             if (fwidth(vLk.x) > 1.35) discard; // the tip ends where it gets thinner than a pixel and a half: past that it is only loose dots
             if (vH > tip || hair > mix(1.02, .1, pow(vH / tip, 1.7)) + fz * .4) discard;
             st.g = mix(h, .5, fz); lockL = .8; tuft = .6; }
@@ -143,7 +143,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           fc *= .86 + .28 * st.g; fc *= .93 + .28 * (nz.b - .5) + .07;
           
           #ifdef LOCKS
-            float ao = mix(.6, 1.1, smoothstep(0., .85, vH)) * (.86 + .26 * fract(vLk.z * 7.7)); fc = mix(fc, fc * vec3(.86, .74, .7), .55 * step(.62, fract(vLk.z * 13.3)));
+            float ao = mix(.72, 1.08, smoothstep(0., .8, vH));
           #else
             float ao = uShells > .5 ? mix(.62, 1.06, smoothstep(0., .7, vH)) : .92;
           #endif
@@ -154,9 +154,9 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           fc += vec3(.030, .022, .018) * smoothstep(.12, .02, lum); // dark coats still have form
         } else { float mot = texture(uStrand, vP * 3.1).b, wart = texture(uStrand, vP * 2.2).r; fc *= mix(.74 + .5 * mot, 1., vMask.r * .85); float sp = smoothstep(.57, .6, mot) * (1. - vMask.r) * (1. - .6 * vMask.a); fc = mix(fc, fc * vec3(.5, .56, .5), sp * .8); fc = mix(fc, fc * 1.35, smoothstep(.5, .56, mot) * (1. - sp) * (1. - vMask.r) * .35); fc = mix(fc, fc * vec3(1.12, 1.05, .8), texture(uStrand, vP * 1.3).a * .7 * (1. - vMask.r)); fc *= .94 + .16 * smoothstep(.5, .9, wart); }
         if (uBrow.z > .01 && vMask.a > .5 && vP.z > 0.) { // two soft strokes over the eyes that come up only with feeling
-          float R = uEyeP.w; vec2 q = vec2(abs(vP.x) - uEyeP.x * 1.02, vP.y - uEyeP.y - R * (1.36 + .7 * uBrow.x)); q.y += uBrow.y * q.x + q.x * q.x * 2.6 / R * .3;
-          float s = smoothstep(1.3, .5, length(q / vec2(R * .9, R * .38)) + (st.g - .5) * .75 + (st.b - .5) * .3) * min(1., uBrow.z * 1.45);
-          fc = mix(fc, uBrow.w > .5 ? vec3(.8, .72, .6) : dot(fc, vec3(.3, .6, .1)) < .09 ? fc * 2.6 + .06 : fc * vec3(.42, .27, .19), s * .88); }
+          float R = uEyeP.w; vec2 q = vec2(abs(vP.x) - uEyeP.x * 1.02, vP.y - uEyeP.y - R * (1.36 + .7 * (uBrow.x + uBrowP.x * sign(vP.x)))); q.y += uBrow.y * q.x + q.x * q.x * 2.6 / R * .3;
+          float s = smoothstep(1.3, .5, length(q / vec2(R * .9, R * .38 * uBrowP.y)) + (st.g - .5) * .75 + (st.b - .5) * .3) * min(1., uBrow.z * 1.45);
+          fc = mix(fc, uBrow.w > .5 ? vec3(.8, .72, .6) : dot(fc, vec3(.3, .6, .1)) < .09 ? fc * 2.6 + .06 : fc * mix(vec3(.36, .33, .33), vec3(.42, .27, .19), smoothstep(.12, .45, 1. - fc.b / max(fc.r, .01))), s * .88); }
         diffuseColor.rgb = fc;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), uSkin > .5 ? .38 : .3, max(uSkin * .85, uWet * .8));')
       .replace('#include <normal_fragment_maps>', /* glsl */`
@@ -182,9 +182,10 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           if (uSkin < .5) { // on hair the edge glow keeps the hair's own colour, and a lone far-off strand never outshines the coat behind it
             float body = max(dot(outgoingLight, vec3(.3, .6, .1)), .001), lit = dot(rimC, vec3(.3, .6, .1)), cap = body * mix(.8, .25, far) * (1. + 2.4 * back * back); rimC *= min(1., cap / max(lit, .001)); }
           outgoingLight += rimC;
+          if (uSkin < .5) { float l = dot(outgoingLight, vec3(.3, .6, .1)), sat = 1. - outgoingLight.b / max(outgoingLight.r, .001); outgoingLight *= mix(vec3(1.), vec3(.92, 1.13, 1.05), smoothstep(.7, 1., sat) * smoothstep(.2, .6, l)); } // low sun on red hair goes to honey, not to neon
           outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur31-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur36-' + shells + locks
   return m
 }

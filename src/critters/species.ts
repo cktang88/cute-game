@@ -149,7 +149,7 @@ const defs: Record<Species, () => Def> = {
       const tear = el(az - (-0.13 - e) * 0.35, e, 0.62, -0.52, 0.15, 0.42, 0.35); m.accent *= 1 - tear
       m.belly = ss(-0.62, -0.95, e) * ss(0.2, 0.8, az); liner(m, az, e, EYE.redpanda)
     },
-    bodyMask(x, y, z, b, m, t) { if (limb(b)) m.belly = 1; else if (b.startsWith('tail')) { m.accent = 0.62 * ss(-0.2, 0.25, Math.sin(t * 27)); if (t > 0.93) m.belly = ss(0.93, 0.98, t) } else if (b === 'ear') m.accent = 0.95 * (1 - 0.85 * ss(-0.028, -0.045, z)); else m.belly = Math.max(ss(-0.02, 0.05, z) * ss(0.6, 0.54, y), ss(0.24, 0.18, y)) },
+    bodyMask(x, y, z, b, m, t) { if (limb(b)) m.belly = 1; else if (b.startsWith('tail')) { m.accent = 0.62 * ss(-0.2, 0.25, Math.sin(t * 27)) } else if (b === 'ear') m.accent = 0.95 * (1 - 0.85 * ss(-0.028, -0.045, z)); else m.belly = Math.max(ss(-0.02, 0.05, z) * ss(0.6, 0.54, y), ss(0.24, 0.18, y)) },
     skin: 'fur', ears: { spread: 0 }, tailWag: 0.22, pads: '#2a1a1a', whiskers: 0.7,
     coats: [{ name: 'Ember', base: '#b9572b', belly: '#6b4638', accent: '#f7ead6', eyes: '#3b2416' }, { name: 'Chestnut', base: '#8a4a2c', belly: '#2c1c1a', accent: '#ecd9bd', eyes: '#5a3a1c' }, { name: 'Honey', base: '#d99a4e', belly: '#5a3a28', accent: '#fdf4e2', eyes: '#4a2f16' }, { name: 'Smoke', base: '#7d7f86', belly: '#2a2c33', accent: '#eceae4', eyes: '#8a5a22' }, { name: 'Plum', base: '#8a4a63', belly: '#32202e', accent: '#f6e3e0', eyes: '#3a2a4a' }],
   }),

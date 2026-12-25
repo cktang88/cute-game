@@ -18,7 +18,7 @@ Old Mother camera spot: checked at noon, view is clear since flora's change.
 
 **Camera among people:** near other animals or the stall the view eases down and in, and faces the counter; looking down on purpose switches it off. Backed against a wall it still rises (explore's fix), and if the view stays blocked it now drifts round to the nearest side from which the player can be seen.
 **Blocked views** (trunks, posts, walls): anything hiding the player for more than 0.4 s makes the view drift round and stay there; steering the camera yourself cancels it; things merely passed change nothing. Both trunk spots reported by the director went from 22% and 0% of the body visible to 67%. 114 views against village walls: 0 inside a wall, head out of frame in 0 (105 before); it also avoids looking through low eaves where it can (they have no collider). Four 10 s walks through Hushwood: the view never turned faster than 18 degrees a second.
-Other animals count as well: a deer standing 0.8 m from the lens filled the view, and is now walked round within 2 s, sooner straight after a talk. Ferns at Veil Falls no longer cover the player (8 spots looked at).
+Other animals count as well: a deer standing 0.8 m from the lens filled the view, and is now walked round within 2 s, sooner straight after a talk.
 **Tools:** trowel, can and pick are 1.6 times larger, swung out to the right, and the camera leans round to that side while they are used. All three show from the follow camera.
 **Talking:** `rig.talk(true)` now also moves the hands (four small gestures, chosen by mood) and brows appear with feeling, readable in the conversation shot. The owl has no brows and uses its eyelids. No change needed in talk.ts.
 **White specks on fur edges:** lock tips thinner than about 1.5 pixels are cut, distant shells stop a little lower, and edge light keeps the hair's own colour. Far fewer specks at 4 to 6 m; a few remain where a pale strand crosses a dark background.
@@ -28,12 +28,18 @@ All 12 species looked at front and three-quarter, noon and 23:00, with hats, sca
 **Night:** world owns the light on faces (`uAtmos[7]` in `src/world/atmos.ts`: warm fill and moon edge within 3.2 m of the player). Fur answers to it, and critters adds no light of its own. At 23:00 at `[-10,82]` the hero reads clearly. Animals beyond about 3 m stay dim.
 Still open from it: forest view (player tiny behind a log), dotted fur edges on pale cheeks, player seen mostly as head and tail from behind, player's head brighter than the speaker in conversations (framing is in talk.ts).
 
+**Walking camera:** the player stands a little to one side (open side ahead), 19 to 27% of frame height in the 8 views measured (3 fixed, 5 random). Off the path it climbs, comes within 4.9 m and keeps the horizon; it does not climb while the player steers. Blind pair against the old camera: first version lost, second lost narrowly, third preferred at about 90%, 6.5 to 4.5. Walls: 114 views, 0 inside. Walks: at most 18 degrees a second.
+**From behind:** the finer, flatter coat lost two blind pairs, so the old locks are back, with a slight tuck and shade at the nape and warmer low sun. The red panda's tail is 12% smaller and carried to one side. The pair before the last tail change went to the old version at about 60% (6.5 to 6); the final tail has not been judged.
+**Villagers' faces** (`src/critters/personas.ts`, from the portraits): eye size, lids, brows, pupils, mouth, head, ears, blinking and hat colours for each of the eleven; Isolde has lashes and a garland. Blind pair: preferred, 7 to 6, more of the portrait in all eleven. Softened afterwards (owl, fox, deer, mouse) and not judged again. Not done: muzzles, ear tufts, buck teeth and held props, which go with separate bodies or belong to the shop.
+Fixed: hair poked through hats on main from `e345ba5` until this commit.
+
 **Next:** real jewellery on `necklace` (`jw_` ids); separate body builds (shoulders, elbows, long otter, slim deer); brow and cheek planes in the skull; frog skin; owl chest.
 
 **Checked:** same speed and distance at 30, 60 and 144 fps; jump, glide, swim; mirror changes and saves species and clothes; house camera from 96 spots (1 inside a wall, 15 tight in corners). 14 critters: see Cost and 0.4 to 0.6 ms of CPU a frame.
 **Not checked:** real frame rate (no GPU here), touch, gamepad and pointer lock on a device.
 
 **Needs from others**
+- flora: at Veil Falls `[-179,-51]` ferns still cover the player to the ears, even from the raised camera; they need the parting that grass has.
 - flora: plants between camera and player should clear away completely. Tall flowers and berry bushes hid the player in every judge's random-spot frame.
 - world: a swimmer's underwater body turns white, because the shore foam (`touch * 1.3` in `src/world/water.ts`) treats it as shoreline.
 - director: the world alone draws 5.7M to 7.5M triangles and about 520 to 600 calls in front of the house.
