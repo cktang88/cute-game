@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { heightAt, pathDist } from '../../world/layout.ts'
-import { type P3, Place, lamp, mix3, n3, rgb, sag, spline } from '../kit.ts'
+import { Batch, type P3, Place, lamp, mix3, n3, rgb, sag, spline } from '../kit.ts'
 import * as A from '../arch.ts'
 import { L, uber, uberDouble } from '../material.ts'
-import { petals, steams } from '../fx.ts'
+import { glows, petals, steams } from '../fx.ts'
 import { bench } from './home.ts'
 import { found, pool, reward } from './stone.ts'
 import { toadstool } from './tree.ts'
@@ -76,9 +76,30 @@ export function mushrooms(ctx: Ctx) {
       else if (k !== 1) for (let i = 0; i < 26; i++) { const q = p.r() * 6.283, t = p.r() * .6, v = A.tp(p, Math.cos(q) * R * t, D * (1 - Math.pow(t, 2.5) * .82) - .04, Math.sin(q) * R * t); p.l.card(v[0], v[1], v[2], .2 + p.r() * .18, 0, 1, 0, i % 3 ? L.grass : L.fern, mix3([.42, .62, .34], [.66, .8, .42], p.r()), .12, true) } }
     b.pop(); lamp(p.ox + x + lx, y + h - D * .4, p.oz + z + lz, gl, R * 1.15, 1.25, false); p.solid(x, z, r0 * 1.5); return [x + lx, y + h + D, z + lz] as P3 }
   const G: [number, number, number, number, number][] = [[-7, 4.5, 6.6, 4.1, 0], [5.8, 6.4, 5.2, 3.3, 1], [-3.8, -7, 4.4, 2.9, 2], [7.4, -5.2, 3.6, 2.6, 4], [-11.5, -2.4, 4.4, 2.7, 3], [0.6, 11.5, 3.4, 2.2, 3], [12, 1.6, 4.6, 2.6, 0], [-12.8, 9.4, 3.6, 2.4, 1], [12.6, 10.6, 3, 1.9, 2], [-7.6, 13.6, 4.2, 2.5, 4], [2, -12.6, 3.4, 2.2, 1], [-13.5, -10.5, 3, 2, 4], [15.5, -8, 3.2, 2.1, 3]]
-  G.forEach((g, i) => { if (offPath(p, g[0], g[1], 2.4 + g[3] * .25)) { giant(...g); if (i < 7) p.use(g[0], p.h(g[0], g[1]) + 1, g[1], g[3] * .45 + .6, 'Drum on the stem', () => { tone(ctx, 98 * Math.pow(2, [0, 3, 5, 7, 10, 12, 15][i] / 12), 1.6, .7, 'stone'); p.group.userData.beat = 1 }) } })
+  const stems: { i: number; at: P3 }[] = []; let drummed = (_: number) => {}
+  G.forEach((g, i) => { if (offPath(p, g[0], g[1], 2.4 + g[3] * .25)) { const top = giant(...g); if (i < 7) p.use(g[0], p.h(g[0], g[1]) + 1, g[1], g[3] * .45 + .6, 'Drum on the stem', () => { tone(ctx, 98 * Math.pow(2, [0, 3, 5, 7, 10, 12, 15][i] / 12), 1.6, .7, 'stone'); drummed(i) }); if (i < 7) stems.push({ i, at: [top[0], top[1] - g[3] * .72, top[2]] }) } })
   // the one you can see from the other side of the valley
   giant(8.4, .6, 15.5, 6.6, 0, .12)
+  // At dusk three frogs keep time: two beats, then room for two. Drum in the room they leave and the hollow joins in, a bar at a time.
+  { let fx = 2, fz = 3; for (let k = 0; k < 200; k++) { const x = Math.cos(k * 2.4) * Math.sqrt(k) * .6 + 1, z = Math.sin(k * 2.4) * Math.sqrt(k) * .6 + 1; if (offPath(p, x, z, 2.3) && G.every(g => Math.hypot(g[0] - x, g[1] - z) > g[3] * .3 + 1.6)) { fx = x; fz = z; break } } const toPath = Math.atan2(-fx, -fz), y0 = p.h(fx, fz)
+    A.rock(p, fx, fz, .62, { moss: .7, h: .62, cols: ['#7f8a7c'] }); for (const [a, s] of [[1.9, .34], [-1.7, .4]]) A.rock(p, fx + Math.sin(toPath + a) * .85, fz + Math.cos(toPath + a) * .85, s, { moss: .7, h: .6, solid: false, cols: ['#7f8a7c'] })
+    const frogs = ([[0, 0, .5, 1.25, '#6fae4a'], [Math.sin(toPath + 1.9) * .85, Math.cos(toPath + 1.9) * .85, .2, .85, '#8fb84a'], [Math.sin(toPath - 1.7) * .85, Math.cos(toPath - 1.7) * .85, .24, .95, '#4f9a68']] as const).map(([x, z, up, s, c], i) => { const q = new Batch(1420 + i), t = new Batch(1430 + i)
+      q.use('fungus', c, { v: .03, rough: .5 }); q.blob(.17, .13, .2, 0, .13, 0, { d: 6, amp: .03 }); q.blob(.13, .085, .12, 0, .235, .1, { d: 6, amp: .02 }); for (const e of [-1, 1]) { q.use('fungus', c, { v: 0 }); q.ball(.045, e * .075, .31, .1, 1, 2); q.use('plain', '#f4d36a', { rough: .2 }); q.ball(.033, e * .087, .315, .122, 1, 2); q.use('plain', '#1c1a18', { rough: .15 }); q.blob(.02, .012, .01, e * .094, .317, .152, { d: 2, amp: 0 }); q.use('fungus', c, { v: .03 }); q.blob(.06, .075, .11, e * .16, .08, -.06, { d: 4, amp: .04, ry: e * .3 }); q.blob(.05, .018, .08, e * .17, .02, .08, { d: 3, amp: .05 }); q.blob(.028, .08, .03, e * .1, .08, .14, { d: 3, amp: 0 }) }
+      t.use('fungus', '#f0e2a8', { v: 0, em: -.5 }); t.ball(.085, 0, 0, 0, .9, 3); const g = new THREE.Group(), th = t.mesh(uber), Y = p.h(fx + x, fz + z) + up * .62 + .04; th.position.set(0, .165, .15); g.add(q.mesh(uber), th); g.position.set(fx + x, Y, fz + z); g.rotation.y = toPath + (i ? (i > 1 ? .4 : -.4) : 0); g.scale.setScalar(s); p.attach(g, true); return { g, th, Y, x: fx + x + Math.sin(toPath) * .2 * s, z: fz + z + Math.cos(toPath) * .2 * s, s, v: 0 } })
+    const eve = () => ctx.clock.hour >= 18 || ctx.clock.hour < 5, BEAT = .82, caps = stems.map(({ i, at }) => ({ at, v: 0, i, c: rgb(pal[G[i][4]][1]), R: G[i][3] })), GOLD = rgb('#ffd873'), FLY = rgb('#fff0a0'), gl = glows(3 + caps.length + 24); p.attach(gl.mesh, true)
+    const flies = Array.from({ length: 24 }, (_, i) => ({ a: i * 2.4, r: 1 + (i * .618 % 1) * 2.6, h: .7 + (i * .382 % 1) * 2.2, w: .3 + (i * .27 % 1) * .5, on: 0 }))
+    let t = 0, last = -1, bars = 0, hit = false, show = 0, told = false
+    drummed = i => { const g = caps.find(g => g.i === i); if (g) g.v = 1.4; frogs[0].v = Math.max(frogs[0].v, .5); if (!eve()) { if (!told) { told = true; ctx.ui.toast('Something small under the ferns rolls over. It keeps evening hours.', { kind: 'info' }) } return } const b = t / BEAT % 4; if (b > 1.45 || b < .2) hit = true }
+    p.movers.push((_, dt, d) => { const awake = eve() && d < 34; if (!awake) { bars = 0; hit = false; show = 0; last = -1 }
+      if (awake) { t += dt; const n = Math.floor(t / BEAT), k = n % 4; if (n !== last) { last = n; const loud = Math.max(0, 1 - d / 30)
+        if (k < 2 || show > 0) frogs.forEach((f, i) => { if (i <= bars || k === i || show > 0) f.v = 1; tone(ctx, [98, 131, 117][i] * (k ? 1.12 : 1), .22, .3 * loud, 'stone') }); else caps.forEach(g => g.v = Math.max(g.v, .45))
+        if (show > 0) { caps.forEach((g, i) => { if ((i + n) % 2 === 0) g.v = 1.3 }); show-- }
+        if (k === 1 && hit) { hit = false; if (show <= 0) { bars++; if (bars === 1) ctx.ui.toast('The frogs stop. They look at one another. They go again, with more elbow.', { kind: 'info' }); if (bars >= 4) { bars = 4; show = 28; reward(ctx, 'frogs', 'ks-tock', p.world(fx, y0 + 1.2, fz), 'The whole hollow has it now. Something is pushed out from behind a stone, politely.') } } } }
+      if (show <= 0 && bars >= 4 && last % 4 === 3) bars = 3 }
+      gl.mesh.visible = d < 60; if (!gl.mesh.visible) return
+      frogs.forEach((f, i) => { f.v = Math.max(0, f.v - dt * 2.6); const s = .35 + f.v * 1.05; f.th.scale.set(s, s, s); f.g.position.y = f.Y + (show > 0 ? Math.sin(Math.min(1, f.v) * Math.PI) * .12 : 0); gl.set(i, f.x, f.Y + .22 * f.s, f.z, .34 * f.s, GOLD, awake ? f.v * .8 : 0) })
+      caps.forEach((g, i) => { g.v = Math.max(0, g.v - dt * 1.5); gl.set(3 + i, g.at[0], g.at[1], g.at[2], g.R * .62, g.c, awake ? g.v * (i < bars * 2 || show > 0 ? 1.5 : .9) : g.v * .4) })
+      const lit = awake ? show > 0 ? 24 : bars * 5 : 0; flies.forEach((f, i) => { f.on += ((i < lit ? 1 : 0) - f.on) * Math.min(1, dt * 1.2); f.a += dt * f.w; gl.set(3 + caps.length + i, fx + Math.cos(f.a) * f.r, y0 + f.h + Math.sin(ctx.time * .8 + i) * .3, fz + Math.sin(f.a) * f.r, .13, FLY, f.on * (.7 + .6 * Math.sin(ctx.time * 2.2 + i * 1.7))) }); gl.flush() }) }
   // trampoline: squat, wide, irresistible
   { const x = 4.4, z = -10.2, y = p.h(x, z); if (offPath(p, x, z, 2)) { b.use('plain', '#efe2ca'); b.lathe([[.55, -.2], [.42, .3], [.4, .6]], x, y, z, 16); b.use('glow', '#ffb066', { em: -.8 }); b.lathe([[.4, .58], [1.3, .5]], x, y, z, 24); b.use('plain', '#d4574a', { rough: .35 }); b.lathe([[1.3, .5], [1.38, .58], [1.2, .78], [.7, .92], [0, .96]], x, y, z, 28, .04); p.disc(x, z, 1.32, y + .92); p.use(x, y + 1, z, 1.7, 'Bounce', () => { const v = ctx.player.velocity; v.y = 12.5; ctx.player.position.y = Math.max(ctx.player.position.y, y + 1.3); ctx.audio.play('jump', { pitch: .7 }); tone(ctx, 147, .7, .5, 'stone') }) } }
   // someone lives in the big one

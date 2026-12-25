@@ -14,6 +14,17 @@ export const petals: [number, number, number, number, number, number, string][] 
 /** Columns of sunlight: x, y, z, radius, count, height */
 export const shafts: [number, number, number, number, number, number][] = []
 
+/** Glows that move and pulse (lamp halos are fixed once built). One draw call; set() each frame. */
+export function glows(n: number) {
+  const P = new Float32Array(n * 3), C = new Float32Array(n * 3), S = new Float32Array(n), g = new THREE.BufferGeometry(), at = (a: Float32Array, k: number) => new THREE.BufferAttribute(a, k).setUsage(THREE.DynamicDrawUsage)
+  g.setAttribute('position', at(P, 3)); g.setAttribute('aC', at(C, 3)); g.setAttribute('aS', at(S, 1))
+  const mesh = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uH: { value: 900 } },
+    vertexShader: `attribute vec3 aC; attribute float aS; varying vec3 vC; uniform float uH; void main(){ vec4 p = modelViewMatrix*vec4(position,1.); vC = aC; p.xyz += normalize(-p.xyz)*min(aS*1.1, -p.z*.4); gl_Position = projectionMatrix*p; gl_PointSize = clamp(aS*2.4*projectionMatrix[1][1]*uH*.5/max(-p.z,.5), 2., 420.); if (dot(aC, vec3(1.)) < .01) gl_Position = vec4(2.,2.,2.,1.); }`,
+    fragmentShader: `varying vec3 vC; void main(){ float d = length(gl_PointCoord-.5)*2.; if (d>1.) discard; float a = pow(max(0.,1.-d),2.6)*.45 + pow(max(0.,1.-d*3.2),2.)*.7; gl_FragColor = vec4(vC*a, 1.); }` }))
+  mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.visible = false
+  return { mesh, set(i: number, x: number, y: number, z: number, size: number, c: readonly number[], on: number) { P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; S[i] = size; for (let k = 0; k < 3; k++) C[i * 3 + k] = c[k] * on }, flush() { for (const k in g.attributes) g.attributes[k].needsUpdate = true } }
+}
+
 const FOG_V = '#include <fog_pars_vertex>', FOG_F = '#include <fog_pars_fragment>'
 let pool: THREE.PointLight[] = [], cand: Lamp[] = [], t = 0
 export function setupFx(ctx: Ctx) {
