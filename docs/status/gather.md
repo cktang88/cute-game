@@ -14,7 +14,7 @@
 - **The wheel's jewel** is an aquamarine (the director's decision). Two seams stand beside the path between home and the village, one on each bank, so there are now nine in the valley.
 - **Developer mode** (`dev.ts`): Farm and Go entries for all of the above; `tools/devtest.mjs` presses them.
 - **Night garden** (`dusk.ts`): moon melons, whose white flowers open at 20:00 and set fruit only once night has fallen (or you dust them); evening primroses, buds by day, open and pickable after dark, 50 wild; hawk moths that visit both, and will land on you if you stand still. Dev: Farm, Night garden.
-- **Tea garden** (`wild.ts`): clipped rows along the contour beside the Steaming Terraces, wide enough apart to walk between.
+- **Tea garden** (`wild.ts`): clipped rows along the contour near the Steaming Terraces, wide enough apart to walk between, placed where the hill leaves it in sun from 10 to 16 h.
 - Checks: `node tools/gathertest.mjs` plays the loop (49 checks, including blank icons); `node tools/icons.mjs` draws the icon sheet.
 
 ## Judge scores: the bar (8 in every category, one frame kept) was NOT met
@@ -70,7 +70,7 @@ For others: the shop's "All" is the default button and sold everything on a stra
 
 ## Cost, my named groups, every pass (`tools/cost.mjs`, thousands of triangles)
 Limits given: 120 low, 450 high.
-With all six beds planted and ripe, measured from the middle of the garden: 115 low and 448 high (it was 157 and 749). Crops beyond 9 m and all crop shadows use a merged, thinned shape (`coarse()` in `geo.ts`), and the path dressing is cut into 4 m squares (`spreadOut()` in `lod.ts`). High has almost no room left: the next thing added to the garden must pay for itself. The table below is for the usual garden and is older than this.
+With all six beds planted and ripe, measured from the middle of the garden: 108 low and 427 high (it was 157 and 749). Crops beyond 9 m and all crop shadows use a merged, thinned shape (`coarse()` in `geo.ts`), and the path dressing is cut into 4 m squares (`spreadOut()` in `lod.ts`). High has almost no room left: the next thing added to the garden must pay for itself. The table below is for the usual garden and is older than this.
 
 | | in front of the house | in the garden | meadow | village | Hushwood |
 |---|---|---|---|---|---|

@@ -1,7 +1,7 @@
 /** Every wild and grown thing, sculpted. Each model is one or two shared geometries, so a hundred cost what one costs. */
 import * as THREE from 'three'
 import type { ItemDef } from '../core/types.ts'
-import { at, C, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
+import { at, C, coarse, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
 import { loaf, sack, sheaf } from './grain.ts'
 import { moonMelon, primrose } from './dusk.ts'
 import { cherryItem, honeyItem, teaItem } from './cups.ts'
@@ -370,6 +370,7 @@ export function itemParts(id: string, lod: 0 | 1 | 2 | 3 = 0): Part[] {
   if (isPerfect(id)) { r = itemParts(b, lod).map(p => ({ geo: p.geo, mat: p.mat === plantMat ? goldMat : p.mat })); parts.set(key, r); return r }
   const d = [1, 0.42, 0.16, 0.05][lod], s = new Sculpt(d), j = new Sculpt([1, 0.5, 0.3, 0.16][lod]); BUILD[b](s, j); (s.pos.length ? s : j).fit(1, s.pos.length ? [j] : []); r = []
   if (s.pos.length) r.push({ geo: s.geometry(), mat: plantMat, wind: plantWindMat }); if (j.pos.length) r.push({ geo: j.geometry(), mat: gemMat })
+  if (lod > 1) for (const p of r) if (p.geo.index!.count > (lod === 2 ? 7500 : 900)) { const g = coarse([{ geo: p.geo, m: new THREE.Matrix4() }], lod === 2 ? 0.03 : 0.075); p.geo.dispose(); p.geo = g } // husks and bells keep far too much when only their curves are thinned
   r.forEach(p => { p.geo.name = key }); parts.set(key, r); return r
 }
 const hung = new Map<Part[], Part[]>()

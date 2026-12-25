@@ -30,16 +30,22 @@ const BUSH: Record<string, Leafy & { h: number; w: number; lobes: number; fruit:
 }
 BUSH['tea-leaves'] = { c0: C('#1f5230'), c1: C('#3f8a3a'), c2: C('#a9d24f'), len: 0.17, w: 0.3, serr: 0.06, h: 0.72, lobes: 7, fruit: 0.17 } as any; BUSH.blackberry.w = 0.42; BUSH.blueberry.w = 0.42
 /** A tea bush kept as they are kept: plucked flat at the top, wide enough to touch its neighbours, new tips standing up bright all over it. */
+/** A plucked tea bush: a low flat cushion, its underside tucked in and dark, its table thick with small new shoots. */
 function teaBush(lod: 0 | 1 | 2 | 3, variant: number): Woody {
-  const s = new Sculpt([0.5, 0.24, 0.11, 0.06][lod]), sh = new Sculpt(0.06), sd = variant * 7.7, H = 0.62, D = C('#173f2a'), A = C('#2b6a35'), B = C('#4d9a3c'), N = C('#b9dc55'), anchors: P3[] = [], sf: Surf = [0.34, 0.55, 0, 0]
-  const side = (a: number, y: number) => 0.8 * (0.8 + 0.2 * ss(0, 0.45, y)) * (1 + 0.06 * Math.sin(a * 3 + sd) + 0.035 * Math.sin(a * 7 + sd * 2)), roof = (x: number, z: number) => H * (1 - 0.13 * (x * x + z * z) / 0.6) + 0.025 * Math.sin(x * 9 + sd) * Math.cos(z * 8)
-  s.lathe([[0.55, -0.34], [0.68, -0.05], [0.74, 0.22], [0.74, 0.42], [0.62, 0.53], [0.3, 0.57], [0, 0.58]], (_u, v, p) => mix(mix(mul(D, 1.2), A, 0.3 + ss(0.2, 0.9, v) * 0.4), A, ss(0.45, 0.75, n3(p[0] * 9 + sd, p[1] * 9, p[2] * 9)) * ss(0.1, 0.8, v) * 0.9), { nu: 26, nv: 12, s: [0.1, 0.2, 0, 0], bump: a => 1 + 0.06 * Math.sin(a * 3 + sd) })
-  const n = [820, 420, 170, 30][lod], q0 = [1, 1.3, 1.9, 3.8][lod]
-  for (let i = 0; i < n; i++) { const q = q0 * (0.72 + hash1(i * 13 + sd) * 0.62), h = hash1(i * 3 + sd), h2 = hash1(i * 7 + sd + 1), a = i * GOLDEN, up = i % 5 < 2
-    if (up) { const r = Math.sqrt(hash1(i * 11 + sd)) * 0.74, x = Math.sin(a) * r, z = Math.cos(a) * r, y = roof(x, z) - 0.05, young = h > 0.42; for (const e of lod < 2 ? [-1, 1] : [1]) s.leaf({ m: at(x, y, z, 0, a * 2.3, 0).multiply(at(0, 0, 0, young ? 0.4 : 1.05, e > 0 ? 0 : 2.6, 0)), len: (0.085 + h2 * 0.035) * q, w: 0.021 * q, bend: young ? 0.35 : 0.7, fold: 0.35, belly: 0.9, tip: 0.55, c: young ? mix(B, N, 0.45) : A, c2: young ? mix(N, C('#e6f28a'), h2 * 0.5) : B, veins: 0, vein: 0.35, nu: 2, nv: 4, s: young ? [0.34, 0.8, 0.06, 0] : sf }) }
-    else { const y = -0.12 + h * 0.62, R = side(a, Math.max(0, y)); s.leaf({ m: at(Math.sin(a) * (R - 0.09), y, Math.cos(a) * (R - 0.09), 0.75 + h2 * 0.7, a + (h - 0.5), 0), len: (0.12 + h2 * 0.04) * q, w: 0.031 * q, bend: 0.8, fold: 0.3, belly: 0.95, tip: 0.5, c: mix(A, B, 0.35 + h * 0.6), c2: mix(B, N, 0.1 + h2 * 0.4), veins: 0, vein: 0.3, nu: 2, nv: 4, s: sf }) } }
-  for (let i = 0; i < 5; i++) { const a = i * GOLDEN + sd, r = 0.2 + 0.09 * i, x = Math.sin(a) * r, z = Math.cos(a) * r; anchors.push([x, roof(x, z) + 0.1, z]) }
-  sh.lathe([[0.55, 0], [0.75, 0.25], [0.66, 0.5], [0, 0.56]], C('#ffffff')); return { parts: part(s), anchors, r: 0.62, h: H, shade: sh.geometry() }
+  const s = new Sculpt(0.11), sh = new Sculpt(0.06), sd = variant * 7.7, D = C('#1f4028'), A = C('#467f33'), B = C('#7fb23a'), N = C('#cde050'), anchors: P3[] = []
+  const rim = (a: number) => 1 + 0.07 * Math.sin(a * 3 + sd) + 0.05 * Math.sin(a * 5 + sd * 2), pillow = (x: number, z: number) => 0.03 * Math.sin(x * 6 + sd) * Math.cos(z * 6.5 + sd) + 0.014 * Math.sin(x * 14 + z * 9)
+  const roof = (r: number) => 0.52 - 0.05 * r * r / 0.4 - 0.19 * ss(0.62, 0.86, r) // height of the table at r from the middle, falling away at the rim
+  const [nu, nv] = [[30, 14], [20, 9], [14, 7], [10, 5]][lod], patch = (x: number, y: number, z: number) => n3(x * 3.4 + sd, y * 3, z * 3.4)
+  s.surface({ nu, nv, s: [0.1, 0.35, 0, 0], p: (u, v) => { const a = u * TAU, k = rim(a); if (v < 0.4) { const w = v / 0.4, r = (0.36 + 0.5 * ss(0, 1, w)) * k; return [Math.sin(a) * r, -0.3 + 0.62 * w, Math.cos(a) * r] } const r = 0.86 * (1 - (v - 0.4) / 0.6), x = Math.sin(a) * r * k, z = Math.cos(a) * r * k; return [x, roof(r) - 0.045 + pillow(x, z) * ss(0.86, 0.6, r), z] },
+    c: (u, v) => { const a = u * TAU, r = 0.86 * (1 - (v - 0.4) / 0.6); return mix(D, A, (0.12 + lod * 0.14) * ss(0.2, 0.6, v) + 0.4 * ss(0.35, 0.75, n3(Math.sin(a) * r * 11 + sd, v * 9, Math.cos(a) * r * 11))) } }) // the dark inside: what you see is the leaves over it
+  const n = [5200, 2100, 430, 160][lod], q0 = [0.95, 1.4, 2.6, 3.7][lod]
+  for (let i = 0; i < n; i++) {
+    const h = hash1(i * 3 + sd), h2 = hash1(i * 7 + sd + 1), h3 = hash1(i * 13 + sd), a = i * GOLDEN, k = rim(a), low = i % 7 < 2, r = low ? 0.86 : i % 7 < 4 /* the shoulder is steep, so it needs more than its share */ ? 0.62 + h3 * 0.24 : Math.sqrt(h3) * 0.8, y = low ? 0.34 - 0.34 * h : 0, R = low ? 0.37 + 0.5 * ss(0, 1, (y + 0.3) / 0.62) : r, x = Math.sin(a) * R * k, z = Math.cos(a) * R * k, e = low ? 1 : ss(0.55, 0.86, r), g = patch(x, 0, z)
+    const young = !low && h2 < 0.15 + g * 0.7, c = low ? mix(mix(A, B, h2 * 0.9), D, h * h * 0.6) : young ? mix(B, N, 0.55) : mix(A, B, 0.4 + h * 0.6), q = q0 * (0.8 + h2 * 0.5)
+    s.leaf({ m: at(x * 0.985, low ? y : roof(r) + pillow(x, z) * ss(0.86, 0.6, r) - 0.02, z * 0.985, 0, e > 0.4 ? a + (h - 0.5) * 1.6 : h * TAU * 3, 0).multiply(at(0, 0, 0, (young ? 0.75 : 1.2) + e * 0.25 + (h2 - 0.5) * 0.5, 0, (h - 0.5) * 0.5, q)), len: 0.08, w: 0.021, bend: 0.7, fold: 0.35, belly: 0.85, tip: 0.8, c, c2: young ? mix(N, C('#e4ee86'), h * 0.5) : mix(c, N, 0.3), veins: 0, vein: 0.3, nu: 2, nv: 2, s: [0.36, young ? 0.85 : 0.6, 0, 0] })
+  }
+  for (let i = 0; i < 5; i++) { const a = i * GOLDEN + sd, r = 0.2 + 0.09 * i, x = Math.sin(a) * r, z = Math.cos(a) * r; anchors.push([x, roof(r) + pillow(x, z) + 0.08, z]) }
+  sh.lathe([[0.4, 0], [0.82, 0.24], [0.7, 0.44], [0, 0.5]], C('#ffffff')); return { parts: part(s), anchors, r: 0.66, h: 0.52, shade: sh.geometry() }
 }
 export function bushModel(id: string, lod: 0 | 1 | 2 | 3, variant = 0): Woody {
   const key = `bush:${id}:${lod}:${variant}`; let r = cache.get(key); if (r) return r
