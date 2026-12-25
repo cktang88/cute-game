@@ -1,0 +1,132 @@
+/**
+ * A kite on a string. It lives on the round of its line, downwind of you: the wind pushes it to the top of the sky and holds it there,
+ * steering turns its nose, and where the nose points it flies, so holding one side makes a loop. Hoops of light wait for it, one at a time.
+ */
+import * as THREE from 'three'
+import type { Carry, Ctx, Held } from '../core/types.ts'
+import { dev } from '../core/dev.ts'
+import { quiet } from '../core/interact.ts'
+import { Batch, sag, type P3 } from '../explore/kit.ts'
+import { uberDouble } from '../explore/material.ts'
+import { burst } from '../explore/mend.ts'
+import { flown } from '../explore/places/farm.ts'
+import { tone } from '../explore/sound.ts'
+import { btn, el } from '../ui/dom.ts'
+import { registerItemAction } from '../ui/registry.ts'
+import { heightAt, waterAt } from '../world/layout.ts'
+import { bar } from './bar.ts'
+
+interface Cloth { a: string; b: string; p: string }
+const COLS = ['#d9443f', '#e8743f', '#e0a83a', '#f0cf6a', '#7fa65a', '#3f8f8a', '#2f6f8a', '#7a5fb0', '#f3b8c6', '#f4ead6', '#33343f']
+/** Which of the two cloths is at u (-1..1 across), v (-1 at the tail .. 1 at the nose). */
+const PATS: { id: string; n: string; f: (u: number, v: number) => boolean }[] = [
+  { id: 'quarters', n: 'Quarters', f: (u, v) => u * (v - 0.2) > 0 }, { id: 'stripes', n: 'Stripes', f: (_u, v) => Math.floor((v + 1) * 3.5) % 2 === 0 }, { id: 'heart', n: 'Heart', f: (u, v) => { const x = u * 2.3, y = (v - 0.12) * 2.3; return (x * x + y * y - 1) ** 3 - x * x * y ** 3 < 0 } },
+  { id: 'moon', n: 'Moon', f: (u, v) => Math.hypot(u, v - 0.15) < 0.42 && Math.hypot(u - 0.2, v - 0.25) > 0.36 }, { id: 'rays', n: 'Sunrise', f: (u, v) => { const r = Math.hypot(u, v + 0.35); return r < 0.24 || r > 0.32 && Math.floor((Math.atan2(u, v + 0.35) + 9) * 3.2) % 2 === 0 } },
+  { id: 'eyes', n: 'Two eyes', f: (u, v) => { const r = Math.hypot(Math.abs(u) - 0.26, v - 0.25); return r < 0.19 && !(Math.hypot(Math.abs(u) - 0.23, v - 0.21) < 0.09) || Math.abs(v + 0.12 + 0.1 * Math.cos(u * 6)) < 0.035 && Math.abs(u) < 0.3 } },
+  { id: 'fish', n: 'Fish', f: (u, v) => Math.hypot(u * 1.9, v - 0.22) < 0.46 && Math.hypot(u - 0.1, v - 0.42) > 0.06 || v < -0.18 && v > -0.55 && Math.abs(u) < (-0.1 - v) * 0.6 },
+]
+const KITE = { mine: null as Cloth | null, pats: 3, high: 0, long: 0, rounds: 0 }, sm = THREE.MathUtils.smoothstep, cl = THREE.MathUtils.clamp, SEG = 20, DOTS = 26
+type Kite = { g: THREE.Group; tail: THREE.Mesh; from: Float32Array; seg: Uint8Array; node: THREE.Vector3[]; was: THREE.Vector3[] }
+const S = { on: false, t: 0, R: 9, az: 0, el: 0.3, h: 0, w: 0, wind: 1, face: 0, down: 0, tug: 0, coming: false, top: 0, hoop: 0, high: 0, speed: 0 }
+let k: Kite | null = null, line: THREE.Line, reel: THREE.Mesh, hoop: THREE.Mesh, snd: Held | null = null, after: (() => void) | null = null, cool = 9
+const hand = new THREE.Vector3(), at = new THREE.Vector3(), dir = new THREE.Vector3(), up = new THREE.Vector3(), rt = new THREE.Vector3(), X = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), hl = new THREE.Vector3(), hr = new THREE.Vector3(), f = { position: new THREE.Vector3(), target: new THREE.Vector3(), fov: 66, soft: 0 }, look = { az: 0, el: 0.2 }
+/** Seven hoops to a round: to the side (radians, right is positive), and up. */
+const HOOPS = [[0.4, 0.55], [-0.35, 0.66], [-0.75, 0.36], [0, 0.24], [0.7, 0.42], [0.25, 0.8], [-0.5, 0.52]] as const, NOTES = [392, 440, 523, 587, 659, 784, 1047]
+export const kiteTest = { S, KITE, at, HOOPS, start: (c: Ctx, a = '#d9443f', b = '#f4ead6', p = 'quarters') => start(c, { a, b, p }) }
+
+/** One sheet of cloth on two sticks, nose up, facing +z. */
+function sheet(q: Batch, c: Cloth, s: number) {
+  const pat = PATS.find(p => p.id === c.p) ?? PATS[0], N = c.p === 'quarters' ? 10 : 44, W = 0.75 * s, T = 0.8 * s, B = 1.2 * s, wide = (v: number) => v > 0.2 ? (1 - v) / 0.8 : (v + 1) / 1.2, pt = (i: number, j: number): P3 => { const v = j / N * 2 - 1, w = wide(v), u = (i / N * 2 - 1) * w; return [u * W, v > 0.2 ? (v - 0.2) / 0.8 * T : (v - 0.2) / 1.2 * B, (0.07 - 0.23 * Math.abs(u) - 0.05 * Math.sin(Math.abs(u) * 3.14) * w) * s] }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const v = (j + 0.5) / N * 2 - 1, u = ((i + 0.5) / N * 2 - 1) * wide(v); q.use('cloth', pat.f(u, v) ? c.b : c.a, { v: 0 }); const a = pt(i, j), b = pt(i + 1, j), d = pt(i + 1, j + 1), e = pt(i, j + 1); if (j === 0) q.tri(a, d, e); else if (j === N - 1) q.tri(a, b, d); else q.quad(a, b, d, e) }
+  q.use('wood', '#8a6240'); q.beam([0, T, 0.05 * s - 0.03], [0, -B, 0.05 * s - 0.03], 0.025, 0.025); q.beam([-W, 0, -0.17 * s - 0.03], [W, 0, -0.17 * s - 0.03], 0.025, 0.025)
+}
+function make(ctx: Ctx, c: Cloth): Kite {
+  const q = new Batch(77); sheet(q, c, 1.55); const g = new THREE.Group(); g.add(q.mesh(uberDouble, true, false)); const t = new Batch(78), seg: number[] = [], D = 0.34, mark = (n: number) => { while (seg.length < t.pos.length / 3) seg.push(n) }
+  for (let i = 0; i < SEG; i++) { const y = -i * D, w = 0.055; t.use('cloth', c.a, { v: 0 }); t.quad([-w, y - D, 0], [w, y - D, 0], [w, y, 0], [-w, y, 0]); mark(i); if (i % 4 === 3) { t.use('cloth', c.b, { v: 0 }); t.tri([0, y, 0.01], [-0.3, y + 0.14, 0.01], [-0.3, y - 0.14, 0.01]); t.tri([0, y, 0.01], [0.3, y - 0.14, 0.01], [0.3, y + 0.14, 0.01]); mark(i) } }
+  const from = new Float32Array(t.pos), tail = t.mesh(uberDouble, true, false); tail.frustumCulled = false; ctx.spaces.world.scene.add(g, tail)
+  return { g, tail, from, seg: new Uint8Array(seg), node: Array.from({ length: SEG + 1 }, () => new THREE.Vector3()), was: Array.from({ length: SEG + 1 }, () => new THREE.Vector3()) }
+}
+/** Hand, kite, and the way things lie on the round of the line. Right is as you see it, looking along the wind. */
+function place() {
+  const a = S.w - S.az, c = Math.cos(S.el); dir.set(Math.sin(a) * c, Math.sin(S.el), Math.cos(a) * c); at.copy(hand).addScaledVector(dir, S.R); rt.set(-Math.cos(a), 0, Math.sin(a)); up.set(-Math.sin(a) * Math.sin(S.el), c, -Math.cos(a) * Math.sin(S.el))
+}
+function start(ctx: Ctx, cloth: Cloth, done: (() => void) | null = null) {
+  if (S.on || ctx.player.carried) return; const P = ctx.player.position.clone(), w = ctx.uniforms.uWind.value, G = P.y; after = done; k = make(ctx, cloth); const wa = Math.atan2(w.x, w.y)
+  Object.assign(S, { on: true, t: 0, R: 2.4, az: 0, el: 0.5, h: 0, w: wa, face: ctx.player.yaw, down: 0, tug: 0, coming: false, top: 0, hoop: 0 }); look.az = wa; look.el = 0.2; hand.set(P.x, G + 0.66, P.z); place(); for (let i = 0; i <= SEG; i++) k.was[i].copy(k.node[i].copy(at).addScaledVector(up, -0.6 - i * 0.1))
+  line.visible = reel.visible = true; quiet.hides = () => true; cam(ctx, 0); ctx.cam.focus(f); ctx.audio.play('rustle', { at: P })
+  const c: Carry = { off: () => stop(ctx), hands: [hl, hr], tilt: 0, at(dt, p) {
+    p.set(P.x, G, P.z); const I = ctx.input, free = !I.locked && !ctx.ui.openPanel; fly(ctx, dt, free ? I.move.x : 0, free ? I.move.y : 0); if (!S.on) return S.face; if (free && S.t > 0.5 && !S.coming && I.pressed('jump')) pull(ctx); if (free && S.t > 0.5 && I.pressed('interact')) S.coming = true
+    bar(ctx, S.coming ? [] : [{ a: 'jump', label: S.down ? 'Tug it up again' : 'Tug' }, { a: 'interact', label: 'Bring it in' }], S.coming ? '' : 'steer, line out, line in')
+    const a = S.w - S.az; S.face += Math.atan2(Math.sin(a - S.face), Math.cos(a - S.face)) * (1 - Math.exp(-dt * 4)); const s = Math.sin(S.face), q = Math.cos(S.face), lift = 0.1 * sm(S.el, 0.3, 1.1) + 0.05 * S.tug; c.tilt = 0.05 + 0.1 * S.speed
+    hand.set(P.x + s * 0.4, G + 0.62 + lift, P.z + q * 0.4); const side = I.move.x * 0.05; hl.set(hand.x + q * 0.15, hand.y - side, hand.z - s * 0.15); hr.set(hand.x - q * 0.15, hand.y + side, hand.z + s * 0.15); reel.position.copy(hand); reel.rotation.set(0, S.face, side * -2, 'YXZ'); reel.rotateX(S.R * 5); return S.face
+  } }
+  ctx.player.carry(c)
+}
+function pull(ctx: Ctx) { S.tug = 1; if (S.down) { S.down = 0; S.el = Math.max(S.el, 0.16); S.h = 0 } ctx.audio.play('glide', { at: hand, volume: 0.35, pitch: 1.2 }) }
+function stop(ctx: Ctx) {
+  if (!S.on) return; S.on = false; cool = 0; snd?.stop(); snd = null; bar(ctx, null); quiet.hides = null; ctx.cam.focus(null); line.visible = reel.visible = hoop.visible = false
+  if (k) { for (const o of [k.g, k.tail]) { o.removeFromParent(); o.traverse(q => (q as THREE.Mesh).geometry?.dispose()) } k = null } const h = Math.round(S.top), n = h > KITE.high && h > 12; if (n) KITE.high = h; KITE.long = Math.max(KITE.long, S.t); if (S.t > 6) ctx.ui.toast(n ? `${h} metres up. No kite of yours has been higher.` : `Down again, and in one piece. It was ${h} metres up.`, { kind: 'info' }); const a = after; after = null; a?.()
+}
+function fly(ctx: Ctx, dt: number, sx: number, sy: number) {
+  dt = Math.min(dt, 0.1); S.t += dt; const w = ctx.uniforms.uWind.value, T = ctx.time, wa = Math.atan2(w.x, w.y) + Math.sin(T * 0.13) * 0.12; S.w += Math.atan2(Math.sin(wa - S.w), Math.cos(wa - S.w)) * dt * 0.3; S.wind = cl(0.85 + 0.15 * w.length() + 0.14 * Math.sin(T * 0.61) + 0.08 * Math.sin(T * 1.7), 0.7, 1.3); S.tug = Math.max(0, S.tug - dt * 0.9)
+  const R0 = S.R; if (S.coming) { S.R -= dt * Math.max(7, S.R * 0.55); if (S.R < 2.2) { ctx.player.carry(null); return } } else if (S.t < 3.4) S.R += dt * 4.4; else S.R = cl(S.R + sy * dt * (sy > 0 ? 6 : 7), 8, 90)
+  snd ??= ctx.audio.held('reel'); snd.set(Math.min(1, Math.abs(S.R - R0) / dt / 9), S.R < R0 ? 0.7 : 0.4)
+  for (let left = dt; left > 0; left -= 1 / 60) { const h = Math.min(left, 1 / 60)
+    // the wind is strongest straight ahead and low; at the top and at the sides there is none left
+    const power = Math.max(0, Math.cos(S.az * 1.25)) * Math.max(0, Math.cos(S.el * 1.6)) * S.wind + S.tug * 0.35, v = (9.5 * power + 3.5 * Math.max(0, -Math.cos(S.h))) * Math.sqrt(S.R / 16) / S.R; S.speed = Math.min(1, v * S.R / 16)
+    if (S.down) { S.down += h; if (S.down > 3.2) pull(ctx); break }
+    S.h += sx * 2.7 * h; if (Math.abs(sx) < 0.15) { S.h = Math.atan2(Math.sin(S.h), Math.cos(S.h)); S.h -= S.h * h * 1.7 + Math.sin(T * 2.1) * 0.12 * h } S.el += (Math.cos(S.h) * v - 0.05 - 0.1 * (1 - Math.min(1, power * 3))) * h; S.az += (Math.sin(S.h) * v / Math.max(0.35, Math.cos(S.el)) - S.az * 0.16) * h; S.az = cl(S.az, -1.2, 1.2); S.el = Math.min(S.el, 0.98)
+    const g = Math.max(heightAt(hand.x + Math.sin(S.w - S.az) * Math.cos(S.el) * S.R, hand.z + Math.cos(S.w - S.az) * Math.cos(S.el) * S.R), -1), y = hand.y + Math.sin(S.el) * S.R
+    if (y < g + 1.1) { if (S.t < 5 || S.coming) S.el += h * 1.2; else { S.down = 0.01; ctx.audio.play('rustle', { at }) } } }
+  place(); const D = Math.sin(S.h), C = Math.cos(S.h); X.copy(up).multiplyScalar(C).addScaledVector(rt, D) // where the nose points
+  if (S.down) X.copy(rt).multiplyScalar(0.9).addScaledVector(up, 0.2).normalize(); S.high = at.y - hand.y + 0.6; S.top = Math.max(S.top, S.high)
+  if (!k) return; const z = dir.clone().negate(), nose = X.clone(); z.addScaledVector(nose, -0.3).normalize(); const x = new THREE.Vector3().crossVectors(nose, z).normalize(); nose.crossVectors(z, x); M.makeBasis(x, nose, z); const big = 1 + S.R / 110; k.g.quaternion.slerp(Q.setFromRotationMatrix(M), 1 - Math.exp(-dt * 14)); k.g.position.copy(at); k.g.rotateY(Math.sin(T * 9) * 0.04); k.g.scale.setScalar(big)
+  tails(dt, big, w, nose); cord(); hoops(ctx, dt); cam(ctx, dt)
+}
+const E = new THREE.Vector3(), O = new THREE.Vector3()
+function tails(dt: number, big: number, w: THREE.Vector2, nose: THREE.Vector3) {
+  const t = k!, D = 0.34 * big, n = Math.ceil(dt * 60), h = dt / n; E.copy(at).addScaledVector(nose, -1.86 * big)
+  for (let s = 0; s < n; s++) { for (let i = 1; i <= SEG; i++) { const p = t.node[i], q = t.was[i]; O.copy(p).sub(q).multiplyScalar(0.94); if (O.length() > 1) O.setLength(1); q.copy(p); p.add(O); p.x += (w.x * 5 + Math.sin(S.t * 5 + i * 0.7) * 2.4) * h * h * 3; p.z += (w.y * 5 + Math.cos(S.t * 4.3 + i * 0.6) * 2.4) * h * h * 3; p.y -= 5 * h * h } t.node[0].lerpVectors(t.node[0], E, (s + 1) / n); for (let r = 0; r < 4; r++) for (let i = 1; i <= SEG; i++) { const a = t.node[i - 1], b = t.node[i]; O.subVectors(b, a); const l = O.length() || 1; b.copy(a).addScaledVector(O, D / l) } }
+  const P = t.tail.geometry.attributes.position as THREE.BufferAttribute, A = P.array as Float32Array; for (let i = 0; i < t.seg.length; i++) { const n = t.seg[i], a = t.node[n], b = t.node[n + 1], u = -t.from[i * 3 + 1] / 0.34 - n, sx = t.from[i * 3] * big; A[i * 3] = a.x + (b.x - a.x) * u + rt.x * sx; A[i * 3 + 1] = a.y + (b.y - a.y) * u; A[i * 3 + 2] = a.z + (b.z - a.z) * u + rt.z * sx } P.needsUpdate = true
+}
+function cord() { const P = line.geometry.attributes.position as THREE.BufferAttribute, s = S.R * (S.down ? 0.002 : 0.022 + 0.05 * (1 - S.speed)); for (let i = 0; i < DOTS; i++) { const t = i / (DOTS - 1); P.setXYZ(i, hand.x + (at.x - hand.x) * t, hand.y + (at.y - hand.y) * t - Math.sin(t * Math.PI) * s, hand.z + (at.z - hand.z) * t) } P.needsUpdate = true }
+function hoops(ctx: Ctx, dt: number) {
+  const on = S.t > 7 && !S.down && !S.coming, i = S.hoop % 7, side = Math.floor(S.hoop / 7) % 2 ? -1 : 1, [x, y] = HOOPS[i], a = S.w - x * side, c = Math.cos(y); if (on && !hoop.visible) hoop.scale.setScalar(0.01); hoop.visible = on; if (!on) return
+  hoop.position.set(hand.x + Math.sin(a) * c * S.R, hand.y + Math.sin(y) * S.R, hand.z + Math.cos(a) * c * S.R); hoop.lookAt(hand); hoop.scale.lerp(O.setScalar((1.1 + S.R * 0.045) * (1 + 0.04 * Math.sin(S.t * 2.4))), 1 - Math.exp(-dt * 3))
+  if (Math.hypot((S.az - x * side) * c, S.el - y) > (1.1 + S.R * 0.045) / S.R * 0.9) return
+  tone(ctx, NOTES[i], 2.2, 0.35); burst(ctx, hoop.position.x, hoop.position.y, hoop.position.z, { n: 14, reach: 3, up: 0.4 }); S.hoop++; hoop.scale.setScalar(0.01)
+  if (S.hoop % 7 === 0) { KITE.rounds++; [523, 659, 784, 1047].forEach((q, n) => setTimeout(() => tone(ctx, q, 2.6, 0.3), 260 + n * 170)); if (KITE.pats < PATS.length) { KITE.pats++; ctx.ui.toast(`Seven hoops, and the wind lets you have a pattern: ${PATS[KITE.pats - 1].n}. The cloth is in the crate at Kite Overlook.`, { kind: 'good' }) } else ctx.ui.toast('Seven hoops, one after another, and nobody saw but you.', { kind: 'good' }) }
+}
+/** Behind you, looking up to where both you and the kite are in the picture. */
+function cam(ctx: Ctx, dt: number) {
+  const e = dt ? 1 - Math.exp(-dt * 1.6) : 1, a = S.w - S.az * 0.6, cl0 = Math.max(0.1, S.el * 0.42); look.az += Math.atan2(Math.sin(a - look.az), Math.cos(a - look.az)) * e; look.el += (cl0 - look.el) * e; const s = Math.sin(look.az), q = Math.cos(look.az), tall = innerWidth < innerHeight; let d = tall ? 7 : 5.6
+  const C = ctx.spaces.world.colliders; for (const o of C) if (o.kind === 'circle' && (o.y1 ?? 99) > hand.y + 0.3 && (o.y0 ?? -99) < hand.y + 1) { const lx = hand.x - o.x, lz = hand.z - o.z, along = lx * s + lz * q, off = Math.abs(lx * q - lz * s); if (along > 0.6 && along < d + 0.6 && off < o.r + 0.4) d = Math.max(2.4, along - o.r - 0.5) }
+  f.position.set(hand.x - s * d - q * 0.8, hand.y + 0.45 - look.el * 0.5, hand.z - q * d + s * 0.8); f.position.y = Math.max(f.position.y, ctx.space.groundAt(f.position.x, f.position.z, hand.y + 1) + 0.35); const c = Math.cos(look.el); const F = d + S.R; f.target.set(f.position.x + s * c * F, f.position.y + Math.sin(look.el) * F, f.position.z + q * c * F)
+}
+/** Is there sky enough here, the way the wind blows? */
+function open(ctx: Ctx) {
+  const P = ctx.player.position, w = ctx.uniforms.uWind.value, a = Math.atan2(w.x, w.y), s = Math.sin(a), q = Math.cos(a); if (ctx.space.id !== 'world' || waterAt(P.x, P.z) > P.y + 0.05) return false
+  for (let d = 4; d < 26; d += 4) if (heightAt(P.x + s * d, P.z + q * d) > P.y + 1 + d * 0.3) return false
+  for (const c of ctx.space.colliders) { const x = c.x - P.x, z = c.z - P.z, on = x * s + z * q, off = Math.abs(x * q - z * s); if ((c.y1 ?? 99) > P.y + 2.5 && on > 0 && on < 16 && off < 2 + on * 0.15) return false } return true
+}
+function out(ctx: Ctx) { if (!KITE.mine) return; if (open(ctx)) start(ctx, KITE.mine); else ctx.ui.toast('The branches would have it here. It wants open sky, on the side the wind blows to.', { kind: 'info' }) }
+function workshop(ctx: Ctx) {
+  const c: Cloth = { ...(KITE.mine ?? { a: COLS[5], b: COLS[3], p: 'quarters' }) }, e = el('div', 'pl-kite'), cv = el('canvas'); cv.width = cv.height = 380; cv.style.cssText = 'display:block;width:190px;height:190px;margin:0 auto 6px'
+  const draw = () => { const g = cv.getContext('2d')!, pat = PATS.find(p => p.id === c.p)!; g.clearRect(0, 0, 380, 380); const I = g.createImageData(380, 380), rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = rgb(c.a), B = rgb(c.b); for (let y = 0; y < 380; y++) for (let x = 0; x < 380; x++) { const v = 1 - y / 190, u = (x - 190) / 140, w = v > 0.2 ? (1 - v) / 0.8 : (v + 1) / 1.2; if (Math.abs(u) > w) continue; const q = pat.f(u, v) ? B : A, l = u * (v - 0.2) > 0 ? 1 : 0.93, o = (y * 380 + x) * 4; I.data[o] = q[0] * l; I.data[o + 1] = q[1] * l; I.data[o + 2] = q[2] * l; I.data[o + 3] = 255 } g.putImageData(I, 0, 0) }
+  const row = (name: string, items: { v: string; l: string; c?: string }[], key: 'a' | 'b' | 'p') => { const r = el('div', 'pl-row'); r.append(el('b', '', name)); for (const it of items) { const b = el('button', it.c ? 'sw' : 'pt', it.c ? '' : it.l); b.type = 'button'; b.setAttribute('aria-label', it.l); if (it.c) b.style.background = it.c; const mark = () => b.setAttribute('aria-pressed', String(c[key] === it.v)); mark(); b.onclick = () => { c[key] = it.v; ctx.audio.play('ui-click'); for (const o of r.querySelectorAll('button')) o.setAttribute('aria-pressed', 'false'); mark(); draw() }; r.append(b) } return r }
+  const NAMES = ['Red', 'Orange', 'Honey', 'Straw', 'Moss', 'Teal', 'Blue', 'Violet', 'Pink', 'Cream', 'Ink'], cols = COLS.map((q, i) => ({ v: q, l: NAMES[i], c: q })), keep = () => { const first = !KITE.mine; KITE.mine = c; if (!ctx.inventory.count('kite')) ctx.inventory.add('kite', 1); if (first) ctx.ui.toast('Your own kite. It is in your bag: fly it wherever there is open sky.', { kind: 'good' }) }
+  const st = el('style'); st.textContent = '.pl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.pl-row b{width:100%;font-weight:600}.pl-row button{min-width:44px;height:44px;border:0;border-radius:4px;cursor:pointer;font:inherit;background:#0002;color:inherit;padding:0 10px}.pl-row button.sw{padding:0}.pl-row button[aria-pressed=true]{outline:3px solid var(--plum,#b5215a);outline-offset:1px}.pl-two{display:flex;gap:8px;margin-top:12px}.pl-two button{flex:1}'
+  const two = el('div', 'pl-two'); two.append(btn('Fly it', () => { keep(); ctx.ui.close('kite'); setTimeout(() => out(ctx), 60) }, 'btn main'), btn('Take it along', () => { keep(); ctx.ui.close('kite') })); e.append(st, cv, row('Cloth', cols, 'a'), row('And cloth', cols, 'b'), row('Pattern', PATS.slice(0, KITE.pats).map(p => ({ v: p.id, l: p.n })), 'p')); if (KITE.high) e.append(el('p', '', `Highest so far: ${KITE.high} metres.`)); e.append(two); draw(); ctx.ui.open({ id: 'kite', title: 'Make a kite', element: e, width: 'narrow' })
+}
+export function kite(ctx: Ctx) {
+  ctx.save.slice<typeof KITE>('kite', { save: () => KITE, load: d => { Object.assign(KITE, d) } })
+  ctx.items.register([{ id: 'kite', name: 'Your kite', category: 'keepsake', desc: 'Two sticks, some cloth and a good deal of string. It wants open sky.', value: 0, rarity: 1, color: '#3f8f8a', build: () => { const q = new Batch(79), g = new THREE.Group(); sheet(q, KITE.mine ?? { a: COLS[5], b: COLS[3], p: 'quarters' }, 0.5); q.use('cloth', '#e0a83a'); q.tube(sag([0, -0.6, 0], [0.3, -0.5, 0.05], 0.1, 8), 0.02, 5, false); const m = q.mesh(uberDouble); m.position.y = 0.62; g.add(m); return g } }])
+  registerItemAction({ id: 'fly-kite', label: 'Fly it', icon: 'star', main: true, when: d => d.id === 'kite', run: () => { ctx.ui.close(); setTimeout(() => out(ctx), 60) } })
+  line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(DOTS * 3), 3)), new THREE.LineBasicMaterial({ color: '#efe2c0', transparent: true, opacity: 0.9 })); line.frustumCulled = false; line.visible = false
+  const q = new Batch(80); q.use('wood', '#9a6b41'); q.push(0, 0, 0, 0, 0, Math.PI / 2); q.cyl(0.035, 0.035, 0.4, 0, -0.2, 0, 8); q.use('cloth', '#efe2c0'); q.cyl(0.085, 0.085, 0.15, 0, -0.075, 0, 12); q.use('wood', '#b98a58'); q.cyl(0.12, 0.12, 0.025, 0, 0.075, 0, 14); q.cyl(0.12, 0.12, 0.025, 0, -0.1, 0, 14); q.pop(); reel = q.mesh(uberDouble); reel.visible = false
+  hoop = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 10, 56), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.2, 0.9), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); hoop.visible = false; hoop.renderOrder = 4; ctx.spaces.world.scene.add(line, reel, hoop)
+  flown.pegs.forEach((g, i) => ctx.interactables.add({ space: 'world', position: g.at, radius: 2, priority: 1, prompt: () => S.on || cool < 0.6 ? null : 'Take the string', interact: () => { flown.i = i; start(ctx, { a: g.cols[0], b: g.cols[1], p: 'quarters' }, () => { flown.i = -1 }) } }))
+  if (flown.crate) ctx.interactables.add({ space: 'world', position: flown.crate, radius: 2, priority: 1, prompt: () => S.on || cool < 0.6 ? null : KITE.mine ? 'New cloth for your kite' : 'Make a kite of your own', interact: () => workshop(ctx) })
+  const go = (c: Ctx) => { const p = flown.pegs[2].at; c.player.teleport(p.x - 0.8, p.z - 0.8, 0.6) }; dev({ group: 'Activities', label: 'Kites', find: 'kite overlook string wind', state: () => S.on ? `${Math.round(S.high)} m` : 'on their pegs', actions: { Go: go, Fly: c => { go(c); start(c, KITE.mine ?? { a: COLS[0], b: COLS[9], p: 'quarters' }) }, 'All patterns': () => { KITE.pats = PATS.length }, Workshop: c => { go(c); workshop(c) } } })
+}
+export function kiteTick(_ctx: Ctx, dt: number) { cool += dt }
