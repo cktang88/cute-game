@@ -10,10 +10,10 @@ export const HU = {
   uVolMin: { value: new THREE.Vector3() }, uVolInv: { value: new THREE.Vector3(1, 1, 1) },
   uSkyE: { value: new THREE.Color(1, 1, 1) }, uBounceE: { value: new THREE.Color(0, 0, 0) }, uFireE: { value: new THREE.Color(0, 0, 0) }, uAmbE: { value: new THREE.Color(0.2, 0.2, 0.2) },
   tRoom: { value: null as THREE.CubeTexture | null }, uRoomA: { value: new THREE.Vector3() }, uRoomB: { value: new THREE.Vector3() }, uRoomC: { value: new THREE.Vector3() }, uRoomK: { value: 0 },
-  uLampK: { value: 0.4 }, uCut: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(1, 0, 1e6, 0)) }, uKeep: { value: [0, 1, 2].map(() => new THREE.Vector4(1, 1, 0, 0)) }, uRise: { value: new THREE.Vector4() }, uRiseY: { value: 1e3 }, uCeil: { value: 0 }, uTime: uniforms.uTime,
+  uLampK: { value: 0.4 }, uCut: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(1, 0, 1e6, 0)) }, uKeep: { value: [0, 1, 2].map(() => new THREE.Vector4(1, 1, 0, 0)) }, uRise: { value: new THREE.Vector4() }, uAside: { value: [0, 1, 2].map(() => new THREE.Vector4(1, 1, 0, 0)) }, uAsideK: { value: new THREE.Vector3() }, uRiseY: { value: 1e3 }, uCeil: { value: 0 }, uTime: uniforms.uTime,
 }
 const PARS = /* glsl */`
-uniform highp sampler3D tSky, tLampC, tLampD; uniform sampler2D tContact; uniform vec3 uVolMin, uVolInv, uSkyE, uBounceE, uFireE, uAmbE; uniform samplerCube tRoom; uniform vec3 uRoomA, uRoomB, uRoomC; uniform float uRoomK; uniform float uHouse, uLampK, uCeil, uTime; uniform vec4 uCut[6], uKeep[3], uRise; uniform float uRiseY;
+uniform highp sampler3D tSky, tLampC, tLampD; uniform sampler2D tContact; uniform vec3 uVolMin, uVolInv, uSkyE, uBounceE, uFireE, uAmbE; uniform samplerCube tRoom; uniform vec3 uRoomA, uRoomB, uRoomC; uniform float uRoomK; uniform float uHouse, uLampK, uCeil, uTime; uniform vec4 uCut[6], uKeep[3], uRise, uAside[3]; uniform vec3 uAsideK; uniform float uRiseY;
 varying vec3 vHW;
 ${FINISH}
 float hIgn(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715)))); }
@@ -22,7 +22,7 @@ bool hIn(vec4 r){ return all(greaterThan(vHW.xz,r.xy))&&all(lessThan(vHW.xz,r.zw
 bool hKept(){ return hIn(uKeep[0])||hIn(uKeep[1])||hIn(uKeep[2]); }
 /** 0..1: how far the room this point is in has been put away. */
 float hGone(){ if(uHouse<0.5||hKept()) return 0.0; float g=0.0; for(int i=0;i<6;i++) if(dot(uCut[i].xy,vHW.xz)>uCut[i].z) g=max(g,uCut[i].w); return min(g,1.0); }
-void hCut(float bias, float keep){ if(uHouse<0.5) return; if(uRiseY<900.0&&hIn(uRise)&&vHW.y>uRiseY-0.5*hH(floor(vec3(vHW.x+vHW.z,0.0,0.0)*3.2))) discard; if(vHW.y<keep||hKept()) return; float n=hIgn(gl_FragCoord.xy); for(int i=0;i<6;i++){ vec4 c=uCut[i]; if(c.w>0.001 && dot(c.xy,vHW.xz)>c.z-bias && n<c.w) discard; } }
+void hCut(float bias, float keep){ if(uHouse<0.5) return; if(uRiseY<900.0&&hIn(uRise)&&vHW.y>uRiseY-0.5*hH(floor(vec3(vHW.x+vHW.z,0.0,0.0)*3.2))) discard; float n=hIgn(gl_FragCoord.xy); if(vHW.y>0.006) for(int i=0;i<3;i++) if(n<uAsideK[i]&&hIn(uAside[i])) discard; if(vHW.y<keep||hKept()) return; for(int i=0;i<6;i++){ vec4 c=uCut[i]; if(c.w>0.001 && dot(c.xy,vHW.xz)>c.z-bias && n<c.w) discard; } }
 /** The room itself, seen in something shiny: the picture is bent to fit the walls. */
 vec3 hRoom(vec3 r, float rough, vec3 other){ if(uRoomK<0.5||any(lessThan(vHW,uRoomA-0.25))||any(greaterThan(vHW,uRoomB+0.25))) return other; vec3 q=clamp(vHW,uRoomA+0.02,uRoomB-0.02), t=max((uRoomA-q)/r,(uRoomB-q)/r); return textureLod(tRoom,q+r*min(t.x,min(t.y,t.z))-uRoomC,rough*6.5).rgb; }
 vec3 hIrr(vec3 n, vec3 r, float rough, vec3 f0, vec2 dfg, float ao, out vec3 spec){

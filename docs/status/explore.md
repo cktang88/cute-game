@@ -35,6 +35,13 @@
 - Overlook faces the lake, wall open in the middle, bench and telescope at the rim; the telescope pans and names what you hold it on. Sight lines are in `SIGHT` in flora's `place.ts` (also keeps trees out of the hot pools and round the tall sunflower).
 - Tall sunflower: steps and small sunflowers lead in from the south path; it and Silver Thread have title cards.
 - For the story: jackdaw and nest by the path to the bridge (23,82.6); `ninthLantern(on)` and `NINTH` in `places/water.ts`.
+- After the round 6 art judge: moss on worked stone is ragged tufts with worn stone between (`mossAt` in `material.ts`, everywhere at once) plus raised cushions in the bridge copings (`A.cushion`); the round house has a thick eave on rafter feet, uneven rain-stained limewash, a flowering climber and things by the door (its wall used to poke through the door); all waymarks are oak posts with nailed boards and a small lantern.
+- Blind scores, latest: aqueduct 8, chess 7.5, stones 7, grotto 7 (both retested after their rework). Since then: the three notes the great crystal gives stay lit, so finishing with two works as well as all five; stones strike from 2.5 m; no glow through their backs.
+- For the story: `onPhrase(f)` in `places/stone.ts` (green chip falls from the great crystal, then f(at), every time the phrase is finished); `eveningLights(on)` and `DANCE` (95.5, 103.5, clear 4.5 m) in `places/village.ts`.
+- A.F.'s pinned notes: each now has at least two seams of its gem within 25 m (`seams.ts`, added last). All seams checked against colliders, water, finds and prompts.
+- Village on low is 220k triangles from [92,110,0] (was 309k): coarser levels start at 0, 6 and 24 m on low, for all places.
+- Silver Thread: the fern row is open in the middle, ivy hangs down the lower gorge walls (sampled from world's cliff shells). All leaf cards of ours clear the lens and the player as flora's trees do (`crownGap`).
+- The grotto's singers are solid now, so gem seams no longer grow in front of them; seam places moved with that.
 - Boat tree uses flora's own `trunk()`, roots and oak bark.
 
 ## Judge scores (did not pass; all five rounds used)

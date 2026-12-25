@@ -185,6 +185,10 @@ function broad(v: number): Plant { const r = rng(440 + v), H = new Builder(), A 
     const q = { len: l, wid: l * (0.56 + 0.22 * Math.sin(k * 3.7)), e0: 0.6 + 0.35 * Math.sin(k * 5.1) - t * 0.1, e1: -0.85 + t * 0.7 - 0.4 * Math.sin(k * 2.3), cup: 0.22, c0, c1, mode: MODE.leaf, sway: 0.12, ao0: 0.45 + t * 0.3 }
     leaf(H, c, o, [0, 1, 0], { ...q, seg: 7, across: 6, ruf: 0.026, phase: k }); leaf(A, c, o, [0, 1, 0], { ...q, seg: 3, across: 2 }); if (k % 2 === 0) leaf(B, c, o, [0, 1, 0], { ...q, wid: l, seg: 1, across: 1, prof: () => 0.75 }) }
   return close(H, 7, { lods: lods(A, B, 16, 60), radius: 0.7, bend: 0.8 }) }
+/** Grass that has let itself down over a ledge. */
+function trail(): Plant { const r = rng(520), A = new Builder(), B = new Builder()
+  for (let k = 0; k < 54; k++) { const a = k * 2.399, len = 0.3 + r() * 0.75, o = { layer: L.solid, mode: MODE.leaf, c0: hex('#3f6f38'), c1: mix3(hex('#8aa850'), hex('#b0a45c'), r() * 0.8) }, p: V = [Math.cos(a) * 0.22 * r(), -0.03, Math.sin(a) * 0.22 * r()]; ribbon(A, p, a, len, 0.03, 0.75 + r() * 0.4, 1.7 + r() * 0.8, 5, o, blade, 0.3); if (k % 2 === 0) ribbon(B, p, a, len, 0.05, 0.9, 2, 3, o, blade, 0) }
+  return { lods: lods(A, B, 15, 75), radius: 0.8, bend: 0.6 } }
 /** Plantain and dock: low broad leaves that break up the lawn. */
 function rosette(v: number): Plant { const r = rng(380 + v), A = new Builder(), B = new Builder(), H = new Builder(), h2 = rng(390 + v)
   // Close up: uneven waved leaves with a stalk, old ones lying flat and browning, young ones upright in the middle.
@@ -245,7 +249,7 @@ export const makePlants = () => ({
   moss0: moss(0), moss1: moss(1), leaves: litter(['#b5803f', '#8a5a30', '#c99a4a', '#a0522d', '#7d7a3c'], 16, 0.1), petals: litter(['#ffdfe8', '#f9c3d5', '#fff0f3', '#f3aec6'], 26, 0.055), clover: clover(), dock0: rosette(0), dock1: rosette(1), seedA: seedgrass('#d9dcb8'), seedB: seedgrass('#e2c4ae'),
   daisy: across(faces(L.daisy, 5, 0.36, 0.78, 0.1), '#fffaf0'), cornflower: across(faces(L.cornflower, 4, 0.42, 0.72, 0.075), '#4c6fe0'), buttercup: across(faces(L.buttercup, 6, 0.24, 0.48, 0.055), '#ffd23a'), poppy: across(poppy(), '#ee4a26'), daisy1: across(faces(L.daisy, 6, 0.3, 0.72, 0.092, true, 1), '#fffaf0'), poppy1: across(poppy(1), '#ee4a26'), umbel: across(umbel(), '#c6cfae'), sorrel: sorrel(), lupin: across(lupin(), '#8a74e0'), foxglove: across(foxglove(), '#d98abb'),
   bluebell: across(tuft(L.bluebell, 5, 0.34, 0.46, 0.3, true), '#6f7de6'), lavender: across(tuft(L.lavender, 8, 0.44, 0.72, 0.36, false), '#a48ee0'), toadstool: mushrooms('#d13a28', '#f3e6cf', true, 0.13), browncap: mushrooms('#b87a45', '#ecd9b4', false, 0.11),
-  broad0: broad(0), broad1: broad(1),
+  trail: trail(), broad0: broad(0), broad1: broad(1),
   twigs: floor('twigs'), cones: floor('cones'), needles: floor('needles'), husks: floor('husks'), glowcap: mushrooms('#4fd8c4', '#7fe8d0', false, 0.1, true),
   log0: log(0), log1: log(1), stump: stump(), rock0: boulder(601, 0.78), rock1: boulder(617, 1.05), rock2: boulder(633, 0.6), stone: boulder(650, 0.55, true, 90, 3), pebbles: pebbles(),
 })

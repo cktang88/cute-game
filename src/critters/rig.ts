@@ -283,7 +283,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       const n = d > 46 || Q === 0 && !main ? 0 : Math.max(!main && Q < 2 ? 2 : 3, Math.round([5, 8, 11][Q] * lerp(1, 0.25, sm(4, 18, d)) * few)), lod = api.studio || Q === 2 && main && d < 5 ? 0 : d < (main ? [9, 11, 13] : [0, 6, 8])[Q] ? 1 : 2; if (d < 16) crowd.here++
       skin.geometry = b.skins[lod]; fu.uShells.value = fur ? n : 0
       if (fur) { fur.visible = n > 0; fur.geometry = api.studio ? b.furNear : d < 6 && main && Q > 0 ? b.furFar : main || Q > 0 && d < 14 ? b.furCoarse : b.furRough; fur.userData.n = n }
-      if (locks) { const k = Q === 0 && !main ? 0.13 * lerp(1, 0.5, sm(8, 24, d)) : [0.32, 0.62, 0.95][Q] * lerp(1, 0.2, sm(4, 22, d)) * few * (main || Q === 0 ? 1 : 1.25); locks.visible = d < 34; locks.userData.n = Math.round(4000 * k); fu.uLockW.value = Math.min(1.9, 1 / Math.sqrt(k)) }
+      if (locks) { const k = Q === 0 && !main ? 0.105 * lerp(1, 0.5, sm(8, 24, d)) : [0.28, 0.56, 0.95][Q] * lerp(1, 0.2, sm(4, 22, d)) * few * (main || Q === 0 ? 1 : 1.25); locks.visible = d < 34; locks.userData.n = Math.round(5000 * k); fu.uLockW.value = Math.min(1.9, 1 / Math.sqrt(k)) }
       if (mouth) mouth.visible = d < 28
       bits.castShadow = Q > 0 && d < (main ? 9 : 6); skin.castShadow = main || d < [13, 24, 46][Q]
       { const g = bits.geometry, u = g.userData, plain = !api.studio && d > (main ? 9 : [0, 4, 5][Q]); pick(g, plain, Math.floor((u.all - u.cover) / 18 * (api.studio ? 1 : (main ? [0.35, 0.6, 1] : [0.14, 0.26, 0.36])[Q] * lerp(1, 0.16, sm(5, 18, d)))) * 18); pick(eyes.geometry, plain); if (mouth) pick(mouth.geometry, plain) }

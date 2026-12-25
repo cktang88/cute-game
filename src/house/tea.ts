@@ -6,12 +6,12 @@ import { settings } from '../core/settings.ts'
 import { room, roomAt } from './plan.ts'
 import { findSpot } from './place.ts'
 import { sampleAt, state, sun, sunCol } from './light.ts'
-import type { Engine } from '../ui/audio/engine.ts'
 export interface Seat { x: number; /** height of the seat */ y: number; z: number; yaw: number }
 interface Spot extends Seat { u: number }
 let ctx: Ctx
 // ---------------------------------------------------------------- the kettle
-const HEAT = 5.2, BLOW = 3.6
+/** Seconds to the whistle, and how long it lasts: Ansel's, from the shared sounds. */
+const HEAT = 5.2, BLOW = 4.5
 interface Boil { u: number; t: number; /** seconds it goes on steaming once off the boil */ rest: number; sung: boolean }
 const boils: Boil[] = [], hooks: ((at: { x: number; y: number; z: number }) => boolean)[] = []
 /** Called each time a kettle comes to the whistle. Return true to take the moment: nothing else is said, and it steams on for a good while. */
@@ -19,13 +19,7 @@ export const onKettle = (f: (at: { x: number; y: number; z: number }) => boolean
 export const boiling = (u: number) => boils.some(b => b.u === u && b.t < HEAT + BLOW)
 export function putOn(p: Placed) { const i = boils.findIndex(b => b.u === p.u); if (i >= 0) boils.splice(i, 1); boils.push({ u: p.u, t: 0, rest: 16, sung: false }); ctx.audio.play('craft', { pitch: 1.7, volume: 0.35 }) }
 const spout = (p: Placed) => { const k = furn(p).k ?? 1, [x, z] = toWorld(p, 0.16 * k, 0); return { x, y: p.y + 0.15 * k, z } }
-/** It climbs, very nearly reaches the note, and gives it up. */
-function whistle(at: { x: number; z: number }) {
-  const e = (ctx.audio as unknown as { engine: Engine | null }).engine; if (!e) return; const P = ctx.player.position, g = 0.034 / (1 + (Math.hypot(P.x - at.x, P.z - at.z) / 6) ** 2), t = e.ac.currentTime
-  e.tone(t, { f: 720, f1: 1790, glide: 1.3, a: 0.7, hold: 1.4, d: 0.25, g, vib: 16, vr: 7, out: e.effects }); e.tone(t + 0.25, { f: 745, f1: 1836, glide: 1.2, a: 0.8, hold: 1.1, d: 0.3, g: g * 0.6, vib: 22, vr: 8.3, out: e.effects })
-  e.tone(t + 2.2, { f: 1790, f1: 1310, glide: 1.1, a: 0.12, hold: 0.7, d: 0.7, g: g * 0.8, vib: 30, vr: 6, out: e.effects })
-}
-const LINES = ['Tea. The answer, regardless of the question.', 'It whistles. Slightly flat.', 'A cup for you and a cup for the thinking.']
+const mouth = new THREE.Vector3(), LINES = ['Tea. The answer, regardless of the question.', 'It whistles. Slightly flat.', 'A cup for you and a cup for the thinking.']
 // ---------------------------------------------------------------- steam, lit by whatever light there is
 const N = 90, pos = new Float32Array(N * 3).fill(-99), vel = new Float32Array(N * 3), age = new Float32Array(N).fill(1), life = new Float32Array(N).fill(1), size = new Float32Array(N), geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)).setAttribute('aT', new THREE.BufferAttribute(age, 1)).setAttribute('aS', new THREE.BufferAttribute(size, 1)); let slot = 0
 const U = { uC: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSun: { value: sun } }
@@ -42,7 +36,7 @@ function drift(dt: number) {
   const puff = owed > 1 / 24; if (puff) owed %= 1 / 24
   for (let i = boils.length - 1; i >= 0; i--) {
     const b = boils[i], p = home.items.find(q => q.u === b.u); b.t += dt; if (!p || home.lifted.has(p.u) || b.t > HEAT + BLOW + b.rest) { boils.splice(i, 1); continue }
-    const at = spout(p); src = at; if (!b.sung && b.t > HEAT) { b.sung = true; whistle(at); let took = false; for (const h of hooks) took = h(at) || took; if (took) b.rest = 110; else setTimeout(() => { if (ctx.space.id === 'house') ctx.ui.toast(LINES[Math.floor(Math.random() * LINES.length)]) }, 1500) }
+    const at = spout(p); src = at; if (!b.sung && b.t > HEAT) { b.sung = true; ctx.audio.play('kettle', { at: mouth.set(at.x, at.y, at.z) }); let took = false; for (const h of hooks) took = h(at) || took; if (took) b.rest = 110; else setTimeout(() => { if (ctx.space.id === 'house') ctx.ui.toast(LINES[Math.floor(Math.random() * LINES.length)]) }, 1500) }
     if (!puff) continue; const c = Math.cos(p.r), s = Math.sin(p.r), jet = b.t > HEAT && b.t < HEAT + BLOW
     if (jet) blow(at.x, at.y, at.z, c * 0.5, 0.62, -s * 0.5, 1.7, 0.16); else if (Math.random() < (b.t < HEAT ? 0.06 + 0.4 * (b.t / HEAT) ** 2 : 0.34 * Math.min(1, (HEAT + BLOW + b.rest - b.t) / 8))) blow(at.x, at.y, at.z, c * 0.05, 0.2, -s * 0.05, 2.9, 0.1)
   }

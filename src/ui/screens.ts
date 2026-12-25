@@ -10,7 +10,6 @@ import { journal } from './journal.ts'
 import { uiIcon } from './icons.ts'
 import { labelArt } from './labels.ts'
 import { panels } from './panels.ts'
-import { story } from './registry.ts'
 const KEY = 'mosswick-save-1', hasSave = () => { try { return !!localStorage.getItem(KEY) } catch { return false } }
 const nosave = () => { (window as any).__nosave = true }
 /** The wordmark: the i in wick is a wick. */
@@ -71,9 +70,9 @@ export function openPause(ctx: Ctx, again = false) {
   const me = el('div', 'me', `<i></i><img alt="" src="${journal.self(l, 'neutral')}"><div class="tag"></div>`), nm = el('input', 'myname'); nm.placeholder = 'No name yet'; nm.maxLength = 14; nm.value = journal.me; nm.setAttribute('aria-label', 'Your name'); const fit = () => nm.classList.toggle('long', nm.value.length > 9); fit(); nm.oninput = () => { journal.me = nm.value; fit() }; nm.onchange = () => ctx.save.write(); nm.onfocus = () => nm.select()
   me.querySelector('.tag')!.append(nm, el('p', '', esc(`${sp.name}${coat ? `, ${coat.toLowerCase()}` : ''}. ${worn.length ? cap(worn.join(', ')) + '.' : 'Nothing on but fur.'}`))); e.append(me)
   const go = (f: () => void) => () => { keep = true; ctx.audio.play('ui-click'); f() }
-  const now = story(), first = btn('Carry on', () => ctx.ui.close(), 'li'); first.dataset.focus = ''
+  const first = btn('Carry on', () => ctx.ui.close(), 'li'); first.dataset.focus = ''
   const m = el('div', 'list dark'); m.append(first, btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => { const k = el('div', 'keys', KEYS.map(([t, l]) => `<h3 class="h2">${t}</h3>` + l.map(([a, b]) => `<div>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</div><span>${b}</span>`).join('')).join('')); ctx.ui.open({ id: 'controls', title: 'Controls', element: k, width: 'narrow', side: 'center', onClose: () => { ctx.clock.paused = false } }) }), 'li'),
     btn('Save and leave', () => { ctx.save.write(); nosave(); location.reload() }, 'li'))
-  e.append(m, ...(now ? [el('p', 'next', `<b>${esc(now.title)}.</b> ${esc(now.text.replace(/\*/g, ''))}`)] : []), el('p', 'soft', `Day ${ctx.clock.day}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => { if (!keep) un() } }); void again
+  e.append(m, el('p', 'soft', `Day ${ctx.clock.day}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => { if (!keep) un() } }); void again
 }
 export { onSettings }

@@ -1,3 +1,4 @@
+import { hang, lookWith } from './jewelry/worn.ts'
 import * as THREE from 'three'
 import type { Collider, CritterRig, Ctx, DialogueLine } from '../core/types.ts'
 import { lazyIcon } from '../ui/journal.ts'
@@ -119,6 +120,8 @@ export async function converse(ctx: Ctx, b: Body) {
       const opts: [string, () => Promise<Last | null>][] = [], sv = services[b.v.id], more = first ? null : choose(ctx, b)
       if (sv) opts.push([sv.label, async () => { after = () => sv.run(ctx); return null }])
       if (more) opts.push(['And how is everything else?', async () => run(ctx, b, more)])
+      const od = first ? null : order(ctx, b), fit = od ? held(ctx, od) : []
+      if (od && fit.length) opts.push([od.label, async () => { if (fit.length > 1) after = () => giftPanel(ctx, b, fit); else if (ctx.inventory.remove(fit[0])) await od.take(fit[0]); return null }])
       if (p.f >= 4 && gifts(ctx).length) opts.push(['I have something for you.', async () => { after = () => giftPanel(ctx, b); return null }])
       const end = !opts.length || loop > 3; opts.push([['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null])
       const { line, n, gives }: Last = last, i = await speak(ctx, b, [line], end ? undefined : opts.map(o => o[0]), n); reward(ctx, b, gives); last = end ? null : await opts[i][1]()
@@ -127,34 +130,40 @@ export async function converse(ctx: Ctx, b: Body) {
   const f = after; after = null; f?.()
 }
 let after: (() => void) | null = null
-/** No news: something about the hour, what you have on, what you sold or where you have been, and not one they have used lately. */
+/** No news. A sale or a place gets remarked on by two people, then the village has had enough of it: something about the hour, what you have on, what you sold or where you have been, and not one they have used lately. */
 function small(ctx: Ctx, b: Body): Say {
   const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), own = w.you ? b.v.named?.(w) ?? [] : [], used = p.idle ??= []
-  const pool = [...IDLE[b.v.id].filter(i => applies(i[0], w)), ...own.map((l): Idle => ['mine', l]), ...b.v.small.map((l): Idle => ['', l])], left = pool.filter(i => !used.includes(i[1]))
+  const about = (k: string) => k === 'sold' ? S.lastSale : k && k === S.lastPoi?.id ? S.lastPoi : null, pool = [...IDLE[b.v.id].filter(i => applies(i[0], w) && (about(i[0])?.n ?? 0) < 2), ...own.map((l): Idle => ['mine', l]), ...b.v.small.map((l): Idle => ['', l])], left = pool.filter(i => !used.includes(i[1]))
   const pick = left.length ? left.reduce((a, i) => rank(i, ctx) > rank(a, ctx) ? i : a) : pool.reduce((a, i) => used.indexOf(i[1]) < used.indexOf(a[1]) ? i : a)
+  const news = about(pick[0]); if (news) news.n = (news.n ?? 0) + 1
   p.idle = [...used.filter(l => l !== pick[1]), pick[1]]; return fill(pick[1], w)
 }
 /** News first, then a mix that changes by the hour. */
 const rank = (i: Idle, ctx: Ctx) => { const x = Math.sin(i[1].length * 12.9 + i[1].charCodeAt(3) * 7.7 + Math.floor(now(ctx) * 24) * 3.1) * 4375.85; return weight(i[0]) + (x - Math.floor(x)) * 1.6 }
+/** Something a villager has on order: taken in place of an ordinary present. */
+export interface Order { label: string; fits(id: string): boolean; take(id: string): Promise<void> }
+export const orders: ((ctx: Ctx, b: Body) => Order | null)[] = []
+const order = (ctx: Ctx, b: Body) => orders.map(f => f(ctx, b)).find(Boolean) ?? null, held = (ctx: Ctx, o: Order) => ctx.inventory.all().map(i => i.id).filter(o.fits)
 const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furniture', 'decor', 'keepsake', 'seed'].includes(ctx.items.get(i.id).category))
 /** A grid of things from the bag. Shared by gifts and the notice board. */
 export function pickGrid(ctx: Ctx, ids: string[], pick: (id: string) => void) {
   const g = h('div', 'grid'); for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'); c.dataset.cat = d.category; if (d.rarity) c.dataset.r = String(d.rarity); lazyIcon(im, id); im.alt = d.name; c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); const n = ctx.inventory.count(id); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => pick(id); g.append(c) } return g
 }
-export function giftPanel(ctx: Ctx, b: Body) {
-  const e = h('div', 'col'), ids = gifts(ctx).map(i => i.id).sort((a, c) => +c.startsWith('jw_') - +a.startsWith('jw_'))
+export function giftPanel(ctx: Ctx, b: Body, only?: string[]) {
+  const e = h('div', 'col'), ids = (only ?? gifts(ctx).map(i => i.id)).sort((a, c) => +c.startsWith('jw_') - +a.startsWith('jw_'))
   e.append(h('p', 'soft', b.v.note), pickGrid(ctx, ids, id => { ctx.ui.close('gift'); void give(ctx, b, id) })); ctx.ui.open({ id: 'gift', title: `For ${b.v.name}`, element: e, width: 'narrow', side: 'right' })
 }
 async function give(ctx: Ctx, b: Body, id: string) {
   if (!b.rig || !ctx.inventory.remove(id)) return; const p = person(b.v.id), un = ctx.input.lock('talk'), sc = score(b.v, id), jw = !!decode(id), today = p.flags.includes('gift' + ctx.clock.day), was = b.busy; b.busy = 'talk'; on = { b, until: 0 }; frame(ctx, b)
   try {
-    ctx.audio.play('place'); if (jw) { p.gifts.push(id); if (sc > 0.25 || !p.wearing) wearIt(b, id) } else p.gifts.push(base(id)); if (p.gifts.length > 24) p.gifts.shift()
+    ctx.audio.play('place'); const od = order(ctx, b); if (od?.fits(id)) { await od.take(id); return }
+    if (jw) { p.gifts.push(id); if (sc > 0.25 || !p.wearing) wearIt(b, id) } else p.gifts.push(base(id)); if (p.gifts.length > 24) p.gifts.shift()
     p.flags = p.flags.filter(f => !/^gift\d/.test(f)); p.flags.push('gift' + ctx.clock.day)
     if (!jw && sc < 0.4) await speak(ctx, b, b.v.gift.goods); else { void b.rig.act('cheer'); await speak(ctx, b, !jw ? b.v.gift.goods : sc > 0.35 ? b.v.gift.love : b.v.gift.fine) }
     if (!today) warm(b.v.id, jw ? 4 + Math.max(0, sc) * 6 : sc > 0.4 ? 4 : 2); else warm(b.v.id, 0.5)
   } finally { on = null; b.rig.talk(false); b.rig.mood('neutral'); settle(ctx); un(); b.busy = was === 'talk' ? null : was }
 }
-export function wearIt(b: Body, id: string) { person(b.v.id).wearing = id; b.rig?.setLook({ ...b.v.look, necklace: id }) }
+export function wearIt(b: Body, id: string) { person(b.v.id).wearing = id; if (b.rig) { b.rig.setLook(lookWith(b.v.look, id)); hang(b.rig, b.v.look, id) } }
 export function talkTick(ctx: Ctx, dt: number) { sway(ctx, dt); if (!on) return; const { b } = on, p = ctx.player.position;if (ctx.time > on.until) b.rig?.talk(false); const turn = on.near ? 0.4 : 0; if (!b.seated) face(b, p.x + (eye.x - p.x) * turn, p.z + (eye.z - p.z) * turn, dt); const T = ctx.time - (on.t0 ?? 0), away = on.shy ? T > 0.25 && T < 2.4 : (on.line ?? 0) % 3 === 1 && T > 0.5 && T < 1.5, s = (on.line ?? 0) % 2 ? 1 : -1; b.rig?.lookAt(away ? mine.set(p.x + (p.z - b.pos.z) * 0.9 * s, p.y + (on.shy ? 0.25 : 1.15), p.z - (p.x - b.pos.x) * 0.9 * s) : on.near ? mine.set(p.x, eye.y, p.z).lerp(eye, 0.6) : mine.set(p.x, p.y + 0.8, p.z).lerp(eye, 0.3)) }
 /** While they talk, plants shrink out of the way of the speaker as they otherwise do for you. Set just before drawing, after the main loop has set it to the player. */
 export function setupTalk(ctx: Ctx) {

@@ -150,11 +150,13 @@ export interface UiApi {
   /** Adds a button to the main bar. */
   addMenu(m: { id: string; label: string; key?: string; icon: string; onClick: () => void }): void
 }
-export type Sfx = 'step-grass' | 'step-dirt' | 'step-stone' | 'step-wood' | 'splash' | 'pick' | 'pluck' | 'dig' | 'water' | 'plant' | 'grow' | 'mine' | 'gem' | 'coin' | 'ui-hover' | 'ui-click' | 'ui-open' | 'ui-close' | 'place' | 'rotate' | 'discover' | 'craft' | 'sell' | 'talk' | 'rustle' | 'jump' | 'land' | 'glide' | 'set' | 'nearer' | 'amiss' | 'solved'
+export type Sfx = 'step-grass' | 'step-dirt' | 'step-stone' | 'step-wood' | 'splash' | 'pick' | 'pluck' | 'dig' | 'water' | 'plant' | 'grow' | 'mine' | 'gem' | 'coin' | 'ui-hover' | 'ui-click' | 'ui-open' | 'ui-close' | 'place' | 'rotate' | 'discover' | 'craft' | 'sell' | 'talk' | 'rustle' | 'jump' | 'land' | 'glide' | 'set' | 'nearer' | 'amiss' | 'solved' | 'kettle'
 export interface AudioApi {
   play(s: Sfx, o?: { at?: THREE.Vector3; pitch?: number; volume?: number }): void
   /** Quick syllable voice for a talking critter. */
   babble(seed: number, text: string): void
+  /** The slow waltz of the Long Evening: starts within a second or two, goes round until told to stop. */
+  evening(on: boolean): void
 }
 export interface Clock {
   /** 0..24 */ hour: number

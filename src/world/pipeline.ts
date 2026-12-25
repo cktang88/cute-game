@@ -37,6 +37,8 @@ void main(){ vec3 c = max(textureLod(uC, vUv, 0.).rgb, 0.); if (any(isnan(c))) c
   vec3 t = gt(c); float L = dot(c, vec3(.2126, .7152, .0722)); vec3 h = c / max(L, 1e-4) * gt(vec3(L)); t = mix(t, clamp(h, 0., 1.), .28);
   float l = dot(t, vec3(.2126, .7152, .0722)); t = mix(vec3(l), t, uSat);
   { float hiC = max(t.r, t.g), y = smoothstep(.25, .75, (min(t.r, t.g) - t.b) / max(hiC, .02)) * smoothstep(-.02, .10, (t.g - t.r) / max(t.g, .02)) * uWorld * (1. - smoothstep(.45, .85, l) * .6); t = mix(t, t * vec3(.80, .90, 1.) + vec3(0., .008, .055) * smoothstep(0., .3, l), y * .38); } // lime toward olive and sea green
+  { float gn = smoothstep(.03, .22, (t.g - max(t.r, t.b)) / max(t.g, .02)) * uWorld * (1. - uNight), gl = dot(t, vec3(.2126, .7152, .0722)), dk = 1. - smoothstep(.05, .32, gl); // plants step back so that the animal, the flowers and the lamps carry the colour
+    t = mix(t, mix(vec3(gl), t, .87 - .05 * dk) * mix(vec3(1.), vec3(.90, .92, 1.03), dk), gn); }
   // split tone: cool violet shade, light keeps the colour of its hour
   vec3 sh = mix(vec3(.96, .985, 1.09), vec3(1.02, .95, 1.10), uGold), hi = mix(vec3(1.02, 1.005, .97), vec3(1.05, 1.0, .92), uGold); sh = mix(sh, vec3(.90, .98, 1.14), uNight); hi = mix(hi, vec3(.98, 1.0, 1.03), uNight);
   t *= mix(vec3(1.), mix(sh, hi, smoothstep(.08, .62, l)), mix(.35, 1., uWorld)); t += vec3(.004, .005, .012) * (1. - l) * uWorld;

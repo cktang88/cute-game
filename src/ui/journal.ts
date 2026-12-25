@@ -8,7 +8,7 @@ import { uiIcon } from './icons.ts'
 import { bandArt, hasLabel, labelArt, miniMap } from './labels.ts'
 import { face, hasFace, self } from './faces.ts'
 import { settings } from '../core/settings.ts'
-import { errands, people, registerPerson, story } from './registry.ts'
+import { errands, people, registerPerson, wish } from './registry.ts'
 import { PEOPLE } from '../shop/people/index.ts'
 import { snapshot } from './viewer.ts'
 
@@ -143,15 +143,15 @@ const picOf = (g: Goal) => PIC[g.k ?? ''] ?? WORDS.find(w => w[0].test(g.t))?.[1
 const em = (s: string) => esc(s).replace(/\*(.+?)\*/g, '<em>$1</em>')
 function goals(page: HTMLElement, root: HTMLElement) {
   const list = el('div', 'scroll sheet'), side = el('aside', 'jnote'); page.append(list, side)
-  const mine = el('div', 'goals scroll'), asks = errands.flatMap(f => f()), now = story()
-  if (now) mine.append(el('div', 'goal ask step', `<div class="gp">${now.who && hasFace(now.who) ? `<img alt="" src="${face(now.who)}">` : labelArt(now.at && hasLabel(now.at) ? now.at : 'home')}</div><div class="grow"><small><b>${esc(now.title)}</b></small><span>${em(now.text)}</span>${now.hint ? `<small class="soft">${em(now.hint)}</small>` : ''}</div>`))
+  const mine = el('div', 'goals scroll'), asks = errands.flatMap(f => f()), own = wish()
+  if (own) mine.append(el('p', 'wish' + (own.quiet ? ' quiet' : ''), em(own.text)))
   for (const a of asks) {
     const held = a.ok ? ctx.inventory.all().filter(i => ctx.items.has(i.id) && a.ok!(i.id)) : [], n = held.reduce((t, i) => t + i.n, 0)
     // of the things you have met that would do, the one seen most recently
     const last = (id: string) => { const s = data.seen[id]; return s.last ?? s }, known = a.ok ? Object.keys(data.seen).filter(id => ctx.items.has(id) && a.ok!(id)).sort((x, y) => last(y).d * 24 + last(y).h - last(x).d * 24 - last(x).h)[0] : undefined
     mine.append(el('div', 'goal ask', `<div class="gp">${hasFace(a.who) ? `<img alt="" src="${face(a.who)}">` : labelArt('stall')}</div><div class="grow"><small><b>${esc(a.who)}</b>${a.ok ? ', on the notice board' : ''}</small><span>${em(a.text)}</span>${a.ok ? `<small class="held">${n ? `${n === 1 ? 'One thing' : cap(word(n)) + ' things'} in the bag would do: ${held.slice(0, 2).map(i => esc(ctx.items.get(i.id).name.toLowerCase())).join(', ')}${held.length > 2 ? ' and others' : ''}.` : 'Nothing in the bag would do.'}</small>${known ? `<small class="soft">${esc(ctx.items.get(known).name)}, last found ${esc(when(last(known)))}, ${esc(last(known).at)}.</small>` : ''}` : ''}</div>`))
   }
-  if (!data.goals.length && !asks.length && !now) mine.append(el('p', 'blank', 'Nothing. A respectable plan. If that changes, borrow an idea or write your own.'))
+  if (!data.goals.length && !asks.length && !own) mine.append(el('p', 'blank', 'Nothing. A respectable plan. If that changes, borrow an idea or write your own.'))
   data.goals.forEach((g, i) => { const d = IDEAS.find(x => x.k === g.k), now = d ? Math.min(d.of, d.now()) : 0, r = el('div', 'goal' + (g.done ? ' done' : ''))
     const tick = btn(g.done ? uiIcon('check') : '', () => { if (d) return; g.done = g.done ? undefined : ctx.clock.day; ctx.audio.play(g.done ? 'place' : 'ui-click'); draw(root) }, 'tick'); tick.disabled = !!d; tick.setAttribute('aria-label', g.done ? 'Done' : 'Mark as done')
     r.insertAdjacentHTML('beforeend', `<div class="gp">${labelArt(picOf(g))}</div>`); r.append(tick, el('div', 'grow', `<span>${esc(g.t)}</span>${g.done ? `<small class="soft">Done on day ${g.done}</small>` : d && d.of > 1 ? `<small class="soft num">${now} of ${d.of}</small><i class="prog"><i style="width:${now / d.of * 100}%"></i></i>` : ''}`))

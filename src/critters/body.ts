@@ -96,7 +96,7 @@ export function getBody(sp: Species): Body {
     return { p: new THREE.Vector3(...h.p).addScaledVector(n, -(e.sink ?? e.r * 0.2)), n, r: e.r }
   })
   const nh = f.ray([0, d.nose.y, 0.8], [0, 0, -1])!
-  const b: Body = { def: d, field: f, torso: new Field(d.parts.filter(p => p.tag === 'hips' || p.tag === 'chest')), near, far, furNear: wrapFur(near), furFar: wrapFur(far), furCoarse: wrapFur(coarse), furRough: wrapFur(rough), skins: [near, far, coarse].map(g => withShadow(g, rough)), locks: d.skin === 'fur' ? growLocks(near, BONES, 4000) : null, mask, eyes, nose: nh.p }
+  const b: Body = { def: d, field: f, torso: new Field(d.parts.filter(p => p.tag === 'hips' || p.tag === 'chest')), near, far, furNear: wrapFur(near), furFar: wrapFur(far), furCoarse: wrapFur(coarse), furRough: wrapFur(rough), skins: [near, far, coarse].map(g => withShadow(g, rough)), locks: d.skin === 'fur' ? growLocks(near, BONES, 5000) : null, mask, eyes, nose: nh.p }
   cache.set(d.id, b); return b
 }
 

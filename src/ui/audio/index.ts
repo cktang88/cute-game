@@ -10,9 +10,9 @@ import { babble, PENTA, RECIPES, type Sound } from './sfx.ts'
 import { TEST } from '../dom.ts'
 const v = new THREE.Vector3(), right = new THREE.Vector3(), falls = poi('falls'), grotto = poi('grotto'), village = poi('village')
 const GAP: Partial<Record<Sound, number>> = { 'ui-hover': 0.05, collect: 0.045, 'step-grass': 0.08, 'step-dirt': 0.08, 'step-stone': 0.08, 'step-wood': 0.08, coin: 0.05, splash: 0.2, discover: 2 }
-export interface AudioExtra extends AudioApi { update(ctx: Ctx, dt: number): void; collect(at?: THREE.Vector3): void; /** 0..1; the house stream may set it. Default: a fire is lit indoors. */ fire: number; engine: Engine | null }
+export interface AudioExtra extends AudioApi { update(ctx: Ctx, dt: number): void; collect(at?: THREE.Vector3): void; /** 0..1; the house stream may set it. Default: a fire is lit indoors. */ fire: number; engine: Engine | null; /** what is being played */ readonly tune: Theme | null }
 export function makeAudio(ctx: Ctx): AudioExtra {
-  let e: Engine | null = null, amb: Ambience, mus: Music, ac: AudioContext | null = null, acc = 0, chain = 0, chainT = -9, talk: GainNode | null = null, riverT = 0, river = { d: 99, pan: 0 }, hidden = false
+  let e: Engine | null = null, amb: Ambience, mus: Music, ac: AudioContext | null = null, acc = 0, chain = 0, chainT = -9, talk: GainNode | null = null, riverT = 0, dance = false, river = { d: 99, pan: 0 }, hidden = false
   const last = new Map<Sound, number>()
   const start = () => {
     if (ac) { if (ac.state === 'suspended' && !hidden) void ac.resume(); return } if (TEST) return
@@ -30,7 +30,7 @@ export function makeAudio(ctx: Ctx): AudioExtra {
     RECIPES[s](e, t, e.place(w.pan, (o.volume ?? 1) * w.g, ui ? 0.03 : s === 'discover' ? 0.8 : inside ? 0.3 : 0.12 + (1 - w.g) * 0.3, e.effects, inside || ui ? e.room : e.hall), o.pitch ?? 1)
   }
   const api: AudioExtra = {
-    fire: 1, engine: null, play: (s: Sfx, o) => go(s, o),
+    evening(on) { dance = on }, get tune() { return e ? mus.playing : null }, fire: 1, engine: null, play: (s: Sfx, o) => go(s, o),
     /** Each pickup within two seconds of the last climbs a pentatonic step, then stays at the top. */
     collect(at) { const t = ctx.time; chain = t - chainT < 2.2 ? Math.min(chain + 1, PENTA.length - 1) : 0; chainT = t; go('collect', { at, pitch: 2 ** (PENTA[chain] / 12) }) },
     babble(seed, text) { if (!e || !ac || ac.state !== 'running') return; talk?.gain.setTargetAtTime(0, ac.currentTime, 0.02); talk = e.place(0, 1, 0.08, e.voices, e.room); babble(e, ac.currentTime + 0.02, talk, seed, text) },
@@ -42,8 +42,9 @@ export function makeAudio(ctx: Ctx): AudioExtra {
       const fd = Math.hypot(falls.x - p.x, falls.z - p.z, 12), gd = Math.hypot(grotto.x - p.x, grotto.z - p.z), f = forestAt(p.x, p.z)
       const pl: Place = { hour: h, indoors: inside, gust: Math.min(1, g * s * 1.1), forest: Math.min(1, f + 0.2), height: heightAt(p.x, p.z), river: river.d, riverPan: river.pan, lake: lakeDistAt(p.x, p.z), lakePan: where(96, p.y, -56).pan, falls: fd, fallsPan: where(falls.x, p.y, falls.z).pan, cave: inside ? 0 : Math.max(0, 1 - gd / 16), fire: inside ? api.fire : 0, meadow: 0.4 + 0.6 * meadowAt(p.x, p.z) }
       amb.update(t, pl)
-      const vd = Math.hypot(village.x - p.x, village.z - p.z), want: Theme = inside ? 'home' : h > 20.6 || h < 5 ? 'night' : h > 17.2 ? 'golden' : vd < 38 ? 'village' : h < 10 ? 'morning' : f > 0.45 || pl.cave > 0 ? 'woods' : 'day'
-      mus.update(t, want, (want === 'home') !== (mus.playing === 'home'))
+      const vd = Math.hypot(village.x - p.x, village.z - p.z), want: Theme = dance ? 'evening' : inside ? 'home' : h > 20.6 || h < 5 ? 'night' : h > 17.2 ? 'golden' : vd < 38 ? 'village' : h < 10 ? 'morning' : f > 0.45 || pl.cave > 0 ? 'woods' : 'day'
+      if (dance && !mus.playing) mus.nextAt = Math.min(mus.nextAt, t + 1)
+      mus.update(t, want, (want === 'home') !== (mus.playing === 'home') || (want === 'evening') !== (mus.playing === 'evening'))
     },
   }
   ;(window as any).__audio = api; return api

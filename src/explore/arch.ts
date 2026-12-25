@@ -11,6 +11,10 @@ export const PLUMTILE = ['#6d4f66', '#7b5a70', '#5e455c', '#87677a', '#73526a']
 export const OCHRETILE = ['#b0853f', '#bd9450', '#9c7336', '#c7a25f', '#a87c44']
 export const LEAFLO = '#2b6038', LEAFHI = '#8fbf4a', IVYLO = '#3a7040', IVYHI = '#94bd58'
 
+/** A cushion of moss, or a few run together, sitting in a joint: along is the half length of the run. */
+export function cushion(b: Batch, x: number, y: number, z: number, along = .1, yaw = 0, s = 1) {
+  b.push(x, y, z, yaw); const n = 1 + Math.floor(along * 9 + b.r()); for (let i = 0; i < n; i++) { const k = (.055 + b.r() * .06) * s; b.use('stone', '#5f6b34', { moss: 2, v: 0 }); b.blob(k * 1.6, k * .42, k * 1.15, (n > 1 ? i / (n - 1) - .5 : 0) * 2 * along, k * .04, (b.r() - .5) * .06, { d: 2, amp: .38, ry: b.r() * 6 }) } b.pop()
+}
 const pick = (b: Batch, a: readonly string[]) => a[Math.floor(b.r() * a.length)]
 
 /** Courses of individual blocks over a w x h rectangle, bottom-left at origin, front at z=0. keep(x,y) false leaves a hole or a broken edge. */
@@ -23,7 +27,7 @@ export function blocks(b: Batch, w: number, h: number, o: { cols?: readonly stri
       let l = (o.len ?? .72) * (.6 + b.r() * .9); if (w - x - l < .22) l = w - x
       if (!o.keep || o.keep(x + l / 2, y + c / 2)) {
         b.use('stone', pick(b, o.cols ?? STONE), { moss: (o.moss ?? .25) * (.5 + b.r()) + (y < .5 ? .12 : 0), v: .1 })
-        const out = (b.r() - .4) * .05; b.box(l - .025, c - .022, D + out, x + l / 2, y + c / 2, o.both ? 0 : -D / 2 + out / 2, 0, 0, (b.r() - .5) * .02, .035, .008)
+        const out = (b.r() - .4) * .05; b.box(l - .025, c - .022, D + out, x + l / 2, y + c / 2, o.both ? 0 : -D / 2 + out / 2, 0, 0, (b.r() - .5) * .02, .03 + b.r() * .035, .014)
       }
       x += l
     }

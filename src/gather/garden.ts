@@ -82,7 +82,7 @@ function doHarvest(p: Plot, first = false) {
 function doShake(p: Plot) {
   const g = growOf(p.id!)!, t = treeShape(kindOf(p.id!), p.v % 2), n = g.yield + (p.out !== p.id ? 1 : 0); p.pull = 0.01
   contact('shake', P(p, 1.2), () => { p.sway = 0.001; sound('rustle', P(p, 1.5), 0.85); burst('leaf', P(p, 2.4), { n: 20, speed: 1.5, up: 0.5, radius: 1.1, size: 0.13, life: 1.6, gravity: 1.3, colors: ['#7fb545', '#a9cf5a', '#5c8f3a'] })
-    for (let i = 0; i < n; i++) after(0.06 + i * 0.09, () => { const a = t.anchors[i % t.anchors.length]; dropFruit(isPerfect(p.out) && i ? baseId(p.out) : p.out, new THREE.Vector3(p.x + a[0], p.y + a[1] - 0.2, p.z + a[2]), g.size * 1.1, new THREE.Vector3((ctx.player.position.x - p.x) * 0.2 + Math.random() - 0.5, 0.5, (ctx.player.position.z - p.z) * 0.2 + Math.random() - 0.5)) })
+    for (let i = 0; i < n; i++) after(0.06 + i * 0.09, () => { const a = t.anchors[i % t.anchors.length]; dropFruit(isPerfect(p.out) && i ? baseId(p.out) : p.out, new THREE.Vector3(p.x + a[0], p.y + a[1] - 0.2, p.z + a[2]), g.size * 0.8, new THREE.Vector3((ctx.player.position.x - p.x) * 0.2 + Math.random() - 0.5, 0.5, (ctx.player.position.z - p.z) * 0.2 + Math.random() - 0.5)) })
     ctx.events.emit('crop:harvest', { id: p.out, n }); p.stage = 3; p.prog = 0; p.out = p.id!; p.pull = 0; dirty = true })
 }
 // ---------------------------------------------------------------- the can
@@ -131,9 +131,9 @@ function draw() {
     if (p.tree && p.stage > 0) { let g = trees.get(p); if (!g) trees.set(p, g = { id: '', age: 'full', v: 0, x: p.x, y: p.y, z: p.z, s: 1, yaw: p.k * 2.4, lean: 0, seed: seedOf(p.k) }); g.id = kindOf(p.id); g.v = p.v % 2; g.age = p.stage < 3 ? 'young' : p.stage === 3 ? 'bloom' : 'full'; g.s = k * [0, 0.55, 1, 0.85, 1][p.stage]; g.lean = w * 1.8; orchard.push(g); treeMatrix(g, M) }
     const d = Math.hypot(p.x - me.x, p.z - me.z); if (d > 75 * qk + 10) continue
     const what = p.stage === 4 ? p.out : p.id; if (!p.tree && d < 16 * qk && qk > 0.5) for (const q of stageModel(what, p.stage, p.v, 2)) batch.shade(q.parts[0].geo, M2.multiplyMatrices(M, q.m)) // the crudest build casts the shadow
-    for (const q of stageModel(what, p.stage, p.v, d < (qk > 0.5 ? 5 * qk : 1.7) ? 0 : d < (qk > 0.5 ? 15 * qk : 6) ? 1 : 2)) batch.add(q.parts, M2.multiplyMatrices(M, q.m))
+    for (const q of stageModel(what, p.stage, p.v, d < (qk > 0.5 ? 5 * qk : 0) ? 0 : d < (qk > 0.5 ? 15 * qk : 3.6) ? 1 : 2)) batch.add(q.parts, M2.multiplyMatrices(M, q.m))
   }
-  for (const [m, id, k] of potted) { const d = Math.hypot(m.elements[12] - me.x, m.elements[14] - me.z); if (d < 60 * qk) for (const q of stageModel(id, 4, 1, d < 6 * qk ? 0 : d < 15 * qk ? 1 : 2)) batch.add(q.parts, M2.copy(m).scale(S.set(k, k, k)).multiply(q.m)) }
+  for (const [m, id, k] of potted) { const d = Math.hypot(m.elements[12] - me.x, m.elements[14] - me.z); if (d < 60 * qk) for (const q of stageModel(id, 4, 1, qk > 0.5 && d < 6 * qk ? 0 : d < (qk > 0.5 ? 15 * qk : 4) ? 1 : 2)) batch.add(q.parts, M2.copy(m).scale(S.set(k, k, k)).multiply(q.m)) }
   replant(); batch.end(); for (const [m, n] of [[soilT, t], [soilU, u]] as const) { m.count = n; m.visible = n > 0 && Math.hypot(me.x + 24, me.z - 67) < 95 * qk; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true } dirty = false
 }
 // ---------------------------------------------------------------- beds you can buy, and things on show

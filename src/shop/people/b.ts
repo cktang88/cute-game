@@ -25,6 +25,7 @@ export const NETTLE: Villager = {
     { id: 'n14', if: w => !!w.worn && w.worn.quality === 2, hot: 2, say: w => [`Is that *${w.wornName}*? Walking about? Outdoors?`, 'You want to have it somewhere safe. In a sock. In a wall.', 'All right. It does look good on you.'] },
     { id: 'n16', if: w => !!w.you && w.f < 40, hot: 1, say: ['Dorrit keeps telling me your name. I put my fingers in my ears.', 'You name a thing, you end up keeping it. I\'ve got a wheelbarrow called Susan.'], ask: [['You could just use it.', ['No. Ask me when I know you\'re stopping.'], 3], ['Susan?', ['Don\'t. She\'s only over there.'], 3]] },
     { id: 'n17', if: w => !!w.you && w.f >= 40, hot: 2, say: w => [`${w.you}.`, 'There. I\'ve said it. I was going to leave it until spring.', 'You\'re in the count now.'] },
+    { id: 'n18', if: w => w.did('ring-nettle') || w.did('ring-fennimore'), hot: 3, say: ['He\'s got it on. Don\'t look.', 'He\'s been over here twice for string. He\'s never used string in his life. I don\'t know what he thinks it\'s *for*.'] },
     { id: 'n15', say: ['Twine has gone up. Two petals a ball, and there\'s less of it. I\'ve measured it against the old ball.', 'I\'m not passing it on yet. I\'m just telling everybody.'] },
   ],
   story: [
@@ -46,6 +47,7 @@ export const FENNIMORE: Villager = {
   hello: ['Fennimore Vale. Dealer in the overlooked. I am only passing through.', 'If you have anything you no longer love, bring it to me, and I shall pretend to.', 'Bramble House? My condolences on the roof, my envy on the light.'],
   small: ['Buying today, my dear. Also smiling. The smiling is free.', 'I leave Thursday.', 'You find me between fortunes, my dear.', 'Tell me you have brought me something dreadful.'],
   talks: [
+    { id: 'f16', if: w => w.did('ring-nettle'), hot: 3, say: ['I went over to Nettle\'s for a bit of string, my dear, and there was a ring in it.', 'I said, there\'s a ring in this string. She said, "It must have come with it." And we both went on looking at the string.'] },
     { id: 'f1', say: ['I am off on Thursday, did I say? The coast. There is a man there with a warehouse.', 'I only stopped here to have a wheel seen to.'], ask: [['When was that?', ['Oh, six years ago in May.', 'It was quite a bad wheel.'], 3], ['Which Thursday?', ['smug|Now, that is the sort of question a creditor asks.'], 2]] },
     { id: 'f2', if: w => w.did('fennimore'), say: ['The trick of buying, my dear, is to look disappointed. Not at them. At the world.', 'You sigh. You say, "It is lovely, of course." They come down a third, out of pity for beauty.'], ask: [['Did you do that to me?', ['Constantly. You were marvellous about it.'], 2], ['That\'s terrible.', ['It is a living. Nobody ever got rich telling people what a thing was worth. I have tried it, it is just called conversation.'], 2]] },
     { id: 'f3', if: w => w.weather === 'grey' || w.weather === 'mist', hot: 2, say: ['Look at that sky. In the city they would charge for a sky like that. Two petals, children half price.', 'I had a very good coat for this. Nettle has it. She will not say what she wants for it.'] },
