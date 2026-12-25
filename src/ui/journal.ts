@@ -118,7 +118,7 @@ const portraits = new Map<string, string>()
 /** Head and shoulders of someone, in a mood. Empty if we do not know what they look like. */
 export function portrait(name: string, mood: Parameters<import('../core/types.ts').CritterRig['mood']>[0] = 'neutral') {
   const p = people.get(name), k = name + mood; if (!p?.look) return ''; if (portraits.has(k)) return portraits.get(k)!
-  try { const r = ctx.makeCritter(p.look); r.mood(mood); for (let i = 0; i < 14; i++) r.update(0.05, { speed: 0, grounded: true }); const u = snapshot(r.root, new THREE.Vector3(0, r.height * 0.68, 0), r.height * 2.12, 400); portraits.set(k, u); return u } catch (e) { console.warn('[portrait]', e); return '' }
+  try { const r = ctx.makeCritter(p.look); r.mood(mood); for (let i = 0; i < 14; i++) r.update(0.05, { speed: 0, grounded: true }); const u = snapshot(r.root, new THREE.Vector3(0, r.height * 0.68, 0), r.height * 1.98, 400); portraits.set(k, u); return u } catch (e) { console.warn('[portrait]', e); return '' }
 }
 const HUE = ['fruit', 'gem', 'jewelry', 'flower']
 function folk(page: HTMLElement, root: HTMLElement) {
