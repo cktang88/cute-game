@@ -1,6 +1,6 @@
 # Queue (director owns this file)
 
-Status per stream lives in docs/status/. P0 blocks a playable game, P1 makes it special, P2 is polish.
+Status per stream lives in docs/status/. Every part is judged against real references (docs/JUDGING.md). P0 blocks a playable game, P1 makes it special, P2 is polish.
 
 | # | Pri | Stream | Work | State |
 |---|---|---|---|---|

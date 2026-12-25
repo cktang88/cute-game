@@ -87,7 +87,7 @@ async function boot() {
     /** Fixed camera: [x,y,z, lookx,looky,lookz], or null. */
     setCam(a: number[] | null) { free = a },
   }
-  update(1 / 60); render(1 / 60); loader.classList.add('done')
+  update(1 / 60); render(1 / 60); if (TEST) loader.remove(); else loader.classList.add('done')
   if (!TEST) { let last = performance.now(); renderer.setAnimationLoop(t => { const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000)); last = t; update(dt); render(dt) }) }
   ;(window as any).__ready = true
 }
