@@ -22,7 +22,9 @@ Other animals count as well: a deer standing 0.8 m from the lens filled the view
 **Tools:** trowel, can and pick are 1.6 times larger, swung out to the right, and the camera leans round to that side while they are used. All three show from the follow camera.
 **Talking:** `rig.talk(true)` now also moves the hands (four small gestures, chosen by mood) and brows appear with feeling, readable in the conversation shot. The owl has no brows and uses its eyelids. No change needed in talk.ts.
 **White specks on fur edges:** lock tips thinner than about 1.5 pixels are cut, distant shells stop a little lower, and edge light keeps the hair's own colour. Far fewer specks at 4 to 6 m; a few remain where a pale strand crosses a dark background.
-None of this has been judged.
+**Blind pair 3** (critter code before these fixes against after, same world and script, order shuffled): after preferred in all seven pairs. By far: wall behind, watering. Clearly: both conversation moods, forest. Slightly: group, stall ("a matter of taste"). Scores of the better frames: conversation 7 and 7, group 6.5, watering 6.5, stall 6, wall 5, forest 3. "None is near a finished animated film."
+Fixed after it, not judged again: green stain beside pale mouths (grass light on fur), quills through hat brims, brows like stickers, half-moon glasses sitting too low.
+Still open from it: forest view (player tiny behind a log), dotted fur edges on pale cheeks, player seen mostly as head and tail from behind, monocle looks milky, player's head brighter than the speaker in conversations (framing is in talk.ts).
 
 **Next:** real jewellery on `necklace` (`jw_` ids); separate body builds (shoulders, elbows, long otter, slim deer); brow and cheek planes in the skull; frog skin; owl chest.
 

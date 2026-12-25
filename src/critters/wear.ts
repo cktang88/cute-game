@@ -97,7 +97,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces) {
     const kind = pick(WARDROBE.glasses, l.glasses), frame = kind === 'square' ? C('#5a3118') : C('#c99a4c'), w = kind === 'square' ? 0 : 4, r = kind === 'square' ? 0.0058 : 0.0042, ends: THREE.Vector3[] = [], inner: THREE.Vector3[] = []
     b.eyes.forEach((e, i) => {
       const s = i ? -1 : 1; if (kind === 'monocle' && s > 0) return
-      const n = e.n.clone().lerp(V(0, 0, 1), 0.45).normalize(), rt = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(rt), R = e.r * (kind === 'half' ? 1.02 : 1.3), c = e.p.clone().addScaledVector(n, e.r * 0.6 + 0.02).addScaledVector(up, kind === 'half' ? -e.r * 0.62 : -0.002)
+      const n = e.n.clone().lerp(V(0, 0, 1), 0.45).normalize(), rt = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(rt), R = e.r * (kind === 'half' ? 1.02 : 1.3), c = e.p.clone().addScaledVector(n, e.r * 0.6 + 0.02).addScaledVector(up, kind === 'half' ? -e.r * 0.42 : -0.002)
       const pt = (a: number) => { let x = Math.cos(a), y = Math.sin(a); if (kind === 'square') { const k = (Math.abs(x) ** 4 + Math.abs(y) ** 4) ** 0.25; x = x / k * 0.97; y = y / k * 0.84 + 0.05 * x * s } if (kind === 'half') y = y > 0 ? y * 0.16 : y * 0.85; return c.clone().addScaledVector(rt, x * R).addScaledVector(up, y * R) }
       const pts = Array.from({ length: 40 }, (_, k) => pt(k / 40 * Math.PI * 2)); P.add(tube(pts, r, 40, 5, true), frame, B.head, kind === 'square' ? 0.25 : 0.3, w)
       const g = new THREE.BufferGeometry().setFromPoints([c.clone().addScaledVector(n, 0.004), ...pts]); g.setIndex(pts.flatMap((_, k) => [0, k + 1, (k + 1) % 40 + 1])); g.computeVertexNormals(); glass.add(g, '#ffffff', B.head)
@@ -145,10 +145,10 @@ function flower(put: (g: THREE.BufferGeometry, c: Parameters<Pieces['add']>[1], 
 }
 
 /** Cloth, metal, horn and quills: vertex colour plus a small procedural weave with real relief. */
-export function wearMaterial(_u: FurUniforms) {
+export function wearMaterial(u: FurUniforms) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })
-  m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aMat; varying vec2 vMat; varying vec2 vSt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = aMat; vSt = uv;')
+  m.onBeforeCompile = s => { s.uniforms.uHat = u.uHat
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uHat; attribute vec2 aMat; varying vec2 vMat; varying vec2 vSt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = aMat; vSt = uv; if (uHat.y > .1 && uHat.y < .165 && aMat.y < -.5) transformed.y = min(transformed.y, uHat.x - .012 + .1 * smoothstep(.24, .3, length(position.xz)));') // quills lie flat under a brim
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       varying vec2 vMat; varying vec2 vSt;
       float weave(vec2 p, float k){
@@ -169,5 +169,5 @@ export function wearMaterial(_u: FurUniforms) {
         if (vMat.y > 3.5 && vMat.y < 5.5) { float nv = saturate(dot(normal, normalize(vViewPosition))); vec3 amb = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.05)); vec3 r = reflect(-normalize(vViewPosition), normal); float sky = smoothstep(-.1, .9, r.y); outgoingLight += diffuseColor.rgb * amb * (sky * .9 + pow(1. - nv, 3.)) + (vMat.y > 4.5 ? diffuseColor.rgb * .5 * smoothstep(.2, .9, fract(nv * 5.)) : vec3(0.)); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-wear3'; return m
+  m.customProgramCacheKey = () => 'critter-wear4'; return m
 }
