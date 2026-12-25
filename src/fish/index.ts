@@ -1,0 +1,32 @@
+/** Fishing: every rod in the world works, and one of them becomes yours. Read docs/refs/fishing.md first. */
+import * as THREE from 'three'
+import type { Ctx, System } from '../core/types.ts'
+import { dev } from '../core/dev.ts'
+import { settings } from '../core/settings.ts'
+import { KINDS, kindOf } from './kinds.ts'
+import { fishLog } from './log.ts'
+import { buildFish } from './model.ts'
+import { Play } from './play.ts'
+import { setupSites } from './sites.ts'
+import { bestYaw, depthAt } from './water.ts'
+export { FISH, fishLog } from './log.ts'
+export { swim } from './model.ts'
+let play: Play, sites: ReturnType<typeof setupSites>
+/** A new fish of this kind in metres, nose towards +z, middle at the origin. Move it with swim(). */
+export const fishModel = (id: string, cm = kindOf(id).cm[1]) => { const k = kindOf(id), f = buildFish(k.id, k.shape, k.skin, 7); f.scale.setScalar(cm / 100); return f }
+export const fishSystem: System = {
+  name: 'fish',
+  setup(ctx: Ctx) {
+    fishLog.setup(ctx.save); ctx.items.register(KINDS.map(k => ({ id: k.id, name: k.name, category: 'fish' as const, desc: k.desc, value: k.value, rarity: k.rarity, color: k.skin.side, build: () => { const g = new THREE.Group(), f = fishModel(k.id); f.position.y = k.cm[1] / 100 * k.shape.deep * 0.5; g.add(f); return g } })))
+    play = new Play(ctx); sites = setupSites(ctx, play)
+    // your own rod, wherever the water is deep enough
+    const own = { yaw: 0, ok: false, at: 0 }; ctx.interactables.add({ space: 'world', position: ctx.player.position, radius: 1, priority: -2, prompt: () => { if (!fishLog.rod || play.busy) return null; const p = ctx.player; if (p.state !== 'idle' && p.state !== 'walk') return null; if (ctx.time > own.at) { own.at = ctx.time + 0.25; const y = depthAt(p.position.x, p.position.z) < 0.25 ? bestYaw(p.position.x, p.position.z, p.yaw) : null; own.ok = y !== null && Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))) < 0.75; if (y !== null) own.yaw = y } return own.ok ? 'Cast your line' : null }, interact: () => play.start({ yaw: own.yaw, turn: 0.9, far: 9.5 }) })
+    const go = (i: number) => { const s = sites.sites[i], q = s.go(); play.stop(); ctx.player.teleport(q.x - Math.sin(s.yaw) * 1.1, q.z - Math.cos(s.yaw) * 1.1, s.yaw) }
+    dev({ group: 'Fishing', label: 'Rods', find: 'rod cast river bridge pier', actions: Object.fromEntries(sites.sites.map((s, i) => [s.spot.at.replace(/^the /, ''), () => go(i)])) }, { group: 'Fishing', label: 'Own rod', state: () => fishLog.rod ? 'in the bag' : 'not yet', actions: { Give: () => { fishLog.rod = true }, 'Take away': () => { fishLog.rod = false } } },
+      { group: 'Fishing', label: 'Bite', state: () => play.force.now ? 'at once' : 'as usual', actions: { 'At once': () => { play.force.now = !play.force.now }, 'Simple way': () => { settings.easyFishing = !settings.easyFishing } } },
+      { group: 'Fishing', label: 'Next fish', find: KINDS.map(k => k.name).join(' '), state: () => play.force.kind ? kindOf(play.force.kind).name : 'whoever comes', actions: { ...Object.fromEntries(KINDS.map(k => [k.name, () => { play.force.kind = k.id }])), Anyone: () => { play.force.kind = undefined } } }, { group: 'Fishing', label: 'Records', state: () => `${fishLog.kinds} kinds, ${fishLog.total} fish`, actions: { Clear: () => fishLog.reset() } })
+    ;(globalThis as Record<string, unknown>).__fish = { play, sites, fishLog, KINDS }
+  },
+  update(_ctx, dt) { play.update(dt); sites.tick() },
+}
+export const fishSystems: System[] = [fishSystem]

@@ -40,7 +40,7 @@ export interface Interactable {
   interact(): void
 }
 
-export type ItemCategory = 'fruit' | 'nut' | 'mushroom' | 'flower' | 'crop' | 'material' | 'gem' | 'seed' | 'jewelry' | 'furniture' | 'decor' | 'keepsake'
+export type ItemCategory = 'fruit' | 'nut' | 'mushroom' | 'flower' | 'crop' | 'material' | 'gem' | 'seed' | 'jewelry' | 'furniture' | 'decor' | 'keepsake' | 'fish'
 export interface ItemDef {
   id: string
   name: string
@@ -113,7 +113,7 @@ export interface CameraApi {
   readonly camera: THREE.PerspectiveCamera
   yaw: number; pitch: number; distance: number
   /** Cinematic framing (dialogue, crafting). Pass null to return to the player. */
-  focus(f: { position: THREE.Vector3; target: THREE.Vector3; fov?: number } | null): void
+  focus(f: { position: THREE.Vector3; target: THREE.Vector3; fov?: number; /** metres that are sharp, when that is not the target */ sharp?: number; /** how soft the rest is, 0..1, default 1 */ soft?: number } | null): void
 }
 
 export interface InventoryApi {
