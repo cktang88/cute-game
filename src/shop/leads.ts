@@ -15,6 +15,9 @@ import { PEOPLE } from './people/index.ts'
 import { S } from './state.ts'
 import { STALL } from './trade.ts'
 import { BOARD, WANTS } from './wants.ts'
+import { eveningOn } from './evening.ts'
+import { lostDue, SHEETS, TREE } from './lost.ts'
+import { LETTER } from './people/lost.ts'
 import { BEARING, FOUNT, hear, WHEEL } from './works.ts'
 
 let c: Ctx
@@ -34,6 +37,8 @@ const PLOT: Plot[] = [
     steps: () => [{ text: 'Go to the green after 18:30', done: false }] },
   { id: 'kettle', title: 'A letter from Ansel', who: 'Dorrit', main: true, now: true, letter: 'I\'ve got a letter for you, and it\'s from *him*, and I haven\'t held it up to the light. I haven\'t. Come and find me and I\'ll put it in your hand.', due: () => gone('evening') && ready(c) === 'kettle', begun: () => !!S.ansel, done: () => gone('kettle'), at: () => HOME,
     steps: () => [{ text: 'Get the letter from Dorrit', done: !!S.ansel, at: at('dorrit') }, { text: 'Put the kettle on at home', done: false, at: HOME }] },
+  { id: 'lost', title: 'Barnaby has not come home', who: 'Bettony', main: true, now: true, letter: LETTER, due: () => lostDue() && !eveningOn() && ready(c) !== 'evening' && ready(c) !== 'kettle', begun: () => S.mail.lost !== undefined && (S.lost.pages.length > 0 || S.lost.found), done: () => valley.has('lost'), at: () => S.lost.found ? BRIDGE : S.lost.pages.length > 3 ? { ...TREE, r: 30 } : SHEETS[0],
+    steps: () => { const l = S.lost, next = SHEETS.findIndex((_, i) => !l.pages.includes(i)); return [{ text: 'Look for Barnaby at the Terraces', done: l.pages.includes(0) || l.pages.length > 1, at: { ...SHEETS[0], r: 8 } }, { text: 'Follow the pages of his poem', count: `${l.pages.length} of 4`, done: next < 0, at: next < 0 ? null : { ...SHEETS[next], r: 12 } }, { text: 'Find him at the Fallen Giant', done: l.found, at: { ...TREE, r: 16 } }, { text: 'Walk him slowly to the bridge', done: false, at: BRIDGE }] } },
   { id: 'footbridge', title: 'A bridge with no middle', who: 'Dorrit', main: true, letter: 'The little bridge by the lake has lost its middle, so your post goes the long way round, eleven minutes each way.\nThe planks went down the river and got stuck. There\'s one in the willow roots, and one in the reeds, and one right down by the big bridge, I go past them every single day.\nIf you pulled them out and carried them up to the bridge they\'d fit. I\'m nearly sure they\'d fit.', due: () => S.opening >= 2, begun: () => S.known.includes('footbridge') || PLANKS.some((_, i) => found.has('fb-' + i)), done: () => valley.has('footbridge'), at: () => BRIDGE,
     steps: () => { const laid = [0, 1, 2].filter(i => (explored.tally['fb-laid'] ?? 0) >> i & 1).length, next = PLANKS.findIndex((_, i) => !found.has('fb-' + i) && !((explored.tally['fb-laid'] ?? 0) >> i & 1)), n = PLANKS.filter((_, i) => found.has('fb-' + i) || (explored.tally['fb-laid'] ?? 0) >> i & 1).length
       return [{ text: 'Pull planks from the river bank', count: `${n} of 3`, done: n === 3, at: next < 0 ? null : { ...PLANKS[next], r: 9 } }, { text: 'Lay the planks in the bridge', count: `${laid} of 3`, done: laid === 3, at: BRIDGE }, { text: 'Talk to Marlow on the bridge', done: false, at: BRIDGE }] } },

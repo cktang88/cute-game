@@ -3,6 +3,19 @@ import type { Work } from '../../core/valley.ts'
 import type { Ask, Say, Seen } from './types.ts'
 export interface Word { id: string; who: string; work: Work; /** before it is mended, or after */ on: 'before' | 'after'; if?(w: Seen, step: number): boolean; say: Say[] | ((w: Seen) => Say[]); ask?: Ask[]; /** what you now know, and the notes will show */ know?: true; /** even if they have told you something today */ now?: true; gives?: { item: string; n?: number } }
 export const WORDS: Word[] = [
+  // ---------------------------------------------------------------- the evening Barnaby is missing: before anything else
+  ...([
+    ['bettony', ['Have you got him? No. You\'d have said.', 'I\'ve put the lamp in the window, and I\'ve taken it out, and I\'ve put it back, because is it better high up, pet, do you think? Or low?']],
+    ['sable', ['It is his move.', 'He has never once been on time, and he has never once not come. I find that I had been relying on the second thing.']],
+    ['wick', ['I\'ve got a saucepan. You\'re meant to, there\'s a bell for this. You ring it in mist until everybody\'s in. It doesn\'t, it hasn\'t rung for a, so. Saucepan.']],
+    ['dorrit', ['I\'ve done the top lanes, and I\'ve done them again the other way, and I shouted, and he\'s so *slow*, how has he got further than me?']],
+    ['nettle', ['I count everybody in, of an evening. I don\'t tell them that.', 'I\'m one short.']],
+    ['marlow', ['He\'s not in the river. I\'ve looked. Both banks.', 'So that\'s something.']],
+    ['osric', ['I have lit all twenty-two, and I can see four. I do beg your pardon. I have been standing here trying to look like more of a light.']],
+    ['tilly', ['I have the mill door open. It throws the light a long way.', 'He said good morning to me today. I was counting sacks, and I did not say it back.']],
+    ['isolde', ['For six years that frog has been trying to tell me that I hum flat, and he has been too kind to finish the sentence.', 'Go and find him. I shall hum until you do. It carries.']],
+    ['fennimore', ['I have been up and down this lane, my dear, shouting that I have a bargain. It is the only thing I know how to shout.']],
+  ] as [string, Say[]][]).map(([who, say]): Word => ({ id: 'lo-' + who, who, work: 'lost', on: 'before', now: true, if: w => w.did('searching') && !w.did('w-lo-found'), say })),
   // ---------------------------------------------------------------- the footbridge: Dorrit and Marlow
   { id: 'fb-d1', who: 'dorrit', work: 'footbridge', on: 'before', know: true, say: ['Did you see me go past? That was me going. This is me coming back.', 'The middle\'s out of the little bridge, so it\'s all the way down to the big one and all the way up the other side, eleven minutes there and eleven back, twice a day, and I worked it out once, going along, and it\'s nine days a year. Nine days of reeds.'], ask: [['How long has it been out?', ['Seven years. There was a wet spring, and it went in one night, and I don\'t bring it up. Not with Marlow. Nobody does.', 'One of the planks is still in the reeds down there. I say good morning to it.'], 4], ['Can\'t it be mended?', ['It\'s all still there. Well, the ends are. One of the planks is in the reeds, I go past it, and I think, I should pull you out, and then I think, four minutes late.'], 4]] },
   { id: 'fb-m1', who: 'marlow', work: 'footbridge', on: 'before', know: true, if: (w, n) => n < 1 && (w.met('dorrit') || w.been('pier')), say: ['There was a little bridge as well. Up by the lake.', 'I\'d said, that same week, outside Bettony\'s, one bridge was plenty. Good and loud. Then we had the rain.'], ask: [['Do they think it was you?', ['Nobody\'s said so. They go quiet when I tie up.'], 5], ['Would you mind if somebody mended it?', ['Not my bridge.', 'Long one goes nearest the village. If somebody was.'], 5]] },
@@ -20,9 +33,17 @@ export const WORDS: Word[] = [
   { id: 'fn-s1', who: 'sable', work: 'fountain', on: 'before', know: true, if: w => w.day >= 3 && w.mendedAgo('wheel') !== 0, say: ['You will have noticed that the fountain does not play. That matter is closed. I signed it.', 'I walk round by the post office now, so as not to pass it. That is for the exercise.'], ask: [['Who closed it?', ['I did, in a manner of speaking.', 'I could wish that somebody had asked me a second time.'], 5], ['Could it be opened again?', ['There are three sluices at the Aqueduct, and there is no order against touching them.', 'I have looked for one. I was rather hoping.'], 5]] },
   { id: 'fn-w2', who: 'wick', work: 'fountain', on: 'after', if: w => w.mendedAgo('fountain') >= 1, say: w => ['I\'ve done a new report. It\'s one line. It says, "Cause known, see over."', w.did('w-frog-kept') ? 'And over, there\'s a, I drew the frog. She signed underneath him.' : 'And over, it says sorry. Once. She, um, she checked.'] },
   { id: 'fn-s2', who: 'sable', work: 'fountain', on: 'after', if: w => w.mendedAgo('fountain') >= 1, say: ['I opened the file in order to amend it. There was a second request in there, from the same evening, in Tilly\'s hand.', '"Please may the mill stop at six. I want to be able to hear if somebody comes." I granted it. I did not ask who.'] },
+  // ---------------------------------------------------------------- the days after Barnaby was found
+  { id: 'lo-r1', who: 'barnaby', work: 'lost', on: 'after', if: w => w.mendedAgo('lost') >= 1, say: ['I\'ve got another one. Another poem. It\'s not about a heron.', '"Somebody came out with a light on, / and went as slowly as I did."', 'I keep waiting for it to need something else, and it doesn\'t.'], ask: [['Don\'t touch it.', ['No. No, I won\'t. I\'ll sit on my paws.'], 6], ['Is it about me?', ['It\'s about the light, mostly.', 'happy|Yes.'], 8]] },
+  { id: 'lo-s1', who: 'sable', work: 'lost', on: 'after', if: w => w.mendedAgo('lost') >= 1, say: ['We spoke of nothing whatever, all the way up the hill. It was most satisfactory.', 'At his door he said, "Mind the step." I have been minding it since.'] },
+  { id: 'lo-n1', who: 'nettle', work: 'lost', on: 'after', if: w => w.mendedAgo('lost') >= 1, say: ['All in, that night. I counted twice. You were out there as well.', 'There\'s a light out in front of every house now. Somebody\'s had six lanterns off my cart, and I never put the price up. Don\'t tell anyone.'] },
 ]
 /** Short things said in the days after, by people it was not about: [work, who, line]. */
 export const REMARKS: [Work, string, Say][] = [
+  ['lost', 'osric', 'Barnaby came all along the pier to tell me that they work. The lanterns. He said it twice, and then he went home.'],
+  ['lost', 'isolde', 'I lettered the plate on that bench. I put, "He is home now." Wick asked if it wanted a date. I said that it did not.'],
+  ['lost', 'dorrit', 'I look inside that tree now, every time I go by. There\'s never anybody in it. It only takes me four seconds.'],
+  ['lost', 'bettony', 'I\'ve left the lamp out, pet. It\'s only a drop of oil, and you never know who\'s coming up the lane, do you?'],
   ['footbridge', 'osric', 'I beg your pardon, but somebody said good morning to me on the pier, and it was the post, and it was still morning. I had to sit down on the step.'],
   ['footbridge', 'bettony', 'Have you been over the little bridge, pet? I went over it and back and over it again, and Marlow never said a word, he only moved his feet.'],
   ['footbridge', 'tilly', 'I walked over the small bridge. It held me and two sacks.'],
