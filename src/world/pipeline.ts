@@ -5,7 +5,7 @@ import type { Ctx, Pipeline } from '../core/types.ts'
 import { draw, pass, rt } from './gpu.ts'
 import { day } from './daylight.ts'
 import { frame, waterMeshes } from './water.ts'
-import { WATER_LEVEL } from './layout.ts'
+import { WATER_LEVEL, lakeDistAt, riverDistAt } from './layout.ts'
 
 const DEPTH = /* glsl */`uniform sampler2D uD; uniform vec2 uNF; uniform mat4 uInvP; float lin(float z){ return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x)); }
 vec3 vpos(vec2 uv, float z){ vec4 p = uInvP * vec4(vec3(uv, z) * 2. - 1., 1.); return p.xyz / p.w; } vec3 vpos(vec2 uv){ return vpos(uv, textureLod(uD, uv, 0.).r); }`
@@ -73,7 +73,16 @@ export function createPipeline(ctx: Ctx): Pipeline {
     r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, a); r.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.blitFramebuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.FRAMEBUFFER, a) }
   if (under) r.initRenderTarget(under)
   // planar mirror at lake level
-  const mc = new THREE.PerspectiveCamera(), v3 = new THREE.Vector3(), look = new THREE.Vector3(), pl = new THREE.Plane(), cp = new THREE.Vector4(), Q = new THREE.Vector4(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), hidden: THREE.Object3D[] = [], skip: THREE.Object3D[] = []; let scan = 0
+  const mc = new THREE.PerspectiveCamera(), v3 = new THREE.Vector3(), look = new THREE.Vector3(), pl = new THREE.Plane(), cp = new THREE.Vector4(), Q = new THREE.Vector4(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), hidden: THREE.Object3D[] = [], skip: THREE.Object3D[] = [], solid: THREE.Mesh[] = [], sph = new THREE.Sphere(); let scan = 0
+  // a thing can only show in the mirror if there is water where its reflection would land
+  const mirrored = (o: THREE.Mesh) => {
+    const im = o as unknown as THREE.InstancedMesh; if (im.isInstancedMesh) { if (!im.boundingSphere) im.computeBoundingSphere(); sph.copy(im.boundingSphere!) } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sph.copy(o.geometry.boundingSphere!) }
+    sph.applyMatrix4(o.matrixWorld); const { x, y, z } = sph.center, R = sph.radius, dx = x - v3.x, dz = z - v3.z, d = Math.hypot(dx, dz); if (R > 150 || !(R > 0)) return true
+    if (R < d * 0.012 || y + R < WATER_LEVEL) return false
+    const lo = v3.y / (v3.y + Math.max(0.05, y + R)), hi = v3.y / (v3.y + Math.max(0.05, y - R)), n = 2 + Math.min(10, Math.ceil(d * (hi - lo) / Math.max(4, R)))
+    for (let i = 0; i <= n; i++) { const t = lo + (hi - lo) * i / n, wx = v3.x + dx * t, wz = v3.z + dz * t; if (lakeDistAt(wx, wz) < R * 0.6 + 4 || riverDistAt(wx, wz) < R * 0.6 + 12) return true }
+    return false
+  }
   const reflect = (scene: THREE.Scene, cam: THREE.PerspectiveCamera) => {
     frame.uMirrorOn.value = 0; if (!mirror || !waterMeshes[0]) return; v3.setFromMatrixPosition(cam.matrixWorld); if (v3.y < WATER_LEVEL + 0.05) return
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!fr.intersectsBox(waterMeshes[0].geometry.boundingBox!)) return
@@ -82,8 +91,9 @@ export function createPipeline(ctx: Ctx): Pipeline {
     const M = frame.uMirrorMat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); M.multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse)
     pl.set(look.set(0, 1, 0), -(WATER_LEVEL - 0.12)).applyMatrix4(mc.matrixWorldInverse); cp.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant)
     const e = mc.projectionMatrix.elements; Q.set((Math.sign(cp.x) + e[8]) / e[0], (Math.sign(cp.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cp.multiplyScalar(2 / cp.dot(Q)); e[2] = cp.x; e[6] = cp.y; e[10] = cp.z + 1; e[14] = cp.w; mc.projectionMatrixInverse.copy(mc.projectionMatrix).invert()
-    if (scan-- <= 0) { scan = 90; skip.length = 0; scene.traverse(o => { if (o.userData.noReflect) skip.push(o) }) }
+    if (scan-- <= 0) { scan = 90; skip.length = solid.length = 0; scene.traverse(o => { if (o.userData.noReflect) skip.push(o); else if ((o as THREE.Mesh).isMesh && o.frustumCulled && !o.children.length && !(o as any).isSkinnedMesh) solid.push(o as THREE.Mesh) }) }
     hidden.length = 0; for (const o of skip) if (o.visible) { o.visible = false; hidden.push(o) }
+    for (const o of solid) if (o.visible && !mirrored(o)) { o.visible = false; hidden.push(o) }
     r.setRenderTarget(mirror); r.clear(); r.render(scene, mc); for (const o of hidden) o.visible = true; frame.uMirrorOn.value = 1
   }
   return {
@@ -104,7 +114,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
       if (!low && world && day.keyI > 0.1) { v3.setFromMatrixPosition(cam.matrixWorld).addScaledVector(day.moonKey ? day.moonDir : day.sunTrue, 1000).project(cam); look.set(0, 0, -1).transformDirection(cam.matrixWorld); const f = look.dot(day.moonKey ? day.moonDir : day.sunTrue)
         if (f > 0.15) { sun.set(v3.x * 0.5 + 0.5, v3.y * 0.5 + 0.5); const off = Math.max(Math.abs(v3.x), Math.abs(v3.y)); rk = (1 - THREE.MathUtils.smoothstep(off, 1, 2.2)) * (day.moonKey ? 0.10 : 0.16 + 0.24 * ctx.clock.golden)
           if (rk > 0.004) { draw(r, mRm, rA); mRb.uniforms.uT.value = rA.texture; mRb.uniforms.uLen.value = 0.9; draw(r, mRb, rB); mRb.uniforms.uT.value = rB.texture; mRb.uniforms.uLen.value = 0.22; draw(r, mRb, rA); uv.uRays.value = rA.texture } } }
-      uv.uRayK.value = rk; uv.uRayC.value.copy(day.glow).lerp(day.key, 0.5); uv.uWorld.value = world ? 1 : 0; uv.uExp.value = world ? day.exposure : 1; uv.uSat.value = world ? day.sat : 1.03; uv.uNight.value = world ? ctx.clock.night : 0; uv.uGold.value = world ? ctx.clock.golden : 0; uv.uBloomK.value = world ? 0.10 + 0.05 * ctx.clock.golden - 0.035 * ctx.clock.night : 0.08
+      uv.uRayK.value = rk; uv.uRayC.value.copy(day.glow).lerp(day.key, 0.5); uv.uWorld.value = world ? 1 : 0; uv.uExp.value = world ? day.exposure : 1 + 0.3 * ctx.clock.night; uv.uSat.value = world ? day.sat : 1.03; uv.uNight.value = world ? ctx.clock.night : 0; uv.uGold.value = world ? ctx.clock.golden : 0; uv.uBloomK.value = world ? 0.10 + 0.05 * ctx.clock.golden - 0.035 * ctx.clock.night : 0.08
       draw(r, mFi, ldr); if (smaa) smaa.render(r, null as any, ldr as any, 0, false); else draw(r, mFx, null)
       r.setRenderTarget(null); r.toneMapping = tm
     },
