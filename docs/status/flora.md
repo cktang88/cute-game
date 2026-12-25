@@ -69,12 +69,12 @@ Blind pairs against main: new preferred in 7 of 9. Several of those were partly 
 ## Cost, flora with crowns (every pass, `tools/cost.mjs` spots)
 | Spot | ours, high | crowns, high | ours, low | crowns, low | whole game, high | whole game, low |
 |---|---|---|---|---|---|---|
-| home | 673k | 436k | 80k | 187k | 2.43M | 0.65M |
-| village | 650k | 513k | 82k | 125k | 2.80M | 0.77M |
-| hushwood | 898k | 498k | 108k | 174k | 2.54M | 0.70M |
-| falls | 270k | 318k | 28k | 50k | 1.64M | 0.31M |
-| meadow | 687k | 237k | 88k | 119k | 1.84M | 0.40M |
-| lake | 716k | 273k | 90k | 130k | 2.16M | 0.47M |
+| home | 686k | 85k | 80k | 187k | 2.08M | 0.65M |
+| village | 655k | 137k | 82k | 125k | 2.43M | 0.77M |
+| hushwood | 900k | 195k | 108k | 174k | 2.18M | 0.70M |
+| falls | 272k | 158k | 28k | 50k | 1.50M | 0.31M |
+| meadow | 695k | 104k | 88k | 119k | 1.73M | 0.40M |
+| lake | 736k | 87k | 90k | 130k | 1.99M | 0.47M |
 
 Limits: flora with crowns 1.4M high, 350k low; whole game 3.5M high, 1M low. Fixed views, not a worst case. Frame rate on a real GPU, LOD popping and shimmer in motion are untested.
 
