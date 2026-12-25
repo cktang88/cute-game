@@ -115,7 +115,12 @@ export const gemMat = new THREE.ShaderMaterial({
         vec3 deep = base*base*0.55, lit = base*1.15 + 0.10;
         col = mix(deep, lit, clamp(ins*0.62 + (1.0-nv)*0.15, 0.0, 1.0)) + base*ins*0.34;
         col += base * smoothstep(0.52,0.85,veil) * 0.22;                     // inclusions
-        col *= 0.86 + 0.3*vSurf.w;                                           // each facet its own value
+        col *= 0.9 + 0.2*vSurf.w;                                            // each facet its own value
+        // depth: healed cracks and cloudy veils that sit behind the surface and slide as you walk round
+        vec3 far1 = vO + a*0.10, far2 = vO + a*0.24; float w1 = ns(far1*6.0), w2 = ns(far2*4.0 + 7.0);
+        float crack1 = smoothstep(0.035, 0.0, abs(w1 - 0.5)) * smoothstep(0.45,0.7,ns(far1*3.0+3.0)), crack2 = smoothstep(0.05, 0.0, abs(w2 - 0.47)) * smoothstep(0.4,0.7,ns(far2*2.5));
+        col += (base*0.6 + 0.4) * (crack1*0.5 + crack2*0.28); col = mix(col, deep*0.55, smoothstep(0.5,0.75,w2)*0.4*nv);
+        float core = pow(nv, 2.2) * (0.35 + 0.65*ns(far2*5.0 + 2.0)); col += (base*1.3 + 0.12) * core * (0.42 + 0.35*uNight);  // a hot heart
         col += base * pow(max(dot(-N,uSunDir),0.0),1.5) * 0.35 * uSunColor; col += base * pow(nv, 3.0) * 0.42; // lit from within
       } else if (kind < 1.5) {
         float d = pow(nv,0.7); float swirl = ns(vO*vec3(4.0,7.0,4.0) + ns(vO*3.0)*2.0);
