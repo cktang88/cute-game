@@ -70,4 +70,4 @@ All exported from `src/house/use.ts`.
 - **Developer mode**, group House (`dev.ts`): each room (go, furnish by chance, empty, watch it built), build or furnish all, the four houses, one of each furnishing, all finishes, kettle, oven, reset. Checked with `tools/devtest.mjs house` and 60 random presses from any state.
 - **Baking** (`oven.ts`): with two flour in the bag the range offers to bake. Twelve seconds, a smell on the way, then you take the loaf out. It waits in the oven for as long as you like, also in the save. The café can build on `knead` and `takeLoaf` in `src/gather/bread.ts`.
 - Tending the garden is with gather.
-- **Dreams** (`dreams.ts`): 28 about nothing and 34 coloured by the day before (what was mended, who you spoke to, bread, tea, gems, sales, a new room or chair). None comes back within three weeks: 120 nights simulated, no repeats.
+- **Dreams** (`dreams.ts`): 28 about nothing and 37 coloured by the day before (what was mended, who you spoke to, bread, tea, gems, sales, a new room or chair). None comes back within three weeks: 120 nights simulated, no repeats.
