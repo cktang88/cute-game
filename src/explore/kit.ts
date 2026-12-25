@@ -42,7 +42,7 @@ function ico(d: number) {
 }
 
 export interface Style { moss?: number; rough?: number; em?: number; v?: number }
-const DEF_ROUGH: Record<Surf, number> = { plain: .8, wood: .82, stone: .95, plaster: .95, cloth: .95, metal: .42, ashlar: .95, window: .1, glow: .3, bark: 1, travertine: .55, thatch: 1, fungus: .6 }
+const DEF_ROUGH: Record<Surf, number> = { plain: .8, wood: .82, stone: .95, plaster: .95, cloth: .95, metal: .42, ashlar: .95, window: .1, glow: .3, bark: 1, travertine: .55, thatch: 1, fungus: .6, silk: .72 }
 export class Batch {
   pos: number[] = []; nor: number[] = []; col: number[] = []; mat: number[] = []; uv: number[] = []; flow: number[] = []; idx: number[] = []
   m = new THREE.Matrix4(); private nm = new THREE.Matrix3(); private stack: THREE.Matrix4[] = []

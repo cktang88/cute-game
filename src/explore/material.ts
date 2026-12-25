@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { uniforms, WIND_GLSL } from '../core/uniforms.ts'
 
 /** Surface ids for aMat.x */
-export const S = { plain: 0, wood: 1, stone: 2, plaster: 3, cloth: 4, metal: 5, ashlar: 6, window: 7, glow: 8, bark: 9, travertine: 10, thatch: 11, fungus: 12 } as const
+export const S = { plain: 0, wood: 1, stone: 2, plaster: 3, cloth: 4, metal: 5, ashlar: 6, window: 7, glow: 8, bark: 9, travertine: 10, thatch: 11, fungus: 12, silk: 13 } as const
 export type Surf = keyof typeof S
 
 const NOISE = /* glsl */`
@@ -17,7 +17,7 @@ float xf(vec3 p){ return xn(p)*.55 + xn(p*2.13+7.1)*.29 + xn(p*4.4+3.7)*.16; }
 export type UberKind = 'static' | 'creature'
 function patch(m: THREE.MeshStandardMaterial, kind: UberKind) {
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uNight: uniforms.uNight, uGolden: uniforms.uGolden, uSkyColor: uniforms.uSkyColor })
+    Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uNight: uniforms.uNight, uGolden: uniforms.uGolden, uSkyColor: uniforms.uSkyColor, uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor })
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', /* glsl */`#include <common>
 ${kind === 'creature' ? '' : WIND_GLSL}
@@ -44,7 +44,7 @@ vMt = aMat; vM = aUv; vOp = position; vec3 wn_ = objectNormal;
 vWn = normalize(mat3(modelMatrix) * wn_);`)
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', /* glsl */`#include <common>
-varying vec4 vMt; varying vec2 vM; varying vec3 vOp; varying vec3 vWn; uniform float uTime, uNight, uGolden; uniform vec3 uSkyColor;
+varying vec4 vMt; varying vec2 vM; varying vec3 vOp; varying vec3 vWn; uniform float uTime, uNight, uGolden; uniform vec3 uSkyColor, uSunDir, uSunColor;
 ${NOISE}
 float mossAt(vec3 p, float d) { return vMt.y <= 0. ? 0. : smoothstep(.0, .22, vMt.y*1.25 + vWn.y*.42*min(1.,vMt.y*3.) - .55 - (mix(xf(p*1.25+17.), xf(vec3(p.x*1.7,p.y*.45,p.z*1.7)+17.), .55)-.5)*1.5 + (xn(p*9.+3.)-.5)*.30 + (xn(p*31.)-.5)*.16*d); }
 float reliefAt(float id, vec3 p, vec2 M, float d) { float h = 0.;
@@ -103,6 +103,12 @@ float gH, gR, gMo; vec3 gEm;`)
     c *= mix(.84, .34 + .62*h + .34*(r2-.35), max(det,.45)); c = mix(c, c*vec3(1.16,1.05,.84), smoothstep(.45,.75,big)); c += vec3(.05,.045,.035)*smoothstep(.75,1.,h)*r2*det;
     gH = (h*.06 + r2*.010 + gr*.006*det)*max(det,.25); }
   else if (id < 10.5) { float l = sin(p.y*34. + xf(p*1.6)*9.); c *= .9 + .07*l + .14*xf(p*2.); c = mix(c, c*vec3(1.05,.86,.66), smoothstep(.5,.75,xf(vec3(p.x*.9,p.y*.25,p.z*.9)))*.55); gH = l*.008*det; }
+  else if (id > 12.5) { // balloon cloth: u across a gore (0..1), v metres up it; puckered at the seams, lit through by the sun and by the burner
+    float s = min(vM.x, 1.-vM.x), w = xn(vec3(vM.x*3., vM.y*1.1, 3.)), pk = sin(vM.y*17. + w*7. + vM.x*3.)*exp(-s*11.), fo = xn(vec3(vM.x*9. + w*2., vM.y*.55, 9.)), th = sin(vM.x*900.)*sin(vM.y*420.);
+    c *= .86 + .2*w + .10*(fo-.5) + .10*pk; c *= 1. - .34*smoothstep(.035,.0,s) - .22*smoothstep(.012,.0,abs(fract(vM.y*.5)-.5)*.5); c *= 1. + .03*th*det;
+    gH = (pk*.020 + fo*.05 + w*.05)*max(det,.35); vec3 sv = normalize((viewMatrix*vec4(uSunDir,0.)).xyz), vd = normalize(-vViewPosition);
+    float thr = pow(max(dot(vd, sv), 0.), 2.)*.55 + max(-dot(vWn, uSunDir), 0.)*.30 + .10, seam = .45 + .55*smoothstep(.0,.05,s), low = exp(-max(p.y-3.,0.)*.38);
+    vec3 cs = c*(.55 + c*.9); gEm = cs*uSunColor*thr*seam*(.75+.5*fo)*(1.-uNight*.9) + cs*vec3(1.,.72,.42)*seam*(low*2.1 + .035)*(uNight + .25*uGolden)*(.92 + .08*sin(uTime*9.) + .06*sin(uTime*23.)); }
   else if (id > 11.5) { // flesh of a mushroom: u round the cap, v from rim to crown; fibres, bruises, a pale edge
     float fib = xn(vec3(vM.x*7., vM.y*.8, 3.)), fine = xn(vec3(vM.x*26., vM.y*1.4, 7.)), blot = xf(p*1.5);
     c *= .60 + .34*fib + .16*fine*det + .28*blot; c = mix(c, c*vec3(.62,.50,.46), smoothstep(.5,.8,blot)*.55);
