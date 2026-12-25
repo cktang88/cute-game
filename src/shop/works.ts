@@ -1,0 +1,115 @@
+/** The mending of the valley, as told by the people it is for (docs/refs/valley-mends.md). explore builds the things; this decides who says what, who turns up, and how a day changes afterwards. The words are in people/works.ts. */
+import * as THREE from 'three'
+import type { Ctx } from '../core/types.ts'
+import { valley, type Work } from '../core/valley.ts'
+import { bearing, mending } from '../explore/mend.ts'
+import * as registry from '../ui/registry.ts'
+import { bodies, body, days, release, send, spot, type Body } from './folk.ts'
+import { loose } from './jewelry/bench.ts'
+import { NOTES, SCENES, WORDS } from './people/works.ts'
+import type { Stop } from './people/types.ts'
+import { clearGround } from '../world/flora/api.ts'
+import { link, PLACES, type Spot } from './places.ts'
+import { bubble, hush } from './bubble.ts'
+import { barred, survey } from './sight.ts'
+import { did, person, S, warm } from './state.ts'
+import { news, reward, specials, type Last, speak, talking } from './talk.ts'
+import { seen } from './taste.ts'
+
+let c: Ctx
+const said = (id: string) => S.did.includes('w-' + id), step = (w: Work) => valley.has(w) ? 9 : mending.step(w)
+/** The next thing this one has to say about what is broken, or about what no longer is. One a day each, so that it stays news. */
+const word = (b: Body) => { const w = seen(c, b.v, b.stop?.at ?? ''), D = Math.floor(c.clock.day), p = person(b.v.id); return !p.met ? null : WORDS.find(q => q.who === b.v.id && (q.now || !p.flags.includes('w' + D)) && !said(q.id) && (q.on === 'after') === valley.has(q.work) && (!q.if || q.if(w, step(q.work)))) ?? null }
+async function tell(b: Body, q: typeof WORDS[number]): Promise<Last> {
+  const p = person(b.v.id), say = typeof q.say === 'function' ? q.say(seen(c, b.v, b.stop?.at ?? '')) : q.say; let rest = say; if (q.ask) { const a = q.ask[await speak(c, b, say, q.ask.map(a => a[0]))]; rest = a[1]; warm(b.v.id, a[2] ?? 2) } else warm(b.v.id, 2)
+  await speak(c, b, rest.slice(0, -1))
+  p.flags = p.flags.filter(f => !/^w\d/.test(f)); p.flags.push('w' + Math.floor(c.clock.day)); did('w-' + q.id); if (q.know && !S.known.includes(q.work)) { S.known.push(q.work); c.ui.toast('Written down, in your intentions.', { icon: 'journal' }) } if (q.gives) for (let i = 0; i < (q.gives.n ?? 1); i++) reward(c, b, q.gives)
+  return { line: rest[rest.length - 1], n: rest.length - 1 }
+}
+
+// ---------------------------------------------------------------- two people, standing somewhere, saying it at last
+/** Where to see a speaker from: how far towards the other, how far aside, how much above the eyes. The later ones look past a shoulder, for narrow places. */
+const VIEWS = [[0.96, 1.55, 0.12], [1.15, 0.72, 0.16], [1.45, 0.62, 0.3], [0.9, 1.4, 0.75]]
+const eye = new THREE.Vector3(), aim = new THREE.Vector3(), mid = new THREE.Vector3()
+/** Plays lines between people who are already in place. The picture is both of them first, then whoever speaks. */
+async function scene(cast: Body[], lines: readonly string[], choices?: string[], /** something worth seeing behind them */ back?: { x: number; z: number }) {
+  const un = c.input.lock('scene'), P = c.player.position, was = cast.map(b => b.busy); for (const b of cast) { b.busy = 'talk'; b.path = []; hush(b.v.id) } let r = 0, side = 0
+  const [a, b] = cast, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L; mid.copy(a.pos).add(b.pos).multiplyScalar(0.5); a.yaw = Math.atan2(dx, dz); b.yaw = a.yaw + Math.PI; const hide = [...bodies.flatMap(q => q.rig ? [q.rig.root] : []), c.player.object]
+  survey(c, mid, 5, hide); { let best = 1e9; for (const s of [1, -1]) { let bad = back ? (back.x - mid.x) * nx * s + (back.z - mid.z) * nz * s > 0 ? 4 : 0 : (P.x - mid.x) * nx * s + (P.z - mid.z) * nz * s < 0 ? 0.6 : 0; for (const d of [1.6, 2.4, 3.2]) for (const k of [-0.5, 0.5]) if (barred(mid.x + nx * s * d, mid.y + 1.1, mid.z + nz * s * d, mid.x + dx * k, mid.y + 0.9, mid.z + dz * k, 0.95)) bad++; if (bad < best) { best = bad; side = s } } }
+  const top = (q: Body) => (q.rig?.height ?? 1) * 0.74, show = (q: Body | null, n: number) => {
+    if (!q || c.cam.camera.aspect < 0.8 && !n) { const h = (top(a) + top(b)) / 2, d = 2.1 + L * 0.75; eye.set(mid.x + nx * side * d, mid.y + h + 0.25, mid.z + nz * side * d); aim.set(mid.x, mid.y + h - 0.12, mid.z) }
+    else { const o = q === a ? b : a, ox = (o.pos.x - q.pos.x) / L, oz = (o.pos.z - q.pos.z) / L, hx = q.pos.x, hz = q.pos.z, hy = q.pos.y + top(q); let low = 1e9; for (const [f, s, u] of VIEWS) { const X = hx + ox * f + nx * side * s, Y = hy + u, Z = hz + oz * f + nz * side * s; let bad = 0; for (const k of [-0.2, -0.1, 0, 0.1, 0.2]) if (barred(X, Y, Z, hx, hy + k, hz, 0.97)) bad++; if (bad < low) { low = bad; eye.set(X, Y, Z) } } aim.set(q.pos.x + ox * 0.12, q.pos.y + top(q) - 0.14, q.pos.z + oz * 0.12) } c.cam.focus({ position: eye, target: aim, fov: q ? 36 : 40 }) }
+  try { for (let i = 0; i < lines.length; i++) { const [id, ...rest] = lines[i].split('|'), q = body(id), o = q === a ? b : a; q.look = (q.look ?? new THREE.Vector3()).copy(o.pos).setY(o.pos.y + top(o)); o.look = (o.look ?? new THREE.Vector3()).copy(q.pos).setY(q.pos.y + top(q)); show(i ? q : null, i); r = await speak(c, q, [rest.join('|')], i === lines.length - 1 ? choices : undefined); q.rig?.talk(false) } }
+  finally { cast.forEach((q, i) => { q.busy = was[i]; q.look = null; q.rig?.mood('neutral') }); c.cam.focus(null); un() } return r
+}
+const wait = (f: () => boolean, then: () => void) => { waits.push({ f, then }) }, waits: { f: () => boolean; then: () => void }[] = []
+const near = (x: number, z: number) => Math.hypot(c.player.position.x - x, c.player.position.z - z), quiet = () => c.space.id === 'world' && !c.ui.openPanel && !talking()
+/** Fetches somebody: they set out from out of sight, and the day waits for them. */
+function fetch(id: string, from: Spot, to: Spot) { const b = body(id); if (Math.hypot(b.pos.x - to.x, b.pos.z - to.z) > Math.hypot(from.x - to.x, from.z - to.z)) { b.pos.set(from.x, c.spaces.world.groundAt(from.x, from.z), from.z) } b.busy = 'shop'; b.inside = false; send(b, to); return b }
+
+// ---------------------------------------------------------------- the footbridge
+const B = (x: number, z: number, yaw = 0): Spot => ({ x: 60.5 + x * 0.9538 - z * 0.3003, z: 12.5 + x * 0.3003 + z * 0.9538, yaw: yaw - 0.305 }) // along the bridge: +x is the village side
+const WAY: [number, number][] = [[43, -14], [46, 2], ...[-13, -6, 0, 6, 13].map((x): [number, number] => { const p = B(x, 0); return [p.x, p.z] }), [78, 38], [85, 62], [91, 82], [93, 95]]
+PLACES.footseat = { ...B(1.9, 0.5, 0) }; PLACES.footrail = { ...B(-7.2, 0, -Math.PI / 2) }; PLACES.post = { ...B(-13.5, 0.4, Math.PI / 2) }
+const MARLOW: Stop[] = [{ h: 0, at: 'bridge', do: 'work' }, { h: 1.5, at: 'home', do: 'home' }, { h: 7, at: 'riverbank', do: 'sit' }, { h: 10, at: 'bettony', do: 'look' }, { h: 11, at: 'riverbank', do: 'work' }, { h: 15, at: 'footseat', do: 'sit' }, { h: 20.6, at: 'home', do: 'home' }]
+/** Before: the long way round, and never at your gate till noon. After: the pier and you, before breakfast is cleared. */
+const ROUND: [Stop[], Stop[]] = [[{ h: 0, at: 'home', do: 'home' }, { h: 7, at: 'board', do: 'work' }, { h: 8, at: 'post', do: 'look' }, { h: 9.6, at: 'pier', do: 'look' }, { h: 10.6, at: 'homegate', do: 'look' }, { h: 13, at: 'green', do: 'stroll' }, { h: 14.5, at: 'mill', do: 'look' }, { h: 16.5, at: 'board', do: 'work' }, { h: 18.5, at: 'cart', do: 'look' }, { h: 20, at: 'home', do: 'home' }],
+  [{ h: 0, at: 'home', do: 'home' }, { h: 6.4, at: 'board', do: 'work' }, { h: 6.8, at: 'pier', do: 'look' }, { h: 7.8, at: 'homegate', do: 'look' }, { h: 10.4, at: 'green', do: 'stroll' }, { h: 12, at: 'cart', do: 'look' }, { h: 14, at: 'mill', do: 'look' }, { h: 16.5, at: 'board', do: 'work' }, { h: 18, at: 'pier', do: 'look' }, { h: 20, at: 'home', do: 'home' }]]
+let knot: Body | null = null, busy = false
+async function tieKnot(b: Body) {
+  const r = await speak(c, b, [...SCENES.knot], ['Would you tie it?', 'I thought you had no time for bridges.']); await speak(c, b, r ? ['I haven\'t.', 'Hold that end. No. That one.'] : ['Want to leave it a thumb of slack, a wet knot.', 'Hold that end. No. That one.'])
+  if (!S.known.includes('footbridge')) S.known.push('footbridge'); knot = null; b.it.priority = 1; busy = true; void b.rig?.act('craft'); setTimeout(() => { valley.mend('footbridge'); b.busy = 'shop'; apart() }, 250)
+}
+/** Dorrit, on her way round, looks over and sees that it has a middle. */
+function apart() {
+  const m = body('marlow'), d = body('dorrit'); send(m, B(1.3, 0, Math.PI / 2)); d.busy = 'shop'; d.inside = false; { const p = B(27, 1); d.pos.set(p.x, c.spaces.world.groundAt(p.x, p.z), p.z) } send(d, B(2.6, 0, -Math.PI / 2)); const t0 = c.time
+  wait(() => c.time - t0 > 6 && (d.there && m.there || c.time - t0 > 26) && quiet(), () => { if (near(60.5, 12.5) > 24) { busy = false; did('w-bridge'); release(c, m); release(c, d); return } void scene([m, d], SCENES.bridge).then(() => { did('w-bridge'); busy = false; warm('marlow', 6); warm('dorrit', 6); m.busy = d.busy = null; release(c, d); m.stop = { h: 15, at: 'footseat', do: 'sit' }; send(m, PLACES.footseat); hold = { b: m, until: c.time + 90 }; m.busy = 'shop' }) })
+}
+/** Somebody who stays where they are for a little, talkable, before the day takes them back. */
+let hold: { b: Body; until: number } | null = null
+
+// ---------------------------------------------------------------- the wheel
+const WHEEL = { x: 48.6, z: 87 }, nettleAt: Spot = { x: 54.4, z: 86.1, yaw: 0 }, bettonyAt: Spot = { x: 54.7, z: 87.5, yaw: 0 }
+function followUp() {
+  const n = body('nettle'), b = body('bettony'); if (n.busy || b.busy) return false; busy = true; fetch('bettony', { x: 74, z: 98, yaw: 0 }, bettonyAt); fetch('nettle', { x: 77, z: 98.6, yaw: 0 }, nettleAt); const t0 = c.time
+  wait(() => (n.there && b.there || c.time - t0 > 40) && c.time - t0 > 12 && quiet(), () => {
+    const end = () => { did('w-follow'); busy = false; for (const q of [n, b]) release(c, q) }; if (near(WHEEL.x, WHEEL.z) > 26) return end()
+    void (async () => { try { await scene([b, n], SCENES.wheel1, ['The stone was gone. Somebody had taken it out, neatly.', 'It had nothing to turn on. The stone was taken out.'], WHEEL); await scene([n, b], SCENES.wheel2, undefined, WHEEL); warm('nettle', 6); warm('bettony', 6) } finally { end() } })()
+  }); return true
+}
+/** The one plain stone: cut round at the bench, never set. */
+export const BEARING = 'wheel-stone'
+const wantsStone = () => !valley.has('wheel') && mending.step('wheel') === 3 && !c.inventory.count(BEARING)
+
+// ----------------------------------------------------------------
+let slow = 0
+export function worksTick(dt: number) {
+  if (!c) return; if ((slow += dt) < 0.3) return; slow = 0
+  for (const w of [...waits]) if (w.f()) { waits.splice(waits.indexOf(w), 1); w.then() }
+  if (hold && (c.time > hold.until || hold.b.busy === 'talk')) { if (c.time > hold.until) { hold.b.busy = null; hold = null } }
+  if (busy || c.space.id !== 'world') return
+  const m = body('marlow')
+  if (!valley.has('footbridge') && mending.step('footbridge') === 3) { if (!knot && near(60.5, 12.5) < 30 && !m.busy && quiet()) { knot = fetch('marlow', B(33, 2), B(1.2, 0.1, -Math.PI / 2)); knot.it.priority = 4 } else if (knot?.there && !did1('hail') && near(knot.pos.x, knot.pos.z) < 12) { did('w-hail'); bubble(c, 'marlow', () => m.pos.clone().setY(m.pos.y + (m.rig?.height ?? 1) + 0.05), 'You\'re not tying it with *that*.', 5) } else if (knot && near(60.5, 12.5) > 55 && m.busy === 'shop') { release(c, m); m.it.priority = 1; knot = null } }
+  { const d = body('dorrit'), D = Math.floor(c.clock.day); if (!valley.has('footbridge') && !S.known.includes('footbridge') && puff !== D && !d.busy && !d.inside && d.rig && near(d.pos.x, d.pos.z) < 9 && quiet()) { puff = D; bubble(c, 'dorrit', () => d.pos.clone().setY(d.pos.y + (d.rig?.height ?? 1) + 0.05), D % 2 ? 'Can\'t stop. I\'ve got to go the long way round.' : 'Eleven minutes there. Eleven minutes back.', 5) } }
+  if (valley.has('wheel') && !said('follow') && c.time - turned > 26 && turned > 0) { if (near(WHEEL.x, WHEEL.z) < 26) { if (quiet()) followUp() } else did('w-follow') }
+}
+const did1 = said; let turned = 0, puff = 0
+export function setupWorks(ctx: Ctx) {
+  c = ctx; loose.wants = wantsStone; loose.done = q => { S.bearing = q; ctx.inventory.add(BEARING, 1); ctx.save.write() }
+  mending.wait.footbridge = () => 'The ropes want somebody who knows a knot'
+  bearing.has = x => x.inventory.count(BEARING) ? { name: 'aquamarine', colour: '#79d0dc' } : null; bearing.take = x => { x.inventory.remove(BEARING, 1) }; bearing.none = 'An empty socket, no bigger than a hazelnut. It was not broken: somebody took the old stone out, neatly. It wants another, round and hard and plain. There is a bench at home for that, and *aquamarine* grows near the water.'
+  valley.watch('footbridge', on => { link(WAY, on); if (!on) { S.did = S.did.filter(k => !/^w-(fb-|hail|bridge)/.test(k)); knot = null } }); valley.watch('wheel', (on, fresh) => { if (fresh) { turned = c.time; if (!S.known.includes('wheel')) S.known.push('wheel') } if (!on) { turned = 0; S.did = S.did.filter(k => !/^w-(wh-|follow)/.test(k)) } })
+  days.marlow = () => valley.has('footbridge') ? MARLOW : null; days.dorrit = () => ROUND[valley.has('footbridge') ? 1 : 0]
+  clearGround(54.6, 86.8, 1.9); clearGround(56.6, 86.8, 1.3)
+  specials.unshift((_, b) => b === knot && !valley.has('footbridge') ? () => tieKnot(b) : null)
+  news.push((_, b) => { const q = word(b); return q ? () => tell(b, q) : null })
+  registry.registerErrands(() => S.known.filter(k => !valley.has(k as Work) && NOTES[k as Work]).map(k => { const [who, text] = NOTES[k as Work]!(mending.step(k), { stone: c.inventory.count('aquamarine') > 0, cut: c.inventory.count(BEARING) > 0 }); return { who, text } }))
+}
+/** In the player's own voice, when the order book has nothing to say today. */
+export function worksWish(): { text: string; quiet?: boolean } | null {
+  if (c.clock.day < 2) return null; const met = (k: string) => person(k).met
+  if (!valley.has('footbridge') && !S.known.includes('footbridge')) return { text: met('dorrit') ? 'Dorrit goes up that river bank every morning as if it owed her something. I might ask.' : 'Somebody runs past with the post every morning. I might say hello.' }
+  if (valley.has('footbridge') && !valley.has('wheel') && !S.known.includes('wheel')) return { text: 'Nettle is talking to her seed trays. It does not sound as if they are winning. I might ask.' }
+  return null
+}
+export const worksTest = { word, step, state: () => ({ busy, knot: knot?.v.id, there: knot?.there, waits: waits.length }), scene, said, spot }

@@ -93,7 +93,7 @@ async function run(ctx: Ctx, b: Body, t: Talk): Promise<Last> {
   warm(b.v.id, 1); if (step) { p.story++; p.storyDay = D } else p.seen.push(t.id); p.told = step ? 2 : (p.day === D ? p.told ?? 0 : 0) + 1; p.day = D
   return { line: rest[rest.length - 1], n: rest.length - 1, gives: t.gives }
 }
-interface Last { line: Say; n: number; gives?: Step['gives'] }
+export interface Last { line: Say; n: number; gives?: Step['gives'] }
 /** A plain piece that shows a form or a pattern, for its picture. */
 export const sample = (form: Form = 'pendant', detail: Detail = 'plain') => encode({ form, metal: 'silver', stones: ['moonstone'], detail, quality: 1 })
 function learnt(ctx: Ctx, what: Form | Detail, title: string, msg: string, icon: string) { S.untried.push(what); ctx.ui.toast(msg, { kind: 'good', title, icon }) }
@@ -104,6 +104,8 @@ export function reward(ctx: Ctx, b: Body | null, g?: Step['gives']) {
   if (g.form && !S.forms.includes(g.form)) { S.forms.push(g.form); learnt(ctx, g.form, FORM_INFO[g.form].label, 'You can make one now, at the jewelry bench in Mosswick.', sample(g.form)) }
   if (g.detail && !S.details.includes(g.detail)) { S.details.push(g.detail); learnt(ctx, g.detail, DETAIL_INFO[g.detail].label, 'A new pattern for the jewelry bench in Mosswick.', sample(undefined, g.detail)) }
 }
+/** Something new to say that is not a scene: said first, and the usual replies follow it. */
+export const news: ((ctx: Ctx, b: Body) => (() => Promise<Last>) | null)[] = []
 export async function converse(ctx: Ctx, b: Body) {
   if (on || !b.rig) return; const p = person(b.v.id), un = ctx.input.lock('talk'), wasShop = b.busy === 'shop'; hush(b.v.id); b.busy = 'talk'; on = { b, until: 0 }
   // step back to a comfortable distance and face one another
@@ -115,7 +117,7 @@ export async function converse(ctx: Ctx, b: Body) {
     else {
       const sp = specials.map(f => f(ctx, b)).find(Boolean)
       if (sp) await sp()
-      else { const t = choose(ctx, b), D = Math.floor(ctx.clock.day); if (!t && p.day !== D) { p.day = D; p.told = 0; warm(b.v.id, 0.7) } last = t ? await run(ctx, b, t) : { line: small(ctx, b), n: 0 } }
+      else { const t = choose(ctx, b), D = Math.floor(ctx.clock.day); if (!t && p.day !== D) { p.day = D; p.told = 0; warm(b.v.id, 0.7) } const nw = news.map(f => f(ctx, b)).find(Boolean); last = nw ? await nw() : t ? await run(ctx, b, t) : { line: small(ctx, b), n: 0 } }
     }
     ctx.events.emit('talk', { who: b.v.name })
     for (let loop = 0; last; loop++) {

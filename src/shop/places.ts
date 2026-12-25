@@ -22,6 +22,11 @@ for (const c of pathCurves) {
     if (last >= 0 && k !== last) { N[k].to.push(last); N[last].to.push(k) } last = k
   })
 }
+/** A way over that comes and goes: the nearest bits of path at both ends, joined by what is between. */
+export function link(way: V2[], on: boolean) {
+  const k = way.map(p => { const j = N.findIndex(n => n.x === p[0] && n.z === p[1]); return j >= 0 ? j : N.push({ x: p[0], z: p[1], to: [] }) - 1 }), ends = [k[0], k[k.length - 1]].map(i => { let b = -1, d = 1e9; N.forEach((n, j) => { if (k.includes(j)) return; const q = Math.hypot(n.x - N[i].x, n.z - N[i].z); if (q < d) { d = q; b = j } }); return b }), all = [ends[0], ...k, ends[1]]
+  for (let i = 1; i < all.length; i++) { const a = N[all[i - 1]], b = N[all[i]]; a.to = a.to.filter(j => j !== all[i]); b.to = b.to.filter(j => j !== all[i - 1]); if (on) { a.to.push(all[i]); b.to.push(all[i - 1]) } }
+}
 const closest = (x: number, z: number) => { let b = 0, d = 1e9; N.forEach((n, i) => { const q = (n.x - x) ** 2 + (n.z - z) ** 2; if (q < d) { d = q; b = i } }); return b }
 /** Waypoints from a to b: across the grass when it is close, by the paths when it is not. */
 export function route(ax: number, az: number, bx: number, bz: number, cs: Iterable<Collider> = []): V2[] {

@@ -39,5 +39,21 @@ After it, the valley carries on: because the bridge, the lamps and the mill work
 - **explore:** broken and mended state of each thing and its hands-on mending, the trail of the search, lamps per lane, the bell, bread table and fountain life.
 - **gather:** channel-watered rows, bread and flour, the jewel bearing's stone. **critters:** walking somebody home, carrying a plank, hanging a sail, limping, the people on the bridge. **world:** lamps lit per lane at night, mist on the search evening. **ui:** Intentions, a page in the journal showing the valley with what works again, the bell and the wheel as sounds.
 
+## Settled by shop: facts the works must keep, and what is needed
+**Facts already said in the game, which change details of the table:**
+- *Footbridge:* a separate, older bridge than the road bridge. Ansel built it and Marlow held the other end. It went seven years ago in a wet spring. Dorrit thinks she broke it by running; Marlow thinks it was left down because of what he said. It was the flood.
+- *Wheel:* Nettle kicked it on the last Evening because it squeaked, and it stopped. Bettony thinks her damson peelings killed Nettle's bed. Ansel had taken the bearing out that night to recut it. The order book's back cover says so.
+- *Fountain:* Sable asked Wick to shut the sluices for one evening, because it splashed the dancers. Nobody told him to turn it back. He wrote "possibly a frog" and she signed it, knowing.
+- *Mill:* Tilly already grinds, and Osric fetches a loaf at six. So it turns on two sails of four, enough for one small loaf, and she tells people there is no wind.
+- *Bell:* the clock is seven minutes slow for Wick's late partner Ivo, so mending must not correct it. It has drifted past nine. True time from the sundial lets Wick set it back to exactly Ivo's seven. The bell itself is what fell silent.
+
+**Needed:**
+- *explore:* fountain, as the wheel (steps, `mending.wait`, a clear standing place for two people in front). Mill, bell and lamps the same. For `lost`: where each page is found, and the bench.
+- *gather:* rows by the channel that water themselves; bread and flour as items.
+- *critters:* a limp, walking beside somebody slowly, holding a lantern out, hanging cloth.
+- *ui:* a way to open the order book from the journal at any time (`openBook(ctx)` in `src/shop/ansel.ts`).
+
+**Built in shop** (`src/shop/works.ts`, words in `people/works.ts`): footbridge and wheel.
+
 ## How it is judged
 A fresh player with no notes, after ten days: Can you say what the story is about in one sentence? For each work: whom did it help, and what is different? Did anything feel like an errand? Pass = every work named with its person, nothing called an errand, story 9, pace 8.
