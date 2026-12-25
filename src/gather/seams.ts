@@ -120,6 +120,11 @@ function refresh() {
   batch.end(); last.copy(p); dirty = false
 }
 export const seamList = seams
+/** For developer mode. */
+export const seamDev = {
+  out: (gem: string) => seams.filter(s => s.gem === gem && ctx.clock.day >= s.back), count: (gem: string) => seamDev.out(gem).length,
+  refresh() { stop(); live.busy = false; for (const s of seams) s.back = 0; dirty = true },
+}
 export const seamSystem: System = {
   name: 'gather-seams',
   setup(c) {

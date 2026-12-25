@@ -186,6 +186,11 @@ function refresh() {
 export const extraGlints = new Set<() => void>()
 export const wildDirty = () => { dirty = true }
 export const wildSpawns = spawns
+/** For developer mode. */
+export const wildDev = {
+  out: (id: string) => spawns.filter(s => s.id === id && available(s)), count: (id: string) => wildDev.out(id).length,
+  refresh() { for (const s of spawns) { s.back = 0; s.fruit?.fill(1) } dirty = true },
+}
 let hourSeen = -1, growing = false
 export const wildSystem: System = {
   name: 'gather-wild',

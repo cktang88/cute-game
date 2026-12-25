@@ -8,7 +8,7 @@ import { at, C, detail, hash1, mix, mul, n3, Sculpt, ss, TAU, type P3, type RGB 
 import { plantMat } from './materials.ts'
 import { baseId, buildItem, CROSSES, isPerfect } from './models.ts'
 import { padActive } from '../ui/hud.ts'
-import { growOf, kindOf, stageModel } from './plants.ts'
+import { GROW, growOf, kindOf, stageModel } from './plants.ts'
 import { grove, replant, seedOf, TREES, treeMatrix, treeShape, type Standing } from './orchard.ts'
 import { bakeShadows, fixed, updateFixed } from './lod.ts'
 import { bedModel, BH, BL, BW, buttModel, fenceModel, gateModel, pegsModel, shedModel, signModel, soilModel, STANDS } from './props.ts'
@@ -266,8 +266,29 @@ function dressing() {
   potted = pots; return s.geometry()
 }
 let potted: [THREE.Matrix4, string, number][] = []
+/** What the last tenant left growing. */
+function tenant() {
+  const left: [number, string, number][] = [[0, 'carrot', 4], [1, 'lavender', 4], [2, 'carrot', 4], [3, 'strawberry', 4], [4, 'carrot', 4], [5, 'cabbage', 3], [6, 'daisy', 2], [7, 'tomato', 3]]; for (const [i, id, s] of left) Object.assign(plots[i], { tilled: true, id, out: id, stage: s, v: i % 3 }); Object.assign(plots[49], { id: 'apple', out: 'apple', stage: 4, v: 0 })
+}
 const named = (n: string) => { const g = new THREE.Group(); g.name = 'gather:' + n; W().add(g); return g }
 export const gardenPlots = plots, gardenSlots = slots
+const bare = (p: Plot) => Object.assign(p, { tilled: p.tree, id: null, out: '', stage: 0, prog: 0, wet: 0, seedPerfect: false, pop: 1, pull: 0, sway: 9 }), plots8 = () => plots.filter(open)
+/** For developer mode. */
+export const gardenDev = {
+  state: () => `${owned.filter(Boolean).length} of 6 beds, ${plots8().filter(p => p.id).length} plants`,
+  field: () => { const l = plots8().filter(p => p.id); return l.length ? `${l.filter(p => p.stage === 4).length} ripe, ${l.filter(p => p.stage < 4 && p.wet <= 0.2).length} thirsty, ${l.length} in all` : 'Nothing planted' },
+  buy() { owned.forEach((o, i) => { if (!o) { owned[i] = true; setBed(i, true) } }) },
+  reset() { brush = null; for (const p of plots) bare(p); for (let i = 2; i < 6; i++) owned[i] = false; for (let i = 0; i < 6; i++) setBed(i); hinted = 0; tenant(); dirty = true },
+  /** Every open plot at this stage, a different crop in each pair of rows; empty tree pits get trees. */
+  fill(stage: number) { const row = Object.keys(GROW).filter(k => GROW[k].form !== 'tree'), wood = Object.keys(GROW).filter(k => GROW[k].form === 'tree'); for (const p of plots8()) { const id = p.tree ? wood[(p.k - 48) % wood.length] : row[(p.k >> 1) % row.length]; Object.assign(p, { tilled: true, id, out: id, stage, prog: 0, wet: WET, seedPerfect: false, v: p.k % 3, pop: 0, pull: 0 }); if (stage === 4) ripen(p) } dirty = true },
+  dry() { for (const p of plots) p.wet = 0; dirty = true }, wet() { for (const p of plots8()) if (p.tilled) p.wet = WET; dirty = true },
+  stage() { for (const p of plots8()) if (p.id && p.stage < 4) { p.stage++; p.prog = 0; p.pop = 0; if (p.stage === 4) ripen(p) } dirty = true },
+  /** The clock moves on 24 hours with the beds kept wet, which is more than anybody manages. */
+  day() { grow(); gardenDev.wet(); for (let i = 0; i < 24; i++) { clock--; gardenDev.wet(); grow() } ctx.clock.day++; ctx.events.emit('day', { day: ctx.clock.day }); clock = isDay() },
+  cross() { const x = CROSSES[crossed++ % CROSSES.length]; plots.slice(0, 8).forEach((p, i) => { const mate = (i + (i >> 1)) % 2 === 1, id = mate ? x.mate : x.of; Object.assign(p, { tilled: true, id, out: mate ? id : x.id, stage: 4, prog: 0, wet: WET, v: i % 3, pop: 0, pull: 0 }) }); dirty = true; ctx.ui.toast(`${ctx.items.get(x.of).name} beside ${ctx.items.get(x.mate).name.toLowerCase()} can give ${ctx.items.get(x.id).name.toLowerCase()}`, { icon: ctx.items.icon(x.id) }) },
+  perfect() { for (const p of plots8()) if (p.id && p.stage === 4 && !isPerfect(p.out)) p.out = `perfect-${p.out}`; dirty = true },
+}
+let crossed = 0
 export const gardenSystem: System = {
   name: 'gather-garden',
   setup(c) {
@@ -297,7 +318,7 @@ export const gardenSystem: System = {
     for (const q of slots.slice(5, 8)) q.size = 0.6
     bakeShadows(W(), 'gather:garden shadow')
     // what the last tenant left growing
-    const left: [number, string, number][] = [[0, 'carrot', 4], [1, 'lavender', 4], [2, 'carrot', 4], [3, 'strawberry', 4], [4, 'carrot', 4], [5, 'cabbage', 3], [6, 'daisy', 2], [7, 'tomato', 3]]; for (const [i, id, s] of left) Object.assign(plots[i], { tilled: true, id, out: id, stage: s, v: i % 3 }); Object.assign(plots[49], { id: 'apple', out: 'apple', stage: 4, v: 0 })
+    tenant()
     for (let i = 0; i < 6; i++) setBed(i)
     setSlot(slots[5], 'pumpkin'); setSlot(slots[6], 'amethyst'); setSlot(slots[7], 'riverstone'); setSlot(slots[1], 'pinecone'); setSlot(slots[3], 'feather') // the last tenant left a few things
     c.save.slice<{ owned: boolean[]; t: number; seed: string; plots: any[][]; show: (string | null)[]; hint?: number }>('garden', {
