@@ -21,10 +21,34 @@ Still open in this folder: lawns read as mown, even ground; peaks too busy at th
 Automatic fails still standing: blank lawn, faceted flowers, stray white lines, uniform scatter, haze at 8am, dark slope in late afternoon.
 Black specks named in rounds 3 to 5 were ours (stray AO pixels on leaf edges). Fixed after round 5; commit "Fix black specks (NaN in AO)" had the wrong cause and did not fix them.
 
-## Not done or not known
-- **Over the triangle budget** (2.5M, `high`, main + mirror + shadow): overlook 4.5 + 1.6 + 0.7 = 6.7M, pier 2.3 + 0.7 + 0.8 = 3.9M. Overlook is also over on draws (568 of 350). The smoke test's 2.4M is one lighter view on `low`.
-- Terrain setup takes 5 to 7 s here against a 400 ms target. Nearly all of it is software-rendered texture baking, so a real GPU should be far quicker, but **nobody has measured setup or frame rate on one**.
-- Player ripples not checked by eye.
+No full round has been run since round 5, so the changes below are not scored yet.
+
+## Cost, all passes, worst of six spots (`tools/cost.mjs`, 25 December, all streams' work included)
+| | Before | Now | Limit |
+|---|---|---|---|
+| low | 3.28M (village) | 0.84M (village) | 1.0M |
+| high | 7.31M (village) | 3.01M (village) | 3.5M |
+
+`medium` not measured. Terrain setup is about 2.5 s here in software rendering, from 4 to 7 s; most of what is left is GPU texture painting. **Nobody has measured setup or frame rate on a real GPU.**
+
+## Rendering plan, item by item
+Blind comparisons: one fresh judge per sheet, sides shuffled, 800x450 or 960x540 stills on `high`. Motion was never judged.
+
+| Item | Result |
+|---|---|
+| P0 shadows | Done: one cascade on low, far cascade every other frame, rules and proxies |
+| P1 contact map | Shipped for its API. Visible effect is near neutral: wide stains lost, tight shade reads as no difference. The final version (thinning removed) was not judged again |
+| P2 lake mist | Shipped. Won at two lake views (strength 2 and 1); then made less bright on the judge's advice, not judged again |
+| P2 mist in Hushwood, Lamplight Hollow, terraces | Left out: lost or could not be seen |
+| P2 two-step parallax, corrected height blend, wear on paths | Left out: judged together, lost three rows of four, jagged stones |
+| P2 shade tint, olive side light | Not started. GI already bounces ground and leaf colour |
+| P3 tone curve | Ours kept: 7 rows of 8 over `softFilm`. Night lost, so night exposure went up |
+| P3 finer GI, temporal AA | Not started |
+
+## Director's round 2 faults
+Changed and checked by eye only: Hushwood at 22:00, pier dusk, falls pool, falls outline, 07:00 meadow, darker garden soil, shore foam on swimmers (foam not seen with a swimmer in water).
+Still open: dither grid in soft shadows, characters dark at night, falls still combed, wider AO blur indoors.
+Player ripples not checked by eye.
 
 ## Requests
 - **Explore:** kite strings (`place:overlook`, unlit white lines) glow at night and are read as a render bug by every judge. Tint them and let light and air reach them.
