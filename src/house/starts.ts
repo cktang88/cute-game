@@ -19,7 +19,7 @@ function bramble() {
   put('wing-chair', 'living', -8.95, 1.7, 118); put('rocking-chair', 'living', -4.95, 1.85, -112); const s = put('harbour-side', 'living', -9.45, 2.75, 0, { wood: 'walnut' }); on(s, 'hedgerow-lamp', 0, 0); put('hedgerow-floor-lamp', 'living', -9.45, 0.35); put('log-basket', 'living', -5.55, 0.02); put('fire-tools', 'living', -8.15, -0.05)
   const c = put('console', 'living', -6.6, 4.62, 172, wal); on(c, 'hedgerow-lamp', -0.4, 0); on(c, 'wildflower-jug', 0.35, 0); on(c, 'basket', 0, 0, 0, 1)
   const b = put('hedgerow-bookcase', 'living', -9.72, 5.1, 90, { wood: 'walnut' }); on(b, 'ivy-trail', 0.2, 0); on(b, 'music-box', 0, 0, 0, 1); hang('portrait-badger', 'living', 'w', 0.75, 1.3); hang('plate-fern', 'living', 'e', 5.35, 1.35); drapeWin('hedgerow-curtains', 'living-w'); put('fiddle-fig', 'living', -3.25, 5.75)
-  put('jewellers-bench', 'living', -3.05, 1.35, -90, oak); put('milking-stool', 'living', -3.75, 1.35); hang('keepsake-shelf', 'living', 'e', 0.95, 1.5, oak); hang('art-orchard-grid', 'living', 'n', -4.35, 1.5, wal); hang('art-lavender', 'living', 'n', -5.4, 1.55, wal)
+  put('jewellers-bench', 'living', -3.05, 1.35, -90, oak); put('milking-stool', 'living', -3.75, 1.35); hang('plate-foxglove', 'living', 'e', 0.95, 1.5, wal); hang('art-orchard-grid', 'living', 'n', -4.35, 1.5, wal); hang('art-lavender', 'living', 'n', -5.4, 1.55, wal)
   put('quilt-ladder', 'living', -4.45, -0.1, 0, { wood: 'oak', cloth: 'chalk', cloth2: 'rose' }); put('pouffe', 'living', -5.35, 2.75, 0, { cloth: 'rust' }); put('floor-cushion', 'living', -8.45, 2.85, 25, { cloth: 'moss', cloth2: 'bloom' })
 }
 /** A big table in the middle, the range behind it, and a chair nobody admits to falling asleep in. */
