@@ -49,27 +49,37 @@ const marchFrag = `uniform sampler3D uVol; uniform vec3 uL; uniform vec2 uDrift;
 const float B = 1250., H = 3000., CELL = 5000.;
 vec3 ch(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
 float smn(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
-// one cloud per cell: a broad heap of puffs, tallest near the middle, sliced flat underneath
+// one cloud per cell: a wide flat-bottomed bank, then broad shoulders, then a few low heads of unequal size. Every head sits on something wider, so no necks, ears or pairs
 float heap(vec3 p){
   vec2 c = floor(p.xz / CELL); vec3 r = ch(c + 11.); float far = length((c + .5) * CELL - uDrift); if (r.x > uCover * smoothstep(2000., 4200., far)) return 900.;
   float S = mix(1150., 1800., r.y) * (.9 + .15 * smoothstep(4000., 14000., far)); vec3 q = p - vec3((c.x + .5) * CELL + (r.z - .5) * 700., B, (c.y + .5) * CELL + (r.x * 9.7 - floor(r.x * 9.7) - .5) * 700.); if (length(q.xz) > S * 1.75) return length(q.xz) - S * 1.5;
-  float d = 900.; for (int k = 0; k < 9; k++){ vec3 h = ch(c * 3. + float(k) * 7.7 + 40.); float a = h.x * 6.2831853, ro, y, rr; if (k == 0){ ro = .05; y = .30; rr = .56; } else if (k < 5){ a = (float(k) + h.x * .8) * 1.5707963; ro = .55 + .3 * h.y; y = .12 + .12 * h.z; rr = .30 + .16 * h.y; } else if (k < 7){ ro = .36 * h.y; y = .60 + .18 * h.z; rr = .34 + .10 * h.x; } else { ro = .34 * h.y; y = .88 + .22 * h.z; rr = .22 + .09 * h.y; }
-    vec3 o = vec3(cos(a) * ro * 1.15, y, sin(a) * ro * 1.15) * S; d = smn(d, length((q - o) * vec3(1., 1.08, 1.)) - rr * S, .10 * S); }
-  return max(d, -q.y);
+  float ang = r.y * 37.7, ca = cos(ang), sa = sin(ang); q.xz = mat2(ca, sa, -sa, ca) * q.xz; q.x -= q.y * .18;
+  float peak = mix(-.34, .34, fract(r.z * 7.3)), tall = .75 + .5 * fract(r.x * 23.1), d = 900.;
+  for (int k = 0; k < 14; k++){ vec3 h = ch(c * 3. + float(k) * 7.7 + 40.); float u, v, y, rr;
+    if (k < 6){ u = (float(k) - 2.5) * .37 + (h.x - .5) * .2; v = (h.y - .5) * .8; rr = (.30 + .14 * h.z) * (1. - .30 * abs(u)); y = .02 + .06 * h.x; }
+    else if (k < 10){ u = mix((float(k) - 7.5) * .36, peak, .45) + (h.x - .5) * .22; v = (h.y - .5) * .55; rr = .27 + .13 * h.z; y = (.24 + .13 * h.x - .22 * abs(u - peak)) * tall; }
+    else { u = peak + (h.x - .5) * .52; v = (h.y - .5) * .4; rr = .17 + .13 * h.z; y = (.44 + .20 * h.y - .45 * abs(u - peak)) * tall; }
+    d = smn(d, length((q - vec3(u, y, v) * S) * vec3(.9, 1.08, 1.)) - rr * S, .09 * S); }
+  return d;
 }
+float gD = 0.;
 float dens(vec3 p, bool fine){
-  if (p.y < B - 20. || p.y > B + H) return 0.; p.xz += uDrift; float d = heap(p); if (d > 60.) return 0.; float h = clamp((p.y - B) / 900., 0., 1.);
-  d += (1. - textureLod(uVol, p * .00058, 0.).g) * 230. * (.35 + .65 * h) - 110.; if (fine) d += (1. - textureLod(uVol, p * .0021, 0.).b) * 90. - 42.;
-  return clamp(-d / 110., 0., 1.) * smoothstep(-10., 170., p.y - B + 90. * textureLod(uVol, p * .0009, 0.).b);
+  gD = 0.; if (p.y < B - 20. || p.y > B + H) return 0.; p.xz += uDrift; float d = heap(p); gD = d; if (d > 400.) return 0.; float h = clamp((p.y - B) / 900., 0., 1.);
+  d += (textureLod(uVol, vec3(p.x * .00021, p.y * .00034, p.z * .00021) + .37, 0.).r - .5) * 380. * h;      // big slow warp: breaks round outlines
+  vec3 sh = vec3(p.x * .00016, p.y * .0011, p.z * .00042); d += smoothstep(.52, .70, textureLod(uVol, sh, 0.).r) * 210. * smoothstep(.15, .7, h);   // sheared wisps
+  d += (1. - textureLod(uVol, p * .00058, 0.).g) * 270. * (.35 + .65 * h) - 125.; d += ((1. - textureLod(uVol, p * .00115 + .2, 0.).b) * 210. - 100.) * (.3 + .7 * h); if (fine) d += (1. - textureLod(uVol, p * .0021, 0.).b) * 90. - 42.;
+  return clamp(-d / 110., 0., 1.) * smoothstep(-10., 80., p.y - B - 70. * textureLod(uVol, p * .0006, 0.).b);
 }
 void main(){
   float el = vUv.y * vUv.y * 1.5707963, az = (vUv.x - .5) * 6.2831853; vec3 d = vec3(cos(az) * cos(el), sin(el), sin(az) * cos(el));
   o = vec4(0.); if (d.y < .012) return;
   float R = 60000., t0 = B / d.y, t1 = (B + H) / d.y; if (t0 > 34000.) return; t1 = min(t1, t0 + 14000.);
-  const int N = 84; float dt = (t1 - t0) / float(N), j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+  const int N = 110; float dt, t = t0, j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   float T = 1., lit = 0., amb = 0., dep = 0., cs = dot(d, uL), ph = mix(1., .55 / pow(1.6 - 1.2 * cs, 1.5) + .45, .6);
+  dt = 60. + t0 * .0045; t += dt * j;
+  // long strides through clear air, short ones in cloud
   for (int i = 0; i < N; i++){
-    float t = t0 + dt * (float(i) + j); vec3 p = d * t; float q = dens(p, true); if (q < .01) continue;
+    if (t > t1) break; vec3 p = d * t; float q = dens(p, true), go = q < .01 ? clamp(gD - 370., dt, 420.) : dt; t += go; if (q < .01) continue;
     float od = 0., s = 60.; vec3 lp = p; for (int k = 0; k < 5; k++){ lp += uL * s; od += dens(lp, k < 2) * s; s *= 1.7; }
     float e = exp(-od * .0075) * .80 + exp(-od * .0013) * .20; e *= 1. - .55 * exp(-q * 9.);
     float h = clamp((p.y - B) / H, 0., 1.), up = dens(p + vec3(0., 160., 0.), false);

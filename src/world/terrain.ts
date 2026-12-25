@@ -9,6 +9,7 @@ import { detailTexture } from './detail.ts'
 import { buildBackdrop, farUniforms } from './backdrop.ts'
 import { shadowProxy } from './sun.ts'
 import { CONTACT_GLSL, contactUniforms } from './contact.ts'
+import { growForest } from './gorge.ts'
 
 const CH = 64, NC = WORLD_SIZE / CH
 export const detailUniform = { value: null as THREE.Texture | null }
@@ -177,6 +178,7 @@ function buildChunks(scene: THREE.Scene, mat: THREE.Material, fine: boolean) {
   }
 }
 export function createTerrain(ctx: Ctx) {
+  growForest()
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
   const s = ctx.spaces.world.scene; buildChunks(s, terrainMaterial(ctx), ctx.quality === 'high'); buildBackdrop(ctx, terrainMaterial(ctx, true))
 }

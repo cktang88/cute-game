@@ -226,6 +226,29 @@ if (EROSION && !(globalThis as any).__noErosion) {
     H[j * GRID + i] += j & 1 ? mid(row(c - 1), row(c), row(c + 1), row(c + 2)) : row(c)
   }
 }
+/** Silver Thread's gorge, cut into the west rim after the weathering. `r` metres from the valley centre along DIR, `t` metres across it.
+ *  The channel wanders with explore's fall. Basin at the foot, then three rock steps: shelves at r 213..219, 222..225 and from 227. */
+export const GORGE = { dir: [Math.cos(196 / 57.2958), Math.sin(196 / 57.2958)] as V2, basin: 201.5, r: 6.5, floor: 13.2, water: 13.7,
+  mid: (r: number) => { const q = (244.5 - r) / 55.5; return Math.sin(q * 5.2) * 2.4 + Math.sin(q * 13) * 0.7 },
+  at: (r: number, t: number): V2 => { const [c, s] = GORGE.dir; return [c * r - s * t, s * r + c * t] } }
+const uncut = H.slice()
+{
+  const [c, s] = GORGE.dir
+  for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
+    const x = i - HALF, z = j - HALF, r = x * c + z * s; if (r < 182 || r > 250) continue
+    const across = z * c - x * s, t = across - GORGE.mid(r); if (Math.abs(t) > 34) continue
+    const k = j * GRID + i, was = H[k], n = (fbm(x * 0.13, z * 0.13, 3) - 0.5) * 7, step = (a: number, b: number) => smooth(a, b, r + n * 0.35)
+    // floor: outlet, basin, then up the steps; never above the hill it is cut from
+    let f = GORGE.floor + 20.8 * step(209, 212.4) + smooth(212.4, 219, r) + 21 * step(219, 222) + smooth(222, 225, r) + 15 * step(225, 227.6)
+    f = r > 226 ? Math.max(f, was - 4) : f; f -= 2 * smooth(GORGE.r, 1.5, Math.hypot(r - GORGE.basin, t)); f = Math.min(f, was - 2.5 * smooth(209, 214, r))
+    const half = lerp(lerp(7.5, 8.2, smooth(186, 198, r)), 3.4, smooth(204, 216, r)) - 1.2 * smooth(222, 236, r), wall = lerp(4.5, 2.6, smooth(188, 200, r))
+    // the walls break in ledges and stand a little proud of the slope
+    const d = Math.abs(t) + n * 0.5 - half, w = clamp(d / wall, 0, 1), q = w * 3 + (noise(x * 0.17, z * 0.17) - 0.5) * 0.5, led = clamp((Math.floor(q) + smooth(0.35, 0.8, q - Math.floor(q))) / 3, 0, 1)
+    const proud = 5.5 * smooth(188, 199, r) * (1 - smooth(222, 238, r)) * smooth(0, 3, d) * smooth(20, 5, d)
+    const mouth = smooth(183, 189, r), top = 1 - smooth(240, 249, r)
+    H[k] = lerp(was, lerp(f, was + proud, w <= 0 ? 0 : w >= 1 ? 1 : lerp(smooth(0, 1, w), led, 0.7)), mouth * top)
+  }
+}
 export const heightGrid: Readonly<Float32Array> = H
 function sample(g: Float32Array, x: number, z: number) {
   const fx = clamp(x + HALF, 0, WORLD_SIZE - 1e-3), fz = clamp(z + HALF, 0, WORLD_SIZE - 1e-3)
@@ -233,7 +256,10 @@ function sample(g: Float32Array, x: number, z: number) {
   return lerp(lerp(g[k], g[k + 1], u), lerp(g[k + GRID], g[k + GRID + 1], u), v)
 }
 /** Ground height (lake bed under water). */
-export const heightAt = (x: number, z: number) => sample(H, x, z)
+let ground = H
+export const heightAt = (x: number, z: number) => sample(ground, x, z)
+/** Runs `f` as if the gorge had never been cut, so seeded placement that tests the ground keeps its sequence and nothing elsewhere moves. */
+export function beforeGorge<T>(f: () => T): T { ground = uncut; try { return f() } finally { ground = H } }
 /** Metres to the nearest path centre line (caps at 30). Paths are ~1.6 m half-width. */
 export const pathDist = (x: number, z: number) => sample(P, x, z)
 export function normalAt(x: number, z: number, e = 0.75): [number, number, number] {

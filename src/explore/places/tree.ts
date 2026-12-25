@@ -117,8 +117,15 @@ export function grove(ctx: Ctx) {
     else if (ctx.inventory.count('foxglove')) { ctx.inventory.remove('foxglove'); reward(ctx, 'fox', 'ks-fox', p.world(x, y + 1.2, z), 'The candles lean in. When they straighten up, there is something in the bowl for you.'); ctx.inventory.add('amber', 1, p.world(x, y + 1, z)) }
     else ctx.ui.toast('Empty, but for a purple stain and one speckled petal, long dry.', { kind: 'info' }) })
   // toppled standing logs, ferns, big boulders with moss: a composed foreground
-  for (const [X, Z, s] of [[-7, 4, 1.7], [-8.6, 5.6, 1.1], [9.8, -4.2, 1.3], [-4.6, -9, 1.5], [12, 8, 1.8], [10, 10.6, 1], [-13, 11, 1.4]]) if (pathDist(p.ox + X, p.oz + Z) > s + 2.3) A.rock(p, X, Z, s, { moss: .75 })
-  for (let i = 0; i < 190; i++) { const a = p.r() * 6.28, r = 3 + Math.sqrt(p.r()) * 19, X = Math.cos(a) * r, Z = Math.sin(a) * r; if (pathDist(p.ox + X, p.oz + Z) < 2 || n3(X * .15, 2, Z * .15) < -.2) continue; const c = mix3([.09, .26, .09], [.3, .52, .13], p.r()), Y = p.h(X, Z) - .06, s = 1 + p.r() * 1; for (let k = 0; k < 4; k++) p.l.card(X + (p.r() - .5) * .3, Y, Z + (p.r() - .5) * .3, s, 0, 1, 0, L.fern, c, .14, true) }
+  for (const [X, Z, s] of [[-7, 4, 1.7], [-8.6, 5.6, 1.1], [9.8, -4.2, 1.3], [-4.6, -9, 1.5], [-13, 11, 1.4]]) if (pathDist(p.ox + X, p.oz + Z) > s + 2.3) A.rock(p, X, Z, s, { moss: .75 })
+  // the big one by the path: bedded ledges, a split, moss only where rain sits, its foot well down in the litter. (The ferns here are flora's: see plantBags.)
+  const crag = (X: number, Z: number, s: number, ry: number, col: string) => { const Y = p.h(X, Z), h = s * .98, sd = p.r() * 9
+    b.use('stone', col, { moss: .3, v: .04 }); b.blob(s * 1.08, h, s * .92, X, Y + h * .22, Z, { d: 24, amp: .2, f: 1.25, cuts: 15, ry, fn: v => {
+      const w = v.y + v.x * .26 + v.z * .1 + .07 * n3(v.x * 1.4, v.z * 1.4 + sd, 2), u = w / (s * .27) + sd, f = u - Math.floor(u), st = f < .16 ? 1 - f / .16 : 0, k = 1 - (.05 + .05 * (Math.floor(u) & 1)) * (1 - f) - .15 * st; v.x *= k; v.z *= k
+      const c = Math.abs(v.x * .8 - v.z * .5 + .16 * n3(v.y * 2.2, v.z * 1.3, sd) * s - .22 * s) / s, g = Math.max(0, 1 - c / .05); v.y -= g * g * .16 * s * (v.y > 0 ? 1 : 0); v.x *= 1 - g * .06; v.z *= 1 - g * .06 } }); p.solid(X, Z, s * .86, -99, Y + h * 1.15) }
+  crag(12, 8, 1.8, .7, '#8d8c80'); crag(10.1, 10.4, 1.05, 2.1, '#99968a')
+  // what has split off it over the years
+  for (let i = 0; i < 26; i++) { const o = i % 3 ? [12, 8, 1.75] : [10.1, 10.4, 1], a = p.r() * 6.28, d = o[2] * (.9 + p.r() * .5), X = o[0] + Math.cos(a) * d, Z = o[1] + Math.sin(a) * d, s = .07 + p.r() * p.r() * .3; if (pathDist(p.ox + X, p.oz + Z) > 2) A.rock(p, X, Z, s, { moss: .3, sink: .3, solid: false, h: .6 }) }
   for (let i = 0; i < 24; i++) { const a = p.r() * 6.28, r = 4 + p.r() * 13, X = Math.cos(a) * r, Z = Math.sin(a) * r; if (pathDist(p.ox + X, p.oz + Z) < 1.9) continue; toadstool(p, X, p.h(X, Z), Z, .2 + p.r() * .3, ['#d9803f', '#c7402f', '#e6c27a'][i % 3]) }
   p.finish(); return p
 }

@@ -29,8 +29,10 @@ Nearest to the bar: the garden before its beds are built (j3) and glowcaps at ni
 **Round 8** (fresh judge; five stills: garden by day, plum tree, garden at dusk, wild oak, chestnut): light 5-7, density 5-7, silhouette 5-6, material 3-6, colour 6-7, style 5-6. None kept, automatic fails in all five. Best: the garden apple tree. Worst: the plum tree close up (material 3). Shake film: feel 5, readability 6.
 Fixed since, **not judged again**: faceted plums near the camera, larger nuts, root tips set into the soil, a stronger shake with more leaves.
 
+Unbuilt beds are now old furrows with self-sown fennel, beans on canes, squash, kale and leeks (`fallow()` in `garden.ts`), and garden soil is darker. Also **not judged**; the director asked for no more rounds before the playthrough. The survivors vanish when a bed is bought and cast no sun shadow.
+
 ## Next, mine (from rounds 7 and 8)
-0. Unbuilt beds read as weedy lawn from above: the first view needs tilled rows and tall, distinct crops. Lavender in the bed is smooth purple blobs, the slate markers vanish edge-on, and the cloche glass is almost invisible.
+0. Lavender in the bed is smooth purple blobs, the slate markers vanish edge-on, and the cloche glass is almost invisible.
 1. Crop leaves: strawberry as three toothed leaflets, lobed pumpkin leaves, veins in the surface, holes and yellowing.
 2. Gems: coloured light spilled on rock and fur, uneven tips, bases set in rubble. Seams should lose a chunk with each strike and leave a stump.
 3. Water: a continuous arc from the can's spout. Tilling: one furrow a stroke.
@@ -42,10 +44,10 @@ Limits given: 120 low, 450 high.
 
 | | in front of the house | in the garden | meadow | village | Hushwood |
 |---|---|---|---|---|---|
-| low | 73 | 100 (111 beside the full bed) | 20 | 26 | 31 |
-| high | 222 | 359 | 51 | 95 | 89 |
+| low | 75 | 105 (116 beside the planted bed) | 20 | 26 | 31 |
+| high | 234 | 397 | 51 | 95 | 89 |
 
-Starter garden, fixed views. Low at the house and in the garden was measured after the last cuts, the rest just before them. A garden with all six beds full costs more and was not measured. Frame rate on a real GPU and level-of-detail popping in motion are untested.
+Starter garden, fixed views. House and garden were measured last; the other three columns are slightly older. A garden with all six beds full costs more and was not measured. Frame rate on a real GPU and level-of-detail popping in motion are untested.
 Fruit trees are in `orchard.ts`: it lends our tree shapes to the forest's `buildTree` and draws them with the forest's material, so changes to `src/world/flora/trees.ts` or its instance layout reach them too. They add about 0.6 s to loading here.
 How: `lod.ts` builds fixed things at three levels with one merged shadow shape; `batch.ts` has `shade()` for shadow-only shapes; a `Sculpt` below 0.12 detail turns leaves into slivers and boards into boxes.
 

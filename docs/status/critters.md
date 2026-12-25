@@ -16,10 +16,12 @@ Badger's scarf end no longer floats and its ears are clean; scarves and ears loo
 Pale hair (tail bands, ruffs, cheeks) is now cream and keeps its shading in full sun and indoors.
 Old Mother camera spot: checked at noon, view is clear since flora's change.
 
-**Camera among people:** near other animals or the stall the view eases down and in, and faces the counter; looking down on purpose switches it off. Backed against a wall outdoors, it rises and looks over the ears (world's fix in fcef30d; I only start the rise a little earlier).
+**Camera among people:** near other animals or the stall the view eases down and in, and faces the counter; looking down on purpose switches it off. Backed against a wall it still rises (explore's fix), and if the view stays blocked it now drifts round to the nearest side from which the player can be seen.
+**Blocked views** (trunks, posts, walls): anything hiding the player for more than 0.4 s makes the view drift round and stay there; steering the camera yourself cancels it; things merely passed change nothing. Both trunk spots reported by the director went from 22% and 0% of the body visible to 67%. 114 views against village walls: 0 inside a wall, head out of frame in 2 (105 before). Four 10 s walks through Hushwood: the view never turned faster than 18 degrees a second.
+**Tools:** trowel, can and pick are 1.6 times larger, swung out to the right, and the camera leans round to that side while they are used. All three show from the follow camera.
 **Talking:** `rig.talk(true)` now also moves the hands (four small gestures, chosen by mood) and brows appear with feeling, readable in the conversation shot. The owl has no brows and uses its eyelids. No change needed in talk.ts.
 **White specks on fur edges:** lock tips thinner than about 1.5 pixels are cut, distant shells stop a little lower, and edge light keeps the hair's own colour. Far fewer specks at 4 to 6 m; a few remain where a pale strand crosses a dark background.
-None of these three has been judged.
+None of this has been judged.
 
 **Next:** real jewellery on `necklace` (`jw_` ids); separate body builds (shoulders, elbows, long otter, slim deer); brow and cheek planes in the skull; frog skin; owl chest.
 
