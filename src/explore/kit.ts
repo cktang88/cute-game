@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import type { Collider, Ctx } from '../core/types.ts'
 import { heightAt, rng } from '../world/layout.ts'
 import { S, type Surf, uber, uberDouble, leafMaterial, leafDepth, poolMat, glassMat } from './material.ts'
+import { addLod } from './lod.ts'
 
 export type P3 = readonly [number, number, number]
 export type Rand = () => number
@@ -281,7 +282,7 @@ export class Place {
     for (const b of [this.b, this.s]) for (let i = 0; i < b.pos.length; i += 3) { const x = b.pos[i] / .75, z = b.pos[i + 2] / .75, X = Math.floor(x), Z = Math.floor(z), u = x - X, v = z - Z, d = b.pos[i + 1] - (g1(X, Z) * (1 - u) + g1(X + 1, Z) * u) * (1 - v) - (g1(X, Z + 1) * (1 - u) + g1(X + 1, Z + 1) * u) * v
       if (d > .38) continue; const t = Math.max(0, d) / .38, k = .5 + .5 * t * (2 - t); b.col[i] *= k; b.col[i + 1] *= k * 1.02; b.col[i + 2] *= k * .97; const m = i / 3 * 4; if (b.mat[m] === S.stone || b.mat[m] === S.bark) b.mat[m + 1] = Math.min(.9, b.mat[m + 1] + .3 * (1 - t)) }
     if (!this.feet.length) return
-    const P: number[] = [], C: number[] = [], I: number[] = [], N = 20, R = [0, .55, 1, 1.12, 1.3, 1.6], A = [.6, .6, .6, .42, .17, 0]
+    const P: number[] = [], C: number[] = [], I: number[] = [], N = 12, R = [0, 1, 1.2, 1.6], A = [.6, .6, .3, 0]
     for (const [x, z, hx, hz, a] of this.feet) { const c = Math.cos(a), q = Math.sin(a), box = hx !== hz || a !== 0, K = P.length / 3, m = Math.min(.55, Math.max(hx, hz))
       R.forEach((r, i) => { for (let k = 0; k <= N; k++) { const t = k / N * 6.2832, ct = Math.cos(t), st = Math.sin(t), e = box ? 1 / Math.max(Math.abs(ct), Math.abs(st)) ** .8 : 1, g = Math.max(0, r - 1) * m, lx = ct * e * (hx * Math.min(1, r) + g), lz = st * e * (hz * Math.min(1, r) + g), X = x + lx * c + lz * q, Z = z - lx * q + lz * c; P.push(X, this.h(X, Z) + .035, Z); C.push(.018, .024, .012, A[i]) } })
       for (let i = 0; i < R.length - 1; i++) for (let k = 0; k < N; k++) { const o = K + i * (N + 1) + k; I.push(o, o + 1, o + N + 1, o + 1, o + N + 2, o + N + 1) } }
@@ -289,9 +290,9 @@ export class Place {
   }
   finish() {
     this.contact()
-    const add = (b: Batch, m: THREE.Material, small: boolean, cast = true) => { if (b.idx.length) { const k = this.attach(b.mesh(m, cast), small) as THREE.Mesh; return k } }
+    const add = (b: Batch, m: THREE.Material, small: boolean, cast = true) => { if (b.idx.length) { const k = this.attach(b.mesh(m, cast), small) as THREE.Mesh; if (m !== poolMat && m !== glassMat) addLod(k, this.ox, this.oz, false, small); return k } }
     add(this.b, uber, false); add(this.s, uber, true); add(this.d, uberDouble, true); add(this.w, poolMat, false, false)?.renderOrder !== undefined; const g = add(this.g, glassMat, false, false); if (g) g.renderOrder = 3
-    if (this.l.idx.length) this.attach(this.l.mesh())
+    if (this.l.idx.length) addLod(this.attach(this.l.mesh()) as THREE.Mesh, this.ox, this.oz, true)
     this.ctx.spaces.world.scene.add(this.group)
   }
 }

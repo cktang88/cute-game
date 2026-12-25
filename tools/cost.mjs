@@ -2,10 +2,12 @@
 import { open } from './lib.mjs'
 const q = process.argv[2] ?? 'low', spots = process.argv[3] ? JSON.parse(process.argv[3]) : { home: [-8, 86, 0], village: [92, 122, 3.1], hushwood: [-126, 34, 2.6], falls: [108, -84, 2.4], meadow: [16, -57, 0.5], lake: [44, -14, 3.1] }
 const g = await open({ w: 1280, h: 720, q })
-const out = await g.page.evaluate(spots => {
+const out = await g.page.evaluate(async spots => {
   const G = window.__game, c = G.ctx, r = c.renderer, info = r.info, res = {}; info.autoReset = false
   for (const [n, s] of Object.entries(spots)) {
     c.player.teleport(...s); c.cam.yaw = 0; c.cam.pitch = 0.2; c.cam.distance = 7; G.step(1.5, 0.1)
+    for (let i = 0; i < 4000 && globalThis.__lodBusy?.(); i++) { G.step(0.05, 0.05); await new Promise(f => setTimeout(f, 4)) } // coarse levels are made in a worker, so let its answers in
+    G.step(0.5, 0.1)
     const rows = {}, passes = {}, orig = r.renderBufferDirect
     r.renderBufferDirect = function (cam, scene, geo, mat, obj, grp) {
       const a = info.render.triangles, k = info.render.calls; orig.call(r, cam, scene, geo, mat, obj, grp); const t = info.render.triangles - a, d = info.render.calls - k; if (t < 3) return
