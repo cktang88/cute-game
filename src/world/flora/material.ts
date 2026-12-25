@@ -118,9 +118,12 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
           if (mode < .5) { float rib = 1.-smoothstep(.03,.1+fwidth(m),m), s1 = abs(fract(q.y*6.5-m*1.5)-.5)*2., sv = smoothstep(.72,.98,s1)*(1.-smoothstep(.25,.9,aw)); alb *= .9*mix(.93,1.1,smoothstep(.0,.8,1.-s1)); alb = mix(alb, alb*1.5+vec3(.03,.045,.01), max(rib,sv*.6)); gGloss = .3;
             // Lived-in leaves: blotches between the veins, a paler or browner margin, and a bite of rust here and there.
             float bl = fnoise(vec3(q.x*2.5+vWp.x*2., q.y*5., vWp.z*2.+q.y*2.)); alb *= .8+.42*bl; alb = mix(alb, vec3(.42,.27,.09), .55*smoothstep(.72,1.,m)*smoothstep(.45,.75,bl)*smoothstep(.35,1.,q.y)); }
-          else if (mode > 2.5 && mode < 3.5) { float f = smoothstep(.45,1.,abs(sin(q.x*13.+sin(q.y*5.)*.4)))*smoothstep(.05,.3,q.y)*(1.-smoothstep(.1,.4,fwidth(q.x)*3.)); alb *= 1.-.1*f; alb *= mix(vec3(.7,.6,.76), vec3(1.05,1.04,1.02), smoothstep(-.05,.6,q.y)); alb *= .93+.14*fnoise(vec3(q.x*3.+vWp.x*4., q.y*3., vWp.z*4.)); alb *= 1.+.14*smoothstep(.65,1.,m); gGloss = .12; } }
+          else if (mode > 2.5 && mode < 3.5) { float fine = 1.-smoothstep(.1,.4,fwidth(q.x)*3.), f = smoothstep(.8,1.,abs(sin(q.x*15.+sin(q.y*4.+q.x*3.)*.35)))*(.4+.6*fnoise(vec3(q.x*6.,q.y*2.,vWp.x*3.)))*smoothstep(.04,.25,q.y)*smoothstep(1.,.7,q.y)*fine; alb *= 1.-.3*f;
+            alb *= mix(vec3(.5,.41,.46), vec3(.95,.94,.92), smoothstep(-.02,.45,q.y)); alb *= 1.+.16*smoothstep(.5,1.,q.y); alb *= 1.-.22*smoothstep(.45,.0,m)*smoothstep(.95,.3,q.y);                                  // a shaded throat, paler to the rim
+            float e = max(m, smoothstep(.0,1.,q.y)*1.0), rim = smoothstep(.9,.97,e)*fine; alb *= 1.-.3*smoothstep(.7,.88,e)*(1.-rim)*fine; alb *= 1.+.45*rim;        // the edge has a thickness: a line of light with its own shadow inside
+            alb *= .93+.14*fnoise(vec3(q.x*3.+vWp.x*4., q.y*3., vWp.z*4.)); alb *= 1.+.14*smoothstep(.65,1.,m); gGloss = .12; } }
         if (mode < .5) { alb = mix(vec3(dot(alb,vec3(.3,.59,.11))), alb, .85)*vec3(.89,.87,.89); gThin = 1.; gWrap = .2; gRamp = 1.; gGlow = vec3(1.1,1.05,.5); }
-        else if (mode > 2.5 && mode < 3.5) { if (vInfo.x < .5) alb *= vUv2.x > 1.5 ? 1. : .92+.12*fnoise(vWp*30.); gThin = .9; gWrap = .55; gAo = mix(1.,gAo,.7); gGlow = vec3(1.1,.95,.95); }
+        else if (mode > 2.5 && mode < 3.5) { if (vInfo.x < .5) alb *= vUv2.x > 1.5 ? 1. : .92+.12*fnoise(vWp*30.); gThin = vUv2.x > 1.5 ? .5 : .9; gWrap = vUv2.x > 1.5 ? .3 : .55; gAo = mix(1.,gAo,.7); gGlow = vec3(1.1,.95,.95); }
         else if (mode > 4.5 && mode < 4.9) { gThin = .8; gWrap = .5; gEmit = alb*uNight*alb*mix(.35,1.,gAo)*1.7; }
         else if (mode < 2.5) {
           float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = texture(uLayers, vec3(vUv2, vInfo.x), 2.).g*1.4;

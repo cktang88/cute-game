@@ -1,7 +1,7 @@
 import { ledges } from '../cliffs.ts'
 import { HALF, POIS, clamp, fbm, heightAt, lakeDistAt, noise, pathDist, rng, smooth } from '../layout.ts'
 import { fields, waterDist, zone } from './fields.ts'
-import { theStand } from './place.ts'
+import { shutsView, theStand } from './place.ts'
 import type { PlantId } from './plants.ts'
 import { Bag, onSlope } from './scatter.ts'
 type RGB = readonly [number, number, number]
@@ -138,5 +138,6 @@ export function plantBags(density: number): Map<PlantId, Bag> {
       const L = Math.floor(clamp(noise(X * 0.04 + 7, Z * 0.04 + 52) * 1.6 - 0.3, 0, 0.99) * 6), n = 4 + Math.floor(w * 6)
       for (let k = 0; k < n; k++) { const a = k * 2.4 + v * 9, d = k ? 0.35 + q() * 1.5 : 0, x = X + Math.cos(a) * d, z = Z + Math.sin(a) * d, id: PlantId = k < 1 + w * 2 ? LEAD[L] : WITH[L][Math.floor(q() * 2.99)], e = 0.88 + q() * 0.24; if (pathDist(x, z) > 2.2) bag(id).add(x, heightAt(x, z), z, (k ? 0.6 : 0.95) + q() * 0.4, q() * 6.283, [e, e, e], FLAT.test(id) ? grad(x, z, 0.8) : q() * 0.14, q()) }
       if (w > 0.6) { const S = 0.3 + q() * 0.5, x = X + 0.9, z = Z - 0.6; if (pathDist(x, z) > 3) bag(w > 0.8 ? 'rock1' : 'rock0').add(x, heightAt(x, z) - S * 0.2, z, S, q() * 6.283, [1, 1, 0.95], 0.08, q()) } } }
+  for (const [k, b] of bags) if (/^(bush|bramble|sapling|umbel|foxglove)/.test(k)) { const a = b.a; b.a = []; for (let i = 0; i < a.length; i += 8) if (!shutsView(a[i], a[i + 2])) for (let j = 0; j < 8; j++) b.a.push(a[i + j]) }
   void HALF; return bags
 }

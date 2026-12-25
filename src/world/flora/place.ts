@@ -16,6 +16,8 @@ const VIEWS: [V2, V2, number][] = [
 /** Sightlines from the paths to the skyline landmarks (explore/places/beacons.ts). Cut after the forest has grown, so no other tree moves. From, to, half width at the far end. */
 const SIGHT: [V2, V2, number][] = [[[-86, -136], [-54, -93], 5], [[-92, -40], [-54, -93], 6], [[-100, 12], [-121, 44], 5], [[-155, 58], [-121, 44], 5], [[-6, -152], [6, -174], 7], [[72, -164], [6, -174], 7], [[-122, -84], [-198, -56], 8], [[-136, 22], [-205, -52], 8], [[-120, 158], [-168, 122], 6], [[-22, 116], [-121, 44], 7], [[-84, 169], [-20, 195], 6], [[-22, 116], [-20, 195], 6],
   /* the lake from Kite Overlook */ [[116, -170], [94, -62], 30], [[116, -153], [114, -171], 9], [[108, -163], [125, -158], 9], /* the hot pools are too hot for roots */ [[162, 130.300], [181, 133.200], 7.5], [[181, 133.200], [163, 130.500], 6.5], /* the sunflower keeps its own clearing, and shows from the path */ [[-40, 146], [-20, 195], 10], [[-20, 195], [-45, 150], 9], [[-20, 197], [-22, 178], 9], [[-28, 188], [-13, 190], 9]]
+/** Near either end of a sightline, where a bush would fill the view. */
+export function shutsView(x: number, z: number) { return SIGHT.some(([a, b, w]) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), u = ((x - a[0]) * dx + (z - a[1]) * dz) / L; return u > -1.5 && u < L + 1.5 && (u < 30 || u > L - 14) && Math.abs((x - a[0]) * dz - (z - a[1]) * dx) / L < 1.5 + w * u / L }) }
 function onSight(x: number, z: number, pad: number) {
   for (const [a, b, w] of SIGHT) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < 1.5 + w * t + pad) return true }
   return false
