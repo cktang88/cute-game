@@ -24,12 +24,13 @@ export const pull = (c: Counter): Step<Pulled> => {
   }
   const tools = () => c.tools(['Make the whole cup for me', () => { c.all = true; self() }], ['Do this step for me', self]), self = () => { if (!auto && phase !== 'done') { auto = 1; c.words(''); c.side(null); c.tools(['By hand', () => { auto = 0; c.all = false; idle = 0; b.finger = null; tools() }]) } }; tools(); go('grind'); if (c.all) self(); pullTest = { get phase() { return phase }, puck, get shot() { return shot } }
   const stop = () => { if (shot && shot.out > 2) { ctx.audio.play('rotate', { pitch: 0.8 }); go('done') } }
-  return { on: 'bar', done, tick(dt, w, hh) {
-    const press = hand.down || hand.key, hit = press && !was; idle += dt; if (c.all && phase === 'done' && idle > 1.6 && out) give(out); b.aim(hand.x, hand.y, at); const rr = at.length(), sound = (s: 'mine' | 'water' | 'rustle', every: number, pitch: number, volume: number) => { if ((hum -= dt) < 0) { hum = every; ctx.audio.play(s, { pitch, volume }) } }
+  const mill = ctx.audio.held('grind'), pump = ctx.audio.held('pump'), drip = ctx.audio.held('drip')
+  return { on: 'bar', done, end() { mill.stop(); pump.stop(); drip.stop() }, tick(dt, w, hh) {
+    const press = hand.down || hand.key, hit = press && !was; idle += dt; if (c.all && phase === 'done' && idle > 1.6 && out) give(out); b.aim(hand.x, hand.y, at); const rr = at.length(), sound = (s: 'rustle', every: number, pitch: number, volume: number) => { if ((hum -= dt) < 0) { hum = every; ctx.audio.play(s, { pitch, volume }) } }
     if (auto && phase === 'grind') { auto += dt * 5; at.set(Math.sin(auto) * 0.24, Math.cos(auto * 0.7) * 0.24) }
     if (phase === 'grind') {
       const inside = auto || rr < 1.3; if (rr > 0.5 && !auto) at.multiplyScalar(0.5 / rr); b.at.lerp(at, 1 - Math.exp(-dt * 14)); const on = auto ? b.dose < 18 : press && !!inside && b.dose < 22; b.grinding = on
-      if (on) { idle = 0; b.drop(dt * (5 - 2 * puck.grind)); b.shape(); sound('rustle', 0.09, 0.55 + puck.grind * 0.35, 0.22) }
+      if (on) { idle = 0; b.drop(dt * (5 - 2 * puck.grind)); b.shape() }
       if (!auto) c.words(b.dose < 1 ? 'Hold to grind, and move about so it falls evenly.' : b.dose < 15 ? 'A little more. The basket likes to be nearly full.' : b.dose < 19.5 ? 'That is about a basketful.' : 'It is heaped. The water will have to push.')
       if (b.dose > 8 && idle > 0.25 && !on) { if (auto) go('level'); else if (!c.root.querySelector('.cf-btns button')) c.buttons(['Enough', () => go('level')]) }
     } else if (phase === 'level') {
@@ -37,7 +38,7 @@ export const pull = (c: Counter): Step<Pulled> => {
       if (auto || press && rr < 1.1) { if (rr > 0.62 && !auto) at.multiplyScalar(0.62 / rr); if (!b.finger) { b.finger = at.clone(); last.copy(at) } b.sweep(last.x, last.y, at.x, at.y); if (last.distanceTo(at) > 0.01) sound('rustle', 0.16, 1.4, 0.10); last.copy(at); b.finger.copy(at); b.shape() } else b.finger = null
       if (!auto) c.words(b.level > 0.8 ? 'Flat as a pond.' : b.level > 0.5 ? 'Nearly. One side still lies lower.' : 'Draw a finger through it until it lies flat. Water always finds the low side.'); else if (idle > 1.1) go('tamp')
     } else if (phase === 'tamp') {
-      const rest = b.surfaceY, on = auto ? puck.tamp < 0.65 : press; if (on && b.tamperY <= rest + 0.02) { puck.tamp = Math.min(1, puck.tamp + dt * 0.62); b.pressed = puck.tamp; b.shape(); if (!was) ctx.audio.play('place', { pitch: 1.3, volume: 0.6 }) }
+      const rest = b.surfaceY, on = auto ? puck.tamp < 0.65 : press; if (on && b.tamperY <= rest + 0.02) { if (auto ? !puck.tamp : !was) ctx.audio.play('tamp'); puck.tamp = Math.min(1, puck.tamp + dt * 0.62); b.pressed = puck.tamp; b.shape(); }
       b.tamperY += ((on || puck.tamp > 0 && after < 0.15 ? b.surfaceY : 1.0) - b.tamperY) * (1 - Math.exp(-dt * 13)); if (!on && puck.tamp > 0.04) after += dt; else after = 0
       if (!auto) c.words(puck.tamp < 0.05 ? 'Hold to lean on it. Let go when it feels like enough.' : puck.tamp < 0.4 ? 'Lightly.' : puck.tamp < 0.75 ? (b.level > 0.6 ? 'Firm, like a handshake.' : 'Firm, but it leans. The water will find that.') : 'With the whole animal.'); if (after > 0.45) { after = 0; go('lock') }
     } else if (phase === 'lock') {
@@ -45,9 +46,10 @@ export const pull = (c: Counter): Step<Pulled> => {
       c.words(auto ? '' : b.lock > 0.12 ? 'Further round. It holds by itself once it is home.' : 'Drag to the right, all the way round, until it is tight.'); if (!auto && !hand.down && b.lock >= 0.6) b.lock = Math.min(1, b.lock + dt * 2); if (b.lock >= 0.97) { b.lock = 1; go('pull') }
     } else if (phase === 'pull' && shot) {
       if (!running) { c.words(auto ? '' : 'Tap to pull the lever.'); if (hit || auto && idle > 0.4) { running = true; b.pull = 1; ctx.audio.play('set', { pitch: 0.7 }); c.buttons(['Stop', stop]) } }
-      else { shot.step(dt); sound('water', 0.14, 0.5 + shot.thread * 0.5, 0.05 + shot.thread * 0.09); const bl = shot.blond; if (!auto) c.words(shot.out <= 0 ? 'Nothing yet. The coffee is drinking first.' : shot.thread < 0.35 ? 'Drops. Slow ones.' : shot.balance < -0.2 && bl < 0.85 ? 'Dark, and thick as honey. Not yet.' : bl < 0.6 ? 'Hazel now. This is the sweet part. Tap to stop, now or a little later.' : bl < 0.85 ? 'Going blond.' : 'Pale as straw. It has nothing more to say.')
+      else { shot.step(dt); const bl = shot.blond; if (!auto) c.words(shot.out <= 0 ? 'Nothing yet. The coffee is drinking first.' : shot.thread < 0.35 ? 'Drops. Slow ones.' : shot.balance < -0.2 && bl < 0.85 ? 'Dark, and thick as honey. Not yet.' : bl < 0.6 ? 'Hazel now. This is the sweet part. Tap to stop, now or a little later.' : bl < 0.85 ? 'Going blond.' : 'Pale as straw. It has nothing more to say.')
         if (hit && shot.out > 2 || auto && shot.out >= 36 || shot.out > 75 || shot.t > 130) stop() }
     }
+    const run = phase === 'pull' && running && shot; mill.set(phase === 'grind' && b.grinding ? 1 : 0, puck.grind); pump.set(run ? 0.8 : 0, 0.5); drip.set(run && run.out > 0 ? 1 : 0, run ? run.thread : 0)
     was = press; if (w && hh) b.draw(dt, w, hh, shot, shot ? shot.out / 42 : 0, (c as { blind?: boolean }).blind)
   } }
 }

@@ -12,3 +12,11 @@
 
 ## Next
 Ears: developer mode, Music (Mix, scenes, held sounds). Barnaby's search calls `audio.scene('lost')`. Safari and iPhone are untested.
+
+## Third round: 25 December
+
+- **Levels, measured at the loudspeaker** (`node tools/music.mjs`, default sliders): music scenes -26 to -23 LUFS, the valley alone -34 to -28. Everything at once (dance, river, falls, fire, steam, grinder, bell, kettle, voices, two effects every quarter second) peaks at -2.3 dB, so nothing clips. The game has no rain yet, so rain is not in that. The browser's compressor adds about 4 dB by itself; the extra lift of the second round was therefore too much and is gone.
+- **New sounds:** `gust` and `scramble` (for critters), `letter` (a metal letterbox, then paper), `done`, `pin`, `lamp`. `letter` and `done` play by themselves from `core/leads.ts`: a new unread letter, or a step of an open lead getting further. Nobody needs to call them.
+- **Tuned:** the bells for finds, solved puzzles, sales and gems are written in D and follow the key of the piece that is playing.
+- **Café:** grinder, pump, drip, steam, milk, kettle, whisk and oven follow the hand in all of its scenes.
+- **Not heard by anybody yet.** Not tried in Safari or on a phone.

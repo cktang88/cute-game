@@ -14,7 +14,7 @@ export function hold(e: Engine, strip: Strip, name: HeldName): Held {
   }
   return {
     set(level, tone = 0.5) {
-      if (over) return; if (!src) begin(); if (!src) return; const l = unit(level), k = unit(tone), t = t0(), to = (p: AudioParam, v: number, s = 0.06) => p.setTargetAtTime(v, t, s); let g = l
+      if (over || !src && level <= 0) return; if (!src) begin(); if (!src) return; const l = unit(level), k = unit(tone), t = t0(), to = (p: AudioParam, v: number, s = 0.06) => p.setTargetAtTime(v, t, s); let g = l
       if (name === 'grind') { to(src.playbackRate, mix(0.8, 1.15, k)); to(low.frequency, mix(3200, 7500, k)) }
       else if (name === 'pump') to(low.frequency, mix(700, 2200, k))
       else if (name === 'pour') { to(src.playbackRate, mix(0.85, 1.3, k)); to(body.frequency, mix(420, 1700, k * k)); to(body.gain, 9); to(low.frequency, 6500) }

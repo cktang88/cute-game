@@ -21,21 +21,23 @@ export const whisk = (c: Counter): Step<Whisked> => {
   }
   start(); whiskTest = { get phase() { return phase }, get tea() { return tea } }
   const offer = (t: string, f: () => void) => { if (!asked) { asked = true; c.buttons([t, f]) } }
-  return { on: 'bowl', done, end() { b.pouring = false }, tick(dt, w, hh) {
+  const kettle = ctx.audio.held('pour'), stir = ctx.audio.held('whisk')
+  return { on: 'bowl', done, end() { b.pouring = false; kettle.stop(); stir.stop() }, tick(dt, w, hh) {
     clock += dt; if (c.all && phase === 'done' && clock > 1.8 && made) give(made(!!c.want?.milk)); b.frame(w, hh); b.aim(hand.x, hand.y, to); const press = (hand.down || hand.key) && !was; if (!hand.down && !hand.key) was = false; idle = press ? 0 : idle + dt
     const hold = auto || press, reach = phase === 'whisk' ? 0.62 : phase === 'sift' ? 1 : 0.7; if (auto) to.set(phase === 'sift' ? Math.sin(clock * 13) * 0.4 : Math.sin(clock * (phase === 'whisk' ? 17 : 2)) * 0.34, phase === 'whisk' ? Math.sin(clock * 2.1) * 0.3 : 0); const far = to.length(); if (far > reach) to.multiplyScalar(reach / far)
-    old.copy(b.at); if (phase !== 'done') b.at.lerp(to, 1 - Math.exp(-dt * (phase === 'whisk' ? 34 : 18))); const v = b.at.distanceTo(old) / Math.max(1e-4, dt), sound = (s: 'rustle' | 'water', every: number, pitch: number, volume: number) => { if ((hum -= dt) < 0) { hum = every; ctx.audio.play(s, { pitch, volume }) } }
+    old.copy(b.at); if (phase !== 'done') b.at.lerp(to, 1 - Math.exp(-dt * (phase === 'whisk' ? 34 : 18))); const v = b.at.distanceTo(old) / Math.max(1e-4, dt), sound = (s: 'rustle', every: number, pitch: number, volume: number) => { if ((hum -= dt) < 0) { hum = every; ctx.audio.play(s, { pitch, volume }) } }
     if (phase === 'sift') {
       b.much = total;      if (hold && b.load > 0) { const g = Math.min(v, 6) * dt * 0.11 * total; tea.powder = Math.min(total, tea.powder + g); b.load = 1 - tea.powder / total; if (v > 0.3) { b.sift(v > 1.5 ? 9 : 3); sound('rustle', 0.13, 1.7, 0.10) } }
       if (!auto) c.words(tea.powder < 0.05 ? 'Hold, and shake the sieve from side to side.' : b.load > 0.4 ? 'It falls like green snow.' : 'Nearly through. The last of it likes to cling.'); if (b.load <= 0.02) { if (clock > 0.5) go('water') } else if (!auto && tea.powder > total * 0.3 && idle > 0.5) offer('Tip the rest in', () => go('water'))
     } else if (phase === 'water') {
-      const full = 95, want = total >= 4 ? 40 : 66; b.pouring = hold && b.tool === 'kettle' && clock > 0.35 && tea.water < (auto ? want : full); if (b.pouring) { tea.water += dt * 27; tea.mixed = Math.min(0.3, tea.mixed + dt * 0.12); sound('water', 0.13, 0.9 + tea.water / 130, 0.13); if (asked) { asked = false; c.buttons() } }
+      const full = 95, want = total >= 4 ? 40 : 66; b.pouring = hold && b.tool === 'kettle' && clock > 0.35 && tea.water < (auto ? want : full); if (b.pouring) { tea.water += dt * 27; tea.mixed = Math.min(0.3, tea.mixed + dt * 0.12); if (asked) { asked = false; c.buttons() } }
       if (!auto) { c.words(tea.water < 2 ? 'Hold to pour, about a third of the bowl.' : tea.water < 34 ? (total >= 3 ? 'A little water and it stays thick, for kneading.' : 'More yet. The bowl should be about a third full.') : tea.water < 80 ? 'That is about right.' : 'A long, thin tea, then.'); if (tea.water > 14 && idle > 0.3) offer('Take the whisk', () => go('whisk')) } if (auto && tea.water >= want || tea.water >= full) go('whisk')
     } else if (phase === 'whisk') {
-      if (hold && clock > 0.4) { tea.whisk(dt, old.x, old.y, b.at.x, b.at.y); if (v > 0.6) sound('rustle', 0.085, 1.15 + tea.work * 0.5, 0.05 + tea.work * 0.10) } else tea.work *= Math.exp(-dt * 6)
+      if (hold && clock > 0.4) { tea.whisk(dt, old.x, old.y, b.at.x, b.at.y); } else tea.work *= Math.exp(-dt * 6)
       const cover = tea.cover; if (!auto) { c.words(tea.mixed < 0.3 ? 'Hold, and whisk: quick and small, there and back, like writing the letter M.' : tea.thick > 0.6 ? 'Thick as paint. Slowly now; it is more kneading than whisking.' : cover < 0.16 ? (tea.beat < 0.8 && v > 0.8 ? 'Circles only stir it. There and back, from the wrist.' : 'Dark and glossy. Quicker, and it will start to foam.') : tea.coarse > 0.45 ? 'Here it comes. The big bubbles first.' : 'Paler, and finer. You could stop when you like it.'); if (tea.mixed > 0.35 && idle > 0.5) offer('Lift the whisk', () => go('done')); else if (asked && press) { asked = false; c.buttons() } } else if (clock > 0.4 && (tea.thick > 0.6 ? tea.mixed >= 1 && clock > 5 : cover > 0.6 && tea.coarse < 0.3) || auto && clock > 16) go('done')
     }
     if (phase === 'done') tea.rest(dt)
+    kettle.set(b.pouring ? 0.9 : 0, tea.water / 110); stir.set(phase === 'whisk' && hold && clock > 0.4 && v > 0.3 ? Math.min(1, 0.25 + v / 6) : 0)
     if (w && hh) b.draw(dt, w, hh, tea, (c as { blind?: boolean }).blind)
   } }
 }

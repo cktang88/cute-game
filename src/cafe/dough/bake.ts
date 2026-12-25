@@ -21,7 +21,9 @@ export const bake = (c: Counter): Step<Baked> => {
   const tools = () => c.tools(['Bake them for me', self]), self = () => { auto = true; c.words(''); c.buttons(); c.tools(['By hand', () => { auto = false; offered = false; tools(); if (phase === 'oven') c.buttons(['Take them out', () => go('done')]) }]) }
   b.reset(); tools(); bakeTest = { get phase() { return phase }, get work() { return b.work }, get round() { return b.round }, get colour() { return b.colour } }
   const sound = (s: 'rustle' | 'step-wood', every: number, pitch: number, volume: number) => { if ((hum -= 1) < 0) { hum = every; ctx.audio.play(s, { pitch, volume }) } }
-  return { on: 'dough', done, tick(dt, w, hh) {
+  const fire = ctx.audio.held('oven')
+  return { on: 'dough', done, end() { fire.stop() }, tick(dt, w, hh) {
+    fire.set(phase === 'oven' ? 0.8 : 0, 0.4)
     clock += dt; const held = hand.down || hand.key; if (!held) was = false; let press = held && !was; b.aim(hand.x, hand.y, to)
     if (auto) { press = phase === 'knead' ? clock % 1.1 < 0.75 : phase === 'roll'; if (phase === 'knead') { const k = clock % 1.1 / 1.1; to.set(Math.sin(clock * 1.3) * 0.25, 0.45 - 0.9 * Math.min(1, k * 1.4)) } else if (phase === 'roll') { const i = b.round.findIndex(q => q < 1), [x, z] = SPOTS[Math.max(0, i)]; to.set(x + Math.cos(clock * 13) * 0.09, z + Math.sin(clock * 13) * 0.09) } }
     // Space alone has no path of its own: the paw rocks back and forth by itself
