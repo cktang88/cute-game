@@ -117,7 +117,7 @@ export function tearoomTick(ctx: Ctx, dt: number) {
   if (!making) together(ctx, dt)
   for (const g of [...guests]) {
     if (g.b.busy !== 'cafe') { leave(ctx, g); continue } if (!making) g.t += dt; const b = g.b, close = Math.hypot(P.x - g.seat.x, P.z - g.seat.z)
-    if (g.phase === 'come') { if (b.there && Math.hypot(b.pos.x - g.seat.x, b.pos.z - g.seat.z) < 0.6 || g.t > 75) { b.pos.set(g.seat.x, b.pos.y, g.seat.z); b.pos.y = ctx.spaces.world.groundAt(g.seat.x, g.seat.z, g.table.y + 0.3); b.path = []; b.there = true; g.phase = 'wait'; g.t = 0; if (!far) { order(ctx, g); ctx.audio.play('bell', { at: g.it.position, volume: 0.5 }); ctx.ui.toast(`${person(b.v.id).met ? b.v.name : 'Somebody'} has sat down on the terrace.`, { kind: 'info' }) } } }
+    if (g.phase === 'come') { if (b.there && Math.hypot(b.pos.x - g.seat.x, b.pos.z - g.seat.z) < 0.6 || g.t > 75) { b.pos.set(g.seat.x, b.pos.y, g.seat.z); b.pos.y = ctx.spaces.world.groundAt(g.seat.x, g.seat.z, g.table.y + 0.3); b.path = []; b.there = true; g.phase = 'wait'; g.t = 0; if (!far) { order(ctx, g); ctx.audio.play('ting', { at: g.it.position, volume: 0.5 }); ctx.ui.toast(`${person(b.v.id).met ? b.v.name : 'Somebody'} has sat down on the terrace.`, { kind: 'info' }) } } }
     else if (g.phase === 'wait') { if (close < 7 && g.t - g.said > 16 && !saying(b.v.id) && !making) order(ctx, g); g.away = far && !making ? g.away + dt : 0; if (!on || g.away > 25) leave(ctx, g, far ? '' : 'Another day, then.') }
     else { if (g.eat && !chat && g.t > 14) { say(ctx, g, pick(BAKES[g.eat].said), 6); g.eat = undefined; const pl = g.plate!.children[1]; pl?.scale.setScalar(0.62) } if ((g.next -= dt) < 0) { g.next = 8 + Math.random() * 6; void b.rig?.act('eat') } if (g.t > g.stay) leave(ctx, g, g.o.bye) }
   }
