@@ -1,5 +1,6 @@
 /** Geometry kit. Everything is written straight into merged buffers in local metres. */
 import { measure } from './truth.ts'
+import { ACTS } from '../critters/acts.ts'
 import * as THREE from 'three'
 import type { Collider, Ctx } from '../core/types.ts'
 import { heightAt, rng } from '../world/layout.ts'
@@ -9,6 +10,10 @@ import { addLod, dropLod } from './lod.ts'
 
 export type P3 = readonly [number, number, number]
 export type Rand = () => number
+/** The gesture for a deed, by the verb its prompt begins with. Until critters has 'strike', 'push' and 'pull', the nearest one there is. */
+const VERBS: [RegExp, string, string][] = [[/^(Strike|Drum|Knock|Ring|Set them)/, 'strike', 'place'], [/^(Press|Push)/, 'push', 'place'], [/^(Raise|Lower|Run the|Pull)/, 'pull', 'shake'], [/^(Tap|Add|Drop)/, 'place', 'place'], [/^(Pick up|Take|Lift|Reach|Straighten)/, 'pick', 'pick'], [/^Shake/, 'shake', 'shake']]
+type Deed = Parameters<Ctx['player']['act']>[0]
+export const deed = (verb: string): Deed | null => { const v = VERBS.find(q => q[0].test(verb)); return v ? (v[1] in ACTS ? v[1] : v[2]) as Deed : null }
 const cc = new THREE.Color(), lin = new Map<string, [number, number, number]>()
 export const rgb = (h: string): [number, number, number] => { let v = lin.get(h); if (!v) { cc.set(h); v = [cc.r, cc.g, cc.b]; lin.set(h, v) } return v }
 export const mix3 = (a: readonly number[], b: readonly number[], t: number): [number, number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
@@ -302,9 +307,11 @@ export class Place {
       for (let i = 0; i < q.length - 1; i++) { const a = q[i], b = q[i + 1], dx = b[0] - a[0], dz = b[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1))), d = (x - a[0] - dx * t) ** 2 + (z - a[2] - dz * t) ** 2; if (d < bd) { bd = d; best = a[1] + (b[1] - a[1]) * t - (round ? round * (1 - Math.sqrt(1 - Math.min(1, d / (w * w * 1.2)))) : 0) } }
       return best })
   }
-  use(x: number, y: number, z: number, radius: number, prompt: string | (() => string | null), fn: () => void, priority = 0, hold?: number) { const i = { space: 'world' as const, position: this.world(x, y, z), radius, prompt: typeof prompt === 'string' ? () => prompt : prompt, interact: fn, priority, hold }; this.ctx.interactables.add(i); this.undo.push(() => this.ctx.interactables.delete(i)); return i }
+  /** Whether `use` gives the hero a gesture by itself. Off where a place directs its own. */
+  gestures = true
+  use(x: number, y: number, z: number, radius: number, prompt: string | (() => string | null), fn: () => void, priority = 0, hold?: number) { const i = { space: 'world' as const, position: this.world(x, y, z), radius, prompt: typeof prompt === 'string' ? () => prompt : prompt, interact: () => { const at = i.position, kind = hold || !this.gestures ? null : deed(i.prompt() ?? ''); if (kind) void this.ctx.player.act(kind, at).then(fn); else fn() } /* sound and answer come when the paw arrives, not with the key */, priority, hold }; this.ctx.interactables.add(i); this.undo.push(() => this.ctx.interactables.delete(i)); return i }
   /** Bench or perch: sit facing yaw (local). */
-  seat(x: number, y: number, z: number, yaw: number, label = 'Sit a while', radius = 1.7) { const e = this.b.m.elements, a = Math.atan2(-e[2], e[0]) + yaw, at = this.world(x, y, z); return this.use(x, y, z, radius, () => this.ctx.player.state === 'sit' ? null : label, () => this.ctx.player.sit(at.clone(), a), -1) }
+  seat(x: number, y: number, z: number, yaw: number, label = 'Sit a while', radius = 1.7) { const e = this.b.m.elements, a = Math.atan2(-e[2], e[0]) + yaw, at = this.world(x, y, z); return Object.assign(this.use(x, y, z, radius, () => this.ctx.player.state === 'sit' ? null : label, () => this.ctx.player.sit(at.clone(), a), -1), { seat: { at, yaw: a, id: this.id } /* for tools */ }) }
   attach(o: THREE.Object3D, small = false) { this.group.add(o); (small ? this.small : this.big).push(o); return o }
   private contact() {
     // bases take up damp and dirt from the soil: darker over the last hand's breadth, a little moss

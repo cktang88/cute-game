@@ -1,4 +1,5 @@
 // The waterwheel by the big bridge. It lifts the river 5 m into a flume, and the water runs down to the green in a stone channel.
+import { deed } from '../kit.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { forgetSite, type Part, site, use } from '../site.ts'
@@ -17,7 +18,7 @@ const OLD = ['#8b7a62', '#7c6b54', '#97866c', '#716049']
 /** Where the channel ends, on the green. */
 export const TROUGH = { x: 89.1, z: 112.7 }
 export function waterwheel(ctx: Ctx) {
-  const p = new Place(ctx, 'wheel', 48.6, 87, 8201, 330, 150), b = p.b, T = state.tally, AX = 2.85, R = 2.75
+  const p = new Place(ctx, 'wheel', 48.6, 87, 8201, 330, 150), b = p.b, T = state.tally, AX = 2.85, R = 2.75; p.gestures = false
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, ry = 0, rx = 0, rz = 0) => b.box(w, h, d, x, y, z, ry, rx, rz)
   // ---- the race: a plank wall out in the river, a stone pier on this side
   for (let i = 0; i < 26; i++) { const z = -3.7 + i * .29; b.use('wood', OLD[i % 4], { moss: .35, v: .12 }); box(.09, 3.3 + b.r() * .2, .27, -1.18, -.95, z, 0, (b.r() - .5) * .02) }
@@ -95,13 +96,13 @@ export function waterwheel(ctx: Ctx) {
 
   // ---- by hand
   const parts: Part[] = [], idle = () => !valley.has('wheel') && !logs.some(l => l.busy) && !push
-  logs.forEach((l, i) => parts[1 - i] = use(p.use(1.7, .6, -4.3 - i * .8, 2.3, () => valley.has('wheel') || found.has('wh-log' + i) || l.busy || (i === 0 && !found.has('wh-log1')) ? null : i ? 'Pull the driftwood loose, 1 of 2' : 'Pull the driftwood loose, 2 of 2', () => { l.busy = true; const q0 = l.grp.position.clone(), r0 = l.grp.rotation.y, v = W(q0.x, .2, q0.z); void ctx.player.act('mine'); ctx.audio.play('step-wood', { at: v, pitch: .5 }); later(.45, () => { ctx.audio.play('splash', { at: v, pitch: .8 }); burst(ctx, v.x, .15, v.z, { col: '#bfe0e2', up: 2, n: 26 }) })
+  logs.forEach((l, i) => parts[1 - i] = use(p.use(1.7, .6, -4.3 - i * .8, 2.3, () => valley.has('wheel') || found.has('wh-log' + i) || l.busy || (i === 0 && !found.has('wh-log1')) ? null : i ? 'Pull the driftwood loose, 1 of 2' : 'Pull the driftwood loose, 2 of 2', () => { l.busy = true; const q0 = l.grp.position.clone(), r0 = l.grp.rotation.y, v = W(q0.x, .2, q0.z); void ctx.player.act(deed('Pull')!); ctx.audio.play('step-wood', { at: v, pitch: .5 }); later(.45, () => { ctx.audio.play('splash', { at: v, pitch: .8 }); burst(ctx, v.x, .15, v.z, { col: '#bfe0e2', up: 2, n: 26 }) })
     over(7, k => { const u = ease(Math.min(1, k * 5)), f = Math.max(0, k - .16) / .84; l.grp.position.set(q0.x - 2.6 * u - f * 1.4, q0.y + Math.sin(Math.min(1, k * 5) * Math.PI) * .7 + Math.sin(k * 30) * .03 - .06 * u, q0.z - .3 * u + f * 13); l.grp.rotation.y = r0 + u * 1.1 + f * .8 }, () => { l.busy = false; lay() }); found.add('wh-log' + i)
     ctx.ui.toast(i ? 'It rolls over once, thinks about it, and goes off down the river.' : 'The race runs clear. You can hear it, under the wheel.', { kind: 'good' }) }, 1, .7), idle, 'Driftwood is jammed in the channel, just upstream of the wheel. Stand over it and hold the key to pull it out.', () => l.grp))
   const hub = p.use(1.5, 2.9, .2, 1.9, () => { if (valley.has('wheel')) return null; if (!clear()) return 'The wheel is jammed. Clear the driftwood first'; if (!found.has('wh-push')) return 'Push the wheel'; if (!jewel()) { const g = bearing.has(ctx); return g ? `Set your ${g.name} in the bearing` : 'Look into the empty bearing' } return null }, () => {
     if (!clear()) { ctx.ui.toast('Ivy, seven years of it, and a heap of driftwood jammed in the channel upstream. That first: stand over it and pull.', { kind: 'info' }); return }
     const at = W(0, AX, 0)
-    if (!found.has('wh-push')) { void ctx.player.act('mine'); ctx.audio.play('step-wood', { at, pitch: .35 }); later(.5, () => { ctx.audio.play('rustle', { at }); burst(ctx, at.x, AX + 1.5, at.z, { col: '#7fa04a', n: 40, reach: 2, up: 1.4 }); ivy.show(false) }); over(2.6, k => { push = k < .45 ? -.75 * Math.sin(k / .45 * Math.PI) : .32 * Math.sin((k - .45) / .55 * Math.PI) }, () => { push = 0; found.add('wh-push'); lay(); ctx.audio.play('amiss', { at }); ctx.ui.toast('It gives a quarter turn, groans, and leans back again. The axle has nothing to turn on: where the bearing was, there is an empty socket.', { kind: 'info' }) }); return }
+    if (!found.has('wh-push')) { void ctx.player.act(deed('Push')!); ctx.audio.play('step-wood', { at, pitch: .35 }); later(.5, () => { ctx.audio.play('rustle', { at }); burst(ctx, at.x, AX + 1.5, at.z, { col: '#7fa04a', n: 40, reach: 2, up: 1.4 }); ivy.show(false) }); over(2.6, k => { push = k < .45 ? -.75 * Math.sin(k / .45 * Math.PI) : .32 * Math.sin((k - .45) / .55 * Math.PI) }, () => { push = 0; found.add('wh-push'); lay(); ctx.audio.play('amiss', { at }); ctx.ui.toast('It gives a quarter turn, groans, and leans back again. The axle has nothing to turn on: where the bearing was, there is an empty socket.', { kind: 'info' }) }); return }
     const g = bearing.has(ctx); if (!g) { ctx.ui.toast(bearing.none, { kind: 'info' }); return }
     const hue = ['#e99a2c', '#9a63d6', '#79d0dc', '#2fa56e', '#f0a9bd', '#dfe8f7', '#ffb27a'].indexOf(g.colour); T['wh-hue'] = Math.max(0, hue); bearing.take(ctx); found.add('wh-jewel'); void ctx.player.act('place'); stone.show(true); paint(); gaze(ctx, W(2.35, 3.75, -.85), W(1.38, AX, .02), 2.8, 40); over(1.5, k => pose(ease(k)), () => { pose(1); ctx.audio.play('set', { at, pitch: .6 }); burst(ctx, at.x + 1.3, AX, at.z, { n: 12 }); ctx.ui.toast('It fits. The whole wheel lifts its chin a finger\'s breadth, and hangs true. Now the gate.', { kind: 'good' }) }); ctx.audio.play('gem', { at }) }, 2, .5)
   const gate = p.use(1.5, 2.95, -.98, 1.6, () => valley.has('wheel') || !jewel() ? null : mending.wait.wheel?.() ?? 'Wind up the gate', () => { if (!mending.wait.wheel?.()) valley.mend('wheel') }, 3, 1)

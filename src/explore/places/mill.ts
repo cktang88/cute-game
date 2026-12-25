@@ -1,4 +1,5 @@
 // The mill's head: cap, sails, tail pole and brake. It has stood with its back to the wind for seven years, in rags.
+import { deed } from '../kit.ts'
 import { forgetSite, site, use } from '../site.ts'
 import * as THREE from 'three'
 import type { Ctx, Interactable } from '../../core/types.ts'
@@ -46,14 +47,14 @@ export function millHead(ctx: Ctx, p: Place, x: number, G: number, z: number, H:
   const spot = (r: number, prompt: () => string | null, go: () => void, pr: number, hold: number) => { const u = p.use(0, 0, 0, r, () => busy ? null : prompt(), go, pr, hold); spots.push({ pos: u.position, use: u }) }
   spot(1.9, () => on || hung > 3 ? null : cloth.ready(ctx) ? `Hang a sail, ${hung + 1} of 4` : 'Look at the bare arms', () => {
     if (!cloth.ready(ctx)) { ctx.ui.toast(cloth.none, { kind: 'info' }); return }
-    const i = hung, m = cloths[i], top = at(hub, 7); busy = true; void ctx.player.act('mine'); bundle[3 - i].show(false); m.visible = true; m.scale.set(1, .02, 1); ctx.audio.play('rustle', { at: top }); gaze(ctx, side(at(12.5, 2.6), 4), at(hub, 6.9), 4.6, 52)
+    const i = hung, m = cloths[i], top = at(hub, 7); busy = true; void ctx.player.act(deed('Pull')!); bundle[3 - i].show(false); m.visible = true; m.scale.set(1, .02, 1); ctx.audio.play('rustle', { at: top }); gaze(ctx, side(at(12.5, 2.6), 4), at(hub, 6.9), 4.6, 52)
     over(2.1, k => { const t = Math.floor(k * 5), f = k * 5 - t; m.scale.y = Math.max(.02, (t + ease(Math.min(1, f * 1.6))) / 5) }, () => { ctx.audio.play('set', { at: top }); burst(ctx, top.x, G + 5, top.z, { col: '#e8dcc0', n: 14, up: .6 })
       hung = T['mi-n'] = i + 1; const from = down(i), to = down(Math.min(3, i + 1)); if (i === 3) { rags.visible = false; hamper.show(true) } ctx.audio.play('step-wood', { at: top, pitch: .5 })
       over(1.9, k => { spin = from + (to - from) * thump(k); sails.rotation.z = spin }, () => { busy = false; ctx.ui.toast(['Up it goes, a yard at a pull. The arm swings away, and brings you the next.', 'Two. They still smell a little of floor wax and violets.', 'Three. The whole mill has begun to lean on its toes.', 'Four sails, and not a breath in them. She has her back to the wind. There is a long pole behind, for turning her head.'][i], { kind: i > 2 ? 'info' : 'good' }) }) }) }, 2, .5)
   const facing = () => ((T['mi-f'] ?? 0) % 6 + 6) % 6
   spot(1.7, () => on || hung < 4 ? on || hung ? null : 'Lean on the tail pole. The sails come first' : 'Push the tail pole round', () => {
     if (hung < 4) { ctx.ui.toast('It would turn the whole head of the mill. No use while the arms are bare.', { kind: 'info' }); return }
-    const n = facing(), a = face(n); busy = true; void ctx.player.act('mine'); const v = at(0, H); ctx.audio.play('step-wood', { at: v, pitch: .3 }); for (const t of [.9, 1.7]) later(t, () => { ctx.audio.play('step-wood', { at: v, pitch: .34 + t * .05, volume: .7 }); burst(ctx, v.x, G + H, v.z, { col: '#cbbfa5', n: 18, reach: 3, up: .3 }) })
+    const n = facing(), a = face(n); busy = true; void ctx.player.act(deed('Push')!); const v = at(0, H); ctx.audio.play('step-wood', { at: v, pitch: .3 }); for (const t of [.9, 1.7]) later(t, () => { ctx.audio.play('step-wood', { at: v, pitch: .34 + t * .05, volume: .7 }); burst(ctx, v.x, G + H, v.z, { col: '#cbbfa5', n: 18, reach: 3, up: .3 }) })
     // you walk it round: the player goes with the pole
     const P = ctx.player.position, r0 = Math.hypot(P.x - p.ox - x, P.z - p.oz - z), b0 = Math.atan2(P.x - p.ox - x, P.z - p.oz - z)
     over(2.6, k => { yaw = a - STEP * ease(k); head.rotation.y = yaw; const b = b0 - STEP * ease(k), X = p.ox + x + Math.sin(b) * r0, Z = p.oz + z + Math.cos(b) * r0; if (ctx.space.id === 'world') { P.x = X; P.z = Z; P.y = ctx.spaces.world.groundAt(X, Z); ctx.player.yaw = b - Math.PI / 2 } }, () => { busy = false; T['mi-f'] = (n + 1) % 6; yaw = face(n + 1); head.rotation.y = yaw; seat(); ctx.audio.play('land', { at: v, pitch: .7, volume: .5 }); const good = facing() === RIGHT; if (good) ctx.audio.play('rustle', { at: v }); ctx.ui.toast(good ? 'Overhead, all four sails belly out at once and pull at the brake like dogs that have seen a field.' : ['The sails hang like washing. Which way is the grass leaning? She wants it full in the face.', 'A flutter along one edge. The wind is catching her on the ear.'][Math.abs(facing() - RIGHT) === 1 ? 1 : 0], { kind: good ? 'good' : 'info' }) }) }, 1, .4)

@@ -71,7 +71,7 @@ export function pier(ctx: Ctx) {
   // rope rail
   for (const s of [-1, 1]) for (let x = -2.6; x < 14.3; x += 3.4) { b.use('cloth', '#c4b48e'); b.tube(sag([x, Y + .5, s * (W + .1)], [x + 3.4, Y + .5, s * (W + .1)], .2, 8), .028, 5, false) }
   // end of the pier: a little open-sided pavilion corner, bench, telescope of bottles, crates
-  b.push(24.6, Y + .05, -2.1, -1.2); benchSimple(); b.pop(); p.seat(24.3, Y + .52, -2, -Math.PI / 2 + Math.PI, 'Sit at the end of the pier')
+  b.push(24.6, Y + .05, -2.1, -1.2); benchSimple(); b.pop(); p.seat(24.6, Y + .52, -2.1, Math.PI - 1.2, 'Sit at the end of the pier')
   function benchSimple() { b.use('wood', '#8fa79a', { moss: .05 }); b.box(1.9, .07, .5, 0, .42, 0, 0, 0, 0, .02); for (const s of [-1, 1]) b.box(.1, .42, .42, s * .75, .21, 0) }
   A.crate(b, 19.7, Y + .04, 2.7, .62, .3, '#7fa3b0'); A.crate(b, 20.5, Y + .04, 2.85, .5, -.2); A.barrel(b, 19.6, Y + .04, -2.8, .85); A.pot(p, 25.4, Y + .04, 2.8, .5, '#5f8f95', '#f0a04a'); b.use('cloth', '#d8cfb8'); for (let i = 0; i < 5; i++) b.tube(Array.from({ length: 13 }, (_, k) => [21.6 + Math.cos(k / 12 * 6.283) * (.32 - i * .03), Y + .07 + i * .04, -2.9 + Math.sin(k / 12 * 6.283) * (.32 - i * .03)] as P3), .03, 5, false)
   // ladder down to the water

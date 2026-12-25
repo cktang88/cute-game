@@ -14,7 +14,7 @@ import { burst, countSteps, ease, forget, gaze, job, later, mending, over, part,
 const WOOD = ['#a8957a', '#96846b', '#b5a283', '#8b7c68']
 /** Between the pier and the village, over the river where it leaves the lake. Its three middle spans went in the flood. */
 export function footbridge(ctx: Ctx) {
-  const p = new Place(ctx, 'footbridge', 60.5, 12.5, 8101, 330), b = p.b, yaw = -.305, HW = .78, T = state.tally, end = 11.5
+  const p = new Place(ctx, 'footbridge', 60.5, 12.5, 8101, 330), b = p.b, yaw = -.305, HW = .78, T = state.tally, end = 11.5; p.gestures = false
   const Y = (x: number) => 2.28 + .5 * (1 - (x / end) ** 2), tilt = (x0: number, x1: number) => Math.atan2(Y(x1) - Y(x0), x1 - x0)
   b.push(0, 0, 0, yaw) // local +x is east, over the water
   const S = [-5.8, -1.9, 1, 6], GAPS = [0, 1, 2].map(i => ({ x: (S[i] + S[i + 1]) / 2, l: S[i + 1] - S[i] }))
