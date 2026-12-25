@@ -1,6 +1,6 @@
 /* Where the triangles go: node tools/cost.mjs [high|medium|low] ['{"home":[-8,86,0]}'] . Counts every pass of one real frame, by pass and by owner. */
 import { open } from './lib.mjs'
-const q = process.argv[2] ?? 'low', spots = process.argv[3] ? JSON.parse(process.argv[3]) : { home: [-8, 86, 0], village: [92, 122, 3.1], hushwood: [-126, 34, 2.6], falls: [108, -84, 2.4], meadow: [16, -57, 0.5], lake: [44, -14, 3.1] }
+const q = process.argv[2] ?? 'low', spots = process.argv[3]?.startsWith('{') ? JSON.parse(process.argv[3]) : { home: [-8, 86, 0], village: [92, 122, 3.1], hushwood: [-126, 34, 2.6], falls: [108, -84, 2.4], meadow: [16, -57, 0.5], lake: [44, -14, 3.1] }
 const g = await open({ w: 1280, h: 720, q })
 const out = await g.page.evaluate(async spots => {
   const G = window.__game, c = G.ctx, r = c.renderer, info = r.info, res = {}; info.autoReset = false
