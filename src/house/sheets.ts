@@ -1,10 +1,10 @@
 /** Dust sheets: cloth pulled taut over whatever stands under it and hanging from there in folds, until somebody takes it away with one good tug. */
 import * as THREE from 'three'
-import { Build, type Surf } from './geo.ts'
+import { Build, CLOTHS, type Surf } from './geo.ts'
 import { noise } from '../world/layout.ts'
 /** x, z, half sizes and height of a thing under the sheet. */
 export type Lump = [number, number, number, number, number]
-const LINEN: Surf = { c: '#e2d8c4', c2: '#cfc2a8', r: 1, l: 'plain' }
+const LINEN: Surf = { ...CLOTHS.chalk, c: '#e6dcc8', c2: '#d9cdb5' }
 export interface Sheet { g: THREE.Group; t: number; pull(t: number, x: number, z: number): void }
 type P2 = [number, number]
 const hull = (p: P2[]) => { p.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const half = (q: P2[]) => { const h: P2[] = []; for (const c of q) { while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (c[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (c[0] - h[h.length - 2][0]) <= 0) h.pop(); h.push(c) } h.pop(); return h }; return [...half(p), ...half([...p].reverse())] }
@@ -27,9 +27,9 @@ export function sheet(L: Lump[], seed: number, hem = 0.035): Sheet {
   const IN = 24, OUT = 20, K = IN + OUT, p = new Float32Array((K + 1) * N * 3), uv = new Float32Array((K + 1) * N * 2), id: number[] = [], bend = rim.map((_, i) => { const a = nor[(i - 9 + N) % N], b = nor[(i + 9) % N]; return Math.min(1, Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1])))) })
   for (let r = 0; r <= K; r++) for (let i = 0; i < N; i++) { const o = r * N + i, s = i / N * per, e = rim[i], n = nor[i]; let X: number, Y: number, Z: number
     if (r <= IN) { const f = 1 - Math.pow(1 - r / IN, 1.35); X = mx + (e[0] - mx) * f; Z = mz + (e[1] - mz) * f; const fold = (q: number) => Math.exp(-Math.pow((((q % 0.46) + 0.46) % 0.46 - 0.23) / 0.012, 2)); const q4 = Math.pow(f, 10); Y = at(X, Z) * (1 - q4) + rimH[i] * q4 + 0.007 + (fold(X) + fold(Z + 0.1)) * 0.005 + (noise(X * 6 + seed, Z * 6) - 0.5) * 0.012 * (1 - Math.pow(f, 6)) }
-    else { const rimY = rimH[i] + 0.007, drop = Math.max(0.05, rimY - hem - noise(s * 1.7 + seed, 3) * 0.05), d = Math.pow((r - IN) / OUT, 1.25), k = Math.pow(d, 0.62), w1 = Math.sin(s * 15 + noise(s * 1.9, seed) * 11), w2 = Math.sin(s * 29 + noise(s * 3.1, seed + 9) * 8), sharp = Math.sign(w1) * Math.pow(Math.abs(w1), 0.75), fold = (sharp * 0.034 + w2 * 0.012) * k * Math.min(1, drop / 0.5), out = 0.012 + 0.055 * d + 0.04 * k + bend[i] * 0.1 * k * (0.6 + 0.4 * w2), tx = -n[1], tz = n[0], slip = w2 * 0.012 * k
+    else { const rimY = rimH[i] + 0.007, drop = Math.max(0.05, rimY - hem - noise(s * 1.7 + seed, 3) * 0.05), d = Math.pow((r - IN) / OUT, 1.25), k = Math.pow(d, 0.62), w1 = Math.sin(s * 15 + noise(s * 1.9, seed) * 11), w2 = Math.sin(s * 29 + noise(s * 3.1, seed + 9) * 8), sharp = Math.sign(w1) * Math.pow(Math.abs(w1), 1.35), fold = (sharp * 0.046 + w2 * 0.014) * k * Math.min(1, drop / 0.5), out = 0.012 + 0.055 * d + 0.04 * k + bend[i] * 0.1 * k * (0.6 + 0.4 * w2), tx = -n[1], tz = n[0], slip = w2 * 0.012 * k
       X = e[0] + n[0] * (out + fold) + tx * slip; Z = e[1] + n[1] * (out + fold) + tz * slip; Y = rimY - drop * d - 0.012 * (1 - Math.exp(-d * 20)); if (r === K) { X -= n[0] * 0.008; Z -= n[1] * 0.008; Y += 0.004 } }
-    p[o * 3] = X; p[o * 3 + 1] = Y; p[o * 3 + 2] = Z; uv[o * 2] = s; uv[o * 2 + 1] = r * 0.05; if (r < K) { const j = (i + 1) % N, a = o, b = r * N + j, c = o + N, q = (r + 1) * N + j; id.push(a, b, c, b, q, c) } }
+    p[o * 3] = X; p[o * 3 + 1] = Y; p[o * 3 + 2] = Z; uv[o * 2] = s; uv[o * 2 + 1] = r <= IN ? Math.hypot(X - e[0], Z - e[1]) * -1 : (r - IN) / OUT * 0.9; if (r < K) { const j = (i + 1) % N, a = o, b = r * N + j, c = o + N, q = (r + 1) * N + j; id.push(a, b, c, b, q, c) } }
   const g0 = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3)); g0.setIndex(id); g0.computeVertexNormals(); if (g0.attributes.normal.getY(0) < 0) { for (let i = 0; i < id.length; i += 3) { const t = id[i]; id[i] = id[i + 1]; id[i + 1] = t } g0.setIndex(id); g0.computeVertexNormals() }
   const b = new Build(); b.mat2(LINEN).raw(p, g0.attributes.normal.array, uv, id); const g = b.done(), m = g.children[0] as THREE.Mesh, P = m.geometry.attributes.position as THREE.BufferAttribute, rest = Float32Array.from(P.array), far = Math.hypot(x1 - x0, z1 - z0) + 0.4; m.frustumCulled = false
   return { g, t: 0, pull(t, tx, tz) {   // t 0..1: the near hem goes first, the rest comes after it, over the top and into a heap
