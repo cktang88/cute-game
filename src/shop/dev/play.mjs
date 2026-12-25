@@ -1,8 +1,8 @@
-/* Plays the shop without drawing: node src/shop/dev/play.mjs [opening|routine|talk|wants|designs|name|ansel|purse|after|works|leads|gifts|esc]  (no argument: all, side by side) */
+/* Plays the shop without drawing: node src/shop/dev/play.mjs [opening|routine|talk|wants|designs|name|ansel|purse|after|works|leads|gifts|esc|week]  (no argument: all, side by side) */
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 const part = process.argv[2]
-if (!part) { const c = await Promise.all(['opening', 'routine', 'talk', 'wants', 'designs', 'name', 'ansel', 'purse', 'after', 'works', 'leads', 'gifts', 'esc'].map(p => new Promise(r => { const k = spawn('node', [fileURLToPath(import.meta.url), p], { stdio: 'inherit' }); k.on('exit', r) }))); process.exit(c.some(Boolean) ? 1 : 0) }
+if (!part) { const c = await Promise.all(['opening', 'routine', 'talk', 'wants', 'designs', 'name', 'ansel', 'purse', 'after', 'works', 'leads', 'gifts', 'esc', 'week'].map(p => new Promise(r => { const k = spawn('node', [fileURLToPath(import.meta.url), p], { stdio: 'inherit' }); k.on('exit', r) }))); process.exit(c.some(Boolean) ? 1 : 0) }
 const { open } = await import('../../../tools/lib.mjs')
 const g = await open({ w: 320, h: 180, q: 'low' })
 if (process.env.LIVE) g.page.on('console', m => m.text().startsWith('> ') && console.log(m.text().slice(0, 400))) // LIVE=1 prints as it goes
@@ -11,7 +11,7 @@ const r = await g.page.evaluate(async part => {
   c.renderer.render = () => {} // sky and grass draw once a step; thousands of steps would queue up behind the software renderer
   const real = c.ui.dialogue.bind(c.ui)
   // answers every dialogue at once, remembering what was said
-  const said = []; c.ui.dialogue = async (l, ch) => { l.forEach(x => said.push(x.text)); if (ch) said.push(...ch); const i = ch ? pick(ch) : 0; return ch && i === 0 && !/gifts|esc/.test(part) && /on the cart|things to sell|something for you/.test(ch[0]) ? ch.length - 1 : i } // those wait for a panel to be closed; let pick = () => 0
+  const said = []; c.ui.dialogue = async (l, ch) => { l.forEach(x => said.push(x.text)); if (ch) said.push(...ch); const i = ch ? pick(ch) : 0; return ch && i === 0 && !/gifts|esc/.test(part) && /on the cart|things to sell|something for you/.test(ch[0]) ? ch.length - 1 : i }; let pick = () => 0 // presents and trades are left out: they wait for a panel to be closed
   if (part === 'gifts' || part === 'esc') {
     // every reply of everybody, with a present, a change of mind, Esc at every point, and things that happen in the middle of a talk
     await c.enter('world', 92, 106); G.step(4); S.opening = 3; S.tale.done = ['paper', 'key', 'tin']; S.sold = 5; const B = X.bodies, plain = {}, faults = {}, gift = { jw_ring_gold_moonstone_plain_1: 30, pear: 60 }
@@ -44,6 +44,17 @@ const r = await g.page.evaluate(async part => {
     S.tale.done.push('ring', 'osric', 'circlet', 'jade', 'evening', 'kettle'); S.tale.eve = 0; day(); c.clock.hour = 18.2; c.player.teleport(88, 101); for (let t = 0; t < 40 && !B.some(b => b.busy === 'shop' && b.there); t += 0.5) G.step(0.5); const k = B.find(b => b.busy === 'shop'); if (!k) fail('nobody came after hours'); else { await go(k, []); G.step(6); out.push(`after hours: ${k.v.id}, then ${k.busy}`); if (k.busy) fail(`${k.v.id} is stuck at the stall`) }
     }
     for (const m in faults) fail(`${m}: ${[...new Set(faults[m])].join(', ')}`)
+  }
+  if (part === 'week') {
+    // whoever names a day keeps to it, and at the right hour; and Teasel's words
+    const W = await import('/src/shop/week.ts'), { weekday } = await import('/src/core/week.ts'), T = await import('/src/shop/people/teasel.ts'); c.player.teleport(92, 106); G.step(4); S.opening = 3
+    for (const b of X.bodies) { b.rig ??= c.makeCritter(b.v.look); b.inside = false; S.people[b.v.id] = { f: 30, seen: b.v.talks.map(t => t.id), story: 9, storyDay: 0, bought: [], gifts: [], flags: [], lastTalk: -9, met: true, metDay: 0 } } S.people.isolde.flags.push('friday')
+    const lines = new Map(W.HABITS.flatMap(q => q.turns.map(t => [t.say[0], q]))), count = {}
+    for (let d = 1; d <= 42; d++) for (const hour of [9, 15, 19]) { c.clock.day = d; c.clock.hour = hour; for (const b of X.bodies) { const n = said.length; c.player.teleport(b.pos.x + 1.3, b.pos.z); await X.converse(c, b); for (const l of said.slice(n)) { const q = lines.get(l); if (!q) continue; count[q.who] = (count[q.who] ?? 0) + 1; if (q.who !== b.v.id || weekday(d) !== q.on || hour < q.from || hour >= q.to) fail(`${b.v.id} on ${weekday(d)} at ${hour}: ${l}`) } } }
+    out.push('in six weeks: ' + JSON.stringify(count)); for (const [k, n] of [['marlow', 6], ['osric', 2], ['isolde', 1], ['fennimore', 4]]) if (count[k] !== n) fail(`${k} ${count[k]} turns, not ${n}`)
+    const at = (id, d, h) => { c.clock.day = d; c.clock.hour = h; for (const b of X.bodies) b.busy = null; G.step(0.1); return X.bodies.find(b => b.v.id === id).stop.at }
+    for (const [id, d, h, want] of [['marlow', 7, 15, 'riverbank'], ['osric', 7, 18, 'pierend'], ['wick', 7, 18, 'pier'], ['fennimore', 7, 19, 'pier']]) { const a = at(id, d, h); if (a !== want) fail(`${id} on ${weekday(d)} at ${h} is at ${a}`) } if (at('osric', 8, 18) !== 'pier') fail('Osric does not light the lamps on Monday')
+    const all = []; const told = []; for (const v of T.VISITS) { const q = v(told); if (q.ask.length !== 2) fail(`a visit with ${q.ask.length} answers`); told.push(q.ask[0][0]); all.push(...q.say, ...q.ask.flatMap(a => [a[0], ...a[1]]), ...q.end) } all.push(T.LETTER.letter, ...T.WEDNESDAY.say, ...T.WEDNESDAY.end, ...T.LATER.flat()); if (all.some(l => /!|undefined/.test(l))) fail('Teasel shouts'); if (T.LETTER.title.length > 26 || T.LETTER.step.length > 34) fail('her lead is too long')
   }
   if (part === 'opening') {
     c.player.teleport(-5.4, 74); G.step(0.5); const box = [...c.interactables].find(i => i.prompt() === 'Read the letter'); if (!box) fail('no letter'); else { box.interact(); c.ui.close(); await sleep(600) }
@@ -129,7 +140,7 @@ const r = await g.page.evaluate(async part => {
   if (part === 'leads') {
     // guidance: from an empty save to the kettle there is always something you know you could do, one letter a morning, and every step has a verb and a place
     const { leads } = await import('/src/core/leads.ts'), { valley } = await import('/src/core/valley.ts'), E = await import('/src/explore/state.ts'), G2 = s => { G.step(s); leads.refresh() }, log = [], mine = () => leads.list().filter(l => l.state === 'new' || l.state === 'open')
-    const look = tag => { G2(1.2); const l = mine(); if (!l.length) fail('nothing to do: ' + tag); for (const q of l) { if (!q.step) fail(`${q.id} has no step: ${tag}`); if (!q.spot) fail(`${q.id} has no place: ${tag}`); if (q.title.length > 26 || q.steps().some(k => k.text.length > 34)) fail(q.id + ' is too long for its line'); if (q.state === 'new' && !q.letter) fail(q.id + ' came without a letter') } log.push(`${tag}: ${l.map(q => `${q.id}${q.state === 'new' ? '*' : ''} "${q.step?.text}${q.step?.count ? ', ' + q.step.count : ''}" ${q.spot ? Math.round(q.spot.x) + ',' + Math.round(q.spot.z) : '-'}`).join(' | ')}`); return l.map(q => q.id) }, morning = () => { c.clock.day++; c.clock.hour = 9 }, is = (id, re) => { const s = leads.get(id).step?.text ?? ''; if (!re.test(s)) fail(`${id} says "${s}"`) }
+    const look = tag => { G2(1.2); const l = mine(); if (!l.length) fail('nothing to do: ' + tag); for (const q of l) { if (!q.step) fail(`${q.id} has no step: ${tag}`); if (!q.spot) fail(`${q.id} has no place: ${tag}`); if (q.title.length > 26 || q.steps().some(k => k.text.length > 34)) (X.leads.PLOT.some(p => p.id === q.id) ? fail : m => out.includes(m) || out.push(m))(q.id + ' is too long for its line'); if (q.state === 'new' && !q.letter) fail(q.id + ' came without a letter') } log.push(`${tag}: ${l.map(q => `${q.id}${q.state === 'new' ? '*' : ''} "${q.step?.text}${q.step?.count ? ', ' + q.step.count : ''}" ${q.spot ? Math.round(q.spot.x) + ',' + Math.round(q.spot.z) : '-'}`).join(' | ')}`); return l.map(q => q.id) }, morning = () => { c.clock.day++; c.clock.hour = 9 }, is = (id, re) => { const s = leads.get(id).step?.text ?? ''; if (!re.test(s)) fail(`${id} says "${s}"`) }
     for (const b of X.bodies) b.rig ??= c.makeCritter(b.v.look); await c.enter('world', 0, 80)
     look('empty save'); is('workbox', /Open the box/); if (leads.now?.id !== 'workbox') fail('the first thing is not followed'); S.opening = 1; look('box open'); is('workbox', /quartz/); S.opening = 2; if (!look('first piece').includes('footbridge')) fail('no letter after the workbox'); if (!leads.get('footbridge').unread) fail('letter already read'); S.stock[0] = { id: 'apple', price: 5 }; S.opening = 3; S.tale.since = 1; look('first sale'); const n0 = mine().length; G2(3); if (mine().length !== n0) fail('two letters in a day')
     E.found.add('fb-0'); look('one plank'); is('footbridge', /Pull planks/); if (leads.get('footbridge').step.count !== '1 of 3') fail('count'); E.found.add('fb-1'); E.found.add('fb-2'); G2(1); is('footbridge', /Lay the planks/); E.state.tally['fb-laid'] = 7; G2(1); is('footbridge', /Marlow/); valley.mend('footbridge'); look('bridge mended'); morning(); if (!look('day 2').includes('order-osric')) fail('no word of the order book')
