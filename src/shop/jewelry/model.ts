@@ -38,12 +38,12 @@ export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
 /** Pearl, enamel and silk: the things a piece is made of that are neither metal nor stone. */
 function extra(k: 'pearl' | 'enamel' | 'silk') {
   let r = mats.get(k); if (r) return r
-  r = k === 'pearl' ? new THREE.MeshPhysicalMaterial({ color: '#d9c9bd', roughness: 0.34, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.18, sheen: 0.6, sheenColor: new THREE.Color('#ffc9d8'), sheenRoughness: 0.4, envMap: studioEnv() })
+  r = k === 'pearl' ? new THREE.MeshPhysicalMaterial({ color: '#cfc0b6', roughness: 0.34, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.18, sheen: 0.6, sheenColor: new THREE.Color('#ffc9d8'), sheenRoughness: 0.4, envMap: studioEnv() })
     : k === 'enamel' ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.06, envMap: studioEnv(), side: THREE.DoubleSide })
       : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })
   mats.set(k, r); return r
 }
-const amp = (k: string) => k.startsWith('silver') ? 0.5 : k === 'pearl' ? 0.1 : k === 'enamel' ? 0.3 : k === 'silk' ? 0.2 : 0.72
+const amp = (k: string) => k.startsWith('silver') ? 0.5 : k === 'pearl' ? 0.2 : k === 'enamel' ? 0.3 : k === 'silk' ? 0.2 : 0.72
 /** Keeps metal and stones in step with the hour. Called once a frame by the shop. */
 export function jewelTick() {
   jewelLight.value = 1 - 0.52 * uniforms.uNight.value
