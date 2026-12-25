@@ -1,6 +1,7 @@
 import type { AudioApi, Ctx, System, UiApi } from '../core/types.ts'
 import { onSettings, settings } from '../core/settings.ts'
 import './ui.css'
+import { makeAudio, type AudioExtra } from './audio/index.ts'
 import { bag } from './bag.ts'
 import { Dialogue } from './dialogue.ts'
 import { TEST } from './dom.ts'
@@ -21,7 +22,8 @@ export function createUi(ctx: Ctx): UiApi {
     get openPanel() { return panels.id }, dialogue: (l, c) => talk.start(l, c), addMenu: m => hud.addMenu(m),
   }
 }
-export function createAudio(_: Ctx): AudioApi { return { play() {}, babble() {} } }
+let audio: AudioExtra
+export function createAudio(ctx: Ctx): AudioApi { return audio = makeAudio(ctx) }
 
 /** The element that currently owns arrow keys, Enter and the d-pad. */
 const scope = () => panels.node ?? (talk.active ? talk.box : title.on ? document.querySelector('.title') : null)
@@ -56,7 +58,9 @@ function pad(ctx: Ctx, dt: number) {
 export const uiSystems: System[] = [{
   name: 'ui',
   setup(ctx) {
-    journal.setup(ctx); bag.setup(ctx); keys(ctx)
+    journal.setup(ctx); bag.setup(ctx); keys(ctx); ctx.events.on('item:add', d => audio.collect(d.from))
+    // every button gives a little under the paw
+    document.getElementById('ui')!.addEventListener('pointerover', e => { const b = (e.target as Element).closest('button'); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget as Node | null) && !(b as HTMLButtonElement).disabled) audio.play('ui-hover', { volume: 0.5 }) })
     ctx.ui.addMenu({ id: 'bag', label: 'Bag', key: 'I', icon: 'bag', onClick: () => bag.open() }); ctx.ui.addMenu({ id: 'journal', label: 'Field notes', key: 'J', icon: 'journal', onClick: () => journal.open() }); ctx.ui.addMenu({ id: 'pause', label: 'Pause', key: 'Esc', icon: 'gear', onClick: () => openPause(ctx) })
     const q = new URLSearchParams(location.search); let begin = false; try { begin = !!sessionStorage.getItem('mosswick-begin'); sessionStorage.removeItem('mosswick-begin') } catch { /* ignore */ }
     if (q.has('title') || (!TEST && !begin && !q.has('play'))) title.show()
@@ -67,7 +71,7 @@ export const uiSystems: System[] = [{
     if (I.pressed('cancel')) { if (talk.active && !panels.id) talk.skip(); else if (panels.id) ctx.ui.close(); else if (!I.locked && !title.on) openPause(ctx) }
     const free = !talk.active && !title.on && (!I.locked || !!panels.id)
     if (free) for (const [a, id, open] of [['inventory', 'bag', bag.open], ['journal', 'journal', journal.open]] as const) if (I.pressed(a)) { if (panels.id === id) ctx.ui.close(id); else { hud.markUsed(id); open() } }
-    talk.update(dt); hud.update(dt); tick(dt); title.update(dt)
+    talk.update(dt); hud.update(dt); tick(dt); title.update(dt); audio.update(ctx, dt)
   },
 },
 // Must stay last: clears one-frame key presses.
