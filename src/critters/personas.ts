@@ -20,7 +20,7 @@ const WHO: Record<string, Persona> = {
   // small bright eyes pushed up by the cheeks
   'hedgehog#9a6238': { eye: 1.01, lid: 0.04, low: 0.28, flat: 0, brow: [0.55, 0.24, 0.8], curve: 0.75, roll: 0.09, hat: '#e2ab42', band: '#b03058' },
   // never still: wide eyes, one brow already up, ears forward
-  'squirrel#a8502a': { eye: 1.05, lid: 0, low: 0.06, flat: 0, brow: [0.8, 0.14, 0.8], cock: 0.28, curve: 0.5, pitch: -0.05, ear: -0.16, glance: 0.45, hat: '#7d5836' },
+  'squirrel#a8502a': { eye: 1.05, glow: 1.5, pupil: 0.52, lid: 0, low: 0.06, flat: 0, brow: [0.8, 0.14, 0.8], cock: 0.28, curve: 0.5, pitch: -0.05, ear: -0.16, glance: 0.45, hat: '#7d5836' },
   // has a price in mind: long flat lids, one brow, one corner of the mouth
   'fox#d2691e': { eye: 1.02, lid: 0.28, low: 0.22, flat: 0.7, slit: 0, glow: 1.35, pupil: 0.54, brow: [0.4, 0.04, 0.85], cock: 0.4, curve: 0.5, smirk: 0.9, pitch: -0.05, roll: -0.08, glance: 1.6, hat: '#6d4f9a', band: '#28202e' },
   // on the way somewhere, eager to please

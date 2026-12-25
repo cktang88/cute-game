@@ -65,7 +65,7 @@ function build(s0: Shape, ears: (p: Part[], hc: P3) => { base: P3; tip: P3 }) {
     { bone: B.head, a: hc, r: h, k: 0.05, len: fh, flow: [0, 0, 0], tag: 'head' },
   ]
   for (const x of [1, -1]) P.push({ bone: B.head, a: [x * (s.cheekX ?? 0.15) * 0.86, cy + 0.024, 0.055], r: [0.132 * ck, 0.094 * ck, 0.128 * ck], k: 0.11, len: fh, flow: [0, 0, 0], tag: 'head' })
-  if (s.jowl) for (const x of [1, -1]) P.push({ bone: B.head, a: [x * 0.16, cy + 0.02, 0.02], b: [x * 0.325, cy - 0.04, 0.0], r: [0.092, 0.012], k: 0.06, len: fh * 1.1, flow: [0, 0, 0], tag: 'head' })
+  if (s.jowl) for (const x of [1, -1]) P.push({ bone: B.head, a: [x * 0.16, cy + 0.02, 0.02], b: [x * 0.27, cy - 0.03, 0.0], r: [0.1, 0.05], k: 0.06, len: fh * 1.1, flow: [0, 0, 0], tag: 'head' })
   if (s.muz) P.push({ bone: B.head, a: [0, s.muz.y, s.muz.z], r: s.muz.r, k: 0.055, len: fh * 0.3, flow: [0, 0, 0], tag: 'head' })
   if (s.muz) {
     const { y, z, r } = s.muz, w = r[0]
@@ -128,18 +128,18 @@ const liner = (m: Mask, az: number, e: number, eye: { az: number; el: number; r:
 
 /** Where the eyes sit (azimuth, elevation) and their radius: big, dark, below the middle of the head and a good eye's width apart. */
 const EYE = {
-  redpanda: { az: 0.56, el: -0.07, r: 0.068 },
-  fox: { az: 0.6, el: 0.0, r: 0.064 },
-  bunny: { az: 0.62, el: -0.1, r: 0.066 },
-  otter: { az: 0.6, el: 0.06, r: 0.058 },
+  redpanda: { az: 0.535, el: -0.07, r: 0.068 },
+  fox: { az: 0.55, el: -0.03, r: 0.068 },
+  bunny: { az: 0.53, el: -0.09, r: 0.065 },
+  otter: { az: 0.52, el: 0.0, r: 0.071 },
   hedgehog: { az: 0.55, el: -0.08, r: 0.06 },
-  badger: { az: 0.5, el: 0.0, r: 0.059 },
-  mouse: { az: 0.5, el: -0.1, r: 0.056 },
-  squirrel: { az: 0.5, el: 0.0, r: 0.07 },
+  badger: { az: 0.51, el: -0.03, r: 0.064 },
+  mouse: { az: 0.51, el: -0.1, r: 0.062 },
+  squirrel: { az: 0.5, el: -0.03, r: 0.069 },
   frog: { az: 0.68, el: 0.66, r: 0.078 },
   owl: { az: 0.43, el: -0.03, r: 0.084 },
-  deer: { az: 0.68, el: 0.0, r: 0.066 },
-  cat: { az: 0.6, el: -0.09, r: 0.071 },
+  deer: { az: 0.56, el: -0.02, r: 0.067 },
+  cat: { az: 0.55, el: -0.08, r: 0.071 },
 }
 /** How much taller than wide: every animal keeps an eye of its own shape. */
 const OVAL: Record<Species, number> = { redpanda: 1.14, fox: 1.1, bunny: 1.26, otter: 1.04, hedgehog: 1.14, badger: 1.1, mouse: 1.24, squirrel: 1.2, frog: 1.0, owl: 1.0, deer: 1.2, cat: 1.06 }
@@ -157,22 +157,22 @@ const defs: Record<Species, () => Def> = {
       m.belly = ss(-0.62, -0.95, e) * ss(0.2, 0.8, az); liner(m, az, e, EYE.redpanda)
     },
     bodyMask(x, y, z, b, m, t) { if (limb(b)) { m.belly = 1; if (/hand|foot/.test(b)) m.accent = 0.26 } else if (b.startsWith('tail')) { m.accent = 0.62 * ss(-0.2, 0.25, Math.sin(t * 27)) } else if (b === 'ear') m.accent = 0.95 * (1 - 0.85 * ss(-0.028, -0.045, z)); else { m.belly = Math.max(ss(-0.02, 0.05, z) * ss(0.6, 0.54, y), ss(0.24, 0.18, y)); m.accent = 0.5 * under(x, y, z) } },
-    skin: 'fur', ears: { spread: 0 }, tailWag: 0.22, pads: '#2a1a1a', whiskers: 0.7,
+    skin: 'fur', ears: { spread: 0 }, tailWag: 0.22, pads: '#a8706c', whiskers: 0.7,
     coats: [{ name: 'Ember', base: '#c4602f', belly: '#8a5a42', accent: '#f7ead6', eyes: '#3b2416' }, { name: 'Chestnut', base: '#8a4a2c', belly: '#2c1c1a', accent: '#ecd9bd', eyes: '#5a3a1c' }, { name: 'Honey', base: '#d99a4e', belly: '#5a3a28', accent: '#fdf4e2', eyes: '#4a2f16' }, { name: 'Smoke', base: '#7d7f86', belly: '#2a2c33', accent: '#eceae4', eyes: '#8a5a22' }, { name: 'Plum', base: '#8a4a63', belly: '#32202e', accent: '#f6e3e0', eyes: '#3a2a4a' }],
   }),
   fox: () => ({
     id: 'fox', phys: { size: 1.02, head: 0.99, wide: 1.08, tall: 0.98 }, name: 'Fox',
-    ...build({ snout: 0.84, head: [0.252, 0.216, 0.23], cheek: 0.8, cheekX: 0.12, jowl: true, ruff: 1.1, chest: [0.136, 0.16, 0.128], muz: { y: 0.728, z: 0.26, r: [0.066, 0.052, 0.128] }, furTail: 0.085, furBody: 0.044, furHead: 0.038, tail: chain([0, 0.26, -0.12, 0.04], [0, 0.2, -0.24, 0.065], [0, 0.17, -0.37, 0.095], [0, 0.22, -0.51, 0.105], [0, 0.33, -0.62, 0.08], [0, 0.44, -0.67, 0.03]) },
-      p => ear(p, { x: 0.15, y: 0.96, w: 0.096, h: 0.145, tilt: 0.3, len: 0.02, point: 0.45 })),
+    ...build({ snout: 0.84, head: [0.252, 0.216, 0.23], cheek: 0.96, cheekX: 0.13, jowl: true, ruff: 1.1, chest: [0.136, 0.16, 0.128], muz: { y: 0.728, z: 0.26, r: [0.066, 0.052, 0.128] }, furTail: 0.085, furBody: 0.044, furHead: 0.038, tail: chain([0, 0.26, -0.12, 0.04], [0, 0.2, -0.24, 0.065], [0, 0.17, -0.37, 0.095], [0, 0.22, -0.51, 0.105], [0, 0.33, -0.62, 0.08], [0, 0.44, -0.67, 0.03]) },
+      p => ear(p, { x: 0.15, y: 0.96, w: 0.088, h: 0.126, tilt: 0.3, len: 0.02, point: 0.45 })),
     eye: { ...EYE.fox, asp: 0.95 }, nose: { y: 0.755, w: 0.026, h: 0.02, kind: 'nose', color: '#1a1412' }, mouth: { y: 0.704, w: 0.045 },
     headMask(az, e, m) { groom(m, az, e, EYE.fox, 2); m.belly = Math.max(ss(-0.2, -0.36, e - 0.12 * ss(0.5, 1.1, az)) * ss(1.75, 1.35, az), el(az, e, 0.42, 0.36, 0.1, 0.09, 0.6) * 0.75); m.belly *= 1 - 0.85 * el(az, e, 0, -0.06, 0.15, 0.2, 0.4); liner(m, az, e, EYE.fox) },
     bodyMask(x, y, z, b, m, t) { if (/hand|foot/.test(b)) m.accent = 0.68; else if (b === 'fore') m.accent = ss(0.27, 0.31, Math.abs(x)); else if (b === 'shin') m.accent = ss(0.13, 0.09, y); else if (b.startsWith('tail')) m.belly = ss(0.72, 0.8, t); else if (b === 'ear') m.accent = ss(1.02, 1.09, y); else m.belly = under(x, y, z) },
-    skin: 'fur', ears: { spread: 0 }, tailWag: 0.28, pads: '#1c1416', whiskers: 0.8,
+    skin: 'fur', ears: { spread: 0 }, tailWag: 0.28, pads: '#a8706c', whiskers: 0.8,
     coats: [{ name: 'Vixen', base: '#d2691e', belly: '#fbf1e2', accent: '#3d2a28', eyes: '#8a5414' }, { name: 'Arctic', base: '#eef0f2', belly: '#ffffff', accent: '#c9ced6', eyes: '#4a7a9a' }, { name: 'Silver', base: '#4a4d57', belly: '#c4c5cb', accent: '#1e1f26', eyes: '#c08a2a' }, { name: 'Fennec', base: '#e2bd88', belly: '#fff6e6', accent: '#a87c50', eyes: '#3a2416' }, { name: 'Dusk', base: '#5d6a9a', belly: '#f0e6ee', accent: '#2a2c4a', eyes: '#e0a040' }],
   }),
   bunny: () => ({
     id: 'bunny', phys: { size: 0.93, head: 1.02, wide: 1.04, tall: 0.97 }, name: 'Rabbit',
-    ...build({ head: [0.228, 0.25, 0.235], cheek: 1.06, cheekX: 0.105, cheekY: 0.722, ruff: 1.16, muz: { y: 0.726, z: 0.205, r: [0.08, 0.058, 0.058] }, foot: [0.066, 0.044, 0.13], hip: [0.216, 0.176, 0.2], leg: 1.14, furTail: 0.055, furBody: 0.044, tail: chain([0, 0.25, -0.13, 0.05], [0, 0.26, -0.165, 0.062], [0, 0.27, -0.19, 0.066], [0, 0.28, -0.2, 0.05], [0, 0.29, -0.205, 0.04], [0, 0.3, -0.21, 0.03]) },
+    ...build({ head: [0.25, 0.24, 0.235], cheek: 1.06, cheekX: 0.12, cheekY: 0.722, ruff: 1.16, muz: { y: 0.726, z: 0.205, r: [0.08, 0.058, 0.058] }, foot: [0.066, 0.044, 0.13], hip: [0.216, 0.176, 0.2], leg: 1.14, furTail: 0.055, furBody: 0.044, tail: chain([0, 0.25, -0.13, 0.05], [0, 0.26, -0.165, 0.062], [0, 0.27, -0.19, 0.066], [0, 0.28, -0.2, 0.05], [0, 0.29, -0.205, 0.04], [0, 0.3, -0.21, 0.03]) },
       p => { const e = ear(p, { x: 0.092, y: 0.96, z: -0.03, w: 0.062, h: 0.2, d: 0.034, tilt: 0.16, turn: 0.2, len: 0.015, scoop: 0.6 }); for (const s of [1, -1]) p.push({ bone: s > 0 ? B.tipL : B.tipR, a: [s * 0.146, 1.285, -0.03], r: [0.046, 0.075, 0.026], rot: [0, 0, -s * 0.16], k: 0.04, len: 0.014, flow: [0, 1, 0], tag: 'ear' }); return { base: e.base, tip: [0.13, 1.19, -0.03] } }),
     eye: { ...EYE.bunny, asp: 1.06 }, nose: { y: 0.762, w: 0.021, h: 0.015, kind: 'nose', color: '#d98a8c' }, mouth: { y: 0.722, w: 0.044 },
     headMask(az, e, m) { groom(m, az, e, EYE.bunny, 1.6); m.belly = Math.max(el(az, e, 0, -0.4, 0.38, 0.26, 0.4), ss(-0.55, -0.8, e) * ss(1.1, 0.5, az)); m.accent = 0.0; liner(m, az, e, EYE.bunny); m.belly = Math.max(m.belly, 0.7 * el(az, e, EYE.bunny.az, EYE.bunny.el + 0.03, 0.31, 0.32, 0.45) * (1 - m.dark)) },
@@ -182,12 +182,12 @@ const defs: Record<Species, () => Def> = {
   }),
   otter: () => ({
     id: 'otter', phys: { size: 1.0, head: 0.97, wide: 0.95, tall: 1.1 }, name: 'Otter',
-    ...build({ head: [0.274, 0.198, 0.235], hc: [0, 0.79, 0.005], cheek: 1.14, cheekX: 0.16, cheekY: 0.722, muz: { y: 0.735, z: 0.205, r: [0.142, 0.078, 0.078] }, hip: [0.212, 0.184, 0.19], chest: [0.155, 0.17, 0.14], arm: 1.0, foot: [0.075, 0.036, 0.095], furBody: 0.022, furHead: 0.018, furTail: 0.02, furLimb: 0.014, tail: chain([0, 0.22, -0.1, 0.095], [0, 0.14, -0.24, 0.078], [0, 0.1, -0.38, 0.062], [0, 0.09, -0.51, 0.048], [0, 0.11, -0.63, 0.034], [0, 0.14, -0.72, 0.02]) },
+    ...build({ head: [0.266, 0.222, 0.235], hc: [0, 0.798, 0.005], cheek: 1.14, cheekX: 0.16, cheekY: 0.722, muz: { y: 0.735, z: 0.205, r: [0.142, 0.078, 0.078] }, hip: [0.212, 0.184, 0.19], chest: [0.155, 0.17, 0.14], arm: 1.0, foot: [0.075, 0.036, 0.095], furBody: 0.022, furHead: 0.018, furTail: 0.02, furLimb: 0.014, tail: chain([0, 0.22, -0.1, 0.095], [0, 0.14, -0.24, 0.078], [0, 0.1, -0.38, 0.062], [0, 0.09, -0.51, 0.048], [0, 0.11, -0.63, 0.034], [0, 0.14, -0.72, 0.02]) },
       p => ear(p, { x: 0.206, y: 0.9, z: -0.02, w: 0.042, h: 0.038, d: 0.026, tilt: 0.95, len: 0.01 })),
     eye: { ...EYE.otter }, nose: { y: 0.782, w: 0.042, h: 0.028, kind: 'nose', color: '#231a1a' }, mouth: { y: 0.716, w: 0.058 },
     headMask(az, e, m) { groom(m, az, e, EYE.otter, 1.3); m.belly = Math.max(ss(-0.06, -0.24, e) * ss(2.1, 1.5, az)) * (1 - el(az, e, 0, -0.05, 0.3, 0.14, 0.4)); liner(m, az, e, EYE.otter) },
     bodyMask(x, y, z, b, m) { if (/hand|foot/.test(b)) m.accent = 1; else if (b === 'ear') m.accent = 0.3; else if (!limb(b) && !b.startsWith('tail')) m.belly = ss(0, 0.08, z) * ss(0.2, 0.3, y) },
-    skin: 'fur', dens: 1.25, ears: { spread: 0 }, tailWag: 0.15, pads: '#2c2020', whiskers: 1.25,
+    skin: 'fur', dens: 1.25, ears: { spread: 0 }, tailWag: 0.15, pads: '#a8706c', whiskers: 1.25,
     coats: [{ name: 'River', base: '#6e4a34', belly: '#dcc3a0', accent: '#4a3026', eyes: '#1f1410' }, { name: 'Kelp', base: '#4e4a3a', belly: '#cfc7a6', accent: '#2f2e26', eyes: '#1f1a10' }, { name: 'Driftwood', base: '#a08a74', belly: '#f0e6d4', accent: '#6e5c4c', eyes: '#2a2018' }, { name: 'Midnight', base: '#2f3440', belly: '#aeb6c2', accent: '#1c2028', eyes: '#5a7a8a' }, { name: 'Teal', base: '#3f6a6c', belly: '#e6ddc4', accent: '#274546', eyes: '#1a1a1a' }],
   }),
   hedgehog: () => ({
@@ -202,16 +202,16 @@ const defs: Record<Species, () => Def> = {
   }),
   badger: () => ({
     id: 'badger', phys: { size: 1.12, head: 0.94, wide: 1.14, tall: 0.98, slouch: 0.08 }, name: 'Badger',
-    ...build({ snout: 0.82, head: [0.262, 0.206, 0.255], cheek: 0.98, cheekX: 0.155, ruff: 0.94, muz: { y: 0.73, z: 0.258, r: [0.08, 0.058, 0.112] }, hip: [0.21, 0.185, 0.185], chest: [0.178, 0.17, 0.15], arm: 1.16, leg: 1.08, furBody: 0.044, furHead: 0.036, furTail: 0.05, tail: chain([0, 0.24, -0.15, 0.045], [0, 0.23, -0.2, 0.05], [0, 0.23, -0.25, 0.05], [0, 0.24, -0.29, 0.045], [0, 0.25, -0.33, 0.035], [0, 0.26, -0.36, 0.02]) },
+    ...build({ snout: 0.82, head: [0.262, 0.206, 0.255], cheek: 0.98, cheekX: 0.145, ruff: 0.94, muz: { y: 0.73, z: 0.258, r: [0.08, 0.058, 0.112] }, hip: [0.21, 0.185, 0.185], chest: [0.178, 0.17, 0.15], arm: 1.16, leg: 1.08, furBody: 0.044, furHead: 0.036, furTail: 0.05, tail: chain([0, 0.24, -0.15, 0.045], [0, 0.23, -0.2, 0.05], [0, 0.23, -0.25, 0.05], [0, 0.24, -0.29, 0.045], [0, 0.25, -0.33, 0.035], [0, 0.26, -0.36, 0.02]) },
       p => ear(p, { x: 0.2, y: 0.93, w: 0.058, h: 0.054, tilt: 0.7, len: 0.007 })),
     eye: { ...EYE.badger }, nose: { y: 0.765, w: 0.034, h: 0.024, kind: 'nose', color: '#171416' }, mouth: { y: 0.705, w: 0.05 },
     headMask(az, e, m) {
       groom(m, az, e, EYE.badger, 1.6); m.belly = 1
-      const s = az * Math.cos(e), band = ss(0.17, 0.23, s - 0.16 * ss(-0.2, -0.42, e)) * ss(0.86, 0.76, s) * ss(-0.52, -0.42, e); m.accent = Math.max(band, ss(-0.62, -0.75, e)); m.accent *= 1 - 0.8 * el(az, e, EYE.badger.az + 0.02, EYE.badger.el + 0.02, 0.29, 0.31, 0.1); m.belly = ss(1.9, 1.7, az) * (1 - Math.max(band, ss(-0.62, -0.75, e)))
-      m.belly = Math.max(m.belly, 0.5 * el(az, e, EYE.badger.az, EYE.badger.el, 0.29, 0.31, 0.1)); liner(m, az, e, EYE.badger)
+      const s = az * Math.cos(e), band = ss(0.17, 0.23, s - 0.16 * ss(-0.2, -0.42, e)) * ss(0.86, 0.76, s) * ss(-0.52, -0.42, e); m.accent = Math.max(band, ss(-0.62, -0.75, e)); m.accent *= 1 - 0.3 * el(az, e, EYE.badger.az + 0.02, EYE.badger.el + 0.02, 0.29, 0.31, 0.1); m.belly = ss(1.9, 1.7, az) * (1 - Math.max(band, ss(-0.62, -0.75, e)))
+      m.belly = Math.max(m.belly, 0.12 * el(az, e, EYE.badger.az, EYE.badger.el, 0.34, 0.36, 0.5)); liner(m, az, e, EYE.badger)
     },
     bodyMask(x, y, z, b, m) { if (limb(b)) m.accent = /arm|leg/.test(b) ? 0.45 : 0.9; else if (b === 'ear') { m.belly = ss(0.98, 1, y); m.accent = 1 - m.belly } else if (b.startsWith('tail')) m.belly = 0.4; else m.belly = 0.8 * under(x, y, z) },
-    skin: 'fur', dens: 0.9, ears: { spread: 0 }, tailWag: 0.2, pads: '#1c1818', whiskers: 0.6,
+    skin: 'fur', dens: 0.9, ears: { spread: 0 }, tailWag: 0.2, pads: '#a8706c', whiskers: 0.6,
     coats: [{ name: 'Sett', base: '#7c7d80', belly: '#f4f1ea', accent: '#454048', eyes: '#5a3c28' }, { name: 'Peat', base: '#7a634e', belly: '#f4e8d2', accent: '#35241c', eyes: '#2c1a10' }, { name: 'Ginger', base: '#b98a60', belly: '#fff3e0', accent: '#8a4a28', eyes: '#3a1e10' }, { name: 'Ash', base: '#a9adb4', belly: '#fbfbfa', accent: '#4a4e58', eyes: '#4a6a7a' }, { name: 'Bottle', base: '#5a7a6a', belly: '#f1eedd', accent: '#1e332c', eyes: '#8a6a2a' }],
   }),
   mouse: () => ({
@@ -226,12 +226,12 @@ const defs: Record<Species, () => Def> = {
   }),
   squirrel: () => ({
     id: 'squirrel', phys: { size: 0.82, head: 1.05, wide: 0.98, tall: 0.98, slouch: 0.16 }, name: 'Squirrel',
-    ...build({ head: [0.222, 0.23, 0.232], cheek: 1.24, cheekX: 0.15, ruff: 1.15, muz: { y: 0.728, z: 0.21, r: [0.075, 0.055, 0.068] }, hip: [0.194, 0.168, 0.18], arm: 0.92, foot: [0.056, 0.04, 0.1], furTail: 0.062, furBody: 0.038, tail: chain([0, 0.2, -0.13, 0.05], [0.12, 0.2, -0.28, 0.09], [0.33, 0.34, -0.34, 0.15], [0.48, 0.65, -0.34, 0.185], [0.5, 1.0, -0.34, 0.18], [0.7, 1.19, -0.36, 0.1]) },
+    ...build({ head: [0.238, 0.234, 0.232], cheek: 1.18, cheekX: 0.128, ruff: 1.15, muz: { y: 0.728, z: 0.21, r: [0.075, 0.055, 0.068] }, hip: [0.194, 0.168, 0.18], arm: 0.92, foot: [0.056, 0.04, 0.1], furTail: 0.062, furBody: 0.038, tail: chain([0, 0.2, -0.13, 0.05], [0.12, 0.2, -0.28, 0.09], [0.33, 0.34, -0.34, 0.15], [0.48, 0.65, -0.34, 0.185], [0.5, 1.0, -0.34, 0.18], [0.7, 1.19, -0.36, 0.1]) },
       p => { const e = ear(p, { x: 0.155, y: 0.975, w: 0.056, h: 0.058, tilt: 0.36, len: 0.05, point: 0.95 }); return e }),
     eye: { ...EYE.squirrel }, nose: { y: 0.755, w: 0.028, h: 0.021, kind: 'nose', color: '#3a2424' }, mouth: { y: 0.708, w: 0.048 },
     headMask(az, e, m) { groom(m, az, e, EYE.squirrel, 1.5); m.belly = Math.max(ss(-0.3, -0.48, e) * ss(1.6, 1.1, az), 0.8 * el(az, e, EYE.squirrel.az, EYE.squirrel.el - 0.06, 0.28, 0.24, 0.6)); liner(m, az, e, EYE.squirrel) },
     bodyMask(x, y, z, b, m, t) { if (/hand|foot/.test(b)) m.accent = 0.6; else if (b === 'ear') m.accent = ss(1.06, 1.14, y); else if (b.startsWith('tail')) m.belly = 0.8 * ss(0.55, 0.92, t); else if (!limb(b)) m.belly = under(x, y, z) },
-    skin: 'fur', ears: { spread: 0 }, tailWag: 0.14, pads: '#4a2f2a', whiskers: 0.8,
+    skin: 'fur', ears: { spread: 0 }, tailWag: 0.14, pads: '#a8706c', whiskers: 0.8,
     coats: [{ name: 'Russet', base: '#a8502a', belly: '#fcefdc', accent: '#6a2c18', eyes: '#1f120c' }, { name: 'Grey', base: '#85868a', belly: '#f4f2ee', accent: '#5c5450', eyes: '#1c1816' }, { name: 'Sable', base: '#3a2c28', belly: '#c4a88a', accent: '#1e1614', eyes: '#5a3a1a' }, { name: 'Apricot', base: '#e0a068', belly: '#fff6e8', accent: '#b0683a', eyes: '#3a2010' }, { name: 'Juniper', base: '#5c7a80', belly: '#eef0e4', accent: '#34505a', eyes: '#1c1c1c' }],
   }),
   frog: () => ({
@@ -239,7 +239,7 @@ const defs: Record<Species, () => Def> = {
     ...build({ head: [0.276, 0.186, 0.235], hc: [0, 0.76, 0.01], cheek: 0.9, cheekX: 0.125, cheekY: 0.715, hip: [0.174, 0.172, 0.17], chest: [0.156, 0.16, 0.138], arm: 0.98, leg: 0.95, foot: [0.088, 0.026, 0.105], furBody: 0, furHead: 0, furTail: 0, furLimb: 0, tail: chain([0, 0.22, -0.12, 0], [0, 0.2, -0.15, 0], [0, 0.2, -0.17, 0], [0, 0.2, -0.18, 0], [0, 0.2, -0.19, 0], [0, 0.2, -0.2, 0]) },
       p => { for (const s of [1, -1]) p.push({ bone: B.head, a: [s * 0.13, 0.925, 0.07], r: [0.1, 0.096, 0.092], k: 0.028, len: 0, flow: [0, 0, 0], tag: 'head' }); return { base: [0.15, 0.93, 0.07], tip: [0.15, 0.99, 0.07] } }),
     eye: { ...EYE.frog, face: 1, sink: 0.012 }, nose: { y: 0.79, w: 0.008, h: 0.006, kind: 'none', color: '#24301c' }, mouth: { y: 0.732, w: 0.07, wide: 1 },
-    headMask(az, e, m) { m.len = 0; m.belly = ss(-0.1, -0.3, e) * ss(2.2, 1.6, az); m.accent = 0.2 * el(az, e, 1.0, -0.2, 0.2, 0.13, 0.6) },
+    headMask(az, e, m) { m.len = 0; m.belly = ss(-0.1, -0.3, e) * ss(2.2, 1.6, az); m.accent = 0 },
     bodyMask(x, y, z, b, m) { m.len = 0; if (!limb(b)) m.belly = ss(0.0, 0.08, z) * ss(0.12, 0.2, y); else if (/hand|foot/.test(b)) m.belly = 0.25 },
     skin: 'skin', pattern: 'spots', ears: { spread: 0 }, tailWag: 0, pads: '#d9b36a',
     coats: [{ name: 'Moss', base: '#6a8c3e', belly: '#f0ecc4', accent: '#e59a6a', eyes: '#c48a1e' }, { name: 'Pond', base: '#4a7a5a', belly: '#dfe8c6', accent: '#d08a6a', eyes: '#d8a83a' }, { name: 'Toad', base: '#8a7350', belly: '#e8dcbc', accent: '#c47a54', eyes: '#b8641e' }, { name: 'Marigold', base: '#dc9a2c', belly: '#fdf0cc', accent: '#d8603a', eyes: '#3a2a1a' }, { name: 'Ink', base: '#2f5a80', belly: '#e4eaf0', accent: '#e8a05a', eyes: '#e8c04a' }],
@@ -259,18 +259,18 @@ const defs: Record<Species, () => Def> = {
   }),
   deer: () => ({
     id: 'deer', phys: { size: 1.08, head: 0.96, wide: 1.02, tall: 0.96 }, name: 'Deer',
-    ...build({ snout: 0.85, head: [0.212, 0.25, 0.235], cheek: 0.8, cheekX: 0.085, muz: { y: 0.712, z: 0.26, r: [0.078, 0.06, 0.115] }, hip: [0.184, 0.165, 0.176], leg: 0.86, arm: 0.86, foot: [0.05, 0.05, 0.062], furBody: 0.024, furHead: 0.018, furTail: 0.035, tail: chain([0, 0.27, -0.14, 0.035], [0, 0.29, -0.18, 0.042], [0, 0.31, -0.21, 0.04], [0, 0.33, -0.235, 0.034], [0, 0.35, -0.25, 0.028], [0, 0.37, -0.26, 0.018]) },
+    ...build({ snout: 0.85, head: [0.232, 0.246, 0.235], cheek: 0.86, cheekX: 0.098, muz: { y: 0.712, z: 0.26, r: [0.078, 0.06, 0.115] }, hip: [0.184, 0.165, 0.176], leg: 0.86, arm: 0.86, foot: [0.05, 0.05, 0.062], furBody: 0.024, furHead: 0.018, furTail: 0.035, tail: chain([0, 0.27, -0.14, 0.035], [0, 0.29, -0.18, 0.042], [0, 0.31, -0.21, 0.04], [0, 0.33, -0.235, 0.034], [0, 0.35, -0.25, 0.028], [0, 0.37, -0.26, 0.018]) },
       p => ear(p, { x: 0.2, y: 0.9, z: -0.02, w: 0.058, h: 0.115, d: 0.03, tilt: 1.12, turn: 0.15, len: 0.014, point: 0.25 })),
     eye: { ...EYE.deer }, nose: { y: 0.75, w: 0.029, h: 0.02, kind: 'nose', color: '#231a1a' }, mouth: { y: 0.7, w: 0.04 },
     headMask(az, e, m) { groom(m, az, e, EYE.deer, 1.2); m.belly = Math.max(ss(-0.36, -0.5, e) * ss(1.5, 1, az), 0.75 * el(az, e, EYE.deer.az, EYE.deer.el - 0.05, 0.29, 0.25, 0.6), 0.95 * el(az, e, 0, -0.47, 0.34, 0.17, 0.35)); liner(m, az, e, EYE.deer); m.accent = 0.55 * el(az, e, 0, 0.55, 0.3, 0.4, 0.8) },
     bodyMask(x, y, z, b, m) { if (/hand|foot/.test(b)) m.accent = 1; else if (b.startsWith('tail')) m.belly = ss(0.27, 0.31, y); else if (!limb(b) && b !== 'ear') m.belly = under(x, y, z) },
-    skin: 'fur', pattern: 'spots', dens: 1.1, ears: { spread: 0 }, tailWag: 0.5, pads: '#2a1e1a', antlers: true,
+    skin: 'fur', pattern: 'spots', dens: 1.1, ears: { spread: 0 }, tailWag: 0.5, pads: '#a8706c', antlers: true,
     coats: [{ name: 'Fawn', base: '#b5793f', belly: '#fdf3e2', accent: '#4a3026', eyes: '#2a1810' }, { name: 'Winter', base: '#8f8478', belly: '#f2eee8', accent: '#4a423c', eyes: '#241a14' }, { name: 'Bracken', base: '#7c4a2a', belly: '#ecd8bc', accent: '#2f1e18', eyes: '#1c100a' }, { name: 'Birch', base: '#eadfce', belly: '#ffffff', accent: '#8a7664', eyes: '#4a3a30' }, { name: 'Sage', base: '#8a9a78', belly: '#f6f2e0', accent: '#46523e', eyes: '#2c2414' }],
   }),
   cat: () => ({
     id: 'cat', phys: { size: 0.97, head: 1.02, wide: 1.02, tall: 0.98 }, name: 'Cat',
-    ...build({ head: [0.278, 0.208, 0.23], cheek: 1.04, cheekX: 0.155, ruff: 1.16, muz: { y: 0.724, z: 0.2, r: [0.08, 0.054, 0.055] }, furBody: 0.038, furHead: 0.032, furTail: 0.04, tail: chain([0, 0.23, -0.13, 0.042], [0, 0.17, -0.25, 0.044], [0, 0.18, -0.38, 0.046], [0, 0.29, -0.47, 0.047], [0, 0.44, -0.48, 0.047], [0, 0.57, -0.42, 0.04]) },
-      p => ear(p, { x: 0.155, y: 0.955, w: 0.1, h: 0.11, tilt: 0.36, len: 0.014, point: 0.5 })),
+    ...build({ head: [0.278, 0.208, 0.23], cheek: 1.04, cheekX: 0.145, ruff: 1.16, muz: { y: 0.724, z: 0.2, r: [0.08, 0.054, 0.055] }, furBody: 0.038, furHead: 0.032, furTail: 0.04, tail: chain([0, 0.23, -0.13, 0.042], [0, 0.17, -0.25, 0.044], [0, 0.18, -0.38, 0.046], [0, 0.29, -0.47, 0.047], [0, 0.44, -0.48, 0.047], [0, 0.57, -0.42, 0.04]) },
+      p => ear(p, { x: 0.155, y: 0.955, w: 0.096, h: 0.094, tilt: 0.36, len: 0.014, point: 0.5 })),
     eye: { ...EYE.cat, asp: 0.95 }, nose: { y: 0.752, w: 0.021, h: 0.014, kind: 'nose', color: '#c9807c' }, mouth: { y: 0.713, w: 0.044 },
     headMask(az, e, m) {
       groom(m, az, e, EYE.cat, 1.6); m.belly = Math.max(el(az, e, 0, -0.45, 0.42, 0.28, 0.25), ss(-0.6, -0.85, e) * ss(1.1, 0.5, az))
