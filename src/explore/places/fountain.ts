@@ -11,7 +11,7 @@ import { found } from '../state.ts'
 import { burst, ease, gaze, later, over, part } from '../mend.ts'
 import { pool } from './stone.ts'
 
-export const FOUNTAIN = { x: 91, z: 114.4, r: 1.3 }
+export const FOUNTAIN = { x: 91, z: 116.2, r: 1.3 }
 /** The river runs along its shelf again, and so does this. An older save may know only that the sluices were solved. */
 export const running = () => valley.has('fountain') || found.has('fountain')
 export function villageFountain(ctx: Ctx) {
