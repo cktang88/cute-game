@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { at, C, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
 import { plantMat, plantWindMat, goldMat } from './materials.ts'
+import { grainStage } from './grain.ts'
 import { bunch, hangAt, TREES, treeShape } from './orchard.ts'
 import { baseId, CROSSES, hungParts, isPerfect, itemParts, type Part } from './models.ts'
 const leafS: Surf = [0.3, 0.8, 0, 0], bark: Surf = [0.08, 0, 0, 0], pet: Surf = [0.1, 0.95, 0, 0]
@@ -39,7 +40,7 @@ export const bushFruit = (id: string) => BUSH[id].fruit
 
 // ------------------------------------------------------------ garden stages
 export const STAGES = 5
-type Form = 'flower' | 'mushroom' | 'root' | 'head' | 'vine' | 'stake' | 'berry' | 'tree'
+type Form = 'flower' | 'mushroom' | 'root' | 'head' | 'vine' | 'stake' | 'berry' | 'tree' | 'grain'
 export interface Grow { form: Form; /** game hours per stage */ hours: number; yield: number; size: number; again?: boolean; likes: string; leaf?: [RGB, RGB] }
 const F = (hours: number, size: number, likes: string, y = 2): Grow => ({ form: 'flower', hours, yield: y, size, likes })
 export const GROW: Record<string, Grow> = {
@@ -47,6 +48,7 @@ export const GROW: Record<string, Grow> = {
   chanterelle: { form: 'mushroom', hours: 3, yield: 2, size: 0.42, likes: 'bluebell' }, porcini: { form: 'mushroom', hours: 2.8, yield: 2, size: 0.42, likes: 'foxglove' }, flyagaric: { form: 'mushroom', hours: 2.2, yield: 2, size: 0.42, likes: 'bluebell' }, glowcap: { form: 'mushroom', hours: 3.6, yield: 2, size: 0.42, likes: 'moonbell' },
   carrot: { form: 'root', hours: 1.8, yield: 2, size: 0.6, likes: 'lavender' }, cabbage: { form: 'head', hours: 2.6, yield: 1, size: 0.74, likes: 'daisy' }, pumpkin: { form: 'vine', hours: 4, yield: 1, size: 0.66, likes: 'sunflower' }, tomato: { form: 'stake', hours: 2.6, yield: 3, size: 0.24, likes: 'poppy', again: true },
   strawberry: { form: 'berry', hours: 2.2, yield: 3, size: 0.19, likes: 'daisy', again: true }, blueberry: { form: 'berry', hours: 3, yield: 3, size: 0.18, likes: 'flyagaric', again: true }, blackberry: { form: 'berry', hours: 2.8, yield: 3, size: 0.2, likes: 'poppy', again: true }, cloudberry: { form: 'berry', hours: 4.4, yield: 2, size: 0.26, likes: 'chanterelle', again: true },
+  wheat: { form: 'grain', hours: 2, yield: 3, size: 0.7, likes: 'poppy' }, oats: { form: 'grain', hours: 1.8, yield: 3, size: 0.7, likes: 'daisy' },
   apple: { form: 'tree', hours: 9, yield: 4, size: 0.27, likes: 'daisy', again: true }, plum: { form: 'tree', hours: 9, yield: 4, size: 0.26, likes: 'lavender', again: true }, pear: { form: 'tree', hours: 9, yield: 4, size: 0.29, likes: 'bluebell', again: true }, hazelnut: { form: 'tree', hours: 8, yield: 5, size: 0.24, likes: 'chanterelle', again: true }, acorn: { form: 'tree', hours: 10, yield: 6, size: 0.22, likes: 'porcini', again: true },
 }
 export const growOf = (id: string): Grow | undefined => { const b = baseId(id); return GROW[b] ?? GROW[CROSSES.find(c => c.id === b)?.of ?? ''] }
@@ -74,6 +76,7 @@ export function stageModel(id: string, stage: number, variant = 0, far: 0 | 1 | 
     case 'mushroom': { const q = [0, 0.38, 0.6, 0.82, 1][stage]; put(def === b && stage === 4 ? id : b, at(0, -0.01, 0.02, 0, variant * 1.4 - 0.3, 0, g.size * q)); if (stage > 1) put(b, at(0.2, -0.01, -0.13, 0, variant + 2, 0, g.size * q * 0.62)); if (stage > 2) put(b, at(-0.2, -0.01, -0.1, 0, variant + 4, 0, g.size * q * 0.5)); break }
     case 'root': fronds(s, [0, 4, 6, 8, 9][stage], [0, 0.17, 0.28, 0.38, 0.46][stage]); if (stage > 2) s.lathe([[0.075, -0.1], [0.085, -0.02], [0.078, 0.025], [0.035, 0.05], [0, 0.05]].map(p => [p[0] * (stage === 4 ? 1.1 : 0.75), p[1]] as [number, number]), (_u, q) => mix(C('#e8761a'), C('#a85a18'), ss(0.7, 1, q)), { nu: 18, nv: 10, s: isPerfect(id) ? [1, 0.2, 0.3, 0] : [0.5, 0.1, 0, 0] }); break
     case 'head': if (stage < 3) rosette(s, 5 + stage * 3, 0.14 + stage * 0.09, 0.07 + stage * 0.035, C('#5f9a56'), C('#b5d98c'), { t: 0.95, ruffle: 0.012, seed: variant, bend: -0.3 }); else put(stage === 4 ? id : b, at(0, -0.02, 0, 0, variant * 1.7, 0, g.size * (stage === 4 ? 1 : 0.72))); break
+    case 'grain': grainStage(s, k, stage, variant, isPerfect(id)); break
     case 'vine': {
       for (let i = stage === 4 ? 3 : 0; i < 3 + stage * 2 + (stage === 4 ? 2 : 0); i++) { const a = i * GOLDEN + variant, r = 0.1 + (i / 11) * 0.36 * (stage / 3), h = 0.13 + v(i) * 0.12 + stage * 0.02; s.tube([[0, 0.02, 0], [Math.sin(a) * r * 0.7, h * 0.8, Math.cos(a) * r * 0.7], [Math.sin(a) * r, h, Math.cos(a) * r]], 0.012, G2, { nu: 5, nv: 5, s: leafS }); const LL = 0.16 + stage * 0.03, tl = 1.1 + v(i + 5) * 0.4; for (const q of [-2, -1, 0, 1, 2]) s.leaf({ m: at(Math.sin(a) * r, h, Math.cos(a) * r, tl, a, 0).multiply(at(0, 0, 0.004 * Math.abs(q), 0, 0, q * -0.78)), len: LL * (1.12 - Math.abs(q) * 0.13), w: LL * 0.47, bend: 0.75, fold: 0.22, belly: 0.8, tip: 0.62, serr: 0.1, ruffle: 0.016, rf: 17, nu: 8, nv: 12, s: [0.12, 0.7, 0, 0], col: (u, w) => { const au = Math.abs(u), vn = Math.max(0, 1 - au * 8) + Math.max(0, Math.sin((w * 5 - au * 1.6) * TAU) - 0.7) * 2.2, bl = n3(u * 4 + i, w * 6, q + variant); return mix(mix(mix(C('#2f6a34'), C('#6fa544'), bl * 0.9), C('#a9c95e'), ss(0.7, 1, Math.max(au, w)) * 0.5), C('#d3e59a'), Math.min(1, vn) * 0.55) } }) }
       for (let i = 0; i < stage; i++) { const a = i * 2.1 + 1, w0 = 0.3 + stage * 0.03; s.tube([[Math.sin(a) * 0.12, 0.05, Math.cos(a) * 0.12], [Math.sin(a + 0.4) * w0, 0.1, Math.cos(a + 0.4) * w0], [Math.sin(a + 0.8) * w0 * 1.2, 0.05, Math.cos(a + 0.8) * w0 * 1.2], [Math.sin(a + 1.1) * w0 * 1.3, 0.12, Math.cos(a + 1.1) * w0 * 1.3], [Math.sin(a + 1.1) * w0 * 1.2, 0.15, Math.cos(a + 1.1) * w0 * 1.2]], 0.008, G2, { nu: 5, nv: 14, s: leafS }) }

@@ -4,8 +4,10 @@ import { fxSystem } from './fx.ts'
 import { wildSystem } from './wild.ts'
 import { seamSystem } from './seams.ts'
 import { gardenSystem } from './garden.ts'
+import { breadSystem } from './bread.ts'
 import { gatherDev } from './dev.ts'
+export { bake, canBake } from './bread.ts'
 export const gatherSystems: System[] = [
   { name: 'gather-items', setup(ctx) { ctx.items.register(itemDefs(ctx.items.list())) } },
-  fxSystem, wildSystem, seamSystem, gardenSystem, { name: 'gather-dev', setup: gatherDev },
+  fxSystem, wildSystem, seamSystem, gardenSystem, breadSystem, { name: 'gather-dev', setup: gatherDev },
 ]

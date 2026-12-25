@@ -7,7 +7,11 @@
 - **Garden** (`garden.ts`, `plants.ts`, `props.ts`): beds, seed wheel, brush tilling, planting, watering and harvest, growth that never wilts, neighbours, perfect crops, cross-breeding, orchard, beds to buy.
 - **Outdoor display:** plinths, shelf, pots. Everything saves.
 - **River stones:** 18 lie in eight clusters on the bank between home and the bridge (`BANK` in `wild.ts`), back after two days. `node tools/stonetest.mjs high` walks home to village and back once a day, picks only stones whose pixels show on screen, within 16 m of the path: 12, 3 and 10 stones on days 1 to 3. It takes about 20 minutes headless.
-- Checks: `node tools/gathertest.mjs` plays the loop (23 checks, including blank icons); `node tools/icons.mjs` draws the icon sheet.
+- **Tending** (`garden.ts`, `trug.ts`): one optional job a stage, part of hold-and-walk; dry plants droop; a sweep climbs a scale and a finished bed ripples; harvests heap up in a willow basket (`trug.ts`). Now and then a giant (three heaves) or a stranger that sowed itself overnight. **Not judged, and seen only in stills.**
+- **The rill** (`rill.ts`): along the north beds, dry with leaves in it until `valley.has('wheel')`. The first water waits until the player is within 13 m, then runs down it; the row beside it (two plots in each north bed) stays wet by itself.
+- **Grain and bread** (`grain.ts`, `bread.ts`): `wheat` and `oats` grow in beds and run wild round the mill. A hopper beside the mill door turns two wheat into one `flour` once `valley.has('mill')`; perfect wheat makes `flour-fine`. `canBake()` and `bake(at)` in `src/gather/index.ts` are for the kitchen range: two flour make a `bread`, or `bread-fine`. Eating a loaf makes every fourth thing in a run bring one more for seven game hours (every third for fourteen with the proud loaf); without it, every sixth. Prices of flour and bread are first guesses.
+- **Developer mode** (`dev.ts`): Farm and Go entries for all of the above; `tools/devtest.mjs` presses them.
+- Checks: `node tools/gathertest.mjs` plays the loop (41 checks, including blank icons); `node tools/icons.mjs` draws the icon sheet.
 
 ## Judge scores: the bar (8 in every category, one frame kept) was NOT met
 Seven rounds, a fresh judge each time. No judge kept a frame. Rounds 1 to 5 gave one score per category; rounds 6 and 7 scored each frame, shown here as the range over the seven stills (j1, j3, j4, j5, k4, k6, k9). Frames changed between the two sets, so do not read R5 to R6 as a trend.
@@ -38,6 +42,8 @@ Unbuilt beds are now old furrows with self-sown fennel, beans on canes, squash, 
 - The rose arch hides while one of its posts stands between camera and hero. The barrow is solid and stands clear of the bed.
 
 ## Next, mine (from rounds 7 and 8)
+- The wheel's bearing stone: waiting for shop to choose an existing gem (my suggestion: aquamarine) or a new one.
+- For the café: coffee under glass, tea bushes on the Steaming Terraces, honey; quality that changes the cup.
 0. Lavender in the bed is smooth purple blobs, the slate markers vanish edge-on, and the cloche glass is almost invisible.
 1. Crop leaves: strawberry as three toothed leaflets, lobed pumpkin leaves, veins in the surface, holes and yellowing.
 2. Gems: coloured light spilled on rock and fur, uneven tips, bases set in rubble. Seams should lose a chunk with each strike and leave a stump.
@@ -50,7 +56,7 @@ Limits given: 120 low, 450 high.
 
 | | in front of the house | in the garden | meadow | village | Hushwood |
 |---|---|---|---|---|---|
-| low | 75 | 105 (116 beside the planted bed) | 20 | 26 | 31 |
+| low | 75 | 105 (116 beside the planted bed with the rill running) | 20 | 26 | 31 |
 | high | 234 | 397 | 51 | 95 | 89 |
 
 Starter garden, fixed views. House and garden were measured last; the other three columns are slightly older. A garden with all six beds full costs more and was not measured. Frame rate on a real GPU and level-of-detail popping in motion are untested.

@@ -70,14 +70,16 @@ export function chipBurst(p: THREE.Vector3, color: string, o: { n?: number; spee
 
 // ---------------------------------------------------------------- pickups
 export const chain = { n: 0, t: 0 }
+/** After bread: until when (day * 24 + hour), and how often a run brings one more. Without it, every sixth. */
+export const fed = { until: 0, every: 4 }
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
 export const note = (n: number) => 2 ** (SCALE[Math.min(SCALE.length - 1, n)] / 12)
 const sound = (s: Sfx, at: THREE.Vector3, pitch = 1, volume = 1) => ctx.audio.play(s, { at, pitch, volume })
 export { sound }
-/** Into the bag, now: a note that climbs while the run lasts, and one extra for every sixth. */
+/** Into the bag, now: a note that climbs while the run lasts, and one extra for every sixth, or sooner after bread. */
 export function take(id: string, count: number, p: THREE.Vector3, silent = false) {
   const def = ctx.items.get(id); chain.n = ctx.time < chain.t ? chain.n + 1 : 0; chain.t = ctx.time + 3.2
-  const bonus = chain.n > 0 && chain.n % 6 === 0 ? 1 : 0, n = count + bonus; ctx.inventory.add(id, n, p.clone()); ctx.events.emit('gather', { id, n })
+  const bonus = !/^(flour|bread)/.test(id) /* made, not picked */ && chain.n > 0 && chain.n % (fed.until > ctx.clock.day * 24 + ctx.clock.hour ? fed.every : 6) === 0 ? 1 : 0, n = count + bonus; ctx.inventory.add(id, n, p.clone()); ctx.events.emit('gather', { id, n })
   if (!silent) sound(def.category === 'gem' ? 'gem' : 'pick', p, note(chain.n), 0.85); burst('spark', p, { n: bonus ? 14 : 4, speed: 1.1, up: 0.8, size: 0.1, life: 0.35, colors: ['#fff6d8', def.color] })
   if (bonus) { ringPop(p, '#ffe08a', 1.5); ctx.ui.toast(`In the rhythm. One extra ${def.name.toLowerCase()}`, { icon: ctx.items.icon(id), kind: 'good' }) }
 }

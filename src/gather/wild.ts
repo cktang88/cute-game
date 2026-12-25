@@ -54,10 +54,12 @@ const RULES: Rule[] = [
   { id: 'hazelnut', n: 10, per: [1, 1], rad: 0, w: (_x, _z, f) => 0.1 + smooth(0.05, 0.3, f), s: 1, days: 1, kind: 'tree' },
   { id: 'chestnut', n: 7, per: [1, 1], rad: 0, w: (x, z, f) => 0.1 + f * 0.4 + N.springs(x, z) + N.stones(x, z) * 0.6, s: 1, days: 1, kind: 'tree' },
   { id: 'acorn', n: 7, per: [1, 1], rad: 0, w: (x, z, f) => 0.12 + f * 0.6 + N.mother(x, z) * 0.6, s: 1, days: 1, kind: 'tree' },
+  { id: 'wheat', n: 7, per: [3, 5], rad: 1.5, w: (x, z, f) => (1 - f) * (N.mill(x, z) + N.home(x, z) * 0.12), s: 1, days: 2, kind: 'patch' },
+  { id: 'oats', n: 6, per: [3, 5], rad: 1.5, w: (x, z, f) => (1 - f) * (N.mill(x, z) * 0.6 + N.village(x, z) * 0.4), s: 1, days: 2, kind: 'patch' },
 ]
 /** River stones in twos to fours on the bank between home and the bridge, where the path looks over it: x, z, how many. The water's edge itself is under the bank, out of sight. */
 const BANK: [number, number, number][] = [[34, 74, 3], [36.2, 82, 2], [34, 90.2, 3], [32.4, 98, 2], [30, 102, 2], [51, 97, 2], [47.4, 104, 2], [44.6, 109, 2]]
-const VERB: Record<string, string> = { feather: 'Pick up', driftwood: 'Pick up', riverstone: 'Pick up', acorn: 'Pick up', pinecone: 'Pick up', carrot: 'Pull' }
+const VERB: Record<string, string> = { feather: 'Pick up', driftwood: 'Pick up', riverstone: 'Pick up', acorn: 'Pick up', pinecone: 'Pick up', carrot: 'Pull', wheat: 'Cut', oats: 'Cut' }
 const CELL = 16, key = (x: number, z: number) => Math.floor((x + HALF) / CELL) * 64 + Math.floor((z + HALF) / CELL)
 export const GARDEN = { x0: -39.5, x1: -16, z0: 55.5, z1: 77 }
 const spawns: Spawn[] = [], grid = new Map<number, Spawn[]>(), big: Spawn[] = []; let ctx: Ctx, dirty = true

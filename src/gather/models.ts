@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import type { ItemDef } from '../core/types.ts'
 import { at, C, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
+import { loaf, sack, sheaf } from './grain.ts'
 import { gemMat, goldMat, hanging, plantMat, plantWindMat } from './materials.ts'
 
 const G1 = C('#6fa53c'), G2 = C('#a9cf5a'), DG = C('#3f7a3a'), STEM = C('#7fa648'), BARK = C('#6b4a30'), BARK2 = C('#a07a52')
@@ -353,7 +354,7 @@ export const CROSSES: { id: string; of: string; mate: string; name: string; desc
 ]
 const FLOWERS: Record<string, (p?: Pal) => B> = { daisy, poppy, lavender, foxglove, bluebell, sunflower, moonbell }
 const BUILD: Record<string, B> = {
-  apple, plum, pear, blackberry, strawberry, blueberry, cloudberry, acorn, hazelnut, chestnut, pinecone, chanterelle, porcini, flyagaric, morel, glowcap, waterlily, carrot, pumpkin, tomato, cabbage, driftwood, feather, riverstone,
+  apple, plum, pear, blackberry, strawberry, blueberry, cloudberry, acorn, hazelnut, chestnut, pinecone, chanterelle, porcini, flyagaric, morel, glowcap, waterlily, carrot, pumpkin, tomato, cabbage, wheat: sheaf(false), oats: sheaf(true), flour: sack(false), 'flour-fine': sack(true), bread: loaf(false), 'bread-fine': loaf(true), driftwood, feather, riverstone,
   silver: silverWire, gold: nugget('#e0a128', '#ffe08a', '#8a4f10'), quartz, amber, amethyst, aquamarine, emerald, moonstone, sunopal,
   ...Object.fromEntries(Object.entries(FLOWERS).map(([k, f]) => [k, f()])), ...Object.fromEntries(CROSSES.map(c => [c.id, FLOWERS[c.of](c.pal)])),
 }
