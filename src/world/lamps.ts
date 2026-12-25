@@ -30,6 +30,6 @@ export function updateLamps(ctx: Ctx, dt: number) {
   }
   for (let i = 0; i < n; i++) { // a lamp that drops out of the nearest few dims first, so nothing pops
     const c = slots[i], s = c.s, o = (FIRST + i) * 4; if (!s) { A[o + 3] = 0; continue }
-    c.k = clamp(c.k + (s.slot === -2 ? -dt : dt) * 1.6, 0, 1); A[o] = s.x; A[o + 1] = s.y; A[o + 2] = s.z; A[o + 3] = s.p * s.of.on * on * c.k * (0.96 + 0.04 * Math.sin(ctx.time * 5 + s.x * 3))
+    c.k = clamp(c.k + (s.slot === -2 ? -dt : dt) * 1.6, 0, 1); A[o] = s.x; A[o + 1] = s.y - (s.of.power > 0 ? 0 : 1.4); A[o + 2] = s.z; A[o + 3] = s.p * (s.of.power > 0 ? 1 : 1.2) * s.of.on * on * c.k * (0.96 + 0.04 * Math.sin(ctx.time * 5 + s.x * 3))
   }
 }

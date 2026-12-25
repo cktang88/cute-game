@@ -102,7 +102,7 @@ if (uAtmos[6].w > .001) { vec3 psP = ((vec4(geometryPosition, 1.) - viewMatrix[3
 // lamplight: warm pools on the ground, on walls and on fur, from the lamps nearest the player
 if (uAtmos[9].z > .5) { vec3 lmP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz, lmN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float lmE = 0., lmR = 0.; vec3 lmV = normalize(cameraPosition - lmP); float lmF = pow(1. - clamp(dot(lmN, lmV), 0., 1.), 3.5); int lmC = int(uAtmos[9].z);
 	for (int i = 0; i < 14; i++) { if (i >= lmC) break; vec4 lm = uAtmos[10 + i]; vec3 lmD = lm.xyz - lmP; float lmQ = dot(lmD, lmD); if (lmQ > 120. || lm.w <= 0.) continue; float lmW = 1. - lmQ / 120.; lmD *= inversesqrt(lmQ + .02); lmW *= lm.w * lmW / (.55 + lmQ * lmQ * .020 + lmQ * .1); lmE += lmW * clamp(dot(lmN, lmD) * .62 + .38, 0., 1.); lmR += lmW * smoothstep(.1, -.7, dot(lmV, lmD)); }
-	if (lmE > .002) RE_IndirectDiffuse(vec3(1., .60, .30) * 12. * lmE / (1. + lmE * .55), geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+	if (lmE > .002) RE_IndirectDiffuse(vec3(1., .60, .30) * 6.5 * lmE / (1. + lmE * .55), geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
 #ifdef HOLD
 	reflectedLight.indirectSpecular += vec3(1., .50, .19) * lmF * min(lmR * 1.6, .55);
 #endif
@@ -114,10 +114,15 @@ if (uAtmos[7].w > .001) { vec3 nfP = ((vec4(geometryPosition, 1.) - viewMatrix[3
 	#ifndef NO_MOON_SIDE
 	vec3 mnN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float mnK = uAtmos[7].w * (1. - nfW) * (1. - .85 * smoothstep(.80, .98, mnN.y));
 	if (mnK > .01) { // the moon has a side: crowns, walls and cliffs turn from cool light to deep shade, and neighbours are not equally bright
-		float mnS = dot(mnN, uAtmos[0].xyz), mnV = clamp(dot(geometryNormal, geometryViewDir), 0., 1.); vec2 mnQ = nfP.xz * .105, mnI = floor(mnQ), mnF = mnQ - mnI; mnF *= mnF * (3. - 2. * mnF);
+		float mnS = dot(mnN, uAtmos[0].xyz), mnV = clamp(dot(geometryNormal, geometryViewDir), 0., 1.);
+		#ifndef FLAT_SHADED
+		mnV = max(mnV, abs(dot(normalize(vNormal), geometryViewDir))); // the rim follows the form, not every bump of the bark
+		#endif
+		vec2 mnQ = nfP.xz * .105, mnI = floor(mnQ), mnF = mnQ - mnI; mnF *= mnF * (3. - 2. * mnF);
 		#define MNH(o) fract(sin(dot(mnI + o, vec2(41.3, 289.1))) * 4375.85)
+		float mnH = smoothstep(75., 45., distance(nfP.xz, vec2(100., 128.))) * smoothstep(9., 24., distance(nfP, cameraPosition)); reflectedLight.indirectDiffuse *= 1. + mnK * mnH * vec3(1.5, 1.35, 1.1); // the slope behind the village lies in the moon's shade: more sky there
 		float mnB = mix(mix(MNH(vec2(0.)), MNH(vec2(1., 0.)), mnF.x), mix(MNH(vec2(0., 1.)), MNH(vec2(1.)), mnF.x), mnF.y), mnL = smoothstep(-.35, .75, mnS), mnG = mix(.70, 1.0, smoothstep(.2, .8, mnB));
-		reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(.50, .50, .70), vec3(.86, .86, .96), mnL) * mnG, mnK); reflectedLight.directDiffuse *= 1. + mnK * (mnG * 1.2 - 1.);
+		reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(.50, .50, .70), vec3(.86, .86, .96), mnL) * mnG, mnK); reflectedLight.directDiffuse *= 1. + mnK * (mnG * 1.2 - 1.); reflectedLight.directSpecular *= 1. - .8 * mnK; /* no frost on bark and moss */
 		reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, dot(reflectedLight.directDiffuse, vec3(.2126, .7152, .0722)) * vec3(.94, .92, 1.30), .25 * mnK); // moonlight is silver: it carries little of a leaf's own colour
 		RE_IndirectDiffuse(mnK * mnG * vec3(.34, .52, .92) * pow(1. - mnV, 4.) * smoothstep(.1, .7, mnS) * .7, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
 	#endif
