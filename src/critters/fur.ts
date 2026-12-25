@@ -143,12 +143,12 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
         vec3 fc = coat(vP, (clump * .035 + (st.g - .5) * .012) * (1. - uSkin), st.g);
         float lum = dot(fc, vec3(.3, .6, .1));
         if (uSkin < .5) {
-          fc *= .94 + .12 * st.g; fc *= 1. + .16 * (nz.b - .5);
+          fc *= .97 + .06 * st.g; fc *= 1. + .16 * (nz.b - .5);
           
           #ifdef LOCKS
             float ao = mix(.72, 1.08, smoothstep(0., .8, vH));
           #else
-            float ao = uShells > .5 ? mix(.62, 1.06, smoothstep(0., .7, vH)) : .92;
+            float ao = uShells > .5 ? mix(.76, 1.04, smoothstep(0., .7, vH)) : .92;
           #endif
           ao = mix(1., ao, smoothstep(.002, .012, vLen));
           fc *= mix(ao, 1., .25 * lum); fc *= mix(1., .92 + .12 * lockL, smoothstep(.006, .02, vLen)); fc *= mix(1., (.88 + .18 * lockL) * (.93 + .12 * tuft), far); fc = mix(fc, fc * 1.3 + vec3(.05, .036, .02), far * tuft * lockL * vH * .8); fc = mix(fc, fc * 1.16 + vec3(.034, .028, .022), smoothstep(.35, .95, vH));
@@ -170,7 +170,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
         vec3 geoN = normal;
         if (uSkin > .5) { vec3 g = vec3(texture(uStrand, vP * 2.2).r, texture(uStrand, vP * 6.).ba) - .45; normal = normalize(normal + g * .16); }
         if (uSkin < .5) { vec3 j = (vec3(st.g, st.b, fract(st.g * 7.3)) - .5); vec3 lk = vec3(texture(uStrand, lp + vec3(.15, .13, .13)).r, texture(uStrand, lp + vec3(.13, .15, .13)).r, texture(uStrand, lp + vec3(.13, .13, .15)).r) - lock;
-          normal = normalize(normal + j * .26 - (viewMatrix * vec4(lk, 0.)).xyz * (.4 + .5 * far) * smoothstep(.006, .02, vLen) + (viewMatrix * vec4(uSunDirW, 0.)).xyz * .28); }`)
+          normal = normalize(normal + j * .14 - (viewMatrix * vec4(lk, 0.)).xyz * (.4 + .5 * far) * smoothstep(.006, .02, vLen) + (viewMatrix * vec4(uSunDirW, 0.)).xyz * .28); }`)
       .replace('#include <opaque_fragment>', /* glsl */`
         { float nv = saturate(dot(geoN, normalize(vViewPosition))); float rim = 1.35 * pow(1. - nv, 2.4) * (.35 + .65 * vH);
           float back = pow(saturate(dot(-normalize(vViewPosition), (viewMatrix * vec4(uSunDirW, 0.)).xyz) * .5 + .5), 2.);
@@ -194,6 +194,6 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur48-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur49-' + shells + locks
   return m
 }

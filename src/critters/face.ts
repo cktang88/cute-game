@@ -51,7 +51,7 @@ export function eyeMaterial(u: FaceUniforms) {
         float pr = uPupil; float pup = smoothstep(pr + .05 + px, pr - .03, rp);
         vec3 ir = mix(uIris, vec3(dot(uIris, vec3(.33))) * vec3(1.15, .95, .8), .15); vec3 c = ir * (.5 + .3 * fib * smoothstep(.25, .8, r));
         float low = smoothstep(.25, -.75, ip.y + .25 * abs(ip.x)); c *= 1.05 + 3. * low * low; c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .86); c += uIris * low * smoothstep(1.05, .5, r) * .9; // light pooling low in the iris
-        c *= min(uWho.z, 2.4); c = mix(c, uIris * .12, smoothstep(.8, 1., r)); c = mix(c, vec3(.012, .008, .008) + uIris * low * low * 1.9, pup);
+        c *= min(uWho.z, 2.4); c = mix(c, uIris * .12, smoothstep(mix(.8, .92, step(1.5, uWho.z)), 1., r)); c = mix(c, vec3(.012, .008, .008) + uIris * low * low * 1.9, pup);
         c = mix(c, vec3(.32, .29, .27), smoothstep(1. - px, 1. + px, r) * .55);
         c *= .5 + .5 * smoothstep(.95, .1, e.y + .2 * abs(e.x));
         // lids: two soft curves that meet a little below the middle
@@ -64,7 +64,7 @@ export function eyeMaterial(u: FaceUniforms) {
         lidM = max(smoothstep(up - fw, up + fw, e.y), smoothstep(lo + fw, lo - fw, e.y) * step(.01, uLids.y));
         lashM = max(smoothstep(.1, .04, abs(e.y - up)) * smoothstep(.0, .2, uLids.x), smoothstep(.07, .02, abs(e.y - lo)) * smoothstep(.02, .3, uLids.y));
         c *= 1. - .55 * smoothstep(up - .34, up, e.y) ;
-        vec3 lc = uLid * (.8 + .3 * dome) * (.82 + .3 * (.5 + .5 * sin(e.x * 58. + sin(e.y * 21.) * 2.)) * (.6 + .4 * sin(e.y * 37. + e.x * 9.))) * mix(.72, 1.08, smoothstep(0., .22, abs(e.y - up))); lc *= 1. - .3 * uWho.x * smoothstep(.09, .02, abs(e.y - up - .2 - .1 * (1. - e.x * e.x))); c = mix(c, lc, lidM); c = mix(c, vec3(.03, .015, .015), lashM * .92);
+        if (uLids.y > .01 && e.y < lo - .035 && uLids.x + uLids.y < .9) discard; /* the cheek pushes up from below: it is the fur itself that shows, not a painted lid */ vec3 lc = uLid * (.8 + .3 * dome) * (.82 + .3 * (.5 + .5 * sin(e.x * 58. + sin(e.y * 21.) * 2.)) * (.6 + .4 * sin(e.y * 37. + e.x * 9.))) * mix(.72, 1.08, smoothstep(0., .22, abs(e.y - up))); lc *= 1. - .3 * uWho.x * smoothstep(.09, .02, abs(e.y - up - .2 - .1 * (1. - e.x * e.x))); c = mix(c, lc, lidM); c = mix(c, vec3(.03, .015, .015), lashM * .92);
         c *= 1. - .75 * smoothstep(.9, 1., length(e)) * (1. - lidM * .5);
         if (uRound > .01) { // eyes shut with delight: only one dark arch is drawn (1 upward, 2 a blink or sleep), and the fur of the face shows round it
           float ar = uRound > 1.5 ? -.42 + .5 * e.x * e.x : .3 - .62 * e.x * e.x, ln = smoothstep(.15, .1, abs(e.y - ar) + .05 * e.x * e.x) * smoothstep(.9, .8, abs(e.x)); if (uRound > .5) { if (ln < .5) discard; c = vec3(.035, .018, .016); lidM = 1.; lashM = 1.; } }
@@ -87,7 +87,7 @@ export function eyeMaterial(u: FaceUniforms) {
         outgoingLight += wet * L * (q * 1.15 + (sky + rim) * vec3(.75, .88, 1.)); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-eye18'; return m
+  m.customProgramCacheKey = () => 'critter-eye20'; return m
 }
 /** A patch of skin under the nose that the mouth is drawn on. */
 export function mouthGeometry(b: Body) {

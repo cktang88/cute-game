@@ -16,7 +16,7 @@ const WHO: Record<string, Persona> = {
   // runs everything, kindly: open eyes, level lids, chin up
   'badger#7c7d80': { eye: 1.02, lid: 0.1, low: 0.12, flat: 0.35, glow: 1.6, pupil: 0.43, brow: [0.35, 0.16, 0.75], curve: 0.35, pitch: -0.05, roll: 0.03 },
   // reads over the top of the glasses: heavy brows, half a lid, head down
-  'owl#8a5f3c': { eye: 1.02, lid: 0.2, low: 0.06, flat: 0.35, glow: 1.9, pupil: 0.4, brow: [0, 0, 0], pitch: 0.1, glance: 2 },
+  'owl#8a5f3c': { eye: 1.02, lid: 0.2, low: 0.06, flat: 0.35, glow: 1.3, pupil: 0.56, brow: [0, 0, 0], pitch: 0.1, glance: 2 },
   // small bright eyes pushed up by the cheeks
   'hedgehog#9a6238': { eye: 1.01, lid: 0.04, low: 0.28, flat: 0, brow: [0.55, 0.24, 0.8], curve: 0.75, roll: 0.09, hat: '#e2ab42', band: '#b03058' },
   // never still: wide eyes, one brow already up, ears forward
@@ -28,11 +28,11 @@ const WHO: Record<string, Persona> = {
   // little steady eyes under big brows
   'otter#6e4a34': { eye: 0.99, lid: 0.16, low: 0.2, flat: 0.5, brow: [0.2, 0.1, 0.95], thick: 1.5, curve: 0.4, wide: 1.14, pitch: 0.02, glance: 2.2, blink: 0.24, hat: '#2c3c70', band: '#b03058' },
   // very comfortable here, thank you
-  'frog#6a8c3e': { eye: 1.02, lid: 0, low: 0.14, flat: 0, glow: 2.4, pupil: 0.3, brow: [0, 0, 0], curve: 0.8, smirk: 0, wide: 1, pitch: 0.03, glance: 2.6, blink: 0.34 },
+  'frog#6a8c3e': { eye: 1.02, lid: 0, low: 0.14, flat: 0, glow: 1.8, pupil: 0.47, brow: [0, 0, 0], curve: 0.8, smirk: 0, wide: 1, pitch: 0.03, glance: 2.6, blink: 0.34 },
   // long heavy lids and lashes, thin high brows, looking down a long nose
   'deer#b5793f': { eye: 1.06, lid: 0.42, low: 0.05, flat: 0.45, tilt: 0.3, lashes: 1, brow: [0.85, 0.2, 0.8], thick: 0.62, curve: 0.2, pitch: -0.12, roll: 0.08, ear: 0.18, glance: 2.4, blink: 0.36 },
   // judges the paperwork: gold slits under a level lid, chin up, slow blinks
-  'cat#26262c': { eye: 1.06, lid: 0.42, low: 0.12, flat: 0.7, slit: 0, glow: 2.1, pupil: 0.36, brow: [0.45, 0.06, 0.7], thick: 0.7, cock: 0.2, curve: 0.45, pitch: -0.08, roll: 0.04, glance: 2.8, blink: 0.62 },
+  'cat#26262c': { eye: 1.06, lid: 0.42, low: 0.12, flat: 0.7, slit: 0, glow: 1.8, pupil: 0.5, brow: [0.45, 0.06, 0.7], thick: 0.7, cock: 0.2, curve: 0.45, pitch: -0.08, roll: 0.04, glance: 2.8, blink: 0.62 },
   // worried about the time: small eyes, brows up in the middle, head forward
   'mouse#8d9098': { eye: 0.97, lid: 0.03, low: 0.04, flat: 0, glow: 1.2, brow: [0.7, 0.2, 0.5], thick: 0.7, curve: 0.45, pitch: 0.07, roll: 0.06, ear: 0.24, glance: 0.55 },
 }
