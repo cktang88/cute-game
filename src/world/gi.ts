@@ -45,7 +45,7 @@ const float CAN0 = 3.5, CAN1 = 12.;`
 const sunFrag = `${FIELD}
 float vis(vec3 p){ float v = 1., od = 0., t = 1.2, pt = 0.; for (int i = 0; i < 26; i++){ vec3 q = p + uSun * t; vec4 f = fieldAt(q.xz); v = min(v, clamp((q.y - f.z) / (t * .06) + .5, 0., 1.)); float h = q.y - f.r; if (h > CAN0 && h < CAN1) od += f.g * (t - pt); pt = t; t *= 1.22; if (t > 190.) break; } return v * mix(.16, 1., exp(-od * .075)); }
 void main(){ vec2 p = (vUv - .5) * ${WORLD_SIZE}.; float h = fieldAt(p).r; o = vec4(h, vis(vec3(p.x, h + .5, p.y)), vis(vec3(p.x, h + 9., p.y)), fieldAt(p).g); }`
-const traceFrag = `layout(location=0) out vec4 oR; layout(location=1) out vec4 oG; layout(location=2) out vec4 oB; ${FIELD} uniform sampler2D uSunMap; uniform highp sampler3D uPrev; uniform float uHavePrev, uN;
+const traceFrag = `layout(location=0) out vec4 oR; layout(location=1) out vec4 oG; layout(location=2) out vec4 oB; ${FIELD} uniform sampler2D uSunMap; uniform highp sampler3D uPrev; uniform float uHavePrev, uN; uniform vec3 uFloor;
 ${SKY_GLSL}
 ${GROUND_GLSL}
 ${DECODE}
@@ -65,6 +65,7 @@ void main(){
       pt = t; t *= 1.48; if (q.y > 135. && d.y > 0.) break;
     }
     if (!hit) L += T * .85 * (d.y > 0. ? mix(skyBase(d), uHorizon * .95 + uZenith * .15, .25) : uHorizon * .5);
+    L += uFloor * (1. - T); // light that finds its way through leaves in ways these few rays miss: under trees stays blue at night, teal by day
     vec4 sh = vec4(.282095, .488603 * d.yzx) * 12.566371 / uN; oR += L.r * sh; oG += L.g * sh; oB += L.b * sh;
   }
 }`
@@ -74,9 +75,9 @@ export function createGi(ctx: Ctx) {
   const r = ctx.renderer, low = ctx.quality === 'low', W = low ? 64 : 128, field = giField()
   const sunE = { value: new THREE.Color() }, sun = { value: day.keyDir }, sunMap = rt(W, W), sh = new THREE.WebGLRenderTarget(W * LV, W, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, count: 3 })
   const vol = new THREE.WebGL3DRenderTarget(W, W, SL, { type: THREE.HalfFloatType, depthBuffer: false }); vol.texture.minFilter = vol.texture.magFilter = THREE.LinearFilter
-  sh.scissorTest = true
+  sh.scissorTest = true; const under = new THREE.Color()
   const sm = pass(sunFrag, { uField: { value: field }, uSun: sun, uSunE: sunE })
-  const tm = pass(traceFrag, { ...skyUniforms, ...groundUniforms, uField: { value: field }, uSun: sun, uSunE: sunE, uSunMap: { value: sunMap.texture }, uPrev: { value: vol.texture }, uHavePrev: { value: 0 }, uN: { value: low ? 20 : 40 } })
+  const tm = pass(traceFrag, { ...skyUniforms, ...groundUniforms, uField: { value: field }, uSun: sun, uSunE: sunE, uSunMap: { value: sunMap.texture }, uPrev: { value: vol.texture }, uHavePrev: { value: 0 }, uFloor: { value: under }, uN: { value: low ? 20 : 40 } })
   const cm = pass(copyFrag, { uT: { value: null }, uL: { value: 0 } }), mm = pass('uniform sampler2D uT; void main(){ o = textureLod(uT, vUv, 0.); }', { uT: { value: sunMap.texture } })
   giDebug.sun = sunMap; giUniforms.uGi.value = vol.texture as any
   const grid: any = new (THREE.Light as any)(); Object.assign(grid, { isLightProbeGrid: true, type: 'LightProbeGrid', texture: vol.texture, boundingBox: new THREE.Box3(new THREE.Vector3(-1e4, -1e4, -1e4), new THREE.Vector3(1e4, 1e4, 1e4)), resolution: new THREE.Vector3(W, -LV, W), intensity: 1, priority: 0 })
@@ -85,7 +86,7 @@ export function createGi(ctx: Ctx) {
   const ROWS = 8; let tile = 0, seen = -1, wait = 0
   const trace = (t0: number, n: number) => { for (let t = t0; t < t0 + n; t++) { sh.scissor.set((t % LV) * W, (t / LV | 0) * W / ROWS, W, W / ROWS); draw(r, tm, sh) } }
   state = { step() {
-    sunE.value.copy(day.key).multiplyScalar(day.keyI)
+    sunE.value.copy(day.key).multiplyScalar(day.keyI); { const n = ctx.clock.night, d = (1 - n) * Math.min(1, day.keyI / 6); under.setRGB(0.040 * n + 0.045 * d, 0.095 * n + 0.105 * d, 0.215 * n + 0.10 * d) }
     if (seen !== day.jumpId) { seen = day.jumpId; draw(r, sm, sunMap); for (let b = 0; b < 2; b++) { sh.scissor.set(0, 0, W * LV, W); draw(r, tm, sh); copy(); tm.uniforms.uHavePrev.value = 1 } tile = 0; wait = 0; return }
     if (tile === 0) { if (low && wait++ < 240) return; wait = 0; draw(r, sm, sunMap) }
     trace(tile, 1); if (++tile >= LV * ROWS) { tile = 0; copy() }

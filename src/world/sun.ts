@@ -20,14 +20,15 @@ import { giFade } from './gi.ts'
 export const SHADOW_LAYER = 3
 export type ShadowRule = { far?: boolean; within?: number }
 export function shadowRule<T extends THREE.Object3D>(o: T, rule: ShadowRule): T { o.traverse(c => { c.userData.shadow = rule }); return o }
-export function shadowProxy<T extends THREE.Object3D>(o: T): T { o.traverse(c => { c.layers.set(SHADOW_LAYER); c.castShadow = true; c.receiveShadow = false; c.userData.noReflect = true }); return o }
+export function shadowProxy<T extends THREE.Object3D>(o: T): T { o.traverse(c => { c.layers.set(SHADOW_LAYER); c.castShadow = true; c.receiveShadow = false; c.userData.noReflect = true; c.userData.lod = false }); return o }
 
 const eye = new THREE.Vector3(), sph = new THREE.Sphere()
 class Cull extends THREE.Frustum {
   far = false; low = false; /** Draw nothing this frame. */ off = false
   intersectsObject(o: THREE.Object3D) {
     if (this.off) return false
-    const m = o as THREE.InstancedMesh, rule = o.userData.shadow as ShadowRule | undefined; if (this.far && rule?.far === false) return false
+    const m = o as THREE.InstancedMesh, rule = (o.userData.shadow ?? (o.name === 'tile' ? o.parent?.userData.shadow : undefined)) as ShadowRule | undefined // core/lod.ts cuts big meshes into tiles
+    if (this.far && rule?.far === false) return false
     if (m.boundingSphere !== undefined) { if (m.boundingSphere === null) m.computeBoundingSphere(); sph.copy(m.boundingSphere!) } else { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); sph.copy(m.geometry.boundingSphere!) }
     sph.applyMatrix4(o.matrixWorld); const gap = sph.center.distanceTo(eye) - sph.radius
     if (rule?.within !== undefined && gap > rule.within) return false

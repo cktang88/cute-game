@@ -7,7 +7,7 @@
 import * as THREE from 'three'
 
 /** vec4 x 8. A Float32Array survives UniformsUtils.clone by reference, which is what keeps it global. */
-export const atmos = new Float32Array(32); atmos[20] = 13.95; atmos[21] = 14.25 // the first morning opens with home in the sun and shade across the near lawn
+export const atmos = new Float32Array(32); atmos[20] = 5.25; atmos[21] = 13.2 // the first morning opens with home in the sun and shade across the near lawn
 export const atmosUniform = { value: atmos }
 /* 0 key light dir, cloud shadow strength | 1 haze colour toward the sun, its strength | 2 horizon fog colour, distance density
    3 high fog colour, height-fog density | 4 height falloff, base height, on, night | 5 cloud offset xz, scale, coverage | 6 far-shadow start, end, -, - */

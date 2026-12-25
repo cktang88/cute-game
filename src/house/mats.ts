@@ -45,7 +45,7 @@ const LIGHT = /* glsl */`
 }`
 export interface PatchOpts { cut?: 'shell' | 'item' | 'ceil' | 'floor'; ao?: string; post?: string; vertPars?: string; vert?: string; fragPars?: string; color?: string; normal?: string; rough?: string }
 export function patch<T extends THREE.MeshStandardMaterial>(m: T, o: PatchOpts = {}): T {
-  const cut = o.cut === 'shell' ? 'hCut(0.16,0.13);' : o.cut === 'item' ? 'hCut(-0.02,-1.0); if(uHouse>0.5&&hIgn(gl_FragCoord.xy)>smoothstep(0.55,1.35,length(vViewPosition))) discard;' : o.cut === 'ceil' ? 'if(uHouse>0.5&&hIgn(gl_FragCoord.xy)<uCeil) discard; hCut(0.0,-1.0);' : ''
+  const cut = o.cut === 'shell' ? 'hCut(0.16,0.13);' : o.cut === 'item' ? 'hCut(-0.02,-1.0); if(uHouse>0.5&&hIgn(gl_FragCoord.xy)>smoothstep(0.3,0.75,length(vViewPosition))) discard;' : o.cut === 'ceil' ? 'if(uHouse>0.5&&hIgn(gl_FragCoord.xy)<uCeil) discard; hCut(0.0,-1.0);' : ''
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, HU, (m.userData.u ?? {}))
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vHW;\n${o.vertPars ?? ''}`).replace('#include <project_vertex>', `#include <project_vertex>\n{ vec4 hp=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nhp=instanceMatrix*hp;\n#endif\nvHW=(modelMatrix*hp).xyz; }\n${o.vert ?? ''}`)

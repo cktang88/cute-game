@@ -149,14 +149,14 @@ void ROOMS; void OPENINGS; void owned; void room
 
 /** Outside: a roof edge over the south walls, and climbers that have been left to get on with it. */
 /** Which walls carry the high shelf. The stair wall is for pictures. */
-export const shelved = (id: string, s: string) => ['hall', 'kitchen', 'bedroom'].includes(id) && !(id === 'hall' && s === 'w')
+export const shelved = (id: string, s: string) => style.id === 'bramble' ? id === 'kitchen' && s === 'n' : ['hall', 'kitchen', 'bedroom'].includes(id) && !(id === 'hall' && s === 'w')
 /** A shelf above head height, all the way round, filling up with pots and things with no better home. */
 function plateShelf(b: Build, len: number, ops: SideOpening[], wood: Surf, seed: number) {
   const R = rng(Math.abs(Math.round(seed)) + 3), Y = 2.42, POTS = [S.terracotta, S.stoneware, S.celadon, S.blueware, S.tenmoku]; let a = 0.02; const runs: [number, number][] = []
   for (const o of ops.filter(q => q.head > Y - 0.12 && q.sill < Y + 0.4).sort((p, q) => p.u - q.u)) { runs.push([a, o.u - o.w / 2 - 0.14]); a = o.u + o.w / 2 + 0.14 } runs.push([a, len - 0.02])
   for (const [x0, x1] of runs) { const L = x1 - x0; if (L < 0.7) continue; const m = (x0 + x1) / 2; b.mat(wood).box(L, 0.03, 0.21, m, Y, 0.105, { b: 0.007 }).box(L, 0.075, 0.022, m, Y - 0.076, 0.012, { b: 0.006 })
     const n = Math.max(2, Math.round(L / 1.15)); for (let i = 0; i <= n; i++) { const x = x0 + 0.06 + (L - 0.12) * i / n; b.mat(wood).box(0.04, 0.15, 0.03, x, Y - 0.15, 0.016, { b: 0.006 }).box(0.032, 0.032, 0.17, x, Y - 0.045, 0.095, { rx: 0.0, b: 0.006 }) }
-    for (let x = x0 + 0.16; x < x1 - 0.14;) { const k = R(), z = 0.105, y = Y + 0.03
+    let run = 2 + Math.floor(R() * 3); for (let x = x0 + 0.16 + R() * 0.3; x < x1 - 0.14;) { if (run-- <= 0) { run = 1 + Math.floor(R() * R() * 6); x += 0.35 + R() * 0.75; continue } const k = R(), z = 0.105, y = Y + 0.03
       if (k < 0.42) { const rr = 0.055 + R() * 0.025, trail = R() > 0.45; b.push(x, y, z); pot(b, rr, rr * 1.5, POTS[Math.floor(R() * 5)]); if (trail) for (let v = 0; v < 5; v++) { const an = -0.9 + v * 0.45, d = 0.16 + R() * 0.5; b.mat(S.leafy).tube([[0, rr * 1.5, 0], [Math.sin(an) * 0.1, rr * 1.7, 0.09], [Math.sin(an) * 0.17, -d * 0.4, 0.125], [Math.sin(an) * 0.19, -d, 0.11]], 0.0024, { seg: 8, rad: 4 }); for (let q = 0; q < 7; q++) { const t = (q + 0.5) / 7; b.mat2(v % 2 ? S.leafy : S.fern); leaf(b, 0.06 + R() * 0.03, 0.045, Math.sin(an) * (0.12 + t * 0.07), rr * 1.6 - t * (d + rr), 0.125, R() * 6.28, -0.5 - R() * 0.6) } } else for (let v = 0; v < 13; v++) { const an = v * 2.4; b.mat2(v % 3 ? S.fern : S.leafy); leaf(b, 0.11 + R() * 0.09, 0.03 + R() * 0.03, 0, rr * 1.45, 0, an, 0.5 + R() * 0.7, 0.7) } b.pop(); x += 0.26 + R() * 0.16 }
       else if (k < 0.62) { const w = 0.16 + R() * 0.14; if (x + w > x1 - 0.05) break; books(b, w, x + w / 2 - 0.05, y, z, 0.2, Math.floor(R() * 99) + 1, 0.13); x += w + 0.12 }
       else if (k < 0.8) { const h = 0.12 + R() * 0.09, q = 0.045 + R() * 0.02; b.mat(POTS[Math.floor(R() * 5)]).lathe([[0, 0], [q * 0.8, 0], [q * 1.1, h * 0.35], [q, h * 0.7], [q * 0.55, h * 0.86], [q * 0.65, h]], x, y, z, { seg: 18 }); x += 0.17 + R() * 0.12 }
