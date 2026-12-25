@@ -119,7 +119,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
             // Lived-in leaves: blotches between the veins, a paler or browner margin, and a bite of rust here and there.
             float bl = fnoise(vec3(q.x*2.5+vWp.x*2., q.y*5., vWp.z*2.+q.y*2.)); alb *= .8+.42*bl; alb = mix(alb, vec3(.42,.27,.09), .55*smoothstep(.72,1.,m)*smoothstep(.45,.75,bl)*smoothstep(.35,1.,q.y)); }
           else if (mode > 2.5 && mode < 3.5) { float f = smoothstep(.45,1.,abs(sin(q.x*13.+sin(q.y*5.)*.4)))*smoothstep(.05,.3,q.y)*(1.-smoothstep(.1,.4,fwidth(q.x)*3.)); alb *= 1.-.1*f; alb *= mix(vec3(.7,.6,.76), vec3(1.05,1.04,1.02), smoothstep(-.05,.6,q.y)); alb *= .93+.14*fnoise(vec3(q.x*3.+vWp.x*4., q.y*3., vWp.z*4.)); alb *= 1.+.14*smoothstep(.65,1.,m); gGloss = .12; } }
-        if (mode < .5) { alb = mix(vec3(dot(alb,vec3(.3,.59,.11))), alb, .89)*vec3(1.,1.01,1.04); gThin = 1.; gWrap = .2; gRamp = 1.; gGlow = vec3(1.1,1.05,.5); }
+        if (mode < .5) { alb = mix(vec3(dot(alb,vec3(.3,.59,.11))), alb, .85)*vec3(.89,.87,.89); gThin = 1.; gWrap = .2; gRamp = 1.; gGlow = vec3(1.1,1.05,.5); }
         else if (mode > 2.5 && mode < 3.5) { if (vInfo.x < .5) alb *= vUv2.x > 1.5 ? 1. : .92+.12*fnoise(vWp*30.); gThin = .9; gWrap = .55; gAo = mix(1.,gAo,.7); gGlow = vec3(1.1,.95,.95); }
         else if (mode > 4.5 && mode < 4.9) { gThin = .8; gWrap = .5; gEmit = alb*uNight*alb*mix(.35,1.,gAo)*1.7; }
         else if (mode < 2.5) {

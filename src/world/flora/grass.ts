@@ -95,10 +95,12 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
   const meadow = meadowMap(), S2 = Math.SQRT2
   const clear = new THREE.DataTexture(clearMask, 1024, 1024, THREE.RedFormat); clear.needsUpdate = true; let seen = clearVersion()
   const levels: { tile: number; per: number; seg: number; wide: number; r: number[]; sward?: number }[] = [
-    { tile: 2, per: 250, seg: 3, wide: 0.0148, r: [-2, -1, 5.9, 8.3] }, { tile: 4, per: 66, seg: 2, wide: 0.037, r: [5.2, 7.6, 10.5, 14] }, { tile: 4, per: 66, seg: 1, wide: 0.043, r: [10.5, 14, 21, 27] },
+    { tile: 2, per: 215, seg: 3, wide: 0.016, r: [-2, -1, 5.9, 8.3] }, { tile: 4, per: 58, seg: 2, wide: 0.0395, r: [5.2, 7.6, 10.5, 14] }, { tile: 4, per: 60, seg: 1, wide: 0.045, r: [10.5, 14, 21, 27] },
     { tile: 10, per: 13, seg: 1, wide: 0.14, r: [19, 27, 62, 80] }, { tile: 24, per: 2, seg: 1, wide: 0.42, r: [56, 76, 150, 190] },
-    ...(ctx.quality === 'low' ? [] : [{ tile: 2, per: 440, seg: 2, wide: 0.027, r: [-2, -1, 3.2, 4.6], sward: 1 }, { tile: 4, per: 190, seg: 1, wide: 0.052, r: [2.8, 4.4, 12, 16], sward: 1 }]),
+    ...(ctx.quality === 'low' ? [] : [{ tile: 2, per: 380, seg: 2, wide: 0.029, r: [-2, -1, 3.2, 4.6], sward: 1 }, { tile: 4, per: 165, seg: 1, wide: 0.056, r: [2.8, 4.4, 12, 16], sward: 1 }]),
   ]
+  /** Tiles wholly inside the wood: beyond some forty metres trunks and undergrowth hide what grows on their floor. */
+  const F = fields(), deep = new Map<number, boolean>(), under = (x: number, z: number, T: number) => { const k = Math.round(x * 2) * 65536 + Math.round(z * 2) + T * 4e9; let v = deep.get(k); if (v === undefined) { v = true; for (const u of [-0.5, 0, 0.5]) for (const w of [-0.5, 0, 0.5]) if (F.forest(x + u * T, z + w * T) < 0.72) v = false; deep.set(k, v) } return v }
   for (const [li, L] of levels.entries()) {
     const geo = patch(L.tile, Math.round(L.tile * L.tile * L.per * hq), L.seg, 31 + li), far = L.r[3] * reach, near = Math.max(0, L.r[0] * reach), max = Math.ceil((far * 2 / L.tile + 3) ** 2 * 0.75), buf = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); buf.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iTile', buf); geo.instanceCount = 0
     const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), own = { uTileSize: { value: L.tile }, uRange: { value: new THREE.Vector4(...L.r).multiplyScalar(reach) }, uWide: { value: L.wide / Math.sqrt(hq) }, uSward: { value: L.sward ?? 0 }, uHeight: { value: height }, uMeadow: { value: meadow }, uClear: { value: clear } }
@@ -107,7 +109,7 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', 'vec3 bp = bladePos(); vec3 objectNormal = gN;').replace('#include <begin_vertex>', 'vec3 transformed = bp;')
         .replace('#include <shadowmap_vertex>', '#if defined( USE_SHADOWMAP )\nworldPosition.xyz += uSunDir*.12;\n#endif\n#include <shadowmap_vertex>')
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vG; varying vec4 vB; varying vec3 vGn; uniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = .3, gRamp = .3; vec3 gGlow = vec3(.95,.95,.5);\n${IGN}`)
-        .replace('#include <map_fragment>', 'vec3 gg = mix(vec3(dot(vG,vec3(.3,.59,.11))), vG, 1.16); diffuseColor.rgb = gg*(1.+(.3*smoothstep(.75,1.,abs(vB.w))-.22*smoothstep(.3,0.,abs(vB.w)))*smoothstep(.4,.95,vB.z)); gAo = mix(.5,1.,vB.y); gFill = 1.1; gThin = vB.x*vB.z*.8; diffuseColor.rgb *= 1.+.13*sign(vB.w)*smoothstep(.0,.12,abs(vB.w))*smoothstep(.4,.95,vB.z);')
+        .replace('#include <map_fragment>', 'vec3 gg = mix(vec3(dot(vG,vec3(.3,.59,.11))), vG, 1.05)*mix(vec3(.85,.88,.92), vec3(.98,.93,.85), vB.x); diffuseColor.rgb = gg*(1.+(.3*smoothstep(.75,1.,abs(vB.w))-.22*smoothstep(.3,0.,abs(vB.w)))*smoothstep(.4,.95,vB.z)); gAo = mix(.5,1.,vB.y); gFill = 1.1; gThin = vB.x*vB.z*.8; diffuseColor.rgb *= 1.+.13*sign(vB.w)*smoothstep(.0,.12,abs(vB.w))*smoothstep(.4,.95,vB.z);')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_lambert_pars_fragment>', LIGHT_GLSL)
     }
     mat.customProgramCacheKey = () => 'flora-grass'
@@ -117,7 +119,7 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
       let n = 0; const n0 = Math.floor((e.x - far) / T), n1 = Math.floor((e.x + far) / T), m0 = Math.floor((e.z - far) / T), m1 = Math.floor((e.z + far) / T)
       for (let j = m0; j <= m1; j++) for (let i = n0; i <= n1; i++) {
         const x = (i + 0.5) * T, z = (j + 0.5) * T; if (Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4) continue
-        const gi = Math.round(z + HALF) * GRID + Math.round(x + HALF), y = heightGrid[gi], d = Math.hypot(x - e.x, y - e.y, z - e.z); if (d - rad > far || d + rad < near || y < -1.5) continue
+        const gi = Math.round(z + HALF) * GRID + Math.round(x + HALF), y = heightGrid[gi], d = Math.hypot(x - e.x, y - e.y, z - e.z); if (d - rad > far || d + rad < near || y < -1.5 || (d > 42 && T > 5 && under(x, z, T))) continue
         let out = false; const m = rad + (0.6) + d * 0.03; for (let k = 0; k < 4; k++) { const p = pl[k], q = p.normal; if (q.x * x + q.y * y + q.z * z + p.constant < -m) { out = true; break } } if (out || n >= max) continue
         a[n * 3] = i * T; a[n * 3 + 1] = j * T; a[n * 3 + 2] = Math.floor(noise(i * 7.31, j * 3.77) * 2.999); n++ }
       geo.instanceCount = n; mesh.visible = n > 0; buf.clearUpdateRanges(); buf.addUpdateRange(0, n * 3); buf.needsUpdate = true })

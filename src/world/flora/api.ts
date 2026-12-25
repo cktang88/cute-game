@@ -16,6 +16,12 @@ export const _setShaker = (f: Shake) => { shaker = f }
 /** Bursts a few leaves or petals out of the tree at x,z. */
 export const shakeTree: Shake = (x, z) => shaker(x, z)
 
+/** Real plants for the other streams, instead of painted cards: they sway, shrink near the lens and have close-up petals. Call during setup.
+ *  tint multiplies the colour (lupin is violet; [1.75, 0.95, 0.98] makes it pink, [1.7, 1.6, 1.1] near white). y defaults to the ground. */
+export type GuestKind = 'lupin' | 'foxglove' | 'daisy' | 'poppy' | 'buttercup' | 'cornflower' | 'bluebell' | 'umbel' | 'fern0' | 'fern1' | 'fern2' | 'fern3' | 'strap' | 'broad0' | 'seedA' | 'trail' | 'reeds'
+export const _guests = new Map<GuestKind, number[]>()
+export function plantGuest(kind: GuestKind, x: number, z: number, scale = 0.8, tint: readonly [number, number, number] = [1, 1, 1], y?: number) { let l = _guests.get(kind); if (!l) _guests.set(kind, l = []); l.push(x, y ?? NaN, z, scale, ...tint) }
+
 // ---- clearing: a half-metre mask of ground where nothing small may grow
 const N = 1024
 export const clearMask = new Uint8Array(N * N).fill(255)

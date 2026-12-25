@@ -68,6 +68,10 @@ Blind pairs against main: new preferred in 7 of 9. Several of those were partly 
 - Done since round 2, not yet scored: daisies in every stage from opening to dropping petals, in two plants; poppies with nodding buds and seed pods, in two plants; visible stems with stem leaves; curled young fern fronds; cow parsley, sorrel and seeding grasses through the meadows (`umbel`, `sorrel`, `seedA/B` close-ups); two-tone fold and more light through near blades; night bluebells softer.
 - After rounds 3 and 4: a low turf layer under the tall grass within 7.8 m (medium and high), small planted groups wherever 5 m of open ground was empty, clover, plantain and moss in the open green, darker and cooler greens under trees, dark and bright stretches in the meadow, lupins of mixed height and age, blotched leaves with browning margins.
 - After round 5, not scored: grass creeps raggedly over the edge of cleared ground (bald patches by the apple tree at `21,75`), smooth fiddleheads.
+- **Single-species drifts were tried and dropped.** The brief asked for one or two species per drift with plain grass between. Two versions (one species; one colour family at three heights) each lost 6 of 7 blind pairs to the mixed borders we have, with two different judges: "single-colour sheets", "one lupin repeated too often", "bare grass". The one win both times was the reed stands. The old placement is back, unchanged.
+- Shipped after that, 5 of 7 pairs won, both losses at low confidence: reed stands along lake and river, a modelled mid-distance bluebell (6 to 13 m), leaves 11 to 13% darker, grass 2 to 15% darker, less lime bushes. Changed after judging and not judged again: warmer blade tips, deeper bluebells, uneven reed heights. Lavender is modelled up to 13 m; not judged.
+- `plantGuest(kind, x, z, scale, tint, y?)` in api.ts plants real flowers for other streams. The flat pink and purple slabs in the village and at Lavender Steps are explore's painted cards, not a flora species.
+- Beyond 42 m, grass tiles that lie wholly inside the wood are skipped.
 - In the new light: mown lawns keep a pile to the paths and into the distance, clover and plantain on the home lawn and path edges; cliff ledges planted from `ledges` in cliffs.ts (new plant `trail`, ferns, moss, small flowers); one flower leads each stretch of open meadow (`leads` in understorey.ts), borders within 13 m of a path stay mixed; petals darker at the base, veined bells. Grass beyond 11 m is one triangle a blade.
 - Blind pairs for petals and drifts, one judge: new preferred in 5 of 6. Only the two drift views (close-up at `24,99`, lake view `36,-8`) are clearly ours; other pairs also held trees and bushes merged from other streams. The judge saw no clear change in the petals themselves. The one loss, the path at `-20,105`, led to the path-border rule; not judged again.
 - **Open, not ours:** at the gorge pool (`-179,-51`) the ferns that hide the player are explore's (`leafy` in beacons.ts); they do not shrink near the lens. A bare cleared patch by the fence near `-92,80` comes from a clearing, not from the grass.
@@ -77,12 +81,12 @@ Blind pairs against main: new preferred in 7 of 9. Several of those were partly 
 ## Cost, flora with crowns (every pass, `tools/cost.mjs` spots)
 | Spot | ours, high | crowns, high | ours, low | crowns, low | whole game, high | whole game, low |
 |---|---|---|---|---|---|---|
-| home | 891k | 92k | 84k | 3k | 2.28M | 0.49M |
-| village | 825k | 139k | 83k | 8k | 2.54M | 0.66M |
-| hushwood | 1104k | 228k | 123k | 59k | 2.43M | 0.60M |
-| falls | 285k | 184k | 36k | 0k | 1.48M | 0.27M |
-| meadow | 970k | 116k | 109k | 42k | 1.95M | 0.34M |
-| lake | 1004k | 99k | 94k | 13k | 2.19M | 0.36M |
+| home | 847k | 92k | 79k | 3k | 2.22M | 0.49M |
+| village | 785k | 139k | 76k | 8k | 2.50M | 0.66M |
+| hushwood | 1044k | 228k | 118k | 59k | 2.37M | 0.60M |
+| falls | 279k | 184k | 35k | 0k | 1.47M | 0.28M |
+| meadow | 904k | 116k | 98k | 42k | 1.87M | 0.34M |
+| lake | 992k | 99k | 102k | 13k | 2.18M | 0.38M |
 
 Limits: flora with crowns 1.4M high, 350k low; whole game 3.5M high, 1M low. Fixed views, not a worst case. Frame rate on a real GPU, LOD popping and shimmer in motion are untested.
 
