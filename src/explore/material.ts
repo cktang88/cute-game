@@ -63,7 +63,7 @@ float gH, gR, gMo; vec3 gEm;`)
     float li = smoothstep(.62,.72,xf(p*1.4+31.)); c = mix(c, c*vec3(1.16,1.13,.86)+vec3(.05,.055,.02), li*.7);
     vec3 wp = p + (xf(p*1.1+3.)-.5)*1.3; float cn = abs(xf(wp*.8+40.)-.5), cr = (1.-smoothstep(.0,.014,cn))*smoothstep(.42,.6,xn(p*.8+9.));
     float fc = xn(floor(wp*1.7)+.5), sp = smoothstep(.70,.78,xn(p*13.+6.)), ls = smoothstep(.70,.74,xf(p*4.5+60.)); c *= .90 + .2*fc; c = mix(c, c*.72, sp*.5*det); c = mix(c, vec3(.60,.60,.44)*(.7+.5*f), ls*.55);
-    c *= 1.-cr*.6*max(det,.4); gH = (n*.06 + f*.006 - cr*.045 - sp*.006)*det; }
+    c *= 1.-cr*.6*max(det,.4); gR = max(gR, .9); gH = (n*.03 + f*.006 - cr*.018)*det; }
   else if (id < 3.5) { // limewash: blotched, streaked by rain, damp at the foot, and fallen away to the brick here and there
     float n = xf(p*1.3), f = xn(p*9.), h = dot(p.xz, normalize(vec2(vWn.z, -vWn.x) + 1e-4)); c *= .84 + .26*n; c *= mix(1., .93+.12*f, det);
     float st = smoothstep(.5,.85,xn(vec3(h*3.4, p.y*.28, 2.)))*smoothstep(.35,.7,xf(vec3(h*.6,p.y*.4,8.))); c = mix(c, c*vec3(.74,.71,.60), st*.75);
