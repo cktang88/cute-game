@@ -74,3 +74,6 @@ From what is written about the scores named in Method 1 (not from their recordin
 
 ## What only ears can settle
 Nobody has listened yet; all of this is measurement, spectrograms and authors' notes. In developer mode, group **Music**: every scene and runner-up, "Right for it" and "Wrong for it". Most in doubt: Rose Light (three short bursts at 10, 23 and 37 s that may be clicks), whether Crinoline Dreams is too polite beside the folk pieces, how loud the birds should be against the music, whether the real mill wheel and the one made in code argue.
+
+## Levels, measured at the default sliders
+Music about -28 LUFS. The valley: noon -39, wood -36, night -36, lake at night -34, dawn -35, river -32, by the falls -31, peak -33. Steps, spade, coins and splashes were set to within 3 dB of the sounds made in code that they replace, and softened above 2.6 to 9 kHz where they are heard often.

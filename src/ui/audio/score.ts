@@ -16,7 +16,7 @@ export class Score {
   private bus: GainNode; private duck = 1; private sting: Deck | null = null; private stingT = 0; private hush = 0; private want: Scene | null = null; private held = 0; private stand = false; /** the theme opens every visit, even if the first click already leaves the title */ private first = true; nextAt = 0
   /** Developer mode: play this one, whatever the scene. */ private forced: PieceId | null = null
   readonly made: Music
-  constructor(private e: Engine, private decks: Decks) { this.bus = e.ac.createGain(); this.bus.connect(e.music); this.made = new Music(e, this.bus) }
+  constructor(private e: Engine, private decks: Decks) { this.bus = e.ac.createGain(); const under = e.ac.createGain(); under.gain.value = 0.75; /* about 9 dB over the valley by day, measured */ this.bus.connect(under).connect(e.music); this.made = new Music(e, this.bus) }
   get playing(): PieceId | null { return this.now?.id ?? null }
   /** Which scene's music is heard. */
   get scene(): Scene | null { return this.now?.scene ?? (this.made.playing ? this.want : null) }
