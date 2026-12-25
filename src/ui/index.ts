@@ -5,6 +5,8 @@ import { valley } from '../core/valley.ts'
 import { RILL } from '../gather/rill.ts'
 import { heightAt, poi } from '../world/layout.ts'
 import { Post } from './letters.ts'
+import { openHomes } from '../house/homes.ts'
+import { decor } from '../house/decorate.ts'
 import { tuneLine } from './songpage.ts'
 import { songs } from './audio/songs.ts'
 import { press, release, setupHomeward, updateHomeward } from './homeward.ts'
@@ -42,6 +44,7 @@ function keys(ctx: Ctx) {
   // Capture phase: while something modal is up, navigation keys belong to it and never reach the game.
   addEventListener('keydown', e => {
     if (slide(e) || devKeys(e)) return
+    if (e.code === 'KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && (panels.id === 'homes' || !panels.id && (decor.on || !ctx.input.locked) && !document.querySelector('.shall.on') /* that card has the H while it is up */)) { e.preventDefault(); e.stopImmediatePropagation(); openHomes(ctx); return }
     const s = scope(); if (!s) { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !ctx.input.locked && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { if (e.code === 'KeyL') { e.preventDefault(); post.read(); return } if (e.code === 'KeyN') { post.next(); return } if (e.code === 'KeyT') { songs.skip(); return } } tools(e); return } const a = document.activeElement as HTMLElement | null, field = a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement, typing = field && a.type !== 'range'
     // the game does not hear keys pressed in a field, so leaving is seen to here
     if (e.code === 'Escape' && field && s.contains(a)) { e.preventDefault(); e.stopImmediatePropagation(); a.blur(); if (panels.id) ctx.ui.close(); return }
@@ -93,7 +96,7 @@ export const uiSystems: System[] = [{
     journal.setup(ctx); bag.setup(ctx); keys(ctx); ctx.events.on('item:add', d => audio.collect(d.from))
     // every button gives a little under the paw
     document.getElementById('ui')!.addEventListener('pointerover', e => { const b = (e.target as Element).closest('button'); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget as Node | null) && !(b as HTMLButtonElement).disabled) audio.play('ui-hover', { volume: 0.5 }) })
-    ctx.ui.addMenu({ id: 'bag', label: 'Bag', key: 'I', icon: 'bag', onClick: () => bag.open() }); ctx.ui.addMenu({ id: 'letters', label: 'Letters', key: 'L', icon: 'letter', onClick: () => post.read() }); ctx.ui.addMenu({ id: 'journal', label: 'Field notes', key: 'J', icon: 'journal', onClick: () => journal.open() }); ctx.ui.addMenu({ id: 'pause', label: 'Pause', key: 'Esc', icon: 'gear', onClick: () => openPause(ctx) })
+    ctx.ui.addMenu({ id: 'bag', label: 'Bag', key: 'I', icon: 'bag', onClick: () => bag.open() }); ctx.ui.addMenu({ id: 'letters', label: 'Letters', key: 'L', icon: 'letter', onClick: () => post.read() }); ctx.ui.addMenu({ id: 'journal', label: 'Field notes', key: 'J', icon: 'journal', onClick: () => journal.open() }); ctx.ui.addMenu({ id: 'homes', label: 'Your homes', key: 'H', icon: 'homes', onClick: () => openHomes(ctx) }); ctx.ui.addMenu({ id: 'pause', label: 'Pause', key: 'Esc', icon: 'gear', onClick: () => openPause(ctx) })
     const q = new URLSearchParams(location.search); let begin = false; try { begin = !!sessionStorage.getItem('mosswick-begin'); sessionStorage.removeItem('mosswick-begin') } catch { /* ignore */ }
     if (q.has('title') || (!TEST && !begin && !settings.dev && !q.has('play'))) title.show()
     if (settings.dev) devSetup(ctx)

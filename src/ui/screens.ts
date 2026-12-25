@@ -1,4 +1,5 @@
 /** Title over the living valley, pause, settings, controls. */
+import { openHomes } from '../house/homes.ts'
 import { howOften } from './songpage.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
@@ -88,14 +89,14 @@ export function openSettings(ctx: Ctx, back?: () => void) {
 /** What does what, for each thing you might be holding. */
 const KEYS: Record<'keys' | 'pad' | 'touch', [string, [string, string][]][]> = {
   keys: [
-    ['Out and about', [['W A S D', 'Walk (or the arrows)'], ['Shift', 'Run'], ['Space', 'Jump, at a ledge to climb it. Hold it on the way down: umbrella'], ['Mouse', 'Look'], ['C', 'Look straight ahead'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I Tab', 'Bag'], ['L', 'Letters: the newest one'], ['N', 'The next thing to do'], ['T', 'Another tune'], ['J', 'Field notes'], ['M', 'Map'], ['K', 'Pin this place on the map. Again: another picture'], ['P', 'Photograph'], ['B', 'Hold: home, and back again the same day. Tap at home: decorate'], ['Esc', 'Pause, or leave']]],
+    ['Out and about', [['W A S D', 'Walk (or the arrows)'], ['Shift', 'Run'], ['Space', 'Jump, at a ledge to climb it. Hold it on the way down: umbrella'], ['Mouse', 'Look'], ['C', 'Look straight ahead'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I Tab', 'Bag'], ['L', 'Letters: the newest one'], ['N', 'The next thing to do'], ['T', 'Another tune'], ['J', 'Field notes'], ['M', 'Map'], ['K', 'Pin this place on the map. Again: another picture'], ['P', 'Photograph'], ['B', 'Hold: home, and back again the same day. Tap at home: decorate'], ['H', 'Your homes: move into any of the four'], ['Esc', 'Pause, or leave']]],
     ['Under the umbrella', [['Space', 'Let go to drop. Or tap in the air to stay up, and again to drop'], ['W A S D', 'Steer'], ['Shift', 'A warm gust, straight up. Three to a flight']]],
     ['Pages and lists', [['Arrows', 'Move about'], ['Tab', 'The next button'], ['Enter', 'Choose (E and Space do too)'], ['Left Right', 'Move a slider; with Shift, by tens'], ['1 2 3', 'Answer somebody'], ['Esc', 'Close']]],
     ['Decorating', [['Tab', 'The next piece, then the buttons'], ['Enter', 'Pick up, and put down'], ['Arrows', 'Move it a step; with Shift, a little'], ['Q E', 'Turn it'], ['F', 'Its colours, and back'], ['PgUp PgDn', 'Another shelf'], ['N', 'The next room'], ['C', 'Catalogue'], ['T', 'Look from above'], ['X', 'Put away'], ['Ctrl Z', 'Undo; with Shift, redo'], ['B', 'Done']]],
     ['Taking a photograph', [['W A S D', 'Move the camera'], ['Q E', 'Down, up'], ['Wheel', 'Lens'], ['Space', 'Take it'], ['P', 'Done']]],
   ],
   pad: [
-    ['Out and about', [['L', 'Walk'], ['R', 'Look. Press it to look straight ahead'], ['RB', 'Run (RT, or press the left stick)'], ['A', 'Jump. Hold it on the way down: umbrella'], ['X', 'Pick, use, talk'], ['Y', 'The other thing'], ['LT', 'Further away'], ['Left', 'Nearer'], ['Up', 'Field notes, and letters'], ['LB', 'The next thing to do. Hold: home, and back again'], ['Down', 'Bag'], ['Right', 'Photograph'], ['Back', 'Map'], ['Start', 'Pause']]],
+    ['Out and about', [['L', 'Walk'], ['R', 'Look. Press it to look straight ahead'], ['RB', 'Run (RT, or press the left stick)'], ['A', 'Jump. Hold it on the way down: umbrella'], ['X', 'Pick, use, talk'], ['Y', 'The other thing'], ['LT', 'Further away'], ['Left', 'Nearer'], ['Up', 'Field notes, and letters'], ['LB', 'The next thing to do. Hold: home, and back again'], ['Down', 'Bag'], ['Right', 'Photograph'], ['Back', 'Map'], ['Start', 'Pause, and your homes']]],
     ['Under the umbrella', [['A', 'Let go to drop. Or tap in the air to stay up, and again to drop'], ['L', 'Steer'], ['RB', 'A warm gust, straight up. Three to a flight']]],
     ['Pages and lists', [['L', 'Move about'], ['A', 'Choose'], ['B', 'Back']]],
   ],
@@ -118,7 +119,7 @@ export function openPause(ctx: Ctx, again = false) {
   me.querySelector('.tag')!.append(nm, el('p', '', esc(`${sp.name}${coat ? `, ${coat.toLowerCase()}` : ''}. ${worn.length ? cap(worn.join(', ')) + '.' : 'Nothing on but fur.'}`))); e.append(me)
   const go = (f: () => void) => () => { keep = true; ctx.audio.play('ui-click'); f() }
   const first = btn('Carry on', () => ctx.ui.close(), 'li'); first.dataset.focus = ''
-  const m = el('div', 'list dark'); m.append(first, btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => openControls(ctx)), 'li'),
+  const m = el('div', 'list dark'); m.append(first, btn('Your homes', () => { ctx.audio.play('ui-click'); ctx.ui.close(); openHomes(ctx) }, 'li'), btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => openControls(ctx)), 'li'),
     btn('Save and leave', () => { ctx.save.write(); nosave(); location.reload() }, 'li'))
   e.append(m, el('p', 'soft', `${dated(ctx.clock.day)}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => { if (!keep) un() } }); void again
 }
