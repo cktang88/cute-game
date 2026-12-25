@@ -7,6 +7,7 @@ import { HOMES } from '../shop/places.ts'
 import { person, warm } from '../shop/state.ts'
 import { coinArc } from '../shop/trade.ts'
 import { openCoffee, openMatcha, type Drink } from './drink.ts'
+import { orderOf, PAIRS, partners, type Pair } from './regulars.ts'
 import { isOdd, ORDERS, priceOf, type Order } from './orders.ts'
 import { helpSheet, helpTick, share } from './help.ts'
 import { BAKES, plate, setupPastry, show, takeBake, type Bake } from './pastry.ts'
@@ -42,7 +43,9 @@ const say = (ctx: Ctx, g: Guest, t: string, sec = 0) => bubble(ctx, g.b.v.id, he
 export function welcome(ctx: Ctx, who?: string, now = false) {
   const seats = free(); if (!seats.length) return false; const T = ctx.clock.day + ctx.clock.hour / 24, D = tearoom.terrace
   const near = (b: Body) => Math.hypot(b.pos.x - D.x, b.pos.z - D.z), can = bodies.filter(b => !b.busy && b.v.id !== C.help?.id && ORDERS[b.v.id] && (who ? b.v.id === who : T - (lastSeen[b.v.id] ?? -9) > 0.12 && (b.inside ? !!HOMES[b.v.id] && ctx.clock.hour > 7.5 && ctx.clock.hour < 20 : near(b) < 75))); if (!can.length) return false
-  const b = can.sort((a, q) => (lastSeen[a.v.id] ?? -9) - (lastSeen[q.v.id] ?? -9) + (near(a) - near(q)) * 0.004)[Math.floor(Math.random() * Math.min(3, can.length))], o = ORDERS[b.v.id], s = pick(seats); lastSeen[b.v.id] = T
+  // somebody already sitting may have somebody to settle a thing with
+  let s = pick(seats), b: Body | undefined; if (!who) for (const g of guests) { const free = seats.find(q => q.table === g.table); if (!free || b) continue; for (const p of partners(g.b.v.id)) { const q = p.news || Math.random() < 0.5 ? bodies.find(q => q.v.id === p.who && can.includes(q)) : undefined; if (q) { b = q; s = free; break } } }
+  b ??= can.sort((a, q) => (lastSeen[a.v.id] ?? -9) - (lastSeen[q.v.id] ?? -9) + (near(a) - near(q)) * 0.004)[Math.floor(Math.random() * Math.min(3, can.length))]; const o = orderOf(b.v.id); if (who) { const g = guests.find(g => partners(g.b.v.id).some(p => p.who === who) && seats.some(q => q.table === g.table)); if (g) s = seats.find(q => q.table === g.table)! } lastSeen[b.v.id] = T
   if (b.inside && HOMES[b.v.id]) b.pos.set(HOMES[b.v.id].x, 0, HOMES[b.v.id].z); if (now) b.pos.set(D.x + 4 + guests.length, 0, D.z - 6); b.pos.y = ctx.spaces.world.groundAt(b.pos.x, b.pos.z, 50)
   const ground = ctx.spaces.world.groundAt(s.seat.x, s.seat.z, s.seat.y + 0.2), g: Guest = { b, o, t: 0, phase: 'come', ...s, it: null!, cup: null, next: 0, stay: 0, said: -99, away: 0 }
   b.busy = 'cafe'; b.look = null; send(b, { x: s.seat.x, z: s.seat.z, yaw: s.seat.yaw, seat: Math.max(0.05, s.seat.y - ground) })
@@ -58,7 +61,7 @@ async function serve(ctx: Ctx, g: Guest) {
 export function hand(ctx: Ctx, g: Guest, d: Drink, helped = false) {
   use(d.kind, !!d.art); const p0 = priceOf({ kind: d.kind, milk: !!d.art }), eat = Math.random() < 0.65 ? takeBake() : null, p1 = p0 + (eat ? BAKES[eat].price : 0), p = helped ? share(p1) : p1, id = g.b.v.id, n = C.guests[id] = (C.guests[id] ?? 0) + 1; C.served++; const day = Math.floor(ctx.clock.day); if (C.day !== day) { C.day = day; C.taken = 0 } C.taken += p; ctx.inventory.petals += p
   const o = g.cup = cupModel(d), q = 0.36; o.position.set(g.table.x + (g.seat.x - g.table.x) * q, g.table.top, g.table.z + (g.seat.z - g.table.z) * q); o.rotation.y = g.seat.yaw + Math.PI; if (eat) { const pl = plate(eat), sx = Math.cos(o.rotation.y) * 0.21, sz = -Math.sin(o.rotation.y) * 0.21; pl.position.set(g.table.x + (g.seat.x - g.table.x) * 0.26 + sx, g.table.top, g.table.z + (g.seat.z - g.table.z) * 0.26 + sz); pl.rotation.y = o.rotation.y; ctx.spaces.world.scene.add(pl); g.plate = pl; g.eat = eat } ctx.spaces.world.scene.add(o); coinArc(ctx, v.set(g.table.x, g.table.top + 0.2, g.table.z).clone(), p); ctx.audio.play('set')
-  g.phase = 'sip'; g.t = 0; g.next = 5; g.stay = 55 + Math.random() * 40; warm(id, n === 1 ? 2 : 0.7); say(ctx, g, isOdd(d) ? g.o.odd : d.art && n % 2 ? g.o.art : pick(g.o.ok), 6); g.b.rig?.mood(isOdd(d) ? 'surprised' : 'happy'); ctx.save.write()
+  g.phase = 'sip'; g.t = 0; g.next = 5; g.stay = 55 + Math.random() * 40; warm(id, n === 1 ? 2 : g.o.news ? 3 : 0.7); if (g.o.news && !C.told.includes(g.o.news)) C.told.push(g.o.news); say(ctx, g, isOdd(d) && !g.o.news ? g.o.odd : d.art && n % 2 ? g.o.art : pick(g.o.ok), 6); g.b.rig?.mood(isOdd(d) ? 'surprised' : 'happy'); ctx.save.write()
 }
 function leave(ctx: Ctx, g: Guest, t = '') { if (t) say(ctx, g, t, 4); ctx.interactables.delete(g.it); if (g.cup) bin(g.cup); if (g.plate) { g.plate.removeFromParent(); g.plate.traverse(q => (q as THREE.Mesh).geometry?.dispose()) } guests.splice(guests.indexOf(g), 1); g.b.rig?.mood('neutral'); if (g.b.busy === 'cafe') release(ctx, g.b) }
 
@@ -97,14 +100,23 @@ export function setupTearoom(ctx: Ctx) {
   const d = tearoom.door; ctx.interactables.add({ space: 'world', position: new THREE.Vector3(d.x, d.y, d.z - 0.5), radius: 2.2, priority: 2, prompt: () => making ? null : C.leased ? 'Go behind the counter' : 'Read the notice on the door', interact: () => C.leased ? openBack(ctx) : openNotice(ctx) })
 }
 export function restoreTearoom() { if (C.leased) tearoom.setOpen(true); show() }
+/** Two people with something to say to one another, once both have a cup. */
+let chat: { p: Pair; g: [Guest, Guest]; i: number; t: number } | null = null
+function together(ctx: Ctx, dt: number) {
+  if (chat) { if (!chat.g.every(g => guests.includes(g))) { chat = null; return } for (const g of chat.g) { g.stay = Math.max(g.stay, g.t + 12); g.next = Math.max(g.next, 3) } if ((chat.t -= dt) > 0) return; const l = chat.p.lines[chat.i++]; if (!l) { C.told.push('pair:' + chat.p.id); chat = null; ctx.save.write(); return } hush(chat.g[1 - l[0]].b.v.id); say(ctx, chat.g[l[0]], l[1], 5); chat.t = 2.6 + l[1].length * 0.045; return }
+  for (const p of PAIRS) { if (C.told.includes('pair:' + p.id)) continue; const a = guests.find(g => g.b.v.id === p.two[0]), b = guests.find(g => g.b.v.id === p.two[1]); if (!a || !b || a.table !== b.table || !p.when()) continue; const P = ctx.player.position
+    // whoever was served first waits for the other
+    for (const g of [a, b]) if (g.phase === 'sip' && g.t < 200) g.stay = Math.max(g.stay, g.t + 15); if (a.phase === 'sip' && b.phase === 'sip' && a.t > 8 && b.t > 8 && Math.hypot(P.x - a.table.x, P.z - a.table.z) < 9) { chat = { p, g: [a, b], i: 0, t: 0 }; return } }
+}
 export function tearoomTick(ctx: Ctx, dt: number) {
   const D = tearoom.terrace, P = ctx.player.position, far = ctx.space.id !== 'world' || Math.hypot(P.x - D.x, P.z - D.z) > ROOM, H = ctx.clock.hour, on = C.leased && C.open && H > 7 && H < 21.5
   pane(); helpTick(ctx, making ? 0 : dt, far)
   if (on && !far && !making && guests.filter(g => g.phase !== 'sip').length < 2 && guests.length < 5 && (next -= dt) < 0) next = welcome(ctx) ? 14 + Math.random() * 14 : 5
+  if (!making) together(ctx, dt)
   for (const g of [...guests]) {
     if (g.b.busy !== 'cafe') { leave(ctx, g); continue } if (!making) g.t += dt; const b = g.b, close = Math.hypot(P.x - g.seat.x, P.z - g.seat.z)
     if (g.phase === 'come') { if (b.there && Math.hypot(b.pos.x - g.seat.x, b.pos.z - g.seat.z) < 0.6 || g.t > 75) { b.pos.set(g.seat.x, b.pos.y, g.seat.z); b.pos.y = ctx.spaces.world.groundAt(g.seat.x, g.seat.z, g.table.y + 0.3); b.path = []; b.there = true; g.phase = 'wait'; g.t = 0; if (!far) { order(ctx, g); ctx.audio.play('bell', { at: g.it.position, volume: 0.5 }); ctx.ui.toast(`${person(b.v.id).met ? b.v.name : 'Somebody'} has sat down on the terrace.`, { kind: 'info' }) } } }
     else if (g.phase === 'wait') { if (close < 7 && g.t - g.said > 16 && !saying(b.v.id) && !making) order(ctx, g); g.away = far && !making ? g.away + dt : 0; if (!on || g.away > 25) leave(ctx, g, far ? '' : 'Another day, then.') }
-    else { if (g.eat && g.t > 14) { say(ctx, g, pick(BAKES[g.eat].said), 6); g.eat = undefined; const pl = g.plate!.children[1]; pl?.scale.setScalar(0.62) } if ((g.next -= dt) < 0) { g.next = 8 + Math.random() * 6; void b.rig?.act('eat') } if (g.t > g.stay) leave(ctx, g, g.o.bye) }
+    else { if (g.eat && !chat && g.t > 14) { say(ctx, g, pick(BAKES[g.eat].said), 6); g.eat = undefined; const pl = g.plate!.children[1]; pl?.scale.setScalar(0.62) } if ((g.next -= dt) < 0) { g.next = 8 + Math.random() * 6; void b.rig?.act('eat') } if (g.t > g.stay) leave(ctx, g, g.o.bye) }
   }
 }
