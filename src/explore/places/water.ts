@@ -5,6 +5,7 @@ import { type P3, Place, lamp, lamps, places, rgb, sag, spline } from '../kit.ts
 import * as A from '../arch.ts'
 import { L, uber } from '../material.ts'
 import { glows } from '../fx.ts'
+import { rodSpots } from '../../fish/spots.ts'
 
 /** Humpbacked stone bridge with two arches, lanterns and a fisherman's stool. Built along local x, turned to follow the path. */
 export function bridge(ctx: Ctx) {
@@ -36,7 +37,7 @@ export function bridge(ctx: Ctx) {
   p.deck(0, 0, LEN / 2 + .2, HW, x => deck(x)); for (const sd of [1, -1]) p.wall(0, sd * HW, LEN / 2, .2)
   for (const sd of [1, -1]) { b.push(sd > 0 ? -LEN / 2 : LEN / 2, .2, sd * (HW + .02), sd > 0 ? 0 : Math.PI); A.climb(p, 0, 0, 7, 3.4, 16, (u, v) => (1 - u) * .9 * (.35 + v), {}); A.climb(p, 17, .5, 7, 3, 16, (u, v) => u * .9 * (.4 + v * .6), {}); b.pop() }
   // rod and stool someone left at the crown
-  b.push(1.1, deck(1.1), -1.05); b.use('wood', '#8d6b4a'); b.lathe([[0, .3], [.2, .3], [.2, .35], [0, .355]], 0, 0, 0, 12); for (let k = 0; k < 3; k++) b.beam([Math.cos(k * 2.1) * .17, 0, Math.sin(k * 2.1) * .17], [Math.cos(k * 2.1) * .1, .31, Math.sin(k * 2.1) * .1], .035, .035); b.use('wood', '#b98a4e'); b.tube(spline([[.5, .1, .2], [.5, .9, -.5], [.45, 1.9, -1.7], [.4, 2.2, -2.8]], 12), t => .018 * (1.1 - t), 5); b.use('cloth', '#eee'); b.tube([[.4, 2.2, -2.8], [.38, -2, -2.95]], .004, 3, false); b.pop(); p.seat(1.1, deck(1.1) + .36, -1.05, Math.PI, 'Watch the river')
+  b.push(1.1, deck(1.1), -1.05); b.use('wood', '#8d6b4a'); b.lathe([[0, .3], [.2, .3], [.2, .35], [0, .355]], 0, 0, 0, 12); for (let k = 0; k < 3; k++) b.beam([Math.cos(k * 2.1) * .17, 0, Math.sin(k * 2.1) * .17], [Math.cos(k * 2.1) * .1, .31, Math.sin(k * 2.1) * .1], .035, .035); b.pop(); rodSpots.push({ id: 'bridge', at: 'the bridge', seat: p.world(.3, deck(.3) + .73, -HW - .02), from: p.world(.5, deck(.5), -.7), butt: p.world(.95, deck(.9) + .12, -.8), over: p.world(.62, deck(.6) + .74, -HW), float: p.world(-1.4, 0, -6.6), high: true })
   b.pop()
   for (let i = 0; i < 26; i++) { const a = p.r() * 6.28, r = 7 + p.r() * 5, x = Math.cos(a) * r, z = Math.sin(a) * r, h = p.h(x, z), lx = x * c - z * s, lz = x * s + z * c; if (Math.abs(lz) < 2.6 || h > 2.2 || h < -1.4) continue; if (p.r() < .5) A.rock(p, x, z, .4 + p.r() * .7, { moss: .5 }); else for (let k = 0; k < 5; k++) p.l.card(x + (p.r() - .5), Math.max(h, -.2), z + (p.r() - .5), 1.3 + p.r() * .5, 0, 1, 0, L.reed, [.32, .42, .16], .3, true); void lx }
   p.finish(); return p

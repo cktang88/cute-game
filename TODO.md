@@ -70,3 +70,6 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 62 | P0 | critters (central), explore, house | Owner: sits the right way round, faces what it uses (benches, striking stones). Turn towards every interactable, act for each, measured | building |
 | 63 | P0 | activities (cafe session), explore | Owner: board the balloon, fly kites, and every place has an activity of its own. docs/refs/activities.md, src/play | building |
 | 64 | P0 | shop (leads), activities, ui, explore | Owner: the door that says Tuesday. Weekdays on screen (src/core/week.ts, day 1 is a Monday); the door opens on Tuesdays; no text that sounds like a clue and is not | building |
+| 65 | P0 | explore | Owner: nobody falls off a staircase; railings hold everywhere. kit.ts rail(), tools/rails.mjs. The Old Mother is done | building |
+| 66 | P1 | gather, flora | Owner: rare wild varieties (giant strawberry, glowing mushrooms), found by eye | building |
+| 67 | P1 | ui (hold B), world (wagon and bell posts), activities (balloon home) | Owner: fast travel | building |

@@ -8,8 +8,8 @@ export type SpaceId = 'world' | 'house'
 
 /** Solid thing the player cannot walk through. y range optional (defaults to infinitely tall). */
 export type Collider =
-  | { kind: 'circle'; x: number; z: number; r: number; y0?: number; y1?: number; /** part of a puzzle or a boundary: paws never catch its edge, and nobody stands on it */ noClimb?: boolean }
-  | { kind: 'box'; x: number; z: number; hx: number; hz: number; yaw?: number; y0?: number; y1?: number; noClimb?: boolean }
+  | { kind: 'circle'; x: number; z: number; r: number; y0?: number; y1?: number; /** part of a puzzle or a boundary: paws never catch its edge, and nobody stands on it */ noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean }
+  | { kind: 'box'; x: number; z: number; hx: number; hz: number; yaw?: number; y0?: number; y1?: number; noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean }
 
 /** A place the player can stand in: the outdoor valley, or the inside of the house. */
 export interface Space {
@@ -40,7 +40,7 @@ export interface Interactable {
   interact(): void
 }
 
-export type ItemCategory = 'fruit' | 'nut' | 'mushroom' | 'flower' | 'crop' | 'material' | 'gem' | 'seed' | 'jewelry' | 'furniture' | 'decor' | 'keepsake'
+export type ItemCategory = 'fruit' | 'nut' | 'mushroom' | 'flower' | 'crop' | 'material' | 'gem' | 'seed' | 'jewelry' | 'furniture' | 'decor' | 'keepsake' | 'fish'
 export interface ItemDef {
   id: string
   name: string
@@ -113,7 +113,7 @@ export interface CameraApi {
   readonly camera: THREE.PerspectiveCamera
   yaw: number; pitch: number; distance: number
   /** Cinematic framing (dialogue, crafting). Pass null to return to the player. */
-  focus(f: { position: THREE.Vector3; target: THREE.Vector3; fov?: number } | null): void
+  focus(f: { position: THREE.Vector3; target: THREE.Vector3; fov?: number; /** metres that are sharp, when that is not the target */ sharp?: number; /** how soft the rest is, 0..1, default 1 */ soft?: number } | null): void
 }
 
 export interface InventoryApi {
