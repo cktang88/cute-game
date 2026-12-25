@@ -1,12 +1,13 @@
-// Do the railings hold? Walks the Old Mother's stair while leaning outward, running and jumping. Usage: node tools/rails.mjs [url]
-import { createRequire } from 'node:module'; const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright')
-const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 320, height: 180 } }); p.on('pageerror', e => console.log('ERR', e.message))
-await p.goto((process.argv[2] ?? 'http://127.0.0.1:5173/') + '?test&fresh&q=low'); await p.waitForFunction('window.__ready', null, { timeout: 100000 })
+// Do the railings hold? Walks the Old Mother's stair while leaning outward, running and jumping. Usage: node tools/rails.mjs (every other edge: tools/edges.mjs)
+import { open } from './lib.mjs'
+const { page: p, close } = await open({ w: 160, h: 90, q: 'low' })
 const r = await p.evaluate(() => {
   const g = window.__game, c = g.ctx, P = c.player, pl = [...c.spaces.world.platforms], out = [], key = (k, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: k, key: k, bubbles: true }))
   const G = 16, O = g.layout.POIS.find(q => q.id === 'greattree'), N = 46
   // the stair is found by its rails: low noClimb boxes in a ring round the trunk
-  const rails = [...c.spaces.world.colliders].filter(q => q.rail && Math.hypot(q.x - O.x, q.z - O.z) < 30).sort((a, b) => a.y0 - b.y0)
+  const every = [...c.spaces.world.colliders].filter(q => q.rail && q.noClimb && Math.hypot(q.x - O.x, q.z - O.z) < 30).sort((a, b) => a.y0 - b.y0)
+  let mx = 0, mz = 0; for (const q of every) { mx += q.x / every.length; mz += q.z / every.length }
+  const far = q => Math.hypot(q.x - mx, q.z - mz), rails = every.filter(q => !every.some(o => Math.abs(o.y0 - q.y0) < .3 && Math.hypot(o.x - q.x, o.z - q.z) < 2.4 && far(o) > far(q) + 1)) // the outer one: the inner guard stands against the trunk
   if (rails.length < 20) return ['FAIL no rails found: ' + rails.length]
   let cx = 0, cz = 0; for (const q of rails) { cx += q.x / rails.length; cz += q.z / rails.length }
   const at = q => { const d = Math.hypot(q.x - cx, q.z - cz); return [q.x + (cx - q.x) / d * .85, q.z + (cz - q.z) / d * .85] }
@@ -17,4 +18,4 @@ const r = await p.evaluate(() => {
       g.step(1 / 30); top = Math.max(top, P.position.y); if (P.position.y < top - 1.8 || o > Math.hypot(rails[Math.min(k, rails.length - 1)].x - cx, rails[Math.min(k, rails.length - 1)].z - cz) + 1.2) { fell = 1; break } }
     for (const q of ['KeyW', 'ShiftLeft', 'Space']) key(q, 0); g.step(.5); out.push(`${fell ? 'FAIL' : lean > 2 || k >= rails.length ? 'ok' : 'STUCK'} ${name}: rail ${k} of ${rails.length}, from ${y0.toFixed(1)} to ${top.toFixed(1)} m`) }
   return out
-}); console.log(r.join('\n')); await b.close(); process.exit(r.some(l => !l.startsWith('ok')) ? 1 : 0)
+}); console.log(r.join('\n')); await close(); process.exit(r.some(l => !l.startsWith('ok')) ? 1 : 0)

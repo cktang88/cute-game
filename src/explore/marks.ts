@@ -1,5 +1,4 @@
-/** What stands on the maps besides the painting: leads (src/core/leads.ts), the player's own pins, and the light in the world at the place being followed. The brief is docs/refs/guidance.md. */
-import * as THREE from 'three'
+/** What stands on the maps besides the painting: leads (src/core/leads.ts) and the player's own pins. The light in the world is src/world/leadlight.ts. The brief is docs/refs/guidance.md. */
 import type { Ctx } from '../core/types.ts'
 import { type Lead, leads, type Spot } from '../core/leads.ts'
 import { settings } from '../core/settings.ts'
@@ -86,32 +85,10 @@ export function miniMarks(at: (x: number, z: number) => [number, number], R: num
   const t = inside ? 'Somewhere here' : metres(d); if (dist.textContent !== t) dist.textContent = t
 }
 
-// ------------------------------------------------------------------ in the world: a soft standing light with petals going up in it
-let beam: THREE.Mesh, petals: THREE.Points, lit = 0, bx = 1e9, bz = 1e9; const U = { uT: { value: 0 }, uA: { value: 0 }, uC: { value: new THREE.Color('#ffd27a') } }
-function setupBeam() {
-  const g = new THREE.CylinderGeometry(1, 1, 1, 28, 1, true); g.translate(0, .5, 0)
-  beam = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: U,
-    vertexShader: 'varying vec2 vU; varying float vF; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vec3 n = normalize(vec3(position.x, 0., position.z)), v = normalize(vec3(cameraPosition.x - w.x, 0., cameraPosition.z - w.z)); vF = abs(dot(n, v)); gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: 'varying vec2 vU; varying float vF; uniform float uT, uA; uniform vec3 uC; void main(){ float s = .8 + .2 * sin(vU.x * 37.7 + uT * .5) * sin(vU.x * 62.8 - uT * .33); float a = pow(vF, 3.4) * s * smoothstep(0., .03, vU.y) * pow(1. - vU.y, 1.5); gl_FragColor = vec4(uC, a * uA); }' }))
-  const n = 26, A = new Float32Array(n * 3); for (let i = 0; i < n; i++) A.set([Math.random(), Math.random(), Math.random()], i * 3); const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.BufferAttribute(A, 3))
-  petals = new THREE.Points(h, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U,
-    vertexShader: 'uniform float uT, uA; varying float vA; varying float vR; void main(){ float t = fract(position.y + uT * (.035 + .02 * position.z)), a = position.x * 6.283 + uT * (.35 + .3 * position.z) , r = .35 + .75 * position.z; vec4 e = modelViewMatrix * vec4(cos(a) * r, t * .55, sin(a) * r, 1.); vA = smoothstep(0., .06, t) * smoothstep(1., .55, t) * min(1., uA * 3.); vR = position.x * 6.283 + uT * (1. + position.z); gl_Position = projectionMatrix * e; gl_PointSize = clamp(.17 * projectionMatrix[1][1] * 600. / max(-e.z, .5), 2.5, 26.); }',
-    fragmentShader: 'varying float vA, vR; void main(){ vec2 q = gl_PointCoord - .5; float c = cos(vR), s = sin(vR); q = vec2(q.x * c - q.y * s, q.x * s + q.y * c); q.y *= 1.9; if (dot(q, q) > .22) discard; gl_FragColor = vec4(mix(vec3(.93, .36, .5), vec3(1., .78, .82), q.x + .5), vA); }' }))
-  for (const o of [beam, petals]) { o.frustumCulled = false; o.renderOrder = 4; o.visible = false; o.userData.noReflect = true; o.name = 'lead light'; ctx.spaces.world.scene.add(o) }
-}
-function updateBeam(dt: number) {
-  const l = settings.guide === 'full' && ctx.space.id === 'world' ? leads.now : null, w = l && l.id !== 'pin' ? where(l.spot) : null, c = ctx.player.position; let want = 0
-  if (w) { const d = Math.hypot(w.x - c.x, w.z - c.z), near = Math.max(12, w.r); want = Math.max(0, Math.min(1, (d - near) / 14)); if (Math.hypot(w.x - bx, w.z - bz) > .5) { if (lit < .02) { bx = w.x; bz = w.z } else want = 0 } }
-  lit += (want - lit) * Math.min(1, dt * 2.5); const on = lit > .012 && ctx.space.id === 'world'; beam.visible = petals.visible = on; if (!on) return
-  const cam = ctx.cam.camera.position, d = Math.hypot(cam.x - bx, cam.z - bz), y = Math.max(heightAt(bx, bz), waterAt(bx, bz)) - .1, r = Math.min(6, 1.15 + d * .011), night = ctx.clock.night
-  U.uT.value = ctx.time; U.uA.value = lit * (.6 - night * .2); U.uC.value.set('#ffd98c').multiplyScalar(1.5 - night * .7); beam.position.set(bx, y, bz); beam.scale.set(r, 17 + d * .1, r); petals.position.copy(beam.position); petals.scale.set(r, 13, r)
-}
-
 export function setupMarks(c: Ctx) {
-  ctx = c; setupBeam()
+  ctx = c
   leads.add({ id: 'pin', title: 'Your pin', status: () => state.way ? 'open' : 'hidden', at: () => state.way && { x: state.way[0], z: state.way[1] }, steps: () => [{ text: 'Go and see', done: false }] })
   addEventListener('keydown', e => { if (e.code !== 'KeyK' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element)?.matches?.('input,textarea')) return; if (c.space.id === 'world' && !c.input.locked && !c.ui.openPanel) pinHere() })
 }
 /** A game was loaded: the pin being followed gets its name back. */
 export const marksLoaded = () => { const l = leads.get('pin'); if (l) l.title = state.wayName || 'Your pin' }
-export function updateMarks(dt: number) { updateBeam(dt) }

@@ -19,7 +19,7 @@ export function pathLights(ctx: Ctx) {
       for (const s of n % 2 ? [1, -1] : [-1, 1]) { let off = 1.9; while (off < 3 && pathDist(X - uz * s * off, Z + ux * s * off) < 1.85) off += .1; const x = X - uz * s * off, z = Z + ux * s * off; if (off >= 3 || !free(x, z)) continue
         const p = cell(x, z), lx = x - p.ox, lz = z - p.oz, y = p.h(lx, lz), yaw = Math.atan2(-(Z - z), X - x) // the arm reaches over the path
         A.lampPost(p, lx, y, lz, 2.7, yaw); clearGround(x, z, .55); lit.push([x, z]); run = 0
-        if (n % 3 === 0) for (let k = 0; k < 3; k++) { const a = yaw + 2 + k * 1.1, e = .55 + r() * .25, tx = lx + Math.sin(a) * e, tz = lz + Math.cos(a) * e; toadstool(p, tx, p.h(tx, tz), tz, .18 + r() * .16, '#c08a4c', { glow: '#ffcb78' }) }
+        if (n % 3 === 0) for (let k = 0; k < 3; k++) { const a = yaw + 2 + k * 1.1, e = .55 + r() * .25, tx = lx + Math.sin(a) * e, tz = lz + Math.cos(a) * e; toadstool(p, tx, p.h(tx, tz), tz, .18 + r() * .16, '#c08a4c', { glow: '#ffcb78', wild: true }) }
         else if (n % 3 === 1) A.pot(p, lx - Math.cos(yaw) * .55, y, lz + Math.sin(yaw) * .55, .3, '#b5694a', HUES[n % 4])
         n++; break } } } }
   for (const p of cells.values()) p.finish()

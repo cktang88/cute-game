@@ -10,7 +10,7 @@ import { countSteps, later } from '../mend.ts'
 import { running } from './fountain.ts'
 import { cascade, type Drop, splashes } from '../cascade.ts'
 import { L, poolMat } from '../material.ts'
-import { clearGround } from '../../world/flora/api.ts'
+import { clearGround, plantMushroom } from '../../world/flora/api.ts'
 import { glows, steams } from '../fx.ts'
 import { removeShrubs } from '../../world/flora/scatter.ts'
 import { tone } from '../sound.ts'
@@ -55,7 +55,7 @@ export function grotto(ctx: Ctx) {
   // still pool on the left, rimmed with stones; stepping stones across
   { const px = Math.cos(back - 1.15) * 4.9, pz = Math.sin(back - 1.15) * 4.9; pool(p, px, G + .1, pz, 2.6, '#1f8f96', .0); for (let i = 0; i < 21; i++) { const a = i / 21 * 6.2832, r = 2.65 + (p.r() - .5) * .35; A.rock(p, px + Math.cos(a) * r, pz + Math.sin(a) * r, .34 + p.r() * .26, { moss: .5, y: G }) } p.solid(px, pz, 2.2); for (let i = 0; i < 3; i++) cluster(p, px + (i - 1) * .9, G - .25, pz + (i % 2) * .8 - .4, .4, [cols[i]], 0) }
   // glow-moss and little mushrooms on the floor
-  for (let i = 0; i < 120; i++) { const a = p.r() * 6.283, r = 3 + p.r() * 6, x = Math.cos(a) * r, z = Math.sin(a) * r; if (pathDist(p.ox + x, p.oz + z) < 1.4) continue; if (i % 3) p.l.card(x, G - .03, z, .5 + p.r() * .6, 0, 1, 0, L.fern, mix3([.06, .3, .2], [.2, .55, .3], p.r()), .08, true); else { b.use('glow', cols[i % 4], { em: .5 }); b.blob(.09, .05, .09, x, G + .13, z, { d: 1, amp: 0 }); b.use('plain', '#e0e6dc'); b.cyl(.02, .018, .13, x, G, z, 5, .004) } }
+  for (let i = 0; i < 120; i++) { const a = p.r() * 6.283, r = 3 + p.r() * 6, x = Math.cos(a) * r, z = Math.sin(a) * r; if (pathDist(p.ox + x, p.oz + z) < 1.4) continue; if (i % 3) p.l.card(x, G - .03, z, .5 + p.r() * .6, 0, 1, 0, L.fern, mix3([.06, .3, .2], [.2, .55, .3], p.r()), .08, true); else { plantMushroom(p.ox + x, p.oz + z, .2, cols[i % 4], { glow: cols[i % 4], y: G }) } }
   // five crystals that ring: a keepsake waits for anyone who plays them low to high
   const notes = [0, 3, 5, 7, 10], tune = phrase([0, 1, 2, 3, 4]), gl = glows(17), at: P3[] = [], mid = back + 1.65, eye = p.world(Math.cos(mid + 2.75) * 2.6, G + 3.5, Math.sin(mid + 2.75) * 2.6), look = p.world(Math.cos(mid) * 6, G + .55, Math.sin(mid) * 6), rung: THREE.Mesh[] = [], taps: Interactable[] = [], sung: { v: number; m: THREE.MeshStandardMaterial; l: { on: number }; c: number[] }[] = []; let play = -1, wait = 0
   const ring = (i: number, vol: number) => { sung[i].v = 1.5; tone(ctx, 330 * Math.pow(2, notes[i] / 12), 2.6, vol) }

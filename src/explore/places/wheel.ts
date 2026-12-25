@@ -27,6 +27,8 @@ export function waterwheel(ctx: Ctx) {
   p.wall(1.47, 0, .5, 1.3, 0, -9, 2.3); p.wall(-1.2, 0, .1, 3.8, 0, -9, .6); p.deck(1.47, 0, .6, 1.4, 2.38)
   // up from the bank on a plank ramp
   const RY = (x: number) => 2.38 - .2 * (x - 2) ; for (let i = 0; i < 13; i++) { b.use('wood', OLD[Math.floor(b.r() * 4)], { moss: .15 }); box(.29, .07, 1.05 + b.r() * .1, 2.15 + i * .31, RY(2.15 + i * .31), 0, (b.r() - .5) * .04, 0, -.2) } for (const z of [-.42, .42]) { b.use('wood', '#6f5e4b'); b.beam([1.95, 2.24, z], [6, 1.45, z], .1, .14); b.use('bark', '#6a5a48'); b.tube([[4, -.2, z], [4, RY(4) - .1, z]], .08, 7) } p.deck(4.05, 0, 2.05, .6, x => RY(x + 4.05) + .04)
+  // ropes up the ramp and round the pier; open only at the bearing, where one works
+  for (const s of [-1, 1]) { A.handrail(p, [[.95, 2.38, s * .42], [.95, 2.38, s * 1.33], [2.02, 2.38, s * 1.33], [2.05, 2.38, s * .62], [3.1, RY(3.1), s * .6], [4.2, RY(4.2), s * .6], [5.4, RY(5.4), s * .6]], { rope: true, hop: true, gap: .5, h: .85 }) }
   // bearing stands
   for (const z of [-.75, .75]) { b.use('wood', '#6b5945', { moss: .3 }); b.beam([-1.05, -2.4, z * 1.7], [-1.02, AX - .1, z * .16], .17, .17) } box(.24, .22, .62, -1.02, AX - .22, 0); b.use('wood', '#6b5945', { moss: .1 }); box(.34, .34, .66, 1.3, AX - .3, 0); b.use('metal', '#5b5f63'); box(.3, .05, .5, 1.3, AX - .12, 0)
   // the gate across the mouth of the race, and its windlass on the pier

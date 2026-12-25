@@ -10,7 +10,7 @@ import { ART, INK, paint } from './mapart.ts'
 import { kiteIcon, placeIcon, youIcon } from './mapicons.ts'
 import { reveal } from './places/farm.ts'
 import { FOG, PINS, state } from './state.ts'
-import { addPin, bigMarks, goTo, letGo, marksLoaded, miniMarks, miniSetup, movePin, type Sel, setupMarks, sidePage, updateMarks, where } from './marks.ts'
+import { addPin, bigMarks, goTo, letGo, marksLoaded, miniMarks, miniSetup, movePin, type Sel, setupMarks, sidePage, where } from './marks.ts'
 import { leads } from '../core/leads.ts'
 import { settings } from '../core/settings.ts'
 import { Place, places } from './kit.ts'
@@ -210,6 +210,6 @@ export function updateMap(c: Ctx, dt: number) {
   if (open) { if (wet < 1) { wet = Math.min(1, wet + dt / 2.2); develop(smooth(0, 1, wet)) } const y = open.you.firstElementChild as HTMLElement; y.style.transform = `rotate(${(Math.PI - c.player.yaw).toFixed(3)}rad)` }
   else if (art && fogRev !== state.rev && tick % 20 === 0) { soak(); develop(1) } else if (art && shownWet !== 1) develop(1)
   if (!open && out && tick % 2 === 0) drawMini()
-  flyKite(); updateMarks(dt)
+  flyKite()
 }
 function discover(q: Poi) { state.places.add(q.id); uncover(q.x, q.z, q.r + 8); ctx.events.emit('poi:discover', { id: q.id, name: q.name }); ctx.ui.banner(q.name, q.blurb) }
