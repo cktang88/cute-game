@@ -15,7 +15,7 @@ const wallTop = (r: Room, s: Side) => (r.ceil === 'slope' || r.ceil === 'vault')
 /** Outline of an opening from bottom left, over the top, to bottom right. */
 export function outline(o: { u: number; w: number; sill: number; head: number; arched?: boolean; shape?: string; slope?: number }, grow = 0): P2[] {
   if (o.shape === 'gable') { const w = o.w / 2 + grow, y = o.head + grow * Math.hypot(1, o.slope!), q = o.slope! * w; return [[o.u - w, o.sill], [o.u - w, y - q], [o.u, y], [o.u + w, y - q], [o.u + w, o.sill]] }
-  if (o.shape === 'moon') { const R = o.w / 2 + grow, cy = o.head - o.w / 2, low = o.sill < 0.01, a = low ? Math.asin(Math.min(1, cy / R)) : Math.PI / 2, p: P2[] = [], n = 56; for (let i = 0; i <= n; i++) { const t = Math.PI + a - (Math.PI + 2 * a) * i / n; p.push([o.u + Math.cos(t) * R, i === 0 && low || i === n && low ? 0 : cy + Math.sin(t) * R]) } return p }
+  if (o.shape === 'moon') { const R = o.w / 2 + grow, cy = o.head - o.w / 2, low = o.sill < 0.01, a = low ? Math.asin(Math.min(1, cy / R)) : Math.PI / 2, p: P2[] = [], n = 56; for (let i = 0; i <= (low ? n : n - 1); i++) { const t = Math.PI + a - (Math.PI + 2 * a) * i / n; p.push([o.u + Math.cos(t) * R, i === 0 && low || i === n && low ? 0 : cy + Math.sin(t) * R]) } return p }
   const x0 = o.u - o.w / 2 - grow, x1 = o.u + o.w / 2 + grow, y0 = o.sill, y1 = o.head + grow; if (!o.arched) return [[x0, y0], [x0, y1], [x1, y1], [x1, y0]]
   const rise = Math.min(o.w / 2, 0.72) + grow, p: P2[] = [[x0, y0]]; for (let i = 0; i <= 40; i++) { const a = Math.PI * (1 - i / 40); p.push([o.u + Math.cos(a) * (o.w / 2 + grow), y1 - rise + Math.sin(a) * rise]) } p.push([x1, y0]); return p
 }
@@ -78,9 +78,9 @@ export function buildRoom(r: Room, lk: Look): THREE.Group {
     b.mat({ c: '#8f8168', r: 1 }); if (!gable) b.box(len + WALL * 2, 0.012, WALL - 0.05, len / 2, h - 0.002, -WALL / 2, { b: 0.001 })
     // ---- openings
     for (const o of ops) {
-      const pth = outline(o), low = o.sill < 0.01, ext = o.mode === 'window' || o.mode === 'front' || o.mode === 'garden', d = ext ? 0.34 : WALL + 0.002
-      b.mat(ext && !low ? style.id === 'bramble' ? PLASTER : SKIN : trim); reveal(b, pth, 0, -d, !low); if (ext) { b.mat(STONE); if (front) casing(b, pth, 0.13, -0.29, -0.345, false, false); else casing(b, pth, 0.14, -0.35, -0.1, false, false) }
-      b.mat(trim); casing(b, pth, 0.1, 0, 0.03); if (low && o.mode !== 'garden') for (const q of [-1, 1]) b.box(0.115, 0.2, 0.042, o.u + q * (o.w / 2 + 0.055), 0, 0.02, { b: 0.006 })
+      const pth = outline(o), low = o.sill < 0.01, ext = o.mode === 'window' || o.mode === 'front' || o.mode === 'garden', d = ext ? 0.34 : WALL + 0.002, whole = !low && o.shape === 'moon'
+      b.mat(ext && !low ? style.id === 'bramble' ? PLASTER : SKIN : trim); reveal(b, pth, 0, -d, !low); if (ext) { b.mat(STONE); if (front) casing(b, pth, 0.13, -0.29, -0.345, false, false); else casing(b, pth, 0.14, -0.35, -0.1, whole, false) }
+      b.mat(trim); casing(b, pth, 0.1, 0, 0.03, whole); if (low && o.mode !== 'garden') for (const q of [-1, 1]) b.box(0.115, 0.2, 0.042, o.u + q * (o.w / 2 + 0.055), 0, 0.02, { b: 0.006 })
       if (o.mode === 'garden') { glazing(b, o, -0.24, trim); b.mat(OAK).box(o.gap!, 0.014, 0.36, o.u, 0, -0.17, { b: 0.003 }) }
       if (o.mode === 'window') { glazing(b, o, -0.24, r.ceil === 'glass' ? WOODS.white : trim); if (o.shape !== 'moon') b.mat(trim).box(o.w + 0.26, 0.035, 0.27, o.u, o.sill - 0.035, -0.06, { b: 0.01 }).box(o.w + 0.2, 0.075, 0.034, o.u, o.sill - 0.108, 0.012, { b: 0.015 }) }
       if (o.mode === 'front') { const lh = o.head - 0.66; b.push(o.u - o.w / 2 + 0.02, 0.01, -0.2); doorLeaf(b, o.w - 0.04, lh, WOODS.olive, false); b.pop(); b.mat(trim).box(o.w, 0.07, 0.1, o.u, lh + 0.01, -0.2); glazing(b, { ...o, sill: lh + 0.08, bars: [5, 1] }, -0.2, trim); b.mat(S.brass).box(0.2, 0.05, 0.012, o.u, 1.0, -0.17); b.mat(STONE).box(o.w + 0.2, 0.04, 0.5, o.u, -0.035, -0.3) }
