@@ -61,6 +61,7 @@ vec3 terrainAlbedo(){
   #endif
   // ---- turf
   vec4 t = det(p * .62, 0., dx * .62, dy * .62);
+  float close = 1. - smoothstep(4., 11., dist); if (close > .01){ vec2 u = mat2(.8, .6, -.6, .8) * p * 2.3; vec4 f = textureGrad(uDetail, vec3(u, 0.), dx * 2.3, dy * 2.3); t = mix(t, vec4(t.xy + f.xy - .5, t.z * .55 + f.z * .55, t.w), close); } // grain at your feet
   float stroke = mix(.4, t.z, mid), clump = tF(p * .8 + 21.);
   vec3 col = g.rgb; vec3 tip = col * vec3(1.34, 1.22, .86) + vec3(.015, .02, 0.), low = col * vec3(.50, .66, .74);
   col = mix(low, tip, smoothstep(.12, .85, stroke * .55 + clump * .55 + (m2 - .5) * .35)); col = mix(col, col * vec3(1.12, 1.04, .8), smoothstep(.5, .8, m1) * .5);
@@ -72,7 +73,7 @@ vec3 terrainAlbedo(){
   if (forest > .05 || ct.z > .05){ vec4 d = det(p * .8, 4., dx * .8, dy * .8);
     // soil under trees: dark and damp in the hollows, dry crumbs and needles on the rises, moss coming up through it in soft patches
     float hum = tF(p * .55 + 60.), dry = smoothstep(.36, .66, hum + (m1 - .5) * .5), moss = smoothstep(.50, .64, tF(p * .42 + 90.) * .8 + m3 * .2 + (d.z - .35) * .22);
-    vec3 lf = mix(mix(vec3(.052, .036, .024), vec3(.115, .078, .046), dry), mix(vec3(.150, .098, .055), vec3(.300, .205, .115), dry), smoothstep(.15, .72, d.w) * mix(.35, 1., smoothstep(.35, .6, tF(p * 1.1 + 33.)))); lf *= .72 + .7 * smoothstep(.1, .6, d.z);
+    vec3 lf = mix(mix(vec3(.082, .058, .040), vec3(.140, .096, .058), dry), mix(vec3(.150, .098, .055), vec3(.300, .205, .115), dry), smoothstep(.15, .72, d.w) * mix(.35, 1., smoothstep(.35, .6, tF(p * 1.1 + 33.)))); lf *= .72 + .7 * smoothstep(.1, .6, d.z);
     lf = mix(lf, mix(vec3(.040, .075, .018), vec3(.135, .195, .045), smoothstep(.1, .55, d.z)) * (.8 + .4 * m1), moss * .85); tRough = mix(.72, .97, max(dry, moss));
     tLayer(col, n2, h, lf, d, max(forest * .8 * smoothstep(.25, .6, m2 + forest * .3), smoothstep(.1, .5, forest) * smoothstep(.25, .8, ct.z) * smoothstep(.1, .5, m2 + ct.z * .35)), 1. * near); }
   float dirt0 = 0.;

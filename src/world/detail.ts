@@ -10,8 +10,9 @@ float strands(vec2 u, float per, float seed, float len, float wid, out float ton
     float l = len * (.5 + .5 * o.y), v = smoothstep(wid * 2., wid * .4, abs(q.y)) * smoothstep(l, l * .8, abs(q.x)) * (.6 + .4 * fract(r * 17.)); if (v > best){ best = v; tone = fract(r * 31.); } } return best; }
 vec2 S(vec2 u){ // x height, y tone
   // turf and forest floor hold nothing larger than a few centimetres: broad variation comes from world noise in the terrain shader, which never repeats
-  if (uL == 0){ // thatch: short dry blades and fine crumbs, lying every way
-    float t1, t2, h = vfbm(u * 48., 48., 3) * .45; float a = strands(u, 26., 3., .62, .034, t1), b = strands(u, 41., 9., .70, .045, t2); float tn = h + .12; if (a * .8 > h){ h = a * .8; tn = .35 + .5 * t1; } if (b * .66 > h){ h = b * .66; tn = .3 + .5 * t2; } return vec2(h, tn); }
+  if (uL == 0){ // under grass: plain mottled crumbs, no blade or leaf. The real ones are flora's
+    vec4 a = wor(u * 38., 38.), b = wor(u * 83., 83.); float ca = h21(a.zw + 5.), cb = h21(b.zw + 8.), n = vfbm(u * 44., 44., 4);
+    float h = .12 + n * .42 + smoothstep(.6, .1, a.x) * .26 * ca + smoothstep(.6, .1, b.x) * .16 * cb; return vec2(h, .25 + n * .3 + .25 * ca); }
   if (uL == 1){ // worn dirt with pebbles pressed into it
     float t1, t2, t3; float b = vfbm(u * 8., 8., 5), s = stones(u * 13., 13., .86, t1), m = stones(u * 30. , 30., .74, t2), g = stones(u * 60., 60., .3, t3);
     float h = b * .34 + g * .1; float tn = .3 + b * .35; h = max(h, m * .55); tn = mix(tn, .45 + .4 * t2, smoothstep(.25, .4, m)); h = max(h, s * .95); tn = mix(tn, .5 + .5 * t1, smoothstep(.22, .38, s)); return vec2(h, tn); }
