@@ -11,7 +11,7 @@ import { addLod, dropLod } from './lod.ts'
 export type P3 = readonly [number, number, number]
 export type Rand = () => number
 /** The gesture for a deed, by the verb its prompt begins with. Until critters has 'strike', 'push' and 'pull', the nearest one there is. */
-const VERBS: [RegExp, string, string][] = [[/^(Strike|Drum|Knock|Ring|Set them)/, 'strike', 'place'], [/^(Press|Push)/, 'push', 'place'], [/^(Raise|Lower|Run the|Pull)/, 'pull', 'shake'], [/^(Tap|Add|Drop)/, 'place', 'place'], [/^(Pick up|Take|Lift|Reach|Straighten)/, 'pick', 'pick'], [/^Shake/, 'shake', 'shake']]
+const VERBS: [RegExp, string, string][] = [[/^(Strike|Drum|Knock|Ring|Set them)/, 'strike', 'place'], [/^(Press|Push)/, 'push', 'place'], [/^(Raise|Lower|Run the|Wind up)/, 'crank', 'shake'], [/^Pull/, 'pull', 'shake'], [/^(Tap|Add|Drop)/, 'place', 'place'], [/^(Pick up|Take|Lift|Reach|Straighten)/, 'pick', 'pick'], [/^Shake/, 'shake', 'shake']]
 type Deed = Parameters<Ctx['player']['act']>[0]
 export const deed = (verb: string): Deed | null => { const v = VERBS.find(q => q[0].test(verb)); return v ? (v[1] in ACTS ? v[1] : v[2]) as Deed : null }
 const cc = new THREE.Color(), lin = new Map<string, [number, number, number]>()

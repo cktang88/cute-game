@@ -16,6 +16,7 @@ import { updateWild, wild } from './wild.ts'
 import { setupFx, updateFx } from './fx.ts'
 import { pathLights, updateMoths } from './places/lights.ts'
 import { buildTearoom } from './places/tearoom.ts'
+import { letterbox } from './places/letterbox.ts'
 import { villageFountain } from './places/fountain.ts'
 import { waterwheel } from './places/wheel.ts'
 import { footbridge } from './places/works.ts'
@@ -39,7 +40,7 @@ export const exploreSystems: System[] = [
   { name: 'explore-items', setup(ctx) { registerKeepsakes(ctx); saveState(ctx, mapLoaded) } },
   build('home', home), build('village', village), build('bridge', bridge), build('pier', pier), build('greattree', greatTree), build('log', fallenLog), build('grove', grove),
   build('grotto', grotto), build('stones', stones), build('arches', aqueduct), build('falls', falls),
-  build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('beacons', beacons), build('small', small), build('works', footbridge), build('wheel', waterwheel), build('fountain', villageFountain), build('tearoom', buildTearoom), build('lights', pathLights),
+  build('letterbox', letterbox), build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('beacons', beacons), build('small', small), build('works', footbridge), build('wheel', waterwheel), build('fountain', villageFountain), build('tearoom', buildTearoom), build('lights', pathLights),
   { name: 'explore', setup: setupFx, update(ctx, dt) {
     if (style.id !== dressed) redress(ctx)
     updateFx(ctx, dt); updateLod(ctx); updateMoths(ctx, dt); updateMending(ctx, dt); updateSites(ctx, dt)
