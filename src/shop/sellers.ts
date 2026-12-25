@@ -5,8 +5,8 @@ import { DETAIL_INFO, FORM_INFO, type Detail, type Form } from './jewelry/spec.t
 import { style } from './jewelry/bench.ts'
 import { h, S, warm } from './state.ts'
 import { reward, services } from './talk.ts'
-const CSS = `.ware { display: grid; grid-template-columns: 58px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1.25px solid var(--line) } .ware .cell { width: 58px } .ware p { font-size: 15px; line-height: 1.25 } .ware .btn { min-width: 84px }
-.deal { display: flex; flex-direction: column; gap: 4px } .deal .ware .btns { display: flex; gap: 6px } .deal .count { font-weight: 700; color: var(--ink-faint); font-size: 14px }`
+const CSS = `.shop-ware { display: grid; grid-template-columns: 58px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1.25px solid var(--line) } .shop-ware .cell { width: 58px } .shop-ware p { font-size: 15px; line-height: 1.25 } .shop-ware .btn { min-width: 84px }
+.shop-deal { display: flex; flex-direction: column; gap: 4px } .shop-deal .shop-ware .btns { display: flex; gap: 6px } .shop-deal .count { font-weight: 700; color: var(--ink-faint); font-size: 14px }`
 let styled = false
 const mix = (d: number, k: number) => { const x = Math.sin(d * 91.7 + k * 37.3) * 43758.5453; return x - Math.floor(x) }
 const price = (n: number) => { const p = h('span', 'price'); p.innerHTML = uiIcon('petal'); p.append(String(n)); return p }
@@ -19,7 +19,7 @@ function stockOf(ctx: Ctx): Ware[] {
   return w
 }
 const CARDS: { form?: Form; detail?: Detail; cost: number; note: string }[] = [{ form: 'brooch', cost: 90, note: 'A pattern card. The pin goes at the back, she says, and looks at you as if you were about to ask.' }, { detail: 'wave', cost: 130, note: 'Somebody drew it on a long journey. You can tell where the road was bad.' }, { form: 'hairpin', cost: 110, note: 'From a cousin in the south who puts her whole hair up with one stick. Nettle has tried it. She does not wish to discuss it.' }, { form: 'lock', cost: 150, note: 'For a new baby, or anybody you would like to keep. The clouds go on top.' }, { detail: 'ginkgo', cost: 120, note: 'A pressed leaf, folded into a receipt. Trace it twice and it stops looking like a duck\'s foot.' }, { detail: 'knot', cost: 140, note: 'Two pages of diagrams and one of apology. Comes with the silk.' }]
-function open(ctx: Ctx, id: string, title: string, draw: (e: HTMLElement) => void) { if (!styled) { style(CSS); styled = true } const e = h('div', 'deal'); draw(e); ctx.ui.open({ id, title, element: e, width: 'narrow', side: 'right' }) }
+function open(ctx: Ctx, id: string, title: string, draw: (e: HTMLElement) => void) { if (!styled) { style(CSS); styled = true } const e = h('div', 'shop-deal'); draw(e); ctx.ui.open({ id, title, element: e, width: 'narrow', side: 'right' }) }
 const cell = (ctx: Ctx, id: string) => { const d = ctx.items.get(id), c = h('div', 'cell'), im = h('img'); im.src = ctx.items.icon(id); im.alt = ''; c.dataset.cat = d.category; c.append(im); return c }
 const purse = (ctx: Ctx) => { const r = h('div', 'row soft', 'In your purse'); r.append(price(ctx.inventory.petals)); return r }
 export function openSeller(ctx: Ctx) {
@@ -28,12 +28,12 @@ export function openSeller(ctx: Ctx) {
     for (const w of stockOf(ctx)) {
       const d = ctx.items.get(w.id), b = h('button', 'btn small'); b.append(price(w.cost)); b.disabled = w.n < 1 || ctx.inventory.petals < w.cost; b.setAttribute('aria-label', `Buy ${d.name} for ${w.cost}`)
       b.onclick = () => { ctx.inventory.petals -= w.cost; S.seller.sold[w.id] = (S.seller.sold[w.id] ?? 0) + 1; ctx.inventory.add(w.id); ctx.audio.play('coin'); warm('nettle', 0.15); draw(e) }
-      e.append(h('div', 'ware', '', [cell(ctx, w.id), h('div', '', '', [h('div', 'h2', d.name), h('p', 'soft', w.n < 1 ? 'Gone. She is pretending not to mind.' : d.growsInto && d.category !== 'fruit' ? `${d.desc} Good to plant.` : d.desc)]), b]))
+      e.append(h('div', 'shop-ware', '', [cell(ctx, w.id), h('div', '', '', [h('div', 'h2', d.name), h('p', 'soft', w.n < 1 ? 'Gone. She is pretending not to mind.' : d.growsInto && d.category !== 'fruit' ? `${d.desc} Good to plant.` : d.desc)]), b]))
     }
     for (const c of CARDS) {
       if (c.form && S.forms.includes(c.form) || c.detail && S.details.includes(c.detail)) continue
       const b = h('button', 'btn small'); b.append(price(c.cost)); b.disabled = ctx.inventory.petals < c.cost; b.onclick = () => { ctx.inventory.petals -= c.cost; reward(ctx, null, { form: c.form, detail: c.detail }); draw(e) }
-      const i = h('div', 'cell'); i.dataset.cat = 'jewelry'; i.innerHTML = uiIcon('jewelry'); (i.firstElementChild as SVGElement).style.width = '34px'; e.append(h('div', 'ware', '', [i, h('div', '', '', [h('div', 'h2', c.form ? `How to make a ${FORM_INFO[c.form].label.toLowerCase()}` : `The ${DETAIL_INFO[c.detail!].label.toLowerCase()} pattern`), h('p', 'soft', c.note)]), b]))
+      const i = h('div', 'cell'); i.dataset.cat = 'jewelry'; i.innerHTML = uiIcon('jewelry'); (i.firstElementChild as SVGElement).style.width = '34px'; e.append(h('div', 'shop-ware', '', [i, h('div', '', '', [h('div', 'h2', c.form ? `How to make a ${FORM_INFO[c.form].label.toLowerCase()}` : `The ${DETAIL_INFO[c.detail!].label.toLowerCase()} pattern`), h('p', 'soft', c.note)]), b]))
     }
   }
   open(ctx, 'seller', 'Nettle\'s cart', draw)
@@ -48,7 +48,7 @@ export function openBuyer(ctx: Ctx) {
     for (const i of l) {
       const d = ctx.items.get(i.id), o = offer(ctx, i.id), b = h('button', 'btn small'); b.append(price(o)); b.setAttribute('aria-label', `Sell ${d.name} for ${o}`); const go = (n: number) => { if (!ctx.inventory.remove(i.id, n)) return; ctx.inventory.petals += o * n; ctx.audio.play('sell'); ctx.events.emit('sale', { id: i.id, petals: o * n, buyer: 'Fennimore' }); warm('fennimore', 0.1 * n); draw(e) }; b.onclick = () => go(1)
       const bs = h('div', 'btns', '', [b]); if (i.n > 1) { const all = h('button', 'btn small quiet', `All ${i.n}`); all.onclick = () => go(i.n); bs.prepend(all) }
-      e.append(h('div', 'ware', '', [cell(ctx, i.id), h('div', '', '', [h('div', 'h2', d.name), h('div', 'count', d.category === f ? 'Wanted today, at the full price' : i.n > 1 ? `${i.n} in the bag` : 'One in the bag')]), bs]))
+      e.append(h('div', 'shop-ware', '', [cell(ctx, i.id), h('div', '', '', [h('div', 'h2', d.name), h('div', 'count', d.category === f ? 'Wanted today, at the full price' : i.n > 1 ? `${i.n} in the bag` : 'One in the bag')]), bs]))
     }
   }
   open(ctx, 'buyer', 'Fennimore\'s table', draw)

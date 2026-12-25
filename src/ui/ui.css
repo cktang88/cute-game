@@ -24,7 +24,7 @@
 .prompt .key { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; display: grid; place-items: center; transform: scale(.4); transition: transform .35s var(--spring) } .prompt.on .key { transform: none }
 .prompt .key svg:first-child { position: absolute; inset: 0; transform: rotate(-90deg) } .prompt circle { fill: var(--paper); stroke: none } .prompt .ring { fill: none; stroke: var(--accent); stroke-width: 5; stroke-dasharray: var(--h) 1; opacity: 0 } .prompt.hold .ring { opacity: 1 } .prompt.hold circle:first-child { stroke: var(--panel-3); stroke-width: 5 }
 .prompt b { position: relative; font: 400 17px/1 var(--font-display) } .prompt b svg { width: 22px; height: 22px } .prompt .key { filter: drop-shadow(0 3px 6px #0a1c1b70) }
-.prompt .what { position: absolute; left: 14px; top: -16px; height: 32px; line-height: 32px; padding: 0 14px 0 18px; border-radius: 0 var(--radius-s) var(--radius-s) 0; background: var(--ink); color: var(--paper); font-weight: 700; z-index: -1; transform: translateX(-16px); clip-path: inset(0 100% 0 0); transition: transform .3s var(--quick), clip-path .3s var(--quick) } .prompt.on .what { transform: none; clip-path: inset(0) }
+.prompt .what { position: absolute; left: 14px; top: -16px; height: 32px; line-height: 32px; padding: 0 14px 0 18px; border-radius: 0 var(--radius-s) var(--radius-s) 0; background: var(--ink); color: var(--paper); font-weight: 700; z-index: -1; width: max-content; transform: translateX(-10px); transition: transform .25s var(--quick) } .prompt.on .what { transform: none }
 
 /* ---- pickups, bottom left */
 .ticker { position: absolute; left: 22px; bottom: 20px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start }
@@ -139,7 +139,7 @@ body .tc-b { background: var(--paper); color: var(--ink); border: 0; box-shadow:
 .opt:focus-visible { outline: none; box-shadow: none } .opt:hover::before, .opt:focus::before { box-shadow: inset 0 0 0 3px var(--marigold), inset 0 0 0 4.500px #14302f99 }
 .goal .tick:disabled:empty { box-shadow: inset 0 0 0 1.500px var(--ink-faint) } .goal .prog { background: #9db8a9 }
 .stage .banner { transform-origin: 0 0; transition: transform .7s var(--quick) } .stage .banner.kept:not(.out) { animation: none; transform: scale(.6) }
-.prompt.flip .what { left: auto; right: 14px; padding: 0 18px 0 14px; border-radius: var(--radius-s) 0 0 var(--radius-s); clip-path: inset(0 0 0 100%); transform: translateX(16px) } .prompt.flip.on .what { transform: none; clip-path: inset(0) }
+.prompt.flip .what { left: auto; right: 14px; padding: 0 18px 0 14px; border-radius: var(--radius-s) 0 0 var(--radius-s); transform: translateX(10px) } .prompt.flip.on .what { transform: none }
 .menu-b kbd { height: 23px; min-width: 23px; font-size: 13.500px; right: -6px; top: -10px }
 
 /* ---- a landmark's label is cut round the landmark, and stands on its name */

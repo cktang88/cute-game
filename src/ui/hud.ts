@@ -102,6 +102,9 @@ export class Hud {
     // prompt, by the thing itself
     const cur = interaction.current, on = !!cur && !!interaction.label && !c.input.locked
     if (on) {
+      // the words first, so the place is worked out from their full width
+      const key = touch ? '' : padActive() ? 'X' : 'E', id = key + interaction.label + (cur!.hold ? 'h' : '')
+      if (id !== this.label) { this.label = id; this.prompt.querySelector('b')!.innerHTML = key || uiIcon('hand'); this.prompt.querySelector('.what')!.textContent = interaction.label; this.prompt.classList.toggle('hold', !!cur!.hold); this.wide = this.prompt.querySelector<HTMLElement>('.what')!.offsetWidth }
       v.copy(cur!.position); v.y += 0.55; v.project(c.cam.camera); const W = innerWidth / zoom, H = innerHeight / zoom
       let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; if (v.z > 1) { x = W / 2; y = H * 0.72 }
       // Speak from the thing's far side, so the words never lie across the player.
@@ -110,8 +113,6 @@ export class Hud {
       x = Math.min(W - (this.flip ? 40 : far), Math.max(this.flip ? far : 40, x)); y = Math.min(H - 90, Math.max(90, y))
       const k = this.prompt.classList.contains('on') ? 1 - Math.exp(-dt * 16) : 1; this.px += (x - this.px) * k; this.py += (y - this.py) * k
       this.prompt.style.transform = `translate(${this.px.toFixed(1)}px,${this.py.toFixed(1)}px)`
-      const key = touch ? '' : padActive() ? 'X' : 'E', id = key + interaction.label + (cur!.hold ? 'h' : '')
-      if (id !== this.label) { this.label = id; this.prompt.querySelector('b')!.innerHTML = key || uiIcon('hand'); this.prompt.querySelector('.what')!.textContent = interaction.label; this.prompt.classList.toggle('hold', !!cur!.hold); this.wide = this.prompt.querySelector<HTMLElement>('.what')!.offsetWidth }
       this.prompt.style.setProperty('--h', String(interaction.progress))
     }
     this.prompt.classList.toggle('on', on)

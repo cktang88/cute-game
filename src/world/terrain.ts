@@ -8,6 +8,7 @@ import { ATMOS_GLSL } from './atmos.ts'
 import { detailTexture } from './detail.ts'
 import { buildBackdrop, farUniforms } from './backdrop.ts'
 import { shadowProxy } from './sun.ts'
+import { CONTACT_GLSL, contactUniforms } from './contact.ts'
 
 const CH = 64, NC = WORLD_SIZE / CH
 export const detailUniform = { value: null as THREE.Texture | null }
@@ -16,6 +17,7 @@ const COLOR = /* glsl */`
 uniform sampler2D uNrm; uniform sampler2DArray uDetail; uniform float uTime; uniform sampler2D uFarMap;
 varying vec3 vW; varying vec3 vWN;
 ${GROUND_GLSL}
+${CONTACT_GLSL}
 float tHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float tN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(tHash(i), tHash(i+vec2(1,0)), f.x), mix(tHash(i+vec2(0,1)), tHash(i+vec2(1,1)), f.x), f.y); }
 float tF(vec2 p){ return tN(p) * .55 + tN(p * 2.1 + 3.) * .28 + tN(p * 4.3 + 9.) * .17; }
@@ -56,16 +58,23 @@ vec3 terrainAlbedo(){
   vec3 col = g.rgb; vec3 tip = col * vec3(1.34, 1.22, .86) + vec3(.015, .02, 0.), low = col * vec3(.50, .66, .74);
   col = mix(low, tip, smoothstep(.12, .85, stroke * .55 + clump * .55 + (m2 - .5) * .35)); col = mix(col, col * vec3(1.12, 1.04, .8), smoothstep(.5, .8, m1) * .5);
   vec2 n2 = (t.xy * 2. - 1.) * .8 * near + (tb.xy * 2. - 1.) * .35; float h = t.z * .7;
-  if (forest > .05){ vec4 d = det(p * .55, 4., dx * .55, dy * .55); vec3 lf = mix(vec3(.105, .066, .03), mix(vec3(.30, .165, .055), vec3(.21, .20, .06), step(.6, d.w)), d.w * d.z * 1.5); lf = mix(lf, col * .85, smoothstep(.45, .7, m2) * .75);
-    tLayer(col, n2, h, lf, d, forest * .8 * smoothstep(.25, .6, m2 + forest * .3), 1. * near); }
+  vec3 ct = vec3(0.);
+  #if !defined(BACKDROP) && !defined(PROP)
+  ct = contactAt(p + (vec2(m3, m2) - .5) * .7);
+  #endif
+  if (forest > .05 || ct.z > .05){ vec4 d = det(p * .55, 4., dx * .55, dy * .55); vec3 lf = mix(vec3(.105, .066, .03), mix(vec3(.30, .165, .055), vec3(.21, .20, .06), step(.6, d.w)), d.w * d.z * 1.5); lf = mix(lf, col * .85, smoothstep(.45, .7, m2) * .75);
+    tLayer(col, n2, h, lf, d, max(forest * .8 * smoothstep(.25, .6, m2 + forest * .3), smoothstep(.1, .5, forest) * smoothstep(.25, .8, ct.z) * smoothstep(.1, .5, m2 + ct.z * .35)), 1. * near); }
+  float dirt0 = 0.;
   // ---- bare soil where turf gives out, then the path worn through it
   #ifndef BACKDROP
   float pe = path + (m2 - .5) * 1.5 + (m3 - .5) * .5, dirt = 1. - smoothstep(1.15, 2.15, pe); dirt = max(dirt, (1. - smoothstep(0., .5, g.a)) * .72 * step(wet, 60.));
   if (dirt > .01){ vec4 d = det(p * .62, 1., dx * .62, dy * .62); vec3 dry = mix(vec3(.30, .20, .115), vec3(.46, .345, .21), smoothstep(.2, .8, m1 * .6 + m3 * .4)), peb = mix(vec3(.23, .20, .17), vec3(.44, .38, .30), d.w);
     dry *= mix(vec3(.50, .56, .60), vec3(1.), smoothstep(.6, 2.6, wet + m2)); { vec2 gq = abs(p - vec2(-27.7, 66.2)) - vec2(11.7, 10.7) + (m2 - .5) * 2.; dry = mix(dry, dry * vec3(.42, .36, .34), 1. - smoothstep(-.6, .9, max(gq.x, gq.y))); } // the home garden has been dug and fed for years
     float rut = exp(-pow((path + (m3 - .5) * .22 - .72) * 4.4, 2.)); float worn = 1. - smoothstep(0., 1.0, path + (m2 - .5)); vec3 s = mix(dry * (.55 + .8 * d.w), peb, smoothstep(.42, .62, d.z)); s = mix(s, s * 1.14 + .02, worn * .6); s = mix(s, col * .8, smoothstep(.62, .8, tF(p * .9 + 40.)) * .6 * smoothstep(.5, 1.6, pe));
-    s *= 1. - .34 * rut * mix(.6, 1., m2); s = mix(s, col * .78, smoothstep(.34, .05, path + (m3 - .5) * .5 + (m2 - .5) * .5) * .75); tLayer(col, n2, h, s, d, dirt, 1.5 * near); tRough = mix(tRough, .88, dirt); }
+    s *= 1. - .34 * rut * mix(.6, 1., m2); s = mix(s, col * .78, smoothstep(.34, .05, path + (m3 - .5) * .5 + (m2 - .5) * .5) * .75); tLayer(col, n2, h, s, d, dirt, 1.5 * near); tRough = mix(tRough, .88, dirt); dirt0 = dirt; }
   #endif
+  // ---- where things stand: damp soil, then moss creeping out from the base
+  if (ct.x + ct.y > .02){ float mo = smoothstep(.25, .7, ct.y * 1.1 + (m2 - .5) * .9 + (h - .4) * .3) * .75; col *= mix(vec3(1.), vec3(.62, .64, .66), ct.x * max(dirt0, forest * .6)); col = mix(col, mix(vec3(.05, .095, .028), vec3(.17, .235, .06), h), mo); }
   vec3 Nw = N; float rockW = 0.;
   // ---- rock: triplanar, bedded, mossy where it faces up
   rockW = smoothstep(.17, .31, slope + (m2 - .5) * .13 + (clump - .5) * .10);
@@ -116,6 +125,7 @@ vec3 terrainAlbedo(){
   // ---- snow settles on high ledges
   float sn = smoothstep(SNOW0, SNOW1, vW.y + (m1 - .5) * SNOWV + (m2 - .5) * 8.) * smoothstep(.52, .30, 1. - Nw.y + (1. - N.y) * .25) * smoothstep(.56, .74, N.y);
   if (sn > .01){ col = mix(col, vec3(.80, .85, .93) * (.93 + .1 * m3), sn); Nw = normalize(mix(Nw, N, sn * .7)); tRough = mix(tRough, .62, sn); tAO = mix(tAO, 1., sn); n2 *= 1. - sn; }
+  tAO *= 1. - .55 * ct.x * ct.x;
   tNrm = normalize(Nw + vec3(n2.x, 0., n2.y) * smoothstep(.1, .5, Nw.y)); tAO *= mix(1., .62 + .5 * smoothstep(.05, .6, h), near * (1. - rockW) * .8);
   return col;
 }`
@@ -124,7 +134,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })
   m.name = backdrop ? 'backdrop' : prop ? 'boulder' : 'terrain'
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, groundUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms })
+    Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms })
     s.defines = { ...(s as any).defines }
     const D = backdrop ? '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : '#define BSC .16\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
     s.vertexShader = 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')

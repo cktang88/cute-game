@@ -34,6 +34,9 @@ Black specks named in rounds 3 to 5 were ours (stray AO pixels on leaf edges). F
 ## For other streams
 - Stock lit materials get aerial perspective, cloud shadows, shadows and bounced light with no work. Do not add your own sun or hemisphere light outdoors.
 - **Shadow cost** (`sun.ts`): `shadowRule(obj, { far: false })` keeps a thing out of the far cascade, `shadowRule(obj, { within: 20 })` drops its shadow beyond 20 m, `shadowProxy(mesh)` draws a few-triangle stand-in into the shadow maps only. Small casters are skipped by themselves. `low` has one cascade, 34 m deep. Culling uses a mesh's bounds, so split merged places if you want parts culled; `frustumCulled = false` turns all of it off.
+- **Contact map** (`contact.ts`): `contactAt(x, z)` gives [shade, moss, litter] around every base, for scattering; `stampContact(x, z, r)` and `stampContactBox(...)` add to it; `CONTACT_GLSL` reads it in shaders. Trees are in it from the first call, colliders after the first frame. Shade and forest litter are drawn. Thinning grass at trunks and wide stains lost blind comparisons, so the visible effect is deliberately slight until flora scatters by it.
+- **Lake mist** (`mist.ts`): dawn only, won its blind comparison. The same mist in Hushwood, Lamplight Hollow and on the terraces did not, and is left out.
+- Merged or huge meshes with their own vertex shader (sky dome) must set `userData.lod = false`: automatic LOD cut a black wedge out of the sky.
 - Custom shaders: `groundcolor.ts` (soil colour, grass cover), `gi.ts` (`giUniforms`, `GI_GLSL`), `atmos.ts` (`atmosUniform`, `ATMOS_GLSL`: `cloudShade`, `applyAir`), `water.ts` (`ripple(x, z, strength)`).
 - Set `object.userData.noReflect = true` on grass, small props and particles so the lake mirror skips them.
 - Sun and sky are HDR; the pipeline tone maps. Emissive above about 1 blooms.

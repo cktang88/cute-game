@@ -50,14 +50,14 @@ export function updateFolk(ctx: Ctx, dt: number) {
   const pl = ctx.player.position, cam = ctx.cam.camera.position, W = ctx.spaces.world, out = ctx.space.id === 'world'; built -= dt
   for (const b of bodies) {
     const d = Math.min(Math.hypot(b.pos.x - pl.x, b.pos.z - pl.z), Math.hypot(b.pos.x - cam.x, b.pos.z - cam.z))
-    if (!b.rig && out && d < 85 && built <= 0) { b.rig = ctx.makeCritter({ ...b.v.look, necklace: person(b.v.id).wearing ?? b.v.look.necklace }) as Rig; W.scene.add(b.rig.root); built = 0.12 }
+    if (!b.rig && out && d < 85 && built <= 0) { b.rig = ctx.makeCritter({ ...b.v.look, necklace: person(b.v.id).wearing ?? b.v.look.necklace }) as Rig; b.rig.root.name = 'shop:villager'; W.scene.add(b.rig.root); built = 0.12 }
     if (!b.busy) {
       const s = stopAt(b.v, h); if (s !== b.stop) { b.stop = s; send(b, spot(b.v, s.at)) }
       else if (b.there && s.do === 'stroll' && (b.stroll -= dt) < 0) { b.stroll = 9 + R() * 12; const c = spot(b.v, s.at), a = R() * 6.28, r = 1.5 + R() * 4; const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r * 0.5; send(b, { x, z, yaw: R() * 6.28 }) }
     }
     walk(ctx, b, dt, d, pl)
     const r = b.rig; if (!r) continue
-    const vis = out && !b.inside && d < 95 && !(aside.on && Math.hypot(b.pos.x - aside.x, b.pos.z - aside.z) < 3.6); r.root.visible = vis; if (!vis) continue
+    const vis = out && !b.inside && d < 95 && !(aside.on && Math.hypot(b.pos.x - aside.x, b.pos.z - aside.z) < 3.6); r.root.visible = vis; r.root.userData.noReflect = Math.hypot(b.pos.x - 44, b.pos.z + 22) > 34; if (!vis) continue // only the pier is near enough to see oneself
     const seat = b.there && !b.busy && b.dest.seat && b.stop?.do === 'sit' ? 1 : b.there && !b.busy && b.stop?.do === 'sit' ? 0.02 : 0
     if (!!seat !== !!b.seated) r.sit?.(!!seat); b.seated = seat
     const hy = seat && b.dest.seat ? b.dest.seat : 0; r.root.position.set(b.pos.x, b.pos.y + hy, b.pos.z); r.root.rotation.y = b.yaw

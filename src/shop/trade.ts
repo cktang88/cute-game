@@ -8,6 +8,7 @@ import { aside, bodies, release, send, type Body } from './folk.ts'
 import { decode } from './jewelry/spec.ts'
 import { buildStall, SPOTS } from './stallmodel.ts'
 import { display } from './display.ts'
+import { forget, keep, type Block } from './cost.ts'
 import { litter } from './litter.ts'
 import { style } from './jewelry/bench.ts'
 import { now, person, S, h, warm } from './state.ts'
@@ -37,21 +38,22 @@ function tag(price: number) {
 export function dress(ctx: Ctx) {
   for (let i = 0; i < 14; i++) {
     const s = S.stock[i], key = s ? `${s.id}@${s.price}` : ''; if (ids[i] === key) continue; ids[i] = key
-    const old = shown[i]; if (old) { old.removeFromParent(); old.getObjectByName('stand')?.traverse(o => (o as THREE.Mesh).geometry?.dispose()); const t = old.getObjectByName('tag') as THREE.Mesh | undefined; if (t) { t.geometry.dispose(); const m = t.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.dispose() } shown[i] = null }
+    const old = shown[i]; if (old) { old.removeFromParent(); forget(old); old.getObjectByName('stand')?.traverse(o => (o as THREE.Mesh).geometry?.dispose()); const t = old.getObjectByName('tag') as THREE.Mesh | undefined; if (t) { t.geometry.dispose(); const m = t.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.dispose() } shown[i] = null }
     if (!s) continue
     const g = new THREE.Group(), m = new THREE.Group(), inner = ctx.items.model(s.id), pc = decode(s.id)
     if (pc) { m.add(display(inner, pc.form)); m.position.y = 0.004; g.add(m) }
     else { m.add(inner); const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), k = Math.min(0.34 / Math.max(sz.y, 0.01), 0.36 / Math.max(sz.x, sz.z, 0.01)); m.scale.multiplyScalar(k); m.position.y = -bb.min.y * k + 0.004; m.rotation.y = -0.3 + (i % 3) * 0.3; g.add(m) }
     const t = tag(s.price); t.position.set(i % 2 ? 0.19 : -0.19, -0.046, 0.12); t.rotation.y = i % 2 ? -0.2 : 0.2; g.add(t)
-    g.traverse(o => { o.castShadow = true; o.receiveShadow = true; o.userData.noReflect = true }); g.position.copy(at(SPOTS[i].p.x, SPOTS[i].p.y, SPOTS[i].p.z)); ctx.spaces.world.scene.add(g); shown[i] = g; pop[i] = 0.01
+    g.traverse(o => { o.castShadow = true; o.receiveShadow = true; o.userData.noReflect = true }); g.position.copy(at(SPOTS[i].p.x, SPOTS[i].p.y, SPOTS[i].p.z)); ctx.spaces.world.scene.add(g); keep('goods', g); shown[i] = g; pop[i] = 0.01
   }
 }
 const pop: number[] = Array(14).fill(1)
 let built = -1
 export function raise(ctx: Ctx) {
   if (built === S.tier) return; built = S.tier // a load asks again; most of the time nothing has changed
-  const W = ctx.spaces.world; model?.removeFromParent(); for (const c of cols) W.colliders.delete(c); cols.length = 0
+  const W = ctx.spaces.world; if (model) { model.removeFromParent(); forget(model) } for (const c of cols) W.colliders.delete(c); cols.length = 0
   model = buildStall(S.tier, (x, z) => heightAt(STALL.x + x, STALL.z + z) - Y); model.position.set(STALL.x, Y, STALL.z); model.traverse(o => { o.userData.noReflect = true }); W.scene.add(model)
+  keep('stall', model, [[0, 0.32, 0.72, 4.8, 0.62, 1], [0, 0.7, -1.12, 4.8, 1.35, 0.08], [0, 2.5, 0.25, 5.1, 0.08, 3.1, 0.24], ...[-1, 1].flatMap((s): Block[] => [[s * 2.42, 1.3, 1.25, 0.12, 2.6, 0.12], [s * 2.42, 1.3, -1.12, 0.12, 2.6, 0.12]])])
   const box = (x: number, z: number, hx: number, hz: number, y1 = 1.2) => { const c: Collider = { kind: 'box', x: STALL.x + x, z: STALL.z + z, hx, hz, y0: Y - 1, y1: Y + y1 }; cols.push(c); W.colliders.add(c) }
   box(0, 0.72, 2.5, 0.5); box(0, -1.15, 2.5, 0.12, 2.8); for (const s of [-1, 1]) box(s * 2.44, 0, 0.1, 1.2, 2.2)
 }
@@ -132,14 +134,14 @@ function awayTick(ctx: Ctx) {
 }
 
 // ---------------------------------------------------------------- looking after it
-const CSS = `.tend { display: flex; flex-direction: column; gap: 14px } .tend .slots { display: grid; gap: 6px } .tend .slots .cell .n { background: var(--accent); color: var(--accent-ink) }
-.tend .fair { display: flex; justify-content: space-between; align-items: baseline } .tend .fair b { font: 400 22px/1 var(--font-display) } .tend .cell.locked { opacity: .5 }`
+const CSS = `.shop-tend { display: flex; flex-direction: column; gap: 14px } .shop-tend .slots { display: grid; gap: 6px } .shop-tend .slots .cell .n { background: var(--accent); color: var(--accent-ink) }
+.shop-tend .fair { display: flex; justify-content: space-between; align-items: baseline } .shop-tend .fair b { font: 400 22px/1 var(--font-display) } .shop-tend .cell.locked { opacity: .5 }`
 let styled = false
 const WORDS: [number, string, string][] = [[0.7, 'Practically a gift', 'They will take it, and then worry about you.'], [0.92, 'Kind', 'Somebody will leave pleased with themselves.'], [1.1, 'Fair', 'Nobody will mention it, which is the highest praise.'], [1.3, 'Firm', 'For somebody who already loves it.'], [1.55, 'Hopeful', 'Expect a conversation.'], [9, 'More an opinion than a price', 'People will come just to read the tag.']]
 export const UPGRADE = [{ cost: 260, name: 'A second shelf', note: 'Room for four more things, and a little velvet to go under them.' }, { cost: 880, name: 'A roof of its own', note: 'Shingles, a gable, a lamp by the door. People will start calling it a shop.' }]
 export function tend(ctx: Ctx, sel = -1) {
   if (!styled) { style(CSS); styled = true }
-  const root = h('div', 'tend'), un = () => { aside.on = false; ctx.cam.focus(null) }; let slot = sel >= 0 ? sel : S.stock.findIndex((s, i) => !s && open(i)); if (slot < 0) slot = 0
+  const root = h('div', 'shop-tend'), un = () => { aside.on = false; ctx.cam.focus(null) }; let slot = sel >= 0 ? sel : S.stock.findIndex((s, i) => !s && open(i)); if (slot < 0) slot = 0
   aside.on = true; ctx.cam.focus({ position: at(1.05, 1.95, 3.7), target: at(0.72, 0.86, 0.5), fov: 44 })
   const sellable = () => ctx.inventory.all().map(i => i.id).filter(id => { const d = ctx.items.get(id); return d.value > 0 && d.category !== 'furniture' && d.category !== 'keepsake' }).sort((a, b) => +b.startsWith('jw_') - +a.startsWith('jw_') || ctx.items.get(b).value - ctx.items.get(a).value)
   const put = (i: number, id: string) => { if (!ctx.inventory.remove(id)) return; const cur = S.stock[i]; if (cur) ctx.inventory.add(cur.id); S.stock[i] = { id, price: S.prices[id] ?? S.prices[base(id)] ?? fairOf(ctx, id) }; ctx.audio.play('place'); dress(ctx); draw() }

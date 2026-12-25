@@ -10,15 +10,20 @@ The four houses came from the owner, typed directly into the house session: "can
 
 - Bramble House, third round: **6.0** overall. Not passed, no frame kept. Light 6, materials 6 (was 5), modelling 6, density 5.5, colour 6.5, nature 5.5, style 6.5. Frames: living room at golden hour 7 (closest to a keeper), living by day 6.5, kitchen at golden hour 6.5, bedroom by day 6.5 and at night 5.5, bed close-up 6 (was 4.5), random hall view 6, kitchen in play 5.5, hall 5. Automatic fails named: slab headboard, simple pans, the pouffe, blank wardrobe, mirrors reading as flat green, knit and papers still seen to repeat, hall and kitchen by day at one brightness.
 
-**Bramble House, this round**: a 4.4 m garden window over the living room seat with roses round it, and a new arched window with a seat at the end of the hall (a doorway if the gallery is built). Mirrors show their room (medium and high quality; without the hero, retaken as the clock moves). Knitted throw, creases in cloth, rounder pillows, painted plates, brighter copper, larger hand-varied willow and rosebud papers, warmer ceilings, lamps faintly on by day, softer chequer. Fernery bedroom has the large bed. After the judging, not judged: more blue fill at night, and slightly less sun at golden hour (the wall by the living room lamps is still too bright).
+- Bramble House, fourth round: **6.0** again (different judge). Not passed, no frame kept. Light 6, materials 5.5, modelling 6, density 6, colour 6.5, nature 5, style 6.5. Frames: living room at golden hour 7 (closest again), living by day and golden kitchen 6.5, hall 6 (was 5), bed close-up 6, kitchen in play 6, random hall view 6, bedroom by day and by night 5.5. Automatic fails named: fog in two sunlit corners, sooty corners, blanket through the throw, crumbs of carving, papers and knit repeating, plain cushions and cupboards.
 
-**Cost** at high, all passes, nine judged views: 0.65M to 1.42M triangles, six under 1.2M. Highest: a view from the hall through to the kitchen (1.42M).
+**Shared materials**: `src/house/finish.ts` is plain GLSL any stream can paste in: worn edges, brushed paint, tarnished metal, cloth creases, soft cloth edges. The note at the top says how. Tried on copper pans and kettle, wardrobe and bed before spreading.
+
+**Bramble House, last two rounds**: a 4.4 m garden window over the living room seat with roses round it; an arched window with a seat at the end of the hall (a doorway if the gallery is built); taller windows by the front door and a lower sun, so light runs down the hall. Metal and mirrors show the real room (medium and high quality, without the hero). Papers hang in widths with seams and fade near windows. Bed with turned posts, carved spray and a knitted throw. Fernery bedroom has the large bed. After the last judging, looked at but not judged: fog, sooty corners, throw and carving corrected, blank shelf in the living room replaced by a print.
+
+**Cost** at high, all passes. Bramble, nine judged views: 0.75M to 1.59M, seven under 1.2M; over 1.4M: the view from the hall into three rooms. Fernery living room 1.66M and Hollow Oak living room 1.52M looking at the garden. Vase flowers are thinned here because the new garden models are about 16k triangles each.
 
 **Next**, from the last judge
-1. Daylight with a clear subject in hall and kitchen: brighter window pools, darker coloured corners, stronger contact shadows.
-2. Signs of life in clusters: hall floor and left wall, living room panelling, kitchen worktop.
-3. Edge wear on wardrobe, chequer and ceilings; a carved headboard; a throw that drapes.
-4. Mirrors opposite a plain wall still look empty.
+1. One bright pool per room with coloured half-shadows: golden kitchen and night bedroom first.
+2. Unevenness on arches, ceilings, table tops and cupboards.
+3. Clusters of clutter: living room floor at the left, hall foreground, the long kitchen counter.
+4. Cushions with weight and sag; the plain sofa back.
+5. Cost of garden views in the Fernery and Hollow Oak.
 
 **Needs from others**
 - pipeline (src/world): dashed dark lines along wall panelling indoors come from the ambient occlusion pass counting mouldings 1 to 2 cm deep. Ignoring occluders nearer than about 3 cm in house mode should clear them.

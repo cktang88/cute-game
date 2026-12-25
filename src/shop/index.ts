@@ -15,6 +15,7 @@ import { buildBench, buildBuyer, buildCart } from './props.ts'
 import { openBuyer, openSeller, setupSellers } from './sellers.ts'
 import type { Stop } from './people/types.ts'
 import { initState, person, S, wear } from './state.ts'
+import { costTick, keep, type Block } from './cost.ts'
 import { converse, registerMet, talkTick } from './talk.ts'
 import { dress, invite, raise, setupStall, tend, tradeTick } from './trade.ts'
 import { answers, openBoard, refill, setupBoard } from './wants.ts'
@@ -26,12 +27,12 @@ function wall(x: number, z: number, yaw: number) {
   for (let i = 0; i < 4; i++) k.plank(0.64, 0.085, 0.48, new THREE.Color('#b3ab99').offsetHSL(0, 0, (k.r() - 0.5) * 0.08).getStyle(), T(-0.97 + i * 0.65, 0.52, 0, (k.r() - 0.5) * 0.04), stone(), 1.4); const g = k.build(); g.position.set(x, heightAt(x, z), z); g.rotation.y = yaw; return g
 }
 function furnish(ctx: Ctx) {
-  const W = ctx.spaces.world, put = (g: THREE.Object3D, x: number, z: number, yaw: number, boxes: [number, number, number, number, number][]) => {
-    g.position.set(x, heightAt(x, z), z); g.rotation.y = yaw; g.traverse(o => { o.userData.noReflect = true }); W.scene.add(g); const c = Math.cos(yaw), s = Math.sin(yaw)
+  const W = ctx.spaces.world, put = (g: THREE.Object3D, x: number, z: number, yaw: number, name: string, shade: Block[], boxes: [number, number, number, number, number][]) => {
+    g.position.set(x, heightAt(x, z), z); g.rotation.y = yaw; g.traverse(o => { o.userData.noReflect = true }); W.scene.add(g); keep(name, g, shade); const c = Math.cos(yaw), s = Math.sin(yaw)
     for (const [bx, bz, hx, hz, y1] of boxes) { const q: Collider = { kind: 'box', x: x + bx * c + bz * s, z: z - bx * s + bz * c, hx, hz, yaw, y1: g.position.y + y1 }; W.colliders.add(q) } }
   const gr = (x: number, z: number, yaw: number) => (lx: number, lz: number) => heightAt(x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw)) - heightAt(x, z)
-  put(buildBench(gr(86, 97.6, 0.35), true), 86, 97.6, 0.35, [[0, 0, 0.95, 0.5, 1.4]]); put(buildCart(gr(75, 98, 0.45)), 75, 98, 0.45, [[0, 0, 1.45, 0.62, 2]]); put(buildBuyer(gr(77.5, 109.4, Math.PI)), 77.5, 109.4, Math.PI, [[0, 0, 1.15, 0.42, 1], [-1.5, -0.25, 0.42, 0.3, 1.2], [1.5, -0.2, 0.35, 0.28, 1]])
-  put(wall(0, 0, 0), 93.9, 113.8, 0, [[0, 0, 1.3, 0.2, 0.55]])
+  put(buildBench(gr(86, 97.6, 0.35), true), 86, 97.6, 0.35, 'bench', [[0, 0.62, 0, 1.8, 0.08, 0.9], [-0.8, 0.3, 0, 0.1, 0.6, 0.8], [0.8, 0.3, 0, 0.1, 0.6, 0.8], [0, 2.05, 0.1, 2.3, 0.06, 1.5, 0.22], [-1.05, 1, -0.5, 0.08, 2, 0.08], [1.05, 1, -0.5, 0.08, 2, 0.08]], [[0, 0, 0.95, 0.5, 1.4]]); put(buildCart(gr(75, 98, 0.45)), 75, 98, 0.45, 'cart', [[0, 0.72, 0, 2.7, 0.35, 1.1], [0, 2.05, 0.1, 3, 0.06, 1.5, 0.22], [0, 1.35, -0.38, 2.5, 0.75, 0.1], [-1.27, 1.2, 0.48, 0.07, 1.6, 0.07], [1.27, 1.2, 0.48, 0.07, 1.6, 0.07], [0, 0.35, 0.55, 2.2, 0.5, 0.06]], [[0, 0, 1.45, 0.62, 2]]); put(buildBuyer(gr(77.5, 109.4, Math.PI)), 77.5, 109.4, Math.PI, 'buyer', [[0, 0.5, 0, 2.2, 0.7, 0.8], [-1.5, 0.5, -0.25, 0.8, 1, 0.6], [1.5, 0.5, -0.2, 0.7, 0.9, 0.5]], [[0, 0, 1.15, 0.42, 1], [-1.5, -0.25, 0.42, 0.3, 1.2], [1.5, -0.2, 0.35, 0.28, 1]])
+  put(wall(0, 0, 0), 93.9, 113.8, 0, 'wall', [[0, 0.28, 0, 2.6, 0.56, 0.4]], [[0, 0, 1.3, 0.2, 0.55]])
   for (const [x, z, r] of [[86.2, 98.2, 1.5], [87.6, 100, 1.3], [75.2, 98.6, 2], [76, 100.6, 1.6], [77.5, 108.8, 2], [78.6, 106.8, 1.5], [93.9, 113.2, 1.5]]) clearGround(x, z, r)
   const use = (x: number, z: number, r: number, label: string | (() => string | null), f: () => void, pr = 0.4) => ctx.interactables.add({ space: 'world', position: new THREE.Vector3(x, heightAt(x, z), z), radius: r, priority: pr, prompt: typeof label === 'string' ? () => label : label, interact: f })
   use(86.3, 98.5, 1.9, 'Sit down at the bench', () => openBench(ctx)); const there = (id: string, x: number, z: number) => () => { const b = bodies.find(q => q.v.id === id)!; return !person(id).met || b.inside || Math.hypot(b.pos.x - x, b.pos.z - z) > 6 ? null : id === 'nettle' ? 'Look over the cart' : 'Show Fennimore what you have' }
@@ -50,5 +51,5 @@ export const shopSystems: System[] = [{
     initState(ctx, () => { if (S.worn) wear(ctx, S.worn); raise(ctx); dress(ctx); registerMet(); refill(ctx) })
     ctx.events.on('poi:discover', d => { if (!S.poi.includes(d.id)) S.poi.push(d.id) }); (window as unknown as { __shop?: unknown }).__shop = shopTest
   },
-  update(ctx, dt) { jewelTick(); kitTick(); benchTick(dt); updateFolk(ctx, dt); talkTick(ctx, dt); tradeTick(ctx, dt); openingTick(ctx, dt); bubbleTick(ctx, dt); visited(ctx, dt) },
+  update(ctx, dt) { jewelTick(); kitTick(); benchTick(dt); updateFolk(ctx, dt); talkTick(ctx, dt); tradeTick(ctx, dt); costTick(ctx, dt); openingTick(ctx, dt); bubbleTick(ctx, dt); visited(ctx, dt) },
 }]
