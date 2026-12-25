@@ -47,6 +47,9 @@ The landmarks came after round 5 and were judged once, by a new reviewer: **5.5 
 
 Second look at the waterfall, belfry and balloon after rework, by another new reviewer: **still not a pass**. Silver Thread 4 and 4, belfry top 5.5, belfry from afar 6, belfry base 6.5, balloon 6. Changed after that and not judged again: the fall is uneven in width with no stones or seams in it, foam below each drop, cool mist; belfry pillars reach the ring in smaller broken courses, bronze bell, every lantern on a bracket. The sunflower, the three new house exteriors and the library thatch have not been judged.
 
+Third look, new reviewer, after the gorge and the new balloon: **not a pass**. Silver Thread 5 far, 5 near, 3.5 at the pool; belfry top 6, from afar 6; balloon 6.5, close against the sun 4. Fixed after that and not judged again: the fall breaks up and lands in foam, the pool has depth colour instead of a caustic net, no moire on the balloon cloth, belfry roof in separate lifted shingles, no blocky patches in my stone, stray stone off the cliff.
+For world: the gorge walls read as crackled leather with see-through overlapping patches (top item on the reviewer's list); they want big planes and ledges, dark and wet by the water. For flora: ball-shaped canopies again.
+
 ## Next
 - Ground near (-80,160), (-200,40) and the wood round (-40,-40) still has small patches with no landmark in sight.
 - Silver Thread reseated in world's gorge: three free falls, two ledges, a level basin at `GORGE.water`, foam where it lands, planting only on flat ground. The bench with two sets of initials now faces it across the pool; `small.ts` keeps its finds out of the basin.
