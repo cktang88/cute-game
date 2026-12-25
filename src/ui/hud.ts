@@ -22,7 +22,7 @@ export class Hud {
   top = el('div', 'hud-top'); bar = el('nav', 'menubar'); prompt = el('button', 'prompt'); ticker = el('div', 'ticker'); toasts = el('div', 'toasts'); hint = el('div', 'hint'); stage = el('div', 'stage')
   private sky!: HTMLElement; private orb!: SVGGElement; private when!: HTMLElement; private roll: HTMLElement; private wallet: HTMLElement
   private lastPart = ''; private quiet = 0; private shown = 0; private target = 0; private px = 0; private py = 0; private label = ''; private rows = new Map<string, { e: HTMLElement; n: number; t: number }>()
-  private banners: [string, string?][] = []; private bannerT = 0; private bannerEl: HTMLElement | null = null; private hintI = -1; private hintT = 3; private used = new Set<string>()
+  private flip = false; private wide = 150; private banners: [string, string?][] = []; private bannerT = 0; private bannerAge = 0; private bannerEl: HTMLElement | null = null; private hintI = -1; private hintT = 3; private used = new Set<string>()
   constructor(private ctx: Ctx, root: HTMLElement) {
     this.sky = el('div', 'dial', `<svg viewBox="0 0 76 44"><rect class="s" width="76" height="44"/><path d="M8 40A31 31 0 0 1 68 40" fill="none" stroke="currentColor" stroke-width="1.200" stroke-dasharray="1 4" stroke-linecap="round"/><g class="orb"><circle r="6.500"/><circle class="bite" cx="3.400" cy="-2" r="5.600"/></g><path class="h1x" d="M0 37Q18 28 38 36T76 33V44H0z"/></svg>`)
     this.orb = this.sky.querySelector('.orb')!; this.when = el('div', 'when'); this.roll = el('span', 'roll num'); this.wallet = el('div', 'wallet', uiIcon('petal')); this.wallet.append(this.roll); this.wallet.title = 'Petals'
@@ -64,7 +64,7 @@ export class Hud {
     const letters = title.split(' ').map(w => `<span class="w">${[...w].map(c => `<i>${esc(c)}</i>`).join('')}</span>`).join(' ')
     e.innerHTML = `${p && hasLabel(p.id) ? `<div class="pic">${labelArt(p.id)}</div>` : ''}<div class="txt">${n ? `<small>${cap(word(n))} of sixteen</small>` : ''}<h2 aria-label="${esc(title)}">${letters}</h2>${sub || p ? `<p>${esc(sub ?? p!.blurb)}</p>` : ''}</div><div class="side"></div>`
     e.querySelectorAll<HTMLElement>('h2 i').forEach((c, i) => { c.style.animationDelay = `${0.5 + i * 0.035}s` })
-    this.stage.append(e); this.bannerEl = e; this.bannerT = 5.2 + (sub?.length ?? 30) * 0.02; this.ctx.audio.play('discover')
+    this.stage.append(e); this.bannerEl = e; this.bannerAge = 0; this.bannerT = 5.2 + (sub?.length ?? 30) * 0.02; this.ctx.audio.play('discover')
   }
   private drawRoll() {
     const s = Math.round(this.shown).toLocaleString('en'), old = this.roll.dataset.v; if (s === old) return; this.roll.dataset.v = s; this.roll.textContent = s
@@ -96,6 +96,7 @@ export class Hud {
     const root = document.documentElement; root.classList.toggle('exploring', this.quiet < 0 && !touch)
     for (const [k, r] of this.rows) if ((r.t -= dt) < 0) { this.rows.delete(k); r.e.classList.add('out'); setTimeout(() => r.e.remove(), 300) }
     this.hints(dt)
+    if (this.bannerEl && (this.bannerAge += dt) > (settings.reducedMotion ? 1.2 : 1.9)) this.bannerEl.classList.add('kept') // seen: now it gets out of the view's way
     if (this.bannerEl) { if ((this.bannerT -= dt) < 0) { const b = this.bannerEl; this.bannerEl = null; b.classList.add('out'); setTimeout(() => b.remove(), 700); this.bannerT = 0.8 } }
     else if (this.banners.length && (this.bannerT -= dt) < 0 && !c.input.locked) this.showBanner(this.banners.shift()!)
     // prompt, by the thing itself
@@ -103,16 +104,20 @@ export class Hud {
     if (on) {
       v.copy(cur!.position); v.y += 0.55; v.project(c.cam.camera); const W = innerWidth / zoom, H = innerHeight / zoom
       let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; if (v.z > 1) { x = W / 2; y = H * 0.72 }
-      x = Math.min(W - 150, Math.max(150, x)); y = Math.min(H - 90, Math.max(90, y))
+      // Speak from the thing's far side, so the words never lie across the player.
+      w.copy(c.player.position); w.y += 0.6; w.project(c.cam.camera); const me = (w.x * 0.5 + 0.5) * W; if (Math.abs(x - me) > 26) this.flip = x < me; const gap = 104 - Math.abs(x - me); if (w.z < 1 && gap > 0) x += this.flip ? -gap : gap
+      const far = this.wide + 34; if (this.flip && x < far) this.flip = false; else if (!this.flip && x > W - far) this.flip = true; this.prompt.classList.toggle('flip', this.flip)
+      x = Math.min(W - (this.flip ? 40 : far), Math.max(this.flip ? far : 40, x)); y = Math.min(H - 90, Math.max(90, y))
       const k = this.prompt.classList.contains('on') ? 1 - Math.exp(-dt * 16) : 1; this.px += (x - this.px) * k; this.py += (y - this.py) * k
       this.prompt.style.transform = `translate(${this.px.toFixed(1)}px,${this.py.toFixed(1)}px)`
       const key = touch ? '' : padActive() ? 'X' : 'E', id = key + interaction.label + (cur!.hold ? 'h' : '')
-      if (id !== this.label) { this.label = id; this.prompt.querySelector('b')!.innerHTML = key || uiIcon('hand'); this.prompt.querySelector('.what')!.textContent = interaction.label; this.prompt.classList.toggle('hold', !!cur!.hold) }
+      if (id !== this.label) { this.label = id; this.prompt.querySelector('b')!.innerHTML = key || uiIcon('hand'); this.prompt.querySelector('.what')!.textContent = interaction.label; this.prompt.classList.toggle('hold', !!cur!.hold); this.wide = this.prompt.querySelector<HTMLElement>('.what')!.offsetWidth }
       this.prompt.style.setProperty('--h', String(interaction.progress))
     }
     this.prompt.classList.toggle('on', on)
   }
 }
+const w = new THREE.Vector3()
 let padT = -1e9
 export const padUsed = () => { padT = performance.now() }
 export const padActive = () => performance.now() - padT < 20000

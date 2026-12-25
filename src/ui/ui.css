@@ -138,3 +138,6 @@ body .tc-b { background: var(--paper); color: var(--ink); border: 0; box-shadow:
 .opt { overflow: visible; isolation: isolate; position: relative; background: none; box-shadow: none; filter: drop-shadow(0 6px 8px #0a1c1b66) } .opt::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--paper); filter: url(#cut) } .opt .k { position: relative; z-index: -1; margin-left: 2px } .opt:hover, .opt:focus { background: none } .opt:hover::before, .opt:focus::before { background: var(--marigold) }
 .opt:focus-visible { outline: none; box-shadow: none } .opt:hover::before, .opt:focus::before { box-shadow: inset 0 0 0 3px var(--marigold), inset 0 0 0 4.500px #14302f99 }
 .goal .tick:disabled:empty { box-shadow: inset 0 0 0 1.500px var(--ink-faint) } .goal .prog { background: #9db8a9 }
+.stage .banner { transform-origin: 0 0; transition: transform .7s var(--quick) } .stage .banner.kept:not(.out) { animation: none; transform: scale(.6) }
+.prompt.flip .what { left: auto; right: 14px; padding: 0 18px 0 14px; border-radius: var(--radius-s) 0 0 var(--radius-s); clip-path: inset(0 0 0 100%); transform: translateX(16px) } .prompt.flip.on .what { transform: none; clip-path: inset(0) }
+.menu-b kbd { height: 23px; min-width: 23px; font-size: 13.500px; right: -6px; top: -10px }
