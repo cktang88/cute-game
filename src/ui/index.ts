@@ -5,6 +5,7 @@ import { valley } from '../core/valley.ts'
 import { RILL } from '../gather/rill.ts'
 import { heightAt, poi } from '../world/layout.ts'
 import { Post } from './letters.ts'
+import { press, release, setupHomeward, updateHomeward } from './homeward.ts'
 import { soundAt } from './audio/works.ts'
 import { makeAudio, type AudioExtra } from './audio/index.ts'
 import { bag } from './bag.ts'
@@ -22,7 +23,7 @@ export { soundAt } from './audio/works.ts'
 
 let hud: Hud, talk: Dialogue, title: Title, post: Post
 export function createUi(ctx: Ctx): UiApi {
-  defs(); const root = document.getElementById('ui')!; hud = new Hud(ctx, root); talk = new Dialogue(ctx, root); title = new Title(ctx, root); post = new Post(ctx, root, id => journal.open('letters', id), () => hud.signing)
+  defs(); const root = document.getElementById('ui')!; hud = new Hud(ctx, root); talk = new Dialogue(ctx, root); title = new Title(ctx, root); setupHomeward(ctx, root); post = new Post(ctx, root, id => journal.open('letters', id), () => hud.signing)
   onSettings(() => { fitZoom(root); document.documentElement.classList.toggle('calm', settings.reducedMotion); document.documentElement.classList.toggle('guide-light', settings.guide === 'light') }); addEventListener('resize', () => fitZoom(root))
   return {
     root, toast: (m, o) => hud.toast(m, o), banner: (t, s) => hud.banner(t, s), open: p => panels.open(ctx, root, p),
@@ -70,7 +71,7 @@ function activate(s: Element, a: HTMLElement | null) { if (talk.active && !panel
   }
 }
 const padWas: boolean[] = [], padNew = new Set<number>(); let padRep = 0
-const padTap = (i: number) => padNew.has(i)
+const padTap = (i: number) => padNew.has(i); let shoulder = -1
 function pad(ctx: Ctx, dt: number) {
   const g = navigator.getGamepads?.().find(p => p?.connected); if (!g) return
   const b = (i: number) => !!g.buttons[i]?.pressed, hit = (i: number) => b(i) && !padWas[i], s = scope()
@@ -104,7 +105,9 @@ export const uiSystems: System[] = [{
     const free = !talk.active && !title.on && (!I.locked || !!panels.id)
     if (free) for (const [a, id, open] of [['inventory', 'bag', bag.open], ['journal', 'journal', journal.open]] as const) if (I.pressed(a)) { if (panels.id === id) ctx.ui.close(id); else { hud.markUsed(id); open() } }
     // letters, and the next thing to do; on a gamepad the left shoulder
-    if (free && !panels.id && padTap(4)) post.next()
+    // tapped: the next lead. Held: home
+    if (free && !panels.id && padTap(4)) { shoulder = 0; press('pad') } if (shoulder >= 0) { shoulder += dt; if (!padWas[4]) { release('pad', false); if (shoulder < 0.4 && free && !panels.id) post.next(); shoulder = -1 } }
+    updateHomeward(dt)
     talk.update(dt); hud.update(dt); post.update(dt, padActive() ? { read: 'Up', next: 'LB' } : { read: 'L', next: 'N' }); tick(dt); title.update(dt); devTick(dt); audio.update(ctx, dt)
   },
 },
