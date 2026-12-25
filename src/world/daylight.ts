@@ -70,6 +70,7 @@ export function updateDaylight(ctx: Ctx, dt: number) {
   tmp.copy(day.glow).lerp(day.key, 0.3).multiplyScalar(day.moonKey ? 0.5 : 1.05); A[4] = tmp.r; A[5] = tmp.g; A[6] = tmp.b; A[7] = day.moonKey ? 0.35 : 0.46 + 0.2 * golden
   A[8] = day.fog.r; A[9] = day.fog.g; A[10] = day.fog.b; A[11] = n[1] * 0.00105
   tmp.copy(day.zenith).lerp(day.horizon, 0.6); A[12] = tmp.r; A[13] = tmp.g; A[14] = tmp.b; A[15] = n[2] * 0.0011
+  const P = ctx.player?.position; A[28] = P ? P.x : 0; A[29] = P ? P.y + 0.7 : 0; A[30] = P ? P.z : 0; A[26] = ctx.space?.id === 'world' && !(globalThis as any).__noTint ? 1 : 0; A[31] = P && ctx.space?.id === 'world' ? night : 0
   A[16] = 0.075; A[17] = 2; A[18] = 1; A[19] = night
   A[20] -= u.uWind.value.x * dt * 0.022; A[21] -= u.uWind.value.y * dt * 0.022; A[22] = 0.0082; A[23] = 0.49
 }

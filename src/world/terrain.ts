@@ -182,6 +182,8 @@ export function createTerrain(ctx: Ctx) {
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
   const s = ctx.spaces.world.scene; buildChunks(s, terrainMaterial(ctx), ctx.quality === 'high'); buildBackdrop(ctx, terrainMaterial(ctx, true))
 }
+/** One step coarser while the lake mirror draws: ripples hide it. */
+export function coarseTerrain(on: boolean) { for (const c of chunks) c.mesh.geometry = c.geo[on ? Math.min(2, c.lod + 1) : c.lod] }
 export function updateTerrain(ctx: Ctx, cam: THREE.Vector3) {
   const [a, b] = ctx.quality === 'high' ? [64, 190] : ctx.quality === 'medium' ? [60, 140] : [6, 70]
   for (const c of chunks) {
