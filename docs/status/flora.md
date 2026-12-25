@@ -114,3 +114,7 @@ Limits: flora with crowns 1.4M high, 350k low; whole game 3.5M high, 1M low. Fix
 - Grass and low leaves take one muted green everywhere (near `#4d614b`, the lawn of the Animal Crossing still), in moonlight and in tree shade alike; leaves hardly shade each other by moonlight.
 - Blind against the version before: two tries lost (3 of 7, 2 of 7), after the fix 7 of 7, four with high confidence. Its one complaint, bushes and shaded lawn too dark, was then answered with a brighter floor; that last step is not judged.
 - Measured, eight views: mean L* 26 to 39, chroma 19 to 31, teal 4 to 21%, fine detail 2.9 to 3.9. Noon unchanged. Open: fine detail in the lupin meadow (3.9), where blue-grey soil shows between the blades; asked World to turn the lawn soil greener at night. The village is dark from its walls, not its plants.
+
+### Hill behind the village by day
+- Crowns no longer go mint in shade (`crownSky`: when blue comes near green, shade is held at a quiet green) and maples are russet, not signal red (tint in `index.ts`, shade in `crownSky`). Blind: 4 of 5 (two high, one medium), one low loss at home called nearly the same. Night frames are not touched by it, except that maple tints are a little less crimson. World's hill light and haze are unchanged.
+- Left by that judge: shaded crowns on the hill are flat, with little lit side or dark underside.

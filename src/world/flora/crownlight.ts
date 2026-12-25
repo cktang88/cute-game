@@ -53,6 +53,9 @@ vec3 crownSky(vec3 irr, vec3 n, vec3 v){ int k0 = int(fract(vInfo.y)*16.+.5);
  float dusk = (1.-smoothstep(.1,.5,uSunDir.y))*(1.-uNight); vec3 dim = mix(gDim, dot(gDim, vec3(.3,.5,.2))*vec3(.95,.8,1.45), .16*dusk);
   vec3 c = e*RECIPROCAL_PI*dim*mix(k0 == 5 ? vec3(.5,.36,.46) : mix(vec3(.27,.31,.46), vec3(.1,.17,.3), smoothstep(30.,55.,distance(vWp,cameraPosition))*(1.-.6*uNight)), vec3(1.), mix(ao*ao*.6+ao*.4, .3+.6*ao, .6*uNight))*leaf;
   if (k0 != 5) c = mix(c, dot(c, vec3(.3,.55,.15))*vec3(.46,.92,2.25), .5*uNight);   // moonlit leaves are blue with a memory of green, never turquoise
+  // By day skylight on green leaves goes to mint: hold shade at a quiet blue-green.
+  if (k0 != 5) { float lc = dot(c, vec3(.25,.62,.13)), mint = smoothstep(.45,.85,c.b/max(c.g,1e-4))*step(c.r,c.g); c = mix(c, lc*vec3(.80,1.10,.62), .7*mint*(1.-uNight)); }
+  if (k0 == 6) c = mix(c, dot(c, vec3(.3,.58,.12))*vec3(1.75,.86,.42), .65*(1.-uNight));   // maples are russet in shade, not signal red
   if (k0 == 5) c *= vec3(1.24,1.03,1.04)*mix(vec3(1.), vec3(.42,.5,.68), uNight);
   c *= mix(vec3(1.18,.92,1.3), vec3(1.), max(uNight, smoothstep(.1,.5,uSunDir.y)));
   c += uNight*pow(1.-saturate(dot(n,v)),3.)*vec3(.042,.05,.1)*sky; return c; }
