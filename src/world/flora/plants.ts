@@ -29,10 +29,10 @@ function face(b: Builder, c: V, n: V, rad: number, layer: number, sway: number, 
 const lods = (a: Builder, b: Builder, m: number, f: number) => [{ geo: a.build(), near: 0, far: m }, { geo: b.build(), near: m, far: f }]
 const fernProf = () => 1, blade = (t: number) => Math.pow(Math.sin(Math.min(1, t * 0.9 + 0.1) * Math.PI), 0.8) + 0.03
 function fern(v: number): Plant {
-  const r = rng(60 + v), A = new Builder(), B = new Builder(), n = 11
-  for (let k = 0; k < n; k++) { const inner = k > 7, a = k * 2.399 + r() * 0.4, len = (inner ? 0.78 : 1.02) * (0.8 + 0.4 * r()), rise = inner ? 1.15 + r() * 0.2 : 0.62 + r() * 0.35, o = { layer: L.fern, mode: MODE.leaf, c0: G0, c1: mix3(G1, G0, r() * 0.35) }
+  const r = rng(60 + v), A = new Builder(), B = new Builder(), n = [11, 9, 7, 14][v], flat = [0, 0.12, -0.3, 0.1][v]
+  for (let k = 0; k < n; k++) { const inner = k > n - 4, a = k * 2.399 + r() * 0.4, len = (inner ? 0.78 : 1.02) * (0.8 + 0.4 * r()), rise = inner ? 1.15 + r() * 0.2 : 0.62 + flat + r() * 0.35, o = { layer: L.fern, mode: MODE.leaf, c0: G0, c1: mix3(G1, G0, r() * 0.35) }
     ribbon(A, [Math.cos(a) * 0.05, 0.02, Math.sin(a) * 0.05], a, len, 0.4 * len, rise, 0.62, 6, o, fernProf, 0.22, true); if (k % 3 !== 1) ribbon(B, [0, 0.02, 0], a, len * 1.04, 0.5 * len, rise, 0.62, 2, o, fernProf, 0.1, true) }
-  return { lods: lods(A, B, 13.5, 75), radius: 1, bend: 1 }
+  return { lods: lods(A, B, 10.5, 70), radius: 1, bend: 1 }
 }
 function bush(v: number, layer: number, lit: string, shade: string, berries = false): Plant {
   const r = rng(80 + v + layer), A = new Builder(), B = new Builder(), C = new Builder(), nP = 4 + v
@@ -41,7 +41,7 @@ function bush(v: number, layer: number, lit: string, shade: string, berries = fa
       b.card(P, s * (0.8 + 0.4 * q()), s * (0.8 + 0.4 * q()), berries ? (q() - 0.5) : q() * 6.28, { n: norm([e[0] + P[0] * 0.4, e[1] + 0.5, e[2] + P[2] * 0.4]), c: mix3(hex(shade), hex(lit), Math.min(1, Math.max(0, P[1] * 0.75 + q() * 0.35 - 0.05))), ao: Math.min(1, 0.35 + P[1] * 0.8), layer: lay, mode: MODE.leaf, sway: P[1] * 0.18, flutter: 0.012 }) } } }
   for (let k = 0; k < 5; k++) { const a = r() * 6.28; stem(A, [0, -0.05, 0], [Math.cos(a) * 0.4, 0.6, Math.sin(a) * 0.4], 0.018, hex('#6b5641'), 4) }
   add(A, berries ? 18 : 34, berries ? 0.5 : 0.36, layer); add(B, 6, 0.85, layer); add(C, 3, 1.05, layer)
-  return { lods: lods(A, B, 24, 230), radius: 1.1, bend: 0.5, shadow: { geo: C.build(), far: 34 } }
+  return { lods: lods(A, B, 17, 230), radius: 1.1, bend: 0.5, shadow: { geo: C.build(), far: 34 } }
 }
 /** Broad glossy strap leaves, as beside the stream in a storybook. */
 function straps(v: number, flower: string | null): Plant { const r = rng(120 + v), A = new Builder(), B = new Builder()
@@ -158,7 +158,7 @@ const boulder = (s: number, flat: number, sm = false, far = 250, a = 3): Plant =
 function pebbles(): Plant { const r = rng(500), A = new Builder(), B = new Builder(); for (let k = 0; k < 9; k++) { const s = 0.05 + r() * 0.12, a = r() * 6.28, d = Math.sqrt(r()) * 0.75; for (const [b, l] of [[A, 2], [B, 1]] as [Builder, number][]) { if (b === B && k % 2) continue; const q = rock(510 + k, l, 0.6, true), t = 0.75 + r() * 0.5; for (let i = 0; i < q.p.length; i += 3) { q.p[i] = q.p[i] * s + Math.cos(a) * d; q.p[i + 1] = q.p[i + 1] * s + s * 0.25; q.p[i + 2] = q.p[i + 2] * s + Math.sin(a) * d } for (let i = 0; i < q.c.length; i += 4) { q.c[i] *= t; q.c[i + 1] *= t; q.c[i + 2] *= t * 1.04 } b.append(q) } } return { lods: lods(A, B, 12, 45), radius: 0.9, bend: 0 } }
 /** All small plants and stones, built once. */
 export const makePlants = () => ({
-  fern0: fern(0), fern1: fern(1), bush0: bush(0, L.bush, '#a6c84e', '#3f8246'), bush1: bush(1, L.beech, '#86b84c', '#2f7050'), bramble: bush(2, L.bramble, '#8fb04c', '#3b6b44', true),
+  fern0: fern(0), fern1: fern(1), fern2: fern(2), fern3: fern(3), bush0: bush(0, L.bush, '#a6c84e', '#3f8246'), bush1: bush(1, L.beech, '#86b84c', '#2f7050'), bramble: bush(2, L.bramble, '#8fb04c', '#3b6b44', true),
   strap: straps(0, null), iris: straps(1, '#6d5fd0'), lilium: straps(2, '#f2a23c'), reeds: reeds(0), lily0: lily(0), lily1: lily(3), sapling0: sapling(0), sapling1: sapling(1),
   leaves: litter(['#b5803f', '#8a5a30', '#c99a4a', '#a0522d', '#7d7a3c'], 16, 0.1), petals: litter(['#ffdfe8', '#f9c3d5', '#fff0f3', '#f3aec6'], 26, 0.055), clover: clover(), dock0: rosette(0), dock1: rosette(1), seedA: seedgrass('#d9dcb8'), seedB: seedgrass('#e2c4ae'),
   daisy: faces(L.daisy, 5, 0.36, 0.78, 0.1), cornflower: faces(L.cornflower, 4, 0.42, 0.72, 0.075), buttercup: faces(L.buttercup, 6, 0.24, 0.48, 0.055), poppy: poppy(), lupin: lupin(), foxglove: foxglove(),
