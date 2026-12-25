@@ -64,6 +64,7 @@ export interface PlayerApi {
   yaw: number
   readonly object: THREE.Object3D
   readonly state: 'idle' | 'walk' | 'run' | 'jump' | 'glide' | 'swim' | 'action' | 'sit'
+  /** warm gusts left in this glide (run, in the air) */ readonly gusts?: number
   teleport(x: number, z: number, yaw?: number): void
   /** Plays a one-shot body animation. Resolves at its contact moment (when the fruit leaves the branch, the soil turns). */
   act(kind: 'pick' | 'pluck' | 'dig' | 'water' | 'shake' | 'mine' | 'place' | 'eat' | 'wave' | 'cheer' | 'craft', at?: THREE.Vector3): Promise<void>

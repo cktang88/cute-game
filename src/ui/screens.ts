@@ -8,7 +8,8 @@ import { DEFAULT_SETTINGS, onSettings, setSettings, settings, type Settings } fr
 import { heightAt, POIS } from '../world/layout.ts'
 import { speciesDef } from '../critters/species.ts'
 import { WARDROBE } from '../critters/wear.ts'
-import { btn, cap, el, esc } from './dom.ts'
+import { btn, cap, el, esc, touch } from './dom.ts'
+import { padActive } from './hud.ts'
 import { CREDITS, type Credit } from './audio/credits.ts'
 import { journal } from './journal.ts'
 import { uiIcon } from './icons.ts'
@@ -74,18 +75,37 @@ export function openSettings(ctx: Ctx, back?: () => void) {
   for (const [q, n] of [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']] as const) { const b = btn(n, () => { ctx.audio.play('ui-click'); setSettings({ quality: q }); seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', String(x === b))); note.innerHTML = ''; if (q !== 'auto' && q !== ctx.quality) note.append(el('span', 'soft grow', 'Needs a moment to redraw the valley.'), btn('Redraw now', () => { ctx.save.write(); location.reload() }, 'btn small')) }, ''); b.setAttribute('aria-selected', String(settings.quality === q)); seg.append(b) }
   e.append(row('Quality', '', seg), note, row('Text and interface size', '', slider('textScale', 0.85, 1.5, 0.05, pct)), row('Reduced motion', 'No drift, springs or flourishes', toggle('reducedMotion')), row('Control hints', '', toggle('hints')))
   sec('Sound', 'sound'); e.append(row('Everything', '', slider('master', 0, 1, 0.05, pct)), row('Music', '', slider('music', 0, 1, 0.05, pct)), row('The valley', 'Wind, water, birds', slider('ambience', 0, 1, 0.05, pct)), row('Effects', '', slider('effects', 0, 1, 0.05, pct)), row('Voices', '', slider('voices', 0, 1, 0.05, pct)))
-  sec('Looking about', 'camera'); e.append(row('Camera speed', '', slider('sensitivity', 0.3, 2.5, 0.1, v => v.toFixed(1))), row('Invert up and down', '', toggle('invertY')))
+  sec('Looking about', 'camera'); const fol = el('div', 'tabs seg'); for (const [v, n] of [['firm', 'Firm'], ['gentle', 'Gentle'], ['off', 'Off']] as const) { const b = btn(n, () => { ctx.audio.play('ui-click'); setSettings({ follow: v }); fol.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', String(x === b))) }, ''); b.setAttribute('aria-selected', String(settings.follow === v)); fol.append(b) }
+  e.append(row('Camera follows', 'Comes round behind you as you go', fol), row('Camera speed', '', slider('sensitivity', 0.3, 2.5, 0.1, v => v.toFixed(1))), row('Invert up and down', '', toggle('invertY')))
   sec('Behind the curtain', 'eye'); e.append(devRow(ctx))
   const f = el('div', 'row foot pin'); f.append(btn('Back to defaults', () => { setSettings({ ...DEFAULT_SETTINGS, dev: settings.dev }); openSettings(ctx, back) }, 'btn quiet small'), btn('Credits', () => { ctx.audio.play('ui-click'); openCredits(ctx, () => openSettings(ctx, back)) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
   ctx.ui.open({ id: 'settings', title: 'Settings', element: e, width: 'narrow', side: 'right', onClose: back })
 }
-const KEYS: [string, [string, string][]][] = [
-  ['Out and about', [['W A S D', 'Walk (or the arrows)'], ['Shift', 'Run'], ['Space', 'Jump, then hold to glide'], ['Mouse', 'Look'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I Tab', 'Bag'], ['J', 'Field notes'], ['M', 'Map'], ['P', 'Photograph'], ['B', 'Decorate, at home'], ['Esc', 'Pause, or leave']]],
-  ['Pages and lists', [['Arrows', 'Move about'], ['Tab', 'The next button'], ['Enter', 'Choose (E and Space do too)'], ['Left Right', 'Move a slider; with Shift, by tens'], ['1 2 3', 'Answer somebody'], ['Esc', 'Close']]],
-  ['Decorating', [['Tab', 'The next piece, then the buttons'], ['Enter', 'Pick up, and put down'], ['Arrows', 'Move it a step; with Shift, a little'], ['Q E', 'Turn it'], ['F', 'Its colours, and back'], ['PgUp PgDn', 'Another shelf'], ['N', 'The next room'], ['C', 'Catalogue'], ['T', 'Look from above'], ['X', 'Put away'], ['Ctrl Z', 'Undo; with Shift, redo'], ['B', 'Done']]],
-  ['Taking a photograph', [['W A S D', 'Move the camera'], ['Q E', 'Down, up'], ['Wheel', 'Lens'], ['Space', 'Take it'], ['P', 'Done']]],
-  ['Gamepad', [['A', 'Jump and glide, choose'], ['X', 'Pick, use, talk'], ['Y', 'The other thing'], ['B', 'Back'], ['RB', 'Run'], ['Up', 'Field notes'], ['Down', 'Bag'], ['Right', 'Photograph'], ['Back', 'Map'], ['Start', 'Pause']]],
-]
+/** What does what, for each thing you might be holding. */
+const KEYS: Record<'keys' | 'pad' | 'touch', [string, [string, string][]][]> = {
+  keys: [
+    ['Out and about', [['W A S D', 'Walk (or the arrows)'], ['Shift', 'Run'], ['Space', 'Jump. Hold it on the way down: umbrella'], ['Mouse', 'Look'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I Tab', 'Bag'], ['J', 'Field notes'], ['M', 'Map'], ['P', 'Photograph'], ['B', 'Decorate, at home'], ['Esc', 'Pause, or leave']]],
+    ['Under the umbrella', [['Space', 'Let go to drop. Or tap in the air to stay up, and again to drop'], ['W A S D', 'Steer'], ['Shift', 'A warm gust, straight up. Three to a flight']]],
+    ['Pages and lists', [['Arrows', 'Move about'], ['Tab', 'The next button'], ['Enter', 'Choose (E and Space do too)'], ['Left Right', 'Move a slider; with Shift, by tens'], ['1 2 3', 'Answer somebody'], ['Esc', 'Close']]],
+    ['Decorating', [['Tab', 'The next piece, then the buttons'], ['Enter', 'Pick up, and put down'], ['Arrows', 'Move it a step; with Shift, a little'], ['Q E', 'Turn it'], ['F', 'Its colours, and back'], ['PgUp PgDn', 'Another shelf'], ['N', 'The next room'], ['C', 'Catalogue'], ['T', 'Look from above'], ['X', 'Put away'], ['Ctrl Z', 'Undo; with Shift, redo'], ['B', 'Done']]],
+    ['Taking a photograph', [['W A S D', 'Move the camera'], ['Q E', 'Down, up'], ['Wheel', 'Lens'], ['Space', 'Take it'], ['P', 'Done']]],
+  ],
+  pad: [
+    ['Out and about', [['L', 'Walk'], ['R', 'Look'], ['RB', 'Run (RT, or press the left stick)'], ['A', 'Jump. Hold it on the way down: umbrella'], ['X', 'Pick, use, talk'], ['Y', 'The other thing'], ['LT', 'Further away'], ['Left', 'Nearer'], ['Up', 'Field notes'], ['Down', 'Bag'], ['Right', 'Photograph'], ['Back', 'Map'], ['Start', 'Pause']]],
+    ['Under the umbrella', [['A', 'Let go to drop. Or tap in the air to stay up, and again to drop'], ['L', 'Steer'], ['RB', 'A warm gust, straight up. Three to a flight']]],
+    ['Pages and lists', [['L', 'Move about'], ['A', 'Choose'], ['B', 'Back']]],
+  ],
+  touch: [
+    ['Out and about', [['Left side', 'Drag to walk. Drag further to run'], ['Right side', 'Drag to look'], ['Two fingers', 'Nearer, further'], ['Arrow', 'Jump. Hold it on the way down: umbrella'], ['Paw', 'Pick, use, talk. Or tap the label itself'], ['Cross', 'The other thing']]],
+    ['Under the umbrella', [['Arrow', 'Let go to drop. Or tap in the air to stay up, and again to drop'], ['Left side', 'Steer'], ['Wind', 'A warm gust, straight up. Three to a flight']]],
+  ],
+}
+export function openControls(ctx: Ctx, on: keyof typeof KEYS = padActive() ? 'pad' : touch ? 'touch' : 'keys') {
+  const e = el('div', 'controls'), tabs = el('div', 'tabs seg'), k = el('div', 'keys'); tabs.setAttribute('role', 'tablist')
+  const show = (w: keyof typeof KEYS) => { tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === w))); k.innerHTML = KEYS[w].map(([t, l]) => `<h3 class="h2">${t}</h3>` + l.filter(r => ctx.player.gusts !== undefined || !r[1].startsWith('A warm gust')).map(([a, b]) => `<div>${(w === 'touch' ? [a] : a.split(' ')).map(x => `<kbd>${x}</kbd>`).join('')}</div><span>${b}</span>`).join('')).join('') }
+  for (const [w, n] of [['keys', 'Keyboard'], ['pad', 'Gamepad'], ['touch', 'Touch']] as const) { const b = btn(n, () => { ctx.audio.play('ui-click'); show(w) }, ''); b.dataset.k = w; b.setAttribute('role', 'tab'); if (w === on) b.dataset.focus = ''; tabs.append(b) }
+  show(on); e.append(tabs, k); ctx.ui.open({ id: 'controls', title: 'Controls', element: e, width: 'narrow', side: 'center', onClose: () => { ctx.clock.paused = false } })
+}
 export function openPause(ctx: Ctx, again = false) {
   const e = el('div', 'pause'), un = (() => { ctx.clock.paused = true; return () => { ctx.clock.paused = false } })(); let keep = false
   // who you are, as a label: your colours and clothes, and a name if you care to give one
@@ -94,7 +114,7 @@ export function openPause(ctx: Ctx, again = false) {
   me.querySelector('.tag')!.append(nm, el('p', '', esc(`${sp.name}${coat ? `, ${coat.toLowerCase()}` : ''}. ${worn.length ? cap(worn.join(', ')) + '.' : 'Nothing on but fur.'}`))); e.append(me)
   const go = (f: () => void) => () => { keep = true; ctx.audio.play('ui-click'); f() }
   const first = btn('Carry on', () => ctx.ui.close(), 'li'); first.dataset.focus = ''
-  const m = el('div', 'list dark'); m.append(first, btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => { const k = el('div', 'keys', KEYS.map(([t, l]) => `<h3 class="h2">${t}</h3>` + l.map(([a, b]) => `<div>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</div><span>${b}</span>`).join('')).join('')); ctx.ui.open({ id: 'controls', title: 'Controls', element: k, width: 'narrow', side: 'center', onClose: () => { ctx.clock.paused = false } }) }), 'li'),
+  const m = el('div', 'list dark'); m.append(first, btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => openControls(ctx)), 'li'),
     btn('Save and leave', () => { ctx.save.write(); nosave(); location.reload() }, 'li'))
   e.append(m, el('p', 'soft', `Day ${ctx.clock.day}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => { if (!keep) un() } }); void again
 }

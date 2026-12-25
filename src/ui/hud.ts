@@ -81,11 +81,27 @@ export class Hud {
       ['move', touch ? 'Drag on the left to walk, on the right to look' : pad ? 'Left stick to walk, right stick to look around' : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, mouse to look around', Math.abs(I.move.x) + Math.abs(I.move.y) > 0 || c.player.velocity.length() > 1],
       ...(touch ? [] : [['run', `Hold ${K('Shift', 'RB')} to run`, I.down('run')], ['jump', `${K('Space', 'A')} to jump. Hold it on the way down and see`, I.down('jump')],
         ['bag', `${K('I', 'Down')} opens your bag`, false, c.inventory.all().length > 0], ['journal', `${K('J', 'Up')} opens your journal`, false]] as [string, string, boolean, boolean?][])]
-    for (const h of list) if (h[2]) this.markUsed(h[0])
+    // two that are only any use at one moment, so they go ahead of the rest and need no pause before them
+    const up = c.player.state === 'glide', key = touch ? 'the arrow' : K('Space', 'A'), now: typeof list = [
+      ['umbrella', `Jump, then hold ${key}: umbrella`, up, !up && (this.hintOn === 'umbrella' || this.atEdge(dt))],
+      ['gust', `${touch ? 'The wind button' : K('Shift', 'RB')}: a warm gust`, up && c.player.gusts !== undefined && c.player.gusts < this.gusts, up && !!c.player.gusts]]
+    this.gusts = up ? c.player.gusts ?? 0 : 0
+    for (const h of [...list, ...now]) if (h[2]) this.markUsed(h[0])
+    const at = now.find(h => h[3] && !this.used.has(h[0])); if (at && this.hintOn !== at[0]) { this.hintOn = at[0]; this.hintT = 9 }
+    const mine = now.find(h => h[0] === this.hintOn)
+    if (mine) { this.hintT -= dt; if (this.hintT < 5.5) this.markUsed(mine[0]); if (mine[2] || this.hintT < 0 || mine[0] === 'gust' && !up) { this.hintOn = ''; this.hintT = 7; off() } else { if (this.hint.innerHTML !== mine[1]) this.hint.innerHTML = mine[1]; this.hint.classList.add('on') } return }
     this.hintT -= dt
     if (this.hintOn) { const h = list.find(x => x[0] === this.hintOn); if (!h || this.used.has(h[0]) || this.hintT < 0) { this.hintT = !h || this.used.has(h[0]) ? h?.[0] === 'jump' ? 25 : 7 : 40; this.hintOn = ''; off() } else { if (this.hint.innerHTML !== h[1]) this.hint.innerHTML = h[1]; this.hint.classList.add('on') } return }
     if (this.hintT > 0) return; const h = list.find(x => !this.used.has(x[0]) && !this.used.has(x[0] + 3) && x[3] !== false); if (!h) return
     const n = [1, 2, 3].find(k => !this.used.has(h[0] + k)); this.markUsed(h[0] + n); this.hintOn = h[0]; this.hintT = 10
+  }
+  private gusts = 0; private edgeT = 0; private edge = false
+  /** Standing with a good drop in front. Looked at three times a second, and only while it is still news. */
+  private atEdge(dt: number) {
+    if (this.used.has('umbrella') || (this.edgeT -= dt) > 0) return this.edge; this.edgeT = 0.33; const { player: p, space } = this.ctx, at = p.position; this.edge = false
+    if (space.id !== 'world' || at.y - space.groundAt(at.x, at.z, at.y + 0.4) > 0.3) return false
+    for (const d of [2.5, 4]) if (at.y - space.groundAt(at.x + Math.sin(p.yaw) * d, at.z + Math.cos(p.yaw) * d, at.y + 0.4) > 3.5) this.edge = true
+    return this.edge
   }
   private inWay: DOMRect[] = []; private look = 0
   /** Notices never lie over the prompt: it steps above or below whichever is in the way. */
