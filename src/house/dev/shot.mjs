@@ -3,7 +3,9 @@ import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 const pw = createRequire('/opt/node22/lib/node_modules/')('playwright'), a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i < 0 ? d : a[i + 1] }
 const shots = JSON.parse(a[0]); mkdirSync('.shots', { recursive: true })
-const s = await createServer({ logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } }); await s.listen()
+// --aofix tries a change to the shared occlusion pass in memory only: sample depth at texel centres, not corners
+const aofix = { name: 'aofix', enforce: 'pre', transform(c, id) { if (a.includes('--aofix') && id.includes('/world/pipeline.ts')) return c.replace('void main(){ float z = textureLod(uD, vUv, 0.).r; if (z >= .99999){ o = vec4(0., 0., 0., 1.); return; } vec3 P', 'void main(){ vec2 vUv = (floor(vUv / uPx) + .5) * uPx; float z = textureLod(uD, vUv, 0.).r; if (z >= .99999){ o = vec4(0., 0., 0., 1.); return; } vec3 P') } }
+const s = await createServer({ plugins: [aofix], logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } }); await s.listen()
 const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), page = await b.newPage({ viewport: { width: +opt('w', 960), height: +opt('h', 540) } }), logs = []
 page.on('console', m => logs.push(m.type() + ': ' + m.text())); page.on('pageerror', e => logs.push('pageerror: ' + e.stack)); const T = Date.now(); let die; const dead = new Promise((_, n) => { die = n }); dead.catch(() => {}); page.on('response', r => { if (r.status() >= 500) die(new Error('500 ' + r.url())) }); page.on('pageerror', e => die(e))
 await page.goto(`http://127.0.0.1:${s.httpServer.address().port}/src/house/dev/index.html?test=1&q=${opt('q', 'medium')}`)

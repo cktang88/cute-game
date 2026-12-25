@@ -37,7 +37,7 @@ function bakeSky() {
       const o = ((k * ny + j) * nx + i) * 4, w = 127 / I; sky[o] = 128 + X * w; sky[o + 1] = 128 + Y * w; sky[o + 2] = 128 + Z2 * w; raw[o / 4] = I; if (y < 2.2) { const s = sum.get(c.r.id) ?? [0, 0]; s[0] += I; s[1]++; sum.set(c.r.id, s) } }
   }
   // the eye adapts to a room: big windows read as bright and soft, never as fog
-  gains.clear(); for (const [id, [s, n]] of sum) gains.set(id, room(id as any).ceil === 'open' ? 1 : Math.min(1.25, Math.pow(0.37 / (s / n), 0.8)))
+  gains.clear(); for (const [id, [s, n]] of sum) gains.set(id, room(id as any).ceil === 'open' ? 1 : Math.min(1.25, Math.pow(0.27 / (s / n), 0.8)))
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { const c = cells[k * nx + i]; if (!c.r) continue; const q = gains.get(c.r.id) ?? 1; for (let j = 0; j < ny; j++) { const o = (k * ny + j) * nx + i; sky[o * 4 + 3] = Math.min(255, Math.sqrt(raw[o] * q / 4) * 255) } }
   HU.tSky.value.needsUpdate = true
 }
@@ -53,21 +53,21 @@ export function bakeLamps(ls: Glow[]) {
   for (const l of ls) add(l, 0.34, l.fire ? (o, q) => { F.fi[o] += q * 1.5 } : (o, q, dx, dy, dz) => { F.r[o] += q * l.c.r; F.g[o] += q * l.c.g; F.b[o] += q * l.c.b; F.x[o] += dx * q; F.y[o] += dy * q; F.z[o] += dz * q })
   if (state.day > 0.05) for (const e of ems) { const cs = -(sun.x * e.n[0] + sun.y * e.n[1] + sun.z * e.n[2]); if (cs < 0.06) continue; const r = rooms.find(q => q.id === e.room)!, t = Math.min(e.y / Math.max(0.05, sun.y), 12), x = Math.max(r.x0 + 0.3, Math.min(r.x1 - 0.3, e.x - sun.x * t)), z = Math.max(r.z0 + 0.3, Math.min(r.z1 - 0.3, e.z - sun.z * t)); add({ x, y: 0.12, z, e: Math.min(2.4, cs * e.w * e.h * 0.42), r: 6.5 }, 1.5, (o, q) => { F.bo[o] += q }) }
   // what the walls hand back: every lamp lifts its whole room a little
-  const fill = new Map<string, [number, number, number]>(); for (const l of ls) { const r = rooms.find(q => inRoom(q, l.x, l.z)); if (!r || r.ceil === 'open') continue; const q = l.e * (l.fire ? 0.5 : 1) * 4.4 / ((r.x1 - r.x0) * (r.z1 - r.z0)), f = fill.get(r.id) ?? [0, 0, 0]; f[0] += q * l.c.r; f[1] += q * l.c.g; f[2] += q * l.c.b; fill.set(r.id, f) }
+  const fill = new Map<string, [number, number, number]>(); for (const l of ls) { const r = rooms.find(q => inRoom(q, l.x, l.z)); if (!r || r.ceil === 'open') continue; const q = l.e * (l.fire ? 0.12 : 1) * 4.4 / ((r.x1 - r.x0) * (r.z1 - r.z0)), f = fill.get(r.id) ?? [0, 0, 0]; f[0] += q * l.c.r; f[1] += q * l.c.g; f[2] += q * l.c.b; fill.set(r.id, f) }
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { const c = cells[k * nx + i], f = c.r && fill.get(c.r.id); if (f) for (let j = 0; j < ny; j++) { const o = (k * ny + j) * nx + i; F.r[o] += f[0]; F.g[o] += f[1]; F.b[o] += f[2] } }
   for (let o = 0; o < n; o++) { const k = o * 4, i = Math.max(1e-4, (F.r[o] + F.g[o] + F.b[o]) / 3), s = Math.hypot(F.x[o], F.y[o], F.z[o]) + 1e-5, w = Math.min(1, s / i) / s * 127; lc[k] = Math.min(255, Math.sqrt(F.r[o] / 6) * 255); lc[k + 1] = Math.min(255, Math.sqrt(F.g[o] / 6) * 255); lc[k + 2] = Math.min(255, Math.sqrt(F.b[o] / 6) * 255); lc[k + 3] = Math.min(255, Math.sqrt(F.bo[o] / 4) * 255); ld[k] = 128 + F.x[o] * w; ld[k + 1] = 128 + F.y[o] * w; ld[k + 2] = 128 + F.z[o] * w; ld[k + 3] = Math.min(255, Math.sqrt(F.fi[o] / 4) * 255) }
   HU.tLampC.value.needsUpdate = HU.tLampD.value.needsUpdate = true
 }
-const col = (h: string) => new THREE.Color(h), C = { sunLow: col('#ff9a4e'), sunHi: col('#fff0d8'), skyDay: col('#fbf3e6'), skyGold: col('#ffd9b4'), skyNight: col('#4a62a8'), ambDay: col('#ffeedb'), ambNight: col('#5a4e58'), moon: col('#8fb0ff') }, sm = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
+const col = (h: string) => new THREE.Color(h), C = { sunLow: col('#ff9a4e'), sunHi: col('#fff0d8'), skyDay: col('#fbf3e6'), skyGold: col('#ffd9b4'), skyNight: col('#4a62a8'), ambDay: col('#ffeedb'), ambNight: col('#4a5684'), moon: col('#8fb0ff') }, sm = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 /** Everything that follows the clock. */
 export function clockLight(h: number, time: number) {
   const day = sm(5.3, 7.2, h) * (1 - sm(18.6, 20.4, h)), t = Math.max(0.03, Math.min(0.97, (h - 5.6) / 13.8)), a = Math.PI * t, low = 1 - Math.sin(a); state.day = day; state.golden = day * sm(0.35, 0.85, low)
   if (day > 0.02) sun.set(Math.cos(a) * 0.95, 0.2 + 0.62 * Math.sin(a), 0.32 + 0.5 * Math.sin(a)).normalize(); else sun.set(-0.35, 0.62, 0.7).normalize()
-  sunCol.copy(C.sunHi).lerp(C.sunLow, state.golden); if (day <= 0.02) sunCol.copy(C.moon); state.sunI = day > 0.02 ? (4.3 + state.golden * 2.2) * day : 0.6
+  sunCol.copy(C.sunHi).lerp(C.sunLow, state.golden); if (day <= 0.02) sunCol.copy(C.moon); state.sunI = day > 0.02 ? (4.0 + state.golden * 2.2) * day : 0.6
   state.lamp = zone === 'cellar' ? 1 : 0.1 + 0.9 * (sm(16.6, 19, h) + 1 - sm(5.8, 7.8, h)); state.lamp = Math.min(1, state.lamp)
-  HU.uSkyE.value.copy(C.skyNight).multiplyScalar(0.34 * (1 - day)).add(tmp.copy(C.skyDay).lerp(C.skyGold, state.golden * 0.75).multiplyScalar(5.1 * day * (1 - state.golden * 0.42))); HU.uBounceE.value.copy(sunCol).multiply(tmp.set('#e8c79c')).multiplyScalar(state.sunI * 0.7 * (day > 0.02 ? 1 : 0.4))
+  HU.uSkyE.value.copy(C.skyNight).multiplyScalar(1.0 * (1 - day)).add(tmp.copy(C.skyDay).lerp(C.skyGold, state.golden * 0.75).multiplyScalar(5.1 * day * (1 - state.golden * 0.42))); HU.uBounceE.value.copy(sunCol).multiply(tmp.set('#e8c79c')).multiplyScalar(state.sunI * 0.7 * (day > 0.02 ? 1 : 0.4))
   HU.uAmbE.value.copy(C.ambNight).multiplyScalar(1.15).lerp(tmp.copy(C.ambDay).multiplyScalar(0.42), day); if (zone === 'cellar') HU.uAmbE.value.set('#6a5444').multiplyScalar(0.55)
-  HU.uLampK.value = state.lamp; const fl = 0.86 + 0.09 * Math.sin(time * 7.3) * Math.sin(time * 3.1) + 0.05 * Math.sin(time * 17); HU.uFireE.value.set('#ff7a30').multiplyScalar(4.2 * fl * (0.35 + 0.65 * state.lamp))
+  HU.uLampK.value = state.lamp; const fl = 0.86 + 0.09 * Math.sin(time * 7.3) * Math.sin(time * 3.1) + 0.05 * Math.sin(time * 17); HU.uFireE.value.set('#ff8640').multiplyScalar(2.5 * fl * (0.35 + 0.65 * state.lamp))
 }
 const tmp = new THREE.Color()
 /** Average light at a point, for things that do not use the house materials (animals, flowers). */
@@ -90,7 +90,7 @@ export function buildAir() {
   for (const e of E) { const big = e.n[1] < -0.9; for (let k = 0; k < N; k++) { A.iC.push(e.x, e.y, e.z); A.iT.push(...e.t); A.iU.push(...e.up); A.iN.push(...e.n); A.iS.push(e.w, e.h); A.iK.push((k + 0.5) / N); A.iG.push(Math.min(1, 3.2 / (e.w * e.h))) } for (let k = 0; k < (big ? 90 : 26 + e.w * e.h * 10); k++) { D.iC.push(e.x, e.y, e.z); D.iT.push(...e.t); D.iU.push(...e.up); D.iN.push(...e.n); D.iS.push(e.w, e.h); D.rnd.push(r(), r(), r(), r()); D.position.push(0, 0, 0) } }
   for (const k in A) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(A[k]), k === 'iS' ? 2 : k === 'iK' || k === 'iG' ? 1 : 3)); g.instanceCount = E.length * N; const m = new THREE.Mesh(g, beamMat); m.frustumCulled = false; m.renderOrder = 6; const dg = new THREE.BufferGeometry(); for (const k in D) dg.setAttribute(k, new THREE.Float32BufferAttribute(D[k], k === 'iS' ? 2 : k === 'rnd' ? 4 : 3)); const p = new THREE.Points(dg, dustMat); p.frustumCulled = false; p.renderOrder = 7; air.add(m, p)
 }
-export function airLight(h: number) { BU.uCol.value.copy(sunCol).multiplyScalar(state.day > 0.02 ? state.day * (0.028 + 0.045 * state.golden) : 0.006); dustMat.uniforms.uPx.value = h; air.visible = true }
+export function airLight(h: number) { BU.uCol.value.copy(sunCol).multiplyScalar(state.day > 0.02 ? state.day * (0.014 + 0.036 * state.golden) : 0.006); dustMat.uniforms.uPx.value = h; air.visible = true }
 // ---------------------------------------------------------------- outside
 export const OUT = GU; Object.assign(GU, { uTop: { value: col('#8db9e4') }, uHor: { value: col('#e4ecec') }, uSunC: { value: sunCol }, uSun: { value: sun }, uDay: { value: 1 }, uGold: { value: 0 }, uTime: uniforms.uTime })
 const domeF = `uniform vec3 uTop,uHor,uSunC,uSun; uniform float uDay,uGold,uTime; varying vec3 vD; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); } float fb(vec2 p){ return n(p)*.5+n(p*2.1+3.)*.28+n(p*4.3+7.)*.15+n(p*9.+1.)*.07; }
@@ -108,6 +108,6 @@ export function buildOutside() {
   const G = new THREE.Group(); G.name = 'outside'; const dome = new THREE.Mesh(new THREE.SphereGeometry(180, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: OUT, vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }', fragmentShader: domeF })); dome.frustumCulled = false; dome.renderOrder = -10; G.add(dome)
   void noise; return G
 }
-export function outsideLight() { const d = state.day; OUT.uDay.value = d; OUT.uGold.value = state.golden; OUT.uTop.value.set('#0d1736').lerp(tmp.set('#6fa6de').lerp(col2.set('#7f8fc0'), state.golden * 0.6), d); OUT.uHor.value.set('#22335c').lerp(tmp.set('#dfeaee').lerp(col2.set('#ffcf9a'), state.golden * 0.85), d) }
+export function outsideLight() { const d = state.day; OUT.uDay.value = d; OUT.uGold.value = state.golden; OUT.uTop.value.set('#1d2f66').lerp(tmp.set('#6fa6de').lerp(col2.set('#7f8fc0'), state.golden * 0.6), d); OUT.uHor.value.set('#44619c').lerp(tmp.set('#dfeaee').lerp(col2.set('#ffcf9a'), state.golden * 0.85), d) }
 const col2 = new THREE.Color()
 export const zoneNow = () => zone

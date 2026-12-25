@@ -15,6 +15,8 @@ uniform highp sampler3D tSky, tLampC, tLampD; uniform sampler2D tContact; unifor
 varying vec3 vHW;
 float hIgn(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715)))); }
 void hCut(float bias, float keep){ if(uHouse<0.5||vHW.y<keep) return; float n=hIgn(gl_FragCoord.xy); for(int i=0;i<6;i++){ vec4 c=uCut[i]; if(c.w>0.001 && dot(c.xy,vHW.xz)>c.z-bias && n<c.w) discard; } }
+float hH(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
+float hN(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(hH(i),hH(i+vec3(1,0,0)),f.x),mix(hH(i+vec3(0,1,0)),hH(i+vec3(1,1,0)),f.x),f.y),mix(mix(hH(i+vec3(0,0,1)),hH(i+vec3(1,0,1)),f.x),mix(hH(i+vec3(0,1,1)),hH(i+vec3(1,1,1)),f.x),f.y),f.z); }
 vec3 hIrr(vec3 n, vec3 r, float rough, vec3 f0, vec2 dfg, float ao, out vec3 spec){
   vec3 q=(vHW+n*0.17-uVolMin)*uVolInv; vec4 s=texture(tSky,q), lc=texture(tLampC,q), ld=texture(tLampD,q);
   float si=s.a*s.a*4.0; si*=0.55+0.62*si; vec3 sd=s.xyz*2.0-1.0, l=lc.rgb*lc.rgb*6.0*uLampK, dd=ld.xyz*2.0-1.0; float bo=lc.a*lc.a*4.0, fi=ld.a*ld.a*4.0;
@@ -29,6 +31,9 @@ vec3 hIrr(vec3 n, vec3 r, float rough, vec3 f0, vec2 dfg, float ao, out vec3 spe
   return E; }
 `
 const NOPOINT = THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0')
+/** Sun that only just skims a surface fades out, before its own shadow map starts to stripe it. */
+const SUN = NOPOINT.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= smoothstep( 0.03, 0.24, dot( nonPerturbedNormal, directLight.direction ) );')
+if (SUN === NOPOINT) console.warn('house: sun chunk changed')
 const LIGHT = /* glsl */`
 { vec3 wn=normalize((vec4(normal,0.0)*viewMatrix).xyz), vd=normalize((vec4(normalize(vViewPosition),0.0)*viewMatrix).xyz);
   vec3 F0=mix(vec3(0.04),diffuseColor.rgb,metalnessFactor), sp; float hAO=1.0;
@@ -47,7 +52,7 @@ export function patch<T extends THREE.MeshStandardMaterial>(m: T, o: PatchOpts =
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${PARS}\n${o.fragPars ?? ''}`)
       .replace('#include <clipping_planes_fragment>', cut).replace('#include <color_fragment>', `#include <color_fragment>\n${o.color ?? ''}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${o.rough ?? ''}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.normal ?? ''}`)
-      .replace('#include <lights_fragment_begin>', NOPOINT).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + LIGHT.replace('HOUSE_AO', o.ao ?? '').replace('HOUSE_POST', o.post ?? ''))
+      .replace('#include <lights_fragment_begin>', SUN).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + LIGHT.replace('HOUSE_AO', o.ao ?? '').replace('HOUSE_POST', o.post ?? ''))
   }
   m.customProgramCacheKey = () => JSON.stringify(o)
   return m
@@ -55,7 +60,7 @@ export function patch<T extends THREE.MeshStandardMaterial>(m: T, o: PatchOpts =
 const uberOpts = (cut: PatchOpts['cut'], dbl: boolean): PatchOpts => ({
   cut, vertPars: 'attribute vec3 color2; attribute vec4 surf; varying vec3 vC2; varying vec4 vSurf; varying vec2 vDUv;', vert: 'vC2=color2; vSurf=surf; vDUv=uv;',
   fragPars: `uniform mediump sampler2DArray tDetail; varying vec3 vC2; varying vec4 vSurf; varying vec2 vDUv; vec4 hT; const float LS[16]=float[16](${LAYER_SCALE.map(v => v.toFixed(2)).join(',')});`,
-  color: `{ int L=int(vSurf.z+0.5); hT=texture(tDetail,vec3(vDUv*LS[L],float(L))); diffuseColor.rgb=mix(vColor.rgb,vC2,hT.a)*(hT.r*2.0)*0.86; }`,
+  color: `{ int L=int(vSurf.z+0.5); hT=texture(tDetail,vec3(vDUv*LS[L],float(L))); diffuseColor.rgb=mix(vColor.rgb,vC2,hT.a)*(hT.r*2.0)*0.86; float hv=hN(vHW*1.7)*0.65+hN(vHW*6.1)*0.35-0.5; diffuseColor.rgb*=1.0+hv*vec3(0.24,0.27,0.32); }`,
   rough: 'roughnessFactor=clamp(vSurf.x+(hT.b-0.5)*0.5*(1.0-vSurf.y*0.4),0.05,1.0); metalnessFactor=vSurf.y;',
   normal: `{ vec2 dh=vec2(dFdx(hT.g),dFdy(hT.g))*0.011; vec3 vS=normalize(dFdx(-vViewPosition)),vT=normalize(dFdy(-vViewPosition)); vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec3 R1=cross(sy,normal),R2=cross(normal,sx); float d=dot(sx,R1)*faceDirection; vec3 g=sign(d)*(dh.x*R1+dh.y*R2)/max(abs(d),1e-9); g*=min(1.0,0.55/max(length(g),1e-4)); normal=normalize(normal-g); }`,
   ao: 'hAO*=mix(1.0,mix(0.62,1.0,smoothstep(0.0,0.42,vHW.y)),step(abs(wn.y),0.7)*step(uHouse,1.5)); if(wn.y<-0.5) hAO*=0.6;',
