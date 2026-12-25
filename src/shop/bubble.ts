@@ -23,7 +23,7 @@ export function bubbleTick(ctx: Ctx, dt: number) {
   for (let i = all.length - 1; i >= 0; i--) {
     const b = all[i]; b.t -= dt; v.copy(b.at()); const d = v.distanceTo(ctx.cam.camera.position); v.project(ctx.cam.camera)
     const on = b.t > 0 && v.z < 1 && d < 22 && ctx.space.id === 'world' && Math.abs(v.x) < 1.05; if (on !== b.shown) { b.shown = on; b.el.classList.toggle('on', on) }
-    if (on) { const W = innerWidth / zoom, H = innerHeight / zoom; b.x = (v.x + 1) / 2 * W; let y = Math.max(70, (1 - v.y) / 2 * H); for (let j = i + 1; j < all.length; j++) { const o = all[j]; if ( o.shown && Math.abs(o.x - b.x) < (o.w + b.w) / 2 + 6 && Math.abs(o.y - y) < (o.hh + b.hh) / 2 + 8) y = o.y - (o.hh + b.hh) / 2 - 8 } b.y += (y - b.y) * (b.y ? Math.min(1, dt * 14) : 1); b.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)` }
+    if (on) { const W = innerWidth / zoom, H = innerHeight / zoom; b.x = Math.max(b.w / 2 + 8, Math.min(W - b.w / 2 - 8, (v.x + 1) / 2 * W)); let y = Math.max(70, (1 - v.y) / 2 * H); for (let j = i + 1; j < all.length; j++) { const o = all[j]; if ( o.shown && Math.abs(o.x - b.x) < (o.w + b.w) / 2 + 6 && Math.abs(o.y - y) < (o.hh + b.hh) / 2 + 8) y = o.y - (o.hh + b.hh) / 2 - 8 } b.y += (y - b.y) * (b.y ? Math.min(1, dt * 14) : 1); b.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)` }
     if (b.t < -0.4) { b.el.remove(); all.splice(i, 1) }
   }
 }

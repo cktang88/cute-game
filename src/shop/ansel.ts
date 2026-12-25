@@ -22,6 +22,7 @@ import { eveningTest, eveningTick, setupEvening, morningAfter } from './evening.
 import { did, now, person, S, warm } from './state.ts'
 import { orders, reward, specials, speak, talking, wearIt } from './talk.ts'
 import { STALL } from './trade.ts'
+import { afterWish } from './after.ts'
 import { slip } from './wants.ts'
 
 /** In the order they are told. Steps are saved by name, so more can be put in between and an old save simply meets them. */
@@ -224,7 +225,7 @@ export function anselTick(c: Ctx, dt: number) {
   const on = lit(c); if (on) tell('lit'); if (on !== lamp) { lamp = on; ninthLantern(on) }
 }
 export function setupAnsel(c: Ctx) {
-  registry.registerWish(() => wish(c))
+  registry.registerWish(() => wish(c) ?? afterWish())
   setupEvening(c, () => { if (T_().eve === undefined) T_().eve = day(c); did('evening'); done(c, 'evening') }, eveningLights)
   onPhrase(p => sung(c, new THREE.Vector3(p.x, p.y, p.z)))
   use.onKettle(() => whistle(c))

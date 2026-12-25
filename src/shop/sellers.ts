@@ -5,6 +5,7 @@ import { uiIcon } from '../ui/icons.ts'
 import { DETAIL_INFO, FORM_INFO, type Detail, type Form } from './jewelry/spec.ts'
 import { style } from './jewelry/bench.ts'
 import { demand, demandNote, noteSale, table } from './market.ts'
+import { forSale, sendFor } from './after.ts'
 import { did, h, S, warm } from './state.ts'
 import { reward, sample, services } from './talk.ts'
 const CSS = `.shop-ware { display: grid; grid-template-columns: 58px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1.25px solid var(--line) } .shop-ware .cell { width: 58px } .shop-ware p { font-size: 15px; line-height: 1.25 } .shop-ware .btn { min-width: 84px }
@@ -32,6 +33,10 @@ export function openSeller(ctx: Ctx) {
       const d = ctx.items.get(w.id), b = h('button', 'btn small'); b.append(price(w.cost)); b.disabled = w.n < 1 || ctx.inventory.petals < w.cost; b.setAttribute('aria-label', `Buy ${d.name} for ${w.cost}`)
       b.onclick = () => { ctx.inventory.petals -= w.cost; S.seller.sold[w.id] = (S.seller.sold[w.id] ?? 0) + 1; ctx.inventory.add(w.id); ctx.audio.play('coin'); warm('nettle', 0.15); if (d.category === 'seed') did('seeds'); draw(e) }
       e.append(h('div', 'shop-ware', '', [cell(ctx, w.id), h('div', '', '', [h('div', 'h2', d.name), h('p', 'soft', w.n < 1 ? 'Gone. She is pretending not to mind.' : d.growsInto && d.category !== 'fruit' ? `${d.desc} Good to plant.` : d.desc)]), b]))
+    }
+    for (const x of forSale()) {
+      const b = h('button', 'btn small'); b.append(price(x.cost)); b.disabled = ctx.inventory.petals < x.cost; b.setAttribute('aria-label', `Send for ${x.name.toLowerCase()}, ${x.cost} petals`); b.onclick = () => { ctx.inventory.petals -= x.cost; sendFor(ctx, x.id); ctx.audio.play('coin'); draw(e) }
+      const i = h('div', 'cell'); i.innerHTML = uiIcon(x.id === 'sign' ? 'home' : 'journal'); e.append(h('div', 'shop-ware', '', [i, h('div', '', '', [h('div', 'h2', x.name), h('p', 'soft', x.note)]), b]))
     }
     for (const c of CARDS) {
       if (c.form && S.forms.includes(c.form) || c.detail && S.details.includes(c.detail)) continue
