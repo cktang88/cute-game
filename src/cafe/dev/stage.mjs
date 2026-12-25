@@ -1,0 +1,9 @@
+/* node src/cafe/dev/stage.mjs out '[["rosetta",0.6,{}],["heart",1]]' [w] [h] [n]    the dressed cup, two at a time */
+import { createServer } from 'vite'; import { createRequire } from 'node:module'; import { execFileSync } from 'node:child_process'; import { mkdirSync } from 'node:fs'
+const pw = createRequire('/opt/node22/lib/node_modules/')('playwright'), [out = 'stage', js = '[["rosetta",0.6]]', w = '900', h = '640', n = '512'] = process.argv.slice(2), jobs = JSON.parse(js)
+mkdirSync('.shots', { recursive: true }); const server = await createServer({ logLevel: 'error', cacheDir: '/tmp/mosswick-vite-cups', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } }); await server.listen()
+const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), files = jobs.map((_, i) => `.shots/${out}-${i}.png`), t0 = Date.now(); let next = 0
+await Promise.all([0, 1].slice(0, jobs.length).map(async () => { const page = await b.newPage({ viewport: { width: +w, height: +h } }); page.on('console', m => /error|warn/.test(m.type()) && !/GPU stall/.test(m.text()) && console.log(m.text().slice(0, 1500))); page.on('pageerror', e => console.log(e.message, e.stack?.slice(0, 400)))
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/src/cafe/dev/stage.html?n=${n}&hz=${process.env.HZ ?? 40}`); await page.waitForFunction('window.__ready', null, { timeout: 40000 })
+  while (next < jobs.length) { const i = next++; await page.evaluate(j => run(...j), jobs[i]); await page.screenshot({ path: files[i] }) } }))
+execFileSync('montage', [...files, '-tile', `${Math.min(2, files.length)}x`, '-geometry', '+4+4', '-background', '#222', `.shots/${out}.jpg`]); console.log(files.length, Date.now() - t0, 'ms'); await b.close(); await server.close()

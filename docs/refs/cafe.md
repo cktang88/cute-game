@@ -33,3 +33,16 @@ Real café practice: espresso extraction and channelling, milk texturing, latte 
 
 ## Judged on
 Latte art against photographs; steam, crema, crust and dough against photographs; one blind player who loves coffee and one who does not care: the first still pouring after ten cups, the second running a happy café in three minutes. 8+ each, triangles and draw calls within docs/RENDERING-PLAN.md, all of it registered in developer mode (`src/core/dev.ts`: open now, every station, pour with perfect milk, full pantry, hire each, busy morning, reset).
+
+## Studied for the cup
+Photographs (kept in `.refs/cafe`, not committed): [Prima Coffee's guide to pouring latte art](https://prima-coffee.com/learn/article/espresso/the-complete-guide-to-pouring-latte-art/guide-to-latte-art) (heart, tulip, rosetta and swan step by step), [Five Senses, pouring your first rosetta](https://fivesenses.com.au/blogs/news/pouring-your-first-rosetta), [Verve, rosetta](https://www.vervecoffee.com/blogs/the-verve-blog/how-to-pour-rosetta-latte-art), [Gear Patrol, caffe latte art](https://www.gearpatrol.com/food/a181853/make-caffe-latte-art/). Method: [Jaffer, mathematics of marbling](https://people.csail.mit.edu/jaffer/Marbling/Mathematics), [Oseen flow in paint marbling](https://arxiv.org/abs/1702.02106). Another simulator, seen only as a description: [latteart.app](https://discourse.threejs.org/t/latteart-app-interactive-latte-art-simulator/96677) (low pour lays foam, high pour pulls the surface in).
+
+Measured or seen in them, and built to:
+1. Milk is warm, never white: about #E4E2D9 in daylight. Crema after the base pour is #CEA96C to #CDA068; the first film between the two is #D4C5A7. No black, little orange.
+2. Milk and crema do not mix at the edge. Brown survives between bands as hairlines, thinnest at the outside of the pattern, where bands have been pushed furthest.
+3. Every new pour is a source: it pushes older bands outwards and forwards, and they wrap round the wall. That alone makes a tulip.
+4. A lifted, thin stream dives and draws the surface in behind it: the point of a heart and the stem of a rosetta are bands pulled together, not a line painted on.
+5. A half-empty cup swallows the milk. It floats only once the surface is near the spout, which is why the cup is tilted and why the pattern comes last.
+6. A finished pattern fills 70 to 85 percent of the cup's width.
+7. Crema is streaked round the cup by the base pour, with sparse pin bubbles and a darker line at the wall.
+8. The cup leans toward the jug and comes level as it fills. The jug's spout almost touches.

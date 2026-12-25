@@ -1,0 +1,11 @@
+/* node src/cafe/dev/play.mjs [w h]   opens the cup inside the game and pours a fern with the pointer's own path, as a player would */
+import { open } from '../../../tools/lib.mjs'; import { mkdirSync } from 'node:fs'; mkdirSync('.shots', { recursive: true })
+const [w = 1280, h = 720] = process.argv.slice(2).map(Number), t0 = Date.now(), g = await open({ w, h, q: 'low' }), P = g.page, shot = async n => { console.log(n, Date.now() - t0); await P.screenshot({ path: `.shots/play-${n}.jpg`, type: 'jpeg', quality: 88 }) }
+await P.evaluate(async () => { void __cafe.openPour(__game.ctx); for (let i = 0; i < 60 && !document.querySelector('.cf:not(.wait)'); i++) { if (__cafe.pour && !document.querySelector('.cf.wait')) break; __game.step(1 / 30); await new Promise(r => setTimeout(r, 250)) } })
+// each leg: seconds, path(k) -> pointer x, y and which buttons are down
+const leg = (sec, fn) => P.evaluate(([sec, src]) => { const f = eval(src), n = Math.round(sec * 24); for (let i = 1; i <= n; i++) { const [x, y, low, high] = f(i / n); __cafe.pour.press(x, y, low, high); __cafe.pour.blind = i < n; __game.step(1 / 24, 1 / 24); if (i % 12 === 0) { const g = __cafe.pour.st.r.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)) } } }, [sec, fn.toString()])
+await shot('0-start'); await leg(3.2, k => [Math.cos(k * 14) * 0.08, Math.sin(k * 14) * 0.13 + 0.15, true, false]); await shot('1-base')
+await leg(1.7, k => [Math.sin(k * 26) * 0.10, 0.14, true, false]); await leg(2, k => [Math.sin(k * 40) * (0.10 - 0.05 * k), 0.14 - 0.46 * k, true, false]); await shot('2-leaves')
+await leg(1.2, k => [0, -0.36 + 0.86 * k, true, true]); await leg(1.4, () => [0.2, -0.5, false, false]); await shot('3-drawn')
+await P.evaluate(() => [...document.querySelectorAll('.cf-say button')].find(b => b.textContent === 'That is it')?.click()); await leg(0.8, () => [0.5, -0.5, false, false]); await shot('4-done')
+console.log(await P.evaluate(() => JSON.stringify({ name: __cafe.pour.name, g: __cafe.pour.g, cups: __cafe.C.cups.length, img: __cafe.C.cups[0]?.img.length })), Date.now() - t0, 'ms'); console.log(g.logs.filter(l => /^(error|pageerror)/.test(l)).join('\n') || 'no errors'); await g.close()
