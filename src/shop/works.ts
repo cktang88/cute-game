@@ -17,13 +17,15 @@ import { news, reward, specials, type Last, speak, talking } from './talk.ts'
 import { seen } from './taste.ts'
 
 let c: Ctx
+/** Set by leads.ts, which reads this file. */
+export const hear = { known: (_w: Work) => {} }
 const said = (id: string) => S.did.includes('w-' + id), step = (w: Work) => valley.has(w) ? 9 : mending.step(w)
 /** The next thing this one has to say about what is broken, or about what no longer is. One a day each, so that it stays news. */
 const word = (b: Body) => { const w = seen(c, b.v, b.stop?.at ?? ''), D = Math.floor(c.clock.day), p = person(b.v.id); return !p.met ? null : WORDS.find(q => q.who === b.v.id && (q.now || !p.flags.includes('w' + D)) && !said(q.id) && (q.on === 'after') === valley.has(q.work) && (!q.if || q.if(w, step(q.work)))) ?? null }
 async function tell(b: Body, q: typeof WORDS[number]): Promise<Last> {
   const p = person(b.v.id), say = typeof q.say === 'function' ? q.say(seen(c, b.v, b.stop?.at ?? '')) : q.say; let rest = say; if (q.ask) { const a = q.ask[await speak(c, b, say, q.ask.map(a => a[0]))]; rest = a[1]; warm(b.v.id, a[2] ?? 2) } else warm(b.v.id, 2)
   await speak(c, b, rest.slice(0, -1))
-  p.flags = p.flags.filter(f => !/^w\d/.test(f)); p.flags.push('w' + Math.floor(c.clock.day)); did('w-' + q.id); if (q.know && !S.known.includes(q.work)) { S.known.push(q.work); c.ui.toast('Written down, in your intentions.', { icon: 'journal' }) } if (q.gives) for (let i = 0; i < (q.gives.n ?? 1); i++) reward(c, b, q.gives)
+  p.flags = p.flags.filter(f => !/^w\d/.test(f)); p.flags.push('w' + Math.floor(c.clock.day)); did('w-' + q.id); if (q.know) hear.known(q.work);  if (q.gives) for (let i = 0; i < (q.gives.n ?? 1); i++) reward(c, b, q.gives)
   return { line: rest[rest.length - 1], n: rest.length - 1 }
 }
 
@@ -69,7 +71,7 @@ function apart() {
 let hold: { b: Body; until: number } | null = null
 
 // ---------------------------------------------------------------- the wheel
-const WHEEL = { x: 48.6, z: 87 }, nettleAt: Spot = { x: 54.4, z: 86.1, yaw: 0 }, bettonyAt: Spot = { x: 54.7, z: 87.5, yaw: 0 }
+export const WHEEL = { x: 48.6, z: 87 }, nettleAt: Spot = { x: 54.4, z: 86.1, yaw: 0 }, bettonyAt: Spot = { x: 54.7, z: 87.5, yaw: 0 }
 /** Two people come, separately, to see what has woken up, and find each other there. */
 function meet(id: string, a: Body, b: Body, from: [Spot, Spot], to: [Spot, Spot], at: { x: number; z: number }, play: () => Promise<unknown>) {
   if (a.busy || b.busy) return; busy = true; fetch(a.v.id, from[0], to[0]); fetch(b.v.id, from[1], to[1]); const t0 = c.time
@@ -79,7 +81,7 @@ function meet(id: string, a: Body, b: Body, from: [Spot, Spot], to: [Spot, Spot]
 const byWheel = () => meet('follow', body('bettony'), body('nettle'), [{ x: 74, z: 98, yaw: 0 }, { x: 77, z: 98.6, yaw: 0 }], [bettonyAt, nettleAt], WHEEL, async () => { const b = body('bettony'), n = body('nettle'); await scene([b, n], SCENES.wheel1, ['The stone was gone. Somebody had taken it out, neatly.', 'It had nothing to turn on. The stone was taken out.'], WHEEL); await scene([n, b], SCENES.wheel2, undefined, WHEEL) })
 
 // ---------------------------------------------------------------- the fountain
-const FOUNT = { x: 91, z: 116.2 }
+export const FOUNT = { x: 91, z: 116.2 }
 const byFountain = () => meet('frog', body('sable'), body('wick'), [{ x: 104, z: 108, yaw: 0 }, { x: 80, z: 106, yaw: 0 }], [{ x: 91.7, z: 113.5, yaw: 0 }, { x: 90.3, z: 113.5, yaw: 0 }], FOUNT, async () => { const s = body('sable'), w = body('wick'), r = await scene([s, w], SCENES.fountain1, ['"One evening. Then everybody forgot."', 'Leave the frog in. He has earned it.'], FOUNT); await scene([s, w], SCENES.fountain2[r], undefined, FOUNT) })
 
 /** The one plain stone: cut round at the bench, never set. */

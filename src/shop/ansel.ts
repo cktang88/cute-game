@@ -34,7 +34,7 @@ import { slip } from './wants.ts'
 export const STEPS = ['paper', 'key', 'tin', 'osric', 'jade', 'ring', 'white', 'circlet', 'evening', 'kettle'] as const
 export type Step = typeof STEPS[number]
 /** Whole days before a step may open, counted from the one before. */
-const REST: Partial<Record<Step, number>> = { ring: 0, circlet: 0, kettle: 2 }
+const REST: Partial<Record<Step, number>> = { /* told where to go, you can go at once */ key: 0, tin: 0, osric: 0, ring: 0, circlet: 0, kettle: 2 }
 const T_ = () => S.tale, day = (c: Ctx) => Math.floor(c.clock.day), told = (k: string) => T_().told.includes(k), tell = (k: string) => { if (!told(k)) T_().told.push(k) }
 export const step = (): Step | '' => S.opening < 3 ? '' : STEPS.find(s => !T_().done.includes(s)) ?? ''
 /** The current step, once its morning has come. */
@@ -160,8 +160,8 @@ async function hand(c: Ctx, b: Body, id: string, had = false) {
 }
 
 // ---------------------------------------------------------------- the wet pages: a ring for nobody, and something for Isolde
-const forIsolde = (id: string) => { const p = decode(id); return p?.form === 'circlet' && !!p.sprig }
-const isRing = (id: string) => { const p = decode(id); return !!p && p.form === 'ring' && p.stones.includes('jade') }
+export const forIsolde = (id: string) => { const p = decode(id); return p?.form === 'circlet' && !!p.sprig }
+export const isRing = (id: string) => { const p = decode(id); return !!p && p.form === 'ring' && p.stones.includes('jade') }
 async function forNobody(c: Ctx, b: Body, id: string, had = false) {
   if (had) { const g = person(b.v.id).gifts; g.splice(g.indexOf(id), 1) } // given before anybody knew what it was
   person('fennimore').gifts.push(id); wearIt(bodies.find(q => q.v.id === 'fennimore')!, id); done(c, 'ring'); warm(b.v.id, 10)
