@@ -47,7 +47,7 @@ export function surface(d: Def, f: Field, x: number, y: number, z: number, n: Ar
   const c = [fl[0] - nx * dn, fl[1] - ny * dn, fl[2] - nz * dn], cl = Math.hypot(...c) || 1, amt = Math.min(1, cl / tw * 6)
   // four strongest bones
   const o = [...w.keys()].filter(b => w[b] > 0.03 * tw).sort((a, b) => w[b] - w[a]).slice(0, 4); let s = 0; for (const b of o) s += w[b]
-  return { bones: [0, 1, 2, 3].map(k => o[k] ?? 0), weights: [0, 1, 2, 3].map(k => o[k] === undefined ? 0 : w[o[k]] / s), comb: c.map(v => v / cl * amt), len: len * ml, mask: mk, head, tag: [...tags].sort((a, b) => b[1] - a[1])[0][0] }
+  return { bones: [0, 1, 2, 3].map(k => o[k] ?? 0), weights: [0, 1, 2, 3].map(k => o[k] === undefined ? 0 : w[o[k]] / s), comb: c.map(v => v / cl * amt), len: len * ml * (d.skin === 'fur' ? 1 + 0.26 * Math.sin(x * 37 + y * 11) * Math.sin(y * 31 - z * 23 + 1) + 0.12 * Math.sin(z * 53 + x * 41) : 1), mask: mk, head, tag: [...tags].sort((a, b) => b[1] - a[1])[0][0] }
 }
 function skin(d: Def, f: Field, cell: number) {
   const m = f.mesh(cell), n = m.position.length / 3, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), fur = new Float32Array(n * 4), mk = new Float32Array(n * 4)
@@ -125,7 +125,7 @@ export function trimmings(b: Body, l: CritterLook, P: Pieces) {
   for (const s of [1, -1]) {
     const L = s > 0, F = L ? B.footL : B.footR, H = L ? B.handL : B.handR, hr = d.rest.handL
     if (d.antlers) { // neat little hooves
-      for (const [bone, x, y, z, k] of [[F, s * 0.11, 0.028, 0.075, 1], [H, s * (hr[0] + 0.022), hr[1] - 0.05, hr[2] + 0.012, 0.86]] as const) for (const q of [1, -1]) P.add(at(ball(0.036 * k, 0.62, 0.8, 1.05, 10), x + q * 0.019 * k, y, z), padC, bone, 0.35)
+      for (const [bone, x, y, z, k] of [[F, s * 0.11, 0.028, 0.075, 1], [H, s * (hr[0] + 0.022), hr[1] - 0.05, hr[2] + 0.012, 0.86]] as const) for (const q of [1, -1]) P.add(at(ball(0.031 * k, 0.66, 0.85, 1.0, 14), x + q * 0.0175 * k, y, z), new THREE.Color('#5a4238'), bone, 0.6)
     } else if (d.skin !== 'feather') {
       P.add(at(ball(0.03, 1.1, 0.35, 1, 10), s * 0.11, 0.004, 0.04), padC, F, 0.5)
       for (const t of [-1, 0, 1]) P.add(at(ball(0.0115, 1, 0.4, 1, 8), s * 0.11 + t * 0.03, 0.004, 0.1 - Math.abs(t) * 0.01), padC, F, 0.5)
@@ -147,6 +147,7 @@ export function trimmings(b: Body, l: CritterLook, P: Pieces) {
     const c = new THREE.Color('#a8896a'), tipC = new THREE.Color('#efe2c8'), o = V(s * 0.095, 1.015, -0.015), col = (_x: number, y: number) => lerpC(c, tipC, (y - 1.05) * 4.5)
     // a youngster's first buds, still in velvet
     P.add(tube([o, V(s * 0.1, 1.04, -0.02), V(s * 0.108, 1.062, -0.022), V(s * 0.113, 1.08, -0.02)], t => 0.027 * (1 - t * 0.35), 14, 10), col, B.head, 0.95)
+    P.add(tube([V(s * 0.107, 1.058, -0.02), V(s * 0.122, 1.072, 0.0), V(s * 0.126, 1.085, 0.008)], t => 0.014 * (1 - t * 0.25), 8, 8), col, B.head, 0.95); P.add(at(ball(0.0108, 1, 1, 1, 10), s * 0.1262, 1.085, 0.008), col(0, 1.11), B.head, 0.95)
     P.add(at(ball(0.0178, 1, 0.95, 1, 14), s * 0.1132, 1.08, -0.02), col(0, 1.11), B.head, 0.95)
   }
   if (d.skin === 'spines' || d.skin === 'feather') cover(b, P, base, belly, accent)
@@ -175,8 +176,8 @@ function cover(b: Body, P: Pieces, base: THREE.Color, belly: THREE.Color, accent
       if (/foot|shin/.test(bone)) continue
       const disc = head ? Math.hypot((az - 0.5) / 1.02, e + 0.05) : 9; if (disc < 0.66) continue
       const wing = /fore|hand|arm/.test(bone), tail = bone.startsWith('tail'); if (r() > (wing ? 0.75 : 0.6)) continue
-      const L = (wing ? 0.075 : tail ? 0.09 : head ? 0.034 : 0.05) * (0.85 + r() * 0.3), W = L * (wing || tail ? 0.24 : 0.36), m0 = mk.getX(i), a0 = mk.getY(i), v = 0.82 + r() * 0.36
-      const c0 = lerpC(lerpC(base, belly, m0), accent, a0).multiplyScalar(v), tip = m0 > 0.5 ? (r() < 0.45 ? lerpC(accent, belly, 0.25) : belly.clone()) : (r() < 0.22 ? lerpC(base, belly, 0.75) : lerpC(base, accent, 0.55))
+      const m0 = mk.getX(i), L = (wing ? 0.075 : tail ? 0.09 : head ? 0.034 : m0 > 0.5 ? 0.042 : 0.05) * (0.85 + r() * 0.3), W = L * (wing || tail ? 0.24 : m0 > 0.5 ? 0.27 : 0.34), a0 = mk.getY(i), v = 0.82 + r() * 0.36
+      const c0 = lerpC(lerpC(base, belly, m0), accent, a0).multiplyScalar(v), tip = m0 > 0.5 ? (r() < 0.3 ? lerpC(accent, belly, 0.55) : belly.clone().multiplyScalar(1.08)) : (r() < 0.22 ? lerpC(base, belly, 0.75) : lerpC(base, accent, 0.55))
       for (let k = 0; k < 4; k++) for (const s of [-1, 0, 1]) {
         const t = k / 3, lift = 0.004 + (wing ? 0.012 : 0.016) * Math.sin(t * 1.9) + (s === 0 ? 0.004 : 0), w = W * lob[k] * s; q.set(x, y, z).addScaledVector(C, L * (t - 0.25) + (s && k === 3 ? -L * 0.12 : 0)).addScaledVector(N, lift).addScaledVector(S, w)
         P.pos.push(q.x, q.y, q.z); P.nor.push(N.x + S.x * s * 0.45 + C.x * 0.15, N.y + S.y * s * 0.45 + C.y * 0.15, N.z + S.z * s * 0.45 + C.z * 0.15); const c = k === 3 || (k === 2 && s) ? tip : s ? c0 : c0.clone().multiplyScalar(0.82); P.col.push(c.r, c.g, c.b); P.mat.push(0.75, -1); sk()

@@ -96,7 +96,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces) {
     const kind = pick(WARDROBE.glasses, l.glasses), frame = kind === 'square' ? C('#5a3118') : C('#c99a4c'), w = kind === 'square' ? 0 : 4, r = kind === 'square' ? 0.0058 : 0.0042, ends: THREE.Vector3[] = [], inner: THREE.Vector3[] = []
     b.eyes.forEach((e, i) => {
       const s = i ? -1 : 1; if (kind === 'monocle' && s > 0) return
-      const n = e.n.clone().lerp(V(0, 0, 1), 0.45).normalize(), rt = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(rt), R = e.r * (kind === 'half' ? 1.02 : 1.3), c = e.p.clone().addScaledVector(n, e.r * 0.6 + 0.02).addScaledVector(up, kind === 'half' ? -e.r * 0.42 : -0.002)
+      const n = e.n.clone().lerp(V(0, 0, 1), 0.45).normalize(), rt = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(rt), R = e.r * (kind === 'half' ? 1.02 : 1.3), c = e.p.clone().addScaledVector(n, e.r * 0.6 + 0.02).addScaledVector(up, kind === 'half' ? -e.r * 0.62 : -0.002)
       const pt = (a: number) => { let x = Math.cos(a), y = Math.sin(a); if (kind === 'square') { const k = (Math.abs(x) ** 4 + Math.abs(y) ** 4) ** 0.25; x = x / k * 0.97; y = y / k * 0.84 + 0.05 * x * s } if (kind === 'half') y = y > 0 ? y * 0.16 : y * 0.85; return c.clone().addScaledVector(rt, x * R).addScaledVector(up, y * R) }
       const pts = Array.from({ length: 40 }, (_, k) => pt(k / 40 * Math.PI * 2)); P.add(tube(pts, r, 80, 7, true), frame, B.head, kind === 'square' ? 0.25 : 0.3, w)
       const g = new THREE.BufferGeometry().setFromPoints([c.clone().addScaledVector(n, 0.004), ...pts]); g.setIndex(pts.flatMap((_, k) => [0, k + 1, (k + 1) % 40 + 1])); g.computeVertexNormals(); glass.add(g, '#ffffff', B.head)
@@ -105,11 +105,11 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces) {
     })
     if (kind !== 'monocle') {
       const m = inner[0].clone().add(inner[1]).multiplyScalar(0.5); m.y += 0.012; m.z = Math.max(m.z, b.field.ray([0, m.y, 0.8], [0, 0, -1])!.p[2] + 0.022); P.add(tube([inner[0], m, inner[1]], r, 14, 6), frame, B.head, 0.3, w)
-      ends.forEach((e, i) => { const s = i ? -1 : 1, pts = [e]; for (const z of [0.09, 0.02, -0.04]) { const q = b.field.ray([s * 0.7, e.y + 0.012, z], [-s, 0, 0]); if (q) pts.push(V(q.p[0] + s * (0.006 + fluff * 0.8), e.y + 0.012 - (z < 0 ? 0.014 : 0), z)) } P.add(tube(pts, r * 0.9, 24, 6), frame, B.head, 0.3, w) })
+      ends.forEach((e, i) => { const s = i ? -1 : 1, pts = [e]; for (const z of [0.09, 0.02, -0.04]) { const q = b.field.ray([s * 0.7, e.y + 0.012, z], [-s, 0, 0]); if (q) pts.push(V(q.p[0] + s * (0.004 + fluff * 0.15), e.y + 0.012 - (z < 0 ? 0.014 : 0), z)) } P.add(tube(pts, r * 0.9, 24, 6), frame, B.head, 0.3, w) })
     }
   }
   if (l.hat) {
-    const kind = pick(WARDROBE.hat, l.hat), hc = d.hc, k = d.id === 'frog' ? 0.78 : d.id === 'deer' ? 0.72 : d.id === 'bunny' ? 0.9 : d.id === 'hedgehog' ? 1.3 : 1.1, top = b.field.exit(hc, [0, 1, 0])[1] + (d.id === 'hedgehog' ? 0.016 : 0.01), o = V(0, top, -0.022), pitch = -0.16
+    const kind = pick(WARDROBE.hat, l.hat), hc = d.hc, k = d.id === 'frog' ? 0.78 : d.id === 'deer' ? 0.72 : d.id === 'bunny' ? 0.9 : d.id === 'hedgehog' ? 1.3 : 1.18, top = b.field.exit(hc, [0, 1, 0])[1] + (d.id === 'hedgehog' ? 0.012 : l.hat === 'flowers' ? 0.002 : -0.014), o = V(0, top, -0.022), pitch = -0.16
     const put = (g: THREE.BufferGeometry, c: Parameters<Pieces['add']>[1], rough = 0.95, weave = 0, uvs = 60, rz = 0) => { g.scale(k, k, k); g.rotateZ(rz); g.rotateX(pitch); g.translate(o.x, o.y, o.z); P.add(g, c, B.head, rough, weave, uvs) }
     const sag = (r: number) => -r * r * 1.15
     if (kind === 'felt' || kind === 'straw') {

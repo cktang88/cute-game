@@ -31,7 +31,7 @@ export function createFurUniforms() {
   return {
     uBase: { value: new THREE.Color() }, uBelly: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() }, uDark: { value: new THREE.Color() },
     uMaskTex: { value: null as THREE.Texture | null }, uStrand: { value: strandTexture() as THREE.Texture }, uHeadC: { value: new THREE.Vector3() },
-    uShells: { value: 0 }, uFluff: { value: 1 }, uDens: { value: 9 }, uWet: { value: 0 }, uLag: { value: new THREE.Vector3() }, uPattern: { value: 0 }, uSkin: { value: 0 }, /** height, radius of a hat pressing the crown down (radius 0: none) */ uHat: { value: new THREE.Vector2(9, 0) },
+    uShells: { value: 0 }, uFluff: { value: 1 }, uDens: { value: 9 }, uWet: { value: 0 }, uLag: { value: new THREE.Vector3() }, uPattern: { value: 0 }, uSkin: { value: 0 }, /** cheek apple (x mirrored), and how far a smile lifts it */ uCheek: { value: new THREE.Vector3() }, uSmile: { value: 0 }, /** height, radius of a hat pressing the crown down (radius 0: none) */ uHat: { value: new THREE.Vector2(9, 0) },
     uSunDirW: uniforms.uSunDir,
   }
 }
@@ -45,7 +45,7 @@ export function setFurColors(u: FurUniforms, l: CritterLook) {
 
 const VERT = /* glsl */`
 attribute vec4 aFur; attribute vec4 aMask;
-uniform float uShells, uFluff, uWet; uniform vec3 uLag; uniform vec2 uHat;
+uniform float uShells, uFluff, uWet; uniform float uSmile; uniform vec3 uLag, uCheek; uniform vec2 uHat;
 varying vec3 vP; varying vec4 vMask; varying float vH; varying float vLen; varying vec3 vCb;
 `
 const FRAG = /* glsl */`
@@ -80,7 +80,8 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
           transformed += (objectNormal * vH + bend * vH * vH * .8) * len;
         #else
           vH = 0.; transformed += objectNormal * len * mix(.55, -.04, step(.5, uShells));
-        #endif`)
+        #endif
+        { vec3 ck = vec3(abs(position.x), position.yz) - uCheek; float a = aMask.a * uSmile * exp(-dot(ck, ck) / .0022); transformed += (objectNormal * .013 + vec3(0., .016, 0.)) * a; }`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (shells ? '#define SHELLS\n' : '') + FRAG)
       .replace('#include <color_fragment>', /* glsl */`
         vec4 nz = texture(uStrand, vP * uDens * .11);
@@ -105,16 +106,16 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
           fc *= mix(ao, 1., .25 * lum); fc *= mix(1., .92 + .12 * lockL, smoothstep(.006, .02, vLen)); fc *= mix(1., (.88 + .18 * lockL) * (.93 + .12 * tuft), far); fc = mix(fc, fc * 1.3 + vec3(.05, .036, .02), far * tuft * lockL * vH * .8); fc = mix(fc, fc * 1.16 + vec3(.034, .028, .022), smoothstep(.35, .95, vH));
           fc *= 1. - .5 * uWet;
           fc += vec3(.030, .022, .018) * smoothstep(.12, .02, lum); // dark coats still have form
-        } else { float mot = texture(uStrand, vP * 3.1).b, wart = texture(uStrand, vP * 2.2).r; fc *= .62 + .72 * mot; fc = mix(fc, fc * vec3(1.12, 1.05, .8), texture(uStrand, vP * 1.3).a * .7); fc *= .94 + .16 * smoothstep(.5, .9, wart); }
+        } else { float mot = texture(uStrand, vP * 3.1).b, wart = texture(uStrand, vP * 2.2).r; fc *= .74 + .5 * mot; float sp = smoothstep(.57, .6, mot) * (1. - vMask.r) * (1. - .6 * vMask.a); fc = mix(fc, fc * vec3(.5, .56, .5), sp * .8); fc = mix(fc, fc * 1.35, smoothstep(.5, .56, mot) * (1. - sp) * .35); fc = mix(fc, fc * vec3(1.12, 1.05, .8), texture(uStrand, vP * 1.3).a * .7); fc *= .94 + .16 * smoothstep(.5, .9, wart); }
         diffuseColor.rgb = fc;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), uSkin > .5 ? .52 : .3, max(uSkin * .85, uWet * .8));')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), uSkin > .5 ? .38 : .3, max(uSkin * .85, uWet * .8));')
       .replace('#include <normal_fragment_maps>', /* glsl */`
         vec3 geoN = normal;
         if (uSkin > .5) { vec3 g = vec3(texture(uStrand, vP * 2.2).r, texture(uStrand, vP * 6.).ba) - .45; normal = normalize(normal + g * .16); }
         if (uSkin < .5) { vec3 j = (vec3(st.g, st.b, fract(st.g * 7.3)) - .5); vec3 lk = vec3(texture(uStrand, lp + vec3(.15, .13, .13)).r, texture(uStrand, lp + vec3(.13, .15, .13)).r, texture(uStrand, lp + vec3(.13, .13, .15)).r) - lock;
           normal = normalize(normal + j * .5 - (viewMatrix * vec4(lk, 0.)).xyz * (.4 + .5 * far) * smoothstep(.006, .02, vLen) + (viewMatrix * vec4(uSunDirW, 0.)).xyz * .28); }`)
       .replace('#include <opaque_fragment>', /* glsl */`
-        { float nv = saturate(dot(geoN, normalize(vViewPosition))); float rim = pow(1. - nv, 2.6) * (.35 + .65 * vH);
+        { float nv = saturate(dot(geoN, normalize(vViewPosition))); float rim = 1.35 * pow(1. - nv, 2.4) * (.35 + .65 * vH);
           float back = pow(saturate(dot(-normalize(vViewPosition), (viewMatrix * vec4(uSunDirW, 0.)).xyz) * .5 + .5), 2.);
           vec3 amb = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.02)); vec3 key = vec3(0.);
           #if NUM_DIR_LIGHTS > 0
@@ -126,6 +127,6 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
           outgoingLight += (diffuseColor.rgb * .95 + .09) * rim * k * (amb * 1.5 + key * back * .2); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur9-' + shells
+  m.customProgramCacheKey = () => 'critter-fur10-' + shells
   return m
 }

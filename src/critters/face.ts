@@ -45,14 +45,14 @@ export function eyeMaterial(u: FaceUniforms) {
         float fib = .5 + .5 * sin(a * 23. + sin(a * 7.) * 2.); fib = mix(fib, .5 + .5 * sin(a * 41. + 1.7), .4);
         float pr = uPupil; float pup = smoothstep(pr + .05 + px, pr - .03, r);
         vec3 c = uIris * (.55 + .5 * fib * smoothstep(.25, .8, r));
-        float low = smoothstep(.55, -.85, ip.y + .25 * abs(ip.x)); c *= 1.05 + 2.6 * low * low; c += uIris * low * smoothstep(1.05, .5, r) * .9; // light pooling low in the iris
+        float low = smoothstep(.55, -.85, ip.y + .25 * abs(ip.x)); c *= 1.05 + 2.1 * low * low; c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .86); c += uIris * low * smoothstep(1.05, .5, r) * .9; // light pooling low in the iris
         c = mix(c, uIris * .12, smoothstep(.8, 1., r)); c = mix(c, vec3(.012, .008, .008) + uIris * low * .22, pup);
         c = mix(c, vec3(.32, .29, .27), smoothstep(1. - px, 1. + px, r) * .55);
         c *= .5 + .5 * smoothstep(.95, .1, e.y + .2 * abs(e.x));
         // lids: two soft curves that meet a little below the middle
         float sx = e.x * vEye.z; // toward the outside of the face
         float arch = 1. - e.x * e.x * .62, top = mix(1.02, -.24, uLids.x) , bot = mix(-1.04, -.2, uLids.y);
-        float up = top * (top > 0. ? arch : 1.) - (top <= 0. ? (1. - arch) * -.55 : 0.) - uLids.z * sx * .5, lo = mix(-1.04 * arch, -.06 - .8 * e.x * e.x, uLids.y); // a smiling lid arches upward; curved the other way it is an eye bag
+        float up = top * (top > 0. ? arch : 1.) - (top <= 0. ? (1. - arch) * -.55 : 0.) - uLids.z * sx * .5, lo = -1.04 + uLids.y * (1.06 - 1.35 * e.x * e.x); // a smiling lid arches upward; curved the other way it is an eye bag
        
         float fw = fwidth(e.y) + .004;
         float shut = smoothstep(.0, .06, uLids.x + uLids.y - .02);
@@ -77,7 +77,7 @@ export function eyeMaterial(u: FaceUniforms) {
         outgoingLight += wet * L * (q * 1.15 + (sky + rim) * vec3(.75, .88, 1.)); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-eye5'; return m
+  m.customProgramCacheKey = () => 'critter-eye6'; return m
 }
 /** A patch of skin under the nose that the mouth is drawn on. */
 export function mouthGeometry(b: Body) {
@@ -100,20 +100,20 @@ export function mouthMaterial(u: FaceUniforms, wide: boolean) {
       .replace('#include <color_fragment>', /* glsl */`
         vec2 p = vM; p.y -= uMouth.w * p.x * .18; float w = uMouth.z, x = abs(p.x) / w, aa = fwidth(p.y) + .012;
         #ifdef WIDE
-          float curve = (x * x * .34 - .1) * uMouth.x; float th = .045; float phil = 0.; float drop = uMouth.y * .42 * sqrt(max(0., 1. - x * x));
+          float curve = (x * x * .34 - .1) * uMouth.x; float th = .05 + .012 * sin(x * 3.1); float phil = 0.; float drop = uMouth.y * .42 * sqrt(max(0., 1. - x * x));
         #else
           // the soft w of an animal's lip: two little hammocks hung from the nose
-          float ham = -.2 * sin(min(x, 1.) * 3.14159) ; float curve = mix(-.34 * x * x + .1, ham + .1 * x * x, smoothstep(-.6, .5, uMouth.x)) + max(0., uMouth.x) * .2 * x * x; float th = .058;
+          float ham = -.2 * sin(min(x, 1.) * 3.14159) ; float curve = mix(-.24 * x * x + .06, ham + .1 * x * x, smoothstep(-.6, .5, uMouth.x)) + max(0., uMouth.x) * .2 * x * x; float th = .058;
           float phil = smoothstep(th + aa, th - aa, abs(p.x)) * step(0., p.y - curve) * smoothstep(1., .8, p.y); float drop = uMouth.y * .95 * sqrt(max(0., 1. - min(1., x * x * 1.7)));
         #endif
         float ends = smoothstep(1.03, .9, x);
         float line = smoothstep(th + aa, th - aa, abs(p.y - curve)) * ends;
         float lo = curve - drop; float inside = smoothstep(curve + aa, curve - aa, p.y) * smoothstep(lo - aa, lo + aa, p.y) * step(.02, uMouth.y) * step(x, 1.);
         float lip = smoothstep(th + aa, th - aa, abs(p.y - lo)) * step(.02, drop);
-        float al = max(max(line, phil * .9), max(inside, lip)); if (al < .02) discard;
+        float al = max(max(line, phil * .9), max(inside, lip)); 
         float tng = smoothstep(.36, .3, length(vec2(p.x / w * .9, (p.y - lo) / max(.2, drop * 1.6)))) * inside;
         vec3 c = mix(uLip, vec3(.2, .03, .035), inside * (1. - lip) * (1. - line)); c = mix(c, vec3(.72, .24, .24), tng * (1. - lip));
-        diffuseColor = vec4(c, al * .96);`)
+        float sh = smoothstep(th + .16, th, abs(p.y - curve + .05)) * smoothstep(1.15, .7, x) * .3; diffuseColor = vec4(c, max(al * .96, sh));`)
   }
-  m.customProgramCacheKey = () => 'critter-mouth2' + wide; return m
+  m.customProgramCacheKey = () => 'critter-mouth3' + wide; return m
 }

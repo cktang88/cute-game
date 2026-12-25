@@ -48,7 +48,7 @@ const sm = (a: number, b: number, v: number) => { const t = cl((v - a) / (b - a)
 const T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), T3 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), HNL = new THREE.Vector3(), HNR = new THREE.Vector3(), W1 = new THREE.Vector3(), FT = new THREE.Vector3()
 const MOODS = {
   //        lidTop lidBot tilt pupil curve open ear headR
-  neutral: [0.05, 0.05, 0.1, 0.54, 0.8, 0, 0, 0], happy: [0.13, 0.5, 0.08, 0.62, 1.2, 0.32, -0.08, 0], surprised: [0, 0, 0.1, 0.5, -0.1, 0.45, -0.3, 0], sad: [0.2, 0.12, 0.6, 0.68, -0.9, 0, 0.55, 0.08], sleepy: [0.48, 0.05, 0.22, 0.62, 0.3, 0, 0.35, 0.1], smug: [0.2, 0.36, 0.06, 0.56, 1.0, 0, 0.05, -0.1],
+  neutral: [0.05, 0.05, 0.1, 0.54, 0.8, 0, 0, 0], happy: [0.12, 0.52, 0.14, 0.62, 1.2, 0.32, -0.08, 0], surprised: [0, 0, 0.1, 0.5, -0.1, 0.45, -0.3, 0], sad: [0.26, 0.14, 0.95, 0.7, -0.5, 0, 0.55, 0.08], sleepy: [0.48, 0.05, 0.22, 0.62, 0.3, 0, 0.35, 0.1], smug: [0.2, 0.36, 0.06, 0.56, 1.0, 0, 0.05, -0.1],
 } as const
 /** A head this big on a body this short is what makes them read as young at any distance. */
 const HEAD = 1.1, SIZE = 0.94
@@ -82,7 +82,7 @@ export function createRig(look: CritterLook): CritterRigX {
     skin = mesh(b.near, mSkin, true); fur = d.skin === 'skin' ? null : mesh(b.furNear, mFur, false)
     eyes = mesh(eyeGeometry(b), mEye, false); if (!d.mouth.hidden) { mMouth.dispose(); mMouth = mouthMaterial(fa, !!d.mouth.wide); mouth = mesh(mouthGeometry(b), mMouth, false); mouth.renderOrder = 1 } else mouth = null
     const P = new Pieces(), G = new Pieces(); trimmings(b, L, P); dress(b, L, P, G); bits = mesh(P.build(), mBits, true); glass = G.idx.length ? mesh(G.build(), lens, false) : null; if (glass) { glass.renderOrder = 2; glass.receiveShadow = false }
-    fu.uMaskTex.value = b.mask; if (L.hat) fu.uHat.value.set(d.top - 0.012, L.hat === 'flowers' ? 0.17 : 0.16); else fu.uHat.value.set(9, 0); fu.uHeadC.value.set(...d.hc); fu.uDens.value = 13 * (d.dens ?? 1); fu.uPattern.value = d.pattern === 'spots' ? 1 : d.pattern === 'tabby' ? 2 : 0; fu.uSkin.value = d.skin === 'skin' ? 1 : 0
+    fu.uMaskTex.value = b.mask; { const e = b.eyes[0]; fu.uCheek.value.set(e.p.x * 1.08, e.p.y - e.r * 1.75, e.p.z - 0.01) } if (L.hat) fu.uHat.value.set(d.top - 0.012, L.hat === 'flowers' ? 0.17 : 0.16); else fu.uHat.value.set(9, 0); fu.uHeadC.value.set(...d.hc); fu.uDens.value = 13 * (d.dens ?? 1); fu.uPattern.value = d.pattern === 'spots' ? 1 : d.pattern === 'tabby' ? 2 : 0; fu.uSkin.value = d.skin === 'skin' ? 1 : 0
     const m = { belly: 0, accent: 0, dark: 0, len: 1 }; d.headMask(d.eye.az + 0.1, d.eye.el + 0.5, m); if (d.id !== 'badger') { m.accent = 0; m.belly *= 0.4 }
     setFurColors(fu, L); fa.uLid.value.copy(fu.uBase.value).lerp(fu.uBelly.value, m.belly).lerp(fu.uAccent.value, m.accent); fa.uIris.value.set(L.eyes); { const c = fa.uIris.value, l = c.r * 0.3 + c.g * 0.6 + c.b * 0.1; if (l < 0.13) c.multiplyScalar(Math.min(5, 0.13 / Math.max(l, 0.004))) } // even dark eyes need some light in them
      fa.uLip.value.copy(fu.uBase.value).multiplyScalar(0.1).lerp(new THREE.Color('#2a1212'), 0.6)
@@ -153,11 +153,11 @@ export function createRig(look: CritterLook): CritterRigX {
       else if (idle) { ex = gx; ey = -gy; hy = gx * 0.75; hp = -gy * 0.7 } else { hy = cl(turn * 0.075, -0.5, 0.5); ex = hy * 1.5 }
       const k = sm(1.6, 0, speed); hy = lerp(cl(turn * 0.075, -0.5, 0.5), hy, look3 ? 0.85 : k)
       if (sl > 0.3) { hy = 0; hp = 0; ex = 0; ey = 0 }
-      const HY = sp.hy.to(hy + g('headY'), dt), HP = sp.hp.to(hp, dt), HR = sp.hr.to((idle ? tiltR : 0) + Md[7] - turn * 0.012, dt)
-      fa.uGaze.value.set(sp.gx.to(cl((ex - HY) * 1.5, -1, 1), dt), sp.gy.to(cl(-(ey - HP) * 1.5, -0.8, 0.8), dt))
+      const HY = sp.hy.to(hy + g('headY'), dt), HP = sp.hp.to(hp + (mood === 'sad' ? 0.12 : 0), dt), HR = sp.hr.to((idle ? tiltR : 0) + Md[7] - turn * 0.012, dt); fu.uSmile.value = cl(fa.uLids.value.y * 1.7 - 0.1, 0, 1)
+      fa.uGaze.value.set(sp.gx.to(cl((ex - HY) * 1.5, -1, 1), dt), sp.gy.to(cl(-(ey - HP) * 1.5 - (mood === 'sad' ? 0.45 : 0), -0.8, 0.8), dt))
       if ((blinkIn -= dt) < 0) { blinkT = 0; blinkIn = rnd() < 0.18 ? 0.22 : 1.8 + rnd() * 4.2 } if (blinkT >= 0) { blinkT += dt; if (blinkT > 0.17) blinkT = -1 }
       const bl = blinkT >= 0 ? sm(0, 0.055, blinkT) * (1 - sm(0.09, 0.17, blinkT)) : 0; shut = Math.max(sl, sh, api.awake ? 0 : bl)
-      const squint = g('lid'); fa.uLids.value.set(Math.min(1, Math.max(sp.lid.to(lerp(Md[0], 0.06, squint), dt), shut * 1.02)), cl(sp.lidB.to(lerp(Md[1], 0.75, squint), dt), 0, 1) * (1 - shut) + shut * 0.05, sp.tilt.to(Md[2], dt))
+      const squint = g('lid'); fa.uLids.value.set(Math.min(1, Math.max(sp.lid.to(lerp(Md[0] + (b.def.id === 'frog' ? 0.16 : 0), 0.06, squint), dt), shut * 1.02)), cl(sp.lidB.to(lerp(Md[1], 0.75, squint), dt), 0, 1) * (1 - shut) + shut * 0.05, sp.tilt.to(Md[2], dt))
       fa.uPupil.value = sp.pupil.to(Md[3] + (look3 ? 0.05 : 0), dt)
       const yap = talking ? Math.max(0, Math.sin(t * 19) * 0.5 + Math.sin(t * 11.3 + seed) * 0.5) * 0.75 + 0.08 : 0
       fa.uMouth.value.set(sp.curve.to(Md[4] + g('smile') + (r1 > 0.5 ? 0.5 : 0), dt), cl(sp.open.to(Math.max(Md[5], yap, g('open'), r1 * 0.35, gl * 0.4), dt) * (1 - sl), 0, 1), sp.wide.to((mood === 'sad' ? 0.62 : 1) + (talking ? Math.sin(t * 7.3) * 0.08 : 0), dt), mood === 'smug' ? 1 : 0)
