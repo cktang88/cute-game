@@ -29,7 +29,7 @@ export function makeAudio(ctx: Ctx): AudioExtra {
     const w = o.at ? where(o.at.x, o.at.y, o.at.z) : { pan: 0, g: 1 }; if (w.g < 0.015) return; const ui = s.startsWith('ui') || s === 'rotate', inside = ctx.space?.id === 'house'
     RECIPES[s](e, t, e.place(w.pan, (o.volume ?? 1) * w.g, ui ? 0.03 : s === 'discover' ? 0.8 : inside ? 0.3 : 0.12 + (1 - w.g) * 0.3, e.effects, inside || ui ? e.room : e.hall), o.pitch ?? 1)
   }
-  const api: AudioExtra = (window as any).__audio = {
+  const api: AudioExtra = {
     fire: 1, engine: null, play: (s: Sfx, o) => go(s, o),
     /** Each pickup within two seconds of the last climbs a pentatonic step, then stays at the top. */
     collect(at) { const t = ctx.time; chain = t - chainT < 2.2 ? Math.min(chain + 1, PENTA.length - 1) : 0; chainT = t; go('collect', { at, pitch: 2 ** (PENTA[chain] / 12) }) },
@@ -46,5 +46,5 @@ export function makeAudio(ctx: Ctx): AudioExtra {
       mus.update(t, want, (want === 'home') !== (mus.playing === 'home'))
     },
   }
-  return api
+  ;(window as any).__audio = api; return api
 }
