@@ -41,6 +41,10 @@ export function createCamera(ctx: Ctx): Cam {
       const y = T.y + D.y * s / l; if (y > (c.y1 ?? 60) || y < (c.y0 ?? -60)) continue
       if (Math.hypot(X - dx * H, Z - dz * H) < R + 0.35) { sum += 1; continue } if (s > H - 0.15) continue // the lens is in it
       const m = H / (H - s), q = (X * dz - Z * dx) * m, w = (R + 0.06) * m; sum += Math.max(0, Math.min(0.4, q + w) - Math.max(-0.4, q - w)) / 0.8 }
+    const o = social.all; for (let i = 0; i < o.length; i += 4) { // other animals: wide, and only as tall as they are
+      const X = o[i] - T.x, Z = o[i + 2] - T.z, s = X * dx + Z * dz, R = o[i + 3] * 0.3; if (s < 0.2 || s > H + R + 0.5 || T.y + D.y * Math.min(s, H) / l > o[i + 1] + o[i + 3]) continue
+      if (Math.hypot(X - dx * H, Z - dz * H) < R + 0.5) { sum += 1; continue } if (s > H - 0.15) continue
+      const m = H / (H - s), q = (X * dz - Z * dx) * m; sum += Math.max(0, Math.min(0.4, q + R * m) - Math.max(-0.4, q - R * m)) / 0.8 }
     return Math.min(1, sum)
   }
   /** The nearest yaw from which the player can be seen, or null. */
@@ -78,7 +82,7 @@ export function createCamera(ctx: Ctx): Cam {
       if (!inside && !f && !gl && look.idle > 0.7) {
         const bad = cover(Math.min(lim, room), near) > 0.55 || lim < 1.5 && speed < 1.5; blocked = bad ? blocked + dt : Math.max(0, blocked - dt * 2)
         if (goal === null && (fresh && bad || blocked > 0.4)) { goal = findClear(yaw, pi, near); blocked = goal === null ? -0.6 : 0; if (goal !== null && fresh) { api.yaw = yaw = goal; goal = null } aim(yaw + peek, pi); if (fresh) lim = clear(dist, near) }
-      } else { goal = null; blocked = 0 }
+      } else { goal = null; blocked = f ? 0.36 : 0 } // straight after a talk, whoever you spoke to may be standing in the way
       { const d = goal === null ? 0 : goal - api.yaw; if (goal !== null && Math.abs(d) < 0.03) goal = null; turn += (cl(d * 2.6, -1.5, 1.5) - turn) * (1 - Math.exp(-dt * 6)); if (Math.abs(turn) > 0.002) api.yaw += turn * dt; if (look.idle < 0.1) turn = 0 }
       room = fresh ? lim : lim < room ? room + (lim - room) * (1 - Math.exp(-dt * 16)) : room + (lim - room) * (1 - Math.exp(-dt * 2.8)); room = Math.min(room, dist)
       pos.copy(at).addScaledVector(D, room)
