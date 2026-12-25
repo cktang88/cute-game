@@ -94,7 +94,7 @@ function picked(p: Plot) {
 function reveal(p: Plot) { const id = p.out; after(0.5, () => { ctx.ui.toast(`So that is what it was. ${ctx.items.get(id).name}`, { icon: ctx.items.icon(id), kind: 'good' }); sound('discover', P(p), 1.1, 0.6) }); burst('spark', P(p, 0.4), { n: 20, speed: 2, up: 2.6, size: 0.15, life: 0.8, colors: ['#cbb7ff', '#ffffff', ctx.items.get(id).color] }) }
 /** Loosen the soil round it with both paws; it shivers and stands straighter. */
 function doTend(p: Plot, first = false) {
-  p.done |= 1 << p.stage; const go = () => { p.care++; p.prog = Math.min(0.99, p.prog + 0.2); p.sway = 0.001; p.pop = Math.max(0, Math.min(p.pop, 0.25)); dirty = true; const f = P(p, 0.12); sound('rustle', f, 1.15 * note(run) ** 0.6, 0.55); sound('plant', f, 0.85 * note(run), 0.4); chipBurst(f, '#5a3a26', { n: 7, speed: 1.1, up: 1.7, size: 0.055 }); burst('leaf', P(p, 0.3), { n: 4, speed: 0.9, up: 1.2, size: 0.08, life: 0.6, colors: ['#a9cf5a', '#d6ec8a'] })
+  p.done |= 1 << p.stage; const go = () => { p.care++; p.prog = Math.min(0.99, p.prog + 0.2); p.sway = 0.001; p.pop = 0.05; dirty = true; const f = P(p, 0.12); sound('rustle', f, 1.15 * note(run) ** 0.6, 0.55); sound('plant', f, 0.85 * note(run), 0.4); chipBurst(f, '#5a3a26', { n: 7, speed: 1.1, up: 1.7, size: 0.055 }); burst('leaf', P(p, 0.3), { n: 4, speed: 0.9, up: 1.2, size: 0.08, life: 0.6, colors: ['#a9cf5a', '#d6ec8a'] })
     if (p.care > 1) burst('spark', P(p, 0.35), { n: 5, speed: 0.7, up: 1, size: 0.09, life: 0.5, colors: ['#fff3c4', '#e9f7b8'] }); whole(p, 'tend') }
   doing(first, 'pluck', p, go)
 }
@@ -108,12 +108,12 @@ function whole(p: Plot, m: Mode) {
 function heave(p: Plot, n: number) {
   const id = p.out, f = P(p, 0.1), calm = settings.reducedMotion ? 0.4 : 1; brush = null; p.pull = 0.02; let said = -1; ctx.player.act('pluck', f)
   tween(1.95, k => {
-    const t = Math.min(2.999, k * 3), i = Math.floor(t), u = t - i, strain = Math.sin(Math.min(1, u * 1.35) * Math.PI) * (0.35 + i * 0.3); p.pull = 0.02 + i * 0.12 + strain; if (u > 0.2) p.sway = 0.3 + 0.1 * calm; dirty = true
+    const t = Math.min(2.999, k * 3), i = Math.floor(t), u = t - i, strain = Math.sin(Math.min(1, u * 1.35) * Math.PI) * (0.35 + i * 0.3); p.pull = 0.02 + t * 0.12 + strain; if (u > 0.2) p.sway = 0.3 + 0.1 * calm; dirty = true
     if (i !== said) { said = i; if (i) ctx.player.act('pluck', f); sound('rustle', f, 0.75 + i * 0.12, 0.8); sound('dig', f, 0.55 + i * 0.12, 0.8); chipBurst(f, '#6b452c', { n: 8 + i * 4, speed: 1.3 + i * 0.5, up: 1.8 + i * 0.8, size: 0.09 }); for (const q of neighbours(p)) q.sway = 0.001 }
   }, () => {
-    const m = buildItem(id, 0), g = growOf(id)!, S = g.size * 1.9, a = f.clone(), pl = ctx.player.position, d = Math.hypot(pl.x - p.x, pl.z - p.z) || 1, b = new THREE.Vector3(pl.x + (pl.z - p.z) / d * 0.95, 0, pl.z - (pl.x - p.x) / d * 0.95); b.y = heightAt(b.x, b.z) + S * 0.45; picked(p); W().add(m)
+    const m = buildItem(id, 0), g = growOf(id)!, S = g.size * 1.9, a = f.clone(), pl = ctx.player.position, d = Math.hypot(pl.x - p.x, pl.z - p.z) || 1, eye = ctx.cam.camera.position, away = (pl.z - p.z) * (eye.x - pl.x) - (pl.x - p.x) * (eye.z - pl.z) > 0 ? -1 : 1 /* it comes down on the far side of the hero, never in front of their face */, b = new THREE.Vector3(pl.x + (pl.z - p.z) / d * 1.15 * away, 0, pl.z - (pl.x - p.x) / d * 1.15 * away); b.y = heightAt(b.x, b.z) + S * 0.45; picked(p); W().add(m)
     sound('pluck', f, 0.5, 1); sound('dig', f, 0.7, 1); chipBurst(f, '#6b452c', { n: 26, speed: 2.8, up: 5, size: 0.12 }); burst('dust', f, { n: 12, speed: 2, up: 1, size: 0.6, colors: ['#8a6545'] }); ctx.player.act('cheer')
-    tween(0.75, k => { m.position.lerpVectors(a, b, k); m.position.y += Math.sin(k * Math.PI) * 1.6; m.scale.setScalar(S * (0.8 + 0.2 * Math.min(1, k * 3))); m.rotation.set(k * 6.28, k * 3, 0) }, () => {
+    tween(0.75, k => { m.position.lerpVectors(a, b, k); m.position.y += Math.sin(k * Math.PI) * 1.6; m.scale.setScalar(S * (0.95 + 0.05 * Math.min(1, k * 3))); m.rotation.set(k * 6.28, k * 3, 0) }, () => {
       sound('land', b, 0.6, 1); sound('mine', b, 0.4, 0.7); burst('dust', b, { n: 16, speed: 2.6, up: 0.6, size: 0.7, colors: ['#a98a66', '#8a6545'] }); ringPop(b, '#ffe9a8', 2.4); for (const q of plots) if (q.id && Math.hypot(q.x - b.x, q.z - b.z) < 5) q.sway = 0.001; dirty = true
       ctx.ui.toast(`A giant ${ctx.items.get(id).name.toLowerCase()}. It fed itself`, { icon: ctx.items.icon(id), kind: 'good' })
       tween(0.55, k => { const w = Math.exp(-k * 5) * Math.cos(k * 24) * 0.22 * calm; m.scale.set(S * (1 + w), S * (1 - w), S * (1 + w)) }, () => { m.removeFromParent(); sound('pluck', b, 0.8, 0.9); burst('leaf', b, { n: 14, speed: 2.2, up: 2.2, size: 0.13, life: 0.9, colors: ['#8fc24c', ctx.items.get(id).color] }); for (let i = 0; i < n; i++) trug.drop(id, b, { delay: i * 0.075, size: Math.max(0.24, g.size * 0.6), up: 0.8 + (i % 4) * 0.1 }); ctx.events.emit('crop:harvest', { id, n }) })
@@ -171,6 +171,8 @@ function grow() {
   }
 }
 const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color()
+/** A giant is all fruit: its leaves grow only a little, so they do not bury you. */
+const spread = (p: Plot, m: THREE.Matrix4) => { M2.multiplyMatrices(M, m); return p.big && p.stage === 4 && m.elements[12] === 0 && m.elements[14] === 0 && growOf(p.id!)!.form === 'vine' ? M2.scale(LEAF) : M2 }, LEAF = new THREE.Vector3(0.68, 0.68, 0.68)
 const drawn = new THREE.Vector3(1e9, 0, 0), bedShade = new THREE.BoxGeometry(BW + 0.1, BH + 0.1, BL + 0.1); bedShade.deleteAttribute('uv'); bedShade.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72), 3)); bedShade.setAttribute('aSurf', new THREE.BufferAttribute(new Float32Array(96), 4))
 function draw() {
   const me = ctx.player.position, qk = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1; drawn.copy(me); orchard.length = 0; batch.begin(); bedMesh.forEach((b, i) => { if (owned[i]) batch.shade(bedShade, M.makeTranslation(b.position.x, b.position.y + BH / 2 - 0.05, b.position.z)) })
@@ -183,8 +185,8 @@ function draw() {
     M.compose(V.set(p.x + jx, p.y + (root ? p.pull * 0.05 : 0), p.z + jz), Q.setFromEuler(E.set(w + (h2 - 0.5) * 0.12 + droop * 0.3, p.k * 2.4, w * 0.6 + droop * (h1 - 0.5) * 0.3)), S.set(k * (1 - pl * 0.4) / Math.sqrt(st), k * st * (1 + pl) * (1 - droop * 0.22), k * (1 - pl * 0.4) / Math.sqrt(st)).multiplyScalar(big))
     if (p.tree && p.stage > 0) { let g = trees.get(p); if (!g) trees.set(p, g = { id: '', age: 'full', v: 0, x: p.x, y: p.y, z: p.z, s: 1, yaw: p.k * 2.4, lean: 0, seed: seedOf(p.k) }); g.id = kindOf(p.id); g.v = p.v % 2; g.age = p.stage < 3 ? 'young' : p.stage === 3 ? 'bloom' : 'full'; g.s = k * [0, 0.55, 1, 0.85, 1][p.stage]; g.lean = w * 1.8; orchard.push(g); treeMatrix(g, M) }
     const d = Math.hypot(p.x - me.x, p.z - me.z); if (d > 75 * qk + 10) continue
-    const what = p.stage === 4 ? p.out : p.id; if (!p.tree && d < 16 * qk && qk > 0.5) for (const q of stageModel(what, p.stage, p.v, 2)) batch.shade(q.parts[0].geo, M2.multiplyMatrices(M, q.m)) // the crudest build casts the shadow
-    for (const q of stageModel(what, p.stage, p.v, d < (qk > 0.5 ? 5 * qk : 0) ? 0 : d < (qk > 0.5 ? 15 * qk : 3.6) ? 1 : 2)) batch.add(q.parts, M2.multiplyMatrices(M, q.m))
+    const what = p.stage === 4 ? p.out : p.id; if (!p.tree && d < 16 * qk && qk > 0.5) for (const q of stageModel(what, p.stage, p.v, 2)) batch.shade(q.parts[0].geo, spread(p, q.m)) // the crudest build casts the shadow
+    for (const q of stageModel(what, p.stage, p.v, d < (qk > 0.5 ? 5 * qk : 0) ? 0 : d < (qk > 0.5 ? 15 * qk : 3.6) ? 1 : 2)) batch.add(q.parts, spread(p, q.m))
   }
   for (const [m, id, k] of potted) { const d = Math.hypot(m.elements[12] - me.x, m.elements[14] - me.z); if (d < 60 * qk) for (const q of stageModel(id, 4, 1, qk > 0.5 && d < 6 * qk ? 0 : d < (qk > 0.5 ? 15 * qk : 4) ? 1 : 2)) batch.add(q.parts, M2.copy(m).scale(S.set(k, k, k)).multiply(q.m)) }
   replant(); batch.end(); for (const [m, n] of [[soilT, t], [soilU, u]] as const) { m.count = n; m.visible = n > 0 && Math.hypot(me.x + 24, me.z - 67) < 95 * qk; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true } dirty = false
@@ -356,7 +358,7 @@ export const gardenSystem: System = {
       if (PRICE[i]) c.interactables.add({ space: 'world', position: new THREE.Vector3(x, y + 0.3, z), radius: 2.4, priority: -0.1, hold: 0.45, prompt: () => pegs[i].visible ? c.inventory.petals >= PRICE[i] ? `Build a bed (${PRICE[i]} petals)` : `A bed here costs ${PRICE[i]} petals` : null, interact: () => { if (owned[i] || c.inventory.petals < PRICE[i]) return; c.inventory.petals -= PRICE[i]; owned[i] = true; contact('craft', bedMesh[i].position, () => setBed(i, true)) } })
     })
     for (const [x, z] of TREES_AT) plots.push({ k: plots.length, bed: -1, tree: true, x, y: heightAt(x, z), z, tilled: true, id: null, stage: 0, prog: 0, wet: 0, seedPerfect: false, out: '', v: 0, pop: 1, pull: 0, sway: 9, dark: 0, care: 0, done: 0, big: false, odd: null, it: null! })
-    for (const p of plots) { p.it = { space: 'world', position: P(p), radius: p.tree ? 2 : 1.75, get priority() { return p.tree ? 0 : p.big && p.stage === 4 ? 0.14 : modeOf(p) === 'tend' ? -0.06 : 0.05 }, prompt: () => say(p), interact: () => use(p) }; c.interactables.add(p.it) }
+    for (const p of plots) { p.it = { space: 'world', position: P(p), radius: p.tree ? 2 : 1.75, get priority() { return p.tree ? 0 : p.big && p.stage === 4 ? 0.3 : modeOf(p) === 'tend' ? -0.06 : 0.05 }, prompt: () => say(p), interact: () => use(p) }; c.interactables.add(p.it) }
     put(() => { const s = new Sculpt(0.8); for (const p of plots) if (p.tree) for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, r = 0.66 + hash1(i + p.k) * 0.07, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; s.ball(0.14 + hash1(i * 3 + p.k) * 0.05, mix(C('#837d74'), C('#c0b8a8'), hash1(i + p.k * 3)), { nu: 9, nv: 7, s: [0.1, 0, 0, 0], m: at(x, heightAt(x, z) + 0.03, z, 0, i, 0, [1.1, 0.7, 0.9]), f: (q, w, e) => 0.8 + 0.35 * n3(q * 2 + i, w * 2, e * 2) }) }
       for (const p of plots) if (p.tree) s.lathe([[0.7, -0.05], [0.5, 0.05], [0.25, 0.08], [0, 0.09]], (_u, _v, q) => mix(C('#4a2f20'), C('#8a5d3c'), n3(q[0] * 14 + p.k, q[1] * 14, q[2] * 14)), { nu: 26, nv: 8, m: at(p.x, p.y, p.z), s: [0.04, 0, 0, 0] }); return s.geometry() }, 0, 0, 0, 0, { shadow: false })
     // the shed, the butt, the fence and the gate

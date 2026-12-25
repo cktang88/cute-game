@@ -18,36 +18,45 @@ export function trugModel() {
   return s.geometry()
 }
 const MOST = 40, REST = 1.5 // models shown in the heap; seconds without a new thing before it comes to you
-let ctx: Ctx, box: THREE.Group, heap: THREE.Group, out = false, leaving = false, quiet = 0, flying = 0, hop = 1, bounce = 9, landed = 0
-const from = new THREE.Vector3(), to = new THREE.Vector3(), count = new Map<string, number>(), V = new THREE.Vector3()
+let ctx: Ctx, box: THREE.Group, heap: THREE.Group, out = false, leaving = false, quiet = 0, flying = 0, /** 0 to 1 as it arrives */ born = 1, hop = 1, bounce = 9, landed = 0
+const from = new THREE.Vector3(), to = new THREE.Vector3(), count = new Map<string, number>(), V = new THREE.Vector3(), V2 = new THREE.Vector3()
 export const trug = {
   get out() { return out }, get heaped() { return landed },
   setup(c: Ctx) { ctx = c; box = new THREE.Group(); box.name = 'gather:trug'; heap = new THREE.Group(); const m = new THREE.Mesh(trugModel(), plantMat); m.castShadow = c.quality !== 'low'; m.receiveShadow = true; box.add(m, heap); box.visible = false; c.spaces.world.scene.add(box); c.events.on('space', () => away()) },
   /** Something from the bed goes in: it jumps out of `p`, falls into the heap, and is yours as it lands. */
   drop(id: string, p: THREE.Vector3, o: { delay?: number; size?: number; up?: number } = {}) {
-    if (!out || leaving) { away(); out = true; box.visible = true; spot(box.position); hop = 1; bounce = 0; box.scale.setScalar(1); box.rotation.set(0, ctx.player.yaw + Math.PI / 2, 0); sound('place', box.position, 1.1, 0.5) }
-    quiet = 0; flying++; const m = buildItem(id, 1), S = Math.min(0.34, o.size ?? 0.3), start = p.clone(), spin = Math.random() * 5, q = landed + flying - 1, ring = q % 9, layer = Math.floor(q / 9), a = q * 2.4, r = 0.21 * Math.sqrt((ring + 0.4) / 9) * Math.max(0.35, 1 - layer * 0.16); m.visible = false; ctx.spaces.world.scene.add(m)
-    const rest = V.set(Math.sin(a) * r * 1.45, 0.13 + layer * S * 0.33 + (1 - r / 0.21) * 0.05, Math.cos(a) * r * 0.9).clone(), end = new THREE.Vector3()
+    if (!out || leaving) { away(); out = true; box.visible = true; spot(box.position); hop = 1; bounce = 9; born = 0; box.scale.setScalar(0.01); box.rotation.set(0, ctx.player.yaw + Math.PI / 2, 0); sound('place', box.position, 1.1, 0.5) }
+    quiet = 0; flying++; const m = buildItem(id, 1), S = Math.min(0.34, o.size ?? 0.3), start = p.clone(), q = landed + flying - 1, ring = q % 9, layer = Math.floor(q / 9), a = q * 2.4, r = 0.21 * Math.sqrt((ring + 0.4) / 9) * Math.max(0.35, 1 - layer * 0.16); m.visible = false; ctx.spaces.world.scene.add(m)
+    const rest = V.set(Math.sin(a) * r * 1.45, 0.13 + layer * S * 0.33 + (1 - r / 0.21) * 0.05, Math.cos(a) * r * 0.9).clone(), end = new THREE.Vector3(), lie = [1.1 + hash1(q) * 0.9, hash1(q + 3) * 6, (hash1(q + 5) - 0.5) * 1.2]
     tween(0.46, k => {
       m.visible = true; end.copy(rest).applyAxisAngle(UP, box.rotation.y).add(box.position); m.position.lerpVectors(start, end, k); m.position.y += Math.sin(k * Math.PI) * (o.up ?? 0.95) + (1 - k) * 0.1
-      const st = 1 + 0.3 * Math.cos(k * Math.PI) * (1 - k * 0.5); m.scale.set(S / Math.sqrt(st), S * st, S / Math.sqrt(st)); m.rotation.set(k * 3.2, spin + k * 4, 0)
+      // it turns into exactly the pose it will lie in, so nothing jumps as it lands
+      const st = 1 + 0.3 * Math.cos(k * Math.PI) * (1 - k), s = S * Math.min(1, 0.45 + k * 4); m.scale.set(s / Math.sqrt(st), s * st, s / Math.sqrt(st)); m.rotation.set(lie[0] * k, box.rotation.y * k + lie[1] + (1 - k) * -4.5, lie[2] * k)
     }, () => {
       m.removeFromParent(); flying--; count.set(id, (count.get(id) ?? 0) + 1); take(id, 1, end.lengthSq() ? end : start)
       if (!out || leaving) return; landed++; quiet = 0; bounce = 0; if (landed > MOST) return
-      m.position.copy(rest); m.scale.setScalar(S); m.rotation.set(1.1 + hash1(q) * 0.9, hash1(q + 3) * 6, (hash1(q + 5) - 0.5) * 1.2); heap.add(m)
+      m.position.copy(rest); m.scale.setScalar(S); m.rotation.set(lie[0], lie[1], lie[2]); heap.add(m)
     }, o.delay ?? 0)
   },
   update(dt: number) {
     if (!out || leaving) return; const p = ctx.player.position; bounce += dt; if (flying === 0) quiet += dt
-    if (hop >= 1 && Math.hypot(p.x - box.position.x, p.z - box.position.z) > 1.75) { from.copy(box.position); spot(to); hop = 0 }
+    if (hop >= 1 && (Math.hypot(p.x - box.position.x, p.z - box.position.z) > 1.75 || bounce > 0.5 && hidden())) { from.copy(box.position); spot(to); hop = 0 }
     if (hop < 1) { hop = Math.min(1, hop + dt * 3.4); box.position.lerpVectors(from, to, ease.io(hop)); box.position.y += Math.sin(hop * Math.PI) * 0.34; box.rotation.z = Math.sin(hop * TAU) * 0.13; if (hop === 1) { bounce = 0; sound('place', box.position, 0.9 - Math.min(0.3, landed * 0.01), 0.35); burst('dust', box.position, { n: 4, speed: 0.8, up: 0.3, size: 0.28, colors: ['#a98a66'] }) } }
-    const w = Math.exp(-bounce * 7) * Math.cos(bounce * 24) * 0.13; box.scale.set(1 + w * 0.6, 1 - w, 1 + w * 0.6)
+    const w = Math.exp(-bounce * 7) * Math.cos(bounce * 24) * 0.13; if (born < 1) born = Math.min(1, born + dt * 3.2); const b = born < 1 ? 0.01 + 0.99 * ease.back(born) : 1; box.scale.set(b * (1 + w * 0.6), b * (1 - w), b * (1 + w * 0.6))
     if (quiet > REST || Math.hypot(p.x - box.position.x, p.z - box.position.z) > 7) carryOff()
   },
 }
+/** Has walking on, or turning the camera, put the hero between you and the basket? */
+const hidden = () => { const p = ctx.player.position, e = ctx.cam.camera.position, b = box.position, d = Math.hypot(b.x - p.x, b.z - p.z) * Math.hypot(e.x - p.x, e.z - p.z); return d > 0 && ((b.x - p.x) * (e.x - p.x) + (b.z - p.z) * (e.z - p.z)) / d < -0.72 && Math.hypot(spot(V).x - b.x, V.z - b.z) > 0.5 }
 const UP = new THREE.Vector3(0, 1, 0)
-/** On the walk beside the hero, a little behind, so it never hides the bed. */
-function spot(v: THREE.Vector3) { const p = ctx.player.position, y = ctx.player.yaw, x = p.x - Math.sin(y) * 0.25 + Math.cos(y) * 0.62, z = p.z - Math.cos(y) * 0.25 - Math.sin(y) * 0.62; return v.set(x, heightAt(x, z) + 0.06, z) }
+/** On open ground beside the hero, on whichever side the camera sees best: never in a bed, never hidden behind them. */
+function spot(v: THREE.Vector3) {
+  const m = ctx.player.velocity, p = V2.copy(ctx.player.position).addScaledVector(m, 0.35), e = ctx.cam.camera.position, view = Math.atan2(e.x - p.x, e.z - p.z); let best = -9 // where the hero is going, not where they were
+  for (let i = 0; i < 24; i++) { const a = view + i * Math.PI / 6, far = i < 12 ? 0.95 : 1.3, x = p.x + Math.sin(a) * far, z = p.z + Math.cos(a) * far; let s = -Math.abs(Math.cos(a - view) - 0.15) - (i < 12 ? 0 : 0.12) // square to the view, a touch nearer than the hero
+    for (const c of ctx.spaces.world.colliders) { const dx = x - c.x, dz = z - c.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue; if (c.kind === 'circle') { if (Math.hypot(dx, dz) < c.r + 0.36) s -= 3 } else { const cs = Math.cos(c.yaw ?? 0), sn = Math.sin(c.yaw ?? 0); if (Math.abs(dx * cs - dz * sn) < c.hx + 0.34 && Math.abs(dx * sn + dz * cs) < c.hz + 0.34) s -= 3 } }
+    if (s > best) { best = s; v.set(x, 0, z) } }
+  v.y = heightAt(v.x, v.z) + 0.06; return v
+}
 function away() { out = leaving = false; landed = 0; quiet = 0; count.clear(); heap?.clear(); if (box) { box.visible = false; box.scale.setScalar(1); box.rotation.z = 0 } }
 function carryOff() {
   leaving = true; const n = [...count.values()].reduce((a, b) => a + b, 0), kinds = [...count].sort((a, b) => b[1] - a[1]); from.copy(box.position)

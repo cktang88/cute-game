@@ -3,7 +3,6 @@ import * as THREE from 'three'
 import type { Ctx, System } from '../core/types.ts'
 import { heightAt, poi } from '../world/layout.ts'
 import { at, C, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type Surf } from './geo.ts'
-import { glass } from './props.ts'
 import { plantMat } from './materials.ts'
 import { bakeShadows, fixed } from './lod.ts'
 import { busy, burst, collect, contact, glint, note, ringPop, sound } from './fx.ts'
@@ -15,6 +14,9 @@ interface Shrub { x: number; y: number; z: number; prog: number; wet: number; dr
 const shrubs: Shrub[] = []; let ctx: Ctx, cherries: THREE.InstancedMesh, dirty = true, clock = -1, tick = 0
 const now = () => ctx.clock.day * 24 + ctx.clock.hour
 // ---------------------------------------------------------------- models
+/** Clear when you look through it, bright only where it leans away: old glass, washed on Sundays. */
+const pane = new THREE.MeshPhysicalMaterial({ color: '#cfe6df', transparent: true, opacity: 0.1, roughness: 0.08, metalness: 0, side: THREE.DoubleSide, depthWrite: false, specularIntensity: 1 })
+pane.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rimK = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0); diffuseColor.a = 0.05 + 0.3 * rimK;\n#include <opaque_fragment>') }
 /** Where cherries sit along the branches; the same for the leaves and the fruit. */
 function branches(k: number) { const out: { a: number; y: number; L: number }[] = []; for (let i = 0; i < 9; i++) { const t = i / 8; for (const q of [0, 1]) out.push({ a: i * 1.5708 + q * Math.PI + k + hash1(i + q * 9 + k * 5) * 0.5, y: 0.24 + t * 0.68, L: (0.4 - t * 0.26) * (0.85 + hash1(i * 3 + q + k) * 0.3) }) } return out }
 const along = (b: { a: number; y: number; L: number }, t: number): P3 => [Math.sin(b.a) * b.L * t, b.y + 0.07 * t - 0.11 * t * t, Math.cos(b.a) * b.L * t]
@@ -41,7 +43,7 @@ function houseModel() {
   g.add(new THREE.Mesh(s.geometry(), plantMat))
   const V: number[] = [], quad = (a: P3, b: P3, c: P3, d: P3) => { for (const p of [a, b, c, a, c, d]) V.push(...p) }
   for (let i = 0; i < 4; i++) { quad([xs[i], y0, D], [xs[i + 1], y0, D], [xs[i + 1], BACK, D], [xs[i], BACK, D]); quad([xs[i], FRONT, -D], [xs[i], BACK, D], [xs[i + 1], BACK, D], [xs[i + 1], FRONT, -D]) } for (const x of [-W, W]) quad([x, y0, -D], [x, y0, D], [x, BACK, D], [x, FRONT, -D])
-  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); gg.computeVertexNormals(); const m = new THREE.Mesh(gg, glass); m.renderOrder = 3; g.add(m); return g
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); gg.computeVertexNormals(); const m = new THREE.Mesh(gg, pane); m.renderOrder = 3; g.add(m); return g
 }
 // ---------------------------------------------------------------- coffee
 const ripe = (s: Shrub) => s.prog >= 1, PER = 26
