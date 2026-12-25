@@ -10,9 +10,10 @@ import { h, now, person, S, warm } from './state.ts'
 import { base, score, seen } from './taste.ts'
 import { PEOPLE } from './people/index.ts'
 import { hush } from './bubble.ts'
+import { barred, survey } from './sight.ts'
 
 type Mood = Parameters<CritterRig['mood']>[0]
-let on: { b: Body; until: number; line?: number; t0?: number; shy?: boolean } | null = null; const eye = new THREE.Vector3(), to = new THREE.Vector3(), mine = new THREE.Vector3(), theirs = new THREE.Vector3()
+let on: { b: Body; lines?: number; near?: boolean; until: number; line?: number; t0?: number; shy?: boolean } | null = null; const eye = new THREE.Vector3(), to = new THREE.Vector3(), mine = new THREE.Vector3(), theirs = new THREE.Vector3()
 export const talking = () => !!on
 /** Things a particular villager can also do for you: open the cart, buy from you, hand over a letter. */
 export const services: Record<string, { label: string; run(ctx: Ctx): void }> = {}
@@ -34,21 +35,42 @@ export async function speak(ctx: Ctx, b: Body, lines: Say[], choices?: string[],
   let r = 0
   for (let i = 0; i < lines.length; i++) {
     const m = /^(\w+)\|/.exec(lines[i]), text = m ? lines[i].slice(m[0].length) : lines[i], mood = (m?.[1] ?? 'neutral') as Mood, face = mood === 'neutral' ? REST[b.v.id] ?? mood : mood
-    b.rig?.mood(face); b.rig?.talk(true); if (on) { on.until = ctx.time + text.length * 0.032 + 0.2; on.line = i + n0; on.t0 = ctx.time; on.shy = /^\.\.\.|^\(|\bI had\b|\bused to\b/.test(text) || mood === 'sad' }
+    b.rig?.mood(face); b.rig?.talk(true); if (on) { on.lines = (on.lines ?? 0) + 1; if (on.lines === 2 || on.lines === 1 && ctx.cam.camera.aspect < 1) close(ctx, b); on.until = ctx.time + text.length * 0.032 + 0.2; on.line = i + n0; on.t0 = ctx.time; on.shy = /^\.\.\.|^\(|\bI had\b|\bused to\b/.test(text) || mood === 'sad' }
     if (!b.seated && i && i % 2 && text.length > 34 && mood !== 'sad') void b.rig?.act('place') // hands, for emphasis
     const l: DialogueLine = { who: b.v.name, text, mood }; r = await ctx.ui.dialogue([l], i === lines.length - 1 ? choices : undefined)
   }
   return r
 }
+/** Whether a point is in, or nearly in, something solid close to the player. */
+function solids(ctx: Ctx, p: THREE.Vector3) {
+  const cs: Collider[] = []; for (const c of ctx.space.colliders) if (Math.abs(c.x - p.x) < 9 && Math.abs(c.z - p.z) < 9) cs.push(c)
+  return (x: number, z: number, y: number) => cs.some(c => { if (y > (c.y1 ?? 99) || y < (c.y0 ?? -99)) return false; if (c.kind === 'circle') return Math.hypot(x - c.x, z - c.z) < c.r + 0.25; const q = Math.cos(c.yaw ?? 0), s = Math.sin(c.yaw ?? 0), X = x - c.x, Z = z - c.z; return Math.abs(X * q - Z * s) < c.hx + 0.25 && Math.abs(X * s + Z * q) < c.hz + 0.25 })
+}
+const skull = new THREE.Vector3(), sz = new THREE.Vector3()
+/** Their face, a quarter of a wide screen or half of a tall one, clear of the text below, with you out of the picture where there is room. */
+function close(ctx: Ctx, b: Body) {
+  const hb = b.rig?.root.getObjectByName('head'); if (!hb || !on) return; hb.updateWorldMatrix(true, false); hb.getWorldPosition(skull); const k = hb.getWorldScale(sz).x, w = 0.62 * k; skull.y += 0.26 * k
+  const p = ctx.player.position, asp = ctx.cam.camera.aspect, frac = Math.min(0.45, 0.5 * asp), hit = solids(ctx, p), dx = p.x - skull.x, dz = p.z - skull.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, was = mine.copy(eye); let best = 1e9
+  for (const s of [1, -1]) for (const a of [0.25, 0.55, 0.7, 0.85, 1, 1.15, 1.35]) for (const n of [1, 0.8, 0.62]) {
+    const D = w / (2 * Math.tan(0.297) * frac) * n, t = w / (2 * D * frac), c = Math.cos(a), q = Math.sin(a) * s, vx = ux * c - uz * q, vz = uz * c + ux * q, x = skull.x + vx * D, z = skull.z + vz * D, y = Math.max(ctx.space.groundAt(x, z, p.y + 1) + 0.42, skull.y + 0.07 * k), cx = vz * w * 0.38, cz = -vx * w * 0.38
+    let bad = Math.abs(a - 0.5) * 0.8 + (1 - n) * 2 + (hit(x, z, y) ? 8 : 0) + Math.hypot(was.x - x, was.z - z) * 0.12; for (let i = 0; i <= 5; i++) { const g = i / 5 * 0.85; if (hit(x + (skull.x - x) * g, z + (skull.z - z) * g, y)) bad += 2 }
+    for (let i = -1; i <= 1; i++) if (bad < best && barred(x, y, z, skull.x + cx * i, skull.y - 0.05 * k, skull.z + cz * i)) bad += i ? 2.5 : 4; if (bad < best && barred(x, y, z, skull.x, skull.y - 0.2 * k, skull.z)) bad += 2.5; for (const i of [-1.25, 1.25]) if (bad < best && barred(x, y, z, skull.x + cx * i, skull.y - 0.12 * k, skull.z + cz * i)) bad += 1
+    const rx = vz, rz = -vx, side = Math.sign((p.x - skull.x) * rx + (p.z - skull.z) * rz) || 1, X0 = side * 0.1 * t * asp // your side of the picture is the far side of their face
+    for (const o of [null, ...bodies]) { if (o === b || o?.inside) continue; const P = o ? o.pos : p, ex = P.x - x, ez = P.z - z, dep = -(ex * vx + ez * vz); if (dep < 0.15 || o && dep > D + 1) continue; const lat = (ex * rx + ez * rz) / dep, rad = 0.42 * (o ? 1 : ctx.player.look.size) / dep, edge = t * asp; bad += Math.max(0, Math.min(1, (edge - Math.abs(lat) + rad) / edge)) * 4 }
+    if (bad < best) { best = bad; eye.set(x, y, z); to.set(skull.x - rx * X0 * D, skull.y - (asp < 1 ? 0.5 : 0.34) * t * D, skull.z - rz * X0 * D); fv = 2 * Math.atan(t) * 180 / Math.PI }
+  }
+  on.near = true; ctx.cam.focus({ position: eye, target: to, fov: fv })
+}
+let fv = 34
 /** A two-shot from whichever side is clear, a little over the player's shoulder. */
 function frame(ctx: Ctx, b: Body) {
   const p = ctx.player.position; mine.set(p.x, p.y + 0.8 * ctx.player.look.size, p.z); theirs.copy(b.pos); theirs.y += (b.rig?.height ?? 1) * 0.72 + (b.seated > 0.1 ? 0.35 : 0)
   const dx = theirs.x - mine.x, dz = theirs.z - mine.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L; let best = -1e9
-  const cs: Collider[] = []; for (const c of ctx.space.colliders) if (Math.abs(c.x - p.x) < 9 && Math.abs(c.z - p.z) < 9) cs.push(c)
-  const hit = (x: number, z: number, y: number) => cs.some(c => { if (y > (c.y1 ?? 99) || y < (c.y0 ?? -99)) return false; if (c.kind === 'circle') return Math.hypot(x - c.x, z - c.z) < c.r + 0.25; const q = Math.cos(c.yaw ?? 0), s = Math.sin(c.yaw ?? 0), X = x - c.x, Z = z - c.z; return Math.abs(X * q - Z * s) < c.hx + 0.25 && Math.abs(X * s + Z * q) < c.hz + 0.25 })
+  const hit = solids(ctx, p); survey(ctx, theirs, 3.4, [ctx.player.object, ...bodies.flatMap(q => q.rig ? [q.rig.root] : [])])
   for (const s of [1, -1]) for (const a of [0.92, 0.7, 1.15, 0.5, 1.5]) for (const near of [1, 0.75, 0.55]) {
     const D = (1.95 + L * 0.42 + Math.max(0, (b.rig?.height ?? 1) - 1.1) * 1.4) * near, x = mine.x + ux * L * 0.5 + (-uz * s * Math.sin(a) - ux * Math.cos(a)) * D, z = mine.z + uz * L * 0.5 + (ux * s * Math.sin(a) - uz * Math.cos(a)) * D, y = Math.max(ctx.space.groundAt(x, z, p.y + 1) + 0.5, Math.max(mine.y, theirs.y) + 0.22)
     let bad = Math.abs(a - 0.92) * 0.6 + (1 - near) * 3 + (hit(x, z, y) ? 6 : 0); for (let k = 0; k <= 5; k++) { const t = k / 5 * 0.85; if (hit(x + (theirs.x - x) * t, z + (theirs.z - z) * t, y)) bad += 2 }
+    if (-bad > best && barred(x, y, z, theirs.x, theirs.y, theirs.z)) bad += 4; if (-bad > best && barred(x, y, z, theirs.x, theirs.y - 0.25, theirs.z)) bad += 1.5; if (-bad > best && barred(x, y, z, mine.x, mine.y, mine.z)) bad += 1
     for (const o of bodies) if (o !== b && !o.inside) for (const e of [theirs, mine]) { const ux2 = e.x - x, uz2 = e.z - z, t = Math.max(0, Math.min(1, ((o.pos.x - x) * ux2 + (o.pos.z - z) * uz2) / (ux2 * ux2 + uz2 * uz2))); if (Math.hypot(o.pos.x - x - ux2 * t, o.pos.z - z - uz2 * t) < 0.75) bad += 1.5 } const now = ctx.cam.camera.position; bad += Math.hypot(now.x - x, now.z - z) * 0.03
     if (-bad > best) { best = -bad; eye.set(x, y, z) }
   }
@@ -126,6 +148,11 @@ async function give(ctx: Ctx, b: Body, id: string) {
   } finally { on = null; b.rig.talk(false); b.rig.mood('neutral'); settle(ctx); un(); b.busy = was === 'talk' ? null : was }
 }
 export function wearIt(b: Body, id: string) { person(b.v.id).wearing = id; b.rig?.setLook({ ...b.v.look, necklace: id }) }
-export function talkTick(ctx: Ctx, dt: number) { sway(ctx, dt); if (!on) return; const { b } = on, p = ctx.player.position; if (ctx.time > on.until) b.rig?.talk(false); if (!b.seated) face(b, p.x, p.z, dt); const T = ctx.time - (on.t0 ?? 0), away = on.shy ? T > 0.25 && T < 2.4 : (on.line ?? 0) % 3 === 1 && T > 0.5 && T < 1.5, s = (on.line ?? 0) % 2 ? 1 : -1; b.rig?.lookAt(away ? mine.set(p.x + (p.z - b.pos.z) * 0.9 * s, p.y + (on.shy ? 0.25 : 1.15), p.z - (p.x - b.pos.x) * 0.9 * s) : mine.set(p.x, p.y + 0.8, p.z).lerp(eye, 0.3)) }
+export function talkTick(ctx: Ctx, dt: number) { sway(ctx, dt); if (!on) return; const { b } = on, p = ctx.player.position;if (ctx.time > on.until) b.rig?.talk(false); const turn = on.near ? 0.4 : 0; if (!b.seated) face(b, p.x + (eye.x - p.x) * turn, p.z + (eye.z - p.z) * turn, dt); const T = ctx.time - (on.t0 ?? 0), away = on.shy ? T > 0.25 && T < 2.4 : (on.line ?? 0) % 3 === 1 && T > 0.5 && T < 1.5, s = (on.line ?? 0) % 2 ? 1 : -1; b.rig?.lookAt(away ? mine.set(p.x + (p.z - b.pos.z) * 0.9 * s, p.y + (on.shy ? 0.25 : 1.15), p.z - (p.x - b.pos.x) * 0.9 * s) : on.near ? mine.set(p.x, eye.y, p.z).lerp(eye, 0.6) : mine.set(p.x, p.y + 0.8, p.z).lerp(eye, 0.3)) }
+/** While they talk, plants shrink out of the way of the speaker as they otherwise do for you. Set just before drawing, after the main loop has set it to the player. */
+export function setupTalk(ctx: Ctx) {
+  const w = ctx.spaces.world.scene, was = w.onBeforeRender
+  w.onBeforeRender = function (...a) { was.apply(this, a); if (on) { const p = on.b.pos, u = ctx.uniforms.uPlayer.value as THREE.Vector4; u.x = p.x; u.y = p.y; u.z = p.z } }
+}
 export function registerMet() { for (const v of PEOPLE) if (S.people[v.id]?.met) registerPerson({ name: v.name, role: v.role, note: v.note, look: v.look }) }
 export { body }

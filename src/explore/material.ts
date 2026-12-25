@@ -98,8 +98,11 @@ float gH, gR, gMo; vec3 gEm;`)
     float w = xf(vec3(vM.x*.75, vM.y*.9, 2.))*.55; float r = abs(fract(vM.y*2.1 + w) - .5)*2., rr = abs(fract(vM.y*4.7 + w*2.3 + .55*xn(vec3(vM.x*2.,vM.y*3.,6.))) - .5)*2.;
     float r2 = xn(vec3(vM.x*2.4, vM.y*17., 3.)), bk = smoothstep(.62,.75,xn(vec3(vM.x*5., vM.y*3.2+w, 12.))); float h = smoothstep(.0,.34,r)*(.72+.28*smoothstep(0.,.3,rr))*(1.-.5*bk);
     // long furrows broken into plates, then flakes and grain for when you stand beside it
-    float col_ = floor(vM.y*8.4 + w*3.), f1 = abs(fract(vM.y*8.4 + w*3.) - .5)*2., cu = vM.x*(3.2 + 1.6*fract(col_*.37)) + col_*.61 + xn(vec3(vM.x*6., vM.y*9., 4.))*.5, f2 = abs(fract(cu) - .5)*2.;
-    float pl = smoothstep(.04,.42,1.-f1)*smoothstep(.02,.26,1.-f2), gr = xn(vec3(vM.x*13., vM.y*70., 5.)), fl = xn(vec3(floor(cu)*3.1, col_*1.7, 8.)); h *= mix(1., .42 + .58*pl, det); c *= 1. + det*((fl-.5)*.34 + (gr-.5)*.3);
+    // two sizes of plate that change over in patches; furrows wander, and only some are cut across, on the slant, so nothing lines up into planks
+    float sw = (xf(vec3(vM.x*1.3, vM.y*2.1, 27.))-.5)*2.6 + (xn(vec3(vM.x*4.3, vM.y*6., 23.))-.5)*.9, turn = smoothstep(.40,.60,xn(vec3(vM.x*.7, vM.y*1.7, 33.))), pl = 0., fl = 0.;
+    for (int k = 0; k < 2; k++) { float wt = k == 0 ? 1.-turn : turn; if (wt < .01) continue; float a_ = vM.y*(k == 0 ? 8.4 : 4.9) + sw + w*3., col_ = floor(a_), f = fract(a_), cu = vM.x*(k == 0 ? 2.1 : 1.3)*(.7 + .7*xh(vec3(col_, 3., 1.))) + xh(vec3(col_, 7., 2.))*5. + f*.55 + xn(vec3(vM.x*7., vM.y*11., 4.))*.7, row = floor(cu), g_ = fract(cu);
+      float cut = step(.45, xh(vec3(row, col_, 5.))), wd = .10 + .22*xn(vec3(vM.x*3., col_*2.3, 6.)); pl += wt*smoothstep(0., wd, min(f,1.-f))*mix(1., smoothstep(0., .13, g_)*.55 + .45, cut); fl += wt*xh(vec3(row, col_, 8.)); }
+    float gr = xn(vec3(vM.x*13., vM.y*70., 5.)); h *= mix(1., .42 + .58*pl, det); c *= 1. + det*((fl-.5)*.34 + (gr-.5)*.3);
     c *= mix(.84, .34 + .62*h + .34*(r2-.35), max(det,.45)); c = mix(c, c*vec3(1.16,1.05,.84), smoothstep(.45,.75,big)); c += vec3(.05,.045,.035)*smoothstep(.75,1.,h)*r2*det;
     gH = (h*.06 + r2*.010 + gr*.006*det)*max(det,.25); }
   else if (id < 10.5) { float l = sin(p.y*34. + xf(p*1.6)*9.); c *= .9 + .07*l + .14*xf(p*2.); c = mix(c, c*vec3(1.05,.86,.66), smoothstep(.5,.75,xf(vec3(p.x*.9,p.y*.25,p.z*.9)))*.55); gH = l*.008*det; }
@@ -114,7 +117,11 @@ float gH, gR, gMo; vec3 gEm;`)
     c *= .60 + .34*fib + .16*fine*det + .28*blot; c = mix(c, c*vec3(.62,.50,.46), smoothstep(.5,.8,blot)*.55);
     vec3 v = normalize(vViewPosition); float fr = pow(1.-abs(dot(v, normalize(vNormal))), 2.2); c = mix(c, c*1.35+vec3(.05,.04,.03), fr*.7);
     gR = .5 + .3*fib; gH = (fib*.022 + fine*.006 + blot*.03)*det; gEm = c*(.03 + uNight*.10); }
-  else { float g = xn(vec3(vM.x*2.,vM.y*40.,2.)), g2 = xn(vec3(vM.x*.8,vM.y*9.,5.)); c *= mix(.92,.62+.55*g,det)*(.78+.42*g2); c = mix(c, c*vec3(1.12,.92,.66), smoothstep(.45,.75,xf(p*.9))*.5); gH = (g*.02 + g2*.02)*det; }
+  else if (vM.x > 90.) { // thatch where the knife went through: straw ends, packed in yealms, darker between
+    vec2 q = vec2(vM.x-100., vM.y); float ends = xn(vec3(q*vec2(120.,105.), 2.)), e2 = xn(vec3(q*vec2(34.,26.), 6.)), ye = xf(vec3(q.x*5., q.y*2.6, 9.)), la = smoothstep(.0,.2,abs(fract(q.x*7.5 + ye*1.3)-.5));
+    c *= mix(.86, .50 + .62*ends + .24*e2, det)*(.66 + .5*ye)*(.82 + .18*la); c = mix(c, c*vec3(.86,.84,.80), smoothstep(.5,.75,xf(p*1.4))); gH = (ends*.005 + e2*.007 + la*.008)*det; }
+  else { // thatch laid: straws in bundles, each bundle its own weathering
+    float bu = floor(vM.y*6.5 + xn(vec3(vM.x*1.4, vM.y*2., 8.))*1.6 + floor(vM.x*1.55)*.37), sd = xh(vec3(bu, floor(vM.x*1.55), 4.)), g = xn(vec3(vM.x*2.6 + sd*9., vM.y*62. + vM.x*(sd-.5)*9., 2.)), g2 = xn(vec3(vM.x*.8,vM.y*9.,5.)); c *= .80 + .32*sd; c = mix(c, vec3(dot(c, vec3(.34,.5,.16)))*vec3(1.02,1.,.92), .5*smoothstep(.42,.72,xf(p*.7+7.))); c *= mix(.92,.62+.55*g,det)*(.78+.42*g2); c = mix(c, c*vec3(1.12,.92,.66), smoothstep(.45,.75,xf(p*.9))*.5); gH = (g*.02 + g2*.02)*det; }
   // moss: settles on what faces up, creeps along damp noise
   gMo = mossAt(p, det);
   if (gMo > 0.) { float mf = xn(p*26.), mg = xf(p*3.4+2.); vec3 mc = mix(vec3(.045,.10,.022), vec3(.19,.27,.045), mg*.75 + .25*mf); c = mix(c, mc, gMo*.94); gR = mix(gR,1.,gMo); c *= 1.-.35*smoothstep(0.,.35,gMo)*(1.-smoothstep(.35,.9,gMo)); gH += gMo*(.022 + .005*mf*det + .02*mg); gEm *= 1.-gMo; }

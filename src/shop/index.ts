@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { PLACES } from './places.ts'
 import type { Collider, Ctx, System } from '../core/types.ts'
 import { registerItemAction } from '../ui/registry.ts'
 import { heightAt, POIS } from '../world/layout.ts'
@@ -16,7 +17,7 @@ import { openBuyer, openSeller, setupSellers } from './sellers.ts'
 import type { Stop } from './people/types.ts'
 import { initState, person, S, wear } from './state.ts'
 import { costTick, keep, type Block } from './cost.ts'
-import { converse, registerMet, talkTick } from './talk.ts'
+import { converse, registerMet, setupTalk, talkTick } from './talk.ts'
 import { dress, invite, raise, setupStall, tend, tradeTick } from './trade.ts'
 import { answers, openBoard, refill, setupBoard } from './wants.ts'
 export { openBench, buildBench }
@@ -46,7 +47,7 @@ export const shopSystems: System[] = [{
   name: 'shop',
   setup(ctx) {
     registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); refill(ctx)
-    setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
+    setupTalk(ctx); setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
     registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', main: true, when: d => d.category === 'jewelry', run: id => { wear(ctx, S.worn === id ? '' : id); ctx.audio.play('place'); return false } })
     initState(ctx, () => { if (S.worn) wear(ctx, S.worn); raise(ctx); dress(ctx); registerMet(); refill(ctx) })
     ctx.events.on('poi:discover', d => { if (!S.poi.includes(d.id)) S.poi.push(d.id) }); (window as unknown as { __shop?: unknown }).__shop = shopTest
