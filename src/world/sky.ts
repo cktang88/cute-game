@@ -23,7 +23,8 @@ vec3 skyBase(vec3 d){
   return c;
 }
 vec2 cloudUv(vec3 d){ return vec2(atan(d.z, d.x) / 6.2831853 + .5, sqrt(clamp(asin(clamp(d.y, 0., 1.)) / 1.5707963, 0., 1.))); }
-vec4 cloudTex(vec2 uv){ return mix(textureLod(uCloudA, uv, 0.), textureLod(uCloudB, uv, 0.), uCloudMix); }
+// the march is jittered per texel; four taps between texels average that away, or it shows as bristles along the flat undersides
+vec4 cloudTex(vec2 uv){ vec2 e = .8 / vec2(textureSize(uCloudA, 0)); vec4 a = vec4(0.), b = vec4(0.); for (int i = 0; i < 4; i++){ vec2 q = uv + e * vec2(i < 2 ? -1. : 1., (i & 1) == 0 ? -1. : 1.); a += textureLod(uCloudA, q, 0.); b += textureLod(uCloudB, q, 0.); } return mix(a, b, uCloudMix) * .25; }
 vec4 skyClouds(vec3 d){
   if (d.y < .004) return vec4(0.);
   vec4 t = cloudTex(cloudUv(d)); if (t.a < .004) return vec4(0.);
@@ -76,7 +77,7 @@ void main(){
   float R = 60000., t0 = B / d.y, t1 = (B + H) / d.y; if (t0 > 34000.) return; t1 = min(t1, t0 + 14000.);
   const int N = 110; float dt, t = t0, j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   float T = 1., lit = 0., amb = 0., dep = 0., cs = dot(d, uL), ph = mix(1., .55 / pow(1.6 - 1.2 * cs, 1.5) + .45, .6);
-  dt = 60. + t0 * .0045; t += dt * j;
+  dt = 60. + t0 * .0045; t += dt * mix(.5, j, .55);
   // long strides through clear air, short ones in cloud
   for (int i = 0; i < N; i++){
     if (t > t1) break; vec3 p = d * t; float q = dens(p, true), go = q < .01 ? clamp(gD - 370., dt, 420.) : dt; t += go; if (q < .01) continue;
@@ -108,10 +109,10 @@ void main(){
     c += uStars * smoothstep(0., .25, d.y) * (st * (1. + 1.6 * band) * vec3(.9, .95, 1.1) + vec3(.16, .2, .4) * mw * mw * 1.5);
   }
   if (uAurora > .01 && d.y > .03){ // curtains: a few sheets of folded light
-    vec3 au = vec3(0.); float jt = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-    for (int i = 0; i < 26; i++){ float t = (float(i) + jt) / 26., h = 1. + t * 1.15; vec2 p = d.xz / d.y * h * .55; float f = vn(p * 1.1 + vec2(uSkyTime * .02, 0.), 4096.) * 2.4;
+    vec3 au = vec3(0.); float jt = .3 + .4 * h21(gl_FragCoord.xy); // no ordered noise here: it reads as a printed dot screen
+    for (int i = 0; i < 40; i++){ float t = (float(i) + jt) / 40., h = 1. + t * 1.15; vec2 p = d.xz / d.y * h * .55; float f = vn(p * 1.1 + vec2(uSkyTime * .02, 0.), 4096.) * 2.4;
       float r = abs(sin(p.x * 1.4 + p.y * .7 + f * 2.2 + uSkyTime * .03)); float s = pow(1. - r, 7.) * (.35 + .65 * vn(p * vec2(7., 2.) + uSkyTime * .25, 4096.));
-      au += s * mix(vec3(.10, .95, .52), vec3(.55, .22, .95), t * t) * exp(-t * 1.6) * .8; }
+      au += s * mix(vec3(.10, .95, .52), vec3(.55, .22, .95), t * t) * exp(-t * 1.6) * .52; }
     c += au * .19 * uAurora * smoothstep(.03, .3, d.y) * smoothstep(1., .55, d.y) * smoothstep(.35, -.45, d.z);
   }
   // sun and moon, behind the clouds

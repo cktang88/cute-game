@@ -11,7 +11,7 @@ import { ecoGrids, sampleGrid } from './fields.ts'
 
 const N = 512
 const lin = (h: string) => { const c = new THREE.Color(h); return [c.r, c.g, c.b] as const }
-const LIME = lin('#a0b64e'), FRESH = lin('#73a648'), LUSH = lin('#4a8e46'), TEAL = lin('#33705a'), GOLD = lin('#b7aa5e'), MOSS = lin('#5f8a3a'), LITTER = lin('#75683c'), HEATH = lin('#8f9a5c')
+const LIME = lin('#8fa850'), FRESH = lin('#73a648'), LUSH = lin('#4a8e46'), TEAL = lin('#33705a'), GOLD = lin('#b7aa5e'), MOSS = lin('#5f8a3a'), LITTER = lin('#75683c'), HEATH = lin('#8f9a5c')
 
 let map: Uint8Array | null = null, tex: THREE.DataTexture | null = null
 const S = (v: number) => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055

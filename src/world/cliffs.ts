@@ -41,7 +41,7 @@ function shell(f: Face, step: number, rows: [number, number][], shrink = 0) {
       let out = (Math.max(bulge, -.6) + lerp(b.out[q] + b.set + clamp(mid * b.yaw[q], -.8, .8) - (v - .5) * b.h * b.lean[q] * .6, .35, one * .9)) * jut + .1 + .45 * jut + set * (.3 + .7 * jut) * (1 - one * .85) + grain - edge[i] * b.cleft[q] * (1 - one * .8) * Math.min(1, jut + .2) - shrink; for (const [cs0, cw, cd, tilt] of clefts) { const e = Math.abs(s - cs0 - tilt * (y - f.y0) - (noise(y * .5, cs0) - .5) * 1.2); if (e < cw * 2) out -= cd * smooth(cw * 1.6, cw * .5, e) * jut }
       out = lerp(-1.6, out, show)
       const d = lerp(soft(i, y), low, show) - out, [ax, az] = f.at(s), [dx, dz] = f.into(s); P.push(ax + dx * d, Math.min(y, top + .15), az + dz * d)
-      T.push(clamp(lerp(.42 + .58 * smooth(0, .3, v), 1, one * .8) * (1 - .7 * edge[i] * b.cleft[q] * (1 - one)), 0, 1), b.tone[q]); ok.push(show > .02 && y > f.y0 - 3 ? 1 : 0)
+      T.push(clamp(lerp(Math.min(.42 + .58 * smooth(0, .3, v), v > .99 ? .4 : 1), 1, one * .5) * (1 - .7 * edge[i] * b.cleft[q] * (1 - one)), 0, 1), b.tone[q]); ok.push(show > .02 && y > f.y0 - 3 ? 1 : 0)
     } })
   })
   for (let j = 1; j < nr; j++) for (let i = 1; i < n; i++) { const a = j * n + i, b = a - 1, c = a - n, d = c - 1; if (!(ok[a] || ok[b] || ok[c] || ok[d])) continue; if (f.flip) I.push(d, b, a, d, a, c); else I.push(d, a, b, d, c, a) }
