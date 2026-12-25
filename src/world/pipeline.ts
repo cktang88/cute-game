@@ -32,6 +32,10 @@ float gtToe = 1.42;
 vec3 gt(vec3 x){ const float P = 1., a = 1.06, m = .21, l = .40; float c = gtToe; float l0 = (P - m) * l / a, S0 = m + l0, S1 = m + a * l0, C2 = a * P / (P - S1), CP = -C2 / P; vec3 w0 = 1. - smoothstep(0., m, x), w2 = step(m + l0, x), w1 = 1. - w0 - w2; return m * pow(x / m, vec3(c)) * w0 + (m + a * (x - m)) * w1 + (P - (P - S1) * exp(CP * (x - S0))) * w2; }
 vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 void main(){ vec3 c = max(textureLod(uC, vUv, 0.).rgb, 0.); if (any(isnan(c))) c = vec3(0.);
+  if (uNight * uWorld > .01){ // calm surfaces after dark: small steps between neighbouring pixels melt, outlines and everything lamplit or furry stay
+    float l0 = log2(dot(c, vec3(.3, .5, .2)) + .004), W = 1.; vec3 s = c; vec2 R = max(uPx, vec2(uPx.x / uPx.y, 1.) / 800.);
+    for (int i = 0; i < 12; i++){ float a = float(i) * 2.39996, r = .7 + 1.9 * sqrt(float(i) / 12.); vec3 t = min(max(textureLod(uC, vUv + vec2(cos(a), sin(a)) * r * R, 0.).rgb, 0.), 60.); float d = log2(dot(t, vec3(.3, .5, .2)) + .004) - l0, k = exp(-d * d * 1.1); if (k >= 0.){ s += t * k; W += k; } }
+    float warm = smoothstep(.12, .45, (c.r - max(c.g, c.b)) / max(c.r, 1e-4)); c = mix(c, s / W, .56 * uNight * (1. - warm)); }
   if (uAOn > .5){ vec4 a = textureLod(uAO, vUv, 0.); if (uWorld < .5) a = mix(vec4(0., 0., 0., 1.), a, .65); float l = dot(c, vec3(.2126, .7152, .0722)); vec3 ao = pow(vec3(a.a), vec3(1.12, 1.03, .88)); ao = mix(ao, vec3(1.), smoothstep(.5, 2.2, l) * .7); c = c * ao + a.rgb * (c / (l + .12)) * .16; }
   c += textureLod(uBloom, vUv, 0.).rgb * uBloomK; c += textureLod(uRays, vUv, 0.).rgb * uRayC * uRayK; c *= uExp;
   vec2 q = vUv - .5; c *= 1. - dot(q, q) * .52;

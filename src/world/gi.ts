@@ -86,7 +86,7 @@ export function createGi(ctx: Ctx) {
   const ROWS = 8; let tile = 0, seen = -1, wait = 0
   const trace = (t0: number, n: number) => { for (let t = t0; t < t0 + n; t++) { sh.scissor.set((t % LV) * W, (t / LV | 0) * W / ROWS, W, W / ROWS); draw(r, tm, sh) } }
   state = { step() {
-    sunE.value.copy(day.key).multiplyScalar(day.keyI); { const n = ctx.clock.night, d = (1 - n) * Math.min(1, day.keyI / 6); under.setRGB(0.058 * n + 0.045 * d, 0.080 * n + 0.105 * d, 0.190 * n + 0.10 * d) }
+    sunE.value.copy(day.key).multiplyScalar(day.keyI); { const n = ctx.clock.night, d = (1 - n) * Math.min(1, day.keyI / 6); under.setRGB(0.120 * n + 0.045 * d, 0.140 * n + 0.105 * d, 0.290 * n + 0.10 * d) }
     if (seen !== day.jumpId) { seen = day.jumpId; draw(r, sm, sunMap); for (let b = 0; b < 2; b++) { sh.scissor.set(0, 0, W * LV, W); draw(r, tm, sh); copy(); tm.uniforms.uHavePrev.value = 1 } tile = 0; wait = 0; return }
     if (tile === 0) { if (low && wait++ < 240) return; wait = 0; draw(r, sm, sunMap) }
     trace(tile, 1); if (++tile >= LV * ROWS) { tile = 0; copy() }
