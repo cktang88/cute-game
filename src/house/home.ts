@@ -1,4 +1,5 @@
 /** What is in the house: the placed things, their models, and everything derived from them. */
+import { cluster } from '../core/lod.ts'
 import * as THREE from 'three'
 import type { Collider, Ctx, ItemDef } from '../core/types.ts'
 import { M } from './mats.ts'
@@ -18,8 +19,15 @@ export const furn = (p: Placed) => FURN.get(p.id)!
 const surf = (id: string | undefined, d: string | undefined, art: boolean): Surf => (art ? FRAMES[id ?? d ?? 'oak'] ?? FRAMES.oak : (CLOTHS as any)[id ?? d ?? ''] ?? (WOODS as any)[id ?? d ?? '']) ?? S.porcelain
 export const optsFor = (f: Furn, p: Partial<Placed>, lit = true): Opts & { snap?: string } => ({ cloth: surf(p.cloth, f.cloth, false), cloth2: surf(p.cloth2, f.cloth2 ?? f.cloth, false), wood: surf(p.wood, f.wood ?? 'oak', f.group === 'Paintings'), lit, snap: p.snap })
 /** Player finds of any provenance, sized to sit in a vase, bowl or cabinet. */
+const thinned = new Map<string, THREE.BufferGeometry>()
+/** Garden models are made to be knelt beside. In a vase, details under half a centimetre are let go. */
+function thin(g: THREE.BufferGeometry, cell: number) {
+  const n = g.userData.lodFull ?? g.index?.count ?? 0; if (n < 4500 || g.groups.length > 1) return g; const key = g.uuid + cell.toFixed(4); let t = thinned.get(key); if (t) return t
+  const P = g.attributes.position, N = g.attributes.normal, flat = (a: typeof P) => { const o = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { o[i * 3] = a.getX(i); o[i * 3 + 1] = a.getY(i); o[i * 3 + 2] = a.getZ(i) } return o }
+  t = new THREE.BufferGeometry(); for (const k in g.attributes) t.setAttribute(k, g.attributes[k]); t.setIndex(cluster(flat(P), N ? flat(N) : null, g.index!.array, n, cell)); thinned.set(key, t); return t
+}
 function filled(f: Furn, p: Placed) {
-  const g = new THREE.Group(), h = f.hold!; for (const [id, s] of p.fill ?? []) { const spot = h.spots[s]; if (!spot || !home.ctx.items.has(id)) continue; const m = home.ctx.items.model(id); const bx = new THREE.Box3().setFromObject(m), sz = bx.getSize(new THREE.Vector3()), k = h.scale / Math.max(0.05, sz.x, sz.y, sz.z), w = new THREE.Group(); m.position.set(m.position.x - (bx.min.x + bx.max.x) / 2, m.position.y - bx.min.y, m.position.z - (bx.min.z + bx.max.z) / 2); w.add(m); w.scale.setScalar(k * (0.9 + ((s * 37) % 10) / 45)); w.position.set(...spot)
+  const g = new THREE.Group(), h = f.hold!; for (const [id, s] of p.fill ?? []) { const spot = h.spots[s]; if (!spot || !home.ctx.items.has(id)) continue; const m = home.ctx.items.model(id); const bx = new THREE.Box3().setFromObject(m), sz = bx.getSize(new THREE.Vector3()), k = h.scale / Math.max(0.05, sz.x, sz.y, sz.z), w = new THREE.Group(); m.traverse(o => { const q = o as THREE.Mesh; if (q.isMesh && !(q as any).isInstancedMesh) q.geometry = thin(q.geometry, 0.0045 / k) }); m.position.set(m.position.x - (bx.min.x + bx.max.x) / 2, m.position.y - bx.min.y, m.position.z - (bx.min.z + bx.max.z) / 2); w.add(m); w.scale.setScalar(k * (0.9 + ((s * 37) % 10) / 45)); w.position.set(...spot)
     if (h.lean) { const a = s * 2.4, q = s === 0 ? 0.05 : h.lean * (0.55 + (s % 3) * 0.25); w.rotation.set(Math.sin(a) * q, s * 1.7, -Math.cos(a) * q) } else w.rotation.y = s * 1.3
     w.traverse(o => { o.castShadow = o.receiveShadow = true }); w.userData.live = true; g.add(w) } return g }
 /** Built once per look; every copy shares the geometry. */
