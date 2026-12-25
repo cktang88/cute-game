@@ -13,7 +13,7 @@ const FACING = [{ x: 92, z: 98, r: 7 }]
 export function createCamera(ctx: Ctx): Cam {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900); env.camera = camera; env.quality = ctx.quality
   const at = new THREE.Vector3(), ahead = new THREE.Vector3(), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), fp = new THREE.Vector3(), ft = new THREE.Vector3()
-  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0
+  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1
   /** How far back the view can go along D before ground, a wall or a house gets in the way. */
   const clear = (want: number, near: Iterable<Collider>) => {
     const sp = ctx.space, inside = sp.id === 'house'; let lim = want
@@ -32,13 +32,29 @@ export function createCamera(ctx: Ctx): Cam {
     }
     return lim
   }
+  const aim = (y: number, pi: number) => D.set(Math.sin(y) * Math.cos(pi), Math.sin(pi), Math.cos(y) * Math.cos(pi))
+  /** How much of the player thin trunks hide from a camera L back along D: 0 none, 1 all. */
+  const cover = (L: number, near: Iterable<Collider>) => {
+    const l = Math.hypot(D.x, D.z), dx = D.x / l, dz = D.z / l, H = L * l; let sum = 0
+    for (const c of near) { const R = c.kind === 'circle' ? c.r : Math.min(c.hx, c.hz) < 0.3 && Math.max(c.hx, c.hz) < 1 ? Math.max(c.hx, c.hz) * 0.7 : 9; if (R >= 0.75 || R < 0.12) continue
+      const X = c.x - T.x, Z = c.z - T.z, s = X * dx + Z * dz; if (s < 0.1 || s > H + R + 0.35) continue
+      const y = T.y + D.y * s / l; if (y > (c.y1 ?? 60) || y < (c.y0 ?? -60)) continue
+      if (Math.hypot(X - dx * H, Z - dz * H) < R + 0.35) { sum += 1; continue } if (s > H - 0.15) continue // the lens is in it
+      const m = H / (H - s), q = (X * dz - Z * dx) * m, w = (R + 0.06) * m; sum += Math.max(0, Math.min(0.4, q + w) - Math.max(-0.4, q - w)) / 0.8 }
+    return Math.min(1, sum)
+  }
+  /** The nearest yaw from which the player can be seen, or null. */
+  const findClear = (y0: number, pi: number, near: Iterable<Collider>) => {
+    for (let a = 0.12; a < 2; a += 0.12) for (const s of [side, -side]) { aim(y0 + a * s, pi); const l = clear(dist, near); if (l > Math.min(2.8, dist * 0.75) && cover(l, near) < 0.08) { side = s; return y0 + (a + 0.06) * s } }
+    return null
+  }
   const api: Cam = {
     camera, yaw: 0, pitch: 0.26, distance: 4.6,
     focus(n) { if (n) { f = n } else f = null }, snap() { fresh = true }, kick(v) { dip.kick(-v) },
     update(dt, near) { newFrame(); indoors.value = ctx.space.id === 'house' ? 1 : 0
       const p = ctx.player, v = p.velocity, speed = Math.hypot(v.x, v.z), inside = ctx.space.id === 'house', gl = p.state === 'glide', free = !ctx.input.locked && !ctx.ui.openPanel
       if (free) { api.yaw += look.x; api.pitch = cl(api.pitch + look.y, -0.32, 1.25); api.distance = cl(api.distance * (1 + look.zoom * 0.12), 1.9, 13) } look.x = look.y = look.zoom = 0
-      if (speed > 1.5 && look.idle > 1.4 && free && !inside) { // drift round behind, never fighting someone who walks toward the lens
+      if (speed > 1.5 && look.idle > 1.4 && free && !inside && goal === null) { // drift round behind, never fighting someone who walks toward the lens
         let d = p.yaw + Math.PI - api.yaw; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; const s = Math.sin(d); api.yaw += s * Math.max(0, Math.cos(d * 0.5)) * Math.min(1, speed / 7) * Math.min(1, (look.idle - 1.4) * 0.8) * 0.85 * dt
       }
       const e = 1 - Math.exp(-dt * 22); let dy = api.yaw - yaw; if (Math.abs(dy) > Math.PI * 2) { yaw += Math.round(dy / (Math.PI * 2)) * Math.PI * 2; dy = api.yaw - yaw }
@@ -52,9 +68,19 @@ export function createCamera(ctx: Ctx): Cam {
       social.x = p.position.x; social.z = p.position.z
       let soc = inside || f || gl ? 0 : 1 - cl((social.d - 5) / 5, 0, 1); if (!inside && !gl) for (const q of FACING) soc = Math.max(soc, 1 - cl((Math.hypot(p.position.x - q.x, p.position.z - q.z) - q.r) / 6, 0, 1))
       near01 += (soc * (1 - cl((pitch - 0.42) / 0.25, 0, 1)) - near01) * (1 - Math.exp(-dt * (fresh ? 1e3 : 1.6)))
-      const pi = inside ? Math.max(0.12, pitch) : pitch - near01 * Math.max(0, Math.min(0.15, pitch - 0.06)), cp = Math.cos(pi); T.copy(at); D.set(Math.sin(yaw) * cp, Math.sin(pi), Math.cos(yaw) * cp)
+      const pi = inside ? Math.max(0.12, pitch) : pitch - near01 * Math.max(0, Math.min(0.15, pitch - 0.06)); T.copy(at)
+      // a tool in hand is worked in front, behind a big head: lean round to the side it is on, and stay a moment for the next stroke
+      social.tool -= dt; { let d = yaw - p.yaw - Math.PI; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; const to = social.tool > 0 && !inside && !f ? Math.max(0, 0.72 - Math.abs(d - 0.12)) * (d > -0.3 ? 1 : -1) : 0; peek += (to - peek) * (1 - Math.exp(-dt * (to ? 4.5 : 1.8))) }
+      aim(yaw + peek, pi)
       const want = Math.min(api.distance * (gl ? 1.35 : 1) * (1 - 0.14 * near01), inside ? 4.6 : 20); dist += (want - dist) * (1 - Math.exp(-dt * (fresh ? 1e3 : 5)))
-      const lim = clear(dist, near); room = fresh ? lim : lim < room ? room + (lim - room) * (1 - Math.exp(-dt * 16)) : room + (lim - room) * (1 - Math.exp(-dt * 2.8)); room = Math.min(room, dist)
+      let lim = clear(dist, near)
+      // a trunk or a wall that stays in the way: drift round to where you can be seen, and stay there. Things merely passed change nothing.
+      if (!inside && !f && !gl && look.idle > 0.7) {
+        const bad = cover(Math.min(lim, room), near) > 0.55 || lim < 1.5 && speed < 1.5; blocked = bad ? blocked + dt : Math.max(0, blocked - dt * 2)
+        if (goal === null && (fresh && bad || blocked > 0.4)) { goal = findClear(yaw, pi, near); blocked = goal === null ? -0.6 : 0; if (goal !== null && fresh) { api.yaw = yaw = goal; goal = null } aim(yaw + peek, pi); if (fresh) lim = clear(dist, near) }
+      } else { goal = null; blocked = 0 }
+      { const d = goal === null ? 0 : goal - api.yaw; if (goal !== null && Math.abs(d) < 0.03) goal = null; turn += (cl(d * 2.6, -1.5, 1.5) - turn) * (1 - Math.exp(-dt * 6)); if (Math.abs(turn) > 0.002) api.yaw += turn * dt; if (look.idle < 0.1) turn = 0 }
+      room = fresh ? lim : lim < room ? room + (lim - room) * (1 - Math.exp(-dt * 16)) : room + (lim - room) * (1 - Math.exp(-dt * 2.8)); room = Math.min(room, dist)
       pos.copy(at).addScaledVector(D, room)
       // back against a wall: rise and look out over the ears rather than step back into the plaster
       const tight = inside ? 0 : cl((2.2 - room) / 2, 0, 1); pos.y += tight * 1.25

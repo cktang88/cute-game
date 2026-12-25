@@ -7,7 +7,7 @@ import { ACTS } from './acts.ts'
 import type { Cam } from './camera.ts'
 import { createFx, type Fx } from './fx.ts'
 import type { Input } from './input.ts'
-import { createRig, env, type CritterRigX } from './rig.ts'
+import { createRig, env, social, type CritterRigX } from './rig.ts'
 
 export const DEFAULT_LOOK: CritterLook = { species: 'redpanda', base: '#c9622f', belly: '#4d2f27', accent: '#f7ead6', eyes: '#3b2416', size: 1, fluff: 0.7, scarf: 'mustard', bag: 'satchel' }
 const WALK = 4.4, RUN = 8.8, H = 1 / 120, R = 0.3, FLOAT = 0.4
@@ -109,7 +109,7 @@ export function createPlayer(ctx: Ctx): Player {
       if (rig.root.parent !== ctx.space.scene) ctx.space.scene.add(rig.root); fx.space(); refresh(); ctx.space.clamp(p); position.copy(p); prev.copy(p); out.copy(p); ctx.cam.yaw = y + Math.PI; cam.snap()
     },
     act(kind, at) {
-      if (sat) { sat = false; seatY = 0; rig.sit(false); rig.sleep(false) } const a = ACTS[kind]; busy = a.dur; hit = a.hit; still = 0; face = null; rig.actAt = null; lungeT = 0
+      if (sat) { sat = false; seatY = 0; rig.sit(false); rig.sleep(false) } const a = ACTS[kind]; busy = a.dur; hit = a.hit; still = 0; face = null; rig.actAt = null; lungeT = 0; if (a.tool) social.tool = a.dur + 1.1
       if (at) {
         const dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz); if (d > 0.08) face = Math.atan2(dx, dz)
         const go = cl(d - 0.42, -0.25, 0.7); if (grounded && Math.abs(go) > 0.06 && d > 0.05) { lungeT = a.hit * 0.75; lunge.set(dx / d * go / lungeT, 0, dz / d * go / lungeT) } rig.actAt = at.clone()

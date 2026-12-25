@@ -14,7 +14,7 @@ export const env = { camera: null as THREE.PerspectiveCamera | null, quality: 'h
 /** Critters close by share one shell budget, so a market square costs about as much as four friends. Counts per rendered frame. */
 const crowd = { here: 0, share: 1 }
 /** How close the nearest other animal is to the player, for the camera. */
-export const social = { d: 99, next: 99, x: 0, z: 0 }
+export const social = { d: 99, next: 99, x: 0, z: 0, /** seconds left of leaning round to see the tool in hand */ tool: 0 }
 /** The camera calls this once a frame. The share eases, so nobody's coat thins at a stroke. */
 export const newFrame = () => { social.d = social.next; social.next = 99; const want = Math.max(0.42, Math.sqrt(4 / Math.max(4, crowd.here))); crowd.share += (want - crowd.share) * 0.08; crowd.here = 0 }
 
@@ -133,7 +133,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
     act(kind) {
       actDone?.(); actDone = null; const a = ACTS[kind]; if (!a) return Promise.resolve()
       act = a; actName = kind; actT = 0
-      if (a.tool !== toolKind) { tool?.removeFromParent(); tool = null; toolKind = a.tool ?? ''; if (a.tool) { tool = toolMesh(a.tool); bones[B.chest].add(tool) } }
+      if (a.tool !== toolKind) { tool?.removeFromParent(); tool = null; toolKind = a.tool ?? ''; if (a.tool) { tool = toolMesh(a.tool); tool.scale.setScalar(a.tool === 'hammer' ? 1.3 : 1.6); bones[B.chest].add(tool) } }
       return new Promise<void>(r => { actDone = r })
     },
     mood(m) { mood = m }, talk(on) { talking = on }, lookAt(p) { look3 = p }, 
@@ -256,7 +256,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         const face = cl(1 - (h.y - (restH.y - cr)) * 4, 0, 1) * (1 - g('w') * 0.7) * (1 - sw); hand.quaternion.multiply(Q1.setFromAxisAngle(lb.d2, side * face * 2.4))
         if (r1 > 0.01 || sl > 0.01) { Q2.setFromUnitVectors(lb.d2, T1.set(0, -0.55, 0.83)); Q1.setFromRotationMatrix(M3.extractRotation(M2)).multiply(Q2); hand.quaternion.slerp(Q1, Math.max(r1, sl)) }
       }
-      if (tool && act) { tool.position.copy(bones[B.handR].position); tool.rotation.set(g('tool'), 0, 0); if (toolKind === 'can') { tool.position.lerp(bones[B.handL].position, 0.5) } }
+      if (tool && act) { tool.position.copy(bones[B.handR].position); tool.rotation.set(g('tool'), 0, 0); if (toolKind === 'can') { tool.position.y -= 0.05 } }
       // ---- glider
       if (gl > 0.02 && !glider) { glider = gliderFor(L); body.add(glider) }
       if (glider) { glider.visible = gl > 0.02; if (glider.visible) { T1.set(0, 0.8, 0.27); glider.position.copy(T1); glider.scale.setScalar(Math.max(0.02, gl)); glider.rotation.set(-0.1 + Math.sin(t * 2.3) * 0.05, t * 0.0, roll * 0.8 + Math.sin(t * 1.9) * 0.05) } }
