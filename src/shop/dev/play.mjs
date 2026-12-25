@@ -7,6 +7,7 @@ const { open } = await import('../../../tools/lib.mjs')
 const g = await open({ w: 320, h: 180, q: 'low' })
 const r = await g.page.evaluate(async part => {
   const G = window.__game, c = G.ctx, X = window.__shop, S = X.S, out = [], fail = m => out.push('FAIL ' + m), sleep = ms => new Promise(r => setTimeout(r, ms)), petals = () => c.inventory.petals
+  c.renderer.render = () => {} // sky and grass draw once a step; thousands of steps would queue up behind the software renderer
   // answers every dialogue at once, remembering what was said
   const said = []; c.ui.dialogue = async (l, ch) => { l.forEach(x => said.push(x.text)); if (ch) said.push(...ch); return ch ? pick(ch) : 0 }; let pick = () => 0
   if (part === 'opening') {
