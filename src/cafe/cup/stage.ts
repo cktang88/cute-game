@@ -3,14 +3,14 @@ import { CupSim, type Milk, type Pour } from './sim.ts'
 import { lens } from './lens.ts'
 import { cupMeshes, H, indoors, inner, jugMeshes, L, NOISE, Paw, room, S, steelMaterial, TAU, V, woodMaterial } from './kit.ts'
 
-export interface Look { /** porcelain glaze outside */ glaze: string; band: string; /** 0 coffee, 1 matcha */ green: number }
+export interface Look { /** porcelain glaze outside */ glaze: string; band: string; /** 0 coffee, 1 matcha */ green: number; /** 1: honey onto milk */ honey: number }
 
 /** The counter in the morning: one renderer kept between visits. Units: the cup's mouth has radius 1. */
 export class CupStage {
   r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); s = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, 0.1, 60); sim: CupSim
   cup = new THREE.Group(); jug = new THREE.Group(); paws = [new Paw(true, true), new Paw(false, true)]; private surf: THREE.Mesh; private stream: THREE.Mesh; private rim = new Float32Array(97); private yc = 0; private pool!: THREE.Mesh
   /** 0..1 how full; the cup starts with the coffee in it */ level = 0.26; tilt = 0; /** how much milk is already mixed in under the crema */ mixed = 0
-  u = { tDye: { value: null as THREE.Texture | null }, uMix: { value: 0 }, uGreen: { value: 0 }, uT: { value: 0 }, uSeed: { value: 0 }, uLand: { value: new THREE.Vector4() }, uTurn: { value: new THREE.Vector2(1, 0) } }
+  u = { tDye: { value: null as THREE.Texture | null }, uMix: { value: 0 }, uGreen: { value: 0 }, uHoney: { value: 0 }, uT: { value: 0 }, uSeed: { value: 0 }, uLand: { value: new THREE.Vector4() }, uTurn: { value: new THREE.Vector2(1, 0) } }
   /** 0 as it was poured .. 1 turned round to whoever will drink it */ turn = 0; /** whether it was drawn away from the paw, so that it stands on its head until it is turned */ flip = true; private around = new THREE.Group(); private inJug = { value: new THREE.Matrix4() }
   private glaze: THREE.MeshPhysicalMaterial; private inside: THREE.MeshPhysicalMaterial; private lift = 1; private show = 0; private at = V(0.5, 0, 0.6); t = 0; private pos: THREE.BufferAttribute
   constructor(n = 1024) {
@@ -29,19 +29,19 @@ export class CupStage {
     this.pos = new THREE.BufferAttribute(new Float32Array((A + 1) * (R + 1) * 3), 3); const nn = new Float32Array((A + 1) * (R + 1) * 3); for (let i = 1; i < nn.length; i += 3) nn[i] = 1; sg.setAttribute('position', this.pos); sg.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); sg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); sg.setIndex(idx)
     const sm = new THREE.MeshPhysicalMaterial({ roughness: 0.40, clearcoat: 0.7, clearcoatRoughness: 0.10, side: THREE.DoubleSide }); sm.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, this.u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=uv;')
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vS; uniform sampler2D tDye; uniform float uMix,uGreen,uT,uSeed; uniform vec4 uLand; uniform vec2 uTurn; float bub,milky; ${NOISE}
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vS; uniform sampler2D tDye; uniform float uMix,uGreen,uHoney,uT,uSeed; uniform vec4 uLand; uniform vec2 uTurn; float bub,milky; ${NOISE}
         vec4 dy(vec2 p){ return texture2D(tDye,p/1.04*.5+.5); }
         /* a scatter of tiny bubbles: x = lens height, y = dark ring */ vec2 bubbles(vec2 p,float s,float dens){ vec2 g=p*s,i=floor(g),f=fract(g)-.5; float h=h1(i),r=.10+.28*h1(i+5.); if(h>dens) return vec2(0.); vec2 o=(vec2(h1(i+9.),h1(i+13.))-.5)*.4; float d=length(f-o)/r; return vec2(sqrt(max(0.,1.-d*d))*r,smoothstep(.55,.95,d)*smoothstep(1.25,1.,d)); }`)
         .replace('#include <map_fragment>', `vec4 d=dy(vS); float e=length(vS); milky=smoothstep(.12,.88,d.r); float thin=d.r*(1.-d.r)*4.;
           vec3 dark=mix(vec3(.150,.050,.014),vec3(.100,.135,.018),uGreen),lite=mix(vec3(.340,.135,.040),vec3(.215,.275,.040),uGreen),tanA=mix(vec3(.315,.150,.055),vec3(.235,.320,.062),uGreen),tanB=mix(vec3(.515,.300,.128),vec3(.355,.455,.118),uGreen);
-          vec3 crema=mix(mix(lite,dark,smoothstep(.25,.85,d.g)),mix(tanB,tanA,smoothstep(.2,.85,d.g)),uMix); crema*=1.+(f1(vS*85.)-.5)*.13;
-          vec3 milk=mix(vec3(.915,.855,.745),vec3(.955,.925,.862),smoothstep(.75,1.,d.r)); { float ln=smoothstep(.62,.95,d.g)*smoothstep(.6,.98,d.r); milk=mix(milk,mix(crema,milk,.35)*vec3(1.06,1.,.9),ln*.5); } vec3 halo=mix(crema,milk,.42)*vec3(1.03,1.,.88); vec3 col=mix(crema,milk,milky); col=mix(col,halo,thin*.55); { float near=0.; for(int i=0;i<10;i++){ float a=float(i)*2.4+.3,q=.012+.0042*float(i); near+=dy(vS+vec2(cos(a),sin(a))*q).r; } near*=.1; col=mix(col,mix(crema,milk,.30)*vec3(1.05,.98,.86),near*(1.-milky)*.75); col=mix(col,col*vec3(.985,.955,.90),(1.-near)*milky*.6); }
+          vec3 crema=mix(mix(lite,dark,smoothstep(.25,.85,d.g)),mix(tanB,tanA,smoothstep(.2,.85,d.g)),uMix); crema*=1.+(f1(vS*85.)-.5)*.13; crema=mix(crema,vec3(.93,.875,.77)*(1.+(f1(vS*60.)-.5)*.05),uHoney);
+          vec3 milk=mix(vec3(.915,.855,.745),vec3(.955,.925,.862),smoothstep(.75,1.,d.r)); { float ln=smoothstep(.62,.95,d.g)*smoothstep(.6,.98,d.r); milk=mix(milk,mix(crema,milk,.35)*vec3(1.06,1.,.9),ln*.5); } milk=mix(milk,mix(vec3(.90,.60,.18),vec3(.66,.29,.035),smoothstep(.60,1.,d.r)),uHoney); vec3 halo=mix(crema,milk,.42)*vec3(1.03,1.,.88); vec3 col=mix(crema,milk,milky); col=mix(col,halo,thin*.55); { float near=0.; for(int i=0;i<10;i++){ float a=float(i)*2.4+.3,q=.012+.0042*float(i); near+=dy(vS+vec2(cos(a),sin(a))*q).r; } near*=.1; col=mix(col,mix(crema,milk,.30)*vec3(1.05,.98,.86),near*(1.-milky)*.75); col=mix(col,col*vec3(.985,.955,.90),(1.-near)*milky*.6); }
           vec2 b1=bubbles(vS+uSeed,92.,.16*(1.-milky*.9)+d.b*.5*milky),b2=bubbles(vS+3.+uSeed,21.,d.b*.22*milky); bub=b1.x/46.+b2.x/21.; col*=1.-(b1.y*.22+b2.y*.30)*(1.-.6*milky);
-          col=mix(col,col*vec3(.70,.60,.50),smoothstep(.55,1.,e)*.72*(1.-milky*.8)); col=mix(col,crema*.62,smoothstep(.965,1.,e)*.5*(1.-milky*.6)); diffuseColor.rgb=col;`)
+          col=mix(col,col*vec3(.70,.60,.50),smoothstep(.55,1.,e)*.72*(1.-milky*.8)*(1.-.75*uHoney)); col=mix(col,crema*.62,smoothstep(.965,1.,e)*.5*(1.-milky*.6)); diffuseColor.rgb=col;`)
         .replace('#include <normal_fragment_maps>', `{ const float h=.004; vec2 g=vec2(dy(vS+vec2(h,0.)).r-dy(vS-vec2(h,0.)).r,dy(vS+vec2(0.,h)).r-dy(vS-vec2(0.,h)).r)/(2.*h)*.0045; vec2 w=vec2(f1(vS*7.+uT*.05),f1(vS*7.+20.-uT*.04))-.5; g+=w*.030; g+=vec2(dFdx(bub),dFdy(bub))*0.;
           vec2 dl=vS-uLand.xy; float dd=length(dl); g+=dl/max(dd,1e-3)*sin(dd*46.-uT*17.)*exp(-dd*7.)*.026*uLand.z; float e=length(vS); g+=vS/max(e,1e-3)*smoothstep(.93,1.,e)*.5; vec3 nw=normalize(vec3(-g.x,1.,g.y)); nw.xz=vec2(nw.x*uTurn.x+nw.z*uTurn.y,-nw.x*uTurn.y+nw.z*uTurn.x); normal=normalize((viewMatrix*vec4(nw,0.)).xyz); }`)
         .replace('#include <clearcoat_normal_fragment_begin>', '#ifdef USE_CLEARCOAT\nvec3 clearcoatNormal=normal;\n#endif')
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.5,milky);') }
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,mix(.5,.12,uHoney),milky);') }
     this.surf = new THREE.Mesh(sg, sm); this.surf.receiveShadow = true; this.surf.frustumCulled = false; this.around.add(this.surf, this.cup); this.s.add(this.around)
     // steel jug: origin at the tip of the spout, which points to -z
     const steel = steelMaterial(room(r, true)), inn = new THREE.Group(); inn.add(...jugMeshes(steel))
@@ -54,7 +54,7 @@ export class CupStage {
     const mm = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.955, 0.925, 0.862), roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.1 }); this.stream = new THREE.Mesh(new THREE.BufferGeometry(), mm); this.stream.castShadow = true; this.stream.frustumCulled = false; { const g = this.stream.geometry, N = 26, M = 14, ix: number[] = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * (M + 1) * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array((N + 1) * (M + 1) * 3), 3)); for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const k = i * (M + 1) + j; ix.push(k, k + M + 1, k + 1, k + 1, k + M + 1, k + M + 2) } g.setIndex(ix) } this.s.add(this.stream)
     indoors(this.s); this.sim.reset(1); this.settle()
   }
-  look(l: Partial<Look> & { fur?: string; tip?: string }) { if (l.glaze) this.glaze.color.set(l.glaze); if (l.green !== undefined) { this.u.uGreen.value = l.green; this.beans.visible = !l.green } if (l.fur) for (const p of this.paws) p.coat(l.fur, l.tip ?? l.fur) }
+  look(l: Partial<Look> & { fur?: string; tip?: string }) { if (l.glaze) this.glaze.color.set(l.glaze); if (l.green !== undefined) { this.u.uGreen.value = l.green; this.beans.visible = !l.green && !l.honey } { const q = l.honey ?? 0; this.u.uHoney.value = q; (this.stream.material as THREE.MeshPhysicalMaterial).color.setRGB(...(q ? [0.80, 0.42, 0.06] : [0.955, 0.925, 0.862]) as [number, number, number]); (this.pool.material as THREE.MeshPhysicalMaterial).color.set(q ? '#c9791c' : '#fbf6ec') } if (l.fur) for (const p of this.paws) p.coat(l.fur, l.tip ?? l.fur) }
   begin(seed: number, dark: number) { this.u.uSeed.value = seed * 1.37 % 11; this.sim.reset(seed, dark); this.level = 0.26; this.mixed = 0; this.turn = 0; this.settle() }
   /** Lay the liquid flat inside the leaning cup. */
   private settle() {

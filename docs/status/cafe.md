@@ -1,5 +1,21 @@
 # Café
 
+**State (25 December):** done until the room exists. What a player can do is below; what follows here is the newest.
+
+**A measured week** (`dev/week.mjs 7 6`; cups by hand cost 50 s, food put out every day, half the week with Wick; all prices stay):
+| | guests a day | petals by hand | from the helper's drawer | spent on supplies | left over |
+|---|---|---|---|---|---|
+| alone, days 1 to 3 | 5 to 9 | 93 to 121 | 0 | 82, 34, 22 | 39, 59, 90 |
+| with Wick, days 5 to 7 | 5 to 6 | 28 to 53 | 65 to 96 | 50 to 62 | 59, 65, 87 |
+
+Day 4 was a stocking day (88 spent) with no drawer yet: 43 down. It is a scripted player, one seed, not a person. 68 lines were said, none twice (`lines.ts`: `fresh()` remembers seven days; `MORE`, `HELP_MORE` hold the extra words).
+
+**Night** (`late.ts`, `dev/late.mjs`): from half past nine until one, at most two who cannot sleep, one at a time, for hot milk with honey, drawn in honey on the milk (14 petals). Lanterns on the tables and bulbs to the parasols (explore's `places/tearoom.ts`). Against `docs/refs/night.md`: mean L* 46 wide and 44 at a table (village gate 38 to 44, so the wide view is a little bright), p5 14 and 13 (11 to 16), chroma 27, teal 1%, detail 3.1 and 2.8 (under 3).
+
+**Touch:** `TOUCH=1 node src/cafe/dev/play.mjs coffee|matcha 390 844`, `bake.mjs 390 844`, `tart.mjs strawberry 390 844` drive every hand step with real touches and check that buttons are big enough, apart and on the screen. All finish without errors. The honey cup was looked at on that size but not drawn by touch. No real phone has been tried.
+
+**Blind player 4** (buns and tart, all by hand) reached every goal. Answered, not played again: a real oven round the tray and the tart, who bought which bake is said and what it earned, a guest asks for food and the stand is pointed out, the first berry of a row lies like the rest, tips inwards, shown buns match the baked ones, a bake by hand earns 2 more, rolling gets quicker with each bun. Not done: choosing the colour of a tart.
+
 **In normal play:** the notice on the tearoom's door; take the lease for 120 petals; the terrace opens. Behind the counter: three tins (coffee, green tea, milk), filled from the bag (coffee cherries, tea leaves, oats, hazelnuts) or bought by the sack, a cup for yourself, and the sign. While it says open and you are near, neighbours walk over, sit down and order in their own words. You make it by hand, or "Make the whole cup". The cup stands on their table with your pattern in it; they sip, say something, pay and go. Nobody is ever cross, and closing the counter half way uses nothing up. `tearoom.ts` (lease, tins, guests), `orders.ts` (who asks for what, in what words; first drafts, the shop stream may correct them). In `src/shop/folk.ts` a villager can now be `busy: 'cafe'`. Test: `node src/cafe/dev/open.mjs nettle` (door to payment, with pictures). Developer mode: The tearoom.
 
 **Help** (`help.ts`): once Bettony, Wick, Osric or Barnaby have had two cups, they can be asked for a morning, from behind the counter. The first is a favour; if they stay, they keep a third of every cup. Each has hours, a day off and one drawing of their own (poured quietly on the hidden cup, one frame at a time, once). They stand by the door, leave you the first chance at every guest, serve whoever has sat about 25 seconds, and while you are away (also overnight) sell about a cup an hour out of your tins; the petals and a note wait in the drawer. Test: `node src/cafe/dev/help.mjs`. `keep.mjs` covers the quiet cases.
@@ -18,7 +34,7 @@ Blind player 2 made both drinks by hand; steaming was the hard step (now told in
 
 `window.ts`: the room seen through the big window while the place is open (one pane, drawn with depth).
 
-Not there yet: the door ajar, the room inside, regulars' stories, the wall of cups, baking.
+Not there yet (waiting for the room, house and explore): the door ajar, the room inside, the wall of cups.
 
 **Playable now** (developer mode, Cafe):
 - *A coffee, from the beans*: grind into the basket, level with a finger, lean on the tamper, turn it home, pull the lever, stop when it looks right, taste it in words, steam the milk, pour it. "Just make it" at every step.

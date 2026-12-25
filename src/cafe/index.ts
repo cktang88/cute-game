@@ -9,14 +9,14 @@ import { whiskTest } from './bowl/whisk.ts'
 import { bakeTest } from './dough/bake.ts'
 import { tartTest } from './tart/bake.ts'
 import { openTart, openBake, openCoffee, openMatcha, openMilk, openPour } from './drink.ts'
-import { cafeGuests, fill, hand, lease, openBack, restoreTearoom, setupTearoom, tearoomTick, welcome } from './tearoom.ts'
+import { cafeGuests, heard, fill, hand, lease, openBack, restoreTearoom, setupTearoom, tearoomTick, welcome } from './tearoom.ts'
 import { atWork, newHelp, share } from './help.ts'
 import { canMake, make, openStand, show } from './pastry.ts'
 import { orderOf, PAIRS } from './regulars.ts'
 import { person } from '../shop/state.ts'
 import { C, initCafe } from './state.ts'
 export { openCoffee, openMatcha, openPour }
-export const cafeTest = { C, get door() { return tearoom.door }, openTart, get tart() { return tartTest }, orderOf, PAIRS, openBake, get bake() { return bakeTest }, openPour, openCoffee, openMilk, openMatcha, openBack, lease, welcome, hand, fill, canMake, make, openStand, show, person, guests: cafeGuests, atWork, share, get whisk() { return whiskTest }, get steam() { return steamTest }, get counter() { return counterTest }, get pour() { return pourTest }, get pull() { return pullTest } }
+export const cafeTest = { C, heard, newHelp, get door() { return tearoom.door }, openTart, get tart() { return tartTest }, orderOf, PAIRS, openBake, get bake() { return bakeTest }, openPour, openCoffee, openMilk, openMatcha, openBack, lease, welcome, hand, fill, canMake, make, openStand, show, person, guests: cafeGuests, atWork, share, get whisk() { return whiskTest }, get steam() { return steamTest }, get counter() { return counterTest }, get pour() { return pourTest }, get pull() { return pullTest } }
 export const cafeSystems: System[] = [{
   name: 'cafe',
   setup(ctx) {

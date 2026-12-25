@@ -5,7 +5,8 @@ import { bubble } from '../shop/bubble.ts'
 import { getCup, idle } from './counter.ts'
 import { handAt, lengthOf, type Pattern } from './cup/hands.ts'
 import { ORDERS, priceOf } from './orders.ts'
-import { BAKES, takeBake } from './pastry.ts'
+import { costOf, takeBake } from './pastry.ts'
+import { fresh, HELP_MORE, MORE } from './lines.ts'
 import { C, h } from './state.ts'
 import { cafeGuests, hand, hasFor, use, type Guest } from './tearoom.ts'
 /** Neighbours who will stand behind the counter. Each draws one thing well, has hours, a day off, and leaves a note by the till. */
@@ -41,9 +42,9 @@ export function helpTick(ctx: Ctx, dt: number, far: boolean) {
   const K = C.help, now = ctx.clock.day + ctx.clock.hour / 24; if (!K || !C.open) { if (body) { release(ctx, body); body = null } last = now; return }
   const on = works(K.id, ctx.clock.day, ctx.clock.hour), H = HANDS[K.id]; paint(ctx)
   // while nobody is looking: a cup or so an hour, out of the same tins
-  if (far && now > last && now - last < 3) for (let t = last; t < now; t += 0.25 / 24) { const q = Math.min(0.25 / 24, now - t), hr = (t % 1) * 24; if (!works(K.id, Math.floor(t), hr)) continue; part += q * 24 * 1.1; if (part >= 1) { part--; const l = Object.values(ORDERS).filter(o => hasFor(o)); if (!l.length) { K.till.out = true; continue } const o = l[Math.floor(Math.random() * l.length)]; use(o.kind, o.milk); K.till.cups++; K.cups++; C.served++; const eat = Math.random() < 0.5 ? takeBake() : null; K.till.petals += share(priceOf(o) + (eat ? BAKES[eat].price : 0)) } }
+  if (far && now > last && now - last < 3) for (let t = last; t < now; t += 0.25 / 24) { const q = Math.min(0.25 / 24, now - t), hr = (t % 1) * 24; if (!works(K.id, Math.floor(t), hr)) continue; part += q * 24 * 1.1; if (part >= 1) { part--; const l = Object.values(ORDERS).filter(o => hasFor(o)); if (!l.length) { K.till.out = true; continue } const o = l[Math.floor(Math.random() * l.length)]; use(o.kind, o.milk); K.till.cups++; K.cups++; C.served++; const eat = Math.random() < 0.5 ? takeBake() : null; K.till.petals += share(priceOf(o) + (eat ? costOf(eat) : 0)) } }
   last = now
-  if (!on) { if (body) { say(ctx, body, ORDERS[K.id].bye, 4); release(ctx, body); body = null; serving = null } return }
+  if (!on) { if (body) { { const t = fresh(ctx, [ORDERS[K.id].bye, ...MORE[K.id].bye]); if (t) say(ctx, body, t, 4) } release(ctx, body); body = null; serving = null } return }
   if (body && body.busy !== 'cafe') { body = null; serving = null; return } // something larger in the village has called them away
   if (!body) { const b = bodies.find(b => b.v.id === K.id); if (!b || b.busy) return; body = b; b.busy = 'cafe'; b.look = null; if (b.inside || far || Math.hypot(b.pos.x - S().x, b.pos.z - S().z) > 30) b.pos.set(S().x + 6, 0, S().z - 9); b.inside = false; b.pos.y = ctx.spaces.world.groundAt(b.pos.x, b.pos.z, 50); send(b, S()); if (!K.cups && !far) say(ctx, b, H.start, 6) }
   if (far) { serving = null; return }
@@ -51,7 +52,7 @@ export function helpTick(ctx: Ctx, dt: number, far: boolean) {
   if (serving && (!cafeGuests().includes(serving) || serving.phase !== 'wait')) { serving = null; send(body, S()) }
   if (!serving) { serving = body.there ? cafeGuests().find(g => g.phase === 'wait' && g.t > 14 && hasFor(g.o)) ?? null : null; wait = 9; return }
   if (wait > 0) { if (idle()) wait -= dt; if (wait <= 0) { const g = serving, dx = g.seat.x - g.table.x, dz = g.seat.z - g.table.z, l = Math.hypot(dx, dz) || 1; send(body, { x: g.table.x - dz / l * 1.25, z: g.table.z + dx / l * 1.25, yaw: Math.atan2(dz / l, -dx / l) }) } return }
-  wait -= dt; if (body.there || wait < -14) { const g = serving, green = g.o.kind === 'matcha'; serving = null; K.cups++; say(ctx, body, H.serve[K.cups % H.serve.length], 3); hand(ctx, g, { kind: g.o.kind, ...(g.o.milk ? { art: { name: H.name, note: H.note, img: pic(green) } } : {}) }, true); send(body, S()) }
+  wait -= dt; if (body.there || wait < -14) { const g = serving, green = g.o.kind === 'matcha'; serving = null; K.cups++; { const t = fresh(ctx, [...H.serve, ...HELP_MORE[K.id].serve]); if (t) say(ctx, body, t, 3) } hand(ctx, g, { kind: g.o.kind, ...(g.o.milk ? { art: { name: H.name, note: H.note, img: pic(green) } } : {}) }, true); send(body, S()) }
 }
 /** Who could be asked: those who have sat here more than once. */
 export const asks = () => Object.keys(HANDS).filter(id => (C.guests[id] ?? 0) >= 2)
@@ -60,7 +61,7 @@ export function helpSheet(ctx: Ctx, button: (t: string, f: () => void, cls?: str
   const K = C.help, name = (id: string) => bodies.find(b => b.v.id === id)?.v.name ?? id, row = (t: string, small: string, ...b: HTMLElement[]) => { const r = h('div', 'hand'), l = h('div'), a = h('div', 'acts'); l.append(h('b', '', t), h('small', '', small)); a.append(...b); r.append(l, a); return r }
   if (!K) { const l = asks(); return l.length ? [h('p', '', 'You need not do this alone. The first morning is a favour; after that, they keep a third of every cup they carry.'), ...l.map(id => row(name(id), `${HANDS[id].about} ${clock(HANDS[id].from)} to ${clock(HANDS[id].to)}.`, button('Ask for a morning', () => { C.help = newHelp(id, Math.floor(ctx.clock.day)); last = NaN; C.open = true; ctx.save.write(); ctx.ui.toast(`${name(id)}: ${HANDS[id].start}`, { kind: 'good' }); again() })))] : C.served >= 3 ? [h('p', 'soft', 'Somebody who has sat here a few times might be glad to stand on the other side of the counter.')] : [] }
   const H = HANDS[K.id], out: HTMLElement[] = []
-  if (K.till.cups || K.till.out) { const n = h('div', 'note'); n.append(h('div', '', K.till.out ? H.out : H.till[K.till.n % H.till.length]), h('small', '', `${K.till.cups} cup${K.till.cups === 1 ? '' : 's'}. ${name(K.id)}`)); n.append(button(K.till.petals ? `Take ${K.till.petals} petals from the drawer` : 'Put the note away', () => { ctx.inventory.petals += K.till.petals; ctx.audio.play(K.till.petals ? 'coin' : 'place'); K.till = { cups: 0, petals: 0, out: false, n: K.till.n + 1 }; ctx.save.write(); again() }, 'main')); out.push(n) }
+  if (K.till.cups || K.till.out) { const n = h('div', 'note'); n.append(h('div', '', K.till.out ? H.out : [...H.till, ...HELP_MORE[K.id].till][K.till.n % 7]), h('small', '', `${K.till.cups} cup${K.till.cups === 1 ? '' : 's'}. ${name(K.id)}`)); n.append(button(K.till.petals ? `Take ${K.till.petals} petals from the drawer` : 'Put the note away', () => { ctx.inventory.petals += K.till.petals; ctx.audio.play(K.till.petals ? 'coin' : 'place'); K.till = { cups: 0, petals: 0, out: false, n: K.till.n + 1 }; ctx.save.write(); again() }, 'main')); out.push(n) }
   const tried = K.trial && (K.cups >= 3 || Math.floor(ctx.clock.day) > K.day), gone = (t: string) => { ctx.inventory.petals += K.till.petals; C.help = null; ctx.save.write(); ctx.ui.toast(t, { kind: 'info' }); again() }
   out.push(tried ? row(name(K.id), H.ask, button('Not just now', () => gone(H.end)), button('Please stay', () => { K.trial = false; ctx.save.write(); ctx.ui.toast(H.keep, { kind: 'good' }); again() }, 'main')) : row(`${name(K.id)}${works(K.id, ctx.clock.day, ctx.clock.hour) ? ' is here' : Math.floor(ctx.clock.day) % 7 === H.off ? ' has the day off' : ' has gone home'}`, `${K.trial ? 'A first morning, as a favour.' : `${K.cups} cups so far, and a third of each.`} ${clock(H.from)} to ${clock(H.to)}. Fill the tins, and the sign may stay open while you are away.`, button('Let them go home', () => gone(H.end)))); return out
 }
