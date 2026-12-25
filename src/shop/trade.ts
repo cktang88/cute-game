@@ -2,8 +2,9 @@
 import * as THREE from 'three'
 import type { Collider, Ctx, Interactable } from '../core/types.ts'
 import { heightAt, rng } from '../world/layout.ts'
+import { lamp } from '../explore/kit.ts'
 import { clearGround } from '../world/flora/api.ts'
-import { bodies, release, send, type Body } from './folk.ts'
+import { aside, bodies, release, send, type Body } from './folk.ts'
 import { decode } from './jewelry/spec.ts'
 import { buildStall, SPOTS } from './stallmodel.ts'
 import { style } from './jewelry/bench.ts'
@@ -15,6 +16,8 @@ import { uiIcon } from '../ui/icons.ts'
 
 export const STALL = { x: 92, z: 95.6 }
 const at = (x: number, y: number, z: number) => new THREE.Vector3(STALL.x + x, Y + y, STALL.z + z)
+// real light at night, from the pool the explore stream moves about; it collects these when it sets up, so they are placed at import
+for (const [x, z, h, p] of [[STALL.x - 0.9, STALL.z + 1.75, 1.8, 0.5], [86.2, 98.3, 1.5, 0.4], [74.9, 99.1, 1.7, 0.45], [77.4, 108.4, 1.6, 0.4]]) lamp(x, heightAt(x, z) + h, z, '#ffbe6e', 0.01, p)
 let Y = 0, model: THREE.Object3D | null = null; const shown: (THREE.Group | null)[] = Array(14).fill(null), ids: string[] = Array(14).fill(''), cols: Collider[] = [], R = rng(777)
 export const open = (i: number) => SPOTS[i].tier <= S.tier
 export const fairOf = (ctx: Ctx, id: string) => Math.max(1, ctx.items.get(id).value)
@@ -31,8 +34,9 @@ export function dress(ctx: Ctx) {
     const s = S.stock[i], key = s ? `${s.id}@${s.price}` : ''; if (ids[i] === key) continue; ids[i] = key
     const old = shown[i]; if (old) { old.removeFromParent(); const t = old.getObjectByName('tag') as THREE.Mesh | undefined; if (t) { t.geometry.dispose(); const m = t.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.dispose() } shown[i] = null }
     if (!s) continue
-    const g = new THREE.Group(), m = ctx.items.model(s.id), d = ctx.items.get(s.id), bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), k = Math.min((d.category === 'jewelry' ? 0.3 : 0.34) / Math.max(sz.y, 0.01), 0.36 / Math.max(sz.x, sz.z, 0.01))
-    m.scale.multiplyScalar(k); m.position.y = -bb.min.y * k; m.rotation.y = d.category === 'jewelry' ? 0 : -0.3 + (i % 3) * 0.3; g.add(m)
+    const g = new THREE.Group(), m = new THREE.Group(), inner = ctx.items.model(s.id), pc = decode(s.id); m.add(inner); if (pc && (pc.form === 'circlet' || pc.form === 'bracelet')) inner.rotation.x = -0.8
+    const d = ctx.items.get(s.id), bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), k = Math.min((d.category === 'jewelry' ? 0.3 : 0.34) / Math.max(sz.y, 0.01), 0.36 / Math.max(sz.x, sz.z, 0.01))
+    m.scale.multiplyScalar(k); m.position.y = -bb.min.y * k + 0.004; m.rotation.y = d.category === 'jewelry' ? 0 : -0.3 + (i % 3) * 0.3; g.add(m)
     const t = tag(s.price); t.name = 'tag'; t.position.set(i % 2 ? 0.2 : -0.2, 0, 0.09); t.rotation.y = i % 2 ? -0.2 : 0.2; g.add(t)
     g.traverse(o => { o.castShadow = true; o.receiveShadow = true; o.userData.noReflect = true }); g.position.copy(at(SPOTS[i].p.x, SPOTS[i].p.y, SPOTS[i].p.z)); ctx.spaces.world.scene.add(g); shown[i] = g; pop[i] = 0.01
   }
@@ -128,8 +132,8 @@ const WORDS: [number, string, string][] = [[0.7, 'Practically a gift', 'They wil
 export const UPGRADE = [{ cost: 260, name: 'A second shelf', note: 'Room for four more things, and a little velvet to go under them.' }, { cost: 880, name: 'A roof of its own', note: 'Shingles, a gable, a lamp by the door. People will start calling it a shop.' }]
 export function tend(ctx: Ctx, sel = -1) {
   if (!styled) { style(CSS); styled = true }
-  const root = h('div', 'tend'), un = () => ctx.cam.focus(null); let slot = sel >= 0 ? sel : S.stock.findIndex((s, i) => !s && open(i)); if (slot < 0) slot = 0
-  ctx.cam.focus({ position: at(1.75, 2.0, 4.1), target: at(1.1, 0.95, 0.4), fov: 42 })
+  const root = h('div', 'tend'), un = () => { aside.on = false; ctx.cam.focus(null) }; let slot = sel >= 0 ? sel : S.stock.findIndex((s, i) => !s && open(i)); if (slot < 0) slot = 0
+  aside.on = true; ctx.cam.focus({ position: at(1.05, 1.95, 3.7), target: at(0.72, 0.86, 0.5), fov: 44 })
   const sellable = () => ctx.inventory.all().map(i => i.id).filter(id => { const d = ctx.items.get(id); return d.value > 0 && d.category !== 'furniture' && d.category !== 'keepsake' }).sort((a, b) => +b.startsWith('jw_') - +a.startsWith('jw_') || ctx.items.get(b).value - ctx.items.get(a).value)
   const put = (i: number, id: string) => { if (!ctx.inventory.remove(id)) return; const cur = S.stock[i]; if (cur) ctx.inventory.add(cur.id); S.stock[i] = { id, price: S.prices[id] ?? S.prices[base(id)] ?? fairOf(ctx, id) }; ctx.audio.play('place'); dress(ctx); draw() }
   const cellFor = (i: number) => { const s = S.stock[i], ok = open(i), c = h('button', 'cell' + (i === slot ? ' on' : '') + (s ? '' : ' empty') + (ok ? '' : ' locked')); c.disabled = !ok; if (s) { const d = ctx.items.get(s.id), im = h('img'); im.src = ctx.items.icon(s.id); c.dataset.cat = d.category; c.title = d.name; c.append(im, h('span', 'n', String(s.price))) } else c.setAttribute('aria-label', ok ? 'Empty place' : 'Not built yet'); c.onclick = () => { slot = i; ctx.audio.play('ui-click'); draw() }; return c }

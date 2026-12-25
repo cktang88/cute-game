@@ -1,0 +1,46 @@
+/* Plays the shop without drawing: node src/shop/dev/play.mjs [opening|routine|talk|wants]  (no argument: all, side by side) */
+import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+const part = process.argv[2]
+if (!part) { const c = await Promise.all(['opening', 'routine', 'talk', 'wants'].map(p => new Promise(r => { const k = spawn('node', [fileURLToPath(import.meta.url), p], { stdio: 'inherit' }); k.on('exit', r) }))); process.exit(c.some(Boolean) ? 1 : 0) }
+const { open } = await import('../../../tools/lib.mjs')
+const g = await open({ w: 320, h: 180, q: 'low' })
+const r = await g.page.evaluate(async part => {
+  const G = window.__game, c = G.ctx, X = window.__shop, S = X.S, out = [], fail = m => out.push('FAIL ' + m), sleep = ms => new Promise(r => setTimeout(r, ms)), petals = () => c.inventory.petals
+  // answers every dialogue at once, remembering what was said
+  const said = []; c.ui.dialogue = async (l, ch) => { l.forEach(x => said.push(x.text)); if (ch) said.push(...ch); return ch ? pick(ch) : 0 }; let pick = () => 0
+  if (part === 'opening') {
+    c.player.teleport(-5.4, 74); G.step(0.5); const box = [...c.interactables].find(i => i.prompt() === 'Read the letter'); if (!box) fail('no letter'); else { box.interact(); c.ui.close(); await sleep(600) }
+    if (!c.inventory.count('quartz') || S.opening !== 1) fail('no stone in the box'); if (c.ui.openPanel !== 'bench') fail('bench did not open: ' + c.ui.openPanel); c.ui.close()
+    const id = 'jw_ring_grass_quartz_plain_1'; c.inventory.add(id); c.events.emit('craft', { id }); if (S.opening !== 2) fail('first jewel not noticed')
+    c.player.teleport(92, 101); S.stock[2] = { id, price: 60 }; X.dress(c); const a = petals(); let t = 0; while (S.opening < 3 && t < 60) { G.step(1); t++ } if (S.opening < 3) fail('first sale never came'); G.step(2); out.push(`first sale after ${t}s, petals ${a} -> ${petals()}, worn by ${Object.entries(S.people).filter(([, p]) => p.wearing).map(([k]) => k)}`)
+    // a busy hour with many things and odd prices
+    ;['jw_pendant_silver_amethyst_leaf_1', 'apple', 'jw_ring_silver_moonstone_plain_2', 'lavender', 'jw_bracelet_gold_emerald_leaf_1'].forEach((id, i) => { S.stock[i] = { id, price: Math.round(c.items.get(id).value * (0.9 + i * 0.12)) } }); X.dress(c); const n = S.sold; G.step(240); out.push(`sold ${S.sold - n} of 5 in four minutes`); if (S.sold - n < 2) fail('too quiet')
+    // honesty box
+    S.stock.fill(null); for (let i = 0; i < 6; i++) S.stock[i] = { id: 'pear', price: 9 }; X.dress(c); c.player.teleport(-8, 76); c.clock.hour = 9; for (let i = 0; i < 24; i++) { c.clock.hour = (c.clock.hour + 1) % 24; if (c.clock.hour < 1) c.clock.day++; G.step(0.1) } out.push(`honesty box ${S.till}: ${S.tillLog[0] ?? 'empty'}`)
+    c.save.write()
+  }
+  if (part === 'routine') {
+    const far = {}, stuck = []; c.player.teleport(92, 106); c.clock.hour = 5.5
+    for (let k = 0; k < 95; k++) { G.step(10, 1 / 15); for (const b of X.bodies) { if (![b.pos.x, b.pos.y, b.pos.z].every(Number.isFinite)) fail('NaN ' + b.v.id); if (b.stuck > 3) stuck.push(b.v.id + '@' + b.pos.x.toFixed() + ',' + b.pos.z.toFixed()); if (!b.there && !b.busy) (far[b.v.id] ??= []).push(1); if (b.there && !b.inside && c.spaces.world.waterAt(b.pos.x, b.pos.z) > b.pos.y + 0.1) stuck.push(b.v.id + ' in water at ' + b.stop.at) } }
+    out.push('walking share ' + Object.entries(far).map(([k, v]) => `${k} ${(v.length / 95 * 100).toFixed()}%`).join(' '), 'hour ' + c.clock.hour.toFixed(1), 'trouble ' + ([...new Set(stuck)].join(' ') || 'none'))
+    for (const b of X.bodies) for (const s of b.v.day) if (s.do !== 'home') { X.place(b, s); const d = c.spaces.world, p = b.pos.clone(); let hit = 0; for (const o of d.colliders) { if (p.y > (o.y1 ?? 1e9) - 0.1 || p.y + 0.8 < (o.y0 ?? -1e9)) continue; const q = Math.cos(o.yaw ?? 0), w = Math.sin(o.yaw ?? 0), x = p.x - o.x, z = p.z - o.z; if (o.kind === 'circle' ? Math.hypot(x, z) < o.r + 0.1 : Math.abs(x * q - z * w) < o.hx + 0.1 && Math.abs(x * w + z * q) < o.hz + 0.1) hit++ } if (hit && !b.dest.seat) out.push(`inside something: ${b.v.id} ${s.at}`); if (d.waterAt(p.x, p.z) > p.y + 0.05) out.push(`wet: ${b.v.id} ${s.at}`) }
+  }
+  if (part === 'talk') {
+    c.player.teleport(92, 106); G.step(4); S.poi.push('arches', 'blossom', 'falls', 'greattree', 'grotto', 'lavender', 'log', 'mushrooms', 'overlook', 'pier', 'springs', 'stones', 'windmill'); pick = ch => { const i = ch.findIndex(x => /everything else|Go on/.test(x)); return i >= 0 ? i : ch.length - 1 }
+    const makeRig = b => { b.rig ??= c.makeCritter(b.v.look) }; for (const b of X.bodies) { makeRig(b); b.inside = false }
+    const hours = [6.5, 9, 12, 15, 18.5, 22]; let talks = 0, d0 = c.clock.day
+    for (let day = 0; day < 26; day++) { c.clock.day = d0 + day; c.clock.hour = hours[day % 6]; for (const b of X.bodies) { c.player.teleport(b.pos.x + 1.3, b.pos.z); await X.converse(c, b); talks++ } c.ui.close() }
+    for (const b of X.bodies) { const p = S.people[b.v.id], left = b.v.talks.filter(t => !p.seen.includes(t.id)).map(t => t.id); out.push(`${b.v.id}: story ${p.story}/${b.v.story.length} f ${p.f.toFixed()} unseen ${left.join(',') || '-'}`) }
+    out.push(`ansel ${S.ansel}, lines ${said.length}`); const bad = said.filter(s => /undefined|NaN|\{|\||!/.test(s)); if (bad.length) out.push('look at: ' + bad.slice(0, 6).join(' // ')); if (c.input.locked && !c.ui.openPanel) fail('input still locked')
+  }
+  if (part === 'wants') {
+    const ids = [...c.items.list().filter(d => !['furniture', 'decor', 'keepsake', 'seed'].includes(d.category)).map(d => d.id), ...['ring', 'pendant', 'earrings', 'brooch', 'circlet', 'bracelet'].flatMap(f => ['grass', 'silver', 'gold'].flatMap(m => ['quartz', 'amber', 'amethyst', 'aquamarine', 'emerald', 'moonstone', 'sunopal'].map((s, i) => `jw_${f}_${m}_${s}_${['plain', 'leaf', 'wave', 'filigree'][i % 4]}_${i % 3}`)))]
+    const w = X.wants(c, ids); for (const [k, nat, jw] of w) if (nat + jw < 4) fail(`want ${k} has only ${nat + jw} answers`); out.push(w.map(([k, n, j]) => `${k} ${n}+${j}`).join('  '))
+    X.openBoard(c); if (document.querySelectorAll('.note').length !== 3) fail('board shows ' + document.querySelectorAll('.note').length); c.ui.close(); c.inventory.petals = 5000; X.openSeller(c); let n = 0; for (let i = 0; i < 40; i++) { const b = document.querySelector('.ware .btn:not(:disabled)'); if (!b) break; b.click(); n++ } out.push(`bought ${n}, petals ${petals()}, forms ${S.forms}, details ${S.details}`)
+    X.openBuyer(c); await sleep(400); for (let i = 0; i < 60; i++) { const b = document.querySelector('.ware .btn'); if (!b) break; b.click() } out.push('sold back, petals ' + petals()); c.ui.close()
+    await sleep(400); for (const id of ids.slice(0, 3)) c.inventory.add(id, 2); S.sold = 20; X.tend(c, 0); await sleep(400); document.querySelector('.tend .grid .cell')?.click(); if (!S.stock[0]) fail('nothing placed'); for (const t of [1, 2]) { [...document.querySelectorAll('.tend .btn')].find(b => /Build/.test(b.textContent))?.click(); if (S.tier !== t) fail('upgrade ' + t) } c.ui.close(); G.step(1)
+  }
+  return out
+}, part)
+const bad = g.logs.filter(l => /^(error|pageerror)/.test(l)); console.log(`--- ${part}\n` + r.concat(bad).join('\n')); await g.close(); process.exit(bad.length || r.some(x => x.startsWith('FAIL')) ? 1 : 0)

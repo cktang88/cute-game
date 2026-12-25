@@ -14,7 +14,7 @@ interface Ware { id: string; cost: number; n: number }
 function stockOf(ctx: Ctx): Ware[] {
   const d = ctx.clock.day; if (S.seller.day !== d) S.seller = { day: d, sold: {} }
   const w: Ware[] = [], put = (id: string, k: number, n: number) => { if (ctx.items.has(id)) w.push({ id, cost: Math.max(1, Math.round(ctx.items.get(id).value * k)), n: n - (S.seller.sold[id] ?? 0) }) }
-  const grow = ['carrot', 'tomato', 'cabbage', 'pumpkin', 'strawberry', 'sunflower', 'bluebell', 'foxglove', 'blueberry', 'poppy']; const a = Math.floor(mix(d, 1) * 4), b = 4 + Math.floor(mix(d, 2) * 6); put(grow[a], 0.8, 6); put(grow[(a + 1) % 4], 0.8, 6); put(grow[b], 1, 4)
+  const grow = ['carrot', 'tomato', 'cabbage', 'pumpkin', 'strawberry', 'sunflower', 'bluebell', 'foxglove', 'blueberry', 'poppy']; const a = Math.floor(mix(d, 1) * 4), b = 4 + Math.floor(mix(d, 2) * 6); put(grow[a], 1.05, 6); put(grow[(a + 1) % 4], 1.05, 6); put(grow[b], 1.1, 4)
   put('driftwood', 1.25, 6); put('silver', 1.2, 4); if (S.sold > 3 || S.made > 4) put('gold', 1.2, 2); put('quartz', 1.15, 2); const g = ['amber', 'amethyst', 'aquamarine', 'emerald', 'moonstone'][Math.min(4, Math.floor(mix(d, 3) * (3 + S.tier)))]; put(g, 1.3, 1); if (S.people.bettony?.met) put('jam', 1, 2)
   return w
 }

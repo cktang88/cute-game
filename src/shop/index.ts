@@ -8,15 +8,16 @@ import { registerJewelry } from './jewelry/index.ts'
 import { jewelTick } from './jewelry/model.ts'
 import { Kit, kitTick, stone, T } from './kit.ts'
 import { bubbleTick } from './bubble.ts'
-import { bodies, setupFolk, updateFolk } from './folk.ts'
+import { arrive, bodies, setupFolk, spot, type Body, updateFolk } from './folk.ts'
 import { registerKeepsakes } from './keepsakes.ts'
 import { openingTick, setupOpening } from './opening.ts'
 import { buildBench, buildBuyer, buildCart } from './props.ts'
 import { openBuyer, openSeller, setupSellers } from './sellers.ts'
+import type { Stop } from './people/types.ts'
 import { initState, person, S, wear } from './state.ts'
 import { converse, registerMet, talkTick } from './talk.ts'
 import { dress, invite, raise, setupStall, tend, tradeTick } from './trade.ts'
-import { openBoard, refill, setupBoard } from './wants.ts'
+import { answers, openBoard, refill, setupBoard } from './wants.ts'
 export { openBench, buildBench }
 
 /** Sable's wall: dry stone, exactly the regulation height. Faces -z. */
@@ -39,7 +40,7 @@ function furnish(ctx: Ctx) {
 let poiT = 0
 /** Places count as visited for conversation once you have stood in them. */
 function visited(ctx: Ctx, dt: number) { if ((poiT -= dt) > 0 || ctx.space.id !== 'world') return; poiT = 1; const p = ctx.player.position; for (const q of POIS) if (Math.hypot(p.x - q.x, p.z - q.z) < q.r * 0.7 && !S.poi.includes(q.id)) S.poi.push(q.id) }
-export const shopTest = { S, bodies, converse, tend, dress, raise, invite, openSeller, openBuyer, openBoard }
+export const shopTest = { S, bodies, converse, tend, dress, raise, invite, openSeller, openBuyer, openBoard, wants: answers, place(b: Body, s: Stop) { b.stop = s; arrive((window as unknown as { __game: { ctx: Ctx } }).__game.ctx, b, spot(b.v, s.at)) } }
 export const shopSystems: System[] = [{
   name: 'shop',
   setup(ctx) {

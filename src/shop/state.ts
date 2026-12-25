@@ -21,3 +21,5 @@ export function initState(ctx: Ctx, onLoad: () => void) {
 }
 /** Tiny element builder. */
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '', kids: (Node | string)[] = []) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; e.append(...kids); return e }
+/** A paragraph where *asterisks* lean on a word. */
+export function rich(text: string, cls = '') { const e = h('p', cls); text.split('*').forEach((t, i) => { if (t) e.append(i % 2 ? h('em', '', t) : t) }); return e }

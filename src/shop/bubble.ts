@@ -4,7 +4,7 @@ import type { Ctx } from '../core/types.ts'
 import { zoom } from '../ui/hud.ts'
 import { h } from './state.ts'
 import { style } from './jewelry/bench.ts'
-interface B { el: HTMLElement; at: () => THREE.Vector3; t: number; key: string; shown: boolean }
+interface B { el: HTMLElement; x: number; y: number; w: number; hh: number; at: () => THREE.Vector3; t: number; key: string; shown: boolean }
 const all: B[] = [], v = new THREE.Vector3(); let layer: HTMLElement | null = null
 const CSS = `
 .vb-layer { position: absolute; inset: 0; pointer-events: none !important; overflow: hidden; transition: opacity .2s } .talking .vb-layer, .panel-open .vb-layer { opacity: 0 }
@@ -15,7 +15,7 @@ const CSS = `
 export function bubble(ctx: Ctx, key: string, at: () => THREE.Vector3, text: string, sec = 0, cls = '') {
   if (!layer) { style(CSS); layer = h('div', 'vb-layer'); ctx.ui.root.prepend(layer) }
   hush(key); const el = h('div', 'vb ' + cls), d = h('div'); d.innerHTML = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*([^*]+)\*/g, '<em>$1</em>'); el.append(d); layer.append(el)
-  all.push({ el, at, key, t: sec || 1.6 + text.length * 0.055, shown: false })
+  all.push({ x: 0, y: 0, w: el.offsetWidth, hh: el.firstElementChild!.clientHeight, el, at, key, t: sec || 1.6 + text.length * 0.055, shown: false })
 }
 export const hush = (key: string) => { for (const b of all) if (b.key === key && b.t > 0) b.t = 0 }
 export const saying = (key: string) => all.some(b => b.key === key && b.t > 0)
@@ -23,7 +23,7 @@ export function bubbleTick(ctx: Ctx, dt: number) {
   for (let i = all.length - 1; i >= 0; i--) {
     const b = all[i]; b.t -= dt; v.copy(b.at()); const d = v.distanceTo(ctx.cam.camera.position); v.project(ctx.cam.camera)
     const on = b.t > 0 && v.z < 1 && d < 22 && ctx.space.id === 'world' && Math.abs(v.x) < 1.05; if (on !== b.shown) { b.shown = on; b.el.classList.toggle('on', on) }
-    if (on) { const W = innerWidth / zoom, H = innerHeight / zoom; b.el.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${Math.max(70, (1 - v.y) / 2 * H).toFixed(1)}px)` }
+    if (on) { const W = innerWidth / zoom, H = innerHeight / zoom; b.x = (v.x + 1) / 2 * W; let y = Math.max(70, (1 - v.y) / 2 * H); for (let j = i + 1; j < all.length; j++) { const o = all[j]; if ( o.shown && Math.abs(o.x - b.x) < (o.w + b.w) / 2 + 6 && Math.abs(o.y - y) < (o.hh + b.hh) / 2 + 8) y = o.y - (o.hh + b.hh) / 2 - 8 } b.y += (y - b.y) * (b.y ? Math.min(1, dt * 14) : 1); b.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)` }
     if (b.t < -0.4) { b.el.remove(); all.splice(i, 1) }
   }
 }

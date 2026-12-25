@@ -6,7 +6,7 @@ import { uiIcon } from '../ui/icons.ts'
 import { decode, GEM_INFO, type Hue, type Piece } from './jewelry/spec.ts'
 import { style } from './jewelry/bench.ts'
 import { who } from './people/index.ts'
-import { h, now, S, warm } from './state.ts'
+import { h, now, rich, S, warm } from './state.ts'
 import { pickGrid, reward } from './talk.ts'
 import { base } from './taste.ts'
 interface Thing { d: ItemDef; p: Piece | null; hue: Set<Hue>; id: string }
@@ -55,25 +55,26 @@ export const WANTS: Want[] = [
   { key: 'luck', by: 'marlow', text: 'Bit of luck wanted. Any size.', ok: or(any('acorn', 'feather', 'riverstone', 'chestnut', 'silver', 'daisy'), t => t.p?.detail === 'leaf'), yes: 'Caught nothing all day, did not fall in once. That is about the size of it.', no: 'Fell in. Not blaming it. Just telling you the order things happened.', pay: 24 },
   { key: 'purple', by: 'tilly', text: 'Purple. I do not have a reason. I turned round and wanted it.', ok: hue('purple'), yes: 'Mm. Yes. That was what it was.', no: 'No. It was definitely purple. I asked myself again.', pay: 28 },
 ]
-const CSS = `.notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 6px 4px } .note { position: relative; background: #f6eeda; border-radius: 3px; padding: 30px 18px 18px; display: flex; flex-direction: column; gap: 14px; min-height: 250px; box-shadow: 0 8px 18px -10px #0a1c1b90 } .note:nth-child(1) { rotate: -1.1deg } .note:nth-child(2) { rotate: .7deg; background: #f6d9d6 } .note:nth-child(3) { rotate: -.4deg; background: #dbe8ea }
-.note::before { content: ''; position: absolute; left: 50%; top: 9px; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); box-shadow: 0 3px 3px -1px #0005 } .note p { font: 500 19px/1.32 var(--font); text-wrap: pretty } .note .by { margin-top: auto; font-style: italic; color: var(--ink-soft) } @media (max-width: 760px) { .notes { grid-template-columns: 1fr } .note { min-height: 0 } }`
+const CSS = `.notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 6px 4px } .note { position: relative; background: #f6eeda; border-radius: 3px; padding: 42px 22px 22px; display: flex; flex-direction: column; gap: 14px; min-height: 380px; box-shadow: 0 8px 18px -10px #0a1c1b90 } .note:nth-child(1) { rotate: -1.1deg } .note:nth-child(2) { rotate: .7deg; background: #f6d9d6 } .note:nth-child(3) { rotate: -.4deg; background: #dbe8ea }
+.note::before { content: ''; position: absolute; left: 50%; top: 9px; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); box-shadow: 0 3px 3px -1px #0005 } 
+.note p { font: 500 23px/1.34 var(--font); text-wrap: pretty } .note .by { margin-top: auto; font-style: italic; color: var(--ink-soft) } @media (max-width: 760px) { .notes { grid-template-columns: 1fr } .note { min-height: 0 } }`
 let styled = false; const R = rng(41)
 export function refill(ctx: Ctx) {
   while (S.wants.length < 3) { const busy = S.wants.map(w => WANTS.find(x => x.key === w.key)?.by), pool = WANTS.filter(w => !S.done.includes(w.key) && !S.wants.some(x => x.key === w.key) && !busy.includes(w.by)); if (!pool.length) { if (!S.done.length) return; S.done.splice(0, Math.ceil(S.done.length / 2)); continue } S.wants.push({ key: pool[Math.floor(R() * Math.min(pool.length, S.done.length < 3 ? 12 : pool.length))].key, day: now(ctx) }) }
 }
 export function openBoard(ctx: Ctx) {
   if (!styled) { style(CSS); styled = true } refill(ctx); const root = h('div')
-  const list = () => { const g = h('div', 'notes'); for (const s of S.wants) { const w = WANTS.find(x => x.key === s.key); if (!w) continue; const n = h('article', 'note'), b = h('button', 'btn small', 'Offer something'); b.onclick = () => offer(w); n.append(h('p', '', w.text), h('div', 'by', who(w.by).name), b); g.append(n) } root.replaceChildren(g) }
+  const list = () => { const g = h('div', 'notes'); for (const s of S.wants) { const w = WANTS.find(x => x.key === s.key); if (!w) continue; const n = h('article', 'note'), b = h('button', 'btn small', 'Offer something'); b.onclick = () => offer(w); n.append(rich(w.text), h('div', 'by', who(w.by).name), b); g.append(n) } root.replaceChildren(g) }
   const offer = (w: Want, said = '') => {
     const ids = ctx.inventory.all().map(i => i.id).filter(id => !['furniture', 'decor', 'keepsake'].includes(ctx.items.get(id).category)), back = h('button', 'btn small quiet', 'Back to the board'); back.onclick = list
-    const top = h('div', 'card marigold'); top.append(h('p', '', said || w.text), h('div', 'soft', who(w.by).name)); const c = h('div', 'col', '', [top, ids.length ? pickGrid(ctx, ids, id => give(w, id)) : h('p', 'soft', 'Your bag is empty. It suits you, but it does not help.'), back]); c.style.gap = '14px'; root.replaceChildren(c)
+    const top = h('div', 'card marigold'); top.append(rich(said || w.text), h('div', 'soft', who(w.by).name)); const c = h('div', 'col', '', [top, ids.length ? pickGrid(ctx, ids, id => give(w, id)) : h('p', 'soft', 'Your bag is empty. It suits you, but it does not help.'), back]); c.style.gap = '14px'; root.replaceChildren(c)
   }
   const give = (w: Want, id: string) => {
     const t = thing(ctx, id); if (!w.ok(t)) { ctx.audio.play('rustle'); offer(w, w.no); return } if (!ctx.inventory.remove(id)) return
     const pay = Math.round(t.d.value * 1.25) + (w.pay ?? 20); S.wants = S.wants.filter(x => x.key !== w.key); S.done.push(w.key); ctx.inventory.petals += pay; ctx.audio.play('sell'); warm(w.by, 4); let extra = ''
     if (w.gift?.item) { reward(ctx, null, { item: w.gift.item }); extra = ctx.items.get(w.gift.item).name } else if (w.gift?.decor) { const l = [...ctx.items.list('decor'), ...ctx.items.list('furniture')].filter(d => d.value < 160); if (l.length) { const d = l[Math.floor(R() * l.length)]; ctx.inventory.add(d.id); extra = d.name } }
     if (S.done.length === 4 && !S.details.includes('wave')) reward(ctx, null, { detail: 'wave' })
-    const card = h('div', 'card moss'), p = h('span', 'price'); p.innerHTML = uiIcon('petal'); p.append(String(pay)); card.append(h('p', '', w.yes), h('div', 'by soft', who(w.by).name)); const r = h('div', 'row', extra ? `And ${extra.toLowerCase()}, wrapped in a page of the almanac.` : 'Left for you behind the board, in a twist of paper.'); r.prepend(p)
+    const card = h('div', 'card moss'), p = h('span', 'price'); p.innerHTML = uiIcon('petal'); p.append(String(pay)); card.append(rich(w.yes), h('div', 'by soft', who(w.by).name)); const r = h('div', 'row', extra ? `And ${extra.toLowerCase()}, wrapped in a page of the almanac.` : 'Left for you behind the board, in a twist of paper.'); r.prepend(p)
     const b = h('button', 'btn main', 'Good'); b.onclick = () => { refill(ctx); pins(ctx); list() }; const c = h('div', 'col', '', [card, r, b]); c.style.gap = '16px'; b.style.alignSelf = 'start'; root.replaceChildren(c)
   }
   list(); ctx.ui.open({ id: 'board', title: 'The notice board', element: root, width: 'wide', onClose: () => { refill(ctx) } })
@@ -87,3 +88,5 @@ export function pins(ctx: Ctx) {
   ctx.spaces.world.scene.add(pinned)
 }
 export function setupBoard(ctx: Ctx) { pins(ctx); ctx.interactables.add({ space: 'world', position: new THREE.Vector3(BOARD.x, ctx.spaces.world.groundAt(BOARD.x, BOARD.z, 50), BOARD.z), radius: 2.5, priority: 0.6, prompt: () => 'Read the notice board', interact: () => openBoard(ctx) }) }
+/** For the test: how many natural things and how many jewels answer each want. */
+export const answers = (ctx: Ctx, ids: string[]) => WANTS.map(w => { const l = ids.map(id => thing(ctx, id)).filter(t => w.ok(t)); return [w.key, l.filter(t => !t.p).length, l.filter(t => t.p).length] as const })

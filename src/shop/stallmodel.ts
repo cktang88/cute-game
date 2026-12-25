@@ -72,7 +72,7 @@ export function buildStall(tier: 0 | 1 | 2, ground: (x: number, z: number) => nu
   step(0.84, 0.5, 3.5, 0.42); if (tier === 2) step(1.08, 0.05, 2.9, 0.4)
   // velvet runner with a soft fold over the counter edge
   const run = (w: number, y: number, z0: number, z1: number, drop: number, c: string) => k.add(velvet(), sheet(60, 12, (u, v) => { const x = (u - 0.5) * w, f = Math.sin(u * 46) * 0.012 + Math.sin(u * 17 + 1) * 0.012; if (v < 0.6) return V(x, y + 0.008 + noiseish(u, v) * 0.004, z0 + (z1 - z0) * (v / 0.6)); const t = (v - 0.6) / 0.4; return V(x, y - t * drop + 0.01, z1 + 0.02 * Math.min(1, t * 5) + f * t) }, () => 0, (_u, v) => v > 0.93 ? '#d8a64a' : c), '#fff')
-  run(4.3, 0.622, 0.72, 1.245, 0.2, '#6b2440'); run(3.1, 0.866, 0.36, 0.72, 0.1, '#6b2440'); if (tier === 2) run(2.6, 1.106, -0.1, 0.27, 0.1, '#6b2440')
+  run(4.3, 0.631, 0.72, 1.245, 0.2, '#6b2440'); run(3.1, 0.874, 0.36, 0.72, 0.1, '#6b2440'); if (tier === 2) run(2.6, 1.114, -0.1, 0.27, 0.1, '#6b2440')
   // little plinths under every open spot
   for (const s of SPOTS) if (s.tier <= tier) k.lathe([[0, 0], [0.155, 0], [0.165, 0.012], [0.15, 0.03], [0.142, 0.036], [0, 0.036]], '#5b4030', T(s.p.x, s.p.y - 0.062, s.p.z)).cushion(0.27, 0.23, 0.05, '#8d3557', T(s.p.x, s.p.y - 0.018, s.p.z))
   // ---- back: planks, a shelf of working clutter
@@ -98,7 +98,7 @@ export function buildStall(tier: 0 | 1 | 2, ground: (x: number, z: number) => nu
   // ---- sign, lamps, company
   if (top) { gemSign(k, T(0, 2.86, 1.62, 0, -0.12), 1.15, 0.5) } else { gemSign(k, T(0, fh + 0.52, fz + 0.36, 0, -0.05), 1.15, 0.46); for (const x of [-0.42, 0.42]) k.beam(V(x, fh - 0.02, fz + 0.02), V(x, fh + 0.6, fz + 0.31), 0.05, 0.05, DARK) }
   const hook = (x: number) => { k.rod([V(x, fh - 0.14, fz + 0.08), V(x, fh - 0.17, fz + 0.24), V(x, fh - 0.26, fz + 0.26)], 0.012, '#3d3a3c'); k.lantern(V(x, fh - 0.26 - 0.38, fz + 0.26), 1.05) }
-  hook(-1.95); if (tier) hook(1.95)
+  hook(-1.95); hook(1.95)
   // crates and pots, never quite tidy
   const crate = (x: number, y: number, z: number, w: number, ry: number) => { for (let i = 0; i < 3; i++) for (const s of [1, -1]) { k.plank(w, 0.09, 0.025, PALE, T(x, y + 0.06 + i * 0.105, z, ry).multiply(T(0, 0, s * w * 0.36))); k.plank(w * 0.72, 0.09, 0.025, PALE, T(x, y + 0.06 + i * 0.105, z, ry).multiply(T(s * w * 0.5, 0, 0, Math.PI / 2))) } for (const a of [1, -1]) for (const b of [1, -1]) k.plank(0.34, 0.05, 0.05, OAK, T(x, y + 0.17, z, ry).multiply(T(a * w * 0.46, 0, b * w * 0.32, 0, 0, Math.PI / 2))); k.plank(w, 0.02, w * 0.68, DARK, T(x, y + 0.05, z, ry)) }
   crate(2.95, 0, 0.85, 0.52, 0.25); crate(2.88, 0.35, 0.8, 0.44, -0.2); pot(k, 2.86, 0.42, 0.8, 1.05); sprig(k, V(2.86, 0.62, 0.8), 0.3, 26, '#6f9a47', '#f2c14e', 0.55)

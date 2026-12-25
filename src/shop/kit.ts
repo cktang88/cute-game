@@ -45,8 +45,8 @@ export const cloth = lazy('cloth', () => {
   return m
 })
 let wv: ReturnType<typeof paint> | null = null
-const weave = () => wv ??= paint(128, (u, v) => { const a = Math.sin(u * Math.PI * 64), b = Math.sin(v * Math.PI * 64), o = (Math.floor(u * 64) + Math.floor(v * 64)) % 2 ? Math.abs(a) : Math.abs(b), n = per(u, v, 5, 5, 3); const g = 0.84 + o * 0.12 + (n - 0.5) * 0.2; return { c: [g, g, g], h: o * 0.5, r: 0.95 } }, 1)
-export const velvet = lazy('velvet', () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 1, sheen: 1, sheenRoughness: 0.38, sheenColor: new THREE.Color('#d58fb0'), normalMap: weave().normalMap, normalScale: new THREE.Vector2(0.15, 0.15) }))
+const weave = () => wv ??= paint(256, (u, v) => { const a = Math.sin(u * Math.PI * 32), b = Math.sin(v * Math.PI * 32), o = (Math.floor(u * 32) + Math.floor(v * 32)) % 2 ? Math.abs(a) : Math.abs(b), n = per(u, v, 5, 5, 3); const g = 0.84 + o * 0.12 + (n - 0.5) * 0.2; return { c: [g, g, g], h: o * 0.5, r: 0.95 } }, 1)
+export const velvet = lazy('velvet', () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 1, sheen: 1, sheenRoughness: 0.38, sheenColor: new THREE.Color('#a96a88'), normalMap: weave().normalMap, normalScale: new THREE.Vector2(0.15, 0.15) }))
 export const iron = lazy('iron', () => new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.5 }))
 export const stone = lazy('stone', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, ...paint(256, (u, v) => { const a = per(u, v, 6, 6, 5), b = per(u, v, 30, 30, 3, 9), l = smooth(0.6, 0.7, per(u, v, 9, 9, 4, 50)); const g = 0.6 + a * 0.4 + (b - 0.5) * 0.3; return { c: [g * (1 - l * 0.25), g * (0.98 - l * 0.04), g * (0.93 - l * 0.4)], h: a * 1.6 + b, r: 0.9 } }, 2.4) }))
 export const paper = lazy('paper', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }))
@@ -113,7 +113,7 @@ export class Kit {
 }
 export const T = (x: number, y: number, z: number, ry = 0, rx = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z)
 export function plankGeo(l: number, h: number, d: number, r: () => number, wear: number) {
-  const nx = Math.max(2, Math.min(14, Math.round(l / 0.22))), g = new THREE.BoxGeometry(l, h, d, nx, 4, 4), p = g.attributes.position, uv = g.attributes.uv, N = g.attributes.normal, e = new Float32Array(p.count), s = r() * 90, o = r(), bow = (r() - 0.5) * 0.012 * l, tw = (r() - 0.5) * 0.02, c = Math.min(h, d, 0.1) * 0.24, v = V(0, 0, 0)
+  const nx = Math.max(2, Math.min(14, Math.round(l / 0.22))), g = new THREE.BoxGeometry(l, h, d, nx, 4, 4), p = g.attributes.position, uv = g.attributes.uv, N = g.attributes.normal, e = new Float32Array(p.count), s = r() * 90, o = r(), bow = (r() - 0.5) * 0.012 * Math.min(l, 1.3), tw = (r() - 0.5) * 0.02, c = Math.min(h, d, 0.1) * 0.24, v = V(0, 0, 0)
   const hy = h / 2, hz = d / 2, hx = l / 2
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i); const nX = Math.abs(N.getX(i)) > 0.5, nY = Math.abs(N.getY(i)) > 0.5
