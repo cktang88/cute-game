@@ -59,3 +59,4 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 51 | P0 | shop, house, explore, critters | Third playthrough: story 8, writing 9, economy 4, puzzles 6, camera 5; ten faults assigned | building |
 | 52 | P0 | cafe (new), shop, gather, house | Owner: a café with coffee, matcha and baking; a full craft with latte art, or hire a neighbour to run it. docs/refs/cafe.md | building |
 | 53 | P0 | audio (new) | Owner: the best free music, analysed to fit each scene, 5+ tracks with a theme, plus effects and wilderness ambience. docs/refs/music.md | building |
+| 54 | P0 | critters (lead), explore, ui | Owner: moving feels good. Camera stays behind, kinder jumps, climbing edges, jump off every bridge, umbrella with an updraft on Shift, collision boxes swept | building |

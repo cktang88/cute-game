@@ -25,15 +25,18 @@ export function plantGuest(kind: GuestKind, x: number, z: number, scale = 0.8, t
 // ---- clearing: a half-metre mask of ground where nothing small may grow
 const N = 1024
 export const clearMask = new Uint8Array(N * N).fill(255)
+/** Lawns where people stand among furniture: clearing them leaves short turf (128) instead of bare ground. x0, z0, x1, z1 */
+const TRIM = [[89, 111, 97, 118]]
+const trimmed = (x: number, z: number) => TRIM.some(t => x > t[0] && z > t[1] && x < t[2] && z < t[3])
 let version = 0
 export const clearVersion = () => version
 function stamp(x: number, z: number, r: number, v: number, square: boolean) {
   const i0 = Math.max(0, Math.round((x - r + 256) * 2)), i1 = Math.min(N - 1, Math.round((x + r + 256) * 2 - 1)), j0 = Math.max(0, Math.round((z - r + 256) * 2)), j1 = Math.min(N - 1, Math.round((z + r + 256) * 2 - 1))
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (square || ((i + 0.5) / 2 - 256 - x) ** 2 + ((j + 0.5) / 2 - 256 - z) ** 2 < r * r) clearMask[j * N + i] = v
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (square || ((i + 0.5) / 2 - 256 - x) ** 2 + ((j + 0.5) / 2 - 256 - z) ** 2 < r * r) clearMask[j * N + i] = v === 0 && trimmed((i + 0.5) / 2 - 256, (j + 0.5) / 2 - 256) ? 128 : v
   version++
 }
 /** Remove grass, flowers and litter from a patch (tilled soil, a placed bench). Cheap; takes effect next frame. Trees stay. */
 export const clearGround = (x: number, z: number, r: number, square = false) => stamp(x, z, r, 0, square)
 /** Let it grow back. */
 export const restoreGround = (x: number, z: number, r: number, square = false) => stamp(x, z, r, 255, square)
-export const isClear = (x: number, z: number) => clearMask[Math.min(N - 1, Math.max(0, Math.floor((z + 256) * 2))) * N + Math.min(N - 1, Math.max(0, Math.floor((x + 256) * 2)))] === 0
+export const isClear = (x: number, z: number) => clearMask[Math.min(N - 1, Math.max(0, Math.floor((z + 256) * 2))) * N + Math.min(N - 1, Math.max(0, Math.floor((x + 256) * 2)))] < 200

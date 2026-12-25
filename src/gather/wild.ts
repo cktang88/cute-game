@@ -5,6 +5,7 @@ import { forestAt, heightAt, HALF, inBounds, lakeDistAt, meadowAt, normalAt, pat
 import { stampContact } from '../world/contact.ts'
 import { clearGround, treeList } from '../world/flora/api.ts'
 import { removeShrubs } from '../world/flora/scatter.ts'
+import { isDark, nightFlowers } from './dusk.ts'
 import { halo, haloBegin, haloEnd, haloFor } from './halo.ts'
 import { wear } from './wear.ts'
 import { Batch } from './batch.ts'
@@ -56,7 +57,8 @@ const RULES: Rule[] = [
   { id: 'acorn', n: 7, per: [1, 1], rad: 0, w: (x, z, f) => 0.12 + f * 0.6 + N.mother(x, z) * 0.6, s: 1, days: 1, kind: 'tree' },
   { id: 'wheat', n: 7, per: [3, 5], rad: 1.5, w: (x, z, f) => (1 - f) * (N.farm(x, z) + N.home(x, z) * 0.12), s: 1, days: 2, kind: 'patch' },
   { id: 'oats', n: 6, per: [3, 5], rad: 1.5, w: (x, z, f) => (1 - f) * (N.farm(x, z) * 0.6 + N.village(x, z) * 0.4), s: 1, days: 2, kind: 'patch' },
-  { id: 'tea-leaves', n: 11, per: [2, 4], rad: 3, w: (x, z) => N.springs(x, z), s: 1, days: 2, kind: 'bush' },
+  { id: 'evening-primrose', n: 18, per: [2, 4], rad: 1.6, w: (x, z, f) => (1 - f) * (N.home(x, z) + N.village(x, z) * 0.35 + 0.03), s: 1.15, days: 1, night: true },
+  { id: 'moon-melon', n: 4, per: [1, 1], rad: 1.6, w: (x, z, f) => (1 - f) * N.home(x, z), s: 1, days: 2, kind: 'patch', night: true },
 ]
 /** River stones in twos to fours on the bank between home and the bridge, where the path looks over it: x, z, how many. The water's edge itself is under the bank, out of sight. */
 const BANK: [number, number, number][] = [[34, 74, 3], [36.2, 82, 2], [34, 90.2, 3], [32.4, 98, 2], [30, 102, 2], [51, 97, 2], [47.4, 104, 2], [44.6, 109, 2]]
@@ -66,7 +68,7 @@ export const GARDEN = { x0: -39.5, x1: -16, z0: 55.5, z1: 77 }
 const spawns: Spawn[] = [], grid = new Map<number, Spawn[]>(), big: Spawn[] = []; let ctx: Ctx, dirty = true
 const near2 = new THREE.Vector3(1e9, 0, 0), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3()
 let plants: Batch, woods: Batch
-const isNight = () => ctx.clock.hour >= 20 || ctx.clock.hour < 5.5
+const isNight = () => isDark(ctx.clock.hour)
 const available = (s: Spawn) => ctx.clock.day >= s.back && (!s.night || isNight()) && (s.luck >= 1 || hash1(s.v * 977 + ctx.clock.day * 31) < s.luck)
 
 function place() {
@@ -103,6 +105,12 @@ function place() {
       if (got) c++
     }
   })
+  // the tea garden: rows that follow the hill, wide enough apart to walk between
+  { const q = poi('springs'), fits = (x: number, z: number) => heightAt(x, z) > 0.2 && waterAt(x, z) === -Infinity && slopeAt(x, z) < 0.3 && pathDist(x, z) > 1.9 && Math.hypot(x - q.x, z - q.z) > (q.flatR ?? 0) + 1.5 && free(x, z, 0.9) && !big.some(t => t.kind === 'tree' && Math.hypot(t.x - x, t.z - z) < 3.2); let best = -1; const row: [number, number][] = []
+    const lay = (cx: number, cz: number, out: [number, number][] | null) => { const n = normalAt(cx, cz, 3), l = Math.hypot(n[0], n[2]) || 1, ux = n[0] / l, uz = n[2] / l; let k = 0; for (let r = -2; r <= 2; r++) for (let i = -4; i <= 4; i++) { const b = (i + (r & 1) * 0.5) * 1.22, d = r * 2.15 + Math.sin(b * 0.35 + 1) * 0.55, x = cx + ux * d - uz * b, z = cz + uz * d + ux * b; if (fits(x, z)) { k++; out?.push([x, z]) } } return k + Math.min(1.5, l * 8) }
+    const SUN = [[0.56, 0.59, 0.58], [0.11, 0.73, 0.68], [-0.45, 0.64, 0.62], [-0.9, 0.43, 0.11]] /* at 10, 12, 14 and 16 */, sunny = (x: number, z: number) => { const y = heightAt(x, z) + 0.5; let k = 0; for (const [a, b, c] of SUN) { let lit = 1; for (let d = 4; d < 60 && lit; d += 4) if (heightAt(x + a * d, z + c * d) > y + b * d) lit = 0; k += lit } return k }
+    for (let a = 0; a < 48; a++) for (const r of [19, 23, 27, 31, 35, 39]) { const x = q.x + Math.cos(a * 0.131) * r, z = q.z + Math.sin(a * 0.131) * r, k = lay(x, z, null) - pathDist(x, z) * 0.25 + sunny(x, z) * 5; if (k > best) { best = k; row[0] = [x, z] } }
+    const l: [number, number][] = []; lay(...row[0], l); const rt = rng(5202); l.forEach(([x, z], i) => { const w = bushModel('tea-leaves', 1, i % 3), s: Spawn = { key: `tea${i}`, id: 'tea-leaves', kind: 'bush', x, z, y: heightAt(x, z) - 0.05, yaw: rt() * 6.283, s: 0.98 + rt() * 0.14, v: Math.floor(uid / 3) * 3 + 3 + i % 3, days: 2, night: false, luck: 1, rare: ctx.items.get('tea-leaves').rarity, back: 0, r: w.r, sq: 0, wob: 9, amp: 0, dir: 0, grow: 1, on: true, fruit: w.anchors.map(() => 1) }; uid = s.v + 1; spawns.push(s); big.push(s); removeShrubs(x, z, 2); clearGround(x, z, 1.05); stampContact(x, z, 0.85, { litter: 0.8, moss: 0.2, shade: 0.25, spread: 1.5 }) }) }
   const rnd = rng(4711); BANK.forEach(([x, z, n], c) => {
     const a0 = rnd() * 6.283; clearGround(x, z, 1.5)
     for (let i = 0, got = 0; i < 24 && got < n; i++) {
@@ -180,9 +188,9 @@ function refresh() {
   }
   for (const s of big) {
     const d = Math.hypot(s.x - p.x, s.z - p.z), av = ctx.clock.day >= s.back; if (av && !s.on) { s.on = true; s.fruit!.fill(1); s.grow = 0 } use(s, d, 16); if (d > (s.kind === 'tree' ? 210 : 80) * q) continue
-    woodMatrix(s, M); if (s.kind === 'bush') { const w = woody(s, d < 8 * q ? 0 : d < 20 * q ? 1 : d < 52 * q ? 2 : 3); woods.add(w.parts, M); if (d < 60 * q) woods.shade(w.shade, M) } if (d > (s.kind === 'tree' ? 60 : 30) * q) continue; const size = (s.kind === 'tree' ? TREES[s.id].fruit : bushFruit(s.id)) * (0.1 + 0.9 * ease.back(Math.min(1, s.grow))), an = s.kind === 'tree' ? treeShape(s.id, s.v % 2).bunches : shape(s).anchors
+    woodMatrix(s, M); if (s.kind === 'bush') { const t = s.id === 'tea-leaves' /* forty in rows, not three in a hedge */, e = t ? 0.55 * q : q, w = woody(s, d < 8 * e && !(t && q <= 0.5) ? 0 : d < (t ? (q > 0.5 ? 9 : 4.6) * q : 20 * q) ? 1 : d < (t ? (q > 0.5 ? 30 : 16) : 52) * q ? 2 : 3); woods.add(w.parts, M); if (d < 60 * q) woods.shade(w.shade, M) } if (d > (s.kind === 'tree' ? 60 : 30) * q) continue; const size = (s.kind === 'tree' ? TREES[s.id].fruit : bushFruit(s.id)) * (0.1 + 0.9 * ease.back(Math.min(1, s.grow))), an = s.kind === 'tree' ? treeShape(s.id, s.v % 2).bunches : shape(s).anchors
     const close = eyeDist(s.x, s.y + 2, s.z) < 8, fl = near(s.kind === 'tree' ? d * 1.5 + 2 : d + 2); for (let i = 0; i < an.length; i++) if (s.fruit![i % s.fruit!.length]) { const a = an[i], tree = s.kind === 'tree'; for (let b = 0, n = tree ? bunch(s.id, i) : 1; b < n; b++) {
-      const m = tree ? hangAt(a, i, b, size, M2).premultiply(M) : M2.multiplyMatrices(M, at(a[0], a[1] - size * 0.92, a[2], 0, i * 1.9, 0, size)), e = close ? eyeDist(m.elements[12], m.elements[13], m.elements[14]) : 99; plants.add((tree ? hungParts : itemParts)(s.id, e < (tree ? 2.2 : 3.2) ? 0 : e < (tree ? 4.5 : 6) ? 1 : fl), m) } }
+      const m = tree ? hangAt(a, i, b, size, M2).premultiply(M) : M2.multiplyMatrices(M, at(a[0], a[1] - size * 0.92, a[2], 0, i * 1.9, 0, size)), e = close ? eyeDist(m.elements[12], m.elements[13], m.elements[14]) : 99; plants.add((tree ? hungParts : itemParts)(s.id, s.id === 'tea-leaves' /* a hundred at a time */ ? (e < 1.6 && q > 0.5 ? 0 : e < 4 * q ? 1 : e < 8 * q ? 2 : 3) : e < (tree ? 2.2 : 3.2) ? 0 : e < (tree ? 4.5 : 6) ? 1 : fl), m) } }
     if (s.on && d < 42) glint.add(s.x, s.y + (s.kind === 'tree' ? 1.7 : 0.8), s.z, hash1(s.v), s.rare)
   }
   extraGlints.forEach(f => f()); replant(); plants.end(); woods.end(); glint.end(); haloEnd(); near2.copy(p); dirty = false
@@ -199,6 +207,7 @@ let hourSeen = -1, growing = false
 export const wildSystem: System = {
   name: 'gather-wild',
   async setup(c) {
+    nightFlowers((x, z, r, add) => { const cx = Math.floor((x + HALF) / CELL), cz = Math.floor((z + HALF) / CELL); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const q of grid.get((cx + i) * 64 + cz + j) ?? []) if (q.on && (q.id === 'evening-primrose' || q.id === 'moonbell' || q.id === 'moon-melon') && Math.hypot(q.x - x, q.z - z) < r) add(q.x, q.y + 0.55, q.z) })
     ctx = c; await setupOrchard(c); plants = new Batch('gather:finds', true); woods = new Batch('gather:trees', true, true); halo.name = 'gather:halo'; c.spaces.world.scene.add(plants.group, woods.group, halo); place(); for (const s of big) if (s.kind === 'tree') standing(s); for (const s of spawns) if (s.kind === 'item' || s.kind === 'patch') wear(s.x, s.z, 1.5, s.id === 'daisy' || s.id === 'poppy' ? 0.6 : 0.42, 0.03)
     c.save.slice<{ back: [string, number][]; half?: [string, number[]][]; drops?: [string, number, number, number][] }>('wild', { save: () => ({ back: spawns.filter(s => s.back > c.clock.day).map(s => [s.key, s.back]), half: big.filter(s => s.on && s.fruit!.includes(0)).map(s => [s.key, s.fruit!]), drops: [...drops].map(d => [d.id, +d.m.position.x.toFixed(2), +d.m.position.z.toFixed(2), d.m.scale.x]) }), load: d => {
       const by = new Map(spawns.map(s => [s.key, s])); for (const [k, b] of d.back) { const s = by.get(k); if (s) { s.back = b; s.on = false; s.fruit?.fill(0) } } for (const [k, f] of d.half ?? []) { const s = by.get(k); if (s?.fruit?.length === f.length) s.fruit = f }

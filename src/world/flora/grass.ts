@@ -54,11 +54,12 @@ vec3 gN; vec3 bladePos(){
   vec2 cw = xz*.85 + vec2(sin(xz.y*1.7),cos(xz.x*1.9))*.35, cid = floor(cw); float ch = mix(hash2(cid), aRnd.z, .35), ca = hash2(cid+7.)*6.283;
   float keep = smoothstep(uRange.x,uRange.y,dist+(aRnd.x-.5)*uRange.y*.2)*(1.-smoothstep(uRange.z,uRange.w,dist+(aRnd.x-.5)*uRange.w*.2));
   keep *= step(aRnd.y*.92+.04, mix(g.a, smoothstep(0.,.45,g.a), m.a)); 
-  keep *= step(.5, texture2D(uClear, (xz+(aRnd.zw-.5)*(.45+.25*uSward))/512.+.5).r);   // cleared ground has a ragged edge
+  float cl = texture2D(uClear, (xz+(aRnd.zw-.5)*(.45+.25*uSward))/512.+.5).r; keep *= step(.25, cl);   // cleared ground has a ragged edge
   float thatch = step(aRnd.w, .36); float h = m.r*mix(mix(.42,1.05,aRnd.z), .16+.3*aRnd.z, thatch)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*mix(.58,1.,smoothstep(-.42,-.12,turf(xz)+(ch-.5)*.22))*.95*keep*smoothstep(0.,.9,g.a);
   if (uSward < .5) h = max(h, mix(.07,.17,aRnd.z)*mix(.7,1.3,ch)*(1.+smoothstep(12.,60.,dist)*.9)*smoothstep(5.,14.,dist)*keep*smoothstep(0.,.4,g.a));   // mown lawns still have a pile
   // The sward: a low, dense mat of leaning turf under the tall blades, so no smooth ground shows between them up close.
   if (uSward > .5) h = mix(.12,.32,aRnd.z*aRnd.z)*mix(.65,1.3,ch)*keep*smoothstep(0.,.4,g.a);
+  if (cl < .75) h = min(h, mix(.05,.12,aRnd.z)*mix(.75,1.2,ch));   // trimmed turf round the café tables
   float w = uWide*mix(.42,1.95,aRnd.w*aRnd.w*aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*step(.01,keep)*mix(1.,.8,m.b);
   float ang = aRnd.x*6.283; vec2 lean = normalize(vec2(cos(ang),sin(ang))*.7 + vec2(cos(ca),sin(ca)));
   vec2 wind = windAt(vec3(xz.x,0.,xz.y)); float gust = length(wind);
@@ -111,7 +112,7 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', 'vec3 bp = bladePos(); vec3 objectNormal = gN;').replace('#include <begin_vertex>', 'vec3 transformed = bp;')
         .replace('#include <shadowmap_vertex>', '#if defined( USE_SHADOWMAP )\nworldPosition.xyz += uSunDir*.12;\n#endif\n#include <shadowmap_vertex>')
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vG; varying vec4 vB; varying vec3 vGn; uniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = .3, gRamp = .3; vec3 gGlow = vec3(.95,.95,.5);\n${IGN}`)
-        .replace('#include <map_fragment>', 'vec3 gg = mix(vec3(dot(vG,vec3(.3,.59,.11))), vG, 1.05)*mix(vec3(.85,.88,.92), vec3(.98,.93,.85), vB.x); float calm = 1.-.95*uNight; gg *= mix(vec3(1.), vec3(1.3,1.12,.52), uNight); diffuseColor.rgb = gg*(1.+calm*(.3*smoothstep(.75,1.,abs(vB.w))-.22*smoothstep(.3,0.,abs(vB.w)))*smoothstep(.4,.95,vB.z)); gAo = mix(mix(.5,1.,vB.y), .86, .75*uNight); gFill = 1.1; gThin = mix(vB.x*vB.z*.8, .4, .7*uNight); diffuseColor.rgb *= 1.+calm*.13*sign(vB.w)*smoothstep(.0,.12,abs(vB.w))*smoothstep(.4,.95,vB.z);')
+        .replace('#include <map_fragment>', 'vec3 gg = mix(vec3(dot(vG,vec3(.3,.59,.11))), vG, 1.05)*mix(vec3(.85,.88,.92), vec3(.98,.93,.85), vB.x); float calm = 1.-.95*uNight; gg = mix(gg, mix(gg*vec3(1.2,1.06,.6), dot(gg,vec3(.3,.59,.11))*vec3(.90,1.07,.50), .85), uNight); diffuseColor.rgb = gg*(1.+calm*(.3*smoothstep(.75,1.,abs(vB.w))-.22*smoothstep(.3,0.,abs(vB.w)))*smoothstep(.4,.95,vB.z)); gAo = mix(mix(.5,1.,vB.y), .84, .92*uNight); gFill = 1.1; gThin = mix(vB.x*vB.z*.8, .25, .9*uNight); diffuseColor.rgb *= 1.+calm*.13*sign(vB.w)*smoothstep(.0,.12,abs(vB.w))*smoothstep(.4,.95,vB.z);')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_lambert_pars_fragment>', LIGHT_GLSL)
     }
     mat.customProgramCacheKey = () => 'flora-grass'

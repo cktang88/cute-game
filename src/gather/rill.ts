@@ -48,7 +48,7 @@ function water() {
   const mesh = new THREE.Mesh(g, m); mesh.name = 'gather:rill'; mesh.receiveShadow = true; mesh.renderOrder = 2; mesh.userData.noReflect = true; mesh.visible = false; return mesh
 }
 const FULL = L + 0.6
-let on = false, waiting = false, running = false, wetMesh: THREE.Mesh, litter: THREE.Mesh, ctx: Ctx, reach = (_x: number) => {}
+let on = false, waiting = false, seen = 0, running = false, wetMesh: THREE.Mesh, litter: THREE.Mesh, ctx: Ctx, reach = (_x: number) => {}
 /** How far along the water has come: x of its front, or null while it is dry. */
 export const rill = {
   get on() { return on && !waiting && !running },
@@ -60,7 +60,8 @@ export const rill = {
   /** The first water waits for you to be there to see it. */
   update(dt: number) {
     if (!on) return; const p = ctx.player.position, d = Math.hypot(p.x - THREE.MathUtils.clamp(p.x, RILL.x1, RILL.x0), p.z - RILL.z)
-    if (waiting && ctx.space.id === 'world' && d < 13) { waiting = false; running = true; wetMesh.visible = true; const V = new THREE.Vector3(); let last = -1; sound('water', V.set(RILL.x0, Y(RILL.x0) + 0.1, RILL.z), 0.8, 1)
+    seen = waiting && ctx.space.id === 'world' && d < 13 && !ctx.input.locked && ctx.cam.camera.position.distanceToSquared(p) < 200 ? seen + dt : 0 // not while the camera is away at the wheel
+    if (seen > 0.8) { seen = 0; waiting = false; running = true; wetMesh.visible = true; const V = new THREE.Vector3(); let last = -1; sound('water', V.set(RILL.x0, Y(RILL.x0) + 0.1, RILL.z), 0.8, 1)
       tween(6, k => { if (!on || !running) return; const a = k * FULL; uFill.value = a; const x = RILL.x0 - Math.min(L, a); V.set(x, Y(x) + 0.12, RILL.z); if (Math.floor(a * 3) > last) { last = Math.floor(a * 3); burst('drop', V, { n: 4, speed: 0.6, up: 1, size: 0.07, life: 0.4, gravity: 6, radius: 0.06, colors: ['#e6fbff', '#a4e2f7'] }); burst('leaf', V, { n: 1, speed: 0.6, up: 0.9, size: 0.1, life: 0.9, colors: ['#a8642e', '#c98a3c'] }); if (last % 5 === 0) sound('water', V, 1 + k * 0.3, 0.6) } litter.position.set(-Math.min(1, k * 2) * 0.6, -k * 0.09, 0); reach(x) }, () => { if (!running) return; running = false; litter.visible = false; ringPop(V, '#cfeef6', 1.6); sound('discover', V, 1.1, 0.6); after(0.4, () => ctx.ui.toast('The rill is running. The row beside it will look after itself', { kind: 'good' })) }) }
     if (this.on && d < 9 && Math.random() < dt * 0.35) { const x = SPOUTS[Math.floor(Math.random() * 6)]; sound('water', new THREE.Vector3(x, Y(x), RILL.z), 1.7 + Math.random() * 0.3, 0.12) }
   },

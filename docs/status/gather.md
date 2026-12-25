@@ -13,7 +13,9 @@
 - **For the café** (`glasshouse.ts`, `cups.ts`): ids `coffee-cherry`, `tea-leaves`, `honey`, each with a `perfect-` version. Three coffee shrubs in a glasshouse by the potting shed (30 game hours watered a crop; never dry for more than 4 hours gives perfect). Twelve tea bushes round the Steaming Terraces, back after two days, perfect from 5 to 10 in the morning. Two jars of honey every second day from the hives at Lavender Steps, perfect from 15 to 19.
 - **The wheel's jewel** is an aquamarine (the director's decision). Two seams stand beside the path between home and the village, one on each bank, so there are now nine in the valley.
 - **Developer mode** (`dev.ts`): Farm and Go entries for all of the above; `tools/devtest.mjs` presses them.
-- Checks: `node tools/gathertest.mjs` plays the loop (45 checks, including blank icons); `node tools/icons.mjs` draws the icon sheet.
+- **Night garden** (`dusk.ts`): moon melons, whose white flowers open at 20:00 and set fruit only once night has fallen (or you dust them); evening primroses, buds by day, open and pickable after dark, 50 wild; hawk moths that visit both, and will land on you if you stand still. Dev: Farm, Night garden.
+- **Tea garden** (`wild.ts`): clipped rows along the contour near the Steaming Terraces, wide enough apart to walk between, placed where the hill leaves it in sun from 10 to 16 h.
+- Checks: `node tools/gathertest.mjs` plays the loop (49 checks, including blank icons); `node tools/icons.mjs` draws the icon sheet.
 
 ## Judge scores: the bar (8 in every category, one frame kept) was NOT met
 Seven rounds, a fresh judge each time. No judge kept a frame. Rounds 1 to 5 gave one score per category; rounds 6 and 7 scored each frame, shown here as the range over the seven stills (j1, j3, j4, j5, k4, k6, k9). Frames changed between the two sets, so do not read R5 to R6 as a trend.
@@ -38,6 +40,21 @@ Fixed since, **not judged again**: faceted plums near the camera, larger nuts, r
 
 Unbuilt beds are now old furrows with self-sown fennel, beans on canes, squash, kale and leeks (`fallow()` in `garden.ts`), and garden soil is darker. Also **not judged**; the director asked for no more rounds before the playthrough. The survivors vanish when a bed is bought and cast no sun shadow.
 
+**Farm round, December** (fresh hostile judge beside real photographs, overall per subject): basket 4.5, giant pumpkin 6, wheat 4, glasshouse 5, tea 4, hives 4.5. None kept; the photograph won all six pairs. Rebuilt since: wheat ears with husks and beards, a woven basket, a gabled glasshouse with streaked and misted panes, tea rows, one curved lobed leaf for every squash, pumpkin ribs, cabbage edges, the globe flower. The hives belong to explore (`places/farm.ts`).
+
+| Overall, a fresh judge each time | basket | giant | wheat | glasshouse | tea, near / far | night bed / night wild |
+|---|---|---|---|---|---|---|
+| Before the rebuild | 4.5 | 6 | 4 | 5 | 4 | - |
+| Round 2 | 5 | 5.5 | 6 | 5 | 4 / 4 | 6 / 5.5 |
+| Round 3 | 5 | 5.5 | 6 | 6 | 4.5 / 4.5 | 4.5 / 5.5 |
+
+**The bar of 8 is not met and no frame was kept.** Camera angles for the basket and the near tea changed between rounds 2 and 3. Changed after round 3, not judged: finer squash leaves, tea leaves down to the ground, a calmer moon melon. Still open: one-tone wicker and wheat, smooth pumpkin skin, tomatoes with one highlight, dark gaps between tea rows, no light plan at night. Both judges also marked down the hero as a plush toy (critters' stream).
+
+## Blind player, three game days (before the night garden)
+Clear what to do 5, satisfying to harvest 8, to plant and look after 5, variety 7, not tedious 5, wants a fourth day 7.
+Fixed since, not replayed: a bed is only sold to a long press that began on its sign (a held harvest key had bought one); four corners mark the plot the key will act on, and the prompt holds steadier between beds; one-time notes say that a crop is its own seed, what water and tending do, and why a crop came out extra or perfect.
+For others: the shop's "All" is the default button and sold everything on a stray press; no cooking or jam found at home; only the head shows in bed; the mirror prompt grabs you on the way to the bedroom.
+
 ## After the first playthrough (gathering 8, farming 7)
 - Watering goes to the plant the prompt names. `gathertest` tries digging, planting, watering, harvesting and mining while facing eight ways.
 - "F for other seeds" stays on the plant prompt until the wheel is opened that way or five seeds are in (Y on a pad, + on touch).
@@ -53,6 +70,7 @@ Unbuilt beds are now old furrows with self-sown fennel, beans on canes, squash, 
 
 ## Cost, my named groups, every pass (`tools/cost.mjs`, thousands of triangles)
 Limits given: 120 low, 450 high.
+With all six beds planted and ripe, measured from the middle of the garden: 108 low and 427 high (it was 157 and 749). Crops beyond 9 m and all crop shadows use a merged, thinned shape (`coarse()` in `geo.ts`), and the path dressing is cut into 4 m squares (`spreadOut()` in `lod.ts`). High has almost no room left: the next thing added to the garden must pay for itself. The table below is for the usual garden and is older than this.
 
 | | in front of the house | in the garden | meadow | village | Hushwood |
 |---|---|---|---|---|---|
@@ -69,3 +87,18 @@ How: `lod.ts` builds fixed things at three levels with one merged shadow shape; 
 - **Camera and character:** bushes, big mushrooms and the garden arch hide the player; the player is almost black at night.
 - **Critters:** the trowel, pick and can are in the paws but hide behind the big head from the follow camera, and both judges missed them. Larger tools, or arms held further out, would help every garden action.
 - `wear()` and `clearGround()` thin grass around my finds and garden through the shared ground map.
+
+## Late December round: budget, replay, tea, basket
+**One thing at a time, judged once each** (fresh hostile judge beside photographs): tea 4.5 to **5**, basket 5 to **5.5** (the wicker alone 7). No frame kept, bar of 8 not met. After its verdict the tea got a dark inside with leaves lapping over it, and the basket's heap now settles piece by piece on what lies below; neither change has been judged.
+
+**Second blind farming player** (three days, the version before the changes below): clear 5, harvest 8, plant and look after 6, variety 6, not tedious 5, fourth day 7. The bar of 7 was missed on four of six. Its words: "Positioning is the tedium, not the farming."
+
+Changed because of it:
+- Hold E beside a bed and the whole bed is done from where you stand; planting runs on into watering, watering into tending. Walk on and the job comes with you.
+- The bed in front of you wins over the one behind; reach is 2.15 m; show stands keep quiet while there is work in hand.
+- Beds not yet bought are weeds and old furrows. They used to carry crops nobody could pick.
+- The seed wheel keeps one order, and says what a perfect seed is good for.
+- `market.ts`: the barrow by the gate takes any kind of surplus, all of it at once, and the mill cart pays 60 percent of its value next morning. Perfect ones stay with you.
+- The first time outdoors a note says where the garden is; once more if it has not been found.
+
+Seen by the player, in other folders: a dotted hole through the blanket in bed; a framed picture sunk into the staircase; the camera jamming on walls; E opening the box before the letter was read; no prompt at the seed cart in Mosswick; the notice board found only by chance on day three.

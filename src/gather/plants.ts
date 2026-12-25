@@ -1,6 +1,7 @@
 /** Things with roots: fruit trees, berry bushes, and every stage a garden plant goes through. Real metres. */
+import { moonFlower } from './dusk.ts'
 import * as THREE from 'three'
-import { at, C, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
+import { at, C, GOLDEN, hash1, mix, mul, n3, ring, coarse, palmLeaf, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
 import { plantMat, plantWindMat, goldMat } from './materials.ts'
 import { grainStage } from './grain.ts'
 import { bunch, hangAt, TREES, treeShape } from './orchard.ts'
@@ -28,8 +29,27 @@ const BUSH: Record<string, Leafy & { h: number; w: number; lobes: number; fruit:
   blueberry: { c0: C('#25603f'), c1: C('#4f9a4c'), c2: C('#a4d468'), len: 0.16, w: 0.42, h: 0.62, lobes: 5, fruit: 0.23 } as any,
 }
 BUSH['tea-leaves'] = { c0: C('#1f5230'), c1: C('#3f8a3a'), c2: C('#a9d24f'), len: 0.17, w: 0.3, serr: 0.06, h: 0.72, lobes: 7, fruit: 0.17 } as any; BUSH.blackberry.w = 0.42; BUSH.blueberry.w = 0.42
+/** A tea bush kept as they are kept: plucked flat at the top, wide enough to touch its neighbours, new tips standing up bright all over it. */
+/** A plucked tea bush: a low flat cushion, its underside tucked in and dark, its table thick with small new shoots. */
+function teaBush(lod: 0 | 1 | 2 | 3, variant: number): Woody {
+  const s = new Sculpt(0.11), sh = new Sculpt(0.06), sd = variant * 7.7, D = C('#1f4028'), A = C('#467f33'), B = C('#7fb23a'), N = C('#cde050'), anchors: P3[] = []
+  const rim = (a: number) => 1 + 0.07 * Math.sin(a * 3 + sd) + 0.05 * Math.sin(a * 5 + sd * 2), pillow = (x: number, z: number) => 0.03 * Math.sin(x * 6 + sd) * Math.cos(z * 6.5 + sd) + 0.014 * Math.sin(x * 14 + z * 9)
+  const roof = (r: number) => 0.52 - 0.05 * r * r / 0.4 - 0.19 * ss(0.62, 0.86, r) // height of the table at r from the middle, falling away at the rim
+  const [nu, nv] = [[30, 14], [20, 9], [14, 7], [10, 5]][lod], patch = (x: number, y: number, z: number) => n3(x * 3.4 + sd, y * 3, z * 3.4)
+  s.surface({ nu, nv, s: [0.1, 0.35, 0, 0], p: (u, v) => { const a = u * TAU, k = rim(a); if (v < 0.4) { const w = v / 0.4, r = (0.36 + 0.5 * ss(0, 1, w)) * k; return [Math.sin(a) * r, -0.3 + 0.62 * w, Math.cos(a) * r] } const r = 0.86 * (1 - (v - 0.4) / 0.6), x = Math.sin(a) * r * k, z = Math.cos(a) * r * k; return [x, roof(r) - 0.045 + pillow(x, z) * ss(0.86, 0.6, r), z] },
+    c: (u, v) => { const a = u * TAU, r = 0.86 * (1 - (v - 0.4) / 0.6); return mix(D, A, (0.12 + lod * 0.14) * ss(0.2, 0.6, v) + 0.4 * ss(0.35, 0.75, n3(Math.sin(a) * r * 11 + sd, v * 9, Math.cos(a) * r * 11))) } }) // the dark inside: what you see is the leaves over it
+  const n = [5200, 2100, 430, 160][lod], q0 = [0.95, 1.4, 2.6, 3.7][lod]
+  for (let i = 0; i < n; i++) {
+    const h = hash1(i * 3 + sd), h2 = hash1(i * 7 + sd + 1), h3 = hash1(i * 13 + sd), a = i * GOLDEN, k = rim(a), low = i % 7 < 2, r = low ? 0.86 : i % 7 < 4 /* the shoulder is steep, so it needs more than its share */ ? 0.62 + h3 * 0.24 : Math.sqrt(h3) * 0.8, y = low ? 0.34 - 0.34 * h : 0, R = low ? 0.37 + 0.5 * ss(0, 1, (y + 0.3) / 0.62) : r, x = Math.sin(a) * R * k, z = Math.cos(a) * R * k, e = low ? 1 : ss(0.55, 0.86, r), g = patch(x, 0, z)
+    const young = !low && h2 < 0.15 + g * 0.7, c = low ? mix(mix(A, B, h2 * 0.9), D, h * h * 0.6) : young ? mix(B, N, 0.55) : mix(A, B, 0.4 + h * 0.6), q = q0 * (0.8 + h2 * 0.5)
+    s.leaf({ m: at(x * 0.985, low ? y : roof(r) + pillow(x, z) * ss(0.86, 0.6, r) - 0.02, z * 0.985, 0, e > 0.4 ? a + (h - 0.5) * 1.6 : h * TAU * 3, 0).multiply(at(0, 0, 0, (young ? 0.75 : 1.2) + e * 0.25 + (h2 - 0.5) * 0.5, 0, (h - 0.5) * 0.5, q)), len: 0.08, w: 0.021, bend: 0.7, fold: 0.35, belly: 0.85, tip: 0.8, c, c2: young ? mix(N, C('#e4ee86'), h * 0.5) : mix(c, N, 0.3), veins: 0, vein: 0.3, nu: 2, nv: 2, s: [0.36, young ? 0.85 : 0.6, 0, 0] })
+  }
+  for (let i = 0; i < 5; i++) { const a = i * GOLDEN + sd, r = 0.2 + 0.09 * i, x = Math.sin(a) * r, z = Math.cos(a) * r; anchors.push([x, roof(r) + pillow(x, z) + 0.08, z]) }
+  sh.lathe([[0.4, 0], [0.82, 0.24], [0.7, 0.44], [0, 0.5]], C('#ffffff')); return { parts: part(s), anchors, r: 0.66, h: 0.52, shade: sh.geometry() }
+}
 export function bushModel(id: string, lod: 0 | 1 | 2 | 3, variant = 0): Woody {
   const key = `bush:${id}:${lod}:${variant}`; let r = cache.get(key); if (r) return r
+  if (id === 'tea-leaves') { r = teaBush(lod, variant); r.parts[0].geo.name = key; cache.set(key, r); return r }
   const B = BUSH[id], s = new Sculpt([0.5, 0.24, 0.11, 0.06][lod]), sh = new Sculpt(0.06), anchors: P3[] = [], sd = variant * 5.3 + 1
   for (let i = 0; i < B.lobes; i++) { const a = i / (B.lobes - 1) * TAU + sd, mid = i === B.lobes - 1, rr = mid ? 0 : 0.48 * (0.8 + hash1(i + variant) * 0.4), lr = (mid ? 0.55 : 0.36 + hash1(i * 3 + variant) * 0.1) * (B.h / 0.8), y = mid ? B.h * 0.55 : lr * 0.62; lobe(s, Math.sin(a) * rr, y, Math.cos(a) * rr, lr, [170, 80, 40, 16][lod], [0.95, 1.25, 1.7, 2.6][lod], B, sd + i * 2.1, 0.86); sh.ball(lr, C('#ffffff'), { m: at(Math.sin(a) * rr, y, Math.cos(a) * rr, 0, i, 0, [1, 0.86, 1]) })
     for (let k = 0; k < (mid ? 3 : 2); k++) { const b = a + (mid ? k * 2.1 : (k - 0.5) * 1.1), e = 0.35 + hash1(i * 5 + k) * 0.45, q = lr * 0.98; anchors.push([Math.sin(a) * rr + Math.sin(b) * q * Math.cos(e), y + Math.sin(e) * q * 0.86 - 0.12, Math.cos(a) * rr + Math.cos(b) * q * Math.cos(e)]) } }
@@ -44,7 +64,7 @@ type Form = 'flower' | 'mushroom' | 'root' | 'head' | 'vine' | 'stake' | 'berry'
 export interface Grow { form: Form; /** game hours per stage */ hours: number; yield: number; size: number; again?: boolean; likes: string; leaf?: [RGB, RGB] }
 const F = (hours: number, size: number, likes: string, y = 2): Grow => ({ form: 'flower', hours, yield: y, size, likes })
 export const GROW: Record<string, Grow> = {
-  daisy: F(1.6, 0.62, 'strawberry', 3), poppy: F(1.8, 0.68, 'daisy', 3), lavender: F(2.4, 0.66, 'carrot', 3), foxglove: F(3, 0.95, 'bluebell'), bluebell: F(2.6, 0.62, 'glowcap', 3), sunflower: F(3.2, 1.15, 'pumpkin'), moonbell: F(5, 0.72, 'glowcap'),
+  daisy: F(1.6, 0.62, 'strawberry', 3), poppy: F(1.8, 0.68, 'daisy', 3), lavender: F(2.4, 0.66, 'carrot', 3), foxglove: F(3, 0.95, 'bluebell'), bluebell: F(2.6, 0.62, 'glowcap', 3), sunflower: F(3.2, 1.15, 'pumpkin'), moonbell: F(5, 0.72, 'glowcap'), 'evening-primrose': F(2, 0.86, 'moon-melon', 3), 'moon-melon': { form: 'vine', hours: 3.4, yield: 2, size: 0.5, likes: 'evening-primrose' },
   chanterelle: { form: 'mushroom', hours: 3, yield: 2, size: 0.42, likes: 'bluebell' }, porcini: { form: 'mushroom', hours: 2.8, yield: 2, size: 0.42, likes: 'foxglove' }, flyagaric: { form: 'mushroom', hours: 2.2, yield: 2, size: 0.42, likes: 'bluebell' }, glowcap: { form: 'mushroom', hours: 3.6, yield: 2, size: 0.42, likes: 'moonbell' },
   carrot: { form: 'root', hours: 1.8, yield: 2, size: 0.6, likes: 'lavender' }, cabbage: { form: 'head', hours: 2.6, yield: 1, size: 0.74, likes: 'daisy' }, pumpkin: { form: 'vine', hours: 4, yield: 1, size: 0.66, likes: 'sunflower' }, tomato: { form: 'stake', hours: 2.6, yield: 3, size: 0.24, likes: 'poppy', again: true },
   strawberry: { form: 'berry', hours: 2.2, yield: 3, size: 0.19, likes: 'daisy', again: true }, blueberry: { form: 'berry', hours: 3, yield: 3, size: 0.18, likes: 'flyagaric', again: true }, blackberry: { form: 'berry', hours: 2.8, yield: 3, size: 0.2, likes: 'poppy', again: true }, cloudberry: { form: 'berry', hours: 4.4, yield: 2, size: 0.26, likes: 'chanterelle', again: true },
@@ -59,11 +79,18 @@ const fronds = (s: Sculpt, n: number, L: number) => { for (let k = 0; k < n; k++
 export interface StagePart { parts: Part[]; m: THREE.Matrix4; shade?: THREE.BufferGeometry }
 const sc = new Map<string, StagePart[]>()
 /** Everything to draw for a plant at a stage 0..4 (4 = ripe). `fruit` false hides the crop (just picked). */
-export function stageModel(id: string, stage: number, variant = 0, far: 0 | 1 | 2 = 0): StagePart[] {
+export function stageModel(id: string, stage: number, variant = 0, lod: 0 | 1 | 2 | 3 | 4 = 0): StagePart[] {
+  if (lod > 2) { // 3: the whole plant merged and thinned, for across the garden. 4: thinner still, only ever drawn as a shadow
+    const key = `${id}:${stage}:${variant}:${lod}`; let r = sc.get(key); if (r) return r; const by = new Map<Part, { geo: THREE.BufferGeometry; m: THREE.Matrix4 }[]>(), mats = new Map<THREE.Material, Part>()
+    for (const q of stageModel(id, stage, variant, 2)) for (const p of q.parts) { const k = mats.get(p.mat) ?? p; mats.set(p.mat, k); (by.get(k) ?? by.set(k, []).get(k)!).push({ geo: p.geo, m: q.m }) }
+    r = [{ m: new THREE.Matrix4(), parts: [...by].map(([p, l]) => ({ ...p, geo: coarse(l, lod === 3 ? 0.05 : 0.085) })) }]; sc.set(key, r); return r
+  }
+  const far = lod as 0 | 1 | 2
   const key = `${id}:${stage}:${variant}:${far}`; let out = sc.get(key); if (out) return out
+  const wide = variant >= 10 && variant < 20, giant = variant >= 20; variant %= 10 // ten more: the night flowers are open; twenty more: a giant, made with more care
   const b = baseId(id), k = kindOf(id), g = growOf(id)!, s = new Sculpt([0.62, 0.24, 0.07][far]), I = new THREE.Matrix4(); out = []; const def = b
-  const small = g.form === 'berry' || g.form === 'stake' || g.form === 'tree', put = (item: string, m: THREE.Matrix4) => out!.push({ parts: itemParts(item, Math.min(3, (small ? 2 : 1) + far) as 1), m }), tint = (h: string) => C(h), v = (i: number) => hash1(variant * 19 + i)
-  const pal = ({ daisy: '#fdf6e4', poppy: '#ee4a26', lavender: '#8f7bd8', foxglove: '#d873b2', bluebell: '#6d7ae6', sunflower: '#ffc42e', moonbell: '#c9dcff' } as Record<string, string>)[k]
+  const small = g.form === 'berry' || g.form === 'stake' || g.form === 'tree', put = (item: string, m: THREE.Matrix4) => out!.push({ parts: itemParts(item, Math.min(3, (giant ? 0 : small ? 2 : 1) + far) as 1), m }), tint = (h: string) => C(h), v = (i: number) => hash1(variant * 19 + i)
+  const pal = ({ daisy: '#fdf6e4', poppy: '#ee4a26', lavender: '#8f7bd8', foxglove: '#d873b2', bluebell: '#6d7ae6', sunflower: '#ffc42e', moonbell: '#c9dcff', 'evening-primrose': '#ffe45e' } as Record<string, string>)[k]
   if (g.form === 'tree') { if (stage === 0) sprout(s, 1.7, 3); else if (stage === 4) treeShape(k, variant % 2).bunches.forEach((a, i) => { for (let b = 0; b < (far > 1 ? 1 + i % 2 : bunch(k, i)); b++) out!.push({ parts: hungParts(id, Math.min(3, 2 + far) as 2), m: hangAt(a, i, b, TREES[k].fruit * 1.08, new THREE.Matrix4()) }) }) } // the tree itself stands in orchard.ts
   else if (stage === 0) { if (g.form === 'mushroom') { for (let i = 0; i < 9; i++) s.ball(0.022 + v(i) * 0.016, (_u, q) => mix(C('#cdbfa4'), C('#fff8ea'), q), { nu: 8, nv: 6, m: at((v(i + 3) - 0.5) * 0.3, 0.012, (v(i + 7) - 0.5) * 0.3, 0, 0, 0, [1, 1.2, 1]) }) } else sprout(s, 0.9 + v(1) * 0.3) }
   else switch (g.form) {
@@ -78,10 +105,11 @@ export function stageModel(id: string, stage: number, variant = 0, far: 0 | 1 | 
     case 'head': if (stage < 3) rosette(s, 5 + stage * 3, 0.14 + stage * 0.09, 0.07 + stage * 0.035, C('#5f9a56'), C('#b5d98c'), { t: 0.95, ruffle: 0.012, seed: variant, bend: -0.3 }); else put(stage === 4 ? id : b, at(0, -0.02, 0, 0, variant * 1.7, 0, g.size * (stage === 4 ? 1 : 0.72))); break
     case 'grain': grainStage(s, k, stage, variant, isPerfect(id)); break
     case 'vine': {
-      for (let i = stage === 4 ? 3 : 0; i < 3 + stage * 2 + (stage === 4 ? 2 : 0); i++) { const a = i * GOLDEN + variant, r = 0.1 + (i / 11) * 0.36 * (stage / 3), h = 0.13 + v(i) * 0.12 + stage * 0.02; s.tube([[0, 0.02, 0], [Math.sin(a) * r * 0.7, h * 0.8, Math.cos(a) * r * 0.7], [Math.sin(a) * r, h, Math.cos(a) * r]], 0.012, G2, { nu: 5, nv: 5, s: leafS }); const LL = 0.16 + stage * 0.03, tl = 1.1 + v(i + 5) * 0.4; for (const q of [-2, -1, 0, 1, 2]) s.leaf({ m: at(Math.sin(a) * r, h, Math.cos(a) * r, tl, a, 0).multiply(at(0, 0, 0.004 * Math.abs(q), 0, 0, q * -0.78)), len: LL * (1.12 - Math.abs(q) * 0.13), w: LL * 0.47, bend: 0.75, fold: 0.22, belly: 0.8, tip: 0.62, serr: 0.1, ruffle: 0.016, rf: 17, nu: 8, nv: 12, s: [0.12, 0.7, 0, 0], col: (u, w) => { const au = Math.abs(u), vn = Math.max(0, 1 - au * 8) + Math.max(0, Math.sin((w * 5 - au * 1.6) * TAU) - 0.7) * 2.2, bl = n3(u * 4 + i, w * 6, q + variant); return mix(mix(mix(C('#2f6a34'), C('#6fa544'), bl * 0.9), C('#a9c95e'), ss(0.7, 1, Math.max(au, w)) * 0.5), C('#d3e59a'), Math.min(1, vn) * 0.55) } }) }
+      for (let i = stage === 4 ? 3 : 0; i < 3 + stage * 2 + (stage === 4 ? 2 : 0); i++) { const a = i * GOLDEN + variant, r = 0.1 + (i / 11) * 0.36 * (stage / 3), h = 0.13 + v(i) * 0.12 + stage * 0.02; s.tube([[0, 0.02, 0], [Math.sin(a) * r * 0.7, h * 0.8, Math.cos(a) * r * 0.7], [Math.sin(a) * r, h, Math.cos(a) * r]], 0.012, G2, { nu: 5, nv: 5, s: leafS }); const LL = 0.16 + stage * 0.03, tl = 1.1 + v(i + 5) * 0.4, moon = k === 'moon-melon'; palmLeaf(s, at(Math.sin(a) * r, h, Math.cos(a) * r, tl, a, (v(i + 9) - 0.5) * 0.4), LL * (moon ? 0.72 : 0.92) * (1 + v(i + 13) * 0.25), { seed: i + variant * 3, c: moon ? C('#3f7d74') : undefined, mid: moon ? C('#77ab95') : undefined, tip: moon ? C('#bfe0c4') : undefined }) }
       for (let i = 0; i < stage; i++) { const a = i * 2.1 + 1, w0 = 0.3 + stage * 0.03; s.tube([[Math.sin(a) * 0.12, 0.05, Math.cos(a) * 0.12], [Math.sin(a + 0.4) * w0, 0.1, Math.cos(a + 0.4) * w0], [Math.sin(a + 0.8) * w0 * 1.2, 0.05, Math.cos(a + 0.8) * w0 * 1.2], [Math.sin(a + 1.1) * w0 * 1.3, 0.12, Math.cos(a + 1.1) * w0 * 1.3], [Math.sin(a + 1.1) * w0 * 1.2, 0.15, Math.cos(a + 1.1) * w0 * 1.2]], 0.008, G2, { nu: 5, nv: 14, s: leafS }) }
-      if (stage === 2) for (let i = 0; i < 2; i++) for (let p = 0; p < 5; p++) s.leaf({ m: at(0.16 - i * 0.3, 0.27, 0.12 + i * 0.1).multiply(ring(p / 5 * TAU, 0, 0, 0.75)), len: 0.13, w: 0.05, bend: 0.4, c: C('#f08a10'), c2: C('#ffcf3e'), nv: 6, s: pet })
-      if (stage === 3) { s.ball(0.12, (u) => mix(C('#5f8f3a'), C('#c9d06a'), Math.abs(Math.sin(u * TAU * 4))), { m: at(0.06, 0.1, 0.12, 0, 0, 0, [1, 0.85, 1]), s: [0.6, 0.1, 0, 0] }) } if (stage === 4) put(id, at(0.03, -0.01, 0.08, 0, variant * 1.9, 0, g.size)); break }
+      if (stage === 2 && k === 'moon-melon') for (const [x, z, y, q] of [[0.14, 0.18, 0.38, 1], [-0.22, 0.08, 0.44, 0.86], [0.04, -0.2, 0.47, 0.92]]) { s.tube([[x * 0.4, 0.05, z * 0.4], [x * 0.8, y * 0.7, z * 0.8], [x, y, z]], 0.011, G2, { nu: 6, nv: 6, s: leafS }); moonFlower(s, at(x, y - 0.01, z).multiply(ring(Math.atan2(x, z), 0, 0, 0.55)), 0.2 * q, wide) }
+      else if (stage === 2) for (let i = 0; i < 2; i++) for (let p = 0; p < 5; p++) s.leaf({ m: at(0.16 - i * 0.3, 0.27, 0.12 + i * 0.1).multiply(ring(p / 5 * TAU, 0, 0, 0.75)), len: 0.13, w: 0.05, bend: 0.4, c: C('#f08a10'), c2: C('#ffcf3e'), nv: 6, s: pet })
+      if (stage === 3) { s.ball(0.12, (u) => mix(C(k === 'moon-melon' ? '#8fae9a' : '#5f8f3a'), C(k === 'moon-melon' ? '#e3ecd8' : '#c9d06a'), Math.abs(Math.sin(u * TAU * 4))), { m: at(0.06, 0.1, 0.12, 0, 0, 0, [1, 0.85, 1]), s: [0.6, 0.1, 0, 0] }) } if (stage === 4) put(id, at(0.03, -0.01, 0.08, 0, variant * 1.9, 0, g.size)); break }
     case 'stake': case 'berry': {
       const st = g.form === 'stake', H = st ? [0, 0.32, 0.62, 0.9, 0.95][stage] : [0, 0.18, 0.28, 0.36, 0.4][stage] * (k === 'strawberry' ? 1 : 1.2), c1 = k === 'cloudberry' ? C('#4c7a34') : DG
       if (st) { s.tube([[0.03, -0.1, -0.03], [0.02, 0.55, -0.03], [0.035, 1.15, -0.03]], 0.019, (_u, q) => mix(C('#7d6242'), C('#c0a274'), q), { nu: 7, nv: 6, s: bark }); s.tube([[0, 0, 0], [0.03, H * 0.35, 0.02], [-0.02, H * 0.7, 0], [0.02, H, 0]], 0.017, G2, { nu: 7, nv: 10, s: leafS }) }

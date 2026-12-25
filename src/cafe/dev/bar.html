@@ -1,15 +1,21 @@
 <!doctype html><meta charset=utf8><style>body{margin:0;background:#222}canvas{display:block}</style><script type=module>
 import * as THREE from 'three'
+/* the game's weather must not reach the counter: turn all of it on, and nothing here may change */ import { atmosUniform } from '../../world/atmos.ts'
+atmosUniform.value.fill(.6)
 import { Bar } from '../bar/scene.ts'
+import { JugMilk } from '../bar/milk.ts'
 import { Shot, IDEAL } from '../bar/shot.ts'
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = .93; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; document.body.append(r.domElement)
-const b = new Bar(r); window.bar = b; b.coat('#c0622e', '#f0d2ae'); const W = innerWidth, H = innerHeight, D = (n, s = null, f = 0) => { for (let i = 0; i < n; i++) b.draw(1 / 30, i === n - 1 ? W : 8, i === n - 1 ? H : 6, s, f) }
-window.run = what => { b.reset(); b.view = 'basket'; b.showTamper = false; b.finger = null; b.pull = 0; b.lock = 0; b.grinding = false
+const b = new Bar(r); window.bar = b; b.coat('#b5602f', '#e9b98c'); const W = innerWidth, H = innerHeight, D = (n, s = null, f = 0) => { for (let i = 0; i < n; i++) b.draw(1 / 30, i === n - 1 ? W : 8, i === n - 1 ? H : 6, s, f) }
+window.run = (what, o = {}) => { if (o.at) b.fistAt.fromArray(o.at); if (o.arm) b.fistArm.fromArray(o.arm); b.reset(); b.view = 'basket'; b.showTamper = false; b.finger = null; b.pull = 0; b.lock = 0; b.grinding = false
   const grind = () => { for (let i = 0; i < 90; i++) { b.at.set(Math.sin(i * .11) * .22, Math.cos(i * .07) * .2); b.drop(.2) } }
-  if (what === 'grind') { b.grinding = true; b.at.set(-.1, .05); for (let i = 0; i < 60; i++) { b.drop(.2); if (i > 50) D(1) } b.shape(); D(1) }
+  if (what === 'empty') D(20); if (what === 'grind') { b.grinding = true; b.at.set(-.1, .05); for (let i = 0; i < 60; i++) { b.drop(.2); if (i > 50) D(1) } b.shape(); D(1) }
   if (what === 'level') { grind(); let q = [-.5, .3]; for (let i = 0; i < 40; i++) { const n = [Math.sin(i * .5) * .45, .35 - i * .012]; b.sweep(...q, ...n); q = n } b.shape(); b.finger = new THREE.Vector2(...q); D(12); console.warn('level', b.level.toFixed(2)) }
   if (what === 'tamp') { grind(); for (let i = 0; i < 40; i++) b.sweep(Math.sin(i) * .5, Math.cos(i * 1.3) * .5, Math.sin(i + 1) * .5, Math.cos(i * 1.3 + 1.3) * .5); b.pressed = .4; b.shape(); b.showTamper = true; b.tamperY = b.surfaceY; D(12) }
   if (what === 'pull' || what === 'blond') { grind(); b.view = 'machine'; b.lock = 1; D(60); const s = new Shot(IDEAL); b.pull = 1; for (let t = 0; t < (what === 'pull' ? 6 : 11); t += 1 / 30) s.step(1 / 30); D(40, s, s.out / 40) }
-  const g = r.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)) }
+  if (what.startsWith('steam')) { b.view = 'steam'; const m = b.milk = new JugMilk(); b.steamOn = true; b.jugX = .28; D(2); const T = { steam1: 2.2, steam2: 8, steam3: 5 }[what]; for (let t = 0; t < T; t += 1 / 30) { b.jugY = what === 'steam3' ? -m.rise - .04 : m.air < .46 ? -m.rise : .2 - m.rise; m.step(1 / 30, true, b.depth, .4); b.draw(1 / 30, 8, 6, null, 0, true) } D(1) }
+  const g = r.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); probe() }
+window.names = () => { const o = []; b.s.traverse(m => { if (m.material && !m.material.customProgramCacheKey().startsWith('indoors|')) !m.material.isShaderMaterial && o.push(m.type + ' ' + m.material.type) }); if (o.length) console.warn('not indoors:', o.join(', ')) }; names()
+window.probe = () => { const g = r.getContext(), o = []; b.s.traverse(m => { if (!m.isMesh || o.length > 60) return; const mp = r.properties.get(m.material), pr = mp.currentProgram; if (!pr) return; const L = g.getUniformLocation(pr.program, 'uAtmos[6]'); o.push((mp.uniforms?.uAtmos?.value?.length ?? '-') + ':' + (L ? Array.from(g.getUniform(pr.program, L)).map(x => x.toFixed(1)).join('/') : 'none')) }); const c = {}; for (const k of o) c[k] = (c[k] ?? 0) + 1; if (Object.keys(c).some(k => /[1-9]/.test(k.split(':')[1]))) console.warn('the weather gets in: ' + JSON.stringify(c)) }
 window.__ready = true
 </script>

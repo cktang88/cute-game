@@ -1,18 +1,35 @@
 import { dev } from '../core/dev.ts'
+import { tearoom } from '../explore/places/tearoom.ts'
 import type { System } from '../core/types.ts'
 import { counterTest, counterTick } from './counter.ts'
 import { pourTest } from './cup/pour.ts'
 import { pullTest } from './bar/pull.ts'
-import { openCoffee, openPour } from './drink.ts'
+import { steamTest } from './bar/steam.ts'
+import { whiskTest } from './bowl/whisk.ts'
+import { bakeTest } from './dough/bake.ts'
+import { tartTest } from './tart/bake.ts'
+import { openTart, openBake, openCoffee, openMatcha, openMilk, openPour } from './drink.ts'
+import { cafeGuests, fill, hand, lease, openBack, restoreTearoom, setupTearoom, tearoomTick, welcome } from './tearoom.ts'
+import { atWork, newHelp, share } from './help.ts'
+import { canMake, make, openStand, show } from './pastry.ts'
+import { orderOf, PAIRS } from './regulars.ts'
+import { person } from '../shop/state.ts'
 import { C, initCafe } from './state.ts'
-export { openCoffee, openPour }
-export const cafeTest = { C, openPour, openCoffee, get counter() { return counterTest }, get pour() { return pourTest }, get pull() { return pullTest } }
+export { openCoffee, openMatcha, openPour }
+export const cafeTest = { C, get door() { return tearoom.door }, openTart, get tart() { return tartTest }, orderOf, PAIRS, openBake, get bake() { return bakeTest }, openPour, openCoffee, openMilk, openMatcha, openBack, lease, welcome, hand, fill, canMake, make, openStand, show, person, guests: cafeGuests, atWork, share, get whisk() { return whiskTest }, get steam() { return steamTest }, get counter() { return counterTest }, get pour() { return pourTest }, get pull() { return pullTest } }
 export const cafeSystems: System[] = [{
   name: 'cafe',
   setup(ctx) {
-    initCafe(ctx, () => {}); (window as unknown as { __cafe?: unknown }).__cafe = cafeTest
-    dev({ group: 'Cafe', label: 'A coffee, from the beans', find: 'espresso grinder tamp machine shot', actions: { Make: c => { void openCoffee(c) } } },
+    initCafe(ctx, restoreTearoom); setupTearoom(ctx); (window as unknown as { __cafe?: unknown }).__cafe = cafeTest
+    dev({ group: 'Cafe', label: 'The tearoom', find: 'lease open customers guests sign tins pantry money busy', state: () => C.leased ? `${C.open ? 'Open' : 'Closed'}, ${C.served} served` : 'To let', actions: {
+      'Open now': c => { lease(c); C.open = true; const d = tearoom.terrace; if (c.space.id === 'world') c.player.teleport(d.x + 1.5, d.z - 3, Math.PI) }, 'A guest': c => { lease(c, false); C.open = true; welcome(c, undefined, true) }, 'Two who should talk': c => { lease(c, false); C.open = true; const p = PAIRS.find(p => p.when() && !C.told.includes('pair:' + p.id)); if (!p) { c.ui.toast('Nobody has anything to settle yet: hear more of their stories first.', { kind: 'info' }); return } welcome(c, p.two[0], true); welcome(c, p.two[1], true) }, 'Busy morning': c => { lease(c, false); C.open = true; for (let i = 0; i < 5; i++) welcome(c, undefined, true) }, 'Help: Bettony': c => { lease(c, false); C.help = newHelp('bettony', 0); C.open = true }, 'Help: Wick': c => { lease(c, false); C.help = newHelp('wick', 0); C.open = true }, 'Help: Osric': c => { lease(c, false); C.help = newHelp('osric', 0); C.open = true }, 'Help: Barnaby': c => { lease(c, false); C.help = newHelp('barnaby', 0); C.open = true }, 'Nobody helps': () => { C.help = null }, 'Fill the stand': () => { C.bakes = { loaf: 6, bun: 6, tart: 6, cake: 6 }; C.baked = 1; show() }, 'Fill the tins': () => { C.beans = C.tea = C.milk = 40 },
+      Reset: () => { Object.assign(C, { leased: false, open: false, beans: 0, tea: 0, milk: 0, served: 0, taken: 0, guests: {}, help: null }); tearoom.setOpen(false) } } },
+      { group: 'Cafe', label: 'A coffee, from the beans', find: 'espresso grinder tamp machine shot', actions: { Make: c => { void openCoffee(c) } } },
+      { group: 'Cafe', label: 'A bowl of matcha', find: 'tea whisk sieve kettle green', actions: { Whisk: c => { void openMatcha(c) } } },
+      { group: 'Cafe', label: 'Buns, by hand', find: 'bake dough knead oven bread', actions: { Bake: c => { void openBake(c) } } },
+      { group: 'Cafe', label: 'A tart, by hand', find: 'bake pastry fruit', actions: { Strawberry: c => { void openTart(c, 'strawberry') }, Apple: c => { void openTart(c, 'apple') }, Bilberry: c => { void openTart(c, 'blueberry') } } },
+      { group: 'Cafe', label: 'Milk under the steam', find: 'foam froth steam wand jug', actions: { Steam: c => { void openMilk(c) } } },
       { group: 'Cafe', label: 'The cup', find: 'latte art milk pour matcha foam', state: () => `${C.poured} poured`, actions: { 'Perfect milk': c => { void openPour(c) }, 'Stiff foam': c => { void openPour(c, { dark: 0.1, foam: 0.95 }) }, 'Thin milk': c => { void openPour(c, { dark: -0.2, foam: 0.05 }) }, Matcha: c => { void openPour(c, { dark: 0, foam: 0.5, matcha: true }) } } })
   },
-  update(_ctx, dt) { counterTick(dt) },
+  update(ctx, dt) { counterTick(dt); tearoomTick(ctx, dt) },
 }]

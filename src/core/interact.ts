@@ -4,6 +4,8 @@ export const quiet: { hides: null | ((i: Interactable) => boolean) } = { hides: 
 /** Picks the best interactable in range and runs it. The UI stream draws the prompt from `current`. */
 export const interaction = { current: null as Interactable | null, label: '', progress: 0, busy: false }
 let spent = false
+/** What the key went down on. A hold only counts there, so a key held while walking never starts something else. */
+let pressedOn: Interactable | null = null
 export const interactSystem: System = {
   name: 'interact',
   update(ctx: Ctx, dt) {
@@ -20,9 +22,10 @@ export const interactSystem: System = {
     }
     if (best !== interaction.current) interaction.progress = 0
     interaction.current = best; interaction.label = label
-    const down = ctx.input.down('interact'); if (!down) { spent = false; interaction.progress = 0 }
+    const down = ctx.input.down('interact'); if (!down) { spent = false; pressedOn = null; interaction.progress = 0 }
+    if (ctx.input.pressed('interact')) pressedOn = best
     if (!best || spent) return
-    if (best.hold) { if (down && (interaction.progress += dt / best.hold) >= 1) { spent = true; interaction.progress = 0; best.interact() } }
+    if (best.hold) { if (down && pressedOn === best && (interaction.progress += dt / best.hold) >= 1) { spent = true; interaction.progress = 0; best.interact() } }
     else if (ctx.input.pressed('interact')) { spent = true; best.interact() }
   },
 }

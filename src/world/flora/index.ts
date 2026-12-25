@@ -18,7 +18,7 @@ export { treeList, shakeables, shakeTree, clearGround, restoreGround } from './a
 /** Tint range per kind: every tree is a slightly different green, and maples run from gold to crimson. */
 const TINT: Record<Kind, (r: number, q: number) => [number, number, number]> = {
   oak: (r, q) => [0.86 + r * 0.32, 0.93 + q * 0.16, 0.8 + r * 0.2], birch: (r, q) => [0.8 + r * 0.24, 0.92 + q * 0.12, 0.98], pine: (r, q) => [0.85 + r * 0.25, 0.92 + q * 0.18, 0.95 + r * 0.15], beech: (r, q) => [0.85 + r * 0.3, 0.92 + q * 0.18, 0.9],
-  willow: (r, q) => [0.98 + r * 0.16, 1 + q * 0.1, 0.92], cherry: (r, q) => [1 + r * 0.05, 0.9 + q * 0.13, 0.96 + q * 0.08], maple: (r, q) => [0.95 + r * 0.25, 0.68 + q * q * 0.75, 0.7 + r * 0.3], elder: (r, q) => [0.85 + r * 0.2, 0.98 + q * 0.12, 0.92 + r * 0.12],
+  willow: (r, q) => [0.98 + r * 0.16, 1 + q * 0.1, 0.92], cherry: (r, q) => [1 + r * 0.05, 0.9 + q * 0.13, 0.96 + q * 0.08], maple: (r, q) => [0.84 + r * 0.2, 0.95 + q * q * 0.5, 0.85 + r * 0.25], elder: (r, q) => [0.85 + r * 0.2, 0.98 + q * 0.12, 0.92 + r * 0.12],
 }
 let host = (_k: PlantId, _b: Bag) => {}, refresh = () => {}, settled = false, seen = 0
 const mine = new Set<Collider>()

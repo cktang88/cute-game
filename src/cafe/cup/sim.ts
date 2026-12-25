@@ -15,7 +15,7 @@ export interface Pour {
   /** 0..1 */ flow: number
   /** 1 = lies on top, 0 = dives */ float: number
 }
-export interface Milk { /** 0 thin .. 0.5 silk .. 1 stiff foam */ foam: number }
+export interface Milk { /** 0 thin .. 0.5 silk .. 1 stiff foam */ foam: number; /** 0 fine .. 1 soapy bubbles */ froth?: number }
 
 /** Tuned by eye against photographs of real pours (docs/refs/cafe.md). */
 export const TUNE = { grow: 0.34, pull: 0.7, r0: 0.03, r1: 0.055, thrust: 2, reach: 1.4, damp: 1.6, sharp: 0.01, eps: 0.6, drag: 0.45 }
@@ -37,7 +37,7 @@ export class CupSim {
   private M: Record<'init' | 'force' | 'diverge' | 'jacobi' | 'project' | 'advect' | 'sharpen' | 'copy', THREE.ShaderMaterial>
   /** 0 a still spout, which pools; 1 a busy one, which throws milk forward */ private busy = 0
   /** seconds of movement left worth simulating */ private awake = 0
-  private r: THREE.WebGLRenderer; private age = 0
+  private r: THREE.WebGLRenderer; private age = 0; private laid = 0; private dry = 1
   constructor(r: THREE.WebGLRenderer, n = 1024) {
     this.r = r; this.n = n; const rt = (s: number, f: THREE.PixelFormat = THREE.RGBAFormat) => new THREE.WebGLRenderTarget(s, s, { type: THREE.HalfFloatType, format: f, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false })
     this.dye = [rt(n), rt(n)]; this.vel = [rt(this.vn), rt(this.vn)]; this.prs = [rt(this.vn), rt(this.vn)]; this.div = rt(this.vn)
@@ -47,7 +47,7 @@ export class CupSim {
       copy: mat('uniform sampler2D t; void main(){ gl_FragColor=texture2D(t,u); }', { t: null }),
       // fresh crema: darker flecks ("tiger skin"), streaks round the cup from the pour, paler toward the wall
       init: mat(/* glsl */`uniform float seed,dark,milk; void main(){ vec2 p=pos(u); float r=length(p),a=atan(p.y,p.x); vec2 w=vec2(fbm(p*2.3+seed),fbm(p*2.3+seed+31.))-.5;
-        float s=fbm(vec2(r*9.+w.x*5.,seed)+w*3.+p*1.2); float f=fbm(p*16.+w*7.+seed); float tone=.5+(s-.5)*.8+(f-.5)*.3; gl_FragColor=vec4(milk,clamp(tone+dark,0.,1.),0.,1.); }`, { seed: 0, dark: 0, milk: 0 }),
+        float s=fbm(vec2(r*9.+w.x*5.,seed)+w*3.+p*1.2); float f=fbm(p*16.+w*7.+seed); float tone=.5+(s-.5)*.55+(f-.5)*.22; gl_FragColor=vec4(milk,clamp(tone+dark,0.,1.),0.,1.); }`, { seed: 0, dark: 0, milk: 0 }),
       // carry velocity, slow it, and push where the stream lands
       force: mat(SOURCE + /* glsl */`uniform sampler2D tV; uniform float dt,damp; uniform vec4 uJet; /* target velocity, grip, radius */ void main(){ vec2 p=pos(u); vec2 v=texture2D(tV,u).xy; vec2 q=p-(v+sourceV(p))*dt; v=texture2D(tV,tex(q)).xy; v*=exp(-dt*damp);
         vec2 d=p-uSrc.xy; float g=exp(-dot(d,d)/(uJet.w*uJet.w)); v=mix(v,uJet.xy,clamp(g*uJet.z*dt,0.,1.)); float r=length(p); if(r>1.) v=vec2(0.); else { vec2 nn=p/max(r,1e-4); float e=smoothstep(.90,1.,r); v-=nn*dot(v,nn)*e; v*=1.-.35*e; } gl_FragColor=vec4(v,0.,1.); }`, { tV: null, dt: 0, damp: 0, uSrc: new THREE.Vector4(), uJet: new THREE.Vector4() }),
@@ -94,8 +94,8 @@ export class CupSim {
       M.diverge.uniforms.tV.value = this.vel[0].texture; this.pass(M.diverge, this.div); M.jacobi.uniforms.tD.value = this.div.texture
       for (let i = 0; i < 12; i++) { M.jacobi.uniforms.tP.value = this.prs[0].texture; this.pass(M.jacobi, this.prs[1]); swap(this.prs) }
       M.project.uniforms.tP.value = this.prs[0].texture; M.project.uniforms.tV.value = this.vel[0].texture; this.pass(M.project, this.vel[1]); swap(this.vel)
-      const a = M.advect.uniforms; a.tC.value = this.dye[0].texture; a.tV.value = this.vel[0].texture; a.dt.value = dt; (a.uSrc.value as THREE.Vector4).copy(src); (a.uDrop.value as THREE.Vector4).set(q > 0 ? THREE.MathUtils.smoothstep(fl, 0.35, 0.8) : 0, Math.max(0, stiff - 0.5) * 2, sink * 5, 0.42)
-      /* the stream drags threads of crema in with it: thin rings, never quite regular */ this.age += dt * (0.4 + q); { const g = this.age; a.uRing.value = 0.5 + 0.5 * Math.sin(g * 17 + 2.5 * Math.sin(g * 3.1) + Math.sin(g * 7.3)) } this.pass(M.advect, this.dye[1]); swap(this.dye)
+      const a = M.advect.uniforms; a.tC.value = this.dye[0].texture; a.tV.value = this.vel[0].texture; a.dt.value = dt; (a.uSrc.value as THREE.Vector4).copy(src); (a.uDrop.value as THREE.Vector4).set(q > 0 ? THREE.MathUtils.smoothstep(fl, 0.35, 0.8) : 0, Math.max(0, stiff - 0.5) * 2 + (milk.froth ?? 0), sink * 5, 0.42)
+      /* the stream drags threads of crema in with it: thin rings, never quite regular */ this.age += dt * (0.4 + q); if (q > 0.05 && fl > 0.6) { if (this.dry > 0.2) this.laid = 0; this.dry = 0; this.laid += dt } else this.dry += dt; { const g = this.age; a.uRing.value = Math.pow(0.5 + 0.5 * Math.sin(g * 17 + 2.5 * Math.sin(g * 3.1) + Math.sin(g * 7.3)), 2.4) * Math.max(0.45, Math.exp(-Math.max(0, this.laid - 0.35) * 1.3)) } this.pass(M.advect, this.dye[1]); swap(this.dye)
       M.sharpen.uniforms.k.value = T.sharp; M.sharpen.uniforms.eps.value = T.eps; M.sharpen.uniforms.tC.value = this.dye[0].texture; this.pass(M.sharpen, this.dye[1]); swap(this.dye)
     })
   }
