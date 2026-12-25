@@ -22,7 +22,7 @@ export class Hud {
   top = el('div', 'hud-top'); bar = el('nav', 'menubar'); prompt = el('button', 'prompt'); ticker = el('div', 'ticker'); toasts = el('div', 'toasts'); hint = el('div', 'hint'); stage = el('div', 'stage')
   private sky!: HTMLElement; private orb!: SVGGElement; private when!: HTMLElement; private roll: HTMLElement; private wallet: HTMLElement
   private lastPart = ''; private quiet = 0; private shown = 0; private target = 0; private px = 0; private py = 0; private label = ''; private rows = new Map<string, { e: HTMLElement; n: number; t: number }>()
-  private flip = false; private wide = 150; private banners: [string, string?][] = []; private bannerT = 0; private bannerAge = 0; private bannerEl: HTMLElement | null = null; private hintI = -1; private hintT = 3; private used = new Set<string>()
+  private flip = false; private wide = 150; private banners: [string, string?][] = []; private bannerT = 0; private bannerAge = 0; private bannerEl: HTMLElement | null = null; private hintI = -1; private seedHint = false; private hintT = 3; private used = new Set<string>()
   constructor(private ctx: Ctx, root: HTMLElement) {
     this.sky = el('div', 'dial', `<svg viewBox="0 0 76 44"><rect class="s" width="76" height="44"/><path d="M8 40A31 31 0 0 1 68 40" fill="none" stroke="currentColor" stroke-width="1.200" stroke-dasharray="1 4" stroke-linecap="round"/><g class="orb"><circle r="6.500"/><circle class="bite" cx="3.400" cy="-2" r="5.600"/></g><path class="h1x" d="M0 37Q18 28 38 36T76 33V44H0z"/></svg>`)
     this.orb = this.sky.querySelector('.orb')!; this.when = el('div', 'when'); this.roll = el('span', 'roll num'); this.wallet = el('div', 'wallet', uiIcon('petal')); this.wallet.append(this.roll); this.wallet.title = 'Petals'
@@ -33,7 +33,7 @@ export class Hud {
     this.toasts.setAttribute('role', 'status'); this.stage.setAttribute('role', 'status')
     root.append(this.top, this.bar, this.prompt, this.ticker, this.toasts, this.hint, this.stage)
     this.target = this.shown = ctx.inventory.petals; this.drawRoll()
-    ctx.events.on('petals', d => { this.target = d.total; if (d.delta) { this.wallet.classList.remove('bump'); void this.wallet.offsetWidth; this.wallet.classList.add('bump'); this.wake() } else this.shown = d.total })
+    ctx.events.on('petals', d => { this.target = d.total; if (d.delta) { this.wallet.classList.remove('bump'); void this.wallet.offsetWidth; this.wallet.classList.add('bump'); this.wake() } else { this.shown = d.total; this.drawRoll() } }) // loaded, not earned: no counting up
     ctx.events.on('item:add', d => queueMicrotask(() => this.pickup(d.id, d.n))) // after the journal has noted it
     addEventListener('pointermove', () => { if (!document.pointerLockElement) this.wake(2.5) })
   }
@@ -77,6 +77,9 @@ export class Hud {
       ['run', 'Hold <kbd>Shift</kbd> to run', () => I.down('run')], ['jump', '<kbd>Space</kbd> to jump. Hold it on the way down and see', () => I.down('jump')],
       ['bag', '<kbd>I</kbd> opens your bag', () => this.used.has('bag')], ['journal', '<kbd>J</kbd> opens your journal', () => this.used.has('journal')]]
     if (this.hintI < 0) { this.hintI = 0; try { this.used = new Set(JSON.parse(localStorage.getItem('mosswick-hints') ?? '[]')) } catch { /* ignore */ } }
+    const lab = interaction.label ?? '', kinds = c.inventory.all().filter(i => c.items.get(i.id).growsInto).length
+    if (!this.used.has('seed') && kinds > 1 && lab.startsWith('Plant ')) { if (I.pressed('secondary')) { this.markUsed('seed'); this.hint.classList.remove('on') } else { const t = touch ? 'The <b>+</b> button chooses another seed' : `<kbd>${padActive() ? 'Y' : 'F'}</kbd> to choose another seed`; if (this.hint.innerHTML !== t) this.hint.innerHTML = t; this.hint.classList.add('on'); this.seedHint = true } return }
+    if (this.seedHint) { this.seedHint = false; this.hint.classList.remove('on') }
     while (this.hintI < list.length && this.used.has(list[this.hintI][0])) this.hintI++
     const h = list[this.hintI]; if (!h) { this.hint.classList.remove('on'); return }
     if (h[2]()) { this.markUsed(h[0]); this.hint.classList.remove('on'); this.hintT = h[0] === 'jump' ? 25 : 7; return }

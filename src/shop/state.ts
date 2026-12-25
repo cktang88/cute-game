@@ -3,7 +3,7 @@ import type { Detail, Form } from './jewelry/spec.ts'
 /** Everything the shop stream saves, in one slice. */
 export interface PersonState { /** 0..100 */ f: number; /** conversations already had, oldest first */ seen: string[]; story: number; storyDay: number; bought: string[]; gifts: string[]; wearing?: string; flags: string[]; lastTalk: number; met: boolean }
 export interface Stock { id: string; price: number }
-export interface Want { key: string; day: number }
+export interface Want { key: string; day: number; /** seen on the board, so it is in the field notes */ read?: boolean }
 export interface ShopState {
   tier: 0 | 1 | 2; stock: (Stock | null)[]; till: number; tillLog: string[]; prices: Record<string, number>; shopName: string
   forms: Form[]; details: Detail[]; people: Record<string, PersonState>; wants: Want[]; done: string[]; opening: number

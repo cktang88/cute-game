@@ -50,7 +50,7 @@ export function openSettings(ctx: Ctx, back?: () => void) {
   e.append(row('Quality', '', seg), note, row('Text and interface size', '', slider('textScale', 0.85, 1.5, 0.05, pct)), row('Reduced motion', 'No drift, springs or flourishes', toggle('reducedMotion')), row('Control hints', '', toggle('hints')))
   sec('Sound', 'sound'); e.append(row('Everything', '', slider('master', 0, 1, 0.05, pct)), row('Music', '', slider('music', 0, 1, 0.05, pct)), row('The valley', 'Wind, water, birds', slider('ambience', 0, 1, 0.05, pct)), row('Effects', '', slider('effects', 0, 1, 0.05, pct)), row('Voices', '', slider('voices', 0, 1, 0.05, pct)))
   sec('Looking about', 'camera'); e.append(row('Camera speed', '', slider('sensitivity', 0.3, 2.5, 0.1, v => v.toFixed(1))), row('Invert up and down', '', toggle('invertY')))
-  const f = el('div', 'row foot'); f.append(btn('Back to defaults', () => { setSettings(DEFAULT_SETTINGS); openSettings(ctx, back) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
+  const f = el('div', 'row foot pin'); f.append(btn('Back to defaults', () => { setSettings(DEFAULT_SETTINGS); openSettings(ctx, back) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
   ctx.ui.open({ id: 'settings', title: 'Settings', element: e, width: 'narrow', side: 'right', onClose: back })
 }
 const KEYS: [string, string][] = [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, then hold to glide'], ['Mouse', 'Look'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I', 'Bag'], ['J', 'Field notes'], ['M', 'Map'], ['P', 'Photograph'], ['R', 'Turn furniture'], ['Esc', 'Pause, or leave']]

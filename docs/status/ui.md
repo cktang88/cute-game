@@ -12,6 +12,9 @@
 - Item pictures are printed from the model by `src/core/linocut.ts`: camera angle, inks, white lines and highlight are chosen automatically. Fix a bad angle in `VIEW`, a too-pale stone in `TINT`. `icon()` took about 0.3 to 0.6 s each in the software-rendered test browser (not timed on a real graphics card), so fill long lists with `lazyIcon` from `src/ui/journal.ts`.
 - `node tools/uitest.mjs` plays the interface with real keys. `node tools/audio.mjs [sfx|voice|tuning|ambience|music]` renders sound offline and flags clipping, harshness, DC and tuning.
 
+- Panels: whatever you open scrolls by itself, with a fade where there is more. Put the button that finishes the job in a `.pin` element at the end and it stays in view. `keys` on the panel spec sees each key press first. `registerErrands` lists things in Intentions.
+- `node tools/layout.mjs` opens 27 panel states at four window sizes with a full bag, and fails if anything cannot be reached by wheel or Tab, or if a main button starts hidden. Run it after changing a panel; add new panels to `PANELS`. Not in it: the gift picker, putting things in a vase, photographs, the controls of decorating.
+
 ## Needs
 - Shop: the notice board prints `*remark*` with its asterisks; use plain words there or an `<em>`.
 - New item lists: use `lazyIcon` from `src/ui/journal.ts`.

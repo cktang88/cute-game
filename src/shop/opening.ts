@@ -13,7 +13,7 @@ const CSS = `.shop-letter { background: #f8f1de; color: #22302f; padding: 26px 3
 let styled = false
 function letter(ctx: Ctx, id: string, title: string, parts: (string | string[])[], sig: string, button: string, done: () => void) {
   if (!styled) { style(CSS); styled = true } const l = h('div', 'shop-letter'), root = h('div', '', '', [l]); for (const p of parts) if (typeof p === 'string') l.append(h('p', '', p)); else { const o = h('ol'); for (const i of p) o.append(h('li', '', i)); l.append(o) } l.append(h('div', 'sig', sig))
-  const b = h('button', 'btn main', button); b.onclick = () => ctx.ui.close(id); root.append(b); ctx.audio.play('ui-open'); ctx.ui.open({ id, title, element: root, width: 'narrow', side: 'center', onClose: done })
+  const b = h('button', 'btn main', button); b.onclick = () => ctx.ui.close(id); root.append(h('div', 'pin', '', [b])); ctx.audio.play('ui-open'); ctx.ui.open({ id, title, element: root, width: 'narrow', side: 'center', onClose: done })
 }
 export const BOX = { x: -4.7, z: 72.4, yaw: 0.35 }
 export function setupOpening(ctx: Ctx) {

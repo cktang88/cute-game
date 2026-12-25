@@ -163,7 +163,7 @@ export function tend(ctx: Ctx, sel = -1) {
     }
     const foot = h('div', 'col'); root.append(h('div', 'striker'), foot)
     const nm = h('input', 'field'); nm.placeholder = 'Name of the stall'; nm.maxLength = 28; nm.value = S.shopName; nm.oninput = () => { S.shopName = nm.value }; nm.onkeydown = e => e.stopPropagation(); foot.append(nm)
-    if (S.tier < 2) { const u = UPGRADE[S.tier], c = h('div', 'card marigold'), b = h('button', 'btn small', `Build it for ${u.cost} petals`); b.disabled = ctx.inventory.petals < u.cost || S.sold < (S.tier ? 14 : 4); b.onclick = () => { ctx.inventory.petals -= u.cost; S.tier = (S.tier + 1) as 1 | 2; raise(ctx); ids.fill(''); dress(ctx); ctx.audio.play('craft'); ctx.ui.banner(u.name, S.shopName || undefined); draw() }; c.append(h('div', 'h2', u.name), h('p', '', S.sold < (S.tier ? 14 : 4) ? 'Once a few more things have found homes.' : u.note), b); foot.append(c) }
+    if (S.tier < 2) { const u = UPGRADE[S.tier], c = h('div', 'card marigold'), b = h('button', 'btn small', `Build it for ${u.cost} petals`); b.disabled = ctx.inventory.petals < u.cost || S.sold < (S.tier ? 14 : 4); b.onclick = () => { ctx.inventory.petals -= u.cost; S.tier = (S.tier + 1) as 1 | 2; raise(ctx); ids.fill(''); dress(ctx); ctx.audio.play('craft'); ctx.ui.banner(u.name, S.shopName || undefined); draw() }; c.append(h('div', 'h2', u.name), h('p', '', S.sold < (S.tier ? 14 : 4) ? 'Once a few more things have found homes.' : u.note)); foot.append(c); b.className = 'btn'; root.append(h('div', 'pin', '', [b])) }
   }
   draw(); ctx.ui.open({ id: 'tend', title: S.shopName || 'The stall', element: root, width: 'narrow', side: 'right', onClose: () => { un(); dress(ctx); next = Math.min(next, 5) } })
 }

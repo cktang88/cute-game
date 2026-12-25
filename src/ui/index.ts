@@ -34,6 +34,7 @@ function keys(ctx: Ctx) {
     const s = scope(); if (!s) return; const a = document.activeElement as HTMLElement | null, typing = a instanceof HTMLInputElement && a.type !== 'range', range = a instanceof HTMLInputElement && a.type === 'range'
     const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.code]
     if (typing) { if (e.code !== 'Escape') { e.stopImmediatePropagation(); if (d && d[1]) moveFocus(s, d[0], d[1]); return } a!.blur(); return }
+    if (panels.takes(e)) { e.preventDefault(); e.stopImmediatePropagation(); return }
     if (d && !(range && d[0])) { e.preventDefault(); e.stopImmediatePropagation(); if (!(talk.active && !panels.node && !focusables(s).length)) moveFocus(s, d[0], d[1]) }
     else if (d) e.stopImmediatePropagation()
     else if (e.code === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); const l = focusables(s), i = l.indexOf(a!); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]?.focus() }
@@ -41,7 +42,11 @@ function keys(ctx: Ctx) {
   }, true)
   void ctx
 }
-function activate(s: Element, a: HTMLElement | null) { if (talk.active && !panels.node && !(a?.classList.contains('opt'))) talk.advance(); else if (a && s.contains(a)) a.click() }
+function activate(s: Element, a: HTMLElement | null) { if (talk.active && !panels.node && !(a?.classList.contains('opt'))) talk.advance(); else if (a && s.contains(a)) {
+    // a panel that redraws itself throws away the button that was pressed: carry on from the same place
+    const i = focusables(s).indexOf(a); a.click(); requestAnimationFrame(() => { if (!a.isConnected && scope() === s && !s.contains(document.activeElement)) { const l = focusables(s); l[Math.min(i, l.length - 1)]?.focus() } })
+  }
+}
 const padWas: boolean[] = []; let padRep = 0
 function pad(ctx: Ctx, dt: number) {
   const g = navigator.getGamepads?.().find(p => p?.connected); if (!g) return
@@ -50,7 +55,7 @@ function pad(ctx: Ctx, dt: number) {
   if (s) {
     const dx = b(14) || g.axes[0] < -0.6 ? -1 : b(15) || g.axes[0] > 0.6 ? 1 : 0, dy = b(12) || g.axes[1] < -0.6 ? -1 : b(13) || g.axes[1] > 0.6 ? 1 : 0, a = document.activeElement as HTMLElement
     if (dx || dy) { if ((padRep -= dt) <= 0) { padRep = padRep < -0.5 ? 0.35 : 0.14; if (dx && a instanceof HTMLInputElement && a.type === 'range') { dx > 0 ? a.stepUp() : a.stepDown(); a.dispatchEvent(new Event('input')); a.dispatchEvent(new Event('change')) } else moveFocus(s, dx, dy) } } else padRep = -1
-    if (hit(0)) activate(s, a)
+    if (hit(0) && !panels.takes(new KeyboardEvent('keydown', { code: 'Space' }))) activate(s, a)
     for (const [i, d] of [[4, -1], [5, 1]] as const) if (hit(i)) { const t = [...s.querySelectorAll<HTMLElement>('.tabs > button')], k = t.findIndex(x => x.getAttribute('aria-selected') === 'true'); t[(k + d + t.length) % t.length]?.click() }
     const sc = s.querySelector('.scroll') ?? s.querySelector('.panel-body'); if (sc && Math.abs(g.axes[3] ?? 0) > 0.2) sc.scrollTop += g.axes[3] * 900 * dt
   }
