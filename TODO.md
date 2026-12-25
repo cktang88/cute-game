@@ -27,7 +27,7 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 19 | P0 | crowns (new) | New tree crown and trunk technique; old one failed five judges at 5 to 6.5 | building |
 | 20 | P0 | flora | Real geometry for close-up ferns, flowers and leaves; value grouping | queued |
 | 21 | P1 | ui | Items as flat prints so the notebook has one art style (round 6 scored lower: 6.5) | building |
-| 22 | P1 | house | Last round: smaller-feeling kitchen, one bright focus per room, leaf shapes, triangle cost (6.5 so far) | building |
+| 22 | P1 | house | Bramble House first (hall and bedroom 5.5, living and kitchen 6.5): scale, grouping, golden hour, triangle cost. Other three wait at 6.5 | building |
 | 23 | P1 | explore | House exterior in the valley matches the chosen house | queued |
 | 24 | P1 | critters | A body of its own for each species, stronger happy face (faces 7, bodies 5) | queued after 16 |
 | 25 | P2 | later | More biomes, multiplayer visits, fishing | not started |
