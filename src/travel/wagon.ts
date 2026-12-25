@@ -129,7 +129,7 @@ function place(dt: number) {
 function drive(dt: number, end: number, most: number) {
   const left = end - w.s; blocked = inWay(dt); const want = blocked ? 0 : Math.min(most, Math.sqrt(Math.max(0, 2 * 1.1 * left)) + 0.12), a = want < w.v ? blocked ? 7 : 3 : 1.7; w.v += cl(want - w.v, -a * dt, a * dt); w.s = Math.min(end, w.s + w.v * dt)
   if (blocked) { stuck += dt; if (stuck > 1.2 && stuck - dt <= 1.2) { ctx.audio.play('ting', { at: head, pitch: 1.2, volume: 0.5 }); speak(pick(LINES.mind)) } if (stuck > 9) stuck = 0 } else stuck = 0
-  if (w.v > 0.6 && (bellT -= dt * w.v) < 0) { bellT = 3.1; ctx.audio.play('ting', { at: head, pitch: 1.5 + Math.random() * 0.25, volume: 0.10 }) }
+  if (w.v > 0.6 && (bellT -= dt * w.v) < 0) { bellT = 3.1; ctx.audio.play('harness', { at: head, pitch: 0.94 + Math.random() * 0.12, volume: 0.2 }) }
   return left < 0.06
 }
 export function setupWagon(c: Ctx) {

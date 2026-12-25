@@ -21,7 +21,7 @@ function posts(ctx: Ctx) {
   for (const o of [post, bells]) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; S.scene.add(o) } hang(0)
 }
 function ring(ctx: Ctx, s: Stop, i: number) {
-  swing[i] = 1; const h = hinges[i]; ctx.audio.play('bell', { at: p.set(h.x, h.y, h.z), pitch: 2.1, volume: 0.35 }); void ctx.player.act('pluck', new THREE.Vector3(h.x, h.y - 0.9, h.z))
+  swing[i] = 1; const h = hinges[i]; ctx.audio.play('wagon-bell', { at: p.set(h.x, h.y, h.z) }); void ctx.player.act('pluck', new THREE.Vector3(h.x, h.y - 0.9, h.z))
   if (!open()) { ctx.ui.toast('Nobody answers. The wagon sleeps from eleven to six.', { kind: 'info' }); return } call(s); if (w.rides === 0) ctx.ui.toast('Bells answer, somewhere along the road.', { kind: 'info' })
 }
 let time = 0
