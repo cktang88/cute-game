@@ -1,6 +1,6 @@
 # Queue (director owns this file)
 
-**05:45 UTC:** all eight streams have landed a first full version; types, smoke and the production build pass. Director review sent to each. Worst faults now: banding on cliffs and falls, black nights, uniform grass, yarn-like fur from behind, and triangle count at q=low (2.24M, target 0.7M).
+**06:35 UTC, round 2:** types, smoke and the production build pass. Fixed since round 1: banding, falls shape, meadow night, critter back, hill and flower variety. Worst faults now: triangle cost at low (2.39M, target 0.7M), black Hushwood at night, murky pier dusk, over-green falls pool, flat early morning, camera inside the Old Mother's leaves. Judges so far: ui 7 to 8.5, house 6.5, flora 5 to 6.5, gather 6; none has passed yet.
 
 Status per stream lives in docs/status/. Every part is judged against real references (docs/JUDGING.md). P0 blocks a playable game, P1 makes it special, P2 is polish.
 
