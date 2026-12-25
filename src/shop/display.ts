@@ -1,11 +1,12 @@
 /** Shop furniture for one piece of jewelry: a padded bust, silk over a wedge, a slotted ring tray, a bar for earrings. Nothing on the stall balances by itself. */
 import * as THREE from 'three'
 import { Kit, sheet, T, V, weave, wood } from './kit.ts'
+import { whenPainted } from './painted.ts'
 import type { Form } from './jewelry/spec.ts'
 const LINEN = '#ffe2ae', WALNUT = '#6d4a35', BRASS = '#c99a4a'
 // finer than sacking, and it keeps a little of the warmth that bounces about under a red awning
 let lin: THREE.MeshStandardMaterial | null = null
-const linen = () => { if (lin) return lin; const n = weave().normalMap!.clone(); n.wrapS = n.wrapT = THREE.RepeatWrapping; n.repeat.set(3, 3); n.needsUpdate = true; return lin = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95, normalMap: n, normalScale: new THREE.Vector2(0.4, 0.4), emissive: '#ff9a55', emissiveIntensity: 0.13 }) }
+const linen = () => { if (lin) return lin; const n = weave().normalMap!.clone(); n.wrapS = n.wrapT = THREE.RepeatWrapping; n.repeat.set(3, 3); n.needsUpdate = true; whenPainted(() => { n.needsUpdate = true }); return lin = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95, normalMap: n, normalScale: new THREE.Vector2(0.4, 0.4), emissive: '#ff9a55', emissiveIntensity: 0.13 }) }
 /** `piece` is about one unit tall with its foot at the origin. Returns piece and stand together, foot at the origin, about 0.36 tall at most. */
 export function display(piece: THREE.Object3D, form: Form): THREE.Group {
   const g = new THREE.Group(), k = new Kit(form.length * 7 + 3), p = new THREE.Group(); p.add(piece); const b = new THREE.Box3().setFromObject(piece), s = b.getSize(new THREE.Vector3())
