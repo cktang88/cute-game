@@ -21,12 +21,13 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 13 | P1 | explore | 5 to 8 optional environmental puzzles (see DESIGN.md) | queued to explore |
 | 14 | P0 | world | Global illumination shared by all materials (src/world/gi.ts), erosion-based terrain | queued to world |
 | 15 | P0 | flora | Grown trees, ecological forest generation | queued to flora |
-| 16 | P0 | world, flora, explore | Triangle budget: low is 2.4M, target 0.7M | queued |
+| 16 | P0 | all | Triangle limits in docs/RENDERING-PLAN.md: low is 3.78M (limit 1.0M), high 7.51M (limit 3.5M) at the worst spot | building |
 | 17 | P0 | director | Trample map with tests | done |
 | 18 | P1 | world, flora, critters | docs/RENDERING-PLAN.md, from the owner's rendering study | queued |
 | 19 | P0 | crowns (new) | New tree crown and trunk technique; old one failed five judges at 5 to 6.5 | building |
 | 20 | P0 | flora | Real geometry for close-up ferns, flowers and leaves; value grouping | queued |
-| 21 | P1 | ui | Last round: notebook as printed plates, cut discovery labels, portraits | building (7 to 8.5 so far) |
+| 21 | P1 | ui | Items as flat prints so the notebook has one art style (round 6 scored lower: 6.5) | building |
 | 22 | P1 | house | Last round: smaller-feeling kitchen, one bright focus per room, leaf shapes, triangle cost (6.5 so far) | building |
 | 23 | P1 | explore | House exterior in the valley matches the chosen house | queued |
-| 24 | P2 | later | More biomes, multiplayer visits, fishing | not started |
+| 24 | P1 | critters | A body of its own for each species, stronger happy face (faces 7, bodies 5) | queued after 16 |
+| 25 | P2 | later | More biomes, multiplayer visits, fishing | not started |

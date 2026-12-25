@@ -36,5 +36,19 @@ The studied game bakes its light for one mood. Ours changes through the day, ref
 | 3 | world | **Temporal AA**, high only, behind `?taa=1` at first. Camera reprojection from depth, a velocity target for critters, jitter, variance clipping in YCoCg, foliage flagged reactive, history reset on cuts and space changes. Then AO, shafts and hashed alpha may animate their noise | Ships only if a blind side-by-side, including motion strips, beats SMAA. Otherwise delete it |
 | 3 | world | **Tone curve test**: ours against `softFilm` on the eight hero views, blind, keep the winner | |
 
+## Triangle limits
+Measured by `node tools/cost.mjs low|medium|high`, which counts one real frame with **every** pass (shadow cascades and lake mirror included) at six spots. `npm run smoke` reports one easy view, so its number is not the budget. Limits for the worst spot: low 1.0M, medium 2.2M, high 3.5M. On 25 December at 06:45 UTC: low 3.78M, high 7.51M.
+
+| Owner | At home or village today | Limit, all passes, low / high |
+|---|---|---|
+| gather (garden, crops, finds) | about 1.0M at low, home | 120k / 450k |
+| explore (landmarks, village shells, wildlife) | about 0.7M at low | 200k / 700k |
+| critters (hero and villagers) | hero alone about 250k at low | hero 45k / 120k, each villager 10k / 35k |
+| shop (stall, homes, props) | about 0.4M at low | 80k / 300k |
+| world (terrain, backdrop, falls) | about 0.25M at low | 150k / 450k |
+| flora and crowns | about 0.6M at low | 350k / 1.4M |
+
+How: name every top-level group (`obj.name = 'gather:beds'`) so the tool can attribute it; levels of detail by distance; cull whole places beyond about 90 m; only simple proxy meshes cast shadows, small things cast none, and nothing casts past the first cascade unless it is a building or tree; low has one cascade and no fur shadow.
+
 ## Proof
 Every item lands with: an A/B sheet (`node tools/refs.mjs --compare`, before and after from the same camera) at noon, golden hour and night; the change in draw calls and triangles; and a judge who does not know which is new. If the judge cannot tell, or prefers the old one, it does not ship.
