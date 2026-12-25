@@ -127,7 +127,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
         // and big soft tufts over those. Far off, single hairs blur into one felt surface, so the locks and tufts take over the outline and the shading
         vec3 tq = vP * uDens * .145 + clump * .14; tq -= vCb * dot(tq, vCb) * mix(.35, .05, vMask.a); float tuft = smoothstep(.08, .7, texture(uStrand, tq + .31).r), far = smoothstep(.35, 1.5, length(fwidth(vP)) * uDens * 10.) * smoothstep(.012, .024, vLen);
         float cut = (.62 + .42 * lockL) * mix(1., .8 + .24 * tuft, smoothstep(.014, .03, vLen)); cut = mix(cut, .42 + .38 * lockL + .26 * tuft, far * .8);
-        float hh = vH / ((.62 + .38 * st.g) * cut);
+        float hh = vH / ((.84 + .16 * st.g) * cut);
         #ifdef LOCKS
           { // a lock is a handful of hairs that part toward the tip; far off they close up into one soft tuft
             float x = vLk.x * 2.6 + vLk.z * 17., cell = floor(x), h = fract(sin(cell * 91.7 + vLk.z * 437.) * 4375.5), fz = smoothstep(.6, 1.4, fwidth(x));
@@ -138,7 +138,8 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
         #endif
         #ifdef SHELLS
           if (vLen < .0016) discard;
-          if (mix(st.r, .25 + .6 * lockL, far * .6) < mix(.12, .86, pow(hh, 1.35)) || hh > 1. - .22 * far) discard;
+          float graze = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); // seen edge on, the gaps between layers open into crumbs, so the coat closes up there
+          if (mix(st.r, .25 + .6 * lockL, far * .6) < mix(.1, .66, pow(hh, 1.35)) * mix(1., .3, smoothstep(.45, .85, graze)) || hh > 1. - .22 * far) discard;
         #endif
         vec3 fc = coat(vP, (clump * .035 + (st.g - .5) * .012) * (1. - uSkin), st.g);
         float lum = dot(fc, vec3(.3, .6, .1));
@@ -194,6 +195,6 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur50-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur52-' + shells + locks
   return m
 }

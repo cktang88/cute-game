@@ -6,7 +6,9 @@ import { B } from './species.ts'
 /** Two glossy domes with an iris that sits behind the surface, painted lids, and catch lights. */
 export function eyeGeometry(b: Body, who: Persona) {
   const pos: number[] = [], nor: number[] = [], uv: number[] = [], si: number[] = [], sw: number[] = [], idx: number[] = [], R = 14, S = 40, asp = b.def.eye.asp ?? 1.04
+  const parts: [number, boolean][] = [] // eyeball, lashes, eyeball, lashes: the simpler copy may thin the balls, never the lashes
   b.eyes.map(e => ({ ...e, r: e.r * who.eye })).forEach((e, s) => {
+    parts.push([idx.length, false])
     const rt = new THREE.Vector3(0, 1, 0).cross(e.n).normalize(), up = e.n.clone().cross(rt), o = pos.length / 3, q = new THREE.Vector3(), n = new THREE.Vector3()
     for (let i = 0; i <= R; i++) for (let j = 0; j < S; j++) {
       const t = Math.sin(i / R * Math.PI / 2), a = j / S * Math.PI * 2, u = Math.cos(a) * t, v = Math.sin(a) * t, h = Math.sqrt(Math.max(0, 1 - t * t))
@@ -14,12 +16,13 @@ export function eyeGeometry(b: Body, who: Persona) {
       pos.push(q.x, q.y, q.z); nor.push(n.x, n.y, n.z); uv.push(u, v, s ? -1 : 1); si.push(B.head, 0, 0, 0); sw.push(1, 0, 0, 0)
       if (i < R) { const j2 = (j + 1) % S; idx.push(o + i * S + j, o + (i + 1) * S + j, o + (i + 1) * S + j2, o + i * S + j, o + (i + 1) * S + j2, o + i * S + j2) }
     }
-    if (who.lashes) for (const [at, L] of [[0.62, 0.3], [0.36, 0.4], [0.1, 0.36]]) { // three lashes off the outer corner. An aEye.z past 2 means lash
+    parts.push([idx.length, true])
+    if (who.lashes) for (const [at, L] of [[0.6, 0.22], [0.3, 0.3]]) { // three lashes off the outer corner. An aEye.z past 2 means lash
       const q0 = s ? Math.PI - at : at, o2 = pos.length / 3, P = (a: number, k: number, h: number) => { q.copy(e.p).addScaledVector(rt, Math.cos(a) * e.r * k).addScaledVector(up, Math.sin(a) * e.r * asp * k).addScaledVector(e.n, h * e.r); pos.push(q.x, q.y, q.z); nor.push(e.n.x, e.n.y, e.n.z); uv.push(0, 0, 3); si.push(B.head, 0, 0, 0); sw.push(1, 0, 0, 0) }
       const w = 0.075; P(q0 - w, 0.93, 0.2); P(q0 + w, 0.93, 0.2); P(q0 + (s ? -0.16 : 0.16), 1 + L, 0.34); idx.push(o2, o2 + 1, o2 + 2, o2, o2 + 2, o2 + 1) }
   })
   const g = new THREE.BufferGeometry(), a = (n: string, v: number[], s: number) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, s))
-  a('position', pos, 3); a('normal', nor, 3); a('aEye', uv, 3); a('skinWeight', sw, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setIndex(idx); return g
+  a('position', pos, 3); a('normal', nor, 3); a('aEye', uv, 3); a('skinWeight', sw, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setIndex(idx); g.userData.parts = parts; return g
 }
 export const createFaceUniforms = () => ({
   uIris: { value: new THREE.Color() }, uLid: { value: new THREE.Color() }, uGaze: { value: new THREE.Vector2() }, uPupil: { value: 0.5 },
@@ -57,7 +60,7 @@ export function eyeMaterial(u: FaceUniforms) {
         // lids: two soft curves that meet a little below the middle
         float sx = e.x * vEye.z; // toward the outside of the face
         float arch = 1. - e.x * e.x * .62 * (1. - uWho.x * .85), top = mix(1.02, -.24, uLids.x) , bot = mix(-1.04, -.2, uLids.y);
-        float up = top * (top > 0. ? arch : 1.) - (top <= 0. ? (1. - arch) * -.55 : 0.) - uLids.z * sx * .5, lo = -1.04 + uLids.y * (1.06 - .62 * e.x * e.x); // a smiling lid arches upward; curved the other way it is an eye bag
+        float up = top * (top > 0. ? arch : 1.) - (top <= 0. ? (1. - arch) * -.55 : 0.) - uLids.z * sx * .5, lo = -1.04 + uLids.y * (1.06 - 1.35 * e.x * e.x); // a smiling lid arches upward; curved the other way it is an eye bag
        
         float fw = fwidth(e.y) + .004;
         float shut = smoothstep(.0, .06, uLids.x + uLids.y - .02);
@@ -84,10 +87,10 @@ export function eyeMaterial(u: FaceUniforms) {
         q += .8 * smoothstep(.13, .09, length(k - vec2(.3, -.36)));
         float sky = smoothstep(.05, .95, k.y) * smoothstep(1., .72, length(e)) * .16;
         float rim = pow(1. - saturate(dot(normal, vd)), 3.) * .22;
-        outgoingLight += wet * L * (q * 1.15 + (sky + rim) * vec3(.75, .88, 1.)); }
+        outgoingLight += wet * L * (q * 1.15 + (sky + rim) * vec3(.75, .88, 1.)); if (vEye.z > 2.) outgoingLight = vec3(.02, .01, .01); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-eye20'; return m
+  m.customProgramCacheKey = () => 'critter-eye22'; return m
 }
 /** A patch of skin under the nose that the mouth is drawn on. */
 export function mouthGeometry(b: Body) {
@@ -114,7 +117,7 @@ export function mouthMaterial(u: FaceUniforms, wide: boolean) {
         #else
           // the soft w of an animal's lip: two little hammocks hung from the nose
           float ham = -.2 * sin(min(x, 1.) * 3.14159) ; float curve = mix(-.24 * x * x + .06, ham + .1 * x * x, smoothstep(-.6, .5, uMouth.x)) + max(0., uMouth.x) * .2 * x * x; float th = .072;
-          float phil = smoothstep(th + aa, th - aa, abs(p.x)) * step(0., p.y - curve) * smoothstep(1., .8, p.y); float drop = uMouth.y * .95 * sqrt(max(0., 1. - min(1., x * x * 1.7)));
+          float phil = smoothstep(th + aa, th - aa, abs(p.x)) * step(0., p.y - curve) * smoothstep(.62, .5, p.y); float drop = uMouth.y * .95 * sqrt(max(0., 1. - min(1., x * x * 1.7)));
         #endif
         float ends = smoothstep(1.03, .9, x);
         float line = smoothstep(th + aa, th - aa, abs(p.y - curve)) * ends;
@@ -127,5 +130,5 @@ export function mouthMaterial(u: FaceUniforms, wide: boolean) {
         if (uTeeth > .5) { float ax = abs(p.x), bx = max(abs(ax - .155) - .115, abs(p.y + .16) - .15), tt = smoothstep(aa, -aa, bx) * step(p.y, curve - .03), ed = smoothstep(.055 + aa, .02, bx) * step(p.y, curve); al = max(al, ed * .45); c = mix(c, vec3(1.25, 1.2, 1.1), tt); al = max(al, tt); } // two front teeth, hanging from the lip
         diffuseColor = vec4(c, max(al * .96, sh));`)
   }
-  m.customProgramCacheKey = () => 'critter-mouth7' + wide; return m
+  m.customProgramCacheKey = () => 'critter-mouth8' + wide; return m
 }
