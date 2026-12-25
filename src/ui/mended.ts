@@ -1,7 +1,7 @@
 /** Field notes, "Mended": the valley as one large print, with a stamp where something works again and a pencilled ring where something does not yet. */
 import type { Ctx } from '../core/types.ts'
 import { valley, WORKS, type Work } from '../core/valley.ts'
-import { btn, cap, el, esc, word } from './dom.ts'
+import { btn, cap, el, esc, word, dated } from './dom.ts'
 import { valleyPrint } from './labels.ts'
 
 /** Where the stamp goes, moved a little where the village would be crowded. */
@@ -35,7 +35,7 @@ export function mendedPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (w
     b.style.left = `${((x + 256) / 512 * 200 - 4) / 1.92}%`; b.style.top = `${((z + 256) / 512 * 200 - 4) / 1.92}%`; b.setAttribute('aria-label', is ? WORKS[w] : 'Something here has stopped'); print.append(b)
   }
   left.append(print); page.append(left, side); const d = valley.since(on), days = ctx.clock.day - d
-  side.innerHTML = valley.has(on) ? `<div class="plate mended">${mark(on)}</div><h3 class="h1">${esc(WORKS[on])}</h3><p class="desc">${esc(NOW[on])}</p><dl><dt>Since</dt><dd>Day ${d}${days > 0 ? `, ${days === 1 ? 'yesterday' : `${word(days)} days ago`}` : ', today'}</dd></dl>`
+  side.innerHTML = valley.has(on) ? `<div class="plate mended">${mark(on)}</div><h3 class="h1">${esc(WORKS[on])}</h3><p class="desc">${esc(NOW[on])}</p><dl><dt>Since</dt><dd>${dated(d)}${days > 0 ? `, ${days === 1 ? 'yesterday' : `${word(days)} days ago`}` : ', today'}</dd></dl>`
     : '<div class="plate mended un"><span class="ring"></span></div><h3 class="h1">Not yet</h3><p class="desc">Something here has stopped. Somebody will know what, if I am going that way.</p>'
   side.append(el('p', 'soft count', `${cap(word(done.length))} ${done.length === 1 ? 'thing works' : 'things work'} again.`))
 }

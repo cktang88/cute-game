@@ -49,7 +49,7 @@ export function lettersPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (
 export class Post {
   line = btn('', () => this.open(leads.now?.id ?? unread()[0]?.id), 'leadline'); card = btn('', () => this.open(this.showing), 'arrival')
   private showing = ''; private left = 0; private rest = 4; private queue: string[] = []; private told = new Set<string>(); private last = ''; private ending: Lead | null = null; private endT = 0; private t = 0; private badge: HTMLElement | null = null; private count = -1; private first = 6
-  constructor(private ctx: Ctx, root: HTMLElement, private page: (id: string) => void) {
+  constructor(private ctx: Ctx, root: HTMLElement, private page: (id: string) => void, private signing: () => boolean) {
     root.append(this.line, this.card); this.card.setAttribute('role', 'status'); this.line.setAttribute('aria-label', 'What I am doing')
     ctx.events.on('lead', ({ id, state }) => { const l = leads.get(id); if (!l) return
       if (state === 'new' && l.unread) this.queue.push(id); if (state !== 'new') this.queue = this.queue.filter(q => q !== id)
@@ -69,7 +69,7 @@ export class Post {
     // an unopened letter from last time says so once, a little after the game is entered
     if (this.first > 0 && free && (this.first -= dt) <= 0 && !this.queue.length && !this.told.size) { const u = unread()[0]; if (u) this.queue.push(u.id) }
     if (this.left > 0) { if (free) this.left -= dt; if (this.left <= 0 || !leads.get(this.showing)?.unread) this.hide() }
-    else if (free && !off && (this.rest -= dt) < 0 && this.queue.length && (this.rest < -8 || !document.querySelector('.toasts > .toast'))) {
+    else if (free && !off && !this.signing() && (this.rest -= dt) < 0 && this.queue.length && (this.rest < -8 || !document.querySelector('.toasts > .toast'))) {
       const l = leads.get(this.queue.shift()!); if (l?.unread) { this.told.add(l.id); this.showing = l.id; this.left = 11; this.card.innerHTML = `<span class="stampy">${stampOf(l)}</span><span class="grow"><small>${l.who ? `A letter from ${esc(l.who)}` : 'A letter'}</small><b>${esc(l.title)}</b></span>${touch ? '<span class="tap">Read</span>' : `<kbd>${key.read}</kbd>`}`; void this.card.offsetWidth; this.card.classList.add('on') }
     }
     if ((this.t -= dt) > 0 && !this.ending) return; this.t = 0.1

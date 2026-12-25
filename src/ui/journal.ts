@@ -7,7 +7,7 @@ import { anyMended, mendedPage } from './mended.ts'
 import { hasBook, ordersPage } from './orders.ts'
 import { lettersPage, unread } from './letters.ts'
 import { leads } from '../core/leads.ts'
-import { btn, cap, el, esc, partOfDay, word } from './dom.ts'
+import { btn, cap, el, esc, partOfDay, word, dated } from './dom.ts'
 import { uiIcon } from './icons.ts'
 import { bandArt, hasLabel, labelArt, miniMap } from './labels.ts'
 import { face, hasFace, self } from './faces.ts'
@@ -40,7 +40,7 @@ const FIELD: Record<string, [string, string]> = {
 const near = () => { const p = ctx.player.position; if (ctx.space.id === 'house') return 'indoors'; let b = '', bd = 60; for (const q of POIS) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; b = q.name } } if (riverDistAt(p.x, p.z) < 15) return b ? 'by the river, near ' + b : 'by the river'; return b ? 'near ' + b : p.x > 60 ? 'in the eastern meadows' : p.z < -60 ? 'in the northern woods' : 'on the way somewhere' }
 const spot = () => ctx.space.id === 'house' ? { x: POIS[0].x, z: POIS[0].z } : { x: Math.round(ctx.player.position.x), z: Math.round(ctx.player.position.z) }
 const stamp = () => ({ d: ctx.clock.day, h: +ctx.clock.hour.toFixed(1) })
-const when = (s: { d: number; h: number }) => `day ${s.d}, ${partOfDay(s.h)}`
+const when = (s: { d: number; h: number }) => `${dated(s.d)}, ${partOfDay(s.h)}`
 const PLANTS: ItemCategory[] = ['flower', 'mushroom', 'fruit', 'nut', 'crop'], ROCKS: ItemCategory[] = ['gem', 'material'], THINGS: ItemCategory[] = ['keepsake', 'jewelry']
 const CATN: Record<string, string> = { flower: 'Flowers', mushroom: 'Fungi', fruit: 'Fruit', nut: 'Nuts and cones', crop: 'From the garden', gem: 'Stones that shine', material: 'Stones and oddments', keepsake: 'Keepsakes', jewelry: 'Made at the bench', furniture: 'Furniture', decor: 'Decoration', seed: 'Seeds' }
 export const catName = (c: string) => CATN[c] ?? cap(c)
@@ -162,7 +162,7 @@ function goals(page: HTMLElement, root: HTMLElement) {
   if (!data.goals.length && !asks.length && !own && !mine.children.length) mine.append(el('p', 'blank', 'Nothing. A respectable plan. If that changes, borrow an idea or write your own.'))
   data.goals.forEach((g, i) => { const d = IDEAS.find(x => x.k === g.k), now = d ? Math.min(d.of, d.now()) : 0, r = el('div', 'goal' + (g.done ? ' done' : ''))
     const tick = btn(g.done ? uiIcon('check') : '', () => { if (d) return; g.done = g.done ? undefined : ctx.clock.day; ctx.audio.play(g.done ? 'place' : 'ui-click'); draw(root) }, 'tick'); tick.disabled = !!d; tick.setAttribute('aria-label', g.done ? 'Done' : 'Mark as done')
-    r.insertAdjacentHTML('beforeend', `<div class="gp">${labelArt(picOf(g))}</div>`); r.append(tick, el('div', 'grow', `<span>${esc(g.t)}</span>${g.done ? `<small class="soft">Done on day ${g.done}</small>` : d && d.of > 1 ? `<small class="soft num">${now} of ${d.of}</small><i class="prog"><i style="width:${now / d.of * 100}%"></i></i>` : ''}`))
+    r.insertAdjacentHTML('beforeend', `<div class="gp">${labelArt(picOf(g))}</div>`); r.append(tick, el('div', 'grow', `<span>${esc(g.t)}</span>${g.done ? `<small class="soft">Done on ${dated(g.done)}</small>` : d && d.of > 1 ? `<small class="soft num">${now} of ${d.of}</small><i class="prog"><i style="width:${now / d.of * 100}%"></i></i>` : ''}`))
     const x = btn(uiIcon('close'), () => { data.goals.splice(i, 1); ctx.audio.play('ui-close'); draw(root) }, 'let'); x.setAttribute('aria-label', 'Let it go'); x.title = 'Let it go'; r.append(x); mine.append(r) })
   const form = el('form', 'row jot'), f = el('input', 'field'); f.placeholder = 'Something of my own'; f.maxLength = 80; f.setAttribute('aria-label', 'Something of my own'); const add = el('button', 'btn main', 'Write it down'); form.append(f, add); form.onsubmit = e => { e.preventDefault(); if (!f.value.trim()) return; data.goals.push({ t: f.value.trim() }); ctx.audio.play('place'); draw(root); root.querySelector<HTMLInputElement>('.jot input')?.focus() }
   list.className = 'wishlist'; list.append(mine, form); side.append(el('h3', 'h2 sect', '<span>Ideas, if wanted</span>'))
