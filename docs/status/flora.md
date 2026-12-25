@@ -52,6 +52,7 @@ Blind pairs against main: new preferred in 7 of 9. Several of those were partly 
 - Plants shrink by their own measured width and height, not one guess for all (`body` in scatter.ts, `inWay` in material.ts).
 - Plants change level by swelling and shrinking, so ferns no longer show a dither pattern.
 - Test: 22 spots (the director's two and 20 random), player drawn in a flat colour and counted with and without flora. Numbers below are from high. Before: grass and plants hid more than a quarter of the player at 8 spots, more than half at 3. After: 2 spots, both a pine trunk standing in the line of sight. Everywhere else they hide at most about 10%.
+- Filmed two walks through tall grass, one frame every 0.1 s (tp `[36,-8]` and `[75.7,142.7]`): the grass parts and leaves a trail, no popping seen between frames. Not watched live at 60 fps. Shortened blades now thin in proportion, and every blade leaves the ground narrow and in the ground's colour (after judge round 2, so not scored).
 - **Open, not ours:** `clear()` in `src/critters/camera.ts` skips round colliders under 0.7 m, so a trunk can hide the player completely: tp `[10,-160,3.4]` orbit `[0.2,0,8]`, tp `[-15.26,-152.19,0.06]` orbit `[0.75,0.23,6.97]`.
 
 ## Scored rounds beside references (hostile judge, new one each time; pass is 8 everywhere)
