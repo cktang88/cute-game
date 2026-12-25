@@ -16,6 +16,8 @@ import { updateWild, wild } from './wild.ts'
 import { setupFx, updateFx } from './fx.ts'
 import { pathLights, updateMoths } from './places/lights.ts'
 import { buildTearoom } from './places/tearoom.ts'
+import { aloft } from './places/aloft.ts'
+import { updateAir } from './air.ts'
 import { letterbox } from './places/letterbox.ts'
 import { villageFountain } from './places/fountain.ts'
 import { waterwheel } from './places/wheel.ts'
@@ -40,10 +42,10 @@ export const exploreSystems: System[] = [
   { name: 'explore-items', setup(ctx) { registerKeepsakes(ctx); saveState(ctx, mapLoaded) } },
   build('home', home), build('village', village), build('bridge', bridge), build('pier', pier), build('greattree', greatTree), build('log', fallenLog), build('grove', grove),
   build('grotto', grotto), build('stones', stones), build('arches', aqueduct), build('falls', falls),
-  build('letterbox', letterbox), build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('beacons', beacons), build('small', small), build('works', footbridge), build('wheel', waterwheel), build('fountain', villageFountain), build('tearoom', buildTearoom), build('lights', pathLights),
+  build('letterbox', letterbox), build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('beacons', beacons), build('small', small), build('works', footbridge), build('wheel', waterwheel), build('fountain', villageFountain), build('tearoom', buildTearoom), build('aloft', aloft), build('lights', pathLights),
   { name: 'explore', setup: setupFx, update(ctx, dt) {
     if (style.id !== dressed) redress(ctx)
-    updateFx(ctx, dt); updateLod(ctx); updateMoths(ctx, dt); updateMending(ctx, dt); updateSites(ctx, dt)
+    updateFx(ctx, dt); updateLod(ctx); updateMoths(ctx, dt); updateMending(ctx, dt); updateAir(ctx, dt); updateSites(ctx, dt)
     const c = ctx.cam.camera.position; const again = tick++ % 12 === 0
     for (const p of places) {
       if (again) { p.dist = Math.hypot(c.x - p.ox, c.z - p.oz); const k = ctx.quality === 'low' ? .7 : 1; p.group.visible = p.dist < p.far * k; const s = p.dist < p.near * k; for (const o of p.small) o.visible = s
