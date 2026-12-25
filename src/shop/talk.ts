@@ -30,11 +30,11 @@ function sway(ctx: Ctx, dt: number) {
   if (!on && Math.abs(leanZ) + Math.abs(leanX) < 0.002) { b.rig.root.rotation.x = b.rig.root.rotation.z = 0; leaned = null; leanX = leanZ = 0 }
 }
 
-export async function speak(ctx: Ctx, b: Body, lines: Say[], choices?: string[]) {
+export async function speak(ctx: Ctx, b: Body, lines: Say[], choices?: string[], n0 = 0) {
   let r = 0
   for (let i = 0; i < lines.length; i++) {
     const m = /^(\w+)\|/.exec(lines[i]), text = m ? lines[i].slice(m[0].length) : lines[i], mood = (m?.[1] ?? 'neutral') as Mood, face = mood === 'neutral' ? REST[b.v.id] ?? mood : mood
-    b.rig?.mood(face); b.rig?.talk(true); if (on) { on.until = ctx.time + text.length * 0.032 + 0.2; on.line = i; on.t0 = ctx.time; on.shy = /^\.\.\.|^\(|\bI had\b|\bused to\b/.test(text) || mood === 'sad' }
+    b.rig?.mood(face); b.rig?.talk(true); if (on) { on.until = ctx.time + text.length * 0.032 + 0.2; on.line = i + n0; on.t0 = ctx.time; on.shy = /^\.\.\.|^\(|\bI had\b|\bused to\b/.test(text) || mood === 'sad' }
     if (!b.seated && i && i % 2 && text.length > 34 && mood !== 'sad') void b.rig?.act('place') // hands, for emphasis
     const l: DialogueLine = { who: b.v.name, text, mood }; r = await ctx.ui.dialogue([l], i === lines.length - 1 ? choices : undefined)
   }
@@ -46,28 +46,33 @@ function frame(ctx: Ctx, b: Body) {
   const dx = theirs.x - mine.x, dz = theirs.z - mine.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L; let best = -1e9
   const cs: Collider[] = []; for (const c of ctx.space.colliders) if (Math.abs(c.x - p.x) < 9 && Math.abs(c.z - p.z) < 9) cs.push(c)
   const hit = (x: number, z: number, y: number) => cs.some(c => { if (y > (c.y1 ?? 99) || y < (c.y0 ?? -99)) return false; if (c.kind === 'circle') return Math.hypot(x - c.x, z - c.z) < c.r + 0.25; const q = Math.cos(c.yaw ?? 0), s = Math.sin(c.yaw ?? 0), X = x - c.x, Z = z - c.z; return Math.abs(X * q - Z * s) < c.hx + 0.25 && Math.abs(X * s + Z * q) < c.hz + 0.25 })
-  for (const s of [1, -1]) for (const a of [0.92, 0.7, 1.15, 0.5]) {
-    const D = 1.95 + L * 0.42, x = mine.x + ux * L * 0.5 + (-uz * s * Math.sin(a) - ux * Math.cos(a)) * D, z = mine.z + uz * L * 0.5 + (ux * s * Math.sin(a) - uz * Math.cos(a)) * D, y = Math.max(ctx.space.groundAt(x, z, p.y + 1) + 0.5, Math.max(mine.y, theirs.y) + 0.22)
-    let bad = Math.abs(a - 0.92) * 0.6; for (let k = 0; k <= 5; k++) { const t = k / 5 * 0.85; if (hit(x + (theirs.x - x) * t, z + (theirs.z - z) * t, y)) bad += 2 }
+  for (const s of [1, -1]) for (const a of [0.92, 0.7, 1.15, 0.5, 1.5]) for (const near of [1, 0.75, 0.55]) {
+    const D = (1.95 + L * 0.42 + Math.max(0, (b.rig?.height ?? 1) - 1.1) * 1.4) * near, x = mine.x + ux * L * 0.5 + (-uz * s * Math.sin(a) - ux * Math.cos(a)) * D, z = mine.z + uz * L * 0.5 + (ux * s * Math.sin(a) - uz * Math.cos(a)) * D, y = Math.max(ctx.space.groundAt(x, z, p.y + 1) + 0.5, Math.max(mine.y, theirs.y) + 0.22)
+    let bad = Math.abs(a - 0.92) * 0.6 + (1 - near) * 3 + (hit(x, z, y) ? 6 : 0); for (let k = 0; k <= 5; k++) { const t = k / 5 * 0.85; if (hit(x + (theirs.x - x) * t, z + (theirs.z - z) * t, y)) bad += 2 }
     for (const o of bodies) if (o !== b && !o.inside) for (const e of [theirs, mine]) { const ux2 = e.x - x, uz2 = e.z - z, t = Math.max(0, Math.min(1, ((o.pos.x - x) * ux2 + (o.pos.z - z) * uz2) / (ux2 * ux2 + uz2 * uz2))); if (Math.hypot(o.pos.x - x - ux2 * t, o.pos.z - z - uz2 * t) < 0.75) bad += 1.5 } const now = ctx.cam.camera.position; bad += Math.hypot(now.x - x, now.z - z) * 0.03
     if (-bad > best) { best = -bad; eye.set(x, y, z) }
   }
   to.copy(theirs).lerp(mine, 0.29); to.y = theirs.y * 0.72 + mine.y * 0.28 - 0.12; ctx.cam.focus({ position: eye, target: to, fov: 33 })
 }
-function choose(ctx: Ctx, b: Body): Talk | null {
+/** Hands the view back on the side it was talking from, so the other head is never between you and the lens. */
+function settle(ctx: Ctx) { const p = ctx.player.position, y = Math.atan2(eye.x - p.x, eye.z - p.z), c = ctx.cam; c.yaw += Math.atan2(Math.sin(y - c.yaw), Math.cos(y - c.yaw)); c.focus(null) }
+function choose(ctx: Ctx, b: Body, told: string[] = []): Talk | null {
   const v = b.v, p = person(v.id), w = seen(ctx, v, b.stop?.at ?? ''), ok = (t: Talk) => !t.if || t.if(w)
   const st = v.story[p.story]; if (st && p.f >= st.need && Math.floor(ctx.clock.day) - p.storyDay >= (st.days ?? 0) && ok(st)) return st
   const fresh = v.talks.filter(t => !p.seen.includes(t.id) && ok(t)); if (fresh.length) return fresh.reduce((a, t) => (t.hot ?? 0) > (a.hot ?? 0) ? t : a)
-  const old = p.seen.map(id => v.talks.find(t => t.id === id)).find(t => t && ok(t)); return old ?? null
+  const old = p.seen.map(id => v.talks.find(t => t.id === id)).find(t => t && ok(t) && !told.includes(t.id)); return old ?? null
 }
 const count: Record<string, { n: number; t: number }> = {}
-async function run(ctx: Ctx, b: Body, t: Talk) {
-  const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), say = typeof t.say === 'function' ? t.say(w) : t.say
-  const c = await speak(ctx, b, say, t.ask?.map(a => a[0])); const a = t.ask?.[c], again = p.seen.includes(t.id)
-  if (a) { await speak(ctx, b, a[1]); if (!again) warm(b.v.id, a[2] ?? 1); if (a[3] && !p.flags.includes(a[3])) p.flags.push(a[3]) }
-  if (!again) warm(b.v.id, 1); p.seen = p.seen.filter(x => x !== t.id); p.seen.push(t.id)
-  if (b.v.story.includes(t as Step)) { p.seen.pop(); p.story++; p.storyDay = Math.floor(ctx.clock.day); reward(ctx, b, (t as Step).gives) }
+/** Says all of a talk but its last line, which is handed back so that whatever you can answer goes under it. */
+async function run(ctx: Ctx, b: Body, t: Talk): Promise<Last> {
+  const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), say = typeof t.say === 'function' ? t.say(w) : t.say, again = p.seen.includes(t.id)
+  let rest = say; if (t.ask) { const a = t.ask[await speak(ctx, b, say, t.ask.map(a => a[0]))]; rest = a[1]; if (!again) warm(b.v.id, a[2] ?? 1); if (a[3] && !p.flags.includes(a[3])) p.flags.push(a[3]) }
+  await speak(ctx, b, rest.slice(0, -1))
+  if (!again) warm(b.v.id, 1); p.seen = p.seen.filter(x => x !== t.id); p.seen.push(t.id); let gives: Step['gives']
+  if (b.v.story.includes(t as Step)) { p.seen.pop(); p.story++; p.storyDay = Math.floor(ctx.clock.day); gives = (t as Step).gives }
+  return { line: rest[rest.length - 1], n: rest.length - 1, gives }
 }
+interface Last { line: Say; n: number; gives?: Step['gives'] }
 export function reward(ctx: Ctx, b: Body | null, g?: Step['gives']) {
   if (!g) return; const at = b?.pos.clone().setY(b.pos.y + 0.8)
   if (g.item && ctx.items.has(g.item)) ctx.inventory.add(g.item, 1, at)
@@ -78,29 +83,30 @@ export function reward(ctx: Ctx, b: Body | null, g?: Step['gives']) {
 export async function converse(ctx: Ctx, b: Body) {
   if (on || !b.rig) return; const p = person(b.v.id), un = ctx.input.lock('talk'), wasShop = b.busy === 'shop'; hush(b.v.id); b.busy = 'talk'; on = { b, until: 0 }
   // step back to a comfortable distance and face one another
-  const pl = ctx.player, dx = pl.position.x - b.pos.x, dz = pl.position.z - b.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 1.15) pl.teleport(b.pos.x + dx / d * 1.25, b.pos.z + dz / d * 1.25, pl.yaw)
+  const pl = ctx.player, dx = pl.position.x - b.pos.x, dz = pl.position.z - b.pos.z, d = Math.hypot(dx, dz) || 1, gap = 0.95 + 0.3 * b.rig.height; if (d < gap - 0.1) pl.teleport(b.pos.x + dx / d * gap, b.pos.z + dz / d * gap, pl.yaw)
   pl.yaw = Math.atan2(b.pos.x - pl.position.x, b.pos.z - pl.position.z); frame(ctx, b)
   try {
-    if (!p.met) { p.met = true; registerPerson({ name: b.v.name, role: b.v.role, note: b.v.note, look: b.v.look }); void b.rig.act('wave'); await speak(ctx, b, b.v.hello); warm(b.v.id, 3) }
+    let last: Last | null = null; const told: string[] = []
+    if (!p.met) { p.met = true; registerPerson({ name: b.v.name, role: b.v.role, note: b.v.note, look: b.v.look }); void b.rig.act('wave'); const l = b.v.hello, n = l.length - 1; await speak(ctx, b, l.slice(0, n)); last = { line: l[n], n }; warm(b.v.id, 3) }
     else {
       const sp = specials.map(f => f(ctx, b)).find(Boolean), c = count[b.v.id] ??= { n: 0, t: -9 }, T = now(ctx); if (T - c.t > 3 / 24) c.n = 0
       if (sp) await sp()
-      else { const t = c.n < 3 ? choose(ctx, b) : null; if (t) { c.n++; c.t = T; await run(ctx, b, t) } else await small(ctx, b) }
+      else { const t = c.n < 3 ? choose(ctx, b) : null; if (t) { told.push(t.id); c.n++; c.t = T; last = await run(ctx, b, t) } else last = { line: small(ctx, b), n: 0 } }
     }
     ctx.events.emit('talk', { who: b.v.name })
-    for (let loop = 0; loop < 4; loop++) {
-      const opts: [string, () => Promise<boolean>][] = [], sv = services[b.v.id]
-      if (sv) opts.push([sv.label, async () => { after = () => sv.run(ctx); return true }])
-      if ((count[b.v.id]?.n ?? 0) < 3 && choose(ctx, b)) opts.push([loop ? 'Go on.' : 'And how is everything else?', async () => { const c = count[b.v.id] ??= { n: 0, t: 0 }; c.n++; c.t = now(ctx); await run(ctx, b, choose(ctx, b)!); return false }])
-      if (p.f >= 4 && gifts(ctx).length) opts.push(['I have something for you.', async () => { after = () => giftPanel(ctx, b); return true }])
-      opts.push([['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => true]); if (opts.length === 1) break
-      const i = await ctx.ui.dialogue([{ who: '', text: [`*${b.v.name} looks at the weather for a moment.*`, '*A pause. Not a bad one.*', `*${b.v.name} does not seem to be in a hurry.*`, '*Somewhere, a gate.*'][(p.seen.length * 3 + loop) % 4] }], opts.map(o => o[0])); if (await opts[i][1]()) break
+    for (let loop = 0; last; loop++) {
+      const opts: [string, () => Promise<Last | null>][] = [], sv = services[b.v.id], more = (count[b.v.id]?.n ?? 0) < 3 ? choose(ctx, b, told) : null
+      if (sv) opts.push([sv.label, async () => { after = () => sv.run(ctx); return null }])
+      if (more) opts.push([loop ? 'Go on.' : 'And how is everything else?', async () => { const c = count[b.v.id] ??= { n: 0, t: 0 }; c.n++; c.t = now(ctx); told.push(more.id); return run(ctx, b, more) }])
+      if (p.f >= 4 && gifts(ctx).length) opts.push(['I have something for you.', async () => { after = () => giftPanel(ctx, b); return null }])
+      const end = !opts.length || loop > 3; opts.push([['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null])
+      const { line, n, gives }: Last = last, i = await speak(ctx, b, [line], end ? undefined : opts.map(o => o[0]), n); reward(ctx, b, gives); last = end ? null : await opts[i][1]()
     }
-  } finally { p.lastTalk = now(ctx); b.rig?.talk(false); b.rig?.mood('neutral'); on = null; ctx.cam.focus(null); un(); if (wasShop) b.busy = 'shop'; else { b.busy = null; const s = b.stop; if (!b.path.length && !(s && b.there)) release(ctx, b) } }
+  } finally { p.lastTalk = now(ctx); b.rig?.talk(false); b.rig?.mood('neutral'); on = null; settle(ctx); un(); if (wasShop) b.busy = 'shop'; else { b.busy = null; const s = b.stop; if (!b.path.length && !(s && b.there)) release(ctx, b) } }
   const f = after; after = null; f?.()
 }
 let after: (() => void) | null = null
-async function small(ctx: Ctx, b: Body) { const p = person(b.v.id), l = b.v.small; await speak(ctx, b, [l[Math.floor(now(ctx) * 24 + p.seen.length) % l.length]]) }
+function small(ctx: Ctx, b: Body): Say { const p = person(b.v.id), l = b.v.small; return l[Math.floor(now(ctx) * 24 + p.seen.length) % l.length] }
 const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furniture', 'decor', 'keepsake', 'seed'].includes(ctx.items.get(i.id).category))
 /** A grid of things from the bag. Shared by gifts and the notice board. */
 export function pickGrid(ctx: Ctx, ids: string[], pick: (id: string) => void) {
@@ -117,7 +123,7 @@ async function give(ctx: Ctx, b: Body, id: string) {
     p.flags = p.flags.filter(f => !/^gift\d/.test(f)); p.flags.push('gift' + ctx.clock.day)
     if (!jw && sc < 0.4) await speak(ctx, b, b.v.gift.goods); else { void b.rig.act('cheer'); await speak(ctx, b, !jw ? b.v.gift.goods : sc > 0.35 ? b.v.gift.love : b.v.gift.fine) }
     if (!today) warm(b.v.id, jw ? 4 + Math.max(0, sc) * 6 : sc > 0.4 ? 4 : 2); else warm(b.v.id, 0.5)
-  } finally { on = null; b.rig.talk(false); b.rig.mood('neutral'); ctx.cam.focus(null); un(); b.busy = was === 'talk' ? null : was }
+  } finally { on = null; b.rig.talk(false); b.rig.mood('neutral'); settle(ctx); un(); b.busy = was === 'talk' ? null : was }
 }
 export function wearIt(b: Body, id: string) { person(b.v.id).wearing = id; b.rig?.setLook({ ...b.v.look, necklace: id }) }
 export function talkTick(ctx: Ctx, dt: number) { sway(ctx, dt); if (!on) return; const { b } = on, p = ctx.player.position; if (ctx.time > on.until) b.rig?.talk(false); if (!b.seated) face(b, p.x, p.z, dt); const T = ctx.time - (on.t0 ?? 0), away = on.shy ? T > 0.25 && T < 2.4 : (on.line ?? 0) % 3 === 1 && T > 0.5 && T < 1.5, s = (on.line ?? 0) % 2 ? 1 : -1; b.rig?.lookAt(away ? mine.set(p.x + (p.z - b.pos.z) * 0.9 * s, p.y + (on.shy ? 0.25 : 1.15), p.z - (p.x - b.pos.x) * 0.9 * s) : mine.set(p.x, p.y + 0.8, p.z).lerp(eye, 0.3)) }
