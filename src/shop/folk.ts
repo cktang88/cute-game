@@ -11,7 +11,7 @@ type Rig = CritterRig & { sit?(on: boolean): void; sleep?(on: boolean): void }
 /** One villager in the world: where they are, where they are going, and what they are doing about it. */
 export interface Body {
   v: Villager; rig: Rig | null; pos: THREE.Vector3; yaw: number; path: V2[]; dest: Spot; stop: Stop | null; there: boolean; inside: boolean
-  /** Set by the stall or a conversation: the routine waits. */ busy: null | 'talk' | 'shop'; seated: number; stuck: number; /** already found another way round once */ again?: boolean; near: Collider[]; nearT: number; speed: number; act: number; stroll: number; look: THREE.Vector3 | null; it: Interactable
+  /** Set by the stall or a conversation: the routine waits. */ busy: null | 'talk' | 'shop' | /** a guest at the tearoom, see src/cafe/tearoom.ts */ 'cafe'; seated: number; stuck: number; /** already found another way round once */ again?: boolean; near: Collider[]; nearT: number; speed: number; act: number; stroll: number; look: THREE.Vector3 | null; it: Interactable
 }
 export const bodies: Body[] = []
 /** While you look after the stall, customers are taken to have stepped back. */
@@ -37,7 +37,7 @@ export function setupFolk(ctx: Ctx, talk: (b: Body) => void, prompt: (b: Body) =
   solid = ctx.spaces.world.colliders
   for (const v of PEOPLE) {
     const s = stopAt(v, ctx.clock.hour), p = spot(v, s.at), b: Body = { v, rig: null, pos: new THREE.Vector3(p.x, heightAt(p.x, p.z), p.z), yaw: p.yaw, path: [], dest: p, stop: s, there: true, inside: s.do === 'home', busy: null, seated: 0, stuck: 0, near: [], nearT: 0, speed: 0, act: 3 + R() * 5, stroll: 0, look: null, it: null! }
-    b.it = { space: 'world', position: b.pos, radius: 2.3, priority: 1, prompt: () => b.inside || b.busy === 'talk' || !b.rig ? null : prompt(b), interact: () => talk(b) }
+    b.it = { space: 'world', position: b.pos, radius: 2.3, priority: 1, prompt: () => b.inside || b.busy === 'talk' || b.busy === 'cafe' || !b.rig ? null : prompt(b), interact: () => talk(b) }
     ctx.interactables.add(b.it); bodies.push(b)
   }
 }
@@ -62,7 +62,7 @@ export function updateFolk(ctx: Ctx, dt: number) {
     walk(ctx, b, dt, d, pl)
     const r = b.rig; if (!r) continue
     const vis = out && !b.inside && d < 95 && !(aside.on && Math.hypot(b.pos.x - aside.x, b.pos.z - aside.z) < 3.6); r.root.visible = vis; r.root.userData.noReflect = Math.hypot(b.pos.x - 44, b.pos.z + 22) > 34; if (!vis) continue // only the pier is near enough to see oneself
-    const seat = b.there && !b.busy && b.dest.seat && b.stop?.do === 'sit' ? 1 : b.there && !b.busy && b.stop?.do === 'sit' ? 0.02 : 0
+    const seat = b.there && b.dest.seat && (b.busy === 'cafe' || !b.busy && b.stop?.do === 'sit') ? 1 : b.there && !b.busy && b.stop?.do === 'sit' ? 0.02 : 0
     if (!!seat !== !!b.seated) r.sit?.(!!seat); b.seated = seat
     const hy = seat && b.dest.seat ? b.dest.seat : 0; r.root.position.set(b.pos.x, b.pos.y + hy, b.pos.z); r.root.rotation.y = b.yaw
     // look at the player when they are close, at the goods when shopping, otherwise at the day
@@ -91,7 +91,7 @@ function walk(ctx: Ctx, b: Body, dt: number, d: number, pl: THREE.Vector3) {
       }
       turnTo(b, Math.atan2(dx, dz), dt); b.pos.y = d < 95 ? ctx.spaces.world.groundAt(b.pos.x, b.pos.z, b.pos.y + 0.5) : heightAt(b.pos.x, b.pos.z)
     }
-  } else if (b.there && !b.busy) turnTo(b, b.dest.yaw, dt)
+  } else if (b.there && (!b.busy || b.busy === 'cafe')) turnTo(b, b.dest.yaw, dt)
   b.speed += (want - b.speed) * Math.min(1, dt * 8)
 }
 export const face = (b: Body, x: number, z: number, dt: number) => turnTo(b, Math.atan2(x - b.pos.x, z - b.pos.z), dt)

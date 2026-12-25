@@ -1,0 +1,101 @@
+import * as THREE from 'three'
+import type { Ctx, Interactable } from '../core/types.ts'
+import { tearoom, type Seat, type Table } from '../explore/places/tearoom.ts'
+import { bodies, release, send, type Body } from '../shop/folk.ts'
+import { bubble, hush, saying } from '../shop/bubble.ts'
+import { HOMES } from '../shop/places.ts'
+import { person, warm } from '../shop/state.ts'
+import { coinArc } from '../shop/trade.ts'
+import { openCoffee, openMatcha, type Drink } from './drink.ts'
+import { isOdd, ORDERS, priceOf, type Order } from './orders.ts'
+import { C, h } from './state.ts'
+/** The old tearoom as a business: the lease, the tins, the sign on the door, and whoever sits down outside. Nobody is ever cross and nobody ever waits against a clock. */
+export const LEASE = 120, ROOM = 45
+interface Guest { b: Body; o: Order; t: number; phase: 'come' | 'wait' | 'sip'; table: Table; seat: Seat; it: Interactable; cup: THREE.Object3D | null; next: number; stay: number; said: number; away: number }
+const guests: Guest[] = [], lastSeen: Record<string, number> = {}; let next = 3, making = false
+export const cafeGuests = () => guests
+const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)], v = new THREE.Vector3()
+const has = (o: Order) => (o.kind === 'matcha' ? C.tea : C.beans) > 0 && (!o.milk || C.milk > 0)
+const use = (kind: Order['kind'], milk: boolean) => { if (kind === 'matcha') C.tea = Math.max(0, C.tea - 1); else C.beans = Math.max(0, C.beans - 1); if (milk) C.milk = Math.max(0, C.milk - 1) }
+const said = (g: Guest) => g.o.milk ? g.o.kind === 'matcha' ? 'green tea with milk' : 'coffee with milk' : g.o.kind === 'matcha' ? 'green tea' : 'black coffee'
+
+// ---------------------------------------------------------------- the cup on their table, with your pattern in it
+const lathe = (p: number[][], n = 28) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(q[0], q[1])), n); let china: THREE.MeshStandardMaterial | null = null, clay: THREE.MeshStandardMaterial | null = null
+export function cupModel(d: Drink) {
+  const g = new THREE.Group(), add = (geo: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); return o }, bowl = d.kind === 'matcha' && !d.art, tiny = d.kind === 'coffee' && !d.art, R = bowl ? 0.092 : tiny ? 0.052 : 0.08, H = R * (bowl ? 0.95 : 1.05)
+  china ??= new THREE.MeshStandardMaterial({ color: '#f6f1e6', roughness: 0.3, side: THREE.DoubleSide }); clay ??= new THREE.MeshStandardMaterial({ color: '#e2d3b6', roughness: 0.45, side: THREE.DoubleSide }); const m = bowl ? clay : china, base = bowl ? 0 : 0.008
+  add(lathe([[R * 0.45, base], [R * 0.5, base + H * 0.08], [R * 0.86, base + H * 0.42], [R * 1.03, base + H], [R * 0.97, base + H], [R * 0.8, base + H * 0.44], [0.001, base + H * 0.14]]), m)
+  if (!bowl) { add(lathe([[0.001, 0.004], [R * 0.9, 0.004], [R * 1.75, 0.018], [R * 1.75, 0.023], [R * 0.9, 0.01], [0.001, 0.009]]), m); const ear = add(new THREE.TorusGeometry(H * 0.3, R * 0.10, 8, 18, 4.2), m); ear.position.set(R * 0.98, base + H * 0.58, 0); ear.rotation.z = -2.1 }
+  const top = new THREE.CircleGeometry(R * 0.93, 32).rotateX(-Math.PI / 2), mm = new THREE.MeshStandardMaterial({ roughness: 0.42, color: bowl ? '#a9c26a' : '#8a4f24' }); if (d.art) { const uv = top.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + (uv.getX(i) - 0.5) * 0.92, 0.5 + (uv.getY(i) - 0.5) * 0.92); const tx = new THREE.TextureLoader().load(d.art.img); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; mm.map = tx; mm.color.set('#ffffff') } const lid = add(top, mm); lid.position.y = base + H * 0.86; lid.castShadow = false; return g
+}
+const bin = (o: THREE.Object3D) => { o.removeFromParent(); o.traverse(q => { if (q instanceof THREE.Mesh) { q.geometry.dispose(); const m = q.material as THREE.MeshStandardMaterial; if (m !== china && m !== clay) { m.map?.dispose(); m.dispose() } } }) }
+
+// ---------------------------------------------------------------- guests
+const free = () => tearoom.tables.flatMap(table => table.seats.map(seat => ({ table, seat }))).filter(s => !guests.some(g => g.seat === s.seat))
+const head = (b: Body) => () => v.copy(b.pos).setY(b.pos.y + (b.dest.seat ?? 0) + (b.rig?.height ?? 1.1) + 0.05)
+const say = (ctx: Ctx, g: Guest, t: string, sec = 0) => bubble(ctx, g.b.v.id, head(g.b), t, sec)
+/** Somebody comes for a cup. `who` asks a particular neighbour, `now` has them just round the corner. */
+export function welcome(ctx: Ctx, who?: string, now = false) {
+  const seats = free(); if (!seats.length) return false; const T = ctx.clock.day + ctx.clock.hour / 24, D = tearoom.terrace
+  const near = (b: Body) => Math.hypot(b.pos.x - D.x, b.pos.z - D.z), can = bodies.filter(b => !b.busy && ORDERS[b.v.id] && (who ? b.v.id === who : T - (lastSeen[b.v.id] ?? -9) > 0.12 && (b.inside ? !!HOMES[b.v.id] && ctx.clock.hour > 7.5 && ctx.clock.hour < 20 : near(b) < 75))); if (!can.length) return false
+  const b = can.sort((a, q) => (lastSeen[a.v.id] ?? -9) - (lastSeen[q.v.id] ?? -9) + (near(a) - near(q)) * 0.004)[Math.floor(Math.random() * Math.min(3, can.length))], o = ORDERS[b.v.id], s = pick(seats); lastSeen[b.v.id] = T
+  if (b.inside && HOMES[b.v.id]) b.pos.set(HOMES[b.v.id].x, 0, HOMES[b.v.id].z); if (now) b.pos.set(D.x + 4 + guests.length, 0, D.z - 6); b.pos.y = ctx.spaces.world.groundAt(b.pos.x, b.pos.z, 50)
+  const ground = ctx.spaces.world.groundAt(s.seat.x, s.seat.z, s.seat.y + 0.2), g: Guest = { b, o, t: 0, phase: 'come', ...s, it: null!, cup: null, next: 0, stay: 0, said: -99, away: 0 }
+  b.busy = 'cafe'; b.look = null; send(b, { x: s.seat.x, z: s.seat.z, yaw: s.seat.yaw, seat: Math.max(0.05, s.seat.y - ground) })
+  g.it = { space: 'world', position: new THREE.Vector3(s.seat.x, s.table.y, s.seat.z), radius: 2.4, priority: 3, prompt: () => g.phase !== 'wait' || making ? null : has(o) ? `Make ${person(b.v.id).met ? b.v.name + '’s' : 'their'} ${said(g)}` : `Fill the ${(o.kind === 'matcha' ? C.tea : C.beans) > 0 ? 'milk jar' : o.kind === 'matcha' ? 'tea tin' : 'coffee tin'}`, interact: () => { if (has(o)) void serve(ctx, g); else openBack(ctx) } }
+  ctx.interactables.add(g.it); guests.push(g); return true
+}
+const order = (ctx: Ctx, g: Guest) => { const n = C.guests[g.b.v.id] ?? 0; g.said = g.t; const t = n > 2 && g.o.usual && n % 2 ? g.o.usual : g.o.ask[n % g.o.ask.length]; say(ctx, g, t, 7); return t }
+async function serve(ctx: Ctx, g: Guest) {
+  making = true; const n = C.guests[g.b.v.id] ?? 0, want = { who: person(g.b.v.id).met ? g.b.v.name : 'For the table outside', say: n > 2 && g.o.usual && n % 2 ? `${g.o.usual} (${said(g)})` : g.o.ask[n % g.o.ask.length], milk: g.o.milk }; hush(g.b.v.id)
+  const d = await (g.o.kind === 'matcha' ? openMatcha : openCoffee)(ctx, want); making = false; if (d && guests.includes(g)) hand(ctx, g, d)
+}
+/** Puts the cup in front of them. */
+export function hand(ctx: Ctx, g: Guest, d: Drink) {
+  use(d.kind, !!d.art); const p = priceOf({ kind: d.kind, milk: !!d.art }), id = g.b.v.id, n = C.guests[id] = (C.guests[id] ?? 0) + 1; C.served++; const day = Math.floor(ctx.clock.day); if (C.day !== day) { C.day = day; C.taken = 0 } C.taken += p; ctx.inventory.petals += p
+  const o = g.cup = cupModel(d), q = 0.36; o.position.set(g.table.x + (g.seat.x - g.table.x) * q, g.table.top, g.table.z + (g.seat.z - g.table.z) * q); o.rotation.y = g.seat.yaw + Math.PI; ctx.spaces.world.scene.add(o); coinArc(ctx, v.set(g.table.x, g.table.top + 0.2, g.table.z).clone(), p); ctx.audio.play('set')
+  g.phase = 'sip'; g.t = 0; g.next = 5; g.stay = 55 + Math.random() * 40; warm(id, n === 1 ? 2 : 0.7); say(ctx, g, isOdd(d) ? g.o.odd : d.art && n % 2 ? g.o.art : pick(g.o.ok), 6); g.b.rig?.mood(isOdd(d) ? 'surprised' : 'happy'); ctx.save.write()
+}
+function leave(ctx: Ctx, g: Guest, t = '') { if (t) say(ctx, g, t, 4); ctx.interactables.delete(g.it); if (g.cup) bin(g.cup); guests.splice(guests.indexOf(g), 1); g.b.rig?.mood('neutral'); if (g.b.busy === 'cafe') release(ctx, g.b) }
+
+// ---------------------------------------------------------------- the notice on the door, and the back of the counter
+const CSS = `.tr{display:flex;flex-direction:column;gap:14px;font-size:var(--t-l,18px);line-height:1.35}.tr p{margin:0;max-width:36em}.tr .tins{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center;padding:14px 0;border-block:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}.tr .tins small{display:block;color:var(--ink-soft);font-size:.86em}.tr .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:4px}`
+let styled = false; const sheet = () => { if (!styled) { const s = h('style'); s.textContent = CSS; document.head.append(s); styled = true } return h('div', 'tr') }
+const button = (ctx: Ctx, t: string, f: () => void, cls = '', off = false) => { const b = h('button', 'btn ' + cls, t); b.disabled = off; b.onclick = () => { ctx.audio.play('ui-click'); f() }; return b }
+type Tin = 'beans' | 'tea' | 'milk'
+/** What fills a tin, and how many cups of it one makes; and what a sack costs from the cart. */
+const FILL: Record<Tin, { name: string; from: [string, number][]; hint: string; sack: number }> = {
+  beans: { name: 'Coffee', from: [['coffee-cherry', 2], ['perfect-coffee-cherry', 4]], hint: 'Coffee cherries, roasted out the back.', sack: 60 }, tea: { name: 'Green tea', from: [['tea-leaves', 2], ['perfect-tea-leaves', 4]], hint: 'Tea leaves from the Terraces, ground fine.', sack: 48 },
+  milk: { name: 'Milk', from: [['oats', 2], ['hazelnut', 2], ['perfect-oats', 4], ['perfect-hazelnut', 4]], hint: 'Oats or hazelnuts, soaked and pressed.', sack: 24 },
+}
+/** Takes everything of that kind out of the bag and into the tin. */
+export function fill(ctx: Ctx, t: Tin) { let n = 0; for (const [id, k] of FILL[t].from) { if (!ctx.items.has(id)) continue; const c = ctx.inventory.count(id); if (c && ctx.inventory.remove(id, c)) n += c * k } C[t] += n; if (n) ctx.audio.play('place'); return n }
+const sayCups = (n: number) => n ? `${n} cup${n === 1 ? '' : 's'}` : 'empty'
+export function openBack(ctx: Ctx) {
+  const e = sheet(), draw = () => {
+    const tins = h('div', 'tins'); for (const t of ['beans', 'tea', 'milk'] as Tin[]) {
+      const f = FILL[t], bag = f.from.reduce((n, [id, k]) => n + (ctx.items.has(id) ? ctx.inventory.count(id) * k : 0), 0), l = h('div'); l.append(h('b', '', `${f.name}: ${sayCups(C[t])}`), h('small', '', f.hint)); tins.append(l, bag ? button(ctx, `Add ${bag} from your bag`, () => { fill(ctx, t); draw() }) : button(ctx, `Buy 8 cups, ${f.sack} petals`, () => { ctx.inventory.petals -= f.sack; C[t] += 8; ctx.audio.play('coin'); draw() }, '', ctx.inventory.petals < f.sack)) }
+    const acts = h('div', 'acts'), self = (k: 'coffee' | 'matcha') => async () => { ctx.ui.close('tearoom'); const d = await (k === 'matcha' ? openMatcha : openCoffee)(ctx); if (!d) return; use(k, !!d.art); void ctx.player.act('eat'); ctx.ui.toast(d.art ? `${d.art.name}, and you drank it yourself.` : (d.tea?.note ?? d.shot?.note ?? 'All yours.'), { kind: 'info' }) }
+    acts.append(button(ctx, 'A coffee for yourself', self('coffee'), '', !C.beans || !C.milk), button(ctx, 'A green tea for yourself', self('matcha'), '', !C.tea || !C.milk), button(ctx, C.open ? 'Turn the sign to closed' : 'Turn the sign to open', () => { C.open = !C.open; next = 2; ctx.audio.play('set'); draw() }, 'main'))
+    e.replaceChildren(h('p', '', C.open ? 'The sign says open. Stay within sight of the terrace, and people will sit down.' : 'The sign says closed. The chairs are out anyway, because they look better that way.'), tins, ...(C.served ? [h('p', '', `${C.served} cup${C.served === 1 ? '' : 's'} carried out so far${C.day === Math.floor(ctx.clock.day) && C.taken ? `, and ${C.taken} petals today` : ''}.`)] : []), acts)
+  }; draw(); ctx.ui.open({ id: 'tearoom', title: 'The tearoom', element: e, width: 'narrow' })
+}
+export function lease(ctx: Ctx, show = true) { if (C.leased) return; C.leased = true; C.beans += 6; C.tea += 6; C.milk += 8; tearoom.setOpen(true, show) }
+function openNotice(ctx: Ctx) {
+  const e = sheet(), acts = h('div', 'acts'), short = ctx.inventory.petals < LEASE; acts.append(button(ctx, 'Leave it', () => ctx.ui.close('tearoom')), button(ctx, `Take it on, ${LEASE} petals`, () => { ctx.ui.close('tearoom'); ctx.inventory.petals -= LEASE; ctx.audio.play('coin'); lease(ctx); ctx.save.write() }, 'main', short))
+  e.append(h('p', '', 'TO LET. One tearoom, six chairs, one machine (green, sulks), a view of the fountain. Shut since the last Long Evening, for no reason anybody can now remember.'), h('p', '', 'There is a little coffee in the tins, and some green tea. Apply within. There is nobody within. Leave the petals on the counter.'), ...(short ? [h('p', '', `You have ${ctx.inventory.petals}. It will still be here.`)] : []), acts); ctx.ui.open({ id: 'tearoom', title: 'To let', element: e, width: 'narrow' })
+}
+export function setupTearoom(ctx: Ctx) {
+  const d = tearoom.door; ctx.interactables.add({ space: 'world', position: new THREE.Vector3(d.x, d.y, d.z - 0.5), radius: 2.2, priority: 2, prompt: () => making ? null : C.leased ? 'Go behind the counter' : 'Read the notice on the door', interact: () => C.leased ? openBack(ctx) : openNotice(ctx) })
+}
+export function restoreTearoom() { if (C.leased) tearoom.setOpen(true) }
+export function tearoomTick(ctx: Ctx, dt: number) {
+  const D = tearoom.terrace, P = ctx.player.position, far = ctx.space.id !== 'world' || Math.hypot(P.x - D.x, P.z - D.z) > ROOM, H = ctx.clock.hour, on = C.leased && C.open && H > 7 && H < 21.5
+  if (on && !far && !making && guests.filter(g => g.phase !== 'sip').length < 2 && guests.length < 5 && (next -= dt) < 0) next = welcome(ctx) ? 14 + Math.random() * 14 : 5
+  for (const g of [...guests]) {
+    if (!making) g.t += dt; const b = g.b, close = Math.hypot(P.x - g.seat.x, P.z - g.seat.z)
+    if (g.phase === 'come') { if (b.there && Math.hypot(b.pos.x - g.seat.x, b.pos.z - g.seat.z) < 0.6 || g.t > 75) { b.pos.set(g.seat.x, b.pos.y, g.seat.z); b.pos.y = ctx.spaces.world.groundAt(g.seat.x, g.seat.z, g.table.y + 0.3); b.path = []; b.there = true; g.phase = 'wait'; g.t = 0; if (!far) order(ctx, g) } }
+    else if (g.phase === 'wait') { if (close < 7 && g.t - g.said > 16 && !saying(b.v.id) && !making) order(ctx, g); g.away = far && !making ? g.away + dt : 0; if (!on || g.away > 25) leave(ctx, g, far ? '' : 'Another day, then.') }
+    else { if ((g.next -= dt) < 0) { g.next = 8 + Math.random() * 6; void b.rig?.act('eat') } if (g.t > g.stay) leave(ctx, g, g.o.bye) }
+  }
+}

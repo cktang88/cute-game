@@ -7,23 +7,26 @@ import { h } from './state.ts'
 const CSS = `.cf{position:relative;height:min(660px,100%);min-height:430px;border-radius:var(--radius);overflow:hidden;background:#1c120c}.cf-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:opacity .6s}.cf.hold .cf-canvas{cursor:none}.cf.wait .cf-canvas{opacity:0}
 .cf-say{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:14px;padding:60px 22px 18px;color:#f6ecdc;background:linear-gradient(#1c120c00,#1c120cd9);pointer-events:none;font-size:var(--t-l);line-height:1.25}.cf-say .words{flex:1;max-width:34em}.cf-say .h1{color:#fff6e6;font-size:26px;margin-bottom:3px}.cf-say button,.cf-top>*,.cf-side{pointer-events:auto}.cf-say .btn:not(.main){color:var(--ink)}.cf-btns{margin-left:auto;display:flex;gap:10px;align-items:center}
 .cf-top{position:absolute;top:14px;right:14px;display:flex;gap:8px}.cf-side{position:absolute;left:16px;top:16px;width:236px;padding:14px 16px 15px;border-radius:var(--radius);background:var(--panel);color:var(--ink);display:flex;flex-direction:column;gap:8px}.cf-side label{display:flex;justify-content:space-between;font-weight:700}.cf-side label span{font-weight:500;color:var(--ink-soft)}.cf-side input{width:100%}
+.cf-slip{position:absolute;left:50%;top:0;translate:-50% 0;rotate:-.6deg;max-width:min(380px,44%);padding:14px 20px 12px;background:#f6ecd6;color:#33271d;font-size:var(--t-m,17px);line-height:1.25;box-shadow:0 8px 20px -8px #0009;pointer-events:none;text-wrap:balance}.cf-slip b{display:block}
 .cf-lift{display:none}@media (pointer:coarse){.cf-lift{display:block}}@media (max-width:640px){.cf-side{width:176px;padding:10px 12px}}`
 let styled = false, stage: CupStage | null = null, bar: Bar | null = null, bowl: Bowl | null = null, frame: ((dt: number) => void) | null = null
 export const counterTick = (dt: number) => frame?.(dt)
 export interface Hand { /** pointer, -1..1 across the picture */ x: number; y: number; down: boolean; second: boolean; /** Space or Shift */ key: boolean; touch: boolean }
+/** An order: whose, in their words, and whether there is milk in it. */
+export interface Want { who?: string; say?: string; milk?: boolean }
 type Picture = 'cup' | 'bar' | 'bowl'
 export interface Step<T> { /** which picture is up */ on: Picture; tick(dt: number, w: number, h: number): void; keys?(e: KeyboardEvent, down: boolean): boolean; end?(): void; done: Promise<T> }
 export interface Counter {
   ctx: Ctx; root: HTMLElement; hand: Hand; readonly cup: CupStage; readonly bar: Bar; readonly bowl: Bowl
   words(t: string, title?: string): void; /** Buttons at the lower right, main one last. */ buttons(...b: [string, () => void][]): void; tools(...b: [string, () => void][]): void; side(e: HTMLElement | null): void
-  run<T>(s: (c: Counter) => Step<T>): Promise<T>; close(): void; readonly closed: boolean
+  /** every step makes itself, one after the other */ all: boolean; /** what was asked for, if it was for somebody */ readonly want: Want | null; run<T>(s: (c: Counter) => Step<T>): Promise<T>; close(): void; readonly closed: boolean
 }
 export let counterTest: (Counter & { /** simulate without drawing */ blind: boolean }) | null = null
 const getCup = (ctx: Ctx) => stage ??= new CupStage(ctx.quality === 'high' ? 1024 : ctx.quality === 'medium' ? 768 : 512)
 /** Lays out the counter. `gone` is called when it is put away, however that happens. */
-export function openCounter(ctx: Ctx, title: string, gone: () => void): Counter {
+export function openCounter(ctx: Ctx, title: string, gone: () => void, want: Want | null = null): Counter {
   if (!styled) { const s = h('style'); s.textContent = CSS; document.head.append(s); styled = true }
-  const cup = getCup(ctx), el = cup.r.domElement, root = h('div', 'cf wait'), say = h('div', 'cf-say'), line = h('div', 'words'), btns = h('div', 'cf-btns'), top = h('div', 'cf-top'); say.append(line, btns); root.append(el, say, top)
+  const cup = getCup(ctx), el = cup.r.domElement, root = h('div', 'cf wait'), say = h('div', 'cf-say'), line = h('div', 'words'), btns = h('div', 'cf-btns'), top = h('div', 'cf-top'); say.append(line, btns); root.append(el, say, top); if (want?.say) { const n = h('div', 'cf-slip'); n.append(h('b', '', want.who ?? ''), h('div', '', want.say)); root.append(n) }
   let step: Step<unknown> | null = null, told = '', panel: HTMLElement | null = null, shut = false; const hand: Hand = { x: 0.3, y: -0.4, down: false, second: false, key: false, touch: false }, ready = new Set<string>(), asked = new Set<string>()
   const move = (e: PointerEvent) => { const r = el.getBoundingClientRect(); hand.x = (e.clientX - r.left) / r.width * 2 - 1; hand.y = 1 - (e.clientY - r.top) / r.height * 2 }
   const down = (e: PointerEvent) => { e.preventDefault(); if (!e.isPrimary) { hand.second = true; return } move(e); hand.touch = e.pointerType === 'touch'; el.setPointerCapture(e.pointerId); if (e.button === 2) hand.second = true; hand.down = true }, up = (e: PointerEvent) => { hand.second = false; if (e.isPrimary) hand.down = false }
@@ -33,7 +36,7 @@ export function openCounter(ctx: Ctx, title: string, gone: () => void): Counter 
   const isKey = (e: KeyboardEvent) => e.code === 'Space' || e.code.startsWith('Shift'), keyed = (e: KeyboardEvent) => { if (step?.keys?.(e, true)) return true; if (!isKey(e) || e.code === 'Space' && root.contains(document.activeElement) && document.activeElement instanceof HTMLButtonElement) return false; hand.key = true; return true }, ku = (e: KeyboardEvent) => { step?.keys?.(e, false); if (isKey(e)) hand.key = false }; addEventListener('keyup', ku); addEventListener('blur', away)
   const make = (l: [string, () => void][], small: boolean) => l.map(([t, f], i) => { const b = h('button', 'btn' + (small ? ' small' : i === l.length - 1 ? ' main' : ''), t); b.onclick = () => { ctx.audio.play('ui-click'); b.blur(); f() }; return b })
   const C: Counter & { blind: boolean } = {
-    ctx, root, hand, blind: false, cup, get bar() { return bar ??= new Bar(cup.r) }, get bowl() { return bowl ??= new Bowl(cup.r) }, get closed() { return shut },
+    ctx, root, hand, blind: false, all: false, want, cup, get bar() { return bar ??= new Bar(cup.r) }, get bowl() { return bowl ??= new Bowl(cup.r) }, get closed() { return shut },
     words(t, title) { const k = (title ?? '') + '|' + t; if (k === told) return; told = k; line.replaceChildren(...(title ? [h('div', 'h1', title)] : []), h('div', '', t)) },
     buttons(...b) { btns.replaceChildren(...make(b, false)) }, tools(...b) { top.replaceChildren(...make(b, true)) }, side(e) { panel?.remove(); panel = e; if (e) { e.classList.add('cf-side'); root.append(e) } },
     async run(f) { step?.end?.(); C.buttons(); C.tools(); C.side(null); away(); root.classList.remove('hold'); const s = f(C); step = s as Step<unknown>; return await s.done },

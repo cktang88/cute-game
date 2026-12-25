@@ -1,5 +1,9 @@
 # Café
 
+**In normal play:** the notice on the tearoom's door; take the lease for 120 petals; the terrace opens. Behind the counter: three tins (coffee, green tea, milk), filled from the bag (coffee cherries, tea leaves, oats, hazelnuts) or bought by the sack, a cup for yourself, and the sign. While it says open and you are near, neighbours walk over, sit down and order in their own words. You make it by hand, or "Make the whole cup". The cup stands on their table with your pattern in it; they sip, say something, pay and go. Nobody is ever cross, and closing the counter half way uses nothing up. `tearoom.ts` (lease, tins, guests), `orders.ts` (who asks for what, in what words; first drafts, the shop stream may correct them). In `src/shop/folk.ts` a villager can now be `busy: 'cafe'`. Test: `node src/cafe/dev/open.mjs nettle` (door to payment, with pictures). Developer mode: The tearoom.
+
+Not there yet: the room inside, hiring, regulars' stories, the wall of cups, baking.
+
 **Playable now** (developer mode, Cafe):
 - *A coffee, from the beans*: grind into the basket, level with a finger, lean on the tamper, turn it home, pull the lever, stop when it looks right, taste it in words, steam the milk, pour it. "Just make it" at every step.
 - *Milk under the steam*: the tip at the surface lets air in and the milk rises, so the jug has to follow it down; deeper it turns and the bubbles fold away. How it came out changes the pour.

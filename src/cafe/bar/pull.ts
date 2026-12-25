@@ -10,7 +10,7 @@ const five = (l: string[], k: number) => l[Math.min(4, Math.floor(k * 5))]
 /** Beans to espresso: grind into the basket, level with a finger, lean on the tamper, turn it home, pull the lever and stop when it looks right. */
 export const pull = (c: Counter): Step<Pulled> => {
   const b = c.bar, { ctx, hand } = c, look = ctx.player.look, puck: Puck = { ...IDEAL, grind: C.grind, roast: C.roast, tamp: 0, dose: 0, level: 0 }
-  let give = (_: Pulled) => {}; const done = new Promise<Pulled>(r => { give = r }); let phase: Phase = 'grind', shot: Shot | null = null, hum = 0, was = false, idle = 0, auto = 0, x0 = 0, after = 0, running = false; const at = new THREE.Vector2(), last = new THREE.Vector2()
+  let give = (_: Pulled) => {}; const done = new Promise<Pulled>(r => { give = r }); let phase: Phase = 'grind', shot: Shot | null = null, hum = 0, was = false, idle = 0, auto = 0, x0 = 0, after = 0, running = false, out: Pulled | null = null; const at = new THREE.Vector2(), last = new THREE.Vector2()
   b.coat(look.base, look.belly); b.reset(); Object.assign(b, { view: 'basket', showTamper: false, finger: null, pull: 0, lock: 0, grinding: false, tamperY: 1.6 }); b.roast(puck.roast)
   const slider = (label: string, words: string[], get: number, set: (v: number) => void) => { const w = h('div'), l = h('label', '', label), v = h('span', '', five(words, get)), i = h('input', 'slider'); i.type = 'range'; i.min = '0'; i.max = '1'; i.step = '0.01'; i.value = String(get); i.setAttribute('aria-label', label); l.append(v); i.oninput = () => { const k = +i.value; v.textContent = five(words, k); set(k) }; i.onchange = () => ctx.audio.play('rotate'); w.append(l, i); return w }
   const go = (p: Phase) => {
@@ -20,12 +20,12 @@ export const pull = (c: Counter): Step<Pulled> => {
     if (p === 'tamp') { puck.level = Math.min(1, b.level * 1.15 + 0.05); b.showTamper = true; b.tamperY = 1.6 }
     if (p === 'lock') { b.showTamper = false; b.view = 'machine'; ctx.audio.play('place') }
     if (p === 'pull') { ctx.audio.play('set'); shot = new Shot(puck) }
-    if (p === 'done') { b.pull = 0; running = false; const [t, n] = tasteOf(shot!); c.words(n, t); c.tools(); const out: Pulled = { shot: shot!, taste: t, note: n, dark: shot!.dark }; c.buttons(['Another shot', () => { b.reset(); b.view = 'basket'; b.lock = 0; shot = null; tools(); go('grind') }], ['On to the milk', () => give(out)]) }
+    if (p === 'done') { b.pull = 0; running = false; const [t, n] = tasteOf(shot!); c.words(n, t); c.tools(); out = { shot: shot!, taste: t, note: n, dark: shot!.dark }; c.buttons(['Another shot', () => { b.reset(); b.view = 'basket'; b.lock = 0; shot = null; tools(); go('grind') }], [c.want?.milk === false ? 'Serve it' : 'On to the milk', () => give(out!)]) }
   }
-  const tools = () => c.tools(['Just make it', () => { if (!auto && phase !== 'done') { auto = 1; c.tools(); c.side(null) } }]); tools(); go('grind'); pullTest = { get phase() { return phase }, puck, get shot() { return shot } }
+  const tools = () => c.tools(['Make the whole cup', () => { c.all = true; self() }], ['Just make it', self]), self = () => { if (!auto && phase !== 'done') { auto = 1; c.tools(); c.side(null) } }; tools(); go('grind'); if (c.all) self(); pullTest = { get phase() { return phase }, puck, get shot() { return shot } }
   const stop = () => { if (shot && shot.out > 2) { ctx.audio.play('rotate', { pitch: 0.8 }); go('done') } }
   return { on: 'bar', done, tick(dt, w, hh) {
-    const press = hand.down || hand.key, hit = press && !was; idle += dt; b.aim(hand.x, hand.y, at); const rr = at.length(), sound = (s: 'mine' | 'water' | 'rustle', every: number, pitch: number, volume: number) => { if ((hum -= dt) < 0) { hum = every; ctx.audio.play(s, { pitch, volume }) } }
+    const press = hand.down || hand.key, hit = press && !was; idle += dt; if (c.all && phase === 'done' && idle > 1.6 && out) give(out); b.aim(hand.x, hand.y, at); const rr = at.length(), sound = (s: 'mine' | 'water' | 'rustle', every: number, pitch: number, volume: number) => { if ((hum -= dt) < 0) { hum = every; ctx.audio.play(s, { pitch, volume }) } }
     if (auto && phase === 'grind') { auto += dt * 5; at.set(Math.sin(auto) * 0.24, Math.cos(auto * 0.7) * 0.24) }
     if (phase === 'grind') {
       const inside = auto || rr < 1.3; if (rr > 0.5 && !auto) at.multiplyScalar(0.5 / rr); b.at.lerp(at, 1 - Math.exp(-dt * 14)); const on = auto ? b.dose < 18 : press && !!inside && b.dose < 22; b.grinding = on

@@ -6,11 +6,11 @@ export let steamTest: { readonly milk: JugMilk; readonly depth: number; readonly
 export const steam = (c: Counter): Step<Steamed> => {
   const b = c.bar, { ctx, hand } = c; let give = (_: Steamed) => {}; const done = new Promise<Steamed>(r => { give = r })
   let m = new JugMilk(), over = false, auto = false, hum = 0, idle = 0, asked = false, was = false; b.coat(ctx.player.look.base, ctx.player.look.belly); Object.assign(b, { view: 'steam', showTamper: false, finger: null, pull: 0, grinding: false, jugX: 0.2, jugY: 0.1 })
-  const start = () => { m = b.milk = new JugMilk(); over = asked = auto = false; idle = 0; was = hand.down || hand.key; c.buttons(); c.tools(['Just make it', () => { auto = true; c.tools() }]) }
+  const start = () => { m = b.milk = new JugMilk(); over = asked = auto = false; idle = 0; was = hand.down || hand.key; c.buttons(); c.tools(['Just make it', () => { auto = true; c.tools() }]); if (c.all) { auto = true; c.tools() } }
   const finish = () => { if (over) return; over = true; auto = false; const [name, note] = milkOf(m); ctx.audio.play('set'); c.words(note, name); c.tools(); c.buttons(['Fresh milk', start], ['Pour it', () => give({ milk: m, name, note })]) }
   start(); steamTest = { get milk() { return m }, get depth() { return b.depth }, get over() { return over } }
   return { on: 'bar', done, end() { b.steamOn = false }, tick(dt, w, hh) {
-    const press = hand.down || hand.key, on = !over && (auto ? m.temp < 61 : press && !was); if (!press) was = false; idle = on ? 0 : idle + dt
+    const press = hand.down || hand.key, on = !over && (auto ? m.temp < 61 : press && !was); if (!press) was = false; if (over && c.all && idle > 1.6) { const [name, note] = milkOf(m); give({ milk: m, name, note }) } idle = on ? 0 : idle + dt
     // up lifts the jug, which puts the tip deeper; sideways moves the tip off the middle
     const x = over ? 0.3 : auto ? 0.3 : Math.max(-0.42, Math.min(0.42, hand.x * 0.6)), y = over ? -0.62 : auto ? (m.air < 0.47 ? 0 : 0.22) - m.rise : -0.12 + Math.max(-0.75, Math.min(0.9, hand.y)) * 0.42, k = 1 - Math.exp(-dt * 9); b.jugX += (x - b.jugX) * k; b.jugY += (y - b.jugY) * k; b.steamOn = on
     const d = b.depth; m.step(dt, on, d, Math.abs(b.jugX) / 0.42)

@@ -9,20 +9,20 @@ const HEAT = ['Cool', 'Warm', 'Hot, off the boil', 'Very hot', 'Boiling'], MUCH 
 /** Sift, water, whisk. Quick little strokes make foam; circles only stir. */
 export const whisk = (c: Counter): Step<Whisked> => {
   const b = c.bowl, { ctx, hand } = c; let give = (_: Whisked) => {}; const done = new Promise<Whisked>(r => { give = r })
-  let tea = new Tea(), phase: Phase = 'sift', auto = false, clock = 0, hum = 0, was = false, idle = 0, total = C.scoops, asked = false; const to = new THREE.Vector2(), old = new THREE.Vector2(); b.coat(ctx.player.look.base, ctx.player.look.belly)
+  let tea = new Tea(), phase: Phase = 'sift', auto = false, clock = 0, hum = 0, was = false, idle = 0, total = C.scoops, asked = false, made: ((latte: boolean) => Whisked) | null = null; const to = new THREE.Vector2(), old = new THREE.Vector2(); b.coat(ctx.player.look.base, ctx.player.look.belly)
   const slider = (label: string, words: string[], n: number, get: number, set: (v: number) => void) => { const w = h('div'), l = h('label', '', label), pick = (k: number) => words[Math.round(k)], v = h('span', '', pick(get)), i = h('input', 'slider'); i.type = 'range'; i.min = '0'; i.max = String(n); i.step = '1'; i.value = String(get); i.setAttribute('aria-label', label); l.append(v); i.oninput = () => { v.textContent = pick(+i.value); set(+i.value) }; i.onchange = () => ctx.audio.play('rotate'); w.append(l, i); return w }
-  const start = () => { tea = new Tea(); tea.heat = [52, 66, 78, 90, 99][C.kettle]; auto = false; b.load = 1; b.at.set(0, 0); go('sift'); c.tools(['Just make it', () => { auto = true; c.tools(); c.side(null) }]) }
+  const start = () => { tea = new Tea(); tea.heat = [52, 66, 78, 90, 99][C.kettle]; auto = false; b.load = 1; b.at.set(0, 0); go('sift'); const self = () => { auto = true; c.tools(); c.side(null) }; c.tools(['Make the whole cup', () => { c.all = true; self() }], ['Just make it', self]); if (c.all) self() }
   const go = (p: Phase) => {
     phase = p; clock = idle = 0; asked = false; was = hand.down; b.pouring = false; c.buttons(); c.side(null)
     if (p === 'sift') { b.tool = 'sieve'; const s = h('div'); s.append(slider('Tea', MUCH, 3, total - 1, k => { total = C.scoops = k + 1 }), slider('Water', HEAT, 4, C.kettle, k => { C.kettle = k; tea.heat = [52, 66, 78, 90, 99][k] })); c.side(s) }
     if (p === 'water') { b.tool = 'kettle'; tea.lumps = Math.max(0, 1 - tea.powder / total) * 0.9; tea.powder = total; b.load = 0; ctx.audio.play('place', { pitch: 1.4 }) }
     if (p === 'whisk') { b.tool = 'whisk'; ctx.audio.play('place', { pitch: 1.2, volume: 0.6 }) }
-    if (p === 'done') { b.tool = null; const [name, note] = teaOf(tea); ctx.audio.play('set'); c.words(note, name); c.tools(); c.buttons(['Another bowl', start], ['With milk', () => give({ tea, name, note, latte: true })], ['As it is', () => give({ tea, name, note, latte: false })]) }
+    if (p === 'done') { b.tool = null; const [name, note] = teaOf(tea); ctx.audio.play('set'); c.words(note, name); c.tools(); made = latte => ({ tea, name, note, latte }); const m = c.want?.milk, more: [string, () => void][] = []; if (m !== false) more.push([m ? 'On to the milk' : 'With milk', () => give(made!(true))]); if (m !== true) more.push([c.want?.who ? 'Serve it' : 'As it is', () => give(made!(false))]); c.buttons(['Another bowl', start], ...more) }
   }
   start(); whiskTest = { get phase() { return phase }, get tea() { return tea } }
   const offer = (t: string, f: () => void) => { if (!asked) { asked = true; c.buttons([t, f]) } }
   return { on: 'bowl', done, end() { b.pouring = false }, tick(dt, w, hh) {
-    clock += dt; b.frame(w, hh); b.aim(hand.x, hand.y, to); const press = (hand.down || hand.key) && !was; if (!hand.down && !hand.key) was = false; idle = press ? 0 : idle + dt
+    clock += dt; if (c.all && phase === 'done' && clock > 1.8 && made) give(made(!!c.want?.milk)); b.frame(w, hh); b.aim(hand.x, hand.y, to); const press = (hand.down || hand.key) && !was; if (!hand.down && !hand.key) was = false; idle = press ? 0 : idle + dt
     const hold = auto || press, reach = phase === 'whisk' ? 0.62 : phase === 'sift' ? 1 : 0.7; if (auto) to.set(phase === 'sift' ? Math.sin(clock * 13) * 0.4 : Math.sin(clock * (phase === 'whisk' ? 17 : 2)) * 0.34, phase === 'whisk' ? Math.sin(clock * 2.1) * 0.3 : 0); const far = to.length(); if (far > reach) to.multiplyScalar(reach / far)
     old.copy(b.at); if (phase !== 'done') b.at.lerp(to, 1 - Math.exp(-dt * (phase === 'whisk' ? 34 : 18))); const v = b.at.distanceTo(old) / Math.max(1e-4, dt), sound = (s: 'rustle' | 'water', every: number, pitch: number, volume: number) => { if ((hum -= dt) < 0) { hum = every; ctx.audio.play(s, { pitch, volume }) } }
     if (phase === 'sift') {

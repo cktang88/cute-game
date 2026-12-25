@@ -24,14 +24,14 @@ export let pourTest: { readonly over: boolean; readonly g: Did; auto(p?: Pattern
 export const pour = (made: Made) => (c: Counter): Step<Poured> => {
   const st = c.cup, { ctx, hand } = c, look = ctx.player.look; st.look({ glaze: C.glaze, green: made.matcha ? 1 : 0, fur: look.base, tip: look.belly })
   let give = (_: Poured) => {}; const done = new Promise<Poured>(r => { give = r })
-  let latch = false, over = false, act: { p: Pattern; t: number } | null = null, still = 0, asked = false, g: Did = nil(), was = false, side = 0, ext = 0, pull = 0, y0 = 0, hum = 0, /** the middle of what lies there */ axis = 0, busy = 0, top = NaN
+  let latch = false, over = false, act: { p: Pattern; t: number } | null = null, still = 0, asked = false, g: Did = nil(), was = false, side = 0, ext = 0, pull = 0, y0 = 0, hum = 0, /** the middle of what lies there */ axis = 0, busy = 0, top = NaN, rest = 0, last: Poured | null = null
   const at = new THREE.Vector2(0.3, -0.5), to = new THREE.Vector2(), p: Pour = { x: 0, y: 0, vx: 0, vy: 0, flow: 0, float: 0 }, milk = { foam: made.foam, froth: made.froth ?? 0 }
   const auto = (q?: Pattern) => { if (!over && !act) act = { p: q ?? (['heart', 'tulip', 'rosetta', 'swan'] as const)[C.poured % 4], t: -Math.max(0, 0.6 - st.level) / 0.115 - 0.3 } }
   const tools = () => { c.tools(...(hand.touch || matchMedia('(pointer: coarse)').matches ? [[latch ? 'Lower the jug' : 'Lift the jug', () => { latch = !latch; tools() }] as [string, () => void]] : []), ['Just make it', () => auto()], ['Start again', start]) }
-  const start = () => { st.begin(C.poured + ctx.clock.day * 7 + 1, made.dark); over = asked = false; act = null; still = 0; g = nil(); axis = busy = 0; top = NaN; was = latch = false; side = 0; c.root.classList.add('hold'); c.buttons(); tools() }
+  const start = () => { st.begin(C.poured + ctx.clock.day * 7 + 1, made.dark); over = asked = false; act = null; still = 0; g = nil(); axis = busy = 0; top = NaN; was = latch = false; side = 0; c.root.classList.add('hold'); c.buttons(); tools(); if (c.all) auto() }
   const finish = () => {
-    if (over) return; over = true; act = null; c.root.classList.remove('hold'); C.poured++; const [name, note] = nameIt(g), img = st.snapshot(256), out = { name, note, img }; C.cups = [{ img, name, day: ctx.clock.day }, ...C.cups].slice(0, 12); ctx.audio.play('set')
-    c.words(note, name); c.tools(); c.buttons(['Pour another', start], ['Set it down', () => give(out)])
+    if (over) return; over = true; act = null; c.root.classList.remove('hold'); C.poured++; const [name, note] = nameIt(g), img = st.snapshot(256), out = { name, note, img }; last = out; rest = 0; C.cups = [{ img, name, day: ctx.clock.day }, ...C.cups].slice(0, 12); ctx.audio.play('set')
+    c.words(note, name); c.tools(); c.buttons(['Pour another', start], [c.want?.who ? 'Serve it' : 'Set it down', () => give(out)])
   }
   start(); pourTest = { get over() { return over }, get g() { return g }, auto }
   return { on: 'cup', done, end: () => c.root.classList.remove('hold'), tick(dt, w, hh) {
@@ -61,7 +61,7 @@ export const pour = (made: Made) => (c: Counter): Step<Poured> => {
       else c.words(st.level < 0.3 ? 'Hold to pour. The cup is deep yet, so the milk will go under.' : st.level < 0.56 ? 'Keep going, round and round. It turns from dark to caramel.' : g.white < 1.8 ? 'Now it lies on top. Stay still and it spreads; wiggle, and it folds into leaves.' : hand.touch ? 'Lift the jug for a thin stream that draws a line through it all.' : 'Right button, or Space while you pour, lifts the jug: a thin stream that draws a line through it all.')
       if (!over) { if (g.white > 0.3 && still > 1.2) { if (!asked) { asked = true; c.root.classList.remove('hold'); c.buttons(['That is it', finish]) } } else if (asked && still === 0) { asked = false; c.root.classList.add('hold'); c.buttons() } }
     }
-    if (over) st.turn = Math.min(1, st.turn + dt / 1.5)
+    if (over) { st.turn = Math.min(1, st.turn + dt / 1.5); if (c.all && last && (rest += dt) > 2.6) give(last) }
     st.step(dt, pouring ? p : null, milk, over ? { x: 2.6, y: -1.6, rest: true } : { x: at.x, y: at.y })
     if ((hum -= dt) < 0 && pouring) { hum = 0.13; ctx.audio.play('water', { pitch: 0.75 + st.level * 0.7 + p.float * 0.12, volume: 0.10 + 0.08 * (1 - p.float) }) }
     if (w && hh && !(c as { blind?: boolean }).blind) st.draw(w, hh)
