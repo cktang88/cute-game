@@ -66,7 +66,7 @@ function shadeMat() {
   const t = new THREE.DataTexture(px, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true
   return shadeM = new THREE.MeshBasicMaterial({ color: '#1a1420', map: t, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -1 })
 }
-const lens = new THREE.MeshStandardMaterial({ color: '#dcecf2', roughness: 0.03, transparent: true, opacity: 0.13, depthWrite: false })
+const lens = new THREE.MeshStandardMaterial({ color: '#dcecf2', roughness: 0.03, transparent: true, opacity: 0.045, depthWrite: false })
 interface Limb { a: THREE.Vector3; d1: THREE.Vector3; d2: THREE.Vector3; l1: number; l2: number; pole: THREE.Vector3 }
 
 export function createRig(look: CritterLook, hero = false): CritterRigX {

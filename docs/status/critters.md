@@ -24,7 +24,9 @@ Other animals count as well: a deer standing 0.8 m from the lens filled the view
 **White specks on fur edges:** lock tips thinner than about 1.5 pixels are cut, distant shells stop a little lower, and edge light keeps the hair's own colour. Far fewer specks at 4 to 6 m; a few remain where a pale strand crosses a dark background.
 **Blind pair 3** (critter code before these fixes against after, same world and script, order shuffled): after preferred in all seven pairs. By far: wall behind, watering. Clearly: both conversation moods, forest. Slightly: group, stall ("a matter of taste"). Scores of the better frames: conversation 7 and 7, group 6.5, watering 6.5, stall 6, wall 5, forest 3. "None is near a finished animated film."
 Fixed after it, not judged again: green stain beside pale mouths (grass light on fur), quills through hat brims, brows like stickers, half-moon glasses sitting too low.
-Still open from it: forest view (player tiny behind a log), dotted fur edges on pale cheeks, player seen mostly as head and tail from behind, monocle looks milky, player's head brighter than the speaker in conversations (framing is in talk.ts).
+All 12 species looked at front and three-quarter, noon and 23:00, with hats, scarves and glasses: the four fixes hold. That sheet also showed lenses turning eyes grey in sunlight (owl, frog); lenses are now nearly clear.
+**Night:** world owns the light on faces (`uAtmos[7]` in `src/world/atmos.ts`: warm fill and moon edge within 3.2 m of the player). Fur answers to it, and critters adds no light of its own. At 23:00 at `[-10,82]` the hero reads clearly. Animals beyond about 3 m stay dim.
+Still open from it: forest view (player tiny behind a log), dotted fur edges on pale cheeks, player seen mostly as head and tail from behind, player's head brighter than the speaker in conversations (framing is in talk.ts).
 
 **Next:** real jewellery on `necklace` (`jw_` ids); separate body builds (shoulders, elbows, long otter, slim deer); brow and cheek planes in the skull; frog skin; owl chest.
 
