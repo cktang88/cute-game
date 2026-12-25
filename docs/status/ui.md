@@ -60,7 +60,17 @@ Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). The
 - Everything comes from `leads` in `src/core/leads.ts`; a stream only calls `leads.add`. `who` as in the portraits gives the stamp; `title` about 24 characters; `step.text` verb first, about 34.
 - L opens the letter that has just come, or the newest unopened. N (LB on a gamepad) walks through the leads. Both are free again inside panels and while decorating.
 - The line under the day keeps out of the fading in Full, fades with the rest in Light, and is gone in Off, as are the arrival cards. The number on the Letters button stays in all three.
-- "Show on the map" sends the event `map:show`; until explore listens, it opens the ordinary map.
+- "Show on the map" sends the event `map:show`; explore opens the big map there. A place sign and an arriving letter take turns.
 - Developer mode, group Leads (`src/ui/dev/leads.ts`): two invented leads, and every real one by itself.
 
 **Orders** (`src/ui/orders.ts`): Ansel's book from `registerOrders`, checked against shop's data at all ten story steps. **Controls** (`openControls`): three pages, keyboard, gamepad, touch; gust lines appear once `player.gusts` exists.
+
+**Home and back** (`src/ui/homeward.ts`): hold B 1.2 s (LB, or the house button) for one's own door, again at home the same day to return once; a tap decorates at home. Its key listener runs before the decorating mode's. The hop is a stand-in until critters has `act('lift')` and `act('land')`.
+
+**Songbook** (`src/ui/songpage.ts`, data from `src/ui/audio/songs.ts`), **Fish** (`src/ui/fishpage.ts`, data from `src/fish/log.ts`; pictures are trimmed so that their width is the length). Late tabs (fish, mended, orders, songs) appear with the first entry. From eight tabs on, names stand under the icons; on small screens only the open tab has its name.
+
+**Replies** in a talk count only after 0.4 s, four frames, and once E and Space are up. **Dates** are written with `dated(day)` from `dom.ts`.
+
+**`tools/play.mjs`** plays by keys and pictures only, time passing only while one acts: for fresh players who must not see the code.
+
+**The bar** holds seven at most (map, home, bag, letters, field notes, homes, pause); anything further goes into the field notes or the pause menu. Upright phones: a column under the corner map, without the map button.
