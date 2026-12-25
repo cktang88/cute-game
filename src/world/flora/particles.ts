@@ -31,7 +31,7 @@ void main(){ vec3 box = vec3(34.,1.,34.); vec2 d = normalize(uWind); vec3 p = iA
   float s = mix(.011+.014*iB.w, .055, fly), a = max(seed,glow); s *= a > .01 ? 1. : 0.; a *= smoothstep(.8,2.,dist)*smoothstep(17.,12.,dist);
   s = max(s, dist*.0014); vC = vec4(mix(vec3(1.,.95,.8), vec3(1.5,1.7,.5), fly), a*mix(.8,1.,fly)); vQ = position.xy;
   vec3 R = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), U = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); gl_Position = projectionMatrix*viewMatrix*vec4(p+(R*position.x+U*position.y)*s*mix(1.6,2.6,fly),1.); }`
-const MOTE_F = /* glsl */`varying vec2 vQ; varying vec4 vC; void main(){ float r = dot(vQ,vQ); if (r > 1.) discard; float a = pow(1.-r,2.5); gl_FragColor = vec4(vC.rgb*(1.+a*1.5), a*vC.a);
+const MOTE_F = /* glsl */`varying vec2 vQ; varying vec4 vC; void main(){ float r = dot(vQ,vQ); if (r > 1.) discard; float q = sqrt(r), core = exp(-q*q*70.), a = vC.r > 1.2 ? core*3.+.1*pow(1.-q,3.) : pow(1.-r,2.5); gl_FragColor = vec4(vC.rgb*(1.+a), a*vC.a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`

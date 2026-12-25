@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import { floraMaterial, shared } from './material.ts'
 /** Floats per instance: x y z scale | yaw tint lean seed */
 export const STRIDE = 8
+/** Packs a ground gradient into the lean slot: the plant is sheared to lie along the slope. */
+export const onSlope = (gx: number, gz: number) => { const q = (v: number) => Math.max(0, Math.min(255, Math.round((v + 1) * 127.5))); return 1000 + q(gx) * 256 + q(gz) }
 export class Bag {
   a: number[] = []
   get n() { return this.a.length / STRIDE }
@@ -36,7 +38,7 @@ export class Scatter {
       const h = opt.radius * s; this.cells.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 + h, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + h * 1.15, o: start, n: l.length })
     }
     if (!N) return
-    lods.forEach((l, i) => { const near = l.near * detail, far = l.far * detail, w = (f: number) => Math.max(1.5, f * 0.1), last = i === lods.length - 1
+    lods.forEach((l, i) => { const near = l.near * detail, far = l.far * detail, w = (f: number) => Math.max(1, f * 0.022), last = i === lods.length - 1
       this.draws.push(this.make(scene, l.geo, near, far, [near ? near - w(near) : -1, near ? near : 0, last ? far * 0.82 : far - w(far), far], opt.bend ?? 0, false)) })
     if (opt.shadow) this.shadow = this.make(scene, opt.shadow.geo, 0, opt.shadow.far, [-1, 0, 1e5, 2e5], opt.bend ?? 0, true)
     all.push(this)

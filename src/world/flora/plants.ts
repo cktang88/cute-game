@@ -14,8 +14,8 @@ function ribbon(b: Builder, root: V, yaw: number, len: number, width: number, ri
     prev = first }
 }
 /** Upright card that turns to the camera but keeps its foot planted. */
-function upcard(b: Builder, p: V, w: number, h: number, layer: number, o: VertexOpt = {}) {
-  const f = (y: number, x: number) => b.v([p[0], p[1] + y * h, p[2]], { n: norm([x * 0.35, 1, 0.1]), ...o, layer, uv: [x * 0.5 + 0.5, y], corner: [x * w / 2, 0, 2], sway: y * h * 0.6, ao: 0.5 + 0.5 * y })
+function upcard(b: Builder, p: V, w: number, h: number, layer: number, o: VertexOpt = {}, lx = 0, lz = 0) {
+  const f = (y: number, x: number) => b.v([p[0] + y * lx, p[1] + y * h, p[2] + y * lz], { n: norm([x * 0.35, 1, 0.1]), ...o, layer, uv: [x * 0.5 + 0.5, y], corner: [x * w / 2, 0, 2], sway: y * h * 0.6, ao: 0.5 + 0.5 * y })
   b.quad(f(0, -1), f(0, 1), f(1, 1), f(1, -1))
 }
 function stem(b: Builder, p: V, top: V, w: number, c = STEM, sides = 3) { const mid: V = [(p[0] + top[0]) / 2 + (top[2] - p[2]) * 0.25, (p[1] + top[1]) / 2, (p[2] + top[2]) / 2 - (top[0] - p[0]) * 0.25]
@@ -32,7 +32,7 @@ function fern(v: number): Plant {
   const r = rng(60 + v), A = new Builder(), B = new Builder(), n = 11
   for (let k = 0; k < n; k++) { const inner = k > 7, a = k * 2.399 + r() * 0.4, len = (inner ? 0.78 : 1.02) * (0.8 + 0.4 * r()), rise = inner ? 1.15 + r() * 0.2 : 0.62 + r() * 0.35, o = { layer: L.fern, mode: MODE.leaf, c0: G0, c1: mix3(G1, G0, r() * 0.35) }
     ribbon(A, [Math.cos(a) * 0.05, 0.02, Math.sin(a) * 0.05], a, len, 0.4 * len, rise, 0.62, 6, o, fernProf, 0.22, true); if (k % 3 !== 1) ribbon(B, [0, 0.02, 0], a, len * 1.04, 0.5 * len, rise, 0.62, 2, o, fernProf, 0.1, true) }
-  return { lods: lods(A, B, 17, 75), radius: 1, bend: 1 }
+  return { lods: lods(A, B, 13.5, 75), radius: 1, bend: 1 }
 }
 function bush(v: number, layer: number, lit: string, shade: string, berries = false): Plant {
   const r = rng(80 + v + layer), A = new Builder(), B = new Builder(), C = new Builder(), nP = 4 + v
@@ -73,7 +73,7 @@ function clover(): Plant { const r = rng(220), A = new Builder(), B = new Builde
   for (let k = 0; k < 6; k++) { const x = (r() - 0.5) * 0.6, z = (r() - 0.5) * 0.6, s = 0.24, y = 0.07 + r() * 0.07, sp = r() * 6.28; for (const b of k % 2 ? [A] : [A, B]) { const id = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, c]) => b.v([x + (a * Math.cos(sp) - c * Math.sin(sp)) * s, y + 0.03 * a, z + (a * Math.sin(sp) + c * Math.cos(sp)) * s], { layer: L.clover, mode: MODE.leaf, uv: [a / 2 + 0.5, c / 2 + 0.5], c: mix3(hex('#5fa04a'), hex('#8fc05a'), r()), sway: 0.05, ao: 0.85 })); b.quad(id[0], id[1], id[2], id[3]) } }
   for (let k = 0; k < 4; k++) { const x = (r() - 0.5) * 0.7, z = (r() - 0.5) * 0.7, h = 0.16 + r() * 0.09; A.card([x, h, z], 0.085, 0.085, 0, { c: hex('#f7eef0'), layer: L.cherryPuff, mode: MODE.petal, sway: 0.08 }) }
   return { lods: lods(A, B, 13, 34), radius: 0.7, bend: 1 } }
-function seedgrass(tint: string): Plant { const r = rng(240), A = new Builder(), B = new Builder(); for (let k = 0; k < 5; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * 0.4, p: V = [Math.cos(a) * d, -0.03, Math.sin(a) * d], h = 0.75 + r() * 0.4; upcard(A, p, h * 0.72, h, L.seedhead, { c: hex(tint), mode: MODE.leaf }); if (k % 2) upcard(B, p, h * 1.0, h, L.seedhead, { c: hex(tint), mode: MODE.leaf }) } return { lods: lods(A, B, 22, 80), radius: 0.9, bend: 1 } }
+function seedgrass(tint: string): Plant { const r = rng(240), A = new Builder(), B = new Builder(); for (let k = 0; k < 5; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * 0.4, p: V = [Math.cos(a) * d, -0.03, Math.sin(a) * d], h = 0.75 + r() * 0.4; upcard(A, p, h * 0.72, h, L.seedhead, { c: hex(tint), mode: MODE.petal }); if (k % 2) upcard(B, p, h * 1.0, h, L.seedhead, { c: hex(tint), mode: MODE.petal }) } return { lods: lods(A, B, 22, 80), radius: 0.9, bend: 1 } }
 /** Daisy-type flowers: several heads per plant at uneven heights. */
 function faces(layer: number, heads: number, h0: number, h1: number, rad: number, leaves = true): Plant { const r = rng(260 + layer), A = new Builder(), B = new Builder()
   for (let k = 0; k < heads; k++) { const a = k * 2.399 + r(), d = 0.05 + r() * 0.24, h = h0 + (h1 - h0) * r(), top: V = [Math.cos(a) * d * 1.5, h, Math.sin(a) * d * 1.5], n = norm([Math.cos(a) * 0.5 + 0.2, 0.9, Math.sin(a) * 0.5 + 0.3]), R = rad * (0.75 + 0.45 * r()); stem(A, [Math.cos(a) * d * 0.5, -0.03, Math.sin(a) * d * 0.5], top, 0.007); face(A, top, n, R, layer, h * 0.6, r() * 6)
@@ -81,19 +81,19 @@ function faces(layer: number, heads: number, h0: number, h1: number, rad: number
   if (leaves) for (let k = 0; k < 5; k++) ribbon(A, [0, -0.01, 0], k * 1.3 + r(), 0.2 + r() * 0.12, 0.06, 0.8, 0.7, 3, { layer: L.solid, mode: MODE.leaf, c0: G0, c1: G1 }, blade)
   return { lods: lods(A, B, 19, 95), radius: 0.8, bend: 1 } }
 function poppy(): Plant { const r = rng(300), A = new Builder(), B = new Builder()
-  for (let k = 0; k < 4; k++) { const a = k * 2.4 + r(), d = 0.06 + r() * 0.2, h = 0.42 + r() * 0.34, t: V = [Math.cos(a) * d * 1.5, h, Math.sin(a) * d * 1.5], R = 0.1 + r() * 0.035, sw = h * 0.6; stem(A, [Math.cos(a) * d * 0.5, -0.03, Math.sin(a) * d * 0.5], t, 0.006, hex('#8aa35a'))
+  for (let k = 0; k < 4; k++) { const a = k * 2.4 + r(), d = 0.06 + r() * 0.2, h = 0.42 + r() * 0.34, t: V = [Math.cos(a) * d * 1.5, h, Math.sin(a) * d * 1.5], R = 0.085 + r() * 0.03, sw = h * 0.6; stem(A, [Math.cos(a) * d * 0.5, -0.03, Math.sin(a) * d * 0.5], t, 0.006, hex('#8aa35a'))
     // Six crumpled petals in two whorls, the whole cup nodding to one side.
-    const nod: V = norm([Math.cos(a + 1) * 0.45, 1, Math.sin(a + 1) * 0.45]), U = norm([nod[1], -nod[0], 0.001]), VV: V = [nod[1] * U[2] - nod[2] * U[1], nod[2] * U[0] - nod[0] * U[2], nod[0] * U[1] - nod[1] * U[0]], open = 0.55 + r() * 0.5
-    for (let j = 0; j < 6; j++) { const q = a + j / 6 * 6.283 + (j % 2) * 0.12, inner = j % 2, c = mix3(hex('#dd3322'), hex('#ff7040'), r() * 0.5 + inner * 0.25), rows = 3; let pr = -1
-      for (let u = 0; u <= rows; u++) { const f = A.count, e = u / rows, w = 0.62 * Math.sin(Math.min(1, e * 0.75 + 0.2) * Math.PI) ** 0.7, rr = R * (inner ? 0.86 : 1.08) * Math.sin(e * 1.45) * (0.55 + 0.45 * open), hh = R * 1.15 * (1 - Math.cos(e * 1.5)) * (1.25 - open * 0.75)
-        for (const m of [-1, -0.35, 0.35, 1]) { const an = q + m * w, ruf = u === rows ? (r() - 0.5) * R * 0.24 : 0, X = Math.cos(an) * rr, Y = Math.sin(an) * rr, Z = hh + ruf - Math.abs(m) * R * 0.06; A.v([t[0] + U[0] * X + VV[0] * Y + nod[0] * Z, t[1] + U[1] * X + VV[1] * Y + nod[1] * Z, t[2] + U[2] * X + VV[2] * Y + nod[2] * Z], { layer: L.solid, mode: MODE.petal, c: u === 0 ? hex('#451423') : mix3(c, hex('#ffa070'), u === rows ? 0.35 : 0), n: norm([nod[0] * 0.8 + Math.cos(an) * 0.5, 0.8, nod[2] * 0.8 + Math.sin(an) * 0.5]), sway: sw, flutter: 0.007, ao: 0.65 + 0.35 * e }) }
+    const nod: V = norm([Math.cos(a + 1) * 0.45, 1, Math.sin(a + 1) * 0.45]), U = norm([nod[1], -nod[0], 0.001]), VV: V = [nod[1] * U[2] - nod[2] * U[1], nod[2] * U[0] - nod[0] * U[2], nod[0] * U[1] - nod[1] * U[0]], open = 0.75 + r() * 0.45
+    for (let j = 0; j < 6; j++) { const q = a + j / 6 * 6.283 + (j % 2) * 0.12, inner = j % 2, c = mix3(hex('#dd3322'), hex('#ff7040'), r() * 0.5 + inner * 0.25), rows = 4; let pr = -1
+      for (let u = 0; u <= rows; u++) { const f = A.count, e = u / rows, w = 0.86 * Math.sin(Math.min(1, e * 0.75 + 0.2) * Math.PI) ** 0.7, rr = R * (inner ? 0.86 : 1.08) * Math.sin(e * 1.45) * (0.55 + 0.45 * open), hh = R * 1.15 * (1 - Math.cos(e * 1.5)) * (1.25 - open * 0.75)
+        for (const m of [-1, -0.35, 0.35, 1]) { const an = q + m * w, ruf = u === rows ? (r() - 0.5) * R * 0.17 : 0, X = Math.cos(an) * rr, Y = Math.sin(an) * rr, Z = hh + ruf - Math.abs(m) * R * 0.06; A.v([t[0] + U[0] * X + VV[0] * Y + nod[0] * Z, t[1] + U[1] * X + VV[1] * Y + nod[1] * Z, t[2] + U[2] * X + VV[2] * Y + nod[2] * Z], { layer: L.solid, mode: MODE.petal, c: u === 0 ? hex('#451423') : mix3(c, hex('#ff8a55'), e * e * 0.3), n: norm([nod[0] * 0.8 + Math.cos(an) * 0.5, 0.8, nod[2] * 0.8 + Math.sin(an) * 0.5]), sway: sw, flutter: 0.007, ao: 0.65 + 0.35 * e }) }
         if (pr >= 0) for (const k2 of [0, 1, 2]) A.quad(pr + k2, pr + k2 + 1, f + k2 + 1, f + k2); pr = f } }
     A.card([t[0], t[1] + 0.02, t[2]], 0.045, 0.045, 0, { c: hex('#2a1a24'), layer: L.puff, mode: MODE.plain, sway: sw })
     B.card([t[0], t[1] + 0.04, t[2]], R * 2.3, R * 1.8, r() * 6, { c: hex('#f04c2c'), layer: L.buttercup, mode: MODE.petal, sway: sw, n: [0, 1, 0] }) }
   // The buttercup picture is yellow, so push red hard and drop green for the far poppies.
   for (let i = 0; i < B.c.length; i += 4) { B.c[i] = 0.86; B.c[i + 1] = 0.09; B.c[i + 2] = 0.12 }
   for (let k = 0; k < 6; k++) ribbon(A, [0, -0.01, 0], k * 1.1, 0.24, 0.07, 0.9, 0.7, 3, { layer: L.solid, mode: MODE.leaf, c0: G0, c1: hex('#9ab865') }, blade)
-  return { lods: lods(A, B, 19, 110), radius: 0.8, bend: 1 } }
+  return { lods: lods(A, B, 15, 110), radius: 0.8, bend: 1 } }
 function lupin(): Plant { const r = rng(320), A = new Builder(), B = new Builder()
   for (let s = 0; s < 4; s++) { const a = s * 2.3, d = s ? 0.2 : 0, h = 0.95 + r() * 0.35 - (s ? 0.22 : 0), x = Math.cos(a) * d, z = Math.sin(a) * d, base: V = [x, h * 0.42, z]; stem(A, [x * 0.5, -0.03, z * 0.5], [x, h, z], 0.011)
     for (let k = 0; k < 44; k++) { const t = k / 44, y = base[1] + t * h * 0.6, q = k * 2.399, rr = 0.074 * (1 - t * 0.72), c = mix3(mix3(hex('#5a4cc4'), hex('#8d72e4'), r()), hex('#e8d4fb'), t > 0.62 ? 0.15 : r() < 0.3 ? 0.6 : 0.05), n = norm([Math.cos(q), 0.55, Math.sin(q)]), sz = 0.058 * (1.1 - t * 0.6)
@@ -111,9 +111,18 @@ function foxglove(): Plant { const r = rng(340), A = new Builder(), B = new Buil
   for (let k = 0; k < 8; k++) { const o = { layer: L.solid, mode: MODE.leaf, c0: G0, c1: hex('#93b965') }; ribbon(A, [0, 0, 0], k * 0.8, 0.42, 0.14, 0.7, 0.8, 5, o, blade, 0.4); if (k % 2) ribbon(B, [0, 0, 0], k * 0.8, 0.42, 0.18, 0.7, 0.8, 2, o, blade, 0.1) }
   return { lods: lods(A, B, 17, 95), radius: 1.1, bend: 1 } }
 function tuft(layer: number, n: number, w: number, h: number, spread: number, leafy: boolean): Plant { const r = rng(360 + layer), A = new Builder(), B = new Builder()
-  for (let k = 0; k < n; k++) { const a = k * 2.4 + r(), d = Math.sqrt((k + 0.4) / n) * spread, p: V = [Math.cos(a) * d, -0.02, Math.sin(a) * d], s = 0.8 + 0.4 * r(); upcard(A, p, w * s, h * s, layer, { mode: MODE.petal }); if (k % 2 === 0) upcard(B, p, w * 1.55 * s, h * s, layer, { mode: MODE.petal }) }
-  if (leafy) for (let k = 0; k < 8; k++) ribbon(A, [Math.cos(k) * spread * 0.4, -0.01, Math.sin(k) * spread * 0.4], k * 0.8, 0.32, 0.035, 0.9, 0.8, 3, { layer: L.solid, mode: MODE.leaf, c0: G0, c1: hex('#7fb257') }, blade)
-  return { lods: lods(A, B, 19, 100), radius: 0.9, bend: 1 } }
+  for (let k = 0; k < n; k++) { const a = k * 2.4 + r(), d = Math.sqrt((k + 0.4) / n) * spread, p: V = [Math.cos(a) * d, -0.02, Math.sin(a) * d], s = 0.62 + 0.6 * r(), c = mix3(W, hex(layer === L.lavender ? '#b9a0f0' : '#a8b4ff'), r() * 0.5), lx = Math.cos(a) * d * 0.5, lz = Math.sin(a) * d * 0.5
+    if (!leafy) upcard(A, p, w * s, h * s, layer, { mode: MODE.petal, c }, lx, lz); if (k % 2 === 0 || leafy) upcard(B, p, w * 1.4 * s, h * s, layer, { mode: MODE.petal, c }, lx, lz) }
+  // Bluebells up close: real arching stems with nodding bells on one side.
+  if (leafy) { for (let q = 0; q < 4; q++) { const a = q * 1.7 + r(), dx = Math.cos(a), dz = Math.sin(a), H = h * (0.7 + 0.5 * r()), x0 = dx * 0.07, z0 = dz * 0.07, P = (t: number): V => [x0 + dx * H * 0.42 * t ** 3, H * (t < 0.82 ? t * 1.16 : 0.95 - (t - 0.82) * 0.55), z0 + dz * H * 0.42 * t ** 3]
+      A.tube([0, 0.4, 0.75, 0.9, 1].map(P), [0.007, 0.006, 0.005, 0.004, 0.003], 3, { c: hex('#7d8f62'), mode: MODE.plain, layer: L.solid }, { sway: v => v[1] * 0.6 })
+      for (let i = 0; i < 6; i++) { const b = P(0.58 + i * 0.08), z = 0.034 * (1.15 - i * 0.07), c = mix3(hex('#4f5fce'), hex('#9a8df0'), r() * 0.7), sd = i % 2 ? 1 : -1, bx = b[0] - dz * sd * 0.018 + dx * 0.012, bz = b[2] + dx * sd * 0.018 + dz * 0.012; A.tube([[bx, b[1], bz], [bx, b[1] - z * 0.55, bz], [bx, b[1] - z * 1.55, bz], [bx, b[1] - z * 1.75, bz]], [z * 0.2, z * 0.5, z * 0.52, z * 0.86], 5, { c, mode: MODE.petal, layer: L.solid, sway: b[1] * 0.6 }, { tint: v => mix3(c, hex('#a9a6f6'), Math.min(1, Math.max(0, (b[1] - v[1]) / z * 0.3))) }) } }
+    for (let k = 0; k < 8; k++) ribbon(A, [Math.cos(k) * 0.08, -0.01, Math.sin(k) * 0.08], k * 0.8, 0.32, 0.026, 0.9, 0.8, 3, { layer: L.solid, mode: MODE.leaf, c0: G0, c1: hex('#7fb257') }, blade) }
+  return { lods: lods(A, B, leafy ? 11 : 19, 100), radius: 0.9, bend: 1 } }
+/** Plantain and dock: low broad leaves that break up the lawn. */
+function rosette(v: number): Plant { const r = rng(380 + v), A = new Builder(), B = new Builder(); for (let k = 0; k < 8; k++) { const a = k * 2.399, o = { layer: L.solid, mode: MODE.leaf, c0: hex('#4a7f3a'), c1: mix3(hex('#8fb84e'), hex('#5f9a4c'), r()) }, len = 0.16 + r() * 0.16; ribbon(A, [0, 0, 0], a, len, 0.075 + v * 0.05, 0.45 + r() * 0.5, 0.6, 3, o, blade, 0.35); if (k % 2) ribbon(B, [0, 0, 0], a, len * 1.1, 0.13 + v * 0.05, 0.6, 0.6, 1, o, () => 1, 0) }
+  if (v) for (const b of [A, B]) for (let k = 0; k < 3; k++) { const a = k * 2, h = 0.4 + r() * 0.2; stem(b, [0, 0, 0], [Math.cos(a) * 0.08, h, Math.sin(a) * 0.08], 0.005, hex('#9a7a55')); b.tube([[Math.cos(a) * 0.08, h, Math.sin(a) * 0.08], [Math.cos(a) * 0.09, h + 0.05, Math.sin(a) * 0.09], [Math.cos(a) * 0.1, h + 0.1, Math.sin(a) * 0.1]], [0.005, 0.014, 0.004], 4, { c: hex('#a8764e'), mode: MODE.plain, layer: L.solid, sway: h * 0.6 }) }
+  return { lods: lods(A, B, 13, 38), radius: 0.5, bend: 1 } }
 function mushrooms(cap: string, under: string, spots: boolean, R: number): Plant { const r = rng(400 + cap.charCodeAt(1)), A = new Builder(), B = new Builder()
   for (let k = 0; k < 6; k++) { const a = k * 2.4, d = k ? 0.1 + r() * 0.2 : 0, s = (k ? 0.45 + r() * 0.5 : 1) * R, x = Math.cos(a) * d, z = Math.sin(a) * d, h = s * 1.7, tx = x * 0.25, tz = z * 0.25
     for (const [b, q] of [[A, 12], [B, 6]] as [Builder, number][]) { if (b === B && k > 3) continue; const pl = { mode: MODE.plain, layer: L.solid }
@@ -151,9 +160,9 @@ function pebbles(): Plant { const r = rng(500), A = new Builder(), B = new Build
 export const makePlants = () => ({
   fern0: fern(0), fern1: fern(1), bush0: bush(0, L.bush, '#a6c84e', '#3f8246'), bush1: bush(1, L.beech, '#86b84c', '#2f7050'), bramble: bush(2, L.bramble, '#8fb04c', '#3b6b44', true),
   strap: straps(0, null), iris: straps(1, '#6d5fd0'), lilium: straps(2, '#f2a23c'), reeds: reeds(0), lily0: lily(0), lily1: lily(3), sapling0: sapling(0), sapling1: sapling(1),
-  leaves: litter(['#b5803f', '#8a5a30', '#c99a4a', '#a0522d', '#7d7a3c'], 16, 0.1), petals: litter(['#ffdfe8', '#f9c3d5', '#fff0f3', '#f3aec6'], 26, 0.055), clover: clover(), seedA: seedgrass('#ffffff'), seedB: seedgrass('#ffd9cc'),
+  leaves: litter(['#b5803f', '#8a5a30', '#c99a4a', '#a0522d', '#7d7a3c'], 16, 0.1), petals: litter(['#ffdfe8', '#f9c3d5', '#fff0f3', '#f3aec6'], 26, 0.055), clover: clover(), dock0: rosette(0), dock1: rosette(1), seedA: seedgrass('#d9dcb8'), seedB: seedgrass('#e2c4ae'),
   daisy: faces(L.daisy, 5, 0.36, 0.78, 0.1), cornflower: faces(L.cornflower, 4, 0.42, 0.72, 0.075), buttercup: faces(L.buttercup, 6, 0.24, 0.48, 0.055), poppy: poppy(), lupin: lupin(), foxglove: foxglove(),
-  bluebell: tuft(L.bluebell, 5, 0.34, 0.46, 0.3, true), lavender: tuft(L.lavender, 7, 0.52, 0.66, 0.36, false), toadstool: mushrooms('#d13a28', '#f3e6cf', true, 0.13), browncap: mushrooms('#b87a45', '#ecd9b4', false, 0.11),
+  bluebell: tuft(L.bluebell, 5, 0.34, 0.46, 0.3, true), lavender: tuft(L.lavender, 8, 0.44, 0.72, 0.36, false), toadstool: mushrooms('#d13a28', '#f3e6cf', true, 0.13), browncap: mushrooms('#b87a45', '#ecd9b4', false, 0.11),
   log0: log(0), log1: log(1), stump: stump(), rock0: boulder(601, 0.78), rock1: boulder(617, 1.05), rock2: boulder(633, 0.6), stone: boulder(650, 0.55, true, 90, 3), pebbles: pebbles(),
 })
 export type PlantId = keyof ReturnType<typeof makePlants>
