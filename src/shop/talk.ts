@@ -113,7 +113,7 @@ export async function converse(ctx: Ctx, b: Body) {
   pl.yaw = Math.atan2(b.pos.x - pl.position.x, b.pos.z - pl.position.z); frame(ctx, b)
   try {
     let last: Last | null = null, first = false
-    if (!p.met) { p.met = first = true; p.metDay = Math.floor(ctx.clock.day); registerPerson({ name: b.v.name, role: b.v.role, note: b.v.note, look: b.v.look }); void b.rig.act('wave'); const l = b.v.hello, n = l.length - 1; await speak(ctx, b, l.slice(0, n)); last = { line: l[n], n }; warm(b.v.id, 3) }
+    if (!p.met) { p.met = first = true; p.metDay = Math.floor(ctx.clock.day); registerPerson({ name: b.v.name, role: b.v.role, note: b.v.note, look: b.v.look }); void b.rig.act('wave'); const l = b.v.hello, n = l.length - 1; const nw = news.map(f => f(ctx, b)).find(Boolean) /* what is wrong in the valley comes up at once, not the next time */; await speak(ctx, b, nw ? l : l.slice(0, n)); warm(b.v.id, 3); last = nw ? await nw() : { line: l[n], n } }
     else {
       const sp = specials.map(f => f(ctx, b)).find(Boolean)
       if (sp) await sp()

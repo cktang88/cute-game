@@ -17,12 +17,15 @@ export const person = (id: string): PersonState => S.people[id] ??= { f: 0, seen
 export const warm = (id: string, n: number) => { const p = person(id); p.f = Math.max(0, Math.min(100, p.f + n)) }
 /** Barnaby is out there somewhere: nothing else begins until he is back. */
 export const searching = () => S.mail.lost !== undefined && !S.lost.home
+/** The story has begun: something sold, or simply somebody met, or a night slept. It never waits for the workbox. */
+let clock = { day: 1 }
+export const rolling = () => S.opening >= 3 || clock.day >= 2 || Object.values(S.people).some(p => p.met)
 export const did = (what: string) => { if (!S.did.includes(what)) S.did.push(what) }
 /** Days with a fraction, for "since when". */
 export const now = (c: Ctx) => c.clock.day + c.clock.hour / 24
 export function wear(ctx: Ctx, id: string) { S.worn = id; ctx.player.setLook({ ...ctx.player.look, necklace: id || undefined }) }
 export function initState(ctx: Ctx, onLoad: () => void) {
-  ctx.save.slice<ShopState>('shop', { save: () => S, load: d => { const f = fresh(); Object.assign(S, f, d); S.forms = [...new Set([...fresh().forms, ...S.forms])]; S.details = [...new Set([...fresh().details, ...S.details])]; while (S.stock.length < 14) S.stock.push(null); onLoad() } })
+  clock = ctx.clock; ctx.save.slice<ShopState>('shop', { save: () => S, load: d => { const f = fresh(); Object.assign(S, f, d); S.forms = [...new Set([...fresh().forms, ...S.forms])]; S.details = [...new Set([...fresh().details, ...S.details])]; while (S.stock.length < 14) S.stock.push(null); onLoad() } })
 }
 /** Tiny element builder. */
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '', kids: (Node | string)[] = []) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; e.append(...kids); return e }
