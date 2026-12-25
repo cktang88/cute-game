@@ -34,7 +34,7 @@ function organic(o: { wind?: boolean; gold?: boolean; crack?: boolean }) {
         mat3 lin = mat3(modelMatrix * iMat); float sc = dot(lin[0], lin[0]); vec3 dl = transpose(lin) * vec3(wd.x, -length(wd) * 0.25, wd.y) / sc; transformed += dl; }` : ''}
       vWp = w0.xyz;`)
     // thin petals seen from behind: push the shadow lookup towards the light, never away from it, or they speckle themselves
-    s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', `if (aSurf.y > 0.03) { vec3 sn = inverseTransformDirection(transformedNormal, viewMatrix); transformedNormal *= sign(dot(sn, uSunDir) + 1e-4) * 2.0; }\n#include <shadowmap_vertex>`).replace('#include <common>', '#include <common>\nuniform vec3 uSunDir;')
+    s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', `if (aSurf.y > 0.03) { vec3 sn = inverseTransformDirection(transformedNormal, viewMatrix); transformedNormal *= sign(dot(sn, uSunDir) + 1e-4); worldPosition.xyz += uSunDir * 0.11; }\n#include <shadowmap_vertex>`).replace('#include <common>', '#include <common>\nuniform vec3 uSunDir;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vSurf; varying vec3 vObj; varying vec3 vWp; uniform float uTime;\n${o.crack ? 'uniform vec4 uHits[5]; uniform vec3 uCrackGlow; uniform float uHeat;' : ''}\n${ENV}
       float oh(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float on(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(mix(oh(i),oh(i+vec3(1,0,0)),f.x),mix(oh(i+vec3(0,1,0)),oh(i+vec3(1,1,0)),f.x),f.y),mix(mix(oh(i+vec3(0,0,1)),oh(i+vec3(1,0,1)),f.x),mix(oh(i+vec3(0,1,1)),oh(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
@@ -112,7 +112,7 @@ export const gemMat = new THREE.ShaderMaterial({
         col = mix(deep, lit, clamp(ins*0.62 + (1.0-nv)*0.15, 0.0, 1.0)) + base*ins*0.34;
         col += base * smoothstep(0.52,0.85,veil) * 0.22;                     // inclusions
         col *= 0.86 + 0.3*vSurf.w;                                           // each facet its own value
-        col += base * pow(max(dot(-N,uSunDir),0.0),1.5) * 0.35 * uSunColor;
+        col += base * pow(max(dot(-N,uSunDir),0.0),1.5) * 0.35 * uSunColor; col += base * pow(nv, 3.0) * 0.42; // lit from within
       } else if (kind < 1.5) {
         float d = pow(nv,0.7); float swirl = ns(vO*vec3(4.0,7.0,4.0) + ns(vO*3.0)*2.0);
         col = mix(vec3(0.42,0.08,0.005), base*vec3(1.0,0.72,0.5), d*0.55 + swirl*0.4) ; col += vec3(1.0,0.55,0.12)*pow(max(dot(refract(-V,N,0.65),uSunDir)*0.5+0.5,0.0),4.0)*0.45;
