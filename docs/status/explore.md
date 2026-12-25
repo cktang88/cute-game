@@ -49,7 +49,7 @@ Second look at the waterfall, belfry and balloon after rework, by another new re
 
 ## Next
 - Ground near (-80,160), (-200,40) and the wood round (-40,-40) still has small patches with no landmark in sight.
-- Silver Thread still lies on the hill; it wants a real gorge cut into the terrain (`src/world/layout.ts`, world's file).
+- Silver Thread reseated in world's gorge: three free falls, two ledges, a level basin at `GORGE.water`, foam where it lands, planting only on flat ground. The bench with two sets of initials now faces it across the pool; `small.ts` keeps its finds out of the basin.
 - Triangles, explore only: low is inside 200k at the six spots measured (worst village 175k, Hushwood 166k); high inside 700k (worst village 393k).
 
 ## Needs from others

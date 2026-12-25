@@ -205,12 +205,14 @@ poolMat.onBeforeCompile = sh => {
     .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
  { vec2 vF = vec2(min(vF.x, 1.), vF.y); float edge_ = max(0., vFe - 1.); vec3 V = normalize(cameraPosition - vP); float fr = pow(1.-abs(V.y), 4.)*(1.-vF.x);
    float ca = xn(vec3(vP.xz*1.7, uTime*.45)) - xn(vec3(vP.zx*1.9+4., uTime*.38)); float caust = pow(1.-abs(ca), 9.);
-   float st = .55*xf(vec3(vU.x*4.2, vU.y*.24 + uTime*1.5, 1.)) + .45*xf(vec3(vU.x*11., vU.y*.42 + uTime*2.3, 7.)); float streak = smoothstep(.40,.64,st);
+   float st = .55*xf(vec3(vU.x*4.2, vU.y*.24 + uTime*1.5, 1.)) + .45*xf(vec3(vU.x*11., vU.y*.42 + uTime*2.3, 7.)); float streak = smoothstep(.38,.68,st);
    vec3 c = diffuseColor.rgb; c = mix(c, uSkyColor, fr*.55); c += caust*.16*(1.-vF.x)*(1.-uNight*.7);
    float foam = clamp(vF.x*streak*.95 + smoothstep(.35,.75,vF.y + (xf(vec3(vP.xz*3.,uTime*.5))-.5)*.7)*vF.y*1.2, 0., 1.);
-   diffuseColor.rgb = mix(c, vec3(.93,.97,1.)*(1.-uNight*.55), foam); diffuseColor.a = mix(mix(.74,.42,vF.x), .95, foam); if (edge_ > 0.) diffuseColor.a *= 1.-smoothstep(.25,.85, edge_ + (st-.5)*1.5); }`)
+   diffuseColor.rgb = mix(c*mix(1.,.62,vF.x), vec3(.93,.97,1.)*mix(1.,.80,vF.x)*(1.-uNight*.55), foam); diffuseColor.a = mix(mix(.74,.42,vF.x), .95, foam); if (edge_ > 0.) diffuseColor.a *= 1.-smoothstep(.25,.85, edge_ + (st-.5)*1.5); }`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
  { vec2 e = vec2(.05,0.); vec3 q = vec3(vP.xz*1.6, uTime*.6); float h0 = xf(q); normal = normalize(normal + (viewMatrix*vec4((h0-xf(q+e.xyy))*2.2,0.,(h0-xf(q+e.yxy))*2.2,0.)).xyz*(1.-vF.x)); }`)
+    // white water stays white: the bounce off grass and moss would turn it green
+    .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(.3,.55,.15)))*vec3(.93,1.,1.06), min(vF.x,1.)*.5);\n#include <opaque_fragment>')
 }
 poolMat.customProgramCacheKey = () => 'mw-pool'
 /** Conservatory panes. */
