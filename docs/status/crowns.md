@@ -44,10 +44,10 @@ Trees only, all passes, shadows included, summed from `tools/cost.mjs`. The card
 | low, before | 167k | 116k | 160k | 44k | 107k | 116k | - | - |
 | low, now | 5k | 9k | 61k | 1k | 43k | 14k | - | - |
 | high, before | 452k | - | 489k | - | 292k | 273k | 543k | 252k |
-| high, now | 117k | - | 253k | - | - | - | 304k | 195k |
+| high, now | 117k | - | 253k | - | - | - | 294k | 195k |
 
 The camera is not in quite the same place on every run, so home and Blossom vary between measurements.
-Flora and trees together in Hushwood: **1.42M on high, over the shared 1.4M**, at tp [-126,34,2.6]; 190k of 350k on low. Trees are 253k of the 1.42M and did not grow since the last measurement; grass and flowers did.
+Flora and trees together in Hushwood: **1.42M on high, over the shared 1.4M**, at tp [-126,34,2.6]; 184k of 350k on low. Trees are 253k of the 1.42M and did not grow since the last measurement; grass and flowers did.
 Real flowers, standing right at a cherry: 47k to 171k triangles on high, 21k to 50k on low, nothing further away.
 Atlas memory, calculated: about 100 MB on high, 25 MB on medium and low, mipmaps included. All kinds use the 128 px size there, not only the round ones.
 Setup: trees are grown in a worker (`grove.ts`, `trees.worker.ts`), so that work is off the main thread. The setup step still took 0.87 s here, waiting for the worker and the painted textures included, against 1.18 s before; the 0.5 s target is **not met** by the clock. The photographs take 0.1 to 0.15 s of it on software rendering.
