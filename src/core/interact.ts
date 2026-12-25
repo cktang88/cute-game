@@ -1,4 +1,6 @@
 import type { Ctx, Interactable, System } from './types.ts'
+/** For a scene that wants some prompts gone for a while. Set `hides`, and set it back to null. */
+export const quiet: { hides: null | ((i: Interactable) => boolean) } = { hides: null }
 /** Picks the best interactable in range and runs it. The UI stream draws the prompt from `current`. */
 export const interaction = { current: null as Interactable | null, label: '', progress: 0, busy: false }
 let spent = false
@@ -7,6 +9,7 @@ export const interactSystem: System = {
   update(ctx: Ctx, dt) {
     const p = ctx.player.position; let best: Interactable | null = null, bs = -Infinity, label = ''
     if (!ctx.input.locked && !ctx.ui.openPanel && ctx.player.state !== 'action') for (const i of ctx.interactables) {
+        if (quiet.hides?.(i)) continue
       if (i.space !== ctx.space.id) continue
       const dx = i.position.x - p.x, dz = i.position.z - p.z, d = Math.hypot(dx, dz)
       if (d > i.radius || Math.abs(i.position.y - p.y) > 3.5) continue
