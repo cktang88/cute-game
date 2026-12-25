@@ -56,14 +56,15 @@ function blur(a: Float32Array, rad: number) {
   } return a
 }
 const dirOf = (yaw: number, up: number) => new THREE.Vector3(Math.sin(yaw), up, Math.cos(yaw)).normalize()
-/** Where to stand: the view whose outline says the most, which shows the most of its colours, and most of its own colour. */
+/** A model with `userData.front` is only ever shown from its front (+z); `userData.inks` gives a picture more than three; `userData.clear` prints what is behind the glass; `userData.sheet` takes cream paper for bare paper.
+ *  Where to stand: the view whose outline says the most, which shows the most of its colours, and most of its own colour. */
 function bestView(r: THREE.WebGLRenderer, o: THREE.Object3D, own: number) {
   small ??= new THREE.WebGLRenderTarget(Q, Q, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); const c = new Float32Array(Q * Q * 4)
   bare.add(o); o.updateMatrixWorld(true); const s = new THREE.Box3().setFromObject(o).getBoundingSphere(new THREE.Sphere()), meshes: THREE.Mesh[] = [], keep: (THREE.Material | THREE.Material[])[] = [], made: THREE.Material[] = []
   o.traverse(m => { const g = m as THREE.Mesh; if (!g.isMesh) return; meshes.push(g); keep.push(g.material); const one = (m: THREE.Material) => { const x = plain(m as THREE.MeshStandardMaterial); made.push(x); return x }; g.material = Array.isArray(g.material) ? g.material.map(one) : one(g.material) })
   const tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(small); r.setClearColor(0, 0); let best = dirOf(0.46, 0.38), bs = -1; const match = matcher()
   for (const up of [0.2, 0.62]) for (let k = 0; k < 7; k++) {
-    const v = dirOf(k / 7 * 6.283 + 0.35, up); cam.position.copy(s.center).addScaledVector(v, s.radius / Math.sin(THREE.MathUtils.degToRad(12)) * 0.98); cam.lookAt(s.center); r.clear(); r.render(bare, cam); r.readRenderTargetPixels(small, 0, 0, Q, Q, c)
+    const v = dirOf(k / 7 * 6.283 + 0.35, up); if (o.userData.front && v.z < 0.5) continue; cam.position.copy(s.center).addScaledVector(v, s.radius / Math.sin(THREE.MathUtils.degToRad(12)) * 0.98); cam.lookAt(s.center); r.clear(); r.render(bare, cam); r.readRenderTargetPixels(small, 0, 0, Q, Q, c)
     let area = 0, edge = 0; const hist = new Float32Array(INKS.length)
     for (let y = 1; y < Q; y++) for (let x = 1; x < Q; x++) { const i = (y * Q + x) * 4, on = c[i + 3] > 0; if (on !== c[i - 1] > 0) edge++; if (on !== c[i - Q * 4 + 3] > 0) edge++; if (on) { area++; hist[match(c[i], c[i + 1], c[i + 2])]++ } }
     if (!area) continue; let ent = 0; for (const h of hist) if (h) ent -= h / area * Math.log(h / area); const q = (area / 2800) ** 0.5 + Math.min(edge / Math.sqrt(area), 14) * 0.045 + ent * 0.3 + hist[own] / area * 0.9 + 0.2 * v.z / Math.hypot(v.x, v.z); if (q > bs) { bs = q; best = v }
@@ -89,9 +90,11 @@ const VIEW: Record<string, [number, number]> = { keepsake_poem: [0.3, 0.25], 'ar
 const TINT: Record<string, number> = { jade: 18, moonstone: 5 }
 export function linocut(r: THREE.WebGLRenderer, o: THREE.Object3D, hue: string, name = ''): string {
   const h0 = hex('#' + new THREE.Color(hue).getHexString()).map(v => lin(v / 255)), own = nearest(h0[0], h0[1], h0[2]), view = VIEW[name]
+  if (o.userData.clear) o.traverse(m => { const k = (m as THREE.Mesh).material as THREE.Material | undefined; if (k && !Array.isArray(k) && k.transparent && k.opacity < 0.5) m.visible = false })
   const [c, id, nm] = passes(r, o, view ? dirOf(...view) : bestView(r, o, own)), L = new THREE.Vector3(-0.5, 0.68, 0.54).normalize(), lit = new Float32Array(N * N)
+  if (o.userData.sheet) for (let i = 0; i < N * N * 4; i += 4) { const q = lab(c[i], c[i + 1], c[i + 2]); if (q[0] > 0.84 && Math.hypot(q[1], q[2]) < 0.075) c[i] = c[i + 1] = c[i + 2] = 1 }
   for (let i = 0; i < N * N; i++) { id[i * 4] = Math.round(id[i * 4]); if (c[i * 4 + 3] > 0) lit[i] = (nm[i * 4] * 2 - 1) * L.x + (nm[i * 4 + 1] * 2 - 1) * L.y + (nm[i * 4 + 2] * 2 - 1) * L.z }
-  return pull(c, id, lit, own, 3, undefined, TINT[name])
+  return pull(c, id, lit, own, o.userData.inks ?? 3, undefined, TINT[name])
 }
 /** The same press for a picture that is already lit, such as a portrait: tones become the light. Keeps its framing. `face` holds only the eyes and mouth: they are cut last and by hand, with paper left round them. */
 export function linoPicture(src: HTMLCanvasElement, face?: HTMLCanvasElement, who = ''): string {
@@ -109,7 +112,7 @@ function pull(c: Pass, id: Pass | null, lit: Float32Array, own: number, plates: 
   const hist = new Float32Array(INKS.length); let area = 0; const all = matcher(); for (let i = 0; i < M; i++) if (on(i)) { area++; hist[all(c[i * 4], c[i * 4 + 1], c[i * 4 + 2])]++ }
   if (own >= 0) hist[own] += hist[own] ? area * 0.15 : 0
   if (!area) return ''; if (pic) { for (const k of [3, 4, 7, 11, 12, 17]) hist[k] *= 3; hist[2] *= 8; if (hist[16] < area * 0.08) hist[16] *= 0.4; hist[10] = 0; hist[5] *= 0.05 }
-  const inks = plateSets.get(who) ?? [...hist.keys()].sort((a, b) => hist[b] - hist[a]).slice(0, plates).filter(i => hist[i] > area * (id ? 0.03 : 0.018))
+  const inks = plateSets.get(who) ?? [...hist.keys()].sort((a, b) => hist[b] - hist[a]).slice(0, plates).filter(i => hist[i] > area * (!id ? 0.018 : plates > 3 ? 0.004 : 0.03))
   if (who) plateSets.set(who, inks)
   const mask = new Float32Array(M), ink = new Int8Array(M).fill(-1), most = new Float32Array(M); for (let i = 0; i < M; i++) mask[i] = on(i) ? 1 : 0
   const few = matcher(inks), want = new Int8Array(M).fill(-1); for (let i = 0; i < M; i++) if (on(i)) want[i] = few(c[i * 4], c[i * 4 + 1], c[i * 4 + 2])

@@ -6,7 +6,7 @@ import { settings } from '../core/settings.ts'
 import { openMirror } from '../critters/index.ts'
 import type { Engine } from '../ui/audio/engine.ts'
 import { type Placed, batches, byU, furn, home, refresh, toWorld, touch } from './home.ts'
-import { OPENINGS, SIDES, SPOTS, ROOMS, owned, room, sideOrigin, toU } from './plan.ts'
+import { OPENINGS, SIDES, SPOTS, ROOMS, inRoom, owned, room, roomAt, sideOrigin, toU, type RoomId } from './plan.ts'
 import { ceilAt } from './shell.ts'
 import { snaps } from './art.ts'
 import { decor } from './decorate.ts'
@@ -15,7 +15,9 @@ import { openCamera } from './photo.ts'
 import { openBench } from '../shop/index.ts'
 let ctx: Ctx, mine: Interactable[] = [], seen = -1; const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 const pick = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)], say = (t: string) => ctx.ui.toast(t)
-const add = (x: number, y: number, z: number, radius: number, prompt: () => string | null, interact: () => void, priority = 0, hold?: number) => { const i: Interactable = { space: 'house', position: V(x, y, z), radius, prompt, interact, priority, hold }; mine.push(i); ctx.interactables.add(i) }
+const add = (x: number, y: number, z: number, radius: number, prompt: () => string | null, interact: () => void, priority = 0, hold?: number, rm?: RoomId) => { const i: Interactable = { space: 'house', position: V(x, y, z), radius, prompt: rm ? () => reach(rm) ? prompt() : null : prompt, interact, priority, hold }; mine.push(i); ctx.interactables.add(i) }
+/** Nothing is reached through a wall: only things in the room you stand in, or the ones either side of a doorway. */
+const reach = (rm: RoomId) => { const P = ctx.player.position; return inRoom(room(rm), P.x, P.z, roomAt(P.x, P.z) ? 0 : -0.35) }
 const go = (s: { x: number; z: number; yaw?: number }) => { const y = s.yaw; void ctx.enter('house', s.x, s.z, y) }
 // ---------------------------------------------------------------- sound
 const engine = () => (ctx.audio as unknown as { engine: Engine | null }).engine, hz = (m: number) => 440 * 2 ** ((m - 69) / 12)
@@ -50,15 +52,15 @@ export function arrange(p: Placed) {
     el.replaceChildren(sec(`In it (${p.fill.length} of ${h.spots.length})`, p.fill.map(([id], i) => cell(id, 1, () => { p.fill!.splice(i, 1); ctx.inventory.add(id, 1); change() }, `Take out ${ctx.items.get(id).name}`)), 'Empty, but hopeful.'), sec('From your bag', have.map(i => cell(i.id, i.n, () => { const used = new Set(p.fill!.map(q => q[1])), s = h.spots.findIndex((_, k) => !used.has(k)); if (s < 0) { say('Full. Tastefully so.'); return } if (!ctx.inventory.remove(i.id, 1)) return; p.fill!.push([i.id, s]); change() }, `Add ${ctx.items.get(i.id).name}`)), `No ${h.what} in the bag just now.`)) }
   draw(); ctx.ui.open({ id: 'arrange', title: furn(p).name, element: el, width: 'narrow', side: 'right' })
 }
-function frame(p: Placed) { const el = document.createElement('div'); el.className = 'homes'; if (!snaps.length) el.innerHTML = '<p class="soft">No photographs yet. Press P anywhere to take one.</p>'; for (const s of [...snaps].reverse()) { const b = document.createElement('button'); b.type = 'button'; b.className = s.id === p.snap ? 'on' : ''; b.innerHTML = `<img alt="Photograph from day ${s.day}" src="${s.url}">`; b.onclick = () => { p.snap = s.id; touch(p); refresh(true); ctx.audio.play('place'); ctx.ui.close('frame'); ctx.save.write() }; el.append(b) } ctx.ui.open({ id: 'frame', title: 'Choose a photograph', element: el, width: 'narrow', side: 'right' }) }
+function frame(p: Placed) { const el = document.createElement('div'); el.className = 'house-homes'; if (!snaps.length) el.innerHTML = '<p class="soft">No photographs yet. Press P anywhere to take one.</p>'; for (const s of [...snaps].reverse()) { const b = document.createElement('button'); b.type = 'button'; b.className = s.id === p.snap ? 'on' : ''; b.innerHTML = `<img alt="Photograph from day ${s.day}" src="${s.url}">`; b.onclick = () => { p.snap = s.id; touch(p); refresh(true); ctx.audio.play('place'); ctx.ui.close('frame'); ctx.save.write() }; el.append(b) } ctx.ui.open({ id: 'frame', title: 'Choose a photograph', element: el, width: 'narrow', side: 'right' }) }
 // ---------------------------------------------------------------- everything within reach
 const PEEK = ['A cloud shaped like a different cloud.', 'The village, very small and very busy.', 'Somebody across the lake is looking back.', 'The moon has more craters than it admits.', 'A star. Then, on reflection, a moth.']
 function sync() {
   mine.forEach(i => ctx.interactables.delete(i)); mine = []; const cap = (s: string) => s[0].toLowerCase() + s.slice(1)
   add(0, 0, 6.2, 1.5, () => 'Go outside', () => { music(null); void ctx.enter('world', -8, 68, 0) }, 1); if (owned.has('attic')) { add(SPOTS.stairFoot.x, 0, SPOTS.stairFoot.z, 1.1, () => 'Up to the attic', () => go(SPOTS.attic), 1); add(SPOTS.attic.x - 0.9, 0, SPOTS.attic.z, 1.2, () => 'Down to the hall', () => go({ x: -1.75, z: 1.9, yaw: 0 }), 1) } else add(SPOTS.stairFoot.x, 0, SPOTS.stairFoot.z, 1.1, () => 'Look up the stairs', () => openPlan(ctx, 'attic'))
   if (owned.has('cellar')) { add(SPOTS.cellarDoor.x, 0, SPOTS.cellarDoor.z, 1.0, () => 'Down to the cellar', () => go(SPOTS.cellar), 1); add(SPOTS.cellar.x + 0.8, 0, SPOTS.cellar.z, 1.2, () => 'Up to the hall', () => go({ x: -0.3, z: -1.7, yaw: Math.PI / 2 }), 1) } else add(SPOTS.cellarDoor.x, 0, SPOTS.cellarDoor.z, 1.0, () => 'Try the cellar door', () => openPlan(ctx, 'cellar'))
-  for (const o of OPENINGS) if (o.b && o.alt && owned.has(o.a) && !owned.has(o.b)) { const r = room(o.a), [ox, oz] = sideOrigin(r, o.side), [x, z] = toWorld({ x: ox, z: oz, r: SIDES[o.side].yaw }, toU(r, o.side, o.c), 0.3), id = o.b; add(x, 0, z, 1.3, () => `Picture a ${cap(room(id).name)} here`, () => openPlan(ctx, id), -1) }
-  for (const p of home.items) { const f = furn(p), R = (d: number) => Math.max(0.9, Math.hypot(f.size[0], f.size[2]) / 2 + d), at = (pr: () => string | null, on: () => void, k = 0, d = 0.75) => add(p.x, p.y, p.z, f.kind === 'ceiling' ? 1.1 : R(d), pr, on, k)
+  for (const o of OPENINGS) if (o.b && o.alt && owned.has(o.a) && !owned.has(o.b)) { const r = room(o.a), [ox, oz] = sideOrigin(r, o.side), [x, z] = toWorld({ x: ox, z: oz, r: SIDES[o.side].yaw }, toU(r, o.side, o.c), 0.3), id = o.b; add(x, 0, z, 1.3, () => `Picture a ${cap(room(id).name)} here`, () => openPlan(ctx, id), -1, undefined, o.a) }
+  for (const p of home.items) { const f = furn(p), R = (d: number) => Math.max(0.9, Math.hypot(f.size[0], f.size[2]) / 2 + d), at = (pr: () => string | null, on: () => void, k = 0, d = 0.75) => add(p.x, p.y, p.z, f.kind === 'ceiling' ? 1.1 : R(d), pr, on, k, undefined, p.room)
     if (f.bed) at(() => ctx.clock.hour > 6 && ctx.clock.hour < 17.5 ? 'Have a nap' : 'Sleep until morning', () => void sleep(p), 0.1)
     else if (f.use === 'piano') at(() => play?.u === p.u ? 'Stop playing' : 'Play something', () => music(play?.u === p.u ? null : p, true), 0.2)
     else if (f.use === 'bath') at(() => 'Get in', () => { const [x, z] = toWorld(p, -0.1, 0); ctx.player.sit(V(x, 0.36, z), p.r + Math.PI / 2); ctx.audio.play('splash', { volume: 0.5 }); puffs.push({ x, y: 0.62, z, t: 40 }); say(pick(['The world can wait. It is good at it.', 'Too hot. Perfect.', 'You have taken off nothing, being mostly fur.'])) }, 0.1)

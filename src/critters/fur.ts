@@ -154,8 +154,8 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           fc += vec3(.030, .022, .018) * smoothstep(.12, .02, lum); // dark coats still have form
         } else { float mot = texture(uStrand, vP * 3.1).b, wart = texture(uStrand, vP * 2.2).r; fc *= mix(.74 + .5 * mot, 1., vMask.r * .85); float sp = smoothstep(.57, .6, mot) * (1. - vMask.r) * (1. - .6 * vMask.a); fc = mix(fc, fc * vec3(.5, .56, .5), sp * .8); fc = mix(fc, fc * 1.35, smoothstep(.5, .56, mot) * (1. - sp) * (1. - vMask.r) * .35); fc = mix(fc, fc * vec3(1.12, 1.05, .8), texture(uStrand, vP * 1.3).a * .7 * (1. - vMask.r)); fc *= .94 + .16 * smoothstep(.5, .9, wart); }
         if (uBrow.z > .01 && vMask.a > .5 && vP.z > 0.) { // two soft strokes over the eyes that come up only with feeling
-          float R = uEyeP.w; vec2 q = vec2(abs(vP.x) - uEyeP.x * 1.02, vP.y - uEyeP.y - R * (1.5 + .75 * uBrow.x)); q.y += uBrow.y * q.x + q.x * q.x * 2.6 / R * .3;
-          float s = smoothstep(1.15, .7, length(q / vec2(R * .88, R * .36)) + (st.g - .5) * .3) * min(1., uBrow.z * 1.45);
+          float R = uEyeP.w; vec2 q = vec2(abs(vP.x) - uEyeP.x * 1.02, vP.y - uEyeP.y - R * (1.36 + .7 * uBrow.x)); q.y += uBrow.y * q.x + q.x * q.x * 2.6 / R * .3;
+          float s = smoothstep(1.3, .5, length(q / vec2(R * .9, R * .38)) + (st.g - .5) * .75 + (st.b - .5) * .3) * min(1., uBrow.z * 1.45);
           fc = mix(fc, uBrow.w > .5 ? vec3(.8, .72, .6) : dot(fc, vec3(.3, .6, .1)) < .09 ? fc * 2.6 + .06 : fc * vec3(.42, .27, .19), s * .88); }
         diffuseColor.rgb = fc;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), uSkin > .5 ? .38 : .3, max(uSkin * .85, uWet * .8));')
@@ -171,6 +171,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
         { float nv = saturate(dot(geoN, normalize(vViewPosition))); float rim = 1.35 * pow(1. - nv, 2.4) * (.35 + .65 * vH);
           float back = pow(saturate(dot(-normalize(vViewPosition), (viewMatrix * vec4(uSunDirW, 0.)).xyz) * .5 + .5), 2.);
           vec3 amb = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.02)); vec3 key = vec3(0.);
+          { float green = .8 * max(0., amb.g - max(amb.r, amb.b)); amb.g -= green; outgoingLight.g -= green * diffuseColor.g; } // light off the grass, but not enough to look like a stain on pale fur
           #if NUM_DIR_LIGHTS > 0
             key = directionalLights[0].color;
           #endif
@@ -184,6 +185,6 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur28-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur29-' + shells + locks
   return m
 }

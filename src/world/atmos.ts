@@ -10,7 +10,7 @@ import * as THREE from 'three'
 export const atmos = new Float32Array(32); atmos[20] = 5.25; atmos[21] = 13.2 // the first morning opens with home in the sun and shade across the near lawn
 export const atmosUniform = { value: atmos }
 /* 0 key light dir, cloud shadow strength | 1 haze colour toward the sun, its strength | 2 horizon fog colour, distance density
-   3 high fog colour, height-fog density | 4 height falloff, base height, on, night | 5 cloud offset xz, scale, coverage | 6 far-shadow start, end, -, - */
+   3 high fog colour, height-fog density | 4 height falloff, base height, on, night | 5 cloud offset xz, scale, coverage | 6 far-shadow start, end, shade tint, - | 7 player's chest xyz, strength of the night fill */
 
 export const ATMOS_GLSL = /* glsl */`
 #ifndef ATMOS
@@ -79,7 +79,31 @@ C.lights_fragment_begin = C.lights_fragment_begin.replace(/(getSunShadow\([^;]*;
 		if (receiveShadow) directLight.color *= farShade(probesSH[0], probesResolution[0], sunWP, vViewPosition.z);
 		#endif
 		}`)
+// After dark, faces near the player always read: a little warm fill from the viewer's side and a cool moon edge. Flat ground takes only a trace of it.
+C.lights_fragment_end += `
+#ifdef RE_IndirectDiffuse
+// shade has its own colour: light that only arrives by bouncing picks up the material on the way, greens lean to blue-green, earths and woods to wine
+if (uAtmos[6].z > .001) { vec3 stA = max(diffuseColor.rgb, vec3(.004)); float stL = dot(stA, vec3(.2126, .7152, .0722)); vec3 stT = pow(stA / stL, vec3(.38));
+	float stG = clamp((stA.g - max(stA.r, stA.b)) / stA.g * 3., 0., 1.), stW = clamp((stA.r - stA.b) / stA.r * 1.4, 0., 1.) * (1. - stG); stT *= mix(mix(vec3(1.), vec3(.84, 1., 1.30), stG), vec3(1.05, .95, 1.16), stW);
+	stT /= max(dot(stT * stA, vec3(.2126, .7152, .0722)) / stL, .01); reflectedLight.indirectDiffuse *= mix(vec3(1.), stT, uAtmos[6].z); }
+if (uAtmos[7].w > .001) { vec3 nfP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz; float nfW = uAtmos[7].w * smoothstep(3.2, .8, distance(nfP, uAtmos[7].xyz));
+	if (nfW > .001) { vec3 nfN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float nfV = clamp(dot(geometryNormal, geometryViewDir), 0., 1.), nfUp = 1. - .8 * smoothstep(.75, .98, nfN.y);
+		RE_IndirectDiffuse(nfW * nfUp * (vec3(.42, .32, .26) * (.35 + .75 * nfV) + vec3(.50, .72, 1.25) * pow(1. - nfV, 3.) * 1.2 * (.5 + .5 * nfN.y)), geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
+#endif`
 if (!C.lights_fragment_begin.includes('sunWP')) console.error('[atmos] three changed its light chunk')
+// Soft shadow edges without dots: three spins five taps by per-pixel noise, which we do not blur away. A fixed 5x5 tent in nine filtered taps is as soft and clean.
+// Wide radii (indoors) keep three's own way.
+{ const from = C.shadowmap_pars_fragment
+  C.shadowmap_pars_fragment = from.replace(/float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;\s*shadow = \(([\s\S]*?)\) \* 0\.2;/, (all: string) => `if (shadowRadius <= 1.) { vec2 e = texelSize * .75; // low
+	shadow = (texture(shadowMap, vec3(shadowCoord.xy + e, shadowCoord.z)) + texture(shadowMap, vec3(shadowCoord.xy - e, shadowCoord.z)) + texture(shadowMap, vec3(shadowCoord.xy + vec2(e.x, -e.y), shadowCoord.z)) + texture(shadowMap, vec3(shadowCoord.xy + vec2(-e.x, e.y), shadowCoord.z))) * .25;
+} else if (shadowRadius <= 2.) {
+	vec2 q = shadowCoord.xy * shadowMapSize, b = floor(q + .5), f = q + .5 - b; b = (b - .5) * texelSize;
+	vec3 wx = vec3(4. - 3. * f.x, 7., 1. + 3. * f.x), wy = vec3(4. - 3. * f.y, 7., 1. + 3. * f.y);
+	vec3 ox = vec3((3. - 2. * f.x) / wx.x - 2., (3. + f.x) / 7., f.x / wx.z + 2.) * texelSize.x, oy = vec3((3. - 2. * f.y) / wy.x - 2., (3. + f.y) / 7., f.y / wy.z + 2.) * texelSize.y;
+	#define TAP(i, j) wx[i] * wy[j] * texture(shadowMap, vec3(b + vec2(ox[i], oy[j]), shadowCoord.z))
+	shadow = (TAP(0,0) + TAP(1,0) + TAP(2,0) + TAP(0,1) + TAP(1,1) + TAP(2,1) + TAP(0,2) + TAP(1,2) + TAP(2,2)) / 144.;
+} else { ${all} }`)
+  if (C.shadowmap_pars_fragment === from) console.error('[atmos] three changed its shadow filter') }
 const add = { uAtmos: atmosUniform }
 Object.assign(THREE.UniformsLib.fog, add); Object.assign(THREE.UniformsLib.lights, add)
 for (const k in THREE.ShaderLib) { const u = (THREE.ShaderLib as any)[k].uniforms; if (u) u.uAtmos = atmosUniform }
