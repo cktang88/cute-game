@@ -7,6 +7,11 @@ import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { GORGE, heightAt, pathCurves, pathDist, POIS, rng, waterAt } from '../../world/layout.ts'
 import { found } from '../state.ts'
+import { Builder, hex, MODE } from '../../world/flora/geo.ts'
+import { heads, rootsInto, trunk } from '../../world/flora/trunk.ts'
+import { floraMaterial } from '../../world/flora/material.ts'
+import { Bag, STRIDE } from '../../world/flora/scatter.ts'
+import { L as FL } from '../../world/flora/paint.ts'
 import { clearGround } from '../../world/flora/api.ts'
 import { Batch, type P3, Place, mix3, n3, rgb, sag, spline } from '../kit.ts'
 import * as A from '../arch.ts'
@@ -68,11 +73,17 @@ function belfry(ctx: Ctx) {
 function landlocked(ctx: Ctx) {
   const [X, Z] = [-121, 44], p = new Place(ctx, 'landlocked', X, Z, 9202, 620), b = p.b, G = heightAt(X, Z), H = 24.4, r = (y: number) => 1.12 - y * .018 + .9 * Math.exp(-Math.max(0, y) * .9)
   clearGround(X, Z, 4.5); removeShrubs(X, Z, 4.5); b.push(0, G, 0)
-  b.use('bark', '#a8998a', { v: 0, moss: .22 }); b.tube([[0, -.9, 0], [0, .4, 0], [.02, 2, 0], [.05, 5, .04], [0, 10, .05], [-.03, 17, 0], [0, H - .3, 0]], (t, a) => r(t * (H + .6) - .9) * (1 + .07 * Math.sin(a * 5 + t * 3) + (1 - t) ** 6 * .28 * Math.sin(a * 6)), 26)
-  for (let i = 0; i < 13; i++) { const a = i * 2.3 + .4, y = 4.2 + i * 1.45; b.use('bark', '#a8998a', { moss: .15 }); b.tube(spline([[0, y, 0], [Math.sin(a) * (r(y) + .1), y + .15, Math.cos(a) * (r(y) + .1)], [Math.sin(a) * (r(y) + 1), y - 1, Math.cos(a) * (r(y) + 1)]], 5), t => .15 * (1 - t * .8), 7) }
+  // the forest's own oak: same trunk, roots, bark and moss as its neighbours, only taller and with somebody's stairs on it
+  const wood = new Builder(), COL = hex('#8a6d55'), oak = { layer: FL.barkOak, col: COL, moss: .7, seed: 17 }, limb = (pts: P3[], r0: number, r1: number, n: number) => wood.tube(spline(pts, 8), Array.from({ length: 9 }, (_, i) => r0 + (r1 - r0) * i / 8), n, { layer: FL.barkOak, mode: MODE.bark, c: COL, ao: .9 }, { uvScale: .32 })
+  { const path: P3[] = [], rad: number[] = []; for (let i = 0; i <= 16; i++) { const t = i / 16; path.push([Math.sin(t * 5) * .05, t * (H - .3), Math.sin(t * 4 + 1) * .05]); rad.push(1.0 - .38 * t) }
+    trunk(wood, path, rad, { ...oak, roots: 6, rootAt: .7, radius: 1.0, ridge: .13, twist: .12, hollow: false, sides: 34, step: .32, sway: () => 0 })
+    const gate = Math.PI / 2 - 4; rootsInto(wood, heads(6, .7, 17).filter(q => { const d = Math.atan2(Math.sin(gate - q.a), Math.cos(gate - q.a)); return d < -.45 || d > 1.9 }), 1.0, { ...oak, rows: 9 }) }
+  for (let i = 0; i < 13; i++) { const a = i * 2.3 + .4, y = 4.2 + i * 1.45; limb([[0, y, 0], [Math.sin(a) * (r(y) + .1), y + .15, Math.cos(a) * (r(y) + .1)], [Math.sin(a) * (r(y) + 1), y - 1, Math.cos(a) * (r(y) + 1)]], .15, .03, 7) }
   const aEnd = stair(p, 2.15, .6, .1, H - .1, 2.2, 4, r)
   // forked crown that caught the boat
-  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; b.use('bark', '#a8998a', { moss: .1 }); b.tube(spline([[0, H - 2.4, 0], [Math.sin(a) * 1.1, H - 1.3, Math.cos(a) * 1.1], [Math.sin(a) * 1.75, H - .2, Math.cos(a) * 2.4], [Math.sin(a) * 2, H + 1.1, Math.cos(a) * 3.3]], 12), t => .26 * (1 - t * .75), 9) }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; limb([[0, H - 2.4, 0], [Math.sin(a) * 1.1, H - 1.3, Math.cos(a) * 1.1], [Math.sin(a) * 1.75, H - .2, Math.cos(a) * 2.4], [Math.sin(a) * 2, H + 1.1, Math.cos(a) * 3.3]], .26, .065, 9) }
+  { const geo = new THREE.InstancedBufferGeometry(), src = wood.build(), bag = new Bag(); for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]); geo.setIndex(src.index); bag.add(X, G, Z, 1, 0, [1, 1, 1], 0, .5 / 5.31); const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(bag.a.slice(0, STRIDE)), STRIDE); geo.setAttribute('iPos', new THREE.InterleavedBufferAttribute(buf, 4, 0)); geo.setAttribute('iRot', new THREE.InterleavedBufferAttribute(buf, 4, 4)); geo.instanceCount = 1
+    const lod = [-1, 0, 1e5, 2e5], m = new THREE.Mesh(geo, floraMaterial(lod)); m.customDepthMaterial = floraMaterial(lod, 0, true); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'boat tree'; m.position.set(-X, 0, -Z) /* its shader works in world space */; p.attach(m) }
   // landing, then the hull: clinker planks on ribs, bow to the south-east
   b.push(0, 0, 0, .75); const LN = 4.8, wd = (t: number) => 1.75 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.4)), .62) * (t < 0 ? 1 : .96), ky = (t: number) => .55 * t * t * t * t, top = (t: number) => 1.35 + .75 * t * t, hull = (t: number, v: number, o = 0): P3 => { const s = Math.sin(v * 1.5), c = 1 - Math.cos(v * 1.5); return [s * (wd(t) + o), H - .25 + ky(t) + c * (top(t) - ky(t)) / .93, t * LN] }
   for (const s of [-1, 1]) for (let k = 0; k < 9; k++) for (let i = 0; i < 22; i++) { const t0 = -1 + i / 11, t1 = t0 + 1 / 11, v0 = k / 9, v1 = (k + 1.18) / 9, f = (t: number, v: number, o: number): P3 => { const q = hull(t, Math.min(1, v), o); return [q[0] * s, q[1], q[2]] }; b.use('wood', k > 7 ? '#c0584a' : k > 5 ? '#ece0c6' : ['#4c8088', '#447680', '#548a90'][k % 3], { moss: k < 3 ? .3 : .08, v: .012 }); const a = f(t0, v0, .05), c = f(t1, v0, .05), d = f(t1, v1, .02), e = f(t0, v1, .02); s > 0 ? b.quad(a, c, d, e) : b.quad(c, a, e, d); b.use('wood', '#9a7a58', { v: .08 }); const g = f(t0, v0, -.03), h = f(t1, v0, -.03), m = f(t1, v1, -.03), n = f(t0, v1, -.03); s > 0 ? b.quad(h, g, n, m) : b.quad(g, h, m, n) }
