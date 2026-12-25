@@ -11,7 +11,7 @@ interface Turn { /** steps of their story heard */ at: number; kind?: Order['kin
 const TURNS: Record<string, Turn[]> = {
   tilly: [
     { at: 4, ask: 'Coffee, with milk. And a pencil, if there is one. I am writing a long letter.', ok: 'Good. That is page one.' },
-    { at: 5, ask: 'Coffee and milk. Make it weak. That is how Maud takes it, and I am getting used to the idea.', ok: 'Very weak. She will have opinions about it. Good.', then: ['The usual. Mine, not Maud\'s.', 'Coffee and milk. The mill is noisy today. I came out so that I can hear it from here.'] }],
+    { at: 5, ask: 'Coffee and milk. Make it weak. That is how Maud takes it, and I am getting used to the idea.', ok: 'Very weak. She will have opinions about it. Good.', then: ['The usual. Mine, not Maud\'s.', 'Coffee and milk. I have walked down the hill for it. It is better if I have walked.'] }],
   osric: [
     { at: 4, milk: true, ask: 'Might I have milk in it? I am not on duty on Sundays now, and I thought that I might begin to look like somebody who is not.', ok: 'Oh. It is softer. I could have been having it like this for fourteen years.', then: ['With milk, please. I no longer need it to keep me up. I find that I simply like it.', 'A coffee with milk, if I may. I am told I sit very well.'] }],
   bettony: [

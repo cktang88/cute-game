@@ -5,11 +5,11 @@ import { REMARKS } from './works.ts'
 export type Idle = [when: string, line: Say]
 export const IDLE: Record<string, Idle[]> = {
   tilly: [
-    ['', 'There is a mouse in the mill. We take turns.'], ['', 'This is for Osric. He forgets to eat when it is foggy. He forgets when it is not.'], ['evening', 'I have stopped the sails. Listen.'], ['', 'Dorrit ran through the flour again. There are little feet all the way to the bridge, and I have been following them to see where she stops.'],
-    ['wind', 'Can\'t hear you. Mill.'], ['wind', 'Three sacks by noon. That is a lot of wind.'], ['wind', 'Would you hold my hat? I need both hands for the sack.'],
+    ['', 'There is a mouse in the mill. We take turns.'], ['', 'This is for Osric. He forgets to eat when it is foggy. He forgets when it is not.'], ['mill+evening', 'I have stopped the sails. Listen.'], ['', 'Dorrit ran through the flour again. There are little feet all the way to the bridge, and I have been following them to see where she stops.'],
+    ['mill+wind', 'Can\'t hear you. Mill.'], ['mill+wind', 'Three sacks by noon. That is a lot of wind.'], ['mill+wind', 'Would you hold my hat? I need both hands for the sack.'], ['still+wind', 'Is there? I had not noticed.'], ['still+morning', 'Very still today.'],
     ['mist', 'Stay where I can see you until it lifts.'], ['clear', 'I am standing in the sun. You can stand in some.'], ['morning', 'Bread is out. Take the small one, it is yours.'], ['morning', 'I have not finished waking up. I have done the left side.'], ['evening', 'I am brushing the flour off. My mother did it with a goose wing, down the back first, and we all stood in a row.'], ['gold', 'That is very bright. Turn round. I want to see the back.'], ['grass', 'I like that one. It would not hurt if you sat on it.'], ['jewel', 'Did you make *{worn}*? With those hands?'], ['mine', 'I have it on under the apron. You will have to believe me.'],
     ['sold', '{buyer} asked me to look at {sold}, so I put the sack down and looked properly.'], ['sold', 'Did you see {buyer}? Go past slowly. They want to be asked about {sold}.'], ['empty', 'Shall I carry something down for you? I am going past.'],
-    ['falls', 'Did you stand under it? I would stand under it.'], ['overlook', 'I saw you up on the Overlook. I waved.'], ['greattree', 'They say the Old Mother is a thousand. She does not look busy.'], ['', 'Barnaby came to see the mill. He watched it go round until he had to sit down, and then he told me about soup.'], ['', 'Walk along with me. I have this row to finish.'], ['', 'I like it when you walk past.'],
+    ['falls', 'Did you stand under it? I would stand under it.'], ['overlook', 'I saw you up on the Overlook. I waved.'], ['greattree', 'They say the Old Mother is a thousand. She does not look busy.'], ['mill+', 'Barnaby came to see the mill. He watched it go round until he had to sit down, and then he told me about soup.'], ['', 'Walk along with me. I have this row to finish.'], ['', 'I like it when you walk past.'],
   ],
   osric: [
     ['wind', 'Mind the corner by the bakery, if you would. It comes round there with nothing to stop it, and Barnaby has already lost a flannel.'], ['mist', 'I beg your pardon, I took you for a post.'], ['mist', 'Excuse the taper. It is for me. I like to see where I am holding it.'], ['clear', 'What a very bright day. I am told that it does one good, and I am standing in it until somebody says that I may stop.'], ['clear', 'It will be clear tonight, I think, and I have cleaned both lenses, and if you should happen to be awake at about eleven and not otherwise engaged, one would be very glad of the company.'],
@@ -67,7 +67,7 @@ export const IDLE: Record<string, Idle[]> = {
     ['morning', 'You slept on your left. It is all down your neck. Roll it.'], ['morning', 'Good morning. You look rested. It suits you.'], ['evening', 'Take your weight off that foot. You have been on it since noon.'], ['night', 'Is it still warm out? I had the window open, and I could hear Osric\'s ladder.'], ['golden', 'Stand in this. Do not do anything. Good.'],
     ['gold', 'I had a gold costume once. It weighed as much as a child. I have never felt so well dressed or so tired.'], ['silver', 'Who are you showing that to? Hold your hand still, then, and let them look.'], ['jewel', 'Who is *{worn}* for? If it is only for you, then that is the best reason.'], ['mine', 'I had *{mine}* on in the field all morning. The bees came to look at it.'],
     ['sold', '{buyer} walked past my gate in {sold}, and back, and then past it again. I stood up for the third one.'], ['sold', 'Look at {buyer}. That is what {sold} does. Shoulders.'], ['empty', 'You have sold everything, and you are still standing there. Go home. Somebody ought to make you a supper.'],
-    ['overlook', 'Can you see my field from the Overlook? Is it in straight lines? I have only ever seen it from inside.'], ['blossom', 'I toured one spring, eleven towns, and there was blossom in every single one of them, because we were going north at the same speed as it was.'], ['greattree', 'How is the Old Mother? I used to go and lean on her, after class.'], ['windmill', 'The mill is very bad for one\'s arms. I watched it for an hour once, and I was waving at people like that for days.'],
+    ['overlook', 'Can you see my field from the Overlook? Is it in straight lines? I have only ever seen it from inside.'], ['blossom', 'I toured one spring, eleven towns, and there was blossom in every single one of them, because we were going north at the same speed as it was.'], ['greattree', 'How is the Old Mother? I used to go and lean on her, after class.'], ['mill+windmill', 'The mill is very bad for one\'s arms. I watched it for an hour once, and I was waving at people like that for days.'],
     ['', 'You are clenching your teeth. Is it anything I can help with?'], ['', 'Tilly passed with a sack on each shoulder and her neck quite long. Nobody taught her that. I have been thinking about it all morning.'], ['', 'Sit down with me a minute. I have been on my feet since six, and I do not tell most people that.'], ['', 'If you are going past the bakery, tell Wick that I heard the clock at noon, and that it was very nearly noon.'], ['', 'Give me your arm as far as the step. Thank you. Go away.'],
   ],
   sable: [
@@ -88,7 +88,8 @@ export const IDLE: Record<string, Idle[]> = {
     ['', 'Barnaby asked me the time and I told him, and then he asked me if I was all right, and nobody, sorry, I\'ve got to go and wind something.'], ['', 'I dropped a screw. It\'s that big. It could be, just don\'t, could you lift that foot?'], ['', 'I\'ve got a spring under my thumb and I can\'t let go of it, so could you scratch my nose?'], ],
 }
 for (const [work, who, line] of REMARKS) IDLE[who].push(['fix-' + work, line])
-export function applies(k: string, w: Seen) {
+export function applies(k: string, w: Seen): boolean {
+  if (/^(mill|still)\+/.test(k)) return (w.mendedAgo('mill') >= 0) === (k[0] === 'm') && applies(k.slice(k.indexOf('+') + 1), w)
   switch (k) {
     case '': return true
     case 'wind': case 'clear': return w.weather === k
@@ -100,5 +101,5 @@ export function applies(k: string, w: Seen) {
   }
 }
 /** What was just true comes before what is always true. */
-export const weight = (k: string) => k === '' ? 0 : /^(sold|empty)$/.test(k) ? 3 : /^(wind|mist|clear|morning|evening|night|golden|mine)$/.test(k) ? 1 : /^(jewel|gold|silver|grass)$/.test(k) ? 2 : 4
+export const weight = (k: string): number => k.includes('+') ? weight(k.slice(k.indexOf('+') + 1)) : k === '' ? 0 : /^(sold|empty)$/.test(k) ? 3 : /^(wind|mist|clear|morning|evening|night|golden|mine)$/.test(k) ? 1 : /^(jewel|gold|silver|grass)$/.test(k) ? 2 : 4
 export const fill = (l: string, w: Seen) => l.replace(/\{(\w+)\}/g, (_, k) => k === 'worn' ? w.wornName : k === 'mine' ? w.mine[w.mine.length - 1].name : k === 'sold' ? w.lastSale!.what : w.lastSale!.buyer).replace(/^\w/, c => c.toUpperCase())
