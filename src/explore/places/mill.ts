@@ -1,6 +1,7 @@
 // The mill's head: cap, sails, tail pole and brake. It has stood with its back to the wind for seven years, in rags.
+import { forgetSite, site, use } from '../site.ts'
 import * as THREE from 'three'
-import type { Ctx } from '../../core/types.ts'
+import type { Ctx, Interactable } from '../../core/types.ts'
 import { uniforms } from '../../core/uniforms.ts'
 import { dev } from '../../core/dev.ts'
 import { valley } from '../../core/valley.ts'
@@ -39,18 +40,18 @@ export function millHead(ctx: Ctx, p: Place, x: number, G: number, z: number, H:
   const down = (i: number) => Math.PI - i * Math.PI / 2
   const lay = () => { hung = on ? 4 : T['mi-n'] ?? 0; yaw = face(on ? RIGHT : T['mi-f'] ?? 0); head.rotation.y = yaw; cloths.forEach((m, i) => { m.visible = i < hung; m.scale.set(1, 1, 1) }); rags.visible = hung < 4; bundle.forEach((q, i) => q.show(!on && i < 4 - hung)); hamper.show(!on); if (!on) spin = down(Math.min(3, hung)); sails.rotation.z = spin; seat() }
   const at = (r: number, y: number) => new THREE.Vector3(p.ox + x + Math.sin(yaw) * r, G + y, p.oz + z + Math.cos(yaw) * r), side = (v: THREE.Vector3, s: number) => v.set(v.x + Math.cos(yaw) * s, v.y, v.z - Math.sin(yaw) * s)
-  const spots: { pos: THREE.Vector3 }[] = []
+  const spots: { pos: THREE.Vector3; use: Interactable }[] = []
   /** Hamper, haul and pole stand where the head points. */
   const seat = () => { const f = face(0), hx = x + Math.sin(f) * 5.6 - Math.cos(f) * 1.5, hz = z + Math.cos(f) * 5.6 + Math.sin(f) * 1.5; for (const q of [...bundle, hamper]) q.grp.position.set(hx, p.h(hx, hz), hz); if (spots[0]) spots[0].pos.set(p.ox + hx, p.h(hx, hz) + .7, p.oz + hz); const e = at(-back, 1); if (spots[1]) spots[1].pos.copy(side(e.clone(), -.2)); if (spots[2]) spots[2].pos.copy(side(e, .6)).setY(G + .9) }
-  const spot = (r: number, prompt: () => string | null, go: () => void, pr: number, hold: number) => { spots.push({ pos: p.use(0, 0, 0, r, () => busy ? null : prompt(), go, pr, hold).position }) }
-  spot(1.9, () => on || hung > 3 ? null : cloth.ready(ctx) ? `Hang the ${['first', 'second', 'third', 'last'][hung]} sail` : 'Look at the bare arms', () => {
+  const spot = (r: number, prompt: () => string | null, go: () => void, pr: number, hold: number) => { const u = p.use(0, 0, 0, r, () => busy ? null : prompt(), go, pr, hold); spots.push({ pos: u.position, use: u }) }
+  spot(1.9, () => on || hung > 3 ? null : cloth.ready(ctx) ? `Hang a sail, ${hung + 1} of 4` : 'Look at the bare arms', () => {
     if (!cloth.ready(ctx)) { ctx.ui.toast(cloth.none, { kind: 'info' }); return }
     const i = hung, m = cloths[i], top = at(hub, 7); busy = true; void ctx.player.act('mine'); bundle[3 - i].show(false); m.visible = true; m.scale.set(1, .02, 1); ctx.audio.play('rustle', { at: top }); gaze(ctx, side(at(12.5, 2.6), 4), at(hub, 6.9), 4.6, 52)
     over(2.1, k => { const t = Math.floor(k * 5), f = k * 5 - t; m.scale.y = Math.max(.02, (t + ease(Math.min(1, f * 1.6))) / 5) }, () => { ctx.audio.play('set', { at: top }); burst(ctx, top.x, G + 5, top.z, { col: '#e8dcc0', n: 14, up: .6 })
       hung = T['mi-n'] = i + 1; const from = down(i), to = down(Math.min(3, i + 1)); if (i === 3) { rags.visible = false; hamper.show(true) } ctx.audio.play('step-wood', { at: top, pitch: .5 })
       over(1.9, k => { spin = from + (to - from) * thump(k); sails.rotation.z = spin }, () => { busy = false; ctx.ui.toast(['Up it goes, a yard at a pull. The arm swings away, and brings you the next.', 'Two. They still smell a little of floor wax and violets.', 'Three. The whole mill has begun to lean on its toes.', 'Four sails, and not a breath in them. She has her back to the wind. There is a long pole behind, for turning her head.'][i], { kind: i > 2 ? 'info' : 'good' }) }) }) }, 2, .5)
   const facing = () => ((T['mi-f'] ?? 0) % 6 + 6) % 6
-  spot(1.7, () => on || hung < 4 ? on || hung ? null : 'Lean on the tail pole' : 'Push the tail pole round', () => {
+  spot(1.7, () => on || hung < 4 ? on || hung ? null : 'Lean on the tail pole. The sails come first' : 'Push the tail pole round', () => {
     if (hung < 4) { ctx.ui.toast('It would turn the whole head of the mill. No use while the arms are bare.', { kind: 'info' }); return }
     const n = facing(), a = face(n); busy = true; void ctx.player.act('mine'); const v = at(0, H); ctx.audio.play('step-wood', { at: v, pitch: .3 }); for (const t of [.9, 1.7]) later(t, () => { ctx.audio.play('step-wood', { at: v, pitch: .34 + t * .05, volume: .7 }); burst(ctx, v.x, G + H, v.z, { col: '#cbbfa5', n: 18, reach: 3, up: .3 }) })
     // you walk it round: the player goes with the pole
@@ -60,6 +61,10 @@ export function millHead(ctx: Ctx, p: Place, x: number, G: number, z: number, H:
     if (mending.wait.mill?.()) return; if (facing() === RIGHT) { valley.mend('mill'); return }
     busy = true; const v = at(hub, 8), s0 = spin; ctx.audio.play('step-wood', { at: v, pitch: .5 }); over(2.4, k => { sails.rotation.z = s0 - .16 * Math.sin(k * Math.PI) * Math.sin(k * 9) }, () => { busy = false; ctx.audio.play('amiss', { at: v }); ctx.ui.toast('A shiver, half a creak, and nothing. She is not looking at the wind yet. Watch the grass, or the ribbon in the yard.', { kind: 'info' }) }) }, 3, .4)
 
+  site({ id: 'mill', x: p.ox + x, z: p.oz + z, r: 15, from: () => side(at(17, 3.4), 5), to: () => at(1, 6.4), fov: 50, done: () => on || !cloth.ready(ctx), key: () => `${T['mi-n'] ?? 0}${T['mi-f'] ?? 0}`, who: 'Tilly', parts: [
+    use(spots[0].use, () => !on && !busy && hung < 4 && cloth.ready(ctx), 'The sails are folded in the basket at the foot of the mill. Stand by it and hold the key: each one goes up an arm.', () => bundle[3 - hung]?.grp),
+    use(spots[1].use, () => !on && !busy && hung > 3 && facing() !== RIGHT, 'The sails must face the wind. The ribbon in the yard shows where it blows to; turn the mill to look where it comes from. The long pole behind the mill turns it.'),
+    use(spots[2].use, () => !on && !busy && hung > 3 && facing() === RIGHT, 'The sails are full of wind. Let off the brake, beside the tail pole.')] })
   let was = false
   valley.watch('mill', (now, fresh) => { if (was && !now) forget('mi-'); was = on = now; busy = false; if (!fresh) { speed = now ? .52 : 0; lay(); return }
     lay(); speed = 0; busy = true; const v = at(0, H); gaze(ctx, side(at(20, 4.6), -3), at(1, 8), 6.5, 50); ctx.audio.play('land', { at: v, pitch: .5 })
@@ -68,5 +73,5 @@ export function millHead(ctx: Ctx, p: Place, x: number, G: number, z: number, H:
   p.movers.push((c, dt) => { ribbon.rotation.set(.1 * Math.sin(c.time * 5.1) + .12, Math.atan2(w.x, w.y) + .22 * Math.sin(c.time * 1.3) + .1 * Math.sin(c.time * 3.7), 0); if (on) { spin -= dt * speed * (1 + .16 * Math.sin(c.time * .31)); sails.rotation.z = spin } else if (!busy && hung > 3 && facing() === RIGHT) sails.rotation.z = spin + .02 * Math.sin(c.time * 5) })
   lay(); let sig = -1; p.movers.push(() => { const q = (T['mi-n'] ?? 0) * 10 + (T['mi-f'] ?? 0); if (q !== sig && !busy) { sig = q; lay() } })
   soundAt('mill', [[p.ox + x, G + H, p.oz + z]], () => on && speed > .1, 3); countSteps('mill', () => on ? 6 : (T['mi-n'] ?? 0) + (hung > 3 && facing() === RIGHT ? 1 : 0))
-  dev({ group: 'Valley', label: 'The mill\'s sails, by hand', find: 'windmill vanes cloth cap wind', state: () => on ? 'turning' : `step ${mending.step('mill')} of 6`, actions: { Go: c => { const f = face(0); c.player.teleport(p.ox + x + Math.sin(f) * 7.6 - Math.cos(f) * 1.6, p.oz + z + Math.cos(f) * 7.6 + Math.sin(f) * 1.6, f + Math.PI) }, 'To the pole': c => { valley.undo('mill'); T['mi-n'] = 4; T['mi-f'] = 0; lay(); const e = at(-back - .5, 0); c.player.teleport(e.x, e.z, yaw) }, Reset: () => { valley.undo('mill'); forget('mi-'); lay() } } })
+  dev({ group: 'Valley', label: 'The mill\'s sails, by hand', find: 'windmill vanes cloth cap wind', state: () => on ? 'turning' : `step ${mending.step('mill')} of 6`, actions: { Go: c => { const f = face(0); c.player.teleport(p.ox + x + Math.sin(f) * 7.6 - Math.cos(f) * 1.6, p.oz + z + Math.cos(f) * 7.6 + Math.sin(f) * 1.6, f + Math.PI) }, 'To the pole': c => { valley.undo('mill'); T['mi-n'] = 4; T['mi-f'] = 0; lay(); const e = at(-back - .5, 0); c.player.teleport(e.x, e.z, yaw) }, Reset: () => { valley.undo('mill'); forget('mi-'); forgetSite('mill'); lay() } } })
 }
