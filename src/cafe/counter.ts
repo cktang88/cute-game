@@ -31,20 +31,20 @@ export interface Step<T> { /** which picture is up */ on: Picture; tick(dt: numb
 export interface Counter {
   ctx: Ctx; root: HTMLElement; hand: Hand; readonly cup: CupStage; readonly bar: Bar; readonly bowl: Bowl; readonly dough: DoughStage; readonly tart: TartStage
   words(t: string, title?: string): void; /** Buttons at the lower right, main one last. */ buttons(...b: [string, () => void][]): void; tools(...b: [string, () => void][]): void; side(e: HTMLElement | null): void
-  /** every step makes itself, one after the other */ all: boolean; /** what was asked for, if it was for somebody */ readonly want: Want | null; run<T>(s: (c: Counter) => Step<T>): Promise<T>; close(): void; readonly closed: boolean
+  /** every step makes itself, one after the other */ all: boolean; /** the machine's part again as it was last time, quickly; the pour stays in the player's paws */ same: boolean; /** what was asked for, if it was for somebody */ readonly want: Want | null; run<T>(s: (c: Counter) => Step<T>): Promise<T>; close(): void; readonly closed: boolean
 }
-export let counterTest: (Counter & { /** simulate without drawing */ blind: boolean }) | null = null
+export let counterTest: (Counter & { /** simulate without drawing */ blind: boolean; /** the step that is up */ readonly on: string }) | null = null
 export function getCup(ctx: Ctx): CupStage
 export function getCup(ctx: Ctx, make: boolean): CupStage | null
 /** The one cup there is a renderer for; `make` false only looks whether it has been taken out yet. */
-export function getCup(ctx: Ctx, make = true) { if (!stage && !make) return null; return stage ??= new CupStage(ctx.quality === 'high' ? 896 : ctx.quality === 'medium' ? 704 : 512) }
+export function getCup(ctx: Ctx, make = true) { if (!stage && !make) return null; return stage ??= new CupStage(+(new URLSearchParams(location.search).get('cup') ?? 0) || (ctx.quality === 'high' ? 896 : ctx.quality === 'medium' ? 704 : 512)) }
 /** nobody is at the counter */
 export const idle = () => !frame
 /** Lays out the counter. `gone` is called when it is put away, however that happens. */
 export function openCounter(ctx: Ctx, title: string, gone: () => void, want: Want | null = null): Counter {
   if (!styled) { const s = h('style'); s.textContent = CSS; document.head.append(s); styled = true }
   const cup = getCup(ctx), el = cup.r.domElement, root = Object.assign(h('div', 'cf wait'), { tabIndex: -1 }), say = h('div', 'cf-say'), line = h('div', 'words'), btns = h('div', 'cf-btns'), top = h('div', 'cf-top'); say.append(line, btns); root.dataset.focus = ''; root.append(el, say, top); if (want?.say) { const n = h('div', 'cf-slip'); n.append(h('b', '', want.who ?? ''), h('div', '', want.say)); root.append(n) }
-  let step: Step<unknown> | null = null, told = '', panel: HTMLElement | null = null, shut = false; const hand: Hand = { x: 0.3, y: -0.4, down: false, second: false, key: false, touch: false }
+  let step: Step<unknown> | null = null, name = '', turn = 0, told = '', panel: HTMLElement | null = null, shut = false; const hand: Hand = { x: 0.3, y: -0.4, down: false, second: false, key: false, touch: false }
   const move = (e: PointerEvent) => { const r = el.getBoundingClientRect(); hand.x = (e.clientX - r.left) / r.width * 2 - 1; hand.y = 1 - (e.clientY - r.top) / r.height * 2 }
   const down = (e: PointerEvent) => { e.preventDefault(); if (!e.isPrimary) { hand.second = true; return } move(e); hand.touch = e.pointerType === 'touch'; el.setPointerCapture(e.pointerId); if (e.button === 2) hand.second = true; hand.down = true }, up = (e: PointerEvent) => { hand.second = false; if (e.isPrimary) hand.down = false }
   // the second button of a mouse arrives as a move, not as a press, while the first is held
@@ -52,11 +52,11 @@ export function openCounter(ctx: Ctx, title: string, gone: () => void, want: Wan
   const on: [string, (e: never) => void][] = [['pointerdown', down], ['pointermove', moved], ['pointerup', up], ['pointercancel', up], ['contextmenu', menu]]; for (const [k, f] of on) el.addEventListener(k, f as EventListener)
   const isKey = (e: KeyboardEvent) => e.code === 'Space' || e.code.startsWith('Shift'), keyed = (e: KeyboardEvent) => { if (step?.keys?.(e, true)) return true; if (!isKey(e) || e.code === 'Space' && root.contains(document.activeElement) && document.activeElement instanceof HTMLButtonElement && (!e.isTrusted || btns.contains(document.activeElement)) /* Space is the paw; only a gamepad presses the small buttons with it */) return false; hand.key = true; return true }, ku = (e: KeyboardEvent) => { step?.keys?.(e, false); if (isKey(e)) hand.key = false }; addEventListener('keyup', ku); addEventListener('blur', away)
   const make = (l: [string, () => void][], small: boolean) => l.map(([t, f], i) => { const b = h('button', 'btn' + (small ? ' small' : i === l.length - 1 ? ' main' : ''), t); b.onclick = () => { ctx.audio.play('ui-click'); b.blur(); f() }; return b })
-  const C: Counter & { blind: boolean } = {
-    ctx, root, hand, blind: false, all: false, want, cup, get bar() { return picture(ctx, 'bar') as Bar }, get bowl() { return picture(ctx, 'bowl') as Bowl }, get dough() { return picture(ctx, 'dough') as DoughStage }, get tart() { return picture(ctx, 'tart') as TartStage }, get closed() { return shut },
+  const C: Counter & { blind: boolean; readonly on: string } = {
+    get on() { return step ? name : '' }, ctx, root, hand, blind: false, all: false, same: false, want, cup, get bar() { return picture(ctx, 'bar') as Bar }, get bowl() { return picture(ctx, 'bowl') as Bowl }, get dough() { return picture(ctx, 'dough') as DoughStage }, get tart() { return picture(ctx, 'tart') as TartStage }, get closed() { return shut },
     words(t, title) { const k = (title ?? '') + '|' + t; if (k === told) return; told = k; line.replaceChildren(...(title ? [h('div', 'h1', title)] : []), h('div', '', t)) },
     buttons(...b) { btns.replaceChildren(...make(b, false)) }, tools(...b) { top.replaceChildren(...make(b, true)) }, side(e) { panel?.remove(); panel = e; if (e) { e.classList.add('cf-side'); root.append(e); /* below the order, which stays readable */ const n = root.querySelector('.cf-slip') as HTMLElement | null; if (n) e.style.top = n.offsetTop + n.offsetHeight + 12 + 'px' } },
-    async run(f) { step?.end?.(); C.words(''); C.buttons(); C.tools(); C.side(null); away(); root.classList.remove('hold'); const s = f(C); step = s as Step<unknown>; return await s.done },
+    async run(f) { step?.end?.(); C.words(''); C.buttons(); C.tools(); C.side(null); away(); root.classList.remove('hold'); const s = f(C); name = `${++turn} ${s.on}`; step = s as Step<unknown>; return await s.done },
     close() { ctx.ui.close('cafe') },
   }; counterTest = C; ctx.audio.scene('cafe')
   frame = dt => { if (!step || !root.isConnected) return; const k = step.on, ok = ready.has(k); if (!ok) void warm(ctx, k); root.classList.toggle('wait', !ok); if (!ok) return; step.tick(Math.min(dt, 0.05), root.clientWidth, root.clientHeight) }

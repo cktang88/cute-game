@@ -99,6 +99,8 @@ export class Bar {
     this.stale = true; this.slump(2)
     for (let i = 0; i < 5; i++) { const a = (this.gn = (this.gn + 1) % 240) * 7; this.gp.set([this.at.x + (this.rnd() - 0.5) * 0.2, 0.95, this.at.y + (this.rnd() - 0.5) * 0.2, (this.rnd() - 0.5) * 0.5, -1.5, (this.rnd() - 0.5) * 0.5, 1], a) }
   }
+  /** A basketful at once, level. */
+  fill(dg: number) { this.dose = dg; for (const k of CELLS) this.hgt[k] = dg * 0.0118; this.stale = true }
   private slump(n: number) { const h = this.hgt; for (let q = 0; q < n; q++) for (const k of CELLS) { for (let s = 0; s < 8; s++) { const b = k + SIDE[s]; if (!IN[b]) continue; const d = h[k] - h[b]; if (d > STEEP[s]) { const mv = (d - STEEP[s]) * 0.16; h[k] -= mv; h[b] += mv } } } }
   /** A finger drawn through the coffee, from a to b in the basket: takes from high places, fills low ones. */
   sweep(ax: number, az: number, bx: number, bz: number) {

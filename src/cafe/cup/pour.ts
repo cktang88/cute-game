@@ -29,18 +29,18 @@ export let pourTest: { readonly over: boolean; readonly g: Did; auto(p?: Pattern
 export const pour = (made: Made) => (c: Counter): Step<Poured> => {
   const st = c.cup, { ctx, hand } = c, look = ctx.player.look; st.look({ glaze: C.glaze, green: made.matcha ? 1 : 0, honey: made.honey ? 1 : 0, fur: look.base, tip: look.belly })
   let give = (_: Poured) => {}; const done = new Promise<Poured>(r => { give = r })
-  let latch = false, over = false, act: { p: Pattern; t: number } | null = null, still = 0, asked = false, g: Did = nil(), was = false, side = 0, ext = 0, pull = 0, y0 = 0, /** which way the line went */ way = 0, /** the milk has come up */ up = false, /** the middle of what lies there */ axis = 0, /** the last blob, where a line starts */ blob = 0, line = 0, from = NaN, busy = 0, top = NaN, rest = 0, shift = 0, last: Poured | null = null
+  let hurry = false, latch = false, over = false, act: { p: Pattern; t: number } | null = null, still = 0, asked = false, g: Did = nil(), was = false, side = 0, ext = 0, pull = 0, y0 = 0, /** which way the line went */ way = 0, /** the milk has come up */ up = false, /** the middle of what lies there */ axis = 0, /** the last blob, where a line starts */ blob = 0, line = 0, from = NaN, busy = 0, top = NaN, rest = 0, shift = 0, last: Poured | null = null
   const at = new THREE.Vector2(0.3, -0.5), to = new THREE.Vector2(), p: Pour = { x: 0, y: 0, vx: 0, vy: 0, flow: 0, float: 0 }, milk = { foam: made.foam, froth: made.froth ?? 0 }
-  const auto = (q?: Pattern) => { if (!over && !act) { c.words(''); c.tools(['Start again', () => { c.all = false; start() }]) } if (!over && !act) act = { p: q ?? (['heart', 'tulip', 'rosetta', 'swan'] as const)[C.poured % 4], t: -Math.max(0, 0.6 - st.level) / 0.115 - 0.3 } }
+  const auto = (q?: Pattern) => { if (!over && !act) { c.words(''); c.tools(['Start again', () => { c.all = false; start() }], ['Skip', () => { hurry = true; c.tools() }]) } if (!over && !act) act = { p: q ?? (['heart', 'tulip', 'rosetta', 'swan'] as const)[C.poured % 4], t: -Math.max(0, 0.6 - st.level) / 0.2 - 0.2 } }
   const tools = () => { c.tools(...(hand.touch || matchMedia('(pointer: coarse)').matches ? [[latch ? 'Lower the jug' : 'Lift the jug', () => { latch = !latch; tools() }] as [string, () => void]] : []), ['Do this step for me', () => auto()], ['Start again', start]) }
-  const start = () => { st.begin(C.poured + ctx.clock.day * 7 + 1, made.dark); if (made.honey) { st.level = 0.62; st.mixed = 1 } over = asked = false; act = null; still = shift = 0; st.brim = false; g = nil(); axis = busy = 0; top = NaN; was = latch = false; side = way = 0; up = false; c.root.classList.add('hold'); c.buttons(); tools(); if (c.all) auto() }
+  const start = () => { st.begin(C.poured + ctx.clock.day * 7 + 1, made.dark); if (made.honey) { st.level = 0.62; st.mixed = 1 } over = asked = hurry = false; act = null; still = shift = 0; st.brim = false; g = nil(); axis = busy = 0; top = NaN; was = latch = false; side = way = 0; up = false; c.root.classList.add('hold'); c.buttons(); tools(); if (c.all) auto() }
   const finish = () => {
     if (over) return; st.flip = !!act || !g.pulled || way > 0; over = true; act = null; c.root.classList.remove('hold'); C.poured++; const [name, note] = made.honey ? honeyed(g) : nameIt(g), img = st.snapshot(256), out = { name, note, img }; last = out; rest = 0; st.brim = true; C.cups = [{ img, name, day: ctx.clock.day }, ...C.cups].slice(0, 12); ctx.audio.play('set')
     c.words(note, name); c.tools(); c.buttons(['Pour another', start], [c.want?.who ? 'Serve it' : 'Set it down', () => give(out)])
   }
   start(); pourTest = { get over() { return over }, get g() { return g }, auto }
   const milkSound = ctx.audio.held('pour')
-  return { on: 'cup', done, end: () => { c.root.classList.remove('hold'); milkSound.stop() }, tick(dt, w, hh) {
+  const S_: Step<Poured> = { on: 'cup', done, end: () => { c.root.classList.remove('hold'); milkSound.stop() }, tick(dt, w, hh) {
     const deep = 1 - THREE.MathUtils.smoothstep(st.level, 0.47, 0.6); let flow = 0, lift = 1
     if (act && !over) {
       act.t += dt; const T = lengthOf(act.p), q = act.t > 0 ? handAt(act.p, Math.min(act.t, T), dt) : null
@@ -58,7 +58,7 @@ export const pour = (made: Made) => (c: Counter): Step<Poured> => {
     p.x = at.x; p.y = at.y; p.flow += (flow - p.flow) * (1 - Math.exp(-dt * (flow ? 14 : 24))); if (flow === 0 && p.flow < 0.03) p.flow = 0; /* still going round? then it waits a moment for the paw to settle, and does not draw a snail */ if (deep < 0.6 && (act || st.level > 0.68 || Math.hypot(p.vx, p.vy) < 0.7)) up = true; const f = up ? (1 - lift) * (1 - deep) : 0; p.float += (f - p.float) * (1 - Math.exp(-dt * 18))
     const pouring = p.flow > 0.05
     if (!over && pouring) {
-      st.level = Math.min(1, st.level + dt * p.flow * (st.level < 0.6 ? 0.15 : lift ? 0.05 : 0.062)); st.mixed = Math.max(st.mixed, THREE.MathUtils.smoothstep(st.level, 0.26, 0.6)); if (p.float > 0.6) { axis += (at.x - axis) * dt / (g.white + dt); blob += (at.x - blob) * (g.white < 0.05 ? 1 : 1 - Math.exp(-dt * 6)); if (g.pulled) g.after += Math.hypot(p.vx, p.vy) * dt; if (g.turns > 0.4) { if (!(top >= at.y)) top = at.y; g.back = Math.max(g.back, top - at.y) } g.white += dt }
+      st.level = Math.min(1, st.level + dt * p.flow * (st.level < 0.6 ? 0.26 : lift ? 0.05 : 0.062)); st.mixed = Math.max(st.mixed, THREE.MathUtils.smoothstep(st.level, 0.26, 0.6)); if (p.float > 0.6) { axis += (at.x - axis) * dt / (g.white + dt); blob += (at.x - blob) * (g.white < 0.05 ? 1 : 1 - Math.exp(-dt * 6)); if (g.pulled) g.after += Math.hypot(p.vx, p.vy) * dt; if (g.turns > 0.4) { if (!(top >= at.y)) top = at.y; g.back = Math.max(g.back, top - at.y) } g.white += dt }
       // what the hand did: turns of a wiggle, separate drops, a line drawn through
       if (p.float > 0.6) { if (!was) { g.drops++; ext = at.x } if (side >= 0 && at.x < ext - 0.07) { side = -1; g.turns += 0.5; ext = at.x } else if (side <= 0 && at.x > ext + 0.07) { side = 1; g.turns += 0.5; ext = at.x } else ext = side > 0 ? Math.max(ext, at.x) : side < 0 ? Math.min(ext, at.x) : ext }
       if (p.float < 0.3 && st.level > 0.62 && g.white > 0.2) { if (!pull) y0 = at.y; pull += dt; way = at.y - y0; if (Math.abs(way) > 0.45 && Math.abs(at.x - axis) < 0.35) g.pulled = true } else pull = 0
@@ -70,9 +70,11 @@ export const pour = (made: Made) => (c: Counter): Step<Poured> => {
       else c.words(st.level < 0.3 ? 'Hold to pour. The cup is deep yet, so the milk will go under.' : st.level < 0.56 ? 'Keep going, round and round. It turns from dark to caramel.' : g.white < 0.15 && !up ? 'Slow down now. The milk is about to come up.' : g.white < 1.8 ? 'Stay still and it spreads; wiggle, and it folds into leaves.' : hand.touch ? 'Lift the jug for a thin stream that draws a line through it all.' : 'Right button, or Space while you pour, lifts the jug: a thin stream that draws a line through it all.', g.white < 1.8 && up ? 'Now it floats' : undefined)
       if (!over) { if (g.white > 0.3 && still > 0.5) { if (!asked) { asked = true; c.root.classList.remove('hold'); c.buttons(['That is it', finish]) } } else if (asked && still === 0) { asked = false; c.root.classList.add('hold'); c.buttons() } }
     }
-    if (over) { st.turn = Math.min(1, st.turn + dt / 1.5); if (c.all && last && (rest += dt) > 2.6) give(last) }
+    if (over) { st.turn = Math.min(1, st.turn + dt / 1.1); if (c.all && last && (rest += dt) > 1.8) give(last) }
     st.step(dt, pouring ? p : null, milk, over ? { x: 2.6, y: -1.6, rest: true } : { x: at.x, y: at.y })
     milkSound.set(pouring ? 0.9 - 0.35 * p.float : 0, st.level)
     if (w && hh && !(c as { blind?: boolean }).blind) st.draw(w, hh)
   } }
+  const once = S_.tick, B = c as { blind?: boolean }; S_.tick = (dt, w, hh) => { if (hurry && act && !over) { const b = B.blind; B.blind = true; for (let i = 0; i < 4 && !over; i++) once(1 / 40, w, hh); B.blind = b } once(dt, w, hh) }
+  return S_
 }

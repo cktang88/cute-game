@@ -1,21 +1,23 @@
 import type { Counter, Step } from '../counter.ts'
 import { JugMilk, milkOf } from './milk.ts'
 export interface Steamed { milk: JugMilk; name: string; note: string }
+/** the last jug steamed by hand */ let last: JugMilk | null = null
 export let steamTest: { readonly milk: JugMilk; readonly depth: number; readonly over: boolean } | null = null
 /** Cold milk to silk: the tip at the surface lets air in, deeper it turns and folds the bubbles away. The milk rises, so the jug has to come down after it. */
 export const steam = (c: Counter): Step<Steamed> => {
   const b = c.bar, { ctx, hand } = c; let give = (_: Steamed) => {}; const done = new Promise<Steamed>(r => { give = r })
   let m = new JugMilk(), over = false, auto = false, idle = 0, asked = false, was = false; b.coat(ctx.player.look.base, ctx.player.look.belly); Object.assign(b, { view: 'steam', showTamper: false, finger: null, pull: 0, grinding: false, jugX: 0.2, jugY: 0.1 })
-  const start = () => { m = b.milk = new JugMilk(); over = asked = auto = false; idle = 0; was = hand.down || hand.key; c.buttons(); const tools = () => c.tools(['Do this step for me', self]), self = () => { auto = true; c.words(''); c.tools(['By hand', () => { auto = c.all = false; tools() }]) }; tools(); if (c.all) self() }
+  const start = () => { m = b.milk = new JugMilk(); over = asked = auto = false; idle = 0; was = hand.down || hand.key; c.buttons(); const tools = () => c.tools(['Do this step for me', self]), self = () => { auto = true; c.words(''); c.tools(['By hand', () => { auto = c.all = c.same = false; tools() }], ['Skip', skip]) }; tools(); if (c.all || c.same) self() }
+  const skip = () => { while (m.temp < 61) m.step(1 / 30, true, m.air < 0.47 ? 0.03 : 0.25, 0.7); finish() }
   const stage = () => `${m.temp < 18 ? 'Cold' : m.temp < 34 ? 'Lukewarm' : m.temp < 50 ? 'Warm' : m.temp < 66 ? 'Hot' : 'Very hot'}${m.air < 0.08 ? '' : m.air < 0.25 ? ', growing' : m.air < 0.46 ? ', nearly grown' : m.air < 0.78 ? (m.gloss > 0.8 ? ', and silk' : ', well grown') : ', a cloud'}`
-  const finish = () => { if (over) return; over = true; auto = false; const [name, note] = milkOf(m); ctx.audio.play('set'); c.words(note, name); c.tools(); c.buttons(['Fresh milk', start], ['Pour it', () => give({ milk: m, name, note })]) }
+  const finish = () => { if (over) return; over = true; if (c.same && last) Object.assign(m, { temp: last.temp, air: last.air, coarse: last.coarse }); else if (!auto) last = m; auto = false; const [name, note] = milkOf(m); ctx.audio.play('set'); c.words(note, name); c.tools(); c.buttons(['Fresh milk', start], ['Pour it', () => give({ milk: m, name, note })]) }
   start(); steamTest = { get milk() { return m }, get depth() { return b.depth }, get over() { return over } }
   const hiss = ctx.audio.held('steam')
   return { on: 'bar', done, end() { b.steamOn = false; hiss.stop() }, tick(dt, w, hh) {
-    const press = hand.down || hand.key, on = !over && (auto ? m.temp < 61 : press && !was); if (!press) was = false; if (over && c.all && idle > 1.6) { const [name, note] = milkOf(m); give({ milk: m, name, note }) } idle = on ? 0 : idle + dt
+    const press = hand.down || hand.key, on = !over && (auto ? m.temp < 61 : press && !was); if (!press) was = false; if (over && (c.all && idle > 1.0 || c.same && idle > 0.4)) { const [name, note] = milkOf(m); give({ milk: m, name, note }) } idle = on ? 0 : idle + dt
     // up lifts the jug, which puts the tip deeper; sideways moves the tip off the middle
     const x = over ? 0.3 : auto ? 0.3 : Math.max(-0.42, Math.min(0.42, hand.x * 0.6)), /* the paw follows most of the rise by itself */ y = over ? -0.62 : auto ? (m.air < 0.47 ? 0 : 0.22) - m.rise : -0.12 + Math.max(-0.75, Math.min(0.9, hand.y)) * 0.42 - (m.rise - 0.02) * 0.7, k = 1 - Math.exp(-dt * 9); b.jugX += (x - b.jugX) * k; b.jugY += (y - b.jugY) * k; b.steamOn = on
-    const d = b.depth; m.step(dt, on, d, Math.abs(b.jugX) / 0.42)
+    const d = b.depth; for (let i = auto ? c.same ? 3 : 2 : 1; i--;) m.step(dt, on, d, Math.abs(b.jugX) / 0.42)
     hiss.set(on ? 1 : 0, (1 - Math.min(1, m.tear) * 0.5) * (1 - Math.min(1, m.spit))) // a low hum down in the milk, paper tearing at its surface, a loud hiss above it
     if (auto && m.temp >= 61 && idle > 0.3) finish(); else if (!over && m.temp >= 80) finish()
     else if (!over && !auto) {
