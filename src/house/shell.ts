@@ -27,7 +27,7 @@ function casing(b: Build, p: P2[], f: number, z0: number, z1: number, closed = f
     const bev = 0.35, mid = (q: P2, o: P2, t: number): P2 => [q[0] + (o[0] - q[0]) * t, q[1] + (o[1] - q[1]) * t]
     const strip = (q0: P2, zq0: number, q1: P2, zq1: number, r0: P2, r1: P2, nn: number[]) => { const k = P.length / 3; P.push(...q0, zq0, ...r0, zq0, ...r1, zq1, ...q1, zq1); for (let j = 0; j < 4; j++) N.push(...nn); U.push(L, 0, L + l, 0, L + l, Math.abs(f), L, Math.abs(f)); const e1 = [r0[0] - q0[0], r0[1] - q0[1], 0], e2 = [r1[0] - q0[0], r1[1] - q0[1], zq1 - zq0], cr = [e1[1] * e2[2], -e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; cr[0] * nn[0] + cr[1] * nn[1] + cr[2] * nn[2] > 0 ? I.push(k, k + 1, k + 2, k, k + 2, k + 3) : I.push(k, k + 2, k + 1, k, k + 3, k + 2) }
     const am = mid(a, ao, bev), cm = mid(c, co, bev), an = mid(a, ao, 0.82), cn = mid(c, co, 0.82), zm = z1 - (z1 - z0) * 0.35
-    if (inner) strip(a, z0, a, zm, c, c, [-nx, -ny, 0]); strip(a, zm, am, z1, c, cm, [-nx * 0.4, -ny * 0.4, 0.92]); strip(am, z1, an, z1, cm, cn, [0, 0, 1]); strip(an, z1, ao, zm, cn, co, [nx * 0.5, ny * 0.5, 0.86]); strip(ao, zm, ao, z0, co, co, [nx, ny, 0]); L += l }
+    if (inner) strip(a, z0, a, zm, c, c, [-nx, -ny, 0]); strip(a, zm, am, z1, c, cm, [-nx * 0.24, -ny * 0.24, 0.97]); strip(am, z1, an, z1, cm, cn, [0, 0, 1]); strip(an, z1, ao, zm, cn, co, [nx * 0.28, ny * 0.28, 0.96]); strip(ao, zm, ao, z0, co, co, [nx, ny, 0]); L += l }
   b.raw(P, N, U, I)
 }
 /** Inner faces of an opening, from z0 back to z1. */
@@ -127,7 +127,9 @@ export function buildRoom(r: Room, lk: Look): THREE.Group {
   const f = new THREE.Mesh(fg, floorMat(lk.floor)); f.receiveShadow = true; f.name = 'floor'; G.add(f)
   const base = new Build().mat(STONE).box(LX + WALL * 2 + 0.1, 0.34, LZ + WALL * 2 + 0.1, cx, -0.355, cz, { b: 0.02 }).done({ mat: M.ground }); G.add(base)
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); wg.setAttribute('normal', new THREE.Float32BufferAttribute(WN, 3)); wg.setAttribute('uv', new THREE.Float32BufferAttribute(WU, 2)); wg.setAttribute('edge', new THREE.Float32BufferAttribute(WE, 4)); wg.setIndex(WI)
-  const w = new THREE.Mesh(wg, wallMat(lk.wall)); w.castShadow = w.receiveShadow = true; w.name = 'walls'; G.add(w, b.done({ mat: M.trim })); const c = cb.done({ mat: M.ceil }); c.name = 'ceiling'; G.add(c, sb.done()); return G
+  const w = new THREE.Mesh(wg, wallMat(lk.wall)); w.castShadow = w.receiveShadow = true; w.name = 'walls'; G.add(w, b.done({ mat: M.trim })); const c = cb.done({ mat: M.ceil }); c.name = 'ceiling'; G.add(c, sb.done())
+  if (['flat', 'beams', 'coffer', 'slats'].includes(r.ceil)) { const s = new THREE.Mesh(new THREE.BoxGeometry(LX + 0.4, 0.4, LZ + 0.4), LID); s.position.set(cx, r.h + 0.22, cz); s.castShadow = true; G.add(s) } // keeps the sun out of the joint between wall and ceiling
+  return G
 }
 function stairs(b: Build, trim: Surf) {
   const { x0, x1, z0, z1, steps, rise } = STAIR, w = x1 - x0, run = (z1 - z0) / steps, xc = (x0 + x1) / 2, sh = new THREE.Shape(); sh.moveTo(z1, 0); for (let i = 0; i < steps; i++) { sh.lineTo(z1 - i * run, (i + 1) * rise); sh.lineTo(z1 - (i + 1) * run, (i + 1) * rise) } sh.lineTo(z0, 0); void sh
@@ -160,6 +162,7 @@ function plateShelf(b: Build, len: number, ops: SideOpening[], wood: Surf, seed:
       else if (k < 0.92) { b.mat(S.wicker ?? wood).lathe([[0, 0], [0.09, 0], [0.105, 0.1], [0.1, 0.13], [0.088, 0.12], [0, 0.1]], x, y, z, { seg: 20 }); x += 0.27 }
       else { b.mat({ c: ['#e9e2d2', '#7f95a8', '#a9b699'][Math.floor(R() * 3)], c2: '#cfc6b2', r: 0.25 }).lathe([[0, 0], [0.05, 0], [0.105, 0.016], [0.108, 0.02], [0, 0.012]], x, y + 0.105, 0.035, { rx: 1.38, seg: 26 } as any); x += 0.25 } } }
 }
+const LID = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
 /** The outside face of the front wall: a rough stone foot, and enough thickness to believe in. */
 function stonework(b: Build, len: number, h: number, ops: SideOpening[], skin: Surf) {
   const R = rng(Math.round(len * 91)), C = ['#a99f8c', '#8f887a', '#b7ab94', '#978f80', '#a3937c']; b.mat(skin); for (const x of [-0.14, len + 0.14]) b.box(0.02, h, 0.3, x, 0, -0.15, { b: 0.001 })

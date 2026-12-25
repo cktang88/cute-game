@@ -22,7 +22,7 @@ vec3 hIrr(vec3 n, vec3 r, float rough, vec3 f0, vec2 dfg, float ao, out vec3 spe
   float si=s.a*s.a*4.0; si*=0.55+0.62*si; vec3 sd=s.xyz*2.0-1.0, l=lc.rgb*lc.rgb*6.0*uLampK, dd=ld.xyz*2.0-1.0; float bo=lc.a*lc.a*4.0, fi=ld.a*ld.a*4.0;
   if(vHW.y<0.09&&n.y>0.5) ao*=texture(tContact,q.xz).r;
   vec3 warmth=vec3(1.0,0.93,0.84);
-  vec3 E=uSkyE*si*max(0.12,1.0+1.05*dot(n,sd))+l*max(0.1,1.0+0.95*dot(n,dd))+uBounceE*bo*(1.0-0.45*n.y)+uFireE*fi+uAmbE*mix(vec3(1.0),warmth,0.5-0.5*n.y)*(0.85+0.15*n.y);
+  vec3 E=uSkyE*si*(0.42+0.58*max(0.0,1.0+1.05*dot(n,sd)))+l*(0.36+0.64*max(0.0,1.0+0.95*dot(n,dd)))+uBounceE*bo*(1.0-0.45*n.y)+uFireE*fi+uAmbE*mix(vec3(1.0),warmth,0.5-0.5*n.y)*(0.85+0.15*n.y);
   E*=ao;
   float sh=mix(60.0,2.0,sqrt(rough)); float dl=length(dd)+1e-3;
   vec3 env=uSkyE*si*(0.35+1.1*pow(max(0.0,0.5+0.5*dot(r,normalize(sd+1e-3))),mix(14.0,2.0,rough))*(rough<0.35?0.75+0.5*smoothstep(-0.1,0.1,sin(r.x*9.0+r.z*7.0)*sin(r.y*8.0)):1.0));
@@ -63,7 +63,7 @@ const uberOpts = (cut: PatchOpts['cut'], dbl: boolean): PatchOpts => ({
   color: `{ int L=int(vSurf.z+0.5); hT=texture(tDetail,vec3(vDUv*LS[L],float(L))); diffuseColor.rgb=mix(vColor.rgb,vC2,hT.a)*(hT.r*2.0)*0.86; float hv=hN(vHW*1.7)*0.65+hN(vHW*6.1)*0.35-0.5; diffuseColor.rgb*=1.0+hv*vec3(0.24,0.27,0.32); }`,
   rough: 'roughnessFactor=clamp(vSurf.x+(hT.b-0.5)*0.5*(1.0-vSurf.y*0.4),0.05,1.0); metalnessFactor=vSurf.y;',
   normal: `{ vec2 dh=vec2(dFdx(hT.g),dFdy(hT.g))*0.011; vec3 vS=normalize(dFdx(-vViewPosition)),vT=normalize(dFdy(-vViewPosition)); vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec3 R1=cross(sy,normal),R2=cross(normal,sx); float d=dot(sx,R1)*faceDirection; vec3 g=sign(d)*(dh.x*R1+dh.y*R2)/max(abs(d),1e-9); g*=min(1.0,0.55/max(length(g),1e-4)); normal=normalize(normal-g); }`,
-  ao: 'hAO*=mix(1.0,mix(0.62,1.0,smoothstep(0.0,0.42,vHW.y)),(1.0-smoothstep(0.45,0.9,abs(wn.y)))*step(uHouse,1.5)); hAO*=1.0-0.4*smoothstep(0.0,0.95,-wn.y);',
+  ao: 'hAO*=mix(1.0,mix(0.62,1.0,smoothstep(0.0,0.42,vHW.y)),(1.0-smoothstep(0.45,0.9,abs(wn.y)))*step(uHouse,1.5)); hAO*=1.0-0.22*smoothstep(0.0,0.95,-wn.y);',
   post: `float sheen=min(vSurf.w,1.0); float fr=pow(1.0-saturate(dot(normal,normalize(vViewPosition))),2.5); reflectedLight.indirectDiffuse*=1.0+sheen*fr*1.6; reflectedLight.directDiffuse*=1.0+sheen*fr;
     if(vSurf.w>=2.0){ float e=vSurf.w-2.0; vec3 g=vColor.rgb*(0.75+hT.r*0.5); if(e>=4.0) totalEmissiveRadiance+=g*(e-3.0)*(0.88+0.12*sin(uTime*9.0+vHW.x*13.0)*sin(uTime*6.3+vHW.z*17.0)); else totalEmissiveRadiance+=g*e*uLampK; }` + (dbl ? 'reflectedLight.indirectDiffuse*=1.1;' : ''),
 })
