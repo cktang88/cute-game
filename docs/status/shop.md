@@ -25,9 +25,11 @@ Set-up takes about 500 ms here on the software renderer (was 930); the budget is
 | notice board | 8 | 7 | 6.5 |
 | free of AI habits | 4.5 | 6 | 5.5 |
 
-**Not passed** (8 needed everywhere). Changed: contractions and italics set per person, morals cut from story endings, practical replies, eleven plain or cross talks, talks retired once their story moves on, ten notices rewritten as errands. The last batch (named faults, notices) came after r3 and has not been judged. Still open: Osric, Barnaby and Isolde sound alike; too many speeches end on a joke.
+**Not passed** (8 needed everywhere). Changed: contractions and italics set per person, morals cut from story endings, practical replies, eleven plain or cross talks, talks retired once their story moves on, ten notices rewritten as errands. The last batch (named faults, notices) came after r3 and has not been judged. Barnaby and Isolde were rewritten after that and about 35 closing lines cut.
+**Voices, blind test** (44 lines without names, one fresh reader per sheet, same draw for old and new; guessing gets 4): after meeting everyone once, old script 23, new script 31. Cold, from names and jobs only, 20 and 21. Weakest: Bettony 1 of 4 (more habit added since, not retested), then Tilly and Marlow. One rule per person is in `docs/refs/shop.md`.
 **Rules for more lines:** stop on the fact; one joke type per person; no feelings said aloud; no "thing with feelings" jokes.
 
+**Bench:** metal reads a 512 x 256 studio directly (`painted.ts`); the Piece tab ends with the last eight designs made, or Ansel's sketches. **Setup** 361 ms: wood, cloth, stone and studio are painted in `looks.worker.ts`, by hand if there is no worker.
 **Next, in the shop:** jade that glows, crisper gold, resculpted shelf clutter, props in paws.
 
 ## For other streams
