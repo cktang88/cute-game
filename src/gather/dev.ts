@@ -2,6 +2,7 @@
 import type { Ctx } from '../core/types.ts'
 import { dev } from '../core/dev.ts'
 import { bake, breadDev, canBake } from './bread.ts'
+import { cupDev } from './glasshouse.ts'
 import { valley } from '../core/valley.ts'
 import { gardenDev as G } from './garden.ts'
 import { GROW } from './plants.ts'
@@ -30,6 +31,7 @@ export function gatherDev(ctx: Ctx) {
     { group: 'Farm', label: 'Seeds', find: 'plantable can', state: () => `${Object.keys(GROW).filter(id => ctx.inventory.count(id) > 0).length} of ${Object.keys(GROW).length} kinds in the bag. The can never runs dry`, actions: { 'Ten of each': c => { for (const id of Object.keys(GROW)) c.inventory.add(id, 10) } } },
     { group: 'Farm', label: 'Garden rill', find: 'wheel water channel row', state: () => valley.has('wheel') ? 'running: the wheel is mended' : 'dry: the wheel is broken', actions: { 'Let it run': async c => { await garden(c); valley.undo('wheel'); valley.mend('wheel') }, 'Dry it up': () => valley.undo('wheel') } },
     { group: 'Farm', label: 'Bread', find: 'wheat flour mill loaf bake hopper', state: () => `${ctx.inventory.count('wheat')} wheat, ${ctx.inventory.count('flour')} flour, ${ctx.inventory.count('bread')} bread, ${breadDev.fed()}`, actions: { 'Wheat at the mill': async c => { valley.mend('mill'); c.inventory.add('wheat', 12); c.inventory.add('perfect-wheat', 4); await beside(c, breadDev.hop.x, breadDev.hop.z, 1.1) }, 'Bake a loaf': c => { if (!canBake()) c.inventory.add('flour', 2); bake(c.player.position.clone().setY(c.player.position.y + 0.8)) } } },
+    { group: 'Farm', label: 'Coffee and honey', find: 'cafe tea cherries bees glasshouse greenhouse', state: cupDev.state, actions: { 'Ripe coffee': async c => { cupDev.ripen(); await beside(c, cupDev.at.x, cupDev.at.z, 0.2) }, 'Ask the bees': async c => { cupDev.bees(); await beside(c, cupDev.hive.x, cupDev.hive.z, 2.2) } } },
     { group: 'Farm', label: 'Surprises', find: 'giant stranger volunteer', state: G.state, actions: { 'Grow a giant': async c => { await there(c); G.giant() }, 'Sow a stranger': async c => { await there(c); G.stranger() } } },
     { group: 'Farm', label: 'Cross-breeding', find: 'flowers neighbours perfect', state: () => `${CROSSES.length} crosses`, actions: { 'Try a cross': async c => { await there(c); G.cross() }, 'All perfect': async c => { await there(c); G.perfect() } } },
     { group: 'Farm', label: 'Wild plants', find: 'gather pick forage nearest ' + kinds.map(nm).join(' '), state: () => `Next: ${nm(kinds[find])}, ${wildDev.count(kinds[find])} out`, actions: { 'Go to nearest': async c => { const s = nearest(out(c, kinds[find])); if (!s) throw new Error(NOTHING_LEFT); await beside(c, s.x, s.z, s.kind === 'tree' ? 2 : 1) }, 'Other kind': () => { find = (find + 1) % kinds.length }, 'Refresh all': () => wildDev.refresh() } },

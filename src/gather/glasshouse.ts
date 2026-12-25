@@ -1,0 +1,91 @@
+/** For cups: three coffee shrubs under glass beside the potting shed, and the honey the lavender bees can spare. Tea grows by itself on the Steaming Terraces (wild.ts). */
+import * as THREE from 'three'
+import type { Ctx, System } from '../core/types.ts'
+import { heightAt, poi } from '../world/layout.ts'
+import { at, C, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type Surf } from './geo.ts'
+import { glass } from './props.ts'
+import { plantMat } from './materials.ts'
+import { bakeShadows, fixed } from './lod.ts'
+import { busy, burst, collect, contact, glint, note, ringPop, sound } from './fx.ts'
+import { extraGlints } from './wild.ts'
+import { trug } from './trug.ts'
+const X = -25.2, Z = 58.75, W = 1.72, D = 0.72, FRONT = 1.62, BACK = 2.12, TUB = 0.42 // opens towards the lane, back to the garden fence
+const GROW = 30, WET = 16, DRY_OK = 4 // game hours: a crop, a watering, and how long it may stand dry and still be perfect
+interface Shrub { x: number; y: number; z: number; prog: number; wet: number; dry: number; sway: number; twigs: THREE.Object3D; tips: P3[] }
+const shrubs: Shrub[] = []; let ctx: Ctx, cherries: THREE.InstancedMesh, dirty = true, clock = -1, tick = 0
+const now = () => ctx.clock.day * 24 + ctx.clock.hour
+// ---------------------------------------------------------------- models
+/** Where cherries sit along the branches; the same for the leaves and the fruit. */
+function branches(k: number) { const out: { a: number; y: number; L: number }[] = []; for (let i = 0; i < 9; i++) { const t = i / 8; for (const q of [0, 1]) out.push({ a: i * 1.5708 + q * Math.PI + k + hash1(i + q * 9 + k * 5) * 0.5, y: 0.24 + t * 0.68, L: (0.4 - t * 0.26) * (0.85 + hash1(i * 3 + q + k) * 0.3) }) } return out }
+const along = (b: { a: number; y: number; L: number }, t: number): P3 => [Math.sin(b.a) * b.L * t, b.y + 0.07 * t - 0.11 * t * t, Math.cos(b.a) * b.L * t]
+function shrubModel(k: number) {
+  const s = new Sculpt(0.9), far = s.d < 0.12, leaf: Surf = [0.42, 0.6, 0, 0], A = C('#1f5a2c'), B = C('#3f9440'), N = C('#9ad05a')
+  s.tube([[0, -0.05, 0], [0.015, 0.4, -0.01], [-0.01, 0.95, 0.01]], t => 0.024 * (1.1 - t * 0.7), (_u, v) => mix(C('#7a6248'), C('#7f9a52'), v), { nu: 7, nv: 8, s: [0.1, 0, 0, 0] })
+  branches(k).forEach((b, i) => { if (!far) s.tube([along(b, 0), along(b, 0.5), along(b, 1)], 0.008, C('#7a8a4a'), { nu: 4, nv: 5, s: leaf })
+    for (const t of far ? [0.7] : [0.42, 0.72, 1]) for (const q of [-1, 1]) { const p = along(b, t), h = hash1(i * 7 + t * 10 + q); s.leaf({ m: at(p[0], p[1], p[2], 0, b.a + q * (t === 1 ? 0.35 : 0.95), 0).multiply(at(0, 0, 0, 1.25 + h * 0.25, 0, q * 0.15)), len: (far ? 0.34 : 0.235) * (0.85 + h * 0.35), w: far ? 0.1 : 0.058, bend: 0.75, fold: 0.22, ruffle: 0.012, rf: 9, belly: 0.95, tip: 0.35, c: mix(A, B, h * 0.4), c2: mix(B, N, t === 1 && h > 0.5 ? 0.6 : 0.1), vein: 0.35, veins: 6, nu: 6, nv: 12, s: leaf }) } })
+  return s.geometry()
+}
+function houseModel() {
+  const s = new Sculpt(0.9), g = new THREE.Group(), P = C('#d8e2d2'), Q = C('#b7cbb8'), y0 = 0.36, bar = (a: P3, b: P3, r: number) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), L = d.length(), m = new THREE.Matrix4().compose(A.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)); s.surface({ nu: s.crude ? 4 : 8, nv: s.crude ? 1 : 3, close: true, m, s: [0.3, 0, 0, 0], p: (u, v) => { const q = (u + 0.125) * TAU; return [Math.sign(Math.cos(q)) * r, (v - 0.5) * L, Math.sign(Math.sin(q)) * r] }, c: (_u, _v, p) => mix(mix(Q, P, n3(p[0] * 40, p[1] * 4 + a[0], p[2] * 40)), C('#8d7a5e'), ss(0.7, 0.8, n3(p[0] * 9 + a[0] * 3, p[1] * 7, p[2] * 9 + a[2])) * 0.7) }) }
+  // brick footing on three sides, moss in the joints
+  const wall = (x0: number, z0: number, x1: number, z1: number) => { const L = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(z1 - z0), x1 - x0), n = Math.round(L / 0.24); if (s.crude) { s.surface({ nu: 4, nv: 3, close: true, m: at((x0 + x1) / 2, 0.17, (z0 + z1) / 2, 0, yaw, 0), s: [0.08, 0, 0, 0], p: (u, v) => { const q = (u + 0.125) * TAU; return [Math.sign(Math.cos(q)) * L / 2, (v - 0.5) * 0.36, Math.sign(Math.sin(q)) * 0.062] }, c: () => C('#a9603f') }); return } for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) { const t = (i + 0.5 + (r % 2) * 0.5) / n; if (t > 1) continue; const h = hash1(i * 3 + r * 31 + x0 * 7); s.surface({ nu: 12, nv: 4, close: true, m: at(x0 + (x1 - x0) * t, r * 0.09 + 0.02, z0 + (z1 - z0) * t, 0, yaw + (h - 0.5) * 0.04, 0), s: [0.08, 0, 0, 0], p: (u, v) => { const q = (u + 0.125) * TAU, c = Math.cos(q), d = Math.sin(q), e = (Math.abs(c) ** 7 + Math.abs(d) ** 7) ** (-1 / 7), k = v < 0.1 || v > 0.9 ? 0.05 : 1; return [c * e * 0.114 * k, (v - 0.5) * 0.082, d * e * 0.062 * k] }, c: (_u, _v, p) => mix(mix(C('#8f4a32'), C('#c97e58'), h * 0.7 + n3(p[0] * 20, p[1] * 20 + i, p[2] * 20) * 0.4), C('#6f8f42'), ss(0.66, 0.82, n3(p[0] * 7 + i * 0.3, r, p[2] * 7 + x0)) * 0.7) }) } }
+  wall(-W, D, W, D); wall(-W, -D, -W, D); wall(W, -D, W, D)
+  const top = (z: number) => FRONT + (BACK - FRONT) * (z + D) / (2 * D), xs = [-W, -W / 2, 0, W / 2, W]
+  for (const x of xs) { bar([x, y0, D], [x, BACK, D], 0.028); bar([x, FRONT, -D], [x, BACK, D], 0.026) } for (const x of [-W, W]) { bar([x, 0, -D], [x, FRONT, -D], 0.038); bar([x, y0, -D], [x, y0, D], 0.034); bar([x, y0, 0], [x, top(0), 0], 0.02); bar([x, 1.15, -D], [x, 1.15, D], 0.018) }
+  bar([-W, y0, D], [W, y0, D], 0.036); bar([-W, BACK, D], [W, BACK, D], 0.04); bar([-W, FRONT, -D], [W, FRONT, -D], 0.042); bar([-W, 1.25, D], [W, 1.25, D], 0.018); bar([-W, top(0), 0], [W, top(0), 0], 0.018)
+  if (!s.crude) for (let i = 0; i < 14; i++) { const x = -W + (i + 0.5) / 14 * 2 * W; s.leaf({ m: at(x, BACK + 0.03, D, 0, 0, 0), len: 0.09, w: 0.02, bend: 0, tip: 0.2, c: P, c2: P, veins: 0, nu: 2, nv: 2, s: [0.3, 0, 0, 0] }) } // a little crest
+  // tubs, staves and hoops, a thermometer that has given up, a can
+  for (let k = 0; k < 3; k++) s.with(at((k - 1) * 1.1, 0, 0.08), () => { s.lathe([[0, 0.02], [0.27, 0.02], [0.33, TUB], [0.35, TUB + 0.01], [0.31, TUB + 0.01], [0.3, TUB - 0.05], [0, TUB - 0.04]], (u, v, p) => v > 0.86 ? mix(C('#3e2a1e'), C('#6a4a32'), n3(p[0] * 20, k, p[2] * 20)) : mix(mix(C('#8a6440'), C('#c49a68'), n3(Math.floor(u * 16) * 3.1, p[1] * 5, k)), C('#5a3d28'), ss(0.42, 0.5, Math.abs(u * 16 % 1 - 0.5))), { nu: 48, nv: 16, s: [0.12, 0, 0, 0] }); for (const [y, r] of [[0.12, 0.292], [0.32, 0.32]]) s.tube(Array.from({ length: 17 }, (_, i): P3 => [Math.sin(i / 16 * TAU) * r, y, Math.cos(i / 16 * TAU) * r]), 0.012, C('#55565c'), { nu: 5, nv: 30, s: [0.6, 0, 0, 0.6] }) })
+  // ivy at one corner, clover round the foot
+  for (let i = 0; i < 46; i += s.crude ? 4 : 1) { const h = hash1(i * 5 + 1), t = Math.sqrt(hash1(i * 7)), y = t * 1.5; s.leaf({ m: at(W + 0.045, y, D - 0.1 - hash1(i * 11) * 0.6 * (1 - t * 0.6), 0, 1.57, 0).multiply(at(0, 0, 0, 0.35, 0, h * 6)), len: 0.1 + h * 0.06, w: 0.05, bend: 0.4, tip: 0.5, belly: 1.3, c: C('#2c6136'), c2: C('#74ad4c'), vein: 0.4, veins: 3, nu: 4, nv: 6, s: [0.4, 0.5, 0, 0] }) }
+  g.add(new THREE.Mesh(s.geometry(), plantMat))
+  const V: number[] = [], quad = (a: P3, b: P3, c: P3, d: P3) => { for (const p of [a, b, c, a, c, d]) V.push(...p) }
+  for (let i = 0; i < 4; i++) { quad([xs[i], y0, D], [xs[i + 1], y0, D], [xs[i + 1], BACK, D], [xs[i], BACK, D]); quad([xs[i], FRONT, -D], [xs[i], BACK, D], [xs[i + 1], BACK, D], [xs[i + 1], FRONT, -D]) } for (const x of [-W, W]) quad([x, y0, -D], [x, y0, D], [x, BACK, D], [x, FRONT, -D])
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); gg.computeVertexNormals(); const m = new THREE.Mesh(gg, glass); m.renderOrder = 3; g.add(m); return g
+}
+// ---------------------------------------------------------------- coffee
+const ripe = (s: Shrub) => s.prog >= 1, PER = 26
+const RED = new THREE.Color('#d3202a'), GREEN = new THREE.Color('#8fb04a'), GOLD = new THREE.Color('#f0a236'), col = new THREE.Color(), M = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3()
+function draw() {
+  shrubs.forEach((s, k) => { const w = s.sway < 1.2 ? Math.sin(s.sway * 21) * Math.exp(-s.sway * 4) * 0.12 : 0, thirst = s.wet <= 0 ? 0.05 : 0; s.twigs.rotation.set(thirst, 0, w); s.twigs.scale.set(1 + thirst * 0.6, 1 - thirst * 1.4, 1 + thirst * 0.6); s.twigs.updateMatrixWorld(true)
+    for (let i = 0; i < PER; i++) { const p = s.tips[i], t = Math.max(0, Math.min(1, s.prog * 1.25 - hash1(i + k * 40) * 0.25)), r = 0.026 * ss(0.12, 0.75, t); V.set(p[0], p[1] - 0.02, p[2]).applyMatrix4(s.twigs.matrixWorld); cherries.setMatrixAt(k * PER + i, M.compose(V, Q0, S.set(r, r * 1.12, r))); col.copy(GREEN).lerp(GOLD, ss(0.7, 0.88, t)).lerp(RED, ss(0.85, 1, t)); cherries.setColorAt(k * PER + i, col) } })
+  cherries.instanceMatrix.needsUpdate = true; cherries.instanceColor!.needsUpdate = true; dirty = false
+}
+function grow() { const t = now(), dh = clock < 0 ? 0 : t - clock; clock = t; if (dh <= 0) return; for (const s of shrubs) { const on = Math.min(dh, Math.max(0, s.wet)), was = s.wet > 0; s.wet = Math.max(0, s.wet - dh); if (ripe(s)) { if (was !== s.wet > 0) dirty = true; continue } s.dry += dh - on; s.prog = Math.min(1, s.prog + on / GROW); dirty = true; if (ripe(s) && Math.hypot(s.x - ctx.player.position.x, s.z - ctx.player.position.z) < 12) { sound('grow', V.set(s.x, s.y + 0.5, s.z), 1.2, 0.5); burst('spark', V, { n: 6, speed: 0.8, up: 1, size: 0.1, colors: ['#ffd2a0', '#ff8a70'] }) } } }
+function pour(s: Shrub) {
+  const p = new THREE.Vector3(s.x, s.y + 0.1, s.z); contact('water', p, () => { s.wet = WET; s.sway = 0; dirty = true; sound('water', p, 1.1, 0.9); burst('drop', p.clone().setY(p.y + 0.5), { n: 16, speed: 0.9, up: 0.8, size: 0.08, life: 0.5, gravity: 7, radius: 0.2, colors: ['#e6fbff', '#a4e2f7'] }) })
+}
+let picks = 0, pickAt = 0
+function pick(s: Shrub) {
+  const p = new THREE.Vector3(s.x, s.y + 0.6, s.z), best = s.dry <= DRY_OK; contact('pluck', p, () => {
+    picks = ctx.time < pickAt ? picks + 1 : 0; pickAt = ctx.time + 6; s.prog = 0; s.dry = 0; s.sway = 0; dirty = true; sound('pluck', p, note(picks * 2), 0.8); burst('leaf', p, { n: 7, speed: 1, up: 1, size: 0.1, colors: ['#3f8a43', '#8fc65a'] }); if (best) ringPop(p, '#ffe08a', 1.2)
+    const q = new THREE.Vector3(); for (let i = 0; i < 4; i++) { const t = s.tips[i * 6]; trug.drop(best ? 'perfect-coffee-cherry' : 'coffee-cherry', q.set(s.x + t[0], s.y + t[1], s.z + t[2]), { delay: i * 0.09, size: 0.24, up: 0.7 }) }
+  })
+}
+const nearShrub = () => { const P = ctx.player.position; return shrubs.reduce((a, b) => Math.hypot(b.x - P.x, b.z - P.z) < Math.hypot(a.x - P.x, a.z - P.z) ? b : a) }
+// ---------------------------------------------------------------- honey
+const HIVE = { x: poi('lavender').x + 8.5, z: poi('lavender').z - 9 }, EVERY = 2
+let hiveBack = 0
+function honey() {
+  const late = ctx.clock.hour >= 15 && ctx.clock.hour < 19, y = heightAt(HIVE.x, HIVE.z) + 0.95, P = ctx.player.position, d = Math.hypot(P.x - HIVE.x, P.z - HIVE.z) || 1, p = new THREE.Vector3(HIVE.x + (P.x - HIVE.x) / d * 0.5, y, HIVE.z + (P.z - HIVE.z) / d * 0.5)
+  contact('pluck', p, () => { hiveBack = ctx.clock.day + EVERY; sound('gem', p, 0.7, 0.4); burst('spark', p, { n: 12, speed: 0.7, up: 1, size: 0.1, life: 0.9, colors: ['#ffd25a', '#fff0b8'] }); for (let i = 0; i < 2; i++) collect(late ? 'perfect-honey' : 'honey', p, { delay: 0.15 + i * 0.16, size: 0.4 }); ctx.ui.toast(late ? 'They have been at the lavender all day. You can tell' : 'They let you have two jars. You say thank you. It matters', { icon: ctx.items.icon('honey'), kind: 'good' }) })
+}
+export const cupSystem: System = {
+  name: 'gather-cups',
+  setup(c) {
+    ctx = c; const y = heightAt(X, Z), home = new THREE.Group(); home.name = 'gather:glasshouse'; home.position.set(X, y, Z); c.spaces.world.scene.add(home); fixed(c, home, houseModel, {})
+    for (let k = 0; k < 3; k++) { const h = new THREE.Group(); h.name = 'gather:coffee'; h.position.set(X + (k - 1) * 1.1, y + TUB - 0.02, Z + 0.08); c.spaces.world.scene.add(h); fixed(c, h, () => shrubModel(k), { k: 1.3 }); const bs = branches(k), tips = Array.from({ length: PER }, (_, i): P3 => { const b = bs[(i * 5 + 1) % bs.length], p = along(b, [0.36, 0.62, 0.86][i % 3]), a = i * GOLDEN; return [p[0] + Math.sin(a) * 0.026, p[1], p[2] + Math.cos(a) * 0.026] }); shrubs.push({ x: h.position.x, y: h.position.y, z: h.position.z, prog: k < 2 ? 1 : 0.6, wet: k < 2 ? 0 : 6, dry: k < 2 ? 9 : 0, sway: 9, twigs: h, tips }) }
+    bakeShadows(c.spaces.world.scene, 'gather:glasshouse shadow')
+    cherries = new THREE.InstancedMesh(new THREE.SphereGeometry(1, c.quality === 'low' ? 5 : 9, c.quality === 'low' ? 4 : 7), new THREE.MeshStandardMaterial({ roughness: 0.28 }), 3 * PER); cherries.name = 'gather:cherries'; cherries.receiveShadow = true; cherries.frustumCulled = false; cherries.userData.noReflect = true; c.spaces.world.scene.add(cherries); draw()
+    const cols = c.spaces.world.colliders, y1 = y + 2; cols.add({ kind: 'box', x: X, z: Z + D, hx: W + 0.05, hz: 0.07, y0: y - 1, y1 }); for (const q of [-1, 1]) cols.add({ kind: 'box', x: X + q * W, z: Z, hx: 0.07, hz: D, y0: y - 1, y1 }); for (const s of shrubs) cols.add({ kind: 'circle', x: s.x, z: s.z, r: 0.34, y0: y - 1, y1: y + 1.3 })
+    for (const s of shrubs) c.interactables.add({ space: 'world', position: new THREE.Vector3(s.x, s.y + 0.2, s.z - 0.1), radius: 1.7, prompt: () => nearShrub() !== s ? null : ripe(s) ? 'Pick coffee cherries' : s.wet <= 0 ? 'Water the coffee' : null, interact: () => { if (!busy()) ripe(s) ? pick(s) : pour(s) } })
+    c.interactables.add({ space: 'world', position: new THREE.Vector3(HIVE.x, heightAt(HIVE.x, HIVE.z) + 0.8, HIVE.z), radius: 3, priority: 0.3, prompt: () => c.clock.day >= hiveBack ? 'Ask for some honey' : null, interact: () => { if (!busy()) honey() } })
+    extraGlints.add(() => { for (const s of shrubs) if (ripe(s)) glint.add(s.x, s.y + 0.6, s.z, hash1(s.x), 1) })
+    c.save.slice<{ t: number; s: number[][]; hive: number }>('cups', { save: () => ({ t: clock, s: shrubs.map(s => [+s.prog.toFixed(3), +s.wet.toFixed(2), +s.dry.toFixed(1)]), hive: hiveBack }), load: d => { clock = d.t; hiveBack = d.hive ?? 0; d.s.forEach((q, i) => { if (shrubs[i]) [shrubs[i].prog, shrubs[i].wet, shrubs[i].dry] = q }); dirty = true } })
+  },
+  update(c, dt) {
+    tick -= dt; if (tick < 0) { tick = 0.3; grow() } const d = Math.hypot(c.player.position.x - X, c.player.position.z - Z); cherries.visible = c.space.id === 'world' && d < (c.quality === 'low' ? 12 : 45); if (!cherries.visible) return
+    let anim = false; for (const s of shrubs) if (s.sway < 1.2) { s.sway += dt; anim = true } if (dirty || anim) draw()
+  },
+}
+export const cupDev = { at: { x: X, z: Z - 1.5 }, hive: HIVE, state: () => `${shrubs.filter(ripe).length} of 3 shrubs ripe`, ripen(best = true) { for (const s of shrubs) { s.prog = 1; s.dry = best ? 0 : 9 } dirty = true }, bees() { hiveBack = 0 }, shrubs }

@@ -65,6 +65,8 @@ function place() {
   for (let i = 0, n = seams.filter(s => s.gem === 'aquamarine').length; i < 20000 && n < 5; i++) { const x = (rnd() - 0.5) * 2 * (HALF - 20), z = (rnd() - 0.5) * 2 * (HALF - 20); if (ok(x, z) && (heightAt(x, z) < 3.5 || Math.hypot(x - falls.x, z - falls.z) < 110)) { add(x, z, 'aquamarine'); n++ } }
   // (explore) A.F.'s pinned notes (explore/places/small.ts) name a gem and a place: two of that gem stand within a short walk of each. Last, so no other seam moves.
   for (const [nx, nz, gem] of [[143, -87, 'aquamarine'], [105, -163, 'moonstone'], [-104, 17, 'amber'], [-135, -126, 'amethyst']] as const) for (let k = 60, n = seams.filter(s => s.gem === gem && Math.hypot(s.x - nx, s.z - nz) < 32).length; k < 1300 && n < 2; k++) { const r = Math.sqrt(k), x = nx + Math.cos(k * 2.39996) * r, z = nz + Math.sin(k * 2.39996) * r; if (ok(x, z)) { add(x, z, gem); n++ } }
+  // the waterwheel turns on an aquamarine: one on either bank, beside the daily walk between home and the village
+  for (const [nx, nz] of [[32, 86], [52, 100]]) for (let k = 0; k < 1600; k++) { const r = Math.sqrt(k) * 0.8, x = nx + Math.cos(k * 2.39996) * r, z = nz + Math.sin(k * 2.39996) * r; if (pathDist(x, z) > 3.4 && ok(x, z)) { add(x, z, 'aquamarine'); break } }
 }
 // ---------------------------------------------------------------- the one being struck
 const live = { s: null as Seam | null, rock: new THREE.Group(), prog: 0, hits: 0, clean: 0, beat: 0, busy: false, idle: 0, heat: 0 }
