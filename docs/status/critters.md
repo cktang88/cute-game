@@ -33,7 +33,7 @@ Still open from it: forest view (player tiny behind a log), dotted fur edges on 
 **Villagers' faces** (`src/critters/personas.ts`, from the portraits): eye size, lids, brows, pupils, mouth, head, ears, blinking and hat colours for each of the eleven; Isolde has lashes and a garland. Blind pair: preferred, 7 to 6, more of the portrait in all eleven. Softened afterwards (owl, fox, deer, mouse) and not judged again. Not done: muzzles, ear tufts, buck teeth and held props, which go with separate bodies or belong to the shop.
 Fixed: hair poked through hats on main from `e345ba5` until this commit.
 
-**Next:** real jewellery on the bones is with the shop stream (critters then skips its own pendant for `jw_` ids); separate body builds (shoulders, elbows, long otter, slim deer); brow and cheek planes in the skull; frog skin; owl chest.
+**Next:** real jewellery on the bones is with the shop stream through `adorn` (below); separate body builds (shoulders, elbows, long otter, slim deer); brow and cheek planes in the skull; frog skin; owl chest.
 
 **Checked:** same speed and distance at 30, 60 and 144 fps; jump, glide, swim; mirror changes and saves species and clothes; house camera from 96 spots (1 inside a wall, 15 tight in corners). 14 critters: see Cost and 0.4 to 0.6 ms of CPU a frame.
 **Not checked:** real frame rate (no GPU here), touch, gamepad and pointer lock on a device.
@@ -47,6 +47,7 @@ Fixed: hair poked through hats on main from `e345ba5` until this commit.
 ## For other streams
 - `ctx.makeCritter(look)`: call `update` every frame, even when idle. `act()` resolves at its contact moment.
 - Clothes: ids are in `WARDROBE` (src/critters/wear.ts): hats felt beret newsboy beanie straw flowers acorn; scarves rust moss cream ink plum mustard; glasses round half square monocle; bags satchel pack basket. `necklace` takes any item id and uses its colour for the stone.
+- Jewellery: set `adorn.worn = (root, look) => ...` (src/critters/index.ts). Called after every build of a body; while it is set, `jw_` ids lose the stock pendant and circlets the hat.
 - Natural coats per species: `speciesDef(id).coats` from src/critters/index.ts.
 - House: `openMirror(ctx)` from src/critters/index.ts opens the mirror.
 - `player.act(kind, at)` turns and steps to `at`. `player.sit(at, yaw)`: `at` is the seat surface; moving or jumping stands up.
