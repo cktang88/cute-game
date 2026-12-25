@@ -30,6 +30,16 @@ const server = await createServer({ logLevel: 'error', server: { port: 0, host: 
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] })
 const page = async () => { const p = await browser.newPage(); p.on('pageerror', e => ok(false, 'page error ' + e.message)); await p.route('**/blank', r => r.fulfill({ contentType: 'text/html', body: '<body></body>' })); await p.goto(url + 'blank'); return p }
 const jobs = [
+  async () => { // the songbook: played by hand, found after twenty seconds, loved, crossed and taken back
+    const p = await page(), r = await p.evaluate(async () => {
+      const [{ Engine }, { Decks }, { Score }, { songs, player }] = await Promise.all(['engine', 'stream', 'score', 'songbook'].map(n => import(`/src/ui/audio/${n}.ts`))), ac = new AudioContext(), e = new Engine(ac), s = new Score(e, new Decks(e, 4)), o = {}; await ac.resume()
+      player.play = id => s.force(id); player.next = () => s.next(); player.now = () => s.playing; player.state = () => s.state; s.first = false; let t = 0, told = 0; songs.watch(() => told++)
+      const go = async (sec, want, fast = 1) => { for (let i = 0; i < sec * 5; i++) { s.update(ac.currentTime, .2 * fast, want, false); await new Promise(r => setTimeout(r, 200)) } }, one = id => songs.list().find(x => x.id === id)
+      songs.play('breeze'); await go(3, 'day'); o.asked = songs.now?.id === 'breeze' && songs.now.asked && songs.now.at > 1 && songs.now.secs > 100 && !songs.now.found; await go(3, 'night'); o.stays = s.playing === 'breeze'; await go(2, 'day', 10); o.found = songs.found.map(x => x.id).join() === 'breeze'
+      songs.love('breeze', true); songs.love('breeze', true); o.loved = one('breeze').loved; songs.never('breeze', true); await go(3, 'day'); o.crossed = s.playing !== 'breeze' && !one('breeze').loved && one('breeze').never
+      songs.play('breeze'); await go(2, 'day'); o.byHand = s.playing === 'breeze'; songs.never('breeze', false); o.undone = !one('breeze').never; songs.play(null); await go(3, 'day'); o.back = s.playing !== null && !songs.now.asked; o.told = told > 3; o.all = songs.list().length >= 45; return o })
+    for (const k in r) ok(r[k], 'songbook: ' + k)
+  },
   async () => { // what the loudspeaker gets, at the default sliders: each place alone, with music, and everything at once
     const p = await page(), r = await p.evaluate(async () => {
       const [{ Engine }, { Ambience }, { Decks }, { Strip, FROM }, { Score }, { hold }, S] = await Promise.all(['engine', 'ambience', 'stream', 'strip', 'score', 'held', 'sfx'].map(n => import(`/src/ui/audio/${n}.ts`))), base = { hour: 12, indoors: false, gust: 0.4, forest: 0.3, height: 6, river: 90, riverPan: 0, lake: 80, lakePan: 0, falls: 200, fallsPan: 0, cave: 0, fire: 0, meadow: 1 }, q = x => x * x * 1.25

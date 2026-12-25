@@ -154,7 +154,7 @@ export interface UiApi {
 }
 export type Sfx = 'step-grass' | 'step-dirt' | 'step-stone' | 'step-wood' | 'splash' | 'pick' | 'pluck' | 'dig' | 'water' | 'plant' | 'grow' | 'mine' | 'gem' | 'coin' | 'ui-hover' | 'ui-click' | 'ui-open' | 'ui-close' | 'place' | 'rotate' | 'discover' | 'craft' | 'sell' | 'talk' | 'rustle' | 'jump' | 'land' | 'glide' | 'set' | 'nearer' | 'amiss' | 'solved' | 'kettle' | 'bell' | 'cup' | 'tamp' | 'ting'
   /** the umbrella catches a warm gust */ | 'gust' /** up over an edge on all fours */ | 'scramble' /** the letterbox, and paper */ | 'letter' /** one step of a mending is done */ | 'done' /** a pin into the map */ | 'pin' /** a match, and a lamp takes */ | 'lamp'
-  /** fishing: rod and line, the float landing, a touch, the float pulled under, a fish leaving the water, a fish let go */ | 'cast' | 'plop' | 'nibble' | 'bite' | 'fish-out' | 'fish-in'
+  /** fishing: rod and line, the float landing, a touch, the float pulled under, a fish leaving the water, a fish let go */ | 'cast' | 'plop' | 'nibble' | 'bite' | 'fish-out' | 'fish-in' /** a shooting star */ | 'star'
 /** Sounds that last as long as somebody is doing the thing. */
 export type HeldName = /** fishing: a wooden reel, level is the speed */ 'reel' | /** the line under strain: silent below half, tone is how near it is to giving */ 'line' | 'grind' | 'pump' | 'drip' | 'steam' | 'pour' | 'whisk' | 'oven'
 export interface Held { /** both 0..1, as often as you like */ set(level: number, tone?: number): void; stop(): void }

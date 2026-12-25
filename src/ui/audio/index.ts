@@ -16,6 +16,7 @@ import { listen, Works } from './works.ts'
 import { player } from './songbook.ts'
 import { leads } from '../../core/leads.ts'
 import { valley } from '../../core/valley.ts'
+import { day } from '../../world/daylight.ts'
 import { TEST } from '../dom.ts'
 export { NATURE, PIECES, SCENES, type Scene } from './library.ts'
 export { soundAt } from './works.ts'
@@ -28,12 +29,12 @@ export interface AudioExtra extends AudioApi { update(ctx: Ctx, dt: number): voi
 /** How far to move the little bells so that they sit in the scale of what is playing: its own, or the one a fifth up, whichever is nearer. */
 export const shiftFor = (key: number) => { const n = (k: number) => ((k + 5) % 12 + 12) % 12 - 5, a = n(key), b = n(key + 7); return Math.abs(b) < Math.abs(a) ? b : a }
 export function makeAudio(ctx: Ctx): AudioExtra {
-  let e: Engine | null = null, amb: Ambience, works: Works, mus: Score, strip: Strip, wood = 0, decks: Decks[] = [], held: Scene | null = null, inVillage = false, panelled: Held[] = [], was = 0, hour = -1, tolled = 0, ac: AudioContext | null = null, acc = 0, chain = 0, chainT = -9, talk: GainNode | null = null, riverT = 0, dance = false, river = { d: 99, pan: 0 }, hidden = false
+  let e: Engine | null = null, amb: Ambience, works: Works, mus: Score, strip: Strip, wood = 0, decks: Decks[] = [], held: Scene | null = null, inVillage = false, panelled: Held[] = [], was = 0, hour = -1, tolled = 0, starA = -1, starB = -1, ac: AudioContext | null = null, acc = 0, chain = 0, chainT = -9, talk: GainNode | null = null, riverT = 0, dance = false, river = { d: 99, pan: 0 }, hidden = false
   const last = new Map<Sound, number>()
   const start = () => {
     if (ac) { if (ac.state === 'suspended' && !hidden) void ac.resume(); return } if (TEST) return
     try { ac = new AudioContext({ latencyHint: 'interactive' }) } catch { return }
-    e = api.engine = new Engine(ac); decks = [new Decks(e, 4), new Decks(e, 12)]; strip = new Strip(e); void strip.load(); amb = new Ambience(e, decks[1], strip); works = new Works(e); mus = new Score(e, decks[0]); mus.nextAt = ac.currentTime + 0.8; player.play = id => mus.force(id); player.next = () => mus.next(); player.now = () => mus.playing
+    e = api.engine = new Engine(ac); decks = [new Decks(e, 4), new Decks(e, 12)]; strip = new Strip(e); void strip.load(); amb = new Ambience(e, decks[1], strip); works = new Works(e); mus = new Score(e, decks[0]); mus.nextAt = ac.currentTime + 0.8; player.play = id => mus.force(id); player.next = () => mus.next(); player.now = () => mus.playing; player.state = () => mus.state
     onSettings(s => { const t = ac!.currentTime, sq = (x: number) => x * x * 1.25, set = (g: GainNode, x: number) => g.gain.setTargetAtTime(sq(x), t, 0.05); set(e!.master, s.master); set(e!.music, s.music); set(e!.ambience, s.ambience); set(e!.effects, s.effects); set(e!.voices, s.voices) })
   }
   for (const n of ['pointerdown', 'keydown', 'touchend'] as const) addEventListener(n, start, { passive: true, capture: true })
@@ -60,6 +61,8 @@ export function makeAudio(ctx: Ctx): AudioExtra {
       const fd = Math.hypot(falls.x - p.x, falls.z - p.z, 12), gd = Math.hypot(grotto.x - p.x, grotto.z - p.z), f = forestAt(p.x, p.z); wood = f
       const pl: Place = { hour: h, indoors: inside, gust: Math.min(1, g * s * 1.1), forest: Math.min(1, f + 0.2), height: heightAt(p.x, p.z), river: river.d, riverPan: river.pan, lake: lakeDistAt(p.x, p.z), lakePan: where(96, p.y, -56).pan, falls: fd, fallsPan: where(falls.x, p.y, falls.z).pan, cave: inside ? 0 : Math.max(0, 1 - gd / 16), fire: inside ? api.fire : 0, meadow: 0.4 + 0.6 * meadowAt(p.x, p.z) }
       const wk = listen(p.x, p.z, (x, z) => where(x, p.y, z).pan); amb.update(t, pl, wk.wheel?.k ?? 0, wk.wheel?.pan ?? 0, gone); works.update(t, wk, inside)
+      // a shooting star (world/sky.ts draws them, from the same clock): a small chime, for those who are out
+      const sA = Math.floor(T / (day.shower ? 9 : 83)), sB = Math.floor(T / (day.shower ? 6.5 : 131)); if (sA !== starA || sB !== starB) { const one = sA === starA + 1 || sB === starB + 1; starA = sA; starB = sB; if (one && !inside && c.clock.night > 0.5) go('star', { volume: day.shower ? 0.6 : 1, pitch: 2 ** ((PENTA[Math.random() * 5 | 0] + (mus.key !== null ? shiftFor(mus.key) : 0)) / 12) }) }
       // the bell, once it hangs again: one stroke on the hour while people are up, three at noon and at six. An hour is a minute long, so it does not count them out
       const H = Math.floor(h); if (H !== hour) { const flows = hour >= 0 && h - H < 0.12 && (H - hour + 24) % 24 === 1; hour = H; if (flows && valley.has('bell') && H >= 7 && H <= 21) tolled = H === 12 || H === 18 ? 3 : 1 }
       if (tolled > 0 && t - (last.get('bell') ?? -9) > 2.6) { tolled--; go('bell', { at: v2.set(village.x, p.y + 14, village.z), volume: inside ? 0.35 : 0.8 }) }

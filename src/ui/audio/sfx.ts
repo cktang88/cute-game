@@ -58,6 +58,8 @@ export const RECIPES: Record<Sound, (e: Engine, t: number, o: AudioNode, p: numb
   // The part goes home, and the tune agrees: a fourth, up to the note the valley rests on.
   done(e, t, o, p) { e.struck(t, 196 * p, WOOD, 0.1, o); e.struck(t + 0.09, 440 * p, KALIMBA, 0.085, o); e.struck(t + 0.24, 587.3 * p, KALIMBA, 0.1, o); e.struck(t + 0.24, 1174.7 * p, GLASS, 0.014, o) },
   pin(e, t, o, p) { e.struck(t + 0.07, 340 * p, WOOD, 0.13, o); e.hiss(t + 0.07, { f: 1900, q: 0.9, d: 0.02, g: 0.06, out: o }) },
+  /** A shooting star: two far glass notes, the second a fourth lower, and hardly there. */
+  star(e, t, o, p) { e.struck(t, 1174.7 * p, GLASS, 0.016, o); e.struck(t + 0.16, 880 * p, GLASS, 0.011, o); e.hiss(t, { type: 'bandpass', f: 5200, f1: 2600, q: 2, a: 0.12, d: 0.7, g: 0.008, out: o, colour: 'pink' }) },
   lamp(e, t, o, p) { e.hiss(t, { type: 'lowpass', f: 900, f1: 300, a: 0.05, d: 0.35, g: 0.12, out: o, colour: 'pink' }); e.struck(t + 0.3, 880 * p, GLASS, 0.02, o) },
   cast(e, t, o, p) { e.hiss(t, { f: 420 * p, f1: 1900 * p, q: 1.1, a: 0.09, d: 0.1, g: 0.2, out: o, colour: 'pink' }); e.hiss(t + 0.12, { f: 2600, f1: 1500, q: 0.7, a: 0.08, hold: 0.25, d: 0.3, g: 0.035, out: o }) },
   plop(e, t, o, p) { e.tone(t, { f: 230 * p, f1: 460 * p, glide: 0.07, a: 0.004, d: 0.09, g: 0.12, out: o }); e.hiss(t, { type: 'lowpass', f: 900, a: 0.005, d: 0.1, g: 0.06, out: o, colour: 'pink' }) },
