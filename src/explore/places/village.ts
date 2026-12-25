@@ -1,13 +1,21 @@
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { noise, pathDist, rng, smooth } from '../../world/layout.ts'
-import { mix3, n3, type P3, Place, places, rgb, sag, spline } from '../kit.ts'
+import { type Batch, mix3, n3, type P3, Place, places, rgb, sag, spline } from '../kit.ts'
 import * as A from '../arch.ts'
 import { L, uber } from '../material.ts'
 import { glows, smokes } from '../fx.ts'
 import { bench } from './home.ts'
 
 /** Mosswick. The square is round, paved, r ~ 9 m, centred a little north of the POI. Player's stall stands at (92,96) facing +z: local (0,-8). */
+/** A round paper lantern in the current glow colour: paper swelling a little between thin dark hoops, deeper in colour towards both ends. */
+function paperGlobe(b: Batch, x: number, y: number, z: number, r: number, low: boolean) {
+  const seg = low ? 12 : 30, rows: [number, number, number][] = [], H = 9 // [angle from the middle, swell, shade]
+  if (low) for (let j = 0; j <= 8; j++) rows.push([(j / 8 - .5) * 2.7, 1, 1])
+  else for (let h = 0; h <= H; h++) { const e = (h / H - .5) * 2.7, s = 2.7 / H; rows.push([e, .972, .5]); if (h < H) rows.push([e + s * .13, .986, 1], [e + s * .5, 1, 1.04], [e + s * .87, .986, 1]) }
+  const k = b.pos.length / 3; for (const [e, sw, sh] of rows) for (let i = 0; i <= seg; i++) { const a = i / seg * 6.28318, c = Math.cos(e) * r * sw, end = Math.abs(e) / 1.35; b.vert(x + Math.cos(a) * c, y + Math.sin(e) * r * .92, z + Math.sin(a) * c, Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e), 0, 0, sh * (1 - .5 * end * end * end)) }
+  for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < seg; i++) { const q = k + j * (seg + 1) + i; b.idx.push(q, q + seg + 1, q + 1, q + 1, q + seg + 1, q + seg + 2) }
+}
 let evening = false
 /** Paper lanterns strung over the green and candle jars round the dancing. Off until called, not saved: shop's story calls it on load and on the evening. */
 export const eveningLights = (on: boolean) => { evening = on }
@@ -163,7 +171,7 @@ export function village(ctx: Ctx) {
   p.lamp(.4, G + 2.4, 3.6, '#ffb060', .1, .8)
   { const q = new Place(ctx, 'k', 0, 0, 7), k = q.b; places.pop(); const HUES = ['#ffb45a', '#ff8f6a', '#ffd68a', '#f59ab0', '#ffc46a'], lit: [number, number, number, number, number[]][] = []; DANCE.y = p.h(DANCE.x - p.ox, DANCE.z - p.oz)
     for (const [a, c, sg] of [[0, 3, 1.1], [1, 4, 1.3], [2, 5, 1.2], [1, 2, .6], [3, 4, .7]] as const) { const A0 = poles[a], C0 = poles[c], n = Math.round(Math.hypot(A0[0] - C0[0], A0[2] - C0[2]) / 1.5); k.use('cloth', '#3a322a'); k.tube(sag(A0, C0, sg, 14), .011, 4, false)
-      for (let i = 0; i < n; i++) { const t = (i + .5) / n, r = [.17, .23, .14][(i + a) % 3], x = A0[0] + (C0[0] - A0[0]) * t, z = A0[2] + (C0[2] - A0[2]) * t, y = A0[1] + (C0[1] - A0[1]) * t - sg * 4 * t * (1 - t) - .08 - r, h = HUES[(i * 2 + a) % 5]; k.use('glow', h, { em: -1.35, v: .04 }); k.lathe(Array.from({ length: 11 }, (_, j) => { const e = (j / 10 - .5) * 2.7; return [Math.cos(e) * r * (j % 2 ? 1 : .955), Math.sin(e) * r * .92] as [number, number] }), x, y, z, 12); k.use('wood', '#5a4634'); for (const e of [-1, 1]) k.cyl(r * .42, r * .42, .02, x, y + e * r * .9 - .01, z, 10); k.box(.012, .1, .012, x, y + r * .92 + .05, z); lit.push([x, y, z, r * 4.2, rgb(h)]) } }
+      for (let i = 0; i < n; i++) { const t = (i + .5) / n, r = [.17, .23, .14][(i + a) % 3], x = A0[0] + (C0[0] - A0[0]) * t, z = A0[2] + (C0[2] - A0[2]) * t, y = A0[1] + (C0[1] - A0[1]) * t - sg * 4 * t * (1 - t) - .08 - r, h = HUES[(i * 2 + a) % 5]; k.use('glow', h, { em: -1.35, v: .04 }); paperGlobe(k, x, y, z, r, ctx.quality === 'low'); k.use('wood', '#5a4634'); for (const e of [-1, 1]) k.cyl(r * .3, r * .3, .03, x, y + e * r * .9 - .015, z, ctx.quality === 'low' ? 8 : 18); k.box(.012, .1, .012, x, y + r * .92 + .05, z); lit.push([x, y, z, r * 4.2, rgb(h)]) } }
     for (let i = 0; i < 18; i++) { const a = i / 18 * 6.2832, R = 4.75 + (i % 3) * .12, x = DANCE.x - p.ox + Math.sin(a) * R, z = DANCE.z - p.oz + Math.cos(a) * R; if (pathDist(p.ox + x, p.oz + z) < 1.7 || [...ctx.spaces.world.colliders].some(c => Math.hypot(c.x - p.ox - x, c.z - p.oz - z) < (c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz)) + .15)) continue; const y = p.h(x, z); k.use('plain', '#9fc4c0', { rough: .15 }); k.lathe([[0, .01], [.065, .01], [.075, .05], [.07, .13], [.055, .15]], x, y, z, 10); k.use('glow', '#ffd08a', { em: -1.8, v: 0 }); k.cyl(.028, .012, .1, x, y + .03, z, 6); lit.push([x, y + .12, z, .42, rgb('#ffb45a')]) }
     const m = q.b.mesh(uber), gl = glows(lit.length), real = [[0, 0], [-4.5, -3.5], [4, 3.5]].map(([x, z]) => p.lamp(DANCE.x - p.ox + x, DANCE.y + 2.9, DANCE.z - p.oz + z, '#ffb868', .001, 1.3)); p.attach(m, true); p.attach(gl.mesh, true); let v = -1; for (const l of real) l.on = 0
     p.movers.push((c, dt) => { const w = evening ? 1 : 0; v = v < 0 ? w : v + Math.sign(w - v) * Math.min(Math.abs(w - v), dt * .5); m.scale.setScalar(v > .01 ? 1 : 1e-4); const n = c.clock.night, T = c.time; for (const l of real) l.on = v; gl.mesh.visible = v * n > .02; if (!gl.mesh.visible) return; lit.forEach((l, i) => gl.set(i, l[0], l[1], l[2], l[3], l[4], n * Math.min(1, Math.max(0, v * 3 - i / lit.length * 2)) * (.26 + .04 * Math.sin(T * 1.7 + i * 2.1)))); gl.flush() }) }
