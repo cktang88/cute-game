@@ -1,7 +1,7 @@
 /** How the house looks on day one, and what the builders leave behind in each new room. */
 import { drapeWin, hang, on, onFace, put } from './home.ts'
 import type { RoomId } from './plan.ts'
-export function dayOne() { hall(); bramble(); kitchen(); bedroom() }
+export function dayOne() { hall(); bramble(); kitchen(); bedroom(); lived() }
 /** Colours that change with the house; the good ideas stay put. */
 interface Pal { wood?: string; chair?: string; bed?: string; cover?: string; pillow?: string; curtain?: string; lamp?: string; rug?: string; pendant?: string }
 function hall() {
@@ -24,6 +24,20 @@ function bedroom() {
   put('rug-garden', 'bedroom', 6.0, -4.35); put('orchard-bed', 'bedroom', 6.0, -5.86, 0, { cloth: 'chalk', cloth2: 'rose' }); for (const s of [-1, 1]) { const n = put('orchard-bedside', 'bedroom', 6.0 + s * 0.98, -6.66); if (s < 0) { on(n, 'orchard-lamp', 0, 0) } else on(n, 'vase-glass', 0, 0, 0, 0, { fill: [['foxglove', 0], ['daisy', 1], ['bluebell', 2]] }) }
   put('blanket-chest', 'bedroom', 6.0, -4.5); const h = put('chest-of-drawers', 'bedroom', 5.0, -0.96, 180); on(h, 'harbour-lamp', -0.3, 0); on(h, 'book-stack', 0.25, 0, 15); hang('oval-mirror', 'bedroom', 's', 5.0, 1.2); put('wardrobe', 'bedroom', 7.6, -1.02, 180); put('orchard-armchair', 'bedroom', 8.45, -3.75, -90)
   drapeWin('orchard-curtains', 'bedroom-e1', { cloth: 'rticking', cloth2: 'rose' }); drapeWin('orchard-curtains', 'bedroom-e2', { cloth: 'rticking', cloth2: 'rose' }); hang('plate-foxglove', 'bedroom', 'n', 5.7, 1.55); hang('plate-moonbell', 'bedroom', 'n', 6.3, 1.55); hang('art-blossom', 'bedroom', 'w', -4.6, 1.2)
+}
+/** The second layer: what turns furniture into somebody's house. */
+function lived() {
+  const w = { wood: 'oak' }, wn = { wood: 'walnut' }
+  // hall: boots, umbrellas, and pictures climbing the stairs
+  put('umbrella-stand', 'hall', 1.95, 5.75); put('rug-persian-red', 'hall', 0.55, -1.9, 90); put('grandfather-clock', 'hall', 2.2, -0.75, -90, wn); const cd = put('hedgerow-side', 'hall', 0.75, -3.1, 0, wn); on(cd, 'wildflower-jug', 0, 0)
+  hang('plate-foxglove', 'hall', 'w', 1.0, 1.75, wn); hang('plate-fern', 'hall', 'w', 0.4, 2.1, wn); hang('art-mill', 'hall', 'w', -0.35, 2.5, wn); hang('portrait-owl', 'hall', 'e', -1.95, 1.4); hang('art-pebbles', 'hall', 'e', 5.2, 1.6, w)
+  // living: the wall by the door earns its keep
+  put('jewellers-bench', 'living', -3.05, 1.35, -90, w); put('milking-stool', 'living', -3.75, 1.35); hang('keepsake-shelf', 'living', 'e', 0.45, 1.5, w); hang('art-orchard-grid', 'living', 'n', -4.35, 1.5, wn); hang('art-lavender', 'living', 'n', -5.4, 1.55, wn); hang('plate-moonbell', 'living', 'n', -3.3, 1.55, wn)
+  put('quilt-ladder', 'living', -4.45, -0.1, 0, { wood: 'oak', cloth: 'chalk', cloth2: 'rose' }); put('pouffe', 'living', -5.2, 3.0, 0, { cloth: 'rust' }); put('floor-cushion', 'living', -8.3, 2.75, 25, { cloth: 'moss', cloth2: 'bloom' }); put('fern-stand', 'living', -9.4, 6.0); put('rug-braided', 'living', -4.4, 4.7)
+  // kitchen: more dresser than a kitchen strictly needs
+  { const i = put('kitchen-island', 'kitchen', 8.75, 3.0, 90, { wood: 'cream' }); on(i, 'bread-board', -0.3, 0, 8); on(i, 'vase-stoneware', 0.35, 0, 0, 0, { fill: [['sunflower', 0], ['daisy', 1], ['daisy', 3]] }) } hang('plate-rack', 'kitchen', 'w', 6.0, 1.5, w); hang('art-pears', 'kitchen', 'n', 4.75, 1.55, wn); hang('portrait-hedgehog', 'kitchen', 'w', 4.65, 1.5, wn); put('citrus', 'kitchen', 9.85, 4.9); put('rug-stripe', 'kitchen', 8.3, 4.95); put('milking-stool', 'kitchen', 4.55, 0.45); put('hanging-plant', 'kitchen', 9.6, 0.7); put('hanging-plant', 'kitchen', 3.3, 5.9); put('potting-bench', 'kitchen', 3.0, 5.35, 90, w)
+  // bedroom: somewhere to put the book down
+  put('quilt-ladder', 'bedroom', 3.75, -6.55, 0, { wood: 'cream', cloth: 'rose', cloth2: 'chalk' }); hang('art-orchard-grid', 'bedroom', 'n', 7.9, 1.5, w); hang('art-poppies', 'bedroom', 'n', 4.5, 1.5, w); put('floor-cushion', 'bedroom', 7.75, -3.2, 20, { cloth: 'rose', cloth2: 'chalk' }); put('fern-stand', 'bedroom', 8.75, -6.55); put('book-stack', 'bedroom', 8.0, -4.4, 35); hang('wall-shelf', 'bedroom', 'w', -5.85, 1.55, w); put('hanging-plant', 'bedroom', 8.6, -1.4); put('rug-braided', 'bedroom', 7.6, -2.3)
 }
 /** Hall, kitchen and bedroom for the three houses that let the outdoors in. */
 function calm(o: { table: string; tableWood: string; chair: string; wood: string; cloth: string; accent: string; bed: string; bedWood: string; pendant: string; lamp: string; bedRug: string; hallRug: string; cab: string; art: [string, string, string]; tree: string; low?: boolean }) {
@@ -83,5 +97,5 @@ export const GIFTS: Record<string, (full: boolean) => void> = {
 }
 export const giftFor = (r: RoomId, full = false) => GIFTS[r]?.(full)
 
-import { tidy } from './place.ts'
-export function startFor(id: string) { (({ fernery, stillwater, hollow } as Record<string, () => void>)[id] ?? dayOne)(); tidy() }
+import { rehang, tidy } from './place.ts'
+export function startFor(id: string) { (({ fernery, stillwater, hollow } as Record<string, () => void>)[id] ?? dayOne)(); tidy(); rehang() }

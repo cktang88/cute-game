@@ -11,6 +11,7 @@ import { snaps } from './art.ts'
 import { decor } from './decorate.ts'
 import { expand, openPlan } from './rooms.ts'
 import { openCamera } from './photo.ts'
+import { openBench } from '../shop/index.ts'
 let ctx: Ctx, mine: Interactable[] = [], seen = -1; const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 const pick = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)], say = (t: string) => ctx.ui.toast(t)
 const add = (x: number, y: number, z: number, radius: number, prompt: () => string | null, interact: () => void, priority = 0, hold?: number) => { const i: Interactable = { space: 'house', position: V(x, y, z), radius, prompt, interact, priority, hold }; mine.push(i); ctx.interactables.add(i) }
@@ -66,6 +67,7 @@ function sync() {
     if (f.use === 'gramophone') at(() => play?.u === p.u ? 'Lift the needle' : 'Put a record on', () => music(play?.u === p.u ? null : p), 0.2)
     if (f.use === 'mirror') at(() => 'Look in the mirror', () => openMirror(ctx), 0.1, 0.9)
     if (f.use === 'kettle') at(() => puffs.some(q => q.x === p.x) ? null : 'Put the kettle on', () => { puffs.push({ x: p.x, y: p.y + f.size[1], z: p.z, t: 14 }); setTimeout(() => { const e = engine(); if (e && ctx.space.id === 'house') e.tone(e.ac.currentTime, { f: 1500, f1: 2350, glide: 1.6, a: 0.8, hold: 1.2, d: 0.6, g: 0.03, vib: 24, vr: 9, out: e.effects }); say(pick(['Tea. The answer, regardless of the question.', 'It whistles. Slightly flat.', 'A cup for you and a cup for the thinking.'])) }, 5200) }, 0.15, 0.8)
+    if (f.use === 'bench') at(() => 'Sit down at the bench', () => openBench(ctx), 0.35)
     if (f.use === 'globe') at(() => 'Spin the globe', () => { whirl.set(p.u, 9); say(pick(['Your finger lands in the sea. Again.', 'Somewhere warm, by the look of it.', 'You are here. Good choice.'])) }, 0.1)
     if (f.use === 'telescope') at(() => 'Look through it', () => say(pick(PEEK)), 0.1); if (f.use === 'clock') at(() => null, () => {}, 0)
     if (f.hold) at(() => f.hold!.verb, () => arrange(p), 0.05, 0.7); if (f.id.startsWith('photo-frame')) at(() => p.snap ? 'Change the photograph' : 'Frame a photograph', () => frame(p), 0.05, 0.9) }

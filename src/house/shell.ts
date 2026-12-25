@@ -97,7 +97,7 @@ export function buildRoom(r: Room, lk: Look): THREE.Group {
       for (const [a, e] of S1) { field(a, e, low); b.mat(trim).box(e - a, 0.045, 0.036, (a + e) / 2, low - 0.02, 0.018, { b: 0.012 }).box(e - a, 0.02, 0.026, (a + e) / 2, low - 0.045, 0.012, { b: 0.006 }) } for (const o of under) field(o.u - o.w / 2 - 0.1, o.u + o.w / 2 + 0.1, o.sill - 0.11)
     }
     if (r.lower === 'dado' || r.ceil === 'coffer') { b.mat(trim).box(len, 0.03, 0.03, len / 2, h - 0.62, 0.015, { b: 0.01 }) }
-    if (style.id !== 'bramble' && ['hall', 'kitchen', 'bedroom'].includes(r.id)) { sb.push(ox, 0, oz, { ry: yaw }); plateShelf(sb, len, ops, bare ? trim : BEAM, r.id.length * 7 + yaw * 10); sb.pop() }
+    if (shelved(r.id, s)) { sb.push(ox, 0, oz, { ry: yaw }); plateShelf(sb, len, ops, bare || style.id === 'bramble' ? trim : BEAM, r.id.length * 7 + yaw * 10); sb.pop() }
     b.pop(); cb.push(ox, 0, oz, { ry: yaw }); if (!gable && r.ceil !== 'slope' && r.ceil !== 'vault' && r.ceil !== 'glass' && r.ceil !== 'gable' && r.ceil !== 'slats' && r.ceil !== 'bower') { cb.mat(PLASTER); cornice(cb, len, h, r.ceil === 'beams' ? 0.75 : 1.15) } cb.pop()
   }
   // ---- ceiling
@@ -145,6 +145,8 @@ export function emitters(rs: Room[]): Emitter[] {
 void ROOMS; void OPENINGS; void owned; void room
 
 /** Outside: a roof edge over the south walls, and climbers that have been left to get on with it. */
+/** Which walls carry the high shelf. The stair wall is for pictures. */
+export const shelved = (id: string, s: string) => ['hall', 'kitchen', 'bedroom'].includes(id) && !(id === 'hall' && s === 'w')
 /** A shelf above head height, all the way round, filling up with pots and things with no better home. */
 function plateShelf(b: Build, len: number, ops: SideOpening[], wood: Surf, seed: number) {
   const R = rng(Math.abs(Math.round(seed)) + 3), Y = 2.42, POTS = [S.terracotta, S.stoneware, S.celadon, S.blueware, S.tenmoku]; let a = 0.02; const runs: [number, number][] = []

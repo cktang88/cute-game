@@ -2,7 +2,7 @@
 import { FURN, type Furn } from './items/index.ts'
 import { type Placed, byU, ext, fixtures, furn, home, kids, local, obb, overlap, toWorld, type Obb } from './home.ts'
 import { OPENINGS, ROOMS, SIDES, inRoom, openingsOn, owned, passages, room, roomAt, sideLen, sideOrigin, type Room, type Side } from './plan.ts'
-import { ceilAt } from './shell.ts'
+import { ceilAt, shelved } from './shell.ts'
 import { zoneNow } from './light.ts'
 export const sides: Side[] = ['n', 'e', 's', 'w']
 const corners = (o: Obb): [number, number][] => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => toWorld(o, a * o.hx, b * o.hz) as [number, number])
@@ -19,6 +19,7 @@ export function why(p: Placed): string | null {
   if (p.p) { const q = byU(p.p); if (!q || mine.has(q.u)) return 'It needs something to stand on.'; if (f.kind === 'wall') return null; const t = furn(q).tops?.find(t => Math.abs(q.y + t.y - p.y) < 0.02); if (!t) return 'It needs something to stand on.'; if (t.h && t.h < f.size[1] - 0.02) return 'Too tall for that shelf.'
     const e = ext(p); for (const s of home.items) if (s.p === p.p && !mine.has(s.u) && Math.abs(s.y - p.y) < 0.05 && !home.lifted.has(s.u)) { const g = ext(s); if (Math.hypot(s.x - p.x, s.z - p.z) < (Math.min(e.hx, e.hz) + Math.min(g.hx, g.hz)) * 0.8) return 'A bit crowded.' } return null }
   if (f.kind === 'wall') { if (!p.side) return 'It wants a wall.'; if (r.ceil === 'open' && p.side !== 'n') return 'There is no wall there.'; const u = along(p), hw = f.size[0] / 2, y1 = p.y + f.size[1]; if (u - hw < 0.03 || u + hw > sideLen(r, p.side) - 0.03) return 'Runs into the corner.'; if (y1 > wallH(r, p.side, p.x, p.z) - 0.06) return 'Too high.'
+    if (shelved(r.id, p.side) && f.id !== 'hanging-plant' && !p.win && y1 > 2.33 && p.y < 2.8) return 'The high shelf is there.'
     for (const o of openingsOn(r, p.side)) if (Math.abs(o.u - u) < o.w / 2 + hw + 0.07 && p.y < o.head + 0.1 && y1 > o.sill - 0.08) return 'There is a hole in the wall there.'
     for (const q of home.items) if (!mine.has(q.u) && !home.lifted.has(q.u) && q.room === p.room) { const g = furn(q); if (g.kind === 'wall' && !q.p && q.side === p.side && Math.abs(along(q) - u) < (g.size[0] + f.size[0]) / 2 - 0.01 && q.y < y1 - 0.01 && q.y + g.size[1] > p.y + 0.01) return 'Something already hangs there.'
       if (g.kind === 'floor' && !q.p && g.size[1] > p.y + 0.05) { const b = obb(q), w: Obb = { x: p.x, z: p.z, hx: hw, hz: 0.12, r: p.r }; if (overlap(b, w, 0.04)) return 'Something tall is in the way.' } } return null }
@@ -52,3 +53,13 @@ export function evict(): Placed[] { const out: Placed[] = []; for (const p of [.
 void FURN; void ROOMS
 /** Ease anything poking through a wall back into its room, with whatever stands on it. */
 export function tidy() { for (const p of home.items) { const f = furn(p); if (f.kind !== 'floor' || p.p) continue; const r = room(p.room), c = corners({ ...obb(p), x: 0, z: 0 }), hx = Math.max(...c.map(q => q[0])) + 0.015, hz = Math.max(...c.map(q => q[1])) + 0.015, dx = Math.max(r.x0 + hx, Math.min(r.x1 - hx, p.x)) - p.x, dz = Math.max(r.z0 + hz, Math.min(r.z1 - hz, p.z)) - p.z; if (dx || dz) for (const q of [p, ...kids(p.u)]) { q.x += dx; q.z += dz } } }
+/** Hang the pictures one after another; whatever collides slides to the nearest free stretch of wall, or stays in its crate. */
+export function rehang() {
+  const list = home.items.filter(p => furn(p).kind === 'wall' && !p.p && p.side), out = new Set(list); home.items = home.items.filter(p => !out.has(p))
+  for (const p of list) {
+    home.items.push(p); const ns = p.side === 'n' || p.side === 's', k = ns ? 'x' : 'z', c0 = p[k], y0 = p.y; let best = 1e9, bc = c0, by = y0
+    if (why(p)) { for (let i = -52; i <= 52; i++) for (const dy of [0, 0.25, -0.25, 0.5, -0.5, 0.8]) { const du = i * 0.05, cost = Math.abs(du) + Math.abs(dy) * 1.3; if (cost >= best) continue; p[k] = c0 + du; p.y = y0 + dy; if (p.y > 0.8 && !why(p)) { best = cost; bc = p[k]; by = p.y } } p[k] = bc; p.y = by
+      if (best > 1e8) home.items = home.items.filter(q => q !== p && q.p !== p.u); else for (const q of kids(p.u)) { q[k] += bc - c0; q.y += by - y0 } }
+  }
+  const at = new Map(home.items.map((p, i) => [p.u, i])); home.items.sort((a, b) => (a.p ?? a.u) - (b.p ?? b.u) || at.get(a.u)! - at.get(b.u)!)
+}
