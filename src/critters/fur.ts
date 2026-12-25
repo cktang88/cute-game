@@ -44,7 +44,7 @@ export function setFurColors(u: FurUniforms, l: CritterLook) {
   u.uBase.value.set(l.base); u.uBelly.value.set(l.belly); u.uAccent.value.set(l.accent)
   u.uDark.value.set(l.base).multiplyScalar(0.05).lerp(new THREE.Color('#120b0a'), 0.65)
   for (const c of [u.uBase.value, u.uBelly.value, u.uAccent.value]) { const m = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b, k = c === u.uBelly.value ? 0.1 : 0.05; if (m < k) { const f = (k - m) * 0.9; c.r += f * 1.12; c.g += f * 0.97; c.b += f * 0.95 } } // even black fur is a warm charcoal: the face and the arms have to show
-  if (l.species === 'cat') { const c = u.uBelly.value, m = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b; if (m < 0.16) { c.lerp(new THREE.Color('#d8c6c0'), 0.66); u.uBase.value.lerp(new THREE.Color('#8a7f86'), 0.14) } } // a black cat wears a pale muzzle, bib and mittens, or its face is only two eyes
+  if (l.species === 'cat') { const c = u.uBelly.value, m = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b; if (m < 0.16) { c.lerp(new THREE.Color('#d8c6c0'), 0.66); u.uBase.value.setRGB(0.026, 0.025, 0.034) } } // a black cat wears a pale muzzle, bib and mittens, or its face is only two eyes
   u.uFluff.value = 0.5 + l.fluff * 0.85
 }
 
