@@ -1,11 +1,11 @@
 import type { Action, Ctx, InputApi } from '../core/types.ts'
 import { settings } from '../core/settings.ts'
 
-const KEYS: Record<string, Action> = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump', KeyE: 'interact', KeyF: 'secondary', KeyI: 'inventory', Tab: 'inventory', KeyM: 'map', KeyJ: 'journal', KeyR: 'rotate', Escape: 'cancel', KeyP: 'photo' }
+const KEYS: Record<string, Action> = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump', KeyE: 'interact', KeyF: 'secondary', KeyI: 'inventory', Tab: 'inventory', KeyM: 'map', KeyJ: 'journal', KeyR: 'rotate', Escape: 'cancel', KeyP: 'photo', KeyC: 'recentre' }
 /** Standard gamepad layout. */
-const PAD: Record<number, Action> = { 0: 'jump', 1: 'cancel', 2: 'interact', 3: 'secondary', 4: 'rotate', 5: 'run', 7: 'run', 8: 'map', 9: 'cancel', 10: 'run', 12: 'journal', 13: 'inventory', 15: 'photo' }
+const PAD: Record<number, Action> = { 0: 'jump', 1: 'cancel', 2: 'interact', 3: 'secondary', 4: 'rotate', 5: 'run', 7: 'run', 8: 'map', 9: 'cancel', 10: 'run', 11: 'recentre', 12: 'journal', 13: 'inventory', 15: 'photo' }
 /** Camera deltas since the last frame, in radians and metres. The camera drains them. */
-export const look = { x: 0, y: 0, zoom: 0, /** seconds since the player last steered the view */ idle: 9 }
+export const look = { x: 0, y: 0, zoom: 0, /** all the turning ever done by hand */ turned: 0, /** seconds since the player last steered the view */ idle: 9 }
 export interface Input extends InputApi { endFrame(): void; poll(dt: number): void }
 
 export function createInput(ctx: Ctx): Input {

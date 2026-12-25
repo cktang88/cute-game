@@ -14,9 +14,9 @@ export function createFx(ctx: Ctx) {
     s.uniforms.uTime = uniforms.uTime
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aP, aV, aC; uniform float uTime; varying vec4 vC; varying vec2 vQ; varying float vA;')
       .replace('#include <begin_vertex>', /* glsl */`float age = uTime - aP.w, u = clamp(age / aV.w, 0., 1.); float k = aC.w; vQ = position.xy; vC = aC; vA = step(0., age) * step(age, aV.w);
-        float drag = k < .5 ? 2.6 : k < 1.5 ? .4 : 1.6, grav = k < .5 ? -.35 : k < 1.5 ? 9. : 3.2; vec3 c = aP.xyz + aV.xyz * (1. - exp(-drag * age)) / drag; c.y -= .5 * grav * age * age;
-        float sz = (k < .5 ? mix(.07, .26, sqrt(u)) : k < 1.5 ? .016 : .03) * vA; vA *= k < .5 ? (1. - u) * (1. - u) * .5 : smoothstep(1., .7, u);
-        vec2 q = position.xy * sz; if (k > 1.5) { float a = age * 7. + aP.x * 9.; q = mat2(cos(a), sin(a), -sin(a), cos(a)) * (q * vec2(.28, 1.)); } if (k > .5 && k < 1.5) { q.y *= 1.6; }
+        float drag = k < .5 ? 2.6 : k < 1.5 ? .4 : k < 2.5 ? 1.6 : 1.1, grav = k < .5 ? -.35 : k < 1.5 ? 9. : k < 2.5 ? 3.2 : .5; vec3 c = aP.xyz + aV.xyz * (1. - exp(-drag * age)) / drag; c.y -= .5 * grav * age * age; if (k > 2.5) { float w = age * 5.5 + aP.x * 7.; c.xz += vec2(cos(w), sin(w)) * (.55 - .25 * u); }
+        float sz = (k < .5 ? mix(.07, .26, sqrt(u)) : k < 1.5 ? .016 : k < 2.5 ? .03 : .052) * vA; vA *= k < .5 ? (1. - u) * (1. - u) * .5 : smoothstep(1., .7, u);
+        vec2 q = position.xy * sz; if (k > 1.5) { float a = age * 7. + aP.x * 9.; q = mat2(cos(a), sin(a), -sin(a), cos(a)) * (q * vec2(k < 2.5 ? .28 : .5 * abs(sin(age * 5. + aP.z * 5.)) + .08, 1.)); } if (k > .5 && k < 1.5) { q.y *= 1.6; }
         vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); vec3 transformed = c + rt * q.x + up * q.y;`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC; varying vec2 vQ; varying float vA;')
@@ -38,6 +38,8 @@ export function createFx(ctx: Ctx) {
     dust(p: THREE.Vector3, n: number, power = 1, color = '#c9b28a') { for (let q = 0; q < n; q++) { c.set(color).multiplyScalar(0.85 + r() * 0.3); const a = r() * 6.28, s = (0.4 + r() * 0.9) * power; one(p.x + Math.cos(a) * 0.1, p.y + 0.05, p.z + Math.sin(a) * 0.1, Math.cos(a) * s, 0.35 + r() * 0.5 * power, Math.sin(a) * s, 0.45 + r() * 0.4, 0) } },
     drops(p: THREE.Vector3, n: number, power = 1, spread = 1) { for (let q = 0; q < n; q++) { c.set('#dff1f4'); const a = r() * 6.28, s = (0.5 + r()) * power * spread; one(p.x + Math.cos(a) * 0.14, p.y + 0.05, p.z + Math.sin(a) * 0.14, Math.cos(a) * s, (0.9 + r() * 1.5) * power, Math.sin(a) * s, 0.45 + r() * 0.35, 1) } },
     grass(p: THREE.Vector3, n: number, vx: number, vz: number) { for (let q = 0; q < n; q++) { c.set(r() < 0.7 ? '#86a84a' : '#d8c98a'); one(p.x + (r() - 0.5) * 0.3, p.y + 0.06, p.z + (r() - 0.5) * 0.3, vx * 0.2 + (r() - 0.5) * 1.2, 1 + r() * 1.2, vz * 0.2 + (r() - 0.5) * 1.2, 0.5 + r() * 0.35, 2) } },
+    /** one leaf or petal carried round and up on a gust */
+    leaves(p: THREE.Vector3, vx: number, vz: number) { c.set(['#e9a9b0', '#f3dccb', '#8fae4e', '#c9b24a', '#d98f55'][r() * 5 | 0]); one(p.x + (r() - 0.5) * 0.3, p.y - 0.5 + r() * 0.5, p.z + (r() - 0.5) * 0.3, vx * (1.5 + r() * 0.3), 4 + r() * 2.2, vz * (1.5 + r() * 0.3), 0.9 + r() * 0.6, 3) },
     print(x: number, y: number, z: number, yaw: number, n: readonly number[]) { FA.setXYZW(j, x, y, z, yaw); FB.setXYZW(j, n[0], n[1], n[2], uniforms.uTime.value); FA.needsUpdate = FB.needsUpdate = true; j = (j + 1) % F },
   }
 }
