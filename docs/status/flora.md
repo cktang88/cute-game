@@ -132,3 +132,7 @@ Limits: flora with crowns 1.4M high, 350k low; whole game 3.5M high, 1M low. Fix
 - Patches of mushrooms, cones, twigs and husks are drawn and picked in pieces (`parts` in plants.ts). Flower tufts are one plant with one root and go whole; twenty picks in a drift left no hole.
 - `plantMushroom(x, z, s, cap, { spots, glow, y })` is one mushroom in the look of explore's `toadstool()`, and can be picked.
 - A pick gathers again only the kind it touched: 0.46 ms for the slowest, on this machine's CPU.
+- Rare plants: `dressPlant(id, { name, scale, petals, glow } | null)` changes one standing plant: size, petal colour (any, white included) and glow; leaves and stems keep theirs. `pickable()` then gives its name as `rare`. Not saved; picked, it grows back ordinary. White petals turn violet at night like all pale flowers.
+
+## Crowns at night
+Pale ice-blue tops became a dark blue-green (`crownlight.ts`), under World's new night light. Blind pairs: new chosen in 5 of 5 tree views (2 high, 2 medium, 1 low confidence). Smoother bark lost its one pair, so only a quarter of the bump is taken off at night. Still open: moss on the giant roots looks smeared at arm's length, and grass is lit very evenly at night.

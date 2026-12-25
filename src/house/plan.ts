@@ -59,7 +59,7 @@ export const OPENINGS: Opening[] = [
   o('gallery-n', 'window', 'gallery', 'n', 0, 1.8, 0.6, 3.1, { arched: true, bars: [4, 6] }),
   o('attic-e', 'window', 'attic', 'e', 0, 2.2, 0.6, 2.8, { arched: true, bars: [4, 5] }), o('attic-w', 'window', 'attic', 'w', 0, 1.6, 0.7, 2.6, { arched: true, bars: [4, 4] }),
   o('cellar-e', 'window', 'cellar', 'e', 1.6, 1.0, 1.75, 2.4, { bars: [3, 2] }),
-  o('cafe-door', 'front', 'cafe', 's', 126.8, 1.2, 0, 2.6, { arched: true }), o('cafe-s', 'window', 'cafe', 's', 131.2, 4.6, 0.95, 3.1, { bars: [8, 4] }), o('cafe-e1', 'window', 'cafe', 'e', -1.55, 1.3, 1.15, 3.0, { arched: true, bars: [3, 4] }), o('cafe-e2', 'window', 'cafe', 'e', 1.55, 1.3, 1.0, 3.0, { arched: true, bars: [3, 4] }), o('cafe-w', 'window', 'cafe', 'w', 0, 1.7, 1.0, 2.7, { shape: 'moon', bars: [4, 4] }), o('cafe-n', 'window', 'cafe', 'n', 132.35, 1.3, 1.25, 2.85, { bars: [3, 4] }),
+  o('cafe-door', 'front', 'cafe', 's', 126.8, 1.2, 0, 2.6, { arched: true }), o('cafe-s', 'window', 'cafe', 's', 131.2, 4.6, 0.95, 3.1, { bars: [8, 4] }), o('cafe-e1', 'window', 'cafe', 'e', -1.55, 1.3, 1.15, 3.0, { arched: true, bars: [3, 4] }), o('cafe-e2', 'window', 'cafe', 'e', 1.55, 1.3, 1.0, 3.0, { arched: true, bars: [3, 4] }), o('cafe-w', 'window', 'cafe', 'w', 0, 1.7, 1.3, 3.0, { shape: 'moon', bars: [4, 4] }), o('cafe-n', 'window', 'cafe', 'n', 132.35, 1.3, 1.25, 2.85, { bars: [3, 4] }),
 ]
 /** Stairs climb north along the hall's west wall. */
 export const STAIR = { x0: -2.4, x1: -1.25, z0: -3.1, z1: 1.0, steps: 15, rise: 0.226 }

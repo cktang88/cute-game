@@ -26,7 +26,7 @@ export function plantGuest(kind: GuestKind, x: number, z: number, scale = 0.8, t
 /** One mushroom s metres tall that can be picked, in the look and size of explore's toadstool(). World x and z; y defaults to the ground. Call during setup. */
 export function plantMushroom(x: number, z: number, s: number, cap = '#c7402f', o: { spots?: boolean; glow?: string; y?: number } = {}) { const c = hex(cap); plantGuest(o.glow ? 'capglow' : o.spots === false ? 'capplain' : 'capspot', x, z, s, [c[0] * 0.72, c[1] * 0.72, c[2] * 0.72], o.y) }
 /** What the player could pick here, and picking it; see picks.ts. */
-export { pickable, takePlant, type PickKind, type PlantSpot } from './picks.ts'
+export { dressPlant, pickable, takePlant, type PickKind, type PlantSpot, type RareLook } from './picks.ts'
 
 // ---- clearing: a half-metre mask of ground where nothing small may grow
 const N = 1024
