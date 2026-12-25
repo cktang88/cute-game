@@ -227,6 +227,7 @@ class Smith {
   done(q: number) {
     const one = (l: THREE.BufferGeometry[]) => mergeGeometries(l.map(p => p.index ? p.toNonIndexed() : p))!, g = new THREE.Group(), me = new THREE.Mesh(one(this.parts), metalMaterial(this.metal, q, this.finish)); me.castShadow = true; me.receiveShadow = this.metal === 'grass'; g.add(me, ...this.stones)
     for (const [l, k] of [[this.en, 'enamel'], [this.pl, 'pearl'], [this.silk, 'silk']] as const) if (l.length) { const x = new THREE.Mesh(one(l), extra(k)); x.castShadow = true; g.add(x) }
+    if (body) return g
     const b = new THREE.Box3().setFromObject(g), s = 1 / Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z), inner = new THREE.Group(); inner.add(...g.children)
     inner.scale.setScalar(s); inner.position.set(-(b.max.x + b.min.x) / 2 * s, -b.min.y * s, -(b.max.z + b.min.z) / 2 * s); return new THREE.Group().add(inner)
   }
@@ -246,6 +247,9 @@ export function buildPiece(p: Piece): THREE.Object3D {
   if (!o) { o = make(p); cache.set(key, o); if (cache.size > 80) cache.delete(cache.keys().next().value!) }
   return o.clone()
 }
+/** While a piece is built to be worn: 'all', or the one earring. Its own small display chain is left off and it keeps its drawing's size. */
+let body: '' | 'all' | 'L' | 'R' = ''
+export function buildWorn(p: Piece, part: 'all' | 'L' | 'R' = 'all') { body = part; try { return make(p) } finally { body = '' } }
 /** Silk that flatters each stone. */
 const THREAD: Record<Gem, string> = { quartz: '#2c7f78', amber: '#8a1f2b', amethyst: '#c79a2c', aquamarine: '#c8382f', emerald: '#c8262d', moonstone: '#28508f', sunopal: '#1f6f73', jade: '#c1272d' }
 function make(p: Piece) {
@@ -270,7 +274,7 @@ function make(p: Piece) {
     }
   } else if (p.form === 'pendant') {
     const top = 0.36
-    s.chain(Array.from({ length: 25 }, (_, i) => { const t = i / 24 * Math.PI * 2; return V(Math.sin(t) * 0.2 * (1 - 0.32 * Math.cos(t / 2) ** 8 - 0.32 * Math.sin(t / 2 + Math.PI / 2) ** 8), top + 0.2 - Math.cos(t) * 0.19, -0.02 - 0.05 * Math.sin(t / 2)) }), 0.0125)
+    if (!body) s.chain(Array.from({ length: 25 }, (_, i) => { const t = i / 24 * Math.PI * 2; return V(Math.sin(t) * 0.2 * (1 - 0.32 * Math.cos(t / 2) ** 8 - 0.32 * Math.sin(t / 2 + Math.PI / 2) ** 8), top + 0.2 - Math.cos(t) * 0.19, -0.02 - 0.05 * Math.sin(t / 2)) }), 0.0125)
     s.wire(circle(14, t => V(0, top - 0.005 + Math.sin(t) * 0.03, Math.cos(t) * 0.024)), 0.011, { closed: true }); s.bead(V(0, top - 0.045, 0), 0.016)
     const big = n === 1 ? 0.15 : 0.12; let y = top - 0.05 - big * 1.12; s.set(a, V(0, y, 0), F, big)
     if (n === 1) { s.wire([V(0, y - big * 1.1, 0), V(0, y - big * 1.3, 0)], 0.01); s.bead(V(0, y - big * 1.38, 0), 0.02) }
@@ -280,6 +284,7 @@ function make(p: Piece) {
     else if (d !== 'plain') { s.ornament(d, 0.17, at(big * 0.98, y, -0.015, 0.25), 0.015); s.ornament(d, 0.17, at(-big * 0.98, y, -0.015, Math.PI - 0.25), 0.015) }
   } else if (p.form === 'earrings') {
     for (const k of [-1, 1]) {
+      if (body === (k > 0 ? 'R' : 'L')) continue
       const x = k * 0.23, M = (y: number, rz: number) => at(x, y, -0.01, rz)
       s.wire([V(x, 0.64, 0), V(x, 0.76, 0.03), V(x, 0.85, -0.01), V(x, 0.8, -0.085), V(x, 0.62, -0.1)], 0.012, { seg: 26 }); s.bead(V(x, 0.63, 0), 0.022)
       const main = n === 1 ? 0.13 : 0.11, st = k === -side || n < 3 ? [a, b, c] : [a, c, b]; let y = 0.6 - main * 1.1; s.wire([V(x, 0.625, 0), V(x, 0.6 - main * 0.12, 0)], 0.009, { seg: 5 })
@@ -310,7 +315,7 @@ function make(p: Piece) {
     // a ruyi-headed lock on a fine chain, three little bells under it
     const O = 0.36; s.enamel(() => s.plate([[-0.19, 0.075, 0.125], [0.19, 0.075, 0.125], [0, 0.13, 0.13], [-0.1, -0.02, 0.15], [0.1, -0.02, 0.15], [0, -0.13, 0.115]], 0, 0, 0.055, 0.015, at(0, O, 0), true, 0.87))
     if (d === 'plain' || d === 'knot') for (const k of [-1, 1]) for (const [x, y, R, u] of [[0.2, 0.075, 0.055, 1], [0.16, -0.075, 0.04, -1]]) if (!(b && u > 0)) s.wire(Array.from({ length: 18 }, (_, i) => { const t = i / 17, q = 1.2 + t * Math.PI * 2.7, w = R * (1 - t * 0.82); return V(k * (x + Math.cos(q) * w), O + y + u * Math.sin(q) * w, 0.056) }), 0.0062, { taper: 0.4, wood: true })
-    for (const k of [-1, 1]) { s.wire(circle(14, t => V(k * 0.245, O + 0.2 + Math.sin(t) * 0.027, Math.cos(t) * 0.022)), 0.009, { closed: true, wood: true }); s.chain([V(k * 0.245, O + 0.215, 0), V(k * 0.235, O + 0.38, -0.012), V(k * 0.15, O + 0.52, -0.018), V(0, O + 0.58, -0.02)], 0.0125); s.bead(V(k * 0.243, O + 0.25, 0), 0.022) }
+    for (const k of [-1, 1]) { s.wire(circle(14, t => V(k * 0.245, O + 0.2 + Math.sin(t) * 0.027, Math.cos(t) * 0.022)), 0.009, { closed: true, wood: true }); if (!body) s.chain([V(k * 0.245, O + 0.215, 0), V(k * 0.235, O + 0.38, -0.012), V(k * 0.15, O + 0.52, -0.018), V(0, O + 0.58, -0.02)], 0.0125); s.bead(V(k * 0.243, O + 0.25, 0), 0.022) }
     s.set(a, V(0, O + 0.0, 0.065), F, n === 1 ? 0.115 : 0.1, V(0, 1, 0)); if (b) { s.set(b, V(-0.215, O + 0.03, 0.05), V(-0.2, 0, 1), 0.058); s.set(c ?? b, V(0.215, O + 0.03, 0.05), V(0.2, 0, 1), 0.058) }
     if (d !== 'plain' && d !== 'knot') { s.ornament(d, b ? 0.13 : 0.16, at(0.125, O + (b ? -0.075 : -0.01), 0.05, b ? -0.35 : 0.1), 0.011); s.ornament(d, b ? 0.13 : 0.16, at(-0.125, O + (b ? -0.075 : -0.01), 0.05, Math.PI + (b ? 0.35 : -0.1), 0, 0), 0.011) }
     for (const k of [-1, 0, 1]) { if (d === 'knot' && !k) { s.knot(0.05, at(0, O - 0.3, 0)); s.tassel(V(0, O - 0.37, 0), 0.24); continue } const x = k * 0.115, y = O - (k ? 0.175 : 0.24); s.chain([V(x, y, 0), V(x, y - 0.03, 0), V(x, y - 0.065, 0)], 0.008); s.put(new THREE.LatheGeometry([[0, 0], [0.012, -0.002], [0.022, -0.018], [0.025, -0.04], [0.034, -0.058], [0.03, -0.06], [0.02, -0.04]].reverse().map(q => new THREE.Vector2(q[0], q[1])), 20).translate(x, y - 0.066, 0)); s.bead(V(x, y - 0.13, 0), 0.0125) }

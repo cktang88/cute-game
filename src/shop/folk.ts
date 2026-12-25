@@ -55,7 +55,7 @@ export function updateFolk(ctx: Ctx, dt: number) {
   const pl = ctx.player.position, cam = ctx.cam.camera.position, W = ctx.spaces.world, out = ctx.space.id === 'world'; built -= dt
   for (const b of bodies) {
     const d = Math.min(Math.hypot(b.pos.x - pl.x, b.pos.z - pl.z), Math.hypot(b.pos.x - cam.x, b.pos.z - cam.z))
-    if (!b.rig && out && d < 85 && built <= 0) { const worn = person(b.v.id).wearing; b.rig = ctx.makeCritter(lookWith(b.v.look, worn)) as Rig; hang(b.rig, b.v.look, worn); b.rig.root.name = 'shop:villager'; W.scene.add(b.rig.root); built = 0.12 }
+    if (!b.rig && out && d < 85 && built <= 0) { const worn = person(b.v.id).wearing; b.rig = ctx.makeCritter(lookWith(b.v.look, worn)) as Rig; hang(b.rig.root, b.v.look, worn); b.rig.root.name = 'shop:villager'; W.scene.add(b.rig.root); built = 0.12 }
     if (!b.busy) {
       const s = stopAt(b.v, h); if (s !== b.stop) { b.stop = s; send(b, spot(b.v, s.at)) }
       else if (b.there && s.do === 'stroll' && (b.stroll -= dt) < 0) { b.stroll = 9 + R() * 12; const c = spot(b.v, s.at), a = R() * 6.28, r = 1.5 + R() * 4; const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r * 0.5; send(b, { x, z, yaw: R() * 6.28 }) }
