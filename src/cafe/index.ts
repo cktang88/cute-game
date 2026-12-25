@@ -13,11 +13,12 @@ import { cafeGuests, heard, fill, hand, lease, openBack, restoreTearoom, setupTe
 import { atWork, newHelp, share } from './help.ts'
 import { canMake, make, openStand, show } from './pastry.ts'
 import { orderOf, PAIRS } from './regulars.ts'
+import { bodies } from '../shop/folk.ts'
 import { person, S } from '../shop/state.ts'
 import { leads } from '../core/leads.ts'
 import { C, initCafe } from './state.ts'
 export { openCoffee, openMatcha, openPour }
-export const cafeTest = { C, leads, shop: S, heard, newHelp, get door() { return tearoom.door }, openTart, get tart() { return tartTest }, orderOf, PAIRS, openBake, get bake() { return bakeTest }, openPour, openCoffee, openMilk, openMatcha, openBack, lease, welcome, hand, fill, canMake, make, openStand, show, person, guests: cafeGuests, atWork, share, get whisk() { return whiskTest }, get steam() { return steamTest }, get counter() { return counterTest }, get pour() { return pourTest }, get pull() { return pullTest } }
+export const cafeTest = { C, leads, shop: S, who: (id: string) => { const b = bodies.find(b => b.v.id === id)!; return { busy: b.busy, inside: b.inside, at: b.stop?.at, x: b.pos.x, z: b.pos.z } }, heard, newHelp, get door() { return tearoom.door }, openTart, get tart() { return tartTest }, orderOf, PAIRS, openBake, get bake() { return bakeTest }, openPour, openCoffee, openMilk, openMatcha, openBack, lease, welcome, hand, fill, canMake, make, openStand, show, person, guests: cafeGuests, atWork, share, get whisk() { return whiskTest }, get steam() { return steamTest }, get counter() { return counterTest }, get pour() { return pourTest }, get pull() { return pullTest } }
 export const cafeSystems: System[] = [{
   name: 'cafe',
   setup(ctx) {
