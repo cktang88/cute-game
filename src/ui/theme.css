@@ -39,6 +39,7 @@
      Icons: import { uiIcon } from '../ui/icons.ts'. Item pictures: ctx.items.icon(id).
    ========================================================================== */
 @import '@fontsource/dela-gothic-one/latin-400.css';
+@import '@fontsource/la-belle-aurore/latin-400.css';
 @import '@fontsource/alegreya-sans/latin-400.css';
 @import '@fontsource/alegreya-sans/latin-400-italic.css';
 @import '@fontsource/alegreya-sans/latin-500.css';
@@ -50,7 +51,7 @@
   --accent: #b42156; --accent-ink: #fff4f1; --good: #1c6440; --warn: #7f4a00; --petal: #961845;
   --r-common: #4a625d; --r-uncommon: #1c6440; --r-rare: #274f9f; --r-legend: #8a4300;
   --spruce: #1b4a45; --marigold: #f4b83a; --blush: #f6b4bf; --sky: #a3d2da; --lilac: #c3b3e4; --moss: #a5c67a; --night: #202e5a;
-  --font: 'Alegreya Sans', 'Segoe UI', sans-serif; --font-display: 'Dela Gothic One', 'Arial Black', sans-serif;
+  --font: 'Alegreya Sans', 'Segoe UI', sans-serif; --font-hand: 'La Belle Aurore', cursive; --font-display: 'Dela Gothic One', 'Arial Black', sans-serif;
   --t-s: 14px; --t: 16.5px; --t-l: 20px; --t-xl: 30px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 18px; --s5: 28px; --radius: 9px; --radius-s: 5px;
   --shadow: 0 1px 0 #0a1c1b40, 0 10px 28px -8px #0a1c1b80;

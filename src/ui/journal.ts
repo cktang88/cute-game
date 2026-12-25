@@ -4,6 +4,7 @@ import type { Ctx, ItemCategory, ItemDef } from '../core/types.ts'
 import { ground, pairs, plant, tall } from './plate.ts'
 import { POIS, riverDistAt } from '../world/layout.ts'
 import { anyMended, mendedPage } from './mended.ts'
+import { hasBook, ordersPage } from './orders.ts'
 import { btn, cap, el, esc, partOfDay, word } from './dom.ts'
 import { uiIcon } from './icons.ts'
 import { bandArt, hasLabel, labelArt, miniMap } from './labels.ts'
@@ -78,16 +79,16 @@ export const journal = {
 }
 function checkGoals() { if (!data) return; for (const g of data.goals) if (g.k && !g.done) { const i = IDEAS.find(x => x.k === g.k); if (i && i.now() >= i.of) { g.done = ctx.clock.day; ctx.ui.toast(`${g.t}. Done, then.`, { kind: 'good', icon: 'goal' }) } } }
 
-const TABS: [string, string, string][] = [['plants', 'Herbarium', 'flower'], ['rocks', 'Minerals', 'gem'], ['places', 'Places', 'pin'], ['people', 'Neighbours', 'person'], ['things', 'Keepsakes', 'keepsake'], ['mended', 'Mended', 'mend'], ['goals', 'Intentions', 'goal']]
-const HEAD: Record<string, string> = { plants: 'Things that grow', rocks: 'Things underfoot', places: 'The valley, collected', people: 'The neighbours', mended: 'What works again', things: 'Kept for no reason', goals: 'Things I mean to do' }
+const TABS: [string, string, string][] = [['plants', 'Herbarium', 'flower'], ['rocks', 'Minerals', 'gem'], ['places', 'Places', 'pin'], ['people', 'Neighbours', 'person'], ['things', 'Keepsakes', 'keepsake'], ['mended', 'Mended', 'mend'], ['orders', 'Orders', 'orders'], ['goals', 'Intentions', 'goal']]
+const HEAD: Record<string, string> = { plants: 'Things that grow', rocks: 'Things underfoot', places: 'The valley, collected', people: 'The neighbours', mended: 'What works again', orders: 'Ansel’s order book', things: 'Kept for no reason', goals: 'Things I mean to do' }
 function draw(root: HTMLElement) {
   const y = root.querySelector('.scroll')?.scrollTop ?? 0; root.innerHTML = ''
   const tabs = el('div', 'tabs'); tabs.setAttribute('role', 'tablist')
-  if (tab === 'mended' && !anyMended()) tab = 'goals'
-  for (const [k, n, i] of TABS) { if (k === 'mended' && !anyMended()) continue; const b = btn(uiIcon(i) + `<span>${n}</span>`, () => { ctx.audio.play('ui-click'); tab = k; pick = ''; draw(root); root.querySelector<HTMLElement>('[aria-selected=true]')?.focus() }, ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-label', n); b.dataset.tip = n; b.setAttribute('aria-selected', String(k === tab)); if (k === tab) b.dataset.focus = ''; tabs.append(b) }
+  const closed = (k: string) => k === 'mended' && !anyMended() || k === 'orders' && !hasBook(); if (closed(tab)) tab = 'goals'
+  for (const [k, n, i] of TABS) { if (closed(k)) continue; const b = btn(uiIcon(i) + `<span>${n}</span>`, () => { ctx.audio.play('ui-click'); tab = k; pick = ''; draw(root); root.querySelector<HTMLElement>('[aria-selected=true]')?.focus() }, ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-label', n); b.dataset.tip = n; b.setAttribute('aria-selected', String(k === tab)); if (k === tab) b.dataset.focus = ''; tabs.append(b) }
   const page = el('div', 'split book'); root.append(el('header', 'band ' + tab, `${bandArt(tab)}<h2>${HEAD[tab]}</h2>`), tabs, page)
   if (tab === 'plants') specimens(page, root, PLANTS); else if (tab === 'rocks') specimens(page, root, ROCKS); else if (tab === 'things') specimens(page, root, THINGS)
-  else if (tab === 'places') places(page, root); else if (tab === 'people') folk(page, root); else if (tab === 'mended') mendedPage(ctx, page, pick, w => { pick = w; draw(root); root.querySelector<HTMLElement>('.stamp.on')?.focus() }); else goals(page, root)
+  else if (tab === 'places') places(page, root); else if (tab === 'people') folk(page, root); else if (tab === 'mended') mendedPage(ctx, page, pick, w => { pick = w; draw(root); root.querySelector<HTMLElement>('.stamp.on')?.focus() }); else if (tab === 'orders') ordersPage(ctx, page); else goals(page, root)
   const s = root.querySelector('.scroll'); if (s) s.scrollTop = y
 }
 function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {
