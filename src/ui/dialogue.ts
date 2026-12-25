@@ -38,7 +38,7 @@ export class Dialogue {
     this.since = performance.now()
     const t = this.t!; t.asked = true; this.opts.innerHTML = ''; this.box.classList.add('asking')
     t.choices.forEach((c, i) => { const b = el('button', 'opt', `<span class="k">${i + 1}</span><span>${esc(c)}</span>`); b.type = 'button'; b.style.animationDelay = `${i * 0.05}s`; b.onclick = e => { e.stopPropagation(); this.choose(i) }; b.onmouseenter = () => b.focus(); this.opts.append(b) })
-    requestAnimationFrame(() => (this.opts.firstChild as HTMLElement)?.focus())
+    requestAnimationFrame(() => { this.since = performance.now(); (this.opts.firstChild as HTMLElement)?.focus() }) // counted from when they are seen
   }
   private since = 0
   /** A press meant to hurry the line must not answer it: replies count only once they have been up a moment. */
