@@ -80,3 +80,6 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 72 | P1 | shop, ui, house | Owner: a copy of every piece of jewelry you make stays in your collection, to look at any time, while the original is sold | building |
 | 73 | P1 | jewelry (new session) | Owner: many more designs, forms and sizes of jewelry from many cultures; every part connected, nothing floating, proven by a test | building |
 | 74 | P1 | baking (new session) | Owner: lots of fruit to pick, all kinds of bread and baked goods from it, and sell them | building |
+| 75 | P0 | café craft (new session) | Owner: coffee and baking far too slow (valley no longer drawn behind: done), steps that make sense (whisk, real milk), cinematic shots, more drinks, more latte art | building |
+| 76 | P0 | gather | Owner: choose from the whole wheel at every planting; nothing is planted by itself | building |
+| 77 | P1 | gather, world | Owner: the market barrow must explain itself: who takes it, when, what it pays | building |

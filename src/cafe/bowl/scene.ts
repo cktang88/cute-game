@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { crisp } from '../../core/crisp.ts'
 import { indoors, L, NOISE, Paw, room, S, TAU, V, woodMaterial } from '../cup/kit.ts'
 import { lens } from '../cup/lens.ts'
 import { FROTH } from './froth.ts'
@@ -65,7 +66,7 @@ float pin(vec2 p,float s,float dens){ vec2 g=p*s,i=floor(g); if(h1(i+3.3)>dens) 
   aim(nx: number, ny: number, out: THREE.Vector2) { if (!this.framed) return out; const v = V(nx, ny, 0.5).unproject(this.cam).sub(this.cam.position), y = this.tool === 'sieve' ? 1.3 : Math.max(0.25, this.level), t = (y - this.cam.position.y) / v.y, r = this.tool === 'sieve' ? 1 : Math.max(0.5, this.wide); return out.set((this.cam.position.x + v.x * t) / r, (this.cam.position.z + v.z * t) / r) }
   sift(n: number) { for (let i = 0; i < n; i++) { const o = (this.dn = (this.dn + 1) % 480) * 4, a = (this.dn * 2.399) % TAU, r = 0.30 * Math.sqrt((this.dn * 0.618) % 1); this.dp.set([this.at.x * 0.35 + Math.cos(a) * r, 1.05 - (i * 0.37 % 1) * 0.12, this.at.y * 0.35 + Math.sin(a) * r, 1], o) } }
   draw(dt: number, w: number, h: number, tea: Tea, blind = false) {
-    this.t += dt; const pr = Math.min(devicePixelRatio, 2), c = this.r.domElement; if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false) } this.frame(w, h)
+    this.t += dt; const pr = crisp(), c = this.r.domElement; if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false) } this.frame(w, h)
     const ez = 1 - Math.exp(-dt * 6), sh = this.show; sh.sieve += ((this.tool === 'sieve' ? 1 : 0) - sh.sieve) * ez; sh.kettle += ((this.tool === 'kettle' ? 1 : 0) - sh.kettle) * ez; sh.whisk += ((this.tool === 'whisk' ? 1 : 0) - sh.whisk) * ez
     if (dt > 0) { this.vel.lerp(new THREE.Vector2((this.at.x - this.seen.x) / dt, (this.at.y - this.seen.y) / dt), 1 - Math.exp(-dt * 30)); this.seen.copy(this.at) }
     // tea rises by volume: 70 ml comes a third of the way up

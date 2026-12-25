@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { crisp } from '../../core/crisp.ts'
 import { cupMeshes, indoors, jugMeshes, L, NOISE, Paw, room, S, steelMaterial, TAU, V, woodMaterial } from '../cup/kit.ts'
 import { FROTH } from '../bowl/froth.ts'
 import { lens } from '../cup/lens.ts'
@@ -111,7 +112,7 @@ export class Bar {
   aim(nx: number, ny: number, out: THREE.Vector2) { if (!this.t) return out; const v = V(nx, ny, 0.5).unproject(this.cam).sub(this.cam.position), t = -this.cam.position.y / v.y, x = this.cam.position.x + v.x * t, z = this.cam.position.z + v.z * t; return out.set(x, z) }
   /** 0..1 turned into the machine */ lock = 0; tamperY = 2; showTamper = false; grinding = false; pull = 0; view: View = 'basket'; finger: THREE.Vector2 | null = null
   draw(dt: number, w: number, h: number, shot: Shot | null, full: number, blind = false) {
-    this.shot = shot; this.full = full; this.t += dt; const u = this.u, c = this.r.domElement, pr = Math.min(devicePixelRatio, 2); if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false) }
+    this.shot = shot; this.full = full; this.t += dt; const u = this.u, c = this.r.domElement, pr = crisp(); if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false) }
     const kk = this.poseSteam(dt); this.mix += ((this.view !== 'basket' ? 1 : 0) - this.mix) * (1 - Math.exp(-dt * 4.5)); const k = S(this.mix, 0, 1), a = w / h; this.cam.aspect = a; this.cam.fov = a < 1 ? 28 / Math.max(0.5, a) : 28; this.cam.updateProjectionMatrix(); this.cam.position.set(L(0.5, 1.5, k), L(4.9, 4.0, k), L(3.3, 4.6, k)); { const p = this.tipAt, a = this.cam.position; a.lerp(V(p.x + 0.75, p.y - 0.62 + 4.3, p.z - 5.4 + 2.75), kk); this.cam.lookAt(L(L(0.05, 0.15, k), p.x + 0.02, kk), L(L(-0.25, 1.78, k), p.y - 0.62 - 0.1, kk), L(L(0.1, -5.15, k), p.z - 5.4 + 0.18, kk)) } this.cam.updateMatrixWorld()
     // the holder: on the mat, or up in the machine, coming in from the left and turning home
     const on = V(0, 0, 0), inn = V(0, 2.36, -5.15), q = S(this.mix, 0.15, 0.95); this.pf.position.lerpVectors(on, inn, q); this.pf.position.y += Math.sin(q * Math.PI) * 0.8; this.pf.rotation.y = L(0.22, -0.1 + 1.0 * this.lock, q); this.bed.visible = q < 0.98

@@ -12,6 +12,7 @@ import { createSpace } from './core/space.ts'
 import { interactSystem } from './core/interact.ts'
 import { settings } from './core/settings.ts'
 import { createPerf } from './core/perf.ts'
+import { covered, crispSetup } from './core/crisp.ts'
 import { sweepLod, setLod, lodStats } from './core/lod.ts'
 import { NATURE_ITEMS } from './data/items.ts'
 import { heightAt, waterAt, inBounds } from './world/layout.ts'
@@ -102,8 +103,8 @@ async function boot() {
     /** Fixed camera: [x,y,z, lookx,looky,lookz], or null. */
     setCam(a: number[] | null) { free = a },
   }
-  update(1 / 60); render(1 / 60); if (TEST) loader.remove(); else loader.classList.add('done')
-  if (!TEST) { const perf = createPerf(ctx, performance.now()); let last = performance.now(); renderer.setAnimationLoop(t => { const ms = t - last, dt = Math.min(0.05, Math.max(0.001, ms / 1000)), w = performance.now(); last = t; update(dt); render(dt); perf(ms, performance.now() - w) }) }
+  crispSetup(quality); update(1 / 60); render(1 / 60); if (TEST) loader.remove(); else loader.classList.add('done')
+  if (!TEST) { const perf = createPerf(ctx, performance.now()); let last = performance.now(); renderer.setAnimationLoop(t => { const ms = t - last, dt = Math.min(0.05, Math.max(0.001, ms / 1000)), w = performance.now(); last = t; update(dt); if (!covered(ctx.ui.openPanel, ms)) render(dt); perf(ms, performance.now() - w) }) }
   ;(window as any).__ready = true
 }
 boot().catch(e => { console.error('[boot]', e); document.getElementById('loading')!.insertAdjacentHTML('beforeend', '<p>The valley could not load. Try a browser with WebGL 2.</p>') })

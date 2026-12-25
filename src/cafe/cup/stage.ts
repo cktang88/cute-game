@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { crisp } from '../../core/crisp.ts'
 import { CupSim, type Milk, type Pour } from './sim.ts'
 import { lens } from './lens.ts'
 import { cupMeshes, H, indoors, inner, jugMeshes, L, NOISE, Paw, room, S, steelMaterial, TAU, V, woodMaterial } from './kit.ts'
@@ -101,7 +102,7 @@ export class CupStage {
   frame(w: number, h: number) { const v = this.view, a = w / Math.max(1, h); this.cam.aspect = a; this.cam.fov = a < 1 ? 22 / Math.max(0.5, a) : 22; this.cam.updateProjectionMatrix(); this.cam.position.set(v.x, v.y, v.z); this.cam.lookAt(v.tx, v.ty, v.tz); this.cam.updateMatrixWorld(); this.framed = true }
   private framed = false
   draw(w: number, h: number) {
-    const pr = Math.min(devicePixelRatio, 2), c = this.r.domElement; if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false) } this.frame(w, h)
+    const pr = crisp(), c = this.r.domElement; if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false) } this.frame(w, h)
     this.pose(); this.u.tDye.value = this.sim.texture; lens.shoot(this.r, this.s, this.cam, V(0, this.yc, 0), 0.028, 0.14)
   }
 }
