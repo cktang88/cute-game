@@ -56,3 +56,5 @@ All exported from `src/house/use.ts`.
 - `seatGuest()` / `guestLeft()`: the same chair, kept for the guest (it can't be sat on, moved or stored), plus `yours`, a chair facing it. With no chair in the kitchen, the guest brings a stool. Leaving the house ends it.
 - `eveningFalls(seconds = 7)`: runs the day on to 17:24, when the low sun crosses the kitchen floor. Does nothing later than that or before 05:00.
 - Seen in all four houses with a badger as guest. The whistle has not been listened to.
+
+**The card by keyboard.** With a piece chosen, F steps onto its card. Arrows or Tab go round the buttons and colours, Enter tries one and stays there, F or Esc goes back to the piece. `tools/layout.mjs` holds it.
