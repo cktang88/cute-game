@@ -68,7 +68,7 @@ float gH, gR, gMo; vec3 gEm;`)
     float n = xf(p*2.3), f = xn(p*19.); c *= .72 + .5*n; c *= mix(1., .86 + .28*f, det);
     float li = smoothstep(.62,.72,xf(p*1.4+31.)); c = mix(c, c*vec3(1.16,1.13,.86)+vec3(.05,.055,.02), li*.7);
     vec3 wp = p + (xf(p*1.1+3.)-.5)*1.3; float cn = abs(xf(wp*.8+40.)-.5), cr = (1.-smoothstep(.0,.006,cn))*smoothstep(.5,.7,xn(p*.8+9.));
-    float fc = xn(floor(wp*1.7)+.5), sp = smoothstep(.70,.78,xn(p*13.+6.)), ls = smoothstep(.70,.74,xf(p*4.5+60.)); c *= .90 + .2*fc; c = mix(c, c*.72, sp*.5*det); c = mix(c, vec3(.60,.60,.44)*(.7+.5*f), ls*.55);
+    float fc = xf(wp*1.3+21.), sp = smoothstep(.70,.78,xn(p*13.+6.)), ls = smoothstep(.70,.74,xf(p*4.5+60.)); c *= .90 + .2*fc; c = mix(c, c*.72, sp*.5*det); c = mix(c, vec3(.60,.60,.44)*(.7+.5*f), ls*.55);
     c *= 1.-cr*.6*max(det,.4); gR = max(gR, .9); gH = (n*.03 + f*.006 - cr*.018)*det; }
   else if (id < 3.5) { // limewash: blotched, streaked by rain, damp at the foot, and fallen away to the brick here and there
     float n = xf(p*1.3), f = xn(p*9.), h = dot(p.xz, normalize(vec2(vWn.z, -vWn.x) + 1e-4)); c *= .84 + .26*n; c *= mix(1., .93+.12*f, det);
@@ -104,7 +104,7 @@ float gH, gR, gMo; vec3 gEm;`)
     gH = (h*.06 + r2*.010 + gr*.006*det)*max(det,.25); }
   else if (id < 10.5) { float l = sin(p.y*34. + xf(p*1.6)*9.); c *= .9 + .07*l + .14*xf(p*2.); c = mix(c, c*vec3(1.05,.86,.66), smoothstep(.5,.75,xf(vec3(p.x*.9,p.y*.25,p.z*.9)))*.55); gH = l*.008*det; }
   else if (id > 12.5) { // balloon cloth: u across a gore (0..1), v metres up it; puckered at the seams, lit through by the sun and by the burner
-    float s = min(vM.x, 1.-vM.x), w = xn(vec3(vM.x*3., vM.y*1.1, 3.)), pk = sin(vM.y*17. + w*7. + vM.x*3.)*exp(-s*11.), fo = xn(vec3(vM.x*9. + w*2., vM.y*.55, 9.)), th = sin(vM.x*900.)*sin(vM.y*420.);
+    float s = min(vM.x, 1.-vM.x), w = xn(vec3(vM.x*3., vM.y*1.1, 3.)), pk = sin(vM.y*17. + w*7. + vM.x*3.)*exp(-s*11.), fo = xn(vec3(vM.x*9. + w*2., vM.y*.55, 9.)), th = sin(vM.x*900.)*sin(vM.y*420.)*(1.-smoothstep(.0012,.003,px));
     c *= .86 + .2*w + .10*(fo-.5) + .10*pk; c *= 1. - .34*smoothstep(.035,.0,s) - .22*smoothstep(.012,.0,abs(fract(vM.y*.5)-.5)*.5); c *= 1. + .03*th*det;
     gH = (pk*.020 + fo*.05 + w*.05)*max(det,.35); vec3 sv = normalize((viewMatrix*vec4(uSunDir,0.)).xyz), vd = normalize(-vViewPosition);
     float thr = pow(max(dot(vd, sv), 0.), 2.)*.55 + max(-dot(vWn, uSunDir), 0.)*.30 + .10, seam = .45 + .55*smoothstep(.0,.05,s), low = exp(-max(p.y-3.,0.)*.38);
@@ -204,13 +204,15 @@ poolMat.onBeforeCompile = sh => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vF; varying float vFe; varying vec2 vU; varying vec3 vP; uniform float uTime, uNight; uniform vec3 uSkyColor;\n${NOISE}`)
     .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
  { vec2 vF = vec2(min(vF.x, 1.), vF.y); float edge_ = max(0., vFe - 1.); vec3 V = normalize(cameraPosition - vP); float fr = pow(1.-abs(V.y), 4.)*(1.-vF.x);
-   float ca = xn(vec3(vP.xz*1.7, uTime*.45)) - xn(vec3(vP.zx*1.9+4., uTime*.38)); float caust = pow(1.-abs(ca), 9.);
-   float st = .55*xf(vec3(vU.x*4.2, vU.y*.24 + uTime*1.5, 1.)) + .45*xf(vec3(vU.x*11., vU.y*.42 + uTime*2.3, 7.)); float streak = smoothstep(.40,.64,st);
-   vec3 c = diffuseColor.rgb; c = mix(c, uSkyColor, fr*.55); c += caust*.16*(1.-vF.x)*(1.-uNight*.7);
+   float ca = xn(vec3(vP.xz*1.7, uTime*.45)) - xn(vec3(vP.zx*1.9+4., uTime*.38)); float caust = pow(1.-abs(ca), 7.)*smoothstep(.45,.8,xf(vec3(vP.xz*.35, uTime*.08)));
+   float st = .55*xf(vec3(vU.x*4.2, vU.y*.24 + uTime*1.5, 1.)) + .45*xf(vec3(vU.x*11., vU.y*.42 + uTime*2.3, 7.)); float streak = smoothstep(.38,.68,st);
+   vec3 c = diffuseColor.rgb; c = mix(c, uSkyColor, fr*.55); c *= mix(1., .72 + .5*xf(vec3(vP.xz*.5, uTime*.1)), 1.-vF.x); c += caust*.10*(1.-vF.x)*(1.-uNight*.7);
    float foam = clamp(vF.x*streak*.95 + smoothstep(.35,.75,vF.y + (xf(vec3(vP.xz*3.,uTime*.5))-.5)*.7)*vF.y*1.2, 0., 1.);
-   diffuseColor.rgb = mix(c, vec3(.93,.97,1.)*(1.-uNight*.55), foam); diffuseColor.a = mix(mix(.74,.42,vF.x), .95, foam); if (edge_ > 0.) diffuseColor.a *= 1.-smoothstep(.25,.85, edge_ + (st-.5)*1.5); }`)
+   diffuseColor.rgb = mix(c*mix(1.,.62,vF.x), vec3(.93,.97,1.)*mix(1.,.80,vF.x)*(1.-uNight*.55), foam); diffuseColor.a = mix(mix(.74,.42,vF.x), .95, foam); if (edge_ > 0.) diffuseColor.a *= 1.-smoothstep(.25,.85, edge_ + (st-.5)*1.5); }`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
  { vec2 e = vec2(.05,0.); vec3 q = vec3(vP.xz*1.6, uTime*.6); float h0 = xf(q); normal = normalize(normal + (viewMatrix*vec4((h0-xf(q+e.xyy))*2.2,0.,(h0-xf(q+e.yxy))*2.2,0.)).xyz*(1.-vF.x)); }`)
+    // white water stays white: the bounce off grass and moss would turn it green
+    .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(.3,.55,.15)))*vec3(.93,1.,1.06), min(vF.x,1.)*.5);\n#include <opaque_fragment>')
 }
 poolMat.customProgramCacheKey = () => 'mw-pool'
 /** Conservatory panes. */

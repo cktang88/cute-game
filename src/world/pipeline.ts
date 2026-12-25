@@ -5,6 +5,7 @@ import type { Ctx, Pipeline } from '../core/types.ts'
 import { draw, pass, rt } from './gpu.ts'
 import { day } from './daylight.ts'
 import { frame, waterMeshes } from './water.ts'
+import { coarseTerrain } from './terrain.ts'
 import { WATER_LEVEL, lakeDistAt, riverDistAt } from './layout.ts'
 
 const DEPTH = /* glsl */`uniform sampler2D uD; uniform vec2 uNF; uniform mat4 uInvP; float lin(float z){ return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x)); }
@@ -76,12 +77,12 @@ export function createPipeline(ctx: Ctx): Pipeline {
     r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, a); r.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.blitFramebuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.FRAMEBUFFER, a) }
   if (under) r.initRenderTarget(under)
   // planar mirror at lake level
-  const mc = new THREE.PerspectiveCamera(), v3 = new THREE.Vector3(), look = new THREE.Vector3(), pl = new THREE.Plane(), cp = new THREE.Vector4(), Q = new THREE.Vector4(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), hidden: THREE.Object3D[] = [], skip: THREE.Object3D[] = [], solid: THREE.Mesh[] = [], sph = new THREE.Sphere(); let scan = 0
+  const mc = new THREE.PerspectiveCamera(), v3 = new THREE.Vector3(), look = new THREE.Vector3(), pl = new THREE.Plane(), cp = new THREE.Vector4(), Q = new THREE.Vector4(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), hidden: THREE.Object3D[] = [], skip: THREE.Object3D[] = [], solid: THREE.Mesh[] = [], thin: THREE.InstancedMesh[] = [], sph = new THREE.Sphere(); let scan = 0
   // a thing can only show in the mirror if there is water where its reflection would land
   const mirrored = (o: THREE.Mesh) => {
     const im = o as unknown as THREE.InstancedMesh; if (im.isInstancedMesh) { if (!im.boundingSphere) im.computeBoundingSphere(); sph.copy(im.boundingSphere!) } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sph.copy(o.geometry.boundingSphere!) }
     sph.applyMatrix4(o.matrixWorld); const { x, y, z } = sph.center, R = sph.radius, dx = x - v3.x, dz = z - v3.z, d = Math.hypot(dx, dz); if (R > 150 || !(R > 0)) return true
-    if (R < d * 0.012 || y + R < WATER_LEVEL) return false
+    if (R < d * 0.022 || y + R < WATER_LEVEL) return false
     const lo = v3.y / (v3.y + Math.max(0.05, y + R)), hi = v3.y / (v3.y + Math.max(0.05, y - R)), n = 2 + Math.min(10, Math.ceil(d * (hi - lo) / Math.max(4, R)))
     for (let i = 0; i <= n; i++) { const t = lo + (hi - lo) * i / n, wx = v3.x + dx * t, wz = v3.z + dz * t; if (lakeDistAt(wx, wz) < R * 0.6 + 4 || riverDistAt(wx, wz) < R * 0.6 + 12) return true }
     return false
@@ -94,10 +95,11 @@ export function createPipeline(ctx: Ctx): Pipeline {
     const M = frame.uMirrorMat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); M.multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse)
     pl.set(look.set(0, 1, 0), -(WATER_LEVEL - 0.12)).applyMatrix4(mc.matrixWorldInverse); cp.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant)
     const e = mc.projectionMatrix.elements; Q.set((Math.sign(cp.x) + e[8]) / e[0], (Math.sign(cp.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cp.multiplyScalar(2 / cp.dot(Q)); e[2] = cp.x; e[6] = cp.y; e[10] = cp.z + 1; e[14] = cp.w; mc.projectionMatrixInverse.copy(mc.projectionMatrix).invert()
-    if (scan-- <= 0) { scan = 90; skip.length = solid.length = 0; scene.traverse(o => { if (o.userData.noReflect) skip.push(o); else if ((o as THREE.Mesh).isMesh && o.frustumCulled && !o.children.length && !(o as any).isSkinnedMesh) solid.push(o as THREE.Mesh) }) }
+    if (scan-- <= 0) { scan = 90; skip.length = solid.length = thin.length = 0; scene.traverse(o => { if (o.userData.noReflect) skip.push(o); else if ((o as THREE.Mesh).isMesh && o.frustumCulled && !o.children.length && (!(o as any).isSkinnedMesh || (o as THREE.Mesh).geometry.boundingSphere)) solid.push(o as THREE.Mesh); if (o.name === 'far trees') thin.push(o as THREE.InstancedMesh) }) }
     hidden.length = 0; for (const o of skip) if (o.visible) { o.visible = false; hidden.push(o) }
     for (const o of solid) if (o.visible && !mirrored(o)) { o.visible = false; hidden.push(o) }
-    r.setRenderTarget(mirror); r.clear(); r.render(scene, mc); for (const o of hidden) o.visible = true; frame.uMirrorOn.value = 1
+    const all = thin.map(o => o.count); for (const o of thin) o.count = Math.ceil(o.count * 0.45); coarseTerrain(true)
+    r.setRenderTarget(mirror); r.clear(); r.render(scene, mc); coarseTerrain(false); thin.forEach((o, i) => { o.count = all[i] }); for (const o of hidden) o.visible = true; frame.uMirrorOn.value = 1
   }
   return {
     render(scene, camera, dt) {

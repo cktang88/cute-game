@@ -17,6 +17,7 @@ import { GU, buildGarden, warmGarden } from './garden.ts'
 import { chooseHouse, onMove } from './rooms.ts'
 import { decor, decorSystem, toggle } from './decorate.ts'
 import { useSystem, wire } from './use.ts'
+import { raiseSystem, stage } from './raise.ts'
 export { houseGround }
 let key: THREE.DirectionalLight, hemi: THREE.HemisphereLight, lamp: THREE.PointLight, outside: THREE.Group | null = null, garden: THREE.Group | null = null, planted = '', lastHour = -9, pending: (() => void)[] | null = null
 const cuts = new Map<string, { n: [number, number]; d: number; a: number; to: number; room: string; side: string }>(), lastCam = new THREE.Vector3(), tmpC = new THREE.Color(); let ceilTo = 0, focusRoom: Room | null = null
@@ -28,20 +29,29 @@ export function finishBuild() { if (!pending) plan(); while (pending!.length) pe
 const fit = { cx: 0, cz: 0, hw: 10 }
 function frame() { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const r of ROOMS) if (owned.has(r.id) && r.zone === zoneNow()) { x0 = Math.min(x0, r.x0); x1 = Math.max(x1, r.x1); z0 = Math.min(z0, r.z0); z1 = Math.max(z1, r.z1) } fit.cx = (x0 + x1) / 2; fit.cz = (z0 + z1) / 2; fit.hw = Math.hypot(x1 - x0, z1 - z0) / 2 + 0.6 }
 const target = (cam: THREE.Camera) => {   // which walls stand between the camera and the room being looked at
-  const f = decor.on ? decor.target : home.ctx.player.position, r = roomAt(f.x, f.z, -0.2) ?? focusRoom; if (!r) return; focusRoom = r; const c = cam.position
+  const f = stage.on ? stage.at : decor.on ? decor.target : home.ctx.player.position, r = roomAt(f.x, f.z, -0.2) ?? focusRoom; if (!r) return; focusRoom = r; const c = cam.position
   for (const v of cuts.values()) v.to = 0
   for (const [s, n, d] of [['e', [1, 0], r.x1], ['w', [-1, 0], -r.x0], ['s', [0, 1], r.z1], ['n', [0, -1], -r.z0]] as [string, [number, number], number][]) { const out = c.x * n[0] + c.z * n[1] > d - 0.12; if (!out) continue; const k = r.id + s; let v = cuts.get(k); if (!v) cuts.set(k, v = { n, d, a: 0, to: 1, room: r.id, side: s }); v.to = 1 }
-  ceilTo = r.ceil === 'open' ? 0 : c.y > (inRoom(r, c.x, c.z) ? ceilAt(r, c.z, c.x) : r.ceil === 'slope' || r.ceil === 'vault' ? 1.5 : r.h) - 0.25 ? 1 : 0
+  ceilTo = stage.on ? 1 : r.ceil === 'open' ? 0 : c.y > (inRoom(r, c.x, c.z) ? ceilAt(r, c.z, c.x) : r.ceil === 'slope' || r.ceil === 'vault' ? 1.5 : r.h) - 0.25 ? 1 : 0
 }
+const EARTH = new THREE.Color('#1c120d')
 /** Draw a room whole, or only the parts that hold the sun back. */
 const hide = () => {
   for (const [id, g] of home.shells) { if (room(id).zone !== zoneNow()) continue; const on = sight.all || sight.rooms.has(id) || sight.shells.has(id), full = on && (sight.all || focusRoom?.id === id || room(id).ceil === 'open'), key = (on ? 2 : 0) + (full ? 1 : 0); if (g.userData.on === key) continue; g.userData.on = key
     for (const c of g.children) { const st = c.userData.stand; c.visible = st ? st === 'always' || !full : on; if (!st) c.traverse(o => { o.userData.cast0 ??= o.castShadow; o.castShadow = full && o.userData.cast0 }) } }
   for (const [k, b] of batches) if (b.g.visible && !sight.all && !sight.rooms.has(k.slice(0, k.indexOf('|')))) b.g.visible = false
-  if (garden) prune(garden, garden.position.x, garden.position.y)
+  const down = zoneNow() === 'cellar' && (decor.on || stage.on); if (outside) outside.visible = !down; home.scene.background = down ? EARTH : null; if (garden) if (down) garden.visible = false; else prune(garden, garden.position.x, garden.position.y)
 }
-const apply = (dt: number) => { HU.uCeil.value += (ceilTo - HU.uCeil.value) * Math.min(1, dt * 9); if (Math.abs(ceilTo - HU.uCeil.value) < 0.01) HU.uCeil.value = ceilTo; let i = 0; for (const [k, v] of cuts) { v.a += Math.sign(v.to - v.a) * Math.min(Math.abs(v.to - v.a), dt * 4.5); if (v.a <= 0 && !v.to) { cuts.delete(k); continue } if (i < 6) HU.uCut.value[i++].set(v.n[0], v.n[1], v.d, v.a * 1.01) } for (; i < 6; i++) HU.uCut.value[i].w = 0
-  for (const [k, b] of batches) { const [rid, s] = k.split('|'); if (room(rid as RoomId).zone !== zoneNow()) { b.g.visible = false; continue } if (s) { const v = cuts.get(rid + s); b.g.visible = !(v && v.a > 0.5) } else b.g.visible = true } }
+/** Rooms wholly past a cut wall are put away whole, with their shadows; a room the cut would slice is left alone. */
+const gone = new Map<string, number>()
+function part() {
+  gone.clear(); let k = 0; for (const r of ROOMS) { if (!owned.has(r.id) || r.zone !== zoneNow() || r.id === focusRoom?.id) continue; let g = 0, over = 0
+    for (const v of cuts.values()) { const [nx, nz] = v.n, lo = nx > 0 ? r.x0 : nx < 0 ? -r.x1 : nz > 0 ? r.z0 : -r.z1, hi = nx > 0 ? r.x1 : nx < 0 ? -r.x0 : nz > 0 ? r.z1 : -r.z0; if (lo > v.d - 0.1) g = Math.max(g, v.a); else if (hi > v.d + 0.4) over = 1 }
+    if (g) gone.set(r.id, g); else if (over && k < 3) HU.uKeep.value[k++].set(r.x0 - 0.25, r.z0 - 0.25, r.x1 + 0.25, r.z1 + 0.25) } for (; k < 3; k++) HU.uKeep.value[k].set(1, 1, 0, 0)
+}
+const apply = (dt: number) => { HU.uCeil.value += (ceilTo - HU.uCeil.value) * Math.min(1, dt * 9); if (Math.abs(ceilTo - HU.uCeil.value) < 0.01) HU.uCeil.value = ceilTo; let i = 0; for (const [k, v] of cuts) { v.a += Math.sign(v.to - v.a) * Math.min(Math.abs(v.to - v.a), dt * 4.5); if (v.a <= 0 && !v.to) { cuts.delete(k); continue } if (i < 6) HU.uCut.value[i++].set(v.n[0], v.n[1], v.d, v.a * 1.01) } for (; i < 6; i++) HU.uCut.value[i].w = 0; part()
+  for (const [k, b] of batches) { const [rid, s] = k.split('|'); if (room(rid as RoomId).zone !== zoneNow()) { b.g.visible = false; continue } if (s) { const v = cuts.get(rid + s); b.g.visible = !(v && v.a > 0.5) } else b.g.visible = true; const q = gone.get(rid) ?? 0; if (q > 0.97) b.g.visible = false; for (const o of b.live) o.visible = q < 0.4 }
+  for (const [id, g] of home.shells) for (const c of g.children) if (c.name === 'high') for (const i of c.children) { const v = cuts.get(id + i.userData.side); i.visible = !(v && v.a > 0.5) && (gone.get(id) ?? 0) < 0.5 } }
 /** Take the house down and put up another. A fresh start brings its own furniture; otherwise yours comes along. */
 export function moveTo(id: StyleId, fresh: boolean) { restyle(id); if (fresh) { home.items = []; startFor(id) } else for (const p of evict()) home.ctx.inventory.add(p.id, 1); home.shells.forEach(g => SHELL.remove(g)); home.shells.clear(); batches.forEach(b => LIVE.remove(b.g)); batches.clear(); cuts.clear(); home.ready = false; pending = null; if (home.ctx.space.id === 'house') { finishBuild(); refresh(true); lastHour = -9 } }
 /** Where the animal meets the floor: a soft dark pool the big shadow map is too coarse to draw. */
@@ -52,7 +62,7 @@ export const houseSystem: System = {
     home.ctx = ctx; home.scene = ctx.spaces.house.scene; const s = home.scene; s.add(SHELL, LIVE, air); s.background = null; s.fog = null
     key = new THREE.DirectionalLight('#fff', 4); key.castShadow = ctx.quality !== 'low' || true; const ms = ctx.quality === 'high' ? 4096 : ctx.quality === 'medium' ? 2048 : 1024; key.shadow.mapSize.set(ms, ms); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.045; key.shadow.radius = 2.5; s.add(key, key.target, blob); hemi = new THREE.HemisphereLight('#fff', '#a58a70', 1); s.add(hemi); lamp = new THREE.PointLight('#ffc58a', 0, 6, 2); s.add(lamp)
     s.onBeforeRender = (_r, _s, cam) => { HU.uHouse.value = 1; if (!home.ready) return; if (taking.on) { apply(0); for (const v of HU.uCut.value) v.w = 0; HU.uCeil.value = 0; look(cam, roomAt(cam.position.x, cam.position.z) ?? focusRoom, zoneNow()); hide(); return } target(cam); look(cam, focusRoom, zoneNow()); hide(); if (lastCam.distanceToSquared(cam.position) > 2.2) { apply(9); } lastCam.copy(cam.position) }; s.onAfterRender = () => { HU.uHouse.value = 0 }
-    ctx.items.register([...FURN.values()].map(f => ({ id: f.id, name: f.name, category: ['Paintings', 'Curios', 'Plants', 'Textiles', 'Rugs'].includes(f.group) || f.kind === 'small' ? 'decor' as const : 'furniture' as const, desc: f.desc, value: f.price, rarity: (f.price > 300 ? 3 : f.price > 150 ? 2 : f.price > 60 ? 1 : 0) as 0 | 1 | 2 | 3, color: '#b98a57', tags: ['house', f.group.toLowerCase(), f.col.toLowerCase()].filter(Boolean), build: () => { const b = new Build(); f.build(b, optsFor(f, {})); const g = b.done(); g.scale.setScalar(f.k ?? 1); return g } })))
+    ctx.items.register([...FURN.values()].map(f => ({ id: f.id, name: f.name, category: ['Paintings', 'Curios', 'Plants', 'Textiles', 'Rugs'].includes(f.group) || f.kind === 'small' ? 'decor' as const : 'furniture' as const, desc: f.desc, value: f.price, rarity: (f.price > 300 ? 3 : f.price > 150 ? 2 : f.price > 60 ? 1 : 0) as 0 | 1 | 2 | 3, color: '#b98a57', tags: ['house', f.group.toLowerCase(), f.col.toLowerCase()].filter(Boolean), build: () => { const b = new Build(); f.build(b, optsFor(f, {})); const g = b.done(); g.scale.setScalar(f.k ?? 1); g.userData.front = true; if (f.group === 'Paintings') g.userData.inks = 5; if (f.group === 'Paintings' || /^(gem-cabinet|midnight-bookcase)$/.test(f.id)) g.userData.clear = true; if (f.id.startsWith('plate-') && f.group === 'Paintings') g.userData.sheet = true; return g } })))
     startFor('bramble')
     ctx.save.slice('house', {
       save: () => ({ v: 1, style: style.id, chosen: home.chosen, known: home.known, dye: home.dye, items: home.items.map(p => ({ ...p, x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), r: +p.r.toFixed(4) })), next: home.next, owned: [...owned], looks: home.looks, snaps }),
@@ -69,9 +79,9 @@ export const houseSystem: System = {
     const h = ctx.clock.hour; clockLight(h, ctx.time); if (Math.abs(h - lastHour) > 0.3) { lastHour = h; home.relight = true } refresh(); plant(); { const z = zoneNow(), g = garden!.position; g.set(z === 'main' ? 0 : z === 'attic' ? 60.3 : -60.8, z === 'main' ? 0 : z === 'attic' ? -4.6 : 1.75, 0); GU.uOff.value.copy(g) } frame(); flameMat.uniforms.uTime.value = ctx.time; outsideLight(); airLight(ctx.renderer.domElement.height)
     const { cx, cz, hw } = fit; key.target.position.set(cx, 0, cz); key.position.copy(key.target.position).addScaledVector(sun, 40); const c = key.shadow.camera; if (c.right !== hw) { c.left = -hw; c.right = hw; c.top = hw; c.bottom = -hw; c.near = 5; c.far = 80; c.updateProjectionMatrix() } key.color.copy(sunCol); key.intensity = state.sunI
     { const p = ctx.player.position, out = roomAt(p.x, p.z)?.id === 'terrace' ? 1 : 0.64, u = GU.uDim; u.value += (out * state.day + 0.42 * (1 - state.day) - u.value) * Math.min(1, dt * 3); blob.position.set(p.x, p.y + 0.012, p.z); blob.visible = ctx.player.object.visible }
-    { const at = roomAt(ctx.player.position.x, ctx.player.position.z)?.id ?? ''; if (at && !decor.on) for (const g of LIVE.children) if (g.name.startsWith('items-') && g.children.length) { const on = g.name.startsWith('items-' + at) || at === 'terrace' && g.name.startsWith('items-living') || at === 'living' && g.name.startsWith('items-terrace'); if (g.userData.cast !== on || g.userData.n !== g.children.length) { g.userData.cast = on; g.userData.n = g.children.length; g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.userData.cast0 ??= m.castShadow; m.castShadow = on && m.userData.cast0 } }) } } }
+    { const at = roomAt(ctx.player.position.x, ctx.player.position.z)?.id ?? ''; if (at && !decor.on && !stage.on) for (const g of LIVE.children) if (g.name.startsWith('items-') && g.children.length) { const on = g.name.startsWith('items-' + at) || at === 'terrace' && g.name.startsWith('items-living') || at === 'living' && g.name.startsWith('items-terrace'); if (g.userData.cast !== on || g.userData.n !== g.children.length) { g.userData.cast = on; g.userData.n = g.children.length; g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.userData.cast0 ??= m.castShadow; m.castShadow = on && m.userData.cast0 } }) } } }
     const p = ctx.player.position; sampleAt(p.x, 0.8, p.z, tmpC); const m = Math.max(tmpC.r, tmpC.g, tmpC.b, 0.01); hemi.color.copy(tmpC).multiplyScalar(1 / m); hemi.groundColor.copy(hemi.color).multiplyScalar(0.55); hemi.intensity = m * 0.72; lamp.intensity = 0
     apply(dt); if (probe(ctx) || mirrors(ctx, dt)) apply(0)
   },
 }
-export const houseSystems: System[] = [houseSystem, useSystem, decorSystem]
+export const houseSystems: System[] = [houseSystem, useSystem, decorSystem, raiseSystem]

@@ -1,12 +1,12 @@
 /** Public face of the flora stream. Safe to call at any time after import; the forest is computed once and never changes. */
 import { theStand, type Tree } from './place.ts'
-import { SPEC, type Kind } from './trees.ts'
+import { SPEC, poise, stretch, type Kind } from './trees.ts'
 export type { Kind, Tree }
 export interface TreeInfo { x: number; y: number; z: number; kind: Kind; /** metres */ height: number; /** trunk radius at chest height */ trunk: number; /** height where the crown starts */ crown: number }
 let list: TreeInfo[] | null = null
 /** Every tree inside the playable valley (not the pines on the mountain walls). */
 export function treeList(): TreeInfo[] {
-  return list ??= theStand().trees.filter(t => !t.rim).map(t => ({ x: t.x, y: t.y, z: t.z, kind: t.kind, height: t.height, trunk: SPEC[t.kind].trunk * t.s, crown: SPEC[t.kind].h * SPEC[t.kind].clear * t.s }))
+  return list ??= theStand().trees.filter(t => !t.rim).map(t => ({ x: t.x, y: t.y, z: t.z, kind: t.kind, height: t.height * stretch(poise(t.kind, t.x, t.z).tall), trunk: SPEC[t.kind].trunk * t.s, crown: SPEC[t.kind].h * SPEC[t.kind].clear * t.s * stretch(poise(t.kind, t.x, t.z).tall) }))
 }
 /** Trees that make sense to shake: grown, but not giants. Shake one with shakeTree. */
 export const shakeables = () => treeList().filter(t => t.kind !== 'elder' && t.kind !== 'pine' && t.height > 4)

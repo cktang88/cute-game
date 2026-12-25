@@ -7,6 +7,7 @@ import { Batch } from './batch.ts'
 import { at, C, detail, hash1, mix, mul, n3, Sculpt, ss, TAU, type P3, type RGB } from './geo.ts'
 import { plantMat } from './materials.ts'
 import { baseId, buildItem, CROSSES, isPerfect } from './models.ts'
+import { padActive } from '../ui/hud.ts'
 import { growOf, kindOf, stageModel } from './plants.ts'
 import { grove, replant, seedOf, TREES, treeMatrix, treeShape, type Standing } from './orchard.ts'
 import { bakeShadows, fixed, updateFixed } from './lod.ts'
@@ -33,8 +34,11 @@ const say = (p: Plot): string | null => {
   if (p.id && p.stage === 4) return p.tree ? `Shake the ${TREES[kindOf(p.id)].name}` : `${growOf(p.id)!.form === 'root' ? 'Pull' : 'Harvest'} ${nm}`
   if (p.id) return p.wet <= 0.2 ? `Water ${ctx.items.get(baseId(p.id)).name.toLowerCase()}` : null
   if (!p.tilled) return 'Turn the soil'
-  const s = plantable(p.tree); if (!s.length) return null; if (!s.some(i => i.id === seed)) return 'Choose what to plant'; return `Plant ${ctx.items.get(seed).name.toLowerCase()}`
+  const s = plantable(p.tree); if (!s.length) return null; if (!s.some(i => i.id === seed)) return 'Choose what to plant'; return `Plant ${ctx.items.get(seed).name.toLowerCase()}${s.length > 1 && hinted < 5 ? swapHint() : ''}`
 }
+/** How often the seed hint has been of use; it goes once the wheel has been opened by hand or five seeds are in. */
+let hinted = 0
+const swapHint = () => matchMedia('(pointer: coarse)').matches ? ' · + for other seeds' : padActive() ? ' · Y for other seeds' : ' · F for other seeds'
 type Mode = 'till' | 'plant' | 'water' | 'harvest'
 const modeOf = (p: Plot): Mode | null => !open(p) || p.pull ? null : p.id ? p.stage === 4 ? 'harvest' : p.wet <= 0.2 ? 'water' : null : p.tilled ? 'plant' : 'till'
 const plantable = (tree: boolean): WheelItem[] => ctx.inventory.all().filter(i => { const g = growOf(i.id); return g && ctx.items.get(i.id).growsInto && (g.form === 'tree') === tree }).map(i => { const g = growOf(i.id)!, l = ctx.items.get(g.likes).name.toLowerCase(); return { id: i.id, n: i.n, note: `Likes company: ${l}. ${g.hours < 2.3 ? 'Quick' : g.hours < 3.3 ? 'Steady' : 'Takes its time'}${g.again ? ', keeps giving' : ''}` } })
@@ -42,7 +46,7 @@ let brush: Mode | null = null, brushAt = 0, brushTree = false
 function use(p: Plot) {
   if (busy()) return; const m = modeOf(p); if (!m) return
   if (m === 'plant') { const s = plantable(p.tree); if (!s.some(i => i.id === seed)) { openWheel(ctx, 'Plant', s, id => { seed = id; doPlant(p, true) }, seed); return } doPlant(p, true); brush = 'plant' }
-  else if (m === 'till') { doTill(p, true); brush = 'till' } else if (m === 'harvest') { p.tree ? doShake(p) : doHarvest(p, true); brush = p.tree ? null : 'harvest' } else { brush = 'water'; pour.t = 0; pour.min = 0.5; pour.next = 0 }
+  else if (m === 'till') { doTill(p, true); brush = 'till' } else if (m === 'harvest') { p.tree ? doShake(p) : doHarvest(p, true); brush = p.tree ? null : 'harvest' } else { brush = 'water'; pour.t = 0; pour.min = 0.5; pour.next = 0; pour.aim = p; pour.x = ctx.player.position.x; pour.z = ctx.player.position.z }
   brushTree = p.tree; brushAt = ctx.time + 0.42
 }
 const doing = (first: boolean, kind: 'dig' | 'place' | 'pluck', p: Plot, f: () => void) => { if (first) contact(kind, P(p), f); else f() }
@@ -56,7 +60,7 @@ function doPlant(p: Plot, first = false) {
     if (p.id || !ctx.inventory.remove(id, 1)) return; p.pull = 1; const m = buildItem(id, 1), a = ctx.player.position.clone().add(new THREE.Vector3(0, 0.6, 0)), b = P(p, 0.05); W().add(m)
     tween(0.26, k => { m.position.lerpVectors(a, b, k); m.position.y += Math.sin(k * Math.PI) * 0.55; m.scale.setScalar(0.34 * (1 - k * 0.45)); m.rotation.y = k * 5 }, () => {
       m.removeFromParent(); p.pull = 0; Object.assign(p, { id: baseId(id), seedPerfect: isPerfect(id), out: baseId(id), stage: 0, prog: 0, pop: 0, v: Math.floor(Math.random() * 3) }); dirty = true
-      sound('plant', b, 0.95 + Math.random() * 0.15, 0.9); chipBurst(b, '#6b452c', { n: 5, speed: 1, up: 2, size: 0.06 }); ringPop(b, '#cfe89a', 0.8); ctx.events.emit('crop:plant', { id })
+      sound('plant', b, 0.95 + Math.random() * 0.15, 0.9); chipBurst(b, '#6b452c', { n: 5, speed: 1, up: 2, size: 0.06 }); ringPop(b, '#cfe89a', 0.8); ctx.events.emit('crop:plant', { id }); hinted++
     })
   })
 }
@@ -82,14 +86,16 @@ function doShake(p: Plot) {
     ctx.events.emit('crop:harvest', { id: p.out, n }); p.stage = 3; p.prog = 0; p.out = p.id!; p.pull = 0; dirty = true })
 }
 // ---------------------------------------------------------------- the can
-const pour = { t: 0, min: 0, next: 0, drip: 0 }, F = new THREE.Vector3(), R0 = new THREE.Vector3()
+const pour = { t: 0, min: 0, next: 0, drip: 0, /** the plant the prompt named: the first water goes there, whichever way the hero faces */ aim: null as Plot | null, x: 0, z: 0 }, F = new THREE.Vector3(), R0 = new THREE.Vector3()
 function water(dt: number) {
   const pl = ctx.player, held = ctx.input.down('interact'); pour.t += dt; if (!held && pour.t > pour.min) { brush = null; return }
-  F.set(pl.position.x + Math.sin(pl.yaw) * 1.05, pl.position.y, pl.position.z + Math.cos(pl.yaw) * 1.05)
-  if (ctx.time >= pour.next) { pour.next = ctx.time + 0.8; pl.act('water', F); sound('water', F, 0.95 + Math.random() * 0.1, 0.7) } if (pour.t < 0.2) return
+  const stood = Math.hypot(pl.velocity.x, pl.velocity.z) < 0.4; if (pour.aim && pour.t > pour.min && Math.hypot(pl.position.x - pour.x, pl.position.z - pour.z) > 0.5) pour.aim = null // walked on: from here the can follows the hero
+  const q = pour.aim, yaw = q ? Math.atan2(q.x - pl.position.x, q.z - pl.position.z) : pl.yaw, sn = Math.sin(yaw), cs = Math.cos(yaw)
+  if (q) F.set(q.x, pl.position.y, q.z); else F.set(pl.position.x + sn * 1.05, pl.position.y, pl.position.z + cs * 1.05)
+  if (ctx.time >= pour.next) { pour.next = ctx.time + 0.8; pl.act('water', q || stood ? R0.set(pl.position.x + sn * 0.45, pl.position.y, pl.position.z + cs * 0.45) : F); sound('water', F, 0.95 + Math.random() * 0.1, 0.7) } if (pour.t < 0.2) return
   pour.drip += dt * 60
-  while (pour.drip > 1) { pour.drip--; R0.set(pl.position.x + Math.sin(pl.yaw) * 0.62, pl.position.y + 0.62, pl.position.z + Math.cos(pl.yaw) * 0.62); // a fan of water that swings a little, and small crowns where it lands
-    const a = pl.yaw + Math.sin(ctx.time * 5) * 0.28, sp = 1.3 + Math.random() * 1.6; R0.y += 0.12; burst('drop', R0, { n: 3, speed: 0.4, up: 1.3, size: 0.085, radius: 0.07, life: 0.62, gravity: 8, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, colors: ['#d9f6ff', '#a4e2f7', '#ffffff', '#7fd0f0'] })
+  while (pour.drip > 1) { pour.drip--; R0.set(pl.position.x + sn * 0.62, pl.position.y + 0.62, pl.position.z + cs * 0.62); // a fan of water that swings a little, and small crowns where it lands
+    const a = yaw + Math.sin(ctx.time * 5) * 0.28, sp = 1.3 + Math.random() * 1.6; R0.y += 0.12; burst('drop', R0, { n: 3, speed: 0.4, up: 1.3, size: 0.085, radius: 0.07, life: 0.62, gravity: 8, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, colors: ['#d9f6ff', '#a4e2f7', '#ffffff', '#7fd0f0'] })
     if (Math.random() < 0.35) { R0.set(pl.position.x + Math.sin(a) * (1.1 + Math.random() * 0.6), pl.position.y + 0.3, pl.position.z + Math.cos(a) * (1.1 + Math.random() * 0.6)); burst('drop', R0, { n: 3, speed: 0.8, up: 1.1, size: 0.07, radius: 0.05, life: 0.3, gravity: 7, colors: ['#ffffff', '#c9f0ff'] }) } }
   for (const p of plots) if (open(p) && (p.tilled || p.tree) && Math.hypot(p.x - F.x, p.z - F.z) < (p.tree ? 1.5 : 1.2) && p.wet < WET - 0.5) { p.wet = WET; dirty = true; sound('water', P(p), 1.3 + Math.random() * 0.3, 0.35); if (p.id) { p.sway = 0.001; burst('spark', P(p, 0.3), { n: 3, speed: 0.6, up: 0.9, size: 0.08, life: 0.45, colors: ['#d8f4ff'] }) } burst('dust', P(p, 0.05), { n: 3, speed: 0.6, up: 0.2, size: 0.3, colors: ['#5a3d2c'] }) }
 }
@@ -238,7 +244,7 @@ function dressing() {
   for (let i = 0, q = 0; i < 400 && q < 40; i++) { const x = -32.7 + hash1(i + 210) * 13.6, z = 60.9 + hash1(i + 410) * 13.7; if (inBeds(x, z, 0.12) || onBrick(x, z, 0.1) || n3(x * 0.8, 4, z * 0.8) < 0.45) continue; q++; const r = 0.1 + hash1(i + 11) ** 2 * 0.24; cushion(x, z, r, i); if (q % 3 === 0) tuft(x + r, z + 0.05, 7, C('#6a9a48'), C('#cfe07a'), 0.16 + hash1(i) * 0.14, i) }
   for (let i = 0; i < 7; i++) cushion(-32.1 + hash1(i) * 0.5, 61.4 + i * 1.9 + (Math.abs(61.4 + i * 1.9 - 67.4) < 1 ? 1 : 0), 0.24 + hash1(i + 9) * 0.1, i)
   // straw where it was forked off the barrow
-  if (!far) for (let i = 0; i < (mid ? 80 : 260); i++) { const r = 0.75 * Math.sqrt(hash1(i + 4)), a = hash1(i + 90) * TAU, q = i % 3, x = [-20.65, -31.75, -26.1][q] + Math.sin(a) * r, z = [69.1, 63.4, 74][q] + Math.cos(a) * r; if (inBeds(x, z, 0.02)) continue; s.tube([[-0.1, 0, 0], [0, 0.015, 0.01], [0.1, 0, 0]], 0.007, mix(C('#cfae5c'), C('#e6d3a0'), hash1(i + 9)), { nu: 4, nv: 2, m: at(x, y(x, z) + 0.022 + hash1(i) * 0.03, z, 0, i, 0, 0.7 + hash1(i + 5)), s: [0.2, 0, 0, 0] }) }
+  if (!far) for (let i = 0; i < (mid ? 80 : 260); i++) { const r = 0.75 * Math.sqrt(hash1(i + 4)), a = hash1(i + 90) * TAU, q = i % 3, x = [-19.6, -31.75, -26.1][q] + Math.sin(a) * r, z = [69.1, 63.4, 74][q] + Math.cos(a) * r; if (inBeds(x, z, 0.02)) continue; s.tube([[-0.1, 0, 0], [0, 0.015, 0.01], [0.1, 0, 0]], 0.007, mix(C('#cfae5c'), C('#e6d3a0'), hash1(i + 9)), { nu: 4, nv: 2, m: at(x, y(x, z) + 0.022 + hash1(i) * 0.03, z, 0, i, 0, 0.7 + hash1(i + 5)), s: [0.2, 0, 0, 0] }) }
   // bean wigwams: hazel poles lashed at the top, scarlet runners winding up
   const POLE = [C('#8a6a48'), C('#c3a274')]
   for (const [wx, wz, sd] of [[-20.35, 73.35, 1], [-31.95, 71.6, 2]]) s.with(at(wx, y(wx, wz), wz, 0, sd, 0), () => { const n = 7, H = 2.15, R = 0.46; for (let i = 0; i < n; i++) { const a = i / n * TAU, f = (t: number): P3 => [Math.sin(a) * R * (1 - t * 1.12), H * t, Math.cos(a) * R * (1 - t * 1.12)]; s.tube([f(-0.03), f(0.5), f(1.02)], t => 0.02 - t * 0.006, (_u, v) => mix(POLE[0], POLE[1], n3(v * 30, i, 1)), { nu: 7, nv: 4 }); const reach = 0.55 + hash1(i + sd) * 0.4, m = far ? 5 : mid ? 11 : 20; for (let j = 0; j < m; j++) { const t = (j + 0.5) / m * reach, q = f(t), b = a + j * 2.4; s.leaf({ m: at(q[0], q[1], q[2], 0, b, 0).multiply(at(0, 0, 0.02, 1.0 + hash1(j) * 0.5, 0, 0)), len: (far ? 0.3 : mid ? 0.21 : 0.17) * (1 - t * 0.3), w: far ? 0.13 : mid ? 0.09 : 0.075, bend: 0.9, belly: 0.6, c: C('#4f8a3a'), c2: C('#a8cf5e'), nu: 4, nv: 6, s: leafy }); if (!far && j % 4 === 2) for (let e = 0; e < 4; e++) s.ball(0.02, C(e & 1 ? '#e8432a' : '#ff7a4a'), { nu: 6, nv: 5, s: [0.2, 0.6, 0, 0], m: at(q[0] * 1.25, q[1] + 0.05 + e * 0.028, q[2] * 1.25, 0, e, 0, [1.2, 0.8, 0.8]) }) } } s.lathe([[0.075, 1.86], [0.09, 1.89], [0.09, 1.95], [0.07, 1.98]], C('#c9a562'), { nu: 12, nv: 5 }) })
@@ -247,7 +253,7 @@ function dressing() {
   const bellJar: [number, number][] = [[0.27, 0], [0.28, 0.06], [0.255, 0.09], [0.26, 0.34], [0.2, 0.5], [0.11, 0.55], [0.12, 0.6], [0.16, 0.61], [0.13, 0.66], [0.04, 0.68], [0.045, 0.72], [0, 0.74]]; clay(-32.1, 69.6, bellJar); clay(-32.35, 70.25, bellJar.map(q => [q[0] * 0.8, q[1] * 0.78]))
   for (let i = 0; i < 4; i++) clay(-20.55 + i * 0.001, 61.35, [[0, i * 0.075], [0.1, i * 0.075], [0.14, 0.22 + i * 0.075], [0.16, 0.225 + i * 0.075], [0.16, 0.27 + i * 0.075], [0.135, 0.27 + i * 0.075], [0.12, 0.2 + i * 0.075]]); clay(-20.05, 61.6, [[0, 0], [0.09, 0], [0.13, 0.2], [0.145, 0.205], [0.145, 0.25], [0.12, 0.25], [0.1, 0.05], [0, 0.04]], 1.45)
   // a wooden barrow of straw, and a fork standing in it
-  s.with(at(-20.75, y(-20.75, 69.9), 69.9, 0, 0.35, 0), () => { const wood = (_u: number, v: number, p: P3) => mix(C('#7f98a0'), C('#b9c9c4'), n3(p[0] * 5, p[1] * 20, p[2] * 5) * (0.6 + v * 0.4)); const T = (u: number, t: number): P3 => { const a = u * TAU, sq = Math.pow(Math.abs(Math.sin(a)) ** 5 + Math.abs(Math.cos(a)) ** 5, -0.2), r = 0.7 + t * 0.3; return [Math.sin(a) * sq * 0.34 * r, 0.3 + t * 0.32, Math.cos(a) * sq * 0.5 * r] }
+  s.with(at(-19.45, y(-19.45, 69.75), 69.75, 0, 0.12, 0), () => { const wood = (_u: number, v: number, p: P3) => mix(C('#7f98a0'), C('#b9c9c4'), n3(p[0] * 5, p[1] * 20, p[2] * 5) * (0.6 + v * 0.4)); const T = (u: number, t: number): P3 => { const a = u * TAU, sq = Math.pow(Math.abs(Math.sin(a)) ** 5 + Math.abs(Math.cos(a)) ** 5, -0.2), r = 0.7 + t * 0.3; return [Math.sin(a) * sq * 0.34 * r, 0.3 + t * 0.32, Math.cos(a) * sq * 0.5 * r] }
     s.surface({ nu: far ? 8 : 32, nv: 4, close: true, s: [0.15, 0, 0, 0], p: (u, v) => v === 0 ? [0, 0.3, 0] : v < 0.8 ? T(u, (v - 0.25) * 2) : [T(u, 1)[0] * 0.93, 0.62, T(u, 1)[2] * 0.95], c: wood }); s.ball(0.42, (_u, _v, p) => mix(C('#c9a552'), C('#f7e6a8'), n3(p[0] * 22, p[1] * 60, p[2] * 22)), { nu: 26, nv: 12, m: at(0, 0.6, 0, 0, 0, 0, [0.72, 0.42, 1.06]), s: [0.2, 0.2, 0, 0], f: (a, b, c) => 1 + (n3(a * 5, b * 5, c * 5) - 0.5) * 0.3 })
     if (!far) for (let i = 0; i < (mid ? 40 : 130); i++) { const a = i * 2.4, r = Math.sqrt((i + 0.5) / 130), x = Math.sin(a) * r * 0.31, z = Math.cos(a) * r * 0.45; s.tube([[-0.1, -0.02, 0], [0, 0.03, 0], [0.11, hash1(i) * 0.09 - 0.05, 0.02]], 0.0065, mix(C('#b98f42'), C('#fbeeb8'), hash1(i + 9)), { nu: 4, nv: 3, m: at(x, 0.6 + 0.17 * Math.sqrt(Math.max(0, 1 - r * r)), z, (hash1(i + 2) - 0.5) * 0.8, i * 1.9, (hash1(i + 4) - 0.5) * 0.9), s: [0.2, 0.2, 0, 0] }) }
     for (const q of [-1, 1]) { s.tube([[q * 0.13, 0.2, 0.78], [q * 0.24, 0.3, 0.3], [q * 0.27, 0.36, -0.5], [q * 0.27, 0.5, -1.0]], 0.026, C('#a98358'), { nu: 8, nv: 8 }); s.tube([[q * 0.25, 0.34, -0.4], [q * 0.27, 0, -0.45]], 0.024, C('#8a6844'), { nu: 6, nv: 3 }) }
@@ -265,7 +271,7 @@ export const gardenPlots = plots, gardenSlots = slots
 export const gardenSystem: System = {
   name: 'gather-garden',
   setup(c) {
-    ctx = c; clearGrass(); batch = new Batch('gather:crops', true); W().add(batch.group); const cols = c.spaces.world.colliders, build = (show = named('show'), named('garden')), put = (make: () => THREE.BufferGeometry | THREE.Object3D, x: number, y: number, z: number, ry = 0, o: { shadow?: boolean; k?: number; clear?: boolean } = {}) => { const h = new THREE.Group(); h.position.set(x, y, z); h.rotation.y = ry; build.add(h); fixed(c, h, make, o); return h }
+    ctx = c; clearGrass(); batch = new Batch('gather:crops', true); W().add(batch.group); const cols = c.spaces.world.colliders, build = (show = named('show'), named('garden')), put = (make: () => THREE.BufferGeometry | THREE.Object3D, x: number, y: number, z: number, ry = 0, o: { shadow?: boolean; k?: number; clear?: [number, number][] } = {}) => { const h = new THREE.Group(); h.position.set(x, y, z); h.rotation.y = ry; build.add(h); fixed(c, h, make, o); return h }
     const soil = (t: boolean) => { const m = new THREE.InstancedMesh(soilModel(t, c.quality === 'low' ? 0.24 : c.quality === 'medium' ? 0.7 : 1), plantMat, 48); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.setColorAt(0, col.set('#fff')); m.userData.noReflect = true; m.name = 'gather:soil'; W().add(m); return m }; soilT = soil(true); soilU = soil(false)
     detail.k = 0.3; const pegG = pegsModel(), sign = signModel(); detail.k = 1
     BEDS.forEach(([x, z], i) => {
@@ -278,9 +284,10 @@ export const gardenSystem: System = {
     put(() => { const s = new Sculpt(0.8); for (const p of plots) if (p.tree) for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, r = 0.66 + hash1(i + p.k) * 0.07, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; s.ball(0.14 + hash1(i * 3 + p.k) * 0.05, mix(C('#837d74'), C('#c0b8a8'), hash1(i + p.k * 3)), { nu: 9, nv: 7, s: [0.1, 0, 0, 0], m: at(x, heightAt(x, z) + 0.03, z, 0, i, 0, [1.1, 0.7, 0.9]), f: (q, w, e) => 0.8 + 0.35 * n3(q * 2 + i, w * 2, e * 2) }) }
       for (const p of plots) if (p.tree) s.lathe([[0.7, -0.05], [0.5, 0.05], [0.25, 0.08], [0, 0.09]], (_u, _v, q) => mix(C('#4a2f20'), C('#8a5d3c'), n3(q[0] * 14 + p.k, q[1] * 14, q[2] * 14)), { nu: 26, nv: 8, m: at(p.x, p.y, p.z), s: [0.04, 0, 0, 0] }); return s.geometry() }, 0, 0, 0, 0, { shadow: false })
     // the shed, the butt, the fence and the gate
-    const obj = (make: () => THREE.Object3D, x: number, z: number, ry = 0) => put(make, x, heightAt(x, z), z, ry); obj(shedModel, -30.6, 59.3, 0); cols.add({ kind: 'box', x: -30.6, z: 59.3, hx: 1.4, hz: 1.12 }); obj(buttModel, -28.65, 59.95); cols.add({ kind: 'circle', x: -28.65, z: 59.95, r: 0.45 }); put(gateModel, -18.62, heightAt(-18.62, 67.45), 67.45, Math.PI / 2, { clear: true }); for (const q of [-0.76, 0.76]) cols.add({ kind: 'circle', x: -18.7, z: 67.45 + q, r: 0.12 })
+    const obj = (make: () => THREE.Object3D, x: number, z: number, ry = 0) => put(make, x, heightAt(x, z), z, ry); obj(shedModel, -30.6, 59.3, 0); cols.add({ kind: 'box', x: -30.6, z: 59.3, hx: 1.4, hz: 1.12 }); obj(buttModel, -28.65, 59.95); cols.add({ kind: 'circle', x: -28.65, z: 59.95, r: 0.45 }); put(gateModel, -18.62, heightAt(-18.62, 67.45), 67.45, Math.PI / 2, { clear: [-0.75, 0.75].map(q => [-18.62, 67.45 + q] as [number, number]) }); for (const q of [-0.76, 0.76]) cols.add({ kind: 'circle', x: -18.7, z: 67.45 + q, r: 0.12 })
     const run: { a: [number, number]; b: [number, number] }[] = [{ a: [-18.6, 66.6], b: [-18.6, 63.6] }, { a: [-18.6, 63.6], b: [-20.7, 60.6] }, { a: [-20.7, 60.6], b: [-27.9, 60.5] }, { a: [-32.6, 60.6], b: [-32.6, 66.5] }, { a: [-32.6, 68.4], b: [-32.6, 74.7] }, { a: [-32.6, 74.7], b: [-18.6, 74.7] }, { a: [-18.6, 74.7], b: [-18.6, 68.3] }]
     put(() => fenceModel(run, heightAt), 0, 0, 0); for (const { a, b } of run) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 1.2); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, y = heightAt(x, z); cols.add({ kind: 'box', x, z, hx: L / n / 2, hz: 0.06, yaw: -Math.atan2(b[1] - a[1], b[0] - a[0]), y0: y - 1, y1: y + 0.72 }) } }
+    for (const z of [69.35, 69.95, 70.4]) cols.add({ kind: 'circle', x: -19.45 + (z - 69.75) * 0.12, z, r: z > 70.2 ? 0.2 : 0.36, y1: heightAt(-19.45, 69.75) + 0.7 }) // the barrow
     put(dressing, 0, 0, 0, 0, { shadow: false })
     const slot = (x: number, y: number, z: number, yaw: number, size: number) => { const s: Slot = { x, y, z, yaw, size, id: null, mesh: null, it: null! }; s.it = { space: 'world', position: new THREE.Vector3(x, y, z), radius: 1.35, priority: -0.02, prompt: () => wheelOpen() ? null : s.id ? `Take the ${c.items.get(s.id).name.toLowerCase()}` : 'Put something on show', interact: () => onSlot(s) }; c.interactables.add(s.it); slots.push(s) }
     const stand = (k: keyof typeof STANDS, x: number, z: number, ry: number, r: number) => { const o = obj(STANDS[k].build, x, z, ry); if (r) cols.add({ kind: 'circle', x, z, r }); return o.position.y + STANDS[k].top }
@@ -293,9 +300,9 @@ export const gardenSystem: System = {
     const left: [number, string, number][] = [[0, 'carrot', 4], [1, 'lavender', 4], [2, 'carrot', 4], [3, 'strawberry', 4], [4, 'carrot', 4], [5, 'cabbage', 3], [6, 'daisy', 2], [7, 'tomato', 3]]; for (const [i, id, s] of left) Object.assign(plots[i], { tilled: true, id, out: id, stage: s, v: i % 3 }); Object.assign(plots[49], { id: 'apple', out: 'apple', stage: 4, v: 0 })
     for (let i = 0; i < 6; i++) setBed(i)
     setSlot(slots[5], 'pumpkin'); setSlot(slots[6], 'amethyst'); setSlot(slots[7], 'riverstone'); setSlot(slots[1], 'pinecone'); setSlot(slots[3], 'feather') // the last tenant left a few things
-    c.save.slice<{ owned: boolean[]; t: number; seed: string; plots: any[][]; show: (string | null)[] }>('garden', {
-      save: () => ({ owned: [...owned], t: isDay(), seed, plots: plots.map(p => [+p.tilled, p.id, p.stage, +p.prog.toFixed(3), +p.wet.toFixed(2), +p.seedPerfect, p.out, p.v]), show: slots.map(s => s.id) }),
-      load: d => { d.owned.forEach((o, i) => { owned[i] = o }); for (let i = 0; i < 6; i++) setBed(i); clock = d.t; if (d.seed) seed = d.seed; d.plots.forEach((q, i) => { const p = plots[i]; if (!p) return; const ok = !q[1] || growOf(q[1]); Object.assign(p, { tilled: !!q[0], id: ok ? q[1] : null, stage: q[2], prog: q[3], wet: q[4], seedPerfect: !!q[5], out: q[6], v: q[7], pop: 1, pull: 0 }) }); d.show.forEach((id, i) => { if (slots[i]) setSlot(slots[i], id) }); dirty = true },
+    c.save.slice<{ owned: boolean[]; t: number; seed: string; plots: any[][]; show: (string | null)[]; hint?: number }>('garden', {
+      save: () => ({ owned: [...owned], t: isDay(), seed, plots: plots.map(p => [+p.tilled, p.id, p.stage, +p.prog.toFixed(3), +p.wet.toFixed(2), +p.seedPerfect, p.out, p.v]), show: slots.map(s => s.id), hint: hinted }),
+      load: d => { d.owned.forEach((o, i) => { owned[i] = o }); for (let i = 0; i < 6; i++) setBed(i); clock = d.t; hinted = d.hint ?? 0; if (d.seed) seed = d.seed; d.plots.forEach((q, i) => { const p = plots[i]; if (!p) return; const ok = !q[1] || growOf(q[1]); Object.assign(p, { tilled: !!q[0], id: ok ? q[1] : null, stage: q[2], prog: q[3], wet: q[4], seedPerfect: !!q[5], out: q[6], v: q[7], pop: 1, pull: 0 }) }); d.show.forEach((id, i) => { if (slots[i]) setSlot(slots[i], id) }); dirty = true },
     })
     extraGlints.add(() => { for (const p of plots) if (p.id && p.stage === 4 && isPerfect(p.out)) glint.add(p.x, p.y + 0.5, p.z, hash1(p.k), 3) })
   },
@@ -303,7 +310,7 @@ export const gardenSystem: System = {
     tick -= dt; if (tick < 0) { tick = 0.25; grow() } if (c.space.id !== 'world') { brush = null; return }
     if (Math.hypot(c.player.position.x + 25, c.player.position.z - 67) > 90 && !dirty) return
     if (brush === 'water') water(dt); else sweep()
-    if (c.input.pressed('secondary') && !c.input.locked && !c.ui.openPanel && !wheelOpen()) { const p = plots.find(q => open(q) && !q.id && q.tilled && Math.hypot(q.x - c.player.position.x, q.z - c.player.position.z) < 2.2); if (p) openWheel(c, 'Plant', plantable(p.tree), id => { seed = id; doPlant(p, true) }, seed) }
+    if (c.input.pressed('secondary') && !c.input.locked && !c.ui.openPanel && !wheelOpen()) { const p = plots.find(q => open(q) && !q.id && q.tilled && Math.hypot(q.x - c.player.position.x, q.z - c.player.position.z) < 2.2); if (p) hinted = 5; if (p) openWheel(c, 'Plant', plantable(p.tree), id => { seed = id; doPlant(p, true) }, seed) }
     let anim = false; for (const p of plots) { if (p.pop < 1) { p.pop = Math.min(1, p.pop + dt * 1.5); anim = true } if (p.sway > 0 && p.sway < 1.2) { p.sway += dt; anim = true } const t = p.wet > 0.2 ? 1 : 0; if (Math.abs(p.dark - t) > 0.01) { p.dark += (t - p.dark) * Math.min(1, dt * 7); anim = true } }
     updateFixed(c); if (dirty || anim || drawn.distanceToSquared(c.player.position) > 4) draw()
   },

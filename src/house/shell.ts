@@ -66,7 +66,7 @@ export const SEATS = ['living-s', 'library-n', 'hall-gallery']
 /** Build one room. The group holds a handful of meshes, one per material. */
 export function buildRoom(r: Room, lk: Look): THREE.Group {
   if (r.ceil === 'open') return buildTerrace(r, lk); const SKIN: Surf = { c: style.skin.wall, c2: style.skin.wall2, r: 0.9, l: style.skin.layer === 'plain' ? 'patina' : style.skin.layer }, BEAM: Surf = { ...OAK, c: style.beam[0], c2: style.beam[1] }
-  const G = new THREE.Group(); G.name = 'shell-' + r.id; const tf = finish(lk.trim), bare = TIMBERS.some(t => t.id === lk.trim), trim: Surf = { c: tf.swatch, c2: shadeHex(tf.swatch, bare ? -0.16 : -0.04), r: bare ? 0.6 : 0.45, l: bare ? 'wood' : 'paint' }, b = new Build(), cb = new Build(), sb = new Build(), WP: number[] = [], WN: number[] = [], WU: number[] = [], WE: number[] = [], WI: number[] = []
+  const G = new THREE.Group(); G.name = 'shell-' + r.id; const tf = finish(lk.trim), bare = TIMBERS.some(t => t.id === lk.trim), trim: Surf = { c: tf.swatch, c2: shadeHex(tf.swatch, bare ? -0.16 : -0.04), r: bare ? 0.6 : 0.45, l: bare ? 'wood' : 'paint' }, b = new Build(), cb = new Build(), sb = new Build(), high = new Map<Side, Build>(), WP: number[] = [], WN: number[] = [], WU: number[] = [], WE: number[] = [], WI: number[] = []
   const LX = r.x1 - r.x0, LZ = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2
   for (const s of ['n', 's', 'w', 'e'] as Side[]) {
     const len = sideLen(r, s), h = wallTop(r, s), [ox, oz] = sideOrigin(r, s), ops = openingsOn(r, s), yaw = SIDES[s].yaw, gable = (s === 'w' || s === 'e') ? r.ceil === 'slope' || r.ceil === 'vault' || r.ceil === 'glass' : r.ceil === 'gable'
@@ -97,7 +97,7 @@ export function buildRoom(r: Room, lk: Look): THREE.Group {
       for (const [a, e] of S1) { field(a, e, low); b.mat(trim).box(e - a, 0.062, 0.044, (a + e) / 2, low - 0.034, 0.02, { b: 0.02 }) } for (const o of under) field(o.u - o.w / 2 - 0.1, o.u + o.w / 2 + 0.1, o.sill - 0.11)
     }
     if (r.lower === 'dado' || r.ceil === 'coffer') { b.mat(trim).box(len, 0.03, 0.03, len / 2, h - 0.62, 0.015, { b: 0.01 }) }
-    if (shelved(r.id, s)) { sb.push(ox, 0, oz, { ry: yaw }); plateShelf(sb, len, ops, bare || style.id === 'bramble' ? trim : BEAM, r.id.length * 7 + yaw * 10); sb.pop() }
+    if (shelved(r.id, s)) { const hb = new Build(); high.set(s, hb); hb.push(ox, 0, oz, { ry: yaw }); plateShelf(hb, len, ops, bare || style.id === 'bramble' ? trim : BEAM, r.id.length * 7 + yaw * 10); hb.pop() }
     b.pop(); cb.push(ox, 0, oz, { ry: yaw }); if (!gable && r.ceil !== 'slope' && r.ceil !== 'vault' && r.ceil !== 'glass' && r.ceil !== 'gable' && r.ceil !== 'slats' && r.ceil !== 'bower') { cb.mat(PLASTER); cornice(cb, len, h, r.ceil === 'beams' ? 0.75 : 1.15) } cb.pop()
   }
   // ---- ceiling
@@ -127,7 +127,7 @@ export function buildRoom(r: Room, lk: Look): THREE.Group {
   const f = new THREE.Mesh(fg, floorMat(lk.floor)); f.receiveShadow = true; f.name = 'floor'; G.add(f)
   const base = new Build().mat(STONE).box(LX + WALL * 2 + 0.1, 0.34, LZ + WALL * 2 + 0.1, cx, -0.355, cz, { b: 0.02 }).done({ mat: M.ground }); G.add(base)
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); wg.setAttribute('normal', new THREE.Float32BufferAttribute(WN, 3)); wg.setAttribute('uv', new THREE.Float32BufferAttribute(WU, 2)); wg.setAttribute('edge', new THREE.Float32BufferAttribute(WE, 4)); wg.setIndex(WI)
-  const w = new THREE.Mesh(wg, wallMat(lk.wall)); w.castShadow = w.receiveShadow = true; w.name = 'walls'; G.add(w, b.done({ mat: M.trim })); const c = cb.done({ mat: M.ceil }); c.name = 'ceiling'; G.add(c, sb.done())
+  const w = new THREE.Mesh(wg, wallMat(lk.wall)); w.castShadow = w.receiveShadow = true; w.name = 'walls'; G.add(w, b.done({ mat: M.trim })); const c = cb.done({ mat: M.ceil }); c.name = 'ceiling'; G.add(c, sb.done()); for (const [s, q] of high) { const g = new THREE.Group(), i = q.done(); i.userData.side = s; g.name = 'high'; g.add(i); G.add(g) } // goes with its wall when the wall is cut away
   const lid = r.ceil !== 'glass'; if (lid) { const flat = ['flat', 'beams', 'coffer', 'slats'].includes(r.ceil), s = new THREE.Mesh(new THREE.BoxGeometry(LX + 0.4, 0.4, LZ + 0.4), LID); s.position.set(cx, (r.ceil === 'gable' ? r.eave ?? r.h : r.h) + 0.22, cz); s.castShadow = true; s.userData.stand = flat ? 'always' : 'hidden'; G.add(s) } // keeps the sun out of the joint between wall and ceiling
   { const s = new THREE.Mesh(wg, LID2); s.castShadow = true; s.userData.stand = 'hidden'; G.add(s) }
   return G

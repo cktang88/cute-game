@@ -31,6 +31,11 @@ Fixed since, **not judged again**: faceted plums near the camera, larger nuts, r
 
 Unbuilt beds are now old furrows with self-sown fennel, beans on canes, squash, kale and leeks (`fallow()` in `garden.ts`), and garden soil is darker. Also **not judged**; the director asked for no more rounds before the playthrough. The survivors vanish when a bed is bought and cast no sun shadow.
 
+## After the first playthrough (gathering 8, farming 7)
+- Watering goes to the plant the prompt names. `gathertest` tries digging, planting, watering, harvesting and mining while facing eight ways.
+- "F for other seeds" stays on the plant prompt until the wheel is opened that way or five seeds are in (Y on a pad, + on touch).
+- The rose arch hides while one of its posts stands between camera and hero. The barrow is solid and stands clear of the bed.
+
 ## Next, mine (from rounds 7 and 8)
 0. Lavender in the bed is smooth purple blobs, the slate markers vanish edge-on, and the cloche glass is almost invisible.
 1. Crop leaves: strawberry as three toothed leaflets, lobed pumpkin leaves, veins in the surface, holes and yellowing.

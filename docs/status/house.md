@@ -16,6 +16,13 @@ The four houses came from the owner, typed directly into the house session: "can
 
 **Bramble House, last two rounds**: a 4.4 m garden window over the living room seat with roses round it; an arched window with a seat at the end of the hall (a doorway if the gallery is built); taller windows by the front door and a lower sun, so light runs down the hall. Metal and mirrors show the real room (medium and high quality, without the hero). Papers hang in widths with seams and fade near windows. Bed with turned posts, carved spray and a knitted throw. Fernery bedroom has the large bed. After the last judging, looked at but not judged: fog, sooty corners, throw and carving corrected, blank shelf in the living room replaced by a print. The dashed lines on panelling were grooves and beads thinner than a pixel, not occlusion; mouldings are now broader and paint wear fades out with distance.
 
+**After the full playthrough**
+- Catalogue pictures always face front; paintings print in five inks, botanical plates and glass-fronted cabinets print without their glass. A model asks for this with `userData.front`, `inks`, `clear`, `sheet` (see `src/core/linocut.ts`).
+- With the house cut open, a room past the cut is put away whole: furniture, rugs, vase flowers, contact and sun shadows, lamp glow. A room the cut would slice stays whole. High shelves go with their wall. The cellar is dug out of earth, not under the lawn.
+- Buying a room (`raise.ts`): the purse drops at once, the camera glides out, boards and walls go up with hammering and dust, the builders' furniture lands, lamps come up, a title card, then back to you or on to decorating the new room. About 9 seconds; a click or Esc moves on; reduced motion gets a cut instead of a glide. Undo no longer reaches back past buying a room (it used to refund the petals and keep the room).
+- Things in the house answer only from their own room or its doorway.
+- All house CSS classes start with `house-`.
+
 **Cost** at high, all passes. Bramble, nine judged views: 0.75M to 1.59M, seven under 1.2M; over 1.4M: the view from the hall into three rooms. Fernery living room 1.66M and Hollow Oak living room 1.52M looking at the garden. Vase flowers are thinned here because the new garden models are about 16k triangles each.
 
 **Next**, from the last judge

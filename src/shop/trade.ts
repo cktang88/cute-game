@@ -12,6 +12,7 @@ import { forget, keep, type Block } from './cost.ts'
 import { litter } from './litter.ts'
 import { style } from './jewelry/bench.ts'
 import { now, person, S, h, warm } from './state.ts'
+import { demand, demandNote, noteSale } from './market.ts'
 import { base, score, willing } from './taste.ts'
 import { bubble, hush } from './bubble.ts'
 import { converse, wearIt } from './talk.ts'
@@ -70,7 +71,7 @@ function coinTick(ctx: Ctx, dt: number) {
 }
 /** Somebody bought slot i. */
 function sell(ctx: Ctx, i: number, price: number, b: Body | null, name: string) {
-  const s = S.stock[i]!; S.stock[i] = null; S.sold++; if (b) { const p = person(b.v.id); if (decode(s.id)) { p.bought.push(s.id); if (score(b.v, s.id) > 0.1 || !p.wearing) wearIt(b, s.id) } else p.bought.push(base(s.id)); if (p.bought.length > 24) p.bought.shift(); warm(b.v.id, 1.5 + (price < fairOf(ctx, s.id) * 0.9 ? 1 : 0)) }
+  const s = S.stock[i]!; S.stock[i] = null; S.sold++; noteSale(ctx, s.id); if (b) { const p = person(b.v.id); if (decode(s.id)) { p.bought.push(s.id); if (score(b.v, s.id) > 0.1 || !p.wearing) wearIt(b, s.id) } else p.bought.push(base(s.id)); if (p.bought.length > 24) p.bought.shift(); warm(b.v.id, 1.5 + (price < fairOf(ctx, s.id) * 0.9 ? 1 : 0)) }
   ctx.events.emit('sale', { id: s.id, petals: price, buyer: name }); return s.id
 }
 
@@ -107,7 +108,7 @@ function visitTick(ctx: Ctx, dt: number) {
     if (v.phase === 'come') { if (b.there) { v.phase = 'look'; v.t = 0; const sc = score(b.v, s!.id); bubble(ctx, b.v.id, head(b), line(v.tour.length === 1 && sc > 0.35 ? sh.love : sh.look)); b.rig?.mood(sc > 0.35 ? 'surprised' : 'neutral') } else if (v.t > 60) bye(ctx, v) }
     else if (v.phase === 'look') { if (v.t > 3.6) { if (v.tour.length > 1) { v.tour.shift(); v.i = v.tour[0]; v.phase = 'come'; stand(v); v.t = 0 } else { v.phase = 'think'; v.t = 0; bubble(ctx, b.v.id, head(b), '...', 2.2, 'dot') } } }
     else if (v.phase === 'think') {
-      if (v.t < 2.4) continue; const fair = fairOf(ctx, s!.id), ratio = s!.price / fair, will = willing(b.v, s!.id) * (s!.id.startsWith('jw_') ? 1 : 1.06), sc = score(b.v, s!.id); v.t = 0
+      if (v.t < 2.4) continue; const fair = fairOf(ctx, s!.id), ratio = s!.price / fair, will = willing(b.v, s!.id) * demand(ctx, s!.id) * (s!.id.startsWith('jw_') ? 1 : 1.06), sc = score(b.v, s!.id); v.t = 0
       if (v.first || ratio <= will && (sc > -0.15 || ratio < 0.8)) pay(ctx, v, s!.price)
       else if (sc <= -0.15) { bubble(ctx, b.v.id, head(b), line(sh.pass)); v.phase = 'leave' }
       else if (ratio <= will * 1.32) {
@@ -128,7 +129,7 @@ function awayTick(ctx: Ctx) {
   if (ctx.space.id === 'world' && Math.hypot(ctx.player.position.x - STALL.x, ctx.player.position.z - STALL.z) < 50) return
   for (let k = 0; k < hours; k++) {
     const hr = ((H - k) % 24 + 24) % 24; if (homeDay !== ctx.clock.day) { homeDay = ctx.clock.day; homeSales = 0 } if (hr < 8 || hr > 20 || homeSales >= 3 || R() > 0.26) continue
-    const st = S.stock.map((s, i) => s ? i : -1).filter(i => i >= 0), i = st[Math.floor(R() * st.length)]; if (i === undefined) return; const s = S.stock[i]!, who = bodies.filter(b => !b.busy && willing(b.v, s.id) >= s.price / fairOf(ctx, s.id) && score(b.v, s.id) > -0.1); if (!who.length) continue
+    const st = S.stock.map((s, i) => s ? i : -1).filter(i => i >= 0), i = st[Math.floor(R() * st.length)]; if (i === undefined) return; const s = S.stock[i]!, who = bodies.filter(b => !b.busy && willing(b.v, s.id) * demand(ctx, s.id) >= s.price / fairOf(ctx, s.id) && score(b.v, s.id) > -0.1); if (!who.length) continue
     const b = who[Math.floor(R() * who.length)], nm = ctx.items.get(s.id).name; homeSales++; S.till += s.price; S.tillLog.push(line(BOX).replace('{w}', b.v.name).replace('{i}', decode(s.id) ? `*${nm}*` : `the ${nm.toLowerCase()}`).replace('{p}', `${s.price} petals`)); if (S.tillLog.length > 5) S.tillLog.shift(); sell(ctx, i, s.price, b, b.v.name)
   }
   dress(ctx)
@@ -145,15 +146,16 @@ export function tend(ctx: Ctx, sel = -1) {
   const root = h('div', 'shop-tend'), un = () => { aside.on = false; ctx.cam.focus(null) }; let slot = sel >= 0 ? sel : S.stock.findIndex((s, i) => !s && open(i)); if (slot < 0) slot = 0
   aside.on = true; ctx.cam.focus({ position: at(1.05, 1.95, 3.7), target: at(0.72, 0.86, 0.5), fov: 44 })
   const sellable = () => ctx.inventory.all().map(i => i.id).filter(id => { const d = ctx.items.get(id); return d.value > 0 && d.category !== 'furniture' && d.category !== 'keepsake' }).sort((a, b) => +b.startsWith('jw_') - +a.startsWith('jw_') || ctx.items.get(b).value - ctx.items.get(a).value)
-  const put = (i: number, id: string) => { if (!ctx.inventory.remove(id)) return; const cur = S.stock[i]; if (cur) ctx.inventory.add(cur.id); S.stock[i] = { id, price: S.prices[id] ?? S.prices[base(id)] ?? fairOf(ctx, id) }; ctx.audio.play('place'); dress(ctx); draw() }
+  const going = (id: string) => Math.max(1, Math.round(fairOf(ctx, id) * demand(ctx, id))), suggest = (id: string) => { const was = S.prices[id] ?? S.prices[base(id)] ?? going(id); return demand(ctx, id) < 1 ? Math.min(was, going(id)) : was }
+  const put = (i: number, id: string) => { if (!ctx.inventory.remove(id)) return; const cur = S.stock[i]; if (cur) ctx.inventory.add(cur.id); S.stock[i] = { id, price: suggest(id) }; ctx.audio.play('place'); dress(ctx); draw() }
   const cellFor = (i: number) => { const s = S.stock[i], ok = open(i), c = h('button', 'cell' + (i === slot ? ' on' : '') + (s ? '' : ' empty') + (ok ? '' : ' locked')); c.disabled = !ok; if (s) { const d = ctx.items.get(s.id), im = h('img'); lazyIcon(im, s.id); c.dataset.cat = d.category; c.title = d.name; c.append(im, h('span', 'n', String(s.price))) } else c.setAttribute('aria-label', ok ? 'Empty place' : 'Not built yet'); c.onclick = () => { slot = i; ctx.audio.play('ui-click'); draw() }; return c }
   function draw() {
     const rows = [[10, 11, 12, 13], [6, 7, 5, 8, 9], [0, 1, 2, 3, 4]].map(r => r.filter(open)).filter(r => r.length), sl = h('div', 'col'); for (const r of rows) { const e = h('div', 'slots'); e.style.gridTemplateColumns = `repeat(${Math.max(5, r.length)}, 1fr)`; r.forEach((i, k) => { const c = cellFor(i); if (r.length < 5) c.style.gridColumn = String(k + 1 + Math.floor((5 - r.length) / 2)); e.append(c) }); sl.append(e) }
     root.replaceChildren(sl); const s = S.stock[slot]
     if (s) {
-      const d = ctx.items.get(s.id), fair = fairOf(ctx, s.id), sd = h('input', 'slider'); sd.type = 'range'; const lo = Math.max(1, Math.round(fair * 0.5)), hi = Math.max(lo + 4, Math.round(fair * 1.9)); sd.min = String(lo); sd.max = String(hi); sd.value = String(s.price); sd.setAttribute('aria-label', 'Price')
+      const d = ctx.items.get(s.id), fair = going(s.id), sd = h('input', 'slider'); sd.type = 'range'; const lo = Math.max(1, Math.round(fair * 0.5)), hi = Math.max(lo + 4, Math.round(fair * 1.9)); sd.min = String(lo); sd.max = String(hi); sd.value = String(s.price); sd.setAttribute('aria-label', 'Price')
       const word = h('b'), price = h('span', 'price'), note = h('p', 'soft'), upd = () => { const v = +sd.value, w = WORDS.find(q => v / fair <= q[0])!; s.price = v; S.prices[s.id] = v; word.textContent = w[1]; note.textContent = w[2]; price.innerHTML = uiIcon('petal'); price.append(String(v)); sd.style.setProperty('--p', `${(v - lo) / (hi - lo) * 100}%`) }
-      sd.oninput = upd; sd.onchange = () => { dress(ctx); draw() }; upd(); const f = h('div', 'fair'); f.append(word, price), root.append(h('div', 'col', '', [h('div', 'h1', d.name), f, sd, note]))
+      sd.oninput = upd; sd.onchange = () => { dress(ctx); draw() }; upd(); const f = h('div', 'fair'); f.append(word, price), root.append(h('div', 'col', '', [h('div', 'h1', d.name), f, sd, note])); const dn = demandNote(ctx, s.id); if (dn) root.append(h('p', 'soft', dn))
       const off = h('button', 'btn small', 'Take it back'); off.onclick = () => { ctx.inventory.add(s.id); S.stock[slot] = null; ctx.audio.play('ui-close'); dress(ctx); draw() }; root.append(off)
     } else {
       const ids = sellable(); root.append(h('div', 'h2', ids.length ? 'What goes here?' : 'Nothing in the bag to sell')); if (!ids.length) root.append(h('p', 'soft', 'Fruit, flowers, stones, jewelry. Most things find somebody.'))

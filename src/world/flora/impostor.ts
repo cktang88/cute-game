@@ -68,16 +68,16 @@ attribute vec4 iPos; attribute vec4 iRot; uniform vec3 uEye, uSunDir; uniform ve
 varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp, vOp; varying vec4 vOpen; varying vec2 vCard; flat varying vec4 vSee; flat varying vec3 vR, vU, vD; flat varying vec4 vHalf;
 ${WIND_GLSL}
 vec3 unpackTint(float f){ return vec3(floor(f/65536.), mod(floor(f/256.),256.), mod(f,256.))/127.5; }
-vec3 cardPos(){ int k = int(iRot.z+.5); vec3 box = uBox[k]; float s = iPos.w, gd = fract(iRot.w*5.31), dist = distance(uEye, iPos.xyz);
+vec3 cardPos(){ int code = int(floor(iRot.z)), k = code%16; float tall = .88+float(code/16)*.005, lean = fract(iRot.z)*.3; vec3 box = uBox[k]*vec3(1.,tall,tall); float s = iPos.w, gd = fract(iRot.w*5.31), dist = distance(uEye, iPos.xyz);
   vFade = vec2(1.-smoothstep(uLod.x,uLod.y,dist), 1.-smoothstep(uLod.z,uLod.w,dist));
-  vec3 c = iPos.xyz + vec3(0.,box.z*s,0.), to = cameraPosition - c; float L = length(to); vec3 D = to/L; vec2 h = normalize(D.xz+vec2(1e-5,0.));
+  vec3 c = iPos.xyz + vec3(lean*box.z*s*cos(iRot.w*40.),box.z*s,lean*box.z*s*sin(iRot.w*40.)), to = cameraPosition - c; float L = length(to); vec3 D = to/L; vec2 h = normalize(D.xz+vec2(1e-5,0.));
   float top = smoothstep(.6,.92,D.y), az = atan(h.y,h.x) + iRot.x, v = fract(az/6.2831853)*${SIDES}.; // the tree's own yaw turns the view the other way
   float w = smoothstep(.15,.85,fract(v)); vSee = vec4(floor(v), mod(floor(v)+1.,${SIDES}.), w, top);
   vR = vec3(h.y,0.,-h.x); vU = cross(vR,-D); vD = D; float wide = .86+.28*gd, squash = max(.72, sqrt(1.-D.y*D.y)/cos(${TILT}));
   vHalf = vec4(box.x*wide, box.y*squash, az, float(k)); vec2 q = position.xy*vec2(vHalf.x, mix(vHalf.y, max(vHalf.y,vHalf.x), step(.001,top))); vCard = q;
   // While it takes over from the real tree the card stands in front of it, then it steps back to the trunk; its size on screen stays the same.
   float ahead = box.x*s*.9*(1.-smoothstep(uLod.y*1.12, uLod.y*1.3, dist)), z = (L-ahead)/L;
-  vec3 p = c + D*ahead + (vR*q.x + vU*q.y)*s*z; float up = max(0.,q.y+box.z)*s; p.xz += windAt(vec3(iPos.x,0.,iPos.z))*up*.06;
+  vec3 p = c + D*ahead + (vR*q.x + vU*q.y)*s*z; float up = max(0.,q.y+box.z)*s; p.xz += lean*q.y*s*vec2(cos(iRot.w*40.), sin(iRot.w*40.)); p.xz += windAt(vec3(iPos.x,0.,iPos.z))*up*.06;
   vCol = vec4(unpackTint(iRot.y),iRot.x); vUv2 = vec2(0.); vInfo = vec3(0., 5.+uKind[k]/16., iRot.w); vOp = vec3(vCard*s,0.)+iRot.w*17.; vOpen = vec4(0.); return p; }`
 const CARD_F = /* glsl */`
 uniform sampler2D uT0, uT1; uniform float uTile; varying vec2 vCard; flat varying vec4 vSee; flat varying vec3 vR, vU, vD; flat varying vec4 vHalf;

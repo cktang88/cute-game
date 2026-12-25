@@ -20,10 +20,10 @@ export function trunk(b: Builder, path: V[], rad: number[], o: TrunkOpt) {
       if (o.hollow) { const d = Math.hypot(turn(a - hol.a) * R * 1.35, (y - hol.y) * 0.72) / hol.s, inn = 1 - sm(0.5, 0.88, d); h += 0.16 * Math.exp(-(((d - 1) / 0.25) ** 2)) - 0.62 * inn; cav *= 1 - 0.9 * inn }
       const face = 0.5 + 0.5 * Math.cos(a - side), n2 = noise(ca * 1.7 + 4 + o.seed, sa * 1.7 + y * 0.9) * 0.65 + noise(ca * 4 + 7, sa * 4 + y * 2.3 + o.seed) * 0.35, want = o.moss * (0.42 * Math.exp(-up / (T * 2.6 + 0.5)) + 0.42 * face * Math.exp(-up / (T * 9)) + 0.24 * but * low - 0.34 * (1 - but) * low)
       let m = sm(0.5, 0.66, n2 + want - 0.12); if (cav < 0.35) m = 0; h += m * (0.1 + 0.1 * noise(ca * 6 + 3, sa * 6 + y * 4)) * Math.min(1, 0.45 / T + 0.35)
-      const rr = R * (g + h * fade * (y < 0.1 ? 0.7 : 1)); P.push([c[0] + Math.cos(a) * rr, y, c[2] + Math.sin(a) * rr]); C.push([o.col[0] * cav, o.col[1] * cav, o.col[2] * cav]); M.push(m) } }
+      const rr = R * (g + h * fade * (y < 0.1 ? 0.7 : 1)); P.push([c[0] + Math.cos(a) * rr, y, c[2] + Math.sin(a) * rr]); C.push([o.col[0] * cav, o.col[1] * cav, o.col[2] * cav]); M.push(cav < 0.35 ? 0 : sm(0.34, 0.76, n2 + want - 0.12)) } }
   const W = N + 1, H = ys.length, base = b.count, us = Math.max(1, Math.round(T * 4.2)), g = (j: number, k: number) => P[Math.min(H - 1, Math.max(0, j)) * W + ((k % N) + N) % N]
   for (let j = 0; j < H; j++) for (let k = 0; k <= N; k++) { const u = g(j, k - 1), v = g(j, k + 1), d = g(j - 1, k), t = g(j + 1, k), x = [v[0] - u[0], v[1] - u[1], v[2] - u[2]], y = [t[0] - d[0], t[1] - d[1], t[2] - d[2]], i = j * W + k
     b.v(P[i], { n: norm([y[1] * x[2] - y[2] * x[1], y[2] * x[0] - y[0] * x[2], y[0] * x[1] - y[1] * x[0]]), c: C[i], ao: 1 - M[i], uv: [k / N * us, ys[j] * 0.32], sway: o.sway(ys[j]), layer: o.layer, mode: MODE.bark }) }
-  if (o.tuft) for (let j = 1; j < H - 1; j++) for (let k = 0; k < N; k++) { const i = j * W + k; if (M[i] > 0.35 && ys[j] > 0) { const q = P[i], z = (base + i) * 3; o.tuft([q[0] + (r() - 0.5) * 0.08, q[1] + (r() - 0.5) * 0.1, q[2] + (r() - 0.5) * 0.08], [b.n[z], b.n[z + 1], b.n[z + 2]]) } }
+  if (o.tuft) for (let j = 1; j < H - 1; j++) for (let k = 0; k < N; k++) { const i = j * W + k; if (M[i] > 0.4 && ys[j] > 0) { const q = P[i], z = (base + i) * 3; o.tuft([q[0] + (r() - 0.5) * 0.08, q[1] + (r() - 0.5) * 0.1, q[2] + (r() - 0.5) * 0.08], [b.n[z], b.n[z + 1], b.n[z + 2]]) } }
   for (let j = 0; j < H - 1; j++) for (let k = 0; k < N; k++) { const q = base + j * W + k; b.quad(q, q + 1, q + W + 1, q + W) }
 }
