@@ -2,19 +2,22 @@
 import type { Held, HeldName } from '../../core/types.ts'
 import { rnd, type Engine } from './engine.ts'
 import type { Strip } from './strip.ts'
-const BASE: Record<HeldName, number> = { grind: 0.52, pump: 0.3, drip: 0.45, steam: 0.3, pour: 0.42, whisk: 0.55, oven: 0.75 }, mix = (a: number, b: number, k: number) => a + (b - a) * k, unit = (x: number) => Math.min(1, Math.max(0, x))
+const BASE: Record<HeldName, number> = { grind: 0.52, pump: 0.3, drip: 0.45, steam: 0.3, pour: 0.42, whisk: 0.55, oven: 0.75, reel: 1, line: 0.055 }, mix = (a: number, b: number, k: number) => a + (b - a) * k, unit = (x: number) => Math.min(1, Math.max(0, x))
 export const HELD = Object.keys(BASE) as HeldName[]
 export function hold(e: Engine, strip: Strip, name: HeldName): Held {
   const ac = e.ac, t0 = () => ac.currentTime; let src: AudioBufferSourceNode | null = null, over = false, next = 0
   const out = ac.createGain(), low = ac.createBiquadFilter(), body = ac.createBiquadFilter(), tear = ac.createGain(), extra: OscillatorNode[] = []; let hum: GainNode | null = null, rip: GainNode | null = null
   out.gain.value = 0; low.type = 'lowpass'; low.frequency.value = 9000; body.type = 'peaking'; body.frequency.value = 800; body.Q.value = 2.5; body.gain.value = 0; low.connect(body).connect(tear).connect(out).connect(e.effects)
   const begin = () => {
-    src = strip.loop(name === 'drip' ? 'pour' : name); if (!src) return; src.connect(low); src.start(t0(), src.loopStart + Math.random() * (src.loopEnd - src.loopStart))
+    if (name === 'line') { const g = ac.createGain(); g.gain.value = 0.5; for (const [d, type] of [[0, 'triangle'], [7, 'sine']] as const) { const n = ac.createOscillator(); n.type = type; n.detune.value = d; n.frequency.value = 180; n.connect(g); n.start(); extra.push(n) } const w = ac.createOscillator(), wg = ac.createGain(); w.frequency.value = 5.5; wg.gain.value = 0.12; w.connect(wg).connect(tear.gain); w.start(); extra.push(w); g.connect(low); return }
+    src = strip.loop(name === 'drip' || name === 'reel' ? 'pour' : name); if (!src) return; src.connect(low); src.start(t0(), src.loopStart + Math.random() * (src.loopEnd - src.loopStart))
     if (name === 'steam') { const o = (f: number, type: OscillatorType, to: AudioNode | AudioParam) => { const n = ac.createOscillator(), g = ac.createGain(); n.type = type; n.frequency.value = f; g.gain.value = 0; n.connect(g); if (to instanceof AudioParam) g.connect(to); else g.connect(to); n.start(); extra.push(n); return g }; rip = o(41, 'sawtooth', tear.gain); hum = o(118, 'triangle', out) }
   }
   return {
     set(level, tone = 0.5) {
-      if (over || !src && level <= 0) return; if (!src) begin(); if (!src) return; const l = unit(level), k = unit(tone), t = t0(), to = (p: AudioParam, v: number, s = 0.06) => p.setTargetAtTime(v, t, s); let g = l
+      if (over || !src && !extra.length && level <= 0) return; if (name === 'reel') { const l = unit(level), t = t0(); if (l > 0.02 && t >= next - 0.05) { if (next < t - 0.3) next = t + 0.01; strip.play('click', next, e.effects, 0.8 + 0.5 * l, 0.8 + 0.12 * l, 0.05, 3600); next += (0.42 - 0.36 * Math.sqrt(l)) * rnd(0.94, 1.06) } return }
+      if (!src && !extra.length) begin(); if (name === 'line') { const l = unit((level - 0.5) * 2), k = unit(tone), t = t0(); for (const n of extra.slice(0, 2)) n.frequency.setTargetAtTime(mix(165, 420, k), t, 0.08); low.frequency.setTargetAtTime(mix(600, 1700, k), t, 0.1); out.gain.setTargetAtTime(l * BASE.line * mix(0.6, 1, k), t, 0.08); return }
+      if (!src) return; const l = unit(level), k = unit(tone), t = t0(), to = (p: AudioParam, v: number, s = 0.06) => p.setTargetAtTime(v, t, s); let g = l
       if (name === 'grind') { to(src.playbackRate, mix(0.8, 1.15, k)); to(low.frequency, mix(3200, 7500, k)) }
       else if (name === 'pump') to(low.frequency, mix(700, 2200, k))
       else if (name === 'pour') { to(src.playbackRate, mix(0.85, 1.3, k)); to(body.frequency, mix(420, 1700, k * k)); to(body.gain, 9); to(low.frequency, 6500) }

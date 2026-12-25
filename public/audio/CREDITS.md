@@ -31,6 +31,20 @@ Written by `node tools/music.mjs credits` from `src/ui/audio/library.ts`; do not
 | music/waltz-with-me.mp3 | [Waltz With Me](https://freemusicarchive.org/music/beat-mekanik/single/waltz-with-me/) | Beat Mekanik (Johnathon M. Horner) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | slowed by 3.4 per cent to the step of the dancers, level evened out |
 | music/valsa-branca.mp3 | [Valsa Branca (White Waltz)](https://freemusicarchive.org/music/Guifrog/single/valsa-branca-white-waltz/) | Guifrog | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
 | music/rose-light.mp3 | [Rose Light (Clarinet and Marimba)](https://freemusicarchive.org/music/vme/single/rose-light-clarinet-and-marimba/) | VME | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | level evened out |
+| music/solo-guitar.mp3 | [Solo Acoustic Guitar](https://freemusicarchive.org/music/Jason_Shaw/Audionautix_Acoustic/SOLO_ACOUSTIC_GUITAR_3-11/) | Jason Shaw | [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/) | shortened, level evened out |
+| music/one-fine-day.mp3 | [One Fine Day](https://audionautix.com/free-music/acoustic) | Jason Shaw (Audionautix) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | level evened out |
+| music/species-of-idleness.mp3 | [A Species Of Idleness](https://freemusicarchive.org/music/Doctor_Turtle/are-you-there-invisible-woman/a-species-of-idleness/) | Doctor Turtle | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
+| music/the-road.mp3 | [The road we use to travel when we were kids](https://freemusicarchive.org/music/Komiku/Tale_on_the_Late/Komiku_-_Tale_on_the_Late_-_03_The_road_we_use_to_travel_when_we_were_kids/) | Komiku | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | level evened out |
+| music/redwood-trail.mp3 | [Redwood Trail](https://audionautix.com/free-music/acoustic) | Jason Shaw (Audionautix) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | level evened out |
+| music/evening-oboe.mp3 | [Evening](https://incompetech.com/music/royalty-free/music.html) | Kevin MacLeod (incompetech.com) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
+| music/which-that.mp3 | [Which That Is This?](https://freemusicarchive.org/music/Doctor_Turtle/Jonahs_Message_for_New_York/Which_That_Is_This/) | Doctor Turtle | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
+| music/invisible-woman.mp3 | [Are You There, Invisible Woman?](https://freemusicarchive.org/music/Doctor_Turtle/are-you-there-invisible-woman/are-you-there-invisible-woman/) | Doctor Turtle | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
+| music/long-stroll.mp3 | [Long Stroll](https://incompetech.com/music/royalty-free/music.html) | Kevin MacLeod (incompetech.com) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
+| music/breeze.mp3 | [Breeze](https://freemusicarchive.org/music/Yakov_Golman/Piano_album_1/Yakov_Golman_-_Breeze/) | Yakov Golman | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | level evened out |
+| music/hope.mp3 | [Hope](https://freemusicarchive.org/music/Yakov_Golman/Piano_album_1/Yakov_Golman_-_Hope/) | Yakov Golman | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | level evened out |
+| music/avec-soin.mp3 | [Avec Soin](https://incompetech.com/music/royalty-free/music.html) | Kevin MacLeod (incompetech.com) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, quiet parts lifted a little, level evened out |
+| music/jazz-bars.mp3 | [Standard Jazz Bars](https://audionautix.com/free-music/jazz) | Jason Shaw (Audionautix) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, quiet parts lifted a little, level evened out |
+| music/last-kiss.mp3 | [Last Kiss Goodnight](https://incompetech.com/music/royalty-free/music.html) | Kevin MacLeod (incompetech.com) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
 
 All in a Garden Green is a dance tune from John Playford's collection of 1651 and in the public domain; the recordings are the performer's.
 
@@ -72,6 +86,7 @@ Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), release
 | fx/strip.mp3, flap | [no. 1787](https://bigsoundbank.com/UPLOAD/ogg/1787.ogg), [no. 1788](https://bigsoundbank.com/UPLOAD/ogg/1788.ogg), [no. 1790](https://bigsoundbank.com/UPLOAD/ogg/1790.ogg) |
 | fx/strip.mp3, cloth | [no. 0013](https://bigsoundbank.com/UPLOAD/ogg/0013.ogg), [no. 1104](https://bigsoundbank.com/UPLOAD/ogg/1104.ogg) |
 | fx/strip.mp3, paper | [no. 0785](https://bigsoundbank.com/UPLOAD/ogg/0785.ogg) |
+| fx/strip.mp3, click | [no. 1435](https://bigsoundbank.com/UPLOAD/ogg/1435.ogg) |
 | fx/strip.mp3, cup | [no. 1190](https://bigsoundbank.com/UPLOAD/ogg/1190.ogg), [no. 1189](https://bigsoundbank.com/UPLOAD/ogg/1189.ogg) |
 | fx/strip.mp3, bell | [no. 0135](https://bigsoundbank.com/UPLOAD/ogg/0135.ogg) |
 | fx/strip.mp3, kettle | [no. 1351](https://bigsoundbank.com/UPLOAD/ogg/1351.ogg) |

@@ -59,6 +59,13 @@ export const RECIPES: Record<Sound, (e: Engine, t: number, o: AudioNode, p: numb
   done(e, t, o, p) { e.struck(t, 196 * p, WOOD, 0.1, o); e.struck(t + 0.09, 440 * p, KALIMBA, 0.085, o); e.struck(t + 0.24, 587.3 * p, KALIMBA, 0.1, o); e.struck(t + 0.24, 1174.7 * p, GLASS, 0.014, o) },
   pin(e, t, o, p) { e.struck(t + 0.07, 340 * p, WOOD, 0.13, o); e.hiss(t + 0.07, { f: 1900, q: 0.9, d: 0.02, g: 0.06, out: o }) },
   lamp(e, t, o, p) { e.hiss(t, { type: 'lowpass', f: 900, f1: 300, a: 0.05, d: 0.35, g: 0.12, out: o, colour: 'pink' }); e.struck(t + 0.3, 880 * p, GLASS, 0.02, o) },
+  cast(e, t, o, p) { e.hiss(t, { f: 420 * p, f1: 1900 * p, q: 1.1, a: 0.09, d: 0.1, g: 0.2, out: o, colour: 'pink' }); e.hiss(t + 0.12, { f: 2600, f1: 1500, q: 0.7, a: 0.08, hold: 0.25, d: 0.3, g: 0.035, out: o }) },
+  plop(e, t, o, p) { e.tone(t, { f: 230 * p, f1: 460 * p, glide: 0.07, a: 0.004, d: 0.09, g: 0.12, out: o }); e.hiss(t, { type: 'lowpass', f: 900, a: 0.005, d: 0.1, g: 0.06, out: o, colour: 'pink' }) },
+  nibble(e, t, o, p) { e.struck(t, 620 * p, WOOD, 0.028, o); if (Math.random() < 0.5) e.struck(t + rnd(0.08, 0.14), 590 * p, WOOD, 0.018, o) },
+  // Round and hollow, and lower than anything else here, so it is known at once.
+  bite(e, t, o, p) { e.tone(t, { f: 120 * p, f1: 330 * p, glide: 0.13, a: 0.008, hold: 0.04, d: 0.16, g: 0.34, out: o }); e.tone(t + 0.02, { f: 240 * p, f1: 640 * p, glide: 0.12, a: 0.01, d: 0.13, g: 0.1, out: o }); e.tone(t + 0.21, { f: 150 * p, f1: 250 * p, glide: 0.08, a: 0.006, d: 0.12, g: 0.17, out: o }); e.hiss(t, { type: 'lowpass', f: 500, a: 0.02, d: 0.3, g: 0.12, out: o, colour: 'brown' }) },
+  'fish-out'(e, t, o, p) { RECIPES.splash(e, t, o, p); for (const d of [0.55, 0.8, 1.15]) e.tone(t + d, { f: rnd(700, 1100) * p, f1: 1500, glide: 0.03, a: 0.003, d: 0.05, g: 0.03, out: o }) },
+  'fish-in'(e, t, o, p) { e.tone(t + 0.05, { f: 360 * p, f1: 150 * p, glide: 0.14, a: 0.01, d: 0.16, g: 0.11, out: o }); for (let i = 0; i < 4; i++) { const f = rnd(500, 900) * p; e.tone(t + rnd(0.25, 0.7), { f, f1: f * 1.4, glide: 0.03, a: 0.003, d: 0.05, g: 0.018, out: o }) } },
   /** The little bell of a kitchen timer. */
   ting(e, t, o, p) { e.struck(t, 1760 * p, [[1, 1, 0.9], [2.4, 0.3, 0.5], [4.1, 0.1, 0.2]], 0.07, o) },
   cup(e, t, o, p) { e.struck(t, 1350 * p * rnd(0.95, 1.05), [[1, 1, 0.12], [2.3, 0.4, 0.07], [3.9, 0.15, 0.04]], 0.08, o); e.struck(t + 0.05, 1290 * p, [[1, 1, 0.08]], 0.03, o) },

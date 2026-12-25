@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { createRequire } from 'node:module'
 import { promisify } from 'node:util'
 import { PIECES, SCENES, NATURE, BEDS } from '../src/ui/audio/library.ts'
-const run = promisify(execFile), root = new URL('../public/audio/', import.meta.url).pathname, CHECKED = '25 December 2026', URLS = { 'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', CC0: 'https://creativecommons.org/publicdomain/zero/1.0/' }
+const run = promisify(execFile), root = new URL('../public/audio/', import.meta.url).pathname, CHECKED = '25 December 2026', URLS = { 'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', 'CC BY 3.0': 'https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0 US': 'https://creativecommons.org/licenses/by/3.0/us/', CC0: 'https://creativecommons.org/publicdomain/zero/1.0/', 'Public domain': 'https://creativecommons.org/publicdomain/mark/1.0/' }
 const strip = JSON.parse(readFileSync(new URL('../src/ui/audio/strip.json', import.meta.url), 'utf8')), cuts = n => JSON.parse(readFileSync(new URL(`./audio/${n}.json`, import.meta.url), 'utf8'))
 const credits = () => {
   const beds = cuts('beds'), id = b => String(beds[b].src).match(/(\d+)\.\w+$/)[1]
@@ -20,8 +20,8 @@ let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAI
 // files
 const files = ['music', 'beds', 'fx'].flatMap(d => existsSync(root + d) ? readdirSync(root + d).filter(f => f.endsWith('.mp3')).map(f => `${d}/${f}`) : []), want = [...Object.keys(PIECES).map(k => `music/${k}.mp3`), ...BEDS.map(b => `beds/${b}.mp3`)]
 ok(want.every(f => files.includes(f)), 'every piece and bed has its file ' + want.filter(f => !files.includes(f))); const stray = files.filter(f => !want.includes(f) && !f.startsWith('fx/')); ok(!stray.length, 'no file without a credit ' + stray)
-const mb = files.reduce((a, f) => a + statSync(root + f).size, 0) / 1e6; ok(mb < 50, `together ${mb.toFixed(1)} MB of 50`); ok(readFileSync(root + 'CREDITS.md', 'utf8') === credits(), 'CREDITS.md is up to date')
-ok(Object.values(PIECES).every(p => URLS[p.licence] && p.page.startsWith('https://') && p.by), 'licences are CC BY 4.0 or CC0, with pages')
+const mb = files.reduce((a, f) => a + statSync(root + f).size, 0) / 1e6; ok(mb < 90, `together ${mb.toFixed(1)} MB of 90`); ok(readFileSync(root + 'CREDITS.md', 'utf8') === credits(), 'CREDITS.md is up to date')
+ok(Object.values(PIECES).every(p => URLS[p.licence] && p.page.startsWith('https://') && p.by), 'licences are CC BY, CC0 or public domain, with pages')
 const off = [], q = [...want]; await Promise.all([0, 1, 2, 3].map(async () => { for (let f; (f = q.shift());) { const { stderr } = await run('ffmpeg', ['-hide_banner', '-nostats', '-i', root + f, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { maxBuffer: 1e8 }), s = stderr.slice(stderr.lastIndexOf('Summary')), I = +s.match(/I:\s+(-?[\d.]+)/)[1], P = +s.match(/Peak:\s+(-?[\d.]+)/)[1]; if (Math.abs(I - (f.startsWith('beds') ? -26 : -18)) > 1 || P > -2) off.push(`${f} ${I} LUFS ${P} dB`) } }))
 ok(!off.length, 'music at -18 LUFS, beds at -26, peaks under -2 dB ' + off.join(', '))
 // in a browser, with the clock of the scenes wound by hand and the sound really playing
