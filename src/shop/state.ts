@@ -1,0 +1,23 @@
+import type { Ctx } from '../core/types.ts'
+import type { Detail, Form } from './jewelry/spec.ts'
+/** Everything the shop stream saves, in one slice. */
+export interface PersonState { /** 0..100 */ f: number; /** conversations already had, oldest first */ seen: string[]; story: number; storyDay: number; bought: string[]; gifts: string[]; wearing?: string; flags: string[]; lastTalk: number; met: boolean }
+export interface Stock { id: string; price: number }
+export interface Want { key: string; day: number }
+export interface ShopState {
+  tier: 0 | 1 | 2; stock: (Stock | null)[]; till: number; tillLog: string[]; prices: Record<string, number>; shopName: string
+  forms: Form[]; details: Detail[]; people: Record<string, PersonState>; wants: Want[]; done: string[]; opening: number
+  sold: number; poi: string[]; worn: string; seller: { day: number; sold: Record<string, number> }; ansel: number; made: number
+}
+export const fresh = (): ShopState => ({ tier: 0, stock: Array(14).fill(null), till: 0, tillLog: [], prices: {}, shopName: '', forms: ['ring', 'pendant', 'earrings', 'bracelet'], details: ['plain', 'leaf'], people: {}, wants: [], done: [], opening: 0, sold: 0, poi: [], worn: '', seller: { day: 0, sold: {} }, ansel: 0, made: 0 })
+export const S: ShopState = fresh()
+export const person = (id: string): PersonState => S.people[id] ??= { f: 0, seen: [], story: 0, storyDay: 0, bought: [], gifts: [], flags: [], lastTalk: -9, met: false }
+export const warm = (id: string, n: number) => { const p = person(id); p.f = Math.max(0, Math.min(100, p.f + n)) }
+/** Days with a fraction, for "since when". */
+export const now = (c: Ctx) => c.clock.day + c.clock.hour / 24
+export function wear(ctx: Ctx, id: string) { S.worn = id; ctx.player.setLook({ ...ctx.player.look, necklace: id || undefined }) }
+export function initState(ctx: Ctx, onLoad: () => void) {
+  ctx.save.slice<ShopState>('shop', { save: () => S, load: d => { Object.assign(S, fresh(), d); while (S.stock.length < 14) S.stock.push(null); onLoad() } })
+}
+/** Tiny element builder. */
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '', kids: (Node | string)[] = []) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; e.append(...kids); return e }

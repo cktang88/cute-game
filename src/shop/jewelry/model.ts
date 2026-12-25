@@ -35,6 +35,8 @@ export function jewelTick() {
   jewelLight.value = 1 - 0.52 * uniforms.uNight.value
   for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = 1.05 * jewelLight.value
 }
+/** Lights metal and stones as if at noon for one render elsewhere (the bench). Returns the undo. */
+export function jewelLightOverride(v: number) { const a = jewelLight.value, set = (x: number) => { jewelLight.value = x; for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = 1.05 * x }; set(v); return () => set(a) }
 // ---------------------------------------------------------------- smithing
 const GRASS = ['#9db05a', '#b9c06a', '#c9bd78', '#7f9a4a'], WOOD = ['#a8937a', '#8d7862', '#c2b096']
 class Smith {
