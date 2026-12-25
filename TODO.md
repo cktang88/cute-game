@@ -24,4 +24,7 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 16 | P0 | world, flora, explore | Triangle budget: low is 2.4M, target 0.7M | queued |
 | 17 | P0 | director | Trample map with tests | done |
 | 18 | P1 | world, flora, critters | docs/RENDERING-PLAN.md, from the owner's rendering study | queued |
-| 19 | P2 | later | More biomes, multiplayer visits, fishing | not started |
+| 19 | P0 | crowns (new) | New tree crown and trunk technique; old one failed five judges at 5 to 6.5 | building |
+| 20 | P0 | flora | Real geometry for close-up ferns, flowers and leaves; value grouping | queued |
+| 21 | P1 | ui | Last round: notebook as printed plates, cut discovery labels, portraits | building (7 to 8.5 so far) |
+| 22 | P2 | later | More biomes, multiplayer visits, fishing | not started |
