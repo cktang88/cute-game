@@ -6,7 +6,7 @@ const P: [string, string, string][] = [
   ['#7fae68', '#397a78', '#9cc060'], // pine
   ['#93c35e', '#3f8e7c', '#b8d458'], // beech
   ['#c6d472', '#69a27e', '#dce07a'], // willow
-  ['#ffd6d6', '#c98abc', '#ffb0b0'], // cherry
+  ['#ffd6d6', '#dba3b4', '#ffb0b0'], // cherry
   ['#f2a83c', '#b04c58', '#ff9038'], // maple
   ['#8fbc5c', '#3a8478', '#acd050'], // elder
   ['#6c8733', '#3a6638', '#8a9a34'], // moss tufts
