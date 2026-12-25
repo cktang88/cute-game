@@ -151,7 +151,7 @@ export interface UiApi {
   /** Adds a button to the main bar. */
   addMenu(m: { id: string; label: string; key?: string; icon: string; onClick: () => void }): void
 }
-export type Sfx = 'step-grass' | 'step-dirt' | 'step-stone' | 'step-wood' | 'splash' | 'pick' | 'pluck' | 'dig' | 'water' | 'plant' | 'grow' | 'mine' | 'gem' | 'coin' | 'ui-hover' | 'ui-click' | 'ui-open' | 'ui-close' | 'place' | 'rotate' | 'discover' | 'craft' | 'sell' | 'talk' | 'rustle' | 'jump' | 'land' | 'glide' | 'set' | 'nearer' | 'amiss' | 'solved' | 'kettle' | 'bell' | 'cup' | 'tamp'
+export type Sfx = 'step-grass' | 'step-dirt' | 'step-stone' | 'step-wood' | 'splash' | 'pick' | 'pluck' | 'dig' | 'water' | 'plant' | 'grow' | 'mine' | 'gem' | 'coin' | 'ui-hover' | 'ui-click' | 'ui-open' | 'ui-close' | 'place' | 'rotate' | 'discover' | 'craft' | 'sell' | 'talk' | 'rustle' | 'jump' | 'land' | 'glide' | 'set' | 'nearer' | 'amiss' | 'solved' | 'kettle' | 'bell' | 'cup' | 'tamp' | 'ting'
 /** Sounds that last as long as somebody is doing the thing. */
 export type HeldName = 'grind' | 'pump' | 'drip' | 'steam' | 'pour' | 'whisk' | 'oven'
 export interface Held { /** both 0..1, as often as you like */ set(level: number, tone?: number): void; stop(): void }

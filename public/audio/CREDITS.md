@@ -68,6 +68,7 @@ Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), release
 | fx/strip.mp3, blackcap | [no. 3467](https://bigsoundbank.com/UPLOAD/ogg/3467.ogg), [no. 3469](https://bigsoundbank.com/UPLOAD/ogg/3469.ogg), [no. 3470](https://bigsoundbank.com/UPLOAD/ogg/3470.ogg) |
 | fx/strip.mp3, owl | [no. 1763](https://bigsoundbank.com/UPLOAD/ogg/1763.ogg), [no. 1764](https://bigsoundbank.com/UPLOAD/ogg/1764.ogg), [no. 3459](https://bigsoundbank.com/UPLOAD/ogg/3459.ogg), [no. 3460](https://bigsoundbank.com/UPLOAD/ogg/3460.ogg) |
 | fx/strip.mp3, toad | [no. 1053](https://bigsoundbank.com/UPLOAD/ogg/1053.ogg), [no. 1054](https://bigsoundbank.com/UPLOAD/ogg/1054.ogg) |
+| fx/strip.mp3, ting | [no. 0292](https://bigsoundbank.com/UPLOAD/ogg/0292.ogg), [no. 0294](https://bigsoundbank.com/UPLOAD/ogg/0294.ogg) |
 | fx/strip.mp3, cup | [no. 1190](https://bigsoundbank.com/UPLOAD/ogg/1190.ogg), [no. 1189](https://bigsoundbank.com/UPLOAD/ogg/1189.ogg) |
 | fx/strip.mp3, bell | [no. 0135](https://bigsoundbank.com/UPLOAD/ogg/0135.ogg) |
 | fx/strip.mp3, kettle | [no. 1351](https://bigsoundbank.com/UPLOAD/ogg/1351.ogg) |

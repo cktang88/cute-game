@@ -50,6 +50,8 @@ export const RECIPES: Record<Sound, (e: Engine, t: number, o: AudioNode, p: numb
     whistle(0.55, n * 0.5, n * 0.93, 0.5, 0.3, 0.03, 5); whistle(1.25, n * 0.93, n * 0.976, 1, 0.16, 0.07, 11); whistle(2.5, n * 0.968, n * 0.976, 0.75, 0.16, 0.08, 17); whistle(3.42, n * 0.97, n * 0.6, 0.3, 0.6, 0.055, 9) },
   // The village bell, on the D the valley's tunes come home to: hum, prime, a minor third above it as bells have, fifth, octave, and the clapper. It is far off more often than near.
   bell(e, t, out, p) { const f = 293.66 * p; for (const [r, g, d, a] of [[0.5, 0.075, 7, 0.02], [1, 0.1, 4.6, 0.004], [1.0025, 0.05, 4.2, 0.004], [1.19, 0.055, 3.2, 0.003], [1.5, 0.026, 2.4, 0.003], [2, 0.075, 2, 0.002], [2.52, 0.018, 1.1, 0.002], [3.01, 0.016, 0.8, 0.002], [4.1, 0.008, 0.4, 0.002]]) e.tone(t, { f: f * r, a, d, g, out }); e.hiss(t, { f: 1400, q: 1, d: 0.03, g: 0.05, out, colour: 'pink' }); e.struck(t, 190, WOOD, 0.05, out) },
+  /** The little bell of a kitchen timer. */
+  ting(e, t, o, p) { e.struck(t, 1760 * p, [[1, 1, 0.9], [2.4, 0.3, 0.5], [4.1, 0.1, 0.2]], 0.07, o) },
   cup(e, t, o, p) { e.struck(t, 1350 * p * rnd(0.95, 1.05), [[1, 1, 0.12], [2.3, 0.4, 0.07], [3.9, 0.15, 0.04]], 0.08, o); e.struck(t + 0.05, 1290 * p, [[1, 1, 0.08]], 0.03, o) },
   // Coffee under a tamper: a soft weight, and the grains giving way.
   tamp(e, t, o, p) { e.tone(t, { f: 130 * p, f1: 78, d: 0.12, g: 0.2, out: o }); e.hiss(t, { f: 1700 * p, f1: 800, q: 0.7, a: 0.03, d: 0.2, g: 0.12, out: o, colour: 'pink' }); for (let i = 0; i < 8; i++) e.hiss(t + rnd(0.01, 0.2), { f: rnd(2200, 4200), q: 3, d: 0.012, g: rnd(0.01, 0.035), out: o }) },

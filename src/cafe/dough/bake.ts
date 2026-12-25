@@ -16,7 +16,7 @@ export const bake = (c: Counter): Step<Baked> => {
   const go = (p: typeof phase) => {
     phase = p; clock = 0; offered = false; was = true; c.buttons(); b.on = -1
     if (p === 'rise') { worked = b.work; ctx.audio.play('set') } if (p === 'roll') { b.view = 'buns'; b.rise = 0; ctx.audio.play('place'); b.puff(0, 0, 20) } if (p === 'oven') { b.view = 'oven'; ctx.audio.play('place', { pitch: 0.7 }); if (!auto) c.buttons(['Take them out', () => go('done')]) }
-    if (p === 'done') { b.out = true; const [name, note] = nameOf(worked, b.colour); out = { colour: b.colour, name, note }; ctx.audio.play('bell', { volume: 0.5 }); c.words(note, name); c.tools(); c.buttons(['Put them out', () => give(out!)]) }
+    if (p === 'done') { b.out = true; const [name, note] = nameOf(worked, b.colour); out = { colour: b.colour, name, note }; ctx.audio.play('ting', { volume: 0.7 }); c.words(note, name); c.tools(); c.buttons(['Put them out', () => give(out!)]) }
   }
   const tools = () => c.tools(['Bake them for me', self]), self = () => { auto = true; c.words(''); c.buttons(); c.tools(['By hand', () => { auto = false; offered = false; tools(); if (phase === 'oven') c.buttons(['Take them out', () => go('done')]) }]) }
   b.reset(); tools(); bakeTest = { get phase() { return phase }, get work() { return b.work }, get round() { return b.round }, get colour() { return b.colour } }
