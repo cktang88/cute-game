@@ -52,7 +52,7 @@ export function eyeMaterial(u: FaceUniforms) {
         // lids: two soft curves that meet a little below the middle
         float sx = e.x * vEye.z; // toward the outside of the face
         float arch = 1. - e.x * e.x * .62, top = mix(1.02, -.24, uLids.x) , bot = mix(-1.04, -.2, uLids.y);
-        float up = top * (top > 0. ? arch : 1.) - (top <= 0. ? (1. - arch) * -.55 : 0.) - uLids.z * sx * .5, lo = -1.04 + uLids.y * (1.06 - 1.35 * e.x * e.x); // a smiling lid arches upward; curved the other way it is an eye bag
+        float up = top * (top > 0. ? arch : 1.) - (top <= 0. ? (1. - arch) * -.55 : 0.) - uLids.z * sx * .5, lo = -1.04 + uLids.y * (1.06 - .62 * e.x * e.x); // a smiling lid arches upward; curved the other way it is an eye bag
        
         float fw = fwidth(e.y) + .004;
         float shut = smoothstep(.0, .06, uLids.x + uLids.y - .02);
@@ -77,7 +77,7 @@ export function eyeMaterial(u: FaceUniforms) {
         outgoingLight += wet * L * (q * 1.15 + (sky + rim) * vec3(.75, .88, 1.)); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-eye6'; return m
+  m.customProgramCacheKey = () => 'critter-eye7'; return m
 }
 /** A patch of skin under the nose that the mouth is drawn on. */
 export function mouthGeometry(b: Body) {

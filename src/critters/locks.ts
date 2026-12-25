@@ -32,6 +32,9 @@ export function growLocks(g: THREE.BufferGeometry, bones: readonly string[], cou
     fur[k * 4 + 3] *= bn === 'head' ? (Z > 0.03 ? 0.42 + 0.42 * cheek : 0.72) : bn.startsWith('tail') ? 0.78 : /arm|fore|thigh|shin|leg/.test(bn) ? 0.5 : bn === 'chest' && Z > 0 ? 0.8 : 0.58
     rnd.set([r(), r(), r(), r()], k * 4)
   }
+  // tails first, so a coat drawn with fewer locks still has a full brush
+  const ord = Array.from({ length: count }, (_, k) => [r() * (bones[sI[k * 4]].startsWith('tail') ? 0.4 : 1), k]).sort((a, b) => a[0] - b[0])
+  for (const [o, n] of [[pos, 3], [nor, 3], [fur, 4], [msk, 4], [sI, 4], [sW, 4], [rnd, 4]] as [Float32Array, number][]) { const c = o.slice(); ord.forEach(([, k], j) => { for (let q = 0; q < n; q++) o[j * n + q] = c[k * n + q] }) }
   const strip: number[] = [], idx: number[] = []; ROWS.forEach((v, j) => { if (j < ROWS.length - 1) strip.push(-1, v, 1, v); else strip.push(0, 1) })
   for (let j = 0; j < ROWS.length - 2; j++) idx.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 1, j * 2 + 3, j * 2 + 2); idx.push(6, 7, 8)
   const o = new THREE.InstancedBufferGeometry(), I = (name: string, a: Float32Array | Uint16Array, s: number) => o.setAttribute(name, new THREE.InstancedBufferAttribute(a, s))

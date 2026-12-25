@@ -10,7 +10,7 @@ export interface Body {
   def: Def; field: Field
   /** trunk only, for fitting clothes */ torso: Field
   near: THREE.BufferGeometry; far: THREE.BufferGeometry
-  /** near mesh wrapped for instanced shells */ furNear: THREE.InstancedBufferGeometry; furFar: THREE.InstancedBufferGeometry; locks: THREE.InstancedBufferGeometry | null; /** fine, middle and coarse skins, each with a rough stand-in at the end of its index that only shadows draw */ skins: THREE.BufferGeometry[]; furCoarse: THREE.InstancedBufferGeometry
+  /** near mesh wrapped for instanced shells */ furNear: THREE.InstancedBufferGeometry; furFar: THREE.InstancedBufferGeometry; locks: THREE.InstancedBufferGeometry | null; /** fine, middle and coarse skins, each with a rough stand-in at the end of its index that only shadows draw */ skins: THREE.BufferGeometry[]; furCoarse: THREE.InstancedBufferGeometry; furRough: THREE.InstancedBufferGeometry
   mask: THREE.DataTexture
   eyes: { p: THREE.Vector3; n: THREE.Vector3; r: number }[]
   nose: P3
@@ -40,7 +40,7 @@ export function surface(d: Def, f: Field, x: number, y: number, z: number, n: Ar
   for (const [t, v] of tags) {
     tmp.belly = tmp.accent = tmp.dark = 0; tmp.len = 1; const q = v / tw
     if (t === 'head') { head += q; d.headMask(...headDir(d, x, y, z), tmp) } else d.bodyMask(x, y, z, t, tmp, tt)
-    if (t === 'chest' && !/skin|feather/.test(d.skin)) tmp.dark = Math.max(tmp.dark, 0.3 * Math.max(0, Math.min(1, (y - 0.52) / 0.05))) // the shade under the jaw
+    if (t === 'chest' && !/skin|feather/.test(d.skin)) tmp.dark = Math.max(tmp.dark, 0.3 * Math.max(0, Math.min(1, (y - 0.52 - (d.long ?? 0)) / 0.05))) // the shade under the jaw
     mk.belly += q * tmp.belly; mk.accent += q * tmp.accent; mk.dark += q * tmp.dark; ml += q * tmp.len
   }
   let cut = 0; for (const c of f.parts) if (c.p.cut) cut = Math.max(cut, 1 - Math.abs(f.one(c, x, y, z)) / 0.008)
@@ -70,9 +70,9 @@ function withShadow(g: THREE.BufferGeometry, rough: THREE.BufferGeometry) {
   o.setIndex(new THREE.BufferAttribute(ix, 1)); o.setDrawRange(0, a); o.userData = { body: a, rough: b }; return o
 }
 /** Adds a simpler copy of the first `n` indices at the end: vertices sharing a `cell` sized box become one, and what collapses is dropped. */
-export function simplify(g: THREE.BufferGeometry, n: number, cell: number) {
-  const ix = g.index!, p = g.attributes.position, seen = new Map<string, number>(), rep = (i: number) => { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v / cell)).join(); const h = seen.get(k); if (h !== undefined) return h; seen.set(k, i); return i }
-  const all = Array.from(ix.array), out: number[] = []; for (let i = 0; i < n; i += 3) { const a = rep(all[i]), b = rep(all[i + 1]), c = rep(all[i + 2]); if (a !== b && b !== c && a !== c) out.push(a, b, c) }
+export function simplify(g: THREE.BufferGeometry, n: number, cell: number, parts: [number, boolean][] = [[0, false]]) {
+  let at = 0; const ix = g.index!, p = g.attributes.position, seen = new Map<string, number>(), rep = (i: number) => { if (parts[at][1]) return i; const k = [at, p.getX(i), p.getY(i), p.getZ(i)].map((v, j) => j ? Math.round(v / cell) : v).join(); const h = seen.get(k); if (h !== undefined) return h; seen.set(k, i); return i }
+  const all = Array.from(ix.array), out: number[] = []; for (let i = 0; i < n; i += 3) { while (at + 1 < parts.length && parts[at + 1][0] <= i) at++; const a = rep(all[i]), b = rep(all[i + 1]), c = rep(all[i + 2]); if (a !== b && b !== c && a !== c) out.push(a, b, c) }
   g.setIndex(all.concat(out)); g.userData.cover = n; g.userData.all = all.length; g.userData.simple = out.length; g.setDrawRange(0, all.length); return g
 }
 /** Draws the full or the simpler copy, with the first `k` indices' worth of quills or feathers. */
@@ -83,7 +83,7 @@ export const castRough = (m: THREE.Object3D) => {
 }
 export function getBody(sp: Species): Body {
   const d = speciesDef(sp), hit = cache.get(d.id); if (hit) return hit
-  const f = new Field(d.parts), near = skin(d, f, 0.021), far = skin(d, f, 0.036), coarse = skin(d, f, 0.053)
+  const f = new Field(d.parts), near = skin(d, f, 0.021), far = skin(d, f, 0.036), coarse = skin(d, f, 0.053), rough = skin(d, f, 0.07)
   const W = 256, H = 128, px = new Uint8Array(W * H * 4), m: Mask = { belly: 0, accent: 0, dark: 0, len: 1 }
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     m.belly = m.accent = m.dark = 0; m.len = 1; d.headMask(Math.abs(((i + 0.5) / W - 0.5) * Math.PI * 2), Math.asin((j + 0.5) / H * 2 - 1), m)
@@ -96,16 +96,16 @@ export function getBody(sp: Species): Body {
     return { p: new THREE.Vector3(...h.p).addScaledVector(n, -(e.sink ?? e.r * 0.2)), n, r: e.r }
   })
   const nh = f.ray([0, d.nose.y, 0.8], [0, 0, -1])!
-  const b: Body = { def: d, field: f, torso: new Field(d.parts.filter(p => p.tag === 'hips' || p.tag === 'chest')), near, far, furNear: wrapFur(near), furFar: wrapFur(far), furCoarse: wrapFur(coarse), skins: [near, far, coarse].map(g => withShadow(g, coarse)), locks: d.skin === 'fur' ? growLocks(near, BONES, 4000) : null, mask, eyes, nose: nh.p }
+  const b: Body = { def: d, field: f, torso: new Field(d.parts.filter(p => p.tag === 'hips' || p.tag === 'chest')), near, far, furNear: wrapFur(near), furFar: wrapFur(far), furCoarse: wrapFur(coarse), furRough: wrapFur(rough), skins: [near, far, coarse].map(g => withShadow(g, rough)), locks: d.skin === 'fur' ? growLocks(near, BONES, 4000) : null, mask, eyes, nose: nh.p }
   cache.set(d.id, b); return b
 }
 
 /** Collects little rigid and skinned pieces (nose, claws, quills, clothes) into one mesh. */
 export class Pieces {
-  pos: number[] = []; nor: number[] = []; col: number[] = []; si: number[] = []; sw: number[] = []; mat: number[] = []; uv: number[] = []; idx: number[] = []; /** where the quills or feathers start; they come last, shuffled, so fewer can be drawn */ cover = Infinity
+  pos: number[] = []; nor: number[] = []; col: number[] = []; si: number[] = []; sw: number[] = []; mat: number[] = []; uv: number[] = []; idx: number[] = []; /** where the quills or feathers start; they come last, shuffled, so fewer can be drawn */ cover = Infinity; /** first index of each piece, and whether it is too fine to simplify */ parts: [number, boolean][] = []; fine = false
   /** weave: 0 plain, 1 knit, 2 tweed, 3 straw, 4 metal, 5 gem, 6 leather. uv is in stitches once scaled. */
   add(g: THREE.BufferGeometry, color: THREE.ColorRepresentation | ((x: number, y: number, z: number, i: number) => THREE.Color), bone: number | ((x: number, y: number, z: number) => { bones: number[]; weights: number[] }), rough = 0.6, weave = 0, uvs = 1) {
-    const tx = g.attributes.uv
+    this.parts.push([this.idx.length, this.fine]); const tx = g.attributes.uv
     const p = g.attributes.position, n = g.attributes.normal, o = this.pos.length / 3, c0 = typeof color === 'function' ? null : new THREE.Color(color)
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i); this.pos.push(x, y, z); this.nor.push(n.getX(i), n.getY(i), n.getZ(i))
@@ -117,7 +117,7 @@ export class Pieces {
   }
   build() {
     const g = new THREE.BufferGeometry(), a = (n: string, v: number[], s: number) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, s))
-    a('position', this.pos, 3); a('normal', this.nor, 3); a('color', this.col, 3); a('aMat', this.mat, 2); while (this.uv.length < this.mat.length) this.uv.push(0); a('uv', this.uv, 2); a('skinWeight', this.sw, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); g.setIndex(this.idx); return simplify(g, Math.min(this.cover, this.idx.length), 0.014)
+    a('position', this.pos, 3); a('normal', this.nor, 3); a('color', this.col, 3); a('aMat', this.mat, 2); while (this.uv.length < this.mat.length) this.uv.push(0); a('uv', this.uv, 2); a('skinWeight', this.sw, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); g.setIndex(this.idx); return simplify(g, Math.min(this.cover, this.idx.length), 0.014, this.parts)
   }
 }
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
@@ -161,8 +161,10 @@ export function trimmings(b: Body, l: CritterLook, P: Pieces) {
     P.add(tube([V(x, y, z), V(x + s * q * 0.55, y + up * q * 0.6, z + 0.018), V(x + s * q, y + up * q * 0.6 - 0.025, z - 0.012)], t => 0.0017 * (1 - t * 0.8), 6, 3), lerpC(belly, new THREE.Color('#fff8ee'), 0.5), B.head, 0.5)
   }
   if (d.thinTail) {
-    const pts = d.tailPts.map(p => V(...p.p)), T = [B.tail0, B.tail1, B.tail2, B.tail3, B.tail4], c = tube(pts, t => 0.017 * (1 - t * 0.7), 40, 7), cu = new THREE.CatmullRomCurve3(pts), sm = Array.from({ length: 41 }, (_, i) => cu.getPointAt(i / 40))
+    P.fine = true
+    const pts = d.tailPts.map(p => V(...p.p)), T = [B.tail0, B.tail1, B.tail2, B.tail3, B.tail4], c = tube(pts, t => 0.017 * (1 - t * 0.7), 28, 6), cu = new THREE.CatmullRomCurve3(pts), sm = Array.from({ length: 41 }, (_, i) => cu.getPointAt(i / 40))
     P.add(c, accent, (x, y, z) => { let k = 0, bd = 9; sm.forEach((q, i) => { const e = (q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2; if (e < bd) { bd = e; k = i } }); const t = Math.max(0, Math.min(3.999, k / 40 * 5 - 0.5)), i = Math.floor(t); return { bones: [T[i], T[i + 1], 0, 0], weights: [1 - t + i, t - i, 0, 0] } }, 0.6)
+    P.fine = false
   }
   if (d.antlers) for (const s of [1, -1]) {
     const c = new THREE.Color('#a8896a'), tipC = new THREE.Color('#efe2c8'), o = V(s * 0.095, 1.015, -0.015), col = (_x: number, y: number) => lerpC(c, tipC, (y - 1.05) * 4.5)
