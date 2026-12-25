@@ -95,9 +95,10 @@ if (uAtmos[6].z > .001) { vec3 stA = max(diffuseColor.rgb, vec3(.004)); float st
 // painters' shade: what the sun does not reach drops most of a stop and cools, so sunlit patches read as pools. The player keeps their light.
 if (uAtmos[6].w > .001) { vec3 psP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz; float psA = max(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)), .004), psS = dot(reflectedLight.directDiffuse, vec3(.2126, .7152, .0722)) / psA * PI;
 	float psK = uAtmos[6].w * (1. - smoothstep(.15, 2.2, psS)) * mix(.25, 1., smoothstep(.9, 2.2, distance(psP, uAtmos[7].xyz))); psK *= 1. - .65 * smoothstep(22., 80., distance(psP, cameraPosition)); float psU = smoothstep(-.1, .75, (vec4(geometryNormal, 0.) * viewMatrix).y);
-	reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(1.08, .95, .80), vec3(.50, .59, .73), psU), psK);
+	reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(1.08, .95, .80), mix(vec3(.50, .59, .73), vec3(.70, .77, .86), uAtmos[9].w), psU), psK);
+	reflectedLight.indirectDiffuse *= 1. + vec3(1.45, 1.32, 1.10) * (uAtmos[9].w * (1. - smoothstep(.15, 2.2, psS)) * smoothstep(58., 36., distance(psP.xz, vec2(92., 108.)))); // pale walls and cobbles all round the green throw light into its shade
 	// the hill behind the green looks away from the sun all day: a fill light of its own, so that it is a wood in daylight and not a dark wall
-	float psH = smoothstep(95., 45., distance(psP.xz, vec2(140., 152.))); if (psH > 0.) reflectedLight.indirectDiffuse *= 1. + vec3(1.75, 1.25, .15) * (uAtmos[6].w * psH * smoothstep(20., 45., distance(psP, cameraPosition)) * (1. - smoothstep(.02, .6, psS)));
+	float psH = smoothstep(95., 45., distance(psP.xz, vec2(140., 152.))); if (psH > 0.) reflectedLight.indirectDiffuse *= 1. + vec3(1.75, 1.25, .15) * mix(.45, 1.55, smoothstep(-.4, .8, dot((vec4(geometryNormal, 0.) * viewMatrix).xyz, vec3(-.35, .80, -.49)))) * (uAtmos[6].w * psH * smoothstep(20., 45., distance(psP, cameraPosition)) * (1. - smoothstep(.02, .6, psS)));
 	} // what stands upright catches warm light thrown back by the ground
 // lamplight: warm pools on the ground, on walls and on fur, from the lamps nearest the player
 if (uAtmos[9].z > .5) { vec3 lmP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz, lmN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float lmE = 0., lmR = 0.; vec3 lmV = normalize(cameraPosition - lmP); float lmF = pow(1. - clamp(dot(lmN, lmV), 0., 1.), 3.5); int lmC = int(uAtmos[9].z);
@@ -122,7 +123,7 @@ if (uAtmos[7].w > .001) { vec3 nfP = ((vec4(geometryPosition, 1.) - viewMatrix[3
 		#define MNH(o) fract(sin(dot(mnI + o, vec2(41.3, 289.1))) * 4375.85)
 		float mnH = smoothstep(75., 45., distance(nfP.xz, vec2(100., 128.))) * smoothstep(9., 24., distance(nfP, cameraPosition)); reflectedLight.indirectDiffuse *= 1. + mnK * mnH * vec3(1.5, 1.35, 1.1); // the slope behind the village lies in the moon's shade: more sky there
 		float mnB = mix(mix(MNH(vec2(0.)), MNH(vec2(1., 0.)), mnF.x), mix(MNH(vec2(0., 1.)), MNH(vec2(1.)), mnF.x), mnF.y), mnL = smoothstep(-.35, .75, mnS), mnG = mix(.70, 1.0, smoothstep(.2, .8, mnB));
-		reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(.50, .50, .70), vec3(.86, .86, .96), mnL) * mnG, mnK); reflectedLight.directDiffuse *= 1. + mnK * (mnG * 1.2 - 1.); reflectedLight.directSpecular *= 1. - .8 * mnK; /* no frost on bark and moss */
+		reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(mix(vec3(1.7, 1.5, 1.9), vec3(.50, .50, .70), smoothstep(8., 34., distance(nfP, cameraPosition))), vec3(.86, .86, .96), mnL) * mnG, mnK); reflectedLight.directDiffuse *= 1. + mnK * (mnG * 1.2 - 1.); reflectedLight.directSpecular *= 1. - .8 * mnK; /* no frost on bark and moss */
 		reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, dot(reflectedLight.directDiffuse, vec3(.2126, .7152, .0722)) * vec3(.94, .92, 1.30), .25 * mnK); // moonlight is silver: it carries little of a leaf's own colour
 		RE_IndirectDiffuse(mnK * mnG * vec3(.34, .52, .92) * pow(1. - mnV, 4.) * smoothstep(.1, .7, mnS) * .7, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
 	#endif

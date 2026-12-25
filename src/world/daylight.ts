@@ -12,8 +12,8 @@ const K: Key[] = [
   [5.0,   '#c79bb0', 0.02, '#33498c', '#c98fa6', '#ffb27c', '#36405a', '#8b86ac', 1.3, 5.0, 1.20, 1.04],
   [5.7,   '#ff9d66', 4.60, '#4576c2', '#f9bfa2', '#ffb96a', '#565a52', '#a9a6cc', 0.72, 3.4, 1.10, 1.13],
   [7.0,   '#ffc88c', 7.80, '#3f86d2', '#f2dcc0', '#ffdc98', '#6b6f4c', '#b9c6dc', 0.85, 3.2, 1.14, 1.07],
-  [9.5,   '#ffe2ac', 8.40, '#3a80d2', '#bfe0f0', '#fff0c8', '#76803f', '#a9cde6', 0.86, 1.4, 1.02, 1.08],
-  [13.0,  '#ffeabf', 8.60, '#2c74cc', '#b2daee', '#fff6dc', '#78843f', '#9ecbe8', 0.72, 0.7, 1.02, 1.09],
+  [9.5,   '#ffecc8', 8.40, '#3a80d2', '#bfe0f0', '#fff0c8', '#76803f', '#a9cde6', 0.86, 1.4, 1.02, 1.08],
+  [13.0,  '#fff1d6', 8.60, '#2c74cc', '#b2daee', '#fff6dc', '#78843f', '#9ecbe8', 0.72, 0.7, 1.02, 1.09],
   [16.2,  '#ffcf80', 9.60, '#337bca', '#c9e2e8', '#ffe6ac', '#7c7f3f', '#b2c4d4', 0.95, 1.3, 0.98, 1.08],
   [17.8,  '#ffc168', 9.00, '#3f7cc6', '#f5dcb0', '#ffcf74', '#7f7240', '#b9b8cc', 0.80, 1.4, 1.02, 1.12],
   [18.7,  '#ffa54c', 8.00, '#4270bc', '#ffc890', '#ffa648', '#7b6141', '#93a0cc', 0.80, 1.5, 1.10, 1.14],
@@ -83,6 +83,7 @@ export function updateDaylight(ctx: Ctx, dt: number) {
     A[34] = 0.34 * (1 - night) * k; A[35] = smooth(9, 10.5, h) * smooth(16.5, 14.5, h) * k
   }
    A[28] = P ? P.x : 0; A[29] = P ? P.y + 0.7 : 0; A[30] = P ? P.z : 0; A[26] = ctx.space?.id === 'world' && !(globalThis as any).__noTint ? 1 : 0; A[27] = A[26] * (1 - night) * (1 - 0.85 * golden); A[31] = P && ctx.space?.id === 'world' ? night : 0
+  A[39] = smooth(8.3, 9.6, h) * smooth(16.6, 15, h) // open, clear shade in the middle of the day
   A[16] = 0.075; A[17] = 2; A[18] = 1; A[19] = night
   A[20] -= u.uWind.value.x * dt * 0.022; A[21] -= u.uWind.value.y * dt * 0.022; A[22] = 0.0082; A[23] = 0.49 - 0.015 * smooth(9.8, 11.5, h) * smooth(16, 14, h)
 }
