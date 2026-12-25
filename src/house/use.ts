@@ -12,6 +12,8 @@ import { snaps } from './art.ts'
 import { decor } from './decorate.ts'
 import { expand, openPlan } from './rooms.ts'
 import { openCamera } from './photo.ts'
+import { boiling, putOn, taken, teaSetup, teaUpdate, warm } from './tea.ts'
+export { eveningFalls, guestHere, guestLeft, guestSeat, onKettle, seatGuest, type Seat } from './tea.ts'
 import { openBench } from '../shop/index.ts'
 let ctx: Ctx, mine: Interactable[] = [], seen = -1; const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 const pick = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)], say = (t: string) => ctx.ui.toast(t)
@@ -36,8 +38,6 @@ function music(p: Placed | null, piano = false) {
 }
 let lastTune = ''; const spin = new Set<number>()
 function pump() { const e = engine(); if (!play || !e) return; const n = play.tune.notes, now = e.ac.currentTime; const P = ctx.player.position, d = Math.hypot(P.x - play.x, P.z - play.z); play.out.gain.setTargetAtTime(1 / (1 + (d / 6) ** 2), now, 0.2); while (play.i < n.length && play.t0 + n[play.i][0] * play.tune.beat < now + 0.3) { const [b, m, l, g] = n[play.i++], t = play.t0 + b * play.tune.beat + Math.random() * 0.012, dur = l * play.tune.beat, f = hz(m); if (play.piano) { e.tone(t, { f, type: 'triangle', a: 0.003, d: 1.1 + dur, g: g * 0.2, out: play.out }); e.tone(t, { f: f * 2.003, a: 0.002, d: 0.5, g: g * 0.05, out: play.out }) } else { e.tone(t, { f, type: g > 0.6 ? 'sawtooth' : 'triangle', a: g > 0.6 ? 0.04 : 0.008, hold: dur * 0.5, d: dur * 0.6, g: g * (g > 0.6 ? 0.1 : 0.22), vib: g > 0.6 ? f * 0.007 : 0, vr: 5.4, out: play.out }) } } if (play.i >= n.length && now > play.t0 + play.tune.len * play.tune.beat) { if (play.piano) music(null); else { play.i = 0; play.t0 = now + 1 } } }
-// ---------------------------------------------------------------- steam
-const N = 26, sp = new Float32Array(N * 3), sl = new Float32Array(N), puffs: { x: number; y: number; z: number; t: number }[] = [], steamG = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(sp, 3)).setAttribute('aL', new THREE.BufferAttribute(sl, 1)), steam = new THREE.Points(steamG, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'attribute float aL; varying float l; void main(){ l=aL; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=(18.+aL*70.)*projectionMatrix[1][1]/-m.z*1.6; }', fragmentShader: 'varying float l; void main(){ float d=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(vec3(.95,.96,1.),smoothstep(1.,.0,d)*.16*sin(clamp(l,0.,1.)*3.1416)); }' })); steam.frustumCulled = false; steam.renderOrder = 6; steam.visible = false
 // ---------------------------------------------------------------- sleeping
 const DREAMS = ['You dreamt of a very long staircase with excellent carpet.', 'You dreamt the lake was tea. It was fine.', 'No dreams. Just a good, thick dark.', 'You dreamt somebody returned your umbrella.', 'You dreamt you were late, then remembered for what: nothing.', 'You dreamt in the key of F.']
 async function sleep(p: Placed) {
@@ -63,13 +63,13 @@ function sync() {
   for (const p of home.items) { const f = furn(p), R = (d: number) => Math.max(0.9, Math.hypot(f.size[0], f.size[2]) / 2 + d), at = (pr: () => string | null, on: () => void, k = 0, d = 0.75) => add(p.x, p.y, p.z, f.kind === 'ceiling' ? 1.1 : R(d), pr, on, k, undefined, p.room)
     if (f.bed) at(() => ctx.clock.hour > 6 && ctx.clock.hour < 17.5 ? 'Have a nap' : 'Sleep until morning', () => void sleep(p), 0.1)
     else if (f.use === 'piano') at(() => play?.u === p.u ? 'Stop playing' : 'Play something', () => music(play?.u === p.u ? null : p, true), 0.2)
-    else if (f.use === 'bath') at(() => 'Get in', () => { const [x, z] = toWorld(p, -0.1, 0); ctx.player.sit(V(x, 0.36, z), p.r + Math.PI / 2); ctx.audio.play('splash', { volume: 0.5 }); puffs.push({ x, y: 0.62, z, t: 40 }); say(pick(['The world can wait. It is good at it.', 'Too hot. Perfect.', 'You have taken off nothing, being mostly fur.'])) }, 0.1)
-    else if (f.seats?.length) at(() => 'Sit down', () => { let b = f.seats![0], bd = 1e9; const P = ctx.player.position; for (const s of f.seats!) { const [x, z] = toWorld(p, s.x, s.z), d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; b = s } } const [x, z] = toWorld(p, b.x, b.z); ctx.player.sit(V(x, b.y, z), p.r + (b.yaw ?? 0)) }, 0, 0.45)
+    else if (f.use === 'bath') at(() => 'Get in', () => { const [x, z] = toWorld(p, -0.1, 0); ctx.player.sit(V(x, 0.36, z), p.r + Math.PI / 2); ctx.audio.play('splash', { volume: 0.5 }); warm.push({ x, y: 0.62, z, t: 40 }); say(pick(['The world can wait. It is good at it.', 'Too hot. Perfect.', 'You have taken off nothing, being mostly fur.'])) }, 0.1)
+    else if (f.seats?.length) at(() => taken(p.u) && f.seats!.length < 2 ? null : 'Sit down', () => { let b = f.seats![0], bd = 1e9; const P = ctx.player.position; for (const s of f.seats!) { const [x, z] = toWorld(p, s.x, s.z), d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; b = s } } const [x, z] = toWorld(p, b.x, b.z); ctx.player.sit(V(x, b.y, z), p.r + (b.yaw ?? 0)) }, 0, 0.45)
     if (f.fire) at(() => p.off ? 'Light the fire' : 'Put the fire out', () => { p.off = !p.off || undefined; touch(p); refresh(true); ctx.audio.play(p.off ? 'water' : 'craft', { volume: 0.6 }); if (!p.off) say(pick(['First match. Nobody saw, but still.', 'It catches. The room leans in.', 'Third match. We will say first.'])) }, 0.1, 0.9)
     else if (f.lamp && !f.use) at(() => p.off ? `Light the ${cap(f.name)}` : null, () => { p.off = undefined; touch(p); refresh(true); ctx.audio.play('ui-click') }, -0.05, 0.6), f.kind !== 'ceiling' && at(() => p.off ? null : `Put out the ${cap(f.name)}`, () => { p.off = true; touch(p); refresh(true); ctx.audio.play('ui-click', { pitch: 0.7 }) }, -0.05, 0.4)
     if (f.use === 'gramophone') at(() => play?.u === p.u ? 'Lift the needle' : 'Put a record on', () => music(play?.u === p.u ? null : p), 0.2)
     if (f.use === 'mirror') at(() => 'Look in the mirror', () => openMirror(ctx), 0.1, 0.9)
-    if (f.use === 'kettle') at(() => puffs.some(q => q.x === p.x) ? null : 'Put the kettle on', () => { puffs.push({ x: p.x, y: p.y + f.size[1], z: p.z, t: 14 }); setTimeout(() => { const e = engine(); if (e && ctx.space.id === 'house') e.tone(e.ac.currentTime, { f: 1500, f1: 2350, glide: 1.6, a: 0.8, hold: 1.2, d: 0.6, g: 0.03, vib: 24, vr: 9, out: e.effects }); say(pick(['Tea. The answer, regardless of the question.', 'It whistles. Slightly flat.', 'A cup for you and a cup for the thinking.'])) }, 5200) }, 0.15, 0.8)
+    if (f.use === 'kettle') at(() => boiling(p.u) ? null : 'Put the kettle on', () => putOn(p), 0.15, 0.8)
     if (f.use === 'bench') at(() => 'Sit down at the bench', () => openBench(ctx), 0.35)
     if (f.use === 'globe') at(() => 'Spin the globe', () => { whirl.set(p.u, 9); say(pick(['Your finger lands in the sea. Again.', 'Somewhere warm, by the look of it.', 'You are here. Good choice.'])) }, 0.1)
     if (f.use === 'telescope') at(() => 'Look through it', () => say(pick(PEEK)), 0.1); if (f.use === 'clock') at(() => null, () => {}, 0)
@@ -77,12 +77,12 @@ function sync() {
 }
 const whirl = new Map<number, number>()
 export function wire(c: Ctx) {
-  ctx = c; home.scene.add(steam); const door = V(-8, ctx.spaces.world.groundAt(-8, 66.5), 66.5); ctx.interactables.add({ space: 'world', position: door, radius: 2, priority: 1, prompt: () => 'Go inside', interact: () => void ctx.enter('house', SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw) })
+  ctx = c; teaSetup(c); const door = V(-8, ctx.spaces.world.groundAt(-8, 66.5), 66.5); ctx.interactables.add({ space: 'world', position: door, radius: 2, priority: 1, prompt: () => 'Go inside', interact: () => void ctx.enter('house', SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw) })
   ctx.events.on('space', () => { seen = -1; if (ctx.space.id !== 'house') music(null) })
 }
 export const useSystem: System = { name: 'house-use', setup() {}, update(_c, dt) {
   if (!decor.on && ctx.input.pressed('photo') && !ctx.input.locked && !ctx.ui.openPanel) openCamera(ctx); if (ctx.space.id !== 'house' || !home.ready) return; if (seen !== home.rev && !decor.on) { seen = home.rev; sync(); (ctx.audio as any).fire = home.items.some(p => furn(p).fire && !p.off) ? 1 : 0 } pump()
   const h = ctx.clock.hour, m = (h % 1) * 60; for (const b of batches.values()) if (b.g.visible) for (const o of b.live) { if (o.name === 'hand-h') o.rotation.z = -(h % 12) / 12 * Math.PI * 2; else if (o.name === 'hand-m') o.rotation.z = -m / 60 * Math.PI * 2; else if (o.name === 'pendulum') o.rotation.z = Math.sin(ctx.time * 3.14) * 0.1; else if (o.name === 'record') { if (spin.has(o.userData.u)) o.rotateY(-dt * 4.6) } else if (o.name === 'globe') { const w = whirl.get(o.userData.u) ?? 0; if (w > 0.02) { o.rotateY(w * dt); whirl.set(o.userData.u, w * Math.exp(-dt * 0.9)) } } }
-  let i = 0; for (let k = puffs.length - 1; k >= 0; k--) { const q = puffs[k]; q.t -= dt; if (q.t <= 0) puffs.splice(k, 1) } steam.visible = puffs.length > 0; if (steam.visible) { for (const q of puffs) for (let j = 0; j < 13 && i < N; j++, i++) { const l = (ctx.time * 0.45 + j / 13) % 1; sp[i * 3] = q.x + Math.sin(ctx.time * 1.3 + j * 2) * 0.05 * l; sp[i * 3 + 1] = q.y + l * 0.55; sp[i * 3 + 2] = q.z + Math.cos(ctx.time * 1.1 + j * 3) * 0.05 * l; sl[i] = Math.min(1, q.t) * l } for (; i < N; i++) sl[i] = 0; steamG.attributes.position.needsUpdate = steamG.attributes.aL.needsUpdate = true }
+  teaUpdate(dt)
 } }
 void byU; void ROOMS; void ceilAt; void expand; void _

@@ -1,8 +1,10 @@
+import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { BRIDGE, heightAt } from '../../world/layout.ts'
-import { type P3, Place, sag, spline } from '../kit.ts'
+import { type P3, Place, lamp, lamps, places, rgb, sag, spline } from '../kit.ts'
 import * as A from '../arch.ts'
-import { L } from '../material.ts'
+import { L, uber } from '../material.ts'
+import { glows } from '../fx.ts'
 
 /** Humpbacked stone bridge with two arches, lanterns and a fisherman's stool. Built along local x, turned to follow the path. */
 export function bridge(ctx: Ctx) {
@@ -41,6 +43,10 @@ export function bridge(ctx: Ctx) {
 }
 
 /** Lantern Pier. Shore at (44,-22); the lake lies north-east, so the pier runs that way. */
+/** The ninth lantern on the pier. Shop's story calls this on load, and when the piece has been hung in it. */
+export const NINTH = new THREE.Vector3()
+let ninth = false
+export const ninthLantern = (on: boolean) => { ninth = on }
 export function pier(ctx: Ctx) {
   const p = new Place(ctx, 'pier', 44, -22, 404, 360), b = p.b
   const dir = Math.atan2(-24, 27), yaw = -dir, W = 1.35, Y = 1.05
@@ -51,7 +57,14 @@ export function pier(ctx: Ctx) {
   const post = (x: number, z: number, top: number, r = .13) => { b.use('bark', '#6a5a48', { moss: .22 }); const t = (b.r() - .5) * .16; b.tube(spline([[x + t, -4.6, z], [x, -1, z], [x - t * .3, Y + top, z + t * .2]], 6), r * 1.05, 9); b.use('cloth', '#c4b48e'); for (let i = 0; i < 3; i++) b.tube(Array.from({ length: 9 }, (_, k) => [x + Math.cos(k / 8 * 6.283) * (r + .02), Y + top - .24 + i * .045, z + Math.sin(k / 8 * 6.283) * (r + .02)] as P3), .022, 4, false) }
   const hangs: P3[] = []
   for (let x = -2.6, i = 0; x < 18; x += 3.4, i++) for (const s of [-1, 1]) { const tall = (i + (s > 0 ? 1 : 0)) % 2 === 0; post(x, s * (W + .1), tall ? 2.35 : .55); if (tall) { b.use('wood', '#6f5e4b'); b.beam([x, Y + 2.2, s * (W + .1)], [x, Y + 2.3, s * (W - .55)], .07, .08); A.lantern(p, x, Y + 1.62, s * (W - .5), 1, { hang: true, col: i % 3 ? '#ffb04a' : '#ff9a52' }); hangs.push([x, Y + 2.3, s * (W + .1)]) } }
-  for (const [x, z] of [[18.8, 3.4], [18.8, -3.4], [22.4, 3.5], [22.4, -3.5], [26, 3.4], [26, -3.4]] as const) { post(x, z, 2.5, .15); hangs.push([x, Y + 2.45, z]); b.push(x, 0, z); A.lantern(p, 0, Y + 2.52, 0, 1.05); b.pop() }
+  for (const [x, z] of [[18.8, 3.4], [18.8, -3.4], [22.4, 3.5], [22.4, -3.5], [26, 3.4], [26, -3.4]] as const) { post(x, z, 2.5, .15); hangs.push([x, Y + 2.45, z]); if (x === 18.8 && z < 0) continue; b.push(x, 0, z); A.lantern(p, 0, Y + 2.52, 0, 1.05); b.pop() }
+  // the ninth one as you walk out: damp, and a little dim. ninthLantern(true) hangs a moonstone in it for good
+  { const at = p.world(18.8, Y + 2.52, -3.4), make = (col: string) => { const q = new Place(ctx, 'k', 0, 0, 9); places.pop(); A.lantern(q, 0, 0, 0, 1.05, { col }); lamps.pop(); const m = q.b.mesh(uber); m.position.set(at.x - p.ox, at.y, at.z - p.oz); p.attach(m, true); return m }, old = make('#8f6a34'), moon = make('#dfe9ff'), real = lamp(at.x, at.y + .2, at.z, '#cfdcff', .001, 1.5), gl = glows(1), COOL = rgb('#c9dbff'), WARM = rgb('#c98a3a'); p.attach(gl.mesh, true); real.on = 0; NINTH.set(at.x, at.y, at.z)
+    // its reflection: a broken streak lying on the water, always pointing at whoever is looking
+    const su = { uC: { value: new THREE.Color() }, uT: { value: 0 } }, streak = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: su, vertexShader: 'varying vec2 v; void main(){ v = uv*2.-1.; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform vec3 uC; uniform float uT; void main(){ float y = v.y*11., x = v.x + .16*sin(y*2.1+uT*1.7) + .08*sin(y*5.3-uT*2.3), r = .55 + .45*sin(y*3.1 + sin(v.x*4.)*1.2 + uT*1.4)*(.35+.65*abs(v.y)); float a = exp(-x*x*9.)*pow(max(0.,1.-v.y*v.y),1.5)*r; gl_FragColor = vec4(uC*a*.75, 1.); }' })); streak.renderOrder = 6; streak.name = 'ninth light'; p.attach(streak, true)
+    let v = -1
+    p.movers.push((c, dt) => { const want = ninth ? 1 : 0; v = v < 0 ? want : v + (want - v) * Math.min(1, dt * .8); old.scale.setScalar(v > .5 ? 1e-4 : 1); moon.scale.setScalar(v > .5 ? 1 : 1e-4); real.on = v; const n = c.clock.night, T = c.time, sh = .86 + .1 * Math.sin(T * 1.3) + .06 * Math.sin(T * 3.1 + 1), col = v > .5 ? COOL : WARM, pw = n * (v > .5 ? 1.25 * sh * (v * 2 - 1) : .34 * (1 - v * 2)); gl.mesh.visible = streak.visible = n > .02; if (n <= .02) return
+      gl.set(0, at.x - p.ox, at.y + .2, at.z - p.oz, v > .5 ? 2.1 : 1, col, pw); const e = c.cam.camera.position, w = .05, h = at.y + .2 - w, k = h / (h + Math.max(.5, e.y - w)), dx = e.x - at.x, dz = e.z - at.z, d = Math.hypot(dx, dz); streak.position.set(at.x + dx * k - p.ox, w, at.z + dz * k - p.oz); streak.rotation.y = Math.atan2(dx, dz); streak.scale.set(v > .5 ? 1.5 : .7, 1, Math.min(9, 2.4 + d * .16)); su.uC.value.setRGB(col[0] * pw, col[1] * pw, col[2] * pw); su.uT.value = T; gl.flush() }) }
   { const h = hangs.slice(-6); for (const [a, c] of [[0, 2], [2, 4], [1, 3], [3, 5], [4, 5], [0, 5], [1, 4]]) A.bulbs(p, h[a], h[c], .55, .5) }
   // rope rail
   for (const s of [-1, 1]) for (let x = -2.6; x < 14.3; x += 3.4) { b.use('cloth', '#c4b48e'); b.tube(sag([x, Y + .5, s * (W + .1)], [x + 3.4, Y + .5, s * (W + .1)], .2, 8), .028, 5, false) }

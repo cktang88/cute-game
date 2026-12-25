@@ -11,6 +11,7 @@ import { Build } from './geo.ts'
 import { giftFor, startFor } from './starts.ts'
 import { evict, why } from './place.ts'
 import { look, prune, sight } from './sight.ts'
+import { guestLeft } from './tea.ts'
 import { mirrors, probe, taking } from './mirror.ts'
 import { snaps } from './art.ts'
 import { GU, buildGarden, warmGarden } from './garden.ts'
@@ -58,7 +59,7 @@ const apply = (dt: number) => { HU.uCeil.value += (ceilTo - HU.uCeil.value) * Ma
   for (const g of home.shells.values()) for (const c of g.children) if (c.name === 'ceiling') { const t: THREE.Object3D[] = c.userData.panes ??= panes(c); for (const o of t) o.visible = HU.uCeil.value < 0.5 }
   for (const [id, g] of home.shells) for (const c of g.children) if (c.name === 'high') for (const i of c.children) { const v = cuts.get(id + i.userData.side); i.visible = !(v && v.a > 0.5) && (gone.get(id) ?? 0) < 0.5 } }
 /** Take the house down and put up another. A fresh start brings its own furniture; otherwise yours comes along. */
-export function moveTo(id: StyleId, fresh: boolean) { restyle(id); if (fresh) { home.items = []; startFor(id) } else for (const p of evict()) home.ctx.inventory.add(p.id, 1); home.shells.forEach(g => SHELL.remove(g)); home.shells.clear(); batches.forEach(b => LIVE.remove(b.g)); batches.clear(); cuts.clear(); home.ready = false; pending = null; if (home.ctx.space.id === 'house') { finishBuild(); refresh(true); lastHour = -9 } }
+export function moveTo(id: StyleId, fresh: boolean) { guestLeft(); restyle(id); if (fresh) { home.items = []; startFor(id) } else for (const p of evict()) home.ctx.inventory.add(p.id, 1); home.shells.forEach(g => SHELL.remove(g)); home.shells.clear(); batches.forEach(b => LIVE.remove(b.g)); batches.clear(); cuts.clear(); home.ready = false; pending = null; if (home.ctx.space.id === 'house') { finishBuild(); refresh(true); lastHour = -9 } }
 /** Where the animal meets the floor: a soft dark pool the big shadow map is too coarse to draw. */
 const blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, vertexShader: 'varying vec2 v; void main(){ v=position.xz/.42; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ float d=length(v); gl_FragColor=vec4(.09,.045,.03,.62*pow(max(0.,1.-d),1.4)); }' })); blob.renderOrder = 1
 export const houseSystem: System = {

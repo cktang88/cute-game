@@ -63,7 +63,7 @@ vec3 terrainAlbedo(){
   vec4 t = det(p * .62, 0., dx * .62, dy * .62);
   float close = 1. - smoothstep(4., 11., dist); if (close > .01){ vec2 u = mat2(.8, .6, -.6, .8) * p * 2.3; vec4 f = textureGrad(uDetail, vec3(u, 0.), dx * 2.3, dy * 2.3); t = mix(t, vec4(t.xy + f.xy - .5, t.z * .55 + f.z * .55, t.w), close); } // grain at your feet
   float stroke = mix(.4, t.z, mid), clump = tF(p * .8 + 21.);
-  vec3 col = g.rgb; vec3 tip = col * vec3(1.34, 1.22, .86) + vec3(.015, .02, 0.), low = col * vec3(.50, .66, .74);
+  vec3 col = g.rgb; vec3 tip = col * vec3(1.10, 1.12, .92) + vec3(.015, .02, 0.), low = col * vec3(.50, .66, .74);
   col = mix(low, tip, smoothstep(.12, .85, stroke * .55 + clump * .55 + (m2 - .5) * .35)); col = mix(col, col * vec3(1.12, 1.04, .8), smoothstep(.5, .8, m1) * .5);
   vec2 n2 = (t.xy * 2. - 1.) * .8 * near + (vec2(m3, m2) - .5) * .22; float h = t.z * .7;
   vec3 ct = vec3(0.);
@@ -127,10 +127,13 @@ vec3 terrainAlbedo(){
     #endif
     up = smoothstep(.34, .72, N.y + (r.z - .5) * .4 + (m2 - .5) * .7) * (1. - smoothstep(40., 60., vW.y)) ; float moss = up * .85 + smoothstep(.55, .8, m1) * .25 * (1. - r.z) * smoothstep(.15, .45, N.y);
     rc = mix(rc, mix(vec3(.075, .13, .035), vec3(.21, .27, .07), r.z), clamp(moss, 0., .9) * mix(1., smoothstep(.08, .34, r.z), mid));
+    #ifdef CLIFF
+    rc *= mix(.22, 1., smoothstep(.40, .80, vRock.x)); // creases stay dark whatever grows in them
+    #endif
     float a = smoothstep(.3, .7, rockW + (r.z - h) * .4 * (1. - abs(rockW * 2. - 1.))); col = mix(col, rc, a); Nw = normalize(mix(N, rn, a)); n2 *= 1. - a; tRough = mix(tRough, .8 + .15 * up, a); tAO *= mix(1., .55 + .45 * smoothstep(.1, .5, r.z), a * mid);
   }
   // blades stand up and face a low sun, so turf catches far more of it than flat ground would
-  Nw = normalize(Nw + uAtmos[0].xyz * .55 * (1. - rockW) * (1. - uAtmos[4].w * .5));
+  Nw = normalize(Nw + uAtmos[0].xyz * .40 * (1. - rockW) * (1. - uAtmos[4].w * .5));
   // ---- shore: shingle, wet sand, lake bed
   #ifndef BACKDROP
   float sh = 1. - smoothstep(.45, 1.0, wet + (m2 - .5) * 1.1 + (m1 - .5) * 2.4); sh *= 1. - smoothstep(.30, .5, slope) * step(0., wet);

@@ -48,3 +48,11 @@ The four houses came from the owner, typed directly into the house session: "can
 - world: thin bright and dark edges still crawl a little because the main target has no multisampling. Worth a try on high if it fits the budget.
 - explore: the outside of the house in the valley is still Bramble House whichever one is chosen. `home.style` in the `house` save slice says which.
 - critters: the hero turns salmon pink under warm light and the longer fur reads as spikes, says the last judge. Part of the pink is house light.
+
+## The last scene: kettle, guest, evening (`src/house/tea.ts`)
+All exported from `src/house/use.ts`.
+- `onKettle(f)`: called with the spout's position as a kettle starts to whistle, 5.2 s after it is put on. Return true and the house says nothing and the kettle steams for about two minutes. The whistle is always flat.
+- `guestSeat()`: the best free kitchen chair, or null. It reserves nothing.
+- `seatGuest()` / `guestLeft()`: the same chair, kept for the guest (it can't be sat on, moved or stored), plus `yours`, a chair facing it. With no chair in the kitchen, the guest brings a stool. Leaving the house ends it.
+- `eveningFalls(seconds = 7)`: runs the day on to 17:24, when the low sun crosses the kitchen floor. Does nothing later than that or before 05:00.
+- Seen in all four houses with a badger as guest. The whistle has not been listened to.

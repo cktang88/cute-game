@@ -31,6 +31,10 @@ After round 6 the rock shading was redone (single crack scale, sharp blends, no 
 
 **Night sides, midday, village sun, indoor shade**: by moonlight crowns, walls and cliffs now have a silver side, a blue shadow side and a thin rim, and neighbours differ in brightness (`lights_fragment_end` in `atmos.ts`; the grass opts out through `NO_MOON_SIDE`, set in `index.ts`). A blind judge preferred it in 6 of 6 views (3 clear, or more). Midday has a stronger, warmer sun, crisper and deeper cloud shade, and lawns broken by straw, clover and tussock (`groundcolor.ts`): preferred in 4 of 6; both losses had more cloud over the subject, so cover was eased afterwards. The market sits in a permanent gap between clouds. Indoors the ambient shade is at 65%. These last three were checked by eye only. The judge scored night 5 and day 5 against Kena: moonlight does little for ground and trunks, no mist layers at night, midday pools still weak, greens close in value.
 
+**Full judge, round 7: 6.5 of 10, not passed** (round 6 was 6). Light 7, colour 7, sky 5.5, rock 6.5, water 6.5, air 7, ground 5.5, night 6, composition 7, style 7. Corrected after it, checked by eye only: bristles on cloud undersides and the dot screen over the aurora (both ordered per-pixel noise), the acid-yellow patch by the home path, bright dots along rock ledges (very faint now), night crowns less turquoise. Still open, worst first: blades thin out to bare painted lawn round home (needs short turf from flora), smooth bare upper slopes seen from Kite Overlook, clouds without modelled billows, drawn crack lines on the cliff, milky lake by day without a shallow-to-deep gradient, no splash structure or foam rings at the fall's foot.
+
+Worst spots after this round, measured before those last corrections (no geometry changed since): high 2.59M, medium 1.88M, low 0.68M triangles, all at the village.
+
 ## Cost, all passes, worst of six spots (`tools/cost.mjs`, 25 December, all streams' work included)
 | | At first | Now | Limit |
 |---|---|---|---|
