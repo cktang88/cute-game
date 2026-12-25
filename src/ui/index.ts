@@ -31,7 +31,7 @@ const scope = () => panels.node ?? (talk.active ? talk.box : title.on ? document
 function keys(ctx: Ctx) {
   // Capture phase: while something modal is up, navigation keys belong to it and never reach the game.
   addEventListener('keydown', e => {
-    const s = scope(); if (!s) return; const a = document.activeElement as HTMLElement | null, typing = a instanceof HTMLInputElement && a.type !== 'range', range = a instanceof HTMLInputElement && a.type === 'range'
+    const s = scope(); if (!s) { tools(e); return } const a = document.activeElement as HTMLElement | null, typing = a instanceof HTMLInputElement && a.type !== 'range', range = a instanceof HTMLInputElement && a.type === 'range'
     const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.code]
     if (typing) { if (e.code !== 'Escape') { e.stopImmediatePropagation(); if (d && d[1]) moveFocus(s, d[0], d[1]); return } a!.blur(); return }
     if (panels.takes(e)) { e.preventDefault(); e.stopImmediatePropagation(); return }
@@ -41,6 +41,12 @@ function keys(ctx: Ctx) {
     else if (['Enter', 'NumpadEnter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) activate(s, a) }
   }, true)
   void ctx
+}
+/** Controls laid over the room rather than in a panel (decorating). The arrows still steer the view there, but Tab goes round the buttons and Enter presses one. */
+function tools(e: KeyboardEvent) {
+  const s = document.querySelector('.house-deco'); if (!s || e.ctrlKey || e.metaKey || e.altKey) return; const l = focusables(s), a = document.activeElement as HTMLElement, i = l.indexOf(a)
+  if (e.code === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); const t = l[i < 0 ? (e.shiftKey ? l.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + l.length) % l.length]; t?.focus(); t?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
+  else if (i >= 0 && ['Enter', 'NumpadEnter', 'Space'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; a.click(); requestAnimationFrame(() => { if (!scope() && s.isConnected && !s.contains(document.activeElement)) { const n = focusables(s); (a.isConnected ? a : n.find(b => b.textContent === a.textContent) ?? n[Math.min(i, n.length - 1)])?.focus() } }) }
 }
 function activate(s: Element, a: HTMLElement | null) { if (talk.active && !panels.node && !(a?.classList.contains('opt'))) talk.advance(); else if (a && s.contains(a)) {
     // a panel that redraws itself throws away the button that was pressed: carry on from the same place

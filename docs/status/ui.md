@@ -13,7 +13,7 @@
 - `node tools/uitest.mjs` plays the interface with real keys. `node tools/audio.mjs [sfx|voice|tuning|ambience|music]` renders sound offline and flags clipping, harshness, DC and tuning.
 
 - Panels: whatever you open scrolls by itself, with a fade where there is more. Put the button that finishes the job in a `.pin` element at the end and it stays in view. `keys` on the panel spec sees each key press first. `registerErrands` lists things in Intentions.
-- `node tools/layout.mjs` opens 27 panel states at four window sizes with a full bag, and fails if anything cannot be reached by wheel or Tab, or if a main button starts hidden. Run it after changing a panel; add new panels to `PANELS`. Not in it: the gift picker, putting things in a vase, photographs, the controls of decorating.
+- `node tools/layout.mjs` opens 34 panel states at four window sizes with a full bag, and fails if anything cannot be reached by wheel or Tab, or if a main button starts hidden. Run it after changing a panel; add new panels to `PANELS`. It includes the gift picker, a vase, photographs and the controls of decorating (which are not a panel: `tools()` in `src/ui/index.ts` gives them Tab and Enter). Not in it: placing furniture from the keyboard, which cannot be done.
 
 ## Needs
 - Shop: the notice board prints `*remark*` with its asterisks; use plain words there or an `<em>`.
@@ -36,7 +36,9 @@ Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). The
 **After round 7:** portraits are now drawn by hand (`src/ui/faces.ts`: twelve faces, six moods each) and gems are cut stones (`src/core/cutstone.ts`). Neither has been through a full round, so the table is unchanged.
 - Three portraits against the old ones, side by side, unlabelled: the drawings won all three, about 7 to 3.5; moods misread fell from 11 of 18 to none (the brief had shown that judge the mood names).
 - The full cast, fresh judge: appeal 6.5, mood 7.5, craft 5, variety 5.5, fit with the interface 8.5, adult 5.5. "Do not ship as is." Blush off the face, brows over hats, ghost eye lines, cropped props and loose paws were corrected afterwards; **the corrections have not been judged.** Still true: all twelve share one set of expressions, and bodies do not change pose with the mood.
-- The hero is drawn too, but no screen shows that portrait yet.
+- The pause page shows the player as a label: `journal.self(look, mood)` borrows the drawing of that species and takes the coat, hat, scarf, glasses, bag and necklace from `ctx.player.look`. A name can be typed on it (`journal.me`, kept in the save; nobody says it yet).
+- Sable (slow blink), Wick (reads the watch) and Barnaby (puffs up) have an expression of their own, mood `'own'`, picked by words in the line (`ownMood` in `faces.ts`). It holds still with reduced motion.
+- Moonstone has a crescent and a star, sun opal a sun and flecks, jade a red cord; sun opal now prints orange in jewellery. None of these four has been judged.
 
 **Still open, worst first (round 7):** page bodies are plain below the header (intentions, settings, half-empty shelves); some items read poorly (poem, button); bottom rows fade through their captions. The judge's advice: draw the portraits by hand in the title mascot's style.
 

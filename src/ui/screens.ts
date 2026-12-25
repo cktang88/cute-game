@@ -3,7 +3,10 @@ import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { DEFAULT_SETTINGS, onSettings, setSettings, settings, type Settings } from '../core/settings.ts'
 import { heightAt, POIS } from '../world/layout.ts'
-import { btn, el } from './dom.ts'
+import { speciesDef } from '../critters/species.ts'
+import { WARDROBE } from '../critters/wear.ts'
+import { btn, cap, el, esc } from './dom.ts'
+import { journal } from './journal.ts'
 import { uiIcon } from './icons.ts'
 import { labelArt } from './labels.ts'
 import { panels } from './panels.ts'
@@ -55,9 +58,14 @@ export function openSettings(ctx: Ctx, back?: () => void) {
 }
 const KEYS: [string, string][] = [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, then hold to glide'], ['Mouse', 'Look'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I', 'Bag'], ['J', 'Field notes'], ['M', 'Map'], ['P', 'Photograph'], ['R', 'Turn furniture'], ['Esc', 'Pause, or leave']]
 export function openPause(ctx: Ctx, again = false) {
-  const e = el('div', 'pause', `<div class="band">${labelArt('pause')}</div>`), un = (() => { ctx.clock.paused = true; return () => { ctx.clock.paused = false } })(); let keep = false
+  const e = el('div', 'pause'), un = (() => { ctx.clock.paused = true; return () => { ctx.clock.paused = false } })(); let keep = false
+  // who you are, as a label: your colours and clothes, and a name if you care to give one
+  const l = ctx.player.look, sp = speciesDef(l.species), coat = sp.coats.find(c => c.base === l.base && c.belly === l.belly && c.accent === l.accent)?.name, worn = (['hat', 'scarf', 'glasses', 'bag'] as const).flatMap(k => { const w = (WARDROBE[k] as Record<string, string>)[l[k] ?? '']; return w ? [w.toLowerCase() + (k === 'scarf' ? ' scarf' : k === 'glasses' && !/monocle|tortoise/i.test(w) ? ' glasses' : '')] : [] })
+  const me = el('div', 'me', `<i></i><img alt="" src="${journal.self(l, 'neutral')}"><div class="tag"></div>`), nm = el('input', 'myname'); nm.placeholder = 'No name yet'; nm.maxLength = 14; nm.value = journal.me; nm.setAttribute('aria-label', 'Your name'); const fit = () => nm.classList.toggle('long', nm.value.length > 9); fit(); nm.oninput = () => { journal.me = nm.value; fit() }; nm.onchange = () => ctx.save.write(); nm.onfocus = () => nm.select()
+  me.querySelector('.tag')!.append(nm, el('p', '', esc(`${sp.name}${coat ? `, ${coat.toLowerCase()}` : ''}. ${worn.length ? cap(worn.join(', ')) + '.' : 'Nothing on but fur.'}`))); e.append(me)
   const go = (f: () => void) => () => { keep = true; ctx.audio.play('ui-click'); f() }
-  const m = el('div', 'list dark'); m.append(btn('Carry on', () => ctx.ui.close(), 'li'), btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => { const k = el('div', 'keys', KEYS.map(([a, b]) => `<div>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</div><span>${b}</span>`).join('') + `<p class="soft">A gamepad works too. So do arrow keys, everywhere.</p>`); ctx.ui.open({ id: 'controls', title: 'Controls', element: k, width: 'narrow', side: 'center', onClose: () => { ctx.clock.paused = false } }) }), 'li'),
+  const first = btn('Carry on', () => ctx.ui.close(), 'li'); first.dataset.focus = ''
+  const m = el('div', 'list dark'); m.append(first, btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => { const k = el('div', 'keys', KEYS.map(([a, b]) => `<div>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</div><span>${b}</span>`).join('') + `<p class="soft">A gamepad works too. So do arrow keys, everywhere.</p>`); ctx.ui.open({ id: 'controls', title: 'Controls', element: k, width: 'narrow', side: 'center', onClose: () => { ctx.clock.paused = false } }) }), 'li'),
     btn('Save and leave', () => { ctx.save.write(); nosave(); location.reload() }, 'li'))
   e.append(m, el('p', 'soft', `Day ${ctx.clock.day}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => { if (!keep) un() } }); void again
 }

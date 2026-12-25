@@ -6,14 +6,15 @@ import { POIS } from '../world/layout.ts'
 import { btn, cap, el, esc, partOfDay, word } from './dom.ts'
 import { uiIcon } from './icons.ts'
 import { bandArt, labelArt, miniMap } from './labels.ts'
-import { face, hasFace } from './faces.ts'
+import { face, hasFace, self } from './faces.ts'
+import { settings } from '../core/settings.ts'
 import { errands, people, registerPerson } from './registry.ts'
 import { PEOPLE } from '../shop/people/index.ts'
 import { snapshot } from './viewer.ts'
 
 interface Seen { x?: number; z?: number; d: number; h: number; at: string; n: number; /** a perfect specimen has been grown */ best?: boolean; /** where one was last picked up */ last?: { d: number; h: number; at: string } }
 interface Goal { t: string; k?: string; done?: number }
-interface Data { seen: Record<string, Seen>; places: Record<string, { d: number; h: number }>; people: Record<string, Seen>; goals: Goal[]; sales: number; earned: number }
+interface Data { seen: Record<string, Seen>; places: Record<string, { d: number; h: number }>; people: Record<string, Seen>; goals: Goal[]; sales: number; earned: number; /** what you call yourself, if you have said */ me?: string }
 const blank = (): Data => ({ seen: {}, places: {}, people: {}, goals: [], sales: 0, earned: 0 })
 let data = blank(), ctx: Ctx, tab = 'plants', pick = '', fresh = new Set<string>(); const firstNow = new Set<string>()
 /** Perfect specimens share the page of the ordinary kind. */
@@ -60,6 +61,7 @@ export const journal = {
   portrait,
   /** Where and when it was first found, in words. */
   found: (id: string) => { const s = data.seen[plain(id)]; return s ? `${cap(when(s))}, ${s.at}` : '' },
+  get me() { return data.me ?? '' }, set me(n: string) { data.me = n.trim() || undefined }, met: () => Object.keys(data.people).length, self,
   placeCount: () => Object.keys(data.places).length,
   setup(c: Ctx) {
     ctx = c; for (const p of PEOPLE) registerPerson(p)
@@ -121,8 +123,8 @@ function places(page: HTMLElement, root: HTMLElement) {
 const POSE: Record<string, [number, number, number, number]> = { neutral: [-0.42, 0.09, 0, 2], happy: [-0.3, -0.02, 0.1, 1.9], surprised: [-0.16, 0.02, -0.04, 2.05], sad: [-0.62, 0.3, -0.09, 1.95], sleepy: [-0.5, 0.2, 0.14, 1.95], smug: [0.36, 0.0, -0.09, 1.9] }
 const portraits = new Map<string, string>()
 /** Head and shoulders of someone, in a mood. Empty if we do not know what they look like. */
-export function portrait(name: string, mood: Parameters<import('../core/types.ts').CritterRig['mood']>[0] = 'neutral') {
-  const p = people.get(name), k = name + mood; if (hasFace(name)) return face(name, mood); if (!p?.look) return ''; if (portraits.has(k)) return portraits.get(k)!
+export function portrait(name: string, mood: Parameters<import('../core/types.ts').CritterRig['mood']>[0] | 'own' = 'neutral') {
+  if (hasFace(name)) return face(name, mood, settings.reducedMotion); if (mood === 'own') mood = 'neutral'; const p = people.get(name), k = name + mood; if (!p?.look) return ''; if (portraits.has(k)) return portraits.get(k)!
   try { const po = POSE[mood], r = ctx.makeCritter(p.look); r.mood(mood); for (let i = 0; i < 14; i++) r.update(0.05, { speed: 0, grounded: true }); const u = snapshot(r.root, new THREE.Vector3(0, r.height * 0.71, 0), r.height * po[3] * 1.13, 400, po[0], po[1], po[2], name); portraits.set(k, u); return u } catch (e) { console.warn('[portrait]', e); return '' }
 }
 const HUE = ['fruit', 'gem', 'jewelry', 'flower']

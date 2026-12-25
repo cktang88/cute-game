@@ -134,7 +134,7 @@ const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furni
 export function pickGrid(ctx: Ctx, ids: string[], pick: (id: string) => void) {
   const g = h('div', 'grid'); for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'); c.dataset.cat = d.category; if (d.rarity) c.dataset.r = String(d.rarity); lazyIcon(im, id); im.alt = d.name; c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); const n = ctx.inventory.count(id); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => pick(id); g.append(c) } return g
 }
-function giftPanel(ctx: Ctx, b: Body) {
+export function giftPanel(ctx: Ctx, b: Body) {
   const e = h('div', 'col'), ids = gifts(ctx).map(i => i.id).sort((a, c) => +c.startsWith('jw_') - +a.startsWith('jw_'))
   e.append(h('p', 'soft', b.v.note), pickGrid(ctx, ids, id => { ctx.ui.close('gift'); void give(ctx, b, id) })); ctx.ui.open({ id: 'gift', title: `For ${b.v.name}`, element: e, width: 'narrow', side: 'right' })
 }

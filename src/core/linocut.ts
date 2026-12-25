@@ -27,8 +27,10 @@ function partsOf(g: THREE.BufferGeometry) {
   parts.set(g, a = new THREE.BufferAttribute(c, 3)); return a
 }
 type Pass = Float32Array
+/** Light orange is nearest to a brown ink, and no stone is brown: it is deepened until it finds the orange. */
+const stoneInk = (m: THREE.Material) => { const c = (m as THREE.ShaderMaterial).uniforms?.uColor?.value as THREE.Color | undefined; if (!c) return; const o = { h: 0, s: 0, l: 0 }; c.getHSL(o, THREE.SRGBColorSpace); return o.h > 0.04 && o.h < 0.095 && o.l > 0.6 ? new THREE.Color('#e2642c') : c }
 /** A cut stone has its own shader and keeps its colour in a uniform. */
-const plain = (m: THREE.MeshStandardMaterial) => new THREE.MeshBasicMaterial({ color: m.color ?? (m as unknown as THREE.ShaderMaterial).uniforms?.uColor?.value ?? '#ffffff', map: m.map ?? null, vertexColors: m.vertexColors, alphaTest: m.alphaTest, side: m.side })
+const plain = (m: THREE.MeshStandardMaterial) => new THREE.MeshBasicMaterial({ color: m.color ?? stoneInk(m) ?? '#ffffff', map: m.map ?? null, vertexColors: m.vertexColors, alphaTest: m.alphaTest, side: m.side })
 const Q = 96; let small: THREE.WebGLRenderTarget | null = null
 function passes(r: THREE.WebGLRenderer, o: THREE.Object3D, dir: THREE.Vector3): [Pass, Pass, Pass] {
   rt ??= new THREE.WebGLRenderTarget(N, N, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); buf ??= new Float32Array(N * N * 4)

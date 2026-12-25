@@ -1,6 +1,7 @@
 /** Everybody's portrait, drawn by hand in the title mascot's style: a few flat cut shapes on a 200 x 200 block, and six ways of holding a face.
  *  A character is ears, a head, markings and clothes; brows, lids, mouth, ears and tilt come from the mood, so all of them can act. */
 export type Mood = 'neutral' | 'happy' | 'surprised' | 'sad' | 'sleepy' | 'smug'
+type Shown = Mood | 'own'
 const P = '#e8f0e2', K = '#14302f', RASP = '#c0265a', GOLD = '#f4b83a', PINK = '#f6b4bf', SKY = '#a3d2da', LILAC = '#c3b3e4', PLUM = '#7a5aa8', MOSS = '#a5c67a', SPRUCE = '#1b4a45', TEAL = '#2b7f95', NAVY = '#202e5a', RUST = '#e2642c', BROWN = '#9a5a34', CREAM = '#f3dcae', TAN = '#d9a05c', GREY = '#8a9a94'
 const n1 = (v: number) => +v.toFixed(1)
 const fill = (d: string, c: string, x = '') => `<path d="${d}" fill="${c}" ${x}/>`
@@ -21,6 +22,8 @@ const ACT: Record<Mood, Act> = {
 interface Face {
   /** eyes: half the distance between them, height, radius */ eyes: [number, number, number]; iris?: string; lid: string; /** the fur behind the eye is dark */ dark?: boolean
   brow: string; browY?: number; mouth: [number, number]; mouthInk?: string; blush?: string; beak?: boolean; teeth?: boolean; /** a resting droop of the lids: how unimpressed they are by nature */ rest?: number; /** the furthest a brow can rise before it meets a hat */ raise?: number; slit?: boolean; lashes?: boolean; /** drawn over the eyes */ specs?: string; browW?: number; /** held up in front */ prop?: string; lift?: number; /** size in the frame */ scale?: number
+  /** an expression nobody else has: how it is held, which mood lends the mouth, and what is drawn instead of the usual things. `slow` closes the eyes and opens them again */
+  own?: { act: Partial<Act>; as?: Mood; mouth?: Mood; prop?: string; front?: string; slow?: boolean }
   back?: (a: Act) => string; body: string; ear?: string; earAt?: [number, number]; head: string; over?: string; nose?: string; top?: string; front?: string
 }
 function eye(f: Face, a: Act, m: Mood, s: 1 | -1) {
@@ -54,6 +57,9 @@ function mouth(f: Face, m: Mood) {
   if (f.teeth && m === 'neutral') return fill(`M${x - 5} ${y + 1}h10v8h-10z`, P, `stroke="${K}" stroke-width="1.6"`) + line(`M${x} ${y + 2}v6`, K, 1.4) + line(`M${x - w} ${y}Q${x - w / 2} ${y + 6} ${x} ${y}Q${x + w / 2} ${y + 6} ${x + w} ${y}`, k, 3)
   return line(`M${x - w} ${y}Q${x - w / 2} ${y + 6} ${x} ${y}Q${x + w / 2} ${y + 6} ${x + w} ${y}`, k, 3)
 }
+/** A cat's slow blink: the lids come down, rest, and go up again. A still picture catches them at rest. */
+const blink = (f: Face, still: boolean) => [-1, 1].map(s => { const x = 100 + s * f.eyes[0], [, y, r] = f.eyes, k = still ? '' : `<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.22;.23;.62;.63;1" dur="4.6s" repeatCount="indefinite"/>`
+  return `<g opacity="1">${k}` + dot(x, y, r * 1.34, f.lid) + line(`M${n1(x - r)} ${y}Q${x} ${n1(y + r * 0.95)} ${n1(x + r)} ${y}`, f.dark ? P : K, r * 0.34) + '</g>' }).join('')
 const scarf = (c: string, end = '', y = 0) => fill(`M58 ${139 + y}Q100 ${164 + y} 142 ${139 + y}Q150 ${150 + y} 145 ${159 + y}Q100 ${183 + y} 55 ${159 + y}Q50 ${150 + y} 58 ${139 + y}z`, c) + (end || fill(`M118 ${166 + y}L114 236H136L137 ${160 + y}z`, c))
 /** Things to hold, and the hand that holds them. */
 const paw = (x: number, y: number, c: string, toe: string) => dot(x, y, 12, c, 10, `stroke="${P}" stroke-width="2"`) + line(`M${x - 4} ${y - 7}v6M${x + 4} ${y - 7}v6`, toe, 2.2)
@@ -83,6 +89,8 @@ const FACES: Record<string, Face> = {
     front: scarf(GOLD, fill('M66 162L58 236H80L84 168z', GOLD)) + line('M72 154l3 9M92 161v9M112 161l-2 9M130 153l-4 8M62 190h17M61 197h18', RUST, 2.4),
   },
   Barnaby: {
+    own: { act: { tilt: -5, dx: 0, dy: -9, lid: 1, brow: [3, 3], turn: [-3, -3] }, as: 'sleepy', mouth: 'smug',
+      front: scarf(P, ' ', 12) + `<g><animateTransform attributeName="transform" type="scale" additive="sum" values="1;1.06;1" dur="2.8s" repeatCount="indefinite"/>` + dot(100, 146, 55, CREAM, 38) + line('M58 146Q60 132 70 126', P, 5) + line('M64 166Q100 190 136 166M80 177Q100 185 120 177', TAN, 2.4) + '</g>' },
     raise: 3,    eyes: [35, 58, 14], iris: GOLD, lid: '#3f7f4c', brow: SPRUCE, browY: 40, browW: 4.6, mouth: [106, 21], blush: PINK,
     body: fill('M42 236Q36 164 62 146H138Q164 164 158 236z', '#3f7f4c') + fill('M72 236Q68 166 100 160Q132 166 128 236z', CREAM),
     head: both(dot(65, 58, 23, MOSS)) + fill('M72 44H128V80H72z', MOSS) + fill('M100 60C140 56 166 80 166 106C164 132 134 142 100 142S36 132 34 106C34 80 60 56 100 60z', MOSS),
@@ -139,6 +147,7 @@ const FACES: Record<string, Face> = {
     front: line('M58 184Q100 206 142 184M52 202Q100 226 148 202', LILAC, 2.8) + dot(100, 176, 5, GOLD), prop: arm('M62 224Q48 222 44 210', PLUM) + line('M36 226Q38 180 30 138M42 226Q46 184 48 148M34 222Q28 190 16 158', '#3f7f4c', 2.8) + sprig(30, 138) + sprig(48, 146) + sprig(16, 158) + paw(42, 200, TAN, BROWN),
   },
   Sable: {
+    own: { act: { tilt: 5, dy: -1, ear: 8, lid: 0.42, look: [0, 0], brow: [3, 3], turn: [2, 2] }, mouth: 'smug', slow: true },
     eyes: [27, 86, 12.5], iris: GOLD, slit: true, lid: K, dark: true, brow: GREY, browY: 65, browW: 3.6, mouth: [113, 9], mouthInk: P, rest: 0.22,
     back: () => line('M136 226C190 226 186 180 172 160C164 146 172 134 184 142', K, 13), body: fill('M54 236Q54 170 78 144H122Q146 170 146 236z', K),
     ear: fill('M54 84L46 18L92 58z', K) + fill('M56 60L54 34L74 49z', PLUM), earAt: [68, 60], head: fill('M100 44C130 42 150 58 152 86C156 96 160 104 150 108C140 128 122 138 100 138S60 128 50 108C40 104 44 96 48 86C50 58 70 42 100 44z', K),
@@ -146,6 +155,8 @@ const FACES: Record<string, Face> = {
     specs: `<circle cx="127" cy="86" r="18.500" fill="none" stroke="${GOLD}" stroke-width="3.6"/>` + line('M141 98Q156 122 146 142', GOLD, 2), front: fill('M62 142Q70 134 78 142Q88 136 96 146Q104 136 114 142Q126 134 138 142Q152 152 142 162Q136 174 124 168Q114 180 102 170Q90 180 80 168Q64 174 60 162Q48 152 62 142z', P) + line('M72 148l4 12M88 150l2 14M102 150v14M116 150l-3 13M130 147l-4 13', GREY, 2.2) + dot(101, 172, 5.500, RASP),
   },
   Wick: {
+    own: { act: { tilt: 9, dx: -4, dy: 5, lid: 0.12, look: [0.62, 0.6], brow: [8, 4], turn: [7, 7], ear: 12 }, mouth: 'sleepy',
+      prop: arm('M126 222Q152 214 150 190', BROWN) + line('M116 186Q128 214 142 190', GOLD, 2.4) + fill('M146 122h10v10h-10z', GOLD) + dot(151, 158, 27, GOLD, 27, `stroke="${P}" stroke-width="2"`) + dot(151, 158, 21, P) + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(k => line(`M${n1(151 + Math.sin(k * 0.5236) * 16)} ${n1(158 - Math.cos(k * 0.5236) * 16)}L${n1(151 + Math.sin(k * 0.5236) * 18.5)} ${n1(158 - Math.cos(k * 0.5236) * 18.5)}`, K, 1.8)).join('') + line('M151 158V145M151 158l9 6', K, 3) + `<path d="M151 164V141" stroke="${RASP}" stroke-width="1.8" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" calcMode="discrete" values="${Array.from({ length: 12 }, (_, k) => k * 30 + ' 151 158').join(';')}" dur="12s" repeatCount="indefinite"/></path>` + dot(151, 158, 2.6, K) + paw(150, 188, GREY, K) },
     scale: 1.02,    eyes: [23, 92, 9.5], lid: GREY, brow: K, browY: 72, browW: 4, mouth: [120, 8], teeth: true, blush: PINK,
     body: fill('M50 236Q50 166 72 146H128Q150 166 150 236z', BROWN) + fill('M80 148L100 190L120 148z', P) + line('M66 168v40M134 168v40', '#5c3320', 3),
     ear: dot(50, 48, 28, GREY) + dot(51, 50, 19, PINK), earAt: [70, 70], head: fill('M100 52C126 52 142 68 144 92C140 116 120 138 100 138S60 116 56 92C58 68 74 52 100 52z', GREY), over: dot(100, 118, 19, P, 17) + line('M94 56l-4-10M100 54V42M106 56l5-9', GREY, 4) + both(line('M76 114l-26-6M76 120l-26 3', K, 1.7)),
@@ -162,12 +173,53 @@ const FACES: Record<string, Face> = {
 }
 const cache = new Map<string, string>()
 export const hasFace = (name: string) => name in FACES
-/** The portrait as an image address. */
-export function face(name: string, m: Mood = 'neutral') {
-  const key = name + m; let u = cache.get(key); if (u) return u
-  const f = FACES[name], a = ACT[m], ex = f.earAt ? `rotate(${-a.ear} ${f.earAt[0]} ${f.earAt[1]})` : '', turn = m === 'smug' ? 4 : m === 'sad' ? -3 : m === 'neutral' ? 2 : 0
-  const features = `<g transform="translate(${turn} 0)">` + (f.nose ?? '') + eye(f, a, m, -1) + eye(f, a, m, 1) + (f.specs ?? '') + (f.blush && (m === 'happy' || m === 'smug') ? `<mask id="h" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><g transform="translate(${-turn} 0)">${f.head}</g></mask><g mask="url(#h)">` + both(dot(100 - Math.min(38, f.eyes[0] + f.eyes[2]), f.eyes[1] + f.eyes[2] * 1.9, 7, f.blush, 4.4)) + '</g>' : '') + mouth(f, m) + '</g>'
-  const art = (f.back?.(a) ?? '') + `<g transform="translate(0 ${a.shoulders})">${f.body}</g>` + `<g transform="translate(${a.dx} ${a.dy + 9}) rotate(${a.tilt} 100 142)">` + (f.ear ? both(`<g transform="${ex}">${f.ear}</g>`) : '') + f.head + (f.over ?? '') + brow(f, a, 0) + brow(f, a, 1) + features + (f.top ?? '') + `</g><g transform="translate(0 ${a.shoulders})">${f.front ?? ''}${f.prop ? `<g transform="translate(0 ${f.lift ?? 0})">${f.prop}</g>` : ''}</g>`
+/** The portrait as an image address. `still` leaves out anything that moves. */
+export const face = (name: string, m: Shown = 'neutral', still = false) => print(name + m + still, FACES[name], m, still)
+/** The expression only this person has, when what they are saying calls for it. */
+export function ownMood(name: string, text: string): 'own' | undefined {
+  const t: Record<string, RegExp> = { Sable: /\b(noted|acceptable|satisfactory|in order|approve|thank you|you may|catalogued|well done|agreed)\b/i, Wick: /\b(minutes?|clocks?|late|o'clock|on time|watch|quarter (past|to)|half past)\b/i, Barnaby: /\b(poems?|poet|poetry|verses?|stanzas?|lines?|rhymes?|wrote|written|recite)\b/i }
+  return FACES[name]?.own && t[name]?.test(text) ? 'own' : undefined
+}
+function print(key: string, f: Face, want: Shown, still = false) {
+  let u = cache.get(key); if (u) return u
+  const own = want === 'own' ? f.own : undefined, m: Mood = want === 'own' ? own?.as ?? 'neutral' : want, a: Act = own ? { ...ACT[m], ...own.act } : ACT[m]
+  const ex = f.earAt ? `rotate(${-a.ear} ${f.earAt[0]} ${f.earAt[1]})` : '', turn = m === 'smug' ? 4 : m === 'sad' ? -3 : m === 'neutral' ? 2 : 0, front = own?.front ?? f.front, prop = own?.prop ?? f.prop
+  const features = `<g transform="translate(${turn} 0)">` + (f.nose ?? '') + eye(f, a, m, -1) + eye(f, a, m, 1) + (own?.slow ? blink(f, still) : '') + (f.specs ?? '') + (f.blush && (m === 'happy' || m === 'smug') ? `<mask id="h" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><g transform="translate(${-turn} 0)">${f.head}</g></mask><g mask="url(#h)">` + both(dot(100 - Math.min(38, f.eyes[0] + f.eyes[2]), f.eyes[1] + f.eyes[2] * 1.9, 7, f.blush, 4.4)) + '</g>' : '') + mouth(f, own?.mouth ?? m) + '</g>'
+  const art = (f.back?.(a) ?? '') + `<g transform="translate(0 ${a.shoulders})">${f.body}</g>` + `<g transform="translate(${a.dx} ${a.dy + 9}) rotate(${a.tilt} 100 142)">` + (f.ear ? both(`<g transform="${ex}">${f.ear}</g>`) : '') + f.head + (f.over ?? '') + brow(f, a, 0) + brow(f, a, 1) + features + (f.top ?? '') + `</g><g transform="translate(0 ${a.shoulders})">${front ?? ''}${prop ? `<g transform="translate(0 ${f.lift ?? 0})">${still ? prop.replace(/<animate[^>]*\/>/g, '') : prop}</g>` : ''}</g>`
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="-10 -20 220 220"><filter id="cut" x="-10" y="-20" width="220" height="220" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="g"/><feMorphology in="g" operator="dilate" radius="2.2" result="d"/><feFlood flood-color="${P}"/><feComposite in2="d" operator="in" result="edge"/><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .91 0 0 0 0 .94 0 0 0 0 .886 0 0 0 -26 6.6" result="s"/><feComposite in="s" in2="g" operator="in" result="speck"/><feMerge><feMergeNode in="edge"/><feMergeNode in="g"/><feMergeNode in="speck"/></feMerge></filter><g filter="url(#cut)"><g transform="translate(100 200) scale(${f.scale ?? 1.12}) translate(-100 -194)">${art}</g></g></svg>`
   cache.set(key, u = `data:image/svg+xml,${encodeURIComponent(svg)}`); return u
+}
+
+/** Whose drawing each kind of animal borrows, where the top of its head is, and which of its inks are its own three colours. */
+const KIND: Record<string, { of: string; top: number; hat?: number; ink: Record<string, 'base' | 'belly' | 'accent' | 'dark'> }> = {
+  redpanda: { of: 'You', top: 44, ink: { [RUST]: 'base', [P]: 'accent', [K]: 'belly' } }, fox: { of: 'Fennimore', top: 42, ink: { '#c8502a': 'base', [P]: 'belly', [K]: 'accent' } },
+  bunny: { of: 'Dorrit', top: 46, hat: 0.94, ink: { [TAN]: 'base', [P]: 'belly', [PINK]: 'accent' } }, otter: { of: 'Marlow', top: 42, ink: { '#7a4a32': 'base', [CREAM]: 'belly', '#4a2a1c': 'accent' } },
+  hedgehog: { of: 'Bettony', top: 60, hat: 0.94, ink: { [BROWN]: 'base', '#5c3320': 'dark', [CREAM]: 'belly', [PINK]: 'accent' } }, badger: { of: 'Tilly', top: 36, hat: 0.94, ink: { [P]: 'belly', [K]: 'accent', [GREY]: 'base' } },
+  mouse: { of: 'Wick', top: 52, hat: 0.84, ink: { [GREY]: 'base', [P]: 'belly', [PINK]: 'accent' } }, squirrel: { of: 'Nettle', top: 42, ink: { [RUST]: 'base', [BROWN]: 'accent', [CREAM]: 'belly' } },
+  frog: { of: 'Barnaby', top: 46, hat: 0.66, ink: { [MOSS]: 'base', '#3f7f4c': 'dark', [CREAM]: 'belly' } }, owl: { of: 'Osric', top: 44, hat: 0.82, ink: { [BROWN]: 'base', '#5c3320': 'accent', [CREAM]: 'belly' } },
+  deer: { of: 'Isolde', top: 40, hat: 0.84, ink: { [TAN]: 'base', [CREAM]: 'belly', [P]: 'belly', [BROWN]: 'accent' } }, cat: { of: 'Sable', top: 44, ink: { [K]: 'base', [GREY]: 'accent', [PLUM]: 'accent' } },
+}
+/** Hats, with the height of the head each was drawn for. */
+const HAT: Record<string, () => [string, number]> = { beanie: () => [FACES.Marlow.top!, 42], straw: () => [FACES.Bettony.top!, 60], felt: () => [FACES.Fennimore.top!, 42], newsboy: () => [FACES.Dorrit.top!, 46], flowers: () => [FACES.Isolde.top!, 40], acorn: () => [FACES.Nettle.top!, 42], beret: () => [`<g transform="translate(100 52) scale(1.55) translate(-100 -44)">${FACES.Barnaby.top!}</g>`, 42] }
+const SCARVES: Record<string, string> = { rust: RUST, moss: MOSS, cream: P, ink: NAVY, plum: PLUM, mustard: GOLD }
+const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), light = (h: string) => { const [a, b, c] = rgb(h); return (a * 0.3 + b * 0.59 + c * 0.11) / 255 }
+const mix = (h: string, t: number) => '#' + rgb(h).map(v => Math.round(v * t).toString(16).padStart(2, '0')).join('')
+export interface Outfit { species: string; base: string; belly: string; accent: string; eyes: string; hat?: string; scarf?: string; necklace?: string; glasses?: string; bag?: string }
+/** The player, in the colours and clothes they have on. */
+export function self(l: Outfit, m: Mood = 'neutral', still = false) {
+  const k = KIND[l.species] ?? KIND.redpanda, src = FACES[k.of], own = { base: l.base, belly: l.belly, accent: l.accent, dark: mix(l.base, 0.62) }, tint = (s = '') => s.replace(/#[0-9a-f]{6}/g, h => k.ink[h] ? own[k.ink[h]] : h)
+  const around = l.species === 'badger' ? l.accent : l.species === 'hedgehog' || l.species === 'owl' ? l.belly : l.base, dark = light(around) < 0.3, muzzle = l.species === 'cat' ? l.belly : l.species === 'fox' || l.species === 'badger' || l.species === 'bunny' ? l.belly : l.species === 'redpanda' ? l.accent : l.belly, [ex, ey, er] = src.eyes, R = er + 7
+  const f: Face = { ...src, prop: undefined, own: undefined, specs: undefined, rest: undefined, lift: 0, eyes: src.eyes, iris: light(l.eyes) > 0.27 ? l.eyes : undefined, dark, lid: around, brow: dark ? P : light(around) > 0.5 ? mix(around, 0.55) : K, browW: 4.6, mouthInk: light(muzzle) < 0.3 ? P : K, raise: l.hat ? 3 : undefined, browY: l.species === 'frog' && l.hat ? 45 : src.browY,
+    back: src.back && (a => tint(src.back!(a))), ear: src.ear && tint(src.ear), head: tint(src.head), over: tint(src.over) + (l.species === 'cat' ? both(dot(89, 114, 14, l.belly, 11)) : ''), top: '' }
+  const cloth = l.species === 'redpanda' ? l.belly : l.base
+  f.body = (l.species === 'deer' ? fill('M80 120H120L126 170H74z', l.base) : '') + fill('M46 236Q44 162 68 146H132Q156 162 154 236z', cloth) + fill('M74 236Q72 166 100 160Q128 166 126 236z', l.species === 'redpanda' ? mix(l.belly, 1.25) : l.belly)
+  if (l.hat && HAT[l.hat]) { const [d, y] = HAT[l.hat](), z = k.hat ?? 1; f.top = `<g transform="translate(100 ${k.top + (l.species === 'frog' ? -7 : 0)}) scale(${z}) translate(-100 ${-y})">${d}</g>` }
+  if (l.glasses) {
+    const at = (s: number) => 100 + s * ex, w = 3.2, c = l.glasses === 'square' ? '#7a4a32' : GOLD, one = (x: number) => l.glasses === 'square' ? `<rect x="${x - R}" y="${ey - R * 0.86}" width="${R * 2}" height="${R * 1.72}" rx="5" fill="none" stroke="${c}" stroke-width="4"/>` : l.glasses === 'half' ? line(`M${x - R} ${ey + 3}Q${x - R} ${ey + R + 3} ${x} ${ey + R + 3}Q${x + R} ${ey + R + 3} ${x + R} ${ey + 3}z`, c, w) : `<circle cx="${x}" cy="${ey}" r="${R}" fill="none" stroke="${c}" stroke-width="${w}"/>`
+    f.specs = l.glasses === 'monocle' ? one(at(1)) + line(`M${at(1) + R * 0.7} ${ey + R * 0.7}Q156 ${ey + 40} 142 146`, c, 2) : one(at(-1)) + one(at(1)) + line(`M${at(-1) + R} ${ey}Q100 ${ey - 6} ${at(1) - R} ${ey}`, c, w)
+  }
+  const sc = l.scarf ? SCARVES[l.scarf] ?? (/^#[0-9a-f]{6}$/i.test(l.scarf) ? l.scarf : RUST) : '', knit = sc && (light(sc) > 0.6 ? mix(sc, 0.72) : light(sc) > 0.3 ? mix(sc, 0.66) : P)
+  const strap = l.bag === 'pack' ? both(line('M66 150Q58 190 60 236', '#5c3320', 11) + line('M66 152Q58 190 60 236', TAN, 1.8)) : l.bag === 'satchel' ? line('M62 148L142 224', '#5c3320', 9) + line('M64 150L140 222', TAN, 1.8) : l.bag === 'basket' ? `<g transform="translate(-98 -26)">` + line('M126 206Q128 164 150 164T174 206', BROWN, 6) + fill('M118 198H182L172 256H128z', TAN, `stroke="${P}" stroke-width="2"`) + line('M120 208H180M122 219H178M134 199V230M150 199V230M166 199V230', BROWN, 2.2) + petal(136, 194, 13, RASP) + petal(158, 192, 13, P) + '</g>' : ''
+  f.front = strap + (sc ? scarf(sc) + line('M70 153l3 9M86 160l1 9M104 162l-1 9M121 158l-3 9M119 188h15M118 195h16', knit, l.scarf === 'ink' || l.scarf === 'plum' ? 4 : 2.4) : '') + (l.necklace ? line(sc ? 'M78 172Q100 196 114 176' : 'M70 150Q100 190 130 150', GOLD, 2.6) + dot(sc ? 97 : 100, sc ? 188 : 174, 6.500, RASP, 6.500, `stroke="${GOLD}" stroke-width="2.6"`) : '')
+  return print('self' + m + still + JSON.stringify([l.species, l.base, l.belly, l.accent, l.eyes, l.hat, l.scarf, l.necklace, l.glasses, l.bag]), f, m, still)
 }
