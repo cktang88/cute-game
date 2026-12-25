@@ -4,27 +4,32 @@ import { NOISE_GLSL, draw, pass, rt } from './gpu.ts'
 export const LAYER = { turf: 0, soil: 1, rock: 2, shore: 3, litter: 4, water: 5 }
 const frag = `uniform int uL; ${NOISE_GLSL}
 float stones(vec2 p, float per, float rough, out float tone){ vec4 w = wor(p, per); float e = w.y - w.x; tone = h21(w.zw + 3.); float keep = step(rough, h21(w.zw + 17.)); return keep * smoothstep(.02, .42, e) * (.5 + .5 * tone); }
+// loose strands, one or none per cell but free to lie across its neighbours, so no grid shows
+float strands(vec2 u, float per, float seed, float len, float wid, out float tone){ vec2 p = u * per, ip = floor(p), fp = fract(p); float best = 0.; tone = 0.;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), c = mod(ip + g, per), o = h22(c + seed), q = fp - g - o; float r = h21(c + seed + 50.), an = r * 6.2831853; q = mat2(cos(an), -sin(an), sin(an), cos(an)) * q; q.y += (o.x - .5) * .16 * q.x * q.x / len;
+    float l = len * (.5 + .5 * o.y), v = smoothstep(wid * 2., wid * .4, abs(q.y)) * smoothstep(l, l * .8, abs(q.x)) * (.6 + .4 * fract(r * 17.)); if (v > best){ best = v; tone = fract(r * 31.); } } return best; }
 vec2 S(vec2 u){ // x height, y tone
-  if (uL == 0){ // turf: thousands of short combed strokes over soft tufts
-    float h = 0., tn = 0.; vec2 w = vec2(vfbm(u * 6., 6., 3), vfbm(u * 6. + 3.7, 6., 3)) - .5;
-    for (int i = 0; i < 5; i++){ float f = 22. + 6. * float(i); vec2 q = u * f + float(i) * 3.3 + w * 3., id = floor(q); float ang = (h21(mod(id, f) + float(i) * 13.) - .5) * 1.7; vec2 c = fract(q) - .5; c = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * c;
-      float b = smoothstep(.17, .02, abs(c.x) * (1.2 + 1.4 * (c.y + .5))) * smoothstep(.5, .3, abs(c.y)) * (.55 + .45 * (c.y + .5)); if (b > h){ h = b; tn = h21(mod(id, f) + 40.); } }
-    float tuft = vfbm(u * 10., 10., 4); return vec2(h * .62 + tuft * .5, mix(tuft, tn, h * .6)); }
+  // turf and forest floor hold nothing larger than a few centimetres: broad variation comes from world noise in the terrain shader, which never repeats
+  if (uL == 0){ // thatch: short dry blades and fine crumbs, lying every way
+    float t1, t2, h = vfbm(u * 48., 48., 3) * .45; float a = strands(u, 26., 3., .62, .034, t1), b = strands(u, 41., 9., .70, .045, t2); float tn = h + .12; if (a * .8 > h){ h = a * .8; tn = .35 + .5 * t1; } if (b * .66 > h){ h = b * .66; tn = .3 + .5 * t2; } return vec2(h, tn); }
   if (uL == 1){ // worn dirt with pebbles pressed into it
     float t1, t2, t3; float b = vfbm(u * 8., 8., 5), s = stones(u * 13., 13., .86, t1), m = stones(u * 30. , 30., .74, t2), g = stones(u * 60., 60., .3, t3);
     float h = b * .34 + g * .1; float tn = .3 + b * .35; h = max(h, m * .55); tn = mix(tn, .45 + .4 * t2, smoothstep(.25, .4, m)); h = max(h, s * .95); tn = mix(tn, .5 + .5 * t1, smoothstep(.22, .38, s)); return vec2(h, tn); }
   if (uL == 2){ // rock: chiselled planes at three sizes, cracked where they meet
     vec2 w = vec2(vfbm(u * 5., 5., 3), vfbm(u * 5. + 2.3, 5., 3)) - .5; float h = 0., tn = 0., cr = 1.; 
-    for (int i = 0; i < 3; i++){ float f = i == 0 ? 4. : i == 1 ? 9. : 21., am = i == 0 ? .78 : i == 1 ? .17 : .10; vec2 q = u * f + w * (i == 0 ? .32 : .4), ip = floor(q), fp = fract(q); float a = 9., b = 9.; vec2 id, off;
+    for (int i = 0; i < 3; i++){ float f = i == 0 ? 4. : i == 1 ? 9. : 21., am = i == 0 ? .80 : i == 1 ? .13 : .07; vec2 q = u * f + w * (i == 0 ? .32 : .4), ip = floor(q), fp = fract(q); float a = 9., b = 9.; vec2 id, off;
       for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), c = mod(ip + g, f), o = h22(c + float(i) * 57.); vec2 r = g + o - fp; r.x *= i == 1 ? 1.5 : .58; float d = length(r); if (d < a){ b = a; a = d; id = c; off = r; } else if (d < b) b = d; }
-      vec2 t = h22(id + 31.) - .5; h += am * (h21(id + 5.) * .7 + dot(off, t) * 1.25 + .15); tn += am * h21(id + 11.); cr *= mix(1., smoothstep(0., .07, b - a), i == 0 ? .75 : .12); }
+      vec2 t = h22(id + 31.) - .5; h += am * (h21(id + 5.) * .7 + dot(off, t) * 1.25 + .15); tn += am * h21(id + 11.); cr *= mix(1., smoothstep(0., .07, b - a), i == 0 ? .75 : 0.); }
     float n = vfbm(u * 24., 24., 4); return vec2((h * .85 + n * .12) * (.62 + .38 * cr), tn * .65 + n * .35); }
   if (uL == 3){ // shore: raked sand, scattered shingle
     float t1, t2; vec2 w = vec2(vfbm(u * 4., 4., 3), vfbm(u * 4. + 1.7, 4., 3)); float r = sin((u.y * 14. + w.x * 2.2) * 6.2831853) * .5 + .5, gr = vn(u * 200., 200.);
     float s = stones(u * 14., 14., .72, t1), m = stones(u * 34., 34., .66, t2); float h = r * .16 + gr * .07 + w.y * .18, tn = .35 + .2 * gr + .15 * w.y; h = max(h, m * .5); tn = mix(tn, .4 + .6 * t2, smoothstep(.2, .3, m)); h = max(h, s * .8); tn = mix(tn, .3 + .7 * t1, smoothstep(.2, .3, s)); return vec2(h, tn); }
-  if (uL == 4){ // forest floor: overlapping leaves, twigs, moss
-    float h = vfbm(u * 9., 9., 4) * .4, tn = .25; for (int i = 0; i < 4; i++){ float f = 15. + 5. * float(i); vec2 q = u * f + float(i) * 5.1, id = floor(q), o = h22(mod(id, f) + float(i) * 7.); float an = o.x * 6.28; vec2 c = fract(q) - .5 - (o - .5) * .3; c = mat2(cos(an), -sin(an), sin(an), cos(an)) * c;
-      float l = 1. - length(c * vec2(1., 2.1 + 1.6 * abs(c.x))) / .38; if (l > 0. && o.y > .3){ float v = .45 + .12 * float(i) + .25 * l - .18 * smoothstep(.03, 0., abs(c.y)); if (v > h){ h = v; tn = .35 + .65 * h21(mod(id, f) + 31.); } } } return vec2(h, tn); }
+  if (uL == 4){ // forest floor: crumbly soil, needles, a few twigs
+    float t1, t2, t3; vec4 a = wor(u * 34., 34.), b = wor(u * 71., 71.); float ca = h21(a.zw + 5.), cb = h21(b.zw + 8.);
+    float h = vfbm(u * 40., 40., 3) * .3 + smoothstep(.55, .1, a.x) * .42 * ca + smoothstep(.55, .1, b.x) * .24 * cb, tn = .16 + .2 * ca * smoothstep(.6, .2, a.x) + .14 * cb;
+    float n1 = strands(u, 17., 21., .72, .018, t1) * step(.45, t1), n2 = strands(u, 29., 33., .8, .024, t2) * step(.5, t2), tw = strands(u, 7., 45., .6, .03, t3) * step(.72, t3);
+    if (n1 > .1){ h = max(h, .42 + .22 * n1); tn = mix(tn, .5 + .35 * t1, n1); } if (n2 > .1){ h = max(h, .36 + .2 * n2); tn = mix(tn, .42 + .3 * t2, n2); } if (tw > .1){ h = max(h, .5 + .4 * tw); tn = mix(tn, .38, tw); }
+    return vec2(h, tn); }
   // water: x = wavelets, y = caustic web
   vec2 w = vec2(vn(u * 6., 6.), vn(u * 6. + 2.5, 6.)) - .5; vec4 a = wor(u * 7. + w * 1.1, 7.); float web = pow(1. - smoothstep(0., .34, a.y - a.x), 2.2);
   return vec2(vfbm(u * 5. + w * .7, 5., 5), web);

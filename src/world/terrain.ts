@@ -60,16 +60,20 @@ vec3 terrainAlbedo(){
   vec4 g = groundAt(p); float path = nt.z * 12., forest = nt.w, wet = vW.y - (vW.y > 25. && vW.y < 34. && upperBed(p) ? 30. : 0.);
   #endif
   // ---- turf
-  vec4 t = det(p * .62, 0., dx * .62, dy * .62), tb = det(p * .083, 0., dx * .083, dy * .083);
-  float stroke = mix(.5, t.z, mid), clump = tb.z;
+  vec4 t = det(p * .62, 0., dx * .62, dy * .62);
+  float stroke = mix(.4, t.z, mid), clump = tF(p * .8 + 21.);
   vec3 col = g.rgb; vec3 tip = col * vec3(1.34, 1.22, .86) + vec3(.015, .02, 0.), low = col * vec3(.50, .66, .74);
   col = mix(low, tip, smoothstep(.12, .85, stroke * .55 + clump * .55 + (m2 - .5) * .35)); col = mix(col, col * vec3(1.12, 1.04, .8), smoothstep(.5, .8, m1) * .5);
-  vec2 n2 = (t.xy * 2. - 1.) * .8 * near + (tb.xy * 2. - 1.) * .35; float h = t.z * .7;
+  vec2 n2 = (t.xy * 2. - 1.) * .8 * near + (vec2(m3, m2) - .5) * .22; float h = t.z * .7;
   vec3 ct = vec3(0.);
   #if !defined(BACKDROP) && !defined(PROP)
   ct = contactAt(p + (vec2(m3, m2) - .5) * .7);
   #endif
-  if (forest > .05 || ct.z > .05){ vec4 d = det(p * .55, 4., dx * .55, dy * .55); vec3 lf = mix(vec3(.105, .066, .03), mix(vec3(.30, .165, .055), vec3(.21, .20, .06), step(.6, d.w)), d.w * d.z * 1.5); lf = mix(lf, col * .85, smoothstep(.45, .7, m2) * .75);
+  if (forest > .05 || ct.z > .05){ vec4 d = det(p * .8, 4., dx * .8, dy * .8);
+    // soil under trees: dark and damp in the hollows, dry crumbs and needles on the rises, moss coming up through it in soft patches
+    float hum = tF(p * .55 + 60.), dry = smoothstep(.36, .66, hum + (m1 - .5) * .5), moss = smoothstep(.50, .64, tF(p * .42 + 90.) * .8 + m3 * .2 + (d.z - .35) * .22);
+    vec3 lf = mix(mix(vec3(.052, .036, .024), vec3(.115, .078, .046), dry), mix(vec3(.150, .098, .055), vec3(.300, .205, .115), dry), smoothstep(.15, .72, d.w) * mix(.35, 1., smoothstep(.35, .6, tF(p * 1.1 + 33.)))); lf *= .72 + .7 * smoothstep(.1, .6, d.z);
+    lf = mix(lf, mix(vec3(.040, .075, .018), vec3(.135, .195, .045), smoothstep(.1, .55, d.z)) * (.8 + .4 * m1), moss * .85); tRough = mix(.72, .97, max(dry, moss));
     tLayer(col, n2, h, lf, d, max(forest * .8 * smoothstep(.25, .6, m2 + forest * .3), smoothstep(.1, .5, forest) * smoothstep(.25, .8, ct.z) * smoothstep(.1, .5, m2 + ct.z * .35)), 1. * near); }
   float dirt0 = 0.;
   // ---- bare soil where turf gives out, then the path worn through it
@@ -108,9 +112,12 @@ vec3 terrainAlbedo(){
     { float t1, t2; vec3 w = vW * BSC + (tF(p * .4 * BSC) - .5) * 1.2; vec4 A = planes(w * vec3(.62, .40, .62), t1), B = planes(w * vec3(2.1, 1.3, 2.1) + 7., t2); rn = normalize(rn + (A.xyz * vec3(1., .8, 1.) * FACET + B.xyz * .30 * mid)); rc *= mix(1., .80 + .40 * t1, FACET * 1.6) * (.88 + .24 * t2) * mix(1., .62 + .38 * smoothstep(0., .07, A.w), .8) * mix(1., .75 + .25 * smoothstep(0., .08, B.w), mid); }
     #endif
     #ifndef BACKDROP
-    { vec2 fq = p - vec2(133.2, -125.4); float fs = abs(dot(fq, vec2(.944, .33))), fo = dot(fq, vec2(-.33, .944)), soak = (1. - smoothstep(7., 19., fs + (m2 - .5) * 8.)) * smoothstep(-2., 0., fo) * smoothstep(16., 9., fo) * smoothstep(31., 27., vW.y); rc *= mix(vec3(1.), vec3(.40, .46, .47), soak); tRough = mix(tRough, .45, soak); }
+    { vec2 fq = p - vec2(133.2, -125.4); float fs = abs(dot(fq, vec2(.944, .33))), fo = dot(fq, vec2(-.33, .944)), soak = (1. - smoothstep(7., 19., fs + (m2 - .5) * 8.)) * smoothstep(-2., 0., fo) * smoothstep(16., 9., fo) * smoothstep(31., 27., vW.y);
+      // Silver Thread's gorge: spray keeps the rock dark and shining beside the water, drying outward and upward in ragged tongues
+      float gr = dot(p, vec2(-0.96126, -0.27564)), gq = (244.5 - gr) / 55.5, gt = abs(dot(p, vec2(0.27564, -0.96126)) - sin(gq * 5.2) * 2.4 - sin(gq * 13.) * .7); soak = max(soak, (1. - smoothstep(2.5, 9.5, gt + (m2 - .5) * 6. + (tN(vec2(p.x * .5 + p.y * .4, vW.y * .09)) - .5) * 5.)) * smoothstep(192., 199., gr) * smoothstep(236., 226., gr));
+      rc *= mix(vec3(1.), vec3(.40, .46, .47), soak); tRough = mix(tRough, .45, soak); }
     #endif
-    up = smoothstep(.34, .72, N.y + (r.z - .5) * .4 + (m2 - .5) * .7) * (1. - smoothstep(40., 60., vW.y)) ; float moss = up * .85 + smoothstep(.55, .8, m1) * .25 * (1. - r.z);
+    up = smoothstep(.34, .72, N.y + (r.z - .5) * .4 + (m2 - .5) * .7) * (1. - smoothstep(40., 60., vW.y)) ; float moss = up * .85 + smoothstep(.55, .8, m1) * .25 * (1. - r.z) * smoothstep(.15, .45, N.y);
     rc = mix(rc, mix(vec3(.075, .13, .035), vec3(.21, .27, .07), r.z), clamp(moss, 0., .9) * mix(1., smoothstep(.08, .34, r.z), mid));
     float a = smoothstep(.3, .7, rockW + (r.z - h) * .4 * (1. - abs(rockW * 2. - 1.))); col = mix(col, rc, a); Nw = normalize(mix(N, rn, a)); n2 *= 1. - a; tRough = mix(tRough, .8 + .15 * up, a); tAO *= mix(1., .55 + .45 * smoothstep(.1, .5, r.z), a * mid);
   }
@@ -144,7 +151,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms })
     s.defines = { ...(s as any).defines }
-    const D = backdrop ? '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define BIGN 1.1\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : '#define BSC .16\n#define BIGN .45\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
+    const D = backdrop ? '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define BIGN 1.1\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : '#define BSC .125\n#define BIGN .45\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
     s.vertexShader = 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
     s.fragmentShader = (prop ? '#define PROP\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + COLOR)
       .replace('#include <map_fragment>', 'diffuseColor.rgb = terrainAlbedo();')
