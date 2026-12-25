@@ -13,7 +13,7 @@ export function setupLead(c: Ctx) {
   const held = () => Math.max(0, ...Object.keys(STEP).map(f => c.inventory.count(f) + 0))
   leads.add({
     id: 'bake', title: 'Something in the oven', who: 'Bettony',
-    letter: 'The mill sent me flour twice, pet, and I have only the two arms. Three sacks are standing by the range in your kitchen.\nPick three of any one fruit on your way home, plums if you can, and make a tart. Then a loaf. Put them on your stall and see who comes running. Nobody here has had a decent crust since spring.',
+    letter: 'The cart brought me twice the flour I asked for, pet, and I do jam, not bread. Three sacks are standing by the range in your kitchen.\nPick three of any one fruit on your way home, plums if you can, and make a tart. Then a loaf. Put them on your stall and see who comes running. It has been a long year for crusts.',
     status: () => B.sold ? 'done' : B.gift || B.made.tart || B.made.country || B.doughs.length ? 'open' : B.wrote >= 0 ? 'new' : 'hidden', at: () => DOOR,
     steps: (): Step[] => {
       const tart = !!B.made.tart, loaf = !!B.made.country, d = B.doughs.find(q => q.r === 'country'), n = Math.min(3, held())
