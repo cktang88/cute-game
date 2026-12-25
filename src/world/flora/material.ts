@@ -38,7 +38,8 @@ vec3 plantPos(){
   // Plants swap levels the same way, whole: the new one swells up inside the old one, which then sinks away. No dither pattern up close.
   if (uBend > 0. && !face && !leafy) { s *= smoothstep(0., .5, 1.-vFade.x)*smoothstep(0., .5, vFade.y); vFade = vec2(0.,1.); }
   if (uBend > 0.) s *= 1.-inWay(iPos.xyz, iPos.w*uBody.x, iPos.w*uBody.y);
-  float gd = fract(iRot.w*5.31); vec3 lp = rotY(position*vec3(.86+.28*gd,1.,.86+.28*gd), iRot.x)*s; if (iRot.z > 500.) { float k = iRot.z-1000.; vec2 gr = vec2(floor(k/256.), mod(k,256.))/127.5-1.; lp.y += dot(gr, lp.xz); } else lp.xz += iRot.z*lp.y*vec2(cos(iRot.w*40.), sin(iRot.w*40.));
+  bool tree = iRot.z > 50. && iRot.z < 500.; float tall = tree ? .88+floor(iRot.z-100.)*.005 : 1., tip = tree ? fract(iRot.z)*.3 : iRot.z;
+  float gd = fract(iRot.w*5.31); vec3 lp = rotY(position*vec3(.86+.28*gd,tall,.86+.28*gd), iRot.x)*s; if (iRot.z > 500.) { float k = iRot.z-1000.; vec2 gr = vec2(floor(k/256.), mod(k,256.))/127.5-1.; lp.y += dot(gr, lp.xz); } else lp.xz += tip*lp.y*vec2(cos(iRot.w*40.), sin(iRot.w*40.));
   vec3 w = iPos.xyz + lp;
   vec2 g = windAt(vec3(iPos.x,0.,iPos.z) + lp*.35);
   w.xz += g*aData.x*s; w.y -= dot(g,g)*aData.x*s*.5;
@@ -47,8 +48,11 @@ vec3 plantPos(){
   w += vec3(sin(uTime*2.1+ph), cos(uTime*2.6+ph*1.3)*.6, sin(uTime*1.7+ph*.7))*aData.y*gust*s;
   // Whoever walked here pushed it over; it leans as an arc and keeps its length.
   if (uBend > 0. && lp.y > 0.) { vec4 tr = trampleAt(iPos.xz); vec2 a = tr.xy*uBend*1.25; if (dot(a,a) > 1e-4) { vec3 o = arcBend(a, lp.y, max(s*.9,.35)); w += vec3(o.x, o.y-lp.y, o.z); } }
+#ifndef FLORA_DEPTH
+  if (leafy) { vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-uEye; float pl = dot(pd,pd), t = dot(w-uEye,pd)/max(pl,.01); grow *= smoothstep(.6, 2.8, distance(uEye,w)); if (pl < 200. && t > 0. && t < .95) grow *= smoothstep(.75, 1.9, distance(w,uEye+pd*t)); }
+#endif
   if (leafy && aCorner.z == 1.) w += (vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*aCorner.x + vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*aCorner.y)*s*grow;
-  else if (leafy) w += rotY(aCorner*vec3(.86+.28*gd,1.,.86+.28*gd), iRot.x)*s*grow*smoothstep(.5, 1.6, distance(uEye, w));
+  else if (leafy) w += rotY(aCorner*vec3(.86+.28*gd,1.,.86+.28*gd), iRot.x)*s*grow;
   if (face) {
     vec3 R = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), U = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
     if (aCorner.z > 1.5) { U = vec3(0.,1.,0.); R = normalize(vec3(R.x,0.,R.z)+vec3(1e-4,0.,0.)); }
@@ -77,7 +81,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
   const own = { uLod: { value: new THREE.Vector4(...lod) }, uBend: { value: bend }, uBody: { value: new THREE.Vector2(...body) } }
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uSunColor: uniforms.uSunColor }, shared, own, trampleUniforms)
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT)
+    s.vertexShader = (depth ? '#define FLORA_DEPTH\n' : '') + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT)
       .replace('#include <begin_vertex>', `vec3 transformed = plantPos(); vWp = transformed; vUv2 = aUv; vInfo = vec3(aData.z, aData.w, iRot.w); vCol = vec4(aCol.rgb*unpackTint(iRot.y), aCol.a); vOp = rotY(position, iRot.x)*iPos.w; vOpen = vec4(0.);
  if (aData.w > 4.9) { vCol.rgb = unpackTint(iRot.y); vOpen = vec4(rotY(aCol.rgb, iRot.x), aCol.a); }`)
     if (depth) {
@@ -106,11 +110,13 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
         else if (mode < 2.5) {
           float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = texture(uLayers, vec3(vUv2, vInfo.x), 2.).g*1.4;
           float mossy, pile = fnoise(vWp*vec3(46.,mode>1.5?46.:17.,46.))*.5+fnoise(vWp*90.+3.)*.3*near; vec3 mt = mode > 1.5 ? mix(triLayer(vWp*1.7, wn, 30.), triLayer(vWp.zxy*.61+.3, wn, 30.), .3+.4*n1) : mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;
+          if (mode < 1.5) { float turnN = fnoise(vWp*vec3(.8,.35,.8)+11.), calm = smoothstep(.45,.75,fnoise(vWp*vec3(1.3,.6,1.3)+3.)); vec2 uv2 = vUv2*vec2(.47,.31)+vec2(turnN*.5,.37); vec3 wide = texture(uLayers, vec3(uv2, vInfo.x)).rgb, mean = textureLod(uLayers, vec3(vUv2, vInfo.x), 7.).rgb;
+            float two = smoothstep(.38,.62,turnN); vec3 bk = mix(tx.rgb, wide, two); hgt = mix(hgt, texture(uLayers, vec3(uv2, vInfo.x), 2.).g*1.8, two)*(1.-.5*calm); alb = mix(bk, mean, .2+.45*calm)*vCol.rgb; }
           if (mode > 1.5) { float n3 = fnoise(vWp*.9+7.), strata = fnoise(vec3(vWp.x*.7,vWp.y*4.,vWp.z*.7)); hgt = n2*.5+n1*.5+strata*.4+fnoise(vWp*26.)*.22*near;
             vec3 st = triLayer(vWp*.42, wn, 31.); hgt = hgt*.35 + st.g*1.1; alb = vCol.rgb*mix(vec3(.5,.56,.72),vec3(1.2,1.12,.98),clamp(st.g*1.5-.35+n3*.25-n2*.12,0.,1.)); float li = smoothstep(.66,.74,fnoise(vWp*5.+31.))*smoothstep(.5,.7,n3); alb = mix(alb, vec3(.42,.45,.3), li*.55); 
             mossy = smoothstep(.7,.9,wn.y*.86+(n1-.5)*1.15+(n2-.5)*.4+edge); }
-          else { pile = fnoise(vWp*vec3(46.,17.,46.))*.5+fnoise(vWp*vec3(90.,38.,90.)+3.)*.3*near+fz*.35; mossy = smoothstep(.57,.66, (1.-vCol.a) + (n1-.5)*.55+(n2-.5)*.4+(pile-.5)*.45 + wn.y*.2); } alb *= mix(1., .6, smoothstep(.3,.6,mossy)*(1.-smoothstep(.6,.95,mossy)));
-          if (mode < 1.5) { gAo = 1.; float k1 = abs(fnoise(vWp*vec3(7.,2.6,7.)+n1*2.)-.5)*2., k2 = abs(fnoise(vWp*vec3(19.,8.,19.)+n2)-.5)*2., crk = mix(.8, smoothstep(.02,.3,k1), .25+.75*near)*mix(1.,smoothstep(.0,.35,k2),.7*near); crk = mix(.72, crk, abs(vInfo.x-22.) < .5 || abs(vInfo.x-25.) < .5 ? 1. : .22); alb = mix(vec3(dot(alb,vec3(.35,.5,.15))), alb, .72)*mix(vec3(.72,.68,.74),vec3(1.62,1.56,1.46),crk)*(.85+.4*n1); hgt = hgt*.6+crk*.9; gEmit = alb*(uSkyColor*vec3(.42,.38,.36)+uSunColor*vec3(.09,.075,.05))*(1.-.93*uNight)*(1.-smoothstep(.3,.6,mossy)*.6); }
+          else { pile = fnoise(vWp*vec3(46.,17.,46.))*.5+fnoise(vWp*vec3(90.,38.,90.)+3.)*.3*near+fz*.35; float streak = fnoise(vWp*vec3(13.,3.6,13.)+n1*2.), tuft = mix(.5, fnoise(vWp*vec3(52.,34.,52.))*.6+fnoise(vWp*vec3(120.,80.,120.))*.4, near); mossy = smoothstep(.5,.66, (1.-vCol.a) + (n1-.5)*.3+(streak-.5)*.45+(tuft-.5)*1.15+(pile-.5)*.3 + wn.y*.15); } alb *= mix(1., .6, smoothstep(.3,.6,mossy)*(1.-smoothstep(.6,.95,mossy)));
+          if (mode < 1.5) { gAo = 1.; float k1 = abs(fnoise(vWp*vec3(7.,2.6,7.)+n1*2.)-.5)*2., k2 = abs(fnoise(vWp*vec3(19.,8.,19.)+n2)-.5)*2., crk = mix(.8, smoothstep(.02,.3,k1), .25+.75*near)*mix(1.,smoothstep(.0,.35,k2),.7*near); crk = mix(crk, .74, .55*smoothstep(.45,.75,fnoise(vWp*vec3(1.3,.6,1.3)+3.))); crk = mix(.72, crk, abs(vInfo.x-22.) < .5 || abs(vInfo.x-25.) < .5 ? 1. : .22); alb = mix(vec3(dot(alb,vec3(.35,.5,.15))), alb, .72)*mix(vec3(.72,.68,.74),vec3(1.62,1.56,1.46),crk)*(.85+.4*n1); hgt = hgt*.6+crk*.9; gEmit = alb*(uSkyColor*vec3(.42,.38,.36)+uSunColor*vec3(.09,.075,.05))*(1.-.93*uNight)*(1.-smoothstep(.3,.6,mossy)*.6); }
           vec3 moss = mix(vec3(.045,.12,.055),vec3(.27,.38,.09), clamp(fz*.55+n1*.45+n2*.25+wn.y*.24-.1,0.,1.)); { float c = clamp(fnoise(vWp*3.1+5.)*.5+n2*.4+pile*.95+wn.y*.12-.56,0.,1.); moss = mix(mix(vec3(.012,.04,.022),vec3(.075,.135,.028),smoothstep(0.,.45,c)),vec3(.25,.32,.075),smoothstep(.4,1.,c)); }
           alb = mix(alb, moss, mossy); if (mode < 1.5) alb *= mix(.38,1.,smoothstep(-.05,.5,vOp.y+(n1-.5)*.2)); hgt = mix(hgt, mode < 1.5 ? pile*1.6+n2*1.1 : pile*1.2+n2*.9, mossy);
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), N0 = normalize(vNormal); vec3 r1 = cross(py,N0), r2 = cross(N0,px); float det = dot(px,r1);

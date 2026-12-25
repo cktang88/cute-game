@@ -23,9 +23,10 @@ void crownSurface(vec4 tx, inout vec3 wn, inout vec3 alb, inout float ao){
     tx.rgb = mix(wallTex(q, b), wallTex(q*.5+.37, b), smoothstep(.5, 1., l-f));
     float face = dot(normalize(cameraPosition-vWp), wn); if (!gl_FrontFacing || tx.r < 1.02-1.6*face) discard; }
   else if (tx.a < .5) discard;
-  if (smoothstep(.6, 2.6, dc) < ign(gl_FragCoord.xy)) discard;
-  // Leaves between the camera and the player open like a curtain.
-  vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-cameraPosition; float pl = dot(pd, pd); if (pl < 200.) { float t = dot(vWp-cameraPosition, pd)/pl; if (t > 0. && t < .93 && smoothstep(1.5, .8, distance(vWp, cameraPosition+pd*t)) > ign(gl_FragCoord.xy)) discard; }
+  if (hull) { float open = 1.-smoothstep(.8, 2.8, dc);
+  // Between the camera and the player the wall opens along its painted leaves; the sprays in front of it shrink (material.ts).
+  vec3 pd = uPlayer.xyz+vec3(0.,.55,0.)-cameraPosition; float pl = dot(pd, pd); if (pl < 200.) { float t = dot(vWp-cameraPosition, pd)/pl; if (t > 0. && t < .93) open = max(open, smoothstep(1.7, .8, distance(vWp, cameraPosition+pd*t))); }
+    if (open > 0. && open*1.15 > clamp((tx.r-.3)*2., .05, 1.1)) discard; }
   float ht = clamp(.6+(tx.r-.56)*1.9, .12, 1.); crownTexel(hull ? mix(ht, .35+.65*ht, smoothstep(16.,34.,dc)) : tx.r, tx.gb*2.-1., hull ? vOpen*(1.+.15*smoothstep(16.,34.,dc))+vec4(0.,0.,0.,.1*smoothstep(16.,34.,dc)) : vOpen, alb, ao); }
 float crownOpen(vec3 l){ return gOpen.w + dot(gOpen.xyz, l); }
 vec3 crownSun(vec3 L, vec3 c, vec3 n, vec3 v){
@@ -43,7 +44,9 @@ vec3 crownSun(vec3 L, vec3 c, vec3 n, vec3 v){
   return c*RECIPROCAL_PI*(mix(gLit*.74, tip, hi)*s*(.34+.86*gTone)*.56 + mix(gGlo, dot(gGlo, vec3(.35,.5,.15))*vec3(1.3,1.,.5), .55*low)*glow*gTone*(1.-.5*low)); }
 vec3 crownSky(vec3 irr, vec3 n, vec3 v){ int k0 = int(fract(vInfo.y)*16.+.5);
   vec3 up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float ao = saturate(.16+gOpen.w*1.4), sky = saturate(crownOpen(vec3(0.,1.,0.)));
-  vec3 e = irr*.85 + uSkyColor*(.35+1.1*sky)*(1.-.9*uNight) + uSunColor*(k0 == 5 ? vec3(.24,.2,.22) : vec3(.30,.36,.10))*(1.-sky)*.8*(1.-.95*uNight) + uNight*vec3(.26,.42,.72)*(.3+.7*sky);
+  vec3 e = irr*.85 + uSkyColor*(.35+1.1*sky)*(1.-.9*uNight) + uSunColor*(k0 == 5 ? vec3(.24,.2,.22) : vec3(.30,.36,.10))*(1.-sky)*.8*(1.-.95*uNight) + uNight*vec3(.26,.42,.72)*(.12+.42*sky+.8*smoothstep(.1,1.3,crownOpen(uSunDir)));
+  // Sun that has found its way in lies in warm patches on the leaves inside a canopy.
+  if (vInfo.y < 5.99) e += uSunColor*vec3(.5,.55,.16)*smoothstep(.56,.74,fnoise(vWp*1.15))*(1.-smoothstep(.35,.8,sky))*(1.-uNight)*smoothstep(.15,.4,uSunDir.y)*.9;
   if (k0 == 5) e = mix(e, vec3(dot(e, vec3(.3,.5,.2)))*vec3(1.06,.95,1.1), .8);
   float leaf = (.12+1.18*gTone + gTip.y*.34)*(vInfo.y > 5.99 ? mix(.8, 1.05, smoothstep(16.,34.,distance(vWp,cameraPosition))) : 1.);
  float dusk = (1.-smoothstep(.1,.5,uSunDir.y))*(1.-uNight); vec3 dim = mix(gDim, dot(gDim, vec3(.3,.5,.2))*vec3(.95,.8,1.45), .16*dusk);

@@ -1,24 +1,28 @@
 import type * as THREE from 'three'
 import { rng, noise } from '../layout.ts'
 import { Builder, MODE, hex, mix3, norm, type V } from './geo.ts'
-import { L } from './texture.ts'
+import { L } from './paint.ts'
 import { PALETTE } from './palette.ts'
 import { trunk } from './trunk.ts'
 import { Crown, hullInto, ringsInto, wrapInto, spray, strand, type Look, type Mass } from './crown.ts'
 export type Kind = 'oak' | 'birch' | 'pine' | 'beech' | 'willow' | 'cherry' | 'maple' | 'elder'
 export const KINDS: Kind[] = ['oak', 'birch', 'pine', 'beech', 'willow', 'cherry', 'maple', 'elder']
 interface Sculpt { /** storeys of leaf masses: count, height 0..1 in the crown, distance out 0..1, radius in metres */ rings: [number, number, number, number][]; /** mass height over width */ q: number; spray: number; /** metres */ len: number; gap: number; hang: number; stand: number; wall?: number; aspect?: number; strands?: number }
-interface Spec { h: number; clear: number; /** crown half width */ w: number; trunk: number; bark: number; barkCol: V; moss: number; roots: number; lean?: number; twist?: number; sculpt: Sculpt }
+interface Spec { h: number; clear: number; /** crown half width */ w: number; trunk: number; bark: number; barkCol: V; moss: number; roots: number; lean?: number; twist?: number; /** its second shape opens up */ airy?: boolean; sculpt: Sculpt }
 export const SPEC: Record<Kind, Spec> = {
-  oak: { h: 11.5, clear: 0.3, w: 5.6, trunk: 0.66, bark: L.barkOak, barkCol: hex('#8a6d55'), moss: 0.62, roots: 6, twist: 0.3, sculpt: { rings: [[7, 0.14, 0.68, 1.8], [5, 0.4, 0.54, 2.1], [3, 0.6, 0.26, 2.1], [1, 0.34, 0, 2.9], [1, 0.62, 0, 2.5]], q: 0.84, spray: L.sprayOak, len: 0.62, gap: 0.33, hang: 0.55, stand: 0.5 } },
+  oak: { h: 11.5, clear: 0.3, w: 5.6, trunk: 0.66, bark: L.barkOak, barkCol: hex('#8a6d55'), moss: 0.62, roots: 6, twist: 0.3, airy: true, sculpt: { rings: [[7, 0.14, 0.68, 1.8], [5, 0.4, 0.54, 2.1], [3, 0.6, 0.26, 2.1], [1, 0.34, 0, 2.9], [1, 0.62, 0, 2.5]], q: 0.84, spray: L.sprayOak, len: 0.62, gap: 0.33, hang: 0.55, stand: 0.5 } },
   birch: { h: 11, clear: 0.3, w: 2.5, trunk: 0.24, bark: L.barkBirch, barkCol: hex('#f6f1e8'), moss: 0, roots: 3, lean: 0.06, sculpt: { rings: [[3, 0.06, 0.56, 1], [4, 0.26, 0.64, 1.15], [3, 0.48, 0.52, 1.15], [3, 0.68, 0.34, 1], [1, 0.86, 0, 0.85], [1, 0.4, 0, 1.1]], q: 0.92, spray: L.sprayBirch, len: 0.5, gap: 0.28, hang: 0.8, stand: 0.5 } },
   pine: { h: 16, clear: 0.2, w: 3.1, trunk: 0.43, bark: L.barkPine, barkCol: hex('#a08674'), moss: 0.05, roots: 4, sculpt: { rings: [], q: 0.55, spray: L.sprayPine, wall: L.wallPine, len: 1.05, gap: 0.37, hang: 1.2, stand: 0.45, aspect: 0.6 } },
-  beech: { h: 14, clear: 0.33, w: 4.7, trunk: 0.55, bark: L.barkBeech, barkCol: hex('#a5a596'), moss: 0.2, roots: 6, sculpt: { rings: [[6, 0.1, 0.72, 1.6], [6, 0.32, 0.72, 1.85], [4, 0.55, 0.5, 1.95], [2, 0.74, 0.22, 1.8], [1, 0.36, 0, 2.4]], q: 0.84, spray: L.sprayBeech, len: 0.66, gap: 0.37, hang: 0.6, stand: 0.45 } },
+  beech: { h: 14, clear: 0.33, w: 4.7, trunk: 0.55, bark: L.barkBeech, barkCol: hex('#a5a596'), moss: 0.2, roots: 6, airy: true, sculpt: { rings: [[6, 0.1, 0.72, 1.6], [6, 0.32, 0.72, 1.85], [4, 0.55, 0.5, 1.95], [2, 0.74, 0.22, 1.8], [1, 0.36, 0, 2.4]], q: 0.84, spray: L.sprayBeech, len: 0.66, gap: 0.37, hang: 0.6, stand: 0.45 } },
   willow: { h: 8.6, clear: 0.3, w: 4.6, trunk: 0.58, bark: L.barkOak, barkCol: hex('#8b8068'), moss: 0.35, roots: 5, lean: 0.12, twist: 0.3, sculpt: { rings: [[6, 0.34, 0.66, 1.25], [5, 0.52, 0.5, 1.5], [2, 0.72, 0.2, 1.5], [1, 0.44, 0, 1.6]], q: 0.8, spray: L.sprayBeech, len: 0.56, gap: 0.33, hang: 1.4, stand: 0.35, strands: 1 } },
   cherry: { h: 6.6, clear: 0.24, w: 4.2, trunk: 0.34, bark: L.barkBeech, barkCol: hex('#a98a80'), moss: 0.12, roots: 4, lean: 0.12, twist: 0.35, sculpt: { rings: [[5, 0.12, 0.88, 0.95], [5, 0.42, 0.7, 0.9], [3, 0.74, 0.36, 0.9], [1, 0.42, 0, 0.95]], q: 0.74, spray: L.sprayCherry, wall: L.wallCherry, len: 0.52, gap: 0.27, hang: 0.3, stand: 0.35 } },
-  maple: { h: 9.4, clear: 0.25, w: 3.9, trunk: 0.38, bark: L.barkBeech, barkCol: hex('#8d7a69'), moss: 0.12, roots: 5, sculpt: { rings: [[5, 0.12, 0.66, 1.35], [5, 0.38, 0.66, 1.5], [3, 0.62, 0.36, 1.5], [1, 0.8, 0, 1.2], [1, 0.36, 0, 1.8]], q: 0.9, spray: L.sprayMaple, len: 0.56, gap: 0.31, hang: 0.55, stand: 0.5 } },
+  maple: { h: 9.4, clear: 0.25, w: 3.9, trunk: 0.38, bark: L.barkBeech, barkCol: hex('#8d7a69'), moss: 0.12, roots: 5, airy: true, sculpt: { rings: [[5, 0.12, 0.66, 1.35], [5, 0.38, 0.66, 1.5], [3, 0.62, 0.36, 1.5], [1, 0.8, 0, 1.2], [1, 0.36, 0, 1.8]], q: 0.9, spray: L.sprayMaple, len: 0.56, gap: 0.31, hang: 0.55, stand: 0.5 } },
   elder: { h: 20, clear: 0.38, w: 8.2, trunk: 1.44, bark: L.barkOak, barkCol: hex('#7d6c58'), moss: 0.8, roots: 8, twist: 0.5, sculpt: { rings: [[7, 0.1, 0.72, 2.5], [6, 0.34, 0.66, 2.9], [4, 0.58, 0.42, 2.9], [2, 0.76, 0.16, 2.6], [1, 0.34, 0, 3.2]], q: 0.8, spray: L.sprayOak, len: 0.92, gap: 0.5, hang: 0.55, stand: 0.5 } },
 }
+/** No two trees stand alike: how far one is stretched (0..63) and how far it leans (0..1), from where it stands. The shaders unpack both. */
+export function poise(kind: Kind, x: number, z: number) { const f = (v: number) => v - Math.floor(v), a = f(x * 3.17 + z * 1.93), b = f(x * 1.31 - z * 4.71), stiff = kind === 'pine' || kind === 'elder' ? 0.3 : 1
+  return { tall: Math.round(kind === 'pine' ? a * 63 : 63 * (a < 0.3 ? a * 2.2 : 0.2 + (a - 0.3) * 0.7)), lean: Math.min(0.95, (b > 0.72 ? 0.35 + (b - 0.72) * 2 : b * 0.4) * stiff) } }
+export const stretch = (tall: number) => 0.88 + tall * 0.005
 interface Node { p: V; parent: number; r: number; kids: number[] }
 function thicken(s: Spec, nodes: Node[], step: number): Node[] {
   // Pipe model: a limb is as thick as everything it feeds.
@@ -94,7 +98,8 @@ function pineMasses(s: Spec, r: () => number, seed: number): { big: Mass[]; all:
 }
 function sculpted(kind: Kind, variant: number, fine: boolean, s: Spec, r: () => number, seed: number, sway: (y: number) => number): TreeGeo {
   const q = s.sculpt, pine = kind === 'pine', pm = pine ? pineMasses(s, r, seed) : null, { big, all } = pm ?? masses(s, r, seed), lb = pm ? null : limbs(s, r, seed, big), nodes = pm ? pm.nodes : lb!.nodes, R = pine ? 1.25 : q.rings.reduce((a, g) => Math.max(a, g[3]), 0)
-  const C = new Crown(all, big, R * (pine ? 0.22 : kind === 'cherry' ? 0.16 : 0.34), pine ? 0.2 : 0.3, variant * 9 + 2), pts = C.skin(q.gap, r), tufts: { p: V; n: V }[] = [], wood = woodwork(s, r, nodes, sway, seed, lb?.fork, (p, n) => { if (n[1] > 0.1 && r() < 0.12) tufts.push({ p, n }) }, pine || kind === 'cherry' ? undefined : p => C.d(p[0], p[1], p[2])), look: Look = { layer: q.spray, wall: q.wall ?? L.wall, kind: KINDS.indexOf(kind), stand: q.stand, hang: q.hang, aspect: q.aspect, puff: kind === 'cherry' }
+  const loose = kind === 'cherry' || (!!s.airy && variant % 2 === 1)
+  const C = new Crown(all, big, R * (pine ? 0.22 : loose ? 0.16 : 0.34), pine ? 0.2 : 0.3, variant * 9 + 2), pts = C.skin(q.gap, r), tufts: { p: V; n: V }[] = [], wood = woodwork(s, r, nodes, sway, seed, lb?.fork, (p, n) => { if (n[1] > -0.3 && r() < (n[1] > 0.1 ? 0.12 : 0.07)) tufts.push({ p, n }) }, pine || loose ? undefined : p => C.d(p[0], p[1], p[2])), look: Look = { layer: q.spray, wall: q.wall ?? L.wall, kind: KINDS.indexOf(kind), stand: q.stand, hang: q.hang, aspect: q.aspect, puff: kind === 'cherry' }
   const A = new Builder(), B = new Builder(), F = new Builder(), D = new Builder(), rim = q.strands ? pts.filter(p => p.n[1] < 0.35 && p.n[1] > -0.75 && Math.hypot(p.p[0], p.p[2]) > s.w * 0.34) : []
   const cover = (b: Builder, n: number, size: number, clumps = false) => { for (const p of pts) if (p.rank <= n) spray(b, p, q.len * size * (clumps ? (p.roll * 53 % 1 > 0.7 ? 1.45 : 0.95) : 1), look, sway(p.p[1]))
     for (const p of rim) if (p.rank <= n * 0.42) strand(b, p, Math.min(p.p[1] - 0.45, 1.6 + p.size * 1.7 * (0.6 + p.low * 0.6)), 0.62 * size, { ...look, layer: L.sprayWillow }, sway(p.p[1])) }
@@ -106,14 +111,16 @@ function sculpted(kind: Kind, variant: number, fine: boolean, s: Spec, r: () => 
   const area = pts.length * q.gap * q.gap * 1.25, cell = (tris: number) => Math.sqrt(2.3 * area / tris)
   if (fine) { wood(A, 0.045, q => q > 0.5 ? 12 : q > 0.2 ? 9 : q > 0.1 ? 5 : 3, 1, true); pine ? ringsInto(A, C, stem, 27, 12, 0.55, look, sway) : hullInto(A, C, cell(520), 0.42, look, sway); cover(A, 1, kind === 'cherry' ? 1.2 : 1.14, kind === 'cherry') }
   for (const t of tufts) spray(A, { ...t, o: [t.n[0] * 0.7, 0.2 + t.n[1] * 0.6, t.n[2] * 0.7, 0.68], rank: 0, size: 0.75 + 0.5 * r(), roll: r(), low: 0 }, 0.13 + s.trunk * 0.05, { layer: L.sprayMoss, wall: 0, kind: 8, stand: 0.5, hang: 0.3 }, sway(t.p[1]))
-  wood(B, 0.13, q => q > 0.3 ? 7 : 4, 3, false); kind === 'cherry' ? hullInto(B, C, cell(330), 0.2, look, sway) : skin(B, 4, pine ? 0.4 : 0.26, 17, 9); cover(B, Math.min(0.6, (kind === 'elder' ? 900 : pine ? 420 : 680) / pts.length), 1.5, true)
+  wood(B, 0.13, q => q > 0.3 ? 7 : 4, 3, false); loose ? hullInto(B, C, cell(330), 0.2, look, sway) : skin(B, 4, pine ? 0.4 : 0.26, 17, 9); cover(B, Math.min(0.6, (kind === 'elder' ? 900 : pine ? 420 : 680) / pts.length), 1.5, true)
   post(F); skin(F, 2, 0.05, 9, 5); cover(F, (pine ? 20 : 42) / pts.length, pine ? 1.7 : 2.05) // for gather's orchard; the forest itself uses cards this far out
   post(D); skin(D, 2, 0.05, 11, 6); if (!pine) cover(D, 44 / pts.length, 2); if (rim.length) for (const p of rim) if (p.rank < 0.1) strand(D, p, 2, 1.2, { ...look, layer: L.sprayWillow }, sway(p.p[1]))
   return { lods: [A, B, F].map(b => b.build()), shadow: D.build(), tris: [A, B, F, D].map(b => b.i.length / 3) }
 }
 export interface TreeGeo { lods: THREE.BufferGeometry[]; shadow: THREE.BufferGeometry; tris: number[] }
+/** The second shape of a round kind has its masses pulled apart, so sky and limbs show through the middle. */
+const loosen = (s: Spec): Spec => s.airy ? { ...s, sculpt: { ...s.sculpt, rings: s.sculpt.rings.filter(q => q[2] > 0).map(([n, t, out, R]) => [n, t, out * 1.08, R * 0.84]) } } : s
 export function buildTree(kind: Kind, variant: number, /** false leaves the close-up level empty */ fine = true): TreeGeo {
-  const s = SPEC[kind], seed = KINDS.indexOf(kind) * 31 + variant * 7 + 3
+  const s = variant % 2 ? loosen(SPEC[kind]) : SPEC[kind], seed = KINDS.indexOf(kind) * 31 + variant * 7 + 3
   return sculpted(kind, variant, fine, s, rng(seed * 977), seed, y => (Math.max(0, y) / s.h) ** 1.7 * s.h * 0.075)
 }
 /** The near and middle levels of a tree with colours and leaf corners baked in, for materials that do not know crowns (the garden seen from the house). */
