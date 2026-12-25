@@ -8,7 +8,7 @@ import { DEFAULT_SETTINGS, onSettings, setSettings, settings, type Settings } fr
 import { heightAt, POIS } from '../world/layout.ts'
 import { speciesDef } from '../critters/species.ts'
 import { WARDROBE } from '../critters/wear.ts'
-import { btn, cap, el, esc, touch } from './dom.ts'
+import { btn, cap, el, esc, touch, dated } from './dom.ts'
 import { padActive } from './hud.ts'
 import { CREDITS, type Credit } from './audio/credits.ts'
 import { journal } from './journal.ts'
@@ -119,6 +119,6 @@ export function openPause(ctx: Ctx, again = false) {
   const first = btn('Carry on', () => ctx.ui.close(), 'li'); first.dataset.focus = ''
   const m = el('div', 'list dark'); m.append(first, btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => openControls(ctx)), 'li'),
     btn('Save and leave', () => { ctx.save.write(); nosave(); location.reload() }, 'li'))
-  e.append(m, el('p', 'soft', `Day ${ctx.clock.day}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => { if (!keep) un() } }); void again
+  e.append(m, el('p', 'soft', `${dated(ctx.clock.day)}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => { if (!keep) un() } }); void again
 }
 export { onSettings }

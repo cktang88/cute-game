@@ -60,6 +60,8 @@ export class Hud {
     const t = el('div', 'toast ' + k + (o.title ? ' learnt' : ''), `<i>${iconHtml(icon)}</i><span>${o.title ? `<b>${esc(o.title)}</b>` : ''}${esc(msg)}</span>`); t.dataset.m = key; this.toasts.append(t); while (this.toasts.children.length > 4) this.toasts.firstChild!.remove()
     setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300) }, (o.title ? 5600 : 2600) + msg.length * 45)
   }
+  /** A place sign is up or about to be: an arriving letter waits for it, and it for the letter. */
+  get signing() { return !!this.bannerEl || this.banners.length > 0 }
   banner(title: string, sub?: string) { this.banners.push([title, sub]) }
   private showBanner([title, sub]: [string, string?]) {
     const p = POIS.find(q => q.name === title), n = p ? journal.placeCount() : 0, e = el('div', 'banner' + (p && hasLabel(p.id) ? ' art' : ''))
@@ -127,7 +129,7 @@ export class Hud {
     this.hints(dt)
     if (this.bannerEl && (this.bannerAge += dt) > (settings.reducedMotion ? 1.2 : 1.9)) this.bannerEl.classList.add('kept') // seen: now it gets out of the view's way
     if (this.bannerEl) { if ((this.bannerT -= dt) < 0) { const b = this.bannerEl; this.bannerEl = null; b.classList.add('out'); setTimeout(() => b.remove(), 700); this.bannerT = 0.8 } }
-    else if (this.banners.length && (this.bannerT -= dt) < 0 && !c.input.locked) this.showBanner(this.banners.shift()!)
+    else if (this.banners.length && (this.bannerT -= dt) < 0 && !c.input.locked && !document.querySelector('.arrival.on')) this.showBanner(this.banners.shift()!)
     // prompt, by the thing itself
     const cur = interaction.current, on = !!cur && !!interaction.label && !c.input.locked
     if (on) {

@@ -10,6 +10,8 @@ import { jewelTick } from './jewelry/model.ts'
 import { Kit, kitTick, stone, T } from './kit.ts'
 import { bubbleTick } from './bubble.ts'
 import { chessStool } from '../explore/places/small.ts'
+import { setupWeek } from './week.ts'
+import { setupFish } from './fish.ts'
 import { arrive, bodies, club, setupFolk, spot, type Body, updateFolk, willing } from './folk.ts'
 import { registerKeepsakes } from './keepsakes.ts'
 import { leadsTest, leadsTick, setupLeads } from './leads.ts'
@@ -63,7 +65,7 @@ export const shopTest = { ansel: anselTest, after: afterTest, works: worksTest, 
 export const shopSystems: System[] = [{
   name: 'shop',
   setup(ctx) {
-    registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupWorks(ctx); setupLeads(ctx); refill(ctx); seatSable()
+    registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupWorks(ctx); setupWeek(ctx); setupFish(ctx); setupLeads(ctx); refill(ctx); seatSable()
     setupTalk(ctx); setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' && !willing.has(b) ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
     registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', main: true, when: d => d.category === 'jewelry', run: id => { wear(ctx, S.worn === id ? '' : id); ctx.audio.play('place'); return false } })
     initState(ctx, () => { if (S.worn) wear(ctx, S.worn); raise(ctx); dress(ctx); registerMet(); refill(ctx) })

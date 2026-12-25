@@ -13,6 +13,7 @@ import { FROM, Strip, type Shot } from './strip.ts'
 import { musicDev } from './dev.ts'
 import { babble, PENTA, RECIPES, TUNED, type Sound } from './sfx.ts'
 import { listen, Works } from './works.ts'
+import { player } from './songbook.ts'
 import { leads } from '../../core/leads.ts'
 import { valley } from '../../core/valley.ts'
 import { TEST } from '../dom.ts'
@@ -32,7 +33,7 @@ export function makeAudio(ctx: Ctx): AudioExtra {
   const start = () => {
     if (ac) { if (ac.state === 'suspended' && !hidden) void ac.resume(); return } if (TEST) return
     try { ac = new AudioContext({ latencyHint: 'interactive' }) } catch { return }
-    e = api.engine = new Engine(ac); decks = [new Decks(e, 4), new Decks(e, 12)]; strip = new Strip(e); void strip.load(); amb = new Ambience(e, decks[1], strip); works = new Works(e); mus = new Score(e, decks[0]); mus.nextAt = ac.currentTime + 0.8
+    e = api.engine = new Engine(ac); decks = [new Decks(e, 4), new Decks(e, 12)]; strip = new Strip(e); void strip.load(); amb = new Ambience(e, decks[1], strip); works = new Works(e); mus = new Score(e, decks[0]); mus.nextAt = ac.currentTime + 0.8; player.play = id => mus.force(id); player.next = () => mus.next(); player.now = () => mus.playing
     onSettings(s => { const t = ac!.currentTime, sq = (x: number) => x * x * 1.25, set = (g: GainNode, x: number) => g.gain.setTargetAtTime(sq(x), t, 0.05); set(e!.master, s.master); set(e!.music, s.music); set(e!.ambience, s.ambience); set(e!.effects, s.effects); set(e!.voices, s.voices) })
   }
   for (const n of ['pointerdown', 'keydown', 'touchend'] as const) addEventListener(n, start, { passive: true, capture: true })
