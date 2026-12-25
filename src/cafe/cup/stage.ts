@@ -80,7 +80,7 @@ export class CupStage {
     const l = this.u.uLand.value; l.set(p?.x ?? l.x, p?.y ?? l.y, this.show * (0.35 + 0.65 * Math.min(1, this.lift)), 0); this.u.uMix.value = S(this.mixed, 0, 1); this.u.uT.value = this.t
   }
   pose() {
-    const y = this.yc + 0.10 + this.lift * 0.62, back = 0.13 + this.lift * 0.10, yaw = this.yaw; this.jug.position.set(this.at.x + Math.sin(yaw) * back, y, this.at.z + Math.cos(yaw) * back); const pour = 1.02 + 0.16 * this.show + (1 - this.level) * 0.1 - (this.show < 0.05 ? 0.22 : 0); this.jug.rotation.set(0, 0, 0); this.jug.rotation.order = 'YXZ'; this.jug.rotation.y = yaw; this.jug.rotation.x = -pour; this.jug.updateMatrixWorld(true)
+    this.jug.scale.setScalar(0.85); const y = this.yc + 0.10 + this.lift * 0.62, back = 0.13 + this.lift * 0.10, yaw = this.yaw; this.jug.position.set(this.at.x + Math.sin(yaw) * back, y, this.at.z + Math.cos(yaw) * back); const pour = 1.02 + 0.16 * this.show + (1 - this.level) * 0.1 - (this.show < 0.05 ? 0.22 : 0); this.jug.rotation.set(0, 0, 0); this.jug.rotation.order = 'YXZ'; this.jug.rotation.y = yaw; this.jug.rotation.x = -pour; this.jug.updateMatrixWorld(true)
     const pr = this.paws[0].group; { const q = this.jug.quaternion, bar = V(0, 1, 0).applyQuaternion(q), arm = V(0.80, 0, 0.42).normalize().applyQuaternion(q), back = V(0, 0, 0).crossVectors(arm, bar), m = new THREE.Matrix4().makeBasis(bar, back, arm); pr.quaternion.setFromRotationMatrix(m); pr.position.copy(this.jug.localToWorld(V(0, -0.96, 2.2))).sub(V(0, -0.12, -0.40).multiplyScalar(0.7).applyQuaternion(pr.quaternion)) } const pl = this.paws[1].group; pl.rotation.order = 'YXZ'; this.cup.updateMatrixWorld(); pl.position.copy(this.cup.position).add(this.hug[0].clone().applyAxisAngle(V(1, 0, 0), this.tilt)); { const k = S(this.turn, 0, 0.45); pl.position.x -= k * 1.9; pl.position.z += k * 1.3 } pl.rotation.set(this.hug[1].x, this.hug[1].y, this.hug[1].z)
     { const m = this.jug.localToWorld(V(0, -0.02, 0.05)); this.pool.visible = this.jug.visible; this.pool.position.set(m.x, m.y - 0.02 - 0.20 * (1 - Math.min(1, this.show * 2)), m.z); this.pool.scale.setScalar(2.6); this.inJug.value.copy(this.jug.matrixWorld).invert() }
     // the milk: gathers in the spout, falls, thins as it falls
@@ -94,13 +94,13 @@ export class CupStage {
     const o = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20); o.position.set(0, 10, 0); o.up.set(0, 0, this.turn > 0.5 ? -1 : 1); o.lookAt(0, 0, 0); this.u.tDye.value = this.sim.texture; const w = new THREE.Vector2(), pr = this.r.getPixelRatio(); this.r.getSize(w); this.r.setPixelRatio(1); this.r.setSize(size, size, false); this.r.setRenderTarget(null); this.r.render(this.s, o); c.getContext('2d')!.drawImage(this.r.domElement, 0, 0); this.r.setPixelRatio(pr); this.r.setSize(w.x, w.y, false)
     this.jug.visible = keep[0]; this.stream.visible = keep[1]; this.paws[0].group.visible = keep[2]; this.paws[1].group.visible = keep[3]; return c.toDataURL('image/jpeg', 0.86)
   }
-  /** which way the jug comes in */ yaw = 1.05; /** where the other paw holds the cup, and how it is turned */ hug = [V(-1.36, 0.75, 0.5), V(0.25, -0.25, -0.8)]
+  /** which way the jug comes in */ yaw = 0.82; /** where the other paw holds the cup, and how it is turned */ hug = [V(-1.25, 0.57, 0.90), V(0.43, -0.86, -0.36)]
   view = { x: 0.25, y: 7.1, z: 3.5, tx: 0.14, ty: 0.5, tz: 0.02 }
   /** Puts the camera where it belongs. Nothing can be aimed at before this. */
   frame(w: number, h: number) { const v = this.view, a = w / Math.max(1, h); this.cam.aspect = a; this.cam.fov = a < 1 ? 22 / Math.max(0.5, a) : 22; this.cam.updateProjectionMatrix(); this.cam.position.set(v.x, v.y, v.z); this.cam.lookAt(v.tx, v.ty, v.tz); this.cam.updateMatrixWorld(); this.framed = true }
   private framed = false
   draw(w: number, h: number) {
     const pr = Math.min(devicePixelRatio, 2), c = this.r.domElement; if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false) } this.frame(w, h)
-    this.pose(); this.u.tDye.value = this.sim.texture; lens.shoot(this.r, this.s, this.cam, V(0, this.yc, 0), 0.05, 0.045)
+    this.pose(); this.u.tDye.value = this.sim.texture; lens.shoot(this.r, this.s, this.cam, V(0, this.yc, 0), 0.034, 0.09)
   }
 }

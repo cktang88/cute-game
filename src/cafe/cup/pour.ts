@@ -43,7 +43,7 @@ export const pour = (made: Made) => (c: Counter): Step<Poured> => {
     } else {
       st.frame(w, hh); st.aim(hand.x, hand.y, to); const k = 1 - Math.exp(-dt * 26), ox = at.x, oy = at.y, lifted = hand.second || hand.key || latch;
       // the last line is drawn with a steadier paw than most of us have
-      if (hand.down && lifted && g.white > 0.3 && Math.abs(to.x - axis) < 0.3) to.x += (axis - to.x) * 0.7
+      if (hand.down && lifted && g.white > 0.3 && Math.abs(to.x - axis) < 0.36) to.x += (axis - to.x) * 0.88
       at.lerp(to, k); p.vx = (at.x - ox) / dt; p.vy = (at.y - oy) / dt
       if (!over && hand.down) { lift = lifted ? 1 : 0; busy += (Math.min(1, Math.abs(p.vx) / 0.9) - busy) * (1 - Math.exp(-dt * 5)); /* a quick wrist lays the milk down thinner, which is what makes leaves */ flow = lift ? 0.45 : THREE.MathUtils.lerp(0.78, 0.36, busy) }
     }
