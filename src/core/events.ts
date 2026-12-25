@@ -15,6 +15,7 @@ export interface GameEvents {
   'space': { id: string }
   'petals': { total: number; delta: number }
   'valley:mend': { id: string; on: boolean }
+  /** a lead has become new, open, done or hidden: src/core/leads.ts */ 'lead': { id: string; state: 'hidden' | 'new' | 'open' | 'done' }
   'quality': { quality: string }
 }
 export class Emitter {

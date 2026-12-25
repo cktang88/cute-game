@@ -60,3 +60,4 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 52 | P0 | cafe (new), shop, gather, house | Owner: a café with coffee, matcha and baking; a full craft with latte art, or hire a neighbour to run it. docs/refs/cafe.md | building |
 | 53 | P0 | audio (new) | Owner: the best free music, analysed to fit each scene, 5+ tracks with a theme, plus effects and wilderness ambience. docs/refs/music.md | building |
 | 54 | P0 | critters (lead), explore, ui | Owner: moving feels good. Camera stays behind, kinder jumps, climbing edges, jump off every bridge, umbrella with an updraft on Shift, collision boxes swept | building |
+| 55 | P0 | shop (content), ui, explore, everybody | Owner: always clear where to go and what to do. Letters, marks on the maps, own pins, plain steps at every site. docs/refs/guidance.md, src/core/leads.ts | building |
