@@ -7,6 +7,7 @@ import { items } from './core/items.ts'
 import { createInventory } from './core/inventory.ts'
 import { save } from './core/save.ts'
 import { valley } from './core/valley.ts'
+import { leads } from './core/leads.ts'
 import { createSpace } from './core/space.ts'
 import { interactSystem } from './core/interact.ts'
 import { settings } from './core/settings.ts'
@@ -61,7 +62,7 @@ async function boot() {
     ctx.space.scene.remove(ctx.player.object); ctx.space = spaces[id]; ctx.space.scene.add(ctx.player.object)
     ctx.player.teleport(x, z, yaw); events.emit('space', { id }); fade.classList.remove('on'); un()
   }
-  valley.setup(events, save, () => ctx.clock.day)
+  valley.setup(events, save, () => ctx.clock.day); leads.setup(events, save)
   save.slice('clock', { save: () => ({ h: ctx.clock.hour, d: ctx.clock.day }), load: d => { ctx.clock.hour = d.h; ctx.clock.day = d.d } })
 
   const systems: System[] = [...worldSystems, ...floraSystems, ...critterSystems, trampleSystem, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, ...cafeSystems, interactSystem, ...uiSystems]
@@ -81,6 +82,7 @@ async function boot() {
     const c = ctx.clock
     if (!c.paused) { c.hour += dt * 24 / c.dayLength; if (c.hour >= 24) { c.hour -= 24; c.day++; events.emit('day', { day: c.day }) } }
     for (const s of systems) { try { s.update?.(ctx, dt) } catch (e) { const k = `${s.name}:${(e as Error).message}`; if (!seen.has(k)) { seen.add(k); console.error(`[update ${s.name}]`, e) } } }
+    leads.tick(dt)
     if (ctx.time > sweepAt) { sweepAt = ctx.time + 0.5; sweepLod(ctx, 3) }
     const p = ctx.player.position; uniforms.uPlayer.value.set(p.x, p.y, p.z, 0.7)
   }

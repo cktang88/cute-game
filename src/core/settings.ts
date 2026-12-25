@@ -9,10 +9,11 @@ export interface Settings {
   /** 1 = default. Scales the whole interface. */ textScale: number
   /** No camera drift, shake, springs or big motion. Defaults to the system setting. */ reducedMotion: boolean
   hints: boolean
+  /** How much the game says about where to go: everything, the maps and journal only, or nothing unasked. */ guide: 'full' | 'light' | 'off'
   /** Developer mode: shows the developer panel and plays in a separate save. Takes effect after a reload. */ dev: boolean
 }
 const KEY = 'mosswick-settings'
-export const DEFAULT_SETTINGS: Settings = { quality: 'auto', master: 0.8, music: 0.7, ambience: 0.8, effects: 0.8, voices: 0.7, sensitivity: 1, invertY: false, textScale: 1, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, hints: true, dev: false }
+export const DEFAULT_SETTINGS: Settings = { quality: 'auto', master: 0.8, music: 0.7, ambience: 0.8, effects: 0.8, voices: 0.7, sensitivity: 1, invertY: false, textScale: 1, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, hints: true, guide: 'full', dev: false }
 let stored: Partial<Settings> = {}; try { stored = JSON.parse(store.get(KEY) ?? '{}') ?? {} } catch { /* unreadable: the defaults will do */ }
 export const settings: Settings = { ...DEFAULT_SETTINGS, ...stored }
 const subs = new Set<(s: Settings) => void>()

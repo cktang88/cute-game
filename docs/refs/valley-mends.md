@@ -14,7 +14,7 @@ So mending a thing always brings two people back into speaking distance. When en
 4. **It says something new about the plot:** why it stopped, who has been sorry about it, what Ansel did.
 5. **It opens the next thing**, by cause and effect and not by a locked gate.
 6. A puzzle that changes nothing for anybody is given a reason or taken out.
-7. No timers, no failing, no markers over heads. Intentions shows the current wish in the player's own voice. Order is loose: whoever has already done a thing is noticed.
+7. No timers, no failing. **Always clear where to go and what to do: docs/refs/guidance.md** (the owner's word; it replaces the older rule against markers and tasks). Order is loose: whoever has already done a thing is noticed.
 8. Money matters: the bigger works are paid for partly from the player's purse, and the whole village chips in what it can. It is the reason to sell jewelry in the middle of the game.
 
 ## The chain
