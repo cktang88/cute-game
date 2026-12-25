@@ -5,9 +5,11 @@ import STRIP from './strip.json'
 import { fileUrl } from './stream.ts'
 export type Shot = keyof typeof STRIP.at
 /** What is made of recordings: which, how loud, and what the recipe still adds. Loudness was set against the recipes by measurement (tools/audio.mjs strip). */
-export const FROM: Partial<Record<Sound, { shot: Shot; g: number; synth?: number; /** softened above so many Hz: what is heard a thousand times must not hiss */ lp?: number }>> = {
+export const FROM: Partial<Record<Sound, { shot: Shot; g: number; synth?: number; /** softened above so many Hz: what is heard a thousand times must not hiss */ lp?: number; rate?: number; vary?: number }>> = {
   'step-grass': { shot: 'step-grass', g: 0.42, lp: 2600 }, 'step-dirt': { shot: 'step-dirt', g: 0.4, lp: 4200 }, 'step-stone': { shot: 'step-stone', g: 0.33 }, 'step-wood': { shot: 'step-wood', g: 0.45 },
-  splash: { shot: 'splash', g: 0.85 }, dig: { shot: 'dig', g: 1, lp: 6500 }, plant: { shot: 'dig', g: 0.5, synth: 0.5, lp: 5000 }, coin: { shot: 'coin', g: 0.4, synth: 0.7, lp: 9000 }, rustle: { shot: 'leaves', g: 0.5, lp: 6000 }, pluck: { shot: 'leaves', g: 0.25, synth: 0.85, lp: 6000 },
+  splash: { shot: 'splash', g: 0.85 }, dig: { shot: 'dig', g: 1, lp: 6500 }, plant: { shot: 'dig', g: 0.5, synth: 0.5, lp: 5000 }, cup: { shot: 'cup', g: 0.35, lp: 8000 },
+  /** a church bell of the right size, moved down half a semitone to the valley's D */ bell: { shot: 'bell', g: 1, rate: 293.66 / 301, vary: 0 },
+  /** a real one on a real stove; slowed until it holds the C of the tune at home, half a semitone short */ kettle: { shot: 'kettle', g: 0.7, rate: 2033 / 2960, vary: 0 }, coin: { shot: 'coin', g: 0.4, synth: 0.7, lp: 9000 }, rustle: { shot: 'leaves', g: 0.5, lp: 6000 }, pluck: { shot: 'leaves', g: 0.25, synth: 0.85, lp: 6000 },
 }
 export class Strip {
   private buf: AudioBuffer | null = null; private off = 0; private last = new Map<Shot, number>()
@@ -20,9 +22,11 @@ export class Strip {
       if (m > 0.2) { this.off = k / b.sampleRate; this.buf = b }
     } catch { /* the recipes, then */ }
   }
+  /** One that goes round until stopped, not yet started. */
+  loop(s: keyof typeof STRIP.loops) { if (!this.buf) return null; const n = this.e.ac.createBufferSource(), [at, len] = STRIP.loops[s]; n.buffer = this.buf; n.loop = true; n.loopStart = this.off + at; n.loopEnd = n.loopStart + len; return n }
   /** Never the same one twice running; each a little higher or lower, a little louder or softer. */
   play(s: Shot, t: number, out: AudioNode, g = 1, rate = 1, vary = 0.06, lp = 0) {
     if (!this.buf) return 0; const l = STRIP.at[s] as number[][]; let i = Math.floor(Math.random() * l.length); if (i === this.last.get(s)) i = (i + 1) % l.length; this.last.set(s, i)
-    const n = this.e.ac.createBufferSource(), a = this.e.ac.createGain(), [at, len] = l[i]; n.buffer = this.buf; n.playbackRate.value = Math.min(2, Math.max(0.5, rate * rnd(1 - vary, 1 + vary))); a.gain.value = g * rnd(0.82, 1.08); n.connect(a); if (lp) { const f = this.e.ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.4; a.connect(f).connect(out) } else a.connect(out); n.start(t, this.off + at, len); return len
+    const n = this.e.ac.createBufferSource(), a = this.e.ac.createGain(), [at, len] = l[i]; n.buffer = this.buf; n.playbackRate.value = Math.min(2, Math.max(0.5, rate * rnd(1 - vary, 1 + vary))); a.gain.value = vary ? g * rnd(0.82, 1.08) : g; n.connect(a); if (lp) { const f = this.e.ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.4; a.connect(f).connect(out) } else a.connect(out); n.start(t, this.off + at, len); return len
   }
 }

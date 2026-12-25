@@ -151,7 +151,10 @@ export interface UiApi {
   /** Adds a button to the main bar. */
   addMenu(m: { id: string; label: string; key?: string; icon: string; onClick: () => void }): void
 }
-export type Sfx = 'step-grass' | 'step-dirt' | 'step-stone' | 'step-wood' | 'splash' | 'pick' | 'pluck' | 'dig' | 'water' | 'plant' | 'grow' | 'mine' | 'gem' | 'coin' | 'ui-hover' | 'ui-click' | 'ui-open' | 'ui-close' | 'place' | 'rotate' | 'discover' | 'craft' | 'sell' | 'talk' | 'rustle' | 'jump' | 'land' | 'glide' | 'set' | 'nearer' | 'amiss' | 'solved' | 'kettle' | 'bell'
+export type Sfx = 'step-grass' | 'step-dirt' | 'step-stone' | 'step-wood' | 'splash' | 'pick' | 'pluck' | 'dig' | 'water' | 'plant' | 'grow' | 'mine' | 'gem' | 'coin' | 'ui-hover' | 'ui-click' | 'ui-open' | 'ui-close' | 'place' | 'rotate' | 'discover' | 'craft' | 'sell' | 'talk' | 'rustle' | 'jump' | 'land' | 'glide' | 'set' | 'nearer' | 'amiss' | 'solved' | 'kettle' | 'bell' | 'cup' | 'tamp'
+/** Sounds that last as long as somebody is doing the thing. */
+export type HeldName = 'grind' | 'pump' | 'drip' | 'steam' | 'pour' | 'whisk' | 'oven'
+export interface Held { /** both 0..1, as often as you like */ set(level: number, tone?: number): void; stop(): void }
 export interface AudioApi {
   play(s: Sfx, o?: { at?: THREE.Vector3; pitch?: number; volume?: number }): void
   /** Quick syllable voice for a talking critter. */
@@ -162,6 +165,13 @@ export interface AudioApi {
   scene(s: 'lost' | 'ending' | 'cafe' | 'shop' | null): void
   /** No music for so many seconds: a puzzle has notes of its own. */
   quiet(seconds: number): void
+  /**
+   * Begins silent; set() makes it heard; always stop() it. Tone: grind coarse..fine, pump far..near, drip drops..thread, steam 0 loud hiss, 0.5 tearing paper, 1 low hum,
+   * pour empty..full, oven low..roaring. whisk: level is the speed.
+   */
+  held(name: HeldName): Held
+  /** Where the music of the Long Evening is: whole bars gone by, with a fraction. null when no dance is playing. A dancer steps when the whole number changes. */
+  bar(): number | null
 }
 export interface Clock {
   /** 0..24 */ hour: number

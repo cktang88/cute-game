@@ -14,7 +14,7 @@ export class Engine {
     const lim = ac.createDynamicsCompressor(); lim.threshold.value = -7; lim.knee.value = 3; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12
     const glue = ac.createDynamicsCompressor(); glue.threshold.value = -22; glue.knee.value = 18; glue.ratio.value = 2; glue.attack.value = 0.02; glue.release.value = 0.3
     const soft = ac.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 6500; soft.gain.value = -4
-    const out = g(0.85, ac.destination); lim.connect(out); soft.connect(glue); this.master = g(0.8, lim); this.made = g(1, soft)
+    const out = g(0.85, ac.destination); lim.connect(out); /* up to about -24 LUFS with everything going, where console games usually sit (ITU-R BS.2434) */ const lift = g(1.35, lim); soft.connect(glue); this.master = g(0.8, lift); this.made = g(1, soft)
     this.music = g(0.7, this.master); this.ambience = g(0.8, this.master); this.effects = g(0.8, this.made); this.voices = g(0.7, this.made)
     glue.connect(this.master); const verb = (sec: number, bright: number, pre: number, lvl: number) => { const c = ac.createConvolver(); c.buffer = this.impulse(sec, bright, pre); const o = g(lvl, this.made); c.connect(o); return g(1, c) }
     this.hall = verb(3.2, 0.32, 0.025, 0.5); this.room = verb(0.9, 0.5, 0.006, 0.5)

@@ -9,6 +9,7 @@ Written by `node tools/music.mjs credits` from `src/ui/audio/library.ts`; do not
 |---|---|---|---|---|
 | music/theme.mp3 | [All in a Garden Green (whistle quartet version)](https://freemusicarchive.org/music/Axletree/music-from-a-hampshire-farm/bonus-all-in-a-garden-green-whistle-quartet-version/) | Axletree | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
 | music/theme-trio.mp3 | [All in a Garden Green (string trio version)](https://freemusicarchive.org/music/Axletree/music-from-a-hampshire-farm/bonus-all-in-a-garden-green-string-trio-version/) | Axletree | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
+| music/garden-dance.mp3 | [All in a Garden Green (orchestral version)](https://freemusicarchive.org/music/Axletree/music-from-a-hampshire-farm/bonus-all-in-a-garden-green-orchestral-version/) | Axletree | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | slowed by 2.6 per cent to the step of the dancers, quiet parts lifted a little, level evened out |
 | music/mend.mp3 | [All in a Garden Green (whistle quartet version)](https://freemusicarchive.org/music/Axletree/music-from-a-hampshire-farm/bonus-all-in-a-garden-green-whistle-quartet-version/) | Axletree | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | the closing bars only |
 | music/breezy-may.mp3 | [Breezy May (acoustic)](https://freemusicarchive.org/music/Axletree/Sunset_EP/Breezy_May_Acoustic/) | Axletree | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, quiet parts lifted a little, level evened out |
 | music/unexpected-gifts.mp3 | [Unexpected Gifts of Spring](https://freemusicarchive.org/music/Axletree/Glint_EP/Unexpected_Gifts_of_Spring_1050/) | Axletree | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, quiet parts lifted a little, level evened out |
@@ -67,3 +68,12 @@ Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), release
 | fx/strip.mp3, blackcap | [no. 3467](https://bigsoundbank.com/UPLOAD/ogg/3467.ogg), [no. 3469](https://bigsoundbank.com/UPLOAD/ogg/3469.ogg), [no. 3470](https://bigsoundbank.com/UPLOAD/ogg/3470.ogg) |
 | fx/strip.mp3, owl | [no. 1763](https://bigsoundbank.com/UPLOAD/ogg/1763.ogg), [no. 1764](https://bigsoundbank.com/UPLOAD/ogg/1764.ogg), [no. 3459](https://bigsoundbank.com/UPLOAD/ogg/3459.ogg), [no. 3460](https://bigsoundbank.com/UPLOAD/ogg/3460.ogg) |
 | fx/strip.mp3, toad | [no. 1053](https://bigsoundbank.com/UPLOAD/ogg/1053.ogg), [no. 1054](https://bigsoundbank.com/UPLOAD/ogg/1054.ogg) |
+| fx/strip.mp3, cup | [no. 1190](https://bigsoundbank.com/UPLOAD/ogg/1190.ogg), [no. 1189](https://bigsoundbank.com/UPLOAD/ogg/1189.ogg) |
+| fx/strip.mp3, bell | [no. 0135](https://bigsoundbank.com/UPLOAD/ogg/0135.ogg) |
+| fx/strip.mp3, kettle | [no. 1351](https://bigsoundbank.com/UPLOAD/ogg/1351.ogg) |
+| fx/strip.mp3, grind | [no. 0834](https://bigsoundbank.com/UPLOAD/ogg/0834.ogg) |
+| fx/strip.mp3, pump | [no. 3047](https://bigsoundbank.com/UPLOAD/ogg/3047.ogg) |
+| fx/strip.mp3, steam | [no. 0805](https://bigsoundbank.com/UPLOAD/ogg/0805.ogg) |
+| fx/strip.mp3, pour | [no. 1155](https://bigsoundbank.com/UPLOAD/ogg/1155.ogg) |
+| fx/strip.mp3, whisk | [no. 0651](https://bigsoundbank.com/UPLOAD/ogg/0651.ogg) |
+| fx/strip.mp3, oven | [no. 2856](https://bigsoundbank.com/UPLOAD/ogg/2856.ogg) |

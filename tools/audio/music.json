@@ -22,5 +22,6 @@
 "rose-light":{"src":"fx/VME_Rose_Light_Clarinet_and_Marimba_.mp3","in":0,"out":90,"fout":1.5},
 "backbay-lounge":{"src":"km/Backbay_Lounge.mp3","in":0.4,"out":155.3,"fout":2.5},
 "bossa-antigua":{"src":"km/Bossa_Antigua.mp3","in":0.3,"out":66.9,"fout":2.5},
+"garden-dance":{"src":"ax/bonus-all-in-a-garden-green-orchestral-version.mp3","in":0,"out":189,"tempo":0.97384,"squeeze":true,"fout":1},
 "mend":{"src":"ax/bonus-all-in-a-garden-green-whistle-quartet-version.mp3","in":133.9,"out":150,"fin":0.12,"fout":1.5}
 }

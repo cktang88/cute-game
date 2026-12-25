@@ -6,21 +6,27 @@
 import { rnd, type Engine } from './engine.ts'
 import { PIECES, SCENES, type PieceId, type Scene } from './library.ts'
 import { Music, type Theme } from './music.ts'
+import { store } from '../../core/store.ts'
+import BARS from './bars.json'
 import { Decks, type Deck } from './stream.ts'
 const OPEN = new Set<Scene>(['morning', 'day', 'golden', 'night', 'woods']), AGAIN = 120
 /** The tune made in code that stands in for each scene. */
 const STAND: Record<Scene, Theme> = { title: 'golden', morning: 'morning', day: 'day', golden: 'golden', night: 'night', village: 'village', shop: 'home', cafe: 'village', woods: 'woods', home: 'home', lost: 'woods', evening: 'evening', ending: 'night' }
+/** Developer mode, Mix: for ears to settle. */ export const MIX: Record<string, number> = { 'Music louder': 1.41, 'As it is': 1, 'Music quieter': 0.71 }, MIX_KEY = 'mosswick-mix'
 interface Now { scene: Scene; id: PieceId; deck: Deck; since: number; began: boolean }
 export class Score {
   private now: Now | null = null; private last = new Map<PieceId, number>(); private broken = new Map<PieceId, number>(); private left: { id: PieceId; pos: number; at: number } | null = null; private going: { deck: Deck; at: number }[] = []
+  private under: GainNode; /** Louder or quieter against the valley. 0.75 puts it about 9 dB over a meadow at noon, measured. */ remix() { this.under.gain.value = 0.75 * (MIX[store.get(MIX_KEY) ?? ''] ?? 1) }
   private bus: GainNode; private duck = 1; private sting: Deck | null = null; private stingT = 0; private hush = 0; private want: Scene | null = null; private held = 0; private stand = false; /** the theme opens every visit, even if the first click already leaves the title */ private first = true; nextAt = 0
   /** Developer mode: play this one, whatever the scene. */ private forced: PieceId | null = null
   readonly made: Music
-  constructor(private e: Engine, private decks: Decks) { this.bus = e.ac.createGain(); const under = e.ac.createGain(); under.gain.value = 0.75; /* about 9 dB over the valley by day, measured */ this.bus.connect(under).connect(e.music); this.made = new Music(e, this.bus) }
+  constructor(private e: Engine, private decks: Decks) { this.bus = e.ac.createGain(); this.under = e.ac.createGain(); this.remix(); this.bus.connect(this.under).connect(e.music); this.made = new Music(e, this.bus) }
   get playing(): PieceId | null { return this.now?.id ?? null }
   /** Which scene's music is heard. */
   get scene(): Scene | null { return this.now?.scene ?? (this.made.playing ? this.want : null) }
   get key() { return this.now?.began ? PIECES[this.now.id].key : null }
+  /** Whole bars of a dance gone by, with a fraction. */
+  get bar() { const n = this.now, l = n?.began ? (BARS as Record<string, number[]>)[n.id] : null; if (!n || !l) return null; const x = n.deck.el.currentTime; let a = 0, b = l.length - 1; if (x < l[0]) return 0; while (a < b) { const m = (a + b + 1) >> 1; if (l[m] <= x) a = m; else b = m - 1 } return a + Math.min(0.999, (x - l[a]) / ((l[a + 1] ?? l[a] + 2.02) - l[a])) }
   /** Nobody plays over somebody else's notes: silence for a while, for puzzles that have a tune of their own. */
   quiet(sec: number) { this.hush = Math.max(this.hush, this.e.ac.currentTime + sec) }
   force(id: PieceId | null) { const t = this.e.ac.currentTime; this.forced = id; this.fade(t, 0.8, false); this.made.stop(t, 1); this.hush = 0; this.nextAt = t + 0.3 }

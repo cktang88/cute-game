@@ -8,6 +8,7 @@ const km = (title: string, key: number): Piece => ({ title, by: 'Kevin MacLeod (
 export const PIECES = {
   theme: ax('All in a Garden Green (whistle quartet version)', 'music-from-a-hampshire-farm/bonus-all-in-a-garden-green-whistle-quartet-version', 5, cut),
   'theme-trio': ax('All in a Garden Green (string trio version)', 'music-from-a-hampshire-farm/bonus-all-in-a-garden-green-string-trio-version', -4, cut),
+  'garden-dance': ax('All in a Garden Green (orchestral version)', 'music-from-a-hampshire-farm/bonus-all-in-a-garden-green-orchestral-version', -4, 'slowed by 2.6 per cent to the step of the dancers, quiet parts lifted a little, level evened out'),
   mend: ax('All in a Garden Green (whistle quartet version)', 'music-from-a-hampshire-farm/bonus-all-in-a-garden-green-whistle-quartet-version', 5, 'the closing bars only'),
   'breezy-may': ax('Breezy May (acoustic)', 'Sunset_EP/Breezy_May_Acoustic', 0),
   'unexpected-gifts': ax('Unexpected Gifts of Spring', 'Glint_EP/Unexpected_Gifts_of_Spring_1050', 5),
@@ -40,12 +41,12 @@ export const SCENES: Record<Scene, { name: string; play: PieceId[]; more: PieceI
   woods: { name: 'Hushwood and the grotto', play: ['the-woods'], more: ['three-kites'], rest: [60, 130] },
   home: { name: 'Indoors at home', play: ['new-mown-hay'], more: ['bluebell'], rest: [35, 80] },
   lost: { name: 'Barnaby in the mist', play: ['mist-on-hinksey'], more: ['three-kites'], rest: [15, 30] },
-  evening: { name: 'The Long Evening', play: ['waltz-with-me'], more: ['valsa-branca'], rest: [3, 5] },
+  evening: { name: 'The Long Evening', play: ['waltz-with-me', 'garden-dance'], more: ['valsa-branca'], rest: [3, 5] },
   ending: { name: 'The kettle', play: ['theme-trio'], more: ['theme'], rest: [60, 90] },
 }
-/** Seconds in one bar of the Long Evening's waltz, for whoever moves the dancers. */
+/** Seconds in one bar of the Long Evening's dances: exactly in the second, on average in the waltz, which breathes. `ctx.audio.bar()` follows the music itself. */
 export const WALTZ_BAR = 2.02
 /** All recorded by one person in the French countryside, and given away: birds that live together. */
-export const NATURE = { by: 'Joseph Sardin', page: 'https://bigsoundbank.com', licence: 'CC0', what: 'Birds, wind, water, frogs, fire, the mill wheel, footsteps, coins and a spade' }
+export const NATURE = { by: 'Joseph Sardin', page: 'https://bigsoundbank.com', licence: 'CC0', what: 'Birds, wind, water, frogs, fire, the mill wheel, footsteps, coins, a spade, the bell, the kettle and what a café needs' }
 export const BEDS = ['dawn', 'birds', 'wood', 'wind', 'gusts', 'crickets', 'frogs', 'brook', 'river', 'falls', 'spray', 'fire', 'wheel'] as const
 export type Bed = typeof BEDS[number]
