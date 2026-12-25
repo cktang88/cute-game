@@ -3,7 +3,7 @@ import type { Collider, Ctx, System } from '../core/types.ts'
 import { registerItemAction } from '../ui/registry.ts'
 import { heightAt, POIS } from '../world/layout.ts'
 import { clearGround } from '../world/flora/api.ts'
-import { benchTick, openBench } from './jewelry/bench.ts'
+import { benchTest, benchTick, openBench } from './jewelry/bench.ts'
 import { registerJewelry } from './jewelry/index.ts'
 import { jewelTick } from './jewelry/model.ts'
 import { Kit, kitTick, stone, T } from './kit.ts'
@@ -40,7 +40,7 @@ function furnish(ctx: Ctx) {
 let poiT = 0
 /** Places count as visited for conversation once you have stood in them. */
 function visited(ctx: Ctx, dt: number) { if ((poiT -= dt) > 0 || ctx.space.id !== 'world') return; poiT = 1; const p = ctx.player.position; for (const q of POIS) if (Math.hypot(p.x - q.x, p.z - q.z) < q.r * 0.7 && !S.poi.includes(q.id)) S.poi.push(q.id) }
-export const shopTest = { S, bodies, converse, tend, dress, raise, invite, openSeller, openBuyer, openBoard, wants: answers, place(b: Body, s: Stop) { b.stop = s; arrive((window as unknown as { __game: { ctx: Ctx } }).__game.ctx, b, spot(b.v, s.at)) } }
+export const shopTest = { bench: openBench, benchTest, benchTick, S, bodies, converse, tend, dress, raise, invite, openSeller, openBuyer, openBoard, wants: answers, place(b: Body, s: Stop) { b.stop = s; arrive((window as unknown as { __game: { ctx: Ctx } }).__game.ctx, b, spot(b.v, s.at)) } }
 export const shopSystems: System[] = [{
   name: 'shop',
   setup(ctx) {

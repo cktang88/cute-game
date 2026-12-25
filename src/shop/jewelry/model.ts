@@ -27,13 +27,13 @@ const mats = new Map<string, THREE.MeshStandardMaterial>()
 export function metalMaterial(m: Metal, q: number) {
   const k = m + (m === 'grass' ? '' : q); let r = mats.get(k); if (r) return r
   r = m === 'grass' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })
-    : new THREE.MeshStandardMaterial({ color: m === 'gold' ? '#ffc35a' : '#e6ebf2', metalness: 1, roughness: [0.3, 0.2, 0.12][q], envMap: studioEnv() })
+    : new THREE.MeshStandardMaterial({ color: m === 'gold' ? '#ffc35a' : '#d3d9e2', metalness: 1, roughness: [0.3, 0.2, 0.12][q], envMap: studioEnv() })
   mats.set(k, r); return r
 }
 /** Keeps metal and stones in step with the hour. Called once a frame by the shop. */
 export function jewelTick() {
   jewelLight.value = 1 - 0.52 * uniforms.uNight.value
-  for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = 1.05 * jewelLight.value
+  for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = (k.startsWith('silver') ? 0.5 : 0.72) * jewelLight.value
 }
 /** Lights metal and stones as if at noon for one render elsewhere (the bench). Returns the undo. */
 export function jewelLightOverride(v: number) { const a = jewelLight.value, set = (x: number) => { jewelLight.value = x; for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = 1.05 * x }; set(v); return () => set(a) }

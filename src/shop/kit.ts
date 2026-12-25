@@ -24,8 +24,8 @@ const lazy = (k: string, f: () => THREE.MeshStandardMaterial) => () => { let m =
 export const wood = lazy('wood', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, normalScale: new THREE.Vector2(0.9, 0.9), ...paint(384, (u, v) => {
   // u runs along the grain
   const warp = per(u, v, 2.2, 3, 3) * 0.16, y = v + warp, ring = Math.sin(y * 44 + per(u, v, 3, 9, 3, 7) * 7) * 0.5 + 0.5, fine = per(u, v, 6, 120, 2, 31), crack = smooth(0.70, 0.79, per(u, v, 3, 46, 2, 77))
-  const g = 0.80 + ring * 0.09 + (fine - 0.5) * 0.3 - crack * 0.3, w = per(u, v, 3, 5, 3, 15)
-  return { c: [clamp(g * (0.98 + w * 0.12), 0, 1), clamp(g * (0.84 + w * 0.12), 0, 1), clamp(g * (0.68 + w * 0.16), 0, 1)], h: ring * 0.3 + fine * 0.5 - crack * 1.3, r: 0.72 + 0.2 * fine + crack * 0.1 }
+  const g = 0.80 + ring * 0.09 + (fine - 0.5) * 0.16 - crack * 0.15, w = per(u, v, 3, 5, 3, 15)
+  return { c: [clamp(g * (0.98 + w * 0.12), 0, 1), clamp(g * (0.84 + w * 0.12), 0, 1), clamp(g * (0.68 + w * 0.16), 0, 1)], h: ring * 0.3 + fine * 0.3 - crack * 0.8, r: 0.72 + 0.2 * fine + crack * 0.1 }
 }, 2.2) }))
 /** Painted wood: worn at the edges by the vertex colour, brush marks in the relief. */
 export const paintwood = lazy('paint', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, normalScale: new THREE.Vector2(0.6, 0.6), ...paint(256, (u, v) => {

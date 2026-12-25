@@ -35,7 +35,7 @@ function frame(ctx: Ctx, b: Body) {
   for (const s of [1, -1]) for (const a of [0.62, 0.95, 0.35, 1.25]) {
     const D = 2.05 + L * 0.42, x = mine.x + ux * L * 0.5 + (-uz * s * Math.sin(a) - ux * Math.cos(a)) * D, z = mine.z + uz * L * 0.5 + (ux * s * Math.sin(a) - uz * Math.cos(a)) * D, y = Math.max(ctx.space.groundAt(x, z, p.y + 1) + 0.5, Math.max(mine.y, theirs.y) + 0.22)
     let bad = Math.abs(a - 0.62) * 0.6; for (let k = 0; k <= 5; k++) { const t = k / 5 * 0.85; if (hit(x + (theirs.x - x) * t, z + (theirs.z - z) * t, y)) bad += 2 }
-    for (const o of bodies) if (o !== b && !o.inside && Math.hypot(o.pos.x - x, o.pos.z - z) < 1) bad += 1; const now = ctx.cam.camera.position; bad += Math.hypot(now.x - x, now.z - z) * 0.03
+    for (const o of bodies) if (o !== b && !o.inside) for (const e of [theirs, mine]) { const ux2 = e.x - x, uz2 = e.z - z, t = Math.max(0, Math.min(1, ((o.pos.x - x) * ux2 + (o.pos.z - z) * uz2) / (ux2 * ux2 + uz2 * uz2))); if (Math.hypot(o.pos.x - x - ux2 * t, o.pos.z - z - uz2 * t) < 0.75) bad += 1.5 } const now = ctx.cam.camera.position; bad += Math.hypot(now.x - x, now.z - z) * 0.03
     if (-bad > best) { best = -bad; eye.set(x, y, z) }
   }
   to.copy(theirs).lerp(mine, 0.24); to.y = theirs.y * 0.72 + mine.y * 0.28 - 0.12; ctx.cam.focus({ position: eye, target: to, fov: 36 })

@@ -19,6 +19,14 @@ export const aside = { on: false, x: 92, z: 98 }
 export const body = (id: string) => bodies.find(b => b.v.id === id)!
 export const spot = (v: Villager, at: string): Spot => at === 'home' ? HOMES[v.id] ?? v.home : PLACES[at]
 export const stopAt = (v: Villager, h: number) => { let s = v.day[v.day.length - 1]; for (const d of v.day) if (d.h <= h) s = d; return s }
+/** The same place, or the next free bit of it when somebody is already there. */
+function freeSpot(b: Body, p: Spot): Spot {
+  for (const k of [0, 1, -1, 2, -2]) {
+    const a = p.yaw + (p.at ? k * 0.7 : 0), q = !k ? p : p.at ? { ...p, x: p.at[0] + Math.sin(a) * p.at[2], z: p.at[1] + Math.cos(a) * p.at[2], yaw: a } : { ...p, x: p.x + Math.cos(p.yaw) * k * 0.95, z: p.z - Math.sin(p.yaw) * k * 0.95 }
+    if (!bodies.some(o => o !== b && !o.inside && Math.hypot(o.dest.x - q.x, o.dest.z - q.z) < 0.7)) return q
+  }
+  return p
+}
 const R = rng(5150), tmp = new THREE.Vector3(); let lastHour = -1, built = 0
 
 export function setupFolk(ctx: Ctx, talk: (b: Body) => void, prompt: (b: Body) => string | null) {
@@ -31,9 +39,9 @@ export function setupFolk(ctx: Ctx, talk: (b: Body) => void, prompt: (b: Body) =
 }
 /** Put everyone where the hour says they should be. */
 export function snap(ctx: Ctx) { for (const b of bodies) if (!b.busy) { b.stop = stopAt(b.v, ctx.clock.hour); arrive(ctx, b, spot(b.v, b.stop.at)) } }
-export function arrive(ctx: Ctx, b: Body, p: Spot) { b.dest = p; b.path = []; b.pos.set(p.x, ctx.spaces.world.groundAt(p.x, p.z), p.z); b.yaw = p.yaw; b.there = true; b.inside = b.stop?.do === 'home' }
+export function arrive(ctx: Ctx, b: Body, p: Spot) { if (b.stop?.do !== 'home') p = freeSpot(b, p); b.dest = p; b.path = []; b.pos.set(p.x, ctx.spaces.world.groundAt(p.x, p.z), p.z); b.yaw = p.yaw; b.there = true; b.inside = b.stop?.do === 'home' }
 let solid: Iterable<Collider> = []
-export function send(b: Body, p: Spot) { b.inside = false; b.there = false; b.seated = 0; b.dest = p; b.path = route(b.pos.x, b.pos.z, p.x, p.z, solid); b.stuck = 0; b.again = false }
+export function send(b: Body, p: Spot) { p = freeSpot(b, p); b.inside = false; b.there = false; b.seated = 0; b.dest = p; b.path = route(b.pos.x, b.pos.z, p.x, p.z, solid); b.stuck = 0; b.again = false }
 /** Back to the day's routine. */
 export function release(ctx: Ctx, b: Body) { b.busy = null; b.look = null; b.stop = stopAt(b.v, ctx.clock.hour); send(b, spot(b.v, b.stop.at)) }
 
