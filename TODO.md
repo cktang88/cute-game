@@ -1,6 +1,6 @@
 # Queue (director owns this file)
 
-**12:40 UTC, round 7** (337fb57): all checks pass (build, smoke, production, 28 gather checks, trample, interface, layout at five sizes with 0 failures, whole story test); worst view low 0.66M, high 2.54M triangles. Ansel's story is in, all ten steps, and reads beautifully. Greens, light and camera clearly better by eye. New P0: dusk is purple murk, and the story's big evening happens in it. Blind puzzle scores: aqueduct 8, chess 7.5, stones 6.5, grotto 6.5 (all changed since).
+**14:00 UTC, round 8** (11b530c): build, smoke, production, 28 gather checks, trample, interface and the whole story test pass; layout and cost running. Dusk and the Long Evening are beautiful now. Flat flower spikes gone, worn jewellery is the real piece, river stones by the river, gorge pool redone, puzzles 7 to 8 blind. Third playthrough running, following the story from day 1. Still open: mornings too dark, night crowns turquoise, trees 5.5.
 
 Status per stream lives in docs/status/. Every part is judged against real references (docs/JUDGING.md). P0 blocks a playable game, P1 makes it special, P2 is polish.
 
@@ -16,7 +16,7 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 8 | P0 | shop | Villagers, dialogue, jewelry bench, stall, customers | features in, judged 5.5 to 7; waits for playtest |
 | 9 | P0 | ui | HUD, bag, dialogue, journal, sound and music | features in, judged 6.8; portraits next |
 | 10 | P0 | director | Integration pass, performance pass | waiting on 2-9 |
-| 11 | P0 | director | Playtest judges: full playthrough, visual, adult-taste | two done; third after items 35 to 40 |
+| 11 | P0 | director | Playtest judges: full playthrough, visual, adult-taste | third running |
 | 12 | P1 | director | Fix round from playtests | waiting on 11 |
 | 13 | P1 | explore | 5 to 8 optional environmental puzzles (see DESIGN.md) | queued to explore |
 | 14 | P0 | world | Global illumination shared by all materials (src/world/gi.ts), erosion-based terrain | queued to world |
@@ -40,15 +40,15 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 32 | P1 | explore | Sluices show their state; forgiving grotto crystals; walk the untried puzzles | done |
 | 33 | P1 | shop | Rarer filler lines; gentler jewel income from day 3 | done |
 | 34 | P0 | world | Forest floor texture reads as a print; characters dark at night | done; water, midday light and lawns next |
-| 35 | P0 | explore | Puzzles: stones readable and reacting, grotto not solved by accident, aqueduct without the answer beside it, chess with a choice, rewards that change something | aqueduct 8, chess 7.5; stones and grotto to retest |
+| 35 | P0 | explore | Puzzles: stones readable and reacting, grotto not solved by accident, aqueduct without the answer beside it, chess with a choice, rewards that change something | done: aqueduct 8, chess 7.5, stones 7, grotto 7 |
 | 36 | P0 | shop | No scene ever replays; lines about events check the event; one story step a day per villager | done; rhythm rewrite of idle lines |
-| 37 | P0 | shop, director | A story thread after the first sale (docs/refs/story.md first), always one current wish in Intentions | in, all ten steps; staging of the evening next |
+| 37 | P0 | shop, director | A story thread after the first sale (docs/refs/story.md first), always one current wish in Intentions | done; judged in play by the third playthrough |
 | 38 | P1 | explore | Kite Overlook view and telescope; no trees in the hot springs; gorge place card; way to the sunflower | done |
 | 39 | P1 | ui | Phone dialogue, sliders by keyboard, names on journal tabs, correct controls list, pop-ups off the prompt | done |
 | 40 | P1 | house | Room building always visible, day and night, all four houses; kitchen haze; cellar camera | done |
 | 41 | P1 | world | Rock with real ledges, water, midday light, moon side at night | rock 6.5, water, night done; light pools, shore, clouds next |
-| 42 | P0 | critters | Follow camera composes the picture; hero fur from behind; villagers' 3D faces as adult as their portraits | building |
-| 43 | P0 | flora, world | Calmer greens, light in pools, flower drifts instead of confetti, village flower spikes replaced, turf to the path edges | building |
-| 44 | P1 | crowns | New far and middle tree outlines, silhouettes judged first | building |
-| 45 | P2 | explore, gather | Raised moss on built stone, round house dressed, lake path post, smaller fruit | building |
-| 46 | P0 | world, shop | Dusk 18:30 to 21:00 beautiful and readable; warm pools of light on the green for the Long Evening | building |
+| 42 | P0 | critters | Follow camera composes the picture; hero fur from behind; villagers' 3D faces as adult as their portraits | camera and faces done; fur from behind no better, separate bodies wait for the owner |
+| 43 | P0 | flora, world | Calmer greens, light in pools, flower drifts instead of confetti, village flower spikes replaced, turf to the path edges | done; mornings brighter next (world) |
+| 44 | P1 | crowns | New far and middle tree outlines, silhouettes judged first | in, trees 5.5; stopped until the next whole-game judge |
+| 45 | P2 | explore, gather | Raised moss on built stone, round house dressed, lake path post, smaller fruit | done |
+| 46 | P0 | world, shop | Dusk 18:30 to 21:00 beautiful and readable; warm pools of light on the green for the Long Evening | done |
