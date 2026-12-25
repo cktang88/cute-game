@@ -68,3 +68,4 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 60 | P0 | shop, cafe | Owner: talks break off ("I have something for you" and they leave). Presents, orders and services stay inside the conversation; every reply tested | building |
 | 61 | P0 | audio, ui, house | Owner: more and better music. 45 pieces or more, melodic and warm, shorter rests, songbook with hearts and skip | building |
 | 62 | P0 | critters (central), explore, house | Owner: sits the right way round, faces what it uses (benches, striking stones). Turn towards every interactable, act for each, measured | building |
+| 63 | P0 | activities (cafe session), explore | Owner: board the balloon, fly kites, and every place has an activity of its own. docs/refs/activities.md, src/play | building |
