@@ -1,3 +1,4 @@
+import { ledges } from '../cliffs.ts'
 import { HALF, POIS, clamp, fbm, heightAt, lakeDistAt, noise, pathDist, rng, smooth } from '../layout.ts'
 import { fields, waterDist, zone } from './fields.ts'
 import { theStand } from './place.ts'
@@ -105,13 +106,17 @@ export function plantBags(density: number): Map<PlantId, Bag> {
       if (f < 0.55 && v < 0.62 * smooth(0.56, 0.7, n)) set('umbel', x, z, 0.7 + u * 0.5, [e, e, e]); else if (f < 0.3 && v > 0.86) set('sorrel', x, z, 0.75 + u * 0.55, [e, e * 0.97, e]); else if (f < 0.3 && v > 0.76) set(u < 0.5 ? 'seedA' : 'seedB', x, z, 0.7 + u * 0.4, [e, e, e]) } }
   // ---- low cover: the open green between tufts gets clover, plantain, moss and a few fallen leaves in patches of one kind. Own dice.
   { const q = rng(6143), set = (k: PlantId, x: number, z: number, s: number) => { const e = 0.82 + q() * 0.3; bag(k).add(x, heightAt(x, z), z, s, q() * 6.283, [e, e, e * 0.95], FLAT.test(k) ? grad(x, z, 0.8) : 0, q()) }
-    for (let i = 0; i < 52000 * density; i++) { const x = (q() - 0.5) * 460, z = (q() - 0.5) * 460, v = q(); if (Math.hypot(x, z) > 230 || pathDist(x, z) < 1.7 || openHome(x, z) || waterDist(x, z) < 0.8 || heightAt(x, z) < 0.7 || F.slope(x, z) > 0.5 || zone('lavender', x, z, 30, 38) > 0.1) continue
-      const f = F.forest(x, z), n = noise(x * 0.13 + 33, z * 0.13 + 5), m = noise(x * 0.11 + 71, z * 0.11 + 48); if (Math.max(n, m) < 0.5) continue
-      set(f > 0.35 && v < 0.3 ? (v < 0.15 ? 'moss0' : 'moss1') : f > 0.15 && v < 0.5 ? 'leaves' : n > m ? 'clover' : v < 0.75 ? 'dock0' : 'dock1', x, z, 0.6 + q() * 0.6) } }
+    for (let i = 0; i < 52000 * density; i++) { const x = (q() - 0.5) * 460, z = (q() - 0.5) * 460, v = q(); if (Math.hypot(x, z) > 230 || pathDist(x, z) < 1.55 || waterDist(x, z) < 0.8 || heightAt(x, z) < 0.7 || F.slope(x, z) > 0.5 || zone('lavender', x, z, 30, 38) > 0.1) continue
+      const f = F.forest(x, z), n = noise(x * 0.13 + 33, z * 0.13 + 5), m = noise(x * 0.11 + 71, z * 0.11 + 48); if (Math.max(n, m) < (openHome(x, z) ? 0.44 : pathDist(x, z) < 3.4 ? 0.38 : 0.5)) continue
+      set(f > 0.35 && v < 0.3 ? (v < 0.15 ? 'moss0' : 'moss1') : f > 0.15 && v < 0.5 ? 'leaves' : openHome(x, z) ? (v < 0.75 ? 'clover' : v < 0.9 ? 'dock0' : 'moss0') : n > m ? 'clover' : v < 0.75 ? 'dock0' : 'dock1', x, z, (pathDist(x, z) < 3 ? 0.42 : 0.6) + q() * 0.6) } }
   // ---- (explore) the fox's clearing: ferns through it, and ferns, litter and moss cushions banked against its two boulders. Own dice, so nothing else moves.
   { const q = rng(4207), set = (k: PlantId, x: number, z: number, s: number, dy = 0) => { if (pathDist(x, z) > 2) bag(k).add(x, heightAt(x, z) + dy, z, s, q() * 6.283, [0.85 + q() * 0.3, 0.9 + q() * 0.25, 0.8 + q() * 0.25], FLAT.test(k) ? grad(x, z, 0.8) : q() * 0.12, q()) }, ferns = ['fern0', 'fern1', 'fern2', 'fern3'] as const
     for (let i = 0; i < 120 * density; i++) { const a = q() * 6.283, d = 3 + Math.sqrt(q()) * 19, x = -136 + Math.cos(a) * d, z = 22 + Math.sin(a) * d; if (noise(x * 0.15, z * 0.15) > 0.42) set(ferns[i % 4], x, z, 0.6 + q() * 0.7) }
     for (const [x, z, R] of [[-124, 30, 1.55], [-125.9, 32.4, 0.9]]) for (let i = 0; i < 30 * R; i++) { const a = q() * 6.283, d = R * (1.08 + q() * 0.4), k = q(); set(k < 0.2 ? ferns[i % 4] : k < 0.68 ? 'leaves' : k < 0.8 ? 'twigs' : i % 2 ? 'moss0' : 'moss1', x + Math.cos(a) * d, z + Math.sin(a) * d, k < 0.2 ? 0.4 + q() * 0.35 : 0.6 + q() * 0.5) } }
+  // ---- what grows on the rock: every open tread of the cliffs carries a cushion, a tuft let down over the edge, a fern, sometimes a flower. Own dice.
+  { const q = rng(8128); for (const [x, y, z] of ledges) { const v = q(), n = 3 + Math.floor(q() * 4), wet = noise(x * 0.21 + 4, z * 0.21 + y * 0.3); if (noise(x * 0.24 + 60, y * 0.4 + z * 0.24) < 0.42) continue
+    for (let k = 0; k < n; k++) { const u = q(), id: PlantId = k === 0 ? (v < 0.5 ? (u < 0.5 ? 'moss0' : 'moss1') : v < 0.62 ? 'bush0' : 'fern2') : u < 0.36 ? 'trail' : u < 0.78 ? (['fern0', 'fern1', 'fern3'] as const)[Math.floor(q() * 2.99)] : wet > 0.5 ? 'bluebell' : u < 0.9 ? 'daisy' : 'buttercup', a = q() * 6.283, d = k ? 0.15 + q() * 0.5 : 0, s = /^moss/.test(id) ? 0.7 + q() * 0.6 : id === 'bush0' ? 0.45 + q() * 0.35 : /^fern/.test(id) ? 0.7 + q() * 0.7 : id === 'trail' ? 1 + q() * 0.9 : 0.8 + q() * 0.4
+      bag(id).add(x + Math.cos(a) * d, y - 0.03, z + Math.sin(a) * d, s, q() * 6.283, [0.86, 0.95, 0.92], q() * 0.12, q()) } } }
   // ---- no blank slopes: wherever 5 m of open ground came out empty, a small group moves in: a leader, its company, now and then a stone. Own dice.
   { const q = rng(2718), C = 5, M = 96, full = new Uint8Array(M * M), cell = (v: number) => clamp(Math.floor((v + HALF) / C), 0, M - 1)
     for (const [k, b] of bags) if (!/^(clover|dock|moss|leaves|petals|twigs|cones|needles|husks|pebbles|seed|sorrel)/.test(k)) for (let i = 0; i < b.a.length; i += 8) { const o = cell(b.a[i + 2]) * M + cell(b.a[i]); full[o] = Math.min(255, full[o] + 1) }

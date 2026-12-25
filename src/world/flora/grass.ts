@@ -55,7 +55,8 @@ vec3 gN; vec3 bladePos(){
   float keep = smoothstep(uRange.x,uRange.y,dist+(aRnd.x-.5)*uRange.y*.2)*(1.-smoothstep(uRange.z,uRange.w,dist+(aRnd.x-.5)*uRange.w*.2));
   keep *= step(aRnd.y*.92+.04, mix(g.a, smoothstep(0.,.45,g.a), m.a)); 
   keep *= step(.5, texture2D(uClear, (xz+(aRnd.zw-.5)*(.45+.25*uSward))/512.+.5).r);   // cleared ground has a ragged edge
-  float thatch = step(aRnd.w, .36); float h = m.r*mix(mix(.42,1.05,aRnd.z), .16+.3*aRnd.z, thatch)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*mix(.58,1.,smoothstep(-.42,-.12,turf(xz)+(ch-.5)*.22))*.95*keep*smoothstep(0.,.5,g.a);
+  float thatch = step(aRnd.w, .36); float h = m.r*mix(mix(.42,1.05,aRnd.z), .16+.3*aRnd.z, thatch)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*mix(.58,1.,smoothstep(-.42,-.12,turf(xz)+(ch-.5)*.22))*.95*keep*smoothstep(0.,.9,g.a);
+  if (uSward < .5) h = max(h, mix(.07,.17,aRnd.z)*mix(.7,1.3,ch)*(1.+smoothstep(12.,60.,dist)*.9)*smoothstep(5.,14.,dist)*keep*smoothstep(0.,.4,g.a));   // mown lawns still have a pile
   // The sward: a low, dense mat of leaning turf under the tall blades, so no smooth ground shows between them up close.
   if (uSward > .5) h = mix(.12,.32,aRnd.z*aRnd.z)*mix(.65,1.3,ch)*keep*smoothstep(0.,.4,g.a);
   float w = uWide*mix(.42,1.95,aRnd.w*aRnd.w*aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*step(.01,keep)*mix(1.,.8,m.b);
@@ -73,14 +74,14 @@ vec3 gN; vec3 bladePos(){
   float dry = m.g*mix(.6,1.2,aRnd.z)*(.35+.65*smoothstep(.35,.7,m.r));
   vec3 tip = mix(gc*vec3(1.42,1.2,1.12), vec3(.5,.46,.2), .24*(1.-m.a)); tip = mix(tip, vec3(.62,.5,.23), dry*.42); tip *= mix(vec3(.74,.93,1.12), vec3(1.2,1.06,.8), ch)*mix(.82,1.15,aRnd.w);
   vec3 root = gc*mix(mix(vec3(.36,.47,.46), vec3(.62,.68,.55), thatch), vec3(.72,.8,.78), max(far,m.b*.6));
-  if (uSward > .5) { root = gc*vec3(.42,.52,.5); tip = mix(gc*mix(vec3(.95,1.05,.95),vec3(1.75,1.45,1.05),aRnd.x), tip, .3); }
+  if (uSward > .5) { root = gc*vec3(.4,.52,.48); tip = mix(gc*mix(vec3(.9,1.05,.95),vec3(2.15,1.75,1.15),aRnd.x*aRnd.x), tip, .3); }
   vG = mix(root, mix(tip, gc*1.12, far*.75), pow(t, mix(uSward > .5 ? .75 : 1.55,.7,far)));
   // Beyond the reach of real flowers a few blades carry their colours, so far banks still show drifts.
   vG = mix(vG, mix(vec3(.2,.15,.07), vec3(.5,.42,.2), t), step(.93,fract(aRnd.w*17.3+aRnd.x*5.1))*.7*(1.-far));   // last year's blades
   // Drifts of different grasses: blue-green fescue, lime meadow grass, ripe gold. Ragged edges, because each tuft chooses.
   float sw = drift(xz) + (ch-.5)*.3; vec3 hue = mix(vec3(.7,1.,1.1), vec3(1.), smoothstep(-.6,-.2,sw)); hue = mix(hue, vec3(1.2,1.12,.72), smoothstep(.1,.38,sw)); hue = mix(hue, vec3(1.5,1.14,.66), smoothstep(.55,.8,sw));
   vG *= mix(vec3(1.), hue, (.45+.55*t)*(1.-.75*m.a)*mix(1.,.8,far));
-  float pool = smoothstep(-.35,.45,drift(xz.yx*.55+17.)+(ch-.5)*.35); vG *= mix(mix(vec3(.56,.68,.74),vec3(1.06,1.02,.94),pool), vec3(1.), far*.6);   // the field has quiet dark stretches and bright ones
+  float pool = smoothstep(-.35,.45,drift(xz.yx*.55+17.)+(ch-.5)*.35); vG *= mix(mix(vec3(.56,.68,.74),vec3(1.06,1.02,.94),pool), vec3(1.), max(far*.6, max(uSward*.6, m.b*.7)));   // the field has quiet dark stretches and bright ones
   vG *= mix(vec3(1.), vec3(.6,.76,.88), m.a*(1.-far*.7));   // under trees the floor drops into cool, deep green
   vG = mix(vG, gc*mix(.62,.42,m.a), foot*.75*(1.-far)*(1.-uSward));
   float dr = abs(sin(xz.x*.043+sin(xz.y*.031)*2.1)*cos(xz.y*.052+sin(xz.x*.027)*1.7)), fl = smoothstep(55.,95.,dist)*step(aRnd.y,.34)*(1.-smoothstep(.1,.24,dr))*(1.-m.a)*(1.-m.b);
@@ -94,9 +95,9 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
   const meadow = meadowMap(), S2 = Math.SQRT2
   const clear = new THREE.DataTexture(clearMask, 1024, 1024, THREE.RedFormat); clear.needsUpdate = true; let seen = clearVersion()
   const levels: { tile: number; per: number; seg: number; wide: number; r: number[]; sward?: number }[] = [
-    { tile: 2, per: 250, seg: 3, wide: 0.0148, r: [-2, -1, 5.9, 8.3] }, { tile: 4, per: 66, seg: 2, wide: 0.037, r: [5.2, 7.6, 21, 27] },
+    { tile: 2, per: 250, seg: 3, wide: 0.0148, r: [-2, -1, 5.9, 8.3] }, { tile: 4, per: 66, seg: 2, wide: 0.037, r: [5.2, 7.6, 10.5, 14] }, { tile: 4, per: 66, seg: 1, wide: 0.043, r: [10.5, 14, 21, 27] },
     { tile: 10, per: 13, seg: 1, wide: 0.14, r: [19, 27, 62, 80] }, { tile: 24, per: 2, seg: 1, wide: 0.42, r: [56, 76, 150, 190] },
-    ...(ctx.quality === 'low' ? [] : [{ tile: 2, per: 440, seg: 2, wide: 0.027, r: [-2, -1, 5.4, 7.8], sward: 1 }]),
+    ...(ctx.quality === 'low' ? [] : [{ tile: 2, per: 440, seg: 2, wide: 0.027, r: [-2, -1, 3.2, 4.6], sward: 1 }, { tile: 4, per: 190, seg: 1, wide: 0.052, r: [2.8, 4.4, 12, 16], sward: 1 }]),
   ]
   for (const [li, L] of levels.entries()) {
     const geo = patch(L.tile, Math.round(L.tile * L.tile * L.per * hq), L.seg, 31 + li), far = L.r[3] * reach, near = Math.max(0, L.r[0] * reach), max = Math.ceil((far * 2 / L.tile + 3) ** 2 * 0.75), buf = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); buf.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iTile', buf); geo.instanceCount = 0
