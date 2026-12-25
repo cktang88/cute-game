@@ -10,6 +10,10 @@ import { dress, wearMaterial } from './wear.ts'
 
 /** Things every critter shares: who is looking, and what they stand on. Filled in by the player system. */
 export const env = { camera: null as THREE.PerspectiveCamera | null, quality: 'high' as Quality, ground: null as null | ((x: number, z: number, y: number) => number) }
+/** Critters close by share one shell budget, so a market square costs about as much as four friends. Counts per rendered frame. */
+const crowd = { here: 0, share: 1 }
+/** The camera calls this once a frame. The share eases, so nobody's coat thins at a stroke. */
+export const newFrame = () => { const want = Math.max(0.42, Math.sqrt(4 / Math.max(4, crowd.here))); crowd.share += (want - crowd.share) * 0.08; crowd.here = 0 }
 
 /** Damped spring solved exactly, so it behaves the same at any frame rate. */
 export class Spring {
@@ -33,6 +37,7 @@ export interface CritterRigX extends CritterRig {
   /** where a hand should go during the current act, in world space */ actAt: THREE.Vector3 | null
   readonly acting: boolean
   /** flat studio floor: no foot placement, always full detail */ studio: boolean
+  /** never caught mid-blink, for portraits */ awake: boolean
   /** landing impact, m/s */ land(v: number): void
   crouch(on: boolean): void
   vy: number
@@ -103,7 +108,7 @@ export function createRig(look: CritterLook): CritterRigX {
   const emit = (e: RigEvent, bone?: number, name?: string) => { if (!api.onEvent) return; if (bone === undefined) W1.setFromMatrixPosition(root.matrixWorld); else { bones[bone].updateWorldMatrix(true, false); W1.setFromMatrixPosition(bones[bone].matrixWorld) } api.onEvent(e, W1, name) }
 
   const api: CritterRigX = {
-    root, height: 1.05, wet: 0, onEvent: null, actAt: null, studio: false, vy: 0,
+    root, height: 1.05, wet: 0, onEvent: null, actAt: null, studio: false, awake: false, vy: 0,
     get acting() { return act !== null },
     sit(on) { sitting = on }, sleep(on) { sleeping = on }, land(v) { sp.squash.kick(-Math.min(6, v * 0.42)); sp.crouch.kick(Math.min(1.7, v * 0.13)); sp.earA.kick(v * 0.9); sp.earB.kick(v * 0.9); sp.hp.kick(v * 0.22); tailP.forEach(s => s.kick(-v * 0.35)) }, crouch(on) { low = on },
     shakeOff() { if (shakeT < 0) shakeT = 0 },
@@ -149,7 +154,7 @@ export function createRig(look: CritterLook): CritterRigX {
       const HY = sp.hy.to(hy + g('headY'), dt), HP = sp.hp.to(hp, dt), HR = sp.hr.to((idle ? tiltR : 0) + Md[7] - turn * 0.012, dt)
       fa.uGaze.value.set(sp.gx.to(cl((ex - HY) * 1.5, -1, 1), dt), sp.gy.to(cl(-(ey - HP) * 1.5, -0.8, 0.8), dt))
       if ((blinkIn -= dt) < 0) { blinkT = 0; blinkIn = rnd() < 0.18 ? 0.22 : 1.8 + rnd() * 4.2 } if (blinkT >= 0) { blinkT += dt; if (blinkT > 0.17) blinkT = -1 }
-      const bl = blinkT >= 0 ? sm(0, 0.055, blinkT) * (1 - sm(0.09, 0.17, blinkT)) : 0; shut = Math.max(sl, sh, bl)
+      const bl = blinkT >= 0 ? sm(0, 0.055, blinkT) * (1 - sm(0.09, 0.17, blinkT)) : 0; shut = Math.max(sl, sh, api.awake ? 0 : bl)
       const squint = g('lid'); fa.uLids.value.set(Math.min(1, Math.max(sp.lid.to(lerp(Md[0], 0.35, squint), dt), shut * 1.02)), cl(sp.lidB.to(lerp(Md[1], 0.75, squint), dt), 0, 1) * (1 - shut) + shut * 0.05, sp.tilt.to(Md[2], dt))
       fa.uPupil.value = sp.pupil.to(Md[3] + (look3 ? 0.05 : 0), dt)
       const yap = talking ? Math.max(0, Math.sin(t * 19) * 0.5 + Math.sin(t * 11.3 + seed) * 0.5) * 0.75 + 0.08 : 0
@@ -250,7 +255,7 @@ export function createRig(look: CritterLook): CritterRigX {
       fu.uLag.value.set(sp.lagX.to(cl(-turn * 0.05, -0.5, 0.5) + Math.sin(shTw - 0.5) * sh * 0.9, dt), sp.lagY.to(cl(-vy * 0.06, -0.5, 0.5), dt), sp.lagZ.to(cl(-speed * 0.035 - acc * 0.012, -0.6, 0.4), dt)); fu.uWet.value = api.wet
       // ---- detail by size on screen
       let d = 3; if (env.camera && !api.studio) { T1.setFromMatrixPosition(env.camera.matrixWorld); d = Math.hypot(T1.x - wx, T1.y - wy, T1.z - wz) * Math.tan(env.camera.fov * 0.00873) / 0.466 }
-      const max = env.quality === 'high' ? 28 : env.quality === 'medium' ? 20 : 12, n = d > 46 ? 0 : Math.round(max * lerp(1, 0.2, sm(5, 26, d))), nearM = d < 9
+      const max = env.quality === 'high' ? 28 : env.quality === 'medium' ? 20 : 12, n = d > 46 ? 0 : Math.max(5, Math.round(max * lerp(1, 0.2, sm(5, 26, d)) * (api.studio ? 1 : crowd.share))), nearM = d < (crowd.share < 0.8 ? 4.2 : 9); if (d < 16) crowd.here++
       skin.geometry = nearM ? b.near : b.far; fu.uShells.value = fur ? n : 0
       if (fur) { fur.visible = n > 0; fur.geometry = nearM ? b.furNear : b.furFar; fur.userData.n = n }
       if (mouth) mouth.visible = d < 28

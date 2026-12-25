@@ -78,7 +78,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces) {
       bg(rbox(0.15, 0.115, 0.05, 0.018, 0.012), 0, 0, 0, hide); bg(rbox(0.156, 0.075, 0.03, 0.013, 0.012), 0, 0.026, 0.022, C('#a0673c')); bg(rbox(0.018, 0.07, 0.01, 0.004), 0, 0.0, 0.047, dark); bg(rbox(0.026, 0.022, 0.012, 0.005), 0, -0.012, 0.05, brass, 0.3, 4)
     } else {
       const e = t.exit([0, 0.45, 0], [0, 0, -1]), z = e[2] - fluff - 0.055, y = 0.43, wick = kind === 'basket', body = wick ? C('#c59a5c') : C('#7d6a46')
-      for (const s of [1, -1]) P.add(strap([[0.55, 0.45, -0.9], [0.6, 0.55, -0.25], [0.6, 0.6, 0.35], [0.55, 0.55, 0.85], [0.52, 0.47, 0.88], [0.62, 0.4, 0.78], [0.92, 0.36, 0.3], [0.9, 0.35, -0.4], [0.5, 0.36, -0.9]].map(([x, y, z]) => { const e = t.exit([0, y - 0.03, 0], [s * x, 0.12, z].map((v, _, a) => v / Math.hypot(...a)) as unknown as P3), k = 1 + (fluff * 0.8 + 0.003) / Math.hypot(e[0], e[2]); return V(e[0] * k, e[1] + (y > 0.54 ? fluff * 0.8 : 0), e[2] * k) }), p => V(p.x, Math.max(0, p.y - 0.5) * 1.6, p.z), 0.024, 0.006, true, 60), wick ? dark : hide, trunk, 0.6, 6, 60)
+      for (const s of [1, -1]) P.add(strap([[0.55, 0.45, -0.9], [0.6, 0.55, -0.25], [0.6, 0.6, 0.35], [0.55, 0.55, 0.85], [0.52, 0.47, 0.88], [0.68, 0.445, 0.72], [0.93, 0.425, 0.3], [0.92, 0.41, -0.35], [0.5, 0.39, -0.9]].map(([x, y, z]) => { const e = t.exit([0, y - 0.03, 0], [s * x, 0.12, z].map((v, _, a) => v / Math.hypot(...a)) as unknown as P3), k = 1 + (fluff * 0.8 + 0.003) / Math.hypot(e[0], e[2]); return V(e[0] * k, e[1] + (y > 0.54 ? fluff * 0.8 : 0), e[2] * k) }), p => V(p.x, Math.max(0, p.y - 0.5) * 1.6, p.z), 0.024, 0.006, true, 60), wick ? dark : hide, trunk, 0.6, 6, 60)
       if (wick) {
         const pr: [number, number][] = [[0.001, -0.1], [0.07, -0.1], [0.088, -0.06], [0.1, 0.02], [0.108, 0.075], [0.115, 0.08], [0.108, 0.086], [0.1, 0.075], [0.09, 0.05], [0.001, 0.045]]
         const g = lathe(smoothProf(pr, 34), 40, (a, r, h) => [r * (1 + 0.012 * Math.sin(a * 20)), h]); g.scale(1.12, 1, 0.68); P.add(at(g, 0, y, z), body, B.chest, 0.8, 3, 60)
@@ -109,7 +109,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces) {
     }
   }
   if (l.hat) {
-    const kind = pick(WARDROBE.hat, l.hat), hc = d.hc, k = d.id === 'frog' ? 0.78 : d.id === 'deer' ? 0.72 : d.id === 'bunny' ? 0.9 : 1.1, top = b.field.exit(hc, [0, 1, 0])[1] - 0.014, o = V(0, top, -0.022), pitch = -0.16
+    const kind = pick(WARDROBE.hat, l.hat), hc = d.hc, k = d.id === 'frog' ? 0.78 : d.id === 'deer' ? 0.72 : d.id === 'bunny' ? 0.9 : d.id === 'hedgehog' ? 1.3 : 1.1, top = b.field.exit(hc, [0, 1, 0])[1] + (d.id === 'hedgehog' ? 0.008 : -0.014), o = V(0, top, -0.022), pitch = -0.16
     const put = (g: THREE.BufferGeometry, c: Parameters<Pieces['add']>[1], rough = 0.95, weave = 0, uvs = 60, rz = 0) => { g.scale(k, k, k); g.rotateZ(rz); g.rotateX(pitch); g.translate(o.x, o.y, o.z); P.add(g, c, B.head, rough, weave, uvs) }
     const sag = (r: number) => -r * r * 1.15
     if (kind === 'felt' || kind === 'straw') {

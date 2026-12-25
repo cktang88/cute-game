@@ -73,7 +73,7 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
     Object.assign(s.uniforms, u)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (shells ? '#define SHELLS\n' : '') + VERT)
       .replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
-        vP = position; vCb = aFur.xyz; vMask = aMask; float len = aFur.w * uFluff * (1. - .35 * uWet); vLen = len;
+        vP = position; vCb = aFur.xyz; vMask = aMask; float len = aFur.w * uFluff * (1. - .35 * uWet); len *= 1. + .4 * aMask.a * smoothstep(.12, -.05, position.z); vLen = len;
         #ifdef SHELLS
           vH = (float(gl_InstanceID) + 1.) / uShells;
           vec3 bend = aFur.xyz * (.95 + .5 * uWet) + uLag - vec3(0., .16, 0.); bend -= objectNormal * min(0., dot(bend, objectNormal));
@@ -88,18 +88,21 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
         vec3 fine = vec3(texture(uStrand, vP * uDens * .42).ba, .5) - .5;
         vec4 st = texture(uStrand, vP * uDens + (clump * 1.9 + fine * .8) * vH * (.55 + 1.2 * uWet), -.7);
         // locks: hairs lean into tapering tufts a couple of centimetres across, which is what still reads from ten metres away
-        vec3 lp = vP * uDens * .23 + clump * .16; lp -= vCb * dot(lp, vCb) * .7; float lock = texture(uStrand, lp + .13).r, lockL = smoothstep(.0, .7, lock); lockL = mix(lockL, .75, step(vLen, .012));
-        float hh = vH / ((.62 + .38 * st.g) * (.56 + .5 * lockL));
+        vec3 lp = vP * uDens * .23 + clump * .16; lp -= vCb * dot(lp, vCb) * .52; float lock = texture(uStrand, lp + .13).r, lockL = smoothstep(.0, .7, lock); lockL = mix(lockL, .75, step(vLen, .012));
+        // and big soft tufts over those. Far off, single hairs blur into one felt surface, so the locks and tufts take over the outline and the shading
+        vec3 tq = vP * uDens * .105 + clump * .1; tq -= vCb * dot(tq, vCb) * .35; float tuft = smoothstep(.08, .7, texture(uStrand, tq + .31).r), far = smoothstep(.35, 1.5, length(fwidth(vP)) * uDens * 14.) * smoothstep(.012, .024, vLen);
+        float cut = (.56 + .5 * lockL) * mix(1., .72 + .34 * tuft, smoothstep(.014, .03, vLen)); cut = mix(cut, .3 + .5 * lockL + .3 * tuft, far * .8);
+        float hh = vH / ((.62 + .38 * st.g) * cut);
         #ifdef SHELLS
           if (vLen < .0016) discard;
-          if (st.r < mix(.12, .86, pow(hh, 1.35)) || hh > 1.) discard;
+          if (mix(st.r, .25 + .6 * lockL, far * .6) < mix(.12, .86, pow(hh, 1.35)) || hh > 1.) discard;
         #endif
         vec3 fc = coat(vP, (clump * .035 + (st.g - .5) * .012) * (1. - uSkin), st.g);
         float lum = dot(fc, vec3(.3, .6, .1));
         if (uSkin < .5) {
           fc *= .86 + .28 * st.g; fc *= .93 + .28 * (nz.b - .5) + .07;
           float ao = uShells > .5 ? mix(.5, 1.08, smoothstep(0., .7, vH)) : .92; ao = mix(1., ao, smoothstep(.002, .012, vLen));
-          fc *= mix(ao, 1., .25 * lum); fc *= mix(1., .85 + .24 * lockL, smoothstep(.006, .02, vLen)); fc = mix(fc, fc * 1.16 + vec3(.034, .028, .022), smoothstep(.35, .95, vH));
+          fc *= mix(ao, 1., .25 * lum); fc *= mix(1., .85 + .24 * lockL, smoothstep(.006, .02, vLen)); fc *= mix(1., (.8 + .32 * lockL) * (.9 + .2 * tuft), far); fc = mix(fc, fc * 1.3 + vec3(.05, .036, .02), far * tuft * lockL * vH * .8); fc = mix(fc, fc * 1.16 + vec3(.034, .028, .022), smoothstep(.35, .95, vH));
           fc *= 1. - .5 * uWet;
         } else { float mot = texture(uStrand, vP * 3.1).b, wart = texture(uStrand, vP * 2.2).r; fc *= .8 + .4 * mot; fc *= .94 + .16 * smoothstep(.5, .9, wart); }
         diffuseColor.rgb = fc;`)
@@ -108,7 +111,7 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
         vec3 geoN = normal;
         if (uSkin > .5) { vec3 g = vec3(texture(uStrand, vP * 2.2).r, texture(uStrand, vP * 6.).ba) - .45; normal = normalize(normal + g * .16); }
         if (uSkin < .5) { vec3 j = (vec3(st.g, st.b, fract(st.g * 7.3)) - .5); vec3 lk = vec3(texture(uStrand, lp + vec3(.15, .13, .13)).r, texture(uStrand, lp + vec3(.13, .15, .13)).r, texture(uStrand, lp + vec3(.13, .13, .15)).r) - lock;
-          normal = normalize(normal + j * .5 - (viewMatrix * vec4(lk, 0.)).xyz * .55 * smoothstep(.006, .02, vLen) + (viewMatrix * vec4(uSunDirW, 0.)).xyz * .28); }`)
+          normal = normalize(normal + j * .5 - (viewMatrix * vec4(lk, 0.)).xyz * (.55 + .9 * far) * smoothstep(.006, .02, vLen) + (viewMatrix * vec4(uSunDirW, 0.)).xyz * .28); }`)
       .replace('#include <opaque_fragment>', /* glsl */`
         { float nv = saturate(dot(geoN, normalize(vViewPosition))); float rim = pow(1. - nv, 2.6) * (.35 + .65 * vH);
           float back = pow(saturate(dot(-normalize(vViewPosition), (viewMatrix * vec4(uSunDirW, 0.)).xyz) * .5 + .5), 2.);
@@ -118,10 +121,10 @@ export function furMaterial(u: FurUniforms, shells: boolean) {
           #endif
           float k = uSkin > .5 ? .35 : 1.;
           // light that has bounced between hairs comes back stronger and more saturated than off a flat wall
-          vec3 multi = diffuseColor.rgb * mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, 1.6); outgoingLight += max(multi, 0.) * amb * .55 * k + diffuseColor.rgb * amb * .3 * k;
-          outgoingLight += (diffuseColor.rgb * .85 + .07) * rim * k * (amb * 1.5 + key * back * .2); }
+          vec3 multi = diffuseColor.rgb * mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, 1.6); outgoingLight += max(multi, 0.) * amb * .85 * k + diffuseColor.rgb * (amb * .6 + key * .16) * k;
+          outgoingLight += (diffuseColor.rgb * .95 + .09) * rim * k * (amb * 1.5 + key * back * .2); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur4-' + shells
+  m.customProgramCacheKey = () => 'critter-fur7-' + shells
   return m
 }
