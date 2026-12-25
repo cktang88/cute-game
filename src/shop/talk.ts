@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Collider, CritterRig, Ctx, DialogueLine } from '../core/types.ts'
+import { lazyIcon } from '../ui/journal.ts'
 import { uiIcon } from '../ui/icons.ts'
 import { registerPerson } from '../ui/registry.ts'
 import { bodies, body, face, release, type Body } from './folk.ts'
@@ -103,7 +104,7 @@ async function small(ctx: Ctx, b: Body) { const p = person(b.v.id), l = b.v.smal
 const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furniture', 'decor', 'keepsake', 'seed'].includes(ctx.items.get(i.id).category))
 /** A grid of things from the bag. Shared by gifts and the notice board. */
 export function pickGrid(ctx: Ctx, ids: string[], pick: (id: string) => void) {
-  const g = h('div', 'grid'); for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'); c.dataset.cat = d.category; if (d.rarity) c.dataset.r = String(d.rarity); im.src = ctx.items.icon(id); im.alt = d.name; c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); const n = ctx.inventory.count(id); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => pick(id); g.append(c) } return g
+  const g = h('div', 'grid'); for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'); c.dataset.cat = d.category; if (d.rarity) c.dataset.r = String(d.rarity); lazyIcon(im, id); im.alt = d.name; c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); const n = ctx.inventory.count(id); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => pick(id); g.append(c) } return g
 }
 function giftPanel(ctx: Ctx, b: Body) {
   const e = h('div', 'col'), ids = gifts(ctx).map(i => i.id).sort((a, c) => +c.startsWith('jw_') - +a.startsWith('jw_'))

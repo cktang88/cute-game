@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { linocut } from './linocut.ts'
+import { cutStone } from './cutstone.ts'
 import type { ItemCategory, ItemDef, ItemsApi } from './types.ts'
 const defs = new Map<string, ItemDef>(), icons = new Map<string, string>(), families: [string, (id: string) => ItemDef | null][] = []
 function find(id: string) {
@@ -20,6 +21,7 @@ export const items: ItemsApi = {
   },
   icon(id) {
     if (icons.has(id)) return icons.get(id)!
+    const gem = cutStone(id); if (gem) { icons.set(id, gem); return gem }
     r ??= new THREE.WebGLRenderer({ alpha: true }); const u = linocut(r, items.model(id), items.get(id).color, id); icons.set(id, u); return u
   },
 }

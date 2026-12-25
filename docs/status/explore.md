@@ -7,6 +7,8 @@
 - The house outside follows the house inside (`style` in `src/house/styles.ts`): Bramble House, The Fernery, Stillwater, Hollow Oak, one footprint and porch, with the place name to match. `Place.drop()` takes a place out again, colliders and all.
 - Shop: `HOMES` in `src/shop/places.ts` already works out the village doors from my layout and agrees with it, so there is no `DOORS` export.
 - Corner map: closer in, and painted in about half the time after loading.
+- Camera (`src/critters/camera.ts`, my small edit): with a wall at your back it rises and looks over your head. Before, 68 of 288 views taken against village walls ended inside the wall; now none. There is no `cameraBlockers`; the camera reads the ordinary colliders and lets trunks under 0.7 m through.
+- Library has combed thatch, ricks are solid, stump and Old Mother roots are gnarled, bark has plates, slopes by Silver Thread are planted, lamp post moved off the notice board.
 - Levels of detail for every place and animal (`src/explore/lod.ts`, made in a worker): one draw call per mesh still, separate cheap versions for the far view, the lake mirror and both shadow cascades. New places get it from `finish()`. `tools/cost.mjs` now waits for the worker.
 - Kite strings are warm twine that sags and fades out by 85 m. The near-black stump by the house is rebuilt.
 - `node tools/legible.mjs` measures it (`--before` leaves the new landmarks out). Reasons and rules: `docs/refs/explore.md`.
@@ -41,11 +43,11 @@ The landmarks came after round 5 and were judged once, by a new reviewer: **5.5 
 | waymark in the bluebells | 5 | 5 | 8 | 7 | 6 | 6 | 6 |
 | belfry, base | 6 | 6 | 7 | 5 | 6 | 6 | 6 |
 
-Changed since, not judged again: Silver Thread rebuilt in steps with wet rock and planting; bell hung from a full beam, broken pillar stones, roof poles seated; seams and tapes on the balloon, moire gone; hull planks run through; waymarks are weathered stones with small lit toadstools. The sunflower and the three new house exteriors have not been judged at all.
+Second look at the waterfall, belfry and balloon after rework, by another new reviewer: **still not a pass**. Silver Thread 4 and 4, belfry top 5.5, belfry from afar 6, belfry base 6.5, balloon 6. Changed after that and not judged again: the fall is uneven in width with no stones or seams in it, foam below each drop, cool mist; belfry pillars reach the ring in smaller broken courses, bronze bell, every lantern on a bracket. The sunflower, the three new house exteriors and the library thatch have not been judged.
 
 ## Next
 - Ground near (-80,160), (-200,40) and the wood round (-40,-40) still has small patches with no landmark in sight.
-- Tube-like stump roots, competing glows, bare slopes beside Silver Thread.
+- Silver Thread still lies on the hill; it wants a real gorge cut into the terrain (`src/world/layout.ts`, world's file). Balloon cloth is flat colour with little light through it.
 - Triangles, explore only: low is inside 200k at the six spots measured (worst village 175k, Hushwood 166k); high inside 700k (worst village 393k).
 
 ## Needs from others
@@ -54,3 +56,4 @@ Changed since, not judged again: Silver Thread rebuilt in steps with wet rock an
 - World: sun shadow edges are dotted or sawtooth (`sun.ts`); path chips are evenly spaced.
 - Everybody: high quality views run 200 to 670 draw calls and 2 to 9.3 M triangles in total.
 - Flora: the reviewer saw smooth inner shells and smeared streaks in tree canopies (right of the belfry base, the conifers behind the balloon).
+- Flora: both reviewers marked down smooth dome canopies with leaf cards only on top. World: the heart-shaped cloud reads as mascot-game to the second reviewer.

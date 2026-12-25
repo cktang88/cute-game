@@ -7,7 +7,8 @@ import { Batch } from './batch.ts'
 import { at, C, detail, hash1, mix, mul, n3, Sculpt, TAU, type P3, type RGB } from './geo.ts'
 import { plantMat } from './materials.ts'
 import { baseId, buildItem, CROSSES, isPerfect } from './models.ts'
-import { growOf, kindOf, stageModel, treeModel, TREES } from './plants.ts'
+import { growOf, kindOf, stageModel } from './plants.ts'
+import { grove, replant, seedOf, TREES, treeMatrix, treeShape, type Standing } from './orchard.ts'
 import { bakeShadows, fixed, updateFixed } from './lod.ts'
 import { bedModel, BH, BL, BW, buttModel, fenceModel, gateModel, pegsModel, shedModel, signModel, soilModel, STANDS } from './props.ts'
 import { after, burst, busy, chipBurst, collect, contact, ease, glint, ringPop, sound, tween } from './fx.ts'
@@ -20,6 +21,7 @@ const SOIL = 0.27, WET = 11 // game hours a watering lasts
 interface Plot { k: number; bed: number; tree: boolean; x: number; y: number; z: number; tilled: boolean; id: string | null; stage: number; prog: number; wet: number; seedPerfect: boolean; out: string; v: number; pop: number; pull: number; sway: number; dark: number; it: Interactable; fruit?: number }
 interface Slot { x: number; y: number; z: number; yaw: number; size: number; id: string | null; mesh: THREE.Object3D | null; it: Interactable }
 const plots: Plot[] = [], slots: Slot[] = [], owned = [true, true, false, false, false, false], bedMesh: THREE.Object3D[] = [], pegs: THREE.Object3D[] = []; let ctx: Ctx, batch: Batch, soilT: THREE.InstancedMesh, soilU: THREE.InstancedMesh, dirty = true, clock = -1, seed = 'carrot', tick = 0
+const orchard = grove('garden'), trees = new Map<Plot, Standing>()
 const open = (p: Plot) => p.tree || owned[p.bed], P = (p: Plot, h = 0.15) => new THREE.Vector3(p.x, p.y + h, p.z), W = () => ctx.spaces.world.scene
 const isDay = () => ctx.clock.day * 24 + ctx.clock.hour
 const neighbours = (p: Plot) => p.tree ? [] : plots.filter(q => q !== p && q.bed === p.bed && !q.tree && Math.hypot(q.x - p.x, q.z - p.z) < 1.2)
@@ -74,7 +76,7 @@ function doHarvest(p: Plot, first = false) {
   } else { tween(0.14, k => { p.pull = 0.01 + k * 0.5; dirty = true }); doing(first, 'pluck', p, () => first ? out() : after(0.1, out)) }
 }
 function doShake(p: Plot) {
-  const g = growOf(p.id!)!, t = treeModel(kindOf(p.id!), 1, p.v % 2), n = g.yield + (p.out !== p.id ? 1 : 0); p.pull = 0.01
+  const g = growOf(p.id!)!, t = treeShape(kindOf(p.id!), p.v % 2), n = g.yield + (p.out !== p.id ? 1 : 0); p.pull = 0.01
   contact('shake', P(p, 1.2), () => { p.sway = 0.001; sound('rustle', P(p, 1.5), 0.85); burst('leaf', P(p, 2.4), { n: 20, speed: 1.5, up: 0.5, radius: 1.1, size: 0.13, life: 1.6, gravity: 1.3, colors: ['#7fb545', '#a9cf5a', '#5c8f3a'] })
     for (let i = 0; i < n; i++) after(0.06 + i * 0.09, () => { const a = t.anchors[i % t.anchors.length]; dropFruit(isPerfect(p.out) && i ? baseId(p.out) : p.out, new THREE.Vector3(p.x + a[0], p.y + a[1] - 0.2, p.z + a[2]), g.size * 1.1, new THREE.Vector3((ctx.player.position.x - p.x) * 0.2 + Math.random() - 0.5, 0.5, (ctx.player.position.z - p.z) * 0.2 + Math.random() - 0.5)) })
     ctx.events.emit('crop:harvest', { id: p.out, n }); p.stage = 3; p.prog = 0; p.out = p.id!; p.pull = 0; dirty = true })
@@ -112,7 +114,7 @@ function grow() {
 const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color()
 const drawn = new THREE.Vector3(1e9, 0, 0), bedShade = new THREE.BoxGeometry(BW + 0.1, BH + 0.1, BL + 0.1); bedShade.deleteAttribute('uv'); bedShade.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72), 3)); bedShade.setAttribute('aSurf', new THREE.BufferAttribute(new Float32Array(96), 4))
 function draw() {
-  const me = ctx.player.position, qk = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1; drawn.copy(me); batch.begin(); bedMesh.forEach((b, i) => { if (owned[i]) batch.shade(bedShade, M.makeTranslation(b.position.x, b.position.y + BH / 2 - 0.05, b.position.z)) })
+  const me = ctx.player.position, qk = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1; drawn.copy(me); orchard.length = 0; batch.begin(); bedMesh.forEach((b, i) => { if (owned[i]) batch.shade(bedShade, M.makeTranslation(b.position.x, b.position.y + BH / 2 - 0.05, b.position.z)) })
   let t = 0, u = 0
   for (const p of plots) {
     if (!open(p)) continue
@@ -120,12 +122,13 @@ function draw() {
     if (!p.id) continue; const k = p.pop < 0 ? 0.001 + ease.spring(1) * 0.72 : p.pop < 1 ? 0.72 + 0.28 * ease.spring(p.pop) : 1, st = p.pop > 0 && p.pop < 1 ? 1 + 0.35 * Math.exp(-p.pop * 7) * Math.cos(p.pop * 17) : 1, root = growOf(p.id)!.form === 'root', pl = p.pull * (root ? 0.32 : -0.24), w = p.sway > 0 && p.sway < 1.2 ? Math.sin(p.sway * 21) * Math.exp(-p.sway * 4) * (p.tree ? 0.05 : 0.16) : 0
     const h1 = hash1(p.k * 7 + 3), h2 = hash1(p.k * 11 + 5), big = p.tree ? 1 : p.stage > 1 ? 1.08 + h1 * 0.36 : 0.92 + h1 * 0.34, jx = p.tree ? 0 : (h1 - 0.5) * 0.2, jz = p.tree ? 0 : (h2 - 0.5) * 0.2
     M.compose(V.set(p.x + jx, p.y + (root ? p.pull * 0.05 : 0), p.z + jz), Q.setFromEuler(E.set(w + (h2 - 0.5) * 0.12, p.k * 2.4, w * 0.6)), S.set(k * (1 - pl * 0.4) / Math.sqrt(st), k * st * (1 + pl), k * (1 - pl * 0.4) / Math.sqrt(st)).multiplyScalar(big))
+    if (p.tree && p.stage > 0) { let g = trees.get(p); if (!g) trees.set(p, g = { id: '', age: 'full', v: 0, x: p.x, y: p.y, z: p.z, s: 1, yaw: p.k * 2.4, lean: 0, seed: seedOf(p.k) }); g.id = kindOf(p.id); g.v = p.v % 2; g.age = p.stage < 3 ? 'young' : p.stage === 3 ? 'bloom' : 'full'; g.s = k * [0, 0.55, 1, 0.85, 1][p.stage]; g.lean = w * 1.8; orchard.push(g); treeMatrix(g, M) }
     const d = Math.hypot(p.x - me.x, p.z - me.z); if (d > 75 * qk + 10) continue
     const what = p.stage === 4 ? p.out : p.id; if (!p.tree && d < 16 * qk && qk > 0.5) for (const q of stageModel(what, p.stage, p.v, 2)) batch.shade(q.parts[0].geo, M2.multiplyMatrices(M, q.m)) // the crudest build casts the shadow
-    for (const q of stageModel(what, p.stage, p.v, d < 5 * qk ? 0 : d < 15 * qk ? 1 : 2)) { batch.add(q.parts, M2.multiplyMatrices(M, q.m)); if (q.shade) batch.shade(q.shade, M2) }
+    for (const q of stageModel(what, p.stage, p.v, d < (qk > 0.5 ? 5 * qk : 1.7) ? 0 : d < (qk > 0.5 ? 15 * qk : 6) ? 1 : 2)) batch.add(q.parts, M2.multiplyMatrices(M, q.m))
   }
   for (const [m, id, k] of potted) { const d = Math.hypot(m.elements[12] - me.x, m.elements[14] - me.z); if (d < 60 * qk) for (const q of stageModel(id, 4, 1, d < 6 * qk ? 0 : d < 15 * qk ? 1 : 2)) batch.add(q.parts, M2.copy(m).scale(S.set(k, k, k)).multiply(q.m)) }
-  batch.end(); for (const [m, n] of [[soilT, t], [soilU, u]] as const) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true } dirty = false
+  replant(); batch.end(); for (const [m, n] of [[soilT, t], [soilU, u]] as const) { m.count = n; m.visible = n > 0 && Math.hypot(me.x + 24, me.z - 67) < 95 * qk; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true } dirty = false
 }
 // ---------------------------------------------------------------- beds you can buy, and things on show
 function setBed(i: number, pop = false) {
@@ -219,8 +222,8 @@ export const gardenPlots = plots, gardenSlots = slots
 export const gardenSystem: System = {
   name: 'gather-garden',
   setup(c) {
-    ctx = c; clearGrass(); batch = new Batch('gather:crops', true); W().add(batch.group); const cols = c.spaces.world.colliders, build = (show = named('show'), named('garden')), put = (make: () => THREE.BufferGeometry | THREE.Object3D, x: number, y: number, z: number, ry = 0, o: { shadow?: boolean; k?: number } = {}) => { const h = new THREE.Group(); h.position.set(x, y, z); h.rotation.y = ry; build.add(h); fixed(c, h, make, o); return h }
-    const soil = (t: boolean) => { const m = new THREE.InstancedMesh(soilModel(t), plantMat, 48); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.setColorAt(0, col.set('#fff')); m.name = 'gather:soil'; W().add(m); return m }; soilT = soil(true); soilU = soil(false)
+    ctx = c; clearGrass(); batch = new Batch('gather:crops', true); W().add(batch.group); const cols = c.spaces.world.colliders, build = (show = named('show'), named('garden')), put = (make: () => THREE.BufferGeometry | THREE.Object3D, x: number, y: number, z: number, ry = 0, o: { shadow?: boolean; k?: number; clear?: boolean } = {}) => { const h = new THREE.Group(); h.position.set(x, y, z); h.rotation.y = ry; build.add(h); fixed(c, h, make, o); return h }
+    const soil = (t: boolean) => { const m = new THREE.InstancedMesh(soilModel(t, c.quality === 'low' ? 0.24 : c.quality === 'medium' ? 0.7 : 1), plantMat, 48); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.setColorAt(0, col.set('#fff')); m.userData.noReflect = true; m.name = 'gather:soil'; W().add(m); return m }; soilT = soil(true); soilU = soil(false)
     detail.k = 0.3; const pegG = pegsModel(), sign = signModel(); detail.k = 1
     BEDS.forEach(([x, z], i) => {
       let y = 0; for (const a of [-1, 1]) for (const b of [-1, 0, 1]) y += heightAt(x + a, z + b * 2) / 6; lawns.push(put(() => lawn(i), 0, 0, 0, 0, { shadow: false })); bedMesh.push(put(() => bedModel(i % 2 ? 11 : 3), x, y, z, 0, { shadow: false })); const g = new THREE.Group(); g.add(new THREE.Mesh(pegG, plantMat), sign.clone()); g.children[1].position.set(0.4, 0, -BL / 2 + 0.5); g.children[1].rotation.y = 0.3; g.position.set(x, y, z); g.traverse(o => { o.castShadow = false }); build.add(g); pegs.push(g); bedCols.push([{ kind: 'box', x, z, hx: BW / 2 + 0.02, hz: BL / 2 + 0.02, y0: y - 1, y1: y + 0.3 }])
@@ -232,7 +235,7 @@ export const gardenSystem: System = {
     put(() => { const s = new Sculpt(0.8); for (const p of plots) if (p.tree) for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, r = 0.66 + hash1(i + p.k) * 0.07, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; s.ball(0.14 + hash1(i * 3 + p.k) * 0.05, mix(C('#837d74'), C('#c0b8a8'), hash1(i + p.k * 3)), { nu: 9, nv: 7, s: [0.1, 0, 0, 0], m: at(x, heightAt(x, z) + 0.03, z, 0, i, 0, [1.1, 0.7, 0.9]), f: (q, w, e) => 0.8 + 0.35 * n3(q * 2 + i, w * 2, e * 2) }) }
       for (const p of plots) if (p.tree) s.lathe([[0.7, -0.05], [0.5, 0.05], [0.25, 0.08], [0, 0.09]], (_u, _v, q) => mix(C('#4a2f20'), C('#8a5d3c'), n3(q[0] * 14 + p.k, q[1] * 14, q[2] * 14)), { nu: 26, nv: 8, m: at(p.x, p.y, p.z), s: [0.04, 0, 0, 0] }); return s.geometry() }, 0, 0, 0, 0, { shadow: false })
     // the shed, the butt, the fence and the gate
-    const obj = (make: () => THREE.Object3D, x: number, z: number, ry = 0) => put(make, x, heightAt(x, z), z, ry); obj(shedModel, -30.6, 59.3, 0); cols.add({ kind: 'box', x: -30.6, z: 59.3, hx: 1.4, hz: 1.12 }); obj(buttModel, -28.65, 59.95); cols.add({ kind: 'circle', x: -28.65, z: 59.95, r: 0.45 }); obj(gateModel, -18.62, 67.45, Math.PI / 2); for (const q of [-0.76, 0.76]) cols.add({ kind: 'circle', x: -18.7, z: 67.45 + q, r: 0.12 })
+    const obj = (make: () => THREE.Object3D, x: number, z: number, ry = 0) => put(make, x, heightAt(x, z), z, ry); obj(shedModel, -30.6, 59.3, 0); cols.add({ kind: 'box', x: -30.6, z: 59.3, hx: 1.4, hz: 1.12 }); obj(buttModel, -28.65, 59.95); cols.add({ kind: 'circle', x: -28.65, z: 59.95, r: 0.45 }); put(gateModel, -18.62, heightAt(-18.62, 67.45), 67.45, Math.PI / 2, { clear: true }); for (const q of [-0.76, 0.76]) cols.add({ kind: 'circle', x: -18.7, z: 67.45 + q, r: 0.12 })
     const run: { a: [number, number]; b: [number, number] }[] = [{ a: [-18.6, 66.6], b: [-18.6, 63.6] }, { a: [-18.6, 63.6], b: [-20.7, 60.6] }, { a: [-20.7, 60.6], b: [-27.9, 60.5] }, { a: [-32.6, 60.6], b: [-32.6, 66.5] }, { a: [-32.6, 68.4], b: [-32.6, 74.7] }, { a: [-32.6, 74.7], b: [-18.6, 74.7] }, { a: [-18.6, 74.7], b: [-18.6, 68.3] }]
     put(() => fenceModel(run, heightAt), 0, 0, 0); for (const { a, b } of run) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 1.2); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, y = heightAt(x, z); cols.add({ kind: 'box', x, z, hx: L / n / 2, hz: 0.06, yaw: -Math.atan2(b[1] - a[1], b[0] - a[0]), y0: y - 1, y1: y + 0.72 }) } }
     put(dressing, 0, 0, 0, 0, { shadow: false })

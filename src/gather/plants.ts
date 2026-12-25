@@ -2,49 +2,26 @@
 import * as THREE from 'three'
 import { at, C, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
 import { plantMat, plantWindMat, goldMat } from './materials.ts'
+import { TREES, treeShape } from './orchard.ts'
 import { baseId, CROSSES, isPerfect, itemParts, type Part } from './models.ts'
 const leafS: Surf = [0.3, 0.8, 0, 0], bark: Surf = [0.08, 0, 0, 0], pet: Surf = [0.1, 0.95, 0, 0]
 const G1 = C('#5f9a3a'), G2 = C('#a6cf52'), DG = C('#35703a')
 const part = (s: Sculpt): Part[] => [{ geo: s.geometry(), mat: plantMat, wind: plantWindMat }]
 interface Leafy { c0: RGB; c1: RGB; c2: RGB; len: number; w: number; serr?: number; blossom?: RGB }
 /** A lobe of foliage: a dark lumpy core, wrapped in overlapping leaves whose normals follow the lobe so light rolls over it. */
-function lobe(s: Sculpt, x: number, y: number, z: number, r: number, N: number, big: number, o: Leafy, seed: number, flat = 0.82, /** the whole crown: centre x, y, z and half-height; light sweeps over this, not over each lobe */ crown?: [number, number, number, number]) {
-  s.ball(r * (crown ? 0.56 : 0.86), (_u, v) => mix(mul(o.c0, 0.6), mul(mix(o.c0, o.c1, 0.6), 0.9), v), { nu: 16, nv: 11, s: bark, m: at(x, y, z, 0, seed, 0, [1, flat, 1]), f: (a, b, c) => 0.86 + 0.28 * n3(a * 2.3 + seed, b * 2.3, c * 2.3) })
+function lobe(s: Sculpt, x: number, y: number, z: number, r: number, N: number, big: number, o: Leafy, seed: number, flat = 0.82) {
+  s.ball(r * 0.86, (_u, v) => mix(mul(o.c0, 0.6), mul(mix(o.c0, o.c1, 0.6), 0.9), v), { nu: 16, nv: 11, s: bark, m: at(x, y, z, 0, seed, 0, [1, flat, 1]), f: (a, b, c) => 0.86 + 0.28 * n3(a * 2.3 + seed, b * 2.3, c * 2.3) })
   for (let i = 0; i < N; i++) {
-    const h = hash1(i * 7 + ((seed * 131) | 0)), h2 = hash1(i * 13 + ((seed * 77) | 0) + 5000), h3 = hash1(i * 5 + ((seed * 53) | 0) + 9000), v = Math.max(-0.95, 1 - (i + 0.5) / N * (crown ? 1.92 : 1.75) - h3 * 0.1), q = Math.sqrt(1 - v * v), a = i * GOLDEN + seed + (h2 - 0.5) * 0.7, lump = 0.86 + 0.26 * n3(Math.sin(a) * q * 2.3 + seed, v * 2.3, Math.cos(a) * q * 2.3), deep = !!crown && i % 3 === 0, R = r * lump * (0.86 + h * 0.16) * (deep ? 0.74 : 1)
+    const h = hash1(i * 7 + ((seed * 131) | 0)), h2 = hash1(i * 13 + ((seed * 77) | 0) + 5000), h3 = hash1(i * 5 + ((seed * 53) | 0) + 9000), v = Math.max(-0.95, 1 - (i + 0.5) / N * 1.75 - h3 * 0.1), q = Math.sqrt(1 - v * v), a = i * GOLDEN + seed + (h2 - 0.5) * 0.7, lump = 0.86 + 0.26 * n3(Math.sin(a) * q * 2.3 + seed, v * 2.3, Math.cos(a) * q * 2.3), R = r * lump * (0.86 + h * 0.16)
     const px = Math.sin(a) * q * R, py = v * R * flat, pz = Math.cos(a) * q * R, k0 = s.pos.length, tilt = Math.acos(v)
-    const sweep = crown ? ((y + py - crown[1]) / crown[3]) * 0.75 + ((x + px - crown[0]) * 0.35 + (z + pz - crown[2]) * 0.2) / crown[3] : 0, lit = ss(-0.7, 0.95, (crown ? v * 0.45 + sweep * 0.8 : v) + (h - 0.5) * 0.7), c = mix(mix(o.c0, o.c1, ss(0, 0.6, lit)), o.c2, ss(0.55, 1.05, lit)), L = o.len * (0.62 + h2 * 0.5) * big
+    const lit = ss(-0.7, 0.95, v + (h - 0.5) * 0.7), c = mix(mix(o.c0, o.c1, ss(0, 0.6, lit)), o.c2, ss(0.55, 1.05, lit)), L = o.len * (0.62 + h2 * 0.5) * big
     if (o.blossom && h > 0.62) { for (let p = 0; p < 5; p++) s.leaf({ m: at(x + px * 1.03, y + py * 1.03, z + pz * 1.03, 0, a, 0).multiply(at(0, 0, 0, tilt, 0, 0)).multiply(ring(p / 5 * TAU, 0, 0, 1.1)), len: L * 0.4, w: L * 0.2, bend: -0.5, c: mix(o.blossom, C('#ffffff'), 0.3), c2: mix(o.blossom, C('#ffffff'), 0.55), nu: 2, nv: 4, veins: 0, vein: 0, s: pet }) }
-    else s.leaf({ m: at(x + px, y + py, z + pz, 0, a, 0).multiply(at(0, 0, 0, tilt + 0.25 + h * 0.8, 0, (h3 - 0.5) * 2.2)).multiply(new THREE.Matrix4().makeRotationY((h2 - 0.5) * 2.0)), len: L, w: L * o.w, bend: 0.7, fold: 0.25, c: mul(c, deep ? 0.55 : 0.82), c2: deep ? mul(c, 0.8) : mix(c, o.c2, 0.18), vein: 0.12, veins: 0, nu: 2, nv: 5, serr: o.serr, s: leafS })
-    for (let k = k0; k < s.pos.length; k += 3) { const nx = s.nor[k] * 0.3 + px / R + (crown ? (x - crown[0]) / crown[3] * 0.6 : 0), ny = s.nor[k + 1] * 0.3 + py / R + 0.1 + (crown ? (y - crown[1]) / crown[3] * 0.6 : 0), nz = s.nor[k + 2] * 0.3 + pz / R + (crown ? (z - crown[2]) / crown[3] * 0.6 : 0), l = Math.hypot(nx, ny, nz) || 1; s.nor[k] = nx / l; s.nor[k + 1] = ny / l; s.nor[k + 2] = nz / l }
+    else s.leaf({ m: at(x + px, y + py, z + pz, 0, a, 0).multiply(at(0, 0, 0, tilt + 0.25 + h * 0.8, 0, (h3 - 0.5) * 2.2)).multiply(new THREE.Matrix4().makeRotationY((h2 - 0.5) * 2.0)), len: L, w: L * o.w, bend: 0.7, fold: 0.25, c: mul(c, 0.82), c2: mix(c, o.c2, 0.18), vein: 0.12, veins: 0, nu: 2, nv: 5, serr: o.serr, s: leafS })
+    for (let k = k0; k < s.pos.length; k += 3) { const nx = s.nor[k] * 0.3 + px / R, ny = s.nor[k + 1] * 0.3 + py / R + 0.1, nz = s.nor[k + 2] * 0.3 + pz / R, l = Math.hypot(nx, ny, nz) || 1; s.nor[k] = nx / l; s.nor[k + 1] = ny / l; s.nor[k + 2] = nz / l }
   }
 }
 export interface Woody { parts: Part[]; /** plain lumps that cast its shadow */ shade: THREE.BufferGeometry; /** where fruit hangs, local metres */ anchors: P3[]; r: number; h: number }
 const cache = new Map<string, Woody>()
-export const TREES: Record<string, { leaf: Leafy; bark: [RGB, RGB]; h: number; spread: number; fruit: number; n: number; lean: number; name: string }> = {
-  apple: { name: 'apple tree', leaf: { c0: C('#3b7a3f'), c1: C('#6fab40'), c2: C('#c2de62'), len: 0.21, w: 0.34 }, bark: [C('#7d6653'), C('#c0a98e')], h: 3.7, spread: 1.5, fruit: 0.215, n: 9, lean: 0.16 },
-  plum: { name: 'plum tree', leaf: { c0: C('#42684a'), c1: C('#74984f'), c2: C('#c6d673'), len: 0.2, w: 0.3 }, bark: [C('#6d5653'), C('#ae948a')], h: 3.5, spread: 1.4, fruit: 0.19, n: 10, lean: -0.12 },
-  pear: { name: 'pear tree', leaf: { c0: C('#24634a'), c1: C('#4b9350'), c2: C('#9fd062'), len: 0.24, w: 0.38 }, bark: [C('#776a59'), C('#bdac92')], h: 4.3, spread: 1.25, fruit: 0.24, n: 9, lean: 0.08 },
-  hazelnut: { name: 'hazel', leaf: { c0: C('#386a2e'), c1: C('#74a53a'), c2: C('#cbdc62'), len: 0.32, w: 0.46, serr: 0.08 }, bark: [C('#80684c'), C('#c3a67c')], h: 3.0, spread: 1.4, fruit: 0.24, n: 9, lean: 0 },
-  chestnut: { name: 'chestnut', leaf: { c0: C('#2c5f30'), c1: C('#5c9436'), c2: C('#bccf50'), len: 0.42, w: 0.22, serr: 0.09 }, bark: [C('#756250'), C('#b49d82')], h: 5.2, spread: 1.95, fruit: 0.28, n: 10, lean: 0.1 },
-  acorn: { name: 'oak', leaf: { c0: C('#2d5a32'), c1: C('#5b8c36'), c2: C('#b9c850'), len: 0.3, w: 0.32, serr: 0.16 }, bark: [C('#6f6152'), C('#b3a28a')], h: 5.4, spread: 2.15, fruit: 0.22, n: 11, lean: -0.1 },
-}
-/** grow 0..1: sapling to full tree. blossom: before the first fruit. */
-export function treeModel(id: string, lod: 0 | 1 | 2 | 3, variant = 0, grow = 1, blossom = false): Woody {
-  const key = `${id}:${lod}:${variant}:${grow}:${blossom}`; let r = cache.get(key); if (r) return r
-  const T = TREES[id], s = new Sculpt([0.5, 0.24, 0.11, 0.06][lod]), H = T.h * grow, W = T.spread * grow, sd = variant * 17 + id.length * 3, R = (0.13 + T.h * 0.022) * (0.35 + grow * 0.65), hz = (i: number) => hash1(sd + i * 11), leaf = blossom ? { ...T.leaf, blossom: id === 'plum' ? C('#f4b6cb') : C('#fbdfe4') } : T.leaf
-  const col = (u: number, v: number, p: P3): RGB => { const g = n3(Math.sin(u * TAU) * 3.2, p[1] * 2.2 + sd, Math.cos(u * TAU) * 3.2), rg = Math.abs(Math.sin(u * TAU * 5 + g * 6 + p[1] * 2)); return mix(mix(mul(T.bark[0], 0.85), T.bark[1], g * 0.5 + rg * 0.45), C('#6d9440'), ss(0.5, 0.05, p[1]) * 0.55 * ss(0.3, 0.7, g) + v * 0) }
-  const fork: P3 = [T.lean * H * 0.45, H * 0.4, 0.06 * H * (hz(1) - 0.5)], trunk: P3[] = [[0, -0.15, 0], [T.lean * 0.12 * H + 0.03, H * 0.12, 0.02], [T.lean * 0.32 * H - 0.05 * grow, H * 0.27, 0.05 * grow], fork, [fork[0] * 1.15, H * 0.56, fork[2]]]
-  s.tube(trunk, (t, a) => R * (1.15 - t * 0.6 + 0.95 * Math.exp(-t * 9) * (0.75 + 0.5 * Math.cos(a * 5 + sd))) * (1 + 0.07 * Math.sin(a * 7 + t * 9)), col, { nu: 18, nv: 18, s: bark })
-  if (grow > 0.5) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + sd; s.tube([[Math.sin(a) * R * 0.7, 0.16, Math.cos(a) * R * 0.7], [Math.sin(a) * R * 1.9, 0.045, Math.cos(a) * R * 1.9], [Math.sin(a + 0.25) * R * 3.3, -0.08, Math.cos(a + 0.25) * R * 3.3]], t => R * 0.36 * (1.1 - t * 0.7), col, { nu: 8, nv: 6, s: bark }) }
-  const n = Math.max(3, Math.round(T.n * (0.35 + grow * 0.65))), anchors: P3[] = [], lobes: [number, number, number, number][] = []
-  for (let i = 0; i < n; i++) { const top = i >= n - 2, a = i * GOLDEN + sd, tier = i % 2, rr = top ? W * 0.34 : W * (tier ? 0.72 : 0.98) * (0.88 + hz(i) * 0.26), y = top ? H * (0.88 + (i - n + 2) * 0.05) : H * (tier ? 0.7 : 0.5) + (hz(i + 5) - 0.5) * H * 0.1, lr = W * (0.25 + hz(i + 9) * 0.2) * (top ? 1.2 : 1); lobes.push([fork[0] + Math.sin(a) * rr, y, Math.cos(a) * rr, lr]) }
-  lobes.push([fork[0], H * 0.72, 0, W * 0.32])
-  lobes.forEach(([x, y, z, lr], i) => { if (i < n) s.tube([[fork[0], fork[1] - 0.1 * grow, fork[2]], [fork[0] + (x - fork[0]) * 0.35, fork[1] + (y - fork[1]) * 0.55, z * 0.35], [fork[0] + (x - fork[0]) * 0.85, y - lr * 0.1, z * 0.85]], t => R * 0.62 * (1.05 - t * 0.75), col, { nu: 8, nv: 8, s: bark }); lobe(s, x, y, z, lr, Math.round([330, 150, 74, 24][lod] * (0.5 + grow * 0.5)), [0.92, 1.3, 1.8, 2.7][lod], leaf, sd + i * 1.7, 0.78, [fork[0], H * 0.68, 0, H * 0.32]) })
-  for (let i = 0; i < n * 5 && anchors.length < 30; i++) { const l = lobes[i % n]; const a = Math.atan2(l[0] - fork[0], l[2]) + (hz(i + 30) - 0.5) * 2.4, e = hz(i + 40) * 1.5 - 0.85, q = l[3] * 1.12 * Math.cos(e); anchors.push([l[0] + Math.sin(a) * q, l[1] + l[3] * 0.94 * Math.sin(e), l[2] + Math.cos(a) * q]) }
-  const sh = new Sculpt(0.06); sh.tube([trunk[0], trunk[2], trunk[4]], R, C('#ffffff'), { nu: 4, nv: 3 }); for (const [i, l] of lobes.entries()) sh.ball(l[3] * 1.02, C('#ffffff'), { m: at(l[0], l[1], l[2], 0, i, 0, [1, 0.8, 1]) })
-  r = { parts: part(s), anchors, r: R * 1.25, h: H, shade: sh.geometry() }; r.parts[0].geo.name = key; cache.set(key, r); return r
-}
 const BUSH: Record<string, Leafy & { h: number; w: number; lobes: number; fruit: number }> = {
   blackberry: { c0: C('#28553a'), c1: C('#4e8a3e'), c2: C('#a3c653'), len: 0.24, w: 0.42, serr: 0.1, h: 0.85, w2: 0, lobes: 6, fruit: 0.24 } as any,
   blueberry: { c0: C('#25603f'), c1: C('#4f9a4c'), c2: C('#a4d468'), len: 0.16, w: 0.42, h: 0.62, lobes: 5, fruit: 0.23 } as any,
@@ -85,7 +62,7 @@ export function stageModel(id: string, stage: number, variant = 0, far: 0 | 1 | 
   const b = baseId(id), k = kindOf(id), g = growOf(id)!, s = new Sculpt([0.62, 0.24, 0.07][far]), I = new THREE.Matrix4(); out = []; const def = b
   const small = g.form === 'berry' || g.form === 'stake' || g.form === 'tree', put = (item: string, m: THREE.Matrix4) => out!.push({ parts: itemParts(item, Math.min(3, (small ? 2 : 1) + far) as 1), m }), tint = (h: string) => C(h), v = (i: number) => hash1(variant * 19 + i)
   const pal = ({ daisy: '#fdf6e4', poppy: '#ee4a26', lavender: '#8f7bd8', foxglove: '#d873b2', bluebell: '#6d7ae6', sunflower: '#ffc42e', moonbell: '#c9dcff' } as Record<string, string>)[k]
-  if (g.form === 'tree') { const gr = [0.12, 0.3, 0.55, 0.85, 1][stage]; if (stage === 0) sprout(s, 1.7, 3); else { const t = treeModel(k, (far ? far + 1 : stage > 2 ? 0 : 1) as 0, variant % 2, gr, stage === 3); out.push({ parts: t.parts, m: I, shade: t.shade }); if (stage === 4) t.anchors.forEach((a, i) => put(id, at(a[0], a[1] - g.size, a[2], 0, i, 0, g.size))) } }
+  if (g.form === 'tree') { if (stage === 0) sprout(s, 1.7, 3); else if (stage === 4) treeShape(k, variant % 2).anchors.forEach((a, i) => put(id, at(a[0], a[1] - g.size, a[2], 0, i, 0, g.size))) } // the tree itself stands in orchard.ts
   else if (stage === 0) { if (g.form === 'mushroom') { for (let i = 0; i < 9; i++) s.ball(0.022 + v(i) * 0.016, (_u, q) => mix(C('#cdbfa4'), C('#fff8ea'), q), { nu: 8, nv: 6, m: at((v(i + 3) - 0.5) * 0.3, 0.012, (v(i + 7) - 0.5) * 0.3, 0, 0, 0, [1, 1.2, 1]) }) } else sprout(s, 0.9 + v(1) * 0.3) }
   else switch (g.form) {
     case 'flower': {

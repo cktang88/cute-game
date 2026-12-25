@@ -9,7 +9,8 @@ import { wear } from './wear.ts'
 import { Batch } from './batch.ts'
 import { at, hash1 } from './geo.ts'
 import { buildItem, itemParts } from './models.ts'
-import { bushFruit, bushModel, stageModel, treeModel, TREES, type Woody } from './plants.ts'
+import { bushFruit, bushModel, stageModel, type Woody } from './plants.ts'
+import { eyeDist, grove, replant, seedOf, setupOrchard, TREES, treeMatrix, treeShape, type Standing } from './orchard.ts'
 import { after, burst, busy, chipBurst, collect, contact, ease, glint, note, sound, tween } from './fx.ts'
 type Kind = 'item' | 'patch' | 'lily' | 'bush' | 'tree'
 interface Spawn { key: string; id: string; kind: Kind; x: number; y: number; z: number; yaw: number; s: number; v: number; days: number; night: boolean; luck: number; rare: number; back: number; r: number
@@ -88,7 +89,7 @@ function place() {
         taken.push({ x: px, z: pz, r: sep }); got++
         const s: Spawn = { key: `${R.id}${ri}-${c}-${got}`, id: R.id, kind, x: px, z: pz, y: kind === 'lily' ? 0.02 : py - (tree || bush ? 0.06 : 0.02) - (R.sink ?? 0), yaw: rnd() * 6.283, s: R.s * (0.82 + rnd() * 0.4), v: uid++, days: R.days, night: !!R.night, luck: R.luck ?? 1, rare: ctx.items.get(R.id).rarity, back: 0, r: 0, sq: 0, wob: 9, amp: 0, dir: 0, grow: 1, on: true }
         if (shore) s.y = py - 0.04
-        spawns.push(s); if (tree || bush) { big.push(s); const w = tree ? treeModel(s.id, 1, s.v % 2) : bushModel(s.id, 1, s.v % 3); s.fruit = w.anchors.map(() => 1); s.r = w.r; s.s = 0.9 + rnd() * 0.25; removeShrubs(px, pz, tree ? 3.6 : 1.7); if (tree) for (let q = 0; q < 5; q++) { const a = q * 1.9 + px, e = 0.5 + hash1(q + uid) * 0.9; clearGround(px + Math.sin(a) * e, pz + Math.cos(a) * e, 0.45 + hash1(q * 3 + uid) * 0.5) } if (tree) { ctx.spaces.world.colliders.add({ kind: 'circle', x: px, z: pz, r: w.r * s.s })
+        spawns.push(s); if (tree || bush) { big.push(s); const w = tree ? treeShape(s.id, s.v % 2) : bushModel(s.id, 1, s.v % 3); s.fruit = w.anchors.map(() => 1); s.r = w.r; s.s = 0.9 + rnd() * 0.25; removeShrubs(px, pz, tree ? 3.6 : 1.7); if (tree) for (let q = 0; q < 5; q++) { const a = q * 1.9 + px, e = 0.5 + hash1(q + uid) * 0.9; clearGround(px + Math.sin(a) * e, pz + Math.cos(a) * e, 0.45 + hash1(q * 3 + uid) * 0.5) } if (tree) { ctx.spaces.world.colliders.add({ kind: 'circle', x: px, z: pz, r: w.r * s.s })
           for (let q = 0; q < 3; q++) { const b = s.yaw + q * 2.2, br = 0.95 + hash1(s.v * 5 + q) * 1.1, wx = px + Math.sin(b) * br, wz = pz + Math.cos(b) * br, k = key(wx, wz), fall: Spawn = { ...s, key: `${s.key}w${q}`, kind: 'item', x: wx, z: wz, y: heightAt(wx, wz) - 0.02, yaw: b * 3, s: TREES[s.id].fruit * 1.25, v: uid++, r: 0, fruit: undefined, it: undefined, luck: q ? 0.6 : 1 }; spawns.push(fall); (grid.get(k) ?? grid.set(k, []).get(k)!).push(fall) } } }
         else { const k = key(px, pz); (grid.get(k) ?? grid.set(k, []).get(k)!).push(s) }
       }
@@ -127,13 +128,15 @@ function stepDrops(dt: number) {
     if (ctx.space.id === 'world' && d.t > 0.75 && dist < 1.5 && Math.abs(p.y - pl.y) < 2.4) { drops.delete(d); const s = d.m.scale.x; d.m.removeFromParent(); collect(d.id, p, { up: 0.3, hang: 0.12, size: s }) }
   }
 }
-const woody = (s: Spawn, lod: 0 | 1 | 2 | 3): Woody => s.kind === 'tree' ? treeModel(s.id, lod, s.v % 2) : bushModel(s.id, lod, s.v % 3)
-function woodMatrix(s: Spawn, out: THREE.Matrix4) { const w = s.wob < 1.4 ? Math.sin(s.wob * 22) * Math.exp(-s.wob * 4.2) * s.amp : 0; E.set(Math.cos(s.dir) * w, s.yaw, Math.sin(s.dir) * w, 'XZY'); return out.compose(P.set(s.x, s.y, s.z), Q.setFromEuler(E), S.setScalar(s.s)) }
-function anchor(s: Spawn, i: number, out: THREE.Vector3) { const a = woody(s, 1).anchors[i]; return out.set(a[0], a[1], a[2]).applyMatrix4(woodMatrix(s, M2)) }
+const woody = (s: Spawn, lod: 0 | 1 | 2 | 3): Woody => bushModel(s.id, lod, s.v % 3), shape = (s: Spawn) => s.kind === 'tree' ? treeShape(s.id, s.v % 2) : woody(s, 1)
+const wild: Standing[] = grove('wild'), stood = new Map<Spawn, Standing>()
+function standing(s: Spawn): Standing { let t = stood.get(s); if (!t) { stood.set(s, t = { id: s.id, age: 'full', v: s.v % 2, x: s.x, y: s.y, z: s.z, s: s.s, yaw: s.yaw, lean: 0, seed: seedOf(s.v) }); wild.push(t) } return t }
+function woodMatrix(s: Spawn, out: THREE.Matrix4) { const w = s.wob < 1.4 ? Math.sin(s.wob * 22) * Math.exp(-s.wob * 4.2) * s.amp : 0; if (s.kind === 'tree') { const t = standing(s); t.lean = w; return treeMatrix(t, out) } E.set(Math.cos(s.dir) * w, s.yaw, Math.sin(s.dir) * w, 'XZY'); return out.compose(P.set(s.x, s.y, s.z), Q.setFromEuler(E), S.setScalar(s.s)) }
+function anchor(s: Spawn, i: number, out: THREE.Vector3) { const a = shape(s).anchors[i]; return out.set(a[0], a[1], a[2]).applyMatrix4(woodMatrix(s, M2)) }
 function shake(s: Spawn) {
   if (busy()) return; const tree = s.kind === 'tree', p = pos(s, tree ? 1.2 : 0.5); s.dir = Math.atan2(s.z - ctx.player.position.z, s.x - ctx.player.position.x)
   contact('shake', p, () => {
-    s.wob = 0; s.amp = tree ? 0.055 : 0.2; dirty = true; sound('rustle', p, tree ? 0.85 : 1.15); const left = s.fruit!.map((f, i) => f ? i : -1).filter(i => i >= 0), take = left.sort((a, b) => hash1(a + s.v) - hash1(b + s.v)).slice(0, tree ? 10 : 5), H = woody(s, 1).h * s.s
+    s.wob = 0; s.amp = tree ? 0.1 : 0.2; dirty = true; sound('rustle', p, tree ? 0.85 : 1.15); const left = s.fruit!.map((f, i) => f ? i : -1).filter(i => i >= 0), take = left.sort((a, b) => hash1(a + s.v) - hash1(b + s.v)).slice(0, tree ? 10 : 5), H = shape(s).h * s.s
     burst('leaf', pos(s, H * 0.7), { n: tree ? 22 : 10, speed: tree ? 1.6 : 1.2, up: 0.5, radius: tree ? 1.3 : 0.5, size: 0.13, life: tree ? 1.8 : 0.8, gravity: 1.3, colors: plantColors })
     take.forEach((i, n) => after(0.05 + n * (tree ? 0.09 : 0.07) + Math.random() * 0.04, () => {
       s.fruit![i] = 0; dirty = true; const q = anchor(s, i, new THREE.Vector3()), size = (tree ? TREES[s.id].fruit : bushFruit(s.id)) * s.s
@@ -161,11 +164,11 @@ function refresh() {
   }
   for (const s of big) {
     const d = Math.hypot(s.x - p.x, s.z - p.z), av = ctx.clock.day >= s.back; if (av && !s.on) { s.on = true; s.fruit!.fill(1); s.grow = 0 } use(s, d, 16); if (d > (s.kind === 'tree' ? 210 : 80) * q) continue
-    woodMatrix(s, M); const lv = d < 8 * q ? 0 : d < 20 * q ? 1 : d < 52 * q ? 2 : 3, w = woody(s, lv); woods.add(w.parts, M); if (d < 60 * q) woods.shade(w.shade, M); if (d > (s.kind === 'tree' ? 60 : 30) * q) continue; const size = (s.kind === 'tree' ? TREES[s.id].fruit : bushFruit(s.id)) * (0.1 + 0.9 * ease.back(Math.min(1, s.grow))), an = woody(s, 1).anchors
-    for (let i = 0; i < an.length; i++) if (s.fruit![i]) { const a = an[i]; plants.add(itemParts(s.id, near(d + 2)), M2.multiplyMatrices(M, at(a[0], a[1] - size * 0.92, a[2], 0, i * 1.9, 0, size))) }
+    woodMatrix(s, M); if (s.kind === 'bush') { const w = woody(s, d < 8 * q ? 0 : d < 20 * q ? 1 : d < 52 * q ? 2 : 3); woods.add(w.parts, M); if (d < 60 * q) woods.shade(w.shade, M) } if (d > (s.kind === 'tree' ? 60 : 30) * q) continue; const size = (s.kind === 'tree' ? TREES[s.id].fruit : bushFruit(s.id)) * (0.1 + 0.9 * ease.back(Math.min(1, s.grow))), an = shape(s).anchors
+    const fl = near(Math.min(d + 2, eyeDist(s.x, s.y + 2, s.z) + 0.5)); for (let i = 0; i < an.length; i++) if (s.fruit![i]) { const a = an[i]; plants.add(itemParts(s.id, fl), M2.multiplyMatrices(M, at(a[0], a[1] - size * 0.92, a[2], 0, i * 1.9, 0, size))) }
     if (s.on && d < 42) glint.add(s.x, s.y + (s.kind === 'tree' ? 1.7 : 0.8), s.z, hash1(s.v), s.rare)
   }
-  extraGlints.forEach(f => f()); plants.end(); woods.end(); glint.end(); haloEnd(); near2.copy(p); dirty = false
+  extraGlints.forEach(f => f()); replant(); plants.end(); woods.end(); glint.end(); haloEnd(); near2.copy(p); dirty = false
 }
 export const extraGlints = new Set<() => void>()
 export const wildDirty = () => { dirty = true }
@@ -173,8 +176,8 @@ export const wildSpawns = spawns
 let hourSeen = -1, growing = false
 export const wildSystem: System = {
   name: 'gather-wild',
-  setup(c) {
-    ctx = c; plants = new Batch('gather:finds', true); woods = new Batch('gather:trees', true, true); halo.name = 'gather:halo'; c.spaces.world.scene.add(plants.group, woods.group, halo); place(); for (const s of spawns) if (s.kind === 'item' || s.kind === 'patch') wear(s.x, s.z, 1.5, s.id === 'daisy' || s.id === 'poppy' ? 0.6 : 0.42, 0.03)
+  async setup(c) {
+    ctx = c; await setupOrchard(c); plants = new Batch('gather:finds', true); woods = new Batch('gather:trees', true, true); halo.name = 'gather:halo'; c.spaces.world.scene.add(plants.group, woods.group, halo); place(); for (const s of big) if (s.kind === 'tree') standing(s); for (const s of spawns) if (s.kind === 'item' || s.kind === 'patch') wear(s.x, s.z, 1.5, s.id === 'daisy' || s.id === 'poppy' ? 0.6 : 0.42, 0.03)
     c.save.slice<{ back: [string, number][]; half?: [string, number[]][]; drops?: [string, number, number, number][] }>('wild', { save: () => ({ back: spawns.filter(s => s.back > c.clock.day).map(s => [s.key, s.back]), half: big.filter(s => s.on && s.fruit!.includes(0)).map(s => [s.key, s.fruit!]), drops: [...drops].map(d => [d.id, +d.m.position.x.toFixed(2), +d.m.position.z.toFixed(2), d.m.scale.x]) }), load: d => {
       const by = new Map(spawns.map(s => [s.key, s])); for (const [k, b] of d.back) { const s = by.get(k); if (s) { s.back = b; s.on = false; s.fruit?.fill(0) } } for (const [k, f] of d.half ?? []) { const s = by.get(k); if (s?.fruit?.length === f.length) s.fruit = f }
       for (const [id, x, z, s] of d.drops ?? []) if (c.items.has(id)) dropFruit(id, new THREE.Vector3(x, heightAt(x, z) + 0.4, z), s); dirty = true } })

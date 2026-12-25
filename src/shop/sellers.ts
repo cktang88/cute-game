@@ -1,5 +1,6 @@
 /** Nettle's cart (she sells) and Fennimore's table (he buys). */
 import type { Ctx } from '../core/types.ts'
+import { lazyIcon } from '../ui/journal.ts'
 import { uiIcon } from '../ui/icons.ts'
 import { DETAIL_INFO, FORM_INFO, type Detail, type Form } from './jewelry/spec.ts'
 import { style } from './jewelry/bench.ts'
@@ -20,7 +21,7 @@ function stockOf(ctx: Ctx): Ware[] {
 }
 const CARDS: { form?: Form; detail?: Detail; cost: number; note: string }[] = [{ form: 'brooch', cost: 90, note: 'A pattern card. The pin goes at the back, she says, and looks at you as if you were about to ask.' }, { detail: 'wave', cost: 130, note: 'Somebody drew it on a long journey. You can tell where the road was bad.' }, { form: 'hairpin', cost: 110, note: 'From a cousin in the south who puts her whole hair up with one stick. Nettle has tried it. She does not wish to discuss it.' }, { form: 'lock', cost: 150, note: 'For a new baby, or anybody you would like to keep. The clouds go on top.' }, { detail: 'ginkgo', cost: 120, note: 'A pressed leaf, folded into a receipt. Trace it twice and it stops looking like a duck\'s foot.' }, { detail: 'knot', cost: 140, note: 'Two pages of diagrams and one of apology. Comes with the silk.' }]
 function open(ctx: Ctx, id: string, title: string, draw: (e: HTMLElement) => void) { if (!styled) { style(CSS); styled = true } const e = h('div', 'shop-deal'); draw(e); ctx.ui.open({ id, title, element: e, width: 'narrow', side: 'right' }) }
-const cell = (ctx: Ctx, id: string) => { const d = ctx.items.get(id), c = h('div', 'cell'), im = h('img'); im.src = ctx.items.icon(id); im.alt = ''; c.dataset.cat = d.category; c.append(im); return c }
+const cell = (ctx: Ctx, id: string) => { const d = ctx.items.get(id), c = h('div', 'cell'), im = h('img'); lazyIcon(im, id); im.alt = ''; c.dataset.cat = d.category; c.append(im); return c }
 const purse = (ctx: Ctx) => { const r = h('div', 'row soft', 'In your purse'); r.append(price(ctx.inventory.petals)); return r }
 export function openSeller(ctx: Ctx) {
   const draw = (e: HTMLElement) => {
