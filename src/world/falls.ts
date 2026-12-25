@@ -88,8 +88,8 @@ const sprayFrag = /* glsl */`${HEAD} varying float vA; varying vec3 vP; void mai
 const bowFrag = /* glsl */`${HEAD} varying vec3 vP; uniform sampler2D uDepth; uniform vec2 uRes, uNF; ${NOISE_GLSL}
 void main(){ vec3 V = normalize(vP - cameraPosition), c = vec3(${FALLS_BASE.x.toFixed(1)}, 6., ${(FALLS_BASE.z + 4).toFixed(1)}); float tc = max(dot(c - cameraPosition, V), 0.); vec3 q = cameraPosition + V * tc - c; q.y *= .75; float m = exp(-dot(q, q) * .0065);
   float zz = textureLod(uDepth, gl_FragCoord.xy / uRes, 0.).r; zz = uNF.x * uNF.y / (uNF.y - zz * (uNF.y - uNF.x)); m *= smoothstep(tc * .55, tc * .85, zz);
-  float a = degrees(acos(clamp(dot(V, -uKeyDir), -1., 1.))); float h = (a - 40.2) / 2.4, h2 = (53.6 - a) / 3.4; vec3 s = vec3(0.); s += vec3(exp(-pow((h - .92) * 3.6, 2.)) + .25 * exp(-pow((h - .05) * 5., 2.)), exp(-pow((h - .55) * 3.6, 2.)), exp(-pow((h - .20) * 3.6, 2.))); s += .22 * vec3(exp(-pow((h2 - .92) * 3.6, 2.)), exp(-pow((h2 - .55) * 3.6, 2.)), exp(-pow((h2 - .2) * 3.6, 2.)));
-  s += .05 * smoothstep(41., 34., a); float w = .75 + .5 * (vn(q.xy * .4 + uTime * .2, 512.) - .5); gl_FragColor = vec4(s * uSunE * giSunFar(c) * m * w * .075, 1.); }`
+  float a = degrees(acos(clamp(dot(V, -uKeyDir), -1., 1.))); float h = (a - 40.2) / 2.4, h2 = (53.6 - a) / 3.4; vec3 s = vec3(0.); s += vec3(exp(-pow((h - .92) * 3.6, 2.)) + .25 * exp(-pow((h - .05) * 5., 2.)), exp(-pow((h - .55) * 3.6, 2.)), exp(-pow((h - .20) * 3.6, 2.))); s += .10 * vec3(exp(-pow((h2 - .92) * 3.6, 2.)), exp(-pow((h2 - .55) * 3.6, 2.)), exp(-pow((h2 - .2) * 3.6, 2.)));
+  s += .05 * smoothstep(41., 34., a); float w = smoothstep(.25, .8, vn(q.xy * .16 + uTime * .05, 512.) * .7 + vn(q.xy * .5 - uTime * .12, 512.) * .3); s = mix(s, vec3(dot(s, vec3(.33))), .30); gl_FragColor = vec4(s * uSunE * giSunFar(c) * m * w * .046, 1.); } // a trace of colour that comes and goes with the mist`
 const parts: { update(ctx: Ctx): void }[] = []
 export function createFalls(ctx: Ctx) {
   const scene = ctx.spaces.world.scene, low = ctx.quality === 'low', U = waterUniforms, grp = new THREE.Group(); grp.name = 'Veil Falls'; scene.add(grp)

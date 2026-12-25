@@ -41,6 +41,8 @@ void airAlong(vec3 cam, vec3 wp, out vec3 T, out vec3 I){
 }
 vec3 applyAir(vec3 c, vec3 cam, vec3 wp){ if (uAtmos[4].z < .5) return c; vec3 T, I; airAlong(cam, wp, T, I);
   float vd = distance(cam, wp), dk = uAtmos[6].w * smoothstep(14., 75., vd) * (1. - smoothstep(.16, .5, dot(c, vec3(.2126, .7152, .0722)))); c *= 1. + dk * vec3(1.25, .82, .18); // by day far shade opens up; one gain for light and dark alike, so the crowns keep their form
+  { float l = dot(c, vec3(.2126, .7152, .0722)), hot = smoothstep(.1, .6, (c.r - max(c.g, c.b)) / max(c.r, .02)), mint = smoothstep(.0, .3, (min(c.g, c.b) - c.r) / max(c.g, .02)); // colour steps back with distance, reds and mint first, so that hills stay behind roofs
+    c = mix(c, l * vec3(1.03, 1., .93), smoothstep(28., 170., vd) * (.16 + .30 * hot + .26 * mint)); }
   return c * T + I * (1. - T); }
 #endif
 `

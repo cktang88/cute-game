@@ -60,6 +60,7 @@ void main(){
   if (uMirrorOn > .5 && LEVEL < 1.){ vec2 m = vMir.xy / vMir.w + Nf.xz * vec2(.05, .16) * smoothstep(.0, 25., dist + 6.); mir = textureLod(uMirror, clamp(m, .002, .998), 0.).rgb; } else mir = mix(skyAll(normalize(R)), sky * vec3(.55, .8, .5), smoothstep(.45, .1, R.y) * .6);
   if (LEVEL > 1. && LEVEL < 20.) mir = mix(sky * mix(vec3(.10, .12, .10), vec3(.34, .33, .27), smoothstep(.1, .5, R.y + g.x * .5)), mir, smoothstep(.60, .85, R.y)); // the gorge's basin mirrors its walls
   float nv = max(dot(N, V), 0.), F = .022 + .978 * pow(1. - nv, 5.); F = mix(F, 1., .06) * smoothstep(0., .1, dep + .05); F = min(F * 1.12, .92);
+  if (LEVEL < 1.) mir = mix(mir, vec3(dot(mir, vec3(.2126, .7152, .0722))) * vec3(.88, 1.02, 1.08), .55 * (1. - uAtmos[4].w)); // the far bank's flowers must not marble the lake pink
   col = mix(col, mir, F);
   // glitter: sharp facets catching the key light
   vec3 Ns = normalize(vec3(g.x * 1.5 + (c.x - .5) * .5, 1., g.y * 1.5 + (c.y - .5) * .5)), Hh = normalize(V + uKeyDir); float nh = max(dot(Ns, Hh), 0.), gl = pow(nh, 900.) * 9. + pow(nh, 120.) * .5; col += uSunE * vis * gl * mix(.5, 1., F) * mix(1., .55, uMoonKey);
