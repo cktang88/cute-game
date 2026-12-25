@@ -37,11 +37,14 @@ export function room(o: THREE.Vector3, yaw: number, pitch: number, want: number)
 /** The point the lens turns about: over the hero, but no nearer to a wall than a lens may be. */
 export const pivot = (o: THREE.Vector3) => hold(o)
 const ease = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }
+/** How far the view may stand back into the next room, 0 to 1. Less while it turns fast, or it would whip round the door posts. */
+export const beyond = { k: 1 }
 /** Where the lens goes: in the hero's own room it slides along the walls and under the ceiling, and through a doorway it stands back in the next room. Returns how far that is. */
 export function place(o: THREE.Vector3, yaw: number, pitch: number, want: number, out: THREE.Vector3) {
-  find(); const c = Math.cos(pitch), dx = Math.sin(yaw) * c, dy = Math.sin(pitch), dz = Math.cos(yaw) * c, L = room(o, yaw, pitch, want); let w = 0, x = 0, y = 0, z = 0
+  find(); const c = Math.cos(pitch), dx = Math.sin(yaw) * c, dy = Math.sin(pitch), dz = Math.cos(yaw) * c; let L = room(o, yaw, pitch, want), w = 0, x = 0, y = 0, z = 0
   for (const r of ROOMS) if (owned.has(r.id) && inRoom(r, o.x, o.z, M - 0.01)) {
     const e = M + 0.003; x = Math.max(r.x0 + e, Math.min(r.x1 - e, o.x + dx * want)); z = Math.max(r.z0 + e, Math.min(r.z1 - e, o.z + dz * want)); y = Math.max(0.26, Math.min(roof(r, x, z) - 0.01, o.y + Math.min(dy * want, 1.2 + 0.6 * Math.hypot(x - o.x, z - o.z)) /* right against the wall: over the ears, not from the ceiling */))
+    if (beyond.k < 1) { const wall = Math.min(dx ? ((dx > 0 ? r.x1 - e : r.x0 + e) - o.x) / dx : 99, dz ? ((dz > 0 ? r.z1 - e : r.z0 + e) - o.z) / dz : 99); if (L > wall) L = Math.max(0, wall) + (L - Math.max(0, wall)) * beyond.k }
     let d = 9; for (const q of doors) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(o.x - q.x) - q.hx), Math.max(0, Math.abs(o.z - q.z) - q.hz))); w = ease(d / 0.6) * (1 - ease((L - Math.hypot(x - o.x, y - o.y, z - o.z)) / 0.8)); break
   }
   out.set(o.x + dx * L, o.y + dy * L, o.z + dz * L); if (w) { out.x += (x - out.x) * w; out.y += (y - out.y) * w; out.z += (z - out.z) * w } hold(out); return out.distanceTo(o)
