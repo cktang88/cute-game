@@ -5,13 +5,16 @@ Round 5: faces 7, eyes 7, fur 6, clothing 6, from behind 6, body shape 5, motion
 Beside the references: CRITTERZ has long uneven strands, eyes seated in shaded sockets and one continuous head and body; ours still reads as a very good soft toy, with one shared body plan under twelve heads. First reactions are adoring for red panda, rabbit, hedgehog, mouse, otter; lukewarm for squirrel, badger, frog, owl. Nobody was called mad after round 2.
 Changed after round 5 and not judged: tapered squirrel tail, hedgehog chin, coats dimmed to suit the house.
 
-**Fur locks** (`src/critters/locks.ts`): up to 4,000 instanced locks per furred critter over the shells, paid for by drawing fewer shells. Longest on tail, cheeks and chest; they lag, blow in the wind, clump when wet and lie flat under scarves, straps and packs. Same camera, 14 critters: 1.78M triangles, was 1.99M; 153 draw calls, was 142.
+**Fur locks** (`src/critters/locks.ts`): up to 4,000 instanced locks per furred critter over the shells, paid for by drawing fewer shells. Longest on tail, cheeks and chest; they lag, blow in the wind, clump when wet and lie flat under scarves, straps and packs. Coat colour, wind and lag are shared with the shells.
 Blind judge, new against old: new preferred in all four pairs (noon, dusk, night, group), each "clearly"; fur 5.5 to 6 of 10. Its complaint was feathery clumps and long fur everywhere; both were refined afterwards and not judged again. Still open from it: otter and mouse look short-coated beside the foxes, ball heads on bean bodies, flat light between clumps.
 Badger's scarf end no longer floats and its ears are clean; scarves and ears looked at on all 12 species at portrait distance.
 
+**Cost** (all passes, front of the house): hero 46k triangles at low and 120k at high (limits 45k and 120k), was 222k and 396k. Villagers at low: 22k at 4 m, 12k at 21 m (limit 10k, over); at high 68k at 4 m, 51k at 7 m, 34k to 37k beyond 13 m (limit 35k, over up close). 14 close critters add 0.68M at high, 0.29M at low, 125 to 152 calls. Shells use a coarser skin, shadows use a rough stand-in, clothes and eyes have a simpler copy for distance. On low, tails look sparser.
+Old Mother camera spot: checked at noon, view is clear since flora's change.
+
 **Next:** real jewellery on `necklace` (`jw_` ids); separate body builds (shoulders, elbows, long otter, slim deer); brow and cheek planes in the skull; stronger happy face; frog skin; owl chest.
 
-**Checked:** same speed and distance at 30, 60 and 144 fps; jump, glide, swim; mirror changes and saves species and clothes; house camera from 96 spots (1 inside a wall, 15 tight in corners). 14 critters close to the camera add about 1.8M triangles, 153 draw calls and 0.4 to 0.6 ms of CPU a frame.
+**Checked:** same speed and distance at 30, 60 and 144 fps; jump, glide, swim; mirror changes and saves species and clothes; house camera from 96 spots (1 inside a wall, 15 tight in corners). 14 critters: see Cost and 0.4 to 0.6 ms of CPU a frame.
 **Not checked:** real frame rate (no GPU here), touch, gamepad and pointer lock on a device.
 
 **Needs from others**
