@@ -14,11 +14,15 @@ export const IGN = 'float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2
 
 const VERT = /* glsl */`
 attribute vec4 iPos; attribute vec4 iRot; attribute vec4 aCol; attribute vec2 aUv; attribute vec3 aCorner; attribute vec4 aData;
-uniform vec3 uEye; uniform vec4 uLod; uniform float uBend; uniform vec3 uSunDir;
+uniform vec3 uEye; uniform vec4 uPlayer; uniform vec4 uLod; uniform float uBend; uniform vec3 uSunDir;
 varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp, vOp; varying vec4 vOpen;
 ${WIND_GLSL}${TRAMPLE_GLSL}
 vec3 unpackTint(float f){ return vec3(floor(f/65536.), mod(floor(f/256.),256.), mod(f,256.))/127.5; }
 vec3 rotY(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, c*p.z-s*p.x); }
+// 1 where something would stand between the camera and the player: q is a point, r its half width.
+float inWay(vec3 q, float r, float tall){ vec3 a = uEye, b = uPlayer.xyz+vec3(0.,.55,0.); vec2 d = b.xz-a.xz; float L = dot(d,d); if (L > 200. || L < .5) return 0.;
+  float t = dot(q.xz-a.xz,d)/L, h = distance(q.xz, a.xz+d*t), y = mix(a.y,b.y,clamp(t,0.,1.));
+  return smoothstep(-.02,.06,t)*(1.-smoothstep(.88,.97,t))*(1.-smoothstep(r+.3,r+.75,h))*(1.-smoothstep(q.y+tall,q.y+tall*1.3+.25,y)); }
 vec3 plantPos(){
   float dist = distance(uEye, iPos.xyz);
   vFade = vec2(1.-smoothstep(uLod.x,uLod.y,dist), 1.-smoothstep(uLod.z,uLod.w,dist));
@@ -30,6 +34,7 @@ vec3 plantPos(){
     float a = uLod.y <= 0. ? 1. : smoothstep(0., .5, (dist/uLod.y-.9)*10. - h*.4), b = last > .5 ? vFade.y : 1.-smoothstep(0., .5, (dist/uLod.w-.9)*10. - .5 + h*.4 - .4);
     grow = a*b; s = iPos.w*step(.001, grow); vFade = vec2(0.,1.); }
   else if (uLod.w-uLod.z > uLod.w*.1) { s *= smoothstep(0., .8, vFade.y); vFade.y = 1.; }
+  if (uBend > 0.) s *= 1.-inWay(iPos.xyz, iPos.w*.55, iPos.w*1.25);
   float gd = fract(iRot.w*5.31); vec3 lp = rotY(position*vec3(.86+.28*gd,1.,.86+.28*gd), iRot.x)*s; if (iRot.z > 500.) { float k = iRot.z-1000.; vec2 gr = vec2(floor(k/256.), mod(k,256.))/127.5-1.; lp.y += dot(gr, lp.xz); } else lp.xz += iRot.z*lp.y*vec2(cos(iRot.w*40.), sin(iRot.w*40.));
   vec3 w = iPos.xyz + lp;
   vec2 g = windAt(vec3(iPos.x,0.,iPos.z) + lp*.35);
@@ -44,6 +49,7 @@ vec3 plantPos(){
     vec3 R = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), U = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
     if (aCorner.z > 1.5) { U = vec3(0.,1.,0.); R = normalize(vec3(R.x,0.,R.z)+vec3(1e-4,0.,0.)); }
     grow *= smoothstep(.7, 3., distance(uEye, w));
+    if (uBend <= 0.) grow *= 1.-inWay(w-vec3(0.,.5,0.), .35, 1.);
     float tw = aCorner.z > 1.5 ? 0. : sin(uTime*1.3+ph)*.05*gust, c = cos(tw), n = sin(tw); vec2 q = mat2(c,n,-n,c)*aCorner.xy*s*grow;
     w += R*q.x + U*q.y;
   }
@@ -86,21 +92,25 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
         lodDiscard(); vec4 tx = layerTex(); float mode = vInfo.y; vec3 wn = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec3 alb = tx.rgb*vCol.rgb; gAo = vCol.a; vec3 bump = vec3(0.);
         if (mode > 4.9) crownSurface(tx, wn, alb, gAo); else
         if (mode < .5 || (mode > 2.5 && mode < 4.9)) { if (tx.a < .5) discard; if (distance(vWp, cameraPosition) < .4) discard; }
+        // Real blades and petals carry uv.x in 2..3 across and 0..1 along: a midrib with side veins, or a fan of fine ones.
+        if (mode < 4.4 && vUv2.x > 1.5 && vInfo.x < .5) { vec2 q = vec2((vUv2.x-2.5)*2., vUv2.y); float m = abs(q.x), aw = fwidth(q.y*7.)+.02;
+          if (mode < .5) { float rib = 1.-smoothstep(.03,.1+fwidth(m),m), s1 = abs(fract(q.y*6.5-m*1.5)-.5)*2., sv = smoothstep(.72,.98,s1)*(1.-smoothstep(.25,.9,aw)); alb *= .9*mix(.93,1.1,smoothstep(.0,.8,1.-s1)); alb = mix(alb, alb*1.5+vec3(.03,.045,.01), max(rib,sv*.6)); gGloss = .5; }
+          else if (mode > 2.5 && mode < 3.5) { float f = smoothstep(.45,1.,abs(sin(q.x*13.+sin(q.y*5.)*.4)))*smoothstep(.05,.3,q.y)*(1.-smoothstep(.1,.4,fwidth(q.x)*3.)); alb *= 1.-.16*f; alb *= 1.+.14*smoothstep(.65,1.,m); gGloss = .12; } }
         if (mode < .5) { alb = mix(vec3(dot(alb,vec3(.3,.59,.11))), alb, .89)*vec3(1.,1.01,1.04); gThin = 1.; gWrap = .2; gRamp = 1.; gGlow = vec3(1.1,1.05,.5); }
-        else if (mode > 2.5 && mode < 3.5) { if (vInfo.x < .5) alb *= .84+.3*fnoise(vWp*vec3(70.,24.,70.)); gThin = .9; gWrap = .55; gAo = mix(1.,gAo,.7); gGlow = vec3(1.1,.95,.95); }
+        else if (mode > 2.5 && mode < 3.5) { if (vInfo.x < .5) alb *= vUv2.x > 1.5 ? 1. : .92+.12*fnoise(vWp*30.); gThin = .9; gWrap = .55; gAo = mix(1.,gAo,.7); gGlow = vec3(1.1,.95,.95); }
         else if (mode > 4.5 && mode < 4.9) { gThin = .8; gWrap = .5; gEmit = alb*uNight*alb*mix(.35,1.,gAo)*1.7; }
         else if (mode < 2.5) {
           float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = texture(uLayers, vec3(vUv2, vInfo.x), 2.).g*1.4;
-          float mossy, pile = 0.; vec3 mt = mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;
+          float mossy, pile = 0.; vec3 mt = mode > 1.5 ? mix(triLayer(vWp*1.7, wn, 30.), triLayer(vWp.zxy*.61+.3, wn, 30.), .3+.4*n1) : mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;
           if (mode > 1.5) { float n3 = fnoise(vWp*.9+7.), strata = fnoise(vec3(vWp.x*.7,vWp.y*4.,vWp.z*.7)); hgt = n2*.5+n1*.5+strata*.4+fnoise(vWp*26.)*.22*near;
             vec3 st = triLayer(vWp*.42, wn, 31.); hgt = hgt*.35 + st.g*1.1; alb = vCol.rgb*mix(vec3(.5,.56,.72),vec3(1.2,1.12,.98),clamp(st.g*1.5-.35+n3*.25-n2*.12,0.,1.)); float li = smoothstep(.66,.74,fnoise(vWp*5.+31.))*smoothstep(.5,.7,n3); alb = mix(alb, vec3(.42,.45,.3), li*.55); 
-            mossy = smoothstep(.62,.95,wn.y*.9+ (n1-.5)*.8+(n2-.5)*.35+edge); }
+            mossy = smoothstep(.7,.9,wn.y*.86+(n1-.5)*1.15+(n2-.5)*.4+edge); }
           else { pile = fnoise(vWp*vec3(46.,17.,46.))*.5+fnoise(vWp*vec3(90.,38.,90.)+3.)*.3*near+fz*.35; mossy = smoothstep(.56,.7, (1.-vCol.a) + (n1-.5)*.55+(n2-.5)*.4+(pile-.5)*.45 + wn.y*.2); } alb *= mix(1., .6, smoothstep(.3,.6,mossy)*(1.-smoothstep(.6,.95,mossy)));
           if (mode < 1.5) { gAo = 1.; alb = mix(vec3(dot(alb,vec3(.35,.5,.15))), alb, .72)*1.42; }
           vec3 moss = mix(vec3(.045,.12,.055),vec3(.27,.38,.09), clamp(fz*.55+n1*.45+n2*.25+wn.y*.24-.1,0.,1.)); if (mode < 1.5) { float c = clamp(fnoise(vWp*3.1+5.)*.5+n2*.4+pile*.75+wn.y*.12-.42,0.,1.); moss = mix(mix(vec3(.012,.04,.022),vec3(.075,.135,.028),smoothstep(0.,.45,c)),vec3(.25,.32,.075),smoothstep(.4,1.,c)); }
           alb = mix(alb, moss, mossy); if (mode < 1.5) alb *= mix(.38,1.,smoothstep(-.05,.5,vOp.y+(n1-.5)*.2)); hgt = mix(hgt, mode < 1.5 ? pile*1.6+n2*1.1 : fz*1.5+n2*.4, mossy);
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), N0 = normalize(vNormal); vec3 r1 = cross(py,N0), r2 = cross(N0,px); float det = dot(px,r1);
-          bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.05:.06)/max(abs(det),1e-9); bump *= min(1., 1.3/max(length(bump),1e-4)); if (mode < 1.5) bump *= 1.-.6*mossy;
+          bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.034:.06)/max(abs(det),1e-9); bump *= min(1., 1.3/max(length(bump),1e-4)); if (mode < 1.5) bump *= 1.-.6*mossy;
           gThin = max(mossy*.25, .16); gWrap = mossy*.3; }
         diffuseColor.rgb = alb;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEmit;')
@@ -111,16 +121,20 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
 }
 /** Wrapped diffuse plus light coming through leaves and petals when you look toward the sun. */
 export const LIGHT_GLSL = /* glsl */`
-varying vec3 vViewPosition; struct LambertMaterial { vec3 diffuseColor; float specularStrength; };
+varying vec3 vViewPosition; float gGloss = 0., gFill = 0.;
+struct LambertMaterial { vec3 diffuseColor; float specularStrength; };
 void RE_Direct_Lambert(const in IncidentLight directLight, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in LambertMaterial material, inout ReflectedLight reflectedLight){
   float nl = dot(gn, directLight.direction), d = saturate((nl+gWrap)/(1.+gWrap)); d *= mix(1., d, gWrap*.6);
   float back = saturate(-dot(gv, directLight.direction)); float thru = gThin*(pow(back,4.)*.95 + .3*saturate(.35-nl))*mix(.4,1.,gAo);
   vec3 c = directLight.color*RECIPROCAL_PI*mix(vec3(1.+.7*gThin*d),mix(vec3(.85,1.05,1.),vec3(1.92,1.78,1.32),d),gRamp);
   c *= mix(vec3(1.),vec3(1.,.93,.97),gRamp);
+  if (gGloss > 0.) { float sp = pow(saturate(dot(gn, normalize(directLight.direction+gv))), 26.); reflectedLight.directDiffuse += directLight.color*sp*gGloss*.16; }
   reflectedLight.directDiffuse += c*material.diffuseColor*(d*mix(.38,1.,gAo)) + c*material.diffuseColor*gGlow*thru; }
 void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in LambertMaterial material, inout ReflectedLight reflectedLight){
   // Leaves pass skylight down through the canopy, so shade under trees glows instead of going black.
   vec3 leafy = gThin*uSkyColor*mix(vec3(.62,.62,.6),vec3(.62,.86,.5),gRamp)*(.1+1.05*pow(gAo,1.4))*(1.-.92*uNight) + gThin*uSunColor*mix(vec3(.5,.44,.42),vec3(.4,.5,.08),gRamp)*gAo*gAo*(1.-.95*uNight);
+  leafy += gFill*uSkyColor*vec3(.5,.85,.95)*(1.-.9*uNight);
+  if (gGloss > 0.) reflectedLight.indirectDiffuse += uSkyColor*gGloss*.05*pow(1.-saturate(dot(gn,gv)),2.)*gAo*(1.-.9*uNight);
   // Moonlight keeps a readable blue floor under the trees at night.
   leafy += uNight*mix(vec3(.19,.31,.56),vec3(.26,.45,.66),gThin)*(.35+.65*gAo)*(.6+.4*gn.y);
   float rim = pow(1.-saturate(dot(gn,gv)),3.)*saturate(gn.y+.5); reflectedLight.indirectDiffuse += uNight*rim*vec3(.035,.06,.11)*gAo;

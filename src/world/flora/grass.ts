@@ -30,6 +30,8 @@ function patch(tile: number, blades: number, seg: number, seed: number) {
 const VERT = /* glsl */`
 attribute vec4 aRnd; attribute vec3 iTile; uniform float uTileSize; uniform vec4 uRange; uniform float uWide; uniform vec3 uEye; uniform vec3 uSunDir;
 uniform highp sampler2D uHeight; uniform sampler2D uMeadow, uClear; varying vec3 vG; varying vec4 vB; varying vec3 vGn;
+// Short turf in rounded patches a few metres across: understorey.ts puts clover and daisies there.
+float turf(vec2 p){ return .55*sin(p.x*.37+sin(p.y*.21)*2.)*sin(p.y*.33+sin(p.x*.17)*2.4) + .45*sin(p.x*.13+1.3)*cos(p.y*.11+sin(p.x*.09)); }
 float drift(vec2 p){ return .6*sin(p.x*.11+sin(p.y*.083)*1.9)*cos(p.y*.097+sin(p.x*.061)*2.3) + .4*sin(p.x*.31-p.y*.17+sin(p.y*.23)*1.4); }
 ${WIND_GLSL}${GROUND_GLSL}${TRAMPLE_GLSL}
 float hAt(ivec2 p){ return texelFetch(uHeight, clamp(p, ivec2(0), ivec2(${GRID - 1})), 0).r; }
@@ -48,7 +50,7 @@ vec3 gN; vec3 bladePos(){
   float keep = smoothstep(uRange.x,uRange.y,dist+(aRnd.x-.5)*uRange.y*.2)*(1.-smoothstep(uRange.z,uRange.w,dist+(aRnd.x-.5)*uRange.w*.2));
   keep *= step(aRnd.y*.92+.04, mix(g.a, smoothstep(0.,.45,g.a), m.a)); 
   keep *= step(.5, texture2D(uClear, xz/512.+.5).r);
-  float h = m.r*mix(.38,1.,aRnd.z)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*.95*keep*smoothstep(0.,.5,g.a); 
+  float h = m.r*mix(.38,1.,aRnd.z)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*mix(.3,1.,smoothstep(-.42,-.12,turf(xz)+(ch-.5)*.22))*.95*keep*smoothstep(0.,.5,g.a); 
   float w = uWide*mix(.55,1.5,aRnd.w*aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*step(.01,keep)*mix(1.,.8,m.b);
   float ang = aRnd.x*6.283; vec2 lean = normalize(vec2(cos(ang),sin(ang))*.7 + vec2(cos(ca),sin(ca)));
   vec2 wind = windAt(vec3(xz.x,0.,xz.y)); float gust = length(wind);
@@ -66,7 +68,7 @@ vec3 gN; vec3 bladePos(){
   vG = mix(root, mix(tip, gc*1.12, far*.75), pow(t, mix(1.55,.7,far)));
   // Beyond the reach of real flowers a few blades carry their colours, so far banks still show drifts.
   // Drifts of different grasses: blue-green fescue, lime meadow grass, ripe gold. Ragged edges, because each tuft chooses.
-  float sw = drift(xz) + (ch-.5)*.3; vec3 hue = mix(vec3(.62,.96,1.3), vec3(1.), smoothstep(-.6,-.2,sw)); hue = mix(hue, vec3(1.32,1.16,.62), smoothstep(.1,.38,sw)); hue = mix(hue, vec3(1.75,1.2,.6), smoothstep(.55,.8,sw));
+  float sw = drift(xz) + (ch-.5)*.3; vec3 hue = mix(vec3(.62,.96,1.3), vec3(1.), smoothstep(-.6,-.2,sw)); hue = mix(hue, vec3(1.2,1.12,.72), smoothstep(.1,.38,sw)); hue = mix(hue, vec3(1.5,1.14,.66), smoothstep(.55,.8,sw));
   vG *= mix(vec3(1.), hue, (.45+.55*t)*(1.-.75*m.a)*mix(1.,.8,far));
   float dr = abs(sin(xz.x*.043+sin(xz.y*.031)*2.1)*cos(xz.y*.052+sin(xz.x*.027)*1.7)), fl = smoothstep(55.,95.,dist)*step(aRnd.y,.34)*(1.-smoothstep(.1,.24,dr))*(1.-m.a)*(1.-m.b);
   vG = mix(vG, aRnd.z<.4 ? vec3(.62,.6,.55) : aRnd.z<.75 ? vec3(.36,.27,.62) : vec3(.68,.5,.1), fl*t*.85);
@@ -79,8 +81,8 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
   const meadow = meadowMap(), S2 = Math.SQRT2
   const clear = new THREE.DataTexture(clearMask, 1024, 1024, THREE.RedFormat); clear.needsUpdate = true; let seen = clearVersion()
   const levels = [
-    { tile: 2, per: 285, seg: 3, wide: 0.0135, r: [-2, -1, 7.5, 10.5] }, { tile: 4, per: 74, seg: 2, wide: 0.034, r: [6.5, 9.5, 24, 31] },
-    { tile: 10, per: 13, seg: 1, wide: 0.14, r: [22, 30, 62, 80] }, { tile: 24, per: 2, seg: 1, wide: 0.42, r: [56, 76, 150, 190] },
+    { tile: 2, per: 285, seg: 3, wide: 0.0135, r: [-2, -1, 6.6, 9.2] }, { tile: 4, per: 74, seg: 2, wide: 0.034, r: [5.8, 8.4, 21, 28] },
+    { tile: 10, per: 13, seg: 1, wide: 0.14, r: [19, 27, 62, 80] }, { tile: 24, per: 2, seg: 1, wide: 0.42, r: [56, 76, 150, 190] },
   ]
   for (const [li, L] of levels.entries()) {
     const geo = patch(L.tile, Math.round(L.tile * L.tile * L.per * hq), L.seg, 31 + li), far = L.r[3] * reach, near = Math.max(0, L.r[0] * reach), max = Math.ceil((far * 2 / L.tile + 3) ** 2 * 0.75), buf = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); buf.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iTile', buf); geo.instanceCount = 0
@@ -90,12 +92,12 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', 'vec3 bp = bladePos(); vec3 objectNormal = gN;').replace('#include <begin_vertex>', 'vec3 transformed = bp;')
         .replace('#include <shadowmap_vertex>', '#if defined( USE_SHADOWMAP )\nworldPosition.xyz += uSunDir*.12;\n#endif\n#include <shadowmap_vertex>')
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vG; varying vec4 vB; varying vec3 vGn; uniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = .3, gRamp = .3; vec3 gGlow = vec3(.95,.95,.5);\n${IGN}`)
-        .replace('#include <map_fragment>', 'vec3 gg = mix(vec3(dot(vG,vec3(.3,.59,.11))), vG, .95); diffuseColor.rgb = gg*(1.+(.3*smoothstep(.75,1.,abs(vB.w))-.22*smoothstep(.3,0.,abs(vB.w)))*smoothstep(.4,.95,vB.z)); gAo = vB.y; gThin = vB.x*vB.z*.45;')
+        .replace('#include <map_fragment>', 'vec3 gg = mix(vec3(dot(vG,vec3(.3,.59,.11))), vG, .95); diffuseColor.rgb = gg*(1.+(.3*smoothstep(.75,1.,abs(vB.w))-.22*smoothstep(.3,0.,abs(vB.w)))*smoothstep(.4,.95,vB.z)); gAo = mix(.34,1.,vB.y); gFill = 1.1; gThin = vB.x*vB.z*.45;')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_lambert_pars_fragment>', LIGHT_GLSL)
     }
     mat.customProgramCacheKey = () => 'flora-grass'
     const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData.noReflect = true; mesh.name = `flora:grass${li}`; scene.add(mesh)
-    const T = L.tile, rad = T * S2 / 2 + 1.2, a = buf.array as Float32Array
+    const T = L.tile, rad = T * S2 / 2 + 0.75, a = buf.array as Float32Array
     onCull((pl, e) => {
       let n = 0; const n0 = Math.floor((e.x - far) / T), n1 = Math.floor((e.x + far) / T), m0 = Math.floor((e.z - far) / T), m1 = Math.floor((e.z + far) / T)
       for (let j = m0; j <= m1; j++) for (let i = n0; i <= n1; i++) {
