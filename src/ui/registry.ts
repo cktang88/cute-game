@@ -20,3 +20,18 @@ export const people = new Map<string, Person>()
 /** Adding an action with an existing id replaces it. */
 export function registerItemAction(a: ItemAction) { const i = itemActions.findIndex(x => x.id === a.id); i < 0 ? itemActions.push(a) : itemActions[i] = a }
 export function registerPerson(p: Person) { people.set(p.name, { ...people.get(p.name), ...p }) }
+/** One line of Ansel's order book, as the journal's Orders page draws it: an old ledger, never a quest list. Text may use *emphasis*, which is his own later note. */
+export interface Order {
+  /** e.g. 'Osric' */ who: string
+  /** in his words: 'Silver, with a moonstone, and something to hang it by.' */ what: string
+  /** 'Paid, in candles.' */ paid: string
+  /** written small beside it: where to look. Leave out once it is no use any more */ margin?: string
+  /** what it takes, each with a picture (any item id, a finished piece included) and how many of it the player has now */ needs: { item: string; name: string; have: number }[]
+  /** a finished piece in the bag that would do: its id, and what the pencil says about it, e.g. 'This would do. He is on the pier from about eight.' */ made?: { item: string; note: string }
+  /** ticked, and the piece that was given if it is known */ done: boolean; gave?: string
+}
+export interface OrderBook { /** the old, finished ones, for the top of the page */ past: string[]; orders: Order[]; /** two pages still wet and stuck together: draw them shut, `orders` then holds only what can be read */ stuck: boolean; sig: string }
+let book: (() => OrderBook | null) | null = null
+/** null until the player has the book; the tab is not there before that. */
+export function registerOrders(f: () => OrderBook | null) { book = f }
+export const orderBook = () => book?.() ?? null
