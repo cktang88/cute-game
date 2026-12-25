@@ -34,9 +34,9 @@ Trees only, all passes, shadows included, summed from `tools/cost.mjs`; the firs
 | low, before | 167k | 116k | 160k | 44k | 107k | 116k | - | - |
 | low, now | 5k | 9k | 54k | 1k | 37k | 14k | - | - |
 | high, before | 452k | - | 489k | - | 292k | 273k | 543k | 252k |
-| high, now | 165k | - | 215k | - | - | - | 165k | 182k |
+| high, now | 165k | - | 215k | - | - | - | 253k | 182k |
 
-Flora and trees together in Hushwood on high: 1.15M of the shared 1.4M. The last cherry change came after these figures.
+Flora and trees together in Hushwood on high: 1.15M of the shared 1.4M. Hushwood and Blossom on high were measured after the last cherry change, the rest just before it.
 Atlas memory, calculated: about 100 MB on high, 56 MB on medium, 39 MB on low, mipmaps included.
 Setup: about 0.8 s to build all 16 trees in Node, target 0.5 s **not met**. Taking the photographs adds about 0.1 s of main-thread time here, on software rendering; not measured on a real graphics card.
 
