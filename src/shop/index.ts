@@ -40,7 +40,7 @@ function furnish(ctx: Ctx) {
   put(wall(0, 0, 0), 93.9, 113.8, 0, 'wall', [[0, 0.28, 0, 2.6, 0.56, 0.4]], [[0, 0, 1.3, 0.2, 0.55]])
   for (const [x, z, r] of [[86.2, 98.2, 1.5], [87.6, 100, 1.3], [75.2, 98.6, 2], [76, 100.6, 1.6], [77.5, 108.8, 2], [78.6, 106.8, 1.5], [93.9, 113.2, 1.5]]) clearGround(x, z, r)
   const use = (x: number, z: number, r: number, label: string | (() => string | null), f: () => void, pr = 0.4) => ctx.interactables.add({ space: 'world', position: new THREE.Vector3(x, heightAt(x, z), z), radius: r, priority: pr, prompt: typeof label === 'string' ? () => label : label, interact: f })
-  use(86.3, 98.5, 1.9, 'Sit down at the bench', () => openBench(ctx)); const there = (id: string, x: number, z: number) => () => { const b = bodies.find(q => q.v.id === id)!; return !person(id).met || b.inside || Math.hypot(b.pos.x - x, b.pos.z - z) > 6 ? null : id === 'nettle' ? 'Look over the cart' : 'Show Fennimore what you have' }
+  use(86.3, 98.5, 1.9, () => S.untried.length ? 'Try something new at the bench' : 'Sit down at the bench', () => openBench(ctx)); const there = (id: string, x: number, z: number) => () => { const b = bodies.find(q => q.v.id === id)!; return !person(id).met || b.inside || Math.hypot(b.pos.x - x, b.pos.z - z) > 6 ? null : id === 'nettle' ? 'Look over the cart' : 'Show Fennimore what you have' }
   use(75.4, 98.9, 2.1, there('nettle', 75, 98), () => openSeller(ctx), 1.2); use(77.5, 108.6, 2.1, there('fennimore', 77.5, 109.4), () => openBuyer(ctx), 1.2)
 }
 /** Patterns the valley teaches: what a solved puzzle looked like, worked in metal. */

@@ -53,10 +53,10 @@ export class Hud {
     if (this.rows.size > 5) { const [k, o] = this.rows.entries().next().value!; o.e.classList.add('out'); setTimeout(() => o.e.remove(), 300); this.rows.delete(k) }
   }
   toast(msg: string, o: Parameters<UiApi['toast']>[1] = {}) {
-    const k = o.kind ?? 'info', same = [...this.toasts.children].find(c => c.getAttribute('data-m') === msg && !c.classList.contains('out')); if (same) return
+    const k = o.kind ?? 'info', key = (o.title ?? '') + msg, same = [...this.toasts.children].find(c => c.getAttribute('data-m') === key && !c.classList.contains('out')); if (same) return
     const icon = o.icon && this.ctx.items.has(o.icon) ? this.ctx.items.icon(o.icon) : o.icon ?? { item: 'bag', info: 'leaf', good: 'check', warn: 'warn' }[k]
-    const t = el('div', 'toast ' + k, `<i>${iconHtml(icon)}</i><span>${esc(msg)}</span>`); t.dataset.m = msg; this.toasts.append(t); while (this.toasts.children.length > 4) this.toasts.firstChild!.remove()
-    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300) }, 2600 + msg.length * 45)
+    const t = el('div', 'toast ' + k + (o.title ? ' learnt' : ''), `<i>${iconHtml(icon)}</i><span>${o.title ? `<b>${esc(o.title)}</b>` : ''}${esc(msg)}</span>`); t.dataset.m = key; this.toasts.append(t); while (this.toasts.children.length > 4) this.toasts.firstChild!.remove()
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300) }, (o.title ? 5600 : 2600) + msg.length * 45)
   }
   banner(title: string, sub?: string) { this.banners.push([title, sub]) }
   private showBanner([title, sub]: [string, string?]) {

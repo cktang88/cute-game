@@ -6,7 +6,7 @@ import { DETAIL_INFO, FORM_INFO, type Detail, type Form } from './jewelry/spec.t
 import { style } from './jewelry/bench.ts'
 import { demand, demandNote, noteSale } from './market.ts'
 import { did, h, S, warm } from './state.ts'
-import { reward, services } from './talk.ts'
+import { reward, sample, services } from './talk.ts'
 const CSS = `.shop-ware { display: grid; grid-template-columns: 58px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1.25px solid var(--line) } .shop-ware .cell { width: 58px } .shop-ware p { font-size: 15px; line-height: 1.25 } .shop-ware .btn { min-width: 84px }
 .shop-deal { display: flex; flex-direction: column; gap: 4px } .shop-deal .shop-ware .btns { display: flex; gap: 6px } .shop-deal .count { font-weight: 700; color: var(--ink-faint); font-size: 14px }
 @media (max-width: 620px) { .shop-ware { grid-template-columns: 58px minmax(0, 1fr) auto } .shop-ware:has(> .btns) { grid-template-columns: 58px minmax(0, 1fr); row-gap: 6px } .shop-ware > .btns { grid-column: 2; display: flex; gap: 6px; justify-content: flex-end } }`
@@ -36,7 +36,7 @@ export function openSeller(ctx: Ctx) {
     for (const c of CARDS) {
       if (c.form && S.forms.includes(c.form) || c.detail && S.details.includes(c.detail)) continue
       const b = h('button', 'btn small'); b.append(price(c.cost)); b.disabled = ctx.inventory.petals < c.cost; b.onclick = () => { ctx.inventory.petals -= c.cost; reward(ctx, null, { form: c.form, detail: c.detail }); draw(e) }
-      const i = h('div', 'cell'); i.dataset.cat = 'jewelry'; i.innerHTML = uiIcon('jewelry'); (i.firstElementChild as SVGElement).style.width = '34px'; e.append(h('div', 'shop-ware', '', [i, h('div', '', '', [h('div', 'h2', c.form ? `How to make a ${FORM_INFO[c.form].label.toLowerCase()}` : `The ${DETAIL_INFO[c.detail!].label.toLowerCase()} pattern`), h('p', 'soft', c.note)]), b]))
+      const i = cell(ctx, sample(c.form, c.detail)); e.append(h('div', 'shop-ware', '', [i, h('div', '', '', [h('div', 'h2', c.form ? `How to make a ${FORM_INFO[c.form].label.toLowerCase()}` : `The ${DETAIL_INFO[c.detail!].label.toLowerCase()} pattern, for jewelry`), h('p', 'soft', c.note)]), b]))
     }
   }
   open(ctx, 'seller', 'Nettle\'s cart', draw)

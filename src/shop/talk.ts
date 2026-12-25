@@ -6,7 +6,7 @@ import { registerPerson } from '../ui/registry.ts'
 import { bodies, body, face, release, type Body } from './folk.ts'
 import { applies, fill, IDLE, weight, type Idle } from './people/idle.ts'
 import type { Say, Step, Talk } from './people/types.ts'
-import { DETAIL_INFO, FORM_INFO, decode } from './jewelry/spec.ts'
+import { DETAIL_INFO, FORM_INFO, decode, encode, type Detail, type Form } from './jewelry/spec.ts'
 import { h, now, person, S, warm } from './state.ts'
 import { base, score, seen } from './taste.ts'
 import { PEOPLE } from './people/index.ts'
@@ -94,12 +94,15 @@ async function run(ctx: Ctx, b: Body, t: Talk): Promise<Last> {
   return { line: rest[rest.length - 1], n: rest.length - 1, gives: t.gives }
 }
 interface Last { line: Say; n: number; gives?: Step['gives'] }
+/** A plain piece that shows a form or a pattern, for its picture. */
+export const sample = (form: Form = 'pendant', detail: Detail = 'plain') => encode({ form, metal: 'silver', stones: ['moonstone'], detail, quality: 1 })
+function learnt(ctx: Ctx, what: Form | Detail, title: string, msg: string, icon: string) { S.untried.push(what); ctx.ui.toast(msg, { kind: 'good', title, icon }) }
 export function reward(ctx: Ctx, b: Body | null, g?: Step['gives']) {
   if (!g) return; const at = b?.pos.clone().setY(b.pos.y + 0.8)
   if (g.item && ctx.items.has(g.item)) ctx.inventory.add(g.item, 1, at)
   if (g.petals) { ctx.inventory.petals += g.petals; ctx.audio.play('coin') }
-  if (g.form && !S.forms.includes(g.form)) { S.forms.push(g.form); ctx.ui.toast(`You can make a ${FORM_INFO[g.form].label.toLowerCase()} now`, { kind: 'good', icon: uiIcon('jewelry') }) }
-  if (g.detail && !S.details.includes(g.detail)) { S.details.push(g.detail); ctx.ui.toast(`You can work in ${DETAIL_INFO[g.detail].label.toLowerCase()} now`, { kind: 'good', icon: uiIcon('jewelry') }) }
+  if (g.form && !S.forms.includes(g.form)) { S.forms.push(g.form); learnt(ctx, g.form, FORM_INFO[g.form].label, 'You can make one now, at the jewelry bench in Mosswick.', sample(g.form)) }
+  if (g.detail && !S.details.includes(g.detail)) { S.details.push(g.detail); learnt(ctx, g.detail, DETAIL_INFO[g.detail].label, 'A new pattern for the jewelry bench in Mosswick.', sample(undefined, g.detail)) }
 }
 export async function converse(ctx: Ctx, b: Body) {
   if (on || !b.rig) return; const p = person(b.v.id), un = ctx.input.lock('talk'), wasShop = b.busy === 'shop'; hush(b.v.id); b.busy = 'talk'; on = { b, until: 0 }

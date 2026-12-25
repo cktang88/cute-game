@@ -139,7 +139,8 @@ export interface PanelSpec { id: string; title: string; element: HTMLElement; on
 export interface DialogueLine { who: string; text: string; mood?: Parameters<CritterRig['mood']>[0] }
 export interface UiApi {
   root: HTMLElement
-  toast(msg: string, o?: { icon?: string; kind?: 'item' | 'info' | 'good' | 'warn' }): void
+  /** `title` makes it a larger notice with a heading, for something learnt; `icon` may then be any item id, shown as a picture. */
+  toast(msg: string, o?: { icon?: string; kind?: 'item' | 'info' | 'good' | 'warn'; title?: string }): void
   /** Big centred title card, for discoveries. */
   banner(title: string, sub?: string): void
   open(p: PanelSpec): void

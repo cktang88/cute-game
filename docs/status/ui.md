@@ -49,3 +49,4 @@ Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). The
 
 **Not checked:** a real gamepad, a real phone, and anybody listening to the sound (levels, spectra and tuning are measured only; not compared with reference recordings).
 - First-time hints (`Hud.hints`): each goes for good once the thing is done, showing or not, or after three ten-second showings; kept in `mosswick-hints`, cleared by New game. Held by uitest.
+- `ctx.ui.toast(msg, { title, icon: itemId })` is the larger notice for something learnt, with its picture. Forms and patterns use it; `S.untried` marks them New at the bench until chosen.
