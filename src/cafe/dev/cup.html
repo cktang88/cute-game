@@ -1,14 +1,14 @@
 <!doctype html><meta charset=utf8><style>body{margin:0;background:#222}canvas{display:block}</style><script type=module>
 import * as THREE from 'three'
 import { CupSim, TUNE } from '../cup/sim.ts'
-import { handAt, lengthOf } from '../cup/hands.ts'
+import { handAt, lengthOf, PATTERNS, wiggle } from '../cup/hands.ts'
 const q = new URLSearchParams(location.search), N = +(q.get('n') ?? 640)
 const r = new THREE.WebGLRenderer({ preserveDrawingBuffer: true }); r.setSize(N, N); document.body.append(r.domElement)
 const sim = new CupSim(r, N), s = new THREE.Scene(), c = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-const m = new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 u; uniform sampler2D t; void main(){ vec4 d=texture2D(t,u); vec3 b=mix(vec3(.84,.65,.40),vec3(.62,.40,.18),d.g); vec3 k=mix(b,vec3(.95,.91,.83),smoothstep(0.,1.,d.r)); if(length((u*2.-1.)*1.04)>1.) k=vec3(.9); gl_FragColor=vec4(k,1.); }` })
+const m = new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 u; uniform sampler2D t; void main(){ vec4 d=texture2D(t,1.-u); /* as the drinker sees it */ vec3 b=mix(vec3(.84,.65,.40),vec3(.62,.40,.18),d.g); vec3 k=mix(b,vec3(.95,.91,.83),smoothstep(0.,1.,d.r)); if(length((u*2.-1.)*1.04)>1.) k=vec3(.9); gl_FragColor=vec4(k,1.); }` })
 s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); const gl = r.getContext()
 const D = { ...TUNE }
-window.run = (p, upto = 1, o = {}, foam = .5, dt = 1 / (+q.get("hz") || 60)) => { Object.assign(TUNE, D, o); sim.reset(3); const T = lengthOf(p) * upto; for (let t = dt; t < T + .35; t += dt) sim.step(dt, t <= T ? handAt(p, t, dt) : null, { foam }); m.uniforms.t.value = sim.texture; r.setRenderTarget(null); r.render(s, c); sync() }
+window.run = (p, upto = 1, { keys, ...o } = {}, foam = .5, dt = 1 / (+q.get("hz") || 60)) => { Object.assign(TUNE, D, o); if (keys) PATTERNS[p] = new Function('wiggle', 'return ' + keys)(wiggle); sim.reset(3); const T = lengthOf(p) * upto; for (let t = dt; t < T + .35; t += dt) sim.step(dt, t <= T ? handAt(p, t, dt) : null, { foam }); m.uniforms.t.value = sim.texture; r.setRenderTarget(null); r.render(s, c); sync() }
 const sync = () => { const g = (window.st?.r ?? r).getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)) }
 window.__ready = true
 </script>

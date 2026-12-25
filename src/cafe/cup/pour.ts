@@ -55,6 +55,7 @@ export const pour = (made: Made) => (c: Counter): Step<Poured> => {
       else c.words(st.level < 0.3 ? 'Hold to pour. The cup is deep yet, so the milk will go under.' : st.level < 0.56 ? 'Keep going, round and round. It turns from dark to caramel.' : g.white < 1.8 ? 'Now it lies on top. Stay still and it spreads; wiggle, and it folds into leaves.' : hand.touch ? 'Lift the jug for a thin stream that draws a line through it all.' : 'Right button, or Space while you pour, lifts the jug: a thin stream that draws a line through it all.')
       if (!over) { if (g.white > 0.3 && still > 1.2) { if (!asked) { asked = true; c.root.classList.remove('hold'); c.buttons(['That is it', finish]) } } else if (asked && still === 0) { asked = false; c.root.classList.add('hold'); c.buttons() } }
     }
+    if (over) st.turn = Math.min(1, st.turn + dt / 1.5)
     st.step(dt, pouring ? p : null, milk, over ? { x: 2.6, y: -1.6, rest: true } : { x: at.x, y: at.y })
     if ((hum -= dt) < 0 && pouring) { hum = 0.13; ctx.audio.play('water', { pitch: 0.75 + st.level * 0.7 + p.float * 0.12, volume: 0.10 + 0.08 * (1 - p.float) }) }
     if (w && hh && !(c as { blind?: boolean }).blind) st.draw(w, hh)
