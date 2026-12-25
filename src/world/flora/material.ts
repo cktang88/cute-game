@@ -77,17 +77,17 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean) {
       .replace('#include <map_fragment>', /* glsl */`
         lodDiscard(); vec4 tx = layerTex(); float mode = vInfo.y; vec3 wn = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec3 alb = tx.rgb*vCol.rgb; gAo = vCol.a; vec3 bump = vec3(0.);
         if (mode < .5 || mode > 2.5) { if (tx.a < .5) discard; if (distance(vWp, cameraPosition) < .4) discard; }
-        if (mode < .5) { alb = mix(vec3(dot(alb,vec3(.3,.59,.11))), alb, .89)*vec3(1.,1.01,1.04); gThin = 1.; gWrap = .34; gRamp = 1.; gGlow = vec3(1.1,1.05,.5); }
+        if (mode < .5) { alb = mix(vec3(dot(alb,vec3(.3,.59,.11))), alb, .89)*vec3(1.,1.01,1.04); gThin = 1.; gWrap = .2; gRamp = 1.; gGlow = vec3(1.1,1.05,.5); }
         else if (mode > 2.5 && mode < 3.5) { if (vInfo.x < .5) alb *= .84+.3*fnoise(vWp*vec3(70.,24.,70.)); gThin = .9; gWrap = .55; gAo = mix(1.,gAo,.7); gGlow = vec3(1.1,.95,.95); }
         else if (mode < 2.5) {
           float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = tx.g;
-          float mossy; vec3 mt = mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.9;
+          float mossy; vec3 mt = mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;
           if (mode > 1.5) { float n3 = fnoise(vWp*.9+7.), strata = fnoise(vec3(vWp.x*.7,vWp.y*4.,vWp.z*.7)); hgt = n2*.5+n1*.5+strata*.4+fnoise(vWp*26.)*.22*near;
             vec3 st = triLayer(vWp*.42, wn, 31.); hgt = hgt*.35 + st.g*1.1; alb = vCol.rgb*mix(vec3(.5,.56,.72),vec3(1.2,1.12,.98),clamp(st.g*1.5-.35+n3*.25-n2*.12,0.,1.)); float li = smoothstep(.66,.74,fnoise(vWp*5.+31.))*smoothstep(.5,.7,n3); alb = mix(alb, vec3(.42,.45,.3), li*.55); 
             mossy = smoothstep(.62,.95,wn.y*.9+ (n1-.5)*.8+(n2-.5)*.35+edge); }
-          else mossy = smoothstep(.55,.8, (1.-vCol.a) + (n1-.5)*.5+(n2-.5)*.35+edge*near + wn.y*.22); alb *= mix(1., .6, smoothstep(.3,.6,mossy)*(1.-smoothstep(.6,.95,mossy)));
+          else mossy = smoothstep(.48,.86, (1.-vCol.a) + (n1-.5)*.5+(n2-.5)*.35+edge*near + wn.y*.22); alb *= mix(1., .6, smoothstep(.3,.6,mossy)*(1.-smoothstep(.6,.95,mossy)));
           if (mode < 1.5) gAo = 1.;
-          vec3 moss = mix(vec3(.04,.1,.045),vec3(.3,.37,.085), clamp(fz*1.7+n2*.35-.16,0.,1.));
+          vec3 moss = mix(vec3(.04,.1,.045),vec3(.3,.37,.085), clamp(fz*1.2+n2*.4-.08,0.,1.));
           alb = mix(alb, moss, mossy); hgt = mix(hgt, fz*1.5+n2*.4, mossy);
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), N0 = normalize(vNormal); vec3 r1 = cross(py,N0), r2 = cross(N0,px); float det = dot(px,r1);
           bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.05:.06)/max(abs(det),1e-9); bump *= min(1., 1.3/max(length(bump),1e-4));

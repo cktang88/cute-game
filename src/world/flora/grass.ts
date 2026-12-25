@@ -43,7 +43,7 @@ vec3 gN; vec3 bladePos(){
   // Clumps: neighbours lean together and share a height, so the meadow has tufts and partings.
   vec2 cw = xz*.85 + vec2(sin(xz.y*1.7),cos(xz.x*1.9))*.35, cid = floor(cw); float ch = mix(hash2(cid), aRnd.z, .35), ca = hash2(cid+7.)*6.283;
   float keep = smoothstep(uRange.x,uRange.y,dist+(aRnd.x-.5)*uRange.y*.2)*(1.-smoothstep(uRange.z,uRange.w,dist+(aRnd.x-.5)*uRange.w*.2));
-  keep *= step(aRnd.y*.92+.04, g.a*mix(1.,.86,m.a)); 
+  keep *= step(aRnd.y*.92+.04, mix(g.a, smoothstep(0.,.45,g.a), m.a)); 
   keep *= step(.5, texture2D(uClear, xz/512.+.5).r);
   float h = m.r*mix(.38,1.,aRnd.z)*mix(.6,1.45,ch*ch)*.95*keep*smoothstep(0.,.5,g.a); 
   float w = uWide*mix(.55,1.5,aRnd.w*aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*step(.01,keep)*mix(1.,.8,m.b);

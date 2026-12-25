@@ -73,12 +73,12 @@ export function theStand(): Stand {
   }
   const trees: Tree[] = [], saplings: Stand['saplings'] = []
   for (const t of all) { if (t.dead) continue; if (t.age < 4) { saplings.push({ x: t.x, z: t.z, s: 0.5 + t.age * 0.32 + r() * 0.3, kind: t.k }); continue }
-    const s = t.s * Math.min(1.06, 0.42 + t.age * 0.066); trees.push({ x: t.x, z: t.z, y: heightAt(t.x, t.z) - 0.05, kind: t.k, variant: Math.floor(r() * 3), s, yaw: r() * 6.283, age: t.age, height: BIO[t.k].h * s }) }
+    const vary = Math.abs(Math.sin(t.x * 12.9 + t.z * 78.2) * 43758.5) % 1, s = t.s * Math.min(1.06, 0.42 + t.age * 0.066) * (t.fixed ? 1 : 0.7 + 0.55 * vary); trees.push({ x: t.x, z: t.z, y: heightAt(t.x, t.z) - 0.05, kind: t.k, variant: Math.floor(r() * 3), s, yaw: r() * 6.283, age: t.age, height: BIO[t.k].h * s }) }
   // ---- pines climb the valley walls until it gets too steep
   for (let i = 0; i < 9000; i++) { const a = r() * 6.283, d = 206 + r() * 49, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x) > 252 || Math.abs(z) > 252) continue
     const h = heightAt(x, z), sl = F.slope(x, z); if (h < 6 || h > 74 || sl > 0.5 || waterDist(x, z) < 4 || pathDist(x, z) < 6) continue; if (r() > (1 - smooth(34, 74, h)) * (1 - smooth(0.26, 0.5, sl)) * (0.25 + 1.1 * noise(x * 0.04, z * 0.04 + 9))) continue
     if (!free(x, z, 1.1) || inView(x, z, 0)) continue
-    const t = add(x, z, h < 16 && r() < 0.3 ? 'birch' : 'pine', 9), s = 0.6 + r() * 0.55; t.crown = 1.9; trees.push({ x, z, y: h - 0.25, kind: t.k, variant: Math.floor(r() * 3), s, yaw: r() * 6.283, age: 9, height: BIO[t.k].h * s, rim: true }) }
+    const t = add(x, z, h < 16 && r() < 0.3 ? 'birch' : 'pine', 9), s = 0.42 + r() * r() * 0.95; t.crown = 1.9; trees.push({ x, z, y: h - 0.25, kind: t.k, variant: Math.floor(r() * 3), s, yaw: r() * 6.283, age: 9, height: BIO[t.k].h * s, rim: true }) }
   const far = <T extends { x: number; z: number }>(l: T[], d: number) => l.filter(q => pathDist(q.x, q.z) > d && !trees.some(t => Math.abs(t.x - q.x) < 1.6 && Math.abs(t.z - q.z) < 1.6))
   return stand = { trees, saplings, logs: far(logs, 5).filter((_, i) => i % 2 === 0), stumps: far(stumps, 3.4).filter((_, i) => i % 5 === 0) }
 }

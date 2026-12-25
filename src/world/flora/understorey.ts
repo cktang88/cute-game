@@ -22,7 +22,7 @@ export function plantBags(density: number): Map<PlantId, Bag> {
     const at = (n: number, fn: (x: number, z: number) => void, clear = 1.9) => { n *= density; for (let k = Math.floor(n) + (r() < n % 1 ? 1 : 0); k > 0; k--) { const x = cx + r() * 2, z = cz + r() * 2; if (pathDist(x, z) > clear && heightAt(x, z) > 0.55) fn(x, z) } }
     const patch = noise(cx * 0.09 + 5, cz * 0.09 + 40), patch2 = noise(cx * 0.07 + 80, cz * 0.07 + 2)
     if (!home && !poi) {
-      const fernD = f * (0.24 + 0.75 * smooth(0.42, 0.75, patch) * (0.5 + w)) + hush * 0.42 * smooth(0.25, 0.6, patch) + hollow * 0.3 * patch + (wd < 9 && wd > 0.5 ? 0.12 : 0)
+      const fernD = f * (0.24 + 0.75 * smooth(0.42, 0.75, patch) * (0.5 + w)) + hush * 0.34 * smooth(0.25, 0.6, patch) + hollow * 0.3 * patch + (wd < 9 && wd > 0.5 ? 0.12 : 0)
       at(fernD, (x, z) => { const t = 1 + (r() - 0.5) * 0.25; put((['fern0', 'fern1', 'fern2', 'fern3'] as const)[Math.floor(r() * 3.99)], x, z, (0.42 + r() * r() * 1.05) * (1 + hush * 0.35), hollow > 0.4 ? [0.8 * t, 1.02 * t, 1.25 * t] : hush > 0.3 ? [0.92 * t, 1.05 * t, 0.95 * t] : [t, t, t * 0.95]) })
       const edge = f * (1 - f) * 4
       at((edge * 0.2 + f * 0.022) * smooth(0.3, 0.62, patch2), (x, z) => put(r() < 0.55 ? 'bush0' : 'bush1', x, z, 0.8 + r() * 0.75, east > 0.5 && r() < 0.4 ? [1.5, 0.95, 0.6] : jit(0.25, 0.04), -0.05), 3)
@@ -37,13 +37,14 @@ export function plantBags(density: number): Map<PlantId, Bag> {
       // waterside
       if (wd > -1.5 && wd < 11) { const near = 1 - smooth(1.5, 7, wd); at(near * 0.55 * smooth(0.35, 0.65, patch), (x, z) => put(r() < 0.6 ? 'strap' : r() < 0.65 ? 'iris' : 'lilium', x, z, 0.9 + r() * 0.6)); at(near * 0.16, (x, z) => put('pebbles', x, z, 0.9 + r() * 0.8, jit(0.25), 0, 0), 1.2) }
     }
+    const core = 0.12 + 2.1 * smooth(0.4, 0.75, noise(cx * 0.3 + 11, cz * 0.3 + 5)) // dense hearts, thinning edges
     // meadows: every species keeps its own ribbon and its own part of the valley
     if (!poi && lav < 0.4 && f < 0.5) {
       const o = (1 - f) * (1 - smooth(0.2, 0.34, sl)) * (home ? 0.12 : 1) * smooth(0.7, 2.5, wd), g = 0.35 + m, south = smooth(-20, 60, cz) * (1 - east)
-      at(o * g * 1.0 * ribbon(cx, cz, 1, 0.016, 0.055) * (1 - blos * 0.4), (x, z) => put('daisy', x, z, 0.75 + r() * 0.5, jit(0.08)))
-      at(o * g * 1.15 * ribbon(cx, cz, 2, 0.013, 0.045) * (0.3 + south * 0.9), (x, z) => put('poppy', x, z, 0.8 + r() * 0.45, [1 + r() * 0.15, 0.8 + r() * 0.5, 1]))
-      at(o * g * 0.8 * ribbon(cx, cz, 3, 0.017, 0.045) * (0.35 + east), (x, z) => put('cornflower', x, z, 0.85 + r() * 0.45, jit(0.15)))
-      at(o * g * 0.95 * ribbon(cx, cz, 4, 0.02, 0.06) * (0.45 + w), (x, z) => put('buttercup', x, z, 0.85 + r() * 0.5, jit(0.08)))
+      at(o * g * core * 1.0 * ribbon(cx, cz, 1, 0.016, 0.055) * (1 - blos * 0.4), (x, z) => put('daisy', x, z, 0.55 + r() * 0.8, jit(0.08)))
+      at(o * g * core * 1.15 * ribbon(cx, cz, 2, 0.013, 0.045) * (0.3 + south * 0.9), (x, z) => put('poppy', x, z, 0.55 + r() * 0.8, [1 + r() * 0.15, 0.8 + r() * 0.5, 1]))
+      at(o * g * core * 0.8 * ribbon(cx, cz, 3, 0.017, 0.045) * (0.35 + east), (x, z) => put('cornflower', x, z, 0.55 + r() * 0.8, jit(0.15)))
+      at(o * g * core * 0.95 * ribbon(cx, cz, 4, 0.02, 0.06) * (0.45 + w), (x, z) => put('buttercup', x, z, 0.55 + r() * 0.8, jit(0.08)))
       at(o * (0.2 + 0.4 * patch2), (x, z) => put(r() < 0.7 ? 'dock0' : 'dock1', x, z, 0.75 + r() * 0.8, jit(0.3)), 1.6)
       const lk = 1 - smooth(6, 30, Math.abs(lakeDistAt(cx, cz) - 9))
       at(o * (0.55 * ribbon(cx, cz, 5, 0.018, 0.035) * (0.5 + north) + lk * 0.8 * smooth(0.5, 0.66, patch)), (x, z) => { const v = r(), pk = noise(x * 0.06, z * 0.06 + 33) > 0.6; put('lupin', x, z, 0.78 + r() * 0.5, pk ? [1.75, 0.95, 0.98] : [0.92 + v * 0.22, 0.95 + v * 0.1, 1.04]) })
