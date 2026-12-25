@@ -14,7 +14,7 @@ export class Bag {
   }
 }
 export interface Lod { geo: THREE.BufferGeometry; near: number; far: number }
-export interface ScatterOpt { radius: number; cell?: number; /** may be removed by clearGround */ soft?: boolean; bend?: number; shadow?: { geo: THREE.BufferGeometry; far: number } }
+export interface ScatterOpt { radius: number; cell?: number; /** may be removed by clearGround */ soft?: boolean; bend?: number; shadow?: { geo: THREE.BufferGeometry; far: number }; /** own material for a given fade range */ mat?: (lod: number[]) => THREE.Material }
 interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; near: number; far: number; n: number }
 /** Only trees and tall bushes are worth a second drawing in the lake mirror. */
 const reflects = (n: string) => n.endsWith('far') || n.startsWith('bush') || n.startsWith('rock') || /^(oak|birch|pine|beech|willow|cherry|maple|elder)\d/.test(n)
@@ -46,7 +46,7 @@ export class Scatter {
     }
     if (!N) return
     lods.forEach((l, i) => { const near = l.near * detail, far = l.far * detail, w = (f: number) => Math.max(1, f * 0.022), last = i === lods.length - 1
-      this.draws.push(this.make(scene, l.geo, near, far, [near ? near - w(near) : -1, near ? near : 0, last ? far * 0.82 : far - w(far), far], opt.bend ?? 0, false)) })
+      this.draws.push(this.make(scene, l.geo, near, far, opt.mat ? [near * 0.74, near * 0.86, far * 0.82, far] : [near ? near - w(near) : -1, near ? near : 0, last ? far * 0.82 : far - w(far), far], opt.bend ?? 0, false, opt.mat)) })
     if (opt.shadow) this.shadow = this.make(scene, opt.shadow.geo, 0, opt.shadow.far, [-1, 0, 1e5, 2e5], opt.bend ?? 0, true)
     all.push(this)
   }
@@ -54,13 +54,13 @@ export class Scatter {
   private body(geo: THREE.BufferGeometry): [number, number] { const p = geo.attributes.position, c = geo.attributes.aCorner; let w = 0, h = 0
     for (let i = 0; i < p.count; i++) { const e = c && c.getZ(i) > 0.5 ? Math.hypot(c.getX(i), c.getY(i)) * 0.7 : 0; w = Math.max(w, Math.hypot(p.getX(i), p.getZ(i)) + e); h = Math.max(h, p.getY(i) + e) }
     return [Math.round(Math.min(w, 1.6) * 8.5) / 10, Math.round(h * 10) / 10] }
-  private make(scene: THREE.Scene, src: THREE.BufferGeometry, near: number, far: number, lod: number[], bend: number, shadow: boolean): Draw {
+  private make(scene: THREE.Scene, src: THREE.BufferGeometry, near: number, far: number, lod: number[], bend: number, shadow: boolean, mat?: (lod: number[]) => THREE.Material): Draw {
     const body = this.body(src)
     const geo = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]); geo.setIndex(src.index)
     const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(this.total * STRIDE), STRIDE); buf.setUsage(THREE.DynamicDrawUsage)
     geo.setAttribute('iPos', new THREE.InterleavedBufferAttribute(buf, 4, 0)); geo.setAttribute('iRot', new THREE.InterleavedBufferAttribute(buf, 4, 4)); geo.instanceCount = 0
-    const mesh = new THREE.Mesh(geo, floraMaterial(lod, bend, false, body)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.userData.noReflect = !reflects(this.name); mesh.name = `flora:${this.name}${shadow ? ':shadow' : ''}`
-    const d: Draw = { mesh, geo, buf, near: near * 0.9 - 1.5, far, n: 0 }
+    const mesh = new THREE.Mesh(geo, mat ? mat(lod) : floraMaterial(lod, bend, false, body)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.userData.noReflect = !reflects(this.name); mesh.name = `flora:${this.name}${shadow ? ':shadow' : ''}`
+    const d: Draw = { mesh, geo, buf, near: near * (mat ? 0.74 : 0.9) - 1.5, far, n: 0 }
     if (shadow) { // Drawn only into shadow maps, from its own unculled list, so trees behind the camera still cast.
       mesh.castShadow = true; mesh.customDepthMaterial = floraMaterial(lod, bend, true, body)
       mesh.onBeforeShadow = () => { geo.instanceCount = d.n }; mesh.onAfterShadow = () => { geo.instanceCount = 0 }

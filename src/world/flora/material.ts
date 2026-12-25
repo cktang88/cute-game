@@ -59,7 +59,7 @@ vec3 plantPos(){
   }
   return w;
 }`
-const COMMON_FRAG = /* glsl */`
+export const COMMON_FRAG = /* glsl */`
 precision highp sampler2DArray;
 uniform sampler2DArray uLayers; varying vec4 vCol; varying vec2 vUv2; flat varying vec3 vInfo; flat varying vec2 vFade; varying vec3 vWp, vOp; varying vec4 vOpen;
 ${IGN}
@@ -147,7 +147,7 @@ void RE_IndirectDiffuse_Lambert(const in vec3 irradiance, const in vec3 gp, cons
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
 `
 /** The same, with crowns (sprays and hulls) lit their own way. */
-const CROWN_LIGHT = LIGHT_GLSL.replace('  float nl', '  if (gCrown > .5) { reflectedLight.directDiffuse += crownSun(directLight.direction, directLight.color, gn, gv); return; }' + '\n  float nl').replace('  // Leaves pass', '  if (gCrown > .5) { reflectedLight.indirectDiffuse += crownSky(irradiance, gn, gv); return; }' + '\n  // Leaves pass')
+export const CROWN_LIGHT = LIGHT_GLSL.replace('  float nl', '  if (gCrown > .5) { reflectedLight.directDiffuse += crownSun(directLight.direction, directLight.color, gn, gv); return; }' + '\n  float nl').replace('  // Leaves pass', '  if (gCrown > .5) { reflectedLight.indirectDiffuse += crownSky(irradiance, gn, gv); return; }' + '\n  // Leaves pass')
 const cache = new Map<string, THREE.Material>()
 export function floraMaterial(lod: number[], bend = 0, depth = false, body: [number, number] = [0.5, 1.2]): THREE.Material {
   const k = lod.join() + bend + depth + '|' + body.join(); let m = cache.get(k)
