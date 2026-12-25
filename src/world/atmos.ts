@@ -6,16 +6,16 @@
  */
 import * as THREE from 'three'
 
-/** vec4 x 10. A Float32Array survives UniformsUtils.clone by reference, which is what keeps it global. */
-export const atmos = new Float32Array(40); atmos[20] = 5.25; atmos[21] = 13.2 // the first morning opens with home in the sun and shade across the near lawn
+/** vec4 x 24. A Float32Array survives UniformsUtils.clone by reference, which is what keeps it global. */
+export const atmos = new Float32Array(96); atmos[20] = 5.25; atmos[21] = 13.2 // the first morning opens with home in the sun and shade across the near lawn
 export const atmosUniform = { value: atmos }
 /* 0 key light dir, cloud shadow strength | 1 haze colour toward the sun, its strength | 2 horizon fog colour, distance density
-   3 high fog colour, height-fog density | 4 height falloff, base height, on, night | 5 cloud offset xz, scale, coverage | 6 far-shadow start, end, shade tint, depth of day shade | 7 player's chest xyz, strength of the night fill | 8 a gap in the clouds laid near the player: xz, strength, and by midday the strength of a shade laid beside it | 9 that shade: xz, -, - */
+   3 high fog colour, height-fog density | 4 height falloff, base height, on, night | 5 cloud offset xz, scale, coverage | 6 far-shadow start, end, shade tint, depth of day shade | 7 player's chest xyz, strength of the night fill | 8 a gap in the clouds laid near the player: xz, strength, and by midday the strength of a shade laid beside it | 9 that shade: xz, how many lamps, - | 10 to 23 lamps near the player: xyz, brightness (lamps.ts) */
 
 export const ATMOS_GLSL = /* glsl */`
 #ifndef ATMOS
 #define ATMOS
-uniform vec4 uAtmos[10];
+uniform vec4 uAtmos[24];
 float aHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float aNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.);
   return mix(mix(aHash(i), aHash(i+vec2(1,0)), f.x), mix(aHash(i+vec2(0,1)), aHash(i+vec2(1,1)), f.x), f.y); }
@@ -92,6 +92,14 @@ if (uAtmos[6].z > .001) { vec3 stA = max(diffuseColor.rgb, vec3(.004)); float st
 if (uAtmos[6].w > .001) { vec3 psP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz; float psA = max(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)), .004), psS = dot(reflectedLight.directDiffuse, vec3(.2126, .7152, .0722)) / psA * PI;
 	float psK = uAtmos[6].w * (1. - smoothstep(.15, 2.2, psS)) * mix(.25, 1., smoothstep(.9, 2.2, distance(psP, uAtmos[7].xyz))); float psU = smoothstep(-.1, .75, (vec4(geometryNormal, 0.) * viewMatrix).y);
 	reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(1.08, .95, .80), vec3(.50, .59, .73), psU), psK); } // what stands upright catches warm light thrown back by the ground
+// lamplight: warm pools on the ground, on walls and on fur, from the lamps nearest the player
+if (uAtmos[9].z > .5) { vec3 lmP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz, lmN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float lmE = 0., lmR = 0.; vec3 lmV = normalize(cameraPosition - lmP); float lmF = pow(1. - clamp(dot(lmN, lmV), 0., 1.), 3.5); int lmC = int(uAtmos[9].z);
+	for (int i = 0; i < 14; i++) { if (i >= lmC) break; vec4 lm = uAtmos[10 + i]; vec3 lmD = lm.xyz - lmP; float lmQ = dot(lmD, lmD); if (lmQ > 80. || lm.w <= 0.) continue; float lmW = 1. - lmQ / 80.; lmD *= inversesqrt(lmQ + .02); lmW *= lm.w * lmW / (.55 + lmQ * lmQ * .034 + lmQ * .1); lmE += lmW * clamp(dot(lmN, lmD) * .62 + .38, 0., 1.); lmR += lmW * smoothstep(.1, -.7, dot(lmV, lmD)); }
+	if (lmE > .002) RE_IndirectDiffuse(vec3(1., .52, .21) * 11. * lmE / (1. + lmE * .55), geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+#ifdef HOLD
+	reflectedLight.indirectSpecular += vec3(1., .50, .19) * lmF * min(lmR * 1.6, .55);
+#endif
+} // and a warm edge on whoever stands before a lamp
 if (uAtmos[7].w > .001) { vec3 nfP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz; float nfW = uAtmos[7].w * smoothstep(3.2, .8, distance(nfP, uAtmos[7].xyz));
 	#ifndef NO_MOON_SIDE
 	vec3 mnN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float mnK = uAtmos[7].w * (1. - nfW) * (1. - .85 * smoothstep(.80, .98, mnN.y));

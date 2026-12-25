@@ -34,6 +34,7 @@ void main(){ vec3 c = max(textureLod(uC, vUv, 0.).rgb, 0.); if (any(isnan(c))) c
   if (uAOn > .5){ vec4 a = textureLod(uAO, vUv, 0.); if (uWorld < .5) a = mix(vec4(0., 0., 0., 1.), a, .65); float l = dot(c, vec3(.2126, .7152, .0722)); vec3 ao = pow(vec3(a.a), vec3(1.12, 1.03, .88)); ao = mix(ao, vec3(1.), smoothstep(.5, 2.2, l) * .7); c = c * ao + a.rgb * (c / (l + .12)) * .16; }
   c += textureLod(uBloom, vUv, 0.).rgb * uBloomK; c += textureLod(uRays, vUv, 0.).rgb * uRayC * uRayK; c *= uExp;
   vec2 q = vUv - .5; c *= 1. - dot(q, q) * .52;
+  { float m = max(c.r, max(c.g, c.b)), k = m > .9 ? (.9 + 1.15 * (1. - exp(-(m - .9) * .45))) / m : 1.; c *= mix(1., k, uNight * uWorld); } // after dark a lantern keeps its colour instead of burning out
   vec3 t = gt(c); float L = dot(c, vec3(.2126, .7152, .0722)); vec3 h = c / max(L, 1e-4) * gt(vec3(L)); t = mix(t, clamp(h, 0., 1.), .28);
   float l = dot(t, vec3(.2126, .7152, .0722)); t = mix(vec3(l), t, uSat);
   { float hiC = max(t.r, t.g), y = smoothstep(.25, .75, (min(t.r, t.g) - t.b) / max(hiC, .02)) * smoothstep(-.02, .10, (t.g - t.r) / max(t.g, .02)) * uWorld * (1. - smoothstep(.45, .85, l) * .6); t = mix(t, t * vec3(.80, .90, 1.) + vec3(0., .008, .055) * smoothstep(0., .3, l), y * .38); } // lime toward olive and sea green
@@ -121,7 +122,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
       if (!low && world && day.keyI > 0.1) { v3.setFromMatrixPosition(cam.matrixWorld).addScaledVector(day.moonKey ? day.moonDir : day.sunTrue, 1000).project(cam); look.set(0, 0, -1).transformDirection(cam.matrixWorld); const f = look.dot(day.moonKey ? day.moonDir : day.sunTrue)
         if (f > 0.15) { sun.set(v3.x * 0.5 + 0.5, v3.y * 0.5 + 0.5); const off = Math.max(Math.abs(v3.x), Math.abs(v3.y)); rk = (1 - THREE.MathUtils.smoothstep(off, 1, 2.2)) * (day.moonKey ? 0.10 : 0.16 + 0.24 * ctx.clock.golden)
           if (rk > 0.004) { draw(r, mRm, rA); mRb.uniforms.uT.value = rA.texture; mRb.uniforms.uLen.value = 0.9; draw(r, mRb, rB); mRb.uniforms.uT.value = rB.texture; mRb.uniforms.uLen.value = 0.22; draw(r, mRb, rA); uv.uRays.value = rA.texture } } }
-      uv.uRayK.value = rk; uv.uRayC.value.copy(day.glow).lerp(day.key, 0.5); uv.uWorld.value = world ? 1 : 0; uv.uExp.value = world ? day.exposure : 1 + 0.3 * ctx.clock.night; uv.uSat.value = world ? day.sat : 1.03; uv.uNight.value = world ? ctx.clock.night : 0; uv.uGold.value = world ? ctx.clock.golden : 0; uv.uBloomK.value = world ? 0.10 + 0.05 * ctx.clock.golden - 0.035 * ctx.clock.night : 0.08
+      uv.uRayK.value = rk; uv.uRayC.value.copy(day.glow).lerp(day.key, 0.5); uv.uWorld.value = world ? 1 : 0; uv.uExp.value = world ? day.exposure : 1 + 0.3 * ctx.clock.night; uv.uSat.value = world ? day.sat : 1.03; uv.uNight.value = world ? ctx.clock.night : 0; uv.uGold.value = world ? ctx.clock.golden : 0; uv.uBloomK.value = world ? 0.10 + 0.05 * ctx.clock.golden - 0.055 * ctx.clock.night : 0.08
       draw(r, mFi, ldr); if (smaa) smaa.render(r, null as any, ldr as any, 0, false); else draw(r, mFx, null)
       r.setRenderTarget(null); r.toneMapping = tm
     },

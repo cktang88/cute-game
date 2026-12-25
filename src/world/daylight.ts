@@ -17,9 +17,9 @@ const K: Key[] = [
   [16.2,  '#ffcf80', 9.60, '#337bca', '#c9e2e8', '#ffe6ac', '#7c7f3f', '#b2c4d4', 0.95, 1.3, 0.98, 1.08],
   [17.8,  '#ffc168', 9.00, '#3f7cc6', '#f5dcb0', '#ffcf74', '#7f7240', '#b9b8cc', 0.80, 1.4, 1.02, 1.12],
   [18.7,  '#ffa54c', 8.00, '#4270bc', '#ffc890', '#ffa648', '#7b6141', '#93a0cc', 0.80, 1.5, 1.10, 1.14],
-  [19.4,  '#ff7a44', 4.00, '#4152a4', '#ff9672', '#ff7a3c', '#5f4d50', '#7f78ae', 0.80, 1.5, 1.22, 1.12],
-  [19.9,  '#d88aa8', 0.02, '#323f92', '#d87aa0', '#ff8a5a', '#40405e', '#6d62a0', 0.85, 2.0, 1.34, 1.08],
-  [20.7,  '#93acf4', 0.65, '#192a66', '#5562a6', '#8f8fd0', '#263653', '#455694', 1.0, 2.6, 1.30, 1.04],
+  [19.3,  '#ff9058', 4.20, '#4168b8', '#f8b898', '#ff9a58', '#625a54', '#8c92c0', 0.80, 1.5, 1.26, 1.07],
+  [19.9,  '#c8b0d0', 0.02, '#3a6ac4', '#b6b4e0', '#ff9e80', '#4a5668', '#6c80ba', 0.85, 1.8, 1.33, 1.04],
+  [20.7,  '#93acf4', 0.80, '#24458e', '#6a86c4', '#a8a8d8', '#2e4262', '#4864a4', 1.0, 2.4, 1.24, 1.03],
   [22.0,  '#9fb9ff', 1.00, '#112156', '#37568f', '#7d9bd6', '#1d304c', '#2e497d', 0.9, 1.8, 1.40, 1.02],
   [24,    '#9fb9ff', 1.05, '#101f52', '#34548f', '#7d9bd6', '#1c2f4a', '#2b4679', 0.9, 1.6, 1.40, 1.02],
 ]
@@ -59,8 +59,8 @@ export function updateDaylight(ctx: Ctx, dt: number) {
   if (h > 5.4 && h < 19) day.moonDir.y = -0.5
   day.moonKey = h < 5 || h >= 19.9
   day.keyDir.copy(day.moonKey ? day.moonDir : day.sunTrue); if (day.keyDir.y < 0.13) { day.keyDir.y = 0.13; day.keyDir.normalize() }
-  const night = clamp(h < 12 ? 1 - smooth(4.4, 5.9, h) : smooth(19.5, 21, h), 0, 1)
-  const golden = clamp(Math.max(smooth(16.6, 18.3, h) * (1 - smooth(19.3, 20, h)), smooth(5, 5.7, h) * (1 - smooth(6.6, 8, h)) * 0.8), 0, 1)
+  const night = clamp(h < 12 ? 1 - smooth(4.4, 5.9, h) : smooth(18.9, 20.7, h), 0, 1)
+  const golden = clamp(Math.max(smooth(16.6, 18.3, h) * (1 - smooth(19.0, 19.7, h)), smooth(5, 5.7, h) * (1 - smooth(6.6, 8, h)) * 0.8), 0, 1)
   ctx.clock.night = night; ctx.clock.golden = golden
   day.aurora = (Math.imul(ctx.clock.day + (h < 12 ? -1 : 0) + 3, 2654435761) >>> 0) % 5 === 0 ? smooth(0.75, 1, night) : 0
   const u = ctx.uniforms

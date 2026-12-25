@@ -1,4 +1,6 @@
 # World
+
+**Dusk and lamplight.** 19:00 to 21:00 is a blue hour now, not purple. `lamps.ts` hands the 14 lamps nearest the player (9 on low) to every lit material, with strings of bulbs gathered into soft sources; `atmos.ts` adds a warm pool on ground, walls and fur, and a warm rim on fur. No real lights, so low has it too. Any `lamp()` with power above 0 gets a pool by itself. After dark lanterns keep their colour in the grade. Two blind judges: new preferred in 7 of 8, then after changes in 8 of 8 (dance 19:50 3.5 to 7.5, home 3.5 to 8.5). High is within the triangle limit; there is no GPU time for the lamp loop, only software rendering. Still open: the glow sprites by the clock tower pile up and burn out (explore's `glows`), the inn's big ground floor window stays dark, the yellow moss block by (90,109) is too bright, animals want firmer contact shadows.
 **In:** colour-scripted day, cloud sky with aurora nights, eroded chunked terrain, water with mirror and refraction, Veil Falls, GI probe volume, cascaded sun shadows, HDR pipeline (AO, bloom, rays, focus blur, grade).
 **Checked by eye:** four hero views, two random spots, shore, dawn, sunset, night, house by day and night, focus blur, `medium`, `low`.
 

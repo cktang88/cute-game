@@ -8,13 +8,14 @@ import { createGi, updateGi } from './gi.ts'
 import { createSun, updateSun } from './sun.ts'
 import { createWater, updateWater } from './water.ts'
 import { createMist, updateMist } from './mist.ts'
+import { setupLamps, updateLamps } from './lamps.ts'
 import { updateContact } from './contact.ts'
 import { createShore } from './shore.ts'
 import { createFalls, updateFalls } from './falls.ts'
 export { createPipeline } from './pipeline.ts'
 
 // Moonlight's sides (atmos.ts) are for crowns, walls and cliffs; on a million blades they only read as frost, so the grass opts out before its first draw.
-let opted = false
+let opted = false, lit = false
 const optOut = (ctx: Ctx) => { opted = true; ctx.spaces.world.scene.traverse(o => { if (/^flora:grass/.test(o.name)) { const m = (o as THREE.Mesh).material as THREE.Material; m.defines = { ...m.defines, NO_MOON_SIDE: '' }; m.needsUpdate = true } }) }
 const eye = new THREE.Vector3()
 export const worldSystems: System[] = [
@@ -22,5 +23,5 @@ export const worldSystems: System[] = [
     update(ctx, dt) { updateDaylight(ctx, dt); if (ctx.space.id === 'world') updateSky(ctx, dt) } },
   { name: 'terrain', setup(ctx) { createTerrain(ctx) }, update(ctx) { if (ctx.space.id === 'world') { updateTerrain(ctx, eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld)); updateContact(ctx) } } },
   { name: 'water', setup(ctx) { createWater(ctx); createFalls(ctx); createShore(ctx); createMist(ctx) }, update(ctx, dt) { if (ctx.space.id === 'world') { updateWater(ctx, dt); updateFalls(ctx); updateMist(ctx, ctx.cam.camera.position) } } },
-  { name: 'light', setup(ctx) { createSun(ctx); createGi(ctx) }, update(ctx) { if (!opted) optOut(ctx); updateSun(); if (ctx.space.id === 'world') updateGi() } },
+  { name: 'light', setup(ctx) { createSun(ctx); createGi(ctx) }, update(ctx, dt) { if (!opted) optOut(ctx); if (!lit) { lit = true; setupLamps(ctx) } updateLamps(ctx, dt); updateSun(); if (ctx.space.id === 'world') updateGi() } },
 ]
