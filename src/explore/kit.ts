@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { Collider, Ctx } from '../core/types.ts'
 import { heightAt, rng } from '../world/layout.ts'
 import { S, type Surf, uber, uberDouble, leafMaterial, leafDepth, poolMat, glassMat } from './material.ts'
-import { addLod } from './lod.ts'
+import { addLod, dropLod } from './lod.ts'
 
 export type P3 = readonly [number, number, number]
 export type Rand = () => number
@@ -244,6 +244,11 @@ export class Place {
   /** main solid / thin double-sided / small props (culled sooner) / leaves / water / glass */
   b: Batch; d: Batch; s: Batch; w: Batch; g: Batch; l: Leaves
   movers: ((ctx: Ctx, dt: number, near: number) => void)[] = []
+  /** Set when a place is built a second time in another dress: its lamps are already lit. */ static again = false
+  private undo: (() => void)[] = []
+  private floor(f: (x: number, z: number) => number) { const s = this.ctx.spaces.world.platforms; s.add(f); this.undo.push(() => s.delete(f)) }
+  /** Take the place out of the world, colliders and all. */
+  drop() { for (const f of this.undo) f(); this.undo.length = 0; places.splice(places.indexOf(this), 1); dropLod(this.group); this.group.removeFromParent(); this.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()) }
   small: THREE.Object3D[] = []; big: THREE.Object3D[] = []; dist = 0; cast?: boolean
   constructor(public ctx: Ctx, public id: string, public ox: number, public oz: number, seed: number, public far = 330, public near = 95) {
     this.r = rng(seed); this.b = new Batch(seed + 1); this.d = new Batch(seed + 2); this.s = new Batch(seed + 3); this.w = new Batch(seed + 4); this.w.water = true; this.g = new Batch(seed + 5); this.l = new Leaves(this.r)
@@ -257,24 +262,24 @@ export class Place {
   /** Soft contact shade on the ground, in the current frame. Solids and walls get one by themselves. */
   foot(x: number, z: number, rx: number, rz = rx, yaw = 0) { const [X, Z, a] = this.wp(x, z); this.feet.push([X - this.ox, Z - this.oz, rx, rz, a + yaw]) }
   private feet: [number, number, number, number, number][] = []
-  add(c: Collider) { this.ctx.spaces.world.colliders.add(c) }
-  lamp(x: number, y: number, z: number, c?: string, size?: number, power?: number, always?: boolean) { const e = this.b.m.elements; return lamp(this.ox + e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], this.oz + e[2] * x + e[6] * y + e[10] * z + e[14], c, size, power, always) }
+  add(c: Collider) { const s = this.ctx.spaces.world.colliders; s.add(c); this.undo.push(() => s.delete(c)) }
+  lamp(x: number, y: number, z: number, c?: string, size?: number, power?: number, always?: boolean) { const e = this.b.m.elements; const l = lamp(this.ox + e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], this.oz + e[2] * x + e[6] * y + e[10] * z + e[14], c, size, power, always); if (Place.again) lamps.pop(); return l }
   /** Local point to world. */
   world(x: number, y: number, z: number) { return new THREE.Vector3(x, y, z).applyMatrix4(this.b.m).add(new THREE.Vector3(this.ox, 0, this.oz)) }
   /** Walkable surface over a circle or rotated rectangle, in the current frame; y in world metres (number or fn of local x,z). */
   deck(x: number, z: number, hx: number, hz: number, y: number | ((lx: number, lz: number) => number), yaw = 0) {
     const [X, Z, a0] = this.wp(x, z), a = a0 + yaw, c = Math.cos(a), s = Math.sin(a), R = Math.hypot(hx, hz)
-    this.ctx.spaces.world.platforms.add((px, pz) => { const dx = px - X, dz = pz - Z; if (dx > R || dx < -R || dz > R || dz < -R) return -Infinity; const lx = dx * c - dz * s, lz = dx * s + dz * c; return Math.abs(lx) <= hx && Math.abs(lz) <= hz ? (typeof y === 'number' ? y : y(lx, lz)) : -Infinity })
+    this.floor((px, pz) => { const dx = px - X, dz = pz - Z; if (dx > R || dx < -R || dz > R || dz < -R) return -Infinity; const lx = dx * c - dz * s, lz = dx * s + dz * c; return Math.abs(lx) <= hx && Math.abs(lz) <= hz ? (typeof y === 'number' ? y : y(lx, lz)) : -Infinity })
   }
-  disc(x: number, z: number, r: number, y: number | ((dx: number, dz: number) => number)) { const [X, Z] = this.wp(x, z); this.ctx.spaces.world.platforms.add((px, pz) => { const dx = px - X, dz = pz - Z; return dx * dx + dz * dz > r * r ? -Infinity : typeof y === 'number' ? y : y(dx, dz) }) }
+  disc(x: number, z: number, r: number, y: number | ((dx: number, dz: number) => number)) { const [X, Z] = this.wp(x, z); this.floor((px, pz) => { const dx = px - X, dz = pz - Z; return dx * dx + dz * dz > r * r ? -Infinity : typeof y === 'number' ? y : y(dx, dz) }) }
   /** Walk along a polyline (roots, logs, stairs): half-width w, height from the points. */
   trail(pts: readonly P3[], w: number, round = 0) {
     const q = pts.map(p => { const v = this.world(...p); return [v.x, v.y, v.z] }), X0 = Math.min(...q.map(p => p[0])) - w, X1 = Math.max(...q.map(p => p[0])) + w, Z0 = Math.min(...q.map(p => p[2])) - w, Z1 = Math.max(...q.map(p => p[2])) + w
-    this.ctx.spaces.world.platforms.add((x, z) => { if (x < X0 || x > X1 || z < Z0 || z > Z1) return -Infinity; let best = -Infinity, bd = w * w
+    this.floor((x, z) => { if (x < X0 || x > X1 || z < Z0 || z > Z1) return -Infinity; let best = -Infinity, bd = w * w
       for (let i = 0; i < q.length - 1; i++) { const a = q[i], b = q[i + 1], dx = b[0] - a[0], dz = b[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1))), d = (x - a[0] - dx * t) ** 2 + (z - a[2] - dz * t) ** 2; if (d < bd) { bd = d; best = a[1] + (b[1] - a[1]) * t - (round ? round * (1 - Math.sqrt(1 - Math.min(1, d / (w * w * 1.2)))) : 0) } }
       return best })
   }
-  use(x: number, y: number, z: number, radius: number, prompt: string | (() => string | null), fn: () => void, priority = 0, hold?: number) { const i = { space: 'world' as const, position: this.world(x, y, z), radius, prompt: typeof prompt === 'string' ? () => prompt : prompt, interact: fn, priority, hold }; this.ctx.interactables.add(i); return i }
+  use(x: number, y: number, z: number, radius: number, prompt: string | (() => string | null), fn: () => void, priority = 0, hold?: number) { const i = { space: 'world' as const, position: this.world(x, y, z), radius, prompt: typeof prompt === 'string' ? () => prompt : prompt, interact: fn, priority, hold }; this.ctx.interactables.add(i); this.undo.push(() => this.ctx.interactables.delete(i)); return i }
   /** Bench or perch: sit facing yaw (local). */
   seat(x: number, y: number, z: number, yaw: number, label = 'Sit a while', radius = 1.7) { const e = this.b.m.elements, a = Math.atan2(-e[2], e[0]) + yaw, at = this.world(x, y, z); return this.use(x, y, z, radius, () => this.ctx.player.state === 'sit' ? null : label, () => this.ctx.player.sit(at.clone(), a), -1) }
   attach(o: THREE.Object3D, small = false) { this.group.add(o); (small ? this.small : this.big).push(o); return o }

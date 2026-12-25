@@ -14,7 +14,7 @@ const SHADOW: Record<Quality, [number, number, number]> = { high: [1, 24, 70], m
 const jobs: Lod[] = [], live: Lod[] = []
 let main: THREE.Camera | null = null
 class Lod {
-  cells: Cell[] = []; ready = false; sig = ''; sec = [0, 0, 0, 0, 0]; idx!: Uint32Array; full: number
+  cells: Cell[] = []; ready = false; dead = false; sig = ''; sec = [0, 0, 0, 0, 0]; idx!: Uint32Array; full: number
   constructor(public mesh: THREE.Mesh, public ox: number, public oz: number, public leaf: boolean, public small: boolean) {
     this.full = mesh.geometry.index!.count; const g = mesh.geometry, set = (i: number) => g.setDrawRange(this.sec[i], this.sec[i + 1] - this.sec[i])
     mesh.onBeforeRender = (_r, _s, cam) => { if (this.ready) set(cam === main ? 0 : 1) }
@@ -38,6 +38,7 @@ class Lod {
 }
 let low = false
 export function addLod(mesh: THREE.Mesh, ox: number, oz: number, leaf = false, small = false) { if (mesh.geometry.index && mesh.geometry.index.count > 3600) jobs.push(new Lod(mesh, ox, oz, leaf, small)) }
+export function dropLod(g: THREE.Object3D) { for (const a of [jobs, live]) for (let i = a.length; i--;) if (a[i].mesh.parent === g) a.splice(i, 1); for (const l of [busy, done?.[0]]) if (l?.mesh.parent === g) l.dead = true }
 let worker: Worker | null = null, busy: Lod | null = null, done: [Lod, Built] | null = null
 function send(l: Lod) {
   if (!worker) { worker = new Worker(new URL('./lod.worker.ts', import.meta.url), { type: 'module' })
@@ -52,7 +53,7 @@ export function updateLod(ctx: Ctx) {
   main = ctx.cam.camera; low = ctx.quality === 'low'; const e = main.position
   const jump = Math.hypot(last.x - e.x, last.z - e.z) > 12; last.copy(e)
   // one mesh in the worker at a time; its answer is taken up at the top of a frame, one a frame
-  if (done) { const [l, b] = done; done = null; l.take(b); l.pick(e, ctx.quality) }
+  if (done) { const [l, b] = done; done = null; if (!l.dead) { l.take(b); l.pick(e, ctx.quality) } }
   else if (jobs.length && !busy) { let b = 0, bd = 1e9; jobs.forEach((j, i) => { const d = Math.hypot(j.ox - e.x, j.oz - e.z); if (d < bd) { bd = d; b = i } }); send(jobs.splice(b, 1)[0]) }
   // at walking pace one buffer rewrite a frame is plenty; after a teleport, catch up at once
   for (let i = jump ? live.length : Math.min(16, live.length); i-- > 0;) { const l = live[turn++ % live.length]; if (l.mesh.visible && l.mesh.parent?.visible && l.pick(e, ctx.quality) && !jump) break }
