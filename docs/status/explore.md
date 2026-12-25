@@ -8,6 +8,7 @@
 - Shop: `HOMES` in `src/shop/places.ts` already works out the village doors from my layout and agrees with it, so there is no `DOORS` export.
 - Corner map: closer in, and painted in about half the time after loading.
 - Camera (`src/critters/camera.ts`, my small edit): with a wall at your back it rises and looks over your head. Before, 68 of 288 views taken against village walls ended inside the wall; now none. There is no `cameraBlockers`; the camera reads the ordinary colliders and lets trunks under 0.7 m through.
+- Fox's clearing in Hushwood: the two boulders by the path have ledges, a split and moss only on top; my fern cards there are gone, replaced by flora's own ferns, litter and moss (a small block at the end of `plantBags` in `src/world/flora/understorey.ts`).
 - Balloon rebuilt, not judged since: gores belly and pucker between tapes, cloth (`silk` in `material.ts`) lets the sun through and glows from the burner at night, wicker is woven over and under, ropes hang slack, bare ground planted.
 - Library has combed thatch, ricks are solid, stump and Old Mother roots are gnarled, bark has plates, slopes by Silver Thread are planted, lamp post moved off the notice board.
 - Levels of detail for every place and animal (`src/explore/lod.ts`, made in a worker): one draw call per mesh still, separate cheap versions for the far view, the lake mirror and both shadow cascades. New places get it from `finish()`. `tools/cost.mjs` now waits for the worker.
