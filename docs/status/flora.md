@@ -143,3 +143,5 @@ Bark got a faint moonlit floor of its own at night, so the giant trunks do not s
 
 ## Bark, moss and stems at night
 Capped bump and a weaker rim end the white flecks on the giants' bark; moss keeps one soft edge instead of crumbs; the ridges on pale trunks are a quarter as strong; saplings, seed heads and stems are darker. Blind pairs: 4 of 5 (one high, two medium, one low; the loss was low, "practically the same"). Day unchanged. Saplings were darkened a touch more afterwards, not judged.
+
+White and pale petals read as cool cream at night instead of violet (material.ts), checked by eye.
