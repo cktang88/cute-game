@@ -119,14 +119,15 @@ vec3 terrainAlbedo(){
     #ifdef BACKDROP
     { float t1, t2; vec3 w = vW * BSC + (tF(p * .4 * BSC) - .5) * 1.2; vec4 A = planes(w * vec3(.62, .40, .62), t1), B = planes(w * vec3(2.1, 1.3, 2.1) + 7., t2); rn = normalize(rn + (A.xyz * vec3(1., .8, 1.) * FACET + B.xyz * .30 * mid)); rc *= mix(1., .80 + .40 * t1, FACET * 1.6) * (.88 + .24 * t2) * mix(1., .62 + .38 * smoothstep(0., .07, A.w), .8) * mix(1., .75 + .25 * smoothstep(0., .08, B.w), mid); }
     #endif
+    float wetK = 0.;
     #ifndef BACKDROP
-    { vec2 fq = p - vec2(133.2, -125.4); float fs = abs(dot(fq, vec2(.944, .33))), fo = dot(fq, vec2(-.33, .944)), soak = (1. - smoothstep(6., 17., fs + (m2 - .5) * 8. + (tN(vec2(p.x * .4 + p.y * .3, vW.y * .08)) - .5) * 9.)) * smoothstep(-2., 0., fo) * smoothstep(26., 17., fo) * smoothstep(33., 29., vW.y + (m2 - .5) * 3.);
+    { vec2 fq = p - vec2(133.2, -125.4); float fs = abs(dot(fq, vec2(.944, .33))), fo = dot(fq, vec2(-.33, .944)), soak = (1. - smoothstep(9., 20., fs + (m2 - .5) * 8. + (tN(vec2(p.x * .4 + p.y * .3, vW.y * .08)) - .5) * 9.)) * smoothstep(-2., 0., fo) * smoothstep(26., 17., fo) * smoothstep(33., 29., vW.y + (m2 - .5) * 3.);
       // Silver Thread's gorge: spray keeps the rock dark and shining beside the water, drying outward and upward in ragged tongues
       float gr = dot(p, vec2(-0.96126, -0.27564)), gq = (244.5 - gr) / 55.5, gt = abs(dot(p, vec2(0.27564, -0.96126)) - sin(gq * 5.2) * 2.4 - sin(gq * 13.) * .7); soak = max(soak, (1. - smoothstep(2.5, 9.5, gt + (m2 - .5) * 6. + (tN(vec2(p.x * .5 + p.y * .4, vW.y * .09)) - .5) * 5.)) * smoothstep(192., 199., gr) * smoothstep(236., 226., gr));
-      rc *= mix(vec3(1.), vec3(.36, .43, .44), soak); rc = mix(rc, rc * vec3(.62, 1.12, .60), soak * smoothstep(.52, .72, tN(vec2(p.x * .7 + p.y * .5, vW.y * .16 + 9.))) * .7); tRough = mix(tRough, .36, soak); }
+      rc *= mix(vec3(1.), vec3(.105, .135, .155) * (.6 + .8 * r.z), soak); wetK = soak; rc = mix(rc, rc * vec3(.62, 1.12, .60), soak * smoothstep(.52, .72, tN(vec2(p.x * .7 + p.y * .5, vW.y * .16 + 9.))) * .7); tRough = mix(tRough, .27, soak); }
     #endif
     up = smoothstep(.34, .72, N.y + (r.z - .5) * .4 + (m2 - .5) * .7) * (1. - smoothstep(40., 60., vW.y)) ; float moss = up * .85 + smoothstep(.55, .8, m1) * .25 * (1. - r.z) * smoothstep(.15, .45, N.y);
-    rc = mix(rc, mix(vec3(.075, .13, .035), vec3(.21, .27, .07), r.z), clamp(moss, 0., .9) * mix(1., smoothstep(.08, .34, r.z), mid));
+    rc = mix(rc, mix(vec3(.075, .13, .035), vec3(.21, .27, .07), r.z), clamp(moss, 0., .9) * mix(1., smoothstep(.08, .34, r.z), mid) * (1. - .55 * wetK));
     #ifdef CLIFF
     rc *= mix(.22, 1., smoothstep(.40, .80, vRock.x)); // creases stay dark whatever grows in them
     #endif
@@ -143,7 +144,8 @@ vec3 terrainAlbedo(){
   if (sh > .01){ vec4 d = det(p * .36, 3., dx * .36, dy * .36); vec3 sand = mix(vec3(.33, .295, .225), vec3(.53, .47, .36), d.z + m2 * .3), peb = mix(vec3(.17, .18, .20), vec3(.55, .50, .45), d.w); float pw = smoothstep(.36, .52, d.z) ; vec3 s = mix(sand * (.7 + .5 * d.w), peb, pw);
     s = mix(s, mix(vec3(.10, .17, .08), s, .45), smoothstep(-.6, -3., wet) * smoothstep(.35, .65, m2));
     float a = smoothstep(.3, .7, sh); col = mix(col, s, a); n2 = mix(n2, (d.xy * 2. - 1.) * 1.3 * near, a); Nw = normalize(mix(Nw, N, a));
-    float lap = .14 + .05 * sin(uTime * .8 + p.x * .3 + p.y * .23) + (m2 - .5) * .12, w = 1. - smoothstep(lap, lap + .38, wet); col *= mix(vec3(1.), vec3(.52, .54, .56), w * a); tRough = mix(tRough, mix(.9, .28, w * step(0., wet + .1)), a); }
+    float shin = (1. - smoothstep(.02, .55, abs(wet - .10) + (tN(p * .55 + 3.) - .5) * .9)) * near * .5 + (1. - smoothstep(.02, .55, abs(wet - .10) + (tN(p * .55 + 3.) - .5) * .9)) * .5; { vec4 d2 = det(p * .21 + 5., 3., dx * .21, dy * .21); vec3 st = mix(vec3(.13, .145, .165), vec3(.44, .41, .37), d2.w) * (.55 + .6 * smoothstep(.40, .62, d2.z)); col = mix(col, st, shin * smoothstep(.34, .50, d2.z) * a); } // shingle gathers where the waves sort it, in patches
+    float lap = .20 + .05 * sin(uTime * .8 + p.x * .3 + p.y * .23) + (m2 - .5) * .34, w = 1. - smoothstep(lap, lap + .16, wet); w = max(w, .45 * (1. - smoothstep(lap + .1, lap + .75, wet))); col *= mix(vec3(1.), vec3(.40, .43, .47), w * a); tRough = mix(tRough, mix(.9, .28, w * step(0., wet + .1)), a); }
   #endif
   #ifndef BACKDROP
   if (wet < 0.){ vec2 cu = (p + vW.y * .4) * .19; float c1 = texture(uDetail, vec3(cu + uTime * vec2(.021, .013), 5.)).w, c2 = texture(uDetail, vec3(cu * 1.13 + vec2(.4) - uTime * vec2(.017, .019), 5.)).w; tCaus = (min(c1, c2) * 4.2 - .25) * smoothstep(0., -.35, wet) * smoothstep(-3.6, -.7, wet) * exp(-dist * .028) * (1. - .85 * exp(-length(p - vec2(130.4, -117.6)) * .05)); }

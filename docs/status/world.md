@@ -41,6 +41,8 @@ Worst spots after this round, measured before those last corrections (no geometr
 
 **Greens step back** (whole-game judge): the grade takes 13% of the chroma from greens by day in the world, up to 18% in shade, and leans dark greens to blue-green. World does all of this cut; flora leaves albedo saturation alone. Eight blind pairs with the midday shade: new preferred in 7 (2 strong, 4 clear, 1 slight), one tie (Kite Overlook). The same judge said the shade looked attached to the player in motion; it was then anchored to the ground, and that fix is checked by eye on a walk and a turn, not judged again. Still open from that judge: the lawn at (80,92) looking east has no shade or lit destination, shade under the bush at (21,75) is near too dark, and Kite Overlook at 13:00 is murky with an unlit jetty.
 
+**Falls and shore**: Veil Falls runs in uneven strands that keep their place, with dark wet rock between and beside them; spray covers the whole foot; the lake's lace foam comes and goes, over a dark wet edge. Five blind pairs: new preferred in 5 (3 strong, 2 slight); falls about 4.5 before, 6.5 after; shore barely moved (4 to 4.5).
+
 ## Cost, all passes, worst of six spots (`tools/cost.mjs`, 25 December, all streams' work included)
 | | At first | Now | Limit |
 |---|---|---|---|
