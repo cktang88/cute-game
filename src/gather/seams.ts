@@ -18,9 +18,9 @@ const ROUND: Record<string, number> = { amber: 1, moonstone: 2, sunopal: 3 }
 interface Seam { key: string; gem: string; x: number; y: number; z: number; yaw: number; s: number; v: number; back: number; col: Collider; it?: Interactable; grow: number }
 const seams: Seam[] = [], cache = new Map<string, Part[]>(); let ctx: Ctx, batch: Batch, dirty = true; const last = new THREE.Vector3(1e9, 0, 0)
 /** The rock, about 1.5 m across, with its gem showing in the clefts. */
-export function seamParts(gem: string, v: number, far = false): Part[] {
-  const key = `${gem}${v}${far ? 'f' : ''}`; let r = cache.get(key); if (r) return r
-  const s = new Sculpt(far ? 0.36 : 1), j = new Sculpt(far ? 0.4 : 0.8), [a, b] = COL[gem].map(C) as [RGB, RGB], sd = v * 9.7 + 1.3
+export function seamParts(gem: string, v: number, far: 0 | 1 | 2 = 0): Part[] {
+  const key = `${gem}${v}${far}`; let r = cache.get(key); if (r) return r
+  const s = new Sculpt([0.8, 0.36, 0.11][far]), j = new Sculpt([0.7, 0.4, 0.2][far]), [a, b] = COL[gem].map(C) as [RGB, RGB], sd = v * 9.7 + 1.3
   // fractured boulders: a ball cut by random planes with worn edges, bedding lines, and a cleft where the gems grow
   const lump = (m: THREE.Matrix4, r0: number, k: number, q: number, cleft?: [number, number, number][]) => {
     const cut: [number, number, number, number][] = []; for (let i = 0; i < 15; i++) { const y = 1 - (i + 0.5) / 7.5, t = i * 2.4 + k * 3.1 + hash1(i + k * 31) * 1.1, e = Math.sqrt(1 - y * y); cut.push([Math.sin(t) * e, y, Math.cos(t) * e, 0.74 + hash1(i * 5 + k * 17) * 0.26]) }
@@ -44,7 +44,7 @@ export function seamParts(gem: string, v: number, far = false): Part[] {
   r = [{ geo: s.geometry(), mat: plantMat }, { geo: j.geometry(), mat: gemMat }]; r.forEach(p => { p.geo.name = 'seam' + key }); cache.set(key, r); return r
 }
 let rubble: Part[] | null = null
-const rubbleParts = () => { if (rubble) return rubble; const s = new Sculpt(0.7); for (let i = 0; i < 11; i++) { const t = i * 2.4, r = 0.15 + 0.5 * Math.sqrt(hash1(i)); s.ball(0.09 + hash1(i + 4) * 0.12, (_u, v) => mix(C('#55535d'), C('#99929a'), v), { nu: 10, nv: 7, m: at(Math.sin(t) * r, 0.03, Math.cos(t) * r, 0, i, 0), s: [0.2, 0, 0, 0], f: (x, y, z) => 0.6 + 0.6 * n3(x * 2 + i, y * 2, z * 2) }) } return rubble = [{ geo: s.geometry(), mat: plantMat }] }
+const rubbleParts = () => { if (rubble) return rubble; const s = new Sculpt(0.4); for (let i = 0; i < 11; i++) { const t = i * 2.4, r = 0.15 + 0.5 * Math.sqrt(hash1(i)); s.ball(0.09 + hash1(i + 4) * 0.12, (_u, v) => mix(C('#55535d'), C('#99929a'), v), { nu: 10, nv: 7, m: at(Math.sin(t) * r, 0.03, Math.cos(t) * r, 0, i, 0), s: [0.2, 0, 0, 0], f: (x, y, z) => 0.6 + 0.6 * n3(x * 2 + i, y * 2, z * 2) }) } return rubble = [{ geo: s.geometry(), mat: plantMat }] }
 
 function place() {
   const rnd = rng(4711), trees = treeList(), young = theStand().saplings, g = poi('grotto'), falls = poi('falls'), cols = [...ctx.spaces.world.colliders]
@@ -108,11 +108,11 @@ function reveal(id: string, p: THREE.Vector3, delay: number, size = 0.62) {
   tween(0.72, t => { m.visible = true; const y = ease.back(Math.min(1, t * 2)) * 1.05; m.position.set(p.x + Math.sin(a) * delay * 1.8 * Math.min(1, t * 2), p.y + y, p.z + Math.cos(a) * delay * 1.8 * Math.min(1, t * 2)); const st = 1 + 0.3 * Math.max(0, 1 - t * 4); m.scale.set(size / st * Math.min(1, t * 6), size * st * Math.min(1, t * 6), size / st * Math.min(1, t * 6)); m.rotation.y = t * 5 + a; if (t * 7 > tick) { tick++; burst('spark', m.position, { n: 2, speed: 0.5, up: 0.4, size: 0.13, life: 0.5, radius: 0.3, colors: ['#ffffff', col] }) } }, () => { m.removeFromParent(); collect(id, m.position, { model: buildItem(id, 0), size, up: 0.12, hang: 0.08 }) }, delay)
 }
 function refresh() {
-  const p = ctx.player.position; batch.begin()
+  const p = ctx.player.position, qk = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1; batch.begin()
   for (const s of seams) {
     const up = ctx.clock.day >= s.back, d = Math.hypot(s.x - p.x, s.z - p.z); if (up && s.grow === 0) { s.grow = 0.01; ctx.spaces.world.colliders.add(s.col) } else if (!up && s.grow) { s.grow = 0; ctx.spaces.world.colliders.delete(s.col) }
     if (up && d < 14 && !s.it) { const n = ctx.items.get(s.gem).name.toLowerCase(); ctx.interactables.add(s.it = { space: 'world', position: centre(s, 0.4), radius: 2.1 * s.s, priority: 0.1, prompt: () => live.busy ? null : live.s === s ? 'Strike' : `Mine the ${n}`, interact: () => strike(s) }) } else if ((d >= 14 || !up) && s.it) { ctx.interactables.delete(s.it); s.it = undefined }
-    if (d > 120 || live.s === s) continue; const k = s.s * (up ? ease.back(Math.min(1, s.grow)) : 1); M.compose(V2.set(s.x, s.y, s.z), Q.setFromAxisAngle(UP, s.yaw), V.setScalar(k)); batch.add(up ? seamParts(s.gem, s.v, d > 16) : rubbleParts(), M)
+    if (d > 110 * qk || live.s === s) continue; const k = s.s * (up ? ease.back(Math.min(1, s.grow)) : 1); M.compose(V2.set(s.x, s.y, s.z), Q.setFromAxisAngle(UP, s.yaw), V.setScalar(k)); batch.add(up ? seamParts(s.gem, s.v, d < 9 * qk ? 0 : d < 26 * qk ? 1 : 2) : rubbleParts(), M); if (up && d < 40 * qk) batch.shade(seamParts(s.gem, s.v, 2)[0].geo, M)
   }
   batch.end(); last.copy(p); dirty = false
 }
@@ -120,7 +120,7 @@ export const seamList = seams
 export const seamSystem: System = {
   name: 'gather-seams',
   setup(c) {
-    ctx = c; batch = new Batch(false); c.spaces.world.scene.add(batch.group, ringMesh); place(); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.25, 0.4); clearGround(s.x, s.z, 1.05 * s.s) }
+    ctx = c; batch = new Batch('gather:seams', false); live.rock.name = 'gather:seam struck';  c.spaces.world.scene.add(batch.group, ringMesh); place(); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.25, 0.4); clearGround(s.x, s.z, 1.05 * s.s) }
     c.save.slice('seams', { save: () => seams.filter(s => s.back > c.clock.day).map(s => [s.key, s.back] as [string, number]), load: d => { for (const [k, b] of d) { const s = seams.find(q => q.key === k); if (s) s.back = b } dirty = true } })
     c.events.on('day', () => { dirty = true }); extraGlints.add(() => { const p = c.player.position; for (const s of seams) if (s.grow && Math.hypot(s.x - p.x, s.z - p.z) < 44) { haloAdd(s.x, s.y + 0.5 * s.s, s.z, (live.s === s ? 1.5 + live.heat * 0.8 : 1.5) * s.s, COL[s.gem][1], live.s === s ? 0.2 + live.heat * 0.5 : 0.16); glint.add(s.x, s.y + 0.85, s.z, hash1(s.v + s.x), 3); glint.add(s.x + 0.3, s.y + 0.5, s.z + 0.3, hash1(s.v + s.z), 3) } })
   },
