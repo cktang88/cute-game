@@ -34,7 +34,7 @@ export class Paw {
       const k = i / 21, m = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide, alphaToCoverage: true }); m.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, this.u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vN0; attribute float fold; varying float vF;').replace('#include <begin_vertex>', `vF=fold; vO=position; vN0=normal; vec3 transformed=position+normal*${(k * 0.055).toFixed(4)}+vec3(0.,-.02,-.055)*${(k * k).toFixed(4)};`)
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vN0; varying float vF; uniform vec3 uFur,uTip; ${NOISE}`).replace('#include <map_fragment>', `vec3 w=pow(abs(normalize(vN0)),vec3(5.)); w/=w.x+w.y+w.z; vec2 a=w.x>.5?vO.zy:w.y>.5?vO.xz:vO.xy; a+=(f1(a*7.)-.5)*.07*${k.toFixed(3)}; a+=(vec2(f1(a*3.),f1(a*3.+9.))-.5)*.16; vec2 g=floor(a*60.); float len=h1(g+17.)*.6+.3+.35*(f1(a*4.)-.4); float cd=length(fract(a*60.)-.5+(vec2(h1(g+3.),h1(g+8.))-.5)*.62); ${i ? `float wd=.66*(1.-${k.toFixed(3)}/max(len,.01)),fw=fwidth(a.x+a.y)*60.*.5+.02; fw=min(fw,.16); diffuseColor.a=smoothstep(-fw,fw,wd-cd); if(diffuseColor.a<.3||wd<.03) discard;` : ''}
-          float tone=f1(a*5.); diffuseColor.rgb=mix(uFur*.34,mix(uFur,uTip,.12+.55*tone),${(0.2 + 0.8 * k).toFixed(3)}); diffuseColor.rgb*=mix(.94,1.07,h1(g))*mix(vec3(.30,.24,.22),vec3(1.),smoothstep(.25,.95,vF));`) }; m.customProgramCacheKey = () => 'cafe-paw' + i
+          float tone=f1(a*5.); diffuseColor.rgb=mix(uFur*.34,mix(uFur,uTip,.16+.74*tone),${(0.2 + 0.8 * k).toFixed(3)}); diffuseColor.rgb*=mix(.86,1.16,h1(g))*mix(vec3(.30,.24,.22),vec3(1.),smoothstep(.25,.95,vF));`) }; m.customProgramCacheKey = () => 'cafe-paw' + i
       const q = new THREE.Mesh(sp, m); q.castShadow = i === 8; q.receiveShadow = true; this.group.add(q)
     }
     { // an oversleeve: striped linen, gathered on elastic, the thing one wears to keep one's cuffs out of the milk
@@ -45,7 +45,7 @@ export class Paw {
       const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; this.group.add(o)
     }
   }
-  coat(base: string, tip: string) { { const c = this.u.uFur.value.set(base), g = (c.r + c.g + c.b) / 3; c.lerp(new THREE.Color(g, g, g), 0.34) }; this.u.uTip.value.set(tip) }
+  coat(base: string, tip: string) { { const c = this.u.uFur.value.set(base), g = (c.r + c.g + c.b) / 3; c.lerp(new THREE.Color(g, g, g), 0.22) }; this.u.uTip.value.set(tip) }
 }
 /** Oiled walnut, darker where something stands within radius a, back to itself at b. */
 export function woodMaterial(a: number, b: number) {
@@ -60,7 +60,12 @@ export function cupMeshes(glaze: THREE.Material) {
     for (let i = 26; i >= 3; i--) { const y = H * Math.pow(i / 26, 1.6); P(inner(y) + th(y), y) } P(0.56, -0.05); P(0.55, -0.14); P(0.52, -0.155); P(0.48, -0.14); P(0.46, -0.08); P(0.0001, -0.07)
     const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 128), glaze); body.castShadow = body.receiveShadow = true;
     const hp = new THREE.CatmullRomCurve3([V(-1.02, 0.97, 0), V(-1.2, 1.03, 0), V(-1.44, 0.93, 0), V(-1.47, 0.68, 0), V(-1.3, 0.44, 0), V(-1.04, 0.35, 0), V(-0.9, 0.36, 0)]), hg = new THREE.TubeGeometry(hp, 48, 0.095, 16), q = hg.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, q.getZ(i) * 1.45); hg.computeVertexNormals(); const handle = new THREE.Mesh(hg, glaze); handle.castShadow = handle.receiveShadow = true; handle.rotation.y = -1.05;
-    return [body, handle]
+    // two green lines from a brush: one on the lip, and a band under it that is not quite even
+    const line = (pts: [number, number][], m: THREE.Material, w: number) => { const g = new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(...q)), 160), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), top = i % pts.length < pts.length / 2 ? -1 : 1; if (w) p.setY(i, p.getY(i) + top * w * (Math.sin(a * 3 + 1) + 0.6 * Math.sin(a * 7 + 2) + 0.4 * Math.sin(a * 17))) } g.computeVertexNormals(); const o = new THREE.Mesh(g, m); o.receiveShadow = true; return o }
+    const lip: [number, number][] = []; for (let i = 0; i <= 12; i++) { const a = (0.12 + 0.36 * i / 12) * Math.PI; lip.push([1 + 0.0375 - Math.cos(a) * 0.0395, H + Math.sin(a) * 0.0385]) }
+    const band: [number, number][] = []; for (let i = 0; i <= 5; i++) { const y = H - 0.135 + 0.055 * i / 5; band.push([inner(y) + th(y) + 0.0025, y]) }
+    const paint = (c: string) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.34, clearcoat: 0.8, clearcoatRoughness: 0.08, side: THREE.DoubleSide })
+    return [body, handle, line(lip, paint('#4f8a7e'), 0.0012), line(band, paint('#4f8a7e'), 0.0035)]
 }
 /** The game lights every material with its weather, its hour and its street lamps. The counter has a kitchen's own light, so it is told that nothing is happening outside. */
 const calm = { value: new Float32Array(128) } // floats, as atmos.ts has them: a new Vector4 is not zero, its w is 1
