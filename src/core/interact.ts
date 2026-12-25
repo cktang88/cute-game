@@ -1,0 +1,25 @@
+import type { Ctx, Interactable, System } from './types.ts'
+/** Picks the best interactable in range and runs it. The UI stream draws the prompt from `current`. */
+export const interaction = { current: null as Interactable | null, label: '', progress: 0, busy: false }
+let spent = false
+export const interactSystem: System = {
+  name: 'interact',
+  update(ctx: Ctx, dt) {
+    const p = ctx.player.position; let best: Interactable | null = null, bs = -Infinity, label = ''
+    if (!ctx.input.locked && !ctx.ui.openPanel && ctx.player.state !== 'action') for (const i of ctx.interactables) {
+      if (i.space !== ctx.space.id) continue
+      const dx = i.position.x - p.x, dz = i.position.z - p.z, d = Math.hypot(dx, dz)
+      if (d > i.radius || Math.abs(i.position.y - p.y) > 3.5) continue
+      const facing = d < 0.3 ? 1 : (dx * Math.sin(ctx.player.yaw) + dz * Math.cos(ctx.player.yaw)) / d
+      const s = (i.priority ?? 0) * 10 - d + facing * 0.9
+      if (s <= bs) continue
+      const t = i.prompt(); if (t) { best = i; bs = s; label = t }
+    }
+    if (best !== interaction.current) interaction.progress = 0
+    interaction.current = best; interaction.label = label
+    const down = ctx.input.down('interact'); if (!down) { spent = false; interaction.progress = 0 }
+    if (!best || spent) return
+    if (best.hold) { if (down && (interaction.progress += dt / best.hold) >= 1) { spent = true; interaction.progress = 0; best.interact() } }
+    else if (ctx.input.pressed('interact')) { spent = true; best.interact() }
+  },
+}

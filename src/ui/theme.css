@@ -1,0 +1,19 @@
+/* Design tokens. Every panel in every stream uses these names; the UI stream owns their values. */
+:root {
+  --ink: #f4f1e8; --ink-soft: #b9c6bd; --ink-faint: #7f938a;
+  --panel: #16282aee; --panel-2: #21393a; --panel-3: #2e4c4b; --line: #ffffff1c;
+  --accent: #ffb38a; --accent-ink: #3a1a0c; --good: #9fdc9a; --warn: #ffd37a; --petal: #f7a8c4;
+  --r-common: #c8d3cc; --r-uncommon: #8fd3a0; --r-rare: #8ab8ff; --r-legend: #ffc46b;
+  --font: system-ui, sans-serif; --font-display: Georgia, serif;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 18px; --s5: 28px; --radius: 14px; --radius-s: 9px;
+}
+* { box-sizing: border-box; margin: 0 }
+html, body { height: 100%; overflow: hidden; background: #16282a; color: var(--ink); font: 15px/1.45 var(--font); user-select: none }
+#game, #game canvas { position: fixed; inset: 0; display: block }
+#ui { position: fixed; inset: 0; pointer-events: none; z-index: 5 } #ui > * { pointer-events: auto }
+#fade { position: fixed; inset: 0; background: #0d1819; opacity: 0; pointer-events: none; transition: opacity .35s; z-index: 8 } #fade.on { opacity: 1 }
+#loading { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; gap: 12px; text-align: center; background: #16282a; transition: opacity .8s } #loading.done { opacity: 0; pointer-events: none }
+#loading h1 { font: 400 56px var(--font-display) } .bar { width: 240px; height: 4px; background: var(--panel-3); border-radius: 4px; overflow: hidden; margin: auto } .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s }
+.stub-panel { position: absolute; right: 24px; top: 80px; width: 420px; max-height: 70vh; overflow: auto; background: var(--panel); border-radius: var(--radius); padding: var(--s4) }
+.stub-prompt { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); background: var(--panel); padding: 8px 14px; border-radius: 99px }
+.stub-prompt:empty { display: none }

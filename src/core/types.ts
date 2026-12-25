@@ -1,0 +1,199 @@
+/** CONTRACTS. Every workstream codes against this file. Change it only additively, in its own commit. */
+import type * as THREE from 'three'
+import type { Emitter } from './events.ts'
+import type { SharedUniforms } from './uniforms.ts'
+
+export type Quality = 'low' | 'medium' | 'high'
+export type SpaceId = 'world' | 'house'
+
+/** Solid thing the player cannot walk through. y range optional (defaults to infinitely tall). */
+export type Collider =
+  | { kind: 'circle'; x: number; z: number; r: number; y0?: number; y1?: number }
+  | { kind: 'box'; x: number; z: number; hx: number; hz: number; yaw?: number; y0?: number; y1?: number }
+
+/** A place the player can stand in: the outdoor valley, or the inside of the house. */
+export interface Space {
+  id: SpaceId
+  scene: THREE.Scene
+  /** Highest walkable surface at or just below y + 0.6 (terrain, bridges, piers, floors). */
+  groundAt(x: number, z: number, y?: number): number
+  /** Swimmable water surface, or -Infinity. */
+  waterAt(x: number, z: number): number
+  colliders: Set<Collider>
+  /** Extra walkable surfaces: return a height, or -Infinity when not over it. */
+  platforms: Set<(x: number, z: number) => number>
+  /** Clamp a position to the playable area, in place. */
+  clamp(p: THREE.Vector3): void
+}
+
+/** Something the player can walk up to and use. The nearest one in range gets the prompt. */
+export interface Interactable {
+  space: SpaceId
+  position: THREE.Vector3
+  radius: number
+  /** Verb phrase, e.g. "Pick chanterelle". Return null to hide right now. */
+  prompt(): string | null
+  /** 0 or undefined = tap. Otherwise seconds to hold. */
+  hold?: number
+  /** Higher wins over closer. Default 0. */
+  priority?: number
+  interact(): void
+}
+
+export type ItemCategory = 'fruit' | 'nut' | 'mushroom' | 'flower' | 'crop' | 'material' | 'gem' | 'seed' | 'jewelry' | 'furniture' | 'decor' | 'keepsake'
+export interface ItemDef {
+  id: string
+  name: string
+  category: ItemCategory
+  /** Dry, warm, brief. Written for grown-ups. */
+  desc: string
+  /** Base sale price in petals (the currency). 0 = cannot be sold. */
+  value: number
+  rarity: 0 | 1 | 2 | 3
+  color: string
+  /** Builds a new model, ~1 unit on its longest side unless it is furniture (real metres), origin at the bottom centre. */
+  build?: () => THREE.Object3D
+  /** What it grows into when planted. */
+  growsInto?: string
+  tags?: string[]
+}
+
+export interface PlayerApi {
+  readonly position: THREE.Vector3
+  readonly velocity: THREE.Vector3
+  yaw: number
+  readonly object: THREE.Object3D
+  readonly state: 'idle' | 'walk' | 'run' | 'jump' | 'glide' | 'swim' | 'action' | 'sit'
+  teleport(x: number, z: number, yaw?: number): void
+  /** Plays a one-shot body animation. Resolves at its contact moment (when the fruit leaves the branch, the soil turns). */
+  act(kind: 'pick' | 'pluck' | 'dig' | 'water' | 'shake' | 'mine' | 'place' | 'eat' | 'wave' | 'cheer' | 'craft', at?: THREE.Vector3): Promise<void>
+  sit(at: THREE.Vector3, yaw: number): void
+  look: CritterLook
+  setLook(l: CritterLook): void
+}
+export type Species = 'redpanda' | 'fox' | 'bunny' | 'otter' | 'hedgehog' | 'badger' | 'mouse' | 'squirrel' | 'frog' | 'owl' | 'deer' | 'cat'
+export interface CritterLook {
+  species: Species
+  base: string; belly: string; accent: string; eyes: string
+  /** 0.8 .. 1.2 */ size: number
+  /** 0 .. 1 */ fluff: number
+  hat?: string; scarf?: string; necklace?: string; glasses?: string; bag?: string
+}
+/** A posable critter body (player and villagers alike). */
+export interface CritterRig {
+  root: THREE.Group
+  /** Call every frame. speed in m/s drives the gait. */
+  update(dt: number, s: { speed: number; grounded: boolean; swimming?: boolean; gliding?: boolean; turn?: number }): void
+  act(kind: string): Promise<void>
+  mood(m: 'neutral' | 'happy' | 'surprised' | 'sad' | 'sleepy' | 'smug'): void
+  talk(on: boolean): void
+  lookAt(p: THREE.Vector3 | null): void
+  setLook(l: CritterLook): void
+  /** Metres from feet to top of the head. */
+  height: number
+}
+
+export interface InputApi {
+  /** Movement on the ground plane relative to the camera, each -1..1. */
+  move: { x: number; y: number }
+  down(a: Action): boolean
+  /** True only on the frame it was pressed. */
+  pressed(a: Action): boolean
+  /** While any lock is held the player does not move. Returns an unlock function. */
+  lock(reason: string): () => void
+  readonly locked: boolean
+  /** Test hook: hold or release an action. */
+  simulate(a: Action, on: boolean): void
+}
+export type Action = 'forward' | 'back' | 'left' | 'right' | 'run' | 'jump' | 'interact' | 'secondary' | 'inventory' | 'map' | 'journal' | 'rotate' | 'cancel' | 'photo'
+
+export interface CameraApi {
+  readonly camera: THREE.PerspectiveCamera
+  yaw: number; pitch: number; distance: number
+  /** Cinematic framing (dialogue, crafting). Pass null to return to the player. */
+  focus(f: { position: THREE.Vector3; target: THREE.Vector3; fov?: number } | null): void
+}
+
+export interface InventoryApi {
+  count(id: string): number
+  add(id: string, n?: number, from?: THREE.Vector3): void
+  remove(id: string, n?: number): boolean
+  all(): { id: string; n: number }[]
+  petals: number
+}
+export interface ItemsApi {
+  register(defs: ItemDef[]): void
+  get(id: string): ItemDef
+  has(id: string): boolean
+  list(cat?: ItemCategory): ItemDef[]
+  /** Fresh model of the item; a tinted pebble if it has no builder. */
+  model(id: string): THREE.Object3D
+  /** Transparent PNG data URL rendered from the real 3D model. Cached. */
+  icon(id: string): string
+}
+
+export interface PanelSpec { id: string; title: string; element: HTMLElement; onClose?: () => void; width?: 'narrow' | 'wide' | 'full'; side?: 'left' | 'right' | 'center' }
+export interface DialogueLine { who: string; text: string; mood?: Parameters<CritterRig['mood']>[0] }
+export interface UiApi {
+  root: HTMLElement
+  toast(msg: string, o?: { icon?: string; kind?: 'item' | 'info' | 'good' | 'warn' }): void
+  /** Big centred title card, for discoveries. */
+  banner(title: string, sub?: string): void
+  open(p: PanelSpec): void
+  close(id?: string): void
+  readonly openPanel: string | null
+  /** Resolves with the index of the chosen option (or 0). */
+  dialogue(lines: DialogueLine[], choices?: string[]): Promise<number>
+  /** Adds a button to the main bar. */
+  addMenu(m: { id: string; label: string; key?: string; icon: string; onClick: () => void }): void
+}
+export type Sfx = 'step-grass' | 'step-dirt' | 'step-stone' | 'step-wood' | 'splash' | 'pick' | 'pluck' | 'dig' | 'water' | 'plant' | 'grow' | 'mine' | 'gem' | 'coin' | 'ui-hover' | 'ui-click' | 'ui-open' | 'ui-close' | 'place' | 'rotate' | 'discover' | 'craft' | 'sell' | 'talk' | 'rustle' | 'jump' | 'land' | 'glide'
+export interface AudioApi {
+  play(s: Sfx, o?: { at?: THREE.Vector3; pitch?: number; volume?: number }): void
+  /** Quick syllable voice for a talking critter. */
+  babble(seed: number, text: string): void
+}
+export interface Clock {
+  /** 0..24 */ hour: number
+  day: number
+  /** Real seconds per in-game day. */ dayLength: number
+  /** 0 day .. 1 deep night */ night: number
+  /** 0..1, how golden the light is */ golden: number
+  paused: boolean
+}
+export interface SaveApi {
+  /** Register once, in setup. load() runs after every system is set up, only if there is saved data. */
+  slice<T>(key: string, s: { save(): T; load(d: T): void }): void
+  write(): void
+  clear(): void
+}
+/** Final image. Owned by the world stream (post-processing). */
+export interface Pipeline { render(scene: THREE.Scene, camera: THREE.Camera, dt: number): void; resize(w: number, h: number): void }
+
+export interface Ctx {
+  renderer: THREE.WebGLRenderer
+  quality: Quality
+  spaces: Record<SpaceId, Space>
+  space: Space
+  /** Fade to black, swap space, place the player, fade in. */
+  enter(id: SpaceId, x: number, z: number, yaw?: number): Promise<void>
+  events: Emitter
+  uniforms: SharedUniforms
+  clock: Clock
+  input: InputApi
+  cam: CameraApi
+  player: PlayerApi
+  inventory: InventoryApi
+  items: ItemsApi
+  ui: UiApi
+  audio: AudioApi
+  save: SaveApi
+  pipeline: Pipeline
+  interactables: Set<Interactable>
+  /** Creates a villager or any other critter body. */
+  makeCritter(look: CritterLook): CritterRig
+  /** Seconds since start (game time; stops when paused). */
+  time: number
+}
+/** One per workstream (or several). setup may be async. update runs every frame. */
+export interface System { name: string; setup?(ctx: Ctx): void | Promise<void>; update?(ctx: Ctx, dt: number): void }

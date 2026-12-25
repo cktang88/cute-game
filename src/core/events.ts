@@ -1,0 +1,23 @@
+import type * as THREE from 'three'
+export interface GameEvents {
+  'item:add': { id: string; n: number; total: number; from?: THREE.Vector3 }
+  'item:remove': { id: string; n: number; total: number }
+  'gather': { id: string; n: number }
+  'poi:discover': { id: string; name: string }
+  'crop:plant': { id: string }
+  'crop:harvest': { id: string; n: number }
+  'craft': { id: string }
+  'sale': { id: string; petals: number; buyer: string }
+  'house:place': { id: string; room: string }
+  'house:expand': { room: string }
+  'talk': { who: string }
+  'day': { day: number }
+  'space': { id: string }
+  'petals': { total: number; delta: number }
+  'quality': { quality: string }
+}
+export class Emitter {
+  private m = new Map<string, Set<(d: any) => void>>()
+  on<K extends keyof GameEvents>(k: K, f: (d: GameEvents[K]) => void) { if (!this.m.has(k)) this.m.set(k, new Set()); this.m.get(k)!.add(f); return () => { this.m.get(k)!.delete(f) } }
+  emit<K extends keyof GameEvents>(k: K, d: GameEvents[K]) { this.m.get(k)?.forEach(f => { try { f(d) } catch (e) { console.error(`[event ${k}]`, e) } }) }
+}

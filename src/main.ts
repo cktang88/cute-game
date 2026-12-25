@@ -1,0 +1,94 @@
+import * as THREE from 'three'
+import './ui/theme.css'
+import type { Ctx, Quality, System } from './core/types.ts'
+import { Emitter } from './core/events.ts'
+import { uniforms } from './core/uniforms.ts'
+import { items } from './core/items.ts'
+import { createInventory } from './core/inventory.ts'
+import { save } from './core/save.ts'
+import { createSpace } from './core/space.ts'
+import { interactSystem } from './core/interact.ts'
+import { NATURE_ITEMS } from './data/items.ts'
+import { heightAt, waterAt, inBounds } from './world/layout.ts'
+// Each stream exports its systems from its own index. Keep this list the only wiring there is.
+import { worldSystems, createPipeline } from './world/index.ts'
+import { floraSystems } from './world/flora/index.ts'
+import { critterSystems, createInput, createCamera, createPlayer, makeCritter } from './critters/index.ts'
+import { exploreSystems } from './explore/index.ts'
+import { gatherSystems } from './gather/index.ts'
+import { houseSystems, houseGround } from './house/index.ts'
+import { shopSystems } from './shop/index.ts'
+import { uiSystems, createUi, createAudio } from './ui/index.ts'
+
+const q = new URLSearchParams(location.search)
+/** ?test=1: no animation loop; tools drive the game through window.__game. */
+const TEST = q.has('test')
+const quality = (q.get('q') ?? (matchMedia('(pointer: coarse)').matches ? 'medium' : 'high')) as Quality
+
+async function boot() {
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST })
+  renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'high' ? 1.75 : quality === 'medium' ? 1.25 : 1))
+  renderer.setSize(innerWidth, innerHeight)
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  document.getElementById('game')!.appendChild(renderer.domElement)
+  const loader = document.getElementById('loading')!, bar = loader.querySelector<HTMLElement>('.bar i')!
+
+  const events = new Emitter()
+  const spaces = {
+    world: createSpace('world', heightAt, waterAt, inBounds),
+    house: createSpace('house', houseGround, () => -Infinity, (x, z) => houseGround(x, z) > -Infinity),
+  }
+  const ctx = {
+    renderer, quality, spaces, space: spaces.world, events, uniforms, items, save, time: 0,
+    clock: { hour: 9.5, day: 1, dayLength: 24 * 60, night: 0, golden: 0, paused: false },
+    interactables: new Set(), makeCritter: (l: any) => makeCritter(l),
+  } as unknown as Ctx
+  items.register(NATURE_ITEMS)
+  ctx.inventory = createInventory(events, save)
+  ctx.input = createInput(ctx); ctx.cam = createCamera(ctx); ctx.ui = createUi(ctx); ctx.audio = createAudio(ctx)
+  ctx.player = createPlayer(ctx); ctx.pipeline = createPipeline(ctx)
+  const fade = document.getElementById('fade')!
+  ctx.enter = async (id, x, z, yaw) => {
+    const un = ctx.input.lock('enter'); fade.classList.add('on'); if (!TEST) await new Promise(r => setTimeout(r, 380))
+    ctx.space.scene.remove(ctx.player.object); ctx.space = spaces[id]; ctx.space.scene.add(ctx.player.object)
+    ctx.player.teleport(x, z, yaw); events.emit('space', { id }); fade.classList.remove('on'); un()
+  }
+  save.slice('clock', { save: () => ({ h: ctx.clock.hour, d: ctx.clock.day }), load: d => { ctx.clock.hour = d.h; ctx.clock.day = d.d } })
+
+  const systems: System[] = [...worldSystems, ...floraSystems, ...critterSystems, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, interactSystem, ...uiSystems]
+  let n = 0
+  for (const s of systems) {
+    const t = performance.now()
+    try { await s.setup?.(ctx) } catch (e) { console.error(`[setup ${s.name}]`, e) }
+    if (TEST) console.info(`setup ${s.name} ${(performance.now() - t).toFixed(0)}ms`)
+    bar.style.width = `${++n / systems.length * 100}%`; await new Promise(r => setTimeout(r))
+  }
+  if (!q.has('fresh')) save.loadAll()
+
+  const update = (dt: number) => {
+    ctx.time += dt; uniforms.uTime.value = ctx.time
+    const c = ctx.clock
+    if (!c.paused) { c.hour += dt * 24 / c.dayLength; if (c.hour >= 24) { c.hour -= 24; c.day++; events.emit('day', { day: c.day }) } }
+    for (const s of systems) { try { s.update?.(ctx, dt) } catch (e) { const k = `${s.name}:${(e as Error).message}`; if (!seen.has(k)) { seen.add(k); console.error(`[update ${s.name}]`, e) } } }
+    const p = ctx.player.position; uniforms.uPlayer.value.set(p.x, p.y, p.z, 0.7)
+  }
+  const seen = new Set<string>()
+  const render = (dt: number) => ctx.pipeline.render(ctx.space.scene, ctx.cam.camera, dt)
+  addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); ctx.cam.camera.aspect = innerWidth / innerHeight; ctx.cam.camera.updateProjectionMatrix(); ctx.pipeline.resize(innerWidth, innerHeight) })
+  addEventListener('beforeunload', () => { if (!(window as any).__nosave) save.write() }); setInterval(() => { if (!TEST) save.write() }, 30000)
+
+  // Test and debugging hooks. See tools/shot.mjs.
+  let free: number[] | null = null
+  ;(window as any).__game = {
+    ctx, THREE, layout: await import('./world/layout.ts'), systems, errors: seen,
+    step(sec: number, dt = 1 / 30) { for (let t = 0; t < sec - 1e-6; t += dt) update(dt) },
+    render() { if (free) { const c = ctx.cam.camera; c.position.set(free[0], free[1], free[2]); c.lookAt(free[3], free[4], free[5]); c.updateMatrixWorld() } render(1 / 30) },
+    /** Fixed camera: [x,y,z, lookx,looky,lookz], or null. */
+    setCam(a: number[] | null) { free = a },
+  }
+  update(1 / 60); render(1 / 60); loader.classList.add('done')
+  if (!TEST) { let last = performance.now(); renderer.setAnimationLoop(t => { const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000)); last = t; update(dt); render(dt) }) }
+  ;(window as any).__ready = true
+}
+boot().catch(e => { console.error('[boot]', e); document.getElementById('loading')!.insertAdjacentHTML('beforeend', '<p>The valley could not load. Try a browser with WebGL 2.</p>') })
