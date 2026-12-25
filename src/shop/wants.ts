@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { Ctx, ItemDef } from '../core/types.ts'
 import { rng } from '../world/layout.ts'
 import { uiIcon } from '../ui/icons.ts'
+import { lift, under } from './ansel.ts'
 import { registerErrands } from '../ui/registry.ts'
 import { decode, GEM_INFO, type Hue, type Piece } from './jewelry/spec.ts'
 import { style } from './jewelry/bench.ts'
@@ -62,14 +63,16 @@ export const WANTS: Want[] = [
 ]
 const CSS = `.shop-notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 6px 4px } .shop-note { position: relative; background: #f6eeda; border-radius: 3px; padding: 42px 22px 22px; display: flex; flex-direction: column; gap: 14px; min-height: 380px; box-shadow: 0 8px 18px -10px #0a1c1b90 } .shop-note:nth-child(1) { rotate: -1.1deg } .shop-note:nth-child(2) { rotate: .7deg; background: #f6d9d6 } .shop-note:nth-child(3) { rotate: -.4deg; background: #dbe8ea }
 .shop-note::before { content: ''; position: absolute; left: 50%; top: 9px; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); box-shadow: 0 3px 3px -1px #0005 } 
-.shop-note p { font: 500 23px/1.34 var(--font); text-wrap: pretty } .shop-note .by { margin-top: auto; font-style: italic; color: var(--ink-soft) } @media (max-width: 760px) { .shop-notes { grid-template-columns: 1fr } .shop-note { min-height: 0 } }`
+.shop-note p { font: 500 23px/1.34 var(--font); text-wrap: pretty } .shop-note .by { margin-top: auto; font-style: italic; color: var(--ink-soft) } 
+.shop-note.old { grid-column: 1 / -1; justify-self: center; rotate: -1.6deg; background: #d9c391; min-height: 0; margin-top: -4px; padding: 16px 26px; flex-direction: row; align-items: center; gap: 24px } .shop-note.old::before { display: none } .shop-note.old .by { margin: 0 } .shop-note.old p { font-size: 20px }
+@media (max-width: 760px) { .shop-note.old { flex-direction: column; align-items: start; gap: 10px } .shop-notes { grid-template-columns: 1fr } .shop-note { min-height: 0 } }`
 let styled = false; const R = rng(41)
 export function refill(ctx: Ctx) {
   while (S.wants.length < 3) { const busy = S.wants.map(w => WANTS.find(x => x.key === w.key)?.by), pool = WANTS.filter(w => !S.done.includes(w.key) && !S.wants.some(x => x.key === w.key) && !busy.includes(w.by)); if (!pool.length) { if (!S.done.length) return; S.done.splice(0, Math.ceil(S.done.length / 2)); continue } S.wants.push({ key: pool[Math.floor(R() * Math.min(pool.length, S.done.length < 3 ? 12 : pool.length))].key, day: now(ctx) }) }
 }
 export function openBoard(ctx: Ctx) {
   if (!styled) { style(CSS); styled = true } refill(ctx); const root = h('div')
-  const list = () => { const g = h('div', 'shop-notes'); for (const s of S.wants) { const w = WANTS.find(x => x.key === s.key); if (!w) continue; s.read = true; const n = h('article', 'shop-note'), b = h('button', 'btn small', 'Offer something'); b.onclick = () => offer(w); n.append(rich(w.text), h('div', 'by', who(w.by).name), b); g.append(n) } root.replaceChildren(g) }
+  const list = () => { const g = h('div', 'shop-notes'); for (const s of S.wants) { const w = WANTS.find(x => x.key === s.key); if (!w) continue; s.read = true; const n = h('article', 'shop-note'), b = h('button', 'btn small', 'Offer something'); b.onclick = () => offer(w); n.append(rich(w.text), h('div', 'by', who(w.by).name), b); g.append(n) } if (under()) { const n = h('article', 'shop-note old'), b = h('button', 'btn small', 'Look underneath'); b.onclick = () => { ctx.ui.close('board'); setTimeout(() => lift(ctx), 60) }; n.append(rich('*...house, by the lake. Orders will...*'), h('div', 'by', 'The rest is under the others'), b); g.append(n) } root.replaceChildren(g) }
   const offer = (w: Want, said = '') => {
     const ids = ctx.inventory.all().map(i => i.id).filter(id => !['furniture', 'decor', 'keepsake'].includes(ctx.items.get(id).category)), back = h('button', 'btn small quiet', 'Back to the board'); back.onclick = list
     const top = h('div', 'card marigold'); top.append(rich(said || w.text), h('div', 'soft', who(w.by).name)); const c = h('div', 'col', '', [top, ids.length ? pickGrid(ctx, ids, id => give(w, id)) : h('p', 'soft', 'Your bag is empty. It suits you, but it does not help.'), h('div', 'pin', '', [back])]); c.style.gap = '14px'; root.replaceChildren(c)
@@ -87,9 +90,12 @@ export function openBoard(ctx: Ctx) {
 /** The board explore built stands here; ours are the three fresh notes. */
 export const BOARD = { x: 98.2, z: 109.4, yaw: -2.3 }
 let pinned: THREE.Group | null = null
+/** The old slip behind the fresh notices; gone once you have it. */
+export let slip: THREE.Object3D | null = null
 export function pins(ctx: Ctx) {
   if (pinned) return; pinned = new THREE.Group(); const y = ctx.spaces.world.groundAt(BOARD.x, BOARD.z, 50); pinned.position.set(BOARD.x, y, BOARD.z); pinned.rotation.y = BOARD.yaw
   ;['#fbf3df', '#f6cfcb', '#d3e6ea'].forEach((c, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.36, 4, 4), new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, side: THREE.DoubleSide })), p = m.geometry.attributes.position; for (let k = 0; k < p.count; k++) p.setZ(k, Math.pow(Math.max(0, 0.18 - p.getY(k)) / 0.36, 2) * 0.045); m.geometry.computeVertexNormals(); m.position.set(-0.48 + i * 0.47, 1.3 - (i % 2) * 0.05, 0.075); m.rotation.z = (i - 1) * 0.07; const pin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), new THREE.MeshStandardMaterial({ color: '#c0265a', roughness: 0.3 })); pin.position.set(0, 0.15, 0.012); m.add(pin); m.userData.noReflect = true; pinned!.add(m) })
+  slip = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.3), new THREE.MeshStandardMaterial({ color: '#d9c391', roughness: 1, side: THREE.DoubleSide })); slip.position.set(0.15, 1.12, 0.062); slip.rotation.z = -0.32; slip.userData.noReflect = true; pinned.add(slip)
   ctx.spaces.world.scene.add(pinned); keep('notices', pinned)
 }
 /** What the field notes list: every want you have read, and what to do with the box until the stall has made a sale. */

@@ -119,6 +119,8 @@ export async function converse(ctx: Ctx, b: Body) {
       const opts: [string, () => Promise<Last | null>][] = [], sv = services[b.v.id], more = first ? null : choose(ctx, b)
       if (sv) opts.push([sv.label, async () => { after = () => sv.run(ctx); return null }])
       if (more) opts.push(['And how is everything else?', async () => run(ctx, b, more)])
+      const od = first ? null : order(ctx, b), fit = od ? held(ctx, od) : []
+      if (od && fit.length) opts.push([od.label, async () => { if (fit.length > 1) after = () => giftPanel(ctx, b, fit); else if (ctx.inventory.remove(fit[0])) await od.take(fit[0]); return null }])
       if (p.f >= 4 && gifts(ctx).length) opts.push(['I have something for you.', async () => { after = () => giftPanel(ctx, b); return null }])
       const end = !opts.length || loop > 3; opts.push([['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null])
       const { line, n, gives }: Last = last, i = await speak(ctx, b, [line], end ? undefined : opts.map(o => o[0]), n); reward(ctx, b, gives); last = end ? null : await opts[i][1]()
@@ -136,19 +138,24 @@ function small(ctx: Ctx, b: Body): Say {
 }
 /** News first, then a mix that changes by the hour. */
 const rank = (i: Idle, ctx: Ctx) => { const x = Math.sin(i[1].length * 12.9 + i[1].charCodeAt(3) * 7.7 + Math.floor(now(ctx) * 24) * 3.1) * 4375.85; return weight(i[0]) + (x - Math.floor(x)) * 1.6 }
+/** Something a villager has on order: taken in place of an ordinary present. */
+export interface Order { label: string; fits(id: string): boolean; take(id: string): Promise<void> }
+export const orders: ((ctx: Ctx, b: Body) => Order | null)[] = []
+const order = (ctx: Ctx, b: Body) => orders.map(f => f(ctx, b)).find(Boolean) ?? null, held = (ctx: Ctx, o: Order) => ctx.inventory.all().map(i => i.id).filter(o.fits)
 const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furniture', 'decor', 'keepsake', 'seed'].includes(ctx.items.get(i.id).category))
 /** A grid of things from the bag. Shared by gifts and the notice board. */
 export function pickGrid(ctx: Ctx, ids: string[], pick: (id: string) => void) {
   const g = h('div', 'grid'); for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'); c.dataset.cat = d.category; if (d.rarity) c.dataset.r = String(d.rarity); lazyIcon(im, id); im.alt = d.name; c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); const n = ctx.inventory.count(id); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => pick(id); g.append(c) } return g
 }
-export function giftPanel(ctx: Ctx, b: Body) {
-  const e = h('div', 'col'), ids = gifts(ctx).map(i => i.id).sort((a, c) => +c.startsWith('jw_') - +a.startsWith('jw_'))
+export function giftPanel(ctx: Ctx, b: Body, only?: string[]) {
+  const e = h('div', 'col'), ids = (only ?? gifts(ctx).map(i => i.id)).sort((a, c) => +c.startsWith('jw_') - +a.startsWith('jw_'))
   e.append(h('p', 'soft', b.v.note), pickGrid(ctx, ids, id => { ctx.ui.close('gift'); void give(ctx, b, id) })); ctx.ui.open({ id: 'gift', title: `For ${b.v.name}`, element: e, width: 'narrow', side: 'right' })
 }
 async function give(ctx: Ctx, b: Body, id: string) {
   if (!b.rig || !ctx.inventory.remove(id)) return; const p = person(b.v.id), un = ctx.input.lock('talk'), sc = score(b.v, id), jw = !!decode(id), today = p.flags.includes('gift' + ctx.clock.day), was = b.busy; b.busy = 'talk'; on = { b, until: 0 }; frame(ctx, b)
   try {
-    ctx.audio.play('place'); if (jw) { p.gifts.push(id); if (sc > 0.25 || !p.wearing) wearIt(b, id) } else p.gifts.push(base(id)); if (p.gifts.length > 24) p.gifts.shift()
+    ctx.audio.play('place'); const od = order(ctx, b); if (od?.fits(id)) { await od.take(id); return }
+    if (jw) { p.gifts.push(id); if (sc > 0.25 || !p.wearing) wearIt(b, id) } else p.gifts.push(base(id)); if (p.gifts.length > 24) p.gifts.shift()
     p.flags = p.flags.filter(f => !/^gift\d/.test(f)); p.flags.push('gift' + ctx.clock.day)
     if (!jw && sc < 0.4) await speak(ctx, b, b.v.gift.goods); else { void b.rig.act('cheer'); await speak(ctx, b, !jw ? b.v.gift.goods : sc > 0.35 ? b.v.gift.love : b.v.gift.fine) }
     if (!today) warm(b.v.id, jw ? 4 + Math.max(0, sc) * 6 : sc > 0.4 ? 4 : 2); else warm(b.v.id, 0.5)

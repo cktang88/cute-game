@@ -18,7 +18,9 @@ export const bodies: Body[] = []
 export const aside = { on: false, x: 92, z: 98 }
 export const body = (id: string) => bodies.find(b => b.v.id === id)!
 export const spot = (v: Villager, at: string): Spot => at === 'home' ? HOMES[v.id] ?? v.home : PLACES[at]
-export const stopAt = (v: Villager, h: number) => { let s = v.day[v.day.length - 1]; for (const d of v.day) if (d.h <= h) s = d; return s }
+/** Afternoons at the chess table, on odd days, once somebody has beaten her. */
+const CHESS: Stop = { h: 13.8, at: 'chess', do: 'sit' }; export const club = { on: false }
+export const stopAt = (v: Villager, h: number) => { if (club.on && v.id === 'sable' && h >= 13.8 && h < 16) return CHESS; let s = v.day[v.day.length - 1]; for (const d of v.day) if (d.h <= h) s = d; return s }
 /** The same place, or the next free bit of it when somebody is already there. */
 function freeSpot(b: Body, p: Spot): Spot {
   for (const k of [0, 1, -1, 2, -2]) {
