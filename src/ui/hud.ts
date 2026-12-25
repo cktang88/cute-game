@@ -1,4 +1,5 @@
 /** Everything that floats over the world: prompt, pickups, petals, clock, menu bar, toasts, hints, banner. */
+import { weekday } from '../core/week.ts'
 import { store } from '../core/store.ts'
 import * as THREE from 'three'
 import type { Ctx, UiApi } from '../core/types.ts'
@@ -117,7 +118,7 @@ export class Hud {
     // clock: sun crosses the arc from first light into the blue hour, moon the rest
     const day = h >= 4.5 && h < 19.75, t = day ? (h - 4.5) / 15.25 : ((h - 19.75 + 24) % 24) / 8.75, a = Math.PI * (1 - t)
     this.orb.setAttribute('transform', `translate(${(38 + Math.cos(a) * 30).toFixed(1)} ${(40 - Math.sin(a) * 30).toFixed(1)})`)
-    const part = `Day ${c.clock.day}|${partOfDay(h)}`; if (part !== this.lastPart) { const [d, w] = part.split('|'); this.when.innerHTML = `<b>${d}</b><span>${cap(w)}</span>`; this.sky.dataset.t = ({ 'the small hours': 'night', night: 'night', 'first light': 'dawn', 'golden hour': 'gold', dusk: 'dusk' } as Record<string, string>)[w] ?? 'day'; if (this.lastPart) this.wake(4); this.lastPart = part }
+    const part = `${weekday(c.clock.day)}|Day ${c.clock.day}, ${partOfDay(h).toLowerCase()}`; if (part !== this.lastPart) { const [d, w] = part.split('|'); this.when.innerHTML = `<b>${d}</b><span>${cap(w)}</span>`; this.sky.dataset.t = ({ 'the small hours': 'night', night: 'night', 'first light': 'dawn', 'golden hour': 'gold', dusk: 'dusk' } as Record<string, string>)[w] ?? 'day'; if (this.lastPart) this.wake(4); this.lastPart = part }
     if (this.shown !== this.target) { const g = this.target - this.shown; this.shown = Math.abs(g) < 0.6 ? this.target : this.shown + g * (1 - Math.exp(-dt * 7)); this.drawRoll() }
     // quiet while exploring
     const v0 = c.player.velocity, moving = Math.hypot(v0.x, v0.z) > 1; if (!moving) this.wake(1.2); this.quiet -= dt
