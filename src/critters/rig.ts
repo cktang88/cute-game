@@ -193,7 +193,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       { if (mood !== 'happy') glee = 0.02; else if (glee > 0 && (glee -= dt) <= 0) glee = -1.1 - rnd() * 0.4; else if (glee < 0 && (glee += dt) >= 0) glee = 3 + rnd() * 4; fa.uRound.value = shut > 0.3 ? 2 : glee < 0 || g('lid') > 0.55 ? 1 : 0 } // delight comes in moments, not on every line
       fa.uPupil.value = sp.pupil.to(Md[3] + 0.2 + (who.pupil ? who.pupil - 0.49 : 0) + (look3 ? 0.05 : 0), dt)
       const yap = talking ? Math.max(0, Math.sin(t * 19) * 0.5 + Math.sin(t * 11.3 + seed) * 0.5) * 0.75 + 0.08 : 0
-      fa.uMouth.value.set(sp.curve.to(Md[4] + (mood === 'neutral' || mood === 'smug' ? who.curve ?? 0 : 0) + g('smile') + (ru > 0.5 || peek || seen > 0.6 && fresh ? 0.5 : 0), dt), cl(sp.open.to(Math.max(Md[5], yap, g('open'), ru * 0.42, gl * 0.4), dt) * (1 - sl), 0, 1), sp.wide.to((mood === 'sad' ? 0.62 : 1) * (who.wide ?? 1) + (talking ? Math.sin(t * 7.3) * 0.08 : 0), dt), mood === 'smug' ? 1 : mood === 'sad' ? 0 : who.smirk ?? 0)
+      fa.uMouth.value.set(sp.curve.to(Md[4] + (mood === 'neutral' || mood === 'smug' ? who.curve ?? 0 : 0) + g('smile') + (ru > 0.5 || peek || seen > 0.6 && fresh ? 0.5 : 0), dt), cl(sp.open.to(Math.max(Md[5], yap, joy0 * 0.4, fresh && seen > 0.7 && seen < 2.2 ? 0.45 : 0, g('open'), ru * 0.42, gl * 0.4), dt) * (1 - sl), 0, 1), sp.wide.to((mood === 'sad' ? 0.62 : 1) * (who.wide ?? 1) + (talking ? Math.sin(t * 7.3) * 0.08 : 0), dt), mood === 'smug' ? 1 : mood === 'sad' ? 0 : who.smirk ?? 0)
       if (sniff > 0) sniff -= dt
       shade.visible = ground && !sleeping
       // ---- body
@@ -212,7 +212,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       const puff = 1 + br * 0.008 * (1 - walk * 0.6) + sl * br * 0.022; chest.scale.set(puff, 1, puff * 1.004)
       head.position.set(0, R.head[1] - R.chest[1] - 0.042 + calmB * 0.009 * Math.sin(breath - 0.35) - fly * 0.012, R.head[2] + 0.008); { const f = b.def.phys, w = f.wide ** 0.75; head.scale.set(HEAD * f.head / puff / w, HEAD * f.head / f.tall, HEAD * f.head / puff / w) }
       const sn = sniff > 0 ? Math.sin(t * 34) * 0.022 : 0, nod = talking ? Math.sin(t * 5.1) * 0.035 + Math.sin(t * 8.7) * 0.02 : 0
-      head.rotation.set(HP - (b.def.phys.slouch ?? 0) * (1 - sl) + g('headP') - pitch * lerp(0.9, 0.8, sl) + w1 * Math.sin(ph * 2 + 0.9) * 0.06 + sn + nod - air * cl(api.vy * 0.03, -0.25, 0.2) + sl * 0.12, HY + w1 * Math.cos(ph) * 0.13 + Math.sin(shTw + 1.2) * sh * 0.55, HR + g('headR') - roll * 0.5 + w1 * Math.sin(ph - 0.6) * 0.06 + Math.sin(shTw + 1.2) * sh * 0.16)
+      head.rotation.set(HP - (b.def.phys.slouch ?? 0) * (1 - sl) + g('headP') - pitch * lerp(0.9, 0.8, sl) + w1 * Math.sin(ph * 2 + 0.9) * 0.06 + sn + nod - air * cl(api.vy * 0.03, -0.25, 0.2) + sl * 0.12, HY + w1 * Math.cos(ph) * 0.13 + Math.sin(shTw + 1.2) * sh * 0.55, HR + g('headR') - roll * 0.5 + w1 * Math.sin(ph - 0.9) * lerp(0.13, 0.06, amp) + Math.sin(shTw + 1.2) * sh * 0.16)
       hips.updateMatrix(); chest.updateMatrix(); M1.multiplyMatrices(hips.matrix, chest.matrix); M2.copy(M1).invert()
       // squash and stretch, keeping volume
       const sq = cl(sp.squash.to(air * cl(Math.abs(api.vy) * 0.012, 0, 0.09) + (low ? -0.1 : 0), dt) + g('squash') + w1 * amp * Math.cos(ph * 2 - 0.25) * 0.05 + calmB * br * 0.013 * (1 + sl * 0.9), -0.34, 0.28); const f = b.def.phys, K = L.size * SIZE * f.size, kw = K * f.wide / Math.sqrt(1 + sq); body.scale.set(kw, K * f.tall * (1 + sq), kw)
