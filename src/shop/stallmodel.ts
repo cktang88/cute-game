@@ -76,7 +76,8 @@ export function buildStall(tier: 0 | 1 | 2, ground: (x: number, z: number) => nu
   run(4.3, 0.631, 0.72, 1.245, 0.2, '#96325a'); run(3.1, 0.874, 0.36, 0.745, 0.1, '#96325a'); if (tier === 2) run(2.6, 1.114, -0.1, 0.295, 0.1, '#96325a')
   // little plinths under every open spot
   for (const s of SPOTS) if (s.tier <= tier) k.lathe([[0, 0], [0.155, 0], [0.165, 0.012], [0.15, 0.03], [0.142, 0.036], [0, 0.036]], '#c79a5e', T(s.p.x, s.p.y - 0.062, s.p.z)).cushion(0.27, 0.23, 0.05, '#c9566f', T(s.p.x, s.p.y - 0.018, s.p.z))
-  // ---- back: planks, a shelf of working clutter
+  // ---- back: planks, a shelf of working clutter. A dark lining behind keeps daylight out of the joints
+  k.plank(4.86, top ? 2.56 : 1.21, 0.012, '#4a3526', T(0, top ? 1.32 : 0.7, bz + 0.012), wood(), 0)
   for (let i = 0; i < 13; i++) k.plank(top ? 2.6 : 1.25, 0.375, 0.04, i % 4 === 1 ? '#a57d55' : OAK, T(-2.25 + i * 0.375, top ? 1.32 : 0.7, bz + 0.04, 0, 0, Math.PI / 2))
   k.beam(V(-fx, 1.36, bz + 0.12), V(fx, 1.36, bz + 0.12), 0.05, 0.3, PALE); if (!top) k.beam(V(-fx, 1.33, bz), V(fx, 1.33, bz), 0.1, 0.1, DARK)
   const JAM = ['#8f1f35', '#5f2347', '#c65a2a', '#7a2436', '#b98a2c']

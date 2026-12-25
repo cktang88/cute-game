@@ -47,7 +47,9 @@ export function dress(ctx: Ctx) {
   }
 }
 const pop: number[] = Array(14).fill(1)
+let built = -1
 export function raise(ctx: Ctx) {
+  if (built === S.tier) return; built = S.tier // a load asks again; most of the time nothing has changed
   const W = ctx.spaces.world; model?.removeFromParent(); for (const c of cols) W.colliders.delete(c); cols.length = 0
   model = buildStall(S.tier, (x, z) => heightAt(STALL.x + x, STALL.z + z) - Y); model.position.set(STALL.x, Y, STALL.z); model.traverse(o => { o.userData.noReflect = true }); W.scene.add(model)
   const box = (x: number, z: number, hx: number, hz: number, y1 = 1.2) => { const c: Collider = { kind: 'box', x: STALL.x + x, z: STALL.z + z, hx, hz, y0: Y - 1, y1: Y + y1 }; cols.push(c); W.colliders.add(c) }
