@@ -89,7 +89,7 @@ vec3 terrainAlbedo(){
     { float t1, t2; vec3 w = vW * BSC + (tF(p * .4 * BSC) - .5) * 1.2; vec4 A = planes(w * vec3(.62, .40, .62), t1), B = planes(w * vec3(2.1, 1.3, 2.1) + 7., t2); rn = normalize(rn + (A.xyz * vec3(1., .8, 1.) * .62 + B.xyz * .30 * mid)); rc *= (.80 + .40 * t1) * (.88 + .24 * t2) * mix(1., .62 + .38 * smoothstep(0., .07, A.w), .8) * mix(1., .75 + .25 * smoothstep(0., .08, B.w), mid); }
     #endif
     #ifndef BACKDROP
-    { vec2 fq = p - vec2(133.2, -125.4); float fs = abs(dot(fq, vec2(.944, .33))), fo = dot(fq, vec2(-.33, .944)), soak = (1. - smoothstep(6.5, 14., fs + (m2 - .5) * 5.)) * smoothstep(-2., 0., fo) * smoothstep(16., 9., fo) * smoothstep(31., 27., vW.y); rc *= mix(vec3(1.), vec3(.40, .46, .47), soak); tRough = mix(tRough, .45, soak); }
+    { vec2 fq = p - vec2(133.2, -125.4); float fs = abs(dot(fq, vec2(.944, .33))), fo = dot(fq, vec2(-.33, .944)), soak = (1. - smoothstep(7., 19., fs + (m2 - .5) * 8.)) * smoothstep(-2., 0., fo) * smoothstep(16., 9., fo) * smoothstep(31., 27., vW.y); rc *= mix(vec3(1.), vec3(.40, .46, .47), soak); tRough = mix(tRough, .45, soak); }
     #endif
     up = smoothstep(.34, .72, N.y + (r.z - .5) * .4 + (m2 - .5) * .7) * (1. - smoothstep(40., 60., vW.y)) ; float moss = up * .85 + smoothstep(.55, .8, m1) * .25 * (1. - r.z);
     rc = mix(rc, mix(vec3(.075, .13, .035), vec3(.21, .27, .07), r.z), clamp(moss, 0., .9));

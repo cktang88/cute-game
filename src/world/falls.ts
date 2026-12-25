@@ -28,7 +28,7 @@ void main(){
   float den = smoothstep(fray - .20, fray + .20, body * (.72 + .42 * edge) + (1. - smoothstep(0., .22, vF.x)) * .5 + vF.w * .22); den *= smoothstep(0., .22, edge + (b - .5) * .4);
   float clot = smoothstep(.50, .66, D(vec2((x + wob * 1.6) * .10 + s * 2., t * .42)).z * .7 + b * .3); float strand = smoothstep(.45, .78, b * .6 + c * .5) * .7 + clot * .5, white = clamp(smoothstep(.0, .55, vF.x) * (.35 + .75 * strand + .3 * web) + dr * .35 + vF.w * (.3 + clot), 0., 1.);
   vec3 V = normalize(cameraPosition - vP); float vis = giSunFar(vP) * cloudShade(vP), back = pow(max(dot(-V, uKeyDir), 0.), 4.);
-  vec3 sky = giIrradiance(vP, vec3(0., .5, .87)) * .3183, sun = uSunE * vis * .3183; vec3 lit = sky * 1.0 + sun * (.20 + .24 * max(dot(vN, uKeyDir), 0.) + 1.2 * back);
+  vec3 sky = giIrradiance(vP, vec3(0., .5, .87)) * .3183, sun = uSunE * vis * .3183; vec3 lit = sky * .92 + sun * (.09 + .15 * max(dot(vN, uKeyDir), 0.) + 1.2 * back);
   vec3 col = mix(vec3(.09, .30, .34), vec3(.88, .94, .97), white) * lit; col *= .50 + .80 * (b + c - .5) + .34 * clot + .22 * vF.w;
   float al = den * mix(.62, .96, white) * (1. - smoothstep(.90, 1., dr) * .5);
   if (al < .01) discard; gl_FragColor = vec4(applyAir(col, cameraPosition, vP), al); }`
