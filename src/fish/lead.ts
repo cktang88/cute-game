@@ -3,12 +3,12 @@ import type { Ctx } from '../core/types.ts'
 import { leads } from '../core/leads.ts'
 import { queue, sent } from '../shop/leads.ts'
 import { bodies } from '../shop/folk.ts'
-import { S } from '../shop/state.ts'
+import { S, rolling } from '../shop/state.ts'
 import { fishLog } from './log.ts'
 import { rodSpots } from './spots.ts'
 export function setupLead(ctx: Ctx) {
   const river = rodSpots.find(r => r.id === 'river')!, rod = { x: river.seat!.x, z: river.seat!.z }, marlow = () => { const b = bodies.find(b => b.v.id === 'marlow'); return b ? { x: b.pos.x, z: b.pos.z } : { x: 43, z: 97 } }, told = () => fishLog.rod || S.did.includes('fish-rod'), done = () => S.did.includes('fish-three')
-  queue('fishing', () => S.opening >= 3 && ctx.clock.day >= 2 && !fishLog.total)
+  queue('fishing', () => rolling() && ctx.clock.day >= 2 && !fishLog.total)
   leads.add({ id: 'fishing', title: 'The rod by the river', who: 'Marlow', letter: "There's a rod by the river, below the big bridge. Nobody on the end of it.\nSit down with it. Get one out, come and tell me, and you can have the lend of mine. I only look at it.",
     status: () => done() ? 'done' : fishLog.total ? 'open' : sent('fishing') ? 'new' : 'hidden', at: () => told() ? null : fishLog.total ? marlow() : rod,
     steps: () => { const l = [{ text: 'Catch a fish with the river rod', done: fishLog.total > 0, at: rod }, { text: 'Tell Marlow about it', done: told(), at: told() ? null : marlow() }]; return told() ? [...l, fishLog.kinds < 3 ? { text: 'Catch three different fish', done: false, count: `${fishLog.kinds} of 3`, at: null } : { text: 'Tell Marlow about the three', done: done(), at: marlow() }] : l } })

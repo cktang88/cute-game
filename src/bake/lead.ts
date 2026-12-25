@@ -2,7 +2,7 @@
 import { leads, type Spot, type Step } from '../core/leads.ts'
 import type { Ctx } from '../core/types.ts'
 import { wildSpawns } from '../gather/wild.ts'
-import { S } from '../shop/state.ts'
+import { S, rolling } from '../shop/state.ts'
 import { STALL } from '../shop/trade.ts'
 import { STEP } from '../cafe/tart/fruit.ts'
 import { B, learn, ready } from './state.ts'
@@ -32,7 +32,7 @@ export function setupLead(c: Ctx) {
 /** One letter a morning for everybody. This one is patient, but not for more than a day after it could have come. */
 export function leadTick(c: Ctx) {
   if (B.wrote >= 0) { if (!B.gift && c.space.id === 'house' && !c.ui.openPanel) { B.gift = true; c.inventory.add('flour', GIFT); c.ui.toast('Three sacks of flour by the range, and a paw print in the dust', { icon: c.items.icon('flour'), kind: 'good' }) } return }
-  if (S.opening < 3 || B.sold) return; const D = Math.floor(c.clock.day), H = c.clock.hour; if (B.since < 0) B.since = D
+  if (!rolling() || B.sold) return; const D = Math.floor(c.clock.day), H = c.clock.hour; if (B.since < 0) B.since = D
   if (H < 7.5 || H > 21 || c.ui.openPanel || S.mailDay >= D && D <= B.since + 1) return
   B.wrote = S.mailDay = D; leads.refresh(); c.save.write()
 }

@@ -4,7 +4,7 @@ import type { Ctx, System } from '../core/types.ts'
 import { dev } from '../core/dev.ts'
 import { uber } from '../explore/material.ts'
 import { leads } from '../core/leads.ts'
-import { S } from '../shop/state.ts'
+import { S, rolling } from '../shop/state.ts'
 import { LETTER, NAME } from './lines.ts'
 import { state } from '../explore/state.ts'
 import { heightAt } from '../world/layout.ts'
@@ -32,7 +32,7 @@ function ring(ctx: Ctx, s: Stop, i: number) {
 /** One letter a morning for everybody (docs/refs/guidance.md). This one waits until the box by the door is done with, and lets the story's own go first. */
 let wrote = -1
 function post(ctx: Ctx) {
-  const D = Math.floor(ctx.clock.day), H = ctx.clock.hour; if (wrote >= 0 || w.rides || S.opening < 3 || H < 8 || H > 20 || S.mailDay >= D || ctx.ui.openPanel) return; wrote = S.mailDay = D; leads.refresh()
+  const D = Math.floor(ctx.clock.day), H = ctx.clock.hour; if (wrote >= 0 || w.rides || !rolling() || H < 8 || H > 20 || S.mailDay >= D || ctx.ui.openPanel) return; wrote = S.mailDay = D; leads.refresh()
 }
 let time = 0
 function hang(dt: number) { time += dt; let any = !dt; hinges.forEach((h, i) => { if (swing[i] > 0.004 || !dt) { any = true; swing[i] *= Math.exp(-dt * 0.55); e.set(Math.sin(time * 7) * swing[i] * 1.0, h.yaw, Math.sin(time * 6.1) * swing[i] * 0.3); q.setFromEuler(e); bells.setMatrixAt(i, m.compose(p.set(h.x, h.y, h.z), q, one)) } }); if (any) bells.instanceMatrix.needsUpdate = true }
