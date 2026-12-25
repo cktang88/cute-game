@@ -111,6 +111,9 @@ Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), release
 | fx/strip.mp3, paper | [no. 0785](https://bigsoundbank.com/UPLOAD/ogg/0785.ogg) |
 | fx/strip.mp3, click | [no. 1435](https://bigsoundbank.com/UPLOAD/ogg/1435.ogg) |
 | fx/strip.mp3, cup | [no. 1190](https://bigsoundbank.com/UPLOAD/ogg/1190.ogg), [no. 1189](https://bigsoundbank.com/UPLOAD/ogg/1189.ogg) |
+| fx/strip.mp3, jingle | [no. 0585](https://bigsoundbank.com/UPLOAD/ogg/0585.ogg) |
+| fx/strip.mp3, creak | [no. 0518](https://bigsoundbank.com/UPLOAD/ogg/0518.ogg) |
+| fx/strip.mp3, post-bell | [no. 0479](https://bigsoundbank.com/UPLOAD/ogg/0479.ogg) |
 | fx/strip.mp3, bell | [no. 0135](https://bigsoundbank.com/UPLOAD/ogg/0135.ogg) |
 | fx/strip.mp3, kettle | [no. 1351](https://bigsoundbank.com/UPLOAD/ogg/1351.ogg) |
 | fx/strip.mp3, mailbox | [no. 1528](https://bigsoundbank.com/UPLOAD/ogg/1528.ogg) |
@@ -121,3 +124,4 @@ Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), release
 | fx/strip.mp3, pour | [no. 1155](https://bigsoundbank.com/UPLOAD/ogg/1155.ogg) |
 | fx/strip.mp3, whisk | [no. 0651](https://bigsoundbank.com/UPLOAD/ogg/0651.ogg) |
 | fx/strip.mp3, oven | [no. 2856](https://bigsoundbank.com/UPLOAD/ogg/2856.ogg) |
+| fx/strip.mp3, wheels | [no. 1285](https://bigsoundbank.com/UPLOAD/ogg/1285.ogg) |

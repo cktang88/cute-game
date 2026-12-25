@@ -67,7 +67,7 @@ Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). The
 
 **Home and back** (`src/ui/homeward.ts`): hold B 1.2 s (LB, or the house button) for one's own door, again at home the same day to return once; a tap decorates at home. Its key listener runs before the decorating mode's. The hop is a stand-in until critters has `act('lift')` and `act('land')`.
 
-**Songbook** (`src/ui/songpage.ts`, data from `src/ui/audio/songs.ts`), **Fish** (`src/ui/fishpage.ts`, data from `src/fish/log.ts`; pictures are trimmed so that their width is the length). Late tabs (fish, mended, orders, songs) appear with the first entry. From eight tabs on, names stand under the icons; on small screens only the open tab has its name.
+**Songbook** (`src/ui/songpage.ts`, data from `src/ui/audio/songs.ts`), **Fish** (`src/ui/fishpage.ts`, data from `src/fish/log.ts`; pictures are trimmed so that their width is the length). The Songbook lists all pieces from the start, in a fixed order. Late tabs (fish, mended, orders) appear with the first entry. From eight tabs on, names stand under the icons; on small screens only the open tab has its name.
 
 **Replies** in a talk count only after 0.4 s, four frames, and once E and Space are up. **Dates** are written with `dated(day)` from `dom.ts`.
 

@@ -2,7 +2,7 @@
 import type { Held, HeldName } from '../../core/types.ts'
 import { rnd, type Engine } from './engine.ts'
 import type { Strip } from './strip.ts'
-const BASE: Record<HeldName, number> = { grind: 0.52, pump: 0.3, drip: 0.45, steam: 0.3, pour: 0.42, whisk: 0.55, oven: 0.75, reel: 1, line: 0.055 }, mix = (a: number, b: number, k: number) => a + (b - a) * k, unit = (x: number) => Math.min(1, Math.max(0, x))
+const BASE: Record<HeldName, number> = { grind: 0.52, pump: 0.3, drip: 0.45, steam: 0.3, pour: 0.42, whisk: 0.55, oven: 0.75, reel: 1, line: 0.055, wagon: 0.8 }, mix = (a: number, b: number, k: number) => a + (b - a) * k, unit = (x: number) => Math.min(1, Math.max(0, x))
 export const HELD = Object.keys(BASE) as HeldName[]
 export function hold(e: Engine, strip: Strip, name: HeldName): Held {
   const ac = e.ac, t0 = () => ac.currentTime; let src: AudioBufferSourceNode | null = null, over = false, next = 0
@@ -10,7 +10,7 @@ export function hold(e: Engine, strip: Strip, name: HeldName): Held {
   out.gain.value = 0; low.type = 'lowpass'; low.frequency.value = 9000; body.type = 'peaking'; body.frequency.value = 800; body.Q.value = 2.5; body.gain.value = 0; low.connect(body).connect(tear).connect(out).connect(e.effects)
   const begin = () => {
     if (name === 'line') { const g = ac.createGain(); g.gain.value = 0.5; for (const [d, type] of [[0, 'triangle'], [7, 'sine']] as const) { const n = ac.createOscillator(); n.type = type; n.detune.value = d; n.frequency.value = 180; n.connect(g); n.start(); extra.push(n) } const w = ac.createOscillator(), wg = ac.createGain(); w.frequency.value = 5.5; wg.gain.value = 0.12; w.connect(wg).connect(tear.gain); w.start(); extra.push(w); g.connect(low); return }
-    src = strip.loop(name === 'drip' || name === 'reel' ? 'pour' : name); if (!src) return; src.connect(low); src.start(t0(), src.loopStart + Math.random() * (src.loopEnd - src.loopStart))
+    src = strip.loop(name === 'drip' || name === 'reel' ? 'pour' : name === 'wagon' ? 'wheels' : name); if (!src) return; src.connect(low); src.start(t0(), src.loopStart + Math.random() * (src.loopEnd - src.loopStart))
     if (name === 'steam') { const o = (f: number, type: OscillatorType, to: AudioNode | AudioParam) => { const n = ac.createOscillator(), g = ac.createGain(); n.type = type; n.frequency.value = f; g.gain.value = 0; n.connect(g); if (to instanceof AudioParam) g.connect(to); else g.connect(to); n.start(); extra.push(n); return g }; rip = o(41, 'sawtooth', tear.gain); hum = o(118, 'triangle', out) }
   }
   return {
@@ -23,6 +23,7 @@ export function hold(e: Engine, strip: Strip, name: HeldName): Held {
       else if (name === 'pour') { to(src.playbackRate, mix(0.85, 1.3, k)); to(body.frequency, mix(420, 1700, k * k)); to(body.gain, 9); to(low.frequency, 6500) }
       else if (name === 'whisk') { to(src.playbackRate, mix(0.8, 1.5, l)); to(low.frequency, mix(3000, 8000, l)) }
       else if (name === 'oven') to(low.frequency, mix(400, 2600, k))
+      else if (name === 'wagon') { to(src.playbackRate, mix(0.55, 0.95, k), 0.3); to(low.frequency, mix(1000, 2600, k), 0.3); g = l * mix(0.7, 1, k); if (l > 0.01 && k > 0.04 && t >= next) { strip.play('creak', t, e.effects, 0.3 * l, rnd(0.62, 0.8), 0.06, 1800); next = t + mix(2.6, 0.9, k) * rnd(0.6, 1.5) } }
       else if (name === 'steam') { const mid = 1 - Math.abs(k * 2 - 1); to(low.frequency, k < 0.5 ? mix(12000, 5000, k * 2) : mix(5000, 420, k * 2 - 1)); if (rip) to(rip.gain, mid * 0.55); if (hum) to(hum.gain, Math.max(0, k - 0.5) * 0.5); g = l * mix(1, 0.75, k) }
       else { g = l * k * k; to(src.playbackRate, 1.25); to(low.frequency, 4200) // the thread; before it, drops that come closer together
         if (l > 0.02 && t >= next && k < 0.9) { strip.play('drip', t, e.effects, 0.45 * l * (1 - k * 0.7), 1.15, 0.12); next = t + mix(0.62, 0.09, k) * rnd(0.75, 1.3) } }

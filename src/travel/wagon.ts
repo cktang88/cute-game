@@ -12,9 +12,10 @@ import { type Lamp, lamp } from '../explore/kit.ts'
 import { uncover } from '../explore/map.ts'
 import { state } from '../explore/state.ts'
 import { bar } from '../play/bar.ts'
-import { bodies } from '../shop/folk.ts'
+import { bodies, release, type Body } from '../shop/folk.ts'
 import { bubble, saying } from '../shop/bubble.ts'
 import { heightAt } from '../world/layout.ts'
+import { leads } from '../core/leads.ts'
 import { LINES } from './lines.ts'
 import { BASE, HITCH, makeWagon, SEAT, standIn, type Puller, type Wagon } from './model.ts'
 import { along, nearest, nodes, reach, stops, track, type Stop, type Track } from './road.ts'
@@ -24,6 +25,7 @@ export const w = { mode: 'away' as Mode, s: 0, v: 0, t: 0, x: 0, y: 0, z: 0, yaw
 const OPEN = 6, SHUT = 23, FAST = 5.6, EASY = 3.4, HOP = 0.95, TAU = Math.PI * 2, sm = THREE.MathUtils.smoothstep, cl = THREE.MathUtils.clamp, wrap = (a: number) => a - Math.round(a / TAU) * TAU
 const TEST = new URLSearchParams(location.search).has('test')
 let W: Wagon, pull: Puller, T: Track | null = null, ctx: Ctx, glow: ReturnType<typeof glows>, halos: Lamp[] = [], bellT = 0, waitT = 0, stuck = 0, roamT = 4, sayT = 0, said = 0, hopFrom = new THREE.Vector3(), side = 1, jolt = 0, lookT = 0, blocked = false, solidOn = false, cam0 = [4.6, 0.26], paid = 0, turnV = 0
+let guest: Body | null = null; const PLACE = new THREE.Vector3()
 const A = { x: 0, y: 0, z: 0 }, B = { x: 0, y: 0, z: 0 }, C = { x: 0, y: 0, z: 0 }, seat = new THREE.Vector3(), head = new THREE.Vector3(), tmp = new THREE.Vector3(), near = new THREE.Vector3(), M = new THREE.Matrix4(), fr = new THREE.Frustum(), ball = new THREE.Sphere(new THREE.Vector3(), 3)
 const solid: Collider[] = [{ kind: 'box', x: 0, z: 0, hx: 0.95, hz: 1.85, yaw: 0, y0: 0, y1: 3, noClimb: true }, { kind: 'circle', x: 0, z: 0, r: 0.62, y0: 0, y1: 2, noClimb: true }]
 export const open = () => ctx.clock.hour >= OPEN && ctx.clock.hour < SHUT
@@ -48,8 +50,16 @@ export function call(s: Stop) {
 function roam() {
   const P = ctx.player.position, c = stops.filter(s => { const d = Math.hypot(s.x - P.x, s.z - P.z); return d > 45 && d < 260 && !seen(s.x, heightAt(s.x, s.z), s.z) }); if (!c.length) return
   const a = c[Math.floor(Math.random() * c.length)], rest = stops.filter(s => s !== a && Math.hypot(s.x - a.x, s.z - a.z) > 60), b = rest[Math.floor(Math.random() * rest.length)], t = track(ctx, a.node, b.node); if (!t) return
-  w.mode = 'roam'; w.to = b; w.at = null; start(t, t.s0)
+  w.mode = 'roam'; w.to = b; w.at = null; start(t, t.s0); if (!guest && Math.random() < 0.65) take()
 }
+/** A neighbour on an errand rides along: one who is outside, free, and not looked at. */
+function take() {
+  const P = ctx.player.position, who = leads.now?.who, c = bodies.filter(b => !b.inside && !b.busy && !b.wait && b.v.name !== who && Math.hypot(b.pos.x - P.x, b.pos.z - P.z) > 40 && !seen(b.pos.x, b.pos.y, b.pos.z)); if (!c.length) return
+  guest = c[Math.floor(Math.random() * c.length)]; guest.busy = 'cafe'; guest.path = []; guest.there = true; guest.look = null; guest.dest = { x: w.x, z: w.z, yaw: w.yaw, seat: 0.01 }
+}
+/** They climb down on the other side and go on with their day. */
+function drop() { const b = guest; if (!b) return; guest = null; b.pos.set(w.x + Math.cos(w.yaw) * -1.7, 0, w.z + Math.sin(w.yaw) * 1.7); b.pos.y = ctx.spaces.world.groundAt(b.pos.x, b.pos.z, w.y + 0.5); if (b.busy === 'cafe') release(ctx, b) }
+function carryGuest() { const b = guest; if (!b) return; if (b.busy !== 'cafe') { guest = null; return } PLACE.set(-SEAT[0] - 0.05, SEAT[1], SEAT[2]).applyMatrix4(W.root.matrixWorld); b.pos.copy(PLACE); b.dest.x = PLACE.x; b.dest.z = PLACE.z; b.dest.yaw = b.yaw = w.yaw; b.there = true; if (b.rig) { b.rig.root.position.copy(PLACE); b.rig.root.rotation.y = w.yaw } }
 
 export const price = (a: Stop | null, b: Stop) => b.id === 'home' ? 0 : a ? 4 + Math.round(Math.hypot(a.x - b.x, a.z - b.z) / 50) : 5
 const flower = () => ctx.inventory.all().find(i => ctx.items.get(i.id).category === 'flower' && ctx.items.get(i.id).rarity < 2)?.id ?? null
@@ -67,7 +77,7 @@ function ride(): Carry {
       return yaw
     }
     if (w.mode === 'down') {
-      w.t += dt; const k = Math.min(1, w.t / 0.8); c.sit = false; p.lerpVectors(hopFrom, near, sm(k, 0, 0.95)); p.y += Math.sin(Math.PI * k) * 0.4; turn(w.yaw + side * Math.PI / 2, dt, 10)
+      w.t += dt; const k = Math.min(1, w.t / 0.8); c.sit = false; p.lerpVectors(hopFrom, near, sm(k, 0, 0.95)); p.y += Math.sin(Math.PI * k) * 0.4; turn(w.yaw + side * Math.PI / 2, dt, 10); ctx.cam.yaw += wrap(w.yaw + side * (Math.PI / 2 + 0.5) - ctx.cam.yaw) * (1 - Math.exp(-dt * 4.5)) // the lens goes to the open side
       if (k >= 1) { ctx.player.position.copy(near); ctx.player.yaw = yaw; w.mode = 'wait'; waitT = 0; w.aboard = false; ctx.player.carry(null); ctx.audio.play('land', { at: p, volume: 0.35 }) } return yaw
     }
     p.copy(seat); turn(w.yaw, dt, 14); c.kick = 0.35 + 0.25 * Math.sin(ctx.time * 1.7); return yaw
@@ -108,7 +118,7 @@ function inWay(dt: number) {
   const s = Math.sin(w.yaw), c = Math.cos(w.yaw), reachF = HITCH + 1.5 + w.v * 0.7, test = (x: number, y: number, z: number, r: number) => { const dx = x - w.x, dz = z - w.z, f = dx * s + dz * c; return f > HITCH - 0.5 && f < reachF + r && Math.abs(dx * c - dz * s) < 0.85 + r && Math.abs(y - w.y) < 2 }
   let hit = false; if (!w.aboard) { const p = ctx.player.position; hit = test(p.x, p.y, p.z, 0.35) }
   const o = social.all; for (let i = 0; i < o.length && !hit; i += 4) hit = test(o[i], o[i + 1], o[i + 2], 0.3)
-  for (const b of bodies) { if (b.inside || !b.rig) continue; const dx = b.pos.x - w.x, dz = b.pos.z - w.z, f = dx * s + dz * c, l = dx * c - dz * s; if (f > -BASE - 1 && f < reachF + 2.5 && Math.abs(l) < 1.45) { const k = Math.min(1.4, 1.45 - Math.abs(l) + 0.4) * dt * (l < 0 ? -1 : 1); b.pos.x += c * k; b.pos.z -= s * k; b.pos.y = ctx.spaces.world.groundAt(b.pos.x, b.pos.z, b.pos.y + 0.3) } }
+  for (const b of bodies) { if (b.inside || !b.rig || b === guest) continue; const dx = b.pos.x - w.x, dz = b.pos.z - w.z, f = dx * s + dz * c, l = dx * c - dz * s; if (f > -BASE - 1 && f < reachF + 2.5 && Math.abs(l) < 1.45) { const k = Math.min(1.4, 1.45 - Math.abs(l) + 0.4) * dt * (l < 0 ? -1 : 1); b.pos.x += c * k; b.pos.z -= s * k; b.pos.y = ctx.spaces.world.groundAt(b.pos.x, b.pos.z, b.pos.y + 0.3) } }
   return hit
 }
 function solids(on: boolean) { if (on === solidOn) return; solidOn = on; for (const c of solid) if (on) ctx.spaces.world.colliders.add(c); else ctx.spaces.world.colliders.delete(c) }
@@ -122,14 +132,14 @@ function place(dt: number) {
   const py = Math.atan2(C.x - A.x, C.z - A.z), pp = Math.atan2(C.y - A.y, Math.hypot(C.x - A.x, C.z - A.z)); W.pole.rotation.set(-pp - r.rotation.x, wrap(py - yaw), -r.rotation.z, 'YXZ')
   for (const o of W.wheels) o.rotation.x += w.v * dt / o.userData.r
   W.swing.forEach((o, i) => { o.rotation.x = Math.sin(t * 2.6 + i * 1.9) * (0.03 + 0.09 * sway); o.rotation.z = Math.sin(t * 2.0 + i) * (0.02 + 0.05 * sway) }); W.bells.rotation.x = Math.sin(t * 9) * 0.12 * sway
-  pull.update(dt, { speed: w.v, turn: turnV }); r.updateMatrixWorld(true); seat.set(SEAT[0], SEAT[1], SEAT[2]).applyMatrix4(r.matrixWorld); pull.root.getWorldPosition(head); head.y += pull.height + 0.3
+  pull.update(dt, { speed: w.v, turn: turnV }); r.updateMatrixWorld(true); seat.set(SEAT[0], SEAT[1], SEAT[2]).applyMatrix4(r.matrixWorld); carryGuest(); pull.root.getWorldPosition(head); head.y += pull.height + 0.3
   const b = solid[0] as Extract<Collider, { kind: 'box' }>, k = solid[1], my = Math.sin(yaw), mz = Math.cos(yaw); b.x = A.x - my * BASE * 0.5; b.z = A.z - mz * BASE * 0.5; b.yaw = yaw; b.y0 = A.y - 1; b.y1 = A.y + 2.8; k.x = C.x; k.z = C.z; k.y0 = C.y - 1; k.y1 = C.y + 1.7
   const n = Math.max(ctx.clock.night, sm(ctx.clock.golden, 0.45, 0.9) * 0.7); W.lamps.forEach((o, i) => { o.getWorldPosition(tmp); tmp.y -= 0.3; const l = halos[i]; l.x = tmp.x; l.y = tmp.y; l.z = tmp.z; l.on = 1; glow.set(i, tmp.x, tmp.y, tmp.z, 0.95, l.c, n * (0.9 + 0.1 * Math.sin(t * 9 + i * 2)) * 0.6) }); glow.mesh.visible = n > 0.02; glow.flush()
 }
 function drive(dt: number, end: number, most: number) {
   const left = end - w.s; blocked = inWay(dt); const want = blocked ? 0 : Math.min(most, Math.sqrt(Math.max(0, 2 * 1.1 * left)) + 0.12), a = want < w.v ? blocked ? 7 : 3 : 1.7; w.v += cl(want - w.v, -a * dt, a * dt); w.s = Math.min(end, w.s + w.v * dt)
   if (blocked) { stuck += dt; if (stuck > 1.2 && stuck - dt <= 1.2) { ctx.audio.play('ting', { at: head, pitch: 1.2, volume: 0.5 }); speak(pick(LINES.mind)) } if (stuck > 9) stuck = 0 } else stuck = 0
-  if (w.v > 0.6 && (bellT -= dt * w.v) < 0) { bellT = 3.1; ctx.audio.play('ting', { at: head, pitch: 1.5 + Math.random() * 0.25, volume: 0.10 }) }
+  if (w.v > 0.6 && (bellT -= dt * w.v) < 0) { bellT = 3.1; ctx.audio.play('harness', { at: head, pitch: 0.94 + Math.random() * 0.12, volume: 0.2 }) }
   return left < 0.06
 }
 export function setupWagon(c: Ctx) {
@@ -141,8 +151,8 @@ export function setupWagon(c: Ctx) {
 const seatAt = new THREE.Vector3()
 export function updateWagon(dt: number) {
   const P = ctx.player.position, far = Math.hypot(P.x - w.x, P.z - w.z), out = ctx.space.id === 'world', I = ctx.input, free = !I.locked && !ctx.ui.openPanel; if ((sayT -= dt) < 0) pull.talk(false)
-  if (w.mode === 'away') { W.root.visible = false; glow.mesh.visible = false; for (const l of halos) l.on = 0; solids(false); if (out && open() && (roamT -= dt) < 0) { roamT = 12; roam() } return }
-  if (w.mode === 'roam') { if (drive(dt, T!.s1, EASY)) { w.at = w.to; w.mode = 'wait'; waitT = 0 } }
+  if (w.mode === 'away') { drop(); W.root.visible = false; glow.mesh.visible = false; for (const l of halos) l.on = 0; solids(false); if (out && open() && (roamT -= dt) < 0) { roamT = 12; roam() } return }
+  if (w.mode === 'roam') { if (drive(dt, T!.s1, EASY)) { w.at = w.to; w.mode = 'wait'; waitT = 0; drop() } }
   else if (w.mode === 'come') { if (drive(dt, T!.s1, cl((T!.s1 - T!.s0) / 10, 3.4, 6.2))) { w.at = w.to; w.mode = 'wait'; waitT = 0; speak(pick(w.met ? LINES.come : LINES.hello)) } }
   else if (w.mode === 'halt') { w.v = Math.max(0, w.v - 3.4 * dt); w.s += w.v * dt; if (w.v === 0) { w.at = null; if (w.aboard) getOff(); else { w.mode = 'wait'; waitT = 0 } } }
   else if (w.mode === 'wait') { w.v = 0; waitT += dt; if (!w.aboard && waitT > (far < 30 ? 90 : 25) && !seen(w.x, w.y, w.z)) { w.mode = 'away'; roamT = 10 } }
@@ -150,9 +160,9 @@ export function updateWagon(dt: number) {
   else if (w.mode === 'ride') {
     w.t += dt; bar(ctx, [{ a: 'interact', label: 'Doze till we are there' }, { a: 'secondary', label: 'Let me off here' }]); const there = drive(dt, T!.s1, FAST)
     if ((lookT -= dt) < 0) { lookT = 15; if (!saying('wagon') && T!.s1 - w.s > 25) speak(pick(ctx.clock.night > 0.4 ? LINES.night : ctx.clock.golden > 0.4 ? LINES.dusk : LINES.way)) }
-    if (there) { const s = w.to!; w.at = s; speak(s.short ? LINES.short[s.id] ?? LINES.arrive[0] : pick(LINES.arrive)); getOff() } else if (free && w.t > 0.4) { if (I.pressed('interact')) doze(); else if (I.pressed('secondary')) { w.mode = 'halt'; speak(pick(LINES.stop)) } }
+    if (there) { const s = w.to!; w.at = s; drop(); speak(s.short ? LINES.short[s.id] ?? LINES.arrive[0] : pick(LINES.arrive)); getOff() } else if (free && w.t > 0.4) { if (I.pressed('interact')) doze(); else if (I.pressed('secondary')) { w.mode = 'halt'; speak(pick(LINES.stop)) } }
   }
   W.root.visible = out && Math.hypot(ctx.cam.camera.position.x - w.x, ctx.cam.camera.position.z - w.z) < 230; place(dt); seatAt.copy(seat); solids(out && !w.aboard && far < 14)
   if (!open() && !w.aboard && w.mode !== 'come' && !seen(w.x, w.y, w.z)) w.mode = 'away'
 }
-export const wagonTest = { tick: (dt: number) => updateWagon(dt), w, stops, nodes, track, call, board, go: (id: string) => go(stops.find(s => s.id === id)!, 0), get blocked() { return blocked }, get T() { return T }, doze, seen, get root() { return W.root } }
+export const wagonTest = { tick: (dt: number) => updateWagon(dt), w, stops, nodes, track, call, board, go: (id: string) => go(stops.find(s => s.id === id)!, 0), get blocked() { return blocked }, get T() { return T }, doze, seen, get root() { return W.root }, get guest() { return guest?.v.id }, take }
