@@ -74,11 +74,11 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces) {
     if (kind === 'satchel') {
       const u = V(-0.235, 0.27, 0).normalize(), pts = ring([0.02, 0.425, 0], [u.x, u.y, u.z], [0, 0, 1], 40, fluff * 0.75 + 0.003)
       P.add(strap(pts, p => V(p.x - 0.02, (p.y - 0.425) * 0.4, p.z), 0.026, 0.006, true, 90), hide, trunk, 0.6, 6, 60)
-      const e = t.exit([0, 0.27, 0.0], [0.94, 0, 0.33]), x = e[0] + fluff + 0.028, z = e[2]; const bg = (g: THREE.BufferGeometry, x0: number, y0: number, z0: number, c: THREE.Color, r = 0.6, w = 6) => { g.translate(x0, y0, z0); g.rotateY(1.22); g.translate(x, 0.262, z); P.add(g, c, B.hips, r, w, 9) }
+      const e = t.exit([0, 0.27, 0.0], [0.94, 0, 0.33]), x = e[0] + fluff * 0.6 + 0.02, z = e[2]; const bg = (g: THREE.BufferGeometry, x0: number, y0: number, z0: number, c: THREE.Color, r = 0.6, w = 6) => { g.translate(x0, y0, z0); g.rotateY(1.22); g.translate(x, 0.262, z); P.add(g, c, B.hips, r, w, 9) }
       bg(rbox(0.15, 0.115, 0.05, 0.018, 0.012), 0, 0, 0, hide); bg(rbox(0.156, 0.075, 0.03, 0.013, 0.012), 0, 0.026, 0.022, C('#a0673c')); bg(rbox(0.018, 0.07, 0.01, 0.004), 0, 0.0, 0.047, dark); bg(rbox(0.026, 0.022, 0.012, 0.005), 0, -0.012, 0.05, brass, 0.3, 4)
     } else {
       const e = t.exit([0, 0.45, 0], [0, 0, -1]), z = e[2] - fluff - 0.055, y = 0.43, wick = kind === 'basket', body = wick ? C('#c59a5c') : C('#7d6a46')
-      for (const s of [1, -1]) P.add(strap([[0.55, 0.45, -0.9], [0.6, 0.55, -0.25], [0.6, 0.6, 0.35], [0.55, 0.55, 0.85], [0.52, 0.47, 0.88], [0.68, 0.445, 0.72], [0.93, 0.425, 0.3], [0.92, 0.41, -0.35], [0.5, 0.39, -0.9]].map(([x, y, z]) => { const e = t.exit([0, y - 0.03, 0], [s * x, 0.12, z].map((v, _, a) => v / Math.hypot(...a)) as unknown as P3), k = 1 + (fluff * 0.8 + 0.003) / Math.hypot(e[0], e[2]); return V(e[0] * k, e[1] + (y > 0.54 ? fluff * 0.8 : 0), e[2] * k) }), p => V(p.x, Math.max(0, p.y - 0.5) * 1.6, p.z), 0.024, 0.006, true, 60), wick ? dark : hide, trunk, 0.6, 6, 60)
+      for (const s of [1, -1]) P.add(strap([[0.55, 0.45, -0.9], [0.6, 0.55, -0.25], [0.66, 0.6, 0.3], [0.72, 0.555, 0.66], [0.8, 0.49, 0.62], [0.9, 0.445, 0.4], [0.98, 0.425, 0.12], [0.92, 0.41, -0.35], [0.5, 0.39, -0.9]].map(([x, y, z]) => { const e = t.exit([0, y - 0.03, 0], [s * x, 0.12, z].map((v, _, a) => v / Math.hypot(...a)) as unknown as P3), k = 1 + (fluff * 0.8 + 0.003) / Math.hypot(e[0], e[2]); return V(e[0] * k, e[1] + (y > 0.54 ? fluff * 0.8 : 0), e[2] * k) }), p => V(p.x, Math.max(0, p.y - 0.5) * 1.6, p.z), 0.024, 0.006, true, 60), wick ? dark : hide, trunk, 0.6, 6, 60)
       if (wick) {
         const pr: [number, number][] = [[0.001, -0.1], [0.07, -0.1], [0.088, -0.06], [0.1, 0.02], [0.108, 0.075], [0.115, 0.08], [0.108, 0.086], [0.1, 0.075], [0.09, 0.05], [0.001, 0.045]]
         const g = lathe(smoothProf(pr, 34), 40, (a, r, h) => [r * (1 + 0.012 * Math.sin(a * 20)), h]); g.scale(1.12, 1, 0.68); P.add(at(g, 0, y, z), body, B.chest, 0.8, 3, 60)
@@ -96,7 +96,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces) {
     const kind = pick(WARDROBE.glasses, l.glasses), frame = kind === 'square' ? C('#5a3118') : C('#c99a4c'), w = kind === 'square' ? 0 : 4, r = kind === 'square' ? 0.0058 : 0.0042, ends: THREE.Vector3[] = [], inner: THREE.Vector3[] = []
     b.eyes.forEach((e, i) => {
       const s = i ? -1 : 1; if (kind === 'monocle' && s > 0) return
-      const n = e.n.clone().lerp(V(0, 0, 1), 0.45).normalize(), rt = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(rt), R = e.r * (kind === 'half' ? 1.02 : 1.3), c = e.p.clone().addScaledVector(n, e.r * 0.6 + 0.012).addScaledVector(up, kind === 'half' ? -e.r * 0.62 : -0.002)
+      const n = e.n.clone().lerp(V(0, 0, 1), 0.45).normalize(), rt = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(rt), R = e.r * (kind === 'half' ? 1.02 : 1.3), c = e.p.clone().addScaledVector(n, e.r * 0.6 + 0.02).addScaledVector(up, kind === 'half' ? -e.r * 0.42 : -0.002)
       const pt = (a: number) => { let x = Math.cos(a), y = Math.sin(a); if (kind === 'square') { const k = (Math.abs(x) ** 4 + Math.abs(y) ** 4) ** 0.25; x = x / k * 0.97; y = y / k * 0.84 + 0.05 * x * s } if (kind === 'half') y = y > 0 ? y * 0.16 : y * 0.85; return c.clone().addScaledVector(rt, x * R).addScaledVector(up, y * R) }
       const pts = Array.from({ length: 40 }, (_, k) => pt(k / 40 * Math.PI * 2)); P.add(tube(pts, r, 80, 7, true), frame, B.head, kind === 'square' ? 0.25 : 0.3, w)
       const g = new THREE.BufferGeometry().setFromPoints([c.clone().addScaledVector(n, 0.004), ...pts]); g.setIndex(pts.flatMap((_, k) => [0, k + 1, (k + 1) % 40 + 1])); g.computeVertexNormals(); glass.add(g, '#ffffff', B.head)
@@ -104,7 +104,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces) {
       if (kind === 'monocle') { const q = pt(-1.9), z = t.exit([0, 0.5, 0], [-0.5, 0, 0.86]); P.add(tube([q, V(q.x * 1.25, q.y - 0.09, q.z - 0.03), V(-0.13, 0.56, z[2] + 0.02), V(z[0], 0.5, z[2] + fluff)], 0.0022, 40, 5), frame, neck, 0.3, 4) }
     })
     if (kind !== 'monocle') {
-      const m = inner[0].clone().add(inner[1]).multiplyScalar(0.5); m.y += 0.012; m.z = Math.max(m.z, b.field.ray([0, m.y, 0.8], [0, 0, -1])!.p[2] + 0.014); P.add(tube([inner[0], m, inner[1]], r, 14, 6), frame, B.head, 0.3, w)
+      const m = inner[0].clone().add(inner[1]).multiplyScalar(0.5); m.y += 0.012; m.z = Math.max(m.z, b.field.ray([0, m.y, 0.8], [0, 0, -1])!.p[2] + 0.022); P.add(tube([inner[0], m, inner[1]], r, 14, 6), frame, B.head, 0.3, w)
       ends.forEach((e, i) => { const s = i ? -1 : 1, pts = [e]; for (const z of [0.09, 0.02, -0.04]) { const q = b.field.ray([s * 0.7, e.y + 0.012, z], [-s, 0, 0]); if (q) pts.push(V(q.p[0] + s * (0.006 + fluff * 0.8), e.y + 0.012 - (z < 0 ? 0.014 : 0), z)) } P.add(tube(pts, r * 0.9, 24, 6), frame, B.head, 0.3, w) })
     }
   }

@@ -45,7 +45,7 @@ export function eyeMaterial(u: FaceUniforms) {
         float fib = .5 + .5 * sin(a * 23. + sin(a * 7.) * 2.); fib = mix(fib, .5 + .5 * sin(a * 41. + 1.7), .4);
         float pr = uPupil; float pup = smoothstep(pr + .05 + px, pr - .03, r);
         vec3 c = uIris * (.55 + .5 * fib * smoothstep(.25, .8, r));
-        float low = smoothstep(.55, -.85, ip.y + .25 * abs(ip.x)); c *= .8 + 2.6 * low * low; c += uIris * low * smoothstep(1.05, .5, r) * .9; // light pooling low in the iris
+        float low = smoothstep(.55, -.85, ip.y + .25 * abs(ip.x)); c *= 1.05 + 2.6 * low * low; c += uIris * low * smoothstep(1.05, .5, r) * .9; // light pooling low in the iris
         c = mix(c, uIris * .12, smoothstep(.8, 1., r)); c = mix(c, vec3(.012, .008, .008) + uIris * low * .22, pup);
         c = mix(c, vec3(.32, .29, .27), smoothstep(1. - px, 1. + px, r) * .55);
         c *= .5 + .5 * smoothstep(.95, .1, e.y + .2 * abs(e.x));
@@ -59,7 +59,7 @@ export function eyeMaterial(u: FaceUniforms) {
         lidM = max(smoothstep(up - fw, up + fw, e.y), smoothstep(lo + fw, lo - fw, e.y) * step(.01, uLids.y));
         lashM = max(smoothstep(.1, .04, abs(e.y - up)) * smoothstep(.0, .2, uLids.x), smoothstep(.07, .02, abs(e.y - lo)) * smoothstep(.02, .3, uLids.y));
         c *= 1. - .55 * smoothstep(up - .34, up, e.y) ;
-        vec3 lc = uLid * (.82 + .25 * dome); c = mix(c, lc, lidM); c = mix(c, vec3(.03, .015, .015), lashM * .92);
+        vec3 lc = uLid * (.8 + .3 * dome) * (.82 + .3 * (.5 + .5 * sin(e.x * 58. + sin(e.y * 21.) * 2.)) * (.6 + .4 * sin(e.y * 37. + e.x * 9.))) * mix(.72, 1.08, smoothstep(0., .22, abs(e.y - up))); c = mix(c, lc, lidM); c = mix(c, vec3(.03, .015, .015), lashM * .92);
         c *= 1. - .75 * smoothstep(.9, 1., length(e)) * (1. - lidM * .5);
         diffuseColor.rgb = c;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.07, .85, max(lidM, lashM));')
@@ -70,14 +70,14 @@ export function eyeMaterial(u: FaceUniforms) {
         #endif
         vec3 L = clamp(amb * .55 + key * .16, vec3(.16), vec3(1.6));
         vec2 k = e - view * .3; // the reflections slide against the iris as you move
-        float q = smoothstep(.275, .225, length((k - vec2(-.28, .34)) * vec2(1., .88)));
+        float q = 1.25 * smoothstep(.2, .165, length((k - vec2(-.27, .36)) * vec2(1., .9)));
         q += .55 * smoothstep(.1, .06, length(k - vec2(.3, -.38))); q += .35 * smoothstep(.065, .035, length(k - vec2(-.02, .6)));
         float sky = smoothstep(.05, .95, k.y) * smoothstep(1., .72, length(e)) * .16;
         float rim = pow(1. - saturate(dot(normal, vd)), 3.) * .22;
         outgoingLight += wet * L * (q * 1.15 + (sky + rim) * vec3(.75, .88, 1.)); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-eye4'; return m
+  m.customProgramCacheKey = () => 'critter-eye5'; return m
 }
 /** A patch of skin under the nose that the mouth is drawn on. */
 export function mouthGeometry(b: Body) {

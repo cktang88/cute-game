@@ -145,8 +145,9 @@ export function trimmings(b: Body, l: CritterLook, P: Pieces) {
   }
   if (d.antlers) for (const s of [1, -1]) {
     const c = new THREE.Color('#a8896a'), tipC = new THREE.Color('#efe2c8'), o = V(s * 0.095, 1.015, -0.015), col = (_x: number, y: number) => lerpC(c, tipC, (y - 1.05) * 4.5)
-    P.add(tube([o, V(s * 0.125, 1.1, -0.03), V(s * 0.175, 1.17, -0.035), V(s * 0.17, 1.255, -0.015)], t => 0.018 * (1 - t * 0.6), 12, 8), col, B.head, 0.7)
-    P.add(tube([V(s * 0.14, 1.125, -0.032), V(s * 0.13, 1.165, 0.005), V(s * 0.11, 1.2, 0.02)], t => 0.0125 * (1 - t * 0.55), 8, 7), col, B.head, 0.7)
+    // a youngster's first buds, still in velvet
+    P.add(tube([o, V(s * 0.1, 1.04, -0.02), V(s * 0.108, 1.062, -0.022), V(s * 0.113, 1.08, -0.02)], t => 0.027 * (1 - t * 0.35), 14, 10), col, B.head, 0.95)
+    P.add(at(ball(0.0178, 1, 0.95, 1, 14), s * 0.1132, 1.08, -0.02), col(0, 1.11), B.head, 0.95)
   }
   if (d.skin === 'spines' || d.skin === 'feather') cover(b, P, base, belly, accent)
 }
@@ -161,8 +162,8 @@ function cover(b: Body, P: Pieces, base: THREE.Color, belly: THREE.Color, accent
     N.set(n.getX(i), n.getY(i), n.getZ(i)); C.set(fu.getX(i), fu.getY(i), fu.getZ(i)); if (C.lengthSq() < 1e-4) C.set(0, -1, 0.01); C.normalize(); S.crossVectors(N, C).normalize()
     const o = P.pos.length / 3, sk = () => { P.si.push(si.getX(i), si.getY(i), si.getZ(i), si.getW(i)); P.sw.push(sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)) }
     if (spine) {
-      const cover = head ? az > 1.45 || e > 0.62 - 0.1 * Math.cos(az * 5) : z < -0.01 && y > 0.17; if (isLimb || !cover || r() > 0.62) continue
-      const L = (head ? 0.072 : 0.085) * (0.8 + r() * 0.4), R = 0.0062; D.copy(N).multiplyScalar(0.8).addScaledVector(C, 0.55).addScaledVector(S, (r() - 0.5) * 0.35).normalize()
+      const cover = head ? az > 1.3 || e > 0.56 - 0.1 * Math.cos(az * 5) : z < 0.035 && y > 0.12; if (isLimb || !cover || r() > 0.8) continue
+      const L = (head ? 0.082 : 0.115) * (0.8 + r() * 0.4), R = 0.0062; D.copy(N).multiplyScalar(0.8).addScaledVector(C, 0.55).addScaledVector(S, (r() - 0.5) * 0.35).normalize()
       const v = 0.85 + r() * 0.3
       for (let k = 0; k < 4; k++) for (let a = 0; a < 3; a++) {
         const t = [0, 0.45, 0.8, 1][k], w = R * [0.9, 1, 0.7, 0.05][k], th = a * 2.094; q.copy(S).multiplyScalar(Math.cos(th)).addScaledVector(C, Math.sin(th)); P.nor.push(q.x * 0.6 + N.x * 0.6, q.y * 0.6 + N.y * 0.6, q.z * 0.6 + N.z * 0.6)

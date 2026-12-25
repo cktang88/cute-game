@@ -48,10 +48,10 @@ const sm = (a: number, b: number, v: number) => { const t = cl((v - a) / (b - a)
 const T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), T3 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), HNL = new THREE.Vector3(), HNR = new THREE.Vector3(), W1 = new THREE.Vector3(), FT = new THREE.Vector3()
 const MOODS = {
   //        lidTop lidBot tilt pupil curve open ear headR
-  neutral: [0.05, 0.05, 0.1, 0.54, 0.8, 0, 0, 0], happy: [0.03, 0.78, 0.06, 0.62, 1.2, 0.32, -0.08, 0], surprised: [0, 0, 0.1, 0.5, -0.1, 0.45, -0.3, 0], sad: [0.2, 0.12, 0.6, 0.68, -0.9, 0, 0.55, 0.08], sleepy: [0.48, 0.05, 0.22, 0.62, 0.3, 0, 0.35, 0.1], smug: [0.2, 0.36, 0.06, 0.56, 1.0, 0, 0.05, -0.1],
+  neutral: [0.05, 0.05, 0.1, 0.54, 0.8, 0, 0, 0], happy: [0.13, 0.5, 0.08, 0.62, 1.2, 0.32, -0.08, 0], surprised: [0, 0, 0.1, 0.5, -0.1, 0.45, -0.3, 0], sad: [0.2, 0.12, 0.6, 0.68, -0.9, 0, 0.55, 0.08], sleepy: [0.48, 0.05, 0.22, 0.62, 0.3, 0, 0.35, 0.1], smug: [0.2, 0.36, 0.06, 0.56, 1.0, 0, 0.05, -0.1],
 } as const
 /** A head this big on a body this short is what makes them read as young at any distance. */
-const HEAD = 1.17, SIZE = 0.93
+const HEAD = 1.1, SIZE = 0.94
 let serial = 0
 const lens = new THREE.MeshStandardMaterial({ color: '#dcecf2', roughness: 0.03, transparent: true, opacity: 0.13, depthWrite: false })
 interface Limb { a: THREE.Vector3; d1: THREE.Vector3; d2: THREE.Vector3; l1: number; l2: number; pole: THREE.Vector3 }
@@ -82,13 +82,13 @@ export function createRig(look: CritterLook): CritterRigX {
     skin = mesh(b.near, mSkin, true); fur = d.skin === 'skin' ? null : mesh(b.furNear, mFur, false)
     eyes = mesh(eyeGeometry(b), mEye, false); if (!d.mouth.hidden) { mMouth.dispose(); mMouth = mouthMaterial(fa, !!d.mouth.wide); mouth = mesh(mouthGeometry(b), mMouth, false); mouth.renderOrder = 1 } else mouth = null
     const P = new Pieces(), G = new Pieces(); trimmings(b, L, P); dress(b, L, P, G); bits = mesh(P.build(), mBits, true); glass = G.idx.length ? mesh(G.build(), lens, false) : null; if (glass) { glass.renderOrder = 2; glass.receiveShadow = false }
-    fu.uMaskTex.value = b.mask; fu.uHeadC.value.set(...d.hc); fu.uDens.value = 13 * (d.dens ?? 1); fu.uPattern.value = d.pattern === 'spots' ? 1 : d.pattern === 'tabby' ? 2 : 0; fu.uSkin.value = d.skin === 'skin' ? 1 : 0
+    fu.uMaskTex.value = b.mask; if (L.hat) fu.uHat.value.set(d.top - 0.012, L.hat === 'flowers' ? 0.17 : 0.16); else fu.uHat.value.set(9, 0); fu.uHeadC.value.set(...d.hc); fu.uDens.value = 13 * (d.dens ?? 1); fu.uPattern.value = d.pattern === 'spots' ? 1 : d.pattern === 'tabby' ? 2 : 0; fu.uSkin.value = d.skin === 'skin' ? 1 : 0
     const m = { belly: 0, accent: 0, dark: 0, len: 1 }; d.headMask(d.eye.az + 0.1, d.eye.el + 0.5, m); if (d.id !== 'badger') { m.accent = 0; m.belly *= 0.4 }
-    setFurColors(fu, L); fa.uLid.value.copy(fu.uBase.value).lerp(fu.uBelly.value, m.belly).lerp(fu.uAccent.value, m.accent); fa.uIris.value.set(L.eyes); { const c = fa.uIris.value, l = c.r * 0.3 + c.g * 0.6 + c.b * 0.1; if (l < 0.09) c.multiplyScalar(Math.min(3.2, 0.09 / Math.max(l, 0.004))) } // even dark eyes need some light in them
+    setFurColors(fu, L); fa.uLid.value.copy(fu.uBase.value).lerp(fu.uBelly.value, m.belly).lerp(fu.uAccent.value, m.accent); fa.uIris.value.set(L.eyes); { const c = fa.uIris.value, l = c.r * 0.3 + c.g * 0.6 + c.b * 0.1; if (l < 0.13) c.multiplyScalar(Math.min(5, 0.13 / Math.max(l, 0.004))) } // even dark eyes need some light in them
      fa.uLip.value.copy(fu.uBase.value).multiplyScalar(0.1).lerp(new THREE.Color('#2a1212'), 0.6)
     const limb = (a: readonly number[], m: readonly number[], e: readonly number[], pole: THREE.Vector3, o: readonly number[]): Limb => { const A = v3(a), Mi = v3(m), E = v3(e); return { a: A.clone().sub(v3(o)), l1: A.distanceTo(Mi), l2: Mi.distanceTo(E), d1: Mi.clone().sub(A).normalize(), d2: E.clone().sub(Mi).normalize(), pole } }
     limbs = { aL: limb(R.armL, R.foreL, R.handL, new THREE.Vector3(0.75, -0.6, -0.35), R.chest), aR: limb(R.armR, R.foreR, R.handR, new THREE.Vector3(-0.75, -0.6, -0.35), R.chest), lL: limb(R.legL, R.shinL, R.footL, new THREE.Vector3(0.25, 0, 1), R.hips), lR: limb(R.legR, R.shinR, R.footR, new THREE.Vector3(-0.25, 0, 1), R.hips) }
-    restH = v3(R.handL); restF = v3(R.footL); api.height = d.top * L.size; body.scale.setScalar(L.size * SIZE)
+    restH = v3(R.handL); restF = v3(R.footL); api.height = d.top * L.size; body.scale.setScalar(L.size * SIZE * b.def.phys.size)
   }
   const solve = (l: Limb, from: THREE.Vector3, to: THREE.Vector3, up: THREE.Bone, lo: THREE.Bone, end: THREE.Bone, stretch: number) => {
     T1.subVectors(to, from); let d = T1.length() || 1e-4; T1.divideScalar(d)
@@ -166,7 +166,7 @@ export function createRig(look: CritterLook): CritterRigX {
       breath += dt * lerp(lerp(1.7, 5, walk), 1.05, sl); const br = Math.sin(breath)
       const lean = cl(acc * 0.007, -0.16, 0.16), gather = Math.sin(ph) // run: +1 stretched, -1 gathered
       let crouch = sp.crouch.to((low ? 0.075 : 0) + g('crouch') * 0, dt) + g('crouch') + w1 * (0.012 - bob * 0.045 * amp) + r1 * 0.062 + br * 0.0025
-      let pitch = sp.pitch.to(w1 * 0.1 * amp + lean + st * -0.04, dt) + r1 * (1.06 + Math.cos(ph) * 0.14) + sw * 0.98 + gl * (0.12 + speed * 0.018) + g('pitch') + air * cl(-api.vy * 0.03, -0.18, 0.24)
+      let pitch = sp.pitch.to(w1 * 0.1 * amp + lean + st * -0.04, dt) + r1 * (1.06 + Math.cos(ph) * 0.2) + sw * 0.98 + gl * (0.12 + speed * 0.018) + g('pitch') + air * cl(-api.vy * 0.03, -0.18, 0.24)
       const roll = sp.roll.to(cl(-turn * speed * 0.0075, -0.3, 0.3), dt) + w1 * Math.sin(ph) * 0.085 * lerp(1, 0.75, amp) + g('roll') + sw * Math.sin(t * 5) * 0.06 + Math.sin(shTw) * sh * 0.16 + gl * Math.sin(t * 1.9) * 0.1
       let y = 0.27 + g('lift') + r1 * (0.05 + Math.sin(ph * 2 - 0.6) * 0.045), z = -r1 * 0.05
       const sitK = st * (1 - sl); y -= crouch; y = lerp(y, 0.15 + br * 0.002, sitK); z -= sitK * 0.03
@@ -174,14 +174,14 @@ export function createRig(look: CritterLook): CritterRigX {
       const kick = swim ? speed : 0; if (sw > 0.01) y += sw * Math.sin(t * 3.1) * 0.015
       const hips = bones[B.hips], chest = bones[B.chest], head = bones[B.head]
       const sway = stS.to(idle && st < 0.05 ? weight : 0, dt); hips.position.set(w1 * Math.sin(ph) * -0.018 + sway * 0.022, y - Math.abs(sway) * 0.004, z); hips.rotation.set(pitch * 0.62, w1 * Math.cos(ph) * 0.13 + Math.sin(shTw - 1.4) * sh * 0.3 - g('twist') * 0.3, roll - sway * 0.045)
-      const R = b.def.rest; chest.position.set(0, R.chest[1] - R.hips[1], 0); chest.rotation.set(pitch * 0.38 + r1 * gather * 0.16, -w1 * Math.cos(ph) * 0.2 + Math.sin(shTw) * sh * 0.34 + g('twist'), -roll * 0.35 + sway * 0.06)
+      const R = b.def.rest; chest.position.set(0, R.chest[1] - R.hips[1], 0); chest.rotation.set(pitch * 0.38 + r1 * gather * 0.3, -w1 * Math.cos(ph) * 0.2 + Math.sin(shTw) * sh * 0.34 + g('twist'), -roll * 0.35 + sway * 0.06)
       const puff = 1 + br * 0.011 * (1 - walk * 0.6) + sl * br * 0.012; chest.scale.set(puff, 1, puff * 1.004)
-      head.position.set(0, R.head[1] - R.chest[1] - 0.042, R.head[2] + 0.008); head.scale.set(HEAD / puff, HEAD, HEAD / puff)
+      head.position.set(0, R.head[1] - R.chest[1] - 0.042, R.head[2] + 0.008); { const f = b.def.phys, w = f.wide ** 0.75; head.scale.set(HEAD * f.head / puff / w, HEAD * f.head / f.tall, HEAD * f.head / puff / w) }
       const sn = sniff > 0 ? Math.sin(t * 34) * 0.022 : 0, nod = talking ? Math.sin(t * 5.1) * 0.035 + Math.sin(t * 8.7) * 0.02 : 0
-      head.rotation.set(HP + g('headP') - pitch * lerp(0.9, 0.8, sl) - r1 * gather * 0.1 + w1 * Math.sin(ph * 2 + 0.9) * 0.03 + sn + nod - air * cl(api.vy * 0.03, -0.25, 0.2) + sl * 0.12, HY + w1 * Math.cos(ph) * 0.06 + Math.sin(shTw + 1.2) * sh * 0.55, HR + g('headR') - roll * 0.5 - w1 * Math.sin(ph - 0.6) * 0.035 + Math.sin(shTw + 1.2) * sh * 0.16)
+      head.rotation.set(HP + g('headP') - pitch * lerp(0.9, 0.8, sl) - r1 * Math.sin(ph - 0.7) * 0.2 + w1 * Math.sin(ph * 2 + 0.9) * 0.06 + sn + nod - air * cl(api.vy * 0.03, -0.25, 0.2) + sl * 0.12, HY + w1 * Math.cos(ph) * 0.06 + Math.sin(shTw + 1.2) * sh * 0.55, HR + g('headR') - roll * 0.5 - w1 * Math.sin(ph - 0.6) * 0.075 + Math.sin(shTw + 1.2) * sh * 0.16)
       hips.updateMatrix(); chest.updateMatrix(); M1.multiplyMatrices(hips.matrix, chest.matrix); M2.copy(M1).invert()
       // squash and stretch, keeping volume
-      const sq = cl(sp.squash.to(air * cl(Math.abs(api.vy) * 0.012, 0, 0.09) + (low ? -0.1 : 0), dt) + g('squash') + r1 * Math.cos(ph * 2) * 0.012, -0.34, 0.28); body.scale.set(L.size * SIZE * 1.05 / Math.sqrt(1 + sq), L.size * SIZE * (1 + sq), L.size * SIZE * 1.05 / Math.sqrt(1 + sq))
+      const sq = cl(sp.squash.to(air * cl(Math.abs(api.vy) * 0.012, 0, 0.09) + (low ? -0.1 : 0), dt) + g('squash') + r1 * Math.cos(ph * 2) * 0.012, -0.34, 0.28); const f = b.def.phys, K = L.size * SIZE * f.size, kw = K * f.wide / Math.sqrt(1 + sq); body.scale.set(kw, K * f.tall * (1 + sq), kw)
       body.position.y = sw * -0.02
       // ---- feet
       for (const side of [1, -1] as const) {
@@ -189,7 +189,7 @@ export function createRig(look: CritterLook): CritterRigX {
         FT.set(side * restF.x, restF.y, restF.z)
         const lift = Math.max(0, Math.sin(q - Math.PI)), zz = Math.cos(q) // on the ground while sin(q) > 0, sweeping back
         FT.y += w1 * lift * lerp(0.045, 0.1, amp); FT.z += w1 * zz * lerp(0.05, 0.15, amp); let toe = w1 * (-Math.max(0, -Math.sin(q + 0.7)) * 0.75 * amp + Math.max(0, Math.cos(q)) * 0.25 * amp); FT.x -= side * w1 * 0.02
-        if (r1 > 0.01) { const rq = ph + (Lft ? 0 : -0.45), up = Math.max(0, -Math.sin(rq)); FT.y += r1 * (up * 0.13 + 0.0); FT.z += r1 * (Math.cos(rq) * 0.21 - 0.06); toe += r1 * (up * 1.1 * (Math.cos(rq) < 0 ? 1 : -0.2)) }
+        if (r1 > 0.01) { const rq = ph + (Lft ? 0 : -0.45), up = Math.max(0, -Math.sin(rq)); FT.y += r1 * (up * 0.13 + 0.0); FT.z += r1 * (Math.cos(rq) * 0.27 - 0.06); toe += r1 * (up * 1.1 * (Math.cos(rq) < 0 ? 1 : -0.2)) }
         if (air > 0.01) { FT.y += air * (0.05 + (Lft ? 0.05 : 0) + cl(api.vy * 0.008, -0.04, 0.05)); FT.z += air * (Lft ? 0.07 : -0.07) - air * cl(api.vy * 0.01, -0.06, 0.08); toe += air * 0.45 }
         if (sitK > 0.01) { FT.lerp(T1.set(side * 0.13, 0.075, 0.2), sitK); toe = lerp(toe, -1.05, sitK) }
         if (sl > 0.01) { FT.lerp(T1.set(side * 0.15, 0.06, 0.03), sl) }
