@@ -47,9 +47,15 @@ export function createCamera(ctx: Ctx): Cam {
       const m = H / (H - s), q = (X * dz - Z * dx) * m; sum += Math.max(0, Math.min(0.4, q + R * m) - Math.max(-0.4, q - R * m)) / 0.8 }
     return Math.min(1, sum)
   }
+  /** Does the sight line pass under or through the overhang of a roof? Walls are solid to the camera, eaves are not. */
+  const eaves = (l: number, near: Iterable<Collider>) => {
+    for (const c of near) if (c.kind !== 'circle' && Math.min(c.hx, c.hz) > 1.2) { const a = c.yaw ?? 0, q = Math.cos(a), w = Math.sin(a)
+      for (let s = 0.6; s <= l; s += 0.3) { if (D.y * s < 0.3) continue; const X = T.x + D.x * s - c.x, Z = T.z + D.z * s - c.z; if (Math.hypot(Math.max(0, Math.abs(X * q - Z * w) - c.hx), Math.max(0, Math.abs(X * w + Z * q) - c.hz)) < 0.85) return true } }
+    return false
+  }
   /** The nearest yaw from which the player can be seen, or null. */
   const findClear = (y0: number, pi: number, near: Iterable<Collider>) => {
-    for (let a = 0.12; a < 2; a += 0.12) for (const s of [side, -side]) { aim(y0 + a * s, pi); const l = clear(dist, near); if (l > Math.min(2.8, dist * 0.75) && cover(l, near) < 0.08) { side = s; return y0 + (a + 0.06) * s } }
+    for (const [least, roof] of [[Math.min(2.8, dist * 0.75), 1], [1.6, 1], [1.6, 0]]) for (let a = 0.12; a < 2.4; a += 0.12) for (const s of [side, -side]) { aim(y0 + a * s, pi); const l = clear(dist, near); if (l > least && cover(l, near) < 0.08 && !(roof && eaves(l, near))) { side = s; return y0 + (a + 0.06) * s } }
     return null
   }
   const api: Cam = {
