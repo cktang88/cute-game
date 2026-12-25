@@ -1,0 +1,52 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#222}canvas{display:block}</style><script type=module>
+/* What each picture costs: making it, the first look, then a frame (GPU, by waiting for it; script alone; calls; triangles). */
+import * as THREE from 'three'
+import { CupStage } from '../cup/stage.ts'
+import { Bar } from '../bar/scene.ts'
+import { Bowl } from '../bowl/scene.ts'
+import { DoughStage } from '../dough/scene.ts'
+import { TartStage } from '../tart/scene.ts'
+import { handAt } from '../cup/hands.ts'
+import { JugMilk } from '../bar/milk.ts'
+import { Shot, IDEAL } from '../bar/shot.ts'
+import { Tea } from '../bowl/tea.ts'
+const q = new URLSearchParams(location.search), N = +(q.get('n') ?? 768), F = +(q.get('f') ?? 4), W = innerWidth, H = innerHeight, D = 1 / 60, now = () => performance.now(), out = []
+const t0 = now(), st = new CupStage(N), cupMs = now() - t0, r = st.r; document.body.append(r.domElement); const g = r.getContext(), px = new Uint8Array(4), sync = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); r.info.autoReset = false
+const row = async (name, make, frame, warm = 2) => {
+  const a = now(); make?.(); const made = now() - a, b = now(); frame(D, 0); sync(); const first = now() - b; for (let i = 0; i < warm; i++) { frame(D, i); sync() }
+  const gpu = [], cpu = [], raw = []; let calls = 0, tris = 0; for (let i = 0; i < F; i++) { r.info.reset(); const t = now(); frame(D, i); cpu.push(now() - t); sync(); gpu.push(now() - t); calls = r.info.render.calls; tris = r.info.render.triangles }
+  const med = l => l.sort((x, y) => x - y)[l.length >> 1]; out.push({ name, made: +made.toFixed(0), first: +first.toFixed(0), frame: +med(gpu).toFixed(1), script: +med(cpu).toFixed(2), calls, ktri: Math.round(tris / 1000) }); if (window.keep) await window.keep(name)
+}
+window.go = async only => {
+  const want = n => !only || only.split(',').some(o => n.startsWith(o)); let bar, bowl, dough, tart, T = 0
+  if (want('pour')) { st.begin(3, 0); st.level = .7; st.mixed = 1; await row('pour', null, dt => { T += dt; st.step(dt, handAt('rosetta', T, dt), { foam: .5 }, null); st.draw(W, H) }); out.at(-1).made = Math.round(cupMs) }
+  if (want('cup')) await row('cup, done', null, dt => { st.turn = 1; st.step(dt, null, { foam: .5 }, { x: 2.6, y: -1.6, rest: true }); st.draw(W, H) })
+  if (want('bar')) {
+    let i = 0; await row('bar, grinding', () => { bar = new Bar(r); bar.coat('#b5602f', '#e9b98c'); for (let i = 0; i < 80; i++) { bar.at.set(Math.sin(i * .11) * .22, Math.cos(i * .07) * .2); bar.drop(.2) } }, dt => { bar.grinding = true; bar.at.set(Math.sin(i++ * .11) * .2, .1); bar.drop(dt * 4); bar.shape(); bar.draw(dt, W, H, null, 0) })
+    await row('bar, finger', () => { bar.grinding = false }, dt => { const x = Math.sin(i * .5) * .4, y = Math.cos(i++ * .4) * .4; bar.sweep(x, y, Math.sin(i * .5) * .4, Math.cos(i * .4) * .4); bar.finger = new THREE.Vector2(x, y); void bar.level; bar.shape(); bar.draw(dt, W, H, null, 0) })
+    const s = new Shot(IDEAL); await row('bar, shot', () => { bar.finger = null; bar.view = 'machine'; bar.lock = 1; for (let i = 0; i < 90; i++) bar.draw(1 / 30, W, H, null, 0, true); bar.pull = 1; for (let i = 0; i < 240; i++) s.step(1 / 30); for (let i = 0; i < 30; i++) bar.draw(1 / 30, W, H, s, .4, true) }, dt => { s.step(dt); bar.draw(dt, W, H, s, .5) })
+    await row('bar, steam', () => { bar.view = 'steam'; bar.pull = 0; bar.milk = new JugMilk(); bar.steamOn = true; for (let i = 0; i < 90; i++) { bar.milk.step(1 / 30, true, bar.depth, .4); bar.draw(1 / 30, W, H, s, .5, true) } }, dt => { bar.milk.step(dt, true, bar.depth, .4); bar.draw(dt, W, H, s, .5) })
+  }
+  if (want('bowl')) { let tea = new Tea(), i = 0; await row('bowl, sieve', () => { bowl = new Bowl(r); bowl.coat('#b5602f', '#e9b98c') }, dt => { bowl.at.set(Math.sin(i++ * .3) * .3, 0); bowl.sift(3); tea.powder = 1; bowl.draw(dt, W, H, tea) })
+    await row('bowl, whisk', () => { bowl.tool = 'whisk'; tea.water = 66; tea.powder = 2; for (let i = 0; i < 60; i++) bowl.draw(1 / 30, W, H, tea, true) }, dt => { const x = Math.sin(i++ * .9) * .4, o = bowl.at.x; bowl.at.set(x, .1); tea.whisk(dt, o, .1, x, .1); bowl.draw(dt, W, H, tea) }) }
+  if (want('dough')) { await row('dough', () => { dough = new DoughStage(r); dough.reset(); dough.coat('#b5602f', '#e9b98c') }, dt => { dough.lean = 1; dough.give(dt, true, .5, .5); dough.draw(dt, W, H) }); await row('dough, oven', () => { dough.view = 'oven'; for (let i = 0; i < 60; i++) dough.draw(1 / 30, W, H, true) }, dt => { dough.colour = .4; dough.draw(dt, W, H) }) }
+  if (want('tart')) await row('tart', () => { tart = new TartStage(r); tart.reset(); tart.coat('#b5602f', '#e9b98c') }, dt => { tart.press(dt, tart.t); tart.draw(dt, W, H) })
+  return out
+}
+/** With one thing hidden at a time: what the picture saves without it. */
+window.without = (s, draw) => { const t = f => { f(); sync(); const l = []; for (let i = 0; i < 2; i++) { const a = now(); f(); sync(); l.push(now() - a) } return Math.min(...l) }, all = t(draw), o = [['everything', Math.round(all)]], walk = (p, d) => { for (const c of [...p.children]) if (c.visible && !c.isLight) { c.visible = false; const k = all - t(draw); c.visible = true; if (k > all * .03) { o.push(['  '.repeat(d) + (c.name || c.type) + ' ' + (c.material?.customProgramCacheKey?.().slice(0, 24) ?? c.children.length), Math.round(k)]); if (c.children.length && d < 1) walk(c, d + 1) } } }; walk(s, 0); return o }
+window.st = st; window.lens = (await import('../cup/lens.ts')).lens; window.parts = async () => { await go('pour'); const o = without(st.s, () => { st.draw(W, H) }); const a = now(); for (let i = 0; i < 3; i++) { st.sim.step(1 / 60, handAt('rosetta', 1, 1 / 60), { foam: .5 }); sync() } o.push(['sim step', Math.round((now() - a) / 3)]); st.s.visible = false; const q = []; const b = now(); for (let i = 0; i < 3; i++) { st.draw(W, H); sync() } o.push(['lens and an empty scene', Math.round((now() - b) / 3)]); st.s.visible = true; return o }
+/** Getting ready: what each piece holds the page up for, then whether the first real looks still have to compile anything. */
+window.opening = async () => { const { noise, room } = await import('../cup/kit.ts'), o = [], piece = async (n, f) => { const a = now(), v = await (async () => { const x = f(); o.push([n, 'holds ' + (now() - a).toFixed(0)]); return x })(); if (v instanceof Promise || true) o.at(-1).push('done ' + (now() - a).toFixed(0)); return v }, L = window.lens
+  let bar, bowl, dough, tart; await piece('noise', () => { noise() }); await piece('room', () => { room(r) }); await piece('hard room', () => { room(r, true) })
+  for (const [n, f] of [['cup', () => st], ['bar', () => bar = new Bar(r)], ['bowl', () => bowl = new Bowl(r)], ['dough', () => dough = new DoughStage(r)], ['tart', () => tart = new TartStage(r)]]) { let p; await piece(n + ' made', () => { p = f() }); await piece(n + ' ready', () => L.ready(r, p.s, p.cam)) }
+  await L.small(r, st.sim.materials); const has = () => r.info.programs.length, look = async (n, f) => { const k = has(), a = now(); f(); const js = now() - a; sync(); o.push([n, 'script ' + js.toFixed(0), 'new shaders ' + (has() - k) + (has() > k ? ' ' + r.info.programs.slice(k).map(p => p.name + ':' + p.cacheKey.slice(0, 50)).join(' | ') : '')]) }
+  st.begin(1, 0); await look('pour', () => { st.step(1 / 60, handAt('rosetta', 1, 1 / 60), { foam: .5 }, null); st.draw(W, H) }); await look('photo', () => st.snapshot(256)); bar.coat('#b5602f', '#e9b98c'); await look('grind', () => { bar.drop(1); bar.shape(); bar.draw(.016, W, H, null, 0) }); bar.finger = new THREE.Vector2(); await look('finger', () => bar.draw(.016, W, H, null, 0)); bar.finger = null; bar.showTamper = true; await look('tamp', () => bar.draw(.016, W, H, null, 0)); bar.showTamper = false; bar.view = 'machine'; await look('machine', () => bar.draw(.016, W, H, new Shot(IDEAL), .5)); bar.view = 'steam'; bar.milk = new JugMilk(); await look('steam', () => { for (let i = 0; i < 40; i++) bar.draw(.03, W, H, null, 0, i < 39) })
+  const tea = new Tea(); await look('sieve', () => bowl.draw(.016, W, H, tea)); bowl.tool = 'kettle'; bowl.pouring = true; await look('kettle', () => { for (let i = 0; i < 40; i++) bowl.draw(.03, W, H, tea, i < 39) }); tea.water = 60; bowl.tool = 'whisk'; await look('whisk', () => { for (let i = 0; i < 40; i++) bowl.draw(.03, W, H, tea, i < 39) }); dough.reset(); await look('dough', () => dough.draw(.016, W, H)); dough.view = 'oven'; await look('oven', () => { for (let i = 0; i < 40; i++) dough.draw(.03, W, H, i < 39) }); tart.reset(); await look('tart', () => tart.draw(.016, W, H)); tart.fruit = 'plum'; tart.pieces = [0, 0, 0]; await look('fruit', () => { for (let i = 0; i < 40; i++) tart.draw(.03, W, H, i < 39) }); return o }
+/** The pour with one habit given up at a time. */
+window.habits = async () => { st.begin(3, 0); st.level = .7; st.mixed = 1; const draw = () => st.draw(W, H), t = () => { draw(); sync(); draw(); sync(); const l = []; for (let i = 0; i < 3; i++) { const a = now(); draw(); sync(); l.push(now() - a) } return Math.round(Math.min(...l)) }, o = [['as it is', t()]], each = f => st.s.traverse(m => { if (m.material) f(m, m.material) }), undo = []
+  const sh = r.shadowMap.enabled; for (const l of st.s.children) if (l.isDirectionalLight) { l.castShadow = false; o.push(['no shadows', t()]); l.castShadow = true }
+  each((m, q) => { if (q.clearcoat) { undo.push([q, q.clearcoat]); q.clearcoat = 0; q.needsUpdate = true } }); o.push(['no clearcoat', t()]); for (const [q, c] of undo) { q.clearcoat = c; q.needsUpdate = true }
+  st.paws.forEach(p => p.group.visible = false); o.push(['no paws', t()]); st.paws.forEach(p => p.group.visible = true); const keep = new Map(); each((m, q) => { keep.set(m, q); if (!m.isInstancedMesh) m.material = new THREE.MeshBasicMaterial({ color: '#777' }) }); o.push(['flat colour', t()]); each(m => { m.material = keep.get(m) }); return o }
+window.__ready = true
+</script>

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { NOISE, TAU } from '../cup/kit.ts'
+import { NOISE_SUMS, TAU } from '../cup/kit.ts'
 /** Fruit as it is cut for a tart. One unit is the tart's radius; every piece lies flat, its pretty side up. */
 export const FRUITS = ['apple', 'plum', 'pear', 'blackberry', 'strawberry', 'blueberry', 'cloudberry'] as const
 /** How far apart pieces lie when you draw a row of them. */
@@ -20,7 +20,7 @@ const FACE: Record<string, string> = { // p: where on the piece, n: which way it
   cloudberry: 'c=mix(vec3(.74,.17,.012),vec3(.95,.42,.06),f1(p.xz*20.+p.y*9.));',
 }
 const mat: Record<string, THREE.MeshPhysicalMaterial> = {}
-export const fruitMat = (k: string, lit = 0) => mat[k + lit] ??= (() => { const m = new THREE.MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide }); m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vNo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position; vNo=normal;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vNo; ${NOISE}`).replace('#include <map_fragment>', `vec3 p=vO,n=normalize(vNo),c=vec3(1.); ${FACE[k]} diffuseColor.rgb=c;`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.8,.55)*${lit.toFixed(2)};`) }; m.customProgramCacheKey = () => 'cafe-fruit-' + k + lit; return m })()
+export const fruitMat = (k: string, lit = 0) => mat[k + lit] ??= (() => { const m = new THREE.MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide }); m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vNo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position; vNo=normal;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vNo; ${NOISE_SUMS}`).replace('#include <map_fragment>', `vec3 p=vO,n=normalize(vNo),c=vec3(1.); ${FACE[k]} diffuseColor.rgb=c;`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.8,.55)*${lit.toFixed(2)};`) }; m.customProgramCacheKey = () => 'cafe-fruit-' + k + lit; return m })()
 /** The pieces as they were laid: x, z, turn, three numbers to a piece. */
 export function laid(k: string, l: number[], lit = 0, max = l.length / 3) { const o = new THREE.InstancedMesh(fruitGeo(k), fruitMat(k, lit), Math.max(1, max)); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; place(o, l); return o }
 const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), Z = new THREE.Vector3()
