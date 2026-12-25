@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Collider, CritterRig, Ctx, Interactable } from '../core/types.ts'
 import { heightAt, rng, type V2 } from '../world/layout.ts'
 import { resolve } from '../core/space.ts'
+import { interaction } from '../core/interact.ts'
 import { PEOPLE } from './people/index.ts'
 import type { Stop, Villager } from './people/types.ts'
 import { HOMES, PLACES, route, type Spot } from './places.ts'
@@ -11,7 +12,7 @@ type Rig = CritterRig & { sit?(on: boolean): void; sleep?(on: boolean): void }
 /** One villager in the world: where they are, where they are going, and what they are doing about it. */
 export interface Body {
   v: Villager; rig: Rig | null; pos: THREE.Vector3; yaw: number; path: V2[]; dest: Spot; stop: Stop | null; there: boolean; inside: boolean
-  /** Set by the stall or a conversation: the routine waits. */ busy: null | 'talk' | 'shop' | /** a guest at the tearoom, see src/cafe/tearoom.ts */ 'cafe'; seated: number; stuck: number; /** already found another way round once */ again?: boolean; near: Collider[]; nearT: number; speed: number; act: number; stroll: number; look: THREE.Vector3 | null; it: Interactable
+  /** Set by the stall or a conversation: the routine waits. */ busy: null | 'talk' | 'shop' | /** a guest at the tearoom, see src/cafe/tearoom.ts */ 'cafe'; seated: number; stuck: number; /** already found another way round once */ again?: boolean; near: Collider[]; /** a moment on the spot after a talk, still looking at you */ wait?: number; /** how long they have stood because you were about to speak */ heed?: number; nearT: number; speed: number; act: number; stroll: number; look: THREE.Vector3 | null; it: Interactable
 }
 export const bodies: Body[] = []
 /** On an errand of ours, and still glad to be spoken to. Anybody else who is busy at the stall is not. */
@@ -48,8 +49,10 @@ export function snap(ctx: Ctx) { lastHour = ctx.clock.hour; for (const b of bodi
 export function arrive(ctx: Ctx, b: Body, p: Spot) { if (b.stop?.do !== 'home') p = freeSpot(b, p); b.dest = p; b.path = []; b.pos.set(p.x, ctx.spaces.world.groundAt(p.x, p.z), p.z); b.yaw = p.yaw; b.there = true; b.inside = b.stop?.do === 'home' }
 let solid: Iterable<Collider> = []
 export function send(b: Body, p: Spot) { p = freeSpot(b, p); b.inside = false; b.there = false; b.seated = 0; b.dest = p; b.path = route(b.pos.x, b.pos.z, p.x, p.z, solid); b.stuck = 0; b.again = false }
+/** Let go of in the middle of a talk: they stay until it is over, and leave then. */
+export const freed = new Set<Body>()
 /** Back to the day's routine. */
-export function release(ctx: Ctx, b: Body) { willing.delete(b); b.busy = null; b.look = null; b.stop = stopAt(b.v, ctx.clock.hour); send(b, spot(b.v, b.stop.at)) }
+export function release(ctx: Ctx, b: Body) { willing.delete(b); if (b.busy === 'talk') { freed.add(b); return } b.busy = null; b.look = null; b.stop = stopAt(b.v, ctx.clock.hour); send(b, spot(b.v, b.stop.at)) }
 
 export function updateFolk(ctx: Ctx, dt: number) {
   const h = ctx.clock.hour, jump = lastHour >= 0 && Math.abs(h - lastHour) > 0.4 && Math.abs(h - lastHour) < 23.6; if (lastHour < 0 || jump) snap(ctx); lastHour = h
@@ -57,7 +60,9 @@ export function updateFolk(ctx: Ctx, dt: number) {
   for (const b of bodies) {
     const d = Math.min(Math.hypot(b.pos.x - pl.x, b.pos.z - pl.z), Math.hypot(b.pos.x - cam.x, b.pos.z - cam.z))
     if (!b.rig && out && d < 85 && built <= 0) { b.rig = ctx.makeCritter({ ...b.v.look, necklace: person(b.v.id).wearing ?? b.v.look.necklace }) as Rig; b.rig.root.name = 'shop:villager'; W.scene.add(b.rig.root); built = 0.12 }
-    if (!b.busy) {
+    if (b.wait) { b.wait = b.busy ? 0 : Math.max(0, b.wait - dt); if (b.wait && !b.seated && out && d < 7) face(b, pl.x, pl.z, dt) }
+    b.heed = interaction.current === b.it ? (b.heed ?? 0) + dt : 0
+    if (!b.busy && !b.wait) {
       const s = stopAt(b.v, h); if (s !== b.stop) { b.stop = s; send(b, spot(b.v, s.at)) }
       else if (b.there && s.do === 'stroll' && (b.stroll -= dt) < 0) { b.stroll = 9 + R() * 12; const c = spot(b.v, s.at), a = R() * 6.28, r = 1.5 + R() * 4; const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r * 0.5; send(b, { x, z, yaw: R() * 6.28 }) }
     }
@@ -76,7 +81,8 @@ export function updateFolk(ctx: Ctx, dt: number) {
 function turnTo(b: Body, yaw: number, dt: number) { let e = yaw - b.yaw; e -= Math.round(e / 6.2832) * 6.2832; b.yaw += e * Math.min(1, dt * 7) }
 function walk(ctx: Ctx, b: Body, dt: number, d: number, pl: THREE.Vector3) {
   let want = 0
-  if (b.path.length && b.busy !== 'talk') {
+  if (b.wait) { /* not yet */ } else if (b.path.length && !b.busy && b.heed! > 0 && b.heed! < 4) face(b, pl.x, pl.z, dt) // you are close enough to speak: they stop for you, though not for ever
+  else if (b.path.length && b.busy !== 'talk') {
     const [tx, tz] = b.path[0], dx = tx - b.pos.x, dz = tz - b.pos.z, l = Math.hypot(dx, dz), last = b.path.length === 1
     if (!last && b.stuck > 0.4 && l < 1.5 || l < (last ? 0.12 : d < 70 ? 0.3 : 0.9)) { b.path.shift(); if (!b.path.length) { b.there = true; b.stuck = 0; if (!b.busy && b.stop?.do === 'home') b.inside = true } }
     else {

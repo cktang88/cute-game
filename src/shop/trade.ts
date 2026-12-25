@@ -14,7 +14,8 @@ import { style } from './jewelry/bench.ts'
 import { now, person, S, h, warm } from './state.ts'
 import { days, demand, demandNote, noteSale, outright, saved, spend } from './market.ts'
 import { base, score, willing } from './taste.ts'
-import { bubble, hush } from './bubble.ts'
+import { interaction } from '../core/interact.ts'
+import { bubble, hush, saying } from './bubble.ts'
 import { converse, wearIt } from './talk.ts'
 import { lazyIcon } from '../ui/journal.ts'
 import { uiIcon } from '../ui/icons.ts'
@@ -108,7 +109,7 @@ function collect(ctx: Ctx, near: boolean) {
 }
 export function invite(ctx: Ctx, who?: string, sure = false) {
   const st = S.stock.map((s, i) => s && !s.kept ? i : -1).filter(i => i >= 0 && !visits.some(v => v.i === i && v.phase !== 'come')); if (!st.length) return false
-  const T = now(ctx), cand = bodies.filter(b => !b.busy && !visits.some(v => v.b === b) && (who ? b.v.id === who : !b.inside && Math.hypot(b.pos.x - STALL.x, b.pos.z - STALL.z) < 42 && T - (last[b.v.id] ?? -9) > 0.13)); if (!cand.length) return false
+  const T = now(ctx), cand = bodies.filter(b => !b.busy && !visits.some(v => v.b === b) && (who ? b.v.id === who : !b.inside && !b.wait && interaction.current !== b.it && Math.hypot(b.pos.x - STALL.x, b.pos.z - STALL.z) < 42 && T - (last[b.v.id] ?? -9) > 0.13)); if (!cand.length) return false
   const w = cand.map(b => Math.max(...st.map(i => score(b.v, S.stock[i]!.id))) + R() * 0.9), b = cand[w.indexOf(Math.max(...w))]; last[b.v.id] = T
   const lane = [0, -1.5, 1.5].find(x => !visits.some(v => v.spot === x)) ?? 0, rank = [...st].sort((x, y) => score(b.v, S.stock[y]!.id) - score(b.v, S.stock[x]!.id)), best = rank[0], tour = rank.length > 1 && !sure ? [rank[1 + Math.floor(R() * (rank.length - 1))], best] : [best]
   if (sure && Math.hypot(b.pos.x - STALL.x, b.pos.z - STALL.z) > 13) { b.pos.set(STALL.x + 7, 0, STALL.z + 8); b.inside = false }
@@ -116,7 +117,7 @@ export function invite(ctx: Ctx, who?: string, sure = false) {
 }
 const last: Record<string, number> = {}
 function stand(v: Visit) { const p = SPOTS[v.i].p; send(v.b, { x: STALL.x + Math.max(-2.1, Math.min(2.1, p.x + v.spot * 0.12)), z: STALL.z + 2.1, yaw: Math.PI }) }
-function bye(ctx: Ctx, v: Visit) { if (v.it) ctx.interactables.delete(v.it); v.it = null; visits.splice(visits.indexOf(v), 1); if (v.b.busy === 'shop') release(ctx, v.b) }
+function bye(ctx: Ctx, v: Visit) { if (v.it) ctx.interactables.delete(v.it); v.it = null; visits.splice(visits.indexOf(v), 1); if (v.b.busy) release(ctx, v.b) }
 function pay(ctx: Ctx, v: Visit, price: number) {
   const { b } = v, near = Math.hypot(ctx.player.position.x - STALL.x, ctx.player.position.z - STALL.z) < 16; const id = sell(ctx, v.i, price, b, b.v.name); if (v.it) { ctx.interactables.delete(v.it); v.it = null }
   ctx.audio.play('sell', { at: b.pos }); if (near) { coinArc(ctx, head(b)().clone(), price); ctx.inventory.petals += price } else S.till += price
@@ -124,6 +125,8 @@ function pay(ctx: Ctx, v: Visit, price: number) {
 }
 export let onSale: ((id: string, b: Body) => void) | null = null
 export const whenSold = (f: typeof onSale) => { onSale = f }
+/** Nobody goes on until what they said has been up long enough to read. */
+const read = (v: Visit) => v.t > 10 || !saying(v.b.v.id)
 function visitTick(ctx: Ctx, dt: number) {
   for (const v of [...visits]) {
     const { b } = v, s = S.stock[v.i]; if (b.busy === 'talk') continue; v.t += dt; const sh = b.v.shop
@@ -131,7 +134,7 @@ function visitTick(ctx: Ctx, dt: number) {
     if (!s && v.phase !== 'pay' && v.phase !== 'leave') { const j = S.stock.findIndex(x => x && !x.kept); if (j < 0) { bye(ctx, v); continue } v.i = j; v.tour = [j]; v.phase = 'come'; stand(v); continue }
     if (s) { const p = SPOTS[v.i].p; look.copy(at(p.x, p.y + 0.1, p.z)); b.look = b.there ? (b.look ?? new THREE.Vector3()).copy(look) : null }
     if (v.phase === 'come') { if (b.there) { v.phase = 'look'; v.t = 0; const sc = score(b.v, s!.id); if (v.due) { pay(ctx, v, s!.price); continue } bubble(ctx, b.v.id, head(b), line(v.tour.length === 1 && sc > 0.35 ? sh.love : sh.look)); b.rig?.mood(sc > 0.35 ? 'surprised' : 'neutral') } else if (v.t > 60) bye(ctx, v) }
-    else if (v.phase === 'look') { if (v.t > 3.6) { if (v.tour.length > 1) { v.tour.shift(); v.i = v.tour[0]; v.phase = 'come'; stand(v); v.t = 0 } else { v.phase = 'think'; v.t = 0; bubble(ctx, b.v.id, head(b), '...', 2.2, 'dot') } } }
+    else if (v.phase === 'look') { if (v.t > 3.6 && read(v)) { if (v.tour.length > 1) { v.tour.shift(); v.i = v.tour[0]; v.phase = 'come'; stand(v); v.t = 0 } else { v.phase = 'think'; v.t = 0; bubble(ctx, b.v.id, head(b), '...', 2.2, 'dot') } } }
     else if (v.phase === 'think') {
       if (v.t < 2.4) continue; const fair = fairOf(ctx, s!.id), ratio = s!.price / fair, will = willing(b.v, s!.id) * demand(ctx, s!.id) * (s!.id.startsWith('jw_') ? 1 : 1.06), sc = score(b.v, s!.id), jewel = s!.id.startsWith('jw_'), can = (p: number) => !jewel || days(ctx, b.v, p) === 0; v.t = 0
       if (!v.first && jewel && sc > -0.15 && ratio <= will && !can(s!.price)) { if (!reserve(ctx, b, v.i, s!.price)) { bubble(ctx, b.v.id, head(b), line(sh.dear)); b.rig?.mood('sad') } v.phase = 'leave'; v.t = -3 }
@@ -142,7 +145,7 @@ function visitTick(ctx: Ctx, dt: number) {
         const n = v.offer; v.it = { space: 'world', position: b.pos, radius: 4.2, priority: 3, prompt: () => v.phase === 'offer' ? `Settle on ${n}` : null, interact: () => { hush(b.v.id); pay(ctx, v, n) } }; ctx.interactables.add(v.it)
       } else { bubble(ctx, b.v.id, head(b), line(sh.dear)); b.rig?.mood('sad'); v.phase = 'leave' }
     } else if (v.phase === 'offer') { if (v.t > 14) { v.t = 0; if (R() < 0.4 && (!s!.id.startsWith('jw_') || saved(ctx, b.v) >= s!.price)) pay(ctx, v, s!.price); else { bubble(ctx, b.v.id, head(b), line(sh.dear)); v.phase = 'leave'; if (v.it) ctx.interactables.delete(v.it); v.it = null } } }
-    else if (v.phase === 'pay') { if (v.t > 3.4) { bubble(ctx, b.v.id, head(b), line(sh.thanks)); v.phase = 'leave'; v.t = 0 } }
+    else if (v.phase === 'pay') { if (v.t > 3.4 && read(v)) { bubble(ctx, b.v.id, head(b), line(sh.thanks)); v.phase = 'leave'; v.t = 0 } }
     else if (v.t > 2.6) { b.rig?.mood('neutral'); bye(ctx, v) }
   }
 }

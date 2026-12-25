@@ -93,7 +93,7 @@ let slow = 0
 export function worksTick(dt: number) {
   if (!c) return; if ((slow += dt) < 0.3) return; slow = 0
   for (const w of [...waits]) if (w.f()) { waits.splice(waits.indexOf(w), 1); w.then() }
-  if (hold && (c.time > hold.until || hold.b.busy === 'talk')) { if (c.time > hold.until) { hold.b.busy = null; willing.delete(hold.b); hold = null } }
+  if (hold && c.time > hold.until && hold.b.busy !== 'talk') { hold.b.busy = null; willing.delete(hold.b); hold = null }
   if (busy || c.space.id !== 'world') return
   const m = body('marlow')
   if (!valley.has('footbridge') && mending.step('footbridge') === 3) { if (!knot && near(60.5, 12.5) < 30 && !m.busy && quiet()) { knot = fetch('marlow', B(33, 2), B(1.2, 0.1, -Math.PI / 2)); knot.it.priority = 4; willing.add(knot) } else if (knot?.there && !did1('hail') && near(knot.pos.x, knot.pos.z) < 12) { did('w-hail'); bubble(c, 'marlow', () => m.pos.clone().setY(m.pos.y + (m.rig?.height ?? 1) + 0.05), 'You\'re not tying it with *that*.', 5) } else if (knot && near(60.5, 12.5) > 55 && m.busy === 'shop') { release(c, m); m.it.priority = 1; knot = null } }
