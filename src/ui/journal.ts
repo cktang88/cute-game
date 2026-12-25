@@ -116,12 +116,12 @@ function places(page: HTMLElement, root: HTMLElement) {
   side.innerHTML = s ? `<div class="plate art">${labelArt(p.id)}</div><h3 class="h1">${esc(p.name)}</h3><p class="desc">${esc(p.blurb)}</p><dl><dt>First seen</dt><dd>${cap(when(s))}</dd>${p.id === 'home' ? '' : `<dt>From the house</dt><dd>${cap(dir)}, ${Math.round(Math.hypot(dx, dz) / 10) * 10} metres or so</dd>`}</dl>${miniMap(p.x, p.z)}` : `<div class="plate un"><span class="gone">${uiIcon('pin')}</span></div><h3 class="h1">Unlabelled</h3><p class="desc">There is an empty space here about the size of somewhere ${dir} of the house.</p>`
 }
 /** Each mood is also a way of holding yourself: how far you turn, from where we look, how the head tips, how close. */
-const POSE: Record<string, [number, number, number, number]> = { neutral: [-0.42, 0.09, 0, 2], happy: [-0.3, -0.02, 0.1, 1.9], surprised: [-0.16, 0.02, -0.04, 1.8], sad: [-0.62, 0.3, -0.09, 1.95], sleepy: [-0.5, 0.2, 0.14, 1.95], smug: [0.36, 0.0, -0.09, 1.9] }
+const POSE: Record<string, [number, number, number, number]> = { neutral: [-0.42, 0.09, 0, 2], happy: [-0.3, -0.02, 0.1, 1.9], surprised: [-0.16, 0.02, -0.04, 2.05], sad: [-0.62, 0.3, -0.09, 1.95], sleepy: [-0.5, 0.2, 0.14, 1.95], smug: [0.36, 0.0, -0.09, 1.9] }
 const portraits = new Map<string, string>()
 /** Head and shoulders of someone, in a mood. Empty if we do not know what they look like. */
 export function portrait(name: string, mood: Parameters<import('../core/types.ts').CritterRig['mood']>[0] = 'neutral') {
   const p = people.get(name), k = name + mood; if (!p?.look) return ''; if (portraits.has(k)) return portraits.get(k)!
-  try { const po = POSE[mood], r = ctx.makeCritter(p.look); r.mood(mood); for (let i = 0; i < 14; i++) r.update(0.05, { speed: 0, grounded: true }); const u = snapshot(r.root, new THREE.Vector3(0, r.height * 0.71, 0), r.height * po[3], 400, po[0], po[1], po[2]); portraits.set(k, u); return u } catch (e) { console.warn('[portrait]', e); return '' }
+  try { const po = POSE[mood], r = ctx.makeCritter(p.look); r.mood(mood); for (let i = 0; i < 14; i++) r.update(0.05, { speed: 0, grounded: true }); const u = snapshot(r.root, new THREE.Vector3(0, r.height * 0.71, 0), r.height * po[3] * 1.13, 400, po[0], po[1], po[2]); portraits.set(k, u); return u } catch (e) { console.warn('[portrait]', e); return '' }
 }
 const HUE = ['fruit', 'gem', 'jewelry', 'flower']
 function folk(page: HTMLElement, root: HTMLElement) {

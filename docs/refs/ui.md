@@ -12,3 +12,16 @@
 
 **Built to:** flat fields only; no outer outlines, gradients, glass or hard offset shadows; category is a colour, so the bag is a wall of labels; panels slide from a sleeve; cyclamen means "do this" and nothing else; pictures of places are lino cuts, pictures of things are the real models.
 **Sound:** soft attacks, energy below 5 kHz, woody and kalimba-like partials; pickups climb a pentatonic scale; tunes are written (real progressions, borrowed minor fourths), then performed with variation and long silences. Measured with `node tools/audio.mjs`.
+
+## Sound references
+Described from scores, transcriptions and writing about them. No recording was downloaded, so **spectra are ours only and not compared with theirs**.
+
+| Reference | How it is built | Ours |
+|---|---|---|
+| Satie, *Gymnopédie No. 1*, score ([Musings](https://pianistmusings.com/2019/06/14/what-makes-gymnopedie-no-1-so-special/), [MuseScore](https://musescore.com/news/features/erik-satie-aspergers-and-the-score-of-gymnopedie-no-1/)) | 3/4; Gmaj7 and Dmaj7 rocking over low roots, F sharp held on top of both | Morning, night and home are in 3; each uses major sevenths; home puts the low root first and the chord after |
+| C418, *Sweden* ([MuseScore](https://musescore.com/news/features/unlocking-the-secrets-of-c418s-sweden-the-minimalist-masterpiece-at-the-heart-of-minecrafts-soundtrack/), [Routenote](https://routenote.com/radar/what-is-the-minecraft-theme-song-c418s-sweden-explained/)) | Soft piano, near loop, strings join slowly; the game leaves silences between pieces | Felt piano with a breath of strings; 38 to 105 s of silence between tunes |
+| Animal Crossing: New Horizons, hourly themes ([Scruffy](https://gameplay.co/animal-crossing-music-new-horizons-scruffy-youtube/), [Dazed](https://www.dazeddigital.com/music/article/48988/1/going-deep-on-the-blissful-brilliance-animal-crossings-soundtrack-new-horizons)) | Rarely more than four to six instruments; made to colour a place, not to lead | Three or four voices; a tune per time of day and place |
+| Animal Crossing: Pocket Camp, theme ([Splice](https://splice.com/blog/animal-crossing-pocket-camp-music-analysis)) | Jazz-leaning chords, sparse rhythm | Village and home use ii-V turns and a borrowed minor fourth |
+
+**Measured on ours:** centroid 372 to 549 Hz, loudness -22.7 to -24.9, peaks below -12 dB, tempo 56 to 100.
+**Where ours is weaker, by structure:** the tunes are short, two written strains each, and a player's touch is simulated, not recorded. Nobody has listened yet.

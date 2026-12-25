@@ -15,17 +15,20 @@
 ## Needs
 - Shop: the notice board prints `*remark*` with its asterisks; use plain words there or an `<em>`.
 - Critters: the badger's scarf has an end that floats free of the knot, and the ears are ragged at the silhouette. Both show in portraits.
-- Gather: lavender and bluebell read as clumps at icon size; the crossed flowers differ from their parents only by colour.
+- Gather: moonstone needs facets or a matrix, it caused the automatic fail; lavender and bluebell read as clumps at icon size; the crossed flowers differ from their parents only by colour.
 
 ## Judge
-Five rounds, fresh judge each time; rounds 4 and 5 beside Spiritfarer, Strange Horticulture, Metaphor, Persona 5, Hades II and Tiny Glade. **Not a pass.**
+Six rounds, fresh judge each time; rounds 4 to 6 beside Spiritfarer, Strange Horticulture, Metaphor, Persona 5, Hades II and Tiny Glade. **Not a pass.**
 
 | | light | density | silhouette | material | colour | style |
 |---|---|---|---|---|---|---|
 | Round 4 | 7 | 6.5 | 7 | 6.5 | 8 | 7 |
-| Round 5 | 7.5 | 7 | 7 | 7 | 8.5 | 7.5 |
+| Round 5 (best) | 7.5 | 7 | 7 | 7 | 8.5 | 7.5 |
+| Round 6 (latest) | 7 | 6 | 6 | 6 | 7.5 | 7 |
 
-No automatic fail in round 5. It would keep the Places page. Rounds 1 to 3 used other categories, so they are not comparable; round 1 averaged about 7.
+Round 6 came after the plates, die-cut labels, moods and bag change, and scored lower than round 5. It called one automatic fail: the moonstone reads as two smooth ellipsoids (bag, minerals). It would keep the Places page. Rounds 1 to 3 used other categories; round 1 averaged about 7.
 
-**Still open:** portraits are model renders and lose to drawn ones; pages below the headers are still grids; the discovery label is a plain rectangle; settings is plain.
-**Not checked:** a real gamepad, a real phone, and anybody listening to the sound (levels, spectra and tuning are measured only).
+**Fixed after round 6, not judged again:** ragged die-cut edges, unreadable small print on the shrunken label, a cropped portrait, heavy gouge marks.
+
+**Still open, worst first:** flat print headers, shaded 3D item renders and pen shelves are three styles on one page; moods show in pose more than in the face (no mouth moves); page bodies are plain below the header (intentions, settings); HUD buttons and minimap are ordinary.
+**Not checked:** a real gamepad, a real phone, and anybody listening to the sound (levels, spectra and tuning are measured only; not compared with reference recordings).

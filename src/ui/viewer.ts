@@ -27,7 +27,7 @@ export function tick(dt: number, still = false) {
 /** Pulls a render towards print: a few even tones, a little more ink in the shadows, and a cut ink contour. */
 function printed(src: HTMLCanvasElement, size: number) {
   const mk = () => { const c = document.createElement('canvas'); c.width = c.height = size; return c }, a = mk(), x = a.getContext('2d')!; x.imageSmoothingQuality = 'high'; x.filter = `blur(${size / 330}px)`; x.drawImage(src, 0, 0, size, size); x.filter = 'none'
-  const im = x.getImageData(0, 0, size, size); printTones(im, 4, 0.9, 0.13)
+  const im = x.getImageData(0, 0, size, size); printTones(im, 4, 0.9, 0.08)
   x.putImageData(im, 0, 0); const ink = mk(), y = ink.getContext('2d')!; y.drawImage(a, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#14302f'; y.fillRect(0, 0, size, size)
   const out = mk(), z = out.getContext('2d')!; for (let n = 0; n < 16; n++) z.drawImage(ink, Math.cos(n / 16 * 6.283) * size / 110, Math.sin(n / 16 * 6.283) * size / 110); z.drawImage(a, 0, 0); return out.toDataURL()
 }
