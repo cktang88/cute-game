@@ -269,12 +269,15 @@ export class Place {
   h(x: number, z: number) { return heightAt(this.ox + x, this.oz + z) }
   private wp(x: number, z: number): [number, number, number] { const e = this.b.m.elements; return [this.ox + e[0] * x + e[8] * z + e[12], this.oz + e[2] * x + e[10] * z + e[14], Math.atan2(-e[2], e[0])] }
   /** Colliders and lamps respect the current frame of batch b. */
+  /** The piece of a puzzle, or something too fine to stand on: no paw catches its edge. */
+  solo(x: number, z: number, r: number, y0?: number, y1?: number) { this.solid(x, z, r, y0, y1); this.last!.noClimb = true }
+  private last?: Collider
   solid(x: number, z: number, r: number, y0?: number, y1?: number) { const [X, Z] = this.wp(x, z); this.add({ kind: 'circle', x: X, z: Z, r, y0, y1 }); if (y0 === undefined || y0 < -50) this.feet.push([X - this.ox, Z - this.oz, r, r, 0]) }
   wall(x: number, z: number, hx: number, hz: number, yaw = 0, y0?: number, y1?: number) { const [X, Z, a] = this.wp(x, z); this.add({ kind: 'box', x: X, z: Z, hx, hz, yaw: a + yaw, y0, y1 }); if (y0 === undefined || y0 < -50) this.feet.push([X - this.ox, Z - this.oz, hx, hz, a + yaw]) }
   /** Soft contact shade on the ground, in the current frame. Solids and walls get one by themselves. */
   foot(x: number, z: number, rx: number, rz = rx, yaw = 0) { const [X, Z, a] = this.wp(x, z); this.feet.push([X - this.ox, Z - this.oz, rx, rz, a + yaw]) }
   private feet: [number, number, number, number, number][] = []
-  add(c: Collider) { const s = this.ctx.spaces.world.colliders; s.add(c); this.undo.push(() => s.delete(c)) }
+  add(c: Collider) { this.last = c; const s = this.ctx.spaces.world.colliders; s.add(c); this.undo.push(() => s.delete(c)) }
   lamp(x: number, y: number, z: number, c?: string, size?: number, power?: number, always?: boolean) { const e = this.b.m.elements; const l = lamp(this.ox + e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], this.oz + e[2] * x + e[6] * y + e[10] * z + e[14], c, size, power, always); if (Place.again) lamps.pop(); return l }
   /** Local point to world. */
   world(x: number, y: number, z: number) { return new THREE.Vector3(x, y, z).applyMatrix4(this.b.m).add(new THREE.Vector3(this.ox, 0, this.oz)) }

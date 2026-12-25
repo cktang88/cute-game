@@ -135,7 +135,7 @@ export function small(ctx: Ctx) {
   at('chess', 65, 98.6, 1.5, 'path', s => { const { p, b, g } = s, Q = .084, sq = (f: number, r: number): [number, number] => [(f - 3.5) * Q, (r - 3.5) * Q], TOP = .6
     wood(b, '#7d6045', .1); b.lathe([[.3, -.05], [.27, .03], [.1, .1], [.075, .3], [.13, .47], [.4, .53]], 0, 0, 0, 14, .03); wood(b, '#c9a877', .02); b.lathe([[.5, .52], [.51, .56], [0, .57]], 0, 0, 0, 24, .02); wood(b, '#5a3f2c', 0); b.box(Q * 8 + .07, .03, Q * 8 + .07, 0, .578, 0)
     for (let i = 0; i < 64; i++) { plain(b, (i + (i >> 3)) % 2 ? '#7a4f36' : '#ead9b2', .4); const [x, z] = sq(i % 8, i >> 3); b.box(Q - .002, .012, Q - .002, x, .594, z) }
-    stool(b, 0, g(0, 1), 1, .36); stool(b, 0, g(0, -1), -1, .36); p.solid(0, 0, .45); p.seat(0, .46, 1, Math.PI, 'Take the white side', 1.1)
+    stool(b, 0, g(0, 1), 1, .36); stool(b, 0, g(0, -1), -1, .36); p.solo(0, 0, .45); p.seat(0, .46, 1, Math.PI, 'Take the white side', 1.1)
     { const q = p.world(0, 0, -1); Object.assign(chessStool, { x: q.x, z: q.z, yaw: s.yaw, y: s.y + g(0, -1) + .4 }) }
     const W = '#f1e6cc', K = '#3a2a26', S0 = 1.25
     const man = (w: Batch, k: 'pawn' | 'king' | 'rook' | 'bishop' | 'knight', c: string, x = 0, y = 0, z = 0) => { const h = { pawn: .066, king: .175, rook: .1, bishop: .135, knight: .115 }[k]; w.push(x, y, z, (c === K ? 0 : Math.PI) + (k === 'knight' ? 1.15 : 0), 0, 0, S0); w.use('plain', c, { rough: .3 }); w.lathe([[0, 0], [.027, 0], [.025, .012], [.013, .022], [.011, h * .55], [.02, h * .62], [.013, h * .7]], 0, 0, 0, 10)
