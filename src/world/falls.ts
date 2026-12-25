@@ -1,7 +1,7 @@
 /** Veil Falls: overlapping sheets that accelerate as they drop, fraying into spray, over mossy boulders, with mist and a real 42 degree rainbow. */
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
-import { UPPER_WATER, fbm, heightAt, noise, rng, smooth } from './layout.ts'
+import { GORGE, UPPER_WATER, fbm, heightAt, noise, rng, smooth } from './layout.ts'
 import { ATMOS_GLSL } from './atmos.ts'
 import { GI_GLSL } from './gi.ts'
 import { waterUniforms } from './water.ts'
@@ -83,7 +83,7 @@ export function createFalls(ctx: Ctx) {
   for (let i = 0; i < (low ? 14 : 34); i++) { const s = (i % 2 ? 1 : -1) * (12.5 + 34 * R()), big = R() < 0.45; crags.push([s, 2 + 24 * R(), big ? 3 + 2.4 * R() : 1.4 + 1.6 * R(), big ? 1.3 + 0.8 * R() : 0.5 + 0.4 * R()]) }
   for (const [s, y, size, tall] of crags) { const [x, z] = face(s, y), h = heightAt(x + OUT.x * 6, z + OUT.y * 6); if (h < y + 1 && heightAt(x - OUT.x * 6, z - OUT.y * 6) > y - 1) spots.push([x - OUT.x * size * 0.45, z - OUT.y * size * 0.45, size, y, tall]) }
   for (const [s, o, y, size] of [[-2.6, 0.5, 29.5, 1.25], [1.3, 0.7, 29.2, 1.0], [3.7, 0.3, 29.6, 1.4], [-0.7, -2.6, 29.4, 0.9]]) spots.push([LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o, size, y, 0.85])
-  const rocks = (tallN: number, looseN: number, solid: boolean) => {
+  const rocks = (spots: number[][], tallN: number, looseN: number, solid: boolean) => {
   const R = rng(441), merged: { p: number[]; n: number[]; i: number[] } = { p: [], n: [], i: [] }, v = new THREE.Vector3()
   spots.forEach(([x, z, s, dy, tall], k) => {
     const g = new THREE.IcosahedronGeometry(1, tall ? tallN : looseN), p = g.attributes.position, key = new Map<string, number>(), base = merged.p.length / 3, id: number[] = []; const cuts = Array.from({ length: tall ? 15 : 9 }, () => { const a = R() * 6.28, y = R() * 1.5 - 0.5; return new THREE.Vector4(Math.cos(a), y, Math.sin(a), (tall ? 0.52 : 0.62) + 0.27 * R()) }); for (const c of cuts) { const l = Math.hypot(c.x, c.y, c.z); c.x /= l; c.y /= l; c.z /= l }
@@ -94,8 +94,15 @@ export function createFalls(ctx: Ctx) {
     if (solid && s > 1 && (!tall || dy < 6)) ctx.spaces.world.colliders.add({ kind: 'circle', x, z, r: s * 0.85, y0: y0 - 1, y1: y0 + dy + s * 1.05 })
   })
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(merged.p, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(merged.n, 3)); bg.setIndex(merged.i); return bg }
-  const bmesh = new THREE.Mesh(low ? rocks(3, 2, true) : rocks(6, 4, true), bm); bmesh.receiveShadow = true; bmesh.name = 'falls boulders'; grp.add(bmesh)
-  const cast = shadowProxy(new THREE.Mesh(rocks(2, 1, false), new THREE.MeshBasicMaterial())); cast.name = 'falls boulders:shadow'; if (low) shadowRule(cast, { within: 45 }); grp.add(cast)
+  // Silver Thread's gorge: capstones that lean out over each step, buttresses at the mouth and up the walls, a few fallen blocks round the basin
+  const gorge: number[][] = [], G2 = rng(77), put = (r: number, t: number, size: number, y: number, tall?: number) => { const [x, z] = GORGE.at(r, GORGE.mid(r) + t); gorge.push(tall ? [x, z, size, y, tall] : [x, z, size, y]) }
+  for (const [r, y, w] of [[211.0, 32.6, 3.4], [220.6, 54.0, 2.8], [226.2, 69.0, 2.4]]) for (const s of [-1, 1]) { put(r, s * w, 1.9 + 0.5 * G2(), y, 0.75); put(r + 1.6, s * (w + 2.4), 2.4 + 0.7 * G2(), y + 1.2, 1.1) }
+  for (const s of [-1, 1]) for (const [r, t, size, tall] of [[190, 10.5, 2.7, 1.5], [195.5, 10.6, 3.2, 1.8], [201, 10.4, 3.0, 2.1], [206, 8.6, 2.8, 2.2]]) { const [x, z] = GORGE.at(r, GORGE.mid(r) + s * (t - size * 0.8)); put(r, s * t, size, heightAt(x, z) + size * tall * 0.45, tall) }
+  for (const [r, t, size] of [[196.5, 5.6, 1.1], [195, -5.2, 0.9], [199, 7.0, 1.4], [205.8, -5.4, 1.3], [193, 3.4, 0.6], [207, 4.6, 1.0]]) put(r, t, size, 0)
+  for (const [list, name] of [[spots, 'falls boulders'], [gorge, 'gorge rocks']] as const) {
+    const bmesh = new THREE.Mesh(low ? rocks(list, 3, 2, true) : rocks(list, 6, 4, true), bm); bmesh.receiveShadow = true; bmesh.name = name; grp.add(bmesh)
+    const cast = shadowProxy(new THREE.Mesh(rocks(list, 2, 1, false), new THREE.MeshBasicMaterial())); cast.name = name + ':shadow'; if (low) shadowRule(cast, { within: 45 }); grp.add(cast)
+  }
   parts.push({ update(c) { uPxH.value = c.renderer.domElement.height; const d = c.player.position.distanceTo(FALLS_BASE); bow.visible = d < 260 && !low; spray.visible = d < 120 } })
 }
 export function updateFalls(ctx: Ctx) { for (const p of parts) p.update(ctx) }
