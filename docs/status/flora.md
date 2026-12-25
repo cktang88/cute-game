@@ -45,7 +45,7 @@ After the last judging, cones got smaller, acorns and twigs slightly larger, and
 
 Blind pairs against main: new preferred in 7 of 9. Several of those were partly framing luck. Close-up craft scores, old to new: 3 to 7, 4 to 5, 5 to 7, 5 to 7. The two losses were the open meadow at `16,-57` (too few flowers) and trunk moss I had stretched. Both were changed afterwards and **not judged again**. The merge with the new crowns was also not judged.
 
-**Not done:** the two hero square metres judged beside references; zone-by-zone value composition; night mismatch between pale and dark bush leaves; leaves lit per vertex on medium and low; litter from the contact map.
+**Not done:** zone-by-zone value composition; night mismatch between pale and dark bush leaves; leaves lit per vertex on medium and low; litter from the contact map.
 
 ## Player in view (director's 07:05 note)
 - Grass blades are capped under the line from the lens to the player's feet, and kept low around the lens (`headroom` in grass.ts).
@@ -54,15 +54,25 @@ Blind pairs against main: new preferred in 7 of 9. Several of those were partly 
 - Test: 22 spots (the director's two and 20 random), player drawn in a flat colour and counted with and without flora. Numbers below are from high. Before: grass and plants hid more than a quarter of the player at 8 spots, more than half at 3. After: 2 spots, both a pine trunk standing in the line of sight. Everywhere else they hide at most about 10%.
 - **Open, not ours:** `clear()` in `src/critters/camera.ts` skips round colliders under 0.7 m, so a trunk can hide the player completely: tp `[10,-160,3.4]` orbit `[0.2,0,8]`, tp `[-15.26,-152.19,0.06]` orbit `[0.75,0.23,6.97]`.
 
+## Scored rounds beside references (hostile judge, new one each time; pass is 8 everywhere)
+| | Light | Density | Shape | Material | Colour | Style | Forest floor m2 | Meadow m2 |
+|---|---|---|---|---|---|---|---|---|
+| Round 1 | 6 | 6 | 6 | 4 | 6 | 5 | 4 | 6 |
+| Round 2 | 6 | 6 | 5.5 | 5 | 6.5 | 6 | 4.5 | 7 |
+
+**Not passed**, automatic fails remain in both rounds, and no frame was kept for the reference set. Between rounds: finer fern leaflets, rounded daisy petals, the trunk's moss on cushions and rocks, lighter blade bases, a short thatch under the tall grass, dead blades, contact patches under fallen leaves.
+- Next, ours: several versions of each flower head and fern (they read as clones), low plants and seed heads in one-species grass, midrib and backlight on near blades, visible stems, night bluebells less self-lit, curled frond tips.
+- Not ours, named by both judges: the printed leaf and swirl ground texture (terrain); the smooth boulder at `-123,32`; the cut-off comb fronds at `-126,34`, which are in mesh `place:grove`; dome-shaped far trees (crowns).
+
 ## Cost, flora with crowns (every pass, `tools/cost.mjs` spots)
 | Spot | ours, high | crowns, high | ours, low | crowns, low | whole game, high | whole game, low |
 |---|---|---|---|---|---|---|
-| home | 711k | 408k | 84k | 149k | 2.55M | 0.63M |
-| village | 681k | 472k | 81k | 106k | 2.96M | 0.84M |
-| hushwood | 926k | 452k | 103k | 144k | 2.49M | 0.64M |
-| falls | 269k | 285k | 33k | 36k | 1.64M | 0.31M |
-| meadow | 722k | 216k | 97k | 95k | 1.92M | 0.40M |
-| lake | 760k | 244k | 96k | 101k | 2.23M | 0.47M |
+| home | 673k | 473k | 80k | 187k | 2.48M | 0.65M |
+| village | 650k | 551k | 82k | 125k | 2.83M | 0.77M |
+| hushwood | 910k | 533k | 108k | 174k | 2.56M | 0.69M |
+| falls | 270k | 340k | 28k | 50k | 1.66M | 0.31M |
+| meadow | 687k | 256k | 88k | 119k | 1.87M | 0.40M |
+| lake | 716k | 298k | 90k | 130k | 2.18M | 0.47M |
 
 Limits: flora with crowns 1.4M high, 350k low; whole game 3.5M high, 1M low. Fixed views, not a worst case. Frame rate on a real GPU, LOD popping and shimmer in motion are untested.
 

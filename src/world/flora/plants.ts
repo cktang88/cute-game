@@ -34,7 +34,7 @@ const fernProf = () => 1, blade = (t: number) => Math.pow(Math.sin(Math.min(1, t
 function fern(v: number): Plant {
   const r = rng(60 + v), A = new Builder(), B = new Builder(), H = new Builder(), n = [11, 9, 7, 14][v], flat = [0, 0.12, -0.3, 0.1][v]
   for (let k = 0; k < n; k++) { const inner = k > n - 4, a = k * 2.399 + r() * 0.4, len = (inner ? 0.78 : 1.02) * (0.8 + 0.4 * r()), rise = inner ? 1.15 + r() * 0.2 : 0.62 + flat + r() * 0.35, o = { layer: L.fern, mode: MODE.leaf, c0: G0, c1: mix3(G1, G0, r() * 0.35) }
-    frond(H, [Math.cos(a) * 0.05, 0.02, Math.sin(a) * 0.05], a, len, rise, 0.62, G0, o.c1, inner ? 11 : 16)
+    frond(H, [Math.cos(a) * 0.05, 0.02, Math.sin(a) * 0.05], a, len, rise, 0.62, G0, inner ? mix3(o.c1, hex('#a8c860'), 0.25) : k % 5 === 2 ? mix3(o.c1, hex('#9a8a45'), 0.4) : mix3(o.c1, G0, 0.22), inner ? 16 : 23)
     ribbon(A, [Math.cos(a) * 0.05, 0.02, Math.sin(a) * 0.05], a, len, 0.4 * len, rise, 0.62, 6, o, fernProf, 0.22, true); if (k % 3 !== 1) ribbon(B, [0, 0.02, 0], a, len * 1.04, 0.5 * len, rise, 0.62, 2, o, fernProf, 0.1, true) }
   return close(H, 6, { lods: lods(A, B, 10.5, 70), radius: 1, bend: 1 })
 }
@@ -71,8 +71,10 @@ function sapling(v: number): Plant { const r = rng(180 + v), A = new Builder(), 
 /** Flat scatter of fallen leaves or petals. */
 function litter(cols: string[], n: number, size: number): Plant { const r = rng(200 + n), A = new Builder(), B = new Builder(), H = new Builder(), h = rng(9 + n), dry = n < 20
   // Close by, leaves have dried and curled: some lie flat, some rest on an edge, all sizes mixed.
-  for (let k = 0; k < (dry ? 72 : n); k++) { const a = h() * 6.28, d = Math.sqrt(h()) * 1.25, q = h() * 6.28, len = size * (dry ? 0.75 + h() * 1.15 : 1.2), tip = dry ? (h() - 0.35) * 0.9 : 0.1, c = hex(cols[Math.floor(h() * cols.length)]), k0 = 0.5 + h() * 0.4, out: V = [Math.cos(q), 0, Math.sin(q)]
-    leaf(H, [Math.cos(a) * d, 0.032 + h() * 0.03, Math.sin(a) * d], out, norm([-Math.sin(q) * tip, 1, Math.cos(q) * tip]), { len, wid: len * (0.42 + h() * 0.2), e0: 0.05 + h() * 0.5, e1: -0.5 + h() * 0.9, seg: 3, across: 2, cup: dry ? 0.25 + h() * 0.7 : 0.3, ruf: dry ? 0.012 : 0, phase: h() * 6, c0: [c[0] * k0 * 0.75, c[1] * k0 * 0.72, c[2] * k0 * 0.7], c1: [c[0] * k0, c[1] * k0, c[2] * k0], mode: dry ? MODE.leaf : MODE.petal, ao0: 0.7 }) }
+  for (let k = 0; k < (dry ? 60 : n); k++) { const a = h() * 6.28, d = Math.sqrt(h()) * 1.25, q = h() * 6.28, len = size * (dry ? 0.75 + h() * 1.15 : 1.2), tip = dry ? (h() - 0.35) * 0.9 : 0.1, c = hex(cols[Math.floor(h() * cols.length)]), k0 = 0.5 + h() * 0.4, out: V = [Math.cos(q), 0, Math.sin(q)], p0: V = [Math.cos(a) * d, 0.024 + h() * 0.022, Math.sin(a) * d]
+    // Each leaf brings its own dark contact patch, too small for the shadow map to give it one.
+    if (dry && k % 2 === 0) leaf(H, [p0[0] + out[0] * len * 0.04, 0.012, p0[2] + out[2] * len * 0.04], out, [0, 1, 0], { len: len * 0.9, wid: len * 0.46, e0: 0, e1: 0, seg: 2, across: 1, cup: 0, c0: hex('#3a3a20'), c1: hex('#3a3a20'), mode: MODE.plain, ao0: 0.5 })
+    leaf(H, p0, out, norm([-Math.sin(q) * tip, 1, Math.cos(q) * tip]), { len, wid: len * (0.42 + h() * 0.2), e0: 0.05 + h() * 0.5, e1: -0.5 + h() * 0.9, seg: 3, across: 2, cup: dry ? 0.25 + h() * 0.7 : 0.3, ruf: dry ? 0.012 : 0, phase: h() * 6, c0: [c[0] * k0 * 0.75, c[1] * k0 * 0.72, c[2] * k0 * 0.7], c1: [c[0] * k0, c[1] * k0, c[2] * k0], mode: dry ? MODE.leaf : MODE.petal, ao0: 0.7 }) }
   for (let k = 0; k < n; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * 1.2, s = size * (0.7 + 0.6 * r()), sp = r() * 6.28, c = hex(cols[Math.floor(r() * cols.length)]), tx = (r() - 0.5) * 0.7, tz = (r() - 0.5) * 0.7
     const q = (b: Builder, s2: number) => { const id = ([[-0.6, 0], [0.6, 0], [0.6, 1.3], [-0.6, 1.3]] as const).map(([x, y]) => { const X = (x * Math.cos(sp) - y * Math.sin(sp)) * s2, Z = (x * Math.sin(sp) + y * Math.cos(sp)) * s2; return b.v([Math.cos(a) * d + X, 0.035 + Math.abs(X * tx + Z * tz) + 0.01 * r(), Math.sin(a) * d + Z], { layer: L.petals, mode: MODE.petal, n: norm([tx, 1, tz]), c, uv: [x / 1.2 + 0.5, y / 1.3] }) }); b.quad(id[0], id[1], id[2], id[3]) }
     q(A, s); if (k % 3 === 0) q(B, s * 1.7) }
