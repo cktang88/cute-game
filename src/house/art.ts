@@ -18,7 +18,7 @@ const pine = (g: G, x: number, y: number, s: number, c: string, c2: string) => {
 const meadow = (g: G, w: number, y0: number, y1: number, C: string[], r: R, n = 260) => { for (let i = 0; i < n; i++) { const t = Math.pow(r(), 0.7), y = y0 + t * (y1 - y0), s = 2 + t * 9; g.fillStyle = C[Math.floor(r() * C.length)]; g.beginPath(); g.ellipse(r() * w, y, s * 2.4, s * 0.8, 0, 0, 7); g.fill() } }
 const dots = (g: G, w: number, y0: number, y1: number, C: string[], r: R, n: number, s = 3) => { for (let i = 0; i < n; i++) { const t = r(); g.fillStyle = C[Math.floor(r() * C.length)]; g.beginPath(); g.arc(r() * w, y0 + t * (y1 - y0), s * (0.5 + t), 0, 7); g.fill() } }
 const reflect = (g: G, w: number, y: number, h: number, C: string[], r: R, n = 90) => { for (let i = 0; i < n; i++) { const t = r(); g.strokeStyle = C[Math.floor(r() * C.length)] + '99'; g.lineWidth = 1 + t * 3; const x = r() * w, l = 10 + t * 50; g.beginPath(); g.moveTo(x, y + t * h); g.lineTo(x + l, y + t * h); g.stroke() } }
-const ART: Art[] = []
+const ART: Art[] = [], WOVEN: Art[] = []
 const L = (id: string, name: string, desc: string, price: number, frame: string, paint: Art['paint'], x: Partial<Art> = {}) => ART.push({ id, name, desc, w: 0.9, h: 0.62, price, frame, paint, ...x })
 // ---------------------------------------------------------------- the valley
 L('art-home', 'Bramble House, Morning', 'The painter has been generous with the roof.', 60, 'oak', (g, w, h, r) => { sky(g, w, h, [[0, '#a9cbe0'], [0.45, '#f1e2c0'], [1, '#9db468']]); cloud(g, w * 0.7, h * 0.2, w * 0.13, '#fbf4e4', '#d3d6da', r); ridge(g, w, h, h * 0.46, h * 0.07, '#9fb4c4', r); ridge(g, w, h, h * 0.55, h * 0.04, '#7f9f86', r, 0.3); g.fillStyle = '#9db55c'; g.fillRect(0, h * 0.58, w, h); meadow(g, w, h * 0.58, h, ['#a8c062', '#8aa94e', '#c0cc72', '#749446'], r); for (const [x, s] of [[0.12, 0.42], [0.24, 0.3], [0.88, 0.46]]) tree(g, x * w, h * 0.68, s * h, ['#3f6440', '#5a8448', '#83a852', '#b4c866'], r)
@@ -89,7 +89,7 @@ function brushwork(c: HTMLCanvasElement, g: G, w: number, h: number, r: R, k: nu
 const texCache = new Map<string, THREE.Texture>(), matCache = new Map<string, THREE.Material>()
 export const pictureMat = (t: THREE.Texture, bump = 1.1) => patch(new THREE.MeshStandardMaterial({ map: t, bumpMap: bump ? t : null, bumpScale: bump, roughness: 0.62 }), { cut: 'item' })
 export function artMat(id: string) {
-  let m = matCache.get(id); if (m) return m; const a = ART.find(q => q.id === id)!, big = Math.max(a.w, a.h), W = Math.round((a.raw ? 700 : 760) * a.w / big), H = Math.round((a.raw ? 700 : 760) * a.h / big), [c, g] = canvas(W, H), r = rng(id.length * 1009 + id.charCodeAt(5) * 31); a.paint(g, W, H, r)
+  let m = matCache.get(id); if (m) return m; const a = (ART.find(q => q.id === id) ?? WOVEN.find(q => q.id === id))!, big = Math.max(a.w, a.h), W = Math.round((a.raw ? 700 : 760) * a.w / big), H = Math.round((a.raw ? 700 : 760) * a.h / big), [c, g] = canvas(W, H), r = rng(id.length * 1009 + id.charCodeAt(5) * 31); a.paint(g, W, H, r)
   if (!a.raw) { brushwork(c, g, W, H, r, a.stroke ?? 1, a.dir) } a.after?.(g, W, H, r); if (!a.raw) { g.fillStyle = '#3a2418'; g.font = `italic ${H * 0.028}px Georgia, serif`; g.textAlign = 'right'; g.globalAlpha = 0.7; g.fillText(['E. Thrush', 'M. Vole', 'A. Wren', 'Pinhook'][id.length % 4], W * 0.97, H * 0.97); g.globalAlpha = 1 }
   const t = toTex(c, true, false); texCache.set(id, t); m = pictureMat(t, a.raw ? 0.15 : 1.1); matCache.set(id, m); return m
 }
@@ -105,6 +105,20 @@ export function framed(b: Build, w: number, h: number, fr: Surf, mat: THREE.Mate
   if (mount) b.mat({ c: '#f3eee2', r: 0.95 }).box(W, H, 0.006, 0, f, 0.006, { b: 0.0005 }); b.mat(tint(S.paper, '#a08a68')).box(W + f, H + f, 0.006, 0, f / 2, 0.003, { b: 0.001 })
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(0, cy, 0.0135); m.userData.live = true; m.name = 'canvas'; m.receiveShadow = true; b.add(m)
   if (mount) b.matGlass('#ffffff').box(W, H, 0.002, 0, f, 0.017, { b: 0.0005 })
+}
+// ---------------------------------------------------------------- the big ones, for walls two floors high
+for (const [id, of, name, desc, price] of [['grand-hushwood', 'art-hushwood', 'Hushwood, Large', 'It came through the window. The window has been spoken to.', 260], ['grand-overlook', 'art-overlook', 'The Overlook, Large', 'Nearly as big as the view, and warmer.', 260], ['grand-lavender', 'art-lavender', 'Lavender Rows, Large', 'You can smell it, if you are told to.', 240]] as const) { const a = ART.find(q => q.id === of)!; def({ id, name, group: 'Paintings', col: '', kind: 'wall', size: [2.02, 1.44, 0.07], price, desc, wood: 'oak', build(b, o) { framed(b, 1.9, 1.32, o.wood, artMat(a.id)) } }) }
+{ // a long weaving on a branch: hills, one under another, going from evening to earth
+  L('weave-hills', 'Long weaving', 'Six hills and a winter to make them in.', 180, 'oak', (g, w, h, r) => {
+    const C = ['#e9dcc0', '#d9b98a', '#c98f62', '#9b9a66', '#6d7b4a', '#46583c', '#33402f']; g.fillStyle = C[0]; g.fillRect(0, 0, w, h); g.fillStyle = '#c9754a'; g.beginPath(); g.arc(w * 0.62, h * 0.17, w * 0.15, 0, 7); g.fill()
+    for (let i = 1; i < 7; i++) { const y = h * (0.1 + i * 0.13), p = r() * 6; g.fillStyle = C[i]; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 6) g.lineTo(x, Math.round((y + Math.sin(x / w * (3 + i * 0.4) + p) * h * 0.035) / 5) * 5); g.lineTo(w, h); g.fill() }
+    for (let y = 0; y < h; y += 3) { g.fillStyle = y % 6 ? 'rgba(255,240,210,.10)' : 'rgba(30,18,8,.16)'; g.fillRect(0, y, w, 1.5); for (let x = (y % 6 ? 3 : 0); x < w; x += 6) { g.fillStyle = r() > 0.5 ? 'rgba(20,12,4,.10)' : 'rgba(255,245,220,.10)'; g.fillRect(x, y, 3, 3) } }
+  }, { w: 0.86, h: 1.9, raw: false }); const a = ART.pop()!; WOVEN.push(a)
+  def({ id: a.id, name: a.name, group: 'Textiles', col: 'Hedgerow', kind: 'wall', size: [1.12, 2.2, 0.1], price: a.price, desc: a.desc, wood: 'oak', build(b, o) {
+    b.mat(o.wood).tube([[-0.56, 2.08, 0.045], [-0.2, 2.1, 0.05], [0.2, 2.075, 0.045], [0.56, 2.1, 0.05]], t => 0.02 - t * 0.006, { seg: 14, rad: 8 }); b.mat(S.rope).tube([[-0.4, 2.1, 0.045], [0, 2.2, 0.02], [0.4, 2.1, 0.045]], 0.005, { seg: 2, rad: 5 })
+    const g = new THREE.PlaneGeometry(0.86, 1.86, 16, 20), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), k = (0.93 - p.getY(i)) / 1.86; p.setZ(i, Math.sin(x * 17 + k * 2) * 0.012 * k) } g.computeVertexNormals(); const m = new THREE.Mesh(g, artMat(a.id)); m.position.set(0, 1.16, 0.045); m.userData.live = true; m.castShadow = m.receiveShadow = true; b.add(m)
+    b.mat({ c: '#d8c7a2', r: 1 }); for (let i = 0; i < 26; i++) { const x = -0.42 + i * 0.0336; b.tube([[x, 0.24, 0.045], [x + Math.sin(i * 7) * 0.008, 0.12, 0.04], [x + Math.sin(i * 5) * 0.012, 0.02 + (i * 7 % 5) * 0.008, 0.045]], 0.0045, { seg: 2, rad: 4 }) }
+  } })
 }
 export const ARTS = ART
 for (const a of ART) { const mt = a.raw ? 0.05 : 0; def({ id: a.id, name: a.name, group: 'Paintings', col: '', kind: 'wall', size: [a.w + mt * 2 + 0.12, a.h + mt * 2 + 0.12, 0.06], price: a.price, desc: a.desc, wood: a.frame, build(b, o) { framed(b, a.w, a.h, o.wood, artMat(a.id), mt) } }) }

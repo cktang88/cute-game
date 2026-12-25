@@ -74,7 +74,7 @@ export function buildRoom(r: Room, lk: Look): THREE.Group {
     const sh = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); for (const o of ops) if (o.sill >= 0.01) sh.holes.push(new THREE.Path(outline(o).map(p => new THREE.Vector2(...p))))
     const sg = new THREE.ShapeGeometry(sh), m = new THREE.Matrix4().makeRotationY(yaw).setPosition(ox, 0, oz), v = new THREE.Vector3(), p = sg.attributes.position, base = WP.length / 3, nn = new THREE.Vector3(0, 0, 1).transformDirection(m)
     for (let i = 0; i < p.count; i++) { const u = p.getX(i), y = p.getY(i); v.set(u, y, 0).applyMatrix4(m); WP.push(v.x, v.y, v.z); WN.push(nn.x, nn.y, nn.z); WU.push(u, y); WE.push(u, len - u, y, (gable ? r.h : h) - y) } for (const i of sg.index!.array) WI.push(base + i)
-    b.push(ox, 0, oz, { ry: yaw }); const front = s === 's' && r.zone === 'main' && Math.abs(r.z1 - 6.4) < 0.01, XW = front ? 0.3 : WALL; if (front) stonework(b, len, h, ops, SKIN); b.mat(SKIN).push(len, 0, -XW, { ry: Math.PI }); { if (front) for (const q of pts) { if (q[0] === 0) q[0] = -0.15; else if (q[0] === len) q[0] = len + 0.15 } const f = new THREE.ShapeGeometry(new THREE.Shape(pts.map(q => new THREE.Vector2(len - q[0], q[1])))); if (sh.holes.length) { const s2 = new THREE.Shape(pts.map(q => new THREE.Vector2(len - q[0], q[1]))); for (const o of ops) if (o.sill >= 0.01) s2.holes.push(new THREE.Path(outline(o).map(q => new THREE.Vector2(len - q[0], q[1])))); b.geo(new THREE.ShapeGeometry(s2)) } else b.geo(f) } b.pop()
+    b.push(ox, 0, oz, { ry: yaw }); const front = s === 's' && r.zone === 'main' && Math.abs(r.z1 - 6.4) < 0.01, XW = front ? 0.3 : WALL; if (front) stonework(b, len, r.ceil === 'gable' ? r.eave ?? h : h, ops, SKIN); b.mat(SKIN).push(len, 0, -XW, { ry: Math.PI }); { if (front) for (const q of pts) { if (q[0] === 0) q[0] = -0.15; else if (q[0] === len) q[0] = len + 0.15 } const f = new THREE.ShapeGeometry(new THREE.Shape(pts.map(q => new THREE.Vector2(len - q[0], q[1])))); if (sh.holes.length) { const s2 = new THREE.Shape(pts.map(q => new THREE.Vector2(len - q[0], q[1]))); for (const o of ops) if (o.sill >= 0.01) s2.holes.push(new THREE.Path(outline(o).map(q => new THREE.Vector2(len - q[0], q[1])))); b.geo(new THREE.ShapeGeometry(s2)) } else b.geo(f) } b.pop()
     b.mat({ c: '#8f8168', r: 1 }); if (!gable) b.box(len + WALL * 2, 0.012, WALL - 0.05, len / 2, h - 0.002, -WALL / 2, { b: 0.001 })
     // ---- openings
     for (const o of ops) {
@@ -128,7 +128,8 @@ export function buildRoom(r: Room, lk: Look): THREE.Group {
   const base = new Build().mat(STONE).box(LX + WALL * 2 + 0.1, 0.34, LZ + WALL * 2 + 0.1, cx, -0.355, cz, { b: 0.02 }).done({ mat: M.ground }); G.add(base)
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); wg.setAttribute('normal', new THREE.Float32BufferAttribute(WN, 3)); wg.setAttribute('uv', new THREE.Float32BufferAttribute(WU, 2)); wg.setAttribute('edge', new THREE.Float32BufferAttribute(WE, 4)); wg.setIndex(WI)
   const w = new THREE.Mesh(wg, wallMat(lk.wall)); w.castShadow = w.receiveShadow = true; w.name = 'walls'; G.add(w, b.done({ mat: M.trim })); const c = cb.done({ mat: M.ceil }); c.name = 'ceiling'; G.add(c, sb.done())
-  if (['flat', 'beams', 'coffer', 'slats'].includes(r.ceil)) { const s = new THREE.Mesh(new THREE.BoxGeometry(LX + 0.4, 0.4, LZ + 0.4), LID); s.position.set(cx, r.h + 0.22, cz); s.castShadow = true; G.add(s) } // keeps the sun out of the joint between wall and ceiling
+  const lid = r.ceil !== 'glass'; if (lid) { const flat = ['flat', 'beams', 'coffer', 'slats'].includes(r.ceil), s = new THREE.Mesh(new THREE.BoxGeometry(LX + 0.4, 0.4, LZ + 0.4), LID); s.position.set(cx, (r.ceil === 'gable' ? r.eave ?? r.h : r.h) + 0.22, cz); s.castShadow = true; s.userData.stand = flat ? 'always' : 'hidden'; G.add(s) } // keeps the sun out of the joint between wall and ceiling
+  { const s = new THREE.Mesh(wg, LID2); s.castShadow = true; s.userData.stand = 'hidden'; G.add(s) }
   return G
 }
 function stairs(b: Build, trim: Surf) {
@@ -162,14 +163,14 @@ function plateShelf(b: Build, len: number, ops: SideOpening[], wood: Surf, seed:
       else if (k < 0.92) { b.mat(S.wicker ?? wood).lathe([[0, 0], [0.09, 0], [0.105, 0.1], [0.1, 0.13], [0.088, 0.12], [0, 0.1]], x, y, z, { seg: 20 }); x += 0.27 }
       else { b.mat({ c: ['#e9e2d2', '#7f95a8', '#a9b699'][Math.floor(R() * 3)], c2: '#cfc6b2', r: 0.25 }).lathe([[0, 0], [0.05, 0], [0.105, 0.016], [0.108, 0.02], [0, 0.012]], x, y + 0.105, 0.035, { rx: 1.38, seg: 26 } as any); x += 0.25 } } }
 }
-const LID = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+const LID = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), LID2 = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })
 /** The outside face of the front wall: a rough stone foot, and enough thickness to believe in. */
 function stonework(b: Build, len: number, h: number, ops: SideOpening[], skin: Surf) {
   const R = rng(Math.round(len * 91)), C = ['#a99f8c', '#8f887a', '#b7ab94', '#978f80', '#a3937c']; b.mat(skin); for (const x of [-0.14, len + 0.14]) b.box(0.02, h, 0.3, x, 0, -0.15, { b: 0.001 })
   for (let row = 0, y = -0.1; row < 4; row++) { const hh = 0.13 + R() * 0.05 - row * 0.008; let x = -0.17; while (x < len + 0.15) { const w = Math.min(0.16 + R() * 0.3, len + 0.17 - x), a = x, e = x + w; x = e; if (ops.some(o => o.sill < y + hh + 0.02 && e > o.u - o.w / 2 - 0.12 && a < o.u + o.w / 2 + 0.12) || row === 3 && R() > 0.55) continue; b.mat({ c: C[Math.floor(R() * 5)], c2: R() > 0.6 ? '#74804c' : '#6f6858', r: 0.96, l: 'patina' }).box(w - 0.012, hh - 0.01, 0.07, (a + e) / 2, y, -0.315 - R() * 0.016, { b: 0.022, rz: (R() - 0.5) * 0.04 }) } y += hh }
   // corner stones all the way up, and places where the plaster gave way
   const stone = (x: number, y: number, w: number, hh: number) => b.mat({ c: C[Math.floor(R() * 5)], c2: '#6f6858', r: 0.96, l: 'patina' }).box(w - 0.012, hh - 0.012, 0.07, x, y, -0.31 - R() * 0.014, { b: 0.02, rz: (R() - 0.5) * 0.03 })
-  if (len > 7 && style.id !== 'stillwater') { for (const s of [-1, 1]) for (let y = 0.42, i = 0; y < h - 0.3; i++) { const hh = 0.17 + R() * 0.06, w = i % 2 ? 0.42 + R() * 0.08 : 0.25 + R() * 0.06; stone(s < 0 ? -0.16 + w / 2 : len + 0.16 - w / 2, y, w, hh); y += hh }
+  if (len > 7 && style.id !== 'stillwater' && style.id !== 'fernery') { for (const s of [-1, 1]) for (let y = 0.42, i = 0; y < h - 0.3; i++) { const hh = 0.17 + R() * 0.06, w = i % 2 ? 0.42 + R() * 0.08 : 0.25 + R() * 0.06; stone(s < 0 ? -0.16 + w / 2 : len + 0.16 - w / 2, y, w, hh); y += hh }
     for (const [cx, cy] of [[len - 0.75, h - 0.75], [0.8, h - 0.9], [len - 0.7, 1.75], [0.62, 1.5]]) for (let i = 0; i < 9; i++) { const x = cx + ((i % 3) - 1 + (Math.floor(i / 3) % 2) * 0.4) * 0.27, y = cy + (Math.floor(i / 3) - 1) * 0.16; if (R() > 0.25 && !ops.some(o => y < o.head + 0.2 && y > o.sill - 0.2 && Math.hypot(x - o.u, o.shape === 'moon' ? y - (o.head - o.w / 2) : 0) < o.w / 2 + 0.3)) stone(x, y, 0.2 + R() * 0.09, 0.15) } }
 }
 function facade(b: Build, cb: Build, r: Room) {
