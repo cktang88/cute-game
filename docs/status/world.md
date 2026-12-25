@@ -118,3 +118,10 @@ Player ripples not checked by eye.
 - Sun and sky are HDR; the pipeline tone maps. Emissive above about 1 blooms.
 - **Silver Thread's gorge** (`GORGE` in layout.ts): `GORGE.at(r, t)` gives x,z along it. Heights at every landmark, all 566 path points, home and the village are unchanged. The forest is grown on the ground as it was before the cut (`gorge.ts`, `beforeGorge`), because the seeded growth would otherwise replant the whole valley. **Do the same for any later change to heights**: wrap seeded placement in `beforeGorge` or everything moves.
 - **Ground moved (before that):** the rim, plateau cliff and open hills are now eroded (`src/world/erosion.ts`, made by `tools/erode.mjs`). Paths, landmark flats and shores did not move. Veil Falls now lands in a plunge pool (`PLUNGE` in layout.ts, centre 127,-115, radius about 7.5) that joins the lake, so the `falls` point of interest is over water: place things on its banks, not at its centre.
+
+## Full judge round 9 (after flora's crowns): 6.5, not a pass
+Light 7, colour 7, depth and composition 6, plants 7.5, water 6.5, sky 6, rock and mountains 5, night 7.5, style 7. Worst views: behind the village, and the random spot (-150,-44); best: the meadow at 16:00.
+Its five, in order: rock and mountains rebuilt (large planes, broken silhouettes, strata, scree, no cell-crack pattern); midday with the light of the late afternoon; ground varied, a real beach; cheap assets out (thatch, white sheeted lumps, berries, poppies, boulders); distance grouped into colour masses, long reflections.
+
+## The wagon (src/travel)
+First playable: sixteen stops with bell posts, call, ride, doze, pay. Rules and references in `docs/refs/travel.md`. Stand-in animal and placeholder lines until critters and shop deliver. Not judged yet. Known: two trunks near (-16,64) leave it about 0.2 m short on each side.

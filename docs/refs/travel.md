@@ -1,0 +1,20 @@
+# The wagon (src/travel): references and rules
+
+Pictures looked at: three photographs of English living-wagons (vardos) and one of a capybara, from Wikimedia Commons, kept in `.refs/`, never shipped. The games and the film are described from memory, not from new captures.
+
+## What we took
+- **Real vardos.** Crimson ribbed sides with gilded scrolls, a bowed roof on ribs with carved brackets at the porch, lamps beside the opening, back wheels clearly larger than the front, cream running gear with coloured lines, a step between the wheels.
+- **Animal Crossing, boat and bus.** The ride is a rest, not a loading screen: somebody talks, and it can be skipped.
+- **Stardew Valley, minecarts.** A short list, one press, no preparation.
+- **Catbus, for the feeling only.** It comes to you out of the landscape, warm and lit, a little absurd and entirely trustworthy. No likeness.
+- **A capybara.** Blunt square muzzle, small ears set high and far back, half-closed eyes, barrel body, short legs.
+
+## Rules
+- It never appears or vanishes in view. A call starts it behind a hill, behind the lens or beyond the bend, 34 to 90 m away by road; it is there in about 10 to 20 s.
+- It uses the paths and nothing else (`road.ts`): every path at one metre, pushed clear of walls and trunks; corners become bends.
+- It stops for the hero and for animals, rings once, and waits. Neighbours are led aside.
+- Home is free. Elsewhere 4 to about 10 petals; without petals a common flower; with neither, on the house. Nobody is ever stranded.
+- Home, the village and the lavender are always on the list; every other place once it has been found.
+- "Doze" at any time: short fade, the clock moves on by the time the road would have taken, the map opens along it.
+- From eleven at night to six in the morning it sleeps.
+- The Kite Overlook's ramp is too steep (0.58): the stop is at its foot and the driver points the way.

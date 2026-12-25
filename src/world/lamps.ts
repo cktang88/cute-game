@@ -23,6 +23,7 @@ export function updateLamps(ctx: Ctx, dt: number) {
   const A = atmos, h = ctx.clock.hour, on = ctx.space.id === 'world' ? Math.max(smooth(18.5, 19.5, h), 1 - smooth(5.2, 6.2, h)) : 0
   A[38] = on > 0.01 ? n : 0; if (A[38] === 0) return
   const P = ctx.player.position, e = ctx.cam.camera.matrixWorld.elements, fx = P.x - e[8] * 5, fz = P.z - e[10] * 5
+  for (const s of all) if (s.of.moves) { s.x = s.of.x; s.y = s.of.y; s.z = s.of.z }
   if ((wait -= dt) <= 0) {
     wait = 0.3; const far = Math.hypot(fx - ox, fz - oz) > 20; ox = fx; oz = fz; for (const s of all) s.d = Math.hypot(s.x - fx, s.z - fz) + (s.of.on > 0.05 ? 0 : 1e3) - s.p * 5; all.sort(near)
     for (let i = 0; i < n; i++) { const c = slots[i]; if (c.s && all.indexOf(c.s) >= n) { c.s.slot = -2; if (c.s.d > 60) c.k = 0 } }

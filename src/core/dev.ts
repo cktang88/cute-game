@@ -4,7 +4,7 @@
  * Registering costs nothing when the mode is off. Turned on in Settings; it then plays in a save of its own, so the real game is never touched.
  */
 import type { Ctx } from './types.ts'
-export const DEV_GROUPS = ['Go', 'Moving', 'Time', 'Bag', 'Farm', 'Jewelry', 'House', 'Shop', 'Cafe', 'Fishing', 'Activities', 'Puzzles', 'Valley', 'Leads', 'Story', 'People', 'Looks', 'Music', 'Checks'] as const
+export const DEV_GROUPS = ['Go', 'Moving', 'Time', 'Bag', 'Farm', 'Jewelry', 'House', 'Shop', 'Cafe', 'Fishing', 'Activities', 'Travel', 'Puzzles', 'Valley', 'Leads', 'Story', 'People', 'Looks', 'Music', 'Checks'] as const
 export interface DevEntry {
   group: typeof DEV_GROUPS[number]
   label: string

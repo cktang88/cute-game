@@ -249,7 +249,7 @@ export class Leaves {
 }
 
 // ------------------------------------------------------------------ lamps
-export interface Lamp { x: number; y: number; z: number; c: [number, number, number]; size: number; power: number; always: boolean; on: number }
+export interface Lamp { x: number; y: number; z: number; c: [number, number, number]; size: number; power: number; always: boolean; on: number; /** carried about: the light follows x, y, z */ moves?: boolean }
 export const lamps: Lamp[] = []
 export const lamp = (x: number, y: number, z: number, c = '#ffb255', size = 1, power = 1, always = false) => { const l = { x, y, z, c: rgb(c), size, power, always, on: 1 }; lamps.push(l); return l }
 
