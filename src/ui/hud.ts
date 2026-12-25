@@ -6,7 +6,7 @@ import { settings } from '../core/settings.ts'
 import { POIS } from '../world/layout.ts'
 import { btn, cap, el, esc, partOfDay, touch, word } from './dom.ts'
 import { iconHtml, uiIcon } from './icons.ts'
-import { hasLabel, labelArt } from './labels.ts'
+import { hasLabel, cutArt } from './labels.ts'
 import { journal } from './journal.ts'
 
 export let zoom = 1
@@ -62,7 +62,7 @@ export class Hud {
   private showBanner([title, sub]: [string, string?]) {
     const p = POIS.find(q => q.name === title), n = p ? journal.placeCount() : 0, e = el('div', 'banner' + (p && hasLabel(p.id) ? ' art' : ''))
     const letters = title.split(' ').map(w => `<span class="w">${[...w].map(c => `<i>${esc(c)}</i>`).join('')}</span>`).join(' ')
-    e.innerHTML = `${p && hasLabel(p.id) ? `<div class="pic">${labelArt(p.id)}</div>` : ''}<div class="txt">${n ? `<small>${cap(word(n))} of sixteen</small>` : ''}<h2 aria-label="${esc(title)}">${letters}</h2>${sub || p ? `<p>${esc(sub ?? p!.blurb)}</p>` : ''}</div><div class="side"></div>`
+    e.innerHTML = `${p && hasLabel(p.id) ? `<div class="pic">${cutArt(p.id)}</div>` : ''}<div class="txt">${n ? `<small>${cap(word(n))} of sixteen</small>` : ''}<h2 aria-label="${esc(title)}">${letters}</h2>${sub || p ? `<p>${esc(sub ?? p!.blurb)}</p>` : ''}</div>${p && hasLabel(p.id) ? '' : '<div class="side"></div>'}`
     e.querySelectorAll<HTMLElement>('h2 i').forEach((c, i) => { c.style.animationDelay = `${0.5 + i * 0.035}s` })
     this.stage.append(e); this.bannerEl = e; this.bannerAge = 0; this.bannerT = 5.2 + (sub?.length ?? 30) * 0.02; this.ctx.audio.play('discover')
   }

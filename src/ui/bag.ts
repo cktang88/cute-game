@@ -47,7 +47,6 @@ function draw() {
   for (const [k, n] of SORTS) { const b = btn(n, () => { ctx.audio.play('ui-click'); sort = k; draw() }, 'chip' + (k === sort ? ' on' : '')); b.dataset.f = 's' + k; b.setAttribute('aria-pressed', String(k === sort)); sorts.append(b) }
   const sc = el('div', 'scroll'), grid = el('div', 'grid'); sc.append(grid); left.append(sorts, sc)
   for (const o of list) { const b = btn(`<img alt=""><span class="n">${o.n}</span>`, () => { if (sel !== o.id) ctx.audio.play('ui-hover'); sel = o.id; draw() }, 'cell' + (o.id === sel ? ' on' : '')); if (o.id === sel) b.dataset.focus = ''; b.dataset.cat = o.d.category; b.dataset.r = String(o.d.rarity); b.dataset.f = 'i' + o.id; b.title = o.d.name; b.setAttribute('aria-label', `${o.d.name}, ${o.n}`); lazyIcon(b.querySelector('img')!, o.id); grid.append(b) }
-  for (let i = list.length; i < Math.max(20, Math.ceil(list.length / 5) * 5); i++) grid.append(el('div', 'cell empty'))
   split.append(left, detail(ctx.items.get(sel), ctx.inventory.count(sel))); r.append(split); sc.scrollTop = y
   if (f) r.querySelector<HTMLElement>(`[data-f="${f}"]`)?.focus({ preventScroll: true })
 }
