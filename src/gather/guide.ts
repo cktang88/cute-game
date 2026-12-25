@@ -1,0 +1,51 @@
+/** The two leads the farm has: a first day in the garden, and the first loaf. Steps are read from the garden itself, so doing things in another order is fine. */
+import type { Ctx } from '../core/types.ts'
+import { leads, type Spot, type Step } from '../core/leads.ts'
+import { valley } from '../core/valley.ts'
+import { LOAF, HOP } from './bread.ts'
+import { wildSpawns } from './wild.ts'
+
+type Deed = 'been' | 'pulled' | 'dug' | 'planted' | 'watered' | 'slept' | 'picked' | 'kneaded' | 'baked'
+const deeds = new Set<Deed>()
+/** Something was done for the first time. */
+export function did(d: Deed) { if (!deeds.has(d)) deeds.add(d) }
+interface Bed { x: number; z: number; tilled: boolean; id: string | null; stage: number; wet: number; bed: number; tree: boolean }
+const GATE: Spot = { x: -20, z: 67.45 }, DOOR: Spot = { x: -8, z: 66.5 }, spot = (p?: { x: number; z: number }): Spot | null => p ? { x: p.x, z: p.z } : null
+export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => boolean) {
+  c.save.slice<{ deeds: Deed[] }>('farm-guide', { save: () => ({ deeds: [...deeds] }), load: d => { deeds.clear(); d.deeds.forEach(q => deeds.add(q)) } })
+  c.events.on('crop:plant', () => did('planted')); c.events.on('crop:harvest', () => did(deeds.has('slept') ? 'picked' : 'pulled')); c.events.on('day', () => { if (deeds.has('planted') && deeds.has('watered')) did('slept') })
+  const beds = () => plots.filter(p => !p.tree && mine(p.bed)), n = (...ids: string[]) => ids.reduce((a, id) => a + c.inventory.count(id), 0)
+  const day1 = (): Step[] => {
+    const all = beds(), has = (d: Deed) => deeds.has(d), planted = has('planted'), ripe = all.find(p => p.id && p.stage === 4), empty = all.filter(p => p.bed === 1), dug = empty.filter(p => p.tilled || p.id).length, dry = all.find(p => p.id && p.stage < 4 && p.wet <= 0.2)
+    if (planted && !dry) did('watered') // rain did it, or the soil was damp already
+    if (all.some(p => Math.hypot(p.x - c.player.position.x, p.z - c.player.position.z) < 5) && c.space.id === 'world') did('been')
+    const done = has('picked'), slept = done || has('slept')
+    return [
+      { text: 'Go through the rose arch into your garden', done: done || has('been') || has('pulled') || planted, at: GATE },
+      { text: 'Pull a ripe carrot. Any crop is its own seed', done: slept || has('pulled') || planted, at: spot(all.find(p => p.stage === 4 && p.id === 'carrot') ?? ripe) },
+      { text: 'Dig the empty bed: stand beside it and hold the key', done: slept || planted || dug >= 8, count: `${dug} of 8`, at: spot(empty.find(p => !p.tilled) ?? empty[0]) },
+      { text: 'Plant something in the dug soil', done: slept || planted, at: spot(all.find(p => p.tilled && !p.id) ?? empty[0]) },
+      { text: 'Water what you planted', done: slept || has('watered'), at: spot(dry ?? empty[0]) },
+      { text: 'Sleep in your bed, and let it grow', done: slept, at: DOOR },
+      { text: ripe ? 'Pick what has ripened' : dry ? 'Water it once more, it is not ripe yet' : 'Give it a few hours, it is nearly ripe', done, at: spot(ripe ?? dry ?? empty[0]) },
+    ]
+  }
+  leads.add({
+    id: 'garden', title: 'Your first day in the garden', who: 'Dorrit', letter: 'The last tenant left carrots in, and they\'re ready. It\'s round the side of your house, through the rose arch. Pull one, it\'s its own seed, and then dig the empty bed next to it. I run past every morning, so I\'ll see. Dorrit.',
+    status: () => { const s = day1(); return deeds.has('picked') || !deeds.size && c.clock.day > 4 /* an old save that knows all this */ ? 'done' : s[0].done ? 'open' : 'new' }, at: () => GATE, steps: day1,
+  })
+  const wheat = () => n('wheat', 'perfect-wheat'), flour = () => Math.max(n('flour'), n('flour-fine'))
+  leads.add({
+    id: 'bread', title: 'The first bread', who: 'Tilly', letter: 'The stones are turning, so I need something to put under them. Wheat. It has gone wild all round my mill. Bring four ears to the hopper by my door, and you go home with flour for a loaf. Tilly.',
+    status: () => { if (n('bread', 'bread-fine')) did('baked'); return deeds.has('baked') ? 'done' : !valley.has('mill') ? 'hidden' : wheat() || flour() || deeds.has('kneaded') ? 'open' : 'new' }, at: () => ({ x: HOP.x, z: HOP.z }),
+    steps: () => {
+      const in_ = deeds.has('kneaded'), f = in_ || flour() >= LOAF, need = LOAF * 2 - Math.min(LOAF, flour()) * 2, p = c.player.position, near = wildSpawns.filter(s => s.id === 'wheat' && s.on).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]
+      return [
+        { text: 'Gather wheat', count: `${Math.min(need, wheat())} of ${need}`, done: f || wheat() >= need, at: spot(near) },
+        { text: 'Tip it into the hopper by the mill door', done: f, at: { x: HOP.x, z: HOP.z } },
+        { text: 'Put a loaf in the kitchen range at home', done: in_, at: DOOR },
+        { text: 'Take it out when it smells done', done: false, at: DOOR },
+      ]
+    },
+  })
+}
