@@ -40,6 +40,16 @@ Safety, abundance, softness (Project Horseshoe). Chores become tedious when acti
 - **Long:** every landmark, the whole herbarium, a grand house.
 Money goes: gather or craft → sell → furnish and expand → a nicer house and more recipes → reason to explore further.
 
+## Rendering and generation ambition
+**Anti-reference: New Super Lucky's Tale.** The owner called it "way too kidlike and terrible graphics". If a frame has plasticky surfaces, flat ambient, candy saturation, chunky toy props, blank lawns or a mascot grin, it has failed. Judges check for this explicitly.
+
+The owner wants serious shaders, global illumination, and rich forest and world generation:
+- **Global illumination, really.** Light must bounce. An irradiance volume or probe grid over the valley (sky visibility from the heightfield and canopy, sun bounce picking up ground and leaf colour, updated a slice at a time as the sun moves), plus screen-space GI and AO on high. Shade under trees glows green, cliffs warm what faces them, caves fall off softly. Indoors: probes per room with window and lamp bounce. Shared by every material through one GLSL chunk, `src/world/gi.ts`.
+- **Shaders with physical ideas behind them:** subsurface in leaves, petals, fur and wax; anisotropic fur and silk; layered wet and mossy surfaces; parallax or displaced ground near the camera; dispersion in gems; volumetric light and mist; caustics.
+- **World generation:** hydraulic and thermal erosion over the layout heights (gullies, talus, ridgelines, alluvial fans), then strata, moisture and soil maps derived from flow. Baked offline to a compact asset if slow. Paths, landmark flats, shorelines and `heightAt` as the single source of truth must hold.
+- **Forest generation:** trees grown by algorithm (space colonisation or similar, competing for light), placed by ecology: moisture, slope, altitude, sun, age, canopy gaps, nurse logs, saplings near parents, understorey by shade. A forest with a history, not scattered props.
+- All of it scales down: high is lavish, medium holds 60 fps on a mid laptop, low drops GI to the baked volume.
+
 ## Puzzles
 Occasional, optional, found rather than assigned. They live in the landscape and are read from it: chime the Listening Stones in the order the wind plays them; turn the aqueduct's sluices so water reaches a dry fountain; line up a shadow at golden hour; follow a trail of lanterns that only shows at night; offer the right flower to a mossy statue. Five to eight in all, one idea each, solvable by looking and listening. No timers, no failing, no hint pop-ups; a villager may let something slip. Rewards change the place (water runs, a garden opens) and give a keepsake or rare gem.
 
