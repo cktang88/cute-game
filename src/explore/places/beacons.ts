@@ -87,7 +87,7 @@ function landlocked(ctx: Ctx) {
   { const f = new Batch(73); f.use('cloth', '#e2b34c'); for (let i = 0; i < 6; i++) f.quad([0, .5 - i * .035, -i * .28], [0, -.05 + i * .035, -i * .28], [0, i * .035 - .015, -(i + 1) * .28], [0, .465 - i * .035, -(i + 1) * .28]); const g = f.mesh(uberDouble), h = new THREE.Group(); h.add(g); h.position.set(...A.tp(p, 0, H + 8.3, .5)); p.attach(h); p.movers.push(c => { h.rotation.y = .75 + Math.sin(c.time * 1.9) * .25 }) }
   A.lantern(p, 0, H + 1.9, 4.45, 1.5, { hang: true, col: '#ffb35a', power: 2.6 }).size = 13; A.barrel(b, -.7, H + .22, -3, .55); A.crate(b, .6, H + .22, -3.1, .5, .3, '#e8c26a'); b.use('cloth', '#caa24a'); b.tube(Array.from({ length: 40 }, (_, i) => [.7 + Math.cos(i * .5) * (.32 - i * .002), H + .27 + i * .004, 2.6 + Math.sin(i * .5) * (.32 - i * .002)] as P3), .03, 5)
   p.solid(0, .5, .16, G + H, G + H + 3); lookout(p, 0, H + 1.2, 2.6, 1.6); p.seat(0, H + .55, -2.1, 0, 'Sit in the stern', 1.2); b.pop()
-  p.solid(0, 0, 1.3, -99, G + H - 1.6)
+  p.solid(0, 0, 1.7, -99, G + H - 1.6)
   for (let i = 0; i < 90; i++) { const a = p.r() * TAU, y = Math.pow(p.r(), 1.5) * 12; p.l.card(Math.sin(a) * (r(y) + .08), G + y, Math.cos(a) * (r(y) + .08), .45, Math.sin(a), .4, Math.cos(a), L.ivy, mix3([.1, .28, .1], [.34, .54, .16], p.r()), .12) }
   b.pop(); A.skirt(p, 0, 0, 2.9, 24, { fern: .7, flowers: ['#7a8fe0', '#f0e6f2'], size: 1 }); p.finish()
 }
