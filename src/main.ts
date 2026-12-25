@@ -8,6 +8,7 @@ import { createInventory } from './core/inventory.ts'
 import { save } from './core/save.ts'
 import { createSpace } from './core/space.ts'
 import { interactSystem } from './core/interact.ts'
+import { settings } from './core/settings.ts'
 import { NATURE_ITEMS } from './data/items.ts'
 import { heightAt, waterAt, inBounds } from './world/layout.ts'
 // Each stream exports its systems from its own index. Keep this list the only wiring there is.
@@ -23,7 +24,8 @@ import { uiSystems, createUi, createAudio } from './ui/index.ts'
 const q = new URLSearchParams(location.search)
 /** ?test=1: no animation loop; tools drive the game through window.__game. */
 const TEST = q.has('test')
-const quality = (q.get('q') ?? (matchMedia('(pointer: coarse)').matches ? 'medium' : 'high')) as Quality
+/** ?q= wins, then the player's setting, then a guess. */
+const quality = (q.get('q') ?? (settings.quality !== 'auto' ? settings.quality : matchMedia('(pointer: coarse)').matches ? 'medium' : 'high')) as Quality
 
 async function boot() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST })

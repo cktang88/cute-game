@@ -12,6 +12,8 @@
     "map": "node tools/mappreview.mjs"
   },
   "dependencies": {
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/dela-gothic-one": "^5.3.1",
     "three": "^0.188.0"
   },
   "devDependencies": {
