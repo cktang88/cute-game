@@ -1,0 +1,55 @@
+# Mosswick: design bible
+
+A third-person cozy game. You are a small, very charming animal with a surprisingly nice house in a valley worth getting lost in. Wander, gather, plant, set gems into jewelry, sell it from your own stall, fill in the map, and make the house beautiful. One biome, done extremely well: a temperate highland valley ringed by mountains.
+
+**The bar:** someone climbs a hill, stops, and takes a screenshot. Then loses two hours.
+
+## What we are beating
+CRITTERZ (OpenAI, GPT-Ada, Unreal, Dec 2026).
+- Look: a fluffy white horned critter with big glossy blue eyes; dense ferns, daisies and lupins; woven wicker huts; a stream; mossy trunks; a mountain lake at sunset; compass strip along the top; parchment dialogue box with vines.
+- Reviewers liked: fur, the character shaking off water, bending grass, cliffs and lakes that change how you move, webs with consequences.
+- Reviewers disliked: choppy movement, thin fetch quests, dialogue that only issues instructions, background characters with no reason to talk to them, no customisation.
+- Our read: it is dark, brown-green and murky, midground reads as noise, and there is little to *do*.
+
+So we win on: **light and colour** (clear value structure, luminous greens, coloured shadows, real vistas), **movement that feels wonderful**, **things to do that feel good every time**, **characters worth talking to**, **making things yours**.
+Do not copy its characters, huts, parchment or vine frames.
+
+Other references: Palworld (open field to horizon, gather verbs), Animal Crossing NH (decorating, tactility), Tiny Glade (warm light, everything responds with charm), Stardew (loops that interlock), A Short Hike (exploration as reward, gliding), Spiritfarer (adult warmth), Breath of the Wild / Ghibli backgrounds (painterly foliage, rim-lit grass, big clouds), Moomin and Wind in the Willows (small animals with adult inner lives), Slime Rancher (satisfying pickup), Sky.
+
+## Adorable, for adults
+What makes a creature adorable (Lorenz's baby schema and what working character artists do with it): large head (about 45% of height), high rounded forehead, big glossy eyes set wide and **at or below the middle of the face**, small nose and mouth close to the eyes, plump cheeks, short stubby limbs, soft round silhouette, slightly clumsy motion. Overall *simplicity* matters as much as proportion. Life comes from blinks, ear flicks, weight, anticipation, looking at things.
+
+| Kids' games | This game |
+|---|---|
+| Saturated primaries, flat plastic | Natural palettes with rich, chosen accents; real materials, nuanced light |
+| Exclaims, explains, praises | Understated, dry, trusts you to notice. No exclamation-mark cheerleading |
+| One right answer, constant prompts | Your own goals, taste as the skill; the game suggests, never nags |
+| Simple loops, instant payoff | Interlocking loops, small optimisations, things that take a few days |
+| Generic niceness | Characters with opinions, histories, small regrets, running jokes |
+| Toy-like rooms | Interiors you would actually want to live in |
+
+Never: baby talk, emoji, streaks, energy meters, punishing timers, wilting crops, fail states. Nothing is ever lost.
+
+## Cozy without tedium
+Safety, abundance, softness (Project Horseshoe). Chores become tedious when actions are slow, repeated identically, or gated by menus. So: contextual tools with no hotbar juggling; actions under 0.8 s with anticipation, contact, and overshoot; every pickup *flies to you* with a pitch-rising sound; chain bonuses for flow; generous ranges. Not automatic either: watering, harvesting, cutting a gem and arranging a shelf are done by hand because they feel good.
+
+## Loops
+- **Minute:** see something pretty, pick it, it pops. Find a gem seam, chip it out.
+- **Ten minutes:** plant, water, harvest; cut and set a piece of jewelry; restock the stall; talk to someone.
+- **Hour:** uncover a new corner of the map, buy furniture, finish a room, unlock the next room.
+- **Long:** every landmark, the whole herbarium, a grand house.
+Money goes: gather or craft → sell → furnish and expand → a nicer house and more recipes → reason to explore further.
+
+## Art direction
+Stylised, detailed, physically lit. Painterly shapes, believable materials. Not low-poly flat shading, not photoreal.
+- **Value first.** Every view needs a readable foreground, midground and background, helped by aerial perspective. Squint test.
+- **Greens** run from yellow-lime (sunlit tips) to blue-teal (shade). Never one flat green, never brown murk. Shadows are blue-violet, not grey.
+- **Light** is the star: low warm key, sky-blue fill, bounce, translucency in leaves and petals, bloom only on real highlights. Golden hour should stop people walking.
+- **Silhouettes** are round and generous with crisp accents. Bevel everything; nothing has a hard CG edge.
+- **Detail** clusters at points of interest and calms down between them.
+- Everything is procedural three.js: geometry, canvas or shader textures. No downloaded models or textures.
+- Budget at q=high on a mid laptop GPU, 60 fps: under 350 draw calls, under 2.5M triangles in view including shadows. Instance, merge, LOD, cull. `low` must run on integrated graphics.
+
+## Tone samples
+> "The last tenant left a kettle and an apology."
+> "I sold a chair once. I still think about it."
