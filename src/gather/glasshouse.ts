@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import type { Ctx, System } from '../core/types.ts'
 import { heightAt, poi } from '../world/layout.ts'
-import { at, C, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type Surf } from './geo.ts'
+import { at, C, GOLDEN, hash1, mix, mul, n3, palmLeaf, ring, Sculpt, ss, TAU, type P3, type Surf } from './geo.ts'
 import { plantMat } from './materials.ts'
 import { bakeShadows, fixed } from './lod.ts'
 import { busy, burst, collect, contact, glint, note, ringPop, sound } from './fx.ts'
@@ -14,9 +14,17 @@ interface Shrub { x: number; y: number; z: number; prog: number; wet: number; dr
 const shrubs: Shrub[] = []; let ctx: Ctx, cherries: THREE.InstancedMesh, dirty = true, clock = -1, tick = 0
 const now = () => ctx.clock.day * 24 + ctx.clock.hour
 // ---------------------------------------------------------------- models
-/** Clear when you look through it, bright only where it leans away: old glass, washed on Sundays. */
-const pane = new THREE.MeshPhysicalMaterial({ color: '#cfe6df', transparent: true, opacity: 0.1, roughness: 0.08, metalness: 0, side: THREE.DoubleSide, depthWrite: false, specularIntensity: 1 })
-pane.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rimK = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0); diffuseColor.a = 0.05 + 0.3 * rimK;\n#include <opaque_fragment>') }
+/** Old glass: clear when you look through it, sky where it leans away, a streak where the light catches, and breath in the lower corners. No two panes quite the same. */
+const pane = new THREE.MeshPhysicalMaterial({ color: '#a9d6cd', transparent: true, opacity: 0.1, roughness: 0.06, metalness: 0, side: THREE.DoubleSide, depthWrite: false, specularIntensity: 1 })
+pane.onBeforeCompile = s => {
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aP; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = aP;')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <opaque_fragment>', `
+    float rimK = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.2), wob = sin(vP.y * 9.0 + vP.z * 40.0) * 0.02, sx = vP.x + vP.y * 0.55 + wob, off = fract(vP.z * 7.3) * 0.6;
+    float streak = smoothstep(0.34, 0.37, sx - off) * smoothstep(0.52, 0.49, sx - off) + 0.6 * smoothstep(0.56, 0.575, sx - off) * smoothstep(0.62, 0.605, sx - off);
+    float mist = smoothstep(0.75, 0.05, length(vec2(min(vP.x, 1.0 - vP.x) * 1.5, vP.y))) * (0.5 + 0.5 * fract(vP.z * 3.1)), frame = smoothstep(0.05, 0.0, min(min(vP.x, 1.0 - vP.x), min(vP.y, 1.0 - vP.y)));
+    vec3 lit = outgoingLight / max(diffuseColor.rgb, vec3(0.2)); outgoingLight = mix(outgoingLight, lit * vec3(0.93, 0.98, 1.0), clamp(streak * 0.7 + mist * 0.6 + rimK * 0.6, 0.0, 1.0));
+    diffuseColor.a = 0.1 + 0.06 * fract(vP.z * 5.7) + 0.4 * rimK + 0.17 * streak + 0.24 * mist + 0.16 * frame;\n#include <opaque_fragment>`)
+}
 /** Where cherries sit along the branches; the same for the leaves and the fruit. */
 function branches(k: number) { const out: { a: number; y: number; L: number }[] = []; for (let i = 0; i < 9; i++) { const t = i / 8; for (const q of [0, 1]) out.push({ a: i * 1.5708 + q * Math.PI + k + hash1(i + q * 9 + k * 5) * 0.5, y: 0.24 + t * 0.68, L: (0.4 - t * 0.26) * (0.85 + hash1(i * 3 + q + k) * 0.3) }) } return out }
 const along = (b: { a: number; y: number; L: number }, t: number): P3 => [Math.sin(b.a) * b.L * t, b.y + 0.07 * t - 0.11 * t * t, Math.cos(b.a) * b.L * t]
@@ -28,22 +36,31 @@ function shrubModel(k: number) {
   return s.geometry()
 }
 function houseModel() {
-  const s = new Sculpt(0.9), g = new THREE.Group(), P = C('#d8e2d2'), Q = C('#b7cbb8'), y0 = 0.36, bar = (a: P3, b: P3, r: number) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), L = d.length(), m = new THREE.Matrix4().compose(A.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)); s.surface({ nu: s.crude ? 4 : 8, nv: s.crude ? 1 : 3, close: true, m, s: [0.3, 0, 0, 0], p: (u, v) => { const q = (u + 0.125) * TAU; return [Math.sign(Math.cos(q)) * r, (v - 0.5) * L, Math.sign(Math.sin(q)) * r] }, c: (_u, _v, p) => mix(mix(Q, P, n3(p[0] * 40, p[1] * 4 + a[0], p[2] * 40)), C('#8d7a5e'), ss(0.7, 0.8, n3(p[0] * 9 + a[0] * 3, p[1] * 7, p[2] * 9 + a[2])) * 0.7) }) }
+  const s = new Sculpt(0.9), g = new THREE.Group(), P = C('#d8e2d2'), Q = C('#b7cbb8'), y0 = 0.36, bar = (a: P3, b: P3, r: number) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), L = d.length(), m = new THREE.Matrix4().compose(A.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)); s.surface({ nu: s.crude ? 4 : 8, nv: s.crude ? 1 : 3, close: true, m, s: [0.3, 0, 0, 0], p: (u, v) => { const q = (u + 0.125) * TAU; return [Math.sign(Math.cos(q)) * r, (v - 0.5) * L, Math.sign(Math.sin(q)) * r] }, c: (_u, _v, p) => mix(mix(Q, P, n3(p[0] * 2.5, p[1] * 2.5 + a[0], p[2] * 2.5)), C('#8d7a5e'), ss(0.7, 0.8, n3(p[0] * 3 + a[0] * 3, p[1] * 3, p[2] * 3 + a[2])) * 0.35) }) }
   // brick footing on three sides, moss in the joints
   const wall = (x0: number, z0: number, x1: number, z1: number) => { const L = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(z1 - z0), x1 - x0), n = Math.round(L / 0.24); if (s.crude) { s.surface({ nu: 4, nv: 3, close: true, m: at((x0 + x1) / 2, 0.17, (z0 + z1) / 2, 0, yaw, 0), s: [0.08, 0, 0, 0], p: (u, v) => { const q = (u + 0.125) * TAU; return [Math.sign(Math.cos(q)) * L / 2, (v - 0.5) * 0.36, Math.sign(Math.sin(q)) * 0.062] }, c: () => C('#a9603f') }); return } for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) { const t = (i + 0.5 + (r % 2) * 0.5) / n; if (t > 1) continue; const h = hash1(i * 3 + r * 31 + x0 * 7); s.surface({ nu: 12, nv: 4, close: true, m: at(x0 + (x1 - x0) * t, r * 0.09 + 0.02, z0 + (z1 - z0) * t, 0, yaw + (h - 0.5) * 0.04, 0), s: [0.08, 0, 0, 0], p: (u, v) => { const q = (u + 0.125) * TAU, c = Math.cos(q), d = Math.sin(q), e = (Math.abs(c) ** 7 + Math.abs(d) ** 7) ** (-1 / 7), k = v < 0.1 || v > 0.9 ? 0.05 : 1; return [c * e * 0.114 * k, (v - 0.5) * 0.082, d * e * 0.062 * k] }, c: (_u, _v, p) => mix(mix(C('#8f4a32'), C('#c97e58'), h * 0.7 + n3(p[0] * 20, p[1] * 20 + i, p[2] * 20) * 0.4), C('#6f8f42'), ss(0.66, 0.82, n3(p[0] * 7 + i * 0.3, r, p[2] * 7 + x0)) * 0.7) }) } }
   wall(-W, D, W, D); wall(-W, -D, -W, D); wall(W, -D, W, D)
-  const top = (z: number) => FRONT + (BACK - FRONT) * (z + D) / (2 * D), xs = [-W, -W / 2, 0, W / 2, W]
-  for (const x of xs) { bar([x, y0, D], [x, BACK, D], 0.028); bar([x, FRONT, -D], [x, BACK, D], 0.026) } for (const x of [-W, W]) { bar([x, 0, -D], [x, FRONT, -D], 0.038); bar([x, y0, -D], [x, y0, D], 0.034); bar([x, y0, 0], [x, top(0), 0], 0.02); bar([x, 1.15, -D], [x, 1.15, D], 0.018) }
-  bar([-W, y0, D], [W, y0, D], 0.036); bar([-W, BACK, D], [W, BACK, D], 0.04); bar([-W, FRONT, -D], [W, FRONT, -D], 0.042); bar([-W, 1.25, D], [W, 1.25, D], 0.018); bar([-W, top(0), 0], [W, top(0), 0], 0.018)
-  if (!s.crude) for (let i = 0; i < 14; i++) { const x = -W + (i + 0.5) / 14 * 2 * W; s.leaf({ m: at(x, BACK + 0.03, D, 0, 0, 0), len: 0.09, w: 0.02, bend: 0, tip: 0.2, c: P, c2: P, veins: 0, nu: 2, nv: 2, s: [0.3, 0, 0, 0] }) } // a little crest
+  const E = FRONT, T = BACK + 0.2, xs = [-W, -W / 2, 0, W / 2, W], roof = (z: number) => T - (T - E) * Math.abs(z) / D
+  // stout frame: corner posts, sills, eaves, ridge; then slim bars that hold the glass
+  for (const x of [-W, W]) { for (const z of [-D, D]) bar([x, z < 0 ? 0 : y0, z], [x, E, z], 0.042); bar([x, E, -D], [x, T, 0], 0.036); bar([x, E, D], [x, T, 0], 0.036); bar([x, y0, -D], [x, y0, D], 0.036); bar([x, E, -D], [x, E, D], 0.024); bar([x, y0, 0], [x, T, 0], 0.016); bar([x, 1.0, -D], [x, 1.0, D], 0.013) }
+  bar([-W, y0, D], [W, y0, D], 0.038); for (const z of [-D, D]) bar([-W - 0.05, E, z], [W + 0.05, E, z], 0.044); bar([-W - 0.09, T, 0], [W + 0.09, T, 0], 0.048)
+  for (let i = 1; i < 8; i++) { const x = -W + i * W / 4, r = i % 2 ? 0.012 : 0.022; bar([x, y0, D], [x, E, D], r); for (const z of [-D, D]) bar([x, E, z], [x, T, 0], r) } bar([-W, 1.0, D], [W, 1.0, D], 0.013); for (const z of [-D, D]) bar([-W, roof(z / 2), z / 2], [W, roof(z / 2), z / 2], 0.012)
+  // one light in the roof propped open, and curled brackets at the open side
+  const vent = (x: number, t: number): P3 => [x, T + 0.02 - Math.sin(0.12) * t, -t * 0.62]; for (const x of [W / 4, W * 3 / 4]) bar(vent(x, 0), vent(x, 0.66), 0.018); bar(vent(W / 4, 0.66), vent(W * 3 / 4, 0.66), 0.018); bar([W / 2, roof(-0.38), -0.38], vent(W / 2, 0.62), 0.008)
+  if (!s.crude) { for (let i = 0; i < 22; i++) { const x = -W + (i + 0.5) / 22 * 2 * W; s.leaf({ m: at(x, T + 0.04, 0), len: i % 2 ? 0.07 : 0.115, w: 0.022, bend: 0.01, tip: 0.35, c: P, c2: P, veins: 0, nu: 2, nv: 5, s: [0.3, 0, 0, 0] }) } for (const q of [-1, 1]) { s.ball(0.05, P, { m: at(q * (W + 0.09), T + 0.09, 0, 0, 0, 0, [1, 1.35, 1]), s: [0.3, 0, 0, 0] }); s.tube([[q * W, E - 0.42, -D], [q * (W - 0.1), E - 0.2, -D], [q * (W - 0.32), E - 0.05, -D]], 0.016, P, { nu: 6, nv: 9, s: [0.3, 0, 0, 0] }) } }
+  // a vine that has found the way out: up the corner, through the open light and along the ridge
+  const way: P3[] = [[W - 0.12, 0.4, D - 0.14], [W - 0.2, 1.2, D - 0.2], [W * 0.72, T - 0.32, 0.1], [W * 0.55, T + 0.08, -0.12], [W * 0.2, T + 0.1, -0.1], [-W * 0.25, T + 0.06, -0.16], [-W * 0.42, T - 0.12, -0.34]]; if (!s.crude) { s.tube(way, t => 0.014 * (1.2 - t), C('#7a8a4a'), { nu: 5, nv: 40, s: [0.1, 0.2, 0, 0] })
+    const cv = new THREE.CatmullRomCurve3(way.map(p => new THREE.Vector3(...p))); for (let i = 0; i < 30; i++) { const p = cv.getPoint((i + 0.5) / 30), h = hash1(i * 7 + 3); palmLeaf(s, at(p.x, p.y, p.z, 0, i * 2.4, 0).multiply(at(0, 0, 0.02, 0.8 + h * 0.6, 0, 0)), 0.1 + h * 0.06, { seed: i, c: C('#3a7038'), mid: C('#74a843'), tip: C('#b9d066') }) } }
   // tubs, staves and hoops, a thermometer that has given up, a can
   for (let k = 0; k < 3; k++) s.with(at((k - 1) * 1.1, 0, 0.08), () => { s.lathe([[0, 0.02], [0.27, 0.02], [0.33, TUB], [0.35, TUB + 0.01], [0.31, TUB + 0.01], [0.3, TUB - 0.05], [0, TUB - 0.04]], (u, v, p) => v > 0.86 ? mix(C('#3e2a1e'), C('#6a4a32'), n3(p[0] * 20, k, p[2] * 20)) : mix(mix(C('#8a6440'), C('#c49a68'), n3(Math.floor(u * 16) * 3.1, p[1] * 5, k)), C('#5a3d28'), ss(0.42, 0.5, Math.abs(u * 16 % 1 - 0.5))), { nu: 48, nv: 16, s: [0.12, 0, 0, 0] }); for (const [y, r] of [[0.12, 0.292], [0.32, 0.32]]) s.tube(Array.from({ length: 17 }, (_, i): P3 => [Math.sin(i / 16 * TAU) * r, y, Math.cos(i / 16 * TAU) * r]), 0.012, C('#55565c'), { nu: 5, nv: 30, s: [0.6, 0, 0, 0.6] }) })
   // ivy at one corner, clover round the foot
   for (let i = 0; i < 46; i += s.crude ? 4 : 1) { const h = hash1(i * 5 + 1), t = Math.sqrt(hash1(i * 7)), y = t * 1.5; s.leaf({ m: at(W + 0.045, y, D - 0.1 - hash1(i * 11) * 0.6 * (1 - t * 0.6), 0, 1.57, 0).multiply(at(0, 0, 0, 0.35, 0, h * 6)), len: 0.1 + h * 0.06, w: 0.05, bend: 0.4, tip: 0.5, belly: 1.3, c: C('#2c6136'), c2: C('#74ad4c'), vein: 0.4, veins: 3, nu: 4, nv: 6, s: [0.4, 0.5, 0, 0] }) }
   g.add(new THREE.Mesh(s.geometry(), plantMat))
-  const V: number[] = [], quad = (a: P3, b: P3, c: P3, d: P3) => { for (const p of [a, b, c, a, c, d]) V.push(...p) }
-  for (let i = 0; i < 4; i++) { quad([xs[i], y0, D], [xs[i + 1], y0, D], [xs[i + 1], BACK, D], [xs[i], BACK, D]); quad([xs[i], FRONT, -D], [xs[i], BACK, D], [xs[i + 1], BACK, D], [xs[i + 1], FRONT, -D]) } for (const x of [-W, W]) quad([x, y0, -D], [x, y0, D], [x, BACK, D], [x, FRONT, -D])
-  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); gg.computeVertexNormals(); const m = new THREE.Mesh(gg, pane); m.renderOrder = 3; g.add(m); return g
+  const V: number[] = [], A: number[] = []; let id = 0
+  const quad = (a: P3, b: P3, c: P3, d: P3) => { const h = hash1(++id * 3); for (const [p, u, v] of [[a, 0, 0], [b, 1, 0], [c, 1, 1], [a, 0, 0], [c, 1, 1], [d, 0, 1]] as [P3, number, number][]) { V.push(...p); A.push(u, v, h) } }
+  for (let i = 0; i < 8; i++) { const x0 = -W + i * W / 4, x1 = x0 + W / 4; quad([x0, y0, D], [x1, y0, D], [x1, 1, D], [x0, 1, D]); quad([x0, 1, D], [x1, 1, D], [x1, E, D], [x0, E, D]); for (const z of [-D, D]) { if (z < 0 && (i === 5 || i === 6)) { quad(vent(x0, 0.66), vent(x1, 0.66), vent(x1, 0), vent(x0, 0)); continue } quad([x0, E, z], [x1, E, z], [x1, roof(z / 2), z / 2], [x0, roof(z / 2), z / 2]); quad([x0, roof(z / 2), z / 2], [x1, roof(z / 2), z / 2], [x1, T, 0], [x0, T, 0]) } }
+  for (const x of [-W, W]) for (const z of [-D, 0]) { quad([x, y0, z], [x, y0, z + D], [x, 1, z + D], [x, 1, z]); quad([x, 1, z], [x, 1, z + D], [x, E, z + D], [x, E, z]); quad([x, E, z], [x, E, z + D], [x, roof(z + D), z + D], [x, roof(z), z]) }
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); gg.setAttribute('aP', new THREE.Float32BufferAttribute(A, 3)); gg.computeVertexNormals(); const m = new THREE.Mesh(gg, pane); m.renderOrder = 3; g.add(m); return g
 }
 // ---------------------------------------------------------------- coffee
 const ripe = (s: Shrub) => s.prog >= 1, PER = 26

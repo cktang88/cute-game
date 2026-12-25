@@ -2,12 +2,17 @@
 import * as THREE from 'three'
 import { at, C, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
 const straw: Surf = [0.3, 0.45, 0, 0], gilt: Surf = [1, 0.2, 0.3, 0], cloth: Surf = [0.05, 0.1, 0, 0], crust: Surf = [0.12, 0.06, 0, 0], floury: Surf = [0, 0.1, 0, 0]
-const RIPE: [RGB, RGB] = [C('#c08a2e'), C('#f3cf74')], RAW: [RGB, RGB] = [C('#6d9a3f'), C('#c5d67c')], OAT: [RGB, RGB] = [C('#c9ab6a'), C('#f4e6bd')]
-/** An ear of wheat standing on the origin: kernels in a plait, and a beard. */
+const RIPE: [RGB, RGB] = [C('#b5802f'), C('#eecf8a')], RAW: [RGB, RGB] = [C('#6d9a3f'), C('#c5d67c')], OAT: [RGB, RGB] = [C('#c9ab6a'), C('#f4e6bd')]
+/** An ear of wheat standing on the origin: pointed husks overlapping up two sides, and a beard as long as the ear. */
 function ear(s: Sculpt, L: number, c: [RGB, RGB], k: number, sf: Surf) {
-  const far = s.d < 0.12, w = L * 0.15
-  s.ball(1, (u, v) => { const q = Math.sin(v * 27 + (Math.floor(u * 4) % 2) * Math.PI); return mix(mul(c[0], 0.8), c[1], ss(-0.6, 0.8, q) * 0.8 + v * 0.2) }, { nu: 12, nv: 26, s: sf, m: at(0, L * 0.5, 0, 0, k, 0, [w, L * 0.54, w * 0.82]), f: (x, y, z) => far ? 1 : 0.86 + 0.24 * Math.max(0, Math.sin((y + 1) * 13.5 + (Math.floor((Math.atan2(x, z) / TAU + 0.5) * 4) % 2) * Math.PI)) })
-  if (!far) for (let i = 0; i < 9; i++) s.leaf({ m: ring(i * GOLDEN + k, w * 0.5, L * (0.25 + i * 0.075), 0.3 - i * 0.02), len: L * (0.62 + hash1(i + k) * 0.25), w: L * 0.013, bend: 0.12, tip: 0.2, c: c[0], c2: mix(c[1], C('#ffffff'), 0.25), veins: 0, vein: 0, nu: 2, nv: 3, s: sf })
+  const w = L * 0.1, turn = k * 1.9, dark = mul(c[0], 0.72), pale = mix(c[1], C('#fff6dc'), 0.35)
+  if (s.d < 0.5) { s.ball(1, (_u, v) => mix(mix(dark, c[1], 0.55 + 0.45 * Math.sin(v * 46)), pale, v * 0.3), { nu: 7, nv: 9, s: sf, m: at(0, L * 0.5, 0, 0, turn, 0, [w * 1.05, L * 0.55, w * 0.72]) }); if (s.d >= 0.12) for (let i = 0; i < 4; i++) s.leaf({ m: ring(i * 1.57 + turn, w * 0.4, L * (0.4 + i * 0.12), 0.2), len: L * 0.75, w: L * 0.012, bend: 0.1, tip: 0.2, c: c[1], c2: pale, veins: 0, vein: 0, nu: 2, nv: 3, s: sf }); return }
+  const N = 8; s.with(at(0, 0, 0, 0, turn, 0), () => {
+    s.tube([[0, 0, 0], [0, L * 0.5, 0], [0, L * 0.98, 0]], w * 0.42, dark, { nu: 4, nv: 3, s: sf })
+    for (let i = 0; i < N; i++) for (const q of [0, 1, 2, 3]) { const t = (i + (q & 1) * 0.5) / N, a = q * Math.PI / 2, fat = Math.sin(Math.PI * (0.16 + t * 0.74)) * (q & 1 ? 0.8 : 1), h = hash1(i * 5 + q + k); if (i === N - 1 && q & 1) continue
+      s.leaf({ m: ring(a + (h - 0.5) * 0.25, w * 0.42 * fat, L * t * 0.84, 0.34 + (1 - t) * 0.1), len: L * 0.245 * (0.85 + fat * 0.2), w: w * 0.62 * fat, bend: -0.55, cup: 0.95, fold: 0, belly: 0.72, tip: 0.7, nu: 4, nv: 4, s: sf, col: (u, v) => mix(mix(dark, c[1], ss(0.05, 0.5, v)), pale, ss(0.55, 0.95, v) * 0.8 + ss(0.75, 1, Math.abs(u)) * 0.25) })
+      if ((i + q) % 3 === 0) s.leaf({ m: ring(a, w * 0.5, L * (t * 0.84 + 0.16), 0.2 + (1 - t) * 0.1), len: L * (0.72 + h * 0.35), w: L * 0.009, bend: 0.18, tip: 0.2, c: c[1], c2: pale, veins: 0, vein: 0, nu: 2, nv: 3, s: sf }) }
+  })
 }
 /** Oats hang their grains out to dry, each on its own thread. */
 function panicle(s: Sculpt, L: number, c: [RGB, RGB], k: number, sf: Surf) {
@@ -17,11 +22,11 @@ function panicle(s: Sculpt, L: number, c: [RGB, RGB], k: number, sf: Surf) {
 }
 /** A plant in the bed at stages 1 to 4, about as tall as you are when it is ripe. */
 export function grainStage(s: Sculpt, kind: string, stage: number, variant: number, perfect: boolean) {
-  const oat = kind === 'oats', H = [0, 0.2, 0.42, 0.62, 0.7][stage], n = s.d < 0.12 ? 5 : [0, 9, 10, 10, 11][stage], c = stage < 4 ? RAW : oat ? OAT : RIPE, sf = perfect ? gilt : straw, g0 = stage < 4 ? C('#4c8436') : C('#a8883c'), g1 = stage < 4 ? C('#9cc957') : C('#e3c878')
-  for (let i = 0; i < n; i++) { const h = hash1(i * 3 + variant * 17), a = i * GOLDEN + variant, r = 0.05 + 0.2 * Math.sqrt(i / n), y = H * (0.82 + h * 0.3), lean = 0.05 + r * 0.55 + (stage === 4 ? 0.08 : 0), x = Math.sin(a), z = Math.cos(a), top: P3 = [x * (r + y * lean), y, z * (r + y * lean)]
-    if (stage > 1) s.tube([[x * r, -0.02, z * r], [x * (r + y * lean * 0.35), y * 0.55, z * (r + y * lean * 0.35)], top], 0.0085, (_u, t) => mix(g0, g1, t), { nu: 4, nv: 5, s: straw })
+  const oat = kind === 'oats', H = [0, 0.2, 0.42, 0.62, 0.7][stage], n = s.d < 0.12 ? 7 : oat ? [0, 9, 10, 10, 11][stage] : [0, 10, 14, 17, 18][stage], c = stage < 4 ? RAW : oat ? OAT : RIPE, sf = perfect ? gilt : straw, g0 = stage < 4 ? C('#4c8436') : C('#a8883c'), g1 = stage < 4 ? C('#9cc957') : C('#e3c878')
+  for (let i = 0; i < n; i++) { const h = hash1(i * 3 + variant * 17), a = i * GOLDEN + variant, r = 0.04 + 0.27 * Math.sqrt(i / n), y = H * (0.82 + h * 0.3), lean = 0.04 + r * 0.4 + (stage === 4 ? 0.06 : 0), nod = stage === 4 && !oat ? 0.25 + hash1(i * 7 + variant) ** 1.5 * 1.35 : lean * 1.6, late = stage === 4 && h > 0.86, x = Math.sin(a), z = Math.cos(a), top: P3 = [x * (r + y * lean), y, z * (r + y * lean)]
+    if (stage > 1) s.tube([[x * r, -0.02, z * r], [x * (r + y * lean * 0.35), y * 0.55, z * (r + y * lean * 0.35)], top], oat ? 0.0085 : 0.006, (_u, t) => late ? mix(C('#6f8f3e'), g1, t) : mix(g0, g1, t), { nu: 4, nv: 5, s: straw })
     if (s.d >= 0.12 || i < 4) for (let q = 0; q < (stage === 1 ? 3 : 2); q++) s.leaf({ m: ring(a + q * 2.3 + h, stage === 1 ? r * 0.6 : r + y * lean * 0.2, stage === 1 ? 0 : y * (0.12 + q * 0.3), 0.3 + h * 0.4), len: (stage === 1 ? 0.24 : 0.27) * (0.8 + h * 0.4), w: 0.014, bend: 1.1 + h * 0.6, tip: 0.2, c: g0, c2: g1, veins: 0, vein: 0.2, nu: 2, nv: 6, s: straw })
-    if (stage > 2) s.with(at(...top, Math.cos(a) * lean * 1.6, 0, -Math.sin(a) * lean * 1.6), () => oat ? panicle(s, 0.27, c, i, sf) : ear(s, stage === 4 ? 0.2 : 0.16, c, i, sf)) }
+    if (stage > 2) s.with(at(...top, Math.cos(a) * nod, 0, -Math.sin(a) * nod), () => oat ? panicle(s, 0.27, c, i, sf) : ear(s, (stage === 4 ? 0.2 : 0.16) * (0.85 + h * 0.3), late ? [C('#8f8a3c'), C('#dccf86')] : c, i + variant * 5, sf)) }
 }
 /** In the hand: a small sheaf with a straw band round its waist. */
 export const sheaf = (oat: boolean) => (s: Sculpt) => {

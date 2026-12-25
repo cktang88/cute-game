@@ -13,7 +13,9 @@
 - **For the café** (`glasshouse.ts`, `cups.ts`): ids `coffee-cherry`, `tea-leaves`, `honey`, each with a `perfect-` version. Three coffee shrubs in a glasshouse by the potting shed (30 game hours watered a crop; never dry for more than 4 hours gives perfect). Twelve tea bushes round the Steaming Terraces, back after two days, perfect from 5 to 10 in the morning. Two jars of honey every second day from the hives at Lavender Steps, perfect from 15 to 19.
 - **The wheel's jewel** is an aquamarine (the director's decision). Two seams stand beside the path between home and the village, one on each bank, so there are now nine in the valley.
 - **Developer mode** (`dev.ts`): Farm and Go entries for all of the above; `tools/devtest.mjs` presses them.
-- Checks: `node tools/gathertest.mjs` plays the loop (45 checks, including blank icons); `node tools/icons.mjs` draws the icon sheet.
+- **Night garden** (`dusk.ts`): moon melons, whose white flowers open at 20:00 and set fruit only once night has fallen (or you dust them); evening primroses, buds by day, open and pickable after dark, 50 wild; hawk moths that visit both, and will land on you if you stand still. Dev: Farm, Night garden.
+- **Tea garden** (`wild.ts`): clipped rows along the contour beside the Steaming Terraces, wide enough apart to walk between.
+- Checks: `node tools/gathertest.mjs` plays the loop (48 checks, including blank icons); `node tools/icons.mjs` draws the icon sheet.
 
 ## Judge scores: the bar (8 in every category, one frame kept) was NOT met
 Seven rounds, a fresh judge each time. No judge kept a frame. Rounds 1 to 5 gave one score per category; rounds 6 and 7 scored each frame, shown here as the range over the seven stills (j1, j3, j4, j5, k4, k6, k9). Frames changed between the two sets, so do not read R5 to R6 as a trend.
@@ -38,6 +40,8 @@ Fixed since, **not judged again**: faceted plums near the camera, larger nuts, r
 
 Unbuilt beds are now old furrows with self-sown fennel, beans on canes, squash, kale and leeks (`fallow()` in `garden.ts`), and garden soil is darker. Also **not judged**; the director asked for no more rounds before the playthrough. The survivors vanish when a bed is bought and cast no sun shadow.
 
+**Farm round, December** (fresh hostile judge beside real photographs, overall per subject): basket 4.5, giant pumpkin 6, wheat 4, glasshouse 5, tea 4, hives 4.5. None kept; the photograph won all six pairs. Rebuilt since: wheat ears with husks and beards, a woven basket, a gabled glasshouse with streaked and misted panes, tea rows, one curved lobed leaf for every squash, pumpkin ribs, cabbage edges, the globe flower. **Those rebuilds have not been judged yet.** The hives belong to explore (`places/farm.ts`).
+
 ## After the first playthrough (gathering 8, farming 7)
 - Watering goes to the plant the prompt names. `gathertest` tries digging, planting, watering, harvesting and mining while facing eight ways.
 - "F for other seeds" stays on the plant prompt until the wheel is opened that way or five seeds are in (Y on a pad, + on touch).
@@ -53,6 +57,7 @@ Unbuilt beds are now old furrows with self-sown fennel, beans on canes, squash, 
 
 ## Cost, my named groups, every pass (`tools/cost.mjs`, thousands of triangles)
 Limits given: 120 low, 450 high.
+**Over the limit:** with all six beds planted and ripe, 155 low and 705 high (767 high before December's cuts). Most of it is ripe flowers and berries, drawn and then drawn again for shadow, and six bed frames. The table below is for the usual garden and is older than the night garden.
 
 | | in front of the house | in the garden | meadow | village | Hushwood |
 |---|---|---|---|---|---|

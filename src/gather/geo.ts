@@ -130,3 +130,12 @@ export class Sculpt {
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); g.setAttribute('aSurf', new THREE.Float32BufferAttribute(this.srf, 4)); g.setIndex(this.idx); g.computeBoundingSphere(); return g
   }
 }
+
+/** One broad five-lobed leaf, all in one curved sheet: stalk at the origin, growing along +y, facing +z. For squashes, melons and vines. */
+export function palmLeaf(s: Sculpt, m: THREE.Matrix4, R: number, o: { c?: RGB; mid?: RGB; tip?: RGB; vein?: RGB; seed?: number; cup?: number; s?: Surf; tired?: number } = {}) {
+  const k = o.seed ?? 0, c = o.c ?? C('#2c6433'), mid = o.mid ?? C('#649c41'), tip = o.tip ?? C('#9cc258'), vein = o.vein ?? C('#cfe39a'), G = 1.04, W = 2.62
+  const edge = (a: number) => { const n = Math.round(a / G), f = Math.abs(a / G - n) * 2; return (0.6 + 0.4 * (1 - f * f)) * (1 - 0.055 * n * n) * (1 + 0.03 * Math.sin(a * 23 + k)) }
+  return s.surface({ nu: s.crude ? 7 : s.seg(38, 10), nv: s.crude ? 2 : s.seg(9, 3), m, s: o.s ?? [0.14, 0.7, 0, 0],
+    p: (u, v) => { const a = (u * 2 - 1) * W, f = (a / G - Math.round(a / G)) * 2, r = R * v * (1 + (edge(a) - 1) * v), dip = -0.05 * R * v * (1 - Math.abs(f)) /* the ribs sit low, the blade swells between them */; return [Math.sin(a) * r, Math.cos(a) * r, R * ((o.cup ?? 0.34) * v - 0.42 * v * v) + dip + 0.035 * R * v * v * Math.sin(a * 5.3 + k * 2)] },
+    c: (u, v, p) => { const a = (u * 2 - 1) * W, d = Math.abs(a / G - Math.round(a / G)) * G * v, side = Math.max(0, Math.sin((v * 5.5 - d * 4.2) * TAU) - 0.75) * 2.6 * (1 - d), rib = ss(0.055, 0.012, d) + side * 0.45, bl = n3(p[0] / R * 3 + k, p[1] / R * 3, 2); return mix(mix(mix(mix(c, mid, bl * 0.9 + 0.1), tip, ss(0.72, 1, v) * 0.55), C('#b79c4a'), (o.tired ?? 0) * ss(0.45, 1, v + bl * 0.4)), vein, Math.min(1, rib) * 0.62 * (1 - v * 0.35)) } })
+}

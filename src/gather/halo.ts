@@ -12,7 +12,7 @@ const m = new THREE.ShaderMaterial({
 const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv)
 const A = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), T = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); g.setAttribute('aAt', A); g.setAttribute('aTint', T); g.instanceCount = 0
 export const halo = Object.assign(new THREE.Mesh(g, m), { frustumCulled: false, renderOrder: 5 }); halo.userData.noReflect = true
-let n = 0; const col = new THREE.Color(), GLOW: Record<string, [string, number]> = { glowcap: ['#62d4e6', 2.6], moonbell: ['#8fb0ff', 2], 'moonbell-rose': ['#ff9fc4', 2] }
+let n = 0; const col = new THREE.Color(), GLOW: Record<string, [string, number]> = { glowcap: ['#62d4e6', 2.6], moonbell: ['#8fb0ff', 2], 'moon-melon': ['#a9b8ff', 1.7], 'moonbell-rose': ['#ff9fc4', 2] }
 export const haloBegin = () => { n = 0 }
 export const haloAdd = (x: number, y: number, z: number, r: number, c: string, day = 0) => { if (n >= N) return; const P = A.array as Float32Array; for (let i = 0; i < n; i++) if ((P[i * 4] - x) ** 2 + (P[i * 4 + 2] - z) ** 2 < 3.2) { P[i * 4] += (x - P[i * 4]) * 0.3; P[i * 4 + 2] += (z - P[i * 4 + 2]) * 0.3; P[i * 4 + 3] = Math.min(4, P[i * 4 + 3] + 0.25); return } A.setXYZW(n, x, y, z, r); col.set(c); T.setXYZW(n++, col.r, col.g, col.b, day) }
 export const haloFor = (id: string, x: number, y: number, z: number, k = 1) => { const h = GLOW[id]; if (h) haloAdd(x, y, z, h[1] * k, h[0]) }

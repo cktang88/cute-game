@@ -5,7 +5,7 @@ import { settings } from '../core/settings.ts'
 import { heightAt, HALF, WORLD_SIZE } from '../world/layout.ts'
 import { groundTexture } from '../world/groundcolor.ts'
 import { Batch } from './batch.ts'
-import { at, C, detail, hash1, mix, mul, n3, Sculpt, ss, TAU, type P3, type RGB } from './geo.ts'
+import { at, C, detail, hash1, mix, mul, n3, palmLeaf, Sculpt, ss, TAU, type P3, type RGB } from './geo.ts'
 import { plantMat } from './materials.ts'
 import { baseId, buildItem, CROSSES, isPerfect } from './models.ts'
 import { padActive } from '../ui/hud.ts'
@@ -15,6 +15,7 @@ import { bakeShadows, fixed, updateFixed } from './lod.ts'
 import { bedModel, BH, BL, BW, buttModel, fenceModel, gateModel, pegsModel, shedModel, signModel, soilModel, STANDS } from './props.ts'
 import { after, burst, busy, chipBurst, collect, contact, ease, glint, note, ringPop, sound, tween } from './fx.ts'
 import { dropFruit, extraGlints } from './wild.ts'
+import { isDark, nightFlowers, nightWithin, opening } from './dusk.ts'
 import { trug } from './trug.ts'
 import { rill, rillModel } from './rill.ts'
 import { openWheel, wheelOpen, type WheelItem } from './wheel.ts'
@@ -37,18 +38,20 @@ const friends = (p: Plot) => { if (!p.id) return 0; const a = kindOf(p.id), g = 
 const say = (p: Plot): string | null => {
   if (!open(p) || wheelOpen() || p.pull) return null; const nm = p.odd ? 'the stranger' : p.id ? (p.big ? 'the giant ' : '') + ctx.items.get(p.out).name.toLowerCase() : ''
   if (p.id && p.stage === 4) return p.tree ? `Shake the ${TREES[kindOf(p.id)].name}` : `${growOf(p.id)!.form === 'root' ? 'Pull' : 'Harvest'} ${nm}`
-  if (p.id) return p.wet <= 0.2 ? `Water ${p.odd ? nm : ctx.items.get(baseId(p.id)).name.toLowerCase()}` : tendable(p) ? `Tend ${p.odd ? nm : ctx.items.get(baseId(p.id)).name.toLowerCase()}` : null
+  if (p.id) return p.wet <= 0.2 ? `Water ${p.odd ? nm : ctx.items.get(baseId(p.id)).name.toLowerCase()}` : tendable(p) ? shy(p) ? 'Dust the moon flowers' : `Tend ${p.odd ? nm : ctx.items.get(baseId(p.id)).name.toLowerCase()}` : null
   if (!p.tilled) return 'Turn the soil'
   const s = plantable(p.tree); if (!s.length) return null; if (!s.some(i => i.id === seed)) return 'Choose what to plant'; return `Plant ${ctx.items.get(seed).name.toLowerCase()}${s.length > 1 && hinted < 5 ? swapHint() : ''}`
 }
 /** How often the seed hint has been of use; it goes once the wheel has been opened by hand or five seeds are in. */
 let hinted = 0
 const swapHint = () => matchMedia('(pointer: coarse)').matches ? ' · + for other seeds' : padActive() ? ' · Y for other seeds' : ' · F for other seeds'
+/** Its flowers open only after dark, and it will not set fruit until a moth, or you, has been to see them. */
+const shy = (p: Plot) => p.stage === 2 && !!p.id && kindOf(p.id) === 'moon-melon'; let dark = false
 type Mode = 'till' | 'plant' | 'water' | 'tend' | 'harvest'
 /** Once a stage, if you like: loosen the soil and straighten the plant. Never needed. */
-const tendable = (p: Plot) => !p.tree && !!p.id && p.stage > 0 && p.stage < 4 && !(p.done >> p.stage & 1)
+const tendable = (p: Plot) => !p.tree && (!shy(p) || dark) && !!p.id && p.stage > 0 && p.stage < 4 && !(p.done >> p.stage & 1)
 const modeOf = (p: Plot): Mode | null => !open(p) || p.pull ? null : p.id ? p.stage === 4 ? 'harvest' : p.wet <= 0.2 ? 'water' : tendable(p) ? 'tend' : null : p.tilled ? 'plant' : 'till'
-const plantable = (tree: boolean): WheelItem[] => ctx.inventory.all().filter(i => { const g = growOf(i.id); return g && ctx.items.get(i.id).growsInto && (g.form === 'tree') === tree }).map(i => { const g = growOf(i.id)!, l = ctx.items.get(g.likes).name.toLowerCase(); return { id: i.id, n: i.n, note: `Likes company: ${l}. ${g.hours < 2.3 ? 'Quick' : g.hours < 3.3 ? 'Steady' : 'Takes its time'}${g.again ? ', keeps giving' : ''}` } })
+const plantable = (tree: boolean): WheelItem[] => ctx.inventory.all().filter(i => { const g = growOf(i.id); return g && ctx.items.get(i.id).growsInto && (g.form === 'tree') === tree }).map(i => { const g = growOf(i.id)!, l = ctx.items.get(g.likes).name.toLowerCase(); return { id: i.id, n: i.n, note: `${i.id.endsWith('moon-melon') ? 'Flowers after dark. ' : ''}Likes company: ${l}. ${g.hours < 2.3 ? 'Quick' : g.hours < 3.3 ? 'Steady' : 'Takes its time'}${g.again ? ', keeps giving' : ''}` } })
 let brush: Mode | null = null, brushAt = 0, brushTree = false, /** plots done in this sweep: the pitch climbs with it */ run = 0
 function use(p: Plot) {
   if (busy()) return; const m = modeOf(p); if (!m) return; run = 0
@@ -94,7 +97,7 @@ function picked(p: Plot) {
 function reveal(p: Plot) { const id = p.out; after(0.5, () => { ctx.ui.toast(`So that is what it was. ${ctx.items.get(id).name}`, { icon: ctx.items.icon(id), kind: 'good' }); sound('discover', P(p), 1.1, 0.6) }); burst('spark', P(p, 0.4), { n: 20, speed: 2, up: 2.6, size: 0.15, life: 0.8, colors: ['#cbb7ff', '#ffffff', ctx.items.get(id).color] }) }
 /** Loosen the soil round it with both paws; it shivers and stands straighter. */
 function doTend(p: Plot, first = false) {
-  p.done |= 1 << p.stage; const go = () => { p.care++; p.prog = Math.min(0.99, p.prog + 0.2); p.sway = 0.001; p.pop = 0.05; dirty = true; const f = P(p, 0.12); sound('rustle', f, 1.15 * note(run) ** 0.6, 0.55); sound('plant', f, 0.85 * note(run), 0.4); chipBurst(f, '#5a3a26', { n: 7, speed: 1.1, up: 1.7, size: 0.055 }); burst('leaf', P(p, 0.3), { n: 4, speed: 0.9, up: 1.2, size: 0.08, life: 0.6, colors: ['#a9cf5a', '#d6ec8a'] })
+  p.done |= 1 << p.stage; const go = () => { p.care++; if (shy(p)) { p.prog = 1; opening(P(p, 0.4), run) } else p.prog = Math.min(0.99, p.prog + 0.2); p.sway = 0.001; p.pop = 0.05; dirty = true; const f = P(p, 0.12); sound('rustle', f, 1.15 * note(run) ** 0.6, 0.55); sound('plant', f, 0.85 * note(run), 0.4); chipBurst(f, '#5a3a26', { n: 7, speed: 1.1, up: 1.7, size: 0.055 }); burst('leaf', P(p, 0.3), { n: 4, speed: 0.9, up: 1.2, size: 0.08, life: 0.6, colors: ['#a9cf5a', '#d6ec8a'] })
     if (p.care > 1) burst('spark', P(p, 0.35), { n: 5, speed: 0.7, up: 1, size: 0.09, life: 0.5, colors: ['#fff3c4', '#e9f7b8'] }); whole(p, 'tend') }
   doing(first, 'pluck', p, go)
 }
@@ -148,6 +151,9 @@ function sweep() { // hold E and walk: the same job, plot after plot
 }
 // ---------------------------------------------------------------- growing
 let luck = 0
+/** Evening primrose folds up for the day. */
+const shut = (p: Plot) => !dark && p.stage > 2 && kindOf(p.id!) === 'evening-primrose'
+const NIGHT = ['moonbell', 'evening-primrose']
 /** What can grow far too big. */
 const HUGE = ['root', 'head', 'vine', 'mushroom']
 /** Things that come up by themselves: a colour nobody planted, or something from much further off. */
@@ -166,7 +172,7 @@ function grow() {
   const now = isDay(); if (clock < 0) clock = now; const dh = Math.max(0, now - clock); clock = now; if (rill.on) for (const p of plots) if (byRill(p) && p.wet < WET) { if (p.wet <= 0.2) dirty = true; p.wet = WET + dh /* what the row drinks, it gets back */ } if (!dh) return; let shown = 0
   for (const p of plots) {
     if (!open(p) || p.wet <= 0) continue; const d = Math.min(dh, p.wet), was = p.wet; p.wet -= d; if (was > 0.2 && p.wet <= 0.2) dirty = true; if (!p.id || p.stage >= 4 || p.pull) continue
-    p.prog += d / (growOf(p.id)!.hours * (1 - Math.min(0.24, friends(p) * 0.12))); let up = 0; while (p.prog >= 1 && p.stage < 4) { p.prog--; p.stage++; up++; if (p.stage === 4) ripen(p) } if (!up) continue
+    p.prog += d / (growOf(p.id)!.hours * (1 - Math.min(0.24, friends(p) * 0.12))); let up = 0; while (p.prog >= 1 && p.stage < 4) { if (shy(p) && !nightWithin(now, dh)) { p.prog = 1; break } p.prog--; p.stage++; up++; if (p.stage === 4) ripen(p) } if (!up) continue
     const near = ctx.space.id === 'world' && Math.hypot(p.x - ctx.player.position.x, p.z - ctx.player.position.z) < 34; p.pop = near ? -0.05 - shown * 0.09 : 1; if (near) { shown++; const s = p.stage; after(0.05 + shown * 0.09, () => { sound('grow', P(p), 0.8 + s * 0.12, 0.6); burst('leaf', P(p, 0.25), { n: 5, speed: 1.1, up: 1.7, size: 0.09, life: 0.7, colors: ['#a9cf5a', '#d6ec8a'] }); if (s === 4 && p.big) { sound('mine', P(p), 0.45, 0.7); burst('dust', P(p), { n: 12, speed: 2, up: 0.7, size: 0.6, colors: ['#8a6545'] }); ctx.ui.toast(`Something in the bed has got out of hand`, { icon: ctx.items.icon(p.id!), kind: 'good' }) } if (s === 4) ringPop(P(p, 0.4), isPerfect(p.out) ? '#ffd25e' : '#e9f7b8', 1.3) }) } dirty = true
   }
 }
@@ -184,9 +190,9 @@ function draw() {
     const h1 = hash1(p.k * 7 + 3), h2 = hash1(p.k * 11 + 5), big = p.tree ? 1 : p.big && p.stage === 4 ? 2 : p.stage > 1 ? 1.08 + h1 * 0.36 : 0.92 + h1 * 0.34, jx = p.tree ? 0 : (h1 - 0.5) * 0.2, jz = p.tree ? 0 : (h2 - 0.5) * 0.2
     M.compose(V.set(p.x + jx, p.y + (root ? p.pull * 0.05 : 0), p.z + jz), Q.setFromEuler(E.set(w + (h2 - 0.5) * 0.12 + droop * 0.3, p.k * 2.4, w * 0.6 + droop * (h1 - 0.5) * 0.3)), S.set(k * (1 - pl * 0.4) / Math.sqrt(st), k * st * (1 + pl) * (1 - droop * 0.22), k * (1 - pl * 0.4) / Math.sqrt(st)).multiplyScalar(big))
     if (p.tree && p.stage > 0) { let g = trees.get(p); if (!g) trees.set(p, g = { id: '', age: 'full', v: 0, x: p.x, y: p.y, z: p.z, s: 1, yaw: p.k * 2.4, lean: 0, seed: seedOf(p.k) }); g.id = kindOf(p.id); g.v = p.v % 2; g.age = p.stage < 3 ? 'young' : p.stage === 3 ? 'bloom' : 'full'; g.s = k * [0, 0.55, 1, 0.85, 1][p.stage]; g.lean = w * 1.8; orchard.push(g); treeMatrix(g, M) }
-    const d = Math.hypot(p.x - me.x, p.z - me.z); if (d > 75 * qk + 10) continue
-    const what = p.stage === 4 ? p.out : p.id; if (!p.tree && d < 16 * qk && qk > 0.5) for (const q of stageModel(what, p.stage, p.v, 2)) batch.shade(q.parts[0].geo, spread(p, q.m)) // the crudest build casts the shadow
-    for (const q of stageModel(what, p.stage, p.v, d < (qk > 0.5 ? 5 * qk : 0) ? 0 : d < (qk > 0.5 ? 15 * qk : 3.6) ? 1 : 2)) batch.add(q.parts, spread(p, q.m))
+    const d = Math.hypot(p.x - me.x, p.z - me.z) * (p.big && p.stage === 4 ? 0.4 : 1) /* twice the size: keep the fine build for longer */; if (d > 75 * qk + 10) continue
+    const what = p.stage === 4 ? p.out : p.id; if (!p.tree && d < 11 * qk && qk > 0.5) for (const q of stageModel(what, shut(p) ? 2 : p.stage, shy(p) && dark ? p.v + 10 : p.v, 2)) batch.shade(q.parts[0].geo, spread(p, q.m)) // the crudest build casts the shadow
+    for (const q of stageModel(what, shut(p) ? 2 : p.stage, shy(p) && dark ? p.v + 10 : p.v, d < (qk > 0.5 ? 5 * qk : 0) ? 0 : d < (qk > 0.5 ? 11 * qk : 3.2) ? 1 : 2)) batch.add(q.parts, spread(p, q.m))
   }
   for (const [m, id, k] of potted) { const d = Math.hypot(m.elements[12] - me.x, m.elements[14] - me.z); if (d < 60 * qk) for (const q of stageModel(id, 4, 1, qk > 0.5 && d < 6 * qk ? 0 : d < (qk > 0.5 ? 15 * qk : 4) ? 1 : 2)) batch.add(q.parts, M2.copy(m).scale(S.set(k, k, k)).multiply(q.m)) }
   replant(); batch.end(); for (const [m, n] of [[soilT, t], [soilU, u]] as const) { m.count = n; m.visible = n > 0 && Math.hypot(me.x + 24, me.z - 67) < 95 * qk; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true } dirty = false
@@ -249,7 +255,7 @@ const SURVIVOR: Record<string, Grow> = {
       s.tube([0, 0.2, 0.4, 0.6, 0.8, 1].map(P), t => 0.02 - t * 0.011, C('#6f9448'), { nu: 6, nv: 12 })
       const n = far ? 3 : mid ? 6 : 9; for (let j = 0; j < n; j++) { const t = 0.06 + j / n * 0.94, p = P(t), side = j % 2 ? 1 : -1, y = a0 + side * 1.1, h = 0.15 + H(j + r * 9) * 0.13, R = (0.2 + H(j * 5 + r) * 0.09) * (1.15 - t * 0.5), x = p[0] + Math.sin(y) * 0.13, z = p[2] + Math.cos(y) * 0.13
         if (!far) s.tube([p, [x, p[1] + h * 0.7, z], [x + Math.sin(y) * 0.02, p[1] + h, z]], 0.009, C('#7fa054'), { nu: 5, nv: 3 })
-        s.surface({ nu: far ? 6 : mid ? 12 : 22, nv: far ? 1 : mid ? 2 : 4, close: true, s: leafy, m: at(x, p[1] + h, z, 0.25 * Math.cos(y), y, -0.25 * Math.sin(y)), p: (u, v) => { const w = u * TAU, q = R * (1 - v) * (0.84 + 0.2 * Math.cos(w * 5)) * (Math.abs(w - Math.PI) < 0.3 ? 0.5 : 1); return [Math.sin(w) * q, 0.05 * (1 - v) * Math.cos(w * 5) - (1 - v) * (1 - v) * 0.06, Math.cos(w) * q] }, c: (u, v) => mix(mix(C('#3f6f36'), C('#79a04c'), Math.pow(Math.abs(Math.cos(u * TAU * 2.5)), 6) * 0.7 + (1 - v) * 0.25), C('#b3a458'), H(j * 7 + r) > 0.85 ? (1 - v) * 0.7 : 0) }) }
+        palmLeaf(s, at(x, p[1] + h, z, 0, y, 0).multiply(at(0, 0, 0, 1.15 + H(j * 3 + r) * 0.35, 0, (H(j + r * 4) - 0.5) * 0.7)), R * 1.08, { seed: j + r * 9, tired: H(j * 7 + r) > 0.85 ? 0.8 : 0 }) }
       if (r < 2) { const p = P(0.62), k = r ? 0.13 : 0.18; s.ball(k, (u, v) => mix(mix(C('#b9762e'), C('#d59a48'), Math.pow(Math.abs(Math.cos(u * TAU * 5)), 0.6)), C('#5f8044'), v < 0.35 && !r || r ? 0.45 : 0), { nu: 30, nv: 12, s: [0.3, 0.2, 0, 0], m: at(p[0] + 0.12, p[1] + k * 0.62, p[2], 0.1, r, 0.12, [1, 0.74, 1]), f: (x, _y, z) => 1 - 0.09 * Math.pow(Math.abs(Math.sin(Math.atan2(x, z) * 5)), 3) }) }
       const f = P(0.8); if (!far) for (let e = 0; e < 5; e++) s.leaf({ m: at(f[0], f[1] + 0.1, f[2], 0, e / 5 * TAU, 0).multiply(at(0, 0, 0, 0.7, 0, 0)), len: 0.11, w: 0.045, bend: 0.5, c: C('#d79a2c'), c2: C('#e8bd4c'), veins: 0, nu: 2, nv: 4, s: leafy }) }
   },
@@ -261,7 +267,7 @@ const SURVIVOR: Record<string, Grow> = {
   // a row left to flower: blue-green straps and grey-mauve globes
   leek(s, far, mid, H) {
     for (let k = 0; k < (far ? 2 : 4); k++) { const z = (k - 1.5) * 0.24, x = (H(k) - 0.5) * 0.1, h = 0.85 + H(k + 4) * 0.35; s.tube([[x, 0, z], [x + 0.02, h * 0.5, z], [x + (H(k) - 0.5) * 0.12, h, z]], 0.014, C('#8fae84'), { nu: 6, nv: 5 }); for (let e = 0; e < (far ? 2 : 6); e++) s.leaf({ m: at(x, 0.05 + e * 0.04, z, 0, e * Math.PI + k * 0.4, 0).multiply(at(0, 0, 0, 0.35 + e * 0.09, 0, 0)), len: 0.5, w: 0.045, bend: 1.3, fold: 0.4, c: C('#4a7562'), c2: C('#86a88c'), veins: 0, nu: 2, nv: 6, s: leafy })
-      const tx = x + (H(k) - 0.5) * 0.12; s.ball(0.085, (_u, _v, p) => mix(C('#7d6690'), C('#b7a3bd'), n3(p[0] * 60, p[1] * 60, p[2] * 60)), { nu: mid ? 10 : 18, nv: mid ? 7 : 12, s: [0.1, 0.4, 0, 0], m: at(tx, h + 0.06, z), f: (a, b, c) => 0.86 + 0.28 * n3(a * 9, b * 9, c * 9) }) }
+      const tx = x + (H(k) - 0.5) * 0.12; s.ball(0.085, (_u, _v, p) => mix(C('#7d6690'), C('#b7a3bd'), n3(p[0] * 60, p[1] * 60, p[2] * 60)), { nu: mid ? 10 : 18, nv: mid ? 7 : 12, s: [0.1, 0.4, 0, 0], m: at(tx, h + 0.06, z), f: (a, b, c) => 0.86 + 0.1 * n3(a * 5, b * 5, c * 5) }); if (!far) for (let i = 0; i < (mid ? 26 : 90); i++) { const e = i * 2.4, y = 1 - (i + 0.5) / (mid ? 26 : 90) * 1.9, q = Math.sqrt(1 - y * y); s.leaf({ m: at(tx + Math.sin(e) * q * 0.075, h + 0.06 + y * 0.075, z + Math.cos(e) * q * 0.075, Math.acos(y), e, 0, 1).multiply(at(0, 0, 0, 0, i, 0)), len: mid ? 0.055 : 0.036, w: mid ? 0.022 : 0.011, bend: 0.5, c: C('#75589a'), c2: C('#d9c3ea'), veins: 0, nu: 2, nv: 3, s: leafy }) } }
   },
 }
 /** Dark old soil with thin grass where no bed stands yet, bare earth under one that does. */
@@ -337,6 +343,9 @@ export const gardenDev = {
   /** Every open plot at this stage, a different crop in each pair of rows; empty tree pits get trees. */
   fill(stage: number) { const row = Object.keys(GROW).filter(k => GROW[k].form !== 'tree'), wood = Object.keys(GROW).filter(k => GROW[k].form === 'tree'); for (const p of plots8()) { const id = p.tree ? wood[(p.k - 48) % wood.length] : row[(p.k >> 1) % row.length]; Object.assign(p, { tilled: true, id, out: id, stage, prog: 0, wet: WET, seedPerfect: false, v: p.k % 3, care: 0, done: 0, big: false, odd: null, pop: 0, pull: 0 }); if (stage === 4) ripen(p) } dirty = true },
   dry() { for (const p of plots) p.wet = 0; dirty = true }, wet() { for (const p of plots8()) if (p.tilled) p.wet = WET; dirty = true },
+  /** Bed two: moon melons in flower on one side, evening primroses on the other. */
+  dusk() { for (const p of plots) if (p.bed === 1 && !p.tree) { const id = p.k & 1 ? 'evening-primrose' : 'moon-melon'; Object.assign(p, { tilled: true, id, out: id, stage: p.k & 1 ? 4 : 2, prog: 0, wet: WET, seedPerfect: false, v: p.k % 3, care: 0, done: 0, big: false, odd: null, pop: 0, pull: 0 }) } dirty = true },
+  night: () => `${plots.filter(shy).length} moon melons waiting for dark, flowers ${dark ? 'open' : 'shut'}`,
   stage() { for (const p of plots8()) if (p.id && p.stage < 4) { p.stage++; p.prog = 0; p.pop = 0; if (p.stage === 4) ripen(p) } dirty = true },
   /** The clock moves on 24 hours with the beds kept wet, which is more than anybody manages. */
   day() { grow(); gardenDev.wet(); for (let i = 0; i < 24; i++) { clock--; gardenDev.wet(); grow() } ctx.clock.day++; ctx.events.emit('day', { day: ctx.clock.day }); clock = isDay() },
@@ -358,7 +367,7 @@ export const gardenSystem: System = {
       if (PRICE[i]) c.interactables.add({ space: 'world', position: new THREE.Vector3(x, y + 0.3, z), radius: 2.4, priority: -0.1, hold: 0.45, prompt: () => pegs[i].visible ? c.inventory.petals >= PRICE[i] ? `Build a bed (${PRICE[i]} petals)` : `A bed here costs ${PRICE[i]} petals` : null, interact: () => { if (owned[i] || c.inventory.petals < PRICE[i]) return; c.inventory.petals -= PRICE[i]; owned[i] = true; contact('craft', bedMesh[i].position, () => setBed(i, true)) } })
     })
     for (const [x, z] of TREES_AT) plots.push({ k: plots.length, bed: -1, tree: true, x, y: heightAt(x, z), z, tilled: true, id: null, stage: 0, prog: 0, wet: 0, seedPerfect: false, out: '', v: 0, pop: 1, pull: 0, sway: 9, dark: 0, care: 0, done: 0, big: false, odd: null, it: null! })
-    for (const p of plots) { p.it = { space: 'world', position: P(p), radius: p.tree ? 2 : 1.75, get priority() { return p.tree ? 0 : p.big && p.stage === 4 ? 0.3 : modeOf(p) === 'tend' ? -0.06 : 0.05 }, prompt: () => say(p), interact: () => use(p) }; c.interactables.add(p.it) }
+    for (const p of plots) { p.it = { space: 'world', position: P(p), radius: p.tree ? 2 : 1.75, get priority() { return p.tree ? 0 : p.big && p.stage === 4 ? 0.3 : modeOf(p) === 'tend' ? shy(p) ? 0.1 : -0.06 : 0.05 }, prompt: () => say(p), interact: () => use(p) }; c.interactables.add(p.it) }
     put(() => { const s = new Sculpt(0.8); for (const p of plots) if (p.tree) for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, r = 0.66 + hash1(i + p.k) * 0.07, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; s.ball(0.14 + hash1(i * 3 + p.k) * 0.05, mix(C('#837d74'), C('#c0b8a8'), hash1(i + p.k * 3)), { nu: 9, nv: 7, s: [0.1, 0, 0, 0], m: at(x, heightAt(x, z) + 0.03, z, 0, i, 0, [1.1, 0.7, 0.9]), f: (q, w, e) => 0.8 + 0.35 * n3(q * 2 + i, w * 2, e * 2) }) }
       for (const p of plots) if (p.tree) s.lathe([[0.7, -0.05], [0.5, 0.05], [0.25, 0.08], [0, 0.09]], (_u, _v, q) => mix(C('#4a2f20'), C('#8a5d3c'), n3(q[0] * 14 + p.k, q[1] * 14, q[2] * 14)), { nu: 26, nv: 8, m: at(p.x, p.y, p.z), s: [0.04, 0, 0, 0] }); return s.geometry() }, 0, 0, 0, 0, { shadow: false })
     // the shed, the butt, the fence and the gate
@@ -384,12 +393,14 @@ export const gardenSystem: System = {
     })
     rill.setup(c, plantMat, x => { for (const p of plots) if (byRill(p) && p.wet < WET - 1 && p.x > x - 0.15) { p.wet = WET; p.sway = 0.001; dirty = true; burst('spark', P(p, 0.3), { n: 5, speed: 0.7, up: 1.1, size: 0.09, life: 0.5, colors: ['#d8f4ff', '#ffffff'] }); sound('plant', P(p), 1.4, 0.4) } })
     trug.setup(c); c.events.on('day', () => { stranger() })
+    nightFlowers((x, z, r, add) => { for (const p of plots) if (p.id && Math.hypot(p.x - x, p.z - z) < r) { if (shy(p)) add(p.x, p.y + 0.45, p.z, () => { if (p.wet > 0.2) p.prog = Math.min(1, p.prog + 0.08) }); else if (p.stage > 2 && NIGHT.includes(kindOf(p.id))) add(p.x, p.y + 0.6, p.z) } })
     extraGlints.add(() => { for (const p of plots) if (p.id && (p.odd || p.stage === 4 && (p.big || isPerfect(p.out)))) glint.add(p.x, p.y + 0.5, p.z, hash1(p.k), 3) })
   },
   update(c, dt) {
     tick -= dt; if (tick < 0) { tick = 0.25; grow() } if (c.space.id !== 'world') { brush = null; return }
     if (Math.hypot(c.player.position.x + 25, c.player.position.z - 67) > 90 && !dirty) return
     if (brush === 'water') water(dt); else sweep()
+    if (dark !== isDark(c.clock.hour)) { dark = !dark; dirty = true; let i = 0; for (const p of plots) if (p.id && (shy(p) || p.stage > 2 && kindOf(p.id) === 'evening-primrose')) { p.pop = 0.05; if (dark && c.space.id === 'world') { const n = i++; after(0.2 + n * 0.12, () => opening(P(p, 0.4), n)) } } }
     trug.update(dt); rill.update(dt)
     if (!noticed) { const p = plots.find(q => q.odd); if (!p) noticed = true; else if (Math.hypot(p.x - c.player.position.x, p.z - c.player.position.z) < 7) { noticed = true; p.pop = 0; p.sway = 0.001; ringPop(P(p, 0.3), '#cbb7ff', 1.6); sound('grow', P(p), 0.7, 0.8); c.ui.toast('Something has come up by itself. Nobody planted that', { kind: 'good' }) } }
     if (c.input.pressed('secondary') && !c.input.locked && !c.ui.openPanel && !wheelOpen()) { const p = plots.find(q => open(q) && !q.id && q.tilled && Math.hypot(q.x - c.player.position.x, q.z - c.player.position.z) < 2.2); if (p) hinted = 5; if (p) openWheel(c, 'Plant', plantable(p.tree), id => { seed = id; doPlant(p, true) }, seed) }

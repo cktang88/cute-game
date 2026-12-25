@@ -2,19 +2,22 @@
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { heightAt } from '../world/layout.ts'
-import { at, C, hash1, mix, n3, Sculpt, TAU, type P3 } from './geo.ts'
+import { at, C, hash1, mix, n3, Sculpt, TAU, type P3, type Surf } from './geo.ts'
 import { plantMat } from './materials.ts'
 import { buildItem } from './models.ts'
 import { burst, ease, ringPop, sound, take, tween } from './fx.ts'
 
-/** A shallow basket of split willow, about 0.8 m long, with a hoop handle. */
+/** A willow basket about 0.9 m long: rods woven in and out of uprights, a roped rim, and a bound hoop to carry it by. */
 export function trugModel() {
-  const s = new Sculpt(0.8), a = C('#8f673c'), b = C('#d9b074'), L = 0.42, W = 0.27
-  const shell = (k: number, inner: boolean) => s.surface({ nu: 56, nv: 9, close: true, s: [0.12, 0, 0, 0], p: (u, v) => { const t = inner ? 1 - v : v, r = (0.62 + 0.38 * Math.sin(t * 1.5)) * k, q = u * TAU, weave = 0.008 * Math.sin(u * TAU * 28 + Math.floor(t * 8) * Math.PI); return [Math.sin(q) * L * r + Math.sin(q) * weave, 0.02 + t * 0.2 + (inner ? 0.012 : 0), Math.cos(q) * W * r + Math.cos(q) * weave] }, c: (u, v) => { const row = Math.floor((inner ? 1 - v : v) * 8), over = Math.sin(u * TAU * 28 + row * Math.PI) * 0.5 + 0.5; return mix(a, b, (inner ? 0.12 : 0.3) + over * (inner ? 0.35 : 0.6) + (hash1(row * 7) - 0.5) * 0.15) } })
-  shell(1, false); shell(0.94, true)
-  for (const y of [0.03, 0.036]) s.lathe([[0, y], [0.6, y], [0.63, y - 0.02]], (_u, _v, p) => mix(a, b, n3(p[0] * 20, 1, p[2] * 6) * 0.6), { nu: 24, nv: 4, m: at(0, 0, 0, 0, 0, 0, [L, 1, W]) })
-  const rim: P3[] = []; for (let i = 0; i <= 28; i++) { const q = i / 28 * TAU; rim.push([Math.sin(q) * L * 1.01, 0.225, Math.cos(q) * W * 1.01]) } s.tube(rim, 0.02, (_u, v) => mix(a, b, 0.55 + 0.45 * Math.sin(v * 170)), { nu: 8, nv: 84 })
-  s.tube([[0, 0.05, -W * 0.92], [0, 0.3, -W * 1.02], [0, 0.52, -W * 0.55], [0, 0.57, 0], [0, 0.52, W * 0.55], [0, 0.3, W * 1.02], [0, 0.05, W * 0.92]], 0.019, (_u, v) => mix(a, b, 0.45 + 0.35 * Math.sin(v * 60)), { nu: 8, nv: 26 })
+  const s = new Sculpt(0.8), a = C('#7d5630'), b = C('#c99a5c'), hi = C('#ecd09a'), dark = C('#3a2617'), L = 0.45, W = 0.31, H = 0.27, U = 26, ROWS = 9, wood: Surf = [0.16, 0, 0, 0]
+  const R = (y: number) => 0.7 + 0.3 * Math.sin(Math.min(1, y / H) * 1.45), at3 = (q: number, y: number, o = 0): P3 => { const k = R(y); return [Math.sin(q) * (L * k + o), y, Math.cos(q) * (W * k + o)] }
+  // a dark lining, so the gaps between the rods read as gaps
+  s.surface({ nu: 40, nv: 8, close: true, s: [0.02, 0, 0, 0], p: (u, v) => v < 0.35 ? [Math.sin(u * TAU) * L * R(0) * (v / 0.35), 0.03, Math.cos(u * TAU) * W * R(0) * (v / 0.35)] : at3(u * TAU, 0.03 + (v - 0.35) / 0.65 * (H - 0.04), -0.012), c: (_u, v) => mix(dark, a, v * 0.35) })
+  for (let r = 0; r < ROWS; r++) { const y = 0.018 + r / ROWS * (H - 0.03), n = U * 3, h = hash1(r * 3); s.tube(Array.from({ length: n + 1 }, (_, i): P3 => { const q = i / n * TAU; return at3(q, y + 0.004 * Math.sin(q * 3 + r), 0.013 * Math.cos(q * U / 2 + r * Math.PI)) }), 0.0165, (_u, v) => mix(mix(a, b, 0.35 + h * 0.4 + 0.25 * Math.cos(v * TAU * U / 2 + r * Math.PI)), hi, n3(v * 40, r, 1) * 0.35), { nu: 6, nv: n, s: wood }) }
+  for (let i = 0; i < U; i++) { const q = i / U * TAU; s.tube([at3(q, 0.0), at3(q, H * 0.5), at3(q, H + 0.012)], 0.012, mix(a, b, hash1(i) * 0.6), { nu: 5, nv: 5, s: wood }) }
+  for (const f of [0, Math.PI]) s.tube(Array.from({ length: 105 }, (_, i): P3 => { const q = i / 104 * TAU, t = q * 13 + f; return at3(q, H + 0.012 + 0.017 * Math.sin(t), 0.017 * Math.cos(t)) }), 0.018, (_u, v) => mix(mix(a, b, 0.55 + 0.35 * Math.sin(v * TAU * 13 + f)), hi, 0.25), { nu: 6, nv: 104, s: wood }) // the rope of the rim
+  const hoop = (t: number): P3 => { const q = (t - 0.5) * 3.5; return [0, H * 0.72 + Math.cos(q) * 0.36 + 0.06, Math.sin(q) * W * 1.03] }; s.tube(Array.from({ length: 15 }, (_, i) => hoop(i / 14)), (t, q) => 0.027 * (1 + 0.13 * Math.cos(q + t * TAU * 21)), (u, v) => mix(mix(a, b, 0.5 + 0.5 * Math.cos((u + v * 21) * TAU)), hi, 0.2), { nu: 9, nv: 90, s: wood })
+  for (const e of [-1, 1]) for (let k = 0; k < 3; k++) s.tube(Array.from({ length: 9 }, (_, i): P3 => { const q = i / 8 * TAU; return [Math.sin(q) * 0.047, H - 0.03 + k * 0.022 + Math.cos(q) * 0.008, e * W * 1.0 + Math.cos(q) * 0.043] }), 0.0095, hi, { nu: 5, nv: 16, s: wood })
   return s.geometry()
 }
 const MOST = 40, REST = 1.5 // models shown in the heap; seconds without a new thing before it comes to you
@@ -27,7 +30,7 @@ export const trug = {
   drop(id: string, p: THREE.Vector3, o: { delay?: number; size?: number; up?: number } = {}) {
     if (!out || leaving) { away(); out = true; box.visible = true; spot(box.position); hop = 1; bounce = 9; born = 0; box.scale.setScalar(0.01); box.rotation.set(0, ctx.player.yaw + Math.PI / 2, 0); sound('place', box.position, 1.1, 0.5) }
     quiet = 0; flying++; const m = buildItem(id, 1), S = Math.min(0.34, o.size ?? 0.3), start = p.clone(), q = landed + flying - 1, ring = q % 9, layer = Math.floor(q / 9), a = q * 2.4, r = 0.21 * Math.sqrt((ring + 0.4) / 9) * Math.max(0.35, 1 - layer * 0.16); m.visible = false; ctx.spaces.world.scene.add(m)
-    const rest = V.set(Math.sin(a) * r * 1.45, 0.13 + layer * S * 0.33 + (1 - r / 0.21) * 0.05, Math.cos(a) * r * 0.9).clone(), end = new THREE.Vector3(), lie = [1.1 + hash1(q) * 0.9, hash1(q + 3) * 6, (hash1(q + 5) - 0.5) * 1.2]
+    const rest = V.set(Math.sin(a) * r * 1.45, 0.17 + layer * S * 0.4 + (1 - r / 0.21) * 0.05, Math.cos(a) * r * 0.9).clone(), end = new THREE.Vector3(), lie = [1.1 + hash1(q) * 0.9, hash1(q + 3) * 6, (hash1(q + 5) - 0.5) * 1.2]
     tween(0.46, k => {
       m.visible = true; end.copy(rest).applyAxisAngle(UP, box.rotation.y).add(box.position); m.position.lerpVectors(start, end, k); m.position.y += Math.sin(k * Math.PI) * (o.up ?? 0.95) + (1 - k) * 0.1
       // it turns into exactly the pose it will lie in, so nothing jumps as it lands
