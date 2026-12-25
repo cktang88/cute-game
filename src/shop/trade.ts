@@ -8,6 +8,7 @@ import { aside, bodies, release, send, type Body } from './folk.ts'
 import { decode } from './jewelry/spec.ts'
 import { buildStall, SPOTS } from './stallmodel.ts'
 import { display } from './display.ts'
+import { litter } from './litter.ts'
 import { style } from './jewelry/bench.ts'
 import { now, person, S, h, warm } from './state.ts'
 import { base, score, willing } from './taste.ts'
@@ -24,11 +25,14 @@ export const open = (i: number) => SPOTS[i].tier <= S.tier
 export const fairOf = (ctx: Ctx, id: string) => Math.max(1, ctx.items.get(id).value)
 
 // ---------------------------------------------------------------- what stands on it
+/** the little brass foot a price card stands in */
+let clip: THREE.BufferGeometry | null = null, clipMat: THREE.Material | null = null
+const clipGeo = () => new THREE.LatheGeometry([[0, 0], [0.036, 0], [0.038, 0.005], [0.028, 0.012], [0.014, 0.018], [0.012, 0.026], [0, 0.026]].map(q => new THREE.Vector2(q[0], q[1])), 20).scale(1.35, 1, 0.95)
 function tag(price: number) {
   const c = document.createElement('canvas'); c.width = 96; c.height = 64; const g = c.getContext('2d')!; g.fillStyle = '#f6eeda'; g.fillRect(0, 0, 96, 64); g.strokeStyle = '#14302f66'; g.lineWidth = 2; g.strokeRect(5, 5, 86, 54); g.fillStyle = '#7c1f3f'; g.font = '34px "Dela Gothic One", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(price), 48, 35, 78)
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
   const geo = new THREE.BufferGeometry(), w = 0.052, H = 0.068, d = 0.03; geo.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, d, w, 0, d, w, H, 0, -w, H, 0, -w, 0, -d, w, 0, -d, w, H, 0, -w, H, 0], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0.02, 0, 0.02, 0.02, 0, 0.02], 2)); geo.setIndex([0, 1, 2, 0, 2, 3, 5, 4, 7, 5, 7, 6]); geo.computeVertexNormals()
-  return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }))
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); m.position.y = 0.016; const o = new THREE.Group(); o.add(m, new THREE.Mesh(clip ??= clipGeo(), clipMat ??= new THREE.MeshStandardMaterial({ color: '#b98a45', roughness: 0.4, metalness: 0.6 }))); m.name = 'tag'; return o
 }
 export function dress(ctx: Ctx) {
   for (let i = 0; i < 14; i++) {
@@ -38,7 +42,7 @@ export function dress(ctx: Ctx) {
     const g = new THREE.Group(), m = new THREE.Group(), inner = ctx.items.model(s.id), pc = decode(s.id)
     if (pc) { m.add(display(inner, pc.form)); m.position.y = 0.004; g.add(m) }
     else { m.add(inner); const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), k = Math.min(0.34 / Math.max(sz.y, 0.01), 0.36 / Math.max(sz.x, sz.z, 0.01)); m.scale.multiplyScalar(k); m.position.y = -bb.min.y * k + 0.004; m.rotation.y = -0.3 + (i % 3) * 0.3; g.add(m) }
-    const t = tag(s.price); t.name = 'tag'; t.position.set(i % 2 ? 0.19 : -0.19, -0.046, 0.12); t.rotation.y = i % 2 ? -0.2 : 0.2; g.add(t)
+    const t = tag(s.price); t.position.set(i % 2 ? 0.19 : -0.19, -0.046, 0.12); t.rotation.y = i % 2 ? -0.2 : 0.2; g.add(t)
     g.traverse(o => { o.castShadow = true; o.receiveShadow = true; o.userData.noReflect = true }); g.position.copy(at(SPOTS[i].p.x, SPOTS[i].p.y, SPOTS[i].p.z)); ctx.spaces.world.scene.add(g); shown[i] = g; pop[i] = 0.01
   }
 }
@@ -158,7 +162,7 @@ export function tend(ctx: Ctx, sel = -1) {
 }
 export function setupStall(ctx: Ctx) {
   clearGround(STALL.x, STALL.z + 0.6, 2.9); clearGround(STALL.x, STALL.z + 3.2, 2.7); clearGround(STALL.x, STALL.z + 5.4, 2.2)
-  Y = heightAt(STALL.x, STALL.z + 0.5) + 0.02; raise(ctx)
+  Y = heightAt(STALL.x, STALL.z + 0.5) + 0.02; raise(ctx); litter(ctx, STALL)
   const it = (x: number, z: number, r: number, prompt: () => string | null) => ctx.interactables.add({ space: 'world', position: at(x, 0, z), radius: r, priority: 0.5, prompt, interact: () => {
     if (S.till > 0) { const n = S.till, log = S.tillLog.splice(0); S.till = 0; ctx.inventory.petals += n; coinArc(ctx, at(1.9, 0.9, 0.9), n); void ctx.ui.dialogue(log.slice(-4).map(text => ({ who: 'The honesty box', text }))); return } tend(ctx) } })
   const label = () => S.till > 0 ? 'Empty the honesty box' : S.stock.some(Boolean) ? 'Tend the stall' : 'Set out the stall'; it(0, 1.5, 2.3, label); it(0, -0.2, 1.6, label); void converse

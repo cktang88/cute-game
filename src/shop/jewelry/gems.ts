@@ -137,7 +137,7 @@ float nz(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(m
 void main(){
   vec3 rd = normalize(vP - vCam), n = normalize(vN);
   if (uRough > .01) n = normalize(n + uRough*.55*(vec3(nz(vP*7.),nz(vP*7.+9.),nz(vP*7.+21.))-.5));
-  float c0 = max(-dot(rd,n),0.), F = .05 + .95*pow(1.-c0,5.);
+  float c0 = max(-dot(rd,n),0.), F = .05 + .6*pow(1.-c0,5.);
   vec3 col = F * gemEnv(vRot*reflect(rd,n)) * (1.-uRough*.8);
   vec3 r = refract(rd,n,1./uIor), p = vP, T = vec3(1.-F), sig = -log(max(uColor,vec3(.02)))*uDense*1.55, lit = vec3(0.);
   for (int b=0;b<5;b++){
@@ -185,10 +185,10 @@ void main(){
     float inner = pow(max(dot(reflect(v,wn),normalize(L+vec3(-.5,0,.2))),0.),3.);
     col = vec3(.22,.25,.33)*(.35+.5*nl) + vec3(.12,.12,.15)*back; col += vec3(.10,.30,.95)*(bill*1.0+inner*.5); col += vec3(.6,.8,1.)*pow(bill,4.)*.8;
   } else if (uKind==3) { // jade, and any clear stone polished round: light soaks in and wanders
-    vec3 q = vP*1.7 + r*.35; float cl = .5+.5*sin(q.x*2.3+sin(q.z*1.9+q.y*2.7)*1.6+uSeed), fib = .5+.5*sin(q.z*5.+sin(q.x*3.1+uSeed)*2.);
+    vec3 q = vP*1.7 + r*.35; float cl = .5+.5*sin(q.x*2.3+sin(q.z*1.9+q.y*2.7)*1.6+uSeed), fib = .5+.5*sin(q.z*5.+sin(q.x*3.1+uSeed)*2.), vein = pow(1.-abs(sin(q.x*1.7+q.z*2.6+sin(q.y*3.+q.x*2.3+uSeed*2.)*1.3)),7.);
     float wrap = clamp((dot(wn,L)+.55)/1.55,0.,1.), thin = pow(1.-c0,1.6);
-    vec3 deep = uColor*uColor*mix(.55,.30,uMilk), lit = mix(uColor, vec3(.86,.95,.84), .14+.14*cl);
-    col = mix(deep, lit, clamp(wrap*.82+back*.42+thin*.20*uMilk,0.,1.)); col *= .90+.14*cl*uMilk+.05*fib*uMilk;
+    vec3 deep = uColor*uColor*mix(.55,.20,uMilk)*vec3(.72,1.,.86), lit = mix(uColor, vec3(.86,.95,.84), .14+.14*cl);
+    col = mix(deep, lit, clamp(wrap*.82+back*.42+thin*.20*uMilk,0.,1.)); col *= .80+.28*cl*uMilk+.06*fib*uMilk; col = mix(col, uColor*uColor*vec3(.45,.95,.62)*(.35+.6*wrap), vein*.42*uMilk); col += vec3(.75,1.,.72)*pow(cl,6.)*.10*uMilk*(.4+wrap) + uColor*vec3(.7,1.05,.7)*pow(back,1.5)*.45*uMilk;
     col = mix(col, col*(.55+1.1*back)+uColor*pow(back,2.)*.6, 1.-uMilk);         // clear stones gather the light low and opposite
     col += uColor*.16*pow(max(dot(r,-L*vec3(1,.4,1)),0.),2.);
   } else {               // sun opal
