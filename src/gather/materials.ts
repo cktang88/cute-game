@@ -42,8 +42,8 @@ function organic(o: { wind?: boolean; gold?: boolean; crack?: boolean }) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.92, 0.2, clamp(vSurf.x,0.0,1.0));')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.w * 0.35;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { float mt = smoothstep(0.21, 0.13, vSurf.x) * smoothstep(0.03, 0.008, length(fwidth(vWp))); if (mt > 0.01) { // grain of stone, soil and old timber
-        float hb = (on(vObj*15.0)*0.030 + on(vObj*vec3(38.0,30.0,38.0))*0.014 + abs(on(vObj*7.0+3.0)-0.5)*0.05) * mt; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1);
+      { float mt = smoothstep(0.21, 0.13, vSurf.x) * step(vSurf.y, 0.03) * step(vSurf.w, 0.05) * smoothstep(0.03, 0.008, length(fwidth(vWp))); if (mt > 0.01) { // grain of stone, soil and old timber
+        float hb = (on(vObj*15.0)*0.016 + on(vObj*vec3(38.0,30.0,38.0))*0.009 + abs(on(vObj*7.0+3.0)-0.5)*0.034) * mt * (1.0 + 1.1*step(0.11, vSurf.x)); vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1);
         vec3 gd = sign(dt) * (dFdx(hb)*r1 + dFdy(hb)*r2); normal = normalize(abs(dt)*normal - gd); } }`)
       .replace('#include <emissivemap_fragment>', `{
         vec3 Nw = inverseTransformDirection(normal, viewMatrix), Vw = normalize(isOrthographic ? vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]) : cameraPosition - vWp);

@@ -153,7 +153,7 @@ function refresh() {
     const d = Math.hypot(s.x - p.x, s.z - p.z), av = available(s); if (av && !s.on) { s.on = true; s.grow = 0 } else if (!av) s.on = false; use(s, d, 14); if (d > R) continue
     const k = s.s * (1 - smooth(R - 9, R, d)) * (0.15 + 0.85 * ease.back(Math.min(1, s.grow))), sq = s.sq * 0.28, gy = s.yaw
     if (s.kind === 'patch') { M.compose(P.set(s.x, s.y, s.z), Q.setFromEuler(E.set(0, gy, 0)), S.set(k * (1 + sq), k * (1 - sq), k * (1 + sq))); for (const q2 of stageModel(s.id, s.on ? 4 : 1, s.v % 2)) (d < 20 ? plants : plantsFar).add(q2.parts, M2.multiplyMatrices(M, q2.m)) }
-    else if (s.on) { const lay = s.id === 'feather' ? 1.15 : 0; M.compose(P.set(s.x, s.y + (s.kind === 'lily' ? Math.sin(s.v) * 0.01 : 0), s.z), Q.setFromEuler(E.set(lay, gy, 0, 'YXZ')), S.set(k * (1 + sq), k * (1 - sq), k * (1 + sq))); (d < 20 ? plants : plantsFar).add(itemParts(s.id, d < 11 ? 1 : 2), M) }
+    else if (s.on) { const lay = s.id === 'feather' ? 1.15 : 0; M.compose(P.set(s.x, s.y + (s.kind === 'lily' ? Math.sin(s.v) * 0.01 : 0), s.z), Q.setFromEuler(E.set(lay || (s.kind === 'item' ? (hash1(s.v + 3) - 0.5) * 0.42 : 0), gy, 0, 'YXZ')), S.set(k * (1 + sq), k * (1 - sq), k * (1 + sq))); (d < 20 ? plants : plantsFar).add(itemParts(s.id, d < 11 ? 1 : 2), M) }
     if (s.on) haloFor(s.id, s.x, s.y + s.s * 0.4, s.z, k / s.s)
     if (s.on && d < 42) glint.add(s.x, s.y + (s.kind === 'item' ? s.s * 0.75 : 0.35), s.z, hash1(s.v), s.rare)
   }
@@ -172,7 +172,7 @@ let hourSeen = -1, growing = false
 export const wildSystem: System = {
   name: 'gather-wild',
   setup(c) {
-    ctx = c; plants = new Batch(true, c.quality !== 'low'); woods = new Batch(true, true, true); plantsFar = new Batch(true, false); woodsFar = new Batch(true, false, true); c.spaces.world.scene.add(plants.group, woods.group, plantsFar.group, woodsFar.group, halo); place(); for (const s of spawns) if (s.kind === 'item' || s.kind === 'patch') wear(s.x, s.z, 1.5, s.id === 'daisy' || s.id === 'poppy' ? 0.55 : 0.3, 0.12)
+    ctx = c; plants = new Batch(true, c.quality !== 'low'); woods = new Batch(true, true, true); plantsFar = new Batch(true, false); woodsFar = new Batch(true, false, true); c.spaces.world.scene.add(plants.group, woods.group, plantsFar.group, woodsFar.group, halo); place(); for (const s of spawns) if (s.kind === 'item' || s.kind === 'patch') wear(s.x, s.z, 1.5, s.id === 'daisy' || s.id === 'poppy' ? 0.6 : 0.42, 0.03)
     c.save.slice<{ back: [string, number][]; half?: [string, number[]][]; drops?: [string, number, number, number][] }>('wild', { save: () => ({ back: spawns.filter(s => s.back > c.clock.day).map(s => [s.key, s.back]), half: big.filter(s => s.on && s.fruit!.includes(0)).map(s => [s.key, s.fruit!]), drops: [...drops].map(d => [d.id, +d.m.position.x.toFixed(2), +d.m.position.z.toFixed(2), d.m.scale.x]) }), load: d => {
       const by = new Map(spawns.map(s => [s.key, s])); for (const [k, b] of d.back) { const s = by.get(k); if (s) { s.back = b; s.on = false; s.fruit?.fill(0) } } for (const [k, f] of d.half ?? []) { const s = by.get(k); if (s?.fruit?.length === f.length) s.fruit = f }
       for (const [id, x, z, s] of d.drops ?? []) if (c.items.has(id)) dropFruit(id, new THREE.Vector3(x, heightAt(x, z) + 0.4, z), s); dirty = true } })

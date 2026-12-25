@@ -124,11 +124,11 @@ const chanterelle: B = s => {
   })
   one(at(-0.1, 0, 0, 0.18, 0, 0.12), 0, 0); one(at(0.27, -0.17, 0.16, 0.12, 1, -0.24, 0.62), 0, 2.4); one(at(-0.36, -0.28, 0.2, 0.1, 2, 0.4, 0.42), -0.05, 4); s.with(at(0, -0.5, 0), () => moss(s, 0.36, 0, 18))
 }
-const cap = (s: Sculpt, prof: [number, number][], o: { n: number; under: [RGB, RGB]; top: (u: number, v: number, p: P3) => RGB; edge: number; s?: Surf; s2?: Surf; gill?: number }) => s.lathe(prof, (u, v, p) => v < o.edge ? mix(o.under[0], o.under[1], Math.sin(u * TAU * o.n) * 0.5 + 0.5) : o.top(u, v, p), { nu: s.d > 0.3 ? Math.max(40, o.n * 2) : 60, nv: 26, s: (_u, v) => v < o.edge ? o.s2 ?? mat : o.s ?? skin, dy: (a, v, _r) => v < o.edge ? Math.sin(a * o.n) * (o.gill ?? 0.008) : 0 })
+const cap = (s: Sculpt, prof: [number, number][], o: { n: number; under: [RGB, RGB]; top: (u: number, v: number, p: P3) => RGB; edge: number; s?: Surf; s2?: Surf; gill?: number }) => s.lathe(prof, (u, v, p) => v < o.edge ? mix(o.under[0], o.under[1], Math.sin(u * TAU * o.n) * 0.5 + 0.5) : o.top(u, v, p), { nu: s.d > 0.3 ? Math.max(40, o.n * 2) : 60, nv: 26, s: (_u, v) => v < o.edge ? o.s2 ?? mat : o.s ?? skin, bump: (a, t) => 1 + (0.045 * Math.sin(a * 2 + o.n) + 0.03 * Math.sin(a * 5 + o.n * 2) + 0.05 * Math.max(0, Math.cos(a * 1.5 + 2)) ** 12 * -1) * ss(0.12, 0.45, t) * ss(1, 0.6, t), dy: (a, v, r) => (v < o.edge ? Math.sin(a * o.n) * (o.gill ?? 0.008) : 0) + (Math.sin(a * 3 + o.n) * 0.035 + Math.sin(a * 2 + 1) * 0.03) * r })
 const porcini: B = s => {
   s.lathe([[0, -0.5], [0.2, -0.49], [0.29, -0.36], [0.25, -0.12], [0.18, 0.1], [0.165, 0.2]], (u, _v, p) => { const net = Math.abs(Math.sin(u * TAU * 9 + p[1] * 22)) * Math.abs(Math.sin(u * TAU * 9 - p[1] * 22)); return mix(mix(C('#ead7b2'), C('#c49a68'), ss(0.1, -0.5, p[1]) * 0.7), C('#fff4dc'), ss(0.35, 0.05, net) * 0.55 * ss(-0.35, 0.1, p[1])) }, { nu: 40, nv: 22, s: mat, bump: a => 1 + 0.025 * Math.sin(a * 2 + 1) })
-  s.with(at(0, 0, 0, 0.1, 0, 0.07), () => cap(s, [[0.1, 0.1], [0.3, 0.07], [0.45, 0.1], [0.49, 0.17], [0.44, 0.33], [0.26, 0.47], [0, 0.51]], { n: 30, under: [C('#e8d58c'), C('#c9b264')], edge: 0.4, gill: 0.003, s: [0.62, 0.05, 0, 0], top: (_u, v, p) => mix(mix(C('#dcae74'), C('#8a4f28'), ss(0.42, 0.72, v)), C('#6b3518'), ss(0.45, 0.8, n3(p[0] * 6, p[1] * 6, p[2] * 6)) * 0.6 * ss(0.5, 0.7, v)) }))
-  s.with(at(0.4, -0.27, 0.24, 0.1, 0, -0.2, 0.46), () => { s.lathe([[0, -0.5], [0.24, -0.48], [0.3, -0.25], [0.24, 0.05], [0.2, 0.15]], (_u, v) => mix(C('#cda878'), C('#f1e2c2'), v), { nu: 22, nv: 10, s: mat }); cap(s, [[0.15, 0.08], [0.36, 0.08], [0.41, 0.18], [0.33, 0.38], [0, 0.48]], { n: 20, under: [C('#e8d58c'), C('#d9c27a')], edge: 0.3, gill: 0, s: [0.6, 0.05, 0, 0], top: (_u, v) => mix(C('#d6a468'), C('#7e4622'), ss(0.35, 0.8, v)) }) })
+  s.with(at(0, 0, 0, 0.1, 0, 0.07), () => cap(s, [[0.1, 0.1], [0.3, 0.07], [0.45, 0.1], [0.49, 0.17], [0.44, 0.33], [0.26, 0.47], [0, 0.51]], { n: 30, under: [C('#e8d58c'), C('#c9b264')], edge: 0.4, gill: 0.003, s: [0.34, 0.05, 0, 0], top: (_u, v, p) => mix(mix(C('#dcae74'), C('#8a4f28'), ss(0.42, 0.72, v)), C('#6b3518'), ss(0.45, 0.8, n3(p[0] * 6, p[1] * 6, p[2] * 6)) * 0.6 * ss(0.5, 0.7, v)) }))
+  s.with(at(0.4, -0.27, 0.24, 0.1, 0, -0.2, 0.46), () => { s.lathe([[0, -0.5], [0.24, -0.48], [0.3, -0.25], [0.24, 0.05], [0.2, 0.15]], (_u, v) => mix(C('#cda878'), C('#f1e2c2'), v), { nu: 22, nv: 10, s: mat }); cap(s, [[0.15, 0.08], [0.36, 0.08], [0.41, 0.18], [0.33, 0.38], [0, 0.48]], { n: 20, under: [C('#e8d58c'), C('#d9c27a')], edge: 0.3, gill: 0, s: [0.34, 0.05, 0, 0], top: (_u, v) => mix(C('#d6a468'), C('#7e4622'), ss(0.35, 0.8, v)) }) })
   s.with(at(0, -0.5, 0), () => moss(s, 0.42, 0, 20))
 }
 const flyagaric: B = s => {
@@ -136,7 +136,7 @@ const flyagaric: B = s => {
   s.lathe([[0.09, 0.09], [0.14, 0.045], [0.21, -0.04], [0.215, -0.05], [0.13, 0.06], [0.085, 0.1]], (_u, v) => mix(C('#fffaf0'), C('#e5d5a8'), v), { nu: 34, nv: 8, s: pet, dy: (a, t) => Math.sin(a * 9) * 0.014 * ss(0.2, 0.5, t) })
   const prof: [number, number][] = [[0.08, 0.17], [0.3, 0.12], [0.46, 0.09], [0.5, 0.12], [0.47, 0.25], [0.34, 0.41], [0.16, 0.49], [0, 0.505]]
   s.with(at(0, 0, 0, 0.14, 0, -0.1), () => {
-    cap(s, prof, { n: 40, under: [C('#fff6e0'), C('#d6c096')], edge: 0.36, gill: 0.012, s: [0.92, 0.2, 0, 0], top: (_u, v) => mix(mix(C('#f0702c'), C('#d22a1e'), ss(0.38, 0.6, v)), C('#a81420'), ss(0.65, 1, v) * 0.7) })
+    cap(s, prof, { n: 40, under: [C('#fff6e0'), C('#d6c096')], edge: 0.36, gill: 0.012, s: [0.6, 0.2, 0, 0], top: (_u, v) => mix(mix(C('#f0702c'), C('#d22a1e'), ss(0.38, 0.6, v)), C('#a81420'), ss(0.65, 1, v) * 0.7) })
     const wn = s.d > 0.3 ? 40 : 18; for (let i = 0; i < wn; i++) { const t = 0.47 + 0.52 * (1 - Math.sqrt((i + 0.4) / wn)), a = i * GOLDEN, k = t * 7, q = Math.min(6, Math.floor(k)), f = k - q, r = prof[q][0] + (prof[q + 1][0] - prof[q][0]) * f, y = prof[q][1] + (prof[q + 1][1] - prof[q][1]) * f, z = 0.022 + hash1(i) * 0.034 * (0.5 + t * 0.5); s.ball(z, (_u, v) => mix(C('#d9c39a'), C('#fff8e6'), v), { nu: 7, nv: 5, s: mat, m: ring(a, r * 1.0, y + 0.004, 1.5 - ss(0.4, 1, t) * 1.4).multiply(at(0, 0, 0, 0, hash1(i + 2) * 3, 0, [1.25, 0.62, 1])), f: (x, _y, w) => 1 + 0.2 * Math.sin(x * 5 + i) * w }) }
   }); s.with(at(0, -0.52, 0), () => moss(s, 0.34, 0, 20))
 }
@@ -148,11 +148,11 @@ const morel: B = s => {
 }
 const glowcap: B = s => {
   const one = (m: THREE.Matrix4, k: number) => s.with(m, () => {
-    s.tube([[0, -0.5, 0], [0.05 * Math.sin(k), -0.15, 0.03], [0, 0.2, 0]], t => 0.052 - t * 0.02, (_u, v) => mix(C('#3f7f86'), C('#c9fff0'), v), { nu: 10, nv: 10, s: [0.5, 0.9, 0.5, 0] })
+    s.tube([[0, -0.5, 0], [0.05 * Math.sin(k), -0.15, 0.03], [0, 0.2, 0]], t => 0.052 - t * 0.02, (_u, v) => mix(C('#3f7f86'), C('#c9fff0'), v), { nu: 10, nv: 10, s: [0.5, 0.9, 0.22, 0] })
     s.lathe([[0.03, 0.2], [0.17, 0.14], [0.31, 0.02], [0.34, 0.0], [0.345, 0.04], [0.3, 0.2], [0.19, 0.35], [0.07, 0.42], [0, 0.435]], (u, v, p) => {
       const rib = Math.sin(u * TAU * 14) * 0.5 + 0.5; if (v < 0.38) return mix(C('#e9fff2'), C('#6ff0cf'), rib)
-      const c = mix(C('#2fc9b4'), C('#0f5f80'), ss(0.45, 0.95, v)), sp = ss(0.7, 0.8, n3(p[0] * 13 + k, p[1] * 13, p[2] * 13)); return mix(mix(c, C('#b6ffe6'), rib * 0.25 * (1 - v) + ss(0.5, 0.4, v) * 0.6), C('#f0ffe0'), sp * 0.85)
-    }, { nu: 56, nv: 26, s: (_u, v) => [0.7, 0.5, v < 0.38 ? 0.8 : 0.28, 0], dy: (a, t) => Math.sin(a * 14) * 0.012 * ss(0.15, 0.35, t) * ss(0.6, 0.42, t) })
+      const c = mix(C('#2fc9b4'), C('#0f5f80'), ss(0.45, 0.95, v)), sp = ss(0.7, 0.8, n3(p[0] * 13 + k, p[1] * 13, p[2] * 13)); return mix(mix(mix(c, C('#0c3a5c'), ss(0.5, 0.95, v) * 0.75), C('#b6ffe6'), rib * 0.3 * (1 - v) + ss(0.52, 0.4, v) * 0.7), C('#d8ffe8'), sp * 0.8)
+    }, { nu: 56, nv: 26, s: (_u, v) => [0.55, 0.5, v < 0.38 ? 0.62 : 0.05 + 0.3 * ss(0.62, 0.4, v), 0], dy: (a, t) => Math.sin(a * 14) * 0.012 * ss(0.15, 0.35, t) * ss(0.6, 0.42, t) })
   })
   one(at(-0.08, 0, 0, 0.1, 0, 0.1), 1); one(at(0.3, -0.16, 0.12, 0.12, 0, -0.26, 0.66), 2); one(at(-0.36, -0.25, 0.16, 0.12, 0, 0.36, 0.46), 3); s.with(at(0, -0.5, 0), () => moss(s, 0.36, 0, 18))
 }
@@ -192,14 +192,18 @@ const lavender = (p: Pal = ['#6d54b0', '#b7a1ea', '#8f7bc8']): B => s => {
 }
 const bell = (s: Sculpt, m: THREE.Matrix4, k: number, o: { c: RGB; c2: RGB; inn: RGB; lobes: number; flare: number; spots?: boolean; s?: Surf; long?: number }) => s.with(m, () => {
   const L = o.long ?? 1 // hangs down from the origin
-  s.lathe([[0.0, 0], [0.05, -0.012], [0.078, -0.06 * L], [0.085, -0.14 * L], [0.1 + o.flare * 0.4, -0.2 * L], [0.12 + o.flare, -0.235 * L]].map(q => [q[0] * k, q[1] * k]) as [number, number][], (_u, v) => mix(o.c, o.c2, ss(0.1, 1, v)), { nu: 24, nv: 12, s: o.s ?? pet, bump: (a, t) => 1 + Math.cos(a * o.lobes) * 0.16 * ss(0.65, 1, t), dy: (a, t) => (-Math.cos(a * o.lobes) * 0.035 + (o.flare > 0.03 ? 0.03 : 0)) * k * ss(0.7, 1, t) })
-  if (o.spots) for (let i = 0; i < 7; i++) s.ball(0.009 * k, C('#5a1838'), { nu: 5, nv: 3, m: at(Math.sin(i * 0.5 - 1.5) * 0.098 * k, (-0.2 - 0.02 * (i % 2)) * L * k, Math.cos(i * 0.5 - 1.5) * 0.098 * k) })
+  const nu = s.d > 0.3 ? Math.ceil(20 / s.d) : 34
+  if (o.spots) { // tube, rolled lip, then back up the pale throat
+    s.lathe([[0, 0.004], [0.044, -0.004], [0.066, -0.05], [0.082, -0.12], [0.098, -0.2], [0.135, -0.245], [0.128, -0.256], [0.088, -0.2], [0.06, -0.1]].map(q => [q[0] * k, q[1] * k * L]) as [number, number][], (u, v, p) => { if (v < 0.66) return mix(o.c, o.c2, ss(0.05, 0.62, v)); const t = ss(0.66, 0.76, v), sp = ss(0.6, 0.72, n3(u * 26, p[1] / k * 70, 3)); return mix(mix(o.c2, o.inn, t), C('#6a1440'), sp * t * 0.9) }, { nu, nv: s.d > 0.3 ? Math.ceil(13 / s.d) : 30, s: pet, bump: (a, t) => 1 + (Math.cos(a) * 0.12 + Math.cos(a * 4) * 0.045) * ss(0.42, 0.6, t), dy: (a, t) => -Math.cos(a) * 0.04 * k * ss(0.4, 0.6, t) })
+  } else s.lathe([[0.0, 0], [0.05, -0.012], [0.078, -0.06 * L], [0.085, -0.14 * L], [0.1 + o.flare * 0.4, -0.2 * L], [0.12 + o.flare, -0.235 * L]].map(q => [q[0] * k, q[1] * k]) as [number, number][], (_u, v) => mix(o.c, o.c2, ss(0.1, 1, v)), { nu, nv: 12, s: o.s ?? pet, bump: (a, t) => 1 + Math.cos(a * o.lobes) * 0.16 * ss(0.65, 1, t), dy: (a, t) => (-Math.cos(a * o.lobes) * 0.035 + (o.flare > 0.03 ? 0.03 : 0)) * k * ss(0.7, 1, t) })
   for (let i = 0; i < 3; i++) s.tube([[0, -0.05 * k, 0], [0, -0.14 * L * k, 0.012 * k], [0, -0.215 * L * k, 0.02 * k]], t => (0.005 + ss(0.8, 0.95, t) * 0.012) * k, o.inn, { nu: 5, nv: 4, m: at(0, 0, 0, 0, i * 2.1, 0), s: o.s ?? mat })
   s.lathe([[0.058, -0.03], [0.05, -0.002], [0.02, 0.02], [0, 0.022]].map(q => [q[0] * k, q[1] * k]) as [number, number][], G1, { nu: 8, nv: 4, s: leafS, bump: a => 1 + 0.2 * Math.cos(a * 5) })
 })
-const foxglove = (p: Pal = ['#a12f7c', '#e88cc0', '#fff0f4']): B => s => {
+const foxglove = (p: Pal = ['#a8388a', '#e79ac9', '#fff3f2']): B => s => {
   stalk(s, [[0, -0.5, 0], [0.012, -0.1, 0], [-0.01, 0.25, 0], [0.03, 0.52, 0]], 0.02)
-  for (let i = 0; i < 20; i++) { const t = i / 19, y = -0.13 + t * 0.6, a = (i % 5 - 2) * 0.62 + (hash1(i) - 0.5) * 0.3, k = 1.02 - t * 0.7; if (t < 0.88) bell(s, at(0, y, 0, 0, a, 0).multiply(at(0, 0, 0.022, -0.85 + t * 0.25, 0, 0)), k * 0.98, { c: mix(C(p[0]), G2, t * 0.35), c2: mix(C(p[1]), G2, ss(0.6, 1, t) * 0.5), inn: C(p[2]), lobes: 4, flare: 0.012, spots: s.d > 0.6 && t < 0.6, long: 1.05 }); else s.ball(0.022, G2, { nu: 6, nv: 5, m: at(Math.sin(i * 2) * 0.02, y, Math.cos(i * 2) * 0.02), s: leafS }) }
+  const nb = s.d > 0.3 ? 23 : 12; for (let i = 0; i < nb; i++) { const t = i / (nb - 1), y = -0.2 + t * 0.72, a = [-1.5, 0.45, 1.7, -0.5, 1.05, -1.05, 0.05][i % 7] + (hash1(i) - 0.5) * 0.25, k = (0.86 - t * 0.56) * (nb < 20 ? 1.2 : 1), open = ss(0.86, 0.6, t)
+    if (t < 0.84) bell(s, at(0, y, 0, 0, a, 0).multiply(at(0, 0, 0.018, -1.0 + t * 0.35 - hash1(i + 9) * 0.15, 0, 0, [0.8 + open * 0.2, 1, 0.8 + open * 0.2])), k, { c: mix(C(p[0]), G2, t * 0.3), c2: mix(C(p[1]), G2, ss(0.55, 0.9, t) * 0.6), inn: C(p[2]), lobes: 4, flare: 0.012, spots: true, long: 1.12 })
+    else s.ball(0.03 - (t - 0.84) * 0.09, mix(G2, C(p[1]), 0.25), { nu: 9, nv: 7, m: at(Math.sin(a) * 0.026, y, Math.cos(a) * 0.026, 0.9, a, 0, [0.8, 1.3, 0.8]), s: leafS }) }
   for (let i = 0; i < 7; i++) s.leaf({ m: ring(i * GOLDEN, 0.015, -0.49 + i * 0.025, 0.95 - i * 0.03), len: 0.38 - i * 0.02, w: 0.092, bend: 0.75, fold: 0.3, ruffle: 0.012, c: DG, c2: C('#86b257'), veins: 7, nv: 14, s: leafS })
 }
 const bluebell = (p: Pal = ['#3a46b8', '#7f8ff0', '#f3f0c8']): B => s => {
@@ -344,7 +348,7 @@ const parts = new Map<string, Part[]>()
 export function itemParts(id: string, lod: 0 | 1 | 2 = 0): Part[] {
   const b = baseId(id), key = `${id}:${lod}`; let r = parts.get(key); if (r) return r
   if (isPerfect(id)) { r = itemParts(b, lod).map(p => ({ geo: p.geo, mat: p.mat === plantMat ? goldMat : p.mat })); parts.set(key, r); return r }
-  const d = [1, 0.42, 0.2][lod], s = new Sculpt(d), j = new Sculpt(Math.max(d, 0.45)); BUILD[b](s, j); (s.pos.length ? s : j).fit(1, s.pos.length ? [j] : []); r = []
+  const d = [1, 0.52, 0.2][lod], s = new Sculpt(d), j = new Sculpt(Math.max(d, 0.45)); BUILD[b](s, j); (s.pos.length ? s : j).fit(1, s.pos.length ? [j] : []); r = []
   if (s.pos.length) r.push({ geo: s.geometry(), mat: plantMat, wind: plantWindMat }); if (j.pos.length) r.push({ geo: j.geometry(), mat: gemMat })
   r.forEach(p => { p.geo.name = key }); parts.set(key, r); return r
 }

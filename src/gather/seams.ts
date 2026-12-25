@@ -2,7 +2,8 @@
 import * as THREE from 'three'
 import type { Collider, Ctx, Interactable, System } from '../core/types.ts'
 import { HALF, forestAt, heightAt, inBounds, pathDist, poi, POIS, rng, slopeAt, waterAt } from '../world/layout.ts'
-import { treeList } from '../world/flora/api.ts'
+import { clearGround, treeList } from '../world/flora/api.ts'
+import { theStand } from '../world/flora/place.ts'
 import { settings } from '../core/settings.ts'
 import { Batch } from './batch.ts'
 import { at, C, hash1, mix, n3, ring, Sculpt, ss, TAU, type RGB } from './geo.ts'
@@ -26,8 +27,8 @@ export function seamParts(gem: string, v: number, far = false): Part[] {
     s.ball(r0, (_u, h, p) => {
       const l = Math.hypot(...p) || 1, x = p[0] / l, y = p[1] / l, z = p[2] / l, o = open(x, y, z), w = n3(p[0] * 3, p[1] * 3, p[2] * 3 + k), bed = Math.sin((p[1] + p[0] * 0.25) * 46 / (0.6 + r0) + w * 5) * 0.5 + 0.5, g = n3(p[0] * 22 + k, p[1] * 22, p[2] * 22)
       let c = mix(mix(C('#625c5a'), C('#b3a592'), w * 0.7 + g * 0.35), C('#cdbfa8'), ss(0.62, 0.95, bed) * 0.45); c = mix(c, C('#3f3a40'), ss(0.3, 0, h) * 0.6); c = mix(c, C('#c9c3a2'), ss(0.68, 0.74, n3(p[0] * 11, p[1] * 11 + k, p[2] * 11)) * 0.6)
-      c = mix(c, mix(C('#4c7434'), C('#93b04c'), g), ss(0.68, 0.82, h * 0.62 + n3(p[0] * 4 + k, p[1] * 2, p[2] * 4) * 0.42) * (1 - o) * 0.95); return mix(c, mix(a, C('#2a2030'), 0.55), o * 0.92)
-    }, { nu: 60 * q, nv: 38 * q, m, s: [0.14, 0, 0, 0], f: (x, y, z) => { let d = 0; for (const c of cut) d += Math.pow(Math.max(0, (x * c[0] + y * c[1] + z * c[2]) / c[3]), 38); d = Math.pow(d, -1 / 38); return d * (0.9 + 0.12 * n3(x * 3 + k, y * 3, z * 3) + 0.05 * n3(x * 8, y * 11 + k, z * 8) + 0.022 * Math.sin(y * 24 + n3(x * 3, y * 3, z * 3) * 5)) * (1 - 0.34 * open(x, y, z)) } })
+      c = mix(c, mix(C('#4c7434'), C('#93b04c'), g), ss(0.68, 0.82, h * 0.62 + n3(p[0] * 4 + k, p[1] * 2, p[2] * 4) * 0.42) * (1 - o) * 0.95); c = mix(c, mix(b, C('#b3a592'), 0.35), ss(0, 0.25, o) * ss(0.6, 0.3, o) * 0.6); return mix(c, mix(a, C('#1c1424'), 0.6), ss(0.3, 0.8, o) * 0.95)
+    }, { nu: 60 * q, nv: 38 * q, m, s: [0.14, 0, 0, 0], f: (x, y, z) => { let d = 0; for (const c of cut) d += Math.pow(Math.max(0, (x * c[0] + y * c[1] + z * c[2]) / c[3]), 64); d = Math.pow(d, -1 / 64); return d * (0.93 + 0.07 * n3(x * 3 + k, y * 3, z * 3) + 0.05 * n3(x * 8, y * 11 + k, z * 8) + 0.03 * Math.sin(y * 24 + n3(x * 3, y * 3, z * 3) * 5)) * (1 - 0.22 * open(x, y, z)) } })
   }
   const dir = (t: number, e: number): [number, number, number] => [Math.sin(t) * Math.cos(e), Math.sin(e), Math.cos(t) * Math.cos(e)], cl = [dir(sd, 0.95), dir(sd + 2.3, 0.45), dir(sd + 4.2, 0.4)]
   lump(at(0, 0.34, 0, 0, 0, 0, [1.12, 1, 1.02]), 0.68, sd + 1, 1, cl); lump(at(Math.sin(sd + 1.2) * 0.62, 0.14, Math.cos(sd + 1.2) * 0.62, 0.2, 1 + sd, 0.25), 0.38, sd + 4, 0.7); lump(at(Math.sin(sd + 3.3) * 0.64, 0.12, Math.cos(sd + 3.3) * 0.64, 0.2, sd, -0.2), 0.42, sd + 8, 0.7); lump(at(Math.sin(sd + 5.3) * 0.7, 0.06, Math.cos(sd + 5.3) * 0.7, 0, sd, 0.3), 0.3, sd + 12, 0.6)
@@ -36,7 +37,7 @@ export function seamParts(gem: string, v: number, far = false): Part[] {
   // the gems: one leading crystal, its companions leaning away, small ones crowding the cleft
   cl.forEach((c, g) => { const t = Math.atan2(c[0], c[2]), e = Math.asin(c[1]), big = g ? 0.85 : 1.35, d = ring(t, Math.cos(e) * 0.46, 0.34 + Math.sin(e) * 0.42, 1.5 - e), n = g ? 9 : 14
     for (let i = 0; i < n; i++) { const h = hash1(g * 23 + i * 3 + v), lead = i === 0 ? 1 : i < 5 ? 0.62 + h * 0.2 : 0.26 + h * 0.22, w = i === 0 ? 0 : (i < 5 ? 0.09 : 0.16) * big, q = i * 2.4 + g, m = d.clone().multiply(at(Math.sin(q) * w, -0.03, Math.cos(q) * w)).multiply(ring(q, 0, 0, i === 0 ? 0.08 : 0.28 + h * 0.4))
-      if (ROUND[gem]) { if (i > 8) continue; const z = big * (i === 0 ? 0.15 : i < 5 ? 0.095 : 0.055); j.ball(z * (0.85 + h * 0.3), mix(a, b, 0.35 + h * 0.65), { nu: 22, nv: 15, m: m.multiply(at(0, z * 0.6, 0, 0, h * 6, 0, [1, 1.12, 0.9])), s: [ROUND[gem], 0.5, 0.5, 0], f: (x, y, z2) => 0.72 + 0.5 * n3(x * 1.6 + i, y * 1.6 + g, z2 * 1.6) }) } else prism(j, m, (0.052 + 0.045 * lead) * big, 0.42 * lead * big, 0.13 * lead * big, a, b, 6, [0, 0.5, 1, 0], i + g * 7) }
+      if (ROUND[gem]) { if (i > 8) continue; const z = big * (i === 0 ? 0.19 : i < 5 ? 0.125 : 0.07); j.ball(z * (0.85 + h * 0.3), mix(a, b, 0.35 + h * 0.65), { nu: 22, nv: 15, m: m.multiply(at(0, z * 0.6, 0, 0, h * 6, 0, [1, 1.12, 0.9])), s: [ROUND[gem], 0.5, 0.5, 0], f: (x, y, z2) => 0.86 + 0.26 * n3(x * 1.6 + i, y * 1.6 + g, z2 * 1.6) }) } else prism(j, m, (0.052 + 0.045 * lead) * big, 0.42 * lead * big, 0.13 * lead * big, a, b, 6, [0, 0.5, 1, 0], i + g * 7) }
   })
   r = [{ geo: s.geometry(), mat: plantMat }, { geo: j.geometry(), mat: gemMat }]; r.forEach(p => { p.geo.name = 'seam' + key }); cache.set(key, r); return r
 }
@@ -44,8 +45,8 @@ let rubble: Part[] | null = null
 const rubbleParts = () => { if (rubble) return rubble; const s = new Sculpt(0.7); for (let i = 0; i < 11; i++) { const t = i * 2.4, r = 0.15 + 0.5 * Math.sqrt(hash1(i)); s.ball(0.09 + hash1(i + 4) * 0.12, (_u, v) => mix(C('#55535d'), C('#99929a'), v), { nu: 10, nv: 7, m: at(Math.sin(t) * r, 0.03, Math.cos(t) * r, 0, i, 0), s: [0.2, 0, 0, 0], f: (x, y, z) => 0.6 + 0.6 * n3(x * 2 + i, y * 2, z * 2) }) } return rubble = [{ geo: s.geometry(), mat: plantMat }] }
 
 function place() {
-  const rnd = rng(4711), trees = treeList(), g = poi('grotto'), falls = poi('falls'), cols = [...ctx.spaces.world.colliders]
-  const ok = (x: number, z: number) => inBounds(x, z) && pathDist(x, z) > 2.9 && waterAt(x, z) === -Infinity && heightAt(x, z) > 0.8 && slopeAt(x, z) < 0.32 && !seams.some(s => Math.hypot(s.x - x, s.z - z) < 5) && !trees.some(t => Math.hypot(t.x - x, t.z - z) < t.trunk + 1.4) && !cols.some(c => Math.hypot(c.x - x, c.z - z) < (c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz)) + 1.7) && !(x > GARDEN.x0 - 2 && x < GARDEN.x1 + 2 && z > GARDEN.z0 - 2 && z < GARDEN.z1 + 2) && !POIS.some(p => p.id !== 'grotto' && p.id !== 'greattree' && Math.hypot(p.x - x, p.z - z) < (p.flatR ?? 0) * 0.8)
+  const rnd = rng(4711), trees = treeList(), young = theStand().saplings, g = poi('grotto'), falls = poi('falls'), cols = [...ctx.spaces.world.colliders]
+  const ok = (x: number, z: number) => inBounds(x, z) && pathDist(x, z) > 2.9 && waterAt(x, z) === -Infinity && heightAt(x, z) > 0.8 && slopeAt(x, z) < 0.32 && !seams.some(s => Math.hypot(s.x - x, s.z - z) < 5) && !trees.some(t => Math.hypot(t.x - x, t.z - z) < t.trunk + 1.4) && !young.some(t => Math.hypot(t.x - x, t.z - z) < 2.6) && !cols.some(c => Math.hypot(c.x - x, c.z - z) < (c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz)) + 1.7) && !(x > GARDEN.x0 - 2 && x < GARDEN.x1 + 2 && z > GARDEN.z0 - 2 && z < GARDEN.z1 + 2) && !POIS.some(p => p.id !== 'grotto' && p.id !== 'greattree' && Math.hypot(p.x - x, p.z - z) < (p.flatR ?? 0) * 0.8)
   const add = (x: number, z: number, gem: string) => { const s = 0.85 + rnd() * 0.4, y = heightAt(x, z) - 0.1, k = seams.length; seams.push({ key: `s${k}`, gem, x, y, z, yaw: rnd() * TAU, s, v: Math.floor(rnd() * 3), back: 0, grow: 1, col: { kind: 'circle', x, z, r: 0.72 * s, y0: y - 1, y1: y + 0.85 * s } }) }
   const roll = (t: [string, number][]) => { let r = rnd() * t.reduce((a, b) => a + b[1], 0); for (const [k, w] of t) if ((r -= w) <= 0) return k; return t[0][0] }
   for (let i = 0, n = 0; i < 900 && n < 14; i++) { const a = rnd() * TAU, r = 5 + rnd() * 20, x = g.x + Math.sin(a) * r, z = g.z + Math.cos(a) * r; if (ok(x, z)) { add(x, z, roll([['amethyst', 5], ['quartz', 3], ['moonstone', 2], ['emerald', 1.4], ['sunopal', 0.6]])); n++ } }
@@ -60,7 +61,7 @@ function place() {
 const live = { s: null as Seam | null, rock: new THREE.Group(), prog: 0, hits: 0, clean: 0, beat: 0, busy: false, idle: 0, heat: 0 }
 const BEAT = 0.72, WINDOW = 0.13
 const ringMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uK: { value: 0 }, uC: { value: new THREE.Color() }, uA: { value: 0 }, uHit: { value: 0 } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv*2.0-1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: 'varying vec2 vU; uniform float uK, uA, uHit; uniform vec3 uC; void main(){ float r = length(vU), w = fwidth(r)*1.4; float tgt = smoothstep(w+0.022, 0.022, abs(r-0.30))*0.75; float mv = mix(0.96,0.30,uK); float m = smoothstep(w+0.03,0.03,abs(r-mv))*smoothstep(0.0,0.35,uK); float glow = smoothstep(0.30,0.0,r)*uHit; float a = max(max(tgt, m), glow*0.8)*uA; if (a<0.01) discard; vec3 c = mix(uC, vec3(1.0), 0.45 + 0.4*uHit); gl_FragColor = vec4(c*(1.0+uHit), a); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })
+  fragmentShader: 'varying vec2 vU; uniform float uK, uA, uHit; uniform vec3 uC; void main(){ float r = length(vU), w = fwidth(r)*1.4; float tgt = smoothstep(w+0.012, 0.010, abs(r-0.30))*0.4; float mv = mix(0.96,0.30,uK); float m = (smoothstep(w+0.012,0.010,abs(r-mv)) + 0.35*smoothstep(0.09,0.0,abs(r-mv)))*(0.35+0.65*pow(abs(sin(atan(vU.y,vU.x)*2.0+uK*2.5)),1.5))*smoothstep(0.0,0.35,uK); float glow = smoothstep(0.30,0.0,r)*uHit; float a = max(max(tgt, m), glow*0.8)*uA; if (a<0.01) discard; vec3 c = mix(uC, vec3(1.0), 0.45 + 0.4*uHit); gl_FragColor = vec4(c*(1.0+uHit), a); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })
 const ringMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), ringMat); ringMesh.renderOrder = 8; ringMesh.visible = false; ringMesh.userData.noReflect = true
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0)
 const centre = (s: Seam, h = 0.5) => new THREE.Vector3(s.x, s.y + h * s.s, s.z)
@@ -113,7 +114,7 @@ export const seamList = seams
 export const seamSystem: System = {
   name: 'gather-seams',
   setup(c) {
-    ctx = c; batch = new Batch(false); c.spaces.world.scene.add(batch.group, ringMesh); place(); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.1, 0.5) }
+    ctx = c; batch = new Batch(false); c.spaces.world.scene.add(batch.group, ringMesh); place(); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.25, 0.4); clearGround(s.x, s.z, 1.05 * s.s) }
     c.save.slice('seams', { save: () => seams.filter(s => s.back > c.clock.day).map(s => [s.key, s.back] as [string, number]), load: d => { for (const [k, b] of d) { const s = seams.find(q => q.key === k); if (s) s.back = b } dirty = true } })
     c.events.on('day', () => { dirty = true }); extraGlints.add(() => { const p = c.player.position; for (const s of seams) if (s.grow && Math.hypot(s.x - p.x, s.z - p.z) < 44) { glint.add(s.x, s.y + 0.85, s.z, hash1(s.v + s.x), 3); glint.add(s.x + 0.3, s.y + 0.5, s.z + 0.3, hash1(s.v + s.z), 3) } })
   },
