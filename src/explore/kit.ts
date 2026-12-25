@@ -1,5 +1,6 @@
 /** Geometry kit. Everything is written straight into merged buffers in local metres. */
 import { measure } from './truth.ts'
+import { answer, type Note, type Thing } from './answers.ts'
 import { ACTS } from '../critters/acts.ts'
 import * as THREE from 'three'
 import type { Collider, Ctx } from '../core/types.ts'
@@ -56,6 +57,8 @@ export class Batch {
   r: Rand; private c: [number, number, number] = [1, 1, 1]; private s = 0; private o = { moss: 0, rough: .8, em: 0, v: .08 }
   private cv: [number, number, number] = [1, 1, 1]; private u0 = 0; private v0 = 0
   water = false; fl: [number, number] = [0, 0]
+  /** Things on this batch that answer when tried (answers.ts), in place metres. */ notes: Note[] = []
+  note(kind: Thing, x = 0, y = 0, z = 0) { const e = this.m.elements; this.notes.push({ kind, x: e[0] * x + e[4] * y + e[8] * z + e[12], y: e[1] * x + e[5] * y + e[9] * z + e[13], z: e[2] * x + e[6] * y + e[10] * z + e[14] }) }
   constructor(seed = 1) { this.r = rng(seed) }
   get tris() { return this.idx.length / 3 }
   /** Enter a local frame. Pair with pop(). */
@@ -329,6 +332,7 @@ export class Place {
   private attached() { const out: { pos: number[]; idx: number[] }[] = [], v = new THREE.Vector3(), inv = new THREE.Matrix4(), m = new THREE.Matrix4(); this.group.updateMatrixWorld(true); inv.copy(this.group.matrixWorld).invert()
     this.group.traverse(o => { const q = o as THREE.Mesh, g = q.geometry as THREE.BufferGeometry | undefined; if (!q.isMesh || (q as unknown as THREE.InstancedMesh).isInstancedMesh || (q.material as THREE.Material).transparent || !g?.index) return; const P = g.getAttribute('position'), pos: number[] = []; m.multiplyMatrices(inv, q.matrixWorld); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); pos.push(v.x, v.y, v.z) } out.push({ pos, idx: g.index.array as unknown as number[] }) }); return out }
   finish() {
+    answer(this, [...this.b.notes, ...this.s.notes])
     this.contact(); const tops = this.id === 'k' ? null : measure(this.id, this.ox, this.oz, this.solids, [this.b, this.s], () => this.attached()); if (tops) this.floor(tops, true)
     const add = (b: Batch, m: THREE.Material, small: boolean, cast = true) => { if (b.idx.length) { const k = this.attach(b.mesh(m, cast), small) as THREE.Mesh; if (m !== poolMat && m !== glassMat) addLod(k, this.ox, this.oz, false, small); return k } }
     add(this.b, uber, false); add(this.s, uber, true); add(this.d, uberDouble, true); add(this.w, poolMat, false, false)?.renderOrder !== undefined; const g = add(this.g, glassMat, false, false); if (g) g.renderOrder = 3

@@ -1,5 +1,6 @@
 /** Lamp halos (one draw call), a small pool of real lights that follows the player, chimney smoke, steam, drifting motes. */
 import * as THREE from 'three'
+import { onLamps } from './lanes.ts'
 import type { Ctx } from '../core/types.ts'
 import { uniforms, WIND_GLSL } from '../core/uniforms.ts'
 import { lamps, type Lamp } from './kit.ts'
@@ -32,8 +33,9 @@ export function setupFx(ctx: Ctx) {
   const U = () => THREE.UniformsUtils.merge([THREE.UniformsLib.fog])
   { const n = lamps.length, P = new Float32Array(n * 3), C = new Float32Array(n * 3), S = new Float32Array(n * 3); lamps.forEach((l, i) => { P.set([l.x, l.y, l.z], i * 3); C.set(l.c, i * 3); S.set([l.size, l.always ? 1 : 0, i * 1.7 % 6.28], i * 3) })
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aC', new THREE.BufferAttribute(C, 3)); g.setAttribute('aS', new THREE.BufferAttribute(S, 3))
+    const size = () => { let ch = false; lamps.forEach((l, i) => { const v = Math.fround(l.size * l.on); if (i < n && S[i * 3] !== v) { S[i * 3] = v; ch = true } }); if (ch) g.attributes.aS.needsUpdate = true }; onLamps(size); size()
     add(new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: uniforms.uTime, uNight: uniforms.uNight, uGolden: uniforms.uGolden, uH: { value: 900 } },
-      vertexShader: `attribute vec3 aC, aS; varying vec3 vC; uniform float uTime, uNight, uGolden, uH; void main(){ vec4 p = modelViewMatrix*vec4(position,1.); float on = max(aS.y*(.35+.65*uNight), smoothstep(.1,.6,uNight+uGolden*.3)); float fl = .92+.08*sin(uTime*2.3+aS.z)*sin(uTime*3.9+aS.z*2.); vC = aC*on*fl*.6; p.xyz += normalize(-p.xyz)*min(.35, -p.z*.3); gl_Position = projectionMatrix*p; gl_PointSize = on < .01 ? 0. : clamp(aS.x*2.4*projectionMatrix[1][1]*uH*.5/max(-p.z,.5), 2., 420.); if (on < .01) gl_Position = vec4(2.,2.,2.,1.); }`,
+      vertexShader: `attribute vec3 aC, aS; varying vec3 vC; uniform float uTime, uNight, uGolden, uH; void main(){ vec4 p = modelViewMatrix*vec4(position,1.); float on = max(aS.y*(.35+.65*uNight), smoothstep(.1,.6,uNight+uGolden*.3)); float fl = .92+.08*sin(uTime*2.3+aS.z)*sin(uTime*3.9+aS.z*2.); vC = aC*on*fl*.6; p.xyz += normalize(-p.xyz)*min(.35, -p.z*.3); gl_Position = projectionMatrix*p; gl_PointSize = on*aS.x < .01 ? 0. : clamp(aS.x*2.4*projectionMatrix[1][1]*uH*.5/max(-p.z,.5), 2., 420.); if (on < .01) gl_Position = vec4(2.,2.,2.,1.); }`,
       fragmentShader: `varying vec3 vC; void main(){ float d = length(gl_PointCoord-.5)*2.; float a = pow(max(0.,1.-d),2.6)*.55 + pow(max(0.,1.-d*3.2),2.)*.7; gl_FragColor = vec4(vC*a, 1.); if (d>1.) discard; }` }))) }
   { // smoke and steam: soft puffs, instanced quads driven entirely in the shader
     const rows: number[][] = []; for (const s of smokes) for (let i = 0; i < 9; i++) rows.push([s[0], s[1], s[2], i / 9, 0, s[3] ?? 1]); for (const s of steams) for (let i = 0; i < s[4]; i++) { const a = i * 2.4, r = Math.sqrt((i + .5) / s[4]) * s[3]; rows.push([s[0] + Math.cos(a) * r, s[1], s[2] + Math.sin(a) * r, (i * .618) % 1, 1, 1.6]) }

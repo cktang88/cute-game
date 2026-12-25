@@ -91,19 +91,19 @@ export function door(p: Place, x: number, y: number, w: number, h: number, col: 
   b.use('stone', '#a69b86', { moss: .3 }); b.box(w + .8, .16, .7, 0, -.02, .3, 0, 0, 0, .04, .01); b.pop()
 }
 /** Hanging or standing iron lantern. Returns its lamp. */
-export function lantern(p: Place, x: number, y: number, z: number, s = 1, o: { hang?: boolean; col?: string; power?: number; near?: boolean } = {}) {
+export function lantern(p: Place, x: number, y: number, z: number, s = 1, o: { hang?: boolean; col?: string; power?: number; near?: boolean; /** number of a lamp that can be out (lanes.ts) */ k?: number } = {}) {
   const b = p.b; b.push(x, y, z, 0, 0, 0, s)
   b.use('metal', '#2f3338'); b.lathe([[0, 0], [.13, 0], [.15, .03], [.11, .06]], 0, -.06, 0, 6); b.lathe([[.17, .34], [.17, .37], [.05, .47], [.03, .53], [0, .54]], 0, 0, 0, 6)
   for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; b.beam([Math.cos(a) * .115, 0, Math.sin(a) * .115], [Math.cos(a) * .15, .35, Math.sin(a) * .15], .018, .018) }
-  b.use('glow', o.col ?? '#ffb04a', { em: -1.7, v: 0 }); b.lathe([[0, .01], [.1, .01], [.135, .34], [0, .345]], 0, 0, 0, 6)
+  b.use('glow', o.col ?? '#ffb04a', { em: -1.7 - (o.k ?? 0) * 10, v: 0 }); b.lathe([[0, .01], [.1, .01], [.135, .34], [0, .345]], 0, 0, 0, 6)
   if (o.hang) { b.use('metal', '#2f3338'); const q: P3[] = []; for (let i = 0; i <= 10; i++) q.push([Math.cos(i / 10 * 6.2832) * .05, .58 + Math.sin(i / 10 * 6.2832) * .05, 0]); b.tube(q, .012, 4, false) }
   const l = p.lamp(0, .18, 0, o.col ?? '#ffa646', 1 * s, o.power ?? 1); b.pop(); return l
 }
 /** Iron lamp post, slightly crooked. */
-export function lampPost(p: Place, x: number, y: number, z: number, h = 2.9, yaw = 0) {
+export function lampPost(p: Place, x: number, y: number, z: number, h = 2.9, yaw = 0, k?: number) {
   const b = p.b; b.push(x, y, z, yaw, 0, (b.r() - .5) * .05); b.use('stone', '#8f8b80', { moss: .5 }); b.lathe([[0, -.3], [.27, -.3], [.27, .14], [.2, .2], [0, .2]], 0, 0, 0, 8, .06)
   b.use('metal', '#2f3a3a'); b.lathe([[.1, .2], [.06, .5], [.05, h * .6], [.065, h * .61], [.065, h * .64], [.04, h * .66], [.035, h], [0, h + .03]], 0, 0, 0, 8)
-  const c: P3[] = [[0, h - .1, 0], [.18, h + .16, 0], [.44, h + .2, 0], [.58, h + .03, 0]]; b.tube(c, t => .026 - t * .008, 6); b.pop(); b.push(x, y, z, yaw); lantern(p, .58, h - .6, 0, 1.1, { hang: true }); b.pop(); p.solid(x, z, .25)
+  const c: P3[] = [[0, h - .1, 0], [.18, h + .16, 0], [.44, h + .2, 0], [.58, h + .03, 0]]; b.tube(c, t => .026 - t * .008, 6); b.pop(); b.push(x, y, z, yaw); const l = lantern(p, .58, h - .6, 0, 1.1, { hang: true, k }); b.pop(); p.solid(x, z, .25); return l
 }
 export function chimney(p: Place, x: number, y: number, z: number, h: number, w = .9, d = .7, pots = 2, cols: readonly string[] = STONE) {
   const b = p.b; b.push(x, y, z); let yy = 0; while (yy < h) { const c = Math.min(.24 + b.r() * .06, h - yy); for (const s of [-1, 1]) { const k = (yy * 10 | 0) % 2 ? .56 : .44; b.use('stone', pick(b, cols), { moss: .18 }); b.box(w * (s < 0 ? k : 1 - k) - .015, c - .015, d, s < 0 ? -w / 2 + w * k / 2 : w / 2 - w * (1 - k) / 2, yy + c / 2, 0, 0, 0, 0, .03, .01) } yy += c }
@@ -129,9 +129,9 @@ export function gable(p: Place, w: number, d: number, y: number, pitch: number, 
   for (const s of [1, -1]) { b.use('wood', o.barge ?? '#5a4536'); b.box(.1, .5, .1, s * (X + .05), ry + .1, 0, 0, 0, 0, .03); b.ball(.09, s * (X + .05), ry + .4, 0, 1, 1) }
   return ry
 }
-export function barrel(b: Batch, x: number, y: number, z: number, h = .85, c = '#8a6240') { b.push(x, y, z, b.r() * 6); for (let i = 0; i < 12; i++) { b.use('wood', c, { moss: .1 }); b.push(0, 0, 0, i / 12 * 6.2832); const r = h * .36; b.beam([r * .84, 0, 0], [r, h * .5, 0], .19 * h * 1.15, .04); b.beam([r, h * .5, 0], [r * .84, h, 0], .19 * h * 1.15, .04); b.pop() } b.use('wood', c); b.lathe([[0, h * .92], [h * .3, h * .92]], 0, 0, 0, 12); b.use('metal', '#4a4d52'); for (const [q, r] of [[.12, .335], [.35, .378], [.65, .378], [.88, .335]]) b.lathe([[r * h, q * h - .025], [r * h + .012, q * h - .02], [r * h + .012, q * h + .02], [r * h, q * h + .025]], 0, 0, 0, 14); b.pop() }
+export function barrel(b: Batch, x: number, y: number, z: number, h = .85, c = '#8a6240') { b.note('barrel', x, y + h, z); b.push(x, y, z, b.r() * 6); for (let i = 0; i < 12; i++) { b.use('wood', c, { moss: .1 }); b.push(0, 0, 0, i / 12 * 6.2832); const r = h * .36; b.beam([r * .84, 0, 0], [r, h * .5, 0], .19 * h * 1.15, .04); b.beam([r, h * .5, 0], [r * .84, h, 0], .19 * h * 1.15, .04); b.pop() } b.use('wood', c); b.lathe([[0, h * .92], [h * .3, h * .92]], 0, 0, 0, 12); b.use('metal', '#4a4d52'); for (const [q, r] of [[.12, .335], [.35, .378], [.65, .378], [.88, .335]]) b.lathe([[r * h, q * h - .025], [r * h + .012, q * h - .02], [r * h + .012, q * h + .02], [r * h, q * h + .025]], 0, 0, 0, 14); b.pop() }
 export function crate(b: Batch, x: number, y: number, z: number, s = .6, yaw = 0, fill?: string) {
-  b.push(x, y, z, yaw); for (const q of [0, 1, 2]) for (const [dx, dz, r] of [[0, .5, 0], [0, -.5, 0], [.5, 0, 1.5708], [-.5, 0, 1.5708]] as const) { b.use('wood', '#a87f55', { v: .12, moss: .04 }); b.box(s, s * .2, .035, dx * s, s * (.12 + q * .235), dz * s, r) } b.use('wood', '#6b4d35'); b.box(s, .03, s, 0, .03, 0)
+  b.note(fill ? 'fruit' : 'crate', x, y + s, z); b.push(x, y, z, yaw); for (const q of [0, 1, 2]) for (const [dx, dz, r] of [[0, .5, 0], [0, -.5, 0], [.5, 0, 1.5708], [-.5, 0, 1.5708]] as const) { b.use('wood', '#a87f55', { v: .12, moss: .04 }); b.box(s, s * .2, .035, dx * s, s * (.12 + q * .235), dz * s, r) } b.use('wood', '#6b4d35'); b.box(s, .03, s, 0, .03, 0)
   if (fill) for (let i = 0; i < 14; i++) { b.use('plain', fill, { rough: .4, v: .16 }); const a = i * 2.4, r = Math.sqrt(i / 14) * s * .4; b.ball(s * .13, Math.cos(a) * r, s * .62 + .03 * Math.sin(i * 3), Math.sin(a) * r, .92, 1) } b.pop()
 }
 export function pot(p: Place, x: number, y: number, z: number, s = .4, col = '#b5694a', plant = '#e6749a', cell: number = L.rose) { const b = p.b; b.use('plain', col, { moss: .2 }); b.lathe([[0, 0], [s * .34, 0], [s * .5, s * .8], [s * .56, s * .82], [s * .56, s * .95], [s * .46, s * .96], [s * .42, s * .84], [0, s * .82]], x, y, z, 14); clump(p, x, y + s * 1.35, z, s * .62, s * .55, 14, s * .75, L.broad, '#24523a', '#8cbb52', .08, -.5); clump(p, x, y + s * 1.5, z, s * .62, s * .5, 9, s * .55, cell, plant, plant, .08, -.1) }
