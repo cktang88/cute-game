@@ -6,6 +6,7 @@ import { valley } from '../../core/valley.ts'
 import { clearGround } from '../../world/flora/api.ts'
 import { Batch, type P3, Place, rgb, spline } from '../kit.ts'
 import { L, poolMat, uber } from '../material.ts'
+import { soundAt } from '../../ui/audio/works.ts'
 import { found, state } from '../state.ts'
 import * as A from '../arch.ts'
 import { cascade, splashes } from '../cascade.ts'
@@ -72,13 +73,13 @@ export function waterwheel(ctx: Ctx) {
   const drops = splashes(p, [[0, .1, 1.9, .9, 40], [0, .1, -2, .5, 18], [.95, 5.45, -.8, .3, 16], [way[0][0] - .2, sm[0] + .1, way[0][2] - .1, .35, 16]])
 
   // ---- state
-  let on = false, fill = 0, speed = 0, push = 0, was = false, creak = 0, waiting = false
+  let on = false, fill = 0, speed = 0, push = 0, was = false, waiting = false
   const jewel = () => valley.has('wheel') || found.has('wh-jewel'), clear = () => found.has('wh-log0') && found.has('wh-log1'), pose = (k: number) => { wheel.position.y = AX - .1 * (1 - k); wheel.rotation.z = .055 * (1 - k) }
   const paint = () => { gem.material.color.set(['#e99a2c', '#9a63d6', '#79d0dc', '#2fa56e', '#f0a9bd', '#dfe8f7', '#ffb27a'][T['wh-hue'] ?? 0]) }
   const lay = () => { const ok = valley.has('wheel'); logs.forEach((l, i) => { if (!l.busy) setLog(i) }); ivy.show(!ok && !found.has('wh-push')); stone.show(jewel()); paint(); pose(jewel() ? 1 : 0) }
   const water = (k: number) => { fill = k; const n = Math.round(k * QUADS); ribbon.visible = n > 0; ribbon.geometry.setDrawRange(0, n * 6); fall.grow(k * QUADS > 41 ? 1 : 0); drops.on[3] = k * QUADS > 41 ? 1 : 0; still.visible = k >= 1 }
   p.movers.push((c, dt, d) => { const go = on && !waiting; speed += ((go ? -.42 : 0) - speed) * Math.min(1, dt * (go ? .55 : 1.5)); turn.rotation.x += speed * dt + push * dt; const wet = Math.min(1, Math.abs(speed) / .3); spill.forEach(s => s.grow(wet > .8 ? 1 : 0)); drops.on[0] = wet; drops.on[1] = wet * .6; drops.on[2] = wet > .8 ? 1 : 0; drops.mesh.visible = wet > .05 && d < 90; if (drops.mesh.visible) drops.night(c.clock.night)
-    if (wet > .3 && d < 40 && (creak -= dt) < 0) { creak = 2.6 + Math.random() * 1.6; const at = W(0, AX, 0); c.audio.play('step-wood', { at, pitch: .42 + Math.random() * .08, volume: .22 }); c.audio.play('water', { at: W(0, .2, 1.5), pitch: .7, volume: .16 }) } })
+ })
 
   // ---- by hand
   logs.forEach((l, i) => p.use(1.7, .6, -4.3 - i * .8, 2.3, () => valley.has('wheel') || found.has('wh-log' + i) || l.busy || (i === 0 && !found.has('wh-log1')) ? null : i ? 'Heave the driftwood out of the race' : 'Heave out the last of it', () => { l.busy = true; const q0 = l.grp.position.clone(), r0 = l.grp.rotation.y, v = W(q0.x, .2, q0.z); void ctx.player.act('mine'); ctx.audio.play('step-wood', { at: v, pitch: .5 }); later(.45, () => { ctx.audio.play('splash', { at: v, pitch: .8 }); burst(ctx, v.x, .15, v.z, { col: '#bfe0e2', up: 2, n: 26 }) })
@@ -102,6 +103,7 @@ export function waterwheel(ctx: Ctx) {
     later(6.5, () => { if (Math.hypot(ctx.player.position.x - p.ox, ctx.player.position.z - p.oz) < 25) gaze(ctx, W(7.5, 9.6, -3.2), W(17, 4.6, 8.5), 5.4, 48); ctx.ui.toast('Round it goes. Up comes the river, a bucket at a time.', { kind: 'good' }) })
   })
   let sig = ''; job(() => { const s = ['wh-log0', 'wh-log1', 'wh-push', 'wh-jewel'].map(k => found.has(k) ? 1 : 0).join('') + (T['wh-hue'] ?? 0); if (s !== sig && !logs.some(l => l.busy) && !push && !waiting) { sig = s; lay() } return false })
+  soundAt('wheel', [[p.ox, 1, p.oz]], () => on && Math.abs(speed) > .15, .93); soundAt('channel', line.filter((_, i) => i % 6 === 0).map(q => [q[0] + p.ox, q[1], q[2] + p.oz] as const), () => on && fill > .5)
   countSteps('wheel', () => valley.has('wheel') ? 5 : ['wh-log0', 'wh-log1', 'wh-push', 'wh-jewel'].filter(k => found.has(k)).length)
   dev({ group: 'Valley', label: 'Waterwheel, by hand', find: 'bearing race flume channel', state: () => valley.has('wheel') ? 'turning' : `step ${mending.step('wheel')} of 5`, actions: { Go: c => c.player.teleport(p.ox + 6.6, p.oz, -Math.PI / 2), 'To the bearing': () => { valley.undo('wheel'); forget('wh-'); for (const k of ['wh-log0', 'wh-log1', 'wh-push']) found.add(k); if (!bearing.has(ctx)) ctx.inventory.add('amethyst', 1) }, Reset: () => { valley.undo('wheel'); forget('wh-') } } })
   A.lantern(p, .92, 2.2, -3.75, .85); A.lantern(p, -1.33, 1.05, 3.5, .85)

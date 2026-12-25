@@ -56,6 +56,7 @@ const RULES: Rule[] = [
   { id: 'acorn', n: 7, per: [1, 1], rad: 0, w: (x, z, f) => 0.12 + f * 0.6 + N.mother(x, z) * 0.6, s: 1, days: 1, kind: 'tree' },
   { id: 'wheat', n: 7, per: [3, 5], rad: 1.5, w: (x, z, f) => (1 - f) * (N.mill(x, z) + N.home(x, z) * 0.12), s: 1, days: 2, kind: 'patch' },
   { id: 'oats', n: 6, per: [3, 5], rad: 1.5, w: (x, z, f) => (1 - f) * (N.mill(x, z) * 0.6 + N.village(x, z) * 0.4), s: 1, days: 2, kind: 'patch' },
+  { id: 'tea-leaves', n: 11, per: [2, 4], rad: 3, w: (x, z) => N.springs(x, z), s: 1, days: 2, kind: 'bush' },
 ]
 /** River stones in twos to fours on the bank between home and the bridge, where the path looks over it: x, z, how many. The water's edge itself is under the bank, out of sight. */
 const BANK: [number, number, number][] = [[34, 74, 3], [36.2, 82, 2], [34, 90.2, 3], [32.4, 98, 2], [30, 102, 2], [51, 97, 2], [47.4, 104, 2], [44.6, 109, 2]]
@@ -94,7 +95,7 @@ function place() {
         taken.push({ x: px, z: pz, r: sep }); got++
         const s: Spawn = { key: `${R.id}${ri}-${c}-${got}`, id: R.id, kind, x: px, z: pz, y: kind === 'lily' ? 0.02 : py - (tree ? 0.04 : bush ? 0.06 : 0.02) - (R.sink ?? 0), yaw: rnd() * 6.283, s: R.s * (0.82 + rnd() * 0.4), v: uid++, days: R.days, night: !!R.night, luck: R.luck ?? 1, rare: ctx.items.get(R.id).rarity, back: 0, r: 0, sq: 0, wob: 9, amp: 0, dir: 0, grow: 1, on: true }
         if (shore) s.y = py - 0.04
-        spawns.push(s); if (tree || bush) { big.push(s); const w = tree ? treeShape(s.id, s.v % 2) : bushModel(s.id, 1, s.v % 3); s.fruit = w.anchors.map(() => 1); s.r = w.r; s.s = 0.9 + rnd() * 0.25; removeShrubs(px, pz, tree ? 3.6 : 1.7); if (tree) for (let q = 0; q < 5; q++) { const a = q * 1.9 + px, e = 0.5 + hash1(q + uid) * 0.9; clearGround(px + Math.sin(a) * e, pz + Math.cos(a) * e, 0.45 + hash1(q * 3 + uid) * 0.5) } if (tree) { stampContact(px, pz, w.r * s.s * 2.2, { litter: 0.9, moss: 0.5, shade: 0.6, spread: 1.1 }); ctx.spaces.world.colliders.add({ kind: 'circle', x: px, z: pz, r: w.r * s.s })
+        spawns.push(s); if (tree || bush) { big.push(s); const w = tree ? treeShape(s.id, s.v % 2) : bushModel(s.id, 1, s.v % 3); s.fruit = w.anchors.map(() => 1); s.r = w.r; s.s = 0.9 + rnd() * 0.25; removeShrubs(px, pz, tree ? 3.6 : 1.7); if (R.id === 'tea-leaves') clearGround(px, pz, 1.7); if (tree) for (let q = 0; q < 5; q++) { const a = q * 1.9 + px, e = 0.5 + hash1(q + uid) * 0.9; clearGround(px + Math.sin(a) * e, pz + Math.cos(a) * e, 0.45 + hash1(q * 3 + uid) * 0.5) } if (tree) { stampContact(px, pz, w.r * s.s * 2.2, { litter: 0.9, moss: 0.5, shade: 0.6, spread: 1.1 }); ctx.spaces.world.colliders.add({ kind: 'circle', x: px, z: pz, r: w.r * s.s })
           for (let q = 0; q < 3; q++) { const b = s.yaw + q * 2.2, br = 0.95 + hash1(s.v * 5 + q) * 1.1, wx = px + Math.sin(b) * br, wz = pz + Math.cos(b) * br, k = key(wx, wz), fall: Spawn = { ...s, key: `${s.key}w${q}`, kind: 'item', x: wx, z: wz, y: heightAt(wx, wz) - 0.02, yaw: b * 3, s: TREES[s.id].fruit * 1.6, v: uid++, r: 0, fruit: undefined, it: undefined, luck: q ? 0.6 : 1 }; spawns.push(fall); (grid.get(k) ?? grid.set(k, []).get(k)!).push(fall) } } }
         else { const k = key(px, pz); (grid.get(k) ?? grid.set(k, []).get(k)!).push(s) }
       }
@@ -155,7 +156,7 @@ function shake(s: Spawn) {
     take.forEach((i, n) => after(0.05 + n * (tree ? 0.09 : 0.07) + Math.random() * 0.04, () => {
       s.fruit![i] = 0; dirty = true; const q = anchor(s, i, new THREE.Vector3()), size = (tree ? TREES[s.id].fruit : bushFruit(s.id)) * s.s
       if (tree) { const dx = ctx.player.position.x - q.x, dz = ctx.player.position.z - q.z; q.y -= size * 0.5; dropFruit(s.id, q, size * 1.4 /* easier to spot in the grass */, new THREE.Vector3(dx * 0.12 + Math.random() - 0.5, 0.6, dz * 0.12 + Math.random() - 0.5)); sound('pick', q, 0.7 * note(n), 0.35) }
-      else collect(s.id, q, { size: 0.34, up: 0.5, hang: 0.2 })
+      else collect(s.id === 'tea-leaves' && ctx.clock.hour >= 5 && ctx.clock.hour < 10 /* with the dew on */ ? 'perfect-tea-leaves' : s.id, q, { size: 0.34, up: 0.5, hang: 0.2 })
     }))
     if (left.length <= take.length) { s.back = ctx.clock.day + s.days; s.on = false }
   }, 0.42)

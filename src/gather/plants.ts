@@ -27,7 +27,7 @@ const BUSH: Record<string, Leafy & { h: number; w: number; lobes: number; fruit:
   blackberry: { c0: C('#28553a'), c1: C('#4e8a3e'), c2: C('#a3c653'), len: 0.24, w: 0.42, serr: 0.1, h: 0.85, w2: 0, lobes: 6, fruit: 0.24 } as any,
   blueberry: { c0: C('#25603f'), c1: C('#4f9a4c'), c2: C('#a4d468'), len: 0.16, w: 0.42, h: 0.62, lobes: 5, fruit: 0.23 } as any,
 }
-BUSH.blackberry.w = 0.42; BUSH.blueberry.w = 0.42
+BUSH['tea-leaves'] = { c0: C('#1f5230'), c1: C('#3f8a3a'), c2: C('#a9d24f'), len: 0.17, w: 0.3, serr: 0.06, h: 0.72, lobes: 7, fruit: 0.17 } as any; BUSH.blackberry.w = 0.42; BUSH.blueberry.w = 0.42
 export function bushModel(id: string, lod: 0 | 1 | 2 | 3, variant = 0): Woody {
   const key = `bush:${id}:${lod}:${variant}`; let r = cache.get(key); if (r) return r
   const B = BUSH[id], s = new Sculpt([0.5, 0.24, 0.11, 0.06][lod]), sh = new Sculpt(0.06), anchors: P3[] = [], sd = variant * 5.3 + 1

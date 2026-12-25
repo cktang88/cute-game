@@ -28,15 +28,20 @@ const rayBlur = `uniform sampler2D uT; uniform vec2 uSun; uniform float uLen; vo
 const dofFrag = `uniform sampler2D uC; uniform float uFocus, uAmt; uniform vec2 uPx; ${DEPTH} float coc(float z){ return clamp((abs(z - uFocus) - uFocus * .22) / max(uFocus, z) * 1.5, 0., 1.) * uAmt; }
 void main(){ float z = lin(textureLod(uD, vUv, 0.).r), c0 = coc(z); vec3 s = textureLod(uC, vUv, 0.).rgb; float w = 1.; for (int i = 1; i < 40; i++){ float r = sqrt(float(i) / 40.) * 11., a = float(i) * 2.3999632; vec2 uv = vUv + vec2(cos(a), sin(a)) * r * uPx; float zz = lin(textureLod(uD, uv, 0.).r), c = coc(zz); if (zz > z) c = min(c, c0 * 1.5); float k = smoothstep(r - 1.5, r + 1.5, c * 11.); s += min(textureLod(uC, uv, 0.).rgb, 6.) * k; w += k; } o = vec4(s / w, 1.); }`
 const finalFrag = `uniform sampler2D uC, uAO, uBloom, uRays; uniform float uAOn, uBloomK, uRayK, uExp, uSat, uNight, uGold, uWorld, uTime, uFx; uniform vec3 uRayC; uniform vec2 uPx;
-vec3 gt(vec3 x){ const float P = 1., a = 1.06, m = .21, l = .40, c = 1.42; float l0 = (P - m) * l / a, S0 = m + l0, S1 = m + a * l0, C2 = a * P / (P - S1), CP = -C2 / P; vec3 w0 = 1. - smoothstep(0., m, x), w2 = step(m + l0, x), w1 = 1. - w0 - w2; return m * pow(x / m, vec3(c)) * w0 + (m + a * (x - m)) * w1 + (P - (P - S1) * exp(CP * (x - S0))) * w2; }
+float gtToe = 1.42;
+vec3 gt(vec3 x){ const float P = 1., a = 1.06, m = .21, l = .40; float c = gtToe; float l0 = (P - m) * l / a, S0 = m + l0, S1 = m + a * l0, C2 = a * P / (P - S1), CP = -C2 / P; vec3 w0 = 1. - smoothstep(0., m, x), w2 = step(m + l0, x), w1 = 1. - w0 - w2; return m * pow(x / m, vec3(c)) * w0 + (m + a * (x - m)) * w1 + (P - (P - S1) * exp(CP * (x - S0))) * w2; }
 vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 void main(){ vec3 c = max(textureLod(uC, vUv, 0.).rgb, 0.); if (any(isnan(c))) c = vec3(0.);
   if (uAOn > .5){ vec4 a = textureLod(uAO, vUv, 0.); if (uWorld < .5) a = mix(vec4(0., 0., 0., 1.), a, .65); float l = dot(c, vec3(.2126, .7152, .0722)); vec3 ao = pow(vec3(a.a), vec3(1.12, 1.03, .88)); ao = mix(ao, vec3(1.), smoothstep(.5, 2.2, l) * .7); c = c * ao + a.rgb * (c / (l + .12)) * .16; }
   c += textureLod(uBloom, vUv, 0.).rgb * uBloomK; c += textureLod(uRays, vUv, 0.).rgb * uRayC * uRayK; c *= uExp;
   vec2 q = vUv - .5; c *= 1. - dot(q, q) * .52;
   { float m = max(c.r, max(c.g, c.b)), k = m > .9 ? (.9 + 1.15 * (1. - exp(-(m - .9) * .45))) / m : 1.; c *= mix(1., k, uNight * uWorld); } // after dark a lantern keeps its colour instead of burning out
+  float nk = .5 * uNight * uWorld, nw = smoothstep(0., .35, (c.r - c.b) / max(max(c.r, max(c.g, c.b)), 1e-4)); // night is a hue, not darkness: lift what no lamp reaches and turn it blue-violet; nw = lamplit or warm-coloured
+  c *= 1. + nk * .62 * (1. - smoothstep(.12, .45, max(c.r, max(c.g, c.b)))) * (1. - .75 * nw);
+  { float lim = mix(c.r, c.b, .58); c.g = mix(c.g, min(c.g, lim + max(c.g - lim, 0.) * .35), min(1., 2. * nk) * smoothstep(.08, .45, (c.b - c.r) / max(c.b, 1e-4))); } // turquoise turns blue; what is really green stays green
+  c *= mix(vec3(1.), vec3(1.14, .95, 1.16), nk * (1. - nw)); gtToe = 1.42 + .10 * nk;
   vec3 t = gt(c); float L = dot(c, vec3(.2126, .7152, .0722)); vec3 h = c / max(L, 1e-4) * gt(vec3(L)); t = mix(t, clamp(h, 0., 1.), .28);
-  float l = dot(t, vec3(.2126, .7152, .0722)); t = mix(vec3(l), t, uSat);
+  float l = dot(t, vec3(.2126, .7152, .0722)); t = mix(vec3(l), t, uSat * (1. + .36 * nk * (1. - nw))); { float ch = max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b)); t = mix(t, vec3(l) * vec3(1.02, .97, 1.12), nk * .75 * smoothstep(.30, .75, ch) * step(t.r, t.b)); } // navy and plum, not royal blue
   { float hiC = max(t.r, t.g), y = smoothstep(.25, .75, (min(t.r, t.g) - t.b) / max(hiC, .02)) * smoothstep(-.02, .10, (t.g - t.r) / max(t.g, .02)) * uWorld * (1. - smoothstep(.45, .85, l) * .6); t = mix(t, t * vec3(.80, .90, 1.) + vec3(0., .008, .055) * smoothstep(0., .3, l), y * .38); } // lime toward olive and sea green
   { float gn = smoothstep(.03, .22, (t.g - max(t.r, t.b)) / max(t.g, .02)) * uWorld * (1. - uNight), gl = dot(t, vec3(.2126, .7152, .0722)), dk = 1. - smoothstep(.05, .32, gl); // plants step back so that the animal, the flowers and the lamps carry the colour
     t = mix(t, mix(vec3(gl), t, .87 - .05 * dk) * mix(vec3(1.), vec3(.90, .92, 1.03), dk), gn); }

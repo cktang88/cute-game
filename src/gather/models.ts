@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import type { ItemDef } from '../core/types.ts'
 import { at, C, GOLDEN, hash1, mix, mul, n3, ring, Sculpt, ss, TAU, type P3, type RGB, type Surf } from './geo.ts'
 import { loaf, sack, sheaf } from './grain.ts'
+import { cherryItem, honeyItem, teaItem } from './cups.ts'
 import { gemMat, goldMat, hanging, plantMat, plantWindMat } from './materials.ts'
 
 const G1 = C('#6fa53c'), G2 = C('#a9cf5a'), DG = C('#3f7a3a'), STEM = C('#7fa648'), BARK = C('#6b4a30'), BARK2 = C('#a07a52')
@@ -354,7 +355,7 @@ export const CROSSES: { id: string; of: string; mate: string; name: string; desc
 ]
 const FLOWERS: Record<string, (p?: Pal) => B> = { daisy, poppy, lavender, foxglove, bluebell, sunflower, moonbell }
 const BUILD: Record<string, B> = {
-  apple, plum, pear, blackberry, strawberry, blueberry, cloudberry, acorn, hazelnut, chestnut, pinecone, chanterelle, porcini, flyagaric, morel, glowcap, waterlily, carrot, pumpkin, tomato, cabbage, wheat: sheaf(false), oats: sheaf(true), flour: sack(false), 'flour-fine': sack(true), bread: loaf(false), 'bread-fine': loaf(true), driftwood, feather, riverstone,
+  apple, plum, pear, blackberry, strawberry, blueberry, cloudberry, acorn, hazelnut, chestnut, pinecone, chanterelle, porcini, flyagaric, morel, glowcap, waterlily, carrot, pumpkin, tomato, cabbage, 'coffee-cherry': cherryItem, 'tea-leaves': teaItem, honey: honeyItem, wheat: sheaf(false), oats: sheaf(true), flour: sack(false), 'flour-fine': sack(true), bread: loaf(false), 'bread-fine': loaf(true), driftwood, feather, riverstone,
   silver: silverWire, gold: nugget('#e0a128', '#ffe08a', '#8a4f10'), quartz, amber, amethyst, aquamarine, emerald, moonstone, sunopal,
   ...Object.fromEntries(Object.entries(FLOWERS).map(([k, f]) => [k, f()])), ...Object.fromEntries(CROSSES.map(c => [c.id, FLOWERS[c.of](c.pal)])),
 }
@@ -375,9 +376,11 @@ const hung = new Map<Part[], Part[]>()
 export function hungParts(id: string, lod: 0 | 1 | 2 | 3 = 0): Part[] { const p = itemParts(id, lod); let r = hung.get(p); if (!r) hung.set(p, r = p.map(q => ({ geo: q.geo, mat: hanging(q.mat) }))); return r }
 export function buildItem(id: string, lod: 0 | 1 = 0) { const g = new THREE.Group(); for (const p of itemParts(id, lod)) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = true; m.receiveShadow = true; g.add(m) } g.name = id; return g }
 /** Attaches builders to the shared defs, adds cross-breeds and the perfect specimens of anything that can be grown. */
+/** Not planted from the bag, but there is a perfect one all the same. */
+const BEST = ['coffee-cherry', 'tea-leaves', 'honey']
 export function itemDefs(have: ItemDef[]): ItemDef[] {
   const out: ItemDef[] = have.filter(d => BUILD[d.id]).map(d => ({ ...d, build: () => buildItem(d.id) }))
   for (const c of CROSSES) { const o = have.find(d => d.id === c.of)!; out.push({ ...o, id: c.id, name: c.name, desc: c.desc, color: c.color, value: Math.round(o.value * 2.2) + 4, rarity: Math.min(3, o.rarity + 2) as 0, growsInto: c.id, tags: ['cross'], build: () => buildItem(c.id) }) }
-  for (const d of out.filter(d => d.growsInto)) out.push({ ...d, id: `perfect-${d.id}`, name: `Perfect ${d.name.toLowerCase()}`, desc: 'Gold at the edges. It knows.', value: d.value * 3, rarity: Math.min(3, d.rarity + 1) as 0, tags: [...d.tags ?? [], 'perfect'], build: () => buildItem(`perfect-${d.id}`) })
+  for (const d of out.filter(d => d.growsInto || BEST.includes(d.id))) out.push({ ...d, id: `perfect-${d.id}`, name: `Perfect ${d.name.toLowerCase()}`, desc: 'Gold at the edges. It knows.', value: d.value * 3, rarity: Math.min(3, d.rarity + 1) as 0, tags: [...d.tags ?? [], 'perfect'], build: () => buildItem(`perfect-${d.id}`) })
   return out
 }
