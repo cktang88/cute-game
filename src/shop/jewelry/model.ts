@@ -185,7 +185,22 @@ class Smith {
       curl(0.54, 0.12, 0.15, -2.2, -1); curl(0.3, 0.02, 0.115, -0.6, 1); curl(0.78, 0.02, 0.105, 3.6, -1); this.wire([V(-0.02, -0.05, 0), V(0.14, -0.13, 0), V(0.4, -0.2, 0), V(0.68, -0.17, 0), V(1.06, -0.05, 0)].map(p => p.multiplyScalar(L)), r * 0.55, { m, taper: 0.7 })
     } else if (d === 'ginkgo') { this.fan(L * 0.92, m.clone().multiply(new THREE.Matrix4().makeRotationZ(0.22))); this.fan(L * 0.6, m.clone().multiply(new THREE.Matrix4().makeTranslation(L * 0.06, -L * 0.05, r * 0.7)).multiply(new THREE.Matrix4().makeRotationZ(-0.72))) }
     else if (d === 'knot') { this.knot(L * 0.33, m.clone().multiply(new THREE.Matrix4().makeTranslation(L * 0.42, 0, 0))); this.bead(V(L * 0.04, 0, 0), r * 1.1, m); this.bead(V(L * 0.82, 0, 0), r * 1.3, m); this.bead(V(L * 0.42, 0, 0), r * 0.9, m) }
-    else if (d === 'filigree') {
+    else if (d === 'crystal') { // a spray of six-sided points, each cut clean, on a bed of grains
+      this.enamel(() => { for (const [a, l, w, x, z] of [[0.04, 1, 0.095, 0, 0.5], [0.42, 0.74, 0.078, 0.02, 0], [-0.36, 0.66, 0.07, 0.02, 0.2], [0.86, 0.46, 0.06, 0, -0.1], [-0.8, 0.4, 0.056, 0, 0]]) {
+        const R = w * L, H = l * L, tip = R * 2.3, ps: number[] = [], P = (i: number, X: number, q: number): number[] => { const b = i * Math.PI / 3 + a * 5; return [X, Math.cos(b) * q, Math.sin(b) * q * 0.86] }, top = [H, R * 0.22, R * 0.12]
+        for (let i = 0; i < 6; i++) { const c0 = H - tip * (0.82 + (i % 3) * 0.12), c1 = H - tip * (0.82 + ((i + 1) % 6 % 3) * 0.12), A = P(i, 0, R * 0.72), B = P(i + 1, 0, R * 0.72), C = P(i + 1, c1, R), D = P(i, c0, R); ps.push(...A, ...B, ...C, ...A, ...C, ...D, ...D, ...C, ...top) }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.computeVertexNormals(); this.put(g, WOOD[this.n++ % 3], m.clone().multiply(new THREE.Matrix4().makeTranslation(x * L, 0, z * r)).multiply(new THREE.Matrix4().makeRotationZ(a)))
+      } }); for (const [x, y, k] of [[0.02, 0.08, 1], [0.04, -0.07, 0.9], [-0.02, 0, 1.1], [0.1, 0.17, 0.6], [0.09, -0.15, 0.55], [0.14, 0.02, 0.6]]) this.bead(V(x * L, y * L, r * 0.6), r * 0.75 * k, m)
+    } else if (d === 'moons') { // five moons on one bent wire: the lit part a dome, the rest only a ring
+      const T = L * 1.22, y = (x: number) => 0.16 * Math.sin(x * Math.PI) * T; this.wire(Array.from({ length: 12 }, (_, i) => V(i / 11 * T * 0.95, y(i / 11), -r * 0.5)), r * 0.42, { m, wood: true, seg: 24 })
+      for (const [x, q, k] of [[0.08, 0.082, 0.45], [0.275, 0.106, 0], [0.525, 0.15, -1], [0.775, 0.106, 0], [0.97, 0.082, 0.45]]) {
+        const s = x > 0.6 ? -1 : 1, R = q * T, M = m.clone().multiply(new THREE.Matrix4().makeTranslation(x * T, y(x), 0)), nu = 20, nv = 8, ps: number[] = [], ix: number[] = []
+        for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const a = (i / nu - 0.5) * Math.PI, X = Math.cos(a) * (k + (1 - k) * j / nv), Y = Math.sin(a); ps.push(s * X * R, Y * R, Math.sqrt(Math.max(0, 1 - X * X - Y * Y)) * R * 0.55) }
+        for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; s > 0 ? ix.push(a, a + 1, b, b, a + 1, b + 1) : ix.push(a, b, a + 1, b, b + 1, a + 1) }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setIndex(ix); g.computeVertexNormals(); this.enamel(() => this.put(g, GRASS[this.n++ % 4], M))
+        this.wire(circle(36, t => V(Math.cos(t) * R, Math.sin(t) * R, 0)), r * 0.32, { closed: true, m: M, wood: true }); if (k > -1) this.wire(Array.from({ length: 10 }, (_, i) => { const a = (i / 9 - 0.5) * Math.PI; return V(s * k * Math.cos(a) * R, Math.sin(a) * R, Math.sqrt(Math.max(0, (1 - k * k) * Math.cos(a) ** 2)) * R * 0.55) }), r * 0.2, { m: M, wood: true })
+      }
+    } else if (d === 'filigree') {
       const sc = (x: number, y: number, R: number, s: number) => this.wire(Array.from({ length: 20 }, (_, i) => { const t = i / 19, a = t * Math.PI * 3.1, q = R * (1 - t * 0.82); return V(x + R - Math.cos(a) * q, y + s * Math.sin(a) * q, 0) }), r * 0.42, { m, taper: 0.35 })
       sc(0, 0, L * 0.24, 1); sc(0, 0, L * 0.24, -1); sc(L * 0.42, L * 0.05, L * 0.15, 1); sc(L * 0.42, -L * 0.05, L * 0.15, -1)
       for (const [x, y, k] of [[0.5, 0, 1], [0.8, 0, 0.9], [0.92, 0, 0.65], [0.36, 0.25, 0.7], [0.36, -0.25, 0.7], [0.66, 0.16, 0.6], [0.66, -0.16, 0.6]]) this.bead(V(x * L, y * L, 0), r * 0.75 * k, m)
@@ -268,7 +283,7 @@ function make(p: Piece) {
       const x = k * 0.23, M = (y: number, rz: number) => at(x, y, -0.01, rz)
       s.wire([V(x, 0.64, 0), V(x, 0.76, 0.03), V(x, 0.85, -0.01), V(x, 0.8, -0.085), V(x, 0.62, -0.1)], 0.012, { seg: 26 }); s.bead(V(x, 0.63, 0), 0.022)
       const main = n === 1 ? 0.13 : 0.11, st = k === -side || n < 3 ? [a, b, c] : [a, c, b]; let y = 0.6 - main * 1.1; s.wire([V(x, 0.625, 0), V(x, 0.6 - main * 0.12, 0)], 0.009, { seg: 5 })
-      s.set(st[0], V(x, y, 0), F, main); if (d !== 'plain' && d !== 'knot') { s.ornament(d, 0.115, M(y + 0.02, 0.55), 0.012); s.ornament(d, 0.115, M(y + 0.02, Math.PI - 0.55), 0.012) }
+      s.set(st[0], V(x, y, 0), F, main); if (d !== 'plain' && d !== 'knot') for (const q of [-1, 1]) s.ornament(d, d === 'moons' ? 0.08 : 0.105, at(x + q * main * (/pear|marquise|gourd/.test(st[0].cut) ? 0.6 : 0.88), y + main * 0.34, -0.01, q > 0 ? 0.36 : Math.PI - 0.36), 0.011)
       y -= main * 1.15
       for (const g of st.slice(1, n)) { s.wire([V(x, y + 0.01, 0), V(x, y - 0.03, 0)], 0.009); y -= 0.03 + 0.07; s.set(g, V(x, y, 0), F, 0.065); y -= 0.075 }
       s.wire([V(x, y + (n === 1 ? 0.03 : 0.02), 0), V(x, y - 0.025, 0)], 0.008, { seg: 5 }); s.bead(V(x, y - 0.025, 0), 0.02); if (d === 'knot') { s.knot(0.045, at(x, y - 0.09, 0)); s.tassel(V(x, y - 0.155, 0), 0.24) }

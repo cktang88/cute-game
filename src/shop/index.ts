@@ -17,7 +17,8 @@ import { openBuyer, openSeller, setupSellers } from './sellers.ts'
 import type { Stop } from './people/types.ts'
 import { did, initState, person, S, wear } from './state.ts'
 import { costTick, keep, type Block } from './cost.ts'
-import { converse, registerMet, setupTalk, talkTick } from './talk.ts'
+import { found } from '../explore/state.ts'
+import { converse, registerMet, reward, setupTalk, talkTick } from './talk.ts'
 import { dress, invite, raise, setupStall, tend, tradeTick } from './trade.ts'
 import { answers, openBoard, refill, setupBoard } from './wants.ts'
 export { openBench, buildBench }
@@ -39,10 +40,13 @@ function furnish(ctx: Ctx) {
   use(86.3, 98.5, 1.9, 'Sit down at the bench', () => openBench(ctx)); const there = (id: string, x: number, z: number) => () => { const b = bodies.find(q => q.v.id === id)!; return !person(id).met || b.inside || Math.hypot(b.pos.x - x, b.pos.z - z) > 6 ? null : id === 'nettle' ? 'Look over the cart' : 'Show Fennimore what you have' }
   use(75.4, 98.9, 2.1, there('nettle', 75, 98), () => openSeller(ctx), 1.2); use(77.5, 108.6, 2.1, there('fennimore', 77.5, 109.4), () => openBuyer(ctx), 1.2)
 }
+/** Patterns the valley teaches: what a solved puzzle looked like, worked in metal. */
+const LEARNT = [['grotto', 'crystal'], ['stones', 'moons']] as const
 let poiT = 0, lateT = 0, late = 0
 /** Notes what the villagers may later say they saw: being up at night, and who was under the bridge with a hammer. */
 function noticed(ctx: Ctx, dt: number) {
-  if ((lateT -= dt) > 0) return; lateT = 1; const h = ctx.clock.hour; if (h > 4 && h < 23.2) { late = 0; return } if (++late > 20) did('late')
+  if ((lateT -= dt) > 0) return; lateT = 1; if (!ctx.ui.openPanel && ctx.space.id === 'world') for (const [k, detail] of LEARNT) if (found.has(k) && !S.details.includes(detail)) { reward(ctx, null, { detail }); break }
+  const h = ctx.clock.hour; if (h > 4 && h < 23.2) { late = 0; return } if (++late > 20) did('late')
   if (ctx.space.id !== 'world' || S.did.includes('hammer') || h > 1.5 && h < 23) return; const b = bodies.find(q => q.v.id === 'marlow'); if (b?.there && b.stop?.at === 'bridge' && !b.inside && ctx.player.position.distanceTo(b.pos) < 26) did('hammer')
 }
 /** Places count as visited for conversation once you have stood in them. */

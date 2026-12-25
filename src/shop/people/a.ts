@@ -57,6 +57,7 @@ export const OSRIC: Villager = {
     { id: 'o12', if: w => w.f > 45, hot: 1, say: ['I have adjusted my route.', 'I now pass your gate at a quarter to nine. There is no lantern there. It is not on the way to anything.', 'I merely thought I would mention it, in case you had noticed an owl.'], ask: [['I had noticed an owl.', ['happy|And you did not mind the owl.'], 5], ['I could put a lamp out for you.', ['sad|...', 'At the gate. For an owl. Do excuse me. It is the damp.'], 7]] },
     { id: 'o13', if: w => w.sales > 5, say: ['Your stall does very nicely in the evening light. I have been positioning myself to admire it without being mistaken for a customer.'] },
     { id: 'o14', if: w => w.weather === 'wind', hot: 2, say: ['I do beg your pardon, I am a little out of breath. The wind has put out six of them twice.', 'I have been up and down that pier since supper. I have a blister.'] },
+    { id: 'o16', if: w => w.solved('stones'), hot: 3, say: ['I beg your pardon, but was it you? The Stones. Somebody has played them in their right order.', 'I have that tune written down from years ago. I had filed it under weather.'] },
     { id: 'o15', say: ['I have had words with Tilly about the hour at which she starts that mill. I had looked in at six for my loaf, and I was home and very nearly asleep, and it began.', 'She said it was the wind that started it. I said, then she might have words with the wind. I am aware that I was not at my best.'] },
   ],
   story: [

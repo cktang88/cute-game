@@ -2,7 +2,7 @@
  *  The last three are the player's own design. Ids without them are older pieces: each stone takes its usual cut. */
 export const FORMS = ['ring', 'pendant', 'earrings', 'brooch', 'circlet', 'bracelet', 'hairpin', 'lock'] as const
 export const METALS = ['grass', 'silver', 'gold'] as const
-export const DETAILS = ['plain', 'leaf', 'wave', 'filigree', 'bamboo', 'cloud', 'ginkgo', 'knot'] as const
+export const DETAILS = ['plain', 'leaf', 'wave', 'filigree', 'bamboo', 'cloud', 'ginkgo', 'knot', 'crystal', 'moons'] as const
 export const GEMS = ['quartz', 'amber', 'amethyst', 'aquamarine', 'emerald', 'moonstone', 'sunopal', 'jade'] as const
 export const CUTS = ['round', 'oval', 'cushion', 'step', 'pear', 'marquise', 'dome', 'bead', 'peace', 'gourd'] as const
 export const SETTINGS = ['claw', 'rim', 'pearls', 'lotus', 'ruyi', 'moongate', 'unseen'] as const
@@ -40,6 +40,8 @@ export const DETAIL_INFO: Record<Detail, { label: string; note: string; mul: num
   cloud: { label: 'Auspicious cloud', note: 'Good news, on its way, in no hurry.', mul: 1.14 },
   ginkgo: { label: 'Ginkgo', note: 'Older than flowers. Does not bring it up.', mul: 1.16 },
   knot: { label: 'Knot and tassel', note: 'Silk cord, no beginning, no end, one tassel.', mul: 1.15 },
+  crystal: { label: 'Crystal points', note: 'It grew this way in the dark, with nobody watching.', mul: 1.2 },
+  moons: { label: 'Moon phases', note: 'A whole month, in the time it takes to look down.', mul: 1.2 },
 }
 export const GEM_INFO: Record<Gem, { label: string; value: number; color: string; hue: Hue }> = {
   quartz: { label: 'rose quartz', value: 18, color: '#f0a9bd', hue: 'pink' }, amber: { label: 'amber', value: 24, color: '#e99a2c', hue: 'orange' },

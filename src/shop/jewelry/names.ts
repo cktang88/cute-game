@@ -28,6 +28,8 @@ const CARD: Record<Detail, string[]> = {
   cloud: ['The cloud is good news. It is taking its time.', 'Something is about to go right.', 'Weather, but on your side.'],
   ginkgo: ['Two leaves off the oldest tree anybody has met.', 'Gold for one week of the year. This is that week.', 'They fall all at once, you know. In an afternoon.'],
   knot: ['The cord goes round and comes home again.', 'Do not try to undo it. That is rather the point.', 'The tassel has opinions about how you walk.'],
+  crystal: ['Hold it to your ear. No, it does not. But you did.', 'All points, and no argument.', 'It came out of a hill, and has kept the manners.'],
+  moons: ['Thin, half, full, half, thin. It gets there.', 'The full one is slightly off centre. So is the moon.', 'For anybody who has ever lost track of a month.'],
   filigree: ['Best admired up close, by somebody with time.', 'More air than metal, and more patience than either.', 'You will find the small mistake. It is staying in.'],
 }
 export function nameOf(p: Piece) {

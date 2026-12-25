@@ -19,6 +19,7 @@ export interface Seen {
   /** Whole days since you met this villager. */ known: number
   /** A piece of yours this other villager owns. */ owns(id: string): boolean
   /** Sold since yesterday, to somebody other than this villager. */ lastSale: { what: string; buyer: string } | null
+  /** Puzzles of the explore stream you have solved: 'grotto', 'stones', 'fountain', 'chess'. */ solved(k: string): boolean
   /** The last place you found, if it was in the last two days. */ found: string
 }
 /** A line, optionally "mood|text". Moods: happy surprised sad sleepy smug. *Asterisks* lean on a word. */
