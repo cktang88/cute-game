@@ -18,7 +18,7 @@ import { Kit, iron, paper, T } from './kit.ts'
 import { letter } from './opening.ts'
 import { PEOPLE } from './people/index.ts'
 import type { Say } from './people/types.ts'
-import { eveningTest, eveningTick, setupEvening } from './evening.ts'
+import { eveningTest, eveningTick, setupEvening, morningAfter } from './evening.ts'
 import { did, now, person, S, warm } from './state.ts'
 import { orders, reward, specials, speak, talking, wearIt } from './talk.ts'
 import { STALL } from './trade.ts'
@@ -28,30 +28,30 @@ import { slip } from './wants.ts'
 export const STEPS = ['paper', 'key', 'tin', 'osric', 'jade', 'ring', 'white', 'circlet', 'evening', 'kettle'] as const
 export type Step = typeof STEPS[number]
 /** Whole days before a step may open, counted from the one before. */
-const REST: Partial<Record<Step, number>> = {}
+const REST: Partial<Record<Step, number>> = { ring: 0, circlet: 0, kettle: 2 }
 const T_ = () => S.tale, day = (c: Ctx) => Math.floor(c.clock.day), told = (k: string) => T_().told.includes(k), tell = (k: string) => { if (!told(k)) T_().told.push(k) }
 export const step = (): Step | '' => S.opening < 3 ? '' : STEPS.find(s => !T_().done.includes(s)) ?? ''
 /** The current step, once its morning has come. */
 export function ready(c: Ctx): Step | '' {
   const s = step(); if (!s) return ''; if (s === 'paper') return told('paper') || day(c) > Math.floor(T_().since) ? s : ''
-  const d = day(c) - T_().day; return d > (REST[s] ?? 1) || d === (REST[s] ?? 1) && c.clock.hour >= 5 ? s : ''
+  const d = day(c) - T_().day; return REST[s] === 0 || d > (REST[s] ?? 1) || d === (REST[s] ?? 1) && c.clock.hour >= 5 ? s : ''
 }
 function done(c: Ctx, s: Step) { if (T_().done.includes(s)) return; T_().done.push(s); T_().day = day(c); c.save.write() }
 const lit = (c: Ctx) => T_().done.includes('osric') && (told('lit') || day(c) > T_().lamp && c.clock.hour >= 17 || day(c) > T_().lamp + 1)
 
 // ---------------------------------------------------------------- what Intentions says
 export function wish(c: Ctx): { text: string; quiet?: boolean } | null {
-  const s = step(), r = ready(c), q = (text: string) => ({ text, quiet: true }); if (!s) return null
+  const s = step(), r = ready(c), d1 = day(c) - T_().day > 1, q = (text: string) => ({ text, quiet: true }); if (!s) return null
   if (s === 'paper') return r ? { text: 'I might see what is under the other notices.' } : q('Somebody bought it. I might just stand here for a bit.')
   if (s === 'key') return r ? { text: 'The jackdaw has had the key. Nest by the path to the bridge, about head height.' } : q('Nest by the path to the bridge, about head height. It will still be there in the morning.')
   if (s === 'tin') return !r ? q('A very small key. I don\'t own anything with a lock that small.') : T_().tin ? { text: `Something is knocking behind the plaster in the ${room(T_().tin as RoomId).name.toLowerCase()}. I would like to know what.` } : { text: 'I would like one more room. Something is knocking behind the plaster.' }
   if (s === 'osric') return r ? { text: 'Something in silver with a moonstone, for the end of the pier.' } : q('Most of the book is about clasps. I have got as far as the clasps.')
   if (s === 'jade') return r ? { text: 'The green stone is inside the hill. I would like to *hear* it.' } : q(lit(c) ? 'The ninth lantern ought to be lit by now.' : 'Osric says to look at the pier tomorrow, after dark. The ninth one along.')
-  if (s === 'ring') return r ? { text: 'A ring in jade, for nobody. I might ask Nettle about that.' } : q('There is a piece of green stone in my pocket, and I keep checking that it has stopped.')
+  if (s === 'ring') return { text: 'A ring in jade, for nobody. I might ask Nettle about that.' }
   if (s === 'white') return r ? { text: 'White lavender. It doesn\'t grow here. I have a garden.' } : q('That is two of them done. There is one page left, and the whole village has signed it.')
-  if (s === 'circlet') return !r ? q('The white lavender is in a jug on the side. I keep going past it.') : c.inventory.count('lavender-white') ? { text: 'A circlet, with the white lavender in it. Somebody ought to see it before Isolde does.' } : { text: 'I had some white lavender and now I haven\'t. There was more where that came from.' }
+  if (s === 'circlet') return c.inventory.all().some(i => forIsolde(i.id)) ? { text: 'Somebody ought to see the circlet before Isolde does.' } : c.inventory.count('lavender-white') ? { text: 'A circlet, with the white lavender woven round it. I can do that at the bench.' } : { text: 'I had some white lavender and now I haven\'t. There was more where that came from.' }
   if (s === 'evening') return r ? { text: c.clock.hour >= 18 || c.clock.hour < 1 ? 'The lanterns are lit. Go down to the green.' : 'Go down to the green when the lanterns are lit.' } : q(`${PEOPLE.find(v => v.id === T_().keeper)?.name ?? 'Isolde'} has the circlet. It is a secret, and I have been asked about it four times.`)
-  if (!r) return q('My feet hurt. I might not do very much this morning.')
+  if (!r) return q(d1 ? 'Everybody is still talking about it. I might just walk about and let them.' : 'My feet hurt. I might not do very much this morning.')
   return S.ansel ? { text: 'Put the kettle on.' } : { text: 'Dorrit has something for me. I could stand still for once.' }
 }
 
@@ -123,14 +123,16 @@ async function hand(c: Ctx, b: Body, id: string, had = false) {
 }
 
 // ---------------------------------------------------------------- the wet pages: a ring for nobody, and something for Isolde
+const forIsolde = (id: string) => { const p = decode(id); return p?.form === 'circlet' && !!p.sprig }
 const isRing = (id: string) => { const p = decode(id); return !!p && p.form === 'ring' && p.stones.includes('jade') }
-async function forNobody(c: Ctx, b: Body, id: string) {
+async function forNobody(c: Ctx, b: Body, id: string, had = false) {
+  if (had) { const g = person(b.v.id).gifts; g.splice(g.indexOf(id), 1) } // given before anybody knew what it was
   person('fennimore').gifts.push(id); wearIt(bodies.find(q => q.v.id === 'fennimore')!, id); done(c, 'ring'); warm(b.v.id, 10)
   if (b.v.id === 'nettle') {
-    did('ring-nettle'); const r = await speak(c, b, ['I never ordered that.', '...', 'It was a Thursday. He\'d got all four cases out on the step, and the good hat on. I thought, if he\'s going, he can have one thing that isn\'t brass.', 'And then he didn\'t go. So what was I supposed to do with it?'], ['Give it to him anyway.', 'You could keep it.'])
-    await speak(c, b, r ? ['It won\'t go over my knuckle. I must have gone and measured a glove.', 'Give it here. I\'ll leave it in with his string. He\'s always round here for string.'] : ['And say what?', '...', 'I\'ll put it in with his string. He\'ll be round by four, he\'s always out of string. I\'m not going to *say* anything.'])
+    did('ring-nettle'); const r = await speak(c, b, [...(had ? ['That ring you gave me. The green one. I know what that is.', 'I did *not* order it.'] : ['I never ordered that.']), '...', 'It was a Thursday. He\'d got all four cases out on the step, and the good hat on. I thought, if he\'s going, he can have one thing that isn\'t brass.', 'And then he didn\'t go. So what was I supposed to do with it?'], ['Give it to him anyway.', 'You could keep it.'])
+    await speak(c, b, r ? ['It won\'t go over my knuckle. I must have gone and measured a glove.', had ? 'I\'ll leave it in with his string. He\'s always round here for string.' : 'Give it here. I\'ll leave it in with his string. He\'s always round here for string.'] : ['And say what?', '...', 'I\'ll put it in with his string. He\'ll be round by four, he\'s always out of string. I\'m not going to *say* anything.'])
   } else {
-    did('ring-fennimore'); const r = await speak(c, b, ['Now that, my dear, is a very decent piece of jade. What are we asking?', 'surprised|For me? From whom?', '...', 'No, don\'t tell me. It was paid for in buttons. She gave me buttons for a lamp once, and I had to pretend I collect them. I\'ve got a *jar*.'], ['It was ordered on a Thursday.', 'She says it was for nobody.'])
+    did('ring-fennimore'); const r = await speak(c, b, [...(had ? ['I have been meaning to ask about that jade ring, my dear. You never did say who it was from.'] : ['Now that, my dear, is a very decent piece of jade. What are we asking?', 'surprised|For me? From whom?']), '...', 'No, don\'t tell me. It was paid for in buttons. She gave me buttons for a lamp once, and I had to pretend I collect them. I\'ve got a *jar*.'], ['It was ordered on a Thursday.', 'She says it was for nobody.'])
     await speak(c, b, r ? ['happy|Well, I\'ve been nobody. I did it for years. I was very good at it.', 'I shan\'t mention it to her. I\'ll just have to do a good deal of pointing.'] : ['I had the door open. I had my hat on, and she came out and asked me if I was planning to block that step all day.', 'happy|I thought she was being rude. I *stayed* because she was being rude.'])
   }
 }
@@ -148,7 +150,7 @@ const MIND: Record<string, Say[]> = {
   wick: ['Oh, that\'s, can I look at the catch? No, it\'s good. It\'s a good catch.', 'She turned round quickly once, by the bakery, no, sorry, by the clock, and I thought, what if she\'d had something on. I still think about that.', 'I\'ll put it up in the clock. It\'s warm, and there\'s only me goes up there.'],
 }
 async function minded(c: Ctx, b: Body, id: string) {
-  c.inventory.remove('lavender-white', 1); T_().circlet = id; T_().keeper = b.v.id; done(c, 'circlet'); did('circlet'); warm(b.v.id, 6); await speak(c, b, MIND[b.v.id])
+  T_().circlet = id; T_().keeper = b.v.id; done(c, 'circlet'); did('circlet'); warm(b.v.id, 6); await speak(c, b, MIND[b.v.id])
 }
 /** The Grotto has sung its phrase: one piece of the green stone, once. */
 export function sung(c: Ctx, at?: THREE.Vector3) { if (ready(c) !== 'jade') return; c.inventory.add('jade', 1, at); done(c, 'jade') }
@@ -157,7 +159,7 @@ export function sung(c: Ctx, at?: THREE.Vector3) { if (ready(c) !== 'jade') retu
 const LETTER = (own: boolean, eve = false) => ['You do not know me. I had your house before you, and I believe I left it in something of a hurry. My sister was ill. She is better now, and extremely rude.',
   'I have had eleven letters this season, all from Mosswick, and I must tell you I had to sit down. One of them forgives me. One of them asks my forgiveness. One is a ruling. The miller\'s simply says "Mm," with my name at the top.',
   ...(own ? ['Osric\'s says that you have finished his order. I had his candles for a year, and I never lit one without thinking of it. I enclose what the silver would have cost me, and something over, for the worry.'] : []),
-  ...(eve ? ['Nettle says that hers was for nobody, and that he has not taken it off. As for the third, ten people have written to tell me how Isolde stood. Not one of them says how she danced, so I take it that she did not, and that it was the best part.'] : []),
+  ...(eve ? ['Nettle says that hers was for nobody, and that he has not taken it off. As for the third, ten people have written to me about the Long Evening. They agree that Isolde wore it from start to finish, and sat in a chair, and shouted. Marlow says that he was near some dancing. I should have liked to be shouted at.'] : []),
   'I have read them all several times. I had no idea that anybody was carrying anything about. I would have written. I would have written to every one of them, if I had thought that I was a person somebody might be waiting to hear from.',
   'The note was about the kettle. It whistles flat. I dropped it in the spring, and I never got the dent out, and I thought that whoever came next should know that somebody was sorry about it.',
   'I should leave that between us, if I were you. Or I should not. You live there, and you will know which of them needs it to have been for them.', 'I hear that you have opened the stall. I am so glad. Do the thing where you turn the stone a little toward the door.']
@@ -217,14 +219,13 @@ export function anselTick(c: Ctx, dt: number) {
   if (slip) slip.visible = under(); if (T_().since < 0) T_().since = now(c); call(c, d); tinTick(c, d)
   if (step() === 'key' && (found.has('nest') || c.inventory.count('ks-key'))) done(c, 'key')
   if (ready(c) === 'jade') { if (!told('dry') && !c.ui.openPanel && !talking()) { tell('dry'); c.ui.toast('The wet pages of the order book have come apart.') } if (c.inventory.count('jade') || c.inventory.all().some(i => isRing(i.id))) done(c, 'jade') }
-  if (ready(c) === 'ring') { const g = ['nettle', 'fennimore'].find(k => S.people[k]?.gifts.some(isRing)); if (g) { did('ring-' + g); done(c, 'ring') } }
-  if (ready(c) === 'white') { did('third'); if (c.inventory.count('lavender-white')) { done(c, 'white'); reward(c, null, { form: 'circlet' }) } }
-  if (ready(c) === 'circlet') { const g = S.people.isolde?.gifts.find(k => decode(k)?.form === 'circlet'); if (g) { T_().circlet = g; T_().keeper = ''; done(c, 'circlet') } }
+  if (step() === 'white' && (ready(c) || c.inventory.count('lavender-white'))) { did('third'); if (c.inventory.count('lavender-white')) { done(c, 'white'); reward(c, null, { form: 'circlet' }) } }
+  if (ready(c) === 'circlet') { const g = S.people.isolde?.gifts.find(forIsolde); if (g) { T_().circlet = g; T_().keeper = ''; done(c, 'circlet') } }
   const on = lit(c); if (on) tell('lit'); if (on !== lamp) { lamp = on; ninthLantern(on) }
 }
 export function setupAnsel(c: Ctx) {
   registry.registerWish(() => wish(c))
-  setupEvening(c, () => { did('evening'); done(c, 'evening') }, eveningLights)
+  setupEvening(c, () => { if (T_().eve === undefined) T_().eve = day(c); did('evening'); done(c, 'evening') }, eveningLights)
   onPhrase(p => sung(c, new THREE.Vector3(p.x, p.y, p.z)))
   use.onKettle(() => whistle(c))
   c.events.on('house:expand', d => { if (step() === 'tin' && room(d.room as RoomId).cost > 0) T_().tin = d.room })
@@ -234,8 +235,10 @@ export function setupAnsel(c: Ctx) {
     tell('bettony'); tell('paper'); hush('bettony'); await speak(ctx, b, ['There\'s a bit of paper on that board with your house on it, pet. Under the others.', 'It\'s been there since the spring. Did anybody take it down? They did not. Did anybody read it? I couldn\'t say, pet.', 'It\'s his writing.'])
   } : null)
   specials.push((ctx, b) => { const id = b.v.id === 'osric' && ready(ctx) === 'osric' ? [...person('osric').gifts].reverse().find(g => fits(decode(g))) : undefined; return id ? () => hand(ctx, b, id, true) : null })
+  specials.push((ctx, b) => { const id = (b.v.id === 'nettle' || b.v.id === 'fennimore') && ready(ctx) === 'ring' ? [...person(b.v.id).gifts].reverse().find(isRing) : undefined; return id ? () => forNobody(ctx, b, id, true) : null })
   orders.push((ctx, b) => (b.v.id === 'nettle' || b.v.id === 'fennimore') && ready(ctx) === 'ring' ? { label: b.v.id === 'nettle' ? 'This was on order, I think.' : 'Somebody ordered this for you.', fits: isRing, take: id => forNobody(ctx, b, id) } : null)
-  orders.push((ctx, b) => b.v.id !== 'isolde' && ready(ctx) === 'circlet' && ctx.inventory.count('lavender-white') ? { label: 'What do you think? It\'s for Isolde.', fits: id => decode(id)?.form === 'circlet', take: id => minded(ctx, b, id) } : null)
+  specials.push(morningAfter)
+  orders.push((ctx, b) => b.v.id !== 'isolde' && ready(ctx) === 'circlet' ? { label: 'What do you think? It\'s for Isolde.', fits: forIsolde, take: id => minded(ctx, b, id) } : null)
   orders.push((ctx, b) => b.v.id === 'osric' && ready(ctx) === 'osric' ? { label: 'This was on order, I think.', fits: id => fits(decode(id)), take: id => hand(ctx, b, id) } : null)
 }
 export const anselTest = { where, sung, evening: eveningTest, step, ready, wish, done, lift, whistle, welcome, lit, under, post, corner, state: () => ({ guest: !!guest, knock: !!knock, tin: tin && tin.g.position.toArray() }) }

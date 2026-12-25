@@ -46,6 +46,6 @@ export function plainName(p: Piece) {
   const n = new Map<string, number>(), word = (i: number) => p.cuts ? `${CUT_INFO[cutOf(p, i)].word} ${GEM_INFO[p.stones[i]].label}` : GEM_INFO[p.stones[i]].label; p.stones.forEach((_, i) => n.set(word(i), (n.get(word(i)) ?? 0) + 1))
   const many = (g: string, k: number) => k < 2 ? / of /.test(g) ? `a ${g}` : g : `${['', '', 'two', 'three'][k]} ${/ of /.test(g) ? g.replace(/^(.*?)( of )/, '$1s$2') : /quartz$/.test(g) ? g + 'es' : /jade$/.test(g) ? g.replace(/jade$/, 'jades') : g + 's'}`
   const metal = p.metal === 'grass' ? 'woven' : p.finish === 'old' ? p.metal === 'gold' ? 'old gold' : 'hammered silver' : METAL_INFO[p.metal].label.toLowerCase() + (p.finish === 'kingfisher' ? ' and blue enamel' : '')
-  return `${QUALITY[p.quality]} ${metal} ${FORM_INFO[p.form].label.toLowerCase()} with ${list([...n].map(([g, k]) => many(g, k)))}${!p.setting ? '' : p.setting === 'claw' && ['peace', 'gourd', 'bead'].includes(cutOf(p, 0)) ? ', bound in wire' : ', ' + SETTING_INFO[p.setting].phrase}`
+  return `${QUALITY[p.quality]} ${metal} ${FORM_INFO[p.form].label.toLowerCase()} with ${list([...n].map(([g, k]) => many(g, k)))}${!p.setting ? '' : p.setting === 'claw' && ['peace', 'gourd', 'bead'].includes(cutOf(p, 0)) ? ', bound in wire' : ', ' + SETTING_INFO[p.setting].phrase}${p.sprig ? ', and white lavender woven round it' : ''}`
 }
 export const descOf = (p: Piece) => `${plainName(p)}. ${CARD[p.detail][hash(p.stones.join() + p.form) % 3]}`

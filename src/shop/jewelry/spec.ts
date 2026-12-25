@@ -1,5 +1,5 @@
 /** A piece of jewelry is fully described by its item id: jw_<form>_<metal>_<gem.gem.gem>_<detail>_<quality>[_<cut.cut.cut>_<setting>_<finish>].
- *  The last three are the player's own design. Ids without them are older pieces: each stone takes its usual cut. */
+ *  A circlet with white lavender in it ends in _sprig. The three before that are the player's own design. Ids without them are older pieces: each stone takes its usual cut. */
 export const FORMS = ['ring', 'pendant', 'earrings', 'brooch', 'circlet', 'bracelet', 'hairpin', 'lock'] as const
 export const METALS = ['grass', 'silver', 'gold'] as const
 export const DETAILS = ['plain', 'leaf', 'wave', 'filigree', 'bamboo', 'cloud', 'ginkgo', 'knot', 'crystal', 'moons'] as const
@@ -10,7 +10,7 @@ export const FINISHES = ['bright', 'old', 'kingfisher'] as const
 export const QUALITY = ['Honest', 'Fine', 'Exquisite'] as const
 export type Form = typeof FORMS[number]; export type Metal = typeof METALS[number]; export type Detail = typeof DETAILS[number]; export type Gem = typeof GEMS[number]
 export type Cut = typeof CUTS[number]; export type Setting = typeof SETTINGS[number]; export type Finish = typeof FINISHES[number]
-export interface Piece { form: Form; metal: Metal; stones: Gem[]; detail: Detail; quality: 0 | 1 | 2; cuts?: Cut[]; setting?: Setting; finish?: Finish }
+export interface Piece { form: Form; metal: Metal; stones: Gem[]; detail: Detail; quality: 0 | 1 | 2; cuts?: Cut[]; setting?: Setting; finish?: Finish; /** white lavender woven round a circlet */ sprig?: boolean }
 /** How each stone is cut when nobody says otherwise. */
 export const USUAL: Record<Gem, Cut> = { quartz: 'round', amber: 'dome', amethyst: 'oval', aquamarine: 'step', emerald: 'step', moonstone: 'dome', sunopal: 'dome', jade: 'dome' }
 export const cutOf = (p: Piece, i: number): Cut => p.cuts?.[i] ?? USUAL[p.stones[i]]
@@ -68,19 +68,19 @@ export const FINISH_INFO: Record<Finish, { label: string; note: string; mul: num
 }
 export type Hue = 'pink' | 'orange' | 'purple' | 'blue' | 'green' | 'white' | 'red' | 'yellow' | 'brown'
 
-export const encode = (p: Piece) => `jw_${p.form}_${p.metal}_${p.stones.join('.')}_${p.detail}_${p.quality}` + (p.cuts || p.setting || p.finish ? `_${p.stones.map((_, i) => cutOf(p, i)).join('.')}_${p.setting ?? 'claw'}_${p.finish ?? 'bright'}` : '')
+export const encode = (p: Piece) => `jw_${p.form}_${p.metal}_${p.stones.join('.')}_${p.detail}_${p.quality}` + (p.cuts || p.setting || p.finish || p.sprig ? `_${p.stones.map((_, i) => cutOf(p, i)).join('.')}_${p.setting ?? 'claw'}_${p.finish ?? 'bright'}${p.sprig ? '_sprig' : ''}` : '')
 const has = <T extends string>(l: readonly T[], x: string | undefined): x is T => l.includes(x as T)
 export function decode(id: string): Piece | null {
-  const [k, form, metal, st, detail, q, ct, setting, finish] = id.split('_'), stones = (st ?? '').split('.')
+  const [k, form, metal, st, detail, q, ct, setting, finish, sprig] = id.split('_'), stones = (st ?? '').split('.')
   if (k !== 'jw' || !has(FORMS, form) || !has(METALS, metal) || !has(DETAILS, detail) || !/^[012]$/.test(q ?? '')) return null
   if (stones.length < 1 || stones.length > 3 || !stones.every(s => has(GEMS, s))) return null
   const p: Piece = { form, metal, stones: stones as Gem[], detail, quality: +q as 0 | 1 | 2 }; if (ct === undefined) return p
-  const cuts = ct.split('.'); if (cuts.length !== stones.length || !cuts.every(c => has(CUTS, c)) || !has(SETTINGS, setting) || !has(FINISHES, finish)) return null
-  return { ...p, cuts: cuts as Cut[], setting, finish }
+  const cuts = ct.split('.'); if (cuts.length !== stones.length || !cuts.every(c => has(CUTS, c)) || !has(SETTINGS, setting) || !has(FINISHES, finish) || sprig !== undefined && (sprig !== 'sprig' || form !== 'circlet')) return null
+  return { ...p, cuts: cuts as Cut[], setting, finish, ...(sprig ? { sprig: true } : {}) }
 }
-export const QUALITY_MUL = [1, 1.35, 1.85]
+export const QUALITY_MUL = [1, 1.2, 1.5]
 export function valueOf(p: Piece) {
-  const s = p.stones.reduce((a, g) => a + GEM_INFO[g].value, 0) * 1.35
-  return Math.round((FORM_INFO[p.form].base + METAL_INFO[p.metal].value + s + SETTING_INFO[p.setting ?? 'claw'].add) * DETAIL_INFO[p.detail].mul * FINISH_INFO[p.finish ?? 'bright'].mul * QUALITY_MUL[p.quality])
+  const s = p.stones.reduce((a, g) => a + GEM_INFO[g].value, 0) * 1.15
+  return Math.round((FORM_INFO[p.form].base + METAL_INFO[p.metal].value + s + SETTING_INFO[p.setting ?? 'claw'].add + (p.sprig ? 14 : 0)) * DETAIL_INFO[p.detail].mul * FINISH_INFO[p.finish ?? 'bright'].mul * QUALITY_MUL[p.quality])
 }
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return (h ^ (h >>> 15)) >>> 0 }

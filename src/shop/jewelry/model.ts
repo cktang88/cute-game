@@ -58,6 +58,12 @@ class Smith {
     if (m) g.applyMatrix4(m); const p = g.attributes.position, a = new Float32Array(p.count * 3), o = new THREE.Color()
     for (let i = 0; i < p.count; i++) { c(p.getX(i), p.getY(i), p.getZ(i), o); a.set([o.r, o.g, o.b], i * 3) } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); to.push(g)
   }
+  /** One head of white lavender, from `a` leaning to `b`: a green stem, and buds in rings that get smaller. */
+  lavender(a: THREE.Vector3, b: THREE.Vector3, size: number) {
+    const d = b.clone().sub(a), L = d.length(); d.normalize(); const u = V(0.3, 0.1, 1).cross(d).normalize(), w = d.clone().cross(u), leaf = new THREE.Color('#7f9a6c'), white = new THREE.Color('#fffdf6'), lilac = new THREE.Color('#cfc6e6'), c = new THREE.CatmullRomCurve3([a.clone().addScaledVector(d, -L * 0.45), a, b])
+    this.tinted(tube(c, 10, size * 0.16, 5, false, 0.4), this.silk, (_x, _y, _z, o) => { o.copy(leaf) })
+    for (let i = 0; i < 6; i++) { const t = i / 5, n = i > 4 ? 1 : 5, R = size * (0.85 - t * 0.5); for (let j = 0; j < n; j++) { const q = j / n * 6.283 + i * 0.63, dir = u.clone().multiplyScalar(Math.cos(q)).addScaledVector(w, Math.sin(q)), p = a.clone().addScaledVector(d, L * (0.08 + t * 0.95)).addScaledVector(dir, n > 1 ? R * 0.75 : 0), up = d.clone().addScaledVector(dir, 0.75).normalize(), m = new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), up), V(1, 1, 1)); this.tinted(new THREE.SphereGeometry(size * (0.5 - t * 0.14), 7, 5).scale(0.8, 1.5, 0.8), this.silk, (_x, y, _z, o) => { o.copy(lilac).lerp(white, Math.max(0, Math.min(1, 0.55 + y / size))) }, undefined); this.silk[this.silk.length - 1].applyMatrix4(m) } }
+  }
   pearl(p: THREE.Vector3, r: number, m?: THREE.Matrix4) { const g = new THREE.SphereGeometry(r, 14, 10).translate(p.x, p.y, p.z); if (m) g.applyMatrix4(m); g.deleteAttribute('uv'); this.pl.push(g) }
   cord(pts: THREE.Vector3[], r: number, closed = false, m?: THREE.Matrix4, seg = 0) {
     const c = new THREE.CatmullRomCurve3(pts, closed), L = c.getLength(), d = new THREE.Color(this.thread), l = d.clone().offsetHSL(0.01, 0, 0.09)
@@ -327,6 +333,8 @@ function make(p: Piece) {
     const put = (g: Stone, th: number, y: number, r: number) => { const t = Math.PI / 2 - th; s.set(g, V(Math.cos(t) * (R + 0.02), y, Math.sin(t) * (R + 0.02)), V(Math.cos(t), 0.12, Math.sin(t)), r) }
     put(a, 0, 0.235, 0.115); if (b) { put(b, -0.42, 0.19, 0.068); put(c ?? b, 0.42, 0.19, 0.068) }
     if (d !== 'plain') for (const k of [-1, 1]) for (const [th, L] of [[b ? 0.6 : 0.3, 0.2], [b ? 1.02 : 0.78, 0.16]]) { const t = Math.PI / 2 - k * th, X = V(k * Math.sin(t), 0.12, -k * Math.cos(t)).normalize(), Z = V(Math.cos(t), 0, Math.sin(t)), Y = new THREE.Vector3().crossVectors(Z, X); s.ornament(d, L, new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(Math.cos(t) * (R + 0.025), 0.2, Math.sin(t) * (R + 0.025)), 0.014) }
+    // white lavender, tucked through the bars on both sides and leaning back from the stone
+    if (p.sprig) for (const k of [-1, 1]) for (let i = 0; i < 4; i++) { const th = k * ((b ? 0.62 : 0.36) + i * 0.33), t0 = Math.PI / 2 - th, t1 = t0 - k * 0.3, r = R + 0.045, y = 0.2 - i * 0.012; s.lavender(V(Math.cos(t0) * r, y - 0.02, Math.sin(t0) * r), V(Math.cos(t1) * (r + 0.03), y + 0.12 - (i % 2) * 0.05, Math.sin(t1) * (r + 0.03)), 0.05) }
   } else {
     const R = 0.45, el = (t: number, y: number, r = R) => V(Math.cos(t) * r, 0.16 + y, Math.sin(t) * r * 0.86)
     if (p.metal === 'grass') s.wire(circle(48, t => el(t, 0)), 0.042, { closed: true })
