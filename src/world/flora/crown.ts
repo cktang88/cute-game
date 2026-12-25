@@ -24,7 +24,8 @@ export class Crown {
       for (const q of this.big) { const cx = q.p[0] - ox, cy = (q.p[1] - oy), cz = q.p[2] - oz, t = cx * d[0] + cy * d[1] + cz * d[2]; if (t <= 0) continue
         const m2 = cx * cx + cy * cy + cz * cz - t * t, R = q.r * 1.02; if (m2 >= R * R) continue; const s = 1 - Math.sqrt(Math.max(0, m2)) / R; v *= 1 - Math.min(1, s * 2.4) * Math.min(1, t / (R * 0.5)); if (v < 0.02) break }
       w += v; X += v * d[0]; Y += v * d[1]; Z += v * d[2] }
-    const k = 3 / DIRS.length; return [X * k, Y * k, Z * k, w / DIRS.length]
+    // Part of the slope belongs to the whole crown, so light rolls over it as one volume and not mass by mass.
+    const k = 0.62 * 3 / DIRS.length, g = (i: number) => 0.62 * (p[i] - (this.lo[i] + this.hi[i]) / 2) / ((this.hi[i] - this.lo[i]) / 2); return [X * k + g(0), Y * k + g(1) * 0.85, Z * k + g(2), w / DIRS.length]
   }
   /** Naive surface nets. */
   hull(cell: number, inset = 0) {

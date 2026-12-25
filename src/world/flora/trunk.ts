@@ -15,7 +15,7 @@ export function trunk(b: Builder, path: V[], rad: number[], o: TrunkOpt) {
     for (let k = 0; k <= N; k++) { const a = (k % N) / N * 6.28319, tw = a + y * o.twist, ca = Math.cos(tw), sa = Math.sin(tw)
       let g = 1 + 0.1 * low, but = 0; for (const q of roots) { const d = turn(a - q.a - 0.18 * Math.sin(y * 2 + q.a)) / (q.w * (1 + up * 0.35 / T)); but = Math.max(but, Math.exp(-d * d) * q.s) } g += but * (1.6 * low + 0.16 * Math.exp(-up / (T * 4)))
       const f = 1.7 + T * 1.6, rn = noise(ca * f + 9.1 + o.seed, sa * f + y * 0.42), ridge = 1 - Math.abs(rn * 2 - 1) * 1.7, lump = noise(ca * 1.1 + o.seed * 3, sa * 1.1 + y * 0.8) - 0.5
-      let h = (ridge - 0.35) * o.ridge + lump * 0.22, cav = 0.72 + 0.46 * sm(-0.2, 0.75, ridge)
+      let h = (ridge - 0.35) * o.ridge + lump * 0.22, cav = 0.86 + 0.3 * sm(-0.2, 0.75, ridge)
       for (const q of knots) { const d = Math.hypot(turn(a - q.a) * R, y - q.y) / q.s; if (d < 2) { h += 0.3 * Math.exp(-d * d * 2.2) - 0.17 * Math.exp(-d * d * 14); cav *= 1 - 0.4 * Math.exp(-d * d * 12) } }
       if (o.hollow) { const d = Math.hypot(turn(a - hol.a) * R * 1.35, (y - hol.y) * 0.72) / hol.s, inn = 1 - sm(0.5, 0.88, d); h += 0.16 * Math.exp(-(((d - 1) / 0.25) ** 2)) - 0.62 * inn; cav *= 1 - 0.9 * inn }
       const face = 0.5 + 0.5 * Math.cos(a - side), n2 = noise(ca * 1.7 + 4 + o.seed, sa * 1.7 + y * 0.9) * 0.65 + noise(ca * 4 + 7, sa * 4 + y * 2.3 + o.seed) * 0.35, want = o.moss * (0.42 * Math.exp(-up / (T * 2.6 + 0.5)) + 0.42 * face * Math.exp(-up / (T * 9)) + 0.24 * but * low - 0.34 * (1 - but) * low)
