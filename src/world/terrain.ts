@@ -100,13 +100,20 @@ vec3 terrainAlbedo(){
   rockW = 1.;
   #endif
   if (rockW > .01){
-    vec3 b = pow(abs(N), vec3(5.)); b /= b.x + b.y + b.z; float sc = BSC; vec3 q = vW * sc, qx = dFdx(q), qy = dFdy(q);
+    vec3 b = pow(abs(N), vec3(5.)); b /= b.x + b.y + b.z; float sc = BSC; vec3 q = vW * sc;
+    #ifdef CLIFF
+    q *= vec3(1., 1.4, 1.); q += vRock.y * vec3(3.1, 1.7, 5.3); // the beds themselves are geometry: the print only adds flat, broken grain, different on every block
+    #endif
+    vec3 qx = dFdx(q), qy = dFdy(q);
     vec4 rx = b.x > .02 ? detR(q.zy, qx.zy, qy.zy) : vec4(.5), rz = b.z > .02 ? detR(q.xy, qx.xy, qy.xy) : vec4(.5), ry = b.y > .02 ? detR(q.xz, qx.xz, qy.xz) : vec4(.5);
     { vec3 bh = b + vec3(rx.z, ry.z, rz.z) * .45 * step(.02, b); bh = max(bh - max(bh.x, max(bh.y, bh.z)) + .10, 0.); b = bh / (bh.x + bh.y + bh.z); }
     vec4 r = rx * b.x + ry * b.y + rz * b.z; vec3 q2 = q * .19; vec4 big = b.x > b.z ? textureGrad(uDetail, vec3(q2.zy, 2.), qx.zy * .19, qy.zy * .19) : textureGrad(uDetail, vec3(q2.xy, 2.), qx.xy * .19, qy.xy * .19);
     float bed = vW.y * SSC + (tF(p * .05 * BSC * 4.) - .5) * 5.; float st = mix(tF(q.xz * 1.3 + q.y * 2.1), tN(vec2(bed, m1 * 2.)) * .65 + tN(vec2(bed * 3.1, 7.)) * .35, .38);
     vec3 rc = mix(vec3(.150, .150, .165), vec3(.40, .355, .30), smoothstep(.2, .8, st)); rc = mix(rc, vec3(.36, .25, .175), smoothstep(.62, .85, tF(p * .06 + vW.y * .05)) * .45);
     float pz = smoothstep(.16, .74, r.z), bz = smoothstep(.2, .7, big.z); rc *= mix(.9, mix(.86, .34 + .92 * pz, .18 + .82 * mid) * mix(.42 + .92 * bz, .80 + .32 * bz, mid), CALM); rc = mix(rc, rc * vec3(1.16, .98, .80), smoothstep(.45, .7, r.w)); rc = mix(rc, rc * vec3(.74, .88, 1.12), smoothstep(.55, .3, big.w) * .7);
+    #ifdef CLIFF
+    rc *= (.70 + .5 * vRock.y) * mix(.45, 1., vRock.x); rc = mix(rc, rc * vec3(1.12, .97, .82), step(.6, fract(vRock.y * 7.3)) * .6);
+    #endif
     float seep = smoothstep(.56, .82, tN(vec2(p.x * .33 + p.y * .21, vW.y * .035 + 3.)) * .7 + m2 * .4) * smoothstep(.75, .35, N.y); rc *= mix(vec3(1.), vec3(.50, .56, .52), seep * .8); rc = max(rc, .012);
     vec3 rn = normalize(N + (vec3(0., rx.y - .5, rx.x - .5) * b.x + vec3(ry.x - .5, 0., ry.y - .5) * b.y + vec3(rz.x - .5, rz.y - .5, 0.) * b.z) * 3.6 * mix(.35, 1., mid) + vec3(big.x - .5, big.y - .5, big.x - .5) * vec3(1., .6, -1.) * mix(1.3, BIGN, mid)); rn = normalize(mix(N, rn, CALM));
     #ifdef BACKDROP
@@ -146,15 +153,15 @@ vec3 terrainAlbedo(){
   return col;
 }`
 /** `prop`: for loose boulders, which use their own normals instead of the land's. */
-export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false) {
+export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff = false) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })
-  m.name = backdrop ? 'backdrop' : prop ? 'boulder' : 'terrain'
+  m.name = backdrop ? 'backdrop' : cliff ? 'cliff' : prop ? 'boulder' : 'terrain'
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms })
     s.defines = { ...(s as any).defines }
     const D = backdrop ? '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define BIGN 1.1\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : '#define BSC .125\n#define BIGN .45\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
-    s.vertexShader = 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
-    s.fragmentShader = (prop ? '#define PROP\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + COLOR)
+    s.vertexShader = (cliff ? 'attribute vec2 aRock; varying vec2 vRock;\n' : '') + 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (cliff ? 'vRock = aRock;\n' : '') + 'vW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
+    s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + (prop ? '#define PROP\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + COLOR)
       .replace('#include <map_fragment>', 'diffuseColor.rgb = terrainAlbedo();')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(tNrm, 0.)).xyz);')

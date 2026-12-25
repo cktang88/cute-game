@@ -1,13 +1,14 @@
 /** Veil Falls: overlapping sheets that accelerate as they drop, fraying into spray, over mossy boulders, with mist and a real 42 degree rainbow. */
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
-import { GORGE, UPPER_WATER, fbm, heightAt, noise, rng, smooth } from './layout.ts'
+import { GORGE, UPPER_WATER, fbm, heightAt, noise, pathDist, rng, smooth } from './layout.ts'
 import { ATMOS_GLSL } from './atmos.ts'
 import { GI_GLSL } from './gi.ts'
 import { waterUniforms } from './water.ts'
 import { shadowProxy, shadowRule } from './sun.ts'
 import { terrainMaterial } from './terrain.ts'
 import { NOISE_GLSL } from './gpu.ts'
+import { createCliffs } from './cliffs.ts'
 
 const LIP = new THREE.Vector2(133.2, -125.4), OUT = new THREE.Vector2(-0.33, 0.944), SIDE = new THREE.Vector2(0.944, 0.33), G = 9.8
 export const FALLS_BASE = new THREE.Vector3(130.4, 0, -117.6)
@@ -27,7 +28,8 @@ void main(){
   float a = D(vec2((x + wob) * .21 + s, t * .17)).z, b = D(vec2((x + wob) * .57 + s * 3., t * .29)).z, c = D(vec2(x * 1.35 + s * 5., t * .55)).z, web = D(vec2((x + wob) * .33 + s, t * .33 + .2)).w;
   float body = a * .5 + b * .35 + c * .25; float edge = 1. - pow(abs(vUv.x - .5) * 2., 3.) ; float fray = mix(.50, .62, dr) + uOpen;
   float den = smoothstep(fray - .20, fray + .20, body * (.72 + .42 * edge) + (1. - smoothstep(0., .22, vF.x)) * .5 + vF.w * .22); den *= smoothstep(.05, .62, edge + (b - .5) * 1.1 + (a - .5) * .8); den *= smoothstep(.02, .42, edge + (c - .5) * .3) * smoothstep(0., .1, edge);
-  { float zz = textureLod(uDepth, gl_FragCoord.xy / uRes, 0.).r, me = gl_FragCoord.z; zz = uNF.x * uNF.y / (uNF.y - zz * (uNF.y - uNF.x)); me = uNF.x * uNF.y / (uNF.y - me * (uNF.y - uNF.x)); den *= mix(smoothstep(.05, 1.5, zz - me + (b - .5) * 1.6), 1., smoothstep(.55, .97, edge)); } // thins to spray where it slides over rock float lat = dot(vP.xz - vec2(133.2, -125.4), vec2(.944, .33)), rope = D(vec2(lat * .085 + dr * .03 + .31, dr * .16 + uTime * .004)).z; den *= mix(1., smoothstep(.36, .50, rope + (b - .5) * .25 + vF.w * .10), smoothstep(.02, .18, dr) * .92); // parts into ropes with wet rock between
+  { float zz = textureLod(uDepth, gl_FragCoord.xy / uRes, 0.).r, me = gl_FragCoord.z; zz = uNF.x * uNF.y / (uNF.y - zz * (uNF.y - uNF.x)); me = uNF.x * uNF.y / (uNF.y - me * (uNF.y - uNF.x)); den *= mix(smoothstep(.05, 1.5, zz - me + (b - .5) * 1.6), 1., smoothstep(.55, .97, edge)); } // thins to spray where it slides over rock
+  float lat = dot(vP.xz - vec2(133.2, -125.4), vec2(.944, .33)), rope = D(vec2(lat * .085 + dr * .03 + .31, dr * .16 + uTime * .004)).z; den *= mix(1., smoothstep(.36, .50, rope + (b - .5) * .25 + vF.w * .10), smoothstep(.02, .18, dr) * .92); // parts into ropes with wet rock between
   float clot = smoothstep(.50, .66, D(vec2((x + wob * 1.6) * .10 + s * 2., t * .42)).z * .7 + b * .3); float strand = smoothstep(.45, .78, b * .6 + c * .5) * .7 + clot * .5, white = clamp(smoothstep(.0, .55, vF.x) * (.35 + .75 * strand + .3 * web) + dr * .35 + vF.w * (.3 + clot), 0., 1.);
   vec3 V = normalize(cameraPosition - vP); float vis = giSunFar(vP) * cloudShade(vP), back = pow(max(dot(-V, uKeyDir), 0.), 4.);
   vec3 sky = giIrradiance(vP, vec3(0., .5, .87)) * .3183, sun = uSunE * vis * .3183; vec3 lit = sky * .92 + sun * (.09 + .15 * max(dot(vN, uKeyDir), 0.) + 1.2 * back);
@@ -79,10 +81,12 @@ export function createFalls(ctx: Ctx) {
   const bm = terrainMaterial(ctx, false, true), spots: number[][] = [[126.3, -126.6, 2.1, 0.5], [139.6, -123.6, 2.3, 0.4], [133.9, -127.4, 0.9, -0.35], [122.2, -120.2, 2.6, 0.1], [138.2, -116.2, 2.9, 0.1], [119.2, -114.2, 2.0, 0], [136.6, -110.6, 1.7, 0], [133.8, -106.9, 1.1, -0.1], [118.2, -107.8, 1.4, 0], [127.6, -108.6, 0.9, -0.55], [123.9, -103.2, 1.1, -0.4], [128.6, -99.4, 1.3, 0], [115.2, -98.6, 1.5, 0], [130.4, -112.8, 0.8, -0.5]]
   // buttresses and mossy shelves break the wall into planes; the water threads between them
   const face = (s: number, y: number): [number, number] => { let o = -6; while (o < 16 && heightAt(LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o) > y) o += 0.4; return [LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o] }
-  const crags: number[][] = [[-8.6, 23, 3.6, 1.9], [-9.4, 13, 4.2, 1.9], [-8.8, 4, 4.4, 1.5], [8.8, 24, 3.4, 1.9], [9.6, 14, 4.4, 2], [9.0, 4.5, 4.6, 1.5], [-0.8, 21.5, 1.3, .7],  [5.6, 8.0, 2.3, .6], [4.9, 18.5, 1.6, .7], [-5.8, 6.4, 2.2, .6]]
-  for (let i = 0; i < (low ? 14 : 34); i++) { const s = (i % 2 ? 1 : -1) * (12.5 + 34 * R()), big = R() < 0.45; crags.push([s, 2 + 24 * R(), big ? 3 + 2.4 * R() : 1.4 + 1.6 * R(), big ? 1.3 + 0.8 * R() : 0.5 + 0.4 * R()]) }
+  const crags: number[][] = [[-0.8, 21.5, 1.3, .7], [5.6, 8.0, 2.3, .6], [4.9, 18.5, 1.6, .7], [-5.8, 6.4, 2.2, .6]]
   for (const [s, y, size, tall] of crags) { const [x, z] = face(s, y), h = heightAt(x + OUT.x * 6, z + OUT.y * 6); if (h < y + 1 && heightAt(x - OUT.x * 6, z - OUT.y * 6) > y - 1) spots.push([x - OUT.x * size * 0.45, z - OUT.y * size * 0.45, size, y, tall]) }
   for (const [s, o, y, size] of [[-2.6, 0.5, 29.5, 1.25], [1.3, 0.7, 29.2, 1.0], [3.7, 0.3, 29.6, 1.4], [-0.7, -2.6, 29.4, 0.9]]) spots.push([LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o, size, y, 0.85])
+  // fallen blocks along the foot of the wall
+  { const Q = rng(909); for (let i = 0; i < (low ? 12 : 30); i++) { const s = (i % 2 ? 1 : -1) * (8.5 + 28 * Q()), size = .45 + 1.1 * Q() * Q() + .25 * Q(), [x, z] = face(s, heightAt(LIP.x + SIDE.x * s + OUT.x * 14, LIP.y + SIDE.y * s + OUT.y * 14) + 2.2), o = 2.2 + 2.6 * Q(), X = x + OUT.x * o, Z = z + OUT.y * o; if (pathDist(X, Z) > 3) spots.push([X, Z, size, -.1 * size]) } }
+  createCliffs(ctx, grp, LIP, OUT, SIDE)
   const rocks = (spots: number[][], tallN: number, looseN: number, solid: boolean) => {
   const R = rng(441), merged: { p: number[]; n: number[]; i: number[] } = { p: [], n: [], i: [] }, v = new THREE.Vector3()
   spots.forEach(([x, z, s, dy, tall], k) => {
@@ -97,7 +101,7 @@ export function createFalls(ctx: Ctx) {
   // Silver Thread's gorge: capstones that lean out over each step, buttresses at the mouth and up the walls, a few fallen blocks round the basin
   const gorge: number[][] = [], G2 = rng(77), put = (r: number, t: number, size: number, y: number, tall?: number) => { const [x, z] = GORGE.at(r, GORGE.mid(r) + t); gorge.push(tall ? [x, z, size, y, tall] : [x, z, size, y]) }
   for (const [r, y, w] of [[212.4, 32.4, 5.6], [220.6, 54.0, 2.8], [226.2, 69.0, 2.4]]) for (const s of [-1, 1]) { put(r, s * w, 1.9 + 0.5 * G2(), y, 0.75); put(r + 1.6, s * (w + 2.4), 2.4 + 0.7 * G2(), y + 1.2, 1.1) }
-  for (const s of [-1, 1]) for (const [r, t, size, tall] of [[190, 10.5, 2.7, 1.5], [195.5, 10.6, 3.2, 1.8], [201, 10.4, 3.0, 2.1], [206, 8.6, 2.8, 2.2]]) { const [x, z] = GORGE.at(r, GORGE.mid(r) + s * (t - size * 0.8)); put(r, s * t, size, heightAt(x, z) + size * tall * 0.45, tall) }
+  for (const s of [-1, 1]) for (const [r, t, size, tall] of [[186.5, 10.5, 2.7, 1.5]]) { const [x, z] = GORGE.at(r, GORGE.mid(r) + s * (t - size * 0.8)); put(r, s * t, size, heightAt(x, z) + size * tall * 0.45, tall) }
   for (const [r, t, size] of [[196.5, 5.6, 1.1], [195, -5.2, 0.9], [199, 7.0, 1.4], [205.8, -5.4, 1.3], [193, 3.4, 0.6], [207, 4.6, 1.0]]) put(r, t, size, 0)
   for (const [list, name] of [[spots, 'falls boulders'], [gorge, 'gorge rocks']] as const) {
     const bmesh = new THREE.Mesh(low ? rocks(list, 3, 2, true) : rocks(list, 6, 4, true), bm); bmesh.receiveShadow = true; bmesh.name = name; grp.add(bmesh)
