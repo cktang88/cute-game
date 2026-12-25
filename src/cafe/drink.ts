@@ -3,6 +3,7 @@ import { openCounter, type Want } from './counter.ts'
 import { pour, type Made, type Poured } from './cup/pour.ts'
 import { pull, type Pulled } from './bar/pull.ts'
 import { whisk, type Whisked } from './bowl/whisk.ts'
+import { bake, type Baked } from './dough/bake.ts'
 import { steam, type Steamed } from './bar/steam.ts'
 export interface Drink { kind: 'coffee' | 'matcha'; /** none if it was drunk from the bowl as it is */ art?: Poured; tea?: Whisked; shot?: Pulled; milk?: Steamed }
 /** Only the milk, with everything before it already done. */
@@ -21,4 +22,8 @@ export async function openCoffee(ctx: Ctx, want: Want | null = null): Promise<Dr
 /** Matcha: sifted, whisked, and then either left alone or taken on to the milk. */
 export async function openMatcha(ctx: Ctx, want: Want | null = null): Promise<Drink | null> {
   let out: Drink | null = null; return new Promise(r => { const c = openCounter(ctx, 'Matcha', () => r(out), want); void (async () => { const tea = await c.run(whisk); if (!tea.latte) { out = { kind: 'matcha', tea }; c.close(); return } const milk = await c.run(steam), art = await c.run(pour({ ...withMilk(Math.min(0.35, tea.tea.thick * 0.5 - tea.tea.cover * 0.2), milk), matcha: true })); out = { kind: 'matcha', tea, milk, art }; c.close() })() })
+}
+/** A tray of buns, from the flour on. */
+export async function openBake(ctx: Ctx): Promise<Baked | null> {
+  let out: Baked | null = null; return new Promise(r => { const c = openCounter(ctx, 'Buns', () => r(out)); void c.run(bake).then(b => { out = b; c.close() }) })
 }

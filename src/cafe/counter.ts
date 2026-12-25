@@ -2,6 +2,7 @@ import type { Ctx } from '../core/types.ts'
 import { CupStage } from './cup/stage.ts'
 import { Bar } from './bar/scene.ts'
 import { Bowl } from './bowl/scene.ts'
+import { DoughStage } from './dough/scene.ts'
 import { h } from './state.ts'
 /** One panel, one canvas, one line of words. A drink is a list of steps that take turns with it. */
 const CSS = `.cf{position:relative;height:min(660px,100%);min-height:430px;border-radius:var(--radius);overflow:hidden;background:#1c120c}.cf-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:opacity .6s}.cf.hold .cf-canvas{cursor:none}.cf.wait .cf-canvas{opacity:0}
@@ -9,15 +10,15 @@ const CSS = `.cf{position:relative;height:min(660px,100%);min-height:430px;borde
 .cf-top{position:absolute;top:14px;right:14px;display:flex;gap:8px}.cf-side{position:absolute;left:16px;top:16px;width:236px;padding:14px 16px 15px;border-radius:var(--radius);background:var(--panel);color:var(--ink);display:flex;flex-direction:column;gap:8px}.cf-side label{display:flex;justify-content:space-between;font-weight:700}.cf-side label span{font-weight:500;color:var(--ink-soft)}.cf-side input{width:100%}
 .cf{outline:none}.cf-slip{position:absolute;left:18px;top:18px;rotate:.8deg;max-width:min(270px,34%);padding:14px 20px 12px;background:#f6ecd6;color:#33271d;font-size:var(--t-m,17px);line-height:1.25;box-shadow:0 8px 20px -8px #0009;pointer-events:none;text-wrap:balance}.cf-slip b{display:block}
 .cf-lift{display:none}@media (pointer:coarse){.cf-lift{display:block}}@media (max-width:640px){.cf-side{width:176px;padding:10px 12px}}`
-let styled = false, stage: CupStage | null = null, bar: Bar | null = null, bowl: Bowl | null = null, frame: ((dt: number) => void) | null = null
+let styled = false, stage: CupStage | null = null, bar: Bar | null = null, bowl: Bowl | null = null, dough: DoughStage | null = null, frame: ((dt: number) => void) | null = null
 export const counterTick = (dt: number) => frame?.(dt)
 export interface Hand { /** pointer, -1..1 across the picture */ x: number; y: number; down: boolean; second: boolean; /** Space or Shift */ key: boolean; touch: boolean }
 /** An order: whose, in their words, and whether there is milk in it. */
 export interface Want { who?: string; say?: string; milk?: boolean }
-type Picture = 'cup' | 'bar' | 'bowl'
+type Picture = 'cup' | 'bar' | 'bowl' | 'dough'
 export interface Step<T> { /** which picture is up */ on: Picture; tick(dt: number, w: number, h: number): void; keys?(e: KeyboardEvent, down: boolean): boolean; end?(): void; done: Promise<T> }
 export interface Counter {
-  ctx: Ctx; root: HTMLElement; hand: Hand; readonly cup: CupStage; readonly bar: Bar; readonly bowl: Bowl
+  ctx: Ctx; root: HTMLElement; hand: Hand; readonly cup: CupStage; readonly bar: Bar; readonly bowl: Bowl; readonly dough: DoughStage
   words(t: string, title?: string): void; /** Buttons at the lower right, main one last. */ buttons(...b: [string, () => void][]): void; tools(...b: [string, () => void][]): void; side(e: HTMLElement | null): void
   /** every step makes itself, one after the other */ all: boolean; /** what was asked for, if it was for somebody */ readonly want: Want | null; run<T>(s: (c: Counter) => Step<T>): Promise<T>; close(): void; readonly closed: boolean
 }
@@ -41,7 +42,7 @@ export function openCounter(ctx: Ctx, title: string, gone: () => void, want: Wan
   const isKey = (e: KeyboardEvent) => e.code === 'Space' || e.code.startsWith('Shift'), keyed = (e: KeyboardEvent) => { if (step?.keys?.(e, true)) return true; if (!isKey(e) || e.code === 'Space' && root.contains(document.activeElement) && document.activeElement instanceof HTMLButtonElement && (!e.isTrusted || btns.contains(document.activeElement)) /* Space is the paw; only a gamepad presses the small buttons with it */) return false; hand.key = true; return true }, ku = (e: KeyboardEvent) => { step?.keys?.(e, false); if (isKey(e)) hand.key = false }; addEventListener('keyup', ku); addEventListener('blur', away)
   const make = (l: [string, () => void][], small: boolean) => l.map(([t, f], i) => { const b = h('button', 'btn' + (small ? ' small' : i === l.length - 1 ? ' main' : ''), t); b.onclick = () => { ctx.audio.play('ui-click'); b.blur(); f() }; return b })
   const C: Counter & { blind: boolean } = {
-    ctx, root, hand, blind: false, all: false, want, cup, get bar() { return bar ??= new Bar(cup.r) }, get bowl() { return bowl ??= new Bowl(cup.r) }, get closed() { return shut },
+    ctx, root, hand, blind: false, all: false, want, cup, get bar() { return bar ??= new Bar(cup.r) }, get bowl() { return bowl ??= new Bowl(cup.r) }, get dough() { return dough ??= new DoughStage(cup.r) }, get closed() { return shut },
     words(t, title) { const k = (title ?? '') + '|' + t; if (k === told) return; told = k; line.replaceChildren(...(title ? [h('div', 'h1', title)] : []), h('div', '', t)) },
     buttons(...b) { btns.replaceChildren(...make(b, false)) }, tools(...b) { top.replaceChildren(...make(b, true)) }, side(e) { panel?.remove(); panel = e; if (e) { e.classList.add('cf-side'); root.append(e) } },
     async run(f) { step?.end?.(); C.words(''); C.buttons(); C.tools(); C.side(null); away(); root.classList.remove('hold'); const s = f(C); step = s as Step<unknown>; return await s.done },

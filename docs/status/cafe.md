@@ -6,7 +6,9 @@
 
 **Judge round 6** (hostile, stills; b70eee4): player's coffee 5.5, player's matcha 5, mid-pour 6, paws 4, bench fern 7, tulip 5, surface 6, cup 6, light 6, basket 5, machine 7, steaming 6, powder 4.5, whisking 6, foam 6, screen 6.5. Answered since, not judged again: cup full to the brim at the end, a wider wrist, deeper lines, stream without a knob, foam that reaches the wall, finer powder, darker latte green, empty basket with holes, round mound, the arm clear of the tamper, both paws in focus.
 
-`pastry.ts`: the stand under the window: bread (a loaf from the oven at home), buns, fruit tart, honey cake; two guests in three take one with their cup, a helper sells them too. Baking by hand is not there yet: a button does it.
+`pastry.ts`: the stand under the window: bread (a loaf from the oven at home), buns, fruit tart, honey cake; two guests in three take one with their cup, a helper sells them too. Buns can be made by hand (`dough/scene.ts`, `dough/bake.ts`: knead, rise, roll six, take them out when the colour pleases; the stand shows that colour); tart, cake and bread are a button. Test: `dev/bake.mjs`.
+
+Judge round 7 (last one for the picture, by the director's word): bench tulip 7, player's fern 4, mid-pour 6, surface 6.5, cup 6.5, paws 5, basket 6.5, tamping 4.5, machine 7, steaming 6, matcha powder 6, whisking 6, bowl 6.5, matcha latte 4, bakes 4 (relit since, not judged again), layout 6.5.
 
 Blind player 2 made both drinks by hand; steaming was the hard step (now told in two stages, with how warm and how grown), pictures stand the right way up, the slip no longer covers the gauge.
 
