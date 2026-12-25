@@ -1,13 +1,11 @@
 /** Field notes, "Mended": the valley as one large print, with a stamp where something works again and a pencilled ring where something does not yet. */
 import type { Ctx } from '../core/types.ts'
 import { valley, WORKS, type Work } from '../core/valley.ts'
-import { riverCurve } from '../world/layout.ts'
 import { btn, cap, el, esc, word } from './dom.ts'
 import { valleyPrint } from './labels.ts'
 
-const river = (x: number, z: number) => riverCurve.reduce((a, q) => Math.hypot(q[0] - x, q[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? q : a)
 /** Where the stamp goes, moved a little where the village would be crowded. */
-const AT: Record<Work, () => readonly [number, number]> = { footbridge: () => [60.5, 12.5], wheel: () => river(40, 116), mill: () => [104, 176], fountain: () => [26, -128], lost: () => [-66, -8], lamps: () => [-34, 122], bell: () => [122, 74], evening: () => [84, 134] }
+const AT: Record<Work, () => readonly [number, number]> = { footbridge: () => [60.5, 12.5], wheel: () => [48.6, 87], mill: () => [104, 176], fountain: () => [26, -128], lost: () => [-66, -8], lamps: () => [-34, 122], bell: () => [122, 74], evening: () => [84, 134] }
 /** What it is like now, as I would put it. */
 const NOW: Record<Work, string> = {
   footbridge: 'A short way over the river. The post comes in the morning now, and Marlow sits in the middle of it and has nothing to say about bridges.',
