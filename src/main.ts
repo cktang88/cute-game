@@ -13,6 +13,7 @@ import { NATURE_ITEMS } from './data/items.ts'
 import { heightAt, waterAt, inBounds } from './world/layout.ts'
 // Each stream exports its systems from its own index. Keep this list the only wiring there is.
 import { worldSystems, createPipeline } from './world/index.ts'
+import { trampleSystem, tramplers, readTrample } from './world/trample.ts'
 import { floraSystems } from './world/flora/index.ts'
 import { critterSystems, createInput, createCamera, createPlayer, makeCritter } from './critters/index.ts'
 import { exploreSystems } from './explore/index.ts'
@@ -44,7 +45,7 @@ async function boot() {
   const ctx = {
     renderer, quality, spaces, space: spaces.world, events, uniforms, items, save, time: 0,
     clock: { hour: 9.5, day: 1, dayLength: 24 * 60, night: 0, golden: 0, paused: false },
-    interactables: new Set(), makeCritter: (l: any) => makeCritter(l),
+    interactables: new Set(), makeCritter: (l: any) => { const r = makeCritter(l); tramplers.add({ object: r.root, radius: 0.5 * l.size, weight: 0.9 }); return r },
   } as unknown as Ctx
   items.register(NATURE_ITEMS)
   ctx.inventory = createInventory(events, save)
@@ -58,7 +59,7 @@ async function boot() {
   }
   save.slice('clock', { save: () => ({ h: ctx.clock.hour, d: ctx.clock.day }), load: d => { ctx.clock.hour = d.h; ctx.clock.day = d.d } })
 
-  const systems: System[] = [...worldSystems, ...floraSystems, ...critterSystems, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, interactSystem, ...uiSystems]
+  const systems: System[] = [...worldSystems, ...floraSystems, ...critterSystems, trampleSystem, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, interactSystem, ...uiSystems]
   let n = 0
   for (const s of systems) {
     const t = performance.now()
@@ -83,7 +84,7 @@ async function boot() {
   // Test and debugging hooks. See tools/shot.mjs.
   let free: number[] | null = null
   ;(window as any).__game = {
-    ctx, THREE, layout: await import('./world/layout.ts'), systems, errors: seen,
+    ctx, THREE, layout: await import('./world/layout.ts'), systems, errors: seen, readTrample: (x: number, z: number) => readTrample(ctx, x, z),
     step(sec: number, dt = 1 / 30) { for (let t = 0; t < sec - 1e-6; t += dt) update(dt) },
     render() { if (free) { const c = ctx.cam.camera; c.position.set(free[0], free[1], free[2]); c.lookAt(free[3], free[4], free[5]); c.updateMatrixWorld() } render(1 / 30) },
     /** Fixed camera: [x,y,z, lookx,looky,lookz], or null. */
