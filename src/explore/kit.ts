@@ -263,7 +263,7 @@ export class Place {
   drop() { for (const f of this.undo) f(); this.undo.length = 0; places.splice(places.indexOf(this), 1); dropLod(this.group); this.group.removeFromParent(); this.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()) }
   small: THREE.Object3D[] = []; big: THREE.Object3D[] = []; dist = 0; cast?: boolean
   constructor(public ctx: Ctx, public id: string, public ox: number, public oz: number, seed: number, public far = 330, public near = 95) {
-    this.r = rng(seed); this.b = new Batch(seed + 1); this.d = new Batch(seed + 2); this.s = new Batch(seed + 3); this.w = new Batch(seed + 4); this.w.water = true; this.g = new Batch(seed + 5); this.l = new Leaves(this.r); if (!/^(k|home)/.test(id)) this.l.root = [ox, oz] // the house is rebuilt with its style, too late to plant
+    this.r = rng(seed); this.b = new Batch(seed + 1); this.d = new Batch(seed + 2); this.s = new Batch(seed + 3); this.w = new Batch(seed + 4); this.w.water = true; this.g = new Batch(seed + 5); this.l = new Leaves(this.r); if (!/^(k$|home)/.test(id)) this.l.root = [ox, oz] // the house is rebuilt with its style, too late to plant
     this.group.position.set(ox, 0, oz); this.group.name = 'place:' + id; places.push(this)
   }
   h(x: number, z: number) { return heightAt(this.ox + x, this.oz + z) }

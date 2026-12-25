@@ -153,7 +153,7 @@ export const creature = mk('creature', { side: THREE.DoubleSide })
 
 // ------------------------------------------------------------------ leaves
 /** Atlas cells, 4 x 2 */
-export const L = { broad: 0, ivy: 1, rose: 2, fern: 3, blossom: 4, lavender: 5, grass: 6, reed: 7 } as const
+export const L = { broad: 0, ivy: 1, rose: 2, fern: 3, blossom: 4, /** no picture: a standing card of this kind plants one of flora's real flowers (see `flower` in kit.ts) */ flower: 5, grass: 6, reed: 7 } as const
 function atlas() {
   const N = 256, c = document.createElement('canvas'); c.width = N * 4; c.height = N * 2; const g = c.getContext('2d')!
   let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647
@@ -172,8 +172,6 @@ function atlas() {
     g.fillStyle = 'rgba(120,90,60,.5)'; g.beginPath(); g.arc(x, y, q * .1, 0, 7); g.fill() } })
   cell(L.fern, () => { g.strokeStyle = 'rgb(120,130,95)'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 127); g.lineTo(0, -110); g.stroke(); for (let i = 0; i < 19; i++) { const t = i / 19, y = 112 - t * 226, l = 112 * Math.pow(Math.sin(Math.min(1, t * .82 + .2) * 3.0), .8) + 5; for (const s of [-1, 1]) leaf(0, y, s * (1.2 - t * .4), l, 6.2 * (1 - t * .55) + 1.5, .5 + t * .5, 10) } })
   cell(L.blossom, () => { for (let i = 0; i < 30; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 92, x = Math.cos(a) * d, y = Math.sin(a) * d, q = 13 + r() * 8, t0 = r() * 6; for (let p = 0; p < 5; p++) { const t = t0 + p / 5 * 6.283, b = 205 + r() * 50; g.fillStyle = `rgb(${b},${b - 8},${b - 3})`; g.beginPath(); g.ellipse(x + Math.cos(t) * q * .6, y + Math.sin(t) * q * .6, q * .62, q * .46, t, 0, 7); g.fill() } g.fillStyle = 'rgb(215,160,120)'; g.beginPath(); g.arc(x, y, q * .2, 0, 7); g.fill() } })
-  cell(L.lavender, () => { for (let f = 0; f < 11; f++) { const x0 = (r() - .5) * 60, x1 = x0 * 2.3 + (r() - .5) * 26, h = 170 + r() * 60; g.strokeStyle = 'rgb(120,150,105)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, 124); g.quadraticCurveTo(x0, 30, x1, 124 - h); g.stroke()
-    for (let i = 0; i < 12; i++) { const t = i / 12, y = 124 - h + t * 78, w = 5 + 5 * Math.sin(t * 2.6 + .4), b = 175 + r() * 80; g.fillStyle = `rgb(${b},${b * .95},${b})`; for (const s of [-1, 0, 1]) { g.beginPath(); g.ellipse(x1 + (x0 - x1) * t * .25 + s * w * .7, y + (s ? 2 : -1), w * .55, 5.4, s * .5, 0, 7); g.fill() } } } })
   const blades = (n: number, w: number, sp: number) => { for (let i = 0; i < n; i++) { const x0 = (r() - .5) * 90, x1 = x0 + (r() - .5) * sp, h = 130 + r() * 105, b = 150 + r() * 100; g.fillStyle = `rgb(${b},${b},${b * .9})`; g.beginPath(); g.moveTo(x0 - w, 126); g.quadraticCurveTo(x0 - w * .6, 40, x1, 126 - h); g.quadraticCurveTo(x0 + w * 1.2, 40, x0 + w, 126); g.fill() } }
   cell(L.grass, () => blades(26, 5, 130)); cell(L.reed, () => { blades(12, 4, 60); for (let i = 0; i < 5; i++) { const x = (i - 2) * 24 + r() * 8, h = 150 + r() * 70; g.strokeStyle = 'rgb(170,180,130)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, 126); g.lineTo(x, 126 - h); g.stroke(); g.fillStyle = 'rgb(150,100,70)'; g.beginPath(); g.ellipse(x, 126 - h + 16, 6.5, 22, 0, 0, 7); g.fill() } })
   // bleed colour outward so mips do not go dark at the edges

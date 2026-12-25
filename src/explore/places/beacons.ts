@@ -9,8 +9,7 @@ import { GORGE, heightAt, noise, pathCurves, pathDist, POIS, rng, waterAt } from
 import { found } from '../state.ts'
 import { Builder, hex, MODE } from '../../world/flora/geo.ts'
 import { heads, rootsInto, trunk } from '../../world/flora/trunk.ts'
-import { floraMaterial } from '../../world/flora/material.ts'
-import { Bag, STRIDE } from '../../world/flora/scatter.ts'
+import { woodMesh } from '../oakwood.ts'
 import { L as FL } from '../../world/flora/paint.ts'
 import { clearGround } from '../../world/flora/api.ts'
 import { Batch, type P3, Place, mix3, n3, rgb, sag, spline } from '../kit.ts'
@@ -82,8 +81,7 @@ function landlocked(ctx: Ctx) {
   const aEnd = stair(p, 2.15, .6, .1, H - .1, 2.2, 4, r)
   // forked crown that caught the boat
   for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; limb([[0, H - 2.4, 0], [Math.sin(a) * 1.1, H - 1.3, Math.cos(a) * 1.1], [Math.sin(a) * 1.75, H - .2, Math.cos(a) * 2.4], [Math.sin(a) * 2, H + 1.1, Math.cos(a) * 3.3]], .26, .065, 9) }
-  { const geo = new THREE.InstancedBufferGeometry(), src = wood.build(), bag = new Bag(); for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]); geo.setIndex(src.index); bag.add(X, G, Z, 1, 0, [1, 1, 1], 0, .5 / 5.31); const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(bag.a.slice(0, STRIDE)), STRIDE); geo.setAttribute('iPos', new THREE.InterleavedBufferAttribute(buf, 4, 0)); geo.setAttribute('iRot', new THREE.InterleavedBufferAttribute(buf, 4, 4)); geo.instanceCount = 1
-    const lod = [-1, 0, 1e5, 2e5], m = new THREE.Mesh(geo, floraMaterial(lod)); m.customDepthMaterial = floraMaterial(lod, 0, true); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'boat tree'; m.position.set(-X, 0, -Z) /* its shader works in world space */; p.attach(m) }
+  woodMesh(p, wood, X, G, Z, 'boat tree')
   // landing, then the hull: clinker planks on ribs, bow to the south-east
   b.push(0, 0, 0, .75); const LN = 4.8, wd = (t: number) => 1.75 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.4)), .62) * (t < 0 ? 1 : .96), ky = (t: number) => .55 * t * t * t * t, top = (t: number) => 1.35 + .75 * t * t, hull = (t: number, v: number, o = 0): P3 => { const s = Math.sin(v * 1.5), c = 1 - Math.cos(v * 1.5); return [s * (wd(t) + o), H - .25 + ky(t) + c * (top(t) - ky(t)) / .93, t * LN] }
   for (const s of [-1, 1]) for (let k = 0; k < 9; k++) for (let i = 0; i < 22; i++) { const t0 = -1 + i / 11, t1 = t0 + 1 / 11, v0 = k / 9, v1 = (k + 1.18) / 9, f = (t: number, v: number, o: number): P3 => { const q = hull(t, Math.min(1, v), o); return [q[0] * s, q[1], q[2]] }; b.use('wood', k > 7 ? '#c0584a' : k > 5 ? '#ece0c6' : ['#4c8088', '#447680', '#548a90'][k % 3], { moss: k < 3 ? .3 : .08, v: .012 }); const a = f(t0, v0, .05), c = f(t1, v0, .05), d = f(t1, v1, .02), e = f(t0, v1, .02); s > 0 ? b.quad(a, c, d, e) : b.quad(c, a, e, d); b.use('wood', '#9a7a58', { v: .08 }); const g = f(t0, v0, -.03), h = f(t1, v0, -.03), m = f(t1, v1, -.03), n = f(t0, v1, -.03); s > 0 ? b.quad(h, g, n, m) : b.quad(g, h, m, n) }
@@ -165,7 +163,7 @@ function thread(ctx: Ctx) {
   // where it lands the pool heaps up and boils
   { const k0 = w.pos.length / 3, na = 30, nq = 9; w.use('plain', '#cfe6e8', { v: 0 }); for (let i = 0; i <= nq; i++) for (let j = 0; j <= na; j++) { const f = i / nq, a = j / na * TAU, q = at(207 - Math.cos(a) * f * 3.1 * (1 + .2 * n3(a * 2, 3, 1)), Math.sin(a) * f * 5.6 * (1 + .16 * n3(a * 3, 8, 1))); w.fl = [0, 1 - .62 * f * f]; w.vert(q[0], LV + .03 + (1 - f ** 4) * (.5 + .3 * n3(q[0] * 1.7, q[1] * 1.7, 2) + .12 * n3(q[0] * 4, q[1] * 4, 5)), q[1], -cx * .3, 1, -cz * .3, j, i) }
     for (let i = 0; i < nq; i++) for (let j = 0; j < na; j++) { const a = k0 + i * (na + 1) + j; w.idx.push(a, a + 1, a + na + 1, a + 1, a + na + 2, a + na + 1) } }
-  const wet = ['#5a636a', '#666c70', '#525b63'], dry = ['#5d6670', '#6f7478', '#555f69', '#7a7a76'], leafy = (x: number, z: number, n: number, sp: number, fl = '') => { for (let k = 0; k < n; k++) { const X1 = x + (r() - .5) * sp, Z1 = z + (r() - .5) * sp, c = fl && k < n / 3; p.l.card(X1, p.h(X1, Z1) - .06, Z1, .6 + r() * .7, 0, 1, 0, c ? L.lavender : k % 3 ? L.fern : L.grass, c ? rgb(fl) : mix3([.1, .3, .12], [.36, .52, .18], r()), .2, true) } }
+  const wet = ['#5a636a', '#666c70', '#525b63'], dry = ['#5d6670', '#6f7478', '#555f69', '#7a7a76'], leafy = (x: number, z: number, n: number, sp: number, fl = '') => { for (let k = 0; k < n; k++) { const X1 = x + (r() - .5) * sp, Z1 = z + (r() - .5) * sp, c = fl && k < n / 3; p.l.card(X1, p.h(X1, Z1) - .06, Z1, .6 + r() * .7, 0, 1, 0, c ? L.flower : k % 3 ? L.fern : L.grass, c ? rgb(fl) : mix3([.1, .3, .12], [.36, .52, .18], r()), .2, true) } }
   const stone = (R: number, t: number, sz: number, sink = .1, moss = .1) => { const q = at(R, t), g = p.h(q[0], q[1]); b.use('stone', wet[Math.floor(r() * 3)], { moss, rough: .34 }); b.blob(sz, sz * (.75 + r() * .35), sz * .95, q[0], g + sz * sink, q[1], { d: sz > 1 ? 10 : 6, amp: .2, cuts: 13, ry: r() * 6 }) }
   const flat = (R: number, t: number, m: number) => Math.max(Math.abs(gh(R + .6, t) - gh(R - .6, t)), Math.abs(gh(R, t + .6) - gh(R, t - .6))) < m
   // stones that part the water at each lip, line the ledges and lie fallen about the basin
@@ -221,7 +219,7 @@ function sunflower(ctx: Ctx) {
   { const line = spline([[-24, 0, -43], [-17, 0, -33], [-12, 0, -20], [-4, 0, -9], [-.6, 0, -3.4]], 26); for (let i = 0; i < line.length; i++) { const [x, , z] = line[i], y = p.h(x, z); clearGround(X + x, Z + z, 1); removeShrubs(X + x, Z + z, 1.8); b.use('stone', A.STONE[i % A.STONE.length], { moss: .15 }); b.blob(.46 + r() * .1, .09, .38 + r() * .08, x + (r() - .5) * .3, y + .02, z, { d: 4, cuts: 6, amp: .1, ry: r() * 6 })
       if (i % 4 === 1) for (const e of [-1, 1]) young(x + e * (1.5 + r() * .5), z + r() - .5, 1 + i / 26 * .9 + r() * .3); if (i % 9 === 2) A.lantern(p, x + 1.15, y + .06, z + .6, .7, {}) } }
   for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + r() * .2, R = 5.6 + r() * 3.6; if (Math.cos(a) < -.86) continue; young(Math.sin(a) * R, Math.cos(a) * R, 1.3 + r() * 1.2) }
-  for (let i = 0; i < 120; i++) { const a = r() * TAU, R = 2.8 + Math.sqrt(r()) * 6.6, x = Math.sin(a) * R, z = Math.cos(a) * R; p.l.card(x, p.h(x, z) - .04, z, .4 + r() * .35, 0, 1, 0, i % 3 ? L.grass : L.lavender, i % 3 ? mix3([.3, .5, .12], [.62, .74, .22], r()) : [.86, .72, .3], .2, true) }
+  for (let i = 0; i < 120; i++) { const a = r() * TAU, R = 2.8 + Math.sqrt(r()) * 6.6, x = Math.sin(a) * R, z = Math.cos(a) * R; p.l.card(x, p.h(x, z) - .04, z, .4 + r() * .35, 0, 1, 0, i % 3 ? L.grass : L.flower, i % 3 ? mix3([.3, .5, .12], [.62, .74, .22], r()) : [.86, .72, .3], .2, true) }
   titled(ctx, p, X, Z, 22, 'card-sunflower', 'The Tall Sunflower', 'Nobody planted it. Everybody has a theory.')
   A.skirt(p, 0, 0, 2.4, 28, { fern: .3, flowers: ['#f3c04e', '#f0e6f2', '#7a63c8'], size: .9 }); p.solid(0, 0, .8); A.lantern(p, 1.2, G + 1.5, 1.2, .8, {})
   p.use(0, G + 1.2, -1.2, 2.4, 'Knock on the stem', () => { tone(ctx, 130, 1.2, .5); tone(ctx, 196, .9, .25); const h = Math.floor(ctx.clock.hour), at = ctx.clock.night > .6 ? 'It is asleep, facing where the sun comes up. That way is east.' : `It is looking at the sun. By its shadow, ${h % 12 || 12} o'clock or so.`; ctx.ui.toast(at, { kind: 'info' }) }); p.finish()

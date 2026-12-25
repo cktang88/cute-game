@@ -160,7 +160,7 @@ export function skirt(p: Place, x: number, z: number, r: number, n: number, o: {
   const q = p.r, e = p.b.m.elements
   for (let i = 0; i < n; i++) { const a = (i + q()) / n * 6.2832, d = r * (.92 + q() * .3), lx = x + Math.cos(a) * d, lz = z + Math.sin(a) * d; if (o.keep && !o.keep(lx, lz)) continue; const X = e[0] * lx + e[8] * lz + e[12], Z = e[2] * lx + e[10] * lz + e[14], y = p.h(X, Z) - .04, s = (o.size ?? .8) * (.7 + q() * .6), f = q() < (o.fern ?? .4), v = .8 + q() * .35
     const c = mix3(rgb(f ? '#2f6b3a' : '#4a7f35'), rgb(f ? '#74ab4a' : '#a5c653'), q()); for (let k = 0; k < 3; k++) p.l.card(X + (q() - .5) * .2, y, Z + (q() - .5) * .2, s, Math.cos(a) * .35, .9, Math.sin(a) * .35, f ? L.fern : L.grass, [c[0] * v, c[1] * v, c[2] * v], .16, true)
-    if (o.flowers && q() < .4) { const fl = rgb(o.flowers[Math.floor(q() * o.flowers.length)]); p.l.card(X, y + s * .1, Z, s * .95, 0, 1, 0, L.lavender, fl, .2, true) } }
+    if (o.flowers && q() < .4) { const fl = rgb(o.flowers[Math.floor(q() * o.flowers.length)]); p.l.card(X, y + s * .1, Z, s * .95, 0, 1, 0, L.flower, fl, .2, true) } }
 }
 /** Witch's-hat roof with real shingles and a weathervane. */
 export function cone(b: Batch, x: number, y: number, z: number, r: number, h: number, cols: string[], top: 'vane' | 'knob' = 'vane') {

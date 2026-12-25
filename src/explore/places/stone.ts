@@ -104,7 +104,7 @@ export function stones(ctx: Ctx) {
     const g = new THREE.Group(), gm = q.mesh(uber); g.add(s.mesh(uber), gm); g.position.set(x, y, z); g.scale.setScalar(1e-4); p.attach(g, true); let up = -1; const ripe = () => ctx.clock.day - (state.tally.geode ?? -9) >= 3
     p.use(x, y + .4, z, 1.7, () => !found.has('stones') ? null : ripe() ? 'Take the moonstone that has grown' : 'Look into the hollow', () => { if (!ripe()) { ctx.ui.toast('Very small ones, just starting. Give them a day or three.', { kind: 'info' }); return } state.tally.geode = ctx.clock.day; ctx.inventory.add('moonstone', 1, p.world(x, y + .7, z)); ctx.audio.play('gem') }, .05)
     p.movers.push((_, dt) => { const want = found.has('stones') ? 1 : 1e-4; if (up < 0) up = want; up += (want - up) * Math.min(1, dt * 1.2); g.scale.setScalar(up); const k = ripe() ? 1 : .34; gm.scale.setScalar(gm.scale.x + (k - gm.scale.x) * Math.min(1, dt * 3)) }) }
-  for (let i = 0; i < 60; i++) { const a = p.r() * 6.283, r = 10 + p.r() * 7, x = Math.cos(a) * r, z = Math.sin(a) * r; if (pathDist(p.ox + x, p.oz + z) < 2) continue; if (i % 5 === 0) A.rock(p, x, z, .35 + p.r() * .5, { moss: .5 }); else p.l.card(x, p.h(x, z) - .04, z, .7 + p.r() * .5, 0, 1, 0, i % 3 ? L.grass : L.lavender, i % 3 ? [.2, .34, .08] : [.62, .5, .85], .2, true) }
+  for (let i = 0; i < 60; i++) { const a = p.r() * 6.283, r = 10 + p.r() * 7, x = Math.cos(a) * r, z = Math.sin(a) * r; if (pathDist(p.ox + x, p.oz + z) < 2) continue; if (i % 5 === 0) A.rock(p, x, z, .35 + p.r() * .5, { moss: .5 }); else p.l.card(x, p.h(x, z) - .04, z, .7 + p.r() * .5, 0, 1, 0, i % 3 ? L.grass : L.flower, i % 3 ? [.2, .34, .08] : [.62, .5, .85], .2, true) }
   p.finish(); return p
 }
 import { places, } from '../kit.ts'
