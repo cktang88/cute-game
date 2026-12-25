@@ -135,7 +135,7 @@ export function devKeys(e: KeyboardEvent) {
   if (e.code === 'Escape') { a.blur(); return eat() } const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.code]
   if (d && !(typing(a) && d[0])) { if (a === find && d[1] > 0) (body.querySelector('button') as HTMLElement | null)?.focus(); else moveFocus(root!, d[0], d[1]); return eat() }
   if (e.code === 'Tab') { const l = focusables(root!), i = l.indexOf(a); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]?.focus(); return eat() }
-  if (e.code === 'Enter' || e.code === 'NumpadEnter') { if (a === find) (body.querySelector('button') as HTMLElement | null)?.click(); else if (typing(a)) a.blur(); else a.click(); return eat() }
+  if (e.code === 'Enter' || e.code === 'NumpadEnter') { if (a === find) { (body.querySelector('button') as HTMLElement | null)?.click(); a.blur() } else if (typing(a)) a.blur(); else a.click(); return eat() }
   if (typing(a)) { e.stopImmediatePropagation(); return true } if (e.code === 'Space') { a.click(); return eat() } if (e.code === 'KeyG') { show(false); return eat() } a.blur(); return false
 }
 export function devSetup(c: Ctx) {

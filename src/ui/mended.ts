@@ -7,7 +7,7 @@ import { valleyPrint } from './labels.ts'
 
 const river = (x: number, z: number) => riverCurve.reduce((a, q) => Math.hypot(q[0] - x, q[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? q : a)
 /** Where the stamp goes, moved a little where the village would be crowded. */
-const AT: Record<Work, () => readonly [number, number]> = { footbridge: () => river(14, 30), wheel: () => river(40, 116), mill: () => [104, 176], fountain: () => [26, -128], lost: () => [-66, -8], lamps: () => [44, -22], bell: () => [112, 84], evening: () => [94, 122] }
+const AT: Record<Work, () => readonly [number, number]> = { footbridge: () => river(14, 30), wheel: () => river(40, 116), mill: () => [104, 176], fountain: () => [26, -128], lost: () => [-66, -8], lamps: () => [44, -22], bell: () => [122, 74], evening: () => [84, 134] }
 /** What it is like now, as I would put it. */
 const NOW: Record<Work, string> = {
   footbridge: 'A short way over the river. The post comes in the morning now, and Marlow sits in the middle of it and has nothing to say about bridges.',
