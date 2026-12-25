@@ -1,6 +1,6 @@
 import type { Ctx } from '../../core/types.ts'
 import { pathDist } from '../../world/layout.ts'
-import { type P3, Place, sag, spline } from '../kit.ts'
+import { mix3, type P3, Place, sag, spline } from '../kit.ts'
 import * as A from '../arch.ts'
 import { L } from '../material.ts'
 import { smokes } from '../fx.ts'
@@ -110,6 +110,8 @@ export function village(ctx: Ctx) {
     for (const q of [...pts, null]) { if (q && free(q[0], q[1], .5)) run.push(q); else { if (run.length > 1) A.fence(p, run, { picket: R > 19, h: .85, col: R > 19 ? '#d9cfb8' : '#8d7a62' }); run = [] } }
     for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) { const a = a0 + (a1 - a0) * (.12 + .76 * i / 8), r = R - 1.3 - row * .85, x = Math.sin(a) * r, z = Math.cos(a) * r; if (!free(x, z, .2)) continue; const y = p.h(x, z); b.use('plain', '#5a412d', { rough: 1, v: .2 }); b.blob(.5, .1, .34, x, y + .02, z, { d: 3, amp: .3 }); const k = (row + Math.floor(a0 * 7)) % 4
       if (k === 0) { b.use('plain', '#e0782c', { rough: .5 }); b.blob(.2, .15, .2, x, y + .18, z, { d: 3, amp: .06 }); p.l.card(x, y + .05, z, .6, 0, 1, 0, L.broad, [.16, .36, .1], .1, true) } else { const c = k === 1 ? [.55, .72, .36] : k === 2 ? [.2, .42, .14] : [.42, .5, .2]; for (let j = 0; j < 3; j++) p.l.card(x + (p.r() - .5) * .3, y + .02, z + (p.r() - .5) * .3, .55 + p.r() * .25, 0, 1, 0, k === 1 ? L.broad : k === 2 ? L.fern : L.grass, c, .1, true); if (k === 2) p.l.card(x, y + .1, z, .6, 0, 1, 0, L.lavender, [.85, .4, .55], .12, true) } } }
+  // drifts of flowers round the outside of the green, thick in places and absent in others
+  for (let i = 0; i < 420; i++) { const c = Math.floor(p.r() * 15), a = c * .42 + (p.r() + p.r() - 1) * .22, r = 17.5 + (c % 4) * 1.6 + (p.r() + p.r() - 1) * 1.9, x = Math.sin(a) * r, z = Math.cos(a) * r; if (pathDist(p.ox + x, p.oz + z) < 2.1) continue; const k = p.r(), F: P3[] = [[.95, .9, .8], [.86, .4, .58], [.5, .42, .85], [.95, .68, .25]]; p.l.card(x, p.h(x, z) - .03, z, k < .45 ? .5 + p.r() * .3 : .55 + p.r() * .4, 0, 1, 0, k < .45 ? L.lavender : k < .75 ? L.grass : L.fern, k < .45 ? F[c % 4] : mix3([.14, .34, .1], [.36, .54, .14], p.r()), .16, true) }
   // croquet nobody finished, a table under a parasol of washing, stepping stones worn through the grass
   { const spots: [number, number][] = [[2.5, 15.2], [-1.5, 17.4], [12.5, 15.5], [-14.5, 12.5], [17.6, 4.6]]; spots.forEach(([x, z], i) => { if (!free(x, z, 1.5)) return; const y = p.h(x, z)
       for (let k = 0; k < 16; k++) { const a = p.r() * 6.283, r = .5 + p.r() * 2.2, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (!free(X, Z, .1)) continue; p.l.card(X, p.h(X, Z) - .03, Z, .4 + p.r() * .3, 0, 1, 0, k % 3 ? L.grass : L.lavender, k % 3 ? [.3, .48, .13] : [[.95, .9, .78], [.88, .45, .6], [.55, .45, .85]][k % 2 + (i % 2)], .14, true) }

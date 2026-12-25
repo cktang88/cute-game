@@ -46,7 +46,7 @@ vWn = normalize(mat3(modelMatrix) * wn_);`)
       .replace('#include <common>', /* glsl */`#include <common>
 varying vec4 vMt; varying vec2 vM; varying vec3 vOp; varying vec3 vWn; uniform float uTime, uNight, uGolden; uniform vec3 uSkyColor;
 ${NOISE}
-float mossAt(vec3 p, float d) { return vMt.y <= 0. ? 0. : smoothstep(.0, .22, vMt.y*1.25 + vWn.y*.42*min(1.,vMt.y*3.) - .55 - (xf(p*1.25+17.)-.5)*1.5 + (xn(p*9.+3.)-.5)*.30 + (xn(p*31.)-.5)*.16*d); }
+float mossAt(vec3 p, float d) { return vMt.y <= 0. ? 0. : smoothstep(.0, .22, vMt.y*1.25 + vWn.y*.42*min(1.,vMt.y*3.) - .55 - (mix(xf(p*1.25+17.), xf(vec3(p.x*1.7,p.y*.45,p.z*1.7)+17.), .55)-.5)*1.5 + (xn(p*9.+3.)-.5)*.30 + (xn(p*31.)-.5)*.16*d); }
 float reliefAt(float id, vec3 p, vec2 M, float d) { float h = 0.;
   if (id > 1.5 && id < 2.5) { vec3 wp = p + (xf(p*1.1+3.)-.5)*1.3; float cr = (1.-smoothstep(.0,.006,abs(xf(wp*.8+40.)-.5)))*smoothstep(.5,.7,xn(p*.8+9.)); h = xf(p*2.3)*.05 + xn(p*19.)*.005 - cr*.012; }
   else if (id > 8.5 && id < 9.5) { float w = xf(vec3(M.x*.75, M.y*.9, 2.))*3.2, r = abs(fract(M.y*2.1 + w) - .5)*2., rr = abs(fract(M.y*4.7 + w*2.3 + 1.7*xn(vec3(M.x*2.,M.y*3.,6.))) - .5)*2., bk = smoothstep(.62,.75,xn(vec3(M.x*5., M.y*3.2+w, 12.)));
@@ -177,7 +177,7 @@ export function leafMaterial() {
       .replace('#include <alphatest_fragment>', 'diffuseColor.a = smoothstep(.0,1.,(diffuseColor.a-.42)/max(fwidth(diffuseColor.a),.0001)+.5)*.6; if (diffuseColor.a < .3) discard; diffuseColor.a = 1.;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  { vec3 V = normalize(cameraPosition - vLw); float back = pow(max(dot(-V, uSunDir),0.),3.); float wrap = max(dot(vLn,-uSunDir)*.5+.35,0.);
-   totalEmissiveRadiance += diffuseColor.rgb*vec3(1.15,1.1,.55)*uSunColor*(back*.55 + wrap*.10)*(1.-uNight*.85); totalEmissiveRadiance += diffuseColor.rgb*mix(vec3(dot(uSkyColor,vec3(.33))), uSkyColor, .25)*vec3(1.05,1.,.62)*(.10 + .08*max(vLn.y,0.))*(1.-uNight*.8); }`)
+   totalEmissiveRadiance += diffuseColor.rgb*vec3(1.15,1.1,.55)*uSunColor*(back*.55 + wrap*.10)*(1.-uNight*.85); totalEmissiveRadiance += diffuseColor.rgb*mix(vec3(dot(uSkyColor,vec3(.33))), uSkyColor, .25)*vec3(1.05,1.,.62)*(.10 + .08*max(vLn.y,0.))*(1.-uNight*.8); totalEmissiveRadiance += (diffuseColor.rgb*.8+.03)*vec3(.12,.20,.27)*uNight; }`)
   }
   _leaf.customProgramCacheKey = () => 'mw-leaf'
   _depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.42 })

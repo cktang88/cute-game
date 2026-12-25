@@ -138,14 +138,14 @@ export class Batch {
   blob(rx: number, ry: number, rz: number, x = 0, y = 0, z = 0, o: { d?: number; amp?: number; f?: number; cuts?: number; ry?: number; fn?: (p: THREE.Vector3) => void } = {}) {
     this.fresh(); const t = ico(o.d ?? 2), amp = o.amp ?? .12, f = o.f ?? 1.6, k = this.pos.length / 3, sd = this.r() * 50, pl: number[][] = [], [uo, vo] = this.uvo
     for (let i = 0; i < (o.cuts ?? 0); i++) { const a = this.r() * 6.28, e = Math.asin(this.r() * 1.7 - .7); pl.push([Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e), .62 + this.r() * .24]) }
-    const q = new Float32Array(t.p.length), n = new Float32Array(t.p.length), ca = Math.cos(o.ry ?? 0), sa = Math.sin(o.ry ?? 0), v = new THREE.Vector3()
+    const q = new Float32Array(t.p.length), n = new Float32Array(t.p.length), ed = new Float32Array(t.p.length / 3), ca = Math.cos(o.ry ?? 0), sa = Math.sin(o.ry ?? 0), v = new THREE.Vector3()
     for (let i = 0; i < q.length; i += 3) {
       v.set(t.p[i], t.p[i + 1], t.p[i + 2]); const g = 1 + amp * (n3(v.x * f + sd, v.y * f, v.z * f) + .4 * n3(v.x * f * 2.7 + sd, v.y * f * 2.7, v.z * f * 2.7)); v.multiplyScalar(g)
-      for (const c of pl) { const d = v.x * c[0] + v.y * c[1] + v.z * c[2] - c[3]; if (d > 0) { v.x -= c[0] * d * .93; v.y -= c[1] * d * .93; v.z -= c[2] * d * .93 } }
+      let d1 = -9, d2 = -9; for (const c of pl) { const d0 = v.x * c[0] + v.y * c[1] + v.z * c[2] - c[3]; if (d0 > d1) { d2 = d1; d1 = d0 } else if (d0 > d2) d2 = d0 } if (pl.length) ed[i / 3] = d2 > -.02 ? .34 * Math.exp(-(d1 - d2) * 16) : d1 > 0 ? -.1 : .04; for (const c of pl) { const d = v.x * c[0] + v.y * c[1] + v.z * c[2] - c[3]; if (d > 0) { v.x -= c[0] * d * .93; v.y -= c[1] * d * .93; v.z -= c[2] * d * .93 } }
       v.set(v.x * rx, v.y * ry, v.z * rz); o.fn?.(v); q[i] = v.x * ca + v.z * sa; q[i + 1] = v.y; q[i + 2] = -v.x * sa + v.z * ca
     }
     for (let i = 0; i < t.i.length; i += 3) { const [a, b, c] = [t.i[i] * 3, t.i[i + 1] * 3, t.i[i + 2] * 3], ux = q[b] - q[a], uy = q[b + 1] - q[a + 1], uz = q[b + 2] - q[a + 2], vx = q[c] - q[a], vy = q[c + 1] - q[a + 1], vz = q[c + 2] - q[a + 2], X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx; for (const e of [a, b, c]) { n[e] += X; n[e + 1] += Y; n[e + 2] += Z } }
-    for (let i = 0; i < q.length; i += 3) this.vert(x + q[i], y + q[i + 1], z + q[i + 2], n[i], n[i + 1], n[i + 2], q[i] + uo, q[i + 1] + vo)
+    for (let i = 0; i < q.length; i += 3) this.vert(x + q[i], y + q[i + 1], z + q[i + 2], n[i], n[i + 1], n[i + 2], q[i] + uo, q[i + 1] + vo, 1 + ed[i / 3])
     for (const i of t.i) this.idx.push(k + i); return this
   }
   ball(r: number, x = 0, y = 0, z = 0, sy = 1, d = 2) { return this.blob(r, r * sy, r, x, y, z, { amp: 0, d }) }
@@ -235,6 +235,7 @@ export const lamp = (x: number, y: number, z: number, c = '#ffb255', size = 1, p
 // ------------------------------------------------------------------ places
 export const places: Place[] = []
 /** A composed spot. Local x/z are relative to (ox, oz); y is world height. */
+const footMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide })
 export class Place {
   group = new THREE.Group(); r: Rand
   /** main solid / thin double-sided / small props (culled sooner) / leaves / water / glass */
@@ -248,8 +249,11 @@ export class Place {
   h(x: number, z: number) { return heightAt(this.ox + x, this.oz + z) }
   private wp(x: number, z: number): [number, number, number] { const e = this.b.m.elements; return [this.ox + e[0] * x + e[8] * z + e[12], this.oz + e[2] * x + e[10] * z + e[14], Math.atan2(-e[2], e[0])] }
   /** Colliders and lamps respect the current frame of batch b. */
-  solid(x: number, z: number, r: number, y0?: number, y1?: number) { const [X, Z] = this.wp(x, z); this.add({ kind: 'circle', x: X, z: Z, r, y0, y1 }) }
-  wall(x: number, z: number, hx: number, hz: number, yaw = 0, y0?: number, y1?: number) { const [X, Z, a] = this.wp(x, z); this.add({ kind: 'box', x: X, z: Z, hx, hz, yaw: a + yaw, y0, y1 }) }
+  solid(x: number, z: number, r: number, y0?: number, y1?: number) { const [X, Z] = this.wp(x, z); this.add({ kind: 'circle', x: X, z: Z, r, y0, y1 }); if (y0 === undefined || y0 < -50) this.feet.push([X - this.ox, Z - this.oz, r, r, 0]) }
+  wall(x: number, z: number, hx: number, hz: number, yaw = 0, y0?: number, y1?: number) { const [X, Z, a] = this.wp(x, z); this.add({ kind: 'box', x: X, z: Z, hx, hz, yaw: a + yaw, y0, y1 }); if (y0 === undefined || y0 < -50) this.feet.push([X - this.ox, Z - this.oz, hx, hz, a + yaw]) }
+  /** Soft contact shade on the ground, in the current frame. Solids and walls get one by themselves. */
+  foot(x: number, z: number, rx: number, rz = rx, yaw = 0) { const [X, Z, a] = this.wp(x, z); this.feet.push([X - this.ox, Z - this.oz, rx, rz, a + yaw]) }
+  private feet: [number, number, number, number, number][] = []
   add(c: Collider) { this.ctx.spaces.world.colliders.add(c) }
   lamp(x: number, y: number, z: number, c?: string, size?: number, power?: number, always?: boolean) { const e = this.b.m.elements; return lamp(this.ox + e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], this.oz + e[2] * x + e[6] * y + e[10] * z + e[14], c, size, power, always) }
   /** Local point to world. */
@@ -271,7 +275,20 @@ export class Place {
   /** Bench or perch: sit facing yaw (local). */
   seat(x: number, y: number, z: number, yaw: number, label = 'Sit a while', radius = 1.7) { const e = this.b.m.elements, a = Math.atan2(-e[2], e[0]) + yaw, at = this.world(x, y, z); return this.use(x, y, z, radius, () => this.ctx.player.state === 'sit' ? null : label, () => this.ctx.player.sit(at.clone(), a), -1) }
   attach(o: THREE.Object3D, small = false) { this.group.add(o); (small ? this.small : this.big).push(o); return o }
+  private contact() {
+    // bases take up damp and dirt from the soil: darker over the last hand's breadth, a little moss
+    const G = new Map<number, number>(), g1 = (i: number, j: number) => { const k = i * 4096 + j; let v = G.get(k); if (v === undefined) G.set(k, v = heightAt(this.ox + i * .75, this.oz + j * .75)); return v }
+    for (const b of [this.b, this.s]) for (let i = 0; i < b.pos.length; i += 3) { const x = b.pos[i] / .75, z = b.pos[i + 2] / .75, X = Math.floor(x), Z = Math.floor(z), u = x - X, v = z - Z, d = b.pos[i + 1] - (g1(X, Z) * (1 - u) + g1(X + 1, Z) * u) * (1 - v) - (g1(X, Z + 1) * (1 - u) + g1(X + 1, Z + 1) * u) * v
+      if (d > .38) continue; const t = Math.max(0, d) / .38, k = .5 + .5 * t * (2 - t); b.col[i] *= k; b.col[i + 1] *= k * 1.02; b.col[i + 2] *= k * .97; const m = i / 3 * 4; if (b.mat[m] === S.stone || b.mat[m] === S.bark) b.mat[m + 1] = Math.min(.9, b.mat[m + 1] + .3 * (1 - t)) }
+    if (!this.feet.length) return
+    const P: number[] = [], C: number[] = [], I: number[] = [], N = 20, R = [0, .55, 1, 1.12, 1.3, 1.6], A = [.6, .6, .6, .42, .17, 0]
+    for (const [x, z, hx, hz, a] of this.feet) { const c = Math.cos(a), q = Math.sin(a), box = hx !== hz || a !== 0, K = P.length / 3, m = Math.min(.55, Math.max(hx, hz))
+      R.forEach((r, i) => { for (let k = 0; k <= N; k++) { const t = k / N * 6.2832, ct = Math.cos(t), st = Math.sin(t), e = box ? 1 / Math.max(Math.abs(ct), Math.abs(st)) ** .8 : 1, g = Math.max(0, r - 1) * m, lx = ct * e * (hx * Math.min(1, r) + g), lz = st * e * (hz * Math.min(1, r) + g), X = x + lx * c + lz * q, Z = z - lx * q + lz * c; P.push(X, this.h(X, Z) + .035, Z); C.push(.018, .024, .012, A[i]) } })
+      for (let i = 0; i < R.length - 1; i++) for (let k = 0; k < N; k++) { const o = K + i * (N + 1) + k; I.push(o, o + 1, o + N + 1, o + 1, o + N + 2, o + N + 1) } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); const m = new THREE.Mesh(g, footMat); m.renderOrder = -1; m.name = 'contact'; this.attach(m, true)
+  }
   finish() {
+    this.contact()
     const add = (b: Batch, m: THREE.Material, small: boolean, cast = true) => { if (b.idx.length) { const k = this.attach(b.mesh(m, cast), small) as THREE.Mesh; return k } }
     add(this.b, uber, false); add(this.s, uber, true); add(this.d, uberDouble, true); add(this.w, poolMat, false, false)?.renderOrder !== undefined; const g = add(this.g, glassMat, false, false); if (g) g.renderOrder = 3
     if (this.l.idx.length) this.attach(this.l.mesh())
