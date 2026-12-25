@@ -7,6 +7,8 @@ import { L } from '../material.ts'
 import { steams } from '../fx.ts'
 import { tone } from '../sound.ts'
 import { bench } from './home.ts'
+import { found, reward } from '../state.ts'
+export { found, reward }
 
 /** Faceted crystal, base at the point, leaning by tilt toward yaw. */
 export function crystal(b: Batch, x: number, y: number, z: number, h: number, r: number, c: string, yaw = 0, tilt = 0, em = .75) {
@@ -42,9 +44,6 @@ export function grotto(ctx: Ctx) {
   p.use(0, G + 1, 0, .1, '', () => {}); steams.push([p.ox - 3, G, p.oz - 3, 5, 6])
   p.finish(); return p
 }
-/** Give a one-time reward and remember it. */
-export const found = new Set<string>()
-export function reward(ctx: Ctx, key: string, item: string, at: THREE.Vector3, msg?: string) { if (found.has(key)) return false; found.add(key); ctx.inventory.add(item, 1, at); if (msg) ctx.ui.toast(msg, { kind: 'good' }); ctx.audio.play('discover'); return true }
 export function pool(p: Place, x: number, y: number, z: number, r: number, c: string, foam = .5, wob = .1) { const w = p.w; w.push(x, y, z); w.fl = [0, 0]; w.use('plain', c, { v: 0 }); const m = w.vert(0, 0, 0, 0, 1, 0, 0, 0), n = 26; for (let i = 0; i <= n; i++) { const a = i / n * 6.2832, R = r * (1 + wob * n3(Math.cos(a) * 1.5 + x, 0, Math.sin(a) * 1.5 + z)); w.fl = [0, 0]; w.vert(Math.cos(a) * R * .8, 0, -Math.sin(a) * R * .8, 0, 1, 0, 0, 0); w.fl = [0, foam]; w.vert(Math.cos(a) * R, 0, -Math.sin(a) * R, 0, 1, 0, 0, 0); if (i) { const k = m + i * 2; w.idx.push(m, k - 1, k + 1, k - 1, k, k + 2, k - 1, k + 2, k + 1) } } w.pop(); w.fl = [0, 0] }
 
 /** Eight stones and a fallen ninth. They glow and hum from dusk; the wind plays them in an order, and will take a hint back. */

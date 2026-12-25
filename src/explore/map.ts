@@ -1,0 +1,204 @@
+/** The map: a painting that comes up out of the paper wherever you have walked. Panel, corner map, discovery, waypoint, walking back. */
+import * as THREE from 'three'
+import type { Ctx } from '../core/types.ts'
+import { clamp, fbm, HALF, heightAt, inBounds, noise, pathCurves, POIS, poi, smooth, waterAt, type Poi } from '../world/layout.ts'
+import { labelArt } from '../ui/labels.ts'
+import { btn, el, esc } from '../ui/dom.ts'
+import { ART, INK, paint } from './mapart.ts'
+import { kiteIcon, placeIcon, youIcon } from './mapicons.ts'
+import { reveal } from './places/farm.ts'
+import { FOG, state } from './state.ts'
+import { Place, places } from './kit.ts'
+import * as A from './arch.ts'
+import './map.css'
+
+let ctx: Ctx, art: HTMLCanvasElement | null = null, painter: Generator<void, HTMLCanvasElement> | null = null
+const M = 384 // side of the wetness mask
+const N0 = new Float32Array(M * M), F0 = new Float32Array(M * M), F1 = new Float32Array(M * M)
+const mask = el('canvas'), rim = el('canvas'), shown = el('canvas'); mask.width = mask.height = rim.width = rim.height = M; shown.width = shown.height = ART
+let walkable = 0, wet = 1, fogRev = -1, shownWet = -1
+const mg = mask.getContext('2d')!, rg = rim.getContext('2d')!, sg = shown.getContext('2d')!, mi = mg.createImageData(M, M), ri = rg.createImageData(M, M)
+
+const cell = (v: number) => clamp(Math.floor((v + HALF) / 4), 0, FOG - 1)
+export function uncover(x: number, z: number, r: number) {
+  let hit = false; const n = Math.ceil(r / 4), ci = cell(x), cj = cell(z)
+  for (let j = Math.max(0, cj - n); j <= Math.min(FOG - 1, cj + n); j++) for (let i = Math.max(0, ci - n); i <= Math.min(FOG - 1, ci + n); i++) if ((i * 4 + 2 - HALF - x) ** 2 + (j * 4 + 2 - HALF - z) ** 2 < r * r && !state.fog[j * FOG + i]) { state.fog[j * FOG + i] = 1; hit = true }
+  if (hit) state.rev++
+}
+export function explored() { let n = 0; for (let j = 0; j < FOG; j++) for (let i = 0; i < FOG; i++) if (state.fog[j * FOG + i] && inBounds(i * 4 + 2 - HALF, j * 4 + 2 - HALF)) n++; return n / walkable }
+/** Smooth the fog grid into the target mask. */
+const tmp = new Float32Array(FOG * FOG), tm2 = new Float32Array(FOG * FOG)
+function soak() {
+  F0.set(F1); const f = state.fog
+  for (let j = 0; j < FOG; j++) for (let i = 0; i < FOG; i++) { const k = j * FOG + i; tmp[k] = (f[k] * 2 + (i ? f[k - 1] : 0) + (i < FOG - 1 ? f[k + 1] : 0)) / 4 }
+  for (let j = 0; j < FOG; j++) for (let i = 0; i < FOG; i++) { const k = j * FOG + i; tm2[k] = (tmp[k] * 2 + (j ? tmp[k - FOG] : 0) + (j < FOG - 1 ? tmp[k + FOG] : 0)) / 4 }
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const u = clamp((i + .5) / 3 - .5, 0, FOG - 1.001), v = clamp((j + .5) / 3 - .5, 0, FOG - 1.001), a = u | 0, b = v | 0, s = u - a, t = v - b, k = b * FOG + a; F1[j * M + i] = (tm2[k] * (1 - s) + tm2[k + 1] * s) * (1 - t) + (tm2[k + FOG] * (1 - s) + tm2[k + FOG + 1] * s) * t }
+  fogRev = state.rev
+}
+/** Paint the mask for a moment t of the bleed, then the visible sheet. */
+function develop(t: number) {
+  if (!art) return
+  const a = mi.data, b = ri.data
+  for (let k = 0, q = 0; k < F1.length; k++, q += 4) {
+    const v = F0[k] + (F1[k] - F0[k]) * t + (N0[k] - .5) * .62 * Math.min(1, F1[k] * 6), al = v < .3 ? 0 : v > .56 ? 1 : (v - .3) / .26, e = 1 - Math.abs(v - .36) / .1
+    a[q + 3] = al * al * (3 - 2 * al) * 255; b[q] = 92; b[q + 1] = 150; b[q + 2] = 160; b[q + 3] = e > 0 ? e * 92 : 0
+  }
+  mg.putImageData(mi, 0, 0); rg.putImageData(ri, 0, 0); sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, ART, ART); sg.imageSmoothingQuality = 'high'; sg.drawImage(mask, 0, 0, ART, ART)
+  sg.globalCompositeOperation = 'source-in'; sg.drawImage(art, 0, 0, ART, ART); sg.globalCompositeOperation = 'source-over'; sg.drawImage(rim, 0, 0, ART, ART); shownWet = t
+}
+/** Blank sheet: cold-pressed paper with the surveyor's pencil still on it. */
+function sheet() {
+  const c = el('canvas'); c.width = c.height = 1024; const g = c.getContext('2d')!; g.fillStyle = '#e9efe0'; g.fillRect(0, 0, 1024, 1024)
+  const im = g.getImageData(0, 0, 1024, 1024), d = im.data; for (let j = 0; j < 1024; j++) for (let i = 0; i < 1024; i++) { const v = (noise(i * .33, j * .33) - .5) * 7 + (noise(i * .02, j * .02 + 9) - .5) * 9, q = (j * 1024 + i) * 4; d[q] += v; d[q + 1] += v; d[q + 2] += v } g.putImageData(im, 0, 0)
+  g.strokeStyle = '#3b6a68'; g.fillStyle = '#3b6a68'; g.lineWidth = 1; g.globalAlpha = .2; for (let i = 64; i < 1024; i += 64) { g.setLineDash([2, 7]); g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 1024); g.moveTo(0, i); g.lineTo(1024, i); g.stroke() } g.setLineDash([])
+  // pencil ring round the valley, roughly
+  for (let k = 0; k < 2; k++) { g.globalAlpha = .26 - k * .1; g.beginPath(); for (let a = 0; a <= 6.4; a += .06) { const r = 236 + k * 9 + (fbm(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + k, 2) - .5) * 26; const x = 512 + Math.cos(a) * r * 2, y = 512 + Math.sin(a) * r * 2; a ? g.lineTo(x, y) : g.moveTo(x, y) } g.stroke() }
+  return c
+}
+/** Compass rose and scale, printed over the corners. */
+const ROSE = `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="${INK}"><circle cx="60" cy="62" r="33" stroke-width="1.500"/><circle cx="60" cy="62" r="29" stroke-width="3.500" stroke-dasharray="1.200 4.500"/></g>${[45, 135, 225, 315].map(a => `<path d="M60 62l5-5L60 34l-5 23z" fill="${INK}" opacity=".55" transform="rotate(${a} 60 62)"/>`).join('')}${[90, 180, 270].map(a => `<path d="M60 62 53 55 60 22z" fill="#f3f0df" stroke="${INK}" stroke-width="1.500" transform="rotate(${a} 60 62)"/><path d="M60 62 67 55 60 22z" fill="${INK}" stroke="${INK}" stroke-width="1.500" transform="rotate(${a} 60 62)"/>`).join('')}<path d="M60 62 52 54 60 18z" fill="#f6b4bf" stroke="${INK}" stroke-width="1.500"/><path d="M60 62 68 54 60 18z" fill="#c0265a" stroke="${INK}" stroke-width="1.500"/><text x="60" y="13" text-anchor="middle" font-family="Dela Gothic One" font-size="13" fill="${INK}">N</text></svg>`
+
+// ------------------------------------------------------------------ arrivals
+/** Where walking to a landmark puts you down: beside its signpost, on the path. */
+const posts = new Map<string, { x: number; z: number; yaw: number }>()
+function signposts() {
+  const p = new Place(ctx, 'signs', 0, 0, 4401, 1e9, 1e9), b = p.b
+  for (const q of POIS) {
+    let bd = 1e9, bx = q.x, bz = q.z, dx = 1, dz = 0; const want = q.flatR ? q.flatR * .72 : q.r * .4
+    for (const c of pathCurves) for (let i = 1; i < c.length - 1; i++) { const d = Math.abs(Math.hypot(c[i][0] - q.x, c[i][1] - q.z) - want); if (d < bd && waterAt(...c[i]) === -Infinity) { bd = d; [bx, bz] = c[i]; const l = Math.hypot(c[i + 1][0] - c[i - 1][0], c[i + 1][1] - c[i - 1][1]); dx = (c[i + 1][0] - c[i - 1][0]) / l; dz = (c[i + 1][1] - c[i - 1][1]) / l } }
+    posts.set(q.id, { x: bx, z: bz, yaw: Math.atan2(q.x - bx, q.z - bz) })
+    let sx = 0, sz = 0, ok = false; for (const o of [2.9, -2.9, 3.4, -3.4]) { sx = bx - dz * o; sz = bz + dx * o; if (heightAt(sx, sz) > .7 && Math.abs(heightAt(sx, sz) - heightAt(bx, bz)) < 1.4 && ![...ctx.spaces.world.colliders].some(k => k.kind === 'circle' ? Math.hypot(k.x - sx, k.z - sz) < k.r + .5 : Math.hypot(k.x - sx, k.z - sz) < Math.max(k.hx, k.hz) + .5)) { ok = true; break } } if (!ok) continue
+    const y = heightAt(sx, sz), face = Math.atan2(bx - sx, bz - sz); b.push(sx, y, sz, face)
+    b.use('wood', '#8a7258', { moss: .3 }); b.push(0, 0, 0, .4, .03, .04); b.box(.14, 2.1, .14, 0, .95, 0, 0, 0, 0, .03, .008); b.lathe([[.13, 1.98], [.11, 2.04], [0, 2.14]], 0, 0, 0, 4); b.pop()
+    // two arms, pointing along the path, and a painted lozenge in the place's colour
+    for (const [k, s] of [[0, 1], [1, -1]] as const) { b.push(s * .07, 1.72 - k * .33, .09, s * .13 * (k ? 1 : -1)); b.use('wood', k ? '#a58a68' : '#b59a74', { moss: .1, v: .06 }); b.prism(s > 0 ? [[-.16, -.115], [.72, -.115], [.9, 0], [.72, .115], [-.16, .115]] : [[.16, .115], [-.72, .115], [-.9, 0], [-.72, -.115], [.16, -.115]], .05); b.use('plain', '#2c4a48'); for (let i = 0; i < 3; i++) b.box(.1 + (i * 7 + k * 3) % 5 * .02, .028, .012, s * (.12 + i * .19), .02 - i % 2 * .035, .004); b.pop() }
+    b.use('plain', '#c0265a', { rough: .5 }); b.push(0, 1.18, .1, 0, 0, Math.PI / 4); b.box(.16, .16, .03, 0, 0, 0, 0, 0, 0, .01); b.pop(); b.pop()
+    A.rock(p, sx + .25, sz + .1, .24, { solid: false }); p.add({ kind: 'circle', x: sx, z: sz, r: .2 })
+    p.use(sx, y + 1.3, sz, 1.8, 'Look at the map', () => openMap(q.id), -1)
+  }
+  p.finish()
+}
+let busy = false
+async function walkTo(q: Poi) {
+  if (busy) return; busy = true; const to = posts.get(q.id)!, p = ctx.player.position, d = ctx.space.id === 'world' ? Math.hypot(to.x - p.x, to.z - p.z) : 60
+  ctx.ui.close('map'); try { await ctx.enter('world', to.x, to.z, to.yaw); ctx.clock.hour += d / 4.5 * 24 / ctx.clock.dayLength; ctx.cam.yaw = to.yaw + Math.PI } finally { busy = false }
+}
+
+// ------------------------------------------------------------------ the panel
+let view = { k: 1, x: 0, z: 0 }, pick: string | null = null, open: { root: HTMLElement; side: HTMLElement; inner: HTMLElement; sheet: HTMLElement; you: HTMLElement; way: HTMLElement; marks: Map<string, HTMLElement>; fresh: Set<string> } | null = null
+const seenOnMap = new Set<string>(), pct = (v: number) => `${((v + HALF) / 512 * 100).toFixed(3)}%`
+function finishArt() { if (art) return; painter ??= paint(); let r = painter.next(); while (!r.done) r = painter.next(); art = r.value }
+let sheetC: HTMLCanvasElement | null = null
+export function openMap(at?: string) {
+  if (open) { ctx.ui.close('map'); return }
+  finishArt(); if (fogRev !== state.rev) soak(); wet = 0; develop(0)
+  const p = ctx.player.position, root = el('div', 'map'), sh = el('div', 'map-sheet'), inner = el('div', 'map-in'), side = el('aside', 'map-side'); root.append(sh, side); sh.append(inner); inner.append(sheetC ??= sheet(), shown)
+  const rose = el('i', '', ROSE); rose.style.cssText = 'position:absolute;left:2%;bottom:3%;width:11%;opacity:.85'; inner.append(rose)
+  const mark = (x: number, z: number, cls: string, html = '') => { const m = el('div', 'mk ' + cls, html); m.style.left = pct(x); m.style.top = pct(z); inner.append(m); return m }
+  const marks = new Map<string, HTMLElement>(), fresh = new Set<string>()
+  for (const q of POIS) if (state.places.has(q.id)) { const m = mark(q.x, q.z, 'mk-p'); m.append(btn(`${placeIcon(q.id)}<span>${esc(q.name)}</span>`, () => { ctx.audio.play('ui-click'); pick = pick === q.id ? null : q.id; draw() }, '')); if (!seenOnMap.has(q.id)) { m.classList.add('pop'); seenOnMap.add(q.id) } marks.set(q.id, m) }
+  const you = mark(p.x, p.z, 'mk-you', `<i>${youIcon}</i>`), way = mark(0, 0, 'mk-way', `<i>${kiteIcon}</i>`)
+  const tools = el('div', 'map-tools'); const z = (f: number) => () => { zoom(f); ctx.audio.play('ui-click') }; for (const [t, l, f] of [['+', 'Closer', z(1.45)], ['−', 'Further', z(1 / 1.45)]] as const) { const b = btn(t, f, ''); b.setAttribute('aria-label', l); tools.append(b) } sh.append(tools)
+  open = { root, side, inner, sheet: sh, you, way, marks, fresh }; pick = at && state.places.has(at) ? at : null
+  const inWorld = ctx.space.id === 'world', h = poi('home'); view = { k: 1, x: inWorld ? p.x : h.x, z: inWorld ? p.z : h.z }; const me = open
+  if (!inWorld) { you.style.left = pct(h.x); you.style.top = pct(h.z) }
+  // drag, wheel, click
+  const pts = new Map<number, [number, number]>(); let moved = 0, gap = 0; const px = () => inner.getBoundingClientRect().width / 512
+  sh.addEventListener('pointerdown', e => { if ((e.target as Element).closest('button')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; gap = 0; try { sh.setPointerCapture(e.pointerId) } catch { /* synthetic */ } })
+  sh.addEventListener('pointermove', e => { const o = pts.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (moved > 5) sh.classList.add('drag'); if (pts.size === 2) { const [a, b] = [...pts.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(g / gap); gap = g } else { view.x -= dx / px(); view.z -= dy / px(); place() } })
+  const up = (e: PointerEvent) => { if (!pts.delete(e.pointerId)) return; sh.classList.remove('drag'); if (moved > 5 || e.type !== 'pointerup') return; const r = inner.getBoundingClientRect(); setWay((e.clientX - r.left) / r.width * 512 - HALF, (e.clientY - r.top) / r.height * 512 - HALF) }
+  sh.addEventListener('pointerup', up); sh.addEventListener('pointercancel', up)
+  sh.addEventListener('wheel', e => { e.preventDefault(); const r = inner.getBoundingClientRect(), wx = (e.clientX - r.left) / r.width * 512 - HALF, wz = (e.clientY - r.top) / r.height * 512 - HALF, k0 = view.k; view.k = clamp(k0 * Math.exp(-e.deltaY * .0016), 1, 5); const f = 1 - k0 / view.k; view.x += (wx - view.x) * f; view.z += (wz - view.z) * f; place() }, { passive: false })
+  const ro = new ResizeObserver(() => place()); ro.observe(sh)
+  draw(); ctx.ui.open({ id: 'map', title: 'The valley', element: root, width: 'full', side: 'center', onClose: () => { ro.disconnect(); if (open === me) open = null; F0.set(F1); wet = 1 } }); place()
+}
+function zoom(f: number) { view.k = clamp(view.k * f, 1, 5); place() }
+/** k = 1 fits the whole valley in the frame. */
+function place() {
+  if (!open) return; const w = open.sheet.clientWidth, h = open.sheet.clientHeight, S = Math.min(w, h) || 1, s = S / 512 * view.k, hx = w / 2 / s, hz = h / 2 / s
+  view.x = hx >= HALF ? 0 : clamp(view.x, -HALF + hx, HALF - hx); view.z = hz >= HALF ? 0 : clamp(view.z, -HALF + hz, HALF - hz)
+  open.inner.style.transform = `translate(${(-(view.x + HALF) * s).toFixed(1)}px,${(-(view.z + HALF) * s).toFixed(1)}px) scale(${view.k.toFixed(4)})`; open.inner.style.setProperty('--k', String(1 / view.k * (1 + (view.k - 1) * .16)))
+}
+function setWay(x: number, z: number) {
+  if (state.way && Math.hypot(state.way[0] - x, state.way[1] - z) < 9 / view.k) state.way = null
+  else { if (Math.hypot(x, z) > 232) { const l = 230 / Math.hypot(x, z); x *= l; z *= l } state.way = [x, z] }
+  pick = null; ctx.audio.play(state.way ? 'place' : 'ui-close'); draw()
+}
+function draw() {
+  const o = open; if (!o) return
+  for (const [id, m] of o.marks) m.classList.toggle('on', id === pick)
+  o.way.style.display = state.way ? '' : 'none'; if (state.way) { o.way.style.left = pct(state.way[0]); o.way.style.top = pct(state.way[1]) }
+  o.side.innerHTML = ''; const n = state.places.size, frac = explored()
+  if (pick) { const q = poi(pick), p = ctx.player.position, to = posts.get(q.id)!, d = Math.hypot(to.x - p.x, to.z - p.z), here = ctx.space.id === 'world' && Math.hypot(q.x - p.x, q.z - p.z) < q.r
+    const mins = Math.max(5, Math.round(d / 4.5 * 24 * 60 / ctx.clock.dayLength / 5) * 5)
+    o.side.append(el('div', 'plate art', labelArt(q.id)), el('h3', 'h1', esc(q.name)), el('p', '', esc(q.blurb)))
+    if (here) o.side.append(el('p', 'soft', 'You are standing in it.')); else { const go = btn('Walk there', () => { void walkTo(q) }, 'btn main'); o.side.append(go, el('p', 'soft map-tip', `Follow the signposts. About ${mins < 60 ? mins + ' minutes' : mins < 90 ? 'an hour' : Math.round(mins / 60) + ' hours'}, at your pace.`)) }
+    o.side.append(btn('Fly a kite over it', () => { state.way = [q.x, q.z]; ctx.audio.play('place'); draw() }))
+  } else {
+    o.side.append(el('p', '', n ? 'Pick a place you have been, and the signposts will see you there.' : 'Mostly paper, so far. It fills in where you walk.'), el('p', 'soft', state.way ? 'Your kite is up. You can see it from most of the valley.' : 'Click anywhere to fly a kite over it. It will be there when you look up.'))
+    if (state.way) o.side.append(btn('Reel it in', () => { state.way = null; ctx.audio.play('ui-close'); draw() }))
+  }
+  o.side.append(el('div', 'map-count', `<b class="num">${Math.floor(frac * 100)}%</b><span>of the valley walked</span>`), el('div', 'bar2', `<i style="width:${(frac * 100).toFixed(1)}%"></i>`), el('p', 'soft num', `${n} of ${POIS.length} places found`))
+}
+
+// ------------------------------------------------------------------ the corner map
+let mini: HTMLElement, mc: HTMLCanvasElement, mx: CanvasRenderingContext2D, north: HTMLElement, me: HTMLElement, mway: HTMLElement, tick = 0
+const MS = 296, VIEW = 62 // metres from middle to edge
+const imgs = new Map<string, HTMLImageElement>()
+function setupMini() {
+  mini = btn('', () => openMap(), 'mini'); mini.setAttribute('aria-label', 'Open the map'); mc = el('canvas'); mc.width = mc.height = MS; mx = mc.getContext('2d')!; north = el('b', '', 'N'); me = el('div', 'me', youIcon); mway = el('i', '', kiteIcon); mini.append(mc, north, me, mway); ctx.ui.root.append(mini); document.documentElement.classList.add('has-mini')
+  for (const q of POIS) { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(placeIcon(q.id).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ')); imgs.set(q.id, i) }
+}
+function drawMini() {
+  const p = ctx.player.position, a = ctx.cam.yaw, s = MS / 2 / VIEW, c = Math.cos(a), n = Math.sin(a), R = 66
+  mx.setTransform(1, 0, 0, 1, 0, 0); mx.fillStyle = '#e9efe0'; mx.fillRect(0, 0, MS, MS)
+  // up on the little map is the way the camera looks
+  if (art) { mx.setTransform(c * s, n * s, -n * s, c * s, MS / 2, MS / 2); mx.drawImage(shown, -HALF - p.x, -HALF - p.z, 512, 512) }
+  mx.setTransform(1, 0, 0, 1, 0, 0)
+  const pos = (x: number, z: number) => { const dx = x - p.x, dz = z - p.z; return [(dx * c - dz * n) * s, (dx * n + dz * c) * s] }
+  for (const q of POIS) if (state.places.has(q.id)) { const [x, y] = pos(q.x, q.z); if (Math.hypot(x, y) < MS / 2 - 14) { const i = imgs.get(q.id)!; if (i.complete && i.naturalWidth) mx.drawImage(i, MS / 2 + x - 25, MS / 2 + y - 25, 50, 50) } }
+  north.style.transform = `translate(${(n * R).toFixed(1)}px,${(-c * R).toFixed(1)}px)`
+  me.style.transform = `rotate(${(Math.PI - ctx.player.yaw + a).toFixed(3)}rad)`
+  if (state.way) { let [x, y] = pos(state.way[0], state.way[1]); const l = Math.hypot(x, y) / 2, k = Math.min(1, R / (l || 1)) / 2; mway.style.display = ''; mway.style.transform = `translate(${(x * k).toFixed(1)}px,${(y * k).toFixed(1)}px)` } else mway.style.display = 'none'
+}
+
+// ------------------------------------------------------------------ the kite you fly over a spot
+let kite: THREE.Group, line: THREE.Line, kx = 0, kz = 0
+function setupKite() {
+  const q = new Place(ctx, 'waykite', 0, 0, 77), b = q.d; places.pop(); const s = 1.9
+  for (const e of [1, -1]) { b.use('cloth', e > 0 ? '#e8a92c' : '#f6c95a', { v: 0 }); b.tri([0, s, 0], e > 0 ? [0, -s * 1.1, 0] : [-s * .8, s * .3, -.15], e > 0 ? [s * .8, s * .3, -.15] : [0, -s * 1.1, 0]) } b.use('cloth', '#c0265a', { v: 0 }); for (let i = 0; i < 5; i++) { const y = -s * 1.1 - .55 - i * .7, x = Math.sin(i * 1.3) * .3; b.tri([x - .3, y + .16, 0], [x, y, 0], [x - .3, y - .16, 0]); b.tri([x + .3, y + .16, 0], [x, y, 0], [x + .3, y - .16, 0]) }
+  kite = new THREE.Group(); kite.add(b.mesh(uberDouble, false)); kite.visible = false; ctx.spaces.world.scene.add(kite)
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(17 * 3), 3)); line = new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#f3ead2', transparent: true, opacity: .7 })); line.frustumCulled = false; line.visible = false; ctx.spaces.world.scene.add(line)
+}
+import { uberDouble } from './material.ts'
+function flyKite() {
+  const w = state.way, on = !!w; kite.visible = line.visible = on; if (!w) return
+  if (kx !== w[0] || kz !== w[1]) { kx = w[0]; kz = w[1] } const g = Math.max(heightAt(kx, kz), 0), t = ctx.time, x = kx + 5 + Math.sin(t * .5) * 1.6, y = g + 26 + Math.sin(t * .83) * 1.2, z = kz + 2 + Math.cos(t * .37) * 1.5
+  kite.position.set(x, y, z); const c = ctx.cam.camera.position; kite.rotation.set(-.35, Math.atan2(c.x - x, c.z - z) * .6 + .3, Math.sin(t * .9) * .22, 'YXZ'); const d = c.distanceTo(kite.position); kite.scale.setScalar(clamp(d / 60, 1, 4))
+  const a = line.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i <= 16; i++) { const q = i / 16, s = q * (1 - q) * 3.4; a.setXYZ(i, kx + (x - kx) * q + s, g + (y - g) * q - s * 1.4, kz + (z - kz) * q) } a.needsUpdate = true
+  if (ctx.space.id === 'world' && Math.hypot(ctx.player.position.x - kx, ctx.player.position.z - kz) < 5) { state.way = null; ctx.audio.play('ui-close') }
+}
+
+export function setupMap(c: Ctx) {
+  ctx = c; for (let j = 0; j < FOG; j++) for (let i = 0; i < FOG; i++) if (inBounds(i * 4 + 2 - HALF, j * 4 + 2 - HALF)) walkable++
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) N0[j * M + i] = fbm(i * .07 + 3, j * .07 + 8, 3)
+  signposts(); setupMini(); setupKite()
+  c.ui.addMenu({ id: 'map', label: 'Map', key: 'M', icon: 'map', onClick: () => openMap() })
+  reveal.now = r => { const p = c.player.position; uncover(p.x, p.z, r) }
+  c.events.on('space', d => document.documentElement.classList.toggle('indoors', d.id !== 'world'))
+}
+/** Everything already known when a save is opened should not pop. */
+export const mapLoaded = () => { for (const p of state.places) seenOnMap.add(p); soak(); F0.set(F1); shownWet = -1 }
+let lx = 1e9, lz = 1e9
+export function updateMap(c: Ctx, dt: number) {
+  tick++
+  if (!art) { painter ??= paint(); const t0 = performance.now(); do { const r = painter.next(); if (r.done) { art = r.value; if (fogRev !== state.rev) soak(); F0.set(F1); develop(1); break } } while (performance.now() - t0 < 3.5) }
+  const p = c.player.position, out = c.space.id === 'world'
+  if (out && Math.hypot(p.x - lx, p.z - lz) > 3) { lx = p.x; lz = p.z; uncover(p.x, p.z, 24 + clamp((p.y - 14) * .9, 0, 22)); for (const q of POIS) if (!state.places.has(q.id) && Math.hypot(p.x - q.x, p.z - q.z) < q.r) discover(q) }
+  if (c.input.pressed('map') && (open || (!c.input.locked && !c.ui.openPanel) || c.ui.openPanel)) openMap()
+  if (open) { if (wet < 1) { wet = Math.min(1, wet + dt / 2.2); develop(smooth(0, 1, wet)) } const y = open.you.firstElementChild as HTMLElement; y.style.transform = `rotate(${(Math.PI - c.player.yaw).toFixed(3)}rad)` }
+  else if (art && fogRev !== state.rev && tick % 40 === 0) { soak(); develop(1) } else if (art && shownWet !== 1) develop(1)
+  if (!open && out && tick % 2 === 0) drawMini()
+  flyKite()
+}
+function discover(q: Poi) { state.places.add(q.id); uncover(q.x, q.z, q.r + 8); ctx.events.emit('poi:discover', { id: q.id, name: q.name }); ctx.ui.banner(q.name, q.blurb) }
