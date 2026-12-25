@@ -87,3 +87,18 @@ How: `lod.ts` builds fixed things at three levels with one merged shadow shape; 
 - **Camera and character:** bushes, big mushrooms and the garden arch hide the player; the player is almost black at night.
 - **Critters:** the trowel, pick and can are in the paws but hide behind the big head from the follow camera, and both judges missed them. Larger tools, or arms held further out, would help every garden action.
 - `wear()` and `clearGround()` thin grass around my finds and garden through the shared ground map.
+
+## Late December round: budget, replay, tea, basket
+**One thing at a time, judged once each** (fresh hostile judge beside photographs): tea 4.5 to **5**, basket 5 to **5.5** (the wicker alone 7). No frame kept, bar of 8 not met. After its verdict the tea got a dark inside with leaves lapping over it, and the basket's heap now settles piece by piece on what lies below; neither change has been judged.
+
+**Second blind farming player** (three days, the version before the changes below): clear 5, harvest 8, plant and look after 6, variety 6, not tedious 5, fourth day 7. The bar of 7 was missed on four of six. Its words: "Positioning is the tedium, not the farming."
+
+Changed because of it:
+- Hold E beside a bed and the whole bed is done from where you stand; planting runs on into watering, watering into tending. Walk on and the job comes with you.
+- The bed in front of you wins over the one behind; reach is 2.15 m; show stands keep quiet while there is work in hand.
+- Beds not yet bought are weeds and old furrows. They used to carry crops nobody could pick.
+- The seed wheel keeps one order, and says what a perfect seed is good for.
+- `market.ts`: the barrow by the gate takes any kind of surplus, all of it at once, and the mill cart pays 60 percent of its value next morning. Perfect ones stay with you.
+- The first time outdoors a note says where the garden is; once more if it has not been found.
+
+Seen by the player, in other folders: a dotted hole through the blanket in bed; a framed picture sunk into the staircase; the camera jamming on walls; E opening the box before the letter was read; no prompt at the seed cart in Mosswick; the notice board found only by chance on day three.
