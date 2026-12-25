@@ -9,6 +9,7 @@ import { heightAt, POIS } from '../world/layout.ts'
 import { speciesDef } from '../critters/species.ts'
 import { WARDROBE } from '../critters/wear.ts'
 import { btn, cap, el, esc } from './dom.ts'
+import { CREDITS, type Credit } from './audio/credits.ts'
 import { journal } from './journal.ts'
 import { uiIcon } from './icons.ts'
 import { labelArt } from './labels.ts'
@@ -54,6 +55,13 @@ export function switchDev(ctx: Ctx, on: boolean, from: 'copy' | 'fresh' | '' = '
   ctx.save.write(); if (from === 'copy') { const s = store.get(REAL_SAVE); s ? store.set(DEV_SAVE, s) : store.remove(DEV_SAVE) } else if (from === 'fresh') store.remove(DEV_SAVE)
   setSettings({ dev: on }); nosave(); try { sessionStorage.setItem('mosswick-begin', '1') } catch { /* the title it is */ } location.reload()
 }
+/** Who made what we did not make ourselves. The audio stream keeps its own list. */
+const MADE: Credit[] = [{ what: 'Alegreya Sans', by: 'The Alegreya Sans Project Authors', licence: 'SIL Open Font License 1.1', link: 'https://github.com/huertatipografica/Alegreya-Sans', group: 'Letters' }, { what: 'Dela Gothic One', by: 'The Dela Gothic Project Authors', licence: 'SIL Open Font License 1.1', link: 'https://github.com/syakuzen/DelaGothic', group: 'Letters' }, { what: 'three.js', by: 'three.js authors', licence: 'MIT', link: 'https://threejs.org', group: 'Drawing' }]
+export function openCredits(ctx: Ctx, back?: () => void) {
+  const e = el('div', 'credits'), l = [...CREDITS, ...MADE]; e.append(el('p', '', 'Things other people made, and let us use. Thank you.'))
+  for (const g of new Set(l.map(c => c.group))) { e.append(el('h3', 'h2 sect', `<span>${esc(g)}</span>`)); for (const c of l.filter(c => c.group === g)) e.append(el('p', 'credit', `<b>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.what)}</a>` : esc(c.what)}</b><span>${esc(c.by)}</span><small class="soft">${esc(c.licence)}${c.changed ? `. ${esc(c.changed)}` : ''}</small>`)) }
+  const f = el('div', 'row foot pin'); f.append(el('span', 'grow'), btn('Done', () => ctx.ui.close(), 'btn main')); e.append(f); ctx.ui.open({ id: 'credits', title: 'Credits', element: e, width: 'narrow', side: 'right', onClose: () => { if (back) setTimeout(back) } })
+}
 function devRow(ctx: Ctx) {
   const w = el('div', 'dev-set'), sw = el('button', 'switch'), ask = el('div', 'reload'); sw.type = 'button'; sw.setAttribute('aria-pressed', String(settings.dev))
   const starts = () => { ask.replaceChildren(el('span', 'soft grow', 'It opens in a save of its own. Your game waits exactly as you leave it.')); const real = !!store.get(REAL_SAVE) || !settings.dev; if (store.get(DEV_SAVE) && !settings.dev) ask.append(btn('Carry on testing', () => switchDev(ctx, true), 'btn small main')); if (real) ask.append(btn('A copy of my game', () => switchDev(ctx, true, 'copy'), 'btn small')); ask.append(btn('Start fresh', () => switchDev(ctx, true, 'fresh'), 'btn small')) }
@@ -68,7 +76,7 @@ export function openSettings(ctx: Ctx, back?: () => void) {
   sec('Sound', 'sound'); e.append(row('Everything', '', slider('master', 0, 1, 0.05, pct)), row('Music', '', slider('music', 0, 1, 0.05, pct)), row('The valley', 'Wind, water, birds', slider('ambience', 0, 1, 0.05, pct)), row('Effects', '', slider('effects', 0, 1, 0.05, pct)), row('Voices', '', slider('voices', 0, 1, 0.05, pct)))
   sec('Looking about', 'camera'); e.append(row('Camera speed', '', slider('sensitivity', 0.3, 2.5, 0.1, v => v.toFixed(1))), row('Invert up and down', '', toggle('invertY')))
   sec('Behind the curtain', 'eye'); e.append(devRow(ctx))
-  const f = el('div', 'row foot pin'); f.append(btn('Back to defaults', () => { setSettings({ ...DEFAULT_SETTINGS, dev: settings.dev }); openSettings(ctx, back) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
+  const f = el('div', 'row foot pin'); f.append(btn('Back to defaults', () => { setSettings({ ...DEFAULT_SETTINGS, dev: settings.dev }); openSettings(ctx, back) }, 'btn quiet small'), btn('Credits', () => { ctx.audio.play('ui-click'); openCredits(ctx, () => openSettings(ctx, back)) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
   ctx.ui.open({ id: 'settings', title: 'Settings', element: e, width: 'narrow', side: 'right', onClose: back })
 }
 const KEYS: [string, [string, string][]][] = [

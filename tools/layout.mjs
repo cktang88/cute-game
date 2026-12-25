@@ -7,7 +7,7 @@ const arg=k=>{const i=process.argv.indexOf('--'+k);return i<0?null:process.argv[
 const PANELS={
   bag:"U.bag.open()",
   ...Object.fromEntries(['plants','rocks','places','people','things','goals'].map(t=>['journal-'+t,`U.journal.open('${t}')`])),
-  'journal-mended':"const V=(await M('/src/core/valley.ts')).valley;for(const w of ['footbridge','wheel','bell'])V.mend(w);U.journal.open('mended')",
+  credits:"(await M('/src/ui/screens.ts')).openCredits(c)",'journal-mended':"const V=(await M('/src/core/valley.ts')).valley;for(const w of ['footbridge','wheel','bell'])V.mend(w);U.journal.open('mended')",
   'journal-full':"S.opening=1;(await M('/src/shop/wants.ts')).openBoard(c);await z(60);U.journal.open('goals');for(let i=0;i<8;i++){await z(30);document.querySelector('.idea')?.click()}",
   pause:"U.openPause()",'journal-wish':"(await M('/src/ui/registry.ts')).registerWish(()=>({text:'I would like one more room. Something is *knocking* behind the plaster.'}));U.journal.open('goals')",'journal-quiet':"(await M('/src/ui/registry.ts')).registerWish(()=>({text:'Rain on the glasshouse. There is no hurry about any of it.',quiet:true}));U.journal.open('goals')",controls:"U.openPause();await z(60);[...document.querySelectorAll('.pause .li')].find(b=>b.textContent=='Controls').click()",settings:"U.openSettings()",
   letter:"S.opening=0;read('Read the letter')",
