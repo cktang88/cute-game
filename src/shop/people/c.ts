@@ -2,7 +2,7 @@ import type { Villager } from './types.ts'
 
 export const BARNABY: Villager = {
   id: 'barnaby', name: 'Barnaby', role: 'Keeps the Terraces', note: 'A poet, in the sense that there is a poem.', speed: 0.95, purse: 0.65,
-  look: { species: 'frog', base: '#7d9a4a', belly: '#ecebc6', accent: '#5a7434', eyes: '#c98a2a', size: 0.96, fluff: 0, scarf: '#e9e2d0' },
+  look: { species: 'frog', base: '#6a8c3e', belly: '#f0ecc4', accent: '#e59a6a', eyes: '#c48a1e', size: 0.96, fluff: 0, scarf: 'cream', hat: 'beret' },
   home: { x: 166, z: 124, yaw: -2.2 }, day: [{ h: 0, at: 'springs', do: 'sit' }, { h: 1.5, at: 'home', do: 'home' }, { h: 9, at: 'springs', do: 'work' }, { h: 12, at: 'springs2', do: 'sit' }, { h: 14, at: 'green', do: 'sit' }, { h: 17, at: 'lavender', do: 'look' }, { h: 19, at: 'springs', do: 'sit' }],
   taste: { gems: { emerald: 0.45, moonstone: 0.3, amethyst: 0.2, sunopal: 0.1 }, metal: { grass: 0.45, silver: 0.05, gold: -0.1 }, form: { circlet: 0.5, pendant: 0.2, brooch: -0.1 }, detail: { leaf: 0.3, wave: 0.2, plain: 0 }, goods: ['waterlily', 'glowcap', 'pear', 'foxglove'] },
   hello: ['Come in, come in. Or stay out. The water does not take sides.', 'Barnaby. I look after the pools, which is to say I sit in them, and they are looked after.', 'You have a very *unfinished* look. I mean it as the highest praise.'],
@@ -36,7 +36,7 @@ export const BARNABY: Villager = {
 
 export const ISOLDE: Villager = {
   id: 'isolde', name: 'Isolde', role: 'Lavender', note: 'Danced for a living, in rooms with chandeliers. Now it is lavender, which also bows.', speed: 1.6, purse: 0.75,
-  look: { species: 'deer', base: '#b98a62', belly: '#f3e4cf', accent: '#8a5f42', eyes: '#33201a', size: 1.18, fluff: 0.35, scarf: '#8f7bc8', necklace: '#c9b7e8' },
+  look: { species: 'deer', base: '#b5793f', belly: '#fdf3e2', accent: '#4a3026', eyes: '#2a1810', size: 1.18, fluff: 0.35, scarf: 'plum', hat: 'flowers' },
   home: { x: 176, z: 40, yaw: -2.4 }, day: [{ h: 0, at: 'home', do: 'home' }, { h: 6.5, at: 'lavender', do: 'work' }, { h: 11, at: 'green', do: 'stroll' }, { h: 13, at: 'greenbench', do: 'sit' }, { h: 14.5, at: 'lavender', do: 'work' }, { h: 17.5, at: 'millview', do: 'sit' }, { h: 20.5, at: 'lavender2', do: 'look' }, { h: 22, at: 'home', do: 'home' }],
   taste: { gems: { amethyst: 0.4, sunopal: 0.35, moonstone: 0.3, quartz: 0.05 }, metal: { gold: 0.35, silver: 0.2, grass: -0.1 }, form: { circlet: 0.5, earrings: 0.3, brooch: 0 }, detail: { filigree: 0.45, wave: 0.2, plain: -0.1 }, goods: ['lavender', 'moonbell', 'foxglove', 'cloudberry'] },
   hello: ['Stand up straight. No, it is not a criticism. I just wanted to see how you would do it.', 'Isolde. I grow the purple.', 'You carry everything in your shoulders. We shall not discuss it today.'],
@@ -70,7 +70,7 @@ export const ISOLDE: Villager = {
 
 export const SABLE: Villager = {
   id: 'sable', name: 'Sable', role: 'Magistrate, mostly of hedges', note: 'Has a wall. Has views.', speed: 1.25, purse: 0.55,
-  look: { species: 'cat', base: '#3b3a42', belly: '#54525c', accent: '#22212a', eyes: '#c9b13a', size: 1.0, fluff: 0.55, glasses: '#d8d0c0', scarf: '#f2ead8' },
+  look: { species: 'cat', base: '#26262c', belly: '#34343c', accent: '#16161a', eyes: '#d8a82a', size: 1.0, fluff: 0.55, glasses: 'monocle', scarf: 'cream' },
   home: { x: 111, z: 101, yaw: -1.7 }, day: [{ h: 0, at: 'home', do: 'home' }, { h: 8, at: 'sablewall', do: 'sit' }, { h: 11.5, at: 'board', do: 'look' }, { h: 12.3, at: 'sablewall', do: 'sit' }, { h: 16, at: 'green', do: 'stroll' }, { h: 17.2, at: 'sablewall', do: 'sit' }, { h: 20, at: 'pier', do: 'look' }, { h: 23, at: 'home', do: 'home' }],
   taste: { gems: { amethyst: 0.35, moonstone: 0.35, emerald: 0.3, quartz: -0.4, sunopal: -0.1 }, metal: { silver: 0.4, gold: -0.1, grass: -0.2 }, form: { ring: 0.35, brooch: 0.3, bracelet: -0.2 }, detail: { plain: 0.5, filigree: -0.35, leaf: -0.1 }, goods: ['feather', 'chanterelle', 'moonbell'] },
   hello: ['You are the new occupant. You have been here for some time now without breaking anything. It has been noted.', 'Sable. I sit. In both senses.', 'You may approach the wall.'],
@@ -104,7 +104,7 @@ export const SABLE: Villager = {
 
 export const WICK: Villager = {
   id: 'wick', name: 'Wick', role: 'Mends clocks', note: 'The village clock is seven minutes slow. He knows. Do not raise it.', speed: 1.9, purse: 0.4,
-  look: { species: 'mouse', base: '#a08f86', belly: '#efe3d8', accent: '#d9a79a', eyes: '#231a1c', size: 0.84, fluff: 0.5, glasses: '#b8893c', bag: '#5b6e7a', scarf: '#5f8a70' },
+  look: { species: 'mouse', base: '#8d9098', belly: '#eeeef0', accent: '#e2a8a8', eyes: '#1c1a20', size: 0.84, fluff: 0.5, glasses: 'round', bag: 'basket', scarf: 'moss' },
   home: { x: 86, z: 121, yaw: 2.9 }, day: [{ h: 0, at: 'home', do: 'home' }, { h: 6.8, at: 'clock', do: 'work' }, { h: 9, at: 'cart', do: 'look' }, { h: 10, at: 'clock', do: 'work' }, { h: 13, at: 'bridge', do: 'look' }, { h: 15, at: 'green', do: 'stroll' }, { h: 16, at: 'clock', do: 'work' }, { h: 19, at: 'greenbench', do: 'sit' }, { h: 21, at: 'home', do: 'home' }],
   taste: { gems: { amber: 0.55, quartz: 0.15, aquamarine: 0.15 }, metal: { gold: 0.25, silver: 0.2 }, form: { pendant: 0.35, ring: 0.1, circlet: -0.4 }, detail: { filigree: 0.4, plain: 0.1, wave: -0.05 }, goods: ['hazelnut', 'cabbage', 'daisy', 'carrot'] },
   hello: ['Oh. Hello. Mind the... no, you have missed it. Well done. Most people get that with their shin.', 'Wick. Clocks, hinges, small alarms. I do the big clock too, and yes, I know, it is perfectly all right, please do not worry about it.', 'You are in Bramble House. Is the chimney still... No. No, I am sure it is fine. How do you *feel* about the chimney?'],

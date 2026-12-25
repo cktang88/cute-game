@@ -1,0 +1,80 @@
+import * as THREE from 'three'
+import type { Collider, CritterRig, Ctx, Interactable } from '../core/types.ts'
+import { heightAt, rng, type V2 } from '../world/layout.ts'
+import { resolve } from '../core/space.ts'
+import { PEOPLE } from './people/index.ts'
+import type { Stop, Villager } from './people/types.ts'
+import { HOMES, PLACES, route, type Spot } from './places.ts'
+import { person } from './state.ts'
+
+type Rig = CritterRig & { sit?(on: boolean): void; sleep?(on: boolean): void }
+/** One villager in the world: where they are, where they are going, and what they are doing about it. */
+export interface Body {
+  v: Villager; rig: Rig | null; pos: THREE.Vector3; yaw: number; path: V2[]; dest: Spot; stop: Stop | null; there: boolean; inside: boolean
+  /** Set by the stall or a conversation: the routine waits. */ busy: null | 'talk' | 'shop'; seated: number; stuck: number; near: Collider[]; nearT: number; speed: number; act: number; stroll: number; look: THREE.Vector3 | null; it: Interactable
+}
+export const bodies: Body[] = []
+export const body = (id: string) => bodies.find(b => b.v.id === id)!
+const spot = (v: Villager, at: string): Spot => at === 'home' ? HOMES[v.id] ?? v.home : PLACES[at]
+export const stopAt = (v: Villager, h: number) => { let s = v.day[v.day.length - 1]; for (const d of v.day) if (d.h <= h) s = d; return s }
+const R = rng(5150), tmp = new THREE.Vector3(); let lastHour = -1, built = 0
+
+export function setupFolk(ctx: Ctx, talk: (b: Body) => void, prompt: (b: Body) => string | null) {
+  for (const v of PEOPLE) {
+    const s = stopAt(v, ctx.clock.hour), p = spot(v, s.at), b: Body = { v, rig: null, pos: new THREE.Vector3(p.x, heightAt(p.x, p.z), p.z), yaw: p.yaw, path: [], dest: p, stop: s, there: true, inside: s.do === 'home', busy: null, seated: 0, stuck: 0, near: [], nearT: 0, speed: 0, act: 3 + R() * 5, stroll: 0, look: null, it: null! }
+    b.it = { space: 'world', position: b.pos, radius: 2.3, priority: 1, prompt: () => b.inside || b.busy === 'talk' || !b.rig ? null : prompt(b), interact: () => talk(b) }
+    ctx.interactables.add(b.it); bodies.push(b)
+  }
+}
+/** Put everyone where the hour says they should be. */
+export function snap(ctx: Ctx) { for (const b of bodies) if (!b.busy) { b.stop = stopAt(b.v, ctx.clock.hour); arrive(ctx, b, spot(b.v, b.stop.at)) } }
+function arrive(ctx: Ctx, b: Body, p: Spot) { b.dest = p; b.path = []; b.pos.set(p.x, ctx.spaces.world.groundAt(p.x, p.z), p.z); b.yaw = p.yaw; b.there = true; b.inside = b.stop?.do === 'home' }
+export function send(b: Body, p: Spot) { b.inside = false; b.there = false; b.seated = 0; b.dest = p; b.path = route(b.pos.x, b.pos.z, p.x, p.z); b.stuck = 0 }
+/** Back to the day's routine. */
+export function release(ctx: Ctx, b: Body) { b.busy = null; b.look = null; b.stop = stopAt(b.v, ctx.clock.hour); send(b, spot(b.v, b.stop.at)) }
+
+export function updateFolk(ctx: Ctx, dt: number) {
+  const h = ctx.clock.hour, jump = lastHour >= 0 && Math.abs(h - lastHour) > 0.4 && Math.abs(h - lastHour) < 23.6; if (lastHour < 0 || jump) snap(ctx); lastHour = h
+  const pl = ctx.player.position, cam = ctx.cam.camera.position, W = ctx.spaces.world, out = ctx.space.id === 'world'; built -= dt
+  for (const b of bodies) {
+    const d = Math.min(Math.hypot(b.pos.x - pl.x, b.pos.z - pl.z), Math.hypot(b.pos.x - cam.x, b.pos.z - cam.z))
+    if (!b.rig && out && d < 85 && built <= 0) { b.rig = ctx.makeCritter({ ...b.v.look, necklace: person(b.v.id).wearing ?? b.v.look.necklace }) as Rig; W.scene.add(b.rig.root); built = 0.12 }
+    if (!b.busy) {
+      const s = stopAt(b.v, h); if (s !== b.stop) { b.stop = s; send(b, spot(b.v, s.at)) }
+      else if (b.there && s.do === 'stroll' && (b.stroll -= dt) < 0) { b.stroll = 9 + R() * 12; const c = spot(b.v, s.at), a = R() * 6.28, r = 1.5 + R() * 4; const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r * 0.5; send(b, { x, z, yaw: R() * 6.28 }) }
+    }
+    walk(ctx, b, dt, d, pl)
+    const r = b.rig; if (!r) continue
+    const vis = out && !b.inside && d < 95; r.root.visible = vis; if (!vis) continue
+    const seat = b.there && !b.busy && b.dest.seat && b.stop?.do === 'sit' ? 1 : b.there && !b.busy && b.stop?.do === 'sit' ? 0.02 : 0
+    if (!!seat !== !!b.seated) r.sit?.(!!seat); b.seated = seat
+    const hy = seat && b.dest.seat ? b.dest.seat : 0; r.root.position.set(b.pos.x, b.pos.y + hy, b.pos.z); r.root.rotation.y = b.yaw
+    // look at the player when they are close, at the goods when shopping, otherwise at the day
+    if (b.busy !== 'talk' && !b.look) r.lookAt(d < 5.5 ? tmp.set(pl.x, pl.y + 0.8, pl.z) : null); else if (b.look) r.lookAt(b.look)
+    if (b.there && !b.busy && d < 40 && (b.act -= dt) < 0) { b.act = 7 + R() * 10; if (b.stop?.do === 'work') void r.act(b.v.id === 'bettony' && b.stop.at === 'brambles' ? 'pick' : b.v.id === 'isolde' ? 'pluck' : 'craft') }
+    r.update(dt, { speed: b.speed, grounded: true })
+  }
+}
+function turnTo(b: Body, yaw: number, dt: number) { let e = yaw - b.yaw; e -= Math.round(e / 6.2832) * 6.2832; b.yaw += e * Math.min(1, dt * 7) }
+function walk(ctx: Ctx, b: Body, dt: number, d: number, pl: THREE.Vector3) {
+  let want = 0
+  if (b.path.length && b.busy !== 'talk') {
+    const [tx, tz] = b.path[0], dx = tx - b.pos.x, dz = tz - b.pos.z, l = Math.hypot(dx, dz), last = b.path.length === 1
+    if (l < (last ? 0.12 : 0.9)) { b.path.shift(); if (!b.path.length) { b.there = true; b.stuck = 0; if (!b.busy && b.stop?.do === 'home') b.inside = true } }
+    else {
+      const block = Math.hypot(pl.x + 0 - b.pos.x, pl.z - b.pos.z) < 0.95 && (pl.x - b.pos.x) * dx + (pl.z - b.pos.z) * dz > 0
+      want = b.v.speed * (last ? Math.min(1, 0.35 + l * 0.8) : 1); const ox = b.pos.x, oz = b.pos.z, st = Math.min(l, want * dt); b.pos.x += dx / l * st; b.pos.z += dz / l * st
+      if (block) { b.pos.x += dz / l * dt * 1.3; b.pos.z -= dx / l * dt * 1.3 }
+      if (d < 70) {
+        if ((b.nearT -= dt) < 0) { b.nearT = 1.4; b.near.length = 0; for (const c of ctx.spaces.world.colliders) if (Math.abs(c.x - b.pos.x) < 9 && Math.abs(c.z - b.pos.z) < 9) b.near.push(c) }
+        for (const o of bodies) if (o !== b && !o.inside) { const ex = b.pos.x - o.pos.x, ez = b.pos.z - o.pos.z, e = Math.hypot(ex, ez); if (e < 0.75 && e > 1e-3) { b.pos.x += (ex / e * 0.6 - ez / e) * dt * 0.8; b.pos.z += (ez / e * 0.6 + ex / e) * dt * 0.8 } }
+        resolve(b.pos, 0.3, b.near)
+        const mv = ((b.pos.x - ox) * dx + (b.pos.z - oz) * dz) / l; if (mv < st * 0.35) { b.stuck += dt; const k = Math.sin(b.stuck * 0.9) > 0 ? 1 : -1; b.pos.x += dz / l * st * k; b.pos.z -= dx / l * st * k; resolve(b.pos, 0.3, b.near) } else b.stuck = Math.max(0, b.stuck - dt * 0.5)
+        if (b.stuck > 6) { if (last && l < 2.5) { b.path.length = 0; b.there = true } else { b.pos.x = tx; b.pos.z = tz } b.stuck = 0 }
+      }
+      turnTo(b, Math.atan2(dx, dz), dt); b.pos.y = d < 95 ? ctx.spaces.world.groundAt(b.pos.x, b.pos.z, b.pos.y + 0.5) : heightAt(b.pos.x, b.pos.z)
+    }
+  } else if (b.there && !b.busy) turnTo(b, b.dest.yaw, dt)
+  b.speed += (want - b.speed) * Math.min(1, dt * 8)
+}
+export const face = (b: Body, x: number, z: number, dt: number) => turnTo(b, Math.atan2(x - b.pos.x, z - b.pos.z), dt)

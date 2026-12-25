@@ -2,7 +2,7 @@ import type { Villager } from './types.ts'
 
 export const TILLY: Villager = {
   id: 'tilly', name: 'Tilly', role: 'Miller', note: 'Grinds slowly. Has never been late, because she has never said when.', speed: 1.15, purse: 0.45,
-  look: { species: 'badger', base: '#6f7276', belly: '#2e2c30', accent: '#f2ece0', eyes: '#2f2320', size: 1.14, fluff: 0.75, scarf: '#b98a3a' },
+  look: { species: 'badger', base: '#7c7d80', belly: '#f4f1ea', accent: '#1f1e22', eyes: '#3a2418', size: 1.14, fluff: 0.75, scarf: 'mustard' },
   home: { x: 104, z: 170, yaw: 3.1 }, day: [{ h: 0, at: 'home', do: 'home' }, { h: 6, at: 'mill', do: 'work' }, { h: 10.5, at: 'millview', do: 'sit' }, { h: 11.5, at: 'mill', do: 'work' }, { h: 14.5, at: 'green', do: 'look' }, { h: 16.5, at: 'bettony', do: 'look' }, { h: 18.5, at: 'millview', do: 'sit' }, { h: 21, at: 'home', do: 'home' }],
   taste: { gems: { amethyst: 0.5, quartz: 0.1, sunopal: -0.3 }, metal: { silver: 0.35, gold: -0.25, grass: 0.1 }, form: { brooch: 0.3, bracelet: 0.2, circlet: -0.3 }, detail: { plain: 0.35, filigree: -0.3 }, goods: ['apple', 'chestnut', 'pear', 'sunflower'] },
   hello: ['You are the one in Ansel\'s house.', 'I am Tilly. That is the mill. We have been together a long time.', 'I expect I will like you. It usually takes me about a year.'],
@@ -36,7 +36,7 @@ export const TILLY: Villager = {
 
 export const OSRIC: Villager = {
   id: 'osric', name: 'Osric', role: 'Lamplighter', note: 'Lights the pier every evening. Nobody has ever asked him to, which he finds suspicious.', speed: 1.35, purse: 0.6,
-  look: { species: 'owl', base: '#8a7257', belly: '#e9dcc3', accent: '#5d4a38', eyes: '#d98a1f', size: 1.02, fluff: 0.8, glasses: '#c9a24f', scarf: '#3c4a78' },
+  look: { species: 'owl', base: '#8a5f3c', belly: '#ecd6b2', accent: '#4a2f20', eyes: '#d98a1a', size: 1.02, fluff: 0.8, glasses: 'half', scarf: 'ink' },
   home: { x: 33, z: -8, yaw: 2.2 }, day: [{ h: 0, at: 'pier', do: 'look' }, { h: 2.5, at: 'stones', do: 'look' }, { h: 6, at: 'mill', do: 'look' }, { h: 7.5, at: 'home', do: 'home' }, { h: 15.5, at: 'bettony', do: 'look' }, { h: 16.5, at: 'green', do: 'sit' }, { h: 18.2, at: 'pier', do: 'work' }, { h: 21, at: 'pierend', do: 'sit' }],
   taste: { gems: { moonstone: 0.6, aquamarine: 0.2, sunopal: -0.1 }, metal: { silver: 0.35, gold: 0 }, form: { pendant: 0.3, brooch: 0.2, bracelet: -0.2 }, detail: { filigree: 0.4, plain: -0.05 }, goods: ['jam', 'moonbell', 'glowcap', 'blackberry'] },
   hello: ['Good evening. Or whichever it is at your end.', 'Osric. I see to the lanterns. I should say at once that it is not a job. No one has offered me a job.', 'You have Fenn\'s house. He kept very late hours. One noticed the light, and felt accompanied.'],
@@ -70,7 +70,7 @@ export const OSRIC: Villager = {
 
 export const BETTONY: Villager = {
   id: 'bettony', name: 'Bettony', role: 'Makes the jam', note: 'The village has one opinion about it. She has never asked what it is.', speed: 1.5, purse: 0.7,
-  look: { species: 'hedgehog', base: '#7a5a43', belly: '#ead2b0', accent: '#4b372c', eyes: '#2a1c18', size: 0.92, fluff: 0.5, scarf: '#c2485a', hat: '#e9dfc6' },
+  look: { species: 'hedgehog', base: '#9a6238', belly: '#fbeed8', accent: '#eaa78a', eyes: '#3a1c10', size: 0.92, fluff: 0.5, scarf: 'rust', hat: 'straw' },
   home: { x: 104, z: 92, yaw: 3.9 }, day: [{ h: 0, at: 'home', do: 'home' }, { h: 7, at: 'bettony', do: 'work' }, { h: 9.5, at: 'brambles', do: 'work' }, { h: 12, at: 'green', do: 'stroll' }, { h: 13.5, at: 'bettony', do: 'work' }, { h: 17, at: 'nettle', do: 'look' }, { h: 18.2, at: 'greenbench', do: 'sit' }, { h: 20.5, at: 'home', do: 'home' }],
   taste: { gems: { quartz: 0.4, amber: 0.35, emerald: 0.1, moonstone: -0.1 }, metal: { gold: 0.3, grass: 0.15 }, form: { brooch: 0.4, earrings: 0.2, circlet: -0.1 }, detail: { leaf: 0.35, wave: 0.05 }, goods: ['strawberry', 'plum', 'blackberry', 'cloudberry', 'blueberry', 'poppy'] },
   hello: ['There you are, pet. I have been watching you not know where to go.', 'Bettony. You will have heard about the jam.', 'smug|You have a very honest face. You will want to be careful with that.'],
