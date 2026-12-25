@@ -4,7 +4,7 @@ import type { Collider, Ctx, Interactable, System } from '../core/types.ts'
 import { heightAt, HALF, WORLD_SIZE } from '../world/layout.ts'
 import { groundTexture } from '../world/groundcolor.ts'
 import { Batch } from './batch.ts'
-import { at, C, detail, hash1, mix, mul, n3, Sculpt, TAU, type P3, type RGB } from './geo.ts'
+import { at, C, detail, hash1, mix, mul, n3, Sculpt, ss, TAU, type P3, type RGB } from './geo.ts'
 import { plantMat } from './materials.ts'
 import { baseId, buildItem, CROSSES, isPerfect } from './models.ts'
 import { growOf, kindOf, stageModel } from './plants.ts'
@@ -146,24 +146,67 @@ function onSlot(s: Slot) {
 }
 /** Turns the ground inside the fence to trodden earth and straw, in the one map that terrain and grass both read. */
 function clearGrass() {
-  const tex = groundTexture(), d = tex.image.data as Uint8Array, N = tex.image.width as number, to = (v: number) => Math.round((v + HALF) / WORLD_SIZE * N - 0.5), srgb = [186, 164, 122]
+  const tex = groundTexture(), d = tex.image.data as Uint8Array, N = tex.image.width as number, to = (v: number) => Math.round((v + HALF) / WORLD_SIZE * N - 0.5), srgb = [158, 134, 98]
   for (let j = to(60); j <= to(75.6); j++) for (let i = to(-33.4); i <= to(-18.2); i++) { const x = (i + 0.5) / N * WORLD_SIZE - HALF, z = (j + 0.5) / N * WORLD_SIZE - HALF, e = Math.min(x + 33, -18.9 - x, z - 60.4, 75.2 - z) + (hash1(i * 31 + j) - 0.5) * 0.9; if (e < 0) continue; const k = (j * N + i) * 4, f = Math.min(1, e * 0.9), g = 0.85 + hash1(i * 7 + j * 13) * 0.3; for (let q = 0; q < 3; q++) d[k + q] = Math.round(d[k + q] * (1 - f) + srgb[q] * g * f); d[k + 3] = Math.round(d[k + 3] * (1 - f)) }
   for (const [x, z] of TREES_AT) { const k = (to(z) * N + to(x)) * 4; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) d[k + a * 4 + b * N * 4 + 3] *= 0.25 }
   tex.needsUpdate = true
 }
-/** What grows on a bed's ground before the bed is built: a mown quilt of clover, thyme and small bulbs. */
-function lawn(b: number) {
-  const s = new Sculpt(0.75), far = s.d < 0.1, mid = s.d < 0.3, [bx, bz] = BEDS[b], hx = BW / 2 + 0.02, hz = BL / 2 - 0.05, HUE = [['#fffaf0', '#d99ae0'], ['#ffe27a', '#fff6d8'], ['#f7a8c0', '#ffffff'], ['#9fb4ff', '#fff3d0']][b & 3], edge = (x: number, z: number) => Math.min(hx - Math.abs(x), hz - Math.abs(z)) + (n3(x * 2.1 + b * 3, 1, z * 2.1) - 0.5) * 0.9 - 0.06
-  // the short turf itself is the world's own grass, let back in by bedGround()
-  for (let i = 0; i < (far ? 16 : mid ? 230 : 620); i++) { const x = (hash1(i + b * 50) - 0.5) * hx * 2, z = (hash1(i + 900 + b) - 0.5) * hz * 2; if (edge(x, z) < 0.05 || i % 5 === 0 && n3(x * 1.1 + b * 7, 6, z * 1.1) < 0.47) continue; const g = heightAt(bx + x, bz + z) + 0.08, m = at(bx + x, g, bz + z, 0, i * 2.4, 0), drift = n3(x * 1.3 + b * 5, 2, z * 1.3) > 0.5
-    if (i % 5) s.leaf({ m: m.multiply(at(0, -0.02, 0, 0.5 + hash1(i) * 0.6, 0, 0)), len: far ? 0.2 : 0.11 + hash1(i + 2) * 0.09, w: far ? 0.09 : mid ? 0.05 : 0.034, bend: 0.6, c: C('#4a7f3a'), c2: mix(C('#8fbf55'), C('#d3e27e'), hash1(i + 3)), veins: 0, vein: 0, nu: 2, nv: 3, s: leafy })
-    else { const h = 0.07 + hash1(i + 7) * 0.07; if (!far) s.tube([[0, -0.03, 0], [0, h, 0]], 0.005, C('#7fae4a'), { nu: 4, nv: 2, m }); s.ball(far ? 0.06 : 0.03, (_u, v) => mix(C(HUE[drift ? 0 : 1]), C('#f3c63e'), v > 0.82 ? 0.8 : 0), { nu: 9, nv: 5, s: [0.1, 0.6, 0, 0], m: m.multiply(at(0, h, 0, 0.2, 0, 0, [1.25, 0.6, 1.25])), f: (X, _y, Z) => 1 + 0.2 * Math.cos(Math.atan2(X, Z) * 5) }) } }
+/** A bed nobody has worked for years: its old furrows slumped and greening over, with a few plants that sowed themselves. Duller than a working bed on purpose. */
+function fallow(b: number) {
+  const s = new Sculpt(0.75), far = s.d < 0.1, mid = s.d < 0.3, [bx, bz] = BEDS[b], hx = BW / 2 + 0.05, hz = BL / 2, H = (i: number) => hash1(i + b * 97), gy = (x: number, z: number) => heightAt(bx + x, bz + z)
+  const edge = (x: number, z: number) => Math.min(hx - Math.abs(x), hz - Math.abs(z)) + (n3(x * 2.3 + b * 3, 1, z * 2.3) - 0.5) * 0.4, ridge = (x: number) => Math.cos(x / BW * TAU * 4), lift = (x: number, z: number) => { const e = edge(x, z), k = ss(-0.02, 0.3, e); return -0.05 + k * (0.1 + (ridge(x + 0.06 * Math.sin(z * 1.7 + b)) * 0.5 + 0.5) * 0.13 * (0.6 + 0.6 * n3(x * 1.5, b, z * 1.2)) + 0.03 * n3(x * 9, 2, z * 9)) }
+  const PL: [string, number, number, number][] = [[], [], [['beans', 0.35, 0, 1], ['fennel', -0.75, -1.35, 0.85], ['kale', -0.7, 1.4, 1]], [['squash', 0.55, -0.9, 1], ['fennel', -0.55, 1.1, 1], ['leek', 0.75, 1.2, 1]], [['fennel', 0.6, 1.2, 1.05], ['squash', -0.1, 1.0, 0.9], ['kale', 0.5, -1.2, 1.1]], [['beans', -0.35, 0, 1], ['leek', 0.7, -1.2, 1], ['kale', 0.75, 0.9, 0.9]]][b] as [string, number, number, number][]
+  s.surface({ nu: far ? 16 : mid ? 26 : 52, nv: far ? 6 : mid ? 16 : 44, s: [0.05, 0, 0, 0], p: (u, v) => { const x = (u - 0.5) * 2 * hx, z = (0.5 - v) * 2 * hz; return [bx + x, gy(x, z) + lift(x, z), bz + z] }, c: (u, v) => { const x = (u - 0.5) * 2 * hx, z = (0.5 - v) * 2 * hz, r = ridge(x + 0.06 * Math.sin(z * 1.7 + b)) * 0.5 + 0.5, g = n3(x * 5, b * 3, z * 5); let d = 1; for (const q of PL) d = Math.min(d, 0.62 + 0.55 * Math.hypot(x - q[1], z - q[2])) /* darker at their feet */; return mul(mix(mix(C('#3d2a1d'), C('#76573c'), r * 0.6 + g * 0.45), C('#56703a'), ss(0.5, 0.75, n3(x * 1.6 + b * 4, 5, z * 1.6)) * 0.65), Math.min(1, d)) } })
+  // weeds have the furrows in patches; the rest is bare
+  for (let i = 0; i < (far ? 14 : mid ? 130 : 330); i++) { const x = (H(i) - 0.5) * hx * 2, z = (H(i + 900) - 0.5) * hz * 2, e = edge(x, z); if (e < 0.03 || n3(x * 1.6 + b * 4, 5, z * 1.6) < (e < 0.22 ? 0.3 : 0.5)) continue; const g = gy(x, z) + lift(x, z), m = at(bx + x, g, bz + z, 0, i * 2.4, 0)
+    if (i % 9) s.leaf({ m: m.multiply(at(0, -0.02, 0, 0.3 + H(i) * 0.8, 0, 0)), len: far ? 0.2 : 0.09 + H(i + 2) * 0.12, w: far ? 0.09 : mid ? 0.05 : 0.03, bend: 0.7, c: C('#3c6a34'), c2: mix(C('#6d9a48'), C('#a3b866'), H(i + 3)), veins: 0, vein: 0, nu: 2, nv: 3, s: leafy })
+    else if (!far) { const h = 0.08 + H(i + 7) * 0.08; s.tube([[0, -0.03, 0], [0, h, 0]], 0.005, C('#6d9a48'), { nu: 4, nv: 2, m }); s.ball(0.022, C(i % 2 ? '#e9dfe6' : '#c99ad0'), { nu: 7, nv: 5, s: [0.1, 0.6, 0, 0], m: m.multiply(at(0, h, 0, 0.2, 0, 0, [1.2, 0.7, 1.2])) }) } }
+  for (const [kind, x, z, k] of PL) s.with(at(bx + x, gy(x, z) + lift(x, z) - 0.02, bz + z, 0, kind === 'beans' ? 0 : H(x * 10) * 6, 0, k), () => SURVIVOR[kind](s, far, mid, H, (dx, dz) => { const a = kind === 'beans' ? 0 : H(x * 10) * 6, wx = x + (dx * Math.cos(a) + dz * Math.sin(a)) * k, wz = z + (dz * Math.cos(a) - dx * Math.sin(a)) * k, e = edge(wx, wz); return (gy(wx, wz) + (e > 0 ? lift(wx, wz) : 0.02) - gy(x, z) - lift(x, z)) / k }))
   return s.geometry()
 }
-/** Turf where no bed stands yet, bare earth under one that does. */
+type Grow = (s: Sculpt, far: boolean, mid: boolean, H: (i: number) => number, /** ground height round the plant, to lie on */ ground: (x: number, z: number) => number) => void
+const SURVIVOR: Record<string, Grow> = {
+  // taller than the player: hollow stems, a haze of thread leaves, flat yellow heads
+  fennel(s, far, mid, H) {
+    for (let i = 0; i < (far ? 2 : 4); i++) { const a = i * 2.4 + 0.4, h = 1.85 - i * 0.24, tx = Math.sin(a) * (0.1 + i * 0.11), tz = Math.cos(a) * (0.1 + i * 0.11), f = (t: number): P3 => [tx * t * t + Math.sin(a) * 0.05, h * t, tz * t * t + Math.cos(a) * 0.05]
+      s.tube([f(0), f(0.35), f(0.7), f(1)], t => 0.026 - t * 0.015, (_u, v) => mix(C('#7f9f6a'), C('#a9b45a'), v), { nu: 7, nv: 6 })
+      for (let j = 0; j < (far ? 3 : mid ? 7 : 11); j++) { const t = 0.12 + j / (far ? 3 : mid ? 7 : 11) * 0.68, q = f(t), y = j * 2.4 + i, L = 0.44 * (1.15 - t * 0.7), n = far ? 1 : mid ? 4 : 8; for (let e = 0; e < n; e++) s.leaf({ m: at(q[0], q[1], q[2], 0, y + (e - n / 2) * 0.2, 0).multiply(at(0, 0, 0, 0.55 + (e % 3) * 0.28 + H(j) * 0.2, 0, 0)), len: L * (0.75 + H(e + j) * 0.4), w: far ? 0.13 : mid ? 0.035 : 0.016, bend: 0.75, c: C('#4c7f42'), c2: C('#9cbc6a'), veins: 0, vein: 0, nu: 2, nv: 4, s: leafy }) }
+      const T = f(1), n = far ? 1 : mid ? 7 : 12; for (let e = 0; e < n; e++) { const r = far ? 0 : 0.17 * Math.sqrt((e + 0.5) / n), b = e * 2.4, x = T[0] + Math.sin(b) * r, z = T[2] + Math.cos(b) * r, y = T[1] + 0.12 - r * 0.25; if (!far) s.tube([T, [x, y, z]], 0.005, C('#a9b45a'), { nu: 4, nv: 2 }); s.ball(far ? 0.15 : mid ? 0.045 : 0.034, C(e % 3 ? '#cfae3e' : '#dcc35a'), { nu: 7, nv: 5, s: [0.1, 0.5, 0, 0], m: at(x, y, z, 0, 0, 0, [1, 0.45, 1]) }) } }
+  },
+  // a ridge of crossed canes, still carrying
+  beans(s, far, mid, H, ground) {
+    { const L = 1.5, top = 1.62, cane = (_u: number, v: number) => mix(C('#7d6146'), C('#ab8e66'), n3(v * 20, 3, 1))
+      s.tube([[0, top - 0.05, -L - 0.1], [0.02, top - 0.09, 0], [0, top - 0.02, L + 0.12]], 0.02, cane, { nu: 6, nv: 5 })
+      for (let i = 0; i < 6; i++) for (const q of [-1, 1]) { const z = -L + i * L * 0.4 + q * 0.03; if (i === 3 && q > 0) continue; const f = (t: number): P3 => [q * 0.4 * (1 - t * 1.08), ground(q * 0.4, z) * (1 - t) + top * t, z + (H(i * 2 + q) - 0.5) * 0.14 * t]; s.tube([f(-0.03), f(0.5), f(1.08)], 0.016, cane, { nu: 6, nv: 3 })
+        const reach = i === 1 || i === 4 ? 0.35 : 0.98, n = far ? 4 : mid ? 11 : 19; for (let j = 0; j < n; j++) { const t = (j + 0.5) / n * reach, p = f(t), y = j * 2.4 + i, h = H(j * 3 + i * 7); s.leaf({ m: at(p[0], p[1], p[2], 0, y, 0).multiply(at(0, 0, 0.02, 0.95 + h * 0.6, 0, 0)), len: (far ? 0.32 : mid ? 0.21 : 0.17) * (0.8 + h * 0.4), w: far ? 0.15 : mid ? 0.1 : 0.078, bend: 0.9, belly: 0.6, c: C('#3f7036'), c2: h > 0.88 ? C('#c2ad58') : C('#83ab52'), nu: 4, nv: 5, s: leafy })
+          if (!far && j % 4 === 1 && t > 0.2) { const x = p[0] * 1.1 + q * 0.05; s.tube([[x, p[1], p[2]], [x + q * 0.015, p[1] - 0.1, p[2] + 0.01], [x, p[1] - 0.21, p[2] + 0.02]], u => 0.013 * Math.sin(0.35 + u * 2.6), C(j % 8 === 1 ? '#7f9f46' : '#8d5a78'), { nu: 6, nv: 5, s: [0.3, 0.3, 0, 0] }) }
+          else if (!far && j % 5 === 3) for (let e = 0; e < 3; e++) s.ball(0.017, C('#c94a34'), { nu: 6, nv: 4, s: [0.2, 0.5, 0, 0], m: at(p[0] * 1.2 + q * 0.03, p[1] + e * 0.03, p[2] + e * 0.012) }) } } }
+  },
+  // one plant, three runners, and no respect for the path
+  squash(s, far, mid, H, ground) {
+    for (let r = 0; r < 3; r++) { const a0 = r * 2.1 + 0.3, len = 1.5 - r * 0.2, P = (t: number): P3 => { const a = a0 + Math.sin(t * 4 + r) * 0.35, x = Math.sin(a) * len * t, z = Math.cos(a) * len * t; return [x, ground(x, z) + 0.05, z] }
+      s.tube([0, 0.2, 0.4, 0.6, 0.8, 1].map(P), t => 0.02 - t * 0.011, C('#6f9448'), { nu: 6, nv: 12 })
+      const n = far ? 3 : mid ? 6 : 9; for (let j = 0; j < n; j++) { const t = 0.06 + j / n * 0.94, p = P(t), side = j % 2 ? 1 : -1, y = a0 + side * 1.1, h = 0.15 + H(j + r * 9) * 0.13, R = (0.2 + H(j * 5 + r) * 0.09) * (1.15 - t * 0.5), x = p[0] + Math.sin(y) * 0.13, z = p[2] + Math.cos(y) * 0.13
+        if (!far) s.tube([p, [x, p[1] + h * 0.7, z], [x + Math.sin(y) * 0.02, p[1] + h, z]], 0.009, C('#7fa054'), { nu: 5, nv: 3 })
+        s.surface({ nu: far ? 6 : mid ? 12 : 22, nv: far ? 1 : mid ? 2 : 4, close: true, s: leafy, m: at(x, p[1] + h, z, 0.25 * Math.cos(y), y, -0.25 * Math.sin(y)), p: (u, v) => { const w = u * TAU, q = R * (1 - v) * (0.84 + 0.2 * Math.cos(w * 5)) * (Math.abs(w - Math.PI) < 0.3 ? 0.5 : 1); return [Math.sin(w) * q, 0.05 * (1 - v) * Math.cos(w * 5) - (1 - v) * (1 - v) * 0.06, Math.cos(w) * q] }, c: (u, v) => mix(mix(C('#3f6f36'), C('#79a04c'), Math.pow(Math.abs(Math.cos(u * TAU * 2.5)), 6) * 0.7 + (1 - v) * 0.25), C('#b3a458'), H(j * 7 + r) > 0.85 ? (1 - v) * 0.7 : 0) }) }
+      if (r < 2) { const p = P(0.62), k = r ? 0.13 : 0.18; s.ball(k, (u, v) => mix(mix(C('#b9762e'), C('#d59a48'), Math.pow(Math.abs(Math.cos(u * TAU * 5)), 0.6)), C('#5f8044'), v < 0.35 && !r || r ? 0.45 : 0), { nu: 30, nv: 12, s: [0.3, 0.2, 0, 0], m: at(p[0] + 0.12, p[1] + k * 0.62, p[2], 0.1, r, 0.12, [1, 0.74, 1]), f: (x, _y, z) => 1 - 0.09 * Math.pow(Math.abs(Math.sin(Math.atan2(x, z) * 5)), 3) }) }
+      const f = P(0.8); if (!far) for (let e = 0; e < 5; e++) s.leaf({ m: at(f[0], f[1] + 0.1, f[2], 0, e / 5 * TAU, 0).multiply(at(0, 0, 0, 0.7, 0, 0)), len: 0.11, w: 0.045, bend: 0.5, c: C('#d79a2c'), c2: C('#e8bd4c'), veins: 0, nu: 2, nv: 4, s: leafy }) }
+  },
+  // three years old and gone to trunk
+  kale(s, far, mid, H) {
+    s.tube([[0, 0, 0], [0.03, 0.28, 0.01], [0, 0.55, 0.03]], t => 0.035 - t * 0.008, (_u, v) => mix(C('#8a7a5a'), C('#8fa071'), v), { nu: 8, nv: 6 })
+    for (let i = 0; i < (far ? 6 : mid ? 11 : 17); i++) { const t = i / (far ? 6 : mid ? 11 : 17); s.leaf({ m: at(0.01, 0.26 + t * 0.32, 0.02, 0, i * 2.4, 0).multiply(at(0, 0, 0, 1.45 - t * 1.15, 0, 0)), len: 0.42 - t * 0.17, w: far ? 0.18 : 0.12, bend: 0.8, ruffle: far ? 0 : 0.045, rf: 9, belly: 1.1, c: C('#3f6656'), c2: H(i) > 0.8 ? C('#8a6a8a') : C('#7c9f82'), nu: 6, nv: 8, s: leafy }) }
+  },
+  // a row left to flower: blue-green straps and grey-mauve globes
+  leek(s, far, mid, H) {
+    for (let k = 0; k < (far ? 2 : 4); k++) { const z = (k - 1.5) * 0.24, x = (H(k) - 0.5) * 0.1, h = 0.85 + H(k + 4) * 0.35; s.tube([[x, 0, z], [x + 0.02, h * 0.5, z], [x + (H(k) - 0.5) * 0.12, h, z]], 0.014, C('#8fae84'), { nu: 6, nv: 5 }); for (let e = 0; e < (far ? 2 : 6); e++) s.leaf({ m: at(x, 0.05 + e * 0.04, z, 0, e * Math.PI + k * 0.4, 0).multiply(at(0, 0, 0, 0.35 + e * 0.09, 0, 0)), len: 0.5, w: 0.045, bend: 1.3, fold: 0.4, c: C('#4a7562'), c2: C('#86a88c'), veins: 0, nu: 2, nv: 6, s: leafy })
+      const tx = x + (H(k) - 0.5) * 0.12; s.ball(0.085, (_u, _v, p) => mix(C('#7d6690'), C('#b7a3bd'), n3(p[0] * 60, p[1] * 60, p[2] * 60)), { nu: mid ? 10 : 18, nv: mid ? 7 : 12, s: [0.1, 0.4, 0, 0], m: at(tx, h + 0.06, z), f: (a, b, c) => 0.86 + 0.28 * n3(a * 9, b * 9, c * 9) }) }
+  },
+}
+/** Dark old soil with thin grass where no bed stands yet, bare earth under one that does. */
 function bedGround(b: number) {
   const tex = groundTexture(), d = tex.image.data as Uint8Array, N = tex.image.width as number, to = (v: number) => Math.round((v + HALF) / WORLD_SIZE * N - 0.5), [bx, bz] = BEDS[b]
-  for (let j = to(bz - BL / 2 + 0.1); j <= to(bz + BL / 2 - 0.1); j++) for (let i = to(bx - BW / 2 + 0.1); i <= to(bx + BW / 2 - 0.1); i++) { const k = (j * N + i) * 4, h = hash1(i * 7 + j * 13), c = owned[b] ? [186, 164, 122, 0] : [112 + h * 26, 146 + h * 16, 66, 120 + h * 60]; for (let q = 0; q < 4; q++) d[k + q] = Math.round(c[q]) }
+  for (let j = to(bz - BL / 2 + 0.1); j <= to(bz + BL / 2 - 0.1); j++) for (let i = to(bx - BW / 2 + 0.1); i <= to(bx + BW / 2 - 0.1); i++) { const k = (j * N + i) * 4, h = hash1(i * 7 + j * 13), c = owned[b] ? [158, 134, 98, 0] : [104 + h * 16, 88 + h * 18, 58, 0]; for (let q = 0; q < 4; q++) d[k + q] = Math.round(c[q]) }
   tex.needsUpdate = true
 }
 const lawns: THREE.Object3D[] = []
@@ -226,7 +269,7 @@ export const gardenSystem: System = {
     const soil = (t: boolean) => { const m = new THREE.InstancedMesh(soilModel(t, c.quality === 'low' ? 0.24 : c.quality === 'medium' ? 0.7 : 1), plantMat, 48); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.setColorAt(0, col.set('#fff')); m.userData.noReflect = true; m.name = 'gather:soil'; W().add(m); return m }; soilT = soil(true); soilU = soil(false)
     detail.k = 0.3; const pegG = pegsModel(), sign = signModel(); detail.k = 1
     BEDS.forEach(([x, z], i) => {
-      let y = 0; for (const a of [-1, 1]) for (const b of [-1, 0, 1]) y += heightAt(x + a, z + b * 2) / 6; lawns.push(put(() => lawn(i), 0, 0, 0, 0, { shadow: false })); bedMesh.push(put(() => bedModel(i % 2 ? 11 : 3), x, y, z, 0, { shadow: false })); const g = new THREE.Group(); g.add(new THREE.Mesh(pegG, plantMat), sign.clone()); g.children[1].position.set(0.4, 0, -BL / 2 + 0.5); g.children[1].rotation.y = 0.3; g.position.set(x, y, z); g.traverse(o => { o.castShadow = false }); build.add(g); pegs.push(g); bedCols.push([{ kind: 'box', x, z, hx: BW / 2 + 0.02, hz: BL / 2 + 0.02, y0: y - 1, y1: y + 0.3 }])
+      let y = 0; for (const a of [-1, 1]) for (const b of [-1, 0, 1]) y += heightAt(x + a, z + b * 2) / 6; lawns.push(put(() => fallow(i), 0, 0, 0, 0, { shadow: false })); bedMesh.push(put(() => bedModel(i % 2 ? 11 : 3), x, y, z, 0, { shadow: false })); const g = new THREE.Group(); g.add(new THREE.Mesh(pegG, plantMat), sign.clone()); g.children[1].position.set(0.4, 0, -BL / 2 + 0.5); g.children[1].rotation.y = 0.3; g.position.set(x, y, z); g.traverse(o => { o.castShadow = false }); build.add(g); pegs.push(g); bedCols.push([{ kind: 'box', x, z, hx: BW / 2 + 0.02, hz: BL / 2 + 0.02, y0: y - 1, y1: y + 0.3 }])
       for (let r = 0; r < 4; r++) for (let q = 0; q < 2; q++) plots.push({ k: plots.length, bed: i, tree: false, x: x - 0.5 + q, y: y + SOIL, z: z - 1.53 + r * 1.02, tilled: false, id: null, stage: 0, prog: 0, wet: 0, seedPerfect: false, out: '', v: 0, pop: 1, pull: 0, sway: 9, dark: 0, it: null! })
       if (PRICE[i]) c.interactables.add({ space: 'world', position: new THREE.Vector3(x, y + 0.3, z), radius: 2.4, priority: -0.1, hold: 0.45, prompt: () => pegs[i].visible ? c.inventory.petals >= PRICE[i] ? `Build a bed (${PRICE[i]} petals)` : `A bed here costs ${PRICE[i]} petals` : null, interact: () => { if (owned[i] || c.inventory.petals < PRICE[i]) return; c.inventory.petals -= PRICE[i]; owned[i] = true; contact('craft', bedMesh[i].position, () => setBed(i, true)) } })
     })
