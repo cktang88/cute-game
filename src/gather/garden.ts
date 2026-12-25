@@ -54,7 +54,7 @@ const say = (p: Plot, all = false): string | null => {
   const s = seedFor(p); return s ? `Plant ${ctx.items.get(s).name.toLowerCase()}, ${ctx.inventory.count(s)} left` : seeds.has(p.tree) ? 'Choose what to plant' : p.tree && !all ? null : 'Nothing to plant yet'
 }
 /** What came out of a square a moment ago. The same key must not put something else in there before you have said so. */
-const was = new Map<Plot, { id: string; t: number }>(), seedFor = (p: Plot) => { const s = seeds.pick(p.tree), w = was.get(p); return s && w && w.id !== kindOf(s) && seeds.said < w.t ? null : s }
+const was = new Map<Plot, { id: string; t: number }>(), seedFor = (p: Plot) => { const s = seeds.pick(p.tree), w = was.get(p); return s && w && w.id !== kindOf(s) && seeds.said < w.t && ctx.time < w.t + 30 ? null : s }
 /** Its flowers open only after dark, and it will not set fruit until a moth, or you, has been to see them. */
 const shy = (p: Plot) => p.stage === 2 && !!p.id && kindOf(p.id) === 'moon-melon'; let dark = false
 type Mode = 'till' | 'plant' | 'water' | 'tend' | 'harvest'
@@ -197,7 +197,7 @@ function choose() {
   // still mouse, still hero: still the same square, whatever the camera does
   if (!point.fresh && target && open(target) && (pointed || target.pull || jobs.length || modeOf(target)) && away(target) < (pointed ? FAR + 0.6 : 2.7)) return
   const p = point.mode === 'none' ? null : hit(point.ray, point.mode === 'centre' ? 2.9 /* past the hero's ears the middle of the view lands on the next bed along: the one in front of you comes first */ : FAR); if (p) { target = p; pointed = true; return } pointed = false; let best: Plot | null = null, bs = -9
-  for (const q of plots) { if (q.tree || !owned[q.bed]) continue; const d = away(q); if (d > 2.15 || brush && modeOf(q) !== brush || !modeOf(q)) continue; const t = toward(q.x, q.z), v = -d + t * 0.9 - (t < -0.35 ? 1 : 0) + (q === target ? 0.2 : 0) + (habit && ctx.time < worked + 8 && modeOf(q) === habit ? 1.2 : 0); if (v > bs) { bs = v; best = q } }
+  for (const q of plots) { if (q.tree || !owned[q.bed]) continue; const d = away(q); if (d > 2.15 || brush && (d > 1.65 /* one side of the bed, not both */ || modeOf(q) !== brush) || !modeOf(q)) continue; const t = toward(q.x, q.z), v = -d + t * 0.9 - (t < -0.35 ? 1 : 0) + (q === target ? 0.2 : 0) + (habit && ctx.time < worked + 8 && modeOf(q) === habit ? 1.2 : 0); if (v > bs) { bs = v; best = q } }
   target = best
 }
 
