@@ -4,6 +4,7 @@ import type { Ctx, Interactable, System } from '../core/types.ts'
 import { forestAt, heightAt, HALF, inBounds, lakeDistAt, meadowAt, normalAt, pathCurves, pathDist, poi, POIS, riverDistAt, rng, slopeAt, smooth, waterAt } from '../world/layout.ts'
 import { treeList } from '../world/flora/api.ts'
 import { halo, haloBegin, haloEnd, haloFor } from './halo.ts'
+import { wear } from './wear.ts'
 import { Batch } from './batch.ts'
 import { at, hash1 } from './geo.ts'
 import { buildItem, itemParts } from './models.ts'
@@ -29,7 +30,7 @@ const RULES: Rule[] = [
   { id: 'porcini', n: 16, per: [1, 3], rad: 1.6, w: (_x, _z, f) => smooth(0.3, 0.7, f), s: 0.6, days: 2 },
   { id: 'flyagaric', n: 18, per: [2, 4], rad: 1.7, w: (_x, z, f) => smooth(0.3, 0.7, f) * (z < 40 ? 1 : 0.4), s: 0.66, days: 1 },
   { id: 'morel', n: 12, per: [1, 2], rad: 1.0, w: (x, z, f) => f * (N.mother(x, z) + N.log(x, z)) + N.log(x, z) * 0.4 + f * 0.03, s: 0.56, days: 3, luck: 0.55 },
-  { id: 'glowcap', n: 22, per: [2, 4], rad: 1.7, w: (x, z, f) => N.hollow(x, z) + N.grotto(x, z) * 0.8 + N.grove(x, z) * f * 0.5, s: 0.66, days: 2, night: true },
+  { id: 'glowcap', n: 22, per: [2, 4], rad: 1.3, w: (x, z, f) => (N.hollow(x, z) + N.grotto(x, z) * 0.5 + N.grove(x, z)) * f, s: 0.86, days: 2, night: true },
   { id: 'acorn', n: 14, per: [1, 3], rad: 1.8, w: (_x, z, f) => f * (z > -60 ? 1 : 0.3), s: 0.32, days: 1 },
   { id: 'pinecone', n: 16, per: [1, 3], rad: 2.0, w: (_x, _z, f, h) => f * smooth(6, 14, h), s: 0.36, days: 1 },
   { id: 'strawberry', n: 18, per: [2, 4], rad: 1.5, w: (x, z, f, h) => mead(x, z, f, h) * 0.6 + smooth(0.05, 0.2, f) * smooth(0.5, 0.3, f) * 0.6, s: 1, days: 1, kind: 'patch' },
@@ -171,7 +172,7 @@ let hourSeen = -1, growing = false
 export const wildSystem: System = {
   name: 'gather-wild',
   setup(c) {
-    ctx = c; plants = new Batch(true, c.quality !== 'low'); woods = new Batch(true, true, true); plantsFar = new Batch(true, false); woodsFar = new Batch(true, false, true); c.spaces.world.scene.add(plants.group, woods.group, plantsFar.group, woodsFar.group, halo); place()
+    ctx = c; plants = new Batch(true, c.quality !== 'low'); woods = new Batch(true, true, true); plantsFar = new Batch(true, false); woodsFar = new Batch(true, false, true); c.spaces.world.scene.add(plants.group, woods.group, plantsFar.group, woodsFar.group, halo); place(); for (const s of spawns) if (s.kind === 'item' || s.kind === 'patch') wear(s.x, s.z, 1.5, s.id === 'daisy' || s.id === 'poppy' ? 0.55 : 0.3, 0.12)
     c.save.slice<{ back: [string, number][]; half?: [string, number[]][]; drops?: [string, number, number, number][] }>('wild', { save: () => ({ back: spawns.filter(s => s.back > c.clock.day).map(s => [s.key, s.back]), half: big.filter(s => s.on && s.fruit!.includes(0)).map(s => [s.key, s.fruit!]), drops: [...drops].map(d => [d.id, +d.m.position.x.toFixed(2), +d.m.position.z.toFixed(2), d.m.scale.x]) }), load: d => {
       const by = new Map(spawns.map(s => [s.key, s])); for (const [k, b] of d.back) { const s = by.get(k); if (s) { s.back = b; s.on = false; s.fruit?.fill(0) } } for (const [k, f] of d.half ?? []) { const s = by.get(k); if (s?.fruit?.length === f.length) s.fruit = f }
       for (const [id, x, z, s] of d.drops ?? []) if (c.items.has(id)) dropFruit(id, new THREE.Vector3(x, heightAt(x, z) + 0.4, z), s); dirty = true } })

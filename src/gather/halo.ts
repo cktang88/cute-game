@@ -7,7 +7,7 @@ const m = new THREE.ShaderMaterial({
   vertexShader: `attribute vec4 aAt; attribute vec3 aTint; varying vec2 vU; varying vec3 vC; uniform float uNight, uTime;
   void main(){ vU = uv * 2.0 - 1.0; vC = aTint * (0.92 + 0.08 * sin(uTime * 1.3 + aAt.x * 3.1)); vec4 v = viewMatrix * vec4(aAt.xyz, 1.0); v.xy += position.xy * aAt.w * step(0.02, uNight); v.xyz *= 1.0 - min(0.5 * aAt.w, 1.1) / max(length(v.xyz), 2.0); gl_Position = projectionMatrix * v; }`,
   fragmentShader: `varying vec2 vU; varying vec3 vC; uniform float uNight;
-  void main(){ float r = length(vU * vec2(1.0, 1.25)); float a = pow(max(1.0 - r, 0.0), 1.6) * 3.6; if (a < 0.01) discard; gl_FragColor = vec4(vC * a * uNight, 1.0);}`,
+  void main(){ float r = length(vU * vec2(1.0, 1.25)); float a = pow(max(1.0 - r, 0.0), 1.6) * 2.8; if (a < 0.01) discard; gl_FragColor = vec4(vC * a * uNight, 1.0);}`,
 })
 const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv)
 const A = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), T = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); g.setAttribute('aAt', A); g.setAttribute('aTint', T); g.instanceCount = 0

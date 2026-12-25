@@ -9,6 +9,7 @@ import { at, C, hash1, mix, n3, ring, Sculpt, ss, TAU, type RGB } from './geo.ts
 import { crack, crackMat, gemMat, plantMat } from './materials.ts'
 import { buildItem, prism, type Part } from './models.ts'
 import { after, burst, chipBurst, collect, contact, ease, glint, ringPop, sound, tween } from './fx.ts'
+import { wear } from './wear.ts'
 import { extraGlints, GARDEN } from './wild.ts'
 const COL: Record<string, [string, string]> = { quartz: ['#e47a9c', '#ffd3df'], amber: ['#c25c08', '#ffb52e'], amethyst: ['#4d1f96', '#c79bff'], aquamarine: ['#2fa6c0', '#c4f6f4'], emerald: ['#04603a', '#3fd98c'], moonstone: ['#8fa4d8', '#eef4ff'], sunopal: ['#d9582a', '#ffc27a'] }
 const ROUND: Record<string, number> = { amber: 1, moonstone: 2, sunopal: 3 }
@@ -112,7 +113,7 @@ export const seamList = seams
 export const seamSystem: System = {
   name: 'gather-seams',
   setup(c) {
-    ctx = c; batch = new Batch(false); c.spaces.world.scene.add(batch.group, ringMesh); place(); for (const s of seams) c.spaces.world.colliders.add(s.col)
+    ctx = c; batch = new Batch(false); c.spaces.world.scene.add(batch.group, ringMesh); place(); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.1, 0.5) }
     c.save.slice('seams', { save: () => seams.filter(s => s.back > c.clock.day).map(s => [s.key, s.back] as [string, number]), load: d => { for (const [k, b] of d) { const s = seams.find(q => q.key === k); if (s) s.back = b } dirty = true } })
     c.events.on('day', () => { dirty = true }); extraGlints.add(() => { const p = c.player.position; for (const s of seams) if (s.grow && Math.hypot(s.x - p.x, s.z - p.z) < 44) { glint.add(s.x, s.y + 0.85, s.z, hash1(s.v + s.x), 3); glint.add(s.x + 0.3, s.y + 0.5, s.z + 0.3, hash1(s.v + s.z), 3) } })
   },
