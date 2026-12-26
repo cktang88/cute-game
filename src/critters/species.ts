@@ -15,7 +15,7 @@ export interface Def {
   id: Species; name: string
   parts: Part[]
   rest: Record<BoneName, P3>
-  /** head centre */ hc: P3
+  /** head centre, and half its breadth, height and depth */ hc: P3; headR: P3
   eye: { az: number; el: number; r: number; asp?: number; face?: number; sink?: number }
   nose: { y: number; w: number; h: number; kind: 'nose' | 'beak' | 'bill' | 'none'; color: string }
   mouth: { y: number; w: number; wide?: number; hidden?: boolean }
@@ -97,7 +97,7 @@ function build(s0: Shape, ears: (p: Part[], hc: P3) => { base: P3; tip: P3 }) {
     legL: [0.09, 0.225, 0], shinL: [0.102, 0.14, 0.006], footL: [0.105, 0.06, 0.012], legR: [-0.09, 0.225, 0], shinR: [-0.102, 0.14, 0.006], footR: [-0.105, 0.06, 0.012],
     tail0: T[0].p, tail1: T[1].p, tail2: T[2].p, tail3: T[3].p, tail4: T[4].p,
   } as Record<BoneName, P3>
-  return { parts: P, rest, hc, tailPts: T, top: hc[1] + h[1] }
+  return { parts: P, rest, hc, headR: h, tailPts: T, top: hc[1] + h[1] }
 }
 /** Cupped ear: a leaf of flesh with the front scooped out. */
 function ear(P: Part[], o: { x: number; y: number; z?: number; w: number; h: number; d?: number; tilt: number; fwd?: number; turn?: number; len?: number; point?: number; scoop?: number }) {
