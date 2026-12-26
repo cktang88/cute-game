@@ -37,6 +37,8 @@ function inBuilt(ctx: Ctx, x: number, y: number, z: number, from: Iterable<Colli
 let outer: Sower | null = null, asked = false
 function footprint(c: Extract<Collider, { kind: 'box' }>) { const a = c.yaw ?? 0, cs = Math.cos(a), sn = Math.sin(a); if (c.hx > 30 || c.hz > 30) return
   for (let u = -c.hx; u <= c.hx + 0.01; u += Math.min(0.5, c.hx)) for (let v = -c.hz; v <= c.hz + 0.01; v += Math.min(0.5, c.hz)) clearGround(c.x + u * cs + v * sn, c.z - u * sn + v * cs, 0.36, true) }
+/** How far the drawn trunk with its root flare stands out at chest height, in trunk radii (measured on every shape at 0.9 m): nobody stands inside one. */
+const GIRTH: Record<Kind, number> = { oak: 1.62, birch: 1.14, pine: 1.17, beech: 1.46, willow: 1.42, cherry: 1.17, maple: 1.18, elder: 2.15 }
 const step = () => new Promise(r => setTimeout(r))
 export const floraSystems: System[] = [{
   name: 'flora:trees',
@@ -51,7 +53,7 @@ export const floraSystems: System[] = [{
       { const k = t.kind + t.variant % shapesOf(t.kind); let b = bags.get(k); if (!b) bags.set(k, b = new Bag()); b.add(t.x, t.y, t.z, t.s, yawOn(t.yaw, t.x, t.z), tint, 100 + pose.tall + pose.lean, r) }
       if (t.kind === 'cherry' && !t.rim) cherries.push({ x: t.x, y: t.y, z: t.z, s: t.s, yaw: t.yaw, tall: stretch(pose.tall), tip: pose.lean * 0.3, seed: r, tint, v: t.variant % shapesOf(t.kind) })
       away.add(t.x, t.y, t.z, t.s, t.yaw, tint, slot.get(t.kind)! + t.variant % shapesOf(t.kind) + 32 * pose.tall + pose.lean, r)
-      if (!t.rim) { const R = SPEC[t.kind].trunk * t.s * 1.12 + 0.06; if (pathDist(t.x, t.z) > 2.2 + R) ctx.spaces.world.colliders.add({ kind: 'circle', x: t.x, z: t.z, r: R }) } }
+      if (!t.rim) { const D = pathDist(t.x, t.z), r0 = SPEC[t.kind].trunk * t.s, thin = r0 * 1.12 + 0.06, R = Math.max(thin, Math.min(r0 * GIRTH[t.kind] + 0.06, D - 2.2)); if (D > 2.2 + thin) ctx.spaces.world.colliders.add({ kind: 'circle', x: t.x, z: t.z, r: R }) } }
     for (const k of KINDS) { const big = SPEC[k].h
       // Each shape is kept at every distance, so nothing changes outline as you walk up to it.
       for (let v = 0; v < shapesOf(k); v++) { const b = bags.get(k + v); if (!b) continue; const g = await shapeOf(k, v), near = k === 'pine' ? 20 : 27; leaves.set(k + v, fine ? g.near : g.mid); shapes[slot.get(k)! + v] = { geo: g.near, kind: KINDS.indexOf(k) }

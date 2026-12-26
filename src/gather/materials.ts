@@ -1,5 +1,6 @@
 /** Two materials cover everything that grows or glitters. Per-vertex aSurf picks gloss, translucency, glow and metal. */
 import { fusable } from '../core/fuse.ts'
+import { seeThrough, uVeil, VEIL_GLSL } from '../critters/veil.ts'
 import * as THREE from 'three'
 import { uniforms as U, WIND_GLSL } from '../core/uniforms.ts'
 import { GAP_GLSL } from '../world/flora/material.ts'
@@ -76,7 +77,7 @@ function organic(o: { /** fruit on a tree: goes when the leaves round it make wa
   return m
 }
 /** Small still meshes of it are drawn together (core/fuse.ts); its vertex code knows batchingMatrix. */
-export const plantMat = fusable(organic({})), plantWindMat = organic({ wind: true }), goldMat = organic({ gold: true }), crackMat = organic({ crack: true })
+export const plantMat = fusable(seeThrough(organic({}))), plantWindMat = organic({ wind: true }), goldMat = organic({ gold: true }), crackMat = seeThrough(organic({ crack: true }))
 const onTree = new Map<THREE.Material, THREE.Material>([[plantMat, organic({ fade: true })], [goldMat, organic({ fade: true, gold: true })]])
 /** The same material for something that hangs in a tree. */
 export const hanging = (m: THREE.Material) => onTree.get(m) ?? m
@@ -84,7 +85,7 @@ export const hanging = (m: THREE.Material) => onTree.get(m) ?? m
 /** Gems. aSurf = kind (0 facet, 1 amber, 2 moonstone, 3 opal), depth, sparkle, facet seed. Opaque, so no sorting trouble. */
 export const gemMat = new THREE.ShaderMaterial({
   vertexColors: true, fog: true, side: THREE.DoubleSide,
-  uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uSunDir: U.uSunDir, uSunColor: U.uSunColor, uSkyColor: U.uSkyColor, uGroundColor: U.uGroundColor, uNight: U.uNight, uTime: U.uTime },
+  uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uSunDir: U.uSunDir, uSunColor: U.uSunColor, uSkyColor: U.uSkyColor, uGroundColor: U.uGroundColor, uNight: U.uNight, uTime: U.uTime, uVeil },
   vertexShader: /* glsl */`
     attribute vec4 aSurf; varying vec4 vSurf; varying vec3 vN, vWp, vC, vO, vNo; varying float vSeed;
     #include <fog_pars_vertex>
@@ -106,6 +107,8 @@ export const gemMat = new THREE.ShaderMaterial({
     #include <common>
     #include <fog_pars_fragment>
     ${ENV}
+    vec3 vViewPosition;
+    ${VEIL_GLSL}
     float h1(vec3 p){ p = fract(p*vec3(0.1031,0.1030,0.0973)); p += dot(p, p.yxz+33.33); return fract((p.x+p.y)*p.z); }
     vec3 h33(vec3 p){ return vec3(h1(p), h1(p+17.1), h1(p+41.7)); }
     float ns(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -114,6 +117,7 @@ export const gemMat = new THREE.ShaderMaterial({
       vec3 q = floor(d*3.1 + vO*2.4 + 9.0); vec3 fn = normalize(h33(q) - 0.5); vec3 r = reflect(d, fn); return envAt(r) * (0.35 + 0.95*h1(q+5.0)); }
     vec3 hue(float t){ return 0.55 + 0.45*cos(6.2831*(t + vec3(0.0,0.33,0.67))); }
     void main(){
+      vViewPosition = -(viewMatrix * vec4(vWp, 1.0)).xyz; veil(); // opens between the lens and the hero, like all that is built
       vec3 V = normalize(cameraPosition - vWp), N = normalize(vN); if(!gl_FrontFacing) N = -N; float nv = clamp(dot(N,V),0.0,1.0), fr = 0.05 + 0.95*pow(1.0-nv,4.0), light = mix(1.0,0.5,uNight);
       vec3 R = reflect(-V,N), H = normalize(V + uSunDir), base = vC, col; float kind = vSurf.x;
       if (kind < 0.5) {

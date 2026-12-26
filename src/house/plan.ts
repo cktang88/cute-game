@@ -111,6 +111,16 @@ export function passages() {
 }
 let pass: ReturnType<typeof passages> | null = null
 export const planChanged = () => { pass = null }
+/** From x, z towards a room: the next doorway, stair or front door to walk to, or null in the room itself. `null` as the room means out of the house. */
+export function wayTo(to: RoomId | null, x: number, z: number): { x: number; z: number; by: 'door' | 'stairs' | 'out'; /** the room behind it */ next: RoomId | null } | null {
+  let at: Room | null = null, d0 = 1e9; for (const r of ROOMS) if (owned.has(r.id)) { const [a, b] = within(r, x, z), d = Math.hypot(a - x, b - z); if (d < d0) { d0 = d; at = r } }
+  const goal = to ?? 'hall'; if (!at || !owned.has(goal)) return null; if (at.id === goal) return to ? null : { x: SPOTS.door.x, z: SPOTS.door.z, by: 'out', next: null }
+  const links: { a: RoomId; b: RoomId; x: number; z: number; X: number; Z: number; by: 'door' | 'stairs' }[] = []; for (const p of pass ??= passages()) { const o = OPENINGS.find(q => q.id === p.id)!; links.push({ a: o.a, b: o.b!, x: p.x, z: p.z, X: p.x, Z: p.z, by: 'door' }) }
+  if (owned.has('attic')) links.push({ a: 'hall', b: 'attic', x: SPOTS.stairFoot.x, z: SPOTS.stairFoot.z, X: SPOTS.attic.x - 0.9, Z: SPOTS.attic.z, by: 'stairs' }); if (owned.has('cellar')) links.push({ a: 'hall', b: 'cellar', x: SPOTS.cellarDoor.x, z: SPOTS.cellarDoor.z, X: SPOTS.cellar.x + 0.8, Z: SPOTS.cellar.z, by: 'stairs' })
+  // outwards from the goal: the first link that reaches the room one stands in is the one to take
+  const seen = new Set<RoomId>([goal]), q: RoomId[] = [goal]; for (const n of q) for (const l of links) { if (l.a !== n && l.b !== n) continue; const m = l.a === n ? l.b : l.a; if (seen.has(m)) continue; if (m === at.id) return l.a === m ? { x: l.x, z: l.z, by: l.by, next: n } : { x: l.X, z: l.Z, by: l.by, next: n }; seen.add(m); q.push(m) }
+  return null
+}
 /** Interior floor height, or -Infinity outside the walls. */
 export function houseGround(x: number, z: number) {
   if (roomAt(x, z)) return 0

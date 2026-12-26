@@ -1,7 +1,7 @@
 /**
  * What a place with something to do does for whoever arrives there (docs/refs/guidance.md, section 3). One helper for every work and puzzle:
- * the camera looks at the broken part once; what can be handled now has a slow warm shimmer; 45 s without progress brings the next step in other words,
- * 90 s a strong light and a glance at it, three minutes an offer to do that one step.
+ * what can be handled now has a slow warm shimmer, and a card says what is to be done here; 45 s without progress brings the next step in other words,
+ * 90 s a strong light, three minutes an offer to do that one step. The camera is never taken: the card has a key (V) for whoever wants to be shown.
  *   site(ctx, { id: 'wheel', x, z, r: 14, from, to, done, key, parts: [{ at, when, say, mesh?, go? }] })
  */
 import * as THREE from 'three'
@@ -72,6 +72,15 @@ function ask(ctx: Ctx, s: Site, p: Part | null) {
   if (!card) { card = btn('', () => offer?.(), 'shall'); ctx.ui.root.append(card); addEventListener('keydown', e => { if (e.code === 'KeyH' && !e.repeat && offer && !ctx.ui.openPanel && !ctx.input.locked) offer() }) }
   if (offer) card.innerHTML = `${uiIcon('hand')}<span><b>"Shall I?"</b><small>${esc(s.who ? `${s.who} does this one step with you` : 'Have this one step done')}</small></span><kbd>H</kbd>`; card.classList.toggle('on', !!offer)
 }
+// ---- the card that says what is to be done, and shows it to whoever asks
+let sign: HTMLButtonElement | null = null, view: (() => void) | null = null, gone = 0
+function point(ctx: Ctx, s: Site | null, line = '', show?: () => void) {
+  view = s && show ? () => { point(ctx, null); show() } : null; gone = 16
+  if (!sign) { if (!s) return; sign = btn('', () => view?.(), 'shall glance'); ctx.ui.root.append(sign); addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && view && !ctx.ui.openPanel && !ctx.input.locked) view() }) }
+  if (s) sign.innerHTML = `${uiIcon('lead')}<span><b>${esc(line)}</b><small>Look at it</small></span><kbd>V</kbd>`; sign.classList.toggle('on', !!view)
+}
+/** The step as its lead says it: short, a verb first. */
+const brief = (s: Site) => { const l = leads.get(s.lead ?? s.id); return s.look ?? l?.step?.text ?? l?.steps?.().find(q => !q.done)?.text ?? l?.title ?? '' }
 const text = (p: Part) => typeof p.say === 'function' ? p.say() : p.say
 
 let now: Site | null = null, key: string | number = '', t = 0, stage = 0, led = false, woken = false
@@ -80,11 +89,11 @@ export function updateSites(ctx: Ctx, dt: number) {
   if (!glow) setupGlow(ctx); U.uT.value = ctx.time; const c = ctx.player.position, guide = settings.guide, out = ctx.space.id === 'world', calm = !ctx.input.locked && !ctx.ui.openPanel && ctx.player.state !== 'action'
   if ((t -= dt) < 0) { t = .25
     let best: Site | null = null, bd = 1e9; if (out) for (const s of sites) { if (s.over && !found.has('kn-' + s.id) && !s.over() && Math.hypot(c.x - s.x, c.z - s.z) < s.r) found.add('kn-' + s.id); if (s.done()) continue; let d = Math.hypot(c.x - s.x, c.z - s.z) - s.r; for (const p of s.parts) { const v = p.at(), q = Math.hypot(c.x - v.x, c.z - v.z); if (q < 13 && p.when()) d = Math.min(d, q < 7 ? q - 30 : -.1) } if (d < 0 && d < bd) { bd = d; best = s } }
-    if (best !== now) { now = best; stage = 0; helping.idle = 0; key = now?.key() ?? ''; ask(ctx, now ?? sites[0], null)
+    if (best !== now) { now = best; point(ctx, null); stage = 0; helping.idle = 0; key = now?.key() ?? ''; ask(ctx, now ?? sites[0], null)
       led = !woken && !!leads.now && !leads.auto /* a game opened again right here: what you chose to follow stays */ }
     woken = true
     if (now && !led && guide !== 'off' && !ctx.player.carried /* only driving past */) { const l = leads.get(now.lead ?? now.id); if (l && (l.state === 'open' || l.state === 'new')) { led = true; if (leads.now !== l && leads.now?.id !== 'pin' && leads.propose(l.id)) leads.read(l.id) } } // the story opens its lead a moment after we arrive
-    if (now && calm && Math.hypot(c.x - now.x, c.z - now.z) < now.r && !found.has('at-' + now.id)) { found.add('at-' + now.id); if (guide !== 'off') gaze(ctx, now.from(), now.to(), 2.4, now.fov ?? 40) }
+    if (now && calm && Math.hypot(c.x - now.x, c.z - now.z) < now.r && !found.has('at-' + now.id)) { found.add('at-' + now.id); const s = now, line = brief(s); if (guide !== 'off' && line) point(ctx, s, line, () => gaze(ctx, s.from(), s.to(), 6, s.fov ?? 40, { turn: true })) }
     helping.site = now; leads.nearer ??= l => { const s = now, p = helping.part; if (!s || (s.lead ?? s.id) !== l.id) return null; if (s.riddle && stage < 2) return { x: s.x, z: s.z, r: s.riddle, ...(s.look ? { look: { say: s.look } } : {}) }; const v = p?.at(); return v ? { x: +v.x.toFixed(1), z: +v.z.toFixed(1) } : null }
   }
   // ---- what shines
@@ -93,12 +102,13 @@ export function updateSites(ctx: Ctx, dt: number) {
     const m = p.mesh?.(); if (m) for (const k of coat(m)) { k.visible = true; k.material = big ? strong : soft; want.add(k); shown.add(k) } }
   for (const k of shown) if (!want.has(k)) { k.visible = false; shown.delete(k) }
   for (let i = n; i < MAX; i++) P[i * 4 + 3] = 0; glow!.visible = n > 0; if (n) glow!.geometry.attributes.aP.needsUpdate = true; U.uK.value = 1 - ctx.clock.night * .35
+  if (view && calm && (gone -= dt) < 0) point(ctx, null)
   // ---- how long nothing has moved
-  if (!now) return; const k = now.key(); if (k !== key) { key = k; helping.idle = 0; stage = 0; ask(ctx, now, null); return } if (!calm || guide !== 'full') return
+  if (!now) return; const k = now.key(); if (k !== key) { key = k; helping.idle = 0; stage = 0; ask(ctx, now, null); point(ctx, null); return } if (!calm || guide !== 'full') return
   helping.idle += dt; const s = helping.idle
   if (stage === 0 && s > 45) { stage = 1; const line = next ? text(next) : now.wait?.(); if (line) { helping.said = line; ctx.ui.toast(line, { icon: 'lead' }) } else stage = 9 }
-  else if (stage === 1 && s > 90) { stage = 2; if (next) { const v = next.at(), a = Math.atan2(c.x - v.x, c.z - v.z), far = Math.hypot(c.x - v.x, c.z - v.z); if (far > 2.5) gaze(ctx, new THREE.Vector3(v.x + Math.sin(a) * 4.2, v.y + 1.5, v.z + Math.cos(a) * 4.2), v, 2, 40) } }
-  else if (stage === 2 && s > 180) { stage = 3; ask(ctx, now, next) }
+  else if (stage === 1 && s > 90) { stage = 2; if (next) { point(ctx, now, brief(now), () => { const v = next.at(), a = Math.atan2(c.x - v.x, c.z - v.z); gaze(ctx, new THREE.Vector3(v.x + Math.sin(a) * 4.2, v.y + 1.5, v.z + Math.cos(a) * 4.2), v, 6, 40, { turn: true }) }); gone = 60 } }
+  else if (stage === 2 && s > 180) { stage = 3; point(ctx, null); ask(ctx, now, next) }
   else if (stage === 3 && s > 260) { stage = 2; helping.idle = 100 }
 }
 /** Developer mode and tools: pretend so many seconds have passed. */

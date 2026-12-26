@@ -1,6 +1,6 @@
 /** How the house looks on day one, and what the builders leave behind in each new room. */
-import { drapeWin, hang, on, onFace, put } from './home.ts'
-import type { RoomId } from './plan.ts'
+import { drapeWin, hang, home, on, onFace, put } from './home.ts'
+import { away, room, type RoomId } from './plan.ts'
 export function dayOne() { hall(); bramble(); kitchen(); bedroom() }
 /** Colours that change with the house; the good ideas stay put. */
 interface Pal { wood?: string; chair?: string; bed?: string; cover?: string; pillow?: string; curtain?: string; lamp?: string; rug?: string; pendant?: string }
@@ -20,7 +20,7 @@ function bramble() {
   const c = put('console', 'living', -6.6, 4.62, 172, wal); on(c, 'hedgerow-lamp', -0.4, 0); on(c, 'wildflower-jug', 0.35, 0); on(c, 'basket', 0, 0, 0, 1)
   const b = put('hedgerow-bookcase', 'living', -9.72, 5.1, 90, { wood: 'walnut' }); on(b, 'ivy-trail', 0.2, 0); on(b, 'music-box', 0, 0, 0, 1); hang('portrait-badger', 'living', 'w', 0.75, 1.3); hang('plate-fern', 'living', 'e', 5.35, 1.35); drapeWin('hedgerow-curtains', 'living-w'); put('fiddle-fig', 'living', -3.25, 5.75)
   put('jewellers-bench', 'living', -3.05, 1.35, -90, oak); put('milking-stool', 'living', -3.75, 1.35); hang('plate-foxglove', 'living', 'e', 0.95, 1.5, wal); hang('art-orchard-grid', 'living', 'n', -4.35, 1.5, wal); hang('art-lavender', 'living', 'n', -5.4, 1.55, wal)
-  put('quilt-ladder', 'living', -4.45, -0.1, 0, { wood: 'oak', cloth: 'chalk', cloth2: 'rose' }); put('pouffe', 'living', -5.35, 2.75, 0, { cloth: 'rust' }); put('floor-cushion', 'living', -8.45, 2.85, 25, { cloth: 'moss', cloth2: 'bloom' })
+  put('quilt-ladder', 'living', -4.45, -0.1, 0, { wood: 'oak', cloth: 'chalk', cloth2: 'rose' }); put('pouffe', 'living', -4.75, 3.05, 0, { cloth: 'rust' }); put('floor-cushion', 'living', -8.45, 2.85, 25, { cloth: 'moss', cloth2: 'bloom' })
 }
 /** A big table in the middle, the range behind it, and a chair nobody admits to falling asleep in. */
 function kitchen() {
@@ -87,7 +87,7 @@ function terrace(o: { sofa: string; extra: string }) {
 }
 /** `full` dresses the room completely; the builders leave only the first few things. */
 export const GIFTS: Record<string, (full: boolean) => void> = {
-  library(full) { if (full) put('hedgerow-bookcase', 'library', -8.75, -6.7); else put('hedgerow-bookcase', 'library', -8.0, -0.92, 180); put('hedgerow-floor-lamp', 'library', -9.4, -1.3); if (!full) return
+  library(full) { if (full) put('hedgerow-bookcase', 'library', -8.75, -6.7); else put('hedgerow-bookcase', 'library', -8.0, -0.92, 180); put('hedgerow-floor-lamp', 'library', -9.4, -1.3); if (!full) { put('midnight-chandelier', 'library', -6.3, -3.8); return } // dark walls: a lamp on the floor does not light them
     put('hedgerow-bookcase', 'library', -3.75, -6.7); put('midnight-bookcase', 'library', -8.35, -0.92, 180); put('midnight-bookcase', 'library', -7.2, -0.92, 180); put('rug-persian-blue', 'library', -6.3, -3.8); const d = put('writing-desk', 'library', -6.3, -3.6, 0); on(d, 'typewriter', -0.05, 0.02, 0, 1); on(d, 'midnight-lamp', -0.42, 0, 0, 1); on(d, 'candelabra', 0.4, 0); put('atelier-chair', 'library', -6.3, -2.85, 180); put('wing-chair', 'library', -8.9, -4.6, 60, { cloth: 'plum', cloth2: 'gold' }); put('globe', 'library', -3.4, -3.2); put('midnight-chandelier', 'library', -6.3, -3.8); const g = put('gem-cabinet', 'library', -2.95, -5.0, -90); g.fill = [['amethyst', 0], ['emerald', 1], ['quartz', 2], ['amber', 4], ['moonstone', 5], ['aquamarine', 7], ['sunopal', 9]]; hang('portrait-owl', 'library', 'e', -2.3, 1.25); hang('art-overlook', 'library', 'e', -3.6, 1.25) },
   conservatory(full) { put('potting-bench', 'conservatory', -15.6, 0.42); put('citrus', 'conservatory', -15.7, 5.3); if (!full) return
     put('rug-jute', 'conservatory', -13.2, 3.0); const t = put('orchard-table', 'conservatory', -13.2, 3.0); on(t, 'tea-set', 0, 0); for (const [x, z, r] of [[-14.1, 3.2, 95], [-12.3, 2.8, -95]]) put('orchard-chair', 'conservatory', x, z, r, { wood: 'sage' }); put('olive-tree', 'conservatory', -15.7, 3.0); put('citrus', 'conservatory', -10.8, 0.7); put('topiary', 'conservatory', -10.75, 5.3); put('fern-stand', 'conservatory', -13.3, 0.6); put('fiddle-fig', 'conservatory', -14.6, 5.4); put('daybed', 'conservatory', -12.4, 5.45, 180); put('hanging-plant', 'conservatory', -14.8, 1.7); put('hanging-plant', 'conservatory', -11.6, 4.0); put('atelier-pendant', 'conservatory', -13.2, 3.0) },
@@ -97,7 +97,11 @@ export const GIFTS: Record<string, (full: boolean) => void> = {
   attic(full) { put('rug-braided', 'attic', 60.3, 0.6); if (!full) return; put('atelier-bed', 'attic', 62.4, 0, -90, { wood: 'oak', cloth: 'oat', cloth2: 'denim' }); const n = put('atelier-bedside', 'attic', 64.2, -1.35, -90, { wood: 'oak' }); on(n, 'atelier-lamp', 0, 0, 0, 0, { wood: 'oak' }); put('telescope', 'attic', 57.2, -1.6, -60); put('quilt-ladder', 'attic', 58.6, -3.0, 0); put('pouffe', 'attic', 58.4, 0.2); put('midnight-armchair', 'attic', 57.2, 0.6, 90, { cloth: 'gold' }); put('rug-moon', 'attic', 58.4, 0); put('atelier-pendant', 'attic', 60.3, 0, 0); put('blanket-chest', 'attic', 60.2, 2.95, 180) },
   cellar(full) { put('wine-rack', 'cellar', -62.6, -2.95); const k = put('barrel', 'cellar', -64.2, 2.3); if (!full) { on(k, 'storm-lantern', 0, 0); return } put('wine-rack', 'cellar', -61.2, -2.95); put('jam-shelves', 'cellar', -60.5, 2.98, 180); put('jam-shelves', 'cellar', -62.2, 2.98, 180); put('barrel', 'cellar', -64.4, 1.4); const t = put('orchard-table', 'cellar', -60.9, 0.2, 0, { wood: 'walnut' }); on(t, 'candle-trio', 0, 0); on(t, 'bread-board', 0.25, 0.2); put('milking-stool', 'cellar', -61.9, 0.4); put('milking-stool', 'cellar', -60.0, 0.1); hang('sconce-candle', 'cellar', 'w', 0, 1.7); const b = put('barrel', 'cellar', -57.3, 0.6); on(b, 'storm-lantern', 0, 0); put('rug-braided', 'cellar', -60.9, 0.2); put('orchard-pendant', 'cellar', -60.9, 0.2, 0, { wood: 'ink' }) },
 }
-export const giftFor = (r: RoomId, full = false) => GIFTS[r]?.(full)
+export function giftFor(id: RoomId, full = false) {
+  GIFTS[id]?.(full); if (full || away(id) || id === 'terrace') return
+  // the builders leave two of their lanterns, across from each other: a new room must not be black on its first evening
+  const r = room(id); let n = 0; for (const [a, b] of [[0, 0], [1, 1], [1, 0], [0, 1]]) for (const e of [0.4, 0.8]) { if (n > 1) return; const p = put('storm-lantern', id, a ? r.x1 - e : r.x0 + e, b ? r.z1 - e : r.z0 + e, 30); if (!why(p)) { n++; break } home.items.splice(home.items.indexOf(p), 1) }
+}
 
-import { rehang, tidy } from './place.ts'
+import { rehang, tidy, why } from './place.ts'
 export function startFor(id: string) { (({ fernery, stillwater, hollow } as Record<string, () => void>)[id] ?? dayOne)(); tidy(); rehang() }
