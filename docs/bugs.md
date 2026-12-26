@@ -20,6 +20,8 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T12 | The chosen metal, when there is none of it, is pale writing on pale ground and cannot be read | First visit to Ansel's bench: Silver | 3 | jewelry | fixed: dark writing and a thick edge |
 | T13 | A place or thing first seen in the last three minutes before midnight breaks its page of the Notes for good: it is kept as hour 24.0, which had no name | Walk to a new place at 23:58, open Notes, Places | 1 | ui | the same as U19; `tools/reopened.mjs` opens every page |
 | T14 | The task you chose to follow is swapped for the puzzle's own when the game is opened again beside a puzzle | Stand at the Listening Stones, follow another task, reload | 2 | explore | fixed in `site.ts`; `tools/reopened.mjs` |
+| T15 | The paper boat in the bucket by the river can never be had: "Fish here" always wins the key | Stand at the river stool | 2 | landmarks | fixed: the bucket comes first until the boat is out, `tools/pintest.mjs` |
+| T16 | The flame over what is followed lies on the task card's words, or on the corner map | Nine metres from Pell, turn round | 3 | ui | fixed, `tools/pintest.mjs` |
 
 ## Gathering
 

@@ -123,17 +123,17 @@ export class Hud {
     return this.edge
   }
   private inWay: DOMRect[] = []; private look = 0
-  private pin = el('div', 'here', uiIcon('lead')); private pinT = 0; private pinAt: THREE.Vector3 | null = null; private pinOf: Interactable | null = null
+  private pin = el('div', 'here', uiIcon('lead')); private pinT = 0; private pinWay: DOMRect[] = []; private pinAt: THREE.Vector3 | null = null; private pinOf: Interactable | null = null
   /** "Here" is said on the thing itself: within twelve metres of what is followed, where the light in the world has gone out, a small flame stands over it, or at the edge it lies behind. */
   private point(dt: number) {
     const c = this.ctx, l = leads.now, s = l?.spot
-    if ((this.pinT -= dt) < 0) { this.pinT = 0.2; this.pinAt = null; this.pinOf = null; const p = c.player.position
+    if ((this.pinT -= dt) < 0) { this.pinT = 0.2; this.pinWay = this.pinAt ? this.boxes() : []; this.pinAt = null; this.pinOf = null; const p = c.player.position
       if (l && s && !s.r && settings.guide !== 'off' && (s.space ?? 'world') === c.space.id && Math.hypot(s.x - p.x, s.z - p.z) < 12 && !/^In the|indoors/.test(way(c, l).text)) {
         let best = 2.2; for (const i of c.interactables) if (i.space === c.space.id) { const d = Math.hypot(i.position.x - s.x, i.position.z - s.z) + (s.y === undefined ? 0 : Math.abs(i.position.y - s.y) * 0.5); if (d < best && i.prompt()) { best = d; this.pinOf = i } }
         const g = this.pinOf?.position; this.pinAt = new THREE.Vector3(g?.x ?? s.x, (g?.y ?? s.y ?? c.space.groundAt(s.x, s.z, p.y + 3)) + 0.85, g?.z ?? s.z) } }
     const at = this.pinAt, on = !!at && !c.input.locked && !c.ui.openPanel && !(interaction.current && interaction.label && (interaction.current === this.pinOf || interaction.current.position.distanceTo(at) < 2.4)); this.pin.classList.toggle('on', on); if (!on) return
     v.copy(at!).project(c.cam.camera); const W = innerWidth / zoom, H = innerHeight / zoom, back = v.z > 1; let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; if (back) { x = v.x > 0 ? 0 : W; y = H * 0.55 }
-    const off = back || x < 40 || x > W - 40; x = Math.min(W - 40, Math.max(40, x)); y = Math.min(H * 0.8, Math.max(150, y)); this.pin.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; this.pin.dataset.side = !off ? '' : x < W / 2 ? 'l' : 'r'
+    const off = back || x < 40 || x > W - 40; x = Math.min(W - 40, Math.max(40, x)); y = Math.min(H * 0.8, Math.max(150, y)); for (const q of this.pinWay) if (q.left < x + 26 && q.right > x - 26 && q.top < y + 4 && q.bottom > y - 54 && q.bottom < H * 0.5) y = q.bottom + 58 /* below the card or the corner map, not over them */; this.pin.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; this.pin.dataset.side = !off ? '' : x < W / 2 ? 'l' : 'r'
   }
   private gave: Element[] = []
   /** The prompt wins: it steps aside where it can, and whatever card or notice touches it all the same is gone until it no longer does. */
@@ -148,9 +148,10 @@ export class Hud {
     const own = [...this.ctx.ui.root.children].filter(e => e !== this.prompt && e !== this.pin && e !== this.toasts && e !== this.ticker && !e.matches('.stage, .panel, .dlg, .title, .homeward:not(.on)'))
     return [...own, ...this.toasts.children, ...this.ticker.children, ...(this.bannerEl ? [this.bannerEl] : []), ...document.querySelectorAll('.tc-b')].filter(seen)
   }
+  private boxes() { return this.lying().map(e => { const r = e.getBoundingClientRect(); return new DOMRect(r.x / zoom, r.y / zoom, r.width / zoom, r.height / zoom) }) }
   /** Notices never lie over the prompt: it steps above or below whichever is in the way. */
   private clear(x: number, y: number, H: number, dt: number) {
-    if ((this.look -= dt) < 0) { this.look = 0.15; this.inWay = this.lying().map(e => { const r = e.getBoundingClientRect(); return new DOMRect(r.x / zoom, r.y / zoom, r.width / zoom, r.height / zoom) }) }
+    if ((this.look -= dt) < 0) { this.look = 0.15; this.inWay = this.boxes() }
     const l = this.flip ? x - this.wide - 24 : x - 30, r = this.flip ? x + 30 : x + this.wide + 24, hits = (v: number) => this.inWay.find(q => q.left < r && q.right > l && q.top < v + 28 && q.bottom > v - 28)
     let up = y, down = y; for (let i = 0; i < 8; i++) { const q = hits(up); if (!q) break; up = q.top - 30 } for (let i = 0; i < 8; i++) { const q = hits(down); if (!q) break; down = q.bottom + 30 }
     const okU = up > 28, okD = down < H - 28; this.aside = okU || okD ? 0 : Math.max(...this.inWay.filter(q => q.left < r && q.right > l && q.left < 60).map(q => q.right), 0); return okD && (!okU || down - y <= y - up) ? down : okU ? up : y
