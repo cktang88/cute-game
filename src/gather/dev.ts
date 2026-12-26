@@ -24,7 +24,7 @@ const garden = async (c: Ctx) => { const yaw = -Math.PI / 2; if (c.space.id === 
 const there = async (c: Ctx) => { if (c.space.id !== 'world' || Math.hypot(c.player.position.x + 25.6, c.player.position.z - 67.6) > 14) await garden(c) }
 let find = 0, seam = 0
 export function gatherDev(ctx: Ctx) {
-  const kinds = [...new Set(wildSpawns.map(s => s.id))].sort(), gems = [...new Set(seamList.map(s => s.gem))].sort(), nm = (id: string) => ctx.items.get(id).name.toLowerCase()
+  const kinds = [...new Set(wildSpawns.map(s => s.id))].sort(), gems = [...new Set(seamList.map(s => s.gem))].sort(), nm = (id: string) => ctx.items.has(id) ? ctx.items.get(id).name.toLowerCase() : id /* the bench adds jade later */
   const nearest = <T extends { x: number; z: number }>(l: T[]) => { const p = ctx.player.position, d = (s: T) => Math.hypot(s.x - p.x, s.z - p.z), far = ctx.space.id !== 'world' ? l : l.filter(s => d(s) > 3); return (far.length ? far : l).reduce<T | null>((a, s) => !a || d(s) < d(a) ? s : a, null) }
   dev(
     { group: 'Farm', label: 'Garden', find: 'beds plots field', state: G.state, actions: { Go: garden, 'Own all beds': async c => { await there(c); G.buy() }, 'Reset garden': async c => { await there(c); G.reset() } } },

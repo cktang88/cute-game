@@ -59,6 +59,7 @@ function organic(o: { /** fruit on a tree: goes when the leaves round it make wa
         totalEmissiveRadiance += env * env * diffuseColor.rgb * vSurf.w * 1.9;                                       // metal
         float back = max(dot(-Nw, uSunDir), 0.0), through = pow(max(dot(-Vw, uSunDir), 0.0), 3.0);
         totalEmissiveRadiance += diffuseColor.rgb * uSunColor * vSurf.y * (back*0.34 + through*0.5 + 0.05) * day; // light through petals and leaves
+        ${o.fade ? 'totalEmissiveRadiance += diffuseColor.rgb * mix(mix(0.16, 0.5, smoothstep(4.0, 14.0, length(vViewPosition))), 0.05, uNight); // hung fruit keeps its colour in the shade' : ''}
         totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * (0.35 + 0.75*uNight) * (0.9 + 0.1*sin(uTime*1.7 + vObj.y*5.0));
         ${o.crack ? `{ float line = 0.0, core = 0.0, dark = 0.0, ps = length(fwidth(vObj)) * 0.8, me = (on(vObj*8.0)-0.5)*0.030 + (on(vObj*21.0)-0.5)*0.011; // meander is a distance, not an angle, so lines never curl into loops
           for (int i=0;i<5;i++) { if (uHits[i].w < 0.02) continue; vec3 hd = vObj - uHits[i].xyz, hn = normalize(uHits[i].xyz - vec3(0.0,0.25,0.0)), tu = normalize(cross(hn, vec3(0.13,1.0,0.21))), tv = cross(hn, tu); // fissures that run out from the blow and taper

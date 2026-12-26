@@ -14,8 +14,8 @@ import { after, burst, chipBurst, collect, contact, ease, glint, ringPop, sound,
 import { haloAdd } from './halo.ts'
 import { wear } from './wear.ts'
 import { extraGlints, GARDEN } from './wild.ts'
-const COL: Record<string, [string, string]> = { quartz: ['#e47a9c', '#ffd3df'], amber: ['#c25c08', '#ffb52e'], amethyst: ['#4d1f96', '#c79bff'], aquamarine: ['#2fa6c0', '#c4f6f4'], emerald: ['#04603a', '#3fd98c'], moonstone: ['#8fa4d8', '#eef4ff'], sunopal: ['#d9582a', '#ffc27a'] }
-const ROUND: Record<string, number> = { amber: 1, moonstone: 2, sunopal: 3 }
+const COL: Record<string, [string, string]> = { quartz: ['#e47a9c', '#ffd3df'], amber: ['#c25c08', '#ffb52e'], amethyst: ['#4d1f96', '#c79bff'], aquamarine: ['#2fa6c0', '#c4f6f4'], emerald: ['#04603a', '#3fd98c'], moonstone: ['#8fa4d8', '#eef4ff'], sunopal: ['#d9582a', '#ffc27a'], jade: ['#2c7a4c', '#a9dcae'] }
+const ROUND: Record<string, number> = { amber: 1, moonstone: 2, sunopal: 3, jade: 2 }
 interface Seam { key: string; gem: string; x: number; y: number; z: number; yaw: number; s: number; v: number; back: number; col: Collider; it?: Interactable; grow: number }
 const seams: Seam[] = [], cache = new Map<string, Part[]>(); let ctx: Ctx, batch: Batch, dirty = true; const last = new THREE.Vector3(1e9, 0, 0)
 /** The rock, about 1.5 m across, with its gem showing in the clefts. */
@@ -67,6 +67,8 @@ function place() {
   for (const [nx, nz, gem] of [[143, -87, 'aquamarine'], [105, -163, 'moonstone'], [-104, 17, 'amber'], [-135, -126, 'amethyst']] as const) for (let k = 60, n = seams.filter(s => s.gem === gem && Math.hypot(s.x - nx, s.z - nz) < 32).length; k < 1300 && n < 2; k++) { const r = Math.sqrt(k), x = nx + Math.cos(k * 2.39996) * r, z = nz + Math.sin(k * 2.39996) * r; if (ok(x, z)) { add(x, z, gem); n++ } }
   // the waterwheel turns on an aquamarine: one on either bank, beside the daily walk between home and the village
   for (const [nx, nz] of [[32, 86], [52, 100]]) for (let k = 0; k < 1600; k++) { const r = Math.sqrt(k) * 0.8, x = nx + Math.cos(k * 2.39996) * r, z = nz + Math.sin(k * 2.39996) * r; if (pathDist(x, z) > 3.4 && ok(x, z)) { add(x, z, 'aquamarine'); break } }
+  // the only jade in the valley you can strike, outside the grotto
+  for (let k = 360; k < 2400; k++) { const r = Math.sqrt(k), x = g.x + Math.cos(k * 2.39996) * r, z = g.z + Math.sin(k * 2.39996) * r; if (ok(x, z)) { add(x, z, 'jade'); break } }
 }
 // ---------------------------------------------------------------- the one being struck
 const live = { s: null as Seam | null, rock: new THREE.Group(), prog: 0, hits: 0, clean: 0, beat: 0, busy: false, idle: 0, heat: 0 }
@@ -107,10 +109,12 @@ function finish(s: Seam) { // a held breath of light, then it opens
     if (x < 0.07) reveal('gold', p, 0.3, 0.38); else if (x < 0.27) reveal('silver', p, 0.3, 0.36)
   })
 }
+/** Jade's model belongs to the bench. */
+const gemModel = (id: string, lod: 0 | 1 = 0) => id === 'jade' ? ctx.items.model(id) : buildItem(id, lod)
 /** The gem climbs out turning, catches the light, then comes to you. */
 function reveal(id: string, p: THREE.Vector3, delay: number, size = 0.62) {
-  const m = buildItem(id, 0), col = ctx.items.get(id).color, a = delay * 9; m.visible = false; ctx.spaces.world.scene.add(m); let tick = 0
-  tween(0.72, t => { m.visible = true; const y = ease.back(Math.min(1, t * 2)) * 1.05; m.position.set(p.x + Math.sin(a) * delay * 1.8 * Math.min(1, t * 2), p.y + y, p.z + Math.cos(a) * delay * 1.8 * Math.min(1, t * 2)); const st = 1 + 0.3 * Math.max(0, 1 - t * 4); m.scale.set(size / st * Math.min(1, t * 6), size * st * Math.min(1, t * 6), size / st * Math.min(1, t * 6)); m.rotation.y = t * 5 + a; if (t * 7 > tick) { tick++; burst('spark', m.position, { n: 2, speed: 0.5, up: 0.4, size: 0.13, life: 0.5, radius: 0.3, colors: ['#ffffff', col] }) } }, () => { m.removeFromParent(); collect(id, m.position, { model: buildItem(id, 0), size, up: 0.12, hang: 0.08 }) }, delay)
+  const m = gemModel(id), col = ctx.items.get(id).color, a = delay * 9; m.visible = false; ctx.spaces.world.scene.add(m); let tick = 0
+  tween(0.72, t => { m.visible = true; const y = ease.back(Math.min(1, t * 2)) * 1.05; m.position.set(p.x + Math.sin(a) * delay * 1.8 * Math.min(1, t * 2), p.y + y, p.z + Math.cos(a) * delay * 1.8 * Math.min(1, t * 2)); const st = 1 + 0.3 * Math.max(0, 1 - t * 4); m.scale.set(size / st * Math.min(1, t * 6), size * st * Math.min(1, t * 6), size / st * Math.min(1, t * 6)); m.rotation.y = t * 5 + a; if (t * 7 > tick) { tick++; burst('spark', m.position, { n: 2, speed: 0.5, up: 0.4, size: 0.13, life: 0.5, radius: 0.3, colors: ['#ffffff', col] }) } }, () => { m.removeFromParent(); collect(id, m.position, { model: gemModel(id), size, up: 0.12, hang: 0.08 }) }, delay)
 }
 function refresh() {
   const p = ctx.player.position, qk = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1; batch.begin()
