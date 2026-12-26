@@ -3,6 +3,7 @@
  * and broken the way the cliffs at the falls are: beds, joints, sharp shoulders, with grass on what lies flat and in the joints. Works in the worker that carved the mountains.
  * Nothing opens: an edge is halved or not by its own length and place alone, and at the rim of the patch the stone is what it was.
  */
+import { ZONE, air, uv } from '../../through/way.ts'
 import { clamp, smooth } from '../maths.ts'
 import { type Packed, pack } from './detail.ts'
 import { noise3 } from './noise.ts'
@@ -20,6 +21,8 @@ function skin(x: number, y: number, z: number, up: number, fade: number) {
 }
 const dice = (a: number, b: number) => { let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 7, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
 
+/** In the mouths of the way through the mountains (src/through) nothing hangs in the air. */
+const inWay = (x: number, y: number, z: number) => { const [u, v] = uv(x, z); return u > ZONE.u0 && u < ZONE.u1 && Math.abs(v) < ZONE.v && air(u, y, v) < 1.6 }
 export function nearby(tiles: { near: Packed }[], X: number, Y: number, Z: number, low = false): Near {
   const R = low ? 17 : REACH, m = mesh(), left: [number, Uint32Array][] = [], roots: Turf['roots'] = []
   const away = (x: number, y: number, z: number) => Math.hypot(x - X, y - Y, z - Z), long = (d: number) => d > R ? 1e9 : Math.max(low ? .6 : .32, d * (low ? .09 : .060)), fade = (d: number) => 1 - smooth(R * .55, R * .92, d)
@@ -34,7 +37,7 @@ export function nearby(tiles: { near: Packed }[], X: number, Y: number, Z: numbe
       const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1, up = ny / l, flat = up > .76
       if (up < -.1 || y > 96) continue; const want = l / 2 * (flat ? 7 : 2) * (low ? .5 : 1), n = Math.floor(want + dice(i, ti))
       for (let k = 0; k < n && k < 200; k++) { let e = dice(i + k * 31, ti + 11), f = dice(i + k * 17, ti + 23); if (e + f > 1) { e = 1 - e; f = 1 - f } const px = P[a] + ux * e + vx * f, py = P[a + 1] + uy * e + vy * f, pz = P[a + 2] + uz * e + vz * f, D = away(px, py, pz); if (D > R * .82 || dice(k, i) < smooth(R * .5, R * .82, D)) continue
-        const g = noise3(px * .55, py * .55, pz * .55); if (flat && g < .40) continue; const o = skin(px, py, pz, up, fade(D)); if (!flat && gap < .36) continue
+        if (inWay(px, py, pz)) continue; const g = noise3(px * .55, py * .55, pz * .55); if (flat && g < .40) continue; const o = skin(px, py, pz, up, fade(D)); if (!flat && gap < .36) continue
         const h = flat ? 0 : 1 / (Math.hypot(nx, nz) || 1); const at = (s: number) => roots.push([px + nx / l * (o - .03) + ux * s, py + ny / l * (o - .03) + uy * s, pz + nz / l * (o - .03) + uz * s, nx * h, nz * h]); at(0); if (!flat) { const w = 1 / (Math.hypot(ux, uy, uz) || 1); at(.13 * w); at(-.12 * w); at(.24 * w) } /* never a single blade on a wall */ } }
     if (!I.length) return; left.push([ti, new Uint32Array(keep)])
     // a face is halved where it is long, and again where the broken skin steps between its ends: a joint is drawn by its own edge, not by a saw
