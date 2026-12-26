@@ -70,11 +70,14 @@ Found by `tools/wander.mjs`, which plays at random with real keys and a real mou
 | M6 | After something is shown, the hero walks out of the picture while the lens stands still, then the view jumps after them | Walk off during a framed view that leaves the keys free | 2 | critters | fixed: the view comes back the moment they walk |
 | M7 | Among the beds "right" is not the next square, and the distance jumps by up to 3 m near the shed | Walk the garden | 2 | critters | fixed, `tools/rows.mjs` |
 | M8 | Whipping the view round in a doorway moves the lens by up to 2.7 m in one frame | House, run through a door, sweep the mouse | 3 | critters | open: the other way is a wall in the picture |
-| M9 | `tools/everyrail.mjs` reports three lengths at the Old Mother | `node tools/everyrail.mjs 0` | - | explore | no hole: the tester walks down the stair beside the rail |
+| M9 | `tools/everyrail.mjs` reported three lengths at the Old Mother | `node tools/everyrail.mjs 0` | - | explore | no hole: the tester walked down the stair beside the rail. No failure in parts 0 and 2 since the last merge |
 | M10 | Walking away from a tree, its trunk fills the picture and hides the hero | Stand in front of a willow or maple, walk away from it | 1 | critters, in `src/world/flora/material.ts` | fixed: trunks and boughs dissolve near the lens and between it and the hero; pictures by `tools/treelens.mjs` |
 | M11 | At night the hero's fur is as bright as at noon | Any close view after dark, away from lamps | 2 | critters | fixed |
 | M12 | A butterfly against the lens fills the picture | Stand among flowers by day | 3 | explore | open, fix suggested to them |
 | M13 | Fur on paws and forearms shows bald tan patches; dark gaps under the belly when seated, seen from the front | Hold a fish up; sit by the river | 2 | critters | open |
+| M14 | Behind an armchair, a stand or a cupboard the hero can be shut in a pocket a hand wide | House, x 9.8 z 1.9 | 1 | critters | fixed: about a second of trying, then a hop out. `tools/pockets.mjs` tries every spot |
+| M15 | Between a small table and a wall the hero is squeezed into the wall, or carried backwards | House, x -9.6 z 2.4 | 2 | critters | fixed, `tools/pockets.mjs`, `tools/wander.mjs` |
+| M16 | Landing on furniture, the hero is eased off it for half a second and may face the other way | Jump on to a chair in the house | 3 | critters | open, small |
 ## Interface
 
 Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).
@@ -96,6 +99,9 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U13 | The wheel does not scroll the barrow nor the baking list: with a full bag most of it cannot be reached | Pick plenty, sell from the barrow | 1 | ui | fixed, `layout.mjs --only barrow,bake` |
 | U14 | A prompt hides under the task card, the corner map, a phone's buttons or a card of a place | Stand so that the thing is at the left edge | 2 | ui, found by gather's player | fixed, `storm prompt` |
 | U15 | In the tearoom and the lighthouse B says "Home already", and leads at the house say "Here, indoors" | `?wide`, the keeper's room, hold B | 2 | ui, found by the tester | fixed, by reading; not walked |
+| U16 | Notes opens on the letters, so two buttons of the bar look like one | A letter unread, press J | 3 | ui, found by the second fresh player | fixed: Notes opens the page last read; on a gamepad, which has one button for both, still the letters |
+| U17 | The portraits of Marlow and Sable wear other clothes than they do | Talk to either | 3 | ui, found by the second fresh player | fixed, laid side by side |
+| U18 | A task at home says only "At home" or a distance, not the room | At home, a task in another room | 2 | ui, found by the second fresh player | better: "In the kitchen" for tasks that give a spot inside the house; "Above you" where a spot gives its height (`Spot.y`, new) |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
