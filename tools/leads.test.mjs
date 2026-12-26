@@ -111,7 +111,7 @@ test('what the player begins by hand is followed, unless they have chosen someth
     leads.tick(0); assert.equal(leads.now.id, 'box'); if (chosen) leads.follow('box'); const want = id => assert.equal(leads.now.id, chosen ? 'box' : id)
     aboard = true; planks = 1; leads.refresh(); assert.equal(leads.now.id, 'box'); aboard = false                // only driven past
     night(); planks = 2; leads.refresh(); assert.equal(leads.now.id, 'box')                                     // the night did it
-    leads.add({ id: 'wagon', title: 'w', letter: 'x', urgent: true, status: () => wagon, at, steps: () => [{ text: 'it stands at a stop', done: true }, { text: 'get in', done: false }] }); wagon = 'new'; leads.refresh(); assert.equal(leads.now.id, 'box') // only its letter came
+    leads.add({ id: 'wagon', title: 'w', letter: 'x', urgent: true, status: () => wagon, at, steps: () => [{ text: 'it stands at a stop', done: true }, { text: 'get in', done: false }] }); leads.refresh(); wagon = 'new'; leads.refresh(); assert.equal(leads.now.id, 'box') // only its letter came
     stones = 'open'; leads.refresh(); assert.equal(leads.now.id, 'box')                                         // only walked up to
     crabs = 'open'; leads.refresh(); want('crabs'); leads.refresh(); want('crabs')                             // begun, and it stays so
     planks = 3; leads.refresh(); want('crabs')                                                                 // something else on the way, a moment later
