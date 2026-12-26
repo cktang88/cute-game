@@ -21,7 +21,7 @@ const RELIEF = `{ // broad faces are chased all over, fine wire is left polished
 export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
   const old = f === 'old' && m !== 'grass', k = m + (m === 'grass' ? '' : q) + (old ? 'old' : ''); let r = mats.get(k); if (r) return r
   r = m === 'grass' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })
-    : new THREE.MeshStandardMaterial({ vertexColors: true, color: old ? m === 'gold' ? '#dc9b42' : '#969da8' : m === 'gold' ? '#f3b25a' : '#b9c1cf', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.24, 0.13, 0.07][q], envMap: studioEnv() })
+    : new THREE.MeshStandardMaterial({ vertexColors: true, color: old ? m === 'gold' ? '#dc9b42' : '#969da8' : m === 'gold' ? '#f3b25a' : '#a2abbc', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.24, 0.13, 0.07][q], envMap: studioEnv() })
   if (m !== 'grass') r.onBeforeCompile = sh => {
     // metal is nothing but what it reflects, so it reads the studio itself, sharp, and not the small blurred copy
     sh.uniforms.uStudio = { value: studioEnv() }
