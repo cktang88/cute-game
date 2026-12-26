@@ -8,6 +8,7 @@ export interface Palette { top: string; side: string; under: string; warm: strin
 export const PALETTES = {
   valley: { top: '#e0d6c2', side: '#9c9a9d', under: '#646985', warm: '#b59c80', moss: '#5f8030' },
   boulder: { top: '#c3baa9', side: '#8b8b8c', under: '#666a7c', warm: '#a08d72', moss: '#5f8030' },
+  mountain: { top: '#d8cfbe', side: '#96959b', under: '#666c88', warm: '#b09a82', moss: '#7f9a42' },
   chalk: { top: '#f4efe2', side: '#d5d0c8', under: '#9fa3b8', warm: '#dcc9a6', moss: '#8aa84a' },
   amber: { top: '#e8b182', side: '#c0704a', under: '#7a4152', warm: '#d98a4e', moss: '#a9a24a' },
   heath: { top: '#9c98a0', side: '#6c6876', under: '#45425a', warm: '#83707a', moss: '#7d8a45' },
@@ -18,16 +19,18 @@ export const PALETTES = {
 export const STONE_GLSL = /* glsl */`
 float sH(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float sN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(sH(i), sH(i+vec3(1,0,0)), f.x), mix(sH(i+vec3(0,1,0)), sH(i+vec3(1,1,0)), f.x), f.y), mix(mix(sH(i+vec3(0,0,1)), sH(i+vec3(1,0,1)), f.x), mix(sH(i+vec3(0,1,1)), sH(i+vec3(1,1,1)), f.x), f.y), f.z); }
-uniform vec3 uTop, uSide, uUnder, uWarm, uMoss; uniform float uMossy; uniform vec3 uWet;
+uniform vec3 uTop, uSide, uUnder, uWarm, uMoss; uniform float uMossy; uniform vec3 uWet; uniform float uUnit;
 ${TILE_GLSL}
 vec3 sNrm; float sOpen, sRough;
 /** p in metres on the stone, N where the face looks, s = wear, height 0..1, face number, openness */
 vec3 stonePaint(vec3 p, vec3 N, vec4 s, float tone){
-  float dist = length(cameraPosition - p), near = smoothstep(46., 14., dist), close = smoothstep(16., 5., dist), wob = sN(p * .16) * 2.6 + sN(p * .55 + 9.) * .5;
+  float dist = length(cameraPosition - p) / uUnit; p /= uUnit; float near = smoothstep(46., 14., dist), close = smoothstep(16., 5., dist), wob = sN(p * .16) * 2.6 + sN(p * .55 + 9.) * .5;
   // weathered relief: broad dents, then a grain that lies along the beds
   float Y = p.y + wob + p.x * .10 - p.z * .06, e = .16; vec3 a = p * vec3(.62, 1.05, .62) + wob * .3;
+  if (uUnit > 1.) N = normalize(mix(N, normalize(cross(dFdx(vSP), dFdy(vSP))), .45 * smoothstep(6., 22., dist))); // mountains keep their planes
   float h0 = sN(a); vec3 g0 = vec3(sN(a + vec3(e, 0., 0.)), sN(a + vec3(0., e, 0.)), sN(a + vec3(0., 0., e))) - h0;
-  float d1; vec4 t1 = sWorn(p, N, Y, s.x * smoothstep(.35, .6, sN(p * .8 + 3.)), sN(p * vec3(.22, .22, .22) + 50.), sN(p * vec3(.42, .6, .42) + 20.), close, d1);
+  float d1; vec4 t1 = sWorn(p, N, Y, s.x * smoothstep(.35, .6, sN(p * .8 + 3.)), sN(p * vec3(.22, .22, .22) + 50.), sN(p * vec3(.42, .6, .42) + 20.), close, dist, d1);
+  if (uUnit > 1. && dist * uUnit < 50.) { vec3 q = p * uUnit; float dd, go = 1. - smoothstep(18., 50., dist * uUnit), n1 = sN(q * .22 + 50.); vec4 t = sWorn(q, N, q.y + sN(q * .16) * 2.6 + q.x * .10 - q.z * .06, 0., n1, sN(q * vec3(.42, .6, .42) + 20.), 1. - smoothstep(5., 16., dist * uUnit), dist * uUnit, dd); t1 = mix(t1, t + t1 * vec4(.3, .3, .3, .5), go); d1 = mix(d1, dd, go); } // at arm's length a mountain is stone like any other
   float h1 = clamp(.5 + t1.w * 1.6, 0., 1.), stand = (h0 - .5) * .40 + (h1 - .5) * .55;
   sNrm = normalize(N - g0 * .30 - t1.xyz);
   vec3 c = mix(uUnder, uSide, smoothstep(-.50, .0, sNrm.y)); c = mix(c, uTop, smoothstep(.12, .62, sNrm.y));
@@ -39,14 +42,18 @@ vec3 stonePaint(vec3 p, vec3 N, vec4 s, float tone){
   if (uAtmos[0].y > 0.) c *= mix(vec3(.70, .74, .98), vec3(1.13, 1.07, .96), smoothstep(-.25, .45, dot(sNrm, uAtmos[0].xyz))); // a painter's shade side
   c = mix(c, uTop * 1.04, s.x * .55 * smoothstep(-.5, .4, N.y) * smoothstep(.30, .60, h1 * .6 + h0 * .4)); // rubbed shoulders
   { float l = smoothstep(.56, .64, sN(p * .42 + 90.) * .7 + sN(p * 2.7 + 11.) * .3 + (h1 - .5) * .22) * smoothstep(-.35, .15, N.y); c = mix(c, mix(vec3(.55, .56, .36), uTop, .35) * (.8 + .35 * h1), l * .50 * uMossy); } // a soft bloom of lichen
+  if (uUnit > 1.) { // mountains: beds that run through the whole range, meadow where a ledge can hold it, a little snow high up on what lies flat
+    float run = sN(vec3(p.x * .035, (p.y + p.x * .05 - p.z * .03 + sN(p * .05) * 1.6) * .85, p.z * .035)); c *= mix(.84, 1.10, smoothstep(.36, .60, run));
+    float rag = (sN(p * 1.6) - .5) * .5 + (sN(p * 5.) - .5) * .25, lie = sNrm.y + rag, high = p.y * uUnit + rag * 30.;
+    c = mix(c, uMoss * (.62 + .5 * sN(p * 3.)), smoothstep(.52, .68, lie) * smoothstep(118., 88., high)); c = mix(c, vec3(.86, .91, .98), smoothstep(.50, .62, lie) * smoothstep(96., 112., high)); }
   sOpen = mix(.34, 1., s.w); c *= mix(vec3(.56, .52, .66), vec3(1.), s.w);
   float soak = uWet.z > 0. ? smoothstep(uWet.z, uWet.z * .45, distance(p.xz, uWet.xy) + (sN(p * .5) - .5) * 9.) : 0.; c *= mix(vec3(1.), vec3(.42, .47, .58), soak); sRough = mix(1., .46, soak);
   float mo = smoothstep(.50, .74, sNrm.y + (sN(p * .9) - .5) * .55 + (h1 - .5) * .35) * uMossy; mo = max(mo, smoothstep(.50, .66, sN(p * 1.3 + 7.)) * smoothstep(.80, 1.02, s.y + (h0 - .5) * .3) * smoothstep(-.3, .2, N.y) * uMossy * .8); c = mix(c, uMoss * (.55 + .65 * h1), mo);
   return c;
 }`
-export function stoneMaterial(pal: Palette = PALETTES.valley, mossy = 0, wet: readonly number[] = [0, 0, 0]) {
+export function stoneMaterial(pal: Palette = PALETTES.valley, mossy = 0, wet: readonly number[] = [0, 0, 0], /** real metres to one metre of the stone's pattern: more for mountains */ unit = 1) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), col = (h: string) => ({ value: new THREE.Color(h) }); m.name = 'stone'
-  const u = { uTop: col(pal.top), uSide: col(pal.side), uUnder: col(pal.under), uWarm: col(pal.warm), uMoss: col(pal.moss), uMossy: { value: mossy }, uWet: { value: new THREE.Vector3(...wet) } }
+  const u = { uTop: col(pal.top), uSide: col(pal.side), uUnder: col(pal.under), uWarm: col(pal.warm), uMoss: col(pal.moss), uMossy: { value: mossy }, uWet: { value: new THREE.Vector3(...wet) }, uUnit: { value: unit } }
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u, { uGrain: grain, uGrit: grit })
     s.vertexShader = 'attribute vec4 aStone; varying vec4 vStone; varying vec3 vSP, vSN; flat varying float vFace;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>

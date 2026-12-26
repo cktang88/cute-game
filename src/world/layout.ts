@@ -281,6 +281,15 @@ export async function loadWide() {
     const now = wideHeight(x, z), k = j * GRID + i, d = now - two, edge = smooth(240, 255, Math.max(Math.abs(x), Math.abs(z))) // at the seam both grids are the same surface
     if (Math.abs(d) > 0.02 || edge > 0) H[k] = now + (was[k] - two) * (1 - edge) * smooth(9, 3, Math.abs(d))
   }
+  blunt()
+}
+/** The weathering left needles and blades a metre or two thin on the steep of the rim, where nobody walks. What is thinner than seven metres and stands out more than two goes; the mountains (rock/massif.ts) stand there instead. */
+function blunt() {
+  const N = 3, row = new Float32Array(H.length), low = new Float32Array(H.length), sweep = (A: Float32Array, B: Float32Array, dx: number, dz: number, f: (a: number, b: number) => number) => { for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) { let v = A[j * GRID + i]; for (let q = -N; q <= N; q++) v = f(v, A[clamp(j + q * dz, 0, GRID - 1) * GRID + clamp(i + q * dx, 0, GRID - 1)]); B[j * GRID + i] = v } }
+  sweep(H, row, 1, 0, Math.min); sweep(row, low, 0, 1, Math.min); sweep(low, row, 1, 0, Math.max); sweep(row, low, 0, 1, Math.max)
+  for (let j = 4; j < GRID - 4; j++) for (let i = 4; i < GRID - 4; i++) { const x = i - HALF, z = j - HALF, r = Math.hypot(x, z), k = j * GRID + i; if (r < 206) continue
+    const a = x * GORGE.dir[0] + z * GORGE.dir[1], t = -x * GORGE.dir[1] + z * GORGE.dir[0]; if (a > 170 && a < 262 && Math.abs(t) < 34 || roadDist(x, z) < 12) continue
+    const over = H[k] - low[k]; if (over > 2) H[k] = lerp(H[k], low[k] + 1, smooth(2, 4, over) * smooth(206, 212, r)) }
 }
 const lw = landAt(0, 0), KEYS = Object.keys(lw) as LandId[]
 /** Where one may walk, swim and fly. In the valley the same as inBounds; seeded placement keeps to inBounds, so that nothing moves. */
