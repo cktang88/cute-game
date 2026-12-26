@@ -2,13 +2,13 @@
 import type { Ask, Say } from './types.ts'
 
 export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
-  boat: { say: ['You\'ve been aboard. There\'s sand on you.', 'Presently. That\'s her name.', 'She\'s not a wreck. She was waiting on the tide.'], ask: [
+  boat: { say: ['You\'ve been out to her. There\'s sand on you.', 'Presently. That\'s her name.', 'She\'s not a wreck. She was waiting on the tide.'], ask: [
     ['And you?', ['Set her down at low water. Went home for my supper. Said I\'d be back with the tide.', 'Then there wasn\'t one. Didn\'t know how to put it to her.'], 6],
     ['Somebody is still aboard, with a lamp.', ['Is there.', '...', 'I\'ll take a cloth down. Sunday.'], 6]] },
   wet: { say: ['Water\'s round her again. Twice a day.', 'Boards take up, once they\'re wet. Hole\'s a hole. Rest of her\'s closing. Give it time.'], ask: [
     ['Will she float?', ['No.', 'happy|She\'s not asking to. She\'s got her feet wet.'], 5],
     ['You went down to her.', ['Sunday. Took a cloth.', 'happy|Sat in her a bit. Didn\'t go anywhere. Nobody minded.'], 6]] },
-  flat: { say: ['You have been to the marsh. My salt used to come from there.', 'I have not had any for years. The bread stands up, and it tastes of nothing at all.'], ask: [
+  flat: { say: ['You have been out on the flats. My salt used to come from there, off the marsh.', 'I have not had any for years. The bread stands up, and it tastes of nothing at all.'], ask: [
     ['I could look at the salt pans.', ['Could you?', 'I should not know what to do with my face.'], 5],
     ['Is it as bad as that?', ['Bettony says that it is very *quiet* bread.'], 3]] },
   bread: { say: ['What is that on your paws?', 'Salt.', 'There is no salt in my bread. There has not been, since the marsh stopped. I thought that it was my hands.'], ask: [
@@ -22,7 +22,7 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
     ['He meant to come back.', ['He meant to. I have him down as *expected*. I have never crossed it out, and now I should like to underline it.'], 0]] },
   fire: { say: ['There was a fire on the knoll. I have written it down in red.', 'Whoever was last home used to light it. It meant that everybody was in. For seven years nobody has been last home, because nobody had gone out.', 'I saw it, and I counted, and it was true.'], ask: [
     ['I was the last one home.', ['happy|You were. Somebody has to be. I had wondered who it would be, and I had not dared to write a name.'], 0],
-    ['I only wanted to see it burn.', ['That is allowed. It says so nowhere, but I have looked, and it does not say otherwise.', 'happy|Everybody was in, all the same. It is a very truthful fire.'], 0]] },
+    ['I only wanted to see it burn.', ['Then it was lit for its own sake. I should think that it is not used to that.', 'happy|Everybody was in, all the same. It is a very truthful fire.'], 0]] },
   // the thread of the birds (activities: play/hush.ts, play/kite.ts)
   still: { say: ['You have been sitting in Hushwood. One can always tell. You came along the pier just now as if it were asleep.', 'I go there myself, to sit. I am told that I am very good at it, though of course it was only the wagtail who said so.'], ask: [
     ['They come right up to one.', ['They do, do they not. One begs their pardon for being so large, and then one does not even do that.', 'happy|I have never told anybody what it is like. How very nice that I need not.'], 6],
@@ -58,8 +58,8 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
     ['Who are the towels for?', ['Whoever, um. Nobody, so far.', 'But I put out two, so that it wouldn\'t have to be one person on their own.'], 4]] },
   grate: { say: ['I wasn\'t in any steam room.', 'If I was, I was warming my paws. She can keep her ruling. It\'s a good bench.'], ask: [
     ['You sat next to Sable.', ['It\'s a narrow bench.', 'She takes the cold end. I noticed. I\'m not saying anything, I only noticed.'], 4],
-    ['What about the cart?', ['We didn\'t get to the cart.', 'I\'m not *getting* to the cart. I\'d have to stop going.'], 4]] },
-  nineteen: { say: ['I sat down. In the steam room, next to Marlow, I had two minutes, and then I looked and I\'d had *nineteen*.', 'I\'ve never had nineteen of anything.'], ask: [
+    ['What about the cart?', ['We didn\'t get any further with the cart.', 'I\'m not *getting* any further with it. I\'d have to stop going.'], 4]] },
+  nineteen: { say: ['I sat down. In the steam room, next to Marlow, I had two minutes, and then I looked and I\'d had *seventeen*.', 'I\'ve never had seventeen of anything.'], ask: [
     ['What did you talk about?', ['Nothing. He says *mm*. It\'s ever so restful, you don\'t have to hold the other end up.'], 4],
     ['Was nobody waiting?', ['Everybody was waiting. They\'d gone out to see why I was late, and then they\'d met each other, and nobody had even looked at the time.'], 5]] },
   nail: { say: ['The steam room is not locked any more. I have taken the nail out of my wall.', 'I had been looking at that nail.'], ask: [
@@ -71,7 +71,7 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
   // the cheese behind the red door (world/wide/reddoor.ts)
   cheese: { say: ['That is cheese.', 'It is older than my yeast.'], ask: [
     ['It would go with the bread.', ['Cut it thick. I will get the bread.', 'happy|...', 'happy|I will be some time.'], 7],
-    ['There are nine of them.', ['*Nine*.', 'Who is turning them? Somebody has to turn them.'], 4]] },
+    ['There are nine of them.', ['Nine wheels.', 'Who is turning them? Somebody has to turn them.'], 4]] },
   ledger: { say: ['You have had the cellar open. Then you will have read the ledger. That is my hand. I had hoped that it might pass for somebody else\'s.', 'The sheep had taken to standing by the door in a way that I did not like. So I hung the key where no sheep could reach it, and I went home very pleased, and then I wanted some cheese.'], ask: [
     ['You could have flown a kite.', ['surprised|One can fetch a thing down with a *kite*?', 'I own a kite. I have been keeping the rain off the oil with it.']],
     ['I have turned them for you.', ['happy|All nine? Then they have been *received*.', 'I have thought of them on a good many evenings. I thought, they will all be lying on the one side.']]] },
@@ -80,19 +80,19 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
     ['What hint?', ['That it\'d had enough of me.', 'River\'s all right. River doesn\'t lend.'], 4],
     ['Perhaps somebody found them.', ['...', 'Who\'d be out there. Finding things.'], 5]] },
   five: { say: ['That\'s five.', '...', 'Not in my hands. They\'re wet. There\'s a line on the bank. Hooks on it.'], ask: [
-    ['Crabs had them. They dusted them.', ['*Dusted*.', 'All that time, I thought it was the sea.'], 7],
+    ['Crabs had them. They dusted them.', ['Dusted, were they.', 'All that time, I thought it was the sea.'], 7],
     ['Weren\'t there six?', ['There\'s six hooks.', 'Go on. You\'ll see.'], 5]] },
   order: { say: ['I hang them how I like them. Of a morning they\'re in order.', 'Smallest on the left. Every time.', 'Don\'t know who\'s doing it. Got a small claw, whoever it is.'], ask: [
     ['One of the crabs has moved in.', ['happy|Has it.', 'I\'ll leave a board down. For its feet.'], 8],
     ['Will you lend them out again?', ['No.', 'Might take them out to the boat, though. Bring them home with me after. That\'s not lending.'], 8]] },
-  wall: { say: ['Forgive me. Somebody has mentioned a bench, at the dark end of the Grotto, and a moth.', 'I have always meant to bring them a lantern, and then I would think, perhaps they like it.'], ask: [
+  wall: { say: ['Forgive me. Somebody has mentioned a bench, at the dark end of the Grotto, and a moth.', 'I had made up my mind that they must like it dark. It is a convenient thing to believe, when one has not brought a lantern.'], ask: [
     ['It wasn\'t so bad, in the end.', ['They did *not* mind the dark, then.', 'happy|I am so relieved. I had been minding it for them.'], 8],
     ['Ansel says sorry on the wall.', ['Does he. I do beg everybody\'s pardon as a matter of course, but I have never thought to do it in *stone*.', 'How very lasting. I shall have to be careful what I am sorry for.'], 7]] },
   flag: { say: ['Below my door there is a red flag, on a mast. Under the flag there is a glass on a stand.', 'The glass is not for ships. I have it turned on the sand, on one boat. She has been out there since the last evening, and I look in on her at nine.'], ask: [
     ['Can I walk out to her?', ['You can. At present it is all sand. Look through the glass, and then walk where it looks.', 'If anybody should be aboard, please say that I asked.']],
     ['Whose boat is it?', ['I know who left her. I have him down as expected.', 'I would sooner that you met her first. One should not hear about a boat from a lighthouse.']]] },
   row: { say: ['I hear that there is a row of lamps on the flats, going home by size. Then I can tell you something that I have kept.', 'It was the last evening. Five lamps, green, going out with the water. I wished them a good evening.'], ask: [
-    ['They were floats, from a net.', ['*Floats*.', 'I have them in the book as a small procession. I believe that I shall leave it.']],
+    ['Lamps, all by themselves?', ['I did wonder. They bobbed. A lamp does not, as a rule.', 'I have them in the book as a small procession. I believe that I shall leave it.']],
     ['Which way did they go?', ['Towards the white cliff, all five, quite close together.', 'I remember that I thought, well, they have each other.']]] },
 }
 

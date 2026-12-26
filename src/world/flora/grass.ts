@@ -29,8 +29,8 @@ function meadowMap() {
 /** The same for the outer lands, 4 m: salt turf is short, reeds' neighbours are tall, the Amberlands are dry. */
 function wideMeadow() {
   const N = WIDE_SIZE / 4, d = new Uint8Array(N * N * 4), w = landAt(0, 0)
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + 0.5) * 4 - WIDE_HALF, z = (j + 0.5) * 4 - WIDE_HALF, k = (j * N + i) * 4, f = forestIn(x, z), mown = siteAt(x, z) * 0.6, a = smooth(0.38, 0.68, fbm(x * 0.03 + 60, z * 0.03 + 8, 2)), dry = smooth(0.45, 0.75, fbm(x * 0.021 + 5, z * 0.021 + 77, 3)); landAt(x, z, w)
-    const tall = w.valley * (0.42 + 0.75 * a) + w.saltings * (0.34 + 0.6 * a) + w.drowned * (0.7 + 0.5 * a) + w.elderwood * (0.4 + 0.3 * a) + w.heath * (0.3 + 0.3 * a) + w.amber * (0.6 + 0.6 * a) + w.whitecap * 0.3
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + 0.5) * 4 - WIDE_HALF, z = (j + 0.5) * 4 - WIDE_HALF, k = (j * N + i) * 4, f = forestIn(x, z), mown = siteAt(x, z) * 0.6, a = smooth(0.38, 0.68, fbm(x * 0.03 + 60, z * 0.03 + 8, 2)), dry = smooth(0.45, 0.75, fbm(x * 0.021 + 5, z * 0.021 + 77, 3)); landAt(x, z, w); const b = smooth(0.4, 0.62, fbm(x * 0.105 + 21, z * 0.105 + 47, 2)) // rough patches 5 to 10 m across
+    const tall = w.valley * (0.42 + 0.75 * a) + w.saltings * (0.3 + 0.3 * a + 0.62 * b) + w.drowned * (0.7 + 0.5 * a) + w.elderwood * (0.4 + 0.3 * a) + w.heath * (0.3 + 0.3 * a) + w.amber * (0.6 + 0.6 * a) + w.whitecap * 0.3
     d[k] = 255 * clamp(tall * (1 - mown * 0.68) * (1 - f * 0.45) * (0.3 + 0.7 * smooth(1.2, 5, roadDist(x, z))), 0.05, 1); d[k + 1] = 255 * clamp(dry * (1 - f) + w.amber * 0.8 + w.saltings * 0.2 * a, 0, 1); d[k + 2] = 255 * mown; d[k + 3] = 255 * f }
   const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t
 }
@@ -101,7 +101,11 @@ vec3 gN; vec4 bladePos(){
   vec3 gn = normalize(vec3(mix(a-b,c-d,f.y), spacing, mix(a-c,b-d,f.x)));
   // Clumps: neighbours lean together and share a height, so the meadow has tufts and partings.
   vec2 cw = xz*.85 + vec2(sin(xz.y*1.7),cos(xz.x*1.9))*.35, cid = floor(cw); float ch = mix(hash2(cid), aRnd.z, .35), ca = hash2(cid+7.)*6.283;
-  float thatch = step(aRnd.w, .36); float h = m.r*mix(mix(.42,1.05,aRnd.z), .16+.3*aRnd.z, thatch)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*mix(.58,1.,smoothstep(-.42,-.12,turf(xz)+(ch-.5)*.22))*.95*keep*smoothstep(0.,.9,g.a);
+  float tuss = 1.;
+  #ifdef WIDE
+  if (away) { float th = hash2(floor(cw*.62)+31.); tuss = mix(.72, 1.75, smoothstep(.55,.95,th)*(1.-m.b)); }   // here and there a tussock stands up out of the turf
+  #endif
+  float thatch = step(aRnd.w, .36); float h = m.r*mix(mix(.42,1.05,aRnd.z), .16+.3*aRnd.z, thatch)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*tuss*mix(.58,1.,smoothstep(-.42,-.12,turf(xz)+(ch-.5)*.22))*.95*keep*smoothstep(0.,.9,g.a);
   if (uSward < .5) h = max(h, mix(.07,.17,aRnd.z)*mix(.7,1.3,ch)*(1.+smoothstep(12.,60.,dist)*.9)*smoothstep(5.,14.,dist)*keep*smoothstep(0.,.4,g.a));   // mown lawns still have a pile
   // The sward: a low, dense mat of leaning turf under the tall blades, so no smooth ground shows between them up close.
   if (uSward > .5) h = mix(.12,.32,aRnd.z*aRnd.z)*mix(.65,1.3,ch)*keep*smoothstep(0.,.4,g.a);

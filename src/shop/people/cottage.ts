@@ -17,8 +17,8 @@ export const LETTER = {
   say: ['Is that for the box? Give it here, I\'m going that way.', '"Miss Dorrit, who is going to live here."', '...', 'That\'s an answer. You write to a house, because you\'re nineteen, and nobody *answers*. It\'s a *house*.'] as Say[],
   ask: [['It has been in the window a long time.', ['Then it\'s late.', 'It\'s *years* late. *I\'m* never years late.'], 4], ['Aren\'t you going to open it?', ['I don\'t read letters. I read the outside.', 'I suppose this one, though. I suppose I\'m allowed the inside.'], 6]] as Ask[],
   read: ['This is the house. Your bottle came in on a Thursday, with half a map in it, and I had the kettle ready.', 'I have put it back where it landed, in case you should come looking for it. The room is free.', 'You hoped for a red door. It was green, and it seemed a small thing to ask.', 'The window sticks a little, and then it does not. I air the room on Fridays.', 'You wrote down how many minutes it would be. I have walked it, and it was so.', 'Please reply, or come. Either will be received.'],
-  after: ['He *painted* it? For a letter?', 'And the minutes. I made up the minutes. I\'d never been past the bridge.'] as Say[],
-  then: [['Somebody put stones there, so that they were right.', ['surprised|There are *stones*?', '...', 'I\'ve gone all still. Look at that. That\'s never happened.'], 9], ['The room is still free.', ['I\'ve got a round. I\'ve got eleven doors, I couldn\'t, not to *live*.', 'But you could sit in it. You could go and sit.'], 9]] as Ask[],
+  after: ['Somebody *painted* it? For a letter?', 'And the minutes. I made up the minutes. I\'d never been past the bridge.'] as Say[],
+  then: [['Somebody put stones there, so that they were right.', ['surprised|There are *stones*?', '...', 'I\'ve gone all still. Look at that. That\'s never happened.'], 9], ['It says that it was so.', ['Somebody *walked* it. All that way with a watch, for a number I\'d made up.', '...', 'I\'ve gone all still. Look at that. That\'s never happened.'], 9], ['The room is still free.', ['I\'ve got a round. I\'ve got eleven doors, I couldn\'t, not to *live*.', 'But you could sit in it. You could go and sit.'], 9]] as Ask[],
   last: 'happy|Fridays I\'m done by four.' as Say }
 
 /** Friday, a little after four, on the bench at the red door. */
@@ -33,6 +33,7 @@ export const STILL: Say[] = ['Still sitting. I\'ve not got up *once*.', 'That\'s
 /** Pell, once the envelope has gone from the window. */
 export const STONES: { say: Say[]; ask: [string, Say[]][] } = { say: ['The envelope in the window has gone, and the window is shut again, and it was not the wind. I have written, *Collected.*', 'She had put down how many minutes it would be from the crossing. She had never been here. I thought that she had better be right.'], ask: [
   ['So you moved the road?', ['The road is heavy. I walked it, at ten in the morning, and where her minutes were up I put down a stone.', 'Then there were the second numbers. I had to run those. I am not made for it. I did it on a Sunday, when there is nobody.']],
+  ['I am taking it to her.', ['Then I shall not write anything yet. I shall sharpen the pencil.', 'I would put on a hat for it, but I would be the only one who knew.']],
   ['She has it now.', ['Then it has been *delivered*. I had only got as far as writing it.', 'happy|I shall air the room on Friday. I would have aired it anyway. But I shall do it on purpose.']]] }
 
 /** At a stone, by how long it was since the last. */
