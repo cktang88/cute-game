@@ -18,9 +18,9 @@ export interface Dress { palette?: Palette; /** 0..1 moss on what faces up */ mo
 const eye = new THREE.Vector3(), near = new THREE.Vector3()
 /** One mesh holding several levels one after another; just before each draw we point at the right one. */
 function levels(ctx: Ctx, parts: Mesh[], far: number[], mat: THREE.Material, name: string) {
-  const all: Mesh = { P: [], N: [], S: [], I: [] }, from: number[] = [], count: number[] = []
-  for (const m of parts) { const b = all.P.length / 3; from.push(all.I.length); count.push(m.I.length); for (const v of m.P) all.P.push(v); for (const v of m.N) all.N.push(v); for (const v of m.S) all.S.push(v); for (const i of m.I) all.I.push(i + b) }
-  const g = geometry(all); g.userData.first = count[0]; g.computeBoundingBox(); const m = new THREE.Mesh(g, mat), k = ctx.quality === 'high' ? 1.4 : ctx.quality === 'medium' ? 1 : .55; m.name = name; m.userData.lod = false; m.receiveShadow = true; m.matrixAutoUpdate = false
+  const from: number[] = [], count: number[] = [], sum = (k: keyof Mesh) => parts.reduce((n, m) => n + m[k].length, 0), P = new Float32Array(sum('P')), N = new Float32Array(sum('N')), S = new Float32Array(sum('S')), I = new Uint32Array(sum('I')); let v = 0, i = 0
+  for (const m of parts) { from.push(i); count.push(m.I.length); P.set(m.P, v * 3); N.set(m.N, v * 3); S.set(m.S, v * 4); for (const k of m.I) I[i++] = k + v; v += m.P.length / 3 }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aStone', new THREE.BufferAttribute(S, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); g.userData.first = count[0]; g.computeBoundingBox(); const m = new THREE.Mesh(g, mat), k = ctx.quality === 'high' ? 1.4 : ctx.quality === 'medium' ? 1 : .55; m.name = name; m.userData.lod = false; m.receiveShadow = true; m.matrixAutoUpdate = false
   m.onBeforeRender = (_r, _s, cam) => { const d = g.boundingBox!.clampPoint(eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld), near).distanceTo(eye) * ((cam as unknown) === ctx.cam.camera ? 1 : 3); let i = 0; while (i < far.length && d > far[i] * k) i++; i < parts.length ? g.setDrawRange(from[i], count[i]) : g.setDrawRange(0, 0) }
   return m
 }
@@ -42,6 +42,7 @@ function* draw(ctx: Ctx, grp: THREE.Object3D, name: string, blocks: Block[], til
 /** The finest level is shaped after the game has started, a few milliseconds a frame, nearest first. */
 const later: { x: number; z: number; go: Generator<void, void>; done(): void }[] = []
 export function tendRock(ctx: Ctx) {
+  if (ctx.space.id === 'world' && !ctx.player.carried) keepOut(ctx)
   if (!later.length) return; const p = ctx.player.position, t0 = performance.now(), most = /[?&]test=1/.test(location.search) ? 60 : 3
   let at = 0, best = 1e9; later.forEach((l, i) => { const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < best - .1) { best = d; at = i } }); const l = later[at]
   do if (l.go.next().done) { l.done(); later.splice(at, 1); return } while (performance.now() - t0 < most)
@@ -49,6 +50,15 @@ export function tendRock(ctx: Ctx) {
 /** Spots on open treads, for anything that wants to grow there. */
 export const ledges: [number, number, number][] = []
 
+const hard = new Map<string, Block[]>()
+/** Boxes only come near a leaning stone. Whoever got past them is put out again through the nearest side, exactly. */
+function keepOut(ctx: Ctx) {
+  const p = ctx.player.position, l = hard.get(Math.floor(p.x / 6) + ',' + Math.floor(p.z / 6)); if (!l) return
+  for (const b of l) { if (p.y + .45 < b.y0 || p.y > b.y1) continue
+    for (const k of b.solids) { let best = 1.6, nx = 0, nz = 0, out = false
+      for (const q of k) { const deep = q.d - q.n[0] * p.x - q.n[1] * (p.y + .45) - q.n[2] * p.z; if (deep <= 0) { out = true; break } const f = Math.hypot(q.n[0], q.n[2]); if (f > .6 && deep / f < best) { best = deep / f; nx = q.n[0] / f; nz = q.n[2] / f } }
+      if (!out && best < 1.6) { p.x += nx * (best + .01); p.z += nz * (best + .01) } } }
+}
 /** Solid exactly where it is seen: walls up to where the top begins, and a floor on the top. */
 function* firm(ctx: Ctx, blocks: Block[]): Generator<void, void> {
   const W = ctx.spaces.world, cells = new Map<string, Block[]>(), C = 6
@@ -65,11 +75,12 @@ function* firm(ctx: Ctx, blocks: Block[]): Generator<void, void> {
         for (let y = rim; y < b.y1 - .7 && y < rim + 12; y += .8) {
           let u0 = 99, u1 = -99, v0 = 99, v1 = -99; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const u = i / 4 * hx, v = j / 4 * hz; if (topOf([k], X + u * c + v * s, Z - u * s + v * c) > y + 1.4) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v) } }
           if (u1 < u0) break; const key = `${u0},${u1},${v0},${v1}`; if (key === was) { last!.y1 = y + .8; continue }
-          const u = (u0 + u1) / 2, v = (v0 + v1) / 2, box = { kind: 'box' as const, x: X + u * c + v * s, z: Z - u * s + v * c, hx: (u1 - u0) / 2 + .1, hz: (v1 - v0) / 2 + .1, yaw: b.yaw, y0: y + .4, y1: y + .8, noClimb: true }; W.colliders.add(box); was = key; last = box
+          const u = (u0 + u1) / 2, v = (v0 + v1) / 2, box = { kind: 'box' as const, x: X + u * c + v * s, z: Z - u * s + v * c, hx: (u1 - u0) / 2 + Math.min(.32, hx / 8), hz: (v1 - v0) / 2 + Math.min(.32, hz / 8), yaw: b.yaw, y0: y + .4, y1: y + .8, noClimb: true }; W.colliders.add(box); was = key; last = box
         } }
     }
     if (big && (!b.loose || Math.min(b.w, b.d) > 1.6)) { const R = (b.w + b.d) * .6; for (let i = Math.floor((b.x - R) / C); i <= Math.floor((b.x + R) / C); i++) for (let j = Math.floor((b.z - R) / C); j <= Math.floor((b.z + R) / C); j++) { const q = i + ',' + j; let l = cells.get(q); if (!l) cells.set(q, l = []); l.push(b) } }
   }
+  for (const b of blocks) { const R = (b.w + b.d) * .6, y = 6; for (let i = Math.floor((b.x - R) / y); i <= Math.floor((b.x + R) / y); i++) for (let j = Math.floor((b.z - R) / y); j <= Math.floor((b.z + R) / y); j++) { const q = i + ',' + j; let l = hard.get(q); if (!l) hard.set(q, l = []); l.push(b) } }
   took.blocks.push(...blocks); let ax = 1e9, bx = -1e9, az = 1e9, bz = -1e9; for (const b of blocks) { ax = Math.min(ax, b.x - b.w - b.d); bx = Math.max(bx, b.x + b.w + b.d); az = Math.min(az, b.z - b.w - b.d); bz = Math.max(bz, b.z + b.w + b.d) }
   W.platforms.add((x, z) => { if (x < ax || x > bx || z < az || z > bz) return -Infinity; const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return -Infinity; let h = -Infinity; for (const b of l) { const t = topOf(b.walk ??= b.solids.map(k => k.map(q => q.n[1] < .6 ? { ...q, d: q.d - b.bevel * .6 } : q)), x, z); if (t > h) h = b.tread ? t + .08 : t } return h })
 }
