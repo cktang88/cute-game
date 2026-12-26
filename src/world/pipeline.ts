@@ -85,7 +85,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
     // setSize disposes the framebuffer. The refraction copy uses it directly,
     // so it must be allocated again even though we never draw into it.
     if (under) { S(under, 1); r.initRenderTarget(under) }
-    if (mirror) S(mirror, hi ? 2 : 3); if (!low) { S(aoA, 2); S(aoB, 2); S(rA, 4); S(rB, 4); S(dofT, 1) } S(ldr, 1); dn.forEach((t, i) => S(t, 2 << i)); up.forEach((t, i) => S(t, 2 << i)); smaa?.setSize(w, h)
+    if (mirror) S(mirror, hi ? 2 : 3); if (!low) { S(aoA, 2); S(aoB, 2); S(rA, 4); S(rB, 4) } if (dofT.width > 8) S(dofT, 1); S(ldr, 1); dn.forEach((t, i) => S(t, 2 << i)); up.forEach((t, i) => S(t, 2 << i)); smaa?.setSize(w, h)
     mAO.uniforms.uPx.value.set(1 / w, 1 / h); mBl.uniforms.uPx.value.set(2 / w, 2 / h); mDo.uniforms.uPx.value.set(1080 / h / w * 1, 1080 / h / h).multiplyScalar(h / 1080); mFx.uniforms.uPx.value.set(1 / w, 1 / h); mFi.uniforms.uPx.value.set(1 / w, 1 / h); mRm.uniforms.uAsp.value = w / h; frame.uRes.value.set(w, h)
   }
   fit()
@@ -161,9 +161,9 @@ export function createPipeline(ctx: Ctx): Pipeline {
       reflectedView.camera = world && frame.uMirrorOn.value ? mc : null
       copied = false; frame.uCopyOn.value = under ? 1 : 0; r.setRenderTarget(main); r.clear(); if (world) warm(scene, cam); inMain = true; r.render(scene, cam); inMain = false
       let src = main.texture
-      if (!low) { mAO.uniforms.uProj.value = cam.projectionMatrix.elements[5] * 0.5; mAO.uniforms.uRad.value = world ? 0.8 : 0.45; const fa = mAO.uniforms.uFallA.value.set(131, world ? 0 : -1e4, -120), fb = mAO.uniforms.uFallB.value.set(133, world ? 30 : -1e4 + 1, -125); fa.applyMatrix4(cam.matrixWorldInverse); fb.applyMatrix4(cam.matrixWorldInverse); draw(r, mAO, aoA); draw(r, mBl, aoB)
-        amt += ((photo.focus !== null ? 1 : focus ? focus.soft ?? 1 : 0) - amt) * Math.min(1, Math.max(dt, ctx.time - amtAt) * 5); amtAt = ctx.time // by the game's time: a test page draws seldom, and would stay blurred long after a talk
-        if (amt > 0.02) { if (focus) v3.setFromMatrixPosition(cam.matrixWorld), mDo.uniforms.uFocus.value = focus.sharp ?? v3.distanceTo(focus.target); if (photo.focus !== null) mDo.uniforms.uFocus.value = photo.focus; mDo.uniforms.uAmt.value = amt * (world ? 1 : 0.7); draw(r, mDo, dofT); src = dofT.texture } }
+      if (!low) { mAO.uniforms.uProj.value = cam.projectionMatrix.elements[5] * 0.5; mAO.uniforms.uRad.value = world ? 0.8 : 0.45; const fa = mAO.uniforms.uFallA.value.set(131, world ? 0 : -1e4, -120), fb = mAO.uniforms.uFallB.value.set(133, world ? 30 : -1e4 + 1, -125); fa.applyMatrix4(cam.matrixWorldInverse); fb.applyMatrix4(cam.matrixWorldInverse); draw(r, mAO, aoA); draw(r, mBl, aoB) }
+      { amt += ((photo.focus !== null ? 1 : focus && !low /* there only when somebody asks for it, in the photo camera */ ? focus.soft ?? 1 : 0) - amt) * Math.min(1, Math.max(dt, ctx.time - amtAt) * 5); amtAt = ctx.time // by the game's time: a test page draws seldom, and would stay blurred long after a talk
+        if (amt > 0.02) { if (dofT.width !== main.width || dofT.height !== main.height) dofT.setSize(main.width, main.height) /* the first time it is wanted */; if (focus) v3.setFromMatrixPosition(cam.matrixWorld), mDo.uniforms.uFocus.value = focus.sharp ?? v3.distanceTo(focus.target); if (photo.focus !== null) mDo.uniforms.uFocus.value = photo.focus; mDo.uniforms.uAmt.value = amt * (world ? 1 : 0.7); draw(r, mDo, dofT); src = dofT.texture } }
       uv.uC.value = src
       for (let i = 0; i < NB; i++) { const s = i ? dn[i - 1] : main; mDn.uniforms.uT.value = i ? s.texture : src; mDn.uniforms.uPx.value.set(1 / s.width, 1 / s.height); mDn.uniforms.uFirst.value = i ? 0 : 1; draw(r, mDn, dn[i]) }
       for (let i = NB - 2; i >= 0; i--) { const s = i === NB - 2 ? dn[NB - 1] : up[i + 1]; mUp.uniforms.uT.value = s.texture; mUp.uniforms.uB.value = dn[i].texture; mUp.uniforms.uPx.value.set(1 / s.width, 1 / s.height); draw(r, mUp, up[i]) }
