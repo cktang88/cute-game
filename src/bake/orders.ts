@@ -6,6 +6,7 @@ import { warm } from '../shop/state.ts'
 import { body, news, orders, type Last } from '../shop/talk.ts'
 import { fairOf } from '../shop/trade.ts'
 import { decodeBake } from './goods.ts'
+import { spot } from './kitchen.ts'
 import { recipe, RECIPES } from './recipes.ts'
 import { B, knows } from './state.ts'
 import { bakeScore } from './taste.ts'
@@ -24,6 +25,8 @@ const SAY: Record<string, [string, string, string]> = {
   sable: ['I hereby request {}, to be delivered by {day}.', 'The order is fulfilled. The court is hungry.', 'The deadline has passed. In view of the smell, no action will be taken.'],
   wick: ['Would it be a trouble to do {} by {day}? If it is, forget I said. If it is not, please do not.', 'You did it. I had a sandwich ready, in case. I shall give that to the ducks.', 'It is fine, honestly. I had only looked out of the window a few times.'],
 }
+/** Where to look first. */
+const PLACE: Record<string, string> = { tilly: 'At the mill most of the day, on the green towards four.', osric: 'At the pier when the lamps are lit; before that, at home, asleep.', bettony: 'At her jam table by the green, or in the brambles before noon.', nettle: 'At the seed cart by the green, all day.', fennimore: 'At his table by the green, all day.', dorrit: 'All over; at the notice board early and late.', marlow: 'On the river bank, mostly.', barnaby: 'At the hot springs; on the green after two.', isolde: 'In the lavender, or on the green at midday.', sable: 'On the wall, nearly always.', wick: 'Under the village clock, mornings and late afternoons.' }
 const NUMBER = ['none', 'one', 'two', 'three']
 const many = (r: string, n: number) => { const w = r === 'tart' ? 'fruit tart' : recipe(r)!.name; return n === 1 ? `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w}` : `${NUMBER[n]} ${w === 'baguette' ? 'baguettes' : /loaf$/.test(w) ? w.replace(/loaf$/, 'loaves') : `loaves of ${w}`}` }
 /** A recipe's name alone may need its loaf: "a soda bread" is nobody's idea of an order. */
@@ -45,8 +48,9 @@ export function setupOrders(c: Ctx) {
     const late = Math.floor(ctx.clock.day) > o.day; B.order = null; B.asked = Math.floor(ctx.clock.day); warm(b.v.id, late ? 2 : 4); leads.refresh(); return { line: words(SAY[o.who][late ? 2 : 1], o.r, o.n, o.day), n: 1, gives: { petals: Math.round(pay * 1.25) } }
   } } })
   const at = (): Spot | null => { const b = B.order && body(B.order.who); return b ? { x: b.pos.x, z: b.pos.z } : DOOR }
-  leads.add({ id: 'bake-order', title: 'An order', who: 'Your oven', letter: 'Somebody has asked for something by name.', status: () => B.order ? 'open' : 'hidden', at,
+  leads.add({ id: 'bake-order', title: 'An order', who: 'Your oven', letter: '',
+    status: () => { const o = B.order, l = leads.get('bake-order'), v = o && body(o.who)?.v; if (l && o && v) { l.who = v.name; l.letter = `${words(SAY[o.who][0], o.r, o.n, o.day)}\n\n${v.name}: ${v.role.toLowerCase()}. ${PLACE[o.who]} The light on the map follows.` } return o ? 'open' : 'hidden' }, at,
     steps: (): Step[] => { const o = B.order; if (!o) return []; const n = have(c), who = body(o.who)?.v.name ?? 'them'; return [
-      { text: `Bake ${said(o.r, o.n)} for ${who}, by ${weekday(o.day)} if you can`, count: `${Math.min(n, o.n)} of ${o.n}`, done: n >= o.n, at: DOOR },
+      { text: `Bake ${said(o.r, o.n)} in your kitchen for ${who}, by ${weekday(o.day)} if you can`, count: `${Math.min(n, o.n)} of ${o.n}`, done: n >= o.n, at: c.space.id === 'house' && spot.position.y > -50 ? { x: spot.position.x, z: spot.position.z, space: 'house' } : DOOR },
       { text: `Take ${o.n > 1 ? 'them' : 'it'} to ${who}`, done: false, at: at() } ] } })
 }

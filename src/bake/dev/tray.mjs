@@ -1,0 +1,15 @@
+/* node src/bake/dev/tray.mjs   three at once, and the same again: what is taken, what comes out, and that it is offered only after the first by hand */
+import { open } from '../../../tools/lib.mjs'
+const g = await open({ w: 1000, h: 700, q: 'low' }), P = g.page
+console.log(await P.evaluate(async () => {
+  const c = __game.ctx, B = __bake.B, out = [], ok = (n, v) => out.push((v ? 'ok   ' : 'FAIL ') + n), I = c.inventory, card = t => [...document.querySelectorAll('#ui .card')].filter(e => e.querySelector('.h2')?.textContent.startsWith(t)).at(-1), hit = (t, b) => { const q = [...card(t)?.querySelectorAll('button') ?? []].find(e => e.textContent.startsWith(b) || e.getAttribute('aria-label') === b); if (!q || q.disabled) return false; q.click(); __game.step(.1); return true }
+  await c.enter('house', 0, 0); __game.step(.5); if (c.ui.openPanel) c.ui.close(c.ui.openPanel); I.add('flour', 20); I.add('plum', 20); I.add('fig', 6); const have = id => I.count(id)
+  __bake.openKitchen(c); ok('no tray before the first by hand', !card('Fruit tart').querySelector('[data-tray]') && !card('Country').querySelector('[data-tray]'))
+  B.known.push('pie', 'soda'); Object.assign(B.made, { tart: 1, country: 1, pie: 1, soda: 1 }); Object.assign(B.last, { tart: { tone: 'g', fills: ['plum'] }, country: { tone: 'd', fills: [] }, pie: { tone: 'g', fills: ['fig', 'plum'] }, soda: { tone: 'g', fills: [] } }); __bake.openKitchen(c)
+  let f = have('flour'), p = have('plum'); ok('one tart again', hit('Fruit tart', 'Same again') && have('bk_tart.plum.g') === 1 && have('flour') === f - 1 && have('plum') === p - 3)
+  f = have('flour'); p = have('plum'); ok('three tarts', hit('Fruit tart', 'Three at once') && hit('Fruit tart', 'Same again') && have('bk_tart.plum.g') === 4 && have('flour') === f - 3 && have('plum') === p - 9)
+  f = have('flour'); p = have('plum'); const q = have('fig'); ok('two pies of two fruits', hit('Pie', 'Two at once') && hit('Pie', 'Same again') && have('bk_pie.fig.plum.g') === 2 && have('flour') === f - 4 && have('plum') === p - 4 && have('fig') === q - 4)
+  f = have('flour'); ok('two loaves of dough', hit('Country', 'Two at once') && hit('Country', 'Same again') && B.doughs.length === 1 && B.doughs[0].n === 2 && have('flour') === f - 4); const w = JSON.stringify(B); c.save.write(); B.doughs = []; B.last = {}; c.save.loadAll(); ok('kept in the save', JSON.stringify(B) === w)
+  for (const d of B.doughs) d.at -= 9; __bake.openKitchen(c); ok('baked like last time', hit('Two times country', 'Bake it like') && have('bk_country.d') === 2 && !B.doughs.length)
+  ok('not without flour', (I.remove('flour', have('flour')), __bake.openKitchen(c), !hit('Soda', 'Same again'))); I.add('flour', 6); __bake.openKitchen(c); card('Fruit tart').scrollIntoView(); out.push(JSON.stringify(B.doughs), [...document.querySelectorAll('#ui .card .h2')].map(e => e.textContent).slice(0, 4).join(' | ')); return out.join('\n')
+})); await P.waitForTimeout(500); await P.screenshot({ path: '.shots/tray.jpg', type: 'jpeg', quality: 90 }); console.log(g.logs.filter(l => /^(error|pageerror)/.test(l)).join('\n').slice(0, 1500) || 'no errors'); await g.close()
