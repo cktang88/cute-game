@@ -84,6 +84,8 @@ export interface Carry {
   sit?: boolean; /** walking pace shown by the legs */ speed?: number; /** radians, leaning back is positive */ tilt?: number
   /** Up in the air: the camera pays no heed to trees and walls. */ air?: boolean
   /** World points the paws hold on to, left and right. */ hands?: [THREE.Vector3 | null, THREE.Vector3 | null] | null; /** sitting: -1 legs tucked back .. 1 stretched out */ kick?: number
+  /** With the steady camera (settings.calmCamera) the lens keeps to this point instead of riding along: what it looks at, how far off, and from how high (radians). It has to move evenly by itself, or not at all.
+   *  `yaw`: the side it looks from; the view then cuts there instead of gliding. */ eye?: { at: THREE.Vector3; dist: number; pitch: number; yaw?: number }
   /** It ended, by whatever way. */ off?(): void
 }
 export type Species = 'redpanda' | 'fox' | 'bunny' | 'otter' | 'hedgehog' | 'badger' | 'mouse' | 'squirrel' | 'frog' | 'owl' | 'deer' | 'cat'

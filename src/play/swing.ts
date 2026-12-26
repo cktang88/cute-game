@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import type { Carry, Ctx } from '../core/types.ts'
 import { dev } from '../core/dev.ts'
+import { settings } from '../core/settings.ts'
 import { quiet } from '../core/interact.ts'
 import type { Player } from '../critters/player.ts'
 import { swing as part, SWING } from '../explore/places/tree.ts'
@@ -25,9 +26,10 @@ function off(ctx: Ctx) {
 }
 function sit(ctx: Ctx) {
   if (guest) { const g = guest; guest = null; release(ctx, g.b); ctx.ui.toast(`"It is your turn," says ${g.b.v.name}, and holds the ropes for you.`, { kind: 'info' }) }
-  cam0 = [ctx.cam.distance, ctx.cam.pitch]; ctx.cam.distance = 6.4; ctx.cam.pitch = 0.12; ctx.cam.yaw = SWING.yaw - Math.PI + 0.42; quiet.hides = () => true; S.on = true; S.t = 0; S.passes = 0; S.high = 0; if (S.amp < 0.06) S.v += 0.1
-  const c: Carry = { sit: true, air: true, off() { S.on = false; S.t = 0; bar(ctx, null); quiet.hides = null; ctx.cam.distance = cam0[0]; ctx.cam.pitch = cam0[1] }, at(_dt, p) {
-    const I = ctx.input, free = !I.locked && !ctx.ui.openPanel; pose(c, p); if (free && S.t > 0.3 && I.pressed('interact')) { off(ctx); return SWING.yaw }
+  cam0 = [ctx.cam.distance, ctx.cam.pitch]; if (!settings.calmCamera && !settings.reducedMotion) { ctx.cam.distance = 6.4; ctx.cam.pitch = 0.12; ctx.cam.yaw = SWING.yaw - Math.PI + 0.42 } quiet.hides = () => true; S.on = true; S.t = 0; S.passes = 0; S.high = 0; if (S.amp < 0.06) S.v += 0.1
+  // steady camera: the lens stands still behind and to the left, and you swing through the picture
+  const c: Carry = { sit: true, air: true, eye: { at: new THREE.Vector3(pivot.x - s0 * 1.2, pivot.y - L + 2, pivot.z - c0 * 1.2), dist: 12.6, pitch: 0.05, yaw: SWING.yaw + Math.PI - 1 }, off() { S.on = false; S.t = 0; bar(ctx, null); quiet.hides = null; ctx.cam.distance = cam0[0]; ctx.cam.pitch = cam0[1] }, at(dt, p) {
+    move(ctx, dt); const I = ctx.input, free = !I.locked && !ctx.ui.openPanel; pose(c, p); if (free && S.t > 0.3 && I.pressed('interact')) { off(ctx); return SWING.yaw }
     bar(ctx, [{ a: 'jump', label: 'Swing', hold: true }, { a: 'interact', label: S.amp > 0.2 ? 'Let go, and fly' : 'Get down' }]); return SWING.yaw
   } }
   ctx.player.carry(c)
@@ -52,12 +54,16 @@ function visit(ctx: Ctx, dt: number, d: number) {
   if (b.rig) { const r = b.rig as unknown as Player['rig'], h = (r.hold ??= {}) as Carry; pose(h, foot); r.root.position.copy(foot); r.root.rotation.order = 'YXZ'; r.root.rotation.set(-(h.tilt ?? 0), SWING.yaw, 0) }
   if (g.t > 75) { if (S.amp < 0.12) { if (b.rig) { (b.rig as unknown as Player['rig']).hold = null; b.rig.root.rotation.x = 0 } guest = null; next = 300; release(ctx, b) } }
 }
-export function swingTick(ctx: Ctx, dt: number) {
-  const m = part.is; if (!m) return; const P = ctx.player.position, d = Math.hypot(P.x - pivot.x, P.z - pivot.z); if (d > 260 && !S.on) return; visit(ctx, dt, d)
-  const w = ctx.uniforms.uWind.value, T = ctx.time, I = ctx.input, dir = Math.sign(S.v) || 1; let push = 0; S.t += dt
+/** The pendulum itself. With somebody on it, it moves together with them, in the player's turn. */
+function move(ctx: Ctx, dt: number) {
+  const m = part.is!, w = ctx.uniforms.uWind.value, T = ctx.time, I = ctx.input, dir = Math.sign(S.v) || 1; let push = 0; S.t += dt
   if (S.on) { const free = !I.locked && !ctx.ui.openPanel; if (free && I.pressed('jump') && Math.abs(S.a) < Math.max(0.1, S.amp * 0.55)) zeal = 1; zeal = Math.max(0, zeal - dt * 0.8); if (free && I.down('jump')) push = 0.05 + zeal * 0.045; if (free && I.move.y < -0.3) push = -0.05 } else if (guest?.on) push = guest.t < 62 && S.amp < 0.3 ? 0.035 : guest.t > 62 ? -0.04 : 0
   // the last degrees come slower and slower
   const room = push > 0 ? 1 - sm(S.amp, MAX - 0.2, MAX) : 1; for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) { const h = Math.min(left, 1 / 120); S.v += (-W2 * Math.sin(S.a) + dir * push * W2 * room * (0.35 + 0.65 * sm(Math.abs(S.v), 0, 0.12)) - S.v * (S.on ? 0.012 : 0.05) + W2 * 0.02 * Math.sin(T * 0.83) * Math.min(1.5, w.length() * 0.4 + 0.3)) * h; S.a += S.v * h }
   S.amp = Math.acos(cl(Math.cos(S.a) - S.v * S.v / (2 * W2), -1, 1)); m.rotation.x = -S.a; on(board, 0)
+}
+export function swingTick(ctx: Ctx, dt: number) {
+  const m = part.is; if (!m) return; const P = ctx.player.position, d = Math.hypot(P.x - pivot.x, P.z - pivot.z); if (d > 260 && !S.on) return; visit(ctx, dt, d)
+  if (!S.on) move(ctx, dt)
   if (S.v * lastV < 0 && S.amp > 0.1) { if (S.on || d < 25) { ctx.audio.play('glide', { at: board, volume: 0.15 + S.amp * 0.4, pitch: 0.7 }); ctx.audio.play('rope', { at: board, volume: 0.3 + S.amp * 0.6, pitch: S.a > 0 ? 1 : 0.92 }) } if (S.on) { S.passes++; if (S.a > S.high) S.high = S.a; if (S.high > 0.7 && !said) { said = true; ctx.ui.toast('From up here you can see the whole lake, and somebody\'s washing.', { kind: 'info' }) } } } lastV = S.v
 }

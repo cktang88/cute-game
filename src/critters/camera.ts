@@ -1,6 +1,6 @@
 import { indoors } from './fur.ts'
 import * as THREE from 'three'
-import type { CameraApi, Collider, Ctx } from '../core/types.ts'
+import type { CameraApi, Carry, Collider, Ctx } from '../core/types.ts'
 import { heightAt, pathDist } from '../world/layout.ts'
 import { settings } from '../core/settings.ts'
 import { look } from './input.ts'
@@ -76,12 +76,20 @@ export function createCamera(ctx: Ctx): Cam {
     return null
   }
   const IN = new THREE.Vector3(), IW = new THREE.Vector3(), IK = new THREE.Vector3(), room0 = (p0: number) => { const y = round(T, yaw, p0, dist, side, IN); return y !== null && Math.abs(y - yaw) > 0.02 ? y : null }
+  /** Carried by something, with the steady camera: look at the point it gives, and get there in one slow even move, or in a cut. The horizon stays level and only the mouse turns the view. */
+  let eye: NonNullable<Carry['eye']> | null = null, eyeT = 0, pitchBy = 0, distBy = 0, eyeLift = 0, liftV = 0; const eyeBy = new THREE.Vector3()
+  const carried = (e: NonNullable<Carry['eye']>, dt: number) => {
+    if (eye !== e) { const last = eye ? 0 : room; eye = e; eyeT = e.yaw === undefined ? 0 : 1; eyeLift = liftV = 0; if (e.yaw !== undefined) api.yaw = yaw = e.yaw; eyeBy.copy(pos).addScaledVector(aim(yaw, pitch), -last).sub(e.at); pitchBy = pitch - e.pitch; distBy = last - e.dist; api.pitch = e.pitch; api.distance = e.dist; pitch = e.pitch }
+    eyeT = Math.min(1, eyeT + dt / 3.4); const s = 1 - eyeT * eyeT * eyeT * (eyeT * (eyeT * 6 - 15) + 10); yaw += (api.yaw - yaw) * (1 - Math.exp(-dt * 40)); pitch += (api.pitch - pitch) * (1 - Math.exp(-dt * 40)); room = dist = api.distance + distBy * s; at.copy(e.at).addScaledVector(eyeBy, s); aim(yaw, pitch + pitchBy * s); pos.copy(at).addScaledVector(D, room)
+    const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.3 - pos.y; liftV += (5 * (Math.max(0, g) - eyeLift) - 4.5 * liftV) * Math.min(dt, 0.05); eyeLift += liftV * dt; pos.y += eyeLift; T.copy(at); rot.setFromRotationMatrix(M.lookAt(pos, T, UP)); camera.position.copy(pos); camera.quaternion.copy(rot); if (Math.abs(camera.fov - settings.fov) > 0.01) { camera.fov = settings.fov; camera.updateProjectionMatrix() } camera.updateMatrixWorld(); ctx.player.object.visible = true; fresh = false
+  }
   const api: Cam = {
     camera, yaw: 0, pitch: 0.26, distance: 4.6,
     focus(n) { if (n) { f = n } else f = null }, snap() { fresh = true }, kick(v) { dip.kick(-v) },
     update(dt, near) { newFrame(); const steady = settings.calmCamera || settings.reducedMotion; indoors.value = ctx.space.id === 'house' ? 1 : 0
       const p = ctx.player, v = p.velocity, speed = Math.hypot(v.x, v.z), inside = ctx.space.id === 'house', gl = p.state === 'glide', free = !ctx.input.locked && !ctx.ui.openPanel
       if (free) { api.yaw += look.x; look.turned += look.x; if (look.x) recentre = false; api.pitch = cl(api.pitch + look.y, -0.32, 1.25); api.distance = cl(api.distance * (1 + look.zoom * 0.12), 1.9, 13) } look.x = look.y = look.zoom = 0
+      { const e = steady && !f ? ctx.player.carried?.eye : undefined; if (e) { carried(e, dt); swing = turn = 0; goal = null; return } if (eye) { eye = null; fresh = true } }
       // come round behind whoever is moving: a critically damped turn that waits for the mouse and leaves small steering alone
       { if (free && ctx.input.pressed('recentre')) recentre = true
         const mode = settings.follow, soft = mode === 'gentle', k0 = 1, wait = soft ? 1.5 : MOVE.wait, d = Math.atan2(Math.sin(p.yaw + Math.PI - api.yaw), Math.cos(p.yaw + Math.PI - api.yaw)); rest -= dt; if (goal !== null) rest = 1.2 // it has just moved to keep you in sight

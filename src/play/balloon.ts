@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import type { Carry, Ctx, Held } from '../core/types.ts'
 import { dev } from '../core/dev.ts'
+import { settings } from '../core/settings.ts'
 import { quiet } from '../core/interact.ts'
 import type { Player } from '../critters/player.ts'
 import { craft } from '../explore/places/beacons.ts'
@@ -16,9 +17,9 @@ import { bar } from './bar.ts'
 type Mode = /** on the deck */ 'moored' | /** nobody near: it stands high, to be seen from afar */ 'wait' | /** somebody is climbing in */ 'board' | 'fly' | /** going somewhere */ 'go' | /** coming down there */ 'land' | /** they are stepping over the rim */ 'out' | /** on its way back alone */ 'back'
 const TAU = Math.PI * 2, FLOOR = 0.50, RIM = 1.17, LOW = 18, HIGH = 86, sm = THREE.MathUtils.smoothstep, cl = THREE.MathUtils.clamp, v = new THREE.Vector3()
 const S = { mode: 'moored' as Mode, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, heat: 0, t: 0, yaw: 0, low: 0, lowT: 0, aboard: false }
-const from = new THREE.Vector3(), to = { x: 0, z: 0, name: '' }, handL = new THREE.Vector3(), handR = new THREE.Vector3(); let edge = 0, flame: THREE.Mesh, roar: Held | null = null, cam0 = [4.6, 0.26], left = 0, seen = new Set<string>()
+const from = new THREE.Vector3(), to = { x: 0, z: 0, name: '' }, handL = new THREE.Vector3(), handR = new THREE.Vector3(); let floor = 0, edge = 0, flame: THREE.Mesh, roar: Held | null = null, cam0 = [4.6, 0.26], left = 0, seen = new Set<string>()
 const wall = { kind: 'circle' as const, x: 0, z: 0, r: 1.12, y0: 0, y1: 0, noClimb: true }
-export const balloonTest = { S, to, spot, get D() { return craft.is! } }
+export const balloonTest = { S, to, spot, home: (c: Ctx) => goHome(c), get D() { return craft.is! } }
 
 /** Bare, level ground near a point, with room over it for the balloon. */
 const spots = new Map<string, { x: number; z: number }>()
@@ -45,14 +46,15 @@ function board(ctx: Ctx) {
 /** What holds the player from the first step to the last. */
 function ride(ctx: Ctx): Carry {
   let hop = false, yaw = ctx.player.yaw; const rig = (ctx.player as Player).rig
-  const c: Carry = { speed: 0, off() { S.aboard = false; hud(ctx, false); ctx.cam.distance = cam0[0]; ctx.cam.pitch = cam0[1]; if (S.mode !== 'moored') { S.mode = S.mode === 'board' ? 'moored' : 'back'; S.t = 0 } roar?.stop(); roar = null }, at(dt, p) {
+  const eye = new THREE.Vector3(S.x, S.y + 1.5, S.z), c: Carry = { speed: 0, eye: settings.calmCamera || settings.reducedMotion ? { at: eye, dist: 9, pitch: 0.12 } : undefined, off() { S.aboard = false; hud(ctx, false); ctx.cam.distance = cam0[0]; ctx.cam.pitch = cam0[1]; if (S.mode !== 'moored') { S.mode = S.mode === 'board' ? 'moored' : 'back'; S.t = 0 } roar?.stop(); roar = null }, at(dt, p) {
     const turn = (a: number, k: number) => { const d = a - yaw; yaw += (d - Math.round(d / TAU) * TAU) * (1 - Math.exp(-dt * k)) }
+    eye.set(S.x, S.y + 1.5, S.z)
     if (S.mode === 'board') {
       S.t += dt; const walk = left / 3, t = S.t - walk, s = Math.sin(edge), q = Math.cos(edge), y = S.y + FLOOR
       if (t < 0) { const k = S.t / walk, r = 1.55 + left * (1 - k); p.set(S.x + s * r, 0, S.z + q * r); p.y = ctx.spaces.world.groundAt(p.x, p.z, from.y + 0.8); c.speed = 3; turn(edge + Math.PI, 12) }
       else { if (!hop) { hop = true; c.speed = 0; from.copy(p.copy(ctx.player.position)); rig.climb(0.62); ctx.audio.play('scramble', { at: p }) }
         const k = Math.min(1, t / 0.95), up = sm(k, 0, 0.55), over = sm(k, 0.35, 0.9), r = 1.55 - over * 1.2; p.set(S.x + s * r, from.y + (S.y + RIM + 0.12 - from.y) * up - (RIM + 0.12 - FLOOR) * sm(k, 0.62, 1), S.z + q * r); turn(edge + Math.PI, 12)
-        if (k >= 1) { p.y = y; S.mode = 'fly'; S.t = 0; c.air = true; ctx.cam.distance = 9; ctx.cam.pitch = 0.1; ctx.audio.play('land', { at: p, volume: 0.3 }); ctx.ui.toast('It pulls at the rope, and the rope lets go.', { kind: 'info' }) } }
+        if (k >= 1) { p.y = y; S.mode = 'fly'; S.t = 0; c.air = true; if (!c.eye) { ctx.cam.distance = 9; ctx.cam.pitch = 0.1 } ctx.audio.play('land', { at: p, volume: 0.3 }); ctx.ui.toast('It pulls at the rope, and the rope lets go.', { kind: 'info' }) } }
       return yaw
     }
     fly(ctx, dt)
@@ -88,7 +90,7 @@ function where(ctx: Ctx) {
 function fly(ctx: Ctx, dt: number) {
   const free = !ctx.input.locked && !ctx.ui.openPanel, I = ctx.input; S.t += S.mode === 'fly' || S.mode === 'go' ? dt : 0
   if ((S.lowT -= dt) < 0) { S.lowT = 0.2; const f = Math.hypot(S.vx, S.vz) > 1 ? 3 : 0; S.low = Math.max(lowest(S.x, S.z), lowest(S.x + S.vx * f, S.z + S.vz * f)) }
-  const alt = S.y - ground(); let ax = 0, az = 0, up = 0, burn = false, quick = 0.7
+  const alt = S.y - ground(); let ax = 0, az = 0, up = 0, burn = false, quick = 0.6
   if (S.mode === 'fly') {
     burn = free && I.down('jump') || S.t < 5
     // the wind goes slowly round the lake, and higher up it goes faster
@@ -99,23 +101,23 @@ function fly(ctx: Ctx, dt: number) {
     if (free) { if (I.pressed('interact')) where(ctx); else if (I.pressed('secondary') && alt > 3) { jump(ctx); return } }
     bar(ctx, [{ a: 'jump', label: 'Burner, to rise', hold: true }, { a: 'interact', label: 'Where to?' }, ...(alt > 3 ? [{ a: 'secondary', label: 'Jump with the umbrella' } as const] : [])], 'lean into the wind')
   } else if (S.mode === 'go' || S.mode === 'back') {
-    const dx = to.x - S.x, dz = to.z - S.z, d = Math.hypot(dx, dz), sp = Math.min(S.mode === 'go' ? 15 : 12, d * 0.45 + 0.4) * sm(S.y - S.low, -12, -2), over = d < 34 ? S.low - 4 : S.low + 14; quick = 1.1; ax = dx / (d || 1) * sp; az = dz / (d || 1) * sp; up = cl((over - S.y) * 0.5, -3.5, 4.2); burn = up > 1
+    const dx = to.x - S.x, dz = to.z - S.z, d = Math.hypot(dx, dz), sp = Math.min(S.mode === 'go' ? 15 : 12, d * 0.45 + 0.4) * sm(S.y - S.low, -12, -2) * sm(S.t, 0, 6), over = d < 34 ? S.low - 4 : S.low + 14; quick = 1.1; ax = dx / (d || 1) * sp; az = dz / (d || 1) * sp; up = cl((over - S.y) * 0.5, -3.5, 4.2) * (0.3 + 0.7 * sm(S.t, 0, 3)); burn = up > 1
     if (d < 1.2) { S.mode = S.mode === 'go' ? 'land' : 'moored'; if (S.mode === 'moored') S.vy = -1 }
     if (S.aboard && S.mode === 'go') { if (free && I.pressed('interact')) void skip(ctx); else if (free && I.pressed('rotate')) { S.mode = 'fly'; S.t = 9 } else if (free && I.pressed('secondary') && alt > 3) { jump(ctx); return } bar(ctx, [{ a: 'interact', label: 'Be there already' }, { a: 'rotate', label: 'Stay up here' }, { a: 'secondary', label: 'Jump with the umbrella' }], '') }
-  } else if (S.mode === 'land') { S.x += (to.x - S.x) * Math.min(1, dt * 2); S.z += (to.z - S.z) * Math.min(1, dt * 2); quick = 2; const base = to.name === 'the mooring' ? craft.is!.y : ground(); up = -cl((S.y - base) * 0.6 + 0.12, 0.12, 4); bar(ctx, [], ''); if (S.y <= base + 0.03) { S.y = base; S.vy = up = 0; S.mode = 'out'; S.t = 0; edge = way(ctx) } }
+  } else if (S.mode === 'land') { ax = (to.x - S.x) * 1.2; az = (to.z - S.z) * 1.2; quick = S.y - ground() < 12 ? 5 : 2; const base = to.name === 'the mooring' ? craft.is!.y : ground(); up = -cl((S.y - base) * 0.6 + 0.12, 0.12, 4); bar(ctx, [], ''); if (S.y <= base + 0.03) { floor = base; S.mode = 'out'; S.t = 0; edge = way(ctx) } }
   else if (S.mode === 'moored' || S.mode === 'wait') {
     const D = craft.is!, P = ctx.player.position, d = Math.hypot(P.x - D.x, P.z - D.z); if (S.mode === 'moored' && d > 60) S.mode = 'wait'; else if (S.mode === 'wait' && d < 42) S.mode = 'moored'
     S.x += (D.x - S.x) * Math.min(1, dt * 1.5); S.z += (D.z - S.z) * Math.min(1, dt * 1.5); const h = S.mode === 'wait' ? D.y + 27 : D.y; up = cl((h - S.y) * 0.6, -4.6, 5); quick = 3; if (S.mode === 'moored' && S.y < D.y + 0.02) { S.y = D.y; S.vy = up = 0 }
   }
-  if (S.mode === 'out') { ax = az = up = 0; quick = 9 }
+  if (S.mode === 'out') { ax = az = 0; up = (floor - S.y) * 4; quick = 9 }
   S.heat += ((burn ? 1 : 0) - S.heat) * (1 - Math.exp(-dt * (burn ? 1.4 : 1.7))); const e = 1 - Math.exp(-dt * quick); const R = Math.hypot(S.x, S.z); if (R > 190) { ax -= S.x / R * (R - 190) * 0.4; az -= S.z / R * (R - 190) * 0.4 }
-  S.vx += (ax - S.vx) * e; S.vz += (az - S.vz) * e; S.vy += (up - S.vy) * (1 - Math.exp(-dt * Math.max(1.3, quick))); S.x += S.vx * dt; S.z += S.vz * dt; S.y += S.vy * dt
+  S.vx += (ax - S.vx) * e; S.vz += (az - S.vz) * e; S.vy += (up - S.vy) * (1 - Math.exp(-dt * Math.max(S.mode === 'fly' ? 1 : 1.3, quick))); S.x += S.vx * dt; S.z += S.vz * dt; S.y += S.vy * dt
   if (!inBounds(S.x, S.z)) { S.x *= 0.995; S.z *= 0.995 }
   if (S.aboard) { roar ??= ctx.audio.held('oven'); roar.set(burn ? 0.8 : S.heat * 0.25, 0.3 + S.heat * 0.7) }
   if (S.mode === 'fly' || S.mode === 'go') look(ctx)
 }
 /** The side to step out on: level and clear. */
-function way(ctx: Ctx) { let best = S.yaw, b = 1e9; for (let i = 0; i < 12; i++) { const a = ctx.player.yaw + i * TAU / 12, x = S.x + Math.sin(a) * 2.4, z = S.z + Math.cos(a) * 2.4; let s = Math.abs(ctx.spaces.world.groundAt(x, z, S.y + 0.6) - S.y) * 3 + (waterAt(x, z) > heightAt(x, z) ? 20 : 0) + Math.min(i, 12 - i) * 0.05; for (const c of ctx.spaces.world.colliders) if (c !== wall && Math.hypot(c.x - x, c.z - z) < (c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz)) + 0.5) s += 10; if (s < b) { b = s; best = a } } return best }
+function way(ctx: Ctx) { let best = S.yaw, b = 1e9; for (let i = 0; i < 12; i++) { const a = ctx.cam.yaw + i * TAU / 12, x = S.x + Math.sin(a) * 2.4, z = S.z + Math.cos(a) * 2.4; let s = Math.abs(ctx.spaces.world.groundAt(x, z, S.y + 0.6) - S.y) * 3 + (waterAt(x, z) > heightAt(x, z) ? 20 : 0) + Math.min(i, 12 - i) * 0.05; for (const c of ctx.spaces.world.colliders) if (c !== wall && Math.hypot(c.x - x, c.z - z) < (c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz)) + 0.5) s += 10; if (s < b) { b = s; best = a } } return best }
 let lookT = 0
 function look(ctx: Ctx) {
   if ((lookT -= 1) > 0) return; lookT = 40; uncover(S.x, S.z, 70); state.rev++
@@ -135,5 +137,5 @@ export function balloonTick(ctx: Ctx, dt: number) {
   G.position.set(S.x - D.x, S.y + (S.aboard ? 0 : Math.sin(T * 0.8) * 0.1 * air), S.z - D.z); G.rotation.set(Math.sin(T * 0.5) * 0.012 * air * calm, S.aboard ? G.rotation.y : Math.sin(T * 0.11) * 0.4 * air, Math.cos(T * 0.43) * 0.012 * air * calm)
   const tied = S.mode === 'wait' || S.mode === 'moored' || S.mode === 'board'; D.rope.visible = tied; D.rope.scale.y = Math.max(0.01, S.y - D.y + 0.1); D.lamp.x = S.x; D.lamp.z = S.z; D.lamp.y = S.y + 3
   const f = Math.max(S.heat, S.mode === 'wait' ? 0.25 + 0.25 * Math.max(0, Math.sin(T * 0.4)) : 0); flame.visible = f > 0.04; flame.scale.set(0.7 + 0.5 * f, f * (1 + 0.12 * Math.sin(T * 31) + 0.08 * Math.sin(T * 47)), 0.7 + 0.5 * f)
-  wall.x = S.x; wall.z = S.z; wall.y0 = S.y; wall.y1 = S.y + (S.aboard ? -1 : RIM)
+  wall.x = S.x; wall.z = S.z; wall.y0 = S.y; wall.y1 = S.y + (S.aboard || S.mode === 'back' ? -1 : RIM)
 }
