@@ -7,6 +7,7 @@ import type { Ctx } from '../core/types.ts'
 import { bar } from '../play/bar.ts'
 import { quiet } from '../core/interact.ts'
 import { onIce } from '../world/ice.ts'
+import { landAt } from '../world/lands.ts'
 import { canGo } from '../world/layout.ts'
 import { press } from '../world/prints.ts'
 import { spray, track } from '../world/snowplay.ts'
@@ -18,8 +19,9 @@ import { type Ball, gain, type Man } from './shape.ts'
 import { drop, isMan, lively, MOST, newMan, rebuild, snow, unlive } from './men.ts'
 
 export const LIFT = 0.44, SMALL = 0.13
-const S = soil(), V = () => new THREE.Vector3(), cl = THREE.MathUtils.clamp, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), UP = new THREE.Vector3(0, 1, 0)
-export const snowAt = (x: number, z: number) => { soilAt(x, z, S); return S.snow }
+const W8 = landAt(0, 0), S = soil(), V = () => new THREE.Vector3(), cl = THREE.MathUtils.clamp, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), UP = new THREE.Vector3(0, 1, 0)
+/** What is snow to the eye: steep places too, and the roads up here, which are only trodden. */
+export const snowAt = (x: number, z: number) => { soilAt(x, z, S); return S.snow + (landAt(x, z, W8).whitecap > 0.62 ? S.rock * (S.slope < 0.55 ? 1 : 0) + S.earth * 0.4 : 0) }
 /** Why a ball cannot go there, or nothing. */
 function bars(ctx: Ctx, x: number, z: number, r: number, y: number): string | null {
   if (!canGo(x, z)) return 'edge'; if (onIce(x, z)) return 'ice'; if (runAt(x, z) > -0.4) return 'run'; if (snowAt(x, z) < 0.3) return 'bare'
@@ -93,11 +95,11 @@ function worse(dx: number, dz: number) { const B = r!.b.pos; for (const c of ctx
 function grip(yaw: number) { const { b } = r!, k = size(), y = cl(ctx.player.position.y + 0.42 * k - b.pos.y, -b.r * 0.2, b.r * 0.75) / b.r; for (const i of [0, 1]) { const a = yaw + Math.PI + (i ? 1 : -1) * Math.min(0.75, 0.13 * k / b.r), h = Math.sqrt(1 - y * y); tmp.set(Math.sin(a) * h, y, Math.cos(a) * h); const R = b.out(tmp) + 0.012; hands[i].copy(b.pos).addScaledVector(tmp, R) } }
 
 // ------------------------------------------------------------------ thrown, gently
-let struck: (at: THREE.Vector3) => boolean = () => false; export const hitBy = (f: typeof struck) => { struck = f }
+let struck: (at: THREE.Vector3) => boolean = () => false; let aimed: (from: THREE.Vector3, dir: number) => THREE.Vector3 | null = () => null; export const hitBy = (f: typeof struck, a: typeof aimed) => { struck = f; aimed = a }
 interface Shot { b: Rolling; v: THREE.Vector3; t: number }
 const shots: Shot[] = []; export const landed: { at: THREE.Vector3; t: number }[] = []
-function toss() { const q = r!, b = q.b, P = ctx.player.position, y = ctx.cam.yaw + Math.PI, dir = Math.abs(wrap(y - q.dir)) < 1.6 ? y : q.dir; r = null; ctx.player.carry(null); ctx.player.yaw = dir; void ctx.player.act('place'); b.pos.set(P.x + Math.sin(dir) * 0.3, P.y + 0.75 * size(), P.z + Math.cos(dir) * 0.3); shots.push({ b, v: V().set(Math.sin(dir) * 6.5, 3.1, Math.cos(dir) * 6.5), t: 0 }); ctx.audio.play('snow-spray', { at: P, pitch: 1.6, volume: 0.35 }) }
-function fly(dt: number) { for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i], b = s.b.pos; s.t += dt; s.v.y -= 9 * dt; b.addScaledVector(s.v, dt); s.b.q.premultiply(tq.setFromAxisAngle(tmp.set(s.v.z, 0, -s.v.x).normalize(), dt * 7)); let hit = b.y < drawnHeight(b.x, b.z) + 0.05 || s.t > 0.06 && struck(b); if (!hit && s.t > 0.06) for (const c of ctx.spaces.world.colliders) if (c.kind === 'circle' && Math.hypot(b.x - c.x, b.z - c.z) < c.r + 0.07 && b.y > (c.y0 ?? -99) && b.y < (c.y1 ?? 99)) { hit = true; break }
+function toss() { const q = r!, b = q.b, P = ctx.player.position, y = ctx.cam.yaw + Math.PI, dir = Math.abs(wrap(y - q.dir)) < 1.6 ? y : q.dir; r = null; ctx.player.carry(null); ctx.player.yaw = dir; void ctx.player.act('place'); b.pos.set(P.x + Math.sin(dir) * 0.3, P.y + 0.75 * size(), P.z + Math.cos(dir) * 0.3); const to = aimed(b.pos, dir), v = V().set(Math.sin(dir) * 6.5, 2.4, Math.cos(dir) * 6.5); if (to) { const l = Math.hypot(to.x - b.pos.x, to.z - b.pos.z), t = Math.max(0.12, l / 6.5); v.set((to.x - b.pos.x) / t, (to.y - b.pos.y) / t + 4.5 * t, (to.z - b.pos.z) / t) } shots.push({ b, v, t: 0 }); ctx.audio.play('snow-spray', { at: P, pitch: 1.6, volume: 0.35 }) }
+function fly(dt: number) { for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i], b = s.b.pos; s.t += dt; s.v.y -= 9 * dt; b.addScaledVector(s.v, dt); s.b.q.premultiply(tq.setFromAxisAngle(tmp.set(s.v.z, 0, -s.v.x).normalize(), dt * 7)); let hit = b.y < drawnHeight(b.x, b.z) + 0.05 || struck(b); if (!hit && s.t > 0.06) for (const c of ctx.spaces.world.colliders) if (c.kind === 'circle' && Math.hypot(b.x - c.x, b.z - c.z) < c.r + 0.07 && b.y > (c.y0 ?? -99) && b.y < (c.y1 ?? 99)) { hit = true; break }
   if (hit || s.t > 4) { for (let j = 0; j < 9; j++) spray(b.x, b.y, b.z, Math.sin(j * 0.7) * 1.1 - s.v.x * 0.06, Math.cos(j * 0.7) * 1.1 - s.v.z * 0.06, 0.4); press('body', b.x, b.z, j0++, 0.22, 0.6); ctx.audio.play('snow-land', { at: b, pitch: 1.7, volume: 0.5 }); landed.push({ at: b.clone(), t: ctx.time }); if (landed.length > 4) landed.shift(); s.b.free(); shots.splice(i, 1) } } }
 let j0 = 0
 const none = () => true
@@ -107,7 +109,8 @@ export function rollTick(dt: number) {
   if (q.stage === 'loose') { bar(ctx, [{ a: 'interact', label: 'Press it down' }], 'shove it about'); if (q.t > 0.15 && ctx.input.pressed('interact')) fix(); return } if (q.stage === 'lift') { bar(ctx, null); return }
   near = snow.list.filter(m => m.balls.length && m.balls.length < 6 && Math.hypot(m.x - B.x, m.z - B.z) < m.balls[0].r + q.b.r + 0.34).sort((a, b) => Math.hypot(a.x - B.x, a.z - B.z) - Math.hypot(b.x - B.x, b.z - B.z))[0] ?? null; if (near && topOf(near).y + topOf(near).r > 2.3) near = null
   const face = q.b.r > 0.2 && !near, toss_ = q.b.r < SMALL
-  bar(ctx, [{ a: 'interact', label: near ? 'Lift it on' : 'Leave it here' }, ...(toss_ ? [{ a: 'secondary' as const, label: 'Throw it' }] : face ? [{ a: 'secondary' as const, label: 'Give it a face' }] : [])], 'roll it')
+  const close = !near && snow.list.some(m => m.balls.length < 6 && Math.hypot(m.x - B.x, m.z - B.z) < m.balls[0].r + q.b.r + 4)
+  bar(ctx, [{ a: 'interact', label: near ? 'Lift it on' : 'Leave it here' }, ...(toss_ ? [{ a: 'secondary' as const, label: 'Throw it' }] : face ? [{ a: 'secondary' as const, label: 'Give it a face' }] : [])], close ? 'roll it right up against them' : 'roll it')
   if (q.t < 0.2) return; if (ctx.input.pressed('interact')) { if (near) lift(); else { if (full()) { ctx.ui.toast('Twelve of them stand up here already. It is getting to be a town. Take one down first, or push this one up to another.'); return } if (q.b.r < 0.11) { q.b.free(); r = null; ctx.player.carry(null) } else let_go() } }
   else if (ctx.input.pressed('secondary')) { if (toss_) toss(); else if (face && !full()) dressIt(let_go()) }
 }

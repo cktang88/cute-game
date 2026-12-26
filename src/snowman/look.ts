@@ -18,7 +18,7 @@ export function snowMaterial() {
   float in_ = 1. - vSn.x; c = mix(c, c * vec3(.74, .85, 1.02), clamp(in_ * .8, 0., .6) * (1. - smLie)); // light that has gone a long way through it comes out blue
   c *= mix(1., .95 + .07 * smoothstep(.35, .7, big), 1. - smLie); c = mix(c, vec3(.70, .80, .94), uOld * .30 * (1. - smLie));
   float bit = smH(floor(vSp * 150.)); c = mix(c, vec3(.20, .17, .13), step(.9980, bit) * (1. - smoothstep(.002, .01, px)) * (1. - smLie) * .8); // what lay about came up with it
-  c = mix(c, vec3(.83, .87, .94), smLie); c = mix(mix(vec3(.50, .58, .72), vec3(.64, .69, .76), smoothstep(.3, .7, mid * .5 + big * .5)) * .90, c, smoothstep(.0, .24, vSn.y + (big - .5) * .10)); // trodden at the foot, and so of the ground's own grey
+  c = mix(c, vec3(.83, .87, .94), smLie); c = mix(mix(vec3(.50, .58, .72), vec3(.64, .69, .76), smoothstep(.3, .7, mid * .5 + big * .5)) * 1.03, c, smoothstep(.0, .24, vSn.y + (big - .5) * .10)); // trodden at the foot, and so of the ground's own grey
   { float edge = vSn.y - .004 - .030 * smN(vSp * 85.) - .02 * mid; if (edge < 0. && px < .03) discard; } // it ends in crumbs, not in a line
   c = mix(c, c * vec3(.80, .82, .84), uOld * smoothstep(.52, .75, big) * .9); diffuseColor.rgb = c; smR = mix(.80, .62, smLie) - .25 * uOld; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = smR;')
