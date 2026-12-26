@@ -51,6 +51,7 @@ export const DESIGNS: Record<Form, Design[]> = {
     D('locket', 'Locket', 'Holds a very small secret, or a crumb.', 'after Victorian gold lockets', 1, 3, 16),
     D('moon', 'Crescent', 'Horns up, for luck and for soup.', 'after crescent necklaces of Bronze Age Ireland and Byzantium', 1, 5, 18),
     D('riviere', 'Riviere', 'A river of stones. Do not fall in.', 'after Georgian rivieres', 1, 7, 26),
+    D('pingan', 'Ping an kou', 'Round outside, round inside, and nothing troublesome in between.', 'after the jade safety discs of China, tied on a knotted cord and given for a safe journey', 1, 1, 12),
     D('festoon', 'Festoon', 'Everything drapes. You may as well.', 'after French panel and chain necklaces around 1810', 1, 5, 28),
     D('collar', 'Seed collar', 'A row of small gold seeds, none of them planted.', 'after Greek strap necklaces with small gold seeds', 1, 5, 26),
     D('bib', 'Bib', 'Three rows. Tidy eaters only.', 'after many rowed silver necklaces of Yemen', 1, 4, 24),

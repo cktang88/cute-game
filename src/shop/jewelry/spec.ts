@@ -33,7 +33,9 @@ export type Size = typeof SIZES[number]
 export interface Piece { /** which build of its form; none is the first one ever made, and older pieces */ design?: string; size?: Size; /** what a necklace hangs on; none is cable */ chain?: Chain; form: Form; metal: Metal; stones: Gem[]; detail: Detail; quality: 0 | 1 | 2; cuts?: Cut[]; setting?: Setting; finish?: Finish; /** white lavender woven round a circlet */ sprig?: boolean }
 /** How each stone is cut when nobody says otherwise. */
 export const USUAL: Record<Gem, Cut> = { quartz: 'round', amber: 'dome', amethyst: 'oval', aquamarine: 'step', emerald: 'step', moonstone: 'dome', sunopal: 'dome', jade: 'dome', pearl: 'bead', seaglass: 'dome', carnelian: 'dome', malachite: 'dome' }
-export const cutOf = (p: Piece, i: number): Cut => p.cuts?.[i] ?? USUAL[p.stones[i]]
+/** designs that are one shape of stone and no other */
+export const ONE_CUT: Record<string, Cut> = { 'pendant.pingan': 'peace' }
+export const cutOf = (p: Piece, i: number): Cut => ONE_CUT[`${p.form}.${p.design}`] ?? p.cuts?.[i] ?? USUAL[p.stones[i]]
 
 export const FORM_INFO: Record<Form, { label: string; note: string; base: number }> = {
   ring: { label: 'Ring', note: 'A small circle with ideas above its station.', base: 12 },
@@ -100,7 +102,7 @@ export type Hue = 'pink' | 'orange' | 'purple' | 'blue' | 'green' | 'white' | 'r
 /** a form that never had an older build gets its first design when nobody names one */
 const whole = (p: Piece): Piece => { const d = DESIGNS[p.form][0]; return { ...p, design: d.id, stones: Array.from({ length: Math.max(d.stones[0], p.stones.length) }, (_, i) => p.stones[i % p.stones.length]), ...(p.cuts ? { cuts: Array.from({ length: Math.max(d.stones[0], p.stones.length) }, (_, i) => p.cuts![i % p.cuts!.length]) } : {}) } }
 const plainId = (p: Piece): string => `jw_${p.form}_${p.metal}_${p.stones.join('.')}_${p.detail}_${p.quality}` + (p.cuts || p.setting || p.finish || p.sprig ? `_${p.stones.map((_, i) => cutOf(p, i)).join('.')}_${p.setting ?? 'claw'}_${p.finish ?? 'bright'}${p.sprig ? '_sprig' : ''}` : '')
-export const encode = (p: Piece): string => !p.design && NEWER.has(p.form) ? encode(whole(p)) : p.design ? plainId({ ...p, design: undefined, cuts: p.cuts ?? p.stones.map((_, i) => cutOf(p, i)) }) + `_d-${p.design}_${p.size ?? 'm'}${p.chain && p.chain !== 'cable' ? `_${p.chain}` : ''}` : plainId(p)
+export const encode = (p: Piece): string => !p.design && NEWER.has(p.form) ? encode(whole(p)) : p.design ? plainId({ ...p, design: undefined, cuts: p.stones.map((_, i) => cutOf(p, i)) }) + `_d-${p.design}_${p.size ?? 'm'}${p.chain && p.chain !== 'cable' ? `_${p.chain}` : ''}` : plainId(p)
 const has = <T extends string>(l: readonly T[], x: string | undefined): x is T => l.includes(x as T)
 export const CHAIN_INFO: Record<Chain, { label: string; note: string }> = {
   cable: { label: 'Cable', note: 'Link through link. It has always worked.' }, curb: { label: 'Curb', note: 'Every link turned, so it lies down when told.' }, figaro: { label: 'Figaro', note: 'Three short and one long, like a good joke.' }, box: { label: 'Box', note: 'Small square links, from Venice, where everything else is wet.' },
@@ -109,7 +111,7 @@ export const CHAIN_INFO: Record<Chain, { label: string; note: string }> = {
 /** forms that have a chain to choose */
 export const CHAINED = new Set<string>(['pendant', 'bracelet', 'lock', 'anklet'])
 /** designs with no chain in them, or only one that suits */
-export const UNCHAINED = new Set<string>(['pendant.torc', ...['bangle', 'beads', 'cuff', 'line', 'panel', 'spring', 'ends', 'hinged'].map(d => 'bracelet.' + d), 'anklet.beads', 'anklet.knobs'])
+export const UNCHAINED = new Set<string>(['pendant.torc', 'pendant.pingan', ...['bangle', 'beads', 'cuff', 'line', 'panel', 'spring', 'ends', 'hinged'].map(d => 'bracelet.' + d), 'anklet.beads', 'anklet.knobs'])
 export const chained = (f: string, d?: string) => !!d && CHAINED.has(f) && !UNCHAINED.has(`${f}.${d}`)
 export function decode(id: string): Piece | null {
   const own = /^(.*)_d-([a-z]+)_(s|m|l|xl)(?:_([a-z]+))?$/.exec(id); if (own) { if (own[4] && (!has(CHAINS, own[4]) || own[4] === 'cable' || !chained(own[1].split('_')[1], own[2]))) return null; const f = id.split('_')[1] as Form, d = designOf(f, own[2]), p = d && read(own[1], d.stones[1]); return p && p.cuts && p.stones.length >= d.stones[0] ? { ...p, design: d.id, size: own[3] as Size, ...(own[4] ? { chain: own[4] as Chain } : {}) } : null }

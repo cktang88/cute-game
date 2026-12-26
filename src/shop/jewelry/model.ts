@@ -17,20 +17,22 @@ export { studioEnv, metalMaterial, jewelTick, jewelLightOverride }
 
 const cache = new Map<string, THREE.Object3D>()
 /** A new object for a piece. ~1 unit on its longest side, origin at bottom centre, face to +z. Geometry is shared between copies. */
-export function buildPiece(p: Piece): THREE.Object3D {
-  const key = JSON.stringify(p); let o = cache.get(key)
-  if (!o) { o = make(p); cache.set(key, o); if (cache.size > 80) cache.delete(cache.keys().next().value!) }
+export function buildPiece(p: Piece, /** what hangs is a thing of its own, for swing.ts */ alive = false): THREE.Object3D {
+  const key = JSON.stringify(p) + (alive ? '~' : ''); let o = cache.get(key)
+  if (!o) { o = make(p, alive); o.userData.like = `jw ${p.form} ${p.design ?? ''}`; o.userData.front = true; cache.set(key, o); if (cache.size > 80) cache.delete(cache.keys().next().value!) }
   return o.clone()
 }
 /** While a piece is built to be worn: 'all', or the one earring. Its own small display chain is left off and it keeps its drawing's size. */
 let body: '' | 'all' | 'L' | 'R' = ''
 /** the neck a necklace is being made for */ let line: Line | undefined
 export function buildWorn(p: Piece, part: 'all' | 'L' | 'R' = 'all', round?: Line) { return partsWorn(p, part, round)() }
+/** worn things of which the drops are seen to swing */
+export const SWAYS = new Set(['hairpin.sway', 'hairpin.blossom', 'hairpin.flutter', 'hairpin.bodkin'])
 /** The first half of the work; what it gives back does the second. */
-export function partsWorn(p: Piece, part: 'all' | 'L' | 'R' = 'all', round?: Line) { body = part; line = round; try { const s = forge(p); return () => { const o = s.done(p.quality, true); if (p.design && p.form === 'earrings') o.userData.lobe = s.lobe.toArray(); return o } } finally { line = undefined; body = '' } }
+export function partsWorn(p: Piece, part: 'all' | 'L' | 'R' = 'all', round?: Line) { body = part; line = round; try { const s = forge(p); return () => { const o = s.done(p.quality, true, SWAYS.has(`${p.form}.${p.design}`)); if (p.design && p.form === 'earrings') o.userData.lobe = s.lobe.toArray(); return o } } finally { line = undefined; body = '' } }
 /** Silk that flatters each stone. */
 const THREAD: Record<Gem, string> = { quartz: '#2c7f78', amber: '#8a1f2b', amethyst: '#c79a2c', aquamarine: '#c8382f', emerald: '#c8262d', moonstone: '#28508f', sunopal: '#1f6f73', jade: '#c1272d', pearl: '#2b3a55', seaglass: '#c8382f', carnelian: '#1f6f73', malachite: '#c79a2c' }
-const make = (p: Piece) => forge(p).done(p.quality, !!body)
+const make = (p: Piece, alive: boolean) => forge(p).done(p.quality, !!body, alive)
 /** Every part of a piece, before it is melted together. */
 export function forge(p: Piece) {
   const stones: Stone[] = p.stones.map((g, i) => ({ g, cut: cutOf(p, i) })), s = new Smith(p.metal, p.setting, p.finish ?? 'bright', THREAD[p.stones[0]]), [a, b, c] = stones, n = stones.length, d = p.detail, F = V(0, 0, 1), side = hash(key(p)) % 2 ? 1 : -1
