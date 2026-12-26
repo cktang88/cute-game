@@ -4,7 +4,7 @@
 import { open } from './lib.mjs'
 import { mkdirSync } from 'node:fs'
 const a = process.argv.slice(2), q = a[0] && !a[0].startsWith('-') ? a[0] : 'high', name = a.includes('--out') ? a[a.indexOf('--out') + 1] : null; mkdirSync('.shots', { recursive: true })
-const PLACES = [['meadow', 36, -8, .6], ['road by the house', -8, 76, 3.1], ['old wood', -120, 14, 2.2], ['riverbank', 60, 6, 1.2], ['mushroom wood', 75.7, 142.7, 4], ['falls', 108, -84, 2.4], ['downs', 200, 420, 2.6], ['marsh', -90, 372, .8]]
+const PLACES = [['meadow', 36, -8, .6], ['road by the house', -8, 76, 3.1], ['old wood', -120, 14, 2.2], ['riverbank', 60, 6, 1.2], ['mushroom wood', 75.7, 142.7, 4], ['falls', 108, -84, 2.4], ['downs', 200, 420, 2.6], ['marsh', -90, 372, .8], ['creek', -112, 474, 5.3], ['lavender road', -58, 496, 2.6]]
 const g = await open({ w: 960, h: 540, q }); await g.page.addStyleTag({ content: '#ui,.hud{display:none!important}' })
 for (let i = 0; i < PLACES.length; i++) {
   const [label, x, z, yaw] = PLACES[i], r = await g.page.evaluate(async ([x, z, yaw, pic, each]) => {
