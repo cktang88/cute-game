@@ -46,7 +46,7 @@ export class Rod {
   /** Line from the tip to a point. slack 0 = a straight wire, 1 = hanging. */
   string(to: THREE.Vector3, slack: number, cam: THREE.Vector3, floor = -1e9) {
     const P = this.line.geometry.attributes.position as THREE.BufferAttribute, L = this.tip.distanceTo(to); let sag = slack * L * 0.22; for (let i = 1; i < 12; i++) { const t = i / 12, room = mixf(this.tip.y, to.y, t) - (floor + 0.05), g = Math.sin(t * Math.PI) * (1 - 0.25 * t); if (floor > -1e8 && g * sag > room) sag = Math.max(0, room / g) }
-    for (let i = 0; i <= LINE; i++) { const t = i / LINE; A.lerpVectors(this.tip, to, t); A.y = Math.max(A.y - Math.sin(t * Math.PI) * sag * (1 - 0.25 * t), Math.min(floor + 0.13, to.y)); D.subVectors(to, this.tip); E.subVectors(cam, A); const d = E.length(); X.crossVectors(D, E).normalize().multiplyScalar(Math.max(0.0013, d * 0.00075)); P.setXYZ(i * 2, A.x + X.x, A.y + X.y, A.z + X.z); P.setXYZ(i * 2 + 1, A.x - X.x, A.y - X.y, A.z - X.z) } P.needsUpdate = true
+    for (let i = 0; i <= LINE; i++) { const t = i / LINE; A.lerpVectors(this.tip, to, t); A.y = Math.max(A.y - Math.sin(t * Math.PI) * sag * (1 - 0.25 * t), Math.min(floor + 0.13, to.y)); D.subVectors(to, this.tip); E.subVectors(cam, A); const d = E.length(); X.crossVectors(D, E).normalize().multiplyScalar(Math.max(0.0013, d * 0.00056)); P.setXYZ(i * 2, A.x + X.x, A.y + X.y, A.z + X.z); P.setXYZ(i * 2 + 1, A.x - X.x, A.y - X.y, A.z - X.z) } P.needsUpdate = true
   }
   dispose() { this.group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } }) }
 }

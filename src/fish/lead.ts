@@ -7,7 +7,8 @@ import { S, rolling } from '../shop/state.ts'
 import { fishLog } from './log.ts'
 import { rodSpots } from './spots.ts'
 export function setupLead(ctx: Ctx) {
-  const river = rodSpots.find(r => r.id === 'river')!, rod = { x: river.seat!.x, z: river.seat!.z }, marlow = () => { const b = bodies.find(b => b.v.id === 'marlow'); return b ? { x: b.pos.x, z: b.pos.z } : { x: 43, z: 97 } }, told = () => fishLog.rod || S.did.includes('fish-rod'), done = () => S.did.includes('fish-three')
+  const river = rodSpots.find(r => r.id === 'river'); if (!river?.seat) return // a test page without the river
+  const rod = { x: river.seat.x, z: river.seat.z }, marlow = () => { const b = bodies.find(b => b.v.id === 'marlow'); return b ? { x: b.pos.x, z: b.pos.z } : { x: 43, z: 97 } }, told = () => fishLog.rod || S.did.includes('fish-rod'), done = () => S.did.includes('fish-three')
   queue('fishing', () => rolling() && ctx.clock.day >= 2 && !fishLog.total)
   leads.add({ id: 'fishing', title: 'The rod by the river', who: 'Marlow', letter: "There's a rod by the river, below the big bridge. Nobody on the end of it.\nSit down with it. Get one out, come and tell me, and you can have the lend of mine. I only look at it.",
     status: () => done() ? 'done' : fishLog.total ? 'open' : sent('fishing') ? 'new' : 'hidden', at: () => told() ? null : fishLog.total ? marlow() : rod,
