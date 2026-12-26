@@ -31,11 +31,12 @@ vec3 unpackTint(float f){ return vec3(floor(f/65536.), mod(floor(f/256.),256.), 
 vec3 rotY(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, c*p.z-s*p.x); }
 // 1 where something would stand between the camera and the player, or right in front of the lens: q is a point, r its half width.
 float inWay(vec3 q, float r, float tall){ vec3 a = uEye, b = uPlayer.xyz+vec3(0.,.2,0.); vec2 d = b.xz-a.xz; float L = dot(d,d), e = distance(q.xz,a.xz);
-  float lens = (1.-smoothstep(r+.7,r+1.9,e))*(1.-smoothstep(q.y+tall,q.y+tall*1.2+.3,a.y-.35)); if (L > 200. || L < .5) return lens;
+  float lens = (1.-smoothstep(r*.5+.35,r*.5+1.1,e))*(1.-smoothstep(q.y+tall,q.y+tall*1.2+.3,a.y-.35)); if (L > 200. || L < .5) return lens;
   float t = dot(q.xz-a.xz,d)/L, h = distance(q.xz, a.xz+d*t), y = mix(a.y,b.y,clamp(t,0.,1.)), back = (1.-t)*sqrt(L);
   return max(lens, smoothstep(-.02,.06,t)*smoothstep(.1,.55,back+r*.3)*(1.-smoothstep(r+.35,r+.8,h))*(1.-smoothstep(q.y+tall,q.y+tall*1.2+.2,y))); }
 vec3 plantPos(){
   float dist = distance(uEye, iPos.xyz); if (iRot.z > 50. && iRot.z < 500.) dist /= clamp(iPos.w,1.,1.35); // a taller tree keeps its detail for longer
+  if (uBend > 1e-3) dist += SEED*1.2; // each plant changes its level at a distance of its own, never a whole patch at once
   vFade = vec2(1.-smoothstep(uLod.x,uLod.y,dist), 1.-smoothstep(uLod.z,uLod.w,dist));
   if (uLod.y <= 0.) vFade.x = 0.;
   float live = step(.001, vFade.y)*step(vFade.x, .999), s = iPos.w*live, grow = 1.;
