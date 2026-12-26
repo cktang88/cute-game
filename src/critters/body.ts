@@ -5,7 +5,7 @@ import { rng } from '../world/layout.ts'
 import { Field, type P3 } from './sdf.ts'
 import { B, BONES, speciesDef, type Def, type Mask } from './species.ts'
 
-const INNER: Record<Species, [number, number, number]> = { redpanda: [0.85, 0, 0.1], fox: [0.9, 0, 0], bunny: [0, 0.85, 0], otter: [0, 0.6, 0.2], hedgehog: [0.3, 0.7, 0], badger: [0, 0.8, 0], mouse: [0.1, 0.9, 0], squirrel: [0.5, 0.2, 0.1], frog: [0, 0, 0], owl: [0, 0, 0], deer: [0.85, 0, 0.08], cat: [0.9, 0, 0] }
+const INNER: Record<Species, [number, number, number]> = { redpanda: [0.85, 0, 0.1], fox: [0.9, 0, 0], bunny: [0, 0.85, 0], otter: [0, 0.6, 0.2], hedgehog: [0.3, 0.7, 0], badger: [0, 0.8, 0], mouse: [0.1, 0.9, 0], squirrel: [0.5, 0.2, 0.1], frog: [0, 0, 0], owl: [0, 0, 0], deer: [0.85, 0, 0.08], cat: [0.9, 0, 0], puffin: [0, 0, 0], sloth: [0.6, 0, 0], beaver: [0.2, 0.5, 0], cow: [0.8, 0, 0], koala: [0.95, 0, 0], bear: [0.2, 0.7, 0] }
 export interface Body {
   def: Def; field: Field
   /** trunk only, for fitting clothes */ torso: Field
@@ -130,6 +130,7 @@ export const tube = (pts: THREE.Vector3[], r: number | ((t: number) => number), 
 }
 
 /** Everything on the animal that is not hair: nose, pads, whiskers, antlers, quills, feathers. */
+const cl01 = (x: number) => Math.max(0, Math.min(1, x))
 export function trimmings(b: Body, l: CritterLook, P: Pieces) {
   const d = b.def, f = b.field, r = rng(5), base = new THREE.Color(l.base), belly = new THREE.Color(l.belly), accent = new THREE.Color(l.accent), dark = base.clone().multiplyScalar(0.12)
   const [, ny, nz] = b.nose, no = d.nose, padC = new THREE.Color(d.pads)
@@ -141,11 +142,19 @@ export function trimmings(b: Body, l: CritterLook, P: Pieces) {
     const c = new THREE.Color(no.color), top = new THREE.SphereGeometry(1, 16, 12), p = top.attributes.position
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = (1 - y) / 2; p.setXYZ(i, x * no.w * (1 - 0.92 * t * t), y * no.h, z * no.w * 1.1 * (1 - 0.5 * t) + Math.sin(t * 2.4) * no.w * 0.7) }
     top.computeVertexNormals(); P.add(at(top, 0, ny - 0.006, nz + 0.002), (_x, y) => c.clone().multiplyScalar(0.75 + 0.35 * (y - ny + no.h) / no.h / 2), B.head, 0.35)
+  } else if (no.kind === 'bill') { // deep at the face, an arched ridge, a blunt tip a little below; rings run along it, so every stripe has a clean edge
+    const bar = ['#5b7299', '#ffdc7a', '#ff8a3a', '#ffb562', '#ff8a3a'].map(h => new THREE.Color(h)), cut = [0.27, 0.37, 0.62, 0.7, 1.01], len = no.w * 1.75, z0 = nz + 0.004, S = 28, pos: number[] = [], idx: number[] = [], rows: number[] = []
+    let t0 = 0; for (const c of cut) { for (const t of [t0, (t0 * 2 + c) / 3, (t0 + c * 2) / 3, c]) rows.push(Math.min(1, t)); t0 = c }
+    rows.forEach((t, i) => { const round = Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.8) / 0.2) ** 2)), h = no.h * (1 - 0.6 * t ** 1.35) * round, w = no.w * (1 - 0.62 * t) * round, y = ny - no.h * 0.2 * t * t; for (let k = 0; k <= S; k++) { const a = k / S * Math.PI * 2, c = Math.cos(a), q = Math.sin(a); pos.push(Math.sign(c) * Math.abs(c) ** 1.15 * w, y + q * h * (q > 0 ? 1 : 0.82), z0 + len * t); if (i && k < S) { const u = i * (S + 1) + k, v = u - S - 1; idx.push(v, v + 1, u, u, v + 1, u + 1) } } })
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); { const n = g.attributes.normal, r0 = new THREE.Vector3(), r1 = new THREE.Vector3(); for (let i = 0; i < rows.length; i++) { const e = i * (S + 1), f1 = e + S; r0.fromBufferAttribute(n, e).add(r1.fromBufferAttribute(n, f1)).normalize(); n.setXYZ(e, r0.x, r0.y, r0.z); n.setXYZ(f1, r0.x, r0.y, r0.z) } for (let i = 3; i + 1 < rows.length; i += 4) for (let k = 0; k <= S; k++) { const e = i * (S + 1) + k, f1 = e + S + 1; n.setXYZ(f1, n.getX(e), n.getY(e), n.getZ(e)) } }
+    P.add(g, (_x, y, _z, i) => bar[Math.min(4, Math.floor(Math.floor(i / (S + 1)) / 4))].clone().multiplyScalar(0.9 + 0.2 * Math.max(-1, Math.min(1, (y - ny) / no.h))), B.head, 0.5)
+    // the line between the halves, and where it ends a smile in the cheek
+    for (const s of [1, -1]) { const side = [0.72, 0.5, 0.3, 0.12].map(t => V(s * (no.w * (1 - 0.62 * t) * 0.985 + 0.0015), ny - no.h * (0.2 * t * t + 0.16), z0 + len * t)), face = [[0.8, -0.3], [1.1, -0.42], [1.42, -0.34], [1.62, -0.1]].map(([x, y]) => { const h = f.ray([s * no.w * x, ny + no.h * y, 0.7], [0, 0, -1])!; return V(h.p[0], h.p[1], h.p[2] + 0.017) }); P.add(tube(side, t => 0.0026 * (0.5 + 0.5 * t), 12, 5), new THREE.Color('#5a2616'), B.head, 0.6); P.add(tube(face, t => 0.0052 * (0.5 + 0.6 * Math.sin(t * 2.8)), 14, 6), new THREE.Color('#5a2a1c'), B.head, 0.6) }
   } else for (const s of [1, -1]) P.add(at(ball(0.005, 1, 0.8, 0.5, 8), s * 0.017, ny, nz - 0.001), dark, B.head, 0.4)
   // paw pads
   for (const s of [1, -1]) {
     const L = s > 0, F = L ? B.footL : B.footR, H = L ? B.handL : B.handR, hr = d.rest.handL
-    if (d.antlers) { // neat little hooves
+    if (d.antlers || d.horns) { // neat little hooves
       for (const [bone, x, y, z, k] of [[F, s * 0.11, 0.028, 0.075, 1], [H, s * (hr[0] + 0.07), hr[1] - 0.037, hr[2] + 0.01, 1.1]] as const) for (const q of [1, -1]) P.add(at(ball(0.034 * k, 0.72, 0.9, 1.0, 14), x + q * 0.0195 * k, y, z), new THREE.Color('#7a5c4a'), bone, 0.6)
     } else if (d.skin !== 'feather') {
       P.add(at(ball(0.03, 1.1, 0.35, 1, 10), s * 0.11, 0.004, 0.04), padC, F, 0.5)
@@ -159,6 +168,13 @@ export function trimmings(b: Body, l: CritterLook, P: Pieces) {
     const [x, y, z] = h.p, q = 0.15 * d.whiskers * (0.85 + 0.3 * r()), up = 0.35 - i * 0.24
     P.add(tube([V(x, y, z), V(x + s * q * 0.55, y + up * q * 0.6, z + 0.018), V(x + s * q, y + up * q * 0.6 - 0.025, z - 0.012)], t => 0.0017 * (1 - t * 0.8), 6, 3), lerpC(belly, new THREE.Color('#fff8ee'), 0.5), B.head, 0.5)
   }
+  if (d.claws) for (const s of [1, -1]) { const hr = d.rest.handL, H = s > 0 ? B.handL : B.handR, F = s > 0 ? B.footL : B.footR, c = new THREE.Color('#e9dcc0'), w = (_x: number, y: number) => c.clone().multiplyScalar(y > 0.2 ? 1 : 0.95); for (const t of [-1, 0, 1]) { const x = s * (hr[0] + 0.062), y = hr[1] - 0.03 + t * 0.03, z = hr[2] + 0.012; P.add(tube([V(x, y, z), V(x + s * 0.03, y - 0.006, z + 0.006), V(x + s * 0.052, y - 0.022, z + 0.012)], q => 0.0165 * (1 - q * 0.55), 8, 8), w, H, 0.4); P.add(tube([V(s * 0.11 + t * 0.032, 0.036, 0.125), V(s * 0.11 + t * 0.035, 0.03, 0.155), V(s * 0.11 + t * 0.036, 0.012, 0.172)], q => 0.018 * (1 - q * 0.55), 8, 8), w, F, 0.4) } }
+  if (d.horns) { // the fringe: flat locks laid over the brow, long in the middle and swept aside before the eyes
+    const lock = (a: number, len: number, w: number, lift: number, k: number) => { const pts: THREE.Vector3[] = []; for (let i = 0; i < 7; i++) { const t = i / 6, az = a * (0.3 + 0.7 * t) + 0.05 * Math.sin(t * 3 + a * 7), e = 1.72 - t * (len + 0.37), D: [number, number, number] = [Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)], q = f.out(d.hc, D, 0.6); if (q) pts.push(V(...q.p).addScaledVector(V(...q.n), lift * Math.min(1, 0.1 + t * 2.2) - 0.012 * (1 - Math.min(1, t * 3)) + 0.016 * Math.sin(t * Math.PI) - (t > 0.85 ? -0.006 : 0))) }
+      if (pts.length > 4) { const g = tube(pts, t => w * (0.42 + 0.7 * Math.sin(Math.min(1, t * 0.8 + 0.25) * Math.PI) * (1 - t * 0.35)) * (t > 0.8 ? 1 - 0.8 * ((t - 0.8) / 0.2) : 1), 12, 6); P.add(g, (x, y, z) => base.clone().multiplyScalar(k * (0.98 + 0.3 * r()) * (0.82 + 0.25 * Math.max(0, z / 0.3))).lerp(belly, Math.max(0, Math.min(0.5, (0.96 - y) * 2.2))), B.head, 0.9) } }
+    for (const [a, len, w, lift, k] of [[1.25, 0.72, 0.034, 0.004, 0.72], [-1.25, 0.72, 0.034, 0.004, 0.7], [0.95, 0.82, 0.036, 0.006, 0.8], [-0.95, 0.82, 0.036, 0.006, 0.78], [0.6, 0.9, 0.037, 0.01, 0.88], [-0.62, 0.9, 0.037, 0.01, 0.86], [0.3, 1.0, 0.036, 0.014, 0.94], [-0.32, 1.0, 0.036, 0.014, 0.92], [0.02, 1.1, 0.036, 0.018, 1], [0.78, 0.8, 0.028, 0.022, 1], [-0.78, 0.78, 0.028, 0.022, 0.98], [0.44, 0.88, 0.027, 0.028, 1.06], [-0.46, 0.9, 0.027, 0.028, 1.04], [0.15, 0.98, 0.026, 0.032, 1.1], [-0.17, 0.95, 0.026, 0.032, 1.08]]) lock(a, len, w, lift, k)
+  }
+  if (d.horns) for (const s of [1, -1]) { const c = new THREE.Color('#e8d8b8'), tip = new THREE.Color('#6b5546'); P.add(tube([V(s * 0.15, 0.965, -0.02), V(s * 0.245, 0.99, -0.015), V(s * 0.33, 1.015, 0.0), V(s * 0.382, 1.075, 0.012), V(s * 0.398, 1.145, 0.012)], t => 0.036 * (1 - t) ** 0.7 + 0.004, 16, 9), (x, y) => lerpC(c, tip, Math.max(0, (Math.abs(x) - 0.3) * 4 + (y - 1.06) * 5)), B.head, 0.55) }
   if (d.thinTail) {
     P.fine = true
     const pts = d.tailPts.map(p => V(...p.p)), T = [B.tail0, B.tail1, B.tail2, B.tail3, B.tail4], c = tube(pts, t => 0.017 * (1 - t * 0.7), 28, 6), cu = new THREE.CatmullRomCurve3(pts), sm = Array.from({ length: 41 }, (_, i) => cu.getPointAt(i / 40))
