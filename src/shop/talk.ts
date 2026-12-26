@@ -10,7 +10,7 @@ import { bodies, body, face, freed, release, type Body } from './folk.ts'
 import { applies, fill, IDLE, weight, type Idle } from './people/idle.ts'
 import type { Say, Step, Talk } from './people/types.ts'
 import { DETAIL_INFO, FORM_INFO, decode, encode, type Detail, type Form } from './jewelry/spec.ts'
-import { h, now, person, S, warm } from './state.ts'
+import { h, now, person, S, searching, warm } from './state.ts'
 import { base, score, seen } from './taste.ts'
 import { PEOPLE } from './people/index.ts'
 import { gone } from './collection.ts'
@@ -227,7 +227,7 @@ async function present(ctx: Ctx, b: Body, ids: string[]) {
 /** No news. A sale or a place gets remarked on by two people, then the village has had enough of it: something about the hour, what you have on, what you sold or where you have been, and not one they have used lately. */
 function small(ctx: Ctx, b: Body): Say {
   const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), own = w.you ? b.v.named?.(w) ?? [] : [], used = p.idle ??= []
-  const about = (k: string) => k === 'sold' ? S.lastSale : k && k === S.lastPoi?.id ? S.lastPoi : null, pool = [...IDLE[b.v.id].filter(i => applies(i[0], w) && (about(i[0])?.n ?? 0) < 2), ...own.map((l): Idle => ['mine', l]), ...b.v.small.map((l): Idle => ['', l])], left = pool.filter(i => !used.includes(i[1]))
+  const about = (k: string) => k === 'sold' ? S.lastSale : k && k === S.lastPoi?.id ? S.lastPoi : null, pool = [...IDLE[b.v.id].filter(i => applies(i[0], w) && !(searching() && /Barnaby/.test(i[1])) /* nobody chats about them on the night they are missing */ && (about(i[0])?.n ?? 0) < 2), ...own.map((l): Idle => ['mine', l]), ...b.v.small.map((l): Idle => ['', l])], left = pool.filter(i => !used.includes(i[1]))
   const pick = left.length ? left.reduce((a, i) => rank(i, ctx) > rank(a, ctx) ? i : a) : pool.reduce((a, i) => used.indexOf(i[1]) < used.indexOf(a[1]) ? i : a)
   const news = about(pick[0]); if (news) news.n = (news.n ?? 0) + 1
   p.idle = [...used.filter(l => l !== pick[1]), pick[1]]; return fill(pick[1], w)
