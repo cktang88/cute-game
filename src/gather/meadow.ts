@@ -35,15 +35,19 @@ function along(ray: THREE.Ray, reach: number): { s: PlantSpot; t: number } | nul
   }
   return null
 }
+/** Are you walking up to a person, or to something as good? Then the key is theirs, a few steps before it reaches them. A flower under the mouse is still picked. */
+function somebody() {
+  const p = ctx.player.position, y = ctx.player.yaw; for (const i of ctx.interactables) { if (i.space !== 'world') continue; const dx = i.position.x - p.x, dz = i.position.z - p.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5 || (i.priority ?? 0) < 1) continue; const d = Math.hypot(dx, dz); if (d < i.radius + 1.8 && d < 5 && dx * Math.sin(y) + dz * Math.cos(y) > d * 0.6 && i.prompt()) return true } return false
+}
 function choose() {
   if (ctx.space.id !== 'world' || trip || run) return
   if (ctx.input.locked) { plant = null; aim.s = null; return }
   if (!point.fresh && (plant || aim.s) && ctx.time > stale) return // still mouse, still hero: still the same flower
   stale = ctx.time + 0.4; const p = ctx.player.position; plant = null; aim.s = null; pointed = false
-  if (point.mode !== 'none') {
+  if (point.mode === 'mouse' || point.mode === 'centre' && !somebody()) {
     const reach = point.mode === 'centre' ? CENTRE : FAR, a = along(point.ray, reach), b = spawnAlong(point.ray, reach); if (b && (!a || b.t < a.t + 0.5 /* the special one, when they stand together */)) { aim.s = b.s; aim.near = point.mode === 'mouse' ? 0.6 : 0.05; return } if (a) { plant = a.s; pointed = true; return }
   }
-  if (ctx.player.state === 'run' || ctx.player.state === 'glide') return
+  if (ctx.player.state === 'run' || ctx.player.state === 'glide' || somebody()) return
   const s = pickable(p.x, p.z, NEAR, ctx.player.yaw); if (!s) return; const d = flat(s.x, s.z); if (KINDS[s.kind].low && d > 0.95) return
   const fx = p.x + Math.sin(ctx.player.yaw) * 2.5, fz = p.z + Math.cos(ctx.player.yaw) * 2.5; if (fish?.fishLog.rod && d > 0.7 && waterAt(fx, fz) > -Infinity) return // facing the water with a rod: that comes first
   plant = copy(s)
