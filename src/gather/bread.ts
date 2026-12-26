@@ -32,7 +32,7 @@ function hopper() {
 const batches = () => [['perfect-wheat', 'flour-fine'], ['wheat', 'flour']].map(([from, to]) => ({ from, to, n: Math.floor(ctx.inventory.count(from) / 2) })).filter(b => b.n > 0)
 const has = () => ctx.inventory.count('wheat') + ctx.inventory.count('perfect-wheat') > 0
 function mill() {
-  if (busyMill) return; if (!valley.has('mill')) { ctx.ui.toast(has() ? 'The stones are standing still. Wheat goes in, wheat stays in' : 'Quite empty, apart from one spider with plans'); return }
+  if (busyMill) return; if (!valley.has('mill')) { ctx.ui.toast(has() ? 'The stones are standing still. Wheat goes in, wheat stays in' : 'Quite empty, apart from a little flour and an echo'); return }
   const l = batches(); if (!l.length) { ctx.ui.toast(has() ? 'One is not enough to interest the stones. They like two' : 'It wants wheat. There is some gone wild round the mill, and it will grow in your beds'); return }
   busyMill = true; const top = new THREE.Vector3(HOP.x, HOP.y + 1.55, HOP.z), low = new THREE.Vector3(HOP.x, HOP.y + 0.5, HOP.z); let total = 0
   for (const b of l) { ctx.inventory.remove(b.from, b.n * 2); total += b.n } const here = l.map(b => owe(b.to, b.n))
