@@ -19,6 +19,7 @@ async function bytes(): Promise<Uint8Array> {
   const url = new URL('./ground.bin', import.meta.url)
   let raw: ArrayBuffer
   if (url.protocol === 'file:') { const fs = 'node:fs/promises'; raw = new Uint8Array(await (await import(/* @vite-ignore */ fs)).readFile(url)).buffer } // tools
+  else if (import.meta.env.PROD) raw = Uint8Array.from(atob((await import('./ground.bin?carried')).default), c => c.charCodeAt(0)).buffer // as a script: some hosts hand out unknown kinds of file as downloads only, and then there is no country round the valley
   else { const r = await fetch(url); if (!r.ok) throw new Error(`ground.bin: ${r.status}`); raw = await r.arrayBuffer() }
   return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
 }
