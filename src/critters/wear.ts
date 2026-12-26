@@ -13,10 +13,11 @@ import { B } from './species.ts'
 export const WARDROBE = {
   hat: { felt: 'Reading hat', beret: 'Beret', newsboy: 'Newsboy cap', beanie: 'Wool hat', straw: 'Straw hat', flowers: 'Daisy crown', acorn: 'Acorn cap', nightcap: 'Nightcap' },
   scarf: { rust: 'Rust', moss: 'Moss', cream: 'Oatmeal', ink: 'Ink stripe', plum: 'Plum stripe', mustard: 'Mustard' },
-  glasses: { round: 'Round', half: 'Half-moon', square: 'Tortoiseshell', monocle: 'Monocle' },
+  glasses: { round: 'Round', half: 'Half-moon', square: 'Tortoiseshell', monocle: 'Monocle', goggles: 'Snow goggles' },
   bag: { satchel: 'Satchel', pack: 'Rucksack', basket: 'Foraging basket' },
 } as const
 const SCARF: Record<string, [string, string]> = { rust: ['#b4552f', '#b4552f'], moss: ['#66753f', '#66753f'], cream: ['#e4d6ba', '#e4d6ba'], ink: ['#33465f', '#d9cdb2'], plum: ['#6e3a52', '#caa07a'], mustard: ['#cf9a35', '#cf9a35'] }
+const MITTENS: Record<string, [string, string]> = { red: ['#b9402f', '#f1e6cf'], blue: ['#3f6286', '#f1e6cf'], green: ['#5d7a4a', '#efe0b8'], cream: ['#eadfc6', '#b9402f'], plum: ['#6e3a52', '#e9c79a'] }
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), C = (c: string) => new THREE.Color(c)
 type Bone = Parameters<Pieces['add']>[2]
 /** Skin through a grid of points: rows[i][j]. */
@@ -69,8 +70,8 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
     P.add(at(ball(0.036, 1, 0.95, 0.75, 16), kx, 0.532, kz, 0, 0.35, 0.3), c1, B.chest, 0.95, 1, 7)
     for (const [dx, len, tilt] of [[-0.014, 0.1, -0.16], [0.03, 0.078, 0.3]] as const) {
       const rows: THREE.Vector3[][] = []; for (let i = 0; i <= 14; i++) { const q = i / 14, y = 0.528 - q * len, x = kx + dx * (0.4 + q) + tilt * q * len, w = 0.022 + 0.014 * q ** 0.6, e = t.exit([x * 0.4, y, 0], [x * 0.6, 0, 0.2].map((v, _, a) => v / Math.hypot(...a)) as unknown as P3), z = Math.max(e[2] + fluff * 0.75, kz - 0.012) + 0.03; rows.push(([[-1, 0], [-0.5, 0.7], [0.5, 0.7], [1, 0], [0.5, -0.6], [-0.5, -0.6]] as const).map(([a, c]) => V(x + a * w, y, z + c * 0.009 + 0.003 * Math.sin(q * 9 + a)))) }
-      P.add(loft(rows, false, true), (_x, y) => stripe((0.56 - y) * 0.9), B.chest, 0.95, 1, 95)
-      const e = rows[14]; for (let i = 0; i < 7; i++) { const u = i / 6, p = e[0].clone().lerp(e[3], u); P.add(tube([p, p.clone().add(V((u - 0.5) * 0.01, -0.016, 0.002)), p.clone().add(V((u - 0.5) * 0.016, -0.03, 0))], 0.0032, 4, 5), stripe((0.56 - p.y) * 0.9), B.chest, 0.95) }
+      P.add(loft(rows, false, true), (_x, y) => stripe((0.56 - y) * 0.9), B.chest, 0.95, 1.25, 95)
+      const e = rows[14]; for (let i = 0; i < 7; i++) { const u = i / 6, p = e[0].clone().lerp(e[3], u); P.add(tube([p, p.clone().add(V((u - 0.5) * 0.01, -0.016, 0.002)), p.clone().add(V((u - 0.5) * 0.016, -0.03, 0))], 0.0032, 4, 5), stripe((0.56 - p.y) * 0.9), B.chest, 0.95, 0.25) }
     }
   }
   if (l.bag) {
@@ -96,7 +97,19 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
       void out
     }
   }
-  if (l.glasses && b.eyes.length) {
+  if (l.mittens) for (const s of [1, -1]) { // knitted, with a thumb and a pale cuff
+    const c = C(/^#/.test(l.mittens) ? l.mittens : MITTENS[l.mittens]?.[0] ?? MITTENS.red[0]), c2 = C(MITTENS[l.mittens]?.[1] ?? '#f1e6cf'), h = d.rest[s > 0 ? 'handL' : 'handR'], q = d.parts.find(p => p.bone === (s > 0 ? B.handL : B.handR)), r = q ? (q.r as readonly number[])[0] : 0.05, bone = s > 0 ? B.handL : B.handR, e = q?.a ?? h
+    P.add(at(ball(r * 1.22, 1, 1.12, 1.02, 20), e[0], e[1], e[2]), (_x, y) => Math.abs(y - e[1] - r * 0.2) < r * 0.17 ? c2 : c, bone, 0.97, 1, 80); P.add(at(ball(r * 0.52, 0.85, 1.25, 0.9, 12), e[0] - s * r * 0.35, e[1] + r * 0.1, e[2] + r * 1.05), c, bone, 0.97, 1, 80)
+    const f = d.rest[s > 0 ? 'foreL' : 'foreR'], dir = V(f[0] - h[0], f[1] - h[1], f[2] - h[2]).normalize(), g = new THREE.TorusGeometry(r * 0.92, r * 0.3, 10, 24); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), dir)); P.add(at(g, e[0] + dir.x * r * 1.05, e[1] + dir.y * r * 1.05, e[2] + dir.z * r * 1.05), c2, bone, 0.98, 1, 80)
+  }
+  if (l.glasses === 'goggles' && b.eyes.length) { // pushed up on the brow, or over the hat: nobody hides these eyes
+    const hc = d.hc, eye = b.eyes[0], lift = Math.atan2(eye.p.y - hc[1], eye.p.z - hc[2]), hat = l.hat && l.hat !== 'flowers' ? 0.034 : 0, e0 = lift + eye.r * 6.4 + (hat || d.id === 'frog' ? 0.1 : d.id === 'bunny' ? 0.16 : 0.06), on = (a: number, e: number, off: number) => { const q: P3 = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)], p = b.field.exit(hc, q); return V(p[0] + q[0] * off, p[1] + q[1] * off, p[2] + q[2] * off) }
+    const w = 0.6, hgt = 0.2, shape = (u: number, v: number): [number, number] => { const k = Math.abs(u) ** 5; return [u * w, e0 + v * hgt * (1 - 0.35 * k) - (v < 0 ? 0.055 * Math.exp(-((u / 0.16) ** 2)) * v * -1 * -1 : 0)] }, base = fluff + hat + 0.012
+    const rows: THREE.Vector3[][] = []; for (let i = 0; i <= 26; i++) { const u = i / 13 - 1, row: THREE.Vector3[] = []; for (let j = 0; j <= 10; j++) { const v = j / 5 - 1, edge = (1 - Math.abs(u) ** 6) * (1 - Math.abs(v) ** 4), [a, e] = shape(u, v * Math.sqrt(Math.max(0.0, 1 - Math.abs(u) ** 7))); row.push(on(a, e, base + 0.024 * edge)) } rows.push(row) }
+    P.add(loft(rows, false, false), (_x, y) => C('#f0a24a').lerp(C('#c4567e'), Math.max(0, Math.min(1, (y - on(0, e0, 0).y) / 0.09 + 0.5))), B.head, 0.12, 5)
+    const rim: THREE.Vector3[] = []; for (let i = 0; i < 56; i++) { const q = i / 56 * Math.PI * 2, c = Math.cos(q), s = Math.sin(q), k = (Math.abs(c) ** 4.5 + Math.abs(s) ** 4.5) ** (1 / 4.5), [a, e] = shape(c / k, s / k); rim.push(on(a, e, base + 0.004)) } P.add(tube(rim, 0.0125, 90, 8, true), C('#f3ead6'), B.head, 0.7)
+    const band = [1, -1].map(s => Array.from({ length: 12 }, (_, i) => { const u = i / 11, a = w + (Math.PI - w) * u; return on(s * a, e0 * (1 - u * 0.55), fluff * 0.6 + hat * 0.9 + 0.008) })); P.add(strap([...band[0], ...band[1].slice(0, -1).reverse()], p => V(p.x - hc[0], p.y - hc[1], p.z - hc[2]), 0.024, 0.006, false, 80), C('#46536b'), B.head, 0.85, 2, 60)
+  } else if (l.glasses && b.eyes.length) {
     P.fine = true
     const kind = pick(WARDROBE.glasses, l.glasses), up0 = kind === 'monocle' || kind === 'half' && b.def.nose.kind === 'beak' /* worn on a cord, against the chest: nothing may ring these eyes */, frame = kind === 'square' ? C('#5a3118') : C('#c99a4c'), w = kind === 'square' ? 0 : 4, r = kind === 'square' ? 0.0058 : 0.0034, ends: THREE.Vector3[] = [], inner: THREE.Vector3[] = []
     if (up0) for (const x of kind === 'monocle' ? [-0.075] : [0.041, -0.041]) {
@@ -162,8 +175,8 @@ function flower(put: (g: THREE.BufferGeometry, c: Parameters<Pieces['add']>[1], 
 /** Cloth, metal, horn and quills: vertex colour plus a small procedural weave with real relief. */
 export function wearMaterial(u: FurUniforms) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })
-  m.onBeforeCompile = s => { s.uniforms.uHat = u.uHat; s.uniforms.uPuff = u.uPuff; s.uniforms.uGrip = u.uGrip; s.uniforms.uPaw = u.uPaw; s.vertexShader = withGrip(s.vertexShader)
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uHat; uniform float uPuff; attribute vec2 aMat; varying vec2 vMat; varying vec2 vSt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = aMat; vSt = uv; if (uHat.y > .1 && uHat.y < .165 && aMat.y < -.5) transformed.y = min(transformed.y, uHat.x - .012 + .1 * smoothstep(.24, .3, length(position.xz)));\nif (aMat.y > 6.5) transformed += vec3(position.x * .25, .105, .06) * uPuff * uv.y * uv.y;') // quills lie flat under a brim
+  m.onBeforeCompile = s => { s.uniforms.uHat = u.uHat; s.uniforms.uPuff = u.uPuff; s.uniforms.uWind = u.uWind; s.uniforms.uGrip = u.uGrip; s.uniforms.uPaw = u.uPaw; s.vertexShader = withGrip(s.vertexShader)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uHat; uniform vec2 uWind; uniform float uPuff; attribute vec2 aMat; varying vec2 vMat; varying vec2 vSt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = aMat; vSt = uv; if (uHat.y > .1 && uHat.y < .165 && aMat.y < -.5) transformed.y = min(transformed.y, uHat.x - .012 + .1 * smoothstep(.24, .3, length(position.xz)));\nif (aMat.y > 6.5) transformed += vec3(position.x * .25, .105, .06) * uPuff * uv.y * uv.y;\nif (fract(aMat.y) > .2 && aMat.y > 0. && uWind.y > .002) { float d = max(0., .528 - position.y), k = smoothstep(.0, .55, uWind.y); vec3 w = vec3(.02 + .15 * smoothstep(0., .07, d) + d * .5, .018 + d * .12 + sin(uWind.x * 13. - d * 38.) * .22 * d, -.02 - d * 1.75 + .1 * smoothstep(0., .05, d)); transformed = mix(transformed, vec3(position.x + w.x, .528 + w.y + (position.x - .08) * .35, position.z + w.z), k); }') // quills lie flat under a brim
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       varying vec2 vMat; varying vec2 vSt;
       float weave(vec2 p, float k){
@@ -184,5 +197,5 @@ export function wearMaterial(u: FurUniforms) {
         if (vMat.y > 3.5 && vMat.y < 5.5) { float nv = saturate(dot(normal, normalize(vViewPosition))); vec3 amb = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.05)); vec3 r = reflect(-normalize(vViewPosition), normal); float sky = smoothstep(-.1, .9, r.y); outgoingLight += diffuseColor.rgb * amb * (sky * .9 + pow(1. - nv, 3.)) + (vMat.y > 4.5 ? diffuseColor.rgb * .5 * smoothstep(.2, .9, fract(nv * 5.)) : vec3(0.)); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-wear6'; return m
+  m.customProgramCacheKey = () => 'critter-wear7'; return m
 }
