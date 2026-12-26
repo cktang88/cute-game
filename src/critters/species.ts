@@ -77,8 +77,9 @@ function build(s0: Shape, ears: (p: Part[], hc: P3) => { base: P3; tip: P3 }) {
     const L = x > 0, m = (p: P3) => L ? p : mir(p)
     P.push({ bone: L ? B.armL : B.armR, a: m(sh), b: m(eb), r: [0.044 * a, 0.046 * a], k: 0.026, len: fl, flow: [x * 0.6, -1, 0], tag: 'arm' })
     P.push({ bone: L ? B.foreL : B.foreR, a: m(eb), b: m(hd), r: [0.045 * a, 0.045 * a], k: 0.014, len: fl, flow: [x * 0.6, -1, 0], tag: 'fore' })
-    P.push({ bone: L ? B.handL : B.handR, a: m([hd[0] + 0.012, hd[1] - 0.016, hd[2] + 0.008]), r: [0.054 * a, 0.052 * a, 0.058 * a], k: 0.03, len: fl * 0.6, flow: [x * 0.6, -1, 0], tag: 'hand' })
-    for (const t of [-1, 0, 1]) P.push({ bone: L ? B.handL : B.handR, a: m([hd[0] + 0.012 + a * (0.034 + t * 0.009), hd[1] - 0.016 - a * (0.011 - t * 0.03), hd[2] + 0.012 * a]), r: [0.025 * a, 0.025 * a, 0.027 * a], k: 0.018, len: fl * 0.35, flow: [x * 0.6, -1, 0], tag: 'hand' }) // three stubby fingers
+    // One round furry bun, hardly wider than the wrist. The toes are short: grooves at the front of it, not fingers (cats, red pandas, every loved plush)
+    P.push({ bone: L ? B.handL : B.handR, a: m([hd[0] + 0.004, hd[1] - 0.016, hd[2] + 0.004]), r: [0.05 * a, 0.053 * a, 0.053 * a], k: 0.034, len: fl * 0.55, flow: [x, -0.5, 0], tag: 'hand' })
+    for (const t of [-1, 0, 1]) P.push({ bone: L ? B.handL : B.handR, a: m([hd[0] + 0.014 * a, hd[1] - 0.018 + a * t * 0.025, hd[2] + 0.008 * a]), b: m([hd[0] + a * (0.05 - Math.abs(t) * 0.013), hd[1] - 0.02 + a * t * 0.0295, hd[2] + 0.014 * a]), r: [0.022 * a, 0.0225 * a], k: 0.006, len: fl * 0.2, flow: [x, -0.4, 0], tag: 'hand' })
     const f = s.foot ?? [0.066, 0.046, 0.092]
     P.push({ bone: L ? B.legL : B.legR, a: [x * 0.09, 0.225, 0], b: [x * 0.102, 0.14, 0.006], r: [0.09 * l, 0.076 * l], k: 0.05, len: fl * 1.2, flow: [0, -1, 0], tag: 'leg' })
     P.push({ bone: L ? B.shinL : B.shinR, a: [x * 0.102, 0.14, 0.006], b: [x * 0.105, 0.07, 0.012], r: [0.076 * l, 0.058 * l], k: 0.04, len: fl, flow: [0, -1, 0], tag: 'shin' })
@@ -162,7 +163,7 @@ const defs: Record<Exclude<Species, Keeper>, () => Def> = {
       const tear = el(az - (-0.13 - e) * 0.35, e, 0.62, -0.52, 0.15, 0.42, 0.35); m.accent *= 1 - tear
       m.belly = ss(-0.62, -0.95, e) * ss(0.2, 0.8, az); liner(m, az, e, EYE.redpanda)
     },
-    bodyMask(x, y, z, b, m, t) { if (limb(b)) { m.belly = 1; m.dark = 0.22; if (/hand|foot/.test(b)) m.accent = 0.26 } else if (b.startsWith('tail')) { m.accent = 0.62 * ss(-0.2, 0.25, Math.sin(t * 27)) } else if (b === 'ear') m.accent = 0.95 * (1 - 0.85 * ss(-0.028, -0.045, z)); else { m.belly = Math.max(ss(-0.02, 0.05, z) * ss(0.6, 0.54, y), ss(0.24, 0.18, y)); m.accent = 0.5 * under(x, y, z) } },
+    bodyMask(x, y, z, b, m, t) { if (limb(b)) { m.belly = 1; m.dark = 0.22; if (/hand|foot/.test(b)) m.dark = 0.38 } else if (b.startsWith('tail')) { m.accent = 0.62 * ss(-0.2, 0.25, Math.sin(t * 27)) } else if (b === 'ear') m.accent = 0.95 * (1 - 0.85 * ss(-0.028, -0.045, z)); else { m.belly = Math.max(ss(-0.02, 0.05, z) * ss(0.6, 0.54, y), ss(0.24, 0.18, y)); m.accent = 0.5 * under(x, y, z) } },
     skin: 'fur', ears: { spread: 0 }, tailWag: 0.22, pads: '#a8706c', whiskers: 0.7,
     coats: [{ name: 'Ember', base: '#c4602f', belly: '#8a5a42', accent: '#f7ead6', eyes: '#3b2416' }, { name: 'Chestnut', base: '#8a4a2c', belly: '#2c1c1a', accent: '#ecd9bd', eyes: '#5a3a1c' }, { name: 'Honey', base: '#d99a4e', belly: '#5a3a28', accent: '#fdf4e2', eyes: '#4a2f16' }, { name: 'Smoke', base: '#7d7f86', belly: '#2a2c33', accent: '#eceae4', eyes: '#8a5a22' }, { name: 'Plum', base: '#8a4a63', belly: '#32202e', accent: '#f6e3e0', eyes: '#3a2a4a' }],
   }),

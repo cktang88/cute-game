@@ -1,3 +1,4 @@
+import { dragger, paw, press, softAt } from './tread.ts'
 import { devMove } from '../core/dev.ts'
 import * as THREE from 'three'
 import type { Carry, Collider, CritterLook, Ctx, PlayerApi, Sfx, System } from '../core/types.ts'
@@ -29,6 +30,7 @@ export function createPlayer(ctx: Ctx): Player {
   const refresh = () => { const cs = ctx.space.colliders; if (last === ctx.space && cs.size === nn && Math.abs(p.x - nx) + Math.abs(p.z - nz) < 1.5) return; last = ctx.space; nn = cs.size; nx = p.x; nz = p.z; near.length = 0; for (const c of cs) { const r = (c.kind === 'circle' ? c.r : c.hx + c.hz) + 15; if ((c.x - p.x) ** 2 + (c.z - p.z) ** 2 < r * r) near.push(c) } }
   const under = soil()
   const surface = (x: number, z: number, y: number): [Sfx, string] => { if (ctx.space.id === 'house') return ['step-wood', '#cbb79a']; const h = heightAt(x, z); if (Math.abs(ctx.space.groundAt(x, z, y) - h) > 0.08) return ['step-wood', '#c9b28a']; if (Math.hypot(x, z) > 300) { const s = soilAt(x, z, under); if (s.snow > 0.45) return ['step-snow', '#eef4fb']; if (Math.max(s.sand, s.mud * 0.8) > 0.45) return ['step-sand', '#e6d3a6']; if (Math.max(s.shingle, s.rock, s.chalk) > 0.5) return ['step-stone', '#c9c2b4']; if (Math.max(s.road, s.earth) > 0.45) return ['step-dirt', '#cdb185']; if (h > 3) return ['step-grass', '#b9b487'] } if (normalAt(x, z)[1] < 0.72) return ['step-stone', '#b5b0a4']; if (pathDist(x, z) < 1.7 || h < 1.1) return ['step-dirt', '#cdb185']; return ['step-grass', '#b9b487'] }
+  const drag = dragger()
   const ripples = (x: number, z: number, s: number) => { if (ctx.space.id === 'world') ripple(x, z, s) }
 
   rig.onEvent = (e, w) => {
@@ -38,7 +40,9 @@ export function createPlayer(ctx: Ctx): Player {
       if (depth > 0.04) { fx.drops(W.set(w.x, ctx.space.waterAt(w.x, w.z), w.z), run ? 5 : 2, run ? 1 : 0.6); ripples(w.x, w.z, run ? 0.6 : 0.35); ctx.audio.play('splash', { at: w, volume: run ? 0.35 : 0.18, pitch: 1.3 }); return }
       const [s, c] = surface(w.x, w.z, p.y); ctx.audio.play(s, { at: w, volume: run ? 0.55 : 0.35, pitch: 0.95 + Math.random() * 0.15 })
       if (run && e === 'step') { if (s === 'step-grass') fx.grass(w, 2, velocity.x, velocity.z); else fx.dust(w, 2, 0.8, c) } else if (s === 'step-dirt' && Math.random() < 0.3) fx.dust(w, 1, 0.45, c)
-      if ((s === 'step-dirt' || s === 'step-sand' || s === 'step-snow') && e === 'step') { const gy = ctx.space.groundAt(w.x, w.z, w.y); fx.print(w.x, gy, w.z, yaw, normalAt(w.x, w.z)) }
+      const soft = e === 'step' && ctx.space.id === 'world' && s !== 'step-wood' ? softAt(w.x, w.z) : 0
+      if (soft > 0.3) { const side = (w.x - p.x) * Math.cos(yaw) - (w.z - p.z) * Math.sin(yaw) > 0 ? 0 : 1; drag(side, w.x, w.z, yaw, api.look.size, s === 'step-snow' ? soft : 0) }
+      else if ((s === 'step-dirt' || s === 'step-sand' || s === 'step-snow') && e === 'step') { const gy = ctx.space.groundAt(w.x, w.z, w.y); fx.print(w.x, gy, w.z, yaw, normalAt(w.x, w.z)) }
     } else if (e === 'shake') { fx.drops(w, 4, 1.05, 2.1) }
   }
   const setGround = () => { p.y = ctx.space.groundAt(p.x, p.z, p.y); grounded = true }
@@ -151,7 +155,7 @@ export function createPlayer(ctx: Ctx): Player {
     if (swim) { if (p.y < g) p.y = g }
     else if (grounded) { if (g > p.y - 0.42) { p.y += (g - p.y) * (Math.abs(g - p.y) > 0.07 ? 1 - Math.exp(-h * 26) : 1); if (p.y < g - 0.3) p.y = g - 0.3; vy = 0 } else { grounded = false; airT = 0; cut = true; vy = 0; from = p.y } }
     else if (p.y <= g && vy <= 0) {
-      p.y = g; grounded = true; glide = false; tap = false; const v = -fallV; vy = 0; rig.land(v); const s = surface(p.x, p.z, p.y)
+      p.y = g; grounded = true; glide = false; tap = false; const v = -fallV; vy = 0; rig.land(v); const s = surface(p.x, p.z, p.y); if (sp.id === 'world' && s[0] !== 'step-wood') { if (v > 9) press('body', p.x, p.z, yaw, 0.62 * api.look.size, 0.9); else for (const q of [1, -1]) paw(p.x + Math.cos(yaw) * 0.11 * q, p.z - Math.sin(yaw) * 0.11 * q, yaw, api.look.size, 1) }
       if (v > 3) { cam.kick(Math.min(2.2, v * 0.13)); if (s[0] === 'step-grass') fx.grass(p, Math.min(9, v | 0), 0, 0); fx.dust(p, Math.min(12, v * 0.9 | 0), cl(v * 0.13, 0.5, 1.7), s[1]) } ctx.audio.play('land', { at: p, volume: cl(v * 0.07, 0.12, 0.9) })
     }
     velocity.set(vx, vy, vz)
@@ -224,7 +228,7 @@ export function createPlayer(ctx: Ctx): Player {
       state = sat ? 'sit' : busy > 0 ? 'action' : swim ? 'swim' : glide ? 'glide' : !grounded || climbT >= 0 ? 'jump' : speed > 5.6 ? 'run' : speed > 0.4 ? 'walk' : 'idle'
       // left alone, it sits; left longer, it nods off
       if (state === 'idle' && !I.locked && !ctx.ui.openPanel && look0 === ctx.cam.yaw) still += dt; else if (state !== 'sit') still = 0; look0 = ctx.cam.yaw
-      if (!sat && still > 24) { sat = true; seatY = 0; rig.sit(true) } if (sat && !seatY) still += dt; if (sat) { if (!seatY && still > 75) rig.sleep(true) }
+      if (!sat && still > 24) { sat = true; seatY = 0; rig.sit(true); if (ctx.space.id === 'world') press('body', p.x, p.z, yaw, 0.5 * api.look.size, 0.7) } if (sat && !seatY) still += dt; if (sat) { if (!seatY && still > 75) rig.sleep(true) }
       if (!glide) wantGust = false; windButton(glide && (gusts > 0 || MOVE.endless)); rig.gusts = MOVE.endless ? 3 : gusts; rig.crouch(wind >= 0); rig.vy = velocity.y
       if (swim) { wade -= dt * (0.4 + speed); if (wade < 0) { wade = 1.1; ripples(p.x, p.z, 0.3 + speed * 0.1); if (speed > 1) ctx.audio.play('splash', { at: p, volume: 0.12, pitch: 0.8 }) } }
       if (grounded && speed > 3 && ctx.space.id === 'world') { rustle -= speed * dt; if (rustle < 0) { rustle = 3 + Math.random() * 4; if (surface(p.x, p.z, p.y)[0] === 'step-grass') ctx.audio.play('rustle', { at: p, volume: 0.18 + speed * 0.02 }) } }

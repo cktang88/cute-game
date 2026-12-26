@@ -20,7 +20,7 @@ export function setupOpening(ctx: Ctx) {
     'You will be the new occupant. I am the magistrate. I am told this should be a warm letter, so please imagine that it is.',
     ['The roof is sound. The kettle whistles flat. It came with the house.', 'The last tenant, Ansel Fenn, was a jeweller. He left us this box, and a note that says "I\'m sorry. A.F." and does not say to whom. We have each drawn our own conclusions.', 'In the box are his tools, one rose quartz he never got round to, and some driftwood. The box does not care who you are. I tried it. I made a sort of ring.', 'His stall is still standing on the green, across the bridge. It is yours, in the sense that nobody has been able to walk past it.', 'You will be offered jam.'],
     'The village clock is seven minutes slow. We have adjusted.'], 'Sable, Magistrate', 'Open the box', () => { if (S.opening) return; S.opening = 1; ctx.inventory.add('quartz', 1, g.position.clone()); ctx.inventory.add('driftwood', 1, g.position.clone()); setTimeout(() => { if (!ctx.ui.openPanel) openBench(ctx) }, 420) }) })
-  ctx.events.on('craft', d => { if (S.opening === 1 && d.id.startsWith('jw_')) S.opening = 2 }); ctx.events.on('sale', () => { if (S.opening < 3) S.opening = 3 })
+  ctx.events.on('craft', d => { if (S.opening === 1 && d.id.startsWith('jw_')) S.opening = 2 }); ctx.events.on('sale', () => { if (S.opening < 3) { S.opening = 3; ctx.ui.toast('Your first buyer. That is what the box by your door was for.', { kind: 'good', icon: 'home' }) } })
 }
 let t = 0
 export function openingTick(ctx: Ctx, dt: number) {

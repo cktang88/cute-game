@@ -3,6 +3,7 @@
 
 ## Bug pass
 - Plants drew into the far shadow map even on frames that keep it, and small ones that should never be in it. Now `sun.ts` decides. Stool by the lake, high, two frames in a row: 523 and 456 calls before, 510 and 432 after; river bank 506 and 440, now 494 and 417. The footbridge (663 to 690 calls) did not measurably change. The goal is 350, so the river is still over; plants are about 130 to 170 of the calls.
+- The downs round the lighthouse (`downs.ts`): hawthorns leaning from the sea wind, two sizes of gorse, scabious, poppies and long grass, thickest at the foot of the field walls (`WALLS` in wide/plan.ts) and along the roads. Nothing over a metre within 25 m of the lighthouse. Shore pine and tamarisk stay off the hills. Not judged yet.
 - Cliff ledges (`ledge.ts`, sown at the end of `understorey.ts`): grass that spills over the rim, two ivies that hang down the face, ferns and flowers. The way out over the drop is worked out from the stone kit's blocks, so new cliffs made with `raise()` before the plants are sown get them by themselves. Veil Falls, high: about 20,000 triangles and 2 to 3 calls more. Not judged yet.
 - `index.ts` takes out, over the first seconds, small plants that came up through floors, stairs, decks and walls: about 230 on high, 2 left. `node tools/growthrough.mjs --list` checks it. Still listed: 23 trees and about 20 stones touching something solid, and plants other streams placed by hand, mostly in tubs.
 

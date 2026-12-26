@@ -53,10 +53,10 @@ function next(): Next {
 const SALT_Y = () => HEAD.y
 const where = () => WET()[0] === 'pearl' ? 'There are pearls on the flats when the light is low.' : 'Aquamarine would do, or a moonstone. I have seen something blue wink at me from the rock beside your river.'
 
-type Tell = (l: string[], ask?: string[]) => Promise<number>
-const bit = async (say: Tell, q: Bit) => { if (!q.ask) { await say(q.say); return 0 } const i = await say(q.say, q.ask.map(a => a[0])); await say(q.ask[i][1]); return i }
-const wait = (s: number) => new Promise<void>(go => { clocks.push({ t: s, go }) }); let clocks: { t: number; go: () => void }[] = []
-const fade = async (on: boolean) => { document.getElementById('fade')?.classList.toggle('on', on); await wait(0.45) }
+export type Tell = (l: string[], ask?: string[]) => Promise<number>
+export const bit = async (say: Tell, q: Bit) => { if (!q.ask) { await say(q.say); return 0 } const i = await say(q.say, q.ask.map(a => a[0])); await say(q.ask[i][1]); return i }
+export const wait = (s: number) => new Promise<void>(go => { clocks.push({ t: s, go }) }); let clocks: { t: number; go: () => void }[] = []
+export const fade = async (on: boolean) => { document.getElementById('fade')?.classList.toggle('on', on); await wait(0.45) }
 const put = (p: THREE.Vector3, yaw: number) => { b.pos.copy(p); b.yaw = yaw; b.seated = 0; b.rig?.sit?.(false) }
 const known = () => registerPerson({ ...PELL })
 const give = () => { if (!has('pl-slip')) { did('pl-slip'); c.ui.toast('One of Ansel\'s slips. It is in your field notes, with the Saltings.', { kind: 'good', title: 'An empty box' }) } }
@@ -76,7 +76,7 @@ async function talk() {
   } finally { busy = false }
 }
 /** The light has been stopped in its place, and you both look along it. */
-async function look() { busy = true; try { did('pl-look'); await tete(c, b, async say => { for (const q of LOOK) await bit(say, q) }); give(); c.save.write() } finally { busy = false } }
+async function look() { busy = true; try { await tete(c, b, async say => { for (const q of LOOK) await bit(say, q) }); did('pl-look'); give(); c.save.write() } finally { busy = false } }
 
 /** A little after eight, on the seat for two. */
 async function evening() {
@@ -89,9 +89,9 @@ async function evening() {
     const wide = c.cam.camera.aspect > 1, over = () => c.cam.focus({ position: at(-1.05, 2, wide ? 1.3 : 1.6), target: at(5, -3.9, wide ? 0.35 : -0.3), fov: wide ? 42 : 66, soft: 0 }), faces = () => c.cam.focus({ position: at(2.6, -1.1, 2.65), target: at(0, 0.02, wide ? 0.62 : 0.4), fov: wide ? 32 : 50, soft: 0.6 })
     faces(); await wait(0.6); await fade(false)
     await tete(c, b, async say => {
-      await say([ALLWELL[0]]); c.audio.quiet(25); void b.rig!.act('notlook'); await say([ALLWELL[1]]); over(); c.audio.play('ask'); await wait(5.4)
+      await say([ALLWELL[0]]); c.audio.quiet(25); void b.rig?.act('notlook'); await say([ALLWELL[1]]); over(); c.audio.play('ask'); await wait(5.4)
       c.audio.play('answer'); await lift(4.2); await wait(1.2); c.audio.play('answer', { volume: 0.8 }); await lift(4); await wait(0.6)
-      faces(); await say(NOTMINE); const i = await say(['happy|It was *answering*.'], WHOSE(!!person('osric').met).map(a => a[0])); await say(WHOSE(!!person('osric').met)[i][1]); await say(RECEIVED); void b.rig!.act('cup'); await say(GIVEN)
+      faces(); await say(NOTMINE); const i = await say(['happy|It was *answering*.'], WHOSE(!!person('osric').met).map(a => a[0])); await say(WHOSE(!!person('osric').met)[i][1]); await say(RECEIVED); void b.rig?.act('cup'); await say(GIVEN)
     }, { staged: true })
     did('pl-answer'); c.save.write(); await fade(true); lamp.visible = false; c.player.teleport(seat.x, seat.z, inland); put(up, inland); c.cam.focus(null); await wait(0.2); await fade(false)
     c.ui.toast(`"${PAGE}"`, { kind: 'good', title: 'A page from Pell' })

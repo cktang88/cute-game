@@ -16,7 +16,10 @@ export interface Body {
   nose: P3
 }
 const cache = new Map<Species, Body>()
-const wrapFur = (g: THREE.BufferGeometry) => { const f = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) f.setAttribute(k, g.attributes[k]); f.setIndex(g.index); f.instanceCount = 1; return f }
+/** The coat without the triangles that join an arm to the flank: a raised arm would stretch their hair into pale strips. */
+const ARM = [B.foreL, B.handL, B.foreR, B.handR, B.armL, B.armR] as number[], TRUNK = [B.hips, B.chest] as number[]
+const coat = (g: THREE.BufferGeometry) => { const I = g.index!, s = g.attributes.skinIndex, y = g.attributes.position, out: number[] = []; for (let t = 0; t < I.count; t += 3) { const v = [I.getX(t), I.getX(t + 1), I.getX(t + 2)], b = v.map(i => s.getX(i)); if (!(v.some(i => y.getY(i) < 0.47) && b.some(q => ARM.includes(q)) && b.some(q => TRUNK.includes(q)))) out.push(...v) } return new THREE.BufferAttribute(new Uint32Array(out), 1) }
+const wrapFur = (g: THREE.BufferGeometry) => { const f = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) f.setAttribute(k, g.attributes[k]); f.setIndex(coat(g)); f.instanceCount = 1; return f }
 
 export const headDir = (d: Def, x: number, y: number, z: number): [number, number] => { const X = x - d.hc[0], Y = y - d.hc[1], Z = z - d.hc[2], l = Math.hypot(X, Y, Z) || 1; return [Math.abs(Math.atan2(X, Z)), Math.asin(Y / l)] }
 const tailT = (d: Def, x: number, y: number, z: number) => {
@@ -29,11 +32,13 @@ export function surface(d: Def, f: Field, x: number, y: number, z: number, n: Ar
   const w = new Float32Array(BONES.length), ds = f.parts.map(c => c.p.cut ? 9 : Math.max(0, f.one(c, x, y, z))), min = Math.min(...ds)
   const mk: Mask = { belly: 0, accent: 0, dark: 0, len: 0 }, fl = [0, 0, 0]; let len = 0, tw = 0, head = 0
   const tags = new Map<string, number>(), tt = d.tailPts[0].r > 0 ? tailT(d, x, y, z) : 0
+  // a raised arm must not take the flank with it, nor leave its own underside behind: below the shoulder the two part sharply
+  const limb = (t?: string) => t === 'arm' || t === 'fore' || t === 'hand', own = limb(f.parts[ds.indexOf(min)]?.p.tag), low = 1 - Math.max(0, Math.min(1, (y - 0.455) / 0.05))
   f.parts.forEach((c, k) => {
-    if (c.p.cut) return; const v = Math.exp(-(ds[k] - min) / (c.p.tag === 'arm' ? 0.009 : 0.02)); /* a raised arm must not take the flank with it */ if (v < 0.02) return
+    if (c.p.cut) return; const v = Math.exp(-(ds[k] - min) / (limb(c.p.tag) !== own ? (own ? 0.02 : 0.009) * (1 - low) + 0.0028 * low : c.p.tag === 'arm' ? 0.009 : 0.02)); if (v < 0.02) return
     w[c.p.bone] += v; tw += v; len += v * (c.p.len ?? 0); const t = c.p.tag!; tags.set(t, (tags.get(t) ?? 0) + v)
     if (t === 'head') { fl[0] += v * x * 1.1; fl[1] += v * ((y - d.nose.y) * 0.9 - 0.12); fl[2] += v * (z - 0.34) }
-    else { const q = c.p.flow!, l = Math.hypot(...q) || 1; for (let a = 0; a < 3; a++) fl[a] += v * q[a] / l * 0.3 }
+    else { const q = c.p.flow!, l = Math.hypot(...q) || 1; for (let a = 0; a < 3; a++) fl[a] += v * q[a] / l * (t === 'hand' ? 0.03 : 0.3) /* on a paw the hair stands: combed forward it hung over the toes like a brim */ }
   })
   len /= tw
   const tmp: Mask = { belly: 0, accent: 0, dark: 0, len: 1 }; let ml = 0
@@ -47,6 +52,8 @@ export function surface(d: Def, f: Field, x: number, y: number, z: number, n: Ar
   if (cut > 0) { const q = INNER[d.id]; mk.belly += (q[0] - mk.belly) * cut; mk.accent += (q[1] - mk.accent) * cut; mk.dark += (q[2] - mk.dark) * cut; ml *= 1 - 0.55 * cut; head *= 1 - cut }
   const nx = n[i], ny = n[i + 1], nz = n[i + 2], dn = fl[0] * nx + fl[1] * ny + fl[2] * nz
   const c = [fl[0] - nx * dn, fl[1] - ny * dn, fl[2] - nz * dn], cl = Math.hypot(...c) || 1, amt = Math.min(1, cl / tw * 6)
+  if (tags.has('hand')) { const near = f.parts.map((c, k) => c.p.tag === 'hand' && c.p.k === 0.006 ? ds[k] : 9).sort((a, b) => a - b); const gap = Math.max(0, 1 - (near[1] - near[0]) / 0.013) * Math.max(0, 1 - near[0] / 0.02); mk.dark += 0.2 * gap; ml *= 1 - 0.9 * gap } // a line of shade between two toes
+  { let l = 9, t = 9; f.parts.forEach((c, k) => { if (limb(c.p.tag)) l = Math.min(l, ds[k]); else if (c.p.tag === 'chest' || c.p.tag === 'hips') t = Math.min(t, ds[k]) }); ml *= 1 - low * Math.max(0, Math.min(1, (0.055 - Math.abs(l - t)) / 0.02)) } // no hair in the armpit: raised, the arm would stretch it into pale strips
   // four strongest bones
   const o = [...w.keys()].filter(b => w[b] > 0.03 * tw).sort((a, b) => w[b] - w[a]).slice(0, 4); let s = 0; for (const b of o) s += w[b]
   return { bones: [0, 1, 2, 3].map(k => o[k] ?? 0), weights: [0, 1, 2, 3].map(k => o[k] === undefined ? 0 : w[o[k]] / s), comb: c.map(v => v / cl * amt), len: len * ml * (d.skin === 'fur' ? 1 + 0.26 * Math.sin(x * 37 + y * 11) * Math.sin(y * 31 - z * 23 + 1) + 0.12 * Math.sin(z * 53 + x * 41) : 1), mask: mk, head, tag: [...tags].sort((a, b) => b[1] - a[1])[0][0] }
@@ -95,6 +102,15 @@ export function grow(sp: Species): Grown {
   }
   return { skins, locks: d.skin === 'fur' ? growLocks(skins[0], BONES, 4000) : null, px }
 }
+/** A coarse coat with the paws of the fine one: hair has to follow the toes. */
+const HANDS = [B.handL, B.handR] as number[]
+function graft(g: THREE.BufferGeometry, fine: THREE.BufferGeometry) {
+  const o = new THREE.BufferGeometry(), hand = (q: THREE.BufferGeometry, i: number) => HANDS.includes(q.attributes.skinIndex.getX(i)), ix: number[] = [], add: number[] = [], to = new Map<number, number>(), n = g.attributes.position.count, tri = (q: THREE.BufferGeometry, f: (a: number, b: number, c: number) => void) => { const I = q.index!; for (let t = 0; t < I.count; t += 3) f(I.getX(t), I.getX(t + 1), I.getX(t + 2)) }
+  tri(g, (a, b, c) => { if (!(hand(g, a) && hand(g, b) && hand(g, c))) ix.push(a, b, c) })
+  tri(fine, (a, b, c) => { if (hand(fine, a) || hand(fine, b) || hand(fine, c)) for (const v of [a, b, c]) { let k = to.get(v); if (k === undefined) { k = n + add.length; to.set(v, k); add.push(v) } ix.push(k) } })
+  for (const k in g.attributes) { const p = g.attributes[k], q = fine.attributes[k], s = p.itemSize, A = new (p.array.constructor as Float32ArrayConstructor)((n + add.length) * s); A.set(p.array); add.forEach((v, i) => { for (let c = 0; c < s; c++) A[(n + i) * s + c] = q.array[v * s + c] }); o.setAttribute(k, new THREE.BufferAttribute(A, s)) }
+  o.setIndex(ix); return o
+}
 export function getBody(sp: Species): Body {
   const d = speciesDef(sp), hit = cache.get(d.id); if (hit) return hit
   const f = new Field(d.parts), { skins: [near, far, coarse, rough], locks, px } = grown.get(d.id) ?? grow(d.id); grown.delete(d.id)
@@ -105,7 +121,7 @@ export function getBody(sp: Species): Body {
     return { p: new THREE.Vector3(...h.p).addScaledVector(n, -(e.sink ?? e.r * 0.2)), n, r: e.r }
   })
   const nh = f.ray([0, d.nose.y, 0.8], [0, 0, -1])!
-  const b: Body = { def: d, field: f, torso: new Field(d.parts.filter(p => p.tag === 'hips' || p.tag === 'chest')), near, far, furNear: wrapFur(near), furFar: wrapFur(far), furCoarse: wrapFur(coarse), furRough: wrapFur(rough), skins: [near, far, coarse].map(g => withShadow(g, rough)), locks, mask, eyes, nose: nh.p }
+  const b: Body = { def: d, field: f, torso: new Field(d.parts.filter(p => p.tag === 'hips' || p.tag === 'chest')), near, far, furNear: wrapFur(near), furFar: wrapFur(graft(far, near)), furCoarse: wrapFur(coarse), furRough: wrapFur(rough), skins: [near, far, coarse].map(g => withShadow(g, rough)), locks, mask, eyes, nose: nh.p }
   cache.set(d.id, b); return b
 }
 

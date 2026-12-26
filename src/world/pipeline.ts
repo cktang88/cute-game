@@ -91,10 +91,10 @@ export function createPipeline(ctx: Ctx): Pipeline {
     r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, a); r.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.blitFramebuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.FRAMEBUFFER, a) }
   if (under) r.initRenderTarget(under)
   // planar mirror at lake level
-  const mc = new THREE.PerspectiveCamera(), v3 = new THREE.Vector3(), look = new THREE.Vector3(), pl = new THREE.Plane(), cp = new THREE.Vector4(), Q = new THREE.Vector4(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), hidden: THREE.Object3D[] = [], skip: THREE.Object3D[] = [], solid: THREE.Mesh[] = [], thin: THREE.InstancedMesh[] = [], sph = new THREE.Sphere(); let scan = 0
+  const mc = new THREE.PerspectiveCamera(), v3 = new THREE.Vector3(), look = new THREE.Vector3(), pl = new THREE.Plane(), cp = new THREE.Vector4(), Q = new THREE.Vector4(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), hidden: THREE.Object3D[] = [], skip: THREE.Object3D[] = [], solid: THREE.Mesh[] = [], thin: THREE.InstancedMesh[] = [], sph = new THREE.Sphere(); let scan = -9
   // a thing can only show in the mirror if there is water where its reflection would land
   const ball = new THREE.Sphere(), mirrored = (o: THREE.Mesh) => {
-    const im = o as unknown as THREE.InstancedMesh; if (im.isInstancedMesh) { if (!im.boundingSphere) im.computeBoundingSphere(); sph.copy(im.boundingSphere!) } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sph.copy(o.geometry.boundingSphere!) }
+    const im = o as unknown as THREE.InstancedMesh, sk = o as THREE.SkinnedMesh; if (sk.isSkinnedMesh) { if (!sk.boundingSphere && !o.geometry.boundingSphere) return true; sph.copy(sk.boundingSphere ?? o.geometry.boundingSphere!) } else if (im.isInstancedMesh) { if (!im.boundingSphere) im.computeBoundingSphere(); sph.copy(im.boundingSphere!) } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sph.copy(o.geometry.boundingSphere!) }
     return shows(ball.copy(sph).applyMatrix4(o.matrixWorld))
   }
   const shows = (sph: THREE.Sphere) => {
@@ -112,7 +112,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
     const M = frame.uMirrorMat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); M.multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse)
     pl.set(look.set(0, 1, 0), -(WATER_LEVEL - 0.12)).applyMatrix4(mc.matrixWorldInverse); cp.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant)
     const e = mc.projectionMatrix.elements; Q.set((Math.sign(cp.x) + e[8]) / e[0], (Math.sign(cp.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cp.multiplyScalar(2 / cp.dot(Q)); e[2] = cp.x; e[6] = cp.y; e[10] = cp.z + 1; e[14] = cp.w; mc.projectionMatrixInverse.copy(mc.projectionMatrix).invert()
-    if (scan-- <= 0) { scan = 90; skip.length = solid.length = thin.length = 0; scene.traverse(o => { if (o.userData.noReflect) skip.push(o); else if ((o as THREE.Mesh).isMesh && o.frustumCulled && !o.children.length && !(o as any).isMany && (!(o as any).isSkinnedMesh || (o as THREE.Mesh).geometry.boundingSphere)) solid.push(o as THREE.Mesh); if (o.name === 'far trees') thin.push(o as THREE.InstancedMesh) }) }
+    if (Math.abs(ctx.time - scan) > 1.4) { scan = ctx.time; skip.length = solid.length = thin.length = 0; scene.traverse(o => { if (o.userData.noReflect) skip.push(o); else if ((o as THREE.Mesh).isMesh && o.frustumCulled && !o.children.length && !(o as any).isMany) solid.push(o as THREE.Mesh); if (o.name === 'far trees') thin.push(o as THREE.InstancedMesh) }) }
     hidden.length = 0; for (const o of skip) if (o.visible) { o.visible = false; hidden.push(o) }
     for (const o of solid) if (o.visible && !mirrored(o)) { o.visible = false; hidden.push(o) }
     const all = thin.map(o => o.count); for (const o of thin) o.count = Math.ceil(o.count * 0.45); mirrorSees.test = shows
