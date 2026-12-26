@@ -34,6 +34,8 @@ export function tryFrogs(ctx: Ctx, x = 40, z = -33.5) {
 }
 /** Seven thistle sheep on the green, and a corner of it that is their fold. */
 export function trySheep(ctx: Ctx, x = -6, z = 46) { flock?.dispose(); return flock = createSheep(ctx, { x, z, r: 9, count: 7, fold: { x: x + 15, z: z + 4, r: 4 }, windy: () => 0.8 }) }
+/** The downland flock where it lives, near the fold; or with places of their own. */
+export function tryDowns(ctx: Ctx, at?: [number, number][]) { flock?.dispose(); return flock = createSheep(ctx, { x: 258, z: 418, r: 10, count: 7, breed: 'down', at, fold: { x: 222, z: 420, r: 5.5 } }) }
 /** Five snow owlets hidden about the green, and a place in a row for each. */
 export function tryOwlets(ctx: Ctx, x = -3, z = 46) { nest?.dispose(); nest = createOwlets(ctx, { seats: [0, 1, 2, 3, 4].map(i => ({ x: x + Math.sin(i * 1.257) * 6, z: z + Math.cos(i * 1.257) * 6 })), roost: [0, 1, 2, 3, 4].map(i => ({ x: x + [0, 0.27, -0.27, 0.54, -0.54][i], z, yaw: Math.PI })) }); return nest }
 /** Three ember foxes asleep on the green, and five clay lamps round them. */
@@ -53,6 +55,8 @@ export const creatureSystem: System = {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', 42.5, -31.6, -1.35); else c.player.teleport(42.5, -31.6, -1.35); tryFrogs(c) }, Sing: () => choir?.sing(), 'Send them home': () => { choir?.dispose(); choir = null } } })
     dev({ group: 'Creatures', label: 'Thistle sheep, on the green', find: 'heath flock wool float wind herd', state: () => flock ? `${flock.home} of ${flock.flock.length} in the fold` : 'Nobody called', actions: {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', -6, 40, 0); else c.player.teleport(-6, 40, 0); trySheep(c) }, 'Send them home': () => { flock?.dispose(); flock = null } } })
+    dev({ group: 'Creatures', label: 'Downland sheep, by the lighthouse', find: 'saltings downs flock bell umbrella herd fold', state: () => flock ? `${flock.home} of ${flock.flock.length} in the fold` : 'Nobody called', actions: {
+      Call: async c => { if (c.space.id !== 'world') await c.enter('world', 258, 430, Math.PI); else c.player.teleport(258, 430, Math.PI); tryDowns(c) }, 'Send them home': () => { flock?.dispose(); flock = null } } })
     dev({ group: 'Creatures', label: 'Snow owlets, on the green', find: 'whitecap owl snow eyes hide', state: () => nest ? `${nest.found} of ${nest.owlets.length} found` : 'Nobody called', actions: {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', -3, 38, 0); else c.player.teleport(-3, 38, 0); tryOwlets(c) }, 'Send them home': () => { nest?.dispose(); nest = null } } })
     dev({ group: 'Creatures', label: 'Ember foxes, on the green', find: 'amberlands ash fire lamp wick light', state: () => den ? `${den.foxes.filter(f => f.mode !== 'sleep').length} awake, ${den.lit} of ${den.wicks.length} lamps lit` : 'Nobody called', actions: {

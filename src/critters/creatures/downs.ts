@@ -69,7 +69,7 @@ export function habit(i: number, s: Sheep, m: Mind): boolean {
     case 6: s.rest = false; if (near > 13) { stay(); s.face = Math.atan2(b.x - s.x, b.z - s.z); return true } go(s.x - (b.x - s.x) / (near || 1) * 4, s.z - (b.z - s.z) / (near || 1) * 4, 2.1); return true          // Yes runs away
     case 2: if (m.first && near < 40) { stay(); s.face = Math.atan2(b.x - s.x, b.z - s.z); return true } break                      // After You lets somebody else go first
     case 4: if (s.told < 2) { stay(); s.face = Math.atan2(px, pz); return true } }                                                  // Pardon has to be told twice
-  if (b) { if (near > 2.2 + 0.25 * i) go(b.x, b.z, near > 9 ? 1.5 : 1); else { stay(); s.face = Math.atan2(px, pz) } return true }
+  if (b) { if (near > 2.2 + 0.25 * i) go(b.x, b.z, near > 5 ? 2.7 : near > 3.4 ? 1.7 : 1); else { stay(); s.face = Math.atan2(px, pz) } return true }
   switch (i % 7) {
     case 0: if (pd < 7) { if (s.wait > 0 || s.graze) { stay(); s.graze = s.t % 14 < 8 ? 1 : 0 } s.face = away; return true } break   // Not Today: its back, whichever side you come from
     case 1: if (s.mind > 0) { stay(); s.tilt = 1; return true } s.tilt = 0; if (pd < 6 && m.pv > 0.5 && pd > 1.3) { go(s.x + px / pd * 2, s.z + pz / pd * 2, 1.2); if ((s.steps += s.speed * dt) > 4) { s.steps = 0; s.mind = 7 } return true } break // Perhaps: ten steps, then a think
