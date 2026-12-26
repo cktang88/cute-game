@@ -168,3 +168,8 @@ Blind player eight, in critters' new garden view: eight of eight squares as plan
 ## Rare finds, seen from afar
 - Player seven passed five of six at 2 to 17 m. Bigger models, wings and halos alone still drowned among the flowers. Now each stands in a narrow shaft of light with dust climbing in it (`shafts` in `halo.ts`, fades out within 13 m), on a mossy hummock of its own with no other flower on it, a third larger than it is in the bag; five butterflies circle over it, a sixth flies out to you, turns in front of you and goes back; two notes from 26 m; all have a glow after dark. No mark on the map.
 
+## Blind players nine, 26 December
+- Planting, on foot with keys: 10 of 10 squares as planned. Choosing the square 8, seeing it 6, knowing what will be planted 9, clear next 7, planting 7, watering 6, not tedious 7. Changed after it: a number on a fresh seedling swaps it and gives the seed back (kept in the save, rare seeds too); every sprout has a round label with its crop; the seed bar stands left of the middle on foot, off the framed square; the view from above is always the same way round; a mouse left lying no longer holds a far square after that view; planted and watered, the frame goes to the next empty square; the card counts what is still dry.
+- Walking: the one rare find that came up was seen from 25 m by its light and taken. One is no proof of four in six. Afar 8, belongs 8, special 7, not dull 9. Changed after it: the light is rose, since gold is the task's; the hummock has grass and earth; the feathers on the downs are larger and paler.
+- Open: amber, quartz and silver end in the same small note as a daisy.
+

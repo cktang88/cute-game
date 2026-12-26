@@ -145,16 +145,18 @@ export function createSky(ctx: Ctx) {
   const mk = () => { const t = rt(W, H, { type: THREE.UnsignedByteType }); t.texture.wrapS = THREE.RepeatWrapping; t.scissorTest = true; return t }
   const maps = [mk(), mk(), mk()], L = new THREE.Vector3()
   const mm = pass(marchFrag, { uVol: { value: vt }, uL: { value: L }, uDrift: { value: new THREE.Vector2() }, uCover: { value: 0.6 } })
-  let cur = 0, tile = 0, drift = 0, seen = -1, fade = 1
-  const bake = (t: number, n: number, m = maps[(cur + 1) % 3]) => { for (let i = t; i < t + n; i++) { m.scissor.set(i % TX * W / TX, (i / TX | 0) * H / TY, W / TX, H / TY); draw(r, mm, m) } }
+  let cur = 0, tile = 0, drift = 0, seen = -1, fade = 1, hurry = false, quick = false; const ALL = TX * TY, AT_ONCE = /[?&]test=1/.test(location.search)
+  const bake = (t: number, n: number, m = maps[(cur + 1) % 3]) => { for (let k = t; k < t + n; k++) { const i = k * 37 % (TX * TY) /* low and high tiles by turns: those near the horizon cost most */; m.scissor.set(i % TX * W / TX, (i / TX | 0) * H / TY, W / TX, H / TY); draw(r, mm, m) } }
   const show = (a: number, b: number) => { skyUniforms.uCloudA.value = maps[a].texture; skyUniforms.uCloudB.value = maps[b].texture }
   const aim = () => { L.copy(day.keyDir); mm.uniforms.uDrift.value.set(-drift * 7 + ctx.clock.day * 5300, -drift * 3); mm.uniforms.uCover.value = 0.9 + 0.14 * Math.sin(ctx.clock.day * 2.4) - 0.35 * day.aurora - 0.2 * ctx.clock.night }
   clouds = { step(dt) {
     drift += dt
-    if (seen !== day.jumpId) { seen = day.jumpId; aim(); bake(0, TX * TY); cur = (cur + 1) % 3; show(cur, cur); tile = 0; fade = 1; aim(); return }
-    fade = Math.min(1, fade + dt / 1.6)
-    if (tile < TX * TY) { bake(tile, 1); tile++ }
-    else if (fade >= 1) { const old = cur; cur = (cur + 1) % 3; show(old, cur); fade = 0; tile = 0; aim() }
+    // the whole sky at once stops the picture (6 s without a graphics card): only behind the loading screen. When the clock jumps in play it is spread over twenty frames
+    if (seen !== day.jumpId && seen >= 0 && !AT_ONCE) { seen = day.jumpId; aim(); tile = 0; hurry = quick = true }
+    if (seen !== day.jumpId) { seen = day.jumpId; aim(); bake(0, ALL); cur = (cur + 1) % 3; show(cur, cur); tile = 0; fade = 1; aim(); return }
+    fade = Math.min(1, fade + dt / (quick ? 0.4 : 1.6))
+    if (tile < ALL) { const n = hurry ? Math.min(ALL - tile, Math.ceil(ALL / 20)) : 1; bake(tile, n); tile += n }
+    else if (fade >= 1) { const old = cur; cur = (cur + 1) % 3; show(old, cur); fade = 0; tile = 0; quick = hurry; hurry = false; aim() }
     skyUniforms.uCloudMix.value = fade
   } }
   const g = new THREE.SphereGeometry(1, 48, 24), mat = new THREE.ShaderMaterial({ name: 'sky', uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, toneMapped: false,

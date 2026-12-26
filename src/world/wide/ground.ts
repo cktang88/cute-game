@@ -51,7 +51,9 @@ export const roadDist = (x: number, z: number) => RD ? sample(RD, x, z) : REACH
 /** The tide. `level` in metres: 0 is high water, -1.3 (the lowest) bares some 70 m of the flats. Whoever moves it moves the sea for all: waterAt, swimming, the picture. */
 export const tide = { level: 0 }
 /** The tide is felt in the sea and a little way up the river mouth, never in the lake. */
-export const seaLevelAt = (x: number, z: number) => z < 300 || tide.level === 0 ? 0 : tide.level * smooth(-60, -6, z - shoreZ(x))
+export const seaLevelAt = (x: number, z: number) => tide.level === 0 ? 0 : tide.level * tideFelt(x, z)
+/** 0..1: how much of the tide comes this far up. The sheet that is drawn (sea.ts) and the water one swims in both go by it. */
+export const tideFelt = (x: number, z: number) => z < 300 ? 0 : smooth(-60, -6, z - shoreZ(x))
 /** Surface of a stream or pool that lies above the sea, near it; NaN elsewhere. */
 export function streamLevel(x: number, z: number) {
   if (!LV) return NaN

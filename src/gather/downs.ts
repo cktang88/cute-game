@@ -47,7 +47,7 @@ const crown = (s: Sculpt) => s.ball(0.46, (_u, h, p) => {
 function plume(s: Sculpt, L: number) {
   const bend = (t: number) => 0.14 * L * t * t
   s.tube([[0, 0, 0], [bend(0.5), L * 0.5, 0], [bend(1), L, 0]], t => 0.014 * L * (1.1 - t), () => C('#fff3de'), { nu: 6, nv: 8, s: [0.5, 0.4, 0, 0] })
-  for (const q of [-1, 1]) s.surface({ nu: s.seg(10, 3), nv: s.seg(46, 8), s: [0.3, 0.6, 0.01, 0], p: (u, v) => { const t = 0.2 + 0.8 * v, w = L * (q > 0 ? 0.2 : 0.14) * Math.sin(Math.min(1, v * 1.12 + 0.05) * Math.PI * 0.93) ** 0.7 * (1 - 0.05 * Math.sin(v * 70)); return [bend(t) + q * w * u, L * (t + 0.1 * u), 0.03 * L * u * u] }, c: (u, v) => mix(mix(C('#8a5a34'), C('#f0d3a4'), ss(0.25, 0.5, 0.5 + 0.5 * Math.sin(v * 24 + u * 2))), C('#fff1d8'), Math.max(ss(0.6, 0.9, u) * 0.95, ss(0.12, 0, v))) })
+  for (const q of [-1, 1]) s.surface({ nu: s.seg(10, 3), nv: s.seg(46, 8), s: [0.3, 0.6, 0.01, 0], p: (u, v) => { const t = 0.2 + 0.8 * v, w = L * (q > 0 ? 0.2 : 0.14) * Math.sin(Math.min(1, v * 1.12 + 0.05) * Math.PI * 0.93) ** 0.7 * (1 - 0.05 * Math.sin(v * 70)); return [bend(t) + q * w * u, L * (t + 0.1 * u), 0.03 * L * u * u] }, c: (u, v) => mix(mix(C('#8a5a34'), C('#ffe9c6'), ss(0.05, 0.35, 0.5 + 0.5 * Math.sin(v * 24 + u * 2))), C('#fff1d8'), Math.max(ss(0.6, 0.9, u) * 0.95, ss(0.12, 0, v))) })
 }
 function berries(s: Sculpt, v: number) {
   for (let i = 0; i < 15; i++) { const k = hash1(i + v * 9), a = i * 2.4, q = 0.42 * Math.sqrt((i + 0.4) / 15), h = 0.09 + k * 0.07, x = Math.sin(a) * q, z = Math.cos(a) * q; s.tube([[x * 0.7, 0, z * 0.7], [x, h, z]], 0.006, C('#6d8f3c'), { nu: 5, nv: 3 }); for (const e of [-1, 0, 1]) s.leaf({ m: at(x, h, z, 1.15, a + e * 1.25, 0), len: 0.15, w: 0.085, bend: 0.35, fold: 0.25, belly: 0.6, c: C('#2f7034'), c2: mix(C('#63a83e'), C('#c25b36'), k > 0.8 ? 0.6 : 0), s: [0.35, 0.5, 0, 0] }) }
@@ -62,7 +62,7 @@ export function sculptDowns(s: Sculpt, id: string, v: number): THREE.Material | 
   else if (id === 'flint') s.with(at(0, 0.12, 0, 0, 0.3, 0, 1.4), () => nodule(s, 1, 1)); else if (id === 'nodule') nodule(s, v)
   else if (id.startsWith('split')) for (const h of [-1, 1] as const) nodule(s, v, h, +id[5] === 1 ? 1 : 0)
   else if (id === 'shepherds-crown') crown(s); else if (id === 'lark-feather') s.with(at(0, 0.05, 0, 0, 0, -0.35), () => plume(s, 0.95))
-  else if (id === 'plume') { for (let i = 0; i < 3; i++) s.with(at((i - 1) * 0.1, -0.04, i * 0.05, 0.1, v + i * 1.3, 0.25 - i * 0.28), () => plume(s, [0.62, 0.8, 0.5][i])); return plantWindMat }
+  else if (id === 'plume') { for (let i = 0; i < 3; i++) s.with(at((i - 1) * 0.1, -0.04, i * 0.05, 0.1, v + i * 1.3, 0.25 - i * 0.28), () => plume(s, [0.8, 1.05, 0.65][i])); return plantWindMat }
   else if (id === 'bank') berries(s, v); else return null
   return plantMat
 }

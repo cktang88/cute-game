@@ -23,6 +23,7 @@ const ALL = {
   picnic: async () => { await go('Blossom Walk, drawing'); await key('KeyE'); await step(2.5) },
   tuesday: async () => { await go("Teasel's Tuesday door", 'Tuesday 1'); await key('KeyE'); await step(3) },
   hare: async () => { await go('The Chalk Hare'); await key('KeyE'); await step(0.8); await hold('KeyW', 3) },
+  sledge: async () => { await go('Down the grass on a tray', 'The Drop'); await key('KeyE'); await step(5) },
   shells: async () => { await P.evaluate(async () => { const { kind } = await import('/src/play/shellkinds.ts'), c = __game.ctx, T = __play.shells, a = T.ARCH; c.clock.hour = 14; c.player.teleport(a.x, a.z - 4, 0); __game.step(1, .1); T.lay(c); __game.step(.2, .1); const l = T.list.find(l => kind(l.k).buried); c.player.teleport(l.x + 1, l.z, -Math.PI / 2); __game.step(.5, .1) }); await key('KeyE'); await step(0.6) },
 }
 const BREAK = {
