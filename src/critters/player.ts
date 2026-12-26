@@ -20,7 +20,7 @@ export function createPlayer(ctx: Ctx): Player {
   const rig = createRig(DEFAULT_LOOK, true), fx = createFx(ctx), position = rig.root.position, velocity = new THREE.Vector3(), cam = ctx.cam as Cam
   const p = new THREE.Vector3(-8, 6, 76), prev = p.clone(), out = p.clone(); position.copy(p); ctx.spaces.world.scene.add(rig.root); fx.space()
   let state: PlayerApi['state'] = 'idle', acc = 0, grounded = true, swim = false, glide = false, tap = false, coyote = 0, buffer = 9, wind = -1, cut = false, yaw = Math.PI, busy = 0, hit = 0, sat = false, still = 0, nx = 1e9, nz = 1e9, nn = -1, slide = 0, seatY = 0, fallV = 0, rustle = 0, wade = 0, last: unknown = null, airT = 0, from = 0
-  let climbT = -1, climbFor = 0, small = false, gust = 0, gusts = 3, wantGust = false, shove = 0, turnFor = 0, seatT = -1, seatWay: THREE.Vector3[] = [], seatYaw = 0; const seatAt = new THREE.Vector3(), c0 = new THREE.Vector3(), c1 = new THREE.Vector3()
+  let climbT = -1, climbFor = 0, small = false, gust = 0, gusts = 3, wantGust = false, shove = 0, turnFor = 0, seatT = -1, seatWay: THREE.Vector3[] = [], seatYaw = 0, seatBack = false; const seatAt = new THREE.Vector3(), c0 = new THREE.Vector3(), c1 = new THREE.Vector3()
   let carried: Carry | null = null, loft = 0, loftT = 0, loftY = 0, lofted: (() => void) | null = null
   const near: Collider[] = [], lunge = new THREE.Vector3(); let lungeT = 0, face: number | null = null
   const floor = (x: number, z: number, y: number) => footing(ctx.space, near, x, z, y)
@@ -70,7 +70,7 @@ export function createPlayer(ctx: Ctx): Player {
       return true
     }
     if (Math.abs(wrap(seatYaw - yaw)) > 0.12 && seatT < 0.5) { seatT += h; yaw = wrap(yaw + wrap(seatYaw - yaw) * (1 - Math.exp(-h * 15))); c0.copy(p); return true }
-    if (seatT < 1) { seatT = 1; c0.copy(p); rig.sit(true) }
+    if (seatT < 1) { seatT = 1; c0.copy(p); rig.sit(true, seatBack) }
     seatT += h; const u = cl((seatT - 1) / 0.34, 0, 1), e = u * u * (3 - 2 * u); p.lerpVectors(c0, seatAt, e); p.y = c0.y + (seatAt.y - c0.y) * e + 0.06 * Math.sin(Math.PI * u); yaw = seatYaw; velocity.set(0, 0, 0)
     if (u >= 1) { p.copy(seatAt); seatT = -1; seatY = 1 } return true
   }
@@ -173,9 +173,9 @@ export function createPlayer(ctx: Ctx): Player {
       const done = rig.act(kind); return done
     },
     turnTo(at) { if (sat || seatT >= 0 || carried) return; const dx = at.x - p.x, dz = at.z - p.z; if (Math.hypot(dx, dz) < 0.15) return; face = Math.atan2(dx, dz); turnFor = 0.7 },
-    sit(at, y) {
-      seatAt.copy(at); seatAt.y -= 0.03 * api.look.size; seatYaw = y; sat = true; grounded = true; glide = swim = false; velocity.set(0, 0, 0); climbT = -1; busy = 0; face = null; turnFor = lungeT = 0; seatWay = []; still = 0; const dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz)
-      if (d > 3 || d < 0.12 && seatY) { p.copy(seatAt); prev.copy(p); position.copy(p); out.copy(p); yaw = y; seatY = 1; seatT = -1; rig.sit(true); return }
+    sit(at, y, back = false) {
+      seatBack = back;      seatAt.copy(at); seatAt.y -= 0.03 * api.look.size; seatYaw = y; sat = true; grounded = true; glide = swim = false; velocity.set(0, 0, 0); climbT = -1; busy = 0; face = null; turnFor = lungeT = 0; seatWay = []; still = 0; const dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz)
+      if (d > 3 || d < 0.12 && seatY) { p.copy(seatAt); prev.copy(p); position.copy(p); out.copy(p); yaw = y; seatY = 1; seatT = -1; rig.sit(true, seatBack); return }
       const s = Math.sin(y), c = Math.cos(y), front = dx * s + dz * c, side = dx * c - dz * s < 0 ? -1 : 1, go = (f: number, l: number) => new THREE.Vector3(at.x + s * f + c * l * side, 0, at.z + c * f - s * l * side)
       if (front < 0.2) { if (front < -0.25) seatWay.push(go(-0.1, 0.75)); seatWay.push(go(0.55, 0.6)) } seatWay.push(go(0.5, 0)); seatY = 0; seatT = 0; rig.sit(false)
     },
