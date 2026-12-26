@@ -161,6 +161,8 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U47 | The mark leads to a plank 50 m off, past one a few steps away | The footbridge job | 2 | blind player | fixed: the nearest that is left |
 | U48 | Worth and rarity cut off below a longer text in the bag | 1024 x 576 | 2 | gather's blind player | fixed: they stand above the text |
 | U49 | Plants win over the thing one was sent to; the bench does not say what is on order; letters in heaps | A morning in the village | 3 | fourth fresh player | fixed: jobs first; a strip at the bench; one new letter a day besides the story's (`urgent` for what cannot wait) |
+| U50 | Osric's half-moons sit on the beak in the portrait and hang on the chest on the figure (Sable's monocle too) | Any talk | 3 | fourth fresh player | fixed: portraits follow critters/wear.ts, the player's own as well |
+| U51 | The flower beside a job's spot was lifted along with the job, so it still won | A job among flowers | 2 | own test (tools/indoors.mjs) | fixed: only the thing nearest the spot |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
