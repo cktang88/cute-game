@@ -26,6 +26,7 @@ Checked in water, leaving it, gliding, climbing, slopes, hops, the village and t
 
 `createFrogs(ctx, { seats, notes, tune? })` from `src/critters/creatures/index.ts`. One frog and one lily pad for each note; they sing from the first pad to the last, one throat at a time. A frog cannot change its note, so whoever wants a tune **carries frogs from pad to pad** (pick up, put down, swap). When they have sung it through and it is right: event `frogs-in-tune`. Without `tune` it is low to high, which is also big to small and dark to pale, so it can be solved without sound. Silent when somebody runs by; carried off too far, it is home again. Pads can be somebody else's (`bare: true`, seats with a height). `node tools/frogs.mjs` plays the whole puzzle. Developer mode: Creatures, "Bell frogs, on the lake shore".
 - **audio:** they use `bell` (an octave up, tuned) with a little `talk` under it. A real frog's note, round and tuned, would be better: `play('frog', { pitch })`.
+- Judged blind once (craft 5, style 6, appeal 7), then rebuilt where it said: the throat swells out of the skin instead of a ball in front, four round toes, contact shadows, damp mottled skin, held in a real hug. Not judged again.
 - **Arms that carry:** `rig.arms = [left, right]`, places in the body's own space; the legs go on walking. For a lantern, a plank, a basket.
 
 ## Faces (parked by the director's order)
