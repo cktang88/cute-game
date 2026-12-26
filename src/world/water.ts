@@ -12,6 +12,7 @@ import { day } from './daylight.ts'
 import { WIDE, WIDE_SIZE } from './lands.ts'
 import { wideHeights } from './wide/look.ts'
 import { uTide, wideWaterMeshes } from './wide/sea.ts'
+import { join, Many } from '../core/many.ts'
 
 /** Filled in by the pipeline each frame. */
 export const frame = {
@@ -138,7 +139,10 @@ export function createWater(ctx: Ctx) {
 }
 /** Sea, streams and pools of the outer lands: a loading step of its own. */
 export function createWideWater(ctx: Ctx) {
-  const mat = wideMaterial(); for (const m of wideWaterMeshes(ctx, () => mat)) { m.onBeforeRender = () => frame.copy?.(); waterMeshes.push(m) }
+  const mat = wideMaterial(); const tiles = wideWaterMeshes(ctx, () => mat), { g, from } = join(tiles.map(m => m.geometry)), all = new Many(g, mat, tiles.map((m, i) => ({ sph: m.geometry.boundingSphere!, lv: [[from[i], m.geometry.index!.count]] })), () => 0, () => ctx.cam.camera), list = all.onBeforeRender
+  // sea and streams share one material, so all their tiles are one call; each is still left out when it is not in view
+  for (const m of tiles) m.removeFromParent(); all.name = 'water wide'; all.renderOrder = -100; all.userData.noReflect = true; all.matrixAutoUpdate = false; ctx.spaces.world.scene.add(all)
+  all.onBeforeRender = (r, s, cam) => { frame.copy?.(); list(r, s, cam) }; waterMeshes.push(all)
 }
 let rk = 0; const lastP = new THREE.Vector2(1e9, 0)
 /** Drop a ring on the water. Used by feet, fish, thrown things. */

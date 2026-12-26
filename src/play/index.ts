@@ -1,6 +1,8 @@
 /** Something to do at every place (docs/refs/activities.md). Each activity has its own file; explore keeps the buildings. */
 import type { Ctx, System } from '../core/types.ts'
 import { type Doing, doings } from '../core/doings.ts'
+import { quiet } from '../core/interact.ts'
+import { perch } from '../critters/camera.ts'
 import { flown } from '../explore/places/farm.ts'
 import { basin } from '../explore/places/stone.ts'
 import { running } from '../explore/places/fountain.ts'
@@ -27,5 +29,5 @@ function list(_: Ctx) {
   at('mushrooms', capsTest.CAPS[capsTest.CAPS.length - 1], 'Bounce from cap to cap'); at('lavender', lavenderTest.pergola.at, 'Cut lavender, and tie it in bundles'); at('springs', soakTest.PANS[1], 'Soak, and talk to whoever gets in'); at('salt-flats', shellTest.on ? shellTest.ARCH : null, 'Look for shells at low tide'); at('blossom', picnicTest.AT, 'Draw what you see from the blanket')
 }
 export const playSystems: System[] = [{
-  name: 'play', setup(ctx) { balloon(ctx); swing(ctx); kite(ctx); boat(ctx); tuesday(ctx); hammock(ctx); skip(ctx); giant(ctx); hush(ctx); bark(ctx); caps(ctx); lavender(ctx); soak(ctx); picnic(ctx); shells(ctx); list(ctx); (window as unknown as { __play?: unknown }).__play = { balloon: balloonTest, shells: shellTest, swing: swingTest, kite: kiteTest, boat: boatTest, tuesday: tuesdayTest, hammock: hammockTest, skip: skipTest, giant: giantTest, hush: hushTest, bark: barkTest, caps: capsTest, lavender: lavenderTest, soak: soakTest, picnic: picnicTest } }, update(ctx, dt) { balloonTick(ctx, dt); swingTick(ctx, dt); kiteTick(ctx, dt); boatTick(ctx, dt); tuesdayTick(ctx, dt); hammockTick(ctx, dt); skipTick(ctx, dt); giantTick(ctx, dt); hushTick(ctx, dt); barkTick(ctx, dt); capsTick(ctx, dt); lavenderTick(ctx, dt); soakTick(ctx, dt); picnicTick(ctx, dt); shellsTick(ctx, dt) },
+  name: 'play', setup(ctx) { balloon(ctx); swing(ctx); kite(ctx); boat(ctx); tuesday(ctx); hammock(ctx); skip(ctx); giant(ctx); hush(ctx); bark(ctx); caps(ctx); lavender(ctx); soak(ctx); picnic(ctx); shells(ctx); list(ctx); (window as unknown as { __play?: unknown }).__play = { /** for tests: what an activity must have given back when it is over */ held: () => ({ hides: !!quiet.hides, bar: !!document.querySelector('.pl-bar.on'), perch: !!perch.eye, carried: !!ctx.player.carried, locked: ctx.input.locked, panel: ctx.ui.openPanel }), balloon: balloonTest, shells: shellTest, swing: swingTest, kite: kiteTest, boat: boatTest, tuesday: tuesdayTest, hammock: hammockTest, skip: skipTest, giant: giantTest, hush: hushTest, bark: barkTest, caps: capsTest, lavender: lavenderTest, soak: soakTest, picnic: picnicTest } }, update(ctx, dt) { balloonTick(ctx, dt); swingTick(ctx, dt); kiteTick(ctx, dt); boatTick(ctx, dt); tuesdayTick(ctx, dt); hammockTick(ctx, dt); skipTick(ctx, dt); giantTick(ctx, dt); hushTick(ctx, dt); barkTick(ctx, dt); capsTick(ctx, dt); lavenderTick(ctx, dt); soakTick(ctx, dt); picnicTick(ctx, dt); shellsTick(ctx, dt) },
 }]

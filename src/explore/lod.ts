@@ -41,6 +41,7 @@ class Lod {
 let low = false, quality: Quality = 'high'
 /** The same cells and levels, for a mesh that is drawn together with others (core/fuse.ts). */
 function shape(m: THREE.Mesh): Shape | null {
+  if (m.userData.shape) return m.userData.shape()
   const l = live.find(l => l.mesh === m); if (!l) { const s = shapeOf(m, main!); return s ?? (m.onBeforeRender === THREE.Object3D.prototype.onBeforeRender ? whole(m) : null) } const inv = new THREE.Matrix4().copy(m.matrixWorld).invert()
   const near = (i: number) => { const c = l.cells[i], e = main!.position; return Math.max(0, Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) - c.r) }
   return { cells: l.cells.map(c => ({ sph: new THREE.Sphere(new THREE.Vector3(c.x, c.y, c.z), c.r + (l.leaf ? .6 : .1)).applyMatrix4(inv), lv: c.lv })), level(i, pass, cam) {

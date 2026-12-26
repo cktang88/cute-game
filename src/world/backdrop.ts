@@ -1,5 +1,6 @@
 /** Everything past the playable square: foothills, a middle range and a wall of high peaks, weathered by an erosion filter, with forested lower slopes. */
 import * as THREE from 'three'
+import { Many, type Piece } from '../core/many.ts'
 import type { Ctx } from '../core/types.ts'
 import { lerp } from './maths.ts'
 import { landAt, WIDE, WIDE_HALF } from './lands.ts'
@@ -63,11 +64,12 @@ export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
     const t = (a % per) / per * 4, e = Math.floor(t), f = (t - e) * 2 - 1, ex = [f, 1, -f, -1][e] * HALF, ez = [-1, f, 1, -f][e] * HALF, L = Math.hypot(ex, ez), eh = heightAt(ex, ez)
     for (let k = 0; k < S.length; k++) { const w = smooth(0, 500, S[k]), rr = (L + S[k]) * (1 - w) + (HALF * 1.2 + S[k]) * w, x = ex / L * rr, z = ez / L * rr, i = k * q + a; P[i * 3] = x; P[i * 3 + 1] = height(x, z, S[k], eh); P[i * 3 + 2] = z; if (k && a < per) { n = ((a / per * SEC | 0) * (per / SEC) + a % (per / SEC)) * (S.length - 1) * 6 + (k - 1) * 6; I[n++] = i - q; I[n++] = i - q + 1; I[n++] = i; I[n++] = i - q + 1; I[n++] = i + 1; I[n++] = i } }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); const N = g.attributes.normal, va = new THREE.Vector3(), vb = new THREE.Vector3()
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); g.boundingSphere = null; const N = g.attributes.normal, va = new THREE.Vector3(), vb = new THREE.Vector3()
   for (let k = 0; k < S.length; k++) { const a = k * q, b = a + per; va.fromBufferAttribute(N, a).add(vb.fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, va.x, va.y, va.z); N.setXYZ(b, va.x, va.y, va.z) }
   for (let a = 0; a <= per; a++) { const w = normalAt(clamp(P[a * 3], 1 - HALF, HALF - 1), clamp(P[a * 3 + 2], 1 - HALF, HALF - 1), 1); N.setXYZ(a, ...w) }
   // twelve wedges, so only the ones in view are drawn
-  const each = I.length / SEC; for (let k = 0; k < SEC; k++) { const w = new THREE.BufferGeometry(); w.setAttribute('position', g.attributes.position); w.setAttribute('normal', g.attributes.normal); w.setIndex(new THREE.BufferAttribute(I.slice(k * each, (k + 1) * each), 1)); const b = new THREE.Box3(), at = new THREE.Vector3(); for (let i = k * each; i < (k + 1) * each; i++) b.expandByPoint(at.fromArray(P, I[i] * 3)); w.boundingBox = b; w.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(w, mat); m.name = 'backdrop'; m.matrixAutoUpdate = false; scene.add(m) }
+  const each = I.length / SEC, wedges: Piece[] = []; for (let k = 0; k < SEC; k++) { const b = new THREE.Box3(), at = new THREE.Vector3(); for (let i = k * each; i < (k + 1) * each; i++) b.expandByPoint(at.fromArray(P, I[i] * 3)); wedges.push({ sph: b.getBoundingSphere(new THREE.Sphere()), lv: [[k * each, each]] }) }
+  { const m = new Many(g, mat, wedges, () => 0, () => ctx.cam.camera); m.name = 'backdrop'; m.matrixAutoUpdate = false; scene.add(m) }
 
   // ---- spruce on the slopes, thinning with height. Cards, only ever seen from afar.
   const R = rng(911), want = ctx.quality === 'high' ? 15000 : ctx.quality === 'medium' ? 8000 : 3500, sect = 12, buckets: number[][] = Array.from({ length: sect }, () => [])
