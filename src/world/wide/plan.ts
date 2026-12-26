@@ -266,3 +266,10 @@ export const WALLS: readonly (readonly V2[])[] = [
 ]
 /** The painted canyon, cut into the red table. */
 export const CANYON: readonly V2[] = [[636, 57], [636, 117], [656, 161], [648, 204], [636, 245], [604, 270], [552, 279]]
+
+/** The Cold Door on the pass to Snow Cross. While it is snowed shut nobody goes through a strip three metres deep behind it, whichever way they try (canGo): a wall alone lets out whoever pushes long enough. */
+export const DOOR = { x: -38, z: -230, yaw: 2.24 }, coldDoor = { shut: false }
+const DS = Math.sin(DOOR.yaw), DC = Math.cos(DOOR.yaw)
+/** Metres past the door, towards the snow. */
+export const pastDoor = (x: number, z: number) => (x - DOOR.x) * DS + (z - DOOR.z) * DC
+export const inDoorway = (x: number, z: number) => { const v = pastDoor(x, z); return v > -0.3 && v < 3 && Math.abs((x - DOOR.x) * DC - (z - DOOR.z) * DS) < 60 }
