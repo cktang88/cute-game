@@ -33,7 +33,7 @@ function look() {
     const s = l.status(), steps = s === 'open' || s === 'new' ? l.steps?.() ?? [] : []; l.step = steps.find(q => !q.done) ?? null; l.spot = s === 'open' || s === 'new' ? l.step?.at ?? l.at() : null; if (l.spot) l.spot = leads.nearer?.(l) ?? l.spot
     if (s !== l.state) { l.state = s; news.push([l.id, s]) } l.unread = s === 'new' && !!l.letter && !read.has(l.id)
   } catch (e) { console.error('[lead]', l.id, e) }
-  const f = followed ? all.get(followed) : null; if (f && (f.state === 'done' || f.state === 'hidden')) followed = null
+  const f = followed ? all.get(followed) : null; if (!f || f.state === 'done' || f.state === 'hidden') followed = null
   if (followed && f && !can(f) && (auto || !stuck.has(f.id)) && leads.list().some(l => l !== f && can(l) && (l.state === 'open' || l.state === 'new' && !l.unread))) followed = null // never on top while there is nothing to be done about it
   stuck.clear(); for (const l of all.values()) if (!can(l)) stuck.add(l.id)
   if (auto && !none && f && !f.main && leads.list().some(l => l.main && l.state !== 'done' && can(l))) followed = null // a side job was only ever a stand-in
@@ -58,7 +58,16 @@ export const leads = {
   refresh: look,
   setup(e: Emitter, save: SaveApi) {
     events = e
-    save.slice<{ r: string[]; f: string | null; n: boolean }>('leads', { save: () => ({ r: [...read], f: followed, n: none }), load: d => { read.clear(); for (const i of d.r) read.add(i); followed = d.f; none = d.n } })
+    save.slice<{ r: string[]; f: string | null; n: boolean; a?: boolean }>('leads', {
+      save: () => ({ r: [...read], f: followed, n: none, a: auto }),
+      load: d => {
+        read.clear(); for (const i of d.r) read.add(i)
+        // Older saves did not distinguish an automatic suggestion from the player's choice.
+        followed = d.f; none = d.n; auto = d.a ?? false
+        // If they chose a task while short of supplies, the first look must respect it too.
+        stuck.clear(); if (followed && !auto) stuck.add(followed)
+      },
+    })
   },
   /** Called by main once everything is loaded, then each frame. The first look is silent: a loaded game announces nothing again. */
   tick(dt: number) { if (!ready) { look(); ready = true; return } if ((t += dt) > 0.5) { t = 0; look() } },
