@@ -4,6 +4,8 @@ import { found } from '../explore/state.ts'
 import { plumes } from '../play/feathers.ts'
 import { KITE } from '../play/kite.ts'
 import { open, pellSays } from './pell.ts'
+import { SCENT } from '../play/steam.ts'
+import { DOWN } from '../world/wide/kitedown.ts'
 import { designOf } from './jewelry/designs.ts'
 import { knows } from './jewelry/eye.ts'
 import type { Form } from './jewelry/spec.ts'
@@ -22,6 +24,8 @@ const TELL: [id: string, who: string, when: (c: Ctx) => boolean][] = [
   ['still', 'osric', () => plumes.have.length > 1], ['jay', 'fennimore', () => plumes.have.includes('jay')], ['brush', 'nettle', () => plumes.have.includes('goldcrest')],
   ['moves', 'osric', c => c.clock.hour < 20 && KITE.signs.length > 0], ['pending', 'osric', () => has('co-moves') && KITE.signs.length > 5],
   ['right', 'bettony', () => has('bo-w2') && has('bo-read')], ['morning', 'sable', () => has('bo-w0') && has('bo-read')], ['anybody', 'wick', () => has('bo-w1') && has('bo-read')], ['lamps', 'osric', () => has('bo-pier')],
+  ['room', 'barnaby', () => !SCENT.open && (SCENT.tried || S.poi.includes('springs'))], ['grate', 'nettle', () => SCENT.heard.includes('cart')], ['nineteen', 'dorrit', () => SCENT.heard.includes('minutes')], ['nail', 'isolde', () => SCENT.done], ['towels', 'barnaby', () => SCENT.done],
+  ['cheese', 'tilly', c => c.inventory.count('down-cheese') > 0],
 ]
 /** The design that goes with it, if it is new to you. It is owed from now on, whatever happens to the talk. */
 export function gift(id: string) { const g = GIFT[id], [f, k] = (g?.design ?? '').split('.') as [Form, string], d = g && designOf(f, k); if (!d || knows(f, d)) return null; S.due = { design: g.design }; return g }
@@ -32,6 +36,6 @@ export function setupAsides(ctx: Ctx) {
     return async () => { const { say, ask } = BIT[q[0]], a = ask[await speak(c, b, say, ask.map(a => a[0]))], g = gift(q[0]), l = [...a[1], ...(g?.say ?? [])], n = l.length - 1; await speak(c, b, l.slice(0, n)); did('co-' + q[0]); warm(q[1], a[2] ?? 3); if (q[0] === 'bread') { c.inventory.remove(SALT, 1); S.coast = Math.floor(c.clock.day) } return { line: l[n], n, gives: g ? { design: g.design } : undefined } } })
   if (!open()) return
   leads.add({ id: 'mill-salt', title: 'Bread that tastes of nothing', who: 'Tilly', status: () => has('co-bread') ? 'done' : found.has('lw-salt') ? 'open' : 'hidden', at: mill, steps: () => [{ text: 'Take sea salt to Tilly', done: has('co-bread'), at: mill() }] })
-  for (const [id, when] of [['name', () => found.has('lw-wreck') || found.has('lw-steward')], ['fire', () => has('co-lit')]] as const) pellSays.push(() => has('co-' + id) || !when() ? null : async say => { const q = BIT[id], i = await say(q.say, q.ask.map(a => a[0])); await say(q.ask[i][1]); did('co-' + id) })
+  for (const [id, when] of [['name', () => found.has('lw-wreck') || found.has('lw-steward')], ['fire', () => has('co-lit')], ['ledger', () => DOWN.key > 2]] as const) pellSays.push(() => has('co-' + id) || !when() ? null : async say => { const q = BIT[id], i = await say(q.say, q.ask.map(a => a[0])); await say(q.ask[i][1]); did('co-' + id) })
   ctx.events.on('beacon-lit' as never, () => did('co-lit'))
 }

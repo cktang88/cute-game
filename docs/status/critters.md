@@ -144,4 +144,11 @@ List: `docs/bugs.md`, "Movement and camera". All of it with simulated keys, mous
 - Event 'down-bell' with `all`: for 14 s every head comes up and turns to the bells on Kite Down, and Thank You walks over to look, no further than the wall if it is in the fold.
 - Unexplained: in two of some ten runs the finest level had more triangles than it should (body 8,108 instead of 5,008). 423 builds in the browser and 1,859 of a similar shape in Node were all alike, and the sheep looked right.
 - The shop's flock is of this breed now. Open: nobody has listened to the sounds in place; the buttons on a touch screen have not been looked at; no fresh judge has seen them.
-- Not begun: hares, skylarks.
+- Not begun: skylarks (audio asked for a song, `ctx.audio.play('lark')`).
+
+## Hares, on the turf round the chalk hare
+- `src/critters/creatures/harebody.ts` (shape, coat, pose), `hares.ts` (mind). Already, Nearly and Quite Soon. Built after a leveret, not a grown hare: grown ones have a gaunt face and a pale ring round a yellow eye, which reads as a glare.
+- At 15 m one sits up and looks. At 6.5 m it dashes 18 to 29 m on at up to 12 m/s, sits, looks back and waits up to 50 s, five times. Then once round you, a leap with a twist, and it lies down 1.4 m away; E strokes it. Leave and it goes back to its supper, from any point. Event `hare-met`.
+- They come into being when somebody first gets within 136 m with the wide country open. Developer menu: "Hares, on the downs".
+- `node tools/hares.mjs` plays a whole race with the walking keys: settled after 26 s of play, never inside a collider, about 40,000 triangles in 17 meshes for all three near by, 0.04 to 0.16 ms a frame. `node tools/hares.look.mjs <folder>`: poses close to.
+- Not checked: a fresh judge, a small screen, how it goes together with the turf plough of the chalk hare.

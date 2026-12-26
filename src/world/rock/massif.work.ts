@@ -36,5 +36,5 @@ function cut(q: Rim): Massif {
       const R = Math.max(w, d) * .75; for (let i = Math.floor((cx - R) / C); i <= Math.floor((cx + R) / C); i++) for (let j = Math.floor((cz - R) / C); j <= Math.floor((cz + R) / C); j++) { const k = i + ',' + j, l = near.get(k); if (l) l.push(b); else near.set(k, [b]) } } }
   const parts: number[][] = Array.from({ length: q.parts }, () => []); for (const [i, b] of blocks.entries()) parts[Math.floor((Math.atan2(b.z, b.x) / 6.2832 + 1) % 1 * q.parts)].push(i)
   const skin = (only: Set<Block>, level: number, grow = 0) => { const m = mesh(); for (const _ of skinSlowly(blocks, level, h, m, only, grow)); for (let i = 0; i < m.P.length; i++) m.P[i] *= U; return pack([m]) }
-  return { blocks, tiles: parts.filter(l => l.length).map(l => { const only = new Set(l.map(i => blocks[i])); return { near: skin(only, q.low ? 3 : 1), far: skin(only, 3), shade: skin(only, 3, -.1) } }) }
+  return { blocks, tiles: parts.filter(l => l.length).map(l => { const only = new Set(l.map(i => blocks[i])); return { near: skin(only, q.low ? 3 : 1), far: skin(only, 3), shade: skin(only, 4, -.1) } }) }
 }
