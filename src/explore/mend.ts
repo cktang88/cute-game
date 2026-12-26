@@ -33,8 +33,10 @@ export const ease = (t: number) => t * t * (3 - 2 * t)
 /** Look at something for a few seconds, then back to the player. Any key to walk cuts it short after the first second. */
 let look = 0
 export function gaze(ctx: Ctx, from: THREE.Vector3, to: THREE.Vector3, secs: number, fov = 42) {
-  const me = ++look; let t = 0; ctx.cam.focus({ position: from, target: to, fov })
-  job(dt => { t += dt; if (me !== look) return true; if (t < secs && !(t > 1.2 && Math.hypot(ctx.input.move.x, ctx.input.move.y) > .3)) return false; ctx.cam.focus(null); return true })
+  // never out of somebody's run, jump or glide: it waits until they stand, and is let go if they do not
+  const me = ++look, still = () => Math.hypot(ctx.input.move.x, ctx.input.move.y) < .3 && !['glide', 'jump', 'swim', 'run', 'walk'].includes(ctx.player.state); let t = 0, wait = 0, on = false
+  const start = () => { on = true; ctx.cam.focus({ position: from, target: to, fov }) }; if (still()) start()
+  job(dt => { if (me !== look) return true; if (!on) { wait += dt; if (still()) start(); return !on && wait > 6 } t += dt; if (t < secs && !(t > 1.2 && Math.hypot(ctx.input.move.x, ctx.input.move.y) > .3)) return false; ctx.cam.focus(null); return true })
 }
 
 /** Dust, spray or petals thrown up where something lands. */
