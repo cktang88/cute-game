@@ -83,7 +83,7 @@ export function updateSites(ctx: Ctx, dt: number) {
     if (best !== now) { now = best; stage = 0; helping.idle = 0; key = now?.key() ?? ''; ask(ctx, now ?? sites[0], null)
       led = !woken && !!leads.now && !leads.auto /* a game opened again right here: what you chose to follow stays */ }
     woken = true
-    if (now && !led && guide !== 'off') { const l = leads.get(now.lead ?? now.id); if (l && (l.state === 'open' || l.state === 'new')) { led = true; if (leads.now !== l && leads.now?.id !== 'pin') { leads.read(l.id); leads.follow(l.id) } } } // the story opens its lead a moment after we arrive
+    if (now && !led && guide !== 'off') { const l = leads.get(now.lead ?? now.id); if (l && (l.state === 'open' || l.state === 'new')) { led = true; if (leads.now !== l && leads.now?.id !== 'pin' && leads.propose(l.id)) leads.read(l.id) } } // the story opens its lead a moment after we arrive
     if (now && calm && Math.hypot(c.x - now.x, c.z - now.z) < now.r && !found.has('at-' + now.id)) { found.add('at-' + now.id); if (guide !== 'off') gaze(ctx, now.from(), now.to(), 2.4, now.fov ?? 40) }
     helping.site = now; leads.nearer ??= l => { const s = now, p = helping.part; if (!s || (s.lead ?? s.id) !== l.id) return null; if (s.riddle && stage < 2) return { x: s.x, z: s.z, r: s.riddle, ...(s.look ? { look: { say: s.look } } : {}) }; const v = p?.at(); return v ? { x: +v.x.toFixed(1), z: +v.z.toFixed(1) } : null }
   }

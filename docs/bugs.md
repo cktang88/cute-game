@@ -126,6 +126,10 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U27 | The Fish page opens on a giant shape nobody has met, one's own fish far below; lengths rounded; the picture at the side empty for long | Catch three fish, open Notes, Fish | 2 | ui, found by fishing's fresh player | fixed: one's own first and to their own scale, halves of a centimetre, the side picture drawn first |
 | U28 | A letter's banner stays too long and comes back after fishing | Fish while a letter arrives | 2 | ui, found by three fresh players | fixed: 8 s, once; the number on the button stays. The distance under the corner map is hidden while fishing |
 | U29 | The card of a place covers the words of a prompt | Arrive at Lamplight Hollow or Hushwood beside something to use | 2 | ui, found by gather's fresh player | fixed: the prompt wins; a card, notice or hint that touches it is gone until it no longer does |
+| U30 | The card says "Here" and nothing points at the thing; the box is a bench on the card and a workbox in the prompt | Walk up to the workbox with a stone to cut | 2 | ui, third fresh player | fixed: within 12 m a small flame stands over the thing, or at the screen's edge it lies behind; one name, workbox |
+| U31 | What one follows changes by itself on walking into another place | Follow the waterwheel, pass the chess table | 2 | ui, third fresh player | fixed: a place only proposes its job, never over a choice, something begun, or the story (`leads.propose`, tested) |
+| U32 | "Hold Hold to build a bed" | Stand at an unbuilt bed with the petals | 3 | ui, third fresh player | fixed |
+| U33 | A notice half hidden behind an open panel | Hand in at the notice board | 3 | ui, third fresh player | fixed: it waits until the panel closes |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
