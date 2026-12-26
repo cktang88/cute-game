@@ -57,3 +57,6 @@ The aim is the highest thing and is seen first. The means are gold. Any way that
 
 ### The drowned stair (Saltings, Water)
 A round basin whose water follows a stone moon. Wind the moon up its rail and the water stands up in the ring, over the wall and all; one can swim in it and fall out of its side. Six pillars float in it, each with a pin on the wall. A pin holds its pillar where it is. Pin each a little higher than the last, let the moon go down, and there is a stair to the disc in the tower. `tools/tidestair.mjs` plays it, and tries to cheat.
+
+### The Tide Mirror (Saltings, the Work)
+A stone crescent on three round steps holds a silver dish nine metres across, face down. Four panes have fallen out (sand, round wall, keeper's cottage, cliff); the golden wheel is buried; the ring in the bud of stone before it is empty and takes any piece from the player's bench with a stone that remembers the sea. Three turns, and the mirror looks up, the blue line runs round the crescent and down the steps, and the sea comes in. Afterwards the wheel calls the sea in, sends it out, or lets it be, so nobody ever has to wait for a tide. `tools/tidemirror.mjs` plays it.

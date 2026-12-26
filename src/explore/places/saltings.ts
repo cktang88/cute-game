@@ -9,6 +9,7 @@ import * as A from '../arch.ts'
 import { annulus, bronze, carve, drum, GLASS, horseshoe, PALE, studs } from '../makers.ts'
 import { ease, forget, gaze, over, part } from '../mend.ts'
 import { glows } from '../fx.ts'
+import { tideMirror } from './tidemirror.ts'
 import { found, reward, state } from '../state.ts'
 import { type Part, puzzle, use } from '../site.ts'
 
@@ -18,7 +19,13 @@ export const SALT = { x: 40, z: 390 }
 export const HEAD = { x: -40, z: -6, y: 24 }, RING = { x: 6, z: 27, y: -.5 }, MIRROR = { x: 52, z: 6, y: 2 }
 const T = state.tally, TAU = 6.28318, cl = (v: number, a = 0, b = 1) => v < a ? a : v > b ? b : v, sm = (a: number, b: number, v: number) => { const t = cl((v - a) / (b - a)); return t * t * (3 - 2 * t) }
 /** The sea stopped seven years ago with the tide out. The Mirror gives it back: two highs a day. */
-export const tide = (ctx: Ctx) => found.has('work-tide') ? -.35 + Math.sin(ctx.clock.hour / 24 * TAU * 2) * .95 : -1.25
+export const sea = {
+  y: NaN, want: '' as '' | 'in' | 'out', k: 1, secs: 9,
+  /** the first tide in seven years */ come(secs: number) { sea.k = 0; sea.secs = secs }, reset() { sea.want = ''; sea.k = 1; sea.y = NaN },
+  /** where it would like to be */ aim: (ctx: Ctx) => !found.has('work-tide') || sea.want === 'out' ? -1.25 : sea.want === 'in' ? .55 : -.35 + Math.sin(ctx.clock.hour / 24 * TAU * 2) * .95,
+  update(ctx: Ctx, dt: number) { const a = sea.aim(ctx); if (Number.isNaN(sea.y)) { sea.y = a; return } if (sea.k < 1) { sea.k = Math.min(1, sea.k + dt / sea.secs); if (sea.k < .999) { sea.y += (.55 - sea.y) * Math.min(1, dt * 2.6 / sea.secs * 2); return } } sea.y += Math.max(-.16 * dt, Math.min(.16 * dt, a - sea.y)) },
+}
+export const tide = (ctx: Ctx) => Number.isNaN(sea.y) ? sea.aim(ctx) : sea.y
 
 /** Stand-in ground until world's is there. */
 function ground(x: number, z: number) {
@@ -32,8 +39,8 @@ function ground(x: number, z: number) {
 }
 export function saltings(ctx: Ctx) {
   const lay = bench(ctx, { ...SALT, r: 125, ground, sea: () => tide(ctx), col: (h, _x, _z, s) => s > 1.1 ? '#e6e2d3' : h > 4.5 ? s > .7 ? '#c9c79a' : '#7f9a55' : h > 1.6 ? '#cdbb86' : h > -.2 ? '#d9c79c' : '#a8936c' })
-  lighthouse(ctx); stair(ctx)
-  const p = new Place(ctx, 'saltings', SALT.x, SALT.z, 8600); p.movers.push(lay); p.finish()
+  lighthouse(ctx); stair(ctx); tideMirror(ctx)
+  const p = new Place(ctx, 'saltings', SALT.x, SALT.z, 8600); p.movers.push((c, dt) => sea.update(c, dt), lay); p.finish()
   dev({ group: 'Go', label: 'The Saltings (bench)', find: 'sea lighthouse tide stair', actions: { Lighthouse: c => c.player.teleport(SALT.x + HEAD.x + 7, SALT.z + HEAD.z + 6, 2.6), Stair: c => c.player.teleport(SALT.x + RING.x, SALT.z + RING.z - 16, 0) } })
 }
 
