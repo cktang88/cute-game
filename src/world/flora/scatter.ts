@@ -62,6 +62,8 @@ export class Scatter {
   protected fill(tiles: Float32Array[]) { let o = 0; this.cells = []; for (const a of tiles) { const n = Math.min(a.length / STRIDE, this.total - o); if (n <= 0) break; this.data.set(n * STRIDE < a.length ? a.subarray(0, n * STRIDE) : a, o * STRIDE)
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, s = 0; for (let b = 0; b < n * STRIDE; b += STRIDE) { x0 = Math.min(x0, a[b]); x1 = Math.max(x1, a[b]); y0 = Math.min(y0, a[b + 1]); y1 = Math.max(y1, a[b + 1]); z0 = Math.min(z0, a[b + 2]); z1 = Math.max(z1, a[b + 2]); s = Math.max(s, a[b + 3]) }
     const h = this.radius * s; this.cells.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 + h, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + h * 1.15, o, n }); o += n } }
+  /** Takes it out of the world and gives its memory back. */
+  dispose() { const i = all.indexOf(this); if (i >= 0) all.splice(i, 1); stale.delete(this); for (const d of [...this.draws, ...(this.shadow ? [this.shadow] : [])]) { d.mesh.removeFromParent(); d.geo.dispose(); (d.mesh.material as THREE.Material).dispose(); d.mesh.customDepthMaterial?.dispose() } }
   /** plants it holds now */ count2() { let n = 0; for (const c of this.cells) n += c.n; return n }
   private make(scene: THREE.Scene, src: THREE.BufferGeometry, near: number, far: number, lod: number[], bend: number, shadow: boolean, mat?: (lod: number[]) => THREE.Material): Draw {
     const body = this.body(src)

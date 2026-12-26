@@ -20,6 +20,8 @@ Checked in water, leaving it, gliding, climbing, slopes, hops, the village and t
 **Framed shots** (`cam.focus`) of anybody now wait while the player runs, jumps or glides, and begin once they stand or the controls are locked. One gate for all callers, in the camera.
 **Sitting against a back:** `player.sit(at, yaw, true)` lays the tail round the hip and into the lap; the same for a rig, `rig.sit(true, true)`. Looked at with fox, red panda, cat, squirrel and beaver in two armchairs. **house:** pass it for seats with a back. The seat height lies 6 to 8 cm under the cushion on wing-chair, rocking-chair and orchard-chair, so legs sink in there.
 
+**Doorways:** indoors the lens is tied to what it can see: walking through an arch while the view turns used to leave a wall in between for up to two seconds (found by baking's blind player). Now 0 of 40,320 views, both cameras: `node tools/arch.mjs`. Whipping the view round in a doorway draws the lens in quickly.
+
 **Round rooms:** the lens keeps inside the lighthouse's curved wall, 0 of 9,600 views outside (`node tools/roundroom.mjs`).
 
 ## Bell frogs (new, for the Drowned Wood)
