@@ -184,7 +184,7 @@ Blind player eight, in critters' new garden view: eight of eight squares as plan
 | gorge | fern crooks | fern crooks | soup, pie |
 | city | glazed tiles, wild grapes on column drums | the same | Sable's records, Dorrit's blue letter; grape tart |
 | crowns | a fallen nest with blue eggshells, cones | nests, amber | Dorrit's blue letter, a shelf |
-| rock of gorge and city | malachite (10 seams) | | the bench and the Root Loom, once jewelry adds it to GEMS |
+| rock of gorge and city | malachite (10 seams) | | the bench (polished round) and the Root Loom |
 
 Placed by rule beside the roads; the districts come from `elderAt`. What a trunk or its roots cover rolls out by itself (`rollOut`). Stump, bark, scrape, nest and column stay standing when picked (`BARE`, `STAYS`). `tools/eldertest.mjs`.
 Off the roads there is also a hoard now and then (`hoard`, about 20): a hollow stump full of nuts, with one better thing under them. A find can be taken from 3.4 m, because the camera makes that look like touching.
