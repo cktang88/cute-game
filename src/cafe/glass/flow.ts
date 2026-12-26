@@ -28,8 +28,8 @@ export class Flow {
     this.M = {
       flat: mat('uniform vec4 c; void main(){ gl_FragColor=c; }', { c: new THREE.Vector4() }),
       force: mat(/* glsl */`uniform sampler2D tV,tC; uniform float dt; uniform vec4 uJet; /* x, speed, radius, reach */ uniform vec4 uW,uStir,uCube[${CUBES}]; void main(){ vec2 p=pos(u); if(u.y>uBox.z){ gl_FragColor=vec4(0.); return; } vec2 v=texture2D(tV,u).xy; v=texture2D(tV,tex(p-v*dt)).xy*exp(-dt*.55);
-        vec4 c=texture2D(tC,u); v.y-=dot(c,uW)*dt*2.6; vec2 q=p*3.1+vec2(0.,uBox.w*.7); float e=.35; vec2 cu=vec2(noise(q+vec2(0,e))-noise(q-vec2(0,e)),noise(q-vec2(e,0))-noise(q+vec2(e,0))); v+=cu*length(v)*dt*3.4;
-        float top=uBox.z*uBox.y-p.y,dx=p.x-uJet.x-sin(uBox.w*5.+top*3.)*.05*top; float w=uJet.z*(1.+top*.55); float g=exp(-dx*dx/(w*w))*smoothstep(uJet.w,uJet.w*.35,top); v.y=mix(v.y,-uJet.y,clamp(g*dt*22.*step(.001,uJet.y),0.,1.));
+        vec4 c=texture2D(tC,u); v.y-=dot(c,uW)*dt*2.6; vec2 q=p*3.1+vec2(0.,uBox.w*.7); float e=.35; vec2 cu=vec2(noise(q+vec2(0,e))-noise(q-vec2(0,e)),noise(q-vec2(e,0))-noise(q+vec2(e,0))); v+=cu*length(v)*dt*6.5;
+        float top=uBox.z*uBox.y-p.y,dx=p.x-uJet.x-(sin(uBox.w*5.+top*3.)*.07+sin(uBox.w*2.1-top*5.)*.09)*top; float w=uJet.z*(1.+top*.55); float g=exp(-dx*dx/(w*w))*smoothstep(uJet.w,uJet.w*.35,top); v.y=mix(v.y,-uJet.y,clamp(g*dt*22.*step(.001,uJet.y),0.,1.));
         vec2 d=p-uStir.xy; v=mix(v,uStir.zw,clamp(exp(-dot(d,d)*9.)*dt*18.*step(.001,dot(uStir.zw,uStir.zw)),0.,1.));
         for(int i=0;i<${CUBES};i++){ vec2 b=p-uCube[i].xy; float s=sin(uCube[i].w),k=cos(uCube[i].w); b=abs(vec2(k*b.x+s*b.y,k*b.y-s*b.x))-uCube[i].z; v*=mix(1.,.25,smoothstep(.06,-.04,max(b.x,b.y))*step(.01,uCube[i].z)); }
         float l=length(v); v*=min(1.,3.5/max(l,1e-3)); gl_FragColor=vec4(v,0.,1.); }`, { tV: null, tC: null, dt: 0, uJet: new THREE.Vector4(), uW: this.weight, uStir: new THREE.Vector4(), uCube: this.cubes }),
