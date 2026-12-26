@@ -19,6 +19,7 @@ export const items: ItemsApi = {
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 2), new THREE.MeshStandardMaterial({ color: d.color, roughness: 0.6 })); m.position.y = 0.4; m.castShadow = true
     return new THREE.Group().add(m)
   },
+  redraw(id) { icons.delete(id) },
   icon(id) {
     if (icons.has(id)) return icons.get(id)!
     const gem = cutStone(id); if (gem) { icons.set(id, gem); return gem }

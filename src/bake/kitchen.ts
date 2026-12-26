@@ -41,6 +41,8 @@ function finish(c: Ctx, r: Recipe, fills: string[], tone: Tone, note = '', n = m
   const id = encode(r.id, fills, tone), first = !B.made[r.id]; B.made[r.id] = (B.made[r.id] ?? 0) + r.makes * n; B.last[r.id] = { tone, fills: [...fills] }; c.inventory.add(id, r.makes * n); c.events.emit('craft', { id }); const name = c.items.get(id).name
   if (learn(r.id)) c.ui.toast('Nobody showed you that one. It is yours now.', { title: `You have invented ${name.toLowerCase()}`, icon: id, kind: 'good' }); else c.ui.toast(first ? `${name}. The first of its kind from this kitchen` : n > 1 ? `${name}, a tray of ${WORD[n]}` : note || name, { icon: c.items.icon(id), kind: 'good' })
 }
+/** The loaf looks as it was cut last, in the world and in its picture. */
+function keepCuts(c: Ctx, r: Recipe, cuts?: number[][]) { if (!cuts) return; B.cuts[r.id] = cuts; for (const i of c.inventory.all()) if (i.id.startsWith(`bk_${r.id}.`)) c.items.redraw(i.id); for (const t of ['p', 'g', 'd']) c.items.redraw(`bk_${r.id}.${t}`) }
 const titled = (r: Recipe) => cap(r.id === 'walnutbread' ? 'nut bread' : r.name)
 async function byHand<T>(title: string, c: Ctx, f: (k: ReturnType<typeof openCounter>) => Promise<T>) { if (busy) return null; busy = true; let out: T | null = null; await new Promise<void>(res => { const k = openCounter(c, title, res); void f(k).then(v => { out = v; k.close() }) }); busy = false; return out as T | null }
 /** Dough from the bag to under the cloth. Nothing is taken until it is covered. */
@@ -48,7 +50,7 @@ async function mix(c: Ctx, r: Recipe, fills: string[]) {
   const w = await byHand(titled(r), c, k => k.run(knead(r.id === 'walnutbread' && fills[0] ? filling(fills[0])!.word.toLowerCase() + 's' : ''))); if (w === null) return
   spend(c, r, fills); did('kneaded'); if (r.id === 'sourdough' && B.jar) B.jar.fed = now(c); B.doughs.push({ r: r.id, fills, at: now(c), work: w, ...many(r) > 1 && { n: many(r) } }); c.ui.toast('Under a cloth, by the range. An hour or two, or as long as you like: it waits for you', { icon: c.items.icon('flour') })
 }
-async function finishLoaf(c: Ctx, d: Dough) { const r = recipe(d.r)!, o = await byHand(titled(r), c, k => k.run(r.form === 'plait' ? plait() : r.form === 'flat' ? flat() : r.form === 'melon' || r.form === 'steamed' ? buns(d.fills) : loaf(!!d.fills.length, lookOf(d.r)))); if (!o || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); if (o.cuts) B.cuts[r.id] = o.cuts; finish(c, r, d.fills, o.tone, o.note, d.n ?? 1) }
+async function finishLoaf(c: Ctx, d: Dough) { const r = recipe(d.r)!, o = await byHand(titled(r), c, k => k.run(r.form === 'plait' ? plait() : r.form === 'flat' ? flat() : r.form === 'melon' || r.form === 'steamed' ? buns(d.fills) : loaf(!!d.fills.length, lookOf(d.r)))); if (!o || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); keepCuts(c, r, o.cuts); finish(c, r, d.fills, o.tone, o.note, d.n ?? 1) }
 /** Your paws know the way: nothing to do by hand, and it comes out as it did before. */
 function again(c: Ctx, r: Recipe) {
   const l = B.last[r.id]; if (!l || !enough(c, r)) return; const n = many(r); spend(c, r, l.fills); did('kneaded'); if (r.id === 'sourdough' && B.jar) B.jar.fed = now(c)
@@ -65,7 +67,7 @@ async function makeTart(c: Ctx, r: Recipe, fills: string[]) { const o = await by
 async function makePie(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Pie', c, k => k.run(pie(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 async function makeJam(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Jam', c, k => k.run(jam(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 /** No yeast, no waiting: mixed, shaped and baked in one go. */
-async function makeQuick(c: Ctx, r: Recipe) { const o = await byHand(titled(r), c, k => k.run(loaf(false, lookOf(r.id)))); if (!o) return; if (o.cuts) B.cuts[r.id] = o.cuts; spend(c, r, []); did('kneaded'); finish(c, r, [], o.tone, o.note) }
+async function makeQuick(c: Ctx, r: Recipe) { const o = await byHand(titled(r), c, k => k.run(loaf(false, lookOf(r.id)))); if (!o) return; keepCuts(c, r, o.cuts); spend(c, r, []); did('kneaded'); finish(c, r, [], o.tone, o.note) }
 const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'jar' ? makeJam : r.form === 'pie' ? makePie : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
 const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait', 'sweetbun', 'steamed', 'flat', 'jam']
 /** Where to go for what is missing. */
