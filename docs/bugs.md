@@ -26,6 +26,7 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | 6 | The Saltings' finds (oysters, glass, salt, samphire, carnelian) are gone since the country grew | ?wide, walk the flats | 2 | gather | fixed: they are sought along the coast wherever it lies, and never under what others built, `tools/shoretest.mjs` |
 | 7 | Standing by a crystal the key picks up driftwood or reeds | An aquamarine on the lake shore | 2 | gather | fixed: a crystal comes first |
 | 8 | Rare finds are passed at 2 to 17 m without being seen | A walk with raised luck | 3 | gather | open, a matter of looks, after the bug pass |
+| 9 | E picks flowers when you walk up to somebody who stands among them | Isolde at half past ten, from 3 m | 2 | gather | fixed: with a person a few steps in front of you the meadow is silent |
 
 ## Sound
 
@@ -207,6 +208,6 @@ Every activity of `src/play` was started with real keys and interrupted in eleve
 | P7 | Holding on after a drawing is finished starts another | Keep Space down | 3 | play | fixed |
 | P8 | Nothing says that a key wants holding | Swing, drawing, twine | 2 | play | fixed: the bar says "Hold" |
 | P9 | The solved sluice does not say where its water went | Aqueduct before the wheel | 2 | play | fixed: it names the wheel and the bridge |
-| P10 | While mining, the next E may go to a flower beside the rock | Strike the amber once, press E | 2 | gather | told |
+| P10 | While mining, the next E may go to a flower beside the rock | Strike the amber once, press E | 2 | gather | fixed: once struck, the rock keeps the key |
 | P11 | The hero is out of the picture while a fish is reeled in; the stool by the falls is hard to find | Falls pool | 3 | fishing | told |
 | P12 | The bag's total does not count everything in it | Pick seed heads, open the bag | 3 | ui | told, not repeated |
