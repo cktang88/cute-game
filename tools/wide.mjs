@@ -137,7 +137,9 @@ P.ROADS.forEach((r, ri) => { if (!r.pass) return; const c = P.roadCurves[ri], y 
   P.ROADS.forEach((r, ri) => { const c = P.roadCurves[ri], y = profile(r, c); near(c, 9.5, (k, d, s) => { const w = 1 / (0.3 + d * d * d * d); sum[k] += lay(y, s) * w; wt[k] += w; dist[k] = Math.min(dist[k], d); on[k] = Math.max(on[k], r.pass ? smooth(1, 6, s) : 1) }) })
   for (let k = 0; k < NN; k++) if (wt[k]) { const r = hyp(X(k % n), X(k / n | 0)); H[k] = lerp(H[k], sum[k] / wt[k], (1 - smooth(2.6, 9, dist[k])) * on[k]) }
 }
-chalk(false); say('roads')
+{ // the way along the cliff foot to the Sea Cave stays as it was laid
+  const was = H.slice(); chalk(false); const c = P.roadCurves[P.ROADS.findIndex(r => r.id === 'salt-cave')]; near(c, 9.5, (k, d) => { H[k] = lerp(was[k], H[k], smooth(4, 9.5, d)) }) }
+say('roads')
 
 // ---- 6. checks
 if (process.env.DBG) { const ri = P.ROADS.findIndex(r => r.id === process.env.DBG), c = P.roadCurves[ri]; c.forEach(p => console.log(p.map(v => v.toFixed()).join(), get(...p).toFixed(2), surf(...p).toFixed(2))) }

@@ -91,7 +91,9 @@ function devRow(ctx: Ctx) {
   const w = el('div', 'dev-set'), sw = el('button', 'switch'), ask = el('div', 'reload'); sw.type = 'button'; sw.setAttribute('aria-pressed', String(settings.dev))
   const starts = () => { ask.replaceChildren(el('span', 'soft grow', 'It opens in a save of its own. Your game waits exactly as you leave it.')); const real = !!store.get(REAL_SAVE) || !settings.dev; if (store.get(DEV_SAVE) && !settings.dev) ask.append(btn('Carry on testing', () => switchDev(ctx, true), 'btn small main')); if (real) ask.append(btn('A copy of my game', () => switchDev(ctx, true, 'copy'), 'btn small')); ask.append(btn('Start fresh', () => switchDev(ctx, true, 'fresh'), 'btn small')) }
   sw.onclick = e => { e.preventDefault(); ctx.audio.play('ui-click'); if (settings.dev) { switchDev(ctx, false); return } const open = sw.getAttribute('aria-pressed') !== 'true'; sw.setAttribute('aria-pressed', String(open)); if (open) { starts(); ask.scrollIntoView({ block: 'nearest' }) } else ask.replaceChildren() }
-  if (settings.dev) starts(); w.append(row('Developer mode', settings.dev ? 'This is the test save. Off goes back to your real game.' : 'Go anywhere, have anything, try any part at once', sw), ask); return w
+  if (settings.dev) starts(); w.append(row('Developer mode', settings.dev ? 'This is the test save. Off goes back to your real game.' : 'Go anywhere, have anything, try any part at once', sw), ask)
+  if (settings.dev) { const o = el('button', 'switch'); o.type = 'button'; o.setAttribute('aria-pressed', String(settings.openLands)); o.onclick = e => { e.preventDefault(); ctx.audio.play('ui-click'); if (!saveWithWarning(ctx)) return; setSettings({ openLands: !settings.openLands }); nosave(); try { sessionStorage.setItem('mosswick-begin', '1') } catch { /* the title it is */ } location.reload() }; w.append(row('Open the unfinished lands', 'Rough ground, few manners. The game loads again', o)) }
+  return w
 }
 const MET_VIEW = 'mosswick-met-view'
 export function openSettings(ctx: Ctx) {
@@ -133,7 +135,7 @@ const KEYS: Record<'keys' | 'pad' | 'touch', [string, [string, string][]][]> = {
     ['Under the umbrella', [['A', 'Let go to drop. Or tap in the air to stay up, and again to drop'], ['L', 'Steer'], ['RB', 'A warm gust, straight up. Three to a flight']]],
     ['Beside a bed', [['X', 'Dig, pick, water, or choose what to plant'], ['L', 'Through the seeds'], ['LB', 'Look from above'], ['B', 'Back']]],
     ['Pages and lists', [['L', 'Move about'], ['A', 'Choose'], ['B', 'Back']]],
-    ['Decorating', [['X', 'The next piece, then the buttons'], ['A', 'Pick up, and put down'], ['L', 'Move it a step'], ['R', 'Look'], ['LB RB', 'Turn it'], ['Y', 'Its colours, and back'], ['Back', 'Catalogue'], ['RT', 'The next room'], ['B', 'Back'], ['Start', 'Done']]],
+    ['Decorating', [['X', 'The next piece, then the buttons'], ['A', 'Pick up, and put down'], ['L', 'Move it a step'], ['R', 'Look'], ['LB RB', 'Turn it'], ['Y', 'Its colours, and back'], ['Back', 'Catalogue, and with something small in hand another shelf'], ['L3', 'Put away'], ['LT', 'Undo'], ['RT', 'The next room'], ['B', 'Back'], ['Start', 'Done']]],
     ['Taking a photograph', [['L', 'Move the camera'], ['R', 'Look'], ['LB RB', 'Down, up'], ['A', 'Take it'], ['B', 'Done']]],
   ],
   touch: [

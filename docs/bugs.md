@@ -57,6 +57,10 @@ Found by `tools/wander.mjs`, which plays at random with real keys and a real mou
 | M7 | Among the beds "right" is not the next square, and the distance jumps by up to 3 m near the shed | Walk the garden | 2 | critters | fixed, `tools/rows.mjs` |
 | M8 | Whipping the view round in a doorway moves the lens by up to 2.7 m in one frame | House, run through a door, sweep the mouse | 3 | critters | open: the other way is a wall in the picture |
 | M9 | `tools/everyrail.mjs` reports three lengths at the Old Mother | `node tools/everyrail.mjs 0` | - | explore | no hole: the tester walks down the stair beside the rail |
+| M10 | Walking away from a tree, its trunk fills the picture and hides the hero | Stand in front of a willow or maple, walk away from it | 1 | critters, in `src/world/flora/material.ts` | fixed: trunks and boughs dissolve near the lens and between it and the hero; pictures by `tools/treelens.mjs` |
+| M11 | At night the hero's fur is as bright as at noon | Any close view after dark, away from lamps | 2 | critters | fixed |
+| M12 | A butterfly against the lens fills the picture | Stand among flowers by day | 3 | explore | open, fix suggested to them |
+| M13 | Fur on paws and forearms shows bald tan patches; dark gaps under the belly when seated, seen from the front | Hold a fish up; sit by the river | 2 | critters | open |
 ## Interface
 
 Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).
@@ -74,8 +78,9 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U9 | Words of the field-note tabs run into each other at the largest letters | Letters 150 %, 1280x720 | 3 | ui | fixed, `storm text` |
 | U10 | The hint lies over the bar at the largest letters, and over the paw button on a phone | Letters 150 %, 1280x720; or a phone, new game | 3 | ui | fixed, looked at |
 | U11 | On a phone the letter size does nothing above 100 % | Phone, Settings, letters 150 % | 2 | ui | fixed: up to a fifth larger there, `storm text --size 390x844` |
+| U12 | On an upright phone the names of the lands are cut off at the edge of the wide map | `?wide`, map, zoom out | 3 | ui | fixed, looked at |
 
-Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it.
+Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
 ## House
 
@@ -84,8 +89,11 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H1 | A piece from the shop is yours for nothing | Decorate, take a sofa from the catalogue, reload while it is in your hand | 1 | house | fixed, `src/house/dev/cases.mjs` |
 | H2 | Furniture blocks the doorway of a new room, and pictures hang in the opening, in all four homes | Buy the library or the conservatory | 2 | house | fixed, the builders move it or put it in the bag and say so; old saves too. Checked room by room, `bugs.mjs` lists misfits with WHY=1 |
 | H3 | A lamp stands through the shelf of the kitchen dresser in three homes | Move into Fernery, Stillwater or Hollow | 3 | house | fixed |
+| H4 | A lamp on the ceiling can never be switched off | Look for its switch | 2 | house | fixed: a switch by the way into every room with lamps, first the ceiling, then all; `cases.mjs switch` |
+| H5 | A small thing bought with the keys goes on top of the tallest cupboard, where nobody sees it | Decorate in the kitchen, Enter on the stockpot, Enter | 2 | house | fixed: tables and counters first, and whatever was just put down stays outlined and named; `cases.mjs "small thing"` |
+| H6 | On a gamepad nothing in the catalogue, the bar or Your homes can be reached while decorating, there is no undo, and the help names keys | Decorate with a pad | 1 | house | fixed, `src/house/dev/pad.mjs`: walk, switch, buy, undo, put away, move house |
 
-Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad.
+Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 
 ## Café
 
@@ -134,3 +142,16 @@ Every work and puzzle was played with the real E key and disturbed at each step:
 | E6 | The great light once did not take the key while three tests ran at once | Not repeated in later runs | ? | explore | open |
 
 By design: the frogs, the Listening Stones and the crystals begin their tune again after a reload. All three can still be finished.
+
+## Jewelry
+
+Found by `node src/shop/dev/fit.mjs`, every design on every animal, measured on the posed skin. The bench itself was played by real keys with `node src/shop/dev/keys.mjs` and nothing broke.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| J1 | Rings and bracelets stand round the wrist like a hoop | Wear one, look from the side | 2 | jewelry | fixed, `fit.mjs`: the bent wrist is half as thick as it was modelled |
+| J2 | Earrings hang beside the ear and not from it on the deer, mouse, owl and frog | Wear a cluster | 2 | jewelry | fixed, `fit.mjs` |
+| J3 | Anklets lie round the foot like a hoop | Wear one with charms | 2 | jewelry | fixed, `fit.mjs` |
+| J4 | Watch and buckle hang clear of their belt, brooches slip under the chin, ear cuffs miss small ears | Wear them on otter or badger | 2 | jewelry | fixed, `fit.mjs` |
+| J5 | The bells of the longevity lock are lost in the mouse | Mouse, cloud lock | 3 | jewelry | fixed, looked at |
+| J6 | Some stones lie partly in the skin: circlets and pins on the frog, three rings on otter, badger, hedgehog, bunny or squirrel | `fit.mjs` | 3 | jewelry | open, 15 of 1,296 |

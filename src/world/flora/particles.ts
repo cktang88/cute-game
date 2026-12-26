@@ -14,7 +14,7 @@ attribute vec4 iA; attribute vec4 iB; varying vec3 vC; varying vec2 vQ; varying 
 ${WIND_GLSL}
 void main(){ float life = abs(iB.x), t = iB.x < 0. ? clamp((uTime+iB.y)/life, 0., 1.) : fract((uTime+iB.y)/life), h = iA.w; vec3 p = iA.xyz; vec2 w = windAt(vec3(p.x,0.,p.z));
   float fall = min(1., t*1.25); p.y += h*(1.-fall)+.04; p.xz += normalize(uWind)*fall*h*.55 + w*2.*fall + vec2(sin(uTime*1.3+iB.y*9.), cos(uTime*1.1+iB.y*7.))*.4*sin(fall*3.14);
-  float a = (uTime*1.7+iB.y*13.)*(1.-step(1.,fall)) + iB.y*5., b = fall < 1. ? sin(uTime*2.3+iB.y*5.)*1.1 : 1.45; vec3 q = vec3(position.x, position.y*.8, 0.)*iB.z*smoothstep(0.,.06,t)*smoothstep(1.,.94,t);
+  float a = (uTime*1.7+iB.y*13.)*(1.-step(1.,fall)) + iB.y*5., b = fall < 1. ? sin(uTime*2.3+iB.y*5.)*1.1 : 1.45; vec3 q = vec3(position.x, position.y*.8, 0.)*iB.z*smoothstep(0.,.06,t)*smoothstep(1.,.94,t)*smoothstep(1.4,2.8,distance(cameraPosition,p)); // none drifts across the lens
   float cb=cos(b), sb=sin(b), ca=cos(a), sa=sin(a); q = vec3(q.x, q.y*cb, q.y*sb); vec3 n = vec3(0.,-sb,cb); q = vec3(ca*q.x+sa*q.z, q.y, ca*q.z-sa*q.x); n = vec3(sa*n.z,n.y,ca*n.z);
   float pk = floor(iB.w); vC = vec3(floor(pk/65536.),mod(floor(pk/256.),256.),mod(pk,256.))/255.; vQ = position.xy; vL = .55+.45*abs(dot(n,uSunDir)); vD = distance(uEye,p); gl_Position = projectionMatrix*viewMatrix*vec4(p+q,1.); }`
 const FALL_F = /* glsl */`varying vec3 vC; varying vec2 vQ; varying float vL; varying float vD; uniform vec3 uSunColor, uSkyColor, uFogColor; uniform float uNight;

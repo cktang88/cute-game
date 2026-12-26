@@ -3,7 +3,7 @@ type Map = { on: string; b: Record<number, string>; dirs: string[]; /** seconds 
 const VIEWS: Map[] = [
   { on: '.gw:not(.out)', b: { 0: 'Enter', 2: 'Enter', 1: 'Escape', 9: 'Escape' }, dirs: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], step: 0.2 },
   { on: '.house-snapmode', b: { 0: 'Space', 2: 'Space', 1: 'Escape', 9: 'Escape', 4: 'KeyQ', 5: 'KeyE' }, dirs: ['KeyA', 'KeyD', 'KeyW', 'KeyS'], step: 0, look: true },
-  { on: '.house-deco', b: { 0: 'Enter', 1: 'Escape', 2: 'Tab', 3: 'KeyF', 4: 'KeyQ', 5: 'KeyE', 7: 'KeyN', 8: 'KeyC', 9: 'KeyB', 11: 'KeyT', 10: 'KeyX' }, dirs: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], step: 0.16, look: true },
+  { on: '.house-deco', b: { 0: 'Enter', 1: 'Escape', 2: 'Tab', 3: 'KeyF', 4: 'KeyQ', 5: 'KeyE', 6: 'KeyU', 7: 'KeyN', 8: 'KeyC', 9: 'KeyB', 11: 'KeyT', 10: 'KeyX' }, dirs: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], step: 0.16, look: true },
 ]
 const down = new Set<string>(), was: boolean[] = []; let wait = 0, dir = -1, drag = false, view: Map | null = null
 const say = (t: 'keydown' | 'keyup', code: string, repeat = false) => { t === 'keydown' ? down.add(code) : down.delete(code); (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(t, { code, key: code === 'Space' ? ' ' : code.replace('Key', '').toLowerCase(), repeat, bubbles: true, cancelable: true })) }

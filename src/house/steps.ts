@@ -50,7 +50,9 @@ export function offer(p: Placed, r: Room, yaw: number): boolean {
   const f = furn(p), cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2; p.p = undefined
   if (f.kind === 'window') { const l = windows(), m = [...l.filter(w => w.r === r), ...l]; for (const w of m) { dress(p, w); if (!why(p)) return true } return false }
   if (f.kind === 'wall') { for (const s of [...sides].sort((a, b) => Math.cos(SIDES[b].yaw - yaw) - Math.cos(SIDES[a].yaw - yaw))) { if (r.ceil === 'open' && s !== 'n') continue; const L = sideLen(r, s), [x, z] = toWorld({ x: sideOrigin(r, s)[0], z: sideOrigin(r, s)[1], r: SIDES[s].yaw }, L / 2, 0); for (const y of [1.55, 1.9, 2.3]) if (y < wallH(r, s, x, z)) for (let i = 0; i < 2 * L / STEP; i++) { onWall(p, r, s, L / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * STEP, y, true); if (!why(p)) return true } } return false }
-  if (f.kind === 'small') for (const q of home.items) if (q.room === r.id && furn(q).kind === 'floor' && !home.lifted.has(q.u) && !q.p) for (const t of furn(q).tops ?? []) for (const k of [0, -0.5, 0.5, -0.85, 0.85]) { const [x, z] = toWorld(q, (t.x ?? 0) + k * t.hx, t.z ?? 0); if (perch(p, q, { x, y: q.y + t.y, z }) && !why(p)) return true }
+  // tables and counters nearest the middle first: on top of a cupboard nobody would find it again
+  const tops = f.kind !== 'small' ? [] : home.items.filter(q => q.room === r.id && furn(q).kind === 'floor' && !home.lifted.has(q.u) && !q.p).flatMap(q => (furn(q).tops ?? []).map(t => { const y = q.y + t.y; return { q, t, k: Math.hypot(q.x - cx, q.z - cz) + (y > 1.4 ? 50 : y < 0.35 ? 20 : 0) } })).sort((a, b) => a.k - b.k)
+  for (const { q, t } of tops) for (const k of [0, -0.5, 0.5, -0.85, 0.85]) { const [x, z] = toWorld(q, (t.x ?? 0) + k * t.hx, t.z ?? 0); if (perch(p, q, { x, y: q.y + t.y, z }) && !why(p)) return true }
   p.p = p.side = undefined; p.room = r.id; return findSpot(p, cx, cz)
 }
 /** Where a piece is, in words. */

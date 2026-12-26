@@ -12,9 +12,9 @@ const look = async params => {
     const block = []; if (wide) for (const [i, cu] of P.roadCurves.entries()) for (const [x, z] of cu) for (const o of c.spaces.world.colliders) { const [X, Z] = k(o); if (o.kind === 'circle' && !(o.y1 < -50) && Math.hypot(X - x, Z - z) < o.r + 0.6) block.push([P.ROADS[i].id, X.toFixed(1), Z.toFixed(1), o.r.toFixed(1), o.__from, o.y0 ?? '', o.y1 ?? '', 'road', (await import('/src/world/wide/ground.ts')).roadDist(X, Z).toFixed(1)].join(' ')) }
     let bytes = 0; const seen = new Set(); c.spaces.world.scene.traverse(o => { const g = o.geometry; if (!g || seen.has(g)) return; seen.add(g); for (const a of [...Object.values(g.attributes), g.index]) if (a?.array && !seen.has(a.array.buffer)) { seen.add(a.array.buffer); bytes += a.array.byteLength } })
     return { solid, use, block: [...new Set(block)], mb: bytes / 1e6, heap: performance.memory ? performance.memory.usedJSHeapSize / 1e6 : 0, tex: c.renderer.info.memory.textures, geo: c.renderer.info.memory.geometries }
-  }, !!params); await g.close(); return { ...r, setup }
+  }, params !== '&wide=0'); await g.close(); return { ...r, setup }
 }
-const [a, b] = await Promise.all([look(''), look(same ? '' : '&wide')])
+const [a, b] = await Promise.all([look('&wide=0'), look(same ? '&wide=0' : '&wide=1')])
 const key = p => p.map(v => typeof v === 'number' ? v.toFixed(1) : v).join(' '), gone = (x, y) => { const has = new Set(y.map(key)); return x.filter(p => !has.has(key(p))) }
 const gates = [[53, 240], [-216, 172], [-222, 6], [-38, -230], [202, -198], [224, 142]], far = p => Math.min(...gates.map(g => Math.hypot(p[0] - g[0], p[1] - g[1]))) > 90
 for (const what of ['solid', 'use']) for (const [w, x, y] of [['gone', a, b], ['new', b, a]]) {
