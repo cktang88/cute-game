@@ -61,3 +61,24 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | H1 | A piece from the shop is yours for nothing | Decorate, take a sofa from the catalogue, reload while it is in your hand | 1 | house | fixed, `src/house/dev/cases.mjs` |
 | H2 | Furniture blocks the doorway of a new room, and pictures hang in the opening, in all four homes | Buy the library or the conservatory | 2 | house | fixed, the builders move it or put it in the bag and say so; old saves too. Checked room by room, `bugs.mjs` lists misfits with WHY=1 |
 | H3 | A lamp stands through the shelf of the kitchen dresser in three homes | Move into Fernery, Stillwater or Hollow | 3 | house | fixed |
+
+## Café
+
+Every drink made for a guest, from the order to the handing over: by mouse, by keys alone, by turns, with "Do this for me" taken back and skipped, and put away in every step. `src/cafe/dev/break.mjs` does it all again (parts `keys,mouse,mixed,help,esc,odd`), `src/cafe/dev/reload.mjs` reloads the page in the middle.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| C1 | Without a mouse the paw cannot be moved: no latte art, and the grounds always fall on one spot | Any drink, Space only | 2 | café | fixed: the arrows move the paw, Enter is the big button; `break.mjs keys` |
+| C2 | Pressing the coffee as far as it goes never ends while Space is held | Press, keep holding | 2 | café | fixed: a full press moves on; `break.mjs keys` |
+| C3 | Esc in the pattern book puts the whole drink away | Pour, The book, Esc | 1 | café | fixed: it closes the book; `break.mjs odd` |
+| C4 | Closing the pattern book without choosing starts the pour again and throws away what is in the cup | Pour half, The book, close | 1 | café | fixed: only choosing a page begins again; `break.mjs odd` |
+| C5 | If the guest had to go while the drink was made, it vanishes without a word, and nothing is used up | Guest called away by a story | 2 | café | fixed: you drink it yourself, and are told; `break.mjs odd` |
+| C6 | A drink put away just between two steps can still begin the next one unseen | Esc as a step ends | 2 | café | fixed, by reading; the Esc test covers every step, not that instant |
+| C7 | The prompt at a table goes by the first order, not by the present one | Order changed, tin empty | 3 | café | fixed; `break.mjs odd` |
+| C8 | A good tulip is called a fern; words say "Let go" after you have let go | Tulip with a little shaking | 2 | café | fixed, found by a player who had not seen the game |
+| C9 | The steadying help pulls the milk far from where the paw presses | Heart, press at the edge | 2 | café | better: it pulls about half as hard, and a new pour far from its ring says so. Not played again by a stranger yet |
+| C10 | "That is it" halfway through the swan's neck draws the rest of the neck | Swan, let go early, That is it | 2 | café | open |
+| C11 | The dots of the swan's wing are a cloud with no beginning, and the jug hides them | Swan, with the guide | 2 | café | open |
+| C12 | Two regulars asked to one table: once in three runs one of them did not come | `regulars.mjs`, the pair "back" | 3 | café | open, not explained; alone it always works |
+
+Tried and sound: closing time and midnight in the middle, the sign turned, two orders at once, no beans, no milk, a reload in the middle. Not tried: touch, a real graphics card, sounds by ear.
