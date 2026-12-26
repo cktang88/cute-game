@@ -10,19 +10,20 @@ import { boardTest, pieTest } from './board/hands.ts'
 import { fruitDefs, NEW_FRUIT } from './fruit.ts'
 import { decodeBake, encode, makeDef } from './goods.ts'
 import { kitchenTick, openKitchen, setupKitchen } from './kitchen.ts'
+import { setupOrders, wish } from './orders.ts'
 import { leadTick, setupLead } from './lead.ts'
 import { FILLINGS } from './fillings.ts'
 import { buildGood } from './models.ts'
 import { RECIPES } from './recipes.ts'
 import { B, initBake, learn, now } from './state.ts'
 const CRUMBS = ['Still warm. You burn your tongue and regret nothing.', 'You meant to share it. You shared it with yourself.', 'Crumbs in the fur until Thursday.', 'Good. Better than good. You look round for somebody to tell.']
-export const bakeTest = { B, encode, openKitchen, get board() { return boardTest }, get pie() { return pieTest } }
+export const bakeTest = { B, encode, wish, openKitchen, get board() { return boardTest }, get pie() { return pieTest } }
 for (const [k, q] of Object.entries(FILLINGS)) moreFruit(k, { name: q.word, cut: q.cut, stone: k === 'cherry', seeds: k === 'fig', skin: q.skin, flesh: q.cut === 'slice' ? '#' + new THREE.Color(q.flesh).lerp(new THREE.Color(q.jam), 0.5).getHexString() : q.flesh })
 export const bakeSystems: System[] = [{
   name: 'bake',
   setup(c) {
     c.items.register(fruitDefs())
-    c.items.family('bk_', id => { const d = makeDef(id, k => c.items.get(k)); return d && { ...d, build: () => buildGood(id, decodeBake(id)!) } }); initBake(c); setupKitchen(c); setupLead(c); (window as unknown as { __bake?: unknown }).__bake = bakeTest
+    c.items.family('bk_', id => { const d = makeDef(id, k => c.items.get(k)); return d && { ...d, build: () => buildGood(id, decodeBake(id)!) } }); initBake(c); setupKitchen(c); setupLead(c); setupOrders(c); (window as unknown as { __bake?: unknown }).__bake = bakeTest
     registerItemAction({ id: 'eat-baked', label: 'Eat', icon: 'eat', when: d => d.category === 'baked', run(id) {
       if (!c.inventory.remove(id)) return; c.ui.close('bag'); void c.player.act('eat').then(() => { fed.until = Math.max(fed.until, now(c)) + 7; c.audio.play('pluck', { pitch: 0.8 }); c.ui.toast(CRUMBS[Math.floor(Math.random() * CRUMBS.length)], { icon: c.items.icon(id) }); c.ui.toast('Well fed for a good while: now and then you gather one more than you reached for', { kind: 'good' }) }) } })
     dev({ group: 'House', label: 'Baking', find: 'bread loaf tart flour fruit dough oven recipe', state: () => `${B.doughs.length} under a cloth`, actions: {
