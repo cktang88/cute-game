@@ -28,6 +28,8 @@ The four houses came from the owner, typed directly into the house session: "can
 
 **Jewelry cabinet** (`items/vitrine.ts`, 190 petals): shows up to twelve pieces from the trays, favourites first, and changes by itself when one is made or given a heart. Nothing leaves the bag. E opens the trays; empty, it says how to fill it. Pieces are drawn whole within 1.9 m of the lens (583,000 triangles for a full cabinet) and light from further off (192,000). Gold is turned down indoors (0.42 of the shop's market light), in every room. Seen by day, by night, close up; not judged, not on a real graphics card.
 
+**Fish tanks and the glass dome** (`items/keep.ts`): a tank for five fish (160), a small one for two that grow no longer than 24 cm (55), a dome for one rare find (85). E puts things in and takes them out, back into the bag. Rare finds with a light of their own light the wall after dark in the dome or in any vase or cabinet. Tested: filling, carrying, putting away, undo and redo, leaving the house. Undoing "put away" used to give back a filled vase and leave its flowers in the bag as well; fixed.
+
 **The tearoom, inside** (`cafe.ts`, `items/tearoom.ts`, `sheets.ts`, `green.ts`; developer mode, Cafe, "The tearoom, inside")
 - **No way in yet in normal play**: the door on the green belongs to `src/cafe`, whose prompt opens the counter panel. It needs `enterCafe(ctx)` from `src/house`; the way out is there and lands at the same door.
 - Shut: a sheet over every chair, table and the counter, one shaft of sun (it reaches the left-out cup about nine), dust with paw prints, leaves, cobwebs, folded shutters. Six jobs clear it, then lamps, flowers and a menu arrive. After that it is decorated like any other room.
