@@ -6,7 +6,7 @@ import { uiIcon } from '../ui/icons.ts'
 import { type Kept, type Placed, STYLES, byU, furn, home, kids, restyle, style, type StyleId } from './home.ts'
 import { ROOMS, away, inRoom, owned, planChanged, room, roomAt, type RoomId } from './plan.ts'
 import { giftFor, startFor } from './starts.ts'
-import { why } from './place.ts'
+import { makeWay, why } from './place.ts'
 import { zoneNow } from './light.ts'
 import { taken } from './mirror.ts'
 import { Build, S, WOODS, type Surf } from './geo.ts'
@@ -23,6 +23,12 @@ export const known = (id: StyleId) => id === style.id || !!home.sets[id]
 export function bag(p: Placed) { const inv = home.ctx.inventory; inv.add(p.id, 1); if (p.cloth || p.cloth2 || p.wood) home.dye[p.id] = { cloth: p.cloth, cloth2: p.cloth2, wood: p.wood }; for (const [f] of p.fill ?? []) if (home.ctx.items.has(f)) inv.add(f, 1) }
 const plan = (l: Iterable<RoomId>) => { owned.clear(); for (const r of l) owned.add(r); planChanged() }
 const wrong = () => new Set(home.items.filter(p => why(p)).map(p => p.u))
+/** The wall has a new opening: clear it, and say what was moved. */
+export function clearWay(tell = true) {
+  const { moved, out } = makeWay(); out.forEach(bag); for (const p of [...moved, ...out]) { home.dirty.add(p.room) } if (!moved.length && !out.length) return; home.relight = true; if (!tell) return
+  const the = (l: Placed[]) => { const n = l.filter(p => !p.p).map(p => `the ${furn(p).name.toLowerCase()}`); return n.length > 2 ? `${n.length} things` : n.join(' and ') }
+  home.ctx.ui.toast([moved.length ? `The builders moved ${the(moved)} out of the new doorway.` : '', out.length ? `${moved.length ? 'They' : 'The builders'} found no room for ${the(out)}: see Put away.` : ''].filter(Boolean).join(' '), { icon: 'home' })
+}
 /** Take out what cannot stay, and whatever stands on it. */
 function out(bad: (p: Placed) => boolean): Placed[] { const o = new Set<Placed>(); for (const p of home.items) if (bad(p)) { o.add(p); for (const k of kids(p.u)) o.add(k) } home.items = home.items.filter(p => !o.has(p)); return [...o] }
 const orphans = () => { const l: Placed[] = []; for (;;) { const o = out(p => !!p.p && !byU(p.p)); if (!o.length) return l; l.push(...o) } }
@@ -39,12 +45,12 @@ export function swap(id: StyleId, how: How): { bagged: number; stayed: number } 
   } else if (how === 'bring') { here = mine.map(copy); X.went = copy(mine); X.items = [] }
   const look = home.looks.cafe; restyle(id); if (Y) home.looks = { ...home.looks, ...Y.looks }; home.looks.cafe = look
   if (Y) { // it all stood here before, so only a room built since then can be in the way
-    const now = [...owned]; home.items = here; plan(Y.rooms); const was = wrong(); plan(now); for (const p of orphans().concat(out(p => !was.has(p.u) && !!why(p)))) { bag(p); bagged++ }
+    const now = [...owned]; home.items = here; plan(Y.rooms); const was = wrong(); plan(now); const way = makeWay(); for (const p of way.out) { bag(p); bagged++ } for (const p of orphans().concat(out(p => !was.has(p.u) && !!why(p)))) { bag(p); bagged++ }
     for (const r of paid()) if (!Y.rooms.includes(r.id) && !home.items.some(p => p.room === r.id)) giftFor(r.id)
   } else if (how === 'bring') {
     home.items = here; const left = out(p => !owned.has(p.room) || !bad.has(p.u) && !!why(p)); left.push(...orphans()); const u = new Set(left.map(p => p.u)); X.items = X.went.filter(p => u.has(p.u)); X.went = X.went.filter(p => !u.has(p.u)); stayed = left.length
     if (owned.has('terrace') && !home.items.some(p => p.room === 'terrace')) { const all = home.items; home.items = []; startFor(id); home.items = all.concat(home.items.filter(p => p.room === 'terrace')) }
-  } else { home.items = []; startFor(id); for (const r of paid()) giftFor(r.id) }
+  } else { home.items = []; startFor(id); makeWay().out.forEach(p => { bag(p); bagged++ }); for (const r of paid()) giftFor(r.id) }
   home.items = cafe.concat(home.items); home.setsRev++; home.chosen = true; return { bagged, stayed }
 }
 /** Furniture standing in the other houses. */

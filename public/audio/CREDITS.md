@@ -68,6 +68,13 @@ Written by `node tools/music.mjs credits` from `src/ui/audio/library.ts`; do not
 | music/un-coin-loin.mp3 | [Un coin loin du monde](https://freemusicarchive.org/music/Komiku/Its_time_for_adventure_/Komiku_-_Its_time_for_adventure_-_14_Un_coin_loin_du_monde/) | Komiku | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | shortened, level evened out |
 | music/pendulum-waltz.mp3 | [Pendulum Waltz](https://audionautix.com/free-music/soundtrack) | Jason Shaw (Audionautix) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
 | music/valse-orchestrale.mp3 | [Valse orchestral](https://freemusicarchive.org/music/Yakov_Golman/Piano__orchestra_1/Yakov_Golman_-_Valse_orchestral/) | Yakov Golman | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | level evened out |
+| music/over-the-water.mp3 | [Over the Water, Humans Gather](https://freemusicarchive.org/music/Doctor_Turtle/5f91e09024ca8/over-the-water-humans-gather/) | Doctor Turtle | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
+| music/fingerlympics.mp3 | [Fingerlympics](https://freemusicarchive.org/music/Doctor_Turtle/5f91e09024ca8/fingerlympics/) | Doctor Turtle | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
+| music/words.mp3 | [Words](https://audionautix.com/free-music/acoustic) | Jason Shaw (Audionautix) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
+| music/old-country.mp3 | [Heart of the Old Country](https://freemusicarchive.org/music/John_Bartmann/western-skies/heart-of-the-old-country/) | John Bartmann | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | level evened out |
+| music/slow-motion.mp3 | [Slow Motion](https://freemusicarchive.org/music/Peter_Rudenko/Inner_Mechanics/Slow_Motion_1344/) | Peter Rudenko | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | level evened out |
+| music/snowing.mp3 | [Snowing](https://freemusicarchive.org/music/Peter_Rudenko/15_Etudes/12_-_Peter_Rudenko_-_Snowing/) | Peter Rudenko | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | shortened, quiet parts lifted a little, level evened out |
+| music/peaceful.mp3 | [Peaceful](https://freemusicarchive.org/music/Yakov_Golman/Piano_album_1/Yakov_Golman_-_Peaceful/) | Yakov Golman | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | level evened out |
 
 All in a Garden Green is a dance tune from John Playford's collection of 1651 and in the public domain; the recordings are the performer's.
 

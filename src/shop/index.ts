@@ -32,7 +32,7 @@ import { did, initState, person, S, wear } from './state.ts'
 import { costTick, keep, type Block } from './cost.ts'
 import './jewelry/worn.ts'
 import { found } from '../explore/state.ts'
-import { converse, registerMet, reward, setupTalk, talkTick } from './talk.ts'
+import { converse, makeGood, registerMet, reward, setupTalk, talkTick } from './talk.ts'
 import { dress, invite, raise, setupStall, tend, tradeTick, wareAt } from './trade.ts'
 import { answers, strays, openBoard, refill, setupBoard } from './wants.ts'
 export { openBench, buildBench, openTrays, trayPage, trays }
@@ -55,7 +55,7 @@ function furnish(ctx: Ctx) {
   use(75.4, 98.9, 2.1, there('nettle', 75, 98), () => openSeller(ctx), 1.2); use(77.5, 108.6, 2.1, there('fennimore', 77.5, 109.4), () => openBuyer(ctx), 1.2)
 }
 /** Patterns the valley teaches: what a solved puzzle looked like, worked in metal. */
-let poiT = 0, lateT = 0, late = 0
+let poiT = 0, lateT = 0, late = 0, loaded = false
 /** Notes what the villagers may later say they saw: being up at night, and who was under the bridge with a hammer. */
 function noticed(ctx: Ctx, dt: number) {
   if ((lateT -= dt) > 0) return; lateT = 1; collectionTick(ctx); club.on = found.has('chess') && Math.floor(ctx.clock.day) % 2 === 1; if (!ctx.ui.openPanel && ctx.space.id === 'world') for (const [k, detail] of LEARNT) if (found.has(k) && !S.details.includes(detail)) { reward(ctx, null, { detail }); break }
@@ -73,8 +73,8 @@ export const shopSystems: System[] = [{
     registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupWorks(ctx); setupWeek(ctx); setupFish(ctx); setupLost(ctx); hail.converse = converse; setupHail(ctx); setupLeads(ctx); setupPell(ctx); setupUnlock(ctx); setupCollection(ctx); hints.trays = openTrays; refill(ctx); seatSable()
     setupTalk(ctx); setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' && !willing.has(b) ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
     registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', main: true, when: d => d.category === 'jewelry', run: id => { wear(ctx, S.worn === id ? '' : id); ctx.audio.play('place'); return false } })
-    initState(ctx, () => { if (S.worn) wear(ctx, S.worn); raise(ctx); dress(ctx); registerMet(); refill(ctx) })
+    initState(ctx, () => { if (S.worn) wear(ctx, S.worn); raise(ctx); dress(ctx); registerMet(); refill(ctx); loaded = true })
     ctx.events.on('poi:discover', d => { if (!S.poi.includes(d.id)) S.poi.push(d.id); S.lastPoi = { id: d.id, day: ctx.clock.day } }); ctx.events.on('sale', d => { S.lastSale = { id: d.id, buyer: d.buyer ?? '', day: ctx.clock.day }; if (d.buyer === 'Fennimore') did('fennimore') }); (window as unknown as { __shop?: unknown }).__shop = shopTest
   },
-  update(ctx, dt) { jewelTick(); kitTick(); benchTick(dt); updateFolk(ctx, dt); talkTick(ctx, dt); tradeTick(ctx, dt); costTick(ctx, dt); openingTick(ctx, dt); anselTick(ctx, dt); afterTick(ctx, dt); worksTick(dt); lostTick(dt); hailTick(dt); leadsTick(ctx, dt); pellTick(dt); bubbleTick(ctx, dt); visited(ctx, dt); noticed(ctx, dt) },
+  update(ctx, dt) { if (loaded && !document.documentElement.classList.contains('at-title')) { loaded = false; makeGood(ctx) } jewelTick(); kitTick(); benchTick(dt); updateFolk(ctx, dt); talkTick(ctx, dt); tradeTick(ctx, dt); costTick(ctx, dt); openingTick(ctx, dt); anselTick(ctx, dt); afterTick(ctx, dt); worksTick(dt); lostTick(dt); hailTick(dt); leadsTick(ctx, dt); pellTick(dt); bubbleTick(ctx, dt); visited(ctx, dt); noticed(ctx, dt) },
 }]

@@ -15,7 +15,7 @@ import { GROW, growOf, kindOf, stageModel } from './plants.ts'
 import { grove, replant, seedOf, TREES, treeMatrix, treeShape, type Standing } from './orchard.ts'
 import { bakeShadows, fixed, updateFixed, spreadOut } from './lod.ts'
 import { bedModel, BH, BL, BW, buttModel, fenceModel, gateModel, pegsModel, shedModel, signModel, soilModel, STANDS } from './props.ts'
-import { after, burst, busy, chipBurst, collect, contact, ease, glint, hands, note, ringPop, sound, tween } from './fx.ts'
+import { after, burst, busy, chipBurst, collect, contact, ease, glint, hands, note, owe, ringPop, sound, tween } from './fx.ts'
 import { dropFruit, extraGlints } from './wild.ts'
 import { isDark, nightFlowers, nightWithin, opening } from './dusk.ts'
 import { trug } from './trug.ts'
@@ -88,9 +88,9 @@ function doTill(p: Plot, first = false) {
 function doPlant(p: Plot, first: boolean, id?: string) {
   if (!id) return
   doing(first, 'place', p, () => {
-    if (p.id || !ctx.inventory.remove(id, 1)) return; if (!ctx.inventory.count(id)) seeds.out(id); p.pull = 1; const m = buildItem(id, 1), a = ctx.player.position.clone().add(new THREE.Vector3(0, 0.6, 0)), b = P(p, 0.05); W().add(m)
+    if (p.id || !ctx.inventory.remove(id, 1)) return; if (!ctx.inventory.count(id)) seeds.out(id); p.pull = 1; const back = owe(id), m = buildItem(id, 1), a = ctx.player.position.clone().add(new THREE.Vector3(0, 0.6, 0)), b = P(p, 0.05); W().add(m)
     tween(0.26, k => { m.position.lerpVectors(a, b, k); m.position.y += Math.sin(k * Math.PI) * 0.55; m.scale.setScalar(0.34 * (1 - k * 0.45)); m.rotation.y = k * 5 }, () => {
-      m.removeFromParent(); p.pull = 0; const kin = rareOf[id] ?? baseId(id); Object.assign(p, { id: kin, seedPerfect: isPerfect(id), out: kin, stage: 0, prog: 0, pop: 0, v: Math.floor(Math.random() * 3), care: 0, done: 0, big: false, odd: rareOf[id] && Math.random() < 0.35 ? id : null /* a rare seed comes true one time in three */ }); dirty = true
+      m.removeFromParent(); back(); p.pull = 0; const kin = rareOf[id] ?? baseId(id); Object.assign(p, { id: kin, seedPerfect: isPerfect(id), out: kin, stage: 0, prog: 0, pop: 0, v: Math.floor(Math.random() * 3), care: 0, done: 0, big: false, odd: rareOf[id] && Math.random() < 0.35 ? id : null /* a rare seed comes true one time in three */ }); dirty = true
       sound('plant', b, 0.9 * note(run), 0.9); whole(p, 'plant'); chipBurst(b, '#6b452c', { n: 5, speed: 1, up: 2, size: 0.06 }); ringPop(b, '#cfe89a', 0.8); ctx.events.emit('crop:plant', { id })
     })
   })
@@ -138,19 +138,19 @@ function heave(p: Plot, n: number) {
     const t = Math.min(2.999, k * 3), i = Math.floor(t), u = t - i, strain = Math.sin(Math.min(1, u * 1.35) * Math.PI) * (0.35 + i * 0.3); p.pull = 0.02 + t * 0.12 + strain; if (u > 0.2) p.sway = 0.3 + 0.1 * calm; dirty = true
     if (i !== said) { said = i; if (i) ctx.player.act('pluck', f); sound('rustle', f, 0.75 + i * 0.12, 0.8); sound('dig', f, 0.55 + i * 0.12, 0.8); chipBurst(f, '#6b452c', { n: 8 + i * 4, speed: 1.3 + i * 0.5, up: 1.8 + i * 0.8, size: 0.09 }); for (const q of neighbours(p)) q.sway = 0.001 }
   }, () => {
-    const m = buildItem(id, 0), g = growOf(id)!, S = g.size * 1.9, a = f.clone(), pl = ctx.player.position, d = Math.hypot(pl.x - p.x, pl.z - p.z) || 1, eye = ctx.cam.camera.position, away = (pl.z - p.z) * (eye.x - pl.x) - (pl.x - p.x) * (eye.z - pl.z) > 0 ? -1 : 1 /* it comes down on the far side of the hero, never in front of their face */, b = new THREE.Vector3(pl.x + (pl.z - p.z) / d * 1.15 * away, 0, pl.z - (pl.x - p.x) / d * 1.15 * away); b.y = heightAt(b.x, b.z) + S * 0.45; picked(p); W().add(m)
+    const m = buildItem(id, 0), g = growOf(id)!, S = g.size * 1.9, a = f.clone(), pl = ctx.player.position, d = Math.hypot(pl.x - p.x, pl.z - p.z) || 1, eye = ctx.cam.camera.position, away = (pl.z - p.z) * (eye.x - pl.x) - (pl.x - p.x) * (eye.z - pl.z) > 0 ? -1 : 1 /* it comes down on the far side of the hero, never in front of their face */, b = new THREE.Vector3(pl.x + (pl.z - p.z) / d * 1.15 * away, 0, pl.z - (pl.x - p.x) / d * 1.15 * away); b.y = heightAt(b.x, b.z) + S * 0.45; picked(p); W().add(m); const here = owe(id, n)
     sound('pluck', f, 0.5, 1); sound('dig', f, 0.7, 1); chipBurst(f, '#6b452c', { n: 26, speed: 2.8, up: 5, size: 0.12 }); burst('dust', f, { n: 12, speed: 2, up: 1, size: 0.6, colors: ['#8a6545'] }); ctx.player.act('cheer')
     tween(0.75, k => { m.position.lerpVectors(a, b, k); m.position.y += Math.sin(k * Math.PI) * 1.6; m.scale.setScalar(S * (0.95 + 0.05 * Math.min(1, k * 3))); m.rotation.set(k * 6.28, k * 3, 0) }, () => {
       sound('land', b, 0.6, 1); sound('mine', b, 0.4, 0.7); burst('dust', b, { n: 16, speed: 2.6, up: 0.6, size: 0.7, colors: ['#a98a66', '#8a6545'] }); ringPop(b, '#ffe9a8', 2.4); for (const q of plots) if (q.id && Math.hypot(q.x - b.x, q.z - b.z) < 5) q.sway = 0.001; dirty = true
       ctx.ui.toast(`A giant ${ctx.items.get(id).name.toLowerCase()}. It fed itself`, { icon: ctx.items.icon(id), kind: 'good' })
-      tween(0.55, k => { const w = Math.exp(-k * 5) * Math.cos(k * 24) * 0.22 * calm; m.scale.set(S * (1 + w), S * (1 - w), S * (1 + w)) }, () => { m.removeFromParent(); sound('pluck', b, 0.8, 0.9); burst('leaf', b, { n: 14, speed: 2.2, up: 2.2, size: 0.13, life: 0.9, colors: ['#8fc24c', ctx.items.get(id).color] }); for (let i = 0; i < n; i++) trug.drop(id, b, { delay: i * 0.075, size: Math.max(0.24, g.size * 0.6), up: 0.8 + (i % 4) * 0.1 }); ctx.events.emit('crop:harvest', { id, n }) })
+      tween(0.55, k => { const w = Math.exp(-k * 5) * Math.cos(k * 24) * 0.22 * calm; m.scale.set(S * (1 + w), S * (1 - w), S * (1 + w)) }, () => { m.removeFromParent(); sound('pluck', b, 0.8, 0.9); burst('leaf', b, { n: 14, speed: 2.2, up: 2.2, size: 0.13, life: 0.9, colors: ['#8fc24c', ctx.items.get(id).color] }); here(); for (let i = 0; i < n; i++) trug.drop(id, b, { delay: i * 0.075, size: Math.max(0.24, g.size * 0.6), up: 0.8 + (i % 4) * 0.1 }); ctx.events.emit('crop:harvest', { id, n }) })
     })
   })
 }
 function doShake(p: Plot) {
   const g = growOf(p.id!)!, t = treeShape(kindOf(p.id!), p.v % 2), n = g.yield + (p.out !== p.id ? 1 : 0); p.pull = 0.01
   contact('shake', P(p, 1.2), () => { p.sway = 0.001; sound('rustle', P(p, 1.5), 0.85); burst('leaf', P(p, 2.4), { n: 20, speed: 1.5, up: 0.5, radius: 1.1, size: 0.13, life: 1.6, gravity: 1.3, colors: ['#7fb545', '#a9cf5a', '#5c8f3a'] })
-    for (let i = 0; i < n; i++) after(0.06 + i * 0.09, () => { const a = t.anchors[i % t.anchors.length]; dropFruit(isPerfect(p.out) && i ? baseId(p.out) : p.out, new THREE.Vector3(p.x + a[0], p.y + a[1] - 0.2, p.z + a[2]), g.size * 0.8, new THREE.Vector3((ctx.player.position.x - p.x) * 0.2 + Math.random() - 0.5, 0.5, (ctx.player.position.z - p.z) * 0.2 + Math.random() - 0.5)) })
+    const out = p.out; for (let i = 0; i < n; i++) { const id = isPerfect(out) && i ? baseId(out) : out, here = owe(id); after(0.06 + i * 0.09, () => { const a = t.anchors[i % t.anchors.length]; here(); dropFruit(id, new THREE.Vector3(p.x + a[0], p.y + a[1] - 0.2, p.z + a[2]), g.size * 0.8, new THREE.Vector3((ctx.player.position.x - p.x) * 0.2 + Math.random() - 0.5, 0.5, (ctx.player.position.z - p.z) * 0.2 + Math.random() - 0.5)) }) }
     ctx.events.emit('crop:harvest', { id: p.out, n }); p.care = p.done = 0; p.stage = 3; p.prog = 0; p.out = p.id!; p.pull = 0; dirty = true })
 }
 // ---------------------------------------------------------------- the can
@@ -478,7 +478,7 @@ export const gardenSystem: System = {
     setSlot(slots[5], 'pumpkin'); setSlot(slots[6], 'amethyst'); setSlot(slots[7], 'riverstone'); setSlot(slots[1], 'pinecone'); setSlot(slots[3], 'feather') // the last tenant left a few things
     c.save.slice<{ owned: boolean[]; t: number; seeds?: ReturnType<typeof seeds.save>; plots: any[][]; show: (string | null)[]; luck?: number; told?: string[] }>('garden', {
       save: () => ({ owned: [...owned], t: isDay(), seeds: seeds.save(), plots: plots.map(p => [+p.tilled, p.id, p.stage, +p.prog.toFixed(3), +p.wet.toFixed(2), +p.seedPerfect, p.out, p.v, p.care, p.done, +p.big, p.odd]), luck, show: slots.map(s => s.id), told: [...told] }),
-      load: d => { d.owned.forEach((o, i) => { owned[i] = o }); for (let i = 0; i < 6; i++) setBed(i); clock = d.t; seeds.load(d.seeds); told.clear(); d.told?.forEach(k => told.add(k)); luck = d.luck ?? 0; noticed = true; d.plots.forEach((q, i) => { const p = plots[i]; if (!p) return; const ok = !q[1] || growOf(q[1]); Object.assign(p, { tilled: !!q[0], id: ok ? q[1] : null, stage: q[2], prog: q[3], wet: q[4], seedPerfect: !!q[5], out: q[6], v: q[7], care: q[8] ?? 0, done: q[9] ?? 0, big: !!q[10], odd: q[11] && growOf(q[11]) ? q[11] : null, pop: 1, pull: 0 }) }); d.show.forEach((id, i) => { if (slots[i]) setSlot(slots[i], id) }); dirty = true },
+      load: d => { d.owned.forEach((o, i) => { owned[i] = o }); for (let i = 0; i < 6; i++) setBed(i); clock = d.t; seeds.load(d.seeds); told.clear(); d.told?.forEach(k => told.add(k)); luck = d.luck ?? 0; noticed = true; d.plots.forEach((q, i) => { const p = plots[i]; if (!p) return; const ok = !q[1] || growOf(q[1]); Object.assign(p, { tilled: !!q[0], id: ok ? q[1] : null, stage: q[2], prog: q[3], wet: q[4], seedPerfect: !!q[5], out: q[6], v: q[7], care: q[8] ?? 0, done: q[9] ?? 0, big: !!q[10], odd: q[11] && growOf(q[11]) ? q[11] : null, pop: 1, pull: 0 }) }); d.show.forEach((id, i) => { if (slots[i]) setSlot(slots[i], id && c.items.has(id) ? id : null) }); dirty = true },
     })
     rill.setup(c, plantMat, x => { for (const p of plots) if (byRill(p) && p.wet < WET - 1 && p.x > x - 0.15) { p.wet = WET; p.sway = 0.001; dirty = true; burst('spark', P(p, 0.3), { n: 5, speed: 0.7, up: 1.1, size: 0.09, life: 0.5, colors: ['#d8f4ff', '#ffffff'] }); sound('plant', P(p), 1.4, 0.4) } })
     setupPoint(c); seeds.setup(c); listen(); mark = makeMark(); W().add(mark); for (let i = 0; i < 8; i++) { const f = makeMark(), m = f.material as THREE.MeshBasicMaterial; f.name = 'gather:flag'; m.color.set('#ffc13d'); m.opacity = 1; f.scale.setScalar(0.86); flags.push(f); W().add(f) } trug.setup(c); market.setup(c); compost.setup(c, feed); guideSetup(c, plots, b => owned[b]); c.events.on('day', () => { stranger() })

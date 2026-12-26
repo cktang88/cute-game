@@ -101,7 +101,7 @@ export const cupSystem: System = {
     for (const s of shrubs) c.interactables.add({ space: 'world', position: new THREE.Vector3(s.x, s.y + 0.2, s.z - 0.1), radius: 1.7, prompt: () => nearShrub() !== s ? null : ripe(s) ? 'Pick coffee cherries' : s.wet <= 0 ? 'Water the coffee' : null, interact: () => { if (!busy()) ripe(s) ? pick(s) : pour(s) } })
     c.interactables.add({ space: 'world', position: new THREE.Vector3(HIVE.x, heightAt(HIVE.x, HIVE.z) + 0.8, HIVE.z), radius: 3, priority: 0.3, prompt: () => c.clock.day >= hiveBack ? 'Ask for some honey' : null, interact: () => { if (!busy()) honey() } })
     extraGlints.add(() => { for (const s of shrubs) if (ripe(s)) glint.add(s.x, s.y + 0.6, s.z, hash1(s.x), 1) })
-    c.save.slice<{ t: number; s: number[][]; hive: number }>('cups', { save: () => ({ t: clock, s: shrubs.map(s => [+s.prog.toFixed(3), +s.wet.toFixed(2), +s.dry.toFixed(1)]), hive: hiveBack }), load: d => { clock = d.t; hiveBack = d.hive ?? 0; d.s.forEach((q, i) => { if (shrubs[i]) [shrubs[i].prog, shrubs[i].wet, shrubs[i].dry] = q }); dirty = true } })
+    c.save.slice<{ t: number; s: number[][]; hive: number }>('cups', { save: () => ({ t: clock, s: shrubs.map(s => [+s.prog.toFixed(3), +s.wet.toFixed(3), +s.dry.toFixed(2)]), hive: hiveBack }), load: d => { clock = d.t; hiveBack = d.hive ?? 0; d.s.forEach((q, i) => { if (shrubs[i]) [shrubs[i].prog, shrubs[i].wet, shrubs[i].dry] = q }); dirty = true } })
   },
   update(c, dt) {
     tick -= dt; if (tick < 0) { tick = 0.3; grow() } const d = Math.hypot(c.player.position.x - X, c.player.position.z - Z); cherries.visible = c.space.id === 'world' && d < (c.quality === 'low' ? 12 : 45); if (!cherries.visible) return

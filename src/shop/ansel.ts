@@ -207,7 +207,7 @@ const post = (c: Ctx) => !S.ansel && (ready(c) === 'kettle' || stories() >= 8 &&
 function deliver(c: Ctx, b: Body) {
   const own = T_().done.includes('osric'), eve = T_().done.includes('evening'); return async () => {
     await speak(c, b, own ? ['I\'ve got one for you. It\'s from *him*.', 'I\'ve known which town he was in for a year. Then Osric showed me what you\'d made, and I lasted four doors. I told all of them. They\'d all written by supper.', 'I ran it there. I stood on the step while he read them, and I ran this back.', 'I didn\'t read the envelope. I looked at it, and I *did not* read it.'] : ['I\'ve got one for you.', 'I\'ve had it since this morning, and I went round the green twice with it, because I know the handwriting.', 'I didn\'t read the envelope. I looked at it, and I *did not* read it.'])
-    S.ansel = 1; did('letter'); c.ui.close(); setTimeout(() => letter(c, 'ansel', 'Bramble House, Mosswick', LETTER(own, eve), 'Ansel Fenn', 'Fold it up again', () => { c.inventory.petals += 200 }), 500)
+    S.ansel = 1; S.due = { petals: 200 }; did('letter'); c.ui.close(); setTimeout(() => letter(c, 'ansel', 'Bramble House, Mosswick', LETTER(own, eve), 'Ansel Fenn', 'Fold it up again', () => { S.due = undefined; c.inventory.petals += 200 }), 500)
   }
 }
 let guest: { rig: CritterRig & { sit?(on: boolean): void }; b: Body; it: Interactable; said: number } | null = null, knock: Interactable | null = null

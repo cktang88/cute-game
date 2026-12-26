@@ -11,6 +11,7 @@ import { heightAt } from '../world/layout.ts'
 import { makePost } from './model.ts'
 import { buildRoad, stops, type Stop } from './road.ts'
 import { bubble } from '../shop/bubble.ts'
+export { barrowSpot, fetchBarrow } from './wagon.ts'
 import { call, open, setupWagon, updateWagon, w, wagonTest } from './wagon.ts'
 
 const swing: number[] = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1); const stand: THREE.Matrix4[] = []; let posts0: THREE.InstancedMesh, bells: THREE.InstancedMesh, arm: readonly number[], hinges: { x: number; y: number; z: number; yaw: number }[] = []

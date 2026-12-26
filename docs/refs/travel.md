@@ -21,3 +21,12 @@ Pictures looked at: three photographs of English living-wagons (vardos) and one 
 - The capybara does the talking and the pulling. A neighbour on the other cushion is a passenger, says so, and says goodbye: a first blind player took the passenger for the driver, and then for a driver who had vanished.
 - The lens rides beside the wagon, level with whoever sits there (`film()` in `wagon.ts`): it looks four seconds down the road for walls and trunks and moves over or closer in good time. The mouse always wins.
 - Getting off early gives back the petals for the road not driven.
+
+## Blind judging of the looks (0 to 10, pass is 8 in every category)
+| Round | Silhouette | Materials | Capybara | Harness | Light | Night | Style |
+|---|---|---|---|---|---|---|---|
+| 3 | 6.5 | 4.5 | 5 | 5 | 5 | 5 | 4.5 |
+| 4 | 7 | 6 | 5.5 | 6.5 | 6 | 6.5 | 5.5 |
+
+**Not a pass.** After round 4: heavier lids, set-in nostrils, a coat with light and dark in it, worn gilt over its own shadow, a rolled canvas bed, a back window that faces out, mud on the rims, softer front lamps. That version was looked at in ten frames but **not judged**: the director closed the rounds.
+Second blind player (before the later lens and look changes): home to the lavender in 1 min 52 s; clarity 8, convenience 9, charm 9, lens 5. No player has tried it since.

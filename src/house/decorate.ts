@@ -25,6 +25,8 @@ const GROUPS: [string, string][] = [['Seating', 'Seating'], ['Beds', 'Beds'], ['
 let ctx: Ctx, unlock: (() => void) | null = null, ui: HTMLElement | null = null, cam = { yaw: 0, pitch: 0.95, d: 7, top: false }, cur = { ...cam }, tgt = new THREE.Vector3()
 /** The thing in hand, with what stands on it. */
 interface Carry { p: Placed; from: Placed | null; before: Snap; g: THREE.Group; kids: Placed[]; paid: number; sticky: boolean; turn: number; ok: string | null; vel: THREE.Vector3; grip: [number, number]; auto: boolean; t: number; /** moved by keyboard, not by the pointer */ kb: boolean }
+/** The room as it would be written down now: what is still in the hand is not paid for and not placed, and what was lifted stands where it stood. */
+export const placed = () => { const c = carry; return !c ? home.items : c.from ? home.items.map(p => p.u === c.p.u ? c.from! : p) : home.items.filter(p => p.u !== c.p.u) }
 let carry: Carry | null = null, sel: number | null = null, hover: number | null = null
 const mouse = { x: 0, y: 0, nx: 0, ny: 0, over: false, down: null as null | { x: number; y: number; b: number; u: number | null; moved: boolean }, shift: false }, keys = new Set<string>(), ray = new THREE.Raycaster()
 // ---------------------------------------------------------------- undo
@@ -83,7 +85,7 @@ function end(c: Carry, bounce: number) { carry = null; mark.visible = false; con
 function set() {
   const c = carry!; if (c.kb) c.ok = why(c.p); else follow(); if (c.ok) { ctx.ui.toast(c.ok, { icon: 'info' }); ctx.audio.play('ui-hover', { pitch: 0.6 }); shake = 0.3; return false }
   if (c.paid > ctx.inventory.petals) { ctx.ui.toast(`${c.paid} petals. You have ${ctx.inventory.petals}.`, { icon: 'petal' }); return false }
-  if (c.from) sync(c, c.from); else if (c.paid) ctx.inventory.petals -= c.paid; else ctx.inventory.remove(c.p.id, 1); remember(c.before); ctx.audio.play('place', { pitch: 1.25 - Math.min(0.5, furn(c.p).size[0] * 0.2) }); ctx.events.emit('house:place', { id: c.p.id, room: c.p.room }); const again = !c.from && mouse.shift ? c.p.id : null; if (c.from) sel = c.p.u; end(c, 1); if (again) take(again); else if (!c.from) remark(c.p); return true
+  if (c.from) sync(c, c.from); else if (c.paid) ctx.inventory.petals -= c.paid; else ctx.inventory.remove(c.p.id, 1); remember(c.before); ctx.audio.play('place', { pitch: 1.25 - Math.min(0.5, furn(c.p).size[0] * 0.2) }); ctx.events.emit('house:place', { id: c.p.id, room: c.p.room }); const again = !c.from && mouse.shift ? c.p.id : null; if (!again) sel = c.p.u /* outlined and named, so nobody has to look for what they have just bought */; end(c, 1); if (again) take(again); else if (!c.from) remark(c.p); return true
 }
 /** Turn what is in hand, or what is chosen, by an eighth. */
 function turn(d: number) { if (carry) { if (['wall', 'window'].includes(furn(carry.p).kind)) return; const c = carry; c.auto = false; c.p.r += d * Math.PI / 4; c.grip = [0, 0]; ctx.audio.play('rotate'); return } const p = byU(sel ?? undefined); if (!p || ['wall', 'window'].includes(furn(p).kind)) return; const s = snapNow(), old = { ...p }, ks = kids(p.u), step = Math.PI / 4; for (let i = 1; i <= 8; i++) { p.r = old.r + d * step * i; if (i === 8 || !why(p)) break } if (Math.abs(p.r - old.r) > 6.2) { p.r = old.r; ctx.ui.toast('No room to turn.'); return } for (const k of ks) { const [x, z] = local(old, k.x, k.z), [wx, wz] = toWorld(p, x, z); k.x = wx; k.z = wz; k.r += p.r - old.r } remember(s); touch(p); refresh(true); ctx.audio.play('rotate') }

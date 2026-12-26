@@ -8,7 +8,7 @@ import { at, C, hash1, mix, n3, Sculpt, ss } from './geo.ts'
 import { plantMat } from './materials.ts'
 import { sack } from './grain.ts'
 import { did } from './guide.ts'
-import { after, burst, chain, collect, contact, fed, sound, tween } from './fx.ts'
+import { after, burst, owe, chain, collect, contact, fed, sound, tween } from './fx.ts'
 let ctx: Ctx, busyMill = false
 const now = () => ctx.clock.day * 24 + ctx.clock.hour
 /** Beside the mill door: a hopper on the wall, a chute, and an open sack under it. */
@@ -35,13 +35,13 @@ function mill() {
   if (busyMill) return; if (!valley.has('mill')) { ctx.ui.toast(has() ? 'The stones are standing still. Wheat goes in, wheat stays in' : 'Quite empty, apart from one spider with plans'); return }
   const l = batches(); if (!l.length) { ctx.ui.toast(has() ? 'One is not enough to interest the stones. They like two' : 'It wants wheat. There is some gone wild round the mill, and it will grow in your beds'); return }
   busyMill = true; const top = new THREE.Vector3(HOP.x, HOP.y + 1.55, HOP.z), low = new THREE.Vector3(HOP.x, HOP.y + 0.5, HOP.z); let total = 0
-  for (const b of l) { ctx.inventory.remove(b.from, b.n * 2); total += b.n }
+  for (const b of l) { ctx.inventory.remove(b.from, b.n * 2); total += b.n } const here = l.map(b => owe(b.to, b.n))
   contact('pluck', top, () => {
     sound('step-grass', top, 1.3, 0.7); burst('leaf', top, { n: 22, speed: 0.8, up: 1.6, size: 0.07, life: 0.7, colors: ['#f3cf74', '#c08a2e', '#ecd58a'] })
     // the stones: a low turning that quickens, flour smoking out below
     let beat = -1; tween(1.7, k => { const n = Math.floor(k * k * 9 + k * 5); if (n > beat) { beat = n; hop.rotation.z = (n % 2 ? 1 : -1) * 0.014; sound('dig', low, 0.55 + k * 0.25, 0.4); burst('dust', low, { n: 2 + Math.round(k * 4), speed: 0.45, up: 0.55, size: 0.24, life: 0.9, colors: ['#fffaf0', '#f0e4c8'] }) } }, () => {
       hop.rotation.z = 0; burst('dust', low, { n: 16, speed: 1.2, up: 1.4, size: 0.34, life: 1.1, colors: ['#fffaf0', '#f0e4c8'] }); sound('place', low, 0.9, 0.6)
-      let k = 0; for (const b of l) { const m = Math.min(8, b.n); for (let i = 0; i < m; i++) collect(b.to, low, { n: Math.floor(b.n / m) + (i < b.n % m ? 1 : 0), delay: k++ * 0.13, size: 0.42, up: 0.85 }) }
+      here.forEach(f => f()); let k = 0; for (const b of l) { const m = Math.min(8, b.n); for (let i = 0; i < m; i++) collect(b.to, low, { n: Math.floor(b.n / m) + (i < b.n % m ? 1 : 0), delay: k++ * 0.13, size: 0.42, up: 0.85 }) }
       after(k * 0.13 + 0.7, () => { busyMill = false; ctx.ui.toast(`${total === 1 ? 'One sack' : `${total} sacks`} of flour, still warm from the stones`, { icon: ctx.items.icon(l[0].to), kind: 'good' }) })
     })
   })
@@ -54,7 +54,7 @@ const which = () => ctx.inventory.count('flour-fine') >= LOAF ? 'flour-fine' : c
 /** Is there flour enough for a loaf. */
 export const canBake = () => !!ctx && !!which()
 /** Takes the flour now; a moment later the loaf comes out at `p`, in whatever space the player is in. Returns false without flour. */
-export function bake(p: THREE.Vector3) { const at = p.clone(), id = knead(at); if (id) after(1.5, () => takeLoaf(id, at)); return !!id }
+export function bake(p: THREE.Vector3) { const at = p.clone(), id = knead(at); if (id) { const here = owe(id); after(1.5, () => { here(); takeLoaf(id, at) }) } return !!id }
 /** The same in two steps, for an oven that takes its time. First the flour goes in; the answer is what will come out. */
 export function knead(p: THREE.Vector3) {
   const f = which(); if (!f) return null; did('kneaded'); ctx.inventory.remove(f, LOAF); const from = p.clone()

@@ -12,7 +12,7 @@ import { Batch } from './batch.ts'
 import { at, C, hash1, mix, n3, ring, Sculpt, ss, TAU, type RGB } from './geo.ts'
 import { crack, crackMat, gemMat, plantMat } from './materials.ts'
 import { buildItem, prism, type Part } from './models.ts'
-import { after, burst, chipBurst, collect, contact, ease, glint, ringPop, sound, tween } from './fx.ts'
+import { after, burst, chipBurst, collect, contact, ease, glint, owe, ringPop, sound, tween } from './fx.ts'
 import { haloAdd } from './halo.ts'
 import { wear } from './wear.ts'
 import { extraGlints, GARDEN } from './wild.ts'
@@ -124,8 +124,8 @@ function finish(s: Seam) { // a held breath of light, then it opens
 const gemModel = (id: string, lod: 0 | 1 = 0) => id === 'jade' || id === 'carnelian' ? ctx.items.model(id) : buildItem(id, lod)
 /** The gem climbs out turning, catches the light, then comes to you. */
 function reveal(id: string, p: THREE.Vector3, delay: number, size = 0.62) {
-  const m = gemModel(id), col = ctx.items.get(id).color, a = delay * 9; m.visible = false; ctx.spaces.world.scene.add(m); let tick = 0
-  tween(0.72, t => { m.visible = true; const y = ease.back(Math.min(1, t * 2)) * 1.05; m.position.set(p.x + Math.sin(a) * delay * 1.8 * Math.min(1, t * 2), p.y + y, p.z + Math.cos(a) * delay * 1.8 * Math.min(1, t * 2)); const st = 1 + 0.3 * Math.max(0, 1 - t * 4); m.scale.set(size / st * Math.min(1, t * 6), size * st * Math.min(1, t * 6), size / st * Math.min(1, t * 6)); m.rotation.y = t * 5 + a; if (t * 7 > tick) { tick++; burst('spark', m.position, { n: 2, speed: 0.5, up: 0.4, size: 0.13, life: 0.5, radius: 0.3, colors: ['#ffffff', col] }) } }, () => { m.removeFromParent(); collect(id, m.position, { model: gemModel(id), size, up: 0.12, hang: 0.08 }) }, delay)
+  const m = gemModel(id), col = ctx.items.get(id).color, a = delay * 9; m.visible = false; ctx.spaces.world.scene.add(m); let tick = 0; const here = owe(id)
+  tween(0.72, t => { m.visible = true; const y = ease.back(Math.min(1, t * 2)) * 1.05; m.position.set(p.x + Math.sin(a) * delay * 1.8 * Math.min(1, t * 2), p.y + y, p.z + Math.cos(a) * delay * 1.8 * Math.min(1, t * 2)); const st = 1 + 0.3 * Math.max(0, 1 - t * 4); m.scale.set(size / st * Math.min(1, t * 6), size * st * Math.min(1, t * 6), size / st * Math.min(1, t * 6)); m.rotation.y = t * 5 + a; if (t * 7 > tick) { tick++; burst('spark', m.position, { n: 2, speed: 0.5, up: 0.4, size: 0.13, life: 0.5, radius: 0.3, colors: ['#ffffff', col] }) } }, () => { m.removeFromParent(); here(); collect(id, m.position, { model: gemModel(id), size, up: 0.12, hang: 0.08 }) }, delay)
 }
 function refresh() {
   const p = ctx.player.position, qk = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1; batch.begin()
