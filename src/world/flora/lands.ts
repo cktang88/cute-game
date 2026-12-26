@@ -91,7 +91,6 @@ const ALL: Rule[] = [
   { id: 'windfall', land: 'elderwood', per: 0.006, size: [0.7, 1.25], wide: 3, gap: 9, at: (g, x, z) => leafy(g) * up(g.wood, 0.15, 0.45) * (1 - up(g.slope, 0.16, 0.28)) },
   { id: 'litter', land: 'elderwood', per: 0.42, size: [0.8, 1.7], wide: 0.6, at: (g, x, z) => leafy(g) * up(g.wood, 0.12, 0.4) * (0.15 + 0.85 * patch(x, z, 6, 0.6, 27)) },
   { id: 'vine', land: 'elderwood', per: 0.012, size: [0.85, 1.25], wide: 1.5, gap: 5, solid: 0.3, at: (g, x, z) => leafy(g) * Math.max(patch(x, z, 20, 0.2, 26), 1 - up(Math.hypot(x + 404, z - 104), 14, 34)) },
-  { id: 'truffle', land: 'elderwood', per: 0.006, size: [0.8, 1.2], wide: 0.6, gap: 5, at: (g, x, z) => leafy(g) * up(g.wood, 0.2, 0.5) },
 ]
 const TILE = 32
 const unpack = (q: NonNullable<PackedPlant['shadow']>) => { const o = new THREE.BufferGeometry(); for (const [k, a, n] of q.attrs) o.setAttribute(k, new THREE.BufferAttribute(a, n)); o.setIndex(new THREE.BufferAttribute(q.index, 1)); return o }
