@@ -20,15 +20,9 @@ async function start(data, { short = false } = {}) {
   }
 }
 
-test('a new story letter still takes over an automatic side task after a reload', async () => {
-  const before = await start()
-  assert.equal(before.leads.now.id, 'board')
-  const after = await start(before.save())
-  before.morning()
-  after.morning()
-  assert.equal(before.leads.now.id, 'footbridge')
-  assert.equal(after.leads.now.id, before.leads.now.id)
-  assert.equal(after.leads.now.unread, true)
+test('nothing is marked for the player but the first of the story; a letter that comes moves no mark, and a reload neither', async () => {
+  const a = await start(); assert.equal(a.leads.now, null); a.morning(); assert.equal(a.leads.now, null)
+  a.leads.follow('board'); const b = await start(a.save()); b.morning(); assert.equal(b.leads.now.id, 'board'); assert.equal(b.leads.get('footbridge').unread, true)
 })
 
 test('an explicit choice of the same task, or no guidance, survives a reload', async () => {
@@ -42,21 +36,18 @@ test('an explicit choice of the same task, or no guidance, survives a reload', a
   }
 })
 
-test('an intentionally followed task awaiting supplies stays selected', async () => {
-  const before = await start(null, { short: true })
-  assert.equal(before.leads.now.id, 'fishing')
-  before.leads.follow('board')
-  assert.equal(before.leads.now.id, 'board')
-  const after = await start(before.save(), { short: true })
-  assert.equal(after.leads.now.id, 'board')
+test('a followed task awaiting supplies stays selected', async () => {
+  const before = await start(null, { short: true }); before.leads.follow('board'); assert.equal(before.leads.now.id, 'board')
+  const after = await start(before.save(), { short: true }); assert.equal(after.leads.now.id, 'board')
 })
 
-test('a missing task in an older save does not disable guidance', async () => {
-  const after = await start({ f: 'retired-request', n: false, r: ['footbridge'] })
-  assert.equal(after.leads.now?.id, 'board')
-  after.morning()
-  assert.equal(after.leads.now.id, 'footbridge')
-  assert.equal(after.leads.now.unread, false)
+test('a job that is gone from an older save leaves nothing marked, and one can pick again', async () => {
+  const after = await start({ f: 'retired-request', n: false, r: ['footbridge'] }); assert.equal(after.leads.now, null)
+  after.morning(); assert.equal(after.leads.get('footbridge').unread, false); after.leads.follow('footbridge'); assert.equal(after.leads.now.id, 'footbridge')
+})
+
+test('what the game had chosen in an older save stays, as the mark', async () => {
+  const a = await start({ f: 'fishing', a: true, w: null, n: false, r: [] }); assert.equal(a.leads.now.id, 'fishing'); a.morning(); assert.equal(a.leads.now.id, 'fishing'); assert.equal(a.leads.propose('board', true), false)
 })
 
 test('an older save with a valid selection keeps it', async () => {
@@ -65,12 +56,9 @@ test('an older save with a valid selection keeps it', async () => {
   assert.equal(after.leads.now.id, 'fishing')
 })
 
-test('a place proposes its job, but never over a choice, something begun, or the story', async () => {
-  const a = await start(); assert.equal(a.leads.now.id, 'board'); assert.equal(a.leads.propose('fishing'), true); assert.equal(a.leads.now.id, 'fishing')
-  a.leads.follow('board'); assert.equal(a.leads.propose('fishing'), false); assert.equal(a.leads.now.id, 'board')
-  const b = await start(); b.morning(); assert.equal(b.leads.now.id, 'footbridge'); assert.equal(b.leads.propose('fishing'), false)
-  const c = await start(); c.leads.add({ id: 'begun', title: 'begun', main: true, status: () => 'open', at: () => ({ x: 1, z: 2 }), steps: () => [{ text: 'a', done: true }, { text: 'b', done: false }] }); c.leads.refresh(); assert.equal(c.leads.now.id, 'begun'); c.morning(); assert.equal(c.leads.propose('footbridge'), false)
-  const d = await start(); d.leads.follow(null); assert.equal(d.leads.propose('fishing'), false)
+test('told in person or taken up by hand is marked if nothing is; walking in is not taking up; a mark gives way to nobody', async () => {
+  const a = await start(); assert.equal(a.leads.propose('fishing'), false); assert.equal(a.leads.now, null); assert.equal(a.leads.propose('fishing', true), true); assert.equal(a.leads.now.id, 'fishing'); assert.equal(a.leads.propose('board', true), false); a.morning(); assert.equal(a.leads.propose('footbridge', true), false); assert.equal(a.leads.now.id, 'fishing')
+  const d = await start(); d.leads.follow(null); assert.equal(d.leads.propose('fishing', true), false)
 })
 
 test('the chosen task stays: through short supplies, an hour away, a mark on the map, a story letter, a neighbour and a reload', async () => {
@@ -78,14 +66,14 @@ test('the chosen task stays: through short supplies, an hour away, a mark on the
   const jobs = l => { l.add({ id: 'baking', title: 'baking', status: () => over ? 'done' : away ? 'hidden' : 'open', at: () => ({ x: 1, z: 2 }), steps: () => [{ text: 'flour', done: false, short: short ? 'No flour' : undefined }] }); l.add({ id: 'pin', title: 'pin', status: () => pin ? 'open' : 'hidden', at: () => ({ x: 9, z: 9 }) }); l.refresh() }
   const a = await start(), l = a.leads, now = () => { l.refresh(); return l.now?.id ?? null }; jobs(l); l.follow('baking')
   short = true; assert.equal(now(), 'baking'); short = false; a.morning(); assert.equal(now(), 'baking'); assert.equal(l.propose('footbridge', true), false); assert.equal(now(), 'baking')
-  away = true; assert.equal(now(), 'footbridge'); away = false; assert.equal(now(), 'baking'); assert.equal(l.auto, false)
+  away = true; assert.equal(now(), null); away = false; assert.equal(now(), 'baking'); assert.equal(l.auto, false)
   pin = true; l.follow('pin'); assert.equal(now(), 'pin'); pin = false; assert.equal(now(), 'baking')
   l.follow(null); assert.equal(now(), null); pin = true; l.follow('pin'); pin = false; assert.equal(now(), null)
-  l.follow('baking'); over = true; assert.equal(now(), 'footbridge'); assert.equal(l.auto, true)
+  l.follow('baking'); over = true; assert.equal(now(), null); assert.equal(l.propose('footbridge', true), true)
 })
 
 test('showing a letter on the map keeps its identity at a shared board', async () => {
-  const { leads } = await start()
+  const { leads } = await start(); leads.follow('board')
   const board = { x: 1, z: 2 }
   assert.equal(leads.forMap(board).id, 'board')
   assert.equal(leads.forMap({ ...board, lead: 'fishing' }).id, 'fishing')
@@ -126,9 +114,9 @@ test('one new letter a morning besides the story and what is urgent; what waits 
   day = 2; const o = g.save(); delete o.u; delete o.p; assert.equal((await make(o)).n(), 'abc') // an old save keeps what it had
 })
 
-test('a step done by hand stays on the card, though the next one is out of reach; ten minutes later it steps down', async () => {
+test('the box by the door gives way to what is begun or told; after an ending nothing is marked until something is taken up', async () => {
   const { leads } = await import(`../src/core/leads.ts?page=${++page}`); let n = 0; leads.setup({ emit() {} }, { slice() {} }); const at = () => ({ x: 1, z: 2 })
-  leads.add({ id: 'wheel', title: 'w', main: true, status: () => 'open', at, steps: () => [{ text: 'clear the race', done: false }] })
-  leads.add({ id: 'slip', title: 's', status: () => n ? 'open' : 'hidden', at, steps: () => [{ text: 'read it', done: n > 0 }, { text: 'take the key', done: n > 1 }, { text: 'open a room', done: false, short: n > 1 ? '5 petals short' : undefined }] })
-  leads.tick(0); assert.equal(leads.now.id, 'wheel'); n = 1; leads.refresh(); assert.equal(leads.now.id, 'slip'); n = 2; leads.refresh(); assert.equal(leads.now.id, 'slip'); leads.tick(300); assert.equal(leads.now.id, 'slip'); leads.tick(301); leads.tick(1); assert.equal(leads.now.id, 'wheel')
+  leads.add({ id: 'box', title: 'w', main: true, status: () => 'open', at, steps: () => [{ text: 'open it', done: false }] }); leads.add({ id: 'story', title: 't', main: true, status: () => 'open', at })
+  leads.add({ id: 'slip', title: 's', status: () => n > 2 ? 'done' : n ? 'open' : 'hidden', at, steps: () => [{ text: 'read it', done: n > 0 }, { text: 'take the key', done: n > 1 }, { text: 'open a room', done: false, short: n > 1 ? '5 petals short' : undefined }] })
+  const now = () => { leads.refresh(); return leads.now?.id }; leads.tick(0); assert.equal(now(), 'box'); n = 1; assert.equal(now(), 'slip'); n = 2; assert.equal(now(), 'slip'); leads.tick(900); assert.equal(now(), 'slip'); n = 3; assert.equal(now(), undefined); leads.tick(900); assert.equal(now(), undefined); assert.equal(leads.propose('story', true), true)
 })
