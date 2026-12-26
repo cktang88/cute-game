@@ -2,6 +2,7 @@
  * The wagon. It goes about the valley by itself from six to eleven, comes when a bell by the road is rung, and takes you to any place you have found.
  * You sit in front and look around; "Doze" skips to the end. It stops for whoever is in the way.
  */
+import { settings } from '../core/settings.ts'
 import * as THREE from 'three'
 import type { Carry, Collider, Ctx, Held } from '../core/types.ts'
 import { quiet } from '../core/interact.ts'
@@ -156,10 +157,11 @@ function inWay(dt: number) {
 }
 function solids(on: boolean) { if (on === solidOn) return; solidOn = on; for (const c of solid) if (on) ctx.spaces.world.colliders.add(c); else ctx.spaces.world.colliders.delete(c) }
 
+let owed = 0
 /** Everything where the track says: body on two axles, shafts and animal round the front one. */
 function place(dt: number) {
   if (!T) return; along(T, w.s, A); along(T, w.s - BASE, B); along(T, w.s + HITCH, C); const yaw = Math.atan2(A.x - B.x, A.z - B.z), dy = dt ? wrap(yaw - w.yaw) : 0; if (dt) turnV += (dy / dt - turnV) * Math.min(1, dt * 5)
-  w.x = A.x; w.y = A.y; w.z = A.z; w.yaw = yaw; if (w.aboard && w.mode === 'ride' && dt) ctx.cam.yaw += dy
+  w.x = A.x; w.y = A.y; w.z = A.z; w.yaw = yaw; if (w.aboard && w.mode === 'ride' && dt) { owed = settings.calmCamera ? wrap(owed + dy) : dy; const m = settings.calmCamera ? Math.max(-0.35 * dt, Math.min(0.35 * dt, owed * Math.min(1, dt * 1.2))) : dy; owed -= m; ctx.cam.yaw += m } else owed = 0 // round the bends at an even, slow pace
   const r = W.root, t = ctx.time, sway = Math.min(1, w.v / 3); jolt *= Math.exp(-dt * 3); r.position.set(A.x, A.y + (Math.sin(t * 7.3) * 0.006 + Math.sin(t * 11.9) * 0.004) * sway - Math.sin(jolt * 14) * jolt * 0.03, A.z)
   r.rotation.set(-Math.atan2(A.y - B.y, Math.hypot(A.x - B.x, A.z - B.z)), yaw, Math.sin(t * 2.1) * 0.011 * sway - turnV * 0.03, 'YXZ')
   const py = Math.atan2(C.x - A.x, C.z - A.z), pp = Math.atan2(C.y - A.y, Math.hypot(C.x - A.x, C.z - A.z)); W.pole.rotation.set(-pp - r.rotation.x, wrap(py - yaw), -r.rotation.z, 'YXZ')
