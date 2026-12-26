@@ -44,7 +44,9 @@ async function makePie(c: Ctx, r: Recipe, fills: string[]) { const o = await byH
 /** No yeast, no waiting: mixed, shaped and baked in one go. */
 async function makeQuick(c: Ctx, r: Recipe) { const o = await byHand(cap(r.name), c, k => k.run(loaf(false, lookOf(r.id)))); if (!o) return; spend(c, r, []); did('kneaded'); finish(c, r, [], o.tone, o.note) }
 const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'pie' ? makePie : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
-const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche']
+const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye']
+/** Where to go for what is missing. */
+const WHERE: Record<string, string> = { flour: 'Flour comes from wheat, two ears to a sack, at the hopper by Tilly\'s mill.', oats: 'Oats grow between the mill and the village.', sunflower: 'Sunflowers stand round the mill.', poppy: 'Poppies are all over the meadow.', tomato: 'Tomatoes grow in a garden bed. Nettle has the seeds.' }
 const awake = (c: Ctx) => !!B.jar && now(c) - B.jar.fed < NAP
 /** The jar by the range. It wants a name, a day, and now and then a spoon of flour; baking with it counts. */
 function jarCard(c: Ctx) {
@@ -72,7 +74,7 @@ export function openKitchen(c: Ctx) {
         show(); k.append(el('p', '', 'One, or two together?'), g, go); root.append(k); continue
       }
       k.append(fr.length ? el('p', '', ok ? 'Which?' : 'The fruit is here. The flour is not.') : el('p', 'soft', r.fill!.only ? 'Hazels grow along the forest edge.' : 'Plums and apples hang in the orchard trees; berries in the hedges.'), g) }
-    if (!ok) k.append(el('p', 'soft', 'Flour comes from wheat, two ears to a sack, at the hopper by Tilly\'s mill.')); root.append(k)
+    if (!ok) k.append(el('p', 'soft', Object.entries(r.needs).filter(([i, n]) => count(c, i) < n).map(([i]) => WHERE[i] ?? '').join(' '))); root.append(k)
   }
   root.append(...locked)
   c.ui.open({ id: 'bake', title: 'Baking', element: root, width: 'narrow', side: 'right' })
