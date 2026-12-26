@@ -131,6 +131,7 @@ Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), release
 | fx/strip.mp3, crack | [no. 2206](https://bigsoundbank.com/UPLOAD/ogg/2206.ogg), [no. 2207](https://bigsoundbank.com/UPLOAD/ogg/2207.ogg), [no. 2208](https://bigsoundbank.com/UPLOAD/ogg/2208.ogg) |
 | fx/strip.mp3, glass | [no. 1204](https://bigsoundbank.com/UPLOAD/ogg/1204.ogg) |
 | fx/strip.mp3, raven | [no. 3464](https://bigsoundbank.com/UPLOAD/ogg/3464.ogg), [no. 3462](https://bigsoundbank.com/UPLOAD/ogg/3462.ogg), [no. 3461](https://bigsoundbank.com/UPLOAD/ogg/3461.ogg), [no. 3465](https://bigsoundbank.com/UPLOAD/ogg/3465.ogg) |
+| fx/strip.mp3, bleat | [no. 2345](https://bigsoundbank.com/UPLOAD/ogg/2345.ogg), [no. 2348](https://bigsoundbank.com/UPLOAD/ogg/2348.ogg), [no. 2350](https://bigsoundbank.com/UPLOAD/ogg/2350.ogg), [no. 2346](https://bigsoundbank.com/UPLOAD/ogg/2346.ogg) |
 | fx/strip.mp3, rope | [no. 3417](https://bigsoundbank.com/UPLOAD/ogg/3417.ogg) |
 | fx/strip.mp3, step-snow | [no. 2890](https://bigsoundbank.com/UPLOAD/ogg/2890.ogg), [no. 3363](https://bigsoundbank.com/UPLOAD/ogg/3363.ogg) |
 | fx/strip.mp3, spoon | [no. 0411](https://bigsoundbank.com/UPLOAD/ogg/0411.ogg) |
