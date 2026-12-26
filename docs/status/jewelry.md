@@ -4,9 +4,13 @@ What is here (`src/shop/jewelry`): 13 forms, 108 designs, 4 sizes, 8 chains.
 
 - Older forms: earrings 15, rings 15, necklaces 15, brooches 11, bracelets 10, hair 10, circlets 7, longevity locks 5.
 - New forms, 4 designs each: ear cuff, cloak clasp, belt piece (buckle, chatelaine, watch and fob, garland), anklet, and tail ring. Nettle sells the card for each. Whoever has a short, thin or missing tail wears the tail ring on the ankle.
-- Every piece is one body. `node src/shop/dev/connect.mjs --n 280` checks it and the build stops on a fault. `--form belt --design watch` checks one thing.
+- Every piece is one body. `node src/shop/dev/connect.mjs --n 160` checks it (about 9 s) and the build stops on a fault. `--form belt --design watch` checks one thing.
 - Contact sheets: `src/shop/dev/gallery.html`, worn: `src/shop/dev/worn.html` (views head, chest, bust, paw, leg, tail, all).
 
-Judges (8 needed in every category): earrings 6.3, rings 6.0, necklaces 6.0, all after two rounds. None passed. The other forms have not been judged.
+- The full count, `--n 5000 --top 40` (four workers, 4 to 6 minutes): 0 faults at the last run. Run it before pushing new designs.
+- As the player sees it: `src/shop/dev/seen.mjs` (the hero wearing pieces in the running game) and `src/shop/dev/stall.mjs` (the stall). Judge metal there, not in the dev pages, whose light is stronger.
+- Worn: fur lies flat and darker under a piece, pieces are a little larger than life, paws keep clear, and the scarf comes off for a necklace, lock or clasp. Looked at on the hero, fox, bunny, frog, owl and squirrel only.
 
-Still to do: judge rounds; ten grazes left from the 5,000 run of all forms (nothing loose; fibula, girandole, brow drop and a few more); drops that swing on the bench and when worn; the "Try every design" page; a blind player at the bench; hair pieces that lean into the ears of foxes and bunnies.
+Judges (8 needed in every category): earrings 6.3, rings 6.0, necklaces 6.0 (worn: 4), all after two rounds and before the work on worn pieces and metal. None passed. The other forms have not been judged.
+
+Still to do: judge rounds; worn pieces on the other species; drops that swing on the bench and when worn; the "Try every design" page; a blind player at the bench; gems and metals of the wide country, and the great heart settings.

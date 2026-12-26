@@ -10,13 +10,23 @@ import { decode, type Piece } from './spec.ts'
 
 type P3 = [number, number, number]; type Kind = Parameters<typeof getBody>[0]
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
-/** Everything within one `cell` becomes one corner; what collapses is dropped. Far side and near side of a wire stay apart by their normals. */
+/** Everything within one `cell` goes to one place; what collapses is dropped. A thin sheet's front and back end up in the same places but stay two surfaces, each with its own normals, so nothing gets a hole. */
 function lighten(g: THREE.BufferGeometry, cell: number) {
-  const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position, n = q.attributes.normal, c = q.attributes.color, at = new Map<string, number>(), P: number[] = [], N: number[] = [], C: number[] = [], K: number[] = [], ix: number[] = []
-  const rep = (i: number) => { const k = `${Math.round(p.getX(i) / cell)},${Math.round(p.getY(i) / cell)},${Math.round(p.getZ(i) / cell)}`; let j = at.get(k); if (j === undefined) { j = K.length; at.set(k, j); K.push(0); P.push(0, 0, 0); N.push(0, 0, 0); if (c) C.push(0, 0, 0) } K[j]++; P[j * 3] += p.getX(i); P[j * 3 + 1] += p.getY(i); P[j * 3 + 2] += p.getZ(i); N[j * 3] += n.getX(i); N[j * 3 + 1] += n.getY(i); N[j * 3 + 2] += n.getZ(i); if (c) { C[j * 3] += c.getX(i); C[j * 3 + 1] += c.getY(i); C[j * 3 + 2] += c.getZ(i) } return j }
-  const had = new Set<string>(); for (let i = 0; i < p.count; i += 3) { const a = rep(i), b = rep(i + 1), d = rep(i + 2); if (a === b || b === d || a === d) continue; const k = [a, b, d].sort((x, y) => x - y).join(); if (had.has(k)) continue; had.add(k); ix.push(a, b, d) }
-  K.forEach((k, j) => { for (let e = 0; e < 3; e++) { P[j * 3 + e] /= k; if (c) C[j * 3 + e] /= k } const l = Math.hypot(N[j * 3], N[j * 3 + 1], N[j * 3 + 2]) || 1; for (let e = 0; e < 3; e++) N[j * 3 + e] /= l })
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); if (c) o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.setIndex(ix); return o
+  const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position, n = q.attributes.normal, c = q.attributes.color, at = new Map<string, number>(), S: number[] = [], K: number[] = [], sides: number[][] = [], of: number[] = [], N: number[] = [], C: number[] = [], M: number[] = [], ix: number[] = []
+  const rep = (i: number, fx: number, fy: number, fz: number) => {
+    const k = `${Math.round(p.getX(i) / cell)},${Math.round(p.getY(i) / cell)},${Math.round(p.getZ(i) / cell)}`; let s = at.get(k); if (s === undefined) { s = K.length; at.set(k, s); K.push(0); S.push(0, 0, 0); sides.push([]) } K[s]++; S[s * 3] += p.getX(i); S[s * 3 + 1] += p.getY(i); S[s * 3 + 2] += p.getZ(i)
+    let j = sides[s].find(v => { const l = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1; return (N[v * 3] * fx + N[v * 3 + 1] * fy + N[v * 3 + 2] * fz) / l > -0.1 }); if (j === undefined) { j = of.length; of.push(s); sides[s].push(j); N.push(0, 0, 0); M.push(0); if (c) C.push(0, 0, 0) }
+    M[j]++; N[j * 3] += n.getX(i); N[j * 3 + 1] += n.getY(i); N[j * 3 + 2] += n.getZ(i); if (c) { C[j * 3] += c.getX(i); C[j * 3 + 1] += c.getY(i); C[j * 3 + 2] += c.getZ(i) } return j }
+  const had = new Set<string>(), T: number[] = [], A = V(), B = V(), D = V()
+  for (let i = 0; i < p.count; i += 3) { A.fromBufferAttribute(p, i); B.fromBufferAttribute(p, i + 1).sub(A); D.fromBufferAttribute(p, i + 2).sub(A); B.cross(D).normalize(); T.push(rep(i, B.x, B.y, B.z), rep(i + 1, B.x, B.y, B.z), rep(i + 2, B.x, B.y, B.z)) }
+  const P = (v: number, o: THREE.Vector3) => { const s = of[v]; return o.set(S[s * 3] / K[s], S[s * 3 + 1] / K[s], S[s * 3 + 2] / K[s]) }
+  for (let i = 0; i < T.length; i += 3) {
+    let [a, b, d] = [T[i], T[i + 1], T[i + 2]]; if (of[a] === of[b] || of[b] === of[d] || of[a] === of[d]) continue
+    P(a, A); P(b, B).sub(A); P(d, D).sub(A); B.cross(D); let f = 0; for (const v of [a, b, d]) f += B.x * N[v * 3] + B.y * N[v * 3 + 1] + B.z * N[v * 3 + 2]; if (f < 0) [b, d] = [d, b] // turned over by the squeezing
+    const r = [of[a], of[b], of[d]], m = r.indexOf(Math.min(...r)), k = `${r[m]},${r[(m + 1) % 3]},${r[(m + 2) % 3]}`; if (had.has(k)) continue; had.add(k); ix.push(a, b, d)
+  }
+  const O = new Float32Array(of.length * 3); of.forEach((_, v) => { P(v, A).toArray(O, v * 3); const l = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1; for (let e = 0; e < 3; e++) { N[v * 3 + e] /= l; if (c) C[v * 3 + e] /= M[v] } })
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(O, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); if (c) o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.setIndex(ix); return o
 }
 const cache = new Map<string, THREE.Object3D>()
 function light(p: Piece, part: 'all' | 'L' | 'R', s: number, who = '', round?: Line) {
@@ -72,11 +82,11 @@ function hang(root: THREE.Object3D, look: CritterLook) {
     const u = unit([-0.36, 0, 0.93]), h = b.torso.out([0, look.scarf ? 0.445 : 0.49, 0], u); if (!h) return; const N = V(...h.n).setY(0.12).normalize(); put('chest', V(...h.p).addScaledVector(N, coat + 0.008), facing(N, V(0.12, 1, 0)), 0.23, 'all', V(0, -0.32, 0))
   } else if (p.form === 'clasp') {
     // at the throat, where a cloak would close, on a ribbon
-    strap(0.54, 0.009, '#7a2f3d', 'chest')
-    const h = b.torso.out([0, 0.535, 0], [0, 0, 1]); if (h) put('chest', V(...h.p).addScaledVector(V(...h.n), coat + 0.014), facing(V(...h.n), V(0, 1, 0)), 0.5, 'all', V(0, -0.32, 0))
+    strap(0.522, 0.011, '#7a2f3d', 'chest')
+    const h = b.torso.out([0, 0.515, 0], [0, 0, 1]); if (h) put('chest', V(...h.p).addScaledVector(V(...h.n), coat + 0.014), facing(V(...h.n), V(0, 1, 0)), 0.5, 'all', V(0, -0.32, 0))
   } else if (p.form === 'belt') {
     // at the waist, a little to one side if it has something hanging; clear of the roundest place under it
-    const x = p.design === 'buckle' || p.design === 'swags' ? 0 : 0.055, y = p.design === 'buckle' ? 0.37 : 0.4, z = Math.max(...[0, 0.04, 0.08, 0.12].map(q => b.torso.exit([x, y - q, 0], [0, 0, 1])[2])), z0 = p.design === 'buckle' ? b.torso.exit([x, y, 0], [0, 0, 1])[2] : z; strap(y, 0.017, '#5b3a26', 'hips'); put('hips', V(x, y, z0 + coat + (p.design === 'buckle' ? 0.018 : 0.012)), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.design === 'buckle' ? Math.atan2(b.torso.exit([x, y + 0.06, 0], [0, 0, 1])[2] - b.torso.exit([x, y - 0.06, 0], [0, 0, 1])[2], 0.12) : 0, x * 2.2, 0)), 0.42, 'all', V(0, -0.6, 0))
+    const x = p.design === 'buckle' || p.design === 'swags' ? 0 : 0.055, y = p.design === 'buckle' ? 0.37 : 0.4, z = Math.max(...[0, 0.04, 0.08, 0.12].map(q => b.torso.exit([x, y - q, 0], [0, 0, 1])[2])), z0 = p.design === 'buckle' ? b.torso.exit([x, y, 0], [0, 0, 1])[2] : z; strap(y, 0.017, '#5b3a26', 'hips'); put('hips', V(x, y, z0 + coat + (p.design === 'buckle' ? 0.018 : 0.012)), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.design === 'buckle' ? Math.atan2(b.torso.exit([x, y + 0.06, 0], [0, 0, 1])[2] - b.torso.exit([x, y - 0.06, 0], [0, 0, 1])[2], 0.12) : 0, x * 2.2, 0)), p.design === 'buckle' ? 0.42 : 0.33, 'all', V(0, -0.6, 0))
   } else if (p.form === 'anklet' || (p.form === 'tail' && tailLong < 0.24)) {
     // round the shin above the foot. Whoever has no tail wears a tail ring there as well, and says nothing about it
     const leg = d.parts.find(q => q.tag === 'shin' && q.a[0] > 0)!, a = V(...leg.a as P3), e = V(...leg.b as P3), up = a.clone().sub(e).normalize(), t = 0.22, fz = V(0.5, 0, 0.87), z = fz.addScaledVector(up, -fz.dot(up)).normalize()
@@ -107,8 +117,8 @@ function hang(root: THREE.Object3D, look: CritterLook) {
   } else {
     // on the left arm: a bracelet above the paw, a ring over the end of it with the stone outward
     const e = V(...R.foreL as P3), h = V(...R.handL as P3), w = h.clone().sub(e).normalize(), F = p.form === 'bracelet' ? V(0.9, 0.25, 0.42) : V(-0.1, -0.42, -0.9) /* the paw hangs turned right round from how it was modelled: this is outward and forward, measured in every idle pose */, out = F.clone().addScaledVector(w, -F.dot(w)).normalize()
-    if (p.form === 'ring') { const k = (0.056 + paw * 0.55) / 0.36 * 1.25; put('handL', h.clone().addScaledVector(w, 0.02).addScaledVector(out, 0.012 + paw * 0.35), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(out, w), out, w)), k) }
-    else { const up = w.clone().negate(); put('foreL', h.clone().addScaledVector(w, -0.058), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(up, out), up, out)), (0.064 + coat * 0.7) / 0.45, 'all', V(0, -0.16, 0))?.scale.multiply(V(1, 1.5, 1)) }
+    if (p.form === 'ring') { const k = (0.056 + paw * 0.55) / 0.36 * 1.4; put('handL', h.clone().addScaledVector(w, 0.02).addScaledVector(out, 0.012 + paw * 0.35), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(out, w), out, w)), k) }
+    else { const up = w.clone().negate(); put('foreL', h.clone().addScaledVector(w, -0.058), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(up, out), up, out)), (0.064 + coat * 0.7) / 0.45, 'all', V(0, -0.16, 0))?.scale.multiply(V(1.1, 1.9, 1.1)) }
   }
 }
 

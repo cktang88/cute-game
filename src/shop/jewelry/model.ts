@@ -70,13 +70,13 @@ export function forge(p: Piece) {
     }
   } else if (p.form === 'pendant') {
     const big = n === 1 ? 0.15 : 0.12, y = 0.31 - big * 1.12, orn = d !== 'plain' && d !== 'knot', need = n === 3 ? s.reach(b, 0.062, 0) + s.reach(c, 0.052, 0) + 0.03 : 0
-    let part = 0.35; while (part < 1.2 && 2 * s.eyeOut(a, big, down + part) * Math.sin(part) < need) part += 0.05
+    let part = 0.35; while (part < (a.cut === 'gourd' ? 0.48 : 1.2) && 2 * s.eyeOut(a, big, down + part) * Math.sin(part) < need) part += 0.05
     const { eyes, ends } = s.set(a, V(0, y, 0), F, big, V(0, 1, 0), { lugs: [up, ...(n === 3 ? [down - part, down + part] : n === 2 || d === 'knot' ? [down] : [])], tips: n === 1 && d !== 'knot' ? [[down, 0.018]] : [], stubs: orn ? [0.12, Math.PI - 0.12] : [] })
     // the bail: a ring through the eye, and the chain through the ring
     const B = eyes[0].clone().add(V(0, 0.016 - 0.005 + 0.03 - 0.0085, 0)); s.eye(B, V(1, 0, 0), 0.03, 0.0085)
     if (!body) { const y0 = B.y + 0.03 - 0.0085 - 0.0142; s.chain(Array.from({ length: 25 }, (_, i) => { const t = i / 24 * Math.PI * 2; return V(Math.sin(t) * 0.2 * (1 - 0.32 * Math.sin(t / 2 + Math.PI / 2) ** 8), y0 + 0.19 - Math.cos(t) * 0.19, -0.05 * Math.sin(t / 2)) }), 0.0125, true) }
     let low = eyes[1]
-    for (const [i, g, r] of [[1, b, 0.062], [2, c, 0.052]] as const) if (g && eyes[i]) { const e = eyes[i], q = V(0, -1, 0); s.hang(V(e.x, e.y - 0.016, e.z), () => { const E = s.jump(e, q, V(1, 0, 0), 0.016, 0.005, i === 2 && n === 3 ? 0.026 : 0.0176, 0.005), m = V(E.x, E.y - s.eyeOut(g, r, up), E.z), k = s.set(g, m, F, r, V(0, 1, 0), d === 'knot' && i === 1 ? { lugs: [up, down] } : { lugs: [up] }); if (k.eyes[1]) low = k.eyes[1] }) }
+    for (const [i, g, r] of [[1, b, 0.062], [2, c, 0.052]] as const) if (g && eyes[i]) { const e = eyes[i], q = V(0, -1, 0); s.hang(V(e.x, e.y - 0.016, e.z), () => { const E = s.jump(e, q, V(1, 0, 0), 0.016, 0.005, n === 3 && i === 2 ? a.cut === 'gourd' ? 0.04 : 0.026 : 0.0176, 0.005), m = V(E.x, E.y - s.eyeOut(g, r, up), E.z), k = s.set(g, m, F, r, V(0, 1, 0), d === 'knot' && i === 1 ? { lugs: [up, down] } : { lugs: [up] }); if (k.eyes[1]) low = k.eyes[1] }) }
     if (d === 'knot') s.silkDrop(low, 0.055, 0.26)
     else if (orn) { grow(ends[0], 0.17, 0.25, 0.015); grow(ends[1], 0.17, Math.PI - 0.25, 0.015) }
   } else if (p.form === 'earrings') {
