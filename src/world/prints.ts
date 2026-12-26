@@ -76,6 +76,7 @@ export const filled = { now: 0 }
 export const inWindow = (x: number, z: number) => Math.abs(x - cx) <= 28 && Math.abs(z - cz) <= 28
 function stamp(kind: PrintKind, x: number, z: number, yaw: number, size: number, depth: number, x2 = x, z2 = z) {
   if (!map || Math.abs(x - cx) > 29 || Math.abs(z - cz) > 29) return; const soft = softAt(x, z); if (soft < 0.3) return
+  if (kind === 'paw' && S.snow > 0.5 && (Math.abs(x) > 256 || Math.abs(z) > 256)) stamp('body', x, z, yaw, size * 1.5, depth * 0.62) // snow gives way all round the paw: a deep soft hole, the toes at the bottom of it
   let len = 0; if (kind === 'furrow') { const dx = x - x2, dz = z - z2; len = Math.hypot(dx, dz); if (len > 6) return; if (len > 0.01) yaw = Math.atan2(dx, dz); x = (x + x2) / 2; z = (z + z2) / 2 }
   seed = (seed * 16807 + 0.317) % 1; const k = KINDS.indexOf(kind), r = size + len / 2 + 0.3, u = mod(x), v = mod(z), d = Math.min(1, depth * soft)
   for (const a of [0, -SIZE, SIZE]) if (u + a > -r && u + a < SIZE + r) for (const b of [0, -SIZE, SIZE]) if (v + b > -r && v + b < SIZE + r) put(k, u + a, v + b, yaw, size, d, len)
