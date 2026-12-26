@@ -18,6 +18,9 @@ The owner: "fix the new arms stretch texture". Measured on twelve animals (`node
 
 **Since then:** the bed's own blanket lies over the sleeper, flat along its edges, hem under the paws (`blanket()` in `perch.ts`; looked at on the feather bed only, with red panda, bunny, frog, otter: `docs/media/bed.jpg`). On skis and board the knees bend from a pace of 0.1 to 0.35 up, the lean shows from behind, and the tail swings out against the turn (`node tools/snow.look.mjs <folder> behind behindboard`).
 
+## Seats and beds
+All eight beds looked at (`node tools/bed.mjs <folder> <animal> <bed>`): in narrow ones the hero lies nearer the middle, a daybed is lain on along its length, the blanket hangs over the side. All 32 seats in the open: `node tools/seats.mjs <folder>`; three of explore's want a nudge (they know). Osric to tea sits on his two cushions again, no longer in them (`node tools/guest.mjs`; shop: one number in `ansel.ts`).
+
 ## Steep ground
 The hero holds on up to 1.75 m up for one along (60 degrees, `MOVE.grip`), slower the steeper; it was 1.25, which let them slide off banks drawn as grass. `node tools/scramble.mjs`: of 40 spots between 1.25 and 1.5 they walk up 36 (before: 1), between 1.5 and 1.75 13 (before: 0); by jumping they get up all of them. `tools/ledges.mjs`: every ledge up to 1.9 m that can be stood on was already caught. `tools/climbers.mjs`: at the ring one jump in ten gains nothing, all but one of those at the foot of a bare wall.
 - **For world:** between the stones of the ring, bare ground steeper than 60 degrees is painted smooth and soft and reads as a mossy bank (`terrain.ts`, the paint of the hill behind the stacked stone). Beds or cracks there would say "too steep".

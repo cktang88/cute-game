@@ -1,0 +1,7 @@
+/** Osric to tea: how he sits on his cushions in the kitchen, and the hero across from him. node tools/guest.mjs <folder> <name> */
+import { open } from './lib.mjs'
+const [, , out, name = 'guest'] = process.argv, g = await open({ w: 720, h: 480, q: 'high' }); await g.page.addStyleTag({ content: 'body *:not(canvas):not(:has(canvas)){visibility:hidden!important}' })
+console.log(await g.page.evaluate(async () => { const G = __game, c = G.ctx; globalThis.requestAnimationFrame = () => 0; c.clock.hour = 17.5; void c.enter('house', 0, 3, Math.PI); for (let i = 0; i < 90; i++) { G.step(1 / 30); if (i % 10 === 0) await new Promise(r => setTimeout(r, 30)) } const { anselTest: A } = await import('/src/shop/ansel.ts'); void A.welcome(c); for (let i = 0; i < 90; i++) { G.step(1 / 30); await new Promise(r => setTimeout(r, 25)) }
+  const T = G.THREE, H = c.spaces.house.scene, o = H.getObjectByName('shop:guest'), k = H.getObjectByName('shop:cushions'), b = k && new T.Box3().setFromObject(k); globalThis.OG = o; return JSON.stringify({ guest: o.position.toArray().map(v => +v.toFixed(3)), cushions: b && [+b.min.y.toFixed(3), +b.max.y.toFixed(3)], hero: c.player.state }) }))
+for (const [n, a] of [['side', 1.45], ['front', .5]]) { await g.page.evaluate(a => { const G = __game, p = OG.position, y = OG.rotation.y + a; G.setCam([p.x + Math.sin(y) * 1.7, p.y + .55, p.z + Math.cos(y) * 1.7, p.x, p.y + .3, p.z]); G.render(); G.render() }, a); await g.page.screenshot({ path: `${out}/${name}-${n}.png` }) }
+await g.close()
