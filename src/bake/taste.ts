@@ -17,6 +17,7 @@ const LIKES: Record<string, Likes> = {
 }
 export function bakeScore(who: string, id: string): number {
   const g = decodeBake(id), l = LIKES[who]; if (!g || !l) return 0; let n = g.r.group === 'bread' ? l.bread : l.bake; n += l.tone?.[g.tone] ?? 0
+  if (g.salt) n += who === 'marlow' ? 0.3 : who === 'sable' || who === 'osric' ? 0.1 : 0.03
   for (const f of g.fills) n += ((l.taste?.[filling(f)!.taste] ?? 0) + (l.most?.includes(plain(f)) ? 0.3 : 0) + (best(f) ? 0.1 : 0)) / g.fills.length
   return Math.max(-0.3, Math.min(0.9, n + (l.most?.includes(g.r.id) ? 0.25 : 0)))
 }

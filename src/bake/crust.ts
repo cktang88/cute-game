@@ -1,14 +1,15 @@
 /** The skin of a bake out in the world, drawn dot by dot, so that it is crust near to as well: plates of flour, freckles, rings, the soft inside of a cut, jam behind glass.
- *  aBake = what sort of skin; how far from the middle of a cut (1 = its edge). The vertices' own colours are for the printed picture in the bag; aTint is what the world sees. */
+ *  aBake = what sort of skin; how far from the middle of a cut (1 = its edge); sea salt over it or not. The vertices' own colours are for the printed picture in the bag; aTint is what the world sees. */
 import * as THREE from 'three'
+import { FLAKES } from './board/salt.ts'
 import { NOISE_SUMS } from '../cafe/cup/kit.ts'
 import { plantMat } from '../gather/materials.ts'
 export const SKIN = { none: 0, crust: 1, cracked: 2, rings: 3, dusted: 4, glaze: 5, jam: 6 } as const
 const m = plantMat.clone() as THREE.MeshStandardMaterial
 m.onBeforeCompile = (s, r) => {
   plantMat.onBeforeCompile.call(plantMat, s, r)
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aBake,aTint; varying vec3 vBake;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBake=aBake;').replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb=aTint;')
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vBake; float bump_; ${NOISE_SUMS}
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aBake,aTint; varying vec3 vBake,vNo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBake=aBake; vNo=normal;').replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb=aTint;')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vBake; varying vec3 vNo; float bump_; ${NOISE_SUMS} ${FLAKES}
     vec4 cellsB(vec2 p){ vec2 i=floor(p),f=fract(p); float a=9.,b=9.,id=0.,q=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),o=vec2(h1(i+g),h1(i+g+31.))*.8+.1; float d=length(g+o-f); if(d<a){ b=a; a=d; id=h1(i+g+7.); q=h1(i+g+3.); } else b=min(b,d); } return vec4(a,id,q,b-a); }`)
     .replace('void main() {', 'void main() { bump_=0.;')
     .replace('#include <color_fragment>', `#include <color_fragment>
@@ -19,7 +20,7 @@ m.onBeforeCompile = (s, r) => {
           c*=mix(1.18,.62,smoothstep(.30,.80,up*.45+n*.62)); c=mix(c,c*vec3(1.45,1.38,1.25),foot*.5); c*=.88+.24*fi;
           vec4 b=cellsB(w*10.+fi*.6); float bl=smoothstep(.34*(.4+b.z),.06,b.x)*step(.74,b.y)*near; c=mix(c,c*(b.z>.6?.62:1.30),bl*.6); bump_+=bl*.0022+(fi-.5)*.0045+(mi-.5)*.0015*near; }
         else { // brushed with egg: darker on top, a fine mottle, no freckles
-          c*=mix(1.25,.70,smoothstep(.25,.95,up*.75+(n-.5)*.7)); c*=.93+.14*fi; bump_+=(f1(w*8.)-.5)*.0035+(mi-.5)*.0008*near; }
+          c*=mix(1.25,.70,smoothstep(.25,.95,up*.75+(n-.5)*.7)); c*=.93+.14*fi; c=mix(c,dot(c,vec3(.33))*vec3(1.22,.95,.66),.45); bump_+=(f1(w*8.)-.5)*.0035+(mi-.5)*.0008*near; }
         vec3 flour=vec3(.86,.77,.62);
         if(kd>1.5&&kd<2.5){ vec4 k=cellsB(w*2.7+vec2(f1(w*4.),f1(w*4.+8.))*1.3); float wide=.5+.8*f1(w*1.7+4.),g=1.-smoothstep(.03*wide,.115*wide+.02,k.w+(fi-.5)*.10); float du=(.62+.38*smoothstep(.3,.6,n))*(.72+.5*smoothstep(.30,.66,mi*.6+fi*.4))*smoothstep(-.45,.15,D.y); vec3 fl=mix(flour,c*2.1,.42);
           vec3 warm=mix(c*.62,vec3(.36,.17,.06),.45); c=mix(c,fl*(.90+.18*k.z),min(.94,du)); c=mix(c,warm*(.8+.4*fi),g*.92); bump_-=g*.016; }
@@ -31,7 +32,7 @@ m.onBeforeCompile = (s, r) => {
         diffuseColor.rgb=c; }
       else if(kd>5.5){ // jam: dark in the depth of the jar, alight at its edges, with bits of fruit in it
         vec3 V=normalize(isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition)); float e=1.-abs(dot(normalize(vNormal),V)); vec2 q=vec2(atan(vObj.z,vObj.x)*1.3,vObj.y*5.); vec4 b=cellsB(q*2.+f1(q*2.)),t=cellsB(q*5.); vec3 j=diffuseColor.rgb; if(vBake.y>.5){ j*=mix(.80,1.55,smoothstep(.15,.75,e)); j*=mix(1.,.62,smoothstep(.36,.18,b.x)*step(.45,b.y)); j=mix(j,j*1.6+vec3(.10,.05,.01),smoothstep(.16,.08,t.x)*step(.72,t.y)*.7); j=mix(j,vec3(.80,.86,.82),smoothstep(.86,.97,e)*.55); }
-        diffuseColor.rgb=j; } }`)
+        diffuseColor.rgb=j; } if(vBake.z>.5){ float sf=flakes(vObj.xz*2.4,smoothstep(.45,.9,vNo.y)*step(.05,vObj.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.98,.96,.92)*(.8+.35*sf),step(.05,sf)); bump_+=sf*.006; } }`)
     .replace('float roughnessFactor = mix(0.92, 0.2, clamp(vSurf.x,0.0,1.0));', 'float roughnessFactor = mix(0.92, 0.2, clamp(vSurf.x,0.0,1.0)); if(vBake.x>4.5&&vBake.x<5.5) roughnessFactor+=.22*f1(vObj.xz*13.);')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>')
   const at = s.fragmentShader.indexOf('totalEmissiveRadiance += env'), i = s.fragmentShader.lastIndexOf('vec3 Nw', at)
