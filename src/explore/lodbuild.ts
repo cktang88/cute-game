@@ -1,8 +1,11 @@
 /** The slow half of lod.ts: pure arrays in, pure arrays out, so it can run in a worker. */
+import { half, HALVES } from '../core/half.ts'
 const CELL = 14, SIZE = [0, .075, .24, .6]
-export interface Cell { x: number; y: number; z: number; r: number; at: number; lv: Uint32Array[] }
+export interface Cell { x: number; y: number; z: number; r: number; at: number; lv: (Uint32Array | Uint16Array)[] }
 export interface Built { at: Attrs; cells: Cell[] }
 
+/** Sixteen bits where they will do. */
+export const short = (a: Uint32Array | Uint16Array, verts: number) => verts > 65535 ? a : new Uint16Array(a)
 /** Pull vertices together on a grid of `s` metres, keeping separate ones for each facing and surface. Appends to `out`, returns the new triangles. */
 class Cluster {
   key = new Float64Array(0); val = new Int32Array(0); mask = 0
@@ -76,5 +79,6 @@ export function buildLevels(at: Attrs, src: ArrayLike<number>, leaf: boolean, ox
       if (leaf) { for (const [keep, k] of [[2, 1.38], [5, 2.05], [12, 3]]) { const s = thin(at, l, keep, k); for (let i = 0; i < s.idx.length; i++) if (s.idx[i] < 0) s.idx[i] = n - s.idx[i] - 1; c.lv.push(new Uint32Array(s.idx)); more.push(s.at); n += s.at.position.a.length / 3 } }
       else { const w = pieces(P, l, n0); let a: Level = { at, idx: l, part: w.of }; for (let k = 1; k < 4; k++) { a = k < 3 ? coarser(a, SIZE[k], w.size) : simplify(a.at, a.part.length, a.idx, SIZE[k]) /* so far off that only the outline is seen */; c.lv.push(new Uint32Array(a.idx).map(v => v + n)); more.push(a.at); n += a.at.position.a.length / 3 } } }
     const out: Attrs = {}; for (const k in at) { const sz = at[k].n, a = new Float32Array(n * sz); a.set(at[k].a); let o = n0 * sz; for (const m of more) { a.set(m[k].a, o); o += m[k].a.length } out[k] = { a, n: sz } }
+    for (const c of cells) c.lv = c.lv.map(l => short(l, n)); for (const k in out) if (HALVES.has(k)) out[k].a = half(out[k].a as Float32Array<ArrayBuffer>)
     return { at: out, cells }
 }

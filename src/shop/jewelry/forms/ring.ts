@@ -56,11 +56,12 @@ const RINGS: Record<string, (c: Ring) => void> = {
     const { s, st, z, n } = c, r = z(0.085, 0.108, 0.13, 0.152), y = R0 + z(0.1, 0.108, 0.118, 0.13); c.band(th => 0.036 + 0.02 * step(Math.cos(th)), () => 0.055); const k = s.made.length; const R = flower(s, V(0, 0, 0), st[0], r, st.slice(1), r * (n === 6 || n === 7 ? 0.72 : 0.52), { n: n < 4 ? z(6, 8, 8, 10) : n < 6 ? (n - 1) * 2 : n - 1 }); s.turn(k, rise(y)); basket(c, s.hub(st[0], r), y - 0.002, 6); c.shoulders(Math.atan2(R, y) * 0.55 + 0.12, 0.3)
   },
   cocktail(c) {
-    const { s, st, z, n } = c, r = z(0.165, 0.21, 0.255, 0.305), y = R0 + z(0.088, 0.092, 0.096, 0.1), g = st[0]; c.band(th => 0.045 + 0.03 * step(Math.cos(th)), () => 0.06)
+    const { s, st, z, n } = c, r = z(0.165, 0.21, 0.255, 0.305) * (s.worn ? 0.84 : 1), y = R0 + z(0.088, 0.092, 0.096, 0.1) + (s.worn ? 0.012 : 0), g = st[0]; c.band(th => 0.045 + 0.03 * step(Math.cos(th)), () => 0.06)
     const q = r * 0.86, q2 = r * 1.12, m = z(10, 12, 14, 16), ys = y + over(s, g, r, 0.0125) * 0.5; s.set(g, V(0, y + over(s, g, r, 0.0125), 0), V(0, 1, 0), r, F, { back: true }); const hub = s.hub(g, r); basket(c, hub, y, 6)
+    if (s.worn) s.wire(circle(40, t => V(Math.cos(t) * hub * 1.02, y + 0.004, Math.sin(t) * hub * 1.02)), 0.032, { closed: true, wood: true }) // from five steps away: one stout collar
     // a skirt of petals under the stone, each with a grain at its tip
-    s.wire(circle(48, t => V(Math.cos(t) * q, ys - 0.012, Math.sin(t) * q)), 0.01, { closed: true, wood: true }); for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * P * 2; s.wire([V(Math.cos(a) * hub, y, Math.sin(a) * hub), V(Math.cos(a) * q, ys - 0.012, Math.sin(a) * q)], 0.009, { seg: 4, wood: true }) }
-    for (let i = 0; i < m; i++) { const a0 = i / m * P * 2, a1 = (i + 1) / m * P * 2, am = (a0 + a1) / 2; s.wire([V(Math.cos(a0) * q, ys - 0.012, Math.sin(a0) * q), V(Math.cos(a0 * 0.8 + am * 0.2) * q2 * 0.97, ys - 0.03, Math.sin(a0 * 0.8 + am * 0.2) * q2 * 0.97), V(Math.cos(am) * q2 * 1.07, ys - 0.036, Math.sin(am) * q2 * 1.07), V(Math.cos(a1 * 0.8 + am * 0.2) * q2 * 0.97, ys - 0.03, Math.sin(a1 * 0.8 + am * 0.2) * q2 * 0.97), V(Math.cos(a1) * q, ys - 0.012, Math.sin(a1) * q)], 0.0085, { seg: 16, wood: true }); s.bead(V(Math.cos(am) * q2 * 1.07, ys - 0.036, Math.sin(am) * q2 * 1.07), 0.015) }
+    else { s.wire(circle(48, t => V(Math.cos(t) * q, ys - 0.012, Math.sin(t) * q)), 0.01, { closed: true, wood: true }); for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * P * 2; s.wire([V(Math.cos(a) * hub, y, Math.sin(a) * hub), V(Math.cos(a) * q, ys - 0.012, Math.sin(a) * q)], 0.009, { seg: 4, wood: true }) }
+    for (let i = 0; i < m; i++) { const a0 = i / m * P * 2, a1 = (i + 1) / m * P * 2, am = (a0 + a1) / 2; s.wire([V(Math.cos(a0) * q, ys - 0.012, Math.sin(a0) * q), V(Math.cos(a0 * 0.8 + am * 0.2) * q2 * 0.97, ys - 0.03, Math.sin(a0 * 0.8 + am * 0.2) * q2 * 0.97), V(Math.cos(am) * q2 * 1.07, ys - 0.036, Math.sin(am) * q2 * 1.07), V(Math.cos(a1 * 0.8 + am * 0.2) * q2 * 0.97, ys - 0.03, Math.sin(a1 * 0.8 + am * 0.2) * q2 * 0.97), V(Math.cos(a1) * q, ys - 0.012, Math.sin(a1) * q)], 0.0085, { seg: 16, wood: true }); s.bead(V(Math.cos(am) * q2 * 1.07, ys - 0.036, Math.sin(am) * q2 * 1.07), 0.015) } }
     let e = Math.atan2(q2, y) + 0.14; for (let i = 1; i < n; i += 2) { const r1 = z(0.055, 0.062, 0.07, 0.08) * (i > 2 ? 0.8 : 1); let used = 0; for (const k of [-1, 1]) { const h = st[k < 0 ? i : Math.min(n - 1, i + 1)], w = wide(s, h, r1) / 0.42; s.fit(j => { c.put(h, k * (e + w * 0.4 + j * 0.05), r1); used = Math.max(used, w * 1.4 + j * 0.05) }) } e += used + 0.12 } c.shoulders(e + 0.05, 0.26)
   },
   crossover(c) {
@@ -134,7 +135,8 @@ export function rings(s: Smith, p: Piece, st: Stone[]) {
   const i = SIZES.indexOf(p.size ?? 'm'), z = (<T,>(...v: T[]) => v[i]) as Ring['z'], grass = p.metal === 'grass', d = p.detail
   const c: Ring = { s, p, st, n: st.length, d, z, grass, top: () => R0 + 0.05, dip: 0, half: () => 0.05,
     band(w, h, o = {}) {
-      const a = o.a ?? 0, b = o.b ?? P * 2, whole = b - a > P * 2 - 0.01; c.half = w; const lid = o.lid ?? 9
+      const a = o.a ?? 0, b = o.b ?? P * 2, whole = b - a > P * 2 - 0.01; if (s.worn && !o.solid) { const w0 = w, h0 = h; w = t => Math.max(w0(t) * 1.35, 0.092); h = t => h0(t) * 1.45 } c.half = w; const // on a paw the band is what one sees round the fur: broad and stout
+      lid = o.lid ?? 9
       if (grass && !o.solid) { // plaits of grass side by side, tied
         const W = Math.max(w(P / 2), w(a)), m = Math.max(1, Math.round(W * 2 / 0.05)), r = 0.027, q = R0 + 0.014; for (let k = 0; k < m; k++) s.wire(Array.from({ length: 48 }, (_, j) => at3(a + (b - a) * j / (whole ? 48 : 47), q, (k - (m - 1) / 2) * 0.044)), r, { closed: whole }); c.top = () => q + r * 0.95; if (m > 1) for (let k = 0; k < 7; k++) { const th = a + (b - a) * (k + 0.5) / 7; s.wire(circle(16, t => at3(th, q + Math.sin(t) * (r * 1.02)).add(V(0, 0, Math.cos(t) * ((m - 1) * 0.022 + r * 1.15)))), 0.0075, { closed: true, wood: true }) } return
       }

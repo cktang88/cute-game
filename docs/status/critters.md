@@ -16,6 +16,21 @@ All of it is on its own feet: no land's ground is needed, everything can be met 
 ## The view (settings.calmCamera, on by default: never undo)
 Checked in water, leaving it, gliding, climbing, slopes, hops, the village and turning indoors, at 60, 30 and 20 frames: `node tools/comfort.mjs`, `comfort-all.mjs`, `indoor.mjs`. Turning of its own at most 24 degrees a second, no zoom anywhere; over crates 0.9 m/s where it was 22; indoors turning fast 17 m/s at 60 frames where it was 41; 0 of 68,000 views outside a wall. Left over: running downhill still nods most (12.8 m/s2); at 20 frames indoors 29 frames above 22 m/s. Not measured: stairs, wagon, a real person.
 
+**Narrow places** (a blind player at the lighthouse saw "only stone or an ear"): measured with rays against the drawn triangles, `node tools/narrow.mjs x,z,r[,lowest,highest]`, walking, turning the view and standing, at every height one can stand at.
+
+| Hero more than half hidden | before | now |
+|---|---|---|
+| Lighthouse foot, stair and cottages, walking / turning the view | 12% / 20% | 0% / 0% |
+| Gallery and lamp, walking / turning (before: not counted this way) | - | 0% / 0% |
+| The stall in the village, walking / turning | 2% / 9% (half way through this work) | 1% / 0% |
+| Tearoom door and the yards behind | - | 2% / 3% |
+| Drowned Stair | - | 0% / 0% |
+
+- **What stands between opens softly** round the hero (`src/critters/veil.ts`): everything in explore's `uber` and the shop's kit, never the floor, not while carried in a boat or basket, not in framed shots, reflections or shadows. For a material of your own: `seeThrough(material)`. Not in it: rock, plants, the house indoors (it has its own).
+- Close to a wall the lens rises, looks down over the shoulder and keeps the hero well in the picture, also in a long fall. It comes in at 2.6 m/s at most (was 6), stays out of eaves and haystacks. `comfort.mjs`: 24 degrees a second at most of its own, as before.
+- Left: near walls something still fills more than 40% of the picture in front in 7 to 14% of the views, at the Drowned Stair in about 30% (high ring walls), with the hero to be seen. No blind player since. **explore:** on the inner bank of the Drowned Stair (for example 40, 586) one walks inside the moss: the collider is lower than the picture.
+- **Posts, trunks, gorse** no longer hold one up: walking straight at one, the hero goes round. `node tools/posts.mjs`: held for good in 23 of 54 walks before, 0 now; longest 2.8 s, where a neighbour closes one side. Every railing tried again: 799 with a drop, nobody through.
+
 **In the garden** the view rises to 44 degrees down and stands a third further back, over 2 s, and is given back outside; the mouse still moves it, no zoom (`node tools/gardenview.mjs`). Near rails and leaves are not thinned out: from up there none stood in the way in the pictures. gather: the rectangle is `TEND` in `camera.ts`, the same as your `GARDEN`; tell me if the fence moves. No player has tried it.
 **Framed shots** (`cam.focus`) of anybody now wait while the player runs, jumps or glides, and begin once they stand or the controls are locked. One gate for all callers, in the camera.
 **Sitting against a back:** `player.sit(at, yaw, true)` lays the tail round the hip and into the lap; the same for a rig, `rig.sit(true, true)`. Looked at with fox, red panda, cat, squirrel and beaver in two armchairs. **house:** pass it for seats with a back. The seat height lies 6 to 8 cm under the cushion on wing-chair, rocking-chair and orchard-chair, so legs sink in there.

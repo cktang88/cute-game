@@ -3,6 +3,7 @@
  *  Voice: slow, warm, exact about Tuesdays and vague about everything else. Drops off in the middle ("...") and picks up somewhere further on. Never sorry for herself: she finds the rest of you rather hectic.
  *  What only she can say: seven years of Tuesdays is one year. For her the last Long Evening was a year ago, Ansel left two months ago, and nobody has been sad for very long. */
 import { valley } from '../../core/valley.ts'
+import { MOTHS } from '../../play/moths.ts'
 import { S } from '../state.ts'
 import type { CritterLook } from '../../core/types.ts'
 import type { Ask, Say } from './types.ts'
@@ -24,6 +25,8 @@ const NEWS: [() => boolean, Ask][] = [
   [() => mended('fountain'), ['The fountain is running again.', ['Is that what it is? I dreamt that somebody had left a tap on, and I was so cross with them.'], 3]],
   [() => mended('wheel'), ['The waterwheel is turning.', ['Oh, good. I sleep better with a wheel going. I had been putting it down to age.'], 3]],
   [() => mended('footbridge'), ['The little bridge has its middle back.', ['Oh, that went last year. They told me it would take a week.'], 3]],
+  [() => MOTHS.tuesday > 0, ['You have moths at the door now.', ['Two, dear. They take it in turns to sit nearest. I leave them the good end of the lintel.', 'happy|I saw the saucer last night. In my sleep I always thought that it was *blue*.'], 5]],
+  [() => MOTHS.grotto > 0, ['There is a light at the back of the Grotto.', ['Is there? I had a cousin who went in there on a Tuesday. She said that it was very like bed.'], 4]],
   [() => S.sold > 0, ['I opened a stall.', ['A stall. On a green, with people. On purpose.', 'I should like to see that, if it is ever on a Tuesday.'], 3]],
   [() => true, ['It rained, I think. Mostly nothing.', ['happy|Mostly nothing. That is what I always hope to hear.'], 3]],
 ]
