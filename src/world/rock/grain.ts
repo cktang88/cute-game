@@ -39,9 +39,9 @@ uniform sampler2D uGrain, uGrit;
 float sDeep;
 vec4 sTile(sampler2D map, vec3 p, vec3 N, float Y, float per){ vec3 w = pow(abs(N), vec3(5.)); w /= w.x + w.y + w.z; vec4 a = texture2D(map, vec2(p.z, Y) / per), b = texture2D(map, vec2(p.x + 1.3, Y) / per), c = texture2D(map, p.xz / per + .37); vec2 A = (a.xy - .502) * w.x, B = (b.xy - .502) * w.z, C = (c.xy - .502) * w.y; sDeep = a.w * w.x + b.w * w.z + c.w * w.y; return vec4(B.x + C.x, A.y + B.y, A.x + C.y, a.z * w.x + b.z * w.z + c.z * w.y - .5); }
 /** Slope, height and depth of worn stone. A few long bedding lines run through everything; fractures gather along them and at edges (rim); between lie large calm areas with only grain. n1, n2: two slow noises 0..1. */
-vec4 sWorn(vec3 p, vec3 N, float Y, float rim, float n1, float n2, float near, out float deep){
+vec4 sWorn(vec3 p, vec3 N, float Y, float rim, float n1, float n2, float near, float dist, out float deep){
   float b = Y / 1.35, k = floor(b + .5), q = (b - k) * 1.35, on = smoothstep(.40, .56, fract(k * .618 + .2) * .45 + n1 * .62) * (1. - smoothstep(.55, .85, abs(N.y))); float wide = max(.012, fwidth(Y) * .8);
-  q += (n2 - .5) * .22; float thin = smoothstep(.30, .62, fract(n2 * 5.3 + k * .37)); on *= (.25 + .75 * thin) * (1. - .6 * smoothstep(12., 45., distance(p, cameraPosition))); wide *= 1. + thin;
+  q += (n2 - .5) * .22; float thin = smoothstep(.30, .62, fract(n2 * 5.3 + k * .37)); on *= (.25 + .75 * thin) * (1. - .6 * smoothstep(12., 45., dist)); wide *= 1. + thin;
   float line = exp(-q * q / (wide * wide)) * on * min(1., .014 / wide + .25), band = exp(-q * q / .045) * on; // the line itself, and the strip beside it that has crumbled
   float brk = clamp(smoothstep(.58, .74, n2) * .8 + band * smoothstep(.40, .62, n2) + rim * .7, 0., 1.);
   vec4 t = sTile(uGrain, p, N, Y, 3.) * brk; deep = sDeep * brk; vec4 g = sTile(uGrit, p, N, Y, .9) * near; float pits = sDeep * near * smoothstep(.45, .65, 1. - n2 * .6 - n1 * .3);

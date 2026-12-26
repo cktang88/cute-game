@@ -1,3 +1,4 @@
+import { underMassif } from '../rock/massif.ts'
 import { ledges } from '../cliffs.ts'
 import { took } from '../rock/cliff.ts'
 import { topOf } from '../rock/stack.ts'
@@ -20,7 +21,7 @@ export function plantBags(density: number): Map<PlantId, Bag> {
     const dry = /^(sapling|bush|bramble|broad|fern|clover|bluebell|lilium|toadstool|browncap|glowcap|seed)/.test(k)
     for (let i = 0; i < a.length; i += 8) {
       const x = a[i], z = a[i + 2]
-      if (cleared(x, z, solid ? a[i + 3] : 0) || stone && steep(x, z)) a[i + 1] = -99
+      if (cleared(x, z, solid ? a[i + 3] : 0) || stone && steep(x, z) || underMassif(x, z)) a[i + 1] = -99
       // Preserve the slots and the ground bounds. Scatter skips zero scales.
       else if (dry && inUpperChannel(x, z, a[i + 1])) a[i + 3] = 0
     }
