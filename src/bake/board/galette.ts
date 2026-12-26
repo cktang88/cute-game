@@ -5,7 +5,7 @@ import { lens } from '../../cafe/cup/lens.ts'
 import { NOISE_SUMS, S } from '../../cafe/cup/kit.ts'
 import { cutGeo, cutMat } from '../../cafe/tart/fruit.ts'
 import { filling, plain } from '../fillings.ts'
-import { Bench } from './bench.ts'
+import { Bench, browned } from './bench.ts'
 import type { Baked } from './hands.ts'
 const TAU = Math.PI * 2, rnd = (i: number) => { const q = Math.sin(i * 63.7 + 5.3) * 43758.5453; return q - Math.floor(q) }
 /** where it is folded, how much is turned in, how many pleats */ const R1 = 1.06, EDGE = 0.60, PLEATS = 11, NA = 330, NR = 40, SEC = 66
@@ -54,7 +54,7 @@ export const galette = (fills: string[]): ((c: Counter) => Step<Baked>) => c => 
     const far = to.length(); if (far > 1.75) to.multiplyScalar(1.75 / far); b.at.lerp(to, 1 - Math.exp(-dt * 20)); b.lean += ((press ? 1 : 0) - b.lean) * (1 - Math.exp(-dt * 16)); const r = b.at.length()
     if (ph === 'fill') { if (press && r < 1.2 && (next -= dt) < 0 && b.full < 1) { next = 0.09; if (b.drop() && b.n % 2) ctx.audio.play('pluck', { pitch: 0.9 + 0.3 * rnd(b.n), volume: 0.15 }) } const f = b.full; if (!auto) { c.words(!b.n ? 'A round of pastry, and no tin. Hold, and lay the fruit in the middle.' : f < 0.5 ? 'It goes where your paw goes.' : f < 1 ? 'Leave the edge bare. There is a plan for the edge.' : 'That is a full house.'); offer(...(f > 0.4 ? [['Now the edge', () => go('fold')] as Go] : [])) } else if (f >= 1) go('fold') }
     else if (ph === 'fold') { if (press && r > 0.65) { b.turn(dt); if ((hum -= dt) < 0) { hum = 0.22; ctx.audio.play('rustle', { pitch: 0.9, volume: 0.10 }) } } const e = b.in_; if (!auto) { c.words(e < 0.03 ? 'Hold at the edge, and go round. It turns in after your paw.' : e < 0.6 ? 'It pleats by itself. Do not help.' : e < 0.97 ? 'On round.' : 'All the way.'); offer([e > 0.9 ? 'Into the oven' : 'Into the oven, as it is', () => go('oven')]) } else if (e > 0.985) go('oven') }
-    else if (ph === 'oven') { b.colour = Math.min(1, b.colour + dt * 0.066); if (!auto) c.words(b.colour < 0.12 ? 'Take it out when you like the colour. It never burns.' : b.colour < 0.34 ? 'The fruit has begun to give in.' : b.colour < 0.6 ? 'Gold on every pleat.' : b.colour < 0.8 ? 'Brown, and the juice has gone thick.' : 'Dark now, and unrepentant.'); if (b.colour >= (auto ? 0.54 : 0.97)) go('done') }
+    else if (ph === 'oven') { b.colour = browned(b.colour, dt); if (!auto) c.words(b.colour < 0.12 ? 'Take it out when you like the colour. It never burns.' : b.colour < 0.34 ? 'The fruit has begun to give in.' : b.colour < 0.6 ? 'Gold on every pleat.' : b.colour < 0.8 ? 'Brown, and the juice has gone thick.' : 'Dark now, and unrepentant.'); if (b.colour >= (auto ? 0.54 : 0.97)) go('done') }
     else if (auto && clock > 2.2 && out) give(out)
     if (w && hh) b.draw(dt, w, hh, (c as { blind?: boolean }).blind)
   } }

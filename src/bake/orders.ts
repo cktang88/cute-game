@@ -33,7 +33,8 @@ const many = (r: string, n: number) => { const w = r === 'tart' ? 'fruit tart' :
 /** A recipe's name alone may need its loaf: "a soda bread" is nobody's idea of an order. */
 const said = (r: string, n: number, salt = false): string => salt ? said(r, n) + ' with sea salt on it' : r === 'jam' ? 'a jar of jam' : r === 'flat' ? n > 1 ? `${NUMBER[n]} flatbreads` : 'a flatbread' : n === 1 && /(bread|dough)$/.test(recipe(r)!.name) ? `a loaf of ${recipe(r)!.name}` : many(r, n)
 const isIt = (id: string) => !!B.order && decodeBake(id)?.r.id === B.order.r && (!B.order.salt || !!decodeBake(id)!.salt)
-const have = (c: Ctx) => c.inventory.all().reduce((a, i) => a + (isIt(i.id) ? i.n : 0), 0)
+/** how many of what was ordered are in the bag */
+export const have = (c: Ctx) => c.inventory.all().reduce((a, i) => a + (isIt(i.id) ? i.n : 0), 0)
 const hash = (s: string, d: number) => { let h = Math.imul(d + 5, 2654435761); for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 2246822519); return (h ^ h >>> 15) >>> 0 }
 /** Whether this one has something in mind today, and what: of the things you can bake, one they would cross the green for. */
 export function wish(c: Ctx, who: string) {

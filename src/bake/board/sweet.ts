@@ -5,7 +5,7 @@ import { lens } from '../../cafe/cup/lens.ts'
 import { NOISE_SUMS, S } from '../../cafe/cup/kit.ts'
 import { filling } from '../fillings.ts'
 import { moon, MOULDS, rope } from '../shapes.ts'
-import { Bench } from './bench.ts'
+import { Bench, browned } from './bench.ts'
 import type { Baked } from './hands.ts'
 const TAU = Math.PI * 2, rnd = (i: number) => { const q = Math.sin(i * 41.3 + 3.1) * 43758.5453; return q - Math.floor(q) }
 const SIX = 6, R = 0.42, CU = 168, CV = 74, KU = 150, KV = 20
@@ -57,7 +57,7 @@ export const sweet = (kind: Sweet, fills: string[]): ((c: Counter) => Step<Baked
       if (press && !auto && !keyed && on < 0) on = b.under(b.at.x, b.at.y); if (press && !auto && !keyed && !cake) step = moved * 0.62
       if (press && on >= 0 && b.made[on] < 1) { if (cake) { if (b.lean > 0.5 && b.leanOn(on, dt)) { ctx.audio.play('dough', { pitch: 0.9, volume: 0.4 }); if (!auto) was = true } } else { b.twist(on, step); if ((hum -= step) < 0) { hum = 0.22; ctx.audio.play('rustle', { volume: 0.10, pitch: 0.8 }) } if (b.made[on] >= 1 && !auto && !keyed) was = true } }
       const n = b.count; if (n > heard) { heard = n; ctx.audio.play('place', { pitch: 1.1 + n * 0.05, volume: 0.4 }) } if (n < heard) heard = n; if (!auto) { c.words(cake ? !n ? 'The fruit is inside. Set the mould over one, and lean on it.' : n < SIX ? n === 1 ? 'There it is. You can change the mould between them, if you like.' : 'Lean, and lift. It keeps every line.' : 'Six. A wash of egg, and in.' : !n ? 'Butter, sugar and cinnamon are rolled in. Hold a rope, and draw your paw to and fro to twist it.' : n < SIX ? 'It ties itself, once it is wound up enough.' : 'Six knots. Sugar on top, and in.'); offer(...(n >= SIX ? [['Into the oven', () => go('oven')] as Go] : [])) } else if (n >= SIX && clock > 0.4) go('oven')
-    } else if (ph === 'oven') { b.colour = Math.min(1, b.colour + dt * 0.07); if (!auto) c.words(b.colour < 0.12 ? 'Take them out when you like the colour. They never burn.' : b.colour < 0.34 ? cake ? 'The lines are coming up.' : 'They swell until they touch themselves.' : b.colour < 0.6 ? 'Gold.' : b.colour < 0.8 ? cake ? 'Brown where it stands up, and shining.' : 'The whole house smells of cinnamon. So does the lane.' : 'Dark now, and unrepentant.'); if (b.colour >= (auto ? 0.52 : 0.97)) go('done') }
+    } else if (ph === 'oven') { b.colour = browned(b.colour, dt); if (!auto) c.words(b.colour < 0.12 ? 'Take them out when you like the colour. They never burn.' : b.colour < 0.34 ? cake ? 'The lines are coming up.' : 'They swell until they touch themselves.' : b.colour < 0.6 ? 'Gold.' : b.colour < 0.8 ? cake ? 'Brown where it stands up, and shining.' : 'The whole house smells of cinnamon. So does the lane.' : 'Dark now, and unrepentant.'); if (b.colour >= (auto ? 0.52 : 0.97)) go('done') }
     else if (auto && clock > 2.2 && out) give(out)
     b.draw(dt, w || 1, hh || 1, press && on >= 0, (c as { blind?: boolean }).blind || !w || !hh)
   } }

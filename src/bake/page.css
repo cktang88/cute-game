@@ -1,0 +1,16 @@
+/* The page at the range. Sizes in px and %, as everywhere in #ui. */
+.bakery { flex: 1; min-height: 0; display: flex; flex-direction: column } .bakery > .split { flex: 1; height: auto; grid-template-columns: minmax(0, 1fr) 348px }
+.bakery .leftcol .scroll { gap: 12px } .bakery .leftcol .scroll > * { flex: none }
+.bk-head { display: flex; align-items: baseline; gap: 12px; margin-top: 6px }
+.bk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px 10px }
+.bk-tile { display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left; line-height: 1.15; border-radius: 6px } .bk-tile b { margin-top: 4px; font-size: 15px } .bk-tile small { font-size: 14px; color: var(--ink-soft) }
+.bk-tile .cell img { width: 88%; height: 88% } .bk-tile:hover .cell img, .bk-tile:focus-visible .cell img { transform: scale(1.1) rotate(-3deg) } .bk-tile.on .cell::after { opacity: 1; border-width: 3px }
+.bk-tile.off .cell { --f: var(--panel-2) } .bk-tile.off .cell img { filter: saturate(.35) opacity(.6) }
+.bk-ask { display: grid; grid-template-columns: 66px 1fr; gap: 14px; align-items: center; padding: 9px 14px 9px 9px; border-radius: var(--radius-s); background: var(--marigold); text-align: left; line-height: 1.3 } .bk-ask .cell { --f: #fff5 } .bk-ask.on { box-shadow: inset 0 0 0 2.5px var(--ink) }
+.bk-not { columns: 250px 2; column-gap: 22px } .bk-not p { break-inside: avoid; margin: 0 0 9px; line-height: 1.3 }
+.bakery .detail.card { display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 16px } .bakery .detail .about { display: flow-root } .bakery .detail .about > p { margin: 8px 0 } .bakery .detail .acts { display: flex; flex-direction: column; gap: 8px; position: relative; z-index: 1 } .bakery .detail .acts > .btn { white-space: normal; width: 100% }
+.bk-pic { display: block; width: 176px; height: 176px; margin: -8px auto 0 } .bk-price { font-weight: 700 } .bk-needs { list-style: none; margin: 8px 0; padding: 0 } .bk-needs li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1.25px solid #14302f2b } .bk-needs li.no { font-weight: 700; color: var(--accent) }
+.bakery .detail .grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)) }
+@media (max-width: 900px), (max-height: 560px) { .bakery > .split { grid-template-columns: minmax(0, 1fr) 290px } .bk-pic { float: right; width: 96px; height: 96px; margin: -6px -4px 0 6px } }
+@media (max-width: 700px) and (orientation: portrait) { .bakery > .split { grid-template: minmax(0, 1fr) minmax(0, 46%) / minmax(0, 1fr) } .bakery .detail.card { padding: 13px } }
+.bakery .detail .h2 { font-size: 22px }
