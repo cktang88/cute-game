@@ -8,6 +8,7 @@ import { btn, el, esc, touch, word } from './dom.ts'
 import { face, hasFace } from './faces.ts'
 import { indoors } from './homeward.ts'
 import { roomAt } from '../house/plan.ts'
+import { nextDoor } from './indoors.ts'
 import { stairs, zoneNow } from '../house/light.ts'
 import { heightAt, waterAt } from '../world/layout.ts'
 import { uiIcon } from './icons.ts'
@@ -22,14 +23,25 @@ const F = new THREE.Vector3(), HOUSE = { x: -8, z: 62 }
 const side = (c: { x: number; z: number; r?: number }, p: { x: number; z: number }) => { const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z); return d < (c.r ?? 0) * 0.25 ? ', near the middle' : `, on the ${['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][(Math.round(Math.atan2(x, -z) / (Math.PI / 4)) + 8) % 8]} side` }
 /** What to look for, once one is about there. */
 const looking = (ctx: Ctx, l: Lead) => { const s = l.spot, k = s?.look; if (!s || !k || ctx.space.id !== (s.space ?? 'world')) return null; const p = ctx.player.position; return Math.hypot(p.x - s.x, p.z - s.z) < (s.r ?? 0) + 25 ? k : null }
+/** Where the player comes out of the house, and goes in again. */
+const PORCH = { x: -8, z: 66.6 }
+/** Where to point while the thing itself is behind walls: the next doorway or stair on the way to it, or the front door. */
+export function doorTo(ctx: Ctx, l: Lead): { x: number; z: number; far: number; porch?: boolean } | null {
+  const s = l.spot, p = ctx.player.position, here = ctx.space.id; if (!s) return null; const there = s.space ?? 'world'
+  if (here === 'world') return there === 'house' ? { ...PORCH, far: Math.hypot(PORCH.x - p.x, PORCH.z - p.z), porch: true } : null
+  if (here !== 'house' || !indoors(ctx)) return null; if (there === 'house') return nextDoor(p, s)
+  return there === 'world' && Math.hypot(s.x - HOUSE.x, s.z - HOUSE.z) >= 9 ? nextDoor(p, null) : null
+}
+const turnTo = (ctx: Ctx, x: number, z: number) => { ctx.cam.camera.getWorldDirection(F); const p = ctx.player.position, dx = x - p.x, dz = z - p.z; return Math.atan2(F.x * dz - F.z * dx, F.x * dx + F.z * dz) }
 /** Metres and a direction on screen (0 = ahead, clockwise), or words where a distance would say nothing. */
 export function way(ctx: Ctx, l: Lead): { text: string; turn: number | null } {
   const s = l.spot; if (!s) return { text: '', turn: null }; const here = ctx.space.id, there = s.space ?? 'world'
   if (here === 'house' && there === 'world' && indoors(ctx) && Math.hypot(s.x - HOUSE.x, s.z - HOUSE.z) < 9) return { text: 'Here, indoors', turn: null }
   if (here === 'house' && there === 'world' && zoneNow() === 'lighthouse' && stairs.to && Math.hypot(s.x - stairs.to.x, s.z - stairs.to.z) < 9) return { text: 'Up the stairs', turn: null }
-  if (here !== there) return { text: there === 'house' ? 'At home' : here === 'house' ? 'Outside' : 'Elsewhere', turn: null }
+  const door = doorTo(ctx, l), m = door ? door.far > 30 ? Math.round(door.far / 5) * 5 : Math.max(1, Math.round(door.far)) : 0
+  if (here !== there) return { text: (there === 'house' ? 'At home' : here === 'house' ? 'Outside' : 'Elsewhere') + (door?.porch && m > 3 ? `, ${m} m` : ''), turn: door ? turnTo(ctx, door.x, door.z) : null }
   const p = ctx.player.position, dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (s.r && d < s.r) return { text: s.look ? `Somewhere here${s.look.at && leads.hint < 1 ? side(s, s.look.at) : ''}` : 'Somewhere here', turn: null }; const up = s.y === undefined ? 0 : s.y - p.y; if (d < 9 && Math.abs(up) > 1.8) return { text: up > 0 ? 'Above you' : 'Below you', turn: null }
-  if (here === 'house') { const r = roomAt(s.x, s.z); if (r && r.id !== roomAt(p.x, p.z)?.id) return { text: `In the ${r.name.toLowerCase().replace(/^the /, '')}`, turn: null } }
+  if (here === 'house') { const r = roomAt(s.x, s.z); if (r && r.id !== roomAt(p.x, p.z)?.id) return { text: `In the ${r.name.toLowerCase().replace(/^the /, '')}${door ? `, ${m} m` : ''}`, turn: door ? turnTo(ctx, door.x, door.z) : null } }
   if (d < 4) return { text: 'Here', turn: null }
   ctx.cam.camera.getWorldDirection(F); const rise = (s.y ?? (here === 'world' ? Math.max(heightAt(s.x, s.z), waterAt(s.x, s.z)) : p.y)) - p.y, lift = Math.abs(rise) > 9 && Math.abs(rise) > d * 0.09 ? rise > 0 ? ', up above' : ', down below' : ''
   return { text: `${d > 30 ? Math.round(d / 5) * 5 : Math.round(d)} m${lift}`, turn: Math.atan2(F.x * dz - F.z * dx, F.x * dx + F.z * dz) }
@@ -37,6 +49,8 @@ export function way(ctx: Ctx, l: Lead): { text: string; turn: number | null } {
 
 // ---------------------------------------------------------------- the page
 const TICK = '<svg class="pen" viewBox="0 0 64 56" aria-hidden="true"><path pathLength="1" d="M7 31q6 3 12 17Q31 21 58 5"/></svg>'
+/** The list shows this many; the rest lies under a button, so that nobody has to choose from twelve. */
+const FEW = 5; let more = false
 export function lettersPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (id: string) => void) {
   const all = leads.list(), list = el('div', 'scroll sheet post'), side = el('aside', 'missive'); page.classList.add('letters'); page.append(list, side)
   if (!all.length) { list.append(el('p', 'blank', 'No post yet. Somebody is probably still looking for a pen.')); side.remove(); page.classList.add('one'); return }
@@ -47,13 +61,17 @@ export function lettersPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (
       const b = btn(`<span class="stampy">${stampOf(q)}</span><span class="grow"><b>${esc(q.title)}</b><small>${q.unread ? `A letter${q.who ? ` from ${esc(q.who)}` : ''}` : q.state === 'done' ? 'Done' : esc(q.step?.text ?? '')}${q.step?.count && !q.unread ? ` <span class="num">${esc(q.step.count)}</span>` : ''}</small></span>${q === leads.now ? `<i class="flame">${uiIcon('lead')}</i>` : ''}`, () => { ctx.audio.play('ui-click'); choose(q.id) }, `env${q === on ? ' on' : ''}${q.unread ? ' sealed' : ''}${q.state === 'done' ? ' past' : ''}`); b.dataset.id = q.id; list.append(b)
     }
   }
-  part('New', all.filter(l => l.state === 'new')); part('Under way', all.filter(l => l.state === 'open')); part('Done', all.filter(l => l.state === 'done'))
+  const live = all.filter(l => l.state === 'new' || l.state === 'open'), first = [...live].sort((a, b) => +(b === leads.now) - +(a === leads.now) || +(b === on) - +(a === on) || +b.unread - +a.unread), kept = new Set(more || live.length < FEW + 2 ? live : first.slice(0, FEW))
+  part('New', live.filter(l => l.state === 'new' && kept.has(l))); part('Under way', live.filter(l => l.state === 'open' && kept.has(l)))
+  if (live.length >= FEW + 2) { const b = btn(more ? 'Show fewer' : `${live.length - kept.size} more, for another day`, () => { ctx.audio.play('ui-click'); more = !more; choose(on.id) }, 'btn quiet post-more'); b.setAttribute('aria-expanded', String(more)); list.append(b) }
+  part('Done', all.filter(l => l.state === 'done'))
   const w = way(ctx, on), steps = on.steps?.() ?? [], cur = steps.findIndex(s => !s.done)
   const read = el('div', 'scroll'); side.append(read); read.innerHTML = `<div class="paper"><span class="postage">${stampOf(on)}</span><h3 class="h1">${esc(on.title)}</h3>${on.letter ? on.letter.split('\n').map(p => `<p>${em(p)}</p>`).join('') : '<p class="soft">Nobody wrote to me about this one. I found it myself.</p>'}</div>`
     + (on.state === 'done' ? `<p class="fin">${TICK}<b>Done.</b></p>` : steps.length ? `<ol class="steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : i === cur ? 'now' : ''}"><i>${s.done ? TICK : ''}</i><span>${esc(s.text)}${s.count && !s.done ? ` <b class="num">${esc(s.count)}</b>` : ''}${s.short && i === cur ? `<small class="short">${esc(s.short)}</small>` : ''}</span></li>`).join('')}</ol>` : '')
   if (on.state === 'done') return
   const f = el('div', 'row pin sending'), act = on.act; if (act) f.append(btn(act.label, () => { ctx.audio.play('ui-click'); ctx.ui.close(); act.run() }, 'btn main')); const mine = leads.now?.id === on.id
-  f.append(btn(mine ? `${uiIcon('lead')}<span>Following</span>` : 'Follow this', () => { ctx.audio.play(mine ? 'ui-close' : 'set'); leads.follow(mine ? null : on.id); choose(on.id) }, mine || act ? 'btn' : 'btn main')); f.lastElementChild!.setAttribute('aria-pressed', String(mine))
+  if (mine) f.append(el('span', 'btn small following', `${uiIcon('lead')}<span>Following</span>`), btn('Stop', () => { ctx.audio.play('ui-close'); leads.follow(null); choose(on.id) }, 'btn quiet')) /* two buttons: a second press on the first must not undo it */
+  else f.append(btn('Follow this', () => { ctx.audio.play('set'); leads.follow(on.id); choose(on.id) }, act ? 'btn' : 'btn main'))
   if (on.spot && !on.spot.space) f.append(btn('Show on the map', () => {
     const look = { x: on.spot!.x, z: on.spot!.z, lead: on.id }
     ctx.audio.play('ui-click'); ctx.events.emit('map:show', look)
@@ -82,7 +100,7 @@ export class Post {
     this.ending = null; const i = l.findIndex(q => q === leads.now); if (l.length === 1 && i === 0) { this.ctx.ui.toast('That is the only thing there is to do.'); return } leads.follow(l[(i + 1) % l.length].id); this.ctx.audio.play('ui-click'); this.t = 0
   }
   update(dt: number, key: { read: string; next: string }) {
-    leads.here ??= () => { const c = this.ctx, p = c.player.position; return c.input.locked || c.ui.openPanel ? null : { x: p.x, z: p.z, space: c.space.id } }
+    leads.here ??= () => { const c = this.ctx, p = c.player.position; return c.input.locked || c.ui.openPanel ? null : { x: p.x, z: p.z, space: c.space.id } }; leads.led ??= () => !!this.ctx.player.carried
     const free = !this.ctx.input.locked && !this.ctx.ui.openPanel, off = settings.guide === 'off'
     // an unopened letter from last time says so once, a little after the game is entered
     if (this.first > 0 && free && (this.first -= dt) <= 0 && !this.queue.length && !this.told.size) { const u = unread()[0]; if (u) this.queue.push(u.id) }

@@ -149,6 +149,11 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U38 | In the lighthouse the card says "Outside"; a goal high above looks level; L does not close what it opened; "1 of 16 found" beside a list of seven | The Saltings | 3 | ui, found by explore's fresh player | fixed: "Up the stairs", "145 m, up above", L closes, the count names both |
 | U39 | On the wagon: signs and cards over the driver's words, tasks proposed by every place passed | Ride across the valley | 2 | ui, found by the wagon's fresh player | fixed: signs wait until one gets out, words in the air keep below the cards, nothing is proposed on the way |
 | U40 | A prompt glides across the task card, or appears on it after a panel shuts | At the notice board, facing it from the right | 3 | ui, found by the fourth fresh player | fixed; `tools/cardclear.mjs`, 31 frames before, at most 4 now |
+| U41 | The key that talks on gives something away | Press E through a talk into the bag | 1 | blind-two-days | fixed: nothing is picked beforehand, a pause before the key counts; `tools/indoors.mjs` |
+| U42 | Indoors the task says "In the library" and no more | Follow a job in another room | 2 | blind-two-days | fixed: distance, arrow, and the flame over the next door or stair; from outside it points home. All 121 ways tried |
+| U43 | What one has begun by hand is not the followed task | The kite's story, with the letter by the door still shut | 2 | wide country's player | fixed in `core/leads.ts` for every thread, never over a choice; `tools/leads.test.mjs` |
+| U44 | A second click on "Follow this" stops following without a word | Letters, click twice | 3 | ui, fourth fresh player | fixed: "Stop" is a button of its own |
+| U45 | Twelve letters at once; "Go to bed" at noon; E lets the fish go straight after the last pull | Day one | 3 | blind-two-days | fixed: five and the rest under a button; "Leave it to grow until evening"; a second's pause |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 

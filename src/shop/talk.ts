@@ -235,7 +235,7 @@ const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furni
 async function sure(ctx: Ctx, b: Body, id: string) { const d = ctx.items.get(id); return !id.startsWith('jw_') && d.category !== 'gem' && d.value < 60 || await ctx.ui.dialogue([{ who: '', text: `${d.name}. On your stall it would fetch about ${d.value} petals. Give it to ${b.v.name}?` }], ['Keep it', 'Give it']) === 1 }
 /** A grid of things from the bag. Shared by gifts and the notice board. */
 export function pickGrid(ctx: Ctx, ids: string[], pick: (id: string) => void) {
-  const g = h('div', 'grid'); for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'); c.dataset.cat = d.category; if (d.rarity) c.dataset.r = String(d.rarity); lazyIcon(im, id); im.alt = d.name; c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); const n = ctx.inventory.count(id); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => pick(id); g.append(c) } return g
+  const g = h('div', 'grid'); g.dataset.nopick = '' /* no key gives away what nobody has chosen */; for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'); c.dataset.cat = d.category; if (d.rarity) c.dataset.r = String(d.rarity); lazyIcon(im, id); im.alt = d.name; c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); const n = ctx.inventory.count(id); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => pick(id); g.append(c) } return g
 }
 /** Their face when they have it. The last of what they say is handed back, so that the talk goes on. */
 async function give(ctx: Ctx, b: Body, id: string): Promise<Last> {

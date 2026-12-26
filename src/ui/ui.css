@@ -302,3 +302,4 @@ body .tc-b { background: var(--paper); color: var(--ink); border: 0; box-shadow:
 @media (max-width: 620px) { .bag .detail > .plate { min-height: 48px } .bag .detail .about { flex: 1 1 96px; min-height: 58px } .ticker { max-width: 184px } .pick { min-width: 0 } }
 /* A list that is the whole panel scrolls itself: left as tall as its contents, it would swallow the wheel and not move. */
 .panel-body > .scroll { flex: 0 1 auto; min-height: 0 }
+.sending .following { pointer-events: none; box-shadow: none; background: none; padding-left: 0 }
