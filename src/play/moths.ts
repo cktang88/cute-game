@@ -9,6 +9,7 @@ import { glows } from '../explore/fx.ts'
 import { Batch, lamp, type Lamp, n3, type P3, rgb, spline } from '../explore/kit.ts'
 import { uber, uberDouble } from '../explore/material.ts'
 import { tuesday as TREE } from '../explore/places/tree.ts'
+import { mothBody } from '../critters/creatures/small.ts'
 import { clearGround } from '../world/flora/api.ts'
 import { removeShrubs } from '../world/flora/scatter.ts'
 import { indoorLamps } from '../world/lamps.ts'
@@ -23,7 +24,7 @@ export const MOTHS = { looked: false, seen: false, has: false, grotto: 0, tuesda
 const JAR = V(-177.9, 0, 121.6), PASS = V(-155.7, 14, -151.4), PYAW = 0.812, DEEP = -8, N = 40, GOLD = rgb('#ffd27a')
 const night = (c: Ctx) => c.clock.hour > 19.3 || c.clock.hour < 5.2
 
-// ---------------------------------------------------------------- a moth: two pairs of wings, a fur collar, a lamp at the end
+// ---------------------------------------------------------------- a moth: two pairs of wings, a ball of fluff with a face, a lamp at the end
 interface Moth { p: THREE.Vector3; to: THREE.Vector3; yaw: number; sits: number; on: number; seed: number }
 let wings: THREE.InstancedMesh, bodies: THREE.InstancedMesh, gl: ReturnType<typeof glows>; const all: Moth[] = []
 function build() {
@@ -31,7 +32,7 @@ function build() {
   const fore = shape([[0.03, 0.09, 0.13, 0.15, 0.2, 0.12], [0.215, 0.08, 0.17, 0.0, 0.12, -0.03], [0.07, -0.05, 0.02, -0.03, 0, 0]]), hind = shape([[0.05, 0, 0.13, -0.02, 0.14, -0.08], [0.14, -0.15, 0.07, -0.16, 0.04, -0.11], [0.02, -0.08, 0, -0.04, 0, 0]]), P: number[] = [], C: number[] = [], I: number[] = []
   const a = rgb('#f3e3bd'), d = rgb('#a9743f'), e = rgb('#4b3326'); for (const [g, y, k] of [[fore, 0.004, 1], [hind, 0, 0.86]] as const) { const o = P.length / 3, q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getY(i), r = Math.hypot(x, z), spot = Math.hypot(x - 0.12, z - (k === 1 ? 0.055 : -0.08)), t = Math.max(sm(r, 0.17, 0.215), spot < 0.028 ? 0.9 : 0); P.push(x, y, z); for (let j = 0; j < 3; j++) C.push((a[j] + (d[j] - a[j]) * (0.25 + 0.5 * Math.abs(Math.sin(r * 46)) ** 6)) * k * (1 - t) + e[j] * t) } for (const i of Array.from(g.index!.array)) I.push(i + o) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95, emissive: '#6b4a22', emissiveIntensity: 0.5 }); wings = new THREE.InstancedMesh(g, m, N * 2)
-  const b = new Batch(9601); b.use('cloth', '#f1e4c6'); b.blob(0.034, 0.03, 0.036, 0, 0.012, 0.02, { d: 4, amp: 0.12 }); b.use('cloth', '#8a6240'); b.blob(0.024, 0.022, 0.05, 0, 0.004, -0.035, { d: 4, amp: 0.05 }); b.use('glow', '#ffc75e', { em: 2.2 }); b.blob(0.022, 0.022, 0.03, 0, 0, -0.082, { d: 4 }); b.use('plain', '#1d1512', { rough: 0.2 }); for (const s of [-1, 1]) { b.ball(0.012, s * 0.02, 0.018, 0.05, 1, 3); b.use('cloth', '#8a6240'); b.tube([[s * 0.01, 0.03, 0.045], [s * 0.035, 0.055, 0.075], [s * 0.065, 0.055, 0.1]], t => 0.006 - t * 0.003, 5); b.use('plain', '#1d1512', { rough: 0.2 }) }
+  const b = new Batch(9601); mothBody(b, c => b.use('cloth', c), (c, r) => b.use('plain', c, { rough: r }), () => { b.use('glow', '#ffc75e', { em: 2.2 }); b.blob(0.022, 0.022, 0.026, 0, 0, -0.076, { d: 4 }) })
   bodies = new THREE.InstancedMesh(b.mesh(uber).geometry, uber, N); for (const q of [wings, bodies]) { q.frustumCulled = false; q.castShadow = false; q.name = 'play:moths' } gl = glows(N); for (let i = 0; i < N; i++) all.push({ p: V(0, -99, 0), to: V(0, -99, 0), yaw: i * 2.4, sits: 0, on: 0, seed: i * 1.37 })
 }
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), ONE = V(1, 1, 1), sc = V()

@@ -59,6 +59,7 @@ Check: `node src/play/dev/shells.mjs`.
 |---|---|---|---|
 | The downs behind the Chalk Gap | **The Chalk Hare**: walk with a turf plough; the turf comes up in one long roll ahead of you, white chalk stays behind, full rolls tumble down the hill. Limb by limb it turns out to be a hare 56 m long (462 m2, 2.4 minutes for a walker that never dawdles, measured by `harewhole.mjs`). Left where you like, kept. The last tenth lets go by itself; then the flint is rolled up to the eye, and one still picture from the road | done (figure and ground: wide country; tool and end: play) | `node src/play/dev/hare.mjs` |
 | Three slopes of the downs (a fourth waits in the Amberlands until they open) | **Down the grass on a tea tray**: take a tray from the rack, seven, four or six gates, a turf step to hop off, a bell at the bottom; steer, brake with the feet, hop. No clock. Left alone it finds its way to the bell. After the first ride the tray is in the bag and goes down any steep grass; every gate of a run raises its flags for good, all runs paint a hare on the tray. The lens keeps to a slow point of its own: no dip, roll or bounce | done (play) | `node src/play/dev/sledge.mjs`, `comfort.mjs`, `break.mjs 20 sledge` |
+| The open down between Saltings Cross and Kite Down | **Washing day**: a washing line on the hill by the rim with one bed sheet left on it. Hold on, run, and every step is 15 to 40 m long. Hold jump: the sheet comes in, you run (or drop) and gather speed; let it out and the speed goes up into the air. Seven pieces of washing hang in the tops of seven small landmarks that the empty down did not have (mast, dead thorn, hayrick, scarecrow, shepherd's hut, tall stone, cairn with a crook): plucked in flight, they fly behind you on a string, and go back on the line, where they stay. The sheet is yours at the end and goes from any open ground. A clothes peg marks the longest step. Lens: a slow point of its own, never rolls. `windroad` (explore) is to make a lane where it pulls harder: `roads` in `src/play/leap.ts` | done, played by keys in the test only | `node src/play/dev/leap.mjs [fps] [-]` |
 
 ## Every activity has an end (the blind player's first wish)
 A held picture is `src/play/still.ts`: a cut there, five seconds or any key, a cut back.
@@ -70,6 +71,7 @@ A held picture is `src/play/still.ts`: a cut there, five seconds or any key, a c
 | Shells | the arch, after the first and after the last |
 | Chalk Hare | the whole hare from the road |
 | Hushwood | who came, and that something lies where they stood |
+| Washing day | the whole line full, and a new note on the post |
 | Balloon, boat, swing, hammock | one line: how high, how far, a new height of your own, it rocks on by itself |
 | Kite, skipping, picnic, tray | as before: height, hops and a float on the water, the drawing kept, the bell |
 The first bark boat of a day is shown coming into the basin, and the first talk of a day in the pools ends on two heads in the steam (`glance` in `src/play/still.ts`: only the lens leaves, you stay where you are). Test: `node src/play/dev/ends.mjs`. Honey is gather's and has no picture.
