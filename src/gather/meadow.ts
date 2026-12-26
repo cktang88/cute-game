@@ -83,7 +83,7 @@ export const meadowSystem: System = {
   setup(c) {
     void import('../fish/index.ts').then(m => { fish = m })
     ctx = c; const it: Interactable = {
-      space: 'world', position: at, get radius() { return !plant && !run ? -1 : pointed ? FAR + 0.4 : NEAR + 0.1 }, get priority() { return !pointed ? plant && KINDS[plant.kind].low ? -0.16 /* clover and twigs never talk over a flower */ : -0.06 : point.mode === 'mouse' ? 0.6 : 0.04 },
+      space: 'world', position: at, get radius() { return !plant && !run ? -1 : pointed ? FAR + 0.4 : NEAR + 0.1 }, get priority() { return !pointed ? plant && KINDS[plant.kind].low ? -0.5 /* clover and twigs never talk over a flower, and no flower over a hammock, a bell or a toadstool */ : -0.38 : point.mode === 'mouse' ? 0.6 : 0.04 },
       prompt: () => trip || run || !plant ? null : plant.rare ? `Pick the ${plant.rare.toLowerCase()}` : KINDS[plant.kind].say, interact: () => { if (plant) first(plant) },
     }
     c.interactables.add(it); let down: { x: number; y: number; t: number } | null = null; const cv = c.renderer.domElement

@@ -224,7 +224,7 @@ function refresh() {
     if (s.kind === 'patch') { M.compose(P.set(s.x, s.y, s.z), Q.setFromEuler(E.set(0, gy, 0)), S.set(k * (1 + sq), k * (1 - sq), k * (1 + sq))); for (const q2 of stageModel(s.id, s.on ? 4 : 1, s.v % 2, (near(d) - 1) as 0)) { plants.add(q2.parts, M2.multiplyMatrices(M, q2.m)); if (d < casts) plants.shade(q2.parts[0].geo, M2) } }
     else if (s.on) { const lay = s.id === 'feather' ? 1.15 : 0; M.compose(P.set(s.x, s.y + (s.kind === 'lily' ? Math.sin(s.v) * 0.01 : 0), s.z), Q.setFromEuler(E.set(lay || (s.kind === 'item' ? (hash1(s.v + 3) - 0.5) * 0.42 : 0), gy, 0, 'YXZ')), S.set(k * (1 + sq), k * (1 - sq), k * (1 + sq))); plants.add(itemParts(s.id, near(Math.min(d, eyeDist(s.x, s.y, s.z)))), M); if (d < casts) plants.shade(itemParts(s.id, 3)[0].geo, M) }
     if (s.on) haloFor(s.id, s.x, s.y + s.s * 0.4, s.z, k / s.s)
-    if (s.on && d < 42) glint.add(s.x, s.y + (s.kind === 'item' ? s.s * 0.75 : 0.35), s.z, hash1(s.v), s.rare)
+    if (s.on && d < 42 && !hush.near(s.x, s.z)) glint.add(s.x, s.y + (s.kind === 'item' ? s.s * 0.75 : 0.35), s.z, hash1(s.v), s.rare)
   }
   for (const s of big) {
     const d = Math.hypot(s.x - p.x, s.z - p.z), av = ctx.clock.day >= s.back; if (av && !s.on) { s.on = true; s.fruit!.fill(1); s.grow = 0 } use(s, d, 16); if (d > (s.kind === 'tree' ? 210 : 80) * q) continue
@@ -236,6 +236,8 @@ function refresh() {
   extraGlints.forEach(f => f()); replant(); plants.end(); woods.end(); glint.end(); haloEnd(); near2.copy(p); dirty = false
 }
 export const extraGlints = new Set<() => void>()
+/** Ordinary things do not sparkle next to something rare. */
+export const hush = { near: (_x: number, _z: number) => false }
 export const wildDirty = () => { dirty = true }
 export const wildSpawns = spawns
 /** For developer mode. */

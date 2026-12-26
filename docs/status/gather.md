@@ -139,3 +139,8 @@ Point at a fruit within reach and the prompt says "Pick an orchard apple": that 
 
 ## Tests
 `gathertest` is in five parts now (garden, faces, beds, wild, cups), two at a time by itself, `JOBS=4` for more, or one by name: `node tools/gathertest.mjs faces`.
+
+## Rare finds, judged and walked
+- Hostile judge, round one, before these changes: shape 5, material 4, light 5.5, sits in the ground 3.5, stands out 6, desirable 5, style 5. Not passed. Since then six have shapes of their own (`rareshapes.ts`: strawberry on its side with dimpled seeds, firebird feather, silver fern, wishing stone, clover, and repainted widow's cap and lantern chanterelle), all stand in a dark pressed hollow that heals when they are gone, ordinary plants beside them do not sparkle, and the name shows while you hold the find up.
+- Blind walker six, about six minutes with luck times 8, noticed none. Measured on a similar walk: they stood 12 to 25 m off, 5 to 40 pixels tall. They now stand within about 7 m of your line. Walk stat: `tools/walkstat.mjs`.
+- A meadow flower no longer beats a hammock, a bell or a toadstool for the E key.
