@@ -6,16 +6,19 @@ import { heightAt } from '../world/layout.ts'
 import { wideReady } from '../world/wide/ground.ts'
 import { clearGround } from '../world/flora/api.ts'
 import { removeShrubs } from '../world/flora/scatter.ts'
+import { found } from '../explore/state.ts'
+import { hall } from './hall.ts'
 import { buildRock, solid, stats } from './rock.ts'
-import { YAW, ZONE, air, along, floorAt, slabs, uv, xz } from './way.ts'
+import { YAW, ZONE, air, along, floorAt, slabs, uv, way, xz } from './way.ts'
 
 const q: [number, number] = [0, 0], here = (x: number, z: number) => { uv(x, z, q); return q[0] > ZONE.u0 && q[0] < ZONE.u1 && Math.abs(q[1] - 1) < ZONE.v }
 /** In the way itself, not on the mountain over it. */
 export const within = (x: number, y: number, z: number) => here(x, z) && q[0] > 207.4 && q[0] < 319 && y < heightAt(x, z) + (q[0] < 222 || q[0] > 305 ? 1.5 : -.8) && y > 6 && air(q[0], Math.max(y, floorAt(q[0], q[1])) + .7, q[1]) < .4
 /** Its floor at a place, whatever lies above; -Infinity beside it. */
-function floor(x: number, z: number) { if (!here(x, z) || q[0] < 207.6 || q[0] > 317.4) return -Infinity; const f = floorAt(q[0], q[1]); return air(q[0], f + .5, q[1]) < .25 ? f : -Infinity }
-let group: THREE.Group | null = null
-export const way = { /** how far in: metres along, nought outside */ u: 0, inside: false }
+function floor(x: number, z: number) { if (!here(x, z) || q[0] < 206 || q[0] > 319) return -Infinity; let f = floorAt(q[0], q[1]); if (q[0] < 212 || q[0] > 310) f = Math.min(f, heightAt(x, z) + .04) /* the sill runs out into the ground */; return air(q[0], f + .5, q[1]) < .25 ? f : -Infinity }
+let group: THREE.Group | null = null, things: ((dt: number) => void) | null = null
+/** said once each, on the way */
+const WORDS: [string, number, number, string][] = [['tw-in', 212, 224, 'There is a draught in here, and it is going somewhere. The petals seem to know.'], ['tw-salt', 272, 292, 'It smells of salt, and of something frying a long way off.']]
 export const throughSystems: System[] = [{
   name: 'the way through',
   async setup(ctx: Ctx) {
@@ -32,12 +35,14 @@ export const throughSystems: System[] = [{
     group = new THREE.Group(); group.name = 'the way through'; W.scene.add(group); await buildRock(ctx, group, () => new Promise<void>(r => { wait.push(r); pipe.port2.postMessage(0) })); pipe.port1.close()
     for (let u = 208.5; u < 222; u += 1) { const [x, z] = xz(u, .13 * 2); clearGround(x, z, u < 210 ? 1.2 : 1.7); removeShrubs(x, z, 3) } for (let u = 208; u < 218; u += 1) for (let v = -11; v < 11; v += 1) if (slabs(u, heightAt(...xz(u, v)) + .15, v) < .1) { const [x, z] = xz(u, v); clearGround(x, z, .8); removeShrubs(x, z, 1.2) } for (const u of [198, 201, 204, 207]) { const [x, z] = xz(u, 0); removeShrubs(x, z, 2.2) }
     for (let u = 304; u < 346; u += 2) { const [x, z] = xz(u, 6 - Math.max(0, u - 316) * .12); if (u < 321) clearGround(x, z, u > 314 ? 1.6 : 2.6); removeShrubs(x, z, u < 330 ? 4.5 : 3) }
+    things = hall(ctx)
     const go = (u: number, back = false) => (c: Ctx) => { const a = along(u), [x, z] = xz(u, u < 208 ? 0 : a[0]); c.player.teleport(x, z, YAW + (back ? Math.PI : 0), u > 208 && u < 315 ? floorAt(u, a[0]) + .2 : undefined) }
     dev({ group: 'Travel', label: 'The way through', find: 'cave cleft tunnel mountain ring saltings passage', state: () => `${Math.round(stats.tris / 1000)}k triangles, ${Math.round(stats.ms)} ms`, actions: { 'In front': go(200), Hall: go(246), 'Before the sea': go(296), 'Sea side': go(326, true) } })
     ;(globalThis as any).__way = { way, stats, solid, air, along, floorAt, uv, xz, YAW, within, go: (u: number, back = false) => go(u, back)(ctx), group }
   },
-  update(ctx) {
+  update(ctx, dt) {
     if (!group) return; const P = ctx.player.position, e = ctx.cam.camera.position; way.inside = ctx.space.id === 'world' && within(P.x, P.y, P.z); way.u = way.inside ? uv(P.x, P.z)[0] : 0
+    things?.(dt); if (way.inside) for (const [k, a, b, t] of WORDS) if (way.u > a && way.u < b && !found.has(k)) { found.add(k); ctx.ui.toast(t, { kind: 'info' }) }
     const [u, v] = uv(e.x, e.z), in_ = within(e.x, e.y, e.z) || way.inside
     for (const m of group.children) { const t = m.userData.u; if (t === undefined) continue; const far = Math.hypot(Math.max(0, t - u, u - t - 8), v); m.visible = in_ ? far < 60 : t < 245 ? Math.hypot(210 - u, v) < 190 && u < 240 : t > 275 ? Math.hypot(310 - u, v - 6) < 260 && u > 285 : false }
   },
