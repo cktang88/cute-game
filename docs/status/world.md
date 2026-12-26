@@ -194,3 +194,10 @@ First playable: sixteen stops with bell posts, call, ride, doze, pay. Rules and 
 **The Root Arch (26 December), behind `?wide=all`** (`src/world/wide/rootgate.ts`): two roots across the pass road into Elderwood with a gate of bent wood. It opens by itself once `forestStands(-300, -30)`, and after 9 s near it in any case; from inside it always opens. Check: `node src/world/dev/rootgate.mjs` (through in 2.4 s with the giants standing, 11.1 s without them, 2.3 s from inside). It has no sound of its own yet (it borrows `rustle`).
 
 **Cost at (-430,-94), whole turn, all lands open, 10 h, trees sown:** high 1.99 to 2.47M triangles, at most 218 calls; medium 1.33 to 1.77M; low 0.56 to 1.10M, over the 1M limit only to the north-east, where `place:thread` alone is 256,000.
+
+## Snow, ice and aurora (26 December, afternoon)
+- **Snow** (`terrain.ts` SNOW_LIGHT, `snowSkin`, `glint`): cream in the sun, blue-violet turned away; the eye narrows on it (`daylight.ts` `bright`). Glitter lies fixed in the world.
+- **Tracks and powder** (`snowplay.ts`): `track('ski' | 'board' | 'sledge', x, z, x2, z2, edge)`, `spray(x, y, z, dx, dz, amount)`. 4000 strokes are remembered and pressed again when one comes back; not in the save.
+- **Ice** (`ice.ts`): both tarns. `onIce(x, z)`, `skate(x, z, x2, z2, press)`; lines are in the save, half a minute of snowfall covers them.
+- **Aurora** (`aurora.ts`): `auroraTonight()` 0, 1, 2 (a great one), from the morning on, for whoever speaks of it. One night in four, never two running; after two nights in Whitecap without it, the third has it.
+- The judge gave aurora 5.5, ice 6.5, snow 6.5; the curtains, the hero's reflection and the blue in the shade were made anew after that and have not been judged again. Open: the bare steep bank at the small tarn, snow on rocks, track rims in shade.
