@@ -143,7 +143,9 @@ const profile = (r, c) => {
   return y
 }
 P.ROADS.forEach((r, ri) => { if (!r.pass) return; const c = P.roadCurves[ri], y = profile(r, c)
-  near(c, 64, (k, d, s, x, z) => { const h = H[k], yy = lay(y, s), e = Math.max(0, d - 7 - 3 * noise(x * 0.06, z * 0.06)), a = smooth(4, 10, s) * smooth(c.length - 1, c.length - 8, s) * (hyp(x, z) < 250 ? smooth(44, 32, d) : smooth(62, 46, d)), cut = yy + (e * 0.55 + e * e * 0.022) * (0.8 + 0.5 * fbm(x * 0.06, z * 0.06, 3)); H[k] = lerp(h, Math.min(h, Math.max(cut, yy)), a) }) })
+  near(c, 64, (k, d, s, x, z) => { const wild = r.id === 'pass-elder' ? smooth(-238, -272, x) : 0, h = H[k], yy = lay(y, s), e = Math.max(0, d - 7 - 3 * noise(x * 0.06, z * 0.06) + wild * (3.2 - 11 * smooth(0.36, 0.7, fbm(x * 0.045 + 12, z * 0.045 + 5, 2)))), a = smooth(4, 10, s) * smooth(c.length - 1, c.length - 8, s) * (hyp(x, z) < 250 ? smooth(44, 32, d) : smooth(62, 46, d)), cut0 = yy + (e * 0.55 + e * e * 0.022) * (0.8 + 0.5 * fbm(x * 0.06, z * 0.06, 3)), up = cut0 - yy, bed = 3.8, n0 = 3 * noise(x * 0.05 + 8, z * 0.05), q = (up + n0) / bed, f = q - Math.floor(q)
+    // an old forest does not leave a cut face: slumps and shelves, and humps of moss over what fell
+    const cut = lerp(cut0, yy + Math.max(0, lerp(up, (Math.floor(q) + smooth(0.3, 0.85, f)) * bed - n0, 0.55) + smooth(0.5, 4, e) * (2.6 * smooth(0.48, 0.8, noise(x * 0.15 + 9, z * 0.15 + 2)) + 1.1 * (noise(x * 0.33, z * 0.33 + 7) - 0.4))), wild); H[k] = lerp(h, Math.min(h, Math.max(cut, yy)), a) }) })
 {
   const sum = new Float32Array(NN), wt = new Float32Array(NN), dist = new Float32Array(NN).fill(99), on = new Float32Array(NN)
   P.ROADS.forEach((r, ri) => { const c = P.roadCurves[ri], y = profile(r, c); if (r.id === 'salt-red') c.forEach((p, i) => { for (const [x, z, long] of P.HOLLOWS) y[i] -= 0.95 * smooth(long, long * 0.45, hyp(p[0] - x, p[1] - z)) }) // worn down between its banks
