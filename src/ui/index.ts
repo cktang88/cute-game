@@ -52,6 +52,7 @@ function keys(ctx: Ctx) {
     if (e.code === 'Escape' && field && s.contains(a)) { e.preventDefault(); e.stopImmediatePropagation(); a.blur(); if (panels.id) ctx.ui.close(); return }
     const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.code]
     if (typing && e.code !== 'Tab') { e.stopImmediatePropagation(); if (d && d[1]) { e.preventDefault(); moveFocus(s, d[0], d[1]) } return }
+    if (e.code === 'KeyL' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && panels.id === 'journal' && journal.tab === 'letters') { e.preventDefault(); e.stopImmediatePropagation(); ctx.ui.close('journal'); return } // the key that opened it
     if (panels.takes(e)) { e.preventDefault(); e.stopImmediatePropagation(); return }
     if (d) { e.preventDefault(); e.stopImmediatePropagation(); if (!(talk.active && !panels.node && !focusables(s).length)) moveFocus(s, d[0], d[1]) }
     else if (e.code === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); const l = focusables(s), i = l.indexOf(a!); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]?.focus() }

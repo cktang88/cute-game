@@ -8,6 +8,8 @@ import { btn, el, esc, touch, word } from './dom.ts'
 import { face, hasFace } from './faces.ts'
 import { indoors } from './homeward.ts'
 import { roomAt } from '../house/plan.ts'
+import { stairs, zoneNow } from '../house/light.ts'
+import { heightAt, waterAt } from '../world/layout.ts'
 import { uiIcon } from './icons.ts'
 
 const stampOf = (l: Lead) => l.who && hasFace(l.who) ? `<img alt="" src="${face(l.who)}">` : uiIcon(l.state === 'open' ? 'lead' : 'letter')
@@ -24,11 +26,13 @@ const looking = (ctx: Ctx, l: Lead) => { const s = l.spot, k = s?.look; if (!s |
 export function way(ctx: Ctx, l: Lead): { text: string; turn: number | null } {
   const s = l.spot; if (!s) return { text: '', turn: null }; const here = ctx.space.id, there = s.space ?? 'world'
   if (here === 'house' && there === 'world' && indoors(ctx) && Math.hypot(s.x - HOUSE.x, s.z - HOUSE.z) < 9) return { text: 'Here, indoors', turn: null }
+  if (here === 'house' && there === 'world' && zoneNow() === 'lighthouse' && stairs.to && Math.hypot(s.x - stairs.to.x, s.z - stairs.to.z) < 9) return { text: 'Up the stairs', turn: null }
   if (here !== there) return { text: there === 'house' ? 'At home' : here === 'house' ? 'Outside' : 'Elsewhere', turn: null }
   const p = ctx.player.position, dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (s.r && d < s.r) return { text: s.look ? `Somewhere here${s.look.at && leads.hint < 1 ? side(s, s.look.at) : ''}` : 'Somewhere here', turn: null }; const up = s.y === undefined ? 0 : s.y - p.y; if (d < 9 && Math.abs(up) > 1.8) return { text: up > 0 ? 'Above you' : 'Below you', turn: null }
   if (here === 'house') { const r = roomAt(s.x, s.z); if (r && r.id !== roomAt(p.x, p.z)?.id) return { text: `In the ${r.name.toLowerCase().replace(/^the /, '')}`, turn: null } }
   if (d < 4) return { text: 'Here', turn: null }
-  ctx.cam.camera.getWorldDirection(F); return { text: `${d > 30 ? Math.round(d / 5) * 5 : Math.round(d)} m`, turn: Math.atan2(F.x * dz - F.z * dx, F.x * dx + F.z * dz) }
+  ctx.cam.camera.getWorldDirection(F); const rise = (s.y ?? (here === 'world' ? Math.max(heightAt(s.x, s.z), waterAt(s.x, s.z)) : p.y)) - p.y, lift = Math.abs(rise) > 9 && Math.abs(rise) > d * 0.09 ? rise > 0 ? ', up above' : ', down below' : ''
+  return { text: `${d > 30 ? Math.round(d / 5) * 5 : Math.round(d)} m${lift}`, turn: Math.atan2(F.x * dz - F.z * dx, F.x * dx + F.z * dz) }
 }
 
 // ---------------------------------------------------------------- the page
@@ -48,8 +52,8 @@ export function lettersPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (
   const read = el('div', 'scroll'); side.append(read); read.innerHTML = `<div class="paper"><span class="postage">${stampOf(on)}</span><h3 class="h1">${esc(on.title)}</h3>${on.letter ? on.letter.split('\n').map(p => `<p>${em(p)}</p>`).join('') : '<p class="soft">Nobody wrote to me about this one. I found it myself.</p>'}</div>`
     + (on.state === 'done' ? `<p class="fin">${TICK}<b>Done.</b></p>` : steps.length ? `<ol class="steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : i === cur ? 'now' : ''}"><i>${s.done ? TICK : ''}</i><span>${esc(s.text)}${s.count && !s.done ? ` <b class="num">${esc(s.count)}</b>` : ''}${s.short && i === cur ? `<small class="short">${esc(s.short)}</small>` : ''}</span></li>`).join('')}</ol>` : '')
   if (on.state === 'done') return
-  const f = el('div', 'row pin sending'), mine = leads.now?.id === on.id
-  f.append(btn(mine ? `${uiIcon('lead')}<span>Following</span>` : 'Follow this', () => { ctx.audio.play(mine ? 'ui-close' : 'set'); leads.follow(mine ? null : on.id); choose(on.id) }, mine ? 'btn' : 'btn main')); f.lastElementChild!.setAttribute('aria-pressed', String(mine))
+  const f = el('div', 'row pin sending'), act = on.act; if (act) f.append(btn(act.label, () => { ctx.audio.play('ui-click'); ctx.ui.close(); act.run() }, 'btn main')); const mine = leads.now?.id === on.id
+  f.append(btn(mine ? `${uiIcon('lead')}<span>Following</span>` : 'Follow this', () => { ctx.audio.play(mine ? 'ui-close' : 'set'); leads.follow(mine ? null : on.id); choose(on.id) }, mine || act ? 'btn' : 'btn main')); f.lastElementChild!.setAttribute('aria-pressed', String(mine))
   if (on.spot && !on.spot.space) f.append(btn('Show on the map', () => {
     const look = { x: on.spot!.x, z: on.spot!.z, lead: on.id }
     ctx.audio.play('ui-click'); ctx.events.emit('map:show', look)

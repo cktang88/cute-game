@@ -17,6 +17,7 @@ export type LeadStatus = 'hidden' | 'new' | 'open' | 'done'
 export interface LeadDef {
   id: string; /** what it is, plainly: 'The stopped waterwheel' */ title: string; /** the neighbour it is about */ who?: string
   /** the message that announces it, in the neighbour's own words. It must name the place and the first thing to do. */ letter?: string
+  /** a button in its letter that does the thing at once */ act?: { label: string; run(): void }
   /** the main story comes first in every list */ main?: boolean
   status(): LeadStatus
   /** where it starts, and where to go when the current step has no place of its own */ at(): Spot | null
