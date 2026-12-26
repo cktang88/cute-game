@@ -77,7 +77,7 @@ const UP = new THREE.Vector3(0, 1, 0), finds: Find[] = [], REACH = 75, AGAIN: Re
 let ctx: Ctx, batch: Batch, last = new THREE.Vector3(1e9, 0, 0), dirty = true, wet = 9
 const full = (f: Find) => hash1(f.v * 131 + ctx.clock.day * 17 + Math.round(f.x * 7)) < 0.36, dry = (f: Find) => f.y > tide.level - 0.04, out = (f: Find) => ctx.clock.day >= f.back
 function place() {
-  const r = rng(9241), g = soil(), w = {} as ReturnType<typeof landHere>, beds: [number, number][] = [], want: Record<Kind, number> = { oyster: 26, glass: 44, shell: 40, salt: 16, samphire: 26 }, n: Record<Kind, number> = { oyster: 0, glass: 0, shell: 0, salt: 0, samphire: 0 }, gap: Record<Kind, number> = { oyster: 2.2, glass: 3, shell: 4, salt: 7, samphire: 5 }
+  const r = rng(9241), g = soil(), w = {} as ReturnType<typeof landHere>, beds: [number, number][] = [], want: Record<Kind, number> = { oyster: 26, glass: 44, shell: 0, salt: 16, samphire: 26 }, n: Record<Kind, number> = { oyster: 0, glass: 0, shell: 0, salt: 0, samphire: 0 }, gap: Record<Kind, number> = { oyster: 2.2, glass: 3, shell: 4, salt: 7, samphire: 5 }
   for (let i = 0; i < 26000; i++) {
     const x = -170 + r() * 400, z = 285 + r() * 215, roll = r(), h = heightAt(x, z); if (h < -1.2 || h > 1.7 || isClear(x, z)) continue; soilAt(x, z, g); if (g.road < 2.4 || g.slope > 0.16 || (landHere(x, z, w), w.saltings < 0.6)) continue
     const soft = g.sand + g.shingle + g.mud, k: Kind | '' = soft < 0.4 ? '' : h < -0.45 && (n.oyster < 5 && beds.length < 5 || beds.some(b => Math.hypot(b[0] - x, b[1] - z) < 9)) ? 'oyster' : h > -0.05 && h < 0.42 && g.sand + g.shingle > 0.4 ? roll < 0.6 ? 'glass' : 'shell' : h > -0.9 && h < 0 && g.sand > 0.3 && roll < 0.12 ? 'shell' : g.mud > 0.25 && h > 0 && h < 0.7 ? 'samphire' : h > 0.5 && h < 1.6 && roll < 0.1 ? 'salt' : ''
@@ -87,7 +87,7 @@ function place() {
 }
 const look = (f: Find, lod: 0 | 1 | 2 | 3) => f.kind === 'oyster' ? shoreParts(full(f) ? 'oyster1' : 'oyster0', lod, f.v)! : f.kind === 'glass' ? shoreParts('glass' + Math.round(f.x * 3 + 900) % 4, lod, f.v)! : f.kind === 'shell' ? shoreParts('scallop', lod)! : f.kind === 'salt' ? shoreParts('pan', lod, f.v)! : shoreParts('patch', lod, f.v)!
 const SIZE: Record<Kind, number> = { oyster: 1.15, glass: 1.35, shell: 0.36, salt: 0.95, samphire: 1.25 }, SAY: Record<Kind, string> = { oyster: 'Open the oyster', glass: 'Pick up the sea glass', shell: 'Pick up the shell', salt: 'Scrape up the salt', samphire: 'Pick samphire' }
-function gain(f: Find, id: string, n = 1) { const p = new THREE.Vector3(f.x, f.y + 0.15, f.z); for (let i = 0; i < n; i++) after(i * 0.12, () => collect(id, p.clone(), { model: model(id, 1), size: id === 'pearl' ? 0.3 : 0.34, up: 0.5, hang: 0.22 })) }
+function gain(f: Find, id: string, n = 1) { const p = new THREE.Vector3(f.x, f.y + 0.15, f.z); for (let i = 0; i < n; i++) collect(id, p.clone(), { delay: i * 0.12, model: model(id, 1), size: id === 'pearl' ? 0.3 : 0.34, up: 0.5, hang: 0.22 }) }
 let busy = false
 function use(f: Find) {
   if (busy || !out(f)) return; busy = true; const p = new THREE.Vector3(f.x, f.y + 0.15, f.z), done = () => { f.back = ctx.clock.day + AGAIN[f.kind]; dirty = true; busy = false }

@@ -1,5 +1,5 @@
 /* Somebody presses everything. Random but sensible input from a seed, on the normal page in real time.
-   node tools/monkey.mjs [first seed=1] [how many=4] [seconds=60] [save=file.json] [fps=60] [w=1280 h=720] [touch=1] [full=1: a full bag and purse] [dist=folder of another build] [keep=file: write the save, instead of checking it]     two at a time; every failure names its seed
+   node tools/monkey.mjs [first seed=1] [how many=4] [seconds=60] [save=file.json] [fps=60] [w=1280 h=720] [touch=1] [near=x,z,metres: only things there] [full=1: a full bag and purse] [dist=folder of another build] [keep=file: write the save, instead of checking it]     two at a time; every failure names its seed
    Fails on: an error, a position that is no number, under the ground, outside the world, unable to move, keys locked with nothing open,
    a panel that Esc does not close, a save that does not load or comes back different, sounds that never end. */
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -31,12 +31,12 @@ async function one(seed) {
       const s = await p.evaluate(() => ({ free: !__game.ctx.input.locked && !__game.ctx.ui.openPanel && !__game.ctx.player.carried, panel: __game.ctx.ui.openPanel, opts: document.querySelectorAll('.dlg.on .opt').length, talk: __ui.talk.active })), r = R()
       if (s.free && Date.now() > moved) { // somewhere with something to do; time of day and purse as they may be
         moved = Date.now() + 9000; const u = [R(), R(), R(), R()]
-        note(await p.evaluate(u => {
-          const c = __game.ctx, all = [...c.interactables].filter(i => i.space === c.space.id && (c.space.id === 'house' || (__game.layout.canGo ?? (() => true))(i.position.x, i.position.z))).sort((a, b) => a.position.x - b.position.x || a.position.z - b.position.z), i = all[Math.floor(u[0] * all.length)]; if (!i) return 'nowhere'
+        note(await p.evaluate(([u, near]) => {
+          const c = __game.ctx, all = [...c.interactables].filter(i => i.space === c.space.id && (c.space.id === 'house' || (__game.layout.canGo ?? (() => true))(i.position.x, i.position.z)) && (!near || c.space.id !== 'world' || Math.hypot(i.position.x - near[0], i.position.z - near[1]) < near[2])).sort((a, b) => a.position.x - b.position.x || a.position.z - b.position.z), i = all[Math.floor(u[0] * all.length)]; if (!i) return 'nowhere'
           const a = u[1] * 6.283, d = Math.min(1.3, i.radius * 0.7), x = i.position.x + Math.sin(a) * d, z = i.position.z + Math.cos(a) * d; if (c.space.id === 'world' ? !(__game.layout.canGo ?? (() => true))(x, z) : c.space.groundAt(x, z) < -1e6) return 'no room'
           c.player.teleport(x, z, a + Math.PI); if (u[2] < 0.2) c.clock.hour = u[3] < 0.4 ? 23.95 : u[3] * 24; if (u[2] > 0.9) c.inventory.petals = u[3] < 0.5 ? 0 : 900
           return `[go ${x.toFixed(1)},${z.toFixed(1)} ${c.space.id} ${c.clock.hour.toFixed(1)}h]`
-        }, u)); await sleep(150)
+        }, [u, o.near?.split(',').map(Number)])); await sleep(150)
         if (R() < 0.8) { note('E held'); await KB.down('e'); await sleep(R() < 0.5 ? 80 : 900); await KB.up('e') }
       } else if (s.opts && r < 0.75) { await sleep(450); await tap(String(1 + Math.floor(R() * s.opts)), 60) }
       else if (s.talk && r < 0.8) await tap(pick(['e', 'Space', 'Enter', 'Escape']))

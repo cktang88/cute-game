@@ -35,6 +35,9 @@ const WAYS = {
   async home() { await KB.down('b'); await sleep(2600); await KB.up('b'); await sleep(1500) },
   async midnight() { await p.evaluate(() => { __game.ctx.clock.hour = 23.99 }); await sleep(2600); await p.evaluate(() => { __game.ctx.clock.hour = 10 }) },
 }
+// a phone that puts the page away: whatever was done by then is kept
+await p.evaluate(() => { window.__was = __game.ctx.inventory.petals; __game.ctx.inventory.petals = 777; Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden })
+if (!(await p.evaluate(() => localStorage.getItem('mosswick-save-1') ?? '')).includes('777')) { bad++; console.log('FAIL nothing is saved when the page is put away') } await p.evaluate(() => { __game.ctx.inventory.petals = __was })
 let seen = 0; const engaged = []
 for (const q of mine) {
   try {

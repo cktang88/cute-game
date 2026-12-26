@@ -60,7 +60,7 @@ vec3 terrainAlbedo(){
   { vec2 q = nt.xy * 2. - 1.; vec3 M = vec3(q.x, sqrt(max(.02, 1. - dot(q, q))), q.y); N = normalize(mix(N, M, .75)); }
   #endif
   #ifdef BACKDROP
-  { vec4 f = texture2D(uFarMap, p / FARW + .5); vec3 M = normalize(vec3(f.y, 1., f.z)); N = normalize(mix(N, M, smoothstep(340., 620., length(p)))); }
+  { vec4 f = texture2D(uFarMap, p / FARW + .5); vec3 M = normalize(vec3(f.y, 1., f.z)); N = normalize(mix(N, M, ${WIDE ? 'smoothstep(800., 1080., length(p))' : 'smoothstep(340., 620., length(p))'})); }
   #endif
   float slope = 1. - N.y, m1 = tF(p * .045), m2 = tF(p * .31 + 5.), m3 = tN(p * 1.7);
   float near = 1. - smoothstep(24., 75., dist), mid = 1. - smoothstep(60., 220., dist);
@@ -276,7 +276,7 @@ function buildChunks(scene: THREE.Scene, mat: THREE.Material, fine: boolean, H: 
     const mesh = new THREE.Mesh(geo[2], mat); mesh.receiveShadow = true; mesh.name = 'terrain'; mesh.matrixAutoUpdate = false; if (step > 1) mesh.userData.lod = false; scene.add(mesh)
     // hills throw their shadow from a coarser, slightly sunken copy, so they never streak themselves
     if (hi - lo > 5) { const cast = shadowProxy(new THREE.Mesh(geo[step > 1 ? 1 : 2], CAST)); cast.name = 'terrain:shadow'; cast.position.y = fine ? -0.6 : -0.9; cast.updateMatrix(); cast.matrixAutoUpdate = false; scene.add(cast) }
-    chunks.push({ mesh, geo, cx: c.x, cz: c.z, lod: 2, size, keep: more && c.z > 384 && c.x > 0 && c.x < 384 })
+    chunks.push({ mesh, geo, cx: c.x, cz: c.z, lod: 2, size, keep: more && c.z > 448 && c.x > 64 && c.x < 448 })
   }
 }
 /** How much of each land every point has, for the ground's paint: a = saltings, drowned, elderwood, snow; b = heath, amber, dune, chalk. aLv: the water it is wet from. */

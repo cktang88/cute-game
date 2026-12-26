@@ -1,5 +1,5 @@
 /**
- * The ground of the outer lands, as made by tools/wide.mjs: heights and water levels every 2 m over 1024 m. Pure, no three.js.
+ * The ground of the outer lands, as made by tools/wide.mjs: heights and water levels every 2 m over 1536 m. Pure, no three.js.
  * Nothing is loaded without the flag ?wide. layout.ts asks here for everything outside the valley, so other streams keep calling heightAt and waterAt.
  */
 import { clamp, lerp, smooth, type V2 } from '../maths.ts'

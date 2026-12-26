@@ -81,6 +81,7 @@ vec3 gN; vec3 bladePos(){
   keep *= step(aRnd.y*.92+.04, mix(g.a, smoothstep(0.,.45,g.a), m.a)); 
   float cl = texture2D(uClear, (xz+(aRnd.zw-.5)*(.45+.25*uSward))/512.+.5).r;
   #ifdef WIDE
+  if (away) keep *= step(fract(aRnd.x*7.31), 1.-.78*smoothstep(.12,.5,m.a));   // under old trees grass is thin and the litter shows
   if (away) cl = texture2D(uWideC, (xz+(aRnd.zw-.5)*.5)/${WIDE_SIZE.toFixed(1)}+.5).r;
   #endif
   keep *= step(.25, cl);   // cleared ground has a ragged edge

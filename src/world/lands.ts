@@ -1,10 +1,13 @@
 /**
  * THE LANDS of the wide country (docs/refs/wide-country.md). Pure, no three.js, imports nothing, so anybody may read it from anywhere, layout.ts included.
- * Six lands lie round the valley like slices round a plate. Each border is a wandering line out from the rim, and one land becomes the next over 60 to 90 m.
+ * Six lands lie round the valley like slices round a plate. Each border is a wandering line out from the rim, and one land becomes the next over 80 to 110 m.
  * +x east, +z south, metres, same centre as the valley: every place now in the game keeps its coordinates and is all valley.
  */
-export const WIDE_SIZE = 1024
+export const WIDE_SIZE = 1536
 export const WIDE_HALF = WIDE_SIZE / 2
+/** On 26 December the country grew from 1024 m to 1536 m. The valley's square stayed; round it everything moved outwards, every metre from the square's edge becoming two. outwards() turns an old position into the new one, inwards() back. */
+export function outwards(x: number, z: number, out: [number, number] = [0, 0]): [number, number] { const r = Math.max(Math.abs(x), Math.abs(z)), k = r <= 256 ? 1 : (2 * r - 256) / r; out[0] = x * k; out[1] = z * k; return out }
+export function inwards(x: number, z: number, out: [number, number] = [0, 0]): [number, number] { const r = Math.max(Math.abs(x), Math.abs(z)), k = r <= 256 ? 1 : (r / 2 + 128) / r; out[0] = x * k; out[1] = z * k; return out }
 /** The outer lands are being built: ?wide shows them. */
 export const WIDE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('wide')
 /** The lands that are finished. The passes and roads into the others are barred (wide/bars.ts, canGo). ?wide=all opens everything, as do the test benches (?xp=) and node. */
@@ -21,19 +24,19 @@ export interface LandDef {
 /** The valley, then the six in the order they lie, from the south round by the west. */
 export const LANDS: readonly LandDef[] = [
   { id: 'valley', name: 'The Valley', x: 0, z: 0, reach: 236, next: [] },
-  { id: 'saltings', name: 'The Saltings', x: 16, z: 420, reach: 95, next: ['drowned', 'amber'] },
-  { id: 'drowned', name: 'The Drowned Wood', x: -332, z: 288, reach: 95, next: ['elderwood', 'saltings'] },
-  { id: 'elderwood', name: 'Elderwood', x: -409, z: -141, reach: 95, next: ['whitecap', 'drowned'] },
-  { id: 'whitecap', name: 'Whitecap', x: 0, z: -420, reach: 95, next: ['heath', 'elderwood'] },
-  { id: 'heath', name: 'Harrow Heath', x: 369, z: -221, reach: 95, next: ['amber', 'whitecap'] },
-  { id: 'amber', name: 'The Amberlands', x: 377, z: 209, reach: 95, next: ['saltings', 'heath'] },
+  { id: 'saltings', name: 'The Saltings', x: 22, z: 584, reach: 130, next: ['drowned', 'amber'] },
+  { id: 'drowned', name: 'The Drowned Wood', x: -408, z: 354, reach: 130, next: ['elderwood', 'saltings'] },
+  { id: 'elderwood', name: 'Elderwood', x: -562, z: -194, reach: 130, next: ['whitecap', 'drowned'] },
+  { id: 'whitecap', name: 'Whitecap', x: 0, z: -584, reach: 130, next: ['heath', 'elderwood'] },
+  { id: 'heath', name: 'Harrow Heath', x: 482, z: -289, reach: 130, next: ['amber', 'whitecap'] },
+  { id: 'amber', name: 'The Amberlands', x: 498, z: 276, reach: 130, next: ['saltings', 'heath'] },
 ]
 export const land = (id: LandId) => LANDS.find(l => l.id === id)!
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180
 /** Borders by compass angle (0 east, 90 south). Past the border, clockwise as seen from above, lies `b`; before it `a`. */
 const BORDERS: readonly { at: number; a: LandId; b: LandId; p: number }[] = [
-  { at: 58 * RAD, a: 'amber', b: 'saltings', p: 0.4 },
+  { at: 52 * RAD, a: 'amber', b: 'saltings', p: 0.4 },
   { at: 117 * RAD, a: 'saltings', b: 'drowned', p: 2.1 },
   { at: 161 * RAD, a: 'drowned', b: 'elderwood', p: 4.4 },
   { at: 237 * RAD, a: 'elderwood', b: 'whitecap', p: 1.3 },
@@ -53,7 +56,7 @@ export function landAt(x: number, z: number, out: LandWeights = blank()): LandWe
   let best = 9, q = BORDERS[0]
   for (const b of BORDERS) { let d = a - b.at; d -= TAU * Math.round(d / TAU); if (Math.abs(d) < Math.abs(best)) { best = d; q = b } }
   const past = r * Math.sin(best) + 16 * Math.sin(r / 58 + q.p) + 7 * Math.sin(r / 23 + q.p * 2)
-  const t = ease(past / 80 + 0.5)
+  const t = ease(past / 100 + 0.5)
   out.valley = v; out[q.b] = (1 - v) * t; out[q.a] = (1 - v) * (1 - t)
   return out
 }
