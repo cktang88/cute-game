@@ -93,8 +93,8 @@ Every drink made for a guest, from the order to the handing over: by mouse, by k
 | C7 | The prompt at a table goes by the first order, not by the present one | Order changed, tin empty | 3 | café | fixed; `break.mjs odd` |
 | C8 | A good tulip is called a fern; words say "Let go" after you have let go | Tulip with a little shaking | 2 | café | fixed, found by a player who had not seen the game |
 | C9 | The steadying help pulls the milk far from where the paw presses | Heart, press at the edge | 2 | café | better: it pulls about half as hard, and a new pour far from its ring says so. Not played again by a stranger yet |
-| C10 | "That is it" halfway through the swan's neck draws the rest of the neck | Swan, let go early, That is it | 2 | café | open |
-| C11 | The dots of the swan's wing are a cloud with no beginning, and the jug hides them | Swan, with the guide | 2 | café | open |
+| C10 | "That is it" halfway through the swan's neck draws the rest of the neck | Swan, let go early, That is it | 2 | café | fixed: the milk stops where you let go, and the words say how to go on; `break.mjs odd` |
+| C11 | The dots of the swan's wing are a cloud with no beginning, and the jug hides them | Swan, with the guide | 2 | café | changed: one track with a ring at its end; not played again by a stranger yet |
 | C12 | Two regulars asked to one table: once in three runs one of them did not come | `regulars.mjs`, the pair "back" | 3 | café | open, not explained; alone it always works |
 
 Tried and sound: closing time and midnight in the middle, the sign turned, two orders at once, no beans, no milk, a reload in the middle. Not tried: touch, a real graphics card, sounds by ear.

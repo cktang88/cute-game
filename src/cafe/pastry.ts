@@ -15,7 +15,7 @@ export const BAKES: Record<Bake, { name: string; one: string; price: number; mak
   tart: { name: 'Fruit tart', one: 'a slice of tart', price: 11, makes: 6, hint: 'One flour, and three of any fruit.', said: ['That fruit knew somebody. You can tell.', 'I ate the pastry first. I always save the fruit.'] },
   cake: { name: 'Honey cake', one: 'a slice of honey cake', price: 12, makes: 6, hint: 'One flour, one lavender honey.', said: ['It tastes of a whole hillside, and of no hurry.', 'I shall tell people it was a small piece.'] },
 }
-const KINDS = Object.keys(BAKES) as Bake[], ROOM = 12, SACK = 22
+const KINDS = Object.keys(BAKES) as Bake[], ROOM = 12, SACK = 16
 export const anyBake = () => KINDS.filter(k => C.bakes[k] > 0)
 /** What one costs: a little more if you made it with your own paws. */
 export const costOf = (k: Bake) => BAKES[k].price + (C.own[k] ? 2 : 0)
