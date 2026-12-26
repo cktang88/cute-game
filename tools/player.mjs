@@ -18,6 +18,7 @@ const before = ({ save, settings, fps, look }) => {
   try { if (!sessionStorage.getItem('put')) { sessionStorage.setItem('put', '1'); if (save) localStorage.setItem('mosswick-save-1', save); if (settings) localStorage.setItem('mosswick-settings', JSON.stringify(settings)) } } catch { /* a page of its own */ }
   window.__draw = look; window.__frozen = false
   for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = WebGL2RenderingContext.prototype[n]; WebGL2RenderingContext.prototype[n] = function (...a) { if (window.__draw) f.apply(this, a) } }
+  const more = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { const x = more.call(this, n); if (n === 'WEBGL_multi_draw' && x && !x.quiet) { x.quiet = true; for (const k of ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL']) { const f = x[k]; x[k] = function (...a) { if (window.__draw) f.apply(x, a) } } } return x }
   const raf = window.requestAnimationFrame.bind(window); let last = 0, q = []
   window.requestAnimationFrame = f => { q.push(f); return 0 }
   const go = t => { raf(go); if (window.__frozen || t - last < 1000 / fps - 3) return; last = t; const r = q; q = []; for (const f of r) f(t) }; raf(go)
