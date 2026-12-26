@@ -27,6 +27,7 @@ async function free(q, how) {
   if (calm < 2) return fail(q, how, 'never lets go ' + JSON.stringify(s)), false
   await sleep(700); s = await st(); if (s.panel === 'pause') { await KB.press('Escape'); await sleep(300); s = await st() }
   if (busy(s)) { await sleep(2500); s = await st(); if (busy(s)) return free(q, how + ', and again') }
+  if (s.far > 14) { await KB.down('w'); await sleep(1500); await KB.up('w'); await sleep(900); s = await st() } // a view held for some seconds, as through a spyglass, must end at the first step one takes
   if (s.paused) fail(q, how, 'the clock stays stopped'); if (s.fade) fail(q, how, 'the picture stays dark'); if (s.marks.length) fail(q, how, 'the interface stays ' + s.marks); if (s.far > 14 || s.far < 0.3) fail(q, how, `camera ${s.far.toFixed(1)} m away`)
   let far = 0; for (const k of ['w', 'a', 's', 'd']) { const a = (await st()).at; await KB.down(k); await p.evaluate(() => { const c = __game.ctx, t = c.time; return new Promise(r => { const w = performance.now(), f = () => c.time - t > 0.5 || performance.now() - w > 6000 ? r() : setTimeout(f, 30); f() }) }) /* the game's half second: a slow picture is no wall */; await KB.up(k); const b = (await st()).at; far = Math.max(far, Math.hypot(a[0] - b[0], a[2] - b[2])); if (far > 0.7) break }
   if (far < 0.4) fail(q, how, 'cannot walk ' + JSON.stringify(await st())); return true

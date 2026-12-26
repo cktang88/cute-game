@@ -13,6 +13,7 @@ const GEM_TITLES: Record<Gem, string[]> = {
   pearl: ['A Small Complaint', 'Well, If You Insist', 'The Oyster\'s Side of It', 'Good Morning, Reluctantly', 'One Grain of Sand', 'Somebody Was Patient', 'Best Behaviour', 'The Last Word'],
   seaglass: ['Once a Bottle', 'Forgiven by the Sea', 'Message Not Included', 'All Edges Gone', 'The Tide Brought It Back', 'Ginger Beer, 1 of 6', 'Washed Up, and Well', 'No Hard Feelings'],
   carnelian: ['Stayed Out Late', 'The Ember Kept', 'Signed and Sealed', 'A Warm Coin', 'Robin in January', 'Red Sky, No Hurry', 'The Last of the Fire', 'Brick by the Sea'],
+  malachite: ['A Map of Itself', 'Rings, Like a Pond', 'The Long Green Afternoon', 'Counted Twice', 'Moss, Thinking', 'Under the Old Wood', 'Contour Lines', 'Somebody Folded the Hill'],
 }
 const PAIR: Partial<Record<string, string[]>> = {
   'amber.moonstone': ['Colin and the Moon', 'Stayed Up Too Late'], 'aquamarine.quartz': ['Cold Swim, Warm Towel', 'The First Warm Day'], 'amethyst.quartz': ['Two Sisters, One Coat', 'Gossip at Dusk'],

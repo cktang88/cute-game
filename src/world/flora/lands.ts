@@ -80,8 +80,9 @@ const ALL: Rule[] = [
   { id: 'broadleaf', land: 'saltings', per: 0.5, size: [0.8, 1.5], wide: 0.2, at: (g, x, z) => g.grass * up(g.up, 1.5, 2.6) * (1 - dune(x, z)) * (0.05 + 0.6 * patch(x, z, 5, 0.42, 54) + 0.35 * (1 - up(g.road, 2.4, 5))) },
   { id: 'downPoppy', land: 'saltings', per: 0.95, size: [0.7, 1.1], wide: 0.15, at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(0.8 * rim(x, z) * lead(x, z), red(x, z) * (0.35 + 0.65 * patch(x, z, 5, 0.6, 44))) : 0 } },
   { id: 'scabious', land: 'saltings', per: 1.2, size: [0.7, 1.2], wide: 0.15, at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(0.8 * rim(x, z) * (1 - lead(x, z)), lilac(x, z) * (0.3 + 0.7 * patch(x, z, 5, 0.6, 46))) : 0 } },
-  { id: 'tower0', land: 'elderwood', per: 0.012, size: [0.72, 1.18], wide: 3.4, gap: 10, solid: 1.9, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * patch(x, z, 40, 0.75, 20) },
-  { id: 'tower1', land: 'elderwood', per: 0.005, size: [0.75, 1.15], wide: 3.8, gap: 13, solid: 2.4, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * (1 - 0.7 * patch(x, z, 40, 0.75, 20)) },
+  { id: 'tower0', land: 'elderwood', per: 0.0085, size: [0.72, 1.18], wide: 3.4, gap: 10, solid: 1.9, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * patch(x, z, 40, 0.75, 20) },
+  { id: 'tower1', land: 'elderwood', per: 0.0035, size: [0.75, 1.15], wide: 3.8, gap: 13, solid: 2.4, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * (1 - 0.7 * patch(x, z, 40, 0.75, 20)) },
+  { id: 'tower2', land: 'elderwood', per: 0.004, size: [0.75, 1.15], wide: 3.8, gap: 13, solid: 2.1, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * (0.35 + 0.65 * patch(x, z, 30, 0.5, 28)) },
   { id: 'mossMaple', land: 'elderwood', per: 0.012, size: [0.65, 1.1], wide: 2.6, gap: 6, solid: 0.5, far: true, at: (g, x, z) => (0.2 + 0.8 * up(g.wood, 0.02, 0.3)) * patch(x, z, 24, 0.5, 21) * (1 - up(g.slope, 0.3, 0.45)) * up(g.up, 0.5, 1) },
   { id: 'treeFern0', land: 'elderwood', per: 0.02, size: [0.6, 1.25], wide: 1.6, gap: 2.4, solid: 0.24, at: (g, x, z) => leafy(g) * (0.25 + 0.75 * (1 - up(g.up, 2, 7))) * patch(x, z, 17, 0.3, 22) },
   { id: 'treeFern1', land: 'elderwood', per: 0.02, size: [0.7, 1.2], wide: 1.6, gap: 2.2, solid: 0.24, at: (g, x, z) => leafy(g) * (0.25 + 0.75 * (1 - up(g.up, 2, 7))) * patch(x, z, 17, 0.3, 22) },
@@ -91,7 +92,6 @@ const ALL: Rule[] = [
   { id: 'windfall', land: 'elderwood', per: 0.006, size: [0.7, 1.25], wide: 3, gap: 9, at: (g, x, z) => leafy(g) * up(g.wood, 0.15, 0.45) * (1 - up(g.slope, 0.16, 0.28)) },
   { id: 'litter', land: 'elderwood', per: 0.42, size: [0.8, 1.7], wide: 0.6, at: (g, x, z) => leafy(g) * up(g.wood, 0.12, 0.4) * (0.15 + 0.85 * patch(x, z, 6, 0.6, 27)) },
   { id: 'vine', land: 'elderwood', per: 0.012, size: [0.85, 1.25], wide: 1.5, gap: 5, solid: 0.3, at: (g, x, z) => leafy(g) * Math.max(patch(x, z, 20, 0.2, 26), 1 - up(Math.hypot(x + 404, z - 104), 14, 34)) },
-  { id: 'truffle', land: 'elderwood', per: 0.006, size: [0.8, 1.2], wide: 0.6, gap: 5, at: (g, x, z) => leafy(g) * up(g.wood, 0.2, 0.5) },
 ]
 const TILE = 32
 const unpack = (q: NonNullable<PackedPlant['shadow']>) => { const o = new THREE.BufferGeometry(); for (const [k, a, n] of q.attrs) o.setAttribute(k, new THREE.BufferAttribute(a, n)); o.setIndex(new THREE.BufferAttribute(q.index, 1)); return o }

@@ -72,6 +72,7 @@ function next(): Next {
   return explored.gems.root ? straight() ? 'turn' : 'roots' : jewel() ? 'set' : stone() ? 'jewel' : straight() ? 'stone' : 'roots'
 }
 const where = () => { const q = seam(); return q ? `There is ${q.gem === 'jade' ? 'jade' : GEM_INFO[q.gem].label.toLowerCase()} in the rock ${c.player.position.distanceTo(V(q.x, c.player.position.y, q.z)) < 160 ? 'not far from here' : 'on the way home'}, and your paper has it.` : 'Your squirrel with the cart sells such things, some days.' }
+const WHERE: Record<White, string> = { face: 'north-east', hills: 'south-west', loom: 'west' }
 const give = () => { if (!has('hb-slip')) { did('hb-slip'); c.ui.toast('One of Ansel\'s slips, and four drawings. It is in your field notes, with Elderwood.', { kind: 'good', title: 'A box for the Mapmaker' }) } }
 
 async function talk() {
@@ -176,7 +177,7 @@ export function hobdayTick(dt: number) {
   if (!c) return; if (!open()) { if (has('elder-open')) S.did = S.did.filter(k => k !== 'elder-open'); return } if (!has('elder-open')) did('elder-open'); if (!b) place()
   const p = c.player.position, out = c.space.id === 'world', d = Math.hypot(p.x - CAMP.x, p.z - CAMP.z)
   if (stay > 0 && !busy) { const n = body('nettle'); if (n.busy === 'talk') { /* somebody is talking to her */ } else if (!out || d > 45) { stay = 0; n.pos.set(n.v.home.x, heightAt(n.v.home.x, n.v.home.z), n.v.home.z); release(c, n) } else { n.busy = 'shop'; if (!n.seated) { n.pos.copy(hers()); n.dest = { x: n.pos.x, z: n.pos.z, yaw: YAW - 0.35 }; n.yaw = YAW - 0.35; n.seated = 1; (n.rig as Rig | null)?.sit?.(true) } } }
-  if (out && !c.input.locked) for (const k of KEYS) if (!seen(k) && !woke()) { const q = site(SITE[k]); if (has('hb-met') && Math.hypot(p.x - q.x, p.z - q.z) < q.flat + 3) { T['hb-' + k] = 1; c.ui.toast(WHITES[k].at, { kind: 'good', title: 'A white place' }); leads.refresh() } }
+  if (out && !c.input.locked) for (const k of KEYS) if (!seen(k) && !woke()) { const q = site(SITE[k]); if (has('hb-met') && Math.hypot(p.x - q.x, p.z - q.z) < q.flat + 3) { T['hb-' + k] = 1; c.ui.toast(WHITES[k].at, { kind: 'good', title: `The white place in the ${WHERE[k]}, ${KEYS.filter(q => seen(q)).length} of 3` }); leads.refresh() } }
   if (out && !hill && d < 170) { hill = createMossback(c, { x: T['hb-hx'] ?? HILL.x, z: T['hb-hz'] ?? HILL.z, yaw: 1.2, r: 45 }); c.events.on('moss-back-settled', e => { if (e.mossback !== hill) return; T['hb-hx'] = e.x; T['hb-hz'] = e.z }) }
   if (hill && out && d < 170) hill.update(dt); if (hill && !passed() && hill.up > 0.6) { T['hb-hill'] = 1; leads.refresh() }
   if (!out || d > 150) { if (b.rig) { b.rig.root.removeFromParent(); b.rig = null } return }

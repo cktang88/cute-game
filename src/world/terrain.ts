@@ -324,7 +324,7 @@ function buildChunks(scene: THREE.Scene, mat: THREE.Material, lens: () => THREE.
     const lv: [number, number][] = []; let o = c * per; for (const a of idx) { lv.push([o, a.length]); for (let i = 0; i < a.length; i++) I[o++] = a[i] + b }
     const box = new THREE.Box3(new THREE.Vector3(mx - size / 2, lo, mz - size / 2), new THREE.Vector3(mx + size / 2, hi, mz + size / 2))
     const piece = { sph: box.getBoundingSphere(new THREE.Sphere()), box, lv }
-    pieces.push(piece); mine.push({ cx: mx, cz: mz, lod: 2, size, keep: more && mz > 448 && mx > 64 && mx < 448 })
+    pieces.push(piece); mine.push({ cx: mx, cz: mz, lod: 2, size, keep: more && mx > 0 && mx < 448 && (mz > 448 || mz + size / 2 > 500 && mx - size / 2 < 120) /* the white cliffs, from their western end on */ })
     if (hi - lo > 5) casts.push(piece)
   })
   const g = new THREE.BufferGeometry(), extra = more?.(V * K, f => { for (let v = 0; v < V * K; v++) f(v, P[v * 3], P[v * 3 + 2]) }); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); for (const k in extra) g.setAttribute(k, extra[k]); g.setIndex(new THREE.BufferAttribute(I, 1))

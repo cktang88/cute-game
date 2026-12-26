@@ -12,16 +12,11 @@ What is here (`src/shop/jewelry`): 13 forms, 108 designs, 4 sizes, 8 chains.
 - Worn at 5 m: chains have fewer and bigger links than on the bench, wire is thicker, and metal too small to hold a picture goes to one quiet colour. Rings and bracelets go round the paw, not the wrist: the skin at the wrist is wrung thin when the arm hangs.
 - Blind player, first gem to first sale (15 min of game, 177 commands): made four pieces, sold a ring, bought the brooch card, would go on. Fixed from their report: a ring too small and dark to see on a paw (its head is drawn larger when worn, driftwood is paler); studs beside their stand; a ring cut off at its cushion; a worn piece that stayed on after it was given or sold; a chosen card with dark words on dark; "Your book" showing Ansel's drawings as yours; the tray line. Not mine, passed on: E picks a gift, the followed job changes by itself.
 - Found on the way: every ring band, bracelet band and stone collar was drawn inside out, so one looked through its front at its far wall. Now solid, and connect.mjs fails if it comes back (94 of 300 pieces before, 0 of 5,000 now).
-- Judges, not passed; no frame kept in any round. Worn, six rounds, for how it sits: 3.5, 3, 4, 4, 4, 5. Round six: craft 6, proportion 6, material 5.5, variety 7, style 5.5 (lock 7, lavalier 6.5, earrings 6, buckle 5.5, circlet 5, hairpin 4.5, ring 4).
-- The ten other forms, two rounds: craft 5.5 then 6, proportion 5.5 then 5.5, material 4.5 then 5, variety 7 and 7, style 5 then 5.5, stall 4 then 4.5 (circlet, brooch, cuff, lock 6.5; hairpin, clasp, tail ring 6; anklet 5.5; bracelet, belt 5).
-- Done between those rounds: hanging earrings start from a button on a visible part of the ear (a clip for frog and owl); necklaces lie on the skin and long drops follow the belly; pieces press into their cushions and shade the cloth; broad woven faces are plaited; few large scrolls instead of many small ones; no black emerald.
-- They still ask for: a thick visible band and a smaller stone on the ring; a curved stem and clear flowers on the hairpin; silver that turns warm in the evening; a flat stitched belt; stands smaller and darker than the pieces; bigger charms; a watch with a dial one can read; lock drops that do not look like nails.
+- **Look closed (director), judges not passed (8 needed), no frame ever kept.** Last worn round: craft 6.5, proportion 6, material 6, variety 7, style 5.5, worn 5 (necklace 7, lock 6.5, buckle 6.5, hairpin 6, earrings 5, circlet 5, ring 4.5). Earlier rounds for how it sits: 3.5, 3, 4, 4, 4, 5.
+- Last round of the ten forms: craft 6, proportion 6, material 5.5, variety 7, style 6, stall 5.5 (brooch 7, circlet and tail ring 6.5, cuff and lock 6, hairpin, bracelet, clasp and anklet 5.5, belt 5). The aim, no form below 6, was not reached.
+- They still ask for: earrings clear of the red panda's head; a circlet with one visible band and shadow under it; a darker stone on the ring; silver engraving with fewer, wider grooves; stones deeper in their collars; a motif of its own for each lock; wrapped strands on plain straw parts; a curved garland.
 - As the player sees it: `src/shop/dev/seen.mjs` (the hero wearing pieces in the running game) and `src/shop/dev/stall.mjs` (the stall). Judge metal there, not in the dev pages, whose light is stronger.
 - Worn: earrings hang from the lower edge of the ear (frog and owl: the side of the head), pins sit in the hair in front of the left ear, the buckle is on a real belt, fur lies flat and darker under a piece, paws keep clear, and the scarf comes off for a necklace, lock or clasp. Not looked at on the new keepers.
-
-Judges (8 needed in every category): earrings 6.3, rings 6.0, necklaces 6.0 (worn: 4), all after two rounds and before the work on worn pieces and metal. None passed. The other forms have not been judged.
-
-Worn has judge rounds of its own: 3.5, 3, 4, then 4 (fourth round: craft 6, proportion 5, material 5.5, variety 7, style 5, worn 4). None passed. One round is left. The fourth came after the new metal and stone, and it moved material by half a point: what holds the score down is how pieces sit in fur, and thin parts that break up at a distance.
 
 Metal and stone: broad metal is chased with raised scrolls over a dark ground, thin wire stays polished, enamel lies over the same work, cut stones show light beside dark, cabochons hold a window. Shaders in `smith.ts` and `gems.ts`.
 
@@ -31,6 +26,6 @@ The bench by real keys and mouse: `node src/shop/dev/keys.mjs` (letter, Esc and 
 
 Developer mode, Jewelry, "Try every design": all 108 on one page, in every size and metal, to turn and to wear.
 
-Pearl, sea glass and carnelian can be set (only with `?wide`, and the bench shows them once one is in the bag). Pearl and sea glass are never cut with corners.
+Pearl, sea glass, carnelian and malachite can be set (only with `?wide`, and the bench shows them once one is in the bag). Pearl, sea glass and malachite are never cut with corners.
 
-Still to do: what the last two judges asked for (below); judge rounds for the forms never judged; drops that swing on the bench and when worn; the other gems and metals of the wide country, and the great heart settings.
+Still to do: what the player does with it (making, collecting, selling); drops that swing on the bench and when worn; the other gems and metals of the wide country, and the great heart settings.

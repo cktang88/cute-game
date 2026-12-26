@@ -184,8 +184,10 @@ Blind player eight, in critters' new garden view: eight of eight squares as plan
 | gorge | fern crooks | fern crooks | soup, pie |
 | city | glazed tiles, wild grapes on column drums | the same | Sable's records, Dorrit's blue letter; grape tart |
 | crowns | a fallen nest with blue eggshells, cones | nests, amber | Dorrit's blue letter, a shelf |
-| rock of gorge and city | malachite (10 seams) | | the bench and the Root Loom, once jewelry adds it to GEMS |
+| rock of gorge and city | malachite (10 seams) | | the bench (polished round) and the Root Loom |
 
 Placed by rule beside the roads; the districts come from `elderAt`. What a trunk or its roots cover rolls out by itself (`rollOut`). Stump, bark, scrape, nest and column stay standing when picked (`BARE`, `STAYS`). `tools/eldertest.mjs`.
-Blind player twelve (before the districts were kept apart): seen by eye 9, belongs 8, something to do 7, not dull 7, worth having 6, different parts hold different things 3. Off the road there was nothing. All changed since; not yet walked again.
+Off the roads there is also a hoard now and then (`hoard`, about 20): a hollow stump full of nuts, with one better thing under them. A find can be taken from 3.4 m, because the camera makes that look like touching.
+Blind players: twelve (everything everywhere): seen by eye 9, belongs 8, to do 7, not dull 7, worth having 6, parts differ 3. Thirteen (districts apart, 120 finds off the roads; saw only trunks and gorge): 9, 8, 6, 6, 7, 4, worth leaving the road 4. Since then 230 finds off the roads, hoards, longer reach, browner bark: not yet walked. Roots that swallow or hang are flora's and wide country's.
+- `away.ts`: from far off the kitchen garden is not drawn (behind a hill from 300 m, always from 480 m).
 - The "boulders that do nothing" on the downs were our own flints. Now several small ones lie together, grey, sunk in the turf, one broken open and black.

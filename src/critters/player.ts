@@ -1,3 +1,4 @@
+import { late } from '../core/interact.ts'
 import { dragger, paw, press, softAt } from './tread.ts'
 import { devMove } from '../core/dev.ts'
 import * as THREE from 'three'
@@ -112,7 +113,7 @@ export function createPlayer(ctx: Ctx): Player {
     if (grounded && !swim && !top0) { const e = 0.3; gx = (sp.groundAt(p.x + e, p.z, p.y + 0.3) - sp.groundAt(p.x - e, p.z, p.y + 0.3)) / (2 * e); gz = (sp.groundAt(p.x, p.z + e, p.y + 0.3) - sp.groundAt(p.x, p.z - e, p.y + 0.3)) / (2 * e); if (!Number.isFinite(gx + gz) || Math.abs(gx) + Math.abs(gz) > 5) gx = gz = 0; const up = gx * mx + gz * mz; top *= cl(1 - up * 0.42, 0.5, 1.14) }
     const steep = Math.hypot(gx, gz)
     // ---- speed and turning: velocity steers rather than snaps, more so at a run
-    const a = swim ? 9 : !grounded ? glide ? gust > 0 ? 14 : sp0 > 7.7 ? 3 : 8 : 13 : mag > 0.01 ? (sp0 > 5.5 ? 27 : 34) : (sp0 > 5.5 ? 26 : 30)
+    const a = swim ? 9 : !grounded ? glide ? gust > 0 ? 14 : sp0 > 7.7 ? 3 : 8 : 13 : mag > 0.01 ? (sp0 > 5.5 ? 27 : 34) : late.at && sp0 > 3 ? 52 /* let go beside something small: one means to stop there, not three steps on */ : (sp0 > 5.5 ? 26 : 30)
     if (busy <= 0 || lungeT <= 0) {
       const tx = mx * top, tz = mz * top, dx = tx - vx, dz = tz - vz, d = Math.hypot(dx, dz), q = !grounded && !swim && mag < 0.01 ? a * 0.25 : a
       if (d > 1e-5) { const k = Math.min(1, q * h / d); vx += dx * k; vz += dz * k }

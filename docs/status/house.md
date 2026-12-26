@@ -161,7 +161,6 @@ Next: a small step on the gamepad, with ui.
 
 **Third fresh player** (real keys and mouse, low setting, before these fixes): hanging a picture 9, moving furniture 8, walking 7, looking round 6, photographs 5.
 - Fixed: H23 to H25; E gets up from a seat; arrows move the chosen piece (WASD still looks round); the card goes to the left when the piece is on the right; a turn that skips a direction says so; the key help follows the room.
-- Open: the indoor maple (H26); the panels take about half the height; Lens and Tilt bars do not fill; the camera bar lies over the bottom of the frame; long catalogue names are cut.
 
 **Memory**: pictures of walls, floors, rugs and paintings are let go once they are on the card (`lean` in `tex.ts`) and painted again if the card is reset; papers and floors no longer in any room come off the card a few seconds later (`tidyFinishes`). Rich save, high, ten visits and two house moves: canvases 325 to 43 MB, none of them the house's walls or floors; textures on the card 982 to 856 MB. `node tools/memsplit.mjs save=tools/saves/rich.json house=10`
 

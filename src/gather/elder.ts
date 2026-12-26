@@ -12,7 +12,7 @@ import { landHere, soil, soilAt } from '../world/wide/soil.ts'
 import { at, C, hash1, mix, n3, palmLeaf, Sculpt, ss, TAU, type P3, type RGB } from './geo.ts'
 import { gemMat, plantMat, plantWindMat } from './materials.ts'
 
-export type Elder = 'truffle' | 'resin' | 'grapes' | 'crook' | 'tile' | 'cone' | 'nest' | 'shelf'
+export type Elder = 'truffle' | 'resin' | 'grapes' | 'crook' | 'tile' | 'cone' | 'nest' | 'shelf' | 'hoard'
 export type District = 'trunks' | 'gorge' | 'city' | 'crowns'
 export const ELDER_DEFS: [string, ItemDef['category'], string, number, number, string, string][] = [
   ['truffle', 'mushroom', 'Black truffle', 48, 2, '#3a2c26', 'Looks like a mistake. Smells like a secret. For bread, and for anybody with a pot.'],
@@ -24,16 +24,17 @@ export const ELDER_DEFS: [string, ItemDef['category'], string, number, number, s
   ['blue-eggshell', 'material', 'Blue eggshell', 18, 1, '#8fcfe0', 'Nobody is in. They left by the top. For a shelf, or a letter that has a long way to go.'],
 ]
 /** This much on top of `v`: what is left standing once it has been picked, or nothing at all. */
-export const BARE = 10, STAYS = new Set<Elder>(['truffle', 'resin', 'grapes', 'tile', 'nest', 'shelf'])
+export const BARE = 10, STAYS = new Set<Elder>(['truffle', 'resin', 'grapes', 'tile', 'nest', 'shelf', 'hoard'])
 export const ELDER: Record<Elder, { district: District; item: string; n: number; say: string; size: number; again: number; clear: number; reach: number }> = {
-  truffle: { district: 'trunks', item: 'truffle', n: 1, say: 'Dig out the truffle', size: 1.3, again: 3, clear: 0.9, reach: 2.7 },
-  resin: { district: 'trunks', item: 'amber', n: 1, say: 'Break off the amber', size: 1.35, again: 3, clear: 0.9, reach: 2.7 },
-  grapes: { district: 'city', item: 'grape', n: 2, say: 'Pick wild grapes', size: 1.45, again: 2, clear: 0.9, reach: 2.8 },
-  crook: { district: 'gorge', item: 'fern-crook', n: 2, say: 'Pick fern crooks', size: 1.5, again: 2, clear: 0.9, reach: 2.7 },
-  tile: { district: 'city', item: 'city-tile', n: 1, say: 'Lift out the loose tile', size: 1.2, again: 3, clear: 1, reach: 2.7 },
-  cone: { district: 'trunks', item: 'cedar-cone', n: 1, say: 'Pick up a cone', size: 1.2, again: 1, clear: 1, reach: 2.7 },
-  shelf: { district: 'trunks', item: 'shelf-mushroom', n: 2, say: 'Pick shelf mushrooms', size: 1.35, again: 2, clear: 1, reach: 2.8 },
-  nest: { district: 'crowns', item: 'blue-eggshell', n: 1, say: 'Take the eggshell', size: 1.25, again: 2, clear: 0.9, reach: 2.7 },
+  truffle: { district: 'trunks', item: 'truffle', n: 1, say: 'Dig out the truffle', size: 1.3, again: 3, clear: 0.9, reach: 3.4 },
+  resin: { district: 'trunks', item: 'amber', n: 1, say: 'Break off the amber', size: 1.35, again: 3, clear: 0.9, reach: 3.4 },
+  grapes: { district: 'city', item: 'grape', n: 2, say: 'Pick wild grapes', size: 1.45, again: 2, clear: 0.9, reach: 3.4 },
+  crook: { district: 'gorge', item: 'fern-crook', n: 2, say: 'Pick fern crooks', size: 1.5, again: 2, clear: 0.9, reach: 3.4 },
+  tile: { district: 'city', item: 'city-tile', n: 1, say: 'Lift out the loose tile', size: 1.2, again: 3, clear: 1, reach: 3.4 },
+  cone: { district: 'trunks', item: 'cedar-cone', n: 1, say: 'Pick up a cone', size: 1.2, again: 1, clear: 1, reach: 3.4 },
+  shelf: { district: 'trunks', item: 'shelf-mushroom', n: 2, say: 'Pick shelf mushrooms', size: 1.35, again: 2, clear: 1, reach: 3.4 },
+  hoard: { district: 'trunks', item: 'hazelnut', n: 3, say: 'Look into the stump', size: 1.4, again: 6, clear: 1.1, reach: 3.4 },
+  nest: { district: 'crowns', item: 'blue-eggshell', n: 1, say: 'Take the eggshell', size: 1.25, again: 2, clear: 0.9, reach: 3.4 },
 }
 const EARTH = (p: P3, k: number): RGB => mix(mix(C('#432c1f'), C('#7d573b'), n3(p[0] * 6 + k, p[1] * 6, p[2] * 6)), C('#a5835f'), ss(0.62, 0.8, n3(p[0] * 17, 3 + k, p[2] * 17)) * 0.7)
 /** Warty outside. */
@@ -51,8 +52,8 @@ const drop = (s: Sculpt, x: number, y: number, z: number, r: number, l: number, 
 function slab(s: Sculpt, v: number) {
   // a slab of red bark as it came off the trunk, leaning on its own splinters, and the gold that pushed it off
   const w = 0.36, h = 0.72, m = at(0, -0.05, -0.05, -0.32, 0, (v - 1) * 0.1); s.with(m, () => {
-    const face = (u: number, t: number, q: number): P3 => { const a = (u * 2 - 1) * 1.15, r = w * (1 - 0.25 * t * t) * (1 + 0.06 * Math.sin(t * 9 + v)); const top = h * t * (1 - 0.13 * Math.abs(Math.sin(u * 9 + v * 2)) * ss(0.6, 1, t)); return [Math.sin(a) * r, top, (Math.cos(a) - 0.6) * r + q * 0.05 + (q > 0 ? 0.03 * Math.abs(Math.sin(u * 22 + 2.4 * n3(u * 4, t * 3, v))) : 0)] }
-    for (const q of [1, -1]) s.surface({ nu: s.seg(48, 9), nv: s.seg(22, 5), s: [0.15, 0, 0, 0], p: (u, t) => face(q > 0 ? u : 1 - u, t, q), c: (u, t) => q < 0 ? mix(C('#a87248'), C('#6d4229'), n3(u * 5, t * 30, v)) : mix(mix(C('#2f1a13'), C('#7a4430'), Math.abs(Math.sin(u * 22 + 2.4 * n3(u * 4, t * 3, v)))), C('#5f8a35'), ss(0.52, 0.75, n3(u * 5 + v, t * 6, 2)) * 0.8) })
+    const face = (u: number, t: number, q: number): P3 => { const a = (u * 2 - 1) * 1.15, r = w * (1 - 0.25 * t * t) * (1 + 0.06 * Math.sin(t * 9 + v)); const top = h * t * (1 - 0.09 * (0.5 + 0.5 * Math.sin(u * 13 + v * 2)) * ss(0.6, 1, t)); return [Math.sin(a) * r, top, (Math.cos(a) - 0.6) * r + q * 0.05 + (q > 0 ? 0.03 * Math.abs(Math.sin(u * 22 + 2.4 * n3(u * 4, t * 3, v))) : 0)] }
+    for (const q of [1, -1]) s.surface({ nu: s.seg(48, 9), nv: s.seg(22, 5), s: [0.03, 0, 0, 0], p: (u, t) => face(q > 0 ? u : 1 - u, t, q), c: (u, t) => q < 0 ? mix(C('#a87248'), C('#6d4229'), n3(u * 5, t * 30, v)) : mix(mix(C('#5a3c2a'), C('#a87650'), Math.abs(Math.sin(u * 22 + 2.4 * n3(u * 4, t * 3, v)))), C('#5f8a35'), ss(0.52, 0.75, n3(u * 5 + v, t * 6, 2)) * 0.8) })
   })
 }
 /** The gold on it, in the material of gems. */
@@ -102,6 +103,14 @@ function shelves(s: Sculpt, v: number) {
   s.ball(0.12, C('#7a4c2c'), { nu: 14, nv: 8, m: at(...lean(0.82), 0, 0, 0, [1, 0.5, 1]), s: [0.1, 0, 0, 0] })
   for (let i = 0; i < 7; i++) { const k = hash1(i + w * 13), y = 0.14 + i * 0.105, a = (i % 2 ? 0.75 : -0.6) + (k - 0.5) * 0.7, c = lean(y), r = R(y) * 0.72, big = v >= BARE ? 0.05 : (0.3 - i * 0.022) * (0.85 + 0.3 * k); if (v < BARE || i % 2) bracket(s, at(c[0] + Math.sin(a) * r, y, c[2] + Math.cos(a) * r, -0.1, a, (k - 0.5) * 0.24), big, i + w) }
 }
+/** A hollow stump, moss on its shoulders, filled to the brim by somebody who then forgot where it was. */
+function hoard(s: Sculpt, v: number) {
+  const w = v % BARE, edge = (a: number) => 0.52 + 0.1 * Math.sin(a + w) + 0.05 * Math.sin(a * 4 + w) + 0.03 * Math.sin(a * 9) - 0.2 * ss(0.75, 1, Math.cos(a)), R = (y: number, a: number) => (0.36 + 0.17 * Math.exp(-y * 7) * (1 + 0.35 * Math.sin(a * 5 + w))) * (1 + 0.035 * Math.sin(a * 13 + 2 * n3(1, y * 4, w)))
+  for (const q of [1, -1]) s.surface({ nu: s.seg(60, 12), nv: s.seg(18, 5), close: true, s: [0.08, 0, 0, 0], p: (U, t) => { const a = (q > 0 ? U : 1 - U) * TAU, y = -0.06 + t * (edge(a) + 0.06), r = R(y, a) - (q > 0 ? 0 : 0.07) - 0.03 * ss(0.92, 1, t) * q; return [Math.sin(a) * r, y, Math.cos(a) * r] }, c: (u, t, p) => q < 0 ? mix(C('#3a2618'), C('#b98a58'), t * t) : mix(mix(C('#5a3c2a'), C('#a87650'), Math.abs(Math.sin(u * 60 + 3 * n3(t * 4, u * 5, w)))), C('#6d9a3c'), ss(0.4, 0.62, n3(p[0] * 5 + w, p[1] * 4, p[2] * 5)) * ss(0.2, 0.9, t) * 0.95) })
+  const n = v < BARE ? 34 : 4, y0 = v < BARE ? 0.26 : 0.03; s.ball(0.3, (_u, _h, p) => mix(C('#4a3020'), C('#8a5c38'), n3(p[0] * 14, p[1] * 14, p[2] * 14)), { nu: 20, nv: 10, m: at(0, y0 - 0.04, 0, 0, 0, 0, [1, v < BARE ? 0.4 : 0.15, 1]), s: [0.05, 0, 0, 0] })
+  for (let i = 0; i < n; i++) { const k = hash1(i + w * 7), a = i * 2.4 + w, r = 0.27 * Math.sqrt((i + 0.4) / n), y = y0 + (v < BARE ? 0.13 * (1 - (r / 0.27) ** 2) : 0.02) + 0.02; s.ball(0.052 + 0.012 * k, (_u, h) => mix(mix(C('#8a4a1e'), C('#d99a52'), k), C('#f0dcb0'), ss(0.18, 0.08, h)), { nu: 14, nv: 10, m: at(Math.sin(a) * r, y, Math.cos(a) * r, k * 2, k * 6, 0, [1, 1.15, 1]), s: [0.75, 0.1, 0.05, 0] }) }
+  if (v >= BARE) return; cone(s, at(-0.12, y0 + 0.1, 0.06, 0.8, 1 + w, 0.5), 0.3, w); shell(s, at(0.14, y0 + 0.1, 0.05, 0.5, w, 0.3), 0.075, w, 0.6); shell(s, at(0.02, y0 + 0.13, -0.13, -0.4, w + 2, 0.4), 0.07, w + 3, 0.55)
+}
 /** An eggshell with a broken edge; the inside is whiter than the outside. */
 const shell = (s: Sculpt, m: THREE.Matrix4, r: number, k: number, cut: number) => { for (const q of [1, -1]) s.surface({ nu: s.seg(40, 9), nv: s.seg(18, 5), close: true, m, s: [0.6, 0.6, 0.22, 0.03], p: (U, t) => { const u = q > 0 ? U : 1 - U, a = u * TAU, e = cut * (1 + 0.16 * Math.sin(a + k) + 0.2 * (n3(Math.sin(a) * 2.6 + k * 3, Math.cos(a) * 2.6, 2) - 0.5) + 0.12 * (n3(Math.sin(a) * 7 + k, Math.cos(a) * 7, 9) - 0.5)), b = t * e * Math.PI, R = r * (q > 0 ? 1 : 0.95); return [Math.sin(b) * Math.sin(a) * R * 0.8, R - Math.cos(b) * R * (b > 1.57 ? 1.25 : 1) + (q > 0 ? 0 : 0.03 * r), Math.sin(b) * Math.cos(a) * R * 0.8] }, c: (_u, _t, p) => q < 0 ? C('#fbf8ee') : mix(mix(C('#6fc0d8'), C('#b8e8ee'), n3(p[0] / r * 2 + k, p[1] / r * 2, p[2] / r * 2)), C('#5a4636'), ss(0.72, 0.8, n3(p[0] / r * 9 + k, p[1] / r * 9, p[2] / r * 9)) * 0.75) }) }
 function nest(s: Sculpt, v: number) {
@@ -126,6 +135,7 @@ export function sculptElder(s: Sculpt, id: string, v: number): THREE.Material | 
     case 'at-crook': crooks(s, v); return plantWindMat
     case 'at-tile': mosaic(s, v); return plantMat
     case 'at-cone': cones(s, v); return plantMat
+    case 'at-hoard': hoard(s, v); return plantMat
     case 'at-shelf': shelves(s, v); return plantMat
     case 'shelf-mushroom': for (const [y, r, k] of [[0.12, 0.5, 1], [0.34, 0.4, 5], [0.52, 0.27, 8]]) bracket(s, at(0, y, -0.3, -0.12, (k - 4) * 0.06, 0), r, k); return plantMat
     case 'at-nest': nest(s, v); return plantMat
@@ -137,7 +147,7 @@ export const districtAt = (x: number, z: number) => { const e = elderAt(x, z); l
 /** What lies along the roads. Each district keeps to its own, so that one knows by the finds where one is. */
 const TURN: Record<District, Elder[]> = { trunks: ['cone', 'shelf', 'resin', 'cone', 'shelf'], gorge: ['crook'], city: ['tile', 'grapes', 'tile'], crowns: ['nest', 'nest', 'cone'] }
 /** What only those find who leave them. */
-const DEEP: Record<District, Elder[]> = { trunks: ['truffle', 'shelf', 'cone', 'resin'], gorge: ['crook'], city: ['tile', 'grapes'], crowns: ['nest', 'resin'] }
+const DEEP: Record<District, Elder[]> = { trunks: ['truffle', 'cone', 'resin', 'shelf', 'cone', 'truffle', 'shelf', 'hoard', 'cone', 'resin'], gorge: ['crook'], city: ['tile', 'grapes'], crowns: ['nest', 'resin', 'nest', 'hoard'] }
 export interface LyingElder { kind: Elder; x: number; z: number; v: number; /** its good side looks at the road */ yaw: number; /** away from the roads */ deep: boolean }
 /** Along every road of Elderwood on alternate sides, at most 30 m apart, then some for those who leave them. */
 export function sowElder(): LyingElder[] {
@@ -147,6 +157,6 @@ export function sowElder(): LyingElder[] {
   for (const road of ROADS) { if (!/elder/.test(road.id)) continue; const c = curve(road.pts); let run = 16
     for (let i = 1; i < c.length; i++) { const dx = c[i][0] - c[i - 1][0], dz = c[i][1] - c[i - 1][1], l = Math.hypot(dx, dz) || 1; run += l; if (run < 22) continue
       for (let t = 0; t < 14; t++) { const q = t % 2 ? -side : side, d = 3.4 + r() * 1.7, x = c[i][0] - dz / l * d * q, z = c[i][1] + dx / l * d * q; if (!good(x, z) || roadDist(x, z) < 3 || !far(x, z, 13)) continue; put(x, z, Math.atan2(c[i][0] - x, c[i][1] - z) + (r() - 0.5) * 0.9); side = -q; run = 0; break } } }
-  for (let i = 0, k = 0; i < 14000 && k < 120; i++) { const x = L.x + (r() - 0.5) * 400, z = L.z + (r() - 0.5) * 760 /* between the outermost roads */; if (!good(x, z) || roadDist(x, z) < 11 || !far(x, z, 18)) continue; put(x, z); k++ }
+  for (let i = 0, k = 0; i < 26000 && k < 230; i++) { const x = L.x + (r() - 0.5) * 400, z = L.z + (r() - 0.5) * 760 /* between the outermost roads */; if (!good(x, z) || roadDist(x, z) < 11 || !far(x, z, 15)) continue; put(x, z); k++ }
   return out
 }

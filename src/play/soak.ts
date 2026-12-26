@@ -5,6 +5,7 @@ import { dev } from '../core/dev.ts'
 import { pans3 as PANS } from '../explore/places/farm.ts'
 import { arrive, type Body, bodies, body, release, send } from '../shop/folk.ts'
 import { heightAt, pathDist } from '../world/layout.ts'
+import { glance } from './still.ts'
 /** Each talk: what they say, then what you may answer, and what comes of it. */
 type Talk = { a: string[]; q: [string, string][] }
 const TALKS: Record<string, [string, Talk[]]> = {
@@ -16,7 +17,7 @@ const TALKS: Record<string, [string, Talk[]]> = {
     { a: ['Don\'t look at my feet. Those are thirty years of other people\'s news.'], q: [['They have earned it.', 'They have. I tell them so on the hill. They don\'t answer. They\'re *feet*.'], ['I was not looking.', 'You were, and quite right. That one\'s been to the Falls and back twice today.']] },
     { a: ['I\'ll tell you what I like. A letter with nothing on the back. It means they said all of it.'], q: [['And with something on the back?', 'Then it\'s the back that matters. It always is. Nobody writes the important bit first.'], ['Do you write letters?', 'Me? No. Who\'d bring them?']] }]],
   fennimore: ['Fennimore', [
-    { a: ['One hangs up one\'s hat, and one is merely damp. It is very levelling. I dislike it enormously.', 'I come twice a week.'], q: [['Your secret is safe.', 'Everyone\'s is, in here. It is the only honest shop in the valley, and it sells nothing.'], ['Only twice?', 'I said "twice". I did not say that I was a man of my word.']] },
+    { a: ['One keeps one\'s hat on, and one is still merely damp. It is very levelling. I dislike it enormously.', 'I come twice a week.'], q: [['Your secret is safe.', 'Everyone\'s is, in here. It is the only honest shop in the valley, and it sells nothing.'], ['Only twice?', 'I said "twice". I did not say that I was a man of my word.']] },
     { a: ['Do you know what nobody has ever tried to sell me? A bath. A good, hot one. Six years, and not a single offer.'], q: [['What would you pay?', 'Oh, everything. That is why one should never tell me the price.'], ['It would be hard to carry.', 'My dear neighbour, so is regret, and I have a cupboard of it.']] }]],
   wick: ['Wick', [
     { a: ['It\'s the only place I can\'t hear the clock. I can feel it, though. No. No, that\'s me.'], q: [['Breathe out.', 'I did. I have. Is there another one after that? There is. That\'s nice. That\'s going all right.'], ['What does it feel like?', 'Like somebody about to say something. Seven minutes from now.']] },
@@ -36,7 +37,7 @@ const TALKS: Record<string, [string, Talk[]]> = {
   osric: ['Osric', [
     { a: ['One sees the lanterns from up here. I do not count them. There are nine on the left side.'], q: [['They look well.', 'Do they? One tries not to have a view. But they do, don\'t they.'], ['You never miss an evening.', 'I would not know how to explain it to the ninth one.']] }]],
 }
-const S = { t: 0, with: '' as string, said: {} as Record<string, number>, last: '', here: false, pan: -1, talking: false, wait: 0 }, at = new THREE.Vector3(0, -99, 0)
+const S = { t: 0, with: '' as string, said: {} as Record<string, number>, last: '', here: false, pan: -1, talking: false, wait: 0, seen: 0 }, at = new THREE.Vector3(0, -99, 0)
 let who: Body | null = null
 const panOf = (p: THREE.Vector3) => PANS.findIndex(q => Math.hypot(p.x - q.x, p.z - q.z) < q.r && Math.abs(p.y - q.y) < 1.1)
 /** who is free, awake, and not where you would see them go */
@@ -50,7 +51,7 @@ function come(ctx: Ctx, mine: number, b: Body) {
 function leave(ctx: Ctx) { if (!who) return; const b = who; who = null; S.with = ''; S.here = false; at.y = -99; b.look = null; release(ctx, b) }
 async function talk(ctx: Ctx) {
   const b = who; if (!b || S.talking) return; S.talking = true; const [name, T] = TALKS[b.v.id], n = S.said[b.v.id] ?? 0, t = T[n % T.length], line = (s: string) => { const m = /^(\w+)\|/.exec(s); return { who: name, text: m ? s.slice(m[0].length) : s, mood: (m?.[1] ?? 'neutral') as 'neutral' } }
-  b.rig?.talk(true); try { const k = await ctx.ui.dialogue(t.a.map(line), t.q.map(q => q[0])); if (k >= 0 && t.q[k]) await ctx.ui.dialogue([line(t.q[k][1])]); S.said[b.v.id] = n + 1; S.last = b.v.id; ctx.save.write() } finally { b.rig?.talk(false); S.talking = false; S.wait = 9 }
+  b.rig?.talk(true); try { const k = await ctx.ui.dialogue(t.a.map(line), t.q.map(q => q[0])); if (k >= 0 && t.q[k]) await ctx.ui.dialogue([line(t.q[k][1])]); S.said[b.v.id] = n + 1; S.last = b.v.id; ctx.save.write() } finally { b.rig?.talk(false); S.talking = false; S.wait = 9 } if (S.seen !== ctx.clock.day && ctx.player.state === 'sit') { S.seen = ctx.clock.day; const P = ctx.player.position, m = new THREE.Vector3((P.x + b.pos.x) / 2, Math.max(P.y, b.pos.y) + 0.5, (P.z + b.pos.z) / 2), a = Math.atan2(P.x - b.pos.x, P.z - b.pos.z), side = (k: number) => new THREE.Vector3(m.x + Math.sin(a + k) * 5.2, 0, m.z + Math.cos(a + k) * 5.2), l = side(1.45), r = side(-1.45), f = heightAt(l.x, l.z) < heightAt(r.x, r.z) ? l : r; f.y = Math.max(m.y + 0.9, heightAt(f.x, f.z) + 1); glance(ctx, { from: f, to: m, fov: 44, secs: 6, say: 'Two heads, and a good deal of steam. Nobody is in a hurry.' }) }
 }
 export function soak(ctx: Ctx) {
   if (!PANS.length) return; ctx.interactables.add({ space: 'world', position: at, radius: 9, priority: 3, prompt: () => who && S.here && !S.talking && S.wait <= 0 && ctx.player.state === 'sit' ? `Talk to ${TALKS[who.v.id][0]}` : null, interact: () => void talk(ctx) })
