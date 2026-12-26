@@ -1,7 +1,7 @@
 /** Whatever looks pickable is pickable: the flowers, small mushrooms, reeds, ferns, cones and twigs that flora grows. Point at one or stand by it and press; keep the key down and walk, and you go on picking the same kind. */
 import * as THREE from 'three'
 import type { Ctx, Interactable, System } from '../core/types.ts'
-import { interaction } from '../core/interact.ts'
+import { interaction, shown } from '../core/interact.ts'
 import { pickable, takePlant, type PickKind, type PlantSpot } from '../world/flora/api.ts'
 import { heightAt, waterAt } from '../world/layout.ts'
 import { busy, collect, contact, hands, sound } from './fx.ts'
@@ -93,7 +93,7 @@ export const meadowSystem: System = {
     c.interactables.add(it); let down: { x: number; y: number; t: number } | null = null; const cv = c.renderer.domElement
     // a click on what the mouse points at is as good as the key
     addEventListener('pointerdown', e => { down = e.target === cv && e.button === 0 && e.pointerType === 'mouse' && document.pointerLockElement !== cv ? { x: e.clientX, y: e.clientY, t: performance.now() } : null }, true)
-    addEventListener('pointerup', e => { const d = down; down = null; if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 7 || performance.now() - d.t > 450 || point.mode !== 'mouse' || c.input.locked || c.ui.openPanel || interaction.busy || c.space.id !== 'world') return; const q = interaction.current; if (q && (q === it && pointed || aim.s?.it === q)) q.interact() }, true)
+    addEventListener('pointerup', e => { const d = down; down = null; if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 7 || performance.now() - d.t > 450 || point.mode !== 'mouse' || c.input.locked || c.ui.openPanel || interaction.busy || c.space.id !== 'world') return; const q = interaction.current; if (q && shown(q) && (q === it && pointed || aim.s?.it === q)) q.interact() }, true)
     c.events.on('space', () => { plant = null; trip = run = null }); c.save.slice<{ told: number }>('meadow', { save: () => ({ told }), load: d => { told = d.told } })
   },
   update(c, dt) { choose(); if (plant) at.set(plant.x, plant.y + Math.min(0.6, plant.height * 0.5), plant.z); if (interaction.busy) return; work(dt) },

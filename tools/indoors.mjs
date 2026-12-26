@@ -5,7 +5,7 @@ for (const style of ['fernery', 'stillwater', 'hollow', 'bramble']) {
 const r = await p.evaluate(async style => {
   const S = await import('/src/house/styles.ts'); S.applyStyle(style)
   const { ROOMS, owned, roomAt, passages } = await import('/src/house/plan.ts'), { nextDoor } = await import('/src/ui/indoors.ts'), was = [...owned], out = { pairs: 0, lost: [], none: 0 }
-  for (const q of ROOMS) if (!['cafe', 'lighthouse', ...(style === 'bramble' ? ['terrace'] /* only the open houses have one */ : [])].includes(q.id)) owned.add(q.id)
+  for (const q of ROOMS) if (!['cafe', 'lighthouse', 'clockroom', 'chambers' /* other people's */, ...(style === 'bramble' ? ['terrace'] /* only the open houses have one */ : [])].includes(q.id)) owned.add(q.id)
   const l = ROOMS.filter(q => owned.has(q.id)), mid = q => ({ x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2 }), H = [[-1.75, 1.55, 'attic', 57.3, 2.3], [-.95, -1.7, 'cellar', -57.7, -2.2]]
   for (const a of l) for (const b of [...l, null]) { if (a === b) continue; out.pairs++; let at = mid(a), k = 0; const to = b && mid(b)
     for (; k < 12; k++) { if (b && roomAt(at.x, at.z) === b) break; const d = nextDoor(at, to); if (!d) { out.lost.push([a.id, b?.id, k]); break } if (!b && Math.hypot(d.x, d.z - 6.2) < .1) break
