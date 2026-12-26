@@ -3,7 +3,7 @@ import type { Counter, Step } from '../counter.ts'
 import { MORE, STEP, wreath } from './fruit.ts'
 export interface Tart { pieces: number[]; name: string; note: string }
 export let tartTest: { readonly phase: string; readonly pressed: number; readonly pieces: number[] } | null = null
-const FULL = 90, WORD: Record<string, string> = { apple: 'Apple', plum: 'Plum', pear: 'Pear', blackberry: 'Blackberry', strawberry: 'Strawberry', blueberry: 'Bilberry', cloudberry: 'Cloudberry' }
+const FULL = 140, WORD: Record<string, string> = { apple: 'Apple', plum: 'Plum', pear: 'Pear', blackberry: 'Blackberry', strawberry: 'Strawberry', blueberry: 'Bilberry', cloudberry: 'Cloudberry' }
 /** What it looks like, from where the pieces lie. */
 export function callIt(l: number[], fruit: string): [string, string] {
   const n = l.length / 3, w = WORD[fruit] ?? MORE[fruit]?.name ?? 'Fruit'; if (!n) return ['A cream tart', 'Nothing on it at all. It looks very calm.']; if (n < 7) return [`${w} tart, spare`, n === 1 ? 'One. Whoever gets that slice will feel chosen.' : 'A few, and a lot of sky round them.']

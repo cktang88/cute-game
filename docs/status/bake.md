@@ -29,6 +29,7 @@ Not judged yet.
 ## Judged
 - Round 1 (pictures only): fail. Crust 5, pastry 6, fruit 4, light 5, shape 4.5, dressing 4, stall 4, panel 5, style 5.5. Since then: the torn cut, flat seated bases, baguette, brioche and milk bread shapes, crust gradient, cherries, darker filling, thinner strips, a kitchen and things on the table (`board/set.ts`), pictures on the recipe cards. Not yet: light and the bare wall at the stall (shop's), one main button in the panel.
 - Round 2: fail. Crust 6, pastry 6, fruit 4, light 5, shape 5, dressing 5, stall 4, panel 6, style 6. Since then: window light with a thin edge, tinted contact shadow, holes in the crumb, uneven loaves, fluted brioche, tumbled cherries of many reds, stained custard, wet dark filling that runs over the strips, props that change. Not mine: the oven's embers (cafe's `hearth`), the stall's cloth and shade (shop).
+- Round 3: fail. Crust 6, pastry 6, fruit 4, light 6, shape 6, dressing 5, stall 5, panel 6, style 6. Since then: an oven of my own with real coals (`board/oven.ts`), heart-shaped cherries that fill the tart and stain the cream, juice over the strips, broader lumps and fewer pimples on the crust, short cuts that open.
 
 ## Two bakes for each land (docs/refs/wide-country.md)
 Each needs what grows there; the recipe card says where. They appear on the card list when the land opens. Ids agreed with gather, who defines, models and places all of them except `fig`, `grape` and `blueberry` (they exist) and `almond` (mine or flora's); nothing is built before a land is near opening.

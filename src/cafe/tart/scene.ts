@@ -1,8 +1,9 @@
 import * as THREE from 'three'
 import { indoors, NOISE, Paw, room, S, TAU, V, woodMaterial, hearth } from '../cup/kit.ts'
 import { lens } from '../cup/lens.ts'
-import { cutGeo, cutMat, FRUITS, laid, MORE, place } from './fruit.ts'
-const IRON = new THREE.Color('#3b3531'), N = 240, K = 9, SECT = 24, MAX = 90, BIG = 1.42
+import { cutGeo, cutMat, stains, STEP, FRUITS, laid, MORE, place } from './fruit.ts'
+const IRON = new THREE.Color('#3b3531'), N = 240, K = 9, SECT = 24, MAX = 140, BIG = 1.42
+const STAIN: Record<string, string> = { apple: '#c98a3a', pear: '#c9a04a', plum: '#8a1c2c', blackberry: '#4a1030', strawberry: '#c8302c', blueberry: '#3a2a5a', cloudberry: '#d87a1c' }
 /** A tart on the counter: pastry to press into its tin, cream, and fruit wherever you put it. Units: the tart's inside has radius 1. */
 export class TartStage {
   s = new THREE.Scene(); cam = new THREE.PerspectiveCamera(26, 1, 0.1, 60); t = 0
@@ -19,10 +20,10 @@ export class TartStage {
     { const g = new THREE.RingGeometry(0.0001, 0.965, 120, 30).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x); p.setY(i, 0.012 * Math.sin(r * 30 - a) * (1 - r * 0.5) + 0.006 * Math.sin(x * 9 + z * 5)) } g.computeVertexNormals(); this.top = put(g, cm, this.g); this.top.castShadow = false }
     for (const f of FRUITS) { const o = laid(f, [], 0, MAX), q = laid(f, [0, 0, 0]); this.heaps[f] = o; this.held[f] = q; this.g.add(o, q) }
     for (const [l, n] of [[this.heaps, MAX], [this.held, 1]] as const) { const o = l['*'] = new THREE.InstancedMesh(cutGeo('half'), this.other.m, n); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; place(o, n > 1 ? [] : [0, 0, 0]); this.g.add(o) }
-    this.g.scale.setScalar(BIG); s.add(this.g); this.paw.group.scale.setScalar(0.6); s.add(this.paw.group); indoors(s)
+    this.g.add(this.wet.o); this.g.scale.setScalar(BIG); s.add(this.g); this.paw.group.scale.setScalar(0.6); s.add(this.paw.group); indoors(s)
   }
   /** Fruit that has no picture of its own shares one: a heap, and the piece in the paw. */
-  private other = cutMat(); private is = ''
+  private wet = stains(MAX); private other = cutMat(); private is = ''
   private cutAs(k: string) { if (this.is === k) return; this.is = k; const q = MORE[k]; this.other.set(q); this.heaps['*'].geometry = this.held['*'].geometry = cutGeo(q.cut) }
   coat(a: string, b: string) { this.paw.coat(a, b) }
   reset() { this.rim.fill(0); this.baked = this.cream = this.glaze = this.lean = this.turn = 0; this.hot = this.showing = false; this.fruit = null; this.pieces = []; this.fall = 1; this.rested = ''; this.k = 0 }
@@ -40,7 +41,7 @@ export class TartStage {
     this.t += dt; lens.fit(this.r, w, h); this.frame(w, h); this.shape()
     this.u.uBake.value = this.baked; this.top.visible = this.cream > 0.01; this.top.position.y = 0.02 + 0.09 * this.cream; { const q = 0.35 + 0.65 * S(this.cream, 0, 1); this.top.scale.set(q, 1, q) }
     this.k += ((this.hot ? 1 : 0) - this.k) * (1 - Math.exp(-dt * 4)); this.oven.set(this.k, this.t); /* it bakes on an iron sheet, and is served on china */ this.tin.color.set('#fbf8f2').lerp(IRON, this.k); this.tin.clearcoat = 1 - this.k; this.tin.roughness = 0.3 + 0.35 * this.k; this.key.intensity = 2 - 1.2 * this.k; this.s.environmentIntensity = 0.95 - 0.5 * this.k; this.fire.intensity = 11 * this.k * (1 + 0.06 * Math.sin(this.t * 7)); this.fall = Math.min(1, this.fall + dt * 7)
-    const y = this.top.position.y + 0.004; const mine = this.fruit && MORE[this.fruit] ? '*' : this.fruit; if (mine === '*') this.cutAs(this.fruit!); for (const f in this.heaps) { const o = this.heaps[f], q = this.held[f], on = mine === f; o.position.y = y; o.visible = on; if (on) place(o, this.pieces, S(this.fall, 0, 1)); else o.count = 0; q.visible = on && !this.showing && this.near > 0.3; if (q.visible) { q.position.set(this.at.x, y + 0.13 - 0.10 * this.lean, this.at.y); q.rotation.y = this.turn } const m = o.material as THREE.MeshPhysicalMaterial; m.roughness = 0.36 - 0.24 * this.glaze; m.envMapIntensity = 1 + 0.7 * this.glaze }
+    const y = this.top.position.y + 0.004; const mine = this.fruit && MORE[this.fruit] ? '*' : this.fruit; if (mine === '*') this.cutAs(this.fruit!); this.wet.o.position.y = y + 0.019; this.wet.o.visible = !!mine; if (mine) this.wet.set(this.pieces, (STEP[this.fruit!] ?? 0.16) * 0.72, STAIN[this.fruit!] ?? MORE[this.fruit!]?.skin ?? '#8a4a20'); for (const f in this.heaps) { const o = this.heaps[f], q = this.held[f], on = mine === f; o.position.y = y; o.visible = on; if (on) place(o, this.pieces, S(this.fall, 0, 1)); else o.count = 0; q.visible = on && !this.showing && this.near > 0.3; if (q.visible) { q.position.set(this.at.x, y + 0.13 - 0.10 * this.lean, this.at.y); q.rotation.y = this.turn } const m = o.material as THREE.MeshPhysicalMaterial; m.roughness = 0.36 - 0.24 * this.glaze; m.envMapIntensity = 1 + 0.7 * this.glaze }
     const wants = !this.hot && !this.showing ? 1 : 0; this.near += (wants - this.near) * (1 - Math.exp(-dt * 7)); const P = this.paw.group; P.visible = this.near > 0.03; const fr = !!this.fruit, hit = (fr ? 0.62 : 0.52) - 0.14 * this.lean; this.pawY += (hit + (1 - this.near) * 1.6 - this.pawY) * (1 - Math.exp(-dt * 18))
     // with fruit the paw stays out of the picture's way: the fingertips are where the piece is, the arm goes off to the right
     P.position.set(this.at.x * BIG + (fr ? 0.30 : 0.02) + (1 - this.near) * 1.2, this.pawY, this.at.y * BIG + (fr ? 0.60 : 0.40) + (1 - this.near) * 2); P.rotation.set(0.24 - 0.08 * this.lean, fr ? 0.5 : 0.25, 0)

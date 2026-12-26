@@ -2,16 +2,17 @@
 import * as THREE from 'three'
 import { hearth, indoors, Paw, room, V, woodMaterial } from '../../cafe/cup/kit.ts'
 import { settings } from '../../core/settings.ts'
+import { Coals } from './oven.ts'
 import { Dressing, Glow } from './set.ts'
 import { lens } from '../../cafe/cup/lens.ts'
 export class Bench {
   s = new THREE.Scene(); cam = new THREE.PerspectiveCamera(26, 1, 0.1, 60); t = 0; at = new THREE.Vector2(0.8, 0.7); lean = 0; /** in the oven */ hot = false; /** finished: the paw goes away */ showing = false
   protected paw = new Paw(true, false, 7); protected k = 0; protected show = 0; protected pawY = 1.6; protected framed = false; protected u = { uBake: { value: 0 }, uT: { value: 0 } }
-  private oven: ReturnType<typeof hearth>; private key: THREE.DirectionalLight; private sky: THREE.HemisphereLight; private fire: THREE.PointLight[] = []
+  private oven: Coals; private key: THREE.DirectionalLight; private sky: THREE.HemisphereLight; private fire: THREE.PointLight[] = []
   constructor(protected r: THREE.WebGLRenderer, dark: [number, number], clear: [number, number]) {
     const s = this.s; s.environment = room(r); s.background = new THREE.Color('#1c120c'); s.add(this.sky = new THREE.HemisphereLight('#fff3e2', '#6b4a33', 0.5)); const key = this.key = new THREE.DirectionalLight('#fff0d8', 2.2); key.position.set(-4.6, 4.4, -2.8); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 8; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.018; Object.assign(key.shadow.camera, { left: -3.2, right: 3.2, top: 3.2, bottom: -3.2, near: 1, far: 16 }); s.add(key)
     for (const x of [-2.2, 2.2]) { const f = new THREE.PointLight('#ffab62', 0, 9, 1.4); f.position.set(x, 1.8, -1.7); s.add(f); this.fire.push(f) }
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(26, 44), woodMaterial(...dark)); top.rotation.x = -Math.PI / 2; top.position.y = -0.06; top.receiveShadow = true; s.add(top); this.oven = hearth(...clear); this.oven.o.position.y = -0.05; s.add(this.oven.o)
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(26, 44), woodMaterial(...dark)); top.rotation.x = -Math.PI / 2; top.position.y = -0.06; top.receiveShadow = true; s.add(top); this.oven = new Coals(...clear); this.oven.foot(1.30, 1.30); this.oven.o.position.y = -0.05; s.add(this.oven.o)
     this.paw.group.scale.setScalar(0.6); this.paw.group.children.forEach((q, i) => { if (i < 21 && i % 2) q.visible = false }); s.add(this.paw.group)
   }
   protected put(g: THREE.BufferGeometry, m: THREE.Material, p: THREE.Object3D = this.s) { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; p.add(o); return o }
