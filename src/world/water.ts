@@ -72,6 +72,9 @@ void main(){
       surf = (smoothstep(mix(-.10, .62, thin), mix(.42, 1.02, thin), fz) * exp(-x * 2.1) * 1.05 + smoothstep(.93, 1., x) * smoothstep(.55, .95, fz) * .7) * str * broke * smoothstep(-.02, .10, dep); foamShade = mix(.70, 1.04, smoothstep(.25, .95, fz));
       float run = dep + (l1.z - .5) * .10; surf += smoothstep(.10, .02, run) * (.35 + .65 * lace2) * .8; surf *= sea; crest *= str * size; } }
   #endif
+  // where something stands in the water (a post, a hull, paws): how near its skin is, in metres, 9 where there is nothing
+  float skin = 9.; if (uCopyOn > .5 && dist < 45. && dep > .05){ vec2 u0 = gl_FragCoord.xy / uRes; float zz = lin(textureLod(uDepth, u0, 0.).r) - vZ, own = max(zz, 0.) * V.y; if (own < dep - max(.06, dep * .3)) skin = own * 1.6; // its wet part right behind the surface
+    vec2 st = .075 / vZ * vec2(uRes.y / uRes.x, 1.); for (int i = 0; i < 2; i++){ vec2 o = vec2(float(i) * 2. - 1., 0.); float d1 = abs(lin(textureLod(uDepth, clamp(u0 + o * st, .001, .999), 0.).r) - vZ); if (d1 < .13 && zz > d1 + .10) skin = min(skin, .04 + d1 * .5); } } // or beside it
   float fall = length((p - uFallsAt.xz) * vec2(1., 1.)); if (LEVEL < 1. && fall < 30.){ float k = exp(-fall * .13); g += (p - uFallsAt.xz) / max(fall, .5) * sin(fall * 2.4 - uTime * 5.5) * k * .35 + (c.xy - .5) * k * 1.6; }
   float rf = 0.; for (int i = 0; i < ${RN}; i++){ vec4 r = uRip[i]; float age = uTime - r.z; if (age < 3.2 && r.w > 0.){ vec2 q = p - r.xy; float d = length(q), R = .25 + age * 1.15, e = exp(-pow((d - R) * 4.5, 2.)) * r.w * exp(-age * 1.25); g += q / max(d, .05) * sin((d - R) * 15.) * e * .55; rf += e * smoothstep(.9, 0., age); } }
   vec3 N = normalize(vec3(g.x, 1., g.y)), Nf = normalize(vec3(g.x * .6, 1., g.y * .6));
@@ -122,6 +125,7 @@ void main(){
   if (p.y > 256. && vP.y < .2) fo *= .10; // the marsh is still: no surf at its edges
   fo = mix(fo * smoothstep(1.6, .4, dep), surf, sea);
   #endif
+  if (skin < 1.) { float sk = skin + (c.z - .5) * .07 + .012 * sin(uTime * 1.6 + p.x * 5. + p.y * 4.); col *= 1. - .34 * smoothstep(.20, .04, sk); fo = max(fo, smoothstep(.085, .035, sk) * (.30 + .55 * lace)); } // a soft dark rim with a broken thread of foam in it
   fo = clamp(fo, 0., 1.) * smoothstep(-.02, .03, dep); col = mix(col, vec3(.80, .86, .88) * (sky * .95 + sunE * max(uKeyDir.y * .8 + .12, .16)) 
   #ifdef WIDE
     * vec3(foamShade * .90, foamShade * .93, mix(foamShade, 1., .35) * .96)

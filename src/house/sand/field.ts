@@ -6,7 +6,7 @@
 export type Mould = 'tower' | 'keep' | 'wall' | 'stair' | 'dome' | 'house' | 'spire' | 'gate'
 export type Cut = 'window' | 'door' | 'crenel' | 'line' | 'pat' | 'scoop'
 /** One thing done. x, y, z from the castle's middle, y its foot; a: which way it is turned; f: how firmly it was pressed, 0..1; s: its own accident; p: the way a spade went, x y z after one another. */
-export interface Op { k: Mould | Cut | 'drip' | 'dig' | 'heap' | /** something stuck on, not sand: `id` is what */ 'deco'; x: number; y: number; z: number; a: number; f: number; s: number; p?: number[]; /** goes with the one before it: one stroke, one undo */ j?: 1; id?: string; /** deco: which way is out */ n?: [number, number, number]; /** mould: how much of its foot had nothing under it, 0..1 */ v?: number }
+export interface Op { k: Mould | Cut | 'drip' | 'dig' | 'heap' | /** something stuck on, not sand: `id` is what */ 'deco'; x: number; y: number; z: number; a: number; f: number; s: number; p?: number[]; /** goes with the one before it: one stroke, one undo */ j?: 1; id?: string; /** deco: which way is out */ n?: [number, number, number]; /** mould: how much of its foot had nothing under it, 0..1 */ v?: number; /** mould: how wide, where it stands on another and is packed narrower than the bucket, 0..1 */ w?: number }
 export const isMould = (k: string): k is Mould => k in SIZE
 /** Half width, height, half depth. */
 export const SIZE: Record<Mould, [number, number, number]> = { tower: [0.2, 0.36, 0.2], keep: [0.24, 0.41, 0.24], wall: [0.32, 0.24, 0.075], stair: [0.12, 0.25, 0.2], dome: [0.17, 0.17, 0.17], house: [0.17, 0.27, 0.13], spire: [0.165, 0.3, 0.165], gate: [0.24, 0.36, 0.11] }
@@ -39,7 +39,7 @@ export const FORM: Record<Mould, (x: number, y: number, z: number) => number> = 
 export function reach(o: Op): [number, number, number, number, number, number] {
   if (isMould(o.k)) { const [w, h, d] = SIZE[o.k], r = hypot(w, d) + 0.08; return [o.x - r, o.v ? LOW : o.y - 0.12, o.z - r, o.x + r, o.y + h + 0.08, o.z + r] }
   if (o.k === 'deco') return [9, 9, 9, 9, 9, 9]
-  if (o.k === 'dig') { const p = o.p!, r = 0.24, b = [9, 9, 9, -9, -9, -9] as [number, number, number, number, number, number]; for (let i = 0; i < p.length; i += 3) for (let c = 0; c < 3; c++) { b[c] = min(b[c], p[i + c]); b[c + 3] = max(b[c + 3], p[i + c]) } return [b[0] - r, b[1] - 0.26, b[2] - r, b[3] + r, b[4] + 0.12, b[5] + r] }
+  if (o.k === 'dig') { const p = o.p!, r = 0.24, b = [9, 9, 9, -9, -9, -9] as [number, number, number, number, number, number]; for (let i = 0; i < p.length; i += 3) for (let c = 0; c < 3; c++) { b[c] = min(b[c], p[i + c]); b[c + 3] = max(b[c + 3], p[i + c]) } return [b[0] - r, b[1] - 0.36, b[2] - r, b[3] + r, b[4] + 0.12, b[5] + r] }
   if (o.k === 'drip') return [o.x - 0.24, o.y - 0.1, o.z - 0.24, o.x + 0.24, o.y + 0.7, o.z + 0.24]
   const r = o.k === 'heap' ? 0.42 : 0.2; return [o.x - r, o.y - r, o.z - r, o.x + r, o.y + r, o.z + r]
 }
@@ -49,12 +49,12 @@ function act(o: Op, d: number, x: number, y: number, z: number, /** how far side
   let X = x - o.x, Y = y - o.y, Z = z - o.z; const c = cos(o.a), s = sin(o.a), lx = X * c - Z * s, lz = X * s + Z * c, soft = 1 - o.f
   if (isMould(o.k)) {
     // lightly pressed: it settles, its corners go, a piece of the rim stays in the bucket
-    const [w, h] = SIZE[o.k], sag = 1 - 0.09 * soft, lean = soft * 0.05 * (hash(o.s) - 0.5), n = noise3(x * 13 + o.s * 9, y * 13, z * 13), m = noise3(x * 37, y * 37 + o.s * 5, z * 37)
-    let e = FORM[o.k]((lx - lean * Y) / (1 + soft * 0.05), Y / sag, lz / (1 + soft * 0.05)) + n * (0.0025 + 0.009 * soft) + m * (0.0015 + 0.0035 * soft)
+    const K = o.w ?? 1, w = SIZE[o.k][0] * K, h = SIZE[o.k][1], sag = 1 - 0.09 * soft, lean = soft * 0.05 * (hash(o.s) - 0.5), n = noise3(x * 13 + o.s * 9, y * 13, z * 13), m = noise3(x * 37, y * 37 + o.s * 5, z * 37)
+    let e = FORM[o.k]((lx - lean * Y) / (1 + soft * 0.05) / K, Y / sag, lz / (1 + soft * 0.05) / K) * K + n * (0.0025 + 0.009 * soft) + m * (0.0015 + 0.0035 * soft)
     if (soft > 0.25) for (let i = 0; i < 4; i++) { const a = hash(o.s + i * 3.1) * TAU, q = w * (0.85 + 0.35 * hash(o.s + i)); if (hash(o.s + i * 7.7) < soft * 1.1) e = smax(e, (0.03 + 0.05 * soft * hash(o.s + i * 5)) - hypot(lx - cos(a) * q, Y - h * (0.82 + 0.2 * hash(o.s + i * 2)), lz - sin(a) * q), 0.02) }
     // what juts out over the edge of the piece below has nothing to hold it: it breaks off straight, a finger's breadth out, and lies at the bottom as a loose pile
     if (sup > 0.02) { e = smax(e, sup - 0.035 - 0.07 * max(Y, 0) + n * 0.012 + m * 0.006, 0.008)
-      if (o.v && Y < 0.04) { const F = FORM[o.k](lx, 0.08, lz), k = o.v * max(0, 1 - max(0, F) / 0.09); if (k > 0.01) { const t = 0.24 * k * exp(-(((sup - 0.05) / 0.13) ** 2)); d = smin(d, (y - g - t + 0.015) * 0.75 + n * 0.016 + m * 0.012, 0.03) } } }
+      if (o.v && Y < 0.04) { const F = FORM[o.k](lx / K, 0.08, lz / K) * K, k = o.v * max(0, 1 - max(0, F) / 0.09); if (k > 0.01) { const t = 0.24 * k * exp(-(((sup - 0.05) / 0.13) ** 2)); d = smin(d, (y - g - t + 0.015) * 0.75 + n * 0.016 + m * 0.012, 0.03) } } }
     // where it stands on something it has run out a little at the foot
     return smin(d, e, 0.012 + 0.034 * exp(-max(Y, 0) * 22) + 0.012 * soft)
   }
@@ -71,13 +71,18 @@ function act(o: Op, d: number, x: number, y: number, z: number, /** how far side
     case 'dig': { const [q, gy] = along(o.p!, x, z), h = y - gy, R = sqrt(x * x + z * z) /* it ends where the trodden ends: beyond that the beach is somebody else's */, n = noise3(x * 11, y * 11, z * 11) * 0.012
       // what comes out lies along both sides, but nobody throws it into a trench that is there already
       if (q > 0.09) { let free = 1; for (const e of before) if (e !== o) free = min(free, max(0, (along(e.p!, x, z)[0] - 0.1) * 14)); const bank = (h - 0.046 * free * min(1, max(0, (1.27 - R) * 9)) * exp(-((q - 0.16) ** 2) / 0.0019)) * 0.8 + max(0, q - 0.21) + n * 0.5 + (1 - free) * 0.05; d = smin(d, bank, 0.02) }
-      return smax(d, -max(q - 0.085 - h * 0.35 + n, -0.13 - h + n * 0.5, h - 0.07, (R - 1.17 - h * 0.6) * 0.86 + n), 0.03) }
+      /* its bottom is level, however the beach slopes, or water would stand at one end only */ return smax(d, -max(q - 0.085 - max(h, -0.13) * 0.35 + n, max(gy - 0.27, LOW + 0.05, min(gy - 0.13, low - 0.115)) - y + n * 0.5, h - 0.07, (R - 1.17 - h * 0.6) * 0.86 + n), 0.03) }
   }
   return d
 }
 /** Metres from a dug line, and how high the ground was there. */
-const near2: [number, number] = [0, 0]; let before: Op[] = []
+const near2: [number, number] = [0, 0]; let before: Op[] = [], /** the lowest ground a spade went through */ low = 9
 function along(p: number[], x: number, z: number) { let b = 1e9, g = p[1]; for (let i = 0; i < p.length; i += 3) { const j = i + 3 < p.length ? i + 3 : i, ux = p[j] - p[i], uz = p[j + 2] - p[i + 2], l = ux * ux + uz * uz, t = l > 1e-7 ? min(1, max(0, ((x - p[i]) * ux + (z - p[i + 2]) * uz) / l)) : 0, q = hypot(x - p[i] - ux * t, z - p[i + 2] - uz * t); if (q < b) { b = q; g = p[i + 1] + (p[j + 1] - p[i + 1]) * t } } near2[0] = b; near2[1] = g; return near2 }
+/** The sheet of water that lies in what was dug: corners of little squares along the way the spade went, never out over the beach. */
+export function sheet(ops: Op[], c = 0.045): number[] {
+  const P: number[] = [], n = Math.ceil(1.22 / c), k = 2 * n + 1, on = new Uint8Array(k * k), digs = ops.filter(o => o.k === 'dig'); for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) { const x = (i - n) * c, z = (j - n) * c; if (hypot(x, z) < 1.22) for (const o of digs) if (along(o.p!, x, z)[0] < 0.15) { on[j * k + i] = 1; break } }
+  for (let j = 0; j < k - 1; j++) for (let i = 0; i < k - 1; i++) { const q = j * k + i; if (on[q] && on[q + 1] && on[q + k] && on[q + k + 1]) { const x = (i - n) * c, z = (j - n) * c; P.push(x, 0, z, x, 0, z + c, x + c, 0, z, x + c, 0, z, x, 0, z + c, x + c, 0, z + c) } } return P
+}
 /** Wet sand let fall drop by drop: thick and lumpy below, a needle above. `f` is how long it was let fall. */
 let drn = 0
 function layDrip(o: Op) { const T = o.f * 0.56 + 0.05; drn = Math.round(26 + 70 * o.f); for (let i = 0; i < drn; i++) { const t = (i + 0.5) / drn, y = t ** 1.15, a = i * 2.4 + hash(o.s + i) * 1.6, w = 0.076 * (1 - y) ** 1.2 * (0.82 + 0.36 * hash(o.s + i * 1.3)); dr[i * 4] = cos(a) * w; dr[i * 4 + 1] = y * T + 0.006; dr[i * 4 + 2] = sin(a) * w; dr[i * 4 + 3] = (0.021 * (1 - y) + 0.0085) * (0.8 + 0.5 * hash(o.s + i * 2.1)) } }
@@ -107,7 +112,7 @@ export class Field {
   private play(i0: number, i1: number, j0: number, j1: number, k0: number, k1: number) {
     const { nx, ny, d, g, hot } = this, box: [number, number, number, number, number, number] = [this.X(i0), this.Y(j0), this.X(k0), this.X(i1), this.Y(j1), this.X(k1)]
     for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) { let q = (k * ny + j) * nx + i0; for (let i = i0; i <= i1; i++, q++) { d[q] = this.Y(j) - g[k * nx + i]; hot[q] = this.plot && this.X(i) ** 2 + this.X(k) ** 2 < RIM * RIM ? 1 : 0 } }
-    before = []; for (const o of this.ops) { if (o.k === 'dig') before.push(o); const r = reach(o); if (r[0] > box[3] || r[3] < box[0] || r[1] > box[4] || r[4] < box[1] || r[2] > box[5] || r[5] < box[2]) continue; if (o.k === 'drip') layDrip(o)
+    before = []; low = 9; for (const o of this.ops) { if (o.k === 'dig') { before.push(o); for (let i = 1; i < o.p!.length; i += 3) low = min(low, o.p![i]) } const r = reach(o); if (r[0] > box[3] || r[3] < box[0] || r[1] > box[4] || r[4] < box[1] || r[2] > box[5] || r[5] < box[2]) continue; if (o.k === 'drip') layDrip(o)
       const a = max(i0, floor((r[0] + this.HALF) / this.cell)), b = min(i1, Math.ceil((r[3] + this.HALF) / this.cell)), c = max(j0, floor((r[1] - LOW) / this.cell)), e = min(j1, Math.ceil((r[4] - LOW) / this.cell)), f = max(k0, floor((r[2] + this.HALF) / this.cell)), h = min(k1, Math.ceil((r[5] + this.HALF) / this.cell))
       const w = b - a + 1, held = isMould(o.k) || o.k === 'drip' || o.k === 'heap', jb = min(ny - 1, max(0, Math.round((o.y - 0.03 - LOW) / this.cell))), sup = new Float32Array(held ? w * (h - f + 1) : 0); if (held) for (let k = f; k <= h; k++) for (let i = a; i <= b; i++) sup[(k - f) * w + i - a] = d[(k * ny + jb) * nx + i]
       for (let k = f; k <= h; k++) { const z = this.X(k); for (let j = c; j <= e; j++) { const y = this.Y(j); let q = (k * ny + j) * nx + a; for (let i = a; i <= b; i++, q++) { const was = d[q], v = act(o, was, this.X(i), y, z, held ? sup[(k - f) * w + i - a] : -1, g[k * nx + i]); if (abs(v - was) > 0.0025) { d[q] = v; hot[q] = 1 } } } } }

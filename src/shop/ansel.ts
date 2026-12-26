@@ -66,7 +66,7 @@ export function wish(c: Ctx): { text: string; quiet?: boolean } | null {
 /** What the board shows underneath, while nobody has looked. */
 export const under = () => step() === 'paper'
 export function lift(c: Ctx) {
-  tell('paper'); letter(c, 'slip', 'Under the notices', ['Orders will be late. The book is put away safely, and the jackdaw has had the key.', 'Nest by the path to the bridge, about head height. I am not tall.', 'Back in the spring.'], 'A.F.', 'Put it in your pocket', () => done(c, 'paper'))
+  tell('paper'); letter(c, 'slip', 'Under the notices', ['Orders will be late. The book is put away safely, and the jackdaw has had the key.', 'Nest by the path to the bridge, about head height. I am not tall.', 'Back in the spring.'], 'A.F.', 'Put it in your pocket', () => { done(c, 'paper'); c.ui.toast('Ansel\'s slip is in your pocket.', { icon: 'journal' }) })
 }
 let caller: { b: Body; t: number; said: boolean } | null = null
 /** An hour after the first sale Bettony comes to the stall, says one thing, and waits a minute in case you want the rest. */

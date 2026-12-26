@@ -11,6 +11,8 @@ import { SABLE } from '../shop/people/c.ts'
 import { Build, CLOTHS, S, WOODS } from './geo.ts'
 import { green, takeView } from './green.ts'
 import { hang, home, on, own, put, refresh } from './home.ts'
+import { poi } from '../world/layout.ts'
+import { doors } from '../shop/people/rooms.ts'
 import { owned, planChanged } from './plan.ts'
 import { state as light, zoneNow } from './light.ts'
 import { reprobe } from './mirror.ts'
@@ -21,7 +23,7 @@ const ID = 'chambers' as const, CX = 220, WX = CX - 2.8, W = { w: 1.5, sill: 0.8
 const DOOR = { x: 109.5, z: 99.1, yaw: Math.PI / 2 }, /** in front of the dormer: towards the green, and Bramble House beyond it */ EYE = { x: 103.0, z: 100.1, up: 6.5 }
 let ctx: Ctx, bits: Interactable[] = [], sable: CritterRig | null = null
 /** How far the window has got: painted shut, cut free, pushed, wedged. */
-const st = { win: 0 }
+const st = { win: 0, /** the evening somebody worked late at the bench, and the one the paw was seen */ late: -1, paw: -1 }
 const step = (id: string) => shop.people[id]?.story ?? 0, has = (w: string) => shop.did.includes(w)
 const athome = () => { const h = ctx.clock.hour; return h >= 23 || h < 8 }
 
@@ -72,15 +74,33 @@ function jobs() {
 /** She is at home from eleven at night. She does not sleep much; she sits by the window. */
 function person() { const k = athome() ? 'home' : ''; if (k === seen) return; seen = k; sable?.root.removeFromParent(); sable = null; if (!k) return; sable = ctx.makeCritter(SABLE.look); sable.root.position.set(WX + 0.42, 0.46, -0.42); sable.root.rotation.y = Math.PI / 2 - 0.5; (sable as CritterRig & { sit?: (on: boolean) => void }).sit?.(true); home.scene.add(sable.root) }
 const P = new THREE.Vector3()
+// ---------------------------------------------------------------- a paw at the glass
+/** Whoever has hammered after nine sees, once that night and only from eleven on, a paw laid against the lit window. Nobody says anything about it, then or later. */
+let paw: THREE.Group | null = null, shown = -1
+/** The inn as src/explore/places/village.ts sets it down; the dormer stands 1.7 to the left of its middle. */
+const INN = { x: 13.8, z: -2.2, yaw: -1.5 }
+function pawAt(c: Ctx) {
+  const v = poi('village'), b = new Build(), w = c.spaces.world, s = Math.sin(INN.yaw), k = Math.cos(INN.yaw), X = v.x + INN.x, Z = v.z + INN.z; b.mat({ c: '#1c1b21', c2: '#2b2a32', r: 1, l: 'wool' })
+  b.tube([[0.035, 0, 0], [0.014, 0.12, 0.01], [0, 0.24, 0.014]], t => 0.058 + 0.008 * t, { seg: 8, rad: 10 }); b.push(0, 0.29, 0.016, {}, 1.25).ball(0.078, 0, 0, 0, { seg: 14, sy: 0.95 }); for (let i = 0; i < 4; i++) { const a = (i - 1.5) * 0.42; b.ball(0.031, Math.sin(a) * 0.082, Math.cos(a) * 0.082, 0.012, { seg: 10 }) } b.pop()
+  const g = b.done({ cast: false }), at = (x: number, z: number) => [X + x * k + z * s, Z - x * s + z * k] as const, [x, z] = at(-1.52, 2.28), q = new THREE.Group(); q.add(g); g.name = 'paw'; q.position.set(x, v.flat! + 6.035, z); q.rotation.y = INN.yaw; q.visible = false; w.scene.add(q); return q
+}
+const night = (c: Ctx) => c.clock.hour < 8 ? c.clock.day - 1 : c.clock.day
+function lookUp(c: Ctx, dt: number) {
+  if (c.space.id !== 'world') { if (paw) paw.visible = false; shown = -1; return } const h = c.clock.hour, n = night(c)
+  if (c.ui.openPanel === 'bench' && (h >= 21 || h < 3)) st.late = n
+  if (shown < 0) { if (st.late !== n || st.paw === n || st.win > 2 || !(h >= 23 || h < 4) || step('sable') < 5 || c.ui.openPanel) return; paw ??= pawAt(c); const d = P.copy(paw.position).distanceTo(c.cam.camera.position); if (d > 48 || d < 5) return; P.project(c.cam.camera); if (P.z > 1 || Math.abs(P.x) > 0.7 || Math.abs(P.y) > 0.75) return; st.paw = n; shown = 0; paw.visible = true }
+  shown += dt; const up = Math.min(1, shown / 0.7), down = Math.max(0, Math.min(1, (shown - 4.2) / 0.9)), e = up * up * (3 - 2 * up) - down * down * (3 - 2 * down); const g = paw!.children[0]; g.rotation.z = 0.05 * Math.sin(shown * 1.3); g.scale.set(1, Math.max(0.001, e), 0.35 + 0.65 * e) /* up from the sill: nothing of it is ever seen below */; if (down >= 1) { paw!.visible = false; shown = -1 }
+}
 export const chambersSystem: System = {
   name: 'chambers',
   setup(c) {
-    ctx = c; c.save.slice<typeof st>('chambers', { save: () => ({ ...st }), load: d => { Object.assign(st, { win: 0 }, d) } })
+    ctx = c; doors.add('sable'); c.save.slice<typeof st>('chambers', { save: () => ({ ...st }), load: d => { Object.assign(st, { win: 0, late: -1, paw: -1 }, d) } })
     c.events.on('space', () => { if (owned.has(ID) && !(c.space.id === 'house' && Math.abs(c.player.position.x - CX) < 5)) { strip(); refresh(true) } })
     c.interactables.add({ space: 'world', position: new THREE.Vector3(DOOR.x - 0.7, c.spaces.world.groundAt(DOOR.x, DOOR.z) + 0.9, DOOR.z), radius: 1.3, priority: 1.6, prompt: () => has('room-sable') ? 'Up to chambers' : null, interact: () => void enterChambers(c) })
     dev({ group: 'House', label: 'Chambers', find: 'sable magistrate inn room window', state: () => `window ${['painted shut', 'cut free', 'pushed', 'open'][st.win]}`, actions: { Go: async c => { if (c.space.id !== 'world') await c.enter('world', DOOR.x, DOOR.z, 0); await enterChambers(c) }, 'Shut it again': () => { st.win = 0; want = 0 } } })
   },
-  update(_c, dt) {
+  update(c, dt) {
+    lookUp(c, dt)
     if (!chambers.inside || !moving.visible) return; if (settle > 0 && (settle -= dt) <= 0) reprobe(); person()
     green.drum.visible = true; green.view.uWet.value = 0; green.view.uLift.value = light.day
     // pushed and not wedged, it comes slowly back

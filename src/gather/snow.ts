@@ -9,11 +9,12 @@ import { clearGround } from '../world/flora/api.ts'
 import { removeShrubs } from '../world/flora/scatter.ts'
 import { Batch } from './batch.ts'
 import { after, burst, collect, contact, ease, note, sound, tween } from './fx.ts'
-import { hash1, Sculpt } from './geo.ts'
-import { bakeShadows, fixed, updateFixed } from './lod.ts'
+import { hash1, n3, Sculpt } from './geo.ts'
+import { uniforms } from '../core/uniforms.ts'
+import { bakeShadows, fixedJobs, updateFixed } from './lod.ts'
 import { plantMat } from './materials.ts'
 import { extraParts, type Part } from './models.ts'
-import { bellItem, birdsTree, bunch, coneItem, finch, firCone, frostFlower, frostItem, frostMat, HOOKS, iceMat, icicle, icicleItem, ledge, LIP, moss, mossItem, rowanItem, SEATS, spring, SPRING_R, springLie, springWater, TEETH, toothX } from './snowmodels.ts'
+import { bellItem, birdsTree, bunch, coneItem, finch, firCone, frostFlower, frostItem, frostMat, HOOKS, iceMat, icicle, icicleItem, ledge, LIP, moss, mossItem, rime, rowanItem, SEATS, spring, SPRING_R, springLie, springWater, TEETH, toothX } from './snowmodels.ts'
 
 const LEDGE = { x: 32, z: -394, yaw: Math.PI }, SPRING = { x: 8, z: -376, yaw: 0 }, TREE = { x: -34, z: -400, yaw: 2.8 }
 /** Semitones over a low D for each icicle, long ones low. */
@@ -44,7 +45,7 @@ function strike(i: number) {
     if (swing[i].hits >= 3) { swing[i].hits = 0; snap(i, 0.1) } })
 }
 function layLedge() {
-  const y = heightAt(LEDGE.x, LEDGE.z); for (const [x, z, r] of [[-2.55, 0, 0.85], [2.5, -0.1, 0.9], [-1.2, -1.0, 1.05], [0.6, -1.05, 1.05]]) { const p = spot(LEDGE, x, z); solid(p.x, p.z, r, 2.4) }
+  const y = heightAt(LEDGE.x, LEDGE.z); for (const [x, z, r] of [[-2.55, 0, 0.85], [2.5, -0.1, 0.9], [3.3, -0.7, 1.2], [-3.1, -0.9, 1.0], [-1.2, -1.0, 1.05], [0.6, -1.05, 1.05]]) { const p = spot(LEDGE, x, z); solid(p.x, p.z, r, 2.4) }
   TEETH.forEach((L, i) => { const p = spot(LEDGE, toothX(i), LIP.z + 0.05); tip[i].set(p.x, y + LIP.y - L * 0.6, p.z); use(p.x, y + LIP.y - L * 0.75, p.z, 1.25, () => whole(i) ? swing[i].hits > 1 ? 'Ring it once more, and it lets go' : 'Ring the icicle' : null, () => strike(i), { priority: 0.25 }) })
 }
 function moveLedge(dt: number, d: number) {
@@ -55,7 +56,7 @@ function moveLedge(dt: number, d: number) {
 }
 
 // ---------------------------------------------------------------- the spring
-let gy = 0, lie = (_x: number, _z: number) => 0, water: THREE.Mesh, puff = 0, thawing = -1, bath = 0; const old = (x: number, z: number) => heightAt(SPRING.x + x, SPRING.z + z) - gy, LEVEL = -0.075, pool = V(), mossPop = MOSS.map(() => 1)
+let gy = 0, lie = (_x: number, _z: number) => 0, water: THREE.Mesh, thawing = -1, bath = 0; const old = (x: number, z: number) => heightAt(SPRING.x + x, SPRING.z + z) - gy, LEVEL = -0.075, pool = V(), mossPop = MOSS.map(() => 1)
 function laySpring() {
   let hi = -99; for (let x = -3.2; x <= 3.2; x += 0.2) for (let z = -3.2; z <= 3.2; z += 0.2) if (Math.hypot(x, z) < 2.6) hi = Math.max(hi, heightAt(SPRING.x + x, SPRING.z + z)); gy = hi + 0.3; const l = springLie(old); lie = l.H
   ctx.spaces.world.platforms.add((x, z) => { const u = x - SPRING.x, v = z - SPRING.z; return u * u + v * v > 27 ? -Infinity : gy + lie(u, v) }); pool.set(SPRING.x, gy + LEVEL, SPRING.z)
@@ -66,9 +67,13 @@ function laySpring() {
     contact('place', p, () => { S.warm = day(); sound('water', p, 0.8, 0.5); bath = 3; burst('ring', p.clone().setY(p.y + 0.02), { n: 1, speed: 0, up: 0, radius: 0, size: 1.1, life: 0.9, gravity: 0, colors: ['#dff7f0'] }); say('It goes up to the ears. Even the tail is glad of it.') }) }, { priority: 0.3 })
   MOSS.forEach(([x, z], i) => { const X = SPRING.x + x, Z = SPRING.z + z; use(X, gy + lie(x, z) + 0.2, Z, 1.35, () => day() >= S.moss[i] ? 'Lift a cushion of moss' : null, () => { const p = new THREE.Vector3(X, gy + lie(x, z) + 0.12, Z); contact('pluck', p, () => { S.moss[i] = day() + 3; sound('pluck', p, 0.6, 0.7); burst('dust', p, { n: 7, speed: 0.5, up: 0.5, size: 0.1, colors: ['#7c6a5c', '#93a452'] }); collect('spring-moss', p.clone(), { size: 0.4 }) }) }) })
 }
+/** Thin breaths of it, rising, spreading and gone. */
+const wisps: THREE.Sprite[] = []
+function layWisps() { const N = 64, D = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + 0.5) / N * 2 - 1, y = (j + 0.5) / N * 2 - 1, e = Math.max(0, 1 - Math.hypot(x, y)), n = 0.5 * n3(x * 2.2 + 5, y * 1.5, 1) + 0.32 * n3(x * 5, y * 3.4, 4) + 0.18 * n3(x * 11, y * 8, 7); D.set([255, 255, 255, 255 * e * e * (3 - 2 * e) * ss(0.3, 0.72, n)], (j * N + i) * 4) } const map = new THREE.DataTexture(D, N, N); map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true; for (let i = 0; i < 11; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, color: '#f2f0f6' })); s.userData.noReflect = true; s.name = 'gather:steam'; ctx.spaces.world.scene.add(s); wisps.push(s) } }
+function steam(d: number) { const night = uniforms.uNight.value, more = bath > 0 ? 1.7 : 1; wisps.forEach((s, i) => { s.visible = d < 90; if (!s.visible) return; const c = ctx.time * (0.1 + 0.03 * hash1(i)) + hash1(i * 3), n = Math.floor(c), t = c - n, a = hash1(n * 7 + i) * 6.28, r = 1.7 * Math.sqrt(hash1(n * 3 + i * 5)); s.position.set(SPRING.x + Math.sin(a) * r + 0.7 * t * t, gy + 0.15 + 1.9 * t, SPRING.z + Math.cos(a) * r + 0.2 * t); const w = 0.8 + 1.9 * t; s.scale.set(w, w * 1.5, 1); s.material.rotation = (hash1(n + i) - 0.5) * 1.2 + t * 0.5; s.material.opacity = 0.62 * more * Math.sin(Math.PI * Math.sqrt(t)) * (1 - 0.65 * night) }) }
 const melt = V(); let edge: Interactable | null = null
 function moveSpring(dt: number, d: number) {
-  if (edge && d < 9) { const P = ctx.player.position, r = Math.max(0.1, d), q = Math.min(1, 1.9 / r); edge.position.set(SPRING.x + (P.x - SPRING.x) * q, gy + 0.3, SPRING.z + (P.z - SPRING.z) * q) } if (water) water.position.y = gy + LEVEL + 0.004 * Math.sin(ctx.time * 1.7); puff -= dt; bath = Math.max(0, bath - dt); if (puff < 0 && d < 60) { puff = bath > 0 ? 0.12 : 0.3; const a = Math.random() * 6.28, r = 1.9 * Math.sqrt(Math.random()); burst('dust', A.set(SPRING.x + Math.sin(a) * r, gy + 0.12, SPRING.z + Math.cos(a) * r).clone(), { n: 1, speed: 0.08, up: 0.28, vx: 0.16, vz: 0.05, size: 0.95, life: 3.4, radius: 0.1, gravity: -0.05, colors: ['#eef4f8', '#dfeaf2', '#fbf3ea'] }) }
+  if (edge && d < 9) { const P = ctx.player.position, r = Math.max(0.1, d), q = Math.min(1, 1.9 / r); edge.position.set(SPRING.x + (P.x - SPRING.x) * q, gy + 0.3, SPRING.z + (P.z - SPRING.z) * q) } if (water) water.position.y = gy + LEVEL + 0.004 * Math.sin(ctx.time * 1.7); bath = Math.max(0, bath - dt); steam(d); 
   if (thawing >= 0) { thawing += dt; const k = clamp(thawing / 3.4), y = gy + LEVEL + 0.02 * Math.sin(ctx.time * 4); if (k < 1) batch.add(part('melting', s => icicle(s, 0.55, 4), 0.7, iceMat), M.compose(A.set(melt.x, y, melt.z), Q.setFromEuler(E.set(0, ctx.time * 0.7, 1.52)), ONE.set(1 - 0.75 * k, 1 - 0.6 * k, 1 - 0.75 * k))); ONE.setScalar(1); if (Math.floor(thawing * 3) !== Math.floor((thawing - dt) * 3)) toneAt(melt, 1100 + 260 * Math.floor(thawing * 3), 0.25, 0.1)
     if (k >= 1) { thawing = -1; const n = S.thaw++, find = n % 2 === 0 ? THAW[(n / 2) % THAW.length] : null, p = melt.clone(); sound('water', p, 1.8, 0.4); if (!find) { say('Water, and very glad of the company. The next one looks cloudier.'); return } sound('discover', p, 1.1, 0.5); burst('spark', p, { n: 12, speed: 0.8, up: 1.2, size: 0.1, colors: ['#dff2ff', '#ffe9b0'] }); collect(find[0], p, { size: 0.42, up: 0.6 }); after(0.5, () => say(find[1], true, find[0])) } }
   MOSS.forEach(([x, z], i) => { const here = day() >= S.moss[i]; mossPop[i] += ((here ? 1 : 0.22) - mossPop[i]) * Math.min(1, dt * 9); const r = Math.hypot(ctx.player.position.x - SPRING.x - x, ctx.player.position.z - SPRING.z - z), lod = r < 7 ? 0 : r < 18 ? 1 : 2, w = 0.9 + 0.5 * hash1(i + 2), k = ease.out(clamp(mossPop[i])); batch.add(part(`moss${i % 2}-${lod}`, s => moss(s, i % 2 * 5 + 1), [0.8, 0.36, 0.16][lod]), M.compose(A.set(SPRING.x + x, gy + lie(x, z) - 0.02, SPRING.z + z), Q.setFromAxisAngle(UP, i * 2.4), ONE.set(w * (0.6 + 0.4 * k), w * k, w * (0.6 + 0.4 * k)))) }); ONE.setScalar(1)
@@ -103,7 +108,7 @@ function layFrost() {
   const [x, z] = [TARN.x + Math.sin(-0.95) * 23, TARN.z + Math.cos(-0.95) * 23]; use(x, frostY() + 0.3, z, 3.2, () => bloom() > 0.3 ? null : 'Needles of frost. They open into flowers at sunrise', () => {}, { priority: -0.1, tells: () => true })
 }
 function moveFrost(d: number) {
-  const P = ctx.player.position, b = bloom(); near = -1; let best = 1.4; if (d > 70) return; FROST.forEach(([x, z], i) => { if (mine(i)) return; const r = Math.hypot(P.x - x, P.z - z); if (b > 0.5 && r < best) { best = r; near = i } const lod = r < 7 ? 0 : r < 20 ? 1 : 2, w = 0.85 + 0.5 * hash1(i * 3), k = 0.16 + 0.84 * b; batch.add(part(`frost${i % 3}-${lod}`, s => frostFlower(s, i % 3), [0.8, 0.35, 0.16][lod], frostMat), M.compose(A.set(x, frostY(), z), Q.setFromAxisAngle(UP, i * 2.1), ONE.set(w * (0.45 + 0.55 * k), w * k, w * (0.45 + 0.55 * k)))) }); ONE.setScalar(1)
+  const P = ctx.player.position, b = bloom(); near = -1; let best = 1.4; if (d > 70) return; FROST.forEach(([x, z], i) => { if (mine(i)) return; const r = Math.hypot(P.x - x, P.z - z); if (b > 0.5 && r < best) { best = r; near = i } const lod = r < 7 ? 0 : r < 20 ? 1 : 2, w = 0.85 + 0.5 * hash1(i * 3), k = 0.16 + 0.84 * b; batch.add(part(`frost${i % 3}-${lod}`, s => frostFlower(s, i % 3), [0.8, 0.35, 0.16][lod], frostMat), M.compose(A.set(x, frostY(), z), Q.setFromAxisAngle(UP, i * 2.1), ONE.set(w * (0.45 + 0.55 * k), w * k, w * (0.45 + 0.55 * k)))); if (i % 2 === 0) batch.add(part(`rime${i % 3}-${lod ? 1 : 0}`, s => rime(s, i % 3), lod ? 0.2 : 0.8, frostMat), M.compose(A.set(x + 0.2, frostY(), z), Q.setFromAxisAngle(UP, i), ONE.set(1, 0.25 + 0.75 * k, 1))) }); ONE.setScalar(1)
   if (near >= 0 && flower) flower.position.set(FROST[near][0], frostY() + 0.15, FROST[near][1])
 }
 
@@ -131,7 +136,7 @@ function moveWoods(dt: number) {
 // ---------------------------------------------------------------- waking: nothing is built until somebody is on the way
 function wake() {
   awake = 1; part('finch', () => {}, 1)[0].geo = finch(); const lh = hold('ice-ledge', LEDGE.x, heightAt(LEDGE.x, LEDGE.z), LEDGE.z, LEDGE.yaw), sh = hold('warm-spring', SPRING.x, gy, SPRING.z), th = hold('birds-tree', TREE.x, treeY(), TREE.z, TREE.yaw)
-  jobs.push(() => { fixed(ctx, lh, ledge, { near: 1.4, far: 2 }) }, () => { fixed(ctx, th, birdsTree, { near: 1.3, far: 2 }) }, () => { fixed(ctx, sh, () => spring(old), { near: 1.4, far: 1.6, shadow: false }) }, () => { water = new THREE.Mesh(springWater(old, LEVEL), new THREE.MeshStandardMaterial({ color: '#1f8f98', roughness: 0.16, metalness: 0, transparent: true, opacity: 0.42 })); water.position.copy(pool); water.receiveShadow = true; ctx.spaces.world.scene.add(water) }, () => bakeShadows(ctx.spaces.world.scene, 'gather:snow-shadows'))
+  jobs.push(...fixedJobs(ctx, lh, ledge, { near: 1.4, far: 2 }), ...fixedJobs(ctx, th, birdsTree, { near: 1.3, far: 2 }), ...fixedJobs(ctx, sh, () => spring(old), { near: 1.4, far: 1.6, shadow: false }), () => { water = new THREE.Mesh(springWater(old, LEVEL), new THREE.MeshStandardMaterial({ color: '#1f8f98', roughness: 0.16, metalness: 0, transparent: true, opacity: 0.42 })); water.position.copy(pool); water.receiveShadow = true; ctx.spaces.world.scene.add(water); layWisps() }, () => bakeShadows(ctx.spaces.world.scene, 'gather:snow-shadows'))
 }
 const DEFS: ItemDef[] = [
   { id: 'rowan', category: 'fruit', name: 'Rowan berries', value: 9, rarity: 1, color: '#d8402a', desc: 'Too sharp for you and exactly right for a bird. Good in jelly, with sugar and patience.' } as ItemDef,
