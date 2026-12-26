@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import type { Interactable, ItemDef, System, Ctx } from '../core/types.ts'
 import { heightAt, rng } from '../world/layout.ts'
-import { WIDE } from '../world/lands.ts'
+import { WIDE, outwards } from '../world/lands.ts'
 import { tide, wideReady } from '../world/wide/ground.ts'
 import { landHere, soil, soilAt } from '../world/wide/soil.ts'
 import { isClear } from '../world/flora/api.ts'
@@ -79,7 +79,7 @@ const full = (f: Find) => hash1(f.v * 131 + ctx.clock.day * 17 + Math.round(f.x 
 function place() {
   const r = rng(9241), g = soil(), w = {} as ReturnType<typeof landHere>, beds: [number, number][] = [], want: Record<Kind, number> = { oyster: 26, glass: 44, shell: 0, salt: 16, samphire: 26 }, n: Record<Kind, number> = { oyster: 0, glass: 0, shell: 0, salt: 0, samphire: 0 }, gap: Record<Kind, number> = { oyster: 2.2, glass: 3, shell: 4, salt: 7, samphire: 5 }
   for (let i = 0; i < 26000; i++) {
-    const x = -170 + r() * 400, z = 285 + r() * 215, roll = r(), h = heightAt(x, z); if (h < -1.2 || h > 1.7 || isClear(x, z)) continue; soilAt(x, z, g); if (g.road < 2.4 || g.slope > 0.16 || (landHere(x, z, w), w.saltings < 0.6)) continue
+    const [x, z] = outwards(-170 + r() * 400, 285 + r() * 215), roll = r(), h = heightAt(x, z); if (h < -1.2 || h > 1.7 || isClear(x, z)) continue; soilAt(x, z, g); if (g.road < 2.4 || g.slope > 0.16 || (landHere(x, z, w), w.saltings < 0.6)) continue
     const soft = g.sand + g.shingle + g.mud, k: Kind | '' = soft < 0.4 ? '' : h < -0.45 && (n.oyster < 5 && beds.length < 5 || beds.some(b => Math.hypot(b[0] - x, b[1] - z) < 9)) ? 'oyster' : h > -0.05 && h < 0.42 && g.sand + g.shingle > 0.4 ? roll < 0.6 ? 'glass' : 'shell' : h > -0.9 && h < 0 && g.sand > 0.3 && roll < 0.12 ? 'shell' : g.mud > 0.25 && h > 0 && h < 0.7 ? 'samphire' : h > 0.5 && h < 1.6 && roll < 0.1 ? 'salt' : ''
     if (!k || n[k] >= want[k] || finds.some(f => Math.hypot(f.x - x, f.z - z) < (f.kind === k ? gap[k] : 1.6))) continue; if (k === 'oyster' && !beds.some(b => Math.hypot(b[0] - x, b[1] - z) < 9)) { if (beds.some(b => Math.hypot(b[0] - x, b[1] - z) < 40)) continue; beds.push([x, z]) }
     n[k]++; finds.push({ kind: k, key: `${k}${n[k]}`, x, y: h, z, yaw: r() * TAU, s: 0.85 + r() * 0.4, v: Math.floor(r() * 3), back: 0, pop: 1, q: new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(heightAt(x - 0.6, z) - heightAt(x + 0.6, z), 1.2, heightAt(x, z - 0.6) - heightAt(x, z + 0.6)).normalize()) }); finds[finds.length - 1].q.multiply(new THREE.Quaternion().setFromAxisAngle(UP, finds[finds.length - 1].yaw))

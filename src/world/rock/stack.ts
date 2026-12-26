@@ -1,10 +1,10 @@
 /** Cliffs built, not painted: towers of big blocks along a hill, stepping back in terraces, a turf cushion on every tread, fallen stone at the foot. */
 import { clamp, lerp, noise, rng, smooth } from '../maths.ts'
 import { block, cleave, egg, plate } from './kit.ts'
-import { type Cut, type Mesh, type V3, carve, hull, mesh } from './solid.ts'
+import { type Cut, type Mesh, type V3, carve, hull, mesh, unit } from './solid.ts'
 
 /** A stretch of hill seen along s: `at` stands in the open, `into` points level into the hill, `h` is the ground. */
-export interface Hill { s0: number; s1: number; seed: number; reach: number; at(s: number): readonly [number, number]; into(s: number): readonly [number, number]; h(x: number, z: number): number; /** may stone stand here? */ free?(x: number, z: number, r: number): boolean; /** 0 leaves the ground bare, 1 bold */ bold?(s: number): number; /** usual height of a tower */ tall?: number; wide?: number }
+export interface Hill { s0: number; s1: number; seed: number; reach: number; at(s: number): readonly [number, number]; into(s: number): readonly [number, number]; h(x: number, z: number): number; /** may stone stand here? */ free?(x: number, z: number, r: number): boolean; /** 0 leaves the ground bare, 1 bold */ bold?(s: number): number; /** usual height of a tower */ tall?: number; wide?: number; /** scale of the pieces along the hill, for ends that run out */ size?(s: number): number }
 export interface Block { solids: Cut[][]; x: number; z: number; /** where along the hill */ s: number; w: number; d: number; yaw: number; y0: number; y1: number; bevel: number; seed: number; tread: boolean; loose: boolean; /** the solids without their worn edges, for feet */ walk?: Cut[][] }
 
 type R = () => number
@@ -20,16 +20,18 @@ export function topOf(solids: Cut[][], x: number, z: number) {
   return best
 }
 
-export function stack(f: Hill): Block[] {
-  const r = rng(f.seed), out: Block[] = [], tall = f.tall ?? 7, wide = f.wide ?? 5.2, lean = .05 + .04 * r()
+export function stack(f: Hill): Block[] { const g = stacking(f); for (;;) { const r = g.next(); if (r.done) return r.value } }
+/** The same, one tower at a time. */
+export function* stacking(f: Hill): Generator<void, Block[]> {
+  const r = rng(f.seed), out: Block[] = [], lean = .05 + .04 * r()
   const profile = (s: number, D = .3) => { const [ax, az] = f.at(s), [dx, dz] = f.into(s), g: number[] = []; let top = -1e9; for (let k = 0; k <= f.reach / D; k++) { top = Math.max(top, f.h(ax + dx * k * D, az + dz * k * D)); g.push(top) } return g }
   const depth = (g: number[], y: number, D = .3) => { for (let k = 0; k < g.length; k++) if (g[k] >= y) return k * D; return 1e3 }
   const set = (raw: Cut[][], s: number, q: number, y0: number, y1: number, w: number, d: number, bevel: number, o: { yaw?: number; tilt?: [number, number]; tread?: boolean; loose?: boolean } = {}) => {
     const [ax, az] = f.at(s), [dx, dz] = f.into(s), x = ax + dx * q, z = az + dz * q; if (f.free && !f.free(x, z, Math.max(w, d) / 2)) return
     const yaw = Math.atan2(-dx, -dz) + (o.yaw ?? 0), t = o.tilt ?? [0, 0]; out.push({ solids: raw.map(c => placed(c, yaw, t[0], t[1], [x, y0, z])), x, z, s, w, d, yaw, y0, y1, bevel, seed: out.length * 13 + f.seed, tread: o.tread ?? false, loose: o.loose ?? false })
   }
-  let last = 1 // what the last tower was: 0 a recess, 1 an ordinary one, 2 a bold one that stands out and up
-  for (let s = f.s0; s < f.s1;) {
+  yield; let last = 1 // what the last tower was: 0 a recess, 1 an ordinary one, 2 a bold one that stands out and up
+  for (let s = f.s0; s < f.s1;) { const size = f.size?.(s) ?? 1, tall = (f.tall ?? 7) * size, wide = (f.wide ?? 5.2) * size; yield
     const kind = s === f.s0 ? 1 : (last = last === 2 ? (r() < .5 ? 0 : 1) : last === 0 ? (r() < .6 ? 2 : 1) : r() < .5 ? 2 : 0), w = wide * [.55 + .2 * r(), .90 + .3 * r(), 1.25 + .35 * r()][kind], push = [-.22, .06, .30][kind] * tall * (.7 + .6 * r()), rise = [-.06, 0, .16][kind] * tall, mid = s + w / 2, bold = f.bold?.(mid) ?? 1; s += w * .97; if (bold <= 0) continue
     const g = profile(mid), gl = profile(mid - w * .36), gr = profile(mid + w * .36), edge = [.36, .5, .64].map(k => profile(mid + w * k, .75)), dep = (y: number) => { const l = [depth(gl, y), depth(g, y), depth(gr, y)].sort((a, b) => a - b); return l[0] * .55 + Math.min(l[1], 900) * .45 }
     // where the hill turns into a wall, and where it stops being one
@@ -42,18 +44,20 @@ export function stack(f: Hill): Block[] {
       let low = ya - tall * (i ? .14 : .26); for (const u of [-.5, 0, .5]) { const [ax, az] = f.at(mid + w * u), [dx, dz] = f.into(mid + w * u); low = Math.min(low, f.h(ax + dx * (q0 - tall * .1), az + dz * (q0 - tall * .1)) - tall * .08) }
       const h = yb - low, y0 = low, d = clamp(dep(yb - .2) - q0 + tall * .22, tall * .42, tall * 1.6), W = w * (1.12 + .12 * r()), small = Math.min(W, h, d)
       let c = block(r, [W, h, d], { lean: .06, corners: 2 + Math.floor(r() * 2), flakes: 2 + Math.floor(r() * 3), taper: .045 }), solids = [c]
+      { const u = unit([r() < .5 ? .9 : -.9, .75 + .4 * r(), .45 + .4 * r()]); let m = -1e9; for (const p of hull(c, .01).at) m = Math.max(m, p[0] * u[0] + p[1] * u[1] + p[2] * u[2]); c = [...c, { n: u, d: m - small * (.20 + .24 * r()), w: 1.3 }]; solids = [c] }
       if (h > W * 1.15 && r() < .55) solids = cleave(r, c, [r() < .5 ? .45 : -.45, 1, .2], .45 + .25 * r(), .02, .22); else if (W > h * .8 && r() < .7) solids = cleave(r, c, [1, r() < .5 ? .3 : -.3, .25], .35 + .3 * r(), .05, .34)
       // no piece bigger than a cart: beds part and the upper one stands back a little
       for (let k = 0; k < 2; k++) { let at = 0, most = 0; solids.forEach((q, i) => { let a = 1e9, b = -1e9; for (const p of hull(q, .01).at) { a = Math.min(a, p[1]); b = Math.max(b, p[1]) } if (b - a > most) { most = b - a; at = i } }); if (most < tall * .52) break; solids.splice(at, 1, ...cleave(r, solids[at], [(r() - .5) * .5, 1, .12 + .2 * r()], .36 + .3 * r(), .015, .12 + .20 * r())) }
       // plates on the open side: the middle sizes, each with a step above and a cleft beside
       { let way = r() < .5 ? 1 : -1; const many = W > tall * .5 ? 2 : 1; for (let p = 0; p < many; p++) { solids = [...solids, plate(r, c, [way * .18, .04, 1], way, small * (.07 + .07 * r()), .30 + .24 * r(), .38 + .42 * r())]; way = -way } }
-      set(solids, mid, q0 + d / 2, y0, yb, W, d, clamp(small * .034, .05, .17), { yaw: (r() - .5) * .34, tilt: [0, lean + (r() - .5) * .04], tread: true })
+      set(solids, mid, q0 + d / 2, y0, yb, W, d, clamp(small * .042, .06, .24), { yaw: (r() - .5) * .34, tilt: [0, lean + (r() - .5) * .04], tread: true })
       // a plain wall of the same stone behind, so that no gap between towers shows the hill
-      set([block(r, [w * 1.7, h * .97, d], { corners: 4, flakes: 4, taper: .08 })], mid + (r() - .5) * w * .3, q0 + d / 2 + tall * .17, y0, y0 + h * .97, w * 1.7, d, clamp(small * .034, .05, .17), { yaw: (r() - .5) * .16, tilt: [0, lean], tread: true })
+      set([block(r, [w * 1.7, h * .97, d], { corners: 4, flakes: 4, taper: .08 })], mid + (r() - .5) * w * .3, q0 + d / 2 + tall * .17, y0, y0 + h * .97, w * 1.7, d, clamp(small * .042, .06, .24), { yaw: (r() - .5) * .16, tilt: [0, lean], tread: true })
       // and a step at its foot: the middle size between tower and rubble
       if (r() < .55) { const bw = w * (.42 + .25 * r()), bh = (yb - ya) * (.24 + .2 * r()) + ya - low, bd = d * .6; set([block(r, [bw, bh, bd], { corners: 3, flakes: 2 })], mid + (r() - .5) * w * .5, q0 + bd / 2 - tall * (.05 + .07 * r()), y0, y0 + bh, bw, bd, clamp(bh * .05, .04, .12), { yaw: (r() - .5) * .5, tilt: [0, lean], tread: r() < .6 }) }
       // a narrower stone fills the cleft beside it
-      { const fw = w * (.36 + .16 * r()), fh = h * (.78 + .22 * r()), qe = Math.max(front - tall * .5, Math.min(q0 + tall * .06, ...edge.flatMap(g => [.05, .3, .6, .85].map(k => depth(g, ya + (yb - ya) * k, .75) - tall * .07)))), fd = d * .7; set([block(r, [fw, fh, fd], { corners: 2, flakes: 1 })], mid + w * .5, qe + fd / 2 - r() * tall * .05, y0, y0 + fh, fw, fd, clamp(fw * .05, .04, .12), { yaw: (r() - .5) * .5, tilt: [(r() - .5) * .1, lean], tread: fw > 1.4 }) }
+      { const fw = Math.max(w * (.42 + .22 * r()), tall * .30), fh = h * (.72 + .28 * r()), qe = Math.max(front - tall * .5, Math.min(q0 + tall * .06, ...edge.flatMap(g => [.05, .3, .6, .85].map(k => depth(g, ya + (yb - ya) * k, .75) - tall * .07)))), fd = d * .7, one = block(r, [fw, fh, fd], { corners: 3, flakes: 2, taper: .07 }); let bits: Cut[][] = [one]; for (let k = Math.min(2, Math.floor(fh / fw / .95)); k > 0; k--) { const top = bits.pop()!; bits.push(...cleave(r, top, [(r() - .5) * .7, 1, .1 + .25 * r()], 1 / (k + 1) + (r() - .5) * .16, .012, .10 + .22 * r())) }
+        set(bits, mid + w * .5, qe + fd / 2 - r() * tall * .05, y0, y0 + fh, fw, fd, clamp(fw * .05, .04, .12), { yaw: (r() - .5) * .5, tilt: [(r() - .5) * .1, lean], tread: fw > 1.4 }) }
     }
     // the foot: a family that came down from above, large, middle, small
     if (r() < .5) { const base = dep(lo + .5), a = (r() - .5) * w * .5; let q = base - tall * .16, x = mid + a
@@ -102,7 +106,7 @@ export function turf(blocks: Block[], level: number, ground: (x: number, z: numb
       let cx = 0, cz = 0, len = 0; for (const p of ring) { cx += p[0] / ring.length; cz += p[2] / ring.length } ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; len += Math.hypot(p[0] - q[0], p[2] - q[2]) }); if (len < 3) return
       const y = (x: number, z: number) => { const t = topOf([c], cx + (x - cx) * .94, cz + (z - cz) * .94); return t > -1e8 ? t : b.y1 }, Y = y(cx, cz)
       if (b.solids.some((k, q) => q !== si && topOf([k], cx, cz) > Y + .3)) return
-      const step = level ? .8 : .36, n = Math.max(8, Math.round(len / step)), size = len / 6.28, th = clamp(size * .11, .09, .27), R = rng(b.seed * 3 + si), ph = R() * 9, line: [number, number][] = []
+      const step = level ? .8 : .36, n = Math.max(8, Math.round(len / step)), size = len / 6.28, th = clamp(size * .15, .10, .38), R = rng(b.seed * 3 + si), ph = R() * 9, line: [number, number][] = []
       { let i = 0, a = ring[0], q = ring[1 % ring.length], l = Math.hypot(q[0] - a[0], q[2] - a[2]), u = 0; for (let k = 0; k < n; k++) { const want = k / n * len; while (u + l < want && i < ring.length - 1) { u += l; i++; a = ring[i]; q = ring[(i + 1) % ring.length]; l = Math.hypot(q[0] - a[0], q[2] - a[2]) } const t = clamp((want - u) / (l || 1), 0, 1); line.push([lerp(a[0], q[0], t), lerp(a[2], q[2], t)]) } }
       for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const a = line[(i + n - 1) % n], q = line[(i + 1) % n], p = line[i]; line[i] = [p[0] * .5 + (a[0] + q[0]) * .25, p[1] * .5 + (a[1] + q[1]) * .25] }
       // where a flake falls away the turf keeps back from it

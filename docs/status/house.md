@@ -141,3 +141,4 @@ All exported from `src/house/use.ts`.
 - **What is in hand is not saved.** `placed()` in `decorate.ts` is the room as it is written down. Before, a reload while holding something new gave it for free.
 - **A new room clears its doorway** (`makeWay()` in `place.ts`): what stood or hung there goes to the nearest place that fits, or into the bag, and the player is told. Old saves are cleared on loading.
 - **Light switches** (`switch.ts`): one by the way into every room that has lamps, placed by itself where no picture, cupboard or door prompt is in the way. E: ceiling lamp off, then everything off, then everything on. Fires are left alone.
+- **Gamepad**: arrows (and the stick) go about the catalogue and the bar once a button there has the focus; U and LT undo; C (Back) with something small in hand goes round the shelves; the help line names the pad's buttons while one is in use.

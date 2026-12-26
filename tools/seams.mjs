@@ -4,8 +4,8 @@
 import { readFileSync } from 'node:fs'
 import { launch, make, sleep } from './player.mjs'
 const o = Object.fromEntries(process.argv.slice(2).map(a => a.split(/=(.*)/s).slice(0, 2))), [part, of] = (o.part ?? '1/1').split('/').map(Number); if (o.save) o.save = readFileSync(o.save, 'utf8'); if (!o.nobuild) await make()
-const g = await launch(o), p = g.page, KB = p.keyboard; await g.begin(); await sleep(1500); await KB.press('Escape'); await sleep(400)
-if (await p.evaluate(() => __game.ctx.ui.openPanel)) await KB.press('Escape')
+const g = await launch(o), p = g.page, KB = p.keyboard; await g.begin(); for (let i = 0; i < 24 && !(await p.evaluate(() => __game.ctx.ui.openPanel)); i++) await sleep(o.save ? 60 : 500) // a new game opens the mirror when it is ready
+for (let i = 0; i < 4 && await p.evaluate(() => __game.ctx.ui.openPanel); i++) { await KB.press('Escape'); await sleep(400) }
 if (o.space === 'house') { await p.evaluate(() => __game.ctx.enter('house', 0, 0)); await sleep(1500) }
 const st = () => p.evaluate(() => { const c = __game.ctx, q = c.player.position, k = c.cam.camera.position, t = document.documentElement.classList; return { panel: c.ui.openPanel, locks: [...__locks.values()], talk: __ui.talk.active, opts: document.querySelectorAll('.dlg.on .opt').length, carried: !!c.player.carried, is: c.player.state, at: [q.x, q.y, q.z], space: c.space.id, paused: c.clock.paused, fade: document.getElementById('fade').classList.contains('on'), marks: ['panel-open', 'talking'].filter(x => t.contains(x)), far: Math.hypot(k.x - q.x, k.y - q.y, k.z - q.z), sounds: [...__sounds.values()] } })
 const busy = s => s.panel || s.locks.length || s.talk || s.carried
@@ -45,10 +45,10 @@ if (o.way === 'reload') { // the page closed in the middle of it, and opened aga
 // a phone that puts the page away: whatever was done by then is kept
 await p.evaluate(() => { window.__was = __game.ctx.inventory.petals; __game.ctx.inventory.petals = 777; Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden })
 if (!(await p.evaluate(() => localStorage.getItem('mosswick-save-1') ?? '')).includes('777')) { bad++; console.log('FAIL nothing is saved when the page is put away') } await p.evaluate(() => { __game.ctx.inventory.petals = __was })
-let seen = 0; const engaged = []
+let seen = 0, lost = 0, before = null; const engaged = []
 for (const q of mine) {
   try {
-    if (!(await go(q))) { console.log(`     cannot reach: ${q.t} at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)}; last saw ${q.saw}`); continue } const e0 = g.logs.length
+    if (!(await go(q))) { console.log(`     cannot reach: ${q.t} at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)}; last saw ${q.saw}`); if (seen && ++lost > 3) { const s = await st(), t0 = await p.evaluate(() => __game.ctx.time); await sleep(400); if (busy(s) || await p.evaluate(() => __game.ctx.time) === t0) { fail(q, `after ${before.t}`, 'nothing answers any more ' + JSON.stringify(s) + g.logs.slice(-2).join(' ').slice(0, 500)); await g.reload(); await g.begin() } lost = 0 } continue } lost = 0; before = q; const e0 = g.logs.length
     for (const how in WAYS) {
       if (how !== 'esc' && !(await go(q))) break; q.from = (await st()).at
       await KB.down('e'); await sleep(80 + q.hold * 1150); await KB.up('e'); await sleep(900); const s = await st(), on = busy(s) || s.is === 'sit'; if (on && (how === 'esc' || how === 'reload')) engaged.push(`${q.t} [${s.panel ?? s.locks[0] ?? (s.carried ? 'carried' : s.is)}]`)

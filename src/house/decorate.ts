@@ -16,6 +16,8 @@ import { photoState } from './photo.ts'
 import { openPlan } from './rooms.ts'
 import { elsewhere, fetchFrom, homeName, openHomes } from './homes.ts'
 import { stage } from './raise.ts'
+import { padActive } from '../ui/hud.ts'
+import { moveFocus } from '../ui/panels.ts'
 import { taken } from './tea.ts'
 import { here, offer, shelf, step, tour, whereabouts } from './steps.ts'
 import { offered, pieceCard } from './shut.ts'
@@ -133,8 +135,10 @@ function card() {
 }
 // ---------------------------------------------------------------- by keyboard
 /** Tab goes round the pieces of the room, then round the buttons (which the interface looks after), and back. */
-let byKeys = false; const K = (k: string, t: string) => `<span><kbd>${k}</kbd>${t}</span>`, buttons = () => [...ui!.querySelectorAll<HTMLElement>('button:not(:disabled)')].filter(b => b.offsetParent)
-const pointer = () => { if (!byKeys) return; byKeys = false; if (carry) carry.kb = false; say() }
+let byKeys = false; /** The same keys as they are called on a gamepad; '' has none there. */
+const PAD: Record<string, string> = { Arrows: 'L', Shift: '', 'Q E': 'LB RB', Enter: 'A', Esc: 'B', Tab: 'X', F: 'Y', R: '', X: 'L3', C: 'Back', N: 'RT', 'PgUp PgDn': 'Back' }
+const K = (k: string, t: string) => { const n = padActive() ? PAD[k] ?? k : k; return n ? `<span><kbd>${n}</kbd>${t}</span>` : '' }, buttons = () => [...ui!.querySelectorAll<HTMLElement>('button:not(:disabled)')].filter(b => b.offsetParent)
+const pointer = () => { if (!byKeys || padActive() /* the right stick looks round by way of the mouse */) return; byKeys = false; if (carry) carry.kb = false; say() }
 /** Say what is chosen or held, and which keys do what. */
 function say(extra = '') {
   const e = ui?.querySelector('.house-keys') as HTMLElement | null; if (!e) return; e.hidden = !byKeys; if (!byKeys) return; const c = carry, p = c?.p ?? byU(sel ?? undefined), l = p && !c ? tour(room(p.room)) : [], cap = (t: string) => t[0].toUpperCase() + t.slice(1)
@@ -158,7 +162,7 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyQ' || e.code === 'KeyE' || e.code === 'KeyR') { take1(); if (k === 'wall' || k === 'window') { say('It hangs one way only.'); return } if (e.repeat) return; turn(e.code === 'KeyQ' || e.code === 'KeyR' && e.shiftKey ? 1 : -1); hold(); say() }
     else if (enter || e.code === 'Space') { take1(); if (e.repeat) return; const p = c.p; t?.blur?.(); if (set() && !carry) { sel = p.u; card(); say(`${furn(p).name} placed ${whereabouts(p)}, ${room(p.room).name.toLowerCase()}.`) } }
     else if (e.code === 'Escape') { take1(); const u = c.from ? c.p.u : null, n = furn(c.p).name; t?.blur?.(); drop(); sel = u; const back = byU(u ?? undefined); if (back) watch(back); card(); say(u === null ? `${n} not taken.` : `${n} back where it was.`) }
-    else if (e.code === 'PageUp' || e.code === 'PageDown') { take1(); const ok = shelf(c.p, e.code === 'PageUp' ? 1 : -1); hold(); say(ok ? '' : 'No other shelf.') }
+    else if (e.code === 'PageUp' || e.code === 'PageDown' || e.code === 'KeyC') { take1(); if (e.code === 'KeyC') { if (e.repeat) return; if (!shelf(c.p, 1)) for (let i = 0; i < 9 && shelf(c.p, -1); i++); hold(); say(); return } const ok = shelf(c.p, e.code === 'PageUp' ? 1 : -1); hold(); say(ok ? '' : 'No other shelf.') }
     else if (e.code === 'KeyN') { take1(); if (here().length > 1) nextRoom() } else if (e.code === 'Tab') { take1(); say('Place it first, or press Esc.') } return
   }
   const own = t?.closest?.('.house-deco-card') ? [...ui.querySelectorAll<HTMLElement>('.house-deco-card button')] : null, to = (b?: HTMLElement) => { take1(); byKeys = true; b?.focus(); b?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); say(b?.classList.contains('house-dye') ? `${b.closest('.house-dyes')!.querySelector('span')!.textContent}: ${(b.getAttribute('aria-label') ?? b.title).toLowerCase()}${b.classList.contains('on') ? ', the one it has' : ''}.` : '') }
@@ -167,6 +171,8 @@ addEventListener('keydown', e => {
     const i = own.indexOf(t); if (arrow) { if (D![0]) to(own[(i + D![0] + own.length) % own.length]); else { const rows = [...ui.querySelectorAll('.house-deco-card .row, .house-deco-card .house-dyes')], q = rows[(rows.findIndex(x => x.contains(t)) + D![1] + rows.length) % rows.length]; to(q.querySelector<HTMLElement>('.on') ?? q.querySelector('button')!) } return }
     if (e.code === 'Tab' && own[i + (e.shiftKey ? -1 : 1)]) { to(own[i + (e.shiftKey ? -1 : 1)]); return }
     if (e.code === 'Tab' && e.shiftKey) { take1(); byKeys = true; pickOut(byU(sel ?? undefined) ?? null); return } }
+  if (btn && !own && arrow) { take1(); byKeys = true; moveFocus(ui, D![0], D![1]); const b = document.activeElement as HTMLElement; b?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (!e.repeat) ctx.audio.play('ui-hover', { volume: 0.5 }); return } // about the catalogue and the bar
+  if (e.code === 'KeyU' && !e.repeat) { take1(); undo(e.shiftKey); if (byKeys) say(); return }
   if (e.code === 'Tab') { const l = tour(hereRoom()), bs = buttons(), i = bs.indexOf(t), at = sel === null ? -1 : l.findIndex(p => p.u === sel), d = e.shiftKey ? -1 : 1; byKeys = true
     if (btn && !own) { if (i === (d > 0 ? bs.length - 1 : 0) && l.length) { take1(); pickOut(l[d > 0 ? 0 : l.length - 1]) } else setTimeout(say); return }
     const n = at < 0 ? (d > 0 ? 0 : l.length - 1) : at + d; if (l[n]) { take1(); pickOut(l[n]) } else { sel = null; card(); setTimeout(say) } return }

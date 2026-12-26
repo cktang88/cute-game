@@ -13,6 +13,7 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T5 | The character walks and runs backwards, and hangs upside down under the balloon, in the boat, on anything that carries it | New game, close the mirror (the house is north, which is all it takes), walk ahead; or change any look while facing north | 1 | critters | fixed in `rig.ts`: a new body kept its turn as a quaternion, which gave x and z half a turn. Every earlier test asked where the game thinks the body faces; `tools/facing.mjs` now asks where it is drawn |
 | T6 | What a neighbour gives at the end of a part of their story never comes, though the part is over: twelve keepsakes, filigree, and the circlet without which the third order cannot be made; also the pay for an evening order and Ansel's 200 | Talk until the last line, close the page there, open it again | 1 | shop | fixed: a promise is saved with the game and kept on loading; old saves get back the forms and patterns, not the keepsakes, since those may have been given away. `tools/promisetest.mjs` |
 | T7 | A reload while something carries you puts you wherever that was: on the lake, under the balloon, on the upper floor of the Old Mother instead of at Teasel's door. Anybody saved under a deck or a bridge comes back on top of it | Reload in the boat, or on a Tuesday visit | 2 | critters | fixed: the height is saved, and on a ride the place where one got on; `tools/seams.mjs way=reload` |
+| T8 | "Continue" throws the camera from the title to wherever you left off, 155 m in two seconds from the springs, through the trees; the owner gets motion sick | Leave the game far from home, open it, Continue | 2 | ui | fixed: a fade, as in a new game; `tools/oldsaves.mjs` watches it |
 
 ## Gathering
 
@@ -92,6 +93,7 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U10 | The hint lies over the bar at the largest letters, and over the paw button on a phone | Letters 150 %, 1280x720; or a phone, new game | 3 | ui | fixed, looked at |
 | U11 | On a phone the letter size does nothing above 100 % | Phone, Settings, letters 150 % | 2 | ui | fixed: up to a fifth larger there, `storm text --size 390x844` |
 | U12 | On an upright phone the names of the lands are cut off at the edge of the wide map | `?wide`, map, zoom out | 3 | ui | fixed, looked at |
+| U13 | The wheel does not scroll the barrow nor the baking list: with a full bag most of it cannot be reached | Pick plenty, sell from the barrow | 1 | ui | fixed, `layout.mjs --only barrow,bake` |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
@@ -104,8 +106,9 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H3 | A lamp stands through the shelf of the kitchen dresser in three homes | Move into Fernery, Stillwater or Hollow | 3 | house | fixed |
 | H4 | A lamp on the ceiling can never be switched off | Look for its switch | 2 | house | fixed: a switch by the way into every room with lamps, first the ceiling, then all; `cases.mjs switch` |
 | H5 | A small thing bought with the keys goes on top of the tallest cupboard, where nobody sees it | Decorate in the kitchen, Enter on the stockpot, Enter | 2 | house | fixed: tables and counters first, and whatever was just put down stays outlined and named; `cases.mjs "small thing"` |
+| H6 | On a gamepad nothing in the catalogue, the bar or Your homes can be reached while decorating, there is no undo, and the help names keys | Decorate with a pad | 1 | house | fixed, `src/house/dev/pad.mjs`: walk, switch, buy, undo, put away, move house |
 
-Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad.
+Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 
 ## Café
 
@@ -154,3 +157,16 @@ Every work and puzzle was played with the real E key and disturbed at each step:
 | E6 | The great light once did not take the key while three tests ran at once | Not repeated in later runs | ? | explore | open |
 
 By design: the frogs, the Listening Stones and the crystals begin their tune again after a reload. All three can still be finished.
+
+## Jewelry
+
+Found by `node src/shop/dev/fit.mjs`, every design on every animal, measured on the posed skin. The bench itself was played by real keys with `node src/shop/dev/keys.mjs` and nothing broke.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| J1 | Rings and bracelets stand round the wrist like a hoop | Wear one, look from the side | 2 | jewelry | fixed, `fit.mjs`: the bent wrist is half as thick as it was modelled |
+| J2 | Earrings hang beside the ear and not from it on the deer, mouse, owl and frog | Wear a cluster | 2 | jewelry | fixed, `fit.mjs` |
+| J3 | Anklets lie round the foot like a hoop | Wear one with charms | 2 | jewelry | fixed, `fit.mjs` |
+| J4 | Watch and buckle hang clear of their belt, brooches slip under the chin, ear cuffs miss small ears | Wear them on otter or badger | 2 | jewelry | fixed, `fit.mjs` |
+| J5 | The bells of the longevity lock are lost in the mouse | Mouse, cloud lock | 3 | jewelry | fixed, looked at |
+| J6 | Some stones lie partly in the skin: circlets and pins on the frog, three rings on otter, badger, hedgehog, bunny or squirrel | `fit.mjs` | 3 | jewelry | open, 15 of 1,296 |
