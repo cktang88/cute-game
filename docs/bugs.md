@@ -141,6 +141,7 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H12 | The outline of a chosen bed lies across it, so the bed seems to float; the animal's shadow stays while decorating; Sit down is offered to somebody sitting; no way to wait for evening | B, click a bed | 3 | house | fixed; an afternoon nap now lasts until the lamps are lit |
 | H13 | tools/player.mjs: every catalogue picture is a broken image | any fresh player | 2 | house | fixed: the tool made the pictures while drawing was off. Never seen by real players |
 | H14 | Flames of a stove hang in the air while the stove fades out of the camera's way | Stand behind the range | 2 | house (found by baking) | fixed |
+| H15 | Every loose cushion is two halves 5 cm apart: one sees through between them, and the piping floats | Look along the window seat, or at a made bed | 2 | house | fixed: the halves meet at the seam |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 

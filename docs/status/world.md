@@ -107,6 +107,21 @@ Player ripples not checked by eye.
 - **Flora:** judges name the willow, lupin and poppy petals, round crowns and even clover dots. Poppies by the house are as big as the player.
 - **Critters:** fur reads as felt from behind. Unnamed standard-material groups were about 0.7M triangles at the overlook; I have not traced whose they are.
 
+## Draw calls (high; aim: footbridge under 400, others under 350)
+| spot | at first | now |
+|---|---|---|
+| footbridge | 646 | 394 |
+| river bank | 682 | 406 |
+| lake stool | 584 | 386 |
+| home | not measured alike | 469 |
+| village | 624 (medium) | 447 (407 on medium) |
+
+Only the footbridge meets its aim. Largest left: garden (30 at home), Veil Falls (21), wagon (18), rods and other tiny single meshes. Measure with `tools/calls.mjs`.
+- **Still things that share a material**: call `fusable(material)` (`core/fuse.ts`) and small meshes of it are drawn together; hiding, moving or recolouring one works as before. `userData.alone = true` keeps a mesh out. A material whose vertex code reads `modelMatrix` needs the `FUSED_AT` macro (see `explore/material.ts`).
+- **Many pieces that never move**: `Many` (`core/many.ts`), one call a pass with culling and level for each piece.
+- **Shaders** of what is not yet in view are compiled one at a time from the first frame, with a pause after each (`warm` in `pipeline.ts`). A walk through ten places made 28 during play before; now 1 if the game has run 45 s, 24 if only 14 s, on the slow test machine.
+- **Open**: one stall of 5 to 6 s in the first seconds on the test machine, which draws in software. It was there before this work; cause not found, and not measured on a real GPU.
+
 ## For other streams
 - Stock lit materials get aerial perspective, cloud shadows, shadows and bounced light with no work. Do not add your own sun or hemisphere light outdoors.
 - **Shadow cost** (`sun.ts`): `shadowRule(obj, { far: false })` keeps a thing out of the far cascade, `shadowRule(obj, { within: 20 })` drops its shadow beyond 20 m, `shadowProxy(mesh)` draws a few-triangle stand-in into the shadow maps only. Small casters are skipped by themselves. `low` has one cascade, 34 m deep. Culling uses a mesh's bounds, so split merged places if you want parts culled; `frustumCulled = false` turns all of it off.
