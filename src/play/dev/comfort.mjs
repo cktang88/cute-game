@@ -1,7 +1,8 @@
-/* node src/play/dev/comfort.mjs   what the lens does by itself on the swing, balloon, boat and kite, steady camera on (the default). Nobody touches the mouse. */
+/* node src/play/dev/comfort.mjs [snow]   what the lens does by itself on the swing, balloon, boat and kite, steady camera on (the default). Nobody touches the mouse. */
 import { open } from '../../../tools/lib.mjs'
+process.env.PARAMS ??= '&wide=all' // the snow lies in Whitecap
 const g = await open({ w: 320, h: 180, q: 'low' })
-const out = await g.page.evaluate(async () => {
+const out = await g.page.evaluate(async only => {
   const G = __game, c = G.ctx, { setSettings } = await import('/src/core/settings.ts'), res = {}, H = 1 / 60; c.renderer.render = () => {}; setSettings({ calmCamera: true, follow: 'gentle' })
   const key = (code, on) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true })), tap = k => { key(k, true); G.step(H, H); G.step(H, H); key(k, false); G.step(H, H) }, cam = c.cam.camera, f = cam.position.clone(), u = cam.position.clone()
   const at = (label, o = c.player.position) => [...c.interactables].filter(i => i.space === 'world' && i.prompt?.() === label).sort((a, b) => a.position.distanceTo(o) - b.position.distanceTo(o))[0]
@@ -11,6 +12,7 @@ const out = await g.page.evaluate(async () => {
       if (q) { const d = Math.hypot(n.X - q.X, n.Y - q.Y, n.Z - q.Z); if (d > 1.2) { w.cuts++; vh = null; vy = 0; cutAt = turned } else { const dy = Math.atan2(Math.sin(y - q.y), Math.cos(y - q.y)) / H * 57.3, dp = (p - q.p) / H * 57.3, V = [(n.X - q.X) / H, (n.Y - q.Y) / H, (n.Z - q.Z) / H]; w.yaw = Math.max(w.yaw, Math.abs(dy)); w.pitch = Math.max(w.pitch, Math.abs(dp)); w.up = Math.max(w.up, Math.abs(V[1])); if (vh && turned - cutAt > 3 /* the lens settles in the frames after a cut */) { const a = Math.hypot(V[0] - vh[0], V[1] - vh[1], V[2] - vh[2]) / H; if (a > w.shake) { w.shake = a; w.when = `${(turned * H).toFixed(1)}s ${__play.balloon.S.mode} v${V.map(v => v.toFixed(1))} was${vh.map(v => v.toFixed(1))}` } } if (Math.abs(dy) > 1 && Math.sign(dy) !== lastS) { w.rock++; lastS = Math.sign(dy) } vh = V; w.zoom = Math.max(w.zoom, Math.abs(n.F - q.F)) } w.roll = Math.max(w.roll, Math.abs(r) * 57.3) } turned++; q = n } for (const k of keys) key(k, false) }
     res[name] = { 'fastest turn deg/s': +w.yaw.toFixed(1), 'fastest tilt deg/s': +w.pitch.toFixed(1), 'roll deg': +w.roll.toFixed(2), 'fastest up/down m/s': +w.up.toFixed(2), 'sharpest push m/s2': +w.shake.toFixed(1), 'turns changed side': w.rock, 'zoom deg': +w.zoom.toFixed(2), cuts: w.cuts }; if (w.shake > 6) console.log('PEAK', name, w.when) }
   c.clock.hour = 13; let i = null; const go = (x, z) => { c.player.teleport(x, z, 0); G.step(1.5, .05) }
+  if (only !== 'snow') {
   const b = __play.swing.board; go(b.x - 1.4, b.z + 1.6); tap('KeyE'); __play.swing.S.t = 1; watch('swing: sitting down', [[2]]); watch('swing: up to the top', [[45, 'Space']]); tap('KeyE'); G.step(4, .05)
   const D = __play.balloon.D; go(D.x + 1, D.z + 12); G.step(14, .05); go(D.x + 1.2, D.z + 3.4); tap('KeyE'); watch('balloon: climbing in', [[4]]); watch('balloon: up, drift, down', [[15, 'Space'], [12], [8, 'KeyD'], [6, 'KeyA']]); __play.balloon.home(c); watch('balloon: taken home', [[40]])
   go(__play.boat.home.x + 40, -40); const B = __play.boat.home; for (let a = 0; a < 6.28; a += .2) { const x = B.x + Math.sin(a) * 1.8, z = B.z + Math.cos(a) * 1.8; if (c.space.groundAt(x, z, 2) > .4) { go(x, z); break } } tap('KeyE'); watch('boat: getting in', [[2]]); Object.assign(__play.boat.S, { x: 90, z: -56, yaw: 1 }); G.step(9, .05); watch('boat: rowing, turning', [[8, 'KeyW'], [5, 'KeyW', 'KeyA'], [6, 'KeyW', 'ShiftLeft'], [5, 'KeyD'], [4]]); tap('KeyE'); G.step(1, .05)
@@ -30,7 +32,11 @@ const out = await g.page.evaluate(async () => {
   { const press = async (label, name) => { const d = (await import('/src/core/dev.ts')).devEntries.find(q => q.group === 'Activities' && q.label === label); d.actions[name](c); G.step(1.5, .05) }
     await press('The steam room', 'An evening'); await press('The steam room', 'Go'); tap('KeyE'); G.step(4, .05); watch('steam room: sitting', [[8]]); tap('KeyE'); G.step(3, .05); if (c.player.carried) c.player.carry(null); c.clock.hour = 13; /* the far chamber is a fixed lens behind a dark screen: moths.mjs looks at it */
     await press('The tune', 'A tune, at the great crystal'); G.step(4, .05); tap('KeyE'); watch('the Grotto sings', [[9]]); G.step(3, .05); c.input.clear?.(); await press('Drawings for four', 'Overlook'); tap('KeyE'); watch('drawing at the Overlook', [[2], [4, 'Space'], [3]]); tap('KeyE'); G.step(2, .05) }
+  }
+  { const A = __play, N = A.snow, q0 = A.slopes.gates[0], put = (k, x, z, a) => { c.player.carry(null); c.player.teleport(x, z, a); c.cam.yaw = a + Math.PI; G.step(1, .05); N.begin(c, k, a); G.step(.1, .05); watch('snow, ' + k + ': putting on', [[3.4]], () => N.S.on) }
+    for (const k of ['skis', 'board']) { put(k, q0.x - Math.sin(q0.a) * 9, q0.z - Math.cos(q0.a) * 9, q0.a); watch('snow, ' + k + ': turns, a hop', [[1.5], [1.6, 'KeyA'], [1.8, 'KeyD'], [1.2, 'KeyA'], [.5, 'Space'], [2], [2, 'KeyD']], () => N.S.on) }
+    put('skates', 14, -474, .9); watch('snow, skates: round, spin, stop', [[2.5, 'KeyW'], [5, 'KeyW', 'KeyA'], [5, 'KeyW', 'KeyD'], [2, 'Space'], [2, 'KeyS']], () => N.S.on); c.player.carry(null); G.step(2, .05) }
   return res
-})
-console.table(out); console.log(g.logs.filter(l => /PEAK/.test(l)).join('\n')); let bad = 0; for (const [n, r] of Object.entries(out)) if (r['fastest turn deg/s'] > 26 || r['fastest tilt deg/s'] > 15 || r['roll deg'] > 0.1 || r['sharpest push m/s2'] > 7 && !/getting|sitting|climbing|letting|sings|taken home/.test(n) || r['zoom deg'] > 0.3) { bad++; console.log('too much:', n) }
+}, process.argv[2])
+console.table(out); console.log(g.logs.filter(l => /PEAK/.test(l)).join('\n')); let bad = 0; for (const [n, r] of Object.entries(out)) if (r['fastest turn deg/s'] > 26 || r['fastest tilt deg/s'] > 15 || r['roll deg'] > 0.1 || r['sharpest push m/s2'] > (/^snow/.test(n) ? 9 : 7) /* down a hill at 11 m/s the lens goes along with every turn */ && !/getting|sitting|climbing|letting|sings|taken home/.test(n) || r['zoom deg'] > 0.3) { bad++; console.log('too much:', n) }
 console.log(g.logs.filter(l => /^(error|pageerror)/.test(l)).join('\n').slice(0, 600) || 'no errors', bad ? 'FAIL' : 'ok'); await g.close(); process.exit(bad ? 1 : 0)
