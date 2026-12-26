@@ -1,6 +1,6 @@
 /** Turns the game's state into sound. Starts on the first key or click, as browsers require. */
 import * as THREE from 'three'
-import type { AudioApi, Ctx, Held, Sfx } from '../../core/types.ts'
+import type { AudioApi, Ctx, Held, HeldName, Sfx } from '../../core/types.ts'
 import { onSettings } from '../../core/settings.ts'
 import { forestAt, heightAt, lakeDistAt, meadowAt, poi, riverCurve, upperRiverCurve } from '../../world/layout.ts'
 import { Ambience, type Place } from './ambience.ts'
@@ -9,6 +9,7 @@ import type { Bed, PieceId, Scene } from './library.ts'
 import { Score } from './score.ts'
 import { Decks } from './stream.ts'
 import { hold } from './held.ts'
+import { navSession } from './session.ts'
 import { FROM, Strip, type Shot } from './strip.ts'
 import { musicDev } from './dev.ts'
 import { babble, PENTA, RECIPES, TUNED, type Sound } from './sfx.ts'
@@ -30,12 +31,18 @@ export interface AudioExtra extends AudioApi { update(ctx: Ctx, dt: number): voi
 /** How far to move the little bells so that they sit in the scale of what is playing: its own, or the one a fifth up, whichever is nearer. */
 export const shiftFor = (key: number) => { const n = (k: number) => ((k + 5) % 12 + 12) % 12 - 5, a = n(key), b = n(key + 7); return Math.abs(b) < Math.abs(a) ? b : a }
 export function makeAudio(ctx: Ctx): AudioExtra {
-  let e: Engine | null = null, amb: Ambience, works: Works, mus: Score, strip: Strip, wood = 0, decks: Decks[] = [], held: Scene | null = null, inVillage = false, panelled: Held[] = [], was = 0, hour = -1, tolled = 0, starA = -1, starB = -1, ac: AudioContext | null = null, acc = 0, chain = 0, chainT = -9, talk: GainNode | null = null, riverT = 0, dance = false, river = { d: 99, pan: 0 }, hidden = false
+  let e: Engine | null = null, amb: Ambience, works: Works, mus: Score, strip: Strip, wood = 0, decks: Decks[] = [], story: Scene | null = null, counter: Scene | null = null, frame = 0, inVillage = false, was = 0, hour = -1, tolled = 0, starA = -1, starB = -1, ac: AudioContext | null = null, acc = 0, chain = 0, chainT = -9, talk: GainNode | null = null, riverT = 0, dance = false, river = { d: 99, pan: 0 }, hidden = false
   const last = new Map<Sound, number>()
+  /** Held sounds that are on. One its owner has not touched for half a second is let go: whoever was turning the handle has left, and so has the sound. It is back with the next set(). */
+  const lit = new Set<{ rest(t: number): void }>()
+  const holdOn = (n: HeldName): Held => {
+    let h: Held | null = null, over = false, at = 0, f = 0; const me = { rest(t: number) { if (frame - f > 20 && t - at > 0.5) { h?.stop(); h = null; lit.delete(me) } } }
+    return { set(l, tone) { if (over || !e || !ac || !h && l <= 0) return; at = ac.currentTime; f = frame; if (!h) { h = hold(e, strip, n); lit.add(me) } h.set(l, tone) }, stop() { over = true; h?.stop(); h = null; lit.delete(me) } }
+  }
   const start = () => {
-    if (ac) { if (ac.state === 'suspended' && !hidden) void ac.resume(); return } if (TEST) return
+    if (ac) { if (ac.state !== 'running' && ac.state !== 'closed' && !hidden) void ac.resume(); return } if (TEST) return
     try { ac = new AudioContext({ latencyHint: 'interactive' }) } catch { return }
-    e = api.engine = new Engine(ac); decks = [new Decks(e, 4), new Decks(e, 12)]; strip = new Strip(e); void strip.load(); amb = new Ambience(e, decks[1], strip); works = new Works(e); mus = new Score(e, decks[0]); mus.nextAt = ac.currentTime + 0.8; player.play = id => mus.force(id); player.next = () => mus.next(); player.now = () => mus.playing; player.state = () => mus.state
+    e = api.engine = new Engine(ac); decks = [new Decks(e, 4), new Decks(e, 12)]; navSession(); strip = new Strip(e); void strip.load(); amb = new Ambience(e, decks[1], strip); works = new Works(e); mus = new Score(e, decks[0]); mus.nextAt = ac.currentTime + 0.8; player.play = id => mus.force(id); player.next = () => mus.next(); player.now = () => mus.playing; player.state = () => mus.state
     onSettings(s => { const t = ac!.currentTime, sq = (x: number) => x * x * 1.25, set = (g: GainNode, x: number) => g.gain.setTargetAtTime(sq(x), t, 0.05); set(e!.master, s.master); set(e!.music, s.music); set(e!.ambience, s.ambience); set(e!.effects, s.effects); set(e!.voices, s.voices) })
   }
   for (const n of ['pointerdown', 'keydown', 'touchend'] as const) addEventListener(n, start, { passive: true, capture: true })
@@ -50,12 +57,12 @@ export function makeAudio(ctx: Ctx): AudioExtra {
     if (s === 'step-grass' && wood > 0.5 && !inside) { if (Math.random() < 0.7) strip.play('leaves', t, out, 0.2 * wood, pitch, undefined, 5000); if (Math.random() < 0.05) strip.play('twig', t + 0.03, out, 0.35) } // a wood has a floor of its own
   }
   const api: AudioExtra = {
-    evening(on) { dance = on }, get tune() { return e ? mus.scene : null }, get piece() { return e ? mus.playing : null }, scene(s) { held = s }, quiet(s) { if (e) mus.quiet(s) }, hear(id) { if (e) mus.force(id) }, solo(b) { if (e) amb.solo = b }, held(n) { if (!e) return { set() {}, stop() {} }; const h = hold(e, strip, n); if (ctx.ui.openPanel) panelled.push(h); return h }, remix() { if (e) mus.remix() }, bar: () => e ? mus.bar : null, shot(s) { if (e && ac) strip.play(s, ac.currentTime, e.effects, 1) }, beds: () => e ? Object.entries(amb.beds).filter(([, l]) => l.level > 0.02).map(([k, l]) => [k, +l.level.toFixed(2)]) : [], fire: 1, engine: null, play: (s: Sfx, o) => go(s, o),
+    evening(on) { dance = on }, get tune() { return e ? mus.scene : null }, get piece() { return e ? mus.playing : null }, /** A counter or a bench takes its music with it when it closes; what the story had asked for comes back. */ scene(s) { if (s === 'cafe' || s === 'shop') counter = s; else if (s === null && counter) counter = null; else story = s }, quiet(s) { if (e) mus.quiet(s) }, hear(id) { if (e) mus.force(id) }, solo(b) { if (e) amb.solo = b }, held: holdOn, remix() { if (e) mus.remix() }, bar: () => e ? mus.bar : null, shot(s) { if (e && ac) strip.play(s, ac.currentTime, e.effects, 1) }, beds: () => e ? Object.entries(amb.beds).filter(([, l]) => l.level > 0.02).map(([k, l]) => [k, +l.level.toFixed(2)]) : [], fire: 1, engine: null, play: (s: Sfx, o) => go(s, o),
     /** Each pickup within two seconds of the last climbs a pentatonic step, then stays at the top. */
     collect(at) { const t = ctx.time; chain = t - chainT < 2.2 ? Math.min(chain + 1, PENTA.length - 1) : 0; chainT = t; go('collect', { at, pitch: 2 ** ((PENTA[chain] + (e && mus.key !== null ? shiftFor(mus.key) : 0)) / 12) }) },
     babble(seed, text) { if (!e || !ac || ac.state !== 'running') return; talk?.gain.setTargetAtTime(0, ac.currentTime, 0.02); talk = e.place(0, 1, 0.08, e.voices, e.room); babble(e, ac.currentTime + 0.02, talk, seed, text) },
     update(c, dt) {
-      if (!e || !ac || ac.state !== 'running') return; if (mus.made.prepare() && dt > 0.03) return
+      frame++; if (!e || !ac || ac.state !== 'running') return; for (const x of lit) x.rest(ac.currentTime); if (mus.made.prepare() && dt > 0.03) return
       if ((acc += dt) < 0.25) return; acc = 0; const t = ac.currentTime, gone = Math.min(1.5, t - was); was = t; const p = c.player.position, inside = c.space.id === 'house', h = c.clock.hour
       if ((riverT -= 0.25) <= 0) { riverT = 1; let b = 1e9, bx = 0, bz = 0; for (const l of [riverCurve, upperRiverCurve]) for (const q of l) { const d = (q[0] - p.x) ** 2 + (q[1] - p.z) ** 2 + (l === upperRiverCurve ? 900 : 0); if (d < b) { b = d; bx = q[0]; bz = q[1] } } river = { d: Math.sqrt(b), pan: where(bx, p.y, bz).pan } }
       const W = c.uniforms.uWind.value, s = W.length() || 1, dx = W.x / s, dz = W.y / s, T = c.uniforms.uTime.value, g = (Math.sin((p.x * dx + p.z * dz) * 0.12 - T * 1.1) * 0.5 + 0.5) * (0.55 + 0.45 * Math.sin((-p.x * dz + p.z * dx) * 0.07 + T * 0.37)) // the same gust that bends the grass
@@ -68,14 +75,13 @@ export function makeAudio(ctx: Ctx): AudioExtra {
       // the bell, once it hangs again: one stroke on the hour while people are up, three at noon and at six. An hour is a minute long, so it does not count them out
       const H = Math.floor(h); if (H !== hour) { const flows = hour >= 0 && h - H < 0.12 && (H - hour + 24) % 24 === 1; hour = H; if (flows && valley.has('bell') && H >= 7 && H <= 21) tolled = H === 12 || H === 18 ? 3 : 1 }
       if (tolled > 0 && t - (last.get('bell') ?? -9) > 2.6) { tolled--; go('bell', { at: BELFRY, volume: inside ? 0.35 : 1 }) }
-      const vd = Math.hypot(village.x - p.x, village.z - p.z), root = document.documentElement.classList, panel = c.ui.openPanel; if (held === 'ending' && !inside) held = null; inVillage = vd < (inVillage ? 46 : 38)
-      if (!panel && panelled.length) { for (const x of panelled) x.stop(); panelled = [] } // a counter that has gone cannot still be grinding
-      const want: Scene = root.contains('at-title') ? 'title' : held ?? (dance ? 'evening' : panel === 'bench' ? 'shop' : panel?.startsWith('cafe') ? 'cafe' : inside ? 'home' : h > 20.6 || h < 5 ? 'night' : here !== 'valley' ? here : h > 17.2 ? 'golden' : inVillage ? 'village' : f > 0.45 || pl.cave > 0 ? 'woods' : h < 10 ? 'morning' : 'day')
+      const vd = Math.hypot(village.x - p.x, village.z - p.z), root = document.documentElement.classList, panel = c.ui.openPanel; if (story === 'ending' && !inside) story = null; inVillage = vd < (inVillage ? 46 : 38)
+      const want: Scene = root.contains('at-title') ? 'title' : counter ?? story ?? (dance ? 'evening' : panel === 'bench' ? 'shop' : panel?.startsWith('cafe') ? 'cafe' : inside ? 'home' : h > 20.6 || h < 5 ? 'night' : here !== 'valley' ? here : h > 17.2 ? 'golden' : inVillage ? 'village' : f > 0.45 || pl.cave > 0 ? 'woods' : h < 10 ? 'morning' : 'day')
       mus.update(t, gone, want, root.contains('talking'))
     },
   }
   // Somebody found: the whole theme, slowly, for the walk home. Otherwise the end of it when something is mended, a breath after the thing itself has been heard; the Long Evening has its own music
-  ctx.events.on('valley:mend', ({ id, on }: { id: string; on: boolean }) => { if (on && id !== 'evening') setTimeout(() => { if (!e || ac?.state !== 'running') return; if (id === 'lost') { held = null; mus.force('theme-trio') } else mus.mended() }, 1600) })
+  ctx.events.on('valley:mend', ({ id, on }: { id: string; on: boolean }) => { if (on && id !== 'evening') setTimeout(() => { if (!e || ac?.state !== 'running') return; if (id === 'lost') { story = null; mus.force('theme-trio') } else mus.mended() }, 1600) })
   // guidance (docs/refs/guidance.md): a letter has come, a step is done. Heard here for every lead, so nobody else needs to play them
   const far = new Map<string, number>(); let post = -1, letterT = 0
   leads.watch(() => {
