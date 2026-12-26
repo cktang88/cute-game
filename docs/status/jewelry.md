@@ -37,7 +37,6 @@ Worn together: one piece for each of nine places (`PLACES` in `spec.ts`; `wear`,
 - Whether the prompt "Watch ... try it on" (about four seconds) is noticed. Nothing here was seen on a real graphics card.
 - Not begun: sets (Shop's wish: `belong(a, b)`, asked for one piece after another, no bonus), cloisonne, the other metals of the wide country, the great heart settings (waiting for the hearts), a look at jewelry on the new keepers.
 - Only hairpins swing when worn (`SWAYS` in `model.ts`); earrings and necklaces swing at the bench only.
-- "The wrong place name" that the interface session had for us never arrived in words; nothing wrong was found at the bench.
 
 **A buyer tries it on** (`jewelry/tryon.ts`, phase `try` in `trade.ts`): within 14 m of you they put the piece on where they stand, look down at it, then the face, then (1.9 s) cheer or droop, and only after that the words. The camera comes only on E ("Watch Isolde try it on"), and gives itself back; E or cancel ends it sooner. Off again unless bought. `node src/shop/dev/trying.mjs [NAME [who.form.1]]` tests it, with a NAME it makes pictures. A bracelet follows the twist of the wrist (`follow` in `worn.ts`): before, it sank into any raised arm.
 
