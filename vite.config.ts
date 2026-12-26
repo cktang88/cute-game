@@ -18,7 +18,7 @@ const carryWorkers = (): Plugin => ({
 const loadingScreen = (): Plugin => ({
   name: 'loading-screen', transformIndexHtml: { order: 'post', handler(html) {
     const file = (f: string) => readFileSync(new URL('./src/load/' + f, import.meta.url), 'utf8')
-    const tips = JSON.stringify((JSON.parse(file('tips.json')) as { src?: string }[]).map(({ src: _, ...t }) => t))
+    const tips = JSON.stringify((JSON.parse(file('tips.json')) as Record<string, unknown>[]).map(({ src: _, near: _n, max: _m, dir: _d, say: _s, at: _a, ...t }) => t))
     const css = file('load.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ')
     const js = minifySync('loading.js', `{${file('scene.js').replace(/^export .*$/m, '')}\n${file('run.js').replace('__TIPS__', () => tips)}}`).code.replace('__CSS__', () => css).replace(/<\/(script|style)/g, m => m === '</style' ? '<\\/style' : '<\\/script')
     const later: string[] = []; html = html.replace(/[ \t]*<script type="module" (?![^>]*@vite)[^>]*src=[^>]*><\/script>\n?|[ \t]*<link rel="stylesheet"[^>]*>\n?/g, m => { later.push(m.trim()); return '' }).replace(/<!-- the loading screen.*?-->\n?/, '')

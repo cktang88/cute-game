@@ -11,9 +11,9 @@
 .sheet.night { --sky: #1c2a55; --sky2: #34508a; --sun: #f6e7b0; --far: #30508a; --far2: #6b91c0; --mid: #1b3d66; --mid2: #3f719a; --stone: #274679; --stone2: #5b83b5; --lake: #234f86; --hillR: #23555f; --hillR2: #5fa39c; --hillL: #1d4a55; --hillL2: #4f938f; --front: #143c44; --front2: #2f6d6b; --front3: #4f938f; --path: #6f86a3; --gold2: #8a6428; --fir: #0c2133; --fir2: #2c6070; --wood: #0c2133; --wall: #9fb2c6; --wall2: #6c84a6; --roof2: #c77a9c; --accent: #7d2052; --gold: #c9973c; --blush: #b77f9e; --coal: #0a1a2a; --rust: #8f4433; --bank: #0f2b33 }
 /* the sheet covers the window and keeps its shape; on an upright phone the house stays in the middle */
 .view { position: absolute; top: 0; margin-top: -1.2vh; aspect-ratio: 16 / 9; width: max(100vw, 177.78vh); left: 50%; transform: translateX(calc(max(100vw, 177.78vh) * -.5)) }
-@media (max-aspect-ratio: 5/4) { .view { left: 50%; width: 150vh; transform: translateX(-54vh) } }
+@media (max-aspect-ratio: 5/4) { .view { left: 50%; width: 150vh; transform: translateX(-58vh) } }
 /* upright, the sheet lies lower and the sky over it goes on up, so that the title has a place of its own */
-@media (max-aspect-ratio: 3/4) { .view { width: 132vh; top: 14.5vh; transform: translateX(-47.5vh) } }
+@media (max-aspect-ratio: 3/4) { .view { width: 124vh; top: 17.9vh; transform: translateX(-48vh) } }
 .p { position: absolute; display: block; overflow: visible; opacity: 0; will-change: transform, opacity; transition: opacity .9s ease, transform 1.3s cubic-bezier(.2, .8, .3, 1); transform-origin: 50% 100% }
 .p.on { opacity: 1; transform: none }
 .up { transform: translateY(22%) } .fall { transform: scaleY(0); transform-origin: 50% 0; transition-duration: .4s, 2.2s } .fill { transform: scale(.82, .6); transform-origin: 60% 50% } .pour { transform: scaleY(.2); transform-origin: 50% 0; transition-duration: .8s, 2.4s }
@@ -28,7 +28,7 @@ h1 { position: absolute; left: 0; right: 0; top: 4.5vh; margin: 0; text-align: c
 /* the bank at the front: the flowers along it are the measure, and the words stand in it */
 .bank { position: absolute; left: 0; right: 0; bottom: 0; height: max(20vh, 158px); color: #e4eee2 } .bank > svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 112% }
 .row { position: absolute; left: 1.5vw; right: 1.5vw; top: 0; height: 0 }
-.f { position: absolute; --f: clamp(33px, 2.7vw, 58px); bottom: calc(var(--f) * -.55); width: var(--f); height: calc(var(--f) * 1.95); margin-left: calc(var(--f) * -.5); overflow: visible } .f .bud { transform-origin: 20px 30px } .f .stem { opacity: 1 }
+.f { position: absolute; --f: clamp(33px, 2.7vw, 58px); bottom: calc(var(--f) * -.55); width: var(--f); height: calc(var(--f) * 1.95); margin-left: calc(var(--f) * -.5); overflow: visible } .f .bud { transform-origin: 20px 30px } .f.low { bottom: calc(var(--f) * -1.12) }
 .f.b { position: absolute; transform: scale(.1); opacity: 0; transform-origin: 50% 38%; will-change: transform, opacity; transition: transform .7s cubic-bezier(.2, .8, .3, 1), opacity .25s } .f.b.on { transform: none; opacity: 1 }
 .words { position: absolute; left: 0; right: 0; top: 24px; bottom: 20px; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 4px; padding: 0 20px; text-align: center }
 .lit .keyline { border-color: #e4eee2 }
@@ -39,5 +39,4 @@ kbd { font: inherit; font-size: .82em; line-height: 1; display: inline-block; pa
 /* a wide window sees less of the height: a lower bank, a smaller title, and the ground kept in sight */
 @media (min-aspect-ratio: 2/1) { .bank { height: max(14vh, 92px) } .view { top: calc(100vh - max(14vh, 92px) - 100vw * .4416) } h1 { font-size: 10.5vh; top: 3.6vh } .more, .mist.drift { display: none } .words { top: 14px; bottom: 18px } .tip { min-height: 1.3em; font-size: clamp(17px, 3vh, 34px); max-width: none } .say { font-size: clamp(11px, 1.9vh, 22px) } .keyline { inset: 8px } }
 .grain { position: absolute; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .97 0 0 0 0 .92 0 0 0 -2.4 1.36'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.1'/%3E%3C/svg%3E") }
-.edge * { fill: var(--paper) }
 .still .p, .still .f.b { transform: none !important; animation: none !important; transition: opacity .8s ease } .still .arm { animation: none !important }
