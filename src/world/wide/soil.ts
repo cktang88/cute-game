@@ -1,7 +1,7 @@
 /** What the ground of the outer lands is made of, point by point: for whoever sows, places or walks there. Pure, no three.js; soilAt takes about four microseconds. */
 import { lerp, clamp, fbm, noise, smooth } from '../maths.ts'
 import { inwards, landAt } from '../lands.ts'
-import { litterAt } from './districts.ts'
+import { litterAt, rideAt } from './districts.ts'
 import { chalkAt, chalkEnds, shoreZ, SITES } from './plan.ts'
 import { roadDist, streamLevel, wideHeight } from './ground.ts'
 
@@ -25,7 +25,7 @@ export function wideForest(x: number, z: number) {
   landAt(x, z, w); const n = fbm(x * 0.016 + 40, z * 0.016 + 11, 3), stand = smooth(0.44, 0.62, n)
   let f = w.elderwood * (0.55 + 0.45 * stand) + w.drowned * 0.5 * stand + w.whitecap * 0.75 * smooth(0.48, 0.62, n) * smooth(104, 78, h) + w.heath * 0.12 * smooth(0.6, 0.7, n) + w.valley * 0.8 * stand
   f *= smooth(0.42, 0.25, wideSlope(x, z)) * smooth(2.5, 6.5, roadDist(x, z))
-  return clamp(f * (1 - siteAt(x, z)), 0, 1)
+  return clamp(f * (1 - siteAt(x, z)) * (1 - rideAt(x, z, 4)), 0, 1)
 }
 /** The open downs from afar: `long` 0..1 where grass has been left to grow, `bitten` where the flock has been, `scar` where the turf has slipped off the chalk. */
 export function downsAt(x: number, z: number, h: number, sl: number, o = { long: 0, bitten: 0, scar: 0 }) {

@@ -13,3 +13,10 @@ export function elderAt(x: number, z: number, o: Elder = { trunks: 1, gorge: 0, 
 }
 /** 0..1 how much of Elderwood's floor is needles and roots, not moss and leaves. */
 export function litterAt(x: number, z: number, e: Elder = elderAt(x, z)) { const a = fbm(x * 0.045 + 61, z * 0.045 + 17, 3), b = fbm(x * 0.13 + 5, z * 0.13 + 77, 2), v = a * 0.65 + b * 0.35; return e.trunks * smooth(0.60, 0.47, v) + e.crowns * smooth(0.66, 0.5, v) + e.gorge * 0.8 * smooth(0.46, 0.36, v) + e.city * 0.7 * smooth(0.5, 0.4, v) }
+/** The first sight of the Stone Face: from the bend of the pass road to the hill it rests on, a ride where a giant fell and took its neighbours along. 0..1 how open it is. */
+export const RIDE = { x: -316, z: -42, tx: -396, tz: -262 }
+export function rideAt(x: number, z: number, pad = 0) {
+  if (x > -280 || x < -430 || z > -30 || z < -275) return 0
+  const dx = RIDE.tx - RIDE.x, dz = RIDE.tz - RIDE.z, L = Math.hypot(dx, dz), t = Math.min(1, Math.max(0, ((x - RIDE.x) * dx + (z - RIDE.z) * dz) / (L * L))), d = Math.hypot(x - RIDE.x - dx * t, z - RIDE.z - dz * t), w = 7 + 13 * t + pad
+  return d < w ? 1 : d > w + 5 ? 0 : 1 - (d - w) / 5
+}
