@@ -14,6 +14,7 @@ import { clearGround } from '../world/flora/api.ts'
 import { clearGiant, EYE, eyeIn, giantAt, giantCleared, giantDone, giantParts, giantPlace, setEye } from '../world/wide/giant.ts'
 import { wideHeight, wideReady } from '../world/wide/ground.ts'
 import { bar } from './bar.ts'
+import { still } from './still.ts'
 
 const V = () => new THREE.Vector3(), sm = THREE.MathUtils.smoothstep, cl = THREE.MathUtils.clamp, UP = new THREE.Vector3(0, 1, 0)
 const [PX, PZ] = giantPlace(-19.5, -18), [FX, FZ] = giantPlace(30, -6.5)
@@ -23,7 +24,6 @@ const S = { on: false, t: 9, what: '' as '' | 'plough' | 'stone', v: 0, r: 0, wo
 const CUT = 0.95, FULL = 0.4, WIDE = 1.35
 interface Roll { g: THREE.Group; r: number; v: THREE.Vector3; spin: number; t: number; dir: number }
 let plough: THREE.Mesh | null = null, turf: THREE.Mesh, stone: THREE.Mesh | null = null, ready = false; const rolls: Roll[] = [], sp = V(), hl = V(), hr = V(), eye = V(), q = V(), at = V().set(0, -99, 0), stoneAt = V().set(0, -99, 0)
-const f = { position: V(), target: V(), fov: 40, soft: 0 }
 const g = (x: number, z: number) => wideHeight(x, z)
 /** The fall of the ground here: downhill, and how steep. */
 function fall(x: number, z: number, o: THREE.Vector3) { const e = 0.8; return o.set(g(x - e, z) - g(x + e, z), 0, g(x, z - e) - g(x, z + e)).multiplyScalar(1 / (2 * e)) }
@@ -100,13 +100,10 @@ function leave(ctx: Ctx, yaw: number) {
 function stand() { if (!plough) return; plough.position.set(SAVE.x, g(SAVE.x, SAVE.z) + 0.12, SAVE.z); plough.rotation.set(0.62, SAVE.yaw, 0, 'YXZ'); at.set(SAVE.x, plough.position.y + 0.4, SAVE.z) }
 /** It lies in its place: from the road, as everybody will see it from now on. One still picture. */
 function opened(ctx: Ctx) {
-  stone!.position.set(EYE.x, g(EYE.x, EYE.z) + 0.1, EYE.z); stone!.quaternion.identity(); stone!.scale.set(1.42, 0.7, 1.42); ctx.audio.play('done'); [294, 392, 494, 587, 784].forEach((n, i) => setTimeout(() => tone(ctx, n, 3, 0.3), i * 200)); look(ctx)
-  ctx.ui.toast('It can see. From the road, from the lighthouse and from up in the balloon: a hare, going over the hill, and no longer lost in it.', { kind: 'good' }); ctx.save.write()
+  stone!.position.set(EYE.x, g(EYE.x, EYE.z) + 0.1, EYE.z); stone!.quaternion.identity(); stone!.scale.set(1.42, 0.7, 1.42); ctx.audio.play('done'); [294, 392, 494, 587, 784].forEach((n, i) => setTimeout(() => tone(ctx, n, 3, 0.3), i * 200)); look(ctx, 'It can see. From the road, from the lighthouse and from up in the balloon: a hare, going over the hill, and no longer lost in it.'); ctx.save.write()
 }
-/** A held picture of the whole of it, from the road; the hero stands meanwhile. */
-function look(ctx: Ctx) { S.view = 7; quiet.hides = () => true; const P = ctx.player.position.clone(), y = ctx.player.yaw; ctx.player.carry({ speed: 0, at(_, p) { p.copy(P); return y }, off() { S.view = 0; quiet.hides = null; ctx.cam.focus(null); snap(ctx) } }); vista(); ctx.cam.focus(f); snap(ctx) }
-const snap = (ctx: Ctx) => (ctx.cam as unknown as { snap?(): void }).snap?.()
-function vista() { const x = 62, z = 366; f.position.set(x, Math.max(g(x, z) + 16, 26), z); f.target.set(122, g(122, 313) - 1, 313); f.fov = 40 }
+/** The whole of it, as everybody will see it from the road from now on. */
+function look(ctx: Ctx, say?: string) { const x = 62, z = 366; still(ctx, { from: V().set(x, Math.max(g(x, z) + 16, 26), z), to: V().set(122, g(122, 313) - 1, 313), fov: 40, secs: 7, say, kind: 'good', then: () => { S.view = 0 } }); S.view = 1 }
 export function hare(ctx: Ctx) {
   if (!wideReady()) return; ready = true; const w = ctx.spaces.world.scene
   plough = ploughMesh().mesh(uber); plough.name = 'play:turf plough'; turf = new THREE.Mesh(rollGeo(), uber); turf.castShadow = true; turf.visible = false; turf.name = 'play:turf roll'; { const b = new Batch(9302); b.use('stone', '#e4dfd0', { rough: 0.8, v: 0.05 }); b.blob(0.6, 0.56, 0.62, 0, 0, 0, { d: 14, amp: 0.16 }); b.use('stone', '#3a4048', { rough: 0.2, v: 0.07 }); for (const [x, y, z, r] of [[0, 0.15, 0, 0.58], [0.2, -0.1, -0.2, 0.44], [-0.1, -0.08, 0.26, 0.4]]) b.blob(r, r * 0.9, r, x, y, z, { d: 8, amp: 0.13 }); stone = b.mesh(uber) } stone.name = 'play:hare eye'; w.add(plough, turf, stone); clearGround(PX, PZ, 1)
@@ -114,12 +111,11 @@ export function hare(ctx: Ctx) {
   ctx.interactables.add({ space: 'world', position: stoneAt, radius: 1.9, priority: 2, prompt: () => S.on || S.t < 0.6 || eyeIn() || !bareEnough() ? null : 'Roll the flint', interact: () => begin(ctx, 'stone') })
   ctx.save.slice('hare', { save: () => ({ ...SAVE }), load: (d: Partial<typeof SAVE>) => { Object.assign(SAVE, { x: PX, z: PZ, yaw: 0, said: [], met: false }, Object.fromEntries(Object.entries(d).filter(e => e[1] != null))); if (!S.on) stand(); lay() } }); stand(); lay()
   leads.add({ id: 'hare', title: 'Something under the grass', at: () => ({ x: SAVE.x, z: SAVE.z }), status: () => eyeIn() ? 'done' : SAVE.met ? 'open' : 'hidden', steps: () => { const n = Object.values(giantParts()).filter(v => v > 0.88).length; return [{ text: SAVE.said.includes('ears') ? 'Take the turf off the hare' : 'Take the turf off, and see what it is', done: bareEnough(), count: n ? `${n} of 6 parts` : '', at: { x: SAVE.x, z: SAVE.z } }, ...(bareEnough() ? [{ text: 'Roll the flint up to the eye', done: eyeIn(), at: { x: FX, z: FZ } }] : [])] } })
-  dev({ group: 'Activities', label: 'The Chalk Hare', find: 'giant hare chalk turf spade plough downs', state: () => `${Math.round(giantDone() * 100)} %${eyeIn() ? ', with an eye' : ''}`, actions: { Go: c => { c.player.teleport(SAVE.x - 0.9, SAVE.z + 0.6, 2) }, 'Nearly bare': () => { for (let u = -31; u < 31; u++) for (let v = -21; v < 21; v++) { if (giantDone() > 0.89) return; const [x, z] = giantPlace(u, v); if (giantAt(x, z) < 0.6) clearGiant(x, z, 1.2) } }, 'All bare': () => { for (let u = -31; u < 31; u++) for (let v = -21; v < 21; v++) { const [x, z] = giantPlace(u, v); if (giantAt(x, z) < 0.6) clearGiant(x, z, 1.5) } if (!SAVE.said.includes('all')) SAVE.said.push('all') }, 'See it from the road': look } })
+  dev({ group: 'Activities', label: 'The Chalk Hare', find: 'giant hare chalk turf spade plough downs', state: () => `${Math.round(giantDone() * 100)} %${eyeIn() ? ', with an eye' : ''}`, actions: { Go: c => { c.player.teleport(SAVE.x - 0.9, SAVE.z + 0.6, 2) }, 'Nearly bare': () => { for (let u = -31; u < 31; u++) for (let v = -21; v < 21; v++) { if (giantDone() > 0.89) return; const [x, z] = giantPlace(u, v); if (giantAt(x, z) < 0.6) clearGiant(x, z, 1.2) } }, 'All bare': () => { for (let u = -31; u < 31; u++) for (let v = -21; v < 21; v++) { const [x, z] = giantPlace(u, v); if (giantAt(x, z) < 0.6) clearGiant(x, z, 1.5) } if (!SAVE.said.includes('all')) SAVE.said.push('all') }, 'See it from the road': c => look(c) } })
 }
 function lay() { if (!stone) return; const x = eyeIn() ? EYE.x : FX, z = eyeIn() ? EYE.z : FZ; stone.position.set(x, g(x, z) + (eyeIn() ? 0.1 : 0.42), z); stone.scale.set(eyeIn() ? 1.42 : 1, eyeIn() ? 0.7 : 1, eyeIn() ? 1.42 : 1) }
 export function hareTick(ctx: Ctx, dt: number) {
   if (!ready) return; if (!S.on) S.t += dt; if (rolls.length) tumble(ctx, dt)
-  if (S.view > 0) { S.view -= dt; if (S.view <= 0 || S.view < 6 && !ctx.input.locked && !ctx.ui.openPanel && (ctx.input.pressed('interact') || ctx.input.pressed('jump'))) ctx.player.carry(null) }
   if (stone) { stone.visible = bareEnough() || eyeIn(); if (!S.on && !eyeIn()) stoneAt.copy(stone.position) }
   if (!SAVE.met && ctx.space.id === 'world') { const P = ctx.player.position; if (giantAt(P.x, P.z) < 0) { SAVE.met = true; ctx.ui.toast('The grass is another green here, and there is chalk in it. It has an edge, and the edge goes on. Somebody has left a turf plough standing.', { kind: 'info' }) } }
 }
