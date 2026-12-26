@@ -89,7 +89,7 @@ export class Smith {
     for (const k of [0, 1]) { const q = Array.from({ length: n + (o.closed ? 0 : 1) }, (_, i) => { const t = i / n, a = t * turns * Math.PI * 2 + k * Math.PI, w = r * 0.52 * (1 - (o.taper ?? 0) * Math.abs(t * 2 - 1) ** 3); return c.getPointAt(t).addScaledVector(f.normals[i], Math.cos(a) * w).addScaledVector(f.binormals[i], Math.sin(a) * w) }); this.put(tube(new THREE.CatmullRomCurve3(q, o.closed), n, r * 0.56, 5, !!o.closed, o.taper ?? 0)) }
   }
   /** Grains soldered in a row along a line, touching one another and the line. */
-  grains(pts: THREE.Vector3[], r: number, closed = false, gap = 1) { const c = new THREE.CatmullRomCurve3(pts, closed), n = Math.max(2, Math.round(c.getLength() / (r * 1.96 * gap))); c.getSpacedPoints(n).slice(0, closed ? n : n + 1).forEach(p => this.bead(p, r)) }
+  grains(pts: THREE.Vector3[], r: number, closed = false, gap = 1) { const c = new THREE.CatmullRomCurve3(pts, closed), n = Math.max(2, Math.round(c.getLength() / (r * 1.96 * gap))); c.getSpacedPoints(n).slice(0, closed ? n : n + 1).forEach(p => { const k = this.made.length; this.bead(p, r); if (this.clash(k)) this.made.length = k }) } // none where a stone already is
   /** Does anything made since part `k` run into a stone, or a stone made since into anything? */
   clash(k: number, deep = 0.13) {
     const v = new THREE.Vector3(), inv = new THREE.Matrix4(), c = new THREE.Vector3()
@@ -99,7 +99,7 @@ export class Smith {
     } return false
   }
   /** Makes something, and if it runs into a stone takes it back and tries again a little further off. */
-  fit<T>(f: (i: number) => T, most = 14, deep = 0.13): T { for (let i = 0; ; i++) { const k = this.made.length, u = this.units.length, n = this.n, r = f(i); if (i >= most - 1 || !this.clash(k, deep)) return r; this.made.length = k; this.units.length = u; this.n = n } }
+  fit<T>(f: (i: number) => T, most = 14, deep = 0.12): T { for (let i = 0; ; i++) { const k = this.made.length, u = this.units.length, n = this.n, r = f(i); if (i >= most - 1 || !this.clash(k, deep)) return r; this.made.length = k; this.units.length = u; this.n = n } }
   /** An ornament on a stalk from `e`, growing in direction `t`, as near the stone as it can be. Where there is no room for one it is left out. */
   grow(d: Detail, e: THREE.Vector3, L: number, t: number, r: number) {
     for (let i = 0; i < 12; i++) { const k = this.made.length, n = this.n, q = V(e.x + Math.cos(t) * i * 0.011, e.y + Math.sin(t) * i * 0.011, e.z); if (i) this.wire([e, q], r * 0.6, { seg: 4, wood: true }); this.ornament(d, L * (1 - i * 0.035), at(q.x, q.y, q.z, t), r); if (!this.clash(k, 0.1)) return true; this.made.length = k; this.n = n }

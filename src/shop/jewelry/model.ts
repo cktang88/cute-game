@@ -54,7 +54,7 @@ export function forge(p: Piece) {
       if (d === 'filigree') s.ornament(d, 0.17, at(k * 0.2, R - 0.02, 0.04, k > 0 ? -1.0 : Math.PI + 1.0), 0.016)
     }
   } else if (p.form === 'pendant') {
-    const big = n === 1 ? 0.15 : 0.12, y = 0.31 - big * 1.12, orn = d !== 'plain' && d !== 'knot', need = n === 3 ? s.reach(b, 0.062, 0) + s.reach(c, 0.052, 0) + 0.018 : 0
+    const big = n === 1 ? 0.15 : 0.12, y = 0.31 - big * 1.12, orn = d !== 'plain' && d !== 'knot', need = n === 3 ? s.reach(b, 0.062, 0) + s.reach(c, 0.052, 0) + 0.03 : 0
     let part = 0.35; while (part < 1.2 && 2 * s.eyeOut(a, big, down + part) * Math.sin(part) < need) part += 0.05
     const { eyes, ends } = s.set(a, V(0, y, 0), F, big, V(0, 1, 0), { lugs: [up, ...(n === 3 ? [down - part, down + part] : n === 2 || d === 'knot' ? [down] : [])], tips: n === 1 && d !== 'knot' ? [[down, 0.018]] : [], stubs: orn ? [0.12, Math.PI - 0.12] : [] })
     // the bail: a ring through the eye, and the chain through the ring
@@ -73,7 +73,7 @@ export function forge(p: Piece) {
       const down1 = (i: number): void => { s.hang(V(e.x, e.y - 0.016, 0), () => {
         const g = st[i], r = i ? 0.065 : main, last = i === n - 1, E = s.jump(e, q, X), y = E.y - s.eyeOut(g, r, up)
         const { eyes, ends } = s.set(g, V(x, y, 0), F, r, V(0, 1, 0), { lugs: last && d !== 'knot' ? [up] : [up, down], tips: last && d !== 'knot' ? [[down, 0.018]] : [], stubs: !i && orn ? [0.5, Math.PI - 0.5] : [] })
-        if (!i && orn) { const L = d === 'moons' ? 0.08 : d === 'bamboo' ? p.setting === 'moongate' ? 0.068 : 0.084 : 0.105; grow(ends[0], L, 0.36, 0.011); grow(ends[1], L, Math.PI - 0.36, 0.011) }
+        if (!i && orn) { const L = d === 'moons' ? 0.08 : d === 'bamboo' ? p.setting === 'moongate' ? 0.068 : 0.084 : 0.105, L1 = p.setting === 'lotus' ? L * 0.72 : L; grow(ends[0], L1, 0.36, 0.011); grow(ends[1], L1, Math.PI - 0.36, 0.011) }
         if (eyes[1]) { e = eyes[1]; if (last) s.silkDrop(e, 0.045, 0.24); else down1(i + 1) }
       }) }
       down1(0)

@@ -10,7 +10,7 @@ export let pullTest: { readonly phase: Phase; readonly puck: Puck; readonly shot
 const GRINDS = ['Like sea salt', 'Like sand', 'Like fine sand', 'Like caster sugar', 'Like flour'], ROASTS = ['Light', 'Medium light', 'Medium', 'Dark', 'Very dark']
 const five = (l: string[], k: number) => l[Math.min(4, Math.floor(k * 5))]
 /** The drops under the basket as they join; the crema as it closes over. The cup stands at 0, 0.02, -5.15 and its mouth is at 1.07. */
-const DROPS: [Eye, Eye][] = [[{ at: [1.0, 1.15, -2.2], to: [0, 1.75, -5.1], fov: 22, soft: 0.10 }, { at: [0.6, 1.35, -2.5], to: [0, 1.42, -5.1], fov: 22, soft: 0.09 }], [{ at: [-1.5, 1.7, -2.0], to: [0, 1.6, -5.1], fov: 20, soft: 0.10 }, { at: [-0.8, 1.6, -2.0], to: [0, 1.25, -5.1], fov: 20, soft: 0.10 }]]
+const DROPS: [Eye, Eye][] = [[{ at: [1.2, 2.35, -2.0], to: [0, 1.62, -5.1], fov: 23, soft: 0.10 }, { at: [0.6, 2.6, -2.3], to: [0, 1.22, -5.1], fov: 23, soft: 0.08 }], [{ at: [-1.6, 2.5, -1.9], to: [0, 1.55, -5.1], fov: 21, soft: 0.10 }, { at: [-0.8, 2.5, -2.1], to: [0, 1.18, -5.1], fov: 21, soft: 0.09 }]]
 const BLOOM: [Eye, Eye][] = [[{ at: [1.1, 3.3, -2.4], to: [0.05, 0.6, -5.1], fov: 24, soft: 0.07 }, { at: [0.5, 3.1, -3.0], to: [0, 0.6, -5.15], fov: 22, soft: 0.07 }], [{ at: [-1.3, 2.5, -2.2], to: [0, 0.65, -5.1], fov: 21, soft: 0.09 }, { at: [-0.6, 2.8, -2.7], to: [0, 0.6, -5.15], fov: 21, soft: 0.07 }]]
 /** Beans to espresso: grind into the basket, level with a finger, lean on the tamper, turn it home, pull the lever and stop when it looks right. */
 export const pull = (c: Counter): Step<Pulled> => {

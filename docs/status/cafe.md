@@ -8,9 +8,10 @@
 - **References**: docs/refs/coffee-film.md (48 opened, 10 known from a search only, 30 photographs).
 
 **Pace, in seconds of play** (`dev/pace.mjs`, `dev/slate.mjs`, everything making itself): coffee with milk 21.7 before the cuts, matcha 15.3, a glass alone 5 to 8; "Same again" reaches the pour in 5 s; every step has Skip. Not measured with a person's hands.
-**Cost at 1280x660, software renderer** (valley at medium about 3560): glass 597, very close 974, beans 243, grounds 161; script under 2 ms; no new shaders at the first look.
+**Cost at 1280x660, software renderer** (valley at medium about 3560): glass 700, very close 1310, beans 261, grounds 174 (577 and 961 before the table was dressed); script up to 2.6 ms; no new shaders at the first look. Making the machine is still one piece of 115 ms while preparing, over the 50 ms limit.
+**First hostile judge (26 December): failed, all six parts**, 2 to 6 of 10. Worst: the sip showed the back of a head, streams were ribbons, ice was stone, crema had no thickness, the cortado stood in a bucket. Changed since, not judged again: the sip is seen from the side they look to, with the cup at the mouth and the interface away; thin glossy streams with a landing; clear ice; crema and foam as a band through the wall; a pressed cortado glass; coffee that hangs down into the milk; cloth, beans and a jug on the table; crockery on the shelf.
 **Tests:** `dev/order.mjs` (an order from the slate to the sip, locks, the jar overnight), `dev/slate.mjs icedlatte,jar [auto|hand|key|film]`, `dev/glass.mjs latte2,americano`.
-**Not verified:** a real graphics card, 60 frames a second, touch for the new steps, any judge or blind player yet. Close sounds are asked for and not there: `ting`, `rustle`, `whisk` stand in.
+**Not verified:** a real graphics card, 60 frames a second, touch for the new steps, a blind player. Close sounds are asked for and not there: `ting`, `rustle`, `whisk` stand in.
 
 ## Speed (26 December)
 

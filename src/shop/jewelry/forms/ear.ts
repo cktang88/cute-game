@@ -81,7 +81,7 @@ const EARS: Record<string, (c: Ear) => void> = {
         // the drops: the middle one longest and heaviest
         const m = rows === 3 ? 7 : rows === 2 ? 5 : 3, mid = (m - 1) / 2, sp = (x1 * 2) / m; for (let j = 0; j < m; j++) {
           const x = (j - mid) * sp, o = Math.abs(j - mid), q = V(x, y - 0.0125, zz), g0 = n > 1 ? st[1 + o % (n - 1)] : undefined, rs = Math.min(sp * 0.47 / (g0 ? wide(s, g0, 0.05) / 0.05 : 1), g * 0.42); s.eye(q, F, 0.0115, 0.0042); const g1 = g0
-          if (!o && d === 'knot') { s.silkDrop(q, sp * 0.27, g * 3, 0.0115); continue }
+          if (!o && d === 'knot') { s.silkDrop(q, sp * (s.metal === 'grass' ? 0.17 : 0.27), g * (s.metal === 'grass' ? 2.4 : 3), 0.0115); continue }
           strand(s, q, o ? [['bead', 0.0085]] : [['bead', 0.0085], ['pearl', g * 0.2], ['bead', 0.0085]], { R: 0.0115, more: E => { if (g1) hangStone(s, E, g1, rs, { R: 0.0115, eye: Math.min(0.0115, rs * 0.33), tips: [[LOW, 0.0085]] }); else strand(s, E, [['pearl', rs * (o ? 0.85 : 1)], ['bead', 0.007]], { R: 0.0115 }) } })
         }
       })
