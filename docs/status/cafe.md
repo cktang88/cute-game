@@ -1,5 +1,15 @@
 # Café
 
+## The steps, so that nobody has to guess (26 December)
+
+- **Milk**: cold from a bottle into the jug, white beside the steel; the wand goes in, the milk turns, grows and steams harder as it warms; two taps at the end. It takes about 2 s to fill and 7 s to steam by hand.
+- **Matcha**: scoop (two scoops from the tin), sift, water, whisk. The whisk stands beside the bowl from the start and is taken up by itself. Any movement whisks, held or not; arrow keys and Space too. A moving W shows how. "Do this step for me" shows the whisking; the first Skip goes to it, only the second ends it.
+- **A row of small pictures** at the top of every drink, the present step lit (`src/cafe/rail.ts`).
+- **Blind readers**: three fresh ones, twelve stills without words or buttons, shuffled: 36 of 36 steps named, both orders right each time. `BARE=1 node src/cafe/dev/steps.mjs latte|coffee` makes the stills, without `BARE` they carry the interface.
+- **What they disliked, still open**: the milk falls like a stiff rod; bubbles in the milk and on the tea too large and glassy; tea on the scoop is a smooth pill; ground coffee falls in a smooth sausage; the paw hides the tamper; crema like cork; dashed line inside the hopper; no milk visible before the pour begins; label on the bottle smeared.
+- **Not verified**: a real graphics card, a person's hands, touch. The cost of the new steam sheet has not been measured.
+- The second hostile judge of the six glass drinks also failed all six (4 to 7); its list comes after this.
+
 ## The slate, the glass and the short cuts (26 December)
 **Seven new drinks:** americano, long black, iced latte, iced americano, cold brew, cortado, cappuccino. `src/cafe/menu/recipes.ts` is the whole list: what goes in, in which order, how full, what is said, when it is on the slate (by cups made for other people) and what is lacking. `menu/wishes.ts` has the neighbours' own words for them (first drafts, the shop stream may correct them). Another drink in a glass is mostly one more entry in that list.
 - **The jar for cold brew** is filled behind the counter (3 cups of coffee make 6) and is ready the next morning.

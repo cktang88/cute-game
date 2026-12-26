@@ -10,7 +10,7 @@ import { bakeTest } from './dough/bake.ts'
 import { tartTest } from './tart/bake.ts'
 import { mixTest } from './glass/mix.ts'
 import { MENU, MENUS } from './menu/recipes.ts'
-import { openJar, openMenu, openTart, openBake, openCoffee, openMatcha, openMilk, openPour } from './drink.ts'
+import { openJar, openMenu, openTart, openBake, openCoffee, openHoney, openMatcha, openMilk, openPour } from './drink.ts'
 import { cafeGuests, heard, fill, hand, lease, openBack, restoreTearoom, setupTearoom, tearoomTick, welcome } from './tearoom.ts'
 import { atWork, newHelp, share } from './help.ts'
 import { canMake, make, openStand, show } from './pastry.ts'
@@ -22,7 +22,7 @@ import { C, initCafe } from './state.ts'
 export { openCoffee, openMatcha, openPour }
 /** The counter is made ready while you walk up to it. Tests step the game by hand and ask for it with &warm. */
 const QS = new URLSearchParams(location.search), WARM = !QS.has('test') || QS.has('warm'); let ahead = false
-export const cafeTest = { C, leads, /** which step is up */ where: () => counterTest?.root.isConnected ? counterTest.on : '', shop: S, who: (id: string) => { const b = bodies.find(b => b.v.id === id)!; return { busy: b.busy, inside: b.inside, at: b.stop?.at, x: b.pos.x, z: b.pos.z } }, heard, newHelp, get door() { return tearoom.door }, openTart, get tart() { return tartTest }, orderOf, PAIRS, openBake, get bake() { return bakeTest }, openPour, openMenu, openJar, get mix() { return mixTest }, openCoffee, openMilk, openMatcha, openBack, lease, welcome, hand, fill, canMake, make, openStand, show, person, guests: cafeGuests, atWork, share, get whisk() { return whiskTest }, get steam() { return steamTest }, get counter() { return counterTest }, get pour() { return pourTest }, get pull() { return pullTest } }
+export const cafeTest = { C, leads, /** which step is up */ where: () => counterTest?.root.isConnected ? counterTest.on : '', shop: S, who: (id: string) => { const b = bodies.find(b => b.v.id === id)!; return { busy: b.busy, inside: b.inside, at: b.stop?.at, x: b.pos.x, z: b.pos.z } }, heard, newHelp, get door() { return tearoom.door }, openTart, get tart() { return tartTest }, orderOf, PAIRS, openBake, get bake() { return bakeTest }, openPour, openMenu, openJar, get mix() { return mixTest }, openCoffee, openMilk, openMatcha, openHoney, openBack, lease, welcome, hand, fill, canMake, make, openStand, show, person, guests: cafeGuests, atWork, share, get whisk() { return whiskTest }, get steam() { return steamTest }, get counter() { return counterTest }, get pour() { return pourTest }, get pull() { return pullTest } }
 export const cafeSystems: System[] = [{
   name: 'cafe',
   setup(ctx) {

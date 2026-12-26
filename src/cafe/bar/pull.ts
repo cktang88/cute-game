@@ -19,7 +19,7 @@ export const pull = (c: Counter): Step<Pulled> => {
   b.coat(look.base, look.belly); b.reset(); Object.assign(b, { view: 'basket', showTamper: false, finger: null, pull: 0, lock: 0, grinding: false, tamperY: 1.6 }); b.roast(puck.roast)
   const slider = (label: string, words: string[], get: number, set: (v: number) => void) => { const w = h('div'), l = h('label', '', label), v = h('span', '', five(words, get)), i = h('input', 'slider'); i.type = 'range'; i.min = '0'; i.max = '1'; i.step = '0.01'; i.value = String(get); const bar = () => i.style.setProperty('--p', `${+i.value * 100}%`); bar(); i.setAttribute('aria-label', label); l.append(v); i.oninput = () => { bar(); const k = +i.value; v.textContent = five(words, k); set(k) }; i.onchange = () => ctx.audio.play('rotate'); w.append(l, i); return w }
   const go = (p: Phase) => {
-    phase = p; idle = 0; was = hand.down; c.buttons(); c.side(null); b.finger = null; b.grinding = false
+    phase = p; c.at(p === 'grind' || p === 'level' ? 'Grind' : p === 'tamp' ? 'Press' : 'Pull'); idle = 0; was = hand.down; c.buttons(); c.side(null); b.finger = null; b.grinding = false
     if (p === 'grind') { const s = h('div'); s.append(slider('Beans', ROASTS, puck.roast, k => { puck.roast = C.roast = k; b.roast(k) }), slider('Grind', GRINDS, puck.grind, k => { puck.grind = C.grind = k })); c.side(s) }
     if (p === 'level') { puck.dose = b.dose; c.buttons(['Flat enough', () => go('tamp')]) }
     if (p === 'tamp') { puck.level = Math.min(1, b.level * 1.15 + 0.05); b.showTamper = true; b.tamperY = 1.6 }
@@ -57,6 +57,7 @@ export const pull = (c: Counter): Step<Pulled> => {
       else { if (!dropped && shot.out > 0.05) { dropped = true; cut.play('drops', 1.3, DROPS, undefined, c.same) } shot.step(dt * (c.same ? 2.4 : auto ? 1.6 : 1)); const bl = shot.blond; if (!auto) c.words(shot.out <= 0 ? 'Nothing yet. The coffee is drinking first.' : shot.thread < 0.35 ? 'Drops. Slow ones.' : shot.balance < -0.2 && bl < 0.85 ? 'Dark, and thick as honey. Not yet.' : bl < 0.6 ? 'Hazel now. This is the sweet part. Tap to stop, now or a little later.' : bl < 0.85 ? 'Going blond.' : 'Pale as straw. It has nothing more to say.')
         if (hit && shot.out > 2 || auto && shot.out >= (c.same && last ? last.out : 36) || shot.out > 75 || shot.t > 130) stop() }
     }
+    if (auto && phase !== 'done') c.words(phase === 'grind' ? 'Grind the beans into the basket.' : phase === 'level' ? 'Smooth it flat.' : phase === 'tamp' ? 'Press it down, firmly.' : phase === 'lock' ? 'Lock it into the machine.' : 'Pull the lever, and wait for two dark threads.', c.same ? 'Same again' : undefined)
     const run = phase === 'pull' && running && shot; mill.set(phase === 'grind' && b.grinding ? 1 : 0, puck.grind); pump.set(run ? 0.8 : 0, 0.5); drip.set(run && run.out > 0 ? 1 : 0, run ? run.thread : 0)
     was = press; if (w && hh) b.draw(dt, w, hh, shot, shot ? shot.out / 42 : 0, (c as { blind?: boolean }).blind)
   } }
