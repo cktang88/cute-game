@@ -152,6 +152,9 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H13 | tools/player.mjs: every catalogue picture is a broken image | any fresh player | 2 | house | fixed: the tool made the pictures while drawing was off. Never seen by real players |
 | H14 | Flames of a stove hang in the air while the stove fades out of the camera's way | Stand behind the range | 2 | house (found by baking) | fixed |
 | H15 | Every loose cushion is two halves 5 cm apart: one sees through between them, and the piping floats | Look along the window seat, or at a made bed | 2 | house | fixed: the halves meet at the seam |
+| H16 | A bookcase melts into shards after anything is lifted and put down: the coarse levels core/lod.ts keeps behind the triangles were merged in with them | Lift a bookcase, wait a second, put it down | 1 | house | fixed: `whole()` in geo.ts, and nothing in hand is thinned |
+| H17 | "Something already hangs there" on a bare wall: the pointer reached through the wall to the fireplace next door | Library, south wall, with a picture over the living room fire | 2 | house | fixed: `reach()` in decorate.ts |
+| H18 | Panelling runs across a picture | Hang one low in the library | 2 | house | fixed: it rests on the mouldings |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 

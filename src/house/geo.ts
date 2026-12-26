@@ -142,19 +142,21 @@ export class Build {
 }
 export type V3 = [number, number, number]
 /** Merge many built objects into one geometry per shared material. Returns what could not be merged. */
+/** Triangles as built: core/lod.ts keeps its coarser versions behind them in the same index, and those must never be merged in. */
+const whole = (g: THREE.BufferGeometry): number => g.userData.lodFull ?? g.index!.count
 export function mergeInto(objs: THREE.Object3D[], target: THREE.Group) {
   const bk = new Map<THREE.Material, THREE.Mesh[]>(), live: THREE.Object3D[] = []
   const walk = (o: THREE.Object3D) => { if (o.userData.live) { live.push(o); return } const m = o as THREE.Mesh; if (m.isMesh) { const mt = m.material as THREE.Material; if (mt.userData.shared && m.geometry.attributes.surf) { if (!bk.has(mt)) bk.set(mt, []); bk.get(mt)!.push(m) } else live.push(o) } if (!m.isMesh) o.children.forEach(walk) }
   objs.forEach(o => { o.updateMatrixWorld(true); walk(o) })
   const nm = new THREE.Matrix3(), v = new THREE.Vector3()
   for (const [mt, ms] of bk) {
-    let nv = 0, ni = 0; for (const m of ms) { nv += m.geometry.attributes.position.count; ni += m.geometry.index!.count }
+    let nv = 0, ni = 0; for (const m of ms) { nv += m.geometry.attributes.position.count; ni += whole(m.geometry) }
     const A: Record<string, Float32Array> = { position: new Float32Array(nv * 3), normal: new Float32Array(nv * 3), uv: new Float32Array(nv * 2), color: new Float32Array(nv * 3), color2: new Float32Array(nv * 3), surf: new Float32Array(nv * 4) }, I = new Uint32Array(ni); let vo = 0, io = 0
     for (const m of ms) {
       const g = m.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, c = g.attributes.position.count; nm.getNormalMatrix(m.matrixWorld)
       for (let i = 0; i < c; i++) { v.fromArray(P, i * 3).applyMatrix4(m.matrixWorld).toArray(A.position, (vo + i) * 3); v.fromArray(N, i * 3).applyMatrix3(nm).normalize().toArray(A.normal, (vo + i) * 3) }
       A.uv.set(g.attributes.uv.array, vo * 2); A.color.set(g.attributes.color.array, vo * 3); A.color2.set(g.attributes.color2.array, vo * 3); A.surf.set(g.attributes.surf.array, vo * 4)
-      const ix = g.index!.array; for (let i = 0; i < ix.length; i++) I[io + i] = ix[i] + vo; vo += c; io += ix.length
+      const ix = g.index!.array; const ni = whole(g); for (let i = 0; i < ni; i++) I[io + i] = ix[i] + vo; vo += c; io += ni
     }
     const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, new THREE.BufferAttribute(A[k], k === 'uv' ? 2 : k === 'surf' ? 4 : 3)); g.setIndex(new THREE.BufferAttribute(I, 1))
     const k = new THREE.Mesh(g, mt); k.castShadow = mt !== M.glass; k.receiveShadow = true; if (mt === M.glass) k.renderOrder = 3; target.add(k)
