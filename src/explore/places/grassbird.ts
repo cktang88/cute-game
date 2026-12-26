@@ -68,7 +68,7 @@ export function grassBird(ctx: Ctx) {
   // ---- a stone is passed
   const pass = (n: number) => { if (n === last) return; const was = last; last = n; const q = spots[n], v = new THREE.Vector3(q.x + CX, q.y + .7, q.z + CZ)
     if (n > 4) { tone(ctx, 138, .7, .3, 'stone'); if (was >= 0) { lift(); say('A dull knock. The grass gets up again behind you: this stone has no fellow on the other wing.') } last = -1; return }
-    if (was < 0) { tone(ctx, NOTE[n], 1, .22, 'glass'); return }
+    if (was < 0) { tone(ctx, NOTE[n], 1, .22, 'glass'); if (trail.count > 700 && bits() !== 15) { trail.count = laid = 0; say('What was combed out in the open gets up again. A lane begins at a stone: this one will do.') } return }
     if (Math.abs(was - n) !== 1) { tone(ctx, 138, .7, .3, 'stone'); lift(); say('The grass gets up again behind you. On the other wing no lane goes from there to here.'); return }
     const i = Math.min(was, n); tone(ctx, NOTE[n], 1.6, .32, 'glass'); laid = 0; trail.count = 0; if (bits() >> i & 1) return
     T['gb-w'] = bits() | 1 << i; lay(); burst(ctx, v.x, v.y, v.z, { n: 18, col: '#f3e7b0' }); if (!whole()) { ctx.audio.play('nearer'); return } finish() }
