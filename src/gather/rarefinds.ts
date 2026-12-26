@@ -6,6 +6,7 @@ import { pickable, takePlant } from '../world/flora/api.ts'
 import { heightAt, inBounds, pathDist, slopeAt, smooth, waterAt } from '../world/layout.ts'
 import { after, burst, busy, chipBurst, ease, owe, ringPop, sound, take, tween } from './fx.ts'
 import { at, C, mix, n3, Sculpt, ss } from './geo.ts'
+import { caption, holdup } from './holdup.ts'
 import { haloAdd, setShafts, shafts } from './halo.ts'
 import { plantMat } from './materials.ts'
 import { meadowAim } from './meadow.ts'
@@ -63,12 +64,6 @@ function roll(yaw: number, sure = false): Live | null {
   return null
 }
 
-let card: HTMLElement | null = null
-/** Its name, while you hold it up: a banner would wait until your paws are free again. */
-function caption(name = '', desc = '') {
-  if (!card) { card = document.createElement('div'); card.className = 'rarecard'; card.setAttribute('role', 'status'); card.append(document.createElement('h2'), document.createElement('p')); ctx.ui.root.append(card) }
-  card.classList.toggle('on', !!name); if (name) { card.children[0].textContent = name; card.children[1].textContent = desc; (card.children[1] as HTMLElement).hidden = !desc }
-}
 /** The pick is a moment: closer, a longer pull, then up in the air with it. */
 function pick(l: Live) {
   if (l.taken || held || busy()) return; l.taken = true; const free = ctx.input.lock('rare'), r = l.r, big = !!r.arms, S = r.size, f = new THREE.Vector3(l.x, l.y + S * 0.3, l.z), pl = ctx.player, calm = settings.reducedMotion, p = pl.position, d = flat(l) || 1, first = !found[r.id], cam = ctx.cam.camera.position
@@ -79,7 +74,7 @@ function pick(l: Live) {
     if (i !== said) { said = i; if (i) pl.act('pluck', f); sound('rustle', f, 0.7 + i * 0.18, 0.8); if (big) sound('dig', f, 0.6 + i * 0.12, 0.6); chipBurst(f, '#6b452c', { n: 4 + i * 4, speed: 1.2, up: 2, size: big ? 0.08 : 0.05 }) } }, () => {
     const from = l.root.position.clone(), m = l.root, spin = m.rotation.y; ctx.interactables.delete(l.it); live.splice(live.indexOf(l), 1); wildDirty(); settle(l); held = { m, s: S }; m.rotation.set(0, spin, 0)
     sound('pluck', f, big ? 0.5 : 0.8, 1); sound('discover', f, r.great ? 0.8 : 1, 0.9); sound('gem', f, r.great ? 0.9 : 1.25, 0.6); burst('spark', f, { n: r.great ? 40 : 24, speed: 2.4, up: 3.2, size: 0.16, life: 1, colors: ['#ffe08a', '#fffdf0', r.halo?.[0] ?? ctx.items.get(r.id).color] }); ringPop(f, '#ffe9a8', big ? 2.4 : 1.5); if (big) burst('dust', f, { n: 12, speed: 2, up: 1, size: 0.6, colors: ['#8a6545'] })
-    const here = owe(r.id); found[r.id] = (found[r.id] ?? 0) + 1; const it = ctx.items.get(r.id); after(0.3, () => caption(it.name, first ? it.desc : ''))
+    const here = owe(r.id); found[r.id] = (found[r.id] ?? 0) + 1; const it = ctx.items.get(r.id); after(0.3, () => caption(ctx, it.name, first ? it.desc : ''))
     // turned to you, up on both paws
     const foot = p.clone(), yaw0 = pl.yaw, L = new THREE.Vector3(), R = new THREE.Vector3(), face = calm ? yaw0 : Math.atan2(eye.x - foot.x, eye.z - foot.z) + 0.3 * side, turn = Math.atan2(Math.sin(face - yaw0), Math.cos(face - yaw0)), top = 0.97 + (big ? 0 : 0.05); let u = 0
     pl.carry({ at(dt, q) { u = Math.min(1, u + dt / 0.4); q.copy(foot); return yaw0 + turn * ease.io(u) }, hands: [L, R] })
@@ -88,7 +83,7 @@ function pick(l: Live) {
     if (!calm) { const D = 2.7 + S * 0.9, ex = eye.x - foot.x, ez = eye.z - foot.z, h = Math.hypot(ex, ez) || 1, e2 = new THREE.Vector3(foot.x + ex / h * D, 0, foot.z + ez / h * D); e2.y = Math.max(heightAt(e2.x, e2.z), waterAt(e2.x, e2.z), foot.y - 0.4) + 1.2; ctx.cam.focus({ position: e2, target: new THREE.Vector3(foot.x, foot.y + 0.64 + S * 0.32, foot.z), fov: 42 }) }
     tween(0.46, k => { over(0); m.position.lerpVectors(from, v, ease.out(k)); m.position.y += Math.sin(k * Math.PI) * 0.45; m.scale.setScalar(S * (1 + 0.2 * Math.sin(k * Math.PI))); grip() }, () => {
       sound('land', foot, 1.5, 0.3); tween(first ? 2.2 : 1.1, k => { m.position.copy(over(Math.sin(k * 14) * 0.035 * (1 - k * 0.6))); const w = Math.exp(-k * 9) * Math.cos(k * 40) * 0.14; m.scale.set(S * (1 + w), S * (1 - w), S * (1 + w)); m.rotation.y = spin + k * 1.6; m.rotation.z = Math.sin(k * 14) * 0.05; grip(); if (Math.random() < 0.14) burst('spark', v.copy(m.position).setY(m.position.y + S * 0.5), { n: 1, speed: 0.7, up: 0.5, size: 0.1, radius: S * 0.6, life: 0.8, colors: ['#fff0b8'] }) }, () => {
-        if (!calm) ctx.cam.focus(null); pl.carry(null); caption(); tween(0.32, k => { m.position.set(p.x, p.y + top - 0.6 * k * k, p.z); m.scale.setScalar(S * (1 - k * 0.8)) }, () => { m.removeFromParent(); held = null; free(); here(); take(r.id, 1, p.clone().setY(p.y + 0.6)); ctx.events.emit('rare:found', { id: r.id, first }) })
+        if (!calm) ctx.cam.focus(null); pl.carry(null); caption(ctx); tween(0.32, k => { m.position.set(p.x, p.y + top - 0.6 * k * k, p.z); m.scale.setScalar(S * (1 - k * 0.8)) }, () => { m.removeFromParent(); held = null; free(); here(); take(r.id, 1, p.clone().setY(p.y + 0.6)); ctx.events.emit('rare:found', { id: r.id, first }) })
       })
     })
   })
@@ -117,7 +112,7 @@ export const rareDev = {
 export const rareSystem: System = {
   name: 'gather-rare',
   setup(c) {
-    ctx = c; hush.near = (x, z) => live.some(l => Math.abs(l.x - x) < 3.5 && Math.abs(l.z - z) < 3.5); const s = new Sculpt(0.5); const wing = (yaw: number, len: number, w: number) => s.leaf({ m: at(0.004, 0, 0, Math.PI / 2, 0, yaw), len, w, bend: 0.15, belly: 1.7, tip: 0.45, nu: 8, nv: 10, s: [0.1, 0.9, 0.3, 0], col: (u, v) => { const e = Math.max(ss(0.8, 0.9, v), ss(0.74, 0.92, Math.abs(u)) * ss(0.2, 0.5, v)), dot = ss(0.24, 0.16, Math.hypot(u * 0.55, (v - 0.66) * 1.5)); return mix(mix(mix(C('#f6fbff'), C('#7fb0ea'), ss(0, 0.75, v)), C('#fff0b0'), dot * 0.9), C('#1e2740'), e) } })
+    ctx = c; holdup.setup(c); hush.near = (x, z) => live.some(l => Math.abs(l.x - x) < 3.5 && Math.abs(l.z - z) < 3.5); const s = new Sculpt(0.5); const wing = (yaw: number, len: number, w: number) => s.leaf({ m: at(0.004, 0, 0, Math.PI / 2, 0, yaw), len, w, bend: 0.15, belly: 1.7, tip: 0.45, nu: 8, nv: 10, s: [0.1, 0.9, 0.3, 0], col: (u, v) => { const e = Math.max(ss(0.8, 0.9, v), ss(0.74, 0.92, Math.abs(u)) * ss(0.2, 0.5, v)), dot = ss(0.24, 0.16, Math.hypot(u * 0.55, (v - 0.66) * 1.5)); return mix(mix(mix(C('#f6fbff'), C('#7fb0ea'), ss(0, 0.75, v)), C('#fff0b0'), dot * 0.9), C('#1e2740'), e) } })
     wing(-0.85, 0.105, 0.05); wing(-2.15, 0.075, 0.044); s.tube([[0, 0.004, -0.042], [0, 0.006, 0], [0, 0.004, 0.04]], t => 0.0075 * (0.6 + 0.4 * Math.sin(t * 3.1)), C('#2a2230'), { nu: 6, nv: 6 }); s.tube([[0, 0.006, 0.038], [0.01, 0.02, 0.062], [0.018, 0.022, 0.078]], 0.0016, C('#2a2230'), { nu: 4, nv: 4 })
     wings = new THREE.InstancedMesh(s.geometry(), plantMat, MOST * WINGS * 2); wings.frustumCulled = false; wings.count = 0; wings.visible = false; wings.name = 'gather:rare wings'; wings.userData.noReflect = true; c.spaces.world.scene.add(wings, shafts)
     extraGlints.add(() => { for (const l of live) if (flat(l) < 70) { const h = l.r.halo ?? ['#ffe2a0', 1.8, 0]; haloAdd(l.x, l.y + l.w * 0.5, l.z, h[1] * 1.3, h[0], h[2]) } })

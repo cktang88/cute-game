@@ -4,7 +4,7 @@ import { homeward } from './homeward.ts'
 import { LANDS } from '../world/lands.ts'
 import { store } from '../core/store.ts'
 import * as THREE from 'three'
-import type { Ctx, UiApi } from '../core/types.ts'
+import type { Ctx, Interactable, UiApi } from '../core/types.ts'
 import { interaction } from '../core/interact.ts'
 import { settings } from '../core/settings.ts'
 import { POIS } from '../world/layout.ts'
@@ -12,6 +12,8 @@ import { btn, cap, el, esc, partOfDay, touch, word } from './dom.ts'
 import { iconHtml, uiIcon } from './icons.ts'
 import { hasLabel, cutArt } from './labels.ts'
 import { journal } from './journal.ts'
+import { leads } from '../core/leads.ts'
+import { way } from './letters.ts'
 
 export let zoom = 1
 /** Big screens get a bigger interface; the text-size setting multiplies it. */
@@ -38,7 +40,7 @@ export class Hud {
     const press = (on: boolean) => (e: Event) => { e.preventDefault(); ctx.input.simulate('interact', on) }
     this.prompt.addEventListener('pointerdown', press(true)); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) this.prompt.addEventListener(n, press(false))
     this.toasts.setAttribute('role', 'status'); this.stage.setAttribute('role', 'status')
-    root.append(this.top, this.bar, this.prompt, this.ticker, this.toasts, this.hint, this.stage)
+    root.append(this.top, this.bar, this.pin, this.prompt, this.ticker, this.toasts, this.hint, this.stage)
     this.target = this.shown = ctx.inventory.petals; this.drawRoll()
     ctx.events.on('petals', d => { this.target = d.total; if (d.delta) { this.wallet.classList.remove('bump'); void this.wallet.offsetWidth; this.wallet.classList.add('bump'); this.wake() } else { this.shown = d.total; this.drawRoll() } }) // loaded, not earned: no counting up
     ctx.events.on('item:add', d => queueMicrotask(() => this.pickup(d.id, d.n))) // after the journal has noted it
@@ -121,16 +123,35 @@ export class Hud {
     return this.edge
   }
   private inWay: DOMRect[] = []; private look = 0
+  private pin = el('div', 'here', uiIcon('lead')); private pinT = 0; private pinAt: THREE.Vector3 | null = null; private pinOf: Interactable | null = null
+  /** "Here" is said on the thing itself: within twelve metres of what is followed, where the light in the world has gone out, a small flame stands over it, or at the edge it lies behind. */
+  private point(dt: number) {
+    const c = this.ctx, l = leads.now, s = l?.spot
+    if ((this.pinT -= dt) < 0) { this.pinT = 0.2; this.pinAt = null; this.pinOf = null; const p = c.player.position
+      if (l && s && !s.r && settings.guide !== 'off' && (s.space ?? 'world') === c.space.id && Math.hypot(s.x - p.x, s.z - p.z) < 12 && !/^In the|indoors/.test(way(c, l).text)) {
+        let best = 2.2; for (const i of c.interactables) if (i.space === c.space.id) { const d = Math.hypot(i.position.x - s.x, i.position.z - s.z) + (s.y === undefined ? 0 : Math.abs(i.position.y - s.y) * 0.5); if (d < best && i.prompt()) { best = d; this.pinOf = i } }
+        const g = this.pinOf?.position; this.pinAt = new THREE.Vector3(g?.x ?? s.x, (g?.y ?? s.y ?? c.space.groundAt(s.x, s.z, p.y + 3)) + 0.85, g?.z ?? s.z) } }
+    const at = this.pinAt, on = !!at && !c.input.locked && !c.ui.openPanel && !(interaction.current && interaction.label && (interaction.current === this.pinOf || interaction.current.position.distanceTo(at) < 2.4)); this.pin.classList.toggle('on', on); if (!on) return
+    v.copy(at!).project(c.cam.camera); const W = innerWidth / zoom, H = innerHeight / zoom, back = v.z > 1; let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; if (back) { x = v.x > 0 ? 0 : W; y = H * 0.55 }
+    const off = back || x < 40 || x > W - 40; x = Math.min(W - 40, Math.max(40, x)); y = Math.min(H * 0.8, Math.max(150, y)); this.pin.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; this.pin.dataset.side = !off ? '' : x < W / 2 ? 'l' : 'r'
+  }
+  private gave: Element[] = []
+  /** The prompt wins: it steps aside where it can, and whatever card or notice touches it all the same is gone until it no longer does. */
+  private yields(on: boolean) {
+    const cards = on ? [this.bannerEl, this.hint.classList.contains('on') ? this.hint : null, ...this.toasts.children, ...this.ticker.children, ...this.ctx.ui.root.querySelectorAll(':scope > .arrival.on, :scope > .deck.on, :scope > .shall.on')].filter((e): e is Element => !!e) : []
+    const p = cards.length ? [...this.prompt.children].map(e => e.getBoundingClientRect()).filter(r => r.width) : [], now = cards.filter(e => { const r = e.getBoundingClientRect(); return p.some(q => r.left < q.right + 4 && r.right > q.left - 4 && r.top < q.bottom + 4 && r.bottom > q.top - 4) })
+    for (const e of this.gave) if (!now.includes(e)) e.classList.remove('yield'); for (const e of now) e.classList.add('yield'); this.gave = now
+  }
   /** Everything on screen just now that a prompt must keep clear of: notices, cards, the bar, the corner map, whatever other parts of the game put there, and the thumb's buttons. */
   private lying() {
-    const W = innerWidth, H = innerHeight, seen = (e: Element) => { if (e.classList.contains('out')) return false; const r = e.getBoundingClientRect(); return r.width > 12 && r.height > 8 && !(r.width > W * 0.92 && r.height > H * 0.5) && +getComputedStyle(e).opacity > 0.15 }
-    const own = [...this.ctx.ui.root.children].filter(e => e !== this.prompt && e !== this.toasts && e !== this.ticker && !e.matches('.stage, .panel, .dlg, .title, .homeward:not(.on)'))
+    const W = innerWidth, H = innerHeight, seen = (e: Element) => { if (e.classList.contains('out')) return false; if (e.classList.contains('yield')) return true; const r = e.getBoundingClientRect(); return r.width > 12 && r.height > 8 && !(r.width > W * 0.92 && r.height > H * 0.5) && +getComputedStyle(e).opacity > 0.15 }
+    const own = [...this.ctx.ui.root.children].filter(e => e !== this.prompt && e !== this.pin && e !== this.toasts && e !== this.ticker && !e.matches('.stage, .panel, .dlg, .title, .homeward:not(.on)'))
     return [...own, ...this.toasts.children, ...this.ticker.children, ...(this.bannerEl ? [this.bannerEl] : []), ...document.querySelectorAll('.tc-b')].filter(seen)
   }
   /** Notices never lie over the prompt: it steps above or below whichever is in the way. */
   private clear(x: number, y: number, H: number, dt: number) {
     if ((this.look -= dt) < 0) { this.look = 0.15; this.inWay = this.lying().map(e => { const r = e.getBoundingClientRect(); return new DOMRect(r.x / zoom, r.y / zoom, r.width / zoom, r.height / zoom) }) }
-    const l = this.flip ? x - this.wide - 14 : x - 24, r = this.flip ? x + 24 : x + this.wide + 14, hits = (v: number) => this.inWay.find(q => q.left < r && q.right > l && q.top < v + 28 && q.bottom > v - 28)
+    const l = this.flip ? x - this.wide - 24 : x - 30, r = this.flip ? x + 30 : x + this.wide + 24, hits = (v: number) => this.inWay.find(q => q.left < r && q.right > l && q.top < v + 28 && q.bottom > v - 28)
     let up = y, down = y; for (let i = 0; i < 8; i++) { const q = hits(up); if (!q) break; up = q.top - 30 } for (let i = 0; i < 8; i++) { const q = hits(down); if (!q) break; down = q.bottom + 30 }
     const okU = up > 28, okD = down < H - 28; this.aside = okU || okD ? 0 : Math.max(...this.inWay.filter(q => q.left < r && q.right > l && q.left < 60).map(q => q.right), 0); return okD && (!okU || down - y <= y - up) ? down : okU ? up : y
   }
@@ -149,19 +170,21 @@ export class Hud {
     const v0 = c.player.velocity, moving = Math.hypot(v0.x, v0.z) > 1; if (!moving) this.wake(1.2); this.quiet -= dt
     const root = document.documentElement; root.classList.toggle('exploring', this.quiet < 0 && !touch)
     let spare = this.rows.size - (innerHeight / zoom < 620 ? 3 : 5); for (const r of this.rows.values()) if (spare-- > 0) r.t = 0 // the oldest make room
-    for (const [t, left] of this.said) if (left - dt > 0) this.said.set(t, left - dt); else { this.said.delete(t); t.classList.add('out'); setTimeout(() => t.remove(), 300) }
+    const pan = c.ui.openPanel ? document.querySelector('#ui > .panel')?.getBoundingClientRect() : null, under = (t: HTMLElement) => { if (!pan || t.classList.contains('warn')) return false; const r = t.getBoundingClientRect(); return r.left < pan.right && r.right > pan.left && r.top < pan.bottom && r.bottom > pan.top }
+    for (const [t, left] of this.said) if (t.classList.toggle('waits', under(t))) continue /* half of it would be behind the panel: it is said when that closes */; else if (left - dt > 0) this.said.set(t, left - dt); else { this.said.delete(t); t.classList.add('out'); setTimeout(() => t.remove(), 300) }
     for (const [k, r] of this.rows) if ((r.t -= dt) < 0) { this.rows.delete(k); r.e.classList.add('out'); setTimeout(() => r.e.remove(), 300) }
     this.hints(dt); if (this.hint.classList.contains('on')) this.clearHint()
     if (this.bannerEl && (this.bannerAge += dt) > (settings.reducedMotion ? 1.2 : 1.9)) this.bannerEl.classList.add('kept') // seen: now it gets out of the view's way
     if (homeward.away && this.bannerEl) this.bannerT = 0 // the sign of a place one has left
     if (this.bannerEl) { if ((this.bannerT -= dt) < 0) { const b = this.bannerEl; this.bannerEl = null; b.classList.add('out'); setTimeout(() => b.remove(), 700); this.bannerT = 0.8 } }
     else if (this.banners.length && (this.bannerT -= dt) < 0 && !c.input.locked && !document.querySelector('.arrival.on')) this.showBanner(this.banners.shift()!)
+    this.point(dt)
     // prompt, by the thing itself
     const cur = interaction.current, on = !!cur && !!interaction.label && !c.input.locked
     if (on) {
       // the words first, so the place is worked out from their full width
       const key = touch ? '' : padActive() ? 'X' : 'E', id = key + interaction.label + (cur!.hold ? 'h' : '') + (interaction.tells ? 't' : '')
-      if (id !== this.label) { this.label = id; this.prompt.querySelector('b')!.innerHTML = key || uiIcon('hand'); this.prompt.querySelector('.what')!.innerHTML = (cur!.hold && !interaction.tells ? '<em>Hold</em>' : '') + esc(interaction.label); this.prompt.classList.toggle('hold', !!cur!.hold); this.prompt.classList.toggle('tells', interaction.tells); this.wide = this.prompt.querySelector<HTMLElement>('.what')!.offsetWidth }
+      if (id !== this.label) { this.label = id; this.prompt.querySelector('b')!.innerHTML = key || uiIcon('hand'); this.prompt.querySelector('.what')!.innerHTML = (cur!.hold && !interaction.tells ? '<em>Hold</em>' : '') + esc(cur!.hold ? interaction.label.replace(/^hold to (.)/i, (_, a: string) => a.toUpperCase()) : interaction.label); this.prompt.classList.toggle('hold', !!cur!.hold); this.prompt.classList.toggle('tells', interaction.tells); this.wide = this.prompt.querySelector<HTMLElement>('.what')!.offsetWidth }
       v.copy(cur!.position); v.y += 0.55; v.project(c.cam.camera); const W = innerWidth / zoom, H = innerHeight / zoom
       let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; if (v.z > 1) { x = W / 2; y = H * 0.72 }
       // Speak from the thing's far side, so the words never lie across the player.
@@ -175,7 +198,7 @@ export class Hud {
       // let go too soon: the word Hold speaks up
       if (cur!.hold && this.held > 0 && this.held < 0.9 && !interaction.progress) this.soon = 1.8; this.held = interaction.progress; this.soon -= dt; this.prompt.classList.toggle('longer', !!cur!.hold && this.soon > 0)
     }
-    this.prompt.classList.toggle('on', on)
+    this.prompt.classList.toggle('on', on); this.yields(on)
   }
 }
 const w = new THREE.Vector3()

@@ -1,4 +1,5 @@
 /** Gem seams. Three or four blows, cracks that spread from where you hit, light leaking out, then the burst. */
+import { holdup } from './holdup.ts'
 import * as THREE from 'three'
 import type { Collider, Ctx, Interactable, System } from '../core/types.ts'
 import { HALF, asItWas, cleared, forestAt, heightAt, inBounds, pathDist, poi, POIS, rng, slopeAt, waterAt } from '../world/layout.ts'
@@ -127,7 +128,7 @@ const gemModel = (id: string, lod: 0 | 1 = 0) => id === 'jade' || id === 'carnel
 /** The gem climbs out turning, catches the light, then comes to you. */
 function reveal(id: string, p: THREE.Vector3, delay: number, size = 0.62) {
   const m = gemModel(id), col = ctx.items.get(id).color, a = delay * 9; m.visible = false; ctx.spaces.world.scene.add(m); let tick = 0; const here = owe(id)
-  tween(0.72, t => { m.visible = true; const y = ease.back(Math.min(1, t * 2)) * 1.05; m.position.set(p.x + Math.sin(a) * delay * 1.8 * Math.min(1, t * 2), p.y + y, p.z + Math.cos(a) * delay * 1.8 * Math.min(1, t * 2)); const st = 1 + 0.3 * Math.max(0, 1 - t * 4); m.scale.set(size / st * Math.min(1, t * 6), size * st * Math.min(1, t * 6), size / st * Math.min(1, t * 6)); m.rotation.y = t * 5 + a; if (t * 7 > tick) { tick++; burst('spark', m.position, { n: 2, speed: 0.5, up: 0.4, size: 0.13, life: 0.5, radius: 0.3, colors: ['#ffffff', col] }) } }, () => { m.removeFromParent(); here(); collect(id, m.position, { model: gemModel(id), size, up: 0.12, hang: 0.08 }) }, delay)
+  tween(0.72, t => { m.visible = true; const y = ease.back(Math.min(1, t * 2)) * 1.05; m.position.set(p.x + Math.sin(a) * delay * 1.8 * Math.min(1, t * 2), p.y + y, p.z + Math.cos(a) * delay * 1.8 * Math.min(1, t * 2)); const st = 1 + 0.3 * Math.max(0, 1 - t * 4); m.scale.set(size / st * Math.min(1, t * 6), size * st * Math.min(1, t * 6), size / st * Math.min(1, t * 6)); m.rotation.y = t * 5 + a; if (t * 7 > tick) { tick++; burst('spark', m.position, { n: 2, speed: 0.5, up: 0.4, size: 0.13, life: 0.5, radius: 0.3, colors: ['#ffffff', col] }) } }, () => { here(); if (!delay && holdup.first(id, m, m.position, 0.5)) return; m.removeFromParent(); collect(id, m.position, { model: gemModel(id), size, up: 0.12, hang: 0.08 }) }, delay)
 }
 function refresh() {
   const p = ctx.player.position, qk = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1; batch.begin()

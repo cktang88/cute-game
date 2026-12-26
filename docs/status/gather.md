@@ -173,4 +173,5 @@ Blind player eight, in critters' new garden view: eight of eight squares as plan
 - Walking: the one rare find that came up was seen from 25 m by its light and taken. One is no proof of four in six. Afar 8, belongs 8, special 7, not dull 9. Changed after it: the light is rose, since gold is the task's; the hummock has grass and earth; the feathers on the downs are larger and paler.
 - Open: amber, quartz and silver end in the same small note as a daisy.
 - Player ten, rare finds turned up (x40): seven live, six within 15 m, four taken, all four seen first by their light from 35 to 60 m. Afar 8, belongs 7 (after the third shaft it reads as a marker), special 8, not dull 9. Overshot three of four because the light went out close by: it now stays at two fifths.
+- The first crystal, pearl or shepherd's crown of each kind is held up and turned in the light with its name for two and a half seconds (`src/gather/holdup.ts`); E, Esc, Space or F ends it. Later ones leave the corner note. A save in the middle still owes it. `tools/firsttest.mjs`.
 

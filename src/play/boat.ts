@@ -52,7 +52,7 @@ function take(ctx: Ctx) {
     S.t += dt; { const e = 1 - Math.exp(-dt * 2); mid.x += (S.x - mid.x) * e; mid.z += (S.z - mid.z) * e; eye.x += (mid.x - eye.x) * e; eye.z += (mid.z - eye.z) * e } // twice smoothed: no stroke and no bump gets through
     pt(seat, 0.12, 0.47, 0); const face = S.yaw + Math.PI
     if (S.hop < 1) { S.hop = Math.min(1, S.hop + dt / 0.85); const k = sm(S.hop, 0, 1); p.lerpVectors(from, seat, k); p.y += Math.sin(S.hop * Math.PI) * 0.75; yaw += Math.atan2(Math.sin(face - yaw), Math.cos(face - yaw)) * (1 - Math.exp(-dt * 7)); if (S.hop === 1) { c.sit = true; (ctx.player as unknown as { rig: { sit(b: boolean): void } }).rig.sit(true); S.lean += 0.08; ripple(S.x, S.z, 1); ctx.audio.play('step-wood', { at: p }); if (!steady) { ctx.cam.distance = 6.6; ctx.cam.pitch = 0.3 } mine = ctx.cam.yaw; looked = 0 } return yaw }
-    const I = ctx.input, free = !I.locked && !ctx.ui.openPanel, x = free ? I.move.x : 0, y = free ? I.move.y : 0; row(ctx, dt, x, y, free && I.down('run')); go(ctx, dt); sit(ctx, dt)
+    const I = ctx.input, free = !I.locked && !ctx.ui.openPanel, x = free ? I.move.x : 0, y = free ? I.move.y : 0; row(ctx, dt, x, y, free && I.down('run')); go(ctx, dt); rowed += Math.abs(S.v) * dt; sit(ctx, dt)
     if ((landT -= dt) < 0) { landT = 0.25; land = shore(ctx) } const b = bottles.find(b => Math.hypot(b.x - S.x, b.z - S.z) < 2.6)
     if (free && b && I.pressed('secondary')) { read(ctx, b); } else if (free && I.pressed('interact')) { if (land) { out(ctx, land); return S.yaw } void pier(ctx); if (!S.on) return S.yaw }
     bar(ctx, [...(b ? [{ a: 'secondary', label: 'Take the bottle' } as const] : []), { a: 'run', label: 'Pull harder', hold: true }, { a: 'interact', label: land ? 'Climb out' : 'Back at the pier' }], 'row and turn')
@@ -63,7 +63,8 @@ function take(ctx: Ctx) {
   } }
   ctx.player.carry(c)
 }
-function out(ctx: Ctx, to: THREE.Vector3) { const P = ctx.player; P.yaw = Math.atan2(to.x - S.x, to.z - S.z); P.position.set(to.x, to.y + 0.02, to.z); P.carry(null); ctx.audio.play('land', { at: to, volume: 0.4 }); S.lean -= 0.1; ripple(S.x, S.z, 1) }
+/** metres this time */ let rowed = 0
+function out(ctx: Ctx, to: THREE.Vector3) { const P = ctx.player; P.yaw = Math.atan2(to.x - S.x, to.z - S.z); P.position.set(to.x, to.y + 0.02, to.z); P.carry(null); ctx.audio.play('land', { at: to, volume: 0.4 }); S.lean -= 0.1; ripple(S.x, S.z, 1); if (rowed > 25) ctx.ui.toast(`${Math.round(rowed / 10) * 10} metres, by your own paws${SAVE.read < NOTES.length && bottles.length ? ', and something green is still floating out there' : ''}.`, { kind: 'info' }); rowed = 0 }
 async function pier(ctx: Ctx) {
   const fade = document.getElementById('fade'), un = ctx.input.lock('boat'); fade?.classList.add('on'); if (!new URLSearchParams(location.search).has('test')) await new Promise(r => setTimeout(r, 380)); if (S.on) { S.x = rowing.x; S.z = rowing.z; S.yaw = rowing.r + Math.PI / 2; S.v = S.w = 0; sit(ctx, 0); land = shore(ctx); if (land) out(ctx, land) } fade?.classList.remove('on'); un()
 }

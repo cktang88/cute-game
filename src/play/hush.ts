@@ -37,14 +37,16 @@ const ground = (o: THREE.Vector3) => o.setY(heightAt(o.x, o.z) + 0.01)
 function come(q: Bird) { const a = AT.yaw + q.k.a; q.to.set(AT.x + Math.sin(a) * q.k.r, 0, AT.z + Math.cos(a) * q.k.r); ground(q.to); const e = a + (q.k.a > 0 ? 0.7 : -0.7); q.from.set(AT.x + Math.sin(e) * 13, q.to.y + 6.5, AT.z + Math.cos(e) * 13); q.mode = 'come'; q.t = 0; q.g.visible = true }
 function flee(ctx: Ctx) { let any = false; for (const q of birds) if (q.mode === 'here' || q.mode === 'come') { q.to.copy(q.g.position); const a = Math.atan2(q.to.x - AT.x, q.to.z - AT.z); q.from.set(q.to.x + Math.sin(a) * 12, q.to.y + 6, q.to.z + Math.cos(a) * 12); q.mode = 'go'; q.t = 0; any = true } if (any) { ctx.audio.play('rustle', { pitch: 1.6, volume: 0.6 }); S.scared++ } }
 function sit(ctx: Ctx) {
-  S.on = true; S.t = 0; S.still = 0; S.scared = 0; quiet.hides = () => true; let calm = 0; ctx.cam.yaw = AT.yaw + Math.PI + 0.5
+  S.on = true; S.t = 0; S.still = 0; S.scared = 0; came.clear(); quiet.hides = () => true; let calm = 0; ctx.cam.yaw = AT.yaw + Math.PI + 0.5
   const c: Carry = { sit: true, hands: null, eye: { at: V().set(AT.x + Math.sin(AT.yaw) * 0.9, seat.y + 0.25, AT.z + Math.cos(AT.yaw) * 0.9), dist: 4.2, pitch: 0.2, yaw: AT.yaw + Math.PI + 0.5 }, off() { S.on = false; S.t = 0; flee(ctx); bar(ctx, null); quiet.hides = null }, at(dt, p) {
-    const I = ctx.input, free = !I.locked && !ctx.ui.openPanel; S.t += dt; if (free && S.t > 0.5 && I.pressed('interact')) { p.set(AT.x + Math.sin(AT.yaw) * 0.7, 0, AT.z + Math.cos(AT.yaw) * 0.7); ground(p); ctx.player.carry(null); return AT.yaw }
+    const I = ctx.input, free = !I.locked && !ctx.ui.openPanel; S.t += dt; if (free && S.t > 0.5 && I.pressed('interact')) { p.set(AT.x + Math.sin(AT.yaw) * 0.7, 0, AT.z + Math.cos(AT.yaw) * 0.7); ground(p); ctx.player.carry(null); if (came.size) { const l = [...came], n = l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]; ctx.ui.toast(`${n[0].toUpperCase()}${n.slice(1)} came while you sat.${KINDS.some(k => lies(k.id)) ? ' Something is lying where they stood.' : ''}`, { kind: 'good' }) } return AT.yaw }
     if (free && S.t > 1 && (Math.hypot(I.move.x, I.move.y) > 0.2 || I.down('jump'))) { if (calm > 1) flee(ctx); S.still = Math.max(0, S.still - 14 * (calm > 1 ? 1 : dt)); calm = 0 } else { calm += dt; if (calm > 1.5) S.still += dt }
     c.hands = hands; p.copy(seat); bar(ctx, [{ a: 'interact', label: 'Get up' }]); return AT.yaw
   } }
   ctx.player.carry(c); ctx.ui.toast('Keep quite still, and the wood forgets that you are here. You may look about.', { kind: 'info' })
 }
+/** who came this time */
+const came = new Set<string>()
 /** What a bird has left, where it stood: one feather from each, the first time only. */
 const down = new Map<string, THREE.Mesh>(), lying = V().set(0, -99, 0); let nearest = ''
 const lies = (id: string) => S.seen.includes(id) && !plumes.have.includes(id)
@@ -77,7 +79,7 @@ export function hushTick(ctx: Ctx, dt: number) {
     if (q.mode === 'away') { if (S.on && !!q.k.night === dark && S.still > q.k.at) come(q); continue } const g = q.g, P = g.position; q.t += dt
     if (q.mode === 'come' || q.mode === 'go') {
       const T = q.mode === 'come' ? 2.4 : 1.7, u = Math.min(1, q.t / T), k = q.mode === 'come' ? 1 - (1 - u) ** 2 : 1 - u * u; v.copy(P); P.lerpVectors(q.from, q.to, k); P.y -= Math.sin(k * Math.PI) * 1.1 * (1 - k); q.yaw = Math.atan2(P.x - v.x, P.z - v.z); g.rotation.set(0, q.yaw, 0); const f = Math.sin(ctx.time * 34 / Math.sqrt(q.k.s)) * 1.1 + 0.9; q.L.rotation.z = f; q.R.rotation.z = -f
-      if (u >= 1) { if (q.mode === 'come') { q.mode = 'here'; q.t = 0; q.L.rotation.z = q.R.rotation.z = 0; ctx.audio.play('rustle', { at: P, pitch: 1.9, volume: 0.25 }); if (!S.seen.includes(q.k.id)) { S.seen.push(q.k.id); ctx.ui.toast(q.k.say, { kind: 'info' }); ctx.save.write() } } else { q.mode = 'away'; g.visible = false } } continue
+      if (u >= 1) { if (q.mode === 'come') { q.mode = 'here'; q.t = 0; if (S.on) came.add('the ' + (plume(q.k.id)?.name ?? q.k.id).toLowerCase()); q.L.rotation.z = q.R.rotation.z = 0; ctx.audio.play('rustle', { at: P, pitch: 1.9, volume: 0.25 }); if (!S.seen.includes(q.k.id)) { S.seen.push(q.k.id); ctx.ui.toast(q.k.say, { kind: 'info' }); ctx.save.write() } } else { q.mode = 'away'; g.visible = false } } continue
     }
     // here: short hops, a peck, a look at you
     q.hop -= dt; const near = q.k.id === 'robin' && S.still > 85 && S.on, k = Math.max(0, 1 - q.t / 0.24)
