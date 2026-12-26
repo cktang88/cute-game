@@ -1,17 +1,18 @@
 /** The mending of the valley, as told by the people it is for (docs/refs/valley-mends.md). explore builds the things; this decides who says what, who turns up, and how a day changes afterwards. The words are in people/works.ts. */
 import * as THREE from 'three'
-import type { Ctx } from '../core/types.ts'
+import type { Ctx, Interactable } from '../core/types.ts'
 import { valley, type Work } from '../core/valley.ts'
 import { bearing, cloth as sailcloth, mending } from '../explore/mend.ts'
 import * as registry from '../ui/registry.ts'
 import { bodies, body, days, release, send, spot, willing, type Body } from './folk.ts'
 import { cloth, Kit, paper, T, V, wood } from './kit.ts'
 import { loose } from './jewelry/bench.ts'
-import { NOTES, SCENES, WORDS } from './people/works.ts'
+import { NOTES, SCENES, TOLD, WORDS } from './people/works.ts'
 import type { Stop } from './people/types.ts'
 import { clearGround } from '../world/flora/api.ts'
 import { link, PLACES, type Spot } from './places.ts'
 import { bubble, hush } from './bubble.ts'
+import { eveningOn } from './evening.ts'
 import { barred, survey } from './sight.ts'
 import { did, person, S, searching, warm } from './state.ts'
 import { easy, news, reward, specials, type Last, speak, talking } from './talk.ts'
@@ -65,39 +66,52 @@ const ROUND: [Stop[], Stop[]] = [[{ h: 0, at: 'home', do: 'home' }, { h: 7, at: 
 let knot: Body | null = null, busy = false
 async function tieKnot(b: Body) {
   const r = await speak(c, b, [...SCENES.knot], ['Would you tie it?', 'I thought you had no time for bridges.']); await speak(c, b, r ? ['I haven\'t.', 'Hold that end. No. That one.'] : ['Want to leave it a thumb of slack, a wet knot.', 'Hold that end. No. That one.'])
-  if (!S.known.includes('footbridge')) S.known.push('footbridge'); knot = null; b.it.priority = 1; willing.delete(b); busy = true; void b.rig?.act('craft'); setTimeout(() => { did('w-fb-knot'); valley.mend('footbridge'); apart() }, 250)
+  if (!S.known.includes('footbridge')) S.known.push('footbridge'); knot = null; b.it.priority = 1; willing.delete(b); busy = true; void b.rig?.act('craft'); setTimeout(() => { did('w-fb-knot'); valley.mend('footbridge'); const go = () => { if (b.busy === 'talk') return void setTimeout(go, 60); busy = false; b.busy = null; apart() }; go() }, 250)
 }
 /** Dorrit, on her way round, looks over and sees that it has a middle. */
 function apart() {
-  const m = fetch('marlow', B(33, 2), B(1.3, 0, Math.PI / 2)), d = body('dorrit'); d.busy = 'shop'; d.inside = false; { const p = B(27, 1); d.pos.set(p.x, c.spaces.world.groundAt(p.x, p.z), p.z) } send(d, B(2.6, 0, -Math.PI / 2)); const t0 = c.time
-  wait(() => c.time - t0 > 6 && (d.there && m.there || c.time - t0 > 26) && quiet(), () => { if (near(60.5, 12.5) > 24) { busy = false; did('w-bridge'); release(c, m); release(c, d); return } void scene([m, d], SCENES.bridge).then(() => { did('w-bridge'); busy = false; warm('marlow', 6); warm('dorrit', 6); m.busy = d.busy = null; release(c, d); m.stop = { h: 15, at: 'footseat', do: 'sit' }; send(m, PLACES.footseat); hold = { b: m, until: c.time + 90 }; m.busy = 'shop'; willing.add(m) }) })
+  const m = body('marlow'), d = body('dorrit')
+  meet('bridge', m, d, [B(33, 2), B(27, 1)], [B(1.3, 0, Math.PI / 2), B(2.6, 0, -Math.PI / 2)], { x: 60.5, z: 12.5 }, () => scene([m, d], SCENES.bridge), () => true, () => { m.stop = { h: 15, at: 'footseat', do: 'sit' }; send(m, PLACES.footseat); hold = { b: m, until: c.time + 90 }; m.busy = 'shop'; willing.add(m) })
 }
 /** Somebody who stays where they are for a little, talkable, before the day takes them back. */
 let hold: { b: Body; until: number } | null = null
 
 // ---------------------------------------------------------------- the wheel
 export const WHEEL = { x: 48.6, z: 87 }, nettleAt: Spot = { x: 54.4, z: 86.1, yaw: 0 }, bettonyAt: Spot = { x: 54.7, z: 87.5, yaw: 0 }
-/** Two people come, separately, to see what has woken up, and find each other there. */
-function meet(id: string, a: Body, b: Body, from: [Spot, Spot], to: [Spot, Spot], at: { x: number; z: number }, play: () => Promise<unknown>) {
-  if (held(a) || held(b)) return; busy = true; fetch(a.v.id, from[0], to[0]); fetch(b.v.id, from[1], to[1]); const t0 = c.time
-  const end = (told: boolean) => { if (told) { did('w-' + id); warm(a.v.id, 6); warm(b.v.id, 6) } busy = false; for (const q of [a, b]) release(c, q) }
-  wait(() => (a.there && b.there || c.time - t0 > 40) && c.time - t0 > 8 && quiet() || near(at.x, at.z) > 45, () => { if (near(at.x, at.z) > 30) return end(false); void play().then(() => end(true), () => end(true)) })
+/** Two people come, separately, to see what has woken up, and find each other there. They stand there talking for as long as you are about, and you may listen, or not: nothing takes the picture or the keys from you unasked. Whoever walks on finds them there again on coming back, and one of them tells it elsewhere (`telling`). */
+function meet(id: string, a: Body, b: Body, from: [Spot, Spot], to: [Spot, Spot], at: { x: number; z: number }, play: () => Promise<unknown>, /** the hours at which they would be out */ awake: () => boolean, after = () => {}) {
+  if (held(a) || held(b)) return; busy = true; fetch(a.v.id, from[0], to[0]); fetch(b.v.id, from[1], to[1]); const t0 = c.time, hook = TOLD.find(q => q.id === id)!.hook.split('|'); let on = false, over = false, turn = 0, calls = 0, call = 0
+  const both = () => a.there && b.there || c.time - t0 > 40, mid = new THREE.Vector3((to[0].x + to[1].x) / 2, 0, (to[0].z + to[1].z) / 2); mid.y = c.spaces.world.groundAt(mid.x, mid.z, a.pos.y + 1) + 0.7
+  const end = (told: boolean) => { if (over) return; over = true; c.interactables.delete(it); busy = false; if (told) { did('w-' + id); warm(a.v.id, 6); warm(b.v.id, 6) } for (const q of [a, b]) if (told || q.busy === 'shop') { q.look = null; release(c, q) } if (told) after(); c.save.write() }
+  const it: Interactable = { space: 'world', position: mid, radius: 4.2, priority: 3, prompt: () => on || over || !both() || !quiet() ? null : `Listen to ${a.v.name} and ${b.v.name}`, interact: () => { on = true; hush(hook[0]); void play().then(() => end(true), () => end(true)) } }; c.interactables.add(it)
+  wait(() => {
+    if (over) return true; if (on) return false; if (near(at.x, at.z) > 45 || c.space.id !== 'world' || !awake() || eveningOn() || a.busy !== 'shop' || b.busy !== 'shop') { end(false); return true }
+    if (!both()) return false; const yaw = Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z); a.dest.yaw = yaw; b.dest.yaw = yaw + Math.PI; a.yaw += Math.atan2(Math.sin(yaw - a.yaw), Math.cos(yaw - a.yaw)) * 0.5; b.yaw += Math.atan2(Math.sin(yaw + Math.PI - b.yaw), Math.cos(yaw + Math.PI - b.yaw)) * 0.5
+    if (c.time > turn) { turn = c.time + 3.4; const q = Math.floor(c.time / 3.4) % 2 ? a : b; void q.rig?.act('talkC') } // one speaks, then the other
+    if (calls < 3 && c.time > call && near(mid.x, mid.z) < 22 && quiet()) { calls++; call = c.time + 24; const q = body(hook[0]); bubble(c, hook[0], () => q.pos.clone().setY(q.pos.y + (q.rig?.height ?? 1) + 0.05), hook[1], 5) }
+    return false }, () => {})
 }
-const byWheel = () => meet('follow', body('bettony'), body('nettle'), [{ x: 74, z: 98, yaw: 0 }, { x: 77, z: 98.6, yaw: 0 }], [bettonyAt, nettleAt], WHEEL, async () => { const b = body('bettony'), n = body('nettle'), book = S.tale.done.includes('tin'); await scene([b, n], SCENES.wheel1, book ? ['"Out on Thursday, for the squeak." It is in Ansel\'s book.', 'Ansel had the stone out, to mend the squeak.'] : ['The stone was gone. Somebody had taken it out, neatly.', 'It had nothing to turn on. The stone was taken out.'], WHEEL); await scene([n, b], [...(book ? SCENES.wheelBook : SCENES.wheelWho), ...SCENES.wheel2], undefined, WHEEL) })
+/** For whoever walked on: what was said there, from one of the two, wherever you meet them. */
+const told = (b: Body) => TOLD.find(q => q.who === b.v.id && valley.has(q.work) && !said(q.id) && person(b.v.id).met && c.time - since[q.work]! > 60) ?? null
+async function telling(b: Body, q: typeof TOLD[number]): Promise<Last> {
+  const p = person(b.v.id), ask = q.ask(S.tale.done.includes('tin')), i = await speak(c, b, q.say, ask.map(a => a[0])), rest = ask[i][1]; await speak(c, b, rest.slice(0, -1)); did('w-' + q.id); if (q.marks?.[i]) did(q.marks[i]!); warm(b.v.id, 6); p.flags = p.flags.filter(f => !/^w\d/.test(f)); p.flags.push('w' + Math.floor(c.clock.day))
+  return { line: rest[rest.length - 1], n: rest.length - 1 }
+}
+const byWheel = () => meet('follow', body('bettony'), body('nettle'), [{ x: 74, z: 98, yaw: 0 }, { x: 77, z: 98.6, yaw: 0 }], [bettonyAt, nettleAt], WHEEL, async () => { const b = body('bettony'), n = body('nettle'), book = S.tale.done.includes('tin'); await scene([b, n], SCENES.wheel1, book ? ['"Out on Thursday, for the squeak." It is in Ansel\'s book.', 'Ansel had the stone out, to mend the squeak.'] : ['The stone was gone. Somebody had taken it out, neatly.', 'It had nothing to turn on. The stone was taken out.'], WHEEL); await scene([n, b], [...(book ? SCENES.wheelBook : SCENES.wheelWho), ...SCENES.wheel2], undefined, WHEEL) }, () => c.clock.hour > 6 && c.clock.hour < 21.5)
 
 // ---------------------------------------------------------------- the fountain
 export const FOUNT = { x: 91, z: 116.2 }
-const byFountain = () => meet('frog', body('sable'), body('wick'), [{ x: 104, z: 108, yaw: 0 }, { x: 80, z: 106, yaw: 0 }], [{ x: 91.7, z: 113.5, yaw: 0 }, { x: 90.3, z: 113.5, yaw: 0 }], FOUNT, async () => { const s = body('sable'), w = body('wick'), r = await scene([s, w], SCENES.fountain1, ['"One evening. Then everybody forgot."', 'Leave the frog in. He has earned it.'], FOUNT); if (r) did('w-frog-kept'); await scene([s, w], SCENES.fountain2[r], undefined, FOUNT) })
+const byFountain = () => meet('frog', body('sable'), body('wick'), [{ x: 104, z: 108, yaw: 0 }, { x: 80, z: 106, yaw: 0 }], [{ x: 91.7, z: 113.5, yaw: 0 }, { x: 90.3, z: 113.5, yaw: 0 }], FOUNT, async () => { const s = body('sable'), w = body('wick'), r = await scene([s, w], SCENES.fountain1, ['"One evening. Then everybody forgot."', 'Leave the frog in. He has earned it.'], FOUNT); if (r) did('w-frog-kept'); await scene([s, w], SCENES.fountain2[r], undefined, FOUNT) }, () => c.clock.hour > 7 && c.clock.hour < 21.5)
 
 // ---------------------------------------------------------------- the mill
 export const MILL = { x: 98, z: 177 }
-const byMill = () => meet('mill', body('isolde'), body('tilly'), [{ x: 120, z: 168, yaw: 0 }, { x: 108, z: 169, yaw: 0 }], [{ x: 111.4, z: 176.4, yaw: 0 }, { x: 110.9, z: 178.8, yaw: 0 }], MILL, async () => { const i = body('isolde'), t = body('tilly'), r = await scene([i, t], SCENES.mill1, ['Nobody wanted you to mind.', 'How did the sails come down?'], MILL); await scene([i, t], [...SCENES.mill2[r], ...SCENES.mill3], undefined, MILL) })
+const byMill = () => meet('mill', body('isolde'), body('tilly'), [{ x: 120, z: 168, yaw: 0 }, { x: 108, z: 169, yaw: 0 }], [{ x: 111.4, z: 176.4, yaw: 0 }, { x: 110.9, z: 178.8, yaw: 0 }], MILL, async () => { const i = body('isolde'), t = body('tilly'), r = await scene([i, t], SCENES.mill1, ['Nobody wanted you to mind.', 'How did the sails come down?'], MILL); await scene([i, t], [...SCENES.mill2[r], ...SCENES.mill3], undefined, MILL) }, () => c.clock.hour > 6 && c.clock.hour < 21.5)
 // ---------------------------------------------------------------- the bell
 export const BELL = { x: -54, z: -93 }
 const FOOT: [Spot, Spot] = [{ x: -48.6, z: -83.8, yaw: 0 }, { x: -46.9, z: -83.4, yaw: 0 }]
 /** Down from the gallery again. */
 const down = () => c.player.position.y < c.spaces.world.groundAt(BELL.x + 5, BELL.z + 9) + 3
-const byBell = () => { if (ringer && ringer.busy === 'shop') { ringer.busy = null; willing.delete(ringer); ringer = null } meet('bell', body('wick'), body('isolde'), [{ x: -36, z: -70, yaw: 0 }, { x: -30, z: -68, yaw: 0 }], FOOT, BELL, async () => { const w = body('wick'), i = body('isolde'), r = await scene([w, i], SCENES.bell1, ['She was on her feet.', 'He let it down for you.']); await scene([w, i], [...SCENES.bell2[r], ...SCENES.bell3]) }) }
+const byBell = () => { if (ringer && ringer.busy === 'shop') { ringer.busy = null; willing.delete(ringer); ringer = null } meet('bell', body('wick'), body('isolde'), [{ x: -36, z: -70, yaw: 0 }, { x: -30, z: -68, yaw: 0 }], FOOT, BELL, async () => { const w = body('wick'), i = body('isolde'), r = await scene([w, i], SCENES.bell1, ['She was on her feet.', 'He let it down for you.']); await scene([w, i], [...SCENES.bell2[r], ...SCENES.bell3]) }, () => c.clock.hour > 6 && c.clock.hour < 22.5) }
 /** Before it is set going Wick comes to stand under it. He is never waited for long. */
 let ringer: Body | null = null, asked = 0
 function callWick() { if (!asked) asked = c.time; const w = body('wick'); if (ringer || held(w) || !quiet()) return; ringer = fetch('wick', { x: -36, z: -70, yaw: 0 }, FOOT[0]); willing.add(ringer) }
@@ -107,7 +121,7 @@ function callWick() { if (!asked) asked = c.time; const w = body('wick'); if (ri
 const ENDS: [Spot, Spot, Spot, Spot][] = [
   [{ x: -6.8, z: 78.4, yaw: 0 }, { x: -5.2, z: 78.6, yaw: 0 }, { x: 12, z: 81, yaw: 0 }, { x: 15, z: 83, yaw: 0 }], [{ x: 93.4, z: 101.4, yaw: 0 }, { x: 95.1, z: 101.5, yaw: 0 }, { x: 72, z: 103, yaw: 0 }, { x: 74, z: 101, yaw: 0 }],
   [{ x: 39.6, z: -10.4, yaw: 0 }, { x: 41.2, z: -10.2, yaw: 0 }, { x: 24, z: -5, yaw: 0 }, { x: 21, z: -3, yaw: 0 }], [{ x: 108.6, z: 173.8, yaw: 0 }, { x: 110.3, z: 174.1, yaw: 0 }, { x: 124, z: 168, yaw: 0 }, { x: 127, z: 167, yaw: 0 }]]
-function byLamps() { const e = ENDS.find(q => near(q[0].x, q[0].z) < 26); if (!e) return; meet('lamps', body('osric'), body('nettle'), [e[2], e[3]], [e[0], e[1]], e[0], async () => { const o = body('osric'), n = body('nettle'), r = await scene([o, n], SCENES.lamps1, ['And then?', 'Did you use the rake?']); await scene([o, n], [...SCENES.lamps2[r], ...SCENES.lamps3]) }) }
+function byLamps() { const e = ENDS.find(q => near(q[0].x, q[0].z) < 26); if (!e) return; meet('lamps', body('osric'), body('nettle'), [e[2], e[3]], [e[0], e[1]], e[0], async () => { const o = body('osric'), n = body('nettle'), r = await scene([o, n], SCENES.lamps1, ['And then?', 'Did you use the rake?']); await scene([o, n], [...SCENES.lamps2[r], ...SCENES.lamps3]) }, () => c.clock.hour > 17 || c.clock.hour < 5.5) }
 
 /** Bread, every morning, for whoever comes by. */
 const TABLE = { x: 94.6, z: 99.4, yaw: 0.05 }; let table: THREE.Group | null = null, loaves: THREE.Object3D | null = null
@@ -133,7 +147,8 @@ export function worksTick(dt: number) {
   if (!c) return; if ((slow += dt) < 0.3) return; slow = 0
   for (const w of [...waits]) if (w.f()) { waits.splice(waits.indexOf(w), 1); w.then() }
   if (hold && c.time > hold.until && hold.b.busy !== 'talk') { hold.b.busy = null; willing.delete(hold.b); hold = null }
-  if (busy || c.space.id !== 'world') return; if (loaves) loaves.visible = c.clock.hour > 6.6 && c.clock.hour < 13
+  if (loaves) loaves.visible = c.clock.hour > 6.6 && c.clock.hour < 13
+  if (busy || c.space.id !== 'world' || eveningOn()) return
   if (valley.has('mill') && !said('mill') && c.time - wound > 15 && c.clock.hour > 6 && c.clock.hour < 21 && near(MILL.x, MILL.z) < 30 && quiet()) return byMill()
   if (!valley.has('bell') && mending.step('bell') === 3 && near(BELL.x, BELL.z) < 30) callWick(); else if (ringer && near(BELL.x, BELL.z) > 60) { if (ringer.busy !== 'talk') { release(c, ringer); ringer = null; asked = 0 } }
   if (valley.has('bell') && !said('bell') && c.time - rang > 10 && c.clock.hour > 6 && c.clock.hour < 22 && near(BELL.x, BELL.z) < 28 && down() && quiet()) return byBell()
@@ -144,19 +159,19 @@ export function worksTick(dt: number) {
   if (valley.has('footbridge') && near(60.5, 12.5) < 18 && !said('bridge') &&
       (said('fb-knot') || said('hail') && S.known.includes('footbridge')) &&
       !held(m) && !held(body('dorrit')) && !c.input.locked && quiet()) {
-    busy = true; return apart()
+    return apart()
   }
   if (!valley.has('footbridge') && mending.step('footbridge') === 3) { if (!knot && near(60.5, 12.5) < 30 && !held(m) && quiet()) { knot = fetch('marlow', B(33, 2), B(1.2, 0.1, -Math.PI / 2)); knot.it.priority = 4; willing.add(knot) } else if (knot?.there && !did1('hail') && near(knot.pos.x, knot.pos.z) < 12) { did('w-hail'); bubble(c, 'marlow', () => m.pos.clone().setY(m.pos.y + (m.rig?.height ?? 1) + 0.05), 'You\'re not tying it with *that*.', 5) } else if (knot && near(60.5, 12.5) > 55 && m.busy === 'shop') { release(c, m); m.it.priority = 1; knot = null } }
   { const d = body('dorrit'), D = Math.floor(c.clock.day); if (!valley.has('footbridge') && !S.known.includes('footbridge') && puff !== D && !d.busy && !d.inside && d.stop?.do !== 'sit' && d.rig && near(d.pos.x, d.pos.z) < 9 && quiet()) { puff = D; bubble(c, 'dorrit', () => d.pos.clone().setY(d.pos.y + (d.rig?.height ?? 1) + 0.05), D % 2 ? 'Can\'t stop. I\'ve got to go the long way round.' : 'Eleven minutes there. Eleven minutes back.', 5) } }
   if (valley.has('wheel') && !said('follow') && c.clock.hour > 6 && c.clock.hour < 21 && c.time - turned > 26) { if (near(WHEEL.x, WHEEL.z) < 26 && quiet()) byWheel() }
   if (valley.has('fountain') && !busy && !said('frog') && c.time - ran > 9 && c.clock.hour > 7.5 && c.clock.hour < 20.5 && near(FOUNT.x, FOUNT.z) < 24 && quiet()) byFountain()
 }
-const did1 = said; let turned = -99, ran = -99, wound = -99, rang = -99, shone = -99, puff = 0; /** so that only breaking a thing again forgets what was said, not loading a save */ const up = { footbridge: false, wheel: false, fountain: false, mill: false, bell: false, lamps: false }
+const did1 = said; let turned = -99, ran = -99, wound = -99, rang = -99, shone = -99, tied = -99, puff = 0; const since: Partial<Record<Work, number>> = { get footbridge() { return tied }, get wheel() { return turned }, get fountain() { return ran }, get mill() { return wound }, get bell() { return rang }, get lamps() { return shone } }; /** so that only breaking a thing again forgets what was said, not loading a save */ const up = { footbridge: false, wheel: false, fountain: false, mill: false, bell: false, lamps: false }
 export function setupWorks(ctx: Ctx) {
   c = ctx; loose.wants = wantsStone; loose.done = q => { S.bearing = q; ctx.inventory.add(BEARING, 1); ctx.save.write() }
   mending.wait.footbridge = () => 'The ropes want somebody who knows a knot'
   bearing.has = x => x.inventory.count(BEARING) ? { name: 'aquamarine', colour: '#79d0dc' } : null; bearing.take = x => { x.inventory.remove(BEARING, 1) }; bearing.none = 'An empty socket, no bigger than a hazelnut. It was not broken: somebody took the old stone out, neatly. It wants another, round and hard and plain. There is a bench at home for that, and *aquamarine* grows near the water.'
-  valley.watch('footbridge', on => { link(WAY, on); const was = up.footbridge; up.footbridge = on; if (was && !on) { S.did = S.did.filter(k => !/^w-(fb-|hail|bridge)/.test(k)); knot = null } }); valley.watch('wheel', (on, fresh) => { if (fresh) { turned = c.time; if (!S.known.includes('wheel')) S.known.push('wheel') } const was = up.wheel; up.wheel = on; if (was && !on) { turned = -99; S.did = S.did.filter(k => !/^w-(wh-|follow)/.test(k)) } })
+  valley.watch('footbridge', (on, fresh) => { if (fresh) tied = c.time; link(WAY, on); const was = up.footbridge; up.footbridge = on; if (was && !on) { S.did = S.did.filter(k => !/^w-(fb-|hail|bridge)/.test(k)); knot = null } }); valley.watch('wheel', (on, fresh) => { if (fresh) { turned = c.time; if (!S.known.includes('wheel')) S.known.push('wheel') } const was = up.wheel; up.wheel = on; if (was && !on) { turned = -99; S.did = S.did.filter(k => !/^w-(wh-|follow)/.test(k)) } })
   valley.watch('fountain', (on, fresh) => { if (fresh) { ran = c.time; if (!S.known.includes('fountain')) S.known.push('fountain') } const was = up.fountain; up.fountain = on; if (was && !on) { ran = -99; S.did = S.did.filter(k => !/^w-(fn-|frog)/.test(k)) } })
   valley.watch('mill', (on, fresh) => { if (fresh) { wound = c.time; if (!S.known.includes('mill')) S.known.push('mill') } const was = up.mill; up.mill = on; breadTable(on); if (was && !on) { wound = -99; S.did = S.did.filter(k => !/^w-mi(-|ll$)/.test(k)) } })
   mending.wait.bell = () => ringer?.there || asked && c.time - asked > 45 ? null : 'Wick is on his way. He would like to be under it'
@@ -168,6 +183,7 @@ export function setupWorks(ctx: Ctx) {
   clearGround(-47.7, -83.6, 3.4); clearGround(40.4, -10.3, 3); clearGround(54.6, 86.8, 1.9); clearGround(56.6, 86.8, 1.3)
   specials.unshift((_, b) => b === knot && !valley.has('footbridge') ? easy(() => tieKnot(b)) : null)
   news.push((_, b) => { const q = word(b); return q ? () => tell(b, q) : null })
+  news.unshift((_, b) => { const q = told(b); return q ? () => telling(b, q) : null })
   registry.registerErrands(() => S.known.filter(k => !valley.has(k as Work) && NOTES[k as Work]).map(k => { const [who, text] = NOTES[k as Work]!(mending.step(k), { stone: c.inventory.count('aquamarine') > 0, cut: c.inventory.count(BEARING) > 0 }); return { who, text } }))
 }
 /** In the player's own voice, when the order book has nothing to say today. */

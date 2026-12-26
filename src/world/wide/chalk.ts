@@ -12,7 +12,7 @@ import { wideHeight } from './ground.ts'
 import { wideColour } from './look.ts'
 
 /** The wall stands this far before the line, so the step in the ground is always behind it. */
-const OUT = 2.7, INNER = -3.8
+const OUT = 2.7, INNER = -6.4, STEP = -3.8 /* the turf starts so far inland, and begins to rise over the step here */
 const lines = CHALK.map((_, i) => { const a = CHALK[Math.max(0, i - 2)], b = CHALK[Math.min(CHALK_LEN, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] as V2 })
 const along = (s: number) => { const i = clamp(Math.floor(s), 0, CHALK_LEN - 1), t = s - i, a = CHALK[i], b = CHALK[i + 1], m = lines[i], n = lines[i + 1], nx = lerp(m[0], n[0], t), nz = lerp(m[1], n[1], t), l = Math.hypot(nx, nz); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), nx / l, nz / l] as const }
 let tops: Float32Array | null = null
@@ -42,7 +42,7 @@ const mesh = (p: Part) => { const g = new THREE.BufferGeometry(); g.setAttribute
 /** The face is a few great masses, as jointed chalk leaves them: each a leaning front between two broken sides, many with the top gone so that a shoulder slopes back. `s` counts points of the line, about U metres each. */
 interface Mass { c: number; w: number; o: number; l: number; r: number; lean: number; tilt: number; cut: number; back: number; id: number }
 const U = 1.65, masses: Mass[] = (() => { const R = rng(4107), out: Mass[] = []; let id = 0
-  for (let c = -6; c < CHALK_LEN + 8; c += 4.5 + 9.5 * R() ** 1.4) { const big = R(), w = 0.7 + 3.2 * R() ** 1.6; out.push({ c, w, o: 0.9 + 4 * big, l: 0.5 + 1.7 * R(), r: 0.5 + 1.7 * R(), lean: 0.035 + 0.06 * R(), tilt: (R() - 0.5) * 0.3, cut: R() < 0.5 ? 1.5 : 0.35 + 0.5 * R(), back: 0.8 + 1.4 * R(), id: id++ })
+  for (let c = -6; c < CHALK_LEN + 8; c += 4.5 + 9.5 * R() ** 1.4) { const big = R(), w = 0.7 + 3.2 * R() ** 1.6; out.push({ c, w, o: 0.9 + 4 * big, l: 0.5 + 1.7 * R(), r: 0.5 + 1.7 * R(), lean: 0.035 + 0.06 * R(), tilt: (R() - 0.5) * 0.3, cut: R() < 0.3 ? 1.5 : 0.35 + 0.45 * R(), back: 0.8 + 1.4 * R(), id: id++ })
     // and a lesser one leaning on its side, broken off lower
     if (R() < 0.75) out.push({ c: c + (R() < 0.5 ? -1 : 1) * (w + 0.8 + 1.4 * R()), w: 0.4 + 0.7 * R(), o: 0.9 + 1.9 * R() * big + 0.6 * R(), l: 0.6 + 1.6 * R(), r: 0.6 + 1.6 * R(), lean: 0.05 + 0.07 * R(), tilt: (R() - 0.5) * 0.5, cut: 0.18 + 0.6 * R(), back: 0.7 + 1.2 * R(), id: id++ }) }
   return out })()
@@ -85,7 +85,7 @@ function faceAt(s: number, y: number, top: number, foot: number) {
 }
 /** Where the turf turns over the edge, and the height of the turf that runs on over the step. */
 const lipAt = (s: number) => { const top = topAt(s); return Math.max(OUT - 0.2, faceAt(s, top - 1.3, top, footAt(s))) + 0.12 + (noise(s * 0.7, 6) - 0.5) * 0.3 }
-function capAt(s: number, d: number) { const [x, z, nx, nz] = along(s), g = (q: number, u = 0) => wideHeight(x + nx * q - nz * u, z + nz * q + nx * u), t = clamp((d - INNER) / 2.6, 0, 1); return Math.max(lerp(g(INNER) + 0.05, topAt(s), t), d < 1 ? Math.max(g(d), g(d - 0.5), g(d + 0.4), g(d, 0.6), g(d, -0.6)) + 0.07 : -99) }
+function capAt(s: number, d: number) { const [x, z, nx, nz] = along(s), g = (q: number, u = 0) => wideHeight(x + nx * q - nz * u, z + nz * q + nx * u), t = clamp((d - STEP) / 2.6, 0, 1); return Math.max(lerp(g(Math.min(d, STEP)) + 0.05, topAt(s), t), d < 1 ? Math.max(g(d), g(d - 0.5), g(d + 0.4), g(d, 0.6), g(d, -0.6)) + 0.07 : -99) }
 
 /** Towards both ends the turf over the step dives under the hill's own. */
 const sink = (s: number, d: number, y: number) => { const k = 1 - smooth(3, 13, Math.min(s, CHALK_LEN - s)); if (!k) return y; const [x, z, nx, nz] = along(s), q = Math.min(d, -0.8); return lerp(y, Math.min(y, wideHeight(x + nx * q, z + nz * q) - 0.4), k) }
@@ -94,7 +94,7 @@ const sink = (s: number, d: number, y: number) => { const k = 1 - smooth(3, 13, 
 function wall(s0: number, s1: number, ds: number, dy: number, shrink = 0) {
   // columns stand on the corners of the masses, so that the corners are true
   const p = part(), hill: number[] = p.T = [], cols: number[] = []; { const n = Math.round((s1 - s0) / ds), fix = shrink ? [] : masses.flatMap(m => [m.c - m.w, m.c + m.w]).filter(f => f > s0 + ds && f < s1 - ds); for (let i = 0; i <= n; i++) { const s = lerp(s0, s1, i / n); if (!fix.some(f => Math.abs(f - s) < ds * 0.6)) cols.push(s) } for (const f of fix) cols.push(f - 0.05, f + 0.05); cols.sort((a, b) => a - b) }
-  const n = cols.length, NY = Math.ceil(30 / dy), FLAT = 6, ROLL = [[-1.5, -0.03, 1], [-0.75, -0.12, 1], [-0.22, -0.34, 1], [0.04, -0.72, 0.8], [0, -1.15, 0.45]] as const, HEAD = FLAT + ROLL.length, rows = HEAD + NY, D = new Float32Array(n * NY)
+  const n = cols.length, NY = Math.ceil(30 / dy), FLAT = 9, ROLL = [[-1.5, -0.03, 1], [-0.75, -0.12, 1], [-0.22, -0.34, 1], [0.04, -0.72, 0.8], [0, -1.15, 0.45]] as const, HEAD = FLAT + ROLL.length, rows = HEAD + NY, D = new Float32Array(n * NY)
   const info = cols.map((s, i) => { const top = topAt(s), foot = footAt(s), y0 = top - 1.5, h = (y0 - foot + 1.4) / (NY - 1); for (let r = 0; r < NY; r++) D[i * NY + r] = faceAt(s, y0 - r * h, top, foot); return { s, top, foot, y0, h } })
   if (shrink) { const E = D.slice(); for (let i = 0; i < n; i++) for (let r = 0; r < NY; r++) { let m = 99; for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) m = Math.min(m, E[clamp(i + u, 0, n - 1) * NY + clamp(r + v, 0, NY - 1)]); D[i * NY + r] = m } } // what casts the shadow lies behind the face everywhere, or light and shade would tear
   const get = (i: number, r: number) => D[clamp(i, 0, n - 1) * NY + clamp(r, 0, NY - 1)]
@@ -162,18 +162,18 @@ vec3 chalkAlbedo(){
   vec3 bump = vec3(g.x - .5, g.y - .5, g.x - .5) * .8 * near + vec3(g2.x - .5, g2.y - .5, g2.x - .5) * .5; 
   // broken faces, large and small, softest where rain has run
   { float tA, tB, n1 = 1. - smoothstep(60., 170., dist), n2 = 1. - smoothstep(14., 50., dist); vec3 w = vW + (vec3(m2, m3, m2) - .5) * .35; vec4 A = cP(w * vec3(.45, .11, .45), tA), B = cP(w * vec3(1.35, .34, 1.35) + 7., tB);
-    bump += A.xyz * vec3(.34, .06, .34) + B.xyz * vec3(.20, .07, .20) * n1; c *= mix(1., .94 + .12 * tA, .7);
+    bump += A.xyz * vec3(.22, .05, .22) + B.xyz * vec3(.15, .06, .15) * n1; c *= mix(1., .94 + .12 * tA, .7);
     // hairline joints and crumbled grain
     vec2 gp = fp * vec2(3.1, 1.5); float g0 = cF(gp), gx = cF(gp + vec2(.18, 0.)) - g0, gy = cF(gp + vec2(0., .18)) - g0; vec3 along = normalize(vec3(N.z, 0., -N.x) + 1e-4); bump -= (along * gx + vec3(0., 1., 0.) * gy) * 1.5 * n2; }
   float turf = smoothstep(.35, .65, vC.y + (cF(vec2(s * 1.6, vW.y * 1.1)) - .5) * 1.1) * smoothstep(.1, .45, N.y + .5 * smoothstep(.02, .2, vC.z)) * mix(smoothstep(.42, .68, N.y + (m3 - .5) * .3), 1., smoothstep(.02, .1, vC.z)); vec3 gr = texture2D(uGroundTex, vHill / ${WIDE_SIZE}. + .5).rgb; float gm = max(gr.g, .02); gr = mix(vec3(.19, .25, .065), gr, smoothstep(-.02, .05, gr.g - gr.r)) * (.62 + .75 * cF(vW.xz * 3.1)) ; c = mix(c, gr * mix(vec3(.55, .6, .6), vec3(1.), smoothstep(-.1, .5, N.y)), turf);
-  if (turf > .01){ vec4 tg = texture(uDetail, vec3(vW.xz * .62, 0.)); c *= mix(1., .45 + 1.1 * tg.z, turf * near); bump = mix(bump, vec3(tg.x - .5, 0., tg.y - .5) * 1.2 * near, turf); } { vec3 F = normalize(cross(dFdx(vW), dFdy(vW))); N = normalize(mix(N, F * sign(dot(F, N)), .55 * (1. - turf) * smoothstep(3., 9., dist))); } cN = normalize(N + bump); return c;
+  if (turf > .01){ vec4 tg = texture(uDetail, vec3(vW.xz * .62, 0.)); c *= mix(1., .45 + 1.1 * tg.z, turf * near); bump = mix(bump, vec3(tg.x - .5, 0., tg.y - .5) * 1.2 * near, turf); } { vec3 F = normalize(cross(dFdx(vW), dFdy(vW))); N = normalize(mix(N, F * sign(dot(F, N)), .55 * (1. - turf) * smoothstep(3., 9., dist) * (1. - smoothstep(.12, .35, abs(N.y))))); } cN = normalize(N + bump); return c;
 }`
 export function chalkMaterial(ctx: Ctx) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'chalk'; m.customProgramCacheKey = () => 'chalk'
   m.onBeforeCompile = s => { Object.assign(s.uniforms, { uDetail: detailUniform, uGroundTex: { value: wideColour() } })
     s.vertexShader = 'attribute vec2 aHill; varying vec2 vHill; attribute vec4 aChalk; varying vec3 vW, vWN; varying vec4 vC;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvC = aChalk; vHill = aHill; vW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + FRAG).replace('#include <map_fragment>', 'diffuseColor.rgb = chalkAlbedo();').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = cR;').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(cN, 0.)).xyz);')
-      .replace('#include <aomap_fragment>', '#if NUM_DIR_LIGHTS > 0\nif (vC.y < .5) reflectedLight.directDiffuse *= smoothstep(.0, .34, dot(normalize(vNormal), directionalLights[0].direction)); // light goes by the planes, not by the grain\n#endif\nreflectedLight.indirectDiffuse *= mix(.35, 1., vC.x); if (vC.y < .5) reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, dot(reflectedLight.indirectDiffuse, vec3(.3, .55, .15)) * vec3(1.20, 1.30, 1.98), .85);') }
+      .replace('#include <aomap_fragment>', '#if NUM_DIR_LIGHTS > 0\nif (vC.y < .5) reflectedLight.directDiffuse *= smoothstep(.02, .46, dot(normalize(vNormal), directionalLights[0].direction)); // light goes by the planes, not by the grain\n#endif\nreflectedLight.indirectDiffuse *= mix(.35, 1., vC.x); if (vC.y < .5) reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, dot(reflectedLight.indirectDiffuse, vec3(.3, .55, .15)) * vec3(1.20, 1.30, 1.98), .85);') }
   void ctx; return m
 }
 /** Where the arch leaves the cliff. */

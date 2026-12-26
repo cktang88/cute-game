@@ -25,7 +25,7 @@ const gate = (out: number, side = 0): [number, number] => [FOLD.x + Math.cos(GAT
 function nearest(): Spot { let q: Spot = { x: GIANT.x, z: GIANT.z, r: 20 }, d = 1e9; SHEEP.forEach((_, i) => { if (inside(i)) return; const s = f?.flock[i], [x, z] = s ? [s.x, s.z] : place(i), e = away(x, z); if (e < d) { d = e; q = { x, z } } }); return q }
 const steps = (): Step[] => { const salt = c.inventory.count(SALT) > 0
   return [...(salt && !ready() ? [{ text: 'Put salt in the sheepfold', done: false, at: { x: FOLD.x, z: FOLD.z } }] : []), ...(has('sh-salt') ? [] : [{ text: f?.held ? 'Carry it into the sheepfold' : 'Bring a sheep to the fold', count: `${Math.min(NEED, count())} of ${NEED}`, done: ready(), at: f?.held ? { x: FOLD.x, z: FOLD.z } : nearest() }]),
-    { text: 'Be at the fold at seven', count: seven() ? undefined : 'evening', done: has('sh-home'), at: { x: FOLD.x, z: FOLD.z } }] }
+    { text: seven() ? 'Wait by the gate of the fold' : 'Be at the fold at seven', count: seven() ? undefined : 'evening', done: has('sh-home'), at: { x: FOLD.x, z: FOLD.z } }] }
 
 function call() {
   f = createSheep(c, { x: GIANT.x, z: GIANT.z, r: 34, count: SHEEP.length, fold: FOLD, breed: 'down', fixed: () => busy, name: i => SHEEP[i].name, at: SHEEP.map((_, i) => place(i)), home: SHEEP.map((_, i) => has('sh-home') ? night() : inside(i)) }); f.group.name = 'shop:the seven sheep'
@@ -65,6 +65,8 @@ export function setupFlock(ctx: Ctx) {
   c = ctx; if (!open()) return
   leads.add({ id: 'flock', title: 'Seven who would rather not', who: 'Pell', status: () => has('sh-home') ? 'done' : has('sh-seen') ? 'open' : 'hidden', at: () => ({ x: FOLD.x, z: FOLD.z }), steps })
   ctx.events.on('sheep-home', e => { if (e.flock !== f || busy) return; f!.flock.forEach((s, i) => { if (!s.home || inside(i)) return; did('sh-h' + i); did('sh-seen'); const n = count(); c.ui.toast(SHEEP[i].in + (n === NEED ? ' The others have stopped eating, and are looking this way.' : ''), { kind: 'good', title: SHEEP[i].name }) }); leads.refresh(); c.save.write() })
+  // seven o'clock comes when you say that you will wait for it, not over your head
+  ctx.interactables.add({ space: 'world', position: V(FOLD.x, FOLD.z, 0.3), radius: 12, priority: 0.6, prompt: () => !busy && !has('sh-home') && ready() && seven() && !f?.held && !talking() && !c.player.carried ? 'Wait by the gate for seven' : null, interact: () => void evening() })
   ctx.interactables.add({ space: 'world', position: V(FOLD.x, FOLD.z, 0.3), radius: 3.4, priority: 0.8, prompt: () => busy || has('sh-home') || has('sh-salt') || !c.inventory.count(SALT) ? null : 'Put salt in the fold', interact: () => { if (!c.inventory.remove(SALT)) return; did('sh-salt'); did('sh-seen'); c.audio.play('place'); c.ui.toast('A heap of salt, on the flat stone where it always used to be. Far off on the hill seven heads have come up.', { kind: 'good', title: 'Salt in the fold' }); leads.refresh(); c.save.write() } })
   pellSays.push(() => has('sh-seen') && !has('sh-home') && !has('sh-lent') ? async say => { await bit(say, LENT); did('sh-lent') } : null)
   news.push((x, b) => { const id = b.v.id, q = AT_HOME[id], k = has('sh-home') ? 'after' : 'before', key = `sh-${k[0]}-${id}`; if (!q || !has('sh-seen') || has(key) || !person(id).met || k === 'after' && has('sh-night@' + Math.floor(x.clock.day)) /* she shut the gate last night, so a night has to have been */) return null; const l = q[k]; return async () => { await speak(x, b, l.slice(0, -1)); did(key); warm(id, 2); return { line: l[l.length - 1], n: l.length - 1 } } })
@@ -77,7 +79,6 @@ export function flockTick(dt: number) {
   if (f!.held !== up) { up = f!.held; if (up) { const i = f!.flock.indexOf(up); did('sh-seen'); if (!has('sh-u' + i)) { did('sh-u' + i); c.ui.toast(SHEEP[i].up, { kind: 'info', title: SHEEP[i].name }) } } leads.refresh() }
   if ((slow += dt) < 0.4) return; slow = 0
   if (!has('sh-seen')) { met = f!.flock.some(s => away(s.x, s.z) < 9) ? met + 1 : 0; if (met > 1) { did('sh-seen'); c.ui.toast(FIRST, { kind: 'info', title: 'Seven who would rather not' }); leads.refresh() } }
-  if (!has('sh-home') && ready() && seven() && !f!.held && away(FOLD.x, FOLD.z) < 17 && !talking() && !c.input.locked && !c.ui.openPanel && c.player.state !== 'sit' && !c.player.carried) void evening()
 }
 export const flockTest = { FOLD, gate, steps, place, get f() { return f }, get busy() { return busy }, /** a loaded save, or a test: everybody where they belong now */ reset() { f?.flock.forEach((s, i) => set(s, i, has('sh-home') ? night() : inside(i))) } }
 dev({ group: 'People', label: 'The seven sheep on the downs', find: 'flock fold pell salt', state: () => !open() ? 'Only with the wide country' : has('sh-home') ? 'They come in at seven' : `${count()} in the fold${has('sh-salt') ? ', salt laid' : ''}`, actions: {
