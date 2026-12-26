@@ -1,7 +1,7 @@
 /** The mountains round the valley: great leaning buttresses of the same stone as the cliffs, where the height grid could only draw cones, needles and curtains. */
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
-import { GORGE, HALF, heightAt, pathDist, slopeAt, waterAt } from '../layout.ts'
+import { GORGE, HALF, canGo, heightAt, pathDist, slopeAt, waterAt } from '../layout.ts'
 import { WIDE } from '../lands.ts'
 import { shadowProxy } from '../sun.ts'
 import { roadDist } from '../wide/ground.ts'
@@ -17,7 +17,7 @@ import { seeThrough } from '../../critters/veil.ts'
 /** Things to use that stand on steep ground: [x, z, metres to leave free]. */
 const KEEP = [/* the Elbow, a run on a tea tray (src/play/sledge.ts) */ [-130, 270, 12], [-125, 279, 12], [-122, 290, 11], [-122, 301, 9], [178.5, 137.5, 5], [96, 310, 5]] as const
 /** Hollows between the stones that one falls into and cannot leave (tools/ringwalk.mjs finds them): a boulder is wedged in each. x, z, metres across. */
-const WEDGED = [[-169.2, -149.9, 6.5], [184.7, 145.4, 5], [55.5, -223.6, 5]] as const
+const WEDGED = [[-169.4, -147.8, 8.4], [184.7, 145.4, 5], [55.5, -223.6, 5]] as const
 /** The peak over Silver Thread: a few great masses with one way of breaking. Metres from the middle of the valley, metres across, width, depth, rise, broken corner. */
 const GREAT = [[258, 2, 52, 44, 49, 0], [241, -37, 38, 46, 10, 0], [244, 41, 44, 48, -3, 1], [224, 29, 20, 24, 5, 1]] as const
 export const UNIT = 5
@@ -50,10 +50,17 @@ export const underMassif = (x: number, z: number) => massifTop(x, z) > heightAt(
 function harden(ctx: Ctx, blocks: Block[]) {
   for (const b of blocks) for (const piece of b.solids) { const m = big(piece), R = .6; for (let i = Math.floor((m.lo[0] - R) * UNIT / C); i <= Math.floor((m.hi[0] + R) * UNIT / C); i++) for (let j = Math.floor((m.lo[2] - R) * UNIT / C); j <= Math.floor((m.hi[2] + R) * UNIT / C); j++) { const k = i + ',' + j, l = cells.get(k); if (!l) cells.set(k, [b]); else if (!l.includes(b)) l.push(b) } }
   const W = ctx.spaces.world, was = W.clamp, safe = new THREE.Vector3()
-  const inside = (p: THREE.Vector3) => { const l = at(p.x, p.z); if (!l) return null; for (const b of l) for (const k of b.solids) { const m = big(k); if (past(m, p.x / UNIT, (p.y + .6) / UNIT, p.z / UNIT) < .06) return m } return null }
-  W.clamp = p => { was.call(W, p); for (let n = 0; n < 3; n++) { const m = inside(p); if (!m) { safe.copy(p); return }
-    const dx = p.x / UNIT - m.c[0], dz = p.z / UNIT - m.c[2], l = Math.hypot(dx, dz) || 1; let u = .05; while (u < 2 && past(m, p.x / UNIT + dx / l * u / UNIT, (p.y + .6) / UNIT, p.z / UNIT + dz / l * u / UNIT) < .06) u += .05; if (u >= 2) break; p.x += dx / l * u; p.z += dz / l * u }
-    if (inside(p) && safe.distanceTo(p) < 4) { p.x = safe.x; p.z = safe.z } }
+  // the body must be clear of the stone; the feet may sink in a little, as on any rough top. Gives how deep, and which way is out along the level
+  let gx = 0, gz = 0
+  const inside = (x: number, y: number, z: number) => { const l = at(x, z); let worst = 0; if (l) for (const b of l) for (const k of b.solids) { const m = big(k), X = x / UNIT, Z = z / UNIT; if (X < m.lo[0] - .6 || X > m.hi[0] + .6 || Z < m.lo[2] - .6 || Z > m.hi[2] + .6 || y / UNIT > m.hi[1] + .6) continue
+    for (const [up, free] of [[.6, .3], [.2, -.3]]) { const Y = (y + up) / UNIT, d = free / UNIT - past(m, X, Y, Z); if (d * UNIT <= worst) continue; worst = d * UNIT; const e = .03, a = past(m, X + e, Y, Z) - past(m, X - e, Y, Z), c = past(m, X, Y, Z + e) - past(m, X, Y, Z - e), n = Math.hypot(a, c); if (n > .004) { gx = a / n; gz = c / n } else { const u = X - m.c[0], v = Z - m.c[2], w = Math.hypot(u, v) || 1; gx = u / w; gz = v / w } } } return worst }
+  // out along the surface in short steps, never far at once; whoever finds no way out so stays where they last stood free
+  const q = new THREE.Vector3()
+  W.clamp = p => { was.call(W, p); let d = inside(p.x, p.y, p.z), way = 0; for (let n = 0; n < 7 && d > 0 && way < .8; n++) { const s = Math.min(d + .02, .3); p.x += gx * s; p.z += gz * s; way += s; d = inside(p.x, p.y, p.z) }
+    if (way && d <= 0) { q.copy(p); was.call(W, q); if (Math.hypot(q.x - p.x, q.z - p.z) > .01) d = 1 }
+    if (d <= 0) { if (way) { const g = heightAt(p.x, p.z); if (g > p.y && g < p.y + .7) p.y = g } /* put out uphill: on the ground, not in it */ safe.copy(p); return }
+    if (safe.distanceTo(p) < 4) { p.x = safe.x; p.z = safe.z; if (inside(p.x, p.y, p.z) > 0) p.y = safe.y } }
+  W.shut = (x, y, z) => !canGo(x, z) || inside(x, y, z) > .1
   W.platforms.add(massifTop)
   // trees that would stand in the stone are gone before the forest is drawn; what is sown later still reads the forest as it grew
   const st = theStand(); for (const l of [st.trees, st.saplings, st.logs, st.stumps] as { x: number; z: number }[][]) { let n = 0; for (const t of l) if (!underMassif(t.x, t.z)) l[n++] = t; l.length = n }
