@@ -1,12 +1,12 @@
 /** The floor plan. Pure data and queries. Metres, y up, front door faces +z (south). Attic and cellar sit far off to the side. */
-export type RoomId = 'hall' | 'living' | 'kitchen' | 'bedroom' | 'library' | 'conservatory' | 'studio' | 'gallery' | 'bathroom' | 'attic' | 'cellar' | 'terrace' | 'cafe'
+export type RoomId = 'hall' | 'living' | 'kitchen' | 'bedroom' | 'library' | 'conservatory' | 'studio' | 'gallery' | 'bathroom' | 'attic' | 'cellar' | 'terrace' | 'cafe' | 'lighthouse'
 export type Side = 'n' | 's' | 'e' | 'w'
-export type ZoneId = 'main' | 'attic' | 'cellar' | 'cafe'
+export type ZoneId = 'main' | 'attic' | 'cellar' | 'cafe' | 'lighthouse'
 export interface Room {
   id: RoomId; name: string; zone: ZoneId; x0: number; x1: number; z0: number; z1: number; h: number
   ceil: 'beams' | 'flat' | 'coffer' | 'glass' | 'lantern' | 'slope' | 'vault' | 'gable' | 'slats' | 'bower' | 'open'; /** wall height where the ceiling slopes */ eave?: number
   /** lower wall treatment */ lower: 'dado' | 'tall' | 'tongue' | 'tile' | 'brick' | 'none'
-  cost: number; mats: [string, number][]; blurb: string
+  cost: number; mats: [string, number][]; blurb: string; /** a round room: its box is the square round it */ round?: boolean
 }
 const R = (id: RoomId, name: string, zone: ZoneId, b: [number, number, number, number], h: number, ceil: Room['ceil'], lower: Room['lower'], cost: number, mats: [string, number][], blurb: string): Room => ({ id, name, zone, x0: b[0], x1: b[1], z0: b[2], z1: b[3], h, ceil, lower, cost, mats, blurb })
 export const ROOMS: Room[] = [
@@ -24,6 +24,8 @@ export const ROOMS: Room[] = [
   R('terrace', 'Garden terrace', 'main', [-9.9, -2.7, 6.7, 10.9], 3.4, 'open', 'none', 0, [], 'Outdoors, but with chairs.'),
   // not in the house at all: the tearoom on the green. Seen the same way round as the building outside, whose front is +z here
   R('cafe', 'The tearoom', 'cafe', [125.2, 134.8, -3.5, 3.5], 3.55, 'beams', 'tongue', 0, [], 'It smells of rain, sugar and somebody having had an idea.'),
+  // the foot of the lighthouse in the Saltings (tower.ts): only there while somebody is inside
+  { ...R('lighthouse', 'The lighthouse', 'lighthouse', [156.9, 163.1, -3.1, 3.1], 4.4, 'beams', 'none', 0, [], 'Everything in it is round, except the days.'), round: true },
 ]
 export const room = (id: RoomId) => ROOMS.find(r => r.id === id)!
 export const WALL = 0.15
@@ -60,6 +62,7 @@ export const OPENINGS: Opening[] = [
   o('attic-e', 'window', 'attic', 'e', 0, 2.2, 0.6, 2.8, { arched: true, bars: [4, 5] }), o('attic-w', 'window', 'attic', 'w', 0, 1.6, 0.7, 2.6, { arched: true, bars: [4, 4] }),
   o('cellar-e', 'window', 'cellar', 'e', 1.6, 1.0, 1.75, 2.4, { bars: [3, 2] }),
   o('cafe-door', 'front', 'cafe', 's', 126.8, 1.2, 0, 2.6, { arched: true }), o('cafe-s', 'window', 'cafe', 's', 131.2, 4.6, 0.95, 3.1, { bars: [8, 4] }), o('cafe-e1', 'window', 'cafe', 'e', -1.55, 1.3, 1.15, 3.0, { arched: true, bars: [3, 4] }), o('cafe-e2', 'window', 'cafe', 'e', 1.55, 1.3, 1.0, 3.0, { arched: true, bars: [3, 4] }), o('cafe-w', 'window', 'cafe', 'w', 0, 1.7, 1.3, 3.0, { shape: 'moon', bars: [4, 4] }), o('cafe-n', 'window', 'cafe', 'n', 132.35, 1.3, 1.25, 2.85, { bars: [3, 4] }),
+  o('tower-door', 'front', 'lighthouse', 's', 160, 1.22, 0, 2.55, { arched: true }), o('tower-e', 'window', 'lighthouse', 'e', 0, 0.8, 2.0, 3.35, { arched: true, bars: [2, 3] }), o('tower-n', 'window', 'lighthouse', 'n', 160, 1.05, 1.04, 2.3, { arched: true, bars: [2, 3] }), o('tower-w', 'window', 'lighthouse', 'w', 0, 1.0, 1.5, 3.0, { arched: true, bars: [2, 3] }),
 ]
 /** Stairs climb north along the hall's west wall. */
 export const STAIR = { x0: -2.4, x1: -1.25, z0: -3.1, z1: 1.0, steps: 15, rise: 0.226 }
@@ -68,8 +71,10 @@ export const SPOTS = {
   attic: { x: 57.3, z: 2.3, yaw: Math.PI / 2 }, cellar: { x: -57.7, z: -2.2, yaw: -Math.PI / 2 },
   /** Where you arrive: far enough in for the view to stand back. */ atticIn: { x: 60.2, z: 1.6, yaw: Math.PI / 2 }, cellarIn: { x: -60.6, z: -1.7, yaw: -Math.PI / 2 },
 }
-/** The rooms of the house, without the tearoom. */
-export const HOUSE = ROOMS.filter(r => r.id !== 'cafe')
+/** Not in the house at all: other people's places. */
+export const away = (id: string) => id === 'cafe' || id === 'lighthouse'
+/** The rooms of the house itself. */
+export const HOUSE = ROOMS.filter(r => !away(r.id))
 export const owned = new Set<RoomId>(['hall', 'living', 'kitchen', 'bedroom'])
 /** Along-wall unit u and inward normal for each side. Local x runs along the wall, local z points into the room. */
 export const SIDES: Record<Side, { yaw: number }> = { n: { yaw: 0 }, s: { yaw: Math.PI }, w: { yaw: Math.PI / 2 }, e: { yaw: -Math.PI / 2 } }
@@ -93,7 +98,9 @@ export function openingsOn(r: Room, s: Side): SideOpening[] {
   }
   return out
 }
-export const inRoom = (r: Room, x: number, z: number, m = 0) => x >= r.x0 + m && x <= r.x1 - m && z >= r.z0 + m && z <= r.z1 - m
+/** The nearest point to x, z that is at least m from the walls. */
+export const within = (r: Room, x: number, z: number, m = 0): [number, number] => { if (!r.round) return [Math.max(r.x0 + m, Math.min(r.x1 - m, x)), Math.max(r.z0 + m, Math.min(r.z1 - m, z))]; const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, d = Math.hypot(x - cx, z - cz), k = (r.x1 - r.x0) / 2 - m; return d <= k ? [x, z] : [cx + (x - cx) / d * k, cz + (z - cz) / d * k] }
+export const inRoom = (r: Room, x: number, z: number, m = 0) => r.round ? Math.hypot(x - (r.x0 + r.x1) / 2, z - (r.z0 + r.z1) / 2) <= (r.x1 - r.x0) / 2 - m : x >= r.x0 + m && x <= r.x1 - m && z >= r.z0 + m && z <= r.z1 - m
 export function roomAt(x: number, z: number, m = 0): Room | null { for (const r of ROOMS) if (owned.has(r.id) && inRoom(r, x, z, m)) return r; return null }
 /** Doorway rectangles between owned rooms, for walking and for keeping clear. */
 export function passages() {
@@ -111,5 +118,5 @@ export function houseGround(x: number, z: number) {
   return -Infinity
 }
 export const ZONES: Record<ZoneId, { x0: number; x1: number; z0: number; z1: number; h: number }> = {
-  main: { x0: -16.8, x1: 17, z0: -11.8, z1: 11.4, h: 6.6 }, attic: { x0: 55.5, x1: 65.1, z0: -3.9, z1: 3.9, h: 4.25 }, cellar: { x0: -65.5, x1: -56.1, z0: -3.7, z1: 3.7, h: 3.5 }, cafe: { x0: 124.7, x1: 135.3, z0: -4, z1: 4, h: 3.9 },
+  main: { x0: -16.8, x1: 17, z0: -11.8, z1: 11.4, h: 6.6 }, attic: { x0: 55.5, x1: 65.1, z0: -3.9, z1: 3.9, h: 4.25 }, cellar: { x0: -65.5, x1: -56.1, z0: -3.7, z1: 3.7, h: 3.5 }, cafe: { x0: 124.7, x1: 135.3, z0: -4, z1: 4, h: 3.9 }, lighthouse: { x0: 156.4, x1: 163.6, z0: -3.6, z1: 3.6, h: 4.8 },
 }

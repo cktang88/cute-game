@@ -108,7 +108,7 @@ Seen by the player, in other folders: a dotted hole through the blanket in bed; 
 - `point.ts` says what the player points at: the free mouse, the middle of the view with the mouse caught, or nothing (pad, keys alone, finger). While nothing moves, the choice does not change.
 - One press does one square; holding goes along whatever is pointed at, with the same act. A whole bed only by its named button. R, or a click on a bed, shows it from above.
 - **A choice is good for one planting** (the owner's rule). E on an empty square always opens everything you own, over that square, with the cursor on what went in last: E, E repeats it on purpose. 1 to 9 plant in the square at once. From above you mark squares first (click or draw), then choose once for exactly those; if the seeds run out, the rest stay marked. Nothing is remembered as "in hand" (`seeds.ts`; every job in `garden.ts` carries its own seed).
-- Cards are sorted once a day, what you own first, and keep their numbers in between.
+- Every kind keeps its number for good; new kinds go to the end.
 - Checks: `node tools/gardentest.mjs`, 33: also six kinds on six neighbouring squares by keys, mouse, finger and pad, with nothing planted unasked.
 - **Third blind player** (before this): clear 5, harvest 8, plant 6, variety 6, not tedious 5, fourth day 7.
 - **Fourth blind player**, asked for a lavender row, a strawberry row and one carrot in a corner: got exactly that, no wrong square. Choosing the square **8**, choosing what to plant **6**, clear 5, plant and look after 7, harvest 8, not tedious 5, another day 7. The low scores: card numbers that moved, a second hold that opened the seeds instead of digging on, the key offering another crop in a square just picked, buttons that shifted, and the way to bed and its three naps.
@@ -119,6 +119,23 @@ Seen by the player, in other folders: a dotted hole through the blanket in bed; 
 - `meadow.ts` picks what flora's `pickable()` offers: 25 kinds. Point and press (the hero walks the last steps), or stand by it. Keep the key down and walk and you go on with the same kind.
 - Fifteen new items (`meadowmodels.ts`, tag `wild`): cornflower, buttercup, lupin, cow-parsley, sorrel, iris, meadow-lily, moonflower, clover, browncap, glimmercap, reed, fern, seedhead, twig. Uses: vases take the nine flowers; the compost heap takes everything. The house has been asked to take reeds, ferns, seed heads and twigs in jars (tag `vase`), the café about teas.
 - `compost.ts`: the heap by the gate. 24 of anything, or 16 when green and dry are mixed, make one load by morning; a load feeds eight plants (faster, likelier perfect).
-- The barrow pays in full for the first sixteen of a wild kind and a sixth for the rest. The stall has its own falling demand and was not changed.
+- The barrow pays its price in full for the first sixteen of a wild kind and a sixth for the rest. The stall has its own falling demand and was not changed.
 - The bag keeps everything tagged `wild` in one cell and one tab.
 - `node tools/meadowtest.mjs` walks 60 m through a meadow, a wood and Lamplight Hollow. Nothing to pick on: green dock leaves, grass plumes, broad and strap leaves, moss, fallen leaves, pebbles, bushes without fruit, saplings.
+
+## The market barrow
+`market.ts`. Empty it says "Sell from the barrow", loaded "Barrow: 29 things, 136 petals tomorrow". The panel says who, when and how much, with the price here and at the stall; load by kind and number, take back until it leaves; perfect, rare and cross-bred things only on a second press. At six Tilly (busy as a guest in `shop/folk.ts`) comes and wheels it off, at seven she brings it back with a purse and a slip. Not near, or Tilly not free: it has simply happened. A purse nobody takes comes by post at ten in the evening. `node tools/barrowtest.mjs`, 12 checks. **Not judged, not played.** Tilly rather than Teasel, who is awake on Tuesdays only; the wagon driver may take over, world has been asked.
+
+## Player five (blind, on 4556525)
+Planted a plan of seven kinds in eight squares exactly, by mouse and by keys. Scores: choosing the square 9 from above, about 3 in the walking view; choosing what to plant 8; clear what to do 7; gathering 7; planting 7; harvest 6; not tedious 7; another day 7.
+Fixed since: a picked square could stay busy for good and look empty; "nearly ripe" flowers stood in full bloom (now fat buds, only ripe is open); card numbers changed overnight (now fixed for good); a click picks in the wild too; clover and twigs no longer talk over a flower. Open: the camera inside the garden (critters), why clover and seed heads cannot be planted is nowhere said, tending does not say what it did.
+
+## Rare finds
+`rare.ts` holds the 34 kinds (seven giants, glowing, white, black, golden, striped, frosted at dawn, twins, a four-leaved clover, and one that only comes on Tuesdays): what each is a sort of, its words, its hint, when and where it likes to be. The models are the everyday ones repainted, swollen, doubled or lit. `rarefinds.ts` puts them out: every 30 m of walking is one chance (1 in 110, better the longer nothing came), 28 to 55 m ahead, out of sight, beside its own kin. It stays until picked or three days, is saved, and never goes while you are near. No marker: size, light, small wings round it, a ting within 8 m. Picking: closer view, a longer pull, then held up on both paws. Planted, one in three comes true. All in developer mode under Farm ("Rare: ..."). `node tools/raretest.mjs [folder] [id@hour,...]`, 7 checks.
+Not yet: judged against references, played blind, uses at the bench, in the kitchen and with neighbours. Frame cost not measured.
+
+## One fruit by hand
+Point at a fruit within reach and the prompt says "Pick an orchard apple": that one, and only that one. Point at the tree and it is shaken as before. Berry bushes keep giving a handful.
+
+## Tests
+`gathertest` is in five parts now (garden, faces, beds, wild, cups), two at a time by itself, `JOBS=4` for more, or one by name: `node tools/gathertest.mjs faces`.

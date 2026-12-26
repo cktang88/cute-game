@@ -80,7 +80,7 @@ def({ id: 'floor-cushion', name: 'Floor cushions', group: 'Seating', col: 'Ateli
 def({ id: 'studio-stool', name: 'Bentwood bar stool', group: 'Seating', col: 'Harbour', kind: 'floor', size: [0.4, 0.62, 0.4], price: 34, desc: 'Perch, survey, comment.', wood: 'ash', seats: [{ x: 0, y: 0.62, z: 0 }], build(b, o) { b.mat(o.wood).lathe([[0, 0.585], [0.16, 0.585], [0.175, 0.597], [0.175, 0.612], [0.16, 0.622], [0, 0.612]], 0, 0, 0, { seg: 24 }); b.four(0.09, 0.09, () => splay(b, 0.59, 0.07, 0.02)); b.tube([[0.14, 0.2, 0], [0, 0.2, 0.14], [-0.14, 0.2, 0], [0, 0.2, -0.14]], 0.008, { closed: true, seg: 24 }) } })
 // ---- beds
 const bedSeat = [{ x: 0, y: 0.62, z: 0.2 }]
-const bedding = (b: Build, o: Opts, w: number, y: number, L = 1.9) => {
+export const bedding = (b: Build, o: Opts, w: number, y: number, L = 1.9) => {
   b.mat({ c: '#f3eee2', r: 0.95, l: 'linen', s: 0.1 }).soft(w - 0.06, 0.2, L - 0.1, 0, y, 0, { r: 0.07 }); for (const s of w > 1.1 ? [-1, 1] : [0]) { b.mat({ c: '#f7f3ea', r: 0.95, l: 'linen', s: 0.2 }).cushion(0.6, 0.4, 0.2, s * w * 0.23, y + 0.29, -L / 2 + 0.27, { rx: 0.45 }); b.mat(o.cloth2).cushion(0.42, 0.34, 0.15, s * w * 0.21, y + 0.31, -L / 2 + 0.46, { rx: 0.75, pipe: o.cloth }) }
   b.mat(o.cloth).soft(w + 0.05, 0.15, L * 0.68, 0, y + 0.1, L * 0.145, { r: 0.07, puff: 0.03, n: 9 }).soft(w + 0.09, 0.2, L * 0.6, 0, y - 0.06, L * 0.17, { r: 0.05, puff: 0.015, n: 8 }); b.mat({ c: '#f7f3ea', r: 0.95, l: 'linen' }).soft(w + 0.06, 0.05, 0.26, 0, y + 0.215, -L * 0.18, { r: 0.024, puff: 0.01 })
   b.mat2(o.cloth2); throwCloth(b, w + 0.12, [[L / 2 - 0.62, y + 0.292], [L / 2 - 0.45, y + 0.306], [L / 2 - 0.3, y + 0.292]], 0, false)

@@ -37,7 +37,7 @@ const PALETTES: { cloth: string[]; trim: string[]; wood: string[] }[] = [
   { cloth: ['oat', 'rose', 'bloom', 'rticking'], trim: ['bloom', 'chalk', 'rose'], wood: ['cherry', 'cream'] }, { cloth: ['boucle', 'char', 'tan', 'oat'], trim: ['boucle', 'tan'], wood: ['ash', 'black'] },
   { cloth: ['teal', 'plum', 'gold', 'inkv'], trim: ['dvine', 'gold'], wood: ['walnut', 'black'] }, { cloth: ['rust', 'oat', 'moss', 'tan'], trim: ['ggingham', 'chalk', 'rust'], wood: ['oak', 'olive'] },
 ]
-const COLS: Collection[] = ['Hedgerow', 'Harbour', 'Midnight', 'Orchard', 'Atelier', 'Wildwood'], span = (a: number, b: number, lo: number, hi: number) => a >= b * lo - 0.02 && a <= b * hi + 0.02
+const COLS: Collection[] = ['Hedgerow', 'Harbour', 'Midnight', 'Orchard', 'Atelier', 'Wildwood', 'Saltings'], span = (a: number, b: number, lo: number, hi: number) => a >= b * lo - 0.02 && a <= b * hi + 0.02
 /** Could b do a's job in a's place? */
 const like = (a: Furn, b: Furn) => a.id !== b.id && !b.id.startsWith('_') && a.group === b.group && a.kind === b.kind && !a.use && !b.use && !a.hold === !b.hold && !a.bed === !b.bed && !a.lamp === !b.lamp && !a.fire === !b.fire && !a.tall === !b.tall && !a.seats === !b.seats && !a.face === !b.face && /bookcase/.test(a.id) === /bookcase/.test(b.id)
   && span(b.size[0], a.size[0], 0.72, 1.12) && span(b.size[2], a.size[2], 0.72, 1.12) && span(b.size[1], a.size[1], 0.6, 1.35)

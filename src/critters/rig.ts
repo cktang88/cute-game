@@ -8,7 +8,7 @@ import { createFurUniforms, furMaterial, setFurColors } from './fur.ts'
 import { CUTE } from './cute.ts'
 import { persona } from './personas.ts'
 import { gliderFor, toolMesh, type Charm } from './props.ts'
-import { B, BONES } from './species.ts'
+import { KEEPERS, B, BONES } from './species.ts'
 import { dress, wearMaterial } from './wear.ts'
 
 /** Things every critter shares: who is looking, and what they stand on. Filled in by the player system. */
@@ -36,7 +36,7 @@ export class Spring {
 }
 export type RigEvent = 'step' | 'hand' | 'shake' | 'drip' | 'snore' | 'hit'
 export interface CritterRigX extends CritterRig {
-  sit(on: boolean): void
+  /** `back`: against a backrest, the tail comes round the hip */ sit(on: boolean, back?: boolean): void
   sleep(on: boolean): void
   /** Shake the water out. */ shakeOff(): void
   wet: number
@@ -108,9 +108,9 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
     skin = mesh(b.skins[0], mSkin, true); castRough(skin); shadowRule(skin, { far: false }); fur = d.skin === 'skin' ? null : mesh(b.furNear, mFur, false); locks = b.locks ? mesh(b.locks, mLock, false) : null
     { const g = eyeGeometry(b, who); eyes = mesh(simplify(g, g.index!.count, 0.011, g.userData.parts), mEye, false) } if (!d.mouth.hidden) { mMouth.dispose(); mMouth = mouthMaterial(fa, !!d.mouth.wide); const mg = mouthGeometry(b); mouth = mesh(simplify(mg, mg.index!.count, 0.009), mMouth, false); mouth.renderOrder = 1 } else mouth = null
     const P = new Pieces(), G = new Pieces(); dress(b, W, P, G, who); trimmings(b, L, P); bits = mesh(P.build(), mBits, true); shadowRule(bits, { far: false }); { let a = 0, n = 0; bits.onBeforeShadow = (_r, _o, _c, _s, g) => { a = g.drawRange.start; n = g.drawRange.count; pick(g, true) }; bits.onAfterShadow = (_r, _o, _c, _s, g) => g.setDrawRange(a, n) } glass = G.idx.length ? mesh(G.build(), lens, false) : null; if (glass) { glass.renderOrder = 2; glass.receiveShadow = false }
-    fu.uMaskTex.value = b.mask; { const e = b.eyes[0]; fu.uEyeP.value.set(Math.abs(e.p.x), e.p.y, e.p.z, e.r * who.eye); fu.uBrowP.value.set(who.cock ?? 0, who.thick ?? 1); fa.uWho.value.set(who.flat, who.slit ?? 0, who.glow ?? 1); fu.uBrow.value.w = d.id === 'redpanda' || d.id === 'fox' ? 1 : 0 } { const e = b.eyes[0]; fu.uCheek.value.set(e.p.x * 1.08, e.p.y - e.r * 1.75, e.p.z - 0.01) } if (W.hat) fu.uHat.value.set(d.top - 0.012, W.hat === 'flowers' ? 0.17 : 0.16); else fu.uHat.value.set(9, 0); fu.uWrap.value.set(L.scarf ? 1 : 0, !L.bag ? 0 : L.bag === 'pack' || L.bag === 'basket' ? 2 : 1); fu.uHeadC.value.set(...d.hc); fu.uDens.value = 18 * (d.dens ?? 1); fu.uPattern.value = d.pattern === 'spots' ? 1 : d.pattern === 'tabby' ? 2 : 0; fu.uSkin.value = d.skin === 'skin' ? 1 : 0
+    fu.uMaskTex.value = b.mask; { const e = b.eyes[0]; fu.uEyeP.value.set(Math.abs(e.p.x), e.p.y, e.p.z, e.r * who.eye); fu.uBrowP.value.set(who.cock ?? 0, who.thick ?? 1); fa.uWho.value.set(who.flat, who.slit ?? 0, who.glow ?? 1); fu.uBrow.value.w = d.id === 'redpanda' || d.id === 'fox' ? 1 : d.id === 'sloth' ? -2 : (KEEPERS as string[]).includes(d.id) ? -1 : 0 } { const e = b.eyes[0]; fu.uCheek.value.set(e.p.x * 1.08, e.p.y - e.r * 1.75, e.p.z - 0.01) } if (W.hat) fu.uHat.value.set(d.top - 0.012, W.hat === 'flowers' ? 0.17 : 0.16); else fu.uHat.value.set(9, 0); fu.uWrap.value.set(L.scarf ? 1 : 0, !L.bag ? 0 : L.bag === 'pack' || L.bag === 'basket' ? 2 : 1); fu.uHeadC.value.set(...d.hc); fu.uDens.value = 18 * (d.dens ?? 1); fu.uPattern.value = d.pattern === 'spots' ? 1 : d.pattern === 'tabby' ? 2 : 0; fu.uSkin.value = d.skin === 'skin' ? 1 : 0
     const m = { belly: 0, accent: 0, dark: 0, len: 1 }; d.headMask(d.eye.az + 0.1, d.eye.el + 0.5, m); if (d.id === 'owl') { m.belly = 0.9; m.accent = 0.05 } else if (d.id !== 'badger') { m.accent = 0; m.belly *= 0.4 }
-    setFurColors(fu, L); fa.uLid.value.copy(fu.uBase.value).lerp(fu.uBelly.value, m.belly).lerp(fu.uAccent.value, m.accent); fa.uTeeth.value = /squirrel|bunny|mouse/.test(L.species) ? 1 : 0; fa.uIris.value.set(L.eyes); { const c = fa.uIris.value, l = c.r * 0.3 + c.g * 0.6 + c.b * 0.1; c.multiplyScalar(l < 0.07 ? Math.min(5, 0.07 / Math.max(l, 0.004)) : l > 0.24 ? 0.24 / l : 1) } // even dark eyes need some light in them
+    setFurColors(fu, L); fa.uLid.value.copy(fu.uBase.value).lerp(fu.uBelly.value, m.belly).lerp(fu.uAccent.value, m.accent); fa.uTeeth.value = /squirrel|bunny|mouse|beaver/.test(L.species) ? 1 : 0; fa.uIris.value.set(L.eyes); { const c = fa.uIris.value, l = c.r * 0.3 + c.g * 0.6 + c.b * 0.1; c.multiplyScalar(l < 0.07 ? Math.min(5, 0.07 / Math.max(l, 0.004)) : l > 0.24 ? 0.24 / l : 1) } // even dark eyes need some light in them
      fa.uLip.value.copy(fu.uBase.value).multiplyScalar(0.1).lerp(new THREE.Color('#2a1212'), 0.6)
     const limb = (a: readonly number[], m: readonly number[], e: readonly number[], pole: THREE.Vector3, o: readonly number[]): Limb => { const A = v3(a), Mi = v3(m), E = v3(e); return { a: A.clone().sub(v3(o)), l1: A.distanceTo(Mi), l2: Mi.distanceTo(E), d1: Mi.clone().sub(A).normalize(), d2: E.clone().sub(Mi).normalize(), pole } }
     limbs = { aL: limb(R.armL, R.foreL, R.handL, new THREE.Vector3(0.75, -0.6, -0.35), R.chest), aR: limb(R.armR, R.foreR, R.handR, new THREE.Vector3(-0.75, -0.6, -0.35), R.chest), lL: limb(R.legL, R.shinL, R.footL, new THREE.Vector3(0.25, 0, 1), R.hips), lR: limb(R.legR, R.shinR, R.footR, new THREE.Vector3(-0.25, 0, 1), R.hips) }
@@ -129,6 +129,17 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
   // ---- state
   const S = (f: number, z: number, x = 0) => new Spring(f, z, x)
   const sp = { crouch: S(3.2, 0.5), pitch: S(3, 0.7), roll: S(2.6, 0.55), hy: S(3, 0.75), hp: S(3.4, 0.62), hr: S(2.6, 0.6), squash: S(4.2, 0.32), earA: S(4.6, 0.26), earB: S(4.2, 0.24), earY: S(4, 0.3), lid: S(14, 1), brR: S(5, 0.6), brT: S(5, 0.8), brS: S(4, 1), lidB: S(7, 0.9), tilt: S(6, 1), pupil: S(3, 0.8, 0.5), curve: S(5, 0.8, 0.65), open: S(9, 0.7), gx: S(11, 0.95), gy: S(11, 0.95), run: S(2.2, 1), walk: S(4.5, 1), air: S(6, 1), swim: S(2.4, 0.9), glide: S(2.6, 0.75), sit: S(2, 0.75), sleep: S(1, 1), lagX: S(3, 0.35), lagY: S(3.2, 0.35), lagZ: S(3, 0.35), sway: S(1.1, 0.25), wide: S(6, 0.8, 1), ear: S(4, 0.5), gL: S(9, 1), gR: S(9, 1) }
+  let hug = false, hugK = 0
+  /** The tail laid round one hip and along the thigh: the turn of each of its bones, for a backrest that leaves no room behind. */
+  let wrapT: THREE.Quaternion[] | null = null, wrapOf: unknown = null
+  const wrapTail = () => {
+    if (wrapOf === b) return wrapT; wrapOf = b; wrapT = null; const T = b.def.tailPts, P = T.map(q => new THREE.Vector3(...q.p)), len = P.slice(1).reduce((a, q, i) => a + q.distanceTo(P[i]), 0); if (P.length < 5 || len < 0.26) return null
+    const s = P[2].x < -0.02 ? -1 : 1, hx = Math.max(0.17, ...b.def.parts.filter(q => q.bone === B.hips && !q.cut).map(q => Math.abs(q.a[0]) + q.r[0])), bed = b.def.rest.hips[1] - 0.15, at = (u: number, r: number, o: THREE.Vector3) => { const w = hx + r * 0.12, a = Math.min(u / w, 2.9), front = Math.cos(a) < 0; return o.set(s * w * Math.sin(a), lerp(lerp(P[0].y, bed + r * 0.8, cl(a / 1.2, 0, 1)), bed + 0.1 + r * 0.75, cl((a - 1.5) / 0.9, 0, 1)), -(front ? hx + 0.03 + r * 0.6 : Math.max(0.12, hx * 0.7)) * Math.cos(a)) } // behind, past the hip, over the lap
+    const here = P[0].clone(), to = new THREE.Vector3(), d = new THREE.Vector3(), turned = new THREE.Quaternion(), last = new THREE.Quaternion(), out: THREE.Quaternion[] = []; let u = 0
+    for (let i = 0; i < 5; i++) { d.copy(P[i + 1] ?? P[i]).sub(P[i + 1] ? P[i] : P[i - 1]); const l = d.length(); do { u += 0.01; at(u, T[Math.min(4, i + 1)].r, to) } while (to.distanceTo(here) < l && u < 1.2)
+      d.normalize().applyQuaternion(last); to.sub(here).normalize(); turned.setFromUnitVectors(d, to).multiply(last); out.push(last.clone().invert().multiply(turned)); here.addScaledVector(to, l); last.copy(turned) }
+    return wrapT = out
+  }
   const tailY = [0, 1, 2, 3, 4].map(i => S(2.6 - i * 0.25, 0.32)), tailP = [0, 1, 2, 3, 4].map(i => S(2.8 - i * 0.25, 0.34))
   let phase = rnd(), t = rnd() * 50, mood: keyof typeof MOODS = 'neutral', talking = false, look3: THREE.Vector3 | null = null, act: Act | null = null, actName = '', actT = 0, actDone: (() => void) | null = null
   let gestIn = 0.25, lastGest = ''; const brow = fu.uBrow.value
@@ -143,7 +154,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
     root, height: 1.05, wet: 0, onEvent: null, actAt: null, hold: null, studio: false, hero, awake: false, vy: 0, gusts: 3,
     climb(d) { climbK = 0; climbD = d; void api.act('climb') }, gust() { gustT = 0; sp.earA.kick(-6); sp.earB.kick(-6); sp.squash.kick(1.6) },
     get acting() { return act !== null },
-    sit(on) { sitting = on }, sleep(on) { sleeping = on }, land(v) { sp.squash.kick(-Math.min(6, v * 0.42)); sp.crouch.kick(Math.min(1.7, v * 0.13)); sp.earA.kick(v * 0.9); sp.earB.kick(v * 0.9); sp.hp.kick(v * 0.22); tailP.forEach(s => s.kick(-v * 0.35)) }, crouch(on) { low = on },
+    sit(on, back = false) { sitting = on; if (on) hug = back }, sleep(on) { sleeping = on }, land(v) { sp.squash.kick(-Math.min(6, v * 0.42)); sp.crouch.kick(Math.min(1.7, v * 0.13)); sp.earA.kick(v * 0.9); sp.earB.kick(v * 0.9); sp.hp.kick(v * 0.22); tailP.forEach(s => s.kick(-v * 0.35)) }, crouch(on) { low = on },
     shakeOff() { if (shakeT < 0) shakeT = 0 },
     act(kind) {
       actDone?.(); actDone = null; const a = ACTS[kind]; if (!a) return Promise.resolve()
@@ -297,12 +308,13 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       for (const side of [1, -1] as const) { const v = side > 0 ? ea : eb, E = bones[side > 0 ? B.earL : B.earR], Tp = bones[side > 0 ? B.tipL : B.tipR]; E.rotation.set(-back * 0.75 - v * 0.35, eY * 0.3, -side * (back * 0.3 + v * 0.35) + eY * 0.55); Tp.rotation.set((b.def.id === 'bunny' && side < 0 ? 1.15 : 0) /* one ear never quite stands up */ - v * 0.9 - back * 0.3, 0, eY * 0.7 - side * v * 0.3) }
       // ---- tail follows through, one joint after another
       const D = b.def, wag = D.tailWag * (mood === 'happy' ? 1.7 : 1), live = 1 - sl, plume = D.id === 'redpanda' || D.id === 'fox' // a tail this big is carried to one side (its shape in species.ts), so that the back, the scarf and the feet can be seen, and the tail from the front
+      hugK += ((sitting && hug ? 1 : 0) - hugK) * (1 - Math.exp(-dt * 5)); const round = hugK > 0.004 ? wrapTail() : null
       for (let i = 0; i < 5; i++) {
         const q = t * (mood === 'happy' ? 5 : 1.35) - i * 0.75, tb = bones[B.tail0 + i]
         const ty = (Math.sin(q) * wag * (plume ? 0.6 : 1) * (0.22 + i * 0.07) * (idle || sitting ? 1 : 0.5)) * live - cl(turn * 0.075, -0.45, 0.45) * (0.5 + i * 0.16) - w1 * Math.sin(ph - i * 0.6) * (plume ? 0.075 : 0.13) + Math.sin(shTw - 2 - i * 0.5) * sh * 0.3 + sl * 0.42
         const drag = cl(vy * 0.028, -0.3, 0.3) - gu * 0.28, tp = (ru * (i === 0 ? -0.18 : 0.06) + drag * (0.6 + i * 0.1) + sw * (i === 0 ? -0.6 : 0.0) + w1 * Math.sin(ph * 2 - i * 0.7) * lerp(0.06, 0.2, amp) + cl(acc * 0.006, -0.12, 0.12) + sitK * (i === 0 ? 0.25 : 0.0) - sl * (i === 0 ? 0.5 : 0))
         if (plume && !i) tb.scale.setScalar(0.88)
-        tb.rotation.set(tailP[i].to(tp, dt), tailY[i].to(ty, dt), 0)
+        tb.rotation.set(tailP[i].to(tp, dt), tailY[i].to(ty, dt), 0); if (round) { const k = hugK * hugK * (3 - 2 * hugK); tb.quaternion.slerp(round[i], k); if (i > 2) { tb.rotation.y += Math.sin(q * 0.7) * 0.09 * k * live } }
       }
       // ---- hair lags behind the body
       fu.uLag.value.set(sp.lagX.to(cl(-turn * 0.05, -0.5, 0.5) + Math.sin(shTw - 0.5) * sh * 0.9, dt), sp.lagY.to(cl(-vy * 0.06, -0.5, 0.5), dt), sp.lagZ.to(cl(-speed * 0.035 - acc * 0.012, -0.6, 0.4), dt)); fu.uWet.value = api.wet

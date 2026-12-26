@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import type { Carry, Ctx, Held } from '../core/types.ts'
 import { dev } from '../core/dev.ts'
+import { settings } from '../core/settings.ts'
 import { quiet } from '../core/interact.ts'
 import { Batch, sag, type P3 } from '../explore/kit.ts'
 import { uberDouble } from '../explore/material.ts'
@@ -99,7 +100,7 @@ function hoops(ctx: Ctx, dt: number) {
 }
 /** Behind you, looking up to where both you and the kite are in the picture. */
 function cam(ctx: Ctx, dt: number) {
-  const e = dt ? 1 - Math.exp(-dt * 1.6) : 1, a = S.w - S.az * 0.6, cl0 = Math.max(0.1, S.el * 0.42); look.az += Math.atan2(Math.sin(a - look.az), Math.cos(a - look.az)) * e; look.el += (cl0 - look.el) * e; const s = Math.sin(look.az), q = Math.cos(look.az), tall = innerWidth < innerHeight; let d = tall ? 7 : 5.6
+  const calm = settings.calmCamera || settings.reducedMotion, e = dt ? 1 - Math.exp(-dt * (calm ? 0.5 : 1.6)) : 1, a = S.w - S.az * (calm ? 0.35 : 0.6), cl0 = Math.max(0.1, S.el * 0.42); look.az += Math.atan2(Math.sin(a - look.az), Math.cos(a - look.az)) * e; look.el += (cl0 - look.el) * e; const s = Math.sin(look.az), q = Math.cos(look.az), tall = innerWidth < innerHeight; let d = tall ? 7 : 5.6
   const C = ctx.spaces.world.colliders; for (const o of C) if (o.kind === 'circle' && (o.y1 ?? 99) > hand.y + 0.3 && (o.y0 ?? -99) < hand.y + 1) { const lx = hand.x - o.x, lz = hand.z - o.z, along = lx * s + lz * q, off = Math.abs(lx * q - lz * s); if (along > 0.6 && along < d + 0.6 && off < o.r + 0.4) d = Math.max(2.4, along - o.r - 0.5) }
   f.position.set(hand.x - s * d - q * 0.8, hand.y + 0.45 - look.el * 0.5, hand.z - q * d + s * 0.8); f.position.y = Math.max(f.position.y, ctx.space.groundAt(f.position.x, f.position.z, hand.y + 1) + 0.35); const c = Math.cos(look.el); const F = d + S.R; f.target.set(f.position.x + s * c * F, f.position.y + Math.sin(look.el) * F, f.position.z + q * c * F)
 }

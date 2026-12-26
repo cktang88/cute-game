@@ -96,4 +96,6 @@ Read more: [the design](docs/DESIGN.md) · [how the work is organised](docs/WORK
 
 ## On the way
 
-Fishing, a hot air balloon you can ride, kites to fly, a swing that swings, something to do at every place, a wagon that stops when you ring for it, rare wild plants, and a great deal more music.
+Already in: fishing, a hot air balloon to ride, kites, a rowing boat, a swing that swings, a wagon that stops when you ring for it, bread and pies, a steady camera for people whom games make queasy, and sixty pieces of music.
+
+Being built: six new lands round the valley (snow, heath, red canyons, sea, marsh and a giant forest), with ruins, curious creatures and one large question: why has it been the last week of spring here for years? The plan is in [docs/refs/wide-country.md](docs/refs/wide-country.md).

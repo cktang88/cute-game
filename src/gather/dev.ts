@@ -7,6 +7,8 @@ import { valley } from '../core/valley.ts'
 import { gardenDev as G } from './garden.ts'
 import { GROW } from './plants.ts'
 import { CROSSES } from './models.ts'
+import { RARES } from './rare.ts'
+import { rareDev, rareLuck } from './rarefinds.ts'
 import { seamDev, seamList } from './seams.ts'
 import { wildDev, wildSpawns } from './wild.ts'
 
@@ -22,7 +24,7 @@ const garden = async (c: Ctx) => { const yaw = -Math.PI / 2; if (c.space.id === 
 const there = async (c: Ctx) => { if (c.space.id !== 'world' || Math.hypot(c.player.position.x + 25.6, c.player.position.z - 67.6) > 14) await garden(c) }
 let find = 0, seam = 0
 export function gatherDev(ctx: Ctx) {
-  const kinds = [...new Set(wildSpawns.map(s => s.id))].sort(), gems = [...new Set(seamList.map(s => s.gem))].sort(), nm = (id: string) => ctx.items.get(id).name.toLowerCase()
+  const kinds = [...new Set(wildSpawns.map(s => s.id))].sort(), gems = [...new Set(seamList.map(s => s.gem))].sort(), nm = (id: string) => ctx.items.has(id) ? ctx.items.get(id).name.toLowerCase() : id /* the bench adds jade later */
   const nearest = <T extends { x: number; z: number }>(l: T[]) => { const p = ctx.player.position, d = (s: T) => Math.hypot(s.x - p.x, s.z - p.z), far = ctx.space.id !== 'world' ? l : l.filter(s => d(s) > 3); return (far.length ? far : l).reduce<T | null>((a, s) => !a || d(s) < d(a) ? s : a, null) }
   dev(
     { group: 'Farm', label: 'Garden', find: 'beds plots field', state: G.state, actions: { Go: garden, 'Own all beds': async c => { await there(c); G.buy() }, 'Reset garden': async c => { await there(c); G.reset() } } },
@@ -32,6 +34,8 @@ export function gatherDev(ctx: Ctx) {
     { group: 'Farm', label: 'Garden rill', find: 'wheel water channel row', state: () => valley.has('wheel') ? 'running: the wheel is mended' : 'dry: the wheel is broken', actions: { 'Let it run': async c => { await garden(c); valley.undo('wheel'); valley.mend('wheel') }, 'Dry it up': () => valley.undo('wheel') } },
     { group: 'Farm', label: 'Bread', find: 'wheat flour mill loaf bake hopper', state: () => `${ctx.inventory.count('wheat')} wheat, ${ctx.inventory.count('flour')} flour, ${ctx.inventory.count('bread')} bread, ${breadDev.fed()}`, actions: { 'Wheat at the mill': async c => { valley.mend('mill'); c.inventory.add('wheat', 12); c.inventory.add('perfect-wheat', 4); await beside(c, breadDev.hop.x, breadDev.hop.z, 1.1) }, 'Bake a loaf': c => { if (!canBake()) c.inventory.add('flour', 2); bake(c.player.position.clone().setY(c.player.position.y + 0.8)) } } },
     { group: 'Farm', label: 'Coffee and honey', find: 'cafe tea cherries bees glasshouse greenhouse', state: cupDev.state, actions: { 'Ripe coffee': async c => { cupDev.ripen(); await beside(c, cupDev.at.x, cupDev.at.z, 0.2) }, 'Ask the bees': async c => { cupDev.bees(); await beside(c, cupDev.hive.x, cupDev.hive.z, 2.2) } } },
+    { group: 'Farm', label: 'Rare finds', find: 'rare giant glowing golden luck', state: () => `${rareDev.state()}. Luck times ${rareLuck.times}`, actions: { 'One ahead of me': () => { rareDev.roll() }, 'Luck x20': () => { rareLuck.times = 20 }, 'Usual luck': () => { rareLuck.times = 1 }, 'Clear them': () => rareDev.clear() } },
+    ...RARES.map(r => ({ group: 'Farm' as const, label: `Rare: ${r.name.toLowerCase()}`, find: `rare ${r.of}`, state: () => r.hint, actions: { 'In front of me': () => { rareDev.show(r.id) }, 'In the bag': (c: Ctx) => c.inventory.add(r.id) } })),
     { group: 'Farm', label: 'Surprises', find: 'giant stranger volunteer', state: G.state, actions: { 'Grow a giant': async c => { await there(c); G.giant() }, 'Sow a stranger': async c => { await there(c); G.stranger() } } },
     { group: 'Farm', label: 'Night garden', find: 'moon melon primrose moth dark flowers', state: () => G.night(), actions: { 'Go after dark': async c => { await there(c); G.dusk(); c.clock.hour = 21 }, 'Same bed by day': async c => { await there(c); G.dusk(); c.clock.hour = 11 } } },
     { group: 'Farm', label: 'Cross-breeding', find: 'flowers neighbours perfect', state: () => `${CROSSES.length} crosses`, actions: { 'Try a cross': async c => { await there(c); G.cross() }, 'All perfect': async c => { await there(c); G.perfect() } } },

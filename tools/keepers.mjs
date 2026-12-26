@@ -1,0 +1,11 @@
+/** The six keepers' animals through every act, mood and gait, dressed and bare: errors, holes in the numbers, cost. node tools/keepers.mjs */
+import { open } from './lib.mjs'
+const g = await open({ w: 320, h: 180, q: 'low' })
+const out = await g.page.evaluate(async () => { const G = __game, c = G.ctx, out = []; globalThis.requestAnimationFrame = () => 0; c.clock.hour = 14
+  const { KEEPERS, SPECIES, speciesDef } = await import('/src/critters/species.ts'), { ACTS } = await import('/src/critters/acts.ts'), say = (ok, t) => out.push((ok ? 'ok   ' : 'FAIL ') + t); say(!SPECIES.some(s => KEEPERS.includes(s)), 'not among the player\'s own'); G.step(1)
+  for (const s of KEEPERS) for (const dressed of [0, 1]) { const { name, ...coat } = speciesDef(s).coats[dressed], t0 = performance.now(), r = c.makeCritter({ species: s, ...coat, size: 1, fluff: .7, ...(dressed ? { hat: 'straw', scarf: 'mustard', glasses: 'round', bag: 'satchel' } : {}) }), made = performance.now() - t0, p = c.player.position; r.root.position.set(p.x + 1.2, p.y, p.z + 1.2); c.space.scene.add(r.root); r.awake = true; let bad = 0, n = 0
+    const run = (k, o) => { for (let i = 0; i < k; i++) { r.update(1 / 30, o); r.root.updateMatrixWorld(true); r.root.traverse(q => { if (q.isBone) { n++; if (!q.matrixWorld.elements.every(Number.isFinite)) bad++ } }) } }
+    for (const m of ['neutral', 'happy', 'surprised', 'sad', 'sleepy', 'smug']) { r.mood(m); run(4, { speed: 0, grounded: true }) } for (const a of Object.keys(ACTS)) { r.act(a); run(6, { speed: 0, grounded: true }) } for (const v of [1.5, 4, 8]) run(10, { speed: v, grounded: true }); run(8, { speed: 3, grounded: false, gliding: true }); run(8, { speed: 2, grounded: false, swimming: true }); r.talk(true); run(6, { speed: 0, grounded: true })
+    const a0 = c.renderer.info.render; G.render(); const with1 = a0.triangles; c.space.scene.remove(r.root); G.render(); say(!bad, `${s}${dressed ? ', dressed' : ''}: ${n} bones looked at; drawn for ${with1 - c.renderer.info.render.triangles} triangles; made in ${made.toFixed(0)} ms`); r.dispose() }
+  return out })
+console.log(out.join('\n')); const bad = g.logs.filter(l => /^(error|pageerror)|THREE.*rror/i.test(l)); console.log(bad.slice(0, 5).join('\n').slice(0, 1500)); await g.close(); process.exit(out.some(l => l.startsWith('FAIL')) || bad.length ? 1 : 0)

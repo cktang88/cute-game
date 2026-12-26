@@ -1,5 +1,21 @@
 # Café
 
+## The steps, so that nobody has to guess (26 December)
+
+- **Milk**: cold from a bottle into the jug, white beside the steel; the wand goes in, the milk turns, grows and steams harder as it warms; two taps at the end. It takes about 2 s to fill and 7 s to steam by hand.
+- **Matcha**: scoop (two scoops from the tin), sift, water, whisk. The whisk stands beside the bowl from the start and is taken up by itself. Any movement whisks, held or not; arrow keys and Space too. A moving W shows how. "Do this step for me" shows the whisking; the first Skip goes to it, only the second ends it.
+- **A row of small pictures** at the top of every drink, the present step lit (`src/cafe/rail.ts`).
+- **Blind readers**: three fresh ones, twelve stills without words or buttons, shuffled: 36 of 36 steps named, both orders right each time. `BARE=1 node src/cafe/dev/steps.mjs latte|coffee` makes the stills, without `BARE` they carry the interface.
+- **What they disliked, answered since** (not judged again): the milk pours off the lip instead of standing like a rod, bubbles are half as wide, powder on the scoop, ground coffee falls in crumbs, the tamper's handle is in view, crema is one hazel skin with dark threads, the label is sharp. Still open: a dashed line on the hopper's rim, no milk to be seen before the pour begins.
+- **Steady camera** (`calm()` in film/cut.ts, on by default): the short cuts hold almost still (a twentieth of their way; none with reduced motion), and the bar goes from one view to the next by a cut. The sip in the garden still blends through the game's own camera.
+- **Words**: every line in the café says the act first, then the charm.
+- **Sounds**: ice, glass, spoon, beans and sip are the real ones now.
+- **Glass drinks, third round**: a garden window stands right behind them (only the jar keeps the lamp-lit wall), so light comes through; ice is clear, and glows amber in coffee; water is clear and shows the window upside down; the cortado glass has round-topped flats and a thick clear foot. Pouring on ice 800 ms a frame, very close 1373 (were 700 and 1310). Stills: cafe-steps/glass-*.jpg.
+- **Tart**, same renderer: pressing the rim 508 ms a frame, script 3.4 ms (was 8.7: the whole crust was worked out again every frame, now only the stretch under the paw); the finished tart with 170 cherries 573 ms, script 1.1 ms.
+- **Cost of steaming**, software renderer, 1280x660: 634 ms a frame against about 3560 for the valley; script 1.1 ms.
+- **Not verified**: a real graphics card, a person's hands, touch.
+- The second hostile judge of the six glass drinks also failed all six (4 to 7); its list comes after this.
+
 ## The slate, the glass and the short cuts (26 December)
 **Seven new drinks:** americano, long black, iced latte, iced americano, cold brew, cortado, cappuccino. `src/cafe/menu/recipes.ts` is the whole list: what goes in, in which order, how full, what is said, when it is on the slate (by cups made for other people) and what is lacking. `menu/wishes.ts` has the neighbours' own words for them (first drafts, the shop stream may correct them). Another drink in a glass is mostly one more entry in that list.
 - **The jar for cold brew** is filled behind the counter (3 cups of coffee make 6) and is ready the next morning.
@@ -8,9 +24,10 @@
 - **References**: docs/refs/coffee-film.md (48 opened, 10 known from a search only, 30 photographs).
 
 **Pace, in seconds of play** (`dev/pace.mjs`, `dev/slate.mjs`, everything making itself): coffee with milk 21.7 before the cuts, matcha 15.3, a glass alone 5 to 8; "Same again" reaches the pour in 5 s; every step has Skip. Not measured with a person's hands.
-**Cost at 1280x660, software renderer** (valley at medium about 3560): glass 597, very close 974, beans 243, grounds 161; script under 2 ms; no new shaders at the first look.
+**Cost at 1280x660, software renderer** (valley at medium about 3560): glass 700, very close 1310, beans 261, grounds 174 (577 and 961 before the table was dressed); script up to 2.6 ms; no new shaders at the first look. Making the machine (64 to 115 ms) and the glass (58 ms) are each still one piece while preparing, over the 50 ms limit.
+**First hostile judge (26 December): failed, all six parts**, 2 to 6 of 10. Worst: the sip showed the back of a head, streams were ribbons, ice was stone, crema had no thickness, the cortado stood in a bucket. Changed since, not judged again: the sip is seen from the side they look to, with the cup at the mouth and the interface away; thin glossy streams with a landing; clear ice; crema and foam as a band through the wall; a pressed cortado glass; coffee that hangs down into the milk; cloth, beans and a jug on the table; crockery on the shelf.
 **Tests:** `dev/order.mjs` (an order from the slate to the sip, locks, the jar overnight), `dev/slate.mjs icedlatte,jar [auto|hand|key|film]`, `dev/glass.mjs latte2,americano`.
-**Not verified:** a real graphics card, 60 frames a second, touch for the new steps, any judge or blind player yet. Close sounds are asked for and not there: `ting`, `rustle`, `whisk` stand in.
+**Not verified:** a real graphics card, 60 frames a second, touch for the new steps, a blind player. Close sounds are asked for and not there: `ting`, `rustle`, `whisk` stand in.
 
 ## Speed (26 December)
 

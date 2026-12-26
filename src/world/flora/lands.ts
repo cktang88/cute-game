@@ -1,0 +1,88 @@
+/**
+ * Plants of the wide country. The land outside the valley is cut into tiles; those near the player are sown one by one, always the same for the same
+ * place, and dropped when far, so the outer lands cost nothing until you are there. Each plant asks landAt() for itself, which is what mixes two lands at their border.
+ */
+import * as THREE from 'three'
+import type { Collider } from '../../core/types.ts'
+import { noise, rng } from '../layout.ts'
+import { landAt, type LandId, type LandWeights } from '../lands.ts'
+import { cardGeometry, cards, shoot, type Shape } from './impostor.ts'
+import { Bag, STRIDE, Scatter, type Lod, type ScatterOpt, touch } from './scatter.ts'
+import { isClear } from './api.ts'
+import { shoreZ } from '../wide/plan.ts'
+import { duneAt, soil, soilAt } from '../wide/soil.ts'
+import type { PackedPlant } from './strand.worker.ts'
+/** What the ground tells a plant. World fills one in per question, so nothing is allocated. */
+export interface Ground { y: number; /** 0 level .. 1 upright */ slope: number; /** metres above the water's usual line */ up: number; sand: number; shingle: number; mud: number; grass: number; chalk: number; /** metres to the nearest road */ road: number; /** built on, or outside this sowing */ shut: boolean; /** 0..1 level ground of a place: nothing with a trunk */ site: number; /** metres to the shore line, below 0 on land */ shore: number }
+export type AskGround = (x: number, z: number, out: Ground) => void
+const S = soil()
+/** The wide country's own answer. The valley's square is sown by place.ts and understorey.ts. */
+export const askSoil: AskGround = (x, z, g) => { g.shut = Math.max(Math.abs(x), Math.abs(z)) < 256 || isClear(x, z); if (g.shut) return
+  soilAt(x, z, S); g.y = S.h; g.up = S.above; g.slope = S.slope; g.sand = S.sand; g.shingle = S.shingle; g.mud = S.mud; g.grass = S.grass; g.chalk = S.chalk; g.road = S.road; g.site = S.site; g.shore = z - shoreZ(x) }
+/** Dunes are the Saltings' own wherever they lie, also where the red country begins. */
+const landHere = (x: number, z: number, o: LandWeights) => { landAt(x, z, o); o.saltings = Math.max(o.saltings, duneAt(x, z)); return o }
+interface Rule { id: string; land: LandId; /** tries per square metre */ per: number; size: [number, number]; /** metres kept to others of the same rule */ gap?: number; /** half width on the ground, for roads and bodies */ wide: number; solid?: number; /** all lean one way, radians of play */ wind?: number; far?: boolean; tint?: [number, number, number]; /** chance to stand, 0..1 */ at(g: Ground, x: number, z: number): number }
+const up = (v: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }, band = (v: number, a: number, b: number, soft: number) => up(v, a - soft, a + soft) * (1 - up(v, b - soft, b + soft))
+/** Patches some `size` metres across; `share` of the ground is inside them. */
+const patch = (x: number, z: number, size: number, share: number, seed: number) => up(noise(x / size + seed * 17.3, z / size - seed * 9.1), 0.62 - share * 0.5, 0.74 - share * 0.5)
+/** The bank just behind the beach, where blown sand gathers. */
+const crest = (g: Ground) => (g.sand + g.grass * 0.8 + g.shingle * 0.3) * band(g.shore, -44, -8, 8), dune = (x: number, z: number) => duneAt(x, z)
+const RULES: Rule[] = [
+  { id: 'samphire', land: 'saltings', per: 3.4, size: [0.8, 1.35], wide: 0.3, at: (g, x, z) => (g.mud + g.sand * 0.25) * band(g.up, 0, 0.42, 0.12) * patch(x, z, 6, 0.6, 1) * (1 - patch(x, z, 5, 0.42, 2)) },
+  { id: 'glasswort', land: 'saltings', per: 3.4, size: [0.8, 1.35], wide: 0.3, at: (g, x, z) => (g.mud + g.sand * 0.25) * band(g.up, 0.06, 0.5, 0.12) * patch(x, z, 6, 0.6, 1) * patch(x, z, 5, 0.42, 2) },
+  { id: 'seaLavender', land: 'saltings', per: 1.6, size: [0.75, 1.3], wide: 0.3, at: (g, x, z) => ((g.mud + g.sand * 0.35) * up(g.up, 0.18, 0.5) + g.grass * (1 - up(g.up, 1.5, 2.6)) * (1 - dune(x, z))) * patch(x, z, 13, 0.6, 3) },
+  { id: 'marram0', land: 'saltings', per: 0.9, size: [0.75, 1.25], wide: 0.4, at: (g, x, z) => (dune(x, z) + crest(g)) * up(g.up, 0.9, 2) * (0.1 + 0.9 * patch(x, z, 7, 0.55, 4)) * (1 - 0.6 * up(g.slope, 0.2, 0.4)) },
+  { id: 'marram1', land: 'saltings', per: 0.8, size: [0.6, 1.1], wide: 0.35, at: (g, x, z) => (dune(x, z) + crest(g)) * up(g.up, 0.7, 1.6) * (0.12 + 0.6 * patch(x, z, 5, 0.6, 5)) },
+  { id: 'thrift', land: 'saltings', per: 0.95, size: [0.8, 1.5], wide: 0.25, at: (g, x, z) => (g.grass + g.shingle * 0.4 + g.chalk * 0.7) * up(g.up, 1.6, 3) * (1 - dune(x, z)) * up(g.shore, -150, -40) * patch(x, z, 8, 0.44, 11) },
+  { id: 'seaHolly', land: 'saltings', per: 0.12, size: [0.8, 1.3], wide: 0.4, gap: 0.8, at: (g, x, z) => (g.sand * 0.7 + g.shingle) * band(g.up, 0.9, 3, 0.3) * patch(x, z, 11, 0.45, 6) },
+  { id: 'seaKale0', land: 'saltings', per: 0.1, size: [0.8, 1.5], wide: 0.5, gap: 1.1, at: (g, x, z) => (g.shingle + g.sand * 0.35) * band(g.up, 0.7, 2.2, 0.3) * patch(x, z, 13, 0.5, 7) },
+  { id: 'seaKale1', land: 'saltings', per: 0.07, size: [0.9, 1.4], wide: 0.5, gap: 1.1, at: (g, x, z) => (g.shingle + g.sand * 0.35) * band(g.up, 0.7, 2.2, 0.3) * patch(x, z, 13, 0.5, 7) },
+  { id: 'duneRose', land: 'saltings', per: 0.07, size: [0.6, 1], wide: 1.5, gap: 2, far: true, at: (g, x, z) => (dune(x, z) + g.grass * 0.7) * up(g.up, 1.8, 3.2) * patch(x, z, 17, 0.36, 8) * (1 - up(g.slope, 0.25, 0.4)) },
+  { id: 'tamarisk', land: 'saltings', per: 0.014, size: [0.7, 1.05], wide: 2, gap: 5, solid: 0.2, far: true, at: (g, x, z) => (g.sand * 0.6 + g.grass + g.mud * 0.3) * up(g.up, 1.3, 2.4) * patch(x, z, 26, 0.4, 9) * (1 - up(g.slope, 0.2, 0.35)) },
+  { id: 'shorePine', land: 'saltings', per: 0.012, size: [0.75, 1.2], wide: 2.2, gap: 6.5, solid: 0.36, wind: 0.5, far: true, at: (g, x, z) => (g.sand * 0.6 + g.grass) * up(g.up, 2.6, 4.2) * patch(x, z, 34, 0.42, 10) * (1 - up(g.slope, 0.25, 0.45)) },
+]
+const TILE = 32, FAR = RULES.filter(r => r.far)
+const unpack = (q: NonNullable<PackedPlant['shadow']>) => { const o = new THREE.BufferGeometry(); for (const [k, a, n] of q.attrs) o.setAttribute(k, new THREE.BufferAttribute(a, n)); o.setIndex(new THREE.BufferAttribute(q.index, 1)); return o }
+/** A scatter whose plants come and go: fixed buffers, one cell per tile and quarter. */
+class Pool extends Scatter {
+  tiles = new Map<string, Float32Array>()
+  constructor(name: string, scene: THREE.Scene, lods: Lod[], opt: ScatterOpt, detail: number) { super('land:' + name, scene, lods, new Bag(), opt, detail) }
+  settle() { this.fill([...this.tiles.values()]); touch(this) }
+}
+export interface Sower { /** once a frame, with the place to grow round */ step(x: number, z: number, cleared?: number): void; /** for tests: everything at once */ all(x: number, z: number): Promise<void>; count(): Record<string, number> }
+export function sowLands(gl: THREE.WebGLRenderer, scene: THREE.Scene, colliders: Set<Collider>, quality: string, ask: AskGround, lands: (x: number, z: number, out: LandWeights) => LandWeights = landHere): Sower {
+  const low = quality === 'low', thick = quality === 'high' ? 1 : quality === 'medium' ? 0.75 : 0.4, detail = quality === 'high' ? 1 : quality === 'medium' ? 0.8 : 0.6, REACH = { small: 100 * Math.max(0.7, detail), big: 230 * Math.max(0.7, detail) }
+  const g: Ground = { y: 0, slope: 0, up: 0, sand: 0, shingle: 0, mud: 0, grass: 0, chalk: 0, road: 99, shut: false, site: 0, shore: -99 }, w = {} as LandWeights, pools = new Map<string, Pool>(), bodies = new Map<string, Collider[]>(), done = new Set<string>(), dirty = new Set<Pool>(), shots = new Map<string, Shape>(); let afar: Pool, state: 'idle' | 'growing' | 'ready' = 'idle', wake: (() => void)[] = []
+  const grow = () => { state = 'growing'; const k = new Worker(new URL('./strand.worker.ts', import.meta.url), { type: 'module' }), rest = new Set(RULES.map(r => r.id))
+    k.onmessage = (e: MessageEvent<PackedPlant>) => { const p = e.data; if (rest.has(p.id)) { let l = p.lods.map(q => ({ geo: unpack(q), near: q.near, far: q.far })); if (low) { l = l.slice(1); l[0].near = 0 }
+        pools.set(p.id, new Pool(p.id, scene, l, { radius: p.radius, bend: p.bend, room: p.shot ? 1200 : low ? 6000 : 14000, shadow: !low && p.shadow ? { geo: unpack(p.shadow), far: 70 } : undefined }, detail)) } if (p.shot) shots.set(p.id, { geo: unpack(p.shot), kind: p.kind! })
+      rest.delete(p.id); if (!rest.size) { afar = new Pool('far', scene, [{ geo: cardGeometry(), near: 50, far: REACH.big / detail }], { radius: 6, room: 3000, mat: cards(shoot(gl, FAR.map(r => shots.get(r.id)), low ? 96 : 160, FAR.length)) }, detail); shots.clear(); state = 'ready'; k.terminate(); wake.forEach(f => f()); wake = [] } }; k.onerror = () => { state = 'idle' } }
+  /** One rule in one tile. */
+  function* sow(R: Rule, ri: number, i: number, j: number): Generator<void, void, void> {
+    const key = ri + ',' + i + ',' + j, r = rng((i * 73856093) ^ (j * 19349663) ^ (ri * 83492791)), n = Math.round(TILE * TILE * R.per * (R.far ? 1 : thick)), b = new Bag(), f = new Bag(), own: Collider[] = []; done.add(key)
+    let any = 0; for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]]) any += lands((i + u) * TILE, (j + v) * TILE, w)[R.land]
+    if (any > 0) for (let k = 0; k < n; k++) { if (k % 24 === 23) yield; const x = (i + r()) * TILE, z = (j + r()) * TILE, chance = r(), q = r(), yaw = r() * 6.28, t = r(), t2 = r(), L = lands(x, z, w)[R.land]; if (chance >= L) continue
+      ask(x, z, g); if (g.shut || g.road < 1.7 + R.wide || (R.far && g.site > 0.05) || chance >= L * R.at(g, x, z)) continue
+      const s = R.size[0] + (R.size[1] - R.size[0]) * q; let free = true; if (R.gap) for (let o = 0; o < b.a.length; o += STRIDE) if ((b.a[o] - x) ** 2 + (b.a[o + 2] - z) ** 2 < (R.gap * s) ** 2) { free = false; break } if (!free) continue
+      const c = R.tint ?? [1, 1, 1], k1 = 0.86 + 0.26 * t; b.add(x, g.y - 0.02, z, s, R.wind === undefined ? yaw : 0.5 + (t2 - 0.5) * R.wind, R.far ? [c[0] * k1, c[1] * (0.9 + 0.2 * t2), c[2] * k1] : [k1, k1, k1], R.far ? 100 + Math.floor(20 + t * 20) + t2 * 0.2 : 0.05 * t2, t)
+      if (R.far) f.add(x, g.y - 0.02, z, s, R.wind === undefined ? yaw : 0.5 + (t2 - 0.5) * R.wind, [c[0] * k1, c[1] * (0.9 + 0.2 * t2), c[2] * k1], FAR.indexOf(R) + 32 * Math.floor(20 + t * 20) + t2 * 0.2, t)
+      if (R.solid) { const o: Collider = { kind: 'circle', x, z, r: R.solid * s }; own.push(o); colliders.add(o) } }
+    if (!done.has(key)) { for (const c of own) colliders.delete(c); return } // walked away meanwhile
+    if (own.length) bodies.set(key, own); if (b.n) { const p = pools.get(R.id)!; p.tiles.set(key, new Float32Array(b.a)); dirty.add(p); if (f.n) { afar.tiles.set(key, new Float32Array(f.a)); dirty.add(afar) } } }
+  const drop = (key: string) => { done.delete(key); for (const c of bodies.get(key) ?? []) colliders.delete(c); bodies.delete(key); const p = pools.get(RULES[+key.split(',')[0]].id)!; if (p.tiles.delete(key)) dirty.add(p); if (afar.tiles.delete(key)) dirty.add(afar) }
+  /** Nearest thing still to do, or null. */
+  const next = (x: number, z: number): [number, number, number] | null => { let best: [number, number, number] | null = null, bd = 1e9; const I = Math.floor(x / TILE), J = Math.floor(z / TILE), n = Math.ceil(REACH.big / TILE)
+    for (let j = J - n; j <= J + n; j++) for (let i = I - n; i <= I + n; i++) { const d = Math.hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z); if (d > REACH.big || d >= bd) continue; for (let ri = 0; ri < RULES.length; ri++) if ((RULES[ri].far || d < REACH.small) && !done.has(ri + ',' + i + ',' + j)) { best = [ri, i, j]; bd = d; break } } return best }
+  const near = (x: number, z: number) => { for (let a = 0; a < 9; a++) { const R = a ? 180 : 0; lands(x + Math.cos(a) * R, z + Math.sin(a) * R, w); if (w.saltings > 0) return true } return false }
+  let idle = 0, lx = 1e9, lz = 1e9, job: Generator<void, void, void> | null = null, seen = -1
+  return {
+    step(x, z, cleared = 0) {
+      if (state !== 'ready') { if (state === 'idle' && --idle < 0) { idle = 60; if (near(x, z)) grow() } return }
+      if (Math.hypot(x - lx, z - lz) > 8) { lx = x; lz = z; idle = 0; for (const key of done) { const [ri, i, j] = key.split(',').map(Number); if (Math.hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z) > (RULES[ri].far ? REACH.big : REACH.small) + 24) drop(key) } }
+      if (seen !== cleared) { if (seen >= 0) { for (const key of done) drop(key); idle = 0 } seen = cleared }
+      if (idle >= 0) { const t0 = performance.now(); while (performance.now() - t0 < 1.2) { if (!job) { const q = next(x, z); if (!q) { idle = -1; break } job = sow(RULES[q[0]], ...q) } if (job.next().done) job = null } }
+      for (const p of dirty) { p.settle(); dirty.delete(p); break } },
+    async all(x, z) { if (state === 'idle') grow(); if (state !== 'ready') await new Promise<void>(f => wake.push(f)); for (let q = next(x, z); q; q = next(x, z)) for (const _ of sow(RULES[q[0]], ...q)); for (const p of dirty) p.settle(); dirty.clear() },
+    count: () => Object.fromEntries([...pools].map(([k, p]) => [k, p.count2()])),
+  }
+}

@@ -1,0 +1,150 @@
+/* Makes the ground of the wide country from src/world/wide/plan.ts: rough shape, weather, water, coast, passes, roads. `node tools/wide.mjs [--quick]`
+   Writes src/world/wide/ground.bin (heights and water levels on a 2 m grid over 1024 m, centimetres, deflated) and .shots/wide.png. */
+import { writeFileSync, mkdirSync, rmSync } from 'node:fs'
+import { deflateRawSync } from 'node:zlib'
+import { execFileSync } from 'node:child_process'
+import * as L from '../src/world/layout.ts'
+import { landAt, WIDE_HALF as HF } from '../src/world/lands.ts'
+import * as P from '../src/world/wide/plan.ts'
+const { clamp, lerp, smooth, noise, fbm, curve, rng } = L, S = 2, n = HF * 2 / S + 1, NN = n * n, quick = process.argv.includes('--quick'), t0 = Date.now(), say = m => console.log(((Date.now() - t0) / 1000).toFixed(1) + ' s', m)
+const X = i => i * S - HF, H = new Float32Array(NN), each = f => { for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) f(X(i), X(j), k, i, j) }
+const get = (x, z, g = H) => { const u = clamp((x + HF) / S, 0, n - 1.001), v = clamp((z + HF) / S, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i; return lerp(lerp(g[k], g[k + 1], a), lerp(g[k + n], g[k + n + 1], a), b) }
+const ridge = (x, z, o = 4) => { let s = 0, a = 0.5, w = 1, t = 0; for (let i = 0; i < o; i++) { let r = 1 - Math.abs(noise(x, z) * 2 - 1); r = r * r * w; w = clamp(r * 1.8, 0, 1); s += a * r; t += a; a *= 0.5; const q = x; x = x * 1.6 + z * 1.2 + 17.3; z = z * 1.6 - q * 1.2 + 9.1 } return s / t }
+const hyp = Math.hypot
+
+// ---- 1. rough shape: heights known at the sites and at a few hill tops, the rest between them
+const KNOWN = P.SITES.filter(q => !['amber-canyon', 'salt-mirror', 'cap-ring', 'heath-harp', 'elder-face', 'salt-gate', 'drown-gate', 'elder-gate', 'cap-gate', 'heath-gate', 'amber-gate'].includes(q.id)).map(q => [q.x, q.z, q.h]).concat([
+  [-300, -500, 96], [-200, -508, 104], [40, -506, 100], [210, -505, 104], [330, -480, 90], [500, -500, 104], [60, -380, 74], [-60, -390, 88], [150, -350, 66], [220, -330, 60], [-90, -300, 60], [100, -300, 58],
+  [505, -250, 76], [505, -10, 46], [505, 100, 60], [508, 330, 40], [505, 410, 12], [330, -20, 40], [420, 20, 48], [360, -240, 46], [470, -170, 52],
+  [470, 60, 58], [500, 160, 58], [402, 150, 48], [430, 230, 44], [400, 50, 50], [360, 130, 30], [350, 380, 11], [470, 380, 14], [360, 340, 13],
+  [170, 350, 34], [118, 338, 25], [232, 338, 28], [262, 296, 27], [170, 300, 30], [96, 390, 22], [180, 392, 28],
+  [0, 330, 1.2], [36, 372, 1.3], [-100, 384, 1.1], [-110, 320, 1.4], [-60, 306, 7], [-120, 284, 10], [-170, 262, 13], [-20, 300, 6],
+  [-330, 230, 2.4], [-205, 356, 1.1], [-420, 380, 0.9], [-300, 440, 0.9], [-240, 420, 0.9], [-380, 300, 1.1], [-330, 320, 0.9], [-505, 400, 3], [-505, 260, 9], [-430, 220, 5], [-300, 190, 9],
+  [-505, 150, 26], [-508, -100, 44], [-505, -400, 62], [-505, -230, 48], [-420, -400, 58], [-350, -430, 74], [-350, 20, 19], [-330, 90, 18], [-430, -120, 24], [-300, -140, 34], [-280, -280, 52]])
+const macro = (x, z) => { let s = 0, w = 0; for (const [a, b, h] of KNOWN) { const d2 = (x - a) ** 2 + (z - b) ** 2 + 260, q = 1 / (d2 * d2); s += h * q; w += q } return s / w }
+const W = { valley: 0, saltings: 0, drowned: 0, elderwood: 0, whitecap: 0, heath: 0, amber: 0 }
+const dunes = (x, z) => smooth(250, 282, x) * (1 - smooth(372, 412, x)) * smooth(330, 352, z)
+const rimAt = a => { const k = (at, wide) => { let d = a - at; d -= Math.PI * 2 * Math.round(d / Math.PI / 2); return Math.exp(-((d / wide) ** 2)) }; return 44 + 14 * k(-2.35, 0.5) + 22 * k(0.35, 0.4) + 12 * k(2.9, 0.4) - 26 * k(-0.62, 0.42) - 10 * k(1.5, 0.3) - 12 * k(2.35, 0.35) }
+const V = (x, z) => { const m = Math.max(1, Math.max(Math.abs(x), Math.abs(z)) / 255.5); return L.heightAt(x / m, z / m) }
+each((x, z, k) => {
+  landAt(x, z, W); const r = hyp(x, z), a = Math.atan2(z, x), q = 1 - W.valley || 1, m = macro(x + (fbm(x * 0.012, z * 0.012, 3) - 0.5) * 46, z + (fbm(x * 0.012 + 40, z * 0.012, 3) - 0.5) * 46)
+  let h = m
+  const wild = smooth(6, 26, m)
+  // chalk is smooth and rolling; the marsh is flat and cut by creeks; dunes march inland
+  if (W.saltings) { let e = (fbm(x * 0.014 + 8, z * 0.014, 2) - 0.5) * 13 * wild + (fbm(x * 0.03, z * 0.03, 3) - 0.5) * 1.3 * (1 - wild); const cx = x + (fbm(x * 0.02, z * 0.02 + 7, 3) - 0.5) * 70, cz = z + (fbm(x * 0.02 + 31, z * 0.02, 3) - 0.5) * 70, cr = Math.abs(fbm((cx * 0.8 + cz * 0.6) * 0.02 + 4, (cz * 0.8 - cx * 0.6) * 0.02, 2) - 0.5); e -= 1.8 * smooth(0.04, 0.006, cr) * (1 - wild) * smooth(3, 2, m); h += e * W.saltings / q }
+  const D = dunes(x, z); if (D) { const u = (x * 0.8 - z * 0.6) + 16 * fbm(x * 0.025, z * 0.025, 2), v = u / 27, f = v - Math.floor(v), up = f < 0.7 ? smooth(0, 0.7, f) : 1 - smooth(0.7, 1, f); h += D * (up * (4 + 6 * noise(x * 0.02 + 30, z * 0.02)) - 2.5) }
+  if (W.drowned) { const e = ((fbm(x * 0.03 + 12, z * 0.03, 3) - 0.56) * 9 - 0.5 * smooth(3, 1.6, m)) * (1 - wild) + (fbm(x * 0.016, z * 0.016 + 5, 3) - 0.5) * 10 * wild; h += e * W.drowned / q }
+  if (W.elderwood) h += ((fbm(x * 0.013 + 3, z * 0.013, 3) - 0.5) * 17 + (fbm(x * 0.05, z * 0.05 + 9, 3) - 0.5) * 5) * W.elderwood / q
+  if (W.whitecap) h += ((fbm(x * 0.012 + 30, z * 0.012, 3) - 0.5) * 20 + ridge(x * 0.012, z * 0.012 + 60, 4) * 12 - 5) * W.whitecap / q
+  if (W.heath) h += ((fbm(x * 0.012 + 60, z * 0.012, 4) - 0.5) * 18 + (fbm(x * 0.045, z * 0.045 + 19, 3) - 0.5) * 3) * W.heath / q
+  if (W.amber) { const b = h + (fbm(x * 0.014 + 90, z * 0.014, 3) - 0.5) * 22, t = (b + (noise(x * 0.05, z * 0.05) - 0.5) * 2) / 8.5, led = (Math.floor(t) + smooth(0.62, 0.92, t - Math.floor(t))) * 8.5; h = lerp(h, lerp(b, led, 0.86 * smooth(14, 26, b)), W.amber / q) }
+  // three hills by themselves
+  const hill = (id, w, rough) => { const p = P.site(id), d = hyp(x - p.x, z - p.z) * (0.86 + 0.28 * noise(x * 0.03 + p.x, z * 0.03)), t = 1 / (1 + (d / w) ** 2.4); h = lerp(h, p.h + 2, t) + rough * (ridge(x * 0.022 + p.x, z * 0.022) - 0.4) * t * smooth(12, 40, d) }
+  hill('cap-ring', 44, 34); hill('heath-harp', 40, 7); hill('elder-face', 34, 16)
+  // the valley's own rim, then its outer slope
+  const ring = rimAt(a) * (0.6 + 0.8 * fbm(x * 0.018, z * 0.018, 4)) * Math.exp(-((Math.max(0, r - 262) / 36) ** 2)) * smooth(395, 320, r)
+  const out = Math.max(h, 0) + ring; H[k] = r < 312 ? lerp(V(x, z), out, smooth(252, 306, r)) : out
+})
+say('shape')
+
+// ---- 2. weather: rain cuts gullies in the high ground, scree slides. Never in marsh, dunes or chalk
+const M = new Float32Array(NN); each((x, z, k) => { landAt(x, z, W); M[k] = smooth(258, 300, hyp(x, z)) * (0.9 * W.whitecap + 0.7 * W.heath + 0.55 * W.elderwood + 0.6 * W.amber + 0.5 * W.valley) * smooth(5, 14, H[k]) })
+{
+  const B = Float32Array.from(H), R = rng(77), N = quick ? 40000 : 420000, br = []; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) { const d = hyp(x, y); if (d < 2.3) br.push([y * n + x, 1 - d / 2.3]) } const bs = br.reduce((s, b) => s + b[1], 0)
+  for (let d = 0; d < N; d++) {
+    let x = 4 + R() * (n - 9), y = 4 + R() * (n - 9), dx = 0, dy = 0, v = 1, w = 1, s = 0; if (M[(y | 0) * n + (x | 0)] < 0.05) continue
+    for (let t = 0; t < 60; t++) {
+      const i = x | 0, j = y | 0, u = x - i, q = y - j, k = j * n + i, a = H[k], b = H[k + 1], c = H[k + n], e = H[k + n + 1], h = a * (1 - u) * (1 - q) + b * u * (1 - q) + c * (1 - u) * q + e * u * q
+      const gx = (b - a) * (1 - q) + (e - c) * q, gy = (c - a) * (1 - u) + (e - b) * u; dx = dx * 0.1 - gx * 0.9; dy = dy * 0.1 - gy * 0.9; const l = hyp(dx, dy); if (l < 1e-5) break; dx /= l; dy /= l; x += dx; y += dy
+      if (x < 4 || y < 4 || x > n - 5 || y > n - 5) break
+      const dh = get(X(0) + x * S, X(0) + y * S) - h, cap = Math.max(-dh, 0.02) * v * w * 2.4
+      if (s > cap || dh > 0) { const p = dh > 0 ? Math.min(dh, s) : (s - cap) * 0.28; s -= p; H[k] += p * (1 - u) * (1 - q); H[k + 1] += p * u * (1 - q); H[k + n] += p * (1 - u) * q; H[k + n + 1] += p * u * q }
+      else { const p = Math.min((cap - s) * 0.24, -dh) * 0.9; s += p; for (const [o, g] of br) H[k + o] -= p * g / bs }
+      v = Math.min(5, Math.sqrt(Math.max(0.01, v * v - dh * 3))); w *= 0.98
+    }
+  }
+  for (let it = 0; it < 14; it++) for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i; if (M[k] < 0.05) continue; const lim = 2.4 + 2.2 * noise(i * 0.09, j * 0.09); let mx = 0, to = 0; for (const o of [1, -1, n, -n]) { const d = H[k] - H[k + o]; if (d > mx) { mx = d; to = o } } if (mx > lim) { const m = (mx - lim) * 0.35; H[k] -= m; H[k + to] += m } }
+  for (let k = 0; k < NN; k++) H[k] = B[k] + clamp(H[k] - B[k], -14, 9) * M[k]
+}
+say('weather')
+
+// ---- 3. running and standing water. LV: the surface where it is above the sea, metres; NaN elsewhere
+const LV = new Float32Array(NN).fill(NaN), near = (c, reach, f) => { // nearest point of a curve for all cells within reach
+  const best = new Map(); for (let s = 0; s < c.length - 1; s++) { const [ax, az] = c[s], [bx, bz] = c[s + 1], dx = bx - ax, dz = bz - az, q = dx * dx + dz * dz || 1
+    for (let j = Math.max(0, Math.ceil((Math.min(az, bz) - reach + HF) / S)); j <= Math.min(n - 1, (Math.max(az, bz) + reach + HF) / S); j++) for (let i = Math.max(0, Math.ceil((Math.min(ax, bx) - reach + HF) / S)); i <= Math.min(n - 1, (Math.max(ax, bx) + reach + HF) / S); i++) {
+      const x = X(i), z = X(j), t = clamp(((x - ax) * dx + (z - az) * dz) / q, 0, 1), d = hyp(x - ax - dx * t, z - az - dz * t); if (d > reach) continue; const k = j * n + i, o = best.get(k); if (!o || d < o[0]) best.set(k, [d, s + t]) } }
+  for (const [k, [d, s]] of best) f(k, d, s, X(k % n), X(k / n | 0)) }
+const lay = (y, s) => { const i = Math.min(y.length - 2, s | 0); return lerp(y[i], y[i + 1], s - i) }
+const streams = P.STREAMS.map(q => {
+  const c = curve(q.pts, 4), g = c.map(p => get(p[0], p[1])), len = [0]; for (let i = 1; i < c.length; i++) len.push(len[i - 1] + hyp(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]))
+  let y = g.map(() => q.to); if (q.from !== q.to) { let lo = q.from; y = g.map((h, i) => { const rest = len.at(-1) - len[i]; lo = Math.min(lo, Math.max(q.to, h - 1.4)); if (rest < (q.id === 'heath-water' ? 84 : 46)) lo = q.to; return lo })
+    for (let it = 0; it < 6; it++) y = y.map((v, i) => i === 0 || i === y.length - 1 ? v : (y[i - 1] + 2 * v + y[i + 1]) / 4) }
+  return { q, c, y }
+})
+const waters = (soft) => {
+  for (const { q, c, y } of streams) near(c, 34, (k, d, s, x, z) => {
+    const lv = lay(y, s), w = q.w * (0.85 + 0.35 * noise(x * 0.05, z * 0.05)), r = hyp(x, z); if (r < 250) return
+    const bed = lerp(lv - q.deep, lv + 0.55, smooth(w * 0.35, w + 2.4, d)), wall = lv + 0.55 + Math.max(0, d - w - 2.4) * (q.from === q.to ? 0.55 : 0.8)
+    H[k] = Math.min(H[k], d < w + 2.4 ? bed : wall)
+    if (d > w + 0.5 && d < w + 9 && q.from !== q.to) H[k] = Math.max(H[k], lerp(lv + 0.45, H[k], smooth(w + 5, w + 9, d)))
+    if (q.from !== q.to && d < w + 6 && lv > 0.3) LV[k] = Math.max(Number.isNaN(LV[k]) ? -1e9 : LV[k], lv)
+  })
+  for (const p of P.POOLS) each((x, z, k) => { const a = Math.atan2(z - p.z, x - p.x), d = hyp((x - p.x) / p.rx, (z - p.z) / p.rz) / (1 + 0.1 * Math.sin(a * 3 + p.x) + 0.07 * Math.sin(a * 5 + p.z)); if (d > 2) return
+    const m = Math.min(p.rx, p.rz); H[k] = lerp(Math.min(H[k], lerp(p.level - p.deep, p.level + 0.5, smooth(0.25, 1.12, d))), H[k], smooth(1.05, 1.7, d)); if (p.level > 0.3 && d > 1.04 && d < 1.7) H[k] = Math.max(H[k], lerp(p.level + 0.4, H[k], smooth(1.35, 1.7, d)))
+    if (p.level > 0.3 && d < 1 + 6 / m) LV[k] = p.level })
+}
+const coast = () => each((x, z, k) => { const d = z - P.shoreZ(x) + (noise(x * 0.06, z * 0.06) - 0.5) * 5; if (d < -90) return; const c = P.cliffAt(x)
+  const flat = d < 0 ? Math.min(H[k], 0.05 - d * 0.045) : 0.05 - d * (x < 70 ? 0.019 : 0.03) - Math.max(0, d - 46) * 0.05 + (x < 70 ? (fbm(x * 0.05, z * 0.09, 3) - 0.5) * 0.5 : 0)
+  // the cliff: turf to the very edge, a wall, a narrow beach of flints. Its top rises and falls like a row of sisters
+  const top = Math.max(H[k], 15 + 11 * Math.sin((x - 88) / 23) ** 2 + (x - 90) * 0.02), land = lerp(H[k], top, smooth(-60, -12, d)), wall = lerp(land, 1.4, smooth(-3.4, 0.6, d + 2.4 * (noise(x * 0.16, 9) - 0.5) * 2)), foot = d < 0 ? wall : Math.min(wall, 1.4 - d * 0.12)
+  let h = lerp(d < 0 ? lerp(H[k], flat, smooth(-30, -6, d)) : flat, foot, c); if (d > 0) h = Math.max(h, -9 - 3 * c); H[k] = h })
+waters(); coast(); waters()
+
+// ---- 4. level ground where something will stand
+const flats = () => { for (const p of P.SITES) near([[p.x, p.z], [p.x + 0.01, p.z]], p.flat * 2.4 + 4, (k, d, _s, x, z) => { if (hyp(x, z) < 236) return; const e = d + (noise(x * 0.12, z * 0.12) - 0.5) * 3; H[k] = lerp(p.h, H[k], smooth(p.flat * 0.9, p.flat * 2.2 + 3, e)) }) }
+// the canyon: walls in three beds, a sandy floor
+{ const c = curve(P.CANYON, 4), y0 = 19.5; near(c, 44, (k, d, s, x, z) => { const e = d + (fbm(x * 0.07, z * 0.07, 3) - 0.5) * 9 - 5.5, t = clamp(e / 13, 0, 1) * 3, f = t - Math.floor(t), up = (Math.floor(t) + smooth(0.45, 0.8, f)) / 3, ends = smooth(0, 9, s) * smooth(c.length - 1, c.length - 14, s); H[k] = lerp(H[k], lerp(Math.min(H[k], y0 + s * 0.02), H[k], e <= 0 ? 0 : up), ends) }) }
+flats(); say('water, coast, sites')
+
+// ---- 5. roads. A pass is cut through the hills; every other road eases the ground under it
+const surf = (x, z) => { const i = Math.round((x + HF) / S), j = Math.round((z + HF) / S), v = LV[j * n + i]; return Number.isNaN(v) ? 0 : v }
+const profile = (r, c) => {
+  const m = c.length, wet = c.map(p => { const h = get(p[0], p[1]), l = surf(p[0], p[1]); return h < l - 0.05 ? l : null })
+  let y = c.map((p, i) => wet[i] !== null ? wet[i] - 0.18 : r.id === 'salt-shore' && p[1] > 416 ? p[1] > 432 && p[1] < 450 ? -0.6 : hyp(p[0] - 24, p[1] - 424) < 16 ? -0.55 : Math.max(0.3, get(p[0], p[1])) : Math.max(1, get(p[0], p[1])))
+  const fix = new Map([[0, y[0]], [m - 1, y[m - 1]]]); c.forEach((p, i) => { for (const q of P.SITES) if (hyp(p[0] - q.x, p[1] - q.z) < 2) fix.set(i, q.h) })
+  if (r.pass) { fix.set(0, L.heightAt(...c[0])); const ks = [...fix.keys()].sort((a, b) => a - b); for (let a = 0; a < ks.length - 1; a++) for (let i = ks[a]; i <= ks[a + 1]; i++) y[i] = lerp(fix.get(ks[a]), fix.get(ks[a + 1]), (i - ks[a]) / (ks[a + 1] - ks[a])) }
+  const low = c.map(p => { let l = 0; for (let a = 0; a < 6.2; a += 0.785) for (const r of [0, 4, 8]) l = Math.max(l, surf(p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r)); return l > 0 ? l - 0.18 : -1e9 }), hold = () => { for (let i = 0; i < m; i++) if (y[i] < low[i]) y[i] = low[i] }
+  if (r.pass) for (let i = 1; i < 5; i++) { y[i] = get(...c[i]); fix.set(i, y[i]) }
+  for (const [i, v] of fix) y[i] = v
+  for (let it = 0; it < 30; it++) y = y.map((v, i) => fix.has(i) || wet[i] !== null ? v : (y[i - 1] + 2 * v + y[i + 1]) / 4)
+  for (let it = 0; it < 400; it++) for (let i = 1; i < m; i++) { const lim = 0.3 * hyp(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]), d = y[i] - y[i - 1]; if (Math.abs(d) > lim) { const f = (Math.abs(d) - lim) * Math.sign(d) / 2, a = fix.has(i - 1), b = fix.has(i); if (!a) y[i - 1] += b ? 2 * f : f; if (!b) y[i] -= a ? 2 * f : f } hold() }
+  return y
+}
+P.ROADS.forEach((r, ri) => { if (!r.pass) return; const c = P.roadCurves[ri], y = profile(r, c)
+  near(c, 64, (k, d, s, x, z) => { const h = H[k], yy = lay(y, s), e = Math.max(0, d - 7 - 3 * noise(x * 0.06, z * 0.06)), a = smooth(4, 10, s) * smooth(c.length - 1, c.length - 8, s) * (hyp(x, z) < 250 ? smooth(44, 32, d) : smooth(62, 46, d)), cut = yy + (e * 0.55 + e * e * 0.022) * (0.8 + 0.5 * fbm(x * 0.06, z * 0.06, 3)); H[k] = lerp(h, Math.min(h, Math.max(cut, yy)), a) }) })
+{
+  const sum = new Float32Array(NN), wt = new Float32Array(NN), dist = new Float32Array(NN).fill(99), on = new Float32Array(NN)
+  P.ROADS.forEach((r, ri) => { const c = P.roadCurves[ri], y = profile(r, c); near(c, 9.5, (k, d, s) => { const w = 1 / (0.3 + d * d * d * d); sum[k] += lay(y, s) * w; wt[k] += w; dist[k] = Math.min(dist[k], d); on[k] = Math.max(on[k], r.pass ? smooth(1, 6, s) : 1) }) })
+  for (let k = 0; k < NN; k++) if (wt[k]) { const r = hyp(X(k % n), X(k / n | 0)); H[k] = lerp(H[k], sum[k] / wt[k], (1 - smooth(2.6, 9, dist[k])) * on[k]) }
+}
+say('roads')
+
+// ---- 6. checks
+if (process.env.DBG) { const ri = P.ROADS.findIndex(r => r.id === process.env.DBG), c = P.roadCurves[ri]; c.forEach(p => console.log(p.map(v => v.toFixed()).join(), get(...p).toFixed(2), surf(...p).toFixed(2))) }
+let bad = 0; const fail = m => { bad++; console.log('FAIL', m) }
+P.ROADS.forEach((r, ri) => { const c = P.roadCurves[ri]; let mx = 0, at, deep = 0; for (let i = 1; i < c.length; i++) { const l = hyp(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]), g = Math.abs(get(...c[i]) - get(...c[i - 1])) / l; if (g > mx) { mx = g; at = c[i] } deep = Math.max(deep, surf(...c[i]) - get(...c[i])) } if (mx > 0.48) fail(`${r.id} climbs ${mx.toFixed(2)} at ${at.map(v => v | 0)}`); if (deep > 0.7) fail(`${r.id} is ${deep.toFixed(2)} m under water`) })
+for (const p of P.SITES) { const d = get(p.x, p.z) - p.h; if (Math.abs(d) > 0.8 && !p.id.endsWith('gate')) fail(`${p.id} lies ${d.toFixed(1)} m off its height`) }
+let far = 0, spot; for (let x = -480; x <= 480; x += 8) for (let z = -480; z <= 480; z += 8) { if (hyp(x, z) < 300 || z > P.shoreZ(x) - 5) continue; let d = 1e9; for (const p of P.SITES) d = Math.min(d, hyp(p.x - x, p.z - z)); if (d > far) { far = d; spot = [x, z] } }
+console.log(`furthest from any place: ${far.toFixed()} m at ${spot}; heights ${H.reduce((a, b) => Math.min(a, b)).toFixed(1)} to ${H.reduce((a, b) => Math.max(a, b)).toFixed(1)}`)
+
+// ---- 7. pack: each number as its difference from what its neighbours foretell
+const pack = (g, none) => { const q = new Int16Array(NN); for (let k = 0; k < NN; k++) q[k] = Number.isNaN(g[k]) ? none : Math.round(g[k] * 100); const lo = Buffer.alloc(NN), hi = Buffer.alloc(NN); for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) { const a = i ? q[k - 1] : 0, b = j ? q[k - n] : 0, c = i && j ? q[k - n - 1] : 0, e = (q[k] - (j ? i ? a + b - c : b : a)) << 16 >> 16, zz = (e << 1 ^ e >> 31) & 65535; lo[k] = zz & 255; hi[k] = zz >> 8 } return [lo, hi] }
+const bin = deflateRawSync(Buffer.concat([...pack(H, 0), ...pack(LV, -30000)]), { level: 9 }); writeFileSync('src/world/wide/ground.bin', bin); say(`ground.bin ${(bin.length / 1024).toFixed()} kB`)
+
+// ---- 8. a picture
+mkdirSync('.shots', { recursive: true }); const px = 1024, img = Buffer.alloc(px * px * 3), TINT = { valley: [120, 160, 95], saltings: [170, 185, 120], drowned: [95, 120, 90], elderwood: [70, 115, 70], whitecap: [235, 240, 250], heath: [150, 120, 150], amber: [205, 150, 85] }
+const rd = new Float32Array(NN).fill(99); P.roadCurves.concat(L.pathCurves).forEach(c => near(c, 6, (k, d) => { rd[k] = Math.min(rd[k], d) }))
+for (let j = 0; j < px; j++) for (let i = 0; i < px; i++) { const x = i - 512, z = j - 512, h = get(x, z), dx = get(x - 1, z) - get(x + 1, z), dz = get(x, z - 1) - get(x, z + 1), l = hyp(dx, 2, dz), sh = clamp((-dx * 0.55 + 2 * 0.7 - dz * 0.55) / l * 1.25, 0.1, 1.5), k = Math.round(j / 2) * n + Math.round(i / 2), lv = Number.isNaN(LV[k]) ? 0 : LV[k]; landAt(x, z, W); let c = [0, 0, 0]; for (const id in TINT) for (let q = 0; q < 3; q++) c[q] += TINT[id][q] * W[id]; if (2 / l < 0.72) c = c.map((v, q) => lerp(v, [150, 142, 134][q], 0.7))
+  if (h < lv) c = [60, 130, 165].map(v => v * clamp(1 + (h - lv) * 0.07, 0.4, 1)); else c = c.map(v => v * sh); if (rd[k] < 1.6) c = [240, 215, 150]; for (const p of P.SITES) if (hyp(p.x - x, p.z - z) < 4) c = p.kind === 'work' ? [255, 40, 200] : p.kind === 'sight' ? [255, 160, 0] : [220, 40, 50]; for (let q = 0; q < 3; q++) img[(j * px + i) * 3 + q] = clamp(c[q], 0, 255) }
+writeFileSync('/tmp/_wide.ppm', Buffer.concat([Buffer.from(`P6 ${px} ${px} 255\n`), img])); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', '/tmp/_wide.ppm', '.shots/wide.png']); rmSync('/tmp/_wide.ppm')
+say(bad ? `${bad} faults` : 'no faults'); process.exit(bad ? 1 : 0)

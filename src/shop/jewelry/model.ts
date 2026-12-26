@@ -1,6 +1,13 @@
 import * as THREE from 'three'
 import { studioEnv } from '../painted.ts'
 import { necks, type Line } from './forms/neck.ts'
+import { wrists } from './forms/wrist.ts'
+import { pins } from './forms/pin.ts'
+import { hairs } from './forms/hair.ts'
+import { belts, clasps } from './forms/belt.ts'
+import { cuffs } from './forms/ear2.ts'
+import { crowns } from './forms/crown.ts'
+import { locks } from './forms/lock.ts'
 import { rings } from './forms/ring.ts'
 import { ears } from './forms/ear.ts'
 import type { Hole } from './check.ts'
@@ -29,6 +36,14 @@ export function forge(p: Piece) {
   if (p.design && p.form === 'earrings') { ears(s, p, stones, body); return s }
   if (p.design && p.form === 'ring') { rings(s, p, stones); return s }
   if (p.design && p.form === 'pendant') { necks(s, p, stones, line); return s }
+  if (p.design && p.form === 'brooch') { pins(s, p, stones); return s }
+  if (p.design && p.form === 'hairpin') { hairs(s, p, stones); return s }
+  if (p.design && p.form === 'circlet') { crowns(s, p, stones); return s }
+  if (p.design && p.form === 'lock') { locks(s, p, stones, line); return s }
+  if (p.form === 'cuff') { cuffs(s, p, stones); return s }
+  if (p.form === 'clasp') { clasps(s, p, stones); return s }
+  if (p.form === 'belt') { belts(s, p, stones); return s }
+  if (p.design && (p.form === 'bracelet' || p.form === 'anklet' || p.form === 'tail')) { wrists(s, p, stones); return s }
   const up = Math.PI / 2, down = -Math.PI / 2, sides = [0, Math.PI]
   /** an ornament growing out of the setting at angle `t`, from the end of its stub */
   const grow = (e: THREE.Vector3, L: number, t: number, r: number) => s.grow(d, e, L, t, r)
@@ -54,7 +69,7 @@ export function forge(p: Piece) {
       if (d === 'filigree') s.ornament(d, 0.17, at(k * 0.2, R - 0.02, 0.04, k > 0 ? -1.0 : Math.PI + 1.0), 0.016)
     }
   } else if (p.form === 'pendant') {
-    const big = n === 1 ? 0.15 : 0.12, y = 0.31 - big * 1.12, orn = d !== 'plain' && d !== 'knot', need = n === 3 ? s.reach(b, 0.062, 0) + s.reach(c, 0.052, 0) + 0.018 : 0
+    const big = n === 1 ? 0.15 : 0.12, y = 0.31 - big * 1.12, orn = d !== 'plain' && d !== 'knot', need = n === 3 ? s.reach(b, 0.062, 0) + s.reach(c, 0.052, 0) + 0.03 : 0
     let part = 0.35; while (part < 1.2 && 2 * s.eyeOut(a, big, down + part) * Math.sin(part) < need) part += 0.05
     const { eyes, ends } = s.set(a, V(0, y, 0), F, big, V(0, 1, 0), { lugs: [up, ...(n === 3 ? [down - part, down + part] : n === 2 || d === 'knot' ? [down] : [])], tips: n === 1 && d !== 'knot' ? [[down, 0.018]] : [], stubs: orn ? [0.12, Math.PI - 0.12] : [] })
     // the bail: a ring through the eye, and the chain through the ring
@@ -73,7 +88,7 @@ export function forge(p: Piece) {
       const down1 = (i: number): void => { s.hang(V(e.x, e.y - 0.016, 0), () => {
         const g = st[i], r = i ? 0.065 : main, last = i === n - 1, E = s.jump(e, q, X), y = E.y - s.eyeOut(g, r, up)
         const { eyes, ends } = s.set(g, V(x, y, 0), F, r, V(0, 1, 0), { lugs: last && d !== 'knot' ? [up] : [up, down], tips: last && d !== 'knot' ? [[down, 0.018]] : [], stubs: !i && orn ? [0.5, Math.PI - 0.5] : [] })
-        if (!i && orn) { const L = d === 'moons' ? 0.08 : d === 'bamboo' ? p.setting === 'moongate' ? 0.068 : 0.084 : 0.105; grow(ends[0], L, 0.36, 0.011); grow(ends[1], L, Math.PI - 0.36, 0.011) }
+        if (!i && orn) { const L = d === 'moons' ? 0.08 : d === 'bamboo' ? p.setting === 'moongate' ? 0.068 : 0.084 : 0.105, L1 = p.setting === 'lotus' ? L * 0.72 : L; grow(ends[0], L1, 0.36, 0.011); grow(ends[1], L1, Math.PI - 0.36, 0.011) }
         if (eyes[1]) { e = eyes[1]; if (last) s.silkDrop(e, 0.045, 0.24); else down1(i + 1) }
       }) }
       down1(0)
@@ -145,12 +160,12 @@ export function forge(p: Piece) {
 }
 const key = (p: Piece) => p.form + p.stones.join() + p.detail
 /** A millimetre, in the units a form is drawn in. A ring is 18 mm across the finger, a bracelet 60 across the wrist, and so on. */
-const MM: Record<Form, number> = { ring: 0.04, pendant: 0.018, earrings: 0.019, brooch: 0.017, circlet: 0.0062, bracelet: 0.015, hairpin: 0.0105, lock: 0.0125 }
+const MM: Record<Form, number> = { ring: 0.04, pendant: 0.018, earrings: 0.019, brooch: 0.017, circlet: 0.0062, bracelet: 0.015, hairpin: 0.0105, lock: 0.0125, cuff: 0.019, clasp: 0.0145, belt: 0.013, anklet: 0.015, tail: 0.015 }
 export const mmOf = (p: Piece) => MM[p.form]
 /** Room that has to stay free for whoever wears it. */
 export function holesOf(p: Piece): Hole[] {
   if (p.form === 'ring') return [{ axis: 'z', at: [0, 0, 0], r: p.metal === 'grass' ? 0.305 : 0.32, h: 0.2 }]
-  if (p.form === 'bracelet') return [{ axis: 'y', at: [0, 0.16, 0], r: p.metal === 'grass' ? 0.34 : 0.352, h: 0.3, k: 1 / 0.86 }]
+  if (p.form === 'bracelet' || p.form === 'anklet' || p.form === 'tail') return [{ axis: 'y', at: [0, 0.16, 0], r: p.metal === 'grass' ? 0.34 : 0.352, h: 0.3, k: 1 / 0.86 }]
   if (p.form === 'circlet') return [{ axis: 'y', at: [0, 0.2, 0], r: 0.435, h: 0.3 }]
   return []
 }

@@ -16,7 +16,7 @@ export function demand(ctx: Ctx, id: string, ahead = 0) {
   return n >= 2 ? Math.max(0.6, 1 - 0.1 * (n - 1)) : n === 0 && (t.jewels ?? 0) >= 2 && k.length > 1 ? 1.06 : 1
 }
 /** A neighbour buys one thing out of the oven a day at most, and not every day. */
-export function hungry(ctx: Ctx, v: Villager, id: string) { if (!id.startsWith('bk_')) return true; if (today(ctx)['ate ' + v.id]) return false; let h = Math.floor(ctx.clock.day) * 97; for (const c of v.id) h = (h * 31 + c.charCodeAt(0)) % 9973; return h % 100 < 45 }
+export function hungry(ctx: Ctx, v: Villager, id: string) { if (!id.startsWith('bk_')) return true; if (today(ctx)['ate ' + v.id]) return false; let h = Math.imul(Math.floor(ctx.clock.day) + 11, 2654435761); for (const c of v.id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) % 100 < 29 }
 export const ate = (ctx: Ctx, v: Villager) => { today(ctx)['ate ' + v.id] = 1 }
 export const demandNote = (ctx: Ctx, id: string) => { const d = demand(ctx, id); return d < 1 ? 'Several sold already, so less today' : d > 1 ? 'None sold yet, so more today' : '' }
 

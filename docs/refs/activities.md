@@ -1,0 +1,38 @@
+# Something to do at every place
+
+One activity for each place, one to five minutes, repeatable, that fits the place and leaves something behind. The `play` session owns this file and `src/play`.
+
+**Rules.** Calm, for adults, no timers that punish, no points on screen. A clear prompt and a clear first step (guidance.md). Mouse, pad and touch. The hero faces and touches what it uses. Whatever by its look promises a movement must make it. With the steady camera on (the default) the lens never swings, bobs or rolls with the thing (`node src/play/dev/comfort.mjs`). Each has a button in the developer group "Activities" and a test with real keys in `src/play/dev/`.
+
+| Place | What there is to do | It leaves behind | State |
+|---|---|---|---|
+| Bramble House | garden, kitchen, bench, furnishing, tea | all of it | done (gather, baking, house, shop) |
+| Mosswick | stall, tearoom, notices, fountain | friends, orders | done (shop, café) |
+| Lantern Pier | rowing in Second Best; paper lanterns at dusk; fishing | seven bottle notes; lights on the lake | done (play, explore, fishing) |
+| Veil Falls | skipping stones below the pool, and at the lake; the spray | a cork float where the furthest stone went down | done (play) |
+| The Old Mother | the swing; Teasel's Tuesday door; jump-off edges with the umbrella | her chair outside; what she knows of Wednesdays | done (play, explore) |
+| Hushwood | **sitting still**: the longer you do not move, the more comes out | a page of who came | to do |
+| Glimmer Grotto | the singing crystals | the chamber stays lit | puzzle done; free play after it to improve |
+| The Listening Stones | striking the stones; **playing with others** once the riddle is done | a tune the stones hum at dusk | striking done; company to do |
+| Broken Aqueduct | the three gates; **bark boats** down the channel to the fountain | boats that collect in the fountain bowl | gates done; boats to do |
+| Lavender Steps | **cutting and bundling** along the rows | bundles, scent bags for the house | to do |
+| Steaming Terraces | soaking in the pools; **talk** with whoever else is in | talk that is heard nowhere else | soaking done (explore); talk to do |
+| Lamplight Hollow | drumming on the stems, bouncing; **from cap to cap** | caps you have been on stay lit for the night | drum and one cap done; the rest to do |
+| Blossom Walk | **a picnic** and drawing what is in front of you | the drawing, to hang at home | to do |
+| Kite Overlook | five kites, seven hoops, your own kite; telescope | patterns, a kite of your own | done (play) |
+| Tilly's Mill | milling your wheat; the bell | flour | done (gather, explore) |
+| Fallen Giant | **walking its whole length** on the narrow side | a stone on the pile at the far end | to do |
+| *Balloon mooring* | flying, jumping out with the umbrella | nothing but the view | done (play) |
+| *Belfry* | the bell | hours you can hear | done (explore) |
+| *Treetop boat (Best)* | climbing up, the stern seat | her name, and who lost her | done; ropes to do |
+| *Silver Thread* | the walk down | - | to look at |
+
+## Looks like more than it does
+Things that promise a movement and only give a line of text, best first: the seesaw of the snail races, the well (a bucket on a rope), the bath, the cart with one wheel.
+
+## Text that sounded like a clue or a date and led nowhere
+- Notice board in Mosswick, "Jam tasting on Sixthday": there is no Sixthday; the week has seven named days (`src/core/week.ts`). Now it says that the tasting is over, which is true on every day.
+- Notice board, everything else: jokes that name nothing to be done. Plain.
+
+## After these: one for each land (wide-country.md)
+Saltings: rowing to the sea caves, shells at low tide. Elderwood: climbing the tower trees, gliding between crowns. A balloon mooring in every land.

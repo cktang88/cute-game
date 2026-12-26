@@ -39,6 +39,9 @@ export class Build {
   private m = new THREE.Matrix4(); private stack: THREE.Matrix4[] = []; private nm = new THREE.Matrix3(); s: Surf = S.porcelain; private b = this.solid
   mat(s: Surf) { this.s = s; this.b = this.solid; return this }
   mat2(s: Surf) { this.s = s; this.b = this.leaf; return this }
+  /** Colours of the vertices added since `from` in the solid part, each times f(k): for hollows and worn ridges. */
+  shade(from: number, f: (k: number) => [number, number, number]) { const b = this.solid; for (let i = from; i < b.p.length / 3; i++) { const q = f(i - from); for (let k = 0; k < 3; k++) { b.c[i * 3 + k] *= q[k]; b.c2[i * 3 + k] *= q[k] } } return this }
+  get count() { return this.solid.p.length / 3 }
   matGlass(c = '#dfeee8') { this.s = { c, r: 0.05 }; this.b = this.glass; return this }
   push(x = 0, y = 0, z = 0, r: Rot = {}, sc = 1) { this.stack.push(this.m.clone()); this.m.multiply(new THREE.Matrix4().compose(V.set(x, y, z), Q.setFromEuler(E.set(r.rx ?? 0, r.ry ?? 0, r.rz ?? 0)), V2.set(sc, sc, sc))); return this }
   mirrorX() { this.stack.push(this.m.clone()); this.m.multiply(new THREE.Matrix4().makeScale(-1, 1, 1)); return this }

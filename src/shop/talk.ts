@@ -11,6 +11,7 @@ import { DETAIL_INFO, FORM_INFO, decode, encode, type Detail, type Form } from '
 import { h, now, person, S, warm } from './state.ts'
 import { base, score, seen } from './taste.ts'
 import { PEOPLE } from './people/index.ts'
+import { gone } from './collection.ts'
 import { hush } from './bubble.ts'
 import { barred, survey } from './sight.ts'
 
@@ -181,7 +182,7 @@ export function pickGrid(ctx: Ctx, ids: string[], pick: (id: string) => void) {
 /** Their face when they have it. The last of what they say is handed back, so that the talk goes on. */
 async function give(ctx: Ctx, b: Body, id: string): Promise<Last> {
   const p = person(b.v.id), sc = score(b.v, id), jw = !!decode(id), today = p.flags.includes('gift' + ctx.clock.day); ctx.audio.play('place')
-  if (jw) { p.gifts.push(id); if (sc > 0.25 || !p.wearing) wearIt(b, id) } else p.gifts.push(base(id)); if (p.gifts.length > 24) p.gifts.shift()
+  if (jw) { p.gifts.push(id); gone(id, b.v.id, 0); if (sc > 0.25 || !p.wearing) wearIt(b, id) } else p.gifts.push(base(id)); if (p.gifts.length > 24) p.gifts.shift()
   p.flags = p.flags.filter(f => !/^gift\d/.test(f)); p.flags.push('gift' + ctx.clock.day); warm(b.v.id, today ? 0.5 : jw ? 4 + Math.max(0, sc) * 6 : sc > 0.4 ? 4 : 2)
   if (jw || sc >= 0.4) void b.rig?.act('cheer'); const l = !jw ? b.v.gift.goods : sc > 0.35 ? b.v.gift.love : b.v.gift.fine, n = l.length - 1; await speak(ctx, b, l.slice(0, n)); return { line: l[n], n }
 }

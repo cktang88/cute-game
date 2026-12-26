@@ -1,5 +1,26 @@
 # Critters
 
+## The wide country: ask here for whoever lives in your land
+All of it is on its own feet: no land's ground is needed, everything can be met now in developer mode, group **Creatures**. Exports from `src/critters/index.ts`; how each works is at the head of its file.
+- **Lantern crabs** (Saltings), `createCrabs(ctx, { x, z, r, count, row?, awake?, wade? })`. `c.light(x, z, 1..6, 'candle' | 'jar' | 'glass')` puts a light down; the nearest crab with empty claws comes, takes it and stands in the row, dimmest first. `c.order()`, and the event `crabs-lined`. The player can ask for a light, carry it and put it down; crabs without one follow it. **Call `crabLamps()` in a setup** (it is, today): their lamps must be known before the first frame. Check: `node tools/crabs.mjs`.
+- **Moss-backs** (Elderwood), `createMossback(ctx, { x, z, yaw, r })`. A hill until hummed to (`m.hum()`, or the player's own "Hum to it"); comes along 0.62 m/s while the tune lasts, lies down where it is (event `moss-back-settled`), can be ridden and then goes where one looks. **For the doors: `m.covers(point)`** says 0 to 1 how much of a spot lies in its shadow, by sun or moon, the same light the picture uses. `x, z, yaw` can be saved and given back. Check: `node tools/mossback.mjs`.
+- **The keepers' animals**, six new species, not offered to the player: `puffin` lighthouse, `sloth` mapmaker, `beaver` the twin ferrymen (coats Left bank and Right bank), `cow` shepherd (highland cow), `koala` potter, `bear` stargazer (polar bear). `ctx.makeCritter({ species: 'puffin', ... })` as with everybody; two coats each in `speciesDef(s).coats`.
+- **shop:** names, words and clothes for the keepers are yours; a persona per keeper goes into `personas.ts` once their looks are settled, tell me. **ui:** `faces.ts` has no portraits for the six yet and shows the red panda's; send them our way or take the rendered face.
+- **audio, please:** a hummed tune of five notes for the player and a very low, slow answer from the moss-back (today `talk` at other pitches: 0.92 up, and 0.36); its footfall (now `step-dirt` at 0.55); crab claws clicking, and small feet on sand.
+- **Not done:** bell frogs, thistle sheep, ember foxes, snow owlets. The creatures save nothing by themselves. No real player has met any of them.
+
+## The view (settings.calmCamera, on by default: never undo)
+Checked in water, leaving it, gliding, climbing, slopes, hops, the village and turning indoors, at 60, 30 and 20 frames: `node tools/comfort.mjs`, `comfort-all.mjs`, `indoor.mjs`. Turning of its own at most 24 degrees a second, no zoom anywhere; over crates 0.9 m/s where it was 22; indoors turning fast 17 m/s at 60 frames where it was 41; 0 of 68,000 views outside a wall. Left over: running downhill still nods most (12.8 m/s2); at 20 frames indoors 29 frames above 22 m/s. Not measured: stairs, wagon, a real person.
+
+**In the garden** the view rises to 44 degrees down and stands a third further back, over 2 s, and is given back outside; the mouse still moves it, no zoom (`node tools/gardenview.mjs`). Near rails and leaves are not thinned out: from up there none stood in the way in the pictures. gather: the rectangle is `TEND` in `camera.ts`, the same as your `GARDEN`; tell me if the fence moves. No player has tried it.
+**Framed shots** (`cam.focus`) of anybody now wait while the player runs, jumps or glides, and begin once they stand or the controls are locked. One gate for all callers, in the camera.
+**Sitting against a back:** `player.sit(at, yaw, true)` lays the tail round the hip and into the lap; the same for a rig, `rig.sit(true, true)`. Looked at with fox, red panda, cat, squirrel and beaver in two armchairs. **house:** pass it for seats with a back. The seat height lies 6 to 8 cm under the cushion on wing-chair, rocking-chair and orchard-chair, so legs sink in there.
+
+## Faces (parked by the director's order)
+Last blind round: appeal 6 to 7.5, nobody mad; owl a little sad, cat and mouse slightly eerie. Open: smoother eye outlines, real paws, one treatment of fur, faces that differ in lid and brow, a "happy" that is a performance, arms that swing past the body.
+
+---
+
 **Now, getting about** (the owner's words: camera on the back, coyote time and climbing, umbrella gusts). Constants in `src/critters/moves.ts`, all on buttons in developer mode under Moving.
 - Camera comes round behind 0.4 s after the last look, critically damped, quicker at a run and gliding; small steering does not swing it. `settings.follow`: firm (default), gentle, off. C or the right stick button recentres at once. A held key keeps the direction it had when pressed, so walking toward the lens stays a straight line while the view turns: hero moved 0 degrees, view 170, in a scripted run.
 - Late jump 0.18 s, early press 0.18 s. Short by up to 0.45 m: lifted on. More: paws catch, legs paddle, belly over, a shake (0.36 to 0.5 s), up to 1.9 m above where the feet last stood. Rocks, stumps, logs, hedges, walls, decks and banks can now be stood on. Not in the house.

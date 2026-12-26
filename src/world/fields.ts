@@ -1,6 +1,8 @@
 /** Baked maps of the valley as textures, shared by terrain, water and light. */
 import * as THREE from 'three'
 import { GRID, HALF, WORLD_SIZE, clamp, forestAt, heightAt, heightGrid, lerp, meadowAt, pathDist } from './layout.ts'
+import { WIDE } from './lands.ts'
+import { wideLight } from './wide/look.ts'
 
 export const FM = 129
 let F: Float32Array | null = null, D: Float32Array | null = null
@@ -26,9 +28,11 @@ let hTex: THREE.DataTexture, nTex: THREE.DataTexture, gTex: THREE.DataTexture
 /** Metres, 1 m texels. uv = xz / WORLD_SIZE + 0.5 */
 export const heightTexture = () => hTex ??= half(512, 1, (x, z, o) => { o[0] = heightAt(x, z) })
 /** r height, g forest density, 4 m texels: what light marches through. The rim is lowered so it never hides the evening sun. */
-export const giField = () => gTex ??= half(128, 4, (x, z, o) => {
+const lit = (x: number, z: number, o: number[]) => {
   const h = heightAt(x, z), r = Math.hypot(x, z), k = clamp((r - 185) / 40, 0, 1); o[0] = h; o[1] = sampleGrid(ecoGrids().forest, x, z); o[2] = lerp(h, Math.min(h, 5), k)
-})
+}
+/** With the outer lands it covers all 1024 m, still 4 m a texel. */
+export const giField = () => gTex ??= WIDE ? wideLight(lit) : half(128, 4, lit)
 /** rg = normal xz, b = path distance / 12, a = forest */
 export function normalTexture() {
   if (nTex) return nTex

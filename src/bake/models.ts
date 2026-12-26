@@ -23,7 +23,7 @@ function round(s: Sculpt, g: Good, l: Look) {
 }
 /** One piece of fruit as it is cut for a tart, its pretty side up. */
 function piece(s: Sculpt, id: string, m: THREE.Matrix4, i: number) {
-  const f = filling(id)!, skin = C(f.skin), flesh = C(f.flesh), jam = C(f.jam), wet: [number, number, number, number] = [0.95, 0.15, 0, 0]
+  const f = filling(id)!, skin = f.cut === 'half' ? mix(C(f.skin), mix(C(f.jam), C('#000000'), 0.35), 0.65) : C(f.skin), flesh = C(f.flesh), jam = C(f.jam), wet: [number, number, number, number] = [0.95, 0.15, 0, 0]
   s.with(m, () => {
     if (f.cut === 'half') s.surface({ nu: 14, nv: 9, close: true, s: wet, p: (u, v) => { const a = u * TAU, t = v * Math.PI, r = Math.sin(t) * 0.066, y = -Math.cos(t); return [Math.sin(a) * r, (y > 0 ? y * 0.018 : y * 0.05) + 0.05, Math.cos(a) * r * 1.22] }, c: (_u, v, p) => { const q = Math.hypot(p[0], p[2] / 1.22) / 0.066; return v < 0.52 ? skin : mix(mix(C('#5a2410'), mix(flesh, jam, 0.35), ss(0.18, 0.4, q)), skin, ss(0.72, 0.98, q)) } })
     else if (f.cut === 'slice') s.surface({ nu: 14, nv: 4, s: wet, p: (u, v) => { const x = (u - 0.5) * 0.19, b = 1 - (u * 2 - 1) ** 2; return [x, 0.03 + v * 0.045 + b * 0.012, -0.05 * b * (0.25 + v) + 0.02] }, c: (_u, v) => mix(mix(flesh, jam, 0.3 + 0.25 * hash1(i)), skin, ss(0.8, 0.95, v)) })

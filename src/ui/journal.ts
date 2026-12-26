@@ -1,5 +1,6 @@
 /** The naturalist's notebook: what you have found, where you were standing, who you have met, what you fancy doing next. */
 import * as THREE from 'three'
+import { rare } from '../gather/rare.ts'
 import type { Ctx, ItemCategory, ItemDef } from '../core/types.ts'
 import { ground, pairs, plant, tall } from './plate.ts'
 import { POIS, riverDistAt } from '../world/layout.ts'
@@ -8,6 +9,7 @@ import { hasBook, ordersPage } from './orders.ts'
 import { lettersPage, unread } from './letters.ts'
 import { fishPage, hasFish } from './fishpage.ts'
 import { songPage } from './songpage.ts'
+import { landPage, meetLands, type Met } from './landpage.ts'
 import { leads } from '../core/leads.ts'
 import { btn, cap, el, esc, partOfDay, word, dated } from './dom.ts'
 import { uiIcon } from './icons.ts'
@@ -20,7 +22,7 @@ import { snapshot } from './viewer.ts'
 
 interface Seen { x?: number; z?: number; d: number; h: number; at: string; n: number; /** a perfect specimen has been grown */ best?: boolean; /** where one was last picked up */ last?: { d: number; h: number; at: string } }
 interface Goal { t: string; k?: string; done?: number }
-interface Data { seen: Record<string, Seen>; places: Record<string, { d: number; h: number }>; people: Record<string, Seen>; goals: Goal[]; sales: number; earned: number; /** what you call yourself, if you have said */ me?: string }
+interface Data { seen: Record<string, Seen>; places: Record<string, { d: number; h: number }>; people: Record<string, Seen>; goals: Goal[]; /** the six lands stood in */ lands?: Met; sales: number; earned: number; /** what you call yourself, if you have said */ me?: string }
 const blank = (): Data => ({ seen: {}, places: {}, people: {}, goals: [], sales: 0, earned: 0 })
 let data = blank(), ctx: Ctx, tab = 'plants', pick = '', fresh = new Set<string>(); const firstNow = new Set<string>()
 /** Perfect specimens share the page of the ordinary kind. */
@@ -69,6 +71,9 @@ export const journal = {
   /** A small map marking where it was first found, or nothing. */
   map: (id: string) => { const s = data.seen[plain(id)]; return s?.x === undefined ? '' : miniMap(s.x, s.z!) },
   portrait,
+  metLands: () => data.lands ??= {},
+  /** Every frame: has one of the six lands just been reached? */
+  lands: (dt: number) => meetLands(ctx, data.lands ??= {}, dt),
   /** Where and when it was first found, in words. */
   found: (id: string) => { const s = data.seen[plain(id)]; return s ? `${cap(when(s))}, ${s.at}` : '' },
   get me() { return data.me ?? '' }, set me(n: string) { data.me = n.trim() || undefined }, met: () => Object.keys(data.people).length, self,
@@ -79,22 +84,29 @@ export const journal = {
     c.events.on('poi:discover', d => { data.places[d.id] ??= stamp(); checkGoals() })
     c.events.on('talk', e => { const d = { who: PEOPLE.find(q => q.id === e.who)?.name ?? e.who }, p = data.people[d.who]; if (p) p.n++; else { data.people[d.who] = { ...stamp(), ...spot(), at: near(), n: 1 }; checkGoals() } })
     c.events.on('sale', d => { data.sales++; data.earned += d.petals; checkGoals() }); c.events.on('petals', () => checkGoals())
-    c.save.slice<Data>('journal', { save: () => data, load: d => { data = { ...blank(), ...d } } })
+    void fetchTrays(); c.save.slice<Data>('journal', { save: () => data, load: d => { data = { ...blank(), ...d } } })
   },
-  open(t?: string, p?: string) { if (t) { tab = t; pick = p ?? '' } else if (unread().length) { tab = 'letters'; pick = '' } const e = el('div', 'journal'); draw(e); ctx.ui.open({ id: 'journal', title: 'Field notes', element: e, width: 'wide', side: 'center', onClose: () => fresh.clear() }) },
+  open(t?: string, p?: string) { if (t) { tab = t; pick = p ?? '' } else if (unread().length) { tab = 'letters'; pick = '' } const e = el('div', 'journal'); draw(e); ctx.ui.open({ id: 'journal', title: 'Field notes', element: e, width: 'wide', side: 'center', onClose: () => { fresh.clear(); giveBack() } }) },
 }
 function checkGoals() { if (!data) return; for (const g of data.goals) if (g.k && !g.done) { const i = IDEAS.find(x => x.k === g.k); if (i && i.now() >= i.of) { g.done = ctx.clock.day; ctx.ui.toast(`${g.t}. Done, then.`, { kind: 'good', icon: 'goal' }) } } }
 
-const TABS: [string, string, string][] = [['letters', 'Letters', 'letter'], ['plants', 'Herbarium', 'flower'], ['rocks', 'Minerals', 'gem'], ['fish', 'Fish', 'fish'], ['places', 'Places', 'pin'], ['people', 'Neighbours', 'person'], ['things', 'Keepsakes', 'keepsake'], ['mended', 'Mended', 'mend'], ['orders', 'Orders', 'orders'], ['songs', 'Songbook', 'sound'], ['goals', 'Intentions', 'goal']]
-const HEAD: Record<string, string> = { letters: 'What people have asked', fish: 'What came up', songs: 'What was playing', plants: 'Things that grow', rocks: 'Things underfoot', places: 'The valley, collected', people: 'The neighbours', mended: 'What works again', orders: 'Ansel’s order book', things: 'Kept for no reason', goals: 'Things I mean to do' }
+const TABS: [string, string, string][] = [['letters', 'Letters', 'letter'], ['plants', 'Herbarium', 'flower'], ['rocks', 'Minerals', 'gem'], ['fish', 'Fish', 'fish'], ['places', 'Places', 'pin'], ['lands', 'Lands', 'map'], ['people', 'Neighbours', 'person'], ['things', 'Keepsakes', 'keepsake'], ['trays', 'Trays', 'jewelry'], ['mended', 'Mended', 'mend'], ['orders', 'Orders', 'orders'], ['songs', 'Songbook', 'sound'], ['goals', 'Intentions', 'goal']]
+const HEAD: Record<string, string> = { letters: 'What people have asked', fish: 'What came up', songs: 'What was playing', plants: 'Things that grow', rocks: 'Things underfoot', places: 'The valley, collected', lands: 'Over the rim', people: 'The neighbours', trays: 'All my own work', mended: 'What works again', orders: 'Ansel’s order book', things: 'Kept for no reason', goals: 'Things I mean to do' }
+/** The shop's collection of everything made. Fetched once all is running: the shop itself needs this file, and a plain import would go round in a circle. */
+let shopTrays: { page: typeof import('../shop/tray.ts').trayPage; count(): number } | null = null
+const fetchTrays = () => Promise.all([import('../shop/tray.ts'), import('../shop/collection.ts')]).then(([a, b]) => { shopTrays = { page: a.trayPage, count: () => b.trays.all().length } })
+/** The trays borrow the one jewelry stage: handed back before anything else is drawn. */
+let borrowed: (() => void) | null = null
+const giveBack = () => { const f = borrowed; borrowed = null; f?.() }
 function draw(root: HTMLElement) {
+  giveBack()
   const y = root.querySelector('.scroll')?.scrollTop ?? 0; root.innerHTML = ''
   const tabs = el('div', 'tabs'); tabs.setAttribute('role', 'tablist')
-  const closed = (k: string) => k === 'mended' && !anyMended() || k === 'orders' && !hasBook() || k === 'fish' && !hasFish(); if (closed(tab)) tab = 'goals'
+  const closed = (k: string) => k === 'mended' && !anyMended() || k === 'orders' && !hasBook() || k === 'fish' && !hasFish() || k === 'trays' && !shopTrays?.count() || k === 'lands' && !Object.keys(data.lands ??= {}).length; if (closed(tab)) tab = 'goals'
   for (const [k, n, i] of TABS) { if (closed(k)) continue; const b = btn(uiIcon(i) + `<span>${n}</span>`, () => { ctx.audio.play('ui-click'); tab = k; pick = ''; draw(root); root.querySelector<HTMLElement>('[aria-selected=true]')?.focus() }, ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-label', n); b.dataset.tip = n; b.setAttribute('aria-selected', String(k === tab)); if (k === tab) b.dataset.focus = ''; tabs.append(b) }
   const page = el('div', 'split book'); root.append(el('header', 'band ' + tab, `${bandArt(tab)}<h2>${HEAD[tab]}</h2>`), tabs, page)
   if (tab === 'plants') specimens(page, root, PLANTS); else if (tab === 'rocks') specimens(page, root, ROCKS); else if (tab === 'things') specimens(page, root, THINGS)
-  else if (tab === 'places') places(page, root); else if (tab === 'people') folk(page, root); else if (tab === 'mended') mendedPage(ctx, page, pick, w => { pick = w; draw(root); root.querySelector<HTMLElement>('.stamp.on')?.focus() }); else if (tab === 'orders') ordersPage(ctx, page); else if (tab === 'songs') songPage(ctx, page); else if (tab === 'fish') fishPage(ctx, page, pick, id => { pick = id; draw(root); root.querySelector<HTMLElement>('.swims.on')?.focus() }); else if (tab === 'letters') lettersPage(ctx, page, pick, id => { pick = id; draw(root); root.querySelector<HTMLElement>('.env.on')?.focus() }); else goals(page, root)
+  else if (tab === 'places') places(page, root); else if (tab === 'lands') landPage(ctx, page, data.lands ??= {}, when, pick, id => { pick = id; draw(root); root.querySelector<HTMLElement>('.lab.on')?.focus() }); else if (tab === 'people') folk(page, root); else if (tab === 'mended') mendedPage(ctx, page, pick, w => { pick = w; draw(root); root.querySelector<HTMLElement>('.stamp.on')?.focus() }); else if (tab === 'orders') ordersPage(ctx, page); else if (tab === 'songs') songPage(ctx, page); else if (tab === 'trays') page.classList.add('one', 'traypage'), borrowed = shopTrays!.page(ctx, page); else if (tab === 'fish') fishPage(ctx, page, pick, id => { pick = id; draw(root); root.querySelector<HTMLElement>('.swims.on')?.focus() }); else if (tab === 'letters') lettersPage(ctx, page, pick, id => { pick = id; draw(root); root.querySelector<HTMLElement>('.env.on')?.focus() }); else goals(page, root)
   const s = root.querySelector('.scroll'); if (s) s.scrollTop = y
 }
 function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {
@@ -115,7 +127,7 @@ function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {
   }
   const d = ctx.items.get(pick), s = data.seen[pick], f = FIELD[pick]
   side.innerHTML = s ? `<div class="plate" data-cat="${d.category}"><img alt="" src="${ctx.items.icon(pick)}"></div><h3 class="h1">${esc(d.name)}</h3>${f ? `<p class="latin">${f[0]}</p>` : ''}<p class="desc">${esc(d.desc)}</p><dl><dt>First found</dt><dd>${cap(when(s))}, ${s.at}</dd>${s.x === undefined ? '' : miniMap(s.x, s.z!)}<dt>Since then</dt><dd>${s.n === 1 ? 'Just the one' : cap(word(s.n)) + ' in all'}</dd>${s.best ? '<dt>Best specimen</dt><dd>Perfect. No notes.</dd>' : ''}${d.value ? `<dt>Goes for about</dt><dd><span class="price">${uiIcon('petal')}${d.value}</span></dd>` : ''}</dl>`
-    : `<div class="plate un"><span class="gone">${uiIcon(d.category)}</span></div><h3 class="h1">A gap in the page</h3><p class="desc">${esc(f?.[1] ?? (d.tags?.includes('cross') ? 'Not a wild thing. Two good neighbours in a flower bed, perhaps, and some patience.' : 'No notes. Somebody should look into that.'))}</p>`
+    : `<div class="plate un"><span class="gone">${uiIcon(d.category)}</span></div><h3 class="h1">A gap in the page</h3><p class="desc">${esc(f?.[1] ?? rare(d.id)?.hint ?? (d.tags?.includes('cross') ? 'Not a wild thing. Two good neighbours in a flower bed, perhaps, and some patience.' : 'No notes. Somebody should look into that.'))}</p>`
 }
 const stampOf = (id: string) => { const s = data.seen[id]; return s ? s.d * 24 + s.h : 0 }
 const idle: (() => void)[] = []; let busy = false

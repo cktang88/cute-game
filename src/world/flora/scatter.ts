@@ -17,7 +17,7 @@ export class Bag {
   }
 }
 export interface Lod { geo: THREE.BufferGeometry; near: number; far: number }
-export interface ScatterOpt { radius: number; cell?: number; /** may be removed by clearGround */ soft?: boolean; bend?: number; shadow?: { geo: THREE.BufferGeometry; far: number }; /** where to reach for it, off the plant's foot, when it is one part of a patch */ mid?: readonly [number, number]; /** stems or caps in that part */ count?: number; /** own material for a given fade range */ mat?: (lod: number[]) => THREE.Material }
+export interface ScatterOpt { radius: number; cell?: number; /** may be removed by clearGround */ soft?: boolean; bend?: number; shadow?: { geo: THREE.BufferGeometry; far: number }; /** where to reach for it, off the plant's foot, when it is one part of a patch */ mid?: readonly [number, number]; /** stems or caps in that part */ count?: number; /** room for plants that come later (lands.ts) */ room?: number; /** own material for a given fade range */ mat?: (lod: number[]) => THREE.Material }
 interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; near: number; far: number; n: number }
 /** Only trees and tall bushes are worth a second drawing in the lake mirror. */
 const reflects = (n: string) => n.endsWith('far') || n.startsWith('bush') || n.startsWith('rock') || /^(oak|birch|pine|beech|willow|cherry|maple|elder)\d/.test(n)
@@ -39,16 +39,16 @@ export class Scatter {
   soft: boolean; private full: Float32Array | null = null; private bare: Uint8Array | null = null; private rest: Float32Array | null = null; private plain: Map<number, [number, number]> | null = null; private mid: readonly [number, number]; count: number
   private data: Float32Array; private cells: { x: number; y: number; z: number; r: number; o: number; n: number }[] = []
   constructor(public name: string, scene: THREE.Scene, lods: Lod[], bag: Bag, opt: ScatterOpt, detail = 1) {
-    this.soft = opt.soft ?? false; this.mid = opt.mid ?? [0, 0]; this.count = opt.count ?? 0; this.radius = opt.radius; if (/^(oak|birch|pine|beech|willow|cherry|maple|elder)\d$|^treesfar$/.test(name)) this.stretch = 1.35; const N = this.total = bag.n, C = opt.cell ?? 16, map = new Map<number, number[]>()
+    this.soft = opt.soft ?? false; this.mid = opt.mid ?? [0, 0]; this.count = opt.count ?? 0; this.radius = opt.radius; if (/^(oak|birch|pine|beech|willow|cherry|maple|elder)\d$|^treesfar$/.test(name)) this.stretch = 1.35; const N = bag.n; this.total = opt.room ?? N; const C = opt.cell ?? 16, map = new Map<number, number[]>()
     for (let i = 0; i < N; i++) { const k = Math.floor(bag.a[i * STRIDE] / C + 512) * 4096 + Math.floor(bag.a[i * STRIDE + 2] / C + 512); let l = map.get(k); if (!l) map.set(k, l = []); l.push(i) }
-    this.data = new Float32Array(N * STRIDE); let o = 0
+    this.data = new Float32Array(this.total * STRIDE); let o = 0
     for (const l of map.values()) {
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, s = 0; const start = o
       for (const i of l) { const b = i * STRIDE; for (let k = 0; k < STRIDE; k++) this.data[o * STRIDE + k] = bag.a[b + k]; o++
         const x = bag.a[b], y = bag.a[b + 1], z = bag.a[b + 2]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); s = Math.max(s, bag.a[b + 3]) }
       const h = opt.radius * s; this.cells.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 + h, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + h * 1.15, o: start, n: l.length })
     }
-    if (!N) return
+    if (!this.total) return
     lods.forEach((l, i) => { const near = l.near * detail, far = l.far * detail, w = (f: number) => Math.max(1, f * 0.022), last = i === lods.length - 1
       this.draws.push(this.make(scene, l.geo, near, far, opt.mat ? [near * 0.74, near * 0.86, far * 0.82, far] : [near ? near - w(near) : -1, near ? near : 0, last ? far * 0.82 : far - w(far), far], opt.bend ?? 0, false, opt.mat)) })
     if (opt.shadow) this.shadow = this.make(scene, opt.shadow.geo, 0, opt.shadow.far, [-1, 0, 1e5, 2e5], opt.bend ?? 0, true)
@@ -58,6 +58,11 @@ export class Scatter {
   private body(geo: THREE.BufferGeometry): [number, number] { const p = geo.attributes.position, c = geo.attributes.aCorner; let w = 0, h = 0
     for (let i = 0; i < p.count; i++) { const e = c && c.getZ(i) > 0.5 ? Math.hypot(c.getX(i), c.getY(i)) * 0.7 : 0; w = Math.max(w, Math.hypot(p.getX(i), p.getZ(i)) + e); h = Math.max(h, p.getY(i) + e) }
     return [Math.round(Math.min(w, 1.6) * 8.5) / 10, Math.round(h * 10) / 10] }
+  /** Puts these plants, a list for each tile, in place of all it held. Each tile becomes a cell. */
+  protected fill(tiles: Float32Array[]) { let o = 0; this.cells = []; for (const a of tiles) { const n = Math.min(a.length / STRIDE, this.total - o); if (n <= 0) break; this.data.set(n * STRIDE < a.length ? a.subarray(0, n * STRIDE) : a, o * STRIDE)
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, s = 0; for (let b = 0; b < n * STRIDE; b += STRIDE) { x0 = Math.min(x0, a[b]); x1 = Math.max(x1, a[b]); y0 = Math.min(y0, a[b + 1]); y1 = Math.max(y1, a[b + 1]); z0 = Math.min(z0, a[b + 2]); z1 = Math.max(z1, a[b + 2]); s = Math.max(s, a[b + 3]) }
+    const h = this.radius * s; this.cells.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 + h, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + h * 1.15, o, n }); o += n } }
+  /** plants it holds now */ count2() { let n = 0; for (const c of this.cells) n += c.n; return n }
   private make(scene: THREE.Scene, src: THREE.BufferGeometry, near: number, far: number, lod: number[], bend: number, shadow: boolean, mat?: (lod: number[]) => THREE.Material): Draw {
     const body = this.body(src)
     const geo = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]); geo.setIndex(src.index)

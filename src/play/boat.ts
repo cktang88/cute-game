@@ -6,6 +6,7 @@
 import * as THREE from 'three'
 import type { Carry, Collider, Ctx } from '../core/types.ts'
 import { dev } from '../core/dev.ts'
+import { settings } from '../core/settings.ts'
 import { quiet } from '../core/interact.ts'
 import { resolve } from '../core/space.ts'
 import { Batch } from '../explore/kit.ts'
@@ -44,16 +45,19 @@ function shore(ctx: Ctx) {
 const pt = (o: THREE.Vector3, x: number, y: number, z: number) => o.set(x, y, z).applyMatrix4(rowing.group.matrixWorld)
 function take(ctx: Ctx) {
   S.on = true; S.t = 0; S.hop = 0; S.back = false; S.v = S.w = 0; S.ph = 0; from.copy(ctx.player.position); cam0 = [ctx.cam.distance, ctx.cam.pitch]; quiet.hides = () => true; ctx.audio.play('jump', { at: from, volume: 0.4 }); let yaw = ctx.player.yaw
-  const c: Carry = { sit: false, air: true, off() { S.on = false; S.t = 0; bar(ctx, null); quiet.hides = null; ctx.cam.distance = cam0[0]; ctx.cam.pitch = cam0[1] }, at(dt, p) {
-    S.t += dt; pt(seat, 0.12, 0.47, 0); const face = S.yaw + Math.PI
-    if (S.hop < 1) { S.hop = Math.min(1, S.hop + dt / 0.85); const k = sm(S.hop, 0, 1); p.lerpVectors(from, seat, k); p.y += Math.sin(S.hop * Math.PI) * 0.75; yaw += Math.atan2(Math.sin(face - yaw), Math.cos(face - yaw)) * (1 - Math.exp(-dt * 7)); if (S.hop === 1) { c.sit = true; (ctx.player as unknown as { rig: { sit(b: boolean): void } }).rig.sit(true); S.lean += 0.08; ripple(S.x, S.z, 1); ctx.audio.play('step-wood', { at: p }); ctx.cam.distance = 6.6; ctx.cam.pitch = 0.3; mine = ctx.cam.yaw; looked = 0 } return yaw }
-    const I = ctx.input, free = !I.locked && !ctx.ui.openPanel, x = free ? I.move.x : 0, y = free ? I.move.y : 0; row(ctx, dt, x, y, free && I.down('run'))
+  const steady = settings.calmCamera || settings.reducedMotion, eye = new THREE.Vector3(S.x, 0.95, S.z), mid = eye.clone(); let turn = 0
+  const c: Carry = { sit: false, eye: steady ? { at: eye, dist: 7, pitch: 0.3 } : undefined, air: true, off() { S.on = false; S.t = 0; bar(ctx, null); quiet.hides = null; ctx.cam.distance = cam0[0]; ctx.cam.pitch = cam0[1] }, at(dt, p) {
+    S.t += dt; { const e = 1 - Math.exp(-dt * 2); mid.x += (S.x - mid.x) * e; mid.z += (S.z - mid.z) * e; eye.x += (mid.x - eye.x) * e; eye.z += (mid.z - eye.z) * e } // twice smoothed: no stroke and no bump gets through
+    pt(seat, 0.12, 0.47, 0); const face = S.yaw + Math.PI
+    if (S.hop < 1) { S.hop = Math.min(1, S.hop + dt / 0.85); const k = sm(S.hop, 0, 1); p.lerpVectors(from, seat, k); p.y += Math.sin(S.hop * Math.PI) * 0.75; yaw += Math.atan2(Math.sin(face - yaw), Math.cos(face - yaw)) * (1 - Math.exp(-dt * 7)); if (S.hop === 1) { c.sit = true; (ctx.player as unknown as { rig: { sit(b: boolean): void } }).rig.sit(true); S.lean += 0.08; ripple(S.x, S.z, 1); ctx.audio.play('step-wood', { at: p }); if (!steady) { ctx.cam.distance = 6.6; ctx.cam.pitch = 0.3 } mine = ctx.cam.yaw; looked = 0 } return yaw }
+    const I = ctx.input, free = !I.locked && !ctx.ui.openPanel, x = free ? I.move.x : 0, y = free ? I.move.y : 0; row(ctx, dt, x, y, free && I.down('run')); go(ctx, dt); sit(ctx, dt)
     if ((landT -= dt) < 0) { landT = 0.25; land = shore(ctx) } const b = bottles.find(b => Math.hypot(b.x - S.x, b.z - S.z) < 2.6)
     if (free && b && I.pressed('secondary')) { read(ctx, b); } else if (free && I.pressed('interact')) { if (land) { out(ctx, land); return S.yaw } void pier(ctx); if (!S.on) return S.yaw }
     bar(ctx, [...(b ? [{ a: 'secondary', label: 'Take the bottle' } as const] : []), { a: 'run', label: 'Pull harder', hold: true }, { a: 'interact', label: land ? 'Climb out' : 'Back at the pier' }], 'row and turn')
     p.copy(pt(seat, 0.12, 0.47, 0)); const st = S.idle > 0.7 ? 0 : 1; c.tilt = st * -0.34 * Math.cos(S.ph * Math.PI * 2) * Math.min(1, Math.abs(S.l) + Math.abs(S.r)) + 0.03; c.kick = 0.45; c.hands = [hr, hl]
     // the camera comes round behind the boat by itself, unless you have just looked about
-    if (Math.abs(ctx.cam.yaw - mine) > 0.004) looked = 2.5; else looked -= dt; if (looked < 0 && Math.abs(S.v) > 0.3 && y >= 0) { const a = S.yaw - Math.PI, d = Math.atan2(Math.sin(a - ctx.cam.yaw), Math.cos(a - ctx.cam.yaw)); ctx.cam.yaw += d * (1 - Math.exp(-dt * 0.8)) } mine = ctx.cam.yaw; return S.yaw + Math.PI
+    if (Math.abs(ctx.cam.yaw - mine) > 0.004) looked = 2.5; else looked -= dt; { const a = S.yaw - Math.PI, d = Math.atan2(Math.sin(a - ctx.cam.yaw), Math.cos(a - ctx.cam.yaw)), on = looked < 0 && Math.abs(S.v) > 0.3 && y >= 0 && settings.follow !== 'off'; if (steady) { const want = on ? Math.sign(d) * cl((Math.abs(d) - 0.25) * 0.5, 0, 0.32) : 0; turn += cl(want - turn, -0.3 * dt, 0.3 * dt); if (looked < 0) ctx.cam.yaw += turn * dt; else turn = 0 } else if (on) ctx.cam.yaw += d * (1 - Math.exp(-dt * 0.8)) }
+    mine = ctx.cam.yaw; return S.yaw + Math.PI
   } }
   ctx.player.carry(c)
 }
@@ -99,7 +103,6 @@ export function boat(ctx: Ctx) {
 }
 export function boatTick(ctx: Ctx, dt: number) {
   if (!rowing.group) return; const P = ctx.player.position, d = Math.hypot(P.x - S.x, P.z - S.z); if (!S.on) { S.t += dt; if (d > 150) return
-    const h = Math.hypot(S.x - rowing.x, S.z - rowing.z); if (h > 0.6 && !S.back && d > 45) { S.back = true } if (S.back) { S.x = rowing.x; S.z = rowing.z; S.yaw = rowing.r + Math.PI / 2; S.v = S.w = 0; S.back = false } S.v *= Math.exp(-dt); S.w *= Math.exp(-dt * 2); if (Math.abs(S.v) > 0.02) go(ctx, dt); S.l = S.r = S.ph = 0 } else go(ctx, dt)
-  sit(ctx, dt); at.set(S.x, 0.8, S.z); rowing.rope.visible = !S.on && Math.hypot(S.x - rowing.x, S.z - rowing.z) < 0.7; if (S.on && S.v > 0.7) { if (Math.random() < dt * 2.2) { pt(p1, 1.6, 0, 0); ripple(p1.x, p1.z, 0.3 + S.v * 0.1) } }
+    const h = Math.hypot(S.x - rowing.x, S.z - rowing.z); if (h > 0.6 && !S.back && d > 45) { S.back = true } if (S.back) { S.x = rowing.x; S.z = rowing.z; S.yaw = rowing.r + Math.PI / 2; S.v = S.w = 0; S.back = false } S.v *= Math.exp(-dt); S.w *= Math.exp(-dt * 2); if (Math.abs(S.v) > 0.02) go(ctx, dt); S.l = S.r = S.ph = 0 } if (!S.on || S.hop < 1) sit(ctx, dt); at.set(S.x, 0.8, S.z); rowing.rope.visible = !S.on && Math.hypot(S.x - rowing.x, S.z - rowing.z) < 0.7; if (S.on && S.v > 0.7) { if (Math.random() < dt * 2.2) { pt(p1, 1.6, 0, 0); ripple(p1.x, p1.z, 0.3 + S.v * 0.1) } }
   float(ctx); for (const b of bottles) { const T = ctx.time + b.i * 3; b.m.position.set(b.x + Math.sin(T * 0.11) * 1.6, WATER_LEVEL - 0.16 + Math.sin(T * 1.4) * 0.04, b.z + Math.cos(T * 0.09) * 1.6); b.m.rotation.set(0.5 + Math.sin(T * 1.1) * 0.14, T * 0.2, Math.sin(T * 0.9) * 0.16) }
 }

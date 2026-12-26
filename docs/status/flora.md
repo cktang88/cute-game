@@ -1,6 +1,20 @@
 # Flora
 **In:** eight grown tree kinds x 3 variants (space colonisation, pipe-model limbs), placed by a small forest-succession simulation with kept view corridors; four-ring instanced grass; ferns, bushes, brambles, saplings, logs, stumps, mushrooms, litter; twelve or so flowers in drifts; lavender rows, bluebell carpets, reeds, lilies, shingle; rocks; petals, pollen, leaves, fireflies.
 
+## Outer lands (behind `?wide`)
+`lands.ts` sows 32 m tiles round the player (small plants to 100 m, trees and shrubs to 230 m) and drops them when far; `strand.worker.ts` grows the plants off the main thread, only when the land is near. Distant trees are pictures in one draw. Rules per plant read `soilAt()` and the land's weight. The valley's blade grass now reaches outside too, coloured and shortened by World's maps. `clearGround()` works out there as well.
+
+**Saltings: done, not judged in place.** Sea lavender in the marsh meadows, glasswort and samphire on mud, marram on crest and dunes, thrift on the headland, sea holly and kale on shingle, dune rose, tamarisk, wind-bent pine.
+
+| Triangles at six spots | whole frame | outer plants with shadows |
+|---|---|---|
+| high | 1.07 to 1.44M | 0.23 to 0.61M |
+| medium | 0.67 to 0.91M | 0.15 to 0.39M |
+| low | 0.19 to 0.25M | 0.02 to 0.10M |
+
+Walking the whole coast: sowing takes 0.35 ms a frame (mean), 3.5 ms at worst, on this machine's processor. Not measured: the moment the pools and tree pictures are made, and any real graphics card. Without `?wide` nothing changes.
+Next: Elderwood, then Drowned Wood, Harrow Heath, Amberlands, Whitecap.
+
 **Judge: did not pass.** Five rounds, a fresh hostile judge each time, 960x540 or 1280x720 stills.
 
 | Round | Beauty | Appeal | Craft | Adult taste | Style fit |
@@ -145,3 +159,14 @@ Bark got a faint moonlit floor of its own at night, so the giant trunks do not s
 Capped bump and a weaker rim end the white flecks on the giants' bark; moss keeps one soft edge instead of crumbs; the ridges on pale trunks are a quarter as strong; saplings, seed heads and stems are darker. Blind pairs: 4 of 5 (one high, two medium, one low; the loss was low, "practically the same"). Day unchanged. Saplings were darkened a touch more afterwards, not judged.
 
 White and pale petals read as cool cream at night instead of violet (material.ts), checked by eye.
+
+## Fruit trees and bushes
+`fruit.ts` holds 17 kinds: plum and pear (new shapes), cherry, damson, quince, fig, medlar, apricot, russet, walnut, mulberry; bushes sloe, rosehip, raspberry, redcurrant, gooseberry, elderberry. Grape is not built. Each has a growth form (`forms.ts`: vase, spire, tiers, skirt, thicket, briar, canes), its own leaf (`paint.ts`, six `twig…` layers), bark, tint, and `hold`: how its fruit hangs. gather's `orchard.ts` draws them, `wild.ts` plants them: an old orchard west of home (x -77..-41, z 101..134) with a hedge on its far side, the rest about the valley.
+- Trees are shaken (5 pieces), bushes picked (4), both ripe again next day; tested for seven kinds. Saplings and blossom come from the same entry; seen for plum, cherry, rose and quince.
+- Blind judge, first version against the old trees: new plum (medium) and pear (high) taken. Naming 12 plants without help: 9 right at first guess, rose at second, sloe and walnut missed. Fruit hanging, leaflets and canes were changed afterwards and have not been judged again. No real photographs: the picture site refused us.
+- Cost on high, whole game: orchard view 2.44M (was 2.39M), hedge 2.46M (2.31M), garden 2.40M (unchanged). Near level 2,000 to 7,500 triangles a tree, middle 1,100 to 3,000, far 190.
+
+## The Saltings, on the bench (not in the game yet)
+`strand.ts`: `strandPlants()` (marram, sea lavender, samphire, glasswort, sea holly, sea kale) and `STRAND_TREES` (dune rose, tamarisk, shore pine, through the crown builder; `dress()` adds roses, hips and plumes). Three painted layers more (45 to 47), two growth forms (`flag`, `plume`).
+- Blind judge, one round: all nine named right at first guess, tamarisk with low certainty. Marks 2 to 6 of 10. Afterwards tamarisk, holly, kale, glasswort and the rose petals were rebuilt; that has been looked at by eye only.
+- Triangles near / middle / far: marram 3,800 / 1,060 / 290, lavender 8,000 / 630 / 40 / 2, glasswort 6,800 / 1,630 / 50, holly 2,500 / 270 / 40, kale 3,300 / 160 / 14, rose 8,900 / 2,600, tamarisk 4,000 / 2,200, pine 6,200 / 2,500. The near level ends at 3 to 5 m for the small ones.

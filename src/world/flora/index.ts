@@ -12,6 +12,8 @@ import { double, makePlants, type Plant, type PlantId } from './plants.ts'
 import { Bag, Scatter, all, type ScatterOpt, applyClearing, cullAll, scatterStats, yawOn } from './scatter.ts'
 import { cardGeometry, cards, shoot, type Shape } from './impostor.ts'
 import { layerTexture } from './texture.ts'
+import { WIDE } from '../lands.ts'
+import type { Sower } from './lands.ts'
 import { shapeOf } from './grove.ts'
 import { bearers, createBlossoms, type Bearer } from './blossom.ts'
 import { KINDS, SPEC, poise, shapesOf, stretch, type Kind } from './trees.ts'
@@ -29,6 +31,7 @@ function sow(name: string, p: Plant, low: boolean, scene: THREE.Scene, bag: Bag,
 }
 let host = (_k: PlantId, _b: Bag) => {}, refresh = () => {}, settled = false, indexed = false, seen = 0
 const mine = new Set<Collider>()
+let outer: Sower | null = null, asked = false
 function footprint(c: Extract<Collider, { kind: 'box' }>) { const a = c.yaw ?? 0, cs = Math.cos(a), sn = Math.sin(a); if (c.hx > 30 || c.hz > 30) return
   for (let u = -c.hx; u <= c.hx + 0.01; u += Math.min(0.5, c.hx)) for (let v = -c.hz; v <= c.hz + 0.01; v += Math.min(0.5, c.hz)) clearGround(c.x + u * cs + v * sn, c.z - u * sn + v * cs, 0.36, true) }
 const step = () => new Promise(r => setTimeout(r))
@@ -77,6 +80,7 @@ export const floraSystems: System[] = [{
     // Whatever the other streams built by now has walls: keep plants out of them.
     if (!settled) { settled = true; for (const [k, l] of _guests) { const b = new Bag(); for (let i = 0; i < l.length; i += 7) b.add(l[i], Number.isNaN(l[i + 1]) ? heightAt(l[i], l[i + 2]) - 0.02 : l[i + 1], l[i + 2], l[i + 3], (l[i] * 7.3 + l[i + 2] * 3.1) % 6.283, [l[i + 4], l[i + 5], l[i + 6]], 0.06, Math.abs(l[i] * 1.7 + l[i + 2]) % 1 + (k.startsWith('cap') ? 4 : 0)); host(k, b) } _guests.clear(); for (const c of ctx.spaces.world.colliders) if (!mine.has(c)) { if (c.kind === 'circle') { if (c.r > 0.3 && c.r < 14) clearGround(c.x, c.z, c.r + 0.1) } else footprint(c) } }
     if (seen !== clearVersion()) { seen = clearVersion(); applyClearing(isClear); refresh(); repick() }
+    if (WIDE) { if (!asked) { asked = true; import('./lands.ts').then(m => { outer = m.sowLands(ctx.renderer, ctx.spaces.world.scene, ctx.spaces.world.colliders, ctx.quality, m.askSoil); (window as any).__sower = outer }) } if (outer && ctx.space.id === 'world') outer.step(ctx.player.position.x, ctx.player.position.z, clearVersion()) }
     if (!indexed) { indexed = true; indexPicks() } stepPicks(ctx)
   },
 }, { name: 'flora:particles', setup(ctx) { createParticles(ctx, ctx.spaces.world.scene) } }]

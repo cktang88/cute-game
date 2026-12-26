@@ -1,4 +1,5 @@
 /** Ansel's order book: the slow story (docs/refs/story.md). One step at a time, never urgent, and each checks what has really happened. */
+import { gone } from './collection.ts'
 import * as THREE from 'three'
 import type { CritterRig, Ctx, Interactable } from '../core/types.ts'
 import { onPhrase } from '../explore/places/stone.ts'
@@ -155,7 +156,7 @@ function remark(p: Piece): Say[] {
   return l
 }
 async function hand(c: Ctx, b: Body, id: string, had = false) {
-  const p = decode(id)!; if (!had) person('osric').gifts.push(id); T_().lamp = day(c); done(c, 'osric'); warm('osric', 10); void b.rig?.act('cheer')
+  const p = decode(id)!; if (!had) person('osric').gifts.push(id), gone(id, 'osric', 0); T_().lamp = day(c); done(c, 'osric'); warm('osric', 10); void b.rig?.act('cheer')
   await speak(c, b, [had ? 'I have a confession. It is about the piece that you gave me. The silver one, with the moonstone.' : 'surprised|Oh.', ...remark(p), 'I must tell you that it is not for wearing. I hope that you will not be hurt.', 'Would you be so good as to look at the pier tomorrow, after dark? The ninth one along. I shall say no more about it. I shall only apologise.'])
 }
 
@@ -164,7 +165,7 @@ export const forIsolde = (id: string) => { const p = decode(id); return p?.form 
 export const isRing = (id: string) => { const p = decode(id); return !!p && p.form === 'ring' && p.stones.includes('jade') }
 async function forNobody(c: Ctx, b: Body, id: string, had = false) {
   if (had) { const g = person(b.v.id).gifts; g.splice(g.indexOf(id), 1) } // given before anybody knew what it was
-  person('fennimore').gifts.push(id); wearIt(bodies.find(q => q.v.id === 'fennimore')!, id); done(c, 'ring'); warm(b.v.id, 10)
+  person('fennimore').gifts.push(id); gone(id, 'fennimore', 0); wearIt(bodies.find(q => q.v.id === 'fennimore')!, id); done(c, 'ring'); warm(b.v.id, 10)
   if (b.v.id === 'nettle') {
     did('ring-nettle'); const r = await speak(c, b, [...(had ? ['That ring you gave me. The green one. I know what that is.', 'I did *not* order it.'] : ['I never ordered that.']), '...', 'It was a Thursday. He\'d got all four cases out on the step, and the good hat on. I thought, if he\'s going, he can have one thing that isn\'t brass.', 'And then he didn\'t go. So what was I supposed to do with it?'], ['Give it to him anyway.', 'You could keep it.'])
     await speak(c, b, r ? ['It won\'t go over my knuckle. I must have gone and measured a glove.', had ? 'I\'ll leave it in with his string. He\'s always round here for string.' : 'Give it here. I\'ll leave it in with his string. He\'s always round here for string.'] : ['And say what?', '...', 'I\'ll put it in with his string. He\'ll be round by four, he\'s always out of string. I\'m not going to *say* anything.'])

@@ -3,7 +3,7 @@ import type { Counter, Step } from '../counter.ts'
 import { MORE, STEP, wreath } from './fruit.ts'
 export interface Tart { pieces: number[]; name: string; note: string }
 export let tartTest: { readonly phase: string; readonly pressed: number; readonly pieces: number[] } | null = null
-const FULL = 90, WORD: Record<string, string> = { apple: 'Apple', plum: 'Plum', pear: 'Pear', blackberry: 'Blackberry', strawberry: 'Strawberry', blueberry: 'Bilberry', cloudberry: 'Cloudberry' }
+const FULL = 170, WORD: Record<string, string> = { apple: 'Apple', plum: 'Plum', pear: 'Pear', blackberry: 'Blackberry', strawberry: 'Strawberry', blueberry: 'Bilberry', cloudberry: 'Cloudberry' }
 /** What it looks like, from where the pieces lie. */
 export function callIt(l: number[], fruit: string): [string, string] {
   const n = l.length / 3, w = WORD[fruit] ?? MORE[fruit]?.name ?? 'Fruit'; if (!n) return ['A cream tart', 'Nothing on it at all. It looks very calm.']; if (n < 7) return [`${w} tart, spare`, n === 1 ? 'One. Whoever gets that slice will feel chosen.' : 'A few, and a lot of sky round them.']
@@ -27,7 +27,7 @@ export const tart = (fruit: string) => (c: Counter): Step<Tart> => {
     const r = to.length(); if (r > 1.35) to.multiplyScalar(1.35 / r); old.copy(b.at); b.at.lerp(to, 1 - Math.exp(-dt * 22)); b.lean += ((press ? 1 : 0) - b.lean) * (1 - Math.exp(-dt * 16)); const v = b.at.distanceTo(old) / Math.max(1e-4, dt)
     if (phase === 'press') {
       const q = b.at.length(); if (press && q > 0.72 && q < 1.34) { b.press(dt, Math.atan2(b.at.y, b.at.x)); if ((hum -= dt) < 0 && v > 0.2) { hum = 0.15; ctx.audio.play('rustle', { pitch: 1.2, volume: 0.09 }) } }
-      const p = b.pressed; if (!auto) c.words(p < 0.04 ? 'The pastry hangs over the edge. Hold, and run a paw round the rim.' : p < 0.55 ? 'It goes into its folds, one after the other.' : p < 0.8 ? 'On round, all the way to where you began.' : p < 0.95 ? 'Nearly round. There is still a loose bit.' : 'A proper edge.'); if (p > 0.97 && !press || auto && p > 0.97) go('bake')
+      const p = b.pressed; if (!auto) c.words(p < 0.04 ? 'Hold, and run a paw round the rim, to press the pastry in.' : p < 0.55 ? 'Keep going round. It goes into its folds, one after the other.' : p < 0.8 ? 'On round, all the way to where you began.' : p < 0.95 ? 'Nearly round. There is still a loose bit.' : 'A proper edge.'); if (p > 0.97 && !press || auto && p > 0.97) go('bake')
     } else if (phase === 'bake') { b.baked = THREE.MathUtils.smoothstep(clock, 0.5, 3.2); if (clock > 3.4) { b.hot = false; b.cream = Math.min(1, (clock - 3.4) / 1.1) } if (!auto) c.words(clock < 3.4 ? 'Into the oven on its own, until it is the colour of a good biscuit.' : 'And cream, still warm.', clock < 3.4 ? 'Baking' : undefined); if (clock > 4.8) go('lay') }
     else if (phase === 'lay') {
       // a row turns the way it is drawn; a single piece points away from the middle

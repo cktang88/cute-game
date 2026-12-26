@@ -2,7 +2,7 @@
 import type { Ctx } from '../../core/types.ts'
 import { S } from '../state.ts'
 import { DESIGNS, SIZE_INFO, designOf, type Design } from './designs.ts'
-import { CHAINED, FORMS, GEMS, encode, hash, type Chain, type Cut, type Detail, type Finish, type Form, type Gem, type Metal, type Piece, type Setting, type Size } from './spec.ts'
+import { chained, FORMS, GEMS, encode, hash, type Chain, type Cut, type Detail, type Finish, type Form, type Gem, type Metal, type Piece, type Setting, type Size } from './spec.ts'
 
 export const knows = (f: Form, d: Design) => !!d.known || S.designs.includes(`${f}.${d.id}`)
 export const knownDesigns = (f: Form) => DESIGNS[f].filter(d => knows(f, d))
@@ -52,6 +52,6 @@ export function surprise(bag: (g: Gem) => number, metals: Metal[], rnd = Math.ra
   // a fancy seat, or fancy work, or many stones: never all three
   const setting = stones.length < 4 && loud < 0.4 ? any(FULL) : any(['rim', 'claw', 'rim'] as Setting[]), quiet = S.details.filter(d => !BUSY.includes(d)), detail = loud < 0.4 || stones.length > 4 ? 'plain' : any(loud > 0.8 ? S.details : quiet)
   const finish: Finish = metal === 'grass' ? 'bright' : detail === 'plain' ? any(['bright', 'bright', 'old']) : any(['bright', 'old', 'kingfisher'])
-  return { form, metal, stones, cuts, setting, finish, detail, ...(D ? { design: D.id, size: any(['s', 'm', 'm', 'l'] as Size[]), ...(CHAINED.has(form) && D.id !== 'torc' && stones.length < 4 ? { chain: any(['cable', 'cable', 'curb', 'box', 'rope', 'bar'] as Chain[]) } : {}) } : {}) }
+  return { form, metal, stones, cuts, setting, finish, detail, ...(D ? { design: D.id, size: any(['s', 'm', 'm', 'l'] as Size[]), ...(chained(form, D.id) && stones.length < 4 ? { chain: any(['cable', 'cable', 'curb', 'box', 'rope', 'bar'] as Chain[]) } : {}) } : {}) }
 }
 export { SIZE_INFO }

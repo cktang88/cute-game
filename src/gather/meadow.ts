@@ -83,10 +83,14 @@ export const meadowSystem: System = {
   setup(c) {
     void import('../fish/index.ts').then(m => { fish = m })
     ctx = c; const it: Interactable = {
-      space: 'world', position: at, get radius() { return !plant && !run ? -1 : pointed ? FAR + 0.4 : NEAR + 0.1 }, get priority() { return !pointed ? -0.06 : point.mode === 'mouse' ? 0.6 : 0.04 },
+      space: 'world', position: at, get radius() { return !plant && !run ? -1 : pointed ? FAR + 0.4 : NEAR + 0.1 }, get priority() { return !pointed ? plant && KINDS[plant.kind].low ? -0.16 /* clover and twigs never talk over a flower */ : -0.06 : point.mode === 'mouse' ? 0.6 : 0.04 },
       prompt: () => trip || run || !plant ? null : plant.rare ? `Pick the ${plant.rare.toLowerCase()}` : KINDS[plant.kind].say, interact: () => { if (plant) first(plant) },
     }
-    c.interactables.add(it); c.events.on('space', () => { plant = null; trip = run = null }); c.save.slice<{ told: number }>('meadow', { save: () => ({ told }), load: d => { told = d.told } })
+    c.interactables.add(it); let down: { x: number; y: number; t: number } | null = null; const cv = c.renderer.domElement
+    // a click on what the mouse points at is as good as the key
+    addEventListener('pointerdown', e => { down = e.target === cv && e.button === 0 && e.pointerType === 'mouse' && document.pointerLockElement !== cv ? { x: e.clientX, y: e.clientY, t: performance.now() } : null }, true)
+    addEventListener('pointerup', e => { const d = down; down = null; if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 7 || performance.now() - d.t > 450 || point.mode !== 'mouse' || c.input.locked || c.ui.openPanel || interaction.busy || c.space.id !== 'world') return; const q = interaction.current; if (q && (q === it && pointed || aim.s?.it === q)) q.interact() }, true)
+    c.events.on('space', () => { plant = null; trip = run = null }); c.save.slice<{ told: number }>('meadow', { save: () => ({ told }), load: d => { told = d.told } })
   },
   update(c, dt) { choose(); if (plant) at.set(plant.x, plant.y + Math.min(0.6, plant.height * 0.5), plant.z); if (interaction.busy) return; work(dt) },
 }

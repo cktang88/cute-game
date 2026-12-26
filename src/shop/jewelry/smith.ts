@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { studioEnv } from '../painted.ts'
 import { uniforms } from '../../core/uniforms.ts'
 import { type Cut, type Detail, type Finish, type Gem, type Metal, type Setting } from './spec.ts'
-import { depthOf, isRound, jewelLight, rimOf, skinOf, stoneMesh, sunk } from './gems.ts'
+import { depthOf, isRound, jewelFine, jewelLight, rimOf, skinOf, stoneMesh, sunk } from './gems.ts'
 /** The smith: metals, wire, plates, settings and ornaments. What is made with them is in model.ts and in forms/. */
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 // ---------------------------------------------------------------- materials
@@ -12,19 +12,21 @@ const mats = new Map<string, THREE.MeshStandardMaterial>()
 export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
   const old = f === 'old' && m !== 'grass', k = m + (m === 'grass' ? '' : q) + (old ? 'old' : ''); let r = mats.get(k); if (r) return r
   r = m === 'grass' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })
-    : new THREE.MeshStandardMaterial({ vertexColors: true, color: old ? m === 'gold' ? '#f0a236' : '#969da8' : m === 'gold' ? '#ffc35a' : '#c3cad6', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.24, 0.13, 0.07][q], envMap: studioEnv() })
+    : new THREE.MeshStandardMaterial({ vertexColors: true, color: old ? m === 'gold' ? '#f0a236' : '#969da8' : m === 'gold' ? '#ffba48' : '#b9c1cf', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.24, 0.13, 0.07][q], envMap: studioEnv() })
   if (m !== 'grass') r.onBeforeCompile = sh => {
     // metal is nothing but what it reflects, so it reads the studio itself, sharp, and not the small blurred copy
     sh.uniforms.uStudio = { value: studioEnv() }
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uStudio;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { vec3 rd = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); vec2 su = vec2(atan(rd.z, rd.x) * .15915494 + .5, asin(clamp(rd.y, -1., 1.)) * .31830989 + .5);
         float fr = pow(1. - saturate(dot(normal, geometryViewDir)), 5.), lod = sqrt(material.roughness) * 6. - .8 + log2(1. + length(fwidth(normal)) * 24.) * .5;
-        vec3 room = max(textureLod(uStudio, su, max(0., lod)).rgb, textureLod(uStudio, su, 12.).rgb * (.17 + .1 * normal.y)); room = mix(room, room * room * 1.5 / (.45 + room), .55); // darks darker, lights as they were
+        vec3 room = max(textureLod(uStudio, su, max(0., lod)).rgb, textureLod(uStudio, su, 12.).rgb * (.17 + .1 * normal.y)); room = max(mix(room, room * room * 1.55 / (.5 + room), .6), textureLod(uStudio, su, 5.).rgb * .18 + textureLod(uStudio, su, 12.).rgb * (.17 + .1 * normal.y)); // darks darker, lights as they were
         reflectedLight.indirectSpecular = mix(material.specularColorBlended, vec3(1.), fr * .6) * room * envMapIntensity; } // even a flat face keeps some of the room's light`)
     // old gold: a soft skin of hammer marks and sand, fixed to the piece
-    if (!old) return
+    if (!old) { // not a mirror: a hand has been over it
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*46.; normal = normalize(normal + sin(q+sin(q.yzx*.63)*1.7)*.022); }'); return }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;')
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = fract(sin(vec3(dot(floor(vObj*420.),vec3(12.99,78.23,37.7)),dot(floor(vObj*420.),vec3(39.3,11.1,83.1)),dot(floor(vObj*420.),vec3(73.1,52.2,9.1))))*43758.5)-.5; normal = normalize(normal + a*.06 + b*.07); }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = sin(vObj*610.+sin(vObj.zxy*370.)*2.)*(1.-smoothstep(.0008,.004,fwidth(vObj.x)+fwidth(vObj.y))); normal = normalize(normal + a*.06 + b*.035); }')
   }
   if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal' + (old ? '-old' : '')
   mats.set(k, r); return r
@@ -35,6 +37,15 @@ function extra(k: 'pearl' | 'enamel' | 'silk') {
   r = k === 'pearl' ? new THREE.MeshPhysicalMaterial({ vertexColors: true, color: '#cdb698', roughness: 0.3, metalness: 0.12, clearcoat: 0.8, clearcoatRoughness: 0.12, iridescence: 0.35, iridescenceIOR: 1.5, sheen: 0.5, sheenColor: new THREE.Color('#ffc4cf'), sheenRoughness: 0.35, envMap: studioEnv() })
     : k === 'enamel' ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.06, envMap: studioEnv(), side: THREE.DoubleSide })
       : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })
+  if (k === 'pearl') { // light goes into a pearl and comes back from many skins: a soft picture of the room, a dark turn at the edge, rose in the middle and green round it
+    r.onBeforeCompile = sh => { sh.uniforms.uStudio = { value: studioEnv() }
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uStudio;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        { vec3 rd = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); vec2 su = vec2(atan(rd.z, rd.x) * .15915494 + .5, asin(clamp(rd.y, -1., 1.)) * .31830989 + .5); float nv = saturate(dot(normal, geometryViewDir));
+          vec3 orient = mix(vec3(.72, .93, .86), vec3(1.06, .84, .86), smoothstep(.25, .85, nv)); float turn = mix(.3, 1., smoothstep(0., .75, nv));
+          reflectedLight.directDiffuse *= .5 * turn; reflectedLight.indirectDiffuse *= .5 * turn;
+          reflectedLight.indirectSpecular += (textureLod(uStudio, su, 3.6).rgb * orient * .42 + textureLod(uStudio, su, .8).rgb * (.07 + .4 * pow(1. - nv, 4.))) * diffuseColor.rgb * envMapIntensity * 3.; }`) }
+    r.customProgramCacheKey = () => 'jw-pearl'
+  }
   mats.set(k, r); return r
 }
 const amp = (k: string) => k.startsWith('silver') ? 0.5 : k === 'pearl' ? 0.2 : k === 'enamel' ? 0.3 : k === 'silk' ? 0.2 : 0.72
@@ -44,7 +55,7 @@ export function jewelTick() {
   for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = amp(k) * jewelLight.value
 }
 /** Lights metal and stones as if at noon for one render elsewhere (the bench). Returns the undo. */
-export function jewelLightOverride(v: number) { const a = jewelLight.value, set = (x: number) => { jewelLight.value = x; for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = (amp(k) < 0.4 ? amp(k) * 1.4 : 1.05) * x }; set(v); return () => set(a) }
+export function jewelLightOverride(v: number) { const a = jewelLight.value, was = jewelFine.value, set = (x: number) => { jewelLight.value = x; for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = (amp(k) < 0.4 ? amp(k) * 1.4 : 1.05) * x }; set(v); jewelFine.value = 1; return () => { set(a); jewelFine.value = was } }
 // ---------------------------------------------------------------- smithing
 export const GRASS = ['#9db05a', '#b9c06a', '#c9bd78', '#7f9a4a'], WOOD = ['#a8937a', '#8d7862', '#c2b096']
 export type Stone = { g: Gem; cut: Cut }
@@ -80,7 +91,7 @@ export class Smith {
     for (const k of [0, 1]) { const q = Array.from({ length: n + (o.closed ? 0 : 1) }, (_, i) => { const t = i / n, a = t * turns * Math.PI * 2 + k * Math.PI, w = r * 0.52 * (1 - (o.taper ?? 0) * Math.abs(t * 2 - 1) ** 3); return c.getPointAt(t).addScaledVector(f.normals[i], Math.cos(a) * w).addScaledVector(f.binormals[i], Math.sin(a) * w) }); this.put(tube(new THREE.CatmullRomCurve3(q, o.closed), n, r * 0.56, 5, !!o.closed, o.taper ?? 0)) }
   }
   /** Grains soldered in a row along a line, touching one another and the line. */
-  grains(pts: THREE.Vector3[], r: number, closed = false, gap = 1) { const c = new THREE.CatmullRomCurve3(pts, closed), n = Math.max(2, Math.round(c.getLength() / (r * 1.96 * gap))); c.getSpacedPoints(n).slice(0, closed ? n : n + 1).forEach(p => this.bead(p, r)) }
+  grains(pts: THREE.Vector3[], r: number, closed = false, gap = 1) { const c = new THREE.CatmullRomCurve3(pts, closed), n = Math.max(2, Math.round(c.getLength() / (r * 1.96 * gap))); c.getSpacedPoints(n).slice(0, closed ? n : n + 1).forEach(p => { const k = this.made.length; this.bead(p, r); if (this.clash(k)) this.made.length = k }) } // none where a stone already is
   /** Does anything made since part `k` run into a stone, or a stone made since into anything? */
   clash(k: number, deep = 0.13) {
     const v = new THREE.Vector3(), inv = new THREE.Matrix4(), c = new THREE.Vector3()
@@ -90,7 +101,7 @@ export class Smith {
     } return false
   }
   /** Makes something, and if it runs into a stone takes it back and tries again a little further off. */
-  fit<T>(f: (i: number) => T, most = 14, deep = 0.13): T { for (let i = 0; ; i++) { const k = this.made.length, u = this.units.length, n = this.n, r = f(i); if (i >= most - 1 || !this.clash(k, deep)) return r; this.made.length = k; this.units.length = u; this.n = n } }
+  fit<T>(f: (i: number) => T, most = 14, deep = 0.12): T { for (let i = 0; ; i++) { const k = this.made.length, u = this.units.length, n = this.n, r = f(i); if (i >= most - 1 || !this.clash(k, deep)) return r; this.made.length = k; this.units.length = u; this.n = n } }
   /** An ornament on a stalk from `e`, growing in direction `t`, as near the stone as it can be. Where there is no room for one it is left out. */
   grow(d: Detail, e: THREE.Vector3, L: number, t: number, r: number) {
     for (let i = 0; i < 12; i++) { const k = this.made.length, n = this.n, q = V(e.x + Math.cos(t) * i * 0.011, e.y + Math.sin(t) * i * 0.011, e.z); if (i) this.wire([e, q], r * 0.6, { seg: 4, wood: true }); this.ornament(d, L * (1 - i * 0.035), at(q.x, q.y, q.z, t), r); if (!this.clash(k, 0.1)) return true; this.made.length = k; this.n = n }
@@ -167,7 +178,7 @@ export class Smith {
   }
   /** A wire along points: drawn metal, or three plaited blades of grass. taper 0..1 thins the ends. */
   wire(pts: THREE.Vector3[], w0: number, o: { closed?: boolean; taper?: number; m?: THREE.Matrix4; flat?: number; seg?: number; wood?: boolean } = {}) {
-    const r = this.worn ? Math.max(w0, 0.0075) : w0, curve = new THREE.CatmullRomCurve3(pts, o.closed), seg = o.seg ?? Math.max(12, Math.min(110, Math.round(curve.getLength() / r * 0.9)))
+    const r = this.worn ? Math.max(w0, 0.0085) : w0, curve = new THREE.CatmullRomCurve3(pts, o.closed), seg = o.seg ?? Math.max(12, Math.min(110, Math.round(curve.getLength() / r * 0.9)))
     if (this.metal !== 'grass' || o.wood || r < 0.012) { this.put(tube(curve, this.far ? Math.max(o.closed ? 8 : 2, Math.round(seg * 0.6)) : seg, r * (this.metal === 'grass' ? 1.1 : 1), this.far ? 5 : 8, !!o.closed, o.taper ?? 0), o.wood ? WOOD[this.n++ % 3] : GRASS[this.n++ % 4], o.m); return }
     const fr = curve.computeFrenetFrames(seg * 2, !!o.closed), L = curve.getLength(), turns = Math.max(2, Math.round(L / (r * 7)))
     for (let k = 0; k < 3; k++) {
@@ -234,7 +245,7 @@ export class Smith {
     const collar = (beads: boolean) => {
       const lo = -Math.min(0.36, dp * 0.5 + 0.2)
       if (this.metal === 'grass') { this.wire(ring(1, -0.05, 0.13, 28, 0.08), size * 0.13, { closed: true, m }); this.wire(ring(0.8, lo + 0.06, 0.13, 28), size * 0.1, { closed: true, m }); if (!round && (o.back || o.foot)) for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; this.wire([off(a, 0.8, lo + 0.06, 0.08), off(a, 0.5, (lo - dp) / 2, 0.08), off(a, 0.42, -dp + 0.02, 0.08)], size * 0.07, { m, seg: 8, wood: true }) } }
-      else { loft([[-0.55, lo + 0.05], [0.01, lo + 0.03], [0.08, lo + 0.12], [0.09, 0.05], [0.05, 0.12], [-0.01, 0.1], [0.0, -0.08], [-0.5, lo + 0.08]]); if (round && dp > 0.45) loft([[0.02, lo + 0.08], [-0.35, -dp * 0.62], [-0.8, -dp - 0.06], [-0.97, -dp - 0.07]]); if (!round && (o.back || o.foot)) loft([[0.04, lo + 0.1], [-0.16, (lo - dp) / 2], [-0.42, -dp - 0.02], [-0.52, -dp - 0.02], [-0.3, (lo - dp) / 2]]); if (beads) for (const p of along(Math.round(girth * 3.6), 1, lo + 0.13, 0.12)) this.bead(p, size * 0.062, m) }
+      else { loft([[-0.55, lo + 0.05], [0.01, lo + 0.03], [0.08, lo + 0.12], [0.09, 0.05], [0.05, 0.12], [-0.01, 0.1], [0.0, -0.08], [-0.5, lo + 0.08]]); if (round && dp > 0.45) loft([[0.02, lo + 0.08], [-0.35, -dp * 0.62], [-0.8, -dp - 0.06], [-0.97, -dp - 0.07]]); if (!round && (o.back || o.foot)) loft([[0.04, lo + 0.1], [-0.16, (lo - dp) / 2], [-0.42, -dp - 0.02], [-0.52, -dp - 0.02], [-0.3, (lo - dp) / 2]]); if (beads) for (const p of along(Math.round(girth * (this.far ? 3.6 : 8.6)), 1, lo + 0.13, this.far ? 0.098 : 0.08)) this.bead(p, size * (this.far ? 0.062 : 0.047), m) }
     }
     const claws = (N: number, r: number, base = -Math.min(0.72, dp * 0.8 + 0.06)) => {
       const lo = -Math.min(0.72, dp * 0.8 + 0.06), mid = lo * 0.5, tip = cut === 'bead' ? 0.42 : 0.25, inn = cut === 'bead' ? 0.93 : 0.86; if (!round) { this.wire(ring(0.74, mid, r, 28), size * r, { closed: true, m, seg: 36 }); this.wire(ring(0.42, base + 0.04, r, 28), size * r * 0.86, { closed: true, m, seg: 24 }) } else this.wire(ring(0.7, base, r, 28), size * r, { closed: true, m, seg: 32 })
@@ -359,8 +370,19 @@ export class Smith {
       }
     }
   }
+  /** Light does not reach everywhere: between links, under stones, in the corners. Every point looks round for its neighbours and is darkened by what it finds. */
+  depths() {
+    const h = 0.021, b = new THREE.Box3(), v = new THREE.Vector3(); for (const m of this.made) { m.g.computeBoundingBox(); b.union(m.g.boundingBox!) } b.expandByScalar(h * 6)
+    const nx = Math.ceil((b.max.x - b.min.x) / h), ny = Math.ceil((b.max.y - b.min.y) / h), nz = Math.ceil((b.max.z - b.min.z) / h); if (!(nx * ny * nz < 6e6)) return; const full = new Uint8Array(nx * ny * nz), at = (x: number, y: number, z: number) => Math.floor((x - b.min.x) / h) + nx * (Math.floor((y - b.min.y) / h) + ny * Math.floor((z - b.min.z) / h))
+    for (const m of this.made) { const p = m.g.attributes.position; for (let i = 0; i < p.count; i++) full[at(p.getX(i), p.getY(i), p.getZ(i))] = 1 }
+    for (const m of this.made) { if (m.stone) continue; const p = m.g.attributes.position, n = m.g.attributes.normal, c = m.g.attributes.color as THREE.BufferAttribute | undefined; if (!n || !c) continue
+      for (let i = 0; i < p.count; i++) { const X = n.getX(i), Y = n.getY(i), Z = n.getZ(i), x = p.getX(i), y = p.getY(i), z = p.getZ(i); let k = 0
+        v.set(Y, Z, X).cross(b.min.clone().set(X, Y, Z)).normalize(); const a = v.x, d = v.y, e = v.z, A = Y * e - Z * d, D = Z * a - X * e, E = X * d - Y * a
+        for (const [q, w] of [[2.3, 1.3], [4.2, 0.7]]) { if (full[at(x + X * h * q, y + Y * h * q, z + Z * h * q)]) k += w; for (let j = 0; j < 4; j++) { const f = j & 1 ? 0.75 : 0, g = j & 1 ? 0 : 0.75, s = j > 1 ? -1 : 1; if (full[at(x + (X * 0.75 + (a * f + A * g) * s) * h * q, y + (Y * 0.75 + (d * f + D * g) * s) * h * q, z + (Z * 0.75 + (e * f + E * g) * s) * h * q)]) k += w } }
+        const l = 1 - 0.78 * Math.min(1, k / 6.5) ** 0.8; if (l < 1) c.setXYZ(i, c.getX(i) * l, c.getY(i) * l * (0.94 + 0.06 * l), c.getZ(i) * l * (0.86 + 0.14 * l)) } }
+  }
   done(q: number, own = false, alive = false) {
-    if (!this.worn) this.patina()
+    if (!this.worn) this.patina(); this.depths()
     const g = new THREE.Group(), into = this.units.map(() => g as THREE.Object3D), by = new Map<string, THREE.BufferGeometry[]>()
     if (alive) this.units.forEach((u, i) => { if (!i) return; const o = new THREE.Group(), up = this.units[u.up]; o.position.copy(u.pivot).sub(u.up ? up.pivot : V(0, 0, 0)); const low = this.made.filter(m => m.unit === i).reduce((a, m) => { m.g.computeBoundingBox(); return Math.min(a, m.g.boundingBox!.min.y) }, u.pivot.y); o.userData.swing = { long: Math.max(0.03, u.pivot.y - low), free: u.free, seed: i * 1.7 }; into[u.up].add(o); into[i] = o })
     for (const m of this.made) { const i = alive ? m.unit : 0, p = this.units[i].pivot; if (m.stone) { const st = m.stone.mesh; if (i) st.position.sub(p); into[i].add(st) } else { const k = i + m.of; (by.get(k) ?? by.set(k, []).get(k)!).push(m.g.index ? m.g.toNonIndexed() : m.g) } }

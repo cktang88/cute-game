@@ -25,5 +25,6 @@
 .gs-end { display: flex; gap: 5px 14px; align-items: center; justify-content: center; flex-wrap: wrap }
 .bed-point .prompt.on { pointer-events: none !important }
 .bed-view .tc-b, .bed-view .menubar, .bed-view .leadline, .bed-view .arrival { opacity: 0; pointer-events: none }
-.bed-view .gs { width: min(860px, calc(100vw - 32px)) } .bed-view .gs-info { min-height: 1.3em } .gs .btn:disabled { opacity: .4 }
+.bed-view .gs { width: min(860px, calc(100vw - 32px)) } /* the same size and the same places whatever it says, so no button slides away under the mouse */ @media (min-width: 760px) { .bed-view .gs-row { min-height: 96px } .bed-view .gs-end { flex-direction: column; flex-wrap: nowrap; width: 100% } .bed-view .gs-foot, .bed-view .gs-foot[hidden], .bed-view .gs-info[hidden] { display: block; min-height: 1.3em } .bed-view .gs-deeds { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; max-width: 760px } .bed-view .gs-deeds .btn { padding-inline: 4px; white-space: nowrap; justify-content: center } } .bed-view .gs-info { min-height: 1.3em } .gs .btn:disabled { opacity: .4 }
 body .gs.ask { max-width: min(94%, 780px); max-height: calc(100% - 20px) } :root:not(.bed-view) .gs.ask .gs-row { flex-wrap: wrap; justify-content: center; overflow: hidden auto; max-height: 292px }
+.mk-row { padding: 4px 2px } .mk-row img { width: 44px; height: 44px } .mk-row .btn { min-width: 38px } .mk-n { min-width: 58px; text-align: center; font-variant-numeric: tabular-nums }

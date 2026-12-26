@@ -20,6 +20,7 @@ const PAIR: Partial<Record<string, string[]>> = {
 const FORM_NOUN: Record<Form, string[]> = {
   ring: ['Ring for the Wrong Hand', 'Promise, Unspecified'], pendant: ['Something to Fiddle With', 'Heart-Adjacent'], earrings: ['The Pair That Stayed Together', 'Two Sides of It'],
   brooch: ['A Reason to Button Up', 'The Last Word'], circlet: ['Not a Crown', 'Queen of the Garden Gate'], bracelet: ['A Tap on the Wrist', 'Good at Cards'], hairpin: ['It Trembles When She Lies', 'Hold This a Moment'], lock: ['A Hundred Years, Please', 'No Key Was Ever Made'],
+  cuff: ['Something in the Ear', 'Heard It First'], clasp: ['Mind the Draught', 'Two Halves of a Coat'], belt: ['Middle of the Matter', 'After a Good Lunch'], anklet: ['You Will Hear Me Coming', 'Dancing, Possibly'], tail: ['What the Tail Said', 'Wags Twice'],
 }
 const CARD: Record<Detail, string[]> = {
   plain: ['Nothing to hide behind, and nothing hidden.', 'It has said its piece.', 'Quiet, in the way of people who could say more.'],

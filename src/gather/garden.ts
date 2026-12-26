@@ -7,7 +7,7 @@ import { groundTexture } from '../world/groundcolor.ts'
 import { Batch } from './batch.ts'
 import { at, C, detail, hash1, mix, mul, n3, Sculpt, ss, TAU, type P3, type RGB } from './geo.ts'
 import { plantMat } from './materials.ts'
-import { baseId, buildItem, CROSSES, isPerfect } from './models.ts'
+import { baseId, buildItem, CROSSES, isPerfect, rareOf } from './models.ts'
 import { padActive } from '../ui/hud.ts'
 import { point, rayAt, setupPoint, updatePoint } from './point.ts'
 import { seeds } from './seeds.ts'
@@ -90,7 +90,7 @@ function doPlant(p: Plot, first: boolean, id?: string) {
   doing(first, 'place', p, () => {
     if (p.id || !ctx.inventory.remove(id, 1)) return; if (!ctx.inventory.count(id)) seeds.out(id); p.pull = 1; const m = buildItem(id, 1), a = ctx.player.position.clone().add(new THREE.Vector3(0, 0.6, 0)), b = P(p, 0.05); W().add(m)
     tween(0.26, k => { m.position.lerpVectors(a, b, k); m.position.y += Math.sin(k * Math.PI) * 0.55; m.scale.setScalar(0.34 * (1 - k * 0.45)); m.rotation.y = k * 5 }, () => {
-      m.removeFromParent(); p.pull = 0; Object.assign(p, { id: baseId(id), seedPerfect: isPerfect(id), out: baseId(id), stage: 0, prog: 0, pop: 0, v: Math.floor(Math.random() * 3), care: 0, done: 0, big: false, odd: null }); dirty = true
+      m.removeFromParent(); p.pull = 0; const kin = rareOf[id] ?? baseId(id); Object.assign(p, { id: kin, seedPerfect: isPerfect(id), out: kin, stage: 0, prog: 0, pop: 0, v: Math.floor(Math.random() * 3), care: 0, done: 0, big: false, odd: rareOf[id] && Math.random() < 0.35 ? id : null /* a rare seed comes true one time in three */ }); dirty = true
       sound('plant', b, 0.9 * note(run), 0.9); whole(p, 'plant'); chipBurst(b, '#6b452c', { n: 5, speed: 1, up: 2, size: 0.06 }); ringPop(b, '#cfe89a', 0.8); ctx.events.emit('crop:plant', { id })
     })
   })
@@ -103,8 +103,8 @@ function pops(p: Plot, n: number, from: THREE.Vector3, up: number) {
 function doHarvest(p: Plot, first = false) {
   const g = growOf(p.id!)!, n = p.big ? g.yield * 2 + 6 : g.yield + (friends(p) ? 1 : 0) + (p.care > 1 ? 1 : 0), root = g.form === 'root', big = g.form === 'vine' || g.form === 'head', f = P(p, root ? 0 : 0.2); p.pull = 0.01
   if (p.big) { heave(p, n); return }
-  const out = () => {
-    if (p.odd) reveal(p); pops(p, n, f, root ? 1.15 : 0.8); ctx.events.emit('crop:harvest', { id: p.out, n }); sound(root || big ? 'pluck' : 'pick', f, root ? 0.85 : big ? 0.7 : 1, 1); if (root) sound('dig', f, 1.5, 0.4); chipBurst(P(p, 0.05), '#6b452c', { n: root ? 14 : big ? 9 : 3, speed: root ? 2.2 : 1.5, up: root ? 4.2 : 2.4, size: root ? 0.085 : 0.06 }); burst('leaf', P(p, 0.35), { n: 8, speed: 1.7, up: 1.6, size: 0.12, life: 0.8, colors: ['#8fc24c', '#5c9a3a', ctx.items.get(p.out).color] })
+  let still = () => {}; const out = () => {
+    still(); /* or the last frame of the tug marks an empty square as busy for good */ if (p.odd) reveal(p); pops(p, n, f, root ? 1.15 : 0.8); ctx.events.emit('crop:harvest', { id: p.out, n }); sound(root || big ? 'pluck' : 'pick', f, root ? 0.85 : big ? 0.7 : 1, 1); if (root) sound('dig', f, 1.5, 0.4); chipBurst(P(p, 0.05), '#6b452c', { n: root ? 14 : big ? 9 : 3, speed: root ? 2.2 : 1.5, up: root ? 4.2 : 2.4, size: root ? 0.085 : 0.06 }); burst('leaf', P(p, 0.35), { n: 8, speed: 1.7, up: 1.6, size: 0.12, life: 0.8, colors: ['#8fc24c', '#5c9a3a', ctx.items.get(p.out).color] })
     if (isPerfect(p.out)) tell('perfect', `A perfect one${p.seedPerfect ? '. It came from a perfect seed' : friends(p) ? '. It liked its neighbours' : p.care ? '. You looked after it' : '. Plain luck, this time'}`, p.out)
     else if (friends(p)) { const a = kindOf(p.id!), q = neighbours(p).find(q => q.id && q.stage > 0 && (kindOf(q.id) === growOf(p.id!)!.likes || growOf(q.id)!.likes === a)); if (q) tell('friends', `One more than usual: it grew beside ${ctx.items.get(baseId(q.id!)).name.toLowerCase()}, and they get on`, p.out) }
     else if (p.care > 1) tell('care', 'One more than usual, for being looked after', p.out)
@@ -112,7 +112,7 @@ function doHarvest(p: Plot, first = false) {
   }
   if (root) { // it resists: two tugs, then gives
     let t1 = false; if (first) ctx.player.act('pluck', f); tween(first ? 0.44 : 0.24, k => { const tug = Math.abs(Math.sin(k * Math.PI * 2)) * (0.4 + k * 0.6); p.pull = 0.01 + tug; dirty = true; if (!t1 && k > 0.28) { t1 = true; sound('rustle', f, 1.4, 0.5); chipBurst(P(p, 0.03), '#6b452c', { n: 4, speed: 0.8, up: 1.3, size: 0.05 }) } }, out)
-  } else { tween(0.14, k => { p.pull = 0.01 + k * 0.5; dirty = true }); doing(first, 'pluck', p, () => first ? out() : after(0.1, out)) }
+  } else { still = tween(0.14, k => { p.pull = 0.01 + k * 0.5; dirty = true }); doing(first, 'pluck', p, () => first ? out() : after(0.1, out)) }
 }
 /** After the crop is off: some plants carry on, the rest leave the plot free. */
 function picked(p: Plot) {
@@ -409,13 +409,6 @@ function dressing() {
   const clay = (x: number, z: number, pr: [number, number][], tilt = 0) => s.lathe(pr, (_u, v, p) => mix(mix(C('#b65f3e'), C('#e09a70'), n3(p[0] * 7, p[1] * 7, p[2] * 7)), C('#ece0c8'), n3(p[0] * 4, p[1] * 5 + 3, p[2] * 4) > 0.64 ? 0.4 : 0), { nu: 26, nv: 26, s: [0.2, 0, 0, 0], m: at(x, y(x, z) + (tilt ? 0.13 : 0), z, tilt, x * 3, 0) })
   const bellJar: [number, number][] = [[0.27, 0], [0.28, 0.06], [0.255, 0.09], [0.26, 0.34], [0.2, 0.5], [0.11, 0.55], [0.12, 0.6], [0.16, 0.61], [0.13, 0.66], [0.04, 0.68], [0.045, 0.72], [0, 0.74]]; clay(-32.1, 69.6, bellJar); clay(-32.35, 70.25, bellJar.map(q => [q[0] * 0.8, q[1] * 0.78]))
   for (let i = 0; i < 4; i++) clay(-20.55 + i * 0.001, 61.35, [[0, i * 0.075], [0.1, i * 0.075], [0.14, 0.22 + i * 0.075], [0.16, 0.225 + i * 0.075], [0.16, 0.27 + i * 0.075], [0.135, 0.27 + i * 0.075], [0.12, 0.2 + i * 0.075]]); clay(-20.05, 61.6, [[0, 0], [0.09, 0], [0.13, 0.2], [0.145, 0.205], [0.145, 0.25], [0.12, 0.25], [0.1, 0.05], [0, 0.04]], 1.45)
-  // a wooden barrow of straw, and a fork standing in it
-  s.with(at(-19.45, y(-19.45, 69.75), 69.75, 0, 0.12, 0), () => { const wood = (_u: number, v: number, p: P3) => mix(C('#7f98a0'), C('#b9c9c4'), n3(p[0] * 5, p[1] * 20, p[2] * 5) * (0.6 + v * 0.4)); const T = (u: number, t: number): P3 => { const a = u * TAU, sq = Math.pow(Math.abs(Math.sin(a)) ** 5 + Math.abs(Math.cos(a)) ** 5, -0.2), r = 0.7 + t * 0.3; return [Math.sin(a) * sq * 0.34 * r, 0.3 + t * 0.32, Math.cos(a) * sq * 0.5 * r] }
-    s.surface({ nu: far ? 8 : 32, nv: 4, close: true, s: [0.15, 0, 0, 0], p: (u, v) => v === 0 ? [0, 0.3, 0] : v < 0.8 ? T(u, (v - 0.25) * 2) : [T(u, 1)[0] * 0.93, 0.62, T(u, 1)[2] * 0.95], c: wood }); s.ball(0.42, (_u, _v, p) => mix(C('#c9a552'), C('#f7e6a8'), n3(p[0] * 22, p[1] * 60, p[2] * 22)), { nu: 26, nv: 12, m: at(0, 0.6, 0, 0, 0, 0, [0.72, 0.42, 1.06]), s: [0.2, 0.2, 0, 0], f: (a, b, c) => 1 + (n3(a * 5, b * 5, c * 5) - 0.5) * 0.3 })
-    if (!far) for (let i = 0; i < (mid ? 40 : 130); i++) { const a = i * 2.4, r = Math.sqrt((i + 0.5) / 130), x = Math.sin(a) * r * 0.31, z = Math.cos(a) * r * 0.45; s.tube([[-0.1, -0.02, 0], [0, 0.03, 0], [0.11, hash1(i) * 0.09 - 0.05, 0.02]], 0.0065, mix(C('#b98f42'), C('#fbeeb8'), hash1(i + 9)), { nu: 4, nv: 3, m: at(x, 0.6 + 0.17 * Math.sqrt(Math.max(0, 1 - r * r)), z, (hash1(i + 2) - 0.5) * 0.8, i * 1.9, (hash1(i + 4) - 0.5) * 0.9), s: [0.2, 0.2, 0, 0] }) }
-    for (const q of [-1, 1]) { s.tube([[q * 0.13, 0.2, 0.78], [q * 0.24, 0.3, 0.3], [q * 0.27, 0.36, -0.5], [q * 0.27, 0.5, -1.0]], 0.026, C('#a98358'), { nu: 8, nv: 8 }); s.tube([[q * 0.25, 0.34, -0.4], [q * 0.27, 0, -0.45]], 0.024, C('#8a6844'), { nu: 6, nv: 3 }) }
-    s.lathe([[0.03, -0.035], [0.19, -0.03], [0.205, 0], [0.19, 0.03], [0.03, 0.035]], (_u, v) => v > 0.25 && v < 0.75 ? C('#5d5a58') : C('#a98358'), { nu: 24, nv: 8, m: at(0, 0.2, 0.78, 0, 0, Math.PI / 2) })
-    s.with(at(0.08, 0.62, -0.05, 0.22, 0, -0.16), () => { s.tube([[0, 0, 0], [0, 0.5, 0], [0, 0.95, 0]], 0.019, C('#b98e5c'), { nu: 8, nv: 4 }); s.tube([[-0.07, 0.95, 0], [0, 0.96, 0], [0.07, 0.95, 0]], 0.02, C('#8a5f3a'), { nu: 7, nv: 3 }) }) })
   // slate markers at the corner of each bed's walk
   BEDS.forEach(([bx, bz], i) => { const x = bx + 0.75, z = 67.45 + Math.sign(bz - 67.45) * 0.76; s.surface({ nu: 4, nv: 2, close: true, s: [0.35, 0, 0, 0], m: at(x, y(x, z), z, 0.25 * Math.sign(67.45 - bz), 0.2 * (i % 3 - 1), 0), p: (u, v) => { const q = Math.floor(u * 4 + 0.5) & 3, X = (q === 0 || q === 3 ? 1 : -1) * 0.1, Z = (q < 2 ? 1 : -1) * 0.012; return v === 1 ? [0, 0.25, 0] : [X, v ? 0.24 : -0.05, Z] }, c: (_u, v) => mix(C('#4c5a66'), C('#8093a0'), v) }) })
   const pot = (x: number, z: number, r: number, h: number, a: RGB, b: RGB, kind: number) => { const g = y(x, z); s.lathe([[0, 0], [r * 0.7, 0], [r * 0.98, h * 0.82], [r * 1.12, h * 0.85], [r * 1.12, h], [r * 0.94, h], [r * 0.9, h * 0.84], [0, h * 0.82]], (_u, v, p) => v > 0.85 ? C('#4a3222') : mix(mix(a, b, n3(p[0] * 8 + x, p[1] * 8, p[2] * 8)), C('#e8dfcc'), n3(p[0] * 5, p[1] * 5 + x, p[2] * 5) > 0.7 ? 0.45 : 0), { nu: 24, nv: 20, m: at(x, g, z), s: [0.25, 0, 0, 0] }); return at(x, g + h * 0.8, z, 0, kind, 0) }
@@ -471,7 +464,6 @@ export const gardenSystem: System = {
     const obj = (make: () => THREE.Object3D, x: number, z: number, ry = 0) => put(make, x, heightAt(x, z), z, ry); obj(shedModel, -30.6, 59.3, 0); cols.add({ kind: 'box', x: -30.6, z: 59.3, hx: 1.4, hz: 1.12 }); obj(buttModel, -28.65, 59.95); cols.add({ kind: 'circle', x: -28.65, z: 59.95, r: 0.45 }); put(gateModel, -18.62, heightAt(-18.62, 67.45), 67.45, Math.PI / 2, { clear: [-0.75, 0.75].map(q => [-18.62, 67.45 + q] as [number, number]) }); for (const q of [-0.76, 0.76]) cols.add({ kind: 'circle', x: -18.7, z: 67.45 + q, r: 0.12 })
     const run: { a: [number, number]; b: [number, number] }[] = [{ a: [-18.6, 66.6], b: [-18.6, 63.6] }, { a: [-18.6, 63.6], b: [-20.7, 60.6] }, { a: [-20.7, 60.6], b: [-27.9, 60.5] }, { a: [-32.6, 60.6], b: [-32.6, 66.5] }, { a: [-32.6, 68.4], b: [-32.6, 74.7] }, { a: [-32.6, 74.7], b: [-18.6, 74.7] }, { a: [-18.6, 74.7], b: [-18.6, 68.3] }]
     put(() => fenceModel(run, heightAt), 0, 0, 0); for (const { a, b } of run) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 1.2); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, y = heightAt(x, z); cols.add({ kind: 'box', x, z, hx: L / n / 2, hz: 0.06, yaw: -Math.atan2(b[1] - a[1], b[0] - a[0]), y0: y - 1, y1: y + 0.72 }) } }
-    for (const z of [69.35, 69.95, 70.4]) cols.add({ kind: 'circle', x: -19.45 + (z - 69.75) * 0.12, z, r: z > 70.2 ? 0.2 : 0.36, y1: heightAt(-19.45, 69.75) + 0.7 }) // the barrow
     spreadOut(c, build, dressing, 4); put(rillModel, 0, 0, 0, 0, { shadow: false })
     const slot = (x: number, y: number, z: number, yaw: number, size: number) => { const s: Slot = { x, y, z, yaw, size, id: null, mesh: null, it: null! }; s.it = { space: 'world', position: new THREE.Vector3(x, y, z), radius: 1.35, get priority() { return toward(x, z) > 0.8 ? -0.02 : -0.4 }, prompt: () => wheelOpen() || brush || jobs.length || ctx.time < worked + 1.2 /* not while there is work in hand */ ? null : s.id ? `Take the ${c.items.get(s.id).name.toLowerCase()}` : 'Put something on show', interact: () => onSlot(s) }; c.interactables.add(s.it); slots.push(s) }
     const stand = (k: keyof typeof STANDS, x: number, z: number, ry: number, r: number) => { const o = obj(STANDS[k].build, x, z, ry); if (r) cols.add({ kind: 'circle', x, z, r }); return o.position.y + STANDS[k].top }
@@ -494,7 +486,7 @@ export const gardenSystem: System = {
     extraGlints.add(() => { for (const p of plots) if (p.id && (p.odd || p.stage === 4 && (p.big || isPerfect(p.out)))) glint.add(p.x, p.y + 0.5, p.z, hash1(p.k), 3) })
   },
   update(c, dt) {
-    updatePoint(c, dt, !!view); tick -= dt; if (tick < 0) { tick = 0.25; grow() } if (c.space.id !== 'world' || Math.hypot(c.player.position.x + 25, c.player.position.z - 67) > 90 && !dirty) { brush = null; jobs.length = 0; pour.on = null; target = null; if (view) leave(); bar(dt); if (c.space.id !== 'world' || !dirty) return }
+    updatePoint(c, dt, !!view); market.update(dt); tick -= dt; if (tick < 0) { tick = 0.25; grow() } if (c.space.id !== 'world' || Math.hypot(c.player.position.x + 25, c.player.position.z - 67) > 90 && !dirty) { brush = null; jobs.length = 0; pour.on = null; target = null; if (view) leave(); bar(dt); if (c.space.id !== 'world' || !dirty) return }
     choose(); if (c.input.pressed('rotate') && free() && ctx.time > leftAt) { const b = besideBed(); if (b >= 0) look(b) } else viewing(dt); work(dt); bar(dt); moveMark(dt)
     if (dark !== isDark(c.clock.hour)) { dark = !dark; dirty = true; let i = 0; for (const p of plots) if (p.id && (shy(p) || p.stage > 2 && kindOf(p.id) === 'evening-primrose')) { p.pop = 0.05; if (dark && c.space.id === 'world') { const n = i++; after(0.2 + n * 0.12, () => opening(P(p, 0.4), n)) } } }
     trug.update(dt); rill.update(dt);

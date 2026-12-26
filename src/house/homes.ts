@@ -4,7 +4,7 @@ import type { Ctx } from '../core/types.ts'
 import { settings } from '../core/settings.ts'
 import { uiIcon } from '../ui/icons.ts'
 import { type Kept, type Placed, STYLES, byU, furn, home, kids, restyle, style, type StyleId } from './home.ts'
-import { ROOMS, inRoom, owned, planChanged, room, roomAt, type RoomId } from './plan.ts'
+import { ROOMS, away, inRoom, owned, planChanged, room, roomAt, type RoomId } from './plan.ts'
 import { giftFor, startFor } from './starts.ts'
 import { why } from './place.ts'
 import { zoneNow } from './light.ts'
@@ -16,7 +16,7 @@ export type How = 'bring' | 'house'
 /** Filled in by the house itself: take the old one down, light it for a picture. */
 export const hooks = { /** out of any work in progress */ still: () => {}, change: async (_id: StyleId, _how: How) => {}, lit: (_hour: number) => {} }
 export const doorOf = (id: StyleId) => ({ bramble: '#b8433f', fernery: '#4f7a4c', stillwater: '#a35a34', hollow: '#5f7a34' })[id]
-const name = (id: StyleId) => STYLES.find(s => s.id === id)!.name, copy = <T,>(o: T): T => JSON.parse(JSON.stringify(o)), shared = (p: Placed) => p.room === 'cafe'
+const name = (id: StyleId) => STYLES.find(s => s.id === id)!.name, copy = <T,>(o: T): T => JSON.parse(JSON.stringify(o)), shared = (p: Placed) => away(p.room)
 /** Been lived in, or lived in now. */
 export const known = (id: StyleId) => id === style.id || !!home.sets[id]
 /** Into the bag, with its colours remembered and whatever was in it. */
@@ -26,7 +26,7 @@ const wrong = () => new Set(home.items.filter(p => why(p)).map(p => p.u))
 /** Take out what cannot stay, and whatever stands on it. */
 function out(bad: (p: Placed) => boolean): Placed[] { const o = new Set<Placed>(); for (const p of home.items) if (bad(p)) { o.add(p); for (const k of kids(p.u)) o.add(k) } home.items = home.items.filter(p => !o.has(p)); return [...o] }
 const orphans = () => { const l: Placed[] = []; for (;;) { const o = out(p => !!p.p && !byU(p.p)); if (!o.length) return l; l.push(...o) } }
-const paid = () => ROOMS.filter(r => r.cost && r.id !== 'cafe' && owned.has(r.id))
+const paid = () => ROOMS.filter(r => r.cost && !away(r.id) && owned.has(r.id))
 /**
  * Swap one house for another. Every house keeps its furniture where it stood. Things brought along are remembered by both:
  * whichever of the two you live in has them, each time as you left them there. Returns what had to go in the bag, and what stayed behind.
