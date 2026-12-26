@@ -55,7 +55,7 @@ export async function beside(x: number, z: number, r = 4, from = 0) {
   }
   await put('world', best[0], best[1], Math.atan2(x - best[0], z - best[1]))
 }
-export const goTo = (x: number, z: number) => { if (!inBounds(x, z)) { const l = Math.hypot(x, z) || 1; x *= 225 / l; z *= 225 / l } return put('world', x, z, ctx.player.yaw) }
+export const goTo = (x: number, z: number) => { for (let i = 0; i < 400 && !inBounds(x, z); i++) { x *= 0.98; z *= 0.98 } return put('world', x, z, ctx.player.yaw) }
 export const setHour = (h: number) => { ctx.clock.hour = ((h % 24) + 24) % 24; if (h < 24) snap(ctx) }
 /** Every day in between really passes, so plants grow and news goes round. */
 export function setDay(d: number) { d = Math.max(1, Math.floor(d)); while (ctx.clock.day < d) { ctx.clock.day++; ctx.events.emit('day', { day: ctx.clock.day }) } if (ctx.clock.day !== d) { ctx.clock.day = d; ctx.events.emit('day', { day: d }) } snap(ctx) }

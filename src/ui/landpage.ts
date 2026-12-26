@@ -3,7 +3,7 @@ import type { Ctx } from '../core/types.ts'
 import { landAt, LANDS, type LandId, type LandWeights } from '../world/lands.ts'
 import { btn, cap, el, esc } from './dom.ts'
 import { uiIcon } from './icons.ts'
-import { labelArt } from './labels.ts'
+import { labelArt, miniMap } from './labels.ts'
 
 export type Met = Partial<Record<LandId, { d: number; h: number }>>
 export const SIX = LANDS.filter(l => l.id !== 'valley')
@@ -30,6 +30,6 @@ export function landPage(ctx: Ctx, page: HTMLElement, met: Met, when: (s: { d: n
   list.append(el('h3', 'h2 sect', `<span>Round the valley</span><span class="soft num">${n} of ${SIX.length}</span>`)); const g = el('div', 'album six')
   for (const l of SIX) { const s = met[l.id], b = btn(s ? `${labelArt('land-' + l.id)}<b>${esc(l.name)}</b>` : `<span class="gone">${uiIcon('pin')}</span>`, () => { ctx.audio.play('ui-click'); choose(l.id) }, `lab${s ? '' : ' un'}${l === at ? ' on' : ''}`); if (!s) b.setAttribute('aria-label', `Not seen yet, ${way(l.x, l.z)}`); g.append(b) } list.append(g)
   const s = met[at.id], more = s ? notes.map(f => f(at.id)).filter((x): x is LandNote => !!x) : []
-  side.innerHTML = s ? `<div class="plate art">${labelArt('land-' + at.id)}</div><h3 class="h1">${esc(at.name)}</h3><p class="desc">${esc(SAYS[at.id])}</p><dl><dt>First seen</dt><dd>${cap(when(s))}</dd><dt>From the house</dt><dd>${cap(way(at.x, at.z))}, over the rim</dd>${more.map(m => `<dt>${esc(m.title)}</dt><dd>${esc(m.text)}</dd>`).join('')}</dl>`
+  side.innerHTML = s ? `<div class="plate art">${labelArt('land-' + at.id)}</div><h3 class="h1">${esc(at.name)}</h3><p class="desc">${esc(SAYS[at.id])}</p><dl><dt>First seen</dt><dd>${cap(when(s))}</dd><dt>From the house</dt><dd>${cap(way(at.x, at.z))}, over the rim</dd>${more.map(m => `<dt>${esc(m.title)}</dt><dd>${esc(m.text)}</dd>`).join('')}</dl>${miniMap(at.x, at.z)}`
     : `<div class="plate un"><span class="gone">${uiIcon('pin')}</span></div><h3 class="h1">Bare paper</h3><p class="desc">There is something ${way(at.x, at.z)} of the valley. Nobody has written it down here yet.</p>`
 }

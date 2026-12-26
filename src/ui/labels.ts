@@ -1,5 +1,6 @@
 /** A matchbox label for every landmark: two or three flat inks, paper gaps between shapes, cut edges a little wobbly.
  *  Used by the discovery banner, the journal and the title screen. */
+import { type LandId, landIdAt, LANDS, WIDE_HALF, WIDE_SIZE } from '../world/lands.ts'
 import { LAKE, pathCurves, POIS, riverCurve, rng } from '../world/layout.ts'
 const W = 200, H = 140
 interface Ink { p: string; k: string; a: string; b: string }
@@ -105,16 +106,27 @@ const BW = 900, BAND: Record<string, (i: Ink) => string> = {
 export function bandArt(id: string) { defs(); return `<svg class="band-art" viewBox="0 0 ${BW} 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g filter="url(#lino)">${BAND[id]({ ...INK, a: '#f4b83a', b: '#c0265a' })}</g></svg>` }
 /** The valley as a small print, with a mark where something happened. */
 function base() {
-  defs(); const S = (v: number) => f((v + 256) / 512 * 200), P = (l: readonly (readonly [number, number])[], k = 3) => 'M' + l.filter((_, n) => n % k === 0 || n === l.length - 1).map(q => `${S(q[0])},${S(q[1])}`).join('L')
-  mapBase ||= circ(100, 100, 92, '#1b4a45') + circ(100, 100, 82, '#a5c67a') + `<path d="${P(Array.from({ length: 40 }, (_, n) => { const a = n / 40 * 6.283, w = 1 + 0.1 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 5); return [LAKE.x + Math.cos(a) * LAKE.rx * w, LAKE.z + Math.sin(a) * LAKE.rz * w] as const }), 1)}z" fill="#2b7f95"/>` + `<clipPath id="mapdisc"><circle cx="100" cy="100" r="82"/></clipPath><g clip-path="url(#mapdisc)">` + line(P(riverCurve), '#2b7f95', 5) + '</g>' + pathCurves.map(c => line(P(c), INK.p, 1.800)).join('') + [[40, 60], [52, 48], [62, 72], [34, 118], [48, 124], [70, 152], [88, 40], [112, 62], [150, 132], [142, 158], [120, 168], [172, 84], [28, 92]].map(q => pine(q[0], q[1], 13, '#1b4a45')).join('') + POIS.map(q => circ(+S(q.x), +S(q.z), 2.200, INK.k)).join('')
+  defs(); const S = onPrint, P = (l: readonly (readonly [number, number])[], k = 3) => 'M' + l.filter((_, n) => n % k === 0 || n === l.length - 1).map(q => `${S(q[0])},${S(q[1])}`).join('L')
+  valleyBase ||= circ(100, 100, 92, '#1b4a45') + circ(100, 100, 82, '#a5c67a') + `<path d="${P(Array.from({ length: 40 }, (_, n) => { const a = n / 40 * 6.283, w = 1 + 0.1 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 5); return [LAKE.x + Math.cos(a) * LAKE.rx * w, LAKE.z + Math.sin(a) * LAKE.rz * w] as const }), 1)}z" fill="#2b7f95"/>` + `<clipPath id="mapdisc"><circle cx="100" cy="100" r="82"/></clipPath><g clip-path="url(#mapdisc)">` + line(P(riverCurve), '#2b7f95', 5) + '</g>' + pathCurves.map(c => line(P(c), INK.p, 1.800)).join('') + [[40, 60], [52, 48], [62, 72], [34, 118], [48, 124], [70, 152], [88, 40], [112, 62], [150, 132], [142, 158], [120, 168], [172, 84], [28, 92]].map(q => pine(q[0], q[1], 13, '#1b4a45')).join('') + POIS.map(q => circ(+S(q.x), +S(q.z), 2.200, INK.k)).join('')
 }
 export function miniMap(x: number, z: number) {
-  base(); const S = (v: number) => f((v + 256) / 512 * 200)
-  const X = Math.min(180, Math.max(20, +S(x))), Y = Math.min(180, Math.max(24, +S(z))); return `<svg class="mini-map" viewBox="4 4 192 192" role="img" aria-label="Map"><g filter="url(#lino)">${mapBase}</g><path d="M${X} ${Y}c-3-7-9-11-9-18a9 9 0 0 1 18 0c0 7-6 11-9 18z" fill="#c0265a" stroke="${INK.p}" stroke-width="2"/><circle cx="${X}" cy="${Y - 18}" r="3" fill="${INK.p}"/></svg>`
+  base(); const far = landIdAt(x, z), out = far !== 'valley', S = (v: number) => out ? (v + WIDE_HALF) / WIDE_SIZE * 200 : onPrint(v), mapBase = out ? widePrint(far) : valleyBase
+  const X = Math.min(180, Math.max(20, S(x))), Y = Math.min(180, Math.max(33, S(z))); return `<svg class="mini-map" viewBox="4 4 192 192" role="img" aria-label="Map"><g filter="url(#lino)">${mapBase}</g><path d="M${X} ${Y}c-3-7-9-11-9-18a9 9 0 0 1 18 0c0 7-6 11-9 18z" fill="#c0265a" stroke="${INK.p}" stroke-width="2"/><circle cx="${X}" cy="${Y - 18}" r="3" fill="${INK.p}"/></svg>`
+}
+/** The valley's own print shows the valley and no more, however large the country is: metres to its 0 .. 200. */
+const EDGE = LANDS[0].reach + 20
+export const onPrint = (v: number) => f((v + EDGE) / (EDGE * 2) * 200)
+const TINT: Record<LandId, string> = { valley: '#1b4a45', saltings: '#2b7f95', drowned: '#6fcabb', elderwood: '#2b6a62', whitecap: '#a3d2da', heath: '#7a5aa8', amber: '#f4b83a' }, wide = new Map<LandId, string>()
+/** Over the rim: the valley small in the middle, and of the rest only the land in question, the others being nobody's business yet. */
+function widePrint(id: LandId) {
+  let s = wide.get(id); if (s) return s; const S = (v: number) => f((v + WIDE_HALF) / WIDE_SIZE * 200), out: string[] = [], back: string[] = [], at = LANDS.find(l => l.id === id)!, a0 = Math.atan2(at.z, at.x)
+  for (let k = -45; k <= 45; k++) { const a = a0 + k / 45 * 1.500, c = Math.cos(a), q = Math.sin(a); let r0 = 0, r1 = 0; for (let r = 250; r <= WIDE_HALF * .92; r += 5) if (landIdAt(c * r, q * r) === id) { r0 ||= r; r1 = r } if (r0 && r1 > r0 + 8) { out.push(`${S(c * r1)},${S(q * r1)}`); back.unshift(`${S(c * r0)},${S(q * r0)}`) } }
+  const d = `M${out.concat(back).join('L')}z`
+  s = `<circle cx="100" cy="100" r="94" fill="#dfe8d8" stroke="${INK.k}" stroke-width="1.500" stroke-dasharray="2 6" opacity=".5"/><path d="${d}" fill="${TINT[id]}" stroke="${INK.p}" stroke-width="1.500"/><g transform="translate(${f(100 - 100 * EDGE / WIDE_HALF)} ${f(100 - 100 * EDGE / WIDE_HALF)}) scale(${f(EDGE / WIDE_HALF * 100) / 100})">${valleyBase}</g>`; wide.set(id, s); return s
 }
 /** The same print by itself, for things to be put on. */
-export const valleyPrint = () => { base(); return `<svg viewBox="4 4 192 192" role="img" aria-label="The valley"><g filter="url(#lino)">${mapBase}</g></svg>` }
-let mapBase = ''
+export const valleyPrint = () => { base(); return `<svg viewBox="4 4 192 192" role="img" aria-label="The valley"><g filter="url(#lino)">${valleyBase}</g></svg>` }
+let valleyBase = ''
 /** The same picture with the sky cut away and a paper edge left round the subject. */
 export function cutArt(id: string) { defs(); const [c, d] = ART[id] ?? ART.home; cutting = true; const g = d({ ...INK, ...c }); cutting = false; return `<svg class="label-art" viewBox="0 0 ${W} ${H}" aria-hidden="true"><g filter="url(#diecut)"><g filter="url(#lino)">${g}</g></g></svg>` }
 /** SVG markup for a landmark's label picture (200 x 140). */
