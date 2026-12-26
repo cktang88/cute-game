@@ -123,7 +123,7 @@ Player ripples not checked by eye.
 Light 7, colour 7, depth and composition 6, plants 7.5, water 6.5, sky 6, rock and mountains 5, night 7.5, style 7. Worst views: behind the village, and the random spot (-150,-44); best: the meadow at 16:00.
 Its five, in order: rock and mountains rebuilt (large planes, broken silhouettes, strata, scree, no cell-crack pattern); midday with the light of the late afternoon; ground varied, a real beach; cheap assets out (thatch, white sheeted lumps, berries, poppies, boulders); distance grouped into colour masses, long reflections.
 
-**Mountains, two attempts, neither shipped.** Ledges as loose shells over steep slopes, and stepped rock in the height grid with shade in the gullies: each lost 5 of 5 blind pairs to what is on main (second: old 5.1, new 4.3). What the judge asks for: separate thick cliff meshes, 3 to 5 buttresses a massif; three value groups; a crisp grass edge with scree and boulders; side projection against stretching on the domes.
+**Mountains, two attempts, neither shipped.** Ledges as loose shells over steep slopes, and stepped rock in the height grid with shade in the gullies: each lost 5 of 5 blind pairs to what is on main (first: old 5.4, new 4.3; second: old 5.2, new 4.1). What the judge asks for: separate thick cliff meshes, 3 to 5 buttresses a massif; three value groups; a crisp grass edge with scree and boulders; side projection against stretching on the domes.
 
 **Low quality at the start.** The production boot counts about 1.45M triangles at home, 18.4 h, and falls as explore's coarse levels arrive (0.92M after 130 frames, queue still busy); `tools/cost.mjs` with the queue empty: 0.55M.
 
