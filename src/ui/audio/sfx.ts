@@ -60,6 +60,13 @@ export const RECIPES: Record<Sound, (e: Engine, t: number, o: AudioNode, p: numb
   pin(e, t, o, p) { e.struck(t + 0.07, 340 * p, WOOD, 0.13, o); e.hiss(t + 0.07, { f: 1900, q: 0.9, d: 0.02, g: 0.06, out: o }) },
   'wagon-bell'(e, t, o, p) { e.struck(t, 880 * p, [[1, 1, 1.4], [2.66, 0.25, 0.5]], 0.09, o); e.struck(t + 0.42, 880 * p, [[1, 1, 1.2], [2.66, 0.2, 0.4]], 0.04, o) },
   harness(e, t, o, p) { for (let i = 0; i < 5; i++) e.struck(t + rnd(0, 0.22), rnd(2300, 2900) * p, COIN, 0.014, o) },
+  'ice-drop'(e, t, o, p) { e.struck(t, 2200 * p * rnd(0.97, 1.03), GLASS, 0.05, o); e.struck(t + 0.09, 2300 * p, GLASS, 0.025, o) },
+  'ice-crack'(e, t, o, p) { e.hiss(t, { f: 2400 * p, q: 1.2, a: 0.001, d: 0.02, g: 0.2, out: o }); e.struck(t + 0.4, 2200 * p, GLASS, 0.014, o) },
+  'glass-set'(e, t, o, p) { e.struck(t, 300 * p, WOOD, 0.09, o); e.struck(t, 1250 * p, [[1, 1, 0.09], [2.4, 0.4, 0.05]], 0.03, o) },
+  'glass-slide'(e, t, o, p) { e.hiss(t, { type: 'bandpass', f: 520 * p, f1: 380 * p, q: 0.9, a: 0.12, d: 0.7, g: 0.11, out: o, colour: 'pink' }); e.hiss(t + 0.02, { type: 'bandpass', f: 1700 * p, f1: 1300 * p, q: 3, a: 0.15, d: 0.55, g: 0.03, out: o, colour: 'pink' }) },
+  /** air over the rim with the drink in it, and a breath of thanks */
+  sip(e, t, o, p) { e.hiss(t, { type: 'bandpass', f: 1500 * p, f1: 3000 * p, q: 2.2, a: 0.05, d: 0.2, g: 0.09, out: o, colour: 'pink' }); for (let i = 0; i < 4; i++) { const f = rnd(600, 900) * p; e.tone(t + 0.05 + i * 0.045, { f, f1: f * 1.5, glide: 0.02, a: 0.003, d: 0.03, g: 0.012, out: o }) } e.hiss(t + 0.62, { type: 'bandpass', f: 900 * p, f1: 520 * p, q: 0.7, a: 0.14, d: 0.5, g: 0.05, out: o, colour: 'pink' }) },
+  beans(e, t, o, p) { for (let i = 0; i < 26; i++) e.struck(t + 1.1 * Math.sqrt(Math.random()) * 0.95, rnd(900, 1700) * p, [[1, 1, 0.03], [2.3, 0.4, 0.02]], 0.03, o) },
   /** A shooting star: two far glass notes, the second a fourth lower, and hardly there. */
   star(e, t, o, p) { e.struck(t, 1174.7 * p, GLASS, 0.016, o); e.struck(t + 0.16, 880 * p, GLASS, 0.011, o); e.hiss(t, { type: 'bandpass', f: 5200, f1: 2600, q: 2, a: 0.12, d: 0.7, g: 0.008, out: o, colour: 'pink' }) },
   lamp(e, t, o, p) { e.hiss(t, { type: 'lowpass', f: 900, f1: 300, a: 0.05, d: 0.35, g: 0.12, out: o, colour: 'pink' }); e.struck(t + 0.3, 880 * p, GLASS, 0.02, o) },
