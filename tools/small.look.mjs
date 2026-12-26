@@ -1,0 +1,24 @@
+/** Every small creature close to, from a small animal's height, one picture each. node tools/small.look.mjs <folder> [name ...] */
+import { open } from './lib.mjs'
+const out = process.argv[2], only = process.argv.slice(3), g = await open({ w: 640, h: 440, q: 'high' })
+await g.page.addStyleTag({ content: 'body *:not(canvas):not(:has(canvas)){visibility:hidden!important}' })
+await g.page.evaluate(async () => { const G = __game, c = G.ctx, P = c.player; globalThis.requestAnimationFrame = () => 0; c.clock.hour = 10.6; await c.enter('world', 96, 92, 0); G.step(1.5, 1 / 20)
+  const S = c.spaces.world.scene, X = 88, Z = 100.5, Y = c.spaces.world.groundAt(X, Z); const { crab } = await import('/src/explore/crab.ts'); let show = []
+  const { createCrabs } = await import('/src/critters/creatures/crabs.ts'); let crabs
+  const take = (test, scale, puts, tint) => { const src = []; S.traverse(o => { if (test(o)) src.push(o) })
+    for (const o of src) { const m = o.clone(true); if (o.isInstancedMesh) { m.geometry = o.geometry.clone(); m.instanceMatrix = o.instanceMatrix.clone(); m.instanceColor = o.instanceColor?.clone() ?? null; m.count = Math.min(puts.length, o.instanceMatrix.count) } m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); m.visible = true; m.frustumCulled = false
+      puts.forEach(([x, y, z, yaw, s = scale, pitch = 0], i) => { if (!o.isInstancedMesh) { if (i) return; m.position.set(X + x, Y + y, Z + z); m.rotation.set(pitch, yaw, 0); m.scale.multiplyScalar(s); return } const D = c.player.root?.clone?.(false) ?? m.clone(false); D.position.set(X + x, Y + y, Z + z); D.rotation.set(pitch, yaw, 0, 'YXZ'); Array.isArray(s) ? D.scale.set(...s) : D.scale.setScalar(s); D.updateMatrix(); m.setMatrixAt(i, D.matrix) }); S.add(m); m.updateMatrixWorld(true); show.push(m) } return src.length }
+  globalThis.SM = { hour(h) { c.clock.hour = h; G.step(.1) }, clear() { for (const m of show) S.remove(m); show = []; crabs?.dispose(); crabs = null }, take, look(cam) { G.setCam([X + cam[0], Y + cam[1], Z + cam[2], X + cam[3], Y + cam[4], Z + cam[5]]); G.render(); G.render() }, Y,
+    crabs(light) { crabs = createCrabs(c, { x: X, z: Z, r: 3, count: 3, awake: () => 1 }); crabs.crabs.forEach((q, i) => { q.x = X + (i - 1) * 1.15; q.z = Z; q.yaw = [.45, 0, -.5][i]; q.gx = q.x; q.gz = q.z; q.wait = 99; q.face = q.yaw }); if (light) crabs.light(X, Z + .5, 4, 'jar'); for (let t = 0; t < (light ? 5 : 2); t += 1 / 30) { crabs.update(1 / 30); crabs.crabs.forEach((q, i) => { q.yaw = q.face = [.45, 0, -.5][i] }) } crabs.update(1 / 30) }, steward() { const q = crab(8823, 1.25, '#c65a3c', 'lamp'); q.g.position.set(X, Y, Z); q.g.rotation.y = .35; S.add(q.g); show.push(q.g) } } })
+const shots = {
+  crabs: () => { SM.crabs(false); SM.look([0, .7, 2.6, 0, .16, 0]) }, crab: () => { SM.crabs(false); SM.look([0, .42, .95, 0, .15, 0]) }, light: () => { SM.hour(20); SM.crabs(true); SM.look([0, .5, 1.7, 0, .25, 0]) }, steward: () => { SM.hour(10.6); SM.steward(); SM.look([0, .7, 1.9, 0, .4, 0]) },
+  snails: () => { const n = SM.take(o => o.isInstancedMesh && /snail/.test(o.name), 1.5, [[-.2, 0, 0, .6], [.2, 0, 0, -.5]]); SM.look([0, .3, .85, 0, .13, 0]); return n },
+  bees: () => { const n = SM.take(o => o.isInstancedMesh && /bee/.test(o.name), 3, [[-.12, .5, 0, .5], [.12, .52, 0, -.6]]); SM.look([0, .58, .62, 0, .51, 0]); return n },
+  butterflies: () => { const n = SM.take(o => o.isInstancedMesh && /butterfl/.test(o.name), 1.4, [[-.2, .5, 0, .5], [.2, .52, 0, -.6]]); SM.look([0, .72, .7, 0, .5, 0]); return n },
+  dragonflies: () => { const n = SM.take(o => o.isInstancedMesh && /dragon/.test(o.name), 1.4, [[-.2, .5, 0, .8], [.2, .52, 0, -.6]]); SM.look([0, .72, .75, 0, .5, 0]); return n },
+  lantern: () => { const n = SM.take(o => o.isInstancedMesh && o.name === 'play:moths', 1.5, [[0, .5, 0, .4], [0, .5, 0, .4, [-1.5, 1.5, 1.5]]]); SM.look([0, .66, .62, 0, .5, 0]); return n },
+  garden: () => { const n = SM.take(o => { if (!o.isInstancedMesh || !o.parent) return 0; const k = o.parent.children, i = k.indexOf(o); return [0, 1, 2].some(j => k[i + j]?.name === 'gather:moths') }, .24, [[0, .5, 0, .4]]); SM.look([0, .64, .5, 0, .5, 0]); return n },
+  jellies: () => { SM.hour(21); const n = SM.take(o => o.isInstancedMesh && o.geometry.index && o.instanceColor?.count === 13 && o.count === 13, 1.4, [[-.8, 1.2, 0, 0], [0, 1.4, 0, .3], [.8, 1.15, 0, -.5]]); SM.look([0, 1.1, 2.7, 0, 1.3, 0]); return n },
+}
+for (const [n, f] of Object.entries(shots)) { if (only.length && !only.includes(n)) continue; await g.page.evaluate(() => SM.clear()); const r = await g.page.evaluate(f); console.log(n, r ?? ''); await g.page.screenshot({ path: `${out}/${n}.png` }) }
+console.log(g.logs.filter(l => /error/i.test(l)).slice(0, 4).join('\n').slice(0, 1500)); await g.close()
