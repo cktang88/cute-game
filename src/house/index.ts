@@ -40,6 +40,7 @@ import { castlesSystem } from './sand/castles.ts'
 import { sandSystem } from './sand/build.ts'
 import { guestsSystem } from './sand/guests.ts'
 import { crabSystem } from './sand/crab.ts'
+import { contestSystem } from './sand/contest.ts'
 import { chambersSystem } from './chambers.ts'
 import { walls } from '../core/interact.ts'
 export { enterLighthouse, leaveLighthouse, lighthouseRoom, type Tower } from './tower.ts'
@@ -154,4 +155,4 @@ export const houseSystem: System = {
     apply(dt); if (probe(ctx) || mirrors(ctx, dt)) apply(0)
   },
 }
-export const houseSystems: System[] = [houseSystem, useSystem, decorSystem, raiseSystem, cafeRoomSystem, lighthouseSystem, castlesSystem, sandSystem, guestsSystem, crabSystem, clockroomSystem, chambersSystem, { name: 'house-dev', setup: c => houseDev(c, moveTo) }]
+export const houseSystems: System[] = [houseSystem, useSystem, decorSystem, raiseSystem, cafeRoomSystem, lighthouseSystem, castlesSystem, sandSystem, guestsSystem, crabSystem, contestSystem, clockroomSystem, chambersSystem, { name: 'house-dev', setup: c => houseDev(c, moveTo) }]
