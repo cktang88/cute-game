@@ -3,7 +3,7 @@
 *Owner: explore. Code: `src/explore/makers.ts` (parts and signs), `src/explore/places/signs.ts` (the six in the valley), `src/explore/places/saltings.ts` (the first land). Anybody who needs a piece of the Makers' work uses these parts, never a look-alike.*
 
 ## Who they were, in one breath
-People who thought a year was a thing one could look after, like a clock. They left no writing and no faces, only things that still nearly work. Never a warning, never a trap: the Makers are kind, thorough, and gone.
+People who thought a year was a thing one could look after, like a clock. They left no writing, only things that still nearly work. What they looked like is told twice and never in words: a sleeping stone face in the Elderwood, and an outline on a door there, which is yours. Never a warning, never a trap: the Makers are kind, thorough, and gone.
 
 ## Where the look comes from
 Three things in the valley are theirs already, and everything grows out of them: the aqueduct (pale blocks, round arches), the Listening Stones (big plain stones with one line of light), the sundial (a round, a bronze pointer, the sky as the engine).
@@ -60,3 +60,14 @@ A round basin whose water follows a stone moon. Wind the moon up its rail and th
 
 ### The Tide Mirror (Saltings, the Work)
 A stone crescent on three round steps holds a silver dish nine metres across, face down. Four panes have fallen out (sand, round wall, keeper's cottage, cliff); the golden wheel is buried; the ring in the bud of stone before it is empty and takes any piece from the player's bench with a stone that remembers the sea. Three turns, and the mirror looks up, the blue line runs round the crescent and down the steps, and the sea comes in. Afterwards the wheel calls the sea in, sends it out, or lets it be, so nobody ever has to wait for a tide. `tools/tidemirror.mjs` plays it.
+
+### The shadow doors (Elderwood, Seed)
+Round millstone doors, like those of the underground cities of Cappadocia, each with an outline cut into it and a bowl of kept sunlight in the ground before it. The shadow on the door is real: whatever stands between lamp and door is drawn there (`src/explore/shadowdoor.ts`), the player included.
+- The first wants somebody. Seven stones lead from the lamp to the door; on one of them your shadow is as big as the outline. Stand still.
+- The second wants a seed. Three bronze branches on turning stones, a lamp on a rail. Of the 2,560 ways to set them, one makes the sign. `tools/shadowdoors.mjs` tries them all, then plays both doors.
+
+### The Root Loom (Elderwood, the Work)
+A bronze hoop held by two living trees and strung with seven roots, like a harp. Let neighbours change places until none cross (each sounds its note when it hangs straight), set a jewel of amber, jade or emerald (malachite, once there is any) in the shuttle, turn the golden wheel three times. Then water climbs the roots and the trunks. Afterwards the wheel plays it. `tools/rootloom.mjs` plays it.
+
+## Awake glass
+`living(part(...))` gives a lit part the Makers' glass: light that pools, thins and runs on slowly, weak at the joints. Never an even line.

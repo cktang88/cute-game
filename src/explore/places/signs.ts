@@ -3,7 +3,7 @@ import type { Ctx } from '../../core/types.ts'
 import { dev } from '../../core/dev.ts'
 import { clearGround } from '../../world/flora/api.ts'
 import { Place, rgb } from '../kit.ts'
-import { annulus, carveFlat, PALE, type SignId, SIGNS, SIGN_IDS } from '../makers.ts'
+import { annulus, carveFlat, living, PALE, type SignId, SIGNS, SIGN_IDS } from '../makers.ts'
 import { ease, over, part } from '../mend.ts'
 import { glows } from '../fx.ts'
 import { found } from '../state.ts'
@@ -25,7 +25,7 @@ export function signs(ctx: Ctx) {
     clearGround(x, z, R + .35)
     // the stone: a round slab in a collar of small ones, a little above the turf, one edge sunk
     b.push(0, G + .05, 0, 0, -Math.atan(gz) + (p.r() - .5) * .03, Math.atan(gx) + (p.r() - .5) * .03); annulus(b, R + .03, R + .3, .015, .3, { n: 15, moss: .5 }); b.use('stone', PALE[i % 6], { moss: .03, v: .03 }); b.lathe([[0, -.3], [R, -.3], [R, .02], [R - .035, .05], [R - .1, .05], [R - .13, .035], [0, .035]], 0, 0, 0, 44); carveFlat(b, id, 0, .04, 0, R * .84, 'cut', { w: .05, col: '#6a6350' })
-    const lit = part(p, 8501 + i * 11, q => carveFlat(q.b, id, 0, .046, 0, R * .84, 'glass', { em: .85, w: .043 })); b.pop(); p.disc(0, 0, R + .28, (x, z) => G + .09 + gx * x + gz * z)
+    const lit = living(part(p, 8501 + i * 11, q => carveFlat(q.b, id, 0, .046, 0, R * .84, 'glass', { em: .85, w: .043 }))); b.pop(); p.disc(0, 0, R + .28, (x, z) => G + .09 + gx * x + gz * z)
     let glow = knows(id) ? 1 : 0; lit.show(!!glow)
     p.use(0, G + .1, 0, 1.25, () => ctx.player.state === 'sit' ? null : knows(id) ? `Read the sign of ${S.name}` : 'Look at the old mark', () => {
       ctx.ui.toast(knows(id) ? `${S.name}. The ring is open to the ${WAY[id]}, and that way lies ${S.land}.` : signsKnown() ? `One of the Makers' signs, like the one you know. The ring is open to the ${WAY[id]}.` : `Somebody cut this into the stone by ${beside}, long ago, and with great care. The ring has a gap in it, to the ${WAY[id]}.`)

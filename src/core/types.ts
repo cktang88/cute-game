@@ -73,6 +73,8 @@ export interface PlayerApi {
   /** `back`: the seat has a backrest, so the tail comes round the hip and lies beside the lap */ sit(at: THREE.Vector3, yaw: number, back?: boolean): void
   /** Something has hold of the player: a basket, a swing, a boat. Until it lets go (null) it alone says where they are, every frame; walking, falling and bumping are off.
    *  `leave`: the speed they go off with. A teleport ends it as well. */
+  /** Something underfoot gives and throws them up at this speed, m/s: 12 is about four and a half metres. */
+  spring(up: number): void
   carry(c: Carry | null, leave?: THREE.Vector3): void
   readonly carried: Carry | null
   /** Turns on the spot to look at something, and stays so for the act that follows. interact.ts does this for everything that is used. */ turnTo(at: { x: number; z: number }): void
@@ -95,7 +97,7 @@ export interface CritterLook {
   base: string; belly: string; accent: string; eyes: string
   /** 0.8 .. 1.2 */ size: number
   /** 0 .. 1 */ fluff: number
-  hat?: string; scarf?: string; necklace?: string; glasses?: string; bag?: string
+  hat?: string; scarf?: string; necklace?: string; glasses?: string; bag?: string; /** the keepers' own clothes: oilskin, compass, shawl, apron, blanket (src/critters/garb.ts) */ coat?: string
   /** 'patchwork' umbrella or 'leaf'; a species default when unset */ glider?: string
 }
 /** A posable critter body (player and villagers alike). */

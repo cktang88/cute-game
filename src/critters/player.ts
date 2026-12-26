@@ -151,6 +151,7 @@ export function createPlayer(ctx: Ctx): Player {
     position, velocity, object: rig.root, rig, fx, near, look: { ...DEFAULT_LOOK },
     get yaw() { return yaw }, set yaw(v) { yaw = v; rig.root.rotation.y = v },
     get state() { return state }, get carried() { return carried },
+    spring(up) { if (carried || api.state === 'swim') return; if (sat) return; grounded = false; coyote = 0; buffer = 9; wind = -1; cut = true; airT = 0; glide = false; from = p.y; velocity.y = up },
     carry(c, leave) {
       if (c === carried) return; const was = carried; carried = c; sat = false; seatY = 0; busy = 0; still = 0; face = null; lungeT = 0; glide = tap = swim = false; climbT = -1; wind = -1; seatT = -1; turnFor = 0; gust = 0; buffer = 9; rig.sleep(false); rig.sit(!!c?.sit); rig.hold = null; rig.root.rotation.x = 0; velocity.set(0, 0, 0)
       if (!c) { p.copy(position); prev.copy(p); out.copy(p); acc = 0; grounded = !leave; airT = 0; cut = true; from = p.y; nx = 1e9; refresh(); if (leave) velocity.copy(leave) } was?.off?.()

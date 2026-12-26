@@ -1,5 +1,6 @@
 /** A cane rod that bends, a line that hangs, a float that sits in the water. Everything is moved on the processor, a few hundred points a frame. */
 import * as THREE from 'three'
+import { bake } from './bake.ts'
 import { rng } from '../world/layout.ts'
 
 export const LEN = 2.5
@@ -11,8 +12,9 @@ function look(t: number): [number, string, number] {
   const r = 0.0125 * (1 - (t - 0.12) * 0.86); for (const k of [0.36, 0.74, 1.12, 1.48, 1.8, 2.08, 2.3]) { if (Math.abs(m - k) < 0.018) return [r + 0.0014, '#a83a3c', 0.6] } const knot = Math.exp(-((((m * 4.1) % 1 - 0.5) / 0.05) ** 2)); return [r * (1 + knot * 0.14), knot > 0.35 ? '#8a5a2a' : '#c08a44', 0.38]
 }
 const rodMat = () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25 })
+const RINGS = [0.74, 1.12, 1.48, 1.8, 2.08, 2.3, LEN]
 export class Rod {
-  group = new THREE.Group(); tip = new THREE.Vector3(); private rod: THREE.Mesh; private reel: THREE.Group; private crank: THREE.Group; private rings: THREE.Mesh[] = []; line: THREE.Mesh; float: THREE.Group; private stations: number[] = []
+  group = new THREE.Group(); tip = new THREE.Vector3(); private rod: THREE.Mesh; private reel: THREE.Group; private crank: THREE.Group; private rings: THREE.InstancedMesh; private one = new THREE.Object3D(); line: THREE.Mesh; float: THREE.Group; private stations: number[] = []
   /** 0..1 */ bend = 0; private pts: THREE.Vector3[] = []; private dirs: THREE.Vector3[] = []
   constructor(readonly floatColor = '#d23a32') {
     // stations bunch up where the colour changes, so that thread and brass have clean edges
@@ -23,14 +25,14 @@ export class Rod {
     const brass = new THREE.MeshStandardMaterial({ color: '#c79a45', roughness: 0.32, metalness: 0.8 }), wood = new THREE.MeshPhysicalMaterial({ color: '#7a4526', roughness: 0.45, clearcoat: 0.5 })
     this.reel = new THREE.Group(); this.crank = new THREE.Group(); const drum = new THREE.Mesh(new THREE.LatheGeometry([[0, -0.02], [0.05, -0.02], [0.053, -0.016], [0.053, -0.012], [0.034, -0.009], [0.034, 0.009], [0.053, 0.012], [0.053, 0.016], [0.05, 0.02], [0, 0.02]].map(p => new THREE.Vector2(p[0], p[1])), 26), wood), silk = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.041, 0.019, 20), new THREE.MeshStandardMaterial({ color: '#e9e0c6', roughness: 0.8 }))
     const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.05, 14), brass), arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.0045, 0.036, 3, 8), brass), knob = new THREE.Mesh(new THREE.SphereGeometry(0.0105, 12, 9), wood), foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.006, 0.05, 3, 8), brass)
-    arm.position.set(0.02, 0.027, 0); arm.rotation.z = Math.PI / 2; knob.position.set(0.042, 0.036, 0); this.crank.add(drum, silk, boss, arm, knob); this.crank.rotation.z = Math.PI / 2; foot.position.y = 0.05; const turn = new THREE.Group(); turn.add(this.crank); this.reel.add(turn, foot); this.reel.traverse(o => { o.castShadow = true })
-    for (const r of [0.74, 1.12, 1.48, 1.8, 2.08, 2.3, LEN]) { const q = new THREE.Mesh(new THREE.TorusGeometry(0.0145 - r * 0.0028, 0.0018, 6, 14), brass); q.userData.t = r / LEN; this.rings.push(q) }
-    const lg = new THREE.BufferGeometry(), li: number[] = []; lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array((LINE + 1) * 6), 3).setUsage(THREE.DynamicDrawUsage)); for (let i = 0; i < LINE; i++) li.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); lg.setIndex(li)
-    this.line = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: '#f2efe4', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })); this.line.frustumCulled = false; this.line.renderOrder = 3
-    this.float = makeFloat(floatColor); this.group.add(this.rod, this.reel, ...this.rings, this.line, this.float); this.group.name = 'fish-rod'; /* bent and moved every frame: the automatic levels of detail must keep off */ this.group.userData.lod = false; this.line.userData.noReflect = true
+    arm.position.set(0.02, 0.027, 0); arm.rotation.z = Math.PI / 2; knob.position.set(0.042, 0.036, 0); this.crank.add(bake([drum, silk, boss, arm, knob])); this.crank.rotation.z = Math.PI / 2; foot.position.y = 0.05; const turn = new THREE.Group(); turn.add(this.crank); this.reel.add(turn, foot); this.reel.traverse(o => { o.castShadow = true })
+    this.rings = new THREE.InstancedMesh(new THREE.TorusGeometry(0.0145, 0.0019, 6, 14), brass, RINGS.length); this.rings.frustumCulled = false; this.rings.userData.noReflect = true
+    const lg = new THREE.BufferGeometry(), li: number[] = []; lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array((LINE + 1) * 6), 3).setUsage(THREE.DynamicDrawUsage)); for (let i = 0; i < LINE; i++) li.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); lg.setIndex(li); { const c = new Float32Array((LINE + 1) * 6); for (let i = 0; i <= LINE; i++) { const g = 0.42 + 0.75 * Math.max(0, Math.sin(i * 0.9 + 1) * Math.sin(i * 0.37 + 2)) ** 0.7; c.fill(g, i * 6, i * 6 + 6) } lg.setAttribute('color', new THREE.BufferAttribute(c, 3)) }
+    this.line = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: '#fbf7ea', vertexColors: true, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })); this.line.frustumCulled = false; this.line.renderOrder = 3
+    this.float = makeFloat(floatColor); this.group.add(this.rod, this.reel, this.rings, this.line, this.float); this.group.name = 'fish-rod'; /* bent and moved every frame: the automatic levels of detail must keep off */ this.group.userData.lod = false; this.line.userData.noReflect = true
   }
   paint(c: string) { ((this.float.userData.cap as THREE.Mesh).material as THREE.MeshPhysicalMaterial).color.set(c) }
-  get kids(): THREE.Object3D[] { return [this.rod, this.reel, ...this.rings] }
+  get kids(): THREE.Object3D[] { return [this.rod, this.reel, this.rings] }
   /** butt: end of the handle. dir: where it points, unit. pull: where the line drags the tip, world. spin: turns of the reel. */
   pose(butt: THREE.Vector3, dir: THREE.Vector3, pull: THREE.Vector3 | null, bend: number, spin: number) {
     const n = this.stations.length, P = this.rod.geometry.attributes.position as THREE.BufferAttribute, N = this.rod.geometry.attributes.normal as THREE.BufferAttribute
@@ -39,21 +41,21 @@ export class Rod {
     for (let i = 0; i < n; i++) { const [r] = look(this.stations[i]), d = this.dirs[i]; X.crossVectors(d, UP); if (X.lengthSq() < 1e-4) X.set(1, 0, 0); X.normalize(); Y.crossVectors(X, d); for (let k = 0; k <= RAD; k++) { const q = k / RAD * Math.PI * 2, c = Math.cos(q), s = Math.sin(q), j = i * (RAD + 1) + k; Z.copy(X).multiplyScalar(c).addScaledVector(Y, s); N.setXYZ(j, Z.x, Z.y, Z.z); P.setXYZ(j, this.pts[i].x + Z.x * r, this.pts[i].y + Z.y * r, this.pts[i].z + Z.z * r) } }
     P.needsUpdate = N.needsUpdate = true; this.tip.copy(this.pts[n - 1])
     const place = (o: THREE.Object3D, t: number, off: number) => { const m = this.stations.findIndex(s => s >= t - 1e-6), i = m < 0 ? n - 1 : m, d = this.dirs[i]; X.crossVectors(d, UP).normalize(); Y.crossVectors(X, d); o.position.copy(this.pts[i]).addScaledVector(Y, -off); M.makeBasis(X, Y, Q.copy(d).negate()); o.quaternion.setFromRotationMatrix(M) }
-    place(this.reel, 0.4 / LEN, 0.066); (this.reel.children[0] as THREE.Group).rotation.x = spin * Math.PI * 2; for (const r of this.rings) place(r, r.userData.t, 0.014)
+    place(this.reel, 0.4 / LEN, 0.066); (this.reel.children[0] as THREE.Group).rotation.x = spin * Math.PI * 2; RINGS.forEach((r, i) => { place(this.one, r / LEN, 0.014); this.one.scale.setScalar(1 - r * 0.19); this.one.updateMatrix(); this.rings.setMatrixAt(i, this.one.matrix) }); this.rings.instanceMatrix.needsUpdate = true
   }
   /** Line from the tip to a point. slack 0 = a straight wire, 1 = hanging. */
   string(to: THREE.Vector3, slack: number, cam: THREE.Vector3, floor = -1e9) {
-    const P = this.line.geometry.attributes.position as THREE.BufferAttribute, L = this.tip.distanceTo(to), sag = slack * L * 0.22
-    for (let i = 0; i <= LINE; i++) { const t = i / LINE; A.lerpVectors(this.tip, to, t); A.y = Math.max(A.y - Math.sin(t * Math.PI) * sag * (1 - 0.25 * t), Math.min(floor + 0.07, to.y)); D.subVectors(to, this.tip); E.subVectors(cam, A); const d = E.length(); X.crossVectors(D, E).normalize().multiplyScalar(Math.max(0.0016, d * 0.00075)); P.setXYZ(i * 2, A.x + X.x, A.y + X.y, A.z + X.z); P.setXYZ(i * 2 + 1, A.x - X.x, A.y - X.y, A.z - X.z) } P.needsUpdate = true
+    const P = this.line.geometry.attributes.position as THREE.BufferAttribute, L = this.tip.distanceTo(to); let sag = slack * L * 0.22; for (let i = 1; i < 12; i++) { const t = i / 12, room = mixf(this.tip.y, to.y, t) - (floor + 0.05), g = Math.sin(t * Math.PI) * (1 - 0.25 * t); if (floor > -1e8 && g * sag > room) sag = Math.max(0, room / g) }
+    for (let i = 0; i <= LINE; i++) { const t = i / LINE; A.lerpVectors(this.tip, to, t); A.y = Math.max(A.y - Math.sin(t * Math.PI) * sag * (1 - 0.25 * t), Math.min(floor + 0.07, to.y)); D.subVectors(to, this.tip); E.subVectors(cam, A); const d = E.length(); X.crossVectors(D, E).normalize().multiplyScalar(Math.max(0.0013, d * 0.00058)); P.setXYZ(i * 2, A.x + X.x, A.y + X.y, A.z + X.z); P.setXYZ(i * 2 + 1, A.x - X.x, A.y - X.y, A.z - X.z) } P.needsUpdate = true
   }
   dispose() { this.group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } }) }
 }
-const M = new THREE.Matrix4()
+const M = new THREE.Matrix4(), mixf = (a: number, b: number, t: number) => a + (b - a) * t
 /** Painted cork on a quill, larger than life so that it can be read at fourteen metres. The waterline is y = 0. */
 export function makeFloat(color: string) {
   const g = new THREE.Group(), body = new THREE.Group(), m = (c: string, r = 0.28) => new THREE.MeshPhysicalMaterial({ color: c, roughness: r, clearcoat: 1, clearcoatRoughness: 0.08 }), lat = (p: number[][], mat: THREE.Material) => { const q = new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(p.map(e => new THREE.Vector2(e[0], e[1]))).getPoints(p.length * 4), 22), mat); q.castShadow = true; body.add(q) }
   const S = 2.1, k = (p: number[][]) => p.map(e => [e[0] * S, e[1] * S]); lat(k([[0.0055, -0.13], [0.007, -0.07], [0.012, -0.05]]), m('#d9c9a0', 0.5)); lat(k([[0.012, -0.05], [0.03, -0.028], [0.041, 0.002]]), m('#f3ecd8')); lat(k([[0.041, 0.002], [0.0425, 0.008], [0.041, 0.014]]), m('#21363a')); lat(k([[0.041, 0.014], [0.034, 0.042], [0.016, 0.064], [0.009, 0.07]]), m(color)); g.userData.cap = body.children[body.children.length - 1]; lat(k([[0.009, 0.07], [0.007, 0.1], [0.007, 0.128], [0.0105, 0.137], [0.009, 0.147], [0, 0.151]]), m('#ff8a2a', 0.35))
-  g.add(body); g.userData.body = body; g.userData.lod = false; return g
+  { const cap = g.userData.cap as THREE.Mesh, rest = body.children.filter(o => o !== cap); for (const o of rest) o.removeFromParent(); body.add(bake(rest)) } g.add(body); g.userData.body = body; g.userData.lod = false; return g
 }
 /** What a rod leans on when nobody holds it: a forked hazel stick. */
 export function makeRest(h: number, seed = 1) {

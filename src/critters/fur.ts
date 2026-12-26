@@ -34,7 +34,7 @@ export function createFurUniforms() {
   return {
     uBase: { value: new THREE.Color() }, uBelly: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() }, uDark: { value: new THREE.Color() },
     uMaskTex: { value: null as THREE.Texture | null }, uStrand: { value: strandTexture() as THREE.Texture }, uHeadC: { value: new THREE.Vector3() },
-    uShells: { value: 0 }, uFluff: { value: 1 }, uDens: { value: 9 }, uWet: { value: 0 }, uLag: { value: new THREE.Vector3() }, uPattern: { value: 0 }, uSkin: { value: 0 }, uTime: uniforms.uTime, uEyeP: { value: new THREE.Vector4(0, 9, 0, 0.05) }, /** brow: raise, tilt (inner end up), strength, how pale */ /** one brow above the other, thickness */ uBrowP: { value: new THREE.Vector2(0, 1) }, uBrow: { value: new THREE.Vector4() }, /** locks widen as their number drops */ uLockW: { value: 1 }, /** scarf (0 or 1); bag (0 none, 1 satchel, 2 on the back) */ uWrap: { value: new THREE.Vector2() }, /** cheek apple (x mirrored), and how far a smile lifts it */ uCheek: { value: new THREE.Vector3() }, uSmile: { value: 0 }, uBlush: { value: CUTE.blush }, /** height, radius of a hat pressing the crown down (radius 0: none) */ uHat: { value: new THREE.Vector2(9, 0) },
+    uShells: { value: 0 }, uFluff: { value: 1 }, uDens: { value: 9 }, uWet: { value: 0 }, uLag: { value: new THREE.Vector3() }, uPattern: { value: 0 }, uSkin: { value: 0 }, /** a breath blown up into the fringe */ uPuff: { value: 0 }, uTime: uniforms.uTime, uEyeP: { value: new THREE.Vector4(0, 9, 0, 0.05) }, /** brow: raise, tilt (inner end up), strength, how pale */ /** one brow above the other, thickness */ uBrowP: { value: new THREE.Vector2(0, 1) }, uBrow: { value: new THREE.Vector4() }, /** locks widen as their number drops */ uLockW: { value: 1 }, /** scarf (0 or 1); bag (0 none, 1 satchel, 2 on the back) */ uWrap: { value: new THREE.Vector2() }, /** cheek apple (x mirrored), and how far a smile lifts it */ uCheek: { value: new THREE.Vector3() }, uSmile: { value: 0 }, uBlush: { value: CUTE.blush }, /** height, radius of a hat pressing the crown down (radius 0: none) */ uHat: { value: new THREE.Vector2(9, 0) },
     uSunDirW: uniforms.uSunDir, uIndoor: indoors,
   }
 }
@@ -50,7 +50,7 @@ export function setFurColors(u: FurUniforms, l: CritterLook) {
 }
 
 const VERT = /* glsl */`
-attribute vec4 aFur; attribute vec4 aMask;
+attribute vec4 aFur; attribute vec4 aMask; /* how far something worn presses the hair down here; 0 where nobody has said */ attribute float aPress; varying float vPress;
 uniform float uShells, uFluff, uWet; uniform float uSmile; uniform vec3 uLag, uCheek; uniform vec2 uHat, uWrap;
 #ifdef LOCKS
 #define HOLD .93
@@ -64,7 +64,7 @@ attribute vec2 aStrip; attribute vec4 aRnd; uniform float uTime, uLockW; varying
 `
 const FRAG = /* glsl */`
 uniform vec3 uBase, uBelly, uAccent, uDark, uHeadC, uSunDirW; uniform sampler2D uMaskTex; uniform highp sampler3D uStrand;
-uniform float uShells, uDens, uWet, uPattern, uSkin, uFluff, uIndoor;
+uniform float uShells, uDens, uWet, uPattern, uSkin, uFluff, uIndoor; varying float vPress;
 varying vec3 vP; varying vec4 vMask; varying float vH; varying float vLen; varying vec3 vCb;
 #ifdef LOCKS
 varying vec3 vLk;
@@ -97,6 +97,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
               if (uWrap.y > .5 && uWrap.y < 1.5) hold = max(hold, max(smoothstep(.055, .035, abs(dot(q.xy - vec2(.02, .425), vec2(.754, .656)))), smoothstep(.15, .11, length(q - vec3(.2, .27, .07)))));
               if (uWrap.y > 1.5) hold = max(hold, max(step(q.z, -.02) * smoothstep(.17, .13, abs(q.x)) * smoothstep(.27, .31, q.y), smoothstep(.05, .035, abs(abs(q.x) - .1)) * smoothstep(.36, .4, q.y)));
               len *= 1. - HOLD * hold * torso; }
+        vPress = aPress; len *= 1. - .92 * smoothstep(.25, .8, aPress);
         vLen = len;
         #ifdef LOCKS
           { float v = aStrip.y, wet = uWet; vH = v; vLk = vec3(aStrip, aRnd.x);
@@ -163,6 +164,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           float s = smoothstep(1.3, .5, length(q / vec2(R * .62, R * .3 * uBrowP.y)) + (st.g - .5) * .2 + (st.b - .5) * .15) * min(1., uBrow.z * 1.45);
           fc = mix(fc, uBrow.w > .5 ? vec3(.8, .72, .6) : dot(fc, vec3(.3, .6, .1)) < .09 ? fc * 1.6 + .015 : fc * mix(vec3(.36, .33, .33), vec3(.42, .27, .19), smoothstep(.12, .45, 1. - fc.b / max(fc.r, .01))), s * (uBrow.w < -1.5 ? 0. : uBrow.w < -.5 ? .38 : .88)); }
         if (vMask.a > .5 && vP.z > 0.) { vec2 bq = (vec2(abs(vP.x), vP.y) - uCheek.xy - vec2(uEyeP.w * .62, -uEyeP.w * .02)) / vec2(uEyeP.w * .95, uEyeP.w * .62) / (1. - .22 * uSkin); float bl = uBlush * (1. + .5 * uSkin) * smoothstep(.02, .16, dot(fc, vec3(.3, .6, .1))) * mix(smoothstep(1.25, .1, length(bq)), smoothstep(1.15, .3, length(bq)), uSkin); fc = mix(fc, vec3(dot(fc, vec3(.3, .6, .1))) * mix(vec3(1.55, .72, .66), vec3(.9, .4, .42), uSkin) + vec3(.1, .012, .02) + uSkin * vec3(.4, .1, .14), min(.82, bl * (1. + .6 * uSkin))); }
+        fc *= mix(vec3(1.), vec3(.42, .36, .36), smoothstep(.1, .95, vPress)); // the shade under what is worn
         diffuseColor.rgb = fc;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), uSkin > .5 ? .56 : .3, max(uSkin * .85, uWet * .8));')
       .replace('#include <normal_fragment_maps>', /* glsl */`
@@ -188,7 +190,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           vec3 multi = diffuseColor.rgb * mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, 1.2); outgoingLight += max(multi, 0.) * amb * .85 * k + diffuseColor.rgb * (amb * mix(1.15, .7, smoothstep(.04, .3, lum0)) + key * mix(.16, .05, smoothstep(.2, .6, lum0))) * k;
           { // a face with the sun behind it still has to be seen: whatever is darker than about half of full daylight is lifted toward it, softly, most where the surface turns to you
             const vec3 Y = vec3(.3, .6, .1); float E = dot(outgoingLight, Y) / max(dot(diffuseColor.rgb, Y), .012); vec3 want = (amb * 2.5 + key * .42) * vec3(1.06, 1., .92); float w = dot(want, Y); outgoingLight += diffuseColor.rgb * want / max(w, .001) * max(0., w - E) * (.4 + .5 * nv); }
-          vec3 rimC = (diffuseColor.rgb * 1.05 + .09 * uSkin + .015) * rim * k * (1. - .5 * smoothstep(.25, .6, dot(diffuseColor.rgb, vec3(.3, .6, .1)))) * (amb * 1.5 + key * vec3(1.08, .96, .8) * back * mix(.2, .62, back));
+          vec3 rimC = (diffuseColor.rgb * 1.05 + .09 * uSkin + .015) * rim * k * (1. - .82 * smoothstep(.16, .5, dot(diffuseColor.rgb, vec3(.3, .6, .1)))) /* pale hair needs no bright edge, it burns out */ * (amb * 1.5 + key * vec3(1.08, .96, .8) * back * mix(.2, .62, back));
           if (uSkin < .5) { // on hair the edge glow keeps the hair's own colour, and a lone far-off strand never outshines the coat behind it
             float body = max(dot(outgoingLight, vec3(.3, .6, .1)), .001), lit = dot(rimC, vec3(.3, .6, .1)), cap = body * mix(.8, .25, far) * (1. + 2.4 * back * back); rimC *= min(1., cap / max(lit, .001)); }
           outgoingLight += rimC;
@@ -196,6 +198,6 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur61-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur62-' + shells + locks
   return m
 }

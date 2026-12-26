@@ -93,6 +93,8 @@ const pd = (ctx: Ctx, x: number, z: number) => { void ctx; return pathDist(x, z)
 import { pathDist } from '../../world/layout.ts'
 
 /** Fallen Giant: 30 m of hollow trunk lying beside the path. A garden has moved in along the top. */
+/** The crest of the Fallen Giant in world metres, from the torn roots to the thin end. src/play/giant.ts walks it. */
+export const giant: P3[] = []
 export function fallenLog(ctx: Ctx) {
   const p = new Place(ctx, 'log', -66, -8, 606, 330), b = p.b, R0 = 1.95
   const A0: P3 = [16.5, 0, 6.5], B0: P3 = [-3.4, 0, -20.5], n = 40, L0 = Math.hypot(B0[0] - A0[0], B0[2] - A0[2]), ux = (B0[0] - A0[0]) / L0, uz = (B0[2] - A0[2]) / L0
@@ -107,7 +109,7 @@ export function fallenLog(ctx: Ctx) {
   for (let i = 0; i < 13; i++) { const a = i / 13 * 6.2832 + p.r() * .3, c = Math.cos(a), s = Math.sin(a), q = axis[0], r = rad(0), l = 1.4 + p.r() * 2.2; if (c < -.55) continue; const o: P3 = [q[0] + uz * s * r * .86, q[1] + c * r * .86, q[2] - ux * s * r * .86]; b.use('bark', '#6f5a46', { moss: .35 }); b.tube(spline([[o[0] + ux * 1.6, o[1], o[2] + uz * 1.6], o, [o[0] - ux * l * .4 + uz * s * l * .6, o[1] + c * l * .6, o[2] - uz * l * .4 - ux * s * l * .6], [o[0] - ux * l * .5 + uz * s * l + (p.r() - .5), o[1] + c * l * .8 + (p.r() - .5) * .8, o[2] - uz * l * .5 - ux * s * l]], 14), t => .36 * Math.pow(1 - t, .8) + .03, 8) }
   // a broken limb that props itself against the ground, and the way up
   { const q = axis[31], e: [number, number, number] = [q[0] - uz * 5.6 + ux * 2.4, 0, q[2] + ux * 5.6 + uz * 2.4]; e[1] = p.h(e[0], e[2]) - .2; const pts = spline([[q[0], q[1] + .35, q[2]], [q[0] - uz * 2 + ux, (q[1] + .75 + e[1]) / 2 + .55, q[2] + ux * 2 + uz], e], 12); b.use('bark', '#7d6853', { moss: .5 }); b.tube(pts, t => .62 - t * .16, 12); p.trail(pts.map((v, i) => [v[0], v[1] + .58 - i * .012, v[2]] as P3), .75) }
-  const topY = (i: number) => axis[i][1] + rad(i / n) * .97; p.trail(axis.map((q, i) => [q[0], topY(i), q[2]] as P3), 1.15, .5)
+  const topY = (i: number) => axis[i][1] + rad(i / n) * .97; p.trail(axis.map((q, i) => [q[0], topY(i), q[2]] as P3), 1.15, .5); giant.push(...axis.map((q, i) => [p.ox + q[0], topY(i), p.oz + q[2]] as P3))
   for (let i = 1; i < n; i += 2) p.solid(axis[i][0], axis[i][2], rad(i / n) * .86, -99, axis[i][1] + rad(i / n) * .55)
   { const pts: P3[] = [cl(1.0), cl(1.12)].map((q, i) => [q[0], i ? p.h(q[0], q[2]) : topY(n), q[2]] as P3); p.trail(pts, .8); b.use('wood', '#a08a6c', { moss: .3 }); for (const s of [-.3, 0, .3]) b.beam([pts[0][0] - uz * s, pts[0][1] - .05, pts[0][2] + ux * s], [pts[1][0] - uz * s, pts[1][1], pts[1][2] + ux * s], .27, .08) }
   // the garden on top

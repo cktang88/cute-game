@@ -31,6 +31,10 @@ Pie with a lattice; breads, bakes, jam; recipe page; orders; lead letter; judges
 - Round 5: fail, and the last of five. Crust 6, pastry 5.5, fruit 5, light 6, shape 6, dressing 6, stall 4.5, panel 5.5, style 6. No frame kept; nearest the milk bread, then the cherry tart. Since then, NOT judged: narrower strips without the ribbed sides, juice that soaks in at its edge, a lower ear without the horn, fewer cracks and a clearer cross on the soda bread; apricot halves with a cleft, plum wedges and fig quarters, each with its own rings and lean (`LAY` in `src/cafe/tart/fruit.ts`).
 - Still open, most important first: close-up quality for the stall's bakes (plates cyan in the shade, slate with dashes for writing, flat lids on the sacks); a cool light from behind and a darker ground behind the crust; other cameras and other things on the table for each recipe; panel pictures that differ in outline.
 - Cost, software drawing, valley = 2091 ms: loaf up to 725 (35%), pie 748 (36%), finished tart 424 (20%).
+- The director looked and lifted the gate: one look step without a judge (done: paler glazed quince, cherries with a bloom and highlights that differ, a plain hem on the runner, less orange in the shade), then breadth.
+
+## Breads (`looks.ts`, `recipes.ts`)
+Done: country, nut, sourdough, soda, milk, baguette, oat, brioche, seeded (sunflower and poppy), focaccia (tomato; the dents are pressed by paw, `dents` in `looks.ts`), rye (cracks by itself, no blade), plaited (three ropes crossed by paw, then egg; `plait.ts`, `board/plait.ts`). Tests: `dev/plait.mjs`, `dev/breads.mjs`, `dev/focaccia.mjs`. Next: steamed buns, sweet bun, flatbread; jam; trays and "same again".
 
 ## Orders ahead (`orders.ts`)
 After three bakes sold, a neighbour now and then asks for something you can bake, by name and by a day three days off. One at a time, two days' rest between; it is taken in the talk ("Here is your order"), pays the fair price and a quarter, and late is only late. Kept in the save. Test: `dev/orders.mjs`.

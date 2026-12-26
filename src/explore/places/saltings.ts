@@ -2,8 +2,11 @@
 import * as THREE from 'three'
 import type { Collider, Ctx } from '../../core/types.ts'
 import { dev } from '../../core/dev.ts'
+import { wideReady, tide as level } from '../../world/wide/ground.ts'
+import { site as place } from '../../world/wide/plan.ts'
+import { clearGround } from '../../world/flora/api.ts'
 import { bench } from '../bench.ts'
-import { Batch, mix3, n3, type P3, Place, rgb } from '../kit.ts'
+import { Batch, mix3, n3, type P3, Place, land, rgb } from '../kit.ts'
 import { L, poolMat, uber } from '../material.ts'
 import * as A from '../arch.ts'
 import { annulus, bronze, carve, drum, GLASS, horseshoe, PALE, studs } from '../makers.ts'
@@ -16,20 +19,21 @@ import { type Part, puzzle, use } from '../site.ts'
 /** The middle of the bay's shore line, in the world. The sea lies south. */
 export const SALT = { x: 40, z: 390 }
 /** Where things stand, from SALT. `head`: top of the headland; `ring`: the drowned stair; `mirror`: the Work. */
-export const HEAD = { x: -40, z: -6, y: 24 }, RING = { x: 6, z: 27, y: -.5 }, MIRROR = { x: 52, z: 6, y: 2 }
+export const HEAD = { x: -40, z: -6, y: 24 }, RING = { x: 6, z: 27, y: -.55 }, MIRROR = { x: 52, z: 6, y: 2 }
 const T = state.tally, TAU = 6.28318, cl = (v: number, a = 0, b = 1) => v < a ? a : v > b ? b : v, sm = (a: number, b: number, v: number) => { const t = cl((v - a) / (b - a)); return t * t * (3 - 2 * t) }
 /** The sea stopped seven years ago with the tide out. The Mirror gives it back: two highs a day. */
 export const sea = {
+  /** stuck here until the Mirror is mended */ low: -1.3, high: 0,
   y: NaN, want: '' as '' | 'in' | 'out', k: 1, secs: 9,
   /** the first tide in seven years */ come(secs: number) { sea.k = 0; sea.secs = secs }, reset() { sea.want = ''; sea.k = 1; sea.y = NaN },
-  /** where it would like to be */ aim: (ctx: Ctx) => !found.has('work-tide') || sea.want === 'out' ? -1.25 : sea.want === 'in' ? .55 : -.35 + Math.sin(ctx.clock.hour / 24 * TAU * 2) * .95,
-  update(ctx: Ctx, dt: number) { const a = sea.aim(ctx); if (Number.isNaN(sea.y)) { sea.y = a; return } if (sea.k < 1) { sea.k = Math.min(1, sea.k + dt / sea.secs); if (sea.k < .999) { sea.y += (.55 - sea.y) * Math.min(1, dt * 2.6 / sea.secs * 2); return } } sea.y += Math.max(-.16 * dt, Math.min(.16 * dt, a - sea.y)) },
+  /** where it would like to be */ aim: (ctx: Ctx) => !found.has('work-tide') || sea.want === 'out' ? sea.low : sea.want === 'in' ? sea.high : (sea.low + sea.high) / 2 * (1 - Math.sin(ctx.clock.hour / 24 * TAU * 2) * .98),
+  update(ctx: Ctx, dt: number) { const a = sea.aim(ctx); if (Number.isNaN(sea.y)) { sea.y = a; return } if (sea.k < 1) { sea.k = Math.min(1, sea.k + dt / sea.secs); if (sea.k < .999) { sea.y += (sea.high - sea.y) * Math.min(1, dt * 2.6 / sea.secs * 2); return } } sea.y += Math.max(-.16 * dt, Math.min(.16 * dt, a - sea.y)) },
 }
 export const tide = (ctx: Ctx) => Number.isNaN(sea.y) ? sea.aim(ctx) : sea.y
 
 /** Stand-in ground until world's is there. */
 function ground(x: number, z: number) {
-  const n = n3(x * .05, 1, z * .05), f = n3(x * .17, 4, z * .17) * .25; let h = 2.2 - sm(-14, 60, z + n * 7) * 5.2 + sm(-4, -40, z) * (3 + n * 2.6) + f * .5
+  const n = n3(x * .05, 1, z * .05), f = n3(x * .17, 4, z * .17) * .25; let h = 2.2 - sm(-14, 60, z + n * 7) * 5.75 + sm(-4, -40, z) * (3 + n * 2.6) + f * .5
   h += sm(-40, -120, z) * 10
   const d = Math.hypot((x - HEAD.x + 14) / 1.7, (z - HEAD.z + 16) / 1.25) + n3(x * .09, 2, z * .09) * 4 + n3(x * .3, 9, z * .3) * 1.1, k = 1 - sm(24, 30.5, d); h = h + (HEAD.y + n * .6 + f - h) * k
   const q = Math.hypot(x - HEAD.x, z - HEAD.z); h += (HEAD.y - h) * (1 - sm(8, 13, q)) * (k > .5 ? 1 : 0)
@@ -38,16 +42,19 @@ function ground(x: number, z: number) {
   return h
 }
 export function saltings(ctx: Ctx) {
-  const lay = bench(ctx, { ...SALT, r: 125, ground, sea: () => tide(ctx), col: (h, _x, _z, s) => s > 1.1 ? '#e6e2d3' : h > 4.5 ? s > .7 ? '#c9c79a' : '#7f9a55' : h > 1.6 ? '#cdbb86' : h > -.2 ? '#d9c79c' : '#a8936c' })
+  // on world's own ground (?wide) the three stand where the land has made room for them
+  const wide = wideReady(); if (wide) { SALT.x = SALT.z = 0; for (const [at, id] of [[HEAD, 'salt-light'], [RING, 'salt-stair'], [MIRROR, 'salt-mirror']] as const) { const q = place(id); Object.assign(at, { x: q.x, z: q.z, y: land.h(q.x, q.z) }) } }
+  const lay = wide ? (c: Ctx) => { level.level = tide(c) } : bench(ctx, { ...SALT, r: 125, ground, sea: () => tide(ctx), col: (h, _x, _z, s) => s > 1.1 ? '#e6e2d3' : h > 4.5 ? s > .7 ? '#c9c79a' : '#7f9a55' : h > 1.6 ? '#cdbb86' : h > -.2 ? '#d9c79c' : '#a8936c' })
   lighthouse(ctx); stair(ctx); tideMirror(ctx)
-  const p = new Place(ctx, 'saltings', SALT.x, SALT.z, 8600); p.movers.push((c, dt) => sea.update(c, dt), lay); p.finish()
-  dev({ group: 'Go', label: 'The Saltings (bench)', find: 'sea lighthouse tide stair', actions: { Lighthouse: c => c.player.teleport(SALT.x + HEAD.x + 7, SALT.z + HEAD.z + 6, 2.6), Stair: c => c.player.teleport(SALT.x + RING.x, SALT.z + RING.z - 16, 0) } })
+  const p = new Place(ctx, 'saltings', SALT.x, SALT.z, 8600, 1e9); p.movers.push((c, dt) => sea.update(c, dt), lay); p.finish()
+  dev({ group: 'Go', label: 'The Saltings', find: 'sea lighthouse tide stair', actions: { Lighthouse: c => c.player.teleport(SALT.x + HEAD.x + 7, SALT.z + HEAD.z + 6, 2.6), Stair: c => c.player.teleport(SALT.x + RING.x, SALT.z + RING.z - 16, 0) } })
 }
 
 /** White on white cliffs, a coral band, a stone stair wound round it, and a mirror that never stops turning: from the valley, a wink on the horizon. */
 function lighthouse(ctx: Ctx) {
   const p = new Place(ctx, 'lighthouse', SALT.x + HEAD.x, SALT.z + HEAD.z, 8610, 900, 120), b = p.b, G = HEAD.y, H = 15.5, R0 = 3.1, R1 = 2.05, R = (y: number) => R0 + (R1 - R0) * Math.pow(y / H, .8)
   b.push(0, G, 0)
+  clearGround(p.ox, p.oz, 5.6)
   // the Makers were here first: two worn rounds under the whitewash, the sign of Water on the seaward stone
   drum(b, 5.3, -.8, 1.15, { depth: .8, course: .55, len: 1.4, moss: .35 }); annulus(b, 2.6, 5.45, .42, .3, { n: 26, moss: .35 }); drum(b, 4.1, .3, .62, { depth: .8, course: .6, len: 1.2 }); annulus(b, 2.4, 4.2, .98, .26, { n: 20 })
   p.disc(0, 0, 5.4, G + .42); p.disc(0, 0, 4.2, G + .98); b.push(0, -.12, 5.36); b.use('stone', '#c9b98f', { moss: .1 }); b.box(1.5, 1.25, .2, 0, .02, -.03, 0, 0, 0, .05); b.push(0, .02, .09); carve(b, 'water', .5, 'cut', { w: .07 }); b.pop(); b.pop()
@@ -94,7 +101,11 @@ function lighthouse(ctx: Ctx) {
 function cottage(p: Place, x: number, z: number, yaw: number) {
   const b = p.b, G = p.h(x, z), W = 5.6, D = 4.2, H = 2.35; b.push(x, G, z, yaw); b.use('stone', '#c9b98f', { moss: .4 }); b.box(W + .3, .7, D + .3, 0, .02, 0, 0, 0, 0, .06); b.use('plaster', '#f1ebdb', { v: .02, moss: .06 }); b.box(W, H, D, 0, H / 2 + .2, 0, 0, 0, 0, .06); p.wall(0, 0, W / 2, D / 2, 0, -99, G + H + 1)
   A.gable(p, W, D, H + .2, .95, A.SLATE, { over: .4, side: .25, barge: '#e9e2d0', gableFill: undefined }); for (const s of [-1, 1]) { b.use('plaster', '#f1ebdb', { v: .02 }); b.push(s * (W / 2 - .12), H + .1, 0, s * Math.PI / 2); b.prism([[-D / 2, 0], [D / 2, 0], [0, D / 2 * .95 + .1]], .24); b.pop() }
-  b.push(0, 0, D / 2 + .02); A.door(p, -.9, .3, .98, 2, '#d9674f', { round: false }); A.win(p, 1.2, .95, 1.05, 1.05, { frame: '#f6f0e2', shutter: '#2f7f8c', flowers: '#e87fa5', stone: true }); A.lantern(p, -1.75, 2, .12, .8, { hang: true }); b.pop(); A.chimney(p, W / 2 - .55, H + .6, 0, 2.1)
+  b.push(0, 0, D / 2 + .02); A.door(p, -.9, .3, .98, 2, '#d9674f', { round: false }); A.win(p, 1.2, .95, 1.05, 1.05, { frame: '#f6f0e2', shutter: '#2f7f8c', flowers: '#e87fa5', stone: true }); A.lantern(p, -1.75, 2, .12, .8, { hang: true }); b.pop()
+  // the weather side: limewash worn off the corners, a small window, and a lean-to with the fishing things
+  b.push(W / 2 + .02, 0, 0, Math.PI / 2); A.win(p, -.75, 1.15, .75, .8, { frame: '#f6f0e2', cols: 2, rows: 2, shutter: '#2f7f8c', stone: true }); b.use('stone', '#b7ab8d', { moss: .25 }); for (let i = 0; i < 9; i++) b.box(.3 + b.r() * .3, .2, .05, -1.9 + b.r() * .35, .5 + i * .22, .01, 0, 0, 0, .03, .02); A.lantern(p, .1, 2, .12, .7, { hang: true }); b.pop()
+  b.push(-W / 2 + 1.4, 0, -D / 2 - .85); b.use('wood', '#8f8068', { moss: .15 }); for (let i = 0; i < 11; i++) { b.fresh(); b.box(.21, 1.75 + b.r() * .05, .05, -1.15 + i * .23, 1.05, -.8, 0, 0, (b.r() - .5) * .03, .01) } for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { b.fresh(); b.box(.05, 1.8 + i * .09, .21, s * 1.25, 1.05 + i * .045, -.72 + i * .24, 0, 0, 0, .01) } b.push(0, 2.32, 0, 0, -.42); for (let i = 0; i < 9; i++) { b.use('wood', i % 3 ? '#6d7f82' : '#5d7276', { moss: .3 }); b.box(.34, .06, 2.1, -1.3 + i * .325, (i % 2) * .03, 0, 0, 0, 0, .015) } b.pop(); b.pop(); p.wall(-W / 2 + 1.4, -D / 2 - .85, 1.3, .85, 0, -99, G + 2.2)
+  b.push(0, 0, -D / 2 - .02, Math.PI); A.win(p, -1.5, 1.05, .8, .85, { frame: '#f6f0e2', cols: 2, rows: 2, stone: true }); b.pop(); A.chimney(p, W / 2 - .55, H + .6, 0, 2.1)
   // the boat, keel up, on two trestles against the wall
   b.push(-W / 2 - 1.5, .1, .2, .12); b.use('wood', '#3f8a94', { moss: .15 }); b.blob(.95, .85, 2, 0, .35, 0, { d: 7, amp: .01, fn: v => { if (v.y < 0) v.y *= .05; v.x *= 1 - Math.pow(Math.abs(v.z) / 2, 3) * .5 } }); b.use('wood', '#f0e6d0'); b.tube([[0, 1.16, -1.5], [0, 1.23, 0], [0, 1.16, 1.5]], .045, 6); p.solo(0, 0, 1.1, G - 1, G + 1.2); b.pop(); b.pop()
 }
@@ -122,7 +133,9 @@ function stair(ctx: Ctx) {
   { // from the floor up to the landing, so that nobody is ever down there for good
     const a = la - .29; const pts: P3[] = Array.from({ length: 8 }, (_, i) => { const q = a - (7 - i) * .085; return [Math.sin(q) * (RI - .75), G + F + (LAND - F) * i / 7, Math.cos(q) * (RI - .75)] as P3 }); b.pop(); p.trail(pts, .7); b.push(0, G, 0); for (const [i, q] of pts.entries()) { b.use('stone', PALE[i % 6], { moss: .5 }); b.box(.68, .32, 1.3, q[0], q[1] - G - .16, q[2], a - (7 - i) * .085, 0, 0, .05, .01) } }
   // ---- the tower in the middle, its crown long gone
-  const TR = 2.15; drum(b, TR, -.3, 9.2, { depth: .55, course: .5, len: .95, tide: 4.4, moss: .3, keep: (a, y) => { const d = Math.abs(off(a)); if (d < .5 && y > GOAL + .3 && y < GOAL + 3) return false; return y < 7.6 + 1.7 * n3(Math.sin(a) * 1.2, 3, Math.cos(a) * 1.2) + (d < .9 ? 1.6 : 0) } }); b.use('ashlar', '#8f8468', { moss: .4 }); b.cyl(1.6, 1.6, GOAL + .3, 0, -.3, 0, 20); p.solo(0, 0, TR, G - 2, G + GOAL - .1); { const c = [...ctx.spaces.world.colliders].pop() as Collider; void c }
+  const TR = 2.15; drum(b, TR, -.3, 9.2, { depth: .55, course: .5, len: .95, tide: 4.4, moss: .3, keep: (a, y) => { const d = Math.abs(off(a)); if (d < .5 && y > GOAL + .3 && y < GOAL + 3) return false; return y < 7.6 + 1.7 * n3(Math.sin(a) * 1.2, 3, Math.cos(a) * 1.2) + (d < .9 ? 1.6 : 0) } }); b.use('ashlar', '#8f8468', { moss: .4 }); b.cyl(1.6, 1.6, GOAL + .3, 0, -.3, 0, 20); p.solo(0, 0, TR, G - 2, G + GOAL - .1); 
+  // whoever swims up here at high water could catch the sill with their paws: not before the pillars are a stair
+  p.solo(0, 0, TR + .78, G + GOAL - 1.5, G + GOAL - .07); { const c = p.last!, y1 = c.y1; p.movers.push(() => { c.y1 = stairway.good() ? -99 : y1 }) }
   annulus(b, 0, TR + .75, GOAL, .34, { n: 14, a0: tower - .75, a1: tower + .75 }); annulus(b, TR - .1, TR + .2, GOAL, .34, { n: 12, a0: tower + .75, a1: tower - .75 + TAU }); for (const s of [-1, 0, 1]) { const a = tower + s * .5; b.push(Math.sin(a) * (TR + .25), GOAL - .6, Math.cos(a) * (TR + .25), a); b.use('stone', '#bfb08c', { moss: .3 }); b.box(.3, .6, .7, 0, 0, 0, 0, .3, 0, .05); b.pop() }
   { const X = p.ox, Z = p.oz, y = G + GOAL; ctx.spaces.world.platforms.add((x, z) => { const dx = x - X, dz = z - Z, d = Math.hypot(dx, dz); return d < TR + .72 && Math.abs(off(Math.atan2(dx, dz))) < .78 ? y : -Infinity }); b.push(0, 0, 0, tower); for (const s of [-1, 1]) p.wall(s * 1.45, .75, .3, 1.15, 0, y - .2, y + 3.4); p.wall(0, -.35, 1.6, .3, 0, y - .2, y + 3.4) }
   b.push(0, GOAL, 1.72); horseshoe(b, 1.75, 2.75, { depth: .75, th: .46, sign: 'water' }); b.pop()

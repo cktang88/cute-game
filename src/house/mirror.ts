@@ -25,7 +25,7 @@ let cc: THREE.CubeCamera[] = [], face = -1, live = 0, at = '', when = -9; const 
 export const reprobe = () => { at = ''; face = -1 }
 export function probe(ctx: Ctx): boolean {
   if (ctx.quality === 'low') return false; const e = ctx.player.position, r = roomAt(e.x, e.z), R = ctx.renderer
-  if (face < 0) { if (!r || r.ceil === 'open' || r.id === at && Math.abs(ctx.clock.hour - when) < 0.3) return false; at = r.id; when = ctx.clock.hour; face = 0; A.set(r.x0, 0, r.z0); B.set(r.x1, r.h, r.z1); C.set((r.x0 + r.x1) / 2, 1.5, (r.z0 + r.z1) / 2) }
+  if (face < 0) { if (!r || r.ceil === 'open' || r.id === at && Math.abs(ctx.clock.hour - when) < 0.3) return false; at = r.id; when = ctx.clock.hour; face = 0; A.set(r.x0, 0, r.z0); B.set(r.x1, r.h, r.z1); C.set((r.x0 + r.x1) / 2 + (r.round ? 0.5 : 0), r.round ? 2.1 : 1.5, (r.z0 + r.z1) / 2 - (r.round ? 1 : 0)) }
   if (!cc.length) cc = [0, 1].map(() => { const t = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, minFilter: THREE.LinearMipmapLinearFilter }), c = new THREE.CubeCamera(0.2, 40, t); c.coordinateSystem = R.coordinateSystem; c.updateCoordinateSystem(); return c })
   const c = cc[1 - live], t = c.renderTarget, v = c.children[face] as THREE.PerspectiveCamera; c.position.copy(C); c.updateMatrixWorld(true)
   t.texture.generateMipmaps = face === 5; taken(ctx, () => { R.setRenderTarget(t as THREE.WebGLCubeRenderTarget, face); R.clear(); R.render(ctx.space.scene, v) }); if (++face > 5) { face = -1; live = 1 - live; HU.tRoom.value = t.texture; HU.uRoomA.value.copy(A); HU.uRoomB.value.copy(B); HU.uRoomC.value.copy(C); HU.uRoomK.value = 1 }
