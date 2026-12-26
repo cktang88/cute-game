@@ -292,12 +292,17 @@ function blunt() {
     const over = H[k] - low[k]; if (over > 2) H[k] = lerp(H[k], low[k] + 1, smooth(2, 4, over) * smooth(206, 212, r)) }
 }
 const lw = landAt(0, 0), KEYS = Object.keys(lw) as LandId[]
+/** Whether the land behind the mountains in this direction may be walked. */
+function openBehind(u: number, v: number) {
+  if (OPEN.size === 7) return true; const x = u * 345, z = v * 345; landHere(x, z, lw); let shut = 0; for (const k of KEYS) if (!OPEN.has(k)) shut += lw[k]
+  return shut <= 0.5 || SNOW_OPEN && crossAt(x, z) > 0
+}
 /** Where one may walk, swim and fly. In the valley the same as inBounds; seeded placement keeps to inBounds, so that nothing moves. */
 export function canGo(x: number, z: number) {
   if (!wideReady() || x * x + z * z < 226 * 226) return inBounds(x, z)
   if (coldDoor.shut && inDoorway(x, z)) return false
   if (Math.abs(x) > WIDE_HALF - 14 || Math.abs(z) > WIDE_HALF - 14 || z > shoreZ(x) + 120) return false
   if (OPEN.size < 7) { landHere(x, z, lw); let shut = 0; for (const k of KEYS) if (!OPEN.has(k)) shut += lw[k]; if (shut > 0.5 && !(x > 84 && x < 470 && z > shoreZ(x) - 40) && !(SNOW_OPEN && crossAt(x, z) > 0)) return false } // the whole beach under the cliffs and dunes is the Saltings'
-  // the rim is still a wall: through it only by the passes
-  return Math.hypot(x, z) > 330 || roadDist(x, z) < 9 || landAt(x, z).valley < 0.4 || waterAt(x, z) > -Infinity || slopeAt(x, z) < 0.3
+  // the rim: where the land behind it is open nothing holds but the rock that is there (rock/massif.ts). Where it is not, one still gets through by the passes only
+  const r = Math.hypot(x, z); return r > 330 || openBehind(x / r, z / r) || roadDist(x, z) < 9 || landAt(x, z).valley < 0.4 || waterAt(x, z) > -Infinity || slopeAt(x, z) < 0.3
 }
