@@ -1,5 +1,6 @@
 import type * as THREE from 'three'
 export interface GameEvents {
+  /** critters: a moss-back has lain down again, here */ 'moss-back-settled': { mossback: unknown; x: number; z: number }
   /** critters: a row of lantern crabs has settled in a new order, dimmest light first */ 'crabs-lined': { crabs: unknown; order: { bright: number; kind: string }[] }
   'item:add': { id: string; n: number; total: number; from?: THREE.Vector3 }
   'item:remove': { id: string; n: number; total: number }
