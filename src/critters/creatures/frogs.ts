@@ -30,6 +30,8 @@ const BEAT = 0.62, DARK = C('#1c0f12')
 const SKINS: [string, string][] = [['#2f6f78', '#1d4756'], ['#4a9a76', '#2a6a5a'], ['#8cbc58', '#588a3e'], ['#ecc765', '#c08c3c'], ['#f2a78c', '#cc7466']]
 const skinAt = (k: number, i: 0 | 1) => { const f = cl(k, 0, 1) * (SKINS.length - 1), a = Math.min(SKINS.length - 2, Math.floor(f)); return C(SKINS[a][i]).lerp(C(SKINS[a + 1][i]), f - a) }
 
+/** An eye with a lid of its own, for skin('eye'): aK closes it, all the way it is an arched smile. */
+export const eyeBall = (low: boolean) => sculpt([{ bone: 0, a: [0, 9, 0], r: [0.006, 0.006, 0.006] }], 0.03, () => DARK, [[ball(0.0435, 1, 1.05, 0.95, low ? 18 : 30), DARK, 0.5]])
 /** Painted as masks: red how much of the skin's colour, green how much of the darker one on the back, blue the blush. Real colours have a roughness below 0.1 or over 0.9. */
 let shapes: ReturnType<typeof make> | null = null
 function make(low: boolean) {
@@ -49,18 +51,17 @@ function make(low: boolean) {
   // one very wide mouth, level, with the corners just turned up into the cheeks
   const smile = tube(line(-0.107, 0.107, u => 0.179 + 0.013 * u * u + 0.014 * u ** 6), t => 0.0015 + 0.0014 * Math.sin(t * Math.PI) ** 0.4, K, low ? 5 : 7), nos = [1, -1].map(s => { const p = on(s * 0.017, 0.222); return at(ball(0.0042, 1.25, 0.8, 0.5, 8), p.x, p.y, p.z) })
   const body = sculpt(trunk, 0.0125 * q, paint, [[smile, DARK, 0.05], ...nos.map(g => [g, DARK, 0.05] as [THREE.BufferGeometry, THREE.Color, number])], 0.5)
-  const toe = sculpt(feet, 0.0068 * (low ? 1.4 : 1), paint, [], 0.5)
-  const one = (g: THREE.BufferGeometry, rough: number) => sculpt([{ bone: 0, a: [0, 9, 0], r: [0.006, 0.006, 0.006] }], 0.03, () => W.setRGB(1, 0, 0), [[g, () => W.setRGB(1, 0, 0), rough]])
-  const eye = ball(0.0435, 1, 1.05, 0.95, low ? 18 : 30)
+  const toe = sculpt(feet, 0.0068 * (low ? 1.75 : 1), paint, [], 0.5)
+  
   // a lily pad: a disc with a notch, its rim turned up, veins in the paint
   const R = low ? 3 : 5, A = low ? 28 : 56, P: number[] = [], N: number[] = [], Kc: number[] = [], I: number[] = []
   const cut = 0.2, dish = (r: number, a: number) => 0.012 + 0.03 * ss(0.8, 1, r) * (1 + 0.35 * Math.sin(a * 5 + 1)) - 0.008 * ss(0.6, 0, r) + 0.004 * Math.sin(a * 9) * r
   for (let i = 0; i <= R; i++) for (let j = 0; j <= A; j++) { const r = Math.sqrt(i / R), a = cut + (Math.PI * 2 - cut * 2) * j / A, e = r * (1 + 0.025 * Math.sin(a * 7)), v = Math.abs(Math.sin(a * 6.5)); P.push(Math.sin(a) * e, dish(r, a), Math.cos(a) * e); N.push(-Math.sin(a) * 0.5 * ss(0.75, 1, r), 1, -Math.cos(a) * 0.5 * ss(0.75, 1, r)); W.set('#5f9a4a').lerp(C('#a9c96a'), 0.75 * ss(0.12, 0.03, v * (0.3 + r))).lerp(C('#8a5a4a'), 0.55 * ss(0.9, 1, r)); Kc.push(W.r, W.g, W.b); if (i < R && j < A) { const o = i * (A + 1) + j; I.push(o, o + A + 1, o + 1, o + 1, o + A + 1, o + A + 2) } }
   const pad = new THREE.BufferGeometry(); pad.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pad.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); pad.setAttribute('color', new THREE.Float32BufferAttribute(Kc, 3)); pad.setIndex(I)
-  return { body, toe, eye: one(eye, 0.5), pad }
+  return { body, toe, eye: eyeBall(low), pad }
 }
 /** Damp skin, a throat with light in it, and eyes that close: which of them, by `part`. */
-const skin = (part: 'body' | 'eye') => {
+export const skin = (part: 'body' | 'eye') => {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 }); m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRough; attribute vec3 aSkin, aBack; attribute float aK, aHeld; varying float vRough, vK, vSac; varying vec3 vO, vS, vB;').replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
       vec3 bp = position; vSac = 0.; ${part === 'body' ? `
