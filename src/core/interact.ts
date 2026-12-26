@@ -18,6 +18,9 @@ export const interactSystem: System = {
   name: 'interact',
   update(ctx: Ctx, dt) {
     const p = ctx.player.position; let best: Interactable | null = null, bs = -Infinity, label = ''
+    // the one thing nearest to where a job is to be done, not all that grows around it
+    let wanted: Interactable | null = null, wd = 2.2
+    for (const j of jobs) if (j.space === ctx.space.id && Math.hypot(j.x - p.x, j.z - p.z) < 5) for (const i of ctx.interactables) { if (i.space !== j.space || (i.priority ?? 0) < 0) continue; const d = Math.hypot(j.x - i.position.x, j.z - i.position.z); if (d < wd && Math.hypot(i.position.x - p.x, i.position.z - p.z) <= i.radius && !quiet.hides?.(i) && i.prompt()) { wd = d; wanted = i } }
     if (!ctx.input.locked && !ctx.ui.openPanel && ctx.player.state !== 'action') for (const i of ctx.interactables) {
         if (quiet.hides?.(i)) continue
       if (i.space !== ctx.space.id) continue
@@ -25,7 +28,7 @@ export const interactSystem: System = {
       const over = d > i.radius; if (over && !(late.on && i === interaction.current && d < Math.min(i.radius + late.more, late.most)) || Math.abs(i.position.y - p.y) > 3.5) continue
       const facing = d < 0.3 ? 1 : (dx * Math.sin(ctx.player.yaw) + dz * Math.cos(ctx.player.yaw)) / d
       const s = (i.priority ?? 0) * 10 - d + facing * 0.9 - (over ? 100 : 0)
-      /* only things that would lose to a plant are lifted, and never above what somebody has put first on purpose */ const s1 = (i.priority ?? 0) >= 0 && jobs.some(j => j.space === i.space && Math.hypot(j.x - i.position.x, j.z - i.position.z) < 2.2) ? s + 9 : s
+      const s1 = i === wanted ? s + 9 : s
       if (s1 <= bs) continue
       const t = i.prompt(); if (t) { best = i; bs = s1; label = t }
     }
