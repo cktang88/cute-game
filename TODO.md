@@ -88,3 +88,4 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 80 | P0 | world, activities, ui | Owner: finish fast travel: wagon, balloon, hold B, and pick a place on the map; then the same in every new land | done in the valley |
 | 81 | Owner: "rocks and cliffs look so terrible": stone kit, stacked cliffs, turf caps, boulders, far mountains, after docs/refs/cliffs.md | rocks session | started |
 | 82 | Owner: "do a bugfixing pass, make sure it all works": every feature played by hand on fresh and old saves, no new features meanwhile | everybody, and a tester session | started |
+| 83 | Owner: review every region: many things to do, joined in threads, some to the larger world; lands bigger (1536 m); snow not just white, desert not just tan; snow prints: docs/refs/regions.md | wide country leads, everybody | started |

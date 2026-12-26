@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { heightAt } from '../world/layout.ts'
-import { after, burst, chipBurst, sound, tween } from './fx.ts'
+import { after, burst, chipBurst, hands, sound, tween } from './fx.ts'
 import { at, C, GOLDEN, hash1, mix, n3, Sculpt, ss } from './geo.ts'
 import { plantMat } from './materials.ts'
 import { buildItem, isPerfect } from './models.ts'
@@ -46,7 +46,7 @@ export const compost = {
   setup(c: Ctx, feed: (from: THREE.Vector3) => number) {
     ctx = c; const y = heightAt(HEAP.x, HEAP.z), g = new THREE.Group(); pos.set(HEAP.x, y + 0.35, HEAP.z); g.name = 'gather:compost'; g.position.set(HEAP.x, y, HEAP.z); g.rotation.y = HEAP.yaw
     const b = new THREE.Mesh(bay(), plantMat); mound = new THREE.Mesh(pile(), plantMat); for (const m of [b, mound]) m.castShadow = m.receiveShadow = true; top = new THREE.Group(); g.add(b, mound, top); c.spaces.world.scene.add(g); c.spaces.world.colliders.add({ kind: 'box', x: HEAP.x, z: HEAP.z, hx: 0.62, hz: 0.72 }); show()
-    c.interactables.add({ space: 'world', position: pos, radius: 1.9, priority: 0.02, prompt: () => wheelOpen() ? null : ready ? `Fork compost onto your beds${ready > 1 ? ` (${ready} loads)` : ''}` : fits().length ? held() ? `Add to the heap (${held()} of ${need()})` : 'Put wild things on the compost heap' : null, interact: () => {
+    c.interactables.add({ space: 'world', position: pos, radius: 1.9, priority: 0.02, prompt: () => wheelOpen() || c.time < hands.worked + 4 ? null : ready ? `Fork compost onto your beds${ready > 1 ? ` (${ready} loads)` : ''}` : fits().length ? held() ? `Add to the heap (${held()} of ${need()})` : 'Put wild things on the compost heap' : null, interact: () => {
       if (!ready) { fill(); return } const n = feed(pos); if (!n) { c.ui.toast('Nothing is growing that has not had some. It keeps'); if (fits().length) fill(); return }
       ready--; void c.player.act('dig', pos); sound('dig', pos, 0.9, 0.7); chipBurst(pos, '#4a3020', { n: 16, speed: 2.2, up: 3, size: 0.07 }); show(true); c.ui.toast(`${n} plants fed. They come up sooner, and are likelier to be perfect`, { kind: 'good' })
     } })

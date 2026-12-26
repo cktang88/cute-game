@@ -11,7 +11,7 @@ All of it is on its own feet: no land's ground is needed, everything can be met 
 - Two blind looks before the clothes: appeal 6 to 8, then 7 to 8, nobody mad or spooky. Changed after the second: beaver's teeth and paddle, ears of koala and bear, brows, cow's nose, two stray tails. Not judged since. Open: arms pinched at the shoulder when one is raised, bodies much alike.
 - **ui:** `faces.ts` has no portraits for these seven and shows the red panda's; take the rendered face, or tell me what you need.
 - **audio, please:** a hummed tune of five notes for the player and a very low, slow answer from the moss-back (today `talk` at other pitches: 0.92 up, and 0.36); its footfall (now `step-dirt` at 0.55); crab claws clicking, and small feet on sand.
-- **Not done:** bell frogs, thistle sheep, ember foxes, snow owlets. The creatures save nothing by themselves. No real player has met any of them.
+- **Paused:** snow owlets. The creatures save nothing by themselves. No real player has met any of them.
 
 ## The view (settings.calmCamera, on by default: never undo)
 Checked in water, leaving it, gliding, climbing, slopes, hops, the village and turning indoors, at 60, 30 and 20 frames: `node tools/comfort.mjs`, `comfort-all.mjs`, `indoor.mjs`. Turning of its own at most 24 degrees a second, no zoom anywhere; over crates 0.9 m/s where it was 22; indoors turning fast 17 m/s at 60 frames where it was 41; 0 of 68,000 views outside a wall. Left over: running downhill still nods most (12.8 m/s2); at 20 frames indoors 29 frames above 22 m/s. Not measured: stairs, wagon, a real person.
@@ -21,6 +21,12 @@ Checked in water, leaving it, gliding, climbing, slopes, hops, the village and t
 **Sitting against a back:** `player.sit(at, yaw, true)` lays the tail round the hip and into the lap; the same for a rig, `rig.sit(true, true)`. Looked at with fox, red panda, cat, squirrel and beaver in two armchairs. **house:** pass it for seats with a back. The seat height lies 6 to 8 cm under the cushion on wing-chair, rocking-chair and orchard-chair, so legs sink in there.
 
 **Doorways:** indoors the lens is tied to what it can see: walking through an arch while the view turns used to leave a wall in between for up to two seconds (found by baking's blind player). Now 0 of 40,320 views, both cameras: `node tools/arch.mjs`. Whipping the view round in a doorway draws the lens in quickly.
+
+**Ember foxes** (`creatures/foxes.ts`, `createFoxes`, `node tools/foxes.mjs`): asleep by day in ash; three breaths wake one; it comes along and lights every `wick(x, z)` with its tail; by themselves at night. Events `fox-awake`, `fox-lit`. Blind judge: craft 5, style 6, appeal 6; all five points reworked since, not judged again.
+
+**Snow owlets** (`creatures/owlets.ts`, `createOwlets`): PAUSED for the bug pass. They hide, shut their eyes when you run, fly to a roost when greeted; event `owlet-found`. No check of their own, not judged, not seen on snow.
+
+**Sounds:** a running crab patters, a claw taking a light clicks; sand and snow have their own steps outside the valley.
 
 **Round rooms:** the lens keeps inside the lighthouse's curved wall, 0 of 9,600 views outside (`node tools/roundroom.mjs`).
 

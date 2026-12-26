@@ -5,6 +5,10 @@ import { dev } from '../../core/dev.ts'
 import { heightAt, waterAt } from '../../world/layout.ts'
 import { crabLamps, createCrabs, type Crabs } from './crabs.ts'
 import { createMossback, type Mossback } from './mossback.ts'
+import { createOwlets, type Owlets } from './owlets.ts'
+export { createOwlets, type Owlet, type OwletOptions, type Owlets, type Perch } from './owlets.ts'
+import { createFoxes, type Foxes } from './foxes.ts'
+export { createFoxes, type Fox, type Foxes, type FoxOptions, type Wick } from './foxes.ts'
 import { createSheep, type Flock } from './sheep.ts'
 export { createSheep, type Flock, type Sheep, type SheepOptions } from './sheep.ts'
 import { createFrogs, type Frogs } from './frogs.ts'
@@ -14,7 +18,7 @@ export { createCrabs, type Crabs, type SmallLight, type LightKind } from './crab
 
 type Critter = CritterRig & { dispose(): void }
 const row: Critter[] = []
-let trial: Crabs | null = null, hill: Mossback | null = null, choir: Frogs | null = null, flock: Flock | null = null
+let trial: Crabs | null = null, hill: Mossback | null = null, choir: Frogs | null = null, flock: Flock | null = null, den: Foxes | null = null, nest: Owlets | null = null
 /** A moss-back asleep at the edge of Hushwood. */
 export function tryMossback(ctx: Ctx, x = -60, z = 20, yaw = 1) { hill?.dispose(); return hill = createMossback(ctx, { x, z, yaw, r: 60 }) }
 /** Seven crabs on the sand of the lake, with a row to stand in and three lights to find. */
@@ -30,6 +34,10 @@ export function tryFrogs(ctx: Ctx, x = 40, z = -33.5) {
 }
 /** Seven thistle sheep on the green, and a corner of it that is their fold. */
 export function trySheep(ctx: Ctx, x = -6, z = 46) { flock?.dispose(); return flock = createSheep(ctx, { x, z, r: 9, count: 7, fold: { x: x + 15, z: z + 4, r: 4 }, windy: () => 0.8 }) }
+/** Five snow owlets hidden about the green, and a place in a row for each. */
+export function tryOwlets(ctx: Ctx, x = -3, z = 46) { nest?.dispose(); nest = createOwlets(ctx, { seats: [0, 1, 2, 3, 4].map(i => ({ x: x + Math.sin(i * 1.257) * 6, z: z + Math.cos(i * 1.257) * 6 })), roost: [0, 1, 2, 3, 4].map(i => ({ x: x + [0, 0.27, -0.27, 0.54, -0.54][i], z, yaw: Math.PI })) }); return nest }
+/** Three ember foxes asleep on the green, and five clay lamps round them. */
+export function tryFoxes(ctx: Ctx, x = -6, z = 46) { den?.dispose(); den = createFoxes(ctx, { x, z, r: 5, count: 3 }); for (let i = 0; i < 5; i++) den.wick(x + Math.sin(i * 1.257) * 7, z + Math.cos(i * 1.257) * 7); return den }
 export const creatureSystem: System = {
   name: 'creatures',
   setup(ctx) {
@@ -45,8 +53,12 @@ export const creatureSystem: System = {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', 42.5, -31.6, -1.35); else c.player.teleport(42.5, -31.6, -1.35); tryFrogs(c) }, Sing: () => choir?.sing(), 'Send them home': () => { choir?.dispose(); choir = null } } })
     dev({ group: 'Creatures', label: 'Thistle sheep, on the green', find: 'heath flock wool float wind herd', state: () => flock ? `${flock.home} of ${flock.flock.length} in the fold` : 'Nobody called', actions: {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', -6, 40, 0); else c.player.teleport(-6, 40, 0); trySheep(c) }, 'Send them home': () => { flock?.dispose(); flock = null } } })
+    dev({ group: 'Creatures', label: 'Snow owlets, on the green', find: 'whitecap owl snow eyes hide', state: () => nest ? `${nest.found} of ${nest.owlets.length} found` : 'Nobody called', actions: {
+      Call: async c => { if (c.space.id !== 'world') await c.enter('world', -3, 38, 0); else c.player.teleport(-3, 38, 0); tryOwlets(c) }, 'Send them home': () => { nest?.dispose(); nest = null } } })
+    dev({ group: 'Creatures', label: 'Ember foxes, on the green', find: 'amberlands ash fire lamp wick light', state: () => den ? `${den.foxes.filter(f => f.mode !== 'sleep').length} awake, ${den.lit} of ${den.wicks.length} lamps lit` : 'Nobody called', actions: {
+      Call: async c => { if (c.space.id !== 'world') await c.enter('world', -6, 38, 0); else c.player.teleport(-6, 38, 0); tryFoxes(c) }, 'Send them home': () => { den?.dispose(); den = null } } })
     dev({ group: 'Creatures', label: 'A moss-back, where you stand', find: 'elderwood hill moss sing hum', state: () => hill ? hill.up > 0.5 ? 'Up and about' : hill.wake > 0.3 ? 'Awake' : 'Asleep' : 'Nobody called', actions: {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', -60, 20, 0); const p = c.player.position, a = c.player.yaw; tryMossback(c, p.x + Math.sin(a) * 7, p.z + Math.cos(a) * 7, a + Math.PI) }, Hum: () => hill?.hum(), 'Send it home': () => { hill?.dispose(); hill = null } } })
   },
-  update(ctx, dt) { trial?.update(dt); hill?.update(dt); choir?.update(dt); flock?.update(dt); for (const k of row) { k.lookAt(ctx.player.position); k.update(dt, { speed: 0, grounded: true }) } },
+  update(ctx, dt) { trial?.update(dt); hill?.update(dt); choir?.update(dt); flock?.update(dt); den?.update(dt); nest?.update(dt); for (const k of row) { k.lookAt(ctx.player.position); k.update(dt, { speed: 0, grounded: true }) } },
 }

@@ -1,0 +1,75 @@
+/* The normal page, as somebody at home has it: title, live loop, real keys, real clocks, saves. Not test mode.
+   Only the drawing is left out until a picture is wanted, so the game keeps real time on a machine without a graphics card.
+   Used by tools/monkey.mjs and by hand:
+   node tools/player.mjs serve 7801 [w=1280 h=720 fps=60 touch=1 save=file.json params=&wide]    then, as in play.mjs but in real time:
+   node tools/player.mjs 7801 "begin; hold w 3; press e; click 640 400; tap .btn; state; shot a.jpg; save b.json; reload; js <expression>" */
+import http from 'node:http'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { build, preview } from 'vite'
+const require = createRequire('/opt/node22/lib/node_modules/')
+let pw; try { pw = require('playwright') } catch { pw = (await import('playwright')).default }
+export const DIST = `/tmp/mosswick-play${process.cwd().replace(/\W/g, '-')}`
+/** A readable build: errors name the function they come from. */
+export const make = (outDir = DIST) => build({ logLevel: 'error', build: { outDir, emptyOutDir: true, minify: false } })
+export const sleep = ms => new Promise(r => setTimeout(r, ms))
+/** Runs in the page before the game. */
+const before = ({ save, settings, fps, look }) => {
+  try { if (!sessionStorage.getItem('put')) { sessionStorage.setItem('put', '1'); if (save) localStorage.setItem('mosswick-save-1', save); if (settings) localStorage.setItem('mosswick-settings', JSON.stringify(settings)) } } catch { /* a page of its own */ }
+  window.__draw = look; window.__frozen = false
+  for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = WebGL2RenderingContext.prototype[n]; WebGL2RenderingContext.prototype[n] = function (...a) { if (window.__draw) f.apply(this, a) } }
+  const raf = window.requestAnimationFrame.bind(window); let last = 0, q = []
+  window.requestAnimationFrame = f => { q.push(f); return 0 }
+  const go = t => { raf(go); if (window.__frozen || t - last < 1000 / fps - 3) return; last = t; const r = q; q = []; for (const f of r) f(t) }; raf(go)
+}
+export async function launch({ w = 1280, h = 720, fps = 60, touch = false, save = null, settings = null, params = '', q = 'low', dist = DIST, /** also draw while loading, when what is baked there should be right in pictures */ look = false } = {}) {
+  const server = await preview({ build: { outDir: dist }, preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' }), url = `http://127.0.0.1:${server.httpServer.address().port}/?q=${q}${params}`
+  const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] })
+  const page = await browser.newPage({ viewport: { width: +w, height: +h }, hasTouch: touch, isMobile: touch }), logs = []
+  page.on('console', m => { if (m.type() === 'error') logs.push(m.text()) }); page.on('pageerror', e => logs.push('pageerror ' + (e.stack ?? e.message).split('\n').slice(0, 4).join(' | ')))
+  await page.addInitScript(before, { save, settings, fps: +fps, look: !!look })
+  const ready = async () => {
+    await page.waitForFunction('window.__ready===true', null, { timeout: 240000 })
+    await page.evaluate(() => { window.__draw = false; // who holds the keys, and which sounds were never let go
+      const c = __game.ctx, held = window.__locks = new Map(), sounds = window.__sounds = new Map(); let n = 0
+      const lock = c.input.lock.bind(c.input); c.input.lock = r => { const k = ++n, un = lock(r); held.set(k, r); return () => { held.delete(k); un() } }
+      const hold = c.audio.held.bind(c.audio); c.audio.held = s => { const k = ++n, x = hold(s), stop = x.stop?.bind(x); sounds.set(k, s); x.stop = () => { sounds.delete(k); stop?.() }; return x }
+    })
+  }
+  await page.goto(url); await ready()
+  const G = {
+    page, logs, url,
+    reload: async () => { await page.evaluate(() => { window.__frozen = false }); await page.reload(); await ready() },
+    /** Past the title, whichever button it offers. */
+    begin: async () => { await page.evaluate(() => document.querySelector('.title .li')?.click()); await page.waitForFunction(() => !__ui.title.on && !__game.ctx.input.locked, null, { timeout: 15000 }) },
+    shot: async path => { await page.evaluate(async () => { const f = window.__frozen; window.__frozen = true; window.__draw = true; for (let i = 0; i < 3; i++) __game.render(); window.__frozen = f }); await sleep(200); await page.screenshot({ path, type: 'jpeg', quality: 82, timeout: 90000 }); await page.evaluate(() => { window.__draw = false }) },
+    save: () => page.evaluate(() => { __game.ctx.save.write(); return localStorage.getItem('mosswick-save-1') }),
+    state: () => page.evaluate(() => {
+      const c = __game.ctx, p = c.player.position, t = s => document.querySelector(s)?.textContent?.trim() || undefined
+      return { at: [p.x, p.y, p.z].map(v => +v.toFixed(2)), yaw: +c.player.yaw.toFixed(2), is: c.player.state, space: c.space.id, day: c.clock.day, hour: +c.clock.hour.toFixed(2), panel: c.ui.openPanel, talk: __ui.talk.active || undefined, says: t('.dlg.on .who') && `${t('.dlg.on .who')}: ${t('.dlg.on .say')}`, opts: [...document.querySelectorAll('.dlg.on .opt')].map(e => e.textContent), locks: [...__locks.values()], sounds: [...__sounds.values()], carried: !!c.player.carried || undefined, petals: c.inventory.petals, prompt: document.querySelector('.prompt.on')?.textContent, toasts: [...document.querySelectorAll('.toast')].map(e => e.textContent.trim()), fps: undefined }
+    }),
+    close: async () => { await browser.close(); await server.close() },
+  }
+  return G
+}
+const [a, b, ...rest] = process.argv.slice(2)
+if (import.meta.filename === process.argv[1]) {
+  if (a !== 'serve') { const r = http.request({ port: +a, method: 'POST' }, s => { s.pipe(process.stdout); s.on('end', () => process.exit(0)) }); r.on('error', e => { console.log('no game there: ' + e.message); process.exit(1) }); r.end(b) }
+  else {
+    const o = Object.fromEntries(rest.map(x => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)] })); if (o.save) o.save = readFileSync(o.save, 'utf8'); o.touch = !!o.touch; o.look = true; if (!o.nobuild) await make()
+    const g = await launch(o), p = g.page, W = p.viewportSize(), freeze = v => p.evaluate(v => { window.__frozen = v }, v)
+    const KEY = { esc: 'Escape', space: 'Space', shift: 'Shift', enter: 'Enter', tab: 'Tab', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }, key = k => KEY[k.toLowerCase()] ?? k.toLowerCase()
+    const DO = {
+      begin: () => g.begin(), reload: () => g.reload(), async state() { return JSON.stringify(await g.state()) }, shot: f => g.shot(f), async save(f) { writeFileSync(f, await g.save()) },
+      async hold(k, s) { const ks = k.split('+').map(key); for (const q of ks) await p.keyboard.down(q); await sleep(+s * 1000); for (const q of ks) await p.keyboard.up(q) },
+      async press(k) { await p.keyboard.press(key(k), { delay: 60 }); await sleep(250) }, async quick(...ks) { for (const k of ks) await p.keyboard.press(key(k)) },
+      async look(x, y = 0) { const cx = W.width / 2, cy = W.height * 0.45; await p.mouse.move(cx, cy); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(cx + x * i / 8, cy + y * i / 8); await sleep(20) } await p.mouse.up(); await sleep(200) },
+      wait: s => sleep(+s * 1000), async click(x, y) { await p.mouse.move(+x, +y); await sleep(40); await p.mouse.down(); await sleep(60); await p.mouse.up(); await sleep(300) },
+      /** a button by its words */ async tap(...t) { const e = p.locator('button:visible', { hasText: t.join(' ') }).first(); await e.click({ timeout: 3000 }); await sleep(300) },
+      async js(...t) { return JSON.stringify(await p.evaluate(t.join(' '))) }, async text(s = '#ui') { return (await p.locator(s).first().innerText()).replace(/\n+/g, ' / ') }, /** faster than life, for walking and waiting */ async step(s) { await p.evaluate(s => __game.step(s, 1 / 30), +s) }, async quit() { await g.close(); process.exit() },
+    }
+    let line = Promise.resolve()
+    http.createServer((q, r) => { let t = ''; q.on('data', d => { t += d }); q.on('end', () => { line = line.then(async () => { const n0 = g.logs.length; await freeze(false).catch(() => {}); for (const c of t.split(';').map(c => c.trim()).filter(Boolean)) try { const [n, ...x] = c.split(/\s+/); if (!DO[n]) { r.write(`unknown: ${n}\n`); continue } const v = await DO[n](...x); if (typeof v === 'string') r.write(v + '\n') } catch (e) { r.write(`failed (${c}): ` + e.message.split('\n')[0] + '\n') } await freeze(true).catch(() => {}); r.end(g.logs.slice(n0).map(l => 'ERROR ' + l + '\n').join('') + 'done\n') }) }) }).listen(+b, '127.0.0.1', () => console.log('ready'))
+    await freeze(true)
+  }
+}
