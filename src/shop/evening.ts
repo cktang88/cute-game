@@ -80,13 +80,13 @@ function theChair() {
 }
 export function setupEvening(ctx: Ctx, onOver: () => void, onLights: (on: boolean) => void) {
   c = ctx; over = onOver; lights = onLights; for (const id in RING) PLACES['eve-' + id] = spotOf(id)
-  specials.push((x, b) => { if ((stage !== 'dance' && stage !== 'gather') || heard.has(b.v.id) || b.inside || Math.hypot(b.pos.x - C.x, b.pos.z - C.z) > 7) return null; if (stage === 'gather' && b.v.id !== 'isolde') return null; return easy(async () => { const l = SAYS[b.v.id](S.people.isolde?.story >= 5 && !S.did.includes('evening')); await speak(x, b, S.did.includes('danced-' + b.v.id) ? [AFTER[b.v.id], ...l] : l); heard.add(b.v.id) }) })
+  specials.push((x, b) => { if ((stage !== 'dance' && stage !== 'gather') || heard.has(b.v.id) || b.inside || Math.hypot(b.pos.x - C.x, b.pos.z - C.z) > 7) return null; if (stage === 'gather' && b.v.id !== 'isolde') return null; return easy(async () => { const l = SAYS[b.v.id](S.people.isolde?.story >= 5 && !S.did.includes('evening')); await speak(x, b, l); heard.add(b.v.id) }) })
 }
 let again = false
 /** Any other evening, with a record: no speeches, straight to the dancing. */
 export function music(ctx: Ctx) { if (stage) return false; c = ctx; again = true; open(); for (const b of bodies) heard.add(b.v.id); return true }
 function open() {
-  stage = 'gather'; t = 0; n = 0; wait = 0; quiet.hides = i => i.space === 'world' && Math.hypot(i.position.x - C.x, i.position.z - C.z) < 14 && /^(Pick|Pluck|Gather|Shake|Dig|Water|Take|Cut|Harvest)\b/.test(i.prompt() ?? ''); shout = 6; heard.clear(); guests.on = true; lights(true); const p = spotOf('isolde'), y = heightAt(p.x, p.z)
+  stage = 'gather'; t = 0; n = 0; wait = 0; quiet.hides = i => i.space === 'world' && Math.hypot(i.position.x - C.x, i.position.z - C.z) < 14 && /^(Pick|Pluck|Gather|Shake|Dig|Water|Take|Cut|Harvest)\b/.test(i.prompt() ?? ''); shout = 6; heard.clear(); turned.clear(); guests.on = true; lights(true); const p = spotOf('isolde'), y = heightAt(p.x, p.z)
   stay = { space: 'world', position: new THREE.Vector3(C.x, heightAt(C.x, C.z) + 0.6, C.z), radius: 11, priority: -0.6, prompt: () => stage === 'gather' && ripe && !again && !talking() ? 'Stay for the dance' : null, interact: still }; ripe = false; c.interactables.add(stay)
   chair = theChair(); chair.name = 'shop:chair'; chair.position.set(p.x, y, p.z); chair.rotation.set(0, p.yaw, 0.035); chair.traverse(o => { o.userData.noReflect = true }); c.spaces.world.scene.add(chair)
   const id = S.tale.circlet; if (id) { wearIt(body('isolde'), id); const g = person('isolde').gifts; if (!g.includes(id)) g.push(id) }
@@ -135,13 +135,15 @@ const turn = () => { const q = t * 0.75; return q + 0.42 * Math.sin(2 * (q - vie
 let view = 0
 /** Three turns with whoever you ask. */
 function join(id = 'tilly') {
-  if (yours > 0 || talking()) return; mate = id; yours = 16.4; hush(id); did('danced-' + id); un = c.input.lock('dance'); c.player.teleport(C.x, C.z, c.player.yaw); seat(C.x, c.player.position.y + 0.75, C.z, 3, 0.4, 0.6); view = Math.atan2(eye.x - C.x, eye.z - C.z)
+  if (yours > 0 || talking()) return; mate = id; yours = 16.4; hush(id); did('danced-' + id); turned.add(id); un = c.input.lock('dance'); c.player.teleport(C.x, C.z, c.player.yaw); seat(C.x, c.player.position.y + 0.75, C.z, 3, 0.4, 0.6); view = Math.atan2(eye.x - C.x, eye.z - C.z)
 }
 function joined(dt: number) {
   if (yours <= 0) return; yours -= dt; const P = c.player.position, b = body(mate); c.player.yaw = Math.atan2(b.pos.x - P.x, b.pos.z - P.z); if (beat === 0 && yours > 1.5) void (c.player.act as (k: string) => Promise<void>)('waltz')
   { const s = turn(); aim.set(P.x + Math.sin(s) * 0.46, P.y + 0.6, P.z + Math.cos(s) * 0.46) } c.cam.focus({ position: eye, target: aim, fov: 40 })
-  if (yours <= 0) { un?.(); un = null; c.cam.focus(null); did('danced'); c.player.teleport(P.x, P.z, c.player.yaw); if (heard.has(mate)) { bubble(c, mate, head(b), AFTER[mate], 4); if (LOOSE.includes(mate)) release(c, b) } else { b.busy = LOOSE.includes(mate) ? null : 'shop'; void converse(c, b) } }
+  if (yours <= 0) { un?.(); un = null; c.cam.focus(null); did('danced'); c.player.teleport(P.x, P.z, c.player.yaw); bubble(c, mate, head(b), AFTER[mate], 5); if (!LOOSE.includes(mate)) b.busy = 'shop'; else if (heard.has(mate)) release(c, b); else b.busy = null /* what else they have to say is on E */ }
 }
+/** You have danced with them tonight, and they have more to say than they could while counting. */
+const tells = (b: Body) => turned.has(b.v.id) && !heard.has(b.v.id), turned = new Set<string>()
 /** Not in a pair: these three can be spoken to as well as danced with. */
 const LOOSE = ['osric', 'sable', 'wick']
 let cue = -1, shot: Body | null = null
@@ -182,6 +184,6 @@ export function eveningTick(ctx: Ctx, dt: number, due: boolean) {
 }
 function begin() {
       stage = 'dance'; t = 0; n = again ? 2 : 0; shout = 5; beat = 9
-      its = bodies.filter(q => q.v.id !== 'isolde').map(q => ({ space: 'world', position: q.pos, radius: 2.1, priority: LOOSE.includes(q.v.id) ? 0.9 : 2.5, prompt: () => yours > 0 || q.inside || LOOSE.includes(q.v.id) && !heard.has(q.v.id) ? null : `Dance with ${q.v.name}`, interact: () => join(q.v.id) })); for (const i of its) c.interactables.add(i)
+      its = bodies.filter(q => q.v.id !== 'isolde').map(q => ({ space: 'world', position: q.pos, radius: 2.1, priority: LOOSE.includes(q.v.id) ? 0.9 : 2.5, prompt: () => yours > 0 || q.inside || LOOSE.includes(q.v.id) && !heard.has(q.v.id) ? null : tells(q) ? `Talk to ${q.v.name}` : `Dance with ${q.v.name}`, interact: () => { if (tells(q)) void converse(c, q); else join(q.v.id) } })); for (const i of its) c.interactables.add(i)
 }
 export const eveningTest = { state: () => ({ cue, stage, t, here: stage ? here() : 0, yours }), join }
