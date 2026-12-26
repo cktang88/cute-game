@@ -295,6 +295,6 @@ export const makePlants = () => ({
   spill: spill(), ivy0: ivy(0), ivy1: ivy(1),
   trail: trail(), broad0: broad(0), broad1: broad(1),
   twigs: floor('twigs'), cones: floor('cones'), needles: floor('needles'), husks: floor('husks'), moonflower: moonflower(), glowcap: mushrooms('#4fd8c4', '#7fe8d0', false, 0.1, true), capspot: oneCap(true, false), capplain: oneCap(false, false), capglow: oneCap(true, true),
-  log0: log(0), log1: log(1), stump: stump(), rock0: boulder(0), rock1: boulder(1), rock2: boulder(2), rock3: boulder(3), rock4: boulder(4), rock5: boulder(5), rock6: boulder(6), rock7: boulder(7), stone: boulder(6, 90), hewn0: hewed(0), pebbles: pebbles(),
+  log0: log(0), log1: log(1), stump: stump(), rock0: boulder(0), rock1: boulder(1), rock2: boulder(2), rock3: boulder(3), rock4: boulder(4), rock5: boulder(5), rock6: boulder(6), rock7: boulder(7), stone: boulder(6, 90), hewn0: hewed(0), hewn1: hewed(1), hewn2: hewed(2), hewn3: hewed(3), pebbles: pebbles(),
 })
 export type PlantId = keyof ReturnType<typeof makePlants>

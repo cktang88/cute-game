@@ -1,4 +1,5 @@
 import { underMassif } from '../rock/massif.ts'
+import { HEWN_AT } from '../rock/hewn.ts'
 import { ledges } from '../cliffs.ts'
 import { took } from '../rock/cliff.ts'
 import { topOf } from '../rock/stack.ts'
@@ -14,6 +15,8 @@ type RGB = readonly [number, number, number]
 /** Ribbon of one species: a winding contour of noise, so drifts have direction and edges instead of confetti. */
 const ribbon = (x: number, z: number, seed: number, f: number, w: number) => 1 - smooth(w * 0.4, w, Math.abs(fbm(x * f + seed * 13.7, z * f + seed * 5.1, 2) - 0.5))
 /** Sown on the ground as it was before the passes were cut, so nothing in the valley moves; what stood on cut ground is buried, and still keeps its place from whatever is sown later. */
+/** The turn that shows a stone's front to the nearest way, or to the lake where none is near. */
+export function facing(x: number, z: number) { let best = 28, a = Math.atan2(-z, -x); for (let r = 3; r < 34; r += 3) for (let i = 0; i < 24; i++) { const b = i * .2618, d = pathDist(x + Math.cos(b) * r, z + Math.sin(b) * r) + r * .5; if (d < best) { best = d; a = b } } return Math.PI / 2 - a }
 export function plantBags(density: number): Map<PlantId, Bag> {
   const bags = asItWas(() => sowAll(density))
   for (const [k, { a }] of bags) {
@@ -180,12 +183,13 @@ function sowAll(density: number): Map<PlantId, Bag> {
   // ---- every loose stone gets one of the eight shapes and lies half in the ground; a large one has two middling ones and gravel at its foot. Own dice, places as they were.
   { const q = rng(9311), all: number[][] = []; for (const k of ['rock0', 'rock1', 'rock2'] as const) { const b = bag(k); for (let i = 0; i < b.a.length; i += 8) all.push(b.a.slice(i, i + 8)); b.a = [] }
     const lay = (a: number[], kind: number) => { a[1] -= a[3] * 0.16; bag(('rock' + kind) as PlantId).a.push(...a) }
-    for (const a of all) { const [x, , z, s] = a, kind = Math.floor(q() * 7.99); if (s > 1.35) a[3] = 1.35 + (s - 1.35) * 0.5; lay(a, kind); if (s < 0.85 || Math.abs(a[1] - heightAt(x, z)) > s) continue
+    /* open meadow keeps no single pale lumps: there the stones cut by hand below stand, in few places */ const open = (x: number, z: number) => F.forest(x, z) < .15 && waterDist(x, z) > 5 && [0, 1, 2, 3].every(k => Math.abs(heightAt(x + [3, -3, 0, 0][k], z + [0, 0, 3, -3][k]) - heightAt(x, z)) < 1)
+    for (const a of all) { const [x, , z, s] = a, kind = Math.floor(q() * 7.99); if (Math.abs(a[1] - heightAt(x, z)) < s && s > .3 && open(x, z)) continue; if (s > 1.35) a[3] = 1.35 + (s - 1.35) * 0.5; lay(a, kind); if (s < 0.85 || Math.abs(a[1] - heightAt(x, z)) > s) continue
       let w = q() * 6.283; for (let k = 0; k < 2; k++, w += 0.9 + q() * 1.2) { const S = a[3] * (k ? 0.24 + 0.12 * q() : 0.40 + 0.14 * q()), d = a[3] * 0.86 + S * 0.62, X = x + Math.cos(w) * d, Z = z + Math.sin(w) * d; if (pathDist(X, Z) < 2.6 + S || solid(X, Z) || waterDist(X, Z) < 0.3) continue; lay([X, heightAt(X, Z) - S * 0.12, Z, S, q() * 6.283, a[5], q() * 0.2, q()], Math.floor(q() * 7.99)) }
       for (let k = 0; k < 3; k++) { const v = w - 1 + k * 0.8, d = a[3] * (1 + 0.25 * q()), X = x + Math.cos(v) * d, Z = z + Math.sin(v) * d; if (pathDist(X, Z) > 1.6) bag('pebbles').add(X, heightAt(X, Z) - 0.02, Z, 0.7 + q() * 0.6, q() * 6.283, [1, 1, 1], grad(X, Z, 0.8), q()) } } }
   // ---- stones cut by hand, each where it says something: [x, z, size, turn]
-  for (const [k, x, z, s, w] of [['hewn0', 15, 77, 1.45, -1.9]] as [PlantId, number, number, number, number][]) { for (const [id, { a }] of bags) if (!id.startsWith('hewn')) for (let i = 0; i < a.length; i += 8) if (Math.hypot(a[i] - x, a[i + 2] - z) < s * (/^(clover|trail)/.test(id) ? 1.1 : 1.7)) a[i + 3] = 0 /* nothing grows through a stone, or hides it */
+  for (const [kind, x, z, s, turn] of HEWN_AT) { const k = 'hewn' + kind as PlantId, w = turn ?? facing(x, z); for (const [id, { a }] of bags) if (!id.startsWith('hewn')) for (let i = 0; i < a.length; i += 8) if (Math.hypot(a[i] - x, a[i + 2] - z) < s * (/^(clover|trail)/.test(id) ? 1.1 : 1.7)) a[i + 3] = 0 /* nothing grows through a stone, or hides it */
     bag(k).add(x, heightAt(x, z) - .02, z, s, w, [1, 1, 1], 0, .5); for (let i = 0; i < 2; i++) { const a = -w + .9 + i * 1.5, X = x + Math.cos(a) * s * 1.25, Z = z + Math.sin(a) * s * 1.25; bag('pebbles').add(X, heightAt(X, Z) - .02, Z, .8, i * 2, [1, 1, 1], grad(X, Z, .8), .3) }
-    for (const [a, d, p, q] of [[2.4, .98, 'broad0', .8], [2.0, .92, 'fern0', .5], [5.6, 1.02, 'broad1', .8], [.35, 1.0, 'fern2', .42]] as [number, number, PlantId, number][]) { const X = x + Math.cos(a - w) * s * d, Z = z + Math.sin(a - w) * s * d; bag(p).add(X, heightAt(X, Z) - .02, Z, q, a * 9, [1, 1, 1], .05, .4) } }
+    for (const [a, d, p, q] of [[kind ? 2.95 : 2.4, .98, 'broad0', .8], [kind ? 3.7 : 2.0, .92, 'fern0', kind ? .7 : .5], [5.6, 1.02, 'broad1', .8], [.35, 1.0, 'fern2', .42]] as [number, number, PlantId, number][]) { const X = x + Math.cos(a - w) * s * d, Z = z + Math.sin(a - w) * s * d; bag(p).add(X, heightAt(X, Z) - .02, Z, q, a * 9, [1, 1, 1], .05, .4) } }
   void HALF; return bags
 }

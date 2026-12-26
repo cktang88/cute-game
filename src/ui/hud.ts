@@ -90,7 +90,7 @@ export class Hud {
     const c = this.ctx, I = c.input, off = () => this.hint.classList.remove('on'), pad = padActive(), K = (k: string, p: string) => `<kbd>${pad ? p : k}</kbd>`
     if (!this.known) { this.known = true; try { this.used = new Set(JSON.parse(store.get('mosswick-hints') ?? '[]')) } catch { /* ignore */ } }
     const open = c.ui.openPanel; if (open === 'bag' || open === 'journal') this.markUsed(open)
-    if (!settings.hints || I.locked) { off(); return }
+    if (!settings.hints || I.locked || c.clock.day >= 3 /* whoever has lived here for two days knows how to walk */) { off(); return }
     const list: [id: string, text: string, done: boolean, ready?: boolean][] = [
       ['move', touch ? 'Drag on the left to walk, on the right to look' : pad ? 'Left stick to walk, right stick to look around' : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, mouse to look around', Math.abs(I.move.x) + Math.abs(I.move.y) > 0 || c.player.velocity.length() > 1],
       ...(touch ? [] : [['run', `Hold ${K('Shift', 'RB')} to run`, I.down('run')], ['jump', `${K('Space', 'A')} to jump. Hold it on the way down and see`, I.down('jump')],
@@ -213,5 +213,8 @@ export class Hud {
 }
 const w = new THREE.Vector3()
 let padT = -1e9
-export const padUsed = () => { padT = performance.now() }
+/** What was in the hands last, for the loading screen of the next visit: it names keys or buttons before any of this runs. */
+let hands = -1; const inHand = (v: number) => { if (v !== hands) { hands = v; store.set('mosswick-pad', String(v)) } }
+addEventListener('keydown', e => { if (e.isTrusted) inHand(0) })
+export const padUsed = () => { padT = performance.now(); inHand(1) }
 export const padActive = () => performance.now() - padT < 20000

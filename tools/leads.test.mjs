@@ -125,3 +125,10 @@ test('one new letter a morning besides the story and what is urgent; what waits 
   day = 2; hour = 3; g.leads.refresh(); assert.equal(g.n(), 'a'); hour = 7; g.leads.refresh(); assert.equal(g.n(), 'ab'); const again = await make(g.save()); assert.equal(again.n(), 'ab'); day = 3; again.leads.refresh(); assert.equal(again.n(), 'abc')
   day = 2; const o = g.save(); delete o.u; delete o.p; assert.equal((await make(o)).n(), 'abc') // an old save keeps what it had
 })
+
+test('a step done by hand stays on the card, though the next one is out of reach; ten minutes later it steps down', async () => {
+  const { leads } = await import(`../src/core/leads.ts?page=${++page}`); let n = 0; leads.setup({ emit() {} }, { slice() {} }); const at = () => ({ x: 1, z: 2 })
+  leads.add({ id: 'wheel', title: 'w', main: true, status: () => 'open', at, steps: () => [{ text: 'clear the race', done: false }] })
+  leads.add({ id: 'slip', title: 's', status: () => n ? 'open' : 'hidden', at, steps: () => [{ text: 'read it', done: n > 0 }, { text: 'take the key', done: n > 1 }, { text: 'open a room', done: false, short: n > 1 ? '5 petals short' : undefined }] })
+  leads.tick(0); assert.equal(leads.now.id, 'wheel'); n = 1; leads.refresh(); assert.equal(leads.now.id, 'slip'); n = 2; leads.refresh(); assert.equal(leads.now.id, 'slip'); leads.tick(300); assert.equal(leads.now.id, 'slip'); leads.tick(301); leads.tick(1); assert.equal(leads.now.id, 'wheel')
+})
