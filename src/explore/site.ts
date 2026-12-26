@@ -19,6 +19,7 @@ export interface Part {
   /** can it be handled now? The first part that can is the next step. */ when: () => boolean
   /** may be handled, but is it what comes next? Left out: yes */ due?: () => boolean
   /** the step in other words, for somebody who has been standing here a while */ say: string | (() => string)
+  /** a second hint, for a riddle nobody does for you: said when the offer would have come */ more?: () => string
   /** what shimmers; without it only the glow at `at` */ mesh?: () => THREE.Object3D | null | undefined
   /** does the step for them; without it nobody offers */ go?: () => void
 }
@@ -110,7 +111,7 @@ export function updateSites(ctx: Ctx, dt: number) {
   helping.idle += dt; const s = helping.idle
   if (stage === 0 && s > 45) { stage = 1; const line = next ? text(next) : now.wait?.(); if (line) { helping.said = line; ctx.ui.toast(line, { icon: 'lead' }) } else stage = 9 }
   else if (stage === 1 && s > 90) { stage = 2; if (next) { point(ctx, now, brief(now), () => { const v = next.at(), a = Math.atan2(c.x - v.x, c.z - v.z); gaze(ctx, new THREE.Vector3(v.x + Math.sin(a) * 4.2, v.y + 1.5, v.z + Math.cos(a) * 4.2), v, 6, 40, { turn: true }) }); gone = 60 } }
-  else if (stage === 2 && s > 180) { stage = 3; point(ctx, null); ask(ctx, now, next) }
+  else if (stage === 2 && s > 180) { stage = 3; point(ctx, null); if (next?.more && !next.go) ctx.ui.toast(helping.said = next.more(), { icon: 'lead' }); else ask(ctx, now, next) }
   else if (stage === 3 && s > 260) { stage = 2; helping.idle = 100 }
 }
 /** Developer mode and tools: pretend so many seconds have passed. */
