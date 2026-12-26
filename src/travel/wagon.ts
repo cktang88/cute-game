@@ -197,7 +197,7 @@ function drive(dt: number, end: number, most: number) {
 }
 export function setupWagon(c: Ctx) {
   ctx = c; W = makeWagon(c.quality === 'low'); pull = makeCapybara(c.quality); pull.root.position.z = HITCH; W.pole.add(pull.root); W.root.visible = false; c.spaces.world.scene.add(W.root)
-  halos = W.lamps.map((_, i) => { const l = lamp(0, -90, 0, '#ffa646', 1, i < 2 ? 0.72 : 0.6); (l as Lamp).moves = true; l.on = 0; return l }); glow = glows(3); glow.mesh.name = 'wagon light'; c.spaces.world.scene.add(glow.mesh)
+  halos = W.lamps.map((_, i) => { const l = lamp(0, -90, 0, '#ffa646', 1, i < 2 ? 0.56 : 0.6); (l as Lamp).moves = true; l.on = 0; return l }); glow = glows(3); glow.mesh.name = 'wagon light'; c.spaces.world.scene.add(glow.mesh)
   const at = { space: 'world' as const, radius: 3.4, priority: 4 }
   c.interactables.add({ ...at, position: seatAt, prompt: () => w.aboard || !W.root.visible ? null : w.mode === 'wait' ? 'Climb in' : w.mode === 'roam' && w.v > 0.2 ? 'Wave it down' : null, interact: () => { if (w.mode === 'wait') board(); else if (w.mode === 'roam') { w.mode = 'halt'; speak(pick(LINES.stop)) } } })
 }

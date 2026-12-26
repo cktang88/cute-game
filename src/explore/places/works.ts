@@ -75,7 +75,7 @@ export function footbridge(ctx: Ctx) {
   site({ id: 'footbridge', x: p.ox, z: p.oz, r: 16, from: () => W(-9, 5.6, 9.5), to: () => W(.5, 1.6, 0), done: () => valley.has('footbridge'), key: () => `${T['fb-laid'] ?? 0}${held.length}${[0, 1, 2].map(i => +found.has(key(i))).join('')}`, parts, who: 'Marlow', wait: () => 'Three planks went down the river. They are stuck on its banks below here, each with a red rag on it.' })
   p.use(S[1] + 1.4, Y(0) + .5, HW, 1.5, () => valley.has('footbridge') ? 'Look at the edge of the middle plank' : null, () => ctx.ui.toast('Two sets of initials, cut with the same good knife: A.F. and M. The M has been gone over again since.', { kind: 'info' }), -1)
   for (const s of [-1, 1]) p.use(s * (end - .9), Y(end - 1) + .5, 0, 1.4, () => valley.has('footbridge') || held.length ? null : 'Read the notice', () => ctx.ui.toast('"BRIDGE UNWELL. Middle has gone down the river. Please go round, as I do, twice a day. - D., Post"', { kind: 'info' }), 1)
-  p.seat(-.5, Y(0) + .06, HW - .12, 0, 'Sit with your feet over the water', 1.2)
+  { const sit = p.seat(-.5, Y(0) + .06, HW - .12, 0, 'Sit with your feet over the water', 1.2), say = sit.prompt; sit.prompt = () => valley.has('footbridge') ? say() : null /* no plank, no seat */ }
 
   let was = false
   valley.watch('footbridge', (on, fresh) => {

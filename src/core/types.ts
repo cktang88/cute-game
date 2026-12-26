@@ -210,7 +210,8 @@ export interface Clock {
 export interface SaveApi {
   /** Register once, in setup. load() runs after every system is set up, only if there is saved data. */
   slice<T>(key: string, s: { save(): T; load(d: T): void }): void
-  write(): void
+  /** False if the previous save could not be safely replaced. */
+  write(): boolean
   clear(): void
 }
 /** Final image. Owned by the world stream (post-processing). */
