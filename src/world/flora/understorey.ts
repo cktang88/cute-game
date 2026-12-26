@@ -1,14 +1,20 @@
 import { ledges } from '../cliffs.ts'
-import { HALF, POIS, clamp, fbm, heightAt, lakeDistAt, noise, pathDist, rng, smooth } from '../layout.ts'
+import { HALF, POIS, asItWas, clamp, cleared, fbm, heightAt, lakeDistAt, noise, pathDist, rng, smooth } from '../layout.ts'
 import { fields, waterDist, zone } from './fields.ts'
-import { shutsView, theStand } from './place.ts'
+import { shutsView } from './place.ts'
+import { grown } from '../gorge.ts'
 import type { PlantId } from './plants.ts'
 import { Bag, onSlope } from './scatter.ts'
 type RGB = readonly [number, number, number]
 /** Ribbon of one species: a winding contour of noise, so drifts have direction and edges instead of confetti. */
 const ribbon = (x: number, z: number, seed: number, f: number, w: number) => 1 - smooth(w * 0.4, w, Math.abs(fbm(x * f + seed * 13.7, z * f + seed * 5.1, 2) - 0.5))
+/** Sown on the ground as it was before the passes were cut, so nothing in the valley moves; what stood on cut ground is buried, and still keeps its place from whatever is sown later. */
 export function plantBags(density: number): Map<PlantId, Bag> {
-  const F = fields(), r = rng(777), bags = new Map<PlantId, Bag>(), st = theStand(), bag = (k: PlantId) => { let b = bags.get(k); if (!b) bags.set(k, b = new Bag()); return b }
+  const bags = asItWas(() => sowAll(density)); for (const [k, { a }] of bags) for (let i = 0; i < a.length; i += 8) if (cleared(a[i], a[i + 2], /^(rock|stone|log)/.test(k) ? a[i + 3] : 0)) a[i + 1] = -99
+  return bags
+}
+function sowAll(density: number): Map<PlantId, Bag> {
+  const F = fields(), r = rng(777), bags = new Map<PlantId, Bag>(), st = grown(), bag = (k: PlantId) => { let b = bags.get(k); if (!b) bags.set(k, b = new Bag()); return b }
   const jit = (v: number, w = 0): RGB => { const a = 1 + (r() - 0.5) * v; return [a * (1 + w), a, a * (1 - w)] }
   const grad = (x: number, z: number, e: number) => onSlope((heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)), FLAT = /^(pebbles|leaves|petals|clover|moss|dock|twigs|cones|needles|husks|rock|stone|log|stump)/
   /** Half the daisies and poppies come from a second plant: other heights, buds, seed pods, flowers going over. */
