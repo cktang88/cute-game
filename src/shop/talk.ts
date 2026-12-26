@@ -133,7 +133,7 @@ export async function converse(ctx: Ctx, b: Body) {
       const opts: [string, () => Promise<Last | null>][] = [], sv = services[b.v.id], more = first ? null : choose(ctx, b)
       if (sv) opts.push([sv.label, async () => { sv.run(ctx); beside(ctx, b); await shut(ctx); return null }])
       if (more) opts.push(['And how is everything else?', async () => run(ctx, b, more)])
-      const od = first ? null : order(ctx, b), fit = od ? held(ctx, od) : []
+      const od = order(ctx, b) /* at a first meeting too: what they have just asked for may be in the bag already */, fit = od ? held(ctx, od) : []
       if (od && fit.length) opts.push([od.label, async () => { const id = fit.length > 1 ? await present(ctx, b, fit) : fit[0]; if (!id || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; ctx.audio.play('place'); return (await od.take(id)) ?? null }])
       if (!given && p.f >= 4 && gifts(ctx).length) opts.push(['I have something for you.', async () => { const id = await present(ctx, b, gifts(ctx).map(i => i.id)); if (!id || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; if (od?.fits(id)) return (await od.take(id)) ?? null; given = true; return give(ctx, b, id) }])
       const end = !opts.length; opts.push([['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null])

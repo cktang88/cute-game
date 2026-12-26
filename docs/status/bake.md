@@ -56,7 +56,7 @@ Flora's trees and bushes give my items: an old orchard west of home (about x -58
 
 ## Blind player after the first three new breads
 Found and made alone: who asked, what, by when; a focaccia and a soda bread by hand; reached Tilly. Liked: kneading, the cross opening, the finished loaves.
-- Worst: Tilly took the bread and the order stayed open. Cause: `converse()` in `src/shop/talk.ts` ignores orders at a first meeting (`first ? null : order(...)`) but still offers a present. Asked of shop; NOT fixed until that line changes.
+- Worst: Tilly took the bread and the order stayed open. Cause: `converse()` in `src/shop/talk.ts` ignores orders at a first meeting (`first ? null : order(...)`) but still offers a present. Fixed, with `dev/first.mjs` (bread and Nettle's ring at a first meeting); an older save whose bread was swallowed is paid once on loading.
 - Fixed by us: the order has a face, a sentence, a place and "in your kitchen"; it stands first and gold in the baking list; words for stretching and crumbly dough; no undo before the first cut; the oven says when to take it out and that it never burns; a loaf no longer keeps the turn of the one before (prints landed beside the paw); raw soda bread; a bowl under a cloth by the range.
 - Not done: laying the tomatoes by hand; the kitchen camera behind a wall on the way out (house); icons show a stock loaf.
 Trays: 1, 2 or 3 at once and "same again" once a thing has been made by hand (`dev/tray.mjs`). Sounds: dough, dent, oil, crust (from audio).
