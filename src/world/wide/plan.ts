@@ -102,12 +102,12 @@ const at = (id: string): V2 => { const q = site(id); return [q.x, q.z] }
 export interface Road { id: string; /** runs through the rim: the hills are cut to let it by */ pass?: LandId; pts: readonly V2[] }
 /** Each pass leaves a path of the valley. A ring road ties the lands together, and no land lies behind another. */
 export const ROADS: readonly Road[] = [
-  { id: 'pass-salt', pass: 'saltings', pts: [[104, 174], [80, 192], [60, 214], at('salt-gate'), [54, 272], at('salt-way')] },
+  { id: 'pass-salt', pass: 'saltings', pts: [[121, 169], [120, 182], [113, 197], [95, 205], [75, 212], [60, 225], at('salt-gate'), [54, 272], at('salt-way')] },
   { id: 'pass-drown', pass: 'drowned', pts: [[-174, 122], [-196, 148], at('drown-gate'), [-234, 208], at('drown-way')] },
-  { id: 'pass-elder', pass: 'elderwood', pts: [[-136, 22], [-168, 16], [-196, 14], at('elder-gate'), [-254, -6], [-284, -30], at('elder-way')] },
-  { id: 'pass-cap', pass: 'whitecap', pts: [[-36, -182], [-52, -206], at('cap-gate'), [-4, -246], [-8, -270], [-40, -288], [-44, -310], at('cap-way')] },
+  { id: 'pass-elder', pass: 'elderwood', pts: [[-136, 22], [-153, 20], [-172, 21], [-190, 22.5], [-207, 16], at('elder-gate'), [-254, -6], [-284, -30], at('elder-way')] },
+  { id: 'pass-cap', pass: 'whitecap', pts: [[-47, -173], [-56, -189], [-53, -207], at('cap-gate'), [-4, -246], [-8, -270], [-40, -288], [-44, -310], at('cap-way')] },
   { id: 'pass-heath', pass: 'heath', pts: [[116, -170], [142, -188], [172, -198], at('heath-gate'), [234, -200], [266, -212], at('heath-way')] },
-  { id: 'pass-amber', pass: 'amber', pts: [[160, 130], [192, 140], at('amber-gate'), [258, 150], at('amber-way')] },
+  { id: 'pass-amber', pass: 'amber', pts: [[147, 63.5], [161, 70], [181, 78], [200, 91], [213, 114], at('amber-gate'), [258, 150], at('amber-way')] },
 
   { id: 'salt-light', pts: [at('salt-way'), [84, 340], [100, 374], at('salt-light')] },
   { id: 'salt-cliff', pts: [at('salt-light'), [170, 398], at('salt-arch'), [246, 390], [276, 378], at('salt-dunes')] },

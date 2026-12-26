@@ -9,7 +9,7 @@ import { detailTexture } from './detail.ts'
 import { buildBackdrop, farUniforms } from './backdrop.ts'
 import { shadowProxy } from './sun.ts'
 import { CONTACT_GLSL, contactUniforms } from './contact.ts'
-import { growForest } from './gorge.ts'
+import { ghosts, growForest } from './gorge.ts'
 import { landAt, WIDE, WIDE_SIZE } from './lands.ts'
 import { STEP, streamLevel, WGRID, wideGrid } from './wide/ground.ts'
 import { wideColour, wideNormals } from './wide/look.ts'
@@ -238,7 +238,7 @@ function landPaint(V: number, at: (f: (v: number, x: number, z: number) => void)
   return { aLa: new THREE.BufferAttribute(a, 4, true), aLb: new THREE.BufferAttribute(b, 4, true), aLv: new THREE.BufferAttribute(lv, 1) }
 }
 export function createTerrain(ctx: Ctx) {
-  growForest()
+  growForest(); for (const g of ghosts()) ctx.spaces.world.colliders.add(g)
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
   const s = ctx.spaces.world.scene; buildChunks(s, terrainMaterial(ctx), ctx.quality === 'high', heightGrid, GRID, 1)
   if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)

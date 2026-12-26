@@ -226,7 +226,12 @@ let ground = H
 const inside = (x: number, z: number) => x > -HALF && z > -HALF && x < HALF && z < HALF
 export const heightAt = (x: number, z: number) => wideReady() && !inside(x, z) ? wideHeight(x, z) : sample(ground, x, z)
 /** Runs `f` as if the gorge had never been cut, so seeded placement that tests the ground keeps its sequence and nothing elsewhere moves. */
-export function beforeGorge<T>(f: () => T): T { ground = uncut; try { return f() } finally { ground = H } }
+export function beforeGorge<T>(f: () => T): T { const now = ground; ground = uncut; try { return f() } finally { ground = now } }
+let old: typeof H | null = null
+/** Runs `f` on the ground as it was before the passes were cut. Anything sown with shared dice must be sown in here, or one plant more or less at a pass moves everything sown after it. Then see to what stands where `cleared`. */
+export function asItWas<T>(f: () => T): T { if (!old) return f(); const now = ground; ground = old; try { return f() } finally { ground = now } }
+/** The ground here was cut for a pass, or a road runs over it: what was sown here has to go. */
+export const cleared = (x: number, z: number, r = 0) => !!old && Math.max(Math.abs(x), Math.abs(z)) < HALF - 1 && (roadDist(x, z) < 3 + r || Math.abs(sample(H, x, z) - sample(old, x, z)) > 0.12)
 /** Metres to the nearest path centre line (caps at 30). Paths are ~1.6 m half-width. */
 export const pathDist = (x: number, z: number) => sample(P, x, z)
 export function normalAt(x: number, z: number, e = 0.75): [number, number, number] {
@@ -266,7 +271,7 @@ export async function loadWide() {
   if (wideReady()) return
   await loadWideGround()
   // The valley's grid takes on what changed, the six passes and the far side of the rim, and keeps its own metre-fine detail everywhere else.
-  const was = H.slice(), at = (i: number, j: number) => was[clamp(j, 0, GRID - 1) * GRID + clamp(i, 0, GRID - 1)]
+  const was = old = H.slice(), at = (i: number, j: number) => was[clamp(j, 0, GRID - 1) * GRID + clamp(i, 0, GRID - 1)]
   for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
     const x = i - HALF, z = j - HALF; if (x * x + z * z < 130 * 130) continue
     const a = i & ~1, c = j & ~1, u = (i & 1) / 2, v = (j & 1) / 2, two = lerp(lerp(at(a, c), at(a + 2, c), u), lerp(at(a, c + 2), at(a + 2, c + 2), u), v)
