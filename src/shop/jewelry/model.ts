@@ -4,6 +4,8 @@ import { necks, type Line } from './forms/neck.ts'
 import { wrists } from './forms/wrist.ts'
 import { pins } from './forms/pin.ts'
 import { hairs } from './forms/hair.ts'
+import { crowns } from './forms/crown.ts'
+import { locks } from './forms/lock.ts'
 import { rings } from './forms/ring.ts'
 import { ears } from './forms/ear.ts'
 import type { Hole } from './check.ts'
@@ -34,6 +36,8 @@ export function forge(p: Piece) {
   if (p.design && p.form === 'pendant') { necks(s, p, stones, line); return s }
   if (p.design && p.form === 'brooch') { pins(s, p, stones); return s }
   if (p.design && p.form === 'hairpin') { hairs(s, p, stones); return s }
+  if (p.design && p.form === 'circlet') { crowns(s, p, stones); return s }
+  if (p.design && p.form === 'lock') { locks(s, p, stones, line); return s }
   if (p.design && p.form === 'bracelet') { wrists(s, p, stones); return s }
   const up = Math.PI / 2, down = -Math.PI / 2, sides = [0, Math.PI]
   /** an ornament growing out of the setting at angle `t`, from the end of its stub */

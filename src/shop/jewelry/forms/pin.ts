@@ -14,6 +14,8 @@ export function sheet(s: Smith, pts: THREE.Vector3[], t: number, z = 0, o: { hol
   s.put(G, WOOD[0], o.m); return z + t
 }
 export interface Pin { s: Smith; st: Stone[]; n: number; d: Detail; z: <T>(...v: [T, T, T, T]) => T; /** a stone soldered to a face at height `h` */ put: (g: Stone, x: number, y: number, h: number, r: number, long?: THREE.Vector3) => { eyes: THREE.Vector3[]; ends: THREE.Vector3[] }; /** the pin at the back, from `x` to `-x` */ back: (x: number, y: number, h?: number) => void; /** something below, if there is room for it: silk if that is the detail, else what `f` hangs */ below: (x: number, y: number, h: number, f?: (e: THREE.Vector3) => void) => void; pick: (i: number) => Stone }
+/** Tries `f` until it is clear of the stones, and does without if it never is. */
+export function trial(s: Smith, f: (i: number) => void, n = 8) { const k = s.made.length, u = s.units.length; s.fit(f, n); if (s.clash(k)) { s.made.length = k; s.units.length = u } }
 export const most = (s: Smith, g: Stone, r: number) => Math.max(...Array.from({ length: 12 }, (_, i) => s.reach(g, r, i / 12 * P2)))
 /** Five petals of sheet with a stone in the middle. Returns how far it reaches. */
 export function bloom(c: Pin, x: number, y: number, h: number, g: Stone, r: number, petals = 5, turn = UP) {

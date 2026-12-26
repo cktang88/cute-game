@@ -69,7 +69,15 @@ export const DESIGNS: Record<Form, Design[]> = {
     D('moth', 'Moth', 'Sits still if you have something woollen on.', 'after enamel and gold insects of the 1900s', 1, 7, 26),
     D('pebble', 'Pebble ring', 'Every stone found on a walk, and then polished for a month.', 'after Scottish agate brooches', 1, 7, 18),
     D('sun', 'Sunburst', 'For grey days. It has no other setting.', 'after star and sun brooches of the 1880s', 1, 7, 22),
-  ], circlet: [], hairpin: [
+  ], circlet: [
+    D('band', 'Bandeau', 'Sits low and says little. Everybody hears it.', 'after low brow bands of 1910s Paris', 1, 7, 8, true),
+    D('wreath', 'Wreath', 'Leaves that will not be on the path by Tuesday.', 'after gold leaf wreaths of ancient Greece', 1, 7, 16, true),
+    D('fan', 'Sun rays', 'Goes up in the middle, like good news.', 'after the kokoshnik headdress of Russia', 1, 7, 40),
+    D('drop', 'Brow drop', 'One stone, exactly where you frown.', 'after forehead pendants of north India', 1, 7, 26),
+    D('tide', 'Tide', 'In and out, all the way round.', 'after wave scrolls on gold bands of the Greek islands', 1, 7, 24),
+    D('moon', 'Moon and stars', 'For being seen home by.', 'after star and crescent tiaras of the 1880s', 1, 7, 38),
+    D('flowers', 'Meadow', 'A meadow that has agreed to hold still.', 'after midsummer crowns, which last one evening', 1, 7, 30),
+  ], hairpin: [
     D('stick', 'Hair stick', 'One long pin. It has been holding things together for years.', 'after the long hairpins of Korea', 1, 3, 4, true),
     D('fork', 'Hair fork', 'Two prongs, so it cannot turn round and look at you.', 'after two-pronged pins of Tang China', 1, 5, 8, true),
     D('clip', 'Clip', 'Shuts with a small click, and that is that.', 'after hair slides of the 1930s', 1, 7, 8, true),
@@ -92,6 +100,12 @@ export const DESIGNS: Record<Form, Design[]> = {
     D('spring', 'Coiled bracelet', 'Goes round three times to be certain.', 'after gold spiral bracelets of Roman Egypt', 1, 3, 14),
     D('ends', 'Two ends', 'Two ends of one rope, not speaking, but close.', 'after penannular bangles of Egypt and Iron Age gold', 2, 4, 14),
     D('hinged', 'Hinged bracelet', 'Opens like a book. Closes like an argument.', 'after Byzantine bracelets closed with a pin', 1, 7, 28),
-  ], lock: [],
+  ], lock: [
+    D('cloud', 'Cloud', 'The usual shape for a long life. It has worked so far.', 'after Chinese cloud shaped locks given to children', 1, 5, 10, true),
+    D('chest', 'Padlock', 'Looks after something. Will not say what.', 'after bar shaped padlocks of China', 1, 7, 12, true),
+    D('gourd', 'Gourd', 'Two rooms, both full of luck.', 'after gourd charms of China', 1, 6, 16),
+    D('fish', 'Fish', 'For always having a little left over.', 'after fish shaped locks and charms of China', 1, 7, 20),
+    D('peach', 'Peach', 'Take three thousand years to ripen. Worth the wait.', 'after peach charms for long life', 1, 7, 18),
+  ],
 }
 export const designOf = (f: Form, id?: string) => id ? DESIGNS[f]?.find(d => d.id === id) : undefined
