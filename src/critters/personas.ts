@@ -35,6 +35,19 @@ const WHO: Record<string, Persona> = {
   'cat#26262c': { eye: 1.06, lid: 0.1, low: 0.12, flat: 0.2, slit: 0, grin: 0, glow: 1.35, pupil: 0.56, brow: [0.45, 0.06, 0.7], thick: 0.7, cock: 0.2, curve: 0.45, pitch: -0.08, roll: 0.04, glance: 2.8, blink: 0.62 },
   // worried about the time: small eyes, brows up in the middle, head forward
   'mouse#8d9098': { eye: 0.97, lid: 0.03, low: 0.04, flat: 0, glow: 1.2, brow: [0.7, 0.2, 0.5], thick: 0.7, grin: 0.2, curve: 0.6, pitch: -0.03, roll: 0.06, ear: 0.24, glance: 0.55 },
+  // Pell: receives everything. Upright, very open eyes, and nothing given away but the brows
+  'puffin#33363f': { eye: 1.04, lid: 0, low: 0.06, flat: 0, glow: 1.2, brow: [0.45, 0.2, 0.4], pitch: -0.07, roll: 0, glance: 2.6, blink: 0.22, hat: '#3f6488', band: '#e9dcc0' },
+  // Hobday: enormous behind the glasses, half asleep, delighted
+  'sloth#94845f': { eye: 1.1, lid: 0.18, low: 0.1, flat: 0, glow: 1.2, brow: [0.5, 0.25, 0], curve: 0.7, pitch: 0.03, roll: 0.1, glance: 3.4, blink: 0.7 },
+  // Hatch and Weir: one brow each, and never the same one
+  'beaver#8f5a36': { eye: 1, lid: 0.05, low: 0.1, flat: 0.1, brow: [0.35, 0.08, 0.7], cock: 0.18, curve: 0.45, pitch: -0.03, roll: 0.05, glance: 1.4 },
+  'beaver#6b4a3a': { eye: 1, lid: 0.05, low: 0.1, flat: 0.1, brow: [0.35, 0.08, 0.7], cock: -0.18, curve: 0.45, pitch: -0.03, roll: -0.05, glance: 1.4 },
+  // Tamsin: looks a long way off, and is glad of company
+  'cow#b87445': { eye: 1, lid: 0.12, low: 0.12, flat: 0, brow: [0.5, 0.2, 0.3], curve: 0.75, wide: 1.1, grin: 1.2, pitch: -0.04, roll: 0.05, glance: 2.4, blink: 0.34 },
+  // Umber: head on one side, listening
+  'koala#a3a1a6': { eye: 0.98, lid: 0.06, low: 0.08, flat: 0, brow: [0.4, 0.16, 0.4], curve: 0.5, pitch: 0.04, roll: 0.13, ear: 0.08, glance: 2 },
+  // Edda: has not slept, and would not have missed it
+  'bear#f1ead9': { eye: 1.1, lid: 0, low: 0, flat: 0, glow: 1.4, brow: [0.85, 0.2, 0.5], curve: 0.6, pitch: -0.08, roll: -0.05, glance: 0.6, blink: 0.12 },
 }
 const PLAIN: Persona = { eye: 1, lid: 0, low: 0, flat: 0, brow: [0, 0, 0] }
 /** Only for the people of the valley. The player's face is their own, whatever coat they pick. */
