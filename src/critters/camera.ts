@@ -5,7 +5,7 @@ import { heightAt, pathDist } from '../world/layout.ts'
 import { settings } from '../core/settings.ts'
 import { look } from './input.ts'
 import { MOVE } from './moves.ts'
-import { beyond, hold, pivot, place, rise, round, tether } from './indoor.ts'
+import { roundRoom, beyond, hold, pivot, place, rise, round, tether } from './indoor.ts'
 import { setVeil } from './veil.ts'
 import { env, newFrame, social, Spring } from './rig.ts'
 
@@ -123,7 +123,8 @@ export function createCamera(ctx: Ctx): Cam {
       const pitchTo = Math.min(1.25, api.pitch + tendBy * tk); yaw += dy * e; pitch += (pitchTo - pitch) * e
       { const fast = Math.abs(dy * e) / Math.max(dt, 1e-4) > 1.6; beyond.k = fresh ? 1 : cl(beyond.k + (fast ? -dt * 5 : dt * 1.6), 0, 1) }
       const h = p.look.size * (p.state === 'sit' ? 0.62 : 0.86), calm = steady ? 0 : 1
-      if (fresh) { yaw = api.yaw; pitch = pitchTo; sy.x = p.position.y; sy.v = 0; ahead.set(0, 0, 0); dist = room = api.distance }
+      if (fresh && inside && roundRoom(p.position)) api.pitch = Math.max(api.pitch, 0.5)
+      if (fresh) { yaw = api.yaw; pitch = Math.max(pitchTo, api.pitch); sy.x = p.position.y; sy.v = 0; ahead.set(0, 0, 0); dist = room = api.distance }
       Q.set(v.x, 0, v.z).multiplyScalar(0.075 * calm); ahead.lerp(Q, 1 - Math.exp(-dt * 2.6))
       { const g0 = steady && !fresh && p.state === 'jump' ? ctx.space.groundAt(p.position.x, p.position.z, p.position.y + 0.1) : NaN; aloft = p.state === 'jump' ? Math.min(1.3, aloft + 4 * dt) : 0; const to = g0 > -1e3 ? Math.max(g0, p.position.y - aloft) : p.position.y; floor = !steady || fresh ? to : floor + (to - floor) * (1 - Math.exp(-dt * 14)) } // a hop does not take the horizon with it: the view follows the ground below
       settle = fresh ? 0.3 : settle - dt
