@@ -112,6 +112,7 @@ function gift(k: Elder, f: Find, id: string, n: number, p: THREE.Vector3) {
   if (k === 'truffle') { sound('dig', p, 0.8, 0.8); burst('dust', p, { n: 7, speed: 1, up: 1, size: 0.35, colors: ['#8d6a48'] }); chipBurst(p, '#5b3f2b', { n: 12, speed: 1.7, up: 2.6, size: 0.06 }) }
   else if (k === 'resin') { sound('mine', p, 1.7, 0.6); sound('gem', p, 1.1, 0.6); chipBurst(p, '#ffb431', { n: 10, speed: 1.8, up: 2.6, size: 0.05 }); chipBurst(p, '#8c4a2e', { n: 6, speed: 1.4, up: 2, size: 0.07 }); burst('spark', p, { n: 9, speed: 1.2, up: 1.6, size: 0.12, life: 0.6, colors: ['#ffe39a', '#ffffff'] }) }
   else if (k === 'tile') { sound('mine', p, 1.9, 0.5); sound('ting', p, 1.3, 0.7); burst('dust', p, { n: 6, speed: 0.9, up: 0.8, size: 0.3, colors: ['#cfc4ac'] }) }
+  else if (k === 'foxfire') { sound('mine', p, 1.8, 0.35); sound('ting', p, 1.5, 0.5); burst('spark', p, { n: 14, speed: 1.1, up: 1.8, size: 0.12, life: 0.9, colors: ['#8ff2f4', '#ffffff', '#3fb4e6'] }) }
   else if (k === 'cone') { sound('rustle', p, 0.8, 0.8); chipBurst(p, '#a8693a', { n: 8, speed: 1.4, up: 2, size: 0.06 }) }
   else if (k === 'hoard') { sound('rustle', p, 0.7, 0.8); sound('discover', p, 1.1, 0.5); burst('leaf', p, { n: 9, speed: 1.4, up: 2.2, size: 0.09, colors: ['#a8693a', '#7fb548'] }); burst('spark', p, { n: 12, speed: 1.4, up: 2, size: 0.12, life: 0.7, colors: ['#ffe39a', '#ffffff'] })
     // nuts, and under them whatever else somebody could not do without
@@ -171,7 +172,7 @@ export const shoreSystem: System = {
     // a pearl gleams between the lips of its oyster, for those who look before they open
     extraGlints.add(() => { const p = c.player.position; for (const f of finds) if (f.kind === 'oyster' && Math.hypot(f.x - p.x, f.z - p.z) < 30 && out(f) && dry(f) && full(f)) haloAdd(f.x, f.y + 0.24, f.z, 0.5, '#ffeef4', 0.55); else if (f.kind === 'resin' && Math.hypot(f.x - p.x, f.z - p.z) < 60 && out(f)) haloAdd(f.x, f.y + 0.38, f.z, 0.6, '#ffc14d', 0.28) })
     // it is dark in the wood: a few fireflies keep company with whatever lies there
-    c.spaces.world.scene.add(flies); extraGlints.add(() => { const p = c.player.position; if (p.x > -180) return; for (const f of finds) if (elder(f.kind) && f.kind !== 'resin' && out(f) && Math.hypot(f.x - p.x, f.z - p.z) < 45) haloAdd(f.x, f.y + 0.4, f.z, 0.7, '#e6d58a', 0.16) })
+    c.spaces.world.scene.add(flies); extraGlints.add(() => { const p = c.player.position; if (p.x > -180) return; for (const f of finds) if (elder(f.kind) && f.kind !== 'resin' && out(f) && Math.hypot(f.x - p.x, f.z - p.z) < 45) f.kind === 'foxfire' ? haloAdd(f.x, f.y + 0.35, f.z, 1.7, '#3fc4e6', 0.3) : haloAdd(f.x, f.y + 0.4, f.z, 0.7, '#e6d58a', 0.16) })
     c.save.slice<[string, number][]>('shore', { save: () => finds.filter(f => f.back > c.clock.day).map(f => [f.key, f.back]), load: l => { for (const f of finds) f.back = 0; for (const [k, b] of l) { const f = finds.find(q => q.key === k); if (f) f.back = b } dirty = true } })
   },
   update(c) { if (!finds.length || c.space.id !== 'world') return; if (!looked) clearOfWalls(); if (c.time > looks) { looks = c.time + 1; rollOut() } const p = c.player.position; if (p.z < 180 && p.x > -180) { flies.visible = false; return } if (dirty || Math.abs(wet - tide.level) > 0.06 || Math.hypot(p.x - last.x, p.z - last.z) > 1.5) refresh() },
