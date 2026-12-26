@@ -19,6 +19,8 @@ export const WIDE = !!asked && asked.get('wide') !== '0' && !lost
 export const ALL_OPEN = !asked || asked.get('wide') === 'all' || asked.has('xp') || !!(kept.dev && kept.openLands)
 /** The lands that are finished. The passes and roads into the others are barred (wide/bars.ts, canGo). */
 export const OPEN: ReadonlySet<LandId> = new Set<LandId>(ALL_OPEN ? ['valley', 'saltings', 'drowned', 'elderwood', 'whitecap', 'heath', 'amber'] : ['valley', 'saltings'])
+/** Whitecap's first district, Snow Cross (crossAt in wide/plan.ts), open by itself while the rest of the land is still shut. ?wide=snow tries it out. */
+export const SNOW_OPEN = ALL_OPEN || asked?.get('wide') === 'snow'
 export type LandId = 'valley' | 'saltings' | 'drowned' | 'elderwood' | 'whitecap' | 'heath' | 'amber'
 /** Never negative, add up to one. */
 export type LandWeights = Record<LandId, number>
