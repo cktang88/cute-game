@@ -37,7 +37,7 @@ export function rebuild(l: Live, only = false) {
 }
 /** A thing where it sits, on the snow as it is now. */
 export function placed(o: Op, l: Pick<Live, 'body'>) { return thing(ctx, o, l.body) }
-export const newMan = (x: number, z: number, balls: Ball[], ops: Op[] = []): Man => { const h = (a: number, b: number) => drawnHeight(x + a, z + b), m: Man = { id: ++snow.n, x: +x.toFixed(3), y: +h(0, 0).toFixed(3), z: +z.toFixed(3), gx: +((h(0.4, 0) - h(-0.4, 0)) / 0.8).toFixed(3), gz: +((h(0, 0.4) - h(0, -0.4)) / 0.8).toFixed(3), balls, ops, day: day(), cap: 0, yaw: 0 }; snow.list.push(m); return m }
+export const newMan = (x: number, z: number, balls: Ball[], ops: Op[] = []): Man => { const h = (a: number, b: number) => drawnHeight(x + a, z + b), m: Man = { id: ++snow.n, x: +x.toFixed(3), y: +h(0, 0).toFixed(3), z: +z.toFixed(3), gx: +((h(0.4, 0) - h(-0.4, 0)) / 0.8).toFixed(3), gz: +((h(0, 0.4) - h(0, -0.4)) / 0.8).toFixed(3), balls, ops, day: day(), cap: 0, yaw: 0 }; m.gr = Array.from({ length: 8 }, (_, i) => { const a = i / 4 * Math.PI, X = Math.sin(a) * 0.7, Z = Math.cos(a) * 0.7; return +(h(X, Z) - m.y - m.gx * X - m.gz * Z).toFixed(3) }); snow.list.push(m); return m }
 export function drop(m: Man) { snow.list = snow.list.filter(o => o !== m); unlive(m.id) }
 export const nearestMan = (x: number, z: number, r: number) => snow.list.filter(m => Math.hypot(m.x - x, m.z - z) < r + (m.balls[0]?.r ?? 0)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] as Man | undefined
 
@@ -46,7 +46,7 @@ export function menTick(dt: number) {
   if (!WIDE || !wideReady() || ctx.space.id !== 'world') return; const P = ctx.player.position, eye = ctx.cam.camera.position
   if ((slow -= dt) < 0) { slow = 0.5; let built = false; const now = day()
     for (const m of [...snow.list]) { const d = Math.hypot(m.x - P.x, m.z - P.z), snows = falling.now > 0; m.cap = Math.max(0, Math.min(1, m.cap + (snows ? 0.5 / 100 : -0.5 / 1400)))
-      if (!isMan(m) && work.id !== m.id && now - m.day > 1.5 && d > 40) { drop(m); continue } // a ball nobody came back for has gone into the snow again
+      if (!isMan(m) && !m.stay && work.id !== m.id && now - m.day > 1.5 && d > 40) { drop(m); continue } // a ball nobody came back for has gone into the snow again
       if (d < 110 && !live.has(m.id)) { if (!built) { lively(m); built = true } } else if (d > 135 && live.has(m.id) && work.id !== m.id) unlive(m.id); else { const l = live.get(m.id); if (l && work.id !== m.id && !built) { if (Math.abs(softOf(m) - l.soft) > 0.05) { rebuild(l); built = true } else if (l.farDue && d > 9) { put(l.far, l.body, 0.075); l.farDue = false; built = true } } } } }
   for (const l of live.values()) { const d = l.g.position.distanceTo(eye), u = l.mat.userData.u, far = d > 20 && !l.farDue && work.id !== l.m.id; l.far.visible = far; l.near.visible = !far; l.deco.visible = d < 70; u.uCap.value = l.m.cap; u.uOld.value = l.soft }
 }

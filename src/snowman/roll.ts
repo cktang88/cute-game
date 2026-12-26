@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { bar } from '../play/bar.ts'
+import { quiet } from '../core/interact.ts'
 import { onIce } from '../world/ice.ts'
 import { canGo } from '../world/layout.ts'
 import { press } from '../world/prints.ts'
@@ -92,13 +93,16 @@ function worse(dx: number, dz: number) { const B = r!.b.pos; for (const c of ctx
 function grip(yaw: number) { const { b } = r!, k = size(), y = cl(ctx.player.position.y + 0.42 * k - b.pos.y, -b.r * 0.2, b.r * 0.75) / b.r; for (const i of [0, 1]) { const a = yaw + Math.PI + (i ? 1 : -1) * Math.min(0.75, 0.13 * k / b.r), h = Math.sqrt(1 - y * y); tmp.set(Math.sin(a) * h, y, Math.cos(a) * h); const R = b.out(tmp) + 0.012; hands[i].copy(b.pos).addScaledVector(tmp, R) } }
 
 // ------------------------------------------------------------------ thrown, gently
+let struck: (at: THREE.Vector3) => boolean = () => false; export const hitBy = (f: typeof struck) => { struck = f }
 interface Shot { b: Rolling; v: THREE.Vector3; t: number }
 const shots: Shot[] = []; export const landed: { at: THREE.Vector3; t: number }[] = []
 function toss() { const q = r!, b = q.b, P = ctx.player.position, y = ctx.cam.yaw + Math.PI, dir = Math.abs(wrap(y - q.dir)) < 1.6 ? y : q.dir; r = null; ctx.player.carry(null); ctx.player.yaw = dir; void ctx.player.act('place'); b.pos.set(P.x + Math.sin(dir) * 0.3, P.y + 0.75 * size(), P.z + Math.cos(dir) * 0.3); shots.push({ b, v: V().set(Math.sin(dir) * 6.5, 3.1, Math.cos(dir) * 6.5), t: 0 }); ctx.audio.play('snow-spray', { at: P, pitch: 1.6, volume: 0.35 }) }
-function fly(dt: number) { for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i], b = s.b.pos; s.t += dt; s.v.y -= 9 * dt; b.addScaledVector(s.v, dt); s.b.q.premultiply(tq.setFromAxisAngle(tmp.set(s.v.z, 0, -s.v.x).normalize(), dt * 7)); let hit = b.y < drawnHeight(b.x, b.z) + 0.05; if (!hit && s.t > 0.06) for (const c of ctx.spaces.world.colliders) if (c.kind === 'circle' && Math.hypot(b.x - c.x, b.z - c.z) < c.r + 0.07 && b.y > (c.y0 ?? -99) && b.y < (c.y1 ?? 99)) { hit = true; break }
+function fly(dt: number) { for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i], b = s.b.pos; s.t += dt; s.v.y -= 9 * dt; b.addScaledVector(s.v, dt); s.b.q.premultiply(tq.setFromAxisAngle(tmp.set(s.v.z, 0, -s.v.x).normalize(), dt * 7)); let hit = b.y < drawnHeight(b.x, b.z) + 0.05 || s.t > 0.06 && struck(b); if (!hit && s.t > 0.06) for (const c of ctx.spaces.world.colliders) if (c.kind === 'circle' && Math.hypot(b.x - c.x, b.z - c.z) < c.r + 0.07 && b.y > (c.y0 ?? -99) && b.y < (c.y1 ?? 99)) { hit = true; break }
   if (hit || s.t > 4) { for (let j = 0; j < 9; j++) spray(b.x, b.y, b.z, Math.sin(j * 0.7) * 1.1 - s.v.x * 0.06, Math.cos(j * 0.7) * 1.1 - s.v.z * 0.06, 0.4); press('body', b.x, b.z, j0++, 0.22, 0.6); ctx.audio.play('snow-land', { at: b, pitch: 1.7, volume: 0.5 }); landed.push({ at: b.clone(), t: ctx.time }); if (landed.length > 4) landed.shift(); s.b.free(); shots.splice(i, 1) } } }
 let j0 = 0
+const none = () => true
 export function rollTick(dt: number) {
+  if (r && !quiet.hides) quiet.hides = none; else if (!r && quiet.hides === none) quiet.hides = null // both paws are on the snow
   if (shots.length) fly(dt); if (!r) { if (loft) { loft = 0; bar(ctx, null) } near = null; return } loft = 1; const q = r, B = q.b.pos
   if (q.stage === 'loose') { bar(ctx, [{ a: 'interact', label: 'Press it down' }], 'shove it about'); if (q.t > 0.15 && ctx.input.pressed('interact')) fix(); return } if (q.stage === 'lift') { bar(ctx, null); return }
   near = snow.list.filter(m => m.balls.length && m.balls.length < 6 && Math.hypot(m.x - B.x, m.z - B.z) < m.balls[0].r + q.b.r + 0.34).sort((a, b) => Math.hypot(a.x - B.x, a.z - B.z) - Math.hypot(b.x - B.x, b.z - B.z))[0] ?? null; if (near && topOf(near).y + topOf(near).r > 2.3) near = null
