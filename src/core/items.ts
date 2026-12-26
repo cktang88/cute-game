@@ -8,7 +8,7 @@ function find(id: string) {
   for (const [p, make] of families) if (id.startsWith(p) && (d = make(id) ?? undefined)) { defs.set(id, d); return d }
 }
 /** Pictures from an earlier visit, and somebody who keeps new ones. */
-export const iconShelf = { keep: null as ((id: string, url: string) => void) | null, put(id: string, url: string) { if (!icons.has(id) && !redrawn.has(id)) icons.set(id, url) } }
+export const iconShelf = { /** cut from a sheet that came with the game */ ready: null as ((id: string) => string) | null, keep: null as ((id: string, url: string) => void) | null, put(id: string, url: string) { if (!icons.has(id) && !redrawn.has(id)) icons.set(id, url) } }
 const redrawn = new Set<string>()
 let r: THREE.WebGLRenderer | null = null
 export const items: ItemsApi = {
@@ -25,6 +25,7 @@ export const items: ItemsApi = {
   redraw(id) { icons.delete(id); redrawn.add(id) },
   icon(id) {
     if (icons.has(id)) return icons.get(id)!
+    const got = redrawn.has(id) ? '' : iconShelf.ready?.(id); if (got) { icons.set(id, got); return got }
     const gem = cutStone(id); if (gem) { icons.set(id, gem); return gem }
     r ??= new THREE.WebGLRenderer({ alpha: true }); const u = linocut(r, items.model(id), items.get(id).color, id); icons.set(id, u); if (u && !redrawn.has(id)) iconShelf.keep?.(id, u); return u
   },
