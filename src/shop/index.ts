@@ -22,6 +22,7 @@ import { arrive, bodies, club, setupFolk, spot, type Body, updateFolk, willing }
 import { registerKeepsakes } from './keepsakes.ts'
 import { pellTest, pellTick, setupPell } from './pell.ts'
 import { flockTest, flockTick, setupFlock } from './flock.ts'
+import { setupCoast } from './coast.ts'
 import { hareTest, hareTick, setupHare } from './hare.ts'
 import { hobdayTest, hobdayTick, setupHobday } from './hobday.ts'
 import { leadsTest, leadsTick, setupLeads } from './leads.ts'
@@ -74,7 +75,7 @@ export const shopTest = { ware: wareAt, ansel: anselTest, after: afterTest, work
 export const shopSystems: System[] = [{
   name: 'shop',
   setup(ctx) {
-    registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupWorks(ctx); setupWeek(ctx); setupFish(ctx); setupLost(ctx); hail.converse = converse; setupHail(ctx); setupLeads(ctx); setupPell(ctx); setupHobday(ctx); setupHare(ctx); setupFlock(ctx); setupUnlock(ctx); setupCollection(ctx); hints.trays = openTrays; refill(ctx); seatSable()
+    registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupWorks(ctx); setupWeek(ctx); setupFish(ctx); setupLost(ctx); hail.converse = converse; setupHail(ctx); setupLeads(ctx); setupPell(ctx); setupHobday(ctx); setupHare(ctx); setupFlock(ctx); setupCoast(ctx); setupUnlock(ctx); setupCollection(ctx); hints.trays = openTrays; refill(ctx); seatSable()
     setupTalk(ctx); setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' && !willing.has(b) ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
     registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', main: true, when: d => d.category === 'jewelry', run: id => { wear(ctx, S.worn === id ? '' : id); ctx.audio.play('place'); return false } })
     initState(ctx, () => { if (S.worn) wear(ctx, S.worn); raise(ctx); dress(ctx); registerMet(); refill(ctx); loaded = true })

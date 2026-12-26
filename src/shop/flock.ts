@@ -28,7 +28,7 @@ const steps = (): Step[] => { const salt = c.inventory.count(SALT) > 0
     { text: 'Be at the fold at seven', count: seven() ? undefined : 'evening', done: has('sh-home'), at: { x: FOLD.x, z: FOLD.z } }] }
 
 function call() {
-  f = createSheep(c, { x: GIANT.x, z: GIANT.z, r: 34, count: SHEEP.length, fold: FOLD, windy: () => 0.18, fixed: () => busy }); f.group.name = 'shop:the seven sheep'
+  f = createSheep(c, { x: GIANT.x, z: GIANT.z, r: 34, count: SHEEP.length, fold: FOLD, windy: () => 0.18, fixed: () => busy, name: i => SHEEP[i].name, at: SHEEP.map((_, i) => place(i)), home: SHEEP.map((_, i) => has('sh-home') ? night() : inside(i)) }); f.group.name = 'shop:the seven sheep'
   f.flock.forEach((s, i) => { s.size = i === 6 ? 0.8 : 0.96 + (i % 3) * 0.07; set(s, i, has('sh-home') ? night() : inside(i)) })
 }
 const night = () => c.clock.hour >= 19 || c.clock.hour < 8
@@ -54,7 +54,7 @@ async function evening() {
     await fade(true); if (c.clock.hour < 19) c.clock.hour = 19; const tall = c.cam.camera.aspect < 1, [px, pz] = gate(1.1, 1.9), [ux, uz] = gate(2.5, 3.1), toGate = Math.atan2(gate(0.4)[0] - ux, gate(0.4)[1] - uz)
     P.teleport(ux, uz, toGate); back = lend(V(px, pz), Math.atan2(gate(3)[0] - px, gate(3)[1] - pz)); let k = 0
     const line = f.flock.map((s, i) => ({ s, i })).filter(q => !q.s.home).sort((a, b) => +(a.i === 2) - +(b.i === 2)); for (const { s, i } of line) { const [x, z] = gate(4.2 + k * 1.15, (k % 2 ? 0.35 : -0.35) - 0.4); set(s, i, false); s.x = s.gx = x; s.z = s.gz = z; s.y = heightAt(x, z); s.wait = 99; s.graze = 0; k++; s.yaw = s.face = Math.atan2(gate(0)[0] - x, gate(0)[1] - z) }
-    const [ex, ez] = gate(tall ? 9.6 : 8.6, tall ? 4.4 : 6.2), [tx, tz] = gate(1.4, tall ? 1.35 : 0.5); c.cam.focus({ position: V(ex, ez, tall ? 3 : 2.3), target: V(tx, tz, 0.55), fov: tall ? 60 : 44, soft: 0 }); await wait(0.6); await fade(false)
+    const [ex, ez] = gate(tall ? 9.6 : 8.8, tall ? 4.4 : 3.7), [tx, tz] = gate(1.4, tall ? 1.35 : 0.8); c.cam.focus({ position: V(ex, ez, tall ? 3 : 2.3), target: V(tx, tz, 0.55), fov: tall ? 60 : 44, soft: 0 }); await wait(0.6); await fade(false)
     const b = pellTest.b; await tete(c, b, async say => {
       void b.rig?.act('wave'); await say([has('pl-met') ? SEVEN[0] : NEW]); const go = say([SEVEN[1]]); walking = line; await go; await wait(3 + line.length * 1.1); await bit(say, YES)
     }, { staged: true })
