@@ -200,7 +200,7 @@ export function openBench(ctx: Ctx) {
     const lineAt = (a: number, r: number, c: string) => { const l = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.62, 0.62], [1.0, 0.36], [1.24, 0.03], [1.02, -0.36], [0.62, -0.66]].map(([x, y]) => new THREE.Vector3(Math.cos(a) * x * r, y * r, Math.sin(a) * x * r))), 20, 0.02, 6), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })); return l }
     const ang = (i: number) => (i + 0.5) / 8 * TAU, lines = done.map((_, i) => { const l = lineAt(ang(i), 1.06, '#ffd890'); dop.add(l); return l }), guide = lineAt(Math.PI / 2, 1.2, '#ffffff'); (guide.material as THREE.MeshBasicMaterial).opacity = 0.75; tilt.add(guide)
     pips.replaceChildren(...done.map(() => h('i'))); caption(`${CUT_INFO[shape].label}, ${GEM_INFO[g].label}`, 'Space or a tap, as each line meets the light. A and D if you would rather turn it yourself.')
-    side.replaceChildren(sect('At the wheel', '', h('p', 'soft', 'Eight cuts. It goes around as often as you like, and the stone has all day.' + (isRound(shape) ? ' Then a long polish, until the corners forget they were corners.' : ''))), h('div', 'grow'), (() => { const f = h('div', 'sb-foot'), b = h('button', 'btn quiet', 'Honest work will do'); b.onclick = () => settle(0); f.append(h('div', 'soft'), b); return f })())
+    side.replaceChildren(sect('At the wheel', '', h('p', 'soft', 'Eight cuts. It goes around as often as you like, and the stone has all day.' + (isRound(shape) ? ' Then a long polish, until the corners forget they were corners.' : ''))), h('div', 'grow'), (() => { const f = h('div', 'sb-foot'), b = h('button', 'btn quiet', 'Honest work will do'); b.onclick = () => settle(0, true); f.append(h('div', 'soft'), b); return f })())
     let rot = 0.2, n = 0, over = 0, jolt = 0, cool = 0; const SPD = TAU / 8 / 0.68
     const near = () => { let b = -1, e = 9; done.forEach((d, i) => { if (d >= 0) return; const x = Math.atan2(Math.sin(ang(i) - rot - Math.PI / 2), Math.cos(ang(i) - rot - Math.PI / 2)); if (Math.abs(x) < Math.abs(e)) { e = x; b = i } }); return [b, e] as const }
     benchTest.aim = () => near()[1]
@@ -220,11 +220,11 @@ export function openBench(ctx: Ctx) {
     }
   }
   /** The stone goes into the metal: a few touches, or hold it down. It cannot fail, and it does not change what the piece is worth. */
-  function settle(q: 0 | 1 | 2) {
+  function settle(q: 0 | 1 | 2, leave = false) {
     if (phase !== 'cut') return; if (plain) { finish(q); return }
     const p: Piece = { ...shown(), stones: [...pick.stones], cuts: [...pick.cuts], quality: q }, a = parts = new Assembly(p), n = a.steps, says = HANDS[a.kind]; phase = 'set'; benchTest.phase = phase; benchTest.aim = () => 0; st.lean = 0; held = false; st.parts(p, a)
-    let goal = 0, cur = 0, heard = 0, hold = 0, still = 0, auto = !!S.helped?.includes(p.form); const mine = !auto
-    pips.replaceChildren(...Array.from({ length: n }, () => h('i'))); caption(says.title, auto ? 'You have done this often enough. Your hands know.' : 'Space or a tap for each, or simply hold it down.')
+    let goal = 0, cur = 0, heard = 0, hold = 0, still = 0, auto = leave || !!S.helped?.includes(p.form); const mine = !auto
+    pips.replaceChildren(...Array.from({ length: n }, () => h('i'))); caption(says.title, leave ? 'This part is done for you as well.' : auto ? 'You have done this often enough. Your hands know.' : 'Space or a tap for each, or simply hold it down.')
     const f = h('div', 'sb-foot'), doIt = h('button', 'btn quiet', 'Do it for me'); doIt.onclick = () => { auto = true; f.remove() }; f.append(h('div', 'soft'), doIt); const more = h('div')
     if (mine && (S.byHand?.[p.form] ?? 0) >= 2) { const b = h('button', 'btn quiet', `Always do it for me: ${FORM_INFO[p.form].label.toLowerCase()}`); b.onclick = () => { S.helped = [...S.helped ?? [], p.form]; auto = true; more.replaceChildren(); f.remove() }; more.append(b) }
     side.replaceChildren(sect(says.title, '', h('p', 'soft', says.note)), more, h('div', 'grow'), ...(mine ? [f] : []))

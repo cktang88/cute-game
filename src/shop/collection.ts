@@ -1,7 +1,7 @@
 /** The trays: a true copy of everything you have ever made, kept for good. Not an item: it cannot be sold, lost or given away. Drawn by tray.ts. */
 import type { Ctx } from '../core/types.ts'
 import { decode, encode, USUAL, type Piece } from './jewelry/spec.ts'
-import { S } from './state.ts'
+import { S, wornAll } from './state.ts'
 
 /** Short names, because there may be hundreds. */
 export interface Kept {
@@ -27,7 +27,7 @@ export function gone(id: string, who: string, petals: number) { const k = keptOf
 function adopt(ctx: Ctx) {
   S.trays = []; from = null; const mine = [...ctx.inventory.all().flatMap(i => Array<string>(i.n ?? ctx.inventory.count(i.id)).fill(i.id)), ...S.stock.flatMap(s => s ? Array<string>(s.n ?? 1).fill(s.id) : [])]
   for (const id of mine) keep(id, 0); for (const [who, p] of Object.entries(S.people)) { for (const id of p.bought) if (keep(id, 0)) gone(id, who, -1); for (const id of p.gifts) if (keep(id, 0)) gone(id, who, 0); if (p.wearing && !keptOf(p.wearing)) { keep(p.wearing, 0); gone(p.wearing, who, -1) } }
-  for (const id of [S.worn, ...S.book]) if (id && !keptOf(id)) keep(id, 0)
+  for (const id of [...wornAll(), ...S.book]) if (id && !keptOf(id)) keep(id, 0)
 }
 export const trays = {
   all: (): Kept[] => (S.trays ?? []).filter(k => decode(k.id)),

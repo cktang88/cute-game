@@ -1,7 +1,7 @@
 import { inside, lieOn } from './grip.ts'
 import { shadowRule } from '../world/sun.ts'
 import * as THREE from 'three'
-import type { CritterLook, CritterRig, Quality, Carry } from '../core/types.ts'
+import type { CritterLook, CritterRig, Quality, Carry, Ctx } from '../core/types.ts'
 import { ACTS, CH, chan, sample, type Act } from './acts.ts'
 import { castRough, getBody, pick, simplify, Pieces, trimmings, type Body } from './body.ts'
 import { createFaceUniforms, eyeGeometry, eyeMaterial, mouthGeometry, mouthMaterial } from './face.ts'
@@ -20,7 +20,9 @@ const crowd = { here: 0, share: 1 }
 export const social = { d: 99, next: 99, x: 0, z: 0, /** seconds left of leaning round to see the tool in hand */ tool: 0, /** everybody else in this space, last frame: x, y, z, height */ all: [] as number[], fill: [] as number[] }
 /** The camera calls this once a frame. The share eases, so nobody's coat thins at a stroke. */
 /** Real jewellery, from whoever makes it (the shop). `worn` is called whenever a body has been built or rebuilt, with its bones by name and at rest. While it is set, the stock pendant is left off for `jw_` ids, and the hat for a circlet. The bones, and anything hung on them, are dropped at the next rebuild. */
-export const adorn: { worn: null | ((root: THREE.Group, look: CritterLook, b: Body) => Body | void) } = { worn: null }
+export const adorn: { worn: null | ((root: THREE.Group, look: CritterLook, b: Body) => Body | void); /** what the mirror shows of your jewelry: a title and its buttons for each place you own something for */ row: null | ((ctx: Ctx, look: CritterLook, changed: () => void) => [string, HTMLElement][]) } = { worn: null, row: null }
+/** The jewelry of a look. A single piece in `necklace` that is not among them has been put on instead of them. */
+export const jewelsOf = (l: CritterLook): string[] => l.jewels && (!l.necklace || l.jewels.includes(l.necklace)) ? l.jewels : l.necklace?.startsWith('jw_') ? [l.necklace] : []
 export const newFrame = () => { social.d = social.next; social.next = 99; { const a = social.all; social.all = social.fill; social.fill = a; a.length = 0 }; const want = Math.max(0.42, Math.sqrt(4 / Math.max(4, crowd.here))); crowd.share += (want - crowd.share) * 0.08; crowd.here = 0 }
 
 /** Damped spring solved exactly, so it behaves the same at any frame rate. */
@@ -106,7 +108,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
     for (const o of [skin, fur, locks, bits, eyes, mouth, glass]) if (o) { body.remove(o); if (o === bits || o === eyes || o === mouth || o === glass) o.geometry.dispose() }
     for (const o of bones) if (o.parent === body) body.remove(o); skel?.dispose()
     if (glider) { body.remove(glider); glider = null } if (tool) { tool.removeFromParent(); tool = null; toolKind = '' }
-    b = getBody(L.species); const d = b.def, R = d.rest, jewel = !!adorn.worn && !!L.necklace?.startsWith('jw_'), W = jewel ? { ...L, necklace: undefined, hat: L.necklace!.startsWith('jw_circlet') ? undefined : L.hat, scarf: /^jw_(pendant|lock|clasp)/.test(L.necklace!) ? undefined : L.scarf } : L; front = jewel && /^jw_(pendant|lock|clasp|brooch|belt)/.test(L.necklace!); wrist = jewel && /^jw_(ring|bracelet)/.test(L.necklace!)
+    b = getBody(L.species); const d = b.def, R = d.rest, on = adorn.worn ? jewelsOf(L) : [], has = (r: RegExp) => on.some(id => r.test(id)), W = on.length ? { ...L, necklace: undefined, hat: has(/^jw_circlet/) ? undefined : L.hat, scarf: has(/^jw_(pendant|lock|clasp)/) ? undefined : L.scarf } : L; front = has(/^jw_(pendant|lock|clasp|brooch|belt)/); wrist = has(/^jw_(ring|bracelet)/)
     body.scale.setScalar(1); root.updateMatrixWorld(true)
     bones = BONES.map(n => { const o = new THREE.Bone(); o.name = n; return o })
     const parent: Record<string, string> = { chest: 'hips', head: 'chest', earL: 'head', earR: 'head', tipL: 'earL', tipR: 'earR', armL: 'chest', foreL: 'chest', handL: 'chest', armR: 'chest', foreR: 'chest', handR: 'chest', tail0: 'hips', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2', tail4: 'tail3' }
