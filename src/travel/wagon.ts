@@ -97,14 +97,15 @@ function landing() {
 }
 /** Does anything built stand between this spot and a lens that far back? Awnings and signs have no colliders, so this one looks at the things themselves; once, while climbing down. */
 const RAY = new THREE.Raycaster(), RD = new THREE.Vector3(), RO = new THREE.Vector3()
-function clear(p: THREE.Vector3, yaw: number, L: number) {
-  const q = Math.sin(0.3); RO.set(p.x, p.y + 0.9, p.z); RD.set(Math.sin(yaw), q, Math.cos(yaw)).normalize(); RAY.set(RO, RD); RAY.near = 0.5; RAY.far = L + 0.6
+function clear(p: THREE.Vector3, yaw: number, L: number) { return sees(p, yaw, L, 0.12) && sees(p, yaw, L, 0.32) }
+function sees(p: THREE.Vector3, yaw: number, L: number, pitch: number) {
+  const q = Math.sin(pitch); RO.set(p.x, p.y + 0.9, p.z); RD.set(Math.sin(yaw), q, Math.cos(yaw)).normalize(); RAY.set(RO, RD); RAY.near = 0.5; RAY.far = L + 0.6
   for (const o of ctx.spaces.world.scene.children) { if (!o.visible || o === W.root || /^(terrain|backdrop|flora|far|crags|sky|grass|wagon)/i.test(o.name)) continue
-    let hit = false; o.traverseVisible(c => { const m = c as THREE.Mesh; if (hit || !m.isMesh || (m as any).isInstancedMesh || !m.geometry.index && !m.geometry.attributes.position) return; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); SPH.copy(g.boundingSphere!).applyMatrix4(m.matrixWorld); if (!RAY.ray.intersectsSphere(SPH) || SPH.center.distanceTo(RO) - SPH.radius > L) return; const mt = m.material as THREE.Material; if (Array.isArray(mt) || mt.transparent || (m as any).isSkinnedMesh) return; hit = RAY.intersectObject(m, false).length > 0 }); if (hit) return false }
+    let hit = false; o.traverseVisible(c => { const m = c as THREE.Mesh; if (hit || !m.isMesh || (m as any).isInstancedMesh || !m.geometry.index && !m.geometry.attributes.position) return; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); SPH.copy(g.boundingSphere!).applyMatrix4(m.matrixWorld); if (!RAY.ray.intersectsSphere(SPH) || SPH.center.distanceTo(RO) - SPH.radius > L) return; const mt = m.material as THREE.Material; if (Array.isArray(mt) || mt.transparent || (m as any).isSkinnedMesh) return; PROBE.geometry = g; PROBE.matrixWorld.copy(m.matrixWorld); hit = RAY.intersectObject(PROBE, false).length > 0 }); if (hit) return false }
   return true
 }
-const SPH = new THREE.Sphere()
-function getOff() { landing(); hopFrom.copy(ctx.player.position); w.mode = 'down'; w.t = 0; ctx.cam.focus(null); { around(); let bs = 9; for (const o of [0.5, -0.5, 0.15, 0.9, -0.9]) { const a = w.yaw + side * Math.PI / 2 + o, sc = inTheWay(near.x, near.y + 0.5, near.z, a, 4.6) + (clear(near, a, 4.6) ? 0 : 1.5) + Math.abs(o) * 0.2 + (Math.abs(o) < 0.3 ? 0.3 : 0); if (sc < bs) { bs = sc; outYaw = a } } } bar(ctx, []); (ctx.player as Player).rig.climb(0.5) }
+const SPH = new THREE.Sphere(), PROBE = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })) // cloth seen from below counts too
+function getOff() { landing(); hopFrom.copy(ctx.player.position); w.mode = 'down'; w.t = 0; ctx.cam.focus(null); { around(); let bs = 9; for (const o of [0.5, -0.5, 0.15, 0.9, -0.9, 1.25, -1.25]) { const a = w.yaw + side * Math.PI / 2 + o, sc = inTheWay(near.x, near.y + 0.5, near.z, a, 4.6) + (clear(near, a, 5.2) ? 0 : 1.5) + Math.abs(o) * 0.2 + (Math.abs(o) < 0.3 ? 0.3 : 0); if (sc < bs) { bs = sc; outYaw = a } } } bar(ctx, []); (ctx.player as Player).rig.climb(0.5) }
 /** Where it goes anyway, whether you have been there or not. */
 const USUAL = new Set(['home', 'village', 'lavender'])
 const known = () => stops.filter(s => s !== w.at && (USUAL.has(s.id) || state.places.has(s.id)))
