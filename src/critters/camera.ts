@@ -25,7 +25,7 @@ const turned = (p: THREE.Vector3, t: THREE.Vector3, p2: THREE.Vector3, t2: THREE
 export function createCamera(ctx: Ctx): Cam {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900); env.camera = camera; env.quality = ctx.quality
   const at = new THREE.Vector3(), ahead = new THREE.Vector3(), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), fp = new THREE.Vector3(), ft = new THREE.Vector3()
-  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let asked: Focus = null, given = false, tend = 0, tendBy = 0, tending = false, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, swing = 0, rest = 0, recentre = false, floor = 0, had = false, shut = 0, squeeze = 0, yaw0 = 0, aloft = 0; const up = new Spring(1.5, 1)
+  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let asked: Focus = null, given = false, tend = 0, tendBy = 0, tending = false, row: number | null = null, rowV = 0, rowBad = 0, rowY = 0, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, swing = 0, rest = 0, recentre = false, floor = 0, had = false, shut = 0, squeeze = 0, yaw0 = 0, aloft = 0; const up = new Spring(1.5, 1)
   /** How far back the view can go along D before ground, a wall or a house gets in the way. */
   const clear = (want: number, near: Iterable<Collider>) => {
     const sp = ctx.space, inside = sp.id === 'house'; let lim = want
@@ -36,7 +36,7 @@ export function createCamera(ctx: Ctx): Cam {
     for (const c of near) { // thin trunks are let through; walls and boulders are not
       if (c.rail) continue // one sees through a railing
       if (c.kind === 'circle' ? c.r < 0.7 : Math.min(c.hx, c.hz) < 0.3 && Math.max(c.hx, c.hz) < 1) continue
-      const y1 = c.y1 ?? 60, y0 = c.y0 ?? -60; if (under && y1 < T.y + 0.6 && y0 > -50) continue // the counter you are standing behind: the view goes over it
+      const y1 = c.y1 ?? (tending && c.kind !== 'circle' && c.hx < 2 && c.hz < 2 ? T.y + 1.5 : 60) /* the shed is no tower: from up here one sees over it */, y0 = c.y0 ?? -60; if (under && y1 < T.y + 0.6 && y0 > -50) continue // the counter you are standing behind: the view goes over it
       for (let s = 0.2; s < lim; s += s < 1 ? 0.1 : 0.25) {
         const x = T.x + D.x * s - c.x, y = T.y + D.y * s, z = T.z + D.z * s - c.z; if (y > y1 + 0.15 || y < y0) continue
         let hit; if (c.kind === 'circle') hit = x * x + z * z < (c.r + 0.18) ** 2; else { const a = c.yaw ?? 0, q = Math.cos(a), w = Math.sin(a); hit = Math.abs(x * q - z * w) < c.hx + 0.2 && Math.abs(x * w + z * q) < c.hz + 0.2 }
@@ -106,7 +106,7 @@ export function createCamera(ctx: Ctx): Cam {
       // come round behind whoever is moving: a critically damped turn that waits for the mouse and leaves small steering alone
       { if (free && ctx.input.pressed('recentre')) recentre = true
         const mode = settings.follow, soft = mode === 'gentle', k0 = 1, wait = soft ? 1.5 : MOVE.wait, d = Math.atan2(Math.sin(p.yaw + Math.PI - api.yaw), Math.cos(p.yaw + Math.PI - api.yaw)); rest -= dt; if (goal !== null) rest = 1.2 // it has just moved to keep you in sight
-        const on = recentre || mode !== 'off' && free && !inside && !f && goal === null && rest < 0 && speed > 1.2 && look.idle > wait && p.state !== 'action' && !(soft && Math.abs(d) > 2.2) // walking toward the lens is a choice: do not whip round
+        const on = recentre || !tending && mode !== 'off' && free && !inside && !f && goal === null && rest < 0 && speed > 1.2 && look.idle > wait && p.state !== 'action' && !(soft && Math.abs(d) > 2.2) // walking toward the lens is a choice: do not whip round
         const w = recentre ? 9 : (soft ? 0.9 : gl ? 3.2 : 2.3 + 1.1 * cl((speed - 4) / 4, 0, 1)) * k0 * MOVE.brisk * (settings.reducedMotion ? 0.6 : 1), slack = recentre ? 0 : soft ? 0.3 : 0.1, e = Math.sign(d) * Math.max(0, Math.abs(d) - slack), most = recentre ? 9 : soft ? 0.42 : Math.abs(d) > 2 ? 2 : 2.6
         swing += on ? (w * w * e * (recentre ? 1 : cl((look.idle - wait) * 2.5, 0, 1)) - 2 * w * swing) * dt : -swing * Math.min(1, dt * (look.idle < 0.1 ? 40 : 7)); swing = cl(swing, -most, most); if (Math.abs(swing) > 1e-4) api.yaw += swing * dt
         if (recentre) { api.pitch += (0.26 - api.pitch) * (1 - Math.exp(-dt * 7)); if (Math.abs(d) < 0.02 && Math.abs(swing) < 0.1) recentre = false } }
@@ -121,7 +121,7 @@ export function createCamera(ctx: Ctx): Cam {
       at.set(p.position.x, sy.x + h + dip.to(0, dt) * calm, p.position.z).add(ahead)
       // among people and at a counter the view comes down to their level and in; looking down on purpose still works
       social.x = p.position.x; social.z = p.position.z
-      let soc = inside || f || gl ? 0 : 1 - cl((social.d - 5) / 5, 0, 1); if (!inside && !gl) for (const q of FACING) soc = Math.max(soc, 1 - cl((Math.hypot(p.position.x - q.x, p.position.z - q.z) - q.r) / 6, 0, 1))
+      let soc = inside || f || gl || tending ? 0 : 1 - cl((social.d - 5) / 5, 0, 1); if (!inside && !gl) for (const q of FACING) soc = Math.max(soc, 1 - cl((Math.hypot(p.position.x - q.x, p.position.z - q.z) - q.r) / 6, 0, 1))
       near01 += (soc * (1 - cl((pitch - 0.42) / 0.25, 0, 1)) - near01) * (1 - Math.exp(-dt * (fresh ? 1e3 : steady ? 0.8 : 1.6)))
       const pi = inside ? Math.max(0.12, pitch) + climb : pitch - near01 * Math.max(0, Math.min(0.15, pitch - 0.06)) + climb; if (inside) pivot(at); T.copy(at)
       // a tool in hand is worked in front, behind a big head: lean round to the side it is on, and stay a moment for the next stroke
@@ -130,7 +130,7 @@ export function createCamera(ctx: Ctx): Cam {
       const want = Math.min(api.distance * (gl ? 1.35 : 1) * (1 + TEND.back * tk) * (1 - 0.14 * near01), inside ? 4.6 : 20); dist += (want - dist) * (1 - Math.exp(-dt * (fresh ? 1e3 : 5)))
       // ground rising behind, or a low view through tall grass: climb a little rather than push into the back of the head. Never while the player steers.
       if (inside) { under = false; const p0 = Math.max(0.12, pitch); if (fresh || (tick -= dt) < 0) { tick = 0.08; climbTo = rise(T, yaw, p0, dist, IN) } if (fresh) { const y = room0(p0); if (y !== null) { api.yaw = yaw = y; climbTo = rise(T, yaw, p0, dist, IN) } } if (!fresh) climb += (climbTo - climb) * (1 - Math.exp(-dt * (climbTo > climb ? 9 : 2.4))) }
-      else if (f || gl) { climbTo = 0; under = false } else if (look.idle > 0.8 && (fresh || (tick -= dt) < 0)) { tick = 0.12; const p0 = pi - climb, low = pathDist(p.position.x, p.position.z) > 1.6 && p.state !== 'swim' ? Math.max(0, 0.27 - Math.max(0, p0)) : 0; climbTo = low
+      else if (f || gl || tending) { climbTo = 0; under = false } else if (look.idle > 0.8 && (fresh || (tick -= dt) < 0)) { tick = 0.12; const p0 = pi - climb, low = pathDist(p.position.x, p.position.z) > 1.6 && p.state !== 'swim' ? Math.max(0, 0.27 - Math.max(0, p0)) : 0; climbTo = low
         under = ctx.space.id === 'world' && CLOTH.some(c => Math.abs(p.position.x - c.x) < c.hx && Math.abs(p.position.z - c.z) < c.hz) // behind the counter: over it, and in under the cloth
         if (under) climbTo = 0.09 - p0; else { let best = -9; for (let c = low; c <= 0.6; c += 0.1) { aim(yaw + peek, p0 + c); const l = clear(dist, near), over = low || pathDist(p.position.x, p.position.z) > 1.6 ? overgrowth(l) : 0, score = Math.min(l, dist * 0.85) - (c - low) * 3 - over * 5; if (score > best) { best = score; climbTo = c } if (l >= dist * 0.85 && !over) break } } aim(yaw + peek, pi) }
       if (fresh && climbTo) { climb = climbTo; aim(yaw + peek, (inside ? Math.max(0.12, pitch) : pitch) + climb) } else if (inside) aim(yaw + peek, Math.max(0.12, pitch) + climb); else if (look.idle > 0.8 || climbTo < climb) climb += (climbTo - climb) * (1 - Math.exp(-dt * (steady ? 0.8 : 1.4)))
@@ -139,6 +139,9 @@ export function createCamera(ctx: Ctx): Cam {
       // a trunk or a wall that stays in the way: drift round to where you can be seen, and stay there. Things merely passed change nothing.
       if (inside) { // no room behind: once nobody steers, slide along the wall to where there is
         const p0 = Math.max(0.12, pitch), short = !f && look.idle > 0.35 && speed < 0.5 && Math.hypot(IN.x - T.x, IN.z - T.z) < 1.1; blocked = short ? blocked + dt : 0; if (look.idle < 0.1 || f || speed > 1) goal = null; else if (goal === null && blocked > 0.1) { goal = room0(p0); blocked = goal === null ? -2 : 0 }
+      } else if (!f && !gl && tending) { /* among the beds: along their rows, so that right is the next square along. The nearest of the four sides with room for the view, kept until the player turns it */
+        goal = null; blocked = 0; const L = clear(dist, near); rowBad = L < dist * 0.7 || cover(L, near) > 0.6 ? rowBad + dt : 0; if (look.idle < 0.1 || rowBad > 1.5) row = null
+        if (row === null && look.idle > 1.1) { let best = 1e9; const q0 = Math.round(yaw / (Math.PI / 2)); rowBad = 0; for (const q of [q0, q0 + 1, q0 - 1, q0 + 2]) { const y = q * Math.PI / 2; aim(y, pi); const l = clear(dist, near), cost = Math.abs(y - yaw) + (l < dist * 0.85 ? 1.7 : 0) + 1.2 * cover(l, near); if (cost < best) { best = cost; row = y } } aim(yaw + peek, pi) }
       } else if (!f && !gl && look.idle > 0.7) {
         const L = Math.min(lim, room); D.multiplyScalar(L); D.x += Math.cos(yaw + peek) * off; D.z -= Math.sin(yaw + peek) * off; const L1 = D.length(); D.divideScalar(L1); const hid = cloth(L1) ? 1 : cover(L1, near); aim(yaw + peek, pi)
         settle = fresh ? 0.3 : settle - dt; const now = settle > 0 // just arrived: choose at once, and again as the walls around come in
@@ -146,12 +149,13 @@ export function createCamera(ctx: Ctx): Cam {
         if (goal === null && (now && bad || blocked > (steady ? 1.2 : 0.4))) { goal = findClear(yaw, pi - climb + climbTo, near); blocked = goal === null ? -0.6 : 0; if (goal !== null && now) { api.yaw = yaw = goal; goal = null } aim(yaw + peek, pi); if (now) lim = clear(dist, near) }
       } else { goal = null; blocked = f ? 0.36 : 0 } // straight after a talk, whoever you spoke to may be standing in the way
       { const d = goal === null ? 0 : goal - api.yaw; if (goal !== null && Math.abs(d) < 0.03) goal = null; const q = steady ? 0.6 : inside ? 2.6 : 1.5; turn += (cl(d * 2.6, -q, q) - turn) * (1 - Math.exp(-dt * 6)); if (Math.abs(turn) > 0.002) api.yaw += turn * dt; if (look.idle < 0.1) turn = 0 }
+      { if (!tending || f || fresh || Math.abs(api.yaw - rowY) > 0.02) { row = null; rowV = 0 } const d = row === null ? 0 : row - api.yaw, go = row !== null && speed < 5 && look.idle > 1.1; rowV += (go ? cl(cl(d * 1.4, -0.34, 0.34) - rowV, -0.9 * dt, 0.9 * dt) : -rowV * Math.min(1, dt * (look.idle < 0.1 ? 40 : 5))); if (Math.abs(rowV) > 1e-4) api.yaw += rowV * dt; rowY = api.yaw }
       shut = lim < room - 0.1 ? shut + dt : 0 // something that only flashes by behind does not move the view
       if (steady && !inside && !fresh) room = lim < room ? shut < 0.18 && lim > 0.8 ? room : Math.max(lim, 1.1, room - dt * Math.min(6, 1 + (shut - 0.1) * 16)) : room + Math.min(2.2 * dt, (lim - room) * (1 - Math.exp(-dt * 2)))
       else room = fresh ? lim : lim < room ? room + (lim - room) * (1 - Math.exp(-dt * 16)) : room + (lim - room) * (1 - Math.exp(-dt * 2.8)); room = Math.min(room, dist, inside ? lim : 99)
       // the hero stands a little to one side, with the open side ahead of where they are going
       { const rx = Math.cos(yaw + peek), rz = -Math.sin(yaw + peek), along = v.x * rx + v.z * rz; if (steady) lead = 1; else if (Math.abs(along) > 2.2) lead = Math.sign(along); let to = 0
-        if (!inside && !gl && room > 1.6) { to = lead * 0.135 * room; Q.copy(D); D.set(rx * lead, 0, rz * lead); const l = clear(Math.abs(to) + 0.5, near); D.copy(Q); to = lead * Math.max(0, Math.min(Math.abs(to), l - 0.5)) }
+        if (!inside && !gl && !tending && room > 1.6) { to = lead * 0.135 * room; Q.copy(D); D.set(rx * lead, 0, rz * lead); const l = clear(Math.abs(to) + 0.5, near); D.copy(Q); to = lead * Math.max(0, Math.min(Math.abs(to), l - 0.5)) }
         off += (to - off) * (1 - Math.exp(-dt * (fresh ? 1e3 : 1.1))); Q.set(rx * off, 0, rz * off) }
       pos.copy(at).add(Q).addScaledVector(D, room)
       if (inside) { // a target that leaps, as past a door post, is followed at a run; everything else at once
