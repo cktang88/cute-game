@@ -14,6 +14,20 @@ export const VOICE: Record<string, Voice> = {
   sable: { come: ['The court is not in session. The court is on a log.', 'Continue. I am merely observing.'], thanks: { fish: 'I withdraw everything I have said about the outdoors.', any: 'Accepted into evidence. There will be none left.' }, bye: 'I find in favour of the fire. Good night.' },
   wick: { come: ['Is it safe? It looks safe. There are stones all round it. I counted. Twelve.', 'I heard it ticking. It isn\'t ticking, is it. It\'s just warm.'], thanks: { mallow: 'It\'s gold on every side. Every single side. I turned it round and looked.', any: 'Oh. Thank you. I\'ll hold it for a while first, if that\'s all right.' }, bye: 'I should go and wind things. It was, this was very nice. I\'ll just go quietly.' },
 }
+/** Told once each, a little after you have given them something: a thing nobody else has been told. */
+export const TELLS: Record<string, string> = {
+  tilly: 'I count the stars and stop at a hundred. I say that it is enough. I have always wondered about a hundred and one.',
+  osric: 'One has a speech ready for occasions such as this. One finds that one would rather just sit.',
+  bettony: 'I came down here the night I opened the shop, pet, and shouted my own name at the sea. It didn\'t mind.',
+  nettle: 'I can whistle. Nobody knows. I am only saying it because the fire is louder than I am.',
+  fennimore: 'I have told people that I once crossed this bay in a storm, my dear. It was drizzle. I was very frightened, all the same.',
+  dorrit: 'I sat still for nine minutes just now, did you see, nine, that\'s a record, don\'t tell anyone, they\'ll expect it.',
+  marlow: 'Same sea as when I was small. Took me a while to be glad of that.',
+  barnaby: 'I, um. I practised coming here. In my head. It was shorter in my head. I like this one better.',
+  isolde: 'I danced on this sand once, when nobody was looking. I was looking. It was good.',
+  sable: 'I let him win on Thursdays. It is not in the minutes, and I would ask you to leave it out of them.',
+  wick: 'I was going to say, the light on the water, it\'s. No, that\'s it. That\'s all of it.',
+}
 /** Two of them, over your head. */
 export const TALKS: { id: string; two: [string, string]; say: [0 | 1, string][] }[] = [
   { id: 'lamp', two: ['osric', 'marlow'], say: [[1, 'You\'d see this from the pier, you know.'], [0, 'I did. I put one lamp out, so as not to compete.'], [1, 'Which one?'], [0, 'I would rather not say. It took it very well.']] },

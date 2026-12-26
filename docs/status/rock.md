@@ -51,9 +51,13 @@ Not passed. Ours: shape 5.9, light 6.3, charm 6.8. References: 7.5, 7.9, 8.1. It
 Best of ours: gorge foot (7, 7, 7.5) and Veil Falls (7, 6.5, 7.5). Weakest: the white cliffs from the bench (4.5, 5, 6), from the beach (5, 5, 5.5), in the evening (5.5, 6.5, 6.5).
 Main lesson: "fix form before texture": forms are inflated, edges evenly rounded, detail drawn on top.
 Done since: mesh points lie on the true edges of a stone and a face shades as a face up to its edge (`weather()`); all stone gets it, loose rocks too, no more triangles. No judge has seen it.
-- White cliffs after that round: light goes by the great masses (`faceAt(.., plain)` gives their normals), narrower and less purple shade in creases, fewer streaks and flints, blocks with flat broken faces, arch and stack more unevenly jointed. No judge has seen it. Still soft: the arch's outer shoulder; the turf edge is one long arc in the evening view.
+- White cliffs after that round: light goes by the great masses (`faceAt(.., plain)` gives their normals), narrower and less purple shade in creases, fewer streaks and flints, blocks with flat broken faces, arch and stack more unevenly jointed. No judge has seen it. Since then: the arch has a broken shoulder, the turf edge sags where the chalk fell and stands in heads between, fallen blocks take the eight shapes of loose.ts.
 
 ## Nobody held, thrown or in the stone (ring walk, seeds 1, 2, 4, 5, 6, both parts: 0 faults)
 Causes, all mended: the mountains' guard only knew one level and let the body sink in (now the depth and the way out are measured on the stone itself, small steps, never through the edge of the world); the cliffs' guard threw up to 2 m at once (now .12 m a step); the hop out of a pocket and the catching of a ledge could end inside a mountain or beyond the world (`Space.shut` is asked first); the strip behind the crystal hollow is filled by a larger wedged boulder.
 Still there: two to seven times in a part the rescue lets somebody out of a pocket, as it is meant to.
+
+## Loose stones (`src/world/rock/loose.ts`)
+Eight shapes, each one to three broken masses with an outline of its own; used by the valley's stones (`rock0`..`rock7`, `stone`, `pebbles`) and by the kit's boulders (`settle`, through `spin`: drawing, standing and collision ask the same shape). Moss only where water would stand. Every large stone lies half in the ground with two middling ones and gravel at its foot; the old places are kept, own dice.
+Learnt: nothing finer than the mesh may be form. Flakes and hairline cracks as form smeared into faces like skulls; they belong to the shader.
 

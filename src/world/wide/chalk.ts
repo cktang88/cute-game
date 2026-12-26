@@ -10,16 +10,19 @@ import { WIDE_SIZE } from '../lands.ts'
 import { CHALK, CHALK_LEN, chalkAt, chalkEnds } from './plan.ts'
 import { wideHeight } from './ground.ts'
 import { wideColour } from './look.ts'
+import { LOOSE, type Loose, loose } from '../rock/loose.ts'
 
 /** The wall stands this far before the line, so the step in the ground is always behind it. */
 const OUT = 2.7, INNER = -6.4, STEP = -3.8 /* the turf starts so far inland, and begins to rise over the step here */
 const lines = CHALK.map((_, i) => { const a = CHALK[Math.max(0, i - 2)], b = CHALK[Math.min(CHALK_LEN, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] as V2 })
 const along = (s: number) => { const i = clamp(Math.floor(s), 0, CHALK_LEN - 1), t = s - i, a = CHALK[i], b = CHALK[i + 1], m = lines[i], n = lines[i + 1], nx = lerp(m[0], n[0], t), nz = lerp(m[1], n[1], t), l = Math.hypot(nx, nz); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), nx / l, nz / l] as const }
 let tops: Float32Array | null = null
+/** The edge is no arc: it has sagged where the face came down, and between those places it stands in heads of unequal height. */
+const brink = (s: number) => { let d = 0; for (const [c, w] of FALLS) { const q = Math.abs(s - c) / w; d = Math.max(d, smooth(0.95, 0.45, q + (noise(s * 0.8, c) - 0.5) * 0.25)) } const n = noise(s * 0.085, 12); return (-1.7 * d + (0.75 * smooth(0.52, 0.62, n) - 0.55 * smooth(0.46, 0.38, n)) * (1 - d)) * smooth(6, 16, Math.min(s, CHALK_LEN - s)) * CLEAR.reduce((m, [c, w]) => m * smooth(w, w + 2.5, Math.abs(s - c)), 1) }
 /** Height of the turf at the edge. */
 function topAt(s: number) {
   if (!tops) { const raw = CHALK.map((_, i) => { const [x, z, nx, nz] = along(i); return wideHeight(x + nx * -4.6, z + nz * -4.6) }); tops = Float32Array.from(raw, (_, i) => { let a = 0, w = 0; for (let k = -3; k <= 3; k++) { const v = raw[i + k]; if (v !== undefined) { a += v * (4 - Math.abs(k)); w += 4 - Math.abs(k) } } return a / w }) }
-  const i = clamp(Math.floor(s), 0, CHALK_LEN - 1); return lerp(tops[i], tops[i + 1], s - i) - 1.8 * (1 - smooth(0, 10, Math.min(s, CHALK_LEN - s))) // the ends dive under the turf
+  const i = clamp(Math.floor(s), 0, CHALK_LEN - 1); return lerp(tops[i], tops[i + 1], s - i) + brink(s) - 1.8 * (1 - smooth(0, 10, Math.min(s, CHALK_LEN - s))) // the ends dive under the turf
 }
 /** Which way the beds lie: they dip a little to the east. */
 const bedAt = (s: number, y: number) => (y + s * 0.02 + (noise(s * 0.05, 7) - 0.5) * 1.1) / 2.5
@@ -86,7 +89,10 @@ function faceAt(s: number, y: number, top: number, foot: number, /** only the gr
 }
 /** Where the turf turns over the edge, and the height of the turf that runs on over the step. */
 const lipAt = (s: number) => { const top = topAt(s); return Math.max(OUT - 0.2, faceAt(s, top - 1.3, top, footAt(s))) + 0.12 + (noise(s * 0.7, 6) - 0.5) * 0.3 }
-function capAt(s: number, d: number) { const [x, z, nx, nz] = along(s), g = (q: number, u = 0) => wideHeight(x + nx * q - nz * u, z + nz * q + nx * u), t = clamp((d - STEP) / 2.6, 0, 1); return Math.max(lerp(g(Math.min(d, STEP)) + 0.05, topAt(s), t), d < 1 ? Math.max(g(d), g(d - 0.5), g(d + 0.4), g(d, 0.6), g(d, -0.6)) + 0.07 : -99) }
+/** The same from a table, for whoever asks many times a frame: how far out the turf reaches, and how much it sags. */
+let rims: Float32Array | null = null
+const rimAt = (s: number, k: 0 | 1) => { if (!rims) { rims = new Float32Array((CHALK_LEN * 5 + 2) * 2); for (let i = 0; i < rims.length / 2; i++) { rims[i * 2] = lipAt(i / 5); rims[i * 2 + 1] = brink(i / 5) } } const u = clamp(s * 5, 0, CHALK_LEN * 5), i = Math.floor(u) * 2; return lerp(rims[i + k], rims[i + 2 + k], u - i / 2) }
+function capAt(s: number, d: number) { const [x, z, nx, nz] = along(s), g = (q: number, u = 0) => wideHeight(x + nx * q - nz * u, z + nz * q + nx * u), t = clamp((d - STEP) / 2.6, 0, 1); return Math.max(lerp(g(Math.min(d, STEP)) + 0.05, topAt(s) - rimAt(s, 1) * (1 - smooth(1, Math.max(2.6, rimAt(s, 0) - 1), d)), t), d < (rimAt(s, 1) < -0.1 ? 2 : 1) ? Math.max(g(d), g(d - 0.5), g(d + 0.4), g(d, 0.6), g(d, -0.6)) + 0.07 : -99) }
 
 /** Towards both ends the turf over the step dives under the hill's own. */
 const sink = (s: number, d: number, y: number) => { const k = 1 - smooth(3, 13, Math.min(s, CHALK_LEN - s)); if (!k) return y; const [x, z, nx, nz] = along(s), q = Math.min(d, -0.8); return lerp(y, Math.min(y, wideHeight(x + nx * q, z + nz * q) - 0.4), k) }
@@ -121,7 +127,7 @@ function limb(path: readonly (readonly [number, number, number, number, number])
   const p = part(), c = new THREE.CatmullRomCurve3(path.map(q => new THREE.Vector3(q[0], q[1], q[2]))), len = c.getLength(), n = Math.ceil(len / fine), m = Math.ceil(26 / fine), o = [0, 1], t = new THREE.Vector3(), q = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3(), flat = new THREE.Vector3(path.at(-1)![0] - path[0][0], 0, path.at(-1)![2] - path[0][2]); if (flat.lengthSq() < 9) flat.set(1, 0, 0.3); flat.normalize(); v.set(-flat.z, 0, flat.x)
   for (let i = 0; i <= n; i++) { const k = i / n, f = k * (path.length - 1), j = Math.min(path.length - 2, Math.floor(f)); c.getPoint(k, q); c.getTangent(k, t); u.crossVectors(v, t).normalize(); const r1 = lerp(path[j][3], path[j + 1][3], f - j), r2 = lerp(path[j][4], path[j + 1][4], f - j)
     for (let a = 0; a <= m; a++) { const w = a / m * Math.PI * 2, cu = Math.cos(w), cv = Math.sin(w), sq = prism(w, k * len, seed) // squarish, as chalk breaks
-      let x = q.x + (u.x * cu * r1 + v.x * cv * r2) * sq, y = q.y + u.y * cu * r1 * sq, z = q.z + (u.z * cu * r1 + v.z * cv * r2) * sq; relief(x * 0.7 + z * 0.6 + seed, y, seed, o); const d = o[0] * 0.3 * Math.min(1, r2 / 4) - 0.8 * smooth(1.4, 0, Math.abs(y - 0.9)); x += (u.x * cu + v.x * cv) * d; z += (u.z * cu + v.z * cv) * d; y += u.y * cu * d * 0.5
+      let x = q.x + (u.x * cu * r1 + v.x * cv * r2) * sq, y = q.y + u.y * cu * r1 * sq, z = q.z + (u.z * cu * r1 + v.z * cv * r2) * sq; relief(x * 0.7 + z * 0.6 + seed, y, seed, o); const bed = Math.floor((y + 0.12 * x) / 2.9 + 0.3 * noise(x * 0.2, z * 0.2)), out = noise(bed * 3.7 + seed, w * 0.9) - 0.5, d = out * 1.5 * Math.min(1, r2 / 4) + o[0] * 0.3 * Math.min(1, r2 / 4) - 0.8 * smooth(1.4, 0, Math.abs(y - 0.9)); x += (u.x * cu + v.x * cv) * d; z += (u.z * cu + v.z * cv) * d; y += u.y * cu * d * 0.5
       const crown = smooth(0.6, 0.95, u.y * cu) * smooth(11, 14, y); p.P.push(x, y, z); p.A.push(o[1] * lerp(0.6, 1, smooth(0.8, 3, y)), crown, crown > 0.1 ? 0.2 : 4, w * (r1 + r2) / 2 + q.x) } }
   for (let i = 0; i < n; i++) for (let a = 0; a < m; a++) { const A = i * (m + 1) + a, B = A + 1, C = A + m + 1, D = C + 1; p.I.push(A, B, C, B, D, C) }
   return p
@@ -129,13 +135,12 @@ function limb(path: readonly (readonly [number, number, number, number, number])
 /** Blocks that came down, sharp ones on top and round ones in the wash. */
 function blocks(ctx: Ctx, low: boolean) {
   const R = rng(815), p = part(), v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler()
-  const ball = (detail: number) => { const src = new THREE.IcosahedronGeometry(1, detail).attributes.position, key = new Map<string, number>(), ids: number[] = [], uniq: THREE.Vector3[] = []; for (let i = 0; i < src.count; i++) { v.fromBufferAttribute(src, i); const k = v.toArray().map(c => c.toFixed(3)).join(); let j = key.get(k); if (j === undefined) { key.set(k, j = uniq.length); uniq.push(v.clone()) } ids.push(j) } return { ids, uniq } }
-  const big = ball(low ? 1 : 3), mid = ball(low ? 1 : 2), small = ball(1)
+  const forms = new Map<string, Loose>(), form = (kind: number, n: number) => { const key = kind + ',' + n; let m = forms.get(key); if (!m) forms.set(key, m = loose(kind, 601 + kind * 16, .8, n)); return m }, N: number[] = []
   for (let k = 0; k < (low ? 260 : 900); k++) { const fell = k % 5 < 4, F = FALLS[k % FALLS.length], s = fell ? F[0] + (R() + R() - 1) * F[1] * 1.7 : R() * CHALK_LEN, drift = fell ? 1 : noise(s * 0.11, 3); if (drift < 0.3 + 0.36 * R() || chalkEnds(s) < 0.3 || CLEAR.some(c => Math.abs(c[0] - s) < 3)) continue
-    const [x, z, nx, nz] = along(s), g0 = footAt(s), d = Math.max(fell ? OUT + 1 : 0, faceAt(s, g0 + (fell ? 3 * R() : 0.6), topAt(s), g0) - 0.2) + R() ** 2 * (fell ? 8 : 7) * drift, S = (0.14 + (fell ? 1.9 : 1.2) * R() ** 3.4 + 0.24 * R()) * (d > 10 ? 0.7 : 1), X = x + nx * d, Z = z + nz * d, up = heap(s, d), h = up > 0.15 ? Math.max(wideHeight(X, Z), g0 + up - 0.25) : wideHeight(X, Z), cuts = Array.from({ length: 10 }, () => { const c = new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).normalize(); return [c, 0.38 + 0.30 * R()] as const }), b = p.P.length / 3, round = smooth(0.5, -0.3, h), { ids, uniq } = S < 0.7 ? small : S < 1.2 ? mid : big; if (h < -0.8 || Math.hypot(X - CAVE.x, Z - CAVE.z) < CAVE.r + 0.8) continue; q.setFromEuler(e.set(R() * 6, R() * 6, R() * 6)); const sx = S * (0.9 + 0.6 * R()), sy = S * (0.6 + 0.3 * R())
-    for (const u of uniq) { let r = 1; for (const [c, w] of cuts) { const t = u.dot(c); if (t > 0.05) r = Math.min(r, w / t) } r = lerp(r, 0.8, round * 0.45) * (0.95 + 0.1 * noise(u.x * 3 + k, u.y * 3 + u.z * 2)); v.copy(u).multiplyScalar(r).applyQuaternion(q); const y = h + S * 0.1 + v.y * sy; p.P.push(X + v.x * sx, y, Z + v.z * S); p.A.push(smooth(-0.1, S * 0.8, y - h) * 0.6 + 0.4, 0, 6, X * 0.8 + Z * 0.6 + v.x * sx) }
-    for (const j of ids) p.I.push(j + b); if (S > 0.5) ctx.spaces.world.colliders.add({ kind: 'circle', x: X, z: Z, r: S * 0.95, y0: h - 1, y1: h + S * 0.75 }) }
-  return p
+    const [x, z, nx, nz] = along(s), g0 = footAt(s), d = Math.max(fell ? OUT + 1 : 0, faceAt(s, g0 + (fell ? 3 * R() : 0.6), topAt(s), g0) - 0.2) + R() ** 2 * (fell ? 8 : 7) * drift, S = (0.14 + (fell ? 1.9 : 1.2) * R() ** 3.4 + 0.24 * R()) * (d > 10 ? 0.7 : 1), X = x + nx * d, Z = z + nz * d, up = heap(s, d), h = up > 0.15 ? Math.max(wideHeight(X, Z), g0 + up - 0.25) : wideHeight(X, Z), cuts = Array.from({ length: 10 }, () => { const c = new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).normalize(); return [c, 0.38 + 0.30 * R()] as const }), b = p.P.length / 3, round = smooth(0.5, -0.3, h), m = form(k % LOOSE, low ? (S < 0.7 ? 2 : 4) : S < 0.35 ? 2 : S < 0.7 ? 4 : S < 1.2 ? 7 : 11); if (h < -0.8 || Math.hypot(X - CAVE.x, Z - CAVE.z) < CAVE.r + 0.8) continue; q.setFromEuler(e.set((R() - 0.5) * 0.5, R() * 6, (R() - 0.5) * 0.5)); const sx = S * (0.9 + 0.6 * R()), sy = S * (0.6 + 0.3 * R())
+    for (let u = 0; u < m.P.length; u += 3) { v.set(m.P[u] * sx, m.P[u + 1] * sy * 1.25, m.P[u + 2] * S * 1.05).applyQuaternion(q); const y = h + S * (0.02 - 0.12 * round) + v.y; p.P.push(X + v.x, y, Z + v.z); p.A.push((smooth(-0.1, S * 0.8, y - h) * 0.6 + 0.4) * m.open[u / 3], 0, 6, X * 0.8 + Z * 0.6 + v.x); v.set(m.N[u] / sx, m.N[u + 1] / (sy * 1.25), m.N[u + 2] / (S * 1.05)).normalize().applyQuaternion(q); N.push(v.x, v.y, v.z, 1) }
+    for (const j of m.I) p.I.push(j + b); if (S > 0.5) ctx.spaces.world.colliders.add({ kind: 'circle', x: X, z: Z, r: S * 0.95, y0: h - 1, y1: h + S * 0.75 }) }
+  p.N = Float32Array.from(N); return p
 }
 const FRAG = /* glsl */`
 uniform sampler2DArray uDetail; uniform sampler2D uGroundTex; varying vec3 vW, vWN; varying vec4 vC; varying vec2 vHill; vec3 cN; float cR;
@@ -170,7 +175,7 @@ vec3 chalkAlbedo(){
     // hairline joints and crumbled grain
     vec2 gp = fp * vec2(3.1, 1.5); float g0 = cF(gp), gx = cF(gp + vec2(.18, 0.)) - g0, gy = cF(gp + vec2(0., .18)) - g0; vec3 along = normalize(vec3(N.z, 0., -N.x) + 1e-4); bump -= (along * gx + vec3(0., 1., 0.) * gy) * 1.5 * n2; }
   float turf = smoothstep(.35, .65, vC.y + (cF(vec2(s * 1.6, vW.y * 1.1)) - .5) * 1.1) * smoothstep(.1, .45, N.y + .5 * smoothstep(.02, .2, vC.z)) * mix(smoothstep(.42, .68, N.y + (m3 - .5) * .3), 1., smoothstep(.02, .1, vC.z)); vec3 gr = texture2D(uGroundTex, vHill / ${WIDE_SIZE}. + .5).rgb; float gm = max(gr.g, .02); gr = mix(vec3(.19, .25, .065), gr, smoothstep(-.02, .05, gr.g - gr.r)) * (.62 + .75 * cF(vW.xz * 3.1)) ; c = mix(c, gr * mix(vec3(.55, .6, .6), vec3(1.), smoothstep(-.1, .5, N.y)), turf);
-  if (turf > .01){ vec4 tg = texture(uDetail, vec3(vW.xz * .62, 0.)); c *= mix(1., .45 + 1.1 * tg.z, turf * near); bump = mix(bump, vec3(tg.x - .5, 0., tg.y - .5) * 1.2 * near, turf); } { vec3 F = normalize(cross(dFdx(vW), dFdy(vW))); N = normalize(mix(N, F * sign(dot(F, N)), (vC.z > 5.5 ? .85 : .40) * (1. - turf) * smoothstep(vC.z > 5.5 ? 1. : 3., vC.z > 5.5 ? 2. : 9., dist) * (1. - smoothstep(.12, .35, abs(N.y))))); } cN = normalize(N + bump); return c;
+  if (turf > .01){ vec4 tg = texture(uDetail, vec3(vW.xz * .62, 0.)); c *= mix(1., .45 + 1.1 * tg.z, turf * near); bump = mix(bump, vec3(tg.x - .5, 0., tg.y - .5) * 1.2 * near, turf); } { vec3 F = normalize(cross(dFdx(vW), dFdy(vW))); N = normalize(mix(N, F * sign(dot(F, N)), (vC.z > 5.5 ? .0 : .40) * (1. - turf) * smoothstep(3., 9., dist) * (1. - smoothstep(.12, .35, abs(N.y))))); } cN = normalize(N + bump); return c;
 }`
 export function chalkMaterial(ctx: Ctx) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'chalk'; m.customProgramCacheKey = () => 'chalk'
@@ -187,11 +192,11 @@ export function createChalk(ctx: Ctx) {
   const add = (p: Part, name: string, cast?: Part) => { const m = new THREE.Mesh(mesh(p), mat); m.name = 'chalk:' + name; m.receiveShadow = true; grp.add(m); if (cast) { const c = shadowProxy(new THREE.Mesh(mesh(cast), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))); c.name = m.name + ':shadow'; grp.add(c) } else m.castShadow = true }
   const N = 4; for (let k = 0; k < N; k++) { const a = CHALK_LEN * k / N, b = CHALK_LEN * (k + 1) / N; add(wall(a, b, low ? 0.8 : 0.3, low ? 1 : 0.52), 'wall ' + k, wall(a, b, 0.55, 1, 0.3)) }
   const fine = low ? 1.3 : 0.62
-  add(limb([[AX + 0, 13, AZ + 0, 8, 6], [AX + 3, 13.5, AZ + 11, 7, 5.5], [AX + 6, 14.4, AZ + 20, 4.6, 5], [AX + 8.6, 14, AZ + 28, 4.4, 5], [AX + 11.4, 10.5, AZ + 34, 5.2, 5.4], [AX + 12.4, 4, AZ + 36.4, 4.7, 5.2], [AX + 13, -5, AZ + 37, 6, 6.4]], 21, fine), 'arch')
+  add(limb([[AX + 0, 13, AZ + 0, 8, 6], [AX + 3, 13.5, AZ + 11, 7, 5.5], [AX + 6, 14.2, AZ + 20, 4.5, 5], [AX + 8.8, 13.6, AZ + 28, 4.6, 5.3], [AX + 11, 11.6, AZ + 33.4, 6.3, 5.9], [AX + 12.4, 4.4, AZ + 36.2, 4.5, 5.0], [AX + 13, -5, AZ + 37, 6, 6.4]], 21, fine), 'arch')
   add(limb([[AX + 21, -5, AZ + 49, 6, 5.4], [AX + 21, 1, AZ + 49, 4.6, 4.1], [AX + 21.4, 7, AZ + 49, 4.7, 4], [AX + 21, 12, AZ + 48.6, 4, 3.6], [AX + 21.4, 16.5, AZ + 48.8, 3.1, 2.9], [AX + 21.4, 18.6, AZ + 48.8, 2.3, 2.2], [AX + 21.4, 19.3, AZ + 48.8, 0.2, 0.2]], 33, fine), 'needle')
   add(blocks(ctx, low), 'blocks')
   // the turf that runs out over the step can be walked on, and the foot of the wall stops whoever walks the beach
-  const o: [number, number] = [0, 0]; W.platforms.add((x, z) => { if (x < 90 || x > 425 || z < 460 || z > 680) return -Infinity; chalkAt(x, z, o, 8); return o[0] > INNER && o[0] < 9 && o[0] < lipAt(o[1]) ? sink(o[1], o[0], capAt(o[1], o[0])) : -Infinity })
+  const o: [number, number] = [0, 0]; W.platforms.add((x, z) => { if (x < 90 || x > 425 || z < 460 || z > 680) return -Infinity; chalkAt(x, z, o, 8); return o[0] > INNER && o[0] < 9 && o[0] < rimAt(o[1], 0) ? sink(o[1], o[0], capAt(o[1], o[0])) : -Infinity })
   for (let s = 6; s < CHALK_LEN - 6; s += 0.7) { const [x, z, nx, nz] = along(s), t = topAt(s), g = footAt(s); if (t - g < 1.6) continue; const d = Math.max(...[-0.8, 0, 0.6, 1.4].flatMap(q => [faceAt(s, g + q, t, g), faceAt(s + 0.3, g + q, t, g)])) - 1.2; W.colliders.add({ kind: 'circle', x: x + nx * d, z: z + nz * d, r: 1.4, y0: -9, y1: Math.max(t - 2, g + 1), noClimb: true }) }
   for (const [x, z, r] of [[AX + 12.5, AZ + 36, 4.4], [AX + 21, AZ + 49, 4.2]]) W.colliders.add({ kind: 'circle', x, z, r, y0: -9, y1: 12, noClimb: true })
 }

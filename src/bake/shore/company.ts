@@ -6,8 +6,8 @@ import { bubble, hush, saying } from '../../shop/bubble.ts'
 import { person, warm } from '../../shop/state.ts'
 import type { Dish } from './food.ts'
 import { at, F, heat, hours, lit, S } from './fire.ts'
-import { TALKS, VOICE } from './words.ts'
-interface Guest { b: Body; seat: number; phase: 'come' | 'sit' | 'go'; t: number; ate: number; from: THREE.Vector3; hello: boolean }
+import { TALKS, TELLS, VOICE } from './words.ts'
+interface Guest { b: Body; seat: number; phase: 'come' | 'sit' | 'go'; t: number; ate: number; from: THREE.Vector3; hello: boolean; /** seconds until they say what they have told nobody */ tell?: number }
 export const company: Guest[] = []
 /** in the fire's metres, on the two logs at the sides: x, z */ const SEATS: [number, number][] = [[-1.98, -0.45], [2.03, -0.35], [-2.0, 0.55], [2.02, 0.6]], WAYS: [number, number][] = [[4, -25], [-3, -21], [8, -22], [-8, -17]]
 const mid = new THREE.Vector3(), v = new THREE.Vector3(); let next = 6, chat: { q: typeof TALKS[number]; i: number; t: number } | null = null, still = 12, lone = 0, last = -1, tonight: string[] = []
@@ -29,7 +29,7 @@ export function invite(c: Ctx, who?: string, now = false) {
 export function goHome(c: Ctx, g: Guest, word = true) { if (g.phase === 'go') return; g.phase = 'go'; g.t = 0; if (word) say(c, g.b.v.id, VOICE[g.b.v.id].bye, 5); g.b.look = null; g.b.rig?.mood('neutral'); send(g.b, { x: g.from.x, z: g.from.z, yaw: 0 }); g.b.path = [[g.from.x, g.from.z]] }
 function gone(c: Ctx, g: Guest) { company.splice(company.indexOf(g), 1); hush('fire-' + g.b.v.id); g.b.pace = undefined; g.b.busy = null; g.b.stop = stopAt(g.b.v, c.clock.hour); release(c, g.b); arrive(c, g.b, spot(g.b.v, g.b.stop!.at)) }
 /** Hands one of them what you have made. */
-export function treat(c: Ctx, id: string, d: Dish) { const g = company.find(g => g.b.v.id === id); if (!g) return; const T = VOICE[id].thanks; say(c, id, T[d] ?? T.any, 5); void g.b.rig?.act('eat'); g.b.rig?.mood('happy'); if (!g.ate++) warm(id, 2); still = 14 }
+export function treat(c: Ctx, id: string, d: Dish) { const g = company.find(g => g.b.v.id === id); if (!g) return; const T = VOICE[id].thanks; say(c, id, T[d] ?? T.any, 5); void g.b.rig?.act('eat'); g.b.rig?.mood('happy'); if (!g.ate++) warm(id, 2); still = 14; if (TELLS[id] && !S.told.includes('own-' + id)) { g.tell = 7; still = 22 } }
 /** Who has had least so far. */
 export const hungry = () => company.filter(g => g.phase === 'sit').sort((a, b) => a.ate - b.ate || a.t - b.t).reverse().sort((a, b) => a.ate - b.ate)[0]?.b.v.id ?? null
 export const sendAll = (c: Ctx) => { for (const g of [...company]) gone(c, g) }
@@ -41,6 +41,7 @@ export function companyTick(c: Ctx, dt: number) {
   for (const g of [...company]) { g.t += dt; const b = g.b
     if (g.phase === 'come' && b.there) { g.phase = 'sit'; g.t = 0; b.look = mid; b.rig?.mood('happy'); S.came[b.v.id] = (S.came[b.v.id] ?? 0) + 1 }
     if (g.phase === 'sit' && !g.hello && g.t > 0.8) { g.hello = true; const l = VOICE[b.v.id].come; say(c, b.v.id, l[(S.came[b.v.id] - 1) % l.length], 5); still = 10 }
+    if (g.tell && g.phase === 'sit' && !saying('fire-' + b.v.id) && (g.tell -= dt) <= 0) { g.tell = 0; S.told.push('own-' + b.v.id); say(c, b.v.id, TELLS[b.v.id], 8) }
     if (g.phase !== 'go' && (!lit(c) || c.clock.hour > 23 || c.clock.hour < 16 || lone > 45)) goHome(c, g, d < 25)
     if (g.phase === 'go') { const e = Math.hypot(b.pos.x - P.x, b.pos.z - P.z), out = c.space.id !== 'world' || d > 60 || !seen(c, b.pos.x, b.pos.y + 0.6, b.pos.z); if (out && (e > 16 || d > 60) || b.there && g.t > 30) gone(c, g) } }
   // now and then they talk among themselves

@@ -13,7 +13,7 @@ import { B } from './species.ts'
 export const WARDROBE = {
   hat: { felt: 'Reading hat', beret: 'Beret', newsboy: 'Newsboy cap', beanie: 'Wool hat', straw: 'Straw hat', flowers: 'Daisy crown', acorn: 'Acorn cap', nightcap: 'Nightcap' },
   scarf: { rust: 'Rust', moss: 'Moss', cream: 'Oatmeal', ink: 'Ink stripe', plum: 'Plum stripe', mustard: 'Mustard' },
-  glasses: { round: 'Round', half: 'Half-moon', square: 'Tortoiseshell', monocle: 'Monocle', goggles: 'Snow goggles' },
+  glasses: { round: 'Round', half: 'Half-moon', square: 'Tortoiseshell', monocle: 'Monocle', goggles: 'Ski glasses' },
   bag: { satchel: 'Satchel', pack: 'Rucksack', basket: 'Foraging basket' },
 } as const
 const SCARF: Record<string, [string, string]> = { rust: ['#b4552f', '#b4552f'], moss: ['#66753f', '#66753f'], cream: ['#e4d6ba', '#e4d6ba'], ink: ['#33465f', '#d9cdb2'], plum: ['#6e3a52', '#caa07a'], mustard: ['#cf9a35', '#cf9a35'] }
@@ -102,14 +102,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
     P.add(at(ball(r * 1.22, 1, 1.12, 1.02, 20), e[0], e[1], e[2]), (_x, y) => Math.abs(y - e[1] - r * 0.2) < r * 0.17 ? c2 : c, bone, 0.97, 1, 80); P.add(at(ball(r * 0.52, 0.85, 1.25, 0.9, 12), e[0] - s * r * 0.35, e[1] + r * 0.1, e[2] + r * 1.05), c, bone, 0.97, 1, 80)
     const f = d.rest[s > 0 ? 'foreL' : 'foreR'], dir = V(f[0] - h[0], f[1] - h[1], f[2] - h[2]).normalize(), g = new THREE.TorusGeometry(r * 0.92, r * 0.3, 10, 24); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), dir)); P.add(at(g, e[0] + dir.x * r * 1.05, e[1] + dir.y * r * 1.05, e[2] + dir.z * r * 1.05), c2, bone, 0.98, 1, 80)
   }
-  if (l.glasses === 'goggles' && b.eyes.length) { // pushed up on the brow, or over the hat: nobody hides these eyes
-    const hc = d.hc, eye = b.eyes[0], lift = Math.atan2(eye.p.y - hc[1], eye.p.z - hc[2]), hat = l.hat && l.hat !== 'flowers' ? 0.034 : 0, e0 = lift + eye.r * 6.4 + (hat || d.id === 'frog' ? 0.1 : d.id === 'bunny' ? 0.16 : 0.06), on = (a: number, e: number, off: number) => { const q: P3 = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)], p = b.field.exit(hc, q); return V(p[0] + q[0] * off, p[1] + q[1] * off, p[2] + q[2] * off) }
-    const w = 0.6, hgt = 0.2, shape = (u: number, v: number): [number, number] => { const k = Math.abs(u) ** 5; return [u * w, e0 + v * hgt * (1 - 0.35 * k) - (v < 0 ? 0.055 * Math.exp(-((u / 0.16) ** 2)) * v * -1 * -1 : 0)] }, base = fluff + hat + 0.012
-    const rows: THREE.Vector3[][] = []; for (let i = 0; i <= 26; i++) { const u = i / 13 - 1, row: THREE.Vector3[] = []; for (let j = 0; j <= 10; j++) { const v = j / 5 - 1, edge = (1 - Math.abs(u) ** 6) * (1 - Math.abs(v) ** 4), [a, e] = shape(u, v * Math.sqrt(Math.max(0.0, 1 - Math.abs(u) ** 7))); row.push(on(a, e, base + 0.024 * edge)) } rows.push(row) }
-    P.add(loft(rows, false, false), (_x, y) => C('#f0a24a').lerp(C('#c4567e'), Math.max(0, Math.min(1, (y - on(0, e0, 0).y) / 0.09 + 0.5))), B.head, 0.12, 5)
-    const rim: THREE.Vector3[] = []; for (let i = 0; i < 56; i++) { const q = i / 56 * Math.PI * 2, c = Math.cos(q), s = Math.sin(q), k = (Math.abs(c) ** 4.5 + Math.abs(s) ** 4.5) ** (1 / 4.5), [a, e] = shape(c / k, s / k); rim.push(on(a, e, base + 0.004)) } P.add(tube(rim, 0.0125, 90, 8, true), C('#f3ead6'), B.head, 0.7)
-    const band = [1, -1].map(s => Array.from({ length: 12 }, (_, i) => { const u = i / 11, a = w + (Math.PI - w) * u; return on(s * a, e0 * (1 - u * 0.55), fluff * 0.6 + hat * 0.9 + 0.008) })); P.add(strap([...band[0], ...band[1].slice(0, -1).reverse()], p => V(p.x - hc[0], p.y - hc[1], p.z - hc[2]), 0.024, 0.006, false, 80), C('#46536b'), B.head, 0.85, 2, 60)
-  } else if (l.glasses && b.eyes.length) {
+  if (l.glasses && l.glasses !== 'goggles' && b.eyes.length) { // the ski glasses are shades.ts: they go up and down
     P.fine = true
     const kind = pick(WARDROBE.glasses, l.glasses), up0 = kind === 'monocle' || kind === 'half' && b.def.nose.kind === 'beak' /* worn on a cord, against the chest: nothing may ring these eyes */, frame = kind === 'square' ? C('#5a3118') : C('#c99a4c'), w = kind === 'square' ? 0 : 4, r = kind === 'square' ? 0.0058 : 0.0034, ends: THREE.Vector3[] = [], inner: THREE.Vector3[] = []
     if (up0) for (const x of kind === 'monocle' ? [-0.075] : [0.041, -0.041]) {
