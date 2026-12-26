@@ -24,7 +24,7 @@ const place = (i: number): [number, number] => i === 6 && !eyeIn() ? [EYE.x, EYE
 const gate = (out: number, side = 0): [number, number] => [FOLD.x + Math.cos(GATE) * (FOLD.r + out) - Math.sin(GATE) * side, FOLD.z + Math.sin(GATE) * (FOLD.r + out) + Math.cos(GATE) * side]
 function nearest(): Spot { let q: Spot = { x: GIANT.x, z: GIANT.z, r: 20 }, d = 1e9; SHEEP.forEach((_, i) => { if (inside(i)) return; const s = f?.flock[i], [x, z] = s ? [s.x, s.z] : place(i), e = away(x, z); if (e < d) { d = e; q = { x, z } } }); return q }
 const steps = (): Step[] => { const salt = c.inventory.count(SALT) > 0
-  return [...(salt && !ready() ? [{ text: 'Put salt in the sheepfold', done: false, at: { x: FOLD.x, z: FOLD.z } }] : []), ...(has('sh-salt') ? [] : [{ text: f?.held ? 'Carry it into the sheepfold' : 'Carry a sheep to the fold', count: `${Math.min(NEED, count())} of ${NEED}`, done: ready(), at: f?.held ? { x: FOLD.x, z: FOLD.z } : nearest() }]),
+  return [...(salt && !ready() ? [{ text: 'Put salt in the sheepfold', done: false, at: { x: FOLD.x, z: FOLD.z } }] : []), ...(has('sh-salt') ? [] : [{ text: f?.held ? 'Carry it into the sheepfold' : 'Bring a sheep to the fold', count: `${Math.min(NEED, count())} of ${NEED}`, done: ready(), at: f?.held ? { x: FOLD.x, z: FOLD.z } : nearest() }]),
     { text: 'Be at the fold at seven', count: seven() ? undefined : 'evening', done: has('sh-home'), at: { x: FOLD.x, z: FOLD.z } }] }
 
 function call() {

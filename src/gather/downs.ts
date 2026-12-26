@@ -47,7 +47,7 @@ const crown = (s: Sculpt) => s.ball(0.46, (_u, h, p) => {
 function plume(s: Sculpt, L: number) {
   const bend = (t: number) => 0.14 * L * t * t
   s.tube([[0, 0, 0], [bend(0.5), L * 0.5, 0], [bend(1), L, 0]], t => 0.014 * L * (1.1 - t), () => C('#fff3de'), { nu: 6, nv: 8, s: [0.5, 0.4, 0, 0] })
-  for (const q of [-1, 1]) s.surface({ nu: s.seg(10, 3), nv: s.seg(46, 8), s: [0.3, 0.6, 0.01, 0], p: (u, v) => { const t = 0.2 + 0.8 * v, w = L * (q > 0 ? 0.2 : 0.14) * Math.sin(Math.min(1, v * 1.12 + 0.05) * Math.PI * 0.93) ** 0.7 * (1 - 0.05 * Math.sin(v * 70)); return [bend(t) + q * w * u, L * (t + 0.1 * u), 0.03 * L * u * u] }, c: (u, v) => mix(mix(C('#8a5a34'), C('#f0d3a4'), ss(0.25, 0.5, 0.5 + 0.5 * Math.sin(v * 24 + u * 2))), C('#fff1d8'), Math.max(ss(0.6, 0.9, u) * 0.95, ss(0.12, 0, v))) })
+  for (const q of [-1, 1]) s.surface({ nu: s.seg(10, 3), nv: s.seg(46, 8), s: [0.3, 0.6, 0.01, 0], p: (u, v) => { const t = 0.2 + 0.8 * v, w = L * (q > 0 ? 0.21 : 0.17) * Math.sin(Math.min(1, v * 1.12 + 0.05) * Math.PI * 0.93) ** 0.7 * (1 - 0.05 * Math.sin(v * 70)); return [bend(t) + q * w * u, L * (t + 0.1 * u), 0.03 * L * u * u] }, c: (u, v) => mix(mix(C('#8a5a34'), C('#ffe9c6'), ss(0.05, 0.35, 0.5 + 0.5 * Math.sin(v * 24 + u * 2))), C('#fff1d8'), Math.max(ss(0.6, 0.9, u) * 0.95, ss(0.12, 0, v))) })
 }
 function berries(s: Sculpt, v: number) {
   for (let i = 0; i < 15; i++) { const k = hash1(i + v * 9), a = i * 2.4, q = 0.42 * Math.sqrt((i + 0.4) / 15), h = 0.09 + k * 0.07, x = Math.sin(a) * q, z = Math.cos(a) * q; s.tube([[x * 0.7, 0, z * 0.7], [x, h, z]], 0.006, C('#6d8f3c'), { nu: 5, nv: 3 }); for (const e of [-1, 0, 1]) s.leaf({ m: at(x, h, z, 1.15, a + e * 1.25, 0), len: 0.15, w: 0.085, bend: 0.35, fold: 0.25, belly: 0.6, c: C('#2f7034'), c2: mix(C('#63a83e'), C('#c25b36'), k > 0.8 ? 0.6 : 0), s: [0.35, 0.5, 0, 0] }) }
@@ -62,7 +62,7 @@ export function sculptDowns(s: Sculpt, id: string, v: number): THREE.Material | 
   else if (id === 'flint') s.with(at(0, 0.12, 0, 0, 0.3, 0, 1.4), () => nodule(s, 1, 1)); else if (id === 'nodule') nodule(s, v)
   else if (id.startsWith('split')) for (const h of [-1, 1] as const) nodule(s, v, h, +id[5] === 1 ? 1 : 0)
   else if (id === 'shepherds-crown') crown(s); else if (id === 'lark-feather') s.with(at(0, 0.05, 0, 0, 0, -0.35), () => plume(s, 0.95))
-  else if (id === 'plume') { for (let i = 0; i < 3; i++) s.with(at((i - 1) * 0.1, -0.04, i * 0.05, 0.1, v + i * 1.3, 0.25 - i * 0.28), () => plume(s, [0.62, 0.8, 0.5][i])); return plantWindMat }
+  else if (id === 'plume') { /* leaning low in the turf, quills together: upright they look like something floating */ s.with(at(0, -0.12, 0, 0.68, 0, 0.16), () => plume(s, 1.15)); s.with(at(0.1, -0.09, 0.03, 0.95, 0, -0.5), () => plume(s, 0.7)); return plantWindMat }
   else if (id === 'bank') berries(s, v); else return null
   return plantMat
 }
@@ -80,7 +80,7 @@ export function sowDowns(): Lying[] {
   const good = (x: number, z: number) => { if (Math.max(Math.abs(x), Math.abs(z)) < 258 || isClear(x, z) || keptFree(x, z)) return false; soilAt(x, z, g); landHere(x, z, w); return w.saltings > 0.6 && g.above > 0.9 && g.slope < 0.3 && g.site < 0.4 && g.mud < 0.2 }
   const warm = (x: number, z: number) => { const f = heightAt(x, z - 1.5) - heightAt(x, z + 1.5); return f > 0.22 /* it falls to the south */ }
   const put = (kind: Downs, x: number, z: number) => {
-    const v = Math.floor(r() * 3); n++; if (kind !== 'ring') { out.push({ kind, x, z, v }); clearGround(x, z, kind === 'berry' ? 0.9 : 0.75); return }
+    const v = Math.floor(r() * 3); n++; if (kind !== 'ring') { out.push({ kind, x, z, v }); clearGround(x, z, kind === 'berry' ? 0.9 : kind === 'feather' ? 1.15 : 0.75); return }
     const R = 1.7 + r() * 0.7, a0 = r() * TAU, m = 6; for (let i = 0; i < m; i++) { const a = a0 + i / m * TAU, px = x + Math.sin(a) * R, pz = z + Math.cos(a) * R; if (!good(px, pz) && i) continue; out.push({ kind, x: px, z: pz, v: i % 3 }) } for (let i = 0; i < m; i++) { const a = a0 + i / m * TAU; clearGround(x + Math.sin(a) * R, z + Math.cos(a) * R, 0.75) }
   }
   const TURN: Downs[] = ['ring', 'flint', 'berry', 'feather', 'flint'], far = (x: number, z: number, d: number) => out.every(o => Math.hypot(o.x - x, o.z - z) > d)

@@ -26,11 +26,11 @@ export const waterUniforms: Record<string, THREE.IUniform> = { ...frameU, ...giU
 
 const vert = /* glsl */`attribute vec4 aFlow; varying vec3 vP; varying vec4 vFlow; varying vec4 vMir; varying float vZ; uniform mat4 uMirrorMat;
 #ifdef WIDE
-uniform float uTide, uTime;
+uniform float uTide, uTime; attribute float aTide;
 #endif
 void main(){ vec4 w = modelMatrix * vec4(position, 1.);
 #ifdef WIDE
-w.y += (uTide + .055 * sin(uTime * .62 + w.x * .045) * step(w.z, 768.)) * aFlow.w;
+w.y += uTide * aTide + .055 * sin(uTime * .62 + w.x * .045) * step(w.z, 768.) * aFlow.w;
 #endif
  vP = w.xyz; vFlow = aFlow; vMir = uMirrorMat * w; vec4 v = viewMatrix * w; vZ = -v.z; gl_Position = projectionMatrix * v; }`
 const frag = /* glsl */`precision highp sampler2DArray;

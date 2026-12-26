@@ -95,7 +95,6 @@ function startWorker() {
 /** The baked tile every stone wears, painted a few milliseconds a frame before anything else. */
 let painting: Generator<void, void> | null = paintGrain()
 export function tendRock(ctx: Ctx) {
-  if (ctx.space.id === 'world' && !ctx.player.carried) keepOut(ctx)
   if (painting) { const t0 = performance.now(), most = /[?&]test=1/.test(location.search) ? 60 : 3; do if (painting.next().done) { painting = null; break } while (performance.now() - t0 < most) }
   if (!later.length) return
   if (!active) {
@@ -132,8 +131,18 @@ export const ledges: [number, number, number][] = []
 
 const hard = new Map<string, Block[]>()
 /** Boxes only come near a leaning stone. Whoever got past them is put out again through the nearest side, exactly. */
-function keepOut(ctx: Ctx) {
-  const p = ctx.player.position, l = hard.get(Math.floor(p.x / 6) + ',' + Math.floor(p.z / 6)); if (!l) return
+const safe = new THREE.Vector3()
+/** The player asks the space after every move where it may be, so nobody is ever drawn inside the stone. */
+function guard(ctx: Ctx) { if (guarded) return; guarded = true; const W = ctx.spaces.world, was = W.clamp; W.clamp = p => { was.call(W, p); keepOut(p) } }
+let guarded = false
+function keepOut(p: THREE.Vector3) {
+  const l = hard.get(Math.floor(p.x / 6) + ',' + Math.floor(p.z / 6)); if (!l) { safe.copy(p); return }
+  const stuck = () => l.some(b => p.y + .45 >= b.y0 && p.y <= b.y1 && b.solids.some(k => past(mass(k), p.x, p.y + .45, p.z) < -.03))
+  pushOut(p, l); if (!stuck()) { safe.copy(p); return }
+  pushOut(p, l); if (!stuck()) { safe.copy(p); return }
+  if (safe.distanceTo(p) < 2) { p.x = safe.x; p.z = safe.z } // a nook too narrow to stand in: back to where there was room
+}
+function pushOut(p: THREE.Vector3, l: Block[]) {
   for (const b of l) { if (p.y + .45 < b.y0 || p.y > b.y1) continue
     for (const k of b.solids) { let best = 1.6, nx = 0, nz = 0
       const m = mass(k); if (past(m, p.x, p.y + .45, p.z) > 0) continue
@@ -142,7 +151,7 @@ function keepOut(ctx: Ctx) {
 }
 /** Solid exactly where it is seen: walls up to where the top begins, and a floor on the top. */
 function* firm(ctx: Ctx, blocks: Block[]): Generator<void, void> {
-  const W = ctx.spaces.world, cells = new Map<string, Block[]>(), C = 6
+  guard(ctx); const W = ctx.spaces.world, cells = new Map<string, Block[]>(), C = 6
   for (const b of blocks) { yield
     const c = Math.cos(b.yaw), s = Math.sin(b.yaw); let big = false
     for (const k of b.solids) {

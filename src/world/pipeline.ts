@@ -7,7 +7,9 @@ import { day } from './daylight.ts'
 import { frame, waterMeshes } from './water.ts'
 import { mirrorSees } from '../core/many.ts'
 import { reflectedView } from './receivers.ts'
-import { WATER_LEVEL, lakeDistAt, riverDistAt } from './layout.ts'
+import { MirrorQuery } from './mirrorQuery.ts'
+import { WaterView } from './waterView.ts'
+import { WATER_LEVEL, heightGrid, lakeDistAt, riverDistAt } from './layout.ts'
 
 const DEPTH = /* glsl */`uniform sampler2D uD; uniform vec2 uNF; uniform mat4 uInvP; float lin(float z){ return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x)); }
 vec3 vpos(vec2 uv, float z){ vec4 p = uInvP * vec4(vec3(uv, z) * 2. - 1., 1.); return p.xyz / p.w; } vec3 vpos(vec2 uv){ return vpos(uv, textureLod(uD, uv, 0.).r); }`
@@ -79,7 +81,11 @@ export function createPipeline(ctx: Ctx): Pipeline {
   frame.uScene.value = under?.texture ?? black; frame.uDepth.value = under?.depthTexture ?? black; frame.uMirror.value = mirror?.texture ?? black; frame.uNF.value = NF
   const fit = () => {
     r.getDrawingBufferSize(size); const w = Math.max(8, size.x), h = Math.max(8, size.y), S = (t: THREE.WebGLRenderTarget, d: number) => t.setSize(Math.max(2, Math.ceil(w / d)), Math.max(2, Math.ceil(h / d)))
-    S(main, 1); if (under) S(under, 1); if (mirror) S(mirror, hi ? 2 : 3); if (!low) { S(aoA, 2); S(aoB, 2); S(rA, 4); S(rB, 4); S(dofT, 1) } S(ldr, 1); dn.forEach((t, i) => S(t, 2 << i)); up.forEach((t, i) => S(t, 2 << i)); smaa?.setSize(w, h)
+    S(main, 1)
+    // setSize disposes the framebuffer. The refraction copy uses it directly,
+    // so it must be allocated again even though we never draw into it.
+    if (under) { S(under, 1); r.initRenderTarget(under) }
+    if (mirror) S(mirror, hi ? 2 : 3); if (!low) { S(aoA, 2); S(aoB, 2); S(rA, 4); S(rB, 4); S(dofT, 1) } S(ldr, 1); dn.forEach((t, i) => S(t, 2 << i)); up.forEach((t, i) => S(t, 2 << i)); smaa?.setSize(w, h)
     mAO.uniforms.uPx.value.set(1 / w, 1 / h); mBl.uniforms.uPx.value.set(2 / w, 2 / h); mDo.uniforms.uPx.value.set(1080 / h / w * 1, 1080 / h / h).multiplyScalar(h / 1080); mFx.uniforms.uPx.value.set(1 / w, 1 / h); mFi.uniforms.uPx.value.set(1 / w, 1 / h); mRm.uniforms.uAsp.value = w / h; frame.uRes.value.set(w, h)
   }
   fit()
@@ -90,7 +96,6 @@ export function createPipeline(ctx: Ctx): Pipeline {
   if (under) frame.copy = () => { if (copied || !inMain) return; copied = true
     const p = r.properties as any, a = p.get(main).__webglFramebuffer, b = p.get(under).__webglFramebuffer; if (!a || !b) return
     r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, a); r.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.blitFramebuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.FRAMEBUFFER, a) }
-  if (under) r.initRenderTarget(under)
   // What is in the valley but not yet in view: its shaders are made ready from the start, one at a time with a pause after each, not in the frame that first shows it
   const warm = (scene: THREE.Scene, cam: THREE.Camera) => {
     if (rest-- > 0) return
@@ -108,19 +113,39 @@ export function createPipeline(ctx: Ctx): Pipeline {
   }
   const shows = (sph: THREE.Sphere) => {
     const { x, y, z } = sph.center, R = sph.radius, dx = x - v3.x, dz = z - v3.z, d = Math.hypot(dx, dz); if (R > 150 || !(R > 0)) return true
-    if (R < d * 0.022 || y + R < WATER_LEVEL) return false
+    if (!fr.intersectsSphere(sph) || R < d * 0.022 || y + R < WATER_LEVEL) return false
     const lo = v3.y / (v3.y + Math.max(0.05, y + R)), hi = v3.y / (v3.y + Math.max(0.05, y - R)), n = 2 + Math.min(10, Math.ceil(d * (hi - lo) / Math.max(4, R)))
     for (let i = 0; i <= n; i++) { const t = lo + (hi - lo) * i / n, wx = v3.x + dx * t, wz = v3.z + dz * t; if (lakeDistAt(wx, wz) < R * 0.6 + 4 || riverDistAt(wx, wz) < R * 0.6 + 12) return true }
     return false
   }
+  const occlusion = new MirrorQuery(gl)
+  let lake: WaterView | undefined
   const reflect = (scene: THREE.Scene, cam: THREE.PerspectiveCamera) => {
-    frame.uMirrorOn.value = 0; if (!mirror || !waterMeshes[0]) return; v3.setFromMatrixPosition(cam.matrixWorld); if (v3.y < WATER_LEVEL + 0.05) return
+    frame.uMirrorOn.value = 0; if (!mirror || !waterMeshes[0]?.visible) return; v3.setFromMatrixPosition(cam.matrixWorld); if (v3.y < WATER_LEVEL + 0.05) return
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!fr.intersectsBox(waterMeshes[0].geometry.boundingBox!)) return
+    if (!lake) {
+      const water = waterMeshes[0], before = water.onBeforeRender, after = water.onAfterRender
+      lake = new WaterView(water.geometry, heightGrid)
+      water.onBeforeRender = function (...args) {
+        before.apply(this, args)
+        if (inMain && frame.uMirrorOn.value) occlusion.begin()
+      }
+      water.onAfterRender = function (...args) { occlusion.end(); after.apply(this, args) }
+    }
+    if (!lake.visible(fr, v3)) return
+    if (occlusion.reuse(cam, day.jumpId)) { frame.uMirrorOn.value = 1; return }
     mc.position.set(v3.x, 2 * WATER_LEVEL - v3.y, v3.z); look.set(0, 0, -1).transformDirection(cam.matrixWorld); look.y *= -1; look.add(mc.position); mc.up.set(0, 1, 0).transformDirection(cam.matrixWorld); mc.up.y *= -1; mc.up.negate(); mc.up.set(-mc.up.x, -mc.up.y, -mc.up.z)
     mc.up.y = Math.abs(mc.up.y); mc.lookAt(look); mc.near = cam.near; mc.far = cam.far; mc.updateMatrixWorld(); mc.projectionMatrix.copy(cam.projectionMatrix)
     const M = frame.uMirrorMat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); M.multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse)
     pl.set(look.set(0, 1, 0), -(WATER_LEVEL - 0.12)).applyMatrix4(mc.matrixWorldInverse); cp.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant)
     const e = mc.projectionMatrix.elements; Q.set((Math.sign(cp.x) + e[8]) / e[0], (Math.sign(cp.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cp.multiplyScalar(2 / cp.dot(Q)); e[2] = cp.x; e[6] = cp.y; e[10] = cp.z + 1; e[14] = cp.w; mc.projectionMatrixInverse.copy(mc.projectionMatrix).invert()
+    // Preserve the camera and texel grid. Clip fragments to the part that can
+    // be sampled, and test the same sub-frustum when listing the geometry.
+    const w = mirror.width, h = mirror.height, rect = lake.scissor(M, w, h, mirror.scissor)
+    mirror.scissorTest = rect.z < w || rect.w < h
+    pm.set(w / rect.z, 0, 0, (w - 2 * rect.x - rect.z) / rect.z,
+      0, h / rect.w, 0, (h - 2 * rect.y - rect.w) / rect.w, 0, 0, 1, 0, 0, 0, 0, 1)
+    fr.setFromProjectionMatrix(pm.multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse))
     if (Math.abs(ctx.time - scan) > 1.4) { scan = ctx.time; skip.length = solid.length = thin.length = 0; scene.traverse(o => { if (o.userData.noReflect) skip.push(o); else if ((o as THREE.Mesh).isMesh && o.frustumCulled && !o.children.length && !(o as any).isMany) solid.push(o as THREE.Mesh); if (o.name === 'far trees') thin.push(o as THREE.InstancedMesh) }) }
     hidden.length = 0; for (const o of skip) if (o.visible) { o.visible = false; hidden.push(o) }
     for (const o of solid) if (o.visible && !mirrored(o)) { o.visible = false; hidden.push(o) }
@@ -150,6 +175,6 @@ export function createPipeline(ctx: Ctx): Pipeline {
       draw(r, mFi, ldr); if (smaa) smaa.render(r, null as any, ldr as any, 0, false); else draw(r, mFx, null)
       r.setRenderTarget(null); r.toneMapping = tm
     },
-    resize() { fit() },
+    resize() { occlusion.invalidate(); fit() },
   }
 }

@@ -11,6 +11,8 @@ import { leads } from './core/leads.ts'
 import { createSpace } from './core/space.ts'
 import { interactSystem } from './core/interact.ts'
 import { settings } from './core/settings.ts'
+import { photoState } from './house/photo.ts'
+import { RenderScale } from './core/renderScale.ts'
 import { createPerf } from './core/perf.ts'
 import { covered, crispSetup } from './core/crisp.ts'
 import { sweepLod, setLod, lodStats } from './core/lod.ts'
@@ -111,7 +113,33 @@ async function boot() {
     setCam(a: number[] | null) { free = a },
   }
   crispSetup(quality); update(1 / 60); render(1 / 60); if (TEST) loader.remove(); else loader.classList.add('done')
-  if (!TEST) { const perf = createPerf(ctx, performance.now()); let last = performance.now(); renderer.setAnimationLoop(t => { const ms = t - last, dt = Math.min(0.05, Math.max(0.001, ms / 1000)), w = performance.now(); last = t; update(dt); if (!covered(ctx.ui.openPanel, ms)) render(dt); perf(ms, performance.now() - w) }) }
+  if (!TEST) {
+    const perf = createPerf(ctx, performance.now()), native = renderer.getPixelRatio()
+    const scale = !q.has('q') && settings.quality === 'auto' && native > 1 ? new RenderScale(native) : null
+    let last = performance.now()
+    renderer.setAnimationLoop(t => {
+      const ms = t - last, dt = Math.min(0.05, Math.max(0.001, ms / 1000)), w = performance.now()
+      last = t; update(dt)
+      const step = performance.now() - w
+      const playing = !document.hidden && !ctx.ui.openPanel && !ctx.input.locked && ctx.space.id === 'world'
+      if (scale) {
+        if (playing) scale.sample(ms, step, perf.timer.ms)
+        else scale.pause()
+      }
+      if (!covered(ctx.ui.openPanel, ms)) {
+        // Resize only on frames that redraw the canvas. Photos keep full resolution.
+        const ratio = scale && !photoState.on ? scale.ratio : native
+        if (scale && renderer.getPixelRatio() !== ratio) {
+          renderer.setPixelRatio(ratio)
+          ctx.pipeline.resize(innerWidth, innerHeight)
+        }
+        perf.timer.begin(perf.open || (!!scale && playing))
+        render(dt)
+        perf.timer.end()
+      }
+      perf.show(ms, performance.now() - w, step)
+    })
+  }
   ;(window as any).__ready = true
 }
 boot().catch(e => { console.error('[boot]', e); document.getElementById('loading')!.insertAdjacentHTML('beforeend', '<p>The valley could not load. Try a browser with WebGL 2.</p>') })

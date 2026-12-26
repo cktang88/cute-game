@@ -29,6 +29,7 @@ const tell = (id: string) => { const g = growOf(id)!, n = ctx.inventory.count(id
 
 export const seeds = {
   get asking() { return !!asking }, get shown() { return shown },
+  /** cards with a number */ get count() { return order.length },
   has: (tree: boolean) => have(tree ? 'tree' : 'bed').length > 0,
   /** The last one has just gone in. */
   out(id: string) { note = `That was the last of the ${name(id).toLowerCase()}.${have(sort).length ? ' Choose what goes in next' : ''}`; noteT = 8; if (ctx.items.has(id)) sound('ui-close', ctx.player.position) },
@@ -51,7 +52,7 @@ export const seeds = {
   update(dt: number, o: { /** a bed or a tree pit beside you that could take a seed */ show: Bed | null; /** a number plants here, at once */ put: ((id: string) => void) | null; /** so does a click on a card */ cards: boolean; title: string; /** what the foot says */ foot: string; /** buttons for the whole bed */ deeds?: { label: string; run: () => void; main?: boolean; off?: boolean }[] }) {
     put = o.put; cards = o.cards; noteT -= dt; const b = asking ? sort : o.show, any = !!b && (have(b).length > 0 || [...known].some(k => is(k, b))), on = any || !!o.foot || !!o.deeds?.length
     if (b && any && (!shown || b !== sort)) { sort = b; rebuild() } shown = any; for (const i of have('bed')) known.add(kindOf(i)); for (const i of have('tree')) known.add(kindOf(i))
-    el.classList.toggle('on', on && !ctx.ui.openPanel); el.classList.toggle('ask', !!asking); el.classList.toggle('finger', point.finger); ctx.ui.root.classList.toggle('seedbar', on)
+    el.classList.toggle('on', on && !ctx.ui.openPanel); el.classList.toggle('ask', !!asking); el.classList.toggle('finger', point.finger); el.classList.toggle('foot', !asking && !cards && !o.deeds?.length && !point.finger); ctx.ui.root.classList.toggle('seedbar', on)
     if (any) draw(); row.hidden = !any
     const text = !any ? '' : asking ? `<b class="h2">What goes in here?</b>${peek ? ` <span>${tell(peek)}</span>` : ''}` : noteT > 0 && !peek ? note : peek ? tell(peek) : have(sort).length ? o.title : 'Nothing to plant yet. Any crop is its own seed'
     if (info.innerHTML !== text) info.innerHTML = text; info.hidden = !text && !o.deeds?.length

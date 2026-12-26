@@ -222,14 +222,14 @@ The second cup is yours from then on. The page: *Thursday. Asked. No answer. Per
 ### Four threads and the downs
 *The main one is above. These are the other three, and the open grass behind them. Each can be begun at any step; what is said first then is only the line of that step. None of them is asked for by anybody. Texts on the screen are at most 34 letters.*
 
-**What joins them.** On the last evening before the flood four ordinary things were put down for one night: a boat on the flats, to wait for the tide; a white stone on the beach, to be washed; seven sheep, lent; an answer on a table, to be posted on Friday. The tide did not come, nor the summer, nor the post. Nobody dropped anything. They are all still waiting, very tidily, and each of them has somebody at home who has been embarrassed about it for seven years.
+**What joins them.** On the last evening before the flood four ordinary things were put down for one night: a boat on the flats, to wait for the tide; a black flint by a forepaw, for one night; seven sheep, lent; an answer on a table, to be posted on Friday. The tide did not come, nor the summer, nor the post. Nobody dropped anything. They are all still waiting, very tidily, and each of them has somebody at home who has been embarrassed about it for seven years.
 
 #### The downs: `hare`, "Something white in the grass"
 **Seen first:** a long green slope with chalk showing through it in seven places that seem to have nothing to do with one another, and in every one of them a sheep. At the foot of it a wooden scraper, a bucket and a folded cloth, set down side by side, with grass grown through the bucket.
 
 **What it is.** A hare, 56 m long, going flat out for the sea. It has to be scoured, and that is done by everybody on the first day of summer. It has not been the first day of summer. So nobody has forgotten it, nobody has been idle, and nobody has liked to mention it.
 
-**The eye** is taken out the evening before: *you do not scrub a thing that is looking at you.* It is left with Pell, who puts it on the beach, so that the morning tide may wash it and bring it up. "I gave it to the sea on a Thursday. The sea has not been back."
+**The eye** is rolled out the evening before: *you do not scrub a thing that is looking at you.* It is a black flint as high as your knee, put down by the forepaw for one night, on a Thursday.
 
 **The sheep** are lent by the valley for that one night, to take the long grass off first. They are Pell's guests. Pell goes out at seven each evening and calls them in, and gives them the two replies. "Would you like to come in, or would you rather not? They have always chosen the second." Each has kept its own piece of the hare short, out of habit, and that is why there is anything left to find.
 
@@ -249,10 +249,11 @@ Pell named them after the replies. "One likes to hear them, now and then."
 
 | # | On the screen | What happens | Done when |
 |---|---|---|---|
-| 1 | Pull the turf off the chalk | Grass comes away in long rolls, white below. Do any piece; from the knoll across the dip one sees how much of it is what. | seven pieces white |
-| 2 | Find a round white stone | On the beach there are a great many stones, and one very white, very round one that somebody has set upright on a cloth. (Any round white one will do. "Is that the one?" says Pell. "You may say yes, or you may say that it is a stone.") | stone in the bag |
-| 3 | Put the eye in | Yes has to be got out first. Saying its name is enough. | the eye is in |
-| 4 | Go where the hare is looking | The view turns along its nose, over the dunes, to a boat standing on the flats. That is the first step of *Low water*. | at the boat |
+| 1 | Take the turf off, and see what it is | With the turf plough that stands at its hind foot: grass comes away in long rolls and goes down the hill, white below. (Activities, `src/play/hare.ts`, lead `hare`.) | six parts white |
+| 2 | Roll the flint up to the eye | It lies by the forepaw, under where the turf was. A held picture of the whole of it, from the road. | the eye is in |
+| 3 | Tell Pell that it can see | Lead `opinions`, "Eleven opinions" (`src/shop/hare.ts`). The paper: *Hare. Going to look for the sea.* And: follow its nose, over the dunes. That opens *Low water*. | Pell told |
+
+*There was a white stone on the beach in the first build. It was an errand of 250 m between two good things, and is gone.*
 
 **What animal it is.** Nobody at home agrees, and each of them is a little right. Before it is finished they say it as a fact; afterwards every one of them has been proved correct.
 

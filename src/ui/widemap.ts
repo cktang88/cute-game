@@ -1,6 +1,7 @@
 /** The big map beyond the rim: six lands that are white paper until somebody has walked there. The painting here is a plain wash with roads and water; explore's painted sheets go on top of it as they are made. */
 import { WIDE, WIDE_HALF, WIDE_SIZE, LANDS, landAt, type LandId, type LandWeights } from '../world/lands.ts'
 import { heightAt, noise } from '../world/layout.ts'
+import { FogChanges } from '../explore/fog.ts'
 import { sheets } from '../explore/mapwide.ts'
 import { FOG, fogCell, state } from '../explore/state.ts'
 import { POOLS, roadCurves, shoreZ, SITES, STREAMS } from '../world/wide/plan.ts'
@@ -31,12 +32,30 @@ function paint() {
   return c
 }
 /** The paper with what has been seen on it, up to date with the fog. */
+const changes = new FogChanges(FOG)
+const mask = el('canvas'); mask.width = mask.height = FOG
+const mg = mask.getContext('2d')!, im = mg.createImageData(FOG, FOG)
 export function wideSheet() {
   art ??= paint(); const done = sheets().filter(s => s.ready && s.land !== 'valley')
   if (done.length > dry) { const g = art.getContext('2d')!; for (const s of done.slice(dry)) g.drawImage(s.tex!, X(s.x0), X(s.z0), s.w * PX, s.h * PX); dry = done.length; rev = -1 } // explore's painting over the wash, once it has dried
-  if (rev === state.rev) return shown; rev = state.rev
-  const m = el('canvas'); m.width = m.height = FOG; const mg = m.getContext('2d')!, im = mg.createImageData(FOG, FOG); for (let k = 0; k < state.fog.length; k++) im.data[k * 4 + 3] = state.fog[k] ? 255 : 0; mg.putImageData(im, 0, 0)
-  const g = shown.getContext('2d')!; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, W); g.filter = 'blur(6px)'; g.drawImage(m, 0, 0, W, W); g.filter = 'none'; g.globalCompositeOperation = 'source-in'; g.drawImage(art, 0, 0); g.globalCompositeOperation = 'source-over'
+  if (rev === state.rev) return shown
+  // The blur is six pixels wide. Keep ten full fog cells around the changed
+  // area to include its tail. A newly painted land needs the whole wash.
+  const patch = changes.read(state.fog, FOG, 10)
+  const part = rev < 0 ? { x: 0, y: 0, w: FOG, h: FOG } : patch
+  rev = state.rev
+  if (!part) return shown
+  const { x, y, w, h } = part, scale = W / FOG
+  for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+    const k = j * FOG + i
+    im.data[k * 4 + 3] = state.fog[k] ? 255 : 0
+  }
+  mg.putImageData(im, 0, 0, x, y, w, h)
+  const g = shown.getContext('2d')!
+  g.save(); g.beginPath(); g.rect(x * scale, y * scale, w * scale, h * scale); g.clip()
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, W)
+  g.filter = 'blur(6px)'; g.drawImage(mask, 0, 0, W, W); g.filter = 'none'
+  g.globalCompositeOperation = 'source-in'; g.drawImage(art, 0, 0); g.restore()
   return shown
 }
 /** A place out there one has been to, in the shape of a landmark of the valley. */

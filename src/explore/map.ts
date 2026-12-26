@@ -7,6 +7,7 @@ import { labelArt } from '../ui/labels.ts'
 import { btn, el, esc, touch } from '../ui/dom.ts'
 import { padActive } from '../ui/hud.ts'
 import { uiIcon } from '../ui/icons.ts'
+import { FogChanges, type Patch } from './fog.ts'
 import { ART, INK, paint } from './mapart.ts'
 import { paintWide, valleySheet } from './mapwide.ts'
 import { arrive, MAP_HALF, spot, spotIcon, spots, wideSheet, type Spot } from '../ui/widemap.ts'
@@ -49,24 +50,39 @@ const pic = (svg: string) => { const i = new Image(); i.src = 'data:image/svg+xm
 /** How much of the valley has been seen, 0 to 1. */
 export function explored() { let n = 0; for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) if (state.fog[(j + V0) * FOG + i + V0] && inBounds(i * 4 + 2 - HALF, j * 4 + 2 - HALF)) n++; return n / walkable }
 /** Smooth the fog grid into the target mask. */
+const changes = new FogChanges(V), full = { x: 0, y: 0, w: V, h: V }
+let patch: Patch | null = null, repaint = true
 const tmp = new Float32Array(V * V), tm2 = new Float32Array(V * V)
 function soak() {
   F0.set(F1); const f = state.fog
+  // Two smoothing passes, interpolation and the final canvas filter.
+  patch = changes.read(f, FOG, 4)
+  if (shownWet !== 1) repaint = true // finish an interrupted transition as well
+  fogRev = state.rev
+  if (!patch) return
   for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) { const k = (j + V0) * FOG + i + V0; tmp[j * V + i] = (f[k] * 2 + (i ? f[k - 1] : 0) + (i < V - 1 ? f[k + 1] : 0)) / 4 }
   for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) { const k = j * V + i; tm2[k] = (tmp[k] * 2 + (j ? tmp[k - V] : 0) + (j < V - 1 ? tmp[k + V] : 0)) / 4 }
-  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const u = clamp((i + .5) / 3 - .5, 0, V - 1.001), v = clamp((j + .5) / 3 - .5, 0, V - 1.001), a = u | 0, b = v | 0, s = u - a, t = v - b, k = b * V + a; F1[j * M + i] = (tm2[k] * (1 - s) + tm2[k + 1] * s) * (1 - t) + (tm2[k + V] * (1 - s) + tm2[k + V + 1] * s) * t }
-  fogRev = state.rev
+  const { x, y, w, h } = patch
+  for (let j = y * 3; j < (y + h) * 3; j++) for (let i = x * 3; i < (x + w) * 3; i++) { const u = clamp((i + .5) / 3 - .5, 0, V - 1.001), v = clamp((j + .5) / 3 - .5, 0, V - 1.001), a = u | 0, b = v | 0, s = u - a, t = v - b, k = b * V + a; F1[j * M + i] = (tm2[k] * (1 - s) + tm2[k + 1] * s) * (1 - t) + (tm2[k + V] * (1 - s) + tm2[k + V + 1] * s) * t }
 }
 /** Paint the mask for a moment t of the bleed, then the visible sheet. */
 function develop(t: number) {
   if (!art) return
+  const part = repaint ? full : patch
+  repaint = false; shownWet = t
+  if (!part) return
+  const x = part.x * 3, y = part.y * 3, w = part.w * 3, h = part.h * 3
   const a = mi.data, b = ri.data
-  for (let k = 0, q = 0; k < F1.length; k++, q += 4) {
+  for (let j = y; j < y + h; j++) for (let k = j * M + x, end = k + w; k < end; k++) {
+    const q = k * 4
     const v = F0[k] + (F1[k] - F0[k]) * t + (N0[k] - .5) * .62 * Math.min(1, F1[k] * 6), al = v < .3 ? 0 : v > .56 ? 1 : (v - .3) / .26, e = 1 - Math.abs(v - .36) / .1
     a[q + 3] = al * al * (3 - 2 * al) * 255; b[q] = 92; b[q + 1] = 150; b[q + 2] = 160; b[q + 3] = e > 0 ? e * 92 : 0
   }
-  mg.putImageData(mi, 0, 0); rg.putImageData(ri, 0, 0); sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, ART, ART); sg.imageSmoothingQuality = 'high'; sg.drawImage(mask, 0, 0, ART, ART)
-  sg.globalCompositeOperation = 'source-in'; sg.drawImage(art, 0, 0, ART, ART); sg.globalCompositeOperation = 'source-over'; sg.drawImage(rim, 0, 0, ART, ART); shownWet = t
+  mg.putImageData(mi, 0, 0, x, y, w, h); rg.putImageData(ri, 0, 0, x, y, w, h)
+  const scale = ART / M
+  sg.save(); sg.beginPath(); sg.rect(x * scale, y * scale, w * scale, h * scale); sg.clip()
+  sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, ART, ART); sg.imageSmoothingQuality = 'high'; sg.drawImage(mask, 0, 0, ART, ART)
+  sg.globalCompositeOperation = 'source-in'; sg.drawImage(art, 0, 0, ART, ART); sg.globalCompositeOperation = 'source-over'; sg.drawImage(rim, 0, 0, ART, ART); sg.restore()
 }
 /** Blank sheet: cold-pressed paper with the surveyor's pencil still on it. */
 function sheet() {

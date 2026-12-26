@@ -2,10 +2,10 @@ import * as THREE from 'three'
 import { uniforms, WIND_GLSL } from '../../core/uniforms.ts'
 import { L } from './paint.ts'
 import { CROWN_GLSL } from './crownlight.ts'
-import { TILE_GLSL, grain } from '../rock/grain.ts'
+import { TILE_GLSL, grain, grit } from '../rock/grain.ts'
 import { TRAMPLE_GLSL, trampleUniforms } from '../trample.ts'
 /** Shared by all flora: the main camera position (also valid in shadow passes) and the painted layers. */
-export const shared = { uGrain: grain, uEye: { value: new THREE.Vector3() }, uLayers: { value: null as THREE.Texture | null } }
+export const shared = { uGrain: grain, uGrit: grit, uEye: { value: new THREE.Vector3() }, uLayers: { value: null as THREE.Texture | null } }
 
 export const NOISE_GLSL = /* glsl */`
 float fh(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -152,8 +152,8 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
           if (mode < 1.5 && abs(vInfo.x-24.) < .5) { float rg = fnoise(vWp*vec3(6.,40.,6.)+n1*4.)*.55+fnoise(vWp*vec3(34.,8.,34.))*.45; rg = mix(rg, fnoise(vWp*vec3(24.,5.,24.)), smoothstep(.35,.65,n1)); alb *= mix(1., .82+.36*rg, (.4+.6*near)*(1.-.5*uNight)); hgt += rg*.9*(1.-.75*uNight); }
           if (mode > 1.5) { float n3 = fnoise(vWp*.9+7.), strata = fnoise(vec3(vWp.x*.7,vWp.y*4.,vWp.z*.7)); hgt = n2*.5+n1*.5+strata*.4+fnoise(vWp*26.)*.22*near;
             // the same stone as the cliffs': one tile, one palette, light above and cool below
-            float Y = vWp.y+fnoise(vWp*.16)*2.6+vWp.x*.10-vWp.z*.06, by = clamp((vCol.a-.5)*2.,0.,1.); vec4 s1 = sTile(vWp, wn, Y, 3.); float d1 = sDeep; vec4 s2 = sTile(vWp.zyx+4.7, wn.zyx, Y*1.03+.9, .83)*near; vec3 sn = normalize(wn-s1.xyz*1.7-s2.zyx*.55); gStone = s1.xyz*1.7+s2.zyx*.55;
-            alb = mix(mix(vec3(.093,.107,.223), vec3(.332,.323,.337), smoothstep(-.5,0.,sn.y)), vec3(.745,.672,.539), smoothstep(.12,.62,sn.y)); alb = mix(alb, vec3(.462,.332,.216), smoothstep(.42,.75,fnoise(vWp*.16+31.))*.45)*(1.+s1.w*.5)*(1.-.34*d1-.30*sDeep*near)*mix(.62,.80,n3);
+            float Y = vWp.y+fnoise(vWp*.16)*2.6+vWp.x*.10-vWp.z*.06, by = clamp((vCol.a-.5)*2.,0.,1.); float d1; vec4 s1 = sWorn(vWp, wn, Y, 0., fnoise(vWp*.22+50.), fnoise(vWp*vec3(.42,.6,.42)+20.), near, d1); vec3 sn = normalize(wn-s1.xyz); gStone = s1.xyz;
+            alb = mix(mix(vec3(.093,.107,.223), vec3(.332,.323,.337), smoothstep(-.5,0.,sn.y)), vec3(.745,.672,.539), smoothstep(.12,.62,sn.y)); alb = mix(alb, vec3(.462,.332,.216), smoothstep(.42,.75,fnoise(vWp*.16+31.))*.45)*(1.+s1.w*.5)*(1.-.42*d1)*(.92+.16*smoothstep(.42,.48,fnoise(vWp*vec3(1.1,1.9,1.1)+60.)*.6+fnoise(vWp*vec3(4.1,6.,4.1))*.4))*mix(.62,.80,n3);
             alb *= mix(vec3(.70,.74,.98), vec3(1.13,1.07,.96), smoothstep(-.25,.45,dot(sn,uSunDir))); alb *= mix(vec3(.46,.62,.42), vec3(1.), smoothstep(0.,.45,by+(n1-.5)*.3));
             float li = smoothstep(.56,.64,fnoise(vWp*.42+90.)*.7+fnoise(vWp*2.7+11.)*.3+s1.w*.4); alb = mix(alb, vec3(.42,.45,.24), li*.35);
             mossy = .85*smoothstep(.78,.98,wn.y*.86+(n1-.5)*1.15+(n2-.5)*.4+edge); }

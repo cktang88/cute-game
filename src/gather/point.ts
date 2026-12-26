@@ -22,6 +22,8 @@ export function setupPoint(ctx: Ctx) {
   }, true)
   addEventListener('pointerdown', e => { point.finger = e.pointerType !== 'mouse'; m.over = on(e); m.x = e.clientX; m.y = e.clientY; m.moved = 9; if (!point.finger) { m.seen = true; walked = 0 } }, true)
 }
+/** After the view from above: the mouse lies where it was left, and points at nothing until it moves. */
+export const forgetPoint = () => { m.seen = false }
 /** The ray through a place on the page. */
 export function rayAt(ctx: Ctx, x: number, y: number) { const r = ctx.renderer.domElement.getBoundingClientRect(); at.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2); caster.setFromCamera(at, ctx.cam.camera); return caster.ray }
 export function updatePoint(ctx: Ctx, dt: number, /** looking down on a bed: the pointer always counts there */ view = false) {

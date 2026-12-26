@@ -40,7 +40,7 @@ export class Fuse extends THREE.Mesh {
       if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); this.members.push({ m, g: m.geometry, mat: m.material, ver: version(m.geometry), mask: m.layers.mask, from, count: shape.cells.length, level: shape.level, at: new THREE.Matrix4().makeScale(0, 0, 0), ball: new THREE.Sphere(), gone: false }); m.userData.fused = true; v += m.geometry.attributes.position.count
     }
     this.work = work; const n = this.local.length, wide = 4 * Math.ceil(Math.sqrt(this.members.length * 4) / 4), side = Math.ceil(Math.sqrt(n)); this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n)
-    this._matricesTexture = new THREE.DataTexture(new Float32Array(wide * wide * 4), wide, wide, THREE.RGBAFormat, THREE.FloatType); this._indirectTexture = new THREE.DataTexture(new Uint32Array(side * side), side, side, THREE.RedIntegerFormat, THREE.UnsignedIntType)
+    this._matricesTexture = new THREE.DataTexture(new Float32Array(wide * wide * 4), wide, wide, THREE.RGBAFormat, THREE.FloatType); this._indirectTexture = new THREE.DataTexture(new Uint32Array(side * side), side, side, THREE.RedIntegerFormat, THREE.UnsignedIntType); this._indirectTexture.needsUpdate = true /* even if it stays all zeros: with only the first member in sight nothing changes in it, and a texture never sent makes the card refuse the draw */
     this.receiveShadow = first.receiveShadow; this.customDepthMaterial = first.customDepthMaterial; this.renderOrder = first.renderOrder; this.castShadow = true; this.matrixAutoUpdate = false; this.userData.lod = false; this.name = 'fused'; this.raycast = () => {}
   }
   /** Copies for a few milliseconds; true once all is copied. */
