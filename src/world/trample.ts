@@ -73,7 +73,7 @@ export const trampleSystem: System = {
   },
   update(ctx, dt) {
     if (!live) return
-    const on = ctx.space.id === 'world'; trampleUniforms.uTrWin.value.z = on ? 1 : 0; if (!on) return; updatePrints(ctx)
+    const on = ctx.space.id === 'world'; trampleUniforms.uTrWin.value.z = on ? 1 : 0; if (!on) return; updatePrints(ctx, dt)
     // Fixed steps, at most three a frame; a long hitch simply loses a little spring time.
     acc = Math.min(acc + dt, STEP * 3); const steps = Math.floor(acc / STEP + 1e-6); if (!steps) return; acc -= steps * STEP
     const u = live.m.uniforms, me = ctx.player.position; u.uC0.value.copy(u.uC.value); u.uC.value.set(Math.round(me.x * PER_M), Math.round(me.z * PER_M))
