@@ -1,4 +1,5 @@
 /** Decorating: lift anything, turn it, set it down; buy, store, recolour, repaint, undo. */
+import { settings } from '../core/settings.ts'
 import * as THREE from 'three'
 import type { Ctx, System } from '../core/types.ts'
 import { uiIcon } from '../ui/icons.ts'
@@ -198,6 +199,7 @@ export const decorSystem: System = {
     if (!decor.on) return
     if (iconQ.length && !carry) { const im = iconQ.shift()!; if (im.isConnected) { const u = ctx.items.icon(im.dataset.id!); icons.set(im.dataset.id!, u); im.src = u } }
     const mv = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), mz = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0); if (mv || mz) pan(mv * dt * (2 + cam.d * 0.55), mz * dt * (2 + cam.d * 0.55)); if (keys.has('KeyQ')) cam.yaw += dt * 1.6; if (keys.has('KeyE')) cam.yaw -= dt * 1.6
+    if (settings.calmCamera || settings.reducedMotion) { const p = cam.top ? 1.545 : cam.pitch, d = cam.top ? cam.d * 1.15 : cam.d, q = decor.target; if (Math.abs(p - cur.pitch) > 0.35 || Math.abs(cam.yaw - cur.yaw) > 0.7 || Math.abs(d - cur.d) > 2.5 || Math.hypot(tgt.x - q.x, tgt.z - q.z) > 1.4) { cur.pitch = p; cur.yaw = cam.yaw; cur.d = d; q.x = tgt.x; q.z = tgt.z } } // easy on the stomach: a big change of view is a cut
     cur.yaw = damp(cur.yaw, cam.yaw, 11, dt); cur.pitch = damp(cur.pitch, cam.top ? 1.545 : cam.pitch, 9, dt); cur.d = damp(cur.d, cam.top ? cam.d * 1.15 : cam.d, 9, dt); const t = decor.target; t.x = damp(t.x, tgt.x, 9, dt); t.z = damp(t.z, tgt.z, 9, dt)
     const C = ctx.cam.camera, cp = Math.cos(cur.pitch), ly = cam.top ? 0 : 0.7, low = cam.top ? 0.1 : 0.13; C.position.set(t.x + Math.sin(cur.yaw) * cp * cur.d, ly + Math.sin(cur.pitch) * cur.d, t.z + Math.cos(cur.yaw) * cp * cur.d); C.up.set(0, 1, 0); { const w = cur.d * low; C.position.x += Math.sin(cur.yaw) * w; C.position.z += Math.cos(cur.yaw) * w; if (!cam.top) within(C.position, t.x, t.z); C.lookAt(t.x + (cam.top ? Math.sin(cur.yaw) * w : 0), cam.top ? ly : 0.75 - 1.1 * Math.max(0, Math.min(1, (cur.pitch - 0.35) / 0.6)), t.z + (cam.top ? Math.cos(cur.yaw) * w : 0)) } decor.top = cam.top; { const F = cam.top ? 42 : 60; if (C.fov !== F) { C.fov = F; C.updateProjectionMatrix() } } C.updateMatrixWorld(); ctx.player.object.visible = false; where()
     const u = (mark.material as THREE.ShaderMaterial).uniforms; u.uT.value = ctx.time
