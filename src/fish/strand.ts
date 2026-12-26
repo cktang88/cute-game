@@ -172,10 +172,10 @@ export function setupStrand(ctx: Ctx) {
 }
 export const strandTest = { T, get S() { return S }, RAKES, HUT, LAMP, RAFT, JETTY }
 export function strandTick(ctx: Ctx, dt: number) {
-  if (!S) return; const P = ctx.player.position, out = ctx.space.id === 'world', d = Math.hypot(P.x - JETTY.x, P.z - 660), { lamp, b, raft } = S; if (!out || d > 420) { if (b.rig) { b.rig.root.removeFromParent(); b.rig = null } return }
+  if (!S) return; const P = ctx.player.position, out = ctx.space.id === 'world', d = Math.hypot(P.x - JETTY.x, P.z - 660), { lamp, b, raft } = S; if (!out || d > 420) { raft.visible = false; for (const q of S.rake) q.tick(d + 999); if (b.rig) { b.rig.root.removeFromParent(); b.rig = null } return }
   // lamps: a warm answer from out there, a moment after ours
   const on = T.lit && dark(ctx), t = ctx.time; if (S.flare > 0) S.flare += dt; const far = on && (!S.flare || S.flare > 2.4) ? 1 : 0; lamp.panes.forEach(m => { m.visible = T.set; (m.material as THREE.MeshPhysicalMaterial).emissiveIntensity = on ? 1.5 : 0 }); lamp.halo.visible = lamp.core.visible = on; lamp.light.intensity = on ? 26 : 0; lamp.halo.scale.setScalar(1 + 0.04 * Math.sin(t * 2.3))
-  raft.visible = T.lit; if (raft.visible) { const w = waterAt(RAFT.x, RAFT.z); raft.position.set(RAFT.x, w + 0.06 + 0.03 * Math.sin(t * 0.9), RAFT.z); raft.rotation.set(0.03 * Math.sin(t * 0.7), 0.4 + 0.1 * Math.sin(t * 0.13), 0.03 * Math.cos(t * 0.8)); S.rl.visible = S.rc.visible = !!far }
+  raft.visible = T.lit && d < 200; if (raft.visible) { const w = waterAt(RAFT.x, RAFT.z); raft.position.set(RAFT.x, w + 0.06 + 0.03 * Math.sin(t * 0.9), RAFT.z); raft.rotation.set(0.03 * Math.sin(t * 0.7), 0.4 + 0.1 * Math.sin(t * 0.13), 0.03 * Math.cos(t * 0.8)); S.rl.visible = S.rc.visible = !!far }
   S.bottle.visible = S.lies(); for (const q of S.rake) q.tick(Math.hypot(P.x - q.S.x, P.z - q.S.z)); S.line.tick(d)
   const e = Math.hypot(P.x - S.home.x, P.z - S.home.z); if (e > 90) { if (b.rig) { b.rig.root.removeFromParent(); b.rig = null } return } if (!b.rig) { b.rig = ctx.makeCritter(b.v.look) as unknown as Body['rig']; b.rig!.root.rotation.order = 'YXZ'; ctx.spaces.world.scene.add(b.rig!.root) }
   if (!b.busy) { const n = e < 6, want = n ? Math.atan2(P.x - S.home.x, P.z - S.home.z) : -0.24; b.yaw += Math.atan2(Math.sin(want - b.yaw), Math.cos(want - b.yaw)) * Math.min(1, dt * 3); b.rig!.lookAt(n ? look0.set(P.x, P.y + 0.8, P.z) : null) } b.rig!.root.position.copy(b.pos); b.rig!.root.rotation.y = b.yaw; b.rig!.update(dt, { speed: 0, grounded: true })
