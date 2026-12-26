@@ -3,7 +3,7 @@
  * steering turns its nose, and where the nose points it flies, so holding one side makes a loop. Hoops of light wait for it, one at a time.
  */
 import * as THREE from 'three'
-import type { Carry, Ctx, Held } from '../core/types.ts'
+import type { Carry, Collider, Ctx, Held } from '../core/types.ts'
 import { dev } from '../core/dev.ts'
 import { settings } from '../core/settings.ts'
 import { quiet } from '../core/interact.ts'
@@ -14,6 +14,7 @@ import { flown } from '../explore/places/farm.ts'
 import { tone } from '../explore/sound.ts'
 import { btn, el } from '../ui/dom.ts'
 import { registerItemAction } from '../ui/registry.ts'
+import { treeList } from '../world/flora/api.ts'
 import { heightAt, waterAt } from '../world/layout.ts'
 import { bar } from './bar.ts'
 import { feather, plumes, PLUMES } from './feathers.ts'
@@ -131,18 +132,20 @@ function cam(ctx: Ctx, dt: number) {
   f.position.set(from.x - s * d - q * 0.8, from.y + 0.45 - look.el * 0.5, from.z - q * d + s * 0.8); f.position.y = Math.max(f.position.y, ctx.space.groundAt(f.position.x, f.position.z, from.y + 1) + 0.35); const c = Math.cos(look.el); const F = d + S.R; f.target.set(f.position.x + s * c * F, f.position.y + Math.sin(look.el) * F, f.position.z + q * c * F)
 }
 /** Is there sky enough here, the way the wind blows? */
-/** Is there sky enough from here, that way? Nothing in it: no hill, no crown of a tree. */
-function sky_(ctx: Ctx, px: number, pz: number, a: number) {
-  const s = Math.sin(a), q = Math.cos(a), y = ctx.spaces.world.groundAt(px, pz); for (let d = 4; d < 26; d += 4) if (heightAt(px + s * d, pz + q * d) > y + 1 + d * 0.3) return false
-  for (const c of ctx.space.colliders) { const x = c.x - px, z = c.z - pz, on = x * s + z * q, off = Math.abs(x * q - z * s), tall = (c.y1 ?? 99) - y; if (tall > 2.5 && on > -1 && on < 26 && off < 2.6 + on * 0.24) return false } return true
+/** How much is in the way from here, that way: 0 for open sky; hills, walls and the crowns of trees up to where the kite hangs. */
+function shut(px: number, py: number, pz: number, a: number, solid: Collider[]) {
+  const s = Math.sin(a), q = Math.cos(a); let n = 0; for (let d = 4; d < 26; d += 3) n += Math.max(0, heightAt(px + s * d, pz + q * d) - py - 1 - d * 0.3)
+  const block = (x: number, z: number, top: number, wide: number) => { const on = x * s + z * q, off = Math.abs(x * q - z * s); if (on < -1 || on > 25) return; const over = top - py - 1.2 - Math.max(0, on) * 0.34, side = wide + 0.8 + Math.max(0, on) * 0.2 - off; if (over > 0 && side > 0) n += Math.min(1, side) * Math.min(3, over) }
+  for (const t of treeList()) if (Math.abs(t.x - px) < 30 && Math.abs(t.z - pz) < 30) block(t.x - px, t.z - pz, t.y + t.height, t.height * (t.kind === 'pine' ? 0.2 : 0.32)); for (const c of solid) block(c.x - px, c.z - pz, c.y1!, c.kind === 'circle' ? c.r : Math.max(c.hx, c.hz)); return n
 }
 /** Where to stand and which way to send it: here and down the wind if that is open; else a little across the wind; near the crate also a few steps aside. */
 let bend = 0; const stand = new THREE.Vector3()
 function open(ctx: Ctx, about: boolean) {
   const P = ctx.player.position, w = ctx.uniforms.uWind.value, a = Math.atan2(w.x, w.y), W = ctx.spaces.world; if (ctx.space.id !== 'world' || waterAt(P.x, P.z) > P.y + 0.05) return false
-  for (const r of about ? [0, 3, 6, 9, 12] : [0]) for (let i = 0; i < (r ? 10 : 1); i++) { const x = P.x + Math.sin(i * 0.628) * r, z = P.z + Math.cos(i * 0.628) * r, y = W.groundAt(x, z); if (r && (Math.abs(y - P.y) > 1.2 || waterAt(x, z) > y || [...W.colliders].some(c => Math.hypot(c.x - x, c.z - z) < (c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz)) + 0.6))) continue
-    for (const b of [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75]) if (sky_(ctx, x, z, a + b)) { bend = b; stand.set(x, y, z); return true } }
-  return false
+  const near = [...W.colliders].filter(c => Math.abs(c.x - P.x) < 42 && Math.abs(c.z - P.z) < 42), solid = near.filter(c => (c.y1 ?? 999) > P.y + 2.5 && (c.y1 ?? 999) < P.y + 40); let best = 1e9
+  for (const r of about ? [0, 3, 6, 9, 12] : [0]) for (let i = 0; i < (r ? 12 : 1); i++) { const x = P.x + Math.sin(i * 0.5236) * r, z = P.z + Math.cos(i * 0.5236) * r, y = W.groundAt(x, z); if (r) { let ok = Math.abs(y - P.y) < 1.5 && waterAt(x, z) < y; for (let k = 1; ok && k <= r; k++) { const u = P.x + (x - P.x) * k / r, v = P.z + (z - P.z) * k / r; if (Math.abs(W.groundAt(u, v) - P.y) > 1.5 || near.some(c => (c.y1 ?? 999) > P.y - 0.3 && Math.hypot(c.x - u, c.z - v) < (c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz)) + 0.45)) ok = false } if (!ok) continue }
+    for (const b of about ? [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2] : [0, 0.25, -0.25, 0.5, -0.5]) { const n = shut(x, y, z, a + b, solid), cost = n * 3 + Math.abs(b) * 0.8 + r * 0.12; if (cost < best && (about || n < 0.4)) { best = cost; bend = b; stand.set(x, y, z) } } }
+  return best < 1e9
 }
 function out(ctx: Ctx) { if (!KITE.mine) return; const P = ctx.player.position; if (open(ctx, flown.pegs.some(g => Math.hypot(g.at.x - P.x, g.at.z - P.z) < 16) /* by the crate one is shown to the open side */)) start(ctx, KITE.mine, null, true); else ctx.ui.toast('The branches would have it here. It wants open sky, on the side the wind blows to.', { kind: 'info' }) }
 function workshop(ctx: Ctx) {

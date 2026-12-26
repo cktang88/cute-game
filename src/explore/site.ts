@@ -76,7 +76,7 @@ function ask(ctx: Ctx, s: Site, p: Part | null) {
 let sign: HTMLButtonElement | null = null, view: (() => void) | null = null, gone = 0
 function point(ctx: Ctx, s: Site | null, line = '', show?: () => void) {
   view = s && show ? () => { point(ctx, null); show() } : null; gone = 16
-  if (!sign) { if (!s) return; sign = btn('', () => view?.(), 'shall glance'); ctx.ui.root.append(sign); addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && view && !ctx.ui.openPanel && !ctx.input.locked) view() }) }
+  if (!sign) { if (!s) return; sign = btn('', () => view?.(), 'shall glance'); ctx.ui.root.append(sign); addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && view && !ctx.player.carried && !ctx.ui.openPanel && !ctx.input.locked) view() }) }
   if (s) sign.innerHTML = `${uiIcon('lead')}<span><b>${esc(line)}</b><small>Look at it</small></span><kbd>V</kbd>`; sign.classList.toggle('on', !!view)
 }
 /** The step now asked for lies somewhere else (the tide table hangs at the lighthouse, not on the ship). */
