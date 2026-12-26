@@ -5,7 +5,7 @@ import type { Ctx, Interactable, System } from '../core/types.ts'
 import { settings } from '../core/settings.ts'
 import { openMirror } from '../critters/index.ts'
 import type { Engine } from '../ui/audio/engine.ts'
-import { type Placed, batches, byU, furn, home, lookAgain, refresh, shownNow, toWorld, touch } from './home.ts'
+import { type Placed, batches, byU, furn, home, lookAgain, refresh, shownNow, swimTanks, toWorld, touch } from './home.ts'
 import { OPENINGS, SIDES, SPOTS, ROOMS, inRoom, owned, room, roomAt, sideOrigin, toU, type RoomId } from './plan.ts'
 import { ceilAt } from './shell.ts'
 import { snaps } from './art.ts'
@@ -63,7 +63,7 @@ async function sleep(p: Placed) {
 }
 // ---------------------------------------------------------------- arranging finds
 export function arrange(p: Placed) {
-  const h = furn(p).hold!, el = document.createElement('div'); el.className = 'col'; const draw = () => { p.fill ??= []; const fits = (id: string) => { const d = ctx.items.get(id); return h.accept.includes(d.category) || h.accept.includes(id) || !!d.tags?.some(t => h.accept.includes(t)) }, have = ctx.inventory.all().filter(i => fits(i.id)), cell = (id: string, n: number, on: () => void, label: string) => { const b = document.createElement('button'); b.className = 'cell'; b.type = 'button'; b.dataset.cat = ctx.items.get(id).category; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = `<img alt="">${n > 1 ? `<span class="n">${n}</span>` : ''}`; lazyIcon(b.querySelector('img')!, id); b.onclick = on; return b }
+  const h = furn(p).hold!, el = document.createElement('div'); el.className = 'col'; const draw = () => { p.fill ??= []; const fits = (id: string) => { const d = ctx.items.get(id); if (h.fits && !h.fits(id)) return false; return h.accept.includes(d.category) || h.accept.includes(id) || !!d.tags?.some(t => h.accept.includes(t)) }, have = ctx.inventory.all().filter(i => fits(i.id)), cell = (id: string, n: number, on: () => void, label: string) => { const b = document.createElement('button'); b.className = 'cell'; b.type = 'button'; b.dataset.cat = ctx.items.get(id).category; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = `<img alt="">${n > 1 ? `<span class="n">${n}</span>` : ''}`; lazyIcon(b.querySelector('img')!, id); b.onclick = on; return b }
     const sec = (t: string, cells: HTMLElement[], none: string) => { const s = document.createElement('div'); s.className = 'col'; s.innerHTML = `<div class="h2">${t}</div>`; if (cells.length) { const g = document.createElement('div'); g.className = 'grid'; g.append(...cells); s.append(g) } else s.insertAdjacentHTML('beforeend', `<p class="soft">${none}</p>`); return s }
     const change = () => { touch(p); refresh(true); ctx.audio.play('place', { pitch: 1.5 }); draw() }
     el.replaceChildren(sec(`In it (${p.fill.length} of ${h.spots.length})`, p.fill.map(([id], i) => cell(id, 1, () => { p.fill!.splice(i, 1); ctx.inventory.add(id, 1); change() }, `Take out ${ctx.items.get(id).name}`)), 'Empty, but hopeful.'), sec('From your bag', have.map(i => cell(i.id, i.n, () => { const used = new Set(p.fill!.map(q => q[1])), s = h.spots.findIndex((_, k) => !used.has(k)); if (s < 0) { say('Full. Tastefully so.'); return } if (!ctx.inventory.remove(i.id, 1)) return; p.fill!.push([i.id, s]); change() }, `Add ${ctx.items.get(i.id).name}`)), `No ${h.what} in the bag just now.`)) }
@@ -108,6 +108,6 @@ export const useSystem: System = { name: 'house-use', setup() {}, update(_c, dt)
   if (!decor.on && ctx.input.pressed('photo') && !ctx.input.locked && !ctx.ui.openPanel) openCamera(ctx); if (ctx.space.id !== 'house' || !home.ready) { ovenHush(); return } if (seen !== home.rev && !decor.on) { seen = home.rev; sync(); (ctx.audio as any).fire = home.items.some(p => furn(p).fire && !p.off) ? 1 : 0 } pump(); piano(dt)
   const h = ctx.clock.hour, m = (h % 1) * 60; for (const b of batches.values()) if (b.g.visible) for (const o of b.live) { if (o.name === 'hand-h') o.rotation.z = -(h % 12) / 12 * Math.PI * 2; else if (o.name === 'hand-m') o.rotation.z = -m / 60 * Math.PI * 2; else if (o.name === 'pendulum') o.rotation.z = Math.sin(ctx.time * 3.14) * 0.1; else if (o.name === 'record') { if (turning) o.rotateY(-dt * 4.6) } else if (o.name === 'piano-stool') { const d = o.userData; d.at ??= o.position.clone(); const want = own && atPiano === d.u ? OUT : 0; d.out = (d.out ?? 0) + (want - (d.out ?? 0)) * Math.min(1, dt * 5); o.position.copy(d.at); o.translateZ(d.out) } else if (o.name === 'globe') { const w = whirl.get(o.userData.u) ?? 0; if (w > 0.02) { o.rotateY(w * dt); whirl.set(o.userData.u, w * Math.exp(-dt * 0.9)) } } }
   if ((songT -= dt) < 0) { songT = 0.5; turning = !!songs.now; if (!decor.on && !ctx.ui.openPanel && lookAgain()) refresh() }
-  teaUpdate(dt); ovenUpdate(ctx, dt)
+  swimTanks(dt); teaUpdate(dt); ovenUpdate(ctx, dt)
 } }
 void byU; void ROOMS; void ceilAt; void expand; void _
