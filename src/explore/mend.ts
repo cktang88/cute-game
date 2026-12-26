@@ -2,6 +2,7 @@
  * Tools for mending the valley (docs/refs/valley-mends.md): the camera looks at what woke up, dust where something heavy lands,
  * things that move with weight, and the steps each work is made of. `valley` itself says only whether a work is done.
  */
+import { held } from '../core/view.ts'
 import { look as hand } from '../critters/input.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
@@ -38,8 +39,8 @@ export function gaze(ctx: Ctx, from: THREE.Vector3, to: THREE.Vector3, secs: num
   if (o.after && ctx.time - short < 12) return
   // never out of somebody's run, jump or glide: it waits until they stand, and is let go if they do not
   const me = ++look, where = ctx.space.id, still = () => Math.hypot(ctx.input.move.x, ctx.input.move.y) < .3 && !['glide', 'jump', 'swim', 'run', 'walk'].includes(ctx.player.state); let t = 0, wait = 0, on = false; const was = hand.turned
-  const start = () => { on = true; ctx.cam.focus({ position: from, target: to, fov }) }; if (still()) start()
-  job(dt => { if (me !== look) return true; if (ctx.space.id !== where) { if (on) ctx.cam.focus(null); return true } /* a shot of the valley is no use indoors, and must not lie in wait outside */ if (!on) { wait += dt; if (still()) start(); return !on && wait > 1.5 /* later than that it is no answer any more */ } t += dt; const walks = t > 1.2 && Math.hypot(ctx.input.move.x, ctx.input.move.y) > .3, cut = walks || !!o.turn && t > .2 && Math.abs(hand.turned - was) > .04; if (t < secs && !cut) return false; if (cut) short = ctx.time; ctx.cam.focus(null); return true })
+  let away = false; const end = () => { away = true }, start = () => { on = true; held.end = end; ctx.cam.focus({ position: from, target: to, fov }) }, quit = () => { if (held.end === end) held.end = null; ctx.cam.focus(null) }; if (still()) start()
+  job(dt => { if (me !== look) { if (held.end === end) held.end = null; return true } if (ctx.space.id !== where) { if (on) quit(); return true } /* a shot of the valley is no use indoors, and must not lie in wait outside */ if (!on) { wait += dt; if (still()) start(); return !on && wait > 1.5 /* later than that it is no answer any more */ } t += dt; const walks = t > 1.2 && Math.hypot(ctx.input.move.x, ctx.input.move.y) > .3, cut = away || walks || !!o.turn && t > .2 && Math.abs(hand.turned - was) > .04; if (t < secs && !cut) return false; if (cut) short = ctx.time; quit(); return true })
 }
 
 /** Dust, spray or petals thrown up where something lands. */

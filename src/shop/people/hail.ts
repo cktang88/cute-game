@@ -1,6 +1,8 @@
 /** The first two minutes: somebody comes to you. And afterwards, whenever you are following nothing: who to go and see. Machinery in ../hail.ts. */
 import type { Ask, Say } from './types.ts'
 /** Dorrit, out of breath. */
+/** Beside you, waiting to be asked. */
+export const WAIT = 'There you are. Have you got a minute?'
 export const CALL = ['Wait. Wait, wait. Bramble House?', 'It is, isn\'t it? Hold on, I\'m nearly there.']
 export const HAIL = (met: boolean): { open: Say[]; ask: Ask[]; middle: Say[]; ask2: Ask[] } => ({
   open: met ? ['There you are. I\'ve been to your door, and round the back of it, and then all the way here, and that\'s two minutes I haven\'t got, so I\'ll be quick.'] : ['It\'s you. It *is* you, isn\'t it? You\'re who\'s got Bramble House. I\'ve been to your door twice, and you\'d gone.', 'I\'m Dorrit. I\'m the post. I ought to have said that first.'],

@@ -32,6 +32,9 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T23 | If the card loses its context (sleep, driver restart, too little memory) and gets it back, the ground, walls and light stay black: what was baked on the card is not baked again | `renderer.forceContextLoss()`, then `forceContextRestore()` | 2 | wide country | fixed: saved at that moment and the page starts anew, same place, no title; twice in three minutes one quality step lower (`core/lost.ts`, `tools/losttest.mjs`) |
 | T24 | Closing the mirror starts the page anew, in every new game: the recovery for a lost picture took the mirror's own canvas for the game's | new game, choose a look, close | 1 | the café | fixed: only the game's own canvas counts (`tools/losttest.mjs mirror`) |
 | T25 | A game closed inside the tearoom or the lighthouse opens again at home, up to 480 m away | go into the lighthouse, reload | 2 | critters | fixed: it opens in front of that door (`src/core/doorstep.ts`, `tools/doorsteptest.mjs`) |
+| T26 | One can start fishing from the moving winch basket; ride and rod then hold the player together | own a rod, ride the basket down, press E above the beach | 2 | wide country, tree crowns | fixed: nothing is offered during the ride, and nobody who is carried casts a line |
+| T27 | Dorrit runs up at any time of any game that has not begun the first task, and starts to talk without a key | old save without the footbridge task, wait 40 s | 2 | villagers | fixed: after the first hours of the first day she waves and waits for E (`play.mjs orders`) |
+| T28 | Esc during a held view (spyglass, lookout, a mended thing) opens Pause and leaves the view | look through the spyglass, press Esc | 3 | landmarks | fixed: Esc ends the view first (`tools/lenstest.mjs part=card`) |
 
 ## Gathering
 
