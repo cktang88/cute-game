@@ -25,7 +25,7 @@ export function perch(id: string, m: THREE.Object3D, s: { x: number; y: number; 
   // seen from the seat: forward is +z, whichever way it faces
   const R = (0.265 + tail) * size, W = 0.16 * size, T = trianglesIn(turn, new THREE.Box3(new THREE.Vector3(-0.5, s.y - 0.2, -0.7), new THREE.Vector3(0.5, s.y + 0.75 * size, 0.7))); turn.remove(m); m.position.copy(at); m.rotation.copy(rot); keep?.add(m)
   const cap = s.y + 0.09, top = (z: number) => { const h: number[] = []; for (const dx of [-0.8, -0.35, 0, 0.35, 0.8]) for (const dz of [-0.09, 0, 0.09]) { const q = outmost(T, 1, dx * W, z + dz * size, cap); if (q > s.y - 0.12) h.push(q) } h.sort((a, b) => a - b); return h.length ? h[Math.floor(h.length * 0.55)] : s.y }
-  let edge = 0; for (let z = 0; z < 0.6; z += 0.03) if (outmost(T, 1, 0, z, cap) > s.y - 0.1) edge = z
+  let edge = 0; for (let z = 0; z < 0.6; z += 0.03) if ([-0.7, 0, 0.7].some(k => outmost(T, 1, k * W, z, cap) > s.y - 0.1)) edge = z
   let z = 0, y = top(0); for (let k = 0; k < 2; k++) { let back = -Infinity; for (const h of [0.13, 0.22, 0.31, 0.4, 0.5]) for (const x of [-1.1, -0.55, 0, 0.55, 1.1]) { const q = outmost(T, 2, x * W, y + h * size, edge - 0.02), round = R * Math.sqrt(1 - Math.min(0.9, (x * W / (R * 1.05)) ** 2)); if (q > -0.65) back = Math.max(back, q + round) } z = Math.max(Math.min(0, edge - 0.1), Math.min(Math.max(back, -0.12), edge - 0.02)); y = top(z) }
   const c = Math.cos(yaw), n = Math.sin(yaw), out = { x: s.x + n * z, y, z: s.z + c * z, yaw }; known.set(key, out); return out
 }
