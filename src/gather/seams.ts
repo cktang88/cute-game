@@ -2,7 +2,9 @@
 import * as THREE from 'three'
 import type { Collider, Ctx, Interactable, System } from '../core/types.ts'
 import { HALF, asItWas, cleared, forestAt, heightAt, inBounds, pathDist, poi, POIS, rng, slopeAt, waterAt } from '../world/layout.ts'
+import { land } from '../world/lands.ts'
 import { roadDist, wideReady } from '../world/wide/ground.ts'
+import { shoreZ } from '../world/wide/plan.ts'
 import { chalkNear } from '../world/wide/soil.ts'
 import { clearGround, isClear, treeList } from '../world/flora/api.ts'
 import { removeShrubs } from '../world/flora/scatter.ts'
@@ -85,8 +87,8 @@ const V = new THREE.Vector3(), V2 = new THREE.Vector3(), M = new THREE.Matrix4()
 const centre = (s: Seam, h = 0.5) => new THREE.Vector3(s.x, s.y + h * s.s, s.z)
 /** Carnelian, red in the grey rocks under the Saltings' white cliffs, above the tide. */
 function underChalk() {
-  if (!wideReady()) return; const r = rng(515); let n = 0
-  for (let i = 0; i < 30000 && n < 9; i++) { const x = -190 + r() * 420, z = 270 + r() * 220, y = heightAt(x, z); if (y < 0.7 || y > 9 || chalkNear(x, z) < 0.25 || slopeAt(x, z) > 0.3 || roadDist(x, z) < 3.4 || isClear(x, z) || seams.some(s => Math.hypot(s.x - x, s.z - z) < 16)) continue
+  if (!wideReady()) return; const r = rng(515), L = land('saltings'); let n = 0
+  for (let i = 0; i < 30000 && n < 9; i++) { const x = L.x + (r() - 0.5) * 620, z = shoreZ(x) - 170 + r() * 190, y = heightAt(x, z); if (y < 0.7 || y > 9 || chalkNear(x, z) < 0.25 || slopeAt(x, z) > 0.3 || roadDist(x, z) < 3.4 || isClear(x, z) || seams.some(s => Math.hypot(s.x - x, s.z - z) < 16)) continue
     const s = 0.9 + r() * 0.35; seams.push({ key: `salt${n++}`, gem: 'carnelian', x, y: y - 0.12, z, yaw: r() * TAU, s, v: Math.floor(r() * 3), back: 0, grow: 1, col: { kind: 'circle', x, z, r: 0.72 * s, y0: y - 1, y1: y + 0.85 * s } }) }
 }
 function start(s: Seam) {
