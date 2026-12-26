@@ -13,12 +13,18 @@ const carryWorkers = (): Plugin => ({
     return { code: from.map((f, i) => `import CarriedWorker${i} from '${f}?worker&inline';`).join('') + out, map: null }
   },
 })
+/** `import('./x.bin?carried')` gives the file as base64 text inside a script of its own, and the plain file is left out of the build. Workers never ask for it and get none. */
+const carryBytes = (inWorker = false): Plugin => ({
+  name: 'carry-bytes', enforce: 'pre', apply: 'build',
+  load(id) { if (id.endsWith('?carried')) return `export default ${inWorker ? '""' : JSON.stringify(readFileSync(id.slice(0, -'?carried'.length)).toString('base64'))}` },
+  transform(code, id) { if (/\/wide\/ground\.ts$/.test(id)) return { code: code.replace("new URL('./ground.bin', import.meta.url)", "new URL('about:blank')"), map: null } },
+})
 /** Puts the loading screen (src/load) into the page itself: it has to stand before any other file has come. Nothing else may hold up that first picture,
  *  so the style sheet and the script go to the end of the page. */
 const loadingScreen = (): Plugin => ({
   name: 'loading-screen', transformIndexHtml: { order: 'post', handler(html) {
     const file = (f: string) => readFileSync(new URL('./src/load/' + f, import.meta.url), 'utf8')
-    const tips = JSON.stringify((JSON.parse(file('tips.json')) as { src?: string }[]).map(({ src: _, ...t }) => t))
+    const tips = JSON.stringify((JSON.parse(file('tips.json')) as Record<string, unknown>[]).map(({ src: _, near: _n, max: _m, dir: _d, say: _s, at: _a, ...t }) => t))
     const css = file('load.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ')
     const js = minifySync('loading.js', `{${file('scene.js').replace(/^export .*$/m, '')}\n${file('run.js').replace('__TIPS__', () => tips)}}`).code.replace('__CSS__', () => css).replace(/<\/(script|style)/g, m => m === '</style' ? '<\\/style' : '<\\/script')
     const later: string[] = []; html = html.replace(/[ \t]*<script type="module" (?![^>]*@vite)[^>]*src=[^>]*><\/script>\n?|[ \t]*<link rel="stylesheet"[^>]*>\n?/g, m => { later.push(m.trim()); return '' }).replace(/<!-- the loading screen.*?-->\n?/, '')
@@ -26,4 +32,4 @@ const loadingScreen = (): Plugin => ({
   } },
 })
 // Relative base so the build can be hosted from any folder.
-export default defineConfig({ base: './', plugins: [carryWorkers(), loadingScreen()], worker: { format: 'iife' }, build: { target: 'es2022', chunkSizeWarningLimit: 2500 } })
+export default defineConfig({ base: './', plugins: [carryWorkers(), carryBytes(), loadingScreen()], worker: { format: 'iife', plugins: () => [carryBytes(true)] }, build: { target: 'es2022', chunkSizeWarningLimit: 2500 } })

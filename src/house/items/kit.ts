@@ -3,7 +3,7 @@ import { rng } from '../../world/layout.ts'
 import { Build, CLOTHS, S, WOODS, glow, flame, tint, type Surf, type V3 } from '../geo.ts'
 export { Build, CLOTHS, S, WOODS, glow, flame, tint, rng, THREE }
 export type { Surf, V3 }
-export interface Opts { cloth: Surf; cloth2: Surf; wood: Surf; lit: boolean; /** ceiling height above it, for things that go all the way up */ top?: number }
+export interface Opts { cloth: Surf; cloth2: Surf; wood: Surf; lit: boolean; /** ceiling height above it, for things that go all the way up */ top?: number; /** the next length of wall stands against its left, its right end */ next?: [boolean, boolean] }
 export type Kind = 'floor' | 'wall' | 'small' | 'rug' | 'ceiling' | 'window'
 export type Group = 'Seating' | 'Beds' | 'Tables' | 'Storage' | 'Lighting' | 'Rugs' | 'Textiles' | 'Plants' | 'Kitchen' | 'Bath' | 'Curios' | 'Paintings' | 'Fireside'
 export type Collection = 'Hedgerow' | 'Harbour' | 'Midnight' | 'Orchard' | 'Atelier' | 'Wildwood' | 'Saltings' | 'Tearoom' | ''
@@ -12,7 +12,7 @@ export interface Top { y: number; x?: number; z?: number; hx: number; hz: number
 export interface Hold { accept: string[]; spots: V3[]; scale: number; verb: string; lean?: number; what: string; /** finds that are the wrong size for it stay in the bag */ fits?(id: string): boolean; /** a slim thing may be this tall */ tall?: number }
 export interface Furn {
   id: string; name: string; group: Group; col: Collection; kind: Kind; size: V3; price: number; desc: string
-  /** what it needs on the floor, when the rest is leaves */ foot?: [number, number]; /** grows to meet the ceiling */ tall?: boolean
+  /** what it needs on the floor, when the rest is leaves */ foot?: [number, number]; /** a way through its middle, this wide */ gap?: number; /** a length of wall: where two stand end to end, the ridge runs on */ run?: boolean; /** sold by one neighbour only, never out of the catalogue (wares.ts) */ from?: 'sable' | 'weaver'; /** grows to meet the ceiling */ tall?: boolean
   /** defaults; presence means it can be recoloured */ cloth?: string; cloth2?: string; wood?: string
   tops?: Top[]; seats?: { x: number; y: number; z: number; yaw?: number }[]; bed?: boolean; lamp?: { p: V3; c: string; e: number; r?: number }; fire?: V3; use?: 'gramophone' | 'piano' | 'mirror' | 'clock' | 'kettle' | 'globe' | 'telescope' | 'bath' | 'bench' | 'trays'
   /** water with live fish in it, made by src/fish */ tank?: 'tank' | 'bowl'; hold?: Hold; ghost?: boolean; /** drawn at this scale; sizes here already include it */ k?: number; /** flat front that pictures can hang on */ face?: { y0: number; y1: number; hx: number; z: number }; build(b: Build, o: Opts): void

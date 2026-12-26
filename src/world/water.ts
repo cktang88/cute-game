@@ -61,14 +61,15 @@ void main(){
   vec2 g = ((a.xy - .5) * .55 + vec2(b.y - .5, .5 - b.x) * -.50 + (c.xy - .5) * .45 * exp(-dist * .022)) * chop;
   #ifdef WIDE
   // the open sea: swell, and lines of surf that follow the bottom in, steepen, break and run out as lace
-  float sea = vFlow.w, surf = 0., crest = 0.; if (sea > .01){
+  float foamShade = 1., sea = vFlow.w, surf = 0., crest = 0.; if (sea > .01){
     vec2 q = p + (W(p * .006).xy - .5) * 26.; g += (vec2(.25, 1.) * cos(dot(q, vec2(.045, .19)) + uTime * .8) * .055 + vec2(-.5, .9) * cos(dot(q, vec2(-.13, .24)) + uTime * 1.05) * .045 + vec2(.8, .5) * cos(dot(q, vec2(.33, .21)) + uTime * 1.5) * .03) * sea * exp(-dist * .004) * smoothstep(.2, 2., dep);
     if (dep < 2.4 && dep > -.2 && max(abs(p.x), abs(p.y)) < ${WIDE_SIZE / 2 - 12}.){
       vec2 bg = vec2(textureLod(uHeight, (p + vec2(8., 0.)) / ${WIDE_SIZE}. + .5, 0.).r - textureLod(uHeight, (p - vec2(8., 0.)) / ${WIDE_SIZE}. + .5, 0.).r, textureLod(uHeight, (p + vec2(0., 8.)) / ${WIDE_SIZE}. + .5, 0.).r - textureLod(uHeight, (p - vec2(0., 8.)) / ${WIDE_SIZE}. + .5, 0.).r) / 16.; float steep = length(bg); vec2 up = bg / max(steep, .004);
-      float ph = dep * 1.75 + uTime * .105 + (W(p * .0065 + .2).z - .5) * 1.1 + (W(p * .031).z - .5) * .22, id = floor(ph), x = ph - id; float str = smoothstep(.30, .62, W(vec2(dot(p, vec2(up.y, -up.x)) * .006 + id * .37, id * .21)).z) * smoothstep(.006, .026, steep), size = smoothstep(.05, .35, dep) * smoothstep(2.2, 1., dep);
-      crest = exp(-x * x * 90.) + exp(-(1. - x) * (1. - x) * 160.); g -= up * (exp(-(1. - x) * (1. - x) * 60.) * .55 - exp(-x * x * 40.) * .22) * str * size * sea;
+      float ph = dep * 1.75 + uTime * .105 + (W(p * .0065 + .2).z - .5) * 1.1 + (W(p * .031).z - .5) * .22 + ((W(p * .115 + uTime * .006).z - .5) * .20 + (W(p * .37 - uTime * .011).z - .5) * .13 + (W(p * 1.25 + uTime * .02).z - .5) * .07 * exp(-dist * .05)) /* the front is frayed: fingers, not a cut edge */, id = floor(ph), x = ph - id; float str = smoothstep(.30, .62, W(vec2(dot(p, vec2(up.y, -up.x)) * .006 + id * .37, id * .21)).z) * smoothstep(.006, .026, steep), size = smoothstep(.05, .35, dep) * smoothstep(2.2, 1., dep);
+      crest = exp(-x * x * 90.) + exp(-(1. - x) * (1. - x) * 160.); g -= up * (exp(-(1. - x) * (1. - x) * 34.) * .50 - exp(-x * x * 26.) * .20) * str * size * smoothstep(.12, 1.1, dep) * sea; // a wave stands up in deep water; where it runs out it is flat
       float broke = smoothstep(1.25, .75, dep + (W(p * .02 + id * .3).z - .5) * .9); vec4 l1 = W(p * .16 + up * uTime * .05), l2 = W(p * .42 - up * uTime * .04); float lace2 = l1.w * .75 + l2.w * .5;
-      surf = (smoothstep(1., .985, x) * exp(-x * 9.) * 1.15 + exp(-x * 3.1) * smoothstep(.30, .95, lace2) * .85) * str * broke * smoothstep(-.02, .06, dep); // a solid roller, then what it leaves behind
+      float fz = l1.w * .55 + l2.w * .35 + W(p * 1.1 + up * uTime * .06).w * .28, thin = 1. - exp(-x * 4.2); // bubbles: close at the front, holes opening behind it, threads at the end
+      surf = (smoothstep(mix(-.10, .62, thin), mix(.42, 1.02, thin), fz) * exp(-x * 2.1) * 1.05 + smoothstep(.93, 1., x) * smoothstep(.55, .95, fz) * .7) * str * broke * smoothstep(-.02, .10, dep); foamShade = mix(.70, 1.04, smoothstep(.25, .95, fz));
       float run = dep + (l1.z - .5) * .10; surf += smoothstep(.10, .02, run) * (.35 + .65 * lace2) * .8; surf *= sea; crest *= str * size; } }
   #endif
   float fall = length((p - uFallsAt.xz) * vec2(1., 1.)); if (LEVEL < 1. && fall < 30.){ float k = exp(-fall * .13); g += (p - uFallsAt.xz) / max(fall, .5) * sin(fall * 2.4 - uTime * 5.5) * k * .35 + (c.xy - .5) * k * 1.6; }
@@ -121,7 +122,11 @@ void main(){
   if (p.y > 256. && vP.y < .2) fo *= .10; // the marsh is still: no surf at its edges
   fo = mix(fo * smoothstep(1.6, .4, dep), surf, sea);
   #endif
-  fo = clamp(fo, 0., 1.) * smoothstep(-.02, .03, dep); col = mix(col, vec3(.80, .86, .88) * (sky * .95 + sunE * max(uKeyDir.y * .8 + .12, .16)), fo * .9);
+  fo = clamp(fo, 0., 1.) * smoothstep(-.02, .03, dep); col = mix(col, vec3(.80, .86, .88) * (sky * .95 + sunE * max(uKeyDir.y * .8 + .12, .16)) 
+  #ifdef WIDE
+    * vec3(foamShade * .90, foamShade * .93, mix(foamShade, 1., .35) * .96)
+  #endif
+    , fo * .9);
   float al = uCopyOn > .5 ? 1. : max(clamp(1. - exp(-dep * 1.6), 0., 1.), fo);
   #ifdef WIDE
   al *= smoothstep(-.005, .085, min(dep, uCopyOn > .5 ? touch * max(V.y, .12) : 9.) + (ns - .5) * .06 * smoothstep(0., .03, touch)); // on level sand the sheet runs out to nothing: its own triangles are never the edge

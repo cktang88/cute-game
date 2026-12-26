@@ -1,10 +1,12 @@
 /** Small talk with a reason: what a neighbour says, once, about something that you have done elsewhere. The things themselves belong to others (explore/places/lowwater.ts, world/wide/beacon.ts, play/hush.ts, play/kite.ts); the words are in people/asides.ts. */
 import type { Ctx } from '../core/types.ts'
+import { C as cafe } from '../cafe/state.ts'
 import { found } from '../explore/state.ts'
 import { plumes } from '../play/feathers.ts'
 import { KITE } from '../play/kite.ts'
 import { open, pellSays, pellTest } from './pell.ts'
 import { MOTHS, mothsTest } from '../play/moths.ts'
+import { DID as runs } from '../play/slopes.ts'
 import { SCENT } from '../play/steam.ts'
 import { TUNE } from '../play/tune.ts'
 import { DOWN } from '../world/wide/kitedown.ts'
@@ -14,7 +16,9 @@ import type { Form } from './jewelry/spec.ts'
 import { BIT, GIFT } from './people/asides.ts'
 import { doors } from './people/rooms.ts'
 import { daysUntil } from '../core/week.ts'
+import { snow } from '../snowman/men.ts'
 import { valley } from '../core/valley.ts'
+import { pace } from '../core/pace.ts'
 import { leads } from '../core/leads.ts'
 import { body, release, send, willing } from './folk.ts'
 import { did, person, S, warm } from './state.ts'
@@ -29,6 +33,8 @@ const day = (c: Ctx) => Math.floor(c.clock.day), marked = (k: string) => { const
 const sunday = (c: Ctx) => { const t = marked('co-told'); return t < 0 || day(c) > t + (daysUntil('Sunday', t) || 7) }
 /** Who says it, once what is true; in this order. */
 const TELL: [id: string, who: string, when: (c: Ctx) => boolean][] = [
+  ['standing', 'barnaby', () => snow.made > 0], ['race', 'nettle', () => runs.best > 0], ['downhill', 'osric', () => runs.evenings > 0],
+  ['parasols', 'bettony', () => cafe.leased], ['menu', 'sable', () => cafe.leased], ['spoons', 'nettle', () => cafe.leased], ['table', 'osric', () => cafe.leased && cafe.served > 0],
   ['boat', 'marlow', () => found.has('lw-steward')], ['wet', 'marlow', c => has('co-boat') && found.has('work-tide') && sunday(c)],
   ['flat', 'tilly', () => !found.has('lw-salt') && ['lw-wreck', 'lw-asked', 'lw-pump', 'lw-wheel'].some(k => found.has(k))], ['bread', 'tilly', c => found.has('lw-salt') && c.inventory.count(SALT) > 0], ['oven', 'bettony', c => has('co-bread') && c.clock.day >= (S.coast ?? 0) + 1],
   ['still', 'osric', () => plumes.have.length > 1], ['jay', 'fennimore', () => plumes.have.includes('jay')], ['brush', 'nettle', () => plumes.have.includes('goldcrest')],
@@ -41,6 +47,8 @@ const TELL: [id: string, who: string, when: (c: Ctx) => boolean][] = [
   ['up', 'wick', () => doors.has('wick') && person('wick').story >= 2], ['truth', 'wick', () => has('rw-right') && person('wick').story < 5], ['slow7', 'wick', () => has('rw-slow') && person('wick').story < 5], ['file', 'sable', () => doors.has('sable') && person('sable').story >= 2], ['window', 'sable', () => has('rs-window')],
   ['cheese', 'tilly', c => c.inventory.count('down-cheese') > 0],
 ]
+/** These begin something: not while something else has only just begun. */
+const OPENS = new Set(['lent', 'room', 'dim', 'waltz', 'aloud'])
 /** The design that goes with it, if it is new to you. It is owed from now on, whatever happens to the talk. */
 export function gift(id: string) { const g = GIFT[id], [f, k] = (g?.design ?? '').split('.') as [Form, string], d = g && designOf(f, k); if (!d || knows(f, d)) return null; S.due = { design: g.design }; return g }
 /** The salt has somewhere to go: from raking it, straight to who has done without. */
@@ -76,7 +84,7 @@ export function setupAsides(ctx: Ctx) {
   // what is on your back, or has just been hung up, comes before any news of bridges
   news.unshift((_, b) => b.v.id === 'marlow' && carried() && has('co-five') ? async () => ({ line: 'On the line. There, by the water.', n: 0 }) : null)
   const FIRST: typeof TELL = [['five', 'marlow', carried], ['six', 'marlow', () => found.has('cf-home') && !has('co-order')]]
-  for (const [list, add] of [[FIRST, 'unshift'], [TELL, 'push']] as const) news[add]((c, b) => { const q = list.find(([id, who, when]) => who === b.v.id && !has('co-' + id) && when(c)); if (!q || !person(q[1]).met) return null
+  for (const [list, add] of [[FIRST, 'unshift'], [TELL, 'push']] as const) news[add]((c, b) => { const q = list.find(([id, who, when]) => who === b.v.id && !has('co-' + id) && when(c) && (!OPENS.has(id) || pace.may('talk', true))); if (!q || !person(q[1]).met) return null
     return async () => { const { say, ask } = BIT[q[0]], a = ask[await speak(c, b, say, ask.map(a => a[0]))], g = gift(q[0]), l = [...a[1], ...(g?.say ?? [])], n = l.length - 1; await speak(c, b, l.slice(0, n)); did('co-' + q[0]); if (q[0] === 'up') did('room-wick'); if (q[0] === 'file') did('room-sable'); if (q[0] === 'boat') mark('co-told', c); const L = q[0] === 'aloud' ? 'boats' : q[0] === 'lent' ? 'floats' : q[0] === 'room' ? 'scent' : q[0] === 'dim' ? 'moths' : q[0] === 'waltz' ? 'tune' : ''; if (L) { leads.refresh(); leads.propose(L, true) } warm(q[1], a[2] ?? 3); if (q[0] === 'bread') { c.inventory.remove(SALT, 1); S.coast = Math.floor(c.clock.day) } return { line: l[n], n, gives: g ? { design: g.design } : undefined } } })
   if (!open()) return
   leads.add({ id: 'mill-salt', title: 'Bread that tastes of nothing', who: 'Tilly', status: () => has('co-bread') ? 'done' : found.has('lw-salt') ? 'open' : 'hidden', at: mill, steps: () => [{ text: 'Take sea salt to Tilly', done: has('co-bread'), at: mill() }] })

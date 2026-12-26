@@ -36,10 +36,10 @@ float auN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
 float auWave(vec2 p, float S, float T){ return (auN(vec2(p.x * .42 + S + T * .22, p.y * .30 + T * .15)) - .5) * 2.6 + (auN(vec2(p.x * 1.5 - T * .3 + S, p.y * .8 + 9.)) - .5) * .75; }
 /** Folded sheets of light, thin as cloth. The way up is cut into n pieces; in each the sheet is taken as straight, so that where one looks through it, and along it at a fold, comes out exactly: a clean hem, no grain, few steps. */
 vec3 auroraAt(vec3 d, int n, float wide){
-  if (uAur.x < .005 || d.y < .02) return vec3(0.); vec3 sum = vec3(0.); vec2 e = d.xz / d.y; float T = uAur.z, S = uAur.w * 3.7, far = length(e), dh = 1.5 / float(n), z0 = e.y + uAur.y + auWave(e, S, T);
-  for (int i = 0; i < n; i++){ float t1 = float(i + 1) / float(n); vec2 p1 = e * (1. + 1.5 * t1); float z1 = p1.y + uAur.y + auWave(p1, S, T), dz = z1 - z0;
-    for (int k = 0; k < 4; k++){ float o = k == 0 ? 0. : k == 1 ? 1.25 : k == 2 ? 2.7 : -1.5, a0 = z0 + o, a1 = z1 + o, wd = (.035 + .05 * (t1 - .5 / float(n))) * wide; if (min(abs(a0), abs(a1)) > wd * 3. && a0 * a1 > 0.) continue;
-      float hit = abs(dz) < 1e-3 ? exp(-a0 * a0 / (wd * wd)) / wd : .886 * (tanh(1.2 * a1 / wd) - tanh(1.2 * a0 / wd)) / dz, f = abs(dz) < 1e-3 ? .5 : clamp(-a0 / dz, 0., 1.); hit = min(hit * dh * max(abs(e.y), .5), 3.2);
+  if (uAur.x < .005 || d.y < .02) return vec3(0.); vec3 sum = vec3(0.); vec2 e = d.xz / d.y; float T = uAur.z, S = uAur.w * 3.7, far = length(e), dp = 0., dh = 1.5 / float(n), z0 = e.y + uAur.y + auWave(e, S, T);
+  for (int i = 0; i < n; i++){ float t1 = float(i + 1) / float(n); vec2 p1 = e * (1. + 1.5 * t1); float z1 = p1.y + uAur.y + auWave(p1, S, T), dz = z1 - z0, turn = i == 0 ? 0. : min(abs(dz - dp), .30); dp = dz; // where the sheet turns between two pieces it is drawn a little softer: no corners along a fold
+    for (int k = 0; k < 4; k++){ float o = k == 0 ? 0. : k == 1 ? 1.25 : k == 2 ? 2.7 : -1.5, a0 = z0 + o, a1 = z1 + o, wd = (.035 + .05 * (t1 - .5 / float(n))) * wide + turn * .55; if (min(abs(a0), abs(a1)) > wd * 3. && a0 * a1 > 0.) continue;
+      float hit = abs(dz) < 1e-3 ? exp(-a0 * a0 / (wd * wd)) / wd : .886 * (tanh(1.2 * a1 / wd) - tanh(1.2 * a0 / wd)) / dz, f = clamp(.5 - (a0 + a1) * .5 * dz / (dz * dz + wd * wd * .35), 0., 1.) /* where in this piece it is met; along a fold everywhere at once, so the middle */; hit = min(hit * dh * max(abs(e.y), .5), 3.2);
       float t = (float(i) + f) / float(n), x = dot(e, vec2(1., .35)) * (1. + 1.5 * t) + float(k) * 5.3;
       float ray = auN(vec2(x * 7.5 - T * .8, 4. + S)) * .45 + auN(vec2(x * 21. + T, 8.)) * .35 + auN(vec2(x * 53. - T, 15.)) * .20 * smoothstep(7., 3., far), tall = auN(vec2(x * 1.7 + T * .4, 33.));
       float up = exp(-t * mix(9., 1.5, ray * .6 + tall * .4)) * (1. + 1.6 * exp(-t * 26.)), wave = .55 + .9 * smoothstep(.25, .8, auN(vec2(x * .33 - T * 1.1 + S, 21.)));

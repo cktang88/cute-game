@@ -24,13 +24,14 @@ import { back, lost, picturesBack, watchPicture } from './core/lost.ts'
 import { leanSome } from './core/lean.ts'
 import { NATURE_ITEMS } from './data/items.ts'
 import { heightAt, waterAt, canGo, loadWide } from './world/layout.ts'
-import { WIDE } from './world/lands.ts'
+import { OPEN, SNOW_OPEN, WIDE } from './world/lands.ts'
+import { store } from './core/store.ts'
 // Each stream exports its systems from its own index. Keep this list the only wiring there is.
 import { worldSystems, createPipeline } from './world/index.ts'
 import { trampleSystem, tramplers, readTrample } from './world/trample.ts'
 import { floraSystems } from './world/flora/index.ts'
 import { critterSystems, createInput, createCamera, createPlayer, makeCritter } from './critters/index.ts'
-import { exploreSystems } from './explore/index.ts'
+import { callsSystem, exploreSystems } from './explore/index.ts'
 import { gatherSystems } from './gather/index.ts'
 import { houseSystems, houseGround } from './house/index.ts'
 import { shopSystems } from './shop/index.ts'
@@ -87,7 +88,7 @@ async function boot() {
   valley.setup(events, save, () => ctx.clock.day); leads.setup(events, save); leads.clock = () => ({ day: Math.floor(ctx.clock.day), hour: ctx.clock.hour })
   save.slice('clock', { save: () => ({ h: ctx.clock.hour, d: ctx.clock.day }), load: d => { ctx.clock.hour = d.h; ctx.clock.day = d.d } })
 
-  const systems: System[] = [...worldSystems, ...floraSystems, ...critterSystems, trampleSystem, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, ...cafeSystems, ...bakeSystems, ...fishSystems, ...playSystems, ...snowmanSystems, ...travelSystems, interactSystem, ...uiSystems]
+  const systems: System[] = [...worldSystems, ...floraSystems, ...critterSystems, trampleSystem, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, ...cafeSystems, ...bakeSystems, ...fishSystems, ...playSystems, callsSystem, ...snowmanSystems, ...travelSystems, interactSystem, ...uiSystems]
   loading?.plan([...systems.map(s => s.name), 'lod'])
   for (const s of systems) {
     await loading?.before(s.name); const t = performance.now()
@@ -96,6 +97,7 @@ async function boot() {
     loading?.after(s.name); await breath()
   }
   if (!q.has('fresh')) save.loadAll()
+  store.set('mosswick-open', JSON.stringify([...OPEN, ...(SNOW_OPEN ? ['snow'] : [])])) // for the loading screen's tips of next time
   await picturesBack(ctx)
   const AWAY = !TEST || q.has('away'); await loading?.before('lod'); sweepLod(ctx, Infinity, AWAY); loading?.after('lod'); if (TEST) console.info(`setup lod ${lodStats.ms.toFixed(0)}ms, ${lodStats.meshes} meshes`)
   let sweepAt = 1

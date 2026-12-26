@@ -4,7 +4,7 @@
   const held = () => { try { return JSON.parse(window.name.replace(/^mosswick:/, '')) } catch { return {} } }, get = k => { let v = null; try { v = localStorage.getItem(k) } catch { v = held()[k] } try { return JSON.parse(v ?? 'null') } catch { return null } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* a frame without a store */ } }
   const set = get('mosswick-settings') ?? {}, save = get(set.dev ? 'mosswick-dev-save' : 'mosswick-save-1') ?? {}, hour = save.clock?.h ?? 9.5
   const hex = (c, d) => /^#[0-9a-f]{3,8}$/i.test(c) ? c : d, lk = save.player?.look ?? {}
-  const look = { species: /^[a-z]+$/.test(lk.species) ? lk.species : 'redpanda', base: hex(lk.base, '#c9622f'), belly: hex(lk.belly, '#7c4e3a'), accent: hex(lk.accent, '#f7ead6') }
+  const look = { species: lk.species && /^[a-z]+$/.test(lk.species) ? lk.species : 'redpanda', base: hex(lk.base, '#c9622f'), belly: hex(lk.belly, '#7c4e3a'), accent: hex(lk.accent, '#f7ead6') }
   const still = !!set.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches, dark = hour < 5.5 || hour > 21
   const root = host.attachShadow({ mode: 'open' }), N = 26
   // the flowers of the measure: three kinds, a leaf and a stem each, closed until their share of the work is done
@@ -17,8 +17,11 @@
   let grass = ''; for (let i = 0; i < 150; i++) grass += `M${i * 10.700 + (i * 37 % 9)} 26l${(i * 13 % 7) - 3}-${8 + i * 29 % 17}l5 ${8 + i * 29 % 17}`
   const [sky, valley] = draw({ hour, look, did: save.valley ?? {}, house: save.house?.style ?? 'bramble' })
   root.innerHTML = `<style>__CSS__</style><div class="sheet${dark ? ' night' : hour > 18 || hour < 7 ? ' dusk' : ''}${still ? ' still' : ''}"><div class="view">${sky}</div><h1 aria-label="Mosswick"><span>Moss</span><span>wick</span></h1><div class="view">${valley}</div><div class="grain"></div><div class="keyline"></div>
-<div class="bank"><svg viewBox="0 0 1600 200" preserveAspectRatio="none"><path d="M0 26Q200 8 420 22T860 20T1260 24T1600 16V200H0z" fill="var(--bank)"/><path d="${grass}" fill="var(--bank)"/></svg><div class="row" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100">${row}</div><div class="words"><div class="say" role="status"></div><div class="tip"></div><div class="more">${touch ? 'Tap for another' : '<kbd>Space</kbd> another'}</div></div></div></div>`
+<div class="bank"><svg viewBox="0 0 1600 200" preserveAspectRatio="none"><path d="M0 26Q200 8 420 22T860 20T1260 24T1600 16V200H0z" fill="var(--bank)"/><path d="${grass}" fill="var(--bank)"/></svg><div class="row" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100">${row}</div><div class="words"><div class="say" role="status"></div><div class="tip"></div><div class="more">${touch ? 'Tap for another' : get('mosswick-pad') === 1 ? '<kbd>A</kbd> another' : '<kbd>Space</kbd> another'}</div></div></div></div>`
   const $ = q => root.querySelector(q), $$ = q => [...root.querySelectorAll(q)], buds = $$('.f.b'), say = t => { $('.say').textContent = t }
+  // flowers in front of you stand lower, so that paws and scarf stay in sight, whatever the shape of the window
+  const low = () => { const h = $('.hero')?.getBoundingClientRect(); if (!h?.width) return; const l = $$('.f'), at = l.map(e => { const r = e.getBoundingClientRect(); return r.x + r.width / 2 }), w = h.width * .06; l.forEach((e, i) => e.classList.toggle('low', at[i] > h.x - w && at[i] < h.right + w)) }
+  low(); addEventListener('resize', low)
   const on = (stage, over = 0) => { const l = $$(`.p[data-s="${stage}"]`), last = Math.max(1, ...l.map(e => +e.dataset.d || 0)), k = still ? 0 : Math.min(1.6, Math.max(.35, over * .8 / last)); for (const e of l) { e.style.transitionDelay = `${((+e.dataset.d || 0) * k).toFixed()}ms`; e.classList.add('on') } }
 
   /* What each step of the setup brings, and what it is called. Steps not named here only move the measure. */
@@ -38,18 +41,21 @@
   const measure = (to, ms) => { const n = Math.min(N, Math.floor(to * N + 1e-6)), many = n - open; for (let i = open, k = 0; i < n; i++, k++) { buds[i].style.transitionDelay = `${(ms * (k + .6) / many).toFixed()}ms`; buds[i].classList.add('on') } if (n > open) { open = n; $('.row').setAttribute('aria-valuenow', Math.round(to * 100)); return true } }
 
   // one tip at a time: true for this save, none twice until all have been seen, two places for each thing about keys
+  save.open = get('mosswick-open') ?? [] // which lands stand open, as main.ts wrote it down last time
   const path = p => p.split('.').reduce((o, k) => o?.[k], save), full = v => Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.keys(v).length > 0 : !!v
   const holds = c => { if (c[0] === '!') return !holds(c.slice(1)); let m = /^(.+?)>=([\d.]+)$/.exec(c); if (m) return +(path(m[1]) ?? 0) >= +m[2]; const i = c.indexOf(':'); if (i < 0) return full(path(c)); const v = path(c.slice(0, i)), k = c.slice(i + 1); return Array.isArray(v) ? v.includes(k) : !!v && typeof v === 'object' && k in v }
-  const good = TIPS.filter(t => (t.if ?? []).every(holds) && !(touch && t.kind === 'how')); let seen = get('mosswick-tips'); if (!Array.isArray(seen)) seen = []
+  const pad = !touch && (get('mosswick-pad') === 1 || [...navigator.getGamepads?.() ?? []].some(Boolean))
+  const good = TIPS.filter(t => (t.if ?? []).every(holds) && !(touch && t.kind === 'how') && !(pad && t.kind === 'how' && !t.pad)); let seen = get('mosswick-tips'); if (!Array.isArray(seen)) seen = []
   let since = 0, shown = 0, tip = null
-  const esc = t => t.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;'), html = t => esc(t).replace(/\[(.+?)\]/g, '<kbd>$1</kbd>')
+  const esc = t => t.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;'), words = t => pad && t.pad || t.t, html = t => esc(t).replace(/\[(.+?)\]/g, '<kbd>$1</kbd>')
   const next = () => {
     let l = good.filter(t => !seen.includes(t.id)); if (!l.length) { seen = tip ? [tip.id] : []; l = good.filter(t => t !== tip) } if (!l.length) return
-    const want = shown % 3 === 1 ? 'how' : 'place', k = l.filter(t => t.kind === want), from = k.length ? k : l; tip = from[Math.floor(Math.random() * from.length)]; shown++; seen.push(tip.id); keep('mosswick-tips', seen); api.last = html(tip.t); since = performance.now()
+    const want = shown % 3 === 1 ? 'how' : 'place', k = l.filter(t => t.kind === want), from = k.length ? k : l; tip = from[Math.floor(Math.random() * from.length)]; shown++; seen.push(tip.id); keep('mosswick-tips', seen); api.last = html(words(tip)); since = performance.now()
     const e = $('.tip'); if (shown === 1) e.innerHTML = `<span>${api.last}</span>`; else { e.classList.add('off'); setTimeout(() => { e.innerHTML = `<span>${api.last}</span>`; e.classList.remove('off') }, 230) }
   }
   const timer = setInterval(() => { if (!over && performance.now() - since > 6000) next(); if (!t0 && !over) { const s = (performance.now()) / 1000; if (s > 25) say('Still on its way. The line is slow, nothing is wrong') } }, 400)
   const press = e => { if (over) { if (performance.now() - late < 700) { e.stopPropagation(); e.preventDefault() } return } if (e.type === 'keydown' && (e.repeat || !/^( |Enter|ArrowRight)$/.test(e.key)) || e.composedPath().some(q => q.tagName === 'BUTTON')) return; e.preventDefault(); next() }
+  let was = false; const pads = setInterval(() => { const g = [...navigator.getGamepads?.() ?? []].find(Boolean), b = !!g?.buttons[0]?.pressed; if (b && !was && !over) next(); was = b; if (over) clearInterval(pads) }, 80)
   addEventListener('keydown', press, true); host.addEventListener('pointerdown', press)
 
   const api = {
@@ -65,7 +71,7 @@
       took[name] = performance.now(); return is && !document.hidden ? frame().then(() => { took[name] = performance.now() }) : null
     },
     after(name) { const d = took[name] = Math.round((performance.now() - took[name]) * 10) / 10; sum += weight(name); spent += d },
-    done() { if (over) return; over = true; late = performance.now(); measure(1, 0); keep('mosswick-load', took); clearInterval(timer); host.classList.add('done'); setTimeout(() => { removeEventListener('keydown', press, true); host.remove() }, 1100) },
+    done() { if (over) return; over = true; late = performance.now(); measure(1, 0); keep('mosswick-load', took); clearInterval(timer); host.classList.add('done'); setTimeout(() => { removeEventListener('keydown', press, true); removeEventListener('resize', low); host.remove() }, 1100) },
     /** Something it cannot do without has failed: says so in plain words, with a way to try again. */
     fail(text) { if (over) return; clearInterval(timer); over = true; late = -9e9; $('.say').textContent = ''; $('.tip').innerHTML = `<span>${esc(text)}<button>Try again</button></span>`; $('.more').remove(); $('button').onclick = () => location.reload(); $('button').focus() },
   }

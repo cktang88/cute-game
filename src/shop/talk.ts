@@ -132,6 +132,8 @@ export function makeGood(ctx: Ctx) {
   for (const v of PEOPLE) for (const s of v.story.slice(0, S.people[v.id]?.story ?? 0)) { const { form, detail } = s.gives ?? {}; if (form && !S.forms.includes(form) || detail && !S.details.includes(detail)) reward(ctx, null, { form, detail }) }
 }
 /** Something new to say that is not a scene: said first, and the usual replies follow it. */
+/** Something you can hold out to somebody, or ask for: always offered below, never the ready answer. */
+export const shows: ((ctx: Ctx, b: Body) => [string, () => Promise<Last | null>] | null)[] = []
 export const news: ((ctx: Ctx, b: Body) => (() => Promise<Last>) | null)[] = []
 /** Somebody who has come to find you, and has it all ready to say. */
 export const arrivals: ((b: Body) => (() => Promise<void>) | null)[] = []
@@ -171,6 +173,7 @@ export async function converse(ctx: Ctx, b: Body) {
       if (sv) hand.push([sv.label, async () => { sv.run(ctx); beside(ctx, b); await shut(ctx); return null }]) // never the answer that is ready under your paw: whoever talks on with E bought two cabbages
       const od = order(ctx, b) /* at a first meeting too: what they have just asked for may be in the bag already */, fit = od ? held(ctx, od) : []
       if (od && fit.length) hand.push([od.label, async () => { const id = fit.length > 1 ? await present(ctx, b, fit) : fit[0]; if (!id || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; ctx.audio.play('place'); return (await whole(() => od.take(id))) ?? null }])
+      if (!first) for (const f of shows) { const o = f(ctx, b); if (o) hand.push([o[0], () => whole(o[1])]) }
       if (!given && (p.f >= 4 || gifts(ctx, b.v.id).some(i => meantFor.some(f => f(b.v.id, i.id)))) && gifts(ctx, b.v.id).length > 0) {
         hand.push(['I have something for you.', async () => { const id = await present(ctx, b, gifts(ctx, b.v.id).map(i => i.id)); if (!id || !await sure(ctx, b, id) || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; if (od?.fits(id)) return (await whole(() => od.take(id))) ?? null; given = true; return whole(() => give(ctx, b, id)) }]) }
       const end = !opts.length && !hand.length, bye: typeof opts[0] = [['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null], how = hand.length && !opts.length && small2 < 2 /* small talk runs out before it comes round again */

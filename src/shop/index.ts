@@ -27,6 +27,9 @@ import { pellTest, pellTick, setupPell } from './pell.ts'
 import { flockTest, flockTick, setupFlock } from './flock.ts'
 import { boatsTest, boatsTick, setupBoats } from './boats.ts'
 import { asidesTick, setupAsides } from './asides.ts'
+import { drawerLoaded, drawerTest, drawerTick, setupDrawer } from './drawer.ts'
+import { setupSnowhat, snowhatTest, snowhatTick } from './snowhat.ts'
+import { bowsTest } from './bows.ts'
 import { cottageTest, cottageTick, setupCottage } from './cottage.ts'
 import { hareTick, setupHare } from './hare.ts'
 import { hobdayTest, hobdayTick, setupHobday } from './hobday.ts'
@@ -77,16 +80,16 @@ function noticed(ctx: Ctx, dt: number) {
 function visited(ctx: Ctx, dt: number) { if ((poiT -= dt) > 0 || ctx.space.id !== 'world') return; poiT = 1; const p = ctx.player.position; for (const q of POIS) if (Math.hypot(p.x - q.x, p.z - q.z) < q.r * 0.7 && !S.poi.includes(q.id)) S.poi.push(q.id) }
 /** The far stool at the chess table, which explore puts down when it sets up. */
 function seatSable() { const q = chessStool; PLACES.chess = { x: q.x, z: q.z, yaw: q.yaw, seat: q.y - heightAt(q.x, q.z) } }
-export const shopTest = { threads: threadsTest, ware: wareAt, ansel: anselTest, after: afterTest, works: worksTest, lost: lostTest, hail: hailTest, pell: pellTest, hobday: hobdayTest, flock: flockTest, cottage: cottageTest, boats: boatsTest, trays, openTrays, unlock: { hintFor, hintOf, shut }, leads: leadsTest, bench: openBench, benchTest, benchTick, S, bodies, converse, tend, dress, raise, invite, openSeller, openBuyer, openBoard, wants: answers, strays, place(b: Body, s: Stop) { b.stop = s; arrive((window as unknown as { __game: { ctx: Ctx } }).__game.ctx, b, spot(b.v, s.at)) } }
+export const shopTest = { drawer: drawerTest, bows: bowsTest, snowhat: snowhatTest, threads: threadsTest, ware: wareAt, ansel: anselTest, after: afterTest, works: worksTest, lost: lostTest, hail: hailTest, pell: pellTest, hobday: hobdayTest, flock: flockTest, cottage: cottageTest, boats: boatsTest, trays, openTrays, unlock: { hintFor, hintOf, shut }, leads: leadsTest, bench: openBench, benchTest, benchTick, S, bodies, converse, tend, dress, raise, invite, openSeller, openBuyer, openBoard, wants: answers, strays, place(b: Body, s: Stop) { b.stop = s; arrive((window as unknown as { __game: { ctx: Ctx } }).__game.ctx, b, spot(b.v, s.at)) } }
 export const shopSystems: System[] = [{
   name: 'shop',
   setup(ctx) {
-    registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupThreads(ctx); setupWorks(ctx); setupWeek(ctx); setupFish(ctx); setupWearing(ctx); setupLost(ctx); hail.converse = converse; setupHail(ctx); setupLeads(ctx); setupPell(ctx); setupHobday(ctx); setupHare(ctx); setupFlock(ctx); setupAsides(ctx); setupBoats(ctx); setupCottage(ctx); setupUnlock(ctx); setupCollection(ctx); hints.trays = openTrays; refill(ctx); seatSable()
+    registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupThreads(ctx); setupWorks(ctx); setupWeek(ctx); setupFish(ctx); setupWearing(ctx); setupLost(ctx); hail.converse = converse; setupHail(ctx); setupLeads(ctx); setupPell(ctx); setupHobday(ctx); setupHare(ctx); setupFlock(ctx); setupAsides(ctx); setupBoats(ctx); setupCottage(ctx); setupDrawer(ctx); setupSnowhat(ctx); setupUnlock(ctx); setupCollection(ctx); hints.trays = openTrays; refill(ctx); seatSable()
     setupTalk(ctx); setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' && !willing.has(b) ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
     registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', main: true, when: d => d.category === 'jewelry' && !wornAll().includes(d.id), run: id => { wear(ctx, id); ctx.audio.play('place'); return false } }); registerItemAction({ id: 'unwear', label: 'Take it off', icon: 'wear', main: true, when: d => !!d.id && wornAll().includes(d.id), run: id => { unwear(ctx, id); ctx.audio.play('place'); return false } })
-    initState(ctx, () => { redress(ctx); raise(ctx); dress(ctx); registerMet(); refill(ctx); loaded = true })
+    initState(ctx, () => { redress(ctx); raise(ctx); dress(ctx); registerMet(); refill(ctx); drawerLoaded(); loaded = true })
     ctx.events.on('item:remove', d => { if (d.total < 1) unwear(ctx, d.id) }) // given away, sold or put on the stall: it is not on you any more
     ctx.events.on('poi:discover', d => { if (!S.poi.includes(d.id)) S.poi.push(d.id); S.lastPoi = { id: d.id, day: ctx.clock.day } }); ctx.events.on('sale', d => { S.lastSale = { id: d.id, buyer: d.buyer ?? '', day: ctx.clock.day }; if (d.buyer === 'Fennimore') did('fennimore') }); (window as unknown as { __shop?: unknown }).__shop = shopTest
   },
-  update(ctx, dt) { if (loaded && !document.documentElement.classList.contains('at-title')) { loaded = false; makeGood(ctx) } jewelTick(); kitTick(); benchTick(dt); wearTick(); updateFolk(ctx, dt); talkTick(ctx, dt); tradeTick(ctx, dt); costTick(ctx, dt); openingTick(ctx, dt); anselTick(ctx, dt); afterTick(ctx, dt); worksTick(dt); lostTick(dt); hailTick(dt); leadsTick(ctx, dt); pellTick(dt); hobdayTick(dt); hareTick(dt); flockTick(dt); cottageTick(dt); boatsTick(dt); asidesTick(ctx); threadsTick(ctx, dt); bubbleTick(ctx, dt); visited(ctx, dt); noticed(ctx, dt) },
+  update(ctx, dt) { if (loaded && !document.documentElement.classList.contains('at-title')) { loaded = false; makeGood(ctx) } jewelTick(); kitTick(); benchTick(dt); wearTick(); updateFolk(ctx, dt); talkTick(ctx, dt); tradeTick(ctx, dt); costTick(ctx, dt); openingTick(ctx, dt); anselTick(ctx, dt); afterTick(ctx, dt); worksTick(dt); lostTick(dt); hailTick(dt); leadsTick(ctx, dt); pellTick(dt); hobdayTick(dt); hareTick(dt); flockTick(dt); cottageTick(dt); drawerTick(ctx, dt); snowhatTick(ctx, dt); boatsTick(dt); asidesTick(ctx); threadsTick(ctx, dt); bubbleTick(ctx, dt); visited(ctx, dt); noticed(ctx, dt) },
 }]

@@ -48,11 +48,11 @@ export interface CritterRigX extends CritterRig {
   wet: number
   onEvent: ((e: RigEvent, p: THREE.Vector3, act?: string) => void) | null
   /** where a hand should go during the current act, in world space */ actAt: THREE.Vector3 | null
-  /** something else than the umbrella holds them up */ lifted: boolean
+  /** something else than the umbrella holds them up */ lifted: boolean; /** how far the paws are from what they should hold, in body measure */ miss: number
   /** what the arms carry: where the left and the right paw are, in the body's own space (feet at 0, front +z, before its size). The legs go on walking. */ arms: [THREE.Vector3 | null, THREE.Vector3 | null] | null
   /** the way the handle runs that each paw holds, left and right, in the body's own space: the paw closes round it. With `arms`, those are then the middle of the handle; without, ask `palm` where it lies */ bars: [THREE.Vector3 | null, THREE.Vector3 | null] | null
   /** the middle of what a closed paw holds, in the world: 0 left, 1 right */ palm(i: 0 | 1, out: THREE.Vector3): THREE.Vector3
-  /** what the paws hold on to and the legs do while something carries the player, see Carry in core/types.ts */ hold: Pick<Carry, 'lie' | 'asleep' | 'hands' | 'bars' | 'kick' | 'speed' | 'sport'> | null
+  /** what the paws hold on to and the legs do while something carries the player, see Carry in core/types.ts */ hold: Pick<Carry, 'lie' | 'asleep' | 'push' | 'hands' | 'bars' | 'kick' | 'speed' | 'sport'> | null
   readonly acting: boolean
   /** flat studio floor: no foot placement, always full detail */ studio: boolean; /** the player: keeps more detail than the villagers */ hero: boolean
   /** never caught mid-blink, for portraits */ awake: boolean
@@ -161,14 +161,14 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
   let gestIn = 0.25, lastGest = ''; const brow = fu.uBrow.value
   let stance = seed % 4, stanceIn = 6 + rnd() * 10, weight = 0; const stF = S(1.6, 0.9), stB = S(1.6, 0.9), stS = S(1.1, 0.8), joyS = S(3, 0.8), peekS = S(1.6, 0.9)
   let climbK = 9, climbD = 1, gustT = 9; const gustS = S(2.4, 0.6), climbS = S(6, 1)
-  const reach = new THREE.Vector3(), snow = snowBody(), skS = S(2.6, 1), SF = { x: 0, y: 0, z: 0, toe: 0, yaw: 0, roll: 0 }, SQ = new THREE.Quaternion(), SE = new THREE.Euler(0, 0, 0, 'YXZ'), POLES = [new THREE.Vector3(), new THREE.Vector3()]; let gear: Gear | null = null, gearOf = '', sk = 0
-  let gripL = 0, gripR = 0; const GRL = new THREE.Vector3(), GRR = new THREE.Vector3()
+  const reach = new THREE.Vector3(), /** what the paws hold and the arms do not reach: the body leans over to it, comes up on its toes, or sways */ want = new THREE.Vector3(), toward = new THREE.Vector3(), snow = snowBody(), skS = S(2.6, 1), SF = { x: 0, y: 0, z: 0, toe: 0, yaw: 0, roll: 0 }, SQ = new THREE.Quaternion(), SE = new THREE.Euler(0, 0, 0, 'YXZ'), POLES = [new THREE.Vector3(), new THREE.Vector3()]; let gear: Gear | null = null, gearOf = '', sk = 0
+  const waves = () => Math.max(act && actName === 'wave' ? A[chan.w] : 0, !api.hero && !act && seen > 0.7 && seen < 1.9 ? sm(0.7, 0.9, seen) * sm(1.9, 1.65, seen) : 0); let heave = 0, gripL = 0, gripR = 0; const GRL = new THREE.Vector3(), GRR = new THREE.Vector3()
   let glee = 0.02, seen = 99, away = 99, tiltIn = 3, hop = 9, tiltFor = 0, stillT = 0, backIn = 0, peekT = 0, joy0 = 0, blinkIn = 1 + rnd() * 3, blinkT = -1, glanceIn = 1, gx = 0, gy = 0, hy = 0, hp = 0, tiltR = 0, flickIn = 2, sitting = false, sleeping = false, shakeT = -1, wasSwim = false, lastYaw = NaN, lastV = 0, shut = 0, low = false, breath = 0, lastDrip = 0, sniff = 0
   const lastP = new THREE.Vector3(NaN), A = new Float32Array(CH.length), g = (c: keyof typeof chan) => A[chan[c]]
   const emit = (e: RigEvent, bone?: number, name?: string) => { if (!api.onEvent) return; if (bone === undefined) W1.setFromMatrixPosition(root.matrixWorld); else { bones[bone].updateWorldMatrix(true, false); W1.setFromMatrixPosition(bones[bone].matrixWorld) } api.onEvent(e, W1, name) }
 
   const api: CritterRigX = {
-    root, height: 1.05, wet: 0, onEvent: null, actAt: null, hold: null, arms: null, bars: null, palm(i, out) { const q = bones[i ? B.handR : B.handL]; q.updateWorldMatrix(true, false); return inside(out, NOTURN, i ? -1 : 1, fu.uPaw.value.w).applyMatrix4(q.matrixWorld) }, lifted: false, studio: false, hero, awake: false, vy: 0, gusts: 3,
+    root, height: 1.05, wet: 0, onEvent: null, actAt: null, hold: null, arms: null, bars: null, palm(i, out) { const q = bones[i ? B.handR : B.handL]; q.updateWorldMatrix(true, false); return inside(out, NOTURN, i ? -1 : 1, fu.uPaw.value.w).applyMatrix4(q.matrixWorld) }, lifted: false, miss: 0, studio: false, hero, awake: false, vy: 0, gusts: 3,
     climb(d) { climbK = 0; climbD = d; void api.act('climb') }, gust() { gustT = 0; sp.earA.kick(-6); sp.earB.kick(-6); sp.squash.kick(1.6) },
     get acting() { return act !== null },
     sit(on, back = false) { sitting = on; if (on) hug = back }, sleep(on) { sleeping = on }, land(v) { sp.squash.kick(-Math.min(6, v * 0.42)); sp.crouch.kick(Math.min(1.7, v * 0.13)); sp.earA.kick(v * 0.9); sp.earB.kick(v * 0.9); sp.hp.kick(v * 0.22); tailP.forEach(s => s.kick(-v * 0.35)) }, crouch(on) { low = on },
@@ -255,14 +255,15 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       const sitK = st * (1 - sl); y -= crouch; y = lerp(y, 0.15 + br * 0.002, sitK); z -= sitK * 0.03
       if (sl > 0) { y = lerp(y, 0.165 + br * 0.006, sl); pitch = lerp(pitch, 0.98, sl) } // a loaf: belly down, chin on paws
       if (sk > 0.001) { const n = snow.now; y = lerp(y, n[IX.y], sk); z = lerp(z, n[IX.sz], sk); pitch = lerp(pitch, n[IX.pitch], sk); roll = lerp(roll, n[IX.roll], sk) }
+      toward.add(want); toward.multiplyScalar(want.lengthSq() > 1e-8 ? 1 : Math.exp(-dt * 1.2)); toward.set(cl(toward.x, -0.05, 0.05), cl(toward.y, -0.11, 0.06), cl(toward.z, -0.05, 0.16)); want.set(0, 0, 0); api.miss = 0; { const p = heave = lerp(heave, cl(api.hold?.push ?? 0, 0, 1), 1 - Math.exp(-dt * 6)); pitch += 0.36 * p; y -= 0.035 * p; z -= 0.03 * p } pitch += toward.z / 0.25; y += toward.y
       const kick = swim ? speed : 0; if (sw > 0.01) y += sw * Math.sin(t * 3.1) * 0.015
       const hips = bones[B.hips], chest = bones[B.chest], head = bones[B.head]
-      const sway = stS.to(idle && st < 0.05 ? weight : 0, dt); hips.position.set(w1 * Math.sin(ph) * lerp(0.05, 0.03, amp) + sway * 0.022, y - Math.abs(sway) * 0.004, z); hips.rotation.set(pitch * 0.62, w1 * Math.cos(ph) * 0.13 + Math.sin(shTw - 1.4) * sh * 0.3 - g('twist') * 0.3, roll - sway * 0.045)
+      const sway = stS.to(idle && st < 0.05 ? weight : 0, dt); hips.position.set(w1 * Math.sin(ph) * lerp(0.05, 0.03, amp) + sway * 0.022 + toward.x, y - Math.abs(sway) * 0.004, z); hips.rotation.set(pitch * 0.62, w1 * Math.cos(ph) * 0.13 + Math.sin(shTw - 1.4) * sh * 0.3 - g('twist') * 0.3, roll - sway * 0.045)
       const R = b.def.rest; chest.position.set(0, R.chest[1] - R.hips[1], 0); chest.rotation.set(pitch * 0.38 + (b.def.phys.slouch ?? 0) * (1 - sl), -w1 * Math.cos(ph) * 0.3 + Math.sin(shTw) * sh * 0.34 + g('twist') + peekS.to(turnB, dt), -roll * 0.35 + sway * 0.06)
       const puff = 1 + br * 0.008 * (1 - walk * 0.6) + Math.max(sl, doze) * br * 0.022; chest.scale.set(puff, 1, puff * 1.004)
       head.position.set(0, R.head[1] - R.chest[1] - 0.042 + calmB * 0.009 * Math.sin(breath - 0.35) - fly * 0.012, R.head[2] + 0.008); { const f = b.def.phys, w = f.wide ** 0.75; head.scale.set(HEAD * f.head / puff / w, HEAD * f.head / f.tall, HEAD * f.head / puff / w) }
       const sn = sniff > 0 ? Math.sin(t * 34) * 0.022 : 0, nod = talking ? Math.sin(t * 5.1) * 0.035 + Math.sin(t * 8.7) * 0.02 : 0
-      head.rotation.set(HP - (b.def.phys.slouch ?? 0) * (1 - sl) + g('headP') - pitch * lerp(0.9, 0.8, sl) + w1 * Math.sin(ph * 2 + 0.9) * 0.06 + sn + nod - air * cl(api.vy * 0.03, -0.25, 0.2) + sl * 0.12 + ly * 0.1, HY * (1 - ly) + w1 * Math.cos(ph) * 0.13 + Math.sin(shTw + 1.2) * sh * 0.55, HR + g('headR') - roll * 0.5 * (1 - 1.3 * w1 * (1 - amp)) + w1 * Math.sin(ph - 0.9) * lerp(0.34, 0.15, amp) + Math.sin(shTw + 1.2) * sh * 0.16)
+      head.rotation.set(HP - (b.def.phys.slouch ?? 0) * (1 - sl) + g('headP') - pitch * lerp(0.9, 0.8, sl) + w1 * Math.sin(ph * 2 + 0.9) * 0.06 + sn + nod - air * cl(api.vy * 0.03, -0.25, 0.2) + sl * 0.12 + ly * 0.1, HY * (1 - ly) + w1 * Math.cos(ph) * 0.13 + Math.sin(shTw + 1.2) * sh * 0.55, HR + g('headR') - 0.17 * waves() /* makes room for the paw */ - roll * 0.5 * (1 - 1.3 * w1 * (1 - amp)) + w1 * Math.sin(ph - 0.9) * lerp(0.34, 0.15, amp) + Math.sin(shTw + 1.2) * sh * 0.16)
       if (sk > 0.001) { const n = snow.now; hips.position.x += n[IX.sx] * sk; chest.rotation.y += n[IX.twist] * sk; head.rotation.y += n[IX.headY] * sk; head.rotation.x += n[IX.headP] * sk; head.rotation.z -= n[IX.bRoll] * 0.62 * sk }
       hips.updateMatrix(); chest.updateMatrix(); M1.multiplyMatrices(hips.matrix, chest.matrix); M2.copy(M1).invert()
       // squash and stretch, keeping volume
@@ -310,7 +311,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         if (ru > 0.01) h.lerp(T1.set(side * (0.37 + 0.02 * up1), 0.47 - cu + 0.045 * up1, -0.15 + 0.03 * Math.cos(q)), ru) // arms swept back and out like wings
         if (air > 0.01) h.lerp(T1.set(side * 0.32, 0.53 - cu + cl(-api.vy * 0.022, -0.1, 0.2), 0.07), air * 0.85)
         if (joy > 0.01) h.lerp(T1.set(side * (0.19 + joyY * 0.75), 0.53 - cu + joyY * 0.9, 0.2 - joyY * 0.4), joy) // paws up under the chin
-        if (!api.hero && !Lft && idle && seen > 0.7 && seen < 1.9) h.lerp(T1.set(-0.38 + 0.02 * Math.sin(seen * 17), 0.585 - cu, 0.2), sm(0.7, 0.9, seen) * sm(1.9, 1.65, seen)) // a small wave
+        if (!api.hero && !Lft && idle && seen > 0.7 && seen < 1.9) h.lerp(T1.set(-0.45 + 0.025 * Math.sin(seen * 17), 0.585 - cu, 0.1), sm(0.7, 0.9, seen) * sm(1.9, 1.65, seen)) // a small wave
         if (!api.hero && Lft && idle && seen > 0.7 && seen < 1.9) h.lerp(T1.set(0.27, 0.37 - cu, 0.09), sm(0.7, 0.9, seen) * sm(1.9, 1.65, seen)) // the other one hangs easy, off the tummy
         if (sitK > 0.01) h.lerp(T1.set(side * 0.115, 0.31 - cu, 0.17), sitK)
         if (ly > 0.01) h.lerp(T1.set(side * 0.085, 0.43 - cu + br * 0.004, 0.235), ly)
@@ -332,11 +333,11 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         }
         const lb = Lft ? limbs.aL : limbs.aR, hand = bones[Lft ? B.handL : B.handR]
         if (!grip && !(act && TOFACE.test(actName)) && gl < 0.5 && sw < 0.5 && sl < 0.3) { // short arms: no further than they go (stretched, the fur comes in strips), and never into the cheek or the eye
-          const hr = b.def.headR, cx = head.position.x, cy = head.position.y + (b.def.hc[1] - R.head[1]) * head.scale.y, cz = head.position.z + (b.def.hc[2] - R.head[2]) * head.scale.z, rx = hr[0] * head.scale.x + 0.045, ry = hr[1] * head.scale.y + 0.045, rz = hr[2] * head.scale.z + 0.05, most = lb.l1 + lb.l2
+          const hr = b.def.headR, cx = head.position.x, cy = head.position.y + (b.def.hc[1] - R.head[1]) * head.scale.y, cz = head.position.z + (b.def.hc[2] - R.head[2]) * head.scale.z, rx = hr[0] * head.scale.x + 0.045, ry = hr[1] * head.scale.y + 0.045, rz = hr[2] * head.scale.z + 0.05, most = lb.l1 + lb.l2 + 0.035 /* the shoulder comes along */
           for (let n = 0; n < 4; n++) { W1.subVectors(h, lb.a); if (W1.length() > most) h.copy(lb.a).add(W1.setLength(most)); const qx = (h.x - cx) / rx, qy = (h.y - cy) / ry, qz = (h.z - cz) / rz, q = qx * qx + qy * qy + qz * qz; if (q >= 1) break; if (Math.abs(h.x) > 0.2) h.x = cx + side * rx * Math.sqrt(Math.max(0, 1 - qy * qy - qz * qz)); else h.y = cy - ry * Math.sqrt(Math.max(0, 1 - qx * qx - qz * qz)); if (n > 0) h.y -= 0.03 }
         }
         // an arm never grows: what is out of reach the shoulder goes to meet, four centimetres and no more
-        reach.subVectors(h, lb.a); { const d = reach.length(), over = d - (lb.l1 + lb.l2) * 1.01; reach.multiplyScalar(over > 0 ? Math.min(0.045, over) / d : 0).add(lb.a) }
+        reach.subVectors(h, lb.a); { const d = reach.length(), over = d - (lb.l1 + lb.l2) * 1.01; if (grip) { const m = Math.max(0, over - 0.02); want.addScaledVector(reach, m / d * 0.5 * (1 - Math.exp(-dt * 9))); api.miss = Math.max(api.miss, over - 0.045) } reach.multiplyScalar(over > 0 ? Math.min(0.045, over) / d : 0).add(lb.a) }
         solve(lb, reach, h, bones[Lft ? B.armL : B.armR], bones[Lft ? B.foreL : B.foreR], hand, 1.01)
         const fore = bones[Lft ? B.foreL : B.foreR], held = !!bar && !!fu.uPaw.value.w; if (held) { // across the handle, and the handle in the bend of the paw
           T1.copy(lb.d2).applyQuaternion(fore.quaternion); lieOn(LIE[i], bar!, T1, side); if (!swung && (grip || hung || poling)) { h.addScaledVector(inside(T2, LIE[i], side, fu.uPaw.value.w), -shut); solve(lb, reach, h, bones[Lft ? B.armL : B.armR], fore, hand, 1.01) } }
@@ -344,7 +345,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         // palms face back when the arms hang, forward when raised
         const face = cl(1 - (h.y - (0.355 + lg - cr)) * 4, 0, 1) * (1 - g('w') * 0.7) * (1 - sw); hand.quaternion.multiply(Q1.setFromAxisAngle(lb.d2, side * face * 2.4)).multiply(WRIST[Lft ? 0 : 1])
         if (!Lft) { // a wave comes from the wrist: toes up, palm to whoever it is for, and to and fro
-          const hi = Math.max(act && actName === 'wave' ? w : 0, !api.hero && idle && seen > 0.7 && seen < 1.9 ? sm(0.7, 0.9, seen) * sm(1.9, 1.65, seen) : 0); if (hi > 0.01) hand.quaternion.premultiply(Q1.setFromAxisAngle(T1.set(0, 0, 1), -hi * (0.85 + 0.34 * Math.sin((act ? actT : seen) * 17)))) }
+          const hi = waves(); if (hi > 0.01) hand.quaternion.premultiply(Q1.setFromAxisAngle(T1.set(0, 0, 1), -hi * (0.85 + 0.34 * Math.sin((act ? actT : seen) * 17)))) }
         if (shut > 0.01) hand.quaternion.slerp(LIE[i], shut)
         if (gear?.poles.length) { const q = gear.poles[i]; q.visible = snow.poles > 0.02; q.scale.setScalar(Math.max(0.02, snow.poles)); q.position.copy(hand.position); if (held) q.position.addScaledVector(inside(T2, hand.quaternion, side, fu.uPaw.value.w), shut); q.position.applyMatrix4(M1); q.quaternion.setFromUnitVectors(T1.set(0, 1, 0), POLES[i]) }
         if (sl > 0.01) { Q2.setFromUnitVectors(lb.d2, T1.set(0, -0.55, 0.83)); Q1.setFromRotationMatrix(M3.extractRotation(M2)).multiply(Q2); hand.quaternion.slerp(Q1, sl) }

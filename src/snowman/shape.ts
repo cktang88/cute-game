@@ -62,7 +62,7 @@ function lump(t: Lump, r: number, u: number, o: number): number {
 }
 /** The parts of a man after `soft` 0..1 of melting: everything a little lower, rounder and grown together, and nothing ever down. */
 export class Body {
-  /** the balls as they were rolled, before any thaw */ raw: { x: number; y: number; z: number; r: number }[] = []; b: B[] = []; p: P[] = []; readonly soft: number; low = -0.12; top = 0; wide = 0; private gx: number; private gz: number; private gr?: number[]; private lx = 0; private lz = 0
+  /** the balls as they were rolled, before any thaw */ raw: { x: number; y: number; z: number; r: number }[] = []; /** for a while only the balls count: a scarf goes round a neck, not round a tail */ bare = false; b: B[] = []; p: P[] = []; readonly soft: number; low = -0.12; top = 0; wide = 0; private gx: number; private gz: number; private gr?: number[]; private lx = 0; private lz = 0
   constructor(m: Pick<Man, 'balls' | 'ops' | 'gx' | 'gz' | 'gr'>, soft = 0) {
     this.soft = soft; this.gx = m.gx; this.gz = m.gz; this.gr = m.gr; this.raw = m.balls; { const a = (m.balls[0]?.s ?? 0) * 2.4; this.lx = Math.sin(a); this.lz = Math.cos(a) } const w = m.balls.map(o => unpack(o.w)); for (const a of w) for (let i = 0; i < CELLS; i++) a[i] = 1 + (a[i] - 1) * (1 - 0.6 * soft)
     m.balls.forEach((o, i) => { const c = this.sink([o.x, o.y, o.z]); this.b.push({ x: c[0], y: c[1], z: c[2], r: o.r * thaw(i, m.balls.length, soft), w: w[i], s: o.s, m: turn(o.q) }) })
@@ -75,15 +75,15 @@ export class Body {
   at(x: number, y: number, z: number): number {
     let d = 9; const { soft } = this, join = 0.05 + 0.115 * soft
     for (const o of this.b) { const X = x - o.x, Y = y - o.y, Z = z - o.z, l = sqrt(X * X + Y * Y + Z * Z); let e = l - o.r; if (e < 0.24 && e > -0.3 * o.r - 0.05) { const m = o.m, u = m[0] * X + m[1] * Y + m[2] * Z, v = m[3] * X + m[4] * Y + m[5] * Z, w = m[6] * X + m[7] * Y + m[8] * Z, R = o.r * outAt(o.w, u, v, w); e = l - R; if (e < 0.06 && e > -0.06) e -= rough(u, v, w, o.s, soft); e *= 0.9 } else e = max(e - 0.12, e < 0 ? e : 0) + (e < 0 ? 0 : 0.0); d = d > 8 ? e : smin(d, e, join) }
-    if (this.b[0] && y < this.b[0].y + 0.1) { const g = y - this.ground(x, z), o = this.b[0], q = hypot(x - o.x, z - o.z), R = o.r * 0.74, h = 0.6 + 0.8 * noise3(x * 2.6 + o.s, 0.5, z * 2.6), t = max(0, q - R) / (0.17 + 0.08 * h), lie = (0.13 + 0.05 * soft) * h * exp(-t * t) - 0.012 - 0.03 * max(0, q - R - 0.2) + noise3(x * 15, y * 15, z * 15) * 0.012; if (g < 0.4) d = smin(d, max((g - lie) * 0.85, q - R - 0.62), 0.09 + 0.05 * soft) } // the snow it was pressed into, thrown up a little round its foot
-    for (const o of this.p) { const X = x - o.x, Y = y - o.y, Z = z - o.z; const far = sqrt(X * X + Y * Y + Z * Z) - o.reach; if (far > 0) { if (o.t !== 'dent') d = min(d, far + 0.05); continue } const m = o.m, i = 1 / o.k, r = (m[0] * X + m[1] * Y + m[2] * Z) * i, u = (m[3] * X + m[4] * Y + m[5] * Z) * i, w = (m[6] * X + m[7] * Y + m[8] * Z) * i, e = lump(o.t, r, u, w) * o.k; if (o.t === 'dent') d = smax(d, -e, 0.02); else d = smin(d, e + rough(X, Y, Z, 3, soft) * 0.7, (o.t === 'paw' ? 0.042 : o.t === 'stub' || o.t === 'muzzle' ? 0.05 : 0.03) + 0.05 * soft) }
+    if (!this.bare && this.gr && this.b[0] && y < this.b[0].y + 0.1) { const g = y - this.ground(x, z), o = this.b[0], q = hypot(x - o.x, z - o.z), R = o.r * 0.74, h = 0.6 + 0.8 * noise3(x * 2.6 + o.s, 0.5, z * 2.6), t = max(0, q - R) / (0.115 + 0.05 * h + 0.05 * soft), lie = (0.12 + 0.05 * soft) * h * exp(-t * t) - 0.016 - 0.10 * max(0, q - R - 0.12) + noise3(x * 15, y * 15, z * 15) * 0.012; if (g < 0.4) d = smin(d, max((g - lie) * 0.85, q - R - 0.62), 0.09 + 0.05 * soft) } // the snow it was pressed into, thrown up a little round its foot
+    if (!this.bare) for (const o of this.p) { const X = x - o.x, Y = y - o.y, Z = z - o.z; const far = sqrt(X * X + Y * Y + Z * Z) - o.reach; if (far > 0) { if (o.t !== 'dent') d = min(d, far + 0.05); continue } const m = o.m, i = 1 / o.k, r = (m[0] * X + m[1] * Y + m[2] * Z) * i, u = (m[3] * X + m[4] * Y + m[5] * Z) * i, w = (m[6] * X + m[7] * Y + m[8] * Z) * i, e = lump(o.t, r, u, w) * o.k; if (o.t === 'dent') d = smax(d, -e, 0.02); else d = smin(d, e + rough(X, Y, Z, 3, soft) * 0.7, (o.t === 'paw' ? 0.042 : o.t === 'stub' || o.t === 'muzzle' ? 0.05 : 0.03) + 0.05 * soft) }
     return d
   }
   slope(x: number, y: number, z: number, e = 0.012): [number, number, number] { const a = this.at(x + e, y, z) - this.at(x - e, y, z), b = this.at(x, y + e, z) - this.at(x, y - e, z), c = this.at(x, y, z + e) - this.at(x, y, z - e), l = hypot(a, b, c) || 1; return [a / l, b / l, c / l] }
   /** Where a ray first meets it, or -1. */
   hit(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, far = 9) { let t = 0; for (let n = 0; n < 140 && t < far; n++) { const d = this.at(ox + dx * t, oy + dy * t, oz + dz * t); if (d < 0.0015) return t; t += max(0.003, d * 0.75) } return -1 }
   /** The point of the skin next to p, going along n. */
-  onto(p: number[], n: number[]) { let [x, y, z] = p; for (let i = 0; i < 24; i++) { const d = this.at(x, y, z); if (abs(d) < 0.0015) break; const s = max(-0.05, min(0.05, d * 0.8)); x -= n[0] * s; y -= n[1] * s; z -= n[2] * s } return [x, y, z] }
+  onto(p: number[], n: number[]) { if (!this.b.length) return p; let [x, y, z] = p; for (let i = 0; i < 24; i++) { const d = this.at(x, y, z); if (abs(d) < 0.0015) break; const s = max(-0.05, min(0.05, d * 0.8)); x -= n[0] * s; y -= n[1] * s; z -= n[2] * s } return [x, y, z] }
 }
 export interface Skin { P: Float32Array; N: Float32Array; A: Float32Array; I: Uint32Array }
 const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]] as const, S = 8
@@ -110,7 +110,7 @@ export function skin(b: Body, cell: number): Skin {
 export function gain(w: Float32Array, r: number, d: number, dn: number[], deep: number) {
   const lane = 2 * sqrt(2 * r * 0.05), dr = d * deep * lane * 0.05 * 1.9 / (4 * PI * r * r) * max(0, min(1, (0.64 - r) / 0.1)), wide = max(0.10, min(0.6, 0.07 / r)); let sum = 0, all = 0; const g = new Float32Array(CELLS)
   for (let i = 0; i < CELLS; i++) { const c = DIRS[i * 3] * dn[0] + DIRS[i * 3 + 1] * dn[1] + DIRS[i * 3 + 2] * dn[2]; sum += g[i] = exp(-(1 - c) / wide) }
-  const k = dr / r * CELLS / sum, even = min(1, d * 0.35 / r * 0.25); for (let i = 0; i < CELLS; i++) { w[i] += g[i] * k; w[i] += (1 - w[i]) * even * (abs(w[i] - 1) > 0.1 ? 1 : 0.35); all += w[i] } all /= CELLS; for (let i = 0; i < CELLS; i++) w[i] = max(LO + 0.05, min(HI - 0.05, w[i] / all)); return r * all
+  const k = dr / r * CELLS / sum, even = min(1, d * 0.35 / r * 0.42); for (let i = 0; i < CELLS; i++) { w[i] += g[i] * k; w[i] += (1 - w[i]) * even * (abs(w[i] - 1) > 0.1 ? 1 : 0.35); all += w[i] } all /= CELLS; for (let i = 0; i < CELLS; i++) w[i] = max(LO + 0.05, min(HI - 0.05, w[i] / all)); return r * all
 }
 export const mass = (r: number) => 4.19 * r ** 3
 /** What somebody would take it for, from what is on it. */
