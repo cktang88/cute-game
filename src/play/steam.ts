@@ -63,6 +63,11 @@ function sack() { const b = new Batch(9503); b.use('cloth', '#a48ee0', { v: 0.04
 const free = (b: Body | undefined) => !!b && (!b.busy || sat.includes(b) || b === third)
 /** Who is due this evening: the next pair that has not been, if both have nothing else to do. */
 const due = () => { const l = PAIRS.filter(p => !SCENT.heard.includes(p.id)); return l.length ? l.find(p => p.who.every(w => free(body(w)))) ?? null : !SCENT.done && LAST.who.every(w => free(body(w))) && free(body('barnaby')) ? LAST : null }
+/** Somebody else has borrowed them and does not give them back (a wagon, a terrace). With nobody else left to come, they are asked for: only where the player cannot see it, only once in a while, and never out of a talk or an errand. */
+let asked = 0
+const next = () => { const l = PAIRS.filter(p => !SCENT.heard.includes(p.id)); return l.length ? l.flatMap(p => p.who) : [...LAST.who, 'barnaby'] }
+const held = () => next().map(w => body(w)).filter((b): b is Body => !!b && !free(b))
+function fetch(ctx: Ctx) { if (ctx.time - asked < 12) return; asked = ctx.time; const P = ctx.player.position; for (const b of held()) if (b.busy === 'cafe' && Math.hypot(b.pos.x - P.x, b.pos.z - P.z) > 28) release(ctx, b) }
 /** the day they sat down */ let since = 0
 let tonight: typeof PAIRS[number] | null = null
 function seatThem(ctx: Ctx) {
@@ -79,15 +84,17 @@ function goHome(ctx: Ctx) { walks.length = 0; for (const b of sat) b.rig?.mood('
 function enter(ctx: Ctx) {
   const P0 = ctx.player.position.clone(), seat = to(-1.24, 0, -D / 2 + 0.3), face = Math.PI; Object.assign(S, { in: true, t: 0, line: 0, wait: 2.6 }); quiet.hides = () => true; ctx.audio.play('step-stone', { at: seat })
   const c: Carry = { sit: true, speed: 0, hands: null, kick: 0.2, off() { S.in = false; S.t = 0; bar(ctx, null); quiet.hides = null; ctx.cam.focus(null); ctx.cam.yaw = face; (ctx.cam as unknown as { snap?(): void }).snap?.() }, at(dt, p) {
-    const I = ctx.input, ok = !I.locked && !ctx.ui.openPanel; S.t += dt; if (ok && S.t > 0.7 && (I.pressed('interact') || I.pressed('jump'))) { to(DOOR, 0, D / 2 + 0.95, p); p.y = ctx.spaces.world.groundAt(p.x, p.z); ctx.player.position.copy(p); ctx.player.carry(null); return face }
+    const I = ctx.input, ok = !I.locked && !ctx.ui.openPanel; S.t += dt; if (ok && S.t > 0.7 && (I.pressed('interact') || I.pressed('jump'))) { if (told()) listen(ctx, 0, true); to(DOOR, 0, D / 2 + 0.95, p); p.y = ctx.spaces.world.groundAt(p.x, p.z); ctx.player.position.copy(p); ctx.player.carry(null); return face }
     void P0; p.copy(seat); p.y = floor + SEAT + 0.02; bar(ctx, [{ a: 'interact', label: 'Get up' }]); if (ok) listen(ctx, dt); return face } }
   ctx.player.carry(c); ctx.cam.focus({ position: to(1.0, 1.72, D / 2 - 0.1), target: to(-0.12, 0.62, -D / 2 + 0.35), fov: 66, soft: 0 }); (ctx.cam as unknown as { snap?(): void }).snap?.()
-  if (!tonight) ctx.ui.toast(!SCENT.hung ? 'Warm stone, one bench, a grate. It smells of stone.' : evening(ctx) && ctx.clock.day > SCENT.hung && SCENT.day !== ctx.clock.day ? 'Nobody yet. Somebody will still be at their tea. You could keep the bench warm.' : 'Warm stone, and lavender in it. There is room for more than one. They come in the evening.', { kind: 'info' })
+  if (!tonight) ctx.ui.toast(!SCENT.hung ? 'Warm stone, one bench, a grate. It smells of stone.' : evening(ctx) && ctx.clock.day > SCENT.hung && SCENT.day !== ctx.clock.day ? due() ? 'Nobody yet. Somebody will still be at their tea. You could keep the bench warm.' : `${held()[0]?.v.name ?? 'Somebody'} is still wanted elsewhere. If nobody comes, it is nobody\'s evening, and tomorrow is another.` : 'Warm stone, and lavender in it. There is room for more than one. They come in the evening.', { kind: 'info' })
 }
 const head = (b: Body) => () => b.pos.clone().setY(b.pos.y + (b.rig?.height ?? 1) * 0.86 + (b.seated ? SEAT * 0.7 : 0) + 0.12)
-function listen(ctx: Ctx, dt: number) {
-  const p = tonight; if (walks.length || !p || SCENT.heard.includes(p.id) || SCENT.done || (S.wait -= dt) > 0) return
-  if (S.line < p.say.length) { const [w, s] = p.say[S.line++]; if (!w) { S.wait = 5; if (p === LAST as typeof p) { const b = third; if (b) { comeIn(ctx, b, -0.24); S.wait = 9 } } return } const b = body(w); b.rig?.talk(true); setTimeout(() => b.rig?.talk(false), 900 + s.length * 45); bubble(ctx, w, head(b), s, 3.4); S.wait = 2.6 + s.length * 0.06; return }
+/** The last word has been said: the evening counts, also for somebody who gets up then. */
+const told = () => { const p = tonight; return !!p && S.line > 0 && !walks.length && p.say.slice(S.line).every(l => !l[0]) && p !== LAST as unknown }
+function listen(ctx: Ctx, dt: number, up = false) {
+  const p = tonight; if (walks.length || !p || SCENT.heard.includes(p.id) || SCENT.done || !up && (S.wait -= dt) > 0) return
+  if (!up && S.line < p.say.length) { const [w, s] = p.say[S.line++]; if (!w) { S.wait = 5; if (p === LAST as typeof p) { const b = third; if (b) { comeIn(ctx, b, -0.24); S.wait = 9 } } return } const b = body(w); b.rig?.talk(true); setTimeout(() => b.rig?.talk(false), 900 + s.length * 45); bubble(ctx, w, head(b), s, 3.4); S.wait = 2.6 + s.length * 0.06; return }
   if (p === LAST as typeof p) { SCENT.done = true; ctx.audio.play('done'); ctx.ui.toast('They moved up. Nobody locks this door any more.', { kind: 'good' }) } else { SCENT.heard.push(p.id); ctx.ui.toast(SCENT.heard.length < PAIRS.length ? 'Then only the steam. Somebody else will sit here tomorrow evening.' : 'Everybody has been, but one. He has stood at the door each evening with a towel.', { kind: 'info' }) } SCENT.day = ctx.clock.day; ctx.save.write()
 }
 const say = (ctx: Ctx, who: string, l: string[], q?: string[], leave = false) => ctx.ui.dialogue(l.map(text => ({ who, text, mood: 'neutral' as const })), q, { leave })
@@ -121,7 +128,7 @@ export function steamTick(ctx: Ctx, dt: number) {
   if (greet > 0) { greet -= dt; const b = third; if (b?.there && !waved && Math.hypot(b.pos.x - P.x, b.pos.z - P.z) < 9) { waved = true; b.look = P.clone().setY(P.y + 0.7); void b.rig?.act('wave'); bubble(ctx, 'barnaby', head(b), 'Oh. It\'s, um. It\'s open.', 4) } if (greet <= 0 && b && !tonight) { third = null; release(ctx, b) } }
   walkIn(dt); if (S.in) for (const b of sat) if (b.seated) b.rig?.mood('sleepy') // nobody looks at anybody
   // they are there before you are, and stay while you do; or they come in while you sit
-  const on = SCENT.hung > 0 && evening(ctx) && (ctx.clock.day > SCENT.hung); if (on && !tonight && greet <= 0 && SCENT.day !== ctx.clock.day && here) seatThem(ctx); else if (tonight && !S.in && (!evening(ctx) || d > 80 || ctx.clock.day !== since)) goHome(ctx); if (tonight && !S.in && sat.some(b => b.busy !== 'cafe')) { sat = sat.filter(b => b.busy === 'cafe'); goHome(ctx) }
+  const on = SCENT.hung > 0 && evening(ctx) && (ctx.clock.day > SCENT.hung); if (on && !tonight && greet <= 0 && SCENT.day !== ctx.clock.day && here) { if (!SCENT.done && !due()) fetch(ctx); seatThem(ctx) } else if (tonight && !S.in && (!evening(ctx) || d > 80 || ctx.clock.day !== since)) goHome(ctx); if (tonight && !S.in && sat.some(b => b.busy !== 'cafe')) { sat = sat.filter(b => b.busy === 'cafe'); goHome(ctx) }
   const vis = here && d < 45; mist.forEach((s, i) => { s.visible = vis; if (!vis) return; const out = i > 10, t = (ctx.time * (out ? 0.11 : 0.085) + i * 0.618) % 1, w = Math.sin(ctx.time * 0.3 + i * 2.1); if (out) to(0.9 + w * 0.12 + t * 0.5, 3.4 + t * 2.4, w * 0.1, s.position); else to(-0.42 + w * 0.5 * t + ((i * 0.37) % 1 - 0.5) * 1.6 * t, 0.25 + t * 1.65, 0.12 + Math.cos(i * 1.7) * 0.8 * t - 0.2, s.position); s.scale.setScalar(out ? 0.4 + t * 1.3 : 0.5 + t * 1.1); s.material.opacity = Math.sin(t * Math.PI) * (out ? 0.3 : 0.2); s.material.color.set(SCENT.hung && !out ? '#e6dcf2' : '#ece8e6') })
 }
 export const steamTest = { S, SCENT, C, get busy() { return PAIRS.filter(p => !SCENT.heard.includes(p.id)).flatMap(p => p.who).map(w => w + ':' + body(w)?.busy).join(' ') }, get sat() { return sat.map(b => b.v.id) }, get third() { return third?.v.id }, get tonight() { return tonight?.id }, door: at, PAIRS }
