@@ -30,7 +30,7 @@ const PLACE: Record<string, string> = { tilly: 'At the mill most of the day, on 
 const NUMBER = ['none', 'one', 'two', 'three']
 const many = (r: string, n: number) => { const w = r === 'tart' ? 'fruit tart' : recipe(r)!.name; return n === 1 ? `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w}` : `${NUMBER[n]} ${/(baguette|bun)$/.test(w) ? w + 's' : /loaf$/.test(w) ? w.replace(/loaf$/, 'loaves') : `loaves of ${w}`}` }
 /** A recipe's name alone may need its loaf: "a soda bread" is nobody's idea of an order. */
-const said = (r: string, n: number) => n === 1 && /(bread|dough)$/.test(recipe(r)!.name) ? `a loaf of ${recipe(r)!.name}` : many(r, n)
+const said = (r: string, n: number) => r === 'jam' ? 'a jar of jam' : r === 'flat' ? n > 1 ? `${NUMBER[n]} flatbreads` : 'a flatbread' : n === 1 && /(bread|dough)$/.test(recipe(r)!.name) ? `a loaf of ${recipe(r)!.name}` : many(r, n)
 const isIt = (id: string) => !!B.order && decodeBake(id)?.r.id === B.order.r
 const have = (c: Ctx) => c.inventory.all().reduce((a, i) => a + (isIt(i.id) ? i.n : 0), 0)
 const hash = (s: string, d: number) => { let h = Math.imul(d + 5, 2654435761); for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 2246822519); return (h ^ h >>> 15) >>> 0 }
