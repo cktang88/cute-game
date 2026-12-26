@@ -125,12 +125,14 @@ Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), release
 | fx/strip.mp3, glass | [no. 1204](https://bigsoundbank.com/UPLOAD/ogg/1204.ogg) |
 | fx/strip.mp3, raven | [no. 3464](https://bigsoundbank.com/UPLOAD/ogg/3464.ogg), [no. 3462](https://bigsoundbank.com/UPLOAD/ogg/3462.ogg), [no. 3461](https://bigsoundbank.com/UPLOAD/ogg/3461.ogg), [no. 3465](https://bigsoundbank.com/UPLOAD/ogg/3465.ogg) |
 | fx/strip.mp3, rope | [no. 3417](https://bigsoundbank.com/UPLOAD/ogg/3417.ogg) |
+| fx/strip.mp3, step-snow | [no. 2890](https://bigsoundbank.com/UPLOAD/ogg/2890.ogg), [no. 3363](https://bigsoundbank.com/UPLOAD/ogg/3363.ogg) |
 | fx/strip.mp3, spoon | [no. 0411](https://bigsoundbank.com/UPLOAD/ogg/0411.ogg) |
 | fx/strip.mp3, beans | [no. 0201](https://bigsoundbank.com/UPLOAD/ogg/0201.ogg) |
 | fx/strip.mp3, post-bell | [no. 0479](https://bigsoundbank.com/UPLOAD/ogg/0479.ogg) |
 | fx/strip.mp3, bell | [no. 0135](https://bigsoundbank.com/UPLOAD/ogg/0135.ogg) |
 | fx/strip.mp3, kettle | [no. 1351](https://bigsoundbank.com/UPLOAD/ogg/1351.ogg) |
 | fx/strip.mp3, mailbox | [no. 1528](https://bigsoundbank.com/UPLOAD/ogg/1528.ogg) |
+| fx/strip.mp3, wave | [no. 1447](https://bigsoundbank.com/UPLOAD/ogg/1447.ogg) |
 | fx/strip.mp3, match | [no. 1271](https://bigsoundbank.com/UPLOAD/ogg/1271.ogg) |
 | fx/strip.mp3, grind | [no. 0834](https://bigsoundbank.com/UPLOAD/ogg/0834.ogg) |
 | fx/strip.mp3, pump | [no. 3047](https://bigsoundbank.com/UPLOAD/ogg/3047.ogg) |

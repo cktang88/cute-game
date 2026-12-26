@@ -4,6 +4,7 @@ import { Engine, mtof, pick, rnd } from './engine.ts'
 export type Sound = Sfx | 'collect'
 /** Written in D; the game moves them to sit with whatever is playing. Puzzles that sing send the music away instead. */
 export const TUNED = new Set<Sound>(['discover', 'solved', 'nearer', 'craft', 'sell', 'grow', 'gem', 'done'])
+/** All well? The light asks it upwards. */ const ASK = [[50, 0], [57, 0.62], [54, 1.16], [59, 1.78]] as const
 export const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
 const WOOD = [[1, 1, 0.11], [2.57, 0.45, 0.06], [4.9, 0.18, 0.03]] as const, STONE = [[1, 1, 0.05], [2.8, 0.6, 0.035], [5.2, 0.35, 0.025]] as const
 const GLASS = [[1, 1, 1.1], [2.01, 0.35, 0.8], [2.76, 0.3, 0.55], [5.4, 0.13, 0.3]] as const, KALIMBA = [[1, 1, 0.7], [2, 0.12, 0.35], [5.8, 0.1, 0.07]] as const, COIN = [[1, 1, 0.24], [1.51, 0.6, 0.2], [2.63, 0.3, 0.1]] as const
@@ -69,6 +70,25 @@ export const RECIPES: Record<Sound, (e: Engine, t: number, o: AudioNode, p: numb
   beans(e, t, o, p) { for (let i = 0; i < 26; i++) e.struck(t + 1.1 * Math.sqrt(Math.random()) * 0.95, rnd(900, 1700) * p, [[1, 1, 0.03], [2.3, 0.4, 0.02]], 0.03, o) },
   rope(e, t, o, p) { for (let i = 0; i < 9; i++) e.tone(t + i * rnd(0.035, 0.05), { f: 190 * p * (1 + i * 0.02), f1: 150 * p, glide: 0.02, type: 'triangle', a: 0.003, d: 0.03, g: 0.03 * Math.sin((i + 1) / 10 * Math.PI), out: o }) },
   /** A shooting star: two far glass notes, the second a fourth lower, and hardly there. */
+  /** All well? Large, warm glass, and it stops on the note that waits. */
+  ask(e, t, o, p) { ASK.forEach(([m, at], i) => { const f = mtof(m) * p, last = i === 3; e.tone(t + at, { f, a: 0.09, hold: last ? 0.7 : 0.2, d: last ? 2.4 : 0.9, g: 0.075, out: o }); e.tone(t + at, { f: f * 2.003, a: 0.14, hold: 0.1, d: last ? 1.6 : 0.6, g: 0.018, out: o }); e.struck(t + at, f * 2, GLASS, 0.022, o) }) },
+  /** The same four from somebody with a lantern and no practice: an octave up, small, uneven, and a breath before the third. */
+  answer(e, t, o, p) { ASK.forEach(([m, at], i) => { const f = mtof(m + 12) * p, a = t + at * 1.12 + [0, 0.05, 0.3, 0.22][i]; e.struck(a, f, KALIMBA, i === 2 ? 0.05 : 0.075, o); e.tone(a, { f: f * (i === 2 ? 0.996 : 1), a: 0.03, d: i === 3 ? 1.5 : 0.7, g: 0.026, vib: 4, vr: 4.5, out: o }) }) },
+  'mirror-wake'(e, t, o, p) { // bronze takes a breath, the panes ring one after another from the rim to the heart, and the moon is in it
+    e.hiss(t, { type: 'lowpass', f: 160, f1: 900, q: 0.4, a: 3, hold: 0.5, d: 3.5, g: 0.16, out: o, colour: 'pink' }); for (const [f, at, g] of [[73.4, 0, 0.13], [110, 1, 0.09], [146.8, 2, 0.07]]) e.tone(t + at, { f: f * p, a: 2.2, hold: 1.6, d: 4, g, type: 'triangle', out: o })
+    for (let i = 0; i < 14; i++) e.struck(t + 0.8 + i * 0.27, 293.7 * p * 2 ** ((PENTA[i % 5] + 12 * Math.floor(i / 5)) / 12), GLASS, 0.03 - i * 0.0011, o); [62, 69, 74, 78, 81].forEach((m, i) => e.tone(t + 4.7 + i * 0.05, { f: mtof(m) * p, a: 0.5, hold: 0.8, d: 3.4, g: 0.034, out: o })) },
+  'sea-in'(e, t, o, p) { e.hiss(t, { type: 'lowpass', f: 200, f1: 700, q: 0.4, a: 5, hold: 1, d: 6, g: 0.2, out: o, colour: 'brown' }); for (let i = 0; i < 26; i++) { const f = rnd(420, 1300) * p; e.tone(t + 5 + Math.random() * 6, { f, f1: f * 1.4, glide: 0.04, a: 0.004, d: 0.06, g: rnd(0.004, 0.016), out: o }) } },
+  crab(e, t, o, p) { for (let i = 0, a = 0; i < 9; i++) { a += rnd(0.028, 0.055); e.hiss(t + a, { f: rnd(1500, 2600) * p, q: 2.2, a: 0.001, d: 0.018, g: rnd(0.16, 0.34), out: o, colour: 'pink' }) } },
+  'crab-take'(e, t, o, p) { for (const d of [0, 0.09]) e.struck(t + d, 880 * rnd(0.97, 1.03) * p, STONE, 0.05, o); e.struck(t + 0.2, 1174.7 * p, GLASS, 0.02, o) },
+  /** claws, dimmest to brightest, and a pleased one at the end */
+  'crab-row'(e, t, o, p) { for (let i = 0; i < 6; i++) { e.struck(t + i * 0.13, 587.3 * p * 2 ** (PENTA[i] / 12), STONE, 0.05, o); e.struck(t + i * 0.13, 587.3 * p * 2 ** (PENTA[i] / 12), KALIMBA, 0.02, o) } for (const d of [0.95, 1.06]) e.struck(t + d, 1174.7 * p, STONE, 0.045, o) },
+  dough(e, t, o, p) { const k = rnd(0.9, 1.1) * p; e.tone(t, { f: 120 * k, f1: 74, a: 0.03, d: 0.16, g: 0.16, out: o }); e.hiss(t, { type: 'lowpass', f: 700 * k, f1: 260, q: 0.6, a: 0.05, d: 0.17, g: 0.17, out: o, colour: 'pink' }); if (Math.random() < 0.4) e.tone(t + rnd(0.1, 0.18), { f: 260 * k, f1: 420 * k, glide: 0.03, a: 0.004, d: 0.035, g: 0.03, out: o }) },
+  dent(e, t, o, p) { const k = rnd(0.9, 1.12) * p; e.tone(t, { f: 190 * k, f1: 92, a: 0.008, d: 0.1, g: 0.17, out: o }); e.hiss(t, { type: 'lowpass', f: 900, f1: 380, q: 0.6, a: 0.012, d: 0.1, g: 0.11, out: o, colour: 'pink' }); e.tone(t + 0.13, { f: 310 * k, f1: 520 * k, glide: 0.035, a: 0.004, d: 0.045, g: 0.055, out: o }); e.tone(t + 0.19, { f: 420 * k, f1: 640 * k, glide: 0.03, a: 0.003, d: 0.03, g: 0.022, out: o }) },
+  oil(e, t, o, p) { for (let i = 0; i < 16; i++) { const f = rnd(260, 520) * p; e.tone(t + i * 0.065 + rnd(0, 0.03), { f, f1: f * 1.3, glide: 0.05, a: 0.01, d: 0.07, g: 0.06 * Math.sin((i + 1) / 17 * Math.PI), out: o }) } e.hiss(t, { type: 'lowpass', f: 900, q: 0.5, a: 0.2, hold: 0.5, d: 0.5, g: 0.07, out: o, colour: 'pink' }) },
+  /** It sings when it meets the cold: thick at first, then one here and one there. */
+  crust(e, t, o, p) { e.hiss(t, { f: 700 * p, f1: 1500, q: 0.7, a: 0.03, d: 0.2, g: 0.09, out: o, colour: 'pink' }); for (let i = 0; i < 44; i++) e.hiss(t + 0.08 + Math.random() ** 2.1 * 3.6, { f: rnd(1300, 4200) * p, q: rnd(2, 7), a: 0.001, d: rnd(0.005, 0.016), g: rnd(0.14, 0.65), out: o }) },
+  'step-sand'(e, t, o, p) { const k = rnd(0.88, 1.12) * p; e.hiss(t, { f: 1300 * k, f1: 700, q: 0.5, a: 0.03, d: 0.13, g: 0.1, out: o, colour: 'pink' }); e.tone(t, { f: 96 * k, f1: 60, a: 0.01, d: 0.08, g: 0.07, out: o }) },
+  'step-snow'(e, t, o, p) { const k = rnd(0.9, 1.1) * p; for (let i = 0; i < 9; i++) e.hiss(t + i * 0.017, { f: rnd(700, 1500) * k, q: 2, a: 0.003, d: 0.024, g: 0.3, out: o, colour: 'pink' }) },
   star(e, t, o, p) { e.struck(t, 1174.7 * p, GLASS, 0.016, o); e.struck(t + 0.16, 880 * p, GLASS, 0.011, o); e.hiss(t, { type: 'bandpass', f: 5200, f1: 2600, q: 2, a: 0.12, d: 0.7, g: 0.008, out: o, colour: 'pink' }) },
   lamp(e, t, o, p) { e.hiss(t, { type: 'lowpass', f: 900, f1: 300, a: 0.05, d: 0.35, g: 0.12, out: o, colour: 'pink' }); e.struck(t + 0.3, 880 * p, GLASS, 0.02, o) },
   cast(e, t, o, p) { e.hiss(t, { f: 420 * p, f1: 1900 * p, q: 1.1, a: 0.09, d: 0.1, g: 0.2, out: o, colour: 'pink' }); e.hiss(t + 0.12, { f: 2600, f1: 1500, q: 0.7, a: 0.08, hold: 0.25, d: 0.3, g: 0.035, out: o }) },
