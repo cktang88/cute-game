@@ -195,3 +195,9 @@ List: `docs/bugs.md`, "Movement and camera". All of it with simulated keys, mous
 - The umbrella is now held at one side, the other arm out for balance: before, both paws were inside the forehead. A raised hammer leans outwards: before, it was inside the head.
 - `node tools/paws.look.mjs <folder> [species] [hammer,glide,...]` makes the pictures. Looked at on the red panda, the frog and (umbrella only) the bunny; not judged by anybody fresh. The trowel in the ground is hidden by grass in the pictures.
 
+## The lighthouse, after a blind player (handling 5, beauty 8)
+- Room: `node tools/narrow.mjs lighthouse` measures it. The lens keeps 1 m from the round wall, inside of the stair, and starts looking down from above; the rush inwards when walking towards the wall is gone (most 5.9 m/s before, 4.9 now). Front over 40% filled while walking: 15% before, 11% now; after settling 17% and 4% (one seed; a second seed after gives 8% and 4%). The steps themselves still do not open in front of the hero: with the house stream.
+- Gallery: `node tools/lantern.mjs`. The lens was inside the lamp in 15.7% of the views while walking round, now 0; it now goes round the glass, no faster at its most than before (8.4 m/s), a little faster on the whole (95% under 3.8 m/s, before 2.9).
+- Told others: stair prompt, steps and stove flames (house); the opening in the railing at the head of the outside stair (wide country); the view while talking with Pell (villagers).
+- Still open from that report: the foot of the cliff fills the picture with rock; at the head of the gully the view looks down and looking up does little; the outside stair, where the hero's head hides the steps; nobody comes when one stands in the meadow at golden hour.
+
