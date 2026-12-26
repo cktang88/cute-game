@@ -23,6 +23,7 @@ import { focusables, moveFocus, panels } from './panels.ts'
 import { openPause, openSettings, Title } from './screens.ts'
 import { tick } from './viewer.ts'
 import { devKeys, devSetup, devTick } from './dev/panel.ts'
+export { saveWithWarning } from './screens.ts'
 export { registerItemAction, registerPerson } from './registry.ts'
 export { soundAt } from './audio/works.ts'
 
