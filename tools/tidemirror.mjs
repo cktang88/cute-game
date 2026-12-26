@@ -1,6 +1,6 @@
 /* The Tide Mirror, played: node tools/tidemirror.mjs [wide: on world's own ground instead of the bench]. Panes, sand, a jewel of one's own, three turns, the sea; each thing used from where one can stand. */
 import { open } from './lib.mjs'
-const { page, close } = await open({ w: 160, h: 90, q: 'low', params: process.argv.includes('wide') ? '&wide' : '&xp=saltings' }), run = (f, a) => page.evaluate(f, a), out = [], ok = (n, v) => { out.push(v); console.log(v ? 'ok  ' : 'FAIL', n) }
+const { page, close } = await open({ w: 160, h: 90, q: 'low', params: process.argv.includes('wide') ? '&wide=all' : '&xp=saltings' }), run = (f, a) => page.evaluate(f, a), out = [], ok = (n, v) => { out.push(v); console.log(v ? 'ok  ' : 'FAIL', n) }
 await run(async () => {
   const G = __game, c = G.ctx, M = await import('/src/explore/places/saltings.ts'), St = await import('/src/explore/state.ts'); c.clock.hour = 10.5
   const all = () => [...(c.interactables.values?.() ?? c.interactables)], pr = i => { try { return i.prompt() } catch { return null } }

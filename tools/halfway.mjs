@@ -2,7 +2,7 @@
    After each step it presses Esc, M or holds B, walks off, lets midnight strike, or saves and loads the page. Then it looks: is what was done still done, is the next step offered, is the player free, has the camera come back, did anything throw? */
 import { open } from './lib.mjs'
 const arg = process.argv.slice(2), wide = arg.includes('wide'), how = arg.find(a => /^(plain|esc|map|home|walk|midnight|reload|mix)$/.test(a)) ?? 'mix', fps = +(arg.find(a => /^(20|60)$/.test(a)) ?? 20), only = arg.find(a => !/^(all|wide|plain|esc|map|home|walk|midnight|reload|mix|20|60)$/.test(a))?.split(',')
-const g = await open({ w: 480, h: 320, q: 'low', params: wide ? '&wide' : '' }), page = g.page; let bad = 0, seenLogs = 0
+const g = await open({ w: 480, h: 320, q: 'low', params: wide ? '&wide=all' : '' }), page = g.page; let bad = 0, seenLogs = 0
 const say = (ok, s) => { if (!ok) bad++; console.log(ok ? '     ' + s : 'FAIL ' + s) }
 const setup = () => page.evaluate(async fps => {
   const G = __game, c = G.ctx, P = c.player, { interaction } = await import('/src/core/interact.ts'), { helping } = await import('/src/explore/site.ts'), { state } = await import('/src/explore/state.ts'), { mending } = await import('/src/explore/mend.ts'), { cloth } = await import('/src/explore/mend.ts'), H = window.H = { c, helping, state, interaction }
