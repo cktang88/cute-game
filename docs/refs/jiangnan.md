@@ -30,3 +30,11 @@ The owner, a little later: "dont need the jiangnan water town imo and can have 1
 
 ## Order
 What can be done quickly first: baking (buns and sweets), the tearoom's Longjing, osmanthus. Then the three lamps in the lake and Blossom Walk's gate. None of this goes before the owner's snow, sandcastles and bare lands.
+
+## The three lamps, in figures (for whoever builds them)
+From an interview with the keeper of the three stones (Hangzhou news, 24 September 2018, content_7072403). Photographs could not be fetched yet: look at some before building.
+- 2.32 m tall, the ball 0.92 m across, of grey-green Yanzhou stone, lichen on it. From below: flat round foot that one can stand on, the hollow ball with FIVE round openings, a stone canopy, a small six-sided pavilion with a square opening in each side, a smaller canopy, a gourd on top. Each piece sits on the next by a tenon, like toy bricks.
+- They stand in a triangle of equal sides, 62 m apart and 62 m from the shore.
+- One plain white candle in each ball; thin window paper pasted over the five openings, never quite closed, or the candle goes out. A boat, a short ladder. Once a year, on the night of the autumn moon.
+- "Thirty-three moons": fifteen openings, fifteen in the water, the one in the sky, the one in the lake, and the one in the heart. Best seen from a small boat, low on the water.
+- Cormorants like to sit on the tips.

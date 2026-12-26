@@ -71,8 +71,10 @@ export const ICE_GLSL = /* glsl */`
 uniform sampler2D uIce; uniform vec4 uWho;
 vec3 icAt = vec3(${T.x.toFixed(1)}, ${T.z.toFixed(1)}, 0.);
 /** dep comes back as the depth to show: the small tarn has none of its own. */
-bool iceHere(vec3 p, inout float dep){ if (abs(p.y - ${T.level.toFixed(1)}) < .5 && abs(p.x - ${T.x.toFixed(1)}) < ${W / 2}. && abs(p.z - (${T.z.toFixed(1)})) < ${H / 2}.) return true;
+bool iceHere(vec3 p, inout float dep){ if (abs(p.y - ${T.level.toFixed(1)}) < .5 && abs(p.x - ${T.x.toFixed(1)}) < ${W / 2 + 40}. && abs(p.z - (${T.z.toFixed(1)})) < ${H / 2 + 40}.) { vec2 r = (p.xz - vec2(${T.x.toFixed(1)}, ${T.z.toFixed(1)})) / vec2(${T.rx.toFixed(1)}, ${T.rz.toFixed(1)}); if (dot(r, r) > 1.28) dep = -1.; return true; } // the sheet is cut square and reaches out over the rim: it ends inside the bank
   vec2 d = p.xz - vec2(${TARN.x.toFixed(1)}, ${TARN.z.toFixed(1)}); if (abs(p.y - ${TARN.y.toFixed(1)}) > .3 || dot(d, d) > 1300.) return false; float a = atan(d.y, d.x), e = ${TARN.r.toFixed(1)} + 2.6 * sin(a * 2. + .7) + 1.5 * sin(a * 3. + 2.) + .8 * sin(a * 5.) - length(d); dep = e < 0. ? -1. : e * .24; icAt = vec3(${TARN.x.toFixed(1)}, ${TARN.z.toFixed(1)}, 1.); return true; }
+/** The hero's outline from the side the eye is on, x across and y up: about 1 inside, softer the higher up, as things far from the ice are. */
+float icWho(vec2 q){ float b = .035 + .10 * q.y; vec2 a = vec2(abs(q.x), q.y); float d = length((q - vec2(0., .33)) / vec2(.235, .33)) * .27 - .27; d = min(d, length((q - vec2(0., .80)) / vec2(.335, .285)) * .30 - .30); d = min(d, length((a - vec2(.205, 1.06)) / vec2(.095, .13)) * .11 - .11); d = min(d, length((q - vec2(-.30, .30)) / vec2(.15, .27)) * .19 - .19); return smoothstep(b, -b, d); }
 vec2 icH(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 /** Distance to the nearest crack: the seams between plates of ice. */
 float icSeam(vec2 p){ vec2 i = floor(p), f = fract(p), mr = vec2(0.), mg = vec2(0.); float md = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), r = g + icH(i + g) - f; float d = dot(r, r); if (d < md){ md = d; mr = r; mg = g; } }
@@ -89,7 +91,7 @@ vec3 iceColour(vec3 P, vec3 V, float dist, float dep, vec3 sky, vec3 sunE, vec3 
   float bub = 0.; if (near > .01) for (int k = 0; k < 6; k++){ float t = .03 + float(k / 2) * .14, big = float(k & 1), sc = mix(3.1, 1.15, big); vec2 q = (p + slide * t + (n1.xy - .5) * .10) * sc + big * 13., i = floor(q), h = icH(i + 31.), h2 = icH(i + 77. + float(k)); float some = smoothstep(.54, .68, W(i * .031 / sc * 2. + .1).z + (h.x - .5) * .42), R = (.05 + .27 * h.y * h.y) * (.55 + .6 * h2.x), wob = (W(q * .21 + h).z - .5) * .16, d = length(q - i - .5 - (h - .5) * (.9 - 2. * R) - (h2 - .5) * .10) + wob;
     bub += some * (smoothstep(R, R * .55, d) * .34 + smoothstep(R * .30, 0., abs(d - R * .85)) * .12) * step(.22, h2.y) * exp(-t * 3.2); }
   col += vec3(.58, .78, .84) * (min(web, 1.3) * .62 + bub * near * .75);
-  float mark = textureLod(uIce, ((p - icAt.xy) / vec2(${W}., ${H}.) + .5) * vec2(1., .5) + vec2(0., icAt.z * .5), 0.).r; mark *= .75 + .5 * n1.z;
+  vec2 mq = (p - icAt.xy) / vec2(${W}., ${H}.) + .5; float mark = max(abs(mq.x - .5), abs(mq.y - .5)) < .499 ? textureLod(uIce, mq * vec2(1., .5) + vec2(0., icAt.z * .5), 0.).r : 0.; mark *= .75 + .5 * n1.z;
   // snow the wind has left: in from the shore, and in long tongues
   float drift = smoothstep(.62, .20, dep + (W(p * .09).z - .5) * .9) + smoothstep(.70, .80, W(vec2(dot(p, vec2(.86, .51)) * .012, dot(p, vec2(-.51, .86)) * .055) + .3).z + (n1.z - .5) * .22) * .85; drift = clamp(drift, 0., 1.);
   col = mix(col, vec3(.86, .93, 1.), min(mark * .72, .8)); col *= light;
@@ -99,7 +101,7 @@ vec3 iceColour(vec3 P, vec3 V, float dist, float dep, vec3 sky, vec3 sunE, vec3 
   if (uAur.x > .005) mir += (auroraAt(R, 12, 2.6) * .8 + auroraSoft(R)) * 1.7;
   mir = mix(mir, light * vec3(.10, .13, .20), smoothstep(.34, .05, R.y) * .6); // the fells stand round it
   // whoever stands on it stands in it too, upside down and blurred
-  vec2 to = uWho.xz - P.xz; float tt = dot(to, R.xz) / max(dot(R.xz, R.xz), 1e-4), yy = R.y * tt, off = length(to - R.xz * tt), me = tt > 0. ? smoothstep(.12, -.10, off - mix(.22, .36, smoothstep(.36, .62, yy))) * smoothstep(1.30, 1.0, yy) * uWho.w : 0.; mir = mix(mir, light * mix(vec3(.30, .11, .05), vec3(.62, .22, .07), smoothstep(.4, .7, yy)), me); F = max(F, me * .42 * (1. - drift));
+  vec2 to = uWho.xz - P.xz; float tt = dot(to, R.xz) / max(dot(R.xz, R.xz), 1e-4), yy = R.y * tt, off = dot(to, vec2(R.z, -R.x)) / max(length(R.xz), 1e-3), me = tt > 0. && yy < 1.6 && abs(off) < .9 ? icWho(vec2(off, yy)) * uWho.w : 0.; mir = mix(mir, light * mix(vec3(.30, .11, .05), vec3(.62, .22, .07), smoothstep(.4, .7, yy)), me); F = max(F, me * .42 * (1. - drift));
   col = mix(col, mir, min(F, .82)); col *= 1. - .55 * uWho.w * exp(-dot(to, to) * 9.);
   float nh = max(dot(normalize(N + vec3(n1.x - .5, 0., n1.y - .5) * .05), normalize(V + uKeyDir)), 0.); col += sunRaw * (pow(nh, 260.) * .9 + pow(nh, 30.) * .035) * (1. - drift) * mix(1., .6, uMoonKey);
   vec3 lg = mix(light, vec3(dot(light, vec3(.2126, .7152, .0722))) * vec3(.95, 1., 1.12), .55 * (1. - day)); return mix(col, vec3(.70, .79, .95) * lg * (.9 + .2 * n1.z), drift * .92);
