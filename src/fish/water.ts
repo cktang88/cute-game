@@ -7,8 +7,8 @@ export const depthAt = (x: number, z: number) => { const w = waterAt(x, z); retu
 /** Metres of water a float needs. A beach is shallow for a long way out, so less will do there. */
 export const deepAt = (z: number) => z > 300 ? 0.34 : 0.55
 const FALLS = { x: 128, z: -112 }
-export function waterOf(x: number, z: number): Water { if (z > 300) return z < shoreZ(x) - 30 ? 'creek' : 'sea'; if (heightAt(x, z) > 20 || Math.hypot(x - FALLS.x, z - FALLS.z) < 34) return 'falls'; return lakeDistAt(x, z) < -1 ? 'lake' : 'river' }
-export const WATER_NAME: Record<Water, string> = { river: 'the river', lake: 'the lake', falls: 'below the falls', creek: 'the tideway', sea: 'the sea' }
+export function waterOf(x: number, z: number): Water { if (z > 300) return x < -262 && x > -400 && z > 660 ? 'strand' : z < shoreZ(x) - 30 ? 'creek' : 'sea'; if (heightAt(x, z) > 20 || Math.hypot(x - FALLS.x, z - FALLS.z) < 34) return 'falls'; return lakeDistAt(x, z) < -1 ? 'lake' : 'river' }
+export const WATER_NAME: Record<Water, string> = { river: 'the river', lake: 'the lake', falls: 'below the falls', creek: 'the tideway', sea: 'the sea', strand: 'the water off the Long Jetty' }
 /** The tide is out: always, until the Tide Mirror is mended, and twice a day afterwards. */
 export const isLow = () => tide.level < -0.75
 const feeding = (k: Kind, h: number) => { const [a, b] = k.hours, inside = a < b ? h >= a && h < b : h >= a || h < b; if (inside) return 1; if (k.strict) return 0; const d = Math.min(...[a, b].map(q => { const e = Math.abs(h - q); return Math.min(e, 24 - e) })); return d < 1 ? 0.35 : 0.06 }

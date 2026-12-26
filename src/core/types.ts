@@ -92,6 +92,7 @@ export interface Sport {
   /** skis: 0 .. 1 tips together to brake */ plough?: number; /** 0 .. 1 off the ground, legs drawn up */ air?: number; /** board, in the air: 0 .. 1 the back paw on its edge */ grab?: number
   /** 0 .. 1, once through in about 2.6 s: over, sitting in the snow, up and shaken off. Leave it out when nobody is falling. */ tumble?: number
   /** skates, each 0 .. 1: pushing off by turns; on one leg; turning on the spot (turn the yaw yourself); arms going like windmills */ stride?: number; glide?: number; spin?: number; wobble?: number
+  /** 0 .. 1 stepping into it, left foot, then right, in about 2.4 s; run it backwards to take it off. Left out: it is on. */ don?: number
   /** on the lift: what hangs from the feet */ gear?: 'ski' | 'board' | null; /** no poles on skis */ bare?: boolean; /** two colours of the skis, the board, the laces */ paint?: [string, string]
 }
 export interface Carry {
