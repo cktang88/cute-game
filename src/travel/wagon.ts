@@ -6,6 +6,7 @@ import { settings } from '../core/settings.ts'
 import * as THREE from 'three'
 import type { Carry, Collider, Ctx, Held } from '../core/types.ts'
 import { quiet } from '../core/interact.ts'
+import { owe } from '../gather/fx.ts'
 import { social } from '../critters/rig.ts'
 import type { Player } from '../critters/player.ts'
 import { glows } from '../explore/fx.ts'
@@ -44,7 +45,7 @@ function seen(x: number, y: number, z: number) {
 function start(t: Track, s: number) { T = t; w.s = s; w.v = 0; stuck = 0; place(0) }
 /** Somebody rang. It sets out from behind the nearest bend, or from where it is if that can be seen. */
 export function call(s: Stop) {
-  if (w.mode === 'wait' && w.at === s || w.aboard) return; const { d } = reach(s.node); let best = -1, bs = 1e9
+  if (w.mode === 'wait' && w.at === s || w.aboard) return; if (s !== stops[0]) kept = false; const { d } = reach(s.node); let best = -1, bs = 1e9
   if (w.mode !== 'away' && w.mode !== 'come' && seen(w.x, w.y, w.z)) { const n = nearest(w.x, w.z); if (d[n] < 95 && d[n] > 6) best = n }
   if (best < 0) for (let i = 0; i < nodes.length; i += 2) { const m = d[i]; if (m < 34 || m > 90) continue; const n = nodes[i], q = ctx.player.position, y = heightAt(n.x, n.z), far = Math.hypot(n.x - q.x, n.z - q.z), sc = Math.abs(m - 50) + (far < 26 ? 60 : 0) + (seen(n.x, y, n.z) ? 200 - far : 0); if (sc < bs) { bs = sc; best = i } }
   const t = best < 0 ? null : track(ctx, best, s.node); if (!t) return; w.to = s; w.at = null; w.mode = 'come'; start(t, t.s0)
@@ -65,19 +66,34 @@ function drop() { const b = guest; if (!b) return; guest = null; { const o = (w.
 /** Nobody stands in the wagon, whether it moves or not. */
 function carryGuest() { const b = guest; if (!b) return; if (b.busy !== 'cafe') { guest = null; return } PLACE.set(-SEAT[0] - 0.05, SEAT[1], SEAT[2]).applyMatrix4(W.root.matrixWorld); b.pos.copy(PLACE); b.dest.x = PLACE.x; b.dest.z = PLACE.z; b.dest.yaw = b.yaw = w.yaw; b.there = true; if (b.rig) { b.rig.root.position.copy(PLACE); b.rig.root.rotation.y = w.yaw } }
 
+/** What is left of the fare belongs to whoever paid, until the road is driven: getting off, going home by umbrella or closing the page all give it back. */
+let unpaid: ((part?: number) => void) | null = null
+function change() { const back = paid && T && w.mode === 'ride' ? Math.round(paid * Math.max(0, T.s1 - w.s) / Math.max(1, T.s1 - T.s0)) : 0; paid = 0; unpaid?.(); unpaid = null; if (back > 0) ctx.inventory.petals += back; return back }
+
+/** Kept at the gate for the market barrow (gather). Whoever wants to ride has it all the same. */
+let kept = false, keptT = 0
+export function fetchBarrow(on: boolean): boolean {
+  if (!on) { if (kept) { kept = false; waitT = 0 } return true }
+  const home = stops[0]; if (kept) return true; if (!W || !open() || w.aboard || w.mode === 'come' || w.mode === 'halt' || ctx.space.id !== 'world') return false
+  if (w.mode === 'wait' && w.at !== home && Math.hypot(ctx.player.position.x - w.x, ctx.player.position.z - w.z) < 30) return false // it was rung for
+  if (!(w.mode === 'wait' && w.at === home)) { call(home); if ((w.mode as Mode) !== 'come' || w.to !== home) return false } kept = true; keptT = 0; return true
+}
+/** Where the barrow is lifted in, behind the wagon, once it stands at the gate; null until then. */
+export const barrowSpot = () => kept && w.mode === 'wait' && w.at === stops[0] ? { x: w.x - Math.sin(w.yaw) * (BASE + 1.9), z: w.z - Math.cos(w.yaw) * (BASE + 1.9), yaw: w.yaw } : null
+
 export const price = (a: Stop | null, b: Stop) => b.id === 'home' ? 0 : a ? 4 + Math.round(Math.hypot(a.x - b.x, a.z - b.z) / 50) : 5
 const flower = () => ctx.inventory.all().find(i => ctx.items.get(i.id).category === 'flower' && ctx.items.get(i.id).rarity < 2)?.id ?? null
 function board() {
-  const P = ctx.player.position; w.mode = 'board'; w.t = 0; w.aboard = true; hopFrom.copy(P); cam0 = [ctx.cam.distance, ctx.cam.pitch]; const r = Math.sin(w.yaw + Math.PI / 2) * (P.x - w.x) + Math.cos(w.yaw + Math.PI / 2) * (P.z - w.z); side = r > 0 ? 1 : -1
+  const P = ctx.player.position; kept = false; w.mode = 'board'; w.t = 0; w.aboard = true; hopFrom.copy(P); cam0 = [ctx.cam.distance, ctx.cam.pitch]; const r = Math.sin(w.yaw + Math.PI / 2) * (P.x - w.x) + Math.cos(w.yaw + Math.PI / 2) * (P.z - w.z); side = r > 0 ? 1 : -1
   quiet.hides = () => true; ctx.player.carry(ride()); (ctx.player as Player).rig.climb(0.62); ctx.audio.play('scramble', { at: P }); solids(false)
 }
 /** What holds the player, from the first step to the last. */
 function ride(): Carry {
   let yaw = ctx.player.yaw; const turn = (a: number, dt: number, k: number) => { yaw = wrap(yaw + wrap(a - yaw) * (1 - Math.exp(-dt * k))) }
-  const c: Carry = { speed: 0, off() { w.aboard = false; ctx.cam.focus(null); quiet.hides = null; bar(ctx, null); ctx.cam.distance = cam0[0]; ctx.cam.pitch = cam0[1]; if (w.mode === 'board' || w.mode === 'seated' || w.mode === 'halt' || w.mode === 'down') { w.mode = 'wait'; waitT = 0 } else if (w.mode === 'ride') w.mode = 'roam' }, at(dt, p) {
+  const c: Carry = { speed: 0, off() { change(); w.aboard = false; ctx.cam.focus(null); quiet.hides = null; bar(ctx, null); ctx.cam.distance = cam0[0]; ctx.cam.pitch = cam0[1]; if (w.mode === 'board' || w.mode === 'seated' || w.mode === 'halt' || w.mode === 'down') { w.mode = 'wait'; waitT = 0 } else if (w.mode === 'ride') w.mode = 'roam' }, at(dt, p) {
     if (w.mode === 'board') {
       w.t += dt; const k = Math.min(1, w.t / HOP), e = sm(k, 0.05, 0.9); p.lerpVectors(hopFrom, seat, e); p.y += Math.sin(Math.PI * k) * 0.45; turn(w.yaw, dt, 9)
-      if (k >= 1) { c.sit = true; w.mode = 'seated'; w.t = 0; jolt = 0.7; ctx.cam.distance = 7.4; ctx.cam.pitch = 0.2; around(); goalYaw = choose(7.4, ctx.cam.yaw); pickT = 1.5; dolly = 5; ctx.audio.play('land', { at: p, volume: 0.25 }); if (!w.met) { w.met = true; speak(LINES.first) } else speak(pick(LINES.where)); setTimeout(where, TEST ? 0 : 450) }
+      if (k >= 1) { c.sit = true; w.mode = 'seated'; w.t = 0; jolt = 0.7; ctx.cam.distance = 7.4; ctx.cam.pitch = 0.2; around(); goalYaw = choose(7.4, ctx.cam.yaw); pickT = 1.5; dolly = 5; ctx.audio.play('land', { at: p, volume: 0.25 }); if (!w.met) { w.met = true; speak(LINES.first) } else speak(pick(LINES.where)); setTimeout(() => { if (!ctx.ui.openPanel) where() }, TEST ? 0 : 450) }
       return yaw
     }
     if (w.mode === 'down') {
@@ -119,7 +135,7 @@ function where() {
 async function fade(f: () => void) { const e = document.getElementById('fade'), un = ctx.input.lock('wagon'); e?.classList.add('on'); if (!TEST) await new Promise(r => setTimeout(r, 380)); try { f() } finally { e?.classList.remove('on'); un() } }
 function go(s: Stop, cost: number) {
   const from = w.at?.node ?? nearest(w.x, w.z), t = track(ctx, from, s.node); if (!t || w.mode !== 'seated') return; paid = 0
-  if (cost) { if (ctx.inventory.petals >= cost) { ctx.inventory.petals -= cost; paid = cost; ctx.audio.play('coin') } else { const f = flower(); if (f) { ctx.inventory.remove(f, 1); speak(LINES.flower) } else speak(LINES.poor) } }
+  if (cost) { if (ctx.inventory.petals >= cost) { ctx.inventory.petals -= cost; paid = cost; unpaid = owe('petals', cost); ctx.audio.play('coin') } else { const f = flower(); if (f) { ctx.inventory.remove(f, 1); speak(LINES.flower) } else speak(LINES.poor) } }
   void fade(() => { if (w.mode !== 'seated') return; w.to = s; w.at = null; w.mode = 'ride'; w.rides++; hush('wagon'); w.t = 0; lookT = 14; start(t, t.s0); around(); goalYaw = null; goalYaw = choose(8.2, w.yaw + Math.PI - 1.12); ctx.cam.yaw = w.yaw + Math.PI + goalYaw; pickT = 0.4; ctx.cam.pitch = 0.17; ctx.cam.distance = 8.2; if (!saying('wagon')) speak(pick(LINES.off)) })
 }
 /** Asleep on the cushions: the rest of the way is behind you. */
@@ -212,18 +228,18 @@ export function updateWagon(dt: number) {
   const P = ctx.player.position, far = Math.hypot(P.x - w.x, P.z - w.z), out = ctx.space.id === 'world', I = ctx.input, free = !I.locked && !ctx.ui.openPanel; if ((sayT -= dt) < 0) pull.talk(false); rumble(out && w.mode !== 'away')
   if (w.mode === 'away') { drop(); W.root.visible = false; glow.mesh.visible = false; for (const l of halos) l.on = 0; solids(false); if (out && open() && (roamT -= dt) < 0) { roamT = 12; roam() } return }
   if (w.mode === 'roam') { if (drive(dt, T!.s1, EASY)) { w.at = w.to; w.mode = 'wait'; waitT = 0; drop() } }
-  else if (w.mode === 'come') { if (drive(dt, T!.s1, cl((T!.s1 - T!.s0) / 10, 3.4, 6.2))) { w.at = w.to; w.mode = 'wait'; waitT = 0; speak(pick(w.met ? LINES.come : LINES.hello)) } }
+  else if (w.mode === 'come') { if (drive(dt, T!.s1, cl((T!.s1 - T!.s0) / 10, 3.4, 6.2))) { w.at = w.to; w.mode = 'wait'; waitT = 0; if (!kept) speak(pick(w.met ? LINES.come : LINES.hello)) } }
   else if (w.mode === 'halt') { w.v = Math.max(0, w.v - 3.4 * dt); w.s += w.v * dt; if (w.v === 0) { w.at = null; if (w.aboard) getOff(); else { w.mode = 'wait'; waitT = 0 } } }
-  else if (w.mode === 'wait') { w.v = 0; waitT += dt; if (!w.aboard && waitT > (far < 30 ? 90 : 25) && !seen(w.x, w.y, w.z)) { w.mode = 'away'; roamT = 10 } }
+  else if (w.mode === 'wait') { w.v = 0; waitT += dt; if (kept && (keptT += dt) > 240) kept = false; if (!kept && !w.aboard && waitT > (far < 30 ? 90 : 25) && !seen(w.x, w.y, w.z)) { w.mode = 'away'; roamT = 10 } }
   else if (w.mode === 'seated') { w.v = 0; bar(ctx, [{ a: 'interact', label: 'Where to?' }, { a: 'secondary', label: 'Climb down' }]); if (free && I.pressed('interact')) where(); else if (free && I.pressed('secondary')) getOff() }
   else if (w.mode === 'ride') {
     w.t += dt; bar(ctx, [{ a: 'interact', label: 'Doze till we are there' }, { a: 'secondary', label: 'Let me off here' }]); const there = drive(dt, T!.s1, FAST)
     if (guest && !guestSaid && w.t > 2.6 && !saying('wagon')) { guestSaid = true; chat(guest, pick(LINES.rider)) }
     if ((lookT -= dt) < 0) { lookT = 15; if (!saying('wagon') && T!.s1 - w.s > 25) speak(pick(ctx.clock.night > 0.4 ? LINES.night : ctx.clock.golden > 0.4 ? LINES.dusk : LINES.way)) }
-    if (there) { const s = w.to!; w.at = s; drop(); speak(s.short ? LINES.short[s.id] ?? LINES.arrive[0] : pick(LINES.arrive)); getOff() } else if (free && w.t > 0.4) { if (I.pressed('interact')) doze(); else if (I.pressed('secondary')) { const back = Math.round(paid * (T!.s1 - w.s) / (T!.s1 - T!.s0)); w.mode = 'halt'; if (back > 0) { ctx.inventory.petals += back; speak(LINES.back.replace('%', String(back))) } else speak(pick(LINES.stop)) } }
+    if (there) { const s = w.to!; w.s = T!.s1; change(); w.at = s; drop(); speak(s.short ? LINES.short[s.id] ?? LINES.arrive[0] : pick(LINES.arrive)); getOff() } else if (free && w.t > 0.4) { if (I.pressed('interact')) doze(); else if (I.pressed('secondary')) { const back = change(); w.mode = 'halt'; if (back > 0) { speak(LINES.back.replace('%', String(back))) } else speak(pick(LINES.stop)) } }
   }
   if (w.aboard && (w.mode === 'seated' || w.mode === 'ride' || w.mode === 'halt')) film(dt)
   W.root.visible = out && Math.hypot(ctx.cam.camera.position.x - w.x, ctx.cam.camera.position.z - w.z) < 230; place(dt); seatAt.copy(seat); solids(out && !w.aboard && far < 14)
-  if (!open() && !w.aboard && w.mode !== 'come' && !seen(w.x, w.y, w.z)) w.mode = 'away'
+  if (!open() && !kept && !w.aboard && w.mode !== 'come' && !seen(w.x, w.y, w.z)) w.mode = 'away'
 }
-export const wagonTest = { tick: (dt: number) => updateWagon(dt), w, stops, nodes, track, call, board, go: (id: string) => go(stops.find(s => s.id === id)!, 0), get blocked() { return blocked }, get T() { return T }, doze, seen, get root() { return W.root }, get guest() { return guest?.v.id }, take }
+export const wagonTest = { tick: (dt: number) => updateWagon(dt), w, stops, nodes, track, call, board, go: (id: string) => go(stops.find(s => s.id === id)!, 0), get blocked() { return blocked }, get T() { return T }, doze, seen, get root() { return W.root }, get guest() { return guest?.v.id }, take, fetchBarrow, barrowSpot, places: state.places }

@@ -69,6 +69,10 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U7 | A figure answers a talk that is hidden under a panel | Talk, open the bag from the bar, press 2 | 3 | ui | fixed, `storm ways` |
 | U8 | Decorating cannot be begun on a gamepad | At home, tap LB | 2 | ui | fixed, `storm shown` |
 | U9 | Words of the field-note tabs run into each other at the largest letters | Letters 150 %, 1280x720 | 3 | ui | fixed, `storm text` |
+| U10 | The hint lies over the bar at the largest letters, and over the paw button on a phone | Letters 150 %, 1280x720; or a phone, new game | 3 | ui | fixed, looked at |
+| U11 | On a phone the letter size does nothing above 100 % | Phone, Settings, letters 150 % | 2 | ui | fixed: up to a fifth larger there, `storm text --size 390x844` |
+
+Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it.
 
 ## House
 
@@ -77,6 +81,8 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | H1 | A piece from the shop is yours for nothing | Decorate, take a sofa from the catalogue, reload while it is in your hand | 1 | house | fixed, `src/house/dev/cases.mjs` |
 | H2 | Furniture blocks the doorway of a new room, and pictures hang in the opening, in all four homes | Buy the library or the conservatory | 2 | house | fixed, the builders move it or put it in the bag and say so; old saves too. Checked room by room, `bugs.mjs` lists misfits with WHY=1 |
 | H3 | A lamp stands through the shelf of the kitchen dresser in three homes | Move into Fernery, Stillwater or Hollow | 3 | house | fixed |
+
+Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad.
 
 ## Café
 
@@ -93,8 +99,21 @@ Every drink made for a guest, from the order to the handing over: by mouse, by k
 | C7 | The prompt at a table goes by the first order, not by the present one | Order changed, tin empty | 3 | café | fixed; `break.mjs odd` |
 | C8 | A good tulip is called a fern; words say "Let go" after you have let go | Tulip with a little shaking | 2 | café | fixed, found by a player who had not seen the game |
 | C9 | The steadying help pulls the milk far from where the paw presses | Heart, press at the edge | 2 | café | better: it pulls about half as hard, and a new pour far from its ring says so. Not played again by a stranger yet |
-| C10 | "That is it" halfway through the swan's neck draws the rest of the neck | Swan, let go early, That is it | 2 | café | open |
-| C11 | The dots of the swan's wing are a cloud with no beginning, and the jug hides them | Swan, with the guide | 2 | café | open |
+| C10 | "That is it" halfway through the swan's neck draws the rest of the neck | Swan, let go early, That is it | 2 | café | fixed: the milk stops where you let go, and the words say how to go on; `break.mjs odd` |
+| C11 | The dots of the swan's wing are a cloud with no beginning, and the jug hides them | Swan, with the guide | 2 | café | changed: one track with a ring at its end; not played again by a stranger yet |
 | C12 | Two regulars asked to one table: once in three runs one of them did not come | `regulars.mjs`, the pair "back" | 3 | café | open, not explained; alone it always works |
 
 Tried and sound: closing time and midnight in the middle, the sign turned, two orders at once, no beans, no milk, a reload in the middle. Not tried: touch, a real graphics card, sounds by ear.
+
+## Travel
+
+Wagon from all sixteen bells, balloon, hold B and the map, with real keys on an empty and an old save: `tools/wagontest.mjs [save.json] [bells|ride|late|air]`.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| W1 | The fare is gone, and the ride with it, when the page closes on the way | Ride, reload | 1 | world | fixed: owed until the road is driven |
+| W2 | The same with hold B or "Go there now" on the way | Ride, hold B | 2 | world | fixed: the rest of the fare comes back |
+| W3 | "Where to?" opens over the pause page | Climb in, Esc within half a second | 3 | world | fixed, by reading |
+| W4 | Dorrit's search begins her talk with somebody riding away in the wagon, and hold B is refused because of it | Empty save, ride within the first two minutes | 2 | shop (`hail.ts`: state `sit` is also what a ride reports) | open, told them with a fix |
+| W5 | The openings of the works do not ask either whether you are riding (`quiet()` in `works.ts`) | Read, not seen | 2 | shop | open |
+

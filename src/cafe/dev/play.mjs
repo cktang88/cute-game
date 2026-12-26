@@ -1,4 +1,4 @@
-/* node src/cafe/dev/play.mjs pour|milk|matcha|automatcha|coffee|auto [w h]   inside the game, with the pointer's own path, as a player would */
+/* (the matcha part is out of date and stops at the whisk: break.mjs plays it) node src/cafe/dev/play.mjs pour|milk|matcha|automatcha|coffee|auto [w h]   inside the game, with the pointer's own path, as a player would */
 import { open } from '../../../tools/lib.mjs'; import { finger, TOUCH } from './finger.mjs'; import { mkdirSync } from 'node:fs'; mkdirSync('.shots', { recursive: true })
 const [what = 'pour', w = 960, h = 600] = process.argv.slice(2), t0 = Date.now(), g = await open({ w: +w, h: +h, q: 'low', touch: TOUCH, params: process.env.CUP ? '&cup=' + process.env.CUP : '' }), P = g.page, F = TOUCH ? await finger(P) : null
 const shot = async n => { if (F) for (const l of await F.layout()) console.log('  !', l); await P.screenshot({ path: `.shots/${F ? 'touch-' : ''}${what}-${n}.jpg`, type: 'jpeg', quality: 88, timeout: 120000 }); console.log(n, ((Date.now() - t0) / 1000).toFixed(0) + 's', await P.evaluate(() => document.querySelector('.cf-say')?.innerText.replace(/\n+/g, ' / '))) }

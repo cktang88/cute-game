@@ -1,6 +1,10 @@
 # Flora
 **In:** eight grown tree kinds x 3 variants (space colonisation, pipe-model limbs), placed by a small forest-succession simulation with kept view corridors; four-ring instanced grass; ferns, bushes, brambles, saplings, logs, stumps, mushrooms, litter; twelve or so flowers in drifts; lavender rows, bluebell carpets, reeds, lilies, shingle; rocks; petals, pollen, leaves, fireflies.
 
+## Bug pass
+- Plants drew into the far shadow map even on frames that keep it, and small ones that should never be in it. Now `sun.ts` decides. Stool by the lake, high, two frames in a row: 523 and 456 calls before, 510 and 432 after; river bank 506 and 440, now 494 and 417. The footbridge (663 to 690 calls) did not measurably change. The goal is 350, so the river is still over; plants are about 130 to 170 of the calls.
+- `index.ts` takes out, over the first seconds, small plants that came up through floors, stairs, decks and walls: about 230 on high, 2 left. `node tools/growthrough.mjs --list` checks it. Still listed: 23 trees and about 20 stones touching something solid, and plants other streams placed by hand, mostly in tubs.
+
 ## Outer lands (behind `?wide`)
 `lands.ts` sows 32 m tiles round the player (small plants to 100 m, trees and shrubs to 230 m) and drops them when far; `strand.worker.ts` grows the plants off the main thread, only when the land is near. Distant trees are pictures in one draw. Rules per plant read `soilAt()` and the land's weight. The valley's blade grass now reaches outside too, coloured and shortened by World's maps. `clearGround()` works out there as well.
 
@@ -43,7 +47,7 @@ The rebuild barely moved the marks. Both judges want the same: cedar crowns of m
 | medium | 1.12 to 1.67M | 0.46 to 0.91M |
 | low | 0.35 to 0.61M | 0.12 to 0.21M |
 
-First sowing in Elderwood stops the frame for up to 1.6 s on this machine's processor. That must be spread out before the land opens.
+Sowing while walking through Elderwood takes 0.15 ms a frame (mean) and 8.3 ms at worst on high, on this machine's processor; 2 of 11,657 frames over 3 ms. An earlier note here of a 1.6 s stop was wrong: that was the test's own call that sows everything at once.
 
 Measured before the Saltings rebuild: walking the whole coast: sowing takes 0.35 ms a frame (mean), 3.5 ms at worst, on this machine's processor. Not measured: the moment the pools and tree pictures are made, and any real graphics card. Without `?wide` nothing changes.
 Next: Elderwood's crowns, then Drowned Wood, Harrow Heath, Amberlands, Whitecap.

@@ -38,7 +38,7 @@ export function carve(m: Mesh, cuts: Cut[], q: Wear) {
   const mid = faces.map(f => { let c: V3 = [0, 0, 0]; for (const i of f.ids) c = add(c, at[i], 1 / f.ids.length); return c })
   const sides = new Map<string, [number, number][]>()
   faces.forEach((f, fi) => f.ids.forEach((a, i) => { const k = key(a, f.ids[(i + 1) % f.ids.length]); let l = sides.get(k); if (!l) sides.set(k, l = []); l.push([fi, i]) }))
-  for (const [k, l] of sides) { let w = q.bevel * (.45 + 1.15 * R() * R() + .2 * R()); for (const [fi, i] of l) { const f = faces[fi], a = at[f.ids[i]], b = at[f.ids[(i + 1) % f.ids.length]], d = unit(add(b, a, -1)), t = add(mid[fi], a, -1); w = Math.min(w * wOf(f.n), Math.hypot(...add(t, d, -dot(t, d))) * .5) } ec.set(k, { w, ph: R() * 50, nick: .15 + .7 * R(), nw: .08 + .16 * R() }) }
+  for (const [k, l] of sides) { let w = q.bevel * (.32 + 2.3 * R() ** 3 + .3 * R()); for (const [fi, i] of l) { const f = faces[fi], a = at[f.ids[i]], b = at[f.ids[(i + 1) % f.ids.length]], d = unit(add(b, a, -1)), t = add(mid[fi], a, -1); w = Math.min(w * wOf(f.n), Math.hypot(...add(t, d, -dot(t, d))) * .5) } ec.set(k, { w, ph: R() * 50, nick: .15 + .7 * R(), nw: .08 + .16 * R() }) }
   // corners of every face after its edges are taken back; narrow them until no face turns inside out
   const inset = (fi: number) => { const f = faces[fi], n = f.ids.length; return f.ids.map((id, i) => {
     const p = at[id], a = at[f.ids[(i + n - 1) % n]], b = at[f.ids[(i + 1) % n]], dp = unit(add(a, p, -1)), dn = unit(add(b, p, -1)), s = Math.max(.25, Math.hypot(...cross(dn, dp))), wp = ec.get(key(id, f.ids[(i + n - 1) % n]))!.w, wn = ec.get(key(id, f.ids[(i + 1) % n]))!.w
