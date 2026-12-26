@@ -15,7 +15,9 @@ import { PRINT_GLSL, printUniforms } from './prints.ts'
 import { HOLE_GLSL, holeUniforms } from './hole.ts'
 import { createBars } from './wide/bars.ts'
 import { createGuards } from './wide/guard.ts'
+import { createOldWood } from './wide/oldwood.ts'
 import { createRootGate } from './wide/rootgate.ts'
+import { createHamlet } from './wide/hamlet.ts'
 import { createSnowCross } from './wide/snowcross.ts'
 import { createDowns } from './wide/downs.ts'
 import { GIANT_GLSL, giantUniforms, setupGiant } from './wide/giant.ts'
@@ -270,9 +272,12 @@ vec3 terrainAlbedo(){
   if (wet < 0.){ vec2 cu = (p + vW.y * .4) * .19; float c1 = texture(uDetail, vec3(cu + uTime * vec2(.021, .013), 5.)).w, c2 = texture(uDetail, vec3(cu * 1.13 + vec2(.4) - uTime * vec2(.017, .019), 5.)).w; tCaus = (min(c1, c2) * 4.2 - .25) * smoothstep(0., -.35, wet) * smoothstep(-3.6, -.7, wet) * exp(-dist * .028) * CAUS * (1. - .85 * exp(-length(p - vec2(130.4, -117.6)) * .05)); }
   #endif
   // ---- snow settles on high ledges
+  #ifdef WIDE
+  { float bare = smoothstep(.45, .75, vLa.w) * smoothstep(.80, .62, N.y); if (bare > .01){ float bed = vW.y * .43 + p.x * .07 + p.y * .03 + (m1 - .5) * 6. + (m2 - .5) * 1.4, k = fract(bed), b2 = tN(vec2(bed * 2.7, (p.x - p.y) * .16)); vec3 rk = mix(vec3(.17, .19, .235), vec3(.36, .375, .42), .25 + .5 * b2 + .25 * m3) * (.62 + .38 * smoothstep(0., .16, k)); col = mix(col, rk, bare); tRough = mix(tRough, .8, bare); } } // cold grey rock in beds, never brown earth
+  #endif
   float sn = smoothstep(SNOW0, SNOW1, vW.y + (m1 - .5) * SNOWV + (m2 - .5) * 8.) * smoothstep(.52 + CLING * .24, .30 + CLING * .24, 1. - Nw.y + (1. - N.y) * .25) * smoothstep(.56 - CLING * .16, .74 - CLING * .18, N.y);
   #ifdef WIDE
-  sn *= vLa.w; sn = max(sn, smoothstep(.36, .60, vLa.w + (m1 - .5) * .34 + (m2 - .5) * .24) * smoothstep(.56, .80, N.y + (m2 - .5) * .10) * (1. - .55 * (1. - smoothstep(.8, 2.2, path + (m2 - .5)))));
+  sn *= vLa.w; { float led = fract(vW.y * .43 + p.x * .07 + p.y * .03 + (m1 - .5) * 6. + (m2 - .5) * 1.4) - .55 * smoothstep(.42, .62, tN(p * .13 + 7.)); sn = max(sn, smoothstep(.45, .75, vLa.w) * max(smoothstep(.40, .56, N.y + (m2 - .5) * .16), smoothstep(.70, .86, led + (m3 - .5) * .2) * smoothstep(.16, .34, N.y))); } sn = max(sn, smoothstep(.36, .60, vLa.w + (m1 - .5) * .34 + (m2 - .5) * .24) * smoothstep(.56, .80, N.y + (m2 - .5) * .10) * (1. - .55 * (1. - smoothstep(.8, 2.2, path + (m2 - .5)))));
   #endif
   if (sn > .01){ col = mix(col, SNOW * (.93 + .1 * m3), sn); Nw = normalize(mix(Nw, N, sn * .7)); tRough = mix(tRough, .62, sn); tAO = mix(tAO, 1., sn); n2 *= 1. - sn; h = mix(h, .45, sn);
   #ifdef WIDE
@@ -378,7 +383,7 @@ export function createTerrain(ctx: Ctx) {
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
   const s = ctx.spaces.world.scene, lens = () => ctx.cam.camera; buildChunks(s, terrainMaterial(ctx), lens, ctx.quality === 'high', heightGrid, GRID, 1)
   if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), lens, ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)
-  if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx); createGuards(ctx); createDowns(ctx); setupGiant(ctx); createSnowCross(ctx); createRootGate(ctx) }
+  if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx); createGuards(ctx); createDowns(ctx); setupGiant(ctx); createSnowCross(ctx); createHamlet(ctx); createRootGate(ctx); createOldWood(ctx) }
   buildBackdrop(ctx, terrainMaterial(ctx, true))
 }
 export function updateTerrain(ctx: Ctx, cam: THREE.Vector3) {
