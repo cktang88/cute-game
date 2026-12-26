@@ -61,7 +61,7 @@ export function hungBell(ctx: Ctx, p: Place, g: THREE.Group, G: number, H: numbe
   const can = () => !whole() && T3() >= 3 && !busy && !tuned() && has('note'), [ux, uz] = [Math.cos(yaw), -Math.sin(yaw)]
   const tight = p.use(ux * 1.1, H + 1.2, uz * 1.1, 1.05, () => can() ? 'Turn the bell\'s ring tighter' : null, () => turn(1), 3), slack = p.use(-ux * 1.1, H + 1.2, -uz * 1.1, 1.05, () => can() ? 'Turn the bell\'s ring looser' : null, () => turn(-1), 3)
   const go = p.use(wx * .84, H + 1.1, wz * .84, 1.5, () => whole() || busy ? null : !tuned() ? 'Look at the striking works' : !has('hour') ? 'Look at the striking works' : mending.wait.bell?.() ?? 'Set the bell going', () => {
-    if (tuned() && has('hour')) { if (!mending.wait.bell?.()) valley.mend('bell'); return }
+    if (tuned() && has('hour')) { if (!mending.wait.bell?.()) valley.mend('bell'); else ctx.ui.toast('There are steps on the stair already, two at a time. A moment longer.', { kind: 'info' }); return }
     ctx.ui.toast(!has('hour') ? 'The works that strike the hours. Its little hand has fallen to six. It has to be told the true hour, and only a sundial has that: there is one on Kite Overlook.' : T3() < 3 ? 'The works that strike the hours. The hammer has nothing to strike: the bell sits on the floor.' : 'The works that strike the hours. First the bell should have its note.', { kind: 'info' }) }, 2)
 
   Object.assign(go, { tells: () => tuned() && has('hour') && !!mending.wait.bell?.() })

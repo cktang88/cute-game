@@ -1,7 +1,7 @@
 // The great light of the Saltings: it rests at one bearing on every round, can be turned by hand and stopped there, there is room for two on the bench, and nothing lies in the way. node tools/greatlight.mjs [picture folder]
 import { mkdirSync } from 'node:fs'
 import { open } from './lib.mjs'
-const D = process.argv[2]; if (D) mkdirSync(D, { recursive: true }); const { page: p, close } = await open({ w: D ? 960 : 320, h: D ? 540 : 180, q: D ? 'medium' : 'low', params: '&wide' })
+const D = process.argv[2]; if (D) mkdirSync(D, { recursive: true }); const { page: p, close } = await open({ w: D ? 960 : 320, h: D ? 540 : 180, q: D ? 'medium' : 'low', params: '&wide=all' })
 const r = await p.evaluate(async () => {
   const g = __game, c = g.ctx, S = await import('/src/explore/places/saltings.ts'), { state } = await import('/src/explore/state.ts'), L = S.light, out = [], ok = (n, v, x = '') => out.push(`${v ? ' ok ' : 'FAIL'} ${n} ${x}`), P = c.player, go = async (s, d = .05) => { for (let i = 0; i < s / d; i++) { g.step(d); if (i % 10 === 9) await new Promise(r => setTimeout(r)) } }
   const prompts = () => { const a = []; for (const i of c.interactables) { const h = Math.hypot(i.position.x - P.position.x, i.position.z - P.position.z); if (h < i.radius && Math.abs(i.position.y - P.position.y) < 3.5 && i.prompt()) a.push(i) } return a }, use = re => prompts().find(i => re.test(i.prompt()))

@@ -1,6 +1,6 @@
 /* The drowned stair, played: node tools/tidestair.mjs [pictures]. Wheel and pins by their prompts, the pillars by the jump key; then the ways one might cheat. */
 import { open } from './lib.mjs'
-const pics = process.argv.includes('pictures'), { page, close } = await open({ w: pics ? 960 : 160, h: pics ? 540 : 90, q: pics ? 'medium' : 'low', params: process.argv.includes('wide') ? '&wide' : '&xp=saltings' })
+const pics = process.argv.includes('pictures'), { page, close } = await open({ w: pics ? 960 : 160, h: pics ? 540 : 90, q: pics ? 'medium' : 'low', params: process.argv.includes('wide') ? '&wide=all' : '&xp=saltings' })
 const run = (f, a) => page.evaluate(f, a), shot = async (n, cam) => { if (!pics) return; await run(c => { __game.setCam(c); __game.step(.3); document.getElementById('ui').style.display = 'none'; __game.render(); __game.render() }, cam); await page.screenshot({ path: `.shots/s/${n}.jpg`, type: 'jpeg', quality: 86 }); await run(() => __game.setCam(null)) }
 await run(async () => {
   const G = __game, c = G.ctx, P = c.player, sp = c.spaces.world, M = await import('/src/explore/places/saltings.ts'), St = await import('/src/explore/state.ts'); c.clock.hour = 10.5; St.state.tally['sa-moon'] = 0

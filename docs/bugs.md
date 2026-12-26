@@ -199,6 +199,9 @@ Every work and puzzle was played with the real E key and disturbed at each step:
 | E12 | Butterflies fill the picture | Stand among flowers | 3 | explore | changed as critters proposed, by reading |
 | E13 | An invisible wall in the forest, and one by the black rock at the lake | Not found: twelve suspects looked at, all had something to see | ? | ? | open, wants coordinates |
 | E14 | A green bottle floating on the lake answers only from the boat | Swim to it, E | 3 | play (`boat.ts`) | open, told them |
+| E15 | "The ropes want somebody who knows a knot" does nothing when held, and so does the bell while Wick is on the stair | All planks laid, hold E before Marlow has come | 2 | explore | fixed: both answer |
+| E16 | Carried planks go through the face | Carry one | 3 | explore | fixed: on the shoulder, beside the head |
+| E17 | A dotted, see-through dome close to the lens | Fishing close-up at the river | 3 | explore | changed: cloth near the lens goes over 20 cm and not over 120; not seen again in the close-up itself |
 
 By design: the frogs, the Listening Stones and the crystals begin their tune again after a reload. All three can still be finished.
 
