@@ -131,3 +131,9 @@ List: `docs/bugs.md`, "Movement and camera". All of it with simulated keys, mous
 - Open: whipping the view round in a doorway cuts by up to 2.7 m; being eased off furniture; gaps under the belly when seated, seen from the front.
 - `tools/tracks.mjs`: footprints in snow and sand under the hero's and a neighbour's steps and under a landing. Foxes, cloud sheep and the moss-back press too, but that is not tested.
 - Not tried: the inside of each shop, gliding in and out of buildings, the wagon and boat views, small screens.
+
+## Downland sheep
+- `createSheep(ctx, { breed: 'down', ... })`, shapes, faces and habits in `src/critters/creatures/downs.ts`, in the order of the almanac's table. `flock.ring(x, z)` is the bell, `flock.brolly = true` an umbrella held open at them.
+- `tools/downs.mjs`, on the downs themselves: the seven habits, the bell, all seven driven into the fold by its opening, never in a wall.
+- Open: the player has no bell and cannot open the umbrella on foot yet, so only the test can use either; no bleat; about 17,000 triangles a sheep at high quality and no coarse copy for far away; the long way from the hare through the gates is not tested; no fresh judge has seen them.
+- Not begun: hares, skylarks.
