@@ -157,6 +157,10 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U43 | What one has begun by hand is not the followed task | The kite's story, with the letter by the door still shut | 2 | wide country's player | fixed in `core/leads.ts` for every thread, never over a choice; `tools/leads.test.mjs` |
 | U44 | A second click on "Follow this" stops following without a word | Letters, click twice | 3 | ui, fourth fresh player | fixed: "Stop" is a button of its own |
 | U45 | Twelve letters at once; "Go to bed" at noon; E lets the fish go straight after the last pull | Day one | 3 | blind-two-days | fixed: five and the rest under a button; "Leave it to grow until evening"; a second's pause |
+| U46 | "Here, indoors" and no more, from the front door to the range | A baking job, at home | 2 | two blind players | fixed: "In the kitchen, 8 m", an arrow, the flame over each door and on the range |
+| U47 | The mark leads to a plank 50 m off, past one a few steps away | The footbridge job | 2 | blind player | fixed: the nearest that is left |
+| U48 | Worth and rarity cut off below a longer text in the bag | 1024 x 576 | 2 | gather's blind player | fixed: they stand above the text |
+| U49 | Plants win over the thing one was sent to; the bench does not say what is on order; letters in heaps | A morning in the village | 3 | fourth fresh player | fixed: jobs first; a strip at the bench; one new letter a day besides the story's (`urgent` for what cannot wait) |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
