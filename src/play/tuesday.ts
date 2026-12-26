@@ -52,12 +52,14 @@ async function answer(c: Ctx, r: Rig, lines: readonly Say[], ask: Ask[]) { const
 
 // ---------------------------------------------------------------- the small things
 const free = (c: Ctx) => !c.input.locked && !c.ui.openPanel, key = (c: Ctx) => free(c) && c.input.down('jump')
+/** The whole room; or, near by, the table, so that one sees the tea. */
+function lens(c: Ctx, R: Room, near = false) { const tall = c.cam.camera.aspect < 1; if (near) c.cam.focus({ position: R.world(0.06, 1.42, tall ? 3 : 1.95, V(0, 0, 0)), target: R.world(0, 0.6, 0.1, V(0, 0, 0)), fov: 40, soft: 0 }); else c.cam.focus({ position: R.world(0.1, 1.42, R.lens.z = tall ? 5.2 : 3.35, V(0, 0, 0)), target: R.world(0, 0.72, -0.2, V(0, 0, 0)), fov: 42, soft: 0 }) }
 /** Two cups. Hold to pour, let go when it is enough; too much goes into the saucer, and that is how she likes it. */
 function pour(c: Ctx) {
   const R = room!, held = c.audio.held('pour'); let i = 0, tilt = 0, over = false, rest = 0, sip = 0; const lv = [0, 0], P = R.pot
-  const stop = () => held.stop(); undo.push(stop)
+  const stop = () => held.stop(); undo.push(stop); lens(c, R, true)
   return doing(dt => {
-    if (sip) { sip += dt; const k = sm(sip, 0, 0.9) * (1 - sm(sip, 2.6, 3.4)); R.lift(k); P.position.lerp(R.potAt, ease(dt, 4)); P.rotation.z *= Math.exp(-dt * 6); if (sip > 1.3 && sip - dt <= 1.3) c.audio.play('sip'); return sip > 3.6 }
+    if (sip) { sip += dt; const k = sm(sip, 0, 0.9) * (1 - sm(sip, 2.6, 3.4)); R.lift(k); P.position.lerp(R.potAt, ease(dt, 4)); P.rotation.z *= Math.exp(-dt * 6); if (sip > 0.5 && sip - dt <= 0.5) lens(c, R); if (sip > 1.3 && sip - dt <= 1.3) c.audio.play('sip'); return sip > 3.6 }
     const cup = R.cups[i], on = key(c) && lv[i] < 1.25 && rest <= 0, side = i ? 1 : -1; rest -= dt
     P.position.lerp(V(cup.x - side * 0.2, cup.y + 0.36, cup.z), ease(dt, 5)); P.rotation.y += ((side > 0 ? 0 : Math.PI) - P.rotation.y) * ease(dt, 6); tilt += ((on ? 0.75 : 0) - tilt) * ease(dt, 7); P.rotation.z = -tilt
     const run = on && tilt > 0.5; held.set(run ? 0.7 : 0, cl(lv[i], 0, 1)); R.stream(run ? i : -1); if (run) lv[i] += dt * 0.38; R.fill(i, lv[i])
@@ -104,7 +106,7 @@ async function visit(c: Ctx) {
     rig = c.makeCritter(TEASEL.look) as Rig; rig.root.position.copy(R.world(-0.86, 0.36, 0.12, V(0, 0, 0))); rig.root.rotation.order = 'YXZ'; rig.root.rotation.y = R.yaw + 0.98; rig.sit?.(true); c.spaces.world.scene.add(rig.root)
     seat = { sit: true, air: true, at: (_, p) => { R.world(0.86, 0.36, 0.12, p); return R.yaw - 1.12 }, off() { gone = true; const no = failed; task = tasked = failed = null; no?.(GONE) } }; c.player.carry(seat)
     lights.forEach((l, i) => { const p = R.world(...(i ? [0.9, 0.5, -0.4] as const : LAMP0), V(0, 0, 0)); Object.assign(l, p); l.on = i ? 0 : 1 }); indoorLamps.on = 1
-    const tall = c.cam.camera.aspect < 1; c.cam.focus({ position: R.world(0.1, 1.42, R.lens.z = tall ? 5.2 : 3.35, V(0, 0, 0)), target: R.world(0, 0.72, -0.2, V(0, 0, 0)), fov: 42, soft: 0 }); await wait(0.5); await fade(false)
+    lens(c, R); await wait(0.5); await fade(false)
     const r = rig, v = VISITS[n]?.(S.told); if (n > 0) registerPerson(TEASEL)
     if (!v) { const k = n - VISITS.length; await say(c, r, LATER[k % LATER.length]); await answer(c, r, ['Now. In order, please.'], gossip(S.told)); if (k % 2) { await say(c, r, ['Do me a Thursday. With the lamp. I have never been shown a Thursday.']); await act(() => light(c, 'Thursday')); await say(c, r, ['happy|Is *that* all it is? I could manage that.']) } else await act(() => pour(c)) }
     else if (n === 1) { await say(c, r, v.say); await act(() => leaf(c)); await answer(c, r, ['That is the last of them. So. What does it come to?'], v.ask); await say(c, r, v.end) }

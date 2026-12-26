@@ -1,5 +1,6 @@
 /** Baked maps of the valley as textures, shared by terrain, water and light. */
 import * as THREE from 'three'
+import { pictureOnly } from '../core/onCard.ts'
 import { GRID, HALF, WORLD_SIZE, clamp, forestAt, heightAt, heightGrid, lerp, meadowAt, pathDist } from './layout.ts'
 import { WIDE } from './lands.ts'
 import { wideLight } from './wide/look.ts'
@@ -22,7 +23,7 @@ const half = (n: number, ch: 1 | 4, fill: (x: number, z: number, o: number[]) =>
   const a = new Uint16Array(n * n * ch), o = [0, 0, 0, 1], f = THREE.DataUtils.toHalfFloat
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { fill((i + 0.5) / n * WORLD_SIZE - HALF, (j + 0.5) / n * WORLD_SIZE - HALF, o); for (let c = 0; c < ch; c++) a[(j * n + i) * ch + c] = f(o[c]) }
   const t = new THREE.DataTexture(a, n, n, ch === 1 ? THREE.RedFormat : THREE.RGBAFormat, THREE.HalfFloatType)
-  t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t
+  t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return pictureOnly(t)
 }
 let hTex: THREE.DataTexture, nTex: THREE.DataTexture, gTex: THREE.DataTexture
 /** Metres, 1 m texels. uv = xz / WORLD_SIZE + 0.5 */
@@ -43,6 +44,6 @@ export function normalTexture() {
     const l = Math.hypot(dx, 1, dz), q = (j * n + i) * 4, x = i + 0.5 - HALF, z = j + 0.5 - HALF
     a[q] = (dx / l * 0.5 + 0.5) * 255; a[q + 1] = (dz / l * 0.5 + 0.5) * 255; a[q + 2] = clamp(pathDist(x, z) / 12, 0, 1) * 255; a[q + 3] = sampleGrid(forest, x, z) * 255
   }
-  nTex = new THREE.DataTexture(a, n, n); nTex.minFilter = nTex.magFilter = THREE.LinearFilter; nTex.needsUpdate = true
+  nTex = new THREE.DataTexture(a, n, n); nTex.minFilter = nTex.magFilter = THREE.LinearFilter; nTex.needsUpdate = true; pictureOnly(nTex)
   return nTex
 }

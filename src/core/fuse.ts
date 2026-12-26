@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three'
 import { half, Half, HALVES } from './half.ts'
+import { filling, isAway, letGo } from './onCard.ts'
 import type { Pass } from './many.ts'
 
 /** For a material's own vertex code, after #include <common>: where a thing stands, alone or fused. */
@@ -17,7 +18,7 @@ export const FUSED_AT = /* glsl */`
 #endif
 `
 export interface Shape { /** pieces, each at one or more levels, as lists of the mesh's own indices */ cells: { /** in the mesh's own space */ sph: THREE.Sphere; lv: ArrayLike<number>[] }[]; /** which level this pass wants for piece i, -1 for none */ level: (i: number, pass: Pass, cam: THREE.Camera) => number; /** the mesh draws no more itself: let go of what only that needs */ sleep?: () => void; /** it does again */ wake?: () => void }
-interface Member { sleep: Shape['sleep']; wake: Shape['wake']; m: THREE.Mesh; g: THREE.BufferGeometry; mat: unknown; ver: number; mask: number; from: number; count: number; level: Shape['level']; at: THREE.Matrix4; ball: THREE.Sphere; gone: boolean; slept: boolean }
+interface Member { /** its first corner in the copy */ v0: number; sleep: Shape['sleep']; wake: Shape['wake']; m: THREE.Mesh; g: THREE.BufferGeometry; mat: unknown; ver: number; mask: number; from: number; count: number; level: Shape['level']; at: THREE.Matrix4; ball: THREE.Sphere; gone: boolean; slept: boolean }
 type Casts = (world: THREE.Sphere, o: THREE.Object3D) => boolean
 
 const fr = new THREE.Frustum(), pm = new THREE.Matrix4()
@@ -26,6 +27,11 @@ const version = (g: THREE.BufferGeometry) => { let v = g.index?.version ?? 0; fo
 // out here, not in the constructor: whatever is made in there and lives on keeps every array of the building alive with it
 function gone(this: THREE.BufferAttribute) { this.array = new (this.array.constructor as Float32ArrayConstructor)(0) }
 const lean = <T extends THREE.BufferAttribute | THREE.InterleavedBuffer>(a: T): T => { (a as THREE.BufferAttribute).onUpload(gone); return a }
+/** The copy of `name` has reached the card: what the members hold of it can go, it is found there if ever one draws itself again. */
+const shared = (f: Fuse, name: string, a: THREE.BufferAttribute | THREE.InterleavedBuffer, Type: Float32ArrayConstructor, step: number) => { (a as THREE.BufferAttribute).onUpload(function (this: THREE.BufferAttribute) {
+  const buf = filling(this.array); gone.call(this); if (!buf) return
+  for (const q of f.members) { const b = q.g.attributes[name] as THREE.BufferAttribute; if (!q.gone && b.isBufferAttribute && !isAway(b) && b.version === 0) letGo(b, buf, q.v0 * step * Type.BYTES_PER_ELEMENT, Type, step) }
+}) }
 const nothing = () => {}
 export class Fuse extends THREE.Mesh {
   readonly isBatchedMesh = true; readonly isMany = true; readonly isFuse = true; readonly pieces: never[] = []; readonly world: never[] = []
@@ -42,8 +48,9 @@ export class Fuse extends THREE.Mesh {
     let v = 0, o = 0; const work: (() => void)[] = []; for (const { m, shape } of list) {
       const v0 = v; for (const [name, arr, k, to] of into) work.push(() => { const a = m.geometry.attributes[name].array; if (k === to) { arr.set(a, v0 * k); return } for (let i = 0, o = v0 * to; i < a.length; i += 3, o += 4) { arr[o] = a[i]; arr[o + 1] = a[i + 1]; arr[o + 2] = a[i + 2] } })
       const from = this.local.length; for (const c of shape.cells) { this.local.push(c.sph); this.out.push(c.sph.clone()); const S: number[] = [], C: number[] = []; for (const l of c.lv) { S.push(o * 4); C.push(l.length); const o0 = o; o += l.length; work.push(() => { for (let i = 0; i < l.length; i++) ix[o0 + i] = l[i] + v0 }) } this.starts.push(S); this.counts.push(C) }
-      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); this.members.push({ sleep: shape.sleep, wake: shape.wake, m, g: m.geometry, mat: m.material, ver: version(m.geometry), mask: m.layers.mask, from, count: shape.cells.length, level: shape.level, at: new THREE.Matrix4().makeScale(0, 0, 0), ball: new THREE.Sphere(), gone: false, slept: false }); m.userData.fused = true; v += m.geometry.attributes.position.count
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); this.members.push({ v0: v, sleep: shape.sleep, wake: shape.wake, m, g: m.geometry, mat: m.material, ver: version(m.geometry), mask: m.layers.mask, from, count: shape.cells.length, level: shape.level, at: new THREE.Matrix4().makeScale(0, 0, 0), ball: new THREE.Sphere(), gone: false, slept: false }); m.userData.fused = true; v += m.geometry.attributes.position.count
     }
+    for (const [name, arr, , to] of into) if (name !== 'position') { const a = g.attributes[name]; shared(this, name, (a as THREE.InterleavedBufferAttribute).data ?? a, arr.constructor as Float32ArrayConstructor, to) }
     this.work = work; const n = this.local.length, wide = 4 * Math.ceil(Math.sqrt(this.members.length * 4) / 4), side = Math.ceil(Math.sqrt(n)); this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n)
     this._matricesTexture = new THREE.DataTexture(new Float32Array(wide * wide * 4), wide, wide, THREE.RGBAFormat, THREE.FloatType); this._indirectTexture = new THREE.DataTexture(new Uint32Array(side * side), side, side, THREE.RedIntegerFormat, THREE.UnsignedIntType); this._indirectTexture.needsUpdate = true /* even if it stays all zeros: with only the first member in sight nothing changes in it, and a texture never sent makes the card refuse the draw */
     this.receiveShadow = first.receiveShadow; this.customDepthMaterial = first.customDepthMaterial; this.renderOrder = first.renderOrder; this.castShadow = true; this.matrixAutoUpdate = false; this.userData.lod = false; this.name = 'fused'; this.raycast = nothing

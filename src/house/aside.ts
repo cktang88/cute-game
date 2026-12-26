@@ -3,6 +3,7 @@ import type * as THREE from 'three'
 import { ROOMS, SIDES, STAIR, openingsOn, owned, room, sideOrigin, type Side, type ZoneId } from './plan.ts'
 import { HU } from './mats.ts'
 import { TRUNK } from './shell.ts'
+import { STEPS, TR, TURN, TX, stepAt } from './round.ts'
 import { decor } from './decorate.ts'
 import { furn, home } from './home.ts'
 interface Leaf { ax: number; az: number; bx: number; bz: number; h: number; k: number; to: number }
@@ -26,6 +27,7 @@ function hidden(c: THREE.Vector3, f: THREE.Vector3, zone: ZoneId, style: string)
       if (hit = crosses(c, tx, ty, tz, end, p.x, k.kind === 'ceiling' ? p.y - k.size[1] : p.y, p.z, p.r, k.size[0], k.size[1], k.size[2])) break }
     if (!hit && zone === 'cellar') { const r = room('cellar'); for (let j = 0; j < 6 && !hit; j++) hit = crosses(c, tx, ty, tz, end, r.x0 + (r.x1 - r.x0) * (j % 3 + 1) / 4, 0, j < 3 ? r.z0 : r.z1, 0, 0.4, 1.6, 0.5) }
     if (!hit && style === 'hollow' && zone === 'main') hit = crosses(c, tx, ty, tz, end, TRUNK.x, 0, TRUNK.z, 0, TRUNK.r * 2, 5, TRUNK.r * 2) || crosses(c, tx, ty, tz, end, TRUNK.x, 2.2, TRUNK.z, 0, 1.8, 3, 1.8)
+    if (!hit && zone === 'lighthouse') for (let i = 0; i < STEPS && !hit; i++) { const { a, y } = stepAt(i); hit = crosses(c, tx, ty, tz, end, TX + Math.sin(a) * (TR - 0.36), y - 0.21, Math.cos(a) * (TR - 0.36), a, TURN * (TR - 0.4) + 0.05, 0.21, 0.8) }
     if (hit) n++ }
   return n > 1 ? 1 : 0
 }
@@ -37,7 +39,8 @@ function crosses(c: THREE.Vector3, tx: number, ty: number, tz: number, end: numb
 }
 /** A piece the camera itself has got into (the crown of a maple, a bed's canopy) goes altogether: branches a hand from the lens hide the room as well as a wall does. */
 const full = { k: 0, to: 0, u: -1, x0: 0, z0: 0, x1: 0, z1: 0, h: 0 }, ROUND = 0.3
-function inside(c: THREE.Vector3, zone: ZoneId) {
+function inside(c: THREE.Vector3, zone: ZoneId, style: string) {
+  if (style === 'hollow' && zone === 'main' && Math.hypot(c.x - TRUNK.x, c.z - TRUNK.z) < TRUNK.r + (full.u === -2 ? 0.55 : 0.42)) { if (full.k > 0 && full.u !== -2) { full.to = 0; return } full.to = 1; full.u = -2; full.h = 1e3; const R = 0.95; full.x0 = TRUNK.x - R; full.x1 = TRUNK.x + R; full.z0 = TRUNK.z - R; full.z1 = TRUNK.z + R; return }
   full.to = 0; for (const p of home.items) {
     const k = furn(p); if (k.kind === 'rug' || k.kind === 'wall' || k.kind === 'window' || k.kind === 'ceiling' || k.size[1] < 1 || home.lifted.has(p.u) || c.y > p.y + k.size[1] + ROUND || Math.abs(p.x - c.x) > 2.5 || Math.abs(p.z - c.z) > 2.5) continue
     const q = Math.cos(p.r), s = Math.sin(p.r), w = k.size[0] / 2, d = k.size[2] / 2, x = c.x - p.x, z = c.z - p.z, more = full.u === p.u ? ROUND + 0.12 : ROUND; if (Math.abs(x * q - z * s) > w + more || Math.abs(x * s + z * q) > d + more) continue
@@ -48,7 +51,7 @@ function inside(c: THREE.Vector3, zone: ZoneId) {
 }
 /** Look along the line from the camera to a point, stopping just short of it. */
 export function stepAside(c: THREE.Vector3, f: THREE.Vector3, zone: ZoneId, style: string, off: boolean) {
-  const id = style + zone + [...owned].length; if (id !== key) find(zone, id); veil.to = off || decor.on ? 0 : hidden(c, f, zone, style); veil.x = f.x; veil.y = f.y + 0.5; veil.z = f.z; for (const l of leaves) l.to = 0; stair.to = 0; full.to = 0; if (off) return; if (!decor.on) inside(c, zone)
+  const id = style + zone + [...owned].length; if (id !== key) find(zone, id); veil.to = off || decor.on ? 0 : hidden(c, f, zone, style); veil.x = f.x; veil.y = f.y + 0.5; veil.z = f.z; for (const l of leaves) l.to = 0; stair.to = 0; full.to = 0; if (off) return; if (!decor.on) inside(c, zone, style)
   const len = Math.hypot(c.x - f.x, c.z - f.z), n = 16, end = Math.max(0, 1 - 0.32 / Math.max(0.33, len)), st = zone === 'main' && owned.has('hall')
   for (let i = 0; i <= n; i++) { const t = i / n * end, x = c.x + (f.x - c.x) * t, z = c.z + (f.z - c.z) * t, y = c.y + (f.y + 0.6 - c.y) * t
     for (const l of leaves) if (!l.to && y < l.h + 0.1 && near(l, x, z) < 0.2) l.to = 1
@@ -58,7 +61,7 @@ const move = (v: { k: number; to: number }, dt: number) => { v.k += Math.sign(v.
 export function fadeAside(dt: number) {
   const U = HU.uAside.value, K = HU.uAsideK.value; let i = 0; for (const l of leaves) { move(l, dt); if (l.k > 0 && i < 2) { const e = 0.02, w = 0.11, x = Math.abs(l.bx - l.ax) > Math.abs(l.bz - l.az) /* only the leaf: neither the frame it hangs in nor the wall and ceiling beyond it */; U[i].set(Math.min(l.ax, l.bx) - (x ? e : w), Math.min(l.az, l.bz) - (x ? w : e), Math.max(l.ax, l.bx) + (x ? e : w), Math.max(l.az, l.bz) + (x ? w : e)); HU.uAsideY.value.setComponent(i, l.h + 0.02); K.setComponent(i++, l.k * 1.01) } } for (; i < 2; i++) K.setComponent(i, 0)
   move(veil, dt); HU.uVeil.value.set(veil.x, veil.y, veil.z, veil.k * 1.01)
-  move(stair, dt); U[2].set(STAIR.x0 - 0.02, STAIR.z0 - 0.3, STAIR.x1 + 0.13, STAIR.z1 + 0.2); K.z = stair.k * 1.01
+  move(stair, dt); U[2].set(STAIR.x0 + 0.006, STAIR.z0 - 0.29 /* never the faces of the walls behind it */, STAIR.x1 + 0.13, STAIR.z1 + 0.2); K.z = stair.k * 1.01
   move(full, dt); K.w = full.k * 1.01; U[3].set(full.x0, full.z0, full.x1, full.z1); HU.uAsideY.value.w = full.h
 }
 

@@ -40,23 +40,36 @@ function spruceTexture() {
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t
 }
+/** Out here: made in the builder, these would keep all its arrays alive with them. */
+const whole = () => 0, lensOf = (ctx: Ctx) => () => ctx.cam.camera
 export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
   const scene = ctx.spaces.world.scene, r = ctx.renderer, T = ctx.quality === 'low' ? 384 : ctx.quality === 'medium' ? 512 : 800
   const hT = rt(T, T, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), sT = rt(T, T, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
   const hm = pass(heightFrag), sm = pass(slopeFrag, { uH: { value: hT.texture }, uE: { value: 1 / T } }); draw(r, hm, hT); draw(r, sm, sT)
-  const px = new Float32Array(T * T * 4); r.readRenderTargetPixels(hT, 0, 0, T, T, px); r.setRenderTarget(null); hm.dispose(); sm.dispose(); hT.dispose(); farUniforms.uFarMap.value = sT.texture
+  let px = new Float32Array(T * T * 4); r.readRenderTargetPixels(hT, 0, 0, T, T, px); r.setRenderTarget(null); hm.dispose(); sm.dispose(); hT.dispose(); farUniforms.uFarMap.value = sT.texture
   const far = (x: number, z: number) => { const u = clamp((x / FARW + 0.5) * T - 0.5, 0, T - 1.01), v = clamp((z / FARW + 0.5) * T - 0.5, 0, T - 1.01), i = u | 0, j = v | 0, a = u - i, b = v - j, k = (j * T + i) * 4; return (px[k] * (1 - a) + px[k + 4] * a) * (1 - b) + (px[k + T * 4] * (1 - a) + px[k + T * 4 + 4] * a) * b }
   const near = (l: readonly (readonly [number, number])[], x: number, z: number) => { let m = 1e9; for (const p of l) m = Math.min(m, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(m) }
+  const rim = new Map<number, number>(), edgeAt = (x: number, z: number) => { const k = Math.round((x + HALF) / 6) * 1000 + Math.round((z + HALF) / 6); let h = rim.get(k); if (h === undefined) rim.set(k, h = heightAt(x, z)); return h }
   const height = (x: number, z: number, d: number, edge: number) => {
     let h = far(x, z)
     if (WIDE) { // open sea in the south between two headlands, high snow in the north, low dry tables in the east
-      const l = landAt(x, z, w7), sea = z - shoreZ(clamp(x, -750, 750)) - Math.max(0, Math.abs(x) - 700) * 0.62 + (noise(x * 0.006, z * 0.006) - 0.5) * 120
-      h = h * (0.62 + 0.45 * l.whitecap - 0.24 * l.amber - 0.3 * l.saltings - 0.25 * l.drowned) + 30 * l.whitecap; h = h + (-14 - h) * smooth(-90, 30, sea)
+      const l = landAt(x, z, w7), bay = noise(x * 0.0026 + 3, z * 0.0026 + 8) - 0.5, sea = z - shoreZ(clamp(x, -750, 750)) - Math.max(0, Math.abs(x) - 700) * 0.62 + bay * 300 * smooth(20, 260, d) + (noise(x * 0.012, z * 0.012) - 0.5) * 46
+      h = h * (0.62 + 0.45 * l.whitecap - 0.24 * l.amber - 0.3 * l.saltings - 0.25 * l.drowned) + 30 * l.whitecap
+      // headlands: the land rises towards its edge, breaks off in two steps with a ledge between them, and stands in the sea
+      const by = smooth(-420, -60, sea) * smooth(120, 420, d); h += by * (26 + 90 * smooth(-0.1, 0.3, bay)); const ledge = 0.34 + 0.12 * noise(x * 0.01 + 50, z * 0.01)
+      const top = smooth(-52, -30, sea), foot = smooth(-16, 4, sea), k = d < 60 ? smooth(-90, 30, sea) : top * (1 - ledge) + foot * ledge; h = h + (-14 - h) * k
       return edge + (h - edge) * smooth(0, lerp(90 + 230 * (l.drowned + l.saltings), 40, smooth(-70, 0, sea)), d)
     }
     const vs = d < 900 && z > 200 ? near(valleyCurves.south, x, z) : 1e9, ve = d < 420 && x > 200 ? near(valleyCurves.east, x, z) : 1e9
     h += (Math.max(-3, -3 + (vs - 9) * 1.1 + (noise(x * 0.05, z * 0.05) - 0.5) * vs * 0.4) - h) * (1 - smooth(16, 150, vs)) * (1 - smooth(500, 900, d)); h += (Math.max(28, 28 + (ve - 8) * 0.9) - h) * (1 - smooth(14, 90, ve)) * (1 - smooth(200, 420, d))
     return edge + (h - edge) * smooth(0, 90, d)
+  }
+  // the light on the ranges comes from a map of slopes: in the wide country it is taken again from the finished shapes, or it lights hills that are not there
+  if (WIDE) {
+    const at = (i: number, j: number) => { const x = ((i + 0.5) / T - 0.5) * FARW, z = ((j + 0.5) / T - 0.5) * FARW, m = Math.max(Math.abs(x), Math.abs(z)); if (m < HALF || m > 2300) return px[(j * T + i) * 4]; const q = HALF / m, ex = x * q, ez = z * q; return height(x, z, Math.hypot(x, z) * (1 - q), edgeAt(ex, ez)) }
+    const F = new Float32Array(T * T), half = new Uint16Array(T * T * 4), k = T / (2 * FARW), f16 = THREE.DataUtils.toHalfFloat; for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) F[j * T + i] = at(i, j)
+    for (let j = 1; j < T - 1; j++) for (let i = 1; i < T - 1; i++) { const n = j * T + i, o = n * 4; half[o] = f16(F[n]); half[o + 1] = f16((F[n - 1] - F[n + 1]) * k); half[o + 2] = f16((F[n - T] - F[n + T]) * k); half[o + 3] = 15360 }
+    const t = new THREE.DataTexture(half, T, T, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null as never }; farUniforms.uFarMap.value = t; sT.dispose()
   }
   const per = ctx.quality === 'low' ? 384 : 768, S: number[] = [0]; for (let s = 0, w = ctx.quality === 'low' ? 8 : 5; s < 3000; w *= ctx.quality === 'low' ? 1.075 : 1.045) { s += w; S.push(s) }
   const V = S.length * (per + 1), P = new Float32Array(V * 3), I = new Uint32Array((S.length - 1) * per * 6), q = per + 1, SEC = 48; let n = 0
@@ -70,7 +83,7 @@ export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
   // Small angular wedges keep the unseen side of the mountains off the GPU.
   // Neighbours follow one another in the index buffer and share a command.
   const each = I.length / SEC, wedges: Piece[] = []; for (let k = 0; k < SEC; k++) { const b = new THREE.Box3(), at = new THREE.Vector3(); for (let i = k * each; i < (k + 1) * each; i++) b.expandByPoint(at.fromArray(P, I[i] * 3)); wedges.push({ sph: b.getBoundingSphere(new THREE.Sphere()), box: b, lv: [[k * each, each]] }) }
-  { const m = new Many(g, mat, wedges, () => 0, () => ctx.cam.camera); m.contiguous = true; m.name = 'backdrop'; m.matrixAutoUpdate = false; scene.add(m) }
+  { const m = new Many(g, mat, wedges, whole, lensOf(ctx)); m.contiguous = true; m.name = 'backdrop'; m.matrixAutoUpdate = false; scene.add(m) }
 
   // ---- spruce on the slopes, thinning with height. Cards, only ever seen from afar.
   const R = rng(911), want = ctx.quality === 'high' ? 15000 : ctx.quality === 'medium' ? 8000 : 3500, sect = 12, buckets: number[][] = Array.from({ length: sect }, () => [])
@@ -89,4 +102,5 @@ export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
   }
   const o = new THREE.Object3D(), col = new THREE.Color()
   for (const b of buckets) { if (!b.length) continue; const im = new THREE.InstancedMesh(c, tm, b.length / 5); for (let i = 0; i < b.length; i += 5) { const s = (6.5 + 7 * b[i + 3]) * (0.75 + 0.95 * smooth(0.35, 0.7, noise(b[i] * 0.03, b[i + 2] * 0.03 + 7))); o.position.set(b[i], b[i + 1] - 0.6, b[i + 2]); o.rotation.set((b[i + 3] - 0.5) * 0.13, b[i + 4] * 6.28, 0); o.scale.set(s * (0.85 + 0.4 * b[i + 4]), s, s * (0.85 + 0.4 * b[i + 4])); o.updateMatrix(); im.setMatrixAt(i / 5, o.matrix); im.setColorAt(i / 5, col.setHSL(0.27 + 0.12 * b[i + 4], 0.35, 0.56 + 0.4 * ((b[i + 3] * 7.7) % 1))) } im.name = 'far trees'; im.computeBoundingSphere(); im.receiveShadow = false; scene.add(im) }
+  px = new Float32Array(0) // the trees' material lives on, and all that is made in here with it
 }

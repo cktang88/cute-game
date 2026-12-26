@@ -95,8 +95,12 @@ Third blind player (empty save, one day): never heard of baking. Bettony now wri
 
 ## Small bakes
 `board/small.ts`, test `dev/small.mjs [scone|turnover] [fruit.fruit]` (by hand, for me, by key, left half way, on the stall). Six at a time. Scones: cut from a sheet, the rest from scraps (Bettony, after three sales). Turnovers: a corner drawn over the fruit (Wick, after twelve). About 20 to 33 petals each, by the fruit. Neighbours never order the giant cake or the shrimps. Not judged; touch and pad not tried.
-Still to build: galette, honey cake. Dropped by the director, because they would play and look like others: danish, financier, biscuit, muffin, crumble, hand pie.
+Nothing on the list is left to build. Dropped by the director, because they would play and look like others: danish, financier, biscuit, muffin, crumble, hand pie.
 
 Money with the cakes and small bakes (`dev/income.mjs`, list price, then after flour): a mixed baker 183 (110), sponges alone 315 (212), turnovers alone 77 (52), scones alone 68 (43), shrimps alone 71 (45). The bench: about 300, measured earlier. A giant cake is 256 for one, and needs a rare berry. `dev/sold.mjs` sells them to real customers for five days; `dev/drawn.mjs` draws every recipe with every fruit and lets every neighbour tell what they know (a notice for a bake with nothing in it used to break the sale).
 
 Knots and mooncakes: `board/sweet.ts`, shapes shared with the stall in `shapes.ts`, test `dev/sweet.mjs [knot|mooncake]`. Knots are twisted by drawing the paw along the rope (Tilly, after fifteen sales, 19 petals). Mooncakes take a ball with fruit in it and one of three moulds, the moon, the flower or the hare (Isolde, after eighteen, about 25). On the stall and in the bag the fruit chooses the carving, not the mould used. Not judged; touch and pad not tried.
+
+Galette (`board/galette.ts`): lay fruit on a round of pastry, then go round the edge and it turns in after the paw; it can go in half folded. Dorrit, after four sales; 62 with blackberries. Honey cake (`board/honey.ts`): seven layers set down one by one, then honey poured, which runs over where it is poured. Wick, after twenty; 124; takes two jars from the lavender bees, so nobody orders one. Test `dev/round.mjs [galette|honeycake]`. Not judged; touch and pad not tried.
+
+A day's sales with the last four in the mix (`dev/income.mjs`, list price, then after flour and jars): everything but the giant cake 185 / 117, galettes only 237 / 186, honey cake only 347 / 123, mooncakes only 87 / 61, knots only 53 / 28. The mix was 183 / 110 before them, so no price was changed.
