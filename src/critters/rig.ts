@@ -76,7 +76,7 @@ const MOODS = {
 /** raise, tilt with the inner end up, strength. Never tilted the other way: that is a scowl. */
 const BROWS = { neutral: [0, 0.05, 0], happy: [0.75, 0.12, 0.7], surprised: [1.25, 0.08, 0.95], sad: [0.55, 0.62, 0.95], sleepy: [0.25, 0.22, 0.45], smug: [0.5, 0.02, 0.7] } as const
 /** A head this big on a body this short is what makes them read as young at any distance. */
-const HEAD = 1.1, SIZE = 0.94
+const HEAD = 1.1, SIZE = 0.94, /** acts that only say something; the others have work to do near the face or far off */ GESTURE = /^(talk|wave|cheer|greet|shrug|bow|nod)/
 let serial = 0
 /** every villager's body in being, for developer mode */
 export const living = new Set<CritterRigX>()
@@ -322,6 +322,10 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
           h.lerp(T1, w)
         }
         const lb = Lft ? limbs.aL : limbs.aR, hand = bones[Lft ? B.handL : B.handR]
+        if (!grip && !(act && actName !== '' && !GESTURE.test(actName)) && gl < 0.5 && sw < 0.5 && sl < 0.3) { // short arms: no further than they go (stretched, the fur comes in strips), and never into the cheek or the eye
+          const hr = b.def.headR, cx = head.position.x, cy = head.position.y + (b.def.hc[1] - R.head[1]) * head.scale.y, cz = head.position.z + (b.def.hc[2] - R.head[2]) * head.scale.z, rx = hr[0] * head.scale.x + 0.045, ry = hr[1] * head.scale.y + 0.045, rz = hr[2] * head.scale.z + 0.05, most = (lb.l1 + lb.l2) * 1.12
+          for (let n = 0; n < 4; n++) { W1.subVectors(h, lb.a); if (W1.length() > most) h.copy(lb.a).add(W1.setLength(most)); const qx = (h.x - cx) / rx, qy = (h.y - cy) / ry, qz = (h.z - cz) / rz, q = qx * qx + qy * qy + qz * qz; if (q >= 1) break; if (Math.abs(h.x) > 0.2) h.x = cx + side * rx * Math.sqrt(Math.max(0, 1 - qy * qy - qz * qz)); else h.y = cy - ry * Math.sqrt(Math.max(0, 1 - qx * qx - qz * qz)); if (n > 0) h.y -= 0.03 }
+        }
         solve(lb, lb.a, h, bones[Lft ? B.armL : B.armR], bones[Lft ? B.foreL : B.foreR], hand, 1.32)
         const fore = bones[Lft ? B.foreL : B.foreR], held = !!bar && !!fu.uPaw.value.w; if (held) { // across the handle, and the handle in the bend of the paw
           T1.copy(lb.d2).applyQuaternion(fore.quaternion); lieOn(LIE[i], bar!, T1, side); if (!swung && (grip || hung || poling)) { h.addScaledVector(inside(T2, LIE[i], side, fu.uPaw.value.w), -shut); solve(lb, lb.a, h, bones[Lft ? B.armL : B.armR], fore, hand, 1.32) } }
