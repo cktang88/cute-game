@@ -88,7 +88,8 @@ export interface Carry {
    *  `yaw`: the side it looks from; the view then cuts there instead of gliding. */ eye?: { at: THREE.Vector3; dist: number; pitch: number; yaw?: number }
   /** It ended, by whatever way. */ off?(): void
 }
-export type Species = 'redpanda' | 'fox' | 'bunny' | 'otter' | 'hedgehog' | 'badger' | 'mouse' | 'squirrel' | 'frog' | 'owl' | 'deer' | 'cat'
+export type Species = 'redpanda' | 'fox' | 'bunny' | 'otter' | 'hedgehog' | 'badger' | 'mouse' | 'squirrel' | 'frog' | 'owl' | 'deer' | 'cat' /** the keepers of the wide country; nobody else, and not for the player's own mirror */ | Keeper
+export type Keeper = 'puffin' | 'sloth' | 'beaver' | 'cow' | 'koala' | 'bear'
 export interface CritterLook {
   species: Species
   base: string; belly: string; accent: string; eyes: string
