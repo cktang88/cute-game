@@ -98,3 +98,16 @@ Every drink made for a guest, from the order to the handing over: by mouse, by k
 | C12 | Two regulars asked to one table: once in three runs one of them did not come | `regulars.mjs`, the pair "back" | 3 | café | open, not explained; alone it always works |
 
 Tried and sound: closing time and midnight in the middle, the sign turned, two orders at once, no beans, no milk, a reload in the middle. Not tried: touch, a real graphics card, sounds by ear.
+
+## Travel
+
+Wagon from all sixteen bells, balloon, hold B and the map, with real keys on an empty and an old save: `tools/wagontest.mjs [save.json] [bells|ride|late|air]`.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| W1 | The fare is gone, and the ride with it, when the page closes on the way | Ride, reload | 1 | world | fixed: owed until the road is driven |
+| W2 | The same with hold B or "Go there now" on the way | Ride, hold B | 2 | world | fixed: the rest of the fare comes back |
+| W3 | "Where to?" opens over the pause page | Climb in, Esc within half a second | 3 | world | fixed, by reading |
+| W4 | Dorrit's search begins her talk with somebody riding away in the wagon, and hold B is refused because of it | Empty save, ride within the first two minutes | 2 | shop (`hail.ts`: state `sit` is also what a ride reports) | open, told them with a fix |
+| W5 | The openings of the works do not ask either whether you are riding (`quiet()` in `works.ts`) | Read, not seen | 2 | shop | open |
+
