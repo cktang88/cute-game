@@ -95,6 +95,6 @@ Third blind player (empty save, one day): never heard of baking. Bettony now wri
 
 ## Small bakes
 `board/small.ts`, test `dev/small.mjs [scone|turnover] [fruit.fruit]` (by hand, for me, by key, left half way, on the stall). Six at a time. Scones: cut from a sheet, the rest from scraps (Bettony, after three sales). Turnovers: a corner drawn over the fruit (Wick, after twelve). About 20 to 33 petals each, by the fruit. Neighbours never order the giant cake or the shrimps. Not judged; touch and pad not tried.
-Still to build: galette, crumble, muffin, cinnamon knot, hand pie, mooncake, honey cake, danish, financier, biscuit.
+Still to build: cinnamon knot, mooncake (pressed in a mould, for Isolde), galette, honey cake. Dropped by the director, because they would play and look like others: danish, financier, biscuit, muffin, crumble, hand pie.
 
 Money with the cakes and small bakes (`dev/income.mjs`, list price, then after flour): a mixed baker 183 (110), sponges alone 315 (212), turnovers alone 77 (52), scones alone 68 (43), shrimps alone 71 (45). The bench: about 300, measured earlier. A giant cake is 256 for one, and needs a rare berry. `dev/sold.mjs` sells them to real customers for five days; `dev/drawn.mjs` draws every recipe with every fruit and lets every neighbour tell what they know (a notice for a bake with nothing in it used to break the sale).
