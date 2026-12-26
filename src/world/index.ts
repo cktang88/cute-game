@@ -6,6 +6,7 @@ import { updateWeather } from './weather.ts'
 export { weather } from './weather.ts'
 import { createSky, updateSky } from './sky.ts'
 import { updateBeacon } from './wide/beacon.ts'
+import { updateShelf } from './wide/shelf.ts'
 import { createTerrain, updateTerrain } from './terrain.ts'
 import { createGi, updateGi } from './gi.ts'
 import { giField } from './fields.ts'
@@ -33,7 +34,7 @@ const weights = landAt(0, 0); useLands((x, z) => landAt(x, z, weights), (x, z) =
 export const worldSystems: System[] = [
   { name: 'sky', setup(ctx: Ctx) { updateDaylight(ctx, 0); createSky(ctx); ctx.spaces.world.scene.fog = new THREE.Fog('#cfe0e6', 60, 2000) },
     update(ctx, dt) { updateDaylight(ctx, dt); updateWeather(ctx, dt); updateLeadLight(ctx, dt); if (ctx.space.id === 'world') updateSky(ctx, dt) } },
-  { name: 'terrain', setup(ctx) { createTerrain(ctx) }, update(ctx, dt) { if (ctx.space.id === 'world') { updateBeacon(ctx, dt); updateTerrain(ctx, eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld)); updateContact(ctx) } } },
+  { name: 'terrain', setup(ctx) { createTerrain(ctx) }, update(ctx, dt) { if (ctx.space.id === 'world') { updateBeacon(ctx, dt); updateShelf(ctx); updateTerrain(ctx, eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld)); updateContact(ctx) } } },
   { name: 'water', async setup(ctx) { createWater(ctx); createFalls(ctx); await buildRock(); createShore(ctx); createMist(ctx) }, update(ctx, dt) { if (ctx.space.id === 'world') { updateWater(ctx, dt); updateFalls(ctx); updateMist(ctx, ctx.cam.camera.position) } } },
   ...(WIDE ? [{ name: 'outer water', setup(ctx: Ctx) { createWideWater(ctx) } }] : []),
   ...(WIDE ? [1, 2, 3, 4].map(k => ({ name: 'outer colours ' + k, setup() { if (k < 4) partColour(k); else wideColour() } })) : []), // each big map in a step of its own, so the loading bar never stands still
