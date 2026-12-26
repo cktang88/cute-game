@@ -1,4 +1,5 @@
 /** The final image: HDR scene, mirror, ambient occlusion with a colour bounce, bloom, sun shafts, focus blur, grade, antialiasing. */
+import { lakeInSight } from './wide/veil.ts'
 import * as THREE from 'three'
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js'
 import type { Ctx, Pipeline } from '../core/types.ts'
@@ -121,7 +122,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
   const occlusion = new MirrorQuery(gl)
   let lake: WaterView | undefined
   const reflect = (scene: THREE.Scene, cam: THREE.PerspectiveCamera) => {
-    frame.uMirrorOn.value = 0; if (!mirror || !waterMeshes[0]?.visible) return; v3.setFromMatrixPosition(cam.matrixWorld); if (v3.y < WATER_LEVEL + 0.05) return
+    frame.uMirrorOn.value = 0; if (!mirror || !waterMeshes[0]?.visible || !lakeInSight()) return; v3.setFromMatrixPosition(cam.matrixWorld); if (v3.y < WATER_LEVEL + 0.05) return
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!fr.intersectsBox(waterMeshes[0].geometry.boundingBox!)) return
     if (!lake) {
       const water = waterMeshes[0], before = water.onBeforeRender, after = water.onAfterRender
