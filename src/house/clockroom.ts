@@ -9,6 +9,9 @@ import { doorstep } from '../core/doorstep.ts'
 import { dev } from '../core/dev.ts'
 import { S as shop, did } from '../shop/state.ts'
 import { WICK } from '../shop/people/c.ts'
+import { doors, GRIP } from '../shop/people/rooms.ts'
+import { body } from '../shop/folk.ts'
+import { bubble } from '../shop/bubble.ts'
 import { Build, CLOTHS, S, WOODS, type Surf } from './geo.ts'
 import { BARREL, CLOCKS, CRANK, IVO_DIAL, PEND, TRAIN, wheel } from './items/clockroom.ts'
 import { type Placed, hang, home, on, own, put, refresh } from './home.ts'
@@ -25,9 +28,10 @@ let ctx: Ctx, bits: Interactable[] = [], wick: CritterRig | null = null
 /** What has been done here. `up`: how far the weight is wound; `at`: when that was, in days; `ivo`: how the clock on Ivo's bench was set. */
 const st = { up: 0.42, at: 0, ivo: '' as '' | 'right' | 'slow' }
 const steps = () => shop.people.wick?.story ?? 0, backAgain = () => steps() >= 5, invited = () => shop.did.includes('room-wick')
+let grips = 0
 const now = () => ctx.clock.day + ctx.clock.hour / 24, wound = () => Math.max(0.06, st.up - Math.max(0, now() - st.at) * 0.4)
 /** Up here he works, and here he sleeps. */
-const doing = (): 'bed' | 'bench' | null => { const h = ctx.clock.hour; return h >= 21 || h < 6.8 ? 'bed' : h < 9 || h >= 10 && h < 13 || h >= 16 && h < 19 ? 'bench' : null }
+const doing = (): 'bed' | 'bench' | null => { const b = body('wick'); return !b ? null : b.inside ? 'bed' : !b.busy && b.stop?.at === 'clock' ? 'bench' : null }
 
 // ---------------------------------------------------------------- what stands here
 let movement: Placed
@@ -125,7 +129,7 @@ function jobs() {
   const add = (x: number, y: number, z: number, radius: number, prompt: () => string | null, interact: () => void, priority = 0.3) => { const i: Interactable = { space: 'house', position: new THREE.Vector3(x, y, z), radius, priority, prompt, interact }; bits.push(i); ctx.interactables.add(i) }
   add(CX, 0, -1.95, 0.95, () => 'Down the ladder', () => void leaveClockroom(ctx), 0.6)
   add(CX + 1.55, 0.9, 1.35, 1.0, () => target > turn + 0.01 ? null : turn > 0.93 ? null : wick && doing() === 'bench' ? 'Take the other grip' : 'Wind the clock', () => {
-    const two = !!wick && doing() === 'bench'; target = Math.min(1, turn + (two ? 0.3 : 0.16)); const at = new THREE.Vector3(CX + 1.95, 1, 1.32); void ctx.player.act('crank', at); if (two) void wick!.act('crank') }, 0.7)
+    const two = !!wick && doing() === 'bench'; target = Math.min(1, turn + (two ? 0.3 : 0.16)); const at = new THREE.Vector3(CX + 1.95, 1, 1.32); void ctx.player.act('crank', at); if (two) { void wick!.act('crank'); bubble(ctx, 'wick', () => P.copy(wick?.root.position ?? at).setY(1.15).clone(), GRIP[Math.min(grips++, GRIP.length - 1)] as string, 4) } }, 0.7)
   add(CX - 1.95, 0.9, 0.95, 0.85, () => busy ? null : st.ivo || backAgain() ? null : 'Wind Ivo\'s clock', () => void setIvo(), 0.8)
   add(CX - 1.75, 1.3, -1.35, 0.85, () => 'Read a letter', () => say(LETTERS[k++ % LETTERS.length], 'From Ivo'), 0.25)
   add(CX - 1.95, 0.8, 0.35, 0.75, () => cloth ? 'Look at the sheet' : 'Look at the cases', () => say(cloth ? 'A bench under a sheet. It has been dusted, and then the sheet has been put back along the same creases.' : 'Clock cases, and fresh shavings.'), 0.35)
@@ -140,7 +144,7 @@ function person() {
 export const clockroomSystem: System = {
   name: 'clockroom',
   setup(c) {
-    ctx = c; c.save.slice<typeof st>('clockroom', { save: () => ({ ...st }), load: d => { Object.assign(st, { up: 0.42, at: 0, ivo: '' }, d) } })
+    ctx = c; doors.add('wick'); c.save.slice<typeof st>('clockroom', { save: () => ({ ...st }), load: d => { Object.assign(st, { up: 0.42, at: 0, ivo: '' }, d) } })
     c.events.on('space', () => { if (owned.has(ID) && !clockRoom.inside && !(c.space.id === 'house' && Math.abs(c.player.position.x - CX) < 5)) { strip(); refresh(true) } })
     c.interactables.add({ space: 'world', position: new THREE.Vector3(DOOR.x + 0.45, c.spaces.world.groundAt(DOOR.x, DOOR.z) + 0.9, DOOR.z - 0.55), radius: 1.05, priority: 1.6, prompt: () => !invited() ? null : 'Up to the clock', interact: () => void enterClockroom(c) })
     dev({ group: 'House', label: 'Behind the clock', find: 'wick ivo clock room post office', state: () => clockRoom.inside ? `Wick: ${doing() ?? 'out'}` : 'Nobody in', actions: { Go: async c => { if (c.space.id !== 'world') await c.enter('world', DOOR.x, DOOR.z, 0); await enterClockroom(c) }, 'Before Ivo': () => { if (shop.people.wick) shop.people.wick.story = 1 }, 'Ivo is back': () => { if (shop.people.wick) shop.people.wick.story = 5 } } })
