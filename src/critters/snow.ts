@@ -30,19 +30,19 @@ export function snowBody() {
     /** Where the gear of this foot lies while nobody is in it; returns 0 lying .. 1 on the foot. */ lie(i: 0 | 1, o: Foot) { const k = i * 6; o.x = lies[k]; o.y = lies[k + 1]; o.z = lies[k + 2]; o.toe = lies[k + 3]; o.yaw = lies[k + 4]; o.roll = lies[k + 5]; return seat[i] }, /** 0 .. 1 the gear is there at all; the poles are in the paws */ get shown() { return shown }, get poles() { return hold },
     reset() { fresh = true; over = 0 },
     step(s: Sport, dt: number, stand: number) {
-      t += dt; const W = want, lean = cl(s.lean ?? 0, -1, 1), pace = cl(s.pace ?? 0), air = cl(s.air ?? 0), plough = cl(s.plough ?? 0) * (1 - air), tuck = ss(0.6, 1, pace) * (1 - plough) * (1 - air) * (1 - Math.abs(lean) * 0.6), tq = s.tumble === undefined ? -1 : cl(s.tumble); W.fill(0)
+      t += dt; const W = want, lean = cl(s.lean ?? 0, -1, 1), pace = cl(s.pace ?? 0), air = cl(s.air ?? 0), plough = cl(s.plough ?? 0) * (1 - air), /* knees bent as soon as it runs */ low = ss(0.1, 0.35, pace) * (1 - air), tuck = ss(0.6, 1, pace) * (1 - plough) * (1 - air) * (1 - Math.abs(lean) * 0.6), tq = s.tumble === undefined ? -1 : cl(s.tumble); W.fill(0)
       const chat = pace * (1 - air) * 0.005 * Math.sin(t * 31) // the snow under them is not quite smooth
       W[IX.wind] = Math.max(pace, air * 0.4); W[IX.ear] = pace * 0.75 + air * 0.2
       if (s.kind === 'ski') {
-        W[IX.y] = 0.24 - 0.012 * plough - 0.035 * tuck - 0.022 * Math.abs(lean) + chat; W[IX.sz] = -0.028; W[IX.pitch] = 0.26 + 0.34 * tuck + 0.06 * Math.abs(lean); W[IX.bRoll] = -lean * 0.5; W[IX.roll] = lean * 0.28; W[IX.twist] = -lean * 0.22; W[IX.headY] = lean * 0.3
-        for (const i of [0, 1] as const) { const d = i ? -1 : 1, x = 0.108; foot(i, d * x, stand - d * x * Math.tan(W[IX.bRoll]) * 0.9, 0.0 + 0.035 * lean * d, 0, 0, 0); if (plough) nudge(i, plough, d * 0.215, stand + 0.004, -0.04, 0, -d * 0.36, d * 0.14)
+        W[IX.y] = 0.24 - 0.012 * plough - 0.034 * low - 0.012 * tuck - 0.016 * Math.abs(lean) + chat; W[IX.sz] = -0.028 - 0.022 * low; W[IX.pitch] = 0.26 + 0.17 * low + 0.17 * tuck + 0.05 * Math.abs(lean); W[IX.bRoll] = -lean * 0.62; W[IX.roll] = lean * 0.16; W[IX.twist] = -lean * 0.22; W[IX.headY] = lean * 0.3
+        for (const i of [0, 1] as const) { const d = i ? -1 : 1, x = 0.108 + 0.022 * low; foot(i, d * x, stand - d * x * Math.tan(W[IX.bRoll]) * 0.9, 0.0 + 0.035 * lean * d, 0, 0, 0); if (plough) nudge(i, plough, d * 0.215, stand + 0.004, -0.04, 0, -d * 0.36, d * 0.14)
           hand(i, d * mix(0.32, 0.37, plough), 0.37, 0.18); hand(i, d * 0.12, 0.4, 0.3, tuck); hand(i, d * 0.38, 0.385 - 0.08 * lean * d, 0.14, Math.abs(lean)) }
-        W[IX.tailY] = -lean * 0.4; W[IX.tailP] = -0.15 - 0.3 * tuck
+        W[IX.tailY] = lean * 0.85; W[IX.tailP] = -0.15 - 0.3 * tuck
         if (air) { W[IX.y] = mix(W[IX.y], 0.27, air); W[IX.pitch] = mix(W[IX.pitch], 0.3, air); for (const i of [0, 1] as const) { const d = i ? -1 : 1; nudge(i, air, d * 0.09, stand + 0.085, 0.015, -0.12, 0, 0); hand(i, d * 0.36, 0.52, 0.04, air) } W[IX.tailP] += 0.35 * air }
       } else if (s.kind === 'board') {
-        const grab = cl(s.grab ?? 0) * air; W[IX.y] = 0.228 - 0.02 * Math.abs(lean) - 0.02 * tuck + chat; W[IX.bYaw] = -1.22; W[IX.bRoll] = -lean * 0.46; W[IX.pitch] = 0.2 + 0.24 * lean + 0.12 * tuck; W[IX.sz] = -0.03; W[IX.twist] = 0.34; W[IX.headY] = 0.72
+        const grab = cl(s.grab ?? 0) * air; W[IX.y] = 0.228 - 0.014 * Math.abs(lean) - 0.026 * low - 0.01 * tuck + chat; W[IX.bYaw] = -1.22; W[IX.bRoll] = -lean * 0.58; W[IX.pitch] = 0.2 + 0.12 * low + 0.24 * lean + 0.06 * tuck; W[IX.sz] = -0.03; W[IX.twist] = 0.34; W[IX.headY] = 0.72
         for (const i of [0, 1] as const) { const d = i ? -1 : 1; foot(i, d * 0.165, stand, 0, 0, d * 0.2); hand(i, d * 0.39, 0.41 + 0.04 * d * lean, 0.07) }
-        W[IX.tailP] = 0.1; W[IX.tailY] = 0.3 - lean * 0.4
+        W[IX.tailP] = 0.1; W[IX.tailY] = 0.3 + lean * 0.7
         if (air) { W[IX.y] = mix(W[IX.y], 0.25, air); for (const i of [0, 1] as const) { const d = i ? -1 : 1; nudge(i, air, d * 0.165, stand + 0.09, 0.01, 0, d * 0.2); hand(i, d * 0.36, 0.52, 0.06, air) } }
         if (grab) { W[IX.y] = mix(W[IX.y], 0.215, grab); W[IX.pitch] = mix(W[IX.pitch], 0.52, grab); W[IX.twist] = mix(W[IX.twist], 0.15, grab); hand(1, -0.055, stand + 0.1, 0.165, grab); hand(0, 0.36, 0.6, -0.02, grab) }
       } else if (s.kind === 'skate') {
