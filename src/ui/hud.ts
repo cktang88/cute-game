@@ -63,8 +63,10 @@ export class Hud {
     const k = o.kind ?? 'info', key = (o.title ?? '') + msg, same = [...this.toasts.children].find(c => c.getAttribute('data-m') === key && !c.classList.contains('out')); if (same) return
     const icon = o.icon && this.ctx.items.has(o.icon) ? this.ctx.items.icon(o.icon) : o.icon ?? { item: 'bag', info: 'leaf', good: 'check', warn: 'warn' }[k]
     const t = el('div', 'toast ' + k + (o.title ? ' learnt' : ''), `<i>${iconHtml(icon)}</i><span>${o.title ? `<b>${esc(o.title)}</b>` : ''}${esc(msg).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</span>`); t.dataset.m = key; this.toasts.append(t); while (this.toasts.children.length > 4) this.toasts.firstChild!.remove()
-    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300) }, (o.title ? 5600 : 2600) + msg.length * 45)
+    this.said.set(t, ((o.title ? 5600 : 2600) + msg.length * 45) / 1000)
   }
+  /** How long each notice still stays, in the game's own time: on a slow machine nobody misses one. */
+  private said = new Map<HTMLElement, number>()
   /** A place sign is up or about to be: an arriving letter waits for it, and it for the letter. */
   get signing() { return !!this.bannerEl || this.banners.length > 0 }
   banner(title: string, sub?: string) { this.banners.push([title, sub]) }
@@ -147,6 +149,7 @@ export class Hud {
     const v0 = c.player.velocity, moving = Math.hypot(v0.x, v0.z) > 1; if (!moving) this.wake(1.2); this.quiet -= dt
     const root = document.documentElement; root.classList.toggle('exploring', this.quiet < 0 && !touch)
     let spare = this.rows.size - (innerHeight / zoom < 620 ? 3 : 5); for (const r of this.rows.values()) if (spare-- > 0) r.t = 0 // the oldest make room
+    for (const [t, left] of this.said) if (left - dt > 0) this.said.set(t, left - dt); else { this.said.delete(t); t.classList.add('out'); setTimeout(() => t.remove(), 300) }
     for (const [k, r] of this.rows) if ((r.t -= dt) < 0) { this.rows.delete(k); r.e.classList.add('out'); setTimeout(() => r.e.remove(), 300) }
     this.hints(dt); if (this.hint.classList.contains('on')) this.clearHint()
     if (this.bannerEl && (this.bannerAge += dt) > (settings.reducedMotion ? 1.2 : 1.9)) this.bannerEl.classList.add('kept') // seen: now it gets out of the view's way
