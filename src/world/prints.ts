@@ -26,13 +26,14 @@ uniform sampler2D uPrint; uniform vec3 uPrintAt; uniform float uPrintPx;
 /** Below 0: pressed in. Above: the rim. In parts of the soil's own depth. */
 float printH(vec2 xz){ vec2 t = textureLod(uPrint, xz * ${(1 / SIZE).toFixed(6)}, 0.).rg; return t.g * .5 * (1. - t.r) - t.r; }
 /** xy: how it tips the ground, z: how deep here, w: what light still gets in. D: metres a full print goes down. */
+/** Snow is soft: a deep print, but no wall in it stands steep and its floor is even. */
 vec4 printAt(vec2 xz, vec3 V, vec3 L, float D, float dist){
   vec2 e = abs(xz - uPrintAt.xy); float k = uPrintAt.z * (1. - smoothstep(26., 30., max(e.x, e.y))) * (1. - smoothstep(24., 40., dist)); if (k <= .01) return vec4(0., 0., 0., 1.);
   vec2 slide = V.xz / max(V.y, .22); float z = 0.; for (int i = 0; i < 4; i++) z = mix(z, max(-printH(xz - slide * z), 0.) * D, .7);
-  vec2 q = xz - slide * z, s = vec2(max(uPrintPx, dist * .0016), 0.); float h = printH(q);
+  vec2 q = xz - slide * z, s = vec2(max(uPrintPx * (D > .10 ? 1.9 : 1.), dist * .0016), 0.); float h = printH(q);
   vec2 g = vec2(printH(q + s.xy) - printH(q - s.xy), printH(q + s.yx) - printH(q - s.yx)) * D / (2. * s.x);
   vec2 sun = L.xz / max(L.y, .12); float dark = 0.; for (int i = 1; i <= 3; i++){ float t = float(i) * .33 * D; dark = max(dark, printH(q + sun * t) * D - h * D - t); }
-  return vec4(-clamp(g, -1.6, 1.6) * k, max(-h, 0.) * k, 1. - k * (.5 * smoothstep(0., .5 * D, dark) + .22 * max(-h, 0.)));
+  g /= 1. + length(g) * (D > .10 ? .95 : .35); return vec4(-g * k, max(-h, 0.) * k, 1. - k * (.5 * smoothstep(0., .5 * D, dark) + .22 * max(-h, 0.)));
 }`
 const vert = /* glsl */`in vec4 iA; in vec4 iB; out vec2 vQ; flat out vec4 vB; flat out float vLen;
 void main(){ vec2 c = position.xy * 2. - 1., f = vec2(sin(iA.z), cos(iA.z)), r = vec2(f.y, -f.x); float len = iB.w, wide = iB.x > 2.5 && iB.x < 3.5 ? iA.w * .5 + .16 : iA.w * .95 + .06, tall = iB.x > 2.5 && iB.x < 3.5 ? len * .5 + iA.w * .5 + .16 : wide;
@@ -76,9 +77,9 @@ export const filled = { now: 0 }
 export const inWindow = (x: number, z: number) => Math.abs(x - cx) <= 28 && Math.abs(z - cz) <= 28
 function stamp(kind: PrintKind, x: number, z: number, yaw: number, size: number, depth: number, x2 = x, z2 = z) {
   if (!map || Math.abs(x - cx) > 29 || Math.abs(z - cz) > 29) return; const soft = softAt(x, z); if (soft < 0.3) return
-  if (kind === 'paw' && S.snow > 0.5 && (Math.abs(x) > 256 || Math.abs(z) > 256)) stamp('body', x, z, yaw, size * 1.5, depth * 0.62) // snow gives way all round the paw: a deep soft hole, the toes at the bottom of it
+  if (kind === 'paw' && S.snow > 0.5 && (Math.abs(x) > 256 || Math.abs(z) > 256)) stamp('body', x, z, yaw, size * 1.5, depth * 0.52) // snow gives way all round the paw: a deep soft hole, the toes at the bottom of it
   let len = 0; if (kind === 'furrow') { const dx = x - x2, dz = z - z2; len = Math.hypot(dx, dz); if (len > 6) return; if (len > 0.01) yaw = Math.atan2(dx, dz); x = (x + x2) / 2; z = (z + z2) / 2 }
-  seed = (seed * 16807 + 0.317) % 1; const k = KINDS.indexOf(kind), r = size + len / 2 + 0.3, u = mod(x), v = mod(z), d = Math.min(1, depth * soft)
+  seed = (seed * 16807 + 0.317) % 1; const k = KINDS.indexOf(kind), r = size + len / 2 + 0.3, u = mod(x), v = mod(z), d = Math.min(1, depth * soft * (kind === 'paw' && S.snow > 0.5 && (Math.abs(x) > 256 || Math.abs(z) > 256) ? 0.5 : 1))
   for (const a of [0, -SIZE, SIZE]) if (u + a > -r && u + a < SIZE + r) for (const b of [0, -SIZE, SIZE]) if (v + b > -r && v + b < SIZE + r) put(k, u + a, v + b, yaw, size, d, len)
 }
 export function setupPrints(ctx: Ctx) {
