@@ -5,7 +5,7 @@ import { plantMat } from '../gather/materials.ts'
 import { filling, plain } from './fillings.ts'
 import { lookOf, type Look } from './looks.ts'
 import type { Good, Tone } from './goods.ts'
-const CRUST: Record<Tone, [string, string]> = { p: ['#e2b878', '#c08a48'], g: ['#c07a34', '#7c3c16'], d: ['#93512a', '#54260f'] }
+const CRUST: Record<Tone, [string, string]> = { p: ['#e2b878', '#c08a48'], g: ['#d99648', '#93501f'], d: ['#a4622f', '#643014'] }
 /** Baked colour at a place: patchy, darker on top. */
 const crust = (t: Tone, p: readonly number[], up: number): RGB => { const [a, b] = CRUST[t]; return mix(mix(C(a), C(b), n3(p[0] * 6 + 2, p[1] * 6, p[2] * 6) * 0.55 + up * 0.5), C('#3c1a0a'), ss(0.66, 0.8, n3(p[0] * 27, p[1] * 27, p[2] * 27)) * 0.35) }
 /** A round loaf: one long cut that opened into an ear, a leaf of small ones beside it, and the rings of its basket in flour. */

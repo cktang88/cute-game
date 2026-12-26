@@ -1,6 +1,6 @@
 /** The loaf on the board: rounded, floured, cut with a blade, and watched through the oven door. Units as the cafe's: the loaf is about 1 across the shoulders. */
 import * as THREE from 'three'
-import { Dressing } from './set.ts'
+import { Dressing, Glow } from './set.ts'
 import { settings } from '../../core/settings.ts'
 import { lookOf, type Look } from '../looks.ts'
 import { hearth, indoors, NOISE_SUMS, Paw, room, S, steelMaterial, V, woodMaterial } from '../../cafe/cup/kit.ts'
@@ -15,13 +15,15 @@ vec4 cutAt(vec2 p){ return texture2D(tCut,p/${(2 * W).toFixed(2)}+.5); }
 /** how far a cut has opened here: half its width */
 float gape(vec4 m){ return m.b*mix(.012,.115,smoothstep(.02,.38,uBake)); }
 vec3 loafAt(vec3 d){
-  float up=max(d.y,0.),side=pow(max(0.,1.-d.y*d.y),d.y<0.?.16:.40),len=max(1e-4,length(d.xz)); vec2 a=d.xz/len;
+  float up=max(d.y,0.),side=pow(max(0.,1.-d.y*d.y),d.y<0.?.07:.40),len=max(1e-4,length(d.xz)); vec2 a=d.xz/len;
   float spring=smoothstep(.02,.34,uBake),r=${R.toFixed(2)}*side*(1.-.05*spring);
-  { vec2 b=pow(abs(a)+1e-4,vec2(3.4)); r*=mix(1.,1./pow(b.x+b.y,1./3.4),uForm.z*smoothstep(.3,1.,uRound)); } r*=1.-uForm.x*smoothstep(.35,-.2,d.y)*(.15+.045*cos(atan(a.y,a.x)*13.))*smoothstep(.5,1.,uRound);
+  /* nobody shapes a perfect dome */ { float t=atan(a.y,a.x); r*=1.+.030*sin(t+.8)+.026*sin(t*2.+2.1)+.012*sin(t*5.); }
+  { vec2 b=pow(abs(a)+1e-4,vec2(3.4)); r*=mix(1.,1./pow(b.x+b.y,1./3.4),uForm.z*smoothstep(.3,1.,uRound)); } r*=1.-uForm.x*smoothstep(.72,-.1,d.y)*(.17+.075*cos(atan(a.y,a.x)*12.))*smoothstep(.5,1.,uRound);
   float rag=1.-uRound; r*=1.+rag*(.10*sin(atan(a.y,a.x)*3.+d.y*3.)+.07*sin(atan(a.y,a.x)*7.+1.)+.05*(f1(a*3.+d.y)-.5));
   float h=mix(.36,.50,uRound)+.17*spring; vec3 p=vec3(a.x*r,d.y>0.?.16+h*pow(up,.88):.16*(1.+d.y),a.y*r);
-  { float q=length(p.xz),t=step(0.,d.y)*smoothstep(.45,1.,uRound); p.y+=uForm.x*t*(.19*sqrt(max(0.,1.-q*q/.2304))-.075*exp(-pow((q-.51)/.06,2.)));
+  { float q=length(p.xz-vec2(.045,.03)*uForm.x),t=step(0.,d.y)*smoothstep(.45,1.,uRound); p.y+=uForm.x*t*(.19*sqrt(max(0.,1.-q*q/.2304))-.075*exp(-pow((q-.51)/.06,2.)));
     float f=abs(p.x)-.35; p.y-=uForm.y*t*(.17*exp(-pow(f/.075,2.))+.05*smoothstep(0.,.5,f))*smoothstep(1.05,.75,abs(p.z)); }
+  p.y*=1.+.055*a.x*side+.03*a.y*side;
   p.y+=rag*.12*(f1(d.xz*4.)-.5)*step(0.,d.y); p.y*=1.-.22*uSquash; p.xz*=1.+.09*uSquash; p.xz+=uLean*p.y*.5;
   float top=smoothstep(.0,.30,d.y); vec4 m=cutAt(p.xz); float e=m.r*${REACH.toFixed(2)},g=gape(m),s=m.g*2.-1.;
   float in_=1.-smoothstep(g*.25,g+.035,e); p.y-=top*in_*(.018+.050*spring)*m.b;
@@ -35,7 +37,7 @@ export class LoafStage {
   private u = { uRound: { value: 0 }, uBake: { value: 0 }, uSquash: { value: 0 }, uLean: { value: new THREE.Vector2() }, tCut: { value: this.tex }, uNuts: { value: 0 }, uTime: { value: 0 }, uForm: { value: new THREE.Vector3() }, uRings: { value: 1 }, uSize: { value: new THREE.Vector3(1, 1, 1) }, uDough: { value: new THREE.Color(1, 1, 1) }, uCrust: { value: new THREE.Color(1, 1, 1) }, uShine: { value: 0 }, uCrack: { value: 0 }, uBlis: { value: 1 }, uOats: { value: 0 } }
   look: Look = lookOf('')
   private loaf: THREE.Mesh; private board: THREE.Group; private peel: THREE.Mesh; private oven = hearth(1.75, 1.6); private paw = new Paw(true, false, 7); private grip = new Paw(true, true, 7); private blade = new THREE.Group(); private sieve = new THREE.Group(); private key: THREE.DirectionalLight; private sky: THREE.HemisphereLight; private fire: THREE.PointLight[] = []; private k = 0; private show = 0; private pawY = 1.6; private framed = false; private turn = 0
-  private set = new Dressing()
+  private glow = new Glow(this.s); private set = new Dressing()
   private dust: THREE.InstancedMesh; private dp = new Float32Array(260 * 7); private dn = 0; private steam: THREE.Mesh; private su = { uT: { value: 0 }, uOn: { value: 0 } }
   constructor(private r: THREE.WebGLRenderer) {
     const s = this.s; s.environment = room(r); s.background = new THREE.Color('#1c120c'); s.add(this.sky = new THREE.HemisphereLight('#fff3e2', '#6b4a33', 0.5)); const key = this.key = new THREE.DirectionalLight('#fff0d8', 2.3); key.position.set(-4.6, 4.0, -2.8); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 9; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; Object.assign(key.shadow.camera, { left: -3.6, right: 3.6, top: 3.6, bottom: -3.6, near: 1, far: 16 }); s.add(key)
@@ -68,12 +70,12 @@ export class LoafStage {
         // dry ground: plates with floury edges
         vec3 ck=cells(w*3.6+f1(w*5.)*.9); float gap=uCrack*smoothstep(.34,.62,ck.x+.22*(f1(w*11.)-.5))*(1.-in_);
         // the crust: patches, blisters, a darker crown and lips
-        float up=smoothstep(-.25,.95,vD.y),k=clamp(uBake*1.16*(.44+.66*up)+((n-.5)*.62+(fi-.5)*.34)*uBake*.8+lip*.34*uBake-gap*.30*uBake,0.,1.); k=mix(k,clamp(uBake*(.20+.80*up*up+.12*up)+((n-.5)*.34+(fi-.5)*.16)*uBake,0.,1.),uShine); { float qr=length(vO.xz); k=max(0.,k-uBake*(uForm.x*.34*exp(-pow((qr-.51)/.07,2.))*step(.1,vD.y)+uForm.y*.40*exp(-pow((abs(vO.x)-.35)/.075,2.))*step(.05,vD.y))); } vec3 b1=vec3(.72,.36,.125),b2=vec3(.37,.12,.034),b3=vec3(.085,.028,.014); b1=mix(b1,vec3(.80,.46,.15),uShine)*uCrust; b2*=mix(vec3(1.),uCrust,.6);
+        float up=smoothstep(-.25,.95,vD.y),k=clamp(uBake*1.16*(.44+.66*up)+((n-.5)*.75+(f1(w*1.3+5.)-.5)*.8+(fi-.5)*.30)*uBake*.8+lip*.34*uBake-gap*.30*uBake,0.,1.); k=mix(k,clamp(uBake*(.20+.80*up*up+.12*up)+((n-.5)*.34+(fi-.5)*.16)*uBake,0.,1.),uShine); { float qr=length(vO.xz); k=max(0.,k-uBake*(uForm.x*.34*exp(-pow((qr-.51)/.07,2.))*step(.1,vD.y)+uForm.y*.40*exp(-pow((abs(vO.x)-.35)/.075,2.))*step(.05,vD.y))); } vec3 b1=vec3(.72,.36,.125),b2=vec3(.37,.12,.034),b3=vec3(.085,.028,.014); b1=mix(b1,vec3(.80,.46,.15),uShine)*uCrust; b2*=mix(vec3(1.),uCrust,.6);
         vec3 br=k<.36?mix(raw,b1,k/.36):k<.70?mix(b1,b2,(k-.36)/.34):mix(b2,b3,(k-.70)/.30); vec3 c=mix(raw,br,smoothstep(0.,.06,uBake));
         vec3 q1=cells(w*13.+f1(w*20.)*.5),q2=cells(w*31.+9.+f1(w*30.)*.5); float bl=smoothstep(.40*(.4+q1.z),.05,q1.x)*step(.70,q1.y)+.6*smoothstep(.36,.1,q2.x)*step(.62,q2.y); bl*=smoothstep(.16,.5,uBake)*(1.-in_)*smoothstep(.30,.55,f1(w*2.3+7.)+.12); bl*=min(1.,uBlis); bl=min(1.,bl*max(1.,uBlis)); c=mix(c,mix(c*1.28+vec3(.03,.012,.0),b3,step(.78,q1.z)),bl*.5);
         // where it tore open: pale, stretched, stringy, baking last
         vec2 T=vO.xz/2.50+.5,gr=vec2(texture2D(tCut,T+vec2(.012,0.)).r-texture2D(tCut,T-vec2(.012,0.)).r,texture2D(tCut,T+vec2(0.,.012)).r-texture2D(tCut,T-vec2(0.,.012)).r),tn=normalize(vec2(-gr.y,gr.x)+vec2(1e-4,2e-4)); tn*=sign(tn.y+.001);
-        float along=dot(vO.xz,tn),web=smoothstep(.30,.72,f1(vec2(along*9.,e*7.+along*1.5))*.55+f1(vO.xz*11.+3.)*.45); vec3 crumb=mix(vec3(.95,.85,.65),vec3(.84,.60,.31),web*.7); float kb=clamp(uBake*1.05-.18+(web-.4)*.25,0.,1.); crumb=mix(mix(raw*1.03,crumb,smoothstep(.0,.12,uBake)),mix(vec3(.80,.50,.19),vec3(.40,.16,.05),smoothstep(.55,1.,uBake)),kb*.72); c=mix(c,crumb*(.72+.28*smoothstep(0.,g+.001,e)),in_);
+        float along=dot(vO.xz,tn),web=smoothstep(.30,.72,f1(vec2(along*9.,e*7.+along*1.5))*.55+f1(vO.xz*11.+3.)*.45); vec3 crumb=mix(vec3(.95,.85,.65),vec3(.84,.60,.31),web*.7); float kb=clamp(uBake*1.05-.18+(web-.4)*.25,0.,1.); crumb=mix(mix(raw*1.03,crumb,smoothstep(.0,.12,uBake)),mix(vec3(.80,.50,.19),vec3(.40,.16,.05),smoothstep(.55,1.,uBake)),kb*.72); vec3 ho=cells(vO.xz*vec2(15.,11.)+f1(vO.xz*9.)*.8),hq=cells(vO.xz*31.); float hole=(smoothstep(.36*ho.z+.08,.05,ho.x)*step(.35,ho.y)+.7*smoothstep(.3,.08,hq.x)*step(.5,hq.y))*in_*smoothstep(.12,.35,uBake); crumb*=1.-.55*min(1.,hole); c=mix(c,crumb*(.72+.28*smoothstep(0.,g+.001,e)),in_);
         // flour, lying in the rings the basket left
         float rr=length(vO.xz),ringz=.5+.5*sin(rr*56.+atan(vO.z,vO.x)+f1(vO.xz*3.)*1.6),fl=m.a*top*(1.-in_)*(1.-lip*.75); ringz=mix(.62,ringz,uRings); float grain=f1(w*34.); fl=clamp(fl*(.34+.74*smoothstep(.15,.85,ringz)*(.55+.7*n))+fl*(grain-.5)*.9,0.,1.); c=mix(c,mix(vec3(.96,.93,.86),vec3(.90,.80,.63),smoothstep(.3,.9,uBake)),smoothstep(.12,.62,fl)*.90*(1.-uOats)); c=mix(c,vec3(.93,.87,.75),gap*.55);
         // rolled oats, each lying its own way
@@ -81,14 +83,14 @@ export class LoafStage {
         // nuts, just under the skin
         if(uNuts>0.){ vec3 nu=cells(w*4.2+3.); float o=smoothstep(.27,.20,nu.x+.10*(f1(w*13.)-.5))*step(.45,nu.y)*uNuts; c=mix(c,mix(vec3(.36,.19,.085),vec3(.16,.07,.03),uBake)*(.7+.6*f1(w*22.)),o*(1.-in_*.4)); bump_+=o*.02; }
         // burnt flour and shadow where it meets the board
-        c*=mix(.62,1.,smoothstep(.0,.22,vO.y)); bump_-=gap*.035; bump_+=bl*.0042*(1.-uShine)+(mi-.5)*.0045*smoothstep(.1,.5,uBake)*(1.-.8*uShine)+(f1(w*7.)-.5)*.02*smoothstep(.1,.5,uBake)*(1.-.75*uShine)+(fi-.5)*.012*(1.-uRound)+web*in_*.006*spring+smoothstep(.12,.62,fl)*.0025+(ringz-.5)*.005*top*m.a; wet_=(1.-smoothstep(.0,.25,uBake))*(1.-fl); diffuseColor.rgb=c;`)
+        c*=mix(.62,1.,smoothstep(.0,.22,vO.y)); bump_-=gap*.035; bump_+=bl*.0042*(1.-uShine)+(mi-.5)*.0045*smoothstep(.1,.5,uBake)*(1.-.8*uShine)+(f1(w*7.)-.5)*.02*smoothstep(.1,.5,uBake)*(1.-.75*uShine)+(fi-.5)*.012*(1.-uRound)+web*in_*.006*spring-hole*.012+smoothstep(.12,.62,fl)*.0025+(ringz-.5)*.005*top*m.a; wet_=(1.-smoothstep(.0,.25,uBake))*(1.-fl); diffuseColor.rgb=c;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.74,.52,wet_),.24,uShine*smoothstep(.0,.3,uBake)*.95+uShine*.2);')
         .replace('#include <normal_fragment_maps>', `{ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float dt=dot(px,r1); vec3 gd=sign(dt)*(dFdx(bump_)*r1+dFdy(bump_)*r2); normal=normalize(abs(dt)*normal-gd*1.6); }`)
         .replace('void main() {', 'void main() { bump_=0.; wet_=0.;')
     }; return m
   }
   private makeBoard() {
-    const g = new THREE.Group(), bm = new THREE.MeshStandardMaterial({ color: '#d9b98a', roughness: 0.86 }); bm.onBeforeCompile = sh => { sh.uniforms.uSize = this.u.uSize; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO; uniform vec3 uSize; ${NOISE_SUMS}`).replace('#include <map_fragment>', `vec2 p=vO.xz; float g=f1(vec2(p.x*1.1,p.y*24.))*.6+f1(vec2(p.x*3.,p.y*88.))*.4; vec3 c=mix(vec3(.40,.245,.12),vec3(.64,.44,.255),g); c*=1.-smoothstep(.012,.0,abs(fract(p.y*.8+.3)-.5))*.5; float r=length(p/uSize.xz); float fl=smoothstep(.60,.28,abs(f1(p*2.1+4.)-.52)*2.+max(0.,r-1.25)*.7)*(.5+.6*f1(p*13.)),grit=smoothstep(.60,.78,f1(p*46.))*smoothstep(2.1,1.,r)*.45; c=mix(c,vec3(.93,.88,.79),clamp(fl*.72+grit*.5,0.,.92)); c*=mix(.20,1.,smoothstep(.90,1.05,r))*mix(.62,1.,smoothstep(.95,1.5,r)); diffuseColor.rgb=c;`) }
+    const g = new THREE.Group(), bm = new THREE.MeshStandardMaterial({ color: '#d9b98a', roughness: 0.86 }); bm.onBeforeCompile = sh => { sh.uniforms.uSize = this.u.uSize; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO; uniform vec3 uSize; ${NOISE_SUMS}`).replace('#include <map_fragment>', `vec2 p=vO.xz; float g=f1(vec2(p.x*1.1,p.y*24.))*.6+f1(vec2(p.x*3.,p.y*88.))*.4; vec3 c=mix(vec3(.40,.245,.12),vec3(.64,.44,.255),g); c*=1.-smoothstep(.012,.0,abs(fract(p.y*.8+.3)-.5))*.5; float r=length(p/uSize.xz); float fl=smoothstep(.60,.28,abs(f1(p*2.1+4.)-.52)*2.+max(0.,r-1.25)*.7)*(.5+.6*f1(p*13.)),grit=smoothstep(.60,.78,f1(p*46.))*smoothstep(2.1,1.,r)*.45; c=mix(c,vec3(.93,.88,.79),clamp(fl*.72+grit*.5,0.,.92)); c*=mix(vec3(.10,.045,.025),vec3(1.),smoothstep(.90,1.035,r))*mix(vec3(.66,.50,.40),vec3(1.),smoothstep(.96,1.55,r)); diffuseColor.rgb=c;`) }
     const sh = new THREE.Shape(), a = 2.35, b = 1.6, q = 0.24; sh.moveTo(-a + q, -b); sh.lineTo(a - q, -b); sh.quadraticCurveTo(a, -b, a, -b + q); sh.lineTo(a, b - q); sh.quadraticCurveTo(a, b, a - q, b); sh.lineTo(-a + q, b); sh.quadraticCurveTo(-a, b, -a, b - q); sh.lineTo(-a, -b + q); sh.quadraticCurveTo(-a, -b, -a + q, -b); const o = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 4, curveSegments: 10 }).rotateX(-Math.PI / 2).translate(0, -0.092, 0), bm); o.castShadow = o.receiveShadow = true; g.add(o); return g
   }
   /** A baker's blade: thin steel bowed over a stick. */
@@ -148,7 +150,7 @@ export class LoafStage {
     if (v === 'shape') { P.position.set(x, y, z + 0.24); P.rotation.set(0.34 - 0.14 * this.lean, -0.2 - x * 0.12, 0) }
     else if (v === 'flour') { const j = this.lean * Math.sin(this.t * 34) * 0.03; this.sieve.position.set(x + j, y, z); P.position.set(x + j, y + 0.03, z + 1.12); P.rotation.set(0.2, -0.05, 0) }
     else { this.blade.position.set(x, y, z); this.blade.rotation.set(0.55, -0.5, 0.35); P.position.set(x - 0.42 + 0.02, y + 0.62, z + 0.92); P.rotation.set(0.5, -0.32, 0) }
-    this.steam.visible = v === 'done'; if (v === 'done' && !this.set.g.visible) this.set.lay(0, 1.2 * Math.max(1, u.uSize.value.x * 0.82), -0.12); this.set.g.visible = v === 'done'; this.su.uT.value = this.t; this.su.uOn.value += ((v === 'done' ? 1 : 0) - this.su.uOn.value) * (1 - Math.exp(-dt * 1.5))
+    this.glow.set(this.sink, this.key, this.sky, this.s); this.steam.visible = v === 'done'; if (v === 'done' && !this.set.g.visible) this.set.lay(0, 1.2 * Math.max(1, u.uSize.value.x * 0.82), -0.12); this.set.g.visible = v === 'done'; this.su.uT.value = this.t; this.su.uOn.value += ((v === 'done' ? 1 : 0) - this.su.uOn.value) * (1 - Math.exp(-dt * 1.5))
     const X = new THREE.Matrix4(); for (let i = 0; i < 260; i++) { const o = i * 7, d = this.dp; if (d[o + 6] > 0) { d[o + 6] -= dt * 1.6; d[o + 4] -= dt * 2.4; for (let j = 0; j < 3; j++) d[o + j] += d[o + 3 + j] * dt; if (d[o + 1] < 0) d[o + 6] = 0 } const q = d[o + 6] > 0 ? 0.6 + 0.4 * d[o + 6] : 0; X.makeScale(q, q, q).setPosition(d[o], d[o + 1], d[o + 2]); this.dust.setMatrixAt(i, X) } this.dust.instanceMatrix.needsUpdate = true
     { const s = u.uRound.value * 3 + u.uBake.value * 5 + u.uSquash.value * 7 + u.uLean.value.x * 11 + u.uLean.value.y * 13; if (Math.abs(s - this.cast) > 1e-4) { this.cast = s; lens.touch(this.s) } }
     if (!blind) lens.shoot(this.r, this.s, this.cam, V(0, 0.45, 0.2), 0.03, 0.06)
