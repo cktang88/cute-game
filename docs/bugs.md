@@ -78,6 +78,7 @@ Found by `tools/wander.mjs`, which plays at random with real keys and a real mou
 | M14 | Behind an armchair, a stand or a cupboard the hero can be shut in a pocket a hand wide | House, x 9.8 z 1.9 | 1 | critters | fixed: about a second of trying, then a hop out. `tools/pockets.mjs` tries every spot |
 | M15 | Between a small table and a wall the hero is squeezed into the wall, or carried backwards | House, x -9.6 z 2.4 | 2 | critters | fixed, `tools/pockets.mjs`, `tools/wander.mjs` |
 | M16 | Landing on furniture, the hero is eased off it for half a second and may face the other way | Jump on to a chair in the house | 3 | critters | open, small |
+| M17 | In the first 20 seconds the picture stands still whenever a neighbour of a new kind appears, up to 1.4 s at a time | Load on a slow computer, look at the village | 1 | critters | fixed: bodies are built by a worker from the start, `tools/bodies.mjs` |
 ## Interface
 
 Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).

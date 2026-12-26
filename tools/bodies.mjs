@@ -1,0 +1,11 @@
+/** Bodies built by the worker are the same as those built on the spot, number for number, and are there before anybody needs them. node tools/bodies.mjs */
+import { open } from './lib.mjs'
+const g = await open({ w: 320, h: 180, q: 'low' })
+const r = await g.page.evaluate(async () => {
+  const B = await import('/src/critters/body.ts'), { came } = await import('/src/critters/grow.ts'), { SPECIES, KEEPERS } = await import('/src/critters/species.ts'), out = [], all = [...SPECIES, ...KEEPERS], ready = performance.now() | 0; globalThis.requestAnimationFrame = () => 0
+  for (let i = 0; i < 300 && Object.keys(came).length < all.length; i++) await new Promise(r => setTimeout(r, 100))
+  out.push(`page ready after ${ready} ms; bodies ${Object.entries(came).sort((a, b) => a[1] - b[1]).map(e => e.join(' ')).join(', ')}`); let bad = all.length - Object.keys(came).length, slow = 0, n = 0
+  for (const s of all) { const w = B.grown.get(s); if (!w) continue; n++; const t = performance.now(), h = B.grow(s); slow = Math.max(slow, performance.now() - t); const same = (a, b, what) => { const X = Object.keys(b.attributes).sort(), Y = Object.keys(a.attributes).sort(); let ok = X.join() === Y.join() && a.index.count === b.index.count && a.instanceCount === b.instanceCount && a.index.array.every((v, i) => v === b.index.array[i]); if (ok) for (const k of X) { const p = a.attributes[k], q = b.attributes[k]; if (p.itemSize !== q.itemSize || p.constructor.name !== q.constructor.name && !!p.isInstancedBufferAttribute !== !!q.isInstancedBufferAttribute || p.array.constructor !== q.array.constructor || !p.array.every((v, i) => v === q.array[i])) ok = false } if (!ok) { bad++; out.push(`FAIL ${s} ${what} differs`) } }
+    w.skins.forEach((k, i) => same(k, h.skins[i], 'skin ' + i)); if (!!w.locks !== !!h.locks) { bad++; out.push(`FAIL ${s} locks`) } else if (h.locks) same(w.locks, h.locks, 'locks'); if (!w.px.every((v, i) => v === h.px[i])) { bad++; out.push(`FAIL ${s} markings`) } }
+  out.push(`${n} compared (the others were already in use), slowest on the spot ${slow | 0} ms, ${bad} bad`); return [out, bad] })
+console.log(r[0].join('\n')); const e = g.logs.filter(l => /^(error|pageerror)/.test(l)).slice(0, 4); if (e.length) console.log(e.join('\n')); await g.close(); process.exit(r[1] || e.length ? 1 : 0)
