@@ -42,8 +42,9 @@ export function openAlbum(ctx: Ctx, back?: () => void) {
 }
 /** Is the lens inside a piece of furniture? */
 const inPiece = (p: THREE.Vector3) => home.items.some(t => { const k = furn(t); if (['rug', 'wall', 'window', 'ceiling'].includes(k.kind) || k.size[1] < 0.3 || p.y > t.y + k.size[1] + 0.1 || Math.abs(t.x - p.x) > 3 || Math.abs(t.z - p.z) > 3) return false; const q = Math.cos(t.r), s = Math.sin(t.r), x = p.x - t.x, z = p.z - t.z; return Math.abs(x * q - z * s) < k.size[0] / 2 + 0.12 && Math.abs(x * s + z * q) < k.size[2] / 2 + 0.12 })
-export function openCamera(ctx: Ctx) {
-  if (on) return; on = true
+/** `from`: the lens stands there already, looking at `to`. */
+export function openCamera(ctx: Ctx, view?: { from: THREE.Vector3; to: THREE.Vector3; fov?: number }) {
+  if (on) return; on = true; if (view) { const m = new THREE.Matrix4().lookAt(view.from, view.to, new THREE.Vector3(0, 1, 0)); kept.at = { p: view.from.clone(), q: new THREE.Euler().setFromRotationMatrix(m, 'YXZ') }; kept.hide = false; kept.roll = 0; kept.fov = view.fov ?? kept.fov }
   const un = ctx.input.lock('photo'), C = ctx.cam.camera, P = C.position.clone(), q = new THREE.Euler().setFromQuaternion(C.quaternion, 'YXZ'), me = ctx.player.position.clone(), keys = new Set<string>(), root = E('house-snapmode')
   let fov = kept.fov || C.fov, roll = kept.roll, soft = kept.soft, hide = !!kept.at && kept.hide /* put down, it is forgotten: next time you are in the picture again */, down = false, front = false; if (kept.at) { P.copy(kept.at.p); q.copy(kept.at.q); kept.at = null }; document.exitPointerLock?.()
   const K = (k: string) => `<kbd>${k}</kbd>`
