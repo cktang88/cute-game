@@ -4,7 +4,7 @@ import type { Counter, Step } from '../../cafe/counter.ts'
 import { lens } from '../../cafe/cup/lens.ts'
 import { NOISE_SUMS, S } from '../../cafe/cup/kit.ts'
 import { filling } from '../fillings.ts'
-import { Bench } from './bench.ts'
+import { Bench, browned } from './bench.ts'
 import type { Baked } from './hands.ts'
 const TAU = Math.PI * 2, rnd = (i: number) => { const q = Math.sin(i * 57.3 + 1.9) * 43758.5453; return q - Math.floor(q) }
 export const SIX = 6
@@ -72,7 +72,7 @@ export const small = (kind: 'scone' | 'turnover', fills: string[]): ((c: Counter
     b.at.lerp(to, 1 - Math.exp(-dt * 22)); if (Math.abs(b.at.x) > 1.95) b.at.x = Math.sign(b.at.x) * 1.95; b.lean += ((press ? 1 : 0) - b.lean) * (1 - Math.exp(-dt * 18))
     if (ph === 'cut') { if (press) { tap_ = !was || auto; was = true } if (tap_) { const q = auto || keyed ? to : b.at; b.dipIn(); if (b.press(q.x, q.y)) { ctx.audio.play('dough', { pitch: 1.2, volume: 0.35 }); no = 0 } else { no = 1.6; ctx.audio.play('rustle', { volume: 0.15 }) } } no -= dt; const n = b.cuts.length; if (!auto) { c.words(no > 0 && n < SIX ? 'That would take a bite from something. A little further over.' : !n ? 'The fruit is in the dough already. Press the cutter down, and do not twist it.' : n < SIX ? `${['', 'One', 'Two', 'Three', 'Four', 'Five'][n]} of six. Close together, or the scraps win.` : 'Six. On to the tray with them.'); offer(...(n >= SIX ? [['Into the oven', () => go('oven')] as Go] : n > 0 ? [['The rest from scraps', () => go('oven')] as Go] : [])) } else if (n >= SIX && clock > 0.5) go('oven') }
     else if (ph === 'fold') { if (press && !(auto || keyed)) { if (held_ < 0) held_ = b.under(b.at.x, b.at.y) } if (press && held_ >= 0) b.pull(held_, b.at.y); const n = b.folded; if (n > heard) { heard = n; ctx.audio.play('place', { pitch: 1.2 + n * 0.05, volume: 0.4 }) } if (!auto) { c.words(!n ? 'Take the far corner, and draw it over the fruit towards you.' : n < SIX ? 'The edges find each other. Next one.' : 'Six, shut tight. Two slits in each, for the steam.'); offer(...(n >= SIX ? [['Into the oven', () => go('oven')] as Go] : [])) } else if (n >= SIX && clock > 0.4) go('oven') }
-    else if (ph === 'oven') { b.colour = Math.min(1, b.colour + dt * 0.07); if (!auto) c.words(b.colour < 0.12 ? 'Take them out when you like the colour. They never burn.' : b.colour < 0.34 ? 'Up they go.' : b.colour < 0.6 ? 'Gold.' : b.colour < 0.8 ? 'Brown at the edges, and the kitchen knows about it.' : 'Dark now, and unrepentant.'); if (b.colour >= (auto ? 0.52 : 0.97)) go('done') }
+    else if (ph === 'oven') { b.colour = browned(b.colour, dt); if (!auto) c.words(b.colour < 0.12 ? 'Take them out when you like the colour. They never burn.' : b.colour < 0.34 ? 'Up they go.' : b.colour < 0.6 ? 'Gold.' : b.colour < 0.8 ? 'Brown at the edges, and the kitchen knows about it.' : 'Dark now, and unrepentant.'); if (b.colour >= (auto ? 0.52 : 0.97)) go('done') }
     else if (auto && clock > 2.2 && out) give(out)
     if (w && hh) b.draw(dt, w, hh, (c as { blind?: boolean }).blind)
   } }

@@ -34,3 +34,6 @@ export class Bench {
     if (!blind) lens.shoot(this.r, this.s, this.cam, look, 0.03, 0.06)
   }
 }
+
+/** Colour in the oven: quick to gold, then a good quarter of a minute of gold, then slowly dark. A blind player lost the gold in six seconds, while reading. */
+export const browned = (k: number, dt: number) => Math.min(1, k + dt * (k < 0.34 ? 0.075 : k < 0.78 ? 0.030 : 0.045))
