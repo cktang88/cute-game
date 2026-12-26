@@ -243,5 +243,9 @@ Two saves of older builds (yesterday noon, four days old; midnight, four days ol
 | S5 | A save from an older build has no place for what came since, or has it as another kind | Load one | 1 | shop | fixed: every part is made whole on loading; never seen to break, found by reading |
 | S7 | The page closed while Pell looks at the turned light: never a slip for it | `?wide`, reload in that talk | 2 | shop | fixed, by reading |
 | S6 | After Osric's visit is broken off as he sits down, the camera stays on his chair | Only by a move out of the house in the first second | 3 | shop | fixed, `break.mjs guest` |
+| S8 | The moonstone is not found: a wide circle, and no word of what it looks like | Third day, fresh player | 2 | shop | changed: "milky blue", and once one is there the mark sits on the nearest rock that holds one; not played again by a stranger yet |
+| S9 | "Talk to Marlow on the bridge", "Here", and he is above; "Put the kettle on at home" does not say in which room | Fresh player | 2 | shop | fixed: the height and the room are given |
+| S10 | "The box by your door" is ticked and nobody says why | First sale | 3 | shop | fixed: a line says so |
+| S11 | Pell's evening scene throws when one is taken far away in the middle of it | `break.mjs pell` | 3 | shop | fixed |
 
 Tried and sound: every scene (the Evening, the dance, Osric at the door, two people meeting; Pell and Hobday with `?wide`) with every key, Esc ten times, midnight, five in the morning, going home, going far away and loading in the middle; the page really closed in the Evening, the dance, the search for Barnaby, a purchase and a customer. The Evening, left before the dance has lasted eight seconds or closed with the page, is held again: as meant.

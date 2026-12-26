@@ -89,9 +89,9 @@ async function evening() {
     const wide = c.cam.camera.aspect > 1, over = () => c.cam.focus({ position: at(-1.05, 2, wide ? 1.3 : 1.6), target: at(5, -3.9, wide ? 0.35 : -0.3), fov: wide ? 42 : 66, soft: 0 }), faces = () => c.cam.focus({ position: at(2.6, -1.1, 2.65), target: at(0, 0.02, wide ? 0.62 : 0.4), fov: wide ? 32 : 50, soft: 0.6 })
     faces(); await wait(0.6); await fade(false)
     await tete(c, b, async say => {
-      await say([ALLWELL[0]]); c.audio.quiet(25); void b.rig!.act('notlook'); await say([ALLWELL[1]]); over(); c.audio.play('ask'); await wait(5.4)
+      await say([ALLWELL[0]]); c.audio.quiet(25); void b.rig?.act('notlook'); await say([ALLWELL[1]]); over(); c.audio.play('ask'); await wait(5.4)
       c.audio.play('answer'); await lift(4.2); await wait(1.2); c.audio.play('answer', { volume: 0.8 }); await lift(4); await wait(0.6)
-      faces(); await say(NOTMINE); const i = await say(['happy|It was *answering*.'], WHOSE(!!person('osric').met).map(a => a[0])); await say(WHOSE(!!person('osric').met)[i][1]); await say(RECEIVED); void b.rig!.act('cup'); await say(GIVEN)
+      faces(); await say(NOTMINE); const i = await say(['happy|It was *answering*.'], WHOSE(!!person('osric').met).map(a => a[0])); await say(WHOSE(!!person('osric').met)[i][1]); await say(RECEIVED); void b.rig?.act('cup'); await say(GIVEN)
     }, { staged: true })
     did('pl-answer'); c.save.write(); await fade(true); lamp.visible = false; c.player.teleport(seat.x, seat.z, inland); put(up, inland); c.cam.focus(null); await wait(0.2); await fade(false)
     c.ui.toast(`"${PAGE}"`, { kind: 'good', title: 'A page from Pell' })
