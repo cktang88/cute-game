@@ -1,4 +1,5 @@
 /** Two materials cover everything that grows or glitters. Per-vertex aSurf picks gloss, translucency, glow and metal. */
+import { fusable } from '../core/fuse.ts'
 import * as THREE from 'three'
 import { uniforms as U, WIND_GLSL } from '../core/uniforms.ts'
 import { GAP_GLSL } from '../world/flora/material.ts'
@@ -74,7 +75,8 @@ function organic(o: { /** fruit on a tree: goes when the leaves round it make wa
   m.customProgramCacheKey = () => `mossgather-${!!o.fade}-${!!o.wind}-${!!o.gold}-${!!o.crack}`
   return m
 }
-export const plantMat = organic({}), plantWindMat = organic({ wind: true }), goldMat = organic({ gold: true }), crackMat = organic({ crack: true })
+/** Small still meshes of it are drawn together (core/fuse.ts); its vertex code knows batchingMatrix. */
+export const plantMat = fusable(organic({})), plantWindMat = organic({ wind: true }), goldMat = organic({ gold: true }), crackMat = organic({ crack: true })
 const onTree = new Map<THREE.Material, THREE.Material>([[plantMat, organic({ fade: true })], [goldMat, organic({ fade: true, gold: true })]])
 /** The same material for something that hangs in a tree. */
 export const hanging = (m: THREE.Material) => onTree.get(m) ?? m

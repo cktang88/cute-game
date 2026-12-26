@@ -40,7 +40,7 @@ function paint(to: number) {
   for (let j = from; j < to; j++) for (let i = 0; i < N; i++) {
     const x = (i + 0.5) * STEP - WIDE_HALF, z = (j + 0.5) * STEP - WIDE_HALF, k = (j * N + i) * 4; if (Math.abs(x) < 250 && Math.abs(z) < 250 && Math.hypot(x, z) < 225) continue
     const h = wideHeight(x, z), l = streamLevel(x, z), wet = h - (l > 0 ? l : 0), a = fbm(x * 0.021 + 31, z * 0.021 + 7, 3), b = fbm(x * 0.07 + 3, z * 0.07 + 50, 2), q = noise(x * 0.31, z * 0.31), mass = lerp(0.62, 1.02, smooth(0.38, 0.66, fbm(x * 0.04 + 140, z * 0.04 + 61, 2)))
-    landHere(x, z, w); const p1 = smooth(0.46, 0.6, b), p2 = smooth(0.5, 0.68, a) * (1 - p1), d = duneAt(x, z), marsh = w.saltings * smooth(7, 3.5, h) * smooth(0.12, 0.04, slope(x, z)) * (1 - d)
+    landHere(x, z, w); const p1 = smooth(0.46, 0.6, b), p2 = smooth(0.5, 0.68, a) * (1 - p1), d = duneAt(x, z), marsh = w.saltings * smooth(4.3, 2.6, h) * smooth(0.12, 0.04, slope(x, z)) * (1 - d)
     for (let t = 0; t < 3; t++) {
       let v = 0; for (const id of ids) if (w[id] > 0) { const T = TURF[id]; v += w[id] * lerp(lerp(T[0][t], T[1][t], p1 * 0.85), T[2][t], p2 * 0.8) }
       v = lerp(v, lerp(MARSH[t], LAVENDER[t], smooth(0.52, 0.66, b) * 0.7), marsh); v = lerp(v, lerp(SAND[t], MARRAM[t], smooth(0.4, 0.62, a * 0.6 + b * 0.4)), d)

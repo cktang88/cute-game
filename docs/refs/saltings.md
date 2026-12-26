@@ -43,3 +43,4 @@ Looked at, never committed, traced or shipped. Photographs from geograph.org.uk;
 ## Judge
 Round 1 (fresh, hostile, stills at medium): about 5.3, no pass. Light 6, colour 6, composition 5, cliffs 4, water 4, sand 6.5, plants 4, sky 6.5, night 5.5, style 5.5. Its five: chalk without polygon flakes; marsh and dunes with real plants, creeks and mud; a sea that rolls; something to see near, midway and far in every ordinary view; the panda's build and grounding.
 Changed since, not judged again: chalk in upright planes with broken flints, arch and stack reshaped, sharper rubble, creeks, mud and pans in the marsh.
+The downs were judged apart, on foot: see docs/status/world.md, "The wide country".

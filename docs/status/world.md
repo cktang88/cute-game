@@ -1,5 +1,14 @@
 # World
 
+## The wide country (26 December)
+**Size.** The valley is still 512 m; the country round it is 1536 m, baked by `node tools/wide.mjs` (about 15 s) from `src/world/wide/plan.ts` to `ground.bin` (438 kB). On by default; `?wide=0` leaves it out, `?wide=all` or the developer switch "Open the unfinished lands" opens all of it.
+**Cost, medium, software renderer** (`tools/widediff.mjs`, before the downs were planted): geometry 380 to 453 MB, heap 703 to 894 MB, setup 17.5 to 20.3 s. Smoke now, low: 259 calls and 1.40M triangles, against 179 and 1.15M without. Not measured: high quality, a real graphics card.
+**The downs** (`wide/downs.ts`, `beacon.ts`, `shelf.ts`, `giant.ts`). Flint walls (`WALLS`), gates where roads pass, a fold (222,420), a dew pond (238,408), the chalk hare (saved as 'chalk'), three benches, a shelf with something new every morning at Saltings Cross, a beacon (233,556) that burns until six the next morning (event 'beacon-lit').
+**Prints** in sand, snow and mud, also on the lake's shore.
+**Save names.** `ctx.save.slice` with a name already taken logs an error, and that fails the smoke test.
+**Walking judges, downs only.** Round 1: composition 5, ground 4, plants 4, light 6, interest 3, style 5 (plants not fully sown in its pictures). Round 2: 6, 5, 6, 6, 4, 6. No pass. Changed since and not judged again: beacon, shelf, cope stones, one unbroken path.
+**Open.** Gorse as dark balls (flora). Dark cracks along the cliff's rim by the bench at (249,586), and no white headland in sight there (rocks). The other seven new places of the Saltings are level ground only. All other lands are closed.
+
 **Night, the owner's request** (brief and gates: `docs/refs/night.md`). In: night as a hue and not a darkness (grade), moonlight with soft shadows against violet shade, lamps softer and wider with a glow on the cobbles under the string lights, villagers lit like the player, green moonlit lawns, a bigger moon, large slow stars, a shooting star about once a minute and a shower one night in five (`day.shower`; it has no sound yet). Noon light was not touched by the night work.
 Blind pairs: 10 of 10 night views better than before, dusk a tie. Judge beside Animal Crossing, Hello Kitty and Tiny Glade: bright 7.5, cozy 7.5, cute 8, colour 7, sky 7, light 6.5, calm surfaces 5; best the village 8.5, home, the villager's door and the path 8. **Not a pass** (8 everywhere).
 Gates, midnight, before to now: median L* home 22 to 40, meadow 27 to 41, lake 26 to 36, village 18 to 40; teal 1 to 6%. Missed: home and meadow 2 to 3 over their ceiling, the giant trees far under (18), fine detail 3.0 to 3.3 against 2.6, p1 9 to 14 against under 9. Lit to moon shadow, pool to path and frame time were not measured.
@@ -110,17 +119,18 @@ Player ripples not checked by eye.
 ## Draw calls (high; aim: footbridge under 400, others under 350)
 | spot | at first | now |
 |---|---|---|
-| footbridge | 646 | 394 |
-| river bank | 682 | 406 |
-| lake stool | 584 | 386 |
-| home | not measured alike | 469 |
-| village | 624 (medium) | 447 (407 on medium) |
+| footbridge | 646 | 386 |
+| river bank | 682 | 396 |
+| lake stool | 584 | 376 |
+| home | 469 when first measured alike | 399 |
+| village | 624 (medium) | 447 to 475, by who is about (407 on medium) |
 
-Only the footbridge meets its aim. Largest left: garden (30 at home), Veil Falls (21), wagon (18), rods and other tiny single meshes. Measure with `tools/calls.mjs`.
-- **Still things that share a material**: call `fusable(material)` (`core/fuse.ts`) and small meshes of it are drawn together; hiding, moving or recolouring one works as before. `userData.alone = true` keeps a mesh out. A material whose vertex code reads `modelMatrix` needs the `FUSED_AT` macro (see `explore/material.ts`).
+Only the footbridge meets its aim. Largest left: villagers and stalls, Veil Falls (21), wagon (18), plants (about 113 in the main picture at home). Measure with `tools/calls.mjs`.
+- **Still things that share a material**: call `fusable(material)` (`core/fuse.ts`) and small meshes of it are drawn together; hiding, moving or recolouring one works as before. `userData.alone = true` keeps a mesh out; one taken out of the valley's scene draws itself again. A material whose vertex code reads `modelMatrix` needs the `FUSED_AT` macro (see `explore/material.ts`).
 - **Many pieces that never move**: `Many` (`core/many.ts`), one call a pass with culling and level for each piece.
 - **Shaders** of what is not yet in view are compiled one at a time from the first frame, with a pause after each (`warm` in `pipeline.ts`). A walk through ten places made 28 during play before; now 1 if the game has run 45 s, 24 if only 14 s, on the slow test machine.
-- **Open**: one stall of 5 to 6 s in the first seconds on the test machine, which draws in software. It was there before this work; cause not found, and not measured on a real GPU.
+- **The stall in the first seconds, found.** When the clock jumps (a first-time player leaving the title, sleep, naps, scenes) `sky.ts` drew all 160 tiles of the cloud panorama in one frame and `gi.ts` traced all bounced light twice. In play both are now spread over 20 to 24 frames; at loading and with `?test=1` still at once. Longest frame on high, drawn in software where a usual frame takes 1.2 to 1.6 s: leaving the title 10.2 to 3.2 s, clock jump 9.3 to 1.8 s. On low: 2.6 to 1.6 s, and a clock jump unchanged at 2.4 s (something else, not found). Never measured on a real GPU.
+- **`tools/player.mjs` skips drawing** unless `look: true` or `window.__draw`: times taken with it off leave out the cost of drawing.
 
 ## For other streams
 - Stock lit materials get aerial perspective, cloud shadows, shadows and bounced light with no work. Do not add your own sun or hemisphere light outdoors.

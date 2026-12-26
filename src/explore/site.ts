@@ -32,7 +32,7 @@ export interface Site {
   /** said while nothing here can be handled: what is missing and where it is */ wait?: () => string | null
   /** who offers: 'Marlow' */ who?: string
   /** the lead this belongs to; `id` by default */ lead?: string
-  /** which one to touch is the riddle: the mark is a ring over the whole place until the strong hint */ riddle?: number
+  /** which one to touch is the riddle: the mark is a ring over the whole place until the strong hint */ riddle?: number; /** and what it is that one may touch there, in plain words */ look?: string
 }
 /** Within reach from any side: nobody should have to look for the one spot where the prompt comes. */
 const REACH = 2.1
@@ -85,7 +85,7 @@ export function updateSites(ctx: Ctx, dt: number) {
     woken = true
     if (now && !led && guide !== 'off') { const l = leads.get(now.lead ?? now.id); if (l && (l.state === 'open' || l.state === 'new')) { led = true; if (leads.now !== l && leads.now?.id !== 'pin') { leads.read(l.id); leads.follow(l.id) } } } // the story opens its lead a moment after we arrive
     if (now && calm && Math.hypot(c.x - now.x, c.z - now.z) < now.r && !found.has('at-' + now.id)) { found.add('at-' + now.id); if (guide !== 'off') gaze(ctx, now.from(), now.to(), 2.4, now.fov ?? 40) }
-    helping.site = now; leads.nearer ??= l => { const s = now, p = helping.part; if (!s || (s.lead ?? s.id) !== l.id) return null; if (s.riddle && stage < 2) return { x: s.x, z: s.z, r: s.riddle }; const v = p?.at(); return v ? { x: +v.x.toFixed(1), z: +v.z.toFixed(1) } : null }
+    helping.site = now; leads.nearer ??= l => { const s = now, p = helping.part; if (!s || (s.lead ?? s.id) !== l.id) return null; if (s.riddle && stage < 2) return { x: s.x, z: s.z, r: s.riddle, ...(s.look ? { look: { say: s.look } } : {}) }; const v = p?.at(); return v ? { x: +v.x.toFixed(1), z: +v.z.toFixed(1) } : null }
   }
   // ---- what shines
   let n = 0; const next = now?.parts.find(p => p.when() && (p.due?.() ?? true)) ?? null; helping.part = next; const want = new Set<THREE.Mesh>()

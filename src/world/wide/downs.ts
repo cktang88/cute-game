@@ -7,6 +7,7 @@ import { detailUniform } from '../terrain.ts'
 import { createBeacon } from './beacon.ts'
 import { addTimber, part, timber, type Part, type V3 } from './drift.ts'
 import { roadDist, wideHeight } from './ground.ts'
+import { createShelf } from './shelf.ts'
 import { chalkAt, SITES, WALLS } from './plan.ts'
 
 /** Half the profile, foot to cope: metres out, metres up, and round again. */
@@ -92,19 +93,6 @@ export function createDowns(ctx: Ctx) {
     for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, p = (r: number, h: number): V3 => [x + Math.cos(a) * r, y + h, z + Math.sin(a) * r], q = (r: number, h: number): V3 => [x + Math.cos(a + 0.4488) * r, y + h, z + Math.sin(a + 0.4488) * r]; timber(wood, p(0.34, 4.35), p(0.62, 5.25), 0.024, 0.02, { sides: 6, segs: 2, rough: 0.05, seed: k }); for (const [r, h] of [[0.36, 4.4], [0.5, 4.85], [0.62, 5.24]]) timber(wood, p(r, h), q(r, h), 0.024, 0.024, { sides: 6, segs: 1, rough: 0.05, seed: k + h }) }
     const R = rng(77); for (let k = 0; k < 9; k++) { const a = R() * 6.283; timber(wood, [x + Math.cos(a) * 0.4, y + 4.5 + R() * 0.3, z + Math.sin(a) * 0.4], [x - Math.cos(a) * 0.45, y + 4.75 + R() * 0.45, z - Math.sin(a) * 0.4], 0.06, 0.05, { sides: 7, segs: 3, rough: 0.2, seed: R() }) }
   }
-  fingerpost(ctx, wood); createBeacon(ctx)
+  createShelf(ctx, wood); createBeacon(ctx)
   addTimber(ctx, wood, 'gates')
-}
-/** Where the ways part under the hare. The arms point along the first stretch of each road. */
-function fingerpost(ctx: Ctx, wood: Part) {
-  const W = ctx.spaces.world, x = 80.2, z = 350.4, y = wideHeight(x, z), arms = [['Lighthouse & cliff', 0.76, 2.2], ['The shore, by the pans', -0.66, 1.87], ['Home', 3.42, 2.2]] as const
-  timber(wood, [x, y - 0.6, z], [x + 0.03, y + 2.55, z], 0.1, 0.085, { sides: 8, segs: 6, rough: 0.07, seed: 0.41, square: true }); W.colliders.add({ kind: 'circle', x, z, r: 0.16 })
-  const R = 128, cv = document.createElement('canvas'); cv.width = 700; cv.height = R * 4; const g = cv.getContext('2d')!, t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
-  const draw = () => { g.fillStyle = '#d9d2c0'; g.fillRect(0, 0, 700, R * 4); for (let i = 0; i < 200; i++) { g.fillStyle = `rgba(90,78,60,${0.03 + (i * 37 % 10) / 130})`; g.fillRect(i * 193 % 900, i * 61 % (R * 4), 200 + i * 71 % 500, 1 + i % 3) } g.fillStyle = '#2b2a28'; g.textAlign = 'center'; g.textBaseline = 'middle'
-    arms.forEach(([s], i) => { let px = 92; do g.font = `600 ${px}px "Iowan Old Style", Palatino, Georgia, serif`; while (g.measureText(s).width > 610 && (px -= 4)); g.fillText(s, 350, R * (i + 0.54)) }); t.needsUpdate = true }
-  draw(); void document.fonts?.ready.then(draw)
-  const P: number[] = [], U: number[] = [], w = 1.35, h = 0.25
-  arms.forEach(([, yaw, up], r) => { const ux = Math.sin(yaw), uz = Math.cos(yaw); for (const s of [1, -1]) { const at = (a: number, b: number, d = 0.125) => { P.push(x + ux * a - uz * s * d, y + up + b, z + uz * a + ux * s * d); U.push(s > 0 ? a / w : 1 - a / w, 1 - (r + 0.5 - b / h) / 4) }, tri = (a: [number, number], b: [number, number], c: [number, number]) => { for (const q of s > 0 ? [a, b, c] : [a, c, b]) at(...q) }
-    const q0 = -0.18, e = w, m = h / 2; tri([q0, -m], [e, -m], [e, m]); tri([q0, -m], [e, m], [q0, m]); tri([e, -m], [e + 0.16, 0], [e, m]) } })
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, side: THREE.DoubleSide })); m.name = 'fingerpost'; m.castShadow = m.receiveShadow = true; W.scene.add(m)
 }
