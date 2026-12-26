@@ -42,6 +42,13 @@ function tart(s: Sculpt, g: Good) {
   s.surface({ nu: 48, nv: 5, close: true, s: [0.6, 0.2, 0, 0], c: () => mix(C('#f7e3a6'), C(filling(g.fills[0])!.jam), 0.12), p: (u, v) => { const q = (1 - v) * R * 0.88, A = u * TAU; return [Math.sin(A) * q, 0.12 + 0.012 * v + 0.004 * n3(Math.sin(A) * q * 14, 1, Math.cos(A) * q * 14), Math.cos(A) * q] } })
   let r = R * 0.76, row = 0, i = 0; while (r > 0.02) { const id = g.fills[row % g.fills.length], st = STEP[filling(id)!.cut], n = Math.max(1, Math.round(TAU * r / st)); for (let k = 0; k < n; k++, i++) { const A = k / n * TAU + row * 0.3; piece(s, plain(id), at(Math.sin(A) * r, 0.105, Math.cos(A) * r, 0.18, A, 0), i) } r -= STEP[filling(g.fills[(row + 1) % g.fills.length])!.cut] * 1.02; row++ }
 }
+/** One bun: diamonds in a crust, or pleats round a knot with the fruit looking out. */
+function bunsOf(s: Sculpt, g: Good) {
+  const sweet = g.r.form === 'melon', F = g.fills.length ? C(filling(g.fills[0])!.jam) : C('#7a1836'), R = 0.36
+  s.surface({ nu: s.seg(88, 32), nv: s.seg(30, 14), s: [sweet ? 0.8 : 0.6, 0, 0, 0], p: (u, v) => { const a = u * TAU, q = Math.sin(v * Math.PI * 0.62), y = Math.max(0, Math.cos(v * Math.PI * 0.62) + 0.36) / 1.36, r = R * Math.min(1, q); let h = 0.36 * Math.pow(y, 0.72); const x = Math.cos(a) * r, z = Math.sin(a) * r
+      if (sweet) { const l = (k: number) => { const f = Math.abs((k / 0.15 + 100.5) % 1 - 0.5); return 1 - ss(0.04, 0.16, f) }; h -= 0.022 * Math.max(l((x + z) * 0.7071), l((z - x) * 0.7071)) * ss(0.1, 0.35, y) } else { const e = r / R; h -= 0.034 * (0.5 + 0.5 * Math.sin(a * 10 + (1 - e) * 6)) * ss(1, 0.6, e) * ss(0.03, 0.2, e) + 0.05 * Math.exp(-((e / 0.1) ** 2)) } return [x, h, z] },
+    c: (_u, v, p) => { const x = p[0], z = p[2], e = Math.hypot(x, z) / R; if (!sweet) return mix(F, mix(C('#f8f0e0'), C('#c9b394'), ss(0.62, 0.95, 0.5 + 0.5 * Math.sin(_u * TAU * 10 + (1 - e) * 6)) * ss(1, 0.6, e)), ss(0.10, 0.19, e)); const l = (k: number) => 1 - ss(0.05, 0.15, Math.abs((k / 0.15 + 100.5) % 1 - 0.5)), n = Math.max(l((x + z) * 0.7071), l((z - x) * 0.7071)) * ss(1, 0.9, e); return mix(mix(crust(g.tone, p, 0.5), C('#d08a34'), 0.3), C('#fbe3a4'), Math.max(n * 0.8, ss(0.9, 1, e))) } })
+}
 /** Three strands, back and front by turns. */
 function plait(s: Sculpt, g: Good) {
   const l = even(8), L = lanes(l), K = 0.36, a: [number, number, number] = [0, 0, 0]
@@ -63,7 +70,7 @@ function pie(s: Sculpt, g: Good) {
   const D = [-0.3, -0.15, 0, 0.15, 0.3]; for (let k = 0; k < 2; k++) D.forEach((d, i) => { const half = Math.sqrt(R * R - d * d) * 1.0; s.with(at(0, 0, 0, 0, 0.5 + k * Math.PI / 2, 0), () => s.surface({ nu: s.seg(44, 10), nv: 8, s: [0.3, 0, 0, 0], c: bake, p: (u, v) => { const t = (u * 2 - 1) * half, A = v * TAU; let y = 0.215 + 0.045 * (1 - (t * t + d * d) / (R * R)); D.forEach((e, j) => { y += (((i + j + k) & 1) ? 0.02 : -0.006) * Math.exp(-(((t - (k ? -e : e)) / 0.042) ** 2)) }); return [t, y + Math.sin(A) * 0.012, d + Math.sign(Math.cos(A)) * Math.abs(Math.cos(A)) ** 0.4 * 0.046] } })) })
   s.surface({ nu: 168, nv: 12, close: true, s: [0.28, 0, 0, 0], c: bake, p: (u, v) => { const A = u * TAU, w = Math.cos(A * 28), B = v * TAU, r = R + 0.004 + Math.cos(B) * 0.042 + w * 0.014; return [Math.sin(A) * r, 0.2 + Math.sin(B) * 0.026 + w * 0.009, Math.cos(A) * r] } })
 }
-const MAKE: Partial<Record<string, (s: Sculpt, g: Good) => void>> = { boule, tart, pie, focaccia, plait }
+const MAKE: Partial<Record<string, (s: Sculpt, g: Good) => void>> = { boule, tart, pie, focaccia, plait, melon: bunsOf, steamed: bunsOf }
 const made = new Map<string, THREE.BufferGeometry>()
 export function buildGood(id: string, g: Good, detail = 1) {
   const k = `${id}:${detail}`; let q = made.get(k); if (!q) { const s = new Sculpt(detail); (MAKE[g.r.form] ?? boule)(s, g); made.set(k, q = s.geometry()) }

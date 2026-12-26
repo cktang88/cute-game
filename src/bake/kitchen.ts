@@ -12,7 +12,7 @@ import { oven } from '../house/oven.ts'
 import { room } from '../house/plan.ts'
 import { btn, cap, el, esc } from '../ui/dom.ts'
 import { lazyIcon } from '../ui/journal.ts'
-import { knead, loaf, plait, pie } from './board/hands.ts'
+import { buns, knead, loaf, plait, pie } from './board/hands.ts'
 import { lookOf } from './looks.ts'
 import { best, filling, plain } from './fillings.ts'
 import { encode, type Tone } from './goods.ts'
@@ -41,10 +41,10 @@ function finish(c: Ctx, r: Recipe, fills: string[], tone: Tone, note = '', n = m
 async function byHand<T>(title: string, c: Ctx, f: (k: ReturnType<typeof openCounter>) => Promise<T>) { if (busy) return null; busy = true; let out: T | null = null; await new Promise<void>(res => { const k = openCounter(c, title, res); void f(k).then(v => { out = v; k.close() }) }); busy = false; return out as T | null }
 /** Dough from the bag to under the cloth. Nothing is taken until it is covered. */
 async function mix(c: Ctx, r: Recipe, fills: string[]) {
-  const w = await byHand(cap(r.name), c, k => k.run(knead(fills[0] ? filling(fills[0])!.word.toLowerCase() + 's' : ''))); if (w === null) return
+  const w = await byHand(cap(r.name), c, k => k.run(knead(r.id === 'walnutbread' && fills[0] ? filling(fills[0])!.word.toLowerCase() + 's' : ''))); if (w === null) return
   spend(c, r, fills); did('kneaded'); if (r.id === 'sourdough' && B.jar) B.jar.fed = now(c); B.doughs.push({ r: r.id, fills, at: now(c), work: w, ...many(r) > 1 && { n: many(r) } }); c.ui.toast('Under a cloth, by the range. An hour or two, or as long as you like: it waits for you', { icon: c.items.icon('flour') })
 }
-async function finishLoaf(c: Ctx, d: Dough) { const r = recipe(d.r)!, o = await byHand(cap(r.name), c, k => k.run(r.form === 'plait' ? plait() : loaf(!!d.fills.length, lookOf(d.r)))); if (!o || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); finish(c, r, d.fills, o.tone, o.note, d.n ?? 1) }
+async function finishLoaf(c: Ctx, d: Dough) { const r = recipe(d.r)!, o = await byHand(cap(r.name), c, k => k.run(r.form === 'plait' ? plait() : r.form === 'melon' || r.form === 'steamed' ? buns(d.fills) : loaf(!!d.fills.length, lookOf(d.r)))); if (!o || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); finish(c, r, d.fills, o.tone, o.note, d.n ?? 1) }
 /** Your paws know the way: nothing to do by hand, and it comes out as it did before. */
 function again(c: Ctx, r: Recipe) {
   const l = B.last[r.id]; if (!l || !enough(c, r)) return; const n = many(r); spend(c, r, l.fills); did('kneaded'); if (r.id === 'sourdough' && B.jar) B.jar.fed = now(c)
@@ -62,7 +62,7 @@ async function makePie(c: Ctx, r: Recipe, fills: string[]) { const o = await byH
 /** No yeast, no waiting: mixed, shaped and baked in one go. */
 async function makeQuick(c: Ctx, r: Recipe) { const o = await byHand(cap(r.name), c, k => k.run(loaf(false, lookOf(r.id)))); if (!o) return; spend(c, r, []); did('kneaded'); finish(c, r, [], o.tone, o.note) }
 const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'pie' ? makePie : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
-const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait']
+const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait', 'sweetbun', 'steamed']
 /** Where to go for what is missing. */
 const WHERE: Record<string, string> = { flour: 'Flour comes from wheat, two ears to a sack, at the hopper by Tilly\'s mill.', oats: 'Oats grow between the mill and the village.', sunflower: 'Sunflowers stand round the mill.', poppy: 'Poppies are all over the meadow.', tomato: 'Tomatoes grow in a garden bed. Nettle has the seeds.' }
 const awake = (c: Ctx) => !!B.jar && now(c) - B.jar.fed < NAP
