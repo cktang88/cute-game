@@ -26,10 +26,10 @@ export interface CrabOptions { x: number; z: number; r: number; count: number; /
 
 const cl = THREE.MathUtils.clamp, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), C = (h: string) => new THREE.Color(h), ss = (a: number, b: number, x: number) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x) }
 const CORAL = C('#e07a58'), DEEP = C('#a8432f'), CREAM = C('#fbe9cd'), BLUSH = C('#ff9d92'), DARK = C('#1c0f12')
-type Paint = (x: number, y: number, z: number, n: number[]) => THREE.Color
+export type Paint = (x: number, y: number, z: number, n: number[]) => THREE.Color
 const T = C('#fff')
 /** A sculpted piece, painted by place. */
-function sculpt(parts: Part[], cell: number, paint: Paint, extra: [THREE.BufferGeometry, THREE.Color | ((x: number, y: number, z: number) => THREE.Color), number][] = [], rough = 0.42) {
+export function sculpt(parts: Part[], cell: number, paint: Paint, extra: [THREE.BufferGeometry, THREE.Color | ((x: number, y: number, z: number) => THREE.Color), number][] = [], rough = 0.42) {
   const f = new Field(parts), m = f.mesh(cell), P = [...m.position], N: number[] = [], K: number[] = [], R: number[] = [], I: number[] = [...m.index], n = [0, 0, 0]
   for (let i = 0; i < P.length; i += 3) { f.grad(P[i], P[i + 1], P[i + 2], n); N.push(n[0], n[1], n[2]); const c = paint(P[i], P[i + 1], P[i + 2], n); K.push(c.r, c.g, c.b); R.push(rough) }
   for (const [g, c, r] of extra) { const o = P.length / 3, p = g.attributes.position, q = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(q.getX(i), q.getY(i), q.getZ(i)); const k = typeof c === 'function' ? c(p.getX(i), p.getY(i), p.getZ(i)) : c; K.push(k.r, k.g, k.b); R.push(r) } const x = g.index!; for (let i = 0; i < x.count; i++) I.push(x.getX(i) + o); g.dispose() }
