@@ -23,7 +23,7 @@ const note = (k: string, about = '') => { day = day.filter(d => d[0] !== k); day
 export function dreamsSetup(c: Ctx) {
   ctx = c; const E = c.events, low = (s: string) => s.toLowerCase()
   E.on('valley:mend', d => { if (d.on) note('mend:' + d.id) }); E.on('talk', d => note('talk', d.who)); E.on('sale', () => note('sale')); E.on('craft', () => note('craft')); E.on('crop:harvest', () => note('crop')); E.on('item:add', d => { if (d.from && /^bread/.test(d.id)) note('bread'); else if (d.from && c.items.has(d.id) && c.items.get(d.id).category === 'gem') note('gem') })
-  E.on('poi:discover', d => note('place', d.name)); E.on('house:expand', d => note('room', low(room(d.room as never).name))); E.on('house:place', d => { const f = home.items.find(p => p.id === d.id); if (f) note('thing', low(furn(f).name)) })
+  E.on('poi:discover', d => note('place', d.name)); E.on('house:expand', d => note('room', low(room(d.room as never).name))); E.on('house:place', d => { const f = home.items.find(p => p.id === d.id); if (f && !f.id.startsWith('photo-frame')) note('thing', low(furn(f).name)) })
   c.save.slice<{ had: typeof had; day: typeof day }>('dreams', { save: () => ({ had, day }), load: d => { had = d.had ?? {}; day = d.day ?? [] } })
 }
 export const steeped = () => note('tea')

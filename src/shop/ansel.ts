@@ -21,7 +21,7 @@ import { PEOPLE } from './people/index.ts'
 import type { Say } from './people/types.ts'
 import { eveningTest, eveningTick, setupEvening, morningAfter } from './evening.ts'
 import { rolling, did, h, now, person, rich, S, searching, warm } from './state.ts'
-import { easy, orders, reward, specials, speak, talking, wearIt } from './talk.ts'
+import { easy, meantFor, orders, reward, specials, speak, talking, wearIt } from './talk.ts'
 import { STALL } from './trade.ts'
 import { valley } from '../core/valley.ts'
 import { journal } from '../ui/journal.ts'
@@ -278,6 +278,7 @@ export function setupAnsel(c: Ctx) {
   specials.push((ctx, b) => { const id = b.v.id === 'osric' && ready(ctx) === 'osric' ? [...person('osric').gifts].reverse().find(g => fits(decode(g))) : undefined; return id ? () => hand(ctx, b, id, true) : null })
   specials.push((ctx, b) => { const id = (b.v.id === 'nettle' || b.v.id === 'fennimore') && ready(ctx) === 'ring' ? [...person(b.v.id).gifts].reverse().find(isRing) : undefined; return id ? () => forNobody(ctx, b, id, true) : null })
   orders.push((ctx, b) => (b.v.id === 'nettle' || b.v.id === 'fennimore') && ready(ctx) === 'ring' ? { label: b.v.id === 'nettle' ? 'This was on order, I think.' : 'Somebody ordered this for you.', fits: isRing, take: id => forNobody(ctx, b, id) } : null)
+  meantFor.push((who, id) => who === 'osric' && !S.tale.done.includes('osric') && fits(decode(id)) || (who === 'nettle' || who === 'fennimore') && !S.tale.done.includes('ring') && isRing(id))
   specials.push(morningAfter)
   orders.push((ctx, b) => b.v.id !== 'isolde' && ready(ctx) === 'circlet' ? { label: 'What do you think? It\'s for Isolde.', fits: forIsolde, take: id => minded(ctx, b, id) } : null)
   orders.push((ctx, b) => b.v.id === 'osric' && ready(ctx) === 'osric' ? { label: 'This was on order, I think.', fits: id => fits(decode(id)), take: id => hand(ctx, b, id) } : null)

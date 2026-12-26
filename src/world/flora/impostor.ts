@@ -33,7 +33,8 @@ void main(){ if (vP.y < -.1) discard; vec3 n = normalize(vN); // nothing below g
   if (vI.y > 5.99) { vec3 b = pow(abs(n), vec3(5.)); b /= b.x+b.y+b.z; tone = tri(vP*.36, b).r; if (tone < 1.02-1.6*dot(uD,n)) discard; tone = clamp(.6+(tone-.56)*1.9, .12, 1.); }
   else if (vI.y > 4.9) { if (tx.a < .5) discard; tone = (tone + (tx.g-.5)*.16)*(.72+.5*fract(vH*7.3)); }
   vec2 nn = vec2(dot(n,uR), dot(n,uU));
-  if (vI.y < 4.9 || tuft) { float m = smoothstep(.62,.85,1.-vC.a+(fnoise(vP*2.3)-.5)*.5+n.y*.2); vec3 c = mix(tx.rgb*vC.rgb*mix(.8,1.35,tx.g), mix(vec3(.05,.09,.025),vec3(.16,.22,.05),fnoise(vP*5.)), tuft ? .8 : m*.45); c *= mix(.45,1.,smoothstep(-.05,.6,vP.y))*mix(1.,.3,smoothstep(.22,.5,vP.y/(uBox.z+uBox.y))); c *= min(1., .3/max(.01, dot(c, vec3(.3,.59,.11)))); // and pale bark does not shout through the haze
+  if (abs(vI.y-4.25) < .1) { o0 = vec4(0., nn*.5+.5, 1.); o1 = vec4(sqrt(clamp(vC.rgb*vec3(.54,.55,.60)*mix(.5,1.,vC.a)*mix(.72,1.,smoothstep(-.2,.7,n.y)),0.,1.)), 1.); }
+  else if (vI.y < 4.9 || tuft) { float m = smoothstep(.62,.85,1.-vC.a+(fnoise(vP*2.3)-.5)*.5+n.y*.2); vec3 c = mix(tx.rgb*vC.rgb*mix(.8,1.35,tx.g), mix(vec3(.05,.09,.025),vec3(.16,.22,.05),fnoise(vP*5.)), tuft ? .8 : m*.45); c *= mix(.45,1.,smoothstep(-.05,.6,vP.y))*mix(1.,.3,smoothstep(.22,.5,vP.y/(uBox.z+uBox.y))); c *= min(1., .3/max(.01, dot(c, vec3(.3,.59,.11)))); // and pale bark does not shout through the haze
     // limbs stand in the shade of their crown
     o0 = vec4(0., nn*.5+.5, 1.); o1 = vec4(sqrt(clamp(c,0.,1.)), 1.); }
   else { o0 = vec4(.3+.7*clamp(tone,0.,1.), nn*.5+.5, 1.); o1 = vec4(vC.rgb*.36+.5, vC.a); } }`

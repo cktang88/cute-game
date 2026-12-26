@@ -14,11 +14,12 @@ import { wallDist } from './downs.ts'
 import { along, runDist as run } from './runs.ts'
 import { elderAt, type Elder } from '../wide/districts.ts'
 import { giantAt } from '../wide/giant.ts'
-import { shoreZ } from '../wide/plan.ts'
+import { CHAIR, runAt, shoreZ, tarnAt } from '../wide/plan.ts'
+import { sprinkle } from './picks.ts'
 import { duneAt, soil, soilAt } from '../wide/soil.ts'
 import type { PackedPlant } from './strand.worker.ts'
 /** What the ground tells a plant. World fills one in per question, so nothing is allocated. */
-export interface Ground { y: number; /** 0 level .. 1 upright */ slope: number; /** metres above the water's usual line */ up: number; sand: number; shingle: number; mud: number; grass: number; chalk: number; earth: number; /** metres to the nearest road */ road: number; /** built on, or outside this sowing */ shut: boolean; /** 0..1 level ground of a place: nothing with a trunk */ site: number; /** metres to the shore line, below 0 on land */ shore: number; /** 0..1 how thickly trees stand */ wood: number }
+export interface Ground { y: number; /** 0 level .. 1 upright */ slope: number; /** metres above the water's usual line */ up: number; sand: number; shingle: number; mud: number; grass: number; chalk: number; earth: number; snow?: number; /** metres to the nearest road */ road: number; /** built on, or outside this sowing */ shut: boolean; /** 0..1 level ground of a place: nothing with a trunk */ site: number; /** metres to the shore line, below 0 on land */ shore: number; /** 0..1 how thickly trees stand */ wood: number }
 export type AskGround = (x: number, z: number, out: Ground) => void
 const S = soil()
 /** The shelf at Saltings Cross and the ground one stands on before it. */
@@ -27,7 +28,7 @@ const SHELF = [[79, 361.5], [76, 352]]
 const hare = (x: number, z: number) => Math.abs(x - 122) < 48 && Math.abs(z - 313) < 48 ? giantAt(x, z) : 99
 /** The wide country's own answer. The valley's square is sown by place.ts and understorey.ts. */
 export const askSoil: AskGround = (x, z, g) => { g.shut = Math.max(Math.abs(x), Math.abs(z)) < 256 || isClear(x, z) || hare(x, z) < 1.5 || run(x, z) < 3.2 || Math.hypot(x - 79, z - 361.5) < 1.7; if (g.shut) return
-  soilAt(x, z, S); g.y = S.h; g.up = S.above; g.slope = S.slope; g.sand = S.sand; g.shingle = S.shingle; g.mud = S.mud; g.grass = S.grass; g.chalk = S.chalk; g.earth = S.earth; g.road = S.road; g.site = S.site; g.shore = z - shoreZ(x); g.wood = forestIn(x, z) }
+  soilAt(x, z, S); g.y = S.h; g.up = S.above; g.slope = S.slope; g.sand = S.sand; g.shingle = S.shingle; g.mud = S.mud; g.grass = S.grass; g.chalk = S.chalk; g.earth = S.earth; g.snow = S.snow; g.road = S.road; g.site = S.site; g.shore = z - shoreZ(x); g.wood = forestIn(x, z) }
 /** 0..1 the chalk downs behind the lighthouse; the plants of the marsh and the dunes stay off them. */
 const down = (g: Ground, x: number, z: number) => g.grass * (x < 130 ? up(g.up, 3.4, 5) : up(g.up, 7, 11)) * up(x, 60, 90) * (1 - up(x, 350, 385)) * up(z, 262, 285), lamp = (x: number, z: number) => Math.hypot(x - 174, z - 548), rim = (x: number, z: number) => { const d = hare(x, z); return d < 6 ? 1 - up(d, 2.6, 6) : 0 }
 /** Thickets on the downs, near the path but not on it: something between the ankle and the lighthouse. x, z, reach. */
@@ -58,6 +59,11 @@ const EYE = [-324, -37, 22.8], FACE = [-396, -270, 50], hides = (x: number, z: n
 const fen = (g: Ground, x: number, z: number) => ((g.mud + g.sand * 0.35) * up(g.up, 0.16, 0.4) + g.grass * (1 - up(g.up, 2.2, 3.4))) * (1 - dune(x, z)) * (1 - down(g, x, z))
 /** Whole fields of sea lavender, 20 to 30 m across; stands of cordgrass keep out of their middle. */
 const violet = (x: number, z: number) => up(noise(x / 27 + 51.9, z / 27 - 27.3), 0.38, 0.5), stand = (x: number, z: number) => up(noise(x / 17 + 3.7, z / 17 + 88), 0.55, 0.64) * (1 - 0.75 * violet(x, z)), reds = (x: number, z: number) => patch(x, z, 19, 0.62, 2)
+/** Room for a tree on snow: off the runs, the ice, the chair line, and wherever wide country lets its forest grow. */
+const chair = (x: number, z: number) => { const dx = CHAIR.top[0] - CHAIR.low[0], dz = CHAIR.top[1] - CHAIR.low[1], t = Math.min(1, Math.max(0, ((x - CHAIR.low[0]) * dx + (z - CHAIR.low[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - CHAIR.low[0] - dx * t, z - CHAIR.low[1] - dz * t) }
+const cold = (g: Ground, x: number, z: number) => runAt(x, z) > -4.6 || tarnAt(x, z) > -4.6 || chair(x, z) < 6.5 ? 0 : (g.snow ?? 0) * up(g.wood, 0.02, 0.35) * (1 - up(g.slope, 0.38, 0.55))
+/** The strip along a run, in companies of trees with gaps to look through. */
+const beside = (x: number, z: number) => { const r = runAt(x, z); return r > -60 ? band(r, -13, -4.6, 1.5) * up(noise(x / 17 + 3, z / 17 + 40), 0.36, 0.5) : 0 }
 /** Where the shore's thickets stand: a tall heart in the middle, low ones at its edge. */
 const tama = (g: Ground, x: number, z: number) => (g.sand * 0.6 + g.grass + g.mud * 0.3) * up(g.up, 1.3, 2.4) * patch(x, z, 27, 0.2, 9) * (1 - up(g.slope, 0.2, 0.35)) * (1 - 1 * down(g, x, z))
 const ALL: Rule[] = [
@@ -104,6 +110,12 @@ const ALL: Rule[] = [
   { id: 'seedlings', land: 'elderwood', per: 0.1, size: [0.6, 1.5], wide: 1.2, gap: 2.2, at: (g, x, z) => floor(g) * (0.03 + 0.97 * patch(x, z, 13, 0.34, 64)) * (1 - glade(x, z)) * (1 - elder(x, z).city) },
   { id: 'needles', land: 'elderwood', per: 0.75, size: [0.9, 1.8], wide: 0.5, lies: true, at: (g, x, z) => floor(g) * up(g.wood, 0.1, 0.35) * (0.12 + 0.88 * patch(x, z, 9, 0.6, 65)) * (1 - 0.7 * bed(x, z)) },
   { id: 'vine', land: 'elderwood', per: 0.012, size: [0.85, 1.25], wide: 1.5, gap: 5, solid: 0.3, at: (g, x, z) => leafy(g) * Math.max(patch(x, z, 20, 0.2, 26), 1 - up(Math.hypot(x + 404, z - 104), 14, 34)) },
+  // Whitecap. At Snow Cross the firs stand in companies between the runs; they line the blue one and press on the red one, but never stand on either.
+  { id: 'fir0', land: 'whitecap', per: 0.02, size: [0.7, 1.35], wide: 1.6, gap: 3.4, solid: 0.42, far: true, at: (g, x, z) => cold(g, x, z) * Math.max(patch(x, z, 21, 0.36, 71), beside(x, z)) },
+  { id: 'fir2', land: 'whitecap', per: 0.012, size: [0.75, 1.2], wide: 1.3, gap: 3.2, solid: 0.38, far: true, at: (g, x, z) => cold(g, x, z) * Math.max(patch(x, z, 21, 0.3, 71), 0.6 * beside(x, z)) },
+  { id: 'fir1', land: 'whitecap', per: 0.014, size: [0.7, 1.2], wide: 1.6, gap: 3.6, solid: 0.4, far: true, at: (g, x, z) => cold(g, x, z) * Math.max(patch(x, z, 21, 0.62, 71), beside(x, z)) },
+  { id: 'firling', land: 'whitecap', per: 0.05, size: [0.45, 1.7], wide: 0.7, gap: 1.3, solid: 0.12, far: true, at: (g, x, z) => { const o = patch(x, z, 21, 0.62, 71), i = patch(x, z, 21, 0.36, 71); return cold(g, x, z) * (0.03 + Math.max(0, o - i) * 0.9) * (0.3 + 0.7 * patch(x, z, 9, 0.6, 73)) } },
+  { id: 'rowan', land: 'whitecap', per: 0.022, size: [0.75, 1.3], wide: 1, gap: 2.4, solid: 0.2, reach: true, at: (g, x, z) => cold(g, x, z) * patch(x, z, 19, 0.36, 74) * (1 - patch(x, z, 21, 0.6, 71)) * (1 - beside(x, z)) },
 ]
 const TILE = 32
 const unpack = (q: NonNullable<PackedPlant['shadow']>) => { const o = new THREE.BufferGeometry(); for (const [k, a, n] of q.attrs) o.setAttribute(k, new THREE.BufferAttribute(a, n)); o.setIndex(new THREE.BufferAttribute(q.index, 1)); return o }
@@ -113,6 +125,8 @@ class Pool extends Scatter {
   constructor(name: string, scene: THREE.Scene, lods: Lod[], opt: ScatterOpt, detail: number) { super('land:' + name, scene, lods, new Bag(), opt, detail) }
   settle() { this.fill([...this.tiles.values()]); touch(this) }
 }
+/** The sound of snow sliding off a bough; index.ts knows the ears. */
+export const fell = { play: () => {} }
 export interface Sower { /** do all giants within r metres stand? For a gate that waits for its forest. True where none belong. */ stands(x: number, z: number, r?: number): boolean; /** once a frame, with the place to grow round */ step(x: number, z: number, cleared?: number): void; /** for tests: everything at once */ all(x: number, z: number): Promise<void>; count(): Record<string, number>; /** for tools: x, y, z and size of every plant whose name begins so */ where(id: string): number[][] }
 /** All outer lands, each with its own pools, sown and dropped by itself. */
 export function sowLands(...a: [THREE.WebGLRenderer, THREE.Scene, Set<Collider>, string, AskGround, ((x: number, z: number, out: LandWeights) => LandWeights)?]): Sower {
@@ -160,12 +174,21 @@ function sowLand(land: LandId, gl: THREE.WebGLRenderer, scene: THREE.Scene, coll
     for (const [k, back] of at) RULES.forEach((R, ri) => { const key = ri + k; if (!done.has(key)) return; if (back && !R.solid) { drop(key); idle = 0; return }
       const far = R.far ? afar[R.giant ? 1 : 0] : null; for (const p of [pools.get(R.id)!, far]) { const a = p?.tiles.get(key); if (!p || !a) continue; const b = keep(a); if (b !== a) { if (b.length) p.tiles.set(key, b); else p.tiles.delete(key); dirty.add(p) } }
       const own = bodies.get(key); if (own) bodies.set(key, own.filter(c => { const gone = isClear(c.x, c.z); if (gone) colliders.delete(c); return !gone })) }) }
+  /** Whoever brushes past a loaded fir gets its snow. One in three has frozen hard and keeps it. */
+  const falls: number[][] = [], pour = () => { const now = performance.now(); while (falls.length && falls[0][0] <= now) { const f = falls.shift()!; sprinkle(f[1], f[2], f[3], '#eef3fb', f[4]) } }
+  let last = [0, 0]; const shed = (x: number, z: number) => { if (Math.hypot(x - last[0], z - last[1]) < 0.25) return; last = [x, z]; const ti = Math.floor(x / TILE), tj = Math.floor(z / TILE)
+    for (const [id, p] of pools) if (id.startsWith('fir') || id === 'rowan') { const ri = RULES.findIndex(q => q.id === id); for (let j = tj - 1; j <= tj + 1; j++) for (let i = ti - 1; i <= ti + 1; i++) { const a = p.tiles.get(ri + ',' + i + ',' + j); if (!a) continue
+      for (let k = 0; k < a.length; k += STRIDE) { const s = a[k + 3], reach = (id === 'firling' ? 0.9 : id === 'rowan' ? 0.7 : 1.75) * s; if (a[k + 7] >= 2 || a[k + 7] % 0.01 > 0.0067 || Math.hypot(a[k] - x, a[k + 2] - z) > reach) continue
+        a[k + 7] += 2; dirty.add(p); const h = (id === 'fir0' ? 9 : id === 'fir2' ? 9.5 : id === 'fir1' ? 6.5 : id === 'rowan' ? 1.6 : 2) * s, now = performance.now()
+        // It lets go at the top first, and the rest follows downwards.
+        for (let n = 0, N = h > 5 ? 90 : 26; n < N; n++) { const u = 1 - n / N, e = n * 2.4, R = reach * 1.15 * (1.1 - 0.85 * u) * (0.5 + 0.5 * ((n * 0.618) % 1)); falls.push([now + (1 - u) * (h > 5 ? 700 : 250), a[k] + Math.cos(e) * R, a[k + 1] + h * (0.1 + 0.75 * u), a[k + 2] + Math.sin(e) * R, 0.06 + 0.2 * ((n * 0.37) % 1) ** 2]) } fell.play() } } } }
   return {
     stands(x, z, r = 120) { if (!RULES.some(q => q.giant) || !near(x, z, r)) return true; if (state !== 'ready' || dirty.has(afar[1])) return false; for (let j = Math.floor((z - r) / TILE); j * TILE < z + r; j++) for (let i = Math.floor((x - r) / TILE); i * TILE < x + r; i++) if (Math.hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z) < r) for (let k = 0; k < RULES.length; k++) if (RULES[k].giant && !done.has(k + ',' + i + ',' + j)) return false; return true },
     step(x, z, cleared = 0) {
       if (state !== 'ready') { if (state === 'idle' && --idle < 0) { idle = 60; if (near(x, z)) grow() } return }
       if (Math.hypot(x - lx, z - lz) > 8) { lx = x; lz = z; idle = 0; if (!near(x, z, 330)) { leave(); return } for (const key of done) { const [ri, i, j] = key.split(',').map(Number); if (Math.hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z) > (RULES[ri].far || RULES[ri].reach ? REACH.big : REACH.small) + 24) drop(key) } }
       if (seen !== cleared) { seen = cleared; mend() }
+      if (land === 'whitecap') shed(x, z); if (falls.length) pour()
       const now = performance.now(), slow = Math.min(120, now - clock); clock = now // a slow machine has few frames, so each does more
       if (idle >= 0) { const t0 = performance.now(), most = bare ? Math.max(4.5, slow * 0.3) : 1.2; while (performance.now() - t0 < most) { if (!job) { const q = next(x, z); if (!q) { idle = -1; bare = false; break } bare = Math.hypot((q[1] + 0.5) * TILE - x, (q[2] + 0.5) * TILE - z) < (RULES[q[0]].far ? 170 : 70); job = sow(RULES[q[0]], ...q) } if (job.next().done) job = null } }
       for (const p of dirty) { p.settle(); dirty.delete(p); break } },

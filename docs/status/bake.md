@@ -118,4 +118,8 @@ Rules and owner's words: docs/refs/jiangnan.md. Each has its one true gesture, 2
 - **Osmanthus lotus root**: rice into nine holes (seven round two), its own end back on with three picks, simmered with jujubes and brown sugar from sand to red, sliced, osmanthus syrup. One honey, four plates. Barnaby, after thirteen; he grows the root.
 - Test: `node src/bake/dev/morning.mjs [shengjian|cong|lotus]`, pictures in .shots/mo-*.
 - Sources: kingarthurbaking.com (mushroom and cabbage sheng jian bao), chillcrispbyxueci.substack.com and norecipes.com (coil, end tucked under), ehangzhou.gov.cn and redhousespice.com (lotus root: end cut off as a lid, picks, slices, osmanthus).
+- A judge (an agent looking at pictures, asked to judge as somebody from Shanghai or Hangzhou; not a real person from there) gave the first version truth 6/7/7 and looks 7/5/6. Mended after that, not judged again: pleating on a floured board, bubbling oil, chopped filling, the lid no longer cuts the buns; scallions as rings instead of green patches; darker root and broth, three picks and no knob, a knife, syrup on the plate.
+- Left as it is: the rice looks a little woven close up; the pancake has few raised flakes. Not tried: touch, gamepad, a blind player, how it sounds.
+- Closing run, 26 December, on 3ed5c399: morning, fire, cakeauto, sweet, round, gone, buns, pan, income, tray, keep, route, drawn, page, orders without a fault; upset, small and cake on 6286c617. sell.mjs still clicked through the old recipe list; it now puts five goods straight on the stall (tart, loaf and scallion pancake sold; the shengjian bun and the lotus root were still there when it ended).
+- For whoever bakes next: sea buckthorn, red glasswort and samphire (from gather) have no recipes made for them yet.
 

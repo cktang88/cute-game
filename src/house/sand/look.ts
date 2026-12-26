@@ -1,7 +1,7 @@
 /** What pressed sand looks like: grain that stands off the surface, bands of the scoops it came in, dark where it is damp and pale where the wind has been. */
 import * as THREE from 'three'
 export interface Stuff { /** colours when wet, damp and dry */ wet: string; damp: string; dry: string; /** how much single grains flash */ glint: number }
-export const SAND: Stuff = { wet: 'vec3(.215, .180, .135)', damp: 'vec3(.390, .320, .228)', dry: 'vec3(.640, .550, .405)', glint: 0.35 }
+export const SAND: Stuff = { wet: 'vec3(.215, .180, .135)', damp: 'vec3(.390, .320, .228)', dry: 'vec3(.560, .468, .330)', glint: 0.35 }
 export function sandMaterial(k: Stuff = SAND) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), u = { /** 0 fresh out of the bucket, 1 after an afternoon */ uDry: { value: 0.35 }, /** height of the sea, from the castle's foot */ uSea: { value: -9 }, /** the beach round it: 0 pale, 1 damp */ uDamp: { value: 0 }, /** 0 stands, 1 washed away */ uMelt: { value: 0 }, /** candles: where, and how bright */ uLit: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -9, 0, 0)) } }
   m.name = 'sand'; m.userData.u = u; m.onBeforeCompile = s => {
@@ -15,11 +15,12 @@ float grain(vec3 p, float px){ float a = 1. - smoothstep(.0012, .0045, px), b = 
 ` + s.fragmentShader.replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
 { float px = length(fwidth(vSp)), big = sn(vSp * 7.), mid = sn(vSp * 23.), fine = sn(vSp * 210.), band = sin(vSp.y * 78. + big * 4. + mid * 1.2);
   // the last of it lies about as crumbs on the beach
-  if (vSand.x > -.001 && vSand.x < .016 && vSn.y > .55 && vSand.x < .001 + .015 * smoothstep(.30, .72, sn(vSp * 74.) * .6 + mid * .4)) discard;
+  float rim = length(vSp.xz), rag = sn(vSp * 74.) * .5 + mid * .3 + big * .2; if (rim > 1.27 + .13 * smoothstep(.62, .30, rag) && vSand.x < .02) discard; bool bare = abs(vSand.x) < .012 && vSn.y > .5;
   // the wind dries the crown, the edges and what faces up; the foot draws water from below
   sDry = smoothstep(.0, 1., uDry * 1.5 - .42 + smoothstep(.0, .42, vSand.x) * .55 + max(vSn.y, 0.) * .16 + (vSand.y - .8) * .5 + (big - .5) * .5 + (mid - .5) * .24);
   vec3 c = mix(${k.damp}, ${k.dry}, sDry); c = mix(c, ${k.wet}, smoothstep(.05, -.02, vSand.x + (mid - .5) * .05 - uDry * .03) * .75);
   c = mix(c, mix(vec3(.50, .435, .325), vec3(.36, .31, .235), uDamp) * (.92 + .16 * mid), smoothstep(.035, .004, vSand.x + (mid - .5) * .02) * smoothstep(-.03, -.008, vSand.x));
+  if (bare) c *= mix(mix(.80, .92, uDry), 1., smoothstep(1.0, 1.3, rim + (big - .5) * .3)); // trodden, and damp from below
   c = mix(c, ${k.wet} * .9, smoothstep(.05, .0, vSp.y - uSea + (mid - .5) * .03));
   c *= .90 + .18 * mid; c *= 1. + .055 * band * (1. - sDry * .5);
   float near = 1. - smoothstep(.0012, .006, px), g1 = sh(floor(vSp * 460.)), g2 = sh(floor(vSp * 460.) + 7.); c *= 1. + near * (g1 - .5) * .36 + (1. - smoothstep(.004, .02, px)) * (fine - .5) * .22; c = mix(c, vec3(.16, .11, .08), near * step(.955, g2) * .6); c = mix(c, vec3(.86, .80, .70), near * step(g2, .06) * .55);

@@ -22,12 +22,16 @@ let c: Ctx
 /** Set by leads.ts, which reads this file. */
 export const hear = { known: (_w: Work) => {} }
 const said = (id: string) => S.did.includes('w-' + id), step = (w: Work) => valley.has(w) ? 9 : mending.step(w)
+/** Who has spoken of which trouble today: two are enough. The third neighbour in a row to mention the wheel is a queue, not a village. */
+const talked = new Map<Work, { day: number; who: Set<string> }>()
+export const enough = (w: Work, who: string) => { const t = talked.get(w); return !!t && t.day === Math.floor(c.clock.day) && t.who.size > 1 && !t.who.has(who) }
+export const spoke = (w: Work, who: string) => { const day = Math.floor(c.clock.day), t = talked.get(w); if (t?.day === day) t.who.add(who); else talked.set(w, { day, who: new Set([who]) }) }
 /** The next thing this one has to say about what is broken, or about what no longer is. One a day each, so that it stays news. */
-const word = (b: Body) => { const w = seen(c, b.v, b.stop?.at ?? ''), D = Math.floor(c.clock.day), p = person(b.v.id); return !p.met ? null : WORDS.find(q => q.who === b.v.id && (q.now || !p.flags.includes('w' + D)) && !said(q.id) && (q.on === 'after') === valley.has(q.work) && (!q.if || q.if(w, step(q.work)))) ?? null }
+const word = (b: Body) => { const w = seen(c, b.v, b.stop?.at ?? ''), D = Math.floor(c.clock.day), p = person(b.v.id); return !p.met ? null : WORDS.find(q => q.who === b.v.id && (q.now || !p.flags.includes('w' + D)) && !said(q.id) && (q.on === 'after') === valley.has(q.work) && (q.now || q.know || !enough(q.work, b.v.id)) && (!q.if || q.if(w, step(q.work)))) ?? null }
 async function tell(b: Body, q: typeof WORDS[number]): Promise<Last> {
   const p = person(b.v.id), say = typeof q.say === 'function' ? q.say(seen(c, b.v, b.stop?.at ?? '')) : q.say; let rest = say; const ask = typeof q.ask === 'function' ? q.ask(seen(c, b.v, b.stop?.at ?? '')) : q.ask; if (ask) { const a = ask[await speak(c, b, say, ask.map(a => a[0]))]; rest = a[1]; warm(b.v.id, a[2] ?? 2) } else warm(b.v.id, 2)
   await speak(c, b, rest.slice(0, -1))
-  p.flags = p.flags.filter(f => !/^w\d/.test(f)); p.flags.push('w' + Math.floor(c.clock.day)); did('w-' + q.id); if (q.know) hear.known(q.work);  if (q.gives) for (let i = 0; i < (q.gives.n ?? 1); i++) reward(c, b, q.gives)
+  p.flags = p.flags.filter(f => !/^w\d/.test(f)); p.flags.push('w' + Math.floor(c.clock.day)); did('w-' + q.id); spoke(q.work, b.v.id); if (q.know) hear.known(q.work);  if (q.gives) for (let i = 0; i < (q.gives.n ?? 1); i++) reward(c, b, q.gives)
   return { line: rest[rest.length - 1], n: rest.length - 1 }
 }
 

@@ -6,20 +6,20 @@ import * as THREE from 'three'
 import type { Ctx, Interactable, System } from '../../core/types.ts'
 import { settings } from '../../core/settings.ts'
 import { WIDE } from '../../world/lands.ts'
-import { seaLevelAt, wideReady } from '../../world/wide/ground.ts'
+import { drawnHeight, seaLevelAt, wideReady } from '../../world/wide/ground.ts'
 import { sandAt } from '../../world/wide/soil.ts'
 import { burst } from '../../gather/fx.ts'
 import { uiIcon } from '../../ui/icons.ts'
 import { type Castle, decoOf, lie, dress, dropCastle, fine, again, lively, newCastle, sand, unlive, work, worked } from './castles.ts'
 import { type Mould, type Op, Field, HALF, hash, isMould, reach, SIZE } from './field.ts'
-import { bucketAndSpade, FREE, shell } from './tools.ts'
+import { bucketAndSpade, FREE, shell, spade } from './tools.ts'
 import './sand.css'
 
-type Tool = Op['k']
+type Tool = Op['k'] | 'take'
 interface T { k: Tool; name: string; tip: string }
 const GROUPS: [string, T[]][] = [
   ['Moulds', [{ k: 'tower', name: 'Bucket', tip: 'A round tower' }, { k: 'keep', name: 'Keep', tip: 'A square one' }, { k: 'wall', name: 'Wall', tip: 'Joins to what it touches' }, { k: 'gate', name: 'Gate', tip: 'With a way through' }, { k: 'spire', name: 'Cone', tip: 'A roof for a tower' }, { k: 'dome', name: 'Dome', tip: 'Or a roof like this' }, { k: 'house', name: 'House', tip: 'Small, with a gable' }, { k: 'stair', name: 'Steps', tip: 'Five of them' }]],
-  ['By paw', [{ k: 'drip', name: 'Drip', tip: 'Wet sand, drop by drop. Hold, and it grows' }, { k: 'heap', name: 'Heap', tip: 'Loose sand, to build higher' }, { k: 'pat', name: 'Pat', tip: 'Flat and smooth' }, { k: 'dig', name: 'Dig', tip: 'Draw a moat with the spade' }]],
+  ['By paw', [{ k: 'drip', name: 'Drip', tip: 'Wet sand, drop by drop. Hold, and it grows' }, { k: 'heap', name: 'Heap', tip: 'Loose sand, to build higher' }, { k: 'pat', name: 'Pat', tip: 'Flat and smooth' }, { k: 'dig', name: 'Dig', tip: 'Draw a moat with the spade' }, { k: 'take', name: 'Take back', tip: 'One piece, and what stood on it comes down' }]],
   ['Carve', [{ k: 'window', name: 'Window', tip: 'Cut with a shell' }, { k: 'door', name: 'Door', tip: 'Down at the foot' }, { k: 'crenel', name: 'Notch', tip: 'For the top of a wall' }, { k: 'line', name: 'Line', tip: 'Drawn with a feather' }, { k: 'scoop', name: 'Scoop', tip: 'A pawful out' }]],
 ]
 /** Metres from its foot to where the next piece stands. */
@@ -28,9 +28,9 @@ const CUTS = new Set<Tool>(['window', 'door', 'crenel', 'line', 'scoop', 'pat'])
 let ctx: Ctx, root: HTMLElement | null = null, f: Field, c: Castle, l: ReturnType<typeof lively>, unlock: (() => void) | null = null, un: (() => void) | null = null
 export const building = { get on() { return !!root }, get field() { return f }, get castle() { return c } }
 let tool: Tool = 'tower', thing = '', page = 0, turn = 0, tries = 0
-const cam = { yaw: 0, pitch: 0.5, d: 2.9, x: 0, z: 0 }, cur = { yaw: 0, pitch: 0.5, d: 2.9, x: 0, z: 0 }, mouse = { nx: 0, ny: 0, over: false, down: null as null | { t: number; x: number; y: number; orbit: boolean; op: Op | null; last: THREE.Vector3; f: number }, fine: false }, rest = { t: 0, x: 0, y: 0 }, keys = new Set<string>(), ray = new THREE.Raycaster(), hit = new THREE.Vector3(), out = new THREE.Vector3(), O = new THREE.Vector3(), aim2 = new THREE.Vector2()
+const cam = { yaw: 0, pitch: 0.5, d: 2.9, x: 0, z: 0 }, cur = { yaw: 0, pitch: 0.5, d: 2.9, x: 0, z: 0 }, mouse = { nx: 0, ny: 0, over: false, down: null as null | { t: number; x0?: number; y0?: number; x: number; y: number; orbit: boolean; op: Op | null; last: THREE.Vector3; f: number }, fine: false }, rest = { t: 0, x: 0, y: 0 }, keys = new Set<string>(), ray = new THREE.Raycaster(), hit = new THREE.Vector3(), out = new THREE.Vector3(), O = new THREE.Vector3(), aim2 = new THREE.Vector2()
 /** Moulds that are being lifted off again. */
-let lifting: { g: THREE.Object3D; t: number; y: number }[] = [], ghost: THREE.Object3D | null = null, gk = '', where: Op | null = null, me = { a: 0, x: 0, z: 0, walk: 0 }, mark: THREE.Mesh, dirty = false, tick = 0
+let lifting: { g: THREE.Object3D; t: number; y: number; n?: number }[] = [], ghost: THREE.Object3D | null = null, gk = '', where: Op | null = null, me = { a: 0, x: 0, z: 0, walk: 0 }, mark: THREE.Mesh, dirty = false, tick = 0
 const E = (t: string, cl = '', html = '') => { const e = document.createElement(t); if (cl) e.className = cl; if (html) e.innerHTML = html; return e }
 const once = (id: string, text: string) => { if (sand.told.includes(id)) return; sand.told.push(id); ctx.ui.toast(text) }
 
@@ -38,7 +38,7 @@ const once = (id: string, text: string) => { if (sand.told.includes(id)) return;
 export function ground(x: number, z: number): string | null {
   const W = ctx.spaces.world, h = W.groundAt(x, z), sea = seaLevelAt(x, z); if (h < sea + 0.02 || W.waterAt(x, z) > h + 0.02) return 'This is under water. A few steps up the beach it is only damp.'
   if (h > 0.95) return 'Too dry, it runs through the paws. Nearer the water the sand is damp.'
-  let lo = 9, hi = -9; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = W.groundAt(x + Math.cos(a) * 1.05, z + Math.sin(a) * 1.05); lo = Math.min(lo, q); hi = Math.max(hi, q) } if (hi - lo > 0.62) return 'It slopes too much here. Where the beach lies flat a tower stands.'
+  let lo = 9, hi = -9; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = W.groundAt(x + Math.cos(a) * 1.05, z + Math.sin(a) * 1.05); lo = Math.min(lo, q); hi = Math.max(hi, q) } if (hi - lo > 0.42) return 'It slopes too much here. Where the beach lies flat a tower stands.'
   for (const s of W.colliders) if (Math.hypot(s.x - x, s.z - z) < (s.kind === 'circle' ? s.r : Math.max(s.hx, s.hz)) + 0.9 && !sand.list.some(k => Math.hypot(k.x - s.x, k.z - s.z) < 2)) return 'There is something in the way. A few steps along the beach there is more room.'
   return null
 }
@@ -53,18 +53,18 @@ export function beach(cx: Ctx): boolean {
 }
 
 function open(k: Castle) {
-  c = k; c.melt = 0; const W = ctx.spaces.world; work.id = c.id; l = lively(c); f = new Field(fine(), (x, z) => W.groundAt(c.x + x, c.z + z) - c.y); f.ops = c.ops.filter(o => o.k !== 'deco'); f.again(); f.skin(); worked(l, f)
+  c = k; c.melt = 0; const W = ctx.spaces.world; work.id = c.id; l = lively(c); f = new Field(fine(), (x, z) => drawnHeight(c.x + x, c.z + z) - c.y, HALF, undefined, true); f.ops = c.ops.filter(o => o.k !== 'deco'); f.again(); f.skin(); worked(l, f)
   unlock = ctx.input.lock('sand'); document.exitPointerLock?.(); const P = ctx.player.position; me = { a: Math.atan2(P.x - c.x, P.z - c.z), x: P.x, z: P.z, walk: 0 }
   // the view keeps the side one came from: only nearer
-  cam.yaw = ctx.cam.yaw; const C = ctx.cam.camera.position; cam.yaw = Math.atan2(C.x - c.x, C.z - c.z); cam.pitch = 0.52; cam.d = 2.9; cam.x = cam.z = 0; Object.assign(cur, cam)
-  ctx.player.carry({ get speed() { return me.walk }, at(dt, p) { const want = cur.yaw + Math.PI + 0.72 /* across from us, a little to the left, so that one sees the face and the castle hides nobody */, d = Math.atan2(Math.sin(want - me.a), Math.cos(want - me.a)), s = Math.max(-1.5 * dt, Math.min(1.5 * dt, d * Math.min(1, dt * 5))); if (Math.abs(d) > 0.12 || me.walk > 0.1) { me.a += s; me.walk = Math.abs(s) / Math.max(dt, 1e-3) * 1.6 } else me.walk = 0; const r = 1.8, x = c.x + Math.sin(me.a) * r, z = c.z + Math.cos(me.a) * r, q = 1 - Math.exp(-dt * 6); me.x += (x - me.x) * q; me.z += (z - me.z) * q; p.set(me.x, W.groundAt(me.x, me.z), me.z); return me.walk > 0.25 ? me.a + Math.PI / 2 * Math.sign(d) : Math.atan2(c.x - me.x, c.z - me.z) } })
+  cam.yaw = ctx.cam.yaw; const C = ctx.cam.camera.position; cam.yaw = Math.atan2(C.x - c.x, C.z - c.z); cam.pitch = 0.52; cam.d = 3.35; cam.x = cam.z = 0; Object.assign(cur, cam)
+  taken = []; tall = far = 0; lift = Math.max(0, crown() - 0.62) * 0.55; ctx.player.carry({ hands, get speed() { return me.walk }, at(dt, p) { const want = cur.yaw + Math.PI + 0.72 /* across from us, a little to the left, so that one sees the face and the castle hides nobody */, d = Math.atan2(Math.sin(want - me.a), Math.cos(want - me.a)), s = Math.max(-1.5 * dt, Math.min(1.5 * dt, d * Math.min(1, dt * 5))); if (Math.abs(d) > 0.12 || me.walk > 0.1) { me.a += s; me.walk = Math.abs(s) / Math.max(dt, 1e-3) * 1.6 } else me.walk = 0; const r = 1.8, x = c.x + Math.sin(me.a) * r, z = c.z + Math.cos(me.a) * r, q = 1 - Math.exp(-dt * 6); me.x += (x - me.x) * q; me.z += (z - me.z) * q; p.set(me.x, W.groundAt(me.x, me.z), me.z); return me.walk > 0.25 ? me.a + Math.PI / 2 * Math.sign(d) : Math.atan2(c.x - me.x, c.z - me.z) } })
   mark ??= new THREE.Mesh(new THREE.RingGeometry(0.02, 0.026, 28), new THREE.MeshBasicMaterial({ color: '#fff3cf', transparent: true, opacity: 0.9, depthTest: false })); mark.renderOrder = 9; mark.visible = false; l.g.add(mark)
   root = E('div', 'house-deco sand-ui'); root.innerHTML = `<div class="house-deco-top"><b class="house-where"><span>In the sand</span></b><div class="house-acts"></div></div><section class="house-deco-tray"><p class="house-hint"></p><header><div class="chips"></div></header><div class="house-wares"></div></section>`; ctx.ui.root.append(root); document.documentElement.classList.add('house-decorating')
   for (const n of ['pointerdown', 'wheel']) for (const q of ['.house-deco-top', '.house-deco-tray']) root.querySelector(q)!.addEventListener(n, e => e.stopPropagation())
   un = listen(); draw(); ctx.audio.play('ui-open'); if (c.y < 0.02 && !c.ops.length) once('low', 'At high water the sea comes up to here. A castle that is to stay wants to be a little higher.')
 }
 function close() {
-  if (!root) return; root.remove(); root = null; un?.(); un = null; unlock?.(); unlock = null; document.documentElement.classList.remove('house-decorating'); ctx.renderer.domElement.style.cursor = ''; mark.removeFromParent(); ghost?.removeFromParent(); ghost = null; gk = ''; for (const q of lifting) q.g.removeFromParent(); lifting = []; work.id = 0; ctx.player.carry(null); mouse.down = null; keys.clear()
+  if (!root) return; empty(); root.remove(); root = null; un?.(); un = null; unlock?.(); unlock = null; document.documentElement.classList.remove('house-decorating'); ctx.renderer.domElement.style.cursor = ''; mark.removeFromParent(); ghost?.removeFromParent(); ghost = null; gk = ''; for (const q of lifting) q.g.removeFromParent(); lifting = []; work.id = 0; ctx.player.carry(null); mouse.down = null; keys.clear()
   if (!c.ops.length) dropCastle(c); else { dress(l); again(l); l.ready = true } ; (ctx.cam as unknown as { snap?(): void }).snap?.(); ctx.audio.play('ui-close'); ctx.save.write()
 }
 // ------------------------------------------------------------------ the tray
@@ -72,42 +72,82 @@ function close() {
 const finds = () => ctx.inventory.all().filter(q => { const d = ctx.items.get(q.id); return q.n > 0 && ['material', 'flower', 'gem', 'nut', 'mushroom', 'keepsake'].includes(d.category) })
 function draw() {
   if (!root) return; const acts = root.querySelector('.house-acts')!, B = (html: string, on: () => void, cls = 'btn small', off = false) => { const b = E('button', cls, html) as HTMLButtonElement; b.type = 'button'; b.disabled = off; b.onclick = () => { ctx.audio.play('ui-click'); on(); b.blur() }; return b }
-  acts.replaceChildren(B(`Turn<kbd>R</kbd>`, () => spin(1)), B(`${uiIcon('back')}Undo<kbd>Z</kbd>`, undo, 'btn small', !c.ops.length), B(`Done<kbd>Esc</kbd>`, close, 'btn small main'))
+  acts.replaceChildren(B(`Turn<kbd>T</kbd>`, () => spin(-1)), B(`Turn<kbd>R</kbd>`, () => spin(1)), B(`${uiIcon('back')}Undo<kbd>Z</kbd>`, undo, 'btn small', !c.ops.length), B(`Done<kbd>Esc</kbd>`, close, 'btn small main'))
   const names = [...GROUPS.map(g => g[0]), 'Finish']; const chips = root.querySelector('.chips')!; chips.replaceChildren(...names.map((n, i) => { const b = B(n, () => { page = i; const g = GROUPS[i]?.[1]; if (g) { if (!g.some(t => t.k === tool)) pick(g[0].k) } else pick('deco', thing || 'flag'); draw() }, 'chip' + (i === page ? ' on' : '')); b.setAttribute('aria-pressed', String(i === page)); return b }))
   const wares = root.querySelector('.house-wares')!, card = (id: string, name: string, on: boolean, go: () => void, n = 0) => { const b = E('button', 'house-ware sand-ware' + (on ? ' on' : ''), `<span class="cell"><img alt="" src="${ctx.items.icon(id)}">${n > 1 ? `<i class="sand-n">${n}</i>` : ''}</span><span>${name}</span>`) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-pressed', String(on)); b.onclick = () => { ctx.audio.play('ui-click'); go(); draw(); b.blur() }; return b }
   if (page < GROUPS.length) wares.replaceChildren(...GROUPS[page][1].map(t => card('sand:' + t.k, t.name, tool === t.k, () => pick(t.k))))
   else wares.replaceChildren(...Object.entries(FREE).map(([k, v]) => card('sand:' + k, v.name, tool === 'deco' && thing === k, () => pick('deco', k))), ...finds().map(q => card(q.id, ctx.items.get(q.id).name, tool === 'deco' && thing === q.id, () => pick('deco', q.id), q.n)))
   hint()
 }
-function hint() { if (!root) return; const t = GROUPS.flatMap(g => g[1]).find(q => q.k === tool), e = root.querySelector('.house-hint')!, how = isMould(tool) ? 'Hold to press it firm, let go to turn it out.' : tool === 'drip' ? 'Hold still and it grows.' : STROKE.has(tool) ? 'Hold and draw.' : tool === 'deco' ? 'Click where it is to go.' : 'Click on the sand.'
+function hint() { if (!root) return; const t = GROUPS.flatMap(g => g[1]).find(q => q.k === tool), e = root.querySelector('.house-hint')!, how = isMould(tool) ? 'Hold to press it firm, let go to turn it out.' : tool === 'drip' ? 'Hold still and it grows.' : STROKE.has(tool) ? 'Hold and draw.' : tool === 'take' ? 'Click the piece that is to go.' : tool === 'deco' ? 'Click where it is to go.' : 'Click on the sand.'
   e.innerHTML = `<b>${tool === 'deco' ? FREE[thing]?.tip ?? 'Something you picked up' : t?.tip}.</b> ${how} <span class="soft">Right button or <kbd>Q</kbd><kbd>E</kbd> goes round it, the wheel comes nearer.</span>` }
 function pick(k: Tool, id = '') { tool = k; thing = id; ghost?.removeFromParent(); ghost = null; gk = '' }
 const spin = (d: number) => { turn += d * Math.PI / 12; ctx.audio.play('rotate', { volume: 0.6 }) }
-function undo() { if (mouse.down?.op) return; const o = c.ops.pop(); if (!o) return; if (o.k === 'deco') { if (!(o.id! in FREE)) ctx.inventory.add(o.id!, 1) } else { f.undo(); for (let q = o; q.j && c.ops.length;) { q = c.ops.pop()!; f.undo() } f.skin(); worked(l, f) } dress(l); ctx.audio.play('ui-click', { pitch: 0.8 }); draw() }
+function undo() { if (mouse.down?.op) return; const was = taken[taken.length - 1]; if (was && was.n === c.ops.length && was.last === c.ops[c.ops.length - 1]) { taken.pop(); replay(was.ops.filter(o => o.k !== 'deco' || !was.back.includes(o) || o.id! in FREE || ctx.inventory.remove(o.id!, 1))); return } const o = c.ops.pop(); if (!o) return; if (o.k === 'deco') { if (!(o.id! in FREE)) ctx.inventory.add(o.id!, 1) } else { f.undo(); for (let q = o; q.j && c.ops.length;) { q = c.ops.pop()!; f.undo() } f.skin(); worked(l, f) } dress(l); ctx.audio.play('ui-click', { pitch: 0.8 }); draw() }
 
+/** Before each piece taken back: all there was, and what went into the bag. */
+let taken: { ops: Op[]; back: Op[]; n: number; last?: Op }[] = []
+function replay(ops: Op[]) { c.ops.splice(0, c.ops.length, ...ops); f.ops = c.ops.filter(o => o.k !== 'deco'); f.again(); f.skin(); worked(l, f); dress(l); draw() }
+/** The piece one points at: the smallest and latest thing there. */
+function piece(): Op | null {
+  if (!aimed()) return null; const near = (o: Op) => Math.hypot(o.x - hit.x, o.y - hit.y, o.z - hit.z), ops = [...c.ops].reverse()
+  return ops.find(o => o.k === 'deco' && Math.hypot(o.x - hit.x, o.z - hit.z) < (o.id === 'bridge' ? 0.16 : 0.055) && Math.abs(o.y - hit.y) < 0.16) ?? ops.find(o => CUTS.has(o.k) && near(o) < 0.085) ?? ops.find(o => o.k === 'drip' && Math.hypot(o.x - hit.x, o.z - hit.z) < 0.1 && hit.y > o.y - 0.03 && hit.y < o.y + o.f * 0.6 + 0.08)
+    ?? ops.find(o => isMould(o.k) && inside(o, hit.x, hit.z, 0.035) && hit.y > o.y - 0.03 && hit.y < o.y + SIZE[o.k][1] + 0.05) ?? ops.find(o => o.k === 'heap' && Math.hypot(o.x - hit.x, o.z - hit.z) < 0.3) ?? ops.find(o => { const p = o.k === 'dig' && o.p; if (p) for (let i = 0; i < p.length; i += 3) if (Math.hypot(p[i] - hit.x, p[i + 2] - hit.z) < 0.17) return true; return false }) ?? null
+}
+function takeBack() {
+  const o = piece(); if (!o) { ctx.ui.toast('There is nothing of yours just there. Point at a tower, a wall or a shell.'); return }
+  const i = c.ops.indexOf(o), ops = [...c.ops], gone = new Set<Op>([o]), moved = new Map<Op, Op>(); for (let q = i + 1; ops[q]?.j; q++) gone.add(ops[q])
+  if (isMould(o.k)) { const h = DECK[o.k] ?? 0.2, w = SIZE[o.k][1]; for (const q of ops.slice(i + 1)) if (q.k !== 'dig' && inside(o, q.x, q.z, 0.05)) { if (q.y > o.y + h - 0.07 && (isMould(q.k) || q.k === 'drip' || q.k === 'heap' || q.y > o.y + w + 0.02)) moved.set(q, { ...q, y: q.y - h }); else if (q.y > o.y - 0.03 && (CUTS.has(q.k) || q.k === 'deco')) gone.add(q) } }
+  const back = [...gone].filter(q => q.k === 'deco'); for (const q of back) if (!(q.id! in FREE)) ctx.inventory.add(q.id!, 1)
+  const left = ops.filter(q => !gone.has(q)).map(q => moved.get(q) ?? q); crumbs(o, 14, 0.12, 0.16); ctx.audio.play('sand-scoop'); void ctx.player.act('dig'); replay(left); settle(o); taken.push({ ops, back, n: c.ops.length, last: c.ops[c.ops.length - 1] })
+}
+// ------------------------------------------------------------------ what the animal has in its paws
+let bucket: THREE.Object3D | null = null, bk = '', spd: THREE.Object3D | null = null; const hl = new THREE.Vector3(), hr = new THREE.Vector3(), hands: [THREE.Vector3 | null, THREE.Vector3 | null] = [null, null]
+/** The mould between both paws while it is not on the sand, else the spade, planted beside them with a paw on its grip. */
+function held() {
+  const W = ctx.spaces.world, p = ctx.player.position, a = ctx.player.yaw, fx = Math.sin(a), fz = Math.cos(a), away = !where && !lifting.length && !mouse.down?.op && isMould(tool), act = ctx.player.state === 'action', walks = me.walk > 0.25
+  const k = away && !act && !walks ? tool as Mould : ''; if (k !== bk) { bucket?.removeFromParent(); bucket = null; bk = k; if (k) { bucket = shell(k).clone(); bucket.scale.setScalar(0.62); W.scene.add(bucket) } }
+  if (!spd) { spd = spade(); W.scene.add(spd) } spd.visible = !k && !walks
+  if (bucket) { const w = SIZE[k as Mould][0] * 0.62; bucket.position.set(p.x + fx * 0.4, p.y + 0.2, p.z + fz * 0.4); bucket.rotation.set(0, a, 0); hl.set(p.x + fx * 0.36 + fz * (w - 0.02), p.y + 0.3, p.z + fz * 0.36 - fx * (w - 0.02)); hr.set(p.x + fx * 0.36 - fz * (w - 0.02), p.y + 0.3, p.z + fz * 0.36 + fx * (w - 0.02)); hands[0] = hl; hands[1] = hr }
+  else if (spd.visible && !act) { const x = p.x + fx * 0.3 - fz * 0.36, z = p.z + fz * 0.3 + fx * 0.36, y = W.groundAt(x, z) - 0.13; spd.position.set(x, y, z); spd.rotation.set(0.08, a, 0.06, 'YXZ'); hr.set(x - fx * 0.02, y + 0.7, z - fz * 0.02); hands[0] = null; hands[1] = hr } else hands[0] = hands[1] = null
+}
+function empty() { bucket?.removeFromParent(); bucket = null; bk = ''; spd?.removeFromParent(); spd = null; hands[0] = hands[1] = null }
+/** A castle that has grown over the edge of the picture: the view goes back slowly, until its top is in it again. */
+let far = 0, tall = 0, lift = 0
+const crown = () => { let t = 0; for (const o of c.ops) t = Math.max(t, o.y + (isMould(o.k) ? SIZE[o.k][1] : o.k === 'drip' ? o.f * 0.6 : 0)); return t }
 // ------------------------------------------------------------------ the paws
 const top = (x: number, z: number, from?: number) => f.top(x, z, from)
 /** Where a mould would go: on the middle of what one points at, against the side of it, or simply there. */
 function seat(k: Mould): Op {
-  let x = hit.x, z = hit.z, y = 0, a = turn; const [w, , d] = SIZE[k], on = [...c.ops].reverse().find(o => isMould(o.k) && k !== 'wall' && Math.abs(hit.y - o.y - (DECK[o.k] ?? 0)) < 0.13 && inside(o, hit.x, hit.z, 0.02))
+  let x = hit.x, z = hit.z, y = 0, a = turn; const [w, , d] = SIZE[k], on = stacked(k) ?? [...c.ops].reverse().find(o => isMould(o.k) && k !== 'wall' && Math.abs(hit.y - o.y - (DECK[o.k] ?? 0)) < (k === 'spire' || k === 'dome' ? 0.2 : 0.13) && inside(o, hit.x, hit.z, 0.02))
   if (on && !mouse.fine) { if (on.k === 'tower' || on.k === 'keep' || on.k === 'dome' || on.k === 'house') { x = on.x; z = on.z } else { const s = (hit.x - on.x) * Math.cos(on.a) - (hit.z - on.z) * Math.sin(on.a); x = on.x + s * Math.cos(on.a); z = on.z - s * Math.sin(on.a) } y = on.y + (DECK[on.k] ?? 0.2); a = on.a + Math.round((turn - on.a) / (Math.PI / 12)) * Math.PI / 12 }
   else {
+    if (k === 'wall' && !mouse.fine) { // between two that stand a wall apart it turns by itself
+      const T = c.ops.filter(o => o.k === 'tower' || o.k === 'keep' || o.k === 'dome' || o.k === 'house'); let bd = 0.16; for (const p of T) for (const q of T) if (p.x < q.x || p.x === q.x && p.z < q.z) { const X = q.x - p.x, Z = q.z - p.z, L = Math.hypot(X, Z); if (L < 0.5 || L > 1.05 || Math.abs(p.y - q.y) > 0.1) continue; const t = ((x - p.x) * X + (z - p.z) * Z) / L / L, e = Math.hypot(x - p.x - X * t, z - p.z - Z * t); if (t > 0.15 && t < 0.85 && e < bd) { bd = e; a = Math.atan2(-Z, X); x = p.x + X / 2; z = p.z + Z / 2 } } }
     if (k === 'wall' && !mouse.fine) { // its two ends look for towers, corners and other walls
       let bd = 0.13, bx = 0, bz = 0; const ux = Math.cos(a), uz = -Math.sin(a); for (const o of c.ops) if (isMould(o.k) && o.k !== 'spire' && o.k !== 'stair') for (const s of [-1, 1]) { const ex = x + ux * w * s, ez = z + uz * w * s, r = o.k === 'wall' ? 0 : SIZE[o.k][o.k === 'gate' ? 2 : 0] - 0.03, ps: [number, number][] = o.k === 'wall' || o.k === 'gate' ? [-1, 1].map(q => [o.x + Math.cos(o.a) * (SIZE[o.k as Mould][0] - 0.02) * q, o.z - Math.sin(o.a) * (SIZE[o.k as Mould][0] - 0.02) * q]) : [[o.x - ux * s * r, o.z - uz * s * r]]; for (const [px, pz] of ps) { const q = Math.hypot(px - ex, pz - ez); if (q < bd) { bd = q; bx = px - ex; bz = pz - ez } } } x += bx; z += bz }
-    const ys = [[0, 0], [w * 0.7, 0], [-w * 0.7, 0], [0, d * 0.7], [0, -d * 0.7]].map(([p, q]) => top(x + p * Math.cos(a) + q * Math.sin(a), z - p * Math.sin(a) + q * Math.cos(a))), g = (px: number, pz: number) => ctx.spaces.world.groundAt(c.x + px, c.z + pz) - c.y, base = g(x, z); y = hit.y - base > 0.14 ? ys[0] : Math.min(ys[0], Math.max(base - 0.02, Math.min(...ys) + 0.02))
+    const ys = [[0, 0], [w * 0.7, 0], [-w * 0.7, 0], [0, d * 0.7], [0, -d * 0.7]].map(([p, q]) => top(x + p * Math.cos(a) + q * Math.sin(a), z - p * Math.sin(a) + q * Math.cos(a))), g = (px: number, pz: number) => f.ground(px, pz), base = g(x, z); y = hit.y - base > 0.14 ? ys[0] : Math.min(ys[0], Math.max(base - 0.02, Math.min(...ys) + 0.02))
   }
-  const lim = HALF - 0.32; return { k, x: Math.max(-lim, Math.min(lim, x)), y: Math.min(1.25, y), z: Math.max(-lim, Math.min(lim, z)), a, f: 1, s: +(c.ops.length * 1.37 + 0.7).toFixed(2) }
+  // put half over an edge it is pushed back on to what bears it, a hand's breadth at most; what still hangs over will fall
+  let v = 0; if (y - f.ground(x, z) > 0.09) for (let n = 0; n < 3; n++) { let mx = 0, mz = 0, on = 0, all = 0; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const p = i / 3 * w * 0.94, q = j / 3 * d * 0.94; if ((k === 'tower' || k === 'spire' || k === 'dome') && i * i + j * j > 9.5) continue; const X = p * Math.cos(a) + q * Math.sin(a), Z = q * Math.cos(a) - p * Math.sin(a); all++; if (f.at(x + X, y - 0.03, z + Z) < 0.03) { on++; mx += X; mz += Z } } v = 1 - on / all; if (n === 2 || v < 0.1 || !on || mouse.fine) break; mx /= on; mz /= on; const l = Math.hypot(mx, mz), t = Math.min(0.07, l) / (l || 1); x += mx * t; z += mz * t }
+  const lim = HALF - 0.32; return { k, x: Math.max(-lim, Math.min(lim, x)), y: Math.min(1.25, y), z: Math.max(-lim, Math.min(lim, z)), a, f: 1, ...(v > 0.1 ? { v: +v.toFixed(2) } : {}), s: +(c.ops.length * 1.37 + 0.7).toFixed(2) }
+}
+/** Pointing high up at the side of a tower means its top: the uppermost piece of that pile. */
+function stacked(k: Mould): Op | undefined {
+  if (mouse.fine || k === 'wall' || k === 'gate' || k === 'stair' || Math.hypot(out.x, out.z) < 0.6) return
+  const o = [...c.ops].reverse().find(q => isMould(q.k) && q.k !== 'spire' && q.k !== 'wall' && q.k !== 'stair' && inside(q, hit.x, hit.z, 0.05) && hit.y > q.y + SIZE[q.k][1] * 0.5 && hit.y < q.y + SIZE[q.k][1] + 0.03); if (!o) return
+  let best = o; for (const q of c.ops) if (isMould(q.k) && q.y > best.y && Math.hypot(q.x - o.x, q.z - o.z) < 0.1) best = q; return best.k === 'spire' ? undefined : best
 }
 const inside = (o: Op, x: number, z: number, m = 0) => { const [w, , d] = SIZE[o.k as Mould], X = x - o.x, Z = z - o.z, s = Math.sin(o.a), q = Math.cos(o.a); return Math.abs(X * q - Z * s) < w + m && Math.abs(X * s + Z * q) < d + m }
 /** Where one points on the beach itself, whatever has been thrown up there: a moat is not led astray by its own bank. */
 function level(): boolean {
-  aim2.set(mouse.nx, mouse.ny); ray.setFromCamera(aim2, ctx.cam.camera); O.copy(ray.ray.origin).sub(l.g.position); const D = ray.ray.direction; if (D.y > -0.02) return false; let y = 0; for (let i = 0; i < 3; i++) { hit.copy(D).multiplyScalar((y - O.y) / D.y).add(O); y = ctx.spaces.world.groundAt(c.x + hit.x, c.z + hit.z) - c.y } hit.y = y; return Math.max(Math.abs(hit.x), Math.abs(hit.z)) < HALF - 0.2
+  aim2.set(mouse.nx, mouse.ny); ray.setFromCamera(aim2, ctx.cam.camera); O.copy(ray.ray.origin).sub(l.g.position); const D = ray.ray.direction; if (D.y > -0.02) return false; let y = 0; for (let i = 0; i < 3; i++) { hit.copy(D).multiplyScalar((y - O.y) / D.y).add(O); y = f.ground(hit.x, hit.z) } hit.y = y; return Math.max(Math.abs(hit.x), Math.abs(hit.z)) < HALF - 0.2
 }
 function aimed(): boolean {
   aim2.set(mouse.nx, mouse.ny); ray.setFromCamera(aim2, ctx.cam.camera); O.copy(ray.ray.origin).sub(l.g.position); const D = ray.ray.direction, t = f.hit(O.x, O.y, O.z, D.x, D.y, D.z, 14); if (t < 0) return false; hit.copy(D).multiplyScalar(t).add(O); if (Math.max(Math.abs(hit.x), Math.abs(hit.z)) > HALF - 0.1) return false; out.set(...f.slopeAt(hit.x, hit.y, hit.z, 0.02)); return true
 }
 function next(): Op | null {
-  if (!mouse.over || !aimed()) return null; if (isMould(tool)) return seat(tool); const s = +(c.ops.length * 1.37 + 0.7).toFixed(2), side = Math.hypot(out.x, out.z) > 0.55, a = side ? Math.atan2(out.x, out.z) : turn, o: Op = { k: tool, x: hit.x, y: hit.y, z: hit.z, a, f: 1, s }
+  if (!mouse.over || tool === 'take' || !aimed()) return null; if (isMould(tool)) return seat(tool); const s = +(c.ops.length * 1.37 + 0.7).toFixed(2), side = Math.hypot(out.x, out.z) > 0.55, a = side ? Math.atan2(out.x, out.z) : turn, o: Op = { k: tool as Op['k'], x: hit.x, y: hit.y, z: hit.z, a, f: 1, s }
   if (tool === 'door') { if (!side) return null; o.y = Math.max(top(hit.x + out.x * 0.12, hit.z + out.z * 0.12, hit.y + 0.05), -0.1) + 0.004 } if (tool === 'window' && !side) return null
   if (tool === 'crenel') { o.y = top(hit.x, hit.z, hit.y + 0.1); if (side) { o.x -= out.x * 0.05; o.z -= out.z * 0.05; o.y = top(o.x, o.z, hit.y + 0.3) } } if (tool === 'deco') { o.id = thing; o.n = [out.x, out.y, out.z].map(v => +v.toFixed(2)) as [number, number, number]; if (thing in FREE) { o.y = top(hit.x, hit.z, hit.y + 0.03); if (side) o.y = hit.y } o.a = turn } return o
 }
@@ -117,31 +157,31 @@ function settle(o: Op) { const r = reach(o); let moved = false; for (const d of 
 const world = (o: { x: number; y: number; z: number }, up = 0) => new THREE.Vector3(c.x + o.x, c.y + o.y + up, c.z + o.z), crumbs = (o: { x: number; y: number; z: number }, n: number, up = 0.05, r = 0.12) => burst('dust', world(o, up), { n, speed: 0.35, up: 0.4, size: 0.05, radius: r, colors: ['#cdb488', '#b99c6e', '#e2cda2'] })
 const voice = () => tool === 'dig' || tool === 'heap' || tool === 'scoop' ? 'sand-scoop' : tool === 'pat' ? 'sand-pat' : 'sand-carve'
 function begin() {
-  const d = mouse.down!; if (d.orbit) return; const o = next(); if (!o) { if (!aimed()) d.orbit = true; else if (tool === 'window' || tool === 'door') ctx.ui.toast('That is cut into a wall. Point at the side of something.'); return } d.last.copy(hit)
+  const d = mouse.down!; if (d.orbit) return; if (tool === 'take') { if (aimed()) { takeBack(); mouse.down = null } else d.orbit = true; return } const o = next(); if (!o) { if (!aimed()) d.orbit = true; else if (tool === 'window' || tool === 'door') ctx.ui.toast('That is cut into a wall. Point at the side of something.'); return } d.last.copy(hit)
   if (isMould(tool)) { d.op = o; d.f = 0; ctx.audio.play('sand-turn'); void ctx.player.act('place'); return }
   if (tool === 'deco') { if (!(thing in FREE)) { if (!ctx.inventory.remove(thing, 1)) return; } put(o); ctx.audio.play('set'); void ctx.player.act('place'); if (!(thing in FREE) && !ctx.inventory.count(thing)) pick('deco', 'flag'); draw(); mouse.down = null; return }
-  if (tool === 'dig') { if (!level()) return; o.p = [hit.x, ctx.spaces.world.groundAt(c.x + hit.x, c.z + hit.z) - c.y, hit.z]; void ctx.player.act('dig') } else void ctx.player.act(tool === 'heap' ? 'dig' : 'pick')
+  if (tool === 'dig') { if (!level()) return; o.p = [hit.x, f.ground(hit.x, hit.z), hit.z]; void ctx.player.act('dig') } else void ctx.player.act(tool === 'heap' ? 'dig' : 'pick')
   d.op = o; d.t = 0; if (tool === 'drip') { o.f = 0.12; o.y = top(o.x, o.z, o.y + 0.04); put(o); ctx.audio.play('sand-pat', { pitch: 1.5 }) } else { put(o); crumbs(o, 4, 0, 0.05); ctx.audio.play(voice()) } draw(); if (!STROKE.has(tool) && tool !== 'drip') mouse.down = null
 }
 function hold(dt: number) {
-  const d = mouse.down!, o = d.op; if (!o || d.orbit) return; d.t += dt
+  const d = mouse.down!, o = d.op; d.t += dt; if (!o || d.orbit) return
   if (isMould(o.k)) { const was = d.f; d.f = Math.min(1, d.t / 0.95); if (Math.floor(was * 5) !== Math.floor(d.f * 5)) { ctx.audio.play('sand-pat', { pitch: 0.8 + d.f * 0.4, volume: 0.5 }); crumbs(o, 2, 0.02, SIZE[o.k][0] + 0.03) } return }
   if (o.k === 'drip') { o.f = Math.min(1, o.f + dt / 3.4); if ((d.f += dt) > 0.11 && o.f < 1 && o.y + o.f * 0.56 < 1.35) { d.f = 0; f.again(reach(o)); f.skin(); worked(l, f); tick++; if (tick % 2) ctx.audio.play('sand-pat', { pitch: 1.5 + hash(tick) * 0.4, volume: 0.35 }) } return }
   if (o.k === 'dig' ? !level() : !aimed()) return
-  const far = Math.hypot(hit.x - d.last.x, hit.y - d.last.y, hit.z - d.last.z); if (o.k === 'dig') { if (far > 0.045) { d.last.copy(hit); o.p!.push(hit.x, ctx.spaces.world.groundAt(c.x + hit.x, c.z + hit.z) - c.y, hit.z); const r1 = reach({ ...o, p: o.p!.slice(-9) }); f.again(r1); f.skin(); worked(l, f); crumbs(hit, 2, 0, 0.08); if ((tick += 1) % 4 === 0) { ctx.audio.play('sand-scoop', { volume: 0.7 }); void ctx.player.act('dig') } } return }
+  const far = Math.hypot(hit.x - d.last.x, hit.y - d.last.y, hit.z - d.last.z); if (o.k === 'dig') { if (far > 0.045) { d.last.copy(hit); o.p!.push(hit.x, f.ground(hit.x, hit.z), hit.z); const r1 = reach({ ...o, p: o.p!.slice(-9) }); f.again(r1); f.skin(); worked(l, f); crumbs(hit, 2, 0, 0.08); if ((tick += 1) % 4 === 0) { ctx.audio.play('sand-scoop', { volume: 0.7 }); void ctx.player.act('dig') } } return }
   if (far > (o.k === 'line' ? 0.05 : 0.07)) { d.last.copy(hit); const q = next(); if (q) { if (q.k === 'line') q.a = o.a; q.j = 1; put(q, true); crumbs(q, 1, 0, 0.02); if ((tick += 1) % 3 === 0) ctx.audio.play(voice(), { volume: 0.6 }) } }
 }
 function letgo() {
   const d = mouse.down; mouse.down = null; if (!d || d.orbit || !d.op) return; const o = d.op; if (!isMould(o.k)) { settle(o); draw(); return }
-  o.f = +(0.3 + 0.7 * d.f).toFixed(2); put(o); if (ghost) { lifting.push({ g: ghost, t: 0, y: o.y }); ghost = null; gk = '' } rest.t = 1.6; rest.x = mouse.nx; rest.y = mouse.ny; /* first one looks at what came out */ crumbs(o, 10, 0.06, SIZE[o.k][0]); ctx.audio.play('sand-lift'); if (d.f < 0.45 && ++tries > 1) once('firm', 'Hold it a moment longer and it comes out crisp. Like this it crumbles, which can be just as pretty.'); draw()
+  o.f = +(0.5 + 0.5 * d.f).toFixed(2); put(o); if (ghost) { lifting.push({ g: ghost, t: 0, y: o.y }); ghost = null; gk = '' } rest.t = 2.2; rest.x = mouse.nx; rest.y = mouse.ny; /* first one looks at what came out */ crumbs(o, 10, 0.06, SIZE[o.k][0]); ctx.audio.play('sand-lift'); if (d.f < 0.45 && ++tries > 1) once('firm', 'Hold it a moment longer and it comes out crisp. Like this it crumbles, which can be just as pretty.'); draw()
 }
 // ------------------------------------------------------------------ hands and keys
 function listen() {
   const cv = ctx.renderer.domElement, at = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); mouse.nx = (e.clientX - r.left) / r.width * 2 - 1; mouse.ny = 1 - (e.clientY - r.top) / r.height * 2; mouse.fine = e.shiftKey }, pts = new Map<number, [number, number]>(); let pinch = 0
-  const pd = (e: PointerEvent) => { if (e.target !== cv || ctx.ui.openPanel) return; e.preventDefault(); e.stopImmediatePropagation(); at(e); mouse.over = true; if (e.pointerType !== 'mouse') pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size > 1) { if (mouse.down?.op && !isMould(mouse.down.op.k)) letgo(); mouse.down = { t: 0, x: e.clientX, y: e.clientY, orbit: true, op: null, last: new THREE.Vector3(), f: 0 }; pinch = 0; return } mouse.down = { t: 0, x: e.clientX, y: e.clientY, orbit: e.button !== 0, op: null, last: new THREE.Vector3(), f: 0 }; begin() }
+  const pd = (e: PointerEvent) => { if (e.target !== cv || ctx.ui.openPanel) return; e.preventDefault(); e.stopImmediatePropagation(); at(e); mouse.over = true; if (e.pointerType !== 'mouse') pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size > 1) { if (mouse.down?.op && !isMould(mouse.down.op.k)) letgo(); mouse.down = { t: 0, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, orbit: true, op: null, last: new THREE.Vector3(), f: 0 }; pinch = 0; return } mouse.down = { t: 0, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, orbit: e.button !== 0, op: null, last: new THREE.Vector3(), f: 0 }; begin() }
   const pm = (e: PointerEvent) => { at(e); mouse.over = e.target === cv; const d = mouse.down; if (pts.has(e.pointerId)) { pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size > 1) { const [a, b] = [...pts.values()], q = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / q); pinch = q } } if (d?.orbit) { cam.yaw -= (e.clientX - d.x) * 0.006 / Math.max(1, pts.size); cam.pitch = Math.max(0.12, Math.min(1.35, cam.pitch + (e.clientY - d.y) * 0.005 / Math.max(1, pts.size))); d.x = e.clientX; d.y = e.clientY } }
-  const pu = (e: PointerEvent) => { pts.delete(e.pointerId); if (mouse.down) letgo() }, zoom = (k: number) => { cam.d = Math.max(0.9, Math.min(5, cam.d * k)) }, wh = (e: WheelEvent) => { if (e.target !== cv) return; e.stopImmediatePropagation(); zoom(1 + Math.max(-1, Math.min(1, e.deltaY * 0.01)) * 0.12) }, cm = (e: Event) => { if (e.target === cv) e.preventDefault() }
-  const kd = (e: KeyboardEvent) => { if (ctx.ui.openPanel || e.metaKey || e.altKey) return; const k = e.code; if (e.key === 'Tab' || (k === 'Enter' || k === 'Space') && root?.contains(document.activeElement)) return; if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyZ', 'KeyB', 'Escape', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k) || !e.ctrlKey) { e.stopImmediatePropagation(); if (k !== 'F5' && k !== 'F12') e.preventDefault() } if (k === 'KeyR') spin(e.shiftKey ? -1 : 1); else if (e.repeat) return; else if (k === 'KeyZ') undo(); else if (k === 'Escape') close(); else keys.add(k) }, ku = (e: KeyboardEvent) => { keys.delete(e.code) }
+  const pu = (e: PointerEvent) => { pts.delete(e.pointerId); const d = mouse.down; if (d?.orbit && e.button === 0 && !pts.size && d.t < 0.4 && Math.hypot(e.clientX - d.x0!, e.clientY - d.y0!) < 5) ctx.ui.toast(c.ops.length ? 'Out there the sand is loose. This castle ends where it is trodden; a few steps along the beach there is room for another.' : 'Out there the sand is loose. Build on the round that is trodden flat.'); if (d) letgo() }, zoom = (k: number) => { cam.d = Math.max(0.9, Math.min(5.6, cam.d * k)); far = 0 }, wh = (e: WheelEvent) => { if (e.target !== cv) return; e.stopImmediatePropagation(); zoom(1 + Math.max(-1, Math.min(1, e.deltaY * 0.01)) * 0.12) }, cm = (e: Event) => { if (e.target === cv) e.preventDefault() }
+  const kd = (e: KeyboardEvent) => { if (ctx.ui.openPanel || e.metaKey || e.altKey) return; const k = e.code; if (e.key === 'Tab' || (k === 'Enter' || k === 'Space') && root?.contains(document.activeElement)) return; if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyZ', 'KeyB', 'Escape', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k) || !e.ctrlKey) { e.stopImmediatePropagation(); if (k !== 'F5' && k !== 'F12') e.preventDefault() } if (k === 'KeyR') spin(e.shiftKey ? -1 : 1); else if (k === 'KeyT') spin(-1); else if (e.repeat) return; else if (k === 'KeyZ') undo(); else if (k === 'Escape') close(); else keys.add(k) }, ku = (e: KeyboardEvent) => { keys.delete(e.code) }
   const L: [string, unknown][] = [['pointerdown', pd], ['pointermove', pm], ['pointerup', pu], ['pointercancel', pu], ['wheel', wh], ['contextmenu', cm], ['keydown', kd], ['keyup', ku]]; for (const [n, g] of L) addEventListener(n, g as EventListener, { capture: true, passive: false }); return () => { for (const [n, g] of L) removeEventListener(n, g as EventListener, true) }
 }
 // ------------------------------------------------------------------
@@ -163,16 +203,18 @@ export const sandSystem: System = {
     if (!root) { stand(dt); if ((wait -= dt) < 0) { wait = 0.2; layout(); nearest() } return } if (ctx.space.id !== 'world') { close(); return }
     if (keys.has('KeyQ') || keys.has('ArrowLeft')) cam.yaw += dt * 1.3; if (keys.has('KeyE') || keys.has('ArrowRight')) cam.yaw -= dt * 1.3; if (keys.has('ArrowUp')) cam.pitch = Math.min(1.35, cam.pitch + dt * 0.8); if (keys.has('ArrowDown')) cam.pitch = Math.max(0.12, cam.pitch - dt * 0.8)
     const mx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), mz = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0); if (mx || mz) { const s = Math.sin(cur.yaw), q = Math.cos(cur.yaw); cam.x = Math.max(-1, Math.min(1, cam.x + (mx * q + mz * s) * dt * 1.2)); cam.z = Math.max(-1, Math.min(1, cam.z + (mz * q - mx * s) * dt * 1.2)) }
+    { const t = crown(); if (t > tall + 0.02) { tall = t; const need = 3.35 + Math.max(0, t - 0.62) * 2.3; if (cam.d > 2.2 && need > cam.d) far = Math.min(5.6, need) } if (far) { cam.d = Math.min(far, cam.d + dt * 0.35); if (cam.d >= far || mouse.down?.orbit) far = 0 } lift = damp(lift, Math.max(0, tall - 0.62) * 0.55, 1.2, dt) }
     const k = settings.calmCamera || settings.reducedMotion ? 16 : 11; for (const n of ['yaw', 'pitch', 'd', 'x', 'z'] as const) cur[n] = damp(cur[n], cam[n], k, dt)
-    const C = ctx.cam.camera, cp = Math.cos(cur.pitch), ty = c.y + 0.22; C.position.set(c.x + cur.x + Math.sin(cur.yaw) * cp * cur.d, ty + Math.sin(cur.pitch) * cur.d, c.z + cur.z + Math.cos(cur.yaw) * cp * cur.d); C.position.y = Math.max(C.position.y, ctx.spaces.world.groundAt(C.position.x, C.position.z) + 0.15); C.up.set(0, 1, 0); C.lookAt(c.x + cur.x, ty - 0.15 * cur.d, c.z + cur.z); if (C.fov !== 45) { C.fov = 45; C.updateProjectionMatrix() } C.updateMatrixWorld()
-    if (rest.t > 0) { rest.t -= dt; if (mouse.down || rest.t < 1.1 && Math.hypot(mouse.nx - rest.x, mouse.ny - rest.y) > 0.06) rest.t = 0 }
+    const C = ctx.cam.camera, cp = Math.cos(cur.pitch), ty = c.y + 0.22 + lift; C.position.set(c.x + cur.x + Math.sin(cur.yaw) * cp * cur.d, ty + Math.sin(cur.pitch) * cur.d, c.z + cur.z + Math.cos(cur.yaw) * cp * cur.d); C.position.y = Math.max(C.position.y, ctx.spaces.world.groundAt(C.position.x, C.position.z) + 0.3); for (let i = 1; i < 8; i++) { const t = i / 8, x = C.position.x + (c.x - C.position.x) * t, z = C.position.z + (c.z - C.position.z) * t, g = ctx.spaces.world.groundAt(x, z) + 0.12; if (Math.hypot(x - c.x, z - c.z) > 1.2) C.position.y = Math.max(C.position.y, (g - ty * t) / (1 - t)) } /* never behind a dune */ C.up.set(0, 1, 0); C.lookAt(c.x + cur.x, ty - 0.15 * cur.d, c.z + cur.z); if (C.fov !== 45) { C.fov = 45; C.updateProjectionMatrix() } C.updateMatrixWorld()
+    if (rest.t > 0) { rest.t -= dt; if (mouse.down || rest.t < 1 && Math.hypot(mouse.nx - rest.x, mouse.ny - rest.y) > 0.06) rest.t = 0 }
     if (mouse.down) hold(dt)
-    const d = mouse.down; if (!(d?.op && isMould(d.op.k))) where = d?.orbit || rest.t > 0 ? null : next(); else where = d.op
+    const d = mouse.down; if (!(d?.op && isMould(d.op.k))) where = d?.orbit || rest.t > 0 ? null : next(); else where = d.op; held()
     const want = where ? isMould(tool) ? tool : tool === 'deco' ? 'deco' + thing : '' : ''; if (want !== gk) { ghost?.removeFromParent(); ghost = null; gk = want; if (want) { ghost = isMould(tool) ? shell(tool).clone() : decoOf({ k: 'deco', id: thing, x: 0, y: 0, z: 0, a: 0, f: 1, s: +(c.ops.length * 1.37 + 0.7).toFixed(2) }); l.g.add(ghost) } }
     if (ghost && where) { const o = where, dn = d?.op ? d.f : 0; ghost.position.set(o.x, o.y + (isMould(o.k) ? 0.045 * (1 - Math.min(1, dn * 6)) + (dn && dn < 1 ? Math.sin(dn * 60) * 0.0025 : 0) : 0.004), o.z); if (isMould(o.k)) ghost.rotation.set(0, o.a, 0); else lie(o, ghost) }
-    mark.visible = !!where && !isMould(tool) && tool !== 'deco'; if (mark.visible) { mark.position.set(where!.x, where!.y, where!.z).addScaledVector(out, 0.004); mark.quaternion.setFromUnitVectors(O.set(0, 0, 1), out); mark.scale.setScalar(tool === 'dig' ? 3.4 : tool === 'heap' ? 8 : tool === 'pat' ? 4.5 : tool === 'scoop' ? 3 : tool === 'door' ? 2 : tool === 'line' || tool === 'drip' ? 0.6 : 1.1) }
+    if (tool === 'take' && !d?.orbit && mouse.over) { const q = piece(); if (q) where = { ...q, k: 'deco', y: hit.y, x: hit.x, z: hit.z } }
+    mark.visible = !!where && !isMould(tool) && tool !== 'deco'; if (mark.visible) { mark.position.set(where!.x, where!.y, where!.z).addScaledVector(out, 0.004); mark.quaternion.setFromUnitVectors(O.set(0, 0, 1), out); mark.scale.setScalar(tool === 'take' ? 2.6 : tool === 'dig' ? 3.4 : tool === 'heap' ? 8 : tool === 'pat' ? 4.5 : tool === 'scoop' ? 3 : tool === 'door' ? 2 : tool === 'line' || tool === 'drip' ? 0.6 : 1.1) }
     ctx.renderer.domElement.style.cursor = d?.orbit ? 'grabbing' : where ? isMould(tool) ? 'none' : 'crosshair' : 'default'
-    for (let i = lifting.length - 1; i >= 0; i--) { const q = lifting[i]; q.t += dt; const u = q.t / 0.62, e = u * u; q.g.position.y = q.y + e * 0.62; q.g.rotation.z = u > 0.5 ? (u - 0.5) * 0.5 : 0; if (u >= 1) { q.g.removeFromParent(); lifting.splice(i, 1) } } void dirty; void unlive
+    for (let i = lifting.length - 1; i >= 0; i--) { const q = lifting[i]; q.t += dt; const u = q.t / 0.95, e = u < 0.2 ? 0 : ((u - 0.2) / 0.8) ** 2; q.g.position.y = q.y + e * 0.62; q.g.rotation.z = u < 0.35 ? Math.sin(q.t * 42) * 0.02 : u > 0.6 ? (u - 0.6) * 0.5 : 0; if (u > 0.2 && u < 0.7 && (q.n = (q.n ?? 0) + dt) > 0.07) { q.n = 0; crumbs({ x: q.g.position.x, y: q.g.position.y, z: q.g.position.z }, 3, 0.02, 0.16) } if (u >= 1) { q.g.removeFromParent(); lifting.splice(i, 1) } } void dirty; void unlive
   },
 }
 let still = 0, offer: string | null = null, nearest = () => {}, layout = () => {}, stand = (_dt: number) => {}, wait = 0

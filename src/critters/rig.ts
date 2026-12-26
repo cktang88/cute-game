@@ -52,7 +52,7 @@ export interface CritterRigX extends CritterRig {
   /** what the arms carry: where the left and the right paw are, in the body's own space (feet at 0, front +z, before its size). The legs go on walking. */ arms: [THREE.Vector3 | null, THREE.Vector3 | null] | null
   /** the way the handle runs that each paw holds, left and right, in the body's own space: the paw closes round it. With `arms`, those are then the middle of the handle; without, ask `palm` where it lies */ bars: [THREE.Vector3 | null, THREE.Vector3 | null] | null
   /** the middle of what a closed paw holds, in the world: 0 left, 1 right */ palm(i: 0 | 1, out: THREE.Vector3): THREE.Vector3
-  /** what the paws hold on to and the legs do while something carries the player, see Carry in core/types.ts */ hold: Pick<Carry, 'hands' | 'bars' | 'kick' | 'speed' | 'sport'> | null
+  /** what the paws hold on to and the legs do while something carries the player, see Carry in core/types.ts */ hold: Pick<Carry, 'lie' | 'asleep' | 'hands' | 'bars' | 'kick' | 'speed' | 'sport'> | null
   readonly acting: boolean
   /** flat studio floor: no foot placement, always full detail */ studio: boolean; /** the player: keeps more detail than the villagers */ hero: boolean
   /** never caught mid-blink, for portraits */ awake: boolean
@@ -142,7 +142,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
   }
   // ---- state
   const S = (f: number, z: number, x = 0) => new Spring(f, z, x)
-  const sp = { crouch: S(3.2, 0.5), pitch: S(3, 0.7), roll: S(2.6, 0.55), hy: S(3, 0.75), hp: S(3.4, 0.62), hr: S(2.6, 0.6), squash: S(4.2, 0.32), earA: S(4.6, 0.26), earB: S(4.2, 0.24), earY: S(4, 0.3), lid: S(14, 1), brR: S(5, 0.6), brT: S(5, 0.8), brS: S(4, 1), lidB: S(7, 0.9), tilt: S(6, 1), pupil: S(3, 0.8, 0.5), curve: S(5, 0.8, 0.65), open: S(9, 0.7), gx: S(11, 0.95), gy: S(11, 0.95), run: S(2.2, 1), walk: S(4.5, 1), air: S(6, 1), swim: S(2.4, 0.9), glide: S(2.6, 0.75), sit: S(2, 0.75), sleep: S(1, 1), lagX: S(3, 0.35), lagY: S(3.2, 0.35), lagZ: S(3, 0.35), sway: S(1.1, 0.25), wide: S(6, 0.8, 1), ear: S(4, 0.5), gL: S(9, 1), gR: S(9, 1) }
+  const sp = { crouch: S(3.2, 0.5), pitch: S(3, 0.7), roll: S(2.6, 0.55), hy: S(3, 0.75), hp: S(3.4, 0.62), hr: S(2.6, 0.6), squash: S(4.2, 0.32), earA: S(4.6, 0.26), earB: S(4.2, 0.24), earY: S(4, 0.3), lid: S(14, 1), brR: S(5, 0.6), brT: S(5, 0.8), brS: S(4, 1), lidB: S(7, 0.9), tilt: S(6, 1), pupil: S(3, 0.8, 0.5), curve: S(5, 0.8, 0.65), open: S(9, 0.7), gx: S(11, 0.95), gy: S(11, 0.95), run: S(2.2, 1), walk: S(4.5, 1), air: S(6, 1), swim: S(2.4, 0.9), glide: S(2.6, 0.75), sit: S(2, 0.75), sleep: S(1, 1), lie: S(1.6, 1), lagX: S(3, 0.35), lagY: S(3.2, 0.35), lagZ: S(3, 0.35), sway: S(1.1, 0.25), wide: S(6, 0.8, 1), ear: S(4, 0.5), gL: S(9, 1), gR: S(9, 1) }
   let hug = false, hugK = 0
   /** The tail laid round one hip and along the thigh: the turn of each of its bones, for a backrest that leaves no room behind. */
   let wrapT: THREE.Quaternion[] | null = null, wrapOf: unknown = null
@@ -195,6 +195,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       let vy = Number.isNaN(lastP.x) ? 0 : (wy - lastP.y) / dt; if (Math.abs(vy) > 25) vy = 0; lastP.set(wx, wy, wz)
       const acc = cl((speed - lastV) / dt, -40, 40); lastV = speed
       // ---- blends
+      const lies = !!api.hold?.lie, ly = sp.lie.to(lies ? 1 : 0, dt), doze = lies ? api.hold!.asleep ?? 1 : 0
       const run = sp.run.to(ground || !swim ? sm(5.2, 7.4, speed) : 0, dt), walk = sp.walk.to(ground ? sm(0.05, 1.2, speed) : 0, dt), air = sp.air.to(!s.grounded && !swim && !gliding ? 1 : 0, dt), sw = sp.swim.to(swim ? 1 : 0, dt), gl = sp.glide.to(gliding ? 1 : 0, dt), sl = sp.sleep.to(sleeping ? 1 : 0, dt), st = sp.sit.to(sitting || sleeping ? 1 : 0, dt) 
       if (wasSwim && !swim && shakeT < 0 && s.grounded) { shakeT = -2 } wasSwim = swim; if (swim) { api.wet = Math.min(1, api.wet + dt * 3); if (shakeT === -2) shakeT = -1 }
       if (shakeT === -2 && speed < 6.5 && s.grounded) shakeT = 0
@@ -214,7 +215,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       if (talking && !act && ACTS.talkA) { if ((gestIn -= dt) < 0) { const opts = mood === 'sad' ? ['talkC'] : mood === 'happy' || mood === 'surprised' ? ['talkA', 'talkB', 'talkD'] : ['talkA', 'talkB', 'talkC', 'talkD'], o = opts.filter(n => n !== lastGest), n = (o.length ? o : opts)[Math.floor(rnd() * (o.length || 1))]; lastGest = n; act = ACTS[n]; actName = n; actT = 0; gestIn = 0.5 + rnd() * 1.3 } }
       else if (!talking) { gestIn = 0.25; if (act && actName.startsWith('talk') && actT < act.dur * 0.6) actT = act.dur * 0.6 }
       { const w = BROWS[mood], k = talking ? 1 : 0; const wake = seen > 0.25 && seen < 1.7 ? 1 : 0; brow.x = sp.brR.to(Math.max(w[0], who.brow[0], wake * 0.9) + k * (0.25 + 0.55 * Math.max(0, Math.sin(t * 2.7 + seed) * Math.sin(t * 1.1))), dt); brow.y = sp.brT.to(Math.max(w[1], who.brow[1]), dt); brow.z = b.def.id === 'owl' ? 0 : sp.brS.to(Math.max(w[2], k * 0.6, wake * 0.7, who.brow[2]), dt) }
-      const Md = MOODS[mood], idle = ground && speed < 0.2 && !act && shakeT < 0 && !sleeping && !sport
+      const Md = MOODS[mood], idle = ground && speed < 0.2 && !act && shakeT < 0 && !sleeping && !sport && !lies
       if ((glanceIn -= dt) < 0) { const far = rnd() < 0.55; gx = (rnd() * 2 - 1) * (far ? 0.9 : 0.35); gy = (rnd() * 2 - 1) * 0.28 - 0.04; if (rnd() < 0.35) { gx = 0; gy = 0 } glanceIn = (0.7 + rnd() * 3.2) * (who.glance ?? 1); if (rnd() < 0.12) blinkIn = 0; if (rnd() < 0.25) sniff = 0.55 }
       let ex = 0, ey = 0, turnB = 0; hy = 0; hp = 0
       // noticing somebody: eyes, then head, ears, brows, and only then the smile. Not again until they have been gone a while
@@ -233,16 +234,16 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       ey += cl(g('crouch') * 6, 0, 0.7) // eyes on what the paws are doing
       fa.uGaze.value.set(sp.gx.to(cl((ex - HY) * 1.5, -1, 1), dt), sp.gy.to(cl(-(ey - HP) * 1.5 - (mood === 'sad' ? 0.45 : 0), -0.8, 0.8), dt))
       if (ru > 0.3) blinkIn = Math.max(blinkIn, 0.6); if ((blinkIn -= dt) < 0) { blinkT = 0; blinkIn = rnd() < 0.18 ? 0.22 : 4.6 + rnd() * 4.4 } if (blinkT >= 0) { blinkT += dt * 0.17 / (who.blink ?? 0.17); if (blinkT > 0.17) blinkT = -1 }
-      const bl = blinkT >= 0 ? sm(0, 0.04, blinkT) * (1 - sm(0.11, 0.17, blinkT)) : 0; shut = Math.max(sl, sh, api.awake ? 0 : bl)
+      const bl = blinkT >= 0 ? sm(0, 0.04, blinkT) * (1 - sm(0.11, 0.17, blinkT)) : 0; shut = Math.max(sl, doze, sh, api.awake ? 0 : bl)
       const squint = Math.max(g('lid'), sk * snow.now[IX.squint]); fa.uLids.value.set(Math.min(1, Math.max(sp.lid.to(lerp(Math.max(Md[0], Math.min(/cat|fox|frog/.test(b.def.id) ? CUTE.sly : CUTE.lid, who.lid) * ({ neutral: 1, happy: 0.55, surprised: 0, sad: 1.1, sleepy: 1.4, smug: 1.15 })[mood]) + (b.def.id === 'frog' && !who.lid ? 0.07 : 0), 0.06, squint), dt), shut * 1.02)), cl(sp.lidB.to(lerp(Math.max(Md[1] * (b.def.id === 'owl' ? 0.6 : 1), mood === 'surprised' ? 0 : who.low + (fresh && seen > 0.7 && seen < 2.6 ? 0.07 : 0)), 0.75, squint), dt), 0, 1) * (1 - shut) + shut * 0.05, sp.tilt.to(Math.max(Md[2], who.tilt ?? 0), dt))
       { if (mood !== 'happy') glee = 0.02; else if (glee > 0 && (glee -= dt) <= 0) glee = -1.1 - rnd() * 0.4; else if (glee < 0 && (glee += dt) >= 0) glee = 3 + rnd() * 4; fa.uRound.value = shut > 0.3 ? 2 : glee < 0 || g('lid') > 0.55 ? 1 : 0 } // delight comes in moments, not on every line
       fa.uPupil.value = sp.pupil.to(Md[3] + 0.2 + (who.pupil ? who.pupil - 0.49 : 0) + (look3 ? 0.05 : 0), dt)
       const yap = talking ? Math.max(0, Math.sin(t * 19) * 0.5 + Math.sin(t * 11.3 + seed) * 0.5) * 0.75 + 0.08 : 0
-      fa.uMouth.value.set(sp.curve.to(Md[4] + (mood === 'neutral' || mood === 'smug' ? who.curve ?? 0 : 0) + g('smile') + (ru > 0.5 || peek || seen > 0.6 && fresh ? 0.5 : 0), dt), cl(sp.open.to(Math.max(Md[5], yap, joy0 * 0.4, fresh && seen > 0.7 && seen < 2.2 ? 0.45 * (who.grin ?? 1) : 0, g('open'), ru * 0.42, gl * 0.4), dt) * (1 - sl), 0, 1), sp.wide.to((mood === 'sad' ? 0.62 : 1) * (who.wide ?? 1) + (talking ? Math.sin(t * 7.3) * 0.08 : 0), dt), mood === 'smug' ? 1 : mood === 'sad' ? 0 : who.smirk ?? 0)
+      fa.uMouth.value.set(sp.curve.to(Md[4] + (mood === 'neutral' || mood === 'smug' ? who.curve ?? 0 : 0) + g('smile') + (ru > 0.5 || peek || seen > 0.6 && fresh ? 0.5 : 0), dt), cl(sp.open.to(Math.max(Md[5], yap, joy0 * 0.4, fresh && seen > 0.7 && seen < 2.2 ? 0.45 * (who.grin ?? 1) : 0, g('open'), ru * 0.42, gl * 0.4), dt) * (1 - sl) * (1 - doze), 0, 1), sp.wide.to((mood === 'sad' ? 0.62 : 1) * (who.wide ?? 1) + (talking ? Math.sin(t * 7.3) * 0.08 : 0), dt), mood === 'smug' ? 1 : mood === 'sad' ? 0 : who.smirk ?? 0)
       if (sniff > 0) sniff -= dt
-      shade.visible = ground && !sleeping
+      shade.visible = ground && !sleeping && !lies
       // ---- body
-      breath += dt * lerp(lerp(3.1, 5, walk), 1.6, sl); const br = Math.sin(breath), calmB = (1 - walk) * (1 - sw)
+      breath += dt * lerp(lerp(3.1, 5, walk), 1.6, Math.max(sl, doze)); const br = Math.sin(breath), calmB = (1 - walk) * (1 - sw)
       const lean = cl(acc * 0.007, -0.16, 0.16), leanRun = ru * 0.2
       let crouch = sp.crouch.to((low ? 0.075 : 0) + g('crouch') * 0, dt) + g('crouch') + w1 * (-0.012 + lerp(-0.03 * (1 - up1), 0.045 - lerp(0.105, 0.135, run) * up1, amp))
       climbK += dt; gustT += dt; const cb = climbS.to(climbK < climbD * 0.8 ? 1 : 0, dt), gu = gustS.to(gustT < 0.75 ? 1 : 0, dt)
@@ -256,10 +257,10 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       const hips = bones[B.hips], chest = bones[B.chest], head = bones[B.head]
       const sway = stS.to(idle && st < 0.05 ? weight : 0, dt); hips.position.set(w1 * Math.sin(ph) * lerp(0.05, 0.03, amp) + sway * 0.022, y - Math.abs(sway) * 0.004, z); hips.rotation.set(pitch * 0.62, w1 * Math.cos(ph) * 0.13 + Math.sin(shTw - 1.4) * sh * 0.3 - g('twist') * 0.3, roll - sway * 0.045)
       const R = b.def.rest; chest.position.set(0, R.chest[1] - R.hips[1], 0); chest.rotation.set(pitch * 0.38 + (b.def.phys.slouch ?? 0) * (1 - sl), -w1 * Math.cos(ph) * 0.3 + Math.sin(shTw) * sh * 0.34 + g('twist') + peekS.to(turnB, dt), -roll * 0.35 + sway * 0.06)
-      const puff = 1 + br * 0.008 * (1 - walk * 0.6) + sl * br * 0.022; chest.scale.set(puff, 1, puff * 1.004)
+      const puff = 1 + br * 0.008 * (1 - walk * 0.6) + Math.max(sl, doze) * br * 0.022; chest.scale.set(puff, 1, puff * 1.004)
       head.position.set(0, R.head[1] - R.chest[1] - 0.042 + calmB * 0.009 * Math.sin(breath - 0.35) - fly * 0.012, R.head[2] + 0.008); { const f = b.def.phys, w = f.wide ** 0.75; head.scale.set(HEAD * f.head / puff / w, HEAD * f.head / f.tall, HEAD * f.head / puff / w) }
       const sn = sniff > 0 ? Math.sin(t * 34) * 0.022 : 0, nod = talking ? Math.sin(t * 5.1) * 0.035 + Math.sin(t * 8.7) * 0.02 : 0
-      head.rotation.set(HP - (b.def.phys.slouch ?? 0) * (1 - sl) + g('headP') - pitch * lerp(0.9, 0.8, sl) + w1 * Math.sin(ph * 2 + 0.9) * 0.06 + sn + nod - air * cl(api.vy * 0.03, -0.25, 0.2) + sl * 0.12, HY + w1 * Math.cos(ph) * 0.13 + Math.sin(shTw + 1.2) * sh * 0.55, HR + g('headR') - roll * 0.5 * (1 - 1.3 * w1 * (1 - amp)) + w1 * Math.sin(ph - 0.9) * lerp(0.34, 0.15, amp) + Math.sin(shTw + 1.2) * sh * 0.16)
+      head.rotation.set(HP - (b.def.phys.slouch ?? 0) * (1 - sl) + g('headP') - pitch * lerp(0.9, 0.8, sl) + w1 * Math.sin(ph * 2 + 0.9) * 0.06 + sn + nod - air * cl(api.vy * 0.03, -0.25, 0.2) + sl * 0.12 + ly * 0.1, HY * (1 - ly) + w1 * Math.cos(ph) * 0.13 + Math.sin(shTw + 1.2) * sh * 0.55, HR + g('headR') - roll * 0.5 * (1 - 1.3 * w1 * (1 - amp)) + w1 * Math.sin(ph - 0.9) * lerp(0.34, 0.15, amp) + Math.sin(shTw + 1.2) * sh * 0.16)
       if (sk > 0.001) { const n = snow.now; hips.position.x += n[IX.sx] * sk; chest.rotation.y += n[IX.twist] * sk; head.rotation.y += n[IX.headY] * sk; head.rotation.x += n[IX.headP] * sk; head.rotation.z -= n[IX.bRoll] * 0.62 * sk }
       hips.updateMatrix(); chest.updateMatrix(); M1.multiplyMatrices(hips.matrix, chest.matrix); M2.copy(M1).invert()
       // squash and stretch, keeping volume
@@ -310,6 +311,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         if (!api.hero && !Lft && idle && seen > 0.7 && seen < 1.9) h.lerp(T1.set(-0.5 + 0.045 * Math.sin(seen * 17), 0.68 - cu, 0.1), sm(0.7, 0.9, seen) * sm(1.9, 1.65, seen)) // a small wave
         if (!api.hero && Lft && idle && seen > 0.7 && seen < 1.9) h.lerp(T1.set(0.27, 0.37 - cu, 0.09), sm(0.7, 0.9, seen) * sm(1.9, 1.65, seen)) // the other one hangs easy, off the tummy
         if (sitK > 0.01) h.lerp(T1.set(side * 0.115, 0.31 - cu, 0.17), sitK)
+        if (ly > 0.01) h.lerp(T1.set(side * 0.085, 0.43 - cu + br * 0.004, 0.235), ly)
         if (sl > 0.01) h.lerp(T1.set(side * 0.1, 0.05, 0.33 + lg).applyMatrix4(M2), sl)
         if (sw > 0.01) { const a = t * lerp(4.5, 9, cl(kick / 4, 0, 1)) + (Lft ? 0 : Math.PI); h.lerp(T1.set(side * 0.13, 0.27 + Math.sin(a) * 0.08, 0.36 + lg + Math.cos(a) * 0.1).applyMatrix4(M2), sw) }
         if (gl > 0.01) h.lerp((Lft ? T1.set(0.37, 0.52 + 0.03 * Math.sin(t * 2.3), 0.1 + 0.03 * Math.sin(t * 1.7)) /* out for balance */ : T1.copy(POLE)).applyMatrix4(M2), gl)
@@ -355,7 +357,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       for (const side of [1, -1] as const) { const v = side > 0 ? ea : eb, E = bones[side > 0 ? B.earL : B.earR], Tp = bones[side > 0 ? B.tipL : B.tipR]; E.rotation.set(-back * 0.75 - v * 0.35, eY * 0.3, -side * (back * 0.3 + v * 0.35) + eY * 0.55); Tp.rotation.set((b.def.id === 'bunny' && side < 0 ? 1.15 : 0) /* one ear never quite stands up */ - v * 0.9 - back * 0.3, 0, eY * 0.7 - side * v * 0.3) }
       // ---- tail follows through, one joint after another
       const D = b.def, wag = D.tailWag * (mood === 'happy' ? 1.7 : 1), live = 1 - sl, plume = D.id === 'redpanda' || D.id === 'fox' // a tail this big is carried to one side (its shape in species.ts), so that the back, the scarf and the feet can be seen, and the tail from the front
-      hugK += ((sitting && hug ? 1 : 0) - hugK) * (1 - Math.exp(-dt * 5)); const round = hugK > 0.004 ? wrapTail() : null
+      hugK += ((sitting && hug || lies ? 1 : 0) - hugK) * (1 - Math.exp(-dt * 5)); const round = hugK > 0.004 ? wrapTail() : null
       for (let i = 0; i < 5; i++) {
         const q = t * (mood === 'happy' ? 5 : 1.35) - i * 0.75, tb = bones[B.tail0 + i]
         const ty = (Math.sin(q) * wag * (plume ? 0.6 : 1) * (0.22 + i * 0.07) * (idle || sitting ? 1 : 0.5)) * live - cl(turn * 0.075, -0.45, 0.45) * (0.5 + i * 0.16) - w1 * Math.sin(ph - i * 0.6) * (plume ? 0.075 : 0.13) + Math.sin(shTw - 2 - i * 0.5) * sh * 0.3 + sl * 0.42 + sk * snow.now[IX.tailY] * (0.45 + i * 0.12)

@@ -61,3 +61,12 @@ Still there: two to seven times in a part the rescue lets somebody out of a pock
 Eight shapes, each one to three broken masses with an outline of its own; used by the valley's stones (`rock0`..`rock7`, `stone`, `pebbles`) and by the kit's boulders (`settle`, through `spin`: drawing, standing and collision ask the same shape). Moss only where water would stand. Every large stone lies half in the ground with two middling ones and gravel at its foot; the old places are kept, own dice.
 Learnt: nothing finer than the mesh may be form. Flakes and hairline cracks as form smeared into faces like skulls; they belong to the shader.
 
+
+### Judge round: loose stones and white cliffs together. NOT passed
+Fresh judge, names hidden, eight of ours among seven references (it recognised several of the shipped games, so not fully blind). Means of shape / light / charm: ours 5.3 / 5.4 / 6.2, references 7.8 / 7.8 / 8.1. Best of ours: chalk at dusk 6.8 / 7.3 / 7.5. Worst: pale stones in the meadow 3.8 / 4.0 / 5.5. Never said "cute" or "inviting". The earlier round (5.9 / 6.3 / 6.8) had other pictures, so the two are not a trend.
+What it said, in short: no lack of detail but of decisions. No clear way the rock breaks, no hard edges, no weight on the ground.
+1. Stones: one rounded-box recipe with the same soap-bar bevel; wants three or four clear planes, one broken corner, some edges sharp and some worn.
+2. Chalk: melted relief; wants upright joints, level beds and set-back ledges at a middle size. Bleached in noon sun, dull in shade.
+3. Moss is a flat green spray; wants thickness, along cracks and ledges.
+4. Bases cut cleanly by the grass; wants soil, taller grass, contact shadow. Pebbles too evenly strewn.
+5. Stretched texture on the mound under the fallen chalk; dark ovals on the wall read as stickers.

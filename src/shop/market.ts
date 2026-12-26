@@ -5,7 +5,7 @@ import type { Villager } from './people/types.ts'
 import { person, S } from './state.ts'
 import { base } from './taste.ts'
 
-const today = (ctx: Ctx) => S.market.day === ctx.clock.day ? S.market.n : (S.market = { day: ctx.clock.day, n: {} }).n
+export const today = (ctx: Ctx) => S.market.day === ctx.clock.day ? S.market.n : (S.market = { day: ctx.clock.day, n: {} }).n
 /** A jewel counts by its form and by its first stone, a loose stone by itself. A bake counts by its recipe. Garden and forest goods are not affected. */
 const kinds = (ctx: Ctx, id: string) => { if (id.startsWith('bk_')) return [id.split('.')[0]]; /* another tart is another tart, whatever is in it */ const p = decode(id); return p ? [p.form, 'of ' + p.stones[0]] : ctx.items.get(id).category === 'gem' ? [base(id)] : [] }
 export function noteSale(ctx: Ctx, id: string, n = 1) { const t = today(ctx), k = kinds(ctx, id); for (const x of k) t[x] = (t[x] ?? 0) + n; if (decode(id)) t.jewels = (t.jewels ?? 0) + n }
