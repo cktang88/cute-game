@@ -177,5 +177,11 @@ function sowAll(density: number): Map<PlantId, Bag> {
       const wood = F.forest(x, z); if (v > 0.5 + wood * 0.2) continue
       for (let j = 0; j < n; j++) { const a = q() * 6.28, d = 0.25 + q() * 0.75, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d, s = 0.75 + q() * 0.5; if (pathDist(X, Z) < 1.6) continue; (wood > 0.55 && v < 0.35 ? g : b).add(X, heightAt(X, Z), Z, s, q() * 6.283, [0.94 + 0.12 * q(), 0.96, 1.04 - 0.1 * q()], 0.05, q()) } } }
   for (const [k, b] of bags) if (/^(bush|bramble|sapling|umbel|foxglove)/.test(k)) { const a = b.a; b.a = []; for (let i = 0; i < a.length; i += 8) if (!shutsView(a[i], a[i + 2])) for (let j = 0; j < 8; j++) b.a.push(a[i + j]) }
+  // ---- every loose stone gets one of the eight shapes and lies half in the ground; a large one has two middling ones and gravel at its foot. Own dice, places as they were.
+  { const q = rng(9311), all: number[][] = []; for (const k of ['rock0', 'rock1', 'rock2'] as const) { const b = bag(k); for (let i = 0; i < b.a.length; i += 8) all.push(b.a.slice(i, i + 8)); b.a = [] }
+    const lay = (a: number[], kind: number) => { a[1] -= a[3] * 0.16; bag(('rock' + kind) as PlantId).a.push(...a) }
+    for (const a of all) { const [x, , z, s] = a, kind = Math.floor(q() * 7.99); if (s > 1.35) a[3] = 1.35 + (s - 1.35) * 0.5; lay(a, kind); if (s < 0.85 || Math.abs(a[1] - heightAt(x, z)) > s) continue
+      let w = q() * 6.283; for (let k = 0; k < 2; k++, w += 0.9 + q() * 1.2) { const S = a[3] * (k ? 0.24 + 0.12 * q() : 0.40 + 0.14 * q()), d = a[3] * 0.86 + S * 0.62, X = x + Math.cos(w) * d, Z = z + Math.sin(w) * d; if (pathDist(X, Z) < 2.6 + S || solid(X, Z) || waterDist(X, Z) < 0.3) continue; lay([X, heightAt(X, Z) - S * 0.12, Z, S, q() * 6.283, a[5], q() * 0.2, q()], Math.floor(q() * 7.99)) }
+      for (let k = 0; k < 3; k++) { const v = w - 1 + k * 0.8, d = a[3] * (1 + 0.25 * q()), X = x + Math.cos(v) * d, Z = z + Math.sin(v) * d; if (pathDist(X, Z) > 1.6) bag('pebbles').add(X, heightAt(X, Z) - 0.02, Z, 0.7 + q() * 0.6, q() * 6.283, [1, 1, 1], grad(X, Z, 0.8), q()) } } }
   void HALF; return bags
 }

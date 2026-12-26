@@ -24,10 +24,11 @@ ${TILE_GLSL}
 vec3 sNrm; float sOpen, sRough;
 /** p in metres on the stone, N where the face looks, s = wear, height 0..1, face number, openness */
 vec3 stonePaint(vec3 p, vec3 N, vec4 s, float tone){
+  float own = step(1., s.z), water = s.z - 1.; tone = mix(tone, .5, own); // loose stones with a shape of their own bring along where water stands (rock/loose.ts)
   float dist = length(cameraPosition - p) / uUnit; p /= uUnit; float near = smoothstep(46., 14., dist), close = smoothstep(16., 5., dist), wob = sN(p * .16) * 2.6 + sN(p * .55 + 9.) * .5;
   // weathered relief: broad dents, then a grain that lies along the beds
   float Y = p.y + wob + p.x * .10 - p.z * .06, e = .16; vec3 a = p * vec3(.62, 1.05, .62) + wob * .3;
-  N = normalize(mix(N, normalize(cross(dFdx(vSP), dFdy(vSP))), uUnit > 1. ? .30 * smoothstep(6., 22., dist) : .26)); // mountains keep their planes
+  N = normalize(mix(N, normalize(cross(dFdx(vSP), dFdy(vSP))), uUnit > 1. ? .30 * smoothstep(6., 22., dist) : .26 * (1. - own))); // mountains keep their planes
   float h0 = sN(a); vec3 g0 = vec3(sN(a + vec3(e, 0., 0.)), sN(a + vec3(0., e, 0.)), sN(a + vec3(0., 0., e))) - h0;
   float d1; vec4 t1 = sWorn(p, N, Y, s.x * smoothstep(.35, .6, sN(p * .8 + 3.)), sN(p * vec3(.22, .22, .22) + 50.), sN(p * vec3(.42, .6, .42) + 20.), close, dist, d1);
   if (uUnit > 1. && dist * uUnit < 50.) { vec3 q = p * uUnit; float dd, go = 1. - smoothstep(18., 50., dist * uUnit), n1 = sN(q * .22 + 50.); vec4 t = sWorn(q, N, q.y + sN(q * .16) * 2.6 + q.x * .10 - q.z * .06, 0., n1, sN(q * vec3(.42, .6, .42) + 20.), 1. - smoothstep(5., 16., dist * uUnit), dist * uUnit, dd); t1 = mix(t1, t + t1 * vec4(.3, .3, .3, .5), go); d1 = mix(d1, dd, go); } // at arm's length a mountain is stone like any other
@@ -48,7 +49,7 @@ vec3 stonePaint(vec3 p, vec3 N, vec4 s, float tone){
     c = mix(c, uMoss * (.62 + .5 * sN(p * 3.)), smoothstep(.52, .68, lie) * smoothstep(118., 88., high)); c = mix(c, vec3(.86, .91, .98), smoothstep(.50, .62, lie) * smoothstep(96., 112., high)); }
   sOpen = mix(.34, 1., s.w); c *= mix(vec3(.56, .52, .66), vec3(1.), s.w);
   float soak = uWet.z > 0. ? smoothstep(uWet.z, uWet.z * .45, distance(p.xz, uWet.xy) + (sN(p * .5) - .5) * 9.) : 0.; c *= mix(vec3(1.), vec3(.42, .47, .58), soak); sRough = mix(1., .46, soak);
-  float mo = smoothstep(.50, .74, sNrm.y + (sN(p * .9) - .5) * .55 + (h1 - .5) * .35) * uMossy; mo = max(mo, smoothstep(.50, .66, sN(p * 1.3 + 7.)) * smoothstep(.80, 1.02, s.y + (h0 - .5) * .3) * smoothstep(-.3, .2, N.y) * uMossy * .8); c = mix(c, uMoss * (.55 + .65 * h1), mo);
+  float mo = smoothstep(.50, .74, sNrm.y + (sN(p * .9) - .5) * .55 + (h1 - .5) * .35) * uMossy; mo = max(mo, smoothstep(.50, .66, sN(p * 1.3 + 7.)) * smoothstep(.80, 1.02, s.y + (h0 - .5) * .3) * smoothstep(-.3, .2, N.y) * uMossy * .8); if (own > .5) mo = smoothstep(.50, .74, water * .85 + (sN(p * 1.1) - .5) * .75 + (h1 - .5) * .45) * smoothstep(.15, .45, sNrm.y) * min(1., uMossy * 1.1); c = mix(c, uMoss * (.55 + .65 * h1), mo);
   return c;
 }`
 export function stoneMaterial(pal: Palette = PALETTES.valley, mossy = 0, wet: readonly number[] = [0, 0, 0], /** real metres to one metre of the stone's pattern: more for mountains */ unit = 1) {

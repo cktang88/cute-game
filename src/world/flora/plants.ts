@@ -3,10 +3,7 @@ import type * as THREE from 'three'
 import { noise, rng } from '../layout.ts'
 import { Builder, MODE, hex, mix3, norm, type V, type VertexOpt } from './geo.ts'
 import { L } from './texture.ts'
-import { block as cut, egg } from '../rock/kit.ts'
-import { mesh, type V3 } from '../rock/solid.ts'
-import { placed } from '../rock/stack.ts'
-import { weather } from '../rock/weather.ts'
+import { LOOSE, type Loose, loose } from '../rock/loose.ts'
 import { fiddle, pod, bell, blade as leaf, dome, frame, frond, head, oval, poppyHead } from './hero.ts'
 export interface Plant { /** level 0 is close-up geometry, left out on low */ hero?: boolean; lods: { geo: THREE.BufferGeometry; near: number; far: number }[]; radius: number; bend: number; shadow?: { geo: THREE.BufferGeometry; far: number }; /** where its flower is */ mid?: [number, number]; /** a patch too wide for one pick: the same plant in pieces, each drawn and picked by itself */ parts?: { lods: Plant['lods']; mid: [number, number]; count: number }[] }
 const G1 = hex('#9fc24a'), G0 = hex('#3f7d3c'), STEM = hex('#7fa548'), W: V = [1, 1, 1]
@@ -263,15 +260,15 @@ function stump(): Plant { const out: Builder[] = []
     b.tube([[0, -0.1, 0], [0, 0.15, 0], [0, 0.4, 0], [0.02, 0.68, 0]], [0.44, 0.4, 0.37, 0.36], sides, { c: hex('#8a745c'), layer: L.barkOak, mode: MODE.bark }, { flare: fl, ao: p => 0.32 + p[1] * 0.45 }); const id: number[][] = [[], []]; for (let k = 0; k <= sides; k++) { const a = k / sides * 6.283, w = 1 + 0.05 * Math.sin(a * 3); [[0.365, 0.68, '#b98f5e'], [0.31, 0.71, '#e0bd85']].forEach(([q, y, c], j) => id[j].push(b.v([0.02 + Math.cos(a) * (q as number) * w, y as number, Math.sin(a) * (q as number) * w], { c: hex(c as string), mode: MODE.plain, layer: L.solid }))) }
     const m = b.v([0.02, 0.7, 0], { c: hex('#a8763f'), mode: MODE.plain, layer: L.solid }); for (let k = 0; k < sides; k++) { b.quad(id[0][k], id[0][k + 1], id[1][k + 1], id[1][k]); b.tri(id[1][k], id[1][k + 1], m) } out.push(b) }
   return { lods: lods(out[0], out[1], 28, 100), radius: 0.8, bend: 0, shadow: { geo: out[1].build(), far: 30 } } }
-/** Boulder: the same weathered stone the cliffs are made of, about 1 wide and `flat` high from its middle. */
-export function rock(seed: number, detail: number, flat: number, smoothish: boolean): Builder {
-  const r = rng(seed), b = new Builder(), m = mesh(), at: V3 = [seed * 3.7 % 400, seed * 1.3 % 60, seed * 7.1 % 400], sz: V3 = [2.05, flat * 2, 1.76], cuts = placed(smoothish || seed % 3 === 0 ? egg(r, sz, 10) : cut(r, sz, { corners: 5, flakes: 2, taper: .14 }), r() * 6.283, (r() - .5) * .2, (r() - .5) * .2, [at[0], at[1] - flat, at[2]])
-  weather(m, cuts, { grid: [.9, .55, .34, .19][detail], tone: .5, y0: at[1] - flat, y1: at[1] + flat })
-  for (let i = 0; i < m.P.length; i += 3) { const y = m.P[i + 1] - at[1]; b.v([m.P[i] - at[0], y, m.P[i + 2] - at[2]], { n: [m.N[i], m.N[i + 1], m.N[i + 2]], c: hex('#a39d96'), mode: MODE.rock, layer: L.solid, ao: Math.min(1, .5 + (y / flat + .6) * .5) }) }
+/** A loose stone (rock/loose.ts), about 2 wide and 2 × .8 high round its middle. `uv.x` says where water would stand: there it grows moss. */
+const spun = new Map<string, Loose>()
+export function rock(kind: number, n: number): Builder {
+  const b = new Builder(), key = kind + ',' + n, m = spun.get(key) ?? loose(kind, 601 + kind * 16, .8, n); spun.set(key, m)
+  for (let i = 0; i < m.P.length; i += 3) b.v([m.P[i], m.P[i + 1], m.P[i + 2]], { n: [m.N[i], m.N[i + 1], m.N[i + 2]], uv: [m.wet[i / 3], .5], c: hex('#a39d96'), mode: MODE.rock, layer: L.solid, ao: Math.min(1, .5 + (m.P[i + 1] / .8 + .5) * .5) * (.55 + .45 * m.open[i / 3]) })
   for (let i = 0; i < m.I.length; i += 3) b.tri(m.I[i], m.I[i + 1], m.I[i + 2]); return b
 }
-const boulder = (s: number, flat: number, sm = false, far = 250, a = 3): Plant => { const g2 = rock(s, a - 2, flat, sm).build(); return { lods: [{ geo: rock(s, a, flat, sm).build(), near: 0, far: 22 }, { geo: rock(s, a - 1, flat, sm).build(), near: 22, far: 60 }, { geo: g2, near: 60, far }], radius: 1.1, bend: 0, shadow: { geo: g2, far: 45 } } }
-function pebbles(): Plant { const r = rng(500), A = new Builder(), B = new Builder(); for (let k = 0; k < 9; k++) { const s = 0.05 + r() * 0.12, a = r() * 6.28, d = Math.sqrt(r()) * 0.75; for (const [b, l] of [[A, s > 0.13 ? 2 : 1], [B, 0]] as [Builder, number][]) { if (b === B && k % 2) continue; const q = rock(510 + k, l, 0.6, true), t = 0.75 + r() * 0.5; for (let i = 0; i < q.p.length; i += 3) { q.p[i] = q.p[i] * s + Math.cos(a) * d; q.p[i + 1] = q.p[i + 1] * s + s * 0.25; q.p[i + 2] = q.p[i + 2] * s + Math.sin(a) * d } for (let i = 0; i < q.c.length; i += 4) { q.c[i] *= t; q.c[i + 1] *= t; q.c[i + 2] *= t * 1.04 } b.append(q) } } return { lods: lods(A, B, 12, 45), radius: 0.9, bend: 0 } }
+const boulder = (kind: number, far = 250): Plant => { const g2 = rock(kind, 4).build(); return { lods: [{ geo: rock(kind, 14).build(), near: 0, far: 16 }, { geo: rock(kind, 8).build(), near: 16, far: 55 }, { geo: g2, near: 55, far }], radius: 1.1, bend: 0, shadow: { geo: rock(kind, 6).build(), far: 45 } } }
+function pebbles(): Plant { const r = rng(500), A = new Builder(), B = new Builder(); for (let k = 0; k < 9; k++) { const s = 0.05 + r() * 0.12, a = r() * 6.28, d = Math.sqrt(r()) * 0.75; for (const [b, l] of [[A, s > 0.13 ? 2 : 1], [B, 0]] as [Builder, number][]) { if (b === B && k % 2) continue; const q = rock(k * 3 % LOOSE, [2, 3, 4][l]), t = 0.75 + r() * 0.5; for (let i = 0; i < q.p.length; i += 3) { q.p[i] = q.p[i] * s + Math.cos(a) * d; q.p[i + 1] = q.p[i + 1] * s + s * 0.25; q.p[i + 2] = q.p[i + 2] * s + Math.sin(a) * d } for (let i = 0; i < q.c.length; i += 4) { q.c[i] *= t; q.c[i + 1] *= t; q.c[i + 2] *= t * 1.04 } b.append(q) } } return { lods: lods(A, B, 12, 45), radius: 0.9, bend: 0 } }
 /** Woodland litter lying flat: sticks, cones, needles, husks. Near only, no shadows. */
 function floor(kind: 'twigs' | 'cones' | 'needles' | 'husks'): Plant { const r = rng(520 + kind.length * 7), split = { twigs: 3, cones: 5, needles: 1, husks: 3 }[kind], P = Array.from({ length: split }, () => new Builder()), at: number[][] = P.map(() => [0, 0, 0]), n = { twigs: 9, cones: 5, needles: 210, husks: 9 }[kind]
   for (let k = 0; k < n; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * 0.95, x = Math.cos(a) * d, z = Math.sin(a) * d, b = r() * 6.28, cx = Math.cos(b), cz = Math.sin(b), part = kind === 'cones' ? k : Math.floor(a / 6.2832 * split) % split, A = P[part]; at[part][0] += x; at[part][1] += z; at[part][2]++
@@ -294,6 +291,6 @@ export const makePlants = () => ({
   spill: spill(), ivy0: ivy(0), ivy1: ivy(1),
   trail: trail(), broad0: broad(0), broad1: broad(1),
   twigs: floor('twigs'), cones: floor('cones'), needles: floor('needles'), husks: floor('husks'), moonflower: moonflower(), glowcap: mushrooms('#4fd8c4', '#7fe8d0', false, 0.1, true), capspot: oneCap(true, false), capplain: oneCap(false, false), capglow: oneCap(true, true),
-  log0: log(0), log1: log(1), stump: stump(), rock0: boulder(601, 0.78), rock1: boulder(617, 1.05), rock2: boulder(633, 0.6), stone: boulder(650, 0.55, true, 90, 3), pebbles: pebbles(),
+  log0: log(0), log1: log(1), stump: stump(), rock0: boulder(0), rock1: boulder(1), rock2: boulder(2), rock3: boulder(3), rock4: boulder(4), rock5: boulder(5), rock6: boulder(6), rock7: boulder(7), stone: boulder(6, 90), pebbles: pebbles(),
 })
 export type PlantId = keyof ReturnType<typeof makePlants>
