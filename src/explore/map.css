@@ -50,7 +50,7 @@
 .map-side [data-list] button { padding: 4px 8px 4px 4px } .map-side [data-list] i { flex: none; width: 34px; height: 34px } .map-side [data-list] i svg { width: 34px; height: 34px; padding: 0; border-radius: 0; background: none; box-shadow: none } .map-side [data-list] small { white-space: nowrap; font-weight: 600 } .map-tools .own svg { width: 24px; height: 24px }
 .map-sheet.far .mk-p span { display: none }
 @media (max-width: 760px) { .map-side { max-height: 44vh } }
-.map-in.wide .map-valley { inset: 25%; width: 50%; height: 50%; border-radius: 50% } .mk-land { z-index: 1; pointer-events: none } .mk-land b { position: absolute; translate: -50% -50%; font: 400 var(--land, 30px)/1 var(--font-display); color: var(--ink); opacity: .8; white-space: nowrap; text-shadow: 0 0 3px #f4f3e4, 0 0 6px #f4f3e4, 0 0 9px #f4f3e4 } .map-sheet:not(.far) .mk-land { opacity: .35 } .map-sheet.far .mk-far:not(.on) { display: none }
+.map-in.wide .map-valley { inset: calc(50% - var(--v) / 2); width: var(--v); height: var(--v); border-radius: 50% } .mk-land { z-index: 1; pointer-events: none } .mk-land b { position: absolute; translate: -50% -50%; font: 400 var(--land, 30px)/1 var(--font-display); color: var(--ink); opacity: .8; white-space: nowrap; text-shadow: 0 0 3px #f4f3e4, 0 0 6px #f4f3e4, 0 0 9px #f4f3e4 } .map-sheet:not(.far) .mk-land { opacity: .35 } .map-sheet.far .mk-far:not(.on) { display: none }
 
 /* something to do here: small, under the places' own marks */
 .mk-do { z-index: 1 } .mk-do svg { width: 21px; height: 21px; filter: drop-shadow(0 0 1.500px #f4f3e4) drop-shadow(0 1px 2px #14302f66) } .map-sheet.far .mk-do { display: none } .ways .paw { width: 22px; height: 22px }
