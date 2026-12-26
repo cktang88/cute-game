@@ -69,6 +69,10 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U7 | A figure answers a talk that is hidden under a panel | Talk, open the bag from the bar, press 2 | 3 | ui | fixed, `storm ways` |
 | U8 | Decorating cannot be begun on a gamepad | At home, tap LB | 2 | ui | fixed, `storm shown` |
 | U9 | Words of the field-note tabs run into each other at the largest letters | Letters 150 %, 1280x720 | 3 | ui | fixed, `storm text` |
+| U10 | The hint lies over the bar at the largest letters, and over the paw button on a phone | Letters 150 %, 1280x720; or a phone, new game | 3 | ui | fixed, looked at |
+| U11 | On a phone the letter size does nothing above 100 % | Phone, Settings, letters 150 % | 2 | ui | fixed: up to a fifth larger there, `storm text --size 390x844` |
+
+Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it.
 
 ## House
 

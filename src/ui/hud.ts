@@ -19,7 +19,8 @@ export function fitZoom(root: HTMLElement) {
   const f = Math.min(innerWidth / 1440, innerHeight / 820), floor = innerHeight < 520 ? 0.62 : 0.84
   zoom = Math.min(3, Math.max(floor, f < 1 ? 1 - (1 - f) * 0.75 : f)) * settings.textScale
   // Never so large that a wide panel cannot fit.
-  zoom = Math.min(zoom, Math.max(floor, innerWidth / 900), Math.max(floor, innerHeight / 540)); (root.style as any).zoom = String(zoom)
+  const least = floor * Math.min(1.2, Math.max(1, settings.textScale)) // a phone has no room to spare, but whoever asks for larger letters gets some
+  zoom = Math.min(zoom, Math.max(least, innerWidth / 900), Math.max(least, innerHeight / 540)); (root.style as any).zoom = String(zoom)
 }
 const v = new THREE.Vector3()
 /** One short word under each picture in the bar; "Houses" and not "Homes", which next to "Home" would be read as the same. */
@@ -104,6 +105,12 @@ export class Hud {
     if (this.hintT > 0) return; const h = list.find(x => !this.used.has(x[0]) && !this.used.has(x[0] + 3) && x[3] !== false); if (!h) return
     const n = [1, 2, 3].find(k => !this.used.has(h[0] + k)); this.markUsed(h[0] + n); this.hintOn = h[0]; this.hintT = 10
   }
+  /** The hint goes above whatever lies in its place: the bar, the buttons for the thumb, what was just picked up. */
+  private clearHint() {
+    const h = this.hint, r = h.getBoundingClientRect(); if (!r.width) return; const W = innerHeight, all = [...document.querySelectorAll('.menu-b, .tc-b, .pick')].map(e => e.getBoundingClientRect()).filter(q => q.width && q.left < r.right + 6 && q.right > r.left - 6); let low = 26 * zoom
+    for (let k = 0; k < 6; k++) for (const q of all) if (q.bottom > W - low - r.height - 6 && q.top < W - low + 6) low = W - q.top + 10
+    if (low + r.height > W * 0.6) low = 26 * zoom; h.style.bottom = `${(low / zoom).toFixed(0)}px`
+  }
   private gusts = 0; private edgeT = 0; private edge = false
   /** Standing with a good drop in front. Looked at three times a second, and only while it is still news. */
   private atEdge(dt: number) {
@@ -132,7 +139,7 @@ export class Hud {
     const v0 = c.player.velocity, moving = Math.hypot(v0.x, v0.z) > 1; if (!moving) this.wake(1.2); this.quiet -= dt
     const root = document.documentElement; root.classList.toggle('exploring', this.quiet < 0 && !touch)
     for (const [k, r] of this.rows) if ((r.t -= dt) < 0) { this.rows.delete(k); r.e.classList.add('out'); setTimeout(() => r.e.remove(), 300) }
-    this.hints(dt)
+    this.hints(dt); if (this.hint.classList.contains('on')) this.clearHint()
     if (this.bannerEl && (this.bannerAge += dt) > (settings.reducedMotion ? 1.2 : 1.9)) this.bannerEl.classList.add('kept') // seen: now it gets out of the view's way
     if (homeward.away && this.bannerEl) this.bannerT = 0 // the sign of a place one has left
     if (this.bannerEl) { if ((this.bannerT -= dt) < 0) { const b = this.bannerEl; this.bannerEl = null; b.classList.add('out'); setTimeout(() => b.remove(), 700); this.bannerT = 0.8 } }
