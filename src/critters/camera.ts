@@ -21,7 +21,7 @@ const turned = (p: THREE.Vector3, t: THREE.Vector3, p2: THREE.Vector3, t2: THREE
 export function createCamera(ctx: Ctx): Cam {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900); env.camera = camera; env.quality = ctx.quality
   const at = new THREE.Vector3(), ahead = new THREE.Vector3(), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), fp = new THREE.Vector3(), ft = new THREE.Vector3()
-  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, swing = 0, rest = 0, recentre = false, floor = 0, had = false, shut = 0, squeeze = 0, lift = 0
+  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, swing = 0, rest = 0, recentre = false, floor = 0, had = false, shut = 0, squeeze = 0, yaw0 = 0, aloft = 0; const up = new Spring(1.5, 1)
   /** How far back the view can go along D before ground, a wall or a house gets in the way. */
   const clear = (want: number, near: Iterable<Collider>) => {
     const sp = ctx.space, inside = sp.id === 'house'; let lim = want
@@ -95,8 +95,8 @@ export function createCamera(ctx: Ctx): Cam {
       const h = p.look.size * (p.state === 'sit' ? 0.62 : 0.86), calm = steady ? 0 : 1
       if (fresh) { yaw = api.yaw; pitch = api.pitch; sy.x = p.position.y; sy.v = 0; ahead.set(0, 0, 0); dist = room = api.distance }
       Q.set(v.x, 0, v.z).multiplyScalar(0.075 * calm); ahead.lerp(Q, 1 - Math.exp(-dt * 2.6))
-      if (!steady || fresh || p.state !== 'jump') floor = p.position.y // a hop does not take the horizon with it
-      const oy = sy.to(floor, dt); sy.x = cl(oy, p.position.y - 1.1, p.position.y + 1.3)
+      { const g0 = steady && !fresh && p.state === 'jump' ? ctx.space.groundAt(p.position.x, p.position.z, p.position.y + 0.1) : NaN; aloft = p.state === 'jump' ? Math.min(1.3, aloft + 4 * dt) : 0; const to = g0 > -1e3 ? Math.max(g0, p.position.y - aloft) : p.position.y; floor = !steady || fresh ? to : floor + (to - floor) * (1 - Math.exp(-dt * 14)) } // a hop does not take the horizon with it: the view follows the ground below
+      const oy = sy.to(floor, dt); sy.x = cl(oy, p.position.y - (steady ? 1.45 : 1.1), p.position.y + (steady ? 1.6 : 1.3))
       at.set(p.position.x, sy.x + h + dip.to(0, dt) * calm, p.position.z).add(ahead)
       // among people and at a counter the view comes down to their level and in; looking down on purpose still works
       social.x = p.position.x; social.z = p.position.z
@@ -134,12 +134,17 @@ export function createCamera(ctx: Ctx): Cam {
         off += (to - off) * (1 - Math.exp(-dt * (fresh ? 1e3 : 1.1))); Q.set(rx * off, 0, rz * off) }
       pos.copy(at).add(Q).addScaledVector(D, room)
       if (inside) { // a target that leaps, as past a door post, is followed at a run; everything else at once
-        Q.copy(IN).sub(at); if (fresh) IK.set(0, 0, 0); else { IW.subVectors(Q, IW); const m = IW.length(), most = 15 * dt; if (m > most) IK.addScaledVector(IW, most / m - 1); IK.multiplyScalar(Math.exp(-dt * 6)) }
-        IW.copy(Q); pos.copy(IN).add(IK); hold(pos); room = pos.distanceTo(at); Q.set(0, 0, 0); D.subVectors(pos, at).normalize()
+        Q.copy(IN).sub(at)
+        if (steady && !fresh) { // the calm way: turning with the player's hand is free, but the lens itself only ever glides nearer, further, up or down
+          IW.applyAxisAngle(UP, yaw - yaw0); IK.subVectors(Q, IW); const m = IK.length(), go = Math.min(m * (1 - Math.exp(-dt * 5)), (2.2 + speed * 0.5) * dt); if (m > 1e-5) IW.addScaledVector(IK, go / m)
+          Q.copy(IW); pos.copy(at).add(Q); hold(pos); IW.subVectors(pos, at); IK.set(0, 0, 0)
+        } else { if (fresh) IK.set(0, 0, 0); else { IW.subVectors(Q, IW); const m = IW.length(), most = 15 * dt; if (m > most) IK.addScaledVector(IW, most / m - 1); IK.multiplyScalar(Math.exp(-dt * 6)) }
+        IW.copy(Q); pos.copy(IN).add(IK); hold(pos) }
+        yaw0 = yaw; room = pos.distanceTo(at); Q.set(0, 0, 0); D.subVectors(pos, at).normalize()
       }
       // back against a wall: rise and look out over the ears rather than step back into the plaster
       const near2 = inside ? 0 : cl((2.2 - room) / 2, 0, 1); squeeze = fresh || !steady ? near2 : squeeze + cl(near2 - squeeze, -0.7 * dt, 0.9 * dt); const tight = inside ? 0 : squeeze, snug = inside ? cl((2 - room) / 1.4, 0, 1) : 0; pos.y += tight * 1.25
-      if (!inside) { const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.25, need = Math.max(0, g - pos.y); lift = fresh || !steady ? need : need > lift ? Math.min(need, lift + 3 * dt) : Math.max(need, lift - 1.5 * dt); pos.y += lift }
+      if (!inside) { const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.25, need = Math.max(0, g - pos.y); if (fresh || !steady) { up.x = need; up.v = 0 } else { let soon = need; if (speed > 0.5) for (const t of [0.15, 0.3, 0.45]) soon = Math.max(soon, ctx.space.groundAt(pos.x + v.x * t, pos.z + v.z * t, pos.y + 0.4) + 0.25 - pos.y); up.to(soon, dt) } /* what the lens is about to pass over, it begins to rise for in good time */ const bare = (ctx.space.id === 'world' ? Math.max(heightAt(pos.x, pos.z), ctx.space.waterAt(pos.x, pos.z)) : g - 0.25) + 0.06 - pos.y; up.x = Math.max(up.x, steady ? bare : 0); /* never into earth or water; the top of a wall may be brushed, a leap over it is worse */ pos.y += up.x }
       T.copy(at); T.y += (1 - cl(room / 3, 0, 1)) * 0.1 + near01 * 0.3 + wade * 0.34; T.x -= D.x * tight * 1.15; T.z -= D.z * tight * 1.15; T.add(Q); if (snug) { const s = snug * 0.75; T.x -= Math.sin(yaw) * s; T.z -= Math.cos(yaw) * s } rot.setFromRotationMatrix(M.lookAt(pos, T, UP))
       const f0 = settings.fov + (inside ? steady ? 10 : 6 : 0) + calm * ((gl ? 9 : cl((speed - 5) / 4, 0, 1) * 5.5) + tight * 15 + snug * 9); if (fresh || steady) { sf.x = f0; sf.v = 0 } const fov = steady ? f0 : sf.to(f0, dt)
       // cinematic framing blends in and out over the follow camera

@@ -8,7 +8,7 @@ const roof = (r: Room, x: number, z: number) => r.ceil === 'open' ? 3.2 : ceilAt
 let doors: { x: number; z: number; hx: number; hz: number; top: number }[] = [], had = ''
 function find() {
   const key = [...owned].join(); if (key === had) return; had = key
-  doors = passages().map(p => { const o = OPENINGS.find(q => q.id === p.id)!, ns = o.side === 'n' || o.side === 's', w = (ns ? p.hx : p.hz) - 0.385; return { x: p.x, z: p.z, hx: ns ? w : p.hx + M + 0.05, hz: ns ? p.hz + M + 0.05 : w, top: o.head - (o.arched ? 0.62 : 0.3) } }).filter(d => d.hx > 0 && d.hz > 0)
+  doors = passages().map(p => { const o = OPENINGS.find(q => q.id === p.id)!, ns = o.side === 'n' || o.side === 's', w = (ns ? p.hx : p.hz) - 0.42; return { x: p.x, z: p.z, hx: ns ? w : p.hx + M + 0.05, hz: ns ? p.hz + M + 0.05 : w, top: (o.kind === 'garden' ? 2.35 : o.head) /* a garden door is lower than the window it stands in */ - (o.arched ? 0.62 : 0.3) } }).filter(d => d.hx > 0 && d.hz > 0)
 }
 /** May the lens be here? */
 export function indoorsAt(x: number, y: number, z: number) {
