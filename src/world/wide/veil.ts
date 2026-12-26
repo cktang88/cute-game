@@ -65,8 +65,8 @@ export function updateVeil(ctx: Ctx) {
   if (!wideReady() || ctx.space.id !== 'world') return; ctx.cam.camera.getWorldPosition(eye)
   if (Math.abs(ctx.time - scan) > 2) { scan = ctx.time; const old = things; things = []; for (const o of ctx.spaces.world.scene.children) add(o, 0); if (old.length) { const now = new Set(things); for (const t of old) if (!now.has(t)) show(t, false) } }
   if (off) { for (const t of things) show(t, false); return }
-  // after a leap everything is asked at once, otherwise a few a frame: round in about a second
-  const leap = eye.distanceToSquared(was) > 900, n = leap ? things.length : Math.min(things.length, 4); was.copy(eye)
+  // after a leap everything is asked at once, otherwise a few a frame: round in half a second
+  const leap = eye.distanceToSquared(was) > 900, n = leap ? things.length : Math.min(things.length, 16); was.copy(eye)
   for (let i = 0; i < n; i++) { const t = things[turn++ % things.length]; show(t, hidden(t)) }
 }
 dev({ group: 'Valley', label: 'What the hills hide', find: 'veil cull hidden draw cost', state: () => off ? 'drawn all the same' : `${things.filter(t => t.hid).length} of ${things.length} not drawn`, actions: { Toggle: () => { off = !off } } })
