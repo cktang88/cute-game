@@ -11,11 +11,12 @@ import type { Ctx } from '../core/types.ts'
 import { filled, inWindow, press } from './prints.ts'
 import { skyUniforms } from './sky.ts'
 
-export type Slide = 'ski' | 'board' | 'sledge'
+export type Slide = 'ski' | 'board' | 'sledge' | /** a snowball being rolled: `edge` is how broad it presses, in metres */ 'ball'
 const KEEP = 4000, L = new Float32Array(KEEP * 7), IN = new Uint8Array(KEEP); let n = 0, head = 0, cur = 0
 function lay(x: number, z: number, x2: number, z2: number, size: number, depth: number) { const i = head; head = (head + 1) % KEEP; n = Math.min(KEEP, n + 1); L.set([x, z, x2, z2, size, depth, filled.now], i * 7); IN[i] = 1; press('furrow', x, z, 0, size, depth, x2, z2) }
 export function track(kind: Slide, x: number, z: number, x2: number, z2: number, edge = 0) {
   const dx = x - x2, dz = z - z2, l = Math.hypot(dx, dz); if (l < 0.02 || l > 6) return; const e = Math.min(1, Math.abs(edge)), rx = -dz / l, rz = dx / l
+  if (kind === 'ball') { lay(x, z, x2, z2, edge, 0.85); return }
   if (kind === 'sledge') for (const s of [-0.27, 0.27]) lay(x + rx * s, z + rz * s, x2 + rx * s, z2 + rz * s, 0.08, 0.7)
   else { const w = kind === 'ski' ? 0.11 : 0.27, o = edge * w * 0.45; lay(x + rx * o, z + rz * o, x2 + rx * o, z2 + rz * o, w * (1 - 0.5 * e), 0.45 + 0.5 * e) }
 }

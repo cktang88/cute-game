@@ -9,7 +9,7 @@ export const P2 = Math.PI * 2, W = EYE * 0.32, IN = EYE - W
 export interface Line { P: (u: number) => THREE.Vector3; N: (u: number) => THREE.Vector3; L: number; lift?: (p: THREE.Vector3) => THREE.Vector3 }
 export function lineOf(pts: THREE.Vector3[], closed: boolean, N: Line['N'] = () => F.clone(), lift?: Line['lift']): Line { const c = new THREE.CatmullRomCurve3(pts, closed); c.arcLengthDivisions = 500; const L = c.getLength(); return { L, N, lift, P: u => c.getPointAt(closed ? ((u / L) % 1 + 1) % 1 : Math.min(1, Math.max(0, u / L))) } }
 /** The drape a necklace takes over a stand: `w` to each side, `h` high. */
-export const drape = (w: number, h: number) => lineOf(Array.from({ length: 36 }, (_, i) => { const a = i / 36 * P2, q = (1 - Math.cos(a)) / 2; return V(Math.sin(a) * w * (1 - 0.42 * q * q), q * h, -0.05 * q) }), true)
+export const drape = (w: number, h: number, /** less than 1: a V, drawn down by what hangs from it */ v = 1) => lineOf(Array.from({ length: 36 }, (_, i) => { const a = i / 36 * P2, q = (1 - Math.cos(a)) / 2; return V(Math.sin(a) * w * (1 - 0.42 * q * q), q ** v * h, -0.05 * q) }), true)
 /** A stiff part, drawn lying along x, `len` from joint to joint. It may give back places to hang things from, which hang straight down whichever way the part lies. */
 export interface Part { len: number; /** `low` is which way is down, seen from the part; not a number where the part stands too steep to hang anything from */ make: (low: number) => { p: THREE.Vector3; f: () => void }[] | void }
 const basis = (x: THREE.Vector3, y: THREE.Vector3, z: THREE.Vector3, p: THREE.Vector3) => new THREE.Matrix4().makeBasis(x, y, z).setPosition(p)
@@ -76,12 +76,27 @@ interface Neck { s: Smith; st: Stone[]; n: number; d: Detail; l: Line; z: <T>(..
 /** a longer ring where a stone with a flower or clouds round it hangs, or is hung from */
 export const roomy = (s: Smith, ...q: [Stone, number][]) => EYE * (q.some(([g, r]) => ['ruyi', 'lotus'].includes(s.kindOf(g, r))) ? 3.2 : 1.5)
 const mirror = (st: Stone[], i: number) => st[i % st.length]
-const NECKS: Record<string, { drape: [number, number]; make: (c: Neck) => void }> = {
+const NECKS: Record<string, { drape: [number, number, number?]; make: (c: Neck) => void }> = {
   solo: { drape: [0.24, 0.52], make({ s, st, n, d, z, lay }) {
     const r = z(0.092, 0.128, 0.168, 0.22), r1 = r * 0.5; lay(station(s, () => {
       const next = (i: number, e: THREE.Vector3): void => { hangStone(s, e, st[i], i > 1 ? r1 * 0.82 : r1, { lugs: i + 1 < n || d === 'knot' ? [LOW] : [], tips: i + 1 < n || d === 'knot' ? [] : [[LOW, 0.014]], then: k => { if (i + 1 < n) next(i + 1, k.eyes[1]); else if (d === 'knot') s.silkDrop(k.eyes[1], 0.045, 0.22, EYE) } }) }
       hangStone(s, V(0, 0, 0), st[0], r, { lugs: n > 1 || d === 'knot' ? [LOW] : [], tips: n > 1 || d === 'knot' ? [] : [[LOW, 0.018]], stubs: carve(d) ? [0.2, Math.PI - 0.2] : [], then: k => { if (carve(d)) { s.grow(d, k.ends[0], r * 0.95, 0.4, 0.0125); s.grow(d, k.ends[1], r * 0.95, Math.PI - 0.4, 0.0125) } if (n > 1) next(1, k.eyes[1]); else if (d === 'knot') s.silkDrop(k.eyes[1], 0.052, 0.25, EYE) } })
     }, z(0.0205, 0.023, 0.027, 0.032), z(0.0052, 0.006, 0.0068, 0.008)))
+  } },
+  pingan: { drape: [0.29, 0.72, 0.64], make({ s, st, d, z, l }) {
+    // nothing but cord holds it: a lark's head through the hole, a vajra knot above, and a sliding knot at the nape
+    const r = z(0.105, 0.135, 0.17, 0.215), w = z(0.0098, 0.0115, 0.0132, 0.0155) * (s.worn ? 1.25 : 1), H = l.L / 2, k0 = d === 'knot' ? r * 0.42 : 0, K = w * 8.5, top = -w * 2 - K - k0 * 2, yc = top - w * 3.4 - r * 1.04, rim = yc + r * 0.67, up = yc + r * 1.04, t = r * 0.24 + w * 0.86, a = w * 1.08
+    hangAt(s, l, 0, l.P(0), () => s.hang(V(0, -w * 2, 0), () => {
+      s.vajra(V(0, -w * 2, 0), V(0, -w * 2 - K, 0), F, w); if (k0) s.knot(k0, at(0, -w * 1.6 - K - k0, 0))
+      for (const e of [-1, 1]) s.cord([V(e * a * 0.9, -w * 2.4, 0), V(e * a * 0.9, top + K * 0.3, 0), V(e * a, top - w * 1.2, 0), V(e * a, up + w * 0.9, t * 0.75), V(e * a, rim + r * 0.06, t), V(e * a, rim - r * 0.3, t * 0.55), V(e * a * 1.05, rim - r * 0.37 - w * 0.55, 0), V(e * a * 1.2, rim - r * 0.3, -t * 0.6), V(e * a * 1.7, rim + r * 0.06, -t), V(e * a * 2.3, up + w * 0.5, -t * 0.72), V(e * a * 2.5, up + w * 1.5, w * 0.4), V(e * a * 1.7, up + w * 1.6, t * 0.75 + w * 1.5), V(0, up + w * 1.5, t * 0.75 + w * 2)], w, false, undefined, s.far ? 40 : 90)
+      s.bare(st[0], V(0, yc, 0), r)
+    }))
+    for (const e of [-1, 1]) {
+      // up from the knot, past a bead of metal between two small knots, round to the nape, through the sliding knot and a little beyond
+      const P = (u: number, o = 0) => l.P(e * u).addScaledVector(l.N(e * u), o), u0 = 0.05, end = H + 0.085, m = 26; s.cord([V(e * a * 0.9, -w * 3.2, 0).add(l.P(0)), l.P(0).add(V(e * a * 0.9, -w * 0.9, 0)), ...Array.from({ length: m }, (_, i) => P(u0 + (H - 0.06 - u0) * i / (m - 1))), P(H - 0.03, e * a * 0.8), P(H + 0.03, e * a * 0.8), P(end)], w, false, undefined, s.far ? 90 : 170)
+      const q = 0.17, B = w * 2.5; for (const i of [-1, 1]) s.vajra(P(q + i * B * 0.92), P(q + i * (B * 0.92 + w * 3.4)), l.N(e * q), w * 0.92); s.bead(P(q), B); s.bead(P(end + w * 1.1), w * 1.9)
+    }
+    s.vajra(l.P(H - 0.034), l.P(H + 0.034), l.N(H), w * 1.12)
   } },
   beads: { drape: [0.36, 0.78], make({ s, st, n, z, l, lay }) {
     const r = z(0.017, 0.021, 0.026, 0.032), R = r * 2.1, H = l.L / 2; lay(gem(s, st[0], R), (w, k) => { for (let i = k > 0 ? 1 : 2; i < n; i += 2) { w.ring(); w.put(gem(s, st[i], R * 0.68)) } w.beads(k * (H - 0.06), u => r * (1 - 0.42 * Math.abs(u) / H), i => i % 6 === 0 && i > 0 ? 'bead' : 'pearl') })

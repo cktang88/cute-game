@@ -1,0 +1,4 @@
+import * as THREE from 'three'
+/** A soft light in the air, brightest in the middle. */
+let soft: THREE.CanvasTexture | null = null
+export const glow = (col: string, r: number) => { if (!soft) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d')!, f = x.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, 'rgba(255,255,255,1)'); f.addColorStop(0.25, 'rgba(255,255,255,.45)'); f.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = f; x.fillRect(0, 0, 64, 64); soft = new THREE.CanvasTexture(cv) } const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: col, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })), g = new THREE.Group(); m.scale.setScalar(r * 2); g.add(m); g.userData.lod = false; m.userData.noReflect = true; return Object.assign(g, { glass: m.material }) }

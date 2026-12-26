@@ -224,8 +224,8 @@ void main(){
   } else if (uKind==3) { // jade, and any clear stone polished round: light soaks in and wanders
     vec3 q = vP*1.7 + r*.35; float cl = .5+.5*sin(q.x*2.3+sin(q.z*1.9+q.y*2.7)*1.6+uSeed), fib = .5+.5*sin(q.z*5.+sin(q.x*3.1+uSeed)*2.), vein = pow(1.-abs(sin(q.x*1.7+q.z*2.6+sin(q.y*3.+q.x*2.3+uSeed*2.)*1.3)),7.);
     float wrap = clamp((dot(wn,L)+.55)/1.55,0.,1.), thin = pow(1.-c0,1.6);
-    vec3 deep = uColor*uColor*mix(.55,.20,uMilk)*vec3(.72,1.,.86), lit = mix(uColor, vec3(.86,.95,.84), .14+.14*cl);
-    col = mix(deep, lit, clamp(wrap*.82+back*.42+thin*.20*uMilk,0.,1.)); col *= .80+.28*cl*uMilk+.06*fib*uMilk; col = mix(col, uColor*uColor*vec3(.45,.95,.62)*(.35+.6*wrap), vein*.42*uMilk); col += vec3(.75,1.,.72)*pow(cl,6.)*.10*uMilk*(.4+wrap) + uColor*vec3(.7,1.05,.7)*pow(back,1.5)*.45*uMilk;
+    vec3 deep = uColor*uColor*mix(.55,.20,uMilk)*vec3(.72,1.,.86), lit = mix(uColor, vec3(.86,.95,.84), .12+.14*cl+.30*uMilk*smoothstep(.45,.95,.5+.5*sin(q.x*1.3+q.y*2.1+sin(q.z*1.7+q.x*1.1+uSeed)*1.8)));
+    col = mix(deep, lit, clamp(wrap*.82+back*.42+thin*.20*uMilk,0.,1.)); col *= .80+.28*cl*uMilk+.06*fib*uMilk; col = mix(col, uColor*uColor*vec3(.45,.95,.62)*(.35+.6*wrap), vein*.13*uMilk); col += vec3(.75,1.,.72)*pow(cl,6.)*.10*uMilk*(.4+wrap) + uColor*vec3(.7,1.05,.7)*pow(back,1.5)*.45*uMilk;
     col = mix(col, col*(.55+1.1*back)+uColor*pow(back,2.)*.6, 1.-uMilk);         // clear stones gather the light low and opposite
     col += uColor*.16*pow(max(dot(r,-L*vec3(1,.4,1)),0.),2.);
   } else if (uKind==4) { // pearl: no depth, but colours that slide over it

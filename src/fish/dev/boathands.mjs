@@ -9,7 +9,7 @@ const press = async i => { await p.evaluate(i => { __pad.buttons[i].pressed = tr
 const tap = async sel => { const b = p.locator(sel).first(), r = await b.boundingBox(); if (!r) return say('there is ' + sel, false); say('large enough ' + sel, r.height >= 40 && r.x >= 0 && r.x + r.width <= W, JSON.stringify(r)); const q = [{ x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }]; await fire('touchStart', q); await st(0.1); await fire('touchEnd', []); await st(0.1) }
 const push = async on => { if (!T) return p.evaluate(on => { __pad.axes[1] = on ? -1 : 0 }, on); const x = Math.round(W * 0.2), y = Math.round(H * 0.62); if (on) { await fire('touchStart', [{ x, y }]); await fire('touchMove', [{ x, y: y - 30 }]); await fire('touchMove', [{ x, y: y - 70 }]) } else await fire('touchEnd', []) }
 const bar = a => T ? tap(`.pl-bar [data-a=${a}]`) : press(a === 'interact' ? 2 : a === 'secondary' ? 3 : 0)
-if (T) await tap('.prompt.on'); else await press(2); await st(1.6); say('aboard', await boat('b.S.on')); await shot('in')
+await p.waitForTimeout(900); if (T) await tap('.prompt.on'); else await press(2); await st(1.6); say('aboard', await boat('b.S.on')); await shot('in')
 const z = await boat('b.S.z'); await push(true); await st(6); say('rows', await boat('b.S.z') > z + 4, `${z.toFixed(1)} ${(await boat('b.S.z')).toFixed(1)}`); await shot('row'); await push(false); await st(1)
 await bar('secondary'); await st(1.2); say('a line over the side', await p.evaluate(() => __fish.play.busy)); await shot('line')
 say('no errors', !g.logs.some(l => /^(error|pageerror)/.test(l))); process.exit()
