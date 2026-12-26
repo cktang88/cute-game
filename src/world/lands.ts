@@ -5,6 +5,8 @@
  */
 export const WIDE_SIZE = 1024
 export const WIDE_HALF = WIDE_SIZE / 2
+/** The outer lands are being built: ?wide shows them. */
+export const WIDE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('wide')
 export type LandId = 'valley' | 'saltings' | 'drowned' | 'elderwood' | 'whitecap' | 'heath' | 'amber'
 /** Never negative, add up to one. */
 export type LandWeights = Record<LandId, number>

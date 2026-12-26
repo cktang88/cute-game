@@ -15,7 +15,8 @@ import { createPerf } from './core/perf.ts'
 import { covered, crispSetup } from './core/crisp.ts'
 import { sweepLod, setLod, lodStats } from './core/lod.ts'
 import { NATURE_ITEMS } from './data/items.ts'
-import { heightAt, waterAt, inBounds } from './world/layout.ts'
+import { heightAt, waterAt, canGo, loadWide } from './world/layout.ts'
+import { WIDE } from './world/lands.ts'
 // Each stream exports its systems from its own index. Keep this list the only wiring there is.
 import { worldSystems, createPipeline } from './world/index.ts'
 import { trampleSystem, tramplers, readTrample } from './world/trample.ts'
@@ -39,6 +40,7 @@ const TEST = q.has('test')
 const quality = (q.get('q') ?? (settings.quality !== 'auto' ? settings.quality : matchMedia('(pointer: coarse)').matches ? 'medium' : 'high')) as Quality
 
 async function boot() {
+  if (WIDE) await loadWide()
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST })
   renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'high' ? 1.75 : quality === 'medium' ? 1.25 : 1))
   renderer.setSize(innerWidth, innerHeight)
@@ -49,7 +51,7 @@ async function boot() {
 
   const events = new Emitter()
   const spaces = {
-    world: createSpace('world', heightAt, waterAt, inBounds),
+    world: createSpace('world', heightAt, waterAt, canGo),
     house: createSpace('house', houseGround, () => -Infinity, (x, z) => houseGround(x, z) > -Infinity),
   }
   const ctx = {

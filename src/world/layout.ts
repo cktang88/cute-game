@@ -1,9 +1,15 @@
 /**
  * THE MAP. Pure, deterministic, no three.js. Everything that needs to know where the ground,
  * water, paths, forest or points of interest are reads it from here.
- * Units are metres. +x east, +z south, y up. World is a WORLD_SIZE square centred on 0,0.
+ * Units are metres. +x east, +z south, y up. WORLD_SIZE is the valley's square, centred on 0,0. With ?wide the country goes on outside it:
+ * heightAt, waterAt, slopeAt, normalAt and canGo answer there too (wide/ground.ts, wide/plan.ts); everything else here is about the valley alone.
  */
 import { EROSION } from './erosion.ts'
+import { clamp, curve, fbm, lerp, noise, smooth, type V2 } from './maths.ts'
+import { landAt } from './lands.ts'
+import { loadWideGround, roadDist, wideHeight, wideReady, wideWater } from './wide/ground.ts'
+import { shoreZ } from './wide/plan.ts'
+export { clamp, curve, fbm, lerp, noise, rng, smooth, type V2 } from './maths.ts'
 export const WORLD_SIZE = 512
 export const HALF = WORLD_SIZE / 2
 /** Lake + lower river surface. */
@@ -11,7 +17,6 @@ export const WATER_LEVEL = 0
 /** Surface of the river on the north-east plateau, which falls into the lake. */
 export const UPPER_WATER = 30
 
-export type V2 = readonly [number, number]
 export interface Poi {
   id: string; name: string; x: number; z: number
   /** discovery radius */ r: number
@@ -61,45 +66,6 @@ export const UPPER_RIVER: V2[] = [[262, -120], [222, -140], [184, -128], [156, -
 export const UPPER_RIVER_W = 4.5
 export const BRIDGE = { x: 43, z: 97, len: 20, yaw: 0.25 }
 
-// ---------------------------------------------------------------- maths
-export const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v
-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
-/** Small seeded PRNG. Use for all placement so the world is the same every time. */
-export function rng(seed: number) {
-  let a = seed >>> 0
-  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
-}
-function hash(x: number, y: number) {
-  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-}
-/** Value noise, 0..1 */
-export function noise(x: number, y: number) {
-  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi
-  const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10), v = yf * yf * yf * (yf * (yf * 6 - 15) + 10)
-  return lerp(lerp(hash(xi, yi), hash(xi + 1, yi), u), lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u), v)
-}
-export function fbm(x: number, y: number, oct = 4) {
-  let s = 0, a = 0.5, n = 0
-  for (let i = 0; i < oct; i++) { s += a * noise(x, y); n += a; a *= 0.5; const t = x; x = x * 1.6 + y * 1.2 + 17.3; y = y * 1.6 - t * 1.2 + 9.1 }
-  return s / n
-}
-/** Catmull-Rom resample, ~`step` metres apart. */
-export function curve(pts: readonly V2[], step = 3): V2[] {
-  const out: V2[] = []
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)]
-    const n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step))
-    for (let k = 0; k < n; k++) {
-      const t = k / n, t2 = t * t, t3 = t2 * t
-      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3)
-      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])])
-    }
-  }
-  out.push(pts[pts.length - 1])
-  return out
-}
 export const pathCurves = PATHS.map(p => curve(p))
 export const riverCurve = curve(RIVER)
 export const upperRiverCurve = curve(UPPER_RIVER)
@@ -257,7 +223,8 @@ function sample(g: Float32Array, x: number, z: number) {
 }
 /** Ground height (lake bed under water). */
 let ground = H
-export const heightAt = (x: number, z: number) => sample(ground, x, z)
+const inside = (x: number, z: number) => x > -HALF && z > -HALF && x < HALF && z < HALF
+export const heightAt = (x: number, z: number) => wideReady() && !inside(x, z) ? wideHeight(x, z) : sample(ground, x, z)
 /** Runs `f` as if the gorge had never been cut, so seeded placement that tests the ground keeps its sequence and nothing elsewhere moves. */
 export function beforeGorge<T>(f: () => T): T { ground = uncut; try { return f() } finally { ground = H } }
 /** Metres to the nearest path centre line (caps at 30). Paths are ~1.6 m half-width. */
@@ -271,6 +238,7 @@ export const slopeAt = (x: number, z: number) => 1 - normalAt(x, z)[1]
 /** Water surface height at a point, or -Infinity when dry. */
 export function waterAt(x: number, z: number) {
   const h = heightAt(x, z)
+  if (wideReady() && Math.hypot(x, z) > 250) return wideWater(x, z)
   if (h > 20 && upperDist(x, z) < UPPER_RIVER_W + 3 && h < UPPER_WATER) return UPPER_WATER
   return h < WATER_LEVEL ? WATER_LEVEL : -Infinity
 }
@@ -293,3 +261,23 @@ export function forestAt(x: number, z: number) {
 export const meadowAt = (x: number, z: number) => clamp(smooth(0.42, 0.7, fbm(x * 0.03 + 90, z * 0.03 + 70, 3)) * (1 - forestAt(x, z)) * smooth(0.8, 2, heightAt(x, z)) * (1 - smooth(0.2, 0.35, slopeAt(x, z))) * smooth(1.6, 3, pathDist(x, z)), 0, 1)
 /** Playable limit: the rim is too steep past here. */
 export const inBounds = (x: number, z: number) => Math.hypot(x, z) < 236 && Math.abs(x) < 250 && Math.abs(z) < 250
+/** Loads the ground outside the valley and opens the rim. Await it before anything is set up; without it all is as it always was. */
+export async function loadWide() {
+  if (wideReady()) return
+  await loadWideGround()
+  // The valley's grid takes on what changed, the six passes and the far side of the rim, and keeps its own metre-fine detail everywhere else.
+  const was = H.slice(), at = (i: number, j: number) => was[clamp(j, 0, GRID - 1) * GRID + clamp(i, 0, GRID - 1)]
+  for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
+    const x = i - HALF, z = j - HALF; if (x * x + z * z < 130 * 130) continue
+    const a = i & ~1, c = j & ~1, u = (i & 1) / 2, v = (j & 1) / 2, two = lerp(lerp(at(a, c), at(a + 2, c), u), lerp(at(a, c + 2), at(a + 2, c + 2), u), v)
+    const now = wideHeight(x, z), k = j * GRID + i, d = now - two, edge = smooth(240, 255, Math.max(Math.abs(x), Math.abs(z))) // at the seam both grids are the same surface
+    if (Math.abs(d) > 0.02 || edge > 0) H[k] = now + (was[k] - two) * (1 - edge) * smooth(9, 3, Math.abs(d))
+  }
+}
+/** Where one may walk, swim and fly. In the valley the same as inBounds; seeded placement keeps to inBounds, so that nothing moves. */
+export function canGo(x: number, z: number) {
+  if (!wideReady() || x * x + z * z < 226 * 226) return inBounds(x, z)
+  if (Math.abs(x) > 500 || Math.abs(z) > 500 || z > shoreZ(x) + 82) return false
+  // the rim is still a wall: through it only by the passes
+  return Math.hypot(x, z) > 330 || roadDist(x, z) < 9 || landAt(x, z).valley < 0.4 || waterAt(x, z) > -Infinity || slopeAt(x, z) < 0.3
+}

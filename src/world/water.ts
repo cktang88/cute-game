@@ -9,6 +9,9 @@ import { detailUniform } from './terrain.ts'
 import { valleyCurves } from './backdrop.ts'
 import { heightTexture } from './fields.ts'
 import { day } from './daylight.ts'
+import { WIDE, WIDE_SIZE } from './lands.ts'
+import { wideHeights } from './wide/look.ts'
+import { uTide, wideWaterMeshes } from './wide/sea.ts'
 
 /** Filled in by the pipeline each frame. */
 export const frame = {
@@ -21,7 +24,14 @@ const { copy: _copy, ...frameU } = frame
 export const waterUniforms: Record<string, THREE.IUniform> = { ...frameU, ...giUniforms, ...skyUniforms, uAtmos: atmosUniform, uDetail: detailUniform, uHeight: { value: null as THREE.Texture | null }, uTime: { value: 0 }, uSunE: { value: new THREE.Color() }, uRip: { value: ripples }, uFallsAt: { value: new THREE.Vector3(130.2, 0, -117.4) } }
 
 const vert = /* glsl */`attribute vec4 aFlow; varying vec3 vP; varying vec4 vFlow; varying vec4 vMir; varying float vZ; uniform mat4 uMirrorMat;
-void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vFlow = aFlow; vMir = uMirrorMat * w; vec4 v = viewMatrix * w; vZ = -v.z; gl_Position = projectionMatrix * v; }`
+#ifdef WIDE
+uniform float uTide;
+#endif
+void main(){ vec4 w = modelMatrix * vec4(position, 1.);
+#ifdef WIDE
+w.y += uTide * aFlow.w;
+#endif
+ vP = w.xyz; vFlow = aFlow; vMir = uMirrorMat * w; vec4 v = viewMatrix * w; vZ = -v.z; gl_Position = projectionMatrix * v; }`
 const frag = /* glsl */`precision highp sampler2DArray;
 varying vec3 vP; varying vec4 vFlow; varying vec4 vMir; varying float vZ;
 uniform sampler2D uScene, uDepth, uMirror, uHeight; uniform sampler2DArray uDetail; uniform float uMirrorOn, uCopyOn, uTime; uniform vec2 uRes, uNF; uniform vec3 uSunE, uFallsAt; uniform vec4 uRip[${RN}];
@@ -32,7 +42,12 @@ float lin(float z){ return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x)); }
 vec4 W(vec2 uv){ return texture(uDetail, vec3(uv, 5.)); }
 vec4 flowing(vec2 p, vec2 v, float s, float per){ float a = fract(uTime / per), b = fract(a + .5), k = abs(a * 2. - 1.); return mix(W((p - v * a * per) * s), W((p - v * b * per) * s + .37), k); }
 void main(){
+  #ifdef WIDE
+  vec2 p = vP.xz; float bed = max(abs(p.x), abs(p.y)) < 511. ? textureLod(uHeight, p / ${WIDE_SIZE}. + .5, 0.).r : -9., dep = vP.y - bed;
+  #else
   vec2 p = vP.xz; float bed = LEVEL > 1. ? LEVEL - .5 - vFlow.w : (abs(p.x) < 255. && abs(p.y) < 255. ? textureLod(uHeight, p / ${WORLD_SIZE}. + .5, 0.).r : -1.2), dep = LEVEL - bed;
+  #endif
+
   float dist = length(cameraPosition - vP); vec3 V = (cameraPosition - vP) / dist; vec2 fl = vFlow.xy; float sp = length(fl);
   // surface: slow swell, wavelets, and a fine chop that fades out before it can shimmer
   vec2 wind = vec2(.32, .14);
@@ -57,7 +72,11 @@ void main(){
   vec3 col = under * T + body * (1. - T);
   // what it mirrors
   vec3 R = reflect(-V, Nf); R.y = abs(R.y) + .01; vec3 mir;
+  #ifdef WIDE
+  mir = mix(skyAll(normalize(R)), sky * vec3(.55, .8, .5), smoothstep(.45, .1, R.y) * .6 * vFlow.z);
+  #else
   if (uMirrorOn > .5 && LEVEL < 1.){ vec2 m = vMir.xy / vMir.w + Nf.xz * vec2(.05, .16) * smoothstep(.0, 25., dist + 6.); mir = textureLod(uMirror, clamp(m, .002, .998), 0.).rgb; } else mir = mix(skyAll(normalize(R)), sky * vec3(.55, .8, .5), smoothstep(.45, .1, R.y) * .6);
+  #endif
   if (LEVEL > 1. && LEVEL < 20.) mir = mix(sky * mix(vec3(.10, .12, .10), vec3(.34, .33, .27), smoothstep(.1, .5, R.y + g.x * .5)), mir, smoothstep(.60, .85, R.y)); // the gorge's basin mirrors its walls
   float nv = max(dot(N, V), 0.), F = .022 + .978 * pow(1. - nv, 5.); F = mix(F, 1., .06) * smoothstep(0., .1, dep + .05); F = min(F * 1.12, .92);
   if (LEVEL < 1.) mir = mix(mir, vec3(dot(mir, vec3(.2126, .7152, .0722))) * vec3(.88, 1.02, 1.08), .55 * (1. - uAtmos[4].w)); // the far bank's flowers must not marble the lake pink
@@ -74,6 +93,8 @@ void main(){
   fo = clamp(fo, 0., 1.) * smoothstep(-.02, .03, dep); col = mix(col, vec3(.80, .86, .88) * (sky * .95 + sunE * max(uKeyDir.y * .8 + .12, .16)), fo * .9);
   gl_FragColor = vec4(applyAir(col, cameraPosition, vP), uCopyOn > .5 ? 1. : max(clamp(1. - exp(-dep * 1.6), 0., 1.), fo));
 }`
+/** The outer lands' water: its height is the mesh's own, its bed comes from the wide map. */
+const wideMaterial = () => new THREE.ShaderMaterial({ name: 'water wide', vertexShader: '#define WIDE\n' + vert, fragmentShader: '#define WIDE\n#define LEVEL 0.0\n' + frag, uniforms: { ...waterUniforms, uHeight: { value: wideHeights() }, uTide }, transparent: true, depthWrite: true, side: THREE.DoubleSide, toneMapped: false })
 export const material = (level: number) => { const m = new THREE.ShaderMaterial({ name: 'water' + level, vertexShader: vert, fragmentShader: `#define LEVEL ${level.toFixed(1)}\n` + frag, uniforms: waterUniforms, transparent: true, depthWrite: true, side: THREE.DoubleSide, toneMapped: false }); return m }
 
 function sheet(level: number, step: number, inside: (x: number, z: number) => boolean, flow: (x: number, z: number, o: number[]) => void, strips: { c: readonly (readonly [number, number])[]; w: number; v: number }[]) {
@@ -89,12 +110,13 @@ export const waterMeshes: THREE.Mesh[] = []
 export function createWater(ctx: Ctx) {
   waterUniforms.uHeight.value = heightTexture(); waterUniforms.uTime = ctx.uniforms.uTime
   const low = (x: number, z: number, s: number, lv: number) => { for (let j = -s; j <= s; j++) for (let i = -s; i <= s; i++) if (heightAt(x + i, z + j) < lv + 0.12) return true; return false }
-  const lake = sheet(WATER_LEVEL, 4, (x, z) => low(x, z, 2, 0), (x, z, o) => { const rd = riverDistAt(x, z); o[0] = o[1] = o[2] = o[3] = 0; if (rd < 16) { tangent(riverCurve, x, z, o); const s = 1.25 * smooth(16, 4, rd) * smooth(-14, 6, lakeDistAt(x, z)); o[0] *= s; o[1] *= s } }, [{ c: valleyCurves.south.filter(p => p[1] > 252 && p[1] < 700), w: RIVER_W + 5, v: 1.25 }])
+  const lake = sheet(WATER_LEVEL, 4, (x, z) => low(x, z, 2, 0), (x, z, o) => { const rd = riverDistAt(x, z); o[0] = o[1] = o[2] = o[3] = 0; if (rd < 16) { tangent(riverCurve, x, z, o); const s = 1.25 * smooth(16, 4, rd) * smooth(-14, 6, lakeDistAt(x, z)); o[0] *= s; o[1] *= s } }, WIDE ? [] : [{ c: valleyCurves.south.filter(p => p[1] > 252 && p[1] < 700), w: RIVER_W + 5, v: 1.25 }])
   const upper = sheet(UPPER_WATER, 2, (x, z) => (x - 133.2) * -0.33 + (z + 125.4) * 0.944 < -1.6 && (Math.abs((x - 133.2) * 0.944 + (z + 125.4) * 0.33) < 6.5 || (x - 133.2) * -0.33 + (z + 125.4) * 0.944 < -12) && x > 118 && upperRiverDistAt(x, z) < UPPER_RIVER_W + 6 && low(x, z, 1, 30) && heightAt(x, z) > 22, (x, z, o) => { tangent(upperRiverCurve, x, z, o); const s = 1.3 + 1.2 * smooth(160, 132, x); o[0] *= s; o[1] *= s; o[2] = smooth(142, 129, x) * 0.6; o[3] = clamp(29.5 - heightAt(x, z), -0.5, 3) }, [{ c: valleyCurves.east.filter(p => p[0] > 254), w: UPPER_RIVER_W + 4, v: 1.3 }])
   for (const [g, l] of [[lake, 0], [upper, 30]] as const) {
     const m = new THREE.Mesh(g, material(l)); m.renderOrder = -100; m.name = 'water'; m.userData.noReflect = true; m.matrixAutoUpdate = false
     m.onBeforeRender = () => frame.copy?.(); ctx.spaces.world.scene.add(m); waterMeshes.push(m)
   }
+  if (WIDE) { const mat = wideMaterial(); for (const m of wideWaterMeshes(ctx, () => mat)) { m.onBeforeRender = () => frame.copy?.(); waterMeshes.push(m) } }
 }
 let rk = 0; const lastP = new THREE.Vector2(1e9, 0)
 /** Drop a ring on the water. Used by feet, fish, thrown things. */

@@ -1,10 +1,15 @@
 /** Everything past the playable square: foothills, a middle range and a wall of high peaks, weathered by an erosion filter, with forested lower slopes. */
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
-import { HALF, RIVER, UPPER_RIVER, clamp, curve, fbm, heightAt, noise, normalAt, rng, smooth } from './layout.ts'
+import { landAt, WIDE, WIDE_HALF } from './lands.ts'
+import { shoreZ } from './wide/plan.ts'
+import { HALF as INNER, RIVER, UPPER_RIVER, clamp, curve, fbm, heightAt, noise, normalAt, rng, smooth } from './layout.ts'
 import { NOISE_GLSL, draw, pass, rt } from './gpu.ts'
 
 const FARW = 6400
+/** Where the ground one can reach ends and the picture of the far ranges begins. */
+const HALF = WIDE ? WIDE_HALF : INNER
+const w7 = landAt(0, 0)
 export const farUniforms = { uFarMap: { value: null as THREE.Texture | null } }
 /** Both rivers carried on past the edge of the map, so the water never just stops. */
 export const valleyCurves = { south: curve([...RIVER.slice(-2), [40, 420], [-30, 700], [40, 1100], [0, 1700]] as any, 12), east: curve([[700, -20], [470, -70], ...UPPER_RIVER.slice(0, 2)] as any, 12) }
@@ -41,7 +46,13 @@ export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
   const far = (x: number, z: number) => { const u = clamp((x / FARW + 0.5) * T - 0.5, 0, T - 1.01), v = clamp((z / FARW + 0.5) * T - 0.5, 0, T - 1.01), i = u | 0, j = v | 0, a = u - i, b = v - j, k = (j * T + i) * 4; return (px[k] * (1 - a) + px[k + 4] * a) * (1 - b) + (px[k + T * 4] * (1 - a) + px[k + T * 4 + 4] * a) * b }
   const near = (l: readonly (readonly [number, number])[], x: number, z: number) => { let m = 1e9; for (const p of l) m = Math.min(m, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(m) }
   const height = (x: number, z: number, d: number, edge: number) => {
-    let h = far(x, z); const vs = d < 900 && z > 200 ? near(valleyCurves.south, x, z) : 1e9, ve = d < 420 && x > 200 ? near(valleyCurves.east, x, z) : 1e9
+    let h = far(x, z)
+    if (WIDE) { // open sea in the south between two headlands, high snow in the north, low dry tables in the east
+      const l = landAt(x, z, w7), sea = z - shoreZ(clamp(x, -500, 500)) - Math.max(0, Math.abs(x) - 460) * 0.62 + (noise(x * 0.006, z * 0.006) - 0.5) * 120
+      h = h * (0.62 + 0.45 * l.whitecap - 0.24 * l.amber - 0.3 * l.saltings - 0.25 * l.drowned) + 30 * l.whitecap; h = h + (-14 - h) * smooth(-90, 30, sea)
+      return edge + (h - edge) * smooth(0, z > 380 ? 40 : 90, d)
+    }
+    const vs = d < 900 && z > 200 ? near(valleyCurves.south, x, z) : 1e9, ve = d < 420 && x > 200 ? near(valleyCurves.east, x, z) : 1e9
     h += (Math.max(-3, -3 + (vs - 9) * 1.1 + (noise(x * 0.05, z * 0.05) - 0.5) * vs * 0.4) - h) * (1 - smooth(16, 150, vs)) * (1 - smooth(500, 900, d)); h += (Math.max(28, 28 + (ve - 8) * 0.9) - h) * (1 - smooth(14, 90, ve)) * (1 - smooth(200, 420, d))
     return edge + (h - edge) * smooth(0, 90, d)
   }
@@ -53,16 +64,16 @@ export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); const N = g.attributes.normal, va = new THREE.Vector3(), vb = new THREE.Vector3()
   for (let k = 0; k < S.length; k++) { const a = k * q, b = a + per; va.fromBufferAttribute(N, a).add(vb.fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, va.x, va.y, va.z); N.setXYZ(b, va.x, va.y, va.z) }
-  for (let a = 0; a <= per; a++) { const w = normalAt(clamp(P[a * 3], -255, 255), clamp(P[a * 3 + 2], -255, 255), 1); N.setXYZ(a, ...w) }
+  for (let a = 0; a <= per; a++) { const w = normalAt(clamp(P[a * 3], 1 - HALF, HALF - 1), clamp(P[a * 3 + 2], 1 - HALF, HALF - 1), 1); N.setXYZ(a, ...w) }
   // twelve wedges, so only the ones in view are drawn
   const each = I.length / SEC; for (let k = 0; k < SEC; k++) { const w = new THREE.BufferGeometry(); w.setAttribute('position', g.attributes.position); w.setAttribute('normal', g.attributes.normal); w.setIndex(new THREE.BufferAttribute(I.slice(k * each, (k + 1) * each), 1)); const b = new THREE.Box3(), at = new THREE.Vector3(); for (let i = k * each; i < (k + 1) * each; i++) b.expandByPoint(at.fromArray(P, I[i] * 3)); w.boundingBox = b; w.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(w, mat); m.name = 'backdrop'; m.matrixAutoUpdate = false; scene.add(m) }
 
   // ---- spruce on the slopes, thinning with height. Cards, only ever seen from afar.
   const R = rng(911), want = ctx.quality === 'high' ? 15000 : ctx.quality === 'medium' ? 8000 : 3500, sect = 12, buckets: number[][] = Array.from({ length: sect }, () => [])
   for (let i = 0, got = 0; i < want * 9 && got < want; i++) {
-    const a = R() * Math.PI * 2, rr = 246 + 820 * Math.pow(R(), 1.7), x = Math.cos(a) * rr, z = Math.sin(a) * rr, inside = Math.abs(x) < 254 && Math.abs(z) < 254; let h: number, ny: number
+    const a = R() * Math.PI * 2, rr = (WIDE ? 500 : 246) + 820 * Math.pow(R(), 1.7), x = Math.cos(a) * rr, z = Math.sin(a) * rr, inside = Math.abs(x) < HALF - 2 && Math.abs(z) < HALF - 2; let h: number, ny: number
     if (inside) { h = heightAt(x, z); ny = normalAt(x, z, 2)[1]; if (h > 2.5 + (heightAt(x + 9, z) + heightAt(x - 9, z) + heightAt(x, z + 9) + heightAt(x, z - 9)) / 4) continue } else { const mx = Math.max(Math.abs(x), Math.abs(z)), ex = x / mx * HALF, ez = z / mx * HALF, d = (Math.hypot(x, z) - Math.hypot(ex, ez)), eh = heightAt(ex, ez), H = (X: number, Z: number) => height(X, Z, Math.max(0, d), eh); h = H(x, z); const dx = H(x + 5, z) - h, dz = H(x, z + 5) - h; ny = 5 / Math.hypot(dx, 5, dz) }
-    if (h < 2 || (h > 27 && h < 31 && x > 200) || ny < 0.6 + 0.2 * R() || h > 105 + 90 * R() + rr * 0.07 || fbm(x * 0.011, z * 0.011, 3) < 0.45 + 0.07 * R()) continue
+    if (h < 2 || (WIDE ? landAt(x, z, w7).amber + w7.heath > 0.5 || z > 380 : h > 27 && h < 31 && x > 200) || ny < 0.6 + 0.2 * R() || h > 105 + 90 * R() + rr * 0.07 || fbm(x * 0.011, z * 0.011, 3) < 0.45 + 0.07 * R()) continue
     buckets[(a / Math.PI / 2 * sect) | 0].push(x, h, z, R(), R()); got++
   }
   // three crossed cards with normals bent outward, so a stand shades like round crowns
