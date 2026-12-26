@@ -7,7 +7,7 @@ What is here (`src/shop/jewelry`): 13 forms, 109 designs, 4 sizes, 8 chains.
 - Every piece is one body. `node src/shop/dev/connect.mjs --n 160` checks it (about 9 s) and the build stops on a fault. `--form belt --design watch` checks one thing.
 - Contact sheets: `src/shop/dev/gallery.html`, worn: `src/shop/dev/worn.html` (views head, chest, bust, paw, leg, tail, all).
 
-- The full count, `--n 5000 --top 40` (four workers, 4 to 6 minutes): 0 faults at the last run. Run it before pushing new designs.
+- The full count, `--n 5000 --top 40` (four workers, 4 to 6 minutes): no loose part in the last run; 6 pieces with a small fault, all rare mixtures of older designs (four with wire or enamel up to 0.3 mm inside a stone, two large grass rings with a part drawn inside out). Open. Run it before pushing new designs.
 - Cost and shimmer: `src/shop/dev/cost.mjs`. All the metal of a full stall is about 2% of a frame (software rendering, medium). It also walks the camera past the hero at 5 m.
 - Worn at 5 m: chains have fewer and bigger links than on the bench, wire is thicker, and metal too small to hold a picture goes to one quiet colour. Rings and bracelets go round the paw, not the wrist: the skin at the wrist is wrung thin when the arm hangs.
 - Blind player, first gem to first sale (15 min of game, 177 commands): made four pieces, sold a ring, bought the brooch card, would go on. Fixed from their report: a ring too small and dark to see on a paw (its head is drawn larger when worn, driftwood is paler); studs beside their stand; a ring cut off at its cushion; a worn piece that stayed on after it was given or sold; a chosen card with dark words on dark; "Your book" showing Ansel's drawings as yours; the tray line. Not mine, passed on: E picks a gift, the followed job changes by itself.
@@ -20,7 +20,7 @@ What is here (`src/shop/jewelry`): 13 forms, 109 designs, 4 sizes, 8 chains.
 
 Metal and stone: broad metal is chased with raised scrolls over a dark ground, thin wire stays polished, enamel lies over the same work, cut stones show light beside dark, cabochons hold a window. Shaders in `smith.ts` and `gems.ts`.
 
-`node src/shop/dev/fit.mjs` dresses all twelve animals in all 109 designs and measures them on the bent skin (1,308 dressings, 5 to 7 minutes). It did not look for stones that had lost their metal until the end of December; two hairpins had them on every animal, now fixed and tested. Open: see the last run; what is left is stones partly in the skin, mostly bracelets on the thicker paws. The test allows for the length of the coat, and knows one of each design on one size of animal.
+`node src/shop/dev/fit.mjs` dresses all twelve animals in all 109 designs and measures them on the bent skin (1,308 dressings, 5 to 7 minutes). It did not look for stones that had lost their metal until the end of December; two hairpins had them on every animal, now fixed and tested. Last run (26 Dec): 12 of 1,308 with a fault, none in the new pieces; what is left is mostly stones partly in the skin, mostly bracelets on the thicker paws. The test allows for the length of the coat, and knows one of each design on one size of animal.
 
 The bench by real keys and mouse: `node src/shop/dev/keys.mjs` (letter, Esc and reload at the wheel, empty bag, full bag, every form and design pressed, thirteen pieces made, wearing, an old save).
 
