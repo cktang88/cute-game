@@ -112,16 +112,18 @@ export function chalkMaterial(ctx: Ctx) {
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= mix(.35, 1., vC.x);') }
   void ctx; return m
 }
+/** Where the arch leaves the cliff. */
+const [AX, AZ] = (() => { let b = CHALK[0]; for (const p of CHALK) if (Math.abs(p[0] - 296) < Math.abs(b[0] - 296)) b = p; return [b[0], b[1] - 7] })()
 export function createChalk(ctx: Ctx) {
   const low = ctx.quality === 'low', mat = chalkMaterial(ctx), W = ctx.spaces.world, grp = new THREE.Group(); grp.name = 'chalk'; W.scene.add(grp)
   const add = (p: Part, name: string, cast?: Part) => { const m = new THREE.Mesh(mesh(p), mat); m.name = 'chalk:' + name; m.receiveShadow = true; grp.add(m); if (cast) { const c = shadowProxy(new THREE.Mesh(mesh(cast), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))); c.name = m.name + ':shadow'; grp.add(c) } else m.castShadow = true }
   const N = 4; for (let k = 0; k < N; k++) { const a = CHALK_LEN * k / N, b = CHALK_LEN * (k + 1) / N; add(wall(a, b, low ? 0.9 : 0.42, low ? 1.1 : 0.6), 'wall ' + k, wall(a, b, 1.5, 2.2, 0.9)) }
   const fine = low ? 1.3 : 0.62
-  add(limb([[214, 13, 421, 8, 6], [217, 13.5, 432, 7, 5.5], [220, 14.4, 441, 4.6, 5], [222.6, 14, 449, 4.4, 5], [225.4, 10.5, 455, 5.2, 5.4], [226.4, 4, 457.4, 4.7, 5.2], [227, -5, 458, 6, 6.4]], 21, fine), 'arch')
-  add(limb([[235, -5, 470, 6, 5.4], [235, 1, 470, 4.6, 4.1], [235.4, 7, 470, 4.7, 4], [235, 12, 469.6, 4, 3.6], [235.4, 16.5, 469.8, 3.1, 2.9], [235.4, 18.6, 469.8, 2.3, 2.2], [235.4, 19.3, 469.8, 0.2, 0.2]], 33, fine), 'needle')
+  add(limb([[AX + 0, 13, AZ + 0, 8, 6], [AX + 3, 13.5, AZ + 11, 7, 5.5], [AX + 6, 14.4, AZ + 20, 4.6, 5], [AX + 8.6, 14, AZ + 28, 4.4, 5], [AX + 11.4, 10.5, AZ + 34, 5.2, 5.4], [AX + 12.4, 4, AZ + 36.4, 4.7, 5.2], [AX + 13, -5, AZ + 37, 6, 6.4]], 21, fine), 'arch')
+  add(limb([[AX + 21, -5, AZ + 49, 6, 5.4], [AX + 21, 1, AZ + 49, 4.6, 4.1], [AX + 21.4, 7, AZ + 49, 4.7, 4], [AX + 21, 12, AZ + 48.6, 4, 3.6], [AX + 21.4, 16.5, AZ + 48.8, 3.1, 2.9], [AX + 21.4, 18.6, AZ + 48.8, 2.3, 2.2], [AX + 21.4, 19.3, AZ + 48.8, 0.2, 0.2]], 33, fine), 'needle')
   add(blocks(ctx, low), 'blocks')
   // the turf that runs out over the step can be walked on, and the foot of the wall stops whoever walks the beach
-  const o: [number, number] = [0, 0]; W.platforms.add((x, z) => { if (x < 80 || x > 270 || z < 372 || z > 442) return -Infinity; chalkAt(x, z, o, 8); return o[0] > INNER && o[0] < OUT + 0.5 ? topAt(o[1]) : -Infinity })
+  const o: [number, number] = [0, 0]; W.platforms.add((x, z) => { if (x < 90 || x > 425 || z < 460 || z > 680) return -Infinity; chalkAt(x, z, o, 8); return o[0] > INNER && o[0] < OUT + 0.5 ? topAt(o[1]) : -Infinity })
   for (let s = 6; s < CHALK_LEN - 6; s += 1.2) { const [x, z, nx, nz] = along(s), t = topAt(s); if (t < 6) continue; W.colliders.add({ kind: 'circle', x: x + nx * 1.9, z: z + nz * 1.9, r: 1.9, y0: -9, y1: t - 2, noClimb: true }) }
-  for (const [x, z, r] of [[226.5, 457, 4.4], [235, 470, 4.2]]) W.colliders.add({ kind: 'circle', x, z, r, y0: -9, y1: 12, noClimb: true })
+  for (const [x, z, r] of [[AX + 12.5, AZ + 36, 4.4], [AX + 21, AZ + 49, 4.2]]) W.colliders.add({ kind: 'circle', x, z, r, y0: -9, y1: 12, noClimb: true })
 }

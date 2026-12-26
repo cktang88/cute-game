@@ -1,4 +1,4 @@
-/** What the outer lands look like from above: colour, grass, forest and slope as maps of 1024 m, 2 m a texel. Same channels as the valley's own maps in fields.ts and groundcolor.ts. */
+/** What the outer lands look like from above: colour, grass, forest and slope as maps of the whole country, 2 m a texel. Same channels as the valley's own maps in fields.ts and groundcolor.ts. */
 import * as THREE from 'three'
 import { clamp, fbm, lerp, noise, smooth } from '../maths.ts'
 import { landAt, WIDE_HALF, WIDE_SIZE, type LandId } from '../lands.ts'
@@ -28,8 +28,8 @@ const S = (v: number) => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.
 let col: THREE.DataTexture | null = null, nrm: THREE.DataTexture | null = null, hgt: THREE.DataTexture | null = null, light: THREE.DataTexture | null = null
 /** rgb albedo of what grows, a = how much of it there is. */
 const half = { m: null as Uint8Array<ArrayBuffer> | null, row: 0 }
-/** The first half of wideColour, for a loading step of its own. */
-export function halfColour() { if (!col) paint(N / 2) }
+/** wideColour a quarter at a time, for loading steps of their own. */
+export function partColour(k: number) { if (!col) paint(N * k / 4) }
 export function wideColour() {
   if (col) return col
   const m = paint(N); half.m = null

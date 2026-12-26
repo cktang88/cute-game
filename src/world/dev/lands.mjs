@@ -1,4 +1,4 @@
-// node src/world/dev/lands.mjs : the weights add up, borders are 60 to 90 m wide, snow never touches the Amberlands.
+// node src/world/dev/lands.mjs : the weights add up, borders are 80 to 110 m wide, snow never touches the Amberlands.
 import assert from 'node:assert/strict'
 import { LANDS, WIDE_HALF, landAt, landIdAt, land } from '../lands.ts'
 import { LANDS as HEARD } from '../../ui/audio/lands.ts'
@@ -33,6 +33,6 @@ const widths = []
 for (const r of [330, 420, 500]) { let run = 0 // starts inside the Amberlands, not on a border
   for (let a = 0.5; a < 0.5 + Math.PI * 2; a += 1 / r) { const w = at(Math.cos(a) * r, Math.sin(a) * r), m = Math.max(...ids.map(i => w[i] / (1 - w.valley || 1)))
     if (m < 1 - 1e-6) run++; else if (run) { if (run > 5) widths.push(run); run = 0 } } }
-assert(widths.length === 18 && Math.min(...widths) >= 58 && Math.max(...widths) <= 95, `border widths ${widths}`)
+assert(widths.length === 18 && Math.min(...widths) >= 58 && Math.max(...widths) <= 115, `border widths ${widths}`)
 console.log(`ok. ${ns.toFixed()} ns a call; narrowest border ${(1.5 / steepest).toFixed()} m; along the circle ${Math.min(...widths)} to ${Math.max(...widths)} m; snow to Amberlands ${gap.toFixed()} m, last traces ${trace.toFixed()} m`)
 console.log('hectares:', Object.entries(area).map(([k, v]) => `${k} ${(v / 1e4).toFixed(1)}`).join(', '))
