@@ -168,6 +168,14 @@ Every work and puzzle was played with the real E key and disturbed at each step:
 | E4 | With `?wide`, whatever one walks beyond 512 m is marked at the edge of the map | Walk to the sea after the country grew | 2 | explore | fixed; what an older save had seen, and its pins, move with the land, `tools/breaks.mjs` |
 | E5 | Wild trout leap beside the float and look like one's own fish; a dragonfly fills the picture | Wait for a bite | 3 | explore | changed, by reading; not tried while fishing |
 | E6 | The great light once did not take the key while three tests ran at once | Not repeated in later runs | ? | explore | open |
+| E7 | Mosswick's notice board sometimes answers with only a line of toast | Two prompts with the same words stood on it, the shop's and an older one of explore's | 2 | explore | fixed: only the shop's is left, `tools/answers.mjs` |
+| E8 | The rock in the lake, the dead tree with the nest and the two other landings answer nothing from below; the nest by the path is dumb once the key is out | E at their foot | 3 | explore | fixed: "Look up" shows the top and says how to come there |
+| E9 | "Look out over the valley" leaves the view behind a post, and shows nothing of what it names | E on the bell tower | 2 | explore | fixed: the view goes out past the rail to the place it names |
+| E10 | The ninth stone's words are easily missed | E on it by day | 3 | explore | fixed: a larger line with a heading. It did answer in every test |
+| E11 | Warm air does not say that it wants an open umbrella | Stand in it | 3 | explore | fixed: a line, once a day at most |
+| E12 | Butterflies fill the picture | Stand among flowers | 3 | explore | changed as critters proposed, by reading |
+| E13 | An invisible wall in the forest, and one by the black rock at the lake | Not found: twelve suspects looked at, all had something to see | ? | ? | open, wants coordinates |
+| E14 | A green bottle floating on the lake answers only from the boat | Swim to it, E | 3 | play (`boat.ts`) | open, told them |
 
 By design: the frogs, the Listening Stones and the crystals begin their tune again after a reload. All three can still be finished.
 
