@@ -94,3 +94,7 @@ The owner played it and asked for more and better music. There are now 60 pieces
 - **Room**: 90 MB at most, streamed. Cover pictures hidden in some downloads are stripped by `make.py`.
 - **Rests** (seconds): outdoors 18 to 55, village 5 to 12, shop 4 to 9, café 3 to 8, home 5 to 14; three and a half times that for "now and then", nine times for "rarely". A piece waits 40 minutes, a loved one 20.
 Nobody has listened to any of this. The songbook's hearts and crosses are how it gets better.
+
+## Owner's wish: more cosy acoustic and piano (26 December 2026)
+
+Seven more from the measured pool, 67 in all. Guitar and small acoustic: Over the Water, Humans Gather; Fingerlympics (Doctor Turtle); Words (Jason Shaw); Heart of the Old Country (John Bartmann). Piano: Slow Motion, Snowing (Peter Rudenko); Peaceful (Yakov Golman). Dreaming of You (Komiku) was left out: over the 90 MB, and its instruments are not certain.
