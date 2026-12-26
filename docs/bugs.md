@@ -172,7 +172,7 @@ Tried and sound: closing time and midnight in the middle, the sign turned, two o
 
 ## Travel
 
-Wagon from all sixteen bells, balloon, hold B and the map, with real keys on an empty and an old save: `tools/wagontest.mjs [save.json] [bells|ride|late|air]`.
+Wagon from all sixteen bells, balloon, hold B and the map, with real keys on an empty and an old save: `tools/wagontest.mjs [save.json] [bells|ride|late|air|busy]`; `busy`: in a talk, and held by another activity, when it comes.
 
 | # | What happens | How to repeat it | Bad | Whose | State |
 |---|---|---|---|---|---|
