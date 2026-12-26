@@ -1,9 +1,11 @@
-/* The wagon, broken on purpose, with real keys on the normal page: node tools/wagontest.mjs [save.json] [bells|ride|late|air|busy] . Without a part, all side by side, about a minute. */
+/* The wagon, broken on purpose, with real keys on the normal page: node tools/wagontest.mjs [save.json] [bells|ride|late|air|busy] . Without a part, all of them, two at a time, about four minutes. */
 import { readFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { launch, make, sleep } from './player.mjs'
 const PARTS = ['bells', 'ride', 'late', 'air', 'busy'], part = process.argv.slice(2).find(a => PARTS.includes(a)), file = process.argv.slice(2).find(a => a.endsWith('.json'))
-if (!part) { await make(); const t0 = Date.now(), c = await Promise.all(PARTS.map(q => new Promise(r => { let t = ''; const k = spawn(process.execPath, [import.meta.filename, ...(file ? [file] : []), q]); k.stdout.on('data', d => { t += d }); k.stderr.on('data', d => { t += d }); k.on('close', v => { console.log(`-- ${q}, ${((Date.now() - t0) / 1000).toFixed(0)} s\n${t.trim()}`); r(v) }) }))); process.exit(c.some(Boolean) ? 1 : 0) }
+if (!part) { await make(); const t0 = Date.now(), c = [], left = [...PARTS], run = q => new Promise(r => { let t = ''; const k = spawn(process.execPath, [import.meta.filename, ...(file ? [file] : []), q]); k.stdout.on('data', d => { t += d }); k.stderr.on('data', d => { t += d }); k.on('close', v => { console.log(`-- ${q}, ${((Date.now() - t0) / 1000).toFixed(0)} s\n${t.trim()}`); r(v) }) })
+  await Promise.all([0, 1].map(async () => { while (left.length) c.push(await run(left.shift())) })) // two at a time: each takes up to 4 GB with software drawing
+  process.exit(c.some(Boolean) ? 1 : 0) }
 let bad = 0, s; const ok = (v, n, x = '') => { if (!v) bad++; console.log((v ? 'ok    ' : 'WRONG ') + n + (x === '' ? '' : '  ' + (typeof x === 'string' ? x : JSON.stringify(x)))) }
 const g = await launch({ w: 640, h: 360, save: file ? readFileSync(file, 'utf8') : null }), p = g.page
 const ev = (f, a) => p.evaluate(f, a), key = async k => { await p.keyboard.press(k, { delay: 60 }); await sleep(260) }

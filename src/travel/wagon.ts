@@ -22,6 +22,7 @@ import { leads } from '../core/leads.ts'
 import { LINES, WHAT } from './lines.ts'
 import { BASE, HITCH, makeWagon, SEAT, type Puller, type Wagon } from './model.ts'
 import { makeCapybara } from './capybara.ts'
+import { AHEAD, lensAt, plan, type Path } from './lens.ts'
 import { along, nearest, nodes, reach, stops, track, type Stop, type Track } from './road.ts'
 
 type Mode = /** out of sight, or asleep */ 'away' | /** about its own business */ 'roam' | /** somebody rang */ 'come' | /** standing at a stop */ 'wait' | /** somebody is climbing up */ 'board' | /** seated, nowhere chosen yet */ 'seated' | 'ride' | /** pulling up, to let you off */ 'halt' | /** climbing down */ 'down'
@@ -136,7 +137,7 @@ async function fade(f: () => void) { const e = document.getElementById('fade'), 
 function go(s: Stop, cost: number) {
   const from = w.at?.node ?? nearest(w.x, w.z), t = track(ctx, from, s.node); if (!t || w.mode !== 'seated') return; paid = 0
   if (cost) { if (ctx.inventory.petals >= cost) { ctx.inventory.petals -= cost; paid = cost; unpaid = owe('petals', cost); ctx.audio.play('coin') } else { const f = flower(); if (f) { ctx.inventory.remove(f, 1); speak(LINES.flower) } else speak(LINES.poor) } }
-  void fade(() => { if (w.mode !== 'seated') return; w.to = s; w.at = null; w.mode = 'ride'; w.rides++; hush('wagon'); w.t = 0; lookT = 14; start(t, t.s0); around(); goalYaw = null; goalYaw = choose(8.2, w.yaw + Math.PI - 1.12); ctx.cam.yaw = w.yaw + Math.PI + goalYaw; pickT = 0.4; ctx.cam.pitch = 0.17; ctx.cam.distance = 8.2; if (!saying('wagon')) speak(pick(LINES.off)) })
+  void fade(() => { if (w.mode !== 'seated') return; w.to = s; w.at = null; w.mode = 'ride'; w.rides++; hush('wagon'); w.t = 0; lookT = 14; start(t, t.s0); around(); goalYaw = null; swingV = nodV = 0; dolly = ctx.cam.distance = ctx.cam.camera.aspect < 1 ? 8.6 : 7.4; aim = AHEAD; path = plan(t, dolly, FAST / 2, Math.tan(ctx.cam.camera.fov * Math.PI / 360) * ctx.cam.camera.aspect, ctx.spaces.world.colliders, solid); lensAt(path, w.s, LA); ctx.cam.yaw = LA.yaw; ctx.cam.pitch = LA.pitch; if (!saying('wagon')) speak(pick(LINES.off)) })
 }
 /** Asleep on the cushions: the rest of the way is behind you. */
 export function doze() {
@@ -169,17 +170,22 @@ function choose(L: number, from: number) {
   for (const o of SIDES) { const a = w.yaw + Math.PI + o; let sc = Math.abs(wrap(a - from)) * 0.4 + Math.abs(Math.abs(o) - 1.12) * 0.45 + inTheWay(px, py, pz, a, L) * 1.6 + (goalYaw === o ? -0.25 : 0)
     if (T) for (const t of [1, 2, 3, 4.2]) { const d = Math.max(w.v, 3.5) * t; along(T, Math.min(T.s1, w.s + d), P2); along(T, Math.min(T.s1, w.s + d) - 1, C2); sc += inTheWay(P2.x, P2.y + 1.75, P2.z, Math.atan2(P2.x - C2.x, P2.z - C2.z) + Math.PI + o, L) * 1.2 } if (sc < bs) { bs = sc; best = o } } return best
 }
-let dolly = 8
+let dolly = 8, path: Path | null = null, nodV = 0; const LA = { yaw: 0, pitch: 0 }, SLOW = 0.28 // 16 degrees a second
 function film(dt: number) {
-  const C = ctx.cam, want = Math.max(4.4, C.distance), px = w.x - Math.sin(w.yaw) * 0.3, pz = w.z - Math.cos(w.yaw) * 0.3, py = w.y + 1.75
-  if ((pickT -= dt) < 0) { pickT = 0.35; around(); goalYaw = look.idle > 2.5 ? choose(want, C.yaw) : null }
-  if (goalYaw !== null) { const d = wrap(w.yaw + Math.PI + goalYaw - C.yaw); swingV += (cl(d * 1.3, -1, 1) - swingV) * (1 - Math.exp(-dt * 2.4)); C.yaw += swingV * dt } else swingV = 0
-  const tight = free(px, py, pz, C.yaw, want); if (tight < 3 && goalYaw === null) goalYaw = choose(want, C.yaw) // nobody rides with their nose in a wall, whoever turned the view
-  const near = Math.min(tight, free(px + Math.sin(w.yaw) * w.v * 0.5, py, pz + Math.cos(w.yaw) * w.v * 0.5, C.yaw, want)); dolly += (near - dolly) * (1 - Math.exp(-dt * (near < dolly ? 9 : 1.1))); const L = dolly
+  const led = w.mode === 'ride' && !!path && look.idle > 2.5; aim += cl((led ? AHEAD : -0.3) - aim, -0.5 * dt, 0.5 * dt)
+  const C = ctx.cam, want = Math.max(4.4, C.distance), px = w.x + Math.sin(w.yaw) * aim, pz = w.z + Math.cos(w.yaw) * aim, py = w.y + 1.75
+  if (led) { // along the path worked out before; after a look round with the mouse it finds its way back as slowly
+    lensAt(path!, w.s + w.v * 0.45, LA); const d = wrap(LA.yaw - C.yaw); swingV += (cl(d * 1.6, -SLOW, SLOW) - swingV) * (1 - Math.exp(-dt * 3)); C.yaw += swingV * dt; nodV += (cl((LA.pitch - C.pitch) * 1.2, -0.12, 0.12) - nodV) * (1 - Math.exp(-dt * 3)); C.pitch += nodV * dt; goalYaw = null
+  } else if ((pickT -= dt) < 0) { pickT = 0.35; around(); goalYaw = look.idle > 2.5 ? choose(want, C.yaw) : null }
+  if (led) { /* nothing more */ } else if (goalYaw !== null) { const d = wrap(w.yaw + Math.PI + goalYaw - C.yaw); swingV += (cl(d * 1.3, -SLOW, SLOW) - swingV) * (1 - Math.exp(-dt * 2.4)); C.yaw += swingV * dt } else swingV = 0
+  const tight = free(px, py, pz, C.yaw, want); if (!led && tight < 3 && goalYaw === null) goalYaw = choose(want, C.yaw) // nobody rides with their nose in a wall, whoever turned the view
+  const near = Math.min(tight, free(px + Math.sin(w.yaw) * w.v * 0.5, py, pz + Math.cos(w.yaw) * w.v * 0.5, C.yaw, want)); dolly += led ? cl(want - dolly, -0.6 * dt, 0.6 * dt) : (near - dolly) * (1 - Math.exp(-dt * (near < dolly ? 9 : 1.1))); const L = dolly
   const a = C.yaw, p = C.pitch, lead = w.v * 0.2, lx = Math.sin(w.yaw) * lead, lz = Math.cos(w.yaw) * lead, c = Math.cos(p); cam.target.set(px + lx, py - 0.1, pz + lz); cam.position.set(px + lx + Math.sin(a) * c * L, py + Math.sin(p) * L, pz + lz + Math.cos(a) * c * L)
-  const g = Math.max(ctx.spaces.world.groundAt(cam.position.x, cam.position.z, cam.position.y + 1), ctx.spaces.world.waterAt(cam.position.x, cam.position.z)) + 0.5; lift += ((cam.position.y < g ? g - cam.position.y : 0) - lift) * (1 - Math.exp(-dt * 6)); cam.position.y += lift; C.focus(cam)
+  const g = Math.max(led ? heightAt(cam.position.x, cam.position.z) /* tops of walls come and go at once */ : ctx.spaces.world.groundAt(cam.position.x, cam.position.z, cam.position.y + 1), ctx.spaces.world.waterAt(cam.position.x, cam.position.z)) + 0.5; { const need = cam.position.y < g ? g - cam.position.y : 0; if (led) { // slowly, and in good time: what the ground asks for a second and a half on
+      const fx = Math.sin(w.yaw) * w.v, fz = Math.cos(w.yaw) * w.v; let to = need; for (const t of [0.7, 1.4]) to = Math.max(to, Math.max(heightAt(cam.position.x + fx * t, cam.position.z + fz * t), ctx.spaces.world.waterAt(cam.position.x + fx * t, cam.position.z + fz * t)) + 0.5 - cam.position.y - Math.max(0, along(T!, Math.min(T!.s1, w.s + w.v * t), C2).y - w.y))
+      liftV += (cl((to - lift) * 1.5, -0.5, 0.8) - liftV) * (1 - Math.exp(-dt * 3)); lift = Math.max(lift + liftV * dt, need - 0.35, 0) } else { liftV = 0; lift += (need - lift) * (1 - Math.exp(-dt * 6)) } } cam.position.y += lift; C.focus(cam)
 }
-let outYaw = 0, swingV = 0, lift = 0; const C2 = { x: 0, y: 0, z: 0 }
+let aim = -0.3, outYaw = 0, swingV = 0, lift = 0, liftV = 0; const C2 = { x: 0, y: 0, z: 0 }
 
 /** Anybody in the road ahead? The neighbours are asked aside, gently. */
 function inWay(dt: number) {
@@ -195,7 +201,7 @@ let owed = 0
 /** Everything where the track says: body on two axles, shafts and animal round the front one. */
 function place(dt: number) {
   if (!T) return; along(T, w.s, A); along(T, w.s - BASE, B); along(T, w.s + HITCH, C); const yaw = Math.atan2(A.x - B.x, A.z - B.z), dy = dt ? wrap(yaw - w.yaw) : 0; if (dt) turnV += (dy / dt - turnV) * Math.min(1, dt * 5)
-  w.x = A.x; w.y = A.y; w.z = A.z; w.yaw = yaw; if (w.aboard && w.mode === 'ride' && dt) { owed = settings.calmCamera ? wrap(owed + dy) : dy; const m = settings.calmCamera ? Math.max(-0.35 * dt, Math.min(0.35 * dt, owed * Math.min(1, dt * 1.2))) : dy; owed -= m; ctx.cam.yaw += m } else owed = 0 // round the bends at an even, slow pace
+  w.x = A.x; w.y = A.y; w.z = A.z; w.yaw = yaw; if (w.aboard && w.mode === 'ride' && dt && !(path && look.idle > 2.5)) { owed = settings.calmCamera ? wrap(owed + dy) : dy; const m = settings.calmCamera ? Math.max(-0.35 * dt, Math.min(0.35 * dt, owed * Math.min(1, dt * 1.2))) : dy; owed -= m; ctx.cam.yaw += m } else owed = 0 // round the bends at an even, slow pace
   const r = W.root, t = ctx.time, sway = Math.min(1, w.v / 3); jolt *= Math.exp(-dt * 3); r.position.set(A.x, A.y + (Math.sin(t * 7.3) * 0.006 + Math.sin(t * 11.9) * 0.004) * sway - Math.sin(jolt * 14) * jolt * 0.03, A.z)
   r.rotation.set(-Math.atan2(A.y - B.y, Math.hypot(A.x - B.x, A.z - B.z)), yaw, Math.sin(t * 2.1) * 0.011 * sway - turnV * 0.03, 'YXZ')
   const py = Math.atan2(C.x - A.x, C.z - A.z), pp = Math.atan2(C.y - A.y, Math.hypot(C.x - A.x, C.z - A.z)); W.pole.rotation.set(-pp - r.rotation.x, wrap(py - yaw), -r.rotation.z, 'YXZ')
