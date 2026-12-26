@@ -1,38 +1,9 @@
 /* Opens every panel at five window sizes with a full bag. Fails if any control cannot be reached with the wheel, or with Tab, or if a main button is hidden when the panel opens.
    node tools/layout.mjs [--only bag,tend] [--size 1280x720] [--shots dir] */
 import {open} from './lib.mjs'
+import {PANELS,show} from './panels.mjs'
 import {mkdirSync} from 'node:fs'
 const arg=k=>{const i=process.argv.indexOf('--'+k);return i<0?null:process.argv[i+1]},only=arg('only')?.split(','),shots=arg('shots'),SIZES=(arg('size')??'1280x720,1366x650,1440x900,390x844,640x360').split(',').map(s=>s.split('x').map(Number));if(shots)mkdirSync(shots,{recursive:true})
-/** Each opens one state of one panel. c is the game's context, U the interface, M loads a module. */
-const PANELS={
-  bag:"U.bag.open()",
-  ...Object.fromEntries(['plants','rocks','places','people','things','goals'].map(t=>['journal-'+t,`U.journal.open('${t}')`])),
-  'journal-fish':"const F=await M('/src/fish/log.ts');F.FISH.forEach((f,i)=>{if(i<F.FISH.length-1)F.fishLog.add(f.id,[31.4,41,48][i%3],{day:3+i,hour:8,at:'Footbridge',x:60,z:12})});U.journal.open('fish')",
-  'journal-songs':"const Q=await M('/src/ui/audio/songbook.ts'),L=Q.songs.list();L.slice(0,9).forEach(s=>Q.taste.found(s.id));Q.songs.love('bluebell',true);Q.songs.never('solitary-bee',true);Q.player.now=()=>L[3].id;U.journal.open('songs')",
-  'journal-trays':"const J6=await M('/src/shop/jewelry/spec.ts');for(const f of ['ring','pendant','earrings'])for(const g of ['moonstone','amethyst'])c.events.emit('craft',{id:J6.encode({form:f,metal:'silver',stones:[g],detail:'plain',quality:1})});U.journal.open('trays')",
-  'journal-lands':"const met6=U.journal.metLands();['saltings','drowned','elderwood','whitecap'].forEach((k,i)=>met6[k]={d:3+i,h:9});(await M('/src/ui/registry.ts')).registerNights(()=>[['saltings','Pell'],['drowned','The ferryman'],['whitecap','The stargazer']].map(([land,who])=>({land,who,text:'Thursday. Asked. No answer. Perhaps tomorrow.'})));U.journal.open('lands')",
-  'journal-letters':"const X=await M('/src/ui/dev/leads.ts'),A={};X.leadEntries((...e)=>e.forEach(x=>A[x.label]=x.actions),()=>{});A['Invented: the lost spoon']['Make new']();A['Invented: the wobbly plank']['Make new']();A['Invented: the wobbly plank']['Next step']();(await M('/src/core/leads.ts')).leads.refresh();U.journal.open('letters','try-bridge')",
-  'journal-orders':"(await M('/src/ui/registry.ts')).registerOrders(()=>({past:['Bettony. Thimble. *Done.*','Sable. Nothing. She came in to say what time it was.'],stuck:true,sig:'A.F.',orders:['Osric','Nettle','Isolde'].map((who,i)=>({who,what:'Silver, with a moonstone, and something to hang it by. Will not say what it is for.',paid:'Paid, in candles.',margin:'*Outside, in the rocks. Bring something to eat.*',done:!i,needs:[{item:'moonstone',name:'Moonstone',have:0},{item:'silver',name:'Silver',have:2}]}))}));U.journal.open('orders')",
-  controls:"(await M('/src/ui/screens.ts')).openControls(c,'keys')",'controls-touch':"(await M('/src/ui/screens.ts')).openControls(c,'touch')",credits:"(await M('/src/ui/screens.ts')).openCredits(c)",'journal-mended':"const V=(await M('/src/core/valley.ts')).valley;for(const w of ['footbridge','wheel','bell'])V.mend(w);U.journal.open('mended')",
-  'journal-full':"S.opening=1;(await M('/src/shop/wants.ts')).openBoard(c);await z(60);U.journal.open('goals');for(let i=0;i<8;i++){await z(30);document.querySelector('.idea')?.click()}",
-  pause:"U.openPause()",'journal-wish':"(await M('/src/ui/registry.ts')).registerWish(()=>({text:'I would like one more room. Something is *knocking* behind the plaster.'}));U.journal.open('goals')",'journal-quiet':"(await M('/src/ui/registry.ts')).registerWish(()=>({text:'Rain on the glasshouse. There is no hurry about any of it.',quiet:true}));U.journal.open('goals')",controls:"U.openPause();await z(60);[...document.querySelectorAll('.pause .li')].find(b=>b.textContent=='Controls').click()",settings:"U.openSettings()",
-  letter:"S.opening=0;read('Read the letter')",
-  'bench-piece':"(await M('/src/shop/jewelry/bench.ts')).openBench(c)",'bench-stones':"(await M('/src/shop/jewelry/bench.ts')).openBench(c);await tab('Stones')",'bench-setting':"(await M('/src/shop/jewelry/bench.ts')).openBench(c);await tab('Setting')",'bench-cut':"const B=await M('/src/shop/jewelry/bench.ts');B.openBench(c);await z(60);B.benchTest.start()",
-  tend:"S.stock[0]=null;(await M('/src/shop/trade.ts')).tend(c,0)",'tend-priced':"S.stock[0]={id:'apple',price:6};(await M('/src/shop/trade.ts')).tend(c,0)",
-  cart:"(await M('/src/shop/sellers.ts')).openSeller(c)",buyer:"(await M('/src/shop/sellers.ts')).openBuyer(c)",
-  board:"(await M('/src/shop/wants.ts')).openBoard(c)",'board-offer':"(await M('/src/shop/wants.ts')).openBoard(c);await z(60);document.querySelector('.shop-note button').click()",
-  mirror:"(await M('/src/critters/mirror.ts')).openMirror(c,true)",map:"(await M('/src/explore/map.ts')).openMap()",
-  'house-plan':"(await M('/src/house/rooms.ts')).openPlan(c)",'house-pick':"(await M('/src/house/rooms.ts')).chooseHouse(c,true)",
-  gift:"const F=await M('/src/shop/folk.ts');(await M('/src/shop/talk.ts')).giftPanel(c,F.bodies[0])",
-  vase:"(await M('/src/house/use.ts')).arrange(H.home.items.find(p=>H.FURN.get(p.id).hold))",
-  photograph:"const A=await M('/src/house/art.ts');while(A.snaps.length<14)A.snaps.push({id:'t'+A.snaps.length,url:c.items.icon(),day:A.snaps.length});(await M('/src/house/use.ts')).frame({snap:'t3'})",
-  decorate:"await deco()",'decorate-away':"await deco();await tab('Put away')",'decorate-walls':"await deco();await tab('Walls and floor')",'decorate-chosen':"await deco();D.choose(H.home.items.find(p=>{const f=H.FURN.get(p.id);return f.cloth&&f.wood}).u)",
-  // Dorrit's first line is the longest anyone opens with; the second is longer than anything written, to make the card scroll
-  talk:"void c.ui.dialogue([{who:'Dorrit',text:LONG}],ANSWERS);await z(60);U.talk.complete();for(let i=0;i<8&&!U.talk.t.asked;i++){await z(350);U.talk.advance()}",
-  'talk-scroll':"void c.ui.dialogue([{who:'Dorrit',text:LONG+' '+LONG+' '+LONG+' '+LONG}],ANSWERS);await z(60);U.talk.complete();if(U.talk.t.asked)throw Error('answers came before the line could be read');for(let i=0;i<20&&!U.talk.t.asked;i++){await z(500);U.talk.advance()}",
-  // what the other lists look like when they are long
-  plain:"const e=document.createElement('div');e.className='list';for(let i=0;i<40;i++){const b=document.createElement('button');b.className='li';b.textContent='Row '+i;e.append(b)}c.ui.open({id:'plain',title:'Plain',element:e})",
-}
 const g=await open({w:480,h:300,q:'low'}),p=g.page // the clock only moves when asked, so the page is quick to answer
 await p.evaluate(()=>{const G=__game,c=G.ctx;G.render=()=>{};const pic='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224"><circle cx="112" cy="112" r="100" fill="#c0265a"/></svg>');c.items.icon=()=>pic // the pictures are slow to print here and do not change the layout
   c.clock.paused=true;for(const cat of ['flower','mushroom','fruit','nut','crop','seed','gem','material','keepsake','decor','furniture'])for(const d of c.items.list(cat))c.inventory.add(d.id,2)
@@ -46,8 +17,7 @@ await p.evaluate(()=>{const G=__game,c=G.ctx;G.render=()=>{};const pic='data:ima
 let bad=0;const fail=(n,m)=>{bad++;console.log('FAIL',n,m)}
 for(const[w,h]of SIZES){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(150);let n=0
   for(const[id,src]of Object.entries(PANELS)){if(only&&!only.includes(id))continue;const at=`${w}x${h} ${id}:`;n++
-    try{await p.evaluate(async src=>{const c=__game.ctx,U=__ui,z=t=>new Promise(r=>setTimeout(r,t)),M=u=>import(/* @vite-ignore */u),S=(await M('/src/shop/state.ts')).S,tab=async t=>{await z(60);[...document.querySelectorAll(':is(.panel:not(.out),.house-deco) .tabs button')].find(b=>b.textContent.startsWith(t)).click()},read=t=>[...c.interactables].find(i=>(typeof i.prompt=='function'?i.prompt():i.prompt)==t).interact(c)
-      const D=await M('/src/house/decorate.ts'),H=window.__house;c.ui.close();D.toggle(false);while(U.talk.t)U.talk.end();const LONG='Bramble House. Four forwarded parcels, no return address, one gas bill from a town that doesn\'t have gas. I\'m so pleased to finally put a face to it.',ANSWERS=['I would like to hear about the parcels, if you are allowed to say.','Do you ever read the envelopes, or only look at them from a distance?','I will let you get on. It is a long way round to the lighthouse.'];await z(320);const deco=async()=>{if(c.space.id!='house'){await c.enter('house',0,0);await z(3500);c.ui.close();await z(320)}D.toggle(true);await z(60)};await new (Object.getPrototypeOf(async()=>{}).constructor)('c','U','M','S','z','tab','read','H','D','deco','LONG','ANSWERS',src)(c,U,M,S,z,tab,read,H,D,deco,LONG,ANSWERS)},src)}catch(e){fail(at,'did not open: '+e.message.split('\n')[0]);continue}
+    try{await p.evaluate(show,src)}catch(e){fail(at,'did not open: '+e.message.split('\n')[0]);continue}
     await p.waitForTimeout(250);await p.evaluate(()=>document.getAnimations().forEach(a=>{try{a.finish()}catch{}}));await p.waitForTimeout(60)
     if(shots)await p.screenshot({path:`${shots}/${id}-${w}.jpg`,type:'jpeg',quality:80})
     if(!await p.evaluate(()=>!!(__game.ctx.ui.openPanel||document.querySelector('.house-deco,.dlg.asking')))){fail(at,'did not open');continue}

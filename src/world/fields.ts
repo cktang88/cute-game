@@ -31,7 +31,7 @@ export const heightTexture = () => hTex ??= half(512, 1, (x, z, o) => { o[0] = h
 const lit = (x: number, z: number, o: number[]) => {
   const h = heightAt(x, z), r = Math.hypot(x, z), k = clamp((r - 185) / 40, 0, 1); o[0] = h; o[1] = sampleGrid(ecoGrids().forest, x, z); o[2] = lerp(h, Math.min(h, 5), k)
 }
-/** With the outer lands it covers all 1024 m, still 4 m a texel. */
+/** With the outer lands it covers all 1536 m, still 4 m a texel. */
 export const giField = () => gTex ??= WIDE ? wideLight(lit) : half(128, 4, lit)
 /** rg = normal xz, b = path distance / 12, a = forest */
 export function normalTexture() {

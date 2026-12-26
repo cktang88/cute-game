@@ -7,11 +7,11 @@ import { chalkAt, chalkEnds, shoreZ, STREAMS } from './plan.ts'
 import { streamLevel, tide, wideHeight } from './ground.ts'
 
 const inValley = (x: number, z: number) => Math.abs(x) < 256 && Math.abs(z) < 256
-const courses = STREAMS.map(s => ({ s, c: curve(s.pts, 6) }))
+const courses = STREAMS.map(s => { const c = curve(s.pts, 6), X = c.map(p => p[0]), Z = c.map(p => p[1]), m = s.w + 12; return { s, c, b: [Math.min(...X) - m, Math.max(...X) + m, Math.min(...Z) - m, Math.max(...Z) + m] } })
 /** Which way the water runs at a place, and how fast. */
 function current(x: number, z: number, o: number[]) {
   let best = 1e9, bx = 0, bz = 0, w = 1, fall = 0
-  for (const { s, c } of courses) for (let i = 1; i < c.length; i++) { const d = (c[i][0] - x) ** 2 + (c[i][1] - z) ** 2; if (d < best) { best = d; bx = c[i][0] - c[i - 1][0]; bz = c[i][1] - c[i - 1][1]; w = s.w; fall = s.from - s.to } }
+  for (const { s, c, b } of courses) if (x > b[0] && x < b[1] && z > b[2] && z < b[3]) for (let i = 1; i < c.length; i++) { const d = (c[i][0] - x) ** 2 + (c[i][1] - z) ** 2; if (d < best) { best = d; bx = c[i][0] - c[i - 1][0]; bz = c[i][1] - c[i - 1][1]; w = s.w; fall = s.from - s.to } }
   const l = Math.hypot(bx, bz) || 1, v = smooth(w + 5, w * 0.6, Math.sqrt(best)) * (fall > 0 ? 1.5 : 0.55); o[0] = bx / l * v; o[1] = bz / l * v
 }
 const c2: [number, number] = [0, 0]
@@ -39,9 +39,9 @@ export function wideWaterMeshes(ctx: Ctx, material: (kind: 'sea' | 'stream') => 
     build('water stream', 2, stream, streamLevel, x, z, T, true)
   }
   // on to the horizon
-  { const P: number[] = [], A: number[] = [], I: number[] = [], xs = [-4200, -2400, -1300, -800, -512, -256, 0, 256, 512, 800, 1300, 2400, 4200], zs = [440, 512, 700, 1100, 1900, 3200, 5200]
+  { const P: number[] = [], A: number[] = [], I: number[] = [], M = WIDE_HALF, xs = [-4600, -2700, -1600, -1100, -M, -M / 2, 0, M / 2, M, 1100, 1600, 2700, 4600], zs = [M - 72, M, 950, 1300, 2100, 3400, 5400]
     for (const z of zs) for (const x of xs) { P.push(x, 0, z); A.push(0, 0, 0, 1) }
-    const w = xs.length; for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < w - 1; i++) { if (j === 0 && xs[i] >= -512 && xs[i + 1] <= 512) continue; const a = j * w + i; I.push(a, a + w, a + 1, a + 1, a + w, a + w + 1) }
+    const w = xs.length; for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < w - 1; i++) { if (j === 0 && xs[i] >= -M && xs[i + 1] <= M) continue; const a = j * w + i; I.push(a, a + w, a + 1, a + 1, a + w, a + w + 1) }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aFlow', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); add(g, sea, 'water sea far') }
   return out
 }

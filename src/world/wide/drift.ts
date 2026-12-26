@@ -4,15 +4,16 @@ import type { Ctx } from '../../core/types.ts'
 import { ATMOS_GLSL } from '../atmos.ts'
 import { clamp, lerp, noise, rng, smooth, type V2 } from '../maths.ts'
 import { detailUniform } from '../terrain.ts'
+import { outwards } from '../lands.ts'
 import { roadDist, wideHeight } from './ground.ts'
 import { shoreZ, SITES } from './plan.ts'
 
-type V3 = readonly [number, number, number]
-interface Part { P: number[]; W: number[]; I: number[] }
-const part = (): Part => ({ P: [], W: [], I: [] })
+export type V3 = readonly [number, number, number]
+export interface Part { P: number[]; W: number[]; I: number[] }
+export const part = (): Part => ({ P: [], W: [], I: [] })
 const a = new THREE.Vector3(), b = new THREE.Vector3(), t = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3()
 /** A round, a post or a board from one point to another. `flat` squeezes it across, `rough` gnaws at it. aWood: metres along, turn 0..1, seed, 1 on a sawn end. */
-function timber(p: Part, from: V3, to: V3, r0: number, r1: number, o: { sides?: number; segs?: number; flat?: number; rough?: number; seed: number; bend?: number; square?: boolean }) {
+export function timber(p: Part, from: V3, to: V3, r0: number, r1: number, o: { sides?: number; segs?: number; flat?: number; rough?: number; seed: number; bend?: number; square?: boolean }) {
   const { sides = 8, segs = 4, flat = 1, rough = 0.12, seed, bend = 0, square = false } = o; a.set(...from); b.set(...to); t.subVectors(b, a); const len = t.length(); t.normalize()
   u.set(0, 1, 0); if (Math.abs(t.y) > 0.8) u.set(Math.sin(seed * 9), 0, Math.cos(seed * 9)); v.crossVectors(t, u).normalize(); u.crossVectors(v, t).normalize(); const at = p.P.length / 3
   for (let i = 0; i <= segs; i++) { const k = i / segs, r = lerp(r0, r1, k), sag = Math.sin(k * Math.PI) * bend
@@ -40,12 +41,14 @@ function driftMaterial() {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + 'varying vec3 vNw;\n' + FRAG).replace('#include <map_fragment>', 'diffuseColor.rgb = driftAlbedo(normalize(vNw));').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = dRough;').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(dBump), 0.)).xyz);') }
   return m
 }
+let wood: THREE.Material | null = null
+export function addTimber(ctx: Ctx, p: Part, name: string, mat: THREE.Material = wood ??= driftMaterial()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p.P, 3)); g.setAttribute('aWood', new THREE.Float32BufferAttribute(p.W, 4)); g.setIndex(p.I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.name = 'drift:' + name; m.castShadow = m.receiveShadow = true; ctx.spaces.world.scene.add(m) }
 const clear = (x: number, z: number, r: number) => roadDist(x, z) > r && SITES.every(s => Math.hypot(s.x - x, s.z - z) > 5 + r)
 export function createDrift(ctx: Ctx) {
-  const W = ctx.spaces.world, mat = driftMaterial(), R = rng(4417), hard = (x: number, z: number, r: number, y0: number, y1: number) => W.colliders.add({ kind: 'circle', x, z, r, y0, y1, noClimb: true })
-  const add = (p: Part, name: string) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p.P, 3)); g.setAttribute('aWood', new THREE.Float32BufferAttribute(p.W, 4)); g.setIndex(p.I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.name = 'drift:' + name; m.castShadow = m.receiveShadow = true; W.scene.add(m) }
+  const W = ctx.spaces.world, mat = wood ??= driftMaterial(), R = rng(4417), hard = (x: number, z: number, r: number, y0: number, y1: number) => W.colliders.add({ kind: 'circle', x, z, r, y0, y1, noClimb: true })
+  const add = (p: Part, name: string) => addTimber(ctx, p, name, mat)
   // groynes: posts down the beach into the sea, boards between them, fewer the further out
-  for (const [gx, lean] of [[-128, 0.05], [-92, -0.04], [98, 0.1], [138, 0.02], [176, -0.06], [254, 0.05]] as const) { const p = part(), z0 = shoreZ(gx) - 13, N = 24, tops: V3[] = []
+  for (const [gx, lean] of [[-176, 0.05], [-128, -0.04], [138, 0.1], [192, 0.02], [246, -0.06], [352, 0.05]] as const) { const p = part(), z0 = shoreZ(gx) - 13, N = 24, tops: V3[] = []
     for (let i = 0; i < N; i++) { const z = z0 + i * 1.75, x = gx + (z - z0) * lean + (R() - 0.5) * 0.16, h = wideHeight(x, z), k = i / N, top = Math.max(h + 0.35, lerp(2.5, 0.45, k) + (R() - 0.5) * 0.4) * (R() < 0.12 ? 0.8 : 1), gone = h > 2.6 || h < -1.9 || top - h > 3 || !clear(x, z, 1.8); tops.push([x, gone ? -99 : top, z]); if (gone) continue
       timber(p, [x, h - 0.6, z], [x + (R() - 0.5) * 0.2, top, z + (R() - 0.5) * 0.2], 0.17, 0.12 + 0.03 * R(), { sides: 10, segs: 5, rough: 0.16, seed: R(), square: true }); hard(x, z, 0.3, h - 1, top) }
     for (let i = 1; i < N; i++) { const A = tops[i - 1], B = tops[i]; if (A[1] < -9 || B[1] < -9) continue; const lo = Math.min(wideHeight(A[0], A[2]), wideHeight(B[0], B[2])), hi = Math.min(A[1], B[1]) - 0.12
@@ -53,7 +56,7 @@ export function createDrift(ctx: Ctx) {
       if (hi - lo > 0.4) hard((A[0] + B[0]) / 2, (A[2] + B[2]) / 2, 0.55, lo - 1, hi) }
     if (p.I.length) add(p, 'groyne') }
   // driftwood lies along the last high tides, big butts with their roots on and many small sticks
-  { const p = part(); for (let k = 0, n = 0; k < 900 && n < 120; k++) { const x = -280 + R() * 620, z = shoreZ(x) - 26 + R() * 24, h = wideHeight(x, z); if (h < 0.35 || h > 1.5 || noise(x * 0.045 + 5, 3) < 0.4 + 0.2 * R() || !clear(x, z, 1.6)) continue; n++
+  { const p = part(); for (let k = 0, n = 0; k < 1500 && n < 190; k++) { const x = -400 + R() * 900, z = shoreZ(x) - 26 + R() * 24, h = wideHeight(x, z); if (h < 0.35 || h > 1.5 || noise(x * 0.045 + 5, 3) < 0.4 + 0.2 * R() || !clear(x, z, 1.6)) continue; n++
     const big = R() < 0.16, L = big ? 2.4 + 2.8 * R() : 0.4 + 1.3 * R() * R() + 0.3, r = big ? 0.17 + 0.13 * R() : 0.022 + 0.035 * R(), w = R() * 0.9 - 0.45 + (R() < 0.3 ? 1.4 : 0), dx = Math.cos(w), dz = Math.sin(w), X = x + dx * L, Z = z + dz * L, H = wideHeight(X, Z), sd = R()
     timber(p, [x, h + r * 0.55, z], [X, H + r * (big ? 0.7 : 0.4) + (R() < 0.2 ? 0.25 * L * 0.3 : 0), Z], r, r * (0.45 + 0.3 * R()), { sides: big ? 12 : 6, segs: big ? 12 : 5, rough: 0.2, seed: sd, bend: L * (R() - 0.3) * 0.05 })
     if (big) { for (let q = 0; q < 6; q++) { const an = q / 6 * 6.28 + R(), l = r * (2 + 2.2 * R()), ox = -dx * l * 0.55, uy = Math.sin(an), s = Math.cos(an); timber(p, [x + dx * 0.05, h + r * 0.6, z + dz * 0.05], [x + ox - dz * s * l, Math.max(h - 0.1, h + r * 0.6 + uy * l), z - dz * l * 0.55 + dx * s * l], r * 0.42, r * 0.09, { sides: 6, segs: 5, rough: 0.25, seed: R(), bend: l * 0.14 }) }
@@ -62,13 +65,13 @@ export function createDrift(ctx: Ctx) {
     add(p, 'wood') }
   // chestnut paling against the walking dunes; the dunes have won here and there
   { const p = part(), runs: readonly (readonly V2[])[] = [[[262, 392], [276, 396], [290, 402], [304, 404], [320, 402]], [[322, 372], [334, 380], [348, 384]]]
-    for (const run of runs) for (let i = 1; i < run.length; i++) { const [ax, az] = run[i - 1], [bx, bz] = run[i], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, n = Math.floor(L / 0.15); let px = 0, py = -99, pz = 0
+    for (const run of runs) for (let i = 1; i < run.length; i++) { const [ax, az] = outwards(...run[i - 1]), [bx, bz] = outwards(...run[i]), L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, n = Math.floor(L / 0.15); let px = 0, py = -99, pz = 0
       for (let k = 0; k < n; k++) { const f = k * 0.15, x = ax + dx * f, z = az + dz * f + 0.25 * Math.sin(f * 0.5), h = wideHeight(x, z), tilt = (noise(x * 0.16, z * 0.16) - 0.5) * 1.1, post = k % 14 === 0; if (!clear(x, z, 2) || (!post && (noise(x * 0.22, 9) < 0.34 || R() < 0.07))) { py = -99; continue }
         const tall = (post ? 1.25 : 0.95 + 0.14 * R()) * (0.7 + 0.5 * noise(x * 0.1, z * 0.1)), X = x - dz * tilt * tall * 0.6 + (R() - 0.5) * 0.06, Z = z + dx * tilt * tall * 0.6, y = h + tall; timber(p, [x, h - 0.25, z], [X, y, Z], post ? 0.055 : 0.024, post ? 0.045 : 0.014, { sides: post ? 7 : 4, segs: 2, flat: post ? 1 : 0.55, rough: 0.18, seed: R() }); if (post) hard(x, z, 0.12, h - 1, y)
         const wx = lerp(x, X, 0.72), wy = lerp(h, y, 0.72), wz = lerp(z, Z, 0.72); if (py > -9) timber(p, [px, py, pz], [wx, wy, wz], 0.006, 0.006, { sides: 3, segs: 1, rough: 0, seed: 0.1 }); px = wx; py = wy; pz = wz } }
     add(p, 'paling') }
   // mooring posts in the creeks, in twos and threes, each leaning its own way
-  { const p = part(); for (let k = 0, n = 0; k < 1500 && n < 15; k++) { const x = -270 + R() * 320, z = 280 + R() * 130, h = wideHeight(x, z); if (h > -0.35 || h < -1.1 || z > shoreZ(x) - 18 || !clear(x, z, 4)) continue; let bank = false; for (const [q, w] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) bank ||= wideHeight(x + q, z + w) > 0.7; if (!bank) continue; n++
+  { const p = part(); for (let k = 0, n = 0; k < 3000 && n < 24; k++) { const x = -380 + R() * 460, z = 300 + R() * 280, h = wideHeight(x, z); if (h > -0.35 || h < -1.1 || z > shoreZ(x) - 18 || !clear(x, z, 4)) continue; let bank = false; for (const [q, w] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) bank ||= wideHeight(x + q, z + w) > 0.7; if (!bank) continue; n++
     for (let q = 0, m = 2 + Math.floor(R() * 3); q < m; q++) { const X = x + (R() - 0.5) * 3, Z = z + (R() - 0.5) * 3, H = wideHeight(X, Z), top = clamp(0.9 + 1.3 * R(), 0.6, 2.2); timber(p, [X, H - 0.6, Z], [X + (R() - 0.5) * 0.5, top, Z + (R() - 0.5) * 0.5], 0.13, 0.085, { sides: 9, segs: 6, rough: 0.2, seed: R() }); hard(X, Z, 0.2, H - 1, top) } }
     add(p, 'posts') }
 }
