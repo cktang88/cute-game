@@ -2,6 +2,7 @@
 import type { Ctx } from '../core/types.ts'
 import { decor, toggle as decorate } from '../house/decorate.ts'
 import { zoneNow } from '../house/light.ts'
+import { theirs } from '../house/plan.ts'
 import { burst } from '../gather/fx.ts'
 import { el, touch } from './dom.ts'
 import { uiIcon } from './icons.ts'
@@ -18,9 +19,9 @@ export const homeward = { used: false, /** in the air on the way */ get away() {
 
 const trip = () => { if (back && back.day !== ctx.clock.day) back = null; return back }
 /** The tearoom and the keeper's room are in the same space as the house, and are not home. */
-export const indoors = (c: Ctx) => c.space.id === 'house' && zoneNow() !== 'cafe' && zoneNow() !== 'lighthouse'
+export const indoors = (c: Ctx) => c.space.id === 'house' && zoneNow() !== 'cafe' && !theirs(zoneNow())
 /** Where a tap decorates: at home, and in the tearoom once it is yours. */
-export const decorates = (c: Ctx) => c.space.id === 'house' && zoneNow() !== 'lighthouse'
+export const decorates = (c: Ctx) => c.space.id === 'house' && !theirs(zoneNow())
 const atHome = () => indoors(ctx) || ctx.space.id === 'world' && homeward.far < 24
 /** Why not, in a line; '' when nothing is in the way; null when it is better to say nothing at all. */
 function why(): string | null {

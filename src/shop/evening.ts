@@ -87,7 +87,7 @@ let again = false
 export function music(ctx: Ctx) { if (stage) return false; c = ctx; again = true; open(); for (const b of bodies) heard.add(b.v.id); return true }
 function open() {
   stage = 'gather'; t = 0; n = 0; wait = 0; quiet.hides = i => i.space === 'world' && Math.hypot(i.position.x - C.x, i.position.z - C.z) < 14 && /^(Pick|Pluck|Gather|Shake|Dig|Water|Take|Cut|Harvest)\b/.test(i.prompt() ?? ''); shout = 6; heard.clear(); turned.clear(); guests.on = true; lights(true); const p = spotOf('isolde'), y = heightAt(p.x, p.z)
-  stay = { space: 'world', position: new THREE.Vector3(C.x, heightAt(C.x, C.z) + 0.6, C.z), radius: 11, priority: -0.6, prompt: () => stage === 'gather' && ripe && !again && !talking() ? 'Stay for the dance' : null, interact: still }; ripe = false; c.interactables.add(stay)
+  stay = { space: 'world', position: new THREE.Vector3(C.x, heightAt(C.x, C.z) + 0.6, C.z), radius: 11, /** over "Talk to": the green is full of neighbours, and beside any of them nobody would ever see it */ get priority() { return waiting() ? -0.6 : 2.3 }, prompt: () => stage === 'gather' && ripe && !again && !talking() ? 'Stay for the dance' : null, interact: still }; ripe = false; c.interactables.add(stay)
   chair = theChair(); chair.name = 'shop:chair'; chair.position.set(p.x, y, p.z); chair.rotation.set(0, p.yaw, 0.035); chair.traverse(o => { o.userData.noReflect = true }); c.spaces.world.scene.add(chair)
   const id = S.tale.circlet; if (id) { wearIt(body('isolde'), id); const g = person('isolde').gifts; if (!g.includes(id)) g.push(id) }
 }
@@ -99,6 +99,8 @@ function hurry() {
     b.pos.set(bx, c.spaces.world.groundAt(bx, bz), bz); b.inside = false; send(b, s)
   }
 }
+/** Isolde, in her chair, still has something to say to you, and you stand before her. */
+const waiting = () => { const b = body('isolde'), p = c.player.position; return !heard.has('isolde') && !b.inside && Math.hypot(b.pos.x - p.x, b.pos.z - p.z) < 2.4 }
 let wait = 0, ripe = false, stay: Interactable | null = null
 /** Everybody in place, whatever kept them, and you in the gap. Only ever done on a cut. */
 function settle(you = true) {

@@ -42,6 +42,14 @@ Triangles: all spots within the limits on low, medium and high (measured before 
 **In:** colour-scripted day, cloud sky with aurora nights, eroded chunked terrain, water with mirror and refraction, Veil Falls, GI probe volume, cascaded sun shadows, HDR pipeline (AO, bloom, rays, focus blur, grade).
 **Checked by eye:** four hero views, two random spots, shore, dawn, sunset, night, house by day and night, focus blur, `medium`, `low`.
 
+## Memory, lost pictures and picture faults (26 December)
+**Lost card** (`core/lost.ts`, `tools/losttest.mjs`): saves, starts the page anew and comes back to the same place without the title; twice in three minutes means one quality lower. It listens to the game's own canvas only: small renderers give theirs up on purpose.
+**Arrays on the card only** (`core/onCard.ts`, `tools/oncard.mjs`): reading `.array` fetches it back, which is slow; ask `isAway(a)` first.
+**Squeezed textures** (`core/squeeze.ts`): `squeeze(renderer, texture)` after baking gives one of a quarter the size, for sides that divide by 4; the caller lets the old one go. `keep = true` if a second renderer shows it. Error about 1 to 3 in a hundred. In software drawing it adds some 5 s to loading on low, 6 to 7 s on high; not measured on a real card.
+**Test tool**: `tools/player.mjs` leaves out only the frames; what the game bakes for itself is drawn. Before, that was missing too and made black beds and cut clouds in testers' pictures.
+**High ranges by day** keep part of their own colour in the air (`atmos.ts`, `hi`), weaker towards evening. **Light on the ground** at a followed goal follows the ground (`leadlight.ts`).
+**The whole cloud map**: `tools/skymap.mjs`.
+
 ## Judge rounds: not passed (pass is 8 in every row)
 A new judge each round, eight 960x540 to 1280x720 stills on `high`. After five rounds the best score is recorded, as JUDGING.md asks.
 
@@ -176,3 +184,7 @@ First playable: sixteen stops with bell posts, call, ride, doze, pay. Rules and 
 **What the hills hide is not drawn (26 December).** `src/world/wide/veil.ts` asks of every object in the world whether the land stands between it and the eye, and takes it off the drawing layer if so (`visible` stays with its owner). The lake's mirror is not painted when the lake cannot be seen. `node src/world/dev/veil.mjs` compares 126 views with and without it: one pixel of 129,600 differs at the most. Elderwood with its forest standing, 1280 x 720: high (-430,-94) looking east 2.46M triangles / 235 calls; medium there 1.81M / 212, medium in the gorge (-586,-206) 1.47M / 210. Views in the valley lose up to a third of their calls. Not hidden: BatchedMesh, instances whose buffer changes, meshes with `frustumCulled = false`. Whoever clones a mesh out of the scene from afar should check its layer 0. Earlier Elderwood numbers of mine (1.99M, 1.87M) were taken without the trees and do not count.
 
 **Arriving in Elderwood.** At a run (8.5 m/s) along the pass road everything within 74 m stands at every point, measured at medium. After a leap: 40 m full after 0.7 s, 80 m after about 3 s (this machine, which is slow and was busy).
+
+**Railings outside the valley (26 December).** `src/world/wide/guard.ts` sets a fence wherever a road of an open land runs beside a drop, found from the ground itself; the Whitecap road above the valley had 3 to 5 m falls with nothing beside them. A fence stands above the red door. Checks: `node tools/everyrail.mjs 0|1|2 wide` (305 lengths, none run through) and the new `node src/world/dev/edges.mjs` (every floor and 12.7 km of road, runs at each edge without a rail). Left open, all in explore's files: the drowned stair's ring (1.9 m) and tower sill (5.7 m), the Tide Mirror's steps (1.6 m), the wreck's deck (2.4 m).
+
+**Elderwood's floor and the pass banks (26 December).** Bare soil there is dark umber with short straight needles from where the old forest begins (it was orange road earth in the whole pass). The pass cut has shelves, slumps and moss humps (`wild` in `tools/wide.mjs`). Pictures: `docs/media/elderwood-first-sight.jpg`, `-gorge.jpg`, `-plain-spot.jpg`.

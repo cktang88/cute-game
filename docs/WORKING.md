@@ -1,10 +1,11 @@
 # Working on this repo
 
-`npm i`, `npm run dev`. `npm run check` (types), `npm run smoke` (boots, walks every path, seconds), `npm run shot -- '[...]'` (screenshots, see tools/shot.mjs). `docs/map.png` is the map (`npm run map`); red dots are points of interest, north is up.
+`npm i`, `npm run dev`. `npm run check` (types), `npm run smoke` (boots, walks every path, seconds), `npm run shot -- '[...]'` (screenshots, see tools/shot.mjs). `docs/map.png` is the map (`npm run map`); red dots are points of interest, north is up. `node tools/threads.mjs` plays every thread of the valley and the Saltings from the first find to the reward (crabs and floats, bell, lights, tide things, shadow doors); it ends with "exit N", N being how many did not play. Before every update, and whenever a cliff, a rock or a rule moves; about 13 minutes with three browsers, or by name: `node tools/threads.mjs crabcave bell`.
 
 **Read first:** docs/DESIGN.md, src/core/types.ts (contracts), src/world/layout.ts (the map and every spatial query), src/data/items.ts, src/main.ts (boot order).
 
 ## Rules
+- **Never anything gross** (the owner, 26 December, about the shrimps: "never do gross things"). No crawling, slimy, many-legged or heaped-up creatures, no worms, eels, slugs, rot, spit or raw flesh, neither in pictures nor in words. Small creatures are round, soft and clean, with a face; if in doubt, leave them out.
 1. **Own your folder.** Only edit files in your stream's folder. `src/core`, `src/data`, `src/world/layout.ts`, `src/main.ts`: additive changes only, in their own small commit. Keep the exports your folder's `index.ts` already has.
 2. **Small commits straight to `main`,** often: `git pull --rebase origin main && npm run check && npm run smoke && git push origin HEAD:main`. Never force-push. Never leave main broken. If somebody else's change broke it, tell them in your status file rather than rewriting their work. **When somebody pushes while your smoke runs:** if your smoke was green and what came in touches none of the files you changed, pull, run `npm run check` only, and push; smoke again just after, and mend at once if it is red. Run the whole smoke first when what came in touches `src/core`, `src/main.ts` or a file of yours.
 3. **Status:** keep `docs/status/<stream>.md` short and current: done, next, needs from others, latest judge scores. Only the director edits TODO.md.
@@ -21,6 +22,7 @@ Too slow for every push; the tester runs them in rounds. Run the one that fits a
 | After a change to | Run |
 | --- | --- |
 | the camera, sites, scenes | `tools/lenstest.mjs part=1/4` to `4/4`, `part=card`: nobody takes the lens from a player who pressed nothing |
+| talks after a repair, the evening | `tools/scenes.mjs`: the six talks and the dance in the built page: nothing unasked, E listens, real reloads in between; `only=dance` for the dance alone |
 | anything one opens with E | `tools/seams.mjs part=1/8` to `8/8`, also `space=house save=tools/saves/rich.json` and `way=reload` |
 | anything with a WebGL picture of its own, `core/lost.ts` | `tools/losttest.mjs small`, `mirror`, `outdoors` (a new one goes into the list in `small`) |
 | mountains, rocks, movement | `tools/ringwalk.mjs n=48 part=1/2`, `tools/rescuetest.mjs`, `tools/rescuemap.mjs`, `tools/buried.mjs` |

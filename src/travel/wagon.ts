@@ -26,7 +26,7 @@ import { AHEAD, lensAt, plan, type Path } from './lens.ts'
 import { along, nearest, nodes, reach, stops, track, type Stop, type Track } from './road.ts'
 
 type Mode = /** out of sight, or asleep */ 'away' | /** about its own business */ 'roam' | /** somebody rang */ 'come' | /** standing at a stop */ 'wait' | /** somebody is climbing up */ 'board' | /** seated, nowhere chosen yet */ 'seated' | 'ride' | /** pulling up, to let you off */ 'halt' | /** climbing down */ 'down'
-export const w = { mode: 'away' as Mode, s: 0, v: 0, t: 0, x: 0, y: 0, z: 0, yaw: 0, aboard: false, at: null as Stop | null, to: null as Stop | null, rides: 0, met: false }
+export const w = { mode: 'away' as Mode, s: 0, v: 0, t: 0, x: 0, y: 0, z: 0, yaw: 0, aboard: false, at: null as Stop | null, to: null as Stop | null, rides: 0, met: false, /** the player has rung for it: it also stands at stops on its own round, and fetches the barrow */ rang: false }
 const OPEN = 6, SHUT = 23, FAST = 5.6, EASY = 3.4, HOP = 0.95, TAU = Math.PI * 2, sm = THREE.MathUtils.smoothstep, cl = THREE.MathUtils.clamp, wrap = (a: number) => a - Math.round(a / TAU) * TAU
 const TEST = new URLSearchParams(location.search).has('test')
 let W: Wagon, pull: Puller, T: Track | null = null, ctx: Ctx, glow: ReturnType<typeof glows>, halos: Lamp[] = [], bellT = 0, waitT = 0, stuck = 0, roamT = 4, sayT = 0, said = 0, hopFrom = new THREE.Vector3(), side = 1, jolt = 0, lookT = 0, blocked = false, solidOn = false, cam0 = [4.6, 0.26], paid = 0, turnV = 0

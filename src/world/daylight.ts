@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { clamp, smooth } from './layout.ts'
 import { atmos } from './atmos.ts'
+import { landAt, WIDE, type LandWeights } from './lands.ts'
+const lw = {} as LandWeights; let bright = 0
 
 type Key = [h: number, key: string, keyI: number, zenith: string, horizon: string, glow: string, ground: string, fog: string, dist: number, low: number, exposure: number, sat: number]
 /*        hour  key light        zenith     horizon    glow       ground     fog       dist  low   exp  sat */
@@ -18,7 +20,9 @@ const K: Key[] = [
   [17.8,  '#ffc168', 9.00, '#3f7cc6', '#f5dcb0', '#ffcf74', '#7f7240', '#b9b8cc', 0.80, 1.4, 1.02, 1.12],
   [18.7,  '#ffa54c', 8.00, '#4270bc', '#ffc890', '#ffa648', '#7b6141', '#93a0cc', 0.80, 1.5, 1.10, 1.14],
   [19.3,  '#ff9058', 4.20, '#4168b8', '#f8b898', '#ff9a58', '#625a54', '#8c92c0', 0.80, 1.5, 1.26, 1.07],
-  [19.9,  '#c8b0d0', 0.02, '#3a6ac4', '#b6b4e0', '#ff9e80', '#4a5668', '#6c80ba', 0.85, 1.8, 1.33, 1.04],
+  [19.72, '#ec9a84', 2.30, '#3c6abf', '#c8b6d4', '#ff9d74', '#56585f', '#7886bc', 0.84, 1.7, 1.34, 1.05],
+  [19.9,  '#c8b0d0', 0.02, '#3a6ac4', '#b6b4e0', '#ff9e80', '#4a5668', '#6c80ba', 0.85, 1.8, 1.42, 1.04], // sun gone, moon not up: a short spell, or one walks in the dark
+  [20.15, '#aab0f4', 1.60, '#3763b4', '#a8aada', '#d8a4a0', '#425066', '#6078b4', 0.9, 1.9, 1.44, 1.04],
   [20.7,  '#a2b0fa', 2.10, '#2f3f8e', '#8088cc', '#a8a8d8', '#2e4262', '#4864a4', 1.0, 2.2, 1.44, 1.03],
   [22.0,  '#b3bcff', 2.05, '#19235f', '#3f539a', '#8c9ce0', '#33355f', '#3a4a90', 0.9, 1.8, 1.40, 1.03],
   [24,    '#b3bcff', 2.05, '#19235f', '#3f539a', '#8c9ce0', '#33355f', '#3a4a90', 0.9, 1.6, 1.40, 1.03],
@@ -84,6 +88,8 @@ export function updateDaylight(ctx: Ctx, dt: number) {
   }
    A[28] = P ? P.x : 0; A[29] = P ? P.y + 0.7 : 0; A[30] = P ? P.z : 0; A[26] = ctx.space?.id === 'world' && !(globalThis as any).__noTint ? 1 : 0; A[27] = A[26] * (1 - night) * (1 - 0.85 * golden); A[31] = P && ctx.space?.id === 'world' ? night : 0
   A[39] = smooth(8.3, 9.6, h) * smooth(16.6, 15, h) // open, clear shade in the middle of the day
+  bright += ((WIDE && P && A[26] ? landAt(P.x, P.z, lw).whitecap : 0) - bright) * (day.jumped ? 1 : Math.min(1, dt * 0.8)); day.exposure *= 1 - bright * (0.45 - 0.20 * night - 0.12 * golden) // the eye narrows on snow
+  if (WIDE && P && A[26]) { landAt(P.x, P.z, lw); A[97] = lw.elderwood * Math.max(0.45 * golden, smooth(18.7, 19.6, h), smooth(6.4, 5.2, h)) * (1 - 0.35 * night) } else A[97] = 0
   A[16] = 0.075; A[17] = 2; A[18] = 1; A[19] = night
   A[20] -= u.uWind.value.x * dt * 0.022; A[21] -= u.uWind.value.y * dt * 0.022; A[22] = 0.0082; A[23] = 0.49 - 0.015 * smooth(9.8, 11.5, h) * smooth(16, 14, h)
 }

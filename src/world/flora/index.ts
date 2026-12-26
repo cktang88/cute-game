@@ -1,8 +1,9 @@
+import { squeeze } from '../../core/squeeze.ts'
 import { topOf } from '../../critters/tops.ts'
 import type * as THREE from 'three'
 import type { Collider, Ctx, System } from '../../core/types.ts'
 import { heightAt, pathDist } from '../layout.ts'
-import { _guests, _relist, clearGround, clearVersion, isClear } from './api.ts'
+import { _guests, _relist, _stands, clearGround, clearVersion, isClear } from './api.ts'
 import { createGrass } from './grass.ts'
 import { shared } from './material.ts'
 import { SEATS, addDouble, indexPicks, repick, savePicks, stepPicks } from './picks.ts'
@@ -61,7 +62,7 @@ export const floraSystems: System[] = [{
         new Scatter(k + v + 'shade', scene, [], b, { radius: big * 0.56, cell: 12, shadow: { geo: g.shadow, far: !fine ? 42 : k === 'elder' ? 70 : 95 } }) } }
     // Cherries flower for real within arm's reach.
     bearers.push((e, r, found) => { for (const q of cherries) if (Math.hypot(q.x - e.x, q.z - e.z) < r) found({ ...q, geo: leaves.get('cherry' + q.v)! }) }); createBlossoms(scene, ctx.quality)
-    savePicks(ctx); shared.uLayers.value = await tex
+    savePicks(ctx); { const t = await tex; if ((shared.uLayers.value = squeeze(ctx.renderer, t)) !== t) t.dispose() }
     const t0 = performance.now(), atlas = shoot(ctx.renderer, shapes, ctx.quality === 'high' ? 224 : 128); ;(window as any).__bake = performance.now() - t0
     new Scatter('treesfar', scene, [{ geo: cardGeometry(), near: mid, far: 620 }], away, { radius: SPEC.elder.h * 0.56, cell: 12, mat: cards(atlas) }, far)
     for (const t of st.stumps) ctx.spaces.world.colliders.add({ kind: 'circle', x: t.x, z: t.z, r: 0.45, y1: heightAt(t.x, t.z) + 0.7 })
@@ -94,7 +95,7 @@ export const floraSystems: System[] = [{
       })() }
     if (weeding) { const t0 = performance.now(); while (performance.now() - t0 < 2) if (weeding.next().done) { weeding = null; (window as any).__weeded = true; break } }
     if (seen !== clearVersion()) { seen = clearVersion(); applyClearing(isClear); refresh(); repick() }
-    if (WIDE) { if (!asked) { asked = true; import('./lands.ts').then(m => { outer = m.sowLands(ctx.renderer, ctx.spaces.world.scene, ctx.spaces.world.colliders, ctx.quality, m.askSoil); (window as any).__sower = outer }) } if (outer && ctx.space.id === 'world') outer.step(ctx.player.position.x, ctx.player.position.z, clearVersion()) }
+    if (WIDE) { if (!asked) { asked = true; import('./lands.ts').then(m => { outer = m.sowLands(ctx.renderer, ctx.spaces.world.scene, ctx.spaces.world.colliders, ctx.quality, m.askSoil); (window as any).__sower = outer; _stands(outer.stands) }) } if (outer && ctx.space.id === 'world') outer.step(ctx.player.position.x, ctx.player.position.z, clearVersion()) }
     if (!indexed) { indexed = true; indexPicks() } stepPicks(ctx)
   },
 }, { name: 'flora:particles', setup(ctx) { createParticles(ctx, ctx.spaces.world.scene) } }]

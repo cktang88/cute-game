@@ -39,7 +39,7 @@ const hash = (s: string, d: number) => { let h = Math.imul(d + 5, 2654435761); f
 /** Whether this one has something in mind today, and what: of the things you can bake, one they would cross the green for. */
 export function wish(c: Ctx, who: string) {
   const D = Math.floor(c.clock.day); if (B.order || B.sold < 3 || D < B.asked + REST || !SAY[who] || hash(who, D) % 3) return null
-  const l = RECIPES.filter(r => knows(r.id) && !/^(walnutbread|crown|shrimptoast|honeycake)$/.test(r.id) && (r.id !== 'sourdough' || !!B.jar)).map(r => ({ r, k: bakeScore(who, r.fill ? `bk_${r.id}.plum.g` : `bk_${r.id}.g`) })).sort((a, b) => b.k - a.k).slice(0, 3); if (!l.length) return null
+  const l = RECIPES.filter(r => knows(r.id) && !/^(walnutbread|crown|honeycake)$/.test(r.id) && (r.id !== 'sourdough' || !!B.jar)).map(r => ({ r, k: bakeScore(who, r.fill ? `bk_${r.id}.plum.g` : `bk_${r.id}.g`) })).sort((a, b) => b.k - a.k).slice(0, 3); if (!l.length) return null
   /* he works by the water and has seen the pans whiten */ const s = who === 'marlow' && c.inventory.count('sea-salt') ? RECIPES.filter(r => knows(r.id) && suits(r.id)) : []; if (s.length) return { who, r: s[hash(who + 's', D) % s.length].id, n: 1, day: D + DUE, salt: true }
   const r = l[hash(who + 'r', D) % l.length].r; return { who, r: r.id, n: r.group === 'bread' && hash(who + 'n', D) % 2 ? 2 : 1, day: D + DUE }
 }
