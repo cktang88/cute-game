@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { studioEnv } from '../painted.ts'
+import { necks, type Line } from './forms/neck.ts'
 import { rings } from './forms/ring.ts'
 import { ears } from './forms/ear.ts'
 import type { Hole } from './check.ts'
@@ -16,16 +17,18 @@ export function buildPiece(p: Piece): THREE.Object3D {
 }
 /** While a piece is built to be worn: 'all', or the one earring. Its own small display chain is left off and it keeps its drawing's size. */
 let body: '' | 'all' | 'L' | 'R' = ''
-export function buildWorn(p: Piece, part: 'all' | 'L' | 'R' = 'all') { body = part; try { const s = forge(p), o = s.done(p.quality, true); if (p.design && p.form === 'earrings') o.userData.lobe = s.lobe.toArray(); return o } finally { body = '' } }
+/** the neck a necklace is being made for */ let line: Line | undefined
+export function buildWorn(p: Piece, part: 'all' | 'L' | 'R' = 'all', round?: Line) { body = part; line = round; try { const s = forge(p), o = s.done(p.quality, true); if (p.design && p.form === 'earrings') o.userData.lobe = s.lobe.toArray(); return o } finally { line = undefined; body = '' } }
 /** Silk that flatters each stone. */
 const THREAD: Record<Gem, string> = { quartz: '#2c7f78', amber: '#8a1f2b', amethyst: '#c79a2c', aquamarine: '#c8382f', emerald: '#c8262d', moonstone: '#28508f', sunopal: '#1f6f73', jade: '#c1272d' }
 const make = (p: Piece) => forge(p).done(p.quality, !!body)
 /** Every part of a piece, before it is melted together. */
 export function forge(p: Piece) {
   const stones: Stone[] = p.stones.map((g, i) => ({ g, cut: cutOf(p, i) })), s = new Smith(p.metal, p.setting, p.finish ?? 'bright', THREAD[p.stones[0]]), [a, b, c] = stones, n = stones.length, d = p.detail, F = V(0, 0, 1), side = hash(key(p)) % 2 ? 1 : -1
-  s.worn = !!body
+  s.worn = !!body; s.far = !!line
   if (p.design && p.form === 'earrings') { ears(s, p, stones, body); return s }
   if (p.design && p.form === 'ring') { rings(s, p, stones); return s }
+  if (p.design && p.form === 'pendant') { necks(s, p, stones, line); return s }
   const up = Math.PI / 2, down = -Math.PI / 2, sides = [0, Math.PI]
   /** an ornament growing out of the setting at angle `t`, from the end of its stub */
   const grow = (e: THREE.Vector3, L: number, t: number, r: number) => s.grow(d, e, L, t, r)
@@ -51,7 +54,7 @@ export function forge(p: Piece) {
       if (d === 'filigree') s.ornament(d, 0.17, at(k * 0.2, R - 0.02, 0.04, k > 0 ? -1.0 : Math.PI + 1.0), 0.016)
     }
   } else if (p.form === 'pendant') {
-    const big = n === 1 ? 0.15 : 0.12, y = 0.31 - big * 1.12, orn = d !== 'plain' && d !== 'knot', need = n === 3 ? s.reach(b, 0.062, 0) + s.reach(c, 0.052, 0) + 0.006 : 0
+    const big = n === 1 ? 0.15 : 0.12, y = 0.31 - big * 1.12, orn = d !== 'plain' && d !== 'knot', need = n === 3 ? s.reach(b, 0.062, 0) + s.reach(c, 0.052, 0) + 0.018 : 0
     let part = 0.35; while (part < 1.2 && 2 * s.eyeOut(a, big, down + part) * Math.sin(part) < need) part += 0.05
     const { eyes, ends } = s.set(a, V(0, y, 0), F, big, V(0, 1, 0), { lugs: [up, ...(n === 3 ? [down - part, down + part] : n === 2 || d === 'knot' ? [down] : [])], tips: n === 1 && d !== 'knot' ? [[down, 0.018]] : [], stubs: orn ? [0.12, Math.PI - 0.12] : [] })
     // the bail: a ring through the eye, and the chain through the ring

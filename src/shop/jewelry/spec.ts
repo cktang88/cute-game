@@ -13,15 +13,18 @@ export const QUALITY = ['Honest', 'Fine', 'Exquisite'] as const
 export type Form = typeof FORMS[number]; export type Metal = typeof METALS[number]; export type Detail = typeof DETAILS[number]; export type Gem = typeof GEMS[number]
 export type Cut = typeof CUTS[number]; export type Setting = typeof SETTINGS[number]; export type Finish = typeof FINISHES[number]
 export const SIZES = ['s', 'm', 'l', 'xl'] as const
+/** Ways of making a chain. Every one of them really links. */
+export const CHAINS = ['cable', 'curb', 'figaro', 'box', 'loop', 'bar', 'rope', 'snake'] as const
+export type Chain = typeof CHAINS[number]
 export type Size = typeof SIZES[number]
-export interface Piece { /** which build of its form; none is the first one ever made, and older pieces */ design?: string; size?: Size; form: Form; metal: Metal; stones: Gem[]; detail: Detail; quality: 0 | 1 | 2; cuts?: Cut[]; setting?: Setting; finish?: Finish; /** white lavender woven round a circlet */ sprig?: boolean }
+export interface Piece { /** which build of its form; none is the first one ever made, and older pieces */ design?: string; size?: Size; /** what a necklace hangs on; none is cable */ chain?: Chain; form: Form; metal: Metal; stones: Gem[]; detail: Detail; quality: 0 | 1 | 2; cuts?: Cut[]; setting?: Setting; finish?: Finish; /** white lavender woven round a circlet */ sprig?: boolean }
 /** How each stone is cut when nobody says otherwise. */
 export const USUAL: Record<Gem, Cut> = { quartz: 'round', amber: 'dome', amethyst: 'oval', aquamarine: 'step', emerald: 'step', moonstone: 'dome', sunopal: 'dome', jade: 'dome' }
 export const cutOf = (p: Piece, i: number): Cut => p.cuts?.[i] ?? USUAL[p.stones[i]]
 
 export const FORM_INFO: Record<Form, { label: string; note: string; base: number }> = {
   ring: { label: 'Ring', note: 'A small circle with ideas above its station.', base: 12 },
-  pendant: { label: 'Pendant', note: 'Hangs where people look when they are avoiding your eye.', base: 16 },
+  pendant: { label: 'Necklace', note: 'Hangs where people look when they are avoiding your eye.', base: 16 },
   earrings: { label: 'Earrings', note: 'Two of them. That is the whole difficulty.', base: 18 },
   brooch: { label: 'Brooch', note: 'For coats, and for having the last word.', base: 20 },
   circlet: { label: 'Circlet', note: 'Not a crown. Nobody will believe you.', base: 34 },
@@ -72,10 +75,16 @@ export const FINISH_INFO: Record<Finish, { label: string; note: string; mul: num
 }
 export type Hue = 'pink' | 'orange' | 'purple' | 'blue' | 'green' | 'white' | 'red' | 'yellow' | 'brown'
 
-export const encode = (p: Piece): string => p.design ? encode({ ...p, design: undefined, cuts: p.cuts ?? p.stones.map((_, i) => cutOf(p, i)) }) + `_d-${p.design}_${p.size ?? 'm'}` : `jw_${p.form}_${p.metal}_${p.stones.join('.')}_${p.detail}_${p.quality}` + (p.cuts || p.setting || p.finish || p.sprig ? `_${p.stones.map((_, i) => cutOf(p, i)).join('.')}_${p.setting ?? 'claw'}_${p.finish ?? 'bright'}${p.sprig ? '_sprig' : ''}` : '')
+export const encode = (p: Piece): string => p.design ? encode({ ...p, design: undefined, cuts: p.cuts ?? p.stones.map((_, i) => cutOf(p, i)) }) + `_d-${p.design}_${p.size ?? 'm'}${p.chain && p.chain !== 'cable' ? `_${p.chain}` : ''}` : `jw_${p.form}_${p.metal}_${p.stones.join('.')}_${p.detail}_${p.quality}` + (p.cuts || p.setting || p.finish || p.sprig ? `_${p.stones.map((_, i) => cutOf(p, i)).join('.')}_${p.setting ?? 'claw'}_${p.finish ?? 'bright'}${p.sprig ? '_sprig' : ''}` : '')
 const has = <T extends string>(l: readonly T[], x: string | undefined): x is T => l.includes(x as T)
+export const CHAIN_INFO: Record<Chain, { label: string; note: string }> = {
+  cable: { label: 'Cable', note: 'Link through link. It has always worked.' }, curb: { label: 'Curb', note: 'Every link turned, so it lies down when told.' }, figaro: { label: 'Figaro', note: 'Three short and one long, like a good joke.' }, box: { label: 'Box', note: 'Small square links, from Venice, where everything else is wet.' },
+  loop: { label: 'Loop in loop', note: 'Pinched links, close together. Slow to make, quick to admire.' }, bar: { label: 'Bar', note: 'A stiff bit, a soft bit, a stiff bit.' }, rope: { label: 'Rope', note: 'Two wires that could not agree to part.' }, snake: { label: 'Snake', note: 'Smooth and cool. Does nothing sudden.' },
+}
+/** forms that have a chain to choose */
+export const CHAINED = new Set<string>(['pendant'])
 export function decode(id: string): Piece | null {
-  const own = /^(.*)_d-([a-z]+)_(s|m|l|xl)$/.exec(id); if (own) { const f = id.split('_')[1] as Form, d = designOf(f, own[2]), p = d && read(own[1], d.stones[1]); return p && p.cuts && p.stones.length >= d.stones[0] ? { ...p, design: d.id, size: own[3] as Size } : null }
+  const own = /^(.*)_d-([a-z]+)_(s|m|l|xl)(?:_([a-z]+))?$/.exec(id); if (own) { if (own[4] && (!has(CHAINS, own[4]) || own[4] === 'cable' || !CHAINED.has(own[1].split('_')[1]))) return null; const f = id.split('_')[1] as Form, d = designOf(f, own[2]), p = d && read(own[1], d.stones[1]); return p && p.cuts && p.stones.length >= d.stones[0] ? { ...p, design: d.id, size: own[3] as Size, ...(own[4] ? { chain: own[4] as Chain } : {}) } : null }
   return read(id, 3)
 }
 function read(id: string, most: number): Piece | null {
@@ -96,5 +105,5 @@ export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.l
 /** The i-th piece of an even tour through everything that can be made. For the connection test and the sheets. */
 export function sample(i: number, of: <T>(a: readonly T[]) => T, form?: Form, design?: string): Piece {
   const all = (form ? [form] : FORMS).flatMap(f => [undefined, ...DESIGNS[f]].map(d => [f, d] as const)).filter(q => !design || q[1]?.id === design), [f, D] = all[i % all.length], lo = D?.stones[0] ?? 1, hi = D?.stones[1] ?? 3, n = lo + Math.floor(i / all.length) % (hi - lo + 1), stones = Array.from({ length: n }, () => of(GEMS)), metal = of(METALS)
-  return { form: f, metal, stones, detail: of(DETAILS), quality: 1, cuts: stones.map(() => of(CUTS)), setting: of(SETTINGS), finish: metal === 'grass' ? 'bright' : of(FINISHES), ...(f === 'circlet' && !D && i % 3 === 0 ? { sprig: true } : {}), ...(D ? { design: D.id, size: of(SIZES) } : {}) }
+  return { form: f, metal, stones, detail: of(DETAILS), quality: 1, cuts: stones.map(() => of(CUTS)), setting: of(SETTINGS), finish: metal === 'grass' ? 'bright' : of(FINISHES), ...(f === 'circlet' && !D && i % 3 === 0 ? { sprig: true } : {}), ...(D ? { design: D.id, size: of(SIZES), ...(CHAINED.has(f) && D.id !== 'torc' ? { chain: of(CHAINS) } : {}) } : {}) }
 }

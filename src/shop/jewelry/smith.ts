@@ -58,7 +58,7 @@ export interface Unit { up: number; pivot: THREE.Vector3; free: number }
 export const watch = { on: false }
 const maker = () => watch.on ? (new Error().stack ?? '').split('\n').slice(3, 9).map(l => /at (?:new )?(?:\w+\.)?(\w+) \(/.exec(l)?.[1] ?? '').filter(w => w && !/^(put|tinted|note|Array|forge|look|processTicksAndRejections|map|forEach|from)$/.test(w)).join('<') || 'frame' : ''
 export class Smith {
-  made: Made[] = []; units: Unit[] = [{ up: -1, pivot: V(0, 0, 0), free: 0 }]; unit = 0; n = 0; glaze = false; /** the enamel in use: root, middle, tip */ paint = BLUE; /** 1 is polished; less is the dark that gathers in the depths */ shade = 1; /** seen from across a room: no insides, no backs */ worn = false; /** where the ear, or whatever carries it, goes through */ lobe = V(0, 0, 0)
+  made: Made[] = []; units: Unit[] = [{ up: -1, pivot: V(0, 0, 0), free: 0 }]; unit = 0; n = 0; glaze = false; /** the enamel in use: root, middle, tip */ paint = BLUE; /** 1 is polished; less is the dark that gathers in the depths */ shade = 1; /** seen from across a room: no insides, no backs */ worn = false; /** made of few triangles from the start, because it has many parts */ far = false; /** where the ear, or whatever carries it, goes through */ lobe = V(0, 0, 0)
   note(g: THREE.BufferGeometry, of: Stuff, stone?: Made['stone']) { this.made.push({ g, who: maker(), of, unit: this.unit, stone }) }
   /** What f makes hangs from `pivot` and swings by itself. */
   hang(pivot: THREE.Vector3, f: () => void, free = 1) { const was = this.unit; this.units.push({ up: was, pivot: pivot.clone(), free }); this.unit = this.units.length - 1; f(); this.unit = was }
@@ -66,7 +66,7 @@ export class Smith {
   /** Moves everything made since part `k` and swinging thing `u` sideways. */
   shift(k: number, u: number, d: THREE.Vector3, k1 = this.made.length, u1 = this.units.length) { const m = new THREE.Matrix4().makeTranslation(d.x, d.y, d.z); for (const o of this.made.slice(k, k1)) { o.g.applyMatrix4(m); o.g.computeBoundingBox(); if (o.stone) { o.stone.m.premultiply(m); o.stone.mesh.position.add(d) } } for (const q of this.units.slice(u, u1)) q.pivot.add(d) }
   /** Turns and moves everything made since part `k`: flat work is easier to make lying down. */
-  turn(k: number, m: THREE.Matrix4) { for (const o of this.made.slice(k)) { o.g.applyMatrix4(m); o.g.computeBoundingBox(); if (o.stone) { o.stone.m.premultiply(m); o.stone.mesh.applyMatrix4(m) } } }
+  turn(k: number, m: THREE.Matrix4, u = this.units.length) { for (const q of this.units.slice(u)) q.pivot.applyMatrix4(m); for (const o of this.made.slice(k)) { o.g.applyMatrix4(m); o.g.computeBoundingBox(); if (o.stone) { o.stone.m.premultiply(m); o.stone.mesh.applyMatrix4(m) } } }
   /** Bends everything made since part `k` round the z axis: what was flat, along x at height 0, lies along a circle of radius `q` from angle `th` (measured from the top), going right (k=1) or left. */
   bend(k: number, q: number, th: number, way: number) {
     for (const o of this.made.slice(k)) { const p = o.g.getAttribute('position') as THREE.BufferAttribute, n = o.g.getAttribute('normal') as THREE.BufferAttribute | undefined
@@ -110,7 +110,7 @@ export class Smith {
   }
   /** No two are the same: a little pinker, a little greyer, not quite round. */
   pearl(p: THREE.Vector3, r: number, m?: THREE.Matrix4) {
-    const w = Math.sin(this.made.length * 12.9898) * 43758.5453, a = w - Math.floor(w), b = (a * 7.31) % 1, g = new THREE.SphereGeometry(r, r < 0.011 ? 8 : 18, r < 0.011 ? 6 : 12).scale(1 - 0.025 * a, 1, 1 - 0.03 * b).translate(p.x, p.y, p.z); if (m) g.applyMatrix4(m); g.deleteAttribute('uv')
+    const w = Math.sin(this.made.length * 12.9898) * 43758.5453, a = w - Math.floor(w), b = (a * 7.31) % 1, g = new THREE.SphereGeometry(r, this.far ? 9 : r < 0.011 ? 8 : 18, this.far ? 6 : r < 0.011 ? 6 : 12).scale(1 - 0.025 * a, 1, 1 - 0.03 * b).translate(p.x, p.y, p.z); if (m) g.applyMatrix4(m); g.deleteAttribute('uv')
     const n = g.attributes.position.count, N = g.attributes.normal, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const l = 0.84 + 0.16 * N.getY(i) + 0.08 * (a - 0.5); c[i * 3] = l * (1.01 + 0.03 * b); c[i * 3 + 1] = l * (0.99 - 0.03 * b); c[i * 3 + 2] = l * (0.96 + 0.08 * (a - 0.5)) } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); this.note(g, 'pearl')
   }
   cord(pts: THREE.Vector3[], r: number, closed = false, m?: THREE.Matrix4, seg = 0) {
@@ -168,7 +168,7 @@ export class Smith {
   /** A wire along points: drawn metal, or three plaited blades of grass. taper 0..1 thins the ends. */
   wire(pts: THREE.Vector3[], w0: number, o: { closed?: boolean; taper?: number; m?: THREE.Matrix4; flat?: number; seg?: number; wood?: boolean } = {}) {
     const r = this.worn ? Math.max(w0, 0.0075) : w0, curve = new THREE.CatmullRomCurve3(pts, o.closed), seg = o.seg ?? Math.max(12, Math.min(110, Math.round(curve.getLength() / r * 0.9)))
-    if (this.metal !== 'grass' || o.wood || r < 0.012) { this.put(tube(curve, seg, r * (this.metal === 'grass' ? 1.1 : 1), 8, !!o.closed, o.taper ?? 0), o.wood ? WOOD[this.n++ % 3] : GRASS[this.n++ % 4], o.m); return }
+    if (this.metal !== 'grass' || o.wood || r < 0.012) { this.put(tube(curve, this.far ? Math.max(o.closed ? 8 : 2, Math.round(seg * 0.6)) : seg, r * (this.metal === 'grass' ? 1.1 : 1), this.far ? 5 : 8, !!o.closed, o.taper ?? 0), o.wood ? WOOD[this.n++ % 3] : GRASS[this.n++ % 4], o.m); return }
     const fr = curve.computeFrenetFrames(seg * 2, !!o.closed), L = curve.getLength(), turns = Math.max(2, Math.round(L / (r * 7)))
     for (let k = 0; k < 3; k++) {
       const q: THREE.Vector3[] = []
@@ -177,7 +177,7 @@ export class Smith {
     }
     this.n++
   }
-  bead(p: THREE.Vector3, r: number, m?: THREE.Matrix4) { this.put(new THREE.SphereGeometry(r, r < 0.0095 ? 8 : r < 0.02 ? 10 : 18, r < 0.0095 ? 6 : r < 0.02 ? 8 : 12).translate(p.x, p.y, p.z), WOOD[this.n++ % 3], m) }
+  bead(p: THREE.Vector3, r: number, m?: THREE.Matrix4) { if (this.far) { if (r > 0.0055) this.put(new THREE.SphereGeometry(r, r < 0.02 ? 6 : 10, r < 0.02 ? 4 : 7).translate(p.x, p.y, p.z), WOOD[this.n++ % 3], m); return } this.put(new THREE.SphereGeometry(r, r < 0.0095 ? 8 : r < 0.02 ? 10 : 18, r < 0.0095 ? 6 : r < 0.02 ? 8 : 12).translate(p.x, p.y, p.z), WOOD[this.n++ % 3], m) }
   /** The setting a stone really gets: small ones cannot carry the big flowers. */
   kindOf({ cut }: Stone, full: number): Setting { const w = this.setting ?? (cut === 'dome' ? 'rim' : 'claw'); return full >= 0.095 ? w : w === 'pearls' || w === 'ruyi' ? 'rim' : w === 'moongate' || w === 'lotus' ? 'claw' : w }
   /** How high above a band a stone sits when it stands on its own foot. */
