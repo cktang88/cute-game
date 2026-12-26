@@ -307,6 +307,8 @@ const indices = () => index ??= [1, 2, 4].map(s => {
   for (let e = 0; e < 4; e++) for (let i = 0; i < CH; i += s) { const top = (k: number) => e === 0 ? k : e === 1 ? CH * n + k : e === 2 ? k * n : k * n + CH, sk = n * n + e * n, a = top(i), b = top(i + s), c = sk + i, d = sk + i + s; if (e === 0 || e === 3) o.push(a, b, c, b, d, c); else o.push(a, c, b, b, c, d) }
   return new THREE.BufferAttribute(new Uint16Array(o), 1)
 })
+// out here: made in the builder, these would keep all its arrays alive with them
+const levelOf = (mine: Chunk[]): Many['level'] => (i, pass) => pass === 'mirror' ? Math.min(2, mine[i].lod + 1) : mine[i].lod, always = (l: number) => () => l
 /** `H`: heights, `side` of them a row, every `step` metres. `skip`: chunks somebody else draws. `more`: further numbers per point. */
 function buildChunks(scene: THREE.Scene, mat: THREE.Material, lens: () => THREE.Camera, fine: boolean, H: Readonly<Float32Array>, side: number, step: number, skip: (cx: number, cz: number) => boolean = () => false, more?: (V: number, at: (f: (v: number, x: number, z: number) => void) => void) => Record<string, THREE.BufferAttribute>) {
   const n = CH + 1, V = n * n + 4 * n, idx = indices().map(a => a.array), size = CH * step, half = (side - 1) * step / 2, NC = (side - 1) / CH, at: [number, number, number, number][] = []
@@ -329,9 +331,9 @@ function buildChunks(scene: THREE.Scene, mat: THREE.Material, lens: () => THREE.
   })
   const g = new THREE.BufferGeometry(), extra = more?.(V * K, f => { for (let v = 0; v < V * K; v++) f(v, P[v * 3], P[v * 3 + 2]) }); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); for (const k in extra) g.setAttribute(k, extra[k]); g.setIndex(new THREE.BufferAttribute(I, 1))
   // one step coarser in the lake mirror: ripples hide it
-  const mesh = new Many(g, mat, pieces, (i, pass) => pass === 'mirror' ? Math.min(2, mine[i].lod + 1) : mine[i].lod, lens); mesh.receiveShadow = true; mesh.name = 'terrain'; mesh.matrixAutoUpdate = false; scene.add(mesh)
+  const mesh = new Many(g, mat, pieces, levelOf(mine), lens); mesh.receiveShadow = true; mesh.name = 'terrain'; mesh.matrixAutoUpdate = false; scene.add(mesh)
   // hills throw their shadow from a coarser, slightly sunken copy, so they never streak themselves
-  const cast = shadowProxy(new Many(g, CAST, casts, () => step > 1 ? 1 : 2, lens)); cast.name = 'terrain:shadow'; cast.position.y = fine ? -0.6 : -0.9; cast.updateMatrix(); cast.matrixAutoUpdate = false; scene.add(cast)
+  const cast = shadowProxy(new Many(g, CAST, casts, always(step > 1 ? 1 : 2), lens)); cast.name = 'terrain:shadow'; cast.position.y = fine ? -0.6 : -0.9; cast.updateMatrix(); cast.matrixAutoUpdate = false; scene.add(cast)
   chunks.push(...mine)
 }
 /** How much of each land every point has, for the ground's paint: a = saltings, drowned, elderwood, snow; b = heath, amber, dune, chalk. aLv: the water it is wet from. */

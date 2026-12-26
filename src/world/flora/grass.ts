@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { pictureOnly } from '../../core/onCard.ts'
 import type { Ctx } from '../../core/types.ts'
 import { WIND_GLSL } from '../../core/uniforms.ts'
 import { GROUND_GLSL, groundUniforms } from '../groundcolor.ts'
@@ -24,7 +25,7 @@ function meadowMap() {
     let tall = 0.42 + 0.75 * smooth(0.38, 0.68, fbm(x * 0.03 + 60, z * 0.03 + 8, 2)) + 0.25 * (1 - smooth(2, 12, Math.abs(lakeDistAt(x, z) - 4)))
     { const vq = Math.hypot(x - 92, z - 103), pd = pathDist(x, z); tall *= (0.12 + 0.88 * smooth(8, 15, vq + 3 * noise(x * 0.3, z * 0.3))) * (0.3 + 0.7 * smooth(1.2, 5, pd)) }
     d[k] = 255 * clamp(tall * (1 - mown * 0.68) * (1 - f * 0.45), 0.05, 1); d[k + 1] = 255 * smooth(0.45, 0.75, fbm(x * 0.021 + 5, z * 0.021 + 77, 3)) * (1 - f); d[k + 2] = 255 * mown; d[k + 3] = 255 * f }
-  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return pictureOnly(t)
 }
 /** The same for the outer lands, 4 m: salt turf is short, reeds' neighbours are tall, the Amberlands are dry. */
 function wideMeadow() {
@@ -32,7 +33,7 @@ function wideMeadow() {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + 0.5) * 4 - WIDE_HALF, z = (j + 0.5) * 4 - WIDE_HALF, k = (j * N + i) * 4, f = forestIn(x, z), mown = siteAt(x, z) * 0.6, a = smooth(0.38, 0.68, fbm(x * 0.03 + 60, z * 0.03 + 8, 2)), dry = smooth(0.45, 0.75, fbm(x * 0.021 + 5, z * 0.021 + 77, 3)); landAt(x, z, w); const b = smooth(0.4, 0.62, fbm(x * 0.105 + 21, z * 0.105 + 47, 2)) // rough patches 5 to 10 m across
     const tall = w.valley * (0.42 + 0.75 * a) + w.saltings * (0.3 + 0.3 * a + 0.62 * b) + w.drowned * (0.7 + 0.5 * a) + w.elderwood * (0.4 + 0.3 * a) + w.heath * (0.3 + 0.3 * a) + w.amber * (0.6 + 0.6 * a) + w.whitecap * 0.3
     d[k] = 255 * clamp(tall * (1 - mown * 0.68) * (1 - f * 0.45) * (0.3 + 0.7 * smooth(1.2, 5, roadDist(x, z))), 0.05, 1); d[k + 1] = 255 * clamp(dry * (1 - f) + w.amber * 0.8 + w.saltings * 0.2 * a, 0, 1); d[k + 2] = 255 * mown; d[k + 3] = 255 * f }
-  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return pictureOnly(t)
 }
 function patch(tile: number, blades: number, seg: number, seed: number) {
   const r = rng(seed), g = new THREE.InstancedBufferGeometry(), V = seg * 2 + 1, pos = new Float32Array(blades * V * 3), rnd = new Float32Array(blades * V * 4), idx: number[] = []
