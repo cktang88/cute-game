@@ -19,7 +19,7 @@ export interface Visit { say: Say[]; ask: Ask[]; /** the last of it, whatever wa
 const mended = (w: Parameters<typeof valley.has>[0]) => valley.has(w), evening = () => S.did.includes('evening'), home = () => S.did.includes('kettle') || S.tale.done.includes('kettle')
 /** The week's news, offered as answers. Only what has really happened. */
 const NEWS: [() => boolean, Ask][] = [
-  [() => home(), ['Ansel came back.', ['Back? He was here two months ago. He oiled that hinge.', '...', 'My months. I do forget. I expect that it was longer for him.'], 4]],
+  [() => home(), ['There was a letter from Ansel.', ['Already? He was here two months ago. He oiled that hinge.', '...', 'My months. I do forget. I expect that it was longer for him.'], 4]],
   [evening, ['They held the Long Evening.', ['happy|I *thought* somebody was dancing. The cups were walking along the shelf.', 'I had a whole dream about a fiddle.'], 4]],
   [() => mended('fountain'), ['The fountain is running again.', ['Is that what it is? I dreamt that somebody had left a tap on, and I was so cross with them.'], 3]],
   [() => mended('wheel'), ['The waterwheel is turning.', ['Oh, good. I sleep better with a wheel going. I had been putting it down to age.'], 3]],
