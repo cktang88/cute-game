@@ -2,7 +2,7 @@ import { DESIGNS, SIZE_INFO, designOf } from './designs.ts'
 /** A piece of jewelry is fully described by its item id: jw_<form>_<metal>_<gem.gem.gem>_<detail>_<quality>[_<cut.cut.cut>_<setting>_<finish>].
  *  A piece in one of the named designs ends in _d-<design>_<size>.
  *  A circlet with white lavender in it ends in _sprig. The three before that are the player's own design. Ids without them are older pieces: each stone takes its usual cut. */
-export const FORMS = ['ring', 'pendant', 'earrings', 'brooch', 'circlet', 'bracelet', 'hairpin', 'lock'] as const
+export const FORMS = ['ring', 'pendant', 'earrings', 'brooch', 'circlet', 'bracelet', 'hairpin', 'lock', 'cuff', 'clasp', 'belt', 'anklet', 'tail'] as const
 export const METALS = ['grass', 'silver', 'gold'] as const
 export const DETAILS = ['plain', 'leaf', 'wave', 'filigree', 'bamboo', 'cloud', 'ginkgo', 'knot', 'crystal', 'moons'] as const
 export const GEMS = ['quartz', 'amber', 'amethyst', 'aquamarine', 'emerald', 'moonstone', 'sunopal', 'jade'] as const
@@ -31,7 +31,14 @@ export const FORM_INFO: Record<Form, { label: string; note: string; base: number
   bracelet: { label: 'Bracelet', note: 'Taps on the table when you are losing at cards.', base: 18 },
   hairpin: { label: 'Hairpin', note: 'One long pin, and something that trembles when you change your mind.', base: 24 },
   lock: { label: 'Longevity lock', note: 'To lock a long life in. There is no key. That is the idea.', base: 30 },
+  cuff: { label: 'Ear cuff', note: 'Holds on by itself. Nobody has to be brave.', base: 14 },
+  clasp: { label: 'Cloak clasp', note: 'Two halves that would rather be together, in wind especially.', base: 24 },
+  belt: { label: 'Belt piece', note: 'For the middle of you, which does all the work.', base: 26 },
+  anklet: { label: 'Anklet', note: 'People hear it before they see you. Plan around that.', base: 18 },
+  tail: { label: 'Tail ring', note: 'Says what you think a moment before you do.', base: 16 },
 }
+/** forms that never had an older build: every piece of theirs has a design */
+export const NEWER = new Set<string>(['cuff', 'clasp', 'belt', 'anklet', 'tail'])
 /** `item` is what it costs from the bag. Grass is free; it only asks for the driftwood. */
 export const METAL_INFO: Record<Metal, { label: string; note: string; item: string; value: number; color: string }> = {
   grass: { label: 'Grass and driftwood', note: 'For the poor and the stylish, who are often related.', item: 'driftwood', value: 8, color: '#a9b368' },
@@ -75,20 +82,23 @@ export const FINISH_INFO: Record<Finish, { label: string; note: string; mul: num
 }
 export type Hue = 'pink' | 'orange' | 'purple' | 'blue' | 'green' | 'white' | 'red' | 'yellow' | 'brown'
 
-export const encode = (p: Piece): string => p.design ? encode({ ...p, design: undefined, cuts: p.cuts ?? p.stones.map((_, i) => cutOf(p, i)) }) + `_d-${p.design}_${p.size ?? 'm'}${p.chain && p.chain !== 'cable' ? `_${p.chain}` : ''}` : `jw_${p.form}_${p.metal}_${p.stones.join('.')}_${p.detail}_${p.quality}` + (p.cuts || p.setting || p.finish || p.sprig ? `_${p.stones.map((_, i) => cutOf(p, i)).join('.')}_${p.setting ?? 'claw'}_${p.finish ?? 'bright'}${p.sprig ? '_sprig' : ''}` : '')
+/** a form that never had an older build gets its first design when nobody names one */
+const whole = (p: Piece): Piece => { const d = DESIGNS[p.form][0]; return { ...p, design: d.id, stones: Array.from({ length: Math.max(d.stones[0], p.stones.length) }, (_, i) => p.stones[i % p.stones.length]), ...(p.cuts ? { cuts: Array.from({ length: Math.max(d.stones[0], p.stones.length) }, (_, i) => p.cuts![i % p.cuts!.length]) } : {}) } }
+const plainId = (p: Piece): string => `jw_${p.form}_${p.metal}_${p.stones.join('.')}_${p.detail}_${p.quality}` + (p.cuts || p.setting || p.finish || p.sprig ? `_${p.stones.map((_, i) => cutOf(p, i)).join('.')}_${p.setting ?? 'claw'}_${p.finish ?? 'bright'}${p.sprig ? '_sprig' : ''}` : '')
+export const encode = (p: Piece): string => !p.design && NEWER.has(p.form) ? encode(whole(p)) : p.design ? plainId({ ...p, design: undefined, cuts: p.cuts ?? p.stones.map((_, i) => cutOf(p, i)) }) + `_d-${p.design}_${p.size ?? 'm'}${p.chain && p.chain !== 'cable' ? `_${p.chain}` : ''}` : plainId(p)
 const has = <T extends string>(l: readonly T[], x: string | undefined): x is T => l.includes(x as T)
 export const CHAIN_INFO: Record<Chain, { label: string; note: string }> = {
   cable: { label: 'Cable', note: 'Link through link. It has always worked.' }, curb: { label: 'Curb', note: 'Every link turned, so it lies down when told.' }, figaro: { label: 'Figaro', note: 'Three short and one long, like a good joke.' }, box: { label: 'Box', note: 'Small square links, from Venice, where everything else is wet.' },
   loop: { label: 'Loop in loop', note: 'Pinched links, close together. Slow to make, quick to admire.' }, bar: { label: 'Bar', note: 'A stiff bit, a soft bit, a stiff bit.' }, rope: { label: 'Rope', note: 'Two wires that could not agree to part.' }, snake: { label: 'Snake', note: 'Smooth and cool. Does nothing sudden.' },
 }
 /** forms that have a chain to choose */
-export const CHAINED = new Set<string>(['pendant', 'bracelet', 'lock'])
+export const CHAINED = new Set<string>(['pendant', 'bracelet', 'lock', 'anklet'])
 /** designs with no chain in them, or only one that suits */
-export const UNCHAINED = new Set<string>(['pendant.torc', ...['bangle', 'beads', 'cuff', 'line', 'panel', 'spring', 'ends', 'hinged'].map(d => 'bracelet.' + d)])
+export const UNCHAINED = new Set<string>(['pendant.torc', ...['bangle', 'beads', 'cuff', 'line', 'panel', 'spring', 'ends', 'hinged'].map(d => 'bracelet.' + d), 'anklet.beads', 'anklet.knobs'])
 export const chained = (f: string, d?: string) => !!d && CHAINED.has(f) && !UNCHAINED.has(`${f}.${d}`)
 export function decode(id: string): Piece | null {
   const own = /^(.*)_d-([a-z]+)_(s|m|l|xl)(?:_([a-z]+))?$/.exec(id); if (own) { if (own[4] && (!has(CHAINS, own[4]) || own[4] === 'cable' || !chained(own[1].split('_')[1], own[2]))) return null; const f = id.split('_')[1] as Form, d = designOf(f, own[2]), p = d && read(own[1], d.stones[1]); return p && p.cuts && p.stones.length >= d.stones[0] ? { ...p, design: d.id, size: own[3] as Size, ...(own[4] ? { chain: own[4] as Chain } : {}) } : null }
-  return read(id, 3)
+  const old = read(id, 3); return old && NEWER.has(old.form) ? null : old
 }
 function read(id: string, most: number): Piece | null {
   const [k, form, metal, st, detail, q, ct, setting, finish, sprig] = id.split('_'), stones = (st ?? '').split('.')
@@ -107,6 +117,6 @@ export function valueOf(p: Piece) {
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return (h ^ (h >>> 15)) >>> 0 }
 /** The i-th piece of an even tour through everything that can be made. For the connection test and the sheets. */
 export function sample(i: number, of: <T>(a: readonly T[]) => T, form?: Form, design?: string): Piece {
-  const all = (form ? [form] : FORMS).flatMap(f => [undefined, ...DESIGNS[f]].map(d => [f, d] as const)).filter(q => !design || q[1]?.id === design), [f, D] = all[i % all.length], lo = D?.stones[0] ?? 1, hi = D?.stones[1] ?? 3, n = lo + Math.floor(i / all.length) % (hi - lo + 1), stones = Array.from({ length: n }, () => of(GEMS)), metal = of(METALS)
+  const all = (form ? [form] : FORMS).flatMap(f => [...(NEWER.has(f) ? [] : [undefined]), ...DESIGNS[f]].map(d => [f, d] as const)).filter(q => !design || q[1]?.id === design), [f, D] = all[i % all.length], lo = D?.stones[0] ?? 1, hi = D?.stones[1] ?? 3, n = lo + Math.floor(i / all.length) % (hi - lo + 1), stones = Array.from({ length: n }, () => of(GEMS)), metal = of(METALS)
   return { form: f, metal, stones, detail: of(DETAILS), quality: 1, cuts: stones.map(() => of(CUTS)), setting: of(SETTINGS), finish: metal === 'grass' ? 'bright' : of(FINISHES), ...(f === 'circlet' && Math.floor(i / all.length) % 3 === 0 ? { sprig: true } : {}), ...(D ? { design: D.id, size: of(SIZES), ...(chained(f, D.id) ? { chain: of(CHAINS) } : {}) } : {}) }
 }

@@ -55,7 +55,7 @@ const LOCKS: Record<string, (c: Pin) => Shape> = {
   },
 }
 /** A small bell with its clapper, hung from `e`. */
-function bell(s: Smith, e: THREE.Vector3, k: number) {
+export function bell(s: Smith, e: THREE.Vector3, k: number) {
   s.hang(V(e.x, e.y - IN, e.z), () => { const E = s.jump(e, DOWN, X, EYE, W, EYE * 1.1, W, EYE, W), y = E.y - EYE + 0.001; s.eye(E, F, EYE, W); lathe(s, [[0, 0], [0.4, -0.05], [0.72, -0.45], [0.8, -1.1], [1.15, -1.75], [1.05, -1.82], [0.66, -1.1], [0.3, -0.3], [0, -0.25]].reverse(), k, V(E.x, y, E.z), 24); s.wire(circle(24, t => V(E.x + Math.cos(t) * k * 1.1, y - k * 1.78, E.z + Math.sin(t) * k * 1.1)), k * 0.09, { closed: true, wood: true }); s.wire([V(E.x, y - k * 0.2, E.z), V(E.x, y - k * 1.95, E.z)], 0.0036, { seg: 3, wood: true }); s.bead(V(E.x, y - k * 2.05, E.z), k * 0.34) })
 }
 export function locks(s: Smith, p: Piece, st: Stone[], body?: Line) {
