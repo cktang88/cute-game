@@ -20,8 +20,8 @@ import { after, burst, chipBurst, collect, contact, ease, glint, owe, ringPop, s
 import { haloAdd } from './halo.ts'
 import { wear } from './wear.ts'
 import { extraGlints, GARDEN } from './wild.ts'
-const COL: Record<string, [string, string]> = { quartz: ['#e47a9c', '#ffd3df'], amber: ['#c25c08', '#ffb52e'], amethyst: ['#4d1f96', '#c79bff'], aquamarine: ['#2fa6c0', '#c4f6f4'], emerald: ['#04603a', '#3fd98c'], moonstone: ['#8fa4d8', '#eef4ff'], sunopal: ['#d9582a', '#ffc27a'], jade: ['#2c7a4c', '#a9dcae'], carnelian: ['#6e120e', '#d8482a'], malachite: ['#04563c', '#3fd09a'] }
-const ROUND: Record<string, number> = { amber: 1, moonstone: 2, sunopal: 3, jade: 2, carnelian: 1, malachite: 1 }
+const COL: Record<string, [string, string]> = { quartz: ['#e47a9c', '#ffd3df'], amber: ['#c25c08', '#ffb52e'], amethyst: ['#4d1f96', '#c79bff'], aquamarine: ['#2fa6c0', '#c4f6f4'], emerald: ['#04603a', '#3fd98c'], moonstone: ['#8fa4d8', '#eef4ff'], sunopal: ['#d9582a', '#ffc27a'], jade: ['#2c7a4c', '#a9dcae'], carnelian: ['#b0521a', '#ffc684'], malachite: ['#04563c', '#3fd09a'] }
+const ROUND: Record<string, number> = { amber: 1, moonstone: 2, sunopal: 3, jade: 2, malachite: 1 }
 interface Seam { key: string; gem: string; x: number; y: number; z: number; yaw: number; s: number; v: number; back: number; col: Collider; it?: Interactable; grow: number }
 const seams: Seam[] = [], cache = new Map<string, Part[]>(); let ctx: Ctx, batch: Batch, dirty = true; const last = new THREE.Vector3(1e9, 0, 0)
 /** The rock, about 1.5 m across, with its gem showing in the clefts. */

@@ -2,7 +2,7 @@
 import { lerp, clamp, fbm, noise, smooth } from '../maths.ts'
 import { inwards, landAt } from '../lands.ts'
 import { litterAt, rideAt } from './districts.ts'
-import { CHAIR, chalkAt, chalkEnds, runAt, shoreZ, SITES, tarnAt } from './plan.ts'
+import { CHAIR, crossAt, chalkAt, chalkEnds, runAt, shoreZ, SITES, tarnAt } from './plan.ts'
 import { roadDist, streamLevel, wideHeight } from './ground.ts'
 
 const w = landAt(0, 0), dn = { long: 0, bitten: 0, scar: 0 }
@@ -27,6 +27,8 @@ export function wideForest(x: number, z: number) {
   // Snow Cross: trees stand between the runs, never on them, on the ice or under the chairs
   if (w.whitecap > 0) { const r = runAt(x, z); if (r > -60) { f = Math.max(f, 0.8 * smooth(0.36, 0.56, n) * smooth(-60, -40, r)); const dx = CHAIR.top[0] - CHAIR.low[0], dz = CHAIR.top[1] - CHAIR.low[1], q = dx * dx + dz * dz, t = clamp(((x - CHAIR.low[0]) * dx + (z - CHAIR.low[1]) * dz) / q, 0, 1); f *= smooth(-3, -7, r) * smooth(5, 8, Math.hypot(x - CHAIR.low[0] - dx * t, z - CHAIR.low[1] - dz * t)) } f *= smooth(-3, -7, tarnAt(x, z)) }
   f *= smooth(0.42, 0.25, wideSlope(x, z)) * smooth(2.5, 6.5, roadDist(x, z))
+  // and thickly on the bank round it, steep or not
+  if (z < -290) { const c = crossAt(x, z); if (c > -34 && c < 0) f = Math.max(f, 0.95 * smooth(-1, -5, c) * smooth(-34, -24, c) * smooth(3, 7, roadDist(x, z)) * smooth(0.55, 0.45, wideSlope(x, z)) * smooth(0.25, 0.5, noise(x * 0.07, z * 0.07 + 3))) }
   return clamp(f * (1 - siteAt(x, z)) * (1 - rideAt(x, z, 4)), 0, 1)
 }
 /** The open downs from afar: `long` 0..1 where grass has been left to grow, `bitten` where the flock has been, `scar` where the turf has slipped off the chalk. */

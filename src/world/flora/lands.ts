@@ -111,10 +111,11 @@ const ALL: Rule[] = [
   { id: 'needles', land: 'elderwood', per: 0.75, size: [0.9, 1.8], wide: 0.5, lies: true, at: (g, x, z) => floor(g) * up(g.wood, 0.1, 0.35) * (0.12 + 0.88 * patch(x, z, 9, 0.6, 65)) * (1 - 0.7 * bed(x, z)) },
   { id: 'vine', land: 'elderwood', per: 0.012, size: [0.85, 1.25], wide: 1.5, gap: 5, solid: 0.3, at: (g, x, z) => leafy(g) * Math.max(patch(x, z, 20, 0.2, 26), 1 - up(Math.hypot(x + 404, z - 104), 14, 34)) },
   // Whitecap. At Snow Cross the firs stand in companies between the runs; they line the blue one and press on the red one, but never stand on either.
-  { id: 'fir0', land: 'whitecap', per: 0.02, size: [0.72, 1.28], wide: 1.6, gap: 3.4, solid: 0.42, far: true, at: (g, x, z) => cold(g, x, z) * Math.max(patch(x, z, 21, 0.5, 71), beside(x, z)) },
+  { id: 'fir0', land: 'whitecap', per: 0.02, size: [0.7, 1.35], wide: 1.6, gap: 3.4, solid: 0.42, far: true, at: (g, x, z) => cold(g, x, z) * Math.max(patch(x, z, 21, 0.36, 71), beside(x, z)) },
+  { id: 'fir2', land: 'whitecap', per: 0.012, size: [0.75, 1.2], wide: 1.3, gap: 3.2, solid: 0.38, far: true, at: (g, x, z) => cold(g, x, z) * Math.max(patch(x, z, 21, 0.3, 71), 0.6 * beside(x, z)) },
   { id: 'fir1', land: 'whitecap', per: 0.014, size: [0.7, 1.2], wide: 1.6, gap: 3.6, solid: 0.4, far: true, at: (g, x, z) => cold(g, x, z) * Math.max(patch(x, z, 21, 0.62, 71), beside(x, z)) },
-  { id: 'firling', land: 'whitecap', per: 0.03, size: [0.5, 1.35], wide: 0.7, gap: 1.5, solid: 0.12, far: true, at: (g, x, z) => cold(g, x, z) * (0.1 + 0.9 * patch(x, z, 14, 0.4, 73)) },
-  { id: 'rowan', land: 'whitecap', per: 0.007, size: [0.75, 1.15], wide: 1, gap: 6, solid: 0.15, reach: true, at: (g, x, z) => cold(g, x, z) * patch(x, z, 24, 0.3, 74) * (1 - patch(x, z, 21, 0.3, 71)) },
+  { id: 'firling', land: 'whitecap', per: 0.05, size: [0.45, 1.7], wide: 0.7, gap: 1.3, solid: 0.12, far: true, at: (g, x, z) => { const o = patch(x, z, 21, 0.62, 71), i = patch(x, z, 21, 0.36, 71); return cold(g, x, z) * (0.03 + Math.max(0, o - i) * 0.9) * (0.3 + 0.7 * patch(x, z, 9, 0.6, 73)) } },
+  { id: 'rowan', land: 'whitecap', per: 0.022, size: [0.75, 1.3], wide: 1, gap: 2.4, solid: 0.2, reach: true, at: (g, x, z) => cold(g, x, z) * patch(x, z, 19, 0.36, 74) * (1 - patch(x, z, 21, 0.6, 71)) * (1 - beside(x, z)) },
 ]
 const TILE = 32
 const unpack = (q: NonNullable<PackedPlant['shadow']>) => { const o = new THREE.BufferGeometry(); for (const [k, a, n] of q.attrs) o.setAttribute(k, new THREE.BufferAttribute(a, n)); o.setIndex(new THREE.BufferAttribute(q.index, 1)); return o }
@@ -174,17 +175,20 @@ function sowLand(land: LandId, gl: THREE.WebGLRenderer, scene: THREE.Scene, coll
       const far = R.far ? afar[R.giant ? 1 : 0] : null; for (const p of [pools.get(R.id)!, far]) { const a = p?.tiles.get(key); if (!p || !a) continue; const b = keep(a); if (b !== a) { if (b.length) p.tiles.set(key, b); else p.tiles.delete(key); dirty.add(p) } }
       const own = bodies.get(key); if (own) bodies.set(key, own.filter(c => { const gone = isClear(c.x, c.z); if (gone) colliders.delete(c); return !gone })) }) }
   /** Whoever brushes past a loaded fir gets its snow. One in three has frozen hard and keeps it. */
+  const falls: number[][] = [], pour = () => { const now = performance.now(); while (falls.length && falls[0][0] <= now) { const f = falls.shift()!; sprinkle(f[1], f[2], f[3], '#eef3fb', f[4]) } }
   let last = [0, 0]; const shed = (x: number, z: number) => { if (Math.hypot(x - last[0], z - last[1]) < 0.25) return; last = [x, z]; const ti = Math.floor(x / TILE), tj = Math.floor(z / TILE)
     for (const [id, p] of pools) if (id.startsWith('fir') || id === 'rowan') { const ri = RULES.findIndex(q => q.id === id); for (let j = tj - 1; j <= tj + 1; j++) for (let i = ti - 1; i <= ti + 1; i++) { const a = p.tiles.get(ri + ',' + i + ',' + j); if (!a) continue
       for (let k = 0; k < a.length; k += STRIDE) { const s = a[k + 3], reach = (id === 'firling' ? 0.9 : id === 'rowan' ? 0.7 : 1.75) * s; if (a[k + 7] >= 2 || a[k + 7] % 0.01 > 0.0067 || Math.hypot(a[k] - x, a[k + 2] - z) > reach) continue
-        a[k + 7] += 2; dirty.add(p); const h = (id === 'fir0' ? 9 : id === 'fir1' ? 6.5 : id === 'rowan' ? 3.4 : 2) * s; for (let n = 0; n < (h > 5 ? 44 : 16); n++) { const e = n * 2.4, u = (n * 0.618) % 1, R = reach * (1.1 - 0.8 * u); sprinkle(a[k] + Math.cos(e) * R, a[k + 1] + h * (0.15 + 0.6 * u), a[k + 2] + Math.sin(e) * R, '#eef3fb', 0.07 + 0.11 * ((n * 0.37) % 1)) } fell.play() } } } }
+        a[k + 7] += 2; dirty.add(p); const h = (id === 'fir0' ? 9 : id === 'fir2' ? 9.5 : id === 'fir1' ? 6.5 : id === 'rowan' ? 1.6 : 2) * s, now = performance.now()
+        // It lets go at the top first, and the rest follows downwards.
+        for (let n = 0, N = h > 5 ? 140 : 40; n < N; n++) { const u = 1 - n / N, e = n * 2.4, R = reach * 1.15 * (1.1 - 0.85 * u) * (0.5 + 0.5 * ((n * 0.618) % 1)); falls.push([now + (1 - u) * (h > 5 ? 700 : 250), a[k] + Math.cos(e) * R, a[k + 1] + h * (0.1 + 0.75 * u), a[k + 2] + Math.sin(e) * R, 0.04 + 0.18 * ((n * 0.37) % 1) ** 2]) } fell.play() } } } }
   return {
     stands(x, z, r = 120) { if (!RULES.some(q => q.giant) || !near(x, z, r)) return true; if (state !== 'ready' || dirty.has(afar[1])) return false; for (let j = Math.floor((z - r) / TILE); j * TILE < z + r; j++) for (let i = Math.floor((x - r) / TILE); i * TILE < x + r; i++) if (Math.hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z) < r) for (let k = 0; k < RULES.length; k++) if (RULES[k].giant && !done.has(k + ',' + i + ',' + j)) return false; return true },
     step(x, z, cleared = 0) {
       if (state !== 'ready') { if (state === 'idle' && --idle < 0) { idle = 60; if (near(x, z)) grow() } return }
       if (Math.hypot(x - lx, z - lz) > 8) { lx = x; lz = z; idle = 0; if (!near(x, z, 330)) { leave(); return } for (const key of done) { const [ri, i, j] = key.split(',').map(Number); if (Math.hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z) > (RULES[ri].far || RULES[ri].reach ? REACH.big : REACH.small) + 24) drop(key) } }
       if (seen !== cleared) { seen = cleared; mend() }
-      if (land === 'whitecap') shed(x, z)
+      if (land === 'whitecap') shed(x, z); if (falls.length) pour()
       const now = performance.now(), slow = Math.min(120, now - clock); clock = now // a slow machine has few frames, so each does more
       if (idle >= 0) { const t0 = performance.now(), most = bare ? Math.max(4.5, slow * 0.3) : 1.2; while (performance.now() - t0 < most) { if (!job) { const q = next(x, z); if (!q) { idle = -1; bare = false; break } bare = Math.hypot((q[1] + 0.5) * TILE - x, (q[2] + 0.5) * TILE - z) < (RULES[q[0]].far ? 170 : 70); job = sow(RULES[q[0]], ...q) } if (job.next().done) job = null } }
       for (const p of dirty) { p.settle(); dirty.delete(p); break } },

@@ -65,7 +65,7 @@ export class Hud {
   toast(msg: string, o: Parameters<UiApi['toast']>[1] = {}) {
     const k = o.kind ?? 'info', key = (o.title ?? '') + msg, same = [...this.toasts.children].find(c => c.getAttribute('data-m') === key && !c.classList.contains('out')); if (same) return
     const icon = o.icon && this.ctx.items.has(o.icon) ? this.ctx.items.icon(o.icon) : o.icon ?? { item: 'bag', info: 'leaf', good: 'check', warn: 'warn' }[k]
-    const t = el('div', 'toast ' + k + (o.title ? ' learnt' : ''), `<i>${iconHtml(icon)}</i><span>${o.title ? `<b>${esc(o.title)}</b>` : ''}${esc(msg).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</span>`); t.dataset.m = key; this.toasts.append(t); while (this.toasts.children.length > 4) this.toasts.firstChild!.remove()
+    const t = el('div', 'toast ' + k + (o.title ? ' learnt' : ''), `<i>${iconHtml(icon)}</i><span>${o.title ? `<b>${esc(o.title)}</b>` : ''}${esc(msg).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</span>`); t.dataset.m = key; this.toasts.append(t); while (this.toasts.children.length > 8) this.toasts.firstChild!.remove()
     this.said.set(t, ((o.title ? 5600 : 2600) + msg.length * 45) / 1000)
   }
   /** How long each notice still stays, in the game's own time: on a slow machine nobody misses one. */
@@ -85,7 +85,7 @@ export class Hud {
     const s = Math.round(this.shown).toLocaleString('en'), old = this.roll.dataset.v; if (s === old) return; this.roll.dataset.v = s; this.roll.textContent = s
   }
   /** Teaches by watching: each hint waits until it is relevant and leaves once you have done the thing. */
-  /** First-time hints. Each goes for good once the thing is done, whether or not it was showing, or after it has been shown three times. */
+  /** First-time hints. Each goes for good once the thing is done, whether or not it was showing, or after it has been shown twice, six seconds each. */
   private hints(dt: number) {
     const c = this.ctx, I = c.input, off = () => this.hint.classList.remove('on'), pad = padActive(), K = (k: string, p: string) => `<kbd>${pad ? p : k}</kbd>`
     if (!this.known) { this.known = true; try { this.used = new Set(JSON.parse(store.get('mosswick-hints') ?? '[]')) } catch { /* ignore */ } }
@@ -107,8 +107,8 @@ export class Hud {
     if (mine) { this.hintT -= dt; if (this.hintT < 5.5) this.markUsed(mine[0]); if (mine[2] || this.hintT < 0 || mine[0] === 'gust' && !up) { this.hintOn = ''; this.hintT = 7; off() } else { if (this.hint.innerHTML !== mine[1]) this.hint.innerHTML = mine[1]; this.hint.classList.add('on') } return }
     this.hintT -= dt
     if (this.hintOn) { const h = list.find(x => x[0] === this.hintOn); if (!h || this.used.has(h[0]) || this.hintT < 0) { this.hintT = !h || this.used.has(h[0]) ? h?.[0] === 'jump' ? 25 : 7 : 40; this.hintOn = ''; off() } else { if (this.hint.innerHTML !== h[1]) this.hint.innerHTML = h[1]; this.hint.classList.add('on') } return }
-    if (this.hintT > 0) return; const h = list.find(x => !this.used.has(x[0]) && !this.used.has(x[0] + 3) && x[3] !== false); if (!h) return
-    const n = [1, 2, 3].find(k => !this.used.has(h[0] + k)); this.markUsed(h[0] + n); this.hintOn = h[0]; this.hintT = 10
+    if (this.hintT > 0) return; const h = list.find(x => !this.used.has(x[0]) && !this.used.has(x[0] + 2) && x[3] !== false); if (!h) return
+    const n = [1, 2].find(k => !this.used.has(h[0] + k)); this.markUsed(h[0] + n); this.hintOn = h[0]; this.hintT = 6
   }
   /** The hint goes above whatever lies in its place: the bar, the buttons for the thumb, what was just picked up. */
   private clearHint() {
@@ -176,7 +176,9 @@ export class Hud {
     const root = document.documentElement; root.classList.toggle('exploring', this.quiet < 0 && !touch)
     let spare = this.rows.size - (innerHeight / zoom < 620 ? 3 : 5); for (const r of this.rows.values()) if (spare-- > 0) r.t = 0 // the oldest make room
     const pan = c.ui.openPanel ? document.querySelector('#ui > .panel')?.getBoundingClientRect() : null, under = (t: HTMLElement) => { if (!pan || t.classList.contains('warn')) return false; const r = t.getBoundingClientRect(); return r.left < pan.right && r.right > pan.left && r.top < pan.bottom && r.bottom > pan.top }
-    for (const [t, left] of this.said) if (t.classList.toggle('hud-waits', under(t))) continue /* half of it would be behind the panel: it is said when that closes */; else if (left - dt > 0) this.said.set(t, left - dt); else { this.said.delete(t); t.classList.add('out'); setTimeout(() => t.remove(), 300) }
+    // over a talk no notice, over a scene one, elsewhere three; the rest wait their turn and lose nothing of their time
+    let room = root.classList.contains('talking') ? 0 : c.input.locked && !c.ui.openPanel ? 1 : 3
+    for (const [t, left] of this.said) if (t.classList.toggle('hud-later', !t.classList.contains('warn') && room-- <= 0)) continue; else if (t.classList.toggle('hud-waits', under(t))) continue /* half of it would be behind the panel: it is said when that closes */; else if (left - dt > 0) this.said.set(t, left - dt); else { this.said.delete(t); t.classList.add('out'); setTimeout(() => t.remove(), 300) }
     for (const [k, r] of this.rows) if ((r.t -= dt) < 0) { this.rows.delete(k); r.e.classList.add('out'); setTimeout(() => r.e.remove(), 300) }
     this.hints(dt); if (this.hint.classList.contains('on')) this.clearHint()
     if (this.bannerEl && (this.bannerAge += dt) > (settings.reducedMotion ? 1.2 : 1.9)) this.bannerEl.classList.add('kept') // seen: now it gets out of the view's way

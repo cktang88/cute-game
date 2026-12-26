@@ -170,6 +170,8 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U53 | A job lifted its crop above the sign that sells the next bed | Garden, first day | 2 | gathertest, by the director | fixed: only what grows wild (`wild` on an Interactable) gives way to a job |
 | U54 | The prompt says "Pick pumpkin", E picks something else: the target was chosen anew in the frame of the press | Pressing while the hero still drifts; 5 of 36 in the test | 1 | baking's blind player | fixed by construction in core/interact.ts: a press does what was on the screen, or nothing; `shown()` for a click. tools/prompttest.mjs, by key and by mouse |
 | U55 | A letter that comes with a step already done takes the card from the story | The wagon's letter, at a stop | 2 | shop | fixed: new is not begun |
+| U57 | Signposts of the way in to Hobday: the lower board stands edge-on to whoever reads the upper one, and there is nothing to press | The three posts in the Elderwood | 3 | gather's blind player | fixed: "Read both boards" shows both |
+| U56 | Notices lie over a talk, and the oldest is lost when more than four come | Any talk | 2 | shop's day-four player | fixed: none over a talk, one over a scene, three elsewhere; the others wait and lose no time. tools/talktest.mjs |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 

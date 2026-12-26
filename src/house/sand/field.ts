@@ -6,8 +6,8 @@
 export type Mould = 'tower' | 'keep' | 'wall' | 'stair' | 'dome' | 'house' | 'spire' | 'gate'
 export type Cut = 'window' | 'door' | 'crenel' | 'line' | 'pat' | 'scoop'
 /** One thing done. x, y, z from the castle's middle, y its foot; a: which way it is turned; f: how firmly it was pressed, 0..1; s: its own accident; p: the way a spade went, x y z after one another. */
-export interface Op { k: Mould | Cut | 'drip' | 'dig' | 'heap' | /** something stuck on, not sand: `id` is what */ 'deco'; x: number; y: number; z: number; a: number; f: number; s: number; p?: number[]; /** goes with the one before it: one stroke, one undo */ j?: 1; id?: string; /** deco: which way is out */ n?: [number, number, number] }
-export const isMould = (k: Op['k']): k is Mould => k in SIZE
+export interface Op { k: Mould | Cut | 'drip' | 'dig' | 'heap' | /** something stuck on, not sand: `id` is what */ 'deco'; x: number; y: number; z: number; a: number; f: number; s: number; p?: number[]; /** goes with the one before it: one stroke, one undo */ j?: 1; id?: string; /** deco: which way is out */ n?: [number, number, number]; /** mould: how much of its foot had nothing under it, 0..1 */ v?: number }
+export const isMould = (k: string): k is Mould => k in SIZE
 /** Half width, height, half depth. */
 export const SIZE: Record<Mould, [number, number, number]> = { tower: [0.2, 0.36, 0.2], keep: [0.24, 0.41, 0.24], wall: [0.32, 0.24, 0.075], stair: [0.12, 0.25, 0.2], dome: [0.17, 0.17, 0.17], house: [0.17, 0.27, 0.13], spire: [0.165, 0.3, 0.165], gate: [0.24, 0.36, 0.11] }
 const { abs, max, min, sqrt, sin, cos, hypot, floor, PI, exp } = Math, TAU = PI * 2
@@ -37,7 +37,7 @@ export const FORM: Record<Mould, (x: number, y: number, z: number) => number> = 
 }
 /** Metres round an op that it can touch, and its lowest and highest. */
 export function reach(o: Op): [number, number, number, number, number, number] {
-  if (isMould(o.k)) { const [w, h, d] = SIZE[o.k], r = hypot(w, d) + 0.08; return [o.x - r, o.y - 0.12, o.z - r, o.x + r, o.y + h + 0.08, o.z + r] }
+  if (isMould(o.k)) { const [w, h, d] = SIZE[o.k], r = hypot(w, d) + 0.08; return [o.x - r, o.v ? LOW : o.y - 0.12, o.z - r, o.x + r, o.y + h + 0.08, o.z + r] }
   if (o.k === 'deco') return [9, 9, 9, 9, 9, 9]
   if (o.k === 'dig') { const p = o.p!, r = 0.24, b = [9, 9, 9, -9, -9, -9] as [number, number, number, number, number, number]; for (let i = 0; i < p.length; i += 3) for (let c = 0; c < 3; c++) { b[c] = min(b[c], p[i + c]); b[c + 3] = max(b[c + 3], p[i + c]) } return [b[0] - r, b[1] - 0.26, b[2] - r, b[3] + r, b[4] + 0.12, b[5] + r] }
   if (o.k === 'drip') return [o.x - 0.24, o.y - 0.1, o.z - 0.24, o.x + 0.24, o.y + 0.7, o.z + 0.24]
@@ -45,15 +45,16 @@ export function reach(o: Op): [number, number, number, number, number, number] {
 }
 const DRIPS = 96, dr = new Float32Array(DRIPS * 4)
 /** What the sand is after `o`, where it was `d` before. */
-function act(o: Op, d: number, x: number, y: number, z: number, /** how far sideways it is here to the sand it stands on */ sup: number): number {
+function act(o: Op, d: number, x: number, y: number, z: number, /** how far sideways it is here to the sand it stands on */ sup: number, /** height of the beach here */ g = 0): number {
   let X = x - o.x, Y = y - o.y, Z = z - o.z; const c = cos(o.a), s = sin(o.a), lx = X * c - Z * s, lz = X * s + Z * c, soft = 1 - o.f
   if (isMould(o.k)) {
     // lightly pressed: it settles, its corners go, a piece of the rim stays in the bucket
     const [w, h] = SIZE[o.k], sag = 1 - 0.09 * soft, lean = soft * 0.05 * (hash(o.s) - 0.5), n = noise3(x * 13 + o.s * 9, y * 13, z * 13), m = noise3(x * 37, y * 37 + o.s * 5, z * 37)
     let e = FORM[o.k]((lx - lean * Y) / (1 + soft * 0.05), Y / sag, lz / (1 + soft * 0.05)) + n * (0.0025 + 0.009 * soft) + m * (0.0015 + 0.0035 * soft)
     if (soft > 0.25) for (let i = 0; i < 4; i++) { const a = hash(o.s + i * 3.1) * TAU, q = w * (0.85 + 0.35 * hash(o.s + i)); if (hash(o.s + i * 7.7) < soft * 1.1) e = smax(e, (0.03 + 0.05 * soft * hash(o.s + i * 5)) - hypot(lx - cos(a) * q, Y - h * (0.82 + 0.2 * hash(o.s + i * 2)), lz - sin(a) * q), 0.02) }
-    // what juts out over the edge of the piece below has nothing to hold it: it slants back, and the rest has fallen
-    if (sup > 0.02) e = smax(e, sup - 0.035 - 0.4 * max(Y, 0), 0.025)
+    // what juts out over the edge of the piece below has nothing to hold it: it breaks off straight, a finger's breadth out, and lies at the bottom as a loose pile
+    if (sup > 0.02) { e = smax(e, sup - 0.035 - 0.07 * max(Y, 0) + n * 0.012 + m * 0.006, 0.008)
+      if (o.v && Y < 0.04) { const F = FORM[o.k](lx, 0.08, lz), k = o.v * max(0, 1 - max(0, F) / 0.09); if (k > 0.01) { const t = 0.24 * k * exp(-(((sup - 0.05) / 0.13) ** 2)); d = smin(d, (y - g - t + 0.015) * 0.75 + n * 0.016 + m * 0.012, 0.03) } } }
     // where it stands on something it has run out a little at the foot
     return smin(d, e, 0.012 + 0.034 * exp(-max(Y, 0) * 22) + 0.012 * soft)
   }
@@ -109,7 +110,7 @@ export class Field {
     before = []; for (const o of this.ops) { if (o.k === 'dig') before.push(o); const r = reach(o); if (r[0] > box[3] || r[3] < box[0] || r[1] > box[4] || r[4] < box[1] || r[2] > box[5] || r[5] < box[2]) continue; if (o.k === 'drip') layDrip(o)
       const a = max(i0, floor((r[0] + this.HALF) / this.cell)), b = min(i1, Math.ceil((r[3] + this.HALF) / this.cell)), c = max(j0, floor((r[1] - LOW) / this.cell)), e = min(j1, Math.ceil((r[4] - LOW) / this.cell)), f = max(k0, floor((r[2] + this.HALF) / this.cell)), h = min(k1, Math.ceil((r[5] + this.HALF) / this.cell))
       const w = b - a + 1, held = isMould(o.k) || o.k === 'drip' || o.k === 'heap', jb = min(ny - 1, max(0, Math.round((o.y - 0.03 - LOW) / this.cell))), sup = new Float32Array(held ? w * (h - f + 1) : 0); if (held) for (let k = f; k <= h; k++) for (let i = a; i <= b; i++) sup[(k - f) * w + i - a] = d[(k * ny + jb) * nx + i]
-      for (let k = f; k <= h; k++) { const z = this.X(k); for (let j = c; j <= e; j++) { const y = this.Y(j); let q = (k * ny + j) * nx + a; for (let i = a; i <= b; i++, q++) { const was = d[q], v = act(o, was, this.X(i), y, z, held ? sup[(k - f) * w + i - a] : -1); if (abs(v - was) > 0.0025) { d[q] = v; hot[q] = 1 } } } } }
+      for (let k = f; k <= h; k++) { const z = this.X(k); for (let j = c; j <= e; j++) { const y = this.Y(j); let q = (k * ny + j) * nx + a; for (let i = a; i <= b; i++, q++) { const was = d[q], v = act(o, was, this.X(i), y, z, held ? sup[(k - f) * w + i - a] : -1, g[k * nx + i]); if (abs(v - was) > 0.0025) { d[q] = v; hot[q] = 1 } } } } }
   }
   /** Not sand but any shape at all, for the moulds themselves. */
   shape(f: (x: number, y: number, z: number) => number) { const { nx, ny } = this; for (let k = 0, q = 0; k < nx; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, q++) { this.d[q] = f(this.X(i), this.Y(j), this.X(k)); this.hot[q] = 1 } this.mark(0, nx - 1, 0, ny - 1, 0, nx - 1) }

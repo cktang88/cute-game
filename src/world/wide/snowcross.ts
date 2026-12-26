@@ -68,20 +68,23 @@ function pose() { if (!chairs) return; for (let k = 0; k < COUNT; k++) { o3.rota
 const E = (t: number) => t * t * (3 - 2 * t)
 /** The lens looks past the rope, not along it: a metre and a half to the outer side. */
 const beside = (o: THREE.Vector3, yaw: number, k: number) => { o.x -= Math.cos(yaw) * 1.5 * k; o.z += Math.sin(yaw) * 1.5 * k }
-function ride(ctx: Ctx, down: boolean) {
-  if (ctx.player.carried) return; const from = down ? L + ARC + 1.8 : 1.8, to = down ? 2 * L + ARC - 2.6 : L - 2.6, yaw = down ? YAW + Math.PI : YAW, start = ctx.player.position.clone(), wait = new THREE.Vector3(), seat = new THREE.Vector3(), eye = new THREE.Vector3(), land = new THREE.Vector3()
+/** `worn`: they come on skis or a board and keep them on; landed() is called where they are set down, or where they step back before the chair comes, and has to carry them on or let them go. */
+export interface Worn { gear: 'ski' | 'board'; paint: [string, string]; landed(yaw: number): void }
+export function ride(ctx: Ctx, down: boolean, worn?: Worn) {
+  if (ctx.player.carried && !worn) return; const from = down ? L + ARC + 1.8 : 1.8, to = down ? 2 * L + ARC - 2.6 : L - 2.6, yaw = down ? YAW + Math.PI : YAW, start = ctx.player.position.clone(), wait = new THREE.Vector3(), seat = new THREE.Vector3(), eye = new THREE.Vector3(), land = new THREE.Vector3()
   { const [x, z] = down ? spot(L - 2.2, -HALF) : spot(2.2, HALF); wait.set(x, heightAt(x, z) + 0.08, z); const [a, c] = down ? spot(-1.2, -HALF - 1.9) : spot(L + 0.5, HALF + 2.1); land.set(a, heightAt(a, c), c) }
   let mine = -1, t = 0, on = -1, off = -1; const rows = (s: number) => ((s - from) % ROUND + ROUND) % ROUND
   // the next one that comes round and is not past the board yet
   { let best = 1e9; for (let k = 0; k < COUNT; k++) { const gone = ROUND - rows(chairAt(k)); if (gone > 0.5 && gone < best) { best = gone; mine = k } } }
   const place = () => { at(chairAt(mine), seat); seat.y -= HANG - 0.06 }
-  const c: Carry = { air: true, sit: false, speed: 0, eye: { at: eye, dist: 7, pitch: 0.16, always: true }, off: () => { quiet.hides = null; hum?.stop(); hum = null }, at(dt, p) {
+  const free_ = (y: number) => { if (worn) worn.landed(y); else ctx.player.carry(null) }
+  const c: Carry = { ...(worn ? { sport: { kind: 'lift' as const, gear: worn.gear, paint: worn.paint } } : {}), air: true, sit: false, speed: 0, eye: { at: eye, dist: 7, pitch: 0.16, always: true }, off: () => { quiet.hides = null; hum?.stop(); hum = null }, at(dt, p) {
     t += dt; const I = ctx.input, free = !I.locked && !ctx.ui.openPanel
-    if (on < 0) { const k = Math.min(1, t / 0.7); p.lerpVectors(start, wait, E(k)); eye.copy(p); eye.y += 0.7; c.speed = k < 1 ? 2 : 0; if (t > 0.8 && free && (Math.hypot(I.move.x, I.move.y) > 0.6 || I.pressed('jump'))) { ctx.player.carry(null); return yaw } if (rows(chairAt(mine)) < 3 && k >= 1) { on = 0; start.copy(p); c.speed = 0; c.sit = true; ctx.audio.play('place', { at: p }); hum ??= ctx.audio.held('reel'); hum.set(0.12, 0.35) } return yaw }
+    if (on < 0) { const k = Math.min(1, t / 0.7); p.lerpVectors(start, wait, E(k)); eye.copy(p); eye.y += 0.7; c.speed = k < 1 ? 2 : 0; if (t > 0.8 && free && (Math.hypot(I.move.x, I.move.y) > 0.6 || I.pressed('jump'))) { free_(yaw); return yaw } if (rows(chairAt(mine)) < 3 && k >= 1) { on = 0; start.copy(p); c.speed = 0; c.sit = true; ctx.audio.play('place', { at: p }); hum ??= ctx.audio.held('reel'); hum.set(0.12, 0.35) } return yaw }
     place(); if (off < 0) { on += dt; p.lerpVectors(start, seat, E(Math.min(1, on / 0.5))); eye.copy(p); eye.y += 0.5; beside(eye, yaw, E(Math.min(1, on / 2.5)))
       if (free && on > 1.2 && I.pressed('jump') && p.y - heightAt(p.x, p.z) > 1.6) { ctx.player.carry(null, v3.set(-Math.cos(yaw) * 1.6, 2.4, Math.sin(yaw) * 1.6)); return yaw }
       if (rows(chairAt(mine)) >= to - from) { off = 0; start.copy(p); c.sit = false } return yaw }
-    off += dt; const k = Math.min(1, off / 0.7); p.lerpVectors(start, land, E(k)); p.y += Math.sin(k * Math.PI) * 0.35; eye.copy(p); eye.y += 0.6; beside(eye, yaw, 1 - E(k)); if (k >= 1) { if (!SAVE.rides++) ctx.ui.toast(down ? 'Down again, sitting. Nobody will ask.' : 'Three ways down: blue, red and black. The chair takes no sides.', { kind: 'info' }); ctx.player.carry(null) } return yaw
+    off += dt; const k = Math.min(1, off / 0.7); p.lerpVectors(start, land, E(k)); p.y += Math.sin(k * Math.PI) * 0.35; eye.copy(p); eye.y += 0.6; beside(eye, yaw, 1 - E(k)); if (k >= 1) { if (!SAVE.rides++) ctx.ui.toast(down ? 'Down again, sitting. Nobody will ask.' : 'Three ways down: blue, red and black. The chair takes no sides.', { kind: 'info' }); free_(yaw) } return yaw
   } }
   if (!SAVE.rides) ctx.ui.toast('The next one is yours. On the way, a jump lets go of it, and the umbrella does the rest.', { kind: 'info' }); ctx.player.carry(c); quiet.hides = () => true
 }

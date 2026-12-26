@@ -37,6 +37,7 @@ import { shopSystems } from './shop/index.ts'
 import { cafeSystems } from './cafe/index.ts'
 import { bakeSystems } from './bake/index.ts'
 import { playSystems } from './play/index.ts'
+import { snowmanSystems } from './snowman/index.ts'
 import { fishSystems } from './fish/index.ts'
 import { travelSystems } from './travel/index.ts'
 import { uiSystems, createUi, createAudio, saveWithWarning } from './ui/index.ts'
@@ -47,6 +48,11 @@ const TEST = q.has('test')
 /** After a lost picture, what that asked for; then ?q= wins, then the player's setting, then a guess. */
 const quality = (back?.q ?? q.get('q') ?? (settings.quality !== 'auto' ? settings.quality : matchMedia('(pointer: coarse)').matches ? 'medium' : 'high')) as Quality
 
+/** The loading screen, src/load/run.js: it stands in the page before this file has come. */
+type Loading = { plan(names: string[]): void; before(name: string): Promise<void> | null; after(name: string): void; done(): void; fail(text: string): void }
+/** Lets the page answer keys between two steps, without the 4 ms a timer costs. */
+const port = new MessageChannel(), breath = () => new Promise<void>(r => { port.port1.onmessage = () => r(); port.port2.postMessage(0) })
+
 async function boot() {
   if (WIDE) await loadWide()
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST })
@@ -56,7 +62,7 @@ async function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   document.getElementById('game')!.appendChild(renderer.domElement)
   setupOnCard(renderer); if (!TEST || q.has('lost')) watchPicture(renderer.domElement, quality)
-  const loader = document.getElementById('loading')!, bar = loader.querySelector<HTMLElement>('.bar i')!
+  const loading = (window as unknown as { __load?: Loading }).__load
 
   const events = new Emitter()
   const spaces = {
@@ -81,17 +87,17 @@ async function boot() {
   valley.setup(events, save, () => ctx.clock.day); leads.setup(events, save); leads.clock = () => ({ day: Math.floor(ctx.clock.day), hour: ctx.clock.hour })
   save.slice('clock', { save: () => ({ h: ctx.clock.hour, d: ctx.clock.day }), load: d => { ctx.clock.hour = d.h; ctx.clock.day = d.d } })
 
-  const systems: System[] = [...worldSystems, ...floraSystems, ...critterSystems, trampleSystem, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, ...cafeSystems, ...bakeSystems, ...fishSystems, ...playSystems, ...travelSystems, interactSystem, ...uiSystems]
-  let n = 0
+  const systems: System[] = [...worldSystems, ...floraSystems, ...critterSystems, trampleSystem, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, ...cafeSystems, ...bakeSystems, ...fishSystems, ...playSystems, ...snowmanSystems, ...travelSystems, interactSystem, ...uiSystems]
+  loading?.plan([...systems.map(s => s.name), 'lod'])
   for (const s of systems) {
-    const t = performance.now()
+    await loading?.before(s.name); const t = performance.now()
     try { await s.setup?.(ctx) } catch (e) { console.error(`[setup ${s.name}]`, e) }
     if (TEST) console.info(`setup ${s.name} ${(performance.now() - t).toFixed(0)}ms`)
-    bar.style.width = `${++n / systems.length * 100}%`; await new Promise(r => setTimeout(r))
+    loading?.after(s.name); await breath()
   }
   if (!q.has('fresh')) save.loadAll()
   await picturesBack(ctx)
-  const AWAY = !TEST || q.has('away'); sweepLod(ctx, Infinity, AWAY); if (TEST) console.info(`setup lod ${lodStats.ms.toFixed(0)}ms, ${lodStats.meshes} meshes`)
+  const AWAY = !TEST || q.has('away'); await loading?.before('lod'); sweepLod(ctx, Infinity, AWAY); loading?.after('lod'); if (TEST) console.info(`setup lod ${lodStats.ms.toFixed(0)}ms, ${lodStats.meshes} meshes`)
   let sweepAt = 1
 
   const update = (dt: number) => {
@@ -121,7 +127,7 @@ async function boot() {
     /** Fixed camera: [x,y,z, lookx,looky,lookz], or null. */
     setCam(a: number[] | null) { free = a },
   }
-  crispSetup(quality); update(1 / 60); render(1 / 60); if (TEST) loader.remove(); else loader.classList.add('done')
+  crispSetup(quality); update(1 / 60); render(1 / 60); loading?.done()
   if (!TEST) {
     void keepIcons()
     const perf = createPerf(ctx, performance.now()), native = renderer.getPixelRatio()
@@ -153,4 +159,4 @@ async function boot() {
   }
   ;(window as any).__ready = true
 }
-boot().catch(e => { console.error('[boot]', e); document.getElementById('loading')!.insertAdjacentHTML('beforeend', '<p>The valley could not load. Try a browser with WebGL 2.</p>') })
+boot().catch(e => { console.error('[boot]', e); (window as unknown as { __load?: Loading }).__load?.fail(/webgl/i.test(String(e)) ? 'This browser gives no 3D picture (WebGL 2). Another browser may, or the same one with its graphics switched on.' : 'Something would not go in its place, and the valley did not open.') })

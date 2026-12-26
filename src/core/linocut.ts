@@ -91,10 +91,13 @@ function nearest(r: number, g: number, b: number, from?: number[]) {
 const VIEW: Record<string, [number, number]> = { keepsake_poem: [0.3, 0.25], 'arched-mirror': [0.4, 0.2], 'ks-page': [0.3, 0.8] }
 /** Pale stones whose colour is too faint to choose an ink: paper is printed with this instead. */
 const TINT: Record<string, number> = { jade: 18, moonstone: 5 }
+/** Things of one kind (`userData.like`) are all seen from where the first of them looked best: the search is the slowest part of a picture. */
+const looked = new Map<string, THREE.Vector3>()
+function seenFrom(r: THREE.WebGLRenderer, o: THREE.Object3D, own: number) { const k = o.userData.like as string | undefined, v = (k && looked.get(k)) || bestView(r, o, own); if (k) looked.set(k, v); return v }
 export function linocut(r: THREE.WebGLRenderer, o: THREE.Object3D, hue: string, name = ''): string {
   const h0 = hex('#' + new THREE.Color(hue).getHexString()).map(v => lin(v / 255)), own = nearest(h0[0], h0[1], h0[2]), view = VIEW[name]
   if (o.userData.clear) o.traverse(m => { const k = (m as THREE.Mesh).material as THREE.Material | undefined; if (k && !Array.isArray(k) && k.transparent && k.opacity < 0.5) m.visible = false })
-  const [c, id, nm] = passes(r, o, view ? dirOf(...view) : bestView(r, o, own)), L = new THREE.Vector3(-0.5, 0.68, 0.54).normalize(), lit = new Float32Array(N * N)
+  const [c, id, nm] = passes(r, o, view ? dirOf(...view) : seenFrom(r, o, own)), L = new THREE.Vector3(-0.5, 0.68, 0.54).normalize(), lit = new Float32Array(N * N)
   if (o.userData.sheet) for (let i = 0; i < N * N * 4; i += 4) { const q = lab(c[i], c[i + 1], c[i + 2]); if (q[0] > 0.84 && Math.hypot(q[1], q[2]) < 0.075) c[i] = c[i + 1] = c[i + 2] = 1 }
   for (let i = 0; i < N * N; i++) { id[i * 4] = Math.round(id[i * 4]); if (c[i * 4 + 3] > 0) lit[i] = (nm[i * 4] * 2 - 1) * L.x + (nm[i * 4 + 1] * 2 - 1) * L.y + (nm[i * 4 + 2] * 2 - 1) * L.z }
   return pull(c, id, lit, own, o.userData.inks ?? 3, undefined, TINT[name])

@@ -17,7 +17,7 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 export const RACK = { x: -62, z: -412, yaw: 0.6 }
 export const DID = { /** best slalom, seconds */ best: 0, runs: 0, /** lanterns, the evening they burn: day number */ lit: 0, evenings: 0, figures: [] as string[] }
 /** Nettle's time, on the post in very large figures. It can be beaten, and Nettle knows it. */
-const NETTLE = 31, NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+const NETTLE = 17, NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
 const secs = (t: number) => `${Math.floor(t)} and ${['', 'a bit', 'a quarter', 'a half', 'three quarters'][Math.min(4, Math.floor((t % 1) * 5))] || 'nothing'}`
 
 // ---------------------------------------------------------------- along a run
@@ -42,7 +42,7 @@ function slalomStep(ctx: Ctx, ox: number, oz: number) {
 function finish(ctx: Ctx) {
   slalom.on = false; const t = slalom.t, n = slalom.n, N = gates.length; DID.runs++; ctx.audio.play('wagon-bell', { volume: 0.7 })
   if (n < N) { ctx.ui.toast(`Down, and ${NUM[n]} of ${NUM[N]} gates. The others will be there next time as well.`, { kind: 'info' }); return }
-  const was = DID.best, better = !was || t < was; if (better) DID.best = t; ctx.ui.toast(`All ${NUM[N]} gates, in ${secs(t)}. ${better ? was ? `Your best so far was ${secs(was)}.` : t < NETTLE ? `The post says NETTLE 31, in very large figures.` : 'Nettle has 31, and has written it on the post in very large figures.' : `Your best is ${secs(was)}.`}${better && t < NETTLE && !(was && was < NETTLE) ? ' It will have to be written smaller.' : ''}`, { kind: 'good' }); ctx.save.write()
+  const was = DID.best, better = !was || t < was; if (better) DID.best = t; ctx.ui.toast(`All ${NUM[N]} gates, in ${secs(t)}. ${better ? was ? `Your best so far was ${secs(was)}.` : t < NETTLE ? `The post says NETTLE 17, in very large figures.` : 'Nettle has 17, and has written it on the post in very large figures.' : `Your best is ${secs(was)}.`}${better && t < NETTLE && !(was && was < NETTLE) ? ' It will have to be written smaller.' : ''}`, { kind: 'good' }); ctx.save.write()
 }
 
 // ---------------------------------------------------------------- lanterns, on the blue run, after dusk
@@ -60,7 +60,8 @@ function lanternStep(ctx: Ctx) {
 }
 let pending = false, gallery: { x0: number; x1: number; z0: number; z1: number; name: string } | null = null
 /** At the bottom, or wherever they stop: the whole run, from its foot. */
-function lookBack(ctx: Ctx) { pending = false; const W = ctx.spaces.world, R = along(0), f = R.at(R.len - 6), y = W.groundAt(f.x + 16, f.z + 14); still(ctx, { from: V3(f.x + 16, y + 3.4, f.z + 14), to: V3(-126, W.groundAt(-126, -500) + 12, -500), fov: 48, secs: 7, kind: 'good', say: 'Fourteen lanterns, all the way up. From the valley it must look as if somebody had drawn a line down the mountain. Somebody has.' }) }
+function lookBack(ctx: Ctx) { pending = false; const W = ctx.spaces.world, P = ctx.player.position, a = Math.atan2(-104 - P.x, -520 - P.z), s = Math.sin(a), k = Math.cos(a), from = V3(P.x - s * 6 + k * 1.7, 0, P.z - k * 6 - s * 1.7); from.y = Math.max(P.y + 1.9, W.groundAt(from.x, from.z) + 1.1) // from behind them, a little to the side: they stand in it and look up at the lights
+  still(ctx, { from, to: V3(from.x + s * 60, from.y + 1.5, from.z + k * 60), fov: 50, secs: 8, face: a, yaw: a + Math.PI, kind: 'good', say: 'Fourteen lanterns, all the way up. From the valley it must look as if somebody had drawn a line down the mountain. Somebody has.' }) }
 
 // ---------------------------------------------------------------- what is drawn on the ice
 interface Loop { i0: number; i1: number; area: number; len: number; x: number; z: number; r: number; round: number; /** turned the other way, radians */ dent: number }

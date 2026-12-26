@@ -2,11 +2,11 @@
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { canGo } from '../layout.ts'
-import { type LandId, landAt, OPEN } from '../lands.ts'
+import { type LandId, landAt, OPEN, SNOW_OPEN } from '../lands.ts'
 import { rng } from '../maths.ts'
 import { addTimber, part, timber, type V3 } from './drift.ts'
 import { wideHeight } from './ground.ts'
-import { ROADS, roadCurves } from './plan.ts'
+import { crossAt, ROADS, roadCurves } from './plan.ts'
 
 /** Placeholders until shop has written them. */
 const SAYS: Partial<Record<LandId, string>> = {
@@ -17,6 +17,8 @@ const SAYS: Partial<Record<LandId, string>> = {
   heath: 'Closed for mending. The wind took the bridge, then the notice about the bridge. This is the second notice.',
   amber: 'Closed for mending. Mind the edge, which is not where it was.',
 }
+/** Round Snow Cross the snow itself is the reason. */
+const DRIFT = ['Beyond this the drifts are deeper than the poles are long. Longer poles have been asked for.', 'Not trodden yet. Whoever goes first is asked to come back and say so.', 'The next house is an hour on, and it is not at home. Soup is the other way.']
 const w = landAt(0, 0), shut = (x: number, z: number) => { landAt(x, z, w); let id: LandId = 'valley', m = 0; for (const k of Object.keys(w) as LandId[]) if (!OPEN.has(k) && w[k] > m) { m = w[k]; id = k } return id }
 export function createBars(ctx: Ctx) {
   const W = ctx.spaces.world, p = part(), R = rng(90210); let any = false
@@ -31,6 +33,6 @@ export function createBars(ctx: Ctx) {
     // the notice
     timber(p, at(-2.7, -0.3, -0.5), at(-2.66, 1.42, -0.5), 0.06, 0.05, { sides: 8, segs: 4, rough: 0.14, seed: R(), square: true }); for (const y of [0.92, 1.1, 1.28]) timber(p, at(-3.14, y, -0.58), at(-2.2, y + 0.02 * (R() - 0.5), -0.58), 0.09, 0.09, { sides: 8, segs: 3, flat: 0.22, rough: 0.06, seed: R(), square: true })
     for (let u = -2.4; u <= 2.5; u += 0.8) { const [X, Z] = g(u, 0), h = wideHeight(X, Z); W.colliders.add({ kind: 'circle', x: X, z: Z, r: 0.42, y0: h - 1, y1: h + 1.1, noClimb: true }) }
-    const [sx, sz] = g(-2.68, -0.9); ctx.interactables.add({ space: 'world', position: new THREE.Vector3(sx, wideHeight(sx, sz) + 1, sz), radius: 1.9, prompt: () => 'Read the notice', interact: () => ctx.ui.toast(SAYS[id] ?? 'Closed for mending.', { title: ROADS[r].pass ? 'Road closed' : 'No way through yet', kind: 'info' }) }) } })
+    const [sx, sz] = g(-2.68, -0.9); ctx.interactables.add({ space: 'world', position: new THREE.Vector3(sx, wideHeight(sx, sz) + 1, sz), radius: 1.9, prompt: () => 'Read the notice', interact: () => ctx.ui.toast(SNOW_OPEN && Math.abs(crossAt(x, z)) < 12 && z < -300 ? DRIFT[r % DRIFT.length] : SAYS[id] ?? 'Closed for mending.', { title: ROADS[r].pass ? 'Road closed' : 'No way through yet', kind: 'info' }) }) } })
   if (any) addTimber(ctx, p, 'bars')
 }

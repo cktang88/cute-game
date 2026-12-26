@@ -12,6 +12,7 @@ import { updateBeacon } from './wide/beacon.ts'
 import { updateLifts } from './wide/lift.ts'
 import { updateOldWood } from './wide/oldwood.ts'
 import { updateRootGate } from './wide/rootgate.ts'
+import { updateWhiteHare } from './wide/whitehare.ts'
 import { updateHamlet } from './wide/hamlet.ts'
 import { updateChairs } from './wide/snowcross.ts'
 import { updateVeil } from './wide/veil.ts'
@@ -48,7 +49,7 @@ const weights = landAt(0, 0); useLands((x, z) => landAt(x, z, weights), (x, z) =
 export const worldSystems: System[] = [
   { name: 'sky', setup(ctx: Ctx) { ctx.save.slice('aurora', auroraSave); updateDaylight(ctx, 0); createSky(ctx); ctx.spaces.world.scene.fog = new THREE.Fog('#cfe0e6', 60, 2000) },
     update(ctx, dt) { updateDaylight(ctx, dt); updateWeather(ctx, dt); updateLeadLight(ctx, dt); if (ctx.space.id === 'world') updateSky(ctx, dt) } },
-  { name: 'terrain', setup(ctx) { createTerrain(ctx) }, update(ctx, dt) { if (ctx.space.id === 'world') { updateBeacon(ctx, dt); updateShelf(ctx); updateKiteDown(ctx, dt); updateLifts(ctx, dt); updateStops(ctx, dt); updateReader(ctx, dt); updateChairs(ctx, dt); updateHamlet(ctx); updateRootGate(ctx, dt); updateOldWood(ctx, dt); updateVeil(ctx); updateRedDoor(ctx, dt); updateTerrain(ctx, eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld)); updateContact(ctx) } } },
+  { name: 'terrain', setup(ctx) { createTerrain(ctx) }, update(ctx, dt) { if (ctx.space.id === 'world') { updateBeacon(ctx, dt); updateShelf(ctx); updateKiteDown(ctx, dt); updateLifts(ctx, dt); updateStops(ctx, dt); updateReader(ctx, dt); updateChairs(ctx, dt); updateHamlet(ctx); updateWhiteHare(ctx, dt); updateRootGate(ctx, dt); updateOldWood(ctx, dt); updateVeil(ctx); updateRedDoor(ctx, dt); updateTerrain(ctx, eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld)); updateContact(ctx) } } },
   { name: 'water', async setup(ctx) { createWater(ctx); askMassif(ctx); createFalls(ctx); await buildRock(); await raiseMassif(ctx); createShore(ctx); createMist(ctx) }, update(ctx, dt) { if (ctx.space.id === 'world') { updateWater(ctx, dt); updateFalls(ctx); updateMist(ctx, ctx.cam.camera.position) } } },
   ...(WIDE ? [{ name: 'outer water', setup(ctx: Ctx) { createWideWater(ctx); setupIce(ctx); setupSnowplay(ctx) }, update(ctx: Ctx, dt: number) { if (ctx.space.id === 'world') { updateIce(ctx, dt); updateSnowplay(ctx) } } }] : []),
   ...(WIDE ? [1, 2, 3, 4].map(k => ({ name: 'outer colours ' + k, setup() { if (k < 4) partColour(k); else wideColour() } })) : []), // each big map in a step of its own, so the loading bar never stands still

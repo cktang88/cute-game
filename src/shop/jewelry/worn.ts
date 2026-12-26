@@ -7,7 +7,9 @@ import { BONES } from '../../critters/species.ts'
 import { getBody, type Body } from '../../critters/body.ts'
 import { Field } from '../../critters/sdf.ts'
 import { lineOf, type Line } from './forms/neck.ts'
-import { metalMaterial, partsWorn } from './model.ts'
+import { SWAYS, metalMaterial, partsWorn } from './model.ts'
+import { swinging } from './swing.ts'
+import { uniforms } from '../../core/uniforms.ts'
 import { chained, decode, PLACE_OF, type Form, type Piece } from './spec.ts'
 
 type P3 = [number, number, number]; type Kind = Parameters<typeof getBody>[0]
@@ -33,10 +35,11 @@ function* lighten(g: THREE.BufferGeometry, cell: number): Slices<THREE.BufferGeo
 const cache = new Map<string, THREE.Object3D>()
 /** The point of a stem that is deep in somebody's hair is left off, or it would come out at the jaw. */
 function blunt(o: THREE.Object3D) {
-  const b = new THREE.Box3().setFromObject(o), cut = b.min.x + (b.max.x - b.min.x) * (o.children.length > 3 ? 0.36 : 0.33)
+  const b = new THREE.Box3().setFromObject(o), cut = b.min.x + (b.max.x - b.min.x) * ((() => { let n = 0; o.traverse(q => { if ((q as THREE.Mesh).isMesh) n++ }); return n })() > 3 ? 0.36 : 0.33)
   // only the stem itself is cut through. Anything hanging from it goes or stays whole, stones and all
   const gone: THREE.Object3D[] = [], c = new THREE.Vector3(); o.updateMatrixWorld(true)
-  o.traverse(m => { const q = m as THREE.Mesh; if (!q.isMesh) return; if ((q.material as THREE.ShaderMaterial).isShaderMaterial) { if (c.setFromMatrixPosition(q.matrixWorld).x < cut) gone.push(q); return } if (q.geometry.index || !q.geometry.attributes.color) return
+  const hung = new Set<THREE.Object3D>(); o.traverse(m => { if (m.parent && hung.has(m.parent)) hung.add(m); else if (m.userData.swing) { hung.add(m); if (c.setFromMatrixPosition(m.matrixWorld).x < cut) gone.push(m) } })
+  o.traverse(m => { const q = m as THREE.Mesh; if (!q.isMesh || hung.has(q)) return; if ((q.material as THREE.ShaderMaterial).isShaderMaterial) { if (c.setFromMatrixPosition(q.matrixWorld).x < cut) gone.push(q); return } if (q.geometry.index || !q.geometry.attributes.color) return
     const g = q.geometry, x = g.attributes.position, up: number[] = [], at = new Map<string, number>(), of = new Int32Array(x.count), find = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, keep: number[] = []
     for (let i = 0; i < x.count; i++) { const k = `${Math.round(x.getX(i) * 2e4)},${Math.round(x.getY(i) * 2e4)},${Math.round(x.getZ(i) * 2e4)}`; let v = at.get(k); if (v === undefined) { at.set(k, v = up.length); up.push(v) } of[i] = v }
     for (let i = 0; i < x.count; i += 3) { const a = find(of[i]); up[find(of[i + 1])] = a; up[find(of[i + 2])] = find(a) }
@@ -257,7 +260,7 @@ function* dress(root: THREE.Object3D, look: CritterLook, b: Body): Slices<Body |
         o = []; root.traverse(q => { if (q.name === 'shop:worn' && !had.has(q)) o.push(q) }); if (!wait) break; off(o); yield* wait }
       yield; cells = o.flatMap(spots); h = { cells, parts: o.map(q => ({ bone: q.parent!.name, o: q.clone() })) }; placed.set(key, h); if (placed.size > 160) placed.delete(placed.keys().next().value!); return o }, off = (o: THREE.Object3D[]) => { for (const q of o) q.removeFromParent() }
     let cells: number[] = [], best = 0, least = 1e9, mine: THREE.Object3D[] = []; for (let k = 0; k < tries; k++) { mine = yield* on(k); let n = 0; for (const c of cells) if (taken.has(c)) n++; if (n < least) { least = n; best = k } if (!n) break; if (k < tries - 1 || best !== k) off(mine); if (k === tries - 1 && best !== k) mine = yield* on(best) }
-    for (const o of mine) { had.add(o); o.userData.soft = SOFT[form(id)] ?? 1; o.userData.touch = least; o.userData.id = id; if (o.userData.wrung) follow(o) } for (const c of cells) taken.add(c)
+    for (const o of mine) { had.add(o); o.userData.soft = SOFT[form(id)] ?? 1; o.userData.touch = least; o.userData.id = id; if (o.userData.wrung) follow(o); const p = decode(id)!; if (SWAYS.has(`${p.form}.${p.design}`)) swinging(o, () => uniforms.uTime.value) } for (const c of cells) taken.add(c)
   }
   return yield* press(root, look, b)
 }
