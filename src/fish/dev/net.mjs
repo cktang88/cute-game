@@ -1,4 +1,4 @@
-/* node src/fish/dev/net.mjs [shots]   the shrimp net with real keys: take it, push after the crowds, lift, keep, pour back, put away. With "shots": pictures in .shots/net-*.jpg */
+/* node src/fish/dev/net.mjs [shots]   the net for sea glass with real keys: take it, push after the patches, lift, keep, pour back, put away. With "shots": pictures in .shots/net-*.jpg */
 import { open } from '../../../tools/lib.mjs'
 const shots = process.argv[2] === 'shots', g = await open({ w: shots ? 1280 : 480, h: shots ? 720 : 270, q: shots ? 'high' : 'low' }), p = g.page
 await p.evaluate(shots => { window.G = __game; window.C = G.ctx; window.net = __fish.net; if (!shots) C.renderer.render = () => {}
@@ -12,10 +12,10 @@ await say('at the rack', () => { C.clock.hour = 11; C.player.teleport(-85.7, 614
 want('taken with E', await p.evaluate(() => { tap('KeyE'); st(0.6); return net.on && !!C.player.carried }))
 await say('to the water', () => { C.cam.yaw = Math.PI; hold(['KeyW']); st(4.5); return { x: net.x, z: net.z, crowds: net.crowds.filter(c => c.on).length } }); await p.evaluate(() => { for (let t = 0; t < 12; t += 1 / 15) { const l = net.crowds.find(c => c.on && far(c) < 3.2 && !c.jumped); if (l) break; hunt(1 / 15, 99) } st(0.1) }); await snap('1push')
 const r = await say('hunting', () => { const n = []; const s = hunt(9, 20); return { s, n: net.n, z: net.z } }); await snap('2hunt')
-const r2 = await say('more', () => { const s = hunt(60, 30); return { s, n: net.n, x: net.x, z: net.z, on: net.on, lock: C.input.locked, panel: C.ui.openPanel, crowds: net.crowds.filter(c => c.on).map(c => [c.x.toFixed(1), c.z.toFixed(1), c.left, c.jumped, __fish.net.shrimps.length]) } }); want('thirty shrimps within 70 s', r2.n >= 30); await snap('3full')
+const r2 = await say('more', () => { const s = hunt(60, 30); return { s, n: net.n, x: net.x, z: net.z, on: net.on, lock: C.input.locked, panel: C.ui.openPanel, crowds: net.crowds.filter(c => c.on).map(c => [c.x.toFixed(1), c.z.toFixed(1), c.left, c.jumped, __fish.net.bits.length]) } }); want('thirty pieces within 70 s', r2.n >= 30); await snap('3full')
 await say('lifted', () => { tap('KeyE'); st(1.4); return document.querySelector('.fish-card')?.innerText }); await snap('4lift'); want('card', await p.evaluate(() => !!document.querySelector('.fish-card')))
-await say('kept', () => { tap('KeyE'); st(0.6); return { bag: C.inventory.count('shrimps'), n: net.n, state: net.state } }); want('five in the bag', await p.evaluate(() => C.inventory.count('shrimps') === Math.floor(__fish.fishLog.haul / 6)))
-await p.evaluate(() => { hunt(40, 12); tap('KeyE'); st(1); tap('KeyF'); st(0.35) }); await snap('5pour'); await say('second, poured back', () => { const b = C.inventory.count('shrimps'); st(2); return { same: C.inventory.count('shrimps') === b, state: net.state } })
+await say('kept', () => { tap('KeyE'); st(0.6); return { bag: C.inventory.count('seaglass'), n: net.n, state: net.state } }); want('three for the bench', await p.evaluate(() => C.inventory.count('seaglass') === Math.floor(__fish.fishLog.most / 10)))
+await p.evaluate(() => { hunt(40, 12); tap('KeyE'); st(1); tap('KeyF'); st(0.35) }); await snap('5pour'); await say('second, poured back', () => { const b = C.inventory.count('seaglass'); st(2); return { same: C.inventory.count('seaglass') === b, state: net.state } })
 await say('empty lift', () => { tap('KeyE'); st(1); const t = document.querySelector('.fish-card h2')?.textContent; tap('Escape'); st(0.6); return [t, net.state, net.on, C.ui.openPanel, C.input.locked] })
 want('put away with F, walks again', await p.evaluate(() => { tap('KeyF'); st(0.5); const z = C.player.position.z, x = C.player.position.x; hold(['KeyS']); st(1); hold([]); return !net.on && !C.player.carried && Math.hypot(C.player.position.x - x, C.player.position.z - z) > 1 }))
 want('no bar, no lock left', await p.evaluate(() => !document.documentElement.classList.contains('carried') && !C.input.locked)); 

@@ -87,7 +87,7 @@ let again = false
 export function music(ctx: Ctx) { if (stage) return false; c = ctx; again = true; open(); for (const b of bodies) heard.add(b.v.id); return true }
 function open() {
   stage = 'gather'; t = 0; n = 0; wait = 0; quiet.hides = i => i.space === 'world' && Math.hypot(i.position.x - C.x, i.position.z - C.z) < 14 && /^(Pick|Pluck|Gather|Shake|Dig|Water|Take|Cut|Harvest)\b/.test(i.prompt() ?? ''); shout = 6; heard.clear(); turned.clear(); guests.on = true; lights(true); const p = spotOf('isolde'), y = heightAt(p.x, p.z)
-  stay = { space: 'world', position: new THREE.Vector3(C.x, heightAt(C.x, C.z) + 0.6, C.z), radius: 11, /** over "Talk to": the green is full of neighbours, and beside any of them nobody would ever see it */ priority: 2.3, prompt: () => stage === 'gather' && ripe && !again && !talking() && !waiting() ? 'Stay for the dance' : null, interact: still }; ripe = false; c.interactables.add(stay)
+  stay = { space: 'world', position: new THREE.Vector3(C.x, heightAt(C.x, C.z) + 0.6, C.z), radius: 11, /** over "Talk to": the green is full of neighbours, and beside any of them nobody would ever see it */ get priority() { return waiting() ? -0.6 : 2.3 }, prompt: () => stage === 'gather' && ripe && !again && !talking() ? 'Stay for the dance' : null, interact: still }; ripe = false; c.interactables.add(stay)
   chair = theChair(); chair.name = 'shop:chair'; chair.position.set(p.x, y, p.z); chair.rotation.set(0, p.yaw, 0.035); chair.traverse(o => { o.userData.noReflect = true }); c.spaces.world.scene.add(chair)
   const id = S.tale.circlet; if (id) { wearIt(body('isolde'), id); const g = person('isolde').gifts; if (!g.includes(id)) g.push(id) }
 }

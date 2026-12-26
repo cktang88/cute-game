@@ -22,9 +22,21 @@ Too slow for every push; the tester runs them in rounds. Run the one that fits a
 | After a change to | Run |
 | --- | --- |
 | the camera, sites, scenes | `tools/lenstest.mjs part=1/4` to `4/4`, `part=card`: nobody takes the lens from a player who pressed nothing |
-| `node tools/scenes.mjs` | the six talks after the repairs and the dance: nothing unasked, E listens, real reloads in between |
+| talks after a repair, the evening | `tools/scenes.mjs`: the six talks and the dance in the built page: nothing unasked, E listens, real reloads in between; `only=dance` for the dance alone |
+| a new land, or what stands in one | `tools/bare.mjs lands=valley,<land>` (limits below; `open=1` only what is open today, `pics=1` pictures of the ten emptiest places, `list=1` what it counts) |
 | anything one opens with E | `tools/seams.mjs part=1/8` to `8/8`, also `space=house save=tools/saves/rich.json` and `way=reload` |
 | anything with a WebGL picture of its own, `core/lost.ts` | `tools/losttest.mjs small`, `mirror`, `outdoors` (a new one goes into the list in `small`) |
 | mountains, rocks, movement | `tools/ringwalk.mjs n=48 part=1/2`, `tools/rescuetest.mjs`, `tools/rescuemap.mjs`, `tools/buried.mjs` |
 | the save, houses that are not home | `tools/oldsaves.mjs json`, `tools/losstest.mjs`, `tools/doorsteptest.mjs` |
 | anything at all, now and then | `tools/monkey.mjs <seed> <how many> <seconds>` |
+
+## No bare lands
+The owner: "make sure there's lots of stuff to do in every new area, make sure none are wide open bare expanses." No land opens that is emptier than the valley, by `tools/bare.mjs` (it exits with 1 when one is):
+
+| Measured | Limit | The valley, 26 December |
+| --- | --- | --- |
+| ground with nothing to do within 40 m | not more than the valley | 20 % (16 % without its passes into shut lands) |
+| largest circle with nothing to do | not wider than the valley's | 109 m to the nearest thing |
+| on foot (4.4 m/s) between two new things in reach or in view, on every road and three lines across | 25 s | kept but for four ways out over the rim, 34 s at most |
+
+Picking, seats, signs, talk and animals do not count as something to do. Quiet places are allowed: on purpose, and with something to see.

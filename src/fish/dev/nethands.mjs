@@ -1,4 +1,4 @@
-/* node src/fish/dev/nethands.mjs [touch|touch wide|pad]: the shrimp net with real fingers on a phone, or with a gamepad. Pictures in .shots/n-*.jpg */
+/* node src/fish/dev/nethands.mjs [touch|touch wide|pad]: the net for sea glass with real fingers on a phone, or with a gamepad. Pictures in .shots/n-*.jpg */
 import { open } from '../../../tools/lib.mjs'
 const which = process.argv[2] ?? 'touch', wide = process.argv[3] === 'wide', T = which === 'touch', W = wide ? 844 : 390, H = wide ? 390 : 844, g = await open(T ? { w: W, h: H, q: 'low', touch: true } : { w: 1000, h: 562, q: 'low' }), p = g.page, say = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, x); if (!v) process.exitCode = 1 }
 const st = s => p.evaluate(s => { for (let t = 0; t < s; t += 1 / 30) __game.step(1 / 30) }, s), shot = async n => { await p.evaluate(() => { __game.render(); __game.render() }); await p.waitForTimeout(600); await p.screenshot({ path: `.shots/n-${which}${wide ? 'w' : ''}-${n}.jpg`, type: 'jpeg', quality: 88, timeout: 120000 }) }, net = f => p.evaluate(`(net => ${f})(__fish.net)`)
@@ -11,6 +11,6 @@ const push = async on => { if (!T) return p.evaluate(on => { __pad.axes[1] = on 
 if (T) await p.evaluate(() => __fish.net.start()); else await press(2); await st(0.6); say('taken', await net('net.on'))
 const z = await net('net.z'); await push(true); await st(6); say('pushes', await net('net.z') > z + 5, `${z.toFixed(1)} ${(await net('net.z')).toFixed(1)}`); await shot('push'); await push(false); await p.evaluate(() => { __fish.net.n = 20 }); await st(0.3)
 if (T) await tap('.pl-bar [data-a=interact]'); else await press(2); await st(1.3); say('lifted', await net("net.state === 'look'")); await shot('lift')
-if (T) await tap('.fish-card .btn >> nth=0'); else await press(2); await st(0.6); say('kept', await p.evaluate(() => __game.ctx.inventory.count('shrimps')) === 3)
+if (T) await tap('.fish-card .btn >> nth=0'); else await press(2); await st(0.6); say('kept', await p.evaluate(() => __game.ctx.inventory.count('seaglass')) === 2)
 if (T) await tap('.pl-bar [data-a=secondary]'); else await press(3); await st(0.5); say('put away', !await net('net.on')); say('nothing left open', await p.evaluate(() => !__game.ctx.input.locked && !__game.ctx.ui.openPanel))
 const e = g.logs.filter(l => /^(error|pageerror)/.test(l)); say('no errors', !e.length, e.slice(0, 3).join(' ')); await g.close()

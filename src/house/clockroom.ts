@@ -119,7 +119,7 @@ async function setIvo() {
   try { void ctx.player.act('pick'); const n = await ctx.ui.dialogue([{ who: '', text: 'It stopped at twenty past seven. The key is in it. What should it say?' }], ['The right time', 'Seven minutes slow, like the others'], { leave: true }); if (n < 0) return; st.ivo = n ? 'slow' : 'right'; did(n ? 'rw-slow' : 'rw-right'); shown = -1; ctx.audio.play('done'); ctx.save.write() } finally { un(); busy = false }
 }
 // drafts; the words are the shop's to change
-const LETTERS = ['"I am fine. The bread here is not."', '"I am fine. They have found another angel."', 'A picture of a cathedral. It is nearly done.', '"I am fine. You would like the bells. They are on time."']
+const LETTERS = ['"It is nearly done. They have found another angel."', '"I have your twenty-sixth. I am so glad that you are fine. So am I. The bread here is square."', 'A drawing of a cathedral. High up on the scaffolding there is somebody very small, waving.', '"You would like the bells. Every one of them is on time. I find that I miss being told."']
 let k = 0
 function jobs() {
   const add = (x: number, y: number, z: number, radius: number, prompt: () => string | null, interact: () => void, priority = 0.3) => { const i: Interactable = { space: 'house', position: new THREE.Vector3(x, y, z), radius, priority, prompt, interact }; bits.push(i); ctx.interactables.add(i) }

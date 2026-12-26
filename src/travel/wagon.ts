@@ -14,7 +14,7 @@ import { type Lamp, lamp } from '../explore/kit.ts'
 import { uncover } from '../explore/map.ts'
 import { state } from '../explore/state.ts'
 import { bar } from '../play/bar.ts'
-import { bodies, release, type Body } from '../shop/folk.ts'
+import { needed, bodies, release, type Body } from '../shop/folk.ts'
 import { bubble, hush, saying } from '../shop/bubble.ts'
 import { heightAt } from '../world/layout.ts'
 import { look } from '../critters/input.ts'
@@ -59,7 +59,7 @@ function roam() {
 }
 /** A neighbour on an errand rides along: one who is outside, free, and not looked at. */
 function take() {
-  const P = ctx.player.position, who = leads.now?.who, c = bodies.filter(b => !b.inside && !b.busy && !b.wait && b.v.name !== who && Math.hypot(b.pos.x - P.x, b.pos.z - P.z) > 40 && !seen(b.pos.x, b.pos.y, b.pos.z)); if (!c.length) return
+  const P = ctx.player.position, who = leads.now?.who, c = bodies.filter(b => !b.inside && !b.busy && !b.wait && !needed.has(b.v.id) && b.v.name !== who && Math.hypot(b.pos.x - P.x, b.pos.z - P.z) > 40 && !seen(b.pos.x, b.pos.y, b.pos.z)); if (!c.length) return
   guest = c[Math.floor(Math.random() * c.length)]; guestSaid = false; guest.busy = 'cafe'; guest.path = []; guest.there = true; guest.look = null; guest.dest = { x: w.x, z: w.z, yaw: w.yaw, seat: 0.01 }
 }
 /** They climb down on the other side and go on with their day. */

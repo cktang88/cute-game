@@ -1,7 +1,7 @@
 /** The floor plan. Pure data and queries. Metres, y up, front door faces +z (south). Attic and cellar sit far off to the side. */
-export type RoomId = 'hall' | 'living' | 'kitchen' | 'bedroom' | 'library' | 'conservatory' | 'studio' | 'gallery' | 'bathroom' | 'attic' | 'cellar' | 'terrace' | 'cafe' | 'lighthouse' | 'clockroom'
+export type RoomId = 'hall' | 'living' | 'kitchen' | 'bedroom' | 'library' | 'conservatory' | 'studio' | 'gallery' | 'bathroom' | 'attic' | 'cellar' | 'terrace' | 'cafe' | 'lighthouse' | 'clockroom' | 'chambers'
 export type Side = 'n' | 's' | 'e' | 'w'
-export type ZoneId = 'main' | 'attic' | 'cellar' | 'cafe' | 'lighthouse' | 'clockroom'
+export type ZoneId = 'main' | 'attic' | 'cellar' | 'cafe' | 'lighthouse' | 'clockroom' | 'chambers'
 export interface Room {
   id: RoomId; name: string; zone: ZoneId; x0: number; x1: number; z0: number; z1: number; h: number
   ceil: 'beams' | 'flat' | 'coffer' | 'glass' | 'lantern' | 'slope' | 'vault' | 'gable' | 'slats' | 'bower' | 'open'; /** wall height where the ceiling slopes */ eave?: number
@@ -28,6 +28,8 @@ export const ROOMS: Room[] = [
   { ...R('lighthouse', 'The lighthouse', 'lighthouse', [156.9, 163.1, -3.1, 3.1], 4.4, 'beams', 'none', 0, [], 'Everything in it is round, except the days.'), round: true },
   // behind the dial of the village clock (clockroom.ts): Wick's, and there only while somebody is inside
   { ...R('clockroom', 'Behind the clock', 'clockroom', [187.0, 193.0, -3.1, 3.1], 4.5, 'gable', 'tongue', 0, [], 'It is always a little late up here.'), eave: 2.15 },
+  // under the inn's northern dormer (chambers.ts): Sable's, on the same terms
+  { ...R('chambers', 'Chambers', 'chambers', [217.2, 222.8, -2.7, 2.7], 3.7, 'gable', 'tongue', 0, [], 'It smells of ink, and slightly of jam.'), eave: 2.35 },
 ]
 export const room = (id: RoomId) => ROOMS.find(r => r.id === id)!
 export const WALL = 0.15
@@ -64,7 +66,7 @@ export const OPENINGS: Opening[] = [
   o('attic-e', 'window', 'attic', 'e', 0, 2.2, 0.6, 2.8, { arched: true, bars: [4, 5] }), o('attic-w', 'window', 'attic', 'w', 0, 1.6, 0.7, 2.6, { arched: true, bars: [4, 4] }),
   o('cellar-e', 'window', 'cellar', 'e', 1.6, 1.0, 1.75, 2.4, { bars: [3, 2] }),
   o('cafe-door', 'front', 'cafe', 's', 126.8, 1.2, 0, 2.6, { arched: true }), o('cafe-s', 'window', 'cafe', 's', 131.2, 4.6, 0.95, 3.1, { bars: [8, 4] }), o('cafe-e1', 'window', 'cafe', 'e', -1.55, 1.3, 1.15, 3.0, { arched: true, bars: [3, 4] }), o('cafe-e2', 'window', 'cafe', 'e', 1.55, 1.3, 1.0, 3.0, { arched: true, bars: [3, 4] }), o('cafe-w', 'window', 'cafe', 'w', 0, 1.7, 1.3, 3.0, { shape: 'moon', bars: [4, 4] }), o('cafe-n', 'window', 'cafe', 'n', 132.35, 1.3, 1.25, 2.85, { bars: [3, 4] }),
-  o('tower-door', 'front', 'lighthouse', 's', 160, 1.22, 0, 2.55, { arched: true }), o('tower-e', 'window', 'lighthouse', 'e', 0, 0.8, 2.0, 3.35, { arched: true, bars: [2, 3] }), o('tower-n', 'window', 'lighthouse', 'n', 160, 1.05, 1.04, 2.3, { arched: true, bars: [2, 3] }), o('clock-dial', 'window', 'clockroom', 's', 190, 2.5, 0.92, 3.42, { shape: 'moon', bars: [1, 1] }), o('clock-n', 'window', 'clockroom', 'n', 190, 0.9, 2.55, 3.45, { shape: 'moon', bars: [2, 2] }), o('tower-w', 'window', 'lighthouse', 'w', 0, 1.0, 1.5, 3.0, { arched: true, bars: [2, 3] }),
+  o('tower-door', 'front', 'lighthouse', 's', 160, 1.22, 0, 2.55, { arched: true }), o('tower-e', 'window', 'lighthouse', 'e', 0, 0.8, 2.0, 3.35, { arched: true, bars: [2, 3] }), o('tower-n', 'window', 'lighthouse', 'n', 160, 1.05, 1.04, 2.3, { arched: true, bars: [2, 3] }), o('sable-w', 'window', 'chambers', 'w', 0, 1.5, 0.8, 2.0, { bars: [2, 2] }), o('clock-dial', 'window', 'clockroom', 's', 190, 2.5, 0.92, 3.42, { shape: 'moon', bars: [1, 1] }), o('clock-n', 'window', 'clockroom', 'n', 190, 0.9, 2.55, 3.45, { shape: 'moon', bars: [2, 2] }), o('tower-w', 'window', 'lighthouse', 'w', 0, 1.0, 1.5, 3.0, { arched: true, bars: [2, 3] }),
 ]
 /** Stairs climb north along the hall's west wall. */
 export const STAIR = { x0: -2.4, x1: -1.25, z0: -3.1, z1: 1.0, steps: 15, rise: 0.226 }
@@ -76,7 +78,7 @@ export const SPOTS = {
 /** Not in the house at all: other people's places. */
 export const away = (id: string) => id === 'cafe' || theirs(id)
 /** Somebody else's home: nothing in it is yours, none of it is saved or decorated. */
-export const theirs = (id: string) => id === 'lighthouse' || id === 'clockroom'
+export const theirs = (id: string) => id === 'lighthouse' || id === 'clockroom' || id === 'chambers'
 /** The rooms of the house itself. */
 export const HOUSE = ROOMS.filter(r => !away(r.id))
 export const owned = new Set<RoomId>(['hall', 'living', 'kitchen', 'bedroom'])
@@ -122,5 +124,5 @@ export function houseGround(x: number, z: number) {
   return -Infinity
 }
 export const ZONES: Record<ZoneId, { x0: number; x1: number; z0: number; z1: number; h: number }> = {
-  main: { x0: -16.8, x1: 17, z0: -11.8, z1: 11.4, h: 6.6 }, attic: { x0: 55.5, x1: 65.1, z0: -3.9, z1: 3.9, h: 4.25 }, cellar: { x0: -65.5, x1: -56.1, z0: -3.7, z1: 3.7, h: 3.5 }, cafe: { x0: 124.7, x1: 135.3, z0: -4, z1: 4, h: 3.9 }, lighthouse: { x0: 156.4, x1: 163.6, z0: -3.6, z1: 3.6, h: 4.8 }, clockroom: { x0: 186.5, x1: 193.5, z0: -3.6, z1: 3.6, h: 4.9 },
+  main: { x0: -16.8, x1: 17, z0: -11.8, z1: 11.4, h: 6.6 }, attic: { x0: 55.5, x1: 65.1, z0: -3.9, z1: 3.9, h: 4.25 }, cellar: { x0: -65.5, x1: -56.1, z0: -3.7, z1: 3.7, h: 3.5 }, cafe: { x0: 124.7, x1: 135.3, z0: -4, z1: 4, h: 3.9 }, lighthouse: { x0: 156.4, x1: 163.6, z0: -3.6, z1: 3.6, h: 4.8 }, clockroom: { x0: 186.5, x1: 193.5, z0: -3.6, z1: 3.6, h: 4.9 }, chambers: { x0: 216.7, x1: 223.3, z0: -3.2, z1: 3.2, h: 4.1 },
 }

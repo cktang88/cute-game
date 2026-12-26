@@ -292,7 +292,7 @@ const SNOW_LIGHT = /* glsl */`
 if (tSnow > .01){ vec3 snL = uAtmos[0].xyz, snV = normalize(cameraPosition - vW); float snD = distance(cameraPosition, vW), snN = dot(tNrm, snL), snA = max(dot(diffuseColor.rgb, vec3(.333)), .01), snS = dot(reflectedLight.directDiffuse, vec3(.333)) / snA, day = 1. - uAtmos[4].w;
   float snF = smoothstep(-.10, 1.05, snN); vec3 snK = mix(vec3(.56, .64, .96), vec3(1.0, .965, .90), smoothstep(.15, .66, snN)) * mix(.42, 1.10, snF);
   reflectedLight.directDiffuse *= mix(vec3(1.), mix(vec3(1.), snK, day), tSnow);
-  vec3 snI = reflectedLight.indirectDiffuse; float snG = dot(snI, vec3(.2126, .7152, .0722)); snI = mix(snI, snG * mix(vec3(.98, 1.0, 1.10), vec3(.84, .93, 1.38), day), .82) * (.72 + .45 * max(dot(tNrm, vec3(0., 1., 0.)), 0.)); snI += snI * vec3(-.10, .05, .35) * tTrod;
+  vec3 snI = reflectedLight.indirectDiffuse; float snG = dot(snI, vec3(.2126, .7152, .0722)); snI = mix(snI, snG * mix(vec3(.98, 1.0, 1.10), vec3(.84, .93, 1.38), day), .82 * (1. - min(uAtmos[24].z, .9))) * (.72 + .45 * max(dot(tNrm, vec3(0., 1., 0.)), 0.)); snI += snI * vec3(-.10, .05, .35) * tTrod;
   reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, snI, tSnow);
   float snQ = glint(vW.xz, normalize(snV + snL), snD) * (1. - .8 * tTrod) * smoothstep(60., 25., snD); reflectedLight.directSpecular += snQ * tSnow * vec3(1., .97, .92) * (.25 + 2.2 * snS) * mix(2.4, 3.4, day);
 }`

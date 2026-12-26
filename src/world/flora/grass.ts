@@ -102,9 +102,11 @@ vec3 gN; vec4 bladePos(){
   vec3 gn = normalize(vec3(mix(a-b,c-d,f.y), spacing, mix(a-c,b-d,f.x)));
   // Clumps: neighbours lean together and share a height, so the meadow has tufts and partings.
   vec2 cw = xz*.85 + vec2(sin(xz.y*1.7),cos(xz.x*1.9))*.35, cid = floor(cw); float ch = mix(hash2(cid), aRnd.z, .35), ca = hash2(cid+7.)*6.283;
-  float tuss = 1.;
+  float tuss = 1., stand = .5, lawn = 0.;
   #ifdef WIDE
-  if (away) { float th = hash2(floor(cw*.62)+31.); tuss = mix(.72, 1.75, smoothstep(.55,.95,th)*(1.-m.b)); }   // here and there a tussock stands up out of the turf
+  if (away) { float th = hash2(floor(cw*.62)+31.); tuss = mix(.72, 1.75, smoothstep(.55,.95,th)*(1.-m.b));
+    // The downs are a patchwork: long standing hay in drifts, sheep-short lawn between, each some ten metres across, with ragged edges.
+    float pw = drift(xz*2.6+53.) + .45*drift(xz.yx*6.1+11.) + (ch-.5)*.5; stand = smoothstep(-.1,.28,pw)*(1.-m.b)*(1.-m.a); lawn = smoothstep(-.12,-.45,pw)*(1.-m.a); tuss *= mix(1.,1.65,stand)*mix(1.,mix(.45,.95,smoothstep(7.,15.,dist)),lawn); }   // here and there a tussock stands up out of the turf
   #endif
   float thatch = step(aRnd.w, .36); float h = m.r*mix(mix(.42,1.05,aRnd.z), .16+.3*aRnd.z, thatch)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*tuss*mix(.58,1.,smoothstep(-.42,-.12,turf(xz)+(ch-.5)*.22))*.95*keep*smoothstep(0.,.9,g.a);
   if (uSward < .5) h = max(h, mix(.07,.17,aRnd.z)*mix(.7,1.3,ch)*(1.+smoothstep(12.,60.,dist)*.9)*smoothstep(5.,14.,dist)*keep*smoothstep(0.,.4,g.a));   // mown lawns still have a pile
@@ -132,7 +134,7 @@ vec3 gN; vec4 bladePos(){
   vec3 root = gc*mix(mix(vec3(.36,.47,.46), vec3(.62,.68,.55), thatch), vec3(.72,.8,.78), max(far,m.b*.6));
   if (uSward > .5) { root = gc*vec3(.4,.52,.48); tip = mix(gc*mix(vec3(.9,1.05,.95),vec3(2.15,1.75,1.15),aRnd.x*aRnd.x), tip, .3); }
   #ifdef WIDE
-  if (away) { tip = mix(tip, gc*1.18, uSward*.6); root = mix(root, gc*vec3(.8,.88,.84), mix(.6, .75, uSward)); }   // on short downland turf a tuft starts in the ground's own colour
+  if (away) { tip = mix(tip, gc*mix(vec3(1.05,1.12,.9), vec3(1.85,1.6,1.), aRnd.z*aRnd.z)*mix(.8,1.2,ch), uSward*.6); root = mix(root, gc*vec3(.8,.88,.84), mix(.6, .4, uSward)); }   // on short downland turf a tuft starts in the ground's own colour
   #endif
   vG = mix(root, mix(tip, gc*1.12, far*.75), pow(t, mix(uSward > .5 ? .75 : 1.55,.7,far)));
   // Beyond the reach of real flowers a few blades carry their colours, so far banks still show drifts.
@@ -142,13 +144,16 @@ vec3 gN; vec4 bladePos(){
   vG *= mix(vec3(1.), hue, (.45+.55*t)*(1.-.75*m.a)*mix(1.,.8,far));
   float pool = smoothstep(-.35,.45,drift(xz.yx*.55+17.)+(ch-.5)*.35); vG *= mix(mix(vec3(.56,.68,.74),vec3(1.06,1.02,.94),pool), vec3(1.), max(far*.6, max(uSward*.6, m.b*.7)));   // the field has quiet dark stretches and bright ones
   vG *= mix(vec3(1.), vec3(.6,.76,.88), m.a*(1.-far*.7));   // under trees the floor drops into cool, deep green
+  #ifdef WIDE
+  if (away) { vG = mix(vG, gc*mix(.92,1.12,t), lawn*.55*(1.-uSward)); vG *= mix(vec3(1.), vec3(1.42,1.24,.66), lawn*.85*(1.-uNight)); vG = mix(vG, mix(gc*vec3(.62,.74,.78), vec3(.6,.5,.29)*mix(.85,1.25,aRnd.z), smoothstep(.35,1.,t+far*.3)*mix(.35,1.,aRnd.w)), stand*.78*(1.-uNight)*(1.-uSward*.35)); }
+  #endif
   vG = mix(vG, gc*mix(.62,.42,m.a), foot*.75*(1.-far)*(1.-uSward));
   float dr = abs(sin(xz.x*.043+sin(xz.y*.031)*2.1)*cos(xz.y*.052+sin(xz.x*.027)*1.7)), fl = smoothstep(55.,95.,dist)*step(aRnd.y,.34)*(1.-smoothstep(.1,.24,dr))*(1.-m.a)*(1.-m.b);
   vG = mix(vG, aRnd.z<.4 ? vec3(.62,.6,.55) : aRnd.z<.75 ? vec3(.36,.27,.62) : vec3(.68,.5,.1), fl*t*.85);
   vG = mix(vG, vG*vec3(1.6,1.42,1.5)+vec3(.05,.055,.03), smoothstep(.06,.4,max(length(tr.xy),tr.z*.8))*(.25+.75*t));   // flattened blades show their paler backs
   { vec3 even = gc*mix(vec3(.8,.84,.8), vec3(.98,1.02,.94), t); vG = mix(vG, even, uNight*mix(.88,.94,hush)); }
   #ifdef WIDE
-  if (away) vG = mix(vG, dot(vG, vec3(.3,.6,.1))*vec3(.98,1.08,.6), .42*(1.-uNight))*mix(.86, 1., uNight);   // open downs in full sun: salt-bleached, not neon
+  if (away) vG = mix(vG, dot(vG, vec3(.3,.6,.1))*vec3(1.02,1.06,.62), .55*(1.-uNight))*mix(.86, 1., uNight);   // open downs in full sun: salt-bleached, not neon
   #endif
   vG *= 1. + gust*t*.95*(1.-m.a)*(1.-.6*uNight);                                              // gusts silver the meadow as they roll over
   vB = vec4(t, mix(max(mix(.35,1.,t),max(foot*.72,uSward*.86)),1.,far*.8), mix(.95,.35,far), side); vGn = gn; return vec4(p,1.); }`
