@@ -1,6 +1,7 @@
 /** The loaf on the board: rounded, floured, cut with a blade, and watched through the oven door. Units as the cafe's: the loaf is about 1 across the shoulders. */
 import * as THREE from 'three'
 import { Dressing } from './set.ts'
+import { settings } from '../../core/settings.ts'
 import { lookOf, type Look } from '../looks.ts'
 import { hearth, indoors, NOISE_SUMS, Paw, room, S, steelMaterial, V, woodMaterial } from '../../cafe/cup/kit.ts'
 import { lens } from '../../cafe/cup/lens.ts'
@@ -134,7 +135,7 @@ export class LoafStage {
   puff(x: number, z: number, n: number, y = 0.12, wide = 0.3) { for (let i = 0; i < n; i++) { const o = (this.dn = (this.dn + 1) % 260) * 7, a = this.dn * 2.4, q = (this.dn * 0.618) % 1, r = Math.sqrt(q) * wide; this.dp.set([x + Math.cos(a) * r, y, z + Math.sin(a) * r, Math.cos(a) * 0.12, y > 0.5 ? -0.3 : 0.5 + q * 0.6, Math.sin(a) * 0.12, 1], o) } }
   /** The oven and the finished loaf are looked at from lower down. */
   private sink = 0
-  private frame(w: number, h: number, dt: number) { const a = w / Math.max(1, h), c = this.cam, want = this.view === 'oven' || this.view === 'done' ? 1 : 0; this.turn += (want - this.turn) * (1 - Math.exp(-dt * 2.6)); const k = this.turn; this.sink += ((this.view === 'done' ? 1 : 0) - this.sink) * (1 - Math.exp(-dt * 2.6)); const q = this.sink; c.aspect = a; c.fov = a < 1.1 ? 2 * Math.atan(0.27 / a) * 57.2958 : 24; c.updateProjectionMatrix(); c.position.set(0.15 - 0.5 * k, 6.0 - 2.9 * k - 0.95 * q, 4.3 + 0.7 * k + 0.35 * q); c.lookAt(0.02, 0.22 + 0.12 * k + 0.10 * q, 0.12); c.updateMatrixWorld(); this.framed = true }
+  private frame(w: number, h: number, dt: number) { const a = w / Math.max(1, h), c = this.cam, want = this.view === 'oven' || this.view === 'done' ? 1 : 0; const go = settings.calmCamera || settings.reducedMotion ? 1 : 1 - Math.exp(-dt * 2.6); /* a steady camera cuts instead of swinging */ this.turn += (want - this.turn) * go; const k = this.turn; this.sink += ((this.view === 'done' ? 1 : 0) - this.sink) * go; const q = this.sink; c.aspect = a; c.fov = a < 1.1 ? 2 * Math.atan(0.27 / a) * 57.2958 : 24; c.updateProjectionMatrix(); c.position.set(0.15 - 0.5 * k, 6.0 - 2.9 * k - 0.95 * q, 4.3 + 0.7 * k + 0.35 * q); c.lookAt(0.02, 0.22 + 0.12 * k + 0.10 * q, 0.12); c.updateMatrixWorld(); this.framed = true }
   aim(nx: number, ny: number, out: THREE.Vector2) { if (!this.framed) return out; const v = V(nx, ny, 0.5).unproject(this.cam).sub(this.cam.position), hit = (y: number) => { const t = (y - this.cam.position.y) / v.y; return [this.cam.position.x + v.x * t, this.cam.position.z + v.z * t] }; let [x, z] = hit(0.5); for (let i = 0; i < 5; i++) { const [a, b] = hit(this.height(x, z)); x = (x + a) / 2; z = (z + b) / 2 } return out.set(x, z) }
   height(x: number, z: number) { const o = this.u.uSize.value, q = Math.min(1, Math.hypot(x / o.x, z / o.z)); return o.y * (0.16 + (0.36 + 0.14 * this.round) * Math.pow(1 - q ** 2.5, 0.44)) }
   /** what the shape of the shadow hangs on, last time */ private cast = 0

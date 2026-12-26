@@ -1,6 +1,7 @@
 /** What every baking picture shares: the table, the window's light, the oven it all goes into, a paw and some flour in the air. */
 import * as THREE from 'three'
 import { hearth, indoors, Paw, room, V, woodMaterial } from '../../cafe/cup/kit.ts'
+import { settings } from '../../core/settings.ts'
 import { Dressing } from './set.ts'
 import { lens } from '../../cafe/cup/lens.ts'
 export class Bench {
@@ -19,7 +20,7 @@ export class Bench {
   /** Where the eye is: over the table, or lower down for the oven and the end. */
   protected eye(low: number) { this.cam.position.set(0.1 - 0.35 * low, 6.6 - 2.5 * low, 3.9 + 0.9 * low); this.cam.lookAt(0.03, 0.05 + 0.1 * low, 0.14) }
   private low = 0; private sink = 0; private set = new Dressing()
-  private frame(w: number, h: number, dt: number) { const a = w / Math.max(1, h), c = this.cam; this.low += ((this.hot || this.showing ? 1 : 0) - this.low) * (1 - Math.exp(-dt * 2.6)); c.aspect = a; c.fov = a < 1.1 ? 2 * Math.atan(0.262 / a) * 57.2958 : 24; c.updateProjectionMatrix(); this.eye(this.low); this.sink += ((this.showing ? 1 : 0) - this.sink) * (1 - Math.exp(-dt * 2.6)); if (this.sink > 0.001) { c.position.y -= 0.95 * this.sink; c.position.z += 0.45 * this.sink; c.lookAt(0.03, 0.05 + 0.1 * this.low + 0.08 * this.sink, 0.14) } c.updateMatrixWorld(); this.framed = true }
+  private frame(w: number, h: number, dt: number) { const a = w / Math.max(1, h), c = this.cam; const go = settings.calmCamera || settings.reducedMotion ? 1 : 1 - Math.exp(-dt * 2.6); this.low += ((this.hot || this.showing ? 1 : 0) - this.low) * go; c.aspect = a; c.fov = a < 1.1 ? 2 * Math.atan(0.262 / a) * 57.2958 : 24; c.updateProjectionMatrix(); this.eye(this.low); this.sink += ((this.showing ? 1 : 0) - this.sink) * go; if (this.sink > 0.001) { c.position.y -= 0.95 * this.sink; c.position.z += 0.45 * this.sink; c.lookAt(0.03, 0.05 + 0.1 * this.low + 0.08 * this.sink, 0.14) } c.updateMatrixWorld(); this.framed = true }
   /** Pointer to a place on the table, at a height. */
   aim(nx: number, ny: number, out: THREE.Vector2, y = 0.35) { if (!this.framed) return out; const v = V(nx, ny, 0.5).unproject(this.cam).sub(this.cam.position), t = (y - this.cam.position.y) / v.y; return out.set(this.cam.position.x + v.x * t, this.cam.position.z + v.z * t) }
   /** Light, oven, paw and the picture itself. `rest`: how high the paw hangs over the table, up and pressed. */
