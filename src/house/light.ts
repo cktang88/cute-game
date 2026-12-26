@@ -4,8 +4,10 @@ import { GU } from './garden.ts'
 import { uniforms } from '../core/uniforms.ts'
 import { rng, noise } from '../world/layout.ts'
 import { HU } from './mats.ts'
-import { ROOMS, ZONES, inRoom, owned, passages, room, WALL, type Room, type ZoneId } from './plan.ts'
+import { ROOMS, ZONES, inRoom, owned, passages, room, roomAt, WALL, type Room, type ZoneId } from './plan.ts'
 import { emitters, type Emitter } from './shell.ts'
+import { home } from './home.ts'
+import { finish } from './surfaces.ts'
 export interface Glow { x: number; y: number; z: number; c: THREE.Color; e: number; r: number; fire?: boolean }
 const STEP = 0.32
 export const sun = new THREE.Vector3(0.4, 0.6, 0.6), sunCol = new THREE.Color(), state = { day: 1, golden: 0, lamp: 0, sunI: 4 }
@@ -73,6 +75,13 @@ export function clockLight(h: number, time: number) {
   HU.uLampK.value = state.lamp; const fl = 0.86 + 0.09 * Math.sin(time * 7.3) * Math.sin(time * 3.1) + 0.05 * Math.sin(time * 17); HU.uFireE.value.set('#ff9a5c').multiplyScalar(2.0 * fl * (0.35 + 0.65 * state.lamp))
   if (zone === 'cafe') HU.uAmbE.value.multiplyScalar(0.2 + 0.24 * day).multiply(tmp.set('#ffffff').lerp(WARM, WET.shut))
   if (WET.k > 0.001 && zone === 'cafe') { const k = WET.k * day; state.sunI *= 1 - 0.93 * k; HU.uBounceE.value.multiplyScalar(1 - 0.9 * k); HU.uSkyE.value.lerp(tmp.set('#c9d6da').multiplyScalar(3.3), k); HU.uLampK.value = Math.max(HU.uLampK.value, 0.62 * k) }
+}
+/** Eyes get used to a dark room: between bottle-green walls everything is lit up to about twice as much, in a second or so. */
+let eye = 1, eyeRoom = '', eyeTo = 1
+export function grow(p: { x: number; z: number }, dt: number) {
+  const r = roomAt(p.x, p.z), L = r && home.looks[r.id], k = L ? L.wall + L.trim + L.floor : ''
+  if (L && k !== eyeRoom) { eyeRoom = k; const l = (id: string) => { tmp.set(finish(id).swatch); return tmp.r * 0.3 + tmp.g * 0.59 + tmp.b * 0.11 }; eyeTo = Math.max(1, Math.min(2.1, (0.27 / (l(L.wall) * 0.45 + l(L.trim) * 0.3 + l(L.floor) * 0.25 + 0.02)) ** 0.5)) }
+  eye += (eyeTo - eye) * Math.min(1, dt * 2.4); for (const u of [HU.uSkyE, HU.uBounceE, HU.uAmbE]) u.value.multiplyScalar(eye); HU.uLampK.value *= 1 + (eye - 1) * 0.6
 }
 const tmp = new THREE.Color(), WARM = new THREE.Color(2.1, 1.62, 1.12)
 /** Average light at a point, for things that do not use the house materials (animals, flowers). */

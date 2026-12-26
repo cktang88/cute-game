@@ -24,7 +24,7 @@ const V = () => new THREE.Vector3(), cl = THREE.MathUtils.clamp, sm = THREE.Math
 export type Kind = 'skis' | 'board' | 'skates'
 interface Feel { name: string; /** how long until a lean has come */ lean: number; /** fastest turn, rad/s */ turn: number; /** what the edge holds sideways, m/s2 */ hold: number; /** thickness of the air */ drag: number; rub: number; /** pushing along on the flat: up to, how hard */ push: [number, number]; pop: number }
 export const FEEL: Record<Kind, Feel> = {
-  skis: { name: 'Skis', lean: 0.13, turn: 1.75, hold: 8.6, drag: 0.0165, rub: 0.32, push: [3.4, 3.2], pop: 2.6 },
+  skis: { name: 'Skis', lean: 0.13, turn: 1.85, hold: 12, drag: 0.0165, rub: 0.32, push: [3.4, 3.2], pop: 2.6 },
   board: { name: 'Snowboard', lean: 0.27, turn: 1.15, hold: 7.4, drag: 0.018, rub: 0.36, push: [2.6, 2.6], pop: 3.1 },
   skates: { name: 'Skates', lean: 0.2, turn: 1.5, hold: 8.4, drag: 0.016, rub: 0.05, push: [7.2, 2.5], pop: 2.3 },
 }
