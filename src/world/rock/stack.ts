@@ -82,15 +82,15 @@ export function skin(blocks: Block[], level: number, ground: (x: number, z: numb
 export function* skinSlowly(blocks: Block[], level: number, ground: (x: number, z: number) => number, into: Mesh, only?: Set<Block>, grow = 0): Generator<void, void> {
   const inside = (p: V3, near: Near[]) => { let m = 1e9; for (const b of near) { if (p[0] < b.x0 || p[0] > b.x1 || p[1] < b.y0 || p[1] > b.y1 || p[2] < b.z0 || p[2] > b.z1) continue; let a = -1e9; for (const q of b.cuts) { const k = q.n[0] * p[0] + q.n[1] * p[1] + q.n[2] * p[2] - q.d; if (k > a) { a = k; if (a > m) break } } if (a < m) m = a } return m }
   const kin = around(blocks)
-  for (const b of blocks) if (!only || only.has(b)) { b.solids.forEach((c, i) => {
+  for (const b of blocks) if (!only || only.has(b)) for (const [i, c] of b.solids.entries()) {
     const by = kin.get(b)!, m = mesh(), near = b.bevel * 3.2, own = b.solids, deep: number[] = [], over: number[] = []
     carve(m, grow ? c.map(q => ({ ...q, d: q.d + grow })) : c, { bevel: b.bevel, chip: .55, seed: b.seed + i, level, y0: b.y0 + (b.y1 - b.y0) * .12, y1: b.y1, open: p => {
       const away = inside(p, by), up = p[1] - ground(p[0], p[2]); deep.push(away); over.push(up); let o = Math.min(smooth(-.05, near, away), .35 + .65 * smooth(-.1, near * 1.2, up))
       own.forEach((k, q) => { if (q !== i) { let a = -1e9; for (const u of k) a = Math.max(a, u.n[0] * p[0] + u.n[1] * p[1] + u.n[2] * p[2] - u.d); o = Math.min(o, smooth(-.02, b.bevel * 1.7, a)) } }); return o } })
-    const gone = (p: V3) => p[1] < ground(p[0], p[2]) - .25 || inside(p, by) < -.12, dead: boolean[] = []; for (let v = 0; v < deep.length; v++) dead.push(over[v] < -.25 || deep[v] < -.12)
+    yield; const gone = (p: V3) => p[1] < ground(p[0], p[2]) - .25 || inside(p, by) < -.12, dead: boolean[] = []; for (let v = 0; v < deep.length; v++) dead.push(over[v] < -.25 || deep[v] < -.12)
     const map = new Map<number, number>(), take = (v: number) => { let k = map.get(v); if (k === undefined) { map.set(v, k = into.P.length / 3); into.P.push(m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]); into.N.push(m.N[v * 3], m.N[v * 3 + 1], m.N[v * 3 + 2]); into.S.push(m.S[v * 4], m.S[v * 4 + 1], m.S[v * 4 + 2], m.S[v * 4 + 3]) } return k }
-    for (let t = 0; t < m.I.length; t += 3) { const [a, q, e] = [m.I[t], m.I[t + 1], m.I[t + 2]]; if (dead[a] && dead[q] && dead[e]) { const mid = (i: number, j: number, l: number): V3 => [0, 1, 2].map(k => (m.P[i * 3 + k] + m.P[j * 3 + k] + m.P[l * 3 + k]) / 3) as V3; if ([mid(a, q, e), mid(a, a, q), mid(q, q, e), mid(e, e, a)].every(gone)) continue } into.I.push(take(a), take(q), take(e)) }
-  }); yield }
+    for (let t = 0; t < m.I.length; t += 3) { if (t % 600 === 597) yield; const [a, q, e] = [m.I[t], m.I[t + 1], m.I[t + 2]]; if (dead[a] && dead[q] && dead[e]) { const mid = (i: number, j: number, l: number): V3 => [0, 1, 2].map(k => (m.P[i * 3 + k] + m.P[j * 3 + k] + m.P[l * 3 + k]) / 3) as V3; if ([mid(a, q, e), mid(a, a, q), mid(q, q, e), mid(e, e, a)].every(gone)) continue } into.I.push(take(a), take(q), take(e)) }
+    yield }
 }
 
 export interface Turf extends Mesh { /** roots for anything that wants to grow: x y z, and which way is over the edge */ roots: [number, number, number, number, number][] }

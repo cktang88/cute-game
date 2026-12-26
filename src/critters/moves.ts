@@ -45,6 +45,12 @@ const topAt = (c: Collider, x: number, z: number, sp: Space) => {
   if (c.kind !== 'circle' || c.r < 0.5) return c.y1!
   const g = Math.min(c.y1!, sp.groundAt(c.x, c.z)), u = Math.min(1, Math.hypot(x - c.x, z - c.z) / (c.r * 1.06)) ** 2.6; return g + (c.y1! - g) * Math.max(0.3, (1 - u) ** (1 / 2.6))
 }
+/** How deep a body of radius r is inside whatever it is deepest in. */
+export const sunk = (near: Collider[], x: number, z: number, y: number, r: number) => {
+  let m = 0; for (const c of near) { if (y > (c.y1 ?? Infinity) || y + 0.8 < (c.y0 ?? -Infinity)) continue; const dx = x - c.x, dz = z - c.z; if (c.kind === 'circle') { m = Math.max(m, r + c.r - Math.hypot(dx, dz)); continue }
+    const a = c.yaw ?? 0, q = Math.cos(a), w = Math.sin(a), ex = Math.abs(dx * q - dz * w) - c.hx, ez = Math.abs(dx * w + dz * q) - c.hz; m = Math.max(m, r - (ex > 0 && ez > 0 ? Math.hypot(ex, ez) : Math.max(ex, ez))) }
+  return m
+}
 /**
  * Keeps a body of radius r out of everything solid. `y` is the highest the feet have been this step, so that a landing is a landing and not a
  * shove off the side; `step` is what they may simply walk up. Never faster than `most` metres, or whoever ends up inside something is flung.
@@ -71,6 +77,8 @@ export function push(p: { x: number; y: number; z: number }, r: number, near: Co
     }
   }
   const mx = p.x - X0, mz = p.z - Z0, l = Math.hypot(mx, mz); if (l > most) { p.x = X0 + mx / l * most; p.z = Z0 + mz / l * most }
+  // between a wall and a table the last to push must not win: whoever stands clear stays clear, and is stopped rather than carried backwards (whoever does not stand clear is let out as before)
+  if (!out && (l > 1e-6) && sunk(near, was.x, was.z, p.y, r) <= 0.1 && ((p.x - was.x) * (X0 - was.x) + (p.z - was.z) * (Z0 - was.z) < 0 || sunk(near, p.x, p.z, p.y, r) > 0.1)) { p.x = was.x; p.z = was.z }
   // whatever pushed, nobody is ever pushed through a railing
   if (out) for (const c of near) if (c.rail && c.kind === 'box' && p.y <= c.y1! && p.y >= c.y0! && !(umbrella && c.hop !== undefined && p.y > c.hop - 0.15)) {
     const dx = p.x - c.x, dz = p.z - c.z; if (dx * dx + dz * dz > (c.hx + 1) ** 2) continue

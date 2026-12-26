@@ -145,7 +145,7 @@ export function forge(p: Piece) {
     put(a, 0, 0.235, 0.115); if (b) { const th = Math.max(0.42, (s.reach(a, 0.115, 0) + s.reach(b, 0.068, 0)) / (R + 0.07)); s.fit(i => { put(b, -th - i * 0.04, 0.19, 0.068); put(c ?? b, th + i * 0.04, 0.19, 0.068) }) }
     if (d !== 'plain') for (const k of [-1, 1]) for (const [th, L] of [[b ? 0.72 : 0.42, 0.2], [b ? 1.1 : 0.86, 0.16]]) s.fit(i => { const t = up - k * (th + i * 0.05), X = V(k * Math.sin(t), 0.12, -k * Math.cos(t)).normalize(), Z = V(Math.cos(t), 0, Math.sin(t)), Y = new THREE.Vector3().crossVectors(Z, X); rung(t, 0.013); s.ornament(d, L, new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(P(t, 0.18, R + 0.008)), 0.014) })
     // white lavender, tucked through the bars on both sides and leaning back from the stone
-    if (p.sprig) for (const k of [-1, 1]) for (let i = 0; i < 4; i++) { const th = k * ((b ? 0.66 : 0.4) + i * 0.33), t0 = up - th, t1 = t0 - k * 0.3, r = R + 0.045, y = 0.2 - i * 0.012; s.lavender(P(t0, y - 0.02, r), P(t1, y + 0.12 - (i % 2) * 0.05, r + 0.03), 0.05, P(t0 + k * 0.06, lowY(fr(t0)) + 0.01, R + 0.02)) }
+    if (p.sprig) for (const k of [-1, 1]) for (let i = 0; i < 4; i++) { const th = k * ((b ? 0.66 : 0.4) + i * 0.33), t0 = up - th, t1 = t0 - k * 0.3, r = R + 0.045, y = 0.2 - i * 0.012; s.lavender(P(t0, y - 0.02, r), P(t1, y + 0.12 - (i % 2) * 0.05, r + 0.03), 0.05, P(t0 + k * 0.06, lowY(fr(t0)) + 0.004, R + 0.008)) }
   } else {
     const R = 0.45, el = (t: number, y: number, r = R) => V(Math.cos(t) * r, 0.16 + y, Math.sin(t) * r * 0.86), face = p.metal === 'grass' ? 0.036 : 0.026
     if (p.metal === 'grass') s.wire(circle(48, t => el(t, 0)), 0.042, { closed: true })

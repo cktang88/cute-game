@@ -180,6 +180,7 @@ export const STREAMS: readonly Stream[] = [
 export interface Pool { id: string; x: number; z: number; rx: number; rz: number; level: number; deep: number; ice?: true; hot?: true }
 export const POOLS: readonly Pool[] = [
   { id: 'tarn', x: 133, z: -584, rx: 41, rz: 30, level: 79, deep: 3, ice: true },
+  { id: 'dew', x: 238, z: 408, rx: 7, rz: 6, level: 29.2, deep: 0.8 },
   { id: 'stillwater', x: -392, z: 339, rx: 38, rz: 51, level: 0, deep: 2.2 },
   { id: 'lilies', x: -307, z: 408, rx: 23, rz: 27, level: 0, deep: 1.2 },
   { id: 'choir', x: -373, z: 488, rx: 21, rz: 18, level: 0, deep: 0.9 },
@@ -218,5 +219,15 @@ export function chalkAt(x: number, z: number, out: [number, number] = [0, 0], re
 }
 /** The walking dunes: how high the sand lies here, 0 in a hollow .. 1 on a crest. The sea wind pushes them north-east: a long bare slope behind, a steep one ahead. */
 export function duneForm(x: number, z: number) { const v = ((x * 0.8 - z * 0.6) + 20 * fbm(x * 0.021, z * 0.021, 2)) / 31, f = v - Math.floor(v); return f < 0.74 ? Math.pow(f / 0.74, 1.5) : 1 - smooth(0.74, 0.99, f) }
+/** Field walls on the downs. They stop of themselves at roads, sites and the cliff's edge. */
+export const WALLS: readonly (readonly V2[])[] = [
+  [[112, 352], [134, 362], [158, 366], [184, 378], [214, 380], [246, 388], [278, 402], [304, 424]],
+  [[184, 378], [180, 404], [184, 430], [178, 452], [182, 478], [196, 502], [200, 528]],
+  [[278, 402], [270, 428], [272, 458], [262, 484], [266, 512], [252, 530]],
+  [[181, 410], [158, 416], [140, 430], [137, 456], [144, 478], [158, 496], [178, 508]],
+  [[200, 512], [224, 508], [248, 514], [266, 508]],
+  [[304, 424], [318, 452], [314, 484], [330, 508]],
+  [[96, 430], [90, 452], [100, 476], [112, 492]],
+]
 /** The painted canyon, cut into the red table. */
 export const CANYON: readonly V2[] = [[636, 57], [636, 117], [656, 161], [648, 204], [636, 245], [604, 270], [552, 279]]
