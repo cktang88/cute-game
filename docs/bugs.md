@@ -39,6 +39,9 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T30 | A picked flower is forgotten when the save is opened at another picture quality, and stands there again | pick, change the quality, reload | 3 | flora | fixed: kept in the save until it would have grown back |
 | T31 | The bucket beside the river rod cannot be looked into while the first rod is a task: "Fish here" is lifted over it | new game, stand at the bucket | 2 | interface | fixed (`tools/pintest.mjs`) |
 | T32 | Indoors the lens leaps past door posts and walls, up to 68 m/s of itself in a single picture; 6 to 10 % of the time over 5 m/s | Turn or run in any room, `tools/glide.mjs` on 204e5956 | 2 | critters, fixed by the tester | fixed: it glides, at most 3 m/s and a little more while one runs or turns (under sloping roofs up to 11), and a wall that comes between meanwhile opens; `tools/glide.mjs`, `tools/indoor.mjs`, `tools/arch.mjs` |
+| T33 | Climbing the mountain ring, one is held by nothing one can see: the rim line in `canGo`, in 30 of 48 climbs, often on a green slope that invites one up | `tools/climber.mjs`, table in `climbing.md` | 2 | explore | open |
+| T34 | All open land: `canGo` stopped 459 of 8960 walks where nothing is to be seen, most at the ring, the border of the chalk coast (530,663), the west shore (-312,640) and 9,614 in the north | `tools/unseen.mjs part=1/2` | 2 | explore, wide country | open |
+| T35 | Shelf, water butt, plinths, crates in the garden and the compost bay held one up to the sky | jump on them, open the umbrella over them | 3 | gather | fixed, `tools/unseen.mjs` |
 
 ## Gathering
 
@@ -180,6 +183,7 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U63 | Loading tips: dry, some wrong about where a thing is, keyboard keys for a gamepad | Loading screen | 2 | director | fixed: rewritten; all 60 walked by script, four had the wrong neighbour. tools/tiptest.mjs |
 | U64 | A new player sees a nameless animal with round ears on the loading screen instead of the red panda they will be | Loading screen | 2 | UI | fixed. tools/loadtest.mjs |
 | U65 | Nobody finds the way out of the valley: the map is blank where the passes are | Map | 1 | owner, through the director | fixed: ring of mountains with a gap at each open pass, the road there in pencil, "to the sea" and, once open, "to the snow" by hand; the map opens on the whole ring. Shut passes are not drawn. src/explore/waysout.ts, tools/mapknown.mjs |
+| U66 | The painting of the valley on the big map is half again too large since the country grew to 1536 m: roads, woods and river stand up to 80 m from where they are, and the valley's edge shows far outside the ring | Map | 1 | UI | fixed: its size comes from the numbers of the world, not from the style sheet. tools/mapknown.mjs |
 | U56 | Notices lie over a talk, and the oldest is lost when more than four come | Any talk | 2 | shop's day-four player | fixed: none over a talk, one over a scene, three elsewhere; the others wait and lose no time. tools/talktest.mjs |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).

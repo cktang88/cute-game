@@ -87,7 +87,7 @@ function lamp(ctx: Ctx, q: Small) { S.lamps.push(q.n); ctx.audio.play('ting', { 
 function lift(ctx: Ctx, f: (typeof ferns)[number]) {
   if (ctx.player.carried) return; const P = ctx.player, from = P.position.clone(), eye = new THREE.Vector3(from.x, from.y + 1, from.z), hand = new THREE.Vector3(), feet = new THREE.Vector3(), dirX = Math.sin(f.q.yaw), dirZ = Math.cos(f.q.yaw), face = Math.atan2(f.q.x - from.x, f.q.z - from.z); let t = 0
   const c: Carry = { air: true, speed: 0, hands: [hand, hand], eye: { at: eye, dist: 9, pitch: 0.12, always: true }, off: () => { quiet.hides = null; f.to = 0 }, at(dt, p) {
-    t += dt; const k = Math.min(1, t / 0.45); f.to = t < 0.45 ? 0 : Math.min(1, (t - 0.45) / 1.7); f.u = E(f.to); tip(f.q, f.u, hand); feet.copy(hand); feet.y = Math.max(heightAt(hand.x, hand.z), hand.y - 1.35); p.lerpVectors(from, feet, E(k)); eye.set(p.x, eye.y + (Math.max(from.y + 1, p.y + 0.4) - eye.y) * Math.min(1, dt * 2.4), p.z)
+    t += dt; const k = Math.min(1, t / 0.45); f.to = t < 0.45 ? 0 : Math.min(1, (t - 0.45) / 1.7); f.u = E(f.to); tip(f.q, f.u, hand); feet.copy(hand); feet.y = Math.max(heightAt(hand.x, hand.z), hand.y - 0.85); p.lerpVectors(from, feet, E(k)); eye.set(p.x, eye.y + (Math.max(from.y + 1, p.y + 0.4) - eye.y) * Math.min(1, dt * 2.4), p.z)
     if (f.to >= 1) { if (!S.ferns++) ctx.ui.toast('It has been rolled up since spring, waiting for somebody to pull. Now the umbrella.', { kind: 'info' }); P.carry(null, new THREE.Vector3(dirX * 4.5, 8.5, dirZ * 4.5)) } return face + (f.q.yaw - face) * E(Math.min(1, t / 1.2)) } }
   ctx.audio.play('rustle', { at: from }); P.carry(c); quiet.hides = () => true
 }

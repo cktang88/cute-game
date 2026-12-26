@@ -111,6 +111,7 @@ void snowVeil(){ vec3 d = vWp-cameraPosition, p = uPlayer.xyz+vec3(0.,.5,0.)-cam
 
 function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, body: [number, number]) {
   const own = { uLod: { value: new THREE.Vector4(...lod) }, uBend: { value: bend }, uBody: { value: new THREE.Vector2(...body) } }
+  m.userData.lod = own.uLod.value
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uSunColor: uniforms.uSunColor }, shared, own, trampleUniforms)
     s.vertexShader = (depth ? '#define FLORA_DEPTH\n' : '') + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT)

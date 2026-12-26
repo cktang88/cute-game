@@ -1,7 +1,8 @@
 /**
  * Levels of detail for merged places. A place is one mesh per material; this cuts it into 14 m cells, makes three coarser versions of
  * each cell by pulling vertices together, and writes one index buffer with a section for each pass: main view, lake mirror, near shadow, far shadow.
- * Still one draw call. Coarse versions are made in a worker in the first seconds, heaviest and nearest place first; until then a mesh draws in full.
+ * Still one draw call. Coarse versions are made in a worker in the first seconds, those that save most first. Until then a mesh near by draws in full,
+ * one further off waits: not in the lake mirror, no shadow, and beyond HOLD metres not at all, or the first seconds of a game would cost three times what comes after.
  */
 import * as THREE from 'three'
 import type { Ctx, Quality } from '../core/types.ts'
@@ -14,14 +15,18 @@ export const FROM: Record<Quality, [number, number, number]> = { high: [15, 42, 
 const SHADOW: Record<Quality, [number, number, number]> = { high: [1, 24, 70], medium: [2, 20, 55], low: [2, 0, 28] } // level near, reach of the near section, reach of the far one
 
 const jobs: Lod[] = [], live: Lod[] = []
-let main: THREE.Camera | null = null
+let main: THREE.Camera | null = null, broken = false
+const HOLD = 45, ball = new THREE.Vector3()
+/** Metres from the eye to the nearest point of a mesh's ball. */
+const off = (m: THREE.Mesh, e: THREE.Vector3) => { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere!; return Math.max(0, ball.copy(b.center).applyMatrix4(m.matrixWorld).distanceTo(e) - b.radius) }
 class Lod {
   cells: Cell[] = []; ready = false; dead = false; sig = ''; sec = [0, 0, 0, 0, 0]; idx!: Uint32Array | Uint16Array; full: number
   constructor(public mesh: THREE.Mesh, public ox: number, public oz: number, public leaf: boolean, public small: boolean, /** how much further off the coarse levels begin: over 1 for open stonework that would come apart */ public fine = 1) {
-    this.full = mesh.geometry.index!.count; const g = mesh.geometry, set = (i: number) => g.setDrawRange(this.sec[i], this.sec[i + 1] - this.sec[i])
-    mesh.onBeforeRender = (_r, _s, cam) => { if (this.ready) set(cam === main ? 0 : 1) }
+    this.full = mesh.geometry.index!.count; const g = mesh.geometry, set = (i: number) => mesh.geometry.setDrawRange(this.sec[i], this.sec[i + 1] - this.sec[i])
+    const wait = (far: number) => { if (main && !broken && !this.ready && !mesh.userData.fused && off(mesh, main.position) > far) g.setDrawRange(0, 0) }, whole = () => { if (!this.ready && g.drawRange.count === 0) g.setDrawRange(0, Infinity) }
+    mesh.onBeforeRender = (_r, _s, cam) => { if (this.ready) set(cam === main ? 0 : 1); else wait(cam === main ? HOLD : -1) }; mesh.onAfterRender = whole
     // the first cascade is the narrow one
-    mesh.onBeforeShadow = (_r, _o, _c, sc) => { if (this.ready) set(2 / sc.projectionMatrix.elements[0] < 60 && !low ? 2 : 3) }; mesh.onAfterShadow = () => { if (this.ready) set(0) }
+    mesh.onBeforeShadow = (_r, _o, _c, sc) => { if (this.ready) set(2 / sc.projectionMatrix.elements[0] < 60 && !low ? 2 : 3); else wait(mesh.geometry.boundingSphere && mesh.geometry.boundingSphere.radius > 25 ? -1 : 20) /* what is strewn over the whole country is mostly far */ }; mesh.onAfterShadow = () => { if (this.ready) set(0); else whole() }
   }
   attrs() { const g = this.mesh.geometry, at: Attrs = {}; for (const k in g.attributes) at[k] = { a: g.attributes[k].array as Float32Array, n: g.attributes[k].itemSize }; return at }
   take(b: Built) {
@@ -64,7 +69,7 @@ const hands: Hand[] = [], done: [Lod, Built][] = [], HANDS = Math.max(1, Math.mi
 function hand(): Hand | null {
   const free = hands.find(h => !h.l); if (free || hands.length >= HANDS) return free ?? null
   const h: Hand = { w: new Worker(new URL('./lod.worker.ts', import.meta.url), { type: 'module' }), l: null }; hands.push(h)
-  h.w.onmessage = e => { if (h.l) done.push([h.l, e.data]); h.l = null }; h.w.onerror = e => { console.warn('[explore] no levels of detail:', e.message); jobs.length = 0; h.l = null }; return h
+  h.w.onmessage = e => { if (h.l) done.push([h.l, e.data]); h.l = null }; h.w.onerror = e => { console.warn('[explore] no levels of detail:', e.message); jobs.length = 0; h.l = null; broken = true }; return h
 }
 function send(h: Hand, l: Lod) { h.l = l; h.w.postMessage({ at: l.attrs(), idx: new Uint32Array(l.mesh.geometry.index!.array), leaf: l.leaf, ox: l.ox, oz: l.oz }) }
 /** For tools/cost.mjs: true until every coarse level is in place and the small meshes are fused. */
@@ -74,9 +79,9 @@ let turn = 0, fusedAll = false; const last = new THREE.Vector3(1e6, 0, 0)
 export function updateLod(ctx: Ctx) {
   main = ctx.cam.camera; quality = ctx.quality; low = quality === 'low'; const e = main.position
   const jump = Math.hypot(last.x - e.x, last.z - e.z) > 12; last.copy(e)
-  // the heaviest near ones first: what counts is triangles saved, by how near they are. Answers are taken up at the top of a frame, one a frame
+  // those first whose coarse version saves most from where one stands: near by it saves nothing. Answers are taken up at the top of a frame, one a frame
   const got = done.shift(); if (got) { const [l, b] = got; if (!l.dead) { l.take(b); l.pick(e, ctx.quality) } }
-  else if (jobs.length) { const h = hand(); if (h) { let b = 0, bw = -1; jobs.forEach((j, i) => { const w = j.full / (25 + Math.hypot(j.ox - e.x, j.oz - e.z)); if (w > bw) { bw = w; b = i } }); send(h, jobs.splice(b, 1)[0]) } }
+  else if (jobs.length) { const h = hand(); if (h) { let b = 0, bw = -1; jobs.forEach((j, i) => { const d = off(j.mesh, e) + j.mesh.geometry.boundingSphere!.radius * .5, w = j.full * (d > HOLD ? 3 : d > 42 ? .8 : d > 15 ? .5 : .2); if (w > bw) { bw = w; b = i } }); send(h, jobs.splice(b, 1)[0]) } }
   else if (!hands.some(h => h.l) && !lodBusy() && ctx.time > rest) { fusedAll = fuseSome(ctx.renderer, ctx.spaces.world.scene, () => main!, shape); rest = fusedAll ? ctx.time + 20 : 0; for (const h of hands.splice(0)) h.w.terminate() /* each holds on to some hundred megabytes; the next one is quickly made */ }
   // at walking pace one buffer rewrite a frame is plenty; after a teleport, catch up at once
   for (let i = jump ? live.length : Math.min(16, live.length); i-- > 0;) { const l = live[turn++ % live.length]; if (!l.mesh.userData.fused && l.mesh.visible && l.mesh.parent?.visible && l.pick(e, ctx.quality) && !jump) break }

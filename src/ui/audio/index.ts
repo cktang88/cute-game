@@ -15,6 +15,7 @@ import { musicDev } from './dev.ts'
 import { babble, PENTA, RECIPES, sing, TUNED, type Sound } from './sfx.ts'
 import { listen, Works } from './works.ts'
 import { landOf, landsAt, surfAt } from './lands.ts'
+import { way } from '../../through/way.ts'
 import { player } from './songbook.ts'
 import { leads } from '../../core/leads.ts'
 import { valley } from '../../core/valley.ts'
@@ -74,6 +75,7 @@ export function makeAudio(ctx: Ctx): AudioExtra {
       if (story === 'slopes' && cold < 0.02) story = null // carried off, or gone home with the skis on
       if (cold > 0.4 && (iceT -= gone) < 0) { iceT = (dark ? 22 : 50) * (0.5 + Math.random()); go('ice-sing', { at: TARN, volume: dark ? 0.8 : 0.5 }) }
       const pl: Place = { hour: h, indoors: inside, gust: Math.min(1, g * s * 1.1), forest: Math.min(1, f + 0.2), height: heightAt(p.x, p.z), river: river.d, riverPan: river.pan, lake: lakeDistAt(p.x, p.z), lakePan: where(96, p.y, -56).pan, falls: fd, fallsPan: where(falls.x, p.y, falls.z).pan, cave: inside ? 0 : Math.max(0, 1 - gd / 16), fire: inside ? api.fire : 0, meadow: 0.4 + 0.6 * meadowAt(p.x, p.z), land, surf: surfAt(p.x, p.z, land) }
+      if (way.inside) { const s = (a: number, b: number) => { const t = Math.max(0, Math.min(1, (way.u - a) / (b - a))); return t * t * (3 - 2 * t) }, deep = Math.min(s(210, 224), 1 - s(302, 315)); /* through the mountain: the wood stays behind, it drips, and past the hall there is the sea */ pl.gust *= 1 - 0.85 * deep; pl.forest *= 1 - deep; pl.meadow *= 1 - deep; pl.cave = Math.max(pl.cave, deep * 0.6); pl.surf = Math.max((pl.surf ?? 0) * (1 - deep), 0.75 * s(258, 314)) }
       const wk = listen(p.x, p.z, (x, z) => where(x, p.y, z).pan); amb.update(t, pl, wk.wheel?.k ?? 0, wk.wheel?.pan ?? 0, gone); works.update(t, wk, inside)
       // a shooting star (world/sky.ts draws them, from the same clock): a small chime, for those who are out
       const sA = Math.floor(T / (day.shower ? 9 : 83)), sB = Math.floor(T / (day.shower ? 6.5 : 131)); if (sA !== starA || sB !== starB) { const one = sA === starA + 1 || sB === starB + 1; starA = sA; starB = sB; if (one && !inside && c.clock.night > 0.5) go('star', { volume: day.shower ? 0.6 : 1, pitch: 2 ** ((PENTA[Math.random() * 5 | 0] + (mus.key !== null ? shiftFor(mus.key) : 0)) / 12) }) }

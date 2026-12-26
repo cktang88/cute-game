@@ -1,9 +1,9 @@
 /* The small things of Snow Cross: the hare followed through all its holes on foot, bell, fire, door; each hole off the runs and in reach. With only that district open. `node src/world/dev/snowsmall.mjs` */
 import assert from 'node:assert/strict'
 import { open } from '../../../tools/lib.mjs'
-const g = await open({ w: 960, h: 540, q: 'medium', params: '&wide=snow' }), p = g.page; p.setDefaultTimeout(500000)
+const g = await open({ w: 960, h: 540, q: 'medium', params: '' }), p = g.page; p.setDefaultTimeout(500000)
 const r = await p.evaluate(async () => {
-  const c = __game.ctx, P = c.player.position, H = await import('/src/world/wide/whitehare.ts'), L = await import('/src/world/layout.ts'), W = await import('/src/world/wide/plan.ts'), G = await import('/src/world/wide/ground.ts'), out = { hare: [], press: [], where: [] }; c.clock.hour = 11
+  const c = __game.ctx, P = c.player.position, H = await import('/src/world/wide/whitehare.ts'), L = await import('/src/world/layout.ts'), W = await import('/src/world/wide/plan.ts'), G = await import('/src/world/wide/ground.ts'), out = { hare: [], press: [], where: [] }; c.clock.day = 3; c.clock.hour = 11
   const press = re => { const i = [...c.interactables].filter(i => i.space === 'world' && i.position.distanceTo(P) < i.radius && re.test(i.prompt() ?? '')).sort((a, b) => a.position.distanceTo(P) - b.position.distanceTo(P))[0]; if (!i) return null; const q = i.prompt(); i.interact(); return q }
   for (const [x, z] of H.HOLES) out.where.push([x, z, +W.runAt(x, z).toFixed(1), +W.tarnAt(x, z).toFixed(1), +W.crossAt(x, z).toFixed(1), +G.roadDist(x, z).toFixed(1), +L.slopeAt(x, z).toFixed(2)])
   for (let i = 0; i < H.HOLES.length; i++) { const [x, z] = H.HOLES[i]; c.player.teleport(x + 2.2, z, -Math.PI / 2); __game.step(1); const q = press(/ears/); __game.step(i === 7 ? 7 : 3.4); out.hare.push([q, H.hareTest.S.hole]) }

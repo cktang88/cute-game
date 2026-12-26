@@ -8,10 +8,10 @@ import { wideReady } from '../world/wide/ground.ts'
 import { clearGround } from '../world/flora/api.ts'
 import { removeShrubs } from '../world/flora/scatter.ts'
 import { Batch } from './batch.ts'
-import { basketPole, basket, beeModel, beePine, buckBerries, buckItem, buckthorn, CLOTH_R, clothModel, clothRail, clothRoll, creel, creelPost, gardenLie, glasswort, marshFloor, GX, GZ, HANKS, hedgeFloor, HOLLOW, oneBerry, RAIL_Z, redItem, saltGarden, sluiceBoard, SQUARES, tussock, weaverPlace, WORK } from './coastmodels.ts'
+import { basketPole, basket, beeModel, beePine, buckBerries, buckItem, buckthorn, CLOTH_R, clothModel, clothRail, clothRoll, creel, creelPost, gardenLie, glasswort, marshFloor, GX, GZ, HANKS, hedgeFloor, HOLLOW, oneBerry, RAIL_Z, redItem, saltGarden, sluiceBoard, SQUARES, tussock, weaverFloor, weaverPlace, WORK } from './coastmodels.ts'
 import { after, burst, chipBurst, collect, contact, ease, note, sound, tween } from './fx.ts'
 import { at, hash1, Sculpt, TAU } from './geo.ts'
-import { bakeShadows, fixed, updateFixed } from './lod.ts'
+import { bakeShadows, fixed, fixedJobs, updateFixed } from './lod.ts'
 import { plantMat, plantWindMat } from './materials.ts'
 import { extraParts, type Part } from './models.ts'
 
@@ -54,7 +54,7 @@ function layHedge() {
   BUSHES.forEach(([bx, bz, k], i) => { const { x, z } = spot(HEDGE, bx, bz), c = spot(HEDGE, bx * 1.02, bz + 1.25), y = y0(x, z), b = bushes[i]; b.root = hold('buckthorn', x, y - 0.3, z, HEDGE.yaw + i * 2.1); b.root.rotation.order = 'YXZ'; b.root.scale.setScalar(k); const leaf = new THREE.Group(), fr = new THREE.Group(); b.root.add(leaf, fr); b.fruit = fr
     jobs.push(() => { fixed(ctx, leaf, () => buckthorn(i * 3 + 1), { far: 2.6 }) }, () => { fixed(ctx, fr, () => buckBerries(i * 3 + 1), { shadow: false, far: 2.6 }); fr.visible = day() >= S.bush[i] }, () => { const cy = y0(c.x, c.z), g = clothModel((u, v) => { const w = Math.cos(HEDGE.yaw), q = Math.sin(HEDGE.yaw); return y0(c.x + u * w + v * q, c.z - u * q + v * w) - cy }); b.cloth = new THREE.Mesh(g, plantMat); b.cloth.position.set(c.x, cy, c.z); b.cloth.rotation.y = HEDGE.yaw; b.cloth.receiveShadow = true; b.cloth.visible = false; ctx.spaces.world.scene.add(b.cloth) }) })
   FILL_IN.forEach(([x, z, k], i) => { const p = spot(HEDGE, x, z), h = hold('hedge', p.x, y0(p.x, p.z) - 0.32, p.z, i * 1.9); h.scale.set(k, k * (0.9 + 0.25 * hash1(i)), k); jobs.push(() => { fixed(ctx, h, () => buckthorn(i * 4 + 2), { far: 2.6 }) }) })
-  { const hy = y0(HEDGE.x, HEDGE.z), h = hold('hedge-floor', HEDGE.x, hy, HEDGE.z, HEDGE.yaw); jobs.push(() => { fixed(ctx, h, () => hedgeFloor((x, z) => { const p = spot(HEDGE, x, z); return y0(p.x, p.z) - hy }, [...BUSHES, ...FILL_IN]), { far: 1.6, shadow: false }) }) }
+  { const hy = y0(HEDGE.x, HEDGE.z), h = hold('hedge-floor', HEDGE.x, hy, HEDGE.z, HEDGE.yaw); jobs.push(...fixedJobs(ctx, h, () => hedgeFloor((x, z) => { const p = spot(HEDGE, x, z); return y0(p.x, p.z) - hy }, [...BUSHES, ...FILL_IN]), { far: 1.6, shadow: false })) }
   const r = spot(HEDGE, RAIL.x, RAIL.z), h = hold('cloth-rail', r.x, y0(r.x, r.z), r.z, HEDGE.yaw + 1.2); jobs.push(() => { fixed(ctx, h, clothRail) }, () => { rail = mesh('roll', clothRoll); rail.position.set(0, 0.86, 0); rail.visible = arm?.what !== 'cloth' && laid < 0; h.add(rail) })
 }
 const armCloth = () => carry('cloth', mesh('roll', clothRoll).clone(), spot(HEDGE, 0, 0), () => { rail.visible = true })
@@ -91,7 +91,7 @@ let hum = 0, quietFor = 0, looked = false
 function pine() {
   const { y } = pineAt(), m = spot(PINE, HOLLOW[0], HOLLOW[2] + 0.25); mouth.set(m.x, y + HOLLOW[1], m.z); solid(PINE.x, PINE.z, 0.72, 5); for (const b of bees) b.p.copy(mouth)
   const f = spot(PINE, 0, 1.4), loud = () => stir > 0.34, back = () => day() < S.honey
-  use(f.x, y + 1.2, f.z, 2.1, () => back() ? 'Listen at the hollow' : loud() ? 'They are humming. Stand quite still' : 'Ask for some honey', () => { if (back()) { sound('talk', mouth, 0.5, 0.2); buzz(3); say('A great deal of work, and somebody singing over it. Tomorrow or the day after, perhaps.'); return } if (loud()) return
+  use(f.x, y + 1.2, f.z, 2.1, () => back() ? 'Listen at the hive' : loud() ? 'They are humming. Stand quite still' : 'Ask for some honey', () => { if (back()) { sound('talk', mouth, 0.5, 0.2); buzz(3); say('A great deal of work, and somebody singing over it. Tomorrow or the day after, perhaps.'); return } if (loud()) return
     contact('pluck', mouth, () => { S.honey = day() + EVERY; const fine = looked === false; sound('gem', mouth, 0.7, 0.45); burst('spark', mouth, { n: 14, speed: 0.7, up: 0.9, size: 0.1, life: 0.9, colors: ['#ffd25a', '#fff0b8'] }); for (let k = 0; k < 2; k++) collect(fine ? 'perfect-honey' : 'honey', mouth.clone(), { delay: 0.15 + k * 0.16, size: 0.4 }); say(fine ? 'Not one of them looked up. That is the best of it, from the middle.' : 'They have had a look at you, and decided it is all right.', true, 'honey') }) }, { priority: 0.3, tells: () => !back() && loud(), hold: 1 })
 }
 function buzz(n: number) { for (let i = 0; i < n; i++) after(i * 0.12, () => ctx.audio.tone?.(118 + stir * 95 + (i % 3) * 9, 0.55, 0.035 + stir * 0.05, 'hum')) }
@@ -167,7 +167,7 @@ function moveGarden(dt: number, d: number) {
 function wake() {
   awake = 1; part('bee', () => {}, 1)[0].geo = beeModel(); part('berry', () => {}, 1)[0].geo = oneBerry(); layHedge()
   const py = heightAt(PINE.x, PINE.z), ph = hold('bee-pine', PINE.x, py, PINE.z, PINE.yaw); jobs.push(() => { fixed(ctx, ph, beePine, { near: 1.4, far: 5, k: 1.6 }) })
-  const wo = spot(WEAVE, 0, 0), wh = hold('weaver', wo.x, heightAt(wo.x, wo.z), wo.z, WEAVE.yaw); jobs.push(() => { fixed(ctx, wh, weaverPlace, { far: 2 }) }, () => { const p = spot(WEAVE, -2.3, -1.3); fixed(ctx, hold('basket-pole', p.x, heightAt(p.x, p.z), p.z, WEAVE.yaw + 0.3), basketPole, { far: 2.4 }) }, () => drawWork())
+  const wo = spot(WEAVE, 0, 0), wh = hold('weaver', wo.x, heightAt(wo.x, wo.z), wo.z, WEAVE.yaw); jobs.push(() => { fixed(ctx, wh, weaverPlace, { far: 2 }) }, ...fixedJobs(ctx, hold('weaver-floor', wo.x, heightAt(wo.x, wo.z), wo.z, WEAVE.yaw), () => weaverFloor((x, z) => { const p = spot(WEAVE, x, z); return heightAt(p.x, p.z) - heightAt(wo.x, wo.z) }), { shadow: false }), () => { const p = spot(WEAVE, -2.3, -1.3); fixed(ctx, hold('basket-pole', p.x, heightAt(p.x, p.z), p.z, WEAVE.yaw + 0.3), basketPole, { far: 2.4 }) }, () => drawWork())
   const ch = hold('creel-post', POST.x, heightAt(POST.x, POST.z), POST.z, 0.4); jobs.push(() => { fixed(ctx, ch, creelPost, { far: 2.4 }) }, () => { const y0 = heightAt(POST.x, POST.z); fixed(ctx, hold('marsh-floor', POST.x, y0, POST.z), () => marshFloor((x, z) => heightAt(POST.x + x, POST.z + z) - y0), { shadow: false }) }, () => { creelHung = mesh('creel', creel); creelHung.position.set(0, 0.72, 0.36); creelHung.visible = arm?.what !== 'creel'; ch.add(creelHung) })
   const gh = hold('salt-garden', GARDEN.x, gy, GARDEN.z, GARDEN.yaw), b = spot(GARDEN, -GX - 0.24, 0); jobs.push(() => { fixed(ctx, gh, () => saltGarden(old), { near: 1.3, far: 1.6 }) }, () => { board = mesh('board', () => {}); board.geometry = sluiceBoard(); board.position.set(b.x, gy - 0.16, b.z); board.rotation.y = GARDEN.yaw; ctx.spaces.world.scene.add(board)
     water = new THREE.Mesh(new THREE.PlaneGeometry(GX * 2 + 0.36, GZ * 2 + 0.3, 1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#3f7f84', roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.72 })); water.position.set(GARDEN.x, gy - 0.12, GARDEN.z); water.visible = false; water.receiveShadow = true; ctx.spaces.world.scene.add(water) }, () => bakeShadows(ctx.spaces.world.scene, 'gather:coast-shadows'))
