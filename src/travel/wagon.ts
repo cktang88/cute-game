@@ -14,7 +14,7 @@ import { uncover } from '../explore/map.ts'
 import { state } from '../explore/state.ts'
 import { bar } from '../play/bar.ts'
 import { bodies, release, type Body } from '../shop/folk.ts'
-import { bubble, saying } from '../shop/bubble.ts'
+import { bubble, hush, saying } from '../shop/bubble.ts'
 import { heightAt } from '../world/layout.ts'
 import { look } from '../critters/input.ts'
 import { leads } from '../core/leads.ts'
@@ -61,7 +61,7 @@ function take() {
   guest = c[Math.floor(Math.random() * c.length)]; guestSaid = false; guest.busy = 'cafe'; guest.path = []; guest.there = true; guest.look = null; guest.dest = { x: w.x, z: w.z, yaw: w.yaw, seat: 0.01 }
 }
 /** They climb down on the other side and go on with their day. */
-function drop() { const b = guest; if (!b) return; guest = null; b.pos.set(w.x + Math.cos(w.yaw) * -1.7, 0, w.z + Math.sin(w.yaw) * 1.7); b.pos.y = ctx.spaces.world.groundAt(b.pos.x, b.pos.z, w.y + 0.5); if (w.aboard) chat(b, pick(LINES.bye)); if (b.busy === 'cafe') release(ctx, b) }
+function drop() { const b = guest; if (!b) return; guest = null; { const o = (w.aboard || w.mode === 'down' ? -side : -1) * 1.8; b.pos.set(w.x + Math.cos(w.yaw) * o - Math.sin(w.yaw) * 0.9, 0, w.z - Math.sin(w.yaw) * o - Math.cos(w.yaw) * 0.9) }; b.pos.y = ctx.spaces.world.groundAt(b.pos.x, b.pos.z, w.y + 0.5); if (w.aboard) chat(b, pick(LINES.bye)); if (b.busy === 'cafe') release(ctx, b) }
 /** Nobody stands in the wagon, whether it moves or not. */
 function carryGuest() { const b = guest; if (!b) return; if (b.busy !== 'cafe') { guest = null; return } PLACE.set(-SEAT[0] - 0.05, SEAT[1], SEAT[2]).applyMatrix4(W.root.matrixWorld); b.pos.copy(PLACE); b.dest.x = PLACE.x; b.dest.z = PLACE.z; b.dest.yaw = b.yaw = w.yaw; b.there = true; if (b.rig) { b.rig.root.position.copy(PLACE); b.rig.root.rotation.y = w.yaw } }
 
@@ -95,7 +95,16 @@ function landing() {
     for (const c of S.colliders) { if (solid.includes(c)) continue; const dx = c.x - X, dz = c.z - Z; if (Math.abs(dx) > 9 || Math.abs(dz) > 9 || (c.y1 ?? 60) < y + 0.2) continue; const d = c.kind === 'circle' ? Math.hypot(dx, dz) - c.r : Math.hypot(Math.max(0, Math.abs(dx * Math.cos(c.yaw ?? 0) - dz * Math.sin(c.yaw ?? 0)) - c.hx), Math.max(0, Math.abs(dx * Math.sin(c.yaw ?? 0) + dz * Math.cos(c.yaw ?? 0)) - c.hz)); if (d < 0.45) sc += 30 }
     if (sc < bs) { bs = sc; near.set(X, y, Z); side = s } }
 }
-function getOff() { landing(); hopFrom.copy(ctx.player.position); w.mode = 'down'; w.t = 0; ctx.cam.focus(null); { around(); let bs = 9; for (const o of [0.5, -0.5, 0.15, 0.9, -0.9]) { const a = w.yaw + side * Math.PI / 2 + o, sc = inTheWay(near.x, near.y + 0.5, near.z, a, 4.6) + Math.abs(o) * 0.2 + (Math.abs(o) < 0.3 ? 0.3 : 0); if (sc < bs) { bs = sc; outYaw = a } } } bar(ctx, []); (ctx.player as Player).rig.climb(0.5) }
+/** Does anything built stand between this spot and a lens that far back? Awnings and signs have no colliders, so this one looks at the things themselves; once, while climbing down. */
+const RAY = new THREE.Raycaster(), RD = new THREE.Vector3(), RO = new THREE.Vector3()
+function clear(p: THREE.Vector3, yaw: number, L: number) {
+  const q = Math.sin(0.3); RO.set(p.x, p.y + 0.9, p.z); RD.set(Math.sin(yaw), q, Math.cos(yaw)).normalize(); RAY.set(RO, RD); RAY.near = 0.5; RAY.far = L + 0.6
+  for (const o of ctx.spaces.world.scene.children) { if (!o.visible || o === W.root || /^(terrain|backdrop|flora|far|crags|sky|grass|wagon)/i.test(o.name)) continue
+    let hit = false; o.traverseVisible(c => { const m = c as THREE.Mesh; if (hit || !m.isMesh || (m as any).isInstancedMesh || !m.geometry.index && !m.geometry.attributes.position) return; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); SPH.copy(g.boundingSphere!).applyMatrix4(m.matrixWorld); if (!RAY.ray.intersectsSphere(SPH) || SPH.center.distanceTo(RO) - SPH.radius > L) return; const mt = m.material as THREE.Material; if (Array.isArray(mt) || mt.transparent || (m as any).isSkinnedMesh) return; hit = RAY.intersectObject(m, false).length > 0 }); if (hit) return false }
+  return true
+}
+const SPH = new THREE.Sphere()
+function getOff() { landing(); hopFrom.copy(ctx.player.position); w.mode = 'down'; w.t = 0; ctx.cam.focus(null); { around(); let bs = 9; for (const o of [0.5, -0.5, 0.15, 0.9, -0.9]) { const a = w.yaw + side * Math.PI / 2 + o, sc = inTheWay(near.x, near.y + 0.5, near.z, a, 4.6) + (clear(near, a, 4.6) ? 0 : 1.5) + Math.abs(o) * 0.2 + (Math.abs(o) < 0.3 ? 0.3 : 0); if (sc < bs) { bs = sc; outYaw = a } } } bar(ctx, []); (ctx.player as Player).rig.climb(0.5) }
 /** Where it goes anyway, whether you have been there or not. */
 const USUAL = new Set(['home', 'village', 'lavender'])
 const known = () => stops.filter(s => s !== w.at && (USUAL.has(s.id) || state.places.has(s.id)))
@@ -110,7 +119,7 @@ async function fade(f: () => void) { const e = document.getElementById('fade'), 
 function go(s: Stop, cost: number) {
   const from = w.at?.node ?? nearest(w.x, w.z), t = track(ctx, from, s.node); if (!t || w.mode !== 'seated') return; paid = 0
   if (cost) { if (ctx.inventory.petals >= cost) { ctx.inventory.petals -= cost; paid = cost; ctx.audio.play('coin') } else { const f = flower(); if (f) { ctx.inventory.remove(f, 1); speak(LINES.flower) } else speak(LINES.poor) } }
-  void fade(() => { if (w.mode !== 'seated') return; w.to = s; w.at = null; w.mode = 'ride'; w.rides++; w.t = 0; lookT = 14; start(t, t.s0); around(); goalYaw = null; goalYaw = choose(8.2, w.yaw + Math.PI - 1.12); ctx.cam.yaw = w.yaw + Math.PI + goalYaw; pickT = 0.4; ctx.cam.pitch = 0.17; ctx.cam.distance = 8.2; if (!saying('wagon')) speak(pick(LINES.off)) })
+  void fade(() => { if (w.mode !== 'seated') return; w.to = s; w.at = null; w.mode = 'ride'; w.rides++; hush('wagon'); w.t = 0; lookT = 14; start(t, t.s0); around(); goalYaw = null; goalYaw = choose(8.2, w.yaw + Math.PI - 1.12); ctx.cam.yaw = w.yaw + Math.PI + goalYaw; pickT = 0.4; ctx.cam.pitch = 0.17; ctx.cam.distance = 8.2; if (!saying('wagon')) speak(pick(LINES.off)) })
 }
 /** Asleep on the cushions: the rest of the way is behind you. */
 export function doze() {
@@ -126,7 +135,14 @@ function inTheWay(x: number, y: number, z: number, yaw: number, L: number) { // 
 }
 /** How far back the lens may stand along yaw before something thick comes between. */
 function free(x: number, y: number, z: number, yaw: number, L: number) {
-  const dx = Math.sin(yaw), dz = Math.cos(yaw); for (const c of wide) { const X = c.x - x, Z = c.z - z, s = X * dx + Z * dz, R = c.kind === 'circle' ? c.r : Math.min(c.hx, c.hz) + 0.3 * Math.max(c.hx, c.hz); if (R < 0.2 || s < 2.2 || (c.y1 ?? 60) < y + 0.4 || (c.y0 ?? -60) > y + 2) continue; if (Math.abs(X * dz - Z * dx) < R + 0.5) L = Math.min(L, Math.max(3.7, s - R - 0.5)) } return L
+  const dx = Math.sin(yaw), dz = Math.cos(yaw), IN = 0.42
+  for (const c of wide) {
+    const X = x - c.x, Z = z - c.z; if ((c.y1 ?? 60) < y + 0.4 || (c.y0 ?? -60) > y + 2) continue
+    if (c.kind === 'circle') { if (c.r < 0.2) continue; const R = c.r + IN, b = X * dx + Z * dz, q = b * b - X * X - Z * Z + R * R; if (q > 0) { const t = -b - Math.sqrt(q); if (t > 0.9 && t < L) L = t } continue }
+    const cs = Math.cos(c.yaw ?? 0), sn = Math.sin(c.yaw ?? 0), ox = X * cs - Z * sn, oz = X * sn + Z * cs, ux = dx * cs - dz * sn, uz = dx * sn + dz * cs, HX = c.hx + IN, HZ = c.hz + IN, ax = (-Math.sign(ux || 1) * HX - ox) / (ux || 1e-6), bx = (Math.sign(ux || 1) * HX - ox) / (ux || 1e-6), az = (-Math.sign(uz || 1) * HZ - oz) / (uz || 1e-6), bz = (Math.sign(uz || 1) * HZ - oz) / (uz || 1e-6), t0 = Math.max(ax, az), t1 = Math.min(bx, bz)
+    if (t0 < t1 && t0 > 0.6 && t0 < L) L = t0
+  }
+  return Math.max(2.3, L)
 }
 const SIDES = [1.12, -1.12, 0.8, -0.8, 1.45, -1.45, 0.5, -0.5, 1.8, -1.8, 2.2, -2.2, 2.6, -2.6]
 function around() { wide.length = 0; for (const c of ctx.spaces.world.colliders) if (Math.abs(c.x - w.x) < 34 && Math.abs(c.z - w.z) < 34 && !solid.includes(c)) wide.push(c) }
@@ -141,7 +157,8 @@ function film(dt: number) {
   const C = ctx.cam, want = Math.max(4.4, C.distance), px = w.x - Math.sin(w.yaw) * 0.3, pz = w.z - Math.cos(w.yaw) * 0.3, py = w.y + 1.75
   if ((pickT -= dt) < 0) { pickT = 0.35; around(); goalYaw = look.idle > 2.5 ? choose(want, C.yaw) : null }
   if (goalYaw !== null) { const d = wrap(w.yaw + Math.PI + goalYaw - C.yaw); swingV += (cl(d * 1.3, -1, 1) - swingV) * (1 - Math.exp(-dt * 2.4)); C.yaw += swingV * dt } else swingV = 0
-  const near = Math.min(free(px, py, pz, C.yaw, want), free(px + Math.sin(w.yaw) * w.v * 0.5, py, pz + Math.cos(w.yaw) * w.v * 0.5, C.yaw, want)); dolly += (near - dolly) * (1 - Math.exp(-dt * (near < dolly ? 5 : 1.1))); const L = dolly
+  const tight = free(px, py, pz, C.yaw, want); if (tight < 3 && goalYaw === null) goalYaw = choose(want, C.yaw) // nobody rides with their nose in a wall, whoever turned the view
+  const near = Math.min(tight, free(px + Math.sin(w.yaw) * w.v * 0.5, py, pz + Math.cos(w.yaw) * w.v * 0.5, C.yaw, want)); dolly += (near - dolly) * (1 - Math.exp(-dt * (near < dolly ? 9 : 1.1))); const L = dolly
   const a = C.yaw, p = C.pitch, lead = w.v * 0.2, lx = Math.sin(w.yaw) * lead, lz = Math.cos(w.yaw) * lead, c = Math.cos(p); cam.target.set(px + lx, py - 0.1, pz + lz); cam.position.set(px + lx + Math.sin(a) * c * L, py + Math.sin(p) * L, pz + lz + Math.cos(a) * c * L)
   const g = Math.max(ctx.spaces.world.groundAt(cam.position.x, cam.position.z, cam.position.y + 1), ctx.spaces.world.waterAt(cam.position.x, cam.position.z)) + 0.5; lift += ((cam.position.y < g ? g - cam.position.y : 0) - lift) * (1 - Math.exp(-dt * 6)); cam.position.y += lift; C.focus(cam)
 }

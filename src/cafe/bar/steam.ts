@@ -6,7 +6,7 @@ export let steamTest: { readonly milk: JugMilk; readonly depth: number; readonly
 /** Cold milk to silk: the tip at the surface lets air in, deeper it turns and folds the bubbles away. The milk rises, so the jug has to come down after it. */
 export const steam = (c: Counter): Step<Steamed> => {
   const b = c.bar, { ctx, hand } = c; let give = (_: Steamed) => {}; const done = new Promise<Steamed>(r => { give = r })
-  let m = new JugMilk(), over = false, auto = false, idle = 0, asked = false, was = false; b.coat(ctx.player.look.base, ctx.player.look.belly); Object.assign(b, { view: 'steam', showTamper: false, finger: null, pull: 0, grinding: false, jugX: 0.2, jugY: 0.1 })
+  let m = new JugMilk(), over = false, auto = false, idle = 0, asked = false, was = false; b.coat(ctx.player.look.base, ctx.player.look.belly); Object.assign(b, { eye: null, view: 'steam', showTamper: false, finger: null, pull: 0, grinding: false, jugX: 0.2, jugY: 0.1 })
   const start = () => { m = b.milk = new JugMilk(); over = asked = auto = false; idle = 0; was = hand.down || hand.key; c.buttons(); const tools = () => c.tools(['Do this step for me', self]), self = () => { auto = true; c.words(''); c.tools(['By hand', () => { auto = c.all = c.same = false; tools() }], ['Skip', skip]) }; tools(); if (c.all || c.same) self() }
   const skip = () => { while (m.temp < 61) m.step(1 / 30, true, m.air < 0.47 ? 0.03 : 0.25, 0.7); finish() }
   const stage = () => `${m.temp < 18 ? 'Cold' : m.temp < 34 ? 'Lukewarm' : m.temp < 50 ? 'Warm' : m.temp < 66 ? 'Hot' : 'Very hot'}${m.air < 0.08 ? '' : m.air < 0.25 ? ', growing' : m.air < 0.46 ? ', nearly grown' : m.air < 0.78 ? (m.gloss > 0.8 ? ', and silk' : ', well grown') : ', a cloud'}`

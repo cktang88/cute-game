@@ -8,6 +8,7 @@ import * as A from '../arch.ts'
 import { updrafts } from '../air.ts'
 import { Batch, type P3, Place, rgb } from '../kit.ts'
 import { L, uberDouble } from '../material.ts'
+import { dev } from '../../core/dev.ts'
 import { valley } from '../../core/valley.ts'
 import { found, reward, state } from '../state.ts'
 
@@ -36,8 +37,9 @@ export function aloft(ctx: Ctx) {
     p.finish(); return p
   }
   /** An edge: a pole with the ribbon, and a look along it. `y` is what one stands on there. */
+  const from = {} as Record<Id, [string, number, number, number]>
   const edge = (name: string, x: number, y: number, z: number, to: Id, tell: string) => {
-    const p = new Place(ctx, 'edge-' + name, x, z, 6430 + spots.indexOf(to), 260), b = p.b, a = aims[to], yaw = Math.atan2(a.x - x, a.z - z)
+    from[to] = [name, x, y, z]; const p = new Place(ctx, 'edge-' + name, x, z, 6430 + spots.indexOf(to), 260), b = p.b, a = aims[to], yaw = Math.atan2(a.x - x, a.z - z)
     b.use('wood', '#8a6a48', { moss: .06 }); b.cyl(.05, .035, 3, 0, y - .3, 0, 8, .012); b.use('metal', '#d2a24a', { rough: .3 }); b.ball(.055, 0, y + 2.74, 0, 1, 2)
     const g = new THREE.Group(), m = ribbon(2.3, .085); g.add(m); g.position.set(0, y + 2.55, 0); p.attach(g); p.movers.push(() => { const t = ctx.time; g.rotation.set(Math.sin(t * 2.1) * .1 - .05, yaw + Math.sin(t * 1.3) * .14, Math.sin(t * 3.1) * .12) }); p.solo(0, 0, .1, y - .3, y + 2.5)
     p.use(-Math.sin(yaw) * .3, y + 1, -Math.cos(yaw) * .3, 1.6, () => ctx.player.state === 'sit' ? null : 'Look where the ribbon points', () => { const from = new THREE.Vector3(x + Math.sin(yaw) * .9, y + 1.9, z + Math.cos(yaw) * .9); ctx.cam.focus({ position: from, target: a, fov: 20 }); setTimeout(() => ctx.cam.focus(null), 3600); ctx.ui.toast(`${tell} ${found.has('al-' + to) ? 'You have been there.' : 'Jump off, and hold jump to open the umbrella.'}`, { kind: 'info' }) }, .1)
@@ -71,4 +73,5 @@ export function aloft(ctx: Ctx) {
   rim('oldmother', -134.5, -82.5, 5.52, 27.3, 'nest', 'A dead tree by the path, with a very large nest on it.')
   rim('boat', -121, 44, 1.72, ctx.spaces.world.groundAt(-121, 44, 32), 'cap', 'The biggest cap in the Hollow. Go by way of the pale stones: warm air rises there.')
   { const x = 178.2, z = 137.4; edge('springs', x, ctx.spaces.world.groundAt(x, z, 26), z, 'roof', 'A roof in Mosswick with a flower pot on it. The steam over the pools will lift you, if you let it.') }
+  for (const id of spots) dev({ group: 'Go', label: `Jump-off: ${from[id][0]} to the ${id}`, find: 'umbrella glide ribbon kite warm air updraft', state: () => found.has('al-' + id) ? 'been there' : 'not yet', actions: { 'To the edge': c => { const [, x, y, z] = from[id], a = Math.atan2(x - aims[id].x, z - aims[id].z); c.player.teleport(x + Math.sin(a) * .8, z + Math.cos(a) * .8, a + Math.PI); c.player.position.y = y + .1 }, 'To the kite': c => { const a = aims[id]; c.player.teleport(a.x, a.z, 0); c.player.position.y = a.y - 1.9 } } })
 }

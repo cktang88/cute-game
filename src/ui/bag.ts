@@ -8,7 +8,9 @@ import { catName, journal, latin, lazyIcon } from './journal.ts'
 import { itemActions, registerItemAction } from './registry.ts'
 import { hide, show } from './viewer.ts'
 const RAR = ['Common', 'Uncommon', 'Rare', 'Seldom seen'], RVAR = ['common', 'uncommon', 'rare', 'legend']
-const ORDER = ['flower', 'mushroom', 'fruit', 'nut', 'baked', 'crop', 'seed', 'gem', 'material', 'jewelry', 'fish', 'keepsake', 'decor', 'furniture']
+/** Common wild flowers, greens and twigs share one tab and one cell, so a walk through the meadow does not bury the rest. */
+const WILD = 'From the meadow', kind = (d: ItemDef) => d.tags?.includes('wild') ? 'wild' : d.category
+const ORDER = ['wild', 'flower', 'mushroom', 'fruit', 'nut', 'baked', 'crop', 'seed', 'gem', 'material', 'jewelry', 'fish', 'keepsake', 'decor', 'furniture']
 let cat = 'all', sort = 'new', sel = '', recent: string[] = [], root: HTMLElement | null = null, ctx: Ctx
 const SORTS: [string, string][] = [['new', 'Latest'], ['name', 'Name'], ['value', 'Worth'], ['rarity', 'Rarity']]
 const MUNCH = ['Gone. No regrets.', 'That was the good one.', 'You had plans for that. Never mind.', 'Eaten standing up, as is traditional.', 'A small private occasion.']
@@ -33,20 +35,21 @@ export const bag = {
   open() { root = el('div', 'bag'); draw(); ctx.ui.open({ id: 'bag', title: 'Bag', element: root, width: 'wide', side: 'right', onClose: () => { hide(); root = null } }) },
 }
 function draw() {
-  const r = root!, y = r.querySelector('.scroll')?.scrollTop ?? 0, all = ctx.inventory.all().filter(o => o.n > 0 && ctx.items.has(o.id)).map(o => ({ ...o, d: ctx.items.get(o.id) })), cats = ORDER.filter(c => all.some(o => o.d.category === c)); if (cat !== 'all' && !cats.includes(cat)) cat = 'all'
+  const r = root!, y = r.querySelector('.scroll')?.scrollTop ?? 0, all = ctx.inventory.all().filter(o => o.n > 0 && ctx.items.has(o.id)).map(o => ({ ...o, d: ctx.items.get(o.id) })), cats = ORDER.filter(c => all.some(o => kind(o.d) === c)); if (cat !== 'all' && !cats.includes(cat)) cat = 'all'
   const f = (document.activeElement as HTMLElement)?.dataset?.f; r.innerHTML = ''
   r.append(el('header', 'band bagband', `${bandArt('bag')}<h2>What I picked up</h2>`)); const head = el('div', 'bag-head'), tabs = el('div', 'tabs icons')
-  for (const c of ['all', ...cats]) { const b = btn(uiIcon(c), () => { ctx.audio.play('ui-click'); cat = c; draw() }, ''); const name = c === 'all' ? 'Pockets' : catName(c); b.dataset.tip = name; if (c === cat) b.append(el('span', '', name)); b.setAttribute('aria-label', name); b.setAttribute('aria-selected', String(c === cat)); b.dataset.f = 't' + c; tabs.append(b) }
+  for (const c of ['all', ...cats]) { const b = btn(uiIcon(c === 'wild' ? 'leaf' : c), () => { ctx.audio.play('ui-click'); cat = c; draw() }, ''); const name = c === 'all' ? 'Pockets' : c === 'wild' ? WILD : catName(c); b.dataset.tip = name; if (c === cat) b.append(el('span', '', name)); b.setAttribute('aria-label', name); b.setAttribute('aria-selected', String(c === cat)); b.dataset.f = 't' + c; tabs.append(b) }
   head.append(tabs); r.append(head)
-  const loose = all.every(o => HOUSE.includes(o.d.category)) // nothing but house things: show them after all
+  const loose = all.every(o => HOUSE.includes(kind(o.d)) || kind(o.d) === 'wild') // nothing but house things: show them after all
   if (!all.length) { r.append(el('div', 'empty-bag', `${uiIcon('bag')}<h3 class="h1">Nothing but lint</h3><p class="soft">Go outside. Pick something up.</p>`)); hide(); return }
-  const shows = (o: { d: ItemDef }) => cat === 'all' ? loose || !HOUSE.includes(o.d.category) : o.d.category === cat
+  const shows = (o: { d: ItemDef }) => cat === 'all' ? loose || !HOUSE.includes(o.d.category) && kind(o.d) !== 'wild' : kind(o.d) === cat
   const list = all.filter(shows).sort((a, b) => sort === 'name' ? a.d.name.localeCompare(b.d.name) : sort === 'value' ? b.d.value - a.d.value : sort === 'rarity' ? b.d.rarity - a.d.rarity || a.d.name.localeCompare(b.d.name) : (recent.indexOf(a.id) + 999) % 999 - (recent.indexOf(b.id) + 999) % 999)
   if (!list.some(o => o.id === sel)) sel = list[0].id
   const split = el('div', 'split'), left = el('div', 'col leftcol'), sorts = el('div', 'row sorts', `<span class="soft grow">${all.filter(shows).reduce((s, o) => s + o.n, 0)} in all</span>`)
   for (const [k, n] of SORTS) { const b = btn(n, () => { ctx.audio.play('ui-click'); sort = k; draw() }, 'chip' + (k === sort ? ' on' : '')); b.dataset.f = 's' + k; b.setAttribute('aria-pressed', String(k === sort)); sorts.append(b) }
   const sc = el('div', 'scroll'), grid = el('div', 'grid'); sc.append(grid); left.append(sorts, sc)
   for (const o of list) { const b = btn(`<img alt=""><span class="n">${o.n}</span>`, () => { if (sel !== o.id) ctx.audio.play('ui-hover'); sel = o.id; draw() }, 'cell' + (o.id === sel ? ' on' : '')); if (o.id === sel) b.dataset.focus = ''; b.dataset.cat = o.d.category; b.dataset.r = String(o.d.rarity); b.dataset.f = 'i' + o.id; b.title = o.d.name; b.setAttribute('aria-label', `${o.d.name}, ${o.n}`); lazyIcon(b.querySelector('img')!, o.id); grid.append(b) }
+  const wild = cat === 'all' && !loose ? all.filter(o => kind(o.d) === 'wild') : []; if (wild.length) { const n = wild.reduce((s, o) => s + o.n, 0), b = btn(`<img alt=""><span class="n">${n}</span>`, () => { ctx.audio.play('ui-click'); cat = 'wild'; draw() }, 'cell'); b.dataset.cat = 'flower'; b.dataset.f = 'twild'; b.title = `${WILD}: ${wild.length} kinds`; b.setAttribute('aria-label', `${WILD}: ${wild.length} kinds, ${n} in all`); lazyIcon(b.querySelector('img')!, wild.sort((a, b2) => b2.n - a.n)[0].id); grid.append(b) }
   split.append(left, detail(ctx.items.get(sel), ctx.inventory.count(sel))); r.append(split); sc.scrollTop = y
   if (f) r.querySelector<HTMLElement>(`[data-f="${f}"]`)?.focus({ preventScroll: true })
 }

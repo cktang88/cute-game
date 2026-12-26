@@ -1,6 +1,7 @@
 // The bell that was let down. The right hour from the sundial, the right note from the stones; then up with it, tune it, and set it going.
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
+import { dev } from '../../core/dev.ts'
 import { valley } from '../../core/valley.ts'
 import { leads } from '../../core/leads.ts'
 import { Batch, type Place, rgb } from '../kit.ts'
@@ -79,6 +80,7 @@ export function hungBell(ctx: Ctx, p: Place, g: THREE.Group, G: number, H: numbe
     fork.visible = !on && has('note'); hum = Math.max(0, hum - dt * .3); const sh = Math.abs(off()) * hum; tines.rotation.z = Math.sin(c.time * 46) * .035 * sh; const calm = has('tuned') ? 1 : 1 - Math.abs(off()) / 4.5
     ring.mesh.visible = hum > .01 && fork.visible; if (ring.mesh.visible) { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, r = .2 + (1 - hum) * .6; ring.set(i, fork.position.x + Math.cos(a) * r + Math.sin(c.time * 40 + i * 2) * .03 * sh, fork.position.y + .75 + Math.sin(c.time * 31 + i * 3) * .05 * sh, fork.position.z + Math.sin(a) * r, .12, calm > .95 ? GOLD : BLUE, hum * (.4 + calm)) } ring.flush() }
   })
+  dev({ group: 'Valley', label: 'The bell, by hand', find: 'belfry hoist tune fork sundial hour strike', state: () => whole() ? 'rings the hours' : `step ${mending.step('bell')} of 4, rope ${T3()} of 3, ${off()} off the note`, actions: { 'Go up': c => { c.player.teleport(p.ox + 1.6, p.oz + 1, -2); c.player.position.y = G + H + .1 }, 'Hour and note': () => { T['be-hour'] = T['be-note'] = 1 }, 'Up and in tune': () => { T['be-up'] = 3; T['be-tune'] = 0; T['be-tuned'] = 1 }, 'From the start': () => { valley.undo('bell'); forget('be-') } } })
   let was = false
   valley.watch('bell', (on, fresh) => {
     if (was && !on) forget('be-'); was = on; quilt.show(!on); if (!fresh) return

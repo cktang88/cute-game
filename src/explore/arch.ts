@@ -78,13 +78,15 @@ export function flowerBox(p: Place, x: number, y: number, z: number, w: number, 
   const n = Math.max(3, Math.round(w / .3)); for (let i = 0; i < n; i++) { const X = x + (i + .5) / n * w - w / 2; clump(p, X, y + .16, z, .2, .17, 7, .24, L.broad, '#24523a', '#8cbb52', .06, -.2); clump(p, X + (b.r() - .5) * .1, y + .26, z + .05, .18, .13, 4, .22, L.rose, col, col, .06, .1); if (b.r() < .5) clump(p, X, y - .1, z + .13, .11, .2, 5, .2, L.ivy, IVYLO, IVYHI, .05, -1) }
 }
 /** Panelled or planked door with a rounded head; sill at y. */
-export function door(p: Place, x: number, y: number, w: number, h: number, col: string, o: { round?: boolean; stone?: readonly string[]; glass?: boolean } = {}) {
+export function door(p: Place, x: number, y: number, w: number, h: number, col: string, o: { round?: boolean; stone?: readonly string[]; glass?: boolean; /** build the leaf in here instead, its hinge at the origin, so that it can swing */ leaf?: Batch } = {}) {
   const b = p.b, r = w / 2; b.push(x, y, 0); const sh = h - r
-  b.use('wood', '#2d2520', { v: 0 }); b.box(w + .1, h - .1, .06, 0, h / 2 - .05, -.02)
+  if (o.leaf) b.use('plain', '#3b2517', { v: 0, rough: 1 }); else b.use('wood', '#2d2520', { v: 0 }); b.box(w + .1, h - .1, .06, 0, h / 2 - .05, -.02)
+  { const frame = b; { const b = o.leaf ?? frame; if (o.leaf) b.push(r, 0, 0)
   const n = Math.round(w / .19); for (let i = 0; i < n; i++) { const X = -r + (i + .5) * w / n, top = sh + Math.sqrt(Math.max(0, r * r - X * X)); b.use('wood', col, { v: .07, moss: .03 }); b.box(w / n - .012, top - .03, .07, X, top / 2, .03, 0, 0, 0, .014) }
   b.use('metal', '#34363c'); for (const q of [.2, .72]) { b.box(w * .74, .06, .025, -w * .1, sh * q + .1, .075); b.ball(.05, w * .28, sh * q + .1, .08, 1, 1) }
   b.use('metal', '#d2a24a', { rough: .3 }); b.ball(.055, w * .32, h * .46, .12, 1, 2); b.lathe([[.0, 0], [.07, 0], [.07, .015], [0, .02]], w * .32, h * .46 - .01, .07, 10)
   if (o.glass !== false) { b.use('window', '#fff', { v: 0 }); const s = b.r() * 9; for (let i = 0; i <= 16; i++) { const a = i / 16 * 6.2832; b.vert(Math.cos(a) * w * .17, h * .72 + Math.sin(a) * w * .17, .072, 0, 0, 1, s, 0); if (i > 1) b.idx.push(b.pos.length / 3 - 1 - i, b.pos.length / 3 - 2, b.pos.length / 3 - 1) } b.use('metal', '#34363c'); const q: P3[] = []; for (let i = 0; i <= 16; i++) q.push([Math.cos(i / 16 * 6.2832) * w * .17, h * .72 + Math.sin(i / 16 * 6.2832) * w * .17, .08]); b.tube(q, .022, 5, false); b.box(w * .34, .02, .02, 0, h * .72, .085); b.box(.02, w * .34, .02, 0, h * .72, .085) }
+  if (o.leaf) b.pop() } }
   // jambs and arch
   const cs = o.stone ?? STONE; for (const e of [-1, 1]) { let yy = 0; while (yy < sh - .05) { const c = Math.min(.36 + b.r() * .1, sh - yy); b.use('stone', pick(b, cs), { moss: .18 }); b.box(.28 + b.r() * .1, c - .02, .3, e * (r + .16), yy + c / 2, .06, 0, 0, 0, .035, .008); yy += c } }
   const k = Math.round(r * 9) | 1; for (let i = 0; i < k; i++) { const a = (i + .5) / k * Math.PI; b.use('stone', pick(b, cs), { moss: .2 }); b.push(0, sh, .06, 0, 0, a); b.box(i === k >> 1 ? .42 : .32, Math.PI * (r + .16) / k - .02, i === k >> 1 ? .36 : .3, r + .17, 0, 0, 0, 0, 0, .035, .008); b.pop() }
