@@ -11,7 +11,7 @@ function lie(ctx: Ctx) {
   S.on = true; S.t = 0; S.v += 0.5; quiet.hides = () => true; ctx.audio.play('rope', { at, volume: 0.6 })
   const c: Carry = { sit: true, air: true, tilt: 1.0, kick: 0.9, eye: { at: new THREE.Vector3(H.x, H.y - 0.55, H.z), dist: 4.8, pitch: 0.2 }, off() { S.on = false; S.t = 0; bar(ctx, null); quiet.hides = null }, at(dt, p) {
     move(ctx, dt); const I = ctx.input, free = !I.locked && !ctx.ui.openPanel; if (free && I.down('jump')) S.v += (Math.sign(S.v) || 1) * dt * 0.9 * Math.max(0, 1 - Math.abs(S.a) / 0.27)
-    if (free && S.t > 0.4 && I.pressed('interact')) { const x = H.x + Math.sin(H.yaw) * 1.05, z = H.z + Math.cos(H.yaw) * 1.05; p.set(x, ctx.spaces.world.groundAt(x, z, H.y), z); ctx.player.carry(null); return H.yaw }
+    if (free && S.t > 0.4 && I.pressed('interact')) { const x = H.x + Math.sin(H.yaw) * 1.05, z = H.z + Math.cos(H.yaw) * 1.05; p.set(x, ctx.spaces.world.groundAt(x, z, H.y), z); ctx.player.carry(null); if (S.t > 12) ctx.ui.toast('It goes on rocking for a while, as if you were still in it.', { kind: 'info' }); return H.yaw }
     seat(p); bar(ctx, [{ a: 'jump', label: 'Rock', hold: true }, { a: 'interact', label: 'Climb out' }]); return H.yaw + Math.PI / 2
   } }
   ctx.player.carry(c)

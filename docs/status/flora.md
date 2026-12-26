@@ -31,6 +31,8 @@ Scenes in round 3: 4 to 7. Small changes made after round 3 (tamarisk, rose, thr
 | medium | 0.55 to 1.03M | 0.07 to 0.18M |
 | low | 0.18 to 0.67M | 0.02 to 0.06M |
 
+**The tower cedar alone (`tools/onetree.mjs`), three blind judges, not passed (needs 7).** Last marks: silhouette 6.5, foliage 5.5, boughs 5, foot 6.5, from below 6, light 6.5, far version against near 4, recognisable 6. Asked for next: side branches that carry the sprays so that no bare strip shows on a bough; a far version with the moss and curved, clothed boughs; long bark strips on the limbs too. The first judge's 9 for the far version was worth nothing: both versions were on screen. Elderwood with it: up to 2.72M triangles high, 1.99M medium, 0.66M low.
+
 **Elderwood: planted, judged twice, not passed.** `giants.ts` grows the tower cedars limb by limb, `elder.ts` the rest: mossy maple, tree fern, sword fern, sorrel, grape on dead snags, windfalls, litter, truffle ground. The forest was already sown when the first tower was judged, so the tree was not proved alone first.
 
 | Marks of 10 | round 1 | round 2, after a rebuild |

@@ -24,3 +24,6 @@
 @media (max-width: 720px) { .fish-card { right: 50%; top: auto; bottom: 14px; transform: translate(50%, 0); width: 92%; animation: none } }
 /* only the water while there is a rod in the paws; a letter that comes meanwhile waits with its number on the button */
 .leadline, .menubar, .arrival, .stage { transition: opacity .35s } .fishing :is(.leadline, .menubar, .arrival, .stage) { opacity: 0 !important; pointer-events: none !important; visibility: hidden }
+/* over the buttons of the shrimp net */
+@media (pointer: coarse) { .carried .fish-hud { bottom: 152px } }
+@media (pointer: coarse) and (max-height: 480px) { .carried .fish-hud { bottom: 116px } }

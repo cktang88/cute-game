@@ -8,6 +8,7 @@ import { Batch } from '../explore/kit.ts'
 import { uber } from '../explore/material.ts'
 import { giant as CREST } from '../explore/places/tree.ts'
 import { bar } from './bar.ts'
+import { still } from './still.ts'
 const S = { n: 0, on: false, d: 0, v: 0, tip: 0, w: 0, t: 9, len: 0 }, V = () => new THREE.Vector3(), cl = THREE.MathUtils.clamp
 let path: THREE.CatmullRomCurve3 | null = null, pile: THREE.Mesh | null = null, pebble: THREE.Mesh | null = null, home: THREE.Vector3 | null = null
 const hl = V(), hr = V(), q = V(), tan = V(), eye = V()
@@ -28,7 +29,7 @@ function start(ctx: Ctx) {
     const o = ctx.player.object; o.rotation.z = 0; q.set(p.x + rx * s * 0.3, p.y + 1.1, p.z + rz * s * 0.3); pebble!.position.copy(q); pebble!.rotation.set(0, yaw, s * 0.6)
     if ((step += Math.abs(S.v) * dt) > 0.62) { step = 0; ctx.audio.play('step-wood', { at: p, pitch: 0.8, volume: 0.6 }) }
     if (Math.abs(s) > 0.72) { const m = Math.sign(s), v = V().set(rx * m * 2.2, 1.6, rz * m * 2.2); ctx.player.carry(null, v); ctx.audio.play('jump', { at: p }); if (S.t > 1) ctx.ui.toast('Down you go, into the ferns. The pebble went first.', { kind: 'info' }); return yaw }
-    if (S.d >= L - 0.05) { S.n++; ctx.player.carry(null); void ctx.player.act('place', home!); ctx.audio.play('done'); heap(ctx); ctx.save.write(); ctx.ui.toast(S.n === 1 ? 'The whole length of her. One pebble.' : S.n === 5 ? 'Five. It is beginning to look like something.' : S.n === 20 ? 'Twenty. Somebody will ask about this one day.' : 'Another pebble.', { kind: 'info' }); return yaw }
+    if (S.d >= L - 0.05) { S.n++; ctx.player.carry(null); heap(ctx); ctx.save.write(); const h = home!; void ctx.player.act('place', h).then(() => { ctx.audio.play('done'); const P = ctx.player.position, x = h.x - P.x, z = h.z - P.z, l = Math.hypot(x, z) || 1; still(ctx, { from: new THREE.Vector3(h.x + x / l * 1.7 - z / l * 0.7, h.y + 0.75, h.z + z / l * 1.7 + x / l * 0.7), to: new THREE.Vector3(h.x - x / l * 0.2, h.y + 0.3, h.z - z / l * 0.2), fov: 40, secs: 4, say: S.n === 1 ? 'The whole length of her, and one pebble to say so.' : S.n === 5 ? 'Five. It is beginning to look like something.' : S.n === 20 ? 'Twenty. Somebody will ask about this one day.' : `Another pebble. That makes ${S.n}.` }) }); return yaw }
     if (free && S.t > 0.4 && I.pressed('interact')) { ctx.player.carry(null); return yaw }
     bar(ctx, [{ a: 'interact', label: 'Stop there' }], 'walk, and lean against the tipping'); return yaw
   } }

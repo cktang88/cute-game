@@ -9,6 +9,7 @@ import { leads, type Step } from '../core/leads.ts'
 import { Batch } from '../explore/kit.ts'
 import { uber } from '../explore/material.ts'
 import { heightAt } from '../world/layout.ts'
+import { gift } from './asides.ts'
 import { arrive, bodies, body, type Body } from './folk.ts'
 import { style } from './jewelry/bench.ts'
 import { letter } from './opening.ts'
@@ -16,7 +17,7 @@ import { bit, open, pellSays, type Tell } from './pell.ts'
 import { AT_STONE, HALF, LETTER, SITTING, STILL, STONES } from './people/cottage.ts'
 import { PLACES } from './places.ts'
 import { did, h, person, S, warm } from './state.ts'
-import { arrivals, registerMet, speak, specials } from './talk.ts'
+import { arrivals, registerMet, reward, speak, specials } from './talk.ts'
 
 const has = (k: string) => S.did.includes(k), BOTTLE = { x: 400.5, z: 527 }, HOUSE = { x: 183.4, z: 544.4, yaw: -0.5 }, WALK = 4.4, RUN = 8.8
 /** The road from the crossing to the lighthouse, as wide/plan.ts lays it. */
@@ -74,7 +75,7 @@ async function meet(b: Body) {
   if (has('mi-half') && !has('mi-whole')) { const H = HALF[known() ? 'known' : 'new'], a = H.ask[await speak(c, b, H.say, H.ask.map(q => q[0]))]; warm('dorrit', a[2] ?? 3); did('mi-whole'); await speak(c, b, [...a[1], ...H.then]); leads.refresh(); if (!has('mi-letter')) { setTimeout(() => { if (!c.ui.openPanel) showMap(true) }, 700); return } }
   if (!has('mi-letter') || has('mi-done')) return
   const a = LETTER.ask[await speak(c, b, LETTER.say, LETTER.ask.map(q => q[0]))]; warm('dorrit', a[2] ?? 3); await speak(c, b, a[1]); await speak(c, b, LETTER.read.map(s => `"${s}"`))
-  const e = LETTER.then[await speak(c, b, LETTER.after, LETTER.then.map(q => q[0]))]; did('mi-done'); warm('dorrit', e[2] ?? 3); show(); leads.refresh(); c.save.write(); await speak(c, b, [...e[1], LETTER.last])
+  const e = LETTER.then[await speak(c, b, LETTER.after, LETTER.then.map(q => q[0]))]; did('mi-done'); warm('dorrit', e[2] ?? 3); show(); leads.refresh(); c.save.write(); const g = gift('bow'); await speak(c, b, [...e[1], ...(g?.say ?? []), LETTER.last]); if (g) reward(c, b, { design: g.design })
 }
 export const sits = () => has('mi-done')
 /** It is a long way for a walk nobody sees: she comes along the last of the road when you are at the cottage, and is simply there when you are not. */

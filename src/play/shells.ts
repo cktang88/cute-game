@@ -15,6 +15,7 @@ import { clearGround } from '../world/flora/api.ts'
 import { ripple } from '../world/water.ts'
 import { roadDist, wideHeight, wideReady } from '../world/wide/ground.ts'
 import { SITES } from '../world/wide/plan.ts'
+import { still } from './still.ts'
 import { type Kind, kind, KINDS, shellMesh } from './shellkinds.ts'
 
 /** the arch, and which way it faces */ const ARCH = { x: -49, z: 416, yaw: 0.5, y: 0, w: 3.1, h: 2.5 }
@@ -68,7 +69,7 @@ async function arch(ctx: Ctx) {
   const l = newOnes(ctx); S.busy = true; const un = ctx.input.lock('shell-arch')
   try {
     if (l.length) { for (const k of l) { const i = KINDS.indexOf(k); await ctx.player.act('place', string(i, 1.1)); ctx.inventory.remove(id(k.id), 1); S.hung.push(k.id); hang(i); swing[i].v += 1.6; tone(ctx, k.note, 2.4, 0.4) } ctx.save.write()
-      const left = KINDS.length - S.hung.length; ctx.ui.toast(!left ? 'Twelve cords, twelve shells. The wind has started at one end, and it knows where it is going.' : left === 1 ? 'One cord is bare.' : `${S.hung.length} hang there, and the wind has found them. ${left} cords are bare.`, { kind: left ? 'info' : 'good' }) } else {
+      const left = KINDS.length - S.hung.length; ctx.ui.toast(!left ? 'Twelve cords, twelve shells. The wind has started at one end, and it knows where it is going.' : left === 1 ? 'One cord is bare.' : `${S.hung.length} hang there, and the wind has found them. ${left} cords are bare.`, { kind: left ? 'info' : 'good' }); if (!left || S.hung.length === 1) { const s = Math.sin(ARCH.yaw), c = Math.cos(ARCH.yaw); still(ctx, { from: new THREE.Vector3(ARCH.x + s * 5.6 + c * 1.2, ARCH.y + 1.1, ARCH.z + c * 5.6 - s * 1.2), to: new THREE.Vector3(ARCH.x, ARCH.y + 1.5, ARCH.z), fov: 40, secs: left ? 4 : 7 }) } } else {
       await ctx.player.act('pluck', string(5, 1.2)); S.hung.map(k => KINDS.findIndex(q => q.id === k)).sort((a, b) => a - b).forEach((i, n) => { swing[i].wait = 0.001 + n * 0.13 }); const miss = KINDS.filter(k => !S.hung.includes(k.id)); if (miss.length) { const m = miss.find(k => open(k.id)) ?? miss[0]; ctx.ui.toast(m.where, { kind: 'info' }) } }
   } finally { un(); S.busy = false }
 }

@@ -125,6 +125,7 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U26 | "19 in all" in the bag, while the tiles add up to more (also P12) | Pick seed heads and wild flowers, open the bag | 3 | ui, found by two fresh players | fixed: the wild tile counts too |
 | U27 | The Fish page opens on a giant shape nobody has met, one's own fish far below; lengths rounded; the picture at the side empty for long | Catch three fish, open Notes, Fish | 2 | ui, found by fishing's fresh player | fixed: one's own first and to their own scale, halves of a centimetre, the side picture drawn first |
 | U28 | A letter's banner stays too long and comes back after fishing | Fish while a letter arrives | 2 | ui, found by three fresh players | fixed: 8 s, once; the number on the button stays. The distance under the corner map is hidden while fishing |
+| U29 | The card of a place covers the words of a prompt | Arrive at Lamplight Hollow or Hushwood beside something to use | 2 | ui, found by gather's fresh player | fixed: the prompt wins; a card, notice or hint that touches it is gone until it no longer does |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
@@ -208,6 +209,9 @@ Every work and puzzle was played with the real E key and disturbed at each step:
 | E15 | "The ropes want somebody who knows a knot" does nothing when held, and so does the bell while Wick is on the stair | All planks laid, hold E before Marlow has come | 2 | explore | fixed: both answer |
 | E16 | Carried planks go through the face | Carry one | 3 | explore | fixed: on the shoulder, beside the head |
 | E17 | A dotted, see-through dome close to the lens | Fishing close-up at the river | 3 | explore | changed: cloth near the lens goes over 20 cm and not over 120; not seen again in the close-up itself |
+| E18 | The walls and the tower of the Drowned Stair vanish from close by | Stand on its rim for some seconds | 1 | explore, `src/core/fuse.ts` | fixed: the index texture is sent also when it stays all zeros |
+| E19 | At the Drowned Stair one falls off the rim; pins give no answer; prompts work through the wall; chains end in mid-air; the rising water is not seen | Two blind players of the fishing session, 3 and 6 of 10 | 2 | explore, `saltings.ts` | fixed: a kerb that holds on both edges, each pin says right, too low or too high, prompts only from the rim, chains run down the wall to the pillar, a look at the pool the first two times. Not played again by anybody fresh |
+| E20 | At the Tide Mirror one walks in under the stone steps, coming from the Drowned Stair; the fallen panes are not found | Same players, 4 of 10 | 2 | explore, `tidemirror.ts` | fixed: steps up from the path, walls down to the ground and solid, panes glint, their hints name the right place. Not played again by anybody fresh |
 
 By design: the frogs, the Listening Stones and the crystals begin their tune again after a reload. All three can still be finished.
 
@@ -256,7 +260,10 @@ Found by `src/bake/dev/hunt.mjs` (all eighteen bakes with real mouse, keys, both
 | B2 | Enter does nothing while baking; the button wants Tab first | Knead with Space, press Enter | 2 | baking | fixed in the kitchen, `hunt.mjs all keys`; the cafe's own counter told |
 | B3 | The baking page jumps to the top when one chooses how many | Scroll down, press 2 | 2 | baking | fixed, `upset.mjs`; the keyboard keeps its button too |
 | B4 | Somebody buys while the stall's page is open; "Take it back" then gives the goods back as well as the petals, and "Put out another" loses one | Open the page while a customer is thinking, wait for the sale, press it | 1 | shop | fixed in dbba78b, the same fault as S2; `counted.mjs` passes |
-| B5 | An error in the lamps of the house when a big save goes in | `upset.mjs`, `rich.json`, straight into the house | 3 | house | open, told; seen only when the test puts the player in directly, not tried through the door |
+| B5 | An error in the lamps of the house when a big save goes in | `upset.mjs`, `rich.json`, straight into the house | 3 | house | fixed by the tester (T10); `upset.mjs` goes through with every save |
+| B6 | The baking page jumps to the top again after a press, since its list scrolls itself | Scroll down, choose how many | 2 | baking | fixed, `upset.mjs` looks at whichever of the two scrolls |
+| B7 | The first letter about baking can come on the third day | Meet somebody on day 1, sleep, read the post | 3 | baking | fixed: on the second morning, with the late post |
+| B8 | A bake whose cuts cross has no picture in the bag | Soda bread | 2 | baking | fixed: one normal of length nothing |
 
 ## Shop, neighbours and the story
 
