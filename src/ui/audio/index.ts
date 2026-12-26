@@ -31,7 +31,7 @@ export interface AudioExtra extends AudioApi { update(ctx: Ctx, dt: number): voi
 /** How far to move the little bells so that they sit in the scale of what is playing: its own, or the one a fifth up, whichever is nearer. */
 export const shiftFor = (key: number) => { const n = (k: number) => ((k + 5) % 12 + 12) % 12 - 5, a = n(key), b = n(key + 7); return Math.abs(b) < Math.abs(a) ? b : a }
 export function makeAudio(ctx: Ctx): AudioExtra {
-  let e: Engine | null = null, amb: Ambience, works: Works, mus: Score, strip: Strip, wood = 0, decks: Decks[] = [], story: Scene | null = null, counter: Scene | null = null, frame = 0, tearoom: { readonly inside: boolean } | null = null, inVillage = false, was = 0, hour = -1, tolled = 0, starA = -1, starB = -1, ac: AudioContext | null = null, acc = 0, chain = 0, chainT = -9, talk: GainNode | null = null, riverT = 0, dance = false, river = { d: 99, pan: 0 }, hidden = false
+  let e: Engine | null = null, amb: Ambience, works: Works, mus: Score, strip: Strip, wood = 0, decks: Decks[] = [], story: Scene | null = null, counter: Scene | null = null, frame = 0, tearoom: { readonly inside: boolean } | null = null, inVillage = false, was = 0, hour = -1, tolled = 0, starA = -1, starB = -1, ac: AudioContext | null = null, chain = 0, chainT = -9, talk: GainNode | null = null, riverT = 0, dance = false, river = { d: 99, pan: 0 }, hidden = false
   const last = new Map<Sound, number>()
   /** Held sounds that are on. One its owner has not touched for half a second is let go: whoever was turning the handle has left, and so has the sound. It is back with the next set(). */
   const lit = new Set<{ rest(t: number): void }>()
@@ -51,7 +51,7 @@ export function makeAudio(ctx: Ctx): AudioExtra {
   const where = (x: number, y: number, z: number, r = 7) => { const c = ctx.cam.camera; v.set(x, y, z).sub(ctx.player.position); const d = v.length(); right.setFromMatrixColumn(c.matrixWorld, 0); return { pan: d < 0.6 ? 0 : v.dot(right) / (d + 2), g: 1 / (1 + (d / r) ** 2) } }
   const go = (s: Sound, o: Parameters<AudioApi['play']>[1] = {}) => {
     if (!e || !ac || ac.state !== 'running') return; const t = ac.currentTime + 0.005; if (t - (last.get(s) ?? -9) < (GAP[s] ?? 0.025)) return; last.set(s, t)
-    const w = o.at ? where(o.at.x, o.at.y, o.at.z, FAR[s]) : { pan: 0, g: 1 }; if (w.g < 0.015) return; const ui = s.startsWith('ui') || s === 'rotate', inside = ctx.space?.id === 'house'
+    const w = o.at ? where(o.at.x, o.at.y, o.at.z, FAR[s]) : { pan: 0, g: 1 }; if (!(w.g >= 0.015) || !Number.isFinite(w.pan)) return; const ui = s.startsWith('ui') || s === 'rotate', inside = ctx.space?.id === 'house'
     const out = e.place(w.pan, (o.volume ?? 1) * w.g, ui ? 0.03 : s === 'discover' ? 0.8 : s === 'bell' ? 0.5 + (1 - w.g) * 0.7 : inside ? 0.3 : 0.12 + (1 - w.g) * 0.3, e.effects, inside || ui ? e.room : e.hall), pitch = (o.pitch ?? 1) * (TUNED.has(s) && mus.key !== null ? 2 ** (shiftFor(mus.key) / 12) : 1), r = FROM[s]
     if (!r || !strip.ready) { RECIPES[s](e, t, out, pitch); return } strip.play(r.shot, t, out, r.g, pitch * (r.rate ?? 1), r.vary, r.lp); r.also?.forEach(([k, d, g]) => strip.play(k, t + d, out, g, pitch, undefined, r.lp ?? 6000)); if (r.synth) RECIPES[s](e, t, e.place(0, r.synth, 0, out), pitch)
     if (s === 'step-grass' && wood > 0.5 && !inside) { if (Math.random() < 0.7) strip.play('leaves', t, out, 0.2 * wood, pitch, undefined, 5000); if (Math.random() < 0.05) strip.play('twig', t + 0.03, out, 0.35) } // a wood has a floor of its own
@@ -63,8 +63,9 @@ export function makeAudio(ctx: Ctx): AudioExtra {
     collect(at) { const t = ctx.time; chain = t - chainT < 2.2 ? Math.min(chain + 1, PENTA.length - 1) : 0; chainT = t; go('collect', { at, pitch: 2 ** ((PENTA[chain] + (e && mus.key !== null ? shiftFor(mus.key) : 0)) / 12) }) },
     babble(seed, text) { if (!e || !ac || ac.state !== 'running') return; talk?.gain.setTargetAtTime(0, ac.currentTime, 0.02); talk = e.place(0, 1, 0.08, e.voices, e.room); babble(e, ac.currentTime + 0.02, talk, seed, text) },
     update(c, dt) {
-      frame++; if (!e || !ac || ac.state !== 'running') return; for (const x of lit) x.rest(ac.currentTime); if (mus.made.prepare() && dt > 0.03) return
-      if ((acc += dt) < 0.25) return; acc = 0; const t = ac.currentTime, gone = Math.min(1.5, t - was); was = t; const p = c.player.position, inside = c.space.id === 'house', h = c.clock.hour
+      frame++; if (!e || !ac || ac.state !== 'running') return; for (const x of lit) x.rest(ac.currentTime); mus.made.prepare()
+      // by the sound's own clock: where the picture is slow, frames say nothing about time
+      const t = ac.currentTime; if (t - was < 0.25) return; const gone = Math.min(3, t - was); was = t; const p = c.player.position; if (!Number.isFinite(p.x + p.y + p.z + where(p.x + 1, p.y, p.z).pan)) return; /* between two places; a sound card given a number that is none stops everything */ const inside = c.space.id === 'house', h = c.clock.hour
       if ((riverT -= 0.25) <= 0) { riverT = 1; let b = 1e9, bx = 0, bz = 0; for (const l of [riverCurve, upperRiverCurve]) for (const q of l) { const d = (q[0] - p.x) ** 2 + (q[1] - p.z) ** 2 + (l === upperRiverCurve ? 900 : 0); if (d < b) { b = d; bx = q[0]; bz = q[1] } } river = { d: Math.sqrt(b), pan: where(bx, p.y, bz).pan } }
       const W = c.uniforms.uWind.value, s = W.length() || 1, dx = W.x / s, dz = W.y / s, T = c.uniforms.uTime.value, g = (Math.sin((p.x * dx + p.z * dz) * 0.12 - T * 1.1) * 0.5 + 0.5) * (0.55 + 0.45 * Math.sin((-p.x * dz + p.z * dx) * 0.07 + T * 0.37)) // the same gust that bends the grass
       const fd = Math.hypot(falls.x - p.x, falls.z - p.z, 12), gd = Math.hypot(grotto.x - p.x, grotto.z - p.z), f = forestAt(p.x, p.z); wood = f
