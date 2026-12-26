@@ -71,10 +71,12 @@ What it said, in short: no lack of detail but of decisions. No clear way the roc
 4. Bases cut cleanly by the grass; wants soil, taller grass, contact shadow. Pebbles too evenly strewn.
 5. Stretched texture on the mound under the fallen chalk; dark ovals on the wall read as stickers.
 
-### One stone by hand (`src/world/rock/hewn.ts`). NOT passed, two rounds; not in the game
-Nothing uses the file yet. `git apply docs/status/hewn-stone-wiring.patch` stands it at 15, 77; that patch also changes the colour of all loose stones.
+### One stone by hand (`src/world/rock/hewn.ts`). NOT passed, three rounds; stands at 15, 77 by the director's rule: this one in, no more
 Asked: 7.5 or more before any others are made from it. Fresh judge each round, two 15 h pictures of ours among six references, names hidden (both judges recognised several of the games). Taken with the cloud shadow switched off.
 Round 1 (a wedge on a slab), shape / light / charm: 4.6 / 5.6 / 5.2 and 3.8 / 4.6 / 4.3. Round 2 (a bedded boulder with a joint, two breaks and its fallen corner): 6.9 / 6.6 / 6.4 and 6.5 / 6.0 / 6.3. References 6.7 to 7.9.
 What helped: chosen planes with real worn edges instead of a mesh spun over a grid; forms of a middle size (skins that end at a broken line, corners knocked off); one joint running through.
 Still wrong: the fallen corner is a pyramid; the lower bed is a loaf; the upper left is one bare ramp in flat light; streaky texture on steep faces; pits strewn evenly; pebbles nearly black; edges still too alike.
-Dear: 8815 triangles near, 3565 middle, for one stone. Not run on it: smoke, ring walk, buried, gathering, balloon.
+Round 3, as a player meets it (opening clouds on, walking up from the start, 10 h and 17 h): 5.6 / 5.8 / 5.5 and 5.4 / 4.5 / 4.7; references 6.6 to 7.9; last. Rounds 1 and 2 were taken at 15 h without clouds, round 2 from chosen angles: they flattered it.
+Said: assembled, not broken by nature; blocks pushed through one another; every bevel alike; moss in separate buttons; at 17 h yellow light wipes out the difference between top, side and shade. Its advice: the form first, no light will save it.
+Afterwards, not judged again: stone had the glow of a leaf (light through it), taken away for all loose stones.
+Now 3620 triangles near, about 1500 middle, under 200 far. All loose stones are a little darker on top, their grain gathers along beds.

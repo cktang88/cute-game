@@ -59,19 +59,19 @@ function act(o: Op, d: number, x: number, y: number, z: number, /** how far side
     return smin(d, e, 0.012 + 0.034 * exp(-max(Y, 0) * 22) + 0.012 * soft)
   }
   switch (o.k) {
-    case 'window': { const w = Y < 0.025 ? abs(lx) - 0.034 : hypot(lx, Y - 0.025) - 0.034, e = max(w, -Y - 0.055, abs(lz) - 0.065); return smax(d, -e, 0.004) }
+    case 'window': { const w = Y < 0.025 ? abs(lx) - 0.034 : hypot(lx, Y - 0.025) - 0.034, e = max(w, -Y - 0.055, abs(lz) - 0.09); return smax(d, -e, 0.004) }
     case 'door': { const w = Y < 0.09 ? abs(lx) - 0.052 : hypot(lx, Y - 0.09) - 0.052, e = max(w, -Y + 0.004, abs(lz) - 0.07); return smax(d, -e, 0.008) }
-    case 'crenel': return smax(d, -box(lx, Y - 0.03, lz, 0.028, 0.055, 0.12, 0.006), 0.007)
-    case 'line': return smax(d, -(hypot(max(abs(lx) - 0.09, 0), Y, lz) - 0.017), 0.005)
+    case 'crenel': return smax(d, -box(lx, Y - 0.03, lz, 0.036, 0.075, 0.12, 0.006), 0.006)
+    case 'line': return smax(d, -(hypot(max(abs(lx) - 0.09, 0), Y, lz) - 0.023), 0.004)
     case 'scoop': return smax(d, 0.05 - hypot(X, Y, Z), 0.012)
     // the flat of a paw: what stands proud goes in, what is hollow fills a little
     case 'pat': { const q = hypot(X, Z), k = exp(-q * q / 0.0098); return q > 0.19 ? d : max(d, d + (Y + 0.004 - d) * k * (Y > -0.05 ? 1 : 0)) }
     case 'heap': { const q = hypot(X, Z), r = 0.3, t = 0.13 * (0.5 + o.f * 0.5) * max(0, 1 - q / r) ** 1.3; return smin(d, max((Y - t) * 0.8 + noise3(x * 17, y * 17, z * 17) * 0.008 + max(0, q - r) * 0.7, sup - 0.03), 0.05) }
     case 'drip': { const q = hypot(X, Z), T = o.f * 0.56 + 0.05; let e = (Y - 0.075 * max(0, 1 - q / 0.2) ** 1.5) * 0.8 + max(0, q - 0.19) * 0.7; e = max(e, sup - 0.02); const t = Y / T; if (Y > -0.04 && t < 1.15) e = smin(e, q - (0.07 * max(0, 1 - t) ** 1.25 + 0.004), 0.02); for (let i = 0; i < drn; i++) { const p = i * 4, y1 = Y - dr[p + 1]; if (y1 > 0.05 || y1 < -0.05) continue; e = smin(e, hypot(X - dr[p], y1 * 1.25, Z - dr[p + 2]) - dr[p + 3], 0.007) } return smin(d, e, 0.02) }
-    case 'dig': { const [q, gy] = along(o.p!, x, z), h = y - gy, n = noise3(x * 11, y * 11, z * 11) * 0.012
+    case 'dig': { const [q, gy] = along(o.p!, x, z), h = y - gy, R = sqrt(x * x + z * z) /* it ends where the trodden ends: beyond that the beach is somebody else's */, n = noise3(x * 11, y * 11, z * 11) * 0.012
       // what comes out lies along both sides, but nobody throws it into a trench that is there already
-      if (q > 0.09) { let free = 1; for (const e of before) if (e !== o) free = min(free, max(0, (along(e.p!, x, z)[0] - 0.1) * 14)); const bank = (h - 0.046 * free * exp(-((q - 0.16) ** 2) / 0.0019)) * 0.8 + max(0, q - 0.21) + n * 0.5 + (1 - free) * 0.05; d = smin(d, bank, 0.02) }
-      return smax(d, -max(q - 0.085 - h * 0.35 + n, -0.13 - h + n * 0.5, h - 0.07), 0.03) }
+      if (q > 0.09) { let free = 1; for (const e of before) if (e !== o) free = min(free, max(0, (along(e.p!, x, z)[0] - 0.1) * 14)); const bank = (h - 0.046 * free * min(1, max(0, (1.27 - R) * 9)) * exp(-((q - 0.16) ** 2) / 0.0019)) * 0.8 + max(0, q - 0.21) + n * 0.5 + (1 - free) * 0.05; d = smin(d, bank, 0.02) }
+      return smax(d, -max(q - 0.085 - h * 0.35 + n, -0.13 - h + n * 0.5, h - 0.07, (R - 1.17 - h * 0.6) * 0.86 + n), 0.03) }
   }
   return d
 }

@@ -30,6 +30,7 @@ import { wideColour, wideNormals } from './wide/look.ts'
 import { createDrift } from './wide/drift.ts'
 import { createChalk } from './wide/chalk.ts'
 import { chalkNear, landHere, sandAt } from './wide/soil.ts'
+import { GLINT_GLSL, snowLight } from './snowstuff.ts'
 import { SKY_GLSL, skyUniforms } from './sky.ts'
 import { uTide } from './wide/sea.ts'
 
@@ -70,10 +71,7 @@ vec3 tNrm; float tRough, tAO, tCaus, tFilm = 0., tSnow = 0., tTrod = 0.;
 float snowSkin(vec2 p, float near){ return .85 * tN(mat2(.80, .60, -.60, .80) * p * .105 + 3.) + .26 * tN(mat2(.28, .96, -.96, .28) * p * .27 + 17.) + .05 * tN(mat2(.62, -.78, .78, .62) * p * .83) + .006 * near * tN(p * 7.); }
 /** Ripples the wind combs into a slope that faces it, in patches: short crests that bend, end and begin again, steep on the far side. */
 vec2 snowRipple(vec2 p){ const vec2 w = vec2(.86, .51); float b = tN(p * .55 + 5.), c = tN(p * 1.3 + 31.), f = dot(p, w) * 4.6 + b * 7. + c * 2.4; return w * (cos(f) + .35 * cos(2. * f + .9)) * smoothstep(.22, .60, tN(p * vec2(.9, 1.1) + 50.)) * .085; }
-/** Glitter: single flakes that lie fixed in the world. Each has a tilt of its own and lights up slowly as one passes, so it neither swims nor flickers; far off, fewer and larger ones stand for many. */
-float glint(vec2 p, vec3 H, float dist){ float o = log2(max(dist * .0034, .011)), o0 = floor(o), f = o - o0, s = 0.; for (int k = 0; k < 2; k++){ float c = exp2(o0 + float(k)); vec2 q = p / c, i = floor(q); i = mod(i, 4096.); float r = aHash(i + .5); if (r < mix(.50, .62, smoothstep(5., 14., dist))) continue; float r1 = aHash(i + 17.3), r2 = aHash(i + 53.9);
-  vec2 d = fract(q) - vec2(.3 + .4 * r1, .3 + .4 * r2); vec3 n = normalize(vec3((r1 - .5) * 1.5, 1., (r2 - .5) * 1.5)); s += smoothstep(.27, .08, length(d)) * smoothstep(.945, .995, dot(n, H)) * (r - .42) * 1.8 * (k == 0 ? 1. - f : f); } return s; }
-#endif
+${GLINT_GLSL}#endif
 void tLayer(inout vec3 c, inout vec2 n, inout float h, vec3 col, vec4 d, float w, float str){ // height-aware blend keeps edges crisp and natural
   float a = smoothstep(.32, .68, w + (d.z - h) * .55 * (1. - abs(w * 2. - 1.)) ); c = mix(c, col, a); n = mix(n, (d.xy * 2. - 1.) * str, a); h = mix(h, d.z, a); }
 vec3 terrainAlbedo(){
@@ -310,15 +308,6 @@ vec3 terrainAlbedo(){
   tNrm = normalize(Nw + vec3(n2.x, 0., n2.y) * smoothstep(.1, .5, Nw.y)); tAO *= mix(1., .62 + .5 * smoothstep(.05, .6, h), near * (1. - rockW) * .8);
   return col;
 }`
-/** Snow is not white. Light enters it and comes out again further on: lit faces are cream (apricot under a low sun), what turns away goes blue-violet by itself, hollows keep some blue light, and white is left to the glitter. */
-const SNOW_LIGHT = /* glsl */`
-if (tSnow > .01){ vec3 snL = uAtmos[0].xyz, snV = normalize(cameraPosition - vW); float snD = distance(cameraPosition, vW), snN = dot(tNrm, snL), snA = max(dot(diffuseColor.rgb, vec3(.333)), .01), snS = dot(reflectedLight.directDiffuse, vec3(.333)) / snA, day = 1. - uAtmos[4].w;
-  float snF = smoothstep(-.10, 1.05, snN); vec3 snK = mix(vec3(.56, .64, .96), vec3(1.0, .965, .90), smoothstep(.15, .66, snN)) * mix(.42, 1.10, snF);
-  reflectedLight.directDiffuse *= mix(vec3(1.), mix(vec3(1.), snK, day), tSnow);
-  vec3 snI = reflectedLight.indirectDiffuse; float snG = dot(snI, vec3(.2126, .7152, .0722)); snI = mix(snI, snG * mix(vec3(.98, 1.0, 1.10), vec3(.79, .92, 1.50), day), .82 * (1. - min(uAtmos[24].z, .9))) * (.72 + .45 * max(dot(tNrm, vec3(0., 1., 0.)), 0.)); snI += snI * vec3(-.10, .05, .35) * tTrod; snI *= mix(vec3(1.), vec3(.74, .86, .58), min(uAtmos[24].z, 1.)); // under the aurora the violet steps back, so that its green can be seen on the snow
-  reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, snI, tSnow);
-  float snQ = glint(vW.xz, normalize(snV + snL), snD) * (1. - .8 * tTrod) * smoothstep(60., 25., snD); reflectedLight.directSpecular += snQ * tSnow * vec3(1., .97, .92) * (.25 + 2.2 * snS) * mix(2.4, 3.4, day);
-}`
 /** `prop`: for loose boulders, which use their own normals instead of the land's. */
 export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff = false, wide = false) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })
@@ -339,7 +328,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(tNrm, 0.)).xyz);')
       .replace('#include <emissivemap_fragment>', wide ? '#include <emissivemap_fragment>\nif (tFilm > .01){ vec3 V = normalize(cameraPosition - vW), Nf = normalize(tNrm * vec3(.25, 1., .25)), R = reflect(-V, Nf); R.y = abs(R.y) + .01; float F = .03 + .97 * pow(1. - max(dot(Nf, V), 0.), 5.); diffuseColor.rgb *= 1. - F * tFilm; totalEmissiveRadiance += skyAll(normalize(R)) * F * tFilm; }' : '#include <emissivemap_fragment>')
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= tAO; reflectedLight.directDiffuse *= mix(1., tAO, .35) * (1. + tCaus); reflectedLight.indirectSpecular *= tAO;' + (wide ? SNOW_LIGHT : ''))
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= tAO; reflectedLight.directDiffuse *= mix(1., tAO, .35) * (1. + tCaus); reflectedLight.indirectSpecular *= tAO;' + (wide ? snowLight('vW.xz') : ''))
   }
   m.customProgramCacheKey = () => m.name
   return m

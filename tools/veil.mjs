@@ -1,0 +1,15 @@
+/* What the hills hide must not be missed: the same picture with and without world/wide/veil.ts, from many places in four directions. Prints the views that differ. node tools/veil.mjs [folder] [low|high] */
+import { open } from './lib.mjs'
+import { writeFileSync } from 'node:fs'
+const out = process.argv[2], g = await open({ w: 480, h: 270, q: process.argv[3] ?? 'low' }), p = g.page
+await p.evaluate(async () => { const G = __game, c = G.ctx; await c.enter('world', -8, 76); for (let i = 0; i < 3000 && __lodBusy(); i++) { G.step(.05, .05); await new Promise(f => setTimeout(f, 4)) }
+  const { veilTest } = await import('/src/world/wide/veil.ts'), { heightAt } = await import('/src/world/layout.ts'), cv = Object.assign(document.createElement('canvas'), { width: 480, height: 270 }), x2 = cv.getContext('2d', { willReadFrequently: true }), el = c.renderer.domElement, cam = c.cam.camera
+  const grab = () => { G.render(); x2.drawImage(el, 0, 0, 480, 270); return x2.getImageData(0, 0, 480, 270).data }
+  const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++; return n }
+  window.VIEW = (x, z, up, yaw) => { cam.position.set(x, heightAt(x, z) + up, z); cam.lookAt(x + Math.sin(yaw) * 50, cam.position.y - 3, z + Math.cos(yaw) * 50); cam.updateMatrixWorld()
+    veilTest.off = true; veilTest.all(c); grab(); const a = grab(), t0 = c.renderer.info.render.triangles, a2 = grab(); veilTest.off = false; const t = performance.now(); veilTest.all(c); const ms = performance.now() - t; const b = grab(), t1 = c.renderer.info.render.triangles
+    const n = differ(a, b), still = differ(a, a2); let pics = null; if (n > still + 6) { pics = [a, b].map(d => { x2.putImageData(new ImageData(new Uint8ClampedArray(d), 480, 270), 0, 0); return cv.toDataURL('image/png') }) } return { n, still, t0, t1, ms, pics } } })
+const spots = []; { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (const [x, z] of [[-8, 76], [-37, -419], [133, -560], [-218, 588], [60, 540], [600, 60], [-600, 60]]) spots.push([x, z, 4], [x, z, 25]); while (spots.length < 60) spots.push([(r() - .5) * 1480, (r() - .5) * 1480, r() < .3 ? 30 : 3.5]) }
+let bad = 0, before = 0, after = 0, worst = 0, k = 0
+for (const [x, z, up] of spots) for (let q = 0; q < 4; q++) { const v = await p.evaluate(a => VIEW(...a), [x, z, up, q * Math.PI / 2 + .4]); before += v.t0; after += v.t1; worst = Math.max(worst, v.ms); k++; if (v.pics) { bad++; console.log(`differs: ${x.toFixed()},${z.toFixed()} +${up} dir ${q}: ${v.n} pixels (${v.still} by itself)`); if (out) v.pics.forEach((d, i) => writeFileSync(`${out}/veil-${bad}-${i ? 'veiled' : 'all'}.png`, Buffer.from(d.split(',')[1], 'base64'))) } }
+console.log(`${k} views, ${bad} differ; triangles on average ${Math.round(before / k)} without, ${Math.round(after / k)} with; asking everything at once takes ${worst.toFixed(1)} ms at most`); await g.close(); process.exit(bad ? 1 : 0)

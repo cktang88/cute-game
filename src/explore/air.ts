@@ -2,6 +2,7 @@
 import type { Ctx } from '../core/types.ts'
 import { rgb } from './kit.ts'
 import { glows } from './fx.ts'
+import { found } from './state.ts'
 
 export interface Updraft { x: number; z: number; r: number; /** where it starts and where it lets go, world metres */ y0: number; y1: number; /** climb in m/s at its heart */ lift: number; on?: () => boolean; seen?: readonly number[] }
 export const updrafts: Updraft[] = []
@@ -16,10 +17,10 @@ const N = 90, FLUFF = rgb('#fff3d0'); let g: ReturnType<typeof glows> | null = n
 export function updateAir(ctx: Ctx, dt: number) {
   if (!updrafts.length) return; if (!g) { g = glows(N); ctx.spaces.world.scene.add(g.mesh) }
   const P = ctx.player.position, out = ctx.space.id === 'world', v = out && ctx.player.state === 'glide' ? liftAt(P.x, P.y, P.z) : 0
-  if (v > .3 && !inside) { inside = true; ctx.audio.play('gust', { at: P, pitch: .8, volume: .6 }) } else if (v === 0) inside = false
+  if (v > .3 && !inside) { inside = true; found.add('air-up') /* somebody who has gone up once needs no telling */; ctx.audio.play('gust', { at: P, pitch: .8, volume: .6 }) } else if (v === 0) inside = false
   if (v && !air.taken) P.y += v * dt
   // who only stands in it is told, once a day at most, that it wants an open umbrella
-  if (out && !v && told !== ctx.clock.day && ['idle', 'walk'].includes(ctx.player.state) && liftAt(P.x, P.y + 1.5, P.z) > 1) { if ((stood += dt) > 1.2) { told = ctx.clock.day; stood = 0; ctx.ui.toast('Warm air goes up here. Jump, press jump again in the air, and the umbrella carries you up.', { kind: 'info' }) } } else stood = 0
+  if (out && !v && !found.has('air-up') && !ctx.player.carried && told !== ctx.clock.day && ['idle', 'walk'].includes(ctx.player.state) && liftAt(P.x, P.y + 1.5, P.z) > 1) { if ((stood += dt) > 1.2) { told = ctx.clock.day; stood = 0; ctx.ui.toast('Warm air goes up here. Jump, press jump again in the air, and the umbrella carries you up.', { kind: 'info' }) } } else stood = 0
   // seeds and fluff going up in the nearest one: that is how you see it
   let near: Updraft | null = null, bd = 95; if (out) for (const u of updrafts) { if (u.on && !u.on()) continue; const d = Math.hypot(u.x - P.x, u.z - P.z); if (d < bd) { bd = d; near = u } }
   if (near !== at) { k -= dt * 2; if (k <= 0) { k = 0; at = near } } else k = Math.min(1, k + dt)

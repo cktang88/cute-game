@@ -13,6 +13,7 @@ import { registerItemAction } from '../ui/registry.ts'
 import { onIce, skate } from '../world/ice.ts'
 import { canGo } from '../world/layout.ts'
 import { falling, press } from '../world/prints.ts'
+import { chairTest, ride } from '../world/wide/snowcross.ts'
 import { spray as powder, track } from '../world/snowplay.ts'
 import { wideReady } from '../world/wide/ground.ts'
 import { runAt } from '../world/wide/plan.ts'
@@ -53,18 +54,19 @@ const cloud = (x: number, y: number, z: number, n: number, v: number) => { for (
 const eye = V(), ev = V(), want = V(), fl = { x: 0, z: 0 }
 const G = 9.4
 /** Something wants to be told how the ride goes (gates, figures): called for every small step. */
-export const riders = new Set<{ step?(ctx: Ctx, ox: number, oz: number): void; end?(ctx: Ctx): void; hint?(): string | null }>()
-export function begin(ctx: Ctx, kind: Kind, face?: number) {
-  if (S.on || ctx.player.carried) return false
+export const riders = new Set<{ step?(ctx: Ctx, ox: number, oz: number): void; end?(ctx: Ctx): void; hint?(): string | null; /** something to do with E just here, instead of taking them off */ near?(): { label: string; go(): void } | null }>()
+/** `on`: they are on already, as after the chair. */
+export function begin(ctx: Ctx, kind: Kind, face?: number, on = false) {
+  if (S.on && !on || ctx.player.carried && !on) return false
   const W = ctx.spaces.world, P = ctx.player.position, f = FEEL[kind], g = (x: number, z: number) => W.groundAt(x, z, S.y + 0.6), yaw0 = face ?? ctx.player.yaw, calm = settings.calmCamera || settings.reducedMotion
-  Object.assign(S, { on: true, kind, t: 0, x: P.x, y: P.y, z: P.z, vx: 0, vz: 0, vy: 0, yaw: yaw0, edge: 0, side: 0, air: 0, load: 0, brake: 0, across: 0, grab: 0, spin: 0, turned: 0, stroke: -1, down: 0, still: 0, speed: 0, powder: 0, don: 0, leaving: false }); SNOW.last = kind; quiet.hides = () => true
+  Object.assign(S, { on: true, kind, t: 0, x: P.x, y: P.y, z: P.z, vx: 0, vz: 0, vy: 0, yaw: yaw0, edge: 0, side: 0, air: 0, load: 0, brake: 0, across: 0, grab: 0, spin: 0, turned: 0, stroke: -1, down: 0, still: 0, speed: 0, powder: 0, don: on ? 1 : 0, leaving: false }); SNOW.last = kind; quiet.hides = () => true
   const snd = ctx.audio.held(kind === 'skis' ? 'ski' : kind === 'board' ? 'board' : 'skate'), rush = ctx.audio.held('rush'), deep = ctx.audio.held('powder'); ctx.audio.scene('slopes')
   let mine = yaw0 + Math.PI, looked = 0, turn = 0, course = yaw0, mark = 0, foot = 1, begins = true, sliced = 0, tilt = 0, nod = 0, clicked = 0, sprayed = 0, aloft = 0, pushing = 0; const lp = { x: P.x, z: P.z }; eye.set(P.x, P.y + 0.8, P.z); ev.set(0, 0, 0)
   const sport: Sport = { kind: kind === 'skis' ? 'ski' : kind === 'board' ? 'board' : 'skate', lean: 0, pace: 0, air: 0, ...(PAINT[kind] ? { paint: PAINT[kind] } : {}) }
   const sit = () => { S.down = 2.6; S.air = 0; S.vx *= 0.15; S.vz *= 0.15; cloud(S.x, S.y, S.z, 12, 2.6); ctx.audio.play('snow-land', { at: P }); if (kind !== 'skates') press('body', S.x, S.z, S.yaw, 0.9, 0.8) }
   // putting it on is seen from the front, near; then a cut, and one stands behind
-  const front = (yaw: number) => ({ at: eye, dist: 3.9, pitch: 0.24, yaw: yaw + (kind === 'board' ? -0.8 : 0.85), always: true }), behind = (yaw: number) => calm ? { at: eye, dist: 5.8, pitch: 0.38, yaw: yaw + Math.PI } : undefined; let near = true
-  const c: Carry = { sport, speed: 0, tilt: 0, eye: front(yaw0), off() { clear(false); snd.stop(); rush.stop(); deep.stop(); ctx.audio.scene(null); S.on = false; S.t = 0; bar(ctx, null); quiet.hides = null; for (const r of riders) r.end?.(ctx); ctx.save.write() }, at(dt, p) {
+  const front = (yaw: number) => ({ at: eye, dist: 3.9, pitch: 0.24, yaw: yaw + (kind === 'board' ? -0.8 : 0.85), always: true }), behind = (yaw: number) => calm ? { at: eye, dist: 5.8, pitch: 0.38, yaw: yaw + Math.PI } : undefined; let near = !on
+  const c: Carry = { sport, speed: 0, tilt: 0, eye: on ? behind(yaw0) : front(yaw0), off() { clear(false); snd.stop(); rush.stop(); deep.stop(); ctx.audio.scene(null); S.on = false; S.t = 0; bar(ctx, null); quiet.hides = null; for (const r of riders) r.end?.(ctx); ctx.save.write() }, at(dt, p) {
     S.t += dt; if (S.don < 1 || S.leaving) { // one foot, the other foot, and a small hop; off again the other way round
       S.don = cl(S.don + (S.leaving ? -dt / 1.9 : dt / 2.4), 0, 1); const n = Math.floor(S.don * 3); if (n !== clicked) { clicked = n; ctx.audio.play('set', { at: P, volume: 0.6, pitch: 1 + n * 0.08 }) } S.speed = S.vx = S.vz = 0; sport.don = S.don; sport.lean = sport.pace = sport.plough = sport.air = 0; S.y = g(S.x, S.z); p.set(S.x, S.y, S.z); if (!near) { near = true; c.eye = front(S.yaw) } eye.set(S.x, S.y + 0.42, S.z); ev.set(0, 0, 0); bar(ctx, []); if (S.don > 0.9999) { S.don = 1; delete sport.don; near = false; c.eye = behind(S.yaw); eye.y += 0.4; mine = S.yaw + Math.PI; course = S.yaw; turn = 0; if (!calm) ctx.cam.yaw = mine } if (S.leaving && S.don <= 0) ctx.player.carry(null); return S.yaw }
     const I = ctx.input, free = !I.locked && !ctx.ui.openPanel && S.down <= 0, m = free ? I.move : { x: 0, y: 0 }, jump = free && S.t > 0.4 && I.down('jump'), slow = SNOW.calm ? 4 : 1; if (free && S.t > 0.6 && I.pressed('secondary')) { SNOW.calm = !SNOW.calm; ctx.ui.toast(SNOW.calm ? 'Half as fast from now on. The mountain does not mind.' : 'As fast as it goes, which is not very.', { kind: 'info' }) }
@@ -115,15 +117,19 @@ export function begin(ctx: Ctx, kind: Kind, face?: number) {
     { const o = 1.8, gy = W.groundAt(S.x + S.vx * 1.05, S.z + S.vz * 1.05, S.y + 6); const back = (d: number) => W.groundAt(S.x + S.vx * 0.5 + Math.sin(ctx.cam.yaw) * d, S.z + S.vz * 0.5 + Math.cos(ctx.cam.yaw) * d, S.y + 12); want.set(S.x + S.vx * 0.95, Math.max(gy + 0.55, back(5.4) + 0.85 - Math.sin(ctx.cam.pitch) * 5.6, back(3) + 0.7 - Math.sin(ctx.cam.pitch) * 3.1) /* never in the hill behind */, S.z + S.vz * 0.95); const ax = (want.x - eye.x) * o * o - ev.x * 2 * o, ay = (want.y - eye.y) * o * o - ev.y * 2 * o, az = (want.z - eye.z) * o * o - ev.z * 2 * o, l = Math.hypot(ax, ay, az), far = Math.hypot(want.x - eye.x, want.y - eye.y, want.z - eye.z), top = 4.6 + Math.max(0, far - 2.5) * 2.2, lim = l > top ? top / l : 1; ev.x += ax * lim * dt; ev.y += ay * lim * dt; ev.z += az * lim * dt; eye.addScaledVector(ev, dt) }
     if (calm) { if (v > 1.2) course += wrap(Math.atan2(S.vx, S.vz) - course) * (1 - Math.exp(-dt * 0.9)) /* the way it goes on the whole, not each turn */; else course += wrap(S.yaw - course) * (1 - Math.exp(-dt * 0.5)); if (Math.abs(wrap(ctx.cam.yaw - mine)) > 0.004) looked = 2.5; else looked -= dt; const d = wrap(course + Math.PI - ctx.cam.yaw), w = looked < 0 && (v > 0.8 || Math.abs(m.x) > 0.3) ? Math.sign(d) * cl((Math.abs(d) - 0.22) * 0.5, 0, 0.29) : 0; turn += cl(w - turn, -0.3 * dt, 0.3 * dt); ctx.cam.yaw += turn * dt; mine = ctx.cam.yaw
       if (looked < 0) { const steep = (W.groundAt(S.x + Math.sin(mine) * 5.4, S.z + Math.cos(mine) * 5.4, S.y + 12) - W.groundAt(S.x - Math.sin(mine) * 5.4, S.z - Math.cos(mine) * 5.4, S.y + 6)) / 10.8, to = 0.38 + cl(steep - 0.25, 0, 0.45) * 0.5; nod += cl(cl((to - ctx.cam.pitch) * 0.6, -0.05, 0.05) - nod, -0.05 * dt, 0.05 * dt); ctx.cam.pitch += nod * dt } else nod = 0 } // steep: it looks down a little more, at most three degrees a second
-    let say: string | null = null; for (const r of riders) say ??= r.hint?.() ?? null; const known = SNOW.metres > 900; bar(ctx, [{ a: 'jump', label: kind === 'skates' ? 'Spin' : S.air > 0 ? 'Grab' : 'Down, and up', hold: true }, { a: 'secondary', label: SNOW.calm ? 'Faster again' : 'Half as fast' }, { a: 'interact', label: 'Take them off'.replace('them', kind === 'board' ? 'it' : 'them') }], say ?? (kind === 'skates' ? 'push off, lean, stop' : v < 1.5 ? 'push, lean left and right, stop' : 'lean. Across the hill is slow, down it is fast'), known && v > 5 ? 'gone' : 'edge')
-    S.still = v < 0.3 && gnd ? S.still + dt : 0; if (free && S.t > 0.6 && gnd && v < 3.5 && I.pressed('interact') || !slides(kind, S.x, S.z) && v < 0.4 && S.t > 4) S.leaving = true; else if (free && S.t > 0.6 && gnd && I.pressed('interact')) ctx.ui.toast('Stop first. Lean back, or go across.', { kind: 'info' })
+    let say: string | null = null, here: { label: string; go(): void } | null = null; for (const r of riders) { say ??= r.hint?.() ?? null; if (gnd && S.t > 0.6) here ??= r.near?.() ?? null } const known = SNOW.metres > 900; bar(ctx, [{ a: 'jump', label: kind === 'skates' ? 'Spin' : S.air > 0 ? 'Grab' : 'Down, and up', hold: true }, { a: 'secondary', label: SNOW.calm ? 'Faster again' : 'Half as fast' }, { a: 'interact', label: here ? here.label : 'Take them off'.replace('them', kind === 'board' ? 'it' : 'them') }], say ?? (kind === 'skates' ? 'push off, lean, stop' : v < 1.5 ? 'push, lean left and right, stop' : 'lean. Across the hill is slow, down it is fast'), known && v > 5 && !here ? 'gone' : 'edge')
+    S.still = v < 0.3 && gnd ? S.still + dt : 0; if (free && here && I.pressed('interact')) here.go(); else if (free && S.t > 0.6 && gnd && v < 3.5 && I.pressed('interact') || !slides(kind, S.x, S.z) && v < 0.4 && S.t > 4) S.leaving = true; else if (free && S.t > 0.6 && gnd && I.pressed('interact')) ctx.ui.toast('Stop first. Lean back, or go across.', { kind: 'info' })
     return face
   } }
-  ctx.player.carry(c); return true
+  ctx.player.carry(c); quiet.hides = () => true; if (on) { S.don = 1; S.on = true } return true
+}
+/** The chair takes one up with everything on, and sets one down on the snow again. */
+function chair(ctx: Ctx) {
+  if (S.kind === 'skates' || S.speed > 3.5) return null; for (const top of [false, true]) { const [x, z] = top ? chairTest.spot(chairTest.L - 2, -chairTest.HALF) : chairTest.spot(2, chairTest.HALF); if (Math.hypot(S.x - x, S.z - z) > 4.2) continue; const kind = S.kind; return { label: top ? 'Ride the chair down' : 'Take the chair up', go: () => ride(ctx, top, { gear: kind === 'board' ? 'board' : 'ski', paint: PAINT[kind] ?? ['#d2553f', '#f3e6cb'], landed: yaw => { begin(ctx, kind, yaw, true) } }) } } return null
 }
 /** While one rides there is only the hill: card, map and menu go, and are back when one has stood for two seconds. */
 let ridden = 0; export const clear = (on: boolean) => { if (!on) ridden = 0; document.documentElement.classList.toggle('play-ride', on) }
-{ const s = document.createElement('style'); s.textContent = '.leadline, .mini, .hud-top, .menubar { transition: opacity .6s } .play-ride .leadline, .play-ride .mini, .play-ride .hud-top, .play-ride .menubar, .play-ride .hint { opacity: 0 !important; pointer-events: none !important }'; document.head.append(s) }
+{ const s = document.createElement('style'); s.textContent = '.leadline, .mini, .hud-top, .menubar { transition: opacity .6s } .play-ride .leadline, .play-ride .mini, .play-ride .hud-top, .play-ride .menubar, .play-ride .hint, .play-look .pl-bar { opacity: 0 !important; pointer-events: none !important }'; document.head.append(s) }
 /** Trees, posts, huts: set beside them; gives the way out. */
 const bo = { x: 0, z: 0 }
 function bump(ctx: Ctx) {
@@ -144,6 +150,7 @@ export async function choose(ctx: Ctx, rack = false, away = 0) {
   if (!slides(kind, P.x, P.z)) { ctx.ui.toast(kind === 'skates' ? 'They hang round your neck by their laces. On the ice, put them on.' : 'Over your shoulder with it, and on to the snow.', { kind: 'info' }); return } setTimeout(() => begin(ctx, kind, rack ? away : undefined), 60)
 }
 export function snow(ctx: Ctx) {
+  if (wideReady()) riders.add({ near: () => chair(ctx) })
   const W = ctx.spaces.world; 
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(KEEP * 18), 3)); g.setAttribute('aW', new THREE.BufferAttribute(new Float32Array(KEEP * 6), 1)); g.setDrawRange(0, 0); ribbon = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: RV, fragmentShader: RF, uniforms: { uCol: { value: new THREE.Color('#8fa6cf') } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); ribbon.frustumCulled = false; ribbon.name = 'play:tracks'; W.scene.add(ribbon) }
   const names: Record<Kind, [string, string, string]> = { skis: ['A pair of skis', 'Ash wood, red, with a cream stripe. They answer at once.', '#c8402f'], board: ['A snowboard', 'Blue-green, and wider than it looks. It thinks in long curves.', '#2f6f7c'], skates: ['Skates', 'White boots with red cuffs. On ice they go on, and on.', '#f1e7d2'] }

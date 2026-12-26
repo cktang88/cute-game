@@ -7,7 +7,7 @@ import { settings } from '../core/settings.ts'
 import { openMirror } from '../critters/index.ts'
 import type { Engine } from '../ui/audio/engine.ts'
 import { type Placed, batches, byU, furn, home, local, lookAgain, model, optsFor, refresh, shownNow, swimTanks, toWorld, touch } from './home.ts'
-import { bedspot, tailRoom } from '../critters/perch.ts'
+import { bedspot, blanket, tailRoom } from '../critters/perch.ts'
 import { Build } from './geo.ts'
 import { zoneNow } from './light.ts'
 import { OPENINGS, SIDES, SPOTS, STAIR, ROOMS, inRoom, theirs, owned, room, roomAt, sideOrigin, toU, type RoomId } from './plan.ts'
@@ -66,12 +66,12 @@ function pump() { const e = engine(); if (!play || !e) return; const n = play.tu
 /** Up onto the bed, sitting a moment, then back onto the pillow and under the blanket; and in the morning the same the other way about. */
 function toBed(p: Placed) {
   const f = furn(p), P = ctx.player, size = P.look.size, from = P.position.clone(), yaw0 = P.yaw, q = bedspot(model(p), f.size, f.seats?.[0].y ?? Math.min(0.66, f.size[1] * 0.62), local(p, from.x, from.z)[0] < 0 ? -1 : 1, size), W = (x: number, y: number, z: number) => { const [a, b] = toWorld(p, x, z); return V(a, p.y + y, b) }, sit = W(q.x, q.top + 0.04 * size, q.hipZ), flat = W(q.x, q.y, q.z), E = (a: number, b: number, x: number) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
-  const b = new Build(), w = 0.78 * size, long = 0.68 * size, cover = b.mat(optsFor(f, p).cloth).soft(w, 0.4 * size, long, 0, 0, 0, { r: 0.17 * size, puff: 0.045, n: 14 }).done(), hold = new THREE.Group(); hold.add(cover); hold.position.copy(W(q.x, q.top - 0.06, q.z - long / 2 + 0.1)); hold.rotation.y = p.r; hold.visible = false; home.scene.add(hold)
+  const cloth = blanket(model(p), f.size, q, size), hold = new Build().mat2(optsFor(f, p).cloth2).raw(cloth.p, cloth.n, cloth.u, cloth.i).done(), sheet = (hold.children[0] as THREE.Mesh).geometry; hold.children[0].userData.always = hold.children[0].userData.alone = true; hold.position.set(p.x, p.y, p.z); hold.rotation.y = p.r; hold.visible = false; home.scene.add(hold)
   let t = 0, out = -1, gone = false, breath = 0; const turn = Math.atan2(Math.sin(p.r - yaw0), Math.cos(p.r - yaw0))
   const c: Carry = { sit: false, lie: false, asleep: 0, tilt: 0, eye: { at: W(q.x, q.top + 0.25, (q.hipZ + q.head[2]) / 2), dist: 2.5, pitch: 0.72, yaw: p.r + (q.x > 0 ? 0.5 : -0.5), always: true }, off() { gone = true; if (P.look.bag || P.look.hat || P.look.glasses) (P as unknown as { rig: CritterRig }).rig.setLook(P.look); hold.removeFromParent(); hold.traverse(o => { (o as THREE.Mesh).geometry?.dispose() }) }, at(dt, o) {
     let k: number; if (out >= 0) { out += dt; k = Math.max(0, 1.9 - out) } else { t += dt; k = Math.min(1.9, t) } // one and the same way in and out
     const up = E(0, 0.45, k), back = E(0.85, 1.75, k), a = out < 0 ? E(1.7, 2.3, t) : 1 - E(-0.9, -0.2, out - 0.9); c.sit = k > 0.2 && k < 0.95; c.lie = k >= 0.95; c.tilt = q.tilt * back; c.asleep = a
-    o.lerpVectors(from, sit, up); o.y += 0.3 * Math.sin(Math.PI * up) * (up < 1 ? 1 : 0); if (back) o.lerp(flat, back); breath += dt * 1.6; hold.visible = back > 0.3; hold.scale.set(1, E(0.3, 1, back) * (1 + 0.035 * a * Math.sin(breath)), 1); return yaw0 + turn * up } }
+    o.lerpVectors(from, sit, up); o.y += 0.3 * Math.sin(Math.PI * up) * (up < 1 ? 1 : 0); if (back) o.lerp(flat, back); breath += dt * 1.6; hold.visible = back > 0.3; if (hold.visible) cloth.lay(sheet, E(0.3, 1, back), a * Math.sin(breath)); return yaw0 + turn * up } }
   P.carry(c); if (P.look.bag || P.look.hat || P.look.glasses) (P as unknown as { rig: CritterRig }).rig.setLook({ ...P.look, bag: undefined, hat: undefined, glasses: undefined }) /* nobody goes to bed in those */; const until = async (s: number) => { while (!gone && t < s) await wait(40) }
   return { until, async up() { await wait(500); out = 0; while (!gone && out < 1.9) await wait(30); if (!gone && P.carried === c) { P.carry(null); P.teleport(from.x, from.z, yaw0) } } }
 }

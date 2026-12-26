@@ -40,3 +40,9 @@ The owner: "make sure there's lots of stuff to do in every new area, make sure n
 | on foot (4.4 m/s) between two new things in reach or in view, on every road and three lines across | 25 s | kept but for four ways out over the rim, 34 s at most |
 
 Picking, seats, signs, talk and animals do not count as something to do. Quiet places are allowed: on purpose, and with something to see.
+
+## The animals stay as they are
+No rework of bodies, arms, paws or faces without the owner's word. Mend what is wrong and leave the shape alone. An arm never changes its length, in any pose (3 % at most), and a paw stays out of the face unless it brings something to the mouth or the eye: `node tools/arms.mjs`.
+
+## No unseen walls
+The owner's rule: people can go wherever the shape of the land and the things in it let them. Whatever stops the hero can be seen, and looks as if it would: rock, deep water, a hedge, a railing, a closed door with its reason. `canGo` is only a net behind such a thing, never the first thing anybody meets. A solid is no larger than what is drawn, and goes when the thing goes. Whoever climbs a mountain gets over, through, or to a ledge worth the climb with a reason in sight.
