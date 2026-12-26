@@ -145,6 +145,9 @@ P.ROADS.forEach((r, ri) => { if (!r.pass) return; const c = P.roadCurves[ri], y 
 }
 { // the way along the cliff foot to the Sea Cave stays as it was laid
   const was = H.slice(); chalk(false); const c = P.roadCurves[P.ROADS.findIndex(r => r.id === 'salt-cave')]; near(c, 9.5, (k, d) => { H[k] = lerp(was[k], H[k], smooth(4, 9.5, d)) }) }
+{ // the cellar behind the red door: a level floor cut into the bank, and the bank carried round it
+  const q = P.CELLAR, S = Math.sin(q.yaw), C = Math.cos(q.yaw); each((x, z, k) => { const dx = x - q.x, dz = z - q.z; if (hyp(dx, dz) > 16) return; const u = dx * C - dz * S, v = dx * S + dz * C, side = Math.abs(u), bank = Math.max(H[k], lerp(H[k], q.floor + 2.7, smooth(13, 6, hyp(u, v + 3)) * smooth(0.6, -1.4, v)))
+    const cut = smooth(4.4, 2.6, side) * smooth(-6.4, -4.4, v) * (1 - smooth(2.5, 7, v)); H[k] = lerp(bank, q.floor - 0.12, cut) }) }
 say('roads')
 
 // ---- 6. checks
