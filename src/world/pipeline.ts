@@ -7,7 +7,8 @@ import { day } from './daylight.ts'
 import { frame, waterMeshes } from './water.ts'
 import { mirrorSees } from '../core/many.ts'
 import { reflectedView } from './receivers.ts'
-import { WATER_LEVEL, lakeDistAt, riverDistAt } from './layout.ts'
+import { WaterView } from './waterView.ts'
+import { WATER_LEVEL, heightGrid, lakeDistAt, riverDistAt } from './layout.ts'
 
 const DEPTH = /* glsl */`uniform sampler2D uD; uniform vec2 uNF; uniform mat4 uInvP; float lin(float z){ return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x)); }
 vec3 vpos(vec2 uv, float z){ vec4 p = uInvP * vec4(vec3(uv, z) * 2. - 1., 1.); return p.xyz / p.w; } vec3 vpos(vec2 uv){ return vpos(uv, textureLod(uD, uv, 0.).r); }`
@@ -108,19 +109,29 @@ export function createPipeline(ctx: Ctx): Pipeline {
   }
   const shows = (sph: THREE.Sphere) => {
     const { x, y, z } = sph.center, R = sph.radius, dx = x - v3.x, dz = z - v3.z, d = Math.hypot(dx, dz); if (R > 150 || !(R > 0)) return true
-    if (R < d * 0.022 || y + R < WATER_LEVEL) return false
+    if (!fr.intersectsSphere(sph) || R < d * 0.022 || y + R < WATER_LEVEL) return false
     const lo = v3.y / (v3.y + Math.max(0.05, y + R)), hi = v3.y / (v3.y + Math.max(0.05, y - R)), n = 2 + Math.min(10, Math.ceil(d * (hi - lo) / Math.max(4, R)))
     for (let i = 0; i <= n; i++) { const t = lo + (hi - lo) * i / n, wx = v3.x + dx * t, wz = v3.z + dz * t; if (lakeDistAt(wx, wz) < R * 0.6 + 4 || riverDistAt(wx, wz) < R * 0.6 + 12) return true }
     return false
   }
+  let lake: WaterView | undefined
   const reflect = (scene: THREE.Scene, cam: THREE.PerspectiveCamera) => {
-    frame.uMirrorOn.value = 0; if (!mirror || !waterMeshes[0]) return; v3.setFromMatrixPosition(cam.matrixWorld); if (v3.y < WATER_LEVEL + 0.05) return
+    frame.uMirrorOn.value = 0; if (!mirror || !waterMeshes[0]?.visible) return; v3.setFromMatrixPosition(cam.matrixWorld); if (v3.y < WATER_LEVEL + 0.05) return
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!fr.intersectsBox(waterMeshes[0].geometry.boundingBox!)) return
+    lake ??= new WaterView(waterMeshes[0].geometry, heightGrid)
+    if (!lake.visible(fr, v3)) return
     mc.position.set(v3.x, 2 * WATER_LEVEL - v3.y, v3.z); look.set(0, 0, -1).transformDirection(cam.matrixWorld); look.y *= -1; look.add(mc.position); mc.up.set(0, 1, 0).transformDirection(cam.matrixWorld); mc.up.y *= -1; mc.up.negate(); mc.up.set(-mc.up.x, -mc.up.y, -mc.up.z)
     mc.up.y = Math.abs(mc.up.y); mc.lookAt(look); mc.near = cam.near; mc.far = cam.far; mc.updateMatrixWorld(); mc.projectionMatrix.copy(cam.projectionMatrix)
     const M = frame.uMirrorMat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); M.multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse)
     pl.set(look.set(0, 1, 0), -(WATER_LEVEL - 0.12)).applyMatrix4(mc.matrixWorldInverse); cp.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant)
     const e = mc.projectionMatrix.elements; Q.set((Math.sign(cp.x) + e[8]) / e[0], (Math.sign(cp.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cp.multiplyScalar(2 / cp.dot(Q)); e[2] = cp.x; e[6] = cp.y; e[10] = cp.z + 1; e[14] = cp.w; mc.projectionMatrixInverse.copy(mc.projectionMatrix).invert()
+    // Preserve the camera and texel grid. Clip fragments to the part that can
+    // be sampled, and test the same sub-frustum when listing the geometry.
+    const w = mirror.width, h = mirror.height, rect = lake.scissor(M, w, h, mirror.scissor)
+    mirror.scissorTest = rect.z < w || rect.w < h
+    pm.set(w / rect.z, 0, 0, (w - 2 * rect.x - rect.z) / rect.z,
+      0, h / rect.w, 0, (h - 2 * rect.y - rect.w) / rect.w, 0, 0, 1, 0, 0, 0, 0, 1)
+    fr.setFromProjectionMatrix(pm.multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse))
     if (Math.abs(ctx.time - scan) > 1.4) { scan = ctx.time; skip.length = solid.length = thin.length = 0; scene.traverse(o => { if (o.userData.noReflect) skip.push(o); else if ((o as THREE.Mesh).isMesh && o.frustumCulled && !o.children.length && !(o as any).isMany) solid.push(o as THREE.Mesh); if (o.name === 'far trees') thin.push(o as THREE.InstancedMesh) }) }
     hidden.length = 0; for (const o of skip) if (o.visible) { o.visible = false; hidden.push(o) }
     for (const o of solid) if (o.visible && !mirrored(o)) { o.visible = false; hidden.push(o) }
