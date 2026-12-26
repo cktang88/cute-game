@@ -7,6 +7,8 @@ import { STALL } from '../shop/trade.ts'
 import { STEP } from '../cafe/tart/fruit.ts'
 import { RECIPES } from './recipes.ts'
 import { B, knows, learn, ready } from './state.ts'
+/** What each says over the first of a kind. */
+const FIRST: Record<string, string> = { tilly: 'Tilly turned it over, looked at the bottom, and nodded. That is a speech, from Tilly.', osric: 'Osric said it could have been darker. Osric came back to look at it again.', bettony: 'Bettony has bought it to be sure, pet. She did not say of what.', nettle: 'Nettle paid, smelled it, and went quiet for a whole minute.', fennimore: 'Fennimore calls it an acquisition. There was jam on his whiskers, or something like it.', dorrit: 'Dorrit ate the corner on the way home. The corner was most of it.', marlow: 'Marlow says it will do. He said the same of the sunrise.', barnaby: 'Barnaby carried it off in both paws, as if it were asleep.', isolde: 'Isolde held it to the light first. It took the light well.', sable: 'Sable has written it down, with the weight.', wick: 'Wick asked how it was done. Then how it was *really* done.' }
 const DOOR: Spot = { x: -8, z: 66.5 }, GIFT = 3
 /** Any fruit will do; the nearest that is ripe is where the mark goes. */
 function fruit(c: Ctx): Spot | null { const p = c.player.position; let best: Spot | null = null, d = 1e9; for (const s of wildSpawns) if (s.on && s.id in STEP) { const q = Math.hypot(s.x - p.x, s.z - p.z); if (q < d) { d = q; best = { x: s.x, z: s.z } } } return best }
@@ -24,7 +26,7 @@ export function setupLead(c: Ctx) {
         { text: 'Knead a country loaf at the range', done: loaf || !!d, at: DOOR },
         { text: d && !ready(c, d) ? 'Leave the dough an hour or so, then see to it' : 'Shape the loaf and bake it', done: loaf, at: DOOR },
         { text: 'Put them on your stall in the village', done: S.stock.some(q => q?.id.startsWith('bk_')), at: { x: STALL.x, z: STALL.z } },
-        { text: 'Wait for somebody with a nose', done: false, at: { x: STALL.x, z: STALL.z } },
+        { text: 'Go about your day; it will sell', done: false, at: { x: STALL.x, z: STALL.z } },
       ]
     },
   })
@@ -37,10 +39,10 @@ export function setupLead(c: Ctx) {
       { text: 'Pick six of any one fruit', count: `${n} of 6`, done: made || n >= 6, at: fruit(c) },
       { text: 'Make jam at your kitchen range', done: made, at: DOOR },
       { text: 'Put a jar on your stall', done: out || made && !jars(), at: { x: STALL.x, z: STALL.z } },
-      { text: 'Wait for somebody with toast', done: false, at: { x: STALL.x, z: STALL.z } },
+      { text: 'Go about your day; it will sell', done: false, at: { x: STALL.x, z: STALL.z } },
     ] },
   })
-  c.events.on('sale', s => { if (s.id.startsWith('bk_jam')) B.jam = true; if (!s.id.startsWith('bk_')) return; B.sold++; for (const r of RECIPES) if (r.after && B.sold >= r.after && learn(r.id)) c.ui.toast(`${r.who} has told you how it is done. ${r.desc}`, { title: `You can bake ${r.name === 'baguette' ? 'baguettes' : r.name}`, icon: `bk_${r.id}.g`, kind: 'good' }); if (s.id.startsWith('bk_tart.') && learn('pie')) c.ui.toast('Bettony heard about the tart. "Now put a lid on it, pet." A pie takes two flour and four fruit, one kind or two', { title: 'You can bake a pie', icon: 'bk_pie.plum.g', kind: 'good' }) })
+  c.events.on('sale', s => { if (s.id.startsWith('bk_jam')) B.jam = true; const kind = s.id.split('.')[0]; if (!B.first[kind]) { B.first[kind] = { who: s.buyer, for: s.petals, day: Math.floor(c.clock.day) }; if (s.id.startsWith('bk_') && !['bk_country', 'bk_tart'].includes(kind)) c.ui.toast(FIRST[s.buyer.toLowerCase()] ?? 'Gone before the lid was straight.', { title: `${s.buyer} bought your first ${c.items.get(s.id).name.toLowerCase()}, ${s.petals} petals`, icon: s.id, kind: 'good' }) } if (!s.id.startsWith('bk_')) return; B.sold++; for (const r of RECIPES) if (r.after && B.sold >= r.after && learn(r.id)) c.ui.toast(`${r.who} has told you how it is done. ${r.desc}`, { title: `You can bake ${r.name === 'baguette' ? 'baguettes' : r.name}`, icon: `bk_${r.id}.g`, kind: 'good' }); if (s.id.startsWith('bk_tart.') && learn('pie')) c.ui.toast('Bettony heard about the tart. "Now put a lid on it, pet." A pie takes two flour and four fruit, one kind or two', { title: 'You can bake a pie', icon: 'bk_pie.plum.g', kind: 'good' }) })
 }
 /** One letter a morning for everybody. This one is patient, but not for more than a day after it could have come. */
 export function leadTick(c: Ctx) {
