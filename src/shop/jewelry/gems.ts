@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { uniforms } from '../../core/uniforms.ts'
-import { GEM_INFO, type Cut, type Gem } from './spec.ts'
+import { GEM_INFO, SMOOTH, type Cut, type Gem } from './spec.ts'
 /**
  * Real cut stones. Each faceted gem is a convex solid given by its facet planes: the mesh is built from them, and the
  * fragment shader traces the refracted ray through the same planes with total internal reflection, absorption and
@@ -135,7 +135,7 @@ export const jewelLight = { value: 1 }
 /** 1 where stones are looked at closely: four looks into each point instead of one. */
 export const jewelFine = { value: 0 }
 /** how cloudy a stone is, even when it is cut */
-const MILK: Partial<Record<Gem, number>> = { jade: 0.86, moonstone: 0.62, sunopal: 0.3 }
+const MILK: Partial<Record<Gem, number>> = { jade: 0.86, pearl: 0.95, seaglass: 0.8, carnelian: 0.7, moonstone: 0.62, sunopal: 0.3 }
 const COMMON = /* glsl */`
 uniform vec3 uSunDir, uSunColor; uniform float uLight, uTime; 
 vec3 gemEnv(vec3 d){
@@ -224,6 +224,15 @@ void main(){
     col = mix(deep, lit, clamp(wrap*.82+back*.42+thin*.20*uMilk,0.,1.)); col *= .80+.28*cl*uMilk+.06*fib*uMilk; col = mix(col, uColor*uColor*vec3(.45,.95,.62)*(.35+.6*wrap), vein*.42*uMilk); col += vec3(.75,1.,.72)*pow(cl,6.)*.10*uMilk*(.4+wrap) + uColor*vec3(.7,1.05,.7)*pow(back,1.5)*.45*uMilk;
     col = mix(col, col*(.55+1.1*back)+uColor*pow(back,2.)*.6, 1.-uMilk);         // clear stones gather the light low and opposite
     col += uColor*.16*pow(max(dot(r,-L*vec3(1,.4,1)),0.),2.);
+  } else if (uKind==4) { // pearl: no depth, but colours that slide over it
+    float wrap = clamp((dot(wn,L)+.7)/1.7,0.,1.), e = 1.-c0; vec3 sheen = mix(vec3(1.,.80,.84), vec3(.86,.97,.95), smoothstep(-.6,.7,wn.y+.5*wn.x+.25*sin(vP.x*3.+vP.z*4.)));
+    col = mix(vec3(.30,.22,.24), vec3(.84,.74,.68), smoothstep(.1,1.,wrap)); col = mix(col, col*sheen, .3+.5*e); col += vec3(.22,.19,.18)*pow(max(dot(reflect(vRot*rd,wn),L),0.),5.); col += sheen*sheen*.13*pow(e,2.);
+  } else if (uKind==6) { // carnelian: an ember, darker where it is thick, with a cloud or two in it
+    float cl = .5+.5*sin(vP.x*2.6+sin(vP.z*2.1+vP.y*3.)*1.7+uSeed); vec3 q = vRot*vP; float g = smoothstep(-.7,.9,-q.y*.8+.35*q.x);
+    col = mix(vec3(.20,.012,.004), vec3(.86,.13,.018), clamp(.12+g*.42+back*.5+.30*nl,0.,1.)); col *= .84+.24*cl;
+  } else if (uKind==5) { // sea glass: frosted by the tide, lit through its thin edge
+    float wrap = clamp((dot(wn,L)+.6)/1.6,0.,1.), pit = .5+.25*sin(vP.x*31.+sin(vP.z*27.)*2.)+.25*sin(vP.z*37.+sin(vP.y*29.)*2.);
+    col = mix(uColor*uColor*.55, mix(uColor,vec3(.8,.95,.88),.2), clamp(wrap*.75+back*.5,0.,1.)); col += uColor*pow(1.-c0,1.5)*.22*(.4+wrap); col *= .93+.12*pit; F *= .12;
   } else {               // sun opal
     vec3 body = mix(vec3(.55,.11,.03), vec3(.95,.38,.16), clamp(.35+.6*nl+.4*back,0.,1.)); col = body*(.45+.45*nl);
     for (int l=0;l<2;l++){
@@ -234,7 +243,7 @@ void main(){
     }
   }
   col *= uLight; { vec3 e = gemEnv(vRot*reflect(rd,n)); col += F*e/(1. + .6*max(e.r,max(e.g,e.b))); } // the sun in it is a glint, not a hole
-  { float sp = dot(reflect(vRot*rd,wn),L); col += vec3(1.,.97,.9)*uLight*(.6*smoothstep(.994,.9995,sp) + .2*smoothstep(.9,1.,sp)); }
+  { float sp = dot(reflect(vRot*rd,wn),L); col += vec3(1.,.97,.9)*uLight*(uKind==5 ? .05*smoothstep(.7,1.,sp) : .6*smoothstep(.994,.9995,sp) + .2*smoothstep(.9,1.,sp)); }
   gl_FragColor = vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -242,7 +251,7 @@ void main(){
 const shared = () => ({ uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor, uTime: uniforms.uTime, uLight: jewelLight })
 const TINT: Record<Gem, [string, number, number, number]> = { // colour, ior, density, glow
   quartz: ['#f4a3b8', 1.6, 0.55, 0.9], amethyst: ['#8f55c4', 1.62, 0.56, 0.7], aquamarine: ['#57cfe0', 1.6, 0.5, 0.7], emerald: ['#0fa565', 1.62, 0.6, 0.6],
-  jade: ['#5fb98a', 1.6, 0.75, 0.9], amber: ['#e88b1c', 1.55, 0.7, 1], moonstone: ['#cfdcf2', 1.55, 0.25, 1], sunopal: ['#ff9a5c', 1.55, 0.5, 1],
+  jade: ['#5fb98a', 1.6, 0.75, 0.9], amber: ['#e88b1c', 1.55, 0.7, 1], moonstone: ['#cfdcf2', 1.55, 0.25, 1], sunopal: ['#ff9a5c', 1.55, 0.5, 1], pearl: ['#f2e8e4', 1.55, 0.3, 1], seaglass: ['#7fc7b2', 1.52, 0.5, 0.9], carnelian: ['#d2451f', 1.54, 0.7, 1],
 }
 export function setFacets(m: THREE.ShaderMaterial, fs: Facet[]) { const a = m.uniforms.uF.value as THREE.Vector4[]; fs.forEach((f, i) => a[i].set(f.n.x, f.n.y, f.n.z, f.d)); m.uniforms.uCount.value = fs.length }
 export function gemMaterial(g: Gem, fs: Facet[]) {
@@ -251,10 +260,10 @@ export function gemMaterial(g: Gem, fs: Facet[]) {
   setFacets(m, fs); return m
 }
 const cache = new Map<string, THREE.ShaderMaterial>(), geos = new Map<string, THREE.BufferGeometry>()
-const KIND: Partial<Record<Gem, number>> = { amber: 0, moonstone: 1, sunopal: 2 }, POLISH: Partial<Record<Gem, string>> = { jade: '#4fa577', quartz: '#ee8fab', amethyst: '#8d50cf', aquamarine: '#5fc6d6', emerald: '#1c9a62' }
+const KIND: Partial<Record<Gem, number>> = { amber: 0, moonstone: 1, sunopal: 2, pearl: 4, seaglass: 5, carnelian: 6 }, POLISH: Partial<Record<Gem, string>> = { jade: '#4fa577', quartz: '#ee8fab', amethyst: '#8d50cf', aquamarine: '#5fc6d6', emerald: '#1c9a62', carnelian: '#a5210a' }
 /** Girdle radius about 1, table up +y. Geometry and material are shared. */
 export function stoneMesh(g: Gem, cut: Cut): THREE.Mesh {
-  const k = g + cut, fs = isRound(cut) ? null : facetsOf(cut); let m = cache.get(k), geo = geos.get(cut)
+  if (SMOOTH.has(g) && !isRound(cut)) cut = 'dome'; const k = g + cut, fs = isRound(cut) ? null : facetsOf(cut); let m = cache.get(k), geo = geos.get(cut)
   if (!geo) geos.set(cut, geo = fs ? solid(fs) : body(cut))
   if (!m) cache.set(k, m = fs ? gemMaterial(g, fs) : new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, uniforms: { ...shared(), uColor: { value: new THREE.Color(POLISH[g] ?? GEM_INFO[g].color) }, uKind: { value: KIND[g] ?? 3 }, uMilk: { value: g === 'jade' ? 1 : 0.25 }, uSeed: { value: g.length * 1.7 } } }))
   const o = new THREE.Mesh(geo, m); o.userData.lod = false; return o // one shape for every size, so its levels would fit only the first
