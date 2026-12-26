@@ -4,6 +4,7 @@ import type { CritterLook } from '../../core/types.ts'
 import { adorn } from '../../critters/index.ts'
 import { env } from '../../critters/rig.ts'
 import { getBody } from '../../critters/body.ts'
+import { lineOf, type Line } from './forms/neck.ts'
 import { buildWorn, metalMaterial } from './model.ts'
 import { decode, type Piece } from './spec.ts'
 
@@ -18,10 +19,10 @@ function lighten(g: THREE.BufferGeometry, cell: number) {
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); if (c) o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.setIndex(ix); return o
 }
 const cache = new Map<string, THREE.Object3D>()
-function light(p: Piece, part: 'all' | 'L' | 'R', s: number) {
-  const low = env.quality === 'low', most = (low ? 1000 : 3200) * 3, key = JSON.stringify([p, part, s.toFixed(2), low]); let o = cache.get(key)
+function light(p: Piece, part: 'all' | 'L' | 'R', s: number, who = '', round?: Line) {
+  const low = env.quality === 'low', most = (round ? low ? 4000 : 14000 : low ? 1000 : 3200) * 3, key = JSON.stringify([p, part, s.toFixed(2), low, who]); let o = cache.get(key)
   if (!o) {
-    o = buildWorn(p, part); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh && (q.geometry.index?.count ?? q.geometry.attributes.position.count) > 900) { let cell = (low ? 0.0035 : 0.0026) / s, g = lighten(q.geometry, cell); while (g.index!.count > most && cell * s < 0.012) g = lighten(q.geometry, cell *= 1.25); q.geometry = g }; m.castShadow = false }); cache.set(key, o); if (cache.size > 60) cache.delete(cache.keys().next().value!)
+    o = buildWorn(p, part, round); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh && (q.geometry.index?.count ?? q.geometry.attributes.position.count) > (round ? most : 900)) { let cell = (round ? 0.0008 : low ? 0.0035 : 0.0026) / s, g = lighten(q.geometry, cell); while (g.index!.count > most && cell * s < 0.012) g = lighten(q.geometry, cell *= 1.25); q.geometry = g }; m.castShadow = false }); cache.set(key, o); if (cache.size > 60) cache.delete(cache.keys().next().value!)
   }
   return o.clone()
 }
@@ -39,6 +40,14 @@ function hang(root: THREE.Object3D, look: CritterLook) {
   if (p.form === 'circlet') {
     const y = d.top - 0.075, z = d.hc[2], front = b.field.ray([0, y, z + 0.6], [0, 0, -1])?.p[2] ?? 0.2, back = b.field.ray([0, y, z - 0.6], [0, 0, 1])?.p[2] ?? -0.18, side = b.field.ray([0.6, y - 0.005, z + 0.07], [-1, 0, 0])?.p[0] ?? 0.24, pad = 0.012 + fluff, r = 0.47
     const sx = (side + pad) / r, sz = ((front - back) / 2 + pad) / r, sy = (sx + sz) / 2 * 0.95, g = put('head', V(0, y - 0.16 * sy, (front + back) / 2), null, sx); if (g) { g.scale.set(sx, sy, sz); g.rotation.x = 0.1 }
+  } else if (p.form === 'pendant' && p.design) {
+    // made to measure: the same links, laid round this neck, each lying flat on whoever is under it
+    const B = root.getObjectByName('chest'); if (!B) return; const s = 0.32, c: P3 = [0, look.scarf ? 0.515 : 0.535, 0.01], n = 44, skin = (q: THREE.Vector3) => { const f = b.torso.exit([0, Math.min(0.53, q.y * s), 0], unit([q.x * s, 0, q.z * s] as P3)), r = (Math.hypot(f[0], f[2]) + coat + 0.008) / s, h = Math.hypot(q.x, q.z); return h < r ? V(q.x * r / h, q.y, q.z * r / h) : q }
+    const pts = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, u = unit([Math.sin(a), Math.cos(a) * (look.scarf ? -0.6 : -0.42), Math.cos(a) * 0.91]), e = b.torso.exit(c, u), k = coat + 0.008; return V(e[0] + u[0] * k, e[1] + u[1] * k, e[2] + u[2] * k) })
+    // what hangs in front hangs plumb, so the front stands clear of the widest place under it
+    const low = p.design === 'sautoir' || p.design === 'lavalier' || p.design === 'pair' ? 0.16 : 0.11; pts.forEach((q, i) => { const a = i / n * Math.PI * 2, f = Math.max(0, Math.cos(a)) ** 1.5; if (!f) return; const u = unit([q.x, 0, q.z] as P3), r = Math.hypot(q.x, q.z), most = Math.max(...[0.03, 0.07, low].map(d => { const e = b.torso.exit([0, q.y - d, 0], u); return Math.hypot(e[0], e[2]) })) + coat + 0.008, k = 1 + f * Math.max(0, most / r - 1); q.x *= k; q.z *= k })
+    const line = lineOf(pts.map(q => q.multiplyScalar(1 / s)), true, () => V(0, 0, 1), skin); line.N = u => { const q = line.P(u); return V(q.x, 0, q.z).normalize() }
+    const o = light(p, 'all', s, look.species + look.fluff + !!look.scarf, line), g = new THREE.LOD(); g.name = 'shop:worn'; g.addLevel(o, 0); g.addLevel(new THREE.Object3D(), 16); g.scale.setScalar(s); g.position.set(-R.chest![0], -R.chest![1], -R.chest![2]); B.add(g)
   } else if (p.form === 'pendant' || p.form === 'lock') {
     // a chain round the neck, lying on the chest, and the piece from the front of it
     const lock = p.form === 'lock', c: P3 = [0, look.scarf ? 0.515 : 0.535, 0.01], n = 40, pts = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, u = unit([Math.sin(a), Math.cos(a) * (look.scarf ? -0.6 : -0.42), Math.cos(a) * 0.91]), e = b.torso.exit(c, u), k = coat + 0.006; return V(e[0] + u[0] * k, e[1] + u[1] * k, e[2] + u[2] * k) })

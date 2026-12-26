@@ -36,10 +36,10 @@ const CARD: Record<Detail, string[]> = {
 /** What people call it: "large jhumka earrings", "half band", "stacking ring". */
 const HOW = { s: 'small ', m: '', l: 'large ', xl: 'statement ' }, sizeOf = (p: Piece) => p.design ? HOW[p.size ?? 'm'] : ''
 export function nounOf(p: Piece) {
-  const d = designOf(p.form, p.design), f = FORM_INFO[p.form].label.toLowerCase(); if (!d) return f; const l = NOUN[`${p.form}.${d.id}`] ?? d.label.toLowerCase()
+  const d = designOf(p.form, p.design), f = p.form === 'pendant' ? 'pendant' : FORM_INFO[p.form].label.toLowerCase(); if (!d) return f; const own = NOUN[`${p.form}.${d.id}`]; if (own) return own; const l = d.label.toLowerCase()
   return / (ring|band|earrings)$/.test(l) || l.includes(f) ? l : `${l} ${f}`
 }
-const NOUN: Record<string, string> = { 'ring.stack': 'stacking ring', 'ring.dome': 'dome ring', 'earrings.odd': 'mismatched earrings', 'earrings.leaf': 'leaf earrings', 'earrings.long': 'long drop earrings' }
+const NOUN: Record<string, string> = { 'pendant.solo': 'pendant', 'pendant.beads': 'bead necklace', 'pendant.station': 'station necklace', 'pendant.pair': 'two-drop necklace', 'pendant.lavalier': 'lavalier', 'pendant.medal': 'medallion', 'pendant.locket': 'locket', 'pendant.moon': 'crescent necklace', 'pendant.riviere': 'riviere', 'pendant.festoon': 'festoon', 'pendant.collar': 'seed collar', 'pendant.bib': 'bib necklace', 'pendant.choker': 'pearl choker', 'pendant.torc': 'torc', 'pendant.sautoir': 'sautoir', 'ring.stack': 'stacking ring', 'ring.dome': 'dome ring', 'earrings.odd': 'mismatched earrings', 'earrings.leaf': 'leaf earrings', 'earrings.long': 'long drop earrings' }
 export function nameOf(p: Piece) {
   const h = hash(`${p.form}${p.metal}${p.stones.join()}${p.detail}${p.cuts?.join() ?? ''}${p.setting ?? ''}${p.finish ?? ''}${p.design ? p.design + p.size : ''}`), uniq = [...new Set(p.stones)].sort()
   if (p.metal === 'grass' && h % 5 === 0) return ['Poor, but Interesting', 'Found, Mostly', 'The Summer We Had No Money', 'Barefoot, by Choice'][(h >>> 4) % 4]

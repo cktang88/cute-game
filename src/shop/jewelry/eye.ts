@@ -2,7 +2,7 @@
 import type { Ctx } from '../../core/types.ts'
 import { S } from '../state.ts'
 import { DESIGNS, SIZE_INFO, designOf, type Design } from './designs.ts'
-import { FORMS, GEMS, encode, hash, type Cut, type Detail, type Finish, type Form, type Gem, type Metal, type Piece, type Setting, type Size } from './spec.ts'
+import { CHAINED, FORMS, GEMS, encode, hash, type Chain, type Cut, type Detail, type Finish, type Form, type Gem, type Metal, type Piece, type Setting, type Size } from './spec.ts'
 
 export const knows = (f: Form, d: Design) => !!d.known || S.designs.includes(`${f}.${d.id}`)
 export const knownDesigns = (f: Form) => DESIGNS[f].filter(d => knows(f, d))
@@ -24,16 +24,16 @@ export function designCards(day: number) {
 }
 /** Who likes it big, and who likes which shapes. Small sums: the stones still matter most. */
 const LEAN: Record<string, { size: [number, number, number, number]; likes: string[]; not?: string[] }> = {
-  tilly: { size: [0.05, 0.08, 0, -0.1], likes: ['beads', 'leaf', 'cluster', 'coil', 'hoop'], not: ['cocktail', 'girandole'] },
-  osric: { size: [0, 0.05, 0.05, -0.05], likes: ['signet', 'long', 'crescent', 'drop'], not: ['odd'] },
-  bettony: { size: [-0.08, 0, 0.1, 0.12], likes: ['cluster', 'chandelier', 'cocktail', 'dome', 'jhumka'], not: ['threader', 'open'] },
+  tilly: { size: [0.05, 0.08, 0, -0.1], likes: ['beads', 'leaf', 'cluster', 'coil', 'hoop', 'locket'], not: ['cocktail', 'girandole'] },
+  osric: { size: [0, 0.05, 0.05, -0.05], likes: ['signet', 'long', 'crescent', 'drop', 'moon', 'station'], not: ['odd'] },
+  bettony: { size: [-0.08, 0, 0.1, 0.12], likes: ['cluster', 'chandelier', 'cocktail', 'dome', 'jhumka', 'collar', 'festoon'], not: ['threader', 'open'] },
   nettle: { size: [0.12, 0.04, -0.05, -0.12], likes: ['huggie', 'stack', 'stud', 'open', 'climber'], not: ['girandole', 'cocktail'] },
-  fennimore: { size: [-0.12, 0, 0.1, 0.15], likes: ['cocktail', 'girandole', 'toi', 'full', 'signet'], not: ['beads'] },
+  fennimore: { size: [-0.12, 0, 0.1, 0.15], likes: ['cocktail', 'girandole', 'toi', 'full', 'signet', 'riviere', 'medal'], not: ['beads'] },
   dorrit: { size: [0.1, 0.06, -0.03, -0.12], likes: ['threader', 'open', 'poesy', 'climber', 'half'], not: ['chandelier'] },
-  marlow: { size: [0.04, 0.08, 0, -0.08], likes: ['hoop', 'coil', 'signet', 'poesy'], not: ['tassel'] },
-  barnaby: { size: [0.04, 0.05, 0.04, 0], likes: ['poesy', 'leaf', 'crescent', 'trilogy', 'dome'], not: ['odd'] },
-  isolde: { size: [-0.05, 0.03, 0.1, 0.1], likes: ['girandole', 'chandelier', 'tassel', 'long', 'crossover', 'toi'], not: ['signet'] },
-  sable: { size: [0.06, 0.1, 0, -0.15], likes: ['solitaire', 'half', 'signet', 'drop', 'stud'], not: ['odd', 'jhumka', 'tassel'] },
+  marlow: { size: [0.04, 0.08, 0, -0.08], likes: ['hoop', 'coil', 'signet', 'poesy', 'torc', 'medal'], not: ['tassel'] },
+  barnaby: { size: [0.04, 0.05, 0.04, 0], likes: ['poesy', 'leaf', 'crescent', 'trilogy', 'dome', 'lavalier', 'moon'], not: ['odd'] },
+  isolde: { size: [-0.05, 0.03, 0.1, 0.1], likes: ['girandole', 'chandelier', 'tassel', 'long', 'crossover', 'toi', 'choker', 'sautoir', 'pair'], not: ['signet'] },
+  sable: { size: [0.06, 0.1, 0, -0.15], likes: ['solitaire', 'half', 'signet', 'drop', 'stud', 'solo', 'choker'], not: ['odd', 'jhumka', 'tassel'] },
   wick: { size: [0.1, 0.05, 0, -0.08], likes: ['coil', 'jhumka', 'odd', 'threader', 'stack', 'tassel'], not: ['cocktail'] },
 }
 export const leaning = (who: string, p: Piece) => { const l = p.design ? LEAN[who] : undefined; return l ? l.size[(['s', 'm', 'l', 'xl'] as Size[]).indexOf(p.size ?? 'm')] + (l.likes.includes(p.design!) ? 0.16 : l.not?.includes(p.design!) ? -0.16 : 0) : 0 }
@@ -52,6 +52,6 @@ export function surprise(bag: (g: Gem) => number, metals: Metal[], rnd = Math.ra
   // a fancy seat, or fancy work, or many stones: never all three
   const setting = stones.length < 4 && loud < 0.4 ? any(FULL) : any(['rim', 'claw', 'rim'] as Setting[]), quiet = S.details.filter(d => !BUSY.includes(d)), detail = loud < 0.4 || stones.length > 4 ? 'plain' : any(loud > 0.8 ? S.details : quiet)
   const finish: Finish = metal === 'grass' ? 'bright' : detail === 'plain' ? any(['bright', 'bright', 'old']) : any(['bright', 'old', 'kingfisher'])
-  return { form, metal, stones, cuts, setting, finish, detail, ...(D ? { design: D.id, size: any(['s', 'm', 'm', 'l'] as Size[]) } : {}) }
+  return { form, metal, stones, cuts, setting, finish, detail, ...(D ? { design: D.id, size: any(['s', 'm', 'm', 'l'] as Size[]), ...(CHAINED.has(form) && D.id !== 'torc' && stones.length < 4 ? { chain: any(['cable', 'cable', 'curb', 'box', 'rope', 'bar'] as Chain[]) } : {}) } : {}) }
 }
 export { SIZE_INFO }
