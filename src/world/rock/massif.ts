@@ -16,7 +16,7 @@ import { PALETTES, stoneMaterial } from './material.ts'
 /** Things to use that stand on steep ground: [x, z, metres to leave free]. */
 const KEEP = [/* the Elbow, a run on a tea tray (src/play/sledge.ts) */ [-130, 270, 12], [-125, 279, 12], [-122, 290, 11], [-122, 301, 9], [178.5, 137.5, 5], [96, 310, 5]] as const
 /** The peak over Silver Thread: a few great masses with one way of breaking. Metres from the middle of the valley, metres across, width, depth, rise, broken corner. */
-const GREAT = [[258, 5, 50, 46, 21, 0], [241, -37, 38, 46, 15, 0], [244, 41, 44, 48, 19, 1], [224, 29, 20, 24, 7, 1]] as const
+const GREAT = [[258, 5, 50, 46, 27, 0], [241, -37, 38, 46, 15, 0], [244, 41, 44, 48, 19, 1], [224, 29, 20, 24, 7, 1]] as const
 export const UNIT = 5
 /** Both maps stop counting there: beyond it nothing is near. */
 const far = (d: number, cap: number) => d > cap ? 99 : d
@@ -45,7 +45,7 @@ export function massifDepth(x: number, y: number, z: number) { const l = at(x, z
 export const underMassif = (x: number, z: number) => massifTop(x, z) > heightAt(x, z) + .4
 /** Solid as seen: nobody walks into the stone, and whoever comes down on top stands on it. */
 function harden(ctx: Ctx, blocks: Block[]) {
-  for (const b of blocks) { const m = big(b.solids[0]), R = .6; for (let i = Math.floor((m.lo[0] - R) * UNIT / C); i <= Math.floor((m.hi[0] + R) * UNIT / C); i++) for (let j = Math.floor((m.lo[2] - R) * UNIT / C); j <= Math.floor((m.hi[2] + R) * UNIT / C); j++) { const k = i + ',' + j, l = cells.get(k); if (l) l.push(b); else cells.set(k, [b]) } }
+  for (const b of blocks) for (const piece of b.solids) { const m = big(piece), R = .6; for (let i = Math.floor((m.lo[0] - R) * UNIT / C); i <= Math.floor((m.hi[0] + R) * UNIT / C); i++) for (let j = Math.floor((m.lo[2] - R) * UNIT / C); j <= Math.floor((m.hi[2] + R) * UNIT / C); j++) { const k = i + ',' + j, l = cells.get(k); if (!l) cells.set(k, [b]); else if (!l.includes(b)) l.push(b) } }
   const W = ctx.spaces.world, was = W.clamp, safe = new THREE.Vector3()
   const inside = (p: THREE.Vector3) => { const l = at(p.x, p.z); if (!l) return null; for (const b of l) for (const k of b.solids) { const m = big(k); if (past(m, p.x / UNIT, (p.y + .6) / UNIT, p.z / UNIT) < .06) return m } return null }
   W.clamp = p => { was.call(W, p); for (let n = 0; n < 3; n++) { const m = inside(p); if (!m) { safe.copy(p); return }

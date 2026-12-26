@@ -3,7 +3,7 @@ import { clamp, rng } from '../maths.ts'
 import { type Packed, pack } from './detail.ts'
 import { wear } from './weather.ts'
 import { hull, mesh, unit } from './solid.ts'
-import { block } from './kit.ts'
+import { block, cleave } from './kit.ts'
 import { type Block, placed, skinSlowly } from './stack.ts'
 
 /** Ground in metres, `side` points a row, `step` apart, and how much room there is at each before a path, a road or water. */
@@ -17,7 +17,7 @@ export function carve(q: Rim): Massif {
 function cut(q: Rim): Massif {
   const half = (q.side - 1) / 2 * q.step, U = q.unit
   const read = (A: Float32Array, x: number, z: number) => { const u = clamp((x * U + half) / q.step, 0, q.side - 1.001), v = clamp((z * U + half) / q.step, 0, q.side - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * q.side + i; return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + q.side] * (1 - a) + A[k + q.side + 1] * a) * b }
-  const h = (x: number, z: number) => read(q.ground, x, z) / U, r = rng(71), blocks: Block[] = [], C = 4, near = new Map<string, Block[]>()
+  const h = (x: number, z: number) => read(q.ground, x, z) / U, r = rng(71), r2 = rng(19) /* for what is done to them afterwards, so that no mountain changes its shape by it */, blocks: Block[] = [], C = 4, near = new Map<string, Block[]>()
   const around = (x: number, z: number) => near.get(Math.floor(x / C) + ',' + Math.floor(z / C)) ?? [], covered = (x: number, y: number, z: number) => around(x, z).some(b => b.solids.some(k => k.every(c => c.n[0] * x + c.n[1] * y + c.n[2] * z < c.d - .1)))
   // every steep piece of ground, the highest first: each gets a buttress turned down the slope, unless one already hides it
   const steep: [number, number, number][] = []; for (let j = 2; j < q.side - 2; j++) for (let i = 2; i < q.side - 2; i++) { const k = j * q.side + i, x = i * q.step - half, z = j * q.step - half, R = Math.hypot(x, z); if (R < q.inner || R > 335 || q.room[k] <= 0) continue
@@ -33,9 +33,21 @@ function cut(q: Rim): Massif {
       const cx = x + fx * fwd, cz = z + fz * fwd, small = Math.min(w, H, d); let c = block(r, [w, H, d], { lean: .10, corners: 2 + Math.floor(r() * 3), flakes: 1 + Math.floor(r() * 3), taper: .10 + .10 * r() })
       for (let n = 0; n < 2; n++) { const a = (n ? 1 : -1) * (.5 + .5 * r()), u = unit([a, .55 + .7 * r(), .25 + .5 * r()]); let m = -1e9; for (const p of hull(c, .01).at) m = Math.max(m, p[0] * u[0] + p[1] * u[1] + p[2] * u[2]); c = [...c, { n: u, d: m - small * (.14 + .34 * r()), w: 1.3 }] } // slanting shoulders: no two tops alike
       if (broken) { const u = unit([broken * .75, .55, .62]); let m = -1e9; for (const p of hull(c, .01).at) m = Math.max(m, p[0] * u[0] + p[1] * u[1] + p[2] * u[2]); c = [...c, { n: u, d: m - small * .62, w: 1.3 }] }
-      const b: Block = { solids: [placed(c, yaw + (r() - .5) * .5, -(.02 + .08 * r()), (r() - .5) * .12, [cx, y0, cz])], x: cx, z: cz, s: 0, w, d, yaw, y0, y1: top, bevel: clamp(small * .04, .06, .2), seed: blocks.length * 13 + 5, tread: false, loose: false }; blocks.push(b); set.push(b)
+      // the great ones have come apart along one and the same direction, and every piece has settled by itself
+      let bits = [c]; if (first) for (const at of [.27, .36, .48]) { const l = bits.pop()!, n = unit([1, -.16, .2]); bits.push(...cleave(r2, l, n, at + (r2() - .5) * .09, .02 * small, 0)) }
+      const high = bits.map(k => Math.max(...hull(k, .01).at.map(p => p[1]))), summit = high.indexOf(Math.max(...high))
+      if (first) bits = bits.map((k, i) => { const u = unit([(r2() - .5) * .5, 1, .3 + .3 * r2()]), f = unit([(r2() - .5) * .2, .1, 1]); let m = -1e9, o = -1e9; for (const p of hull(k, .01).at) { m = Math.max(m, p[0] * u[0] + p[1] * u[1] + p[2] * u[2]); o = Math.max(o, p[0] * f[0] + p[1] * f[1] + p[2] * f[2]) } return [...k, { n: u, d: m - small * (i === summit ? 0 : [.1, .05, .03, .16][i % 4]), w: 1.3 }, { n: f, d: o - small * [.02, .16, .05, .2][i % 4], w: 1.1 }] })
+      const turned = yaw + (r() - .5) * .5, tipX = -(.02 + .08 * r()), tipZ = (r() - .5) * .12
+      const b: Block = { solids: bits.map(k => placed(k, turned, tipX, tipZ, [cx, y0, cz])), x: cx, z: cz, s: 0, w, d, yaw, y0, y1: top, bevel: clamp(small * .04, .06, .2), seed: blocks.length * 13 + 5, tread: false, loose: false }; blocks.push(b); set.push(b)
       const R = Math.max(w, d) * .75; for (let i = Math.floor((cx - R) / C); i <= Math.floor((cx + R) / C); i++) for (let j = Math.floor((cz - R) / C); j <= Math.floor((cz + R) / C); j++) { const k = i + ',' + j, l = near.get(k); if (l) l.push(b); else near.set(k, [b]) } } }
+  // what came down lies at the feet: fans of it under every third mass, large pieces farthest out; more under the broken corner
+  for (const [i, b] of [...blocks].entries()) { const fan = q.great.findIndex(g => g[5] && g[0] === b.x && g[1] === b.z), n = fan >= 0 ? 34 : b.w > 2.6 && i % 3 === 0 ? 9 : 0, side = fan >= 0 ? q.great[fan][5] * .55 : (r() - .5) * .7, fx = Math.sin(b.yaw + side), fz = Math.cos(b.yaw + side)
+    for (let k = 0; k < n; k++) { const far = r() ** .8, out = b.d * .5 + far * (fan >= 0 ? 5 : 2.6), off = (r() - .5) * b.w * (.5 + .5 * far), x = b.x + fx * out + fz * off, z = b.z + fz * out - fx * off, S = (.16 + .62 * r() ** 2.2) * (.6 + .6 * far) * (fan >= 0 ? 1.15 : 1)
+      if (read(q.room, x, z) < S * U + 2.5 || covered(x, h(x, z) + S * .3, z)) continue
+      if (Math.hypot(h(x + .4, z) - h(x - .4, z), h(x, z + .4) - h(x, z - .4)) > .75) continue
+      const v: [number, number, number] = [S * (1 + .5 * r()), S * (.6 + .35 * r()), S], y0 = h(x, z) - v[1] * .3, yaw = r() * 6.28
+      blocks.push({ solids: [placed(block(r, v, { corners: 3, flakes: 1, taper: .1 }), yaw, (r() - .5) * .4, (r() - .5) * .4, [x, y0, z])], x, z, s: 0, w: v[0], d: v[2], yaw, y0, y1: y0 + v[1], bevel: clamp(S * .06, .02, .08), seed: blocks.length * 13 + 5, tread: false, loose: true }) } }
   const parts: number[][] = Array.from({ length: q.parts }, () => []); for (const [i, b] of blocks.entries()) parts[Math.floor((Math.atan2(b.z, b.x) / 6.2832 + 1) % 1 * q.parts)].push(i)
   const skin = (only: Set<Block>, level: number, grow = 0) => { const m = mesh(); for (const _ of skinSlowly(blocks, level, h, m, only, grow)); for (let i = 0; i < m.P.length; i++) m.P[i] *= U; return pack([m]) }
-  return { blocks, tiles: parts.filter(l => l.length).map(l => { const only = new Set(l.map(i => blocks[i])); return { near: skin(only, q.low ? 3 : 1), far: skin(only, 3), shade: skin(only, 4, -.1) } }) }
+  return { blocks, tiles: parts.filter(l => l.length).map(l => { const only = new Set(l.map(i => blocks[i])); return { near: skin(only, q.low ? 3 : 1), far: skin(only, 3), shade: skin(new Set([...only].filter(b => !b.loose || Math.min(b.w, b.d, b.y1 - b.y0) > .45)), 4, -.1) } }) }
 }
