@@ -34,7 +34,7 @@ export function createUi(ctx: Ctx): UiApi {
   return {
     root, toast: (m, o) => hud.toast(m, o), banner: (t, s) => hud.banner(t, s), open: p => panels.open(ctx, root, p),
     close(id) { const was = panels.id; panels.close(id); if (was && !panels.id) ctx.audio.play('ui-close') },
-    get openPanel() { return panels.id }, dialogue: (l, c) => talk.start(l, c), addMenu: m => hud.addMenu(m),
+    get openPanel() { return panels.id }, dialogue: (l, c, o) => talk.start(l, c, o), addMenu: m => hud.addMenu(m),
   }
 }
 let audio: AudioExtra
@@ -109,7 +109,7 @@ export const uiSystems: System[] = [{
   },
   update(ctx, dt) {
     const I = ctx.input; pad(ctx, dt)
-    if (I.pressed('cancel') && !left) { if (talk.active && !panels.id) talk.skip(); else if (panels.id) ctx.ui.close(); else if (!I.locked && !title.on) openPause(ctx) }
+    if (I.pressed('cancel') && !left) { if (talk.active && !panels.id) { if (!talk.leave()) talk.skip() } else if (panels.id) ctx.ui.close(); else if (!I.locked && !title.on) openPause(ctx) }
     const free = !talk.active && !title.on && (!I.locked || !!panels.id)
     if (free) for (const [a, id, open] of [['inventory', 'bag', bag.open], ['journal', 'journal', journal.open]] as const) if (I.pressed(a)) { if (panels.id === id) ctx.ui.close(id); else { hud.markUsed(id); open() } }
     // letters, and the next thing to do; on a gamepad the left shoulder

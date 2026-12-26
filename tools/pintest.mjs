@@ -8,7 +8,7 @@ await P.evaluate(async () => { const { leads } = await import('/src/core/leads.t
 let seen = 0, sides = new Set(), hit = []
 for (let i = 0; i < 24; i++) {
   await P.evaluate(y => { __game.ctx.cam.yaw = y }, i * Math.PI / 12); await step(0.6)
-  const r = await P.evaluate(() => { const e = document.querySelector('.here'); if (!e.classList.contains('on')) return null; const a = e.querySelector('svg').getBoundingClientRect(), over = [...document.querySelectorAll('#ui > *')].filter(q => q !== e && !q.contains(e) && !q.matches('.prompt, .stage')).filter(q => { const b = q.getBoundingClientRect(); return b.width > 12 && b.width < innerWidth * .9 && b.bottom < innerHeight / 2 && +getComputedStyle(q).opacity > .15 && b.left < a.right - 1 && b.right > a.left + 1 && b.top < a.bottom - 1 && b.bottom > a.top + 1 }).map(q => q.className); return { side: e.dataset.side, over } })
+  const r = await P.evaluate(() => { const e = document.querySelector('.hud-flame'); if (!e.classList.contains('on')) return null; const a = e.querySelector('svg').getBoundingClientRect(), over = [...document.querySelectorAll('#ui > *')].filter(q => q !== e && !q.contains(e) && !q.matches('.prompt, .stage')).filter(q => { const b = q.getBoundingClientRect(); return b.width > 12 && b.width < innerWidth * .9 && b.bottom < innerHeight / 2 && +getComputedStyle(q).opacity > .15 && b.left < a.right - 1 && b.right > a.left + 1 && b.top < a.bottom - 1 && b.bottom > a.top + 1 }).map(q => q.className); return { side: e.dataset.side, over } })
   if (r) { seen++; sides.add(r.side); if (r.over.length) hit.push([i * 15, ...r.over]) }
 }
 ok('the flame shows', seen > 12 && sides.has('l') && sides.has('r'), { seen, sides: [...sides] }); ok('and lies over nothing', !hit.length, hit)
