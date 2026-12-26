@@ -53,3 +53,11 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U7 | A figure answers a talk that is hidden under a panel | Talk, open the bag from the bar, press 2 | 3 | ui | fixed, `storm ways` |
 | U8 | Decorating cannot be begun on a gamepad | At home, tap LB | 2 | ui | fixed, `storm shown` |
 | U9 | Words of the field-note tabs run into each other at the largest letters | Letters 150 %, 1280x720 | 3 | ui | fixed, `storm text` |
+
+## House
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| H1 | A piece from the shop is yours for nothing | Decorate, take a sofa from the catalogue, reload while it is in your hand | 1 | house | fixed, `src/house/dev/cases.mjs` |
+| H2 | Furniture blocks the doorway of a new room, and pictures hang in the opening, in all four homes | Buy the library or the conservatory | 2 | house | fixed, the builders move it or put it in the bag and say so; old saves too. Checked room by room, `bugs.mjs` lists misfits with WHY=1 |
+| H3 | A lamp stands through the shelf of the kitchen dresser in three homes | Move into Fernery, Stillwater or Hollow | 3 | house | fixed |
