@@ -1,3 +1,4 @@
+import { ivy, spill } from './ledge.ts'
 import type * as THREE from 'three'
 import { noise, rng } from '../layout.ts'
 import { Builder, MODE, hex, mix3, norm, type V, type VertexOpt } from './geo.ts'
@@ -289,6 +290,7 @@ export const makePlants = () => ({
   moss0: moss(0), moss1: moss(1), leaves: litter(['#b5803f', '#8a5a30', '#c99a4a', '#a0522d', '#7d7a3c'], 16, 0.1), petals: litter(['#ffdfe8', '#f9c3d5', '#fff0f3', '#f3aec6'], 26, 0.055), clover: clover(), dock0: rosette(0), dock1: rosette(1), seedA: seedgrass('#d9dcb8'), seedB: seedgrass('#e2c4ae'),
   daisy: across(faces(L.daisy, 5, 0.36, 0.78, 0.1), '#fffaf0'), cornflower: across(faces(L.cornflower, 4, 0.42, 0.72, 0.075), '#4c6fe0'), buttercup: across(faces(L.buttercup, 6, 0.24, 0.48, 0.055), '#e2ae34'), poppy: across(poppy(), '#ee4a26'), daisy1: across(faces(L.daisy, 6, 0.3, 0.72, 0.092, true, 1), '#fffaf0'), poppy1: across(poppy(1), '#ee4a26'), umbel: across(umbel(), '#c6cfae'), sorrel: sorrel(), lupin: across(lupin(), '#8a74e0'), foxglove: across(foxglove(), '#d98abb'),
   bluebell: across(tuft(L.bluebell, 5, 0.34, 0.46, 0.3, true), '#6f7de6'), lavender: across(tuft(L.lavender, 16, 0.44, 0.66, 0.3, false), '#a48ee0'), toadstool: mushrooms('#d13a28', '#f3e6cf', true, 0.13), browncap: mushrooms('#b87a45', '#ecd9b4', false, 0.11),
+  spill: spill(), ivy0: ivy(0), ivy1: ivy(1),
   trail: trail(), broad0: broad(0), broad1: broad(1),
   twigs: floor('twigs'), cones: floor('cones'), needles: floor('needles'), husks: floor('husks'), moonflower: moonflower(), glowcap: mushrooms('#4fd8c4', '#7fe8d0', false, 0.1, true), capspot: oneCap(true, false), capplain: oneCap(false, false), capglow: oneCap(true, true),
   log0: log(0), log1: log(1), stump: stump(), rock0: boulder(601, 0.78), rock1: boulder(617, 1.05), rock2: boulder(633, 0.6), stone: boulder(650, 0.55, true, 90, 3), pebbles: pebbles(),
