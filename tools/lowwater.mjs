@@ -14,7 +14,7 @@ const shot = async n => { if (!pics) return; await p.evaluate(() => { __game.ren
 await p.evaluate(() => { Q.c.clock.hour = 9.5 }); await run(1)
 let r = await go('Read the tide table'); ok('the table opens', r.panel === 'tides', r); await shot('table'); await back('with the table open'); await p.evaluate(() => Q.c.ui.close()); await run(.5); ok('the thread is begun', /Walk out/.test((await look()).step), await look())
 // the wreck: too few, too many, the wrong tide, and right
-const strike = async n => { r = await go('Strike the bell'); for (let k = 1; k < n; k++) { await p.keyboard.press('KeyE'); await run(.5) } await clear(); await run(2.4); return look() }
+const strike = async n => { r = await go('Strike the bell'); for (let k = 1; k < n; k++) { await p.keyboard.press('KeyE'); await run(.5) } await clear(); await run(3.7); return look() }
 r = await strike(1); ok('one bell: no', /One bell/.test(r.toast), r); r = await strike(3); ok('three bells: no', /Three bells/.test(r.toast), r)
 await p.evaluate(() => { Q.St.found.add('work-tide'); Q.c.clock.hour = 3 }); await run(12); r = await strike(2); ok('two bells at high water: no', /not low water/.test(r.toast), [r, await p.evaluate(() => Q.W.tide.level)]); await p.evaluate(() => { Q.c.clock.hour = 9 }); await run(12); await p.evaluate(() => Q.St.found.delete('work-tide')); await run(6)
 r = await go('Read the brass plate'); ok('the plate', /STEWARD/.test(r.toast), r); r = await strike(2); await run(1.2); await shot('steward'); await back('while the steward rolls it out'); await run(3.2); ok('two bells at low water: the steward', await p.evaluate(() => Q.has('lw-steward')), r); await run(3); await shot('after'); await back('before the wheel is taken')
