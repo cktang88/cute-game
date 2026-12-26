@@ -216,3 +216,13 @@ White and pale petals read as cool cream at night instead of violet (material.ts
 `strand.ts`: `strandPlants()` (marram, sea lavender, samphire, glasswort, sea holly, sea kale) and `STRAND_TREES` (dune rose, tamarisk, shore pine, through the crown builder; `dress()` adds roses, hips and plumes). Three painted layers more (45 to 47), two growth forms (`flag`, `plume`).
 - Blind judge, one round: all nine named right at first guess, tamarisk with low certainty. Marks 2 to 6 of 10. Afterwards tamarisk, holly, kale, glasswort and the rose petals were rebuilt; that has been looked at by eye only.
 - Triangles near / middle / far: marram 3,800 / 1,060 / 290, lavender 8,000 / 630 / 40 / 2, glasswort 6,800 / 1,630 / 50, holly 2,500 / 270 / 40, kale 3,300 / 160 / 14, rose 8,900 / 2,600, tamarisk 4,000 / 2,200, pine 6,200 / 2,500. The near level ends at 3 to 5 m for the small ones.
+
+## Outer lands: sowing on arrival (26 December)
+- **Fault found and mended:** any clearing anywhere (a site loading, a tilled bed) threw away every outer plant and sowed the land again, slowly, round the player. Now a clearing changes only its own ground (`mend()` in lands.ts, `wideTouches` in api.ts).
+- Giants and trees come before small plants. At (-560,-206) in the test browser on software graphics, starting cold, all cedars stand between frame 200 and 300 (6 to 9 s); before, between 600 and 700. The first 200 frames are the worker building the plants, not sowing. Nothing yet holds the player at the pass until they stand.
+- `node tools/elder.mjs` takes the three Elderwood pictures in docs/media, or a list of your own. Test mode has no running loop, so waiting sows nothing there: only steps do.
+- Elderwood pictures and measurements taken before this may have missed part of the forest.
+
+## The Saltings, round of 26 December
+Blind judge: distant shrubs 4 (was 3), shore pine 5 (4), turf 5 (4), gorse 6, hawthorn 5, marsh foreground 5, grouping 4. **Not passed.** Afterwards, not judged: shrubs, roses and pines share large thickets with open ground between, red sorrel grows in drifts, hawthorn leaves are smaller with a dark heart and all lean one way. Turf itself was not changed after the marks.
+Whole frame in six views, before that last change on low: high 1.4 to 2.7M, medium 0.8 to 2.1M, low 0.3 to 0.8M.
