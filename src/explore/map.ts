@@ -2,6 +2,7 @@
 import { devMove } from '../core/dev.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
+import type { GameEvents } from '../core/events.ts'
 import { clamp, fbm, HALF, heightAt, inBounds, noise, pathCurves, POIS, poi, smooth, waterAt, type Poi } from '../world/layout.ts'
 import { labelArt } from '../ui/labels.ts'
 import { btn, el, esc, touch } from '../ui/dom.ts'
@@ -131,7 +132,7 @@ let view = { k: 1, x: 0, z: 0 }, pick: string | null = null, open: { cart: HTMLE
 const seenOnMap = new Set<string>(), SIZE = MAP_HALF * 2, /** closer than this and names are in the way less than they help */ ZMAX = 5 * MAP_HALF / 256, pct = (v: number) => `${((v + MAP_HALF) / SIZE * 100).toFixed(3)}%`
 function finishArt() { if (art) return; painter ??= paint(); let r = painter.next(); while (!r.done) r = painter.next(); art = r.value; valleySheet(art) }
 let sheetC: HTMLCanvasElement | null = null
-export function openMap(at?: string, look?: { x: number; z: number }) {
+export function openMap(at?: string, look?: GameEvents['map:show']) {
   if (open && !look) { ctx.ui.close('map'); return }
   if (open) ctx.ui.close('map'); finishArt(); if (fogRev !== state.rev) soak(); wet = 0; develop(0)
   const p = ctx.player.position, root = el('div', 'map'), sh = el('div', 'map-sheet'), inner = el('div', 'map-in'), side = el('aside', 'map-side'); root.append(sh, side); sh.append(inner); inner.append(sheetC ??= sheet()); if (WIDE) { inner.classList.add('wide'); inner.append(wideSheet()) } inner.append(shown); shown.classList.add('map-valley')
@@ -145,7 +146,7 @@ export function openMap(at?: string, look?: { x: number; z: number }) {
   const you = mark(p.x, p.z, 'mk-you', `<i>${youIcon}</i>`), way = mark(0, 0, 'mk-way', `<i>${kiteIcon}</i>`)
   const tools = el('div', 'map-tools'); const z = (f: number) => () => { zoom(f); ctx.audio.play('ui-click') }; for (const [t, l, f] of [['+', 'Closer', z(1.45)], ['−', 'Further', z(1 / 1.45)]] as const) { const b = btn(t, f, ''); b.setAttribute('aria-label', l); tools.append(b) } const own = btn(youIcon, () => { const q = ctx.player.position, w = ctx.space.id === 'world'; view.x = w ? q.x : poi('home').x; view.z = w ? q.z : poi('home').z; view.k = Math.max(view.k, MAP_HALF / 256 * 1.6); place(); ctx.audio.play('ui-click') }, 'own'); own.setAttribute('aria-label', 'Where I am'); tools.append(own); sh.append(tools)
   open = { cart, root, side, inner, sheet: sh, you, way, marks, fresh }; pick = at && (state.places.has(at) || spot(at)) ? at : null; listing = false; sel = {}; laid = []
-  const inWorld = ctx.space.id === 'world', h = poi('home'); view = { k: MAP_HALF / 256, x: inWorld ? p.x : h.x, z: inWorld ? p.z : h.z }; const me = open; if (look) { view = { k: 2.4 * MAP_HALF / 256, x: look.x, z: look.z }; const l = leads.list().find(q => q.spot && Math.hypot(q.spot.x - look.x, q.spot.z - look.z) < 1 && q.id !== 'pin'); if (l) sel = { lead: l.id }; else mark(look.x, look.z, 'mk-here', '<i></i>') }
+  const inWorld = ctx.space.id === 'world', h = poi('home'); view = { k: MAP_HALF / 256, x: inWorld ? p.x : h.x, z: inWorld ? p.z : h.z }; const me = open; if (look) { view = { k: 2.4 * MAP_HALF / 256, x: look.x, z: look.z }; const l = leads.forMap(look); if (l) sel = { lead: l.id }; else mark(look.x, look.z, 'mk-here', '<i></i>') }
   if (!inWorld) { you.style.left = pct(h.x); you.style.top = pct(h.z) }
   // drag, wheel, click
   const pts = new Map<number, [number, number]>(); let moved = 0, gap = 0; const px = () => inner.getBoundingClientRect().width / SIZE

@@ -7,7 +7,7 @@
  *   leads.watch(f)       runs now and whenever anything about any lead has changed
  * Nothing is stored about progress: status, place and steps are functions of the game's own state, asked again twice a second.
  */
-import type { Emitter } from './events.ts'
+import type { Emitter, GameEvents } from './events.ts'
 import type { SaveApi } from './types.ts'
 export interface Spot { x: number; z: number; /** its height, where that is the question: on the bridge, not under it */ y?: number; /** metres: a search area rather than a point */ r?: number; /** another space than the valley, e.g. 'house' */ space?: string; /** what one is looking for there. Every search area has one */ look?: Look }
 /** `say`: what it looks like and where it sits, 60 letters at most: 'Pale stones with a blue shine, low in grey rock'. `item`: its picture. `at`: where it really is; left out, the middle of the area. */
@@ -66,6 +66,11 @@ export const leads = {
   get: (id: string) => all.get(id) ?? null,
   /** Under way first, then new; the main story before the rest. Without a state: everything that is not hidden. */
   list(state?: LeadStatus): Lead[] { return [...all.values()].filter(l => state ? l.state === state : l.state !== 'hidden').sort((a, b) => rank(a) - rank(b)) },
+  /** Several letters can point to the same board. A specific letter must
+   * never open another one's page, even if its own marker has disappeared. */
+  forMap({ x, z, lead }: GameEvents['map:show']): Lead | undefined {
+    return leads.list().find(l => (lead === undefined || lead === l.id) && l.id !== 'pin' && l.spot && Math.hypot(l.spot.x - x, l.spot.z - z) < 1)
+  },
   /** what is followed was picked for the player, not by them */ get auto() { return auto },
   get now(): Lead | null { return followed ? all.get(followed) ?? null : null },
   follow(id: string | null) { if (id !== 'pin') want = id ?? ''; else if (followed !== 'pin') want = none ? '' : auto ? null : followed; auto = false; followed = id; none = id === null; look() },

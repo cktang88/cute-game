@@ -50,7 +50,11 @@ export function lettersPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (
   if (on.state === 'done') return
   const f = el('div', 'row pin sending'), mine = leads.now?.id === on.id
   f.append(btn(mine ? `${uiIcon('lead')}<span>Following</span>` : 'Follow this', () => { ctx.audio.play(mine ? 'ui-close' : 'set'); leads.follow(mine ? null : on.id); choose(on.id) }, mine ? 'btn' : 'btn main')); f.lastElementChild!.setAttribute('aria-pressed', String(mine))
-  if (on.spot && !on.spot.space) f.append(btn('Show on the map', () => { ctx.audio.play('ui-click'); ctx.events.emit('map:show', { x: on.spot!.x, z: on.spot!.z }); if (ctx.ui.openPanel !== 'map') { ctx.ui.close(); openMap() } }, 'btn quiet'))
+  if (on.spot && !on.spot.space) f.append(btn('Show on the map', () => {
+    const look = { x: on.spot!.x, z: on.spot!.z, lead: on.id }
+    ctx.audio.play('ui-click'); ctx.events.emit('map:show', look)
+    if (ctx.ui.openPanel !== 'map') { ctx.ui.close(); openMap(undefined, look) }
+  }, 'btn quiet'))
   if (w.text) f.append(el('span', 'soft num', w.text)); side.append(f)
 }
 
