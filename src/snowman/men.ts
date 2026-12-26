@@ -37,7 +37,7 @@ export function rebuild(l: Live, only = false) {
 }
 /** A thing where it sits, on the snow as it is now. */
 export function placed(o: Op, l: Pick<Live, 'body'>) { return thing(ctx, o, l.body) }
-export const newMan = (x: number, z: number, balls: Ball[], ops: Op[] = []): Man => { const h = (a: number, b: number) => drawnHeight(x + a, z + b), m: Man = { id: ++snow.n, x: +x.toFixed(3), y: +h(0, 0).toFixed(3), z: +z.toFixed(3), gx: +((h(0.4, 0) - h(-0.4, 0)) / 0.8).toFixed(3), gz: +((h(0, 0.4) - h(0, -0.4)) / 0.8).toFixed(3), balls, ops, day: day(), cap: 0, yaw: 0 }; snow.list.push(m); return m }
+export const newMan = (x: number, z: number, balls: Ball[], ops: Op[] = []): Man => { const h = (a: number, b: number) => drawnHeight(x + a, z + b), m: Man = { id: ++snow.n, x: +x.toFixed(3), y: +h(0, 0).toFixed(3), z: +z.toFixed(3), gx: +((h(0.4, 0) - h(-0.4, 0)) / 0.8).toFixed(3), gz: +((h(0, 0.4) - h(0, -0.4)) / 0.8).toFixed(3), balls, ops, day: day(), cap: 0, yaw: 0 }; m.gr = Array.from({ length: 8 }, (_, i) => { const a = i / 4 * Math.PI, X = Math.sin(a) * 0.7, Z = Math.cos(a) * 0.7; return +(h(X, Z) - m.y - m.gx * X - m.gz * Z).toFixed(3) }); snow.list.push(m); return m }
 export function drop(m: Man) { snow.list = snow.list.filter(o => o !== m); unlive(m.id) }
 export const nearestMan = (x: number, z: number, r: number) => snow.list.filter(m => Math.hypot(m.x - x, m.z - z) < r + (m.balls[0]?.r ?? 0)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] as Man | undefined
 

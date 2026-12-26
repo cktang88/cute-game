@@ -7,7 +7,7 @@ export interface Ball { x: number; y: number; z: number; r: number; /** how it l
 export type Lump = 'point' | 'long' | 'round' | 'muzzle' | 'snout' | 'stub' | 'brush' | 'paw' | 'dent'
 /** One thing done to it. x y z where; n: which way is out; a: turned about that; k: how large. */
 export interface Op { t: Lump | 'thing'; id?: string; x: number; y: number; z: number; n: number[]; a: number; k: number; /** from whose bag */ own?: 1; /** who added it, if it was not the player */ by?: string }
-export interface Man { id: number; x: number; y: number; z: number; /** the ground's slope under it */ gx: number; gz: number; balls: Ball[]; ops: Op[]; /** when somebody last worked on it, in days */ day: number; /** 0..1 new snow lying on it */ cap: number; /** which way is its front */ yaw: number; name?: string; /** a loose ball that does not go away */ stay?: 1; /** days it had a visitor */ seen?: number }
+export interface Man { id: number; x: number; y: number; z: number; /** the ground's slope under it */ gx: number; gz: number; /** how the ground differs from that slope, 0.7 m out, in eight directions */ gr?: number[]; balls: Ball[]; ops: Op[]; /** when somebody last worked on it, in days */ day: number; /** 0..1 new snow lying on it */ cap: number; /** which way is its front */ yaw: number; name?: string; /** a loose ball that does not go away */ stay?: 1; /** days it had a visitor */ seen?: number }
 const { abs, max, min, sqrt, sin, cos, hypot, floor, PI, exp, round } = Math
 export const hash = (n: number) => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - floor(s) }
 const NB = 32, NT = new Float32Array(NB ** 3); { let q = 7; for (let i = 0; i < NT.length; i++) { q = (q * 1103515245 + 12345) & 0x7fffffff; NT[i] = (q >> 8 & 0xffff) / 65535 * 2 - 1 } }
@@ -60,21 +60,20 @@ function lump(t: Lump, r: number, u: number, o: number): number {
 }
 /** The parts of a man after `soft` 0..1 of melting: everything a little lower, rounder and grown together, and nothing ever down. */
 export class Body {
-  b: B[] = []; p: P[] = []; readonly soft: number; low = -0.12; top = 0; wide = 0; private gx: number; private gz: number
-  constructor(m: Pick<Man, 'balls' | 'ops' | 'gx' | 'gz'>, soft = 0) {
-    this.soft = soft; this.gx = m.gx; this.gz = m.gz; const w = m.balls.map(o => unpack(o.w)); for (const a of w) for (let i = 0; i < CELLS; i++) a[i] = 1 + (a[i] - 1) * (1 - 0.6 * soft)
+  b: B[] = []; p: P[] = []; readonly soft: number; low = -0.12; top = 0; wide = 0; private gx: number; private gz: number; private gr?: number[]
+  constructor(m: Pick<Man, 'balls' | 'ops' | 'gx' | 'gz' | 'gr'>, soft = 0) {
+    this.soft = soft; this.gx = m.gx; this.gz = m.gz; this.gr = m.gr; const w = m.balls.map(o => unpack(o.w)); for (const a of w) for (let i = 0; i < CELLS; i++) a[i] = 1 + (a[i] - 1) * (1 - 0.6 * soft)
     m.balls.forEach((o, i) => { const c = this.sink([o.x, o.y, o.z]); this.b.push({ x: c[0], y: c[1], z: c[2], r: o.r * (1 - 0.09 * soft), w: w[i], s: o.s, m: turn(o.q) }) })
     for (const o of m.ops) if (o.t !== 'thing') { const c = this.sink([o.x, o.y, o.z]), k = o.k * (1 - 0.12 * soft); this.p.push({ t: o.t, x: c[0], y: c[1], z: c[2], k, m: frame(o.t === 'point' || o.t === 'long' || o.t === 'round' ? [o.n[0], o.n[1] * 0.35, o.n[2]] : o.n, o.a), reach: REACH[o.t] * k + 0.06 }) }
     for (const o of this.b) { this.top = max(this.top, o.y + o.r * 1.2); this.wide = max(this.wide, hypot(o.x, o.z) + o.r * 1.25 + 0.3) } for (const o of this.p) { this.top = max(this.top, o.y + o.reach); this.wide = max(this.wide, max(abs(o.x), abs(o.z)) + o.reach) } if (this.b[0]) this.low = min(-0.1, this.b[0].y - this.b[0].r)
   }
   /** Where a point of it has come down to. */
   sink(p: number[]) { const k = 1 - 0.10 * this.soft; return [p[0], p[1] * k, p[2]] }
-  ground(x: number, z: number) { return this.gx * x + this.gz * z }
+  ground(x: number, z: number) { const s = this.gx * x + this.gz * z, G = this.gr; if (!G) return s; const a = (Math.atan2(x, z) / PI * 4 + 8) % 8, i = Math.floor(a), f = a - i; return s + (G[i % 8] * (1 - f) + G[(i + 1) % 8] * f) * min(1.6, (x * x + z * z) / 0.49) }
   at(x: number, y: number, z: number): number {
     let d = 9; const { soft } = this, join = 0.05 + 0.07 * soft
     for (const o of this.b) { const X = x - o.x, Y = y - o.y, Z = z - o.z, l = sqrt(X * X + Y * Y + Z * Z); let e = l - o.r; if (e < 0.24 && e > -0.3 * o.r - 0.05) { const m = o.m, u = m[0] * X + m[1] * Y + m[2] * Z, v = m[3] * X + m[4] * Y + m[5] * Z, w = m[6] * X + m[7] * Y + m[8] * Z, R = o.r * outAt(o.w, u, v, w); e = l - R; if (e < 0.06 && e > -0.06) e -= rough(u, v, w, o.s, soft); e *= 0.9 } else e = max(e - 0.12, e < 0 ? e : 0) + (e < 0 ? 0 : 0.0); d = d > 8 ? e : smin(d, e, join) }
-    const g = y - this.gx * x - this.gz * z
-    if (this.b[0]) { const o = this.b[0], q = hypot(x - o.x, z - o.z), R = o.r * 0.74, h = 0.6 + 0.8 * noise3(x * 2.6 + o.s, 0.5, z * 2.6), t = max(0, q - R) / (0.17 + 0.08 * h), lie = (0.13 + 0.05 * soft) * h * exp(-t * t) - 0.012 - 0.03 * max(0, q - R - 0.2) + noise3(x * 15, y * 15, z * 15) * 0.012; if (g < 0.4) d = smin(d, max((g - lie) * 0.85, q - R - 0.62), 0.09 + 0.05 * soft) } // the snow it was pressed into, thrown up a little round its foot
+    if (this.b[0] && y < this.b[0].y + 0.1) { const g = y - this.ground(x, z), o = this.b[0], q = hypot(x - o.x, z - o.z), R = o.r * 0.74, h = 0.6 + 0.8 * noise3(x * 2.6 + o.s, 0.5, z * 2.6), t = max(0, q - R) / (0.17 + 0.08 * h), lie = (0.13 + 0.05 * soft) * h * exp(-t * t) - 0.012 - 0.03 * max(0, q - R - 0.2) + noise3(x * 15, y * 15, z * 15) * 0.012; if (g < 0.4) d = smin(d, max((g - lie) * 0.85, q - R - 0.62), 0.09 + 0.05 * soft) } // the snow it was pressed into, thrown up a little round its foot
     for (const o of this.p) { const X = x - o.x, Y = y - o.y, Z = z - o.z; const far = sqrt(X * X + Y * Y + Z * Z) - o.reach; if (far > 0) { if (o.t !== 'dent') d = min(d, far + 0.05); continue } const m = o.m, i = 1 / o.k, r = (m[0] * X + m[1] * Y + m[2] * Z) * i, u = (m[3] * X + m[4] * Y + m[5] * Z) * i, w = (m[6] * X + m[7] * Y + m[8] * Z) * i, e = lump(o.t, r, u, w) * o.k; if (o.t === 'dent') d = smax(d, -e, 0.02); else d = smin(d, e + rough(X, Y, Z, 3, soft) * 0.45, 0.028 + 0.03 * soft) }
     return d
   }
@@ -95,6 +94,8 @@ export function skin(b: Body, cell: number): Skin {
     const q = (k * ny + j) * nx + i, c = [D[q], D[q + 1], D[q + sy], D[q + sy + 1], D[q + sz], D[q + sz + 1], D[q + sz + sy], D[q + sz + sy + 1]]; let m = 0; for (let e = 0; e < 8; e++) if (c[e] < 0) m++; if (m === 0 || m === 8) continue
     let x = 0, y = 0, z = 0, w = 0; for (const [a, e] of EDGES) if (c[a] < 0 !== c[e] < 0) { const t = c[a] / (c[a] - c[e]); x += (a & 1) + ((e & 1) - (a & 1)) * t; y += (a >> 1 & 1) + ((e >> 1 & 1) - (a >> 1 & 1)) * t; z += (a >> 2) + ((e >> 2) - (a >> 2)) * t; w++ }
     x = x0 + (i + x / w) * cell; y = y0 + (j + y / w) * cell; z = x0 + (k + z / w) * cell; const g = y - b.ground(x, z), s = b.slope(x, y, z, cell * 0.6); let ao = 1; for (const [h, f] of [[0.05, 3.4], [0.13, 1.7], [0.28, 0.7]]) ao -= max(0, h - min(b.at(x + s[0] * h, y + s[1] * h, z + s[2] * h), g + s[1] * h + 0.02)) * f
+    // where it runs out it is lit as the ground is, or one would see a rim
+    if (g < 0.13) { const e = 0.08, G = [b.ground(x - e, z) - b.ground(x + e, z), 2 * e, b.ground(x, z - e) - b.ground(x, z + e)], l = hypot(...G), f = 1 - max(0, min(1, (g - 0.012) / 0.118)), k = f * f * (3 - 2 * f); for (const h of [0, 1, 2]) s[h] += (G[h] / l - s[h]) * k; const m = hypot(...s) || 1; for (const h of [0, 1, 2]) s[h] /= m; ao += (1 - ao) * k }
     id[q] = P.length / 3; P.push(x, y, z); N.push(s[0], s[1], s[2]); A.push(max(0.2, ao), g)
   }
   const quad = (a: number, c: number, e: number, f: number, flip: boolean) => { a = id[a]; c = id[c]; e = id[e]; f = id[f]; if (a < 0 || c < 0 || e < 0 || f < 0) return; if (flip) I.push(a, e, c, e, a, f); else I.push(a, c, e, e, f, a) }
