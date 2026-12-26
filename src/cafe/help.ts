@@ -52,7 +52,7 @@ export function helpTick(ctx: Ctx, dt: number, far: boolean) {
   if (serving && (!cafeGuests().includes(serving) || serving.phase !== 'wait')) { serving = null; send(body, S()) }
   if (!serving) { serving = body.there ? cafeGuests().find(g => g.phase === 'wait' && g.t > 14 && hasFor(g.o)) ?? null : null; wait = 9; return }
   if (wait > 0) { if (idle()) wait -= dt; if (wait <= 0) { const g = serving, dx = g.seat.x - g.table.x, dz = g.seat.z - g.table.z, l = Math.hypot(dx, dz) || 1; send(body, { x: g.table.x - dz / l * 1.25, z: g.table.z + dx / l * 1.25, yaw: Math.atan2(dz / l, -dx / l) }) } return }
-  wait -= dt; if (body.there || wait < -14) { const g = serving, green = g.o.kind === 'matcha'; serving = null; K.cups++; { const t = fresh(ctx, [...H.serve, ...HELP_MORE[K.id].serve]); if (t) say(ctx, body, t, 3) } hand(ctx, g, { kind: g.o.kind, ...(g.o.milk ? { art: { name: H.name, note: H.note, img: pic(green) } } : {}) }, true); send(body, S()) }
+  wait -= dt; if (body.there || wait < -14) { const g = serving, green = g.o.kind === 'matcha'; serving = null; K.cups++; { const t = fresh(ctx, [...H.serve, ...HELP_MORE[K.id].serve]); if (t) say(ctx, body, t, 3) } hand(ctx, g, { kind: g.o.kind, ...(g.o.milk ? { art: { name: H.name, note: H.note, img: pic(green) } } : {}) }, 'help'); send(body, S()) }
 }
 /** Who could be asked: those who have sat here more than once. */
 export const asks = () => Object.keys(HANDS).filter(id => (C.guests[id] ?? 0) >= 2)
