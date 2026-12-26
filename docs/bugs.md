@@ -199,7 +199,7 @@ Every work and puzzle was played with the real E key and disturbed at each step:
 | E11 | Warm air does not say that it wants an open umbrella | Stand in it | 3 | explore | fixed: a line, once a day at most |
 | E12 | Butterflies fill the picture | Stand among flowers | 3 | explore | changed as critters proposed, by reading |
 | E13 | An invisible wall in the forest, and one by the black rock at the lake | Not found: twelve suspects looked at, all had something to see | ? | ? | open, wants coordinates |
-| E14 | A green bottle floating on the lake answers only from the boat | Swim to it, E | 3 | play (`boat.ts`) | open, told them |
+| E14 | A green bottle floating on the lake answers only from the boat | Swim to it, E | 3 | play (`boat.ts`) | fixed: a swimmer can take it too |
 | E15 | "The ropes want somebody who knows a knot" does nothing when held, and so does the bell while Wick is on the stair | All planks laid, hold E before Marlow has come | 2 | explore | fixed: both answer |
 | E16 | Carried planks go through the face | Carry one | 3 | explore | fixed: on the shoulder, beside the head |
 | E17 | A dotted, see-through dome close to the lens | Fishing close-up at the river | 3 | explore | changed: cloth near the lens goes over 20 cm and not over 120; not seen again in the close-up itself |
