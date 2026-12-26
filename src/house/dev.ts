@@ -65,7 +65,7 @@ function empty(c: Ctx, id: RoomId) {
 async function reset(c: Ctx) {
   await inside(c); if (zoneNow() !== 'main') await c.enter('house', SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw)
   for (const i of [...c.inventory.all()]) if (FURN.has(i.id)) c.inventory.remove(i.id, i.n)
-  owned.clear(); FREE.forEach(r => owned.add(r)); planChanged(); home.items = []; home.sets = {}; home.setsRev++; home.pics = {}; home.known = []; home.dye = {}; home.lifted.clear(); oven.loaf = null; move('bramble', true); c.player.teleport(SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw)
+  owned.clear(); FREE.forEach(r => owned.add(r)); planChanged(); home.items = []; home.sets = {}; home.setsRev++; home.pics = {}; home.known = []; home.bought = {}; home.dye = {}; home.lifted.clear(); oven.loaf = null; move('bramble', true); c.player.teleport(SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw)
 }
 /** The range, or the kitchen as it came if there is none. */
 async function atRange(c: Ctx) { await inside(c); const find = () => home.items.find(p => p.id === 'range'); if (!find()) asItCame('kitchen'); const p = find()!, r = room(p.room), [x, z] = toWorld(p, 0.35, furn(p).size[2] / 2 + 0.6), [a, b] = inRoom(r, x, z, 0.3) ? [x, z] : clear(r); await stand(c, a, b, Math.atan2(p.x - a, p.z - b), r.zone) }

@@ -21,7 +21,7 @@ export interface Placed { u: number; id: string; room: RoomId; x: number; y: num
 import { STYLES, applyStyle, style, type StyleId } from './styles.ts'
 /** A house you do not live in just now. `went`: where things stood that have since gone along to another. */
 export interface Kept { items: Placed[]; went: Placed[]; looks: typeof STYLES[0]['looks']; rooms: RoomId[] }
-export const home = { items: [] as Placed[], sets: {} as Partial<Record<StyleId, Kept>>, setsRev: 0, /** the living room of each, as last seen */ pics: {} as Partial<Record<StyleId, string>>, looks: structuredClone(STYLES[0].looks), /** picked by the player yet? */ chosen: false, /** finishes already paid for */ known: [] as string[], /** colours of things in storage */ dye: {} as Record<string, Partial<Placed>>, next: 1, rev: 0, ctx: null as unknown as Ctx, scene: null as unknown as THREE.Scene, lifted: new Set<number>(), dirty: new Set<string>(), relight: false, ready: false, shells: new Map<RoomId, THREE.Group>() }
+export const home = { items: [] as Placed[], sets: {} as Partial<Record<StyleId, Kept>>, setsRev: 0, /** the living room of each, as last seen */ pics: {} as Partial<Record<StyleId, string>>, looks: structuredClone(STYLES[0].looks), /** picked by the player yet? */ chosen: false, /** finishes already paid for */ known: [] as string[], /** furniture paid for: day and price of each, see back.ts */ bought: {} as Record<string, [number, number][]>, /** colours of things in storage */ dye: {} as Record<string, Partial<Placed>>, next: 1, rev: 0, ctx: null as unknown as Ctx, scene: null as unknown as THREE.Scene, lifted: new Set<number>(), dirty: new Set<string>(), relight: false, ready: false, shells: new Map<RoomId, THREE.Group>() }
 export const byU = (u?: number) => home.items.find(p => p.u === u)
 export const furn = (p: Placed) => FURN.get(p.id)!
 const surf = (id: string | undefined, d: string | undefined, art: boolean): Surf => (art ? FRAMES[id ?? d ?? 'oak'] ?? FRAMES.oak : (CLOTHS as any)[id ?? d ?? ''] ?? (WOODS as any)[id ?? d ?? '']) ?? S.porcelain
@@ -91,7 +91,7 @@ export function wallOf(p: Placed): Side | null { if (p.side) return p.side; cons
 // ---------------------------------------------------------------- drawing
 export const batches = new Map<string, { g: THREE.Group; live: THREE.Object3D[] }>(), LIVE = new THREE.Group(), SHELL = new THREE.Group()
 // The coarser versions of core/lod.ts round to four centimetres: nothing on an oak, but a cushion across the room looks like crumpled paper.
-LIVE.userData.lod = false
+LIVE.userData.lod = SHELL.userData.lod = false
 export const keyOf = (p: Placed) => { let q = p; while (q.p && byU(q.p) && furn(q).kind !== 'wall') q = byU(q.p)!; return `${p.room}|${wallOf(q) ?? ''}` }
 export const touch = (p: Placed) => { home.dirty.add(p.room); home.relight = true }
 function rebuild(rid: string) {
