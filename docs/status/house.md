@@ -19,6 +19,10 @@ The four houses came from the owner, typed directly into the house session: "can
 
 **The view and the seats**
 - Walls, floors and ceilings no longer dissolve; only furniture, open doors and the staircase step aside. Decorating is seen from inside the room (the plan "From above" lifts the ceilings and shows nothing but the rooms), and a new room is seen going up from its own corner. Check: `node src/house/dev/sight.mjs --walls`. Bramble House 0 of 51,000 views outside; the other three 67 of 130,600, all through the glass above the terrace door, fix sent to critters.
+- Steady camera (on by default): entering the decorator, "From above" and the next room are cuts, one frame each; the building of a room is seen from a still lens. With it off they ease over about 20 frames.
+- From above only the chosen room is drawn, on a dark ground.
+- The oven is heard while something is in it and rings when done (not heard on real speakers yet); the gramophone opens the Songbook, and offers "Next song" while a chosen piece plays; vases take flowers and whatever carries the tag `vase`.
+- Homes page: a newcomer with four screenshots went for the four-houses button first in the valley, in the living room and at the front door (60 to 65 % sure: the buttons carry no words).
 - Sitting: every seat with a back was already the right way round in all four turns. Wrong before: benches and stools without a back faced whichever way they had been put down, also into a wall or away from the table; now a stool turns to the table and a bench sits on the side that is open. Check: `node src/house/dev/seats.mjs` (106 seats in the four homes and the tearoom, 184 in the catalogue, 0 wrong). Still odd: the tail goes through some chair backs, and the piano is played standing.
 
 **The tearoom, inside** (`cafe.ts`, `items/tearoom.ts`, `sheets.ts`, `green.ts`; developer mode, Cafe, "The tearoom, inside")
