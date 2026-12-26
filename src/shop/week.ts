@@ -39,6 +39,7 @@ export function setupWeek(ctx: Ctx) {
   let n = 0; const ids = new Map<Stop[], number>(), idOf = (b: Stop[]) => { if (!ids.has(b)) ids.set(b, n++); return ids.get(b) }
   over('marlow', b => today() === 'Sunday' && story('marlow') >= 5 ? during('marlow' + idOf(b), b, 14, 16, { at: 'riverbank', do: 'sit' }) : null)
   over('osric', b => lit() ? during('osric' + idOf(b), b, 17, 24, { at: 'pierend', do: 'sit' }) : null)
+  over('dorrit', b => today() === 'Friday' && S.did.includes('mi-done') ? during('dorrit' + idOf(b), b, 16, 17.3, { at: 'cottage', do: 'sit' }) : null)
   for (const id of ['wick', 'fennimore']) over(id, b => lit() ? during(id + idOf(b), b, 17, 20.5, { at: 'pier', do: 'look' }) : null) // the rota
   news.push((_, b) => { const q = due(ctx, b); return q ? () => tell(ctx, b, q[0], q[1]) : null })
 }

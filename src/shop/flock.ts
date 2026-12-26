@@ -28,23 +28,19 @@ const steps = (): Step[] => { const salt = c.inventory.count(SALT) > 0
     { text: 'Be at the fold at seven', count: seven() ? undefined : 'evening', done: has('sh-home'), at: { x: FOLD.x, z: FOLD.z } }] }
 
 function call() {
-  f = createSheep(c, { x: GIANT.x, z: GIANT.z, r: 34, count: SHEEP.length, fold: FOLD, windy: () => 0.18, fixed: () => busy, name: i => SHEEP[i].name, at: SHEEP.map((_, i) => place(i)), home: SHEEP.map((_, i) => has('sh-home') ? night() : inside(i)) }); f.group.name = 'shop:the seven sheep'
+  f = createSheep(c, { x: GIANT.x, z: GIANT.z, r: 34, count: SHEEP.length, fold: FOLD, breed: 'down', fixed: () => busy, name: i => SHEEP[i].name, at: SHEEP.map((_, i) => place(i)), home: SHEEP.map((_, i) => has('sh-home') ? night() : inside(i)) }); f.group.name = 'shop:the seven sheep'
   f.flock.forEach((s, i) => { s.size = i === 6 ? 0.8 : 0.96 + (i % 3) * 0.07; set(s, i, has('sh-home') ? night() : inside(i)) })
 }
 const night = () => c.clock.hour >= 19 || c.clock.hour < 8
 function set(s: Sheep, i: number, home: boolean) { const [x, z] = home ? pen(i) : place(i); s.home = home; s.x = s.gx = x; s.z = s.gz = z; s.y = heightAt(x, z); s.vx = s.vy = s.vz = 0; s.air = false }
 
-/** What each is like, on top of what all sheep are like. */
-function ways(dt: number) {
-  const P = c.player.position; f!.flock.forEach((s, i) => {
-    if (s === f!.held || s.air) return; const d = away(s.x, s.z), turn = (yaw: number, k: number) => { s.yaw += Math.atan2(Math.sin(yaw - s.yaw), Math.cos(yaw - s.yaw)) * Math.min(1, dt * k) }
+/** Where each belongs. What each is like is critters' (creatures/downs.ts). */
+function ways() {
+  f!.flock.forEach((s, i) => {
+    if (s === f!.held || s.air) return; const d = away(s.x, s.z)
     if (has('sh-home') && s.home !== night() && !busy && d > 45) { const [x, z] = night() ? pen(i) : place(i); if (away(x, z) > 45) set(s, i, night()); return }
     if (s.home) return; const [x, z] = place(i); if (Math.hypot(s.x - x, s.z - z) > 7 && d > 40) return set(s, i, false) // each has its own piece to keep short
-    if (i === 0 && d < 7) turn(Math.atan2(s.x - P.x, s.z - P.z), 5) // Not Today
-    else if (i === 1 && d < 9 && d > 1.8 && (c.time * 0.06) % 1 < 0.6) { s.gx = P.x; s.gz = P.z; s.graze = 0; s.wait = 1 } // Perhaps
-    else if (i === 3 && d < 12) { s.graze = 1; s.wait = 3; s.gx = s.x; s.gz = s.z } // In a Minute
-    else if (i === 4 && d < 13 && d > 1.1) { s.gx = P.x; s.gz = P.z; s.graze = 0; s.wait = 1 } // Pardon
-    else if (i === 6 && eyeIn() && Math.hypot(s.x - EYE.x, s.z - EYE.z) < 1.3) { const a = Math.atan2(s.x - EYE.x, s.z - EYE.z) || 1; s.air = true; s.vy = 1.3; s.vx = Math.sin(a) * 2; s.vz = Math.cos(a) * 2; s.startle = 1 } // Yes, turned out of bed
+    if (i === 6 && eyeIn() && Math.hypot(s.x - EYE.x, s.z - EYE.z) < 1.3) { s.rest = false; s.mind = 9; s.gx = EYE.x + 3.4; s.gz = EYE.z + 2; s.startle = 1 } // Yes, turned out of bed
   })
 }
 /** Seven o'clock. */
@@ -77,7 +73,7 @@ let slow = 0
 export function flockTick(dt: number) {
   if (!c || !open()) return; const out = c.space.id === 'world', d = Math.min(away(GIANT.x, GIANT.z), away(FOLD.x, FOLD.z))
   if (!f) { if (out && d < 150) call(); else return }
-  if (walking.length) walk(dt); f!.update(dt); if (!out || d > 150) return; if (!busy) ways(dt)
+  if (walking.length) walk(dt); f!.update(dt); if (!out || d > 150) return; if (!busy) ways()
   if (f!.held !== up) { up = f!.held; if (up) { const i = f!.flock.indexOf(up); did('sh-seen'); if (!has('sh-u' + i)) { did('sh-u' + i); c.ui.toast(SHEEP[i].up, { kind: 'info', title: SHEEP[i].name }) } } leads.refresh() }
   if ((slow += dt) < 0.4) return; slow = 0
   if (!has('sh-seen')) { met = f!.flock.some(s => away(s.x, s.z) < 5) ? met + 1 : 0; if (met > 4) { did('sh-seen'); leads.refresh() } }
