@@ -27,7 +27,7 @@ export function askMassif(ctx: Ctx) {
     ground[k] = heightAt(x, z); if (r > 345) continue
     const a = x * GORGE.dir[0] + z * GORGE.dir[1], t = -x * GORGE.dir[1] + z * GORGE.dir[0], s = (x - LIP[0]) * OUT[1] - (z - LIP[1]) * OUT[0], d = -(x - LIP[0]) * OUT[0] - (z - LIP[1]) * OUT[1]
     room[k] = Math.min(far(pathDist(x, z), 29.5) - 3, WIDE ? far(roadDist(x, z), 13.5) - 5 : 99, a > 170 && a < 262 ? Math.abs(t) - 20 : 99, Math.abs(s) < 75 && d < 14 && d > -30 ? 0 : 99, waterAt(x, z) > ground[k] ? 0 : 99, ...KEEP.map(([u, v, w]) => Math.hypot(x - u, z - v) - w), r < 228 && slopeAt(x, z) < .34 ? 0 : 99) } // no mountain stands on ground one can walk on
-  const rim: Rim = { ground, room, side, step, unit: UNIT, inner: 204, low: ctx.quality === 'low', hard: wear.hard, parts: 16 }
+  const rim: Rim = { ground, room, side, step, unit: UNIT, inner: 204, low: ctx.quality === 'low', hard: wear.hard, parts: 24 }
   coming = new Promise(done => {
     const here = () => done(carve(rim)); if (typeof Worker === 'undefined') return here()
     try { const w = new Worker(new URL('./massif.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = e => { w.terminate(); done(e.data) }; w.onerror = e => { e.preventDefault(); w.terminate(); here() }; w.postMessage(rim) } catch { here() } })
