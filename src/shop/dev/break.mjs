@@ -2,7 +2,7 @@
    The game's own dialogue, real key events. After each: no lock, nobody left in a talk, the camera is yours, you can walk, nothing on the page is hidden. */
 const only = process.argv[2], { open } = await import('../../../tools/lib.mjs'); let bad = 0
 for (const what of only ? [only] : ['evening', 'dance', 'record', 'guest', 'pair', 'pell', 'hobday']) {
-  const g = await open({ w: 900, h: 600, q: 'low', params: /pell|hobday/.test(what) ? '&wide' : '' })
+  const g = await open({ w: 900, h: 600, q: 'low', params: /pell|hobday/.test(what) ? '&wide=all' : '' })
   const r = await g.page.evaluate(async what => {
     const G = __game, c = G.ctx, X = __shop, S = X.S, out = [], sleep = ms => new Promise(r => setTimeout(r, ms)), held = new Map(), lock = c.input.lock.bind(c.input); let nl = 0, focus = null; c.renderer.render = () => {}
     c.input.lock = r => { const k = ++nl, un = lock(r); held.set(k, r); return () => { held.delete(k); un() } }; const f0 = c.cam.focus.bind(c.cam); c.cam.focus = f => { focus = f; f0(f) }

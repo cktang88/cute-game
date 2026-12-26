@@ -27,7 +27,7 @@ export class Dialogue {
   }
   private begin(t: Talk) { this.t = t; document.exitPointerLock?.(); this.unlock ??= this.ctx.input.lock('dialogue'); this.box.classList.add('on'); document.documentElement.classList.add('talking'); this.opts.innerHTML = ''; if (!t.lines.length) this.end(); else this.line() }
   private line() {
-    const t = this.t!; t.i++; const l = t.lines[t.i]; t.shown = 0; t.wait = 0.08; t.full = false; t.text = ''; t.em = []
+    const t = this.t!; t.i++; this.pushes = 0; const l = t.lines[t.i]; t.shown = 0; t.wait = 0.08; t.full = false; t.text = ''; t.em = []
     let em = false; for (const c of l.text) { if (c === '*') { em = !em; continue } t.text += c; t.em.push(em) }
     this.who.textContent = l.who; this.who.classList.toggle('none', !l.who); const src = l.who ? portrait(l.who, (l.mood !== 'sad' && ownMood(l.who, l.text)) || (l.mood ?? guess(l.text))) : ''; this.box.classList.toggle('faced', !!src); if (src) { if (this.bust.dataset.w !== l.who) { this.bust.dataset.w = l.who; this.bust.dataset.cat = ['fruit', 'gem', 'jewelry', 'flower'][Math.max(0, [...people.keys()].indexOf(l.who)) % 4]; this.bust.innerHTML = '<i></i><img alt="">' } const im = this.bust.querySelector('img')!; if (im.src !== src) { im.src = src; im.classList.remove('hop'); void im.offsetWidth; im.classList.add('hop') } } this.box.classList.remove('full'); this.say.style.maxHeight = `${Math.round(this.box.parentElement!.clientHeight * 0.4 - 64)}px`; this.draw(); this.say.scrollTop = 0
   }
@@ -40,10 +40,11 @@ export class Dialogue {
     t.choices.forEach((c, i) => { const b = el('button', 'opt', `<span class="k">${i + 1}</span><span>${esc(c)}</span>`); b.type = 'button'; b.style.animationDelay = `${i * 0.05}s`; b.onclick = e => { e.stopPropagation(); this.choose(i) }; b.onmouseenter = () => b.focus(); this.opts.append(b) })
     requestAnimationFrame(() => { this.since = performance.now(); (this.opts.firstChild as HTMLElement)?.focus() }) // counted from when they are seen
   }
+  /** presses spent on scrolling this line: never without end */ private pushes = 0
   private since = 0; private frames = 0; private down = false
   /** A press meant to hurry the line must not answer it: replies count only once they have been up a moment. */
   private choose(i: number) { if (!this.t?.asked || performance.now() - this.since < 400 || this.frames < 4 || this.down) return; this.ctx.audio.play('ui-click'); this.end(i) }
-  advance() { const t = this.t; if (!t) return; if (!t.full) this.complete(); else if (this.below > 6) { this.say.scrollBy({ top: this.say.clientHeight - 40, behavior: settings.reducedMotion ? 'auto' : 'smooth' }) } else if (t.asked) return; else if (t.i < t.lines.length - 1) { this.ctx.audio.play('ui-hover'); this.line() } else this.end() }
+  advance() { const t = this.t; if (!t) return; if (!t.full) this.complete(); else if (this.below > 6 && this.pushes++ < 12) { this.say.scrollBy({ top: Math.max(26, this.say.clientHeight - 40), behavior: settings.reducedMotion ? 'auto' : 'smooth' }) } else if (t.asked) return; else if (t.i < t.lines.length - 1) { this.ctx.audio.play('ui-hover'); this.line() } else this.end() }
   /** Jump to the last line, or to the question. */
   skip() { const t = this.t; if (!t || t.asked) return; if (t.choices.length) { if (t.i < t.lines.length - 1) { t.i = t.lines.length - 2; this.line() } this.complete(); this.say.scrollTop = 1e5; this.reached(); return } if (t.i < t.lines.length - 1) { t.i = t.lines.length - 2; this.line(); this.complete() } else if (!t.full) this.complete(); else this.end() }
   private end(i = 0) {

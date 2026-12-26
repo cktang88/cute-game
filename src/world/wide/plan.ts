@@ -119,11 +119,12 @@ export const ROADS: readonly Road[] = [
   { id: 'pass-heath', pass: 'heath', pts: [[116, -170], [142, -188], [172, -198], at('heath-gate'), [234, -200], [276, -220], at('heath-way')] },
   { id: 'pass-amber', pass: 'amber', pts: [[147, 63.5], [161, 70], [181, 78], [200, 91], [213, 114], at('amber-gate'), [260, 151], at('amber-way')] },
 
-  { id: 'salt-light', pts: [at('salt-way'), [105, 424], [132, 492], at('salt-light')] },
+  { id: 'salt-light', pts: [at('salt-way'), [93, 370], [92, 392], [106, 412], [103, 436], [114, 458], [112, 480], [131, 494], [146, 514], at('salt-light')] },
   { id: 'salt-cliff', pts: [at('salt-light'), [231, 540], at('salt-arch'), [331, 524], [365, 500], at('salt-dunes')] },
   { id: 'salt-wreck', pts: [at('salt-dunes'), [399, 552], at('salt-wreck')] },
   { id: 'salt-shore', pts: [at('salt-way'), [48, 388], [12, 420], [-30, 432], at('salt-pans'), [-58, 496], at('salt-boats'), [-19, 564], at('salt-stair'), [54, 616], at('salt-mirror')] },
-  { id: 'salt-red', pts: [at('salt-way'), [104, 396], at('salt-red'), [160, 452], at('salt-down'), [232, 486], [262, 520], at('salt-arch')] },
+  { id: 'salt-edge', pts: [[231, 540], [240, 562], [245, 584]] },
+  { id: 'salt-red', pts: [[106, 412], [113, 430], at('salt-red'), [142, 443], [160, 455], [180, 447], at('salt-down'), [226, 434], [238, 452], [232, 486], [262, 520], at('salt-arch')] },
   { id: 'salt-pines', pts: [at('salt-dunes'), [396, 474], at('salt-pines')] },
   { id: 'salt-yacht', pts: [at('salt-wreck'), [402, 584], at('salt-yacht')] },
   { id: 'salt-cave', pts: [at('salt-wreck'), [346, 600], at('salt-cave')] },
@@ -227,7 +228,7 @@ export const WALLS: readonly (readonly V2[])[] = [
   [[180, 407], [184, 430], [178, 452], [182, 478], [196, 502], [200, 528]],
   [[278, 402], [270, 428], [272, 458], [262, 484], [266, 512], [252, 530]],
   [[181, 410], [158, 416], [140, 430], [137, 456], [144, 478], [158, 496], [178, 508]],
-  [[200, 512], [224, 508], [248, 514], [266, 508]],
+  [[202, 520], [212, 511], [224, 508], [248, 514], [266, 508]],
   [[304, 424], [318, 452], [314, 484], [330, 508]],
   [[96, 430], [90, 452], [100, 476], [112, 492]],
 ]

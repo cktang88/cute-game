@@ -8,7 +8,7 @@ export const touch = matchMedia('(pointer: coarse)').matches
 export const TEST = new URLSearchParams(location.search).has('test')
 /** Set by eye against the sky in world/daylight.ts: golden from 17, blue hour from 19:15, night from 20:45. */
 const PARTS: [number, string][] = [[4.5, 'the small hours'], [6.5, 'first light'], [9, 'early morning'], [11.5, 'late morning'], [13, 'noon'], [15.5, 'afternoon'], [17, 'late afternoon'], [19.25, 'golden hour'], [20.75, 'dusk'], [24, 'night']]
-export const partOfDay = (h: number) => PARTS.find(p => h < p[0])![1]
+export const partOfDay = (h: number) => (PARTS.find(p => h < p[0]) ?? PARTS[PARTS.length - 1])[1] // an hour of 24, just before midnight, is night
 /** "Tuesday, day 2": how a date is written wherever one is shown. */
 export const dated = (day: number) => `${weekday(day)}, day ${day}`
 export const cap = (s: string) => s[0].toUpperCase() + s.slice(1)

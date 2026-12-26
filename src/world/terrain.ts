@@ -103,7 +103,7 @@ vec3 terrainAlbedo(){
   #ifndef BACKDROP
   float pe = path + (m2 - .5) * 1.5 + (m3 - .5) * .5, dirt = 1. - smoothstep(1.15, 2.15, pe);
   #ifdef WIDE
-  dirt = 1. - smoothstep(.7, 2.7, pe + (tN(p * 5.3) - .5) * .9); // sand strays into the grass, grass into the sand
+  dirt = 1. - smoothstep(.7 - .1 * vLa.x, 2.7 - .8 * vLa.x, pe + (tN(p * 5.3) - .5) * .9 + (tF(p * .09 + 7.) - .5) * 1.1 * vLa.x); // sand strays into the grass, grass into the sand
   #endif
   dirt = max(dirt, (1. - smoothstep(0., .5, g.a)) * .72 * step(wet, 60.));
   if (dirt > .01){ vec4 d = det(p * .62, 1., dx * .62, dy * .62); vec3 dry = mix(vec3(.30, .20, .115), vec3(.46, .345, .21), smoothstep(.2, .8, m1 * .6 + m3 * .4)), peb = mix(vec3(.23, .20, .17), vec3(.44, .38, .30), d.w);

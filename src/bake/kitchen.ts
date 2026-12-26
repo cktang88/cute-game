@@ -15,6 +15,7 @@ import { btn, cap, el, esc } from '../ui/dom.ts'
 import { focusables } from '../ui/panels.ts'
 import { lazyIcon } from '../ui/journal.ts'
 import { buns, flat, jam, knead, loaf, plait, pie } from './board/hands.ts'
+import { patch } from '../house/mats.ts'
 import { lookOf } from './looks.ts'
 import { best, filling, plain } from './fillings.ts'
 import { encode, type Tone } from './goods.ts'
@@ -40,15 +41,13 @@ function finish(c: Ctx, r: Recipe, fills: string[], tone: Tone, note = '', n = m
   const id = encode(r.id, fills, tone), first = !B.made[r.id]; B.made[r.id] = (B.made[r.id] ?? 0) + r.makes * n; B.last[r.id] = { tone, fills: [...fills] }; c.inventory.add(id, r.makes * n); c.events.emit('craft', { id }); const name = c.items.get(id).name
   if (learn(r.id)) c.ui.toast('Nobody showed you that one. It is yours now.', { title: `You have invented ${name.toLowerCase()}`, icon: id, kind: 'good' }); else c.ui.toast(first ? `${name}. The first of its kind from this kitchen` : n > 1 ? `${name}, a tray of ${WORD[n]}` : note || name, { icon: c.items.icon(id), kind: 'good' })
 }
-/** Space is the paw. Enter presses the main button without having to be walked to it first. */
-function enters(k: ReturnType<typeof openCounter>) { const run = k.run; k.run = f => run(c => { const s = f(c), own = s.keys; s.keys = (e, down) => { if (own?.call(s, e, down)) return true; if (!down || !/Enter$/.test(e.code) || k.root.contains(document.activeElement) && document.activeElement instanceof HTMLButtonElement) return false; const b = k.root.querySelector<HTMLButtonElement>('.cf-btns .main'); if (!b) return false; if (!e.repeat) b.click(); return true }; return s }); return k }
-async function byHand<T>(title: string, c: Ctx, f: (k: ReturnType<typeof openCounter>) => Promise<T>) { if (busy) return null; busy = true; let out: T | null = null; await new Promise<void>(res => { const k = enters(openCounter(c, title, res)); void f(k).then(v => { out = v; k.close() }) }); /* a step that was finished when it was closed still hands it over */ await new Promise(r => setTimeout(r)); busy = false; return out as T | null }
+async function byHand<T>(title: string, c: Ctx, f: (k: ReturnType<typeof openCounter>) => Promise<T>) { if (busy) return null; busy = true; let out: T | null = null; await new Promise<void>(res => { const k = openCounter(c, title, res); void f(k).then(v => { out = v; k.close() }) }); busy = false; return out as T | null }
 /** Dough from the bag to under the cloth. Nothing is taken until it is covered. */
 async function mix(c: Ctx, r: Recipe, fills: string[]) {
   const w = await byHand(cap(r.name), c, k => k.run(knead(r.id === 'walnutbread' && fills[0] ? filling(fills[0])!.word.toLowerCase() + 's' : ''))); if (w === null) return
   spend(c, r, fills); did('kneaded'); if (r.id === 'sourdough' && B.jar) B.jar.fed = now(c); B.doughs.push({ r: r.id, fills, at: now(c), work: w, ...many(r) > 1 && { n: many(r) } }); c.ui.toast('Under a cloth, by the range. An hour or two, or as long as you like: it waits for you', { icon: c.items.icon('flour') })
 }
-async function finishLoaf(c: Ctx, d: Dough) { const r = recipe(d.r)!, o = await byHand(cap(r.name), c, k => k.run(r.form === 'plait' ? plait() : r.form === 'flat' ? flat() : r.form === 'melon' || r.form === 'steamed' ? buns(d.fills) : loaf(!!d.fills.length, lookOf(d.r)))); if (!o || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); finish(c, r, d.fills, o.tone, o.note, d.n ?? 1) }
+async function finishLoaf(c: Ctx, d: Dough) { const r = recipe(d.r)!, o = await byHand(cap(r.name), c, k => k.run(r.form === 'plait' ? plait() : r.form === 'flat' ? flat() : r.form === 'melon' || r.form === 'steamed' ? buns(d.fills) : loaf(!!d.fills.length, lookOf(d.r)))); if (!o || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); if (o.cuts) B.cuts[r.id] = o.cuts; finish(c, r, d.fills, o.tone, o.note, d.n ?? 1) }
 /** Your paws know the way: nothing to do by hand, and it comes out as it did before. */
 function again(c: Ctx, r: Recipe) {
   const l = B.last[r.id]; if (!l || !enough(c, r)) return; const n = many(r); spend(c, r, l.fills); did('kneaded'); if (r.id === 'sourdough' && B.jar) B.jar.fed = now(c)
@@ -61,11 +60,11 @@ function trayRow(c: Ctx, r: Recipe, asleep: boolean) {
   const row = el('div', 'row'), l = B.last[r.id]; for (const n of [1, 2, 3]) { const b = btn(String(n), () => { tray[r.id] = n; openKitchen(c) }, many(r) === n ? 'btn main' : 'btn'); b.dataset.tray = r.id + n; b.setAttribute('aria-pressed', String(many(r) === n)); b.setAttribute('aria-label', `${cap(WORD[n])} at once`); row.append(b) }
   if (l) { const b = btn(l.fills.length ? `Same again: ${c.items.get(encode(r.id, l.fills, l.tone)).name.toLowerCase()}` : 'Same again', () => again(c, r), 'btn'); b.disabled = asleep || !enough(c, r) || l.fills.some(f => c.inventory.count(f) < per(r, l.fills.length)); b.style.cssText = 'white-space:normal;flex:1 1 100%;max-width:100%'; row.style.flexWrap = 'wrap'; row.append(b) } return row
 }
-async function makeTart(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Tart', c, k => k.run(q => { const s = tart(plain(fills[0]))(q), end = s.end; /* closed on the last picture: it is made, and it is yours */ s.end = () => { const b = q.root.querySelector<HTMLButtonElement>('.cf-btns .main'); if (b?.textContent === 'Put it out') b.click(); end?.call(s) }; return s })); if (!o) return; spend(c, r, fills); finish(c, r, fills, 'g', o.note) }
+async function makeTart(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Tart', c, k => k.run(tart(plain(fills[0])))); if (!o) return; spend(c, r, fills); finish(c, r, fills, 'g', o.note) }
 async function makePie(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Pie', c, k => k.run(pie(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 async function makeJam(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Jam', c, k => k.run(jam(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 /** No yeast, no waiting: mixed, shaped and baked in one go. */
-async function makeQuick(c: Ctx, r: Recipe) { const o = await byHand(cap(r.name), c, k => k.run(loaf(false, lookOf(r.id)))); if (!o) return; spend(c, r, []); did('kneaded'); finish(c, r, [], o.tone, o.note) }
+async function makeQuick(c: Ctx, r: Recipe) { const o = await byHand(cap(r.name), c, k => k.run(loaf(false, lookOf(r.id)))); if (!o) return; if (o.cuts) B.cuts[r.id] = o.cuts; spend(c, r, []); did('kneaded'); finish(c, r, [], o.tone, o.note) }
 const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'jar' ? makeJam : r.form === 'pie' ? makePie : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
 const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait', 'sweetbun', 'steamed', 'flat', 'jam']
 /** Where to go for what is missing. */
@@ -126,7 +125,7 @@ let bowl: THREE.Group | null = null
 function crock() {
   const g = new THREE.Group(), cloth = new THREE.LatheGeometry([[0.001, 0.182], [0.06, 0.180], [0.11, 0.160], [0.150, 0.138], [0.166, 0.120], [0.170, 0.104], [0.180, 0.082]].map(q => new THREE.Vector2(...q as [number, number])), 80), P = cloth.attributes.position, col: number[] = [], a = new THREE.Color('#efe6d2'), b = new THREE.Color('#5f7f86')
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z), A = Math.atan2(z, x), out = Math.max(0, r - 0.155) / 0.025; P.setXYZ(i, x * (1 + out * 0.07 * Math.sin(A * 9)), P.getY(i) - out * 0.022 * Math.cos(A * 4) + 0.004 * Math.sin(A * 3 + r * 40), z * (1 + out * 0.07 * Math.sin(A * 9))); const q = Math.abs(((x * 14 + 50) % 1) - 0.5) < 0.09 ? b : a; col.push(q.r, q.g, q.b) } cloth.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); cloth.computeVertexNormals()
-  const pot = new THREE.LatheGeometry([[0.001, 0], [0.085, 0], [0.092, 0.012], [0.135, 0.065], [0.160, 0.120], [0.163, 0.132], [0.152, 0.134]].map(q => new THREE.Vector2(...q as [number, number])), 56); for (const o of [new THREE.Mesh(pot, new THREE.MeshStandardMaterial({ color: '#c89a62', roughness: 0.35 })), new THREE.Mesh(cloth, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }))]) { o.castShadow = o.receiveShadow = true; g.add(o) } return g
+  const pot = new THREE.LatheGeometry([[0.001, 0], [0.085, 0], [0.092, 0.012], [0.135, 0.065], [0.160, 0.120], [0.163, 0.132], [0.152, 0.134]].map(q => new THREE.Vector2(...q as [number, number])), 56); for (const o of [new THREE.Mesh(pot, patch(new THREE.MeshStandardMaterial({ color: '#c89a62', roughness: 0.35 }), { cut: 'item' })), new THREE.Mesh(cloth, patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), { cut: 'item' }))]) { o.castShadow = o.receiveShadow = true; g.add(o) } return g
 }
 function showBowl(c: Ctx, p: (typeof home.items)[number] | undefined) { const on = !!p && B.doughs.length > 0; if (!on) { if (bowl) bowl.visible = false; return } if (!bowl) c.space.scene.add(bowl = crock()); else if (bowl.parent !== c.space.scene) c.space.scene.add(bowl); const e = ext(p!), [x, z] = toWorld(p!, e.hx - 0.3, 0.02); bowl.visible = true; bowl.position.set(x, p!.y + e.h, z); bowl.rotation.y = p!.r }
 let ctx: Ctx

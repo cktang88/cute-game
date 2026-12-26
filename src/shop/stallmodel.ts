@@ -75,7 +75,7 @@ export function buildStall(tier: 0 | 1 | 2, ground: (x: number, z: number) => nu
   const run = (w: number, y: number, z0: number, z1: number, drop: number, c: string) => k.add(cloth(), sheet(170, 10, (u, v) => { const x = (u - 0.5) * w, f = (fold(u) - 0.5) * 0.062 + Math.sin(u * 17 + 1) * 0.014; if (v < 0.6) return V(x, y + 0.008 + noiseish(u, v) * 0.004, z0 + (z1 - z0) * (v / 0.6)); const t = (v - 0.6) / 0.4; return V(x, y - t * drop + 0.01, z1 + 0.02 * Math.min(1, t * 5) + f * t) }, () => 0, (u, v) => '#' + tint.set(c).multiplyScalar(v < 0.6 ? 0.92 + 0.14 * noiseish(u, v) : 0.92 + (fold(u) - 0.55) * 0.75 * Math.min(1, (v - 0.6) * 5)).getHexString()), '#fff')
   run(4.3, 0.631, 0.72, 1.245, 0.2, SAGE); run(3.1, 0.874, 0.36, 0.745, 0.1, SAGE); if (tier === 2) run(2.6, 1.114, -0.1, 0.295, 0.1, SAGE)
   // little plinths under every open spot
-  for (const s of SPOTS) if (s.tier <= tier) k.lathe([[0, 0], [0.155, 0], [0.165, 0.012], [0.15, 0.03], [0.142, 0.036], [0, 0.036]], '#c79a5e', T(s.p.x, s.p.y - 0.062, s.p.z)).cushion(0.27, 0.23, 0.05, '#c9566f', T(s.p.x, s.p.y - 0.018, s.p.z))
+  for (const s of SPOTS) if (s.tier <= tier) k.lathe([[0, 0], [0.155, 0], [0.165, 0.012], [0.15, 0.03], [0.142, 0.036], [0, 0.036]], '#c79a5e', T(s.p.x, s.p.y - 0.062, s.p.z)).cushion(0.27, 0.23, 0.05, '#b07a52', T(s.p.x, s.p.y - 0.018, s.p.z))
   // ---- back: planks, a shelf of working clutter. A dark lining behind keeps daylight out of the joints
   k.plank(4.86, top ? 2.56 : 1.21, 0.012, '#4a3526', T(0, top ? 1.32 : 0.7, bz + 0.012), wood(), 0)
   for (let i = 0; i < 13; i++) k.plank(top ? 2.6 : 1.25, 0.375, 0.04, i % 4 === 1 ? '#e3d4b4' : i % 3 ? LIME : '#f3e9d2', T(-2.25 + i * 0.375, top ? 1.32 : 0.7, bz + 0.04, 0, 0, Math.PI / 2), wood())
