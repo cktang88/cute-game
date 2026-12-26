@@ -28,8 +28,9 @@ export class Fuse extends THREE.Mesh {
   _multiDrawStarts: Int32Array; _multiDrawCounts: Int32Array; _multiDrawCount = 0
   casts: Casts | null = null; members: Member[] = []; live = false
   private local: THREE.Sphere[] = []; private out: THREE.Sphere[] = []; private starts: number[][] = []; private counts: number[][] = []
-  constructor(list: { m: THREE.Mesh; shape: Shape }[], private main: () => THREE.Camera) {
-    const g = new THREE.BufferGeometry(), first = list[0].m, V = list.reduce((s, q) => s + q.m.geometry.attributes.position.count, 0), I = list.reduce((s, q) => s + q.shape.cells.reduce((s, c) => s + c.lv.reduce((s, l) => s + l.length, 0), 0), 0), ix = new Uint32Array(I); super(g, first.material)
+  private main: () => THREE.Camera
+  constructor(list: { m: THREE.Mesh; shape: Shape }[], main: () => THREE.Camera) {
+    const g = new THREE.BufferGeometry(), first = list[0].m, V = list.reduce((s, q) => s + q.m.geometry.attributes.position.count, 0), I = list.reduce((s, q) => s + q.shape.cells.reduce((s, c) => s + c.lv.reduce((s, l) => s + l.length, 0), 0), 0), ix = new Uint32Array(I); super(g, first.material); this.main = main
     // the copy lives on the card only: once it is there, the arrays here are let go (the meshes keep theirs)
     const lean = <T extends THREE.BufferAttribute>(a: T): T => { a.onUpload(function (this: THREE.BufferAttribute) { this.array = new (this.array.constructor as Float32ArrayConstructor)(0) }); return a }
     const into: [string, Float32Array, number][] = Object.entries(first.geometry.attributes).map(([name, a]) => { const arr = new Float32Array(V * a.itemSize); g.setAttribute(name, lean(new THREE.BufferAttribute(arr, a.itemSize))); return [name, arr, a.itemSize] })
@@ -70,7 +71,7 @@ const materials = new Set<THREE.Material>(), taken = new WeakSet<THREE.Mesh>()
 /** This material knows FUSED_AT, so its small meshes may be drawn together. */
 export function fusable<T extends THREE.Material>(m: T): T { materials.add(m); return m }
 export const fuses: Fuse[] = []
-const MOST = 150000, ROOM = 420000, QUICK = /[?&]test=1/.test(location.search) ? 400 : 3; let making: Fuse | null = null
+const MOST = 150000, ROOM = 420000, QUICK = /[?&]test=1/.test(globalThis.location?.search ?? '') ? 400 : 3; let making: Fuse | null = null
 /** Fuses what is loose now, one buffer a call and ready before it is used; true once there is nothing left worth it. `shape`: how to cut a mesh into pieces and levels, or null to leave it alone. */
 export function fuseSome(r: THREE.WebGLRenderer, scene: THREE.Scene, main: () => THREE.Camera, shape: (m: THREE.Mesh) => Shape | null): boolean {
   if (making) { const f = making; if (!f.fill(QUICK)) return false; making = null; const hold = new THREE.Group(), go = () => { hold.remove(f); f.start(scene) }; hold.add(f); r.compileAsync(hold, main(), scene).then(go, go); return false }
@@ -85,4 +86,4 @@ export function fuseSome(r: THREE.WebGLRenderer, scene: THREE.Scene, main: () =>
   }
   return true
 }
-addEventListener('webglcontextrestored', () => { for (const f of fuses.splice(0)) f.stop() }, true)
+globalThis.addEventListener?.('webglcontextrestored', () => { for (const f of fuses.splice(0)) f.stop() }, true)
