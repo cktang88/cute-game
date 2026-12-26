@@ -1,6 +1,6 @@
 /* Every different thing one can press E on, and every way to break it off: Esc, the other panels, B held for home, midnight.
    Afterwards the player must be free, able to walk, with the clock running, the picture clear and the camera beside them.
-   node tools/seams.mjs [part=1/8] [only=words] [save=file.json] [space=house] [fps=60] [way=reload]     on the normal page, in real time; a part takes about two minutes */
+   node tools/seams.mjs [part=1/8] [only=words] [save=file.json] [space=house] [near=x,z,metres] [fps=60] [way=reload]     on the normal page, in real time; a part takes about two minutes */
 import { readFileSync } from 'node:fs'
 import { launch, make, sleep } from './player.mjs'
 const o = Object.fromEntries(process.argv.slice(2).map(a => a.split(/=(.*)/s).slice(0, 2))), [part, of] = (o.part ?? '1/1').split('/').map(Number); if (o.save) o.save = readFileSync(o.save, 'utf8'); if (!o.nobuild) await make()
@@ -11,9 +11,11 @@ const st = () => p.evaluate(() => { const c = __game.ctx, q = c.player.position,
 const busy = s => s.panel || s.locks.length || s.talk || s.carried
 /** Every prompt once: names and numbers taken out, so forty mushrooms are one thing. */
 const all = await p.evaluate(() => { const c = __game.ctx, kinds = new Map(); for (const i of c.interactables) { if (i.space !== c.space.id) continue; let t = null; try { t = i.prompt() } catch (e) { t = 'throws: ' + e.message } if (!t) continue; const k = t.replace(/\d+/g, '#').replace(/^(Pick|Take the|Shake the|Chip out|Water|Pull|Mine|Gather) .*/, (m, v) => v); if (!kinds.has(k)) kinds.set(k, { k, t, x: i.position.x, y: i.position.y, z: i.position.z, r: i.radius, hold: i.hold ?? 0 }) } return [...kinds.values()] })
-const mine = all.filter((q, i) => o.only ? q.t.toLowerCase().includes(o.only.toLowerCase()) : i % of === part - 1); console.log(`${all.length} different things, ${mine.length} here`)
+const [ax, az, ar] = (o.near ?? '').split(',').map(Number), here = o.near ? all.filter(q => Math.hypot(q.x - ax, q.z - az) < ar) : all
+const mine = here.filter((q, i) => o.only ? q.t.toLowerCase().includes(o.only.toLowerCase()) : i % of === part - 1); console.log(`${here.length} different things, ${mine.length} here`)
 let bad = 0; const fail = (q, how, m) => { bad++; console.log(`FAIL ${q.t} / ${how}: ${m}`) }
 async function go(q) { // stands where its prompt shows
+  if ((await st()).space !== (o.space ?? 'world')) { await p.evaluate(s => __game.ctx.enter(s, ...(s === 'house' ? [0, 0] : [-4, 76])), o.space ?? 'world'); await sleep(1500) } // the last thing was a door
   for (let n = 0; n < 10; n++) {
     await p.evaluate(([q, n]) => { const c = __game.ctx, a = n * 0.785, d = Math.min(1.4, q.r * 0.6) * (n > 7 ? 0.4 : 1), x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d; c.player.teleport(x, z, a + Math.PI) }, [q, n]); await sleep(130)
     if ((await p.evaluate(() => document.querySelector('.prompt')?.textContent ?? '')).includes(q.t)) return true
