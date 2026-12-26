@@ -1,11 +1,12 @@
 /** Cliffs built, not painted: towers of big blocks along a hill, stepping back in terraces, a turf cushion on every tread, fallen stone at the foot. */
 import { clamp, lerp, noise, rng, smooth } from '../maths.ts'
-import { block, cleave, egg, plate } from './kit.ts'
-import { type Cut, type Mesh, type V3, carve, hull, mesh, unit } from './solid.ts'
+import { block, egg } from './kit.ts'
+import { type Cut, type Mesh, type V3, hull, mesh, unit } from './solid.ts'
+import { crown, mass, weather } from './weather.ts'
 
 /** A stretch of hill seen along s: `at` stands in the open, `into` points level into the hill, `h` is the ground. */
 export interface Hill { s0: number; s1: number; seed: number; reach: number; at(s: number): readonly [number, number]; into(s: number): readonly [number, number]; h(x: number, z: number): number; /** may stone stand here? */ free?(x: number, z: number, r: number): boolean; /** 0 leaves the ground bare, 1 bold */ bold?(s: number): number; /** usual height of a tower */ tall?: number; wide?: number; /** scale of the pieces along the hill, for ends that run out */ size?(s: number): number }
-export interface Block { solids: Cut[][]; x: number; z: number; /** where along the hill */ s: number; w: number; d: number; yaw: number; y0: number; y1: number; bevel: number; seed: number; tread: boolean; loose: boolean; /** the solids without their worn edges, for feet */ walk?: Cut[][] }
+export interface Block { solids: Cut[][]; x: number; z: number; /** where along the hill */ s: number; w: number; d: number; yaw: number; y0: number; y1: number; bevel: number; seed: number; tread: boolean; loose: boolean; }
 
 type R = () => number
 /** Turn a stone about the upright, lean it, and set it down in the world. */
@@ -15,8 +16,7 @@ export function placed(cuts: Cut[], yaw: number, tx: number, tz: number, at: V3)
 }
 /** Height of a solid's upper side at a place; -Infinity beside it. */
 export function topOf(solids: Cut[][], x: number, z: number) {
-  let best = -Infinity
-  for (const cuts of solids) { let hi = Infinity, lo = -Infinity; for (const { n, d } of cuts) { const r = d - n[0] * x - n[2] * z; if (n[1] > 1e-4) hi = Math.min(hi, r / n[1]); else if (n[1] < -1e-4) lo = Math.max(lo, r / n[1]); else if (r < 0) hi = -Infinity } if (hi > lo) best = Math.max(best, hi) }
+  let best = -Infinity; for (const c of solids) best = Math.max(best, crown(mass(c), x, z))
   return best
 }
 
@@ -42,28 +42,28 @@ export function* stacking(f: Hill): Generator<void, Block[]> {
     for (let i = 0; i < n; i++) {
       const ya = cut[i], yb = cut[i + 1], want = dep(ya + (yb - ya) * .28) - (tall * .06 * (1 + r()) + push * (1 - .45 * i / n)) * bold, q0 = Math.max(want, front + (i ? tall * (.16 + .16 * r()) : 0)); front = q0
       let low = ya - tall * (i ? .14 : .26); for (const u of [-.5, 0, .5]) { const [ax, az] = f.at(mid + w * u), [dx, dz] = f.into(mid + w * u); low = Math.min(low, f.h(ax + dx * (q0 - tall * .1), az + dz * (q0 - tall * .1)) - tall * .08) }
-      const h = yb - low, y0 = low, d = clamp(dep(yb - .2) - q0 + tall * .22, tall * .42, tall * 1.6), W = w * (1.12 + .12 * r()), small = Math.min(W, h, d)
+      const h = yb - low, y0 = low, d = clamp(dep(yb - .2) - q0 + tall * .22, tall * .42, tall * 1.6), W = w * (1.22 + .14 * r()), small = Math.min(W, h, d)
       let c = block(r, [W, h, d], { lean: .06, corners: 2 + Math.floor(r() * 2), flakes: 2 + Math.floor(r() * 3), taper: .045 }), solids = [c]
       { const u = unit([r() < .5 ? .9 : -.9, .75 + .4 * r(), .45 + .4 * r()]); let m = -1e9; for (const p of hull(c, .01).at) m = Math.max(m, p[0] * u[0] + p[1] * u[1] + p[2] * u[2]); c = [...c, { n: u, d: m - small * (.20 + .24 * r()), w: 1.3 }]; solids = [c] }
-      if (h > W * 1.15 && r() < .55) solids = cleave(r, c, [r() < .5 ? .45 : -.45, 1, .2], .45 + .25 * r(), .02, .22); else if (W > h * .8 && r() < .7) solids = cleave(r, c, [1, r() < .5 ? .3 : -.3, .25], .35 + .3 * r(), .05, .34)
-      // no piece bigger than a cart: beds part and the upper one stands back a little
-      for (let k = 0; k < 2; k++) { let at = 0, most = 0; solids.forEach((q, i) => { let a = 1e9, b = -1e9; for (const p of hull(q, .01).at) { a = Math.min(a, p[1]); b = Math.max(b, p[1]) } if (b - a > most) { most = b - a; at = i } }); if (most < tall * .52) break; solids.splice(at, 1, ...cleave(r, solids[at], [(r() - .5) * .5, 1, .12 + .2 * r()], .36 + .3 * r(), .015, .12 + .20 * r())) }
-      // plates on the open side: the middle sizes, each with a step above and a cleft beside
-      { let way = r() < .5 ? 1 : -1; const many = W > tall * .5 ? 2 : 1; for (let p = 0; p < many; p++) { solids = [...solids, plate(r, c, [way * .18, .04, 1], way, small * (.07 + .07 * r()), .30 + .24 * r(), .38 + .42 * r())]; way = -way } }
       set(solids, mid, q0 + d / 2, y0, yb, W, d, clamp(small * .042, .06, .24), { yaw: (r() - .5) * .34, tilt: [0, lean + (r() - .5) * .04], tread: true })
       // a plain wall of the same stone behind, so that no gap between towers shows the hill
       set([block(r, [w * 1.7, h * .97, d], { corners: 4, flakes: 4, taper: .08 })], mid + (r() - .5) * w * .3, q0 + d / 2 + tall * .17, y0, y0 + h * .97, w * 1.7, d, clamp(small * .042, .06, .24), { yaw: (r() - .5) * .16, tilt: [0, lean], tread: true })
       // and a step at its foot: the middle size between tower and rubble
       if (r() < .55) { const bw = w * (.42 + .25 * r()), bh = (yb - ya) * (.24 + .2 * r()) + ya - low, bd = d * .6; set([block(r, [bw, bh, bd], { corners: 3, flakes: 2 })], mid + (r() - .5) * w * .5, q0 + bd / 2 - tall * (.05 + .07 * r()), y0, y0 + bh, bw, bd, clamp(bh * .05, .04, .12), { yaw: (r() - .5) * .5, tilt: [0, lean], tread: r() < .6 }) }
       // a narrower stone fills the cleft beside it
-      { const fw = Math.max(w * (.42 + .22 * r()), tall * .30), fh = h * (.72 + .28 * r()), qe = Math.max(front - tall * .5, Math.min(q0 + tall * .06, ...edge.flatMap(g => [.05, .3, .6, .85].map(k => depth(g, ya + (yb - ya) * k, .75) - tall * .07)))), fd = d * .7, one = block(r, [fw, fh, fd], { corners: 3, flakes: 2, taper: .07 }); let bits: Cut[][] = [one]; for (let k = Math.min(2, Math.floor(fh / fw / .95)); k > 0; k--) { const top = bits.pop()!; bits.push(...cleave(r, top, [(r() - .5) * .7, 1, .1 + .25 * r()], 1 / (k + 1) + (r() - .5) * .16, .012, .10 + .22 * r())) }
-        set(bits, mid + w * .5, qe + fd / 2 - r() * tall * .05, y0, y0 + fh, fw, fd, clamp(fw * .05, .04, .12), { yaw: (r() - .5) * .5, tilt: [(r() - .5) * .1, lean], tread: fw > 1.4 }) }
+      { const fw = Math.max(w * (.52 + .24 * r()), tall * .36), fh = h * (.72 + .28 * r()), qe = Math.max(front - tall * .95, Math.min(q0 + tall * .06, ...edge.flatMap(g => [.05, .3, .6, .85].map(k => depth(g, ya + (yb - ya) * k, .75) - tall * .07)))), fd = d * .7, one = block(r, [fw, fh, fd], { corners: 3, flakes: 2, taper: .07 })
+        set([one], mid + w * .5, qe + fd / 2 - r() * tall * .05, y0, y0 + fh, fw, fd, clamp(fw * .05, .04, .12), { yaw: (r() - .5) * .5, tilt: [(r() - .5) * .1, lean], tread: fw > 1.4 }) }
     }
     // the foot: a family that came down from above, large, middle, small
     if (r() < .5) { const base = dep(lo + .5), a = (r() - .5) * w * .5; let q = base - tall * .16, x = mid + a
       for (const k of [.34 + .16 * r(), .16 + .06 * r(), .08 + .03 * r()]) { const S = tall * k, [ax, az] = f.at(x), [dx, dz] = f.into(x), y = f.h(ax + dx * q, az + dz * q), v: V3 = [S * 1.25, S * (.75 + .3 * r()), S]
         set([r() < .5 ? egg(r, v, 9) : block(r, v, { corners: 3, flakes: 1, taper: .1 })], x, q, y - v[1] * .3, y + v[1] * .7, v[0], v[2], clamp(S * .055, .025, .1), { yaw: r() * 6.28, tilt: [(r() - .5) * .3, (r() - .5) * .3], loose: true }); x += S * (.75 + .3 * r()) * (a > 0 ? -1 : 1); q -= S * (.35 + .4 * r()) } }
   }
+  // wherever the hill still shows bare and steep between the stones, a stone goes
+  const box = out.map(b => b.solids.map(k => mass(k))), hid = (x: number, y: number, z: number) => box.some(l => l.some(m => x > m.lo[0] && x < m.hi[0] && y > m.lo[1] && y < m.hi[1] && z > m.lo[2] && z < m.hi[2] && m.cuts.every(q => q.n[0] * x + q.n[1] * y + q.n[2] * z < q.d - Math.min(.4, m.s * .3))))
+  for (let s = f.s0 + .6; s < f.s1; s += 1.1) { yield; const tall = (f.tall ?? 7) * (f.size?.(s) ?? 1); if ((f.bold?.(s) ?? 1) <= 0) continue; const g = profile(s), [ax, az] = f.at(s), [dx, dz] = f.into(s)
+    for (let y = g[0] + .5; y < g[g.length - 1] - .4; y += .9) { const q = depth(g, y), px = ax + dx * q, pz = az + dz * q; if (Math.hypot(f.h(px + .6, pz) - f.h(px - .6, pz), f.h(px, pz + .6) - f.h(px, pz - .6)) < 1.25 || hid(ax + dx * q, y, az + dz * q)) continue
+      const v: V3 = [tall * (.44 + .16 * r()), tall * (.46 + .26 * r()), tall * .38], n = out.length; set([block(r, v, { corners: 3, flakes: 2, taper: .08 })], s, q + v[2] * .5 - tall * .06, y - v[1] * .45, y + v[1] * .55, v[0], v[2], clamp(v[2] * .05, .04, .14), { yaw: (r() - .5) * .6, tilt: [(r() - .5) * .1, lean], tread: r() < .5 }); if (out.length > n) box.push(out[n].solids.map(k => mass(k))) } }
   return out
 }
 
@@ -72,7 +72,7 @@ const known = new WeakMap<Block[], Map<Block, Near[]>>()
 /** The solids that may touch each block, worked out once. */
 function around(blocks: Block[]) {
   let kin = known.get(blocks); if (kin) return kin; known.set(blocks, kin = new Map())
-  const all = blocks.map(b => b.solids.map((cuts): Near => { const n: Near = { cuts, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; for (const [x, y, z] of hull(cuts, .01).at) { n.x0 = Math.min(n.x0, x - .9); n.x1 = Math.max(n.x1, x + .9); n.y0 = Math.min(n.y0, y - .9); n.y1 = Math.max(n.y1, y + .9); n.z0 = Math.min(n.z0, z - .9); n.z1 = Math.max(n.z1, z + .9) } return n }))
+  const all = blocks.map(b => b.solids.map((cuts): Near => { const n: Near = { cuts, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; for (const [x, y, z] of mass(cuts).at) { n.x0 = Math.min(n.x0, x - .9); n.x1 = Math.max(n.x1, x + .9); n.y0 = Math.min(n.y0, y - .9); n.y1 = Math.max(n.y1, y + .9); n.z0 = Math.min(n.z0, z - .9); n.z1 = Math.max(n.z1, z + .9) } return n }))
   blocks.forEach((b, i) => { const l: Near[] = []; for (const me of all[i]) blocks.forEach((_, j) => { if (j !== i) for (const o of all[j]) if (o.x0 < me.x1 && o.x1 > me.x0 && o.y0 < me.y1 && o.y1 > me.y0 && o.z0 < me.z1 && o.z1 > me.z0 && !l.includes(o)) l.push(o) }); kin!.set(b, l) }); return kin
 }
 
@@ -83,11 +83,12 @@ export function* skinSlowly(blocks: Block[], level: number, ground: (x: number, 
   const inside = (p: V3, near: Near[]) => { let m = 1e9; for (const b of near) { if (p[0] < b.x0 || p[0] > b.x1 || p[1] < b.y0 || p[1] > b.y1 || p[2] < b.z0 || p[2] > b.z1) continue; let a = -1e9; for (const q of b.cuts) { const k = q.n[0] * p[0] + q.n[1] * p[1] + q.n[2] * p[2] - q.d; if (k > a) { a = k; if (a > m) break } } if (a < m) m = a } return m }
   const kin = around(blocks)
   for (const b of blocks) if (!only || only.has(b)) for (const [i, c] of b.solids.entries()) {
-    const by = kin.get(b)!, m = mesh(), near = b.bevel * 3.2, own = b.solids, deep: number[] = [], over: number[] = []
-    carve(m, grow ? c.map(q => ({ ...q, d: q.d + grow })) : c, { bevel: b.bevel, chip: .55, seed: b.seed + i, level, y0: b.y0 + (b.y1 - b.y0) * .12, y1: b.y1, open: p => {
+    const by = kin.get(b)!, m = mesh(), near = clamp(b.bevel * 5, .2, .8), own = b.solids, deep: number[] = [], over: number[] = []
+const size = mass(c).s
+    weather(m, grow ? c.map(q => ({ ...q, d: q.d + grow })) : c, { grid: [clamp(size * .16, .12, .38), clamp(size * .36, .22, .82), clamp(size * .8, .5, 2.4)][level], buried: p => p[1] < ground(p[0], p[2]) - .9 || inside(p, by) < -.95, tone: (b.seed * .618) % 1, y0: b.y0 + (b.y1 - b.y0) * .12, y1: b.y1, open: p => {
       const away = inside(p, by), up = p[1] - ground(p[0], p[2]); deep.push(away); over.push(up); let o = Math.min(smooth(-.05, near, away), .35 + .65 * smooth(-.1, near * 1.2, up))
       own.forEach((k, q) => { if (q !== i) { let a = -1e9; for (const u of k) a = Math.max(a, u.n[0] * p[0] + u.n[1] * p[1] + u.n[2] * p[2] - u.d); o = Math.min(o, smooth(-.02, b.bevel * 1.7, a)) } }); return o } })
-    yield; const gone = (p: V3) => p[1] < ground(p[0], p[2]) - .25 || inside(p, by) < -.12, dead: boolean[] = []; for (let v = 0; v < deep.length; v++) dead.push(over[v] < -.25 || deep[v] < -.12)
+    yield; const gone = (p: V3) => p[1] < ground(p[0], p[2]) - .25 || inside(p, by) < -.85, dead: boolean[] = []; for (let v = 0; v < deep.length; v++) dead.push(over[v] < -.25 || deep[v] < -.85)
     const map = new Map<number, number>(), take = (v: number) => { let k = map.get(v); if (k === undefined) { map.set(v, k = into.P.length / 3); into.P.push(m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]); into.N.push(m.N[v * 3], m.N[v * 3 + 1], m.N[v * 3 + 2]); into.S.push(m.S[v * 4], m.S[v * 4 + 1], m.S[v * 4 + 2], m.S[v * 4 + 3]) } return k }
     for (let t = 0; t < m.I.length; t += 3) { if (t % 600 === 597) yield; const [a, q, e] = [m.I[t], m.I[t + 1], m.I[t + 2]]; if (dead[a] && dead[q] && dead[e]) { const mid = (i: number, j: number, l: number): V3 => [0, 1, 2].map(k => (m.P[i * 3 + k] + m.P[j * 3 + k] + m.P[l * 3 + k]) / 3) as V3; if ([mid(a, q, e), mid(a, a, q), mid(q, q, e), mid(e, e, a)].every(gone)) continue } into.I.push(take(a), take(q), take(e)) }
     yield }
@@ -100,7 +101,7 @@ export function turf(blocks: Block[], level: number, ground: (x: number, z: numb
   for (const b of blocks) { if (!b.tread || b.loose || only && !only.has(b)) continue
     b.solids.forEach((c, si) => {
       // the outline of everything on this solid that faces up
-      const { at, faces } = hull(c, .02), ids = new Set<number>(); let area = 0; for (const f of faces) if (f.n[1] > .80) for (const i of f.ids) { ids.add(i); area++ } if (area < 3) return
+      const { at, faces } = mass(c), ids = new Set<number>(); let area = 0; for (const f of faces) if (f.n[1] > .80) for (const i of f.ids) { ids.add(i); area++ } if (area < 3) return
       const pts = [...ids].map(i => at[i]).sort((p, q) => p[0] - q[0] || p[2] - q[2]), turn = (o: V3, a: V3, q: V3) => (a[0] - o[0]) * (q[2] - o[2]) - (a[2] - o[2]) * (q[0] - o[0]), half = (l: V3[]) => { const h: V3[] = []; for (const p of l) { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p) } h.pop(); return h }
       const ring = [...half(pts), ...half([...pts].reverse())]; if (ring.length < 3) return
       let cx = 0, cz = 0, len = 0; for (const p of ring) { cx += p[0] / ring.length; cz += p[2] / ring.length } ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; len += Math.hypot(p[0] - q[0], p[2] - q[2]) }); if (len < 3) return

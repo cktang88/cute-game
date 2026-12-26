@@ -7,12 +7,14 @@ import { shutsView } from './place.ts'
 import { grown } from '../gorge.ts'
 import type { PlantId } from './plants.ts'
 import { Bag, onSlope } from './scatter.ts'
+/** A boulder cannot lie on a wall. */
+const steep = (x: number, z: number) => Math.hypot(heightAt(x + .8, z) - heightAt(x - .8, z), heightAt(x, z + .8) - heightAt(x, z - .8)) > 1.9
 type RGB = readonly [number, number, number]
 /** Ribbon of one species: a winding contour of noise, so drifts have direction and edges instead of confetti. */
 const ribbon = (x: number, z: number, seed: number, f: number, w: number) => 1 - smooth(w * 0.4, w, Math.abs(fbm(x * f + seed * 13.7, z * f + seed * 5.1, 2) - 0.5))
 /** Sown on the ground as it was before the passes were cut, so nothing in the valley moves; what stood on cut ground is buried, and still keeps its place from whatever is sown later. */
 export function plantBags(density: number): Map<PlantId, Bag> {
-  const bags = asItWas(() => sowAll(density)); for (const [k, { a }] of bags) for (let i = 0; i < a.length; i += 8) if (cleared(a[i], a[i + 2], /^(rock|stone|log)/.test(k) ? a[i + 3] : 0)) a[i + 1] = -99
+  const bags = asItWas(() => sowAll(density)); for (const [k, { a }] of bags) for (let i = 0; i < a.length; i += 8) if (cleared(a[i], a[i + 2], /^(rock|stone|log)/.test(k) ? a[i + 3] : 0) || /^(rock|stone)/.test(k) && steep(a[i], a[i + 2])) a[i + 1] = -99
   return bags
 }
 function sowAll(density: number): Map<PlantId, Bag> {
