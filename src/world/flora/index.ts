@@ -1,8 +1,8 @@
 import { topOf } from '../../critters/tops.ts'
 import type * as THREE from 'three'
-import type { Collider, System } from '../../core/types.ts'
+import type { Collider, Ctx, System } from '../../core/types.ts'
 import { heightAt, pathDist } from '../layout.ts'
-import { _guests, clearGround, clearVersion, isClear } from './api.ts'
+import { _guests, _relist, clearGround, clearVersion, isClear } from './api.ts'
 import { createGrass } from './grass.ts'
 import { shared } from './material.ts'
 import { SEATS, addDouble, indexPicks, repick, savePicks, stepPicks } from './picks.ts'
@@ -31,6 +31,9 @@ function sow(name: string, p: Plant, low: boolean, scene: THREE.Scene, bag: Bag,
 }
 let host = (_k: PlantId, _b: Bag) => {}, refresh = () => {}, settled = false, weeded = false, weeding: Generator<void, void, void> | null = null, indexed = false, seen = 0
 const mine = new Set<Collider>(), /** World's, built before the plants */ older = new Set<Collider>()
+/** Is this spot inside something built, or under its floor? */
+function inBuilt(ctx: Ctx, x: number, y: number, z: number, from: Iterable<Collider>) { const W = ctx.spaces.world, top = W.groundAt(x, z, y + 1.6) - y; if (top > 0.3) return true
+  for (const c of from) { if ((c.y0 ?? -99) > y + 1.5 || (c.y1 ?? 999) < y + 0.4 || (c.kind === 'circle' && c.r > 12)) continue; const dx = x - c.x, dz = z - c.z; if (c.kind === 'circle') { if (dx * dx + dz * dz < c.r * c.r) return true; continue } const a = c.yaw ?? 0, u = dx * Math.cos(a) - dz * Math.sin(a), v = dx * Math.sin(a) + dz * Math.cos(a); if (Math.abs(u) < c.hx && Math.abs(v) < c.hz) return true } return false }
 let outer: Sower | null = null, asked = false
 function footprint(c: Extract<Collider, { kind: 'box' }>) { const a = c.yaw ?? 0, cs = Math.cos(a), sn = Math.sin(a); if (c.hx > 30 || c.hz > 30) return
   for (let u = -c.hx; u <= c.hx + 0.01; u += Math.min(0.5, c.hx)) for (let v = -c.hz; v <= c.hz + 0.01; v += Math.min(0.5, c.hz)) clearGround(c.x + u * cs + v * sn, c.z - u * sn + v * cs, 0.36, true) }
@@ -43,7 +46,8 @@ export const floraSystems: System[] = [{
     const tex = layerTexture()
     const st = theStand(), bags = new Map<string, Bag>(), away = new Bag(), shapes: (Shape | undefined)[] = [], mid = fine ? 58 : 66, cherries: (Omit<Bearer, 'geo'> & { v: number })[] = [], leaves = new Map<string, THREE.BufferGeometry>(), frac = (v: number) => v - Math.floor(v)
     const slot = new Map<Kind, number>(); { let n = 0; for (const k of KINDS) { slot.set(k, n); n += shapesOf(k) } } // where a kind's pictures start in the atlas
-    for (const t of st.trees) { const r = frac(t.x * 7.13 + t.z * 3.31), q = frac(t.x * 2.77 - t.z * 5.19), tint = TINT[t.kind](r, q), warm = frac(t.x * 4.71 + t.z * 1.17), pose = poise(t.kind, t.x, t.z), deep = 0.66 + 0.54 * frac(t.x * 0.37 + t.z * 5.83); for (let i = 0; i < 3; i++) tint[i] *= (t.kind === 'cherry' ? 1 : [0.86 + 0.34 * warm, 1, 1.12 - 0.3 * warm][i]) * (t.kind === 'cherry' ? 0.9 + deep * 0.1 : deep + (i === 2 ? (1 - deep) * 0.35 : 0)) // neighbours differ in depth, so a wood reads as trees and not as one hedge
+    for (const t of st.trees) if (!t.rim && inBuilt(ctx, t.x, t.y, t.z, older)) t.gone = true; _relist()
+    for (const t of st.trees) { if (t.gone) continue; const r = frac(t.x * 7.13 + t.z * 3.31), q = frac(t.x * 2.77 - t.z * 5.19), tint = TINT[t.kind](r, q), warm = frac(t.x * 4.71 + t.z * 1.17), pose = poise(t.kind, t.x, t.z), deep = 0.66 + 0.54 * frac(t.x * 0.37 + t.z * 5.83); for (let i = 0; i < 3; i++) tint[i] *= (t.kind === 'cherry' ? 1 : [0.86 + 0.34 * warm, 1, 1.12 - 0.3 * warm][i]) * (t.kind === 'cherry' ? 0.9 + deep * 0.1 : deep + (i === 2 ? (1 - deep) * 0.35 : 0)) // neighbours differ in depth, so a wood reads as trees and not as one hedge
       { const k = t.kind + t.variant % shapesOf(t.kind); let b = bags.get(k); if (!b) bags.set(k, b = new Bag()); b.add(t.x, t.y, t.z, t.s, yawOn(t.yaw, t.x, t.z), tint, 100 + pose.tall + pose.lean, r) }
       if (t.kind === 'cherry' && !t.rim) cherries.push({ x: t.x, y: t.y, z: t.z, s: t.s, yaw: t.yaw, tall: stretch(pose.tall), tip: pose.lean * 0.3, seed: r, tint, v: t.variant % shapesOf(t.kind) })
       away.add(t.x, t.y, t.z, t.s, t.yaw, tint, slot.get(t.kind)! + t.variant % shapesOf(t.kind) + 32 * pose.tall + pose.lean, r)
@@ -70,6 +74,7 @@ export const floraSystems: System[] = [{
     host = (k, bag) => { const p = plants[k]; sow(k + ':guest', p, q === 'low', scene, bag, { radius: p.radius, bend: p.bend, cell: 14 }, far) }
     for (const k of ['daisy', 'poppy', 'buttercup'] as const) { const b = new Bag(); for (let i = 0; i < SEATS; i++) b.add(i * 20 - 120, -900, 0, 1, 0); sow('double:' + k, double(k), q === 'low', scene, b, { radius: 0.8, bend: 1, cell: 14 }, far); addDouble(k, all[all.length - 1]) }
     for (const [k, bag] of plantBags(q === 'high' ? 1 : q === 'medium' ? 0.75 : 0.42)) { const p = plants[k as PlantId]
+      if (/^(rock|stone|log)/.test(k)) for (let i = 0; i < bag.a.length; i += 8) if (Math.abs(bag.a[i + 1] - heightAt(bag.a[i], bag.a[i + 2])) < 0.6 && inBuilt(ctx, bag.a[i], bag.a[i + 1], bag.a[i + 2], older)) { bag.a[i + 1] = -99; bag.a[i + 3] = 0.001 }
       sow(k, p, q === 'low', scene, bag, { radius: p.radius, bend: p.bend, cell: 14, soft: !/^(rock|stone|log|stump|lily)/.test(k), shadow: q === 'low' ? undefined : p.shadow }, far)
       const top = /^(rock|stone|log)/.test(k) ? topOf(p.lods[0].geo) : null, topAt = (i: number) => top!.at(bag.a[i], bag.a[i + 1], bag.a[i + 2], bag.a[i + 3], bag.a[i + 4], bag.a[i + 6], bag.a[i + 7])
       if (k.startsWith('rock') || k === 'stone') for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3]; if (s > 0.45 && pathDist(bag.a[i], bag.a[i + 2]) > 2.3 + s) ctx.spaces.world.colliders.add({ kind: 'circle', x: bag.a[i], z: bag.a[i + 2], r: s * 0.85, y1: bag.a[i + 1] + s * 0.75, top: topAt(i) }) }

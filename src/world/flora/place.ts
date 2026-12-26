@@ -1,7 +1,7 @@
 import { POIS, clamp, heightAt, noise, pathCurves, pathDist, poi, rng, smooth, type V2 } from '../layout.ts'
 import { fields, waterDist, zone } from './fields.ts'
 import type { Kind } from './trees.ts'
-export interface Tree { x: number; y: number; z: number; kind: Kind; variant: number; /** size multiplier */ s: number; yaw: number; age: number; height: number; rim?: boolean }
+export interface Tree { x: number; y: number; z: number; kind: Kind; variant: number; /** size multiplier */ s: number; yaw: number; age: number; height: number; rim?: boolean; /** something solid was built where it stood: neither drawn nor listed, but the plants around keep their places */ gone?: boolean }
 export interface Stand { trees: Tree[]; saplings: { x: number; z: number; s: number; kind: Kind }[]; logs: { x: number; z: number; yaw: number; s: number }[]; stumps: { x: number; z: number; s: number }[] }
 interface Bio { crown: number; tol: number; /** light needed as a seedling */ life: number; spread: number; h: number }
 const BIO: Record<Kind, Bio> = {
