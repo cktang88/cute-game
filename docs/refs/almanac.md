@@ -245,6 +245,8 @@ The second cup is yours from then on. The page: *Thursday. Asked. No answer. Per
 
 Pell named them after the replies. "One likes to hear them, now and then."
 
+**`flock`, "Seven who would rather not"** (built, `src/shop/flock.ts`). Any three are carried to the fold at (222, 420) over one's head, light as a question, and each has a word about it; or a handful of sea salt is laid on the flat stone there. Then *Be at the fold at seven*. Pell comes, and draws breath: "Would you like to come" and they walk in past, all of them, After You last. "They said *yes*. I had not got to the question." From then on they are on the hare by day, to keep it short, and in the fold by night. At home Bettony, who has left the yard gate open for seven years, shuts it; Sable closes the form. *Returned: no. In: yes.*
+
 | # | On the screen | What happens | Done when |
 |---|---|---|---|
 | 1 | Pull the turf off the chalk | Grass comes away in long rolls, white below. Do any piece; from the knoll across the dip one sees how much of it is what. | seven pieces white |
@@ -273,32 +275,36 @@ Pell named them after the replies. "One likes to hear them, now and then."
 **For good:** the hare can be seen white from the lighthouse and from the top road. It takes the light once in every turn. On the first day of summer, when there is one, everybody comes with a scraper, and the argument is opened again.
 
 #### `lowwater`, "The boat that waited"
-**Seen first:** a small stout boat, upright on dry sand, a long way from any water, on an anchor, with her lamp trimmed and a plank down. Nothing is broken. On the lighthouse door the tide table, in one neat hand, a line for every day of seven years, and each line the same: *Low.* "I have kept it up to date," says Pell. "It has not been difficult." At the Salt Pans a pump with a square axle, and no wheel on it.
+*Settled with what explore has built (`src/explore/places/lowwater.ts`): she lies there holed, and the Steward has the wheel.*
+**Seen first:** a wooden boat, a third in the sand, with a teal stripe and a hole in her side, a long way from any water. The bell is polished. On the lighthouse door the tide table: low water at nine, two bells; struck through by Pell, and under it *Low. Low. Low. For seven years now.* At the Salt Pans a pump with a square axle, and no wheel on it.
 
-**What is true.** On the map she is the Wreck, because that is what the map was told. She is *Presently*, Marlow's salt boat. He set her down at low water, as he always did, told her that he would be back with the tide, and walked home for his supper. **He believes** that he left her in the lurch. He has not been down to look. He says that there is a new boat, and that it is some planks.
+**What is true.** On the map she is the Wreck, because that is what the map was told. Nobody wrecked her. She is *Presently*, Marlow's salt boat. He set her down at low water, as he always did, told her that he would be back with the tide, and walked home for his supper. No tide came, and seven dry summers opened her boards. **He believes** that he left her in the lurch, and that she fell to pieces of it. He has not been down to look. He says that it is some planks.
 
-| # | On the screen | Where, and what happens | Done when |
+**Who has kept faith:** the Steward, a crab with the ship's lamp on its back, who *wakes at low water, by the bell*. It has been low water for seven years. It has hardly slept.
+
+| # | On the screen | What happens | `found` |
 |---|---|---|---|
-| 1 | Walk out to the boat on the sand | `salt-wreck`. Any time before the sea is back; afterwards the table on the door is right, and gives the hours. Ring her bell: far off on the downs seven sheep lift their heads. | on her deck |
-| 2 | Take the wheel off the boat | Four turns of a nut. On the boss: *Presently*. | wheel carried |
-| 3 | Fit the wheel to the salt pump | `salt-pans`. It goes on as if it had been made for it. It was: they shared it, boat days and pump days. | wheel on the axle |
-| 4 | Pump the salt pans full | From the one deep pool that the sea left behind. Three pans, one after another, each a different colour of sky. | three pans full |
-| 5 | Rake the salt in the morning | White crust, a long rake, a heap. The panes of the pan house are salt too, and have cleared overnight: the sun comes through them violet and rose. | salt in the bag |
+| 1 | Read the tide table on the door | At the lighthouse. Low water is two bells. | `lw-table` |
+| 2 | Walk out to the boat on the sand | *Presently* on her stern. A brass plate: *Steward. Wakes at low water, by the bell.* | `lw-wreck` |
+| 3 | Ring two bells for low water | The cabin opens. The Steward looks at you, looks at the sea, and rolls out the wheel. | `lw-steward`, `lw-wheel` |
+| 4 | Fit the wheel to the salt pump | It goes on as if it had been made for it. It was: boat days and pump days. | `lw-set` |
+| 5 | Fill the three salt pans | One after another, green, gold, peach, rose. | `lw-pans` |
+| 6 | Rake up the salt | The panes of the salt house are salt too, and light up. | `lw-salt` |
 
-Whoever comes to the pump first sees a square axle, and the step says *Find a wheel for the salt pump*, with the mark on the boat. Whoever has the wheel already is sent straight to the pump.
+Whoever comes to the pump first is sent to the boat (*Find a wheel for the salt pump*). The hare's nose leads to the boat too (`lw-hint`).
 
-**What it is for,** and nobody asks for any of it:
-- **The sheep.** Presently used to bring them a block every Saturday. They have been looking at her for seven years, because that is where the salt comes from. Put a block in the fold (*Put salt in the sheepfold*), and at seven Pell comes out, and draws breath to ask, and they walk in past, all of them, in order, After You last. Pell holds the gate a good while after it is needed. "They said yes. I had not got to the question."
+**What the salt is for,** and nobody asks for any of it:
+- **The sheep.** Presently used to bring them a block every Saturday. Put salt in the fold, and at seven Pell comes out, and draws breath to ask, and they walk in past, all of them, After You last. "They said yes. I had not got to the question."
 - **The bread.** Tilly: "There is no salt in it. There has not been, for seven years. I thought that it was my hands." With it: "That is bread." Bettony, of the same bread: "I'd been telling everybody it was the oven, pet. I bought a new *oven*."
-- **Marlow,** when you have been aboard. "Presently. That's her name. She's not a wreck. She's waiting on the tide." / "I said I'd be back. Then there wasn't one. Didn't know how to put it to her." *She has kept her lamp trimmed.* "Has she." / "... I'll take a cloth down. Sunday."
+- **Marlow,** when you have been aboard. "Presently. That's her name. She's not a wreck. She was waiting on the tide." / "Said I'd be back. Then there wasn't one. Didn't know how to put it to her." *There is still somebody aboard, with a lamp.* "Is there." / "... I'll take a cloth down. Sunday."
 - **Pell,** of Marlow, never by name: "He said, *Presently.* I took it for a time of day."
 
-**For good:** when the Tide Mirror wakes, she floats, twice a day, still on her anchor. Marlow: "She's up. Been up without me. Twice a day, regular." On Sundays he sits in her. He does not go anywhere. Salt can be raked again every third morning.
+**For good:** when the Tide Mirror wakes, the water comes back round her twice a day. Marlow, who knows about wood: "Boards take up, once they're wet. Hole's a hole. Rest of her's closing. Give it time." On Sundays he sits in her. He does not go anywhere.
 
 #### `floats`, "A row of lamps, by size"
 **Seen first:** after dark, along the edge of the flats, a row of small lights in perfect order from the dimmest to the brightest, and, when you come near, all of them moving up by one.
 
-**What is true.** Lantern crabs can carry any light and want only to know where it goes in the row. Marlow had six green glass floats on his net. The net stayed on the boat; the floats went off with the last of the ebb. **He believes** that the sea had had enough of him: "Lent it six floats. Didn't bring them back. Took the hint." The crabs found them, took them for lamps that had gone out, and have kept them in the warm, by the brightest thing they know, in case it helps.
+**What is true.** Lantern crabs can carry any light and want only to know where it goes in the row. Marlow had six green glass floats on his net. The net stayed on Presently; the floats went off with the last of the ebb. **He believes** that the sea had had enough of him: "Lent it six floats. Didn't bring them back. Took the hint." The crabs found them, took them for lamps that had gone out, and have kept them in the warm, by the brightest thing they know, in case it helps.
 
 | # | On the screen | What happens | Done when |
 |---|---|---|---|
