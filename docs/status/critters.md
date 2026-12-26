@@ -12,6 +12,10 @@ All of it is on its own feet: no land's ground is needed, everything can be met 
 ## The view (settings.calmCamera, on by default: never undo)
 Checked in water, leaving it, gliding, climbing, slopes, hops, the village and turning indoors, at 60, 30 and 20 frames: `node tools/comfort.mjs`, `comfort-all.mjs`, `indoor.mjs`. Turning of its own at most 24 degrees a second, no zoom anywhere; over crates 0.9 m/s where it was 22; indoors turning fast 17 m/s at 60 frames where it was 41; 0 of 68,000 views outside a wall. Left over: running downhill still nods most (12.8 m/s2); at 20 frames indoors 29 frames above 22 m/s. Not measured: stairs, wagon, a real person.
 
+**In the garden** the view rises to 44 degrees down and stands a third further back, over 2 s, and is given back outside; the mouse still moves it, no zoom (`node tools/gardenview.mjs`). Near rails and leaves are not thinned out: from up there none stood in the way in the pictures. gather: the rectangle is `TEND` in `camera.ts`, the same as your `GARDEN`; tell me if the fence moves. No player has tried it.
+**Framed shots** (`cam.focus`) of anybody now wait while the player runs, jumps or glides, and begin once they stand or the controls are locked. One gate for all callers, in the camera.
+**Sitting against a back:** `player.sit(at, yaw, true)` lays the tail round the hip and into the lap; the same for a rig, `rig.sit(true, true)`. Looked at with fox, red panda, cat, squirrel and beaver in two armchairs. **house:** pass it for seats with a back. The seat height lies 6 to 8 cm under the cushion on wing-chair, rocking-chair and orchard-chair, so legs sink in there.
+
 ## Faces (parked by the director's order)
 Last blind round: appeal 6 to 7.5, nobody mad; owl a little sad, cat and mouse slightly eerie. Open: smoother eye outlines, real paws, one treatment of fur, faces that differ in lid and brow, a "happy" that is a performance, arms that swing past the body.
 
