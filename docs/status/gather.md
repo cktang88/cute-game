@@ -178,13 +178,14 @@ Blind player eight, in critters' new garden view: eight of eight squares as plan
 - `raretest` counts chance finds over 19 km: 4.8 km failed about once in six by luck alone. Measured, before and after the held-up crystals: 13 and 12 finds.
 
 ## Elderwood, what is worth stooping for (`src/gather/elder.ts`, drawn and handed out by `shore.ts`; barred to players until the land opens, `?wide=all` to see it)
-| District | Lies there | For whom |
-|---|---|---|
-| trunks | amber on fallen bark, wild grapes on a stump, black truffles in a scrape, great cones | bench and Root Loom; grape tart; truffle bread; Nettle, who buries nuts |
-| gorge | fern crooks, amber, a nest | Tilly's soup, Bettony's pie |
-| city | glazed tiles, grapes | Sable's records, Dorrit's blue letter |
-| crowns | great cones, a fallen nest with blue eggshells, amber | Dorrit's blue letter, a shelf |
-| rock of gorge and city | malachite (14 seams) | the bench and the Root Loom, once jewelry adds it to GEMS |
+| District | Along the roads | Off the roads, under a column of fireflies | For whom |
+|---|---|---|---|
+| trunks | great cones, shelf mushrooms, amber | black truffles too, and only here | Nettle, Tilly's soup, bench and Root Loom; truffle bread |
+| gorge | fern crooks | fern crooks | soup, pie |
+| city | glazed tiles, wild grapes on column drums | the same | Sable's records, Dorrit's blue letter; grape tart |
+| crowns | a fallen nest with blue eggshells, cones | nests, amber | Dorrit's blue letter, a shelf |
+| rock of gorge and city | malachite (10 seams) | | the bench and the Root Loom, once jewelry adds it to GEMS |
 
-Placed by rule beside the roads, so they follow when the ground is baked again. What a sown trunk covers rolls out by itself (`rollOut`). Fireflies keep company with them, for the dark. `tools/eldertest.mjs`. The districts come from `elderAt` (`src/world/wide/districts.ts`). Not final, says wide country: roads may shift 10 to 20 m. No blind player yet.
+Placed by rule beside the roads; the districts come from `elderAt`. What a trunk or its roots cover rolls out by itself (`rollOut`). Stump, bark, scrape, nest and column stay standing when picked (`BARE`, `STAYS`). `tools/eldertest.mjs`.
+Blind player twelve (before the districts were kept apart): seen by eye 9, belongs 8, something to do 7, not dull 7, worth having 6, different parts hold different things 3. Off the road there was nothing. All changed since; not yet walked again.
 - The "boulders that do nothing" on the downs were our own flints. Now several small ones lie together, grey, sunk in the turf, one broken open and black.

@@ -73,12 +73,15 @@ export const WHOSE = (osric: boolean): Ask[] => [
 export const RECEIVED: Say[] = ['Received.', '...', 'happy|Would you like some tea? I am asking you. I was not asking the other cup.']
 export const GIVEN: Say[] = ['There is a page I should like you to have. I have kept it for a long time, and tonight I looked at it, and it was only a page.']
 
+/** Instead of the letter for somebody who was going to live there, once she comes on Fridays. */
+export const SHE_CAME: Bit = { say: ['There is somebody on the bench by the cottage on Fridays, from a little after four. I wave with the whole arm, so that it arrives.', 'I had her down as *not yet*. I have crossed out the *not*, and that left *yet*, so I had to begin a new line.'] }
+export const NOT_YET: Bit = { say: ['There was a letter once, for somebody who was *going* to live in the cottage. I sent it back, so that she should have the address.'], ask: [['Did she ever come?', ['Not yet. I air the room on Fridays.', 'I say *not yet*. You will have noticed that I say it about most things. I have turned out to be right about one of them.'], 5], ['Who was it for?', ['I do not read what is not for me. It had a very neat hand, and it had been carried a long way by somebody who runs.'], 4]] }
 /** Afterwards, one a visit, in this order, and then round again. */
 export const DAYS: Bit[] = [
   { say: ['The pier was late last night. Four minutes. Then it answered three times over, and I believe that the third one was an apology.', 'I have never been apologised to by a lantern. I sat down.'] },
   { say: ['I have told it the whelk again.'], ask: [['What did the pier say?', ['There was a very long pause. Then the lantern went up, and it stayed up, and it shook.', 'happy|I looked that up, and it is laughing.'], 5], ['Can I hear it?', ['You can hear it. You may laugh, or you may say that you will think about it.', 'A whelk goes to a dance. It is asked whether it came alone. It says, no, I came in a hurry.', '...', 'It is better with a lamp.'], 5]] },
   { say: ['I washed two cups this morning, and both of them had been used. I stood there with the cloth for some time.'] },
-  { say: ['There was a letter once, for somebody who was *going* to live in the cottage. I sent it back, so that she should have the address.'], ask: [['Did she ever come?', ['Not yet. I air the room on Fridays.', 'I say *not yet*. You will have noticed that I say it about most things. I have turned out to be right about one of them.'], 5], ['Who was it for?', ['I do not read what is not for me. It had a very neat hand, and it had been carried a long way by somebody who runs.'], 4]] },
+  NOT_YET,
   { say: ['The boats float twice a day now. I say good morning to them when they go up, and again when they come down, and it does not seem to be too much.'] },
   { say: ['There is a stair out there that is only there if you are patient with it. I am patient, but I am not a good shape for stairs.'] },
   { say: ['You asked me how I am. You did not say it, but you have the face for it.', 'happy|I am well. All of it. I went through it this morning from the top.'] },

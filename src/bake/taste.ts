@@ -5,7 +5,7 @@ interface Likes { bread: number; bake: number; tone?: Partial<Record<Tone, numbe
 const LIKES: Record<string, Likes> = {
   tilly: { bread: 0.45, bake: 0.1, tone: { p: -0.1 }, taste: { nutty: 0.2 }, most: ['country'] },
   osric: { bread: 0.2, bake: 0.15, tone: { d: 0.5, p: -0.3 }, taste: { dark: 0.2 }, most: ['walnut'] },
-  bettony: { bread: 0.1, bake: 0.3, taste: { sweet: 0.15, dark: 0.1 }, most: ['pie', 'plum'] },
+  bettony: { bread: 0.1, bake: 0.3, taste: { sweet: 0.15, dark: 0.1 }, most: ['scone', 'pie', 'plum'] },
   nettle: { bread: 0.15, bake: 0.1, taste: { sharp: 0.3 }, most: ['gooseberry', 'sloe'] },
   fennimore: { bread: -0.1, bake: 0.35, taste: { flowery: 0.2 }, most: ['fig', 'quince'] },
   dorrit: { bread: 0.3, bake: 0.2, tone: { p: 0.15 }, taste: { sweet: 0.1 }, most: ['raspberry', 'shrimptoast'] },
@@ -13,7 +13,7 @@ const LIKES: Record<string, Likes> = {
   barnaby: { bread: 0.05, bake: 0.3, tone: { p: 0.15, d: -0.2 }, taste: { flowery: 0.25 }, most: ['sponge', 'elderberry', 'cherry'] },
   isolde: { bread: -0.05, bake: 0.25, tone: { d: -0.2 }, taste: { flowery: 0.3, dark: 0.1 }, most: ['crown', 'apricot', 'fig'] },
   sable: { bread: 0.2, bake: 0.1, tone: { p: -0.2 }, taste: { sharp: 0.25, sweet: -0.1 }, most: ['redcurrant', 'damson'] },
-  wick: { bread: 0.2, bake: 0.25, tone: { g: 0.1 }, taste: { nutty: 0.3 }, most: ['hazelnut', 'apple'] },
+  wick: { bread: 0.2, bake: 0.25, tone: { g: 0.1 }, taste: { nutty: 0.3 }, most: ['turnover', 'hazelnut', 'apple'] },
 }
 export function bakeScore(who: string, id: string): number {
   const g = decodeBake(id), l = LIKES[who]; if (!g || !l) return 0; let n = g.r.group === 'bread' ? l.bread : l.bake; n += l.tone?.[g.tone] ?? 0

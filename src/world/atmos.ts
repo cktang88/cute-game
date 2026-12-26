@@ -26,7 +26,7 @@ float cloudShade(vec3 wp){
   float n = aNoise(p) * .62 + aNoise(p * 2.3 + 7.) * .38;
   vec2 mk = wp.xz - vec2(88., 97.); n -= .30 * exp(-dot(mk, mk) * .0022); // the market always stands in a gap between the clouds
   mk = wp.xz - uAtmos[8].xy; n -= uAtmos[8].z * exp(-dot(mk, mk) * .0040); mk = wp.xz - uAtmos[9].xy; n = mix(n, max(n, .74 + (n - .4) * .35), uAtmos[8].w * exp(-dot(mk, mk) * .0036)); // a gap and a shade laid on the ground near whoever is looking (daylight.ts)
-  return 1. - uAtmos[0].w * smoothstep(uAtmos[5].w, uAtmos[5].w + .14, n);
+  return 1. - uAtmos[0].w * mix(1., .80, smoothstep(250., 300., max(abs(wp.x), abs(wp.z)))) * smoothstep(uAtmos[5].w, uAtmos[5].w + .14, n);
 }
 /** Thickness of the valley mist (weather.ts) along d metres in direction v: a layer that thins out above the floor. */
 float mistAlong(float y, float vy, float d, float amount){

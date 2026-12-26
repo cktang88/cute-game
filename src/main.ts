@@ -15,7 +15,9 @@ import { photoState } from './house/photo.ts'
 import { RenderScale } from './core/renderScale.ts'
 import { createPerf } from './core/perf.ts'
 import { covered, crispSetup } from './core/crisp.ts'
-import { sweepLod, setLod, lodStats } from './core/lod.ts'
+import { sweepLod, setLod, lodStats, tickLod } from './core/lod.ts'
+import './core/shadow.ts'
+import { leanSome } from './core/lean.ts'
 import { NATURE_ITEMS } from './data/items.ts'
 import { heightAt, waterAt, canGo, loadWide } from './world/layout.ts'
 import { WIDE } from './world/lands.ts'
@@ -83,7 +85,7 @@ async function boot() {
     bar.style.width = `${++n / systems.length * 100}%`; await new Promise(r => setTimeout(r))
   }
   if (!q.has('fresh')) save.loadAll()
-  sweepLod(ctx, Infinity); if (TEST) console.info(`setup lod ${lodStats.ms.toFixed(0)}ms, ${lodStats.meshes} meshes`)
+  const AWAY = !TEST || q.has('away'); sweepLod(ctx, Infinity, AWAY); if (TEST) console.info(`setup lod ${lodStats.ms.toFixed(0)}ms, ${lodStats.meshes} meshes`)
   let sweepAt = 1
 
   const update = (dt: number) => {
@@ -92,7 +94,8 @@ async function boot() {
     if (!c.paused) { c.hour += dt * 24 / c.dayLength; if (c.hour >= 24) { c.hour -= 24; c.day++; events.emit('day', { day: c.day }) } }
     for (const s of systems) { try { s.update?.(ctx, dt) } catch (e) { const k = `${s.name}:${(e as Error).message}`; if (!seen.has(k)) { seen.add(k); console.error(`[update ${s.name}]`, e) } } }
     leads.tick(dt)
-    if (ctx.time > sweepAt) { sweepAt = ctx.time + 0.5; sweepLod(ctx, 3) }
+    if (ctx.time > sweepAt) { sweepAt = ctx.time + 0.5; sweepLod(ctx, 3, AWAY) }; if (AWAY) tickLod()
+    leanSome(ctx, !!(globalThis as { __lodBusy?: () => boolean }).__lodBusy?.())
     const p = ctx.player.position; uniforms.uPlayer.value.set(p.x, p.y, p.z, 0.7)
   }
   const seen = new Set<string>()

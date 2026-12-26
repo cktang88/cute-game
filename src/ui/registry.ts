@@ -40,3 +40,5 @@ export interface NightPage { land: 'saltings' | 'drowned' | 'elderwood' | 'white
 let nights: (() => NightPage[]) | null = null
 export function registerNights(f: () => NightPage[]) { nights = f }
 export const nightPages = () => nights?.() ?? []
+/** A drawing somebody was given, and what they said when they saw it: shown on their page in the field notes. By name. */
+export const givenDrawings = new Map<string, { url: string; said: string }>()

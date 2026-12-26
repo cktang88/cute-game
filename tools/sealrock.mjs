@@ -1,0 +1,16 @@
+/* Seal Rock played with real keys: node tools/sealrock.mjs [pictures]. Jump, turn, and then copy the small one three times. */
+import { open } from './lib.mjs'
+const pics = process.argv.includes('pictures'), g = await open({ w: 960, h: 600, q: pics ? 'high' : 'low', params: '&wide=all' }), p = g.page; let bad = 0
+const ok = (v, s) => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + s) }, E = (f, a) => p.evaluate(f, a), run = s => E(async s => { for (let t = 0; t < s; t += .04) { __game.step(.04, .04); if (Math.round(t / .04) % 12 === 0) await new Promise(r => setTimeout(r)) } }, s)
+const shot = async (n, cam) => { if (!pics) return; await E(async c => { __game.setCam(c); for (let i = 0; i < 300 && globalThis.__lodBusy?.(); i++) { __game.step(.001, .001); await new Promise(r => setTimeout(r, 15)) } __game.render(); __game.render() }, cam); await p.screenshot({ path: `.shots/sl-${n}.png`, timeout: 120000 }); await E(() => __game.setCam(null)) }
+const key = async (k, s) => { await p.keyboard.down(k); await run(s); await p.keyboard.up(k) }
+const circle = async () => { for (let r = 0; r < 2; r++) for (const k of ['KeyW', 'KeyD', 'KeyS', 'KeyA']) await key(k, .22); await run(.1) }
+const back = () => E(() => { __game.ctx.player.teleport(-194.4, 611, 0); __game.ctx.cam.yaw = Math.PI; __game.step(.3, .05) })
+await E(async () => { const m = await import('/src/explore/state.ts'); window.F = m.found; window.T = m.state.tally; const c = __game.ctx; window.said = []; const t = c.ui.toast; c.ui.toast = (m, o) => { said.push(m); return t.call(c.ui, m, o) }; c.clock.hour = 9.5 }); await back(); await run(3)
+ok(await E(() => F.has('sr-seen')), 'seen'); await shot('all', [-196.8, 3.2, 609.6, -193.8, 1.2, 616])
+await key('Space', .1); await run(.9); await shot('hop', [-196.4, 2.6, 611.4, -193.8, 1.3, 616]); await run(3); ok(await E(() => T['sr-did'] === 1), 'they jump: ' + await E(() => said.at(-1)))
+await back(); await circle(); ok(await E(() => T['sr-did'] & 2), 'they roll'); await run(1.3); await shot('roll', [-196.4, 2.6, 611.4, -193.8, 1.3, 616]); await run(4)
+ok(await E(() => /smallest/.test(said.at(-1))), 'the small one leads: ' + await E(() => said.at(-1))); await back(); await run(4)
+await key('Space', .1); await run(3); ok(await E(() => T['sr-n'] === 1), 'copied a jump'); await key('Space', .1); await run(3); ok(await E(() => T['sr-n'] === 1 && /shakes/.test(said.at(-1))), 'a wrong one is refused'); await back(); await run(3); await circle(); await run(4); ok(await E(() => T['sr-n'] === 2), 'copied a turn')
+ok(await E(() => { const i = [...__game.ctx.interactables].find(i => /Sit down with the seals/.test(i.prompt?.() ?? '')); i?.interact(); return !!i }), 'the trunk'); await run(3); await shot('lie', [-197.4, 2.5, 612.6, -193.6, 1.3, 616]); await shot('pup', [-196.9, 2.3, 615.4, -195.2, 1.5, 618]); await run(3)
+ok(await E(() => F.has('sr-home') && __game.ctx.inventory.count('ks-seal') === 1), 'the pebble'); const e = g.logs.filter(l => /^(error|pageerror)/.test(l) && !/404|favicon/.test(l)); ok(!e.length, 'nothing thrown ' + e.slice(0, 2).join(' ').slice(0, 400)); await g.close(); console.log(bad ? bad + ' faults' : 'all of it plays'); process.exit(bad ? 1 : 0)

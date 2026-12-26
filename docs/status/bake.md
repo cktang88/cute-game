@@ -92,3 +92,9 @@ Third blind player (empty save, one day): never heard of baking. Bettony now wri
 
 ## Cakes
 `board/cake.ts`; tests `dev/cake.mjs` (by hand, any fruit as argument) and `dev/cakeauto.mjs` (for me, held key, closed half way, closed at the end). A sponge with cream and any one or two fruits (Barnaby, after sixteen sales), and the giant strawberry cake, learnt from gather's `giant-strawberry`; picture `docs/media/giant-strawberry-cake.jpg`. Isolde wants the giant one most. Not judged; touch and pad not tried.
+
+## Small bakes
+`board/small.ts`, test `dev/small.mjs [scone|turnover] [fruit.fruit]` (by hand, for me, by key, left half way, on the stall). Six at a time. Scones: cut from a sheet, the rest from scraps (Bettony, after three sales). Turnovers: a corner drawn over the fruit (Wick, after twelve). About 20 to 33 petals each, by the fruit. Neighbours never order the giant cake or the shrimps. Not judged; touch and pad not tried.
+Still to build: galette, crumble, muffin, cinnamon knot, hand pie, mooncake, honey cake, danish, financier, biscuit.
+
+Money with the cakes and small bakes (`dev/income.mjs`, list price, then after flour): a mixed baker 183 (110), sponges alone 315 (212), turnovers alone 77 (52), scones alone 68 (43), shrimps alone 71 (45). The bench: about 300, measured earlier. A giant cake is 256 for one, and needs a rare berry. `dev/sold.mjs` sells them to real customers for five days; `dev/drawn.mjs` draws every recipe with every fruit and lets every neighbour tell what they know (a notice for a bake with nothing in it used to break the sale).
