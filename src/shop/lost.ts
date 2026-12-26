@@ -25,7 +25,7 @@ let c: Ctx
 export const TREE = { x: -48.7, z: -0.3 }; const SEAT: Spot = { ...TREE, yaw: 0.65 }
 const ROAD: [number, number][] = [[-47, 1.6], [-36, 5], [-24, 6.5], [-12, 8], [0, 8.5], [9, 8.5], [16, 2], [25, -6], [35, -14], [43, -14], [46, 2], ...[-13, -6, 0, 6, 13].map((x): [number, number] => { const p = B(x, 0); return [p.x, p.z] })]
 export const SHEETS = [{ x: 164.2, z: 126.4 }, B(-9.4, 1.15), { x: 30.5, z: -8.4 }, { x: -9.5, z: 10.2 }].map(p => ({ x: p.x, z: p.z }))
-const END = B(13, 0), near = (x: number, z: number) => Math.hypot(c.player.position.x - x, c.player.position.z - z), him = () => body('barnaby'), L = () => S.lost, quiet = () => c.space.id === 'world' && !c.ui.openPanel && !talking()
+const END = B(13, 0), near = (x: number, z: number) => Math.hypot(c.player.position.x - x, c.player.position.z - z), him = () => body('barnaby'), L = () => S.lost, quiet = () => c.space.id === 'world' && !c.player.carried && !c.ui.openPanel && !talking()
 const away = (p: { x: number; z: number }) => Math.hypot(p.x - END.x, p.z - END.z)
 
 // ---------------------------------------------------------------- where everybody is while he is missing
@@ -126,7 +126,7 @@ export function lostTick(dt: number) {
   }
   if (b.busy === 'talk') return; willing.delete(b); if (sat) { sat = false; b.rig?.sit?.(false); b.there = false; b.path = [] }
   walkOn(b, dt); if (away(b.pos) < 42) gather()
-  if (b.there && near(b.pos.x, b.pos.z) < 12 && quiet() && !c.player.carried) void arrive(b)
+  if (b.there && near(b.pos.x, b.pos.z) < 12 && quiet()) void arrive(b)
 }
 let sat = false, song = '', followed = false
 /** The light you carry, the pages, and the lamps of those who have come out. Written once a frame into one small cloud of glows. */

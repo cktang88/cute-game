@@ -17,7 +17,7 @@ const WORKS: Work[] = ['footbridge', 'wheel', 'fountain', 'mill', 'bell', 'lamps
 /** You know of nothing that is broken, and nobody has told you: also true of a game begun long ago. */
 const lost = () => !S.did.includes('hail') && !WORKS.some(w => valley.has(w) || S.known.includes(w)) && unheard()
 const unheard = () => { const f = leads.get('footbridge'); return !f || f.state === 'hidden' || f.unread }
-const free = () => !c.ui.openPanel && !talking() && !c.input.locked && !c.player.carried /* riding, or busy with paws: nobody can stop then */
+const free = () => !c.ui.openPanel && !talking() && !c.input.locked
 const dry = (x: number, z: number) => { const w = waterAt(x, z), g = c.spaces.world.groundAt(x, z); return Math.abs(g - c.player.position.y) < 5 && !(w !== null && w > g) }
 /** Somewhere behind you, on dry land, `r` away. */
 function behind(r: number) { const p = c.player.position, e = c.cam.camera.position, a0 = Math.atan2(e.x - p.x, e.z - p.z); for (const k of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.1]) { const x = p.x + Math.sin(a0 + k) * r, z = p.z + Math.cos(a0 + k) * r; if (dry(x, z)) return { x, z } } return null }
@@ -45,7 +45,7 @@ function point(b: Body): (() => string) | null {
 export function hailTick(dt: number) {
   if (!hail.on) return; if ((slow += dt) < 0.25) return; const d = slow; slow = 0
   if (!lost() || searching()) { if (out && out.busy !== 'talk') done(); return }
-  const p = c.player, b = body('dorrit')
+  const p = c.player, b = body('dorrit'); if (p.carried) { if (out && out.busy !== 'talk') { rest = 8; done() } return } // riding off in something: nobody runs after a wagon
   if (!out) {
     if (rest > 0) { rest -= d; return } if (free()) t += d
     if (c.space.id !== 'world') { if (t > 45 && !knocked && free()) { knocked = true; c.audio.play('step-wood', { pitch: 0.7 }); c.ui.toast('Somebody is knocking at your door, very fast.') } return }

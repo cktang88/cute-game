@@ -46,7 +46,7 @@ export async function scene(cast: Body[], lines: readonly string[], choices?: st
   finally { cast.forEach((q, i) => { q.busy = was[i]; q.look = null; q.rig?.mood('neutral') }); c.cam.focus(null); un() } return r
 }
 const wait = (f: () => boolean, then: () => void) => { waits.push({ f, then }) }, waits: { f: () => boolean; then: () => void }[] = []
-const near = (x: number, z: number) => Math.hypot(c.player.position.x - x, c.player.position.z - z), quiet = () => !searching() && c.space.id === 'world' && !c.ui.openPanel && !talking() && !c.player.carried
+const near = (x: number, z: number) => Math.hypot(c.player.position.x - x, c.player.position.z - z), quiet = () => !searching() && c.space.id === 'world' && !c.player.carried && !c.ui.openPanel && !talking()
 /** Busy with something that cannot wait. A guest at the tearoom can be called away: the tearoom clears the cup. */
 const held = (b: Body) => !!b.busy && b.busy !== 'cafe'
 /** Fetches somebody: they set out from out of sight, and the day waits for them. */

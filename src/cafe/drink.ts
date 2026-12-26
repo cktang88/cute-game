@@ -48,7 +48,7 @@ export async function openTart(ctx: Ctx, fruit: string): Promise<Tart | null> {
 }
 /** Anything else on the slate: the shot and the milk if it wants them, then the glass. */
 export async function openMenu(ctx: Ctx, id: MenuId, want: Want | null = null): Promise<Drink | null> {
-  const m = MENU[id]; let out: Drink | null = null; return new Promise(r => { const c = openCounter(ctx, m.name, () => r(out), { ...want, milk: m.steam }); prepare(ctx, needs('coffee', m.steam, id)); void (async () => {
+  const m = MENU[id]; let out: Drink | null = null; return new Promise(r => { const c = openCounter(ctx, m.name, () => r(out), { ...want, milk: m.steam, glass: !!m.glass }); prepare(ctx, needs('coffee', m.steam, id)); void (async () => {
     let shot: Pulled | undefined, milk: Steamed | undefined, art: Poured | undefined, mixed: Mixed | undefined; c.rail([...(m.shot ? SHOT : []), ...(m.steam ? ['Steam' as Verb] : []), m.glass ? 'Mix' : 'Pour']); if (m.shot) { c.at('Beans'); await c.run(opening()); shot = await c.run(pull) } if (m.steam) milk = await c.run(steaming)
     c.at('Mix'); if (m.glass) mixed = await c.run(mix(id)); else art = await c.run(pouring({ ...withMilk(shot?.dark ?? 0, milk!), foam: Math.max(0.72, milk!.milk.air) })); C.made[id] = (C.made[id] ?? 0) + 1; out = { kind: 'coffee', menu: id, shot, milk, art, mixed }; c.close() })() })
 }
