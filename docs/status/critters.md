@@ -135,7 +135,8 @@ List: `docs/bugs.md`, "Movement and camera". All of it with simulated keys, mous
 ## Downland sheep
 - `createSheep(ctx, { breed: 'down', ... })`, shapes, faces and habits in `src/critters/creatures/downs.ts`, in the order of the almanac's table. `flock.ring(x, z)` is the bell, `flock.brolly = true` an umbrella held open at them.
 - `tools/downs.mjs`, on the downs themselves: the seven habits, the bell, all seven driven into the fold by its opening, never in a wall.
-- Bell and umbrella: `src/critters/creatures/crook.ts`, made by the flock itself for `breed: 'down'`. F opens and closes the umbrella, R rings; the keys show while a sheep that is not home is within 45 m. They turn only from an umbrella that points at them. Sounds: 'handbell' and 'bleat'.
+- Bell and umbrella: `src/critters/creatures/crook.ts`, made by the flock itself for `breed: 'down'`. F opens and closes the umbrella, R rings. They turn only from an umbrella that points at them. Sounds: 'handbell' and 'bleat'.
+- When the keys show (after a blind player never learned what they are for): the nearest sheep in view within 25 m lifts its head and looks for about 6 s, then lets go for 8 to 12 s; the keys come with the look, or while the umbrella is open. "Umbrella: they turn away", "Ring: they follow"; after three uses of each one word. The first sheep ever to walk over to the bell and stand clear of the hero nods once. Uses and nod are saved ('herding'). `tools/lookkeys.mjs`.
 - After the bell they follow the way the player came, through a gate and round a wall. With a wall behind them they go along it. At the opening of the fold they go in.
 - `tools/homeward.mjs`: the whole way from the hare through the gate to the fold, 205 m, by simulated actions. All seven home in 412 s of playing: five by the bell, In a Minute by the umbrella (230 s), Yes carried.
 - Dev panel: 'Downland sheep, by the lighthouse'.
