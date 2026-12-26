@@ -316,7 +316,7 @@ export class Smith {
       return false
     }
     if (kind === 'rim') collar(true)
-    else if (kind === 'claw') { if (!bind()) claws(size > 0.1 ? 6 : 4, 0.07); else if (o.foot) collar(false) }
+    else if (kind === 'claw') { if (!bind()) this.worn && size > 0.1 ? claws(4, 0.115) : claws(size > 0.1 ? 6 : 4, 0.07); else if (o.foot) collar(false) }
     else if (kind === 'unseen') { if (!bind()) claws(4, 0.034) }
     else if (kind === 'pearls') { collar(false); const n = Math.round(girth * 2.55); for (const p of along(n, 1, -0.06, 0.25)) this.pearl(p, size * 0.165, m); this.wire(ell(1, -0.17, 40, 0.24), size * 0.05, { closed: true, m, wood: true }) }
     else if (kind === 'lotus') {

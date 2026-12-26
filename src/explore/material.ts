@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { LIT, uLit } from './lanes.ts'
 import { FUSED_AT, fusable } from '../core/fuse.ts'
 import { uniforms, WIND_GLSL } from '../core/uniforms.ts'
+import { uVeil, VEIL_GLSL } from '../critters/veil.ts'
 
 /** Surface ids for aMat.x */
 export const S = { plain: 0, wood: 1, stone: 2, plaster: 3, cloth: 4, metal: 5, ashlar: 6, window: 7, glow: 8, bark: 9, travertine: 10, thatch: 11, fungus: 12, silk: 13 } as const
@@ -20,7 +21,7 @@ float xf(vec3 p){ return xn(p)*.55 + xn(p*2.13+7.1)*.29 + xn(p*4.4+3.7)*.16; }
 export type UberKind = 'static' | 'creature'
 function patch(m: THREE.MeshStandardMaterial, kind: UberKind) {
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uLit, uTime: uniforms.uTime, uWind: uniforms.uWind, uNight: uniforms.uNight, uGolden: uniforms.uGolden, uSkyColor: uniforms.uSkyColor, uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor })
+    Object.assign(sh.uniforms, { uVeil, uLit, uTime: uniforms.uTime, uWind: uniforms.uWind, uNight: uniforms.uNight, uGolden: uniforms.uGolden, uSkyColor: uniforms.uSkyColor, uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor })
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', /* glsl */`#include <common>
 ${kind === 'creature' ? '' : WIND_GLSL}
@@ -60,8 +61,10 @@ float reliefAt(float id, vec3 p, vec2 M, float d) { float h = 0.;
   else if (id > 8.5 && id < 9.5) { float w = xf(vec3(M.x*.75, M.y*.9, 2.))*.55, r = abs(fract(M.y*2.1 + w) - .5)*2., rr = abs(fract(M.y*4.7 + w*2.3 + .55*xn(vec3(M.x*2.,M.y*3.,6.))) - .5)*2., bk = smoothstep(.62,.75,xn(vec3(M.x*5., M.y*3.2+w, 12.)));
     h = smoothstep(.0,.34,r)*(.72+.28*smoothstep(0.,.3,rr))*(1.-.5*bk)*.04 + xn(vec3(M.x*2.4, M.y*17., 3.))*.008; }
   float g = mossAt(p, d); if (g > 0.) h = mix(h, h*.4, g) + g*(.018 + .018*xf(p*3.4+2.) + .030*tuft(p)*d); return h*d; }
-float gH, gR, gMo; vec3 gEm;`)
+float gH, gR, gMo; vec3 gEm;
+${VEIL_GLSL}`)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
+veil(); // critters: what stands between the lens and the hero opens softly
 {
   float id = floor(vMt.x + .5), px = length(fwidth(vOp)), det = 1. - smoothstep(.02, .16, px); vec3 p = vOp;
   vec3 c = diffuseColor.rgb; gH = 0.; gR = vMt.z; gEm = vec3(0.);
@@ -147,7 +150,7 @@ float gH, gR, gMo; vec3 gEm;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  totalEmissiveRadiance += gEm;`)
   }
-  m.customProgramCacheKey = () => 'mw-uber-' + kind
+  m.customProgramCacheKey = () => 'mw-uber3-' + kind
 }
 const mk = (kind: UberKind, o: THREE.MeshStandardMaterialParameters = {}) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, ...o }); patch(m, kind); return m }
 export const uber = fusable(mk('static'))

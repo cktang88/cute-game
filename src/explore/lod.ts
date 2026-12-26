@@ -16,7 +16,7 @@ const SHADOW: Record<Quality, [number, number, number]> = { high: [1, 24, 70], m
 const jobs: Lod[] = [], live: Lod[] = []
 let main: THREE.Camera | null = null
 class Lod {
-  cells: Cell[] = []; ready = false; dead = false; sig = ''; sec = [0, 0, 0, 0, 0]; idx!: Uint32Array; full: number
+  cells: Cell[] = []; ready = false; dead = false; sig = ''; sec = [0, 0, 0, 0, 0]; idx!: Uint32Array | Uint16Array; full: number
   constructor(public mesh: THREE.Mesh, public ox: number, public oz: number, public leaf: boolean, public small: boolean, /** how much further off the coarse levels begin: over 1 for open stonework that would come apart */ public fine = 1) {
     this.full = mesh.geometry.index!.count; const g = mesh.geometry, set = (i: number) => g.setDrawRange(this.sec[i], this.sec[i + 1] - this.sec[i])
     mesh.onBeforeRender = (_r, _s, cam) => { if (this.ready) set(cam === main ? 0 : 1) }
@@ -26,13 +26,18 @@ class Lod {
   attrs() { const g = this.mesh.geometry, at: Attrs = {}; for (const k in g.attributes) at[k] = { a: g.attributes[k].array as Float32Array, n: g.attributes[k].itemSize }; return at }
   take(b: Built) {
     const g = this.mesh.geometry; g.dispose(); this.cells = b.cells; for (const k in b.at) g.setAttribute(k, new THREE.BufferAttribute(b.at[k].a, b.at[k].n))
-    this.idx = new Uint32Array(this.cells.reduce((s, c) => s + c.lv[0].length + c.lv[2].length * 2 + c.lv[1].length, 0)); const ib = new THREE.BufferAttribute(this.idx, 1); ib.setUsage(THREE.DynamicDrawUsage); g.setIndex(ib); live.push(this)
+    this.wake(); live.push(this)
   }
+  private index(n: number) { const g = this.mesh.geometry; this.idx = g.attributes.position.count > 65535 ? new Uint32Array(n) : new Uint16Array(n); const ib = new THREE.BufferAttribute(this.idx, 1); g.setIndex(ib); return ib }
+  /** Its own index buffer, for when it draws itself. */
+  wake() { this.index(this.cells.reduce((s, c) => s + c.lv[0].length + c.lv[2].length * 2 + c.lv[1].length, 0)).setUsage(THREE.DynamicDrawUsage); this.sig = '' }
+  /** While another mesh draws it: only a coarse index stays, for whoever looks along a ray. Call after its buffers on the card were let go. */
+  sleep() { this.index(this.cells.reduce((s, c) => s + c.lv[1].length, 0)); let o = 0; for (const c of this.cells) { this.idx.set(c.lv[1], o); o += c.lv[1].length } this.ready = false; this.mesh.geometry.setDrawRange(0, o) }
   /** Choose a level for each cell; rewrite the index only when one has changed. True if it did. */
   pick(e: THREE.Vector3, q: Quality) {
     const F = FROM[q].map(v => v * this.fine), S = SHADOW[q]; let sig = ''
     for (const c of this.cells) { const d = Math.max(0, Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) - c.r); let k = 0; while (k < 3 && d > F[k] * (k < c.at ? .9 : 1.05)) k++; c.at = k; sig += k + (d < S[1] ? 3 : d < S[2] ? 1 : 0) * 4 + ',' }
-    if (sig === this.sig) return false; this.sig = sig; const I = this.idx, on = sig.split(',').map(Number); let o = 0; const put = (a: Uint32Array) => { I.set(a, o); o += a.length }
+    if (sig === this.sig) return false; this.sig = sig; const I = this.idx, on = sig.split(',').map(Number); let o = 0; const put = (a: Uint32Array | Uint16Array) => { I.set(a, o); o += a.length }
     this.sec[0] = 0; this.cells.forEach(c => put(c.lv[c.at])); this.sec[1] = o; this.cells.forEach(c => put(c.lv[Math.max(2, c.at)])); this.sec[2] = o
     this.cells.forEach((c, i) => { if (on[i] >> 2 & 2) put(c.lv[S[0]]) }); this.sec[3] = o; this.cells.forEach((c, i) => { if (on[i] >> 2 && !this.small) put(c.lv[q === 'low' && (this.leaf || c.at > 1) ? 3 : 2]) }); this.sec[4] = o
     const ib = this.mesh.geometry.index!; ib.clearUpdateRanges(); ib.addUpdateRange(0, o); ib.needsUpdate = true; this.mesh.geometry.setDrawRange(0, this.sec[1]); this.ready = true; return true
@@ -44,7 +49,7 @@ function shape(m: THREE.Mesh): Shape | null {
   if (m.userData.shape) return m.userData.shape()
   const l = live.find(l => l.mesh === m); if (!l) { const s = shapeOf(m, main!); return s ?? (m.onBeforeRender === THREE.Object3D.prototype.onBeforeRender ? whole(m) : null) } const inv = new THREE.Matrix4().copy(m.matrixWorld).invert()
   const near = (i: number) => { const c = l.cells[i], e = main!.position; return Math.max(0, Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) - c.r) }
-  return { cells: l.cells.map(c => ({ sph: new THREE.Sphere(new THREE.Vector3(c.x, c.y, c.z), c.r + (l.leaf ? .6 : .1)).applyMatrix4(inv), lv: c.lv })), level(i, pass, cam) {
+  return { cells: l.cells.map(c => ({ sph: new THREE.Sphere(new THREE.Vector3(c.x, c.y, c.z), c.r + (l.leaf ? .6 : .1)).applyMatrix4(inv), lv: c.lv })), sleep: () => l.sleep(), wake: () => { l.wake(); l.pick(main!.position, quality) }, level(i, pass, cam) {
     const c = l.cells[i], d = near(i), F = FROM[quality]; let k = 0; while (k < 3 && d > F[k] * l.fine * (k < c.at ? .9 : 1.05)) k++; c.at = k
     if (pass !== 'shadow') return pass === 'main' ? k : Math.max(2, k); const S = SHADOW[quality]
     return 2 / cam.projectionMatrix.elements[0] < 60 && !low ? d < S[1] ? S[0] : -1 : d < S[2] && !l.small ? low && (l.leaf || k > 1) ? 3 : 2 : -1 } }
@@ -72,7 +77,7 @@ export function updateLod(ctx: Ctx) {
   // the heaviest near ones first: what counts is triangles saved, by how near they are. Answers are taken up at the top of a frame, one a frame
   const got = done.shift(); if (got) { const [l, b] = got; if (!l.dead) { l.take(b); l.pick(e, ctx.quality) } }
   else if (jobs.length) { const h = hand(); if (h) { let b = 0, bw = -1; jobs.forEach((j, i) => { const w = j.full / (25 + Math.hypot(j.ox - e.x, j.oz - e.z)); if (w > bw) { bw = w; b = i } }); send(h, jobs.splice(b, 1)[0]) } }
-  else if (!hands.some(h => h.l) && ctx.time > rest) { fusedAll = fuseSome(ctx.renderer, ctx.spaces.world.scene, () => main!, shape); rest = fusedAll ? ctx.time + 20 : 0 }
+  else if (!hands.some(h => h.l) && ctx.time > rest) { fusedAll = fuseSome(ctx.renderer, ctx.spaces.world.scene, () => main!, shape); rest = fusedAll ? ctx.time + 20 : 0; for (const h of hands.splice(0)) h.w.terminate() /* each holds on to some hundred megabytes; the next one is quickly made */ }
   // at walking pace one buffer rewrite a frame is plenty; after a teleport, catch up at once
   for (let i = jump ? live.length : Math.min(16, live.length); i-- > 0;) { const l = live[turn++ % live.length]; if (!l.mesh.userData.fused && l.mesh.visible && l.mesh.parent?.visible && l.pick(e, ctx.quality) && !jump) break }
 }
