@@ -11,7 +11,7 @@ One activity for each place, one to five minutes, repeatable, that fits the plac
 | Lantern Pier | rowing in Second Best; paper lanterns at dusk; fishing | seven bottle notes; lights on the lake | done (play, explore, fishing) |
 | Veil Falls | skipping stones below the pool, and at the lake; the spray | a cork float where the furthest stone went down | done (play) |
 | The Old Mother | the swing; Teasel's Tuesday door; jump-off edges with the umbrella | her chair outside; what she knows of Wednesdays | done (play, explore) |
-| Hushwood | **sitting still**: the longer you do not move, the more comes out | a page of who came | to do |
+| Hushwood | sitting still on the stump by the stone fox: the longer you do not move, the more birds come out | who came is remembered (each is introduced once) | done (play) |
 | Glimmer Grotto | the singing crystals | the chamber stays lit | puzzle done; free play after it to improve |
 | The Listening Stones | striking the stones; **playing with others** once the riddle is done | a tune the stones hum at dusk | striking done; company to do |
 | Broken Aqueduct | the three gates; **bark boats** down the channel to the fountain | boats that collect in the fountain bowl | gates done; boats to do |
@@ -21,7 +21,7 @@ One activity for each place, one to five minutes, repeatable, that fits the plac
 | Blossom Walk | **a picnic** and drawing what is in front of you | the drawing, to hang at home | to do |
 | Kite Overlook | five kites, seven hoops, your own kite; telescope | patterns, a kite of your own | done (play) |
 | Tilly's Mill | milling your wheat; the bell | flour | done (gather, explore) |
-| Fallen Giant | **walking its whole length** on the narrow side | a stone on the pile at the far end | to do |
+| Fallen Giant | walking its whole length, a pebble on your head, leaning against the tipping | a pebble on the pile at the far end | done (play) |
 | *Balloon mooring* | flying, jumping out with the umbrella | nothing but the view | done (play) |
 | *Belfry* | the bell | hours you can hear | done (explore) |
 | *Treetop boat (Best)* | climbing up, the stern seat | her name, and who lost her | done; ropes to do |
