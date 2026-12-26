@@ -83,3 +83,6 @@ Status per stream lives in docs/status/. Every part is judged against real refer
 | 75 | P0 | café craft (new session) | Owner: coffee and baking far too slow (valley no longer drawn behind: done), steps that make sense (whisk, real milk), cinematic shots, more drinks, more latte art | building |
 | 76 | P0 | gather | Owner: choose from the whole wheel at every planting; nothing is planted by itself | building |
 | 77 | P1 | gather, world | Owner: the market barrow must explain itself: who takes it, when, what it pays | building |
+| 78 | P0 | director | Owner: gets motion sick. Steady camera by default, slow follow, no zoom or bounce, fewer leaps at walls, field of view (tools/comfort.mjs). To be confirmed by the owner | testing |
+| 79 | P0 | world (lead), everyone | Owner: map about four times bigger, six new lands that make sense beside each other, one larger scheme: docs/refs/wide-country.md | building |
+| 80 | P0 | world, activities, ui | Owner: finish fast travel: wagon, balloon, hold B, and pick a place on the map; then the same in every new land | building |
