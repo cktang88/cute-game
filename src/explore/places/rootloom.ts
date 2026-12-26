@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { dev } from '../../core/dev.ts'
+import { clearGround } from '../../world/flora/api.ts'
 import { openWheel } from '../../gather/wheel.ts'
 import { buildPiece } from '../../shop/jewelry/model.ts'
 import { decode, GEMS } from '../../shop/jewelry/spec.ts'
@@ -23,6 +24,7 @@ export const loomDone = () => found.has('work-loom')
 
 export function rootLoom(ctx: Ctx) {
   const p = new Place(ctx, 'rootloom', ELDER.x + LOOM.x, ELDER.z + LOOM.z, 9400, 900, 120), b = p.b, G = LOOM.y, CY = 5.6, HB = -.42, R = 4.5, TOP = .7; p.fine = 1.8; b.push(0, G, 0)
+  clearGround(p.ox, p.oz, 8.8)
   // ---- two round steps, and a pool behind that never quite dries
   for (const [i, r] of [8.6, 6.8].entries()) { const y = .35 * (i + 1); drum(b, r, y - 1.1, 1.1, { depth: .8, course: .6, len: 1.6, moss: .5 }); annulus(b, i ? 0 : 6.2, r + .06, y, .32, { n: i ? 22 : 36, moss: .5 }); p.disc(0, 0, r + .06, G + y) }
   drum(b, 2, TOP - .1, .62, { depth: .4, course: .3, len: .8, moss: .5, tide: .35 }); b.pop(); b.push(0, G, 0)

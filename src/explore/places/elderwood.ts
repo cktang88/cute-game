@@ -4,6 +4,7 @@ import type { Collider, Ctx } from '../../core/types.ts'
 import { dev } from '../../core/dev.ts'
 import { wideReady } from '../../world/wide/ground.ts'
 import { site as place } from '../../world/wide/plan.ts'
+import { clearGround } from '../../world/flora/api.ts'
 import { bench } from '../bench.ts'
 import { Batch, mix3, n3, type P3, Place, land, rgb } from '../kit.ts'
 import { L, uber } from '../material.ts'
@@ -90,6 +91,7 @@ const WHO: [number, number][] = [[0.46,0.5],[0.57,0.7],[0.6,0.84],[0.84,1.01],[0
 const lines = () => SIGNS.seed.lines.map(l => l.map(q => [q[0] * SR, q[1] * SR] as [number, number]))
 function city(ctx: Ctx) {
   const p = new Place(ctx, 'eldercity', ELDER.x + CITY.x, ELDER.z + CITY.z, 9200, 800, 130), b = p.b, G = CITY.y; p.fine = 2; b.push(0, G, 0)
+  clearGround(p.ox, p.oz, 17.6); for (let i = 0; i < 8; i++) clearGround(p.ox, p.oz + 18.9 + i * 1.33, 1)
   // ---- the round wall, tumbled, with the first door in the south
   const high = (a: number) => Math.max(3.1, 2.4 + 2.8 * (n3(a * 1.7, 2, 3) + .55)) /* too high for a jump and paws, everywhere */, broken = (a: number, y: number) => y < high(a) + (Math.abs(a - Math.PI) > 2.75 ? 2 : 0) && !(Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .2)
   drum(b, 17.4, -.5, 6.2, { depth: 1, course: .62, len: 1.5, moss: .55, cols: OLD, keep: broken }); for (let i = 0; i < 40; i++) { const a = (i + .5) / 40 * TAU; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .2) continue; if (broken(a, 1.2)) p.wall(Math.sin(a) * 16.9, Math.cos(a) * 16.9, 1.4, .55, a, G - 1, G + high(a)) }

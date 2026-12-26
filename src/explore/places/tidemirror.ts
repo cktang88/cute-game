@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { dev } from '../../core/dev.ts'
+import { clearGround } from '../../world/flora/api.ts'
 import { openWheel } from '../../gather/wheel.ts'
 import { buildPiece } from '../../shop/jewelry/model.ts'
 import { decode, GEMS } from '../../shop/jewelry/spec.ts'
@@ -23,6 +24,7 @@ export const mirrorDone = () => found.has('work-tide')
 
 export function tideMirror(ctx: Ctx) {
   const p = new Place(ctx, 'tidemirror', SALT.x + MIRROR.x, SALT.z + MIRROR.z, 8700, 900, 110), b = p.b, G = MIRROR.y, AX = 6.6, TOP = 1.05; p.fine = 2; b.push(0, G, 0)
+  clearGround(p.ox, p.oz, 9.6)
   // ---- three round steps, the sea's sign in the middle one, a line of glass from the heart to the water
   for (const [i, r] of [9.4, 7.7, 6].entries()) { const y = .35 * (i + 1); drum(b, r, y - 1.1, 1.1, { depth: .8, course: .62, len: 1.7, moss: .3, tide: i ? undefined : .9, keep: (a, h) => i || h > .3 || Math.abs(a - 1) > .2 ? true : false }); annulus(b, i < 2 ? r - 2.3 : 0, r + .06, y, .32, { n: [40, 32, 18][i], moss: .32 }); p.disc(0, 0, r + .06, G + y) }
   annulus(b, 2.1, 3.1, TOP + .012, .1, { n: 24, cols: ['#8fa39a', '#9aaca2', '#86998f'], moss: .2 });

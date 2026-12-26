@@ -4,6 +4,7 @@ import type { Collider, Ctx } from '../../core/types.ts'
 import { dev } from '../../core/dev.ts'
 import { wideReady, tide as level } from '../../world/wide/ground.ts'
 import { site as place } from '../../world/wide/plan.ts'
+import { clearGround } from '../../world/flora/api.ts'
 import { bench } from '../bench.ts'
 import { Batch, mix3, n3, type P3, Place, land, rgb } from '../kit.ts'
 import { L, poolMat, uber } from '../material.ts'
@@ -53,6 +54,7 @@ export function saltings(ctx: Ctx) {
 function lighthouse(ctx: Ctx) {
   const p = new Place(ctx, 'lighthouse', SALT.x + HEAD.x, SALT.z + HEAD.z, 8610, 900, 120), b = p.b, G = HEAD.y, H = 15.5, R0 = 3.1, R1 = 2.05, R = (y: number) => R0 + (R1 - R0) * Math.pow(y / H, .8)
   b.push(0, G, 0)
+  clearGround(p.ox, p.oz, 5.6)
   // the Makers were here first: two worn rounds under the whitewash, the sign of Water on the seaward stone
   drum(b, 5.3, -.8, 1.15, { depth: .8, course: .55, len: 1.4, moss: .35 }); annulus(b, 2.6, 5.45, .42, .3, { n: 26, moss: .35 }); drum(b, 4.1, .3, .62, { depth: .8, course: .6, len: 1.2 }); annulus(b, 2.4, 4.2, .98, .26, { n: 20 })
   p.disc(0, 0, 5.4, G + .42); p.disc(0, 0, 4.2, G + .98); b.push(0, -.12, 5.36); b.use('stone', '#c9b98f', { moss: .1 }); b.box(1.5, 1.25, .2, 0, .02, -.03, 0, 0, 0, .05); b.push(0, .02, .09); carve(b, 'water', .5, 'cut', { w: .07 }); b.pop(); b.pop()
