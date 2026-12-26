@@ -2,7 +2,7 @@ import type { Ctx } from '../core/types.ts'
 import type { Detail, Form, Gem } from './jewelry/spec.ts'
 /** Everything the shop stream saves, in one slice. */
 export interface PersonState { /** 0..100 */ f: number; /** conversations already had, oldest first */ seen: string[]; story: number; storyDay: number; bought: string[]; gifts: string[]; wearing?: string; flags: string[]; lastTalk: number; met: boolean; /** day you met */ metDay?: number; /** news told on `day`; a story step fills the day */ day?: number; told?: number; /** idle lines said, latest last */ idle?: string[]; /** petals put by for jewelry, as of `putDay` */ put?: number; putDay?: number }
-export interface Stock { id: string; price: number; /** who has asked you to keep it, and the day they come for it */ kept?: { who: string; day: number } }
+export interface Stock { id: string; price: number; /** how many lie there, for bread and bakes; none given is one */ n?: number; /** who has asked you to keep it, and the day they come for it */ kept?: { who: string; day: number } }
 export interface Want { key: string; day: number; /** seen on the board, so it is in the field notes */ read?: boolean }
 export interface ShopState {
   tier: 0 | 1 | 2; stock: (Stock | null)[]; till: number; tillLog: string[]; prices: Record<string, number>; shopName: string
