@@ -2,8 +2,8 @@
 import { clamp, rng } from '../maths.ts'
 import { type Packed, pack } from './detail.ts'
 import { wear } from './weather.ts'
-import { hull, mesh, unit } from './solid.ts'
-import { block, cleave } from './kit.ts'
+import { type Cut, hull, mesh, unit } from './solid.ts'
+import { block, blunt, cleave } from './kit.ts'
 import { type Block, placed, skinSlowly } from './stack.ts'
 
 /** Ground in metres, `side` points a row, `step` apart, and how much room there is at each before a path, a road or water. */
@@ -34,9 +34,15 @@ function cut(q: Rim): Massif {
       for (let n = 0; n < 2; n++) { const a = (n ? 1 : -1) * (.5 + .5 * r()), u = unit([a, .55 + .7 * r(), .25 + .5 * r()]); let m = -1e9; for (const p of hull(c, .01).at) m = Math.max(m, p[0] * u[0] + p[1] * u[1] + p[2] * u[2]); c = [...c, { n: u, d: m - small * (.14 + .34 * r()), w: 1.3 }] } // slanting shoulders: no two tops alike
       if (broken) { const u = unit([broken * .75, .55, .62]); let m = -1e9; for (const p of hull(c, .01).at) m = Math.max(m, p[0] * u[0] + p[1] * u[1] + p[2] * u[2]); c = [...c, { n: u, d: m - small * .62, w: 1.3 }] }
       // the great ones have come apart along one and the same direction, and every piece has settled by itself
-      let bits = [c]; if (first) for (const at of [.27, .36, .48]) { const l = bits.pop()!, n = unit([1, -.16, .2]); bits.push(...cleave(r2, l, n, at + (r2() - .5) * .09, .02 * small, 0)) }
+      let bits = [c]; const main = first && it === q.great[0]
+      if (main) { const n = unit([1, -.16, .2]); let lo = 1e9, hi = -1e9, top = -1e9, at = 0; for (const p of hull(c, .01).at) { const k = p[0] * n[0] + p[1] * n[1] + p[2] * n[2]; lo = Math.min(lo, k); hi = Math.max(hi, k); if (p[1] > top) { top = p[1]; at = k } } const f = clamp((at - lo) / (hi - lo), .3, .7), a = f - .2, b = f + .2; const [l, rest] = cleave(r2, c, n, a, .02 * small, 0); bits = [l, ...cleave(r2, rest, n, (b - a) / (1 - a), .02 * small, 0)] }
+      else if (first) for (const at of [.27, .36, .48]) { const l = bits.pop()!, n = unit([1, -.16, .2]); bits.push(...cleave(r2, l, n, at + (r2() - .5) * .09, .02 * small, 0)) }
+      // of the greatest mass one piece keeps its height and is the summit; its neighbours stop well below it, the farther the lower
       const high = bits.map(k => Math.max(...hull(k, .01).at.map(p => p[1]))), summit = high.indexOf(Math.max(...high))
-      if (first) bits = bits.map((k, i) => { const u = unit([(r2() - .5) * .5, 1, .3 + .3 * r2()]), f = unit([(r2() - .5) * .2, .1, 1]); let m = -1e9, o = -1e9; for (const p of hull(k, .01).at) { m = Math.max(m, p[0] * u[0] + p[1] * u[1] + p[2] * u[2]); o = Math.max(o, p[0] * f[0] + p[1] * f[1] + p[2] * f[2]) } return [...k, { n: u, d: m - small * (i === summit ? 0 : [.1, .05, .03, .16][i % 4]), w: 1.3 }, { n: f, d: o - small * [.02, .16, .05, .2][i % 4], w: 1.1 }] })
+      if (first) bits = bits.map((k, i) => { const u = unit([(r2() - .5) * .5, 1, .3 + .3 * r2()]), f = unit([(r2() - .5) * .2, .1, 1]); let m = -1e9, o = -1e9; for (const p of hull(k, .01).at) { m = Math.max(m, p[0] * u[0] + p[1] * u[1] + p[2] * u[2]); o = Math.max(o, p[0] * f[0] + p[1] * f[1] + p[2] * f[2]) }
+        const front: Cut = { n: f, d: o - small * [.02, .16, .05, .2][i % 4], w: 1.1 }; if (i === summit) return blunt(r2, [...k, front], .3)
+        const low = main ? Math.max(0, high[i] - (high[summit] - rise * (i < summit ? .24 : .36))) : small * [.1, .05, .03, .16][i % 4]; return [...k, { n: u, d: m - low * u[1], w: 1.3 }, front] })
+      else bits = bits.map(k => blunt(r2, k, .36))
       const turned = yaw + (r() - .5) * .5, tipX = -(.02 + .08 * r()), tipZ = (r() - .5) * .12
       const b: Block = { solids: bits.map(k => placed(k, turned, tipX, tipZ, [cx, y0, cz])), x: cx, z: cz, s: 0, w, d, yaw, y0, y1: top, bevel: clamp(small * .04, .06, .2), seed: blocks.length * 13 + 5, tread: false, loose: false }; blocks.push(b); set.push(b)
       const R = Math.max(w, d) * .75; for (let i = Math.floor((cx - R) / C); i <= Math.floor((cx + R) / C); i++) for (let j = Math.floor((cz - R) / C); j <= Math.floor((cz + R) / C); j++) { const k = i + ',' + j, l = near.get(k); if (l) l.push(b); else near.set(k, [b]) } } }

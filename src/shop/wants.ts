@@ -2,7 +2,7 @@
 import { keep } from './cost.ts'
 import * as THREE from 'three'
 import type { Ctx, ItemDef } from '../core/types.ts'
-import { rng } from '../world/layout.ts'
+import { heightAt, rng } from '../world/layout.ts'
 import { uiIcon } from '../ui/icons.ts'
 import { lift, under } from './ansel.ts'
 import { registerErrands } from '../ui/registry.ts'
@@ -10,7 +10,7 @@ import { decode, GEM_INFO, type Hue, type Piece } from './jewelry/spec.ts'
 import { style } from './jewelry/bench.ts'
 import { who } from './people/index.ts'
 import { h, now, rich, S, warm } from './state.ts'
-import { pickGrid, reward } from './talk.ts'
+import { pickGrid, reward, sought } from './talk.ts'
 import { base } from './taste.ts'
 interface Thing { d: ItemDef; p: Piece | null; hue: Set<Hue>; id: string }
 interface Want { key: string; by: string; text: string; ok(t: Thing): boolean; yes: string; no: string; /** petals on top of the value */ pay?: number; gift?: { item?: string; decor?: boolean } }
@@ -28,7 +28,7 @@ export const WANTS: Want[] = [
   { key: 'sister', by: 'fennimore', text: 'Something green for my sister, who is about to be forty. She says that she does not want anything. She does.', ok: hue('green'), yes: 'She wrote back that it was too much. I am told she wore it to the butcher\'s.', no: 'No, it has to be green. She has had one colour since school.', pay: 30 },
   { key: 'night', by: 'osric', text: 'Something that shows up after dark. It is for the shelf by my chair. I am forever knocking the shelf.', ok: or(any(...night), hasStone('moonstone')), yes: 'I have had the lamp off since supper, to look at it. I have not hit the shelf once.', no: 'Handsome at noon, I am sure. I shall not be awake to see it.', pay: 40 },
   { key: 'heavy', by: 'tilly', text: 'Something heavy for the mill door. It bangs. I have been using my foot.', ok: any('riverstone', 'pumpkin', 'cabbage', 'driftwood', 'quartz', 'amethyst'), yes: 'That holds it. I have got my foot back.', no: 'The door went straight over it.', pay: 20 },
-  { key: 'apology', by: 'marlow', text: 'Need a thing that says sorry. Not from me. I\'m asking on behalf of a man with my hat on.', ok: or(cat('flower', 'jewelry'), any('strawberry', 'jam')), yes: 'That\'ll do it. That has got sorry all over it. Cheers. From him.', no: 'See, that says "I found this". He needs it to say sorry.', pay: 30 },
+  { key: 'apology', by: 'marlow', text: 'Need a thing that says sorry. Not from me. I\'m asking on behalf of a man with my hat on.', ok: or(cat('flower', 'jewelry', 'baked'), any('strawberry', 'jam')), yes: 'That\'ll do it. That has got sorry all over it. Cheers. From him.', no: 'See, that says "I found this". He needs it to say sorry.', pay: 30 },
   { key: 'pie', by: 'bettony', text: 'Anything that would be happier in a pie. Use your judgement, pet. I won\'t be using mine.', ok: cat('fruit', 'crop', 'nut', 'mushroom'), yes: 'In it goes. Don\'t look at the scales. I never do.', no: 'I could get a crust round it, but it wouldn\'t be a kindness.', pay: 20, gift: { item: 'jam' } },
   { key: 'round', by: 'nettle', text: 'WANTED: something round. For counting. I have run out of round.', ok: or(berry, nut, any('apple', 'plum', 'cherry', 'damson', 'sloe', 'apricot', 'medlar', 'grape', 'tomato', 'cabbage', 'pumpkin', 'moon-melon', 'riverstone', 'pearl'), t => t.p?.form === 'ring' || t.p?.form === 'bracelet'), yes: 'That\'s very round. I\'ve counted it. It came to one.', no: 'It has a corner, look. It won\'t sit with the others.', pay: 18 },
   { key: 'hat', by: 'dorrit', text: 'Something for my hat. It\'s my brother\'s wedding, and it\'s a work hat.', ok: or(cat('flower'), any('feather'), t => t.p?.form === 'brooch' || t.p?.form === 'circlet'), yes: 'My mother asked who\'d done my hat. I said I had.', no: 'It wouldn\'t stay on. I went back for it twice, and then I had to run.', pay: 26 },
@@ -52,7 +52,7 @@ export const WANTS: Want[] = [
   { key: 'gate', by: 'marlow', text: 'Whoever keeps mending the bridge: somebody ought to give them something. Leave it with me. I\'ll find them.', ok: () => true, yes: 'I\'ll see that they get it. They\'ll be very. They\'ll probably be quite moved.', no: '', pay: 20 },
   { key: 'sour', by: 'tilly', text: 'Something that is not jam.', ok: t => t.id !== 'jam' && t.id !== 'keepsake_jar', yes: 'I looked at it for some time. It continued not to be jam. Thank you.', no: 'No.', pay: 16 },
   { key: 'ghost', by: 'osric', text: 'An object suitable for a haunting. One is hoping to be asked.', ok: or(any('moonbell', 'glowcap', 'feather', 'flyagaric', 'morel', 'driftwood'), hasStone('moonstone', 'amethyst')), yes: 'It is on the landing. I said good night to it. There was a pause.', no: 'Too wholesome. Nothing has ever died near that.', pay: 36, gift: { decor: true } },
-  { key: 'party', by: 'isolde', text: 'I am having six people to supper, and there is nothing for the middle of the table.', ok: or(cat('flower', 'jewelry', 'gem'), any('cloudberry', 'strawberry', 'chanterelle')), yes: 'It was right. Marlow moved it to reach the bread, and I moved it back.', no: 'I put it out, and people put their hats on it.', pay: 40 },
+  { key: 'party', by: 'isolde', text: 'I am having six people to supper, and there is nothing for the middle of the table.', ok: or(cat('flower', 'jewelry', 'gem', 'baked'), any('cloudberry', 'strawberry', 'chanterelle')), yes: 'It was right. Marlow moved it to reach the bread, and I moved it back.', no: 'I put it out, and people put their hats on it.', pay: 40 },
   { key: 'warm', by: 'wick', text: 'Something warm coloured, for someone who says they\'re not cold.', ok: hue('red', 'orange', 'yellow', 'pink'), yes: 'They\'ve moved their chair a bit nearer to it. They haven\'t said anything. I haven\'t said anything.', no: 'I\'m sorry. I put my hand near it and it was a cold sort of colour.', pay: 28 },
   { key: 'valued', by: 'fennimore', text: 'Something cheap that looks expensive. I ask for reasons of autobiography.', ok: or(t => t.p?.metal === 'grass' || t.p?.stones[0] === 'quartz', any('flyagaric', 'feather', 'poppy', 'quartz', 'foxglove')), yes: 'We understood one another at once.', no: 'No, that looks exactly like what it is. I found it quite confronting.', pay: 30 },
   { key: 'stew', by: 'bettony', text: 'Something from a long way off. I don\'t mind what. I want to hold a thing that has been somewhere.', ok: any('driftwood', 'waterlily', 'cloudberry', 'lavender', 'glowcap', 'moonbell', 'morel', 'aquamarine', 'sunopal', 'gold', 'feather'), yes: 'Look at it. All that way. And here it\'s on my draining board.', no: 'That\'s from behind the post office, pet. I\'ve seen it there.', pay: 28 },
@@ -72,7 +72,7 @@ const WOULD: Record<string, string> = {
   sister: 'Anything green, or with a green stone.',
   night: 'A moonstone, a moonbell or a glowcap.',
   heavy: 'A river stone, a pumpkin, a cabbage or a lump of driftwood.',
-  apology: 'Flowers, jewelry, a strawberry or a pot of jam.',
+  apology: 'Flowers, jewelry, a strawberry, a pot of jam or something baked.',
   pie: 'Fruit, nuts, mushrooms or something out of the garden.',
   round: 'An apple, a plum, any nut or berry, a ring or a bracelet.',
   hat: 'A flower, a feather, a brooch or a circlet.',
@@ -96,7 +96,7 @@ const WOULD: Record<string, string> = {
   gate: 'Anything at all.',
   sour: 'Anything that is not jam.',
   ghost: 'A moonstone, an amethyst, a moonbell, a feather or driftwood.',
-  party: 'Flowers, jewelry, a stone, a strawberry or a cloudberry.',
+  party: 'Flowers, jewelry, a stone, a strawberry, a cloudberry or something baked.',
   warm: 'Anything red, orange, yellow or pink.',
   valued: 'Rose quartz, a feather, a foxglove, or anything plaited out of grass.',
   stew: 'Driftwood, a waterlily, lavender, a feather or a cloudberry.',
@@ -137,10 +137,12 @@ export function openBoard(ctx: Ctx) {
 /** The board explore built stands here; ours are the three fresh notes. */
 export const BOARD = { x: 98.2, z: 109.4, yaw: -2.3 }
 let pinned: THREE.Group | null = null
+/** The ground under it: from any higher up one finds its own little roof. */
+const foot = (ctx: Ctx) => ctx.spaces.world.groundAt(BOARD.x, BOARD.z, heightAt(BOARD.x, BOARD.z) + 0.6)
 /** The old slip behind the fresh notices; gone once you have it. */
 export let slip: THREE.Object3D | null = null
 export function pins(ctx: Ctx) {
-  if (pinned) return; pinned = new THREE.Group(); const y = ctx.spaces.world.groundAt(BOARD.x, BOARD.z, 50); pinned.position.set(BOARD.x, y, BOARD.z); pinned.rotation.y = BOARD.yaw
+  if (pinned) return; pinned = new THREE.Group(); const y = foot(ctx); pinned.position.set(BOARD.x, y, BOARD.z); pinned.rotation.y = BOARD.yaw
   ;['#fbf3df', '#f6cfcb', '#d3e6ea'].forEach((c, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.36, 4, 4), new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, side: THREE.DoubleSide })), p = m.geometry.attributes.position; for (let k = 0; k < p.count; k++) p.setZ(k, Math.pow(Math.max(0, 0.18 - p.getY(k)) / 0.36, 2) * 0.045); m.geometry.computeVertexNormals(); m.position.set(-0.48 + i * 0.47, 1.3 - (i % 2) * 0.05, 0.075); m.rotation.z = (i - 1) * 0.07; const pin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), new THREE.MeshStandardMaterial({ color: '#c0265a', roughness: 0.3 })); pin.position.set(0, 0.15, 0.012); m.add(pin); m.userData.noReflect = true; pinned!.add(m) })
   slip = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.3), new THREE.MeshStandardMaterial({ color: '#d9c391', roughness: 1, side: THREE.DoubleSide })); slip.position.set(0.15, 1.12, 0.062); slip.rotation.z = -0.32; slip.userData.noReflect = true; pinned.add(slip)
   ctx.spaces.world.scene.add(pinned); keep('notices', pinned)
@@ -149,7 +151,7 @@ export function pins(ctx: Ctx) {
 const asked = (ctx: Ctx) => [
   ...(S.opening === 1 ? [{ who: 'The workbox', text: 'Make something with the rose quartz. The bench is in the box, by your front door.' }] : S.opening === 2 ? [{ who: 'The stall', text: 'Put something out to sell. It is on the green, across the bridge.' }] : []),
   ...S.wants.filter(s => s.read).flatMap(s => { const w = WANTS.find(x => x.key === s.key); return w ? [{ who: who(w.by).name, text: w.text, ok: (id: string) => !['furniture', 'decor', 'keepsake'].includes(ctx.items.get(id).category) && w.ok(thing(ctx, id)) }] : [] })]
-export function setupBoard(ctx: Ctx) { registerErrands(() => asked(ctx)); pins(ctx); ctx.interactables.add({ space: 'world', position: new THREE.Vector3(BOARD.x, ctx.spaces.world.groundAt(BOARD.x, BOARD.z, 50), BOARD.z), radius: 2.5, priority: 0.6, prompt: () => 'Read the notice board', interact: () => openBoard(ctx) }) }
+export function setupBoard(ctx: Ctx) { sought.by = (c, by, id) => S.wants.some(q => { const w = WANTS.find(w => w.key === q.key); return !!w && w.by === by && w.ok(thing(c, id)) }); registerErrands(() => asked(ctx)); pins(ctx); ctx.interactables.add({ space: 'world', position: new THREE.Vector3(BOARD.x, foot(ctx), BOARD.z), radius: 2.5, priority: 0.6, prompt: () => 'Read the notice board', interact: () => openBoard(ctx) }) }
 /** For the test: how many natural things and how many jewels answer each want. */
 /** For the test: things a hint names that would be refused after all. */
 /** What a notice promises in words that mean many things, and which things those are. */

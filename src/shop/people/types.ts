@@ -7,7 +7,8 @@ export interface Seen {
   /** 0..100 */ f: number
   /** Worn by the player, if jewelry. */ worn: Piece | null; wornName: string
   /** Pieces this villager owns that you made, newest last, with names. */ mine: { p: Piece; name: string }[]
-  been(poi: string): boolean; places: number
+  been(poi: string): boolean; places: number; /** Bakes that have come out of your oven */ baked: number
+  /** Found for one of the works, by explore's tally: 'lm-glass', 'lm-flies' */ got(k: string): boolean
   /** Story steps finished by anyone. */ story(id: string): number
   has(flag: string): boolean
   tier: number; made: number; sales: number
@@ -35,7 +36,7 @@ export interface Villager {
   home: { x: number; z: number; yaw: number }; day: Stop[]; speed: number
   taste: { gems: Partial<Record<Gem, number>>; metal: Partial<Record<Metal, number>>; form: Partial<Record<Form, number>>; detail: Partial<Record<Detail, number>>; setting?: Partial<Record<Setting, number>>; finish?: Partial<Record<Finish, number>>; /** other goods they fancy */ goods: string[] }
   /** 0 tight .. 1 careless */ purse: number
-  hello: Say[]; small: Say[]; /** Small talk with your name in it, said now and then. */ named?(w: Seen): Say[]; talks: Talk[]; story: Step[]
+  hello: Say[]; /** The same, when things have moved on before you met */ hallo?(w: Seen): Say[] | null; small: Say[]; /** Small talk with your name in it, said now and then. */ named?(w: Seen): Say[]; talks: Talk[]; story: Step[]
   shop: { look: string[]; love: string[]; buy: string[]; dear: string[]; haggle: string[]; pass: string[]; thanks: string[] }
   gift: { love: Say[]; fine: Say[]; goods: Say[] }
 }

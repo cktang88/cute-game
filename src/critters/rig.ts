@@ -20,7 +20,9 @@ const crowd = { here: 0, share: 1 }
 export const social = { d: 99, next: 99, x: 0, z: 0, /** seconds left of leaning round to see the tool in hand */ tool: 0, /** everybody else in this space, last frame: x, y, z, height */ all: [] as number[], fill: [] as number[] }
 /** The camera calls this once a frame. The share eases, so nobody's coat thins at a stroke. */
 /** Real jewellery, from whoever makes it (the shop). `worn` is called whenever a body has been built or rebuilt, with its bones by name and at rest. While it is set, the stock pendant is left off for `jw_` ids, and the hat for a circlet. The bones, and anything hung on them, are dropped at the next rebuild. */
-export const adorn: { worn: null | ((root: THREE.Group, look: CritterLook, b: Body) => Body | void); /** what the mirror shows of your jewelry: a title and its buttons for each place you own something for */ row: null | ((ctx: Ctx, look: CritterLook, changed: () => void) => [string, HTMLElement][]) } = { worn: null, row: null }
+export const adorn: { worn: null | ((root: THREE.Group, look: CritterLook, b: Body, /** builds this body anew: something it wears was not ready and now is */ again: () => void) => Body | void); /** what the mirror shows of your jewelry: a title and its buttons for each place you own something for */ row: null | ((ctx: Ctx, look: CritterLook, changed: () => void) => [string, HTMLElement][]) } = { worn: null, row: null }
+/** Which bone each bone hangs from. */
+export const BONE_OF: Record<string, string> = { chest: 'hips', head: 'chest', earL: 'head', earR: 'head', tipL: 'earL', tipR: 'earR', armL: 'chest', foreL: 'chest', handL: 'chest', armR: 'chest', foreR: 'chest', handR: 'chest', tail0: 'hips', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2', tail4: 'tail3' }
 /** The jewelry of a look. A single piece in `necklace` that is not among them has been put on instead of them. */
 export const jewelsOf = (l: CritterLook): string[] => l.jewels && (!l.necklace || l.jewels.includes(l.necklace)) ? l.jewels : l.necklace?.startsWith('jw_') ? [l.necklace] : []
 export const newFrame = () => { social.d = social.next; social.next = 99; { const a = social.all; social.all = social.fill; social.fill = a; a.length = 0 }; const want = Math.max(0.42, Math.sqrt(4 / Math.max(4, crowd.here))); crowd.share += (want - crowd.share) * 0.08; crowd.here = 0 }
@@ -102,7 +104,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, shadow: boolean) => { const s = new THREE.SkinnedMesh(g, m); s.bind(skel, new THREE.Matrix4()); s.boundingSphere = sphere; s.castShadow = shadow; s.receiveShadow = true; body.add(s); return s }
   const v3 = (p: readonly number[]) => new THREE.Vector3(p[0], p[1], p[2])
   /** something worth seeing on the chest, or on the left arm: the paws keep out of its way */ let front = false, wrist = false
-  const closed = [0, 0], /** a raised tool leans away from the head */ leanOut = () => 0.6 * cl(-g('tool') * 1.4 - 0.2, 0, 1); let glider: THREE.Object3D | null = null, tool: THREE.Object3D | null = null, toolKind = ''
+  let gone = false; const closed = [0, 0], /** a raised tool leans away from the head */ leanOut = () => 0.6 * cl(-g('tool') * 1.4 - 0.2, 0, 1); let glider: THREE.Object3D | null = null, tool: THREE.Object3D | null = null, toolKind = ''
 
   function rebuild() {
     for (const o of [skin, fur, locks, bits, eyes, mouth, glass]) if (o) { body.remove(o); if (o === bits || o === eyes || o === mouth || o === glass) o.geometry.dispose() }
@@ -111,7 +113,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
     b = getBody(L.species); const d = b.def, R = d.rest, on = adorn.worn ? jewelsOf(L) : [], has = (r: RegExp) => on.some(id => r.test(id)), W = on.length ? { ...L, necklace: undefined, hat: has(/^jw_circlet/) ? undefined : L.hat, scarf: has(/^jw_(pendant|lock|clasp)/) ? undefined : L.scarf } : L; front = has(/^jw_(pendant|lock|clasp|brooch|belt)/); wrist = has(/^jw_(ring|bracelet)/)
     body.scale.setScalar(1); root.updateMatrixWorld(true)
     bones = BONES.map(n => { const o = new THREE.Bone(); o.name = n; return o })
-    const parent: Record<string, string> = { chest: 'hips', head: 'chest', earL: 'head', earR: 'head', tipL: 'earL', tipR: 'earR', armL: 'chest', foreL: 'chest', handL: 'chest', armR: 'chest', foreR: 'chest', handR: 'chest', tail0: 'hips', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2', tail4: 'tail3' }
+    const parent: Record<string, string> = BONE_OF
     BONES.forEach((n, i) => { const p = parent[n]; bones[i].position.copy(v3(R[n])); if (p) { bones[i].position.sub(v3(R[p as 'hips'])); bones[B[p as 'hips']].add(bones[i]) } else body.add(bones[i]) })
     const save = root.matrix.clone(), par = root.parent; par?.remove(root); const op = root.position.clone(), or = root.rotation.clone(), os = root.scale.clone(); root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.set(1, 1, 1); root.updateMatrixWorld(true)
     skel = new THREE.Skeleton(bones); root.position.copy(op); root.rotation.copy(or) /* the angles, not the quaternion: read back from one, a turn past 90 degrees comes as x and z upside down, and then yaw alone makes them walk backwards */; root.scale.copy(os); root.matrix.copy(save); par?.add(root)
@@ -126,7 +128,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
     const limb = (a: readonly number[], m: readonly number[], e: readonly number[], pole: THREE.Vector3, o: readonly number[]): Limb => { const A = v3(a), Mi = v3(m), E = v3(e); return { a: A.clone().sub(v3(o)), l1: A.distanceTo(Mi), l2: Mi.distanceTo(E), d1: Mi.clone().sub(A).normalize(), d2: E.clone().sub(Mi).normalize(), pole } }
     limbs = { aL: limb(R.armL, R.foreL, R.handL, new THREE.Vector3(0.75, -0.6, -0.35), R.chest), aR: limb(R.armR, R.foreR, R.handR, new THREE.Vector3(-0.75, -0.6, -0.35), R.chest), lL: limb(R.legL, R.shinL, R.footL, new THREE.Vector3(0.25, 0, 1), R.hips), lR: limb(R.legR, R.shinR, R.footR, new THREE.Vector3(-0.25, 0, 1), R.hips) }
     restF = v3(R.footL); api.height = d.top * L.size * d.phys.size * d.phys.tall; shade.scale.setScalar(L.size * d.phys.size * d.phys.wide); body.scale.setScalar(L.size * SIZE * b.def.phys.size)
-    { const p = adorn.worn?.(root, W === L ? L : { ...L, scarf: W.scarf }, b); if (p) { b = p; skin.geometry = b.skins[0]; if (fur) fur.geometry = b.furNear; if (locks && b.locks) locks.geometry = b.locks } }
+    { const p = adorn.worn?.(root, W === L ? L : { ...L, scarf: W.scarf }, b, () => { if (!gone) rebuild() }); if (p) { b = p; skin.geometry = b.skins[0]; if (fur) fur.geometry = b.furNear; if (locks && b.locks) locks.geometry = b.locks } }
   }
   const solve = (l: Limb, from: THREE.Vector3, to: THREE.Vector3, up: THREE.Bone, lo: THREE.Bone, end: THREE.Bone, stretch: number) => {
     T1.subVectors(to, from); let d = T1.length() || 1e-4; T1.divideScalar(d)
@@ -175,7 +177,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
     },
     mood(m) { mood = m }, talk(on) { talking = on }, lookAt(p) { look3 = p }, 
     setLook(l) { L = { ...l }; who = persona(L, hero); rebuild() },
-    dispose() { living.delete(api); skel.dispose(); for (const o of [bits, eyes, mouth, glass]) o?.geometry.dispose(); for (const m of [mSkin, mFur, mLock, mEye, mBits, mMouth]) m.dispose() },
+    dispose() { gone = true; living.delete(api); skel.dispose(); for (const o of [bits, eyes, mouth, glass]) o?.geometry.dispose(); for (const m of [mSkin, mFur, mLock, mEye, mBits, mMouth]) m.dispose() },
     update(dt, s) {
       if (dt <= 0) return; dt = Math.min(dt, 0.1); t += dt
       const speed = s.speed, swim = !!s.swimming, gliding = !!s.gliding, ground = s.grounded && !swim

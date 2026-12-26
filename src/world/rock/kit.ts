@@ -47,6 +47,26 @@ export function cleave(r: R, c: Cut[], n: V3, at: number, gap: number, slip: num
   b = [...b, { n: [-u[0], -u[1], -u[2]], d: -(k + gap / 2), w: .8 }]; return [[...c, { n: u, d: k - gap / 2, w: .8 }], b]
 }
 
+/** How narrow a solid is at a height, seen from the side it is narrowest on; 0 above its top. */
+function girth(c: Cut[], y: number) {
+  const l = hull([...c, { n: [0, 1, 0], d: y }], .004).at.filter(p => Math.abs(p[1] - y) < .01); if (l.length < 3) return { wide: 0, x: 0, z: 0 }
+  let wide = 1e9; for (let k = 0; k < 8; k++) { const a = Math.cos(k * .3927), b = Math.sin(k * .3927); let lo = 1e9, hi = -1e9; for (const p of l) { const q = p[0] * a + p[2] * b; lo = Math.min(lo, q); hi = Math.max(hi, q) } wide = Math.min(wide, hi - lo) }
+  return { wide, x: l.reduce((s, p) => s + p[0], 0) / l.length, z: l.reduce((s, p) => s + p[2], 0) / l.length }
+}
+/** Rock does not end in a tooth: whatever is narrower at the top than `share` of its middle has broken off there, on a slant. */
+export function blunt(r: R, c: Cut[], share = .4): Cut[] {
+  const ys = hull(c, .004).at.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), H = hi - lo, need = girth(c, lo + H * .5).wide * share, a = r() * 6.28, s = .12 + .22 * r()
+  if (girth(c, hi - H * .015).wide >= need) return c
+  for (let k = .04; k < .5; k += .04) { const y = hi - H * k, g = girth(c, y); if (g.wide < need) continue; const u = unit([Math.cos(a) * s, 1, Math.sin(a) * s]); return [...c, { n: u, d: u[0] * g.x + u[1] * y + u[2] * g.z, w: 1.2 }] }
+  return c
+}
+/** One great crack through a stone, and an edge gone beside it: the far part stands back a little and ends lower. `yaw`: the way its face looks. */
+export function crack(r: R, c: Cut[], yaw: number, /** what stands behind and would fill the crack: it breaks along the same plane */ behind: Cut[][] = []): { parts: Cut[][]; behind: Cut[][] } {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), at = hull(c, .004).at, size = Math.min(reach(c, [fz, 0, -fx]) + reach(c, [-fz, 0, fx]), Math.max(...at.map(p => p[1])) - Math.min(...at.map(p => p[1]))), way = r() < .5 ? 1 : -1
+  const n = unit([fz * way + fx * .18, .16 * (r() < .5 ? 1 : -1), -fx * way + fz * .18]), gap = size * .05, lo = -reach(c, [-n[0], -n[1], -n[2]]), k = lo + (reach(c, n) + -lo) * (.42 + .2 * r()), split = (q: Cut[]): [Cut[], Cut[]] => [[...q, { n, d: k - gap / 2, w: .8 }], [...q, { n: [-n[0], -n[1], -n[2]], d: -(k + gap / 2), w: .8 }]]
+  const [a, b] = split(c), far = (n: V3, by: number): Cut => { const u = unit(n); return { n: u, d: reach(b, u) - size * by, w: 1.2 } }
+  return { behind: behind.flatMap(q => reach(q, n) > k + size * .1 && reach(q, [-n[0], -n[1], -n[2]]) > -k + size * .1 ? split(q) : [q]), parts: [trim(a, [fx * .8 - fz * way * .5, .75, fz * .8 + fx * way * .5], size * (.13 + .08 * r()), 1.2), [...b, far([fx, .08, fz], .13 + .06 * r()), far([fx * .3 + fz * way * .3, 1, fz * .3 - fx * way * .3], .10 + .10 * r())]] }
+}
 export type Kind = 'big' | 'tall' | 'wedge' | 'slab' | 'lean' | 'over' | 'cap' | 'corner' | 'foot' | 'boulder0' | 'boulder1' | 'boulder2' | 'rubble0' | 'rubble1'
 const MAKE: Record<Kind, (r: R) => { solids: Cut[][]; size: V3; bevel: number; chip?: number }> = {
   big: r => { const s: V3 = [3.4, 3, 2.8], [a, b] = cleave(r, block(r, s, { flakes: 3 }), [1, .30, .22], .64, .03, .14); return { solids: [a, b], size: s, bevel: .15 } },

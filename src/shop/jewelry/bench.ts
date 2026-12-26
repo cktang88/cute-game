@@ -4,6 +4,9 @@ import type { Ctx } from '../../core/types.ts'
 import { lazyIcon } from '../../ui/journal.ts'
 import { uiIcon } from '../../ui/icons.ts'
 import { S, h, wear } from '../state.ts'
+import { leads } from '../../core/leads.ts'
+/** The workbox by the door (BOX in ../opening.ts, which imports this file): where every job that needs the bench points. */
+const BENCH = { x: -4.7, z: 72.4 }
 import { weave } from '../kit.ts'
 import { whenPainted } from '../painted.ts'
 import { CUTS, FAR_GEMS, SMOOTH, CUT_INFO, DETAILS, DETAIL_INFO, FINISHES, FINISH_INFO, FORMS, FORM_INFO, GEMS, GEM_INFO, METALS, METAL_INFO, QUALITY, SETTINGS, SETTING_INFO, USUAL, decode, encode, valueOf, type Cut, type Detail, type Finish, type Form, type Gem, type Metal, type Piece, type Setting, type Size, type Chain, CHAINS, chained, CHAIN_INFO, SIZES } from './spec.ts'
@@ -78,7 +81,7 @@ const CSS = `.sb{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340p
 .sb-sock button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--spruce)}.sb-sock .sb-out{width:auto;height:auto;border-radius:4px;background:none;box-shadow:none;font-size:var(--t-s);font-weight:700;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;padding:6px}
 .sb-cards button{position:relative}.sb .sb-shut{cursor:help}.sb-cards .sb-shut,.sb-cards .sb-shut:hover{background:none;box-shadow:inset 0 0 0 1.25px var(--line);color:var(--ink-soft)}.sb-cards .sb-shut img,.sb-gems .sb-shut img,.sb-cuts .sb-shut svg{opacity:.45}.sb-opts .sb-shut{opacity:.72;background:none;box-shadow:inset 0 0 0 1.25px var(--ink-faint);color:var(--ink)}.sb-opts .sb-shut.on{box-shadow:inset 0 0 0 2.5px var(--ink)}.sb .sb-shut.look{box-shadow:inset 0 0 0 2px var(--spruce)}.sb-soon{width:9px;height:9px;border-radius:50%;background:var(--marigold);box-shadow:0 0 0 1.25px var(--ink);display:inline-block;margin-left:7px}.sb-cards .sb-soon,.sb-gems .sb-soon{position:absolute;top:7px;right:7px;margin:0}.sb-gems .cell{position:relative}.sb-stage>.shop-how{position:absolute;left:14px;right:14px;bottom:14px;z-index:2}.sb-stage>.shop-how.up{bottom:auto;top:14px}.sb-side .shop-how{margin-top:8px;grid-column:1/-1}.sb-new{padding:1px 7px 2px;border-radius:3px;background:var(--marigold);color:var(--ink);font-size:13px;font-weight:800;line-height:1.3}.sb-cards .sb-new{position:absolute;top:5px;right:5px}.sb .tabs .sb-new{margin-left:7px}
 .sb-book button{padding:4px}.sb-book img{height:58px}.sb-side>.btn.quiet{align-self:center;padding-block:4px}
-.sb-foot{margin-top:auto;display:flex;align-items:center;gap:14px;position:sticky;bottom:-2px;z-index:2;padding:10px 0 4px;background:#cadacb;box-shadow:0 -1.25px 0 var(--line)}.sb-foot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:30px;pointer-events:none;background:linear-gradient(#cadacb00,#cadacb);opacity:min(1,calc(var(--down,0px) / 26px))}.sb-side.scroll{mask-image:none;scroll-padding:20px 0 96px}.sb-foot .soft{flex:1;line-height:1.25}
+.sb-order{flex:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:8px 12px;border-radius:4px;background:var(--marigold);color:var(--ink)}.sb-order span{font-size:var(--t-s)}.sb-foot{margin-top:auto;display:flex;align-items:center;gap:14px;position:sticky;bottom:-2px;z-index:2;padding:10px 0 4px;background:#cadacb;box-shadow:0 -1.25px 0 var(--line)}.sb-foot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:30px;pointer-events:none;background:linear-gradient(#cadacb00,#cadacb);opacity:min(1,calc(var(--down,0px) / 26px))}.sb-side.scroll{mask-image:none;scroll-padding:20px 0 96px}.sb-foot .soft{flex:1;line-height:1.25}
 @media (max-width:820px){.sb{grid-template-columns:minmax(0,1fr);height:auto}.sb-side{overflow:visible}.sb-foot{bottom:-20px;margin-bottom:-20px;padding-bottom:18px}.panel-body:has(.sb){scroll-padding-bottom:110px}.sb-stage{height:300px}}`
 let styled = false
 export function style(css: string) { const s = document.createElement('style'); s.textContent = css; document.head.append(s) }
@@ -135,6 +138,8 @@ export function openBench(ctx: Ctx) {
   const shown = () => ({ ...pick, sprig: pick.form === 'circlet' && !!pick.sprig && sprigs() > 0 || undefined, finish: pick.metal === 'grass' ? 'bright' as Finish : pick.finish, ...pad(), chain: links() ? pick.chain : undefined, size: pick.design ? pick.size : undefined, quality: 1 as const }), caption = (t: string, d: string) => { cap.replaceChildren(h('div', 'h1', t), h('div', '', d)) }
   let plain = false
   let phase: 'choose' | 'cut' | 'set' | 'done' = 'choose', cutTick: ((dt: number) => void) | null = null, onTap = () => {}, turn = 0, held = false, parts: Assembly | null = null
+  /** What somebody is waiting for, while the next step of it is to be done here (core/leads.ts); at most two, the followed one first. */
+  const ordered = () => leads.list('open').filter(l => l.step && l.spot && !l.spot.space && Math.hypot(l.spot.x - BENCH.x, l.spot.z - BENCH.z) < 2 && l.id !== 'workbox').sort((a, b) => +(b === leads.now) - +(a === leads.now)).slice(0, 2).map(l => { const e = h('div', 'sb-order'); e.append(h('b', '', l.step!.text), h('span', '', l.title)); return e })
   const sect = (t: string, note: string, body: Node) => { const s = h('section'), l = h('div', 'h2', t); l.append(h('span', '', note)); s.append(l, body); return s }
   const chips = <T extends string>(all: readonly T[], cur: T, label: (k: T) => string, ok: (k: T) => true | [Shut, string], set: (k: T) => void) => { const o = h('div', 'sb-opts'); for (const k of all) { const b = h('button', 'chip' + (k === cur ? ' on' : ''), label(k)), r = ok(k); b.onclick = () => { set(k); ctx.audio.play('ui-click'); choose() }; if (r !== true) lock(b, hints.hintFor(ctx, ...r)); o.append(b) } return o }
   /** Something you cannot have yet: it can be looked at like the rest, with mouse, keys or a finger, and says how to come by it. The large picture shows it meanwhile. */
@@ -189,7 +194,7 @@ export function openBench(ctx: Ctx) {
         sect('Detail', DETAIL_INFO[pick.detail].note, cards(DETAILS, pick.detail, k => DETAIL_INFO[k].label, k => S.details.includes(k), detail => ({ detail }), k => { pick.detail = k }))],
     }
     const work = loose.wants() && inv.count('aquamarine') ? [(() => { const d = h('div', 'card marigold'), b = h('button', 'btn main', 'Cut the aquamarine'); b.onclick = () => { pick.stones = ['aquamarine']; pick.cuts = ['round']; slot = 0; plain = true; cut() }; benchTest.plain = () => b.click(); d.append(h('div', 'h2', 'A stone for the wheel'), h('p', '', 'Round, and left plain. Nobody will ever see it.'), b); return d })()] : []
-    side.replaceChildren(tabs, ...work, ...pages[tab], foot)
+    side.replaceChildren(...ordered(), tabs, ...work, ...pages[tab], foot)
   }
   function cut() {
     phase = 'cut'; benchTest.phase = phase; ctx.audio.play('ui-open'); st.clear(); st.lean = 0.5; const g = pick.stones[0], shape = pick.cuts[0], final = facetsOf(shape) ?? roseFacets(), rough = roughFacets(7 + S.made * 13), done = Array<number>(8).fill(-1)

@@ -43,3 +43,6 @@ Judge of the first chalk (af101cf), eleven frames, five of them ours: shape 5.4,
 - White cliffs: smoother knobs under the turf, softer small form in low light, more masses that end half way up; the turf starts 2.6 m farther inland, because the ground's own step showed as pale plates beside the baskets.
 - Not done: beds running across neighbouring mountains; no judge has seen this round.
 - `WEDGED` in massif.ts: a boulder in each hollow that held the player. `node tools/ringwalk.mjs`: 0 faults in both parts, 4 lesser pockets still opened by the general rescue.
+- After the director's second look: one broad summit on the west peak, its neighbours well below (`GREAT`, `main` in massif.work.ts). No stone of the gorge or the mountains ends in a tooth (`blunt` in kit.ts); large gorge blocks have one crack that runs through what stands behind them too (`crack`).
+- `tools/ringwalk.mjs` on this state: one fault, 1.28 m sideways in one frame at 235.6,26.9,-12.8, high up behind the gorge; not repaired.
+
