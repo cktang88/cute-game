@@ -1,6 +1,7 @@
 /** Giving furniture back to the catalogue: what was bought, when and for how much. Gifts and things made by hand are not in here, so they stay. */
 import type { Ctx } from '../core/types.ts'
 import { S } from '../shop/state.ts'
+import { away } from './plan.ts'
 import { home } from './home.ts'
 import { FURN } from './items/index.ts'
 import { offered } from './shut.ts'
@@ -18,6 +19,6 @@ const LUCKY = ['smell', 'thin', 'ghost', 'summer'], SMALL = 160
 /** Once for a house saved before purchases were written down: what can only have been bought is entered as bought long ago. */
 export function openBooks(ctx: Ctx) {
   if (!home.unbooked) return; home.unbooked = false; const n = new Map<string, number>(), add = (id: string, k = 1) => n.set(id, (n.get(id) ?? 0) + k), luck = S.done.some(k => LUCKY.includes(k))
-  for (const l of [home.items, ...Object.values(home.sets).map(k => k.items)]) for (const p of l) if (p.room !== 'cafe' && p.room !== 'lighthouse') add(p.id); const bag = ctx.inventory.all().filter(i => FURN.has(i.id)); if (bag.length < FURN.size / 2) for (const i of bag) add(i.id, i.n) // half the catalogue in the bag was handed out by developer mode, not bought
+  for (const l of [home.items, ...Object.values(home.sets).map(k => k.items)]) for (const p of l) if (!away(p.room)) add(p.id); const bag = ctx.inventory.all().filter(i => FURN.has(i.id)); if (bag.length < FURN.size / 2) for (const i of bag) add(i.id, i.n) // half the catalogue in the bag was handed out by developer mode, not bought
   for (const [id, k] of n) { const f = FURN.get(id); if (!f || !(f.price > 0) || id.startsWith('_') || FREE.has(id) || offered(id) === 'no' || luck && f.price < SMALL) continue; for (let i = home.bought[id]?.length ?? 0; i < k; i++) (home.bought[id] ??= []).unshift([-1, f.price]) }
 }

@@ -17,6 +17,8 @@ export interface Body {
 export const bodies: Body[] = []
 /** On an errand of ours, and still glad to be spoken to. Anybody else who is busy at the stall is not. */
 export const willing = new Set<Body>()
+/** Needed for the story any minute now, by id: whoever borrows a neighbour for something of their own (a ride, a table, a swing) takes another. */
+export const needed = new Set<string>()
 /** While you look after the stall, customers are taken to have stepped back. */
 export const aside = { on: false, x: 92, z: 98 }
 export const body = (id: string) => bodies.find(b => b.v.id === id)!

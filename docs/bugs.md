@@ -35,6 +35,8 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T26 | One can start fishing from the moving winch basket; ride and rod then hold the player together | own a rod, ride the basket down, press E above the beach | 2 | wide country, tree crowns | fixed: nothing is offered during the ride, and nobody who is carried casts a line |
 | T27 | Dorrit runs up at any time of any game that has not begun the first task, and starts to talk without a key | old save without the footbridge task, wait 40 s | 2 | villagers | fixed: after the first hours of the first day she waves and waits for E (`play.mjs orders`) |
 | T28 | Esc during a held view (spyglass, lookout, a mended thing) opens Pause and leaves the view | look through the spyglass, press Esc | 3 | landmarks | fixed: Esc ends the view first (`tools/lenstest.mjs part=card`) |
+| T29 | "Stay for the dance" is never offered to somebody who stands beside a neighbour: "Talk to" always wins, and the green is full of neighbours | the Long Evening, stand next to Osric | 2 | villagers | fixed (`tools/scenes.mjs only=dance`) |
+| T30 | A picked flower is forgotten when the save is opened at another picture quality, and stands there again | pick, change the quality, reload | 3 | flora | fixed: kept in the save until it would have grown back |
 
 ## Gathering
 

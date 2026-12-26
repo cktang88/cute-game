@@ -17,6 +17,7 @@
 
 ## The owner's wishes of 26 December (these come first)
 - **"Can we make sandcastles in sand and beaches and skii and snowboard and ice skate in ice and snow w a ski lift."** Sandcastles on the Saltings' beach (house builds them, by hand, the tide has its say). Skis, snowboard, skates and a chairlift at Snow Cross in Whitecap: wide country the ground, play the feel, critters the poses, world snow and ice as materials. Snow Cross opens before the rest of Whitecap. Camera level and calm: the owner gets motion sick.
+- **"Can we please have Aurora at night in the snow region." "Not every night just occasionally."** About one night in four in Whitecap, real slow curtains that light the snow, the fur and the lake ice; a low glow over the mountains seen from the valley (world; sounds and music: audio).
 - **"Make sure there's lots of stuff to do in every new area, make sure none are wide open bare expanses."** No land opens emptier than the valley, measured with tools/bare.mjs (tester): nothing to do within 40 m, the largest empty circle, at most 25 seconds on foot between new things.
 
 ## The valley: threads to add between what is there
