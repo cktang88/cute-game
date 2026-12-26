@@ -270,3 +270,39 @@ Two fresh blind judges on six views, the second on what is on main. **Not passed
 - Asked for next: undersides less black and a warmer sunny side; the level beyond 24 m closer to the near one; other leaves, not only other shapes; low growth and litter at the foot.
 - Tried on the valley's round bushes and **not kept**: at that size the first build turned into a smooth lump with large leaves. The later build (small wall leaves, two layers) was not tried there.
 - Whole frame in the six Saltings views: high 1.4 to 2.7M, medium 0.8 to 2.0M, low 0.3 to 0.7M; calls up to 354 on high at (203,441). Close among thickets on high: up to 2.7M, 280 calls. Near level 2,800 to 6,300 triangles a plant, far 1,000 to 1,800.
+
+## Snow Cross: loaded firs (26 December)
+`snow.ts` (four fir shapes, bare rowan bushes), rules at the end of `lands.ts`, colour in the shade `SNOW_SHADE` in material.ts, shared by near trees and far pictures. See with `?wide=all`.
+- Firs stand in companies between the runs, along the blue one and close on the red one; from four spots counted, no trunk nearer than 4.6 m to a run's edge, none on the ice.
+- Brushing past a fir (one in three is frozen) drops part of its snow, from the top down. `MODE.snow` 4.2 is loose, 4.3 stays. The snow is back when the tile is sown again.
+- Two fresh blind judges. **Not passed.** After the second one: near and far trees now match in colour, berries are round, needles greener, falling lumps smaller. That state has not been judged.
+
+| | first build | second |
+|---|---|---|
+| shape | 6 | 6 |
+| snow | 4 | 5 |
+| needles | 4 | 4 |
+| berry shrubs | 3 | 3 |
+| grouping | 5 | 5 |
+| near and far | 4 | 4 |
+| close up | 2 | 3 |
+| brushing | 3 | 3 |
+| overall | 4 | 5 |
+
+- Asked for next: softer, lumpier pads; denser sprays on visible twigs; the shed boughs spring up, with powder and a pile below; more saplings at the edge of a group.
+- Whole frame, six views along the runs, high: 1.1 to 2.7M, up to 400 calls (at the top of the blue run, first picture after arriving). Medium and low were measured from other spots: 0.6 to 1.0M (first build) and 0.3 to 0.4M, leaving out the first picture after arriving (3.7M and 2.6M), which nobody has explained yet. Not tested: a real graphics card, a sledge.
+
+## Shore thickets, one more round
+Lighter undersides, three kinds of leaf, low growth and dead leaves at the foot, far level closer to the near one. The first try was flat and lost marks, so depth came back and leaves are fewer and larger. **Not passed.**
+
+| | before | first try | now |
+|---|---|---|---|
+| shape | 6 | 5 | 6 |
+| light and shade | 5 | 4 | 5 |
+| leaves | 5.5 | 5 | 5 |
+| from afar | 5 | 5 | 6 |
+| variety | 4.5 | 4 | 5 |
+| footing | 5 | 4 | 4 |
+| overall | 5.5 | 5 | 5 |
+
+- Asked for next: light on the whole clump that also holds in shadow, truly different species, thicker splayed stems and a soft shadow at the foot.
