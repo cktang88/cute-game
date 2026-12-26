@@ -155,7 +155,7 @@ Also in: the catalogue says what the room is worth and what is left; "Your pictu
 ## The second fresh player (3000 petals, own photograph)
 Rooms 8, choice 9, placing 6, own photograph 4 (their pictures were black: the tool draws nothing between pictures), money 8, come back 8. Started in a furnished house, so not the same task as the first.
 Fixed since: H16 to H18. A drag looks round unless it starts on the chosen piece. The room's name holds until one is well past its wall. Decorate reopens where it was closed. From above is always the same way up. R turns big pieces a quarter. Walls and floor lifts the eye to the wall. Photo mode shows exactly the 4:3 that is kept, turns the way decorating turns, says so when one is kept, and hides the quest. The reeds stand in mist, without a cut edge.
-Not ours: wheels of the flower cart by the hammock, Dorrit says Bramble House to everybody.
+Not ours: wheels of the flower cart by the hammock (looked for on 26 December at the valley's one hammock: no cart there now), Dorrit says Bramble House to everybody.
 All four starting houses, and Bramble House fully built, were walked by `src/house/dev/pockets.mjs [house|all] [full]`: every pocket, seat and bed can be left, each floor is one walkable area. tools/player.mjs keeps real photographs now.
 Next: a small step on the gamepad, with ui.
 
@@ -171,4 +171,4 @@ Next: a small step on the gamepad, with ui.
 Mended since: dragging, "Face me" (0 of 964 places through a wall), the album (large view, back to the same shot), settings kept, zoom and tilt marked. Not played again since. Open: soft focus on low (world's pipeline.ts), its strength, dotted things close to the lens, more than two poses.
 
 ## Before the door, and in new rooms
-Wall and floor textures go to the card when the player walks towards the door from within 15 m, one a frame (`coming`, `bring` in index.ts). New rooms come with two lanterns. `wayTo(room, x, z)` in plan.ts is the next door or stair for a mark.
+Wall and floor textures go to the card when the player walks towards the door from within 15 m, one a frame (`coming`, `bring` in index.ts). New rooms come with two lanterns. `signs.ts` hangs a painted board over every way through (one mesh, one picture for all; where a picture hangs already it wins). `wayTo(room, x, z)` in plan.ts is the next door or stair for a mark.
