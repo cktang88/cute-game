@@ -21,7 +21,7 @@ const RELIEF = `{ // broad faces are chased all over, fine wire is left polished
 export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
   const old = f === 'old' && m !== 'grass', k = m + (m === 'grass' ? '' : q) + (old ? 'old' : ''); let r = mats.get(k); if (r) return r
   r = m === 'grass' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })
-    : new THREE.MeshStandardMaterial({ vertexColors: true, color: old ? m === 'gold' ? '#f0a236' : '#969da8' : m === 'gold' ? '#ffba48' : '#b9c1cf', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.24, 0.13, 0.07][q], envMap: studioEnv() })
+    : new THREE.MeshStandardMaterial({ vertexColors: true, color: old ? m === 'gold' ? '#dc9b42' : '#969da8' : m === 'gold' ? '#f3b25a' : '#b9c1cf', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.24, 0.13, 0.07][q], envMap: studioEnv() })
   if (m !== 'grass') r.onBeforeCompile = sh => {
     // metal is nothing but what it reflects, so it reads the studio itself, sharp, and not the small blurred copy
     sh.uniforms.uStudio = { value: studioEnv() }
@@ -68,7 +68,7 @@ function extra(k: 'pearl' | 'enamel' | 'silk') {
   }
   mats.set(k, r); return r
 }
-const amp = (k: string) => k.startsWith('silver') ? 1.05 : k === 'pearl' ? 0.3 : k === 'enamel' ? 0.42 : k === 'silk' ? 0.2 : 1.5
+const amp = (k: string) => k.startsWith('silver') ? 1.05 : k === 'pearl' ? 0.3 : k === 'enamel' ? 0.42 : k === 'silk' ? 0.2 : 1.12
 /** Keeps metal and stones in step with the hour. Called once a frame by the shop. */
 export function jewelTick() {
   jewelLight.value = 1 - 0.52 * uniforms.uNight.value

@@ -13,9 +13,11 @@ What is here (`src/shop/jewelry`): 13 forms, 108 designs, 4 sizes, 8 chains.
 
 Judges (8 needed in every category): earrings 6.3, rings 6.0, necklaces 6.0 (worn: 4), all after two rounds and before the work on worn pieces and metal. None passed. The other forms have not been judged.
 
-Worn has judge rounds of its own: 3.5, 3, then 4 (third round: craft 6, proportion 6, material 5, variety 7, style 5). None passed. Rounds 4 and 5 wait until the material has a new approach: tuning did not move it in three rounds.
+Worn has judge rounds of its own: 3.5, 3, 4, then 4 (fourth round: craft 6, proportion 5, material 5.5, variety 7, style 5, worn 4). None passed. One round is left. The fourth came after the new metal and stone, and it moved material by half a point: what holds the score down is how pieces sit in fur, and thin parts that break up at a distance.
 
-Since the third judge: `node src/shop/dev/fit.mjs` dresses all twelve animals in all 108 designs and measures them on the bent skin (1,296 dressings, 5 to 7 minutes). None floats or stands off. Open: 15 dressings with more than a third of their stones partly in the skin, seven designs of them on the frog or the otter. The test allows for the length of the coat and for a few hidden stones at the back; it knows one of each design, on one size of animal.
+Metal and stone: broad metal is chased with raised scrolls over a dark ground, thin wire stays polished, enamel lies over the same work, cut stones show light beside dark, cabochons hold a window. Shaders in `smith.ts` and `gems.ts`.
+
+`node src/shop/dev/fit.mjs` dresses all twelve animals in all 108 designs and measures them on the bent skin (1,296 dressings, 5 to 7 minutes). It did not look for stones that had lost their metal until the end of December; two hairpins had them on every animal, now fixed and tested. Open: 10 dressings with more than a third of their stones partly in the skin (rings cocktail, open, beads; brooch fibula; anklet charm; ear cuff wing), left alone: in the four looked at, the hidden stones are on the far side. The test allows for the length of the coat, and knows one of each design on one size of animal.
 
 The bench by real keys and mouse: `node src/shop/dev/keys.mjs` (letter, Esc and reload at the wheel, empty bag, full bag, every form and design pressed, thirteen pieces made, wearing, an old save).
 
@@ -23,4 +25,4 @@ Developer mode, Jewelry, "Try every design": all 108 on one page, in every size 
 
 Pearl, sea glass and carnelian can be set (only with `?wide`, and the bench shows them once one is in the bag). Pearl and sea glass are never cut with corners.
 
-Still to do: a different approach to metal and stone; tighter contact shadows; judge rounds for the forms never judged; drops that swing on the bench and when worn; a blind player at the bench; the other gems and metals of the wide country, and the great heart settings.
+Still to do: earrings hooked through the ear itself; a ring that closes; fur over the edges and tight shadows; thicker chains and strands when worn; judge rounds for the forms never judged; drops that swing on the bench and when worn; a blind player at the bench; the other gems and metals of the wide country, and the great heart settings.
