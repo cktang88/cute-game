@@ -140,3 +140,16 @@ Every work and puzzle was played with the real E key and disturbed at each step:
 | E6 | The great light once did not take the key while three tests ran at once | Not repeated in later runs | ? | explore | open |
 
 By design: the frogs, the Listening Stones and the crystals begin their tune again after a reload. All three can still be finished.
+
+## Jewelry
+
+Found by `node src/shop/dev/fit.mjs`, every design on every animal, measured on the posed skin. The bench itself was played by real keys with `node src/shop/dev/keys.mjs` and nothing broke.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| J1 | Rings and bracelets stand round the wrist like a hoop | Wear one, look from the side | 2 | jewelry | fixed, `fit.mjs`: the bent wrist is half as thick as it was modelled |
+| J2 | Earrings hang beside the ear and not from it on the deer, mouse, owl and frog | Wear a cluster | 2 | jewelry | fixed, `fit.mjs` |
+| J3 | Anklets lie round the foot like a hoop | Wear one with charms | 2 | jewelry | fixed, `fit.mjs` |
+| J4 | Watch and buckle hang clear of their belt, brooches slip under the chin, ear cuffs miss small ears | Wear them on otter or badger | 2 | jewelry | fixed, `fit.mjs` |
+| J5 | The bells of the longevity lock are lost in the mouse | Mouse, cloud lock | 3 | jewelry | fixed, looked at |
+| J6 | Some stones lie partly in the skin: circlets and pins on the frog, three rings on otter, badger, hedgehog, bunny or squirrel | `fit.mjs` | 3 | jewelry | open, 15 of 1,296 |
