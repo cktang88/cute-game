@@ -1,11 +1,11 @@
 import type { Jet } from '../glass/flow.ts'
 import type { GlassKind, Tool } from '../glass/scene.ts'
 import { C } from '../state.ts'
-export type MenuId = 'americano' | 'longblack' | 'icedlatte' | 'icedamericano' | 'coldbrew' | 'cortado' | 'cappuccino'
+export type MenuId = 'americano' | 'longblack' | 'icedlatte' | 'icedamericano' | 'coldbrew' | 'cortado' | 'cappuccino' | 'longjing'
 export type Dye = Jet['dye']
 /** One thing that goes in. */
-export interface Add { what: 'ice' | 'pour' | 'stir'; tool?: Tool; dye?: Dye; /** how full the glass is when it is enough, 0..1; for ice, how many */ to: number; /** before, and while it runs */ say: [string, string]; /** a stir may be left out */ or?: string; /** how pale and thick what floats afterwards is */ crema?: number; foam?: number; /** hot on ice */ cracks?: boolean; /** how fast it runs, 1 is a jug */ rate?: number }
-export interface Recipe { id: MenuId; /** on the slate, and in a sentence */ name: string; one: string; /** one line about it, for the slate */ about: string; glass: GlassKind | null; milk: boolean; cold: boolean; shot: boolean; /** the milk is steamed first */ steam: boolean; /** how fast it becomes one colour by itself */ even: number; /** how dark the coffee looks in it */ strong?: number; /** the colour of its foam */ top?: [number, number, number]; /** petals over a plain coffee */ more: number; adds: Add[]; /** cups to have made for people before it is on the slate */ after: number; done: [string, string][] }
+export interface Add { what: 'ice' | 'pour' | 'stir' | /** pinches of tea, how many */ 'leaf' | /** nothing to do, that many seconds */ 'wait'; tool?: Tool; dye?: Dye; /** how full the glass is when it is enough, 0..1; for ice, how many */ to: number; /** before, and while it runs */ say: [string, string]; /** a stir may be left out */ or?: string; /** how pale and thick what floats afterwards is */ crema?: number; foam?: number; /** hot on ice */ cracks?: boolean; /** how fast it runs, 1 is a jug */ rate?: number }
+export interface Recipe { id: MenuId; /** on the slate, and in a sentence */ name: string; one: string; /** one line about it, for the slate */ about: string; glass: GlassKind | null; milk: boolean; cold: boolean; shot: boolean; /** the milk is steamed first */ steam: boolean; /** out of the tea tin, not the coffee */ tea?: boolean; /** how fast it becomes one colour by itself */ even: number; /** how dark the coffee looks in it */ strong?: number; /** the colour of its foam */ top?: [number, number, number]; /** petals over a plain coffee */ more: number; adds: Add[]; /** cups to have made for people before it is on the slate */ after: number; done: [string, string][] }
 const WATER: Dye = [0, 0, 0, 0], SHOT: Dye = [1, 0, 0, 0], MILK: Dye = [0, 1, 0, 0], BREW: Dye = [0.62, 0, 0, 0]
 const ice = (n: number, say: string): Add => ({ what: 'ice', to: n, say: [say, 'Tap for one, or hold.'] })
 export const MENU: Record<MenuId, Recipe> = {
@@ -28,6 +28,11 @@ export const MENU: Record<MenuId, Recipe> = {
     { what: 'pour', tool: 'shot', dye: SHOT, to: 0.42, crema: 0.9, say: ['The coffee, into the small glass. Hold to tip it in.', 'All of it.'] }, { what: 'pour', tool: 'milk', dye: MILK, to: 0.84, crema: 0, foam: 0.11, rate: 0.75, say: ['As much milk as there is coffee. Hold to pour.', 'It turns over once, and then it is caramel.'] }],
     done: [['A cortado', 'Half and half, and quite firm about it.']] },
   cappuccino: { id: 'cappuccino', name: 'Cappuccino', one: 'a cappuccino', about: 'Coffee and milk under a good thick blanket.', glass: null, milk: true, cold: false, shot: true, steam: true, even: 0, more: 6, after: 1, adds: [], done: [] },
+  // the way it is drunk in Hangzhou: from a plain glass, for the sake of the leaves. A little water, the tea, a wait, and the rest from high up
+  longjing: { id: 'longjing', name: 'Longjing', one: 'a glass of Longjing', about: 'Flat green leaves in a plain glass, with spring water from the Terraces. One watches it first.', glass: 'tall', milk: false, cold: false, shot: false, steam: false, tea: true, even: 3, more: 6, after: 3, adds: [
+    { what: 'pour', tool: 'water', dye: [0, 0, 0.03, 0], to: 0.2, say: ['A little spring water, not quite boiling. Hold to pour.', 'Only the bottom of the glass.'] }, { what: 'leaf', to: 3, say: ['Now the tea. Tap for a pinch of leaves.', 'Another pinch. Three will do.'] }, { what: 'wait', to: 2.6, say: ['Wait. They drink first.', 'Wait. They drink first.'] },
+    { what: 'pour', tool: 'water', dye: [0, 0, 0.2, 0], to: 0.8, rate: 0.8, say: ['Now from as high as you can. Hold to pour, and move up.', 'High up, so that they dance.'] }, { what: 'wait', to: 3.4, say: ['Leave it be. They are looking for their places.', 'Leave it be. They are looking for their places.'] }],
+    done: [['Longjing', 'Some hang, some stand, and nobody is in a hurry. When it is half empty, one pours it full again.'], ['Longjing', 'Every leaf on its feet. It smells of chestnuts and of a warm pan. When it is half empty, one pours it full again.']] },
 }
 export const MENUS = Object.keys(MENU) as MenuId[]
 /** On the slate already? */
@@ -35,7 +40,7 @@ export const known = (id: MenuId) => C.served >= MENU[id].after
 /** What stands in the way of making it now, in words; null if nothing does. */
 export function lacks(id: MenuId, day: number, hour: number): string | null {
   const m = MENU[id]; if (!known(id)) { const n = m.after - C.served; return `After ${n} more cup${n === 1 ? '' : 's'} for other people.` } if (m.milk && !C.milk) return 'The milk jar is empty.'
-  if (id === 'coldbrew') return brewReady(day, hour) ? null : C.brew.cups ? 'Steeping. It is ready in the morning.' : 'The cold jar is empty. Fill it tonight, and it is ready in the morning.'; return C.beans ? null : 'The coffee tin is empty.'
+  if (id === 'coldbrew') return brewReady(day, hour) ? null : C.brew.cups ? 'Steeping. It is ready in the morning.' : 'The cold jar is empty. Fill it tonight, and it is ready in the morning.'; if (m.tea) return C.tea ? null : 'The tea tin is empty.'; return C.beans ? null : 'The coffee tin is empty.'
 }
 /** The jar has stood overnight. */
 export const brewReady = (day: number, hour: number) => C.brew.cups > 0 && (Math.floor(day) - C.brew.day >= 2 || Math.floor(day) - C.brew.day === 1 && hour >= 5)
