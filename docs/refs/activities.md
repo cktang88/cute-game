@@ -15,9 +15,9 @@ One activity for each place, one to five minutes, repeatable, that fits the plac
 | Glimmer Grotto | the singing crystals | the chamber stays lit | puzzle done; free play after it to improve |
 | The Listening Stones | striking the stones; **playing with others** once the riddle is done | a tune the stones hum at dusk | striking done; company to do |
 | Broken Aqueduct | the three gates; **bark boats** down the channel to the fountain | boats that collect in the fountain bowl | gates done; boats to do |
-| Lavender Steps | **cutting and bundling** along the rows | bundles, scent bags for the house | to do |
+| Lavender Steps | cut stems in the rows, wind and tie a bundle at the table under the wisteria | it hangs from the beam; dry after two days, and then a scent bag | done (play) |
 | Steaming Terraces | soaking in the pools; **talk** with whoever else is in | talk that is heard nowhere else | soaking done (explore); talk to do |
-| Lamplight Hollow | drumming on the stems, bouncing; **from cap to cap** | caps you have been on stay lit for the night | drum and one cap done; the rest to do |
+| Lamplight Hollow | from cap to cap: every big cap gives your weight back, more with jump held | the caps you have been on stay lit until morning | done (play) |
 | Blossom Walk | **a picnic** and drawing what is in front of you | the drawing, to hang at home | to do |
 | Kite Overlook | five kites, seven hoops, your own kite; telescope | patterns, a kite of your own | done (play) |
 | Tilly's Mill | milling your wheat; the bell | flour | done (gather, explore) |

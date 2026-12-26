@@ -31,3 +31,10 @@ Ears: developer mode, Music (Mix, scenes, held sounds). Barnaby's search calls `
 - **Room**: music encoded once more from the original files, one step smaller: 80.3 MB of 90 with everything above.
 - Swing: `rope`.
 - Nobody has listened to any of it.
+
+## The Saltings: 26 December
+- `ask` is the light's question (D, A, F sharp, B: it ends on a note that waits); `answer` is the same four an octave up, uneven, with a breath before the third, and carries across the country. Call `quiet(8)` first, so that no music is in another key.
+- `held('lens')`: level is how fast the great lens turns, tone how near the light is to looking at you. `mirror-wake` 9 s, `sea-in` 12 s (a recorded wave, slowed). `crab`, `crab-take`; the row (`crabs-lined`) is played from here.
+- Bread: `dough`, `dent`, `oil`, `crust`. Ground: `step-sand`, `step-snow` (recorded), for critters to choose.
+- Walked in the running game with `?wide`: woods in the valley, gulls from the Chalk Gap, surf 0.12 at the lighthouse to 0.55 at the mirror with the tide out. That needs the distance to the sea, which wide country is asked for; until then all the Saltings hear a middling surf.
+- Nobody has listened.

@@ -4,6 +4,8 @@ import { leads, type LeadStatus, type Spot, type Step } from '../core/leads.ts'
 import { valley, type Work } from '../core/valley.ts'
 import { found, state as explored } from '../explore/state.ts'
 import { mending } from '../explore/mend.ts'
+import { lanes } from '../explore/lanes.ts'
+import { helping } from '../explore/site.ts'
 import { seamList } from '../gather/seams.ts'
 import { POIS } from '../world/layout.ts'
 import { CALLS } from './after.ts'
@@ -18,7 +20,7 @@ import { BOARD, WANTS } from './wants.ts'
 import { eveningOn } from './evening.ts'
 import { lostDue, SHEETS, TREE } from './lost.ts'
 import { LETTER } from './people/lost.ts'
-import { BEARING, FOUNT, hear, MILL, WHEEL } from './works.ts'
+import { BEARING, BELL, FOUNT, hear, MILL, WHEEL } from './works.ts'
 
 let c: Ctx
 const poi = (id: string, r = 0): Spot => { const p = POIS.find(q => q.id === id)!; return r ? { x: p.x, z: p.z, r } : { x: p.x, z: p.z } }
@@ -29,6 +31,12 @@ const PLANKS = [{ x: 53.2, z: 39.6 }, { x: 34.2, z: 68 }, { x: 37.3, z: 87.4 }]
 const at = (id: string): Spot => { const b = body(id), p = b.inside ? b.v.home : b.pos; return { x: Math.round(p.x / 2) * 2, z: Math.round(p.z / 2) * 2 } }
 const gone = (k: typeof S.tale.done[number]) => S.tale.done.includes(k), has = (id: string) => c.inventory.count(id) > 0, made = (ok: (id: string) => boolean) => c.inventory.all().some(i => ok(i.id)), silver = (id: string) => fits(decode(id))
 const nearest = (gem: string, to: { x: number; z: number }): Spot => { let b = poi('pier', 30), d = 1e9; for (const s of seamList) if (s.gem === gem) { const q = Math.hypot(s.x - to.x, s.z - to.z); if (q < d) { d = q; b = { x: s.x, z: s.z, r: 14 } } } return b }
+
+/** Where explore put something, or near enough. */
+const site = (id: string, or: Spot): Spot => { const s = helping.sites.find(q => q.id === id); return s ? { x: s.x, z: s.z } : or }
+const tally = (k: string) => explored.tally[k] ?? 0
+/** The nearest end of the nearest lane that is still dark. */
+const darkLane = (): Spot => { const P = c.player.position; let b: Spot = HOME, d = 1e9; for (const l of Object.values(lanes)) if (!l.lit) for (const [x, z] of [l.from, l.to]) { const q = Math.hypot(P.x - x, P.z - z); if (q < d) { d = q; b = { x, z } } } return b }
 
 interface Plot { id: string; title: string; who: string; letter?: string; main?: boolean; /** its letter may be sent */ due(): boolean; begun(): boolean; done(): boolean; at(): Spot | null; steps(): Step[]; /** does not wait for a morning */ now?: true }
 /** In the order they are sent. */
@@ -59,6 +67,16 @@ const PLOT: Plot[] = [
     steps: () => [...(valley.has('wheel') ? [] : [{ text: 'Get the waterwheel turning', done: false, at: WHEEL }]), { text: 'Set the three sluice gates', done: false, at: poi('arches') }] },
   { id: 'mill', title: 'No wind at the mill', who: 'Bettony', main: true, letter: 'Tilly says there\'s no wind again today, pet, and I\'ve had to put a jar on this letter to write it.\nGo up to the mill and look at it, would you, and then talk to her? She might say it to you. You\'re new. The rest of us have been agreeing with her for seven years, and I don\'t think any of us knows how to stop.', due: () => valley.has('fountain'), begun: () => S.known.includes('mill'), done: () => valley.has('mill'), at: () => MILL,
     steps: () => { const n = mending.step('mill'), cloth = S.did.includes('w-mi-cloth') || n > 0, up = Math.min(4, n); return [{ text: 'Talk to Tilly about the wind', done: cloth || S.did.includes('w-mi-t1'), at: at('tilly') }, { text: 'Ask Isolde what is in her trunk', done: cloth, at: at('isolde') }, { text: 'Hang the sails on the mill', count: `${up} of 4`, done: up === 4, at: MILL }, { text: 'Turn the mill to face the wind', done: n > 4, at: MILL }, { text: 'Let off the brake', done: false, at: MILL }] } },
+  { id: 'bell', title: 'A bell on a quilt', who: 'Sable', main: true, letter: 'This village has a bell for mist. On the night that Barnaby was out, it did not ring, and I went up the belfry to ask it why.\nIt is on the floor. It has been laid on a quilt, and somebody has tucked in the corners.\nI have asked Wick. He told me that he was mending a hinge. He was not near a hinge. I believe that he would sooner tell you.', due: () => valley.has('lost'), begun: () => S.known.includes('bell') || mending.step('bell') > 0, done: () => valley.has('bell'), at: () => BELL,
+    steps: () => { const note = !!tally('be-note'), hour = !!tally('be-hour'), up = Math.min(3, tally('be-up')); return [{ text: 'Talk to Wick about the bell', done: S.did.includes('w-be-w1') || mending.step('bell') > 0, at: at('wick') },
+      ...(note || found.has('stones') ? [] : [{ text: 'Play the Listening Stones', done: false, at: poi('stones') }]), { text: 'Take the fork from the Stones', done: note, at: site('bell-note', poi('stones')) },
+      ...(hour || found.has('sundial') ? [] : [{ text: 'Try the sundial at sunset', done: false, at: site('sundial', poi('overlook')) }]), { text: 'Take the hour from the sundial', done: hour, at: site('bell-hour', poi('overlook')) },
+      { text: 'Pull the bell up to its hook', count: `${up} of 3`, done: up === 3, at: BELL }, { text: 'Tune the bell to the fork', done: !!tally('be-tuned'), at: BELL }, { text: 'Set the bell going', done: false, at: BELL }] } },
+  { id: 'lamps', title: 'The dark lanes', who: 'Osric', main: true, letter: 'You will forgive a letter. I could tell you this on the pier, but I find that I never do.\nOn the night of the mist I could see from my bench as far as the fourth lantern, and after that nothing whatever, all the way to the mill. There are lamps along the lanes. There is one by your own gate. You will not have noticed, because they are out.\nI should like to tell somebody why. I am on the pier most evenings.', due: () => valley.has('bell'), begun: () => S.known.includes('lamps') || mending.step('lamps') > 0, done: () => valley.has('lamps'), at: () => at('osric'),
+    steps: () => { const glass = !!tally('lm-glass'), jar = !!tally('lm-flies'), n = Object.values(lanes).filter(l => l.lit).length; return [{ text: 'Talk to Osric about the lamps', done: S.did.includes('w-la-o1'), at: at('osric') },
+      ...(glass || found.has('grotto') ? [] : [{ text: 'Play the Grotto its own notes', done: false, at: poi('grotto') }]), { text: 'Take the lamp glass at the Grotto', done: glass, at: site('lampglass', poi('grotto')) },
+      ...(jar || found.has('frogs') ? [] : [{ text: 'Drum with the frogs after 18:00', done: false, at: site('frogs', poi('mushrooms')) }]), { text: 'Hold out the jar after 18:00', done: jar, at: site('lampjar', poi('mushrooms')) },
+      { text: 'Walk the dark lanes with the jar', count: `${n} of 3`, done: false, at: darkLane() }] } },
 ]
 /** For letters that other folders write: they wait their turn in the same post, after ours. The lead itself is theirs to add; it is 'new' once `sent` is true. */
 const later: { id: string; due(): boolean }[] = []
@@ -86,8 +104,8 @@ let slow = 0, sentAt = -1e9
 export function leadsTick(ctx: Ctx, dt: number) {
   if ((slow += dt) < 0.5) return; slow = 0; const P = ctx.player.position, D = Math.floor(ctx.clock.day)
   if (ctx.space.id === 'world') for (const [w, q, r] of SITES) if (!valley.has(w) && !S.known.includes(w) && Math.hypot(P.x - q.x, P.z - q.z) < r) known(w)
-  if (leads.now?.id === 'workbox' && leads.auto && !S.opening) { const o = leads.list().find(l => l.main && l.id !== 'workbox' && l.state !== 'done'); if (o) leads.follow(o.id) } // you may still choose the box yourself
+  if (leads.now?.id === 'workbox' && leads.auto && (!S.opening || D >= 3 /* opened and left lying */)) { const o = leads.list().find(l => l.main && l.id !== 'workbox' && l.state !== 'done'); if (o) leads.follow(o.id) } // you may still choose the box yourself
   const next: { id: string; now?: true } | undefined = PLOT.find(p => !S.mail[p.id] && !p.done() && !p.begun() && p.due()) ?? later.find(q => !sent(q.id) && q.due()); if (!next || ctx.ui.openPanel) return
-  if (next.now || !active() || (PLOT.some(p => p.id === next.id) ? S.plotDay ?? 0 : S.mailDay) < D && ctx.clock.hour >= 7 /* a letter from the café or the bakery does not use up the story's turn */ || ctx.time - sentAt > 300 && !leads.list('new').some(l => l.unread)) { sentAt = ctx.time; S.mail[next.id] = D; S.mailDay = D; if (PLOT.some(p => p.id === next.id)) S.plotDay = D; leads.refresh(); if (!S.opening && leads.now?.id === 'workbox') leads.follow(next.id) /* a box nobody opens does not stand in front of the story */ }
+  if (next.now || !active() || (PLOT.some(p => p.id === next.id) ? S.plotDay ?? 0 : S.mailDay) < D && ctx.clock.hour >= 7 /* a letter from the café or the bakery does not use up the story's turn */ || ctx.time - sentAt > 300 && !leads.list('new').some(l => l.unread)) { sentAt = ctx.time; S.mail[next.id] = D; S.mailDay = D; if (PLOT.some(p => p.id === next.id)) S.plotDay = D; leads.refresh(); if (!S.opening && leads.now?.id === 'workbox' && PLOT.some(p => p.id === next.id && p.main)) leads.follow(next.id) /* a box nobody opens does not stand in front of the story */ }
 }
 export const leadsTest = { PLOT }

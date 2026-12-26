@@ -21,7 +21,7 @@ const ACT: Record<Mood, Act> = {
 }
 interface Face {
   /** eyes: half the distance between them, height, radius */ eyes: [number, number, number]; iris?: string; lid: string; /** the fur behind the eye is dark */ dark?: boolean
-  brow: string; browY?: number; mouth: [number, number]; mouthInk?: string; blush?: string; beak?: boolean; teeth?: boolean; /** a resting droop of the lids: how unimpressed they are by nature */ rest?: number; /** the furthest a brow can rise before it meets a hat */ raise?: number; slit?: boolean; lashes?: boolean; /** drawn over the eyes */ specs?: string; browW?: number; /** held up in front */ prop?: string; lift?: number; /** size in the frame */ scale?: number
+  brow: string; browY?: number; mouth: [number, number]; mouthInk?: string; blush?: string; beak?: boolean; /** a puffin's, deep and banded */ bill?: boolean; teeth?: boolean; /** a resting droop of the lids: how unimpressed they are by nature */ rest?: number; /** the furthest a brow can rise before it meets a hat */ raise?: number; slit?: boolean; lashes?: boolean; /** drawn over the eyes */ specs?: string; browW?: number; /** held up in front */ prop?: string; lift?: number; /** size in the frame */ scale?: number
   /** an expression nobody else has: how it is held, which mood lends the mouth, and what is drawn instead of the usual things. `slow` closes the eyes and opens them again */
   own?: { act: Partial<Act>; as?: Mood; mouth?: Mood; prop?: string; front?: string; slow?: boolean }
   back?: (a: Act) => string; body: string; ear?: string; earAt?: [number, number]; head: string; over?: string; nose?: string; top?: string; front?: string
@@ -44,6 +44,11 @@ function brow(f: Face, a: Act, i: 0 | 1) {
   return line(`M${n1(x - s * r * 0.95)} ${n1(y - t * 0.8)}Q${n1(x)} ${n1(y - 3.5)} ${n1(x + s * r * 0.95)} ${n1(y + t * 0.55 + 1)}`, f.brow, f.browW ?? 5.4)
 }
 function mouth(f: Face, m: Mood) {
+  if (f.bill) { // slate at the root, a yellow seam, then red; the lower half drops when it opens
+    const o = m === 'happy' ? 9 : m === 'surprised' ? 15 : m === 'sleepy' ? 5 : 0, d = m === 'sad' ? 3 : 0, t = m === 'smug' ? 4 : 0, ring = `stroke="${K}" stroke-width="2.2" stroke-linejoin="round"`
+    return (o ? fill(`M84 111Q100 118 116 111L108 ${128 + o}Q100 ${136 + o} 92 ${128 + o}z`, K) + fill(`M90 ${119 + o * 0.7}Q100 ${114 + o * 0.7} 110 ${119 + o * 0.7}L106 ${129 + o}Q100 ${134 + o} 94 ${129 + o}z`, RUST, ring) : fill(`M85 ${111 + d}Q100 ${118 + d} 115 ${111 + d}L${107 + t} ${127 + d}Q${100 + t} ${133 + d} ${93 + t} ${127 + d}z`, RUST, ring))
+      + fill(`M100 ${78 + d}Q113 ${80 + d} 119 ${97 + d}Q121 ${110 + d} 112 ${117 + d}Q${106 + t} ${124 + d} ${100 + t} ${124 + d}Q${94 + t} ${124 + d} 88 ${117 + d}Q79 ${110 + d} 81 ${97 + d}Q87 ${80 + d} 100 ${78 + d}z`, RUST, ring) + fill(`M100 ${79 + d}Q112 ${81 + d} 117.500 ${95 + d}Q100 ${89 + d} 82.500 ${95 + d}Q88 ${81 + d} 100 ${79 + d}z`, '#6f86a0') + line(`M82 ${97 + d}Q100 ${91 + d} 118 ${97 + d}`, GOLD, 4) + line(`M86 ${106 + d}Q100 ${101 + d} 114 ${106 + d}M91 ${113.5 + d}Q100 ${110 + d} 109 ${113.5 + d}`, '#a63a1c', 2.2) + both(dot(80, 108 + d, 4.2, GOLD, 5.2))
+  }
   if (f.beak) { // a beak has two halves and no lips
     const y = f.mouth[0], w = f.mouth[1], open = m === 'happy' ? 13 : m === 'surprised' ? 17 : m === 'sleepy' ? 8 : 0, d = m === 'sad' ? 4 : 0
     return (open ? fill(`M${100 - w * 0.8} ${y + 3}L100 ${y + 10 + open}L${100 + w * 0.8} ${y + 3}z`, K) + fill(`M${100 - w * 0.4} ${y + 7}L100 ${y + 6 + open}L${100 + w * 0.4} ${y + 7}z`, RASP) : '') + fill(`M${100 - w} ${y + d}Q100 ${y - 9 + d} ${100 + w} ${y + d}Q${100 + w * 0.5} ${y + 8 + d} ${m === 'smug' ? 104 : 100} ${y + (open ? 11 : 17) + d}Q${100 - w * 0.5} ${y + 8 + d} ${100 - w} ${y + d}z`, GOLD, `stroke="${K}" stroke-width="1.6"`)
@@ -98,6 +103,14 @@ const FACES: Record<string, Face> = {
     nose: both(dot(95, 89, 1.8, K, 2.6)),
     top: fill('M76 45C74 24 96 12 116 17C132 20 134 34 126 41Q102 36 80 48z', RASP) + line('M81 46Q102 38 125 40', K, 4) + line('M102 16q-1-6 4-9', RASP, 4.4) + line('M88 28q10-7 22-5', PINK, 2.4),
     front: scarf(P, '', 1) + line('M68 154l4 9M80 160l3 9M94 163v9M108 163l-1 9M122 159l-3 9M134 152l-4 9M116 184h19M116 191h20M115 198h21', GREY, 2.4),
+  },
+  /** The lighthouse. Upright, tidy, and a beak much more colourful than anything it has ever said about itself. */
+  Pell: {
+    raise: 4,    eyes: [27, 84, 9.5], lid: P, brow: '#33363f', browY: 70, browW: 4.8, mouth: [108, 10], bill: true, rest: -0.14,
+    body: fill('M36 236Q34 162 64 144H136Q166 162 164 236z', GOLD) + line('M100 168V236M60 178Q56 204 58 236M140 178Q144 204 142 236', '#c98a22', 3) + fill('M91 186h18v6h-18zM91 206h18v6h-18z', K) + dot(91, 189, 3.4, K) + dot(109, 189, 3.4, K) + dot(91, 209, 3.4, K) + dot(109, 209, 3.4, K),
+    head: fill('M100 38C136 38 156 62 156 92C158 124 132 142 100 142S42 124 44 92C44 62 64 38 100 38z', '#33363f'), over: both(fill('M96 128C76 134 54 122 52 98C50 78 62 66 77 67C91 68 95 82 94 100z', P) + line('M57 92Q50 95 46 102', '#33363f', 3) + line('M72 71l5-6 5 6z', '#33363f', 3)),
+    top: fill('M48 64C46 30 72 16 100 16S154 30 152 64Q100 46 48 64z', '#3f6488') + line('M70 27L64 51M86 20L82 45M100 18V44M114 20L118 45M130 27L136 51', '#6f96b8', 3) + fill('M44 67Q100 43 156 67L155 53Q100 30 45 53z', CREAM) + line('M60 52l1 8M75 47l1 9M91 44v9M109 44v9M125 47l-1 9M140 52l-1 8', TAN, 2.2) + dot(100, 13, 8.500, CREAM),
+    front: both(fill('M98 152Q78 142 64 146Q60 160 72 172Q88 172 98 160z', GOLD, `stroke="#c98a22" stroke-width="2.6"`)), prop: '<g transform="translate(-2 -24)">' + fill('M128 184H158L155 208Q153 214 143 214T131 208z', P, `stroke="${K}" stroke-width="2.2"`) + line('M158 189q11 0 9 9t-12 8', K, 6.500) + line('M158 189q11 0 9 9t-12 8', P, 2.6) + line('M130 193H156', TEAL, 3.4) + line('M137 178q-4-5 0-9t0-9M148 178q-4-5 0-9t0-9', P, 2.8) + fill('M112 206Q116 190 132 192Q138 200 130 208Q120 214 112 206z', '#33363f', `stroke="${P}" stroke-width="1.6"`) + '</g>',
   },
   Osric: {
     eyes: [25, 88, 13.5], iris: GOLD, lid: BROWN, brow: '#5c3320', browY: 66, browW: 7, mouth: [104, 9], beak: true, rest: 0.1,

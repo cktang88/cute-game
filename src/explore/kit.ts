@@ -283,7 +283,7 @@ export class Place {
   /** Colliders and lamps respect the current frame of batch b. */
   /** The piece of a puzzle, or something too fine to stand on: no paw catches its edge. */
   solo(x: number, z: number, r: number, y0?: number, y1?: number) { this.solid(x, z, r, y0, y1); this.last!.noClimb = true }
-  private last?: Collider
+  /** the collider added last */ last?: Collider
   solid(x: number, z: number, r: number, y0?: number, y1?: number) { const [X, Z] = this.wp(x, z); this.add({ kind: 'circle', x: X, z: Z, r, y0, y1 }); if (y0 === undefined || y0 < -50) this.feet.push([X - this.ox, Z - this.oz, r, r, 0]) }
   wall(x: number, z: number, hx: number, hz: number, yaw = 0, y0?: number, y1?: number) { const [X, Z, a] = this.wp(x, z); this.add({ kind: 'box', x: X, z: Z, hx, hz, yaw: a + yaw, y0, y1 }); if (y0 === undefined || y0 < -50) this.feet.push([X - this.ox, Z - this.oz, hx, hz, a + yaw]) }
   /** A railing that holds: points along its foot, in the current frame, y in world metres. On stairs and high walks nobody gets past it, jumping or not.

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { curve, smooth, type V2 } from '../maths.ts'
 import { WIDE_HALF } from '../lands.ts'
-import { shoreZ, STREAMS } from './plan.ts'
+import { chalkAt, chalkEnds, shoreZ, STREAMS } from './plan.ts'
 import { streamLevel, tide, wideHeight } from './ground.ts'
 
 const inValley = (x: number, z: number) => Math.abs(x) < 256 && Math.abs(z) < 256
@@ -14,7 +14,10 @@ function current(x: number, z: number, o: number[]) {
   for (const { s, c } of courses) for (let i = 1; i < c.length; i++) { const d = (c[i][0] - x) ** 2 + (c[i][1] - z) ** 2; if (d < best) { best = d; bx = c[i][0] - c[i - 1][0]; bz = c[i][1] - c[i - 1][1]; w = s.w; fall = s.from - s.to } }
   const l = Math.hypot(bx, bz) || 1, v = smooth(w + 5, w * 0.6, Math.sqrt(best)) * (fall > 0 ? 1.5 : 0.55); o[0] = bx / l * v; o[1] = bz / l * v
 }
-/** aFlow: the current, 1 where banks and not open sky are mirrored, how far the tide is felt. */
+const c2: [number, number] = [0, 0]
+/** 0..1: the sea is milky with chalk for some way before the white cliffs. */
+const milk = (x: number, z: number) => { chalkAt(x, z, c2, 90); return c2[0] < 0 ? 0 : smooth(84, 6, c2[0]) * chalkEnds(c2[1]) }
+/** aFlow: the current, 1 where banks and not open sky are mirrored (below 0: chalk in the water), how far the tide is felt. */
 export function wideWaterMeshes(ctx: Ctx, material: (kind: 'sea' | 'stream') => THREE.Material) {
   const T = 128, out: THREE.Mesh[] = [], o = [0, 0], scene = ctx.spaces.world.scene
   const build = (name: string, step: number, mat: THREE.Material, level: (x: number, z: number) => number, x0: number, z0: number, size: number, flow: boolean) => {
@@ -22,7 +25,7 @@ export function wideWaterMeshes(ctx: Ctx, material: (kind: 'sea' | 'stream') => 
     const wet = (x: number, z: number) => { for (let j = 0; j <= 2; j++) for (let i = 0; i <= 2; i++) { const X = x + i * step / 2, Z = z + j * step / 2, l = level(X, Z); if (l > wideHeight(X, Z) - 0.12) return true } return false }
     const at = (i: number, j: number) => { const k = j * (n + 1) + i; let v = id.get(k); if (v === undefined) {
       const x = x0 + i * step, z = z0 + j * step; let l = level(x, z); if (Number.isNaN(l)) { let s = 0, w = 0; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [1, -1], [-1, 1]]) { const q = level(x + a * step, z + b * step); if (!Number.isNaN(q)) { s += q; w++ } } l = w ? s / w : 0 }
-      v = P.length / 3; id.set(k, v); P.push(x, l, z); const south = z - shoreZ(x); o[0] = o[1] = 0; if (flow || south < 0) current(x, z, o); A.push(o[0], o[1], flow || south < -30 ? 1 : 0, flow ? 0 : z < 300 ? 0 : smooth(-60, -6, south)) } return v }
+      v = P.length / 3; id.set(k, v); P.push(x, l, z); const south = z - shoreZ(x); o[0] = o[1] = 0; if (flow || south < 0) current(x, z, o); A.push(o[0], o[1], flow || south < -30 ? 1 : -milk(x, z), flow ? 0 : z < 300 ? 0 : smooth(-60, -6, south)) } return v }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i * step, z = z0 + j * step; if (inValley(x + step / 2, z + step / 2) || !wet(x, z)) continue; const a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1); I.push(a, c, b, b, c, d) }
     if (!I.length) return
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aFlow', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); add(g, mat, name)

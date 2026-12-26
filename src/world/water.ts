@@ -25,11 +25,11 @@ export const waterUniforms: Record<string, THREE.IUniform> = { ...frameU, ...giU
 
 const vert = /* glsl */`attribute vec4 aFlow; varying vec3 vP; varying vec4 vFlow; varying vec4 vMir; varying float vZ; uniform mat4 uMirrorMat;
 #ifdef WIDE
-uniform float uTide;
+uniform float uTide, uTime;
 #endif
 void main(){ vec4 w = modelMatrix * vec4(position, 1.);
 #ifdef WIDE
-w.y += uTide * aFlow.w;
+w.y += (uTide + .055 * sin(uTime * .62 + w.x * .045) * step(w.z, 560.)) * aFlow.w;
 #endif
  vP = w.xyz; vFlow = aFlow; vMir = uMirrorMat * w; vec4 v = viewMatrix * w; vZ = -v.z; gl_Position = projectionMatrix * v; }`
 const frag = /* glsl */`precision highp sampler2DArray;
@@ -54,6 +54,18 @@ void main(){
   vec4 a = flowing(p, fl * 1.1 + wind * .7, .043, 7.), b = flowing(p.yx * vec2(1., -1.), (fl.yx * vec2(1., -1.)) * 1.3 + wind.yx, .13, 5.), c = flowing(p, fl * 1.6 + wind * 1.4, .37, 3.);
   float calm = mix(1., .55, smoothstep(0., .6, uMoonKey)), chop = calm * (.55 + sp * .5);
   vec2 g = ((a.xy - .5) * .55 + vec2(b.y - .5, .5 - b.x) * -.50 + (c.xy - .5) * .45 * exp(-dist * .022)) * chop;
+  #ifdef WIDE
+  // the open sea: swell, and lines of surf that follow the bottom in, steepen, break and run out as lace
+  float sea = vFlow.w, surf = 0., crest = 0.; if (sea > .01){
+    vec2 q = p + (W(p * .006).xy - .5) * 26.; g += (vec2(.25, 1.) * cos(dot(q, vec2(.045, .19)) + uTime * .8) * .055 + vec2(-.5, .9) * cos(dot(q, vec2(-.13, .24)) + uTime * 1.05) * .045 + vec2(.8, .5) * cos(dot(q, vec2(.33, .21)) + uTime * 1.5) * .03) * sea * exp(-dist * .004) * smoothstep(.2, 2., dep);
+    if (dep < 2.4 && dep > -.2 && max(abs(p.x), abs(p.y)) < 500.){
+      vec2 bg = vec2(textureLod(uHeight, (p + vec2(8., 0.)) / ${WIDE_SIZE}. + .5, 0.).r - textureLod(uHeight, (p - vec2(8., 0.)) / ${WIDE_SIZE}. + .5, 0.).r, textureLod(uHeight, (p + vec2(0., 8.)) / ${WIDE_SIZE}. + .5, 0.).r - textureLod(uHeight, (p - vec2(0., 8.)) / ${WIDE_SIZE}. + .5, 0.).r) / 16.; float steep = length(bg); vec2 up = bg / max(steep, .004);
+      float ph = dep * 1.75 + uTime * .105 + (W(p * .0065 + .2).z - .5) * 1.1 + (W(p * .031).z - .5) * .22, id = floor(ph), x = ph - id; float str = smoothstep(.30, .62, W(vec2(dot(p, vec2(up.y, -up.x)) * .006 + id * .37, id * .21)).z) * smoothstep(.006, .026, steep), size = smoothstep(.05, .35, dep) * smoothstep(2.2, 1., dep);
+      crest = exp(-x * x * 90.) + exp(-(1. - x) * (1. - x) * 160.); g -= up * (exp(-(1. - x) * (1. - x) * 60.) * .55 - exp(-x * x * 40.) * .22) * str * size * sea;
+      float broke = smoothstep(1.25, .75, dep + (W(p * .02 + id * .3).z - .5) * .9); vec4 l1 = W(p * .16 + up * uTime * .05), l2 = W(p * .42 - up * uTime * .04); float lace2 = l1.w * .75 + l2.w * .5;
+      surf = (smoothstep(1., .985, x) * exp(-x * 9.) * 1.15 + exp(-x * 3.1) * smoothstep(.30, .95, lace2) * .85) * str * broke * smoothstep(-.02, .06, dep); // a solid roller, then what it leaves behind
+      float run = dep + (l1.z - .5) * .10; surf += smoothstep(.10, .02, run) * (.35 + .65 * lace2) * .8; surf *= sea; crest *= str * size; } }
+  #endif
   float fall = length((p - uFallsAt.xz) * vec2(1., 1.)); if (LEVEL < 1. && fall < 30.){ float k = exp(-fall * .13); g += (p - uFallsAt.xz) / max(fall, .5) * sin(fall * 2.4 - uTime * 5.5) * k * .35 + (c.xy - .5) * k * 1.6; }
   float rf = 0.; for (int i = 0; i < ${RN}; i++){ vec4 r = uRip[i]; float age = uTime - r.z; if (age < 3.2 && r.w > 0.){ vec2 q = p - r.xy; float d = length(q), R = .25 + age * 1.15, e = exp(-pow((d - R) * 4.5, 2.)) * r.w * exp(-age * 1.25); g += q / max(d, .05) * sin((d - R) * 15.) * e * .55; rf += e * smoothstep(.9, 0., age); } }
   vec3 N = normalize(vec3(g.x, 1., g.y)), Nf = normalize(vec3(g.x * .6, 1., g.y * .6));
@@ -68,12 +80,15 @@ void main(){
   } else under = mix(vec3(.30, .26, .18), vec3(.12, .15, .09), smoothstep(.5, 3., dep)) * (sunE * .8 + sky);
   vec3 T = exp(-K * len); vec3 body = mix(vec3(.030, .215, .185), vec3(.008, .075, .120), smoothstep(.8, 4.2, dep)); body = mix(body, body.ggg * vec3(.72, .95, 1.), LEVEL < 1. ? .6 * exp(-fall * .05) : 0.); float sss = pow(max(dot(-V, uKeyDir), 0.), 3.);
   body = body * (sky * .95 + sunE * (.42 + .4 * sss) * max(uKeyDir.y + .25, .3)) + vec3(.0, .012, .012) * sunE * dep * .08;
+  #ifdef WIDE
+  { float mk = max(-vFlow.z, 0.) * smoothstep(5.5, .6, dep); vec3 milk = vec3(.20, .47, .43) * (sky * .95 + sunE * max(uKeyDir.y + .2, .2) * .7); T *= mix(1., exp(-dep * 1.3), mk); body = mix(body, milk, mk * .75); body = mix(body, vec3(.05, .30, .27) * (sky + sunE * .7), clamp(crest, 0., 1.) * .5 * sea); }
+  #endif
   if (LEVEL > 1. && LEVEL < 20.) body = mix(body, vec3(.02, .16, .19) * (sky * 1.5 + sunE * .4), .6);
   vec3 col = under * T + body * (1. - T);
   // what it mirrors
   vec3 R = reflect(-V, Nf); R.y = abs(R.y) + .01; vec3 mir;
   #ifdef WIDE
-  mir = mix(skyAll(normalize(R)), sky * vec3(.55, .8, .5), smoothstep(.45, .1, R.y) * .6 * vFlow.z);
+  mir = mix(skyAll(normalize(R)), sky * vec3(.55, .8, .5), smoothstep(.45, .1, R.y) * .6 * max(vFlow.z, 0.));
   #else
   if (uMirrorOn > .5 && LEVEL < 1.){ vec2 m = vMir.xy / vMir.w + Nf.xz * vec2(.05, .16) * smoothstep(.0, 25., dist + 6.); mir = textureLod(uMirror, clamp(m, .002, .998), 0.).rgb; } else mir = mix(skyAll(normalize(R)), sky * vec3(.55, .8, .5), smoothstep(.45, .1, R.y) * .6);
   #endif
@@ -90,6 +105,9 @@ void main(){
   if (LEVEL > 1. && LEVEL < 20.) { edge *= .35; band *= .3; }
   float fo = edge * (.45 + .75 * lace) + band * lace; fo += smoothstep(.62, 1.25, lace + ns * .5) * smoothstep(.5, 2.2, sp) * .55 * smoothstep(1.6, .3, dep + (ns - .5)); fo += rf * .22;
   if (LEVEL < 1.) { vec2 fq = p - uFallsAt.xz; float fx = max(abs(dot(fq, vec2(.944, .33))) - 5.5, 0.), fz = dot(fq, vec2(-.33, .944)); fo += exp(-length(vec2(fx, fz)) * .34) * (.75 + 1.1 * lace); } if (LEVEL < 1.) fo += exp(-fall * .20) * (.45 + 1.2 * lace) + exp(-fall * .13) * smoothstep(.50, .70, W((p - uFallsAt.xz) * .045 / (1. + fall * .02) - normalize(p - uFallsAt.xz + 1e-3) * uTime * .035).z + (ns - .5) * .5) * .7; else { fo += vFlow.z * (LEVEL < 20. ? .55 + 1.3 * lace : smoothstep(.25, .95, lace) * .6); float lp = dot(p - vec2(133.2, -125.4), vec2(-.33, .944)); if (abs(dot(p - vec2(133.2, -125.4), vec2(.944, .33))) < 8. && lp > -4.6 + (ns - .5) * 1.6) discard; } // the falls' own sheet takes over before the brink
+  #ifdef WIDE
+  fo = mix(fo * smoothstep(1.6, .4, dep), surf, sea);
+  #endif
   fo = clamp(fo, 0., 1.) * smoothstep(-.02, .03, dep); col = mix(col, vec3(.80, .86, .88) * (sky * .95 + sunE * max(uKeyDir.y * .8 + .12, .16)), fo * .9);
   gl_FragColor = vec4(applyAir(col, cameraPosition, vP), uCopyOn > .5 ? 1. : max(clamp(1. - exp(-dep * 1.6), 0., 1.), fo));
 }`

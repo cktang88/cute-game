@@ -301,8 +301,8 @@ const keepers: Record<Keeper, () => Def> = {
   puffin: () => ({
     id: 'puffin', phys: { size: 0.94, head: 1.0, wide: 1.12, tall: 0.95 }, name: 'Puffin',
     ...build({ head: [0.264, 0.24, 0.232], hc: [0, 0.805, 0], cheek: 1.04, hip: [0.19, 0.185, 0.178], chest: [0.178, 0.175, 0.152], arm: 0.98, leg: 0.68, foot: [0.08, 0.028, 0.105], furBody: 0.034, furHead: 0.026, furLimb: 0.036, furTail: 0.012, hand: [0.342, 0.405, 0.0], tail: chain([0, 0.2, -0.12, 0.05], [0, 0.17, -0.18, 0.045], [0, 0.15, -0.22, 0.04], [0, 0.135, -0.25, 0.035], [0, 0.125, -0.27, 0.03], [0, 0.12, -0.285, 0.022]) }, () => ({ base: [0.17, 0.97, 0], tip: [0.2, 1.0, 0] })),
-    eye: { ...EYE.puffin, face: 0.8 }, nose: { y: 0.752, w: 0.084, h: 0.112, kind: 'bill', color: '#ee7c35' }, mouth: { y: 0.7, w: 0.03, hidden: true },
-    headMask(az, e, m) { groom(m, az, e, EYE.puffin); m.belly = ss(1.28, 1.16, Math.hypot(az / 1.0, (e + 0.12) / 0.62)) * ss(0.14, 0.24, az + 0.35 * ss(0.1, -0.5, e)); m.belly = Math.max(m.belly * ss(0.5, 0.4, e - 0.12 * Math.cos((az - 0.62) * 3)), 0); liner(m, az, e, EYE.puffin) },
+    eye: { ...EYE.puffin, face: 0.8 }, nose: { y: 0.752, w: 0.062, h: 0.142, kind: 'bill', color: '#ee7c35' }, mouth: { y: 0.7, w: 0.03, hidden: true },
+    headMask(az, e, m) { groom(m, az, e, EYE.puffin); m.belly = ss(1.28, 1.16, Math.hypot(az / 1.0, (e + 0.12) / 0.62)) * ss(0.14, 0.24, az + 0.35 * ss(0.1, -0.5, e)); m.belly *= 1 - 0.92 * el(az, e + (az - 0.9) * 0.3, 1.02, 0.0, 0.2, 0.05, 0.4); m.belly = Math.max(m.belly * ss(0.45, 0.37, e - 0.08 * Math.cos((az - 0.62) * 3)), 0); liner(m, az, e, EYE.puffin) },
     bodyMask(x, y, z, b, m) { if (/foot|shin/.test(b)) m.accent = 1; else if (!limb(b) && !b.startsWith('tail') && b !== 'ear') m.belly = ss(-0.02, 0.05, z) * ss(0.565, 0.53, y) },
     skin: 'feather', ears: { spread: 0 }, tailWag: 0.16, pads: '#ee7c35',
     coats: [{ name: 'Harbour', base: '#33363f', belly: '#fbf6ec', accent: '#e8743a', eyes: '#3a2416' }, { name: 'Peat', base: '#4a3a34', belly: '#fbf0dd', accent: '#e8843a', eyes: '#3a2416' }],

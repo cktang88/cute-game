@@ -73,6 +73,8 @@ export interface PlayerApi {
   /** `back`: the seat has a backrest, so the tail comes round the hip and lies beside the lap */ sit(at: THREE.Vector3, yaw: number, back?: boolean): void
   /** Something has hold of the player: a basket, a swing, a boat. Until it lets go (null) it alone says where they are, every frame; walking, falling and bumping are off.
    *  `leave`: the speed they go off with. A teleport ends it as well. */
+  /** Something underfoot gives and throws them up at this speed, m/s: 12 is about four and a half metres. */
+  spring(up: number): void
   carry(c: Carry | null, leave?: THREE.Vector3): void
   readonly carried: Carry | null
   /** Turns on the spot to look at something, and stays so for the act that follows. interact.ts does this for everything that is used. */ turnTo(at: { x: number; z: number }): void
@@ -172,8 +174,10 @@ export interface UiApi {
 export type Sfx = 'step-grass' | 'step-dirt' | 'step-stone' | 'step-wood' | 'splash' | 'pick' | 'pluck' | 'dig' | 'water' | 'plant' | 'grow' | 'mine' | 'gem' | 'coin' | 'ui-hover' | 'ui-click' | 'ui-open' | 'ui-close' | 'place' | 'rotate' | 'discover' | 'craft' | 'sell' | 'talk' | 'rustle' | 'jump' | 'land' | 'glide' | 'set' | 'nearer' | 'amiss' | 'solved' | 'kettle' | 'bell' | 'cup' | 'tamp' | 'ting'
   /** the umbrella catches a warm gust */ | 'gust' /** up over an edge on all fours */ | 'scramble' /** the letterbox, and paper */ | 'letter' /** one step of a mending is done */ | 'done' /** a pin into the map */ | 'pin' /** a match, and a lamp takes */ | 'lamp'
   /** fishing: rod and line, the float landing, a touch, the float pulled under, a fish leaving the water, a fish let go */ | 'cast' | 'plop' | 'nibble' | 'bite' | 'fish-out' | 'fish-in' /** a shooting star */ | 'star' /** the wagon: the bell on its post, and one shake of the harness */ | 'wagon-bell' | 'harness' /** the café: a cube into a glass, hot coffee on ice, a thick glass put down, pushed over wood, a small sip, beans into the hopper */ | 'ice-drop' | 'ice-crack' | 'glass-set' | 'glass-slide' | 'sip' | 'beans' /** ropes that take a weight */ | 'rope'
+  /** the Saltings: the great light's question, four notes; the same four from the pier at home, late (play it without `at`, or with: it carries across the country); the Tide Mirror waking, 9 s; the sea coming in, 12 s; a crab running; a claw that takes hold of a light; the row has settled */ | 'ask' | 'answer' | 'mirror-wake' | 'sea-in' | 'crab' | 'crab-take' | 'crab-row'
+  /** bread: a fold of dough, a paw pressed into risen dough, oil poured over, a crust that opens and crackles as it cools */ | 'dough' | 'dent' | 'oil' | 'crust' | 'step-sand' | 'step-snow'
 /** Sounds that last as long as somebody is doing the thing. */
-export type HeldName = /** a long spoon in a glass: level is speed, tone how much ice */ 'stir' | /** foam settling, level only */ 'fizz' | /** wheels on gravel and wood that creaks: level is how loud, tone is how fast */ 'wagon' | /** fishing: a wooden reel, level is the speed */ 'reel' | /** the line under strain: silent below half, tone is how near it is to giving */ 'line' | 'grind' | 'pump' | 'drip' | 'steam' | 'pour' | 'whisk' | 'oven'
+export type HeldName = /** tons of glass turned by one wing: level is the speed, tone how near the light is to looking at you */ 'lens' | /** a long spoon in a glass: level is speed, tone how much ice */ 'stir' | /** foam settling, level only */ 'fizz' | /** wheels on gravel and wood that creaks: level is how loud, tone is how fast */ 'wagon' | /** fishing: a wooden reel, level is the speed */ 'reel' | /** the line under strain: silent below half, tone is how near it is to giving */ 'line' | 'grind' | 'pump' | 'drip' | 'steam' | 'pour' | 'whisk' | 'oven'
 export interface Held { /** both 0..1, as often as you like */ set(level: number, tone?: number): void; stop(): void }
 export interface AudioApi {
   play(s: Sfx, o?: { at?: THREE.Vector3; pitch?: number; volume?: number }): void

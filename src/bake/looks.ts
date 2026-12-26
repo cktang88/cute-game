@@ -14,7 +14,7 @@ const plain = L({})
 export const LOOKS: Record<string, Look> = {
   sourdough: L({ size: [1.2, 0.80, 1.02], dough: '#f3ead9', crust: '#e6cdbb', blister: 3, say: 'Loose, and full of air. Hold, and draw it round. Gently: it took all day.' , end: 'It sings as it cools.' }),
   baguette: L({ size: [1.86, 0.58, 0.34], top: 'none', square: 1, rings: 0, slashes: 4, crust: '#fff0d0', blister: 0.8, say: 'Hold, and roll it round and out. It will grow longer than you expect.', end: 'Thin as an elbow, loud as a twig.' }),
-  soda: L({ size: [1.04, 0.86, 1.04], rings: 0.15, slashes: 2, dough: '#f0e2c8', crust: '#f2d3a8', crack: 1, blister: 0, say: 'Barely a dough at all. Bring it together, and do not fuss.', end: 'Eat it today. It knows.' }),
+  soda: L({ size: [1.04, 0.86, 1.04], rings: 0.15, slashes: 2, dough: '#f0e2c8', crust: '#f2d3a8', crack: 1, blister: 0, say: 'Barely a dough at all. Hold, and go round it in circles until it comes together.', end: 'Eat it today. It knows.' }),
   oatloaf: L({ size: [1.36, 0.92, 0.8], square: 0.4, dough: '#e6d0a8', crust: '#e8c9a0', top: 'oats', blister: 0.3, say: 'Heavy, and a little sticky. Hold, and draw it round.', end: 'It smells like a stable with ambitions.' }),
   seeded: L({ size: [1.22, 0.94, 0.86], square: 0.2, dough: '#eadbbd', crust: '#ecd0a8', top: 'seeds', rings: 0, blister: 0.3, say: 'There are seeds in it already, and it rattles. Hold, and draw it round.', end: 'Mind your teeth. And the table. And the floor.' }),
   rye: L({ size: [1.26, 0.84, 0.88], square: 0.3, dough: '#b39777', crust: '#a07a60', rings: 0.1, crack: 0.8, blister: 0, cut: false, say: 'It sticks to everything, and to you. Hold, and draw it round. Wet paws.', end: 'It opened by itself. Rye does as it likes.' }),

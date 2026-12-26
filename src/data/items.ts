@@ -24,6 +24,7 @@ export const NATURE_ITEMS: ItemDef[] = [
   d('flower', 'daisy', 'Oxeye daisy', 3, 0, '#f6f1e2', 'Loves you. Loves you not. Loves you.', { growsInto: 'daisy' }),
   d('flower', 'poppy', 'Field poppy', 4, 0, '#e0452f', 'Lasts about as long as a good mood.', { growsInto: 'poppy' }),
   d('flower', 'lavender', 'Lavender', 6, 0, '#8f7bc8', 'For drawers, pillows and nerves.', { growsInto: 'lavender' }),
+  d('material', 'scent-bag', 'Scent bag', 34, 1, '#a48ee0', 'Lavender from the Steps, dried under the wisteria. One for each drawer.'),
   d('flower', 'foxglove', 'Foxglove', 8, 1, '#c35f98', 'No fox has ever claimed one.', { growsInto: 'foxglove' }),
   d('flower', 'bluebell', 'Bluebell', 7, 0, '#6a78d0', 'Rings, if you are very quiet and a bit tired.', { growsInto: 'bluebell' }),
   d('flower', 'sunflower', 'Sunflower', 12, 0, '#f0b429', 'Has a very clear sense of direction.', { growsInto: 'sunflower' }),

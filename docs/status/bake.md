@@ -34,7 +34,7 @@ Pie with a lattice; breads, bakes, jam; recipe page; orders; lead letter; judges
 - The director looked and lifted the gate: one look step without a judge (done: paler glazed quince, cherries with a bloom and highlights that differ, a plain hem on the runner, less orange in the shade), then breadth.
 
 ## Breads (`looks.ts`, `recipes.ts`)
-Done: country, nut, sourdough, soda, milk, baguette, oat, brioche, seeded (sunflower and poppy), focaccia (tomato; the dents are pressed by paw, `dents` in `looks.ts`), rye (cracks by itself, no blade). Tests: `dev/breads.mjs`, `dev/focaccia.mjs`. Next: plaited, steamed buns, sweet bun, flatbread; jam; trays and "same again".
+Done: country, nut, sourdough, soda, milk, baguette, oat, brioche, seeded (sunflower and poppy), focaccia (tomato; the dents are pressed by paw, `dents` in `looks.ts`), rye (cracks by itself, no blade), plaited (three ropes crossed by paw, then egg; `plait.ts`, `board/plait.ts`). Tests: `dev/plait.mjs`, `dev/breads.mjs`, `dev/focaccia.mjs`. Next: steamed buns, sweet bun, flatbread; jam; trays and "same again".
 
 ## Orders ahead (`orders.ts`)
 After three bakes sold, a neighbour now and then asks for something you can bake, by name and by a day three days off. One at a time, two days' rest between; it is taken in the talk ("Here is your order"), pays the fair price and a quarter, and late is only late. Kept in the save. Test: `dev/orders.mjs`.
@@ -53,3 +53,11 @@ Each needs what grows there; the recipe card says where. They appear on the card
 
 ## Fruit in the valley
 Flora's trees and bushes give my items: an old orchard west of home (about x -58, z 118) with a hedge behind it, the rest about the valley; five at a shake from a tree, four from a bush, ripe again next day. Not yet: grape, player's own saplings, a walnut in its husk, calmer medlar colours.
+
+## Blind player after the first three new breads
+Found and made alone: who asked, what, by when; a focaccia and a soda bread by hand; reached Tilly. Liked: kneading, the cross opening, the finished loaves.
+- Worst: Tilly took the bread and the order stayed open. Cause: `converse()` in `src/shop/talk.ts` ignores orders at a first meeting (`first ? null : order(...)`) but still offers a present. Asked of shop; NOT fixed until that line changes.
+- Fixed by us: the order has a face, a sentence, a place and "in your kitchen"; it stands first and gold in the baking list; words for stretching and crumbly dough; no undo before the first cut; the oven says when to take it out and that it never burns; a loaf no longer keeps the turn of the one before (prints landed beside the paw); raw soda bread; a bowl under a cloth by the range.
+- Not done: laying the tomatoes by hand; the kitchen camera behind a wall on the way out (house); icons show a stock loaf.
+Trays: 1, 2 or 3 at once and "same again" once a thing has been made by hand (`dev/tray.mjs`). Sounds: dough, dent, oil, crust (from audio).
+Idea waiting: a cake from gather's `giant-strawberry`, one berry for the whole cafe.

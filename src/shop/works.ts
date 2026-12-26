@@ -38,7 +38,7 @@ const eye = new THREE.Vector3(), aim = new THREE.Vector3(), mid = new THREE.Vect
 export async function scene(cast: Body[], lines: readonly string[], choices?: string[], /** something worth seeing behind them */ back?: { x: number; z: number }) {
   const un = c.input.lock('scene'), P = c.player.position, was = cast.map(b => b.busy); for (const b of cast) { b.busy = 'talk'; b.path = []; hush(b.v.id) } let r = 0, side = 0
   const [a, b] = cast, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L; mid.copy(a.pos).add(b.pos).multiplyScalar(0.5); a.yaw = Math.atan2(dx, dz); b.yaw = a.yaw + Math.PI; const hide = [...bodies.flatMap(q => q.rig ? [q.rig.root] : []), c.player.object]
-  survey(c, mid, 5, hide); { let best = 1e9; for (const s of [1, -1]) { let bad = back ? (back.x - mid.x) * nx * s + (back.z - mid.z) * nz * s > 0 ? 4 : 0 : (P.x - mid.x) * nx * s + (P.z - mid.z) * nz * s < 0 ? 0.6 : 0; for (const d of [1.6, 2.4, 3.2]) for (const k of [-0.5, 0.5]) if (barred(mid.x + nx * s * d, mid.y + 1.1, mid.z + nz * s * d, mid.x + dx * k, mid.y + 0.9, mid.z + dz * k, 0.95)) bad++; if (bad < best) { best = bad; side = s } } }
+  survey(c, mid, 5, hide); { let best = 1e9; for (const s of [1, -1]) { let bad = back ? (back.x - mid.x) * nx * s + (back.z - mid.z) * nz * s > 0 ? 4 : 0 : (P.x - mid.x) * nx * s + (P.z - mid.z) * nz * s < 0 ? 0.6 : 0; { const D = 2.1 + L * 0.75; if (Math.hypot(P.x - mid.x - nx * s * D, P.z - mid.z - nz * s * D) < 1.7) bad += 5 } /* you would be standing in front of it */ for (const d of [1.6, 2.4, 3.2]) for (const k of [-0.5, 0.5]) if (barred(mid.x + nx * s * d, mid.y + 1.1, mid.z + nz * s * d, mid.x + dx * k, mid.y + 0.9, mid.z + dz * k, 0.95)) bad++; if (bad < best) { best = bad; side = s } } }
   const top = (q: Body) => (q.rig?.height ?? 1) * 0.74, show = (q: Body | null, n: number) => {
     if (!q || c.cam.camera.aspect < 0.8 && !n) { const h = (top(a) + top(b)) / 2, d = 2.1 + L * 0.75; eye.set(mid.x + nx * side * d, mid.y + h + 0.25, mid.z + nz * side * d); aim.set(mid.x, mid.y + h - 0.12, mid.z) }
     else { const o = q === a ? b : a, ox = (o.pos.x - q.pos.x) / L, oz = (o.pos.z - q.pos.z) / L, hx = q.pos.x, hz = q.pos.z, hy = q.pos.y + top(q); let low = 1e9; for (const [f, s, u] of VIEWS) { const X = hx + ox * f + nx * side * s, Y = hy + u, Z = hz + oz * f + nz * side * s; let bad = 0; for (const k of [-0.2, -0.1, 0, 0.1, 0.2]) if (barred(X, Y, Z, hx, hy + k, hz, 0.97)) bad++; if (bad < low) { low = bad; eye.set(X, Y, Z) } } aim.set(q.pos.x + ox * 0.12, q.pos.y + top(q) - 0.14, q.pos.z + oz * 0.12) } c.cam.focus({ position: eye, target: aim, fov: q ? 36 : 40 }) }
@@ -47,6 +47,8 @@ export async function scene(cast: Body[], lines: readonly string[], choices?: st
 }
 const wait = (f: () => boolean, then: () => void) => { waits.push({ f, then }) }, waits: { f: () => boolean; then: () => void }[] = []
 const near = (x: number, z: number) => Math.hypot(c.player.position.x - x, c.player.position.z - z), quiet = () => !searching() && c.space.id === 'world' && !c.ui.openPanel && !talking()
+/** Busy with something that cannot wait. A guest at the tearoom can be called away: the tearoom clears the cup. */
+const held = (b: Body) => !!b.busy && b.busy !== 'cafe'
 /** Fetches somebody: they set out from out of sight, and the day waits for them. */
 function fetch(id: string, from: Spot, to: Spot) { const b = body(id); if (Math.hypot(b.pos.x - to.x, b.pos.z - to.z) > Math.hypot(from.x - to.x, from.z - to.z)) { b.pos.set(from.x, c.spaces.world.groundAt(from.x, from.z), from.z) } b.busy = 'shop'; b.inside = false; send(b, to); return b }
 
@@ -75,7 +77,7 @@ let hold: { b: Body; until: number } | null = null
 export const WHEEL = { x: 48.6, z: 87 }, nettleAt: Spot = { x: 54.4, z: 86.1, yaw: 0 }, bettonyAt: Spot = { x: 54.7, z: 87.5, yaw: 0 }
 /** Two people come, separately, to see what has woken up, and find each other there. */
 function meet(id: string, a: Body, b: Body, from: [Spot, Spot], to: [Spot, Spot], at: { x: number; z: number }, play: () => Promise<unknown>) {
-  if (a.busy || b.busy) return; busy = true; fetch(a.v.id, from[0], to[0]); fetch(b.v.id, from[1], to[1]); const t0 = c.time
+  if (held(a) || held(b)) return; busy = true; fetch(a.v.id, from[0], to[0]); fetch(b.v.id, from[1], to[1]); const t0 = c.time
   const end = (told: boolean) => { if (told) { did('w-' + id); warm(a.v.id, 6); warm(b.v.id, 6) } busy = false; for (const q of [a, b]) release(c, q) }
   wait(() => (a.there && b.there || c.time - t0 > 40) && c.time - t0 > 8 && quiet() || near(at.x, at.z) > 45, () => { if (near(at.x, at.z) > 30) return end(false); void play().then(() => end(true), () => end(true)) })
 }
@@ -88,6 +90,23 @@ const byFountain = () => meet('frog', body('sable'), body('wick'), [{ x: 104, z:
 // ---------------------------------------------------------------- the mill
 export const MILL = { x: 98, z: 177 }
 const byMill = () => meet('mill', body('isolde'), body('tilly'), [{ x: 120, z: 168, yaw: 0 }, { x: 108, z: 169, yaw: 0 }], [{ x: 111.4, z: 176.4, yaw: 0 }, { x: 110.9, z: 178.8, yaw: 0 }], MILL, async () => { const i = body('isolde'), t = body('tilly'), r = await scene([i, t], SCENES.mill1, ['Nobody wanted you to mind.', 'How did the sails come down?'], MILL); await scene([i, t], [...SCENES.mill2[r], ...SCENES.mill3], undefined, MILL) })
+// ---------------------------------------------------------------- the bell
+export const BELL = { x: -54, z: -93 }
+const FOOT: [Spot, Spot] = [{ x: -48.6, z: -83.8, yaw: 0 }, { x: -46.9, z: -83.4, yaw: 0 }]
+/** Down from the gallery again. */
+const down = () => c.player.position.y < c.spaces.world.groundAt(BELL.x + 5, BELL.z + 9) + 3
+const byBell = () => { if (ringer && ringer.busy === 'shop') { ringer.busy = null; willing.delete(ringer); ringer = null } meet('bell', body('wick'), body('isolde'), [{ x: -36, z: -70, yaw: 0 }, { x: -30, z: -68, yaw: 0 }], FOOT, BELL, async () => { const w = body('wick'), i = body('isolde'), r = await scene([w, i], SCENES.bell1, ['She was on her feet.', 'He let it down for you.']); await scene([w, i], [...SCENES.bell2[r], ...SCENES.bell3]) }) }
+/** Before it is set going Wick comes to stand under it. He is never waited for long. */
+let ringer: Body | null = null, asked = 0
+function callWick() { if (!asked) asked = c.time; const w = body('wick'); if (ringer || held(w) || !quiet()) return; ringer = fetch('wick', { x: -36, z: -70, yaw: 0 }, FOOT[0]); willing.add(ringer) }
+
+// ---------------------------------------------------------------- the lamps
+/** The ends of the lanes: whichever you are near when the last one is lit. Osric, Nettle, and where each comes from. */
+const ENDS: [Spot, Spot, Spot, Spot][] = [
+  [{ x: -6.8, z: 78.4, yaw: 0 }, { x: -5.2, z: 78.6, yaw: 0 }, { x: 12, z: 81, yaw: 0 }, { x: 15, z: 83, yaw: 0 }], [{ x: 93.4, z: 101.4, yaw: 0 }, { x: 95.1, z: 101.5, yaw: 0 }, { x: 72, z: 103, yaw: 0 }, { x: 74, z: 101, yaw: 0 }],
+  [{ x: 39.6, z: -10.4, yaw: 0 }, { x: 41.2, z: -10.2, yaw: 0 }, { x: 24, z: -5, yaw: 0 }, { x: 21, z: -3, yaw: 0 }], [{ x: 108.6, z: 173.8, yaw: 0 }, { x: 110.3, z: 174.1, yaw: 0 }, { x: 124, z: 168, yaw: 0 }, { x: 127, z: 167, yaw: 0 }]]
+function byLamps() { const e = ENDS.find(q => near(q[0].x, q[0].z) < 26); if (!e) return; meet('lamps', body('osric'), body('nettle'), [e[2], e[3]], [e[0], e[1]], e[0], async () => { const o = body('osric'), n = body('nettle'), r = await scene([o, n], SCENES.lamps1, ['And then?', 'Did you use the rake?']); await scene([o, n], [...SCENES.lamps2[r], ...SCENES.lamps3]) }) }
+
 /** Bread, every morning, for whoever comes by. */
 const TABLE = { x: 94.6, z: 99.4, yaw: 0.05 }; let table: THREE.Group | null = null, loaves: THREE.Object3D | null = null
 function breadTable(on: boolean) {
@@ -114,13 +133,16 @@ export function worksTick(dt: number) {
   if (hold && c.time > hold.until && hold.b.busy !== 'talk') { hold.b.busy = null; willing.delete(hold.b); hold = null }
   if (busy || c.space.id !== 'world') return; if (loaves) loaves.visible = c.clock.hour > 6.6 && c.clock.hour < 13
   if (valley.has('mill') && !said('mill') && c.time - wound > 15 && c.clock.hour > 6 && c.clock.hour < 21 && near(MILL.x, MILL.z) < 30 && quiet()) return byMill()
+  if (!valley.has('bell') && mending.step('bell') === 3 && near(BELL.x, BELL.z) < 30) callWick(); else if (ringer && near(BELL.x, BELL.z) > 60) { if (ringer.busy !== 'talk') { release(c, ringer); ringer = null; asked = 0 } }
+  if (valley.has('bell') && !said('bell') && c.time - rang > 10 && c.clock.hour > 6 && c.clock.hour < 22 && near(BELL.x, BELL.z) < 28 && down() && quiet()) return byBell()
+  if (valley.has('lamps') && !said('lamps') && c.time - shone > 9 && (c.clock.hour > 17.5 || c.clock.hour < 5) && quiet()) return byLamps()
   const m = body('marlow')
-  if (!valley.has('footbridge') && mending.step('footbridge') === 3) { if (!knot && near(60.5, 12.5) < 30 && !m.busy && quiet()) { knot = fetch('marlow', B(33, 2), B(1.2, 0.1, -Math.PI / 2)); knot.it.priority = 4; willing.add(knot) } else if (knot?.there && !did1('hail') && near(knot.pos.x, knot.pos.z) < 12) { did('w-hail'); bubble(c, 'marlow', () => m.pos.clone().setY(m.pos.y + (m.rig?.height ?? 1) + 0.05), 'You\'re not tying it with *that*.', 5) } else if (knot && near(60.5, 12.5) > 55 && m.busy === 'shop') { release(c, m); m.it.priority = 1; knot = null } }
+  if (!valley.has('footbridge') && mending.step('footbridge') === 3) { if (!knot && near(60.5, 12.5) < 30 && !held(m) && quiet()) { knot = fetch('marlow', B(33, 2), B(1.2, 0.1, -Math.PI / 2)); knot.it.priority = 4; willing.add(knot) } else if (knot?.there && !did1('hail') && near(knot.pos.x, knot.pos.z) < 12) { did('w-hail'); bubble(c, 'marlow', () => m.pos.clone().setY(m.pos.y + (m.rig?.height ?? 1) + 0.05), 'You\'re not tying it with *that*.', 5) } else if (knot && near(60.5, 12.5) > 55 && m.busy === 'shop') { release(c, m); m.it.priority = 1; knot = null } }
   { const d = body('dorrit'), D = Math.floor(c.clock.day); if (!valley.has('footbridge') && !S.known.includes('footbridge') && puff !== D && !d.busy && !d.inside && d.rig && near(d.pos.x, d.pos.z) < 9 && quiet()) { puff = D; bubble(c, 'dorrit', () => d.pos.clone().setY(d.pos.y + (d.rig?.height ?? 1) + 0.05), D % 2 ? 'Can\'t stop. I\'ve got to go the long way round.' : 'Eleven minutes there. Eleven minutes back.', 5) } }
   if (valley.has('wheel') && !said('follow') && c.clock.hour > 6 && c.clock.hour < 21 && c.time - turned > 26) { if (near(WHEEL.x, WHEEL.z) < 26 && quiet()) byWheel() }
   if (valley.has('fountain') && !busy && !said('frog') && c.time - ran > 9 && c.clock.hour > 7.5 && c.clock.hour < 20.5 && near(FOUNT.x, FOUNT.z) < 24 && quiet()) byFountain()
 }
-const did1 = said; let turned = -99, ran = -99, wound = -99, puff = 0; /** so that only breaking a thing again forgets what was said, not loading a save */ const up = { footbridge: false, wheel: false, fountain: false, mill: false }
+const did1 = said; let turned = -99, ran = -99, wound = -99, rang = -99, shone = -99, puff = 0; /** so that only breaking a thing again forgets what was said, not loading a save */ const up = { footbridge: false, wheel: false, fountain: false, mill: false, bell: false, lamps: false }
 export function setupWorks(ctx: Ctx) {
   c = ctx; loose.wants = wantsStone; loose.done = q => { S.bearing = q; ctx.inventory.add(BEARING, 1); ctx.save.write() }
   mending.wait.footbridge = () => 'The ropes want somebody who knows a knot'
@@ -128,9 +150,13 @@ export function setupWorks(ctx: Ctx) {
   valley.watch('footbridge', on => { link(WAY, on); const was = up.footbridge; up.footbridge = on; if (was && !on) { S.did = S.did.filter(k => !/^w-(fb-|hail|bridge)/.test(k)); knot = null } }); valley.watch('wheel', (on, fresh) => { if (fresh) { turned = c.time; if (!S.known.includes('wheel')) S.known.push('wheel') } const was = up.wheel; up.wheel = on; if (was && !on) { turned = -99; S.did = S.did.filter(k => !/^w-(wh-|follow)/.test(k)) } })
   valley.watch('fountain', (on, fresh) => { if (fresh) { ran = c.time; if (!S.known.includes('fountain')) S.known.push('fountain') } const was = up.fountain; up.fountain = on; if (was && !on) { ran = -99; S.did = S.did.filter(k => !/^w-(fn-|frog)/.test(k)) } })
   valley.watch('mill', (on, fresh) => { if (fresh) { wound = c.time; if (!S.known.includes('mill')) S.known.push('mill') } const was = up.mill; up.mill = on; breadTable(on); if (was && !on) { wound = -99; S.did = S.did.filter(k => !/^w-mi(-|ll$)/.test(k)) } })
+  mending.wait.bell = () => ringer?.there || asked && c.time - asked > 45 ? null : 'Wick is on his way. He would like to be under it'
+  mending.wait.lamps = () => said('la-o1') ? null : 'Ask Osric first: these were his'
+  valley.watch('bell', (on, fresh) => { if (fresh) { rang = c.time; if (!S.known.includes('bell')) S.known.push('bell') } const was = up.bell; up.bell = on; if (was && !on) { rang = -99; asked = 0; S.did = S.did.filter(k => !/^w-be(-|ll$)/.test(k)) } })
+  valley.watch('lamps', (on, fresh) => { if (fresh) { shone = c.time; if (!S.known.includes('lamps')) S.known.push('lamps') } const was = up.lamps; up.lamps = on; if (was && !on) { shone = -99; S.did = S.did.filter(k => !/^w-la(-|mps$)/.test(k)) } })
   sailcloth.ready = () => said('mi-cloth') || valley.has('mill') || step('mill') > 0; sailcloth.none = 'Four bare arms and a few grey rags. It wants forty yards of strong cloth. Tilly will know what became of the last lot.'
   days.marlow = () => valley.has('footbridge') ? MARLOW : null; days.dorrit = () => ROUND[valley.has('footbridge') ? 1 : 0]
-  clearGround(54.6, 86.8, 1.9); clearGround(56.6, 86.8, 1.3)
+  clearGround(-47.7, -83.6, 3.4); clearGround(40.4, -10.3, 3); clearGround(54.6, 86.8, 1.9); clearGround(56.6, 86.8, 1.3)
   specials.unshift((_, b) => b === knot && !valley.has('footbridge') ? () => tieKnot(b) : null)
   news.push((_, b) => { const q = word(b); return q ? () => tell(b, q) : null })
   registry.registerErrands(() => S.known.filter(k => !valley.has(k as Work) && NOTES[k as Work]).map(k => { const [who, text] = NOTES[k as Work]!(mending.step(k), { stone: c.inventory.count('aquamarine') > 0, cut: c.inventory.count(BEARING) > 0 }); return { who, text } }))

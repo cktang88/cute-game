@@ -20,6 +20,10 @@ export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
       { vec3 rd = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); vec2 su = vec2(atan(rd.z, rd.x) * .15915494 + .5, asin(clamp(rd.y, -1., 1.)) * .31830989 + .5);
         float fr = pow(1. - saturate(dot(normal, geometryViewDir)), 5.), lod = sqrt(material.roughness) * 6. - .8 + log2(1. + length(fwidth(normal)) * 24.) * .5;
         vec3 room = max(textureLod(uStudio, su, max(0., lod)).rgb, textureLod(uStudio, su, 12.).rgb * (.17 + .1 * normal.y)); room = max(mix(room, room * room * 1.55 / (.5 + room), .6), textureLod(uStudio, su, 5.).rgb * .18 + textureLod(uStudio, su, 12.).rgb * (.17 + .1 * normal.y)); // darks darker, lights as they were
+        #if NUM_HEMI_LIGHTS > 0
+          { vec3 sky = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, smoothstep(-.35, .45, rd.y)); room *= mix(vec3(1.), sky / max(.001, dot(sky, vec3(.3, .6, .1))), .38); } // the place it is in: blue from above, warm or green from below
+        #endif
+        room *= mix(.42, 1., smoothstep(.12, .8, dot(vColor.rgb, vec3(.34)))); // little gets into a corner, and less gets out
         reflectedLight.indirectSpecular = mix(material.specularColorBlended, vec3(1.), fr * .6) * room * envMapIntensity; } // even a flat face keeps some of the room's light`)
     // old gold: a soft skin of hammer marks and sand, fixed to the piece
     if (!old) { // not a mirror: a hand has been over it
@@ -28,7 +32,7 @@ export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;')
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = sin(vObj*610.+sin(vObj.zxy*370.)*2.)*(1.-smoothstep(.0008,.004,fwidth(vObj.x)+fwidth(vObj.y))); normal = normalize(normal + a*.06 + b*.035); }')
   }
-  if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal' + (old ? '-old' : '')
+  if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal2' + (old ? '-old' : '')
   mats.set(k, r); return r
 }
 /** Pearl, enamel and silk: the things a piece is made of that are neither metal nor stone. */
@@ -48,14 +52,14 @@ function extra(k: 'pearl' | 'enamel' | 'silk') {
   }
   mats.set(k, r); return r
 }
-const amp = (k: string) => k.startsWith('silver') ? 0.5 : k === 'pearl' ? 0.2 : k === 'enamel' ? 0.3 : k === 'silk' ? 0.2 : 0.72
+const amp = (k: string) => k.startsWith('silver') ? 1.05 : k === 'pearl' ? 0.3 : k === 'enamel' ? 0.42 : k === 'silk' ? 0.2 : 1.5
 /** Keeps metal and stones in step with the hour. Called once a frame by the shop. */
 export function jewelTick() {
   jewelLight.value = 1 - 0.52 * uniforms.uNight.value
   for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = amp(k) * jewelLight.value
 }
 /** Lights metal and stones as if at noon for one render elsewhere (the bench). Returns the undo. */
-export function jewelLightOverride(v: number) { const a = jewelLight.value, was = jewelFine.value, set = (x: number) => { jewelLight.value = x; for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = (amp(k) < 0.4 ? amp(k) * 1.4 : 1.05) * x }; set(v); jewelFine.value = 1; return () => { set(a); jewelFine.value = was } }
+export function jewelLightOverride(v: number) { const a = jewelLight.value, was = jewelFine.value, set = (x: number) => { jewelLight.value = x; for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = (amp(k) < 0.5 ? amp(k) * 1.1 : 1.05) * x }; set(v); jewelFine.value = 1; return () => { set(a); jewelFine.value = was } }
 // ---------------------------------------------------------------- smithing
 export const GRASS = ['#9db05a', '#b9c06a', '#c9bd78', '#7f9a4a'], WOOD = ['#a8937a', '#8d7862', '#c2b096']
 export type Stone = { g: Gem; cut: Cut }
@@ -379,7 +383,10 @@ export class Smith {
       for (let i = 0; i < p.count; i++) { const X = n.getX(i), Y = n.getY(i), Z = n.getZ(i), x = p.getX(i), y = p.getY(i), z = p.getZ(i); let k = 0
         v.set(Y, Z, X).cross(b.min.clone().set(X, Y, Z)).normalize(); const a = v.x, d = v.y, e = v.z, A = Y * e - Z * d, D = Z * a - X * e, E = X * d - Y * a
         for (const [q, w] of [[2.3, 1.3], [4.2, 0.7]]) { if (full[at(x + X * h * q, y + Y * h * q, z + Z * h * q)]) k += w; for (let j = 0; j < 4; j++) { const f = j & 1 ? 0.75 : 0, g = j & 1 ? 0 : 0.75, s = j > 1 ? -1 : 1; if (full[at(x + (X * 0.75 + (a * f + A * g) * s) * h * q, y + (Y * 0.75 + (d * f + D * g) * s) * h * q, z + (Z * 0.75 + (e * f + E * g) * s) * h * q)]) k += w } }
-        const l = 1 - 0.78 * Math.min(1, k / 6.5) ** 0.8; if (l < 1) c.setXYZ(i, c.getX(i) * l, c.getY(i) * l * (0.94 + 0.06 * l), c.getZ(i) * l * (0.86 + 0.14 * l)) } }
+        if (k < 1 && m.of === 'metal' && this.metal !== 'grass') { // nothing close by: an edge or a crown, and hands and cloth have been over it
+          let bare = 0; for (const [f, g] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) if (!full[at(x + (a * f + A * g - X * 0.55) * h * 2.1, y + (d * f + D * g - Y * 0.55) * h * 2.1, z + (e * f + E * g - Z * 0.55) * h * 2.1)]) bare++
+          if (bare > 1) { const s = 1 + 0.09 * (bare - 1); c.setXYZ(i, c.getX(i) * s, c.getY(i) * s, c.getZ(i) * s) } }
+        const l = 1 - 0.84 * Math.min(1, k / 6) ** 0.8; if (l < 1) c.setXYZ(i, c.getX(i) * l, c.getY(i) * l * (0.94 + 0.06 * l), c.getZ(i) * l * (0.86 + 0.14 * l)) } }
   }
   done(q: number, own = false, alive = false) {
     if (!this.worn) this.patina(); this.depths()
