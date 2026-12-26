@@ -67,6 +67,7 @@ export const RECIPES: Record<Sound, (e: Engine, t: number, o: AudioNode, p: numb
   /** air over the rim with the drink in it, and a breath of thanks */
   sip(e, t, o, p) { e.hiss(t, { type: 'bandpass', f: 1500 * p, f1: 3000 * p, q: 2.2, a: 0.05, d: 0.2, g: 0.22, out: o, colour: 'pink' }); for (let i = 0; i < 4; i++) { const f = rnd(600, 900) * p; e.tone(t + 0.05 + i * 0.045, { f, f1: f * 1.5, glide: 0.02, a: 0.003, d: 0.03, g: 0.026, out: o }) } e.hiss(t + 0.62, { type: 'bandpass', f: 900 * p, f1: 520 * p, q: 0.7, a: 0.14, d: 0.5, g: 0.12, out: o, colour: 'pink' }) },
   beans(e, t, o, p) { for (let i = 0; i < 26; i++) e.struck(t + 1.1 * Math.sqrt(Math.random()) * 0.95, rnd(900, 1700) * p, [[1, 1, 0.03], [2.3, 0.4, 0.02]], 0.03, o) },
+  rope(e, t, o, p) { for (let i = 0; i < 9; i++) e.tone(t + i * rnd(0.035, 0.05), { f: 190 * p * (1 + i * 0.02), f1: 150 * p, glide: 0.02, type: 'triangle', a: 0.003, d: 0.03, g: 0.03 * Math.sin((i + 1) / 10 * Math.PI), out: o }) },
   /** A shooting star: two far glass notes, the second a fourth lower, and hardly there. */
   star(e, t, o, p) { e.struck(t, 1174.7 * p, GLASS, 0.016, o); e.struck(t + 0.16, 880 * p, GLASS, 0.011, o); e.hiss(t, { type: 'bandpass', f: 5200, f1: 2600, q: 2, a: 0.12, d: 0.7, g: 0.008, out: o, colour: 'pink' }) },
   lamp(e, t, o, p) { e.hiss(t, { type: 'lowpass', f: 900, f1: 300, a: 0.05, d: 0.35, g: 0.12, out: o, colour: 'pink' }); e.struck(t + 0.3, 880 * p, GLASS, 0.02, o) },

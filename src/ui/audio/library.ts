@@ -1,5 +1,6 @@
 /** Every recording in the game: who made it, under which licence, what was changed, and where it is heard. The credits in Settings, public/audio/CREDITS.md and the tests are all made from this list. */
-export type Scene = 'title' | 'morning' | 'day' | 'golden' | 'night' | 'village' | 'shop' | 'cafe' | 'woods' | 'home' | 'lost' | 'evening' | 'ending'
+import type { Land } from './lands.ts'
+export type Scene = 'title' | 'morning' | 'day' | 'golden' | 'night' | 'village' | 'shop' | 'cafe' | 'woods' | 'home' | 'lost' | 'evening' | 'ending' | Exclude<Land, 'valley'>
 export interface Piece { title: string; by: string; page: string; licence: string; changes: string; /** the note its scale sits on, for tuning the little sounds to it: semitones from D */ key: number }
 const BY4 = 'CC BY 4.0', FMA = 'https://freemusicarchive.org/music/', KM = 'https://incompetech.com/music/royalty-free/music.html'
 const whole = 'level evened out', cut = 'shortened, level evened out', soft = 'shortened, quiet parts lifted a little, level evened out'
@@ -81,6 +82,13 @@ export const SCENES: Record<Scene, { name: string; play: PieceId[]; more: PieceI
   cafe: { name: 'The café', play: ['long-stroll', 'jazz-bars', 'bossa-antigua', 'night-in-venice', 'closer-to-jazz'], more: [], rest: [3, 8] },
   woods: { name: 'Hushwood and the grotto', play: ['the-woods', 'enchanted-valley', 'silent-grove', 'midnight-tale', 'un-coin-loin'], more: [], rest: [25, 55] },
   home: { name: 'Indoors at home', play: ['new-mown-hay', 'breeze', 'hope', 'avec-soin', 'sunrise', 'schubert-andante', 'teasmade', 'water-droplets'], more: [], rest: [5, 14] },
+  // the wide country, by day; at night all of them have the night's music
+  saltings: { name: 'The Saltings', play: ['collecting-pebbles', 'windswept', 'water-droplets'], more: [], rest: [25, 60] },
+  elderwood: { name: 'Elderwood', play: ['the-woods', 'enchanted-valley', 'silent-grove'], more: [], rest: [25, 60] },
+  drowned: { name: 'The Drowned Wood', play: ['cattails', 'un-coin-loin', 'species-of-idleness'], more: [], rest: [25, 60] },
+  heath: { name: 'Harrow Heath', play: ['fireflies', 'so-long', 'new-mown-hay'], more: [], rest: [25, 60] },
+  amber: { name: 'The Amberlands', play: ['midnight-tale', 'solo-guitar', 'autumn-sunset'], more: [], rest: [25, 60] },
+  whitecap: { name: 'Whitecap', play: ['hibernation', 'melting-snow', 'sheep-may-graze'], more: [], rest: [25, 60] },
   lost: { name: 'Barnaby in the mist', play: ['mist-on-hinksey', 'childhood-scene', 'un-coin-loin'], more: [], rest: [12, 25] },
   evening: { name: 'The Long Evening', play: ['waltz-with-me', 'garden-dance', 'pendulum-waltz', 'valse-orchestrale'], more: [], rest: [3, 5] },
   ending: { name: 'The kettle', play: ['theme-trio', 'credits-komiku', 'momentary-rainbow'], more: [], rest: [30, 50] },
@@ -89,5 +97,5 @@ export const SCENES: Record<Scene, { name: string; play: PieceId[]; more: PieceI
 export const WALTZ_BAR = 2.02
 /** All recorded by one person in the French countryside, and given away: birds that live together. */
 export const NATURE = { by: 'Joseph Sardin', page: 'https://bigsoundbank.com', licence: 'CC0', what: 'Birds, wind, water, frogs, fire, the mill wheel, footsteps, coins, a spade, the bell, the kettle and what a café needs' }
-export const BEDS = ['dawn', 'birds', 'wood', 'wind', 'gusts', 'crickets', 'frogs', 'brook', 'river', 'falls', 'spray', 'fire', 'wheel'] as const
+export const BEDS = ['dawn', 'birds', 'wood', 'wind', 'gusts', 'crickets', 'frogs', 'brook', 'river', 'falls', 'spray', 'fire', 'wheel', 'surf', 'gulls', 'oldwood', 'bog', 'heather', 'cicadas', 'whistle'] as const
 export type Bed = typeof BEDS[number]

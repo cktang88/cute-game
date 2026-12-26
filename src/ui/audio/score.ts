@@ -12,9 +12,9 @@ import { settings } from '../../core/settings.ts'
 import { taste } from './songbook.ts'
 import BARS from './bars.json'
 import { Decks, type Deck } from './stream.ts'
-const OPEN = new Set<Scene>(['morning', 'day', 'golden', 'night', 'woods']), AGAIN = 120, /** minutes */ FRESH = 40, HOW = { often: 1, sometimes: 3.5, rarely: 9 }
+const OPEN = new Set<Scene>(['morning', 'day', 'golden', 'night', 'woods', 'saltings', 'elderwood', 'drowned', 'heath', 'amber', 'whitecap']), AGAIN = 120, /** minutes */ FRESH = 40, HOW = { often: 1, sometimes: 3.5, rarely: 9 }
 /** The tune made in code that stands in for each scene. */
-const STAND: Record<Scene, Theme> = { title: 'golden', morning: 'morning', day: 'day', golden: 'golden', night: 'night', village: 'village', shop: 'home', cafe: 'village', woods: 'woods', home: 'home', lost: 'woods', evening: 'evening', ending: 'night' }
+const STAND: Record<Scene, Theme> = { title: 'golden', morning: 'morning', day: 'day', golden: 'golden', night: 'night', village: 'village', shop: 'home', cafe: 'village', woods: 'woods', home: 'home', lost: 'woods', evening: 'evening', ending: 'night', saltings: 'day', elderwood: 'woods', drowned: 'woods', heath: 'day', amber: 'golden', whitecap: 'night' }
 /** Developer mode, Mix: for ears to settle. */ export const MIX: Record<string, number> = { 'Music louder': 1.41, 'As it is': 1, 'Music quieter': 0.71 }, MIX_KEY = 'mosswick-mix'
 interface Now { scene: Scene; id: PieceId; deck: Deck; since: number; began: boolean; heard: number; known: boolean }
 export class Score {

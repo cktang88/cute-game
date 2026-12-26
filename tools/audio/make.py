@@ -8,8 +8,10 @@ def loud(f, af):
     e = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', f, '-af', af + ',ebur128=peak=true:framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True).stderr
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', e)[-1]), float(re.findall(r'Peak:\s+(-?[\d.]+) dBFS', e)[-1])
 def make(k):
-    r = R[k]; q = ['-q:a', '6']; f = os.path.join(src, r['src']); n = (r['out'] - r['in']) / r.get('tempo', 1)
+    r = R[k]; q = ['-q:a', '7']; f = os.path.join(src, r['src']); n = (r['out'] - r['in']) / r.get('tempo', 1)
     af = f"atrim={r['in']}:{r['out']},asetpts=PTS-STARTPTS" + (f",atempo={r['tempo']}" if 'tempo' in r else '')
+    if r.get('hp'): af += f",highpass=f={r['hp']}:p=2"
+    if r.get('lp'): af += f",lowpass=f={r['lp']}:p=2"
     if r.get('squeeze'): af += ',acompressor=threshold=-30dB:ratio=1.8:attack=60:release=900:knee=8:detection=rms'
     af += f",afade=t=in:d={r.get('fin', 0.05)},afade=t=out:st={n - r.get('fout', 0.05):.2f}:d={r.get('fout', 0.05)}"
     i, _ = loud(f, af); g = L - i; o = os.path.join(out, k + '.mp3')

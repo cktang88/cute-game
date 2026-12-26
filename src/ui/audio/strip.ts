@@ -14,6 +14,7 @@ export const FROM: Partial<Record<Sound, { shot: Shot; g: number; synth?: number
   /** a small brass bell, set to the valley's A */ 'wagon-bell': { shot: 'post-bell', g: 1, rate: 880 / 934, vary: 0, synth: 0.8, lp: 2600, also: [['post-bell', 0.42, 0.35]] }, harness: { shot: 'jingle', g: 0.35, lp: 5000 },
   'ice-drop': { shot: 'ice', g: 0.32, lp: 5500 }, 'ice-crack': { shot: 'crack', g: 0.35, lp: 7000, also: [['ice', 0.42, 0.1], ['ice', 0.8, 0.06]] }, 'glass-set': { shot: 'glass', g: 0.5, lp: 6000 }, 'glass-slide': { shot: 'glass', g: 0.03, synth: 1.8, lp: 3000, also: [['glass', 0.76, 0.1]] },
   /** rice into a steel pan, slowed until the grains are the size of beans */ beans: { shot: 'beans', g: 0.85, rate: 0.72, vary: 0.05, lp: 3200 },
+  /** slowed: twelve metres of rope as thick as a wrist */ rope: { shot: 'rope', g: 0.24, rate: 0.72, lp: 3200 },
   ting: { shot: 'ting', g: 0.45, lp: 9000 }, cup: { shot: 'cup', g: 0.35, lp: 8000 },
   /** a church bell of the right size, moved down half a semitone to the valley's D */ bell: { shot: 'bell', g: 1, rate: 293.66 / 301, vary: 0 },
   /** a real one on a real stove; slowed until it holds the C of the tune at home, half a semitone short */ kettle: { shot: 'kettle', g: 0.7, rate: 2033 / 2960, vary: 0 }, coin: { shot: 'coin', g: 0.4, synth: 0.7, lp: 9000 }, rustle: { shot: 'leaves', g: 0.5, lp: 6000 }, pluck: { shot: 'leaves', g: 0.25, synth: 0.85, lp: 6000 },

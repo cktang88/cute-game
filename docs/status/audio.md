@@ -23,3 +23,11 @@ Ears: developer mode, Music (Mix, scenes, held sounds). Barnaby's search calls `
 
 ## Fourth round: 25 December, evening
 60 pieces, three to nine per scene, short rests, no repeats within 40 minutes, `songbook.ts` (play, next, heart, cross), `settings.musicHow`, sounds for fishing. Details in `docs/refs/music.md`. Open: the Songbook page and the next-song key (ui), a gramophone (house, café), ears.
+
+## The wide country: 26 December
+- **By land**: `src/ui/audio/lands.ts`. World calls `useLands(landAt, seaDistAt)` once; until then everywhere is the valley. Seven new recordings: surf, gulls, creaking old trees, a bog, heath grass, cicadas, a whistling snow wind; ravens from recordings; woodpecker, lark and curlew made in code. Songbirds, crickets, frogs, owls and wind come and go with the same weights.
+- **Music**: three pieces of the songbook for each land by day; nights share the night's music. No new pieces.
+- **The six Works**: `soundAt('tide-mirror' | 'root-loom' | 'heron-lock' | 'wind-harp' | 'great-kiln' | 'orrery', [[x, y, z]], () => awake)`. All made in code, on the valley's notes.
+- **Room**: music encoded once more from the original files, one step smaller: 80.3 MB of 90 with everything above.
+- Swing: `rope`.
+- Nobody has listened to any of it.

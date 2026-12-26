@@ -13,6 +13,7 @@ import { FROM, Strip, type Shot } from './strip.ts'
 import { musicDev } from './dev.ts'
 import { babble, PENTA, RECIPES, TUNED, type Sound } from './sfx.ts'
 import { listen, Works } from './works.ts'
+import { landOf, landsAt, surfAt } from './lands.ts'
 import { player } from './songbook.ts'
 import { leads } from '../../core/leads.ts'
 import { valley } from '../../core/valley.ts'
@@ -59,7 +60,8 @@ export function makeAudio(ctx: Ctx): AudioExtra {
       if ((riverT -= 0.25) <= 0) { riverT = 1; let b = 1e9, bx = 0, bz = 0; for (const l of [riverCurve, upperRiverCurve]) for (const q of l) { const d = (q[0] - p.x) ** 2 + (q[1] - p.z) ** 2 + (l === upperRiverCurve ? 900 : 0); if (d < b) { b = d; bx = q[0]; bz = q[1] } } river = { d: Math.sqrt(b), pan: where(bx, p.y, bz).pan } }
       const W = c.uniforms.uWind.value, s = W.length() || 1, dx = W.x / s, dz = W.y / s, T = c.uniforms.uTime.value, g = (Math.sin((p.x * dx + p.z * dz) * 0.12 - T * 1.1) * 0.5 + 0.5) * (0.55 + 0.45 * Math.sin((-p.x * dz + p.z * dx) * 0.07 + T * 0.37)) // the same gust that bends the grass
       const fd = Math.hypot(falls.x - p.x, falls.z - p.z, 12), gd = Math.hypot(grotto.x - p.x, grotto.z - p.z), f = forestAt(p.x, p.z); wood = f
-      const pl: Place = { hour: h, indoors: inside, gust: Math.min(1, g * s * 1.1), forest: Math.min(1, f + 0.2), height: heightAt(p.x, p.z), river: river.d, riverPan: river.pan, lake: lakeDistAt(p.x, p.z), lakePan: where(96, p.y, -56).pan, falls: fd, fallsPan: where(falls.x, p.y, falls.z).pan, cave: inside ? 0 : Math.max(0, 1 - gd / 16), fire: inside ? api.fire : 0, meadow: 0.4 + 0.6 * meadowAt(p.x, p.z) }
+      const land = landsAt(p.x, p.z), here = landOf(land)
+      const pl: Place = { hour: h, indoors: inside, gust: Math.min(1, g * s * 1.1), forest: Math.min(1, f + 0.2), height: heightAt(p.x, p.z), river: river.d, riverPan: river.pan, lake: lakeDistAt(p.x, p.z), lakePan: where(96, p.y, -56).pan, falls: fd, fallsPan: where(falls.x, p.y, falls.z).pan, cave: inside ? 0 : Math.max(0, 1 - gd / 16), fire: inside ? api.fire : 0, meadow: 0.4 + 0.6 * meadowAt(p.x, p.z), land, surf: surfAt(p.x, p.z, land) }
       const wk = listen(p.x, p.z, (x, z) => where(x, p.y, z).pan); amb.update(t, pl, wk.wheel?.k ?? 0, wk.wheel?.pan ?? 0, gone); works.update(t, wk, inside)
       // a shooting star (world/sky.ts draws them, from the same clock): a small chime, for those who are out
       const sA = Math.floor(T / (day.shower ? 9 : 83)), sB = Math.floor(T / (day.shower ? 6.5 : 131)); if (sA !== starA || sB !== starB) { const one = sA === starA + 1 || sB === starB + 1; starA = sA; starB = sB; if (one && !inside && c.clock.night > 0.5) go('star', { volume: day.shower ? 0.6 : 1, pitch: 2 ** ((PENTA[Math.random() * 5 | 0] + (mus.key !== null ? shiftFor(mus.key) : 0)) / 12) }) }
@@ -68,7 +70,7 @@ export function makeAudio(ctx: Ctx): AudioExtra {
       if (tolled > 0 && t - (last.get('bell') ?? -9) > 2.6) { tolled--; go('bell', { at: v2.set(village.x, p.y + 14, village.z), volume: inside ? 0.35 : 0.8 }) }
       const vd = Math.hypot(village.x - p.x, village.z - p.z), root = document.documentElement.classList, panel = c.ui.openPanel; if (held === 'ending' && !inside) held = null; inVillage = vd < (inVillage ? 46 : 38)
       if (!panel && panelled.length) { for (const x of panelled) x.stop(); panelled = [] } // a counter that has gone cannot still be grinding
-      const want: Scene = root.contains('at-title') ? 'title' : held ?? (dance ? 'evening' : panel === 'bench' ? 'shop' : panel?.startsWith('cafe') ? 'cafe' : inside ? 'home' : h > 20.6 || h < 5 ? 'night' : h > 17.2 ? 'golden' : inVillage ? 'village' : f > 0.45 || pl.cave > 0 ? 'woods' : h < 10 ? 'morning' : 'day')
+      const want: Scene = root.contains('at-title') ? 'title' : held ?? (dance ? 'evening' : panel === 'bench' ? 'shop' : panel?.startsWith('cafe') ? 'cafe' : inside ? 'home' : h > 20.6 || h < 5 ? 'night' : here !== 'valley' ? here : h > 17.2 ? 'golden' : inVillage ? 'village' : f > 0.45 || pl.cave > 0 ? 'woods' : h < 10 ? 'morning' : 'day')
       mus.update(t, gone, want, root.contains('talking'))
     },
   }
