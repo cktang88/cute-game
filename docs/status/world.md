@@ -5,7 +5,8 @@
 - High ranges stay stone by day from the coast too (`hi` in `applyAir`, `atmos.ts`); dry sand is a step darker, so the midday sun no longer burns it out.
 - Ice: blown snow has an edge and throws a shade, bubbles have rims, the hero's outline is mirrored, the tarn's sheet ends at its bank. Prints in snow are softer. Ski powder is a fan with haze, seen only on a standing hero.
 - Blind judge before most of this: aurora 7, ice 6.5, snow 6, sand 5.5, surf 7, ski powder 3.5. Not judged again.
-- Open: snow in the hamlet flat and blotchy at midday, contour lines on the slope behind the houses, skate marks stair-stepped close up, first seconds at home towards the village at 4.1M (medium) and 4.6M (high) triangles.
+- First seconds at home, worst of four directions: medium 4.08M to 2.10M, high 4.57M to 2.62M triangles. Until its coarse version is made, a place further than 45 m off is not drawn, and none is in the lake mirror (`explore/lod.ts`, `core/lod.ts`); the queue starts with what saves most. The village therefore comes in some seconds after the start (between 3 and 10 s here, without a graphics card).
+- Open: snow in the hamlet flat and blotchy at midday, contour lines on the slope behind the houses, skate marks stair-stepped close up.
 
 ## The wide country (26 December)
 **Size.** The valley is still 512 m; the country round it is 1536 m, baked by `node tools/wide.mjs` (about 15 s) from `src/world/wide/plan.ts` to `ground.bin` (438 kB). On by default; `?wide=0` leaves it out, `?wide=all` or the developer switch "Open the unfinished lands" opens all of it.
