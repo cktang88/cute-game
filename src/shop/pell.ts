@@ -24,7 +24,7 @@ import { BOX } from './opening.ts'
 import { ALLWELL, ASKED, BYE, type Bit, DAYS, GIVEN, LETTER, LOOK, MEET, MEET_AFTER, NEXT, type Next, NOTMINE, PAGE, PELL, RECEIVED, SLIP, UP, WHOSE } from './people/pell.ts'
 import type { Villager } from './people/types.ts'
 import { did, person, rolling, S } from './state.ts'
-import { talking, tete } from './talk.ts'
+import { LEFT, talking, tete } from './talk.ts'
 
 /** The pass is open. Until then not a word of this anywhere. */
 export const open = () => WIDE
@@ -79,7 +79,7 @@ async function talk() {
       const D = Math.floor(c.clock.day), n = T['pl-n'] ?? 0, late = c.clock.hour > 19 || c.clock.hour < 5; await tete(c, b, async say => { if (T['pl-day'] !== D) { T['pl-day'] = D; T['pl-n'] = n + 1; await bit(say, DAYS[n % DAYS.length]) } const y = BYE[late ? 1 : 0]; await say([late ? 'It is a good night for it.' : 'You are here again. I had you down for today, but only in pencil.'], [y[0]]); await say([y[1]]) })
     } else { const k = next(), left = 4 - [0, 1, 2, 3].filter(i => T['mi-p' + i]).length; await tete(c, b, async say => { if (k === 'turn' && !has('pl-up')) { did('pl-up'); await bit(say, UP) } else await say([NEXT[k](['None', 'One is', 'Two are', 'Three are', 'All four are'][left], where())]) }) }
     c.save.write()
-  } finally { busy = false }
+  } catch (e) { if (e !== LEFT) throw e; void b.rig?.act('wave')} finally { busy = false }
 }
 /** The light has been stopped in its place, and you both look along it. */
 async function look() { busy = true; try { await tete(c, b, async say => { for (const q of LOOK) await bit(say, q) }); did('pl-look'); give(); c.save.write() } finally { busy = false } }
@@ -92,7 +92,7 @@ async function evening() {
     if (c.clock.hour > 5 && c.clock.hour < 20.2) c.clock.hour = 20.2; const s = Math.sin(inland), k = Math.cos(inland), at = (out: number, side: number, y: number) => V(seat.x + s * out + k * side, seat.y + y, seat.z + k * out - s * side)
     c.player.sit(at(0, -0.42, 0.42), inland); b.pos.copy(at(0, 0.42, 0.42)); b.yaw = inland; b.seated = 1; b.rig?.sit?.(true)
     const far = at(60, -26, -2.6); lamp ??= spark(); lamp.position.copy(far); lamp.visible = true; dim(0)
-    const wide = c.cam.camera.aspect > 1, over = () => c.cam.focus({ position: at(-1.05, 2, wide ? 1.3 : 1.6), target: at(5, -3.9, wide ? 0.35 : -0.3), fov: wide ? 42 : 66, soft: 0 }), faces = () => c.cam.focus({ position: at(2.6, -1.1, 2.65), target: at(0, 0.02, wide ? 0.62 : 0.4), fov: wide ? 32 : 50, soft: 0.6 })
+    const wide = c.cam.camera.aspect > 1, over = () => c.cam.focus({ position: at(-1.05, 2, wide ? 1.3 : 1.6), target: at(5, -3.9, wide ? -0.5 : -0.9), fov: wide ? 42 : 66, soft: 0 }), faces = () => c.cam.focus({ position: at(0.88, wide ? 1.4 : 1.55, 1.5), target: at(-0.1, 0, wide ? 0.58 : 0.4), fov: wide ? 56 : 78, soft: 0.6 }) /* inside the railing, or its bars are across every face */
     faces(); await wait(0.6); await fade(false)
     await tete(c, b, async say => {
       await say([ALLWELL[0]]); c.audio.quiet(25); void b.rig?.act('notlook'); await say([ALLWELL[1]]); over(); c.audio.play('ask'); await wait(5.4)
