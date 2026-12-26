@@ -39,11 +39,12 @@ vec3 auroraAt(vec3 d, int n, float jt){
   for (int i = 0; i < n; i++){ float t = (float(i) + jt) / float(n); vec2 p = e * (1. + 1.5 * t);
     float w = (auN(vec2(p.x * .42 + S + T * .22, p.y * .30 + T * .15)) - .5) * 2.6 + (auN(vec2(p.x * 1.5 - T * .3 + S, p.y * .8 + 9.)) - .5) * .75, z = p.y + uAur.y + w;
     float wd = max(.075 + .10 * t, .8 * ds * far), k = z / wd, a = exp(-k * k); k = (z + 1.25) / wd; a += .75 * exp(-k * k); k = (z + 2.7) / wd; a += .5 * exp(-k * k); k = (z - 1.5) / wd; a += .45 * exp(-k * k); if (a < .004) continue;
-    float ray = auN(vec2(p.x * 7.5 + w * 3. - T * .8, 4. + S)) * .65 + auN(vec2(p.x * 19. + w * 6. + T, 8.)) * .35; // the same all the way up, so they stand as rays
+    float ray = auN(vec2(p.x * 7.5 + w * 3. - T * .8, 4. + S)) * .5 + auN(vec2(p.x * 19. + w * 6. + T, 8.)) * .3; ray = mix(ray * 1.25, ray + .2 * auN(vec2(p.x * 47. + w * 9. - T, 15.)), smoothstep(5., 2., far)); // the same all the way up, so they stand as rays
     float up = exp(-t * mix(6.5, 1.7, ray)) * smoothstep(0., .035, t), wave = .55 + .9 * smoothstep(.25, .8, auN(vec2(p.x * .33 - T * 1.1 + S, 21.)));
-    vec3 c = mix(vec3(.05, 1., .26), vec3(.07, .66, .62), smoothstep(.12, .40, t)); c = mix(c, vec3(.44, .24, .88), smoothstep(.28, .62, t)); c = mix(c, vec3(.86, .28, .52), smoothstep(.62, 1., t) * .7); c += vec3(.55, .05, .42) * smoothstep(.10, .02, t) * (wave - .8);
+    vec3 c = mix(vec3(.24, 1., .16), vec3(.12, .74, .44), smoothstep(.16, .46, t)); c = mix(c, vec3(.44, .24, .88), smoothstep(.28, .62, t)); c = mix(c, vec3(.86, .28, .52), smoothstep(.62, 1., t) * .7); c += vec3(.55, .05, .42) * smoothstep(.10, .02, t) * (wave - .8);
     sum += c * a * up * wave * (.16 + 1.9 * ray * ray) * ds * max(abs(e.y), .5) / wd; }
-  return sum * uAur.x * .62 * smoothstep(.02, .11, d.y);
+  sum *= uAur.x * .62; sum /= 1. + .55 * sum.g; // the brightest folds pale instead of tearing
+  return sum * smoothstep(.02, .11, d.y);
 }
 /** All curtains together, blurred: what a matt or rough thing sees of them. */
 vec3 auroraSoft(vec3 d){ if (uAur.x < .005 || d.y < .02) return vec3(0.); vec2 p = d.xz / (d.y + .12) * 1.25; float w = auN(p * .5 + uAur.w + uAur.z * .3); return uAur.x * .16 * mix(vec3(.05, 1., .30), vec3(.36, .30, .85), smoothstep(.35, .75, w)) * smoothstep(.02, .3, d.y) * smoothstep(1.5, 0., abs(p.y + uAur.y * .8) - 1.); }

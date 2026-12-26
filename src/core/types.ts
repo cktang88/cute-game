@@ -22,6 +22,8 @@ export interface Space {
   colliders: Set<Collider>
   /** Extra walkable surfaces: return a height, or -Infinity when not over it. */
   platforms: Set<(x: number, z: number) => number>
+  /** Inside stone that is no collider (mountains), or beyond the edge of the world: no place to be set down in. Changes nothing. */
+  shut?: (x: number, y: number, z: number) => boolean
   /** Clamp a position to the playable area, in place. */
   clamp(p: THREE.Vector3): void
 }

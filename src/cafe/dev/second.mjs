@@ -1,0 +1,25 @@
+/* node src/cafe/dev/second.mjs [quiet]   two coffees with milk one after the other for a guest, by hand: seconds of play in each step, what was paid and what was said. Pictures of the second steaming in .shots/steam-*.jpg unless quiet */
+import { open } from '../../../tools/lib.mjs'; import { mkdirSync } from 'node:fs'; mkdirSync('.shots', { recursive: true })
+const quiet = process.argv[2] === 'quiet', g = await open({ w: 900, h: 600, q: quiet ? 'low' : 'medium', params: '&cup=192' }), P = g.page; let n = 0
+await P.exposeFunction('shoot', async t => { await P.screenshot({ path: `.shots/steam-${String(n++).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 88, timeout: 60000 }); console.log('  picture', t) })
+P.on('console', m => /^at/.test(m.text()) && console.log(m.text().slice(0, 200)))
+const R = await P.evaluate(async quiet => {
+  const cafe = __game.systems.find(s => s.name === 'cafe'), c = __game.ctx, C = __cafe.C, nap = n => new Promise(r => setTimeout(r, n)), rows = []; c.clock.day = 3; c.clock.hour = 10; __cafe.lease(c, false); Object.assign(C, { open: true, beans: 40, milk: 40, served: 40, eaten: 40, lesson: 'heart' })
+  for (let cup = 0; cup < 2; cup++) {
+    const d = __cafe.door; c.player.teleport(d.x, d.z - 3, 0); const who = ['dorrit', 'marlow'][cup]; __cafe.welcome(c, who, true); const G = __cafe.guests().find(g => g.b.v.id === who); G.phase = 'wait'; G.t = 0; G.o = { ...G.o, kind: 'coffee', milk: true, menu: undefined, news: undefined }; const had = c.inventory.petals; G.it.interact(); await nap(50)
+    const row = {}, words = []; let t = 0, at = 0, lastOn = '', shown = 0
+    for (let i = 0; i < 2400 && G.phase === 'wait'; i++) {
+      const k = __cafe.counter; if (!k || k.closed) { await nap(10); continue } const h = k.hand, wait = document.querySelector('.cf.wait'); if (wait) { k.blind = true; cafe.update(c, 1 / 30); await nap(15); continue }
+      const root = [...document.querySelectorAll('.cf')].at(-1), now = root.querySelector('.cf-rail .now')?.dataset.v ?? '?', say = root.querySelector('.words')?.innerText.replace(/\n/g, ' / ') ?? '', main = [...root.querySelectorAll('.cf-btns button')].at(-1); if (now !== lastOn || i % 300 === 0) console.log('at', i, now, say, main?.textContent, __cafe.steam?.milk?.temp); if (now !== lastOn) { lastOn = now; at = 0 } if (say && words.at(-1) !== say) words.push(say)
+      const pull = __cafe.pull, st = __cafe.steam; let down = false, x = 0, y = 0
+      if (now === 'Grind' || now === 'Beans') { down = at > .3 && (pull?.phase === 'level' ? at % 3 < 2.6 : !/^Let go/.test(say)); x = Math.sin(at * 5) * .15; y = Math.cos(at * 4) * .15; if (pull?.phase === 'level' && /That will do/.test(say) || pull?.phase === 'grind' && /^Let go/.test(say)) { down = false; if (main && at % .3 < .04) main.click() } }
+      else if (now === 'Press') down = at > .4 && !/^Let go/.test(say)
+      else if (now === 'Pull') { if (pull.phase === 'lock') { down = at > .3; x = -.3 + (at - .3) * 1.1 } else if (pull.phase === 'pull') down = /Tap to (start|stop, now)/.test(say) && at % .5 > .3; else if (main && at % .8 < .04) main.click() }
+      else if (now === 'Steam') { down = at > .3 && !/^Let go/.test(say); if (st.over && main && at % 1 < .04 && cup === 0) main.click() }
+      else if (now === 'Pour') { const G = __cafe.pour?.guide ?? null, over = __cafe.pour?.over; if (over) { if (main && at % 1 < .04) main.click() } else if (/floats/.test(say) === false && !G?.milk) { down = true; x = Math.cos(at * 4) * .1; y = Math.sin(at * 4) * .1 } else { down = at % 2.4 > .3; const p = G?.now?.path; if (p) { const u = Math.min(1, (at % 2.4) / 1.6); let q = p[0]; if (p.length > 1) { const f = u * (p.length - 1), a = Math.min(p.length - 2, Math.floor(f)); q = [p[a][0] + (p[a + 1][0] - p[a][0]) * (f - a), p[a][1] + (p[a + 1][1] - p[a][1]) * (f - a)] } const S = k.cup, r = S.reach(q[0], -q[1]), v = S.cam.position.clone().set(q[0] * r, S.yc, -q[1] * r).project(S.cam); x = v.x; y = v.y } } }
+      Object.assign(h, { x, y, down }); const see = !quiet && cup === 1 && now === 'Steam' && at >= shown && !st?.over; k.blind = !see; cafe.update(c, 1 / 30); if (see) { shown += .6; await nap(0); await shoot(`${at.toFixed(1)} s  ${st.milk.temp.toFixed(0)} deg  air ${st.milk.air.toFixed(2)}  gloss ${st.milk.gloss.toFixed(2)}  ${say}`) }
+      at += 1 / 30; t += 1 / 30; row[now] = +((row[now] ?? 0) + 1 / 30).toFixed(2); if (i % 8 === 0) await nap(0)
+    }
+    await nap(200); rows.push({ cup: cup + 1, ...row, total: +t.toFixed(1), paid: c.inventory.petals - had, phase: G.phase }); rows.push(words.filter((w, i) => words.indexOf(w) === i), [...document.querySelectorAll('.toast')].map(t => t.innerText)); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', key: 'f' })); await nap(200)
+  } return rows }, quiet)
+if (process.env.V) console.log(JSON.stringify(R)); for (const r of R) console.log(JSON.stringify(r)); console.log(g.logs.filter(l => /^(error|pageerror)/.test(l)).join('\n') || 'no errors'); await g.close()
