@@ -9,6 +9,7 @@ import { L } from '../world/flora/texture.ts'
 import { SPEC, buildTree, type Kind } from '../world/flora/trees.ts'
 import { FRUIT_TREES, type FruitTree } from '../world/flora/fruit.ts'
 import { hex } from '../world/flora/geo.ts'
+import { Many, type Piece } from '../core/many.ts'
 import type { P3 } from './geo.ts'
 type Spec = (typeof SPEC)['oak']
 type Tint = [number, number, number]
@@ -87,26 +88,49 @@ export function grove(name: string): Standing[] { let g = groves.get(name); if (
 const pack = (t: Tint, k: number) => { const q = (c: number, j: number) => Math.max(0, Math.min(255, Math.round(c * (1 + 0.07 * Math.sin(k * 9.1 + j)) * 127.5))); return q(t[0], 0) * 65536 + q(t[1], 1) * 256 + q(t[2], 2) }
 const footing = new WeakMap<Standing, number>(), turned = (t: Standing) => { let y = footing.get(t); if (y === undefined) footing.set(t, y = yawOn(t.yaw, t.x, t.z)); return y } // roots lie along the slope
 function put(l: Level, t: Standing, tint: number) { if (l.n >= MAX) return; const a = l.buf.array as Float32Array, o = l.n++ * STRIDE; a[o] = t.x; a[o + 1] = t.y; a[o + 2] = t.z; a[o + 3] = t.s * K; a[o + 4] = turned(t); a[o + 5] = tint; a[o + 6] = t.lean; a[o + 7] = t.seed }
-function flush(l: Level, shade: boolean) { l.mesh.visible = l.n > 0; if (!shade) l.geo.instanceCount = l.n; if (!l.n) return; l.buf.clearUpdateRanges(); l.buf.addUpdateRange(0, l.n * STRIDE); l.buf.needsUpdate = true }
+function flush(l: Level) { l.mesh.visible = l.n > 0; l.geo.instanceCount = l.n; if (!l.n) return; l.buf.clearUpdateRanges(); l.buf.addUpdateRange(0, l.n * STRIDE); l.buf.needsUpdate = true }
+/** All far trees are one call a pass, and so are all tree shadows, whatever their kinds: each tree has its own copy of the few triangles, with what the shader wants to know of it at every point. */
+class Stand {
+  mesh: Many | null = null; private list: Standing[] = []; private shapes = ''; private was: number[][] = []; private at: number[] = []
+  constructor(private of: (g: Grown) => Level, private shade: boolean) {}
+  set(all: Standing[], tint: (t: Standing) => number) {
+    const vals = all.map(t => [t.x, t.y, t.z, t.s * K, turned(t), tint(t), t.lean, t.seed]), shapes = all.map(t => t.id + t.age + t.v).join(); this.list = all
+    if (shapes !== this.shapes || !this.mesh) { this.shapes = shapes; this.was = vals; this.build(vals); return }
+    const g = this.mesh.geometry, P = g.attributes.iPos as THREE.BufferAttribute, Q = g.attributes.iRot as THREE.BufferAttribute
+    vals.forEach((v, i) => { const w = this.was[i]; if (v.every((q, k) => q === w[k])) return; const a = this.at[i], n = this.at[i + 1] - a; for (let k = a; k < a + n; k++) { P.setXYZW(k, v[0], v[1], v[2], v[3]); Q.setXYZW(k, v[4], v[5], v[6], v[7]) } for (const q of [P, Q]) { q.addUpdateRange(a * 4, n * 4); q.needsUpdate = true } this.ball(i, v, this.mesh!.pieces[i].sph); this.mesh!.world[i].copy(this.mesh!.pieces[i].sph) }); this.was = vals
+  }
+  private ball(i: number, v: number[], out: THREE.Sphere) { const r = TREES[this.list[i].id].spec.h * v[3] * 0.75; out.center.set(v[0], v[1] + r, v[2]); out.radius = r * 1.3 + 0.8 }
+  private build(vals: number[][]) {
+    if (this.mesh) { group.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh = null } if (!vals.length) return
+    const src = this.list.map(t => this.of(grow(t.id, t.age, t.v)).src), V = src.reduce((s, g) => s + g.attributes.position.count, 0), I = new Uint32Array(src.reduce((s, g) => s + g.index!.count, 0)), g = new THREE.BufferGeometry(), P = new Float32Array(V * 4), Q = new Float32Array(V * 4), pieces: Piece[] = []
+    for (const [k, a] of Object.entries(src[0].attributes)) { const arr = new (a.array.constructor as Float32ArrayConstructor)(V * a.itemSize); let o = 0; for (const s of src) { arr.set(s.attributes[k].array as Float32Array, o); o += s.attributes[k].array.length } g.setAttribute(k, new THREE.BufferAttribute(arr, a.itemSize, a.normalized)) }
+    let v = 0, o = 0; this.at = [0]; src.forEach((s, i) => { const q = vals[i], n = s.attributes.position.count, ix = s.index!.array; for (let k = v; k < v + n; k++) { P.set([q[0], q[1], q[2], q[3]], k * 4); Q.set([q[4], q[5], q[6], q[7]], k * 4) } for (let k = 0; k < ix.length; k++) I[o + k] = ix[k] + v; const sph = new THREE.Sphere(); this.ball(i, q, sph); pieces.push({ sph, lv: [[o, ix.length]] }); o += ix.length; v += n; this.at.push(v) })
+    g.setAttribute('iPos', new THREE.BufferAttribute(P, 4)); g.setAttribute('iRot', new THREE.BufferAttribute(Q, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4)
+    const one = this.of(grow(this.list[0].id, this.list[0].age, this.list[0].v)), m = this.mesh = new Many(g, one.mesh.material as THREE.Material, pieces, i => { const t = this.list[i], d = Math.hypot(t.x - eye.x, t.y - eye.y, t.z - eye.z); return this.shade ? d < one.far ? 0 : -1 : d > one.near * 0.9 - 1.5 && d < one.far + 0.8 ? 0 : -1 }, () => camera!)
+    m.water = false; m.matrixAutoUpdate = false; m.frustumCulled = false; m.name = this.shade ? 'shadow' : 'far'; if (this.shade) { m.castShadow = true; m.userData.noReflect = true; m.customDepthMaterial = one.mesh.customDepthMaterial; m.level = ((was) => (i, pass, cam) => pass === 'shadow' ? was(i, pass, cam) : -1)(m.level) } else m.receiveShadow = true; group.add(m)
+  }
+}
+let camera: THREE.Camera | null = null
+const last = (g: Grown) => g.levels[g.levels.length - 1], stands = [new Stand(last, false), new Stand(g => g.shade, true)]
 /** Works out afresh which trees are drawn, and at which level. */
-export function replant() {
-  for (const g of grown.values()) { for (const l of g.levels) l.n = 0; g.shade.n = 0 }
+export function replant(changed = true) {
+  for (const g of grown.values()) { for (const l of g.levels) l.n = 0 }
   for (const list of groves.values()) for (const t of list) {
     const T = TREES[t.id], g = grow(t.id, t.age, t.v), d = Math.hypot(t.x - eye.x, t.y - eye.y, t.z - eye.z), r = T.spec.h * K * t.s * 0.75, tint = pack(t.age === 'bloom' && T.bloom.some(c => c !== 1) ? T.bloom : T.tint, t.x + t.z)
-    if (d < g.shade.far) put(g.shade, t, tint)
     let out = false; for (let i = 0; i < Math.min(5, planes.length); i++) { const p = planes[i], n = p.normal; if (n.x * t.x + n.y * (t.y + r) + n.z * t.z + p.constant < -r * 1.3 - 0.8 - d * 0.03) { out = true; break } }
-    if (!out) for (const l of g.levels) if (d > l.near * 0.9 - 1.5 && d < l.far + 0.8) put(l, t, tint)
+    if (!out) for (const l of g.levels) if (l !== last(g) && d > l.near * 0.9 - 1.5 && d < l.far + 0.8) put(l, t, tint)
   }
-  for (const g of grown.values()) { for (const l of g.levels) flush(l, false); flush(g.shade, true) }
+  for (const g of grown.values()) { for (const l of g.levels) flush(l) }
+  if (!changed) return; const all = [...groves.values()].flat(), tint = (t: Standing) => { const T = TREES[t.id]; return pack(t.age === 'bloom' && T.bloom.some(c => c !== 1) ? T.bloom : T.tint, t.x + t.z) }; for (const s of stands) s.set(all, tint)
 }
 /** Grows every wild shape while the loading screen is up. */
 export async function setupOrchard(ctx: Ctx) {
-  quality = ctx.quality; lens = ctx.cam.camera.position; group.name = 'gather:orchard'; ctx.spaces.world.scene.add(group)
+  quality = ctx.quality; lens = ctx.cam.camera.position; camera = ctx.cam.camera; group.name = 'gather:orchard'; ctx.spaces.world.scene.add(group)
   for (const id of IDS) for (let v = 0; v < (TREES[id].single ? 1 : 2); v++) { grow(id, 'full', v); await new Promise(r => setTimeout(r)) }
   // The ones the garden grows, ready in every age, so nothing stalls on the morning they flower.
   for (const id of ['apple', 'plum', 'pear', 'hazelnut', 'acorn']) for (let v = 0; v < 2; v++) for (const age of ['young', 'bloom'] as const) { grow(id, age, v); await new Promise(r => setTimeout(r)) }
   bearers.push((e, r, found) => { for (const list of groves.values()) for (const t of list) if (t.age === 'bloom' && TREES[t.id].bloom.some(c => c !== 1) && Math.hypot(t.x - e.x, t.z - e.z) < r) found({ geo: grow(t.id, 'bloom', t.v).levels[0].src, x: t.x, y: t.y, z: t.z, s: t.s * K, yaw: t.yaw, tall: 1, tip: t.lean, seed: t.seed, tint: TREES[t.id].bloom }) }) // real flowers up close
-  onCull((p, e) => { planes = p; eye.copy(e); replant() })
+  onCull((p, e) => { planes = p; eye.copy(e); replant(false) })
 }
 const dir = new THREE.Vector2()
 /** Where the shader puts a tree, for hanging fruit on it. */

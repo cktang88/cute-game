@@ -22,7 +22,7 @@ export class Many extends THREE.Mesh {
   readonly isBatchedMesh = true; readonly isMany = true
   _matricesTexture = ONE; _indirectTexture = ZERO; _colorsTexture = null
   _multiDrawStarts: Int32Array; _multiDrawCounts: Int32Array; _multiDrawCount = 0
-  casts: Casts | null = null
+  casts: Casts | null = null; /** false: draw a piece in the lake mirror wherever its reflection would land */ water = true
   /** The pieces' balls out in the world. */ world: THREE.Sphere[]
   private key: Float32Array; private bytes: number; private at = new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   /** `level`: which level of piece i this pass wants, -1 for none. For a shadow, `cam` is the light's own. */
@@ -34,7 +34,7 @@ export class Many extends THREE.Mesh {
   private list(pass: Pass, cam: THREE.Camera) {
     if (!this.at.equals(this.matrixWorld)) { this.at.copy(this.matrixWorld); this.pieces.forEach((p, i) => this.world[i].copy(p.sph).applyMatrix4(this.at)) }
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); eye.setFromMatrixPosition(cam.matrixWorld)
-    const S = this._multiDrawStarts, C = this._multiDrawCounts, K = this.key, see = pass === 'mirror' ? mirrorSees.test : null, casts = pass === 'shadow' ? this.casts : null; let n = 0
+    const S = this._multiDrawStarts, C = this._multiDrawCounts, K = this.key, see = pass === 'mirror' && this.water ? mirrorSees.test : null, casts = pass === 'shadow' ? this.casts : null; let n = 0
     for (let i = 0; i < this.pieces.length; i++) {
       const w = this.world[i]; if (!fr.intersectsSphere(w) || see && !see(w) || casts && !casts(w, this)) continue
       const l = this.level(i, pass, cam); if (l < 0) continue; const [start, count] = this.pieces[i].lv[l]; if (!count) continue

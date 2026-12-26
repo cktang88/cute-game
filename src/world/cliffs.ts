@@ -55,7 +55,7 @@ export function createCliffs(ctx: Ctx, grp: THREE.Group, lip: THREE.Vector2, out
   const low = ctx.quality === 'low', mat = terrainMaterial(ctx, false, true, true), faces: [string, Face][] = []
   // Veil Falls: both wings of the wall, stacked from the stone kit
   const at = (s: number) => [lip.x + side.x * s + out.x * 17, lip.y + side.y * s + out.y * 17] as const, into = () => [-out.x, -out.y] as const, wet: [number, number, number] = [130.8, -118.6, 15]
-  for (const [name, s0, s1, seed] of [['Veil cliff west', -56, -7.6, 5], ['Veil cliff east', 8.2, 60, 11]] as const) raise(ctx, grp, name, { s0, s1, seed, reach: 30, tall: 8, wide: 6, size: s => lerp(.28, 1, smooth(-57, -37, s) * smooth(66, 48, s)), at, into, h: heightAt }, { wet })
+  for (const [name, s0, s1, seed] of [['Veil cliff west', -56, -6.4, 5], ['Veil cliff east', 8.2, 60, 11]] as const) raise(ctx, grp, name, { s0, s1, seed, reach: 30, tall: 8, wide: 6, size: s => lerp(.28, 1, smooth(-57, -37, s) * smooth(66, 48, s)), at, into, h: heightAt }, { wet })
   // the gorge: one shell on each side, from the mouth up past the second step
   const [c, sn] = GORGE.dir; for (const w of [-1, 1]) faces.push([w < 0 ? 'Gorge cliff south' : 'Gorge cliff north', { s0: 185, s1: 234, y0: 12, y1: 78, reach: 16, seed: 23 + w, flip: w > 0, at: r => GORGE.at(r, GORGE.mid(r)), into: () => [-sn * w, c * w], jut: r => smooth(185, 190, r) * smooth(234, 229, r) * lerp(lerp(.35, 1, smooth(190, 199, r)), .42, smooth(203, 213, r)) }])
   for (const [name, f] of faces) {
