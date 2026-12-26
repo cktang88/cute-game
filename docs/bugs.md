@@ -177,6 +177,7 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U61 | A flower takes the key from a thing one stands at: wood stack, croquet, bench under the tree, stone seat | Prompt | 2 | director | fixed: what grows wild gives way to anything made whose place is within 1.2 m. Things set back below -2 on purpose still give way. tools/prompttest.mjs |
 | U62 | The card "Look at it" of a story stays while one is somewhere else, for days | HUD, sites | 2 | shop's player | fixed: its time runs whatever is open or going on, and it goes when one leaves the place. No test of its own yet |
 | U63 | Loading tips: dry, some wrong about where a thing is, keyboard keys for a gamepad | Loading screen | 2 | director | fixed: rewritten; all 60 walked by script, four had the wrong neighbour. tools/tiptest.mjs |
+| U64 | A new player sees a nameless animal with round ears on the loading screen instead of the red panda they will be | Loading screen | 2 | UI | fixed. tools/loadtest.mjs |
 | U56 | Notices lie over a talk, and the oldest is lost when more than four come | Any talk | 2 | shop's day-four player | fixed: none over a talk, one over a scene, three elsewhere; the others wait and lose no time. tools/talktest.mjs |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).

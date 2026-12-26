@@ -4,7 +4,7 @@
   const held = () => { try { return JSON.parse(window.name.replace(/^mosswick:/, '')) } catch { return {} } }, get = k => { let v = null; try { v = localStorage.getItem(k) } catch { v = held()[k] } try { return JSON.parse(v ?? 'null') } catch { return null } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* a frame without a store */ } }
   const set = get('mosswick-settings') ?? {}, save = get(set.dev ? 'mosswick-dev-save' : 'mosswick-save-1') ?? {}, hour = save.clock?.h ?? 9.5
   const hex = (c, d) => /^#[0-9a-f]{3,8}$/i.test(c) ? c : d, lk = save.player?.look ?? {}
-  const look = { species: /^[a-z]+$/.test(lk.species) ? lk.species : 'redpanda', base: hex(lk.base, '#c9622f'), belly: hex(lk.belly, '#7c4e3a'), accent: hex(lk.accent, '#f7ead6') }
+  const look = { species: lk.species && /^[a-z]+$/.test(lk.species) ? lk.species : 'redpanda', base: hex(lk.base, '#c9622f'), belly: hex(lk.belly, '#7c4e3a'), accent: hex(lk.accent, '#f7ead6') }
   const still = !!set.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches, dark = hour < 5.5 || hour > 21
   const root = host.attachShadow({ mode: 'open' }), N = 26
   // the flowers of the measure: three kinds, a leaf and a stem each, closed until their share of the work is done

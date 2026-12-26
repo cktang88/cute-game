@@ -5,7 +5,7 @@ import { Batch, n3, type P3, Place } from '../explore/kit.ts'
 import { poolMat } from '../explore/material.ts'
 import { tone } from '../explore/sound.ts'
 import { rng } from '../world/layout.ts'
-import { HUT, T } from './strand.ts'
+import { HUT, MOOR, T } from './strand.ts'
 
 type RGB = [number, number, number]
 const rgb = (c: string): RGB => { const k = new THREE.Color(c); return [k.r, k.g, k.b] }, mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], ss = (a: number, b: number, x: number) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
@@ -70,6 +70,7 @@ export function buildFlats(ctx: Ctx) {
   for (const [cx, cz, n, R] of [[-289, 627, 9, 3.4], [-312, 625, 11, 4], [-262, 619, 8, 3], [-246, 624, 9, 3.6], [-226, 625, 8, 3.4], [-334, 636, 10, 4.2], [-207, 628, 6, 3], [-277, 634, 7, 3], [-216, 617.5, 7, 2.6], [-240, 612, 8, 3]]) { half(cx); for (let i = 0; i < n; i++) { const a = i * 2.4 + r(), d = Math.sqrt(i / n) * R, x = cx + Math.cos(a) * d * 1.5, z = cz + Math.sin(a) * d * 0.7; tuft(b, r, X(x), H(x, z), Z(z), 0.9 + r() * 0.7, 40) } }
   half(HUT.x)
   { const y = [[-3.4, 0.4], [-3.05, 1.05], [-2.3, 1.55], [2.0, 1.7], [3.35, 0.7], [3.5, -0.3], [2.7, -1.4], [1.2, -1.7], [-0.4, -1.75], [-2, -1.6], [-3.2, -0.9], [5.9, 1.4], [4.4, 2.2]]; for (const [dx, dz] of y) { const x = HUT.x + dx + (r() - 0.5) * 0.2, z = HUT.z + dz; tuft(b, r, X(x), H(x, z), Z(z), 0.6 + r() * 0.4, 32) } }
+  half(MOOR.x); for (const o of [-1.1, 0, 1.1]) p.solo(X(MOOR.x), Z(MOOR.z + o), 0.5, -3, 0.45) // the boat at her place is not to be walked through
   west.finish(); east.finish()
   // ---- far out: stacks, so that the sea has another side
   const q = new Place(ctx, 'strand-stacks', -330, 850, 9270, 900, 900), c = q.b; q.gestures = false

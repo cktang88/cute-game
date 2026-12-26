@@ -63,6 +63,8 @@ export function setupPunt(ctx: Ctx, pl: Play) {
   if (!wideReady()) return; play = pl; g = new THREE.Group(); g.name = 'boat-not-far'; g.add(body()); oars = [oar(), oar()]; g.add(...oars); g.traverse(o => { o.userData.lod = false }); ctx.spaces.world.scene.add(g); back(); pose(ctx, 0)
   home.set(JETTY.x + 0.35, JETTY.top, MOOR.z); at.set(JETTY.x + 1.1, JETTY.top, MOOR.z)
   ctx.interactables.add({ space: 'world', position: at, radius: 2.3, priority: 1, prompt: () => S.on || S.fishing || S.t < 0.6 || play.busy ? null : 'Take the boat out', interact: () => take(ctx) })
+  // and over the side, for whoever comes swimming
+  ctx.interactables.add({ space: 'world', position: V().set(MOOR.x, -0.4, MOOR.z), radius: 3.2, priority: 1, prompt: () => S.on || S.fishing || S.t < 0.6 || play.busy || ctx.player.position.y > JETTY.top - 0.5 ? null : 'Climb into the boat', interact: () => take(ctx) })
   dev({ group: 'Fishing', label: 'The boat Not Far', find: 'punt row strand jetty', actions: { Go: () => ctx.player.teleport(home.x, home.z, Math.PI / 2), 'By the raft': () => { if (!S.on) take(ctx, true); S.x = RAFT.x + 3.5; S.z = RAFT.z - 1 } } })
 }
 export function puntTick(ctx: Ctx, dt: number) { if (!g) return; S.t += dt; const P = ctx.player.position; if (S.on || Math.hypot(P.x - S.x, P.z - S.z) > 160) return; if (!S.fishing && Math.hypot(S.x - MOOR.x, S.z - MOOR.z) > 0.1) back(); pose(ctx, dt) }
