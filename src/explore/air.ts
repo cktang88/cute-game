@@ -12,12 +12,14 @@ const ease = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3
 export function liftAt(x: number, y: number, z: number) {
   let v = 0; for (const u of updrafts) { const d = Math.hypot(x - u.x, z - u.z); if (d > u.r || y < u.y0 - 1 || y > u.y1 || u.on && !u.on()) continue; v = Math.max(v, (u.lift + 1.5) * ease((1 - d / u.r) * 3) * ease((u.y1 - y) / 5)) } return v
 }
-const N = 90, FLUFF = rgb('#fff3d0'); let g: ReturnType<typeof glows> | null = null, inside = false, k = 0, at: Updraft | null = null
+const N = 90, FLUFF = rgb('#fff3d0'); let g: ReturnType<typeof glows> | null = null, inside = false, k = 0, at: Updraft | null = null, told = -1, stood = 0
 export function updateAir(ctx: Ctx, dt: number) {
   if (!updrafts.length) return; if (!g) { g = glows(N); ctx.spaces.world.scene.add(g.mesh) }
   const P = ctx.player.position, out = ctx.space.id === 'world', v = out && ctx.player.state === 'glide' ? liftAt(P.x, P.y, P.z) : 0
   if (v > .3 && !inside) { inside = true; ctx.audio.play('gust', { at: P, pitch: .8, volume: .6 }) } else if (v === 0) inside = false
   if (v && !air.taken) P.y += v * dt
+  // who only stands in it is told, once a day at most, that it wants an open umbrella
+  if (out && !v && told !== ctx.clock.day && ['idle', 'walk'].includes(ctx.player.state) && liftAt(P.x, P.y + 1.5, P.z) > 1) { if ((stood += dt) > 1.2) { told = ctx.clock.day; stood = 0; ctx.ui.toast('Warm air goes up here. Jump and open your umbrella, and it will carry you.', { kind: 'info' }) } } else stood = 0
   // seeds and fluff going up in the nearest one: that is how you see it
   let near: Updraft | null = null, bd = 95; if (out) for (const u of updrafts) { if (u.on && !u.on()) continue; const d = Math.hypot(u.x - P.x, u.z - P.z); if (d < bd) { bd = d; near = u } }
   if (near !== at) { k -= dt * 2; if (k <= 0) { k = 0; at = near } } else k = Math.min(1, k + dt)

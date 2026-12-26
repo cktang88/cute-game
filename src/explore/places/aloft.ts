@@ -7,6 +7,7 @@ import { clearGround } from '../../world/flora/api.ts'
 import * as A from '../arch.ts'
 import { updrafts } from '../air.ts'
 import { Batch, type P3, Place, rgb } from '../kit.ts'
+import { gaze } from '../mend.ts'
 import { L, uberDouble } from '../material.ts'
 import { dev } from '../../core/dev.ts'
 import { valley } from '../../core/valley.ts'
@@ -33,6 +34,9 @@ export function aloft(ctx: Ctx) {
     const sh = new Batch(6420), col = { amethyst: '#9a6fd8', aquamarine: '#6fd0d8', amber: '#f0a63a', moonstone: '#c3d2f2', sunopal: '#ffb27a' }[gem] ?? '#ffffff'; sh.use('glow', col, { em: -.4 }); for (let i = 0; i < n + 1; i++) sh.blob(.055, .05, .06, -.55 + Math.sin(i * 2.4) * .08, by + .12, .35 + Math.cos(i * 2.4) * .08, { d: 1, amp: 0 }); const shine = sh.mesh(uberDouble), sg = new THREE.Group(); sg.add(shine); p.attach(sg, true)
     const key = 'al-' + id, T = state.tally, ripe = () => ctx.clock.day - (T[key] ?? -9) >= 3
     p.use(-.55, top + .4, .35, 1.7, () => ripe() ? `Take what glitters in the ${what}` : `Look into the ${what}`, () => { if (!ripe()) { ctx.ui.toast('Empty for now. Whoever collects up here will be out looking. Try again in a day or three.', { kind: 'info' }); return } T[key] = ctx.clock.day; ctx.audio.play('gem'); ctx.inventory.add(gem, n, p.world(-.55, top + .6, .35)) }, .3)
+    // from below it answers too, as long as nobody has been up: no way to climb, but a way to come
+    const [wide, how] = ({ rock: [4.4, 'Too steep to climb, and wet. Somebody with an umbrella could land on it, from the Kite Overlook.'], shelf: [4, 'No steps, nor ever were. One would have to come from above: the bell tower in the wood is higher.'], cap: [3.4, 'Too smooth to climb. From the boat in the treetop one could come down on it.'], nest: [2.6, 'No branch for a foot. From the top of the Old Mother one could sail over.'], roof: [0, ''] } as const)[id]
+    if (wide) p.use(0, Math.max(p.h(0, 0), -.4) + .8, 0, wide, () => found.has(key) || ctx.player.position.y > top - 2 ? null : 'Look up', () => { gaze(ctx, p.world(Math.sin(1) * (wide + 5), Math.max(p.h(0, 0), 0) + 2.2, Math.cos(1) * (wide + 5)), p.world(0, top + 1.4, 0), 3.6, 48); ctx.ui.toast(how, { kind: 'info' }) }, .5)
     p.movers.push(() => { sg.visible = ripe(); const P = ctx.player.position; if (!found.has(key) && ctx.space.id === 'world' && Math.hypot(P.x - x, P.z - z) < 2.6 && Math.abs(P.y - top) < 1.3 && ctx.player.state !== 'glide') { found.add(key); reveal.now?.(150); ctx.audio.play('discover'); ctx.ui.toast(line, { kind: 'good' }); const m = spots.filter(s => found.has('al-' + s)).length; if (m === 5) setTimeout(() => reward(ctx, 'aloft', 'ks-wing', P.clone(), 'Five of five. There is a paper wing in the last nest, folded by somebody who has clearly met you.', true), 2600) } })
     p.finish(); return p
   }
