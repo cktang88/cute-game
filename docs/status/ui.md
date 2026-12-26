@@ -75,6 +75,6 @@ Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). The
 
 **Your homes** (`openHomes` in `src/house/homes.ts`): button in the bar, H (also closes it; explore's "Shall I?" card has the H while it is up; works from decorating), first line under Carry on in the pause menu.
 
-**The bar** holds seven at most (map, home, bag, letters, field notes, homes, pause); anything further goes into the field notes or the pause menu. Upright phones: a column under the corner map, without the map button.
+**The bar** holds seven at most, each with one short word under its picture ("Houses", since "Homes" beside "Home" reads as the same) (map, home, bag, letters, field notes, homes, pause); anything further goes into the field notes or the pause menu. Upright phones: a column under the corner map, without the map button.
 
 **The map's page** (`src/explore/map.ts` from `openMap` to `draw`, and `map.css`; agreed with explore, who keeps marks, state, discovery, corner map and painting). Sizes come from `HALF` only. "Go there now" on every place known, "Places I know" as a list, other ways of travelling named only when known and true. Zoomed far out (`.far`) the names go. Waiting: explore's `sheets()` per land, world's `landAt` and list of lands, the six signs as SVG.

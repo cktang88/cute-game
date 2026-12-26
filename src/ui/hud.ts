@@ -21,6 +21,8 @@ export function fitZoom(root: HTMLElement) {
   zoom = Math.min(zoom, Math.max(floor, innerWidth / 900), Math.max(floor, innerHeight / 540)); (root.style as any).zoom = String(zoom)
 }
 const v = new THREE.Vector3()
+/** One short word under each picture in the bar; "Houses" and not "Homes", which next to "Home" would be read as the same. */
+const WORD: Record<string, string> = { journal: 'Notes', homes: 'Houses' }
 export class Hud {
   top = el('div', 'hud-top'); bar = el('nav', 'menubar'); prompt = el('button', 'prompt'); ticker = el('div', 'ticker'); toasts = el('div', 'toasts'); hint = el('div', 'hint'); stage = el('div', 'stage')
   private sky!: HTMLElement; private orb!: SVGGElement; private when!: HTMLElement; private roll: HTMLElement; private wallet: HTMLElement
@@ -43,7 +45,7 @@ export class Hud {
   wake(t = 5) { this.quiet = Math.max(this.quiet, t) }
   addMenu(m: Parameters<UiApi['addMenu']>[0]) {
     if (this.bar.querySelector(`[data-id="${m.id}"]`)) return
-    const b = btn(`${iconHtml(m.icon)}<span>${esc(m.label)}</span>${m.key ? `<kbd>${esc(m.key)}</kbd>` : ''}`, () => { this.ctx.audio.play('ui-click'); m.onClick() }); b.className = 'menu-b'; b.dataset.id = m.id; b.setAttribute('aria-label', m.label)
+    const b = btn(`${iconHtml(m.icon)}<span>${esc(WORD[m.id] ?? m.label)}</span>${m.key ? `<kbd>${esc(m.key)}</kbd>` : ''}`, () => { this.ctx.audio.play('ui-click'); m.onClick() }); b.className = 'menu-b'; b.dataset.id = m.id; b.setAttribute('aria-label', m.label)
     const last = this.bar.querySelector('[data-id=pause]'); last ? last.before(b) : this.bar.append(b)
   }
   pickup(id: string, n: number) {
