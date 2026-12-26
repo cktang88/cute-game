@@ -31,8 +31,8 @@ function gone() {
   if (!lower) { card('The picture keeps going away, even at low quality. Closing other tabs may help. All is saved.', true); return }
   card('One moment, the picture is coming back.', false); setTimeout(() => location.reload(), 350); setTimeout(() => card('One moment, the picture is coming back.', true), 4000)
 }
-/** From the first picture on. Only canvases on the page count: small ones made for a stamp come and go. */
-export function watchPicture(q: Quality) { quality = q; addEventListener('webglcontextlost', () => gone(), true) }
+/** From the first picture on. Only the game's own canvas counts: the mirror and others give theirs back when they close, and when the card drops everything, this one goes too. */
+export function watchPicture(q: Quality, canvas: HTMLCanvasElement) { quality = q; canvas.addEventListener('webglcontextlost', () => gone()) }
 /** Once the save is loaded: from here on there is something to keep. Goes back indoors if that is where one was. */
 export async function picturesBack(c: Ctx) {
   ctx = c; if (!back) return
