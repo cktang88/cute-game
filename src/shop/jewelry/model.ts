@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { studioEnv } from '../painted.ts'
 import { necks, type Line } from './forms/neck.ts'
+import { wrists } from './forms/wrist.ts'
 import { rings } from './forms/ring.ts'
 import { ears } from './forms/ear.ts'
 import type { Hole } from './check.ts'
@@ -29,6 +30,7 @@ export function forge(p: Piece) {
   if (p.design && p.form === 'earrings') { ears(s, p, stones, body); return s }
   if (p.design && p.form === 'ring') { rings(s, p, stones); return s }
   if (p.design && p.form === 'pendant') { necks(s, p, stones, line); return s }
+  if (p.design && p.form === 'bracelet') { wrists(s, p, stones); return s }
   const up = Math.PI / 2, down = -Math.PI / 2, sides = [0, Math.PI]
   /** an ornament growing out of the setting at angle `t`, from the end of its stub */
   const grow = (e: THREE.Vector3, L: number, t: number, r: number) => s.grow(d, e, L, t, r)

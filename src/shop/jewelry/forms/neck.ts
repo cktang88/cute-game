@@ -4,18 +4,18 @@ import { Smith, V, WOOD, circle, type Stone } from '../smith.ts'
 import { SIZES, type Chain, type Detail, type Piece } from '../spec.ts'
 import { DOWN, EYE, F, LOW, UP, X, at, carve, flat, halo, hangStone, lathe, over, strand } from './parts.ts'
 
-const P2 = Math.PI * 2, W = EYE * 0.32, IN = EYE - W
+export const P2 = Math.PI * 2, W = EYE * 0.32, IN = EYE - W
 /** A line to hang things on: `P(u)` along it, `N(u)` away from the chest. For a necklace u is 0 in front and runs to the right. `lift` keeps a point off the body. */
 export interface Line { P: (u: number) => THREE.Vector3; N: (u: number) => THREE.Vector3; L: number; lift?: (p: THREE.Vector3) => THREE.Vector3 }
 export function lineOf(pts: THREE.Vector3[], closed: boolean, N: Line['N'] = () => F.clone(), lift?: Line['lift']): Line { const c = new THREE.CatmullRomCurve3(pts, closed); c.arcLengthDivisions = 500; const L = c.getLength(); return { L, N, lift, P: u => c.getPointAt(closed ? ((u / L) % 1 + 1) % 1 : Math.min(1, Math.max(0, u / L))) } }
 /** The drape a necklace takes over a stand: `w` to each side, `h` high. */
 export const drape = (w: number, h: number) => lineOf(Array.from({ length: 36 }, (_, i) => { const a = i / 36 * P2, q = (1 - Math.cos(a)) / 2; return V(Math.sin(a) * w * (1 - 0.42 * q * q), q * h, -0.05 * q) }), true)
 /** A stiff part, drawn lying along x, `len` from joint to joint. It may give back places to hang things from, which hang straight down whichever way the part lies. */
-interface Part { len: number; /** `low` is which way is down, seen from the part; not a number where the part stands too steep to hang anything from */ make: (low: number) => { p: THREE.Vector3; f: () => void }[] | void }
+export interface Part { len: number; /** `low` is which way is down, seen from the part; not a number where the part stands too steep to hang anything from */ make: (low: number) => { p: THREE.Vector3; f: () => void }[] | void }
 const basis = (x: THREE.Vector3, y: THREE.Vector3, z: THREE.Vector3, p: THREE.Vector3) => new THREE.Matrix4().makeBasis(x, y, z).setPosition(p)
 
 /** One closed link along x. `w` is its wire, `b` half its height, `turn` how it lies, `twist` how far one end is turned from the other. */
-function link(s: Smith, len: number, w: number, b: number, turn: number, o: { twist?: number; sq?: number; pinch?: number } = {}) {
+export function link(s: Smith, len: number, w: number, b: number, turn: number, o: { twist?: number; sq?: number; pinch?: number } = {}) {
   const h = len / 2 + w, n = 18, sq = o.sq ?? 0.8, pw = (x: number) => Math.sign(x) * Math.abs(x) ** sq
   s.wire(Array.from({ length: n }, (_, i) => { const a = (i + 0.5) / n * P2, x = pw(Math.cos(a)), y = pw(Math.sin(a)) * b * (1 - (o.pinch ?? 0) * (1 - x * x)), q = turn + (o.twist ?? 0) * x; return V(x * h, y * Math.cos(q), y * Math.sin(q)) }), w, { closed: true, seg: s.worn ? 12 : len > 0.05 ? 28 : 20, wood: true })
 }
@@ -62,19 +62,19 @@ export class Walk {
 /** Builds something that hangs from an eye at 0,0,0 and hangs it at `p`, straight down. */
 function hangAt(s: Smith, l: Line, u: number, p: THREE.Vector3, f: () => void) { const k = s.made.length, q = s.units.length, n = l.N(u).clone().normalize(), y = V(0, 1, 0).addScaledVector(n, -n.y).normalize(); f(); s.turn(k, basis(y.clone().cross(n), y, n, p), q) }
 /** A stone in its setting, with an eye at each side; and one under it if something hangs there. */
-const gem = (s: Smith, st: Stone, r: number, o: { low?: () => void; stubs?: number[]; tips?: number[][] } = {}): Part => {
+export const gem = (s: Smith, st: Stone, r: number, o: { low?: () => void; stubs?: number[]; tips?: number[][] } = {}): Part => {
   const a = s.eyeOut(st, r, 0, EYE), b = s.eyeOut(st, r, Math.PI, EYE), mid = (a - b) / 2; return { len: a + b + IN * 2, make: tilt => { const low = tilt && st.cut === 'gourd' ? LOW : tilt, k = s.set(st, V(-mid, 0, 0), F, r, V(0, 1, 0), { lugs: [0, Math.PI, ...(o.low && low ? [low] : [])], eye: EYE, tips: o.tips }); return o.low && low ? [{ p: k.eyes[2], f: o.low }] : [] } }
 }
 /** A ring in the chain for something to hang from. */
-const station = (s: Smith, f: () => void, R = 0.0205, r = 0.0052): Part => ({ len: 2 * (R - r), make: low => { s.eye(V(0, 0, 0), F, R, r); return [{ p: V(Math.cos(low) * (R - r - IN), Math.sin(low) * (R - r - IN), 0), f }] } })
+export const station = (s: Smith, f: () => void, R = 0.0205, r = 0.0052): Part => ({ len: 2 * (R - r), make: low => { s.eye(V(0, 0, 0), F, R, r); return [{ p: V(Math.cos(low) * (R - r - IN), Math.sin(low) * (R - r - IN), 0), f }] } })
 /** The clasp at the nape: a small barrel, turned on a lathe. */
-const clasp = (s: Smith, k = 1): Part => { const h = 0.034 * k; return { len: 2 * (h + EYE + IN), make: () => { lathe(s, [[0, -1.02], [0.2, -1.02], [0.24, -0.9], [0.36, -0.82], [0.42, -0.4], [0.36, -0.1], [0.43, -0.05], [0.43, 0.05], [0.36, 0.1], [0.42, 0.4], [0.36, 0.82], [0.24, 0.9], [0.2, 1.02], [0, 1.02]], h, V(0, 0, 0), 18, new THREE.Matrix4().makeRotationZ(-UP)); for (const e of [-1, 1]) s.eye(V(e * (h + EYE), 0, 0), F, EYE, W) } } }
+export const clasp = (s: Smith, k = 1): Part => { const h = 0.034 * k; return { len: 2 * (h + EYE + IN), make: () => { lathe(s, [[0, -1.02], [0.2, -1.02], [0.24, -0.9], [0.36, -0.82], [0.42, -0.4], [0.36, -0.1], [0.43, -0.05], [0.43, 0.05], [0.36, 0.1], [0.42, 0.4], [0.36, 0.82], [0.24, 0.9], [0.2, 1.02], [0, 1.02]], h, V(0, 0, 0), 18, new THREE.Matrix4().makeRotationZ(-UP)); for (const e of [-1, 1]) s.eye(V(e * (h + EYE), 0, 0), F, EYE, W) } } }
 /** Chain hanging from an eye; returns the eye at its end. For use inside something that hangs. */
-function fall(s: Smith, e: THREE.Vector3, n: number) { const m = new THREE.Matrix4(), q = 0.0335; let y = e.y - IN; for (let i = 0; i < n * 2 + 1; i++) { const k = s.made.length; link(s, q, 0.0046, 0.0132, i % 2 ? 0 : UP); s.turn(k, m.makeRotationZ(UP).setPosition(e.x, y - q / 2, e.z)); y -= q } const E = V(e.x, y - IN + 0, e.z); s.eye(E, F, EYE, W); return E }
+export function fall(s: Smith, e: THREE.Vector3, n: number) { const m = new THREE.Matrix4(), q = 0.0335; let y = e.y - IN; for (let i = 0; i < n * 2 + 1; i++) { const k = s.made.length; link(s, q, 0.0046, 0.0132, i % 2 ? 0 : UP); s.turn(k, m.makeRotationZ(UP).setPosition(e.x, y - q / 2, e.z)); y -= q } const E = V(e.x, y - IN + 0, e.z); s.eye(E, F, EYE, W); return E }
 
 interface Neck { s: Smith; st: Stone[]; n: number; d: Detail; l: Line; z: <T>(...v: [T, T, T, T]) => T; from: (u: number, dir: 1 | -1) => Walk; /** the middle part, then what each side does, then chain to the clasp */ lay: (mid: Part, side?: (w: Walk, k: 1 | -1) => void) => void }
 /** a longer ring where a stone with a flower or clouds round it hangs, or is hung from */
-const roomy = (s: Smith, ...q: [Stone, number][]) => EYE * (q.some(([g, r]) => ['ruyi', 'lotus'].includes(s.kindOf(g, r))) ? 3.2 : 1.5)
+export const roomy = (s: Smith, ...q: [Stone, number][]) => EYE * (q.some(([g, r]) => ['ruyi', 'lotus'].includes(s.kindOf(g, r))) ? 3.2 : 1.5)
 const mirror = (st: Stone[], i: number) => st[i % st.length]
 const NECKS: Record<string, { drape: [number, number]; make: (c: Neck) => void }> = {
   solo: { drape: [0.24, 0.52], make({ s, st, n, d, z, lay }) {
@@ -198,11 +198,13 @@ function swag(c: Neck, a: THREE.Vector3, b: THREE.Vector3, sag: number, u: numbe
   const l = lineOf(Array.from({ length: N + 1 }, (_, i) => { const t = i / N, p = A.clone().lerp(B, t).addScaledVector(y, sag * 4 * t * (1 - t)); return c.l.lift && i && i < N ? c.l.lift(p) : p }), false, () => n), w = new Walk(c.s, l, 0, 1, c.s.metal === 'grass' ? 'rope' : 'cable')
   if (!mid) { w.links(l.L); return } w.u = l.L / 2; const [f, g] = mid(w); w.u = f; w.dir = 1; w.links(l.L); w.u = g; w.dir = -1; w.links(0)
 }
+/** Lays a chain right round: a middle part, what each side does, then chain to the clasp. */
+export const laid = (s: Smith, l: Line, chain: Chain, shut = clasp(s)): Neck['lay'] => (mid, side) => {
+  const [f, b] = new Walk(s, l, 0, 1, chain).centre(mid), back = new Walk(s, l, l.L / 2, 1, chain).centre(shut); for (const [k, u] of [[1, f], [-1, b]] as const) { const w = new Walk(s, l, u, k, chain); side?.(w, k); const to = k > 0 ? back[1] : back[0] - l.L; if ((to - w.u) * k > 0.02) w.links(to) }
+}
 export function necks(s: Smith, p: Piece, st: Stone[], body?: Line) {
   const i = SIZES.indexOf(p.size ?? 'm'), z = (<T,>(...v: T[]) => v[i]) as Neck['z'], D = NECKS[p.design!], l = body ?? drape(...D.drape), chain = p.chain ?? 'cable'
-  const c: Neck = { s, st, n: st.length, d: p.detail, l, z, from: (u, dir) => new Walk(s, l, u, dir, chain), lay(mid, side) {
-    const [f, b] = new Walk(s, l, 0, 1, chain).centre(mid), back = new Walk(s, l, l.L / 2, 1, chain).centre(clasp(s)); for (const [k, u] of [[1, f], [-1, b]] as const) { const w = new Walk(s, l, u, k, chain); side?.(w, k); const to = k > 0 ? back[1] : back[0] - l.L; if ((to - w.u) * k > 0.02) w.links(to) }
-  } }
+  const c: Neck = { s, st, n: st.length, d: p.detail, l, z, from: (u, dir) => new Walk(s, l, u, dir, chain), lay: laid(s, l, chain) }
   D.make(c)
 }
 export { at }

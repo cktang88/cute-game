@@ -6,7 +6,7 @@ import { uiIcon } from '../../ui/icons.ts'
 import { S, h, wear } from '../state.ts'
 import { weave } from '../kit.ts'
 import { whenPainted } from '../painted.ts'
-import { CUTS, CUT_INFO, DETAILS, DETAIL_INFO, FINISHES, FINISH_INFO, FORMS, FORM_INFO, GEMS, GEM_INFO, METALS, METAL_INFO, QUALITY, SETTINGS, SETTING_INFO, USUAL, decode, encode, valueOf, type Cut, type Detail, type Finish, type Form, type Gem, type Metal, type Piece, type Setting, type Size, type Chain, CHAINS, CHAINED, CHAIN_INFO, SIZES } from './spec.ts'
+import { CUTS, CUT_INFO, DETAILS, DETAIL_INFO, FINISHES, FINISH_INFO, FORMS, FORM_INFO, GEMS, GEM_INFO, METALS, METAL_INFO, QUALITY, SETTINGS, SETTING_INFO, USUAL, decode, encode, valueOf, type Cut, type Detail, type Finish, type Form, type Gem, type Metal, type Piece, type Setting, type Size, type Chain, CHAINS, chained, CHAIN_INFO, SIZES } from './spec.ts'
 import { DESIGNS, SIZE_INFO, designOf } from './designs.ts'
 import type { hintCard, hintFor, hintOf, Hint, Shut } from '../unlock.ts'
 import { knownDesigns, knows, learnDesign, metalFor, nextDesign, surprise } from './eye.ts'
@@ -105,7 +105,7 @@ export function openBench(ctx: Ctx) {
   const range = (d = designOf(pick.form, pick.design)) => d?.stones ?? [1, 3], trim = () => { while (pick.stones.length > range()[1]) out(pick.stones.length - 1) }
   /** `n` stones for a picture: yours, and then more like the last of them */
   const pad = (d = designOf(pick.form, pick.design)) => { const [lo, hi] = range(d), s = pick.stones.length ? pick.stones.slice(0, hi) : ['quartz' as Gem], c = pick.stones.length ? pick.cuts.slice(0, hi) : ['round' as Cut]; while (s.length < lo) { s.push(s[s.length - 1]); c.push(c[c.length - 1]) } return { stones: s, cuts: c } }
-  const links = () => CHAINED.has(pick.form) && !!pick.design && pick.design !== 'torc'
+  const links = () => chained(pick.form, pick.design)
   const formed = (f: Form) => { pick.form = f; if (!designOf(f, pick.design) || !knows(f, designOf(f, pick.design)!)) pick.design = knownDesigns(f)[0]?.id; page = 0; trim() }
   for (let i = pick.stones.length - 1; i >= 0; i--) if (left(pick.stones[i]) < 0) out(i)
   if (!pick.stones.length) { const g = GEMS.find(x => inv.count(x)); if (g) take(g) }

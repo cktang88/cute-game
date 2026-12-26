@@ -57,6 +57,18 @@ export const DESIGNS: Record<Form, Design[]> = {
     D('choker', 'Pearl choker', 'Sits up straight, and so will you.', 'after pearl chokers of the 1890s, and of south India', 1, 5, 24),
     D('torc', 'Torc', 'Bent once, for one neck.', 'after twisted gold torcs of Iron Age Britain', 1, 6, 22),
     D('sautoir', 'Sautoir', 'Long enough to swing when you leave.', 'after 1920s sautoirs with tassels', 1, 7, 24),
-  ], brooch: [], circlet: [], bracelet: [], hairpin: [], lock: [],
+  ], brooch: [], circlet: [], hairpin: [],
+  bracelet: [
+    D('bangle', 'Bangle', 'Goes on over the hand, and stays for the evening.', 'after the enamelled karas of India', 1, 7, 6, true),
+    D('chain', 'Chain bracelet', 'A short chain with somewhere to be.', 'after gold chain bracelets of everywhere', 1, 7, 4, true),
+    D('beads', 'Bead bracelet', 'Good for counting on, or for not counting.', 'after threaded glass beads of Egypt', 1, 5, 6, true),
+    D('cuff', 'Cuff', 'Open at the back, like most opinions.', 'after open gold cuffs of the Mediterranean', 1, 5, 16),
+    D('line', 'Line of stones', 'One stone after another, and no small talk.', 'after the line bracelets of 1920s Paris', 1, 7, 26),
+    D('charm', 'Charm bracelet', 'Everything you meant to keep, in one place, jingling.', 'after a bracelet of ten odd gems on rings', 1, 7, 18),
+    D('panel', 'Panel bracelet', 'Small gold windows, hinged to one another.', 'after Byzantine openwork gold links', 1, 6, 24),
+    D('spring', 'Coiled bracelet', 'Goes round three times to be certain.', 'after gold spiral bracelets of Roman Egypt', 1, 3, 14),
+    D('ends', 'Two ends', 'Two ends of one rope, not speaking, but close.', 'after penannular bangles of Egypt and Iron Age gold', 2, 4, 14),
+    D('hinged', 'Hinged bracelet', 'Opens like a book. Closes like an argument.', 'after Byzantine bracelets closed with a pin', 1, 7, 28),
+  ], lock: [],
 }
 export const designOf = (f: Form, id?: string) => id ? DESIGNS[f]?.find(d => d.id === id) : undefined
