@@ -60,7 +60,7 @@ export const SITES: readonly Site[] = [
   s('elderwood', 'elder-map', 'home', 'The Mapmaker\'s Camp', -476, -127, 23, 10),
   s('elderwood', 'elder-backs', 'beast', 'The Moving Hills', -616, -82, 24, 13),
   s('elderwood', 'elder-city', 'ruin', 'The Fallen City', -536, -265, 31, 26),
-  s('elderwood', 'elder-face', 'sight', 'The Stone Face', -396, -270, 66, 14),
+  s('elderwood', 'elder-face', 'sight', 'The Stone Face', -396, -270, 66, 19),
   s('elderwood', 'elder-loom', 'work', 'The Root Loom', -680, -232, 29, 16),
   s('elderwood', 'elder-towers', 'play', 'The Tower Trees', -500, -399, 44, 14),
   s('elderwood', 'elder-falls', 'find', 'The Cold Stair', -345, -388, 54, 8),
@@ -114,7 +114,7 @@ export interface Road { id: string; /** runs through the rim: the hills are cut 
 export const ROADS: readonly Road[] = [
   { id: 'pass-salt', pass: 'saltings', pts: [[121, 169], [120, 182], [113, 197], [95, 205], [75, 212], [60, 225], at('salt-gate'), [57, 288], at('salt-way')] },
   { id: 'pass-drown', pass: 'drowned', pts: [[-174, 122], [-196, 148], at('drown-gate'), [-234, 208], at('drown-way')] },
-  { id: 'pass-elder', pass: 'elderwood', pts: [[-136, 22], [-153, 20], [-172, 21], [-190, 22.5], [-207, 16], at('elder-gate'), [-254, -6], [-312, -33], at('elder-way')] },
+  { id: 'pass-elder', pass: 'elderwood', pts: [[-136, 22], [-153, 20], [-172, 21], [-190, 22.5], [-207, 16], at('elder-gate'), [-254, -6], [-292, -20], [-315, -38], [-325, -64], [-345, -73], at('elder-way')] },
   { id: 'pass-cap', pass: 'whitecap', pts: [[-47, -173], [-56, -189], [-53, -207], at('cap-gate'), [-4, -246], [-8, -284], [-44, -320], [-52, -364], at('cap-way')] },
   { id: 'pass-heath', pass: 'heath', pts: [[116, -170], [142, -188], [172, -198], at('heath-gate'), [234, -200], [276, -220], at('heath-way')] },
   { id: 'pass-amber', pass: 'amber', pts: [[147, 63.5], [161, 70], [181, 78], [200, 91], [213, 114], at('amber-gate'), [260, 151], at('amber-way')] },
