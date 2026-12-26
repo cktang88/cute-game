@@ -9,13 +9,13 @@ export type Group = 'Seating' | 'Beds' | 'Tables' | 'Storage' | 'Lighting' | 'Ru
 export type Collection = 'Hedgerow' | 'Harbour' | 'Midnight' | 'Orchard' | 'Atelier' | 'Wildwood' | 'Saltings' | 'Tearoom' | ''
 /** Flat surface other things can stand on, in local space. */
 export interface Top { y: number; x?: number; z?: number; hx: number; hz: number; /** clear height above */ h?: number }
-export interface Hold { accept: string[]; spots: V3[]; scale: number; verb: string; lean?: number; what: string }
+export interface Hold { accept: string[]; spots: V3[]; scale: number; verb: string; lean?: number; what: string; /** finds that are the wrong size for it stay in the bag */ fits?(id: string): boolean; /** a slim thing may be this tall */ tall?: number }
 export interface Furn {
   id: string; name: string; group: Group; col: Collection; kind: Kind; size: V3; price: number; desc: string
   /** what it needs on the floor, when the rest is leaves */ foot?: [number, number]; /** grows to meet the ceiling */ tall?: boolean
   /** defaults; presence means it can be recoloured */ cloth?: string; cloth2?: string; wood?: string
   tops?: Top[]; seats?: { x: number; y: number; z: number; yaw?: number }[]; bed?: boolean; lamp?: { p: V3; c: string; e: number; r?: number }; fire?: V3; use?: 'gramophone' | 'piano' | 'mirror' | 'clock' | 'kettle' | 'globe' | 'telescope' | 'bath' | 'bench' | 'trays'
-  hold?: Hold; ghost?: boolean; /** drawn at this scale; sizes here already include it */ k?: number; /** flat front that pictures can hang on */ face?: { y0: number; y1: number; hx: number; z: number }; build(b: Build, o: Opts): void
+  /** water with live fish in it, made by src/fish */ tank?: 'tank' | 'bowl'; hold?: Hold; ghost?: boolean; /** drawn at this scale; sizes here already include it */ k?: number; /** flat front that pictures can hang on */ face?: { y0: number; y1: number; hx: number; z: number }; build(b: Build, o: Opts): void
 }
 export const FURN = new Map<string, Furn>()
 export const def = (f: Furn) => { FURN.set(f.id, f) }
