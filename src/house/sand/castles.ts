@@ -55,6 +55,9 @@ export function dropCastle(c: Castle) { sand.list = sand.list.filter(o => o !== 
 export const work = { id: 0 }
 export const facts = (c: Castle) => { let top = 0, deco = 0, moulds = 0; const kinds = new Set<string>(); for (const o of c.ops) if (isMould(o.k)) { moulds++; top = Math.max(top, o.y + SIZE[o.k][1]) } else if (o.k === 'drip') top = Math.max(top, o.y + 0.05 + o.f * 0.56); else if (o.k === 'deco') { deco++; kinds.add(o.id!) } return { top, deco, moulds, kinds, moat: c.ops.some(o => o.k === 'dig'), windows: c.ops.filter(o => o.k === 'window').length } }
 
+/** More than a heap: something somebody would stop for. */
+export const isBuilt = (c: Castle) => c.ops.filter(o => isMould(o.k) || o.k === 'drip').length > 2
+
 let slow = 0
 export const castlesSystem: System = {
   name: 'sandcastles',
@@ -68,7 +71,7 @@ export const castlesSystem: System = {
     if ((slow -= dt) < 0) { slow = 0.4; for (const c of sand.list) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < 80 && !live.has(c.id)) again(lively(c)); else if (d > 100 && live.has(c.id) && work.id !== c.id) unlive(c.id) } }
     const night = ctx.clock.night
     for (const c of [...sand.list]) {
-      const sea = seaLevelAt(c.x, c.z); if (sea > c.y - 0.03 && work.id !== c.id) { c.melt += dt / 80; if (c.melt >= 1) { sand.taken++; const back = c.ops.filter(o => o.k === 'deco' && !(o.id! in FREE)); for (const o of back) ctx.inventory.add(o.id!, 1); const d = Math.hypot(c.x - P.x, c.z - P.z); dropCastle(c); if (d < 60) ctx.ui.toast(back.length ? 'The sea has the castle. What you stuck on it is lying there again, washed clean.' : 'The sea has the castle, and the sand is smooth again.'); continue } }
+      const sea = seaLevelAt(c.x, c.z); if (sea > c.y - 0.03 && work.id !== c.id) { c.melt += dt / 80; if (c.melt >= 1) { sand.taken++; const back = c.ops.filter(o => o.k === 'deco' && !(o.id! in FREE)); for (const o of back) ctx.inventory.add(o.id!, 1); const d = Math.hypot(c.x - P.x, c.z - P.z); dropCastle(c); if (d < 60) ctx.ui.toast(back.length ? 'The sea has the castle. What you stuck on it washed up clean, and is back in your bag.' : 'The sea has the castle, and the sand is smooth again.'); continue } }
       const l = live.get(c.id); if (!l) continue; const u = l.mat.userData.u, d = l.g.position.distanceTo(eye), busy = work.id === c.id; l.near.visible = busy || l.ready && d < 13; l.far.visible = !busy && l.ready && !l.near.visible; l.deco.visible = d < 45 && c.melt < 0.5; l.deco.position.y = -c.melt * 0.5
       u.uMelt.value = c.melt; u.uSea.value = sea - c.y; u.uDry.value = busy ? 0.3 : Math.min(1, 0.3 + (day() - c.day) * 2.4); u.uDamp.value = 1 - THREE.MathUtils.smoothstep(c.y, 0.15, 0.75)
       const lit = THREE.MathUtils.smoothstep(night, 0.12, 0.4); l.lamps.forEach((v, i) => { v.w = lit * (0.88 + 0.12 * Math.sin(ctx.time * (7 + i) + i * 2.1) * Math.sin(ctx.time * 3.1 + i)) }); for (const o of l.deco.children) if ((o as THREE.Mesh).material === GLOW) o.visible = lit > 0.03

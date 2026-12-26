@@ -13,13 +13,14 @@ void crownTexel(float tone, vec2 tip, vec4 open, inout vec3 alb, inout float ao)
   float hue = fnoise(vOp*.55+vInfo.z*19.)-.5 + gTip.x*.16 + smoothstep(.45,.6,gTip.x)*.22;
   vec3 warm = vec3(1.+hue*.4, 1.+hue*.04, 1.-hue*.3);
   float patches = smoothstep(.3,.7,fnoise(vOp*.42+vInfo.z*31.)); warm *= mix(vec3(.9,.98,1.12), vec3(1.1,1.02,.86), patches);
+  if (k == 9) warm = mix(vec3(1.), warm, .45); // a thicket is one plant, not many colours
   gLit = palLit(k)*vCol.rgb*warm; gDim = palDim(k)*mix(vec3(1.),vCol.rgb,.6)*mix(vec3(1.),warm,.5); gGlo = palGlow(k)*vCol.rgb; ao = open.w; alb = gLit; }
 void crownSurface(vec4 tx, inout vec3 wn, inout vec3 alb, inout float ao){
   bool hull = vInfo.y > 5.99;
   float dc = distance(vWp, cameraPosition);
   if (hull) { // The wall shows leaves of a readable size at any distance, and the same picture cuts a leafy rim into its outline.
     vec3 gx = dFdx(vWp), gy = dFdy(vWp), gn = cross(gx, gy); gn = normalize(gn*sign(dot(gn, wn))/max(length(gn), 1e-9)+wn*.5); // project by the real surface, or the leaves smear
-    vec3 b = pow(abs(gn), vec3(5.)); b /= b.x+b.y+b.z; float l = log2(max(dc/26., 1.)), f = floor(l); vec3 q = vOp*.36*exp2(-f);
+    vec3 b = pow(abs(gn), vec3(5.)); b /= b.x+b.y+b.z; float l = log2(max(dc/26., 1.)), f = floor(l); vec3 q = vOp*(int(fract(vInfo.y)*16.+.5) == 9 ? 1.05 : .36)*exp2(-f);
     tx.rgb = mix(wallTex(q, b), wallTex(q*.5+.37, b), smoothstep(.5, 1., l-f));
     float face = dot(normalize(cameraPosition-vWp), wn); if (!gl_FrontFacing || tx.r < 1.02-1.6*face) discard; }
   else if (tx.a < .5) discard;

@@ -110,3 +110,12 @@ A day's sales with the last four in the mix (`dev/income.mjs`, list price, then 
 A ring of stones at (-218, 588) on the west shore of the Saltings, logs, a tin of marshmallows, a jar of sticks. Six pieces of driftwood lie about each day, three make a fire, it burns until morning. Seated: marshmallow or apple on a stick (turned by hand, or by itself), flatbread or a fish in a leaf on the stone (one side, then the other). Eat it, or give it to whoever sits there: up to three neighbours come one by one between five and half past ten, talk, and go home by themselves. Nothing made here is sold.
 - fire.ts the place, driftwood, flames; food.ts how things brown; cook.ts sitting and cooking; company.ts and words.ts the neighbours. Test: `node src/bake/dev/fire.mjs [look]`; developer page: "The beach fire, west shore".
 - Not done: no judge and no blind player has seen it, no touch or pad test; no sandcastle stall or ice handcart; fishing's tide line may one day take over the driftwood (strew() in fire.ts).
+
+## Three dishes from Jiangnan (board/morning.ts, 26 December)
+Rules and owner's words: docs/refs/jiangnan.md. Each has its one true gesture, 20 to 30 seconds by hand, one key does it all, "Do it for me" too.
+- **Shengjian bun**: seven to a pan, pleats up, greens and mushroom; fried on the foot, water in, lid on, lid lifted off the steam, sesame and scallion, foot shown at the end. Two flour, a cabbage, two brown caps; six for the stall. Barnaby, after nine bakes.
+- **Scallion pancake**: strewn, rolled into a rope, coiled like a snail (the end tucked under), pressed flat, turned once. Two flour, three pancakes. Dorrit, after five.
+- **Osmanthus lotus root**: rice into nine holes (seven round two), its own end back on with three picks, simmered with jujubes and brown sugar from sand to red, sliced, osmanthus syrup. One honey, four plates. Barnaby, after thirteen; he grows the root.
+- Test: `node src/bake/dev/morning.mjs [shengjian|cong|lotus]`, pictures in .shots/mo-*.
+- Sources: kingarthurbaking.com (mushroom and cabbage sheng jian bao), chillcrispbyxueci.substack.com and norecipes.com (coil, end tucked under), ehangzhou.gov.cn and redhousespice.com (lotus root: end cut off as a lid, picks, slices, osmanthus).
+
