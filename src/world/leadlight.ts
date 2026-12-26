@@ -13,7 +13,13 @@ const U = { uT: { value: 0 }, uA: { value: 0 }, uC: { value: new THREE.Color() }
 const blend = { transparent: true, depthWrite: false, uniforms: U, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } as const // light that also covers a little, so it shows against a bright sky
 const DAY = new THREE.Color('#ffe2a0'), NIGHT = new THREE.Color('#ffb45e')
 const home = poi('home'), door: Spot = { x: home.x, z: home.z + 5 } // something indoors: the front door, as on the maps
+const RINGS = 18; let floor: THREE.BufferGeometry | null = null, laid = { x: 1e9, z: 1e9, s: 0 }
 let grp: THREE.Group | null = null, lit = 0, at = { x: 1e9, z: 1e9, r: 0 }, theirs: THREE.Object3D | undefined, look = 0
+/** The light on the ground follows the ground. As one flat disc it hung in the air wherever the land falls away from the middle, and a player beneath it saw a level haze across the picture. */
+function lay(y0: number) {
+  const s = U.uSize.value.x * 1.3; if (!floor || laid.x === at.x && laid.z === at.z && Math.abs(s / laid.s - 1) < 0.04) return; laid = { x: at.x, z: at.z, s }
+  const P = floor.attributes.position as THREE.BufferAttribute; for (let i = 0; i < P.count; i++) { const x = at.x + P.getX(i) * s, z = at.z + P.getZ(i) * s; P.setY(i, Math.max(heightAt(x, z), waterAt(x, z)) - y0) } P.needsUpdate = true
+}
 function make(ctx: Ctx) {
   grp = new THREE.Group(); grp.name = 'Followed light'
   const quad = new THREE.PlaneGeometry(2, 1, 1, 8); quad.translate(0, 0.5, 0)
@@ -24,10 +30,10 @@ function make(ctx: Ctx) {
         float body = exp(-x * x * mix(7., 3.2, uWide)) * smoothstep(1., .62, abs(x)), core = exp(-x * x * 60.) * (1. - uWide);
         float a = (body * s * .62 + core * .30) * pow(1. - y, 1.7) * smoothstep(0., .05, y) * uA; gl_FragColor = vec4(uC * a, min(a * uCover, 1.)); }` }))
   // on the ground: a glow under a point, a soft rim around a search area
-  const disc = new THREE.CircleGeometry(1, 40); disc.rotateX(-Math.PI / 2)
-  const pool = new THREE.Mesh(disc, new THREE.ShaderMaterial({ ...blend, name: 'followed pool', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
-    vertexShader: 'uniform vec2 uSize; varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(modelMatrix[3].xyz + vec3(position.x, 0., position.z) * uSize.x * 1.3 + vec3(0., .25, 0.), 1.); }',
-    fragmentShader: 'uniform float uA, uWide; uniform vec3 uC; varying vec2 vQ; void main(){ float q = length(vQ), a = mix(pow(max(1. - q * q, 0.), 2.) * .42, .16 * smoothstep(1., .8, q) + .34 * smoothstep(.62, .84, q) * smoothstep(1., .86, q), uWide) * uA; gl_FragColor = vec4(uC * a, a * .3); }' }))
+  const disc = new THREE.RingGeometry(0, 1, 48, RINGS); disc.rotateX(-Math.PI / 2); floor = disc
+  const pool = new THREE.Mesh(disc, new THREE.ShaderMaterial({ ...blend, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor /* it lights what lies there: added light covered grass and shade like a beige floor */, name: 'followed pool', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+    vertexShader: 'uniform vec2 uSize; varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(modelMatrix[3].xyz + vec3(position.x, 0., position.z) * uSize.x * 1.3 + vec3(0., position.y + .25, 0.), 1.); }',
+    fragmentShader: 'uniform float uA, uWide; uniform vec3 uC; varying vec2 vQ; void main(){ float q = length(vQ), a = mix(pow(max(1. - q * q, 0.), 2.) * .8, .14 * smoothstep(1., .7, q) + .42 * smoothstep(.56, .84, q) * smoothstep(1., .84, q), uWide) * uA; gl_FragColor = vec4(uC * a, 0.); }' }))
   const n = ctx.quality === 'low' ? 18 : 34, r = rng(4711), P = new Float32Array(n * 3); for (let i = 0; i < P.length; i++) P[i] = r()
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3))
   const petals = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U, name: 'followed petals',
@@ -59,4 +65,5 @@ export function updateLeadLight(ctx: Ctx, dt: number) {
   U.uT.value = ctx.time; U.uWide.value = wide; U.uPx.value = ctx.renderer.domElement.height; U.uC.value.copy(DAY).lerp(NIGHT, n).multiplyScalar(1.9 - 1.1 * n); U.uCover.value = 0.42 - 0.3 * n
   // stronger from afar
   U.uA.value = lit * (wide ? 0.85 : 0.95 + 0.6 * Math.min(1, Math.max(0, (d - 30) / 50))); U.uSize.value.set(wide ? at.r * 1.15 : Math.min(9, 2.4 + d * 0.02), wide ? 16 + d * 0.06 : 18 + d * 0.1)
+  lay(grp!.position.y)
 }

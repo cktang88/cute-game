@@ -14,6 +14,7 @@ interface Bed { x: number; z: number; tilled: boolean; id: string | null; stage:
 /** Fetched once the game runs: the house imports us in turn, and must be read first. */
 let H: typeof import('../house/home.ts') | null = null
 const bedSpot = (c: Ctx): Spot => { const b = c.space.id === 'house' ? H?.home.items.find(p => H!.furn(p)?.bed) : null; return b ? { x: b.x, z: b.z, space: 'house' } : DOOR }
+const rangeSpot = (c: Ctx): Spot => { const b = c.space.id === 'house' ? H?.home.items.find(p => p.id === 'range') : null; return b ? { x: b.x, z: b.z, space: 'house' } : DOOR }
 const GATE: Spot = { x: -20, z: 67.45 }, DOOR: Spot = { x: -8, z: 66.5 }, spot = (p?: { x: number; z: number }): Spot | null => p ? { x: p.x, z: p.z } : null
 export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => boolean) {
   void import('../house/home.ts').then(m => { H = m })
@@ -48,8 +49,8 @@ export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => b
       return [
         { text: 'Gather wheat', count: `${Math.min(need, wheat())} of ${need}`, done: f || wheat() >= need, at: spot(near) },
         { text: 'Tip it into the hopper at the mill', done: f, at: { x: HOP.x, z: HOP.z } },
-        { text: 'Bake a loaf in your kitchen', done: in_, at: DOOR },
-        { text: 'When the dough has risen, see to it at the range', done: false, at: DOOR },
+        { text: 'Bake a loaf in your kitchen', done: in_, at: rangeSpot(c) },
+        { text: 'When the dough has risen, see to it at the range', done: false, at: rangeSpot(c) },
       ]
     },
   })

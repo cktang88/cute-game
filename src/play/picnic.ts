@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import type { Carry, Ctx } from '../core/types.ts'
 import { dev } from '../core/dev.ts'
+import { leads } from '../core/leads.ts'
 import { quiet } from '../core/interact.ts'
 import { Batch, type P3 } from '../explore/kit.ts'
 import { uber } from '../explore/material.ts'
@@ -22,7 +23,7 @@ const aimed = (yaw: number) => (cur.see ?? []).map(q => ({ q, d: Math.abs(Math.a
 let of: Subject | null = null
 const W = 560, H = 420, S = { on: false, t: 9, n: 0, k: 0, drawing: false }, AT: Seat = { x: 0, z: 0, yaw: 0, up: 0.03 }, seat = new THREE.Vector3(), hl = new THREE.Vector3(), hr = new THREE.Vector3()
 let sheet: HTMLElement | null = null, cv: HTMLCanvasElement | null = null, art: { line: Uint8ClampedArray; wash: Uint8ClampedArray; when: Float32Array; out: ImageData } | null = null, painted = -1, book: THREE.Mesh | null = null
-const CSS = `.pl-sheet{position:fixed;right:max(24px,4vw);top:50%;translate:0 -56%;rotate:1.6deg;width:min(46vw,560px);max-height:62vh;aspect-ratio:4/3;background:#f6efdd;padding:14px;box-shadow:0 18px 50px #0007,0 2px 6px #0005;z-index:6;opacity:0;transition:opacity .4s,transform .5s;transform:translateY(24px);pointer-events:none}.pl-sheet.on{opacity:1;transform:none}.pl-sheet canvas{display:block;width:100%;height:100%}@media (max-aspect-ratio:1/1){.pl-sheet{right:50%;translate:50% 0;top:12vh;width:min(86vw,480px)}}`
+const CSS = `.pl-sheet{position:fixed;right:max(24px,4vw);top:50%;translate:0 -56%;rotate:1.6deg;width:min(46vw,560px);max-height:62vh;aspect-ratio:4/3;background:#f6efdd;padding:14px;box-shadow:0 18px 50px #0007,0 2px 6px #0005;z-index:6;opacity:0;transition:opacity .4s,transform .5s;transform:translateY(24px);pointer-events:none}.pl-sheet.on{opacity:1;transform:none}.pl-sheet canvas{display:block;width:100%;height:100%}.pl-sheet.held{right:auto;left:3vw;top:9vh;translate:0 0;rotate:-1.6deg;width:min(27vw,380px);padding:9px}@media (max-aspect-ratio:1/1){.pl-sheet{right:50%;translate:50% 0;top:12vh;width:min(86vw,480px)}.pl-sheet.held{top:3vh;width:min(52vw,300px)}}`
 /** Pencil from the edges, a thin wash from the colours, and for every point the moment at which the paw gets there. */
 function study(src: Uint8ClampedArray) {
   const n = W * H, L = new Float32Array(n), line = new Uint8ClampedArray(n), wash = new Uint8ClampedArray(n * 3), when = new Float32Array(n); for (let i = 0; i < n; i++) L[i] = (src[i * 4] * 0.3 + src[i * 4 + 1] * 0.59 + src[i * 4 + 2] * 0.11) / 255
@@ -47,7 +48,7 @@ function look(ctx: Ctx, yaw: number) {
 }
 /** Far things come through a good deal of air. Whoever draws them leaves the air out. */
 function clear(d: Uint8ClampedArray) { const h = new Uint32Array(256); for (let i = 0; i < d.length; i += 4) h[(d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) | 0]++; const n = d.length / 4; let lo = 0, hi = 255; for (let s = 0; (s += h[lo]) < n * 0.01;) lo++; for (let s = 0; (s += h[hi]) < n * 0.01;) hi--; const k = 225 / Math.max(60, hi - lo); for (let i = 0; i < d.length; i += 4) { const m = (d[i] + d[i + 1] + d[i + 2]) / 3; for (let c = 0; c < 3; c++) d[i + c] = (m - lo) * k + 18 + (d[i + c] - m) * k * 1.1 + [9, 1, -9][c] } }
-function show() { if (!sheet) { const s = el('style'); s.textContent = CSS; document.head.append(s); sheet = el('div', 'pl-sheet'); cv = document.createElement('canvas'); cv.width = W; cv.height = H; sheet.append(cv); document.body.append(sheet) } void sheet.offsetWidth; sheet.classList.add('on') }
+function show() { if (!sheet) { const s = el('style'); s.textContent = CSS; document.head.append(s); sheet = el('div', 'pl-sheet'); cv = document.createElement('canvas'); cv.width = W; cv.height = H; sheet.append(cv); document.body.append(sheet) } sheet.classList.remove('held'); void sheet.offsetWidth; sheet.classList.add('on') }
 function hide() { sheet?.classList.remove('on') }
 export function sit(ctx: Ctx, spot: Seat = AT) {
   cur = spot; seat.set(cur.x, heightAt(cur.x, cur.z) + cur.up, cur.z); of = null; S.on = true; let lift = false; S.t = 0; S.k = 0; S.drawing = false; art = null; painted = -1; quiet.hides = () => true; let yaw = cur.yaw, done = 0; ctx.cam.yaw = cur.yaw - Math.PI
@@ -61,7 +62,7 @@ export function sit(ctx: Ctx, spot: Seat = AT) {
   } }
   ctx.player.carry(c)
 }
-function keep(ctx: Ctx) { if (!cv) return; paint(1); const g = cv.getContext('2d')!; g.save(); g.translate(W - 92, H - 26); g.rotate(-0.06); g.fillStyle = '#4a4450cc'; g.font = 'italic 17px Alegreya Sans, serif'; g.fillText(`day ${ctx.clock.day}`, 0, 0); g.restore(); snaps.push({ id: 'd' + Date.now().toString(36), url: cv.toDataURL('image/jpeg', 0.82), day: ctx.clock.day }); if (snaps.length > 24) snaps.shift(); S.n++; ctx.audio.play('done', { volume: 0.6 }); { const t = document.createElement('canvas'); t.width = 420; t.height = 315; t.getContext('2d')!.drawImage(cv, 0, 0, 420, 315); drawings.on?.(of, t.toDataURL('image/jpeg', 0.78)) } if (!of) ctx.ui.toast(S.n === 1 ? 'Kept, with your photographs. The sketchbook is yours: it comes along, and there are other places to sit with it.' : ['Kept, with your photographs. The pond came out well. The pond usually does.', 'Kept, with your photographs. You have been kind to the trees.', 'Kept, with your photographs. It is a little to the left of how it was.'][S.n % 3], { kind: 'info' }); ctx.save.write() }
+function keep(ctx: Ctx) { if (!cv) return; paint(1); const g = cv.getContext('2d')!; g.save(); g.translate(W - 92, H - 26); g.rotate(-0.06); g.fillStyle = '#4a4450cc'; g.font = 'italic 17px Alegreya Sans, serif'; g.fillText(`day ${ctx.clock.day}`, 0, 0); g.restore(); snaps.push({ id: 'd' + Date.now().toString(36), url: cv.toDataURL('image/jpeg', 0.82), day: ctx.clock.day }); if (snaps.length > 24) snaps.shift(); S.n++; ctx.audio.play('done', { volume: 0.6 }); { const t = document.createElement('canvas'); t.width = 420; t.height = 315; t.getContext('2d')!.drawImage(cv, 0, 0, 420, 315); drawings.on?.(of, t.toDataURL('image/jpeg', 0.78)) } if (S.n === 1) leads.propose('pictures'); if (!of) ctx.ui.toast(S.n === 1 ? 'Kept, with your photographs. The sketchbook is yours. Four neighbours have never seen a certain place from outside: who, and where, is in your notes.' : ['Kept, with your photographs. The pond came out well. The pond usually does.', 'Kept, with your photographs. You have been kind to the trees.', 'Kept, with your photographs. It is a little to the left of how it was.'][S.n % 3], { kind: 'info' }); ctx.save.write() }
 function rest() { if (!book) return; const c = Math.cos(AT.yaw), s = Math.sin(AT.yaw), x = AT.x + c * 0.62 + s * 0.35, z = AT.z - s * 0.62 + c * 0.35; book.position.set(x, heightAt(x, z) + 0.06, z); book.rotation.set(-Math.PI / 2 + 0.02, AT.yaw + 0.4, 0, 'YXZ') }
 export function picnic(ctx: Ctx) {
   const P = [...ponds].sort((a, b) => Math.hypot(a[0] + 62, a[2] - 168) - Math.hypot(b[0] + 62, b[2] - 168))[0]; if (!P) return; const C = [...ctx.spaces.world.colliders]; let best = 1e9
@@ -78,6 +79,6 @@ export function picnic(ctx: Ctx) {
   dev({ group: 'Activities', label: 'Blossom Walk, drawing', find: 'picnic draw sketch blossom', state: () => `${S.n} drawn`, actions: { Go: c => c.player.teleport(AT.x - Math.sin(AT.yaw) * 1.4, AT.z - Math.cos(AT.yaw) * 1.4, AT.yaw) } })
 }
 /** A drawing held up for somebody to look at. */
-export function holdUp(url: string | null) { if (!url) return hide(); show(); const im = new Image(); im.onload = () => cv!.getContext('2d')!.drawImage(im, 0, 0, W, H); im.src = url }
+export function holdUp(url: string | null) { if (!url) return hide(); show(); sheet!.classList.add('held') /* beside their face, never over it */; const im = new Image(); im.onload = () => cv!.getContext('2d')!.drawImage(im, 0, 0, W, H); im.src = url }
 export function picnicTick(_: Ctx, dt: number) { if (!S.on) S.t += dt }
 export const picnicTest = { S, AT }

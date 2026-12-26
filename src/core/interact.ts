@@ -1,4 +1,8 @@
 import type { Ctx, Interactable, System } from './types.ts'
+import { leads } from './leads.ts'
+/** Where the jobs under way want something done: a thing there is offered before a flower beside it. */
+let jobs: { x: number; z: number; space: string }[] = []
+leads.watch(() => { jobs = leads.list('open').concat(leads.now ?? []).flatMap(l => l.spot && !l.spot.r ? [{ x: l.spot.x, z: l.spot.z, space: l.spot.space ?? 'world' }] : []) })
 /** For a scene that wants some prompts gone for a while. Set `hides`, and set it back to null. */
 export const quiet: { hides: null | ((i: Interactable) => boolean) } = { hides: null }
 /** Picks the best interactable in range and runs it. The UI stream draws the prompt from `current`. */
@@ -21,8 +25,9 @@ export const interactSystem: System = {
       const over = d > i.radius; if (over && !(late.on && i === interaction.current && d < Math.min(i.radius + late.more, late.most)) || Math.abs(i.position.y - p.y) > 3.5) continue
       const facing = d < 0.3 ? 1 : (dx * Math.sin(ctx.player.yaw) + dz * Math.cos(ctx.player.yaw)) / d
       const s = (i.priority ?? 0) * 10 - d + facing * 0.9 - (over ? 100 : 0)
-      if (s <= bs) continue
-      const t = i.prompt(); if (t) { best = i; bs = s; label = t }
+      /* only things that would lose to a plant are lifted, and never above what somebody has put first on purpose */ const s1 = (i.priority ?? 0) >= 0 && jobs.some(j => j.space === i.space && Math.hypot(j.x - i.position.x, j.z - i.position.z) < 2.2) ? s + 9 : s
+      if (s1 <= bs) continue
+      const t = i.prompt(); if (t) { best = i; bs = s1; label = t }
     }
     if (best !== interaction.current) interaction.progress = 0
     interaction.current = best; interaction.label = label; late.at = late.on && best && best.radius < late.most ? best : null

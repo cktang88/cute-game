@@ -123,6 +123,7 @@ export const MARLOW: Villager = {
   home: { x: 52, z: 110, yaw: -1.8 }, day: [{ h: 0, at: 'bridge', do: 'work' }, { h: 1.5, at: 'home', do: 'home' }, { h: 7, at: 'riverbank', do: 'sit' }, { h: 10, at: 'bettony', do: 'look' }, { h: 11, at: 'riverbank', do: 'work' }, { h: 15.5, at: 'pier', do: 'look' }, { h: 18, at: 'riverbank', do: 'sit' }, { h: 21, at: 'home', do: 'home' }],
   taste: { gems: { jade: 0.25, aquamarine: 0.6, moonstone: 0.2, emerald: 0.1, sunopal: -0.15, seaglass: 0.5, pearl: 0.15, carnelian: -0.1 }, metal: { grass: 0.5, silver: 0.15, gold: -0.3 }, form: { bracelet: 0.25, pendant: 0.2, earrings: -0.3, circlet: -0.3, tail: 0.3, belt: 0.15, cuff: -0.2 }, detail: { bamboo: 0.2, knot: 0.15, wave: 0.5, filigree: -0.3 }, setting: { claw: 0.05, pearls: -0.15 }, finish: { old: 0.15 }, goods: ['driftwood', 'waterlily', 'riverstone', 'tomato'] },
   hello: ['You came over the bridge, I suppose.', 'Everyone does. It\'s very convenient. I\'m told it\'s very *convenient*.', 'Marlow. I was the ferry.'],
+  hallo: w => w.mendedAgo('bridge') >= 0 ? ['You\'re the one that put the middle back.', 'Hm. They\'ll all be over it now, dry as you like. Very *convenient*.', 'Marlow. I was the ferry.'] : null,
   small: ['River\'s up.', 'Hmph.', 'Watch your feet on that bridge. Not that I care about it.', 'Wind\'s going round. Be wet by four.'],
   talks: [
     { id: 'sa1', if: w => w.did('saltings-open') && !w.solved('work-tide'), hot: 1, say: ['River goes out to the Saltings. Used to come back up, twice a day.', 'Hasn\'t for years. Put it down to manners.'] },
