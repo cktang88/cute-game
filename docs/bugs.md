@@ -179,6 +179,7 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U62 | The card "Look at it" of a story stays while one is somewhere else, for days | HUD, sites | 2 | shop's player | fixed: its time runs whatever is open or going on, and it goes when one leaves the place. tools/cardtest.mjs |
 | U63 | Loading tips: dry, some wrong about where a thing is, keyboard keys for a gamepad | Loading screen | 2 | director | fixed: rewritten; all 60 walked by script, four had the wrong neighbour. tools/tiptest.mjs |
 | U64 | A new player sees a nameless animal with round ears on the loading screen instead of the red panda they will be | Loading screen | 2 | UI | fixed. tools/loadtest.mjs |
+| U65 | Nobody finds the way out of the valley: the map is blank where the passes are | Map | 1 | owner, through the director | fixed: ring of mountains with a gap at each open pass, the road there in pencil, "to the sea" and, once open, "to the snow" by hand; the map opens on the whole ring. Shut passes are not drawn. src/explore/waysout.ts, tools/mapknown.mjs |
 | U56 | Notices lie over a talk, and the oldest is lost when more than four come | Any talk | 2 | shop's day-four player | fixed: none over a talk, one over a scene, three elsewhere; the others wait and lose no time. tools/talktest.mjs |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).

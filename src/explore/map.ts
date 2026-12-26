@@ -26,6 +26,7 @@ import { leads } from '../core/leads.ts'
 import { settings } from '../core/settings.ts'
 import { Place, places } from './kit.ts'
 import * as A from './arch.ts'
+import { pencil, waysOut } from './waysout.ts'
 import './map.css'
 
 let ctx: Ctx, art: HTMLCanvasElement | null = null, painter: Generator<void, HTMLCanvasElement> | null = null
@@ -93,8 +94,6 @@ function sheet() {
   const c = el('canvas'); c.width = c.height = 1024; const g = c.getContext('2d')!; g.fillStyle = '#e9efe0'; g.fillRect(0, 0, 1024, 1024)
   const im = g.getImageData(0, 0, 1024, 1024), d = im.data; for (let j = 0; j < 1024; j++) for (let i = 0; i < 1024; i++) { const v = (noise(i * .33, j * .33) - .5) * 7 + (noise(i * .02, j * .02 + 9) - .5) * 9, q = (j * 1024 + i) * 4; d[q] += v; d[q + 1] += v; d[q + 2] += v } g.putImageData(im, 0, 0)
   g.strokeStyle = '#3b6a68'; g.fillStyle = '#3b6a68'; g.lineWidth = 1; g.globalAlpha = .2; for (let i = 64; i < 1024; i += 64) { g.setLineDash([2, 7]); g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 1024); g.moveTo(0, i); g.lineTo(1024, i); g.stroke() } g.setLineDash([])
-  // pencil ring round the valley, roughly
-  for (let k = 0; k < 2; k++) { g.globalAlpha = .26 - k * .1; g.beginPath(); for (let a = 0; a <= 6.4; a += .06) { const r = 236 + k * 9 + (fbm(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + k, 2) - .5) * 26; const x = 512 + Math.cos(a) * r * 1024 / SIZE, y = 512 + Math.sin(a) * r * 1024 / SIZE; a ? g.lineTo(x, y) : g.moveTo(x, y) } g.stroke() }
   return c
 }
 /** Compass rose and scale, printed over the corners. */
@@ -138,18 +137,21 @@ let sheetC: HTMLCanvasElement | null = null
 export function openMap(at?: string, look?: GameEvents['map:show']) {
   if (open && !look) { ctx.ui.close('map'); return }
   if (open) ctx.ui.close('map'); finishArt(); if (fogRev !== state.rev) soak(); wet = 0; develop(0)
-  const p = ctx.player.position, root = el('div', 'map'), sh = el('div', 'map-sheet'), inner = el('div', 'map-in'), side = el('aside', 'map-side'); root.append(sh, side); sh.append(inner); inner.append(sheetC ??= sheet()); if (WIDE) { inner.classList.add('wide'); inner.append(wideSheet()) } inner.append(shown); shown.classList.add('map-valley')
+  const p = ctx.player.position, root = el('div', 'map'), sh = el('div', 'map-sheet'), inner = el('div', 'map-in'), side = el('aside', 'map-side'); root.append(sh, side); sh.append(inner); inner.append(sheetC ??= sheet()); if (WIDE) inner.insertAdjacentHTML('beforeend', pencil(MAP_HALF)); if (WIDE) { inner.classList.add('wide'); inner.append(wideSheet()) } inner.append(shown); shown.classList.add('map-valley')
   const rose = el('i', '', ROSE); rose.style.cssText = 'position:absolute;left:2%;bottom:3%;width:11%;opacity:.85'; inner.append(rose)
   const mark = (x: number, z: number, cls: string, html = '') => { const m = el('div', 'mk ' + cls, html); m.style.left = pct(x); m.style.top = pct(z); inner.append(m); return m }
   const marks = new Map<string, HTMLElement>(), fresh = new Set<string>()
   for (const q of POIS) if (state.places.has(q.id) && placeShown(q.id) || q.id === 'village' && !state.places.has(q.id)) { const m = mark(q.x, q.z, 'mk-p'); m.append(btn(`${placeIcon(q.id)}<span>${esc(q.name)}</span>`, () => { ctx.audio.play('ui-click'); pick = pick === q.id ? null : q.id; sel = {}; draw() }, '')); if (!seenOnMap.has(q.id)) { m.classList.add('pop'); seenOnMap.add(q.id) } marks.set(q.id, m) }
   if (settings.help !== 'none') for (const q of spots()) { const m = mark(q.x, q.z, 'mk-p mk-far'); m.append(btn(`${spotIcon(q)}<span>${esc(q.name)}</span>`, () => { ctx.audio.play('ui-click'); pick = pick === q.id ? null : q.id; sel = {}; draw() }, '')); marks.set(q.id, m) }
+  if (WIDE) for (const q of waysOut()) mark(q.tx, q.tz, 'mk-out', `<b>${esc(q.say)}</b>`)
   if (WIDE) { const met = journal.metLands(); for (const l of LANDS) if (l.id !== 'valley' && met[l.id]) mark(l.x, l.z, 'mk-land', `<b>${esc(l.name)}</b>`).dataset.x = String(l.x) }
   if (bellsKnown()) for (const s of stops) if (iconAt(s.px, s.pz)) mark(s.px, s.pz, 'mk-stop', `<i>${BELL}</i>`); const D = moored(); if (D && shownAt(D.x, D.z) && iconAt(D.x, D.z)) mark(D.x, D.z, 'mk-stop', `<i>${GONDOLA}</i>`); const cart = mark(0, 0, 'mk-cart', `<i>${CART}</i>`); cart.style.display = 'none'
   const you = mark(p.x, p.z, 'mk-you', `<i>${youIcon}</i>`), way = mark(0, 0, 'mk-way', `<i>${kiteIcon}</i>`)
   const tools = el('div', 'map-tools'); const z = (f: number) => () => { zoom(f); ctx.audio.play('ui-click') }; for (const [t, l, f] of [['+', 'Closer', z(1.45)], ['−', 'Further', z(1 / 1.45)]] as const) { const b = btn(t, f, ''); b.setAttribute('aria-label', l); tools.append(b) } const own = btn(youIcon, () => { const q = ctx.player.position, w = ctx.space.id === 'world'; view.x = w ? q.x : poi('home').x; view.z = w ? q.z : poi('home').z; view.k = Math.max(view.k, MAP_HALF / 256 * 1.6); place(); ctx.audio.play('ui-click') }, 'own'); own.setAttribute('aria-label', 'Where I am'); tools.append(own); sh.append(tools)
   open = { cart, root, side, inner, sheet: sh, you, way, marks, fresh }; pick = at && (state.places.has(at) || spot(at)) ? at : null; listing = false; sel = {}; laid = []
   const inWorld = ctx.space.id === 'world', h = poi('home'); view = { k: MAP_HALF / 256, x: inWorld ? p.x : h.x, z: inWorld ? p.z : h.z }; const me = open; if (look) { /* the place and oneself on one sheet, unless that is half the country away */ const you = inWorld ? p : h, far = Math.max(Math.abs(look.x - you.x), Math.abs(look.z - you.z)) + 40, both = far < 420; view = { k: Math.min(2.4 * MAP_HALF / 256, both ? SIZE / far * .8 : 9), x: both ? (look.x + you.x) / 2 : look.x, z: both ? (look.z + you.z) / 2 : look.z }; const l = look.name ? null : leads.forMap(look); if (l) sel = { lead: l.id }; else { mark(look.x, look.z, 'mk-here', `<i></i>${look.name ? `<b>${esc(look.name)}</b>` : ''}`); open.look = look } }
+  // opened in the valley, it shows the whole ring: every way out is in sight
+  if (!look && Math.hypot(view.x, view.z) < 236) view = { k: MAP_HALF / 256 * .84, x: 0, z: 0 }
   if (!inWorld) { you.style.left = pct(h.x); you.style.top = pct(h.z) }
   // drag, wheel, click
   const pts = new Map<number, [number, number]>(); let moved = 0, gap = 0; const px = () => inner.getBoundingClientRect().width / SIZE
