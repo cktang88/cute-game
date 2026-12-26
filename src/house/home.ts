@@ -63,12 +63,14 @@ export function trayDetail(cam: THREE.Camera) {
   for (const t of twins) { if (!t.w.parent?.parent) { gone = true; continue } t.m.geometry = t.two[eyeAt.setFromMatrixPosition(t.m.matrixWorld).distanceTo(cam.position) < 1.9 ? 0 : 1] }
   if (gone) twins = twins.filter(t => t.w.parent?.parent)
 }
+/** On a panelled wall a picture rests on the mouldings, so none runs across it. */
+export function proud(p: Placed) { if (furn(p).kind !== 'wall' || !p.side || p.p) return 0; const l = room(p.room).lower, h = l === 'tall' ? 2.05 : l === 'dado' ? 0.92 : 0; return p.y > h ? 0 : p.y + furn(p).size[1] > h - 0.04 ? 0.044 : 0.022 }
 /** Built once per look; every copy shares the geometry. */
 const protos = new Map<string, THREE.Group>()
 export function model(p: Placed): THREE.Group {
   const f = furn(p), up = f.tall ? headroom(p) : f.kind === 'ceiling' ? +(ceilAt(room(p.room), p.z, p.x) - p.y).toFixed(2) : 0, w = f.kind === 'window' && winDims(p.win!, p.side!), key = [p.id, p.cloth, p.cloth2, p.wood, p.off, p.snap, up, w && w.w, w && w.head].join('|')
   let g0 = protos.get(key); if (g0) protos.delete(key); else g0 = raw(p); protos.set(key, g0); if (protos.size > 170) { const [k, o] = protos.entries().next().value!; o.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && (m.material as any).userData?.shared) m.geometry.dispose() }); protos.delete(k) }
-  const g = g0.clone(); if (f.tank) g.add(tank(f, p)); else if (f.hold) g.add(filled(f, p)); if (f.use === 'trays') g.add(shown()); g.position.set(p.x, p.y, p.z); g.rotation.set(0, p.r, 0); g.scale.setScalar(f.k ?? 1); return g
+  const g = g0.clone(); if (f.tank) g.add(tank(f, p)); else if (f.hold) g.add(filled(f, p)); if (f.use === 'trays') g.add(shown()); const d = proud(p); g.position.set(p.x + Math.sin(p.r) * d, p.y, p.z + Math.cos(p.r) * d); g.rotation.set(0, p.r, 0); g.scale.setScalar(f.k ?? 1); return g
 }
 const headroom = (p: Placed) => +(Math.min(...[-0.7, 0, 0.7].map(q => ceilAt(room(p.room), p.z, p.x + q))) - p.y).toFixed(2)
 function raw(p: Placed): THREE.Group {
