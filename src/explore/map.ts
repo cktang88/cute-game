@@ -149,7 +149,9 @@ const key = (k: string, pad: string, finger: string) => touch ? finger : `<kbd>$
 function ways(side: HTMLElement, title: string, l: [string, string][]) { if (l.length) side.append(el('div', 'ways', `<b>${title}</b>${l.map(([i, t]) => `<p><i>${i}</i><span>${t}</span></p>`).join('')}`)) }
 let listing = false
 function draw() {
-  const o = open; if (!o) return; const kept = o.side.contains(document.activeElement)
+  const o = open; if (!o) return; const at = document.activeElement, kept = o.side.contains(at) ? [at!.textContent, [...o.side.querySelectorAll('button')].indexOf(at as HTMLButtonElement)] as const : null
+  /** The keyboard stays on the button it was on, where that is still there. */
+  const again = () => { if (!kept || o.side.contains(document.activeElement)) return; const l = [...o.side.querySelectorAll('button')]; (l[kept[1]]?.textContent === kept[0] ? l[kept[1]] : l.find(b => b.textContent === kept[0]) ?? l[0])?.focus({ preventScroll: true }) }
   for (const [id, m] of o.marks) m.classList.toggle('on', id === pick)
   o.way.style.display = state.way ? '' : 'none'; if (state.way) { o.way.style.left = pct(state.way[0]); o.way.style.top = pct(state.way[1]) }
   for (const m of laid) m.remove(); laid = bigMarks((x, z, c) => { const m = el('div', 'mk ' + c); m.style.left = pct(x); m.style.top = pct(z); o.inner.append(m); return m }, sel, q => { sel = q; pick = null; draw() })
@@ -165,7 +167,7 @@ function draw() {
   } else if (listing && n) {
     o.side.append(el('h3', 'h2 sect', `<span>Places I know</span><span class="soft num">${n}</span>`)); const box = el('div', 'maplist'); box.dataset.list = 'places'
     for (const q of POIS.filter(q => state.places.has(q.id)).sort((a, b) => +(b.id === 'home') - +(a.id === 'home') || a.name.localeCompare(b.name))) { const b = btn(`<i>${placeIcon(q.id)}</i><span class="grow">${esc(q.name)}</span><small class="soft">${hereIn(q) ? 'here' : minutes(q)}</small>`, () => { ctx.audio.play('ui-click'); pick = q.id; sel = {}; view.x = q.x; view.z = q.z; place(); draw() }, ''); box.append(b) }
-    o.side.append(box, btn(`${uiIcon('back')}<span>Back</span>`, () => { ctx.audio.play('ui-click'); listing = false; draw() }, 'btn quiet small')); if (kept) box.querySelector('button')?.focus({ preventScroll: true }); return
+    o.side.append(box, btn(`${uiIcon('back')}<span>Back</span>`, () => { ctx.audio.play('ui-click'); listing = false; draw() }, 'btn quiet small')); again(); return
   } else {
     o.side.append(el('p', '', n ? 'Go straight to any place you have been to: choose it on the map, or from the list.' : 'Mostly paper, so far. It fills in where you walk, and you can come back at once to any place you have found.'))
     if (n) o.side.append(btn('Go to a place I know', () => { ctx.audio.play('ui-click'); listing = true; draw() }, 'btn main'))
@@ -175,7 +177,7 @@ function draw() {
     { const D = moored(), l: [string, string][] = [[uiIcon('house'), `Hold ${key('B', 'LB', 'the house button')}: home, and back`]]; if (stops.some(t => shownAt(t.px, t.pz))) l.push([BELL, rolling() ? 'Ring a bell post: the wagon comes' : 'The wagon sleeps until six']); if (D && shownAt(D.x, D.z)) l.push([GONDOLA, 'The balloon, from its mooring']); ways(o.side, 'Getting about', l) }
     if (state.way) o.side.append(btn('Reel the kite in', () => { letGo(); ctx.audio.play('ui-close'); draw() }))
   }
-  if (kept && !o.side.contains(document.activeElement)) o.side.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+  again()
   o.side.append(el('div', 'map-count', `<b class="num">${Math.floor(frac * 100)}%</b><span>of the valley walked</span>`), el('div', 'bar2', `<i style="width:${(frac * 100).toFixed(1)}%"></i>`), el('p', 'soft num', `${n} of ${POIS.length} places found`))
 }
 
