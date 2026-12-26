@@ -75,6 +75,13 @@ export function frame(p: Placed) { const el = document.createElement('div'); el.
 const PEEK = ['A cloud shaped like a different cloud.', 'The village, very small and very busy.', 'Somebody across the lake is looking back.', 'The moon has more craters than it admits.', 'A star. Then, on reflection, a moth.']
 /** A bed is wide: it answers from whichever edge one stands at, not from its middle, where every stool beside one is nearer. */
 const beds: [Interactable, Placed][] = []
+/** In a seat, E gets up again, whatever else is in reach. */
+let sitting: Interactable | null = null, sat = false
+function rise() {
+  const P = ctx.player; if (P.state === 'sit') sat = true; else if (sat) { sat = false; chair = false }
+  if (!sitting) ctx.interactables.add(sitting = { space: 'house', position: V(0, -99, 0), radius: 1, priority: 5, turn: false, prompt: () => chair && sat && !atPiano ? 'Get up' : null, interact: () => { for (const t of ['keydown', 'keyup']) setTimeout(() => dispatchEvent(new KeyboardEvent(t, { code: 'Space' })), t === 'keyup' ? 90 : 0) } }); if (chair) sitting.position.copy(P.position); else sitting.position.y = -99
+}
+let chair = false
 function bedside() { const P = ctx.player.position; for (const [i, p] of beds) { const f = furn(p), hx = f.size[0] / 2 - 0.1, hz = f.size[2] / 2 - 0.1, [u, v] = local(p, P.x, P.z), [x, z] = toWorld(p, Math.max(-hx, Math.min(hx, u)), Math.max(-hz, Math.min(hz, v))); i.position.set(x, p.y, z); i.radius = 1 } }
 function sync() {
   beds.length = 0
@@ -88,7 +95,7 @@ function sync() {
     if (f.bed) { at(() => ctx.clock.hour > 6 && ctx.clock.hour < 17.5 ? ctx.clock.hour < 13 ? 'Have a nap' : 'Nap until the lamps are lit' : 'Sleep until morning', () => void sleep(p), 0.1); beds.push([mine[mine.length - 1], p]) }
     else if (f.use === 'piano') at(() => atPiano === p.u ? 'Stop playing' : 'Play something', () => { if (atPiano === p.u) leavePiano(); else sitAtPiano(p) }, 0.2)
     else if (f.use === 'bath') at(() => 'Get in', () => { const [x, z] = toWorld(p, -0.1, 0); ctx.player.sit(V(x, 0.36, z), p.r + Math.PI / 2); ctx.audio.play('splash', { volume: 0.5 }); warm.push({ x, y: 0.62, z, t: 40 }); say(pick(['The world can wait. It is good at it.', 'Too hot. Perfect.', 'You have taken off nothing, being mostly fur.'])) }, 0.1)
-    else if (f.seats?.length) at(() => taken(p.u) && f.seats!.length < 2 || ctx.player.state === 'sit' ? null : 'Sit down', () => { let b = f.seats![0], bd = 1e9; const P = ctx.player.position; for (const s of f.seats!) { const [x, z] = toWorld(p, s.x, s.z), d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; b = s } } const [x, z] = toWorld(p, b.x, b.z); ctx.player.sit(V(x, p.y + b.y, z), seatWay(p, b), !f.bed && f.size[1] > b.y + 0.25 /* a back to lean on: the tail comes round the side */) }, 0, 0.45)
+    else if (f.seats?.length) at(() => taken(p.u) && f.seats!.length < 2 || ctx.player.state === 'sit' ? null : 'Sit down', () => { let b = f.seats![0], bd = 1e9; const P = ctx.player.position; for (const s of f.seats!) { const [x, z] = toWorld(p, s.x, s.z), d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; b = s } } const [x, z] = toWorld(p, b.x, b.z); chair = true; ctx.player.sit(V(x, p.y + b.y, z), seatWay(p, b), !f.bed && f.size[1] > b.y + 0.25 /* a back to lean on: the tail comes round the side */) }, 0, 0.45)
     if (f.fire) at(() => p.id === 'range' && (oven.loaf || ovenPrompt()) ? null : p.off ? 'Light the fire' : 'Put the fire out', () => { p.off = !p.off || undefined; touch(p); refresh(true); ctx.audio.play(p.off ? 'water' : 'craft', { volume: 0.6 }); if (!p.off) say(pick(['First match. Nobody saw, but still.', 'It catches. The room leans in.', 'Third match. We will say first.'])) }, 0.1, 0.9)
     else if (f.lamp && !f.use) at(() => p.off ? `Light the ${cap(f.name)}` : null, () => { p.off = undefined; touch(p); refresh(true); ctx.audio.play('ui-click') }, -0.05, 0.6), f.kind !== 'ceiling' && at(() => p.off ? null : `Put out the ${cap(f.name)}`, () => { p.off = true; touch(p); refresh(true); ctx.audio.play('ui-click', { pitch: 0.7 }) }, -0.05, 0.4)
     if (f.use === 'gramophone') at(() => songs.now?.asked ? 'Next song' : 'Choose a record', () => { if (songs.now?.asked) songs.next(); else journal.open('songs') }, 0.2)
@@ -111,7 +118,7 @@ export function wire(c: Ctx) {
 /** The record goes round while there is music. */
 let songT = 0, turning = false
 export const useSystem: System = { name: 'house-use', setup() {}, update(_c, dt) {
-  if (!decor.on && ctx.input.pressed('photo') && !ctx.input.locked && !ctx.ui.openPanel) openCamera(ctx); if (ctx.space.id !== 'house' || !home.ready) { ovenHush(); return } if (seen !== home.rev && !decor.on) { seen = home.rev; sync(); (ctx.audio as any).fire = home.items.some(p => furn(p).fire && !p.off) ? 1 : 0 } bedside(); pump(); piano(dt)
+  if (!decor.on && ctx.input.pressed('photo') && !ctx.input.locked && !ctx.ui.openPanel) openCamera(ctx); if (ctx.space.id !== 'house' || !home.ready) { ovenHush(); return } if (seen !== home.rev && !decor.on) { seen = home.rev; sync(); (ctx.audio as any).fire = home.items.some(p => furn(p).fire && !p.off) ? 1 : 0 } bedside(); rise(); pump(); piano(dt)
   const h = ctx.clock.hour, m = (h % 1) * 60; for (const b of batches.values()) if (b.g.visible) for (const o of b.live) { if (o.name === 'hand-h') o.rotation.z = -(h % 12) / 12 * Math.PI * 2; else if (o.name === 'hand-m') o.rotation.z = -m / 60 * Math.PI * 2; else if (o.name === 'pendulum') o.rotation.z = Math.sin(ctx.time * 3.14) * 0.1; else if (o.name === 'record') { if (turning) o.rotateY(-dt * 4.6) } else if (o.name === 'piano-stool') { const d = o.userData; d.at ??= o.position.clone(); const want = own && atPiano === d.u ? OUT : 0; d.out = (d.out ?? 0) + (want - (d.out ?? 0)) * Math.min(1, dt * 5); o.position.copy(d.at); o.translateZ(d.out) } else if (o.name === 'globe') { const w = whirl.get(o.userData.u) ?? 0; if (w > 0.02) { o.rotateY(w * dt); whirl.set(o.userData.u, w * Math.exp(-dt * 0.9)) } } }
   if ((songT -= dt) < 0) { songT = 0.5; turning = !!songs.now; if (!decor.on && !ctx.ui.openPanel && lookAgain()) refresh() }
   swimTanks(dt); teaUpdate(dt); ovenUpdate(ctx, dt)

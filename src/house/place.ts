@@ -26,6 +26,8 @@ export function why(p: Placed): string | null {
   const o = obb(p); if (f.kind === 'ceiling') { if (r.ceil === 'open') return 'Nothing to hang it from but weather.'; if (!inRoom(r, p.x, p.z, Math.min(0.2, o.hx * 0.5))) return 'Too close to the wall.'; return home.items.some(q => q.u !== p.u && q.room === p.room && furn(q).kind === 'ceiling' && !home.lifted.has(q.u) && Math.hypot(q.x - p.x, q.z - p.z) < 0.35) ? 'Two lamps, one hook.' : null }
   if (corners(o).some(([x, z]) => !inRoom(r, x, z, -0.02))) return 'It does not quite fit there.'; if (f.kind === 'rug') return null
   for (const x of fixtures(r)) if (overlap(o, x, f.kind === 'small' ? 0 : 0.05)) return passages().some(d => Math.abs(d.x - x.x) < 0.01 && Math.abs(d.z - x.z) < 0.01) ? 'That would block the way through.' : 'The house got there first.'
+  // a step clear of a door on either side, or one cannot walk through it; wide openings leave room beside whatever stands there
+  if (f.kind === 'floor' && f.size[1] > 0.25) for (const d of passages()) { const ns = d.hx > d.hz; if (Math.max(d.hx, d.hz) < 0.9 && inRoom(r, d.x, d.z, -0.5) && overlap(o, { x: d.x, z: d.z, hx: ns ? Math.min(d.hx, 0.42) : 0.95, hz: ns ? 0.95 : Math.min(d.hz, 0.42), r: 0 }, 0.02)) return WAY }
   for (const q of home.items) if (!mine.has(q.u) && !home.lifted.has(q.u) && !q.p && q.room === p.room) { const g = furn(q); if (g.kind !== 'floor' && g.kind !== 'small') continue; if (overlap(o, obb(q), slack(f, g))) return `The ${g.name.toLowerCase()} is there.` } return null
 }
 const G = 0.05, snap = (v: number, g = G) => Math.round(v / g) * g
@@ -71,7 +73,13 @@ export function makeWay(): { moved: Placed[]; out: Placed[] } {
     const was = { ...p }, ks = kids(p.u).map(k => ({ k, at: local(p, k.x, k.z), r: k.r - p.r, y: k.y - p.y })), place = () => { for (const { k, at, r, y } of ks) { const [x, z] = toWorld(p, at[0], at[1]); Object.assign(k, { x, z, r: p.r + r, y: p.y + y }); if (k.side) k.side = p.side } }
     let best = 1e9, to: Partial<Placed> | null = null; const f = furn(p), r = room(p.room), tryIt = (o: Partial<Placed>, cost: number) => { if (cost >= best) return; Object.assign(p, was, o); if (!why(p)) { best = cost; to = o } }
     if (p.side) { for (const s of [p.side, ...sides.filter(s => s !== was.side)]) { const L = sideLen(r, s), a = SIDES[s].yaw, [ox, oz] = sideOrigin(r, s), hw = f.size[0] / 2; for (let u = hw + 0.05; u < L - hw - 0.04; u += 0.1) { const [x, z] = toWorld({ x: ox, z: oz, r: a }, u, 0); for (const dy of [0, 0.25, -0.25]) if (was.y + dy > 0.8 || !dy) tryIt({ side: s, x, z, r: a, y: was.y + dy }, Math.hypot(x - was.x, z - was.z) + Math.abs(dy) * 1.3 + (s === was.side ? 0 : 1.5)) } } }
-    else for (let i = 1; i < 700; i++) { const a = i * 2.4, d = 0.1 * Math.sqrt(i) * 1.7, x = was.x + Math.cos(a) * d, z = was.z + Math.sin(a) * d; for (const t of [0, 1, -1]) tryIt({ x, z, r: was.r + t * Math.PI / 2 }, d + Math.abs(t) * 0.8) }
+    else {
+      // what had its back to a wall goes back to a wall, tall things nowhere else; and nothing ends up squarely before the new door
+      const front = (x: number, z: number) => passages().some(d => inRoom(r, d.x, d.z, -0.5) && (d.hx > d.hz ? Math.abs(x - d.x) < d.hx + 0.1 && Math.abs(z - d.z) < 2 : Math.abs(z - d.z) < d.hz + 0.1 && Math.abs(x - d.x) < 2)) ? 1.5 : 0
+      const gap = (s: Side, x: number, z: number) => { const [ox, oz] = sideOrigin(r, s), a = SIDES[s].yaw; return Math.abs((x - ox) * Math.sin(a) + (z - oz) * Math.cos(a)) }, back = sides.some(s => gap(s, was.x, was.z) < f.size[2] / 2 + 0.3 && Math.cos(was.r - SIDES[s].yaw) > 0.9)
+      if (back) for (const s of sides) { const L = sideLen(r, s), a = SIDES[s].yaw, [ox, oz] = sideOrigin(r, s), hw = f.size[0] / 2; for (let u = hw + 0.05; u < L - hw - 0.04; u += 0.1) { const [x, z] = toWorld({ x: ox, z: oz, r: a }, u, f.size[2] / 2 + 0.03); tryIt({ x, z, r: a }, Math.hypot(x - was.x, z - was.z) + front(x, z)) } }
+      if (!to && !(back && f.size[1] > 1)) for (let i = 1; i < 700; i++) { const a = i * 2.4, d = 0.1 * Math.sqrt(i) * 1.7, x = was.x + Math.cos(a) * d, z = was.z + Math.sin(a) * d; for (const t of [0, 1, -1]) tryIt({ x, z, r: was.r + t * Math.PI / 2 }, d + Math.abs(t) * 0.8 + front(x, z)) }
+    }
     Object.assign(p, was, to ?? {}); if (to) { place(); moved.push(p) } else { out.push(p, ...kids(p.u)); home.items = home.items.filter(q => !out.includes(q)) }
   }
   return { moved, out }
