@@ -49,10 +49,11 @@ const topAt = (c: Collider, x: number, z: number, sp: Space) => {
  * Keeps a body of radius r out of everything solid. `y` is the highest the feet have been this step, so that a landing is a landing and not a
  * shove off the side; `step` is what they may simply walk up. Never faster than `most` metres, or whoever ends up inside something is flung.
  */
-export function push(p: { x: number; y: number; z: number }, r: number, near: Collider[], sp: Space, y: number, step: number, most: number, was: { x: number; z: number }) {
+export function push(p: { x: number; y: number; z: number }, r: number, near: Collider[], sp: Space, y: number, step: number, most: number, was: { x: number; z: number }, umbrella = false) {
   const X0 = p.x, Z0 = p.z, out = sp.id === 'world', held = (c: Collider) => out && c.top !== undefined && topAt(c, was.x, was.z, sp) <= y + step /* a shaped thing: stay where you stood, instead of out to the rim of its circle */
   for (const c of near) {
-    if (p.y > (c.y1 ?? Infinity) || p.y + 0.8 < (c.y0 ?? -Infinity)) continue
+    if (umbrella && c.hop !== undefined && p.y > c.hop - 0.15) continue // over a lookout's railing, on purpose
+    if (p.y > (c.y1 ?? Infinity) || p.y + (c.rail ? 0 : 0.8) < (c.y0 ?? -Infinity)) continue // a railing over one's head is nothing to bump into
     const dx = p.x - c.x, dz = p.z - c.z
     if (c.kind === 'circle') {
       const R = r + c.r, d2 = dx * dx + dz * dz; if (d2 >= R * R) continue
@@ -70,12 +71,23 @@ export function push(p: { x: number; y: number; z: number }, r: number, near: Co
     }
   }
   const mx = p.x - X0, mz = p.z - Z0, l = Math.hypot(mx, mz); if (l > most) { p.x = X0 + mx / l * most; p.z = Z0 + mz / l * most }
+  // whatever pushed, nobody is ever pushed through a railing
+  if (out) for (const c of near) if (c.rail && c.kind === 'box' && p.y <= c.y1! && p.y >= c.y0! && !(umbrella && c.hop !== undefined && p.y > c.hop - 0.15)) {
+    const dx = p.x - c.x, dz = p.z - c.z; if (dx * dx + dz * dz > (c.hx + 1) ** 2) continue
+    const a = c.yaw ?? 0, cs = Math.cos(a), sn = Math.sin(a), ux = was.x - c.x, uz = was.z - c.z, z1 = dx * sn + dz * cs, z0 = ux * sn + uz * cs; if (z0 * z1 > 0) continue
+    const t = z0 / (z0 - z1 || 1), x0 = ux * cs - uz * sn, x = x0 + (dx * cs - dz * sn - x0) * t; if (Math.abs(x) <= c.hx + 0.04) { p.x = was.x; p.z = was.z; return }
+  }
 }
 /** The ground, and the tops of rocks, stumps, walls and crates that the feet are already level with. */
 export function footing(sp: Space, near: Collider[], x: number, z: number, y: number, step = 0.03) {
   let g = sp.groundAt(x, z, y); if (sp.id !== 'world') return g
   for (const c of near) if (c.y1 !== undefined && c.y1 + 0.01 > g && within(c, x, z, c.kind === 'circle' && c.r >= 0.5 ? 0 : 0.12) && flat(c, sp)) { const t = topAt(c, x, z, sp) + 0.01; if (t > g && t <= y + step + 0.01) g = t }
   return g
+}
+/** A lookout's railing right in front of whoever pushes that way. */
+export function railAhead(near: Collider[], p: { x: number; y: number; z: number }, dx: number, dz: number) {
+  for (const c of near) if (c.hop !== undefined && p.y < c.y1! && p.y > c.y0! && Math.abs(p.y - c.hop) < 1.2) for (const d of [0.5, 1]) if (within(c, p.x + dx * d, p.z + dz * d, 0.2)) return true
+  return false
 }
 export const ledge = { x: 0, z: 0, y: 0 }
 const blockedAt = (near: Collider[], x: number, y: number, z: number, r: number) => { for (const c of near) if (y <= (c.y1 ?? Infinity) && y + 0.8 >= (c.y0 ?? -Infinity) && within(c, x, z, r)) return true; return false }
