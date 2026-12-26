@@ -13,7 +13,7 @@ const big = () => p.evaluate(async () => { const { openMap } = await import('/sr
 const shot = async n => dir && await p.screenshot({ path: `${dir}/help-${n}.png` }), seen = {}
 for (const h of ['none', 'little', 'exact']) { await set(h); const m = await mini(); await shot(h); const b = await big(); await shot(h + '-map'); await p.evaluate(() => __game.ctx.ui.close()); seen[h] = { m, b } }
 const { none: N, little: L, exact: E } = seen
-ok(N.m.marks === 0 && N.m.flame === null && !N.m.line && N.b.places === 1 && !N.b.jobs && !N.b.rings && !N.b.wash && !N.b.bells && !N.b.paws, 'none: only the house', N)
+ok(N.m.marks === 0 && N.m.flame === null && N.m.line /* the job is 36 m off: near enough for the card, tools/helpcard.mjs */ && N.b.places === 1 && !N.b.jobs && !N.b.rings && !N.b.wash && !N.b.bells && !N.b.paws, 'none: only the house', N)
 ok(L.m.marks === 0 && L.m.flame === 100 && L.m.line && !L.b.jobs && L.b.rings === 1 && L.b.wash <= 1 && L.b.bells <= 1 /* the one by the house, passed on the way */ && !L.b.paws, 'a little: a direction at the rim, one ring, at most one wash', L)
 ok(E.m.marks >= 2 && E.m.flame < 100 && E.b.jobs >= 3 && E.b.bells > 0 && E.b.paws > 0, 'exact: everything where it is', E)
 // come close: now the place itself; been there: now its icon

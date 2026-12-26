@@ -91,5 +91,9 @@ In the open meadows every single loose stone above .3 m went. Woods, banks and s
 The owner, after climbing: "the polys were rly low quality and blurry". Cause: the ring is carved at a fifth of its size and blown up; faces were metres wide and most of the paint was stretched with them.
 Now the worker that carved the mountains stays, and whenever the hero has gone three metres it cuts the stone within 26 m small (17 m on low) and breaks it like the cliffs at the falls: beds, joints, shoulders, grass on ledges and in joints. The touched mountains leave out those triangles meanwhile. The paint works in real metres within about 46 m (`arm` in material.ts). Beyond, everything is as it was.
 Collision is the old one: walls stand at most .26 m before or .55 m behind it, where one stands about a sixth of that.
-Measured: no open edge in the patch; about 0.2 s in the worker, 0.5 at worst; memory steady over 24 moves. Pictures: docs/media/ring-before-after.jpg, five places.
-Not done: Explore's three routes and the places people reach most (both asked for, no answer yet); grass tufts also grow under water where a mountain stands in a pool; without a worker the old stone stays; no judge; no real laptop; low looked at, high not.
+Measured: no open edge in the patch; about 0.2 s in the worker, 0.5 at worst; memory steady over 24 moves. Pictures: docs/media/ring-before-after.jpg, the six places the tester's climbers reach most (docs/climbing.md), 11 o'clock, medium; the third right-hand one was taken before the last change of light.
+In deep shade the near stone gets more of the scattered light by day, none at night (material.ts, `nigh`).
+The goat's path (first way over) looked at along its length, docs/media/goat-path-rock.jpg: the steps stay clear.
+Still weak: the fourth place sits in a deep notch and stays dark; blades on that ledge are too big before the lens.
+Not done: the second way over (not built yet); grass tufts also grow under water where a mountain stands in a pool; without a worker the old stone stays; no judge; no real laptop; low and high looked at in two and one places.
+In the snow of Whitecap mountains and loose stones carry snow, not moss, and no grass (`snowLand`, once in material.ts and once in near.ts: keep both the same).

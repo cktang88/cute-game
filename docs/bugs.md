@@ -39,6 +39,9 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T30 | A picked flower is forgotten when the save is opened at another picture quality, and stands there again | pick, change the quality, reload | 3 | flora | fixed: kept in the save until it would have grown back |
 | T31 | The bucket beside the river rod cannot be looked into while the first rod is a task: "Fish here" is lifted over it | new game, stand at the bucket | 2 | interface | fixed (`tools/pintest.mjs`) |
 | T32 | Indoors the lens leaps past door posts and walls, up to 68 m/s of itself in a single picture; 6 to 10 % of the time over 5 m/s | Turn or run in any room, `tools/glide.mjs` on 204e5956 | 2 | critters, fixed by the tester | fixed: it glides, at most 3 m/s and a little more while one runs or turns (under sloping roofs up to 11), and a wall that comes between meanwhile opens; `tools/glide.mjs`, `tools/indoor.mjs`, `tools/arch.mjs` |
+| T33 | Climbing the mountain ring, one is held by nothing one can see: the rim line in `canGo`, in 30 of 48 climbs, often on a green slope that invites one up | `tools/climber.mjs`, table in `climbing.md` | 2 | explore | open |
+| T34 | All open land: `canGo` stopped 459 of 8960 walks where nothing is to be seen, most at the ring, the border of the chalk coast (530,663), the west shore (-312,640) and 9,614 in the north | `tools/unseen.mjs part=1/2` | 2 | explore, wide country | open |
+| T35 | Shelf, water butt, plinths, crates in the garden and the compost bay held one up to the sky | jump on them, open the umbrella over them | 3 | gather | fixed, `tools/unseen.mjs` |
 
 ## Gathering
 

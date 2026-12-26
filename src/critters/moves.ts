@@ -6,6 +6,7 @@ import { look } from './input.ts'
 export const MOVE = {
   /** still able to jump this long after the ground ends */ coyote: 0.18, /** a press this early still counts */ buffer: 0.18,
   /** feet this far short of a top are simply lifted onto it */ nudge: 0.45, /** the highest edge paws can catch, above the feet */ reach: 1.4, /** and above where the feet last stood */ tall: 1.95,
+  /** the steepest ground paws hold on to, metres up for one along: beyond it nothing grows and it looks like a wall. Below it they scramble, slower the steeper */ grip: 1.75,
   /** one gust: metres up, over seconds, and how much quicker forward */ gustUp: 2.5, gustFor: 1, gustPush: 3.4, gusts: 3, endless: false,
   /** camera: seconds after the last look before it comes round, and how briskly */ wait: 0.4, brisk: 1,
 }
@@ -94,7 +95,7 @@ export function footing(sp: Space, near: Collider[], x: number, z: number, y: nu
 }
 /** The small thing one is walking straight into: a post, a trunk, a bush. Somebody on foot goes round it without a thought. */
 export function inTheWay(near: Collider[], p: { x: number; y: number; z: number }, r: number, dx: number, dz: number) {
-  for (const c of near) { if (c.rail || c.hop !== undefined || (c.kind === 'circle' ? c.r > 1.15 : Math.max(c.hx, c.hz) > 0.55) || p.y + 0.25 > (c.y1 ?? Infinity) || p.y + 0.8 < (c.y0 ?? -Infinity)) continue
+  for (const c of near) { if (c.rail || c.part || c.hop !== undefined || (c.kind === 'circle' ? c.r > 1.15 : Math.max(c.hx, c.hz) > 0.55) || p.y + 0.25 > (c.y1 ?? Infinity) || p.y + 0.8 < (c.y0 ?? -Infinity)) continue
     const x = c.x - p.x, z = c.z - p.z, d = Math.hypot(x, z); if (d > 2 || (x * dx + z * dz) < d * 0.2 || !within(c, p.x, p.z, r + 0.05)) continue; return c }
   return null
 }

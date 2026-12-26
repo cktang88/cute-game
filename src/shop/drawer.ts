@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three'
 import { dev } from '../core/dev.ts'
+import { pace } from '../core/pace.ts'
 import type { Ctx } from '../core/types.ts'
 import { Batch } from '../explore/kit.ts'
 import { uber } from '../explore/material.ts'
@@ -63,7 +64,7 @@ const shut = (c: Ctx, id: string) => new Promise<void>(r => { const f = () => c.
 
 // ---------------------------------------------------------------- the talk
 async function hand(c: Ctx, b: Body, s: Stray, before: string[] = []): Promise<Last | null> {
-  await speak(c, b, [...before, ...s.out]); did('dr-open'); did('dr-' + s.id) /* whoever leaves before she has let go of it has not got it */; if (!c.inventory.count(item(s))) c.inventory.add(item(s), 1); c.save.write(); look(c, s); await shut(c, 'drawer'); return null
+  await speak(c, b, [...before, ...s.out]); did('dr-open'); did('dr-' + s.id) /* whoever leaves before she has let go of it has not got it */; if (!c.inventory.count(item(s))) c.inventory.add(item(s), 1); pace.began(); c.save.write(); look(c, s); await shut(c, 'drawer'); return null
 }
 function dorrit(c: Ctx, b: Body): [string, () => Promise<Last | null>] | null {
   const now = held(), done = arrived(), untold = done.find(s => !has(`dr-${s.id}-told`)), n = next()
@@ -76,7 +77,7 @@ const TOLD: Record<string, string> = { light: 'lighthouse', wall: 'letter to the
 async function deliver(c: Ctx, b: Body, s: Stray): Promise<Last> {
   await speak(c, b, s.ah); const text = s.letter.split('\n'), sign = text.pop()!
   letter(c, 'drawer-letter', s.front[0].replace(/~+/, '...'), text, sign, 'Fold it up again', () => {}); await shut(c, 'drawer-letter')
-  c.inventory.remove(item(s), 1); did(`dr-${s.id}@${day(c)}`); show(); c.save.write()
+  c.inventory.remove(item(s), 1); did(`dr-${s.id}@${day(c)}`); pace.ended(); show(); c.save.write()
   const a = s.ask[await speak(c, b, ['...'], s.ask.map(q => q[0]))]; warm(s.to, a[2] ?? 7); await speak(c, b, a[1]); return { line: s.end, n: 3 }
 }
 

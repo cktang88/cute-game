@@ -19,7 +19,7 @@ export class Bag {
   }
 }
 export interface Lod { geo: THREE.BufferGeometry; near: number; far: number }
-export interface ScatterOpt { radius: number; cell?: number; /** may be removed by clearGround */ soft?: boolean; bend?: number; shadow?: { geo: THREE.BufferGeometry; far: number }; /** where to reach for it, off the plant's foot, when it is one part of a patch */ mid?: readonly [number, number]; /** stems or caps in that part */ count?: number; /** room for plants that come later (lands.ts) */ room?: number; /** own material for a given fade range */ mat?: (lod: number[]) => THREE.Material }
+export interface ScatterOpt { radius: number; cell?: number; /** may be removed by clearGround */ soft?: boolean; bend?: number; shadow?: { geo: THREE.BufferGeometry; far: number }; /** where to reach for it, off the plant's foot, when it is one part of a patch */ mid?: readonly [number, number]; /** stems or caps in that part */ count?: number; /** room for plants that come later (lands.ts) */ room?: number; /** costly close by: of all scatters with this mark together, only so many of the nearest plants are drawn at their finest */ few?: number; /** own material for a given fade range */ mat?: (lod: number[]) => THREE.Material }
 interface Cell { x: number; y: number; z: number; r: number; o: number; n: number }
 const STEP = 8
 interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; near: number; far: number; n: number }
@@ -44,9 +44,9 @@ export class Scatter {
   private data: Float32Array; private cells: Cell[] = []
   /** A short list to test while looking around. The cells themselves and their order never change. */
   private nearby: { x: number; z: number; reach: number; cells: Cell[]; n: number } | null = null
-  name: string
+  name: string; few = 0; private reachFine = 0
   constructor(name: string, scene: THREE.Scene, lods: Lod[], bag: Bag, opt: ScatterOpt, detail = 1) {
-    this.name = name
+    this.name = name; this.few = opt.few ?? 0
     this.soft = opt.soft ?? false; this.mid = opt.mid ?? [0, 0]; this.count = opt.count ?? 0; this.radius = opt.radius; if (/^(oak|birch|pine|beech|willow|cherry|maple|elder)\d$|^treesfar$/.test(name)) this.stretch = 1.35; const N = bag.n; this.total = opt.room ?? N; const C = opt.cell ?? 16, map = new Map<number, number[]>()
     for (let i = 0; i < N; i++) { const k = Math.floor(bag.a[i * STRIDE] / C + 512) * 4096 + Math.floor(bag.a[i * STRIDE + 2] / C + 512); let l = map.get(k); if (!l) map.set(k, l = []); l.push(i) }
     this.data = new Float32Array(this.total * STRIDE); let o = 0
@@ -132,6 +132,10 @@ export class Scatter {
     this.full ??= new Float32Array(this.total).map((_, n) => this.data[n * STRIDE + 3]); this.plain ??= new Map(); const o = i * STRIDE; let p = this.plain.get(i); if (!p) this.plain.set(i, p = [this.full[i], this.data[o + 5]])
     const w = this.data[o + 7] % 8; if (look) { this.full[i] = p[0] * look.k; this.data[o + 5] = look.tint ?? p[1]; this.data[o + 7] = w + (look.tint === null ? 0 : look.glow ? 24 : 8) } else { this.full[i] = p[0]; this.data[o + 5] = p[1]; this.data[o + 7] = w; this.plain.delete(i) }
   }
+  /** Adds the distances of its plants nearer than the finest level reaches. */
+  nearest(e: THREE.Vector3, out: number[]) { this.reachFine ||= this.draws[0].far; const R = this.reachFine; for (const c of this.cells) { if ((c.x - e.x) ** 2 + (c.z - e.z) ** 2 > (R + c.r) ** 2) continue; for (let a = c.o * STRIDE, z = a + c.n * STRIDE; a < z; a += STRIDE) { const d = Math.hypot(this.data[a] - e.x, this.data[a + 1] - e.y, this.data[a + 2] - e.z); if (d < R && this.data[a + 3] > 0) out.push(d) } } return R }
+  /** Lets the finest level end at `far` metres and the next begin there. */
+  finest(far: number) { const [a, b] = this.draws, w = Math.max(0.3, far * 0.022); if (!b || Math.abs(a.far - far) < 0.02) return; a.far = far; (a.mesh.material as THREE.Material).userData.lod.set(-1, 0, far - w, far); b.near = far * 0.9 - 1.5; const q = (b.mesh.material as THREE.Material).userData.lod; q.x = far - w; q.y = far }
   cull(planes: THREE.Plane[], e: THREE.Vector3) {
     const src = this.data, D = this.draws, sh = this.shadow, R = this.radius; for (const d of D) d.n = 0; if (sh) sh.n = 0
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9
@@ -162,7 +166,7 @@ export class Scatter {
         const s = src[a + 3]; if (s <= 0) continue
         const x = src[a], y = src[a + 1], zz = src[a + 2], d2 = Math.sqrt((x - e.x) ** 2 + (y - e.y) ** 2 + (zz - e.z) ** 2)
         if (out && d2 > 3) { const r = R * s, w = r * 1.25 + 0.8 + d2 * 0.03; let off = false; for (let i = 0; i < 5; i++) { const p = planes[i], n = p.normal; if (n.x * x + n.y * (y + r) + n.z * zz + p.constant < -w) { off = true; break } } if (off) continue }
-        const dl = this.stretch > 1 ? d2 / Math.min(this.stretch, Math.max(1, s)) : d2; for (const d of D) if (dl > d.near && dl < d.far + 0.8) one(src, a, d)
+        const dl = this.stretch > 1 ? d2 / Math.min(this.stretch, Math.max(1, s)) : d2; for (const d of D) if (dl > d.near && dl < d.far + (this.few && d === D[0] ? 0 : 0.8)) one(src, a, d)
       }
     }
     for (const d of D) { d.geo.instanceCount = d.n; flush(d); d.mesh.visible = d.n > 0 }
@@ -193,6 +197,7 @@ export function cullAll(cam: THREE.Camera) {
   }
   stale.clear(); lens.copy(cam.projectionMatrix)
   last.copy(cam.matrixWorld); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), (cam as any).coordinateSystem, (cam as any).reversedDepth)
+  { const S = all.filter(s => s.few && s.draws.length > 1); if (S.length) { const d: number[] = []; let R = 0; for (const s of S) R = Math.max(R, s.nearest(shared.uEye.value, d)); d.sort((a, b) => a - b); const n = S[0].few, far = d.length > n ? Math.max(1.5, d[n] * 0.985) : R; for (const s of S) s.finest(far) } }
   // Side planes and near; distance is handled per level of detail.
   for (const s of all) s.cull(F.planes, shared.uEye.value); for (const h of hooks) h(F.planes, shared.uEye.value)
 }

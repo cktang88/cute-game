@@ -139,7 +139,11 @@ flats()
 each((x, z, k) => { const t = P.tarnAt(x, z); if (t < -16) return; H[k] = t > 0 ? P.TARN.y : lerp(P.TARN.y + 0.9 * smooth(0, -3.5, t), H[k], smooth(-4, -16, t)) })
 // the bank of drifted snow that closes the district in: steep to the inside, long to the outside, notched where a road goes through
 { const RD = new Float32Array(NN).fill(99); P.roadCurves.forEach(c => near(c, 14, (k, d) => { RD[k] = Math.min(RD[k], d) }))
-  each((x, z, k) => { const d = P.crossAt(x, z); if (d < -34 || d > 5 || z > -272) return; const e = d + 5 * (noise(x * 0.05 + 8, z * 0.05) - 0.5), tall = 3.6 + 3.4 * noise(x * 0.035, z * 0.035 + 20); H[k] += tall * smooth(3, -4, e) * smooth(-28, -7, e) * smooth(3.4, 9, RD[k]) * smooth(-272, -300, z) }) }
+  const gates = []; P.roadCurves.forEach(c => { for (let i = 1; i < c.length; i++) if (P.crossAt(...c[i]) > 0 !== P.crossAt(...c[i - 1]) > 0) gates.push(c[i]) }) // where a trestle bars the road: only there is the bank notched, or a road that leaves at a slant leaves a way round it
+  const was = H.slice(), low = (x, z) => was[Math.round((z + HF) / S) * n + Math.round((x + HF) / S)]
+  each((x, z, k) => { const d = P.crossAt(x, z); if (d < -40 || d > 5 || z > -262) return; const e = d + 3 * (noise(x * 0.05 + 8, z * 0.05) - 0.5), tall = 8.5 + 3.5 * noise(x * 0.035, z * 0.035 + 20) /* a blown edge: steeper than a body climbs (1.25), all the way round */
+    const gx = P.crossAt(x + 1, z) - P.crossAt(x - 1, z), gz = P.crossAt(x, z + 1) - P.crossAt(x, z - 1), l = Math.hypot(gx, gz) || 1, foot = low(x + gx / l * (3 - d), z + gz / l * (3 - d)) /* the ground one stands on before it: where the land falls away behind, the drift is so much thicker */
+    H[k] += (tall + Math.max(0, Math.min(14, foot - was[k]))) * smooth(1.6, -2.6, e) * smooth(-36, -12, e) * Math.max(smooth(2.6, 4.8, RD[k]), smooth(3, 6, Math.min(99, ...gates.map(([a, b]) => Math.hypot(a - x, b - z))))) * smooth(-262, -276, z) }) }
 say('water, coast, sites')
 
 // ---- 5. roads. A pass is cut through the hills; every other road eases the ground under it

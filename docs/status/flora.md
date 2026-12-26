@@ -313,3 +313,12 @@ Lighter undersides, three kinds of leaf, low growth and dead leaves at the foot,
 - Tried and dropped: a finger of snow on every twig (read as sausages, 51k triangles), extra lobes on the load (hard creases, 46-72k). No photograph was at hand; both open picture libraries refused for rate limits.
 - Cost: 37k triangles a tree close by, 6k from the second step on. Snow Cross runs on high 0.55-2.0M a frame in the first settled build.
 - Heavy arrival: jumping there right after loading drew 5.1M, because the valley's buildings had not got their far versions yet, and because grass tiles were laid on bare snow. The grass is mended (b70f5a3a): steady 1.1-1.2M where it was 1.7-1.9M. The few heavy frames right after loading remain and are not flora's.
+
+## The mountain ring: what grows there (26 December)
+- `crag.ts`. Everything is sown on the triangles of the stone as drawn (seam and worn edge come with every vertex, `aStone`), in tiles of 12 m round the player, so it follows whatever rocks and explore change. White and rose saxifrage, thyme, harebells, two fescues, spleenwort in the seams of walls, grass and ivy over the rims, bent pines on spurs (5 m apart at least).
+- Ways over: read from `OVER` in explore's `overdata.ts`, every entry, so a second way comes by itself. A bright border to both sides, fullest in the first and last 40 m, nothing within 0.95 m of the middle. By hand (`HAND`): a bent pine on the lip at (-68, 246).
+- Planting is full at the two feet, at bends and on level stretches, and quiet on the stairs between. Cushions and thyme only where it is nearly level (they were drawn out like slugs down slopes), ferns only near the foot of walls (they stood like shelves up blank faces), ivy grown from forking stems. Tried and thrown out: cushions hung on steep faces.
+- Tall grass and harebells keep off worn edges, so a ledge's edge stays readable; cushions and thyme may lie there. Nothing on or right beside the stone seat (`FREE`).
+- Whole frame, six views on high: 0.78-2.14M, but 2.63M and 530 calls at the seat on top looking back over the valley (plants 0.61M of it): over the goal of 2.5M / 350 calls, under the ceiling of 3.5M. Medium there 1.98M and 499 calls.
+- Two blind judges before the last rebuild: 4.5 and 4 overall (hung cushions, fern ladders, bare grass). The rebuild answers those faults but has not been judged. Pines were marked 4 and 5 and still want better needle pads.
+- Firs at Snow Cross: at most three at their finest at once over all fir kinds (`few` in scatter.ts).

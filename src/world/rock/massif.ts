@@ -13,7 +13,7 @@ import { crown, mass, past, wear } from './weather.ts'
 import { theStand } from '../flora/place.ts'
 import type { Near } from './near.ts'
 import { PALETTES, stoneMaterial, turfMaterial } from './material.ts'
-import { uv } from '../../through/way.ts'
+import { cutGlsl, uv } from '../../through/way.ts'
 import { seeThrough } from '../../critters/veil.ts'
 
 /** Things to use that stand on steep ground: [x, z, metres to leave free]. */
@@ -52,12 +52,12 @@ export function massifTop(x: number, z: number) { const l = at(x, z); let h = -I
 /** How many metres of stone are round a point; nought in the open. For the tests. */
 export function massifDepth(x: number, y: number, z: number) { const l = at(x, z); let d = 0; if (l) for (const b of l) for (const k of b.solids) d = Math.max(d, -past(big(k), x / UNIT, y / UNIT, z / UNIT) * UNIT); return d }
 /** Metres to the nearest mountain stone, below nought within it. */
-export function massifDist(x: number, y: number, z: number) { const l = at(x, z); let d = 9; if (l) for (const b of l) for (const k of b.solids) d = Math.min(d, past(big(k), x / UNIT, y / UNIT, z / UNIT) * UNIT); return d }
+export function massifDist(x: number, y: number, z: number) { const l = at(x, z); let d = 9; if (l) { x /= UNIT; y /= UNIT; z /= UNIT; for (const b of l) for (const k of b.solids) { const m = big(k), a = Math.max(m.lo[0] - x, x - m.hi[0], m.lo[1] - y, y - m.hi[1], m.lo[2] - z, z - m.hi[2]) * UNIT; if (a > d + .5 || a > 2.5) continue; d = Math.min(d, past(m, x, y, z) * UNIT) } } return d }
 export const underMassif = (x: number, z: number) => massifTop(x, z) > heightAt(x, z) + .4
 /** Solid as seen: nobody walks into the stone, and whoever comes down on top stands on it. */
 function harden(ctx: Ctx, blocks: Block[]) {
   for (const b of blocks) for (const piece of b.solids) { const m = big(piece), R = .6; for (let i = Math.floor((m.lo[0] - R) * UNIT / C); i <= Math.floor((m.hi[0] + R) * UNIT / C); i++) for (let j = Math.floor((m.lo[2] - R) * UNIT / C); j <= Math.floor((m.hi[2] + R) * UNIT / C); j++) { const k = i + ',' + j, l = cells.get(k); if (!l) cells.set(k, [b]); else if (!l.includes(b)) l.push(b) } }
-  const W = ctx.spaces.world, was = W.clamp, safe = new THREE.Vector3()
+  const W = ctx.spaces.world, was = W.clamp, safe = new THREE.Vector3(), perch = new THREE.Vector3(1e6, 0, 0)
   // the body must be clear of the stone; the feet may sink in a little, as on any rough top. Gives how deep, and which way is out along the level
   let gx = 0, gz = 0
   const inside = (x: number, y: number, z: number) => { const l = at(x, z); let worst = 0; if (l) for (const b of l) for (const k of b.solids) { const m = big(k), X = x / UNIT, Z = z / UNIT; if (X < m.lo[0] - .6 || X > m.hi[0] + .6 || Z < m.lo[2] - .6 || Z > m.hi[2] + .6 || y / UNIT > m.hi[1] + .6) continue
@@ -66,10 +66,12 @@ function harden(ctx: Ctx, blocks: Block[]) {
   const q = new THREE.Vector3()
   W.clamp = p => { was.call(W, p); let d = inside(p.x, p.y, p.z), way = 0; for (let n = 0; n < 7 && d > 0 && way < .8; n++) { const s = Math.min(d + .02, .3); p.x += gx * s; p.z += gz * s; way += s; d = inside(p.x, p.y, p.z) }
     if (way && d <= 0) { q.copy(p); was.call(W, q); if (Math.hypot(q.x - p.x, q.z - p.z) > .01) d = 1 }
-    if (d <= 0) { if (way) { const g = heightAt(p.x, p.z); if (g > p.y && g < p.y + .7) p.y = g } /* put out uphill: on the ground, not in it */ safe.copy(p); return }
-    if (safe.distanceTo(p) < 4) { p.x = safe.x; p.z = safe.z; if (inside(p.x, p.y, p.z) > 0) { const g = W.groundAt(p.x, p.z, safe.y); p.y = g < safe.y && safe.y - g < .7 ? g : safe.y } } } // whoever fell between two stones comes to stand on what is just below, and does not hang over it for ever
+    if (d <= 0) { if (way) { const g = heightAt(p.x, p.z); if (g > p.y && g < p.y + .7) p.y = g } /* put out uphill: on the ground, not in it */ safe.copy(p); if (Math.hypot(p.x - perch.x, p.z - perch.z) > 1) perch.x = 1e6; return }
+    if (safe.distanceTo(p) < 4) { p.x = safe.x; p.z = safe.z; if (inside(p.x, p.y, p.z) > 0) { const g = W.groundAt(p.x, p.z, safe.y); if (g < safe.y && safe.y - g < .7) p.y = g; else { p.y = safe.y; perch.set(p.x, safe.y, p.z) } } } }
   W.shut = (x, y, z) => !canGo(x, z) || inside(x, y, z) > .1
   W.platforms.add(massifTop)
+  // whoever is caught between two leaning stones stands on them, and can walk or jump out: nobody hangs in the air
+  W.platforms.add((x, z) => Math.abs(x - perch.x) < .35 && Math.abs(z - perch.z) < .35 ? perch.y : -Infinity)
   // trees that would stand in the stone are gone before the forest is drawn; what is sown later still reads the forest as it grew
   const st = theStand(); for (const l of [st.trees, st.saplings, st.logs, st.stumps] as { x: number; z: number }[][]) { let n = 0; for (const t of l) if (!underMassif(t.x, t.z) && !nearWay(t.x, t.z)) l[n++] = t; l.length = n }
 }
@@ -81,11 +83,13 @@ export async function raiseMassif(ctx: Ctx) {
   const mat = seeThrough(stoneMaterial(PALETTES.mountain, .75, [0, 0, 0], UNIT)) /* critters: opens between the lens and the hero */, geo = (p: Packed) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(p.N, 3)); g.setAttribute('aStone', new THREE.BufferAttribute(p.S, 4)); g.setIndex(new THREE.BufferAttribute(p.I, 1)); g.computeBoundingSphere(); return g }
   const count = { stones: blocks.length, near: 0, far: 0 }; (globalThis as any).__massif = count; for (const t of tiles) { count.near += t.near.I.length / 3; count.far += t.far.I.length / 3 }
   const patches: { mesh: THREE.Mesh; whole: THREE.BufferAttribute; /** its triangles without those under the hero, one buffer used again and again */ holed?: THREE.BufferAttribute }[] = [], whole = (i: number) => { const g = patches[i].mesh.geometry; g.setIndex(patches[i].whole); g.setDrawRange(0, Infinity) }
+  // no shadow from the stone that is left out at the way through
+  const holed = new THREE.MeshDepthMaterial(); holed.onBeforeCompile = s => { s.vertexShader = 'varying vec3 vWay;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWay = (modelMatrix * vec4(transformed, 1.)).xyz;'); s.fragmentShader = 'varying vec3 vWay;\n' + cutGlsl + s.fragmentShader.replace('#include <map_fragment>', 'if (cutStone(vWay)) discard;\n#include <map_fragment>') }; holed.customProgramCacheKey = () => 'way shadow'
   tiles.forEach((t, i) => {
     const l = new THREE.LOD(), mid = new THREE.Vector3(); l.name = 'mountain ' + i; const A = geo(t.near), B = geo(t.far); mid.copy(A.boundingSphere!.center)
     for (const [g, far] of [[A, 0], [B, 130]] as const) { g.translate(-mid.x, -mid.y, -mid.z); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = l.name; m.receiveShadow = true; m.userData.lod = false; l.addLevel(m, far); if (!far) patches.push({ mesh: m, whole: g.index! }) }
     l.position.copy(mid); l.updateMatrixWorld(); grp.add(l)
-    const cast = shadowProxy(new THREE.Mesh(geo(t.shade), new THREE.MeshBasicMaterial())); cast.name = l.name + ':shadow'; grp.add(cast)
+    const cast = shadowProxy(new THREE.Mesh(geo(t.shade), new THREE.MeshBasicMaterial())); cast.name = l.name + ':shadow'; cast.customDepthMaterial = holed; grp.add(cast)
   })
   // the stone round the hero: asked for whenever they have gone four metres, put in its place in one frame together with the hole it fills
   const stone = new THREE.Mesh(new THREE.BufferGeometry(), mat), tufts = new THREE.Mesh(new THREE.BufferGeometry(), turfMaterial(true, '#93b04a', '#3d6a36')); stone.name = 'mountain near'; tufts.name = 'mountain tufts'; for (const m of [stone, tufts]) { m.receiveShadow = true; m.visible = false; m.userData.lod = false; grp.add(m) }
