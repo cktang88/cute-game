@@ -9,7 +9,7 @@ import { ACTS } from './acts.ts'
 import type { Cam } from './camera.ts'
 import { createFx, type Fx } from './fx.ts'
 import { type Input, windButton } from './input.ts'
-import { findLedge, push, sunk, railAhead, footing, ledge, MOVE, steer } from './moves.ts'
+import { findLedge, inTheWay, push, sunk, railAhead, footing, ledge, MOVE, steer } from './moves.ts'
 import { createRig, env, social, type CritterRigX } from './rig.ts'
 
 export const DEFAULT_LOOK: CritterLook = { species: 'redpanda', base: '#c9622f', belly: '#7c4e3a', accent: '#f7ead6', eyes: '#3b2416', size: 1, fluff: 0.7, scarf: 'mustard', bag: 'satchel' }
@@ -21,7 +21,7 @@ export interface Player extends PlayerApi { rig: CritterRigX; tick(dt: number): 
 export function createPlayer(ctx: Ctx): Player {
   const rig = createRig(DEFAULT_LOOK, true), fx = createFx(ctx), position = rig.root.position, velocity = new THREE.Vector3(), cam = ctx.cam as Cam
   const p = new THREE.Vector3(-8, 6, 76), prev = p.clone(), out = p.clone(); position.copy(p); ctx.spaces.world.scene.add(rig.root); fx.space()
-  let state: PlayerApi['state'] = 'idle', acc = 0, grounded = true, swim = false, glide = false, tap = false, coyote = 0, buffer = 9, wind = -1, cut = false, yaw = Math.PI, busy = 0, hit = 0, sat = false, still = 0, nx = 1e9, nz = 1e9, nn = -1, slide = 0, seatY = 0, fallV = 0, rustle = 0, wade = 0, last: unknown = null, airT = 0, from = 0
+  let state: PlayerApi['state'] = 'idle', acc = 0, grounded = true, swim = false, glide = false, tap = false, coyote = 0, buffer = 9, wind = -1, cut = false, yaw = Math.PI, busy = 0, hit = 0, sat = false, still = 0, nx = 1e9, nz = 1e9, nn = -1, slide = 0, seatY = 0, fallV = 0, rustle = 0, wade = 0, bypass = 0, bySide = 1, byStuck = 0, byX = 0, byZ = 0, last: unknown = null, airT = 0, from = 0
   let climbT = -1, climbFor = 0, small = false, gust = 0, gusts = 3, wantGust = false, shove = 0, turnFor = 0, seatT = -1, seatWay: THREE.Vector3[] = [], seatYaw = 0, seatBack = false; const seatAt = new THREE.Vector3(), c0 = new THREE.Vector3(), c1 = new THREE.Vector3()
   let carried: Carry | null = null, boarded = { x: 0, y: 0, z: 0, yaw: 0 }, loft = 0, loftT = 0, loftY = 0, lofted: (() => void) | null = null
   const near: Collider[] = [], lunge = new THREE.Vector3(); let lungeT = 0, face: number | null = null
@@ -139,6 +139,14 @@ export function createPlayer(ctx: Ctx): Player {
       if (glide && gust > 0) { const u = 1 - gust / MOVE.gustFor, t = MOVE.gustUp / MOVE.gustFor * Math.PI / 2 * Math.sin(Math.PI * u); vy += (t - vy) * (1 - Math.exp(-h * 14)); gust -= h; if (Math.random() < h * 34) fx.leaves(p, vx, vz) }
       else if (glide) { const t = -1.35 - (mag < 0.1 ? 0.35 : 0); vy += (t - vy) * (1 - Math.exp(-h * (vy < t ? 7 : 2.4))) } else { vy -= (vy > 1.2 ? 16.5 : vy > -1.2 ? 12.5 : 23) * h * (1 - 0.55 * api.light); vy = Math.max(vy, -19 + 16.4 * api.light) }
     } else vy = 0
+    // ---- a post, a trunk or a bush dead ahead: round it, on the side one is already on; the other way if that does not go
+    { const c = grounded && !swim && mag > 0.3 && lungeT <= 0 && busy <= 0 ? inTheWay(near, p, R, mx / (Math.hypot(mx, mz) || 1), mz / (Math.hypot(mx, mz) || 1)) : null
+      if (c && (c.y1 === undefined || c.y1 > p.y + 0.9 || shove === 0 && bypass > 0 || shove > 0.1)) {
+        const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z) || 1; if (bypass <= 0) { bySide = z * mx - x * mz < 0 ? -1 : 1; byStuck = 0 } bypass = 0.35
+        byStuck = Math.hypot(p.x - byX, p.z - byZ) < 0.8 * h ? byStuck + h : 0; if (byStuck > 0.3) { bySide = -bySide; byStuck = -1.2 }
+        const tx = z / d * bySide, tz = -x / d * bySide, want = top * 0.85, k = Math.min(1, h * 16), now = vx * tx + vz * tz; if (now < want) { vx += (tx * want - vx) * k; vz += (tz * want - vz) * k }
+      } else bypass -= h
+      byX = p.x; byZ = p.z }
     // ---- move, collide, stand
     const ox = p.x, oz = p.z; p.x += vx * h; p.z += vz * h; p.y += vy * h
     refresh(); const yy = vy <= 0 ? Math.max(p.y, p.y - vy * h) : p.y, up1 = grounded ? 0.25 : 0.03; push(p, R, near, sp, yy, up1, Math.max(3 * h, Math.hypot(vx, vz) * h * 1.25), W.set(ox, 0, oz), glide); sp.clamp(p)

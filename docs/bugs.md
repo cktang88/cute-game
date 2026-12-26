@@ -23,9 +23,10 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T15 | The paper boat in the bucket by the river can never be had: "Fish here" always wins the key | Stand at the river stool | 2 | landmarks | fixed: the bucket comes first until the boat is out, `tools/pintest.mjs` |
 | T16 | The flame over what is followed lies on the task card's words, or on the corner map | Nine metres from Pell, turn round | 3 | ui | fixed, `tools/pintest.mjs` |
 | T17 | The mirror in the tearoom cannot be used: the record player beside it always takes the key | Tearoom, by the mirror | 3 | house | fixed, `tools/reachable.mjs space=tearoom` |
-| T18 | The page holds 2.2 GB after a walk through the valley, a house and the panels | `tools/memsplit.mjs save=tools/saves/rich.json walk=1 arrays=1` says of what | 2 | wide country | open: shapes and pictures kept a second time after the card has them, 94 canvases of floors and walls |
+| T18 | The page holds 2.2 GB after a walk through the valley, a house and the panels | `tools/memsplit.mjs save=tools/saves/rich.json walk=1 arrays=1` says of what | 2 | wide country | half done: after the walk, high: arrays 1522 to 1155 MB, card 1795 to 1567 MB (joined originals sleep with a coarse index, directions and colours at half size, flora layers let go after upload, workers stopped). Open: textures on the card, 94 canvases of floors and walls (house) |
 | T19 | Held for good: in pockets between the boulders of the rim and the world's edge, and in hollows of the new mountains, every way is shut | `tools/ringwalk.mjs n=48`, 233 and 30 degrees | 1 | critters | fixed: no ledge beyond the edge is climbed, and whoever is blocked nearly all round comes out where they last walked freely (`rescue.ts`, `tools/rescuetest.mjs`) |
 | T20 | At the end of some climbs in the mountains the panda is up to a metre in the stone, or a step over the world's edge, for a moment | `tools/ringwalk.mjs n=48 seed=2`, notes at 218 and 90 degrees | 3 | rocks and cliffs | open |
+| T21 | If the card loses its context (sleep, driver restart, too little memory) and gets it back, the ground, walls and light stay black: what was baked on the card is not baked again | `renderer.forceContextLoss()`, then `forceContextRestore()` | 2 | wide country | open, older than T18. Simplest cure: save and load the page anew |
 
 ## Gathering
 
