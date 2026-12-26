@@ -8,7 +8,7 @@ import { mending } from '../explore/mend.ts'
 import { lanes, posts } from '../explore/lanes.ts'
 import { helping } from '../explore/site.ts'
 import { seamList } from '../gather/seams.ts'
-import { POIS } from '../world/layout.ts'
+import { heightAt, POIS } from '../world/layout.ts'
 import { CALLS } from './after.ts'
 import { tinAt, fits, forIsolde, isRing, ready, where } from './ansel.ts'
 import { body } from './folk.ts'
@@ -46,6 +46,8 @@ const at = (id: string): Spot => { const b = body(id), p = b.inside ? b.v.home :
 const gone = (k: typeof S.tale.done[number]) => S.tale.done.includes(k), has = (id: string) => c.inventory.count(id) > 0, made = (ok: (id: string) => boolean) => c.inventory.all().some(i => ok(i.id)), silver = (id: string) => fits(decode(id))
 const nearest = (gem: string, to: { x: number; z: number }): Spot => { let b = poi('pier', 30), d = 1e9; for (const s of seamList) if (s.gem === gem) { const q = Math.hypot(s.x - to.x, s.z - to.z); if (q < d) { d = q; b = { x: s.x, z: s.z, r: 14, look: { item: gem, say: 'Its colour shows in the clefts of a grey rock, knee high' } } } } return b }
 
+/** The bell hangs 25 m up: from below the way is the foot of the stair, not the wall. */
+const loft = (): Spot => { const g = heightAt(BELL.x, BELL.z); return c.player.position.y > g + 1.6 ? { x: BELL.x, z: BELL.z, y: g + 25 } : { x: BELL.x + 1.4, z: BELL.z + 3.1 } }
 /** The moonstones about the place the order book names. */
 const pale = (): Spot => { const p = POIS.find(p => p.name === where()) ?? HOME; let b: (typeof seamList)[number] | null = null, d = 1e9; for (const s of seamList) if (s.gem === 'moonstone' && c.clock.day >= s.back) { const q = Math.hypot(s.x - p.x, s.z - p.z); if (q < d) { d = q; b = s } } const on = b && d < 60 /* round the rock itself: the middle of the place lies inside the hill */; return { x: on ? b!.x : p.x, z: on ? b!.z : p.z, r: on ? 16 : 40, look: { item: 'moonstone', say: 'Milky pebbles, white and blue, in a grey rock knee high', at: b ? { x: b.x, z: b.z } : undefined } } }
 /** Where explore put something, or near enough. */
@@ -91,7 +93,7 @@ const PLOT: Plot[] = [
     steps: () => { const note = !!tally('be-note'), hour = !!tally('be-hour'), up = Math.min(3, tally('be-up')); return [{ text: 'Talk to Wick about the bell', count: out('wick'), done: S.did.includes('w-be-w1') || mending.step('bell') > 0, at: at('wick') },
       ...(note || found.has('stones') ? [] : [{ text: 'Play the Listening Stones', done: false, at: poi('stones') }]), { text: 'Take the fork from the Stones', done: note, at: site('bell-note', poi('stones')) },
       ...(hour || found.has('sundial') ? [] : [{ text: 'Try the sundial at sunset', done: false, at: site('sundial', poi('overlook')) }]), { text: 'Take the hour from the sundial', done: hour, at: site('bell-hour', poi('overlook')) },
-      { text: 'Pull the bell up to its hook', count: `${up} of 3`, done: up === 3, at: BELL }, { text: 'Tune the bell to the fork', done: !!tally('be-tuned'), at: BELL }, { text: 'Set the bell going', done: false, at: BELL }] } },
+      { text: 'Pull the bell up to its hook', count: `${up} of 3`, done: up === 3, at: loft() }, { text: 'Tune the bell to the fork', done: !!tally('be-tuned'), at: loft() }, { text: 'Set the bell going', done: false, at: loft() }] } },
   { id: 'lamps', title: 'The dark lanes', who: 'Osric', main: true, letter: 'You will forgive a letter. I could tell you this on the pier, but I find that I never do.\nOn the night of the mist I could see from my bench as far as the fourth lantern, and after that nothing whatever, all the way to the mill. There are lamps along the lanes. There is one by your own gate. You will not have noticed, because they are out.\nI should like to tell somebody why. I am on the pier most evenings.', due: () => valley.has('bell'), begun: () => S.known.includes('lamps') || mending.step('lamps') > 0, done: () => valley.has('lamps'), at: () => at('osric'),
     steps: () => { const glass = !!tally('lm-glass'), jar = !!tally('lm-flies'), n = Object.values(lanes).filter(l => l.lit).length; return [{ text: 'Talk to Osric about the lamps', count: out('osric'), done: S.did.includes('w-la-o1'), at: at('osric') },
       ...(glass || found.has('grotto') ? [] : [{ text: 'Play the Grotto its own notes', done: false, at: poi('grotto') }]), { text: 'Take the lamp glass at the Grotto', done: glass, at: site('lampglass', poi('grotto')) },
