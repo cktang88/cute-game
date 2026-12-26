@@ -28,4 +28,8 @@ Developer mode, Jewelry, "Try every design": all 108 on one page, in every size 
 
 Pearl, sea glass, carnelian and malachite can be set (only with `?wide`, and the bench shows them once one is in the bag). Pearl, sea glass and malachite are never cut with corners.
 
-Still to do: what the player does with it (making, collecting, selling); drops that swing on the bench and when worn; the other gems and metals of the wide country, and the great heart settings.
+Setting by hand (`setting.ts`): after the cut the stone is set with a few touches or by holding the key, 2 to 4 seconds. It cannot fail and does not change the worth. "Do it for me", and after two pieces of a form an offer to have it always done (taken back on the Setting tab). `node src/shop/dev/setting.mjs NAME ids` shows it frame by frame and tests the offer.
+
+Worn together: one piece for each of nine places (`PLACES` in `spec.ts`; `wear`, `unwear`, `wornAll` in `state.ts`; the look carries `jewels`, and `necklace` is the last one put on). Buckle, brooch, hairpin and bracelet look for a place where they touch nothing. `node src/shop/dev/many.mjs 4` counts what still touches: mostly the ends of a circlet against an earring, slightly. `play.mjs wearing` tests the rules. Putting on a piece for the first time costs 0.2 to 2 s here (slow machine), every change after that 25 ms.
+
+Still to do: selling (a buyer tries it on), sets; drops that swing on the bench and when worn; the other gems and metals of the wide country, and the great heart settings.

@@ -4,6 +4,10 @@ import { DESIGNS, SIZE_INFO, designOf } from './designs.ts'
  *  A piece in one of the named designs ends in _d-<design>_<size>.
  *  A circlet with white lavender in it ends in _sprig. The three before that are the player's own design. Ids without them are older pieces: each stone takes its usual cut. */
 export const FORMS = ['ring', 'pendant', 'earrings', 'brooch', 'circlet', 'bracelet', 'hairpin', 'lock', 'cuff', 'clasp', 'belt', 'anklet', 'tail'] as const
+/** Where on a body a piece goes. One piece to a place: a cuff goes over the ear an earring hangs from, and a pin needs the hair a circlet lies on. */
+export const PLACES = ['ears', 'head', 'neck', 'chest', 'waist', 'wrist', 'paw', 'ankle', 'tail'] as const
+export type Place = typeof PLACES[number]
+export const PLACE_OF: Record<typeof FORMS[number], Place> = { earrings: 'ears', circlet: 'head', hairpin: 'head', pendant: 'neck', lock: 'neck', clasp: 'neck', brooch: 'chest', belt: 'waist', bracelet: 'wrist', cuff: 'ears', ring: 'paw', anklet: 'ankle', tail: 'tail' }
 export const METALS = ['grass', 'silver', 'gold'] as const
 export const DETAILS = ['plain', 'leaf', 'wave', 'filigree', 'bamboo', 'cloud', 'ginkgo', 'knot', 'crystal', 'moons'] as const
 /** The valley's own stones. */
