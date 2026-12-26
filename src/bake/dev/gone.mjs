@@ -1,0 +1,10 @@
+/** A dish that was taken out of the game: a save that knows it, has it in the bag and on the stall, and has it asked for, goes on without it. */
+import { readFileSync } from 'node:fs'
+import { launch, make } from '../../../tools/player.mjs'
+await make()
+const o = JSON.parse(readFileSync('tools/saves/rich.json', 'utf8')), W = 'shrimptoast', id = `bk_${W}.g`; let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', t) }
+o.bake = { ...o.bake, known: [W, 'tart'], made: { [W]: 4, tart: 1 }, last: { [W]: { fills: [], tone: 'g' } }, first: { [W]: { who: 'dorrit', for: 25, day: 2 } }, cuts: { [W]: [] }, order: { r: W, who: 'dorrit', by: 9, fills: [], pay: 60, day: 2 } }; o.inventory.items.push([id, 3])
+const G = await launch({ w: 1280, h: 800, save: JSON.stringify(o) }), P = G.page; await G.begin(); await P.waitForTimeout(500)
+const q = await P.evaluate(async id => { const c = __game.ctx, S = __shop.S, B = __bake.B; const d = c.items.get(id), out = { name: d.name, value: d.value, category: d.category, bag: c.inventory.all().find(i => i.id === id)?.n, known: [...B.known], made: { ...B.made }, last: { ...B.last }, order: B.order }; S.stock[0] = { id, price: d.value, n: 2 }; __shop.dress(c); __bake.openKitchen(c); out.page = document.querySelector('.bakery').textContent; c.ui.close('bake'); return out }, id)
+say(q.name === 'Flatbread' && q.category === 'baked' && q.bag === 3, `what was in the bag: ${q.bag} ${q.name}, ${q.value} petals`); say(!q.known.includes(W) && !(W in q.made) && !(W in q.last), `the recipe is forgotten: ${q.known} ${JSON.stringify(q.made)}`); say(q.order === null, 'the order is gone, and another is asked in time'); say(!/shrimp/i.test(q.page) && /Country loaf/.test(q.page), 'the page does not name it')
+await P.keyboard.press('i'); await P.waitForTimeout(1500); await G.shot('.shots/gone.jpg'); say(!G.logs.length, 'no errors ' + G.logs.join(' ').slice(0, 300)); await G.close(); console.log(bad ? bad + ' faults' : 'no faults'); process.exit(bad ? 1 : 0)

@@ -1,7 +1,7 @@
 /** Every bread and bake. Salt, butter, sugar and eggs are always in the larder; what is listed is what has to be fetched. */
 export type Form =
   | 'boule' | 'batard' | 'baguette' | 'rye' | 'tin' | 'brioche' | 'focaccia' | 'plait' | 'flat' | 'steamed' | 'melon' | 'soda'
-  | 'tart' | 'pie' | 'galette' | 'crumble' | 'turnover' | 'scone' | 'muffin' | 'knot' | 'handpie' | 'mooncake' | 'honeycake' | 'sponge' | 'danish' | 'financier' | 'biscuit' | 'pudding' | 'jar' | 'toast'
+  | 'tart' | 'pie' | 'galette' | 'crumble' | 'turnover' | 'scone' | 'muffin' | 'knot' | 'handpie' | 'mooncake' | 'honeycake' | 'sponge' | 'danish' | 'financier' | 'biscuit' | 'pudding' | 'jar'
 /** The hand work, in order. `prove` leaves the board: you go and do something else. */
 export type Work = 'mix' | 'knead' | 'prove' | 'shape' | 'score' | 'plait' | 'press' | 'fill' | 'lay' | 'lattice' | 'bake'
 export interface Recipe {
@@ -36,7 +36,6 @@ export const RECIPES: Recipe[] = [
   r('flat', 'flatbread', 'bread', 'flat', { flour: 2 }, 3, 9, ['mix', 'knead', 'prove', 'shape', 'bake'], 'Out of the pan and into the paw. It does not own a tin.', 'Marlow will tell you, once you have sold six bakes.', { prove: 1, after: 6, who: 'Marlow' }),
   r('jam', 'jam', 'jar', 'jar', {}, 3, 12, ['fill'], 'Three jars of last week. Any fruit will do, and any two.', 'Bettony will tell you, once you have sold thirteen bakes. She will want it noted that hers came first.', { after: 13, who: 'Bettony', fill: { kinds: 2, each: 6 } }),
   r('tart', 'tart', 'bake', 'tart', { flour: 1 }, 1, 20, ['press', 'lay', 'bake'], 'The fruit does the talking.', 'You know this one.', { start: true, fill: { kinds: 2, each: 3 } }),
-  r('shrimptoast', 'potted shrimps on toast', 'bake', 'toast', { shrimps: 2 }, 2, 16, ['lay'], 'Butter, shrimps and the heel of a loaf. Gone in four bites, and thought about until supper.', 'There is a net on the Long Flats, under the red fish. Bring some shrimps home, and it will come to you.'),
   r('scone', 'scone', 'bake', 'scone', { flour: 3 }, 6, 6, ['mix', 'shape', 'bake'], 'Six, with fruit in, to be broken and not cut. People have fallen out over what goes on first.', 'Bettony will tell you, once you have sold three bakes.', { after: 3, who: 'Bettony', fill: { kinds: 2, each: 4 } }),
   r('turnover', 'turnover', 'bake', 'turnover', { flour: 3 }, 6, 8, ['shape', 'fill', 'bake'], 'A tart that has shut its coat. Made for walking about with.', 'Wick will tell you, once you have sold twelve bakes.', { after: 12, who: 'Wick', fill: { kinds: 2, each: 5 } }),
   r('knot', 'cinnamon knot', 'bake', 'knot', { flour: 3 }, 6, 10, ['mix', 'shape', 'bake'], 'Twisted, tied, and sticky for the rest of the day.', 'Tilly will tell you, once you have sold fifteen bakes.', { after: 15, who: 'Tilly' }),

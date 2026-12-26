@@ -172,3 +172,7 @@ Mended since: dragging, "Face me" (0 of 964 places through a wall), the album (l
 
 ## Before the door, and in new rooms
 Wall and floor textures go to the card when the player walks towards the door from within 15 m, one a frame (`coming`, `bring` in index.ts). New rooms come with two lanterns. `signs.ts` hangs a painted board over every way through (one mesh, one picture for all; where a picture hangs already it wins). `wayTo(room, x, z)` in plan.ts is the next door or stair for a mark.
+
+## Behind the clock (Wick's room)
+`clockroom.ts`, things in `items/clockroom.ts`. Door: the Post Office's, once `S.did` has 'room-wick'. To do: wind the clock on Ivo's bench, right or seven minutes slow ('rw-right' / 'rw-slow'); the big clock's handle can be turned too, with Wick on the other grip while he is at his bench. From his story step 5: sheet off, angel, Ivo asleep (no animal shown), all clocks right. Step 4: a gap in the list of numbers. `core/bigclock.ts` `slow` = minutes the village clock is behind, for the hands outside. Wick is at the bench or in bed by the hour, else out. Dev menu: House, Behind the clock.
+`tools/sievemove.mjs`: with and without the sieve (world/sieve.ts) along moving paths.

@@ -30,7 +30,9 @@ export function createCamera(ctx: Ctx): Cam {
   const at = new THREE.Vector3(), ahead = new THREE.Vector3(), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), fp = new THREE.Vector3(), ft = new THREE.Vector3()
   const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let asked: Focus = null, waved: Focus = null, given = false, tend = 0, tendBy = 0, tending = false, row: number | null = null, rowV = 0, rowBad = 0, rowY = 0, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, swing = 0, rest = 0, recentre = false, floor = 0, had = false, shut = 0, squeeze = 0, yaw0 = 0, aloft = 0, turning = 0, shy = 0; const up = new Spring(1.5, 1)
   /** How far back the view can go along D before ground, a wall or a house gets in the way. */
+  let raw = 9, wide = 0 // how far the lens could go without standing in something; how much wider the opening is because it does
   const clear = (want: number, near: Iterable<Collider>) => {
+    raw = 9
     const sp = ctx.space, inside = sp.id === 'house'; let lim = want
     for (let s = 0.4; s <= want + 0.3; s += 0.3) {
       const x = T.x + D.x * s, y = T.y + D.y * s, z = T.z + D.z * s, g = sp.groundAt(x, z, y), deck = sp.groundAt(x, z)
@@ -44,7 +46,7 @@ export function createCamera(ctx: Ctx): Cam {
       for (let s = 0.2; s < lim; s += s < 1 ? 0.1 : 0.25) {
         const x = T.x + D.x * s - c.x, y = T.y + D.y * s, z = T.z + D.z * s - c.z; if (y > y1 + over || y < y0) continue
         let hit; if (c.kind === 'circle') hit = x * x + z * z < (c.r + 0.18) ** 2; else { const a = c.yaw ?? 0, q = Math.cos(a), w = Math.sin(a); hit = Math.abs(x * q - z * w) < c.hx + 0.2 && Math.abs(x * w + z * q) < c.hz + 0.2 }
-        if (hit) { lim = Math.max(0.15, s - (s < 1 ? 0.1 : 0.2)); break }
+        if (hit) { raw = Math.min(raw, s); lim = Math.max(Math.min(lim, settings.calmCamera && !inside ? 1.9 : 0.15), s - (s < 1 ? 0.1 : 0.2)); break } // right against a wall or a rock the lens stands in it, at shoulder height, and it opens (veil.ts): better than looking down on a head
       }
     }
     // a house is wider at the eaves than at the foot, and its roof has no collider: the lens does not go up into it
@@ -96,7 +98,7 @@ export function createCamera(ctx: Ctx): Cam {
     if (eye !== e) { const last = eye ? 0 : room; eye = e; eyeT = e.yaw === undefined ? 0 : 1; eyeLift = liftV = 0; if (e.yaw !== undefined) api.yaw = yaw = e.yaw; eyeBy.copy(pos).addScaledVector(aim(yaw, pitch), -last).sub(e.at); pitchBy = pitch - e.pitch; distBy = last - e.dist; api.pitch = e.pitch; api.distance = eyeD = e.dist; pitch = e.pitch }
     api.distance += e.dist - eyeD; eyeD = e.dist // whoever carries may let it stand further off, slowly
     eyeT = Math.min(1, eyeT + dt / 3.4); const s = 1 - eyeT * eyeT * eyeT * (eyeT * (eyeT * 6 - 15) + 10); yaw += (api.yaw - yaw) * (1 - Math.exp(-dt * 40)); pitch += (api.pitch - pitch) * (1 - Math.exp(-dt * 40)); room = dist = api.distance + distBy * s; at.copy(e.at).addScaledVector(eyeBy, s); aim(yaw, pitch + pitchBy * s); pos.copy(at).addScaledVector(D, room)
-    const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.3 - pos.y; liftV += (5 * (Math.max(0, g) - eyeLift) - 4.5 * liftV) * Math.min(dt, 0.05); eyeLift += liftV * dt; pos.y += eyeLift; T.copy(at); rot.setFromRotationMatrix(M.lookAt(pos, T, UP)); if (first) eyeQ.copy(rot).invert().premultiply(camera.quaternion) /* the way it looked a moment ago, given up slowly */; if (first) outV.set(0, 0, 0); else if (dt > 1e-5) outV.subVectors(pos, camera.position).divideScalar(dt).clampLength(0, 5); camera.position.copy(pos); camera.quaternion.copy(rot); if (s > 0) { QT.identity().slerp(eyeQ, s); camera.quaternion.premultiply(QT); W0.set(0, 0, -1).applyQuaternion(camera.quaternion).add(pos); camera.quaternion.setFromRotationMatrix(M.lookAt(pos, W0, UP)) } if (Math.abs(camera.fov - settings.fov) > 0.01) { camera.fov = settings.fov; camera.updateProjectionMatrix() } camera.updateMatrixWorld(); ctx.player.object.visible = true; fresh = false; setVeil(ctx.space, camera, ctx.player.position, ctx.player.look.size, false) /* in a boat or a basket: no hole in its side */
+    const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.3 - pos.y; liftV += (5 * (Math.max(0, g) - eyeLift) - 4.5 * liftV) * Math.min(dt, 0.05); eyeLift += liftV * dt; pos.y += eyeLift; T.copy(at); rot.setFromRotationMatrix(M.lookAt(pos, T, UP)); if (first) eyeQ.copy(rot).invert().premultiply(camera.quaternion) /* the way it looked a moment ago, given up slowly */; if (first) outV.set(0, 0, 0); else if (dt > 1e-5) outV.subVectors(pos, camera.position).divideScalar(dt).clampLength(0, 5); camera.position.copy(pos); camera.quaternion.copy(rot); if (s > 0) { QT.identity().slerp(eyeQ, s); camera.quaternion.premultiply(QT); W0.set(0, 0, -1).applyQuaternion(camera.quaternion).add(pos); camera.quaternion.setFromRotationMatrix(M.lookAt(pos, W0, UP)) } if (Math.abs(camera.fov - settings.fov) > 0.01) { camera.fov = settings.fov; camera.updateProjectionMatrix() } camera.updateMatrixWorld(); ctx.player.object.visible = true; fresh = false; setVeil(ctx.space, camera, ctx.player.position, ctx.player.look.size, 0) /* in a boat or a basket: no hole in its side */
   }
   let skirtX = 0, skirtZ = 0, /** how far the view indoors looks down, and the hand's own part a frame ago */ tip = 0, pitch0 = 0, /** the picture was somebody else's, and the controls too */ scene = false
   const api: Cam = {
@@ -150,7 +152,7 @@ export function createCamera(ctx: Ctx): Cam {
         under = ctx.space.id === 'world' && CLOTH.some(c => Math.abs(p.position.x - c.x) < c.hx && Math.abs(p.position.z - c.z) < c.hz) // behind the counter: over it, and in under the cloth
         if (under) climbTo = 0.09 - p0; else { let best = -9; for (let c = low; c <= 0.6; c += 0.1) { aim(yaw + peek, p0 + c); const l = clear(dist, near), over = low || pathDist(p.position.x, p.position.z) > 1.6 ? overgrowth(l) : 0, score = Math.min(l, dist * 0.85) - (c - low) * 3 - over * 5; if (score > best) { best = score; climbTo = c } if (l >= dist * 0.85 && !over) break } } aim(yaw + peek, pi) }
       if (fresh && climbTo) { climb = climbTo; aim(yaw + peek, (inside ? Math.max(0.12, pitch) : pitch) + climb) } else if (inside) aim(yaw + peek, Math.max(0.12, pitch) + climb); else if (look.idle > 0.8 || climbTo < climb) climb += (climbTo - climb) * (1 - Math.exp(-dt * (steady ? 0.8 : 1.4)))
-      let lim = inside ? place(T, yaw, Math.max(0.12, pitch) + climb, dist, IN) : clear(dist, near)
+      let lim = inside ? place(T, yaw, Math.max(0.12, pitch) + climb, dist, IN) : clear(dist, near); const deep = !inside && steady && raw < 1.9 ? 1 : 0; wide += (deep - wide) * (1 - Math.exp(-dt * (fresh ? 1e3 : 4)))
       wade += ((climbTo > 0.02 && pathDist(p.position.x, p.position.z) > 1.6 ? 1 : 0) - wade) * (1 - Math.exp(-dt * (fresh ? 1e3 : 1.4))); if (!inside) lim = Math.min(lim, dist + (Math.min(dist, 4.9) - dist) * wade) // deep in the grass, stay near enough to see who is in it
       // a trunk or a wall that stays in the way: drift round to where you can be seen, and stay there. Things merely passed change nothing.
       if (inside) { // no room behind: once nobody steers, slide along the wall to where there is
@@ -205,7 +207,7 @@ export function createCamera(ctx: Ctx): Cam {
         if (q > 0) outT = 1; else { if (outT === 0) { if (outP.distanceTo(pos) > 7 || turned(outP, outA, pos, T) > 0.6) outT = 1; outW.copy(outV); outP0.copy(pos); outA0.copy(T) }
           if (outT < 1) { outT = Math.min(1, outT + dt / 4); const w = 1.4 + 13 * outT * outT * outT, r = outT * outT * (3 - 2 * outT); trail(outP, outV, outP0, pos, w, r, dt); trail(outA, outW, outA0, T, w, r, dt); const g = Math.max(ctx.space.groundAt(outP.x, outP.z, outP.y), ctx.space.waterAt(outP.x, outP.z)) + 0.2; W0.copy(outP); W0.y = Math.max(W0.y, g); camera.position.copy(W0); QT.setFromRotationMatrix(M.lookAt(W0, outA, UP)); camera.quaternion.copy(QT) } } }
       const F = fov + (ff - fov) * q; if (Math.abs(camera.fov - F) > 0.01) { camera.fov = F; camera.updateProjectionMatrix() }
-      camera.updateMatrixWorld(); fresh = false; setVeil(ctx.space, camera, p.position, p.look.size, q < 0.4 && !p.carried)
+      camera.updateMatrixWorld(); fresh = false; setVeil(ctx.space, camera, p.position, p.look.size, q < 0.4 && !p.carried ? 1 + 2.2 * wide : 0)
       p.object.visible = Math.hypot(room, tight * 1.25) > 0.75 || q > 0.4 // never look out through your own ears
     },
   }
