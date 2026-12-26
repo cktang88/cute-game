@@ -313,3 +313,10 @@ Lighter undersides, three kinds of leaf, low growth and dead leaves at the foot,
 - Tried and dropped: a finger of snow on every twig (read as sausages, 51k triangles), extra lobes on the load (hard creases, 46-72k). No photograph was at hand; both open picture libraries refused for rate limits.
 - Cost: 37k triangles a tree close by, 6k from the second step on. Snow Cross runs on high 0.55-2.0M a frame in the first settled build.
 - Heavy arrival: jumping there right after loading drew 5.1M, because the valley's buildings had not got their far versions yet, and because grass tiles were laid on bare snow. The grass is mended (b70f5a3a): steady 1.1-1.2M where it was 1.7-1.9M. The few heavy frames right after loading remain and are not flora's.
+
+## The mountain ring: what grows there (26 December)
+- `crag.ts`. Everything is sown on the triangles of the stone as drawn (seam and worn edge come with every vertex, `aStone`), in tiles of 12 m round the player, so it follows whatever rocks and explore change. White and rose saxifrage, thyme, harebells, two fescues, spleenwort in the seams of walls, grass and ivy over the rims, bent pines on spurs (5 m apart at least).
+- Ways over: read from `OVER` in explore's `overdata.ts`, every entry, so a second way comes by itself. A bright border to both sides, fullest in the first and last 40 m, nothing within 0.95 m of the middle. By hand (`HAND`): a bent pine on the lip at (-68, 246).
+- Tall grass and harebells keep off worn edges, so a ledge's edge stays readable; cushions and thyme may lie there.
+- Cost of these plants in ten views along the way: high 0.05-0.38M in the seven measured last (the seat on top, 0.69M before it was slimmed, not measured again), medium 0.03-0.37M (whole frame at most 1.88M), low 0.01-0.06M (at most 0.75M).
+- Firs at Snow Cross: at most three at their finest step at once (`few` in scatter.ts). Not yet measured there.
