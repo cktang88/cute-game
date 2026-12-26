@@ -17,6 +17,7 @@ import { registerNights, registerPerson } from '../ui/registry.ts'
 import { WIDE } from '../world/lands.ts'
 import { heightAt, POIS } from '../world/layout.ts'
 import type { Body } from './folk.ts'
+import { style } from './jewelry/bench.ts'
 import { decode, GEM_INFO, GEMS, type Gem } from './jewelry/spec.ts'
 import { queue, sent } from './leads.ts'
 import { BOX } from './opening.ts'
@@ -79,12 +80,13 @@ async function look() { busy = true; try { did('pl-look'); await tete(c, b, asyn
 
 /** A little after eight, on the seat for two. */
 async function evening() {
+  style(`.shop-hush .hud-top, .shop-hush .menubar, .shop-hush .hint, .shop-hush .toasts { opacity: 0 !important }`); document.documentElement.classList.add('shop-hush')
   const un = c.input.lock('pell'); await fade(true)
   try {
     if (c.clock.hour > 5 && c.clock.hour < 20.2) c.clock.hour = 20.2; const s = Math.sin(inland), k = Math.cos(inland), at = (out: number, side: number, y: number) => V(seat.x + s * out + k * side, seat.y + y, seat.z + k * out - s * side)
     c.player.sit(at(0, -0.42, 0.42), inland); b.pos.copy(at(0, 0.42, 0.42)); b.yaw = inland; b.seated = 1; b.rig?.sit?.(true)
-    const far = at(60, -30, -6.4); lamp ??= spark(); lamp.position.copy(far); lamp.visible = true; dim(0)
-    const wide = c.cam.camera.aspect > 1, over = () => c.cam.focus({ position: at(-1, 1.95, wide ? 1.35 : 1.6), target: at(5, -3, wide ? 0.1 : -0.4), fov: wide ? 42 : 66, soft: 0 }), faces = () => c.cam.focus({ position: at(2.6, -1.1, 2.3), target: at(0, 0.02, wide ? 0.62 : 0.4), fov: wide ? 32 : 50, soft: 0.6 })
+    const far = at(60, -26, -2.6); lamp ??= spark(); lamp.position.copy(far); lamp.visible = true; dim(0)
+    const wide = c.cam.camera.aspect > 1, over = () => c.cam.focus({ position: at(-1.05, 2, wide ? 1.3 : 1.6), target: at(5, -3.9, wide ? 0.35 : -0.3), fov: wide ? 42 : 66, soft: 0 }), faces = () => c.cam.focus({ position: at(2.6, -1.1, 2.65), target: at(0, 0.02, wide ? 0.62 : 0.4), fov: wide ? 32 : 50, soft: 0.6 })
     faces(); await wait(0.6); await fade(false)
     await tete(c, b, async say => {
       await say([ALLWELL[0]]); c.audio.quiet(25); void b.rig!.act('notlook'); await say([ALLWELL[1]]); over(); c.audio.play('ask'); await wait(5.4)
@@ -93,13 +95,13 @@ async function evening() {
     }, { staged: true })
     did('pl-answer'); c.save.write(); await fade(true); lamp.visible = false; c.player.teleport(seat.x, seat.z, inland); put(up, inland); c.cam.focus(null); await wait(0.2); await fade(false)
     c.ui.toast(`"${PAGE}"`, { kind: 'good', title: 'A page from Pell' })
-  } finally { document.getElementById('fade')?.classList.remove('on'); if (lamp) lamp.visible = false; b.seated = 0; un() }
+  } finally { document.documentElement.classList.remove('shop-hush'); document.getElementById('fade')?.classList.remove('on'); if (lamp) lamp.visible = false; b.seated = 0; un() }
 }
 /** One small light, a long way off, that goes up and comes down. */
 let raised = -1, span = 4
 const lift = (s: number) => { raised = 0; span = s; return wait(s) }
 const dim = (k: number) => { (lamp!.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.65 * k }
-function spark() { const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffd58a', transparent: true, fog: false })); m.name = 'shop:pier light'; m.visible = false; c.spaces.world.scene.add(m); return m }
+function spark() { const m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffd58a', transparent: true, fog: false })); m.name = 'shop:pier light'; const h = new THREE.Mesh(new THREE.SphereGeometry(0.95, 16, 10), new THREE.MeshBasicMaterial({ color: '#ffb35c', transparent: true, opacity: 0.22, fog: false, depthWrite: false, blending: THREE.AdditiveBlending })); m.add(h); m.visible = false; c.spaces.world.scene.add(m); return m }
 
 /** Two cups on the wall. One of them is always clean. */
 function cups(x: number, y: number, z: number) {
@@ -126,7 +128,7 @@ export function pellTick(dt: number) {
   if (!has('saltings-open')) did('saltings-open'); if (!b) place()
   const p = c.player.position, out = c.space.id === 'world', d = Math.hypot(p.x - home.x, p.z - home.z), h = c.clock.hour
   if (has('pl-answer') && out) { const D = Math.floor(c.clock.day); if (h > 20 && h < 20.3 && asked !== D) { asked = D; reply = 6; c.audio.play('ask', { at: up }) } if (reply > 0 && (reply -= dt) <= 0) { const q = POIS.find(q => q.id === 'pier')!; c.audio.play('answer', { at: V(q.x, 4, q.z) }) } }
-  if (raised >= 0 && lamp) { raised += dt / span; const k = raised >= 1 ? 0 : Math.pow(Math.sin(Math.PI * raised), 0.7); lamp.position.y = seat.y - 6.4 + k * 1.5; dim(k); if (raised >= 1) raised = -1 }
+  if (raised >= 0 && lamp) { raised += dt / span; const k = raised >= 1 ? 0 : Math.pow(Math.sin(Math.PI * raised), 0.7); lamp.position.y = seat.y - 2.6 + k * 1.7; dim(k); if (raised >= 1) raised = -1 }
   if (!out || d > 150) { if (b.rig) { b.rig.root.removeFromParent(); b.rig = null } return }
   if (!b.rig) { b.rig = c.makeCritter(PELL.look); b.rig.root.rotation.order = 'YXZ'; c.spaces.world.scene.add(b.rig.root) }
   const r = b.rig as Rig, high = has('pl-met') && !turned() || h > 18.4 || h < 5, there = high ? up : home
