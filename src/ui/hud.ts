@@ -23,8 +23,8 @@ export function fitZoom(root: HTMLElement) {
   zoom = Math.min(zoom, Math.max(least, innerWidth / 900), Math.max(least, innerHeight / 540)); (root.style as any).zoom = String(zoom)
 }
 const v = new THREE.Vector3()
-/** One short word under each picture in the bar; "Houses" and not "Homes", which next to "Home" would be read as the same. */
-const WORD: Record<string, string> = { journal: 'Notes', homes: 'Houses' }
+/** One short word under each picture in the bar; the four houses are named by what one does there. */
+const WORD: Record<string, string> = { journal: 'Notes', homes: 'Move house' }
 export class Hud {
   top = el('div', 'hud-top'); bar = el('nav', 'menubar'); prompt = el('button', 'prompt'); ticker = el('div', 'ticker'); toasts = el('div', 'toasts'); hint = el('div', 'hint'); stage = el('div', 'stage')
   private sky!: HTMLElement; private orb!: SVGGElement; private when!: HTMLElement; private roll: HTMLElement; private wallet: HTMLElement
@@ -157,8 +157,8 @@ export class Hud {
     const cur = interaction.current, on = !!cur && !!interaction.label && !c.input.locked
     if (on) {
       // the words first, so the place is worked out from their full width
-      const key = touch ? '' : padActive() ? 'X' : 'E', id = key + interaction.label + (cur!.hold ? 'h' : '')
-      if (id !== this.label) { this.label = id; this.prompt.querySelector('b')!.innerHTML = key || uiIcon('hand'); this.prompt.querySelector('.what')!.innerHTML = (cur!.hold ? '<em>Hold</em>' : '') + esc(interaction.label); this.prompt.classList.toggle('hold', !!cur!.hold); this.wide = this.prompt.querySelector<HTMLElement>('.what')!.offsetWidth }
+      const key = touch ? '' : padActive() ? 'X' : 'E', id = key + interaction.label + (cur!.hold ? 'h' : '') + (interaction.tells ? 't' : '')
+      if (id !== this.label) { this.label = id; this.prompt.querySelector('b')!.innerHTML = key || uiIcon('hand'); this.prompt.querySelector('.what')!.innerHTML = (cur!.hold && !interaction.tells ? '<em>Hold</em>' : '') + esc(interaction.label); this.prompt.classList.toggle('hold', !!cur!.hold); this.prompt.classList.toggle('tells', interaction.tells); this.wide = this.prompt.querySelector<HTMLElement>('.what')!.offsetWidth }
       v.copy(cur!.position); v.y += 0.55; v.project(c.cam.camera); const W = innerWidth / zoom, H = innerHeight / zoom
       let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; if (v.z > 1) { x = W / 2; y = H * 0.72 }
       // Speak from the thing's far side, so the words never lie across the player.

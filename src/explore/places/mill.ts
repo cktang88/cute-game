@@ -62,6 +62,7 @@ export function millHead(ctx: Ctx, p: Place, x: number, G: number, z: number, H:
     if (mending.wait.mill?.()) return; if (facing() === RIGHT) { valley.mend('mill'); return }
     busy = true; const v = at(hub, 8), s0 = spin; ctx.audio.play('step-wood', { at: v, pitch: .5 }); over(2.4, k => { sails.rotation.z = s0 - .16 * Math.sin(k * Math.PI) * Math.sin(k * 9) }, () => { busy = false; ctx.audio.play('amiss', { at: v }); ctx.ui.toast('A shiver, half a creak, and nothing. She is not looking at the wind yet. Watch the grass, or the ribbon in the yard.', { kind: 'info' }) }) }, 3, .4)
 
+  Object.assign(spots[2].use, { tells: () => !!mending.wait.mill?.() })
   site({ id: 'mill', x: p.ox + x, z: p.oz + z, r: 15, from: () => side(at(17, 3.4), 5), to: () => at(1, 6.4), fov: 50, done: () => on || !cloth.ready(ctx), key: () => `${T['mi-n'] ?? 0}${T['mi-f'] ?? 0}`, who: 'Tilly', parts: [
     use(spots[0].use, () => !on && !busy && hung < 4 && cloth.ready(ctx), 'The sails are folded in the basket at the foot of the mill. Stand by it and hold the key: each one goes up an arm.', () => bundle[3 - hung]?.grp),
     use(spots[1].use, () => !on && !busy && hung > 3 && facing() !== RIGHT, 'The sails must face the wind. The ribbon in the yard shows where it blows to; turn the mill to look where it comes from. The long pole behind the mill turns it.'),

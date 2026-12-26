@@ -6,23 +6,23 @@
  */
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
-import { heightAt, pathDist } from '../layout.ts'
+import { heightAt, heightGrid, pathDist } from '../layout.ts'
 import { clamp, rng } from '../maths.ts'
 import { shadowProxy, shadowRule } from '../sun.ts'
 import { block, egg, geometry } from './kit.ts'
+import { type Detail, type Packed, type Tile, pack, refine } from './detail.ts'
 import { type Palette, PALETTES, stoneMaterial, turfMaterial } from './material.ts'
-import { type Mesh, type V3, hull, mesh } from './solid.ts'
+import { type Cut, type Mesh, type V3, hull, mesh } from './solid.ts'
 import { mass, past } from './weather.ts'
-import { type Block, type Hill, blades, type Turf, placed, skinSlowly, stacking, topOf, turf } from './stack.ts'
+import { type Block, type Hill, blades, placed, skinSlowly, stacking, topOf, turf } from './stack.ts'
 
 export interface Dress { palette?: Palette; /** 0..1 moss on what faces up */ mossy?: number; /** centre and reach of spray that keeps the stone dark */ wet?: [number, number, number]; /** length of the blades on the turf, 0 for none */ blade?: number; bare?: boolean }
 const eye = new THREE.Vector3(), near = new THREE.Vector3()
 /** One mesh holding several levels one after another; just before each draw we point at the right one. */
-function levels(ctx: Ctx, parts: Mesh[], far: number[], mat: THREE.Material, name: string) {
-  const from: number[] = [], count: number[] = [], sum = (k: keyof Mesh) => parts.reduce((n, m) => n + m[k].length, 0), P = new Float32Array(sum('P')), N = new Float32Array(sum('N')), S = new Float32Array(sum('S')), I = new Uint32Array(sum('I')); let v = 0, i = 0
-  for (const m of parts) { from.push(i); count.push(m.I.length); P.set(m.P, v * 3); N.set(m.N, v * 3); S.set(m.S, v * 4); for (const k of m.I) I[i++] = k + v; v += m.P.length / 3 }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aStone', new THREE.BufferAttribute(S, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); g.userData.first = count[0]; g.computeBoundingBox(); const m = new THREE.Mesh(g, mat), k = ctx.quality === 'high' ? 1.4 : ctx.quality === 'medium' ? 1 : .55; m.name = name; m.userData.lod = false; m.receiveShadow = true; m.matrixAutoUpdate = false
-  m.onBeforeRender = (_r, _s, cam) => { const d = g.boundingBox!.clampPoint(eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld), near).distanceTo(eye) * ((cam as unknown) === ctx.cam.camera ? 1 : 3); let i = 0; while (i < far.length && d > far[i] * k) i++; i < parts.length ? g.setDrawRange(from[i], count[i]) : g.setDrawRange(0, 0) }
+function levels(ctx: Ctx, parts: Mesh[] | Packed, far: number[], mat: THREE.Material, name: string) {
+  const { P, N, S, I, from, count, box, sphere } = Array.isArray(parts) ? pack(parts) : parts
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aStone', new THREE.BufferAttribute(S, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere().copy(sphere); g.userData.first = count[0]; g.boundingBox = new THREE.Box3().copy(box); const m = new THREE.Mesh(g, mat), k = ctx.quality === 'high' ? 1.4 : ctx.quality === 'medium' ? 1 : .55; m.name = name; m.userData.lod = false; m.receiveShadow = true; m.matrixAutoUpdate = false
+  m.onBeforeRender = (_r, _s, cam) => { const d = g.boundingBox!.clampPoint(eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld), near).distanceTo(eye) * ((cam as unknown) === ctx.cam.camera ? 1 : 3); let i = 0; while (i < far.length && d > far[i] * k) i++; i < from.length ? g.setDrawRange(from[i], count[i]) : g.setDrawRange(0, 0) }
   return m
 }
 function* draw(ctx: Ctx, grp: THREE.Object3D, name: string, blocks: Block[], tiles: number[][], o: Dress): Generator<void, void> {
@@ -30,23 +30,89 @@ function* draw(ctx: Ctx, grp: THREE.Object3D, name: string, blocks: Block[], til
   const shade = mesh() // the far level drawn in a little casts the shadow
   for (const [i, t] of tiles.entries()) {
     if (!t.length) continue; yield; const only = new Set(t.map(k => blocks[k])), far = mesh(); yield* skinSlowly(blocks, 2, heightAt, far, only); const b0 = shade.P.length / 3; far.P.forEach((v, k) => { shade.P.push(v - far.N[k] * .14); shade.N.push(far.N[k]) }); for (const s of far.S) shade.S.push(s); for (const k of far.I) shade.I.push(k + b0)
-    let m = levels(ctx, [far], [], mat, `${name} ${i}`); grp.add(m); const have = [far], c = m.geometry.boundingBox!.getCenter(new THREE.Vector3())
-    for (const l of low ? [1] : [1, 0]) { const next = mesh(); later.push({ x: c.x, z: c.z, go: skinSlowly(blocks, l, heightAt, next, only), done() { have.unshift(next); const was = m; m = levels(ctx, [...have], low ? [30] : have.length > 2 ? [20, 62] : [62], mat, was.name); grp.add(m); grp.remove(was); was.geometry.dispose() } }) }
+    const tile: Tile = { indices: t, low, far: pack([far]) }
+    const stone = levels(ctx, tile.far, [], mat, `${name} ${i}`); grp.add(stone)
+    const { x, z } = tile.far.box.getCenter(new THREE.Vector3())
+    let sod: THREE.Mesh | undefined
+    const tufts = (data: Packed) => {
+      const b = levels(ctx, data, low ? [30] : [16, 60], leaf, `${name} blades ${i}`)
+      b.userData.noReflect = true; grp.add(b)
+    }
+    later.push({ x, z, blocks, tile, done(data) {
+      grp.add(levels(ctx, data.stone, low ? [30] : [20, 62], mat, stone.name))
+      grp.remove(stone); stone.geometry.dispose()
+      if (sod && data.sod) {
+        grp.add(levels(ctx, data.sod, [30, 420], grass, sod.name))
+        grp.remove(sod); sod.geometry.dispose()
+      }
+      if (data.tufts) tufts(data.tufts)
+    } })
     if (o.bare) continue; yield
     const T = turf(blocks, 1, heightAt, only); if (!T.I.length) continue; yield
-    const sod = levels(ctx, [T], [low ? 160 : 420], grass, `${name} turf ${i}`); grp.add(sod); T.roots.forEach(([x, y, z], k) => { if (k % 2 === 0) ledges.push([x, y, z]) })
-    const tufts = (roots: typeof T.roots) => { if (o.blade === 0) return; const thin = roots.filter((_, k) => k % 2 === 0), b = levels(ctx, low ? [blades(thin, 5, .34, i + 3)] : [blades(roots, 7, o.blade ?? .34, i + 3), blades(thin, 4, (o.blade ?? .34) * 1.25, i + 3)], low ? [30] : [16, 60], leaf, `${name} blades ${i}`); b.userData.noReflect = true; grp.add(b) }
-    if (low) tufts(T.roots); else { const one: Turf = { ...mesh(), roots: [] }; later.push({ x: c.x, z: c.z, go: (function* () { for (const k of only) { const p = turf(blocks, 0, heightAt, new Set([k])), n = one.P.length / 3; for (const v of p.P) one.P.push(v); for (const v of p.N) one.N.push(v); for (const v of p.S) one.S.push(v); for (const v of p.I) one.I.push(v + n); one.roots.push(...p.roots); yield } })(), done() { grp.add(levels(ctx, [one, T], [30, 420], grass, sod.name)); grp.remove(sod); sod.geometry.dispose(); tufts(one.roots) } }) }
+    const coarse = pack([T])
+    sod = levels(ctx, coarse, [low ? 160 : 420], grass, `${name} turf ${i}`); grp.add(sod)
+    T.roots.forEach(([x, y, z], k) => { if (k % 2 === 0) ledges.push([x, y, z]) })
+    if (!low) tile.cover = { coarse, blade: o.blade ?? .34, seed: i + 3 }
+    else if (o.blade !== 0) tufts(pack([blades(T.roots.filter((_, k) => k % 2 === 0), 5, .34, i + 3)]))
   }
   const cast = shadowProxy(new THREE.Mesh(geometry(shade), new THREE.MeshBasicMaterial())); cast.name = name + ':shadow'; if (low) shadowRule(cast, { within: 45 }); grp.add(cast)
 }
-/** The finest level is shaped after the game has started, a few milliseconds a frame, nearest first. */
-const later: { x: number; z: number; go: Generator<void, void>; done(): void }[] = []
+/** One tile in flight at a time. The coarse mesh, solid ground and shadows
+ * are already present. Keep the job until installation so a failed worker
+ * can finish the very same tile with the time-sliced path. */
+interface Job { x: number; z: number; blocks: Block[]; tile: Tile; done(data: Detail): void }
+const later: Job[] = []
+let worker: Worker | null = null, groups: Block[][] = [], active: Job | undefined
+let ready: Detail | undefined, fallback: Generator<void, Detail> | undefined, timer = 0
+function stopWorker() {
+  clearTimeout(timer); worker?.terminate(); worker = null; groups = []
+}
+function startWorker() {
+  if (!later.length || typeof Worker === 'undefined') return
+  try {
+    worker = new Worker(new URL('./detail.worker.ts', import.meta.url), { type: 'module' })
+    worker.onerror = e => { e.preventDefault(); stopWorker() }
+    worker.onmessageerror = stopWorker
+    worker.onmessage = ({ data }: MessageEvent<Detail>) => { clearTimeout(timer); ready = data }
+    groups = [...new Set(later.map(job => job.blocks))]
+    // Keep the Float32 crown samples used for the coarse turf and collision
+    // surface. Newly evaluating a cold sample gives a slightly different height.
+    const tops = new Map<Cut[], Float32Array>()
+    for (const blocks of groups) for (const b of blocks) for (const cuts of b.solids) tops.set(cuts, mass(cuts).map)
+    worker.postMessage({ heights: heightGrid, groups, tops })
+  } catch { stopWorker() }
+}
 export function tendRock(ctx: Ctx) {
   if (ctx.space.id === 'world' && !ctx.player.carried) keepOut(ctx)
-  if (!later.length) return; const p = ctx.player.position, t0 = performance.now(), most = /[?&]test=1/.test(location.search) ? 60 : 3
-  let at = 0, best = 1e9; later.forEach((l, i) => { const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < best - .1) { best = d; at = i } }); const l = later[at]
-  do if (l.go.next().done) { l.done(); later.splice(at, 1); return } while (performance.now() - t0 < most)
+  if (!later.length) return
+  if (!active) {
+    const p = ctx.player.position
+    let best = Infinity
+    for (const job of later) {
+      const d = Math.hypot(job.x - p.x, job.z - p.z)
+      if (d < best - .1) { best = d; active = job }
+    }
+    if (worker && active) {
+      try {
+        timer = window.setTimeout(stopWorker, 30000)
+        worker.postMessage({ group: groups.indexOf(active.blocks), tile: active.tile })
+      } catch { stopWorker() }
+    }
+  }
+  if (!active || (worker && !ready)) return
+  if (!ready) {
+    fallback ??= refine(active.blocks, active.tile, heightAt)
+    const start = performance.now(), most = /[?&]test=1/.test(location.search) ? 60 : 3
+    do {
+      const step = fallback.next()
+      if (step.done) { ready = step.value; break }
+    } while (performance.now() - start < most)
+    if (!ready) return
+    fallback = undefined; took.local++
+  } else took.background++
+  active.done(ready); later.splice(later.indexOf(active), 1)
+  active = ready = undefined
+  if (!later.length) stopWorker()
 }
 /** Spots on open treads, for anything that wants to grow there. */
 export const ledges: [number, number, number][] = []
@@ -87,10 +153,10 @@ function* raising(ctx: Ctx, grp: THREE.Object3D, name: string, f: Hill, o: Dress
 }
 const jobs: Generator<void, void>[] = []
 /** Does what raise() and settle() were asked for, 12 ms at a time, so that loading goes on breathing. */
-export async function buildRock() { for (let g; (g = jobs.shift());) for (;;) { const t0 = performance.now(); let done = false; do done = !!g.next().done; while (!done && performance.now() - t0 < 12); const ms = performance.now() - t0; took.ms += ms; took.longest = Math.max(took.longest, ms); if (done) break; await breathe() } }
+export async function buildRock() { for (let g; (g = jobs.shift());) for (;;) { const t0 = performance.now(); let done = false; do done = !!g.next().done; while (!done && performance.now() - t0 < 12); const ms = performance.now() - t0; took.ms += ms; took.longest = Math.max(took.longest, ms); if (done) break; await breathe() } startWorker() }
 const pipe = new MessageChannel(), waiting: (() => void)[] = []; pipe.port1.onmessage = () => waiting.shift()?.(); const breathe = () => new Promise<void>(r => { waiting.push(r); pipe.port2.postMessage(0) })
 /** Milliseconds spent stacking, for the budget. */
-export const took = { ms: 0, longest: 0, blocks: [] as Block[] }; (globalThis as any).__rock = took
+export const took = { ms: 0, longest: 0, background: 0, local: 0, get pending() { return later.length }, blocks: [] as Block[] }; (globalThis as any).__rock = took
 /** How far the ground falls away under a stone: on a slope it sits deeper, on a wall it cannot sit at all. */
 const slump = (x: number, z: number, s: number) => { const h = Math.max(heightAt(x, z), -.9); let d = 0; for (let a = 0; a < 6; a++) d = Math.max(d, h - Math.max(heightAt(x + Math.cos(a * 1.047) * s * .8, z + Math.sin(a * 1.047) * s * .8), -.9)); return d }
 /** Loose stones, each its own shape: spots of [x, z, half width, metres its middle stands above the ground]. */

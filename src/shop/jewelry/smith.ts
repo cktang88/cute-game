@@ -27,13 +27,14 @@ export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
     sh.uniforms.uStudio = { value: studioEnv() }
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uStudio;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { vec3 rd = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); vec2 su = vec2(atan(rd.z, rd.x) * .15915494 + .5, asin(clamp(rd.y, -1., 1.)) * .31830989 + .5);
-        float fr = pow(1. - saturate(dot(normal, geometryViewDir)), 5.), lod = sqrt(material.roughness) * 6. - .8 + log2(1. + length(fwidth(normal)) * 24.) * .5;
+        float fr = pow(1. - saturate(dot(normal, geometryViewDir)), 5.), turn = length(fwidth(normal)), lod = sqrt(material.roughness) * 6. - .8 + log2(1. + turn * 24.) * mix(.5, 1.25, smoothstep(.25, 1.2, turn)); // a wire one or two points wide takes the light of the whole room, not one spark of it
         vec3 room = max(textureLod(uStudio, su, max(0., lod)).rgb, textureLod(uStudio, su, 12.).rgb * (.17 + .1 * normal.y)); room = max(mix(room, room * room * 1.55 / (.5 + room), .6), textureLod(uStudio, su, 5.).rgb * .18 + textureLod(uStudio, su, 12.).rgb * (.17 + .1 * normal.y)); // darks darker, lights as they were
         #if NUM_HEMI_LIGHTS > 0
           { vec3 sky = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, smoothstep(-.35, .45, rd.y)); room *= mix(vec3(1.), sky / max(.001, dot(sky, vec3(.3, .6, .1))), .38); } // the place it is in: blue from above, warm or green from below
         #endif
         room *= mix(.42, 1., smoothstep(.12, .8, dot(vColor.rgb, vec3(.34)))); room = mix(room, room*.55 + textureLod(uStudio, su, 5.).rgb*.42 + textureLod(uStudio, su, 12.).rgb*.3, jwBroad) * mix(vec3(.3,.21,.16), vec3(1.), jwRelief); { float y = dot(room, vec3(.3,.55,.15)); room *= mix(.62, 1.12, smoothstep(.12, .95, y)); } // // little gets into a corner, and less gets out
-        reflectedLight.indirectSpecular = mix(material.specularColorBlended, vec3(1.), fr * .6) * room * envMapIntensity; } // even a flat face keeps some of the room's light`)
+        float tiny = smoothstep(.35, 1.1, turn); vec3 calm = textureLod(uStudio, su, 5.).rgb * .75 + textureLod(uStudio, su, 12.).rgb * .8; room = mix(room, calm, tiny * .8); reflectedLight.directSpecular *= 1. - .85 * tiny; vec3 own = mix(material.specularColorBlended, diffuse * .92, tiny * .7); // too small to hold a picture: one quiet colour, not sparks
+        reflectedLight.indirectSpecular = mix(own, vec3(1.), fr * .6 * (1. - tiny)) * room * envMapIntensity; } // even a flat face keeps some of the room's light`)
     // old gold: a soft skin of hammer marks and sand, fixed to the piece
     if (!old) { // not a mirror: a hand has been over it
       CARRY(sh)
@@ -41,7 +42,7 @@ export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
     CARRY(sh)
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', CHASE).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF + '{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = sin(vObj*610.+sin(vObj.zxy*370.)*2.)*(1.-smoothstep(.0008,.004,fwidth(vObj.x)+fwidth(vObj.y))); normal = normalize(normal + a*.06 + b*.035); }')
   }
-  if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal4' + (old ? '-old' : '')
+  if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal7' + (old ? '-old' : '')
   mats.set(k, r); return r
 }
 /** Pearl, enamel and silk: the things a piece is made of that are neither metal nor stone. */
@@ -206,7 +207,7 @@ export class Smith {
   }
   /** A wire along points: drawn metal, or three plaited blades of grass. taper 0..1 thins the ends. */
   wire(pts: THREE.Vector3[], w0: number, o: { closed?: boolean; taper?: number; m?: THREE.Matrix4; flat?: number; seg?: number; wood?: boolean } = {}) {
-    const r = this.worn ? Math.max(w0, 0.0085) : w0, curve = new THREE.CatmullRomCurve3(pts, o.closed), seg = o.seg ?? Math.max(12, Math.min(110, Math.round(curve.getLength() / r * 0.9)))
+    const r = this.worn ? Math.max(w0, 0.0112) : w0, curve = new THREE.CatmullRomCurve3(pts, o.closed), seg = o.seg ?? Math.max(12, Math.min(110, Math.round(curve.getLength() / r * 0.9)))
     if (this.metal !== 'grass' || o.wood || r < 0.012) { this.put(tube(curve, this.far ? Math.max(o.closed ? 8 : 2, Math.round(seg * 0.6)) : seg, r * (this.metal === 'grass' ? 1.1 : 1), this.far ? 5 : 8, !!o.closed, o.taper ?? 0), o.wood ? WOOD[this.n++ % 3] : GRASS[this.n++ % 4], o.m); return }
     const fr = curve.computeFrenetFrames(seg * 2, !!o.closed), L = curve.getLength(), turns = Math.max(2, Math.round(L / (r * 7)))
     for (let k = 0; k < 3; k++) {
@@ -249,7 +250,7 @@ export class Smith {
   /** From a stone's middle to the middle of the eye it hangs by. */
   eyeOut(st: Stone, full: number, a: number, R = 0.016) { return Math.max(this.reach(st, full, a) + R * 0.55, rimOf(st.cut, a) * full * SCALE[this.kindOf(st, full)] + R * 1.224) }
   /** A closed ring of round wire. `axis` is the way you would look through it. */
-  eye(c: THREE.Vector3, axis: THREE.Vector3, R: number, r: number, stretch?: THREE.Vector3) { const g = new THREE.TorusGeometry(R, this.worn ? Math.max(r, 0.0065) : r, 8, 22), u = axis.clone().normalize(), y = stretch ? stretch.clone().addScaledVector(u, -stretch.dot(u)).normalize() : (Math.abs(u.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0)).addScaledVector(u, -(Math.abs(u.y) > 0.9 ? u.x : u.y)).normalize(); this.put(g, WOOD[this.n++ % 3], new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, u), y, u).setPosition(c)) }
+  eye(c: THREE.Vector3, axis: THREE.Vector3, R: number, r: number, stretch?: THREE.Vector3) { const g = new THREE.TorusGeometry(R, this.worn ? Math.max(r, 0.0085) : r, 8, 22), u = axis.clone().normalize(), y = stretch ? stretch.clone().addScaledVector(u, -stretch.dot(u)).normalize() : (Math.abs(u.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0)).addScaledVector(u, -(Math.abs(u.y) > 0.9 ? u.x : u.y)).normalize(); this.put(g, WOOD[this.n++ % 3], new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, u), y, u).setPosition(c)) }
   /** A jump ring through an eye at `from`, and where the eye under it must be: every ring lies on the wire of the next, as they do when they hang. */
   jump(from: THREE.Vector3, way: THREE.Vector3, axis: THREE.Vector3, R = 0.016, r = 0.005, Rj = R * 1.1, rj = r, to = R, tr = r) {
     const d = way.clone().normalize(), c = from.clone().addScaledVector(d, R - r + Rj - rj + 0.0006); this.eye(c, axis, Rj, rj); return c.clone().addScaledVector(d, to - tr + Rj - rj - 0.0006)

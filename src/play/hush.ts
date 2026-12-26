@@ -4,11 +4,15 @@ import type { Carry, Ctx } from '../core/types.ts'
 import { dev } from '../core/dev.ts'
 import { quiet } from '../core/interact.ts'
 import { Batch } from '../explore/kit.ts'
-import { uber } from '../explore/material.ts'
+import { uber, uberDouble } from '../explore/material.ts'
 import { clearGround } from '../world/flora/api.ts'
 import { removeShrubs } from '../world/flora/scatter.ts'
+import { flown } from '../explore/places/farm.ts'
 import { heightAt } from '../world/layout.ts'
 import { bar } from './bar.ts'
+import { leads } from '../core/leads.ts'
+import { feather, plume, plumes } from './feathers.ts'
+import { KITE } from './kite.ts'
 interface Kind { id: string; at: number; back: string; front: string; cap: string; wing: string; bill: string; s: number; tail: number; crest?: string; patch?: string; r: number; a: number; night?: boolean; say: string }
 /** who comes, after how many seconds of stillness, and how near */
 const KINDS: Kind[] = [
@@ -41,15 +45,34 @@ function sit(ctx: Ctx) {
   } }
   ctx.player.carry(c); ctx.ui.toast('Keep quite still, and the wood forgets that you are here. You may look about.', { kind: 'info' })
 }
+/** What a bird has left, where it stood: one feather from each, the first time only. */
+const down = new Map<string, THREE.Mesh>(), lying = V().set(0, -99, 0); let nearest = ''
+const lies = (id: string) => S.seen.includes(id) && !plumes.have.includes(id)
+function litter(ctx: Ctx) {
+  const P = ctx.player.position, by = ctx.space.id === 'world' && Math.hypot(P.x - AT.x, P.z - AT.z) < 60; nearest = ''; let best = 1.7
+  for (const k of KINDS) { let m = down.get(k.id); if (!by || !lies(k.id)) { if (m) { m.removeFromParent(); m.geometry.dispose(); down.delete(k.id) } continue }
+    if (!m) { const b = new Batch(860), a = AT.yaw + k.a; b.push(0, 0, 0, 0, -Math.PI / 2 + 0.16); feather(b, k.id, 0.3 + 0.07 * k.s); b.pop(); m = b.mesh(uberDouble); m.name = 'play:feather'; m.position.set(AT.x + Math.sin(a) * k.r, 0, AT.z + Math.cos(a) * k.r); m.position.y = ctx.spaces.world.groundAt(m.position.x, m.position.z) + 0.035; m.rotation.y = k.at; ctx.spaces.world.scene.add(m); down.set(k.id, m) }
+    m.visible = !birds.some(q => q.k === k && q.mode === 'here'); const d = Math.hypot(P.x - m.position.x, P.z - m.position.z); if (m.visible && d < best) { best = d; nearest = k.id; lying.copy(m.position) } }
+  if (!nearest) lying.set(0, -99, 0)
+}
+async function take(ctx: Ctx) {
+  const id = nearest, p = plume(id); if (!p) return; await ctx.player.act('pick', lying.clone()); if (!lies(id)) return; plumes.have.push(id); if (id === 'jay') ctx.inventory.add('feather', 1); ctx.audio.play('rustle', { pitch: 2, volume: 0.3 }); ctx.ui.toast(p.say, { kind: 'good' })
+  if (plumes.have.length === 1) ctx.ui.toast('A kite would wear a feather well. Kites are made on Kite Overlook.', { kind: 'info' }); ctx.save.write()
+}
 export function hush(ctx: Ctx) {
   AT.yaw = Math.atan2(-129.5 - AT.x, 14.5 - AT.z); const y = heightAt(AT.x, AT.z); seat.set(AT.x, y + 0.42, AT.z); for (const d of [0, 1.6, 3]) { const x = AT.x + Math.sin(AT.yaw) * d, z = AT.z + Math.cos(AT.yaw) * d; removeShrubs(x, z, 1.8); clearGround(x, z, 1.5) }
   { const b = new Batch(849); b.use('bark', '#6f5a46', { moss: 0.5 }); b.lathe([[0.44, -0.2], [0.36, 0.06], [0.33, 0.38], [0.3, 0.41]], 0, 0, 0, 18, 0.12); b.use('wood', '#b89468', { moss: 0.1 }); b.lathe([[0.31, 0.405], [0, 0.415]], 0, 0, 0, 18, 0.1); for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.4; b.use('bark', '#6f5a46', { moss: 0.6 }); b.tube([[Math.cos(a) * 0.28, 0.16, Math.sin(a) * 0.28], [Math.cos(a) * 0.5, 0.02, Math.sin(a) * 0.5], [Math.cos(a) * 0.75, -0.12, Math.sin(a) * 0.75]], t => 0.1 * (1 - t * 0.6), 7) } const m = b.mesh(uber); m.name = 'play:stump'; m.position.set(AT.x, y, AT.z); ctx.spaces.world.scene.add(m); ctx.spaces.world.colliders.add({ kind: 'circle', x: AT.x, z: AT.z, r: 0.34, y1: y + 0.45 }) }
   ctx.interactables.add({ space: 'world', position: seat.clone(), radius: 1.9, priority: 1, prompt: () => S.on || S.t < 0.6 ? null : 'Sit still for a while', interact: () => sit(ctx) })
-  ctx.save.slice('hush', { save: () => ({ seen: S.seen }), load: (d: { seen?: string[] }) => { S.seen = d.seen ?? [] } })
-  dev({ group: 'Activities', label: 'Hushwood, sitting still', find: 'hushwood birds still stump', state: () => `${S.seen.length} of ${KINDS.length}`, actions: { Go: c => c.player.teleport(AT.x + Math.sin(AT.yaw) * 1.3, AT.z + Math.cos(AT.yaw) * 1.3, AT.yaw + Math.PI), 'Everybody comes': () => { S.still = 70 } } })
+  ctx.save.slice('hush', { save: () => ({ seen: S.seen, took: plumes.have }), load: (d: { seen?: string[]; took?: string[] }) => { S.seen = d.seen ?? []; plumes.have = d.took ?? [] } })
+  ctx.interactables.add({ space: 'world', position: lying, radius: 1.7, priority: 2, prompt: () => S.on || !nearest ? null : 'Pick up the feather', interact: () => { void take(ctx) } })
+  { const n = () => plumes.have.length, owl = () => plumes.have.includes('owl'), stump = () => ({ x: AT.x, z: AT.z }), crate = () => flown.crate ? { x: flown.crate.x, z: flown.crate.z } : null, night = () => ctx.clock.night > 0.5
+    leads.add({ id: 'feathers', title: 'Seven feathers', at: stump, status: () => KITE.signs.length > 5 ? 'done' : S.seen.length ? 'open' : 'hidden', steps: () => {
+      const day = plumes.have.filter(i => i !== 'owl').length, s = [{ text: 'Sit still in Hushwood by day, and pick up what the birds leave', count: `${day} of 6`, done: day > 5 || owl(), at: stump() }, { text: owl() || night() ? 'Sit still in Hushwood at night' : 'Sit still in Hushwood once it is dark', done: owl(), at: stump() }]
+      if (owl()) s.push({ text: 'Put the owl\'s feather on your kite, at Kite Overlook', done: KITE.mine?.f === 'owl', at: crate()! }, { text: night() ? 'Fly your kite, high, and see what an owl sees' : 'Fly your kite once it is dark', done: false, count: KITE.signs.length ? `${KITE.signs.length} of 6 lights` : '', at: crate()! }); return s } }) }
+  dev({ group: 'Activities', label: 'Hushwood, sitting still', find: 'hushwood birds still stump', state: () => `${S.seen.length} of ${KINDS.length}`, actions: { Go: c => c.player.teleport(AT.x + Math.sin(AT.yaw) * 1.3, AT.z + Math.cos(AT.yaw) * 1.3, AT.yaw + Math.PI), 'Everybody comes': () => { S.still = 70 }, 'All feathers lie there': () => { S.seen = KINDS.map(k => k.id); plumes.have = [] }, 'All feathers in the bag': () => { S.seen = KINDS.map(k => k.id); plumes.have = [...S.seen] } } })
 }
 export function hushTick(ctx: Ctx, dt: number) {
-  if (!S.on) S.t += dt; if (S.on && !birds.length) { birds = KINDS.map(bird); for (const q of birds) ctx.spaces.world.scene.add(q.g) } if (!birds.length) return; hands = null; const dark = ctx.clock.night > 0.5
+  if (!S.on) S.t += dt; litter(ctx); if (S.on && !birds.length) { birds = KINDS.map(bird); for (const q of birds) ctx.spaces.world.scene.add(q.g) } if (!birds.length) return; hands = null; const dark = ctx.clock.night > 0.5
   for (const q of birds) {
     if (q.mode === 'away') { if (S.on && !!q.k.night === dark && S.still > q.k.at) come(q); continue } const g = q.g, P = g.position; q.t += dt
     if (q.mode === 'come' || q.mode === 'go') {
@@ -64,4 +87,4 @@ export function hushTick(ctx: Ctx, dt: number) {
     g.rotation.y += Math.atan2(Math.sin(q.yaw - g.rotation.y), Math.cos(q.yaw - g.rotation.y)) * (1 - Math.exp(-dt * 14)); const pk = Math.sin(ctx.time * 1.7 + q.k.at * 3); g.rotation.x = !near && pk > 0.86 ? 0.75 * Math.abs(Math.sin(ctx.time * 9)) : q.k.id === 'wagtail' ? Math.sin(ctx.time * 11) * 0.07 : 0
   }
 }
-export const hushTest = { S, AT, get birds() { return birds.filter(b => b.mode === 'here').map(b => b.k.id) } }
+export const hushTest = { S, AT, plumes, down, get birds() { return birds.filter(b => b.mode === 'here').map(b => b.k.id) } }

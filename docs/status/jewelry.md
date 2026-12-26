@@ -8,6 +8,8 @@ What is here (`src/shop/jewelry`): 13 forms, 108 designs, 4 sizes, 8 chains.
 - Contact sheets: `src/shop/dev/gallery.html`, worn: `src/shop/dev/worn.html` (views head, chest, bust, paw, leg, tail, all).
 
 - The full count, `--n 5000 --top 40` (four workers, 4 to 6 minutes): 0 faults at the last run. Run it before pushing new designs.
+- Cost and shimmer: `src/shop/dev/cost.mjs`. All the metal of a full stall is about 2% of a frame (software rendering, medium). It also walks the camera past the hero at 5 m.
+- Worn at 5 m: chains have fewer and bigger links than on the bench, wire is thicker, and metal too small to hold a picture goes to one quiet colour. Rings and bracelets go round the paw, not the wrist: the skin at the wrist is wrung thin when the arm hangs.
 - As the player sees it: `src/shop/dev/seen.mjs` (the hero wearing pieces in the running game) and `src/shop/dev/stall.mjs` (the stall). Judge metal there, not in the dev pages, whose light is stronger.
 - Worn: earrings hang from the lower edge of the ear (frog and owl: the side of the head), pins sit in the hair in front of the left ear, the buckle is on a real belt, fur lies flat and darker under a piece, paws keep clear, and the scarf comes off for a necklace, lock or clasp. Not looked at on the new keepers.
 
@@ -17,7 +19,7 @@ Worn has judge rounds of its own: 3.5, 3, 4, then 4 (fourth round: craft 6, prop
 
 Metal and stone: broad metal is chased with raised scrolls over a dark ground, thin wire stays polished, enamel lies over the same work, cut stones show light beside dark, cabochons hold a window. Shaders in `smith.ts` and `gems.ts`.
 
-`node src/shop/dev/fit.mjs` dresses all twelve animals in all 108 designs and measures them on the bent skin (1,296 dressings, 5 to 7 minutes). It did not look for stones that had lost their metal until the end of December; two hairpins had them on every animal, now fixed and tested. Open: 10 dressings with more than a third of their stones partly in the skin (rings cocktail, open, beads; brooch fibula; anklet charm; ear cuff wing), left alone: in the four looked at, the hidden stones are on the far side. The test allows for the length of the coat, and knows one of each design on one size of animal.
+`node src/shop/dev/fit.mjs` dresses all twelve animals in all 108 designs and measures them on the bent skin (1,296 dressings, 5 to 7 minutes). It did not look for stones that had lost their metal until the end of December; two hairpins had them on every animal, now fixed and tested. Open: see the last run; what is left is stones partly in the skin, mostly bracelets on the thicker paws. The test allows for the length of the coat, and knows one of each design on one size of animal.
 
 The bench by real keys and mouse: `node src/shop/dev/keys.mjs` (letter, Esc and reload at the wheel, empty bag, full bag, every form and design pressed, thirteen pieces made, wearing, an old save).
 
@@ -25,4 +27,4 @@ Developer mode, Jewelry, "Try every design": all 108 on one page, in every size 
 
 Pearl, sea glass and carnelian can be set (only with `?wide`, and the bench shows them once one is in the bag). Pearl and sea glass are never cut with corners.
 
-Still to do: earrings hooked through the ear itself; a ring that closes; fur over the edges and tight shadows; thicker chains and strands when worn; judge rounds for the forms never judged; drops that swing on the bench and when worn; a blind player at the bench; the other gems and metals of the wide country, and the great heart settings.
+Still to do: a blind player at the bench, then the fifth worn round and the forms never judged; judge rounds for the forms never judged; drops that swing on the bench and when worn; the other gems and metals of the wide country, and the great heart settings.
