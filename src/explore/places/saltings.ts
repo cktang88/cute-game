@@ -232,7 +232,7 @@ function stair(ctx: Ctx) {
   stairway.good = () => rise() === NP; stairway.set = k => { T['sa-moon'] = k; level = wl(k) }
   const place = () => { stairway.level = level; stairway.n = n(); pil.forEach((q, i) => { q.y = topOf(i); q.m.position.y = G + q.y + (pin(i) === null ? Math.sin(ctx.time * 1.3 + i * 1.7) * .03 : 0); q.c.y1 = G + q.y - .05; q.c.y0 = G + q.y - 6 }); top.position.y = G + level; side.visible = level > RIM; side.scale.y = Math.max(.01, level - RIM); side.position.y = G + RIM; const e = ma((level - wl(0)) / (wl(7) - wl(0))), h = hoop(e); moon.position.set(h[0], G + h[1], h[2]); moon.rotation.set(0, mBase, -e * 2) }
   const go = (k: number) => { if (moving) return; moving = true; const a = level, z = wl(k), secs = k ? 1.9 : 3.4; T['sa-moon'] = k; const at = p.world(0, G + 2, 0); ctx.audio.play(k ? 'water' : 'splash', { at, pitch: .6 }); over(secs, t => { level = a + (z - a) * ease(t) }, () => { moving = false; level = z }) }
-  /** not through the wall, from the sand */ const upHere = () => ctx.player.position.y > G + RIM - .6
+  /** not through the wall, from the sand */ let hinting = false; const upHere = () => hinting || ctx.player.position.y > G + RIM - .6
   /** the first times: a look at the pool while the moon goes up, so that one sees what follows it; and once more when a pin has been put in */
   const look = (k: number) => { const pinned = pil.some((_, i) => pin(i) !== null), key = pinned ? 'sa-seen-pin' : 'sa-seen', n = T[key] ?? 0; if (n >= (pinned ? 1 : 2) || found.has('sign-water')) return; T[key] = n + 1; gaze(ctx, p.world(Math.sin(ta + .55) * 13.5, G + 8.2, Math.cos(ta + .55) * 13.5), p.world(0, G + 1.8 + k * .3, 0), 2.7, 46); if (pinned) later(1.1, () => ctx.ui.toast('What is pinned stays. The others rise with the water.')) }
   const ta = way + .72, tw = (r: number, a: number, y: number): P3 => [Math.sin(a) * r, G + y, Math.cos(a) * r]
@@ -257,15 +257,16 @@ function stair(ctx: Ctx) {
     if (!stairway.good()) { ctx.audio.play('set', { pitch: .5 }); ctx.ui.toast(`It hums, and the hum runs down the pillars as far as number ${rise() + 1}, and stops.`); return }
     found.add('sign-water'); ctx.audio.play('solved'); lit.show(true); dark.show(false); const at = p.world(...tq(0, G + GOAL + 1.4, 1.2)); reward(ctx, 'sa-stair', 'ks-tide', at, 'The sign of Water. You have seen it before, a long way from here.'); gaze(ctx, p.world(...tq(7, G + GOAL + 5, 12)), p.world(0, G + 4.5, 0), 5, 46) })
   const after = () => { lit.show(done()); dark.show(!done()) }; after(); let was = done()
-  p.movers.push(c => { place(); if (was !== done()) { was = done(); after() } const k = c.clock.night; void k })
-  const parts: Part[] = [
+  p.movers.push(c => { place(); if (was !== done()) { was = done(); after() } void c })
+  // the hints know the next step from below as well, where the wheel and the pins have no prompt
+  const parts: Part[] = ([
     { ...use(disc, () => rise() === NP && level < 1.4, 'There is a stair now. Go down the steps inside the wall to the landing, then hop from pillar to pillar, up to the disc in the tower.'), go: undefined },
     use(down, () => rise() === NP && n() > 1 && n() < 7, 'All six pillars stand like a stair. Let the moon go down, and the water goes with it.'), use(up, () => rise() === NP && n() === 7, 'All six pillars stand like a stair. Let the moon go down, and the water goes with it.'),
     ...Array.from({ length: NP }, (_, i) => use(byPillar(i).use, () => rise() === i && pin(i) === null && n() === i, () => `The pillars float. Put pin ${i + 1} in now, and pillar ${i + 1} stays at this height when the water moves on.`)),
     use(up, () => rise() < NP && n() < rise(), 'Wind the moon up one notch. The water follows it, and the pillars that are not pinned rise with the water.'),
     { ...use(up, () => rise() < NP && n() > rise(), 'The water is higher than the next pillar should stand. Let the moon go down, and begin with the lowest one.'), go: () => go(0) },
     ...Array.from({ length: NP }, (_, i) => use(byPillar(i).use, () => rise() === i && pin(i) !== null, `Pillar ${i + 1} is pinned too high to be the next step. Free it.`)),
-  ]
+  ] as Part[]).map((q, i) => ({ ...q, when: () => { hinting = true; try { return q.when() } finally { hinting = false } }, say: () => (i && !upHere() ? 'The steps lead up to the rim; the wheel and the pins are there. ' : '') + (typeof q.say === 'function' ? q.say() : q.say) }))
   puzzle({ id: 'tidestair', lead: 'p-tidestair', x: p.ox, z: p.oz, r: 13, from: () => p.world(Math.sin(way) * 17, G + 5.6, Math.cos(way) * 17), to: () => p.world(0, G + GOAL + 1, 0), done, over: done, key: () => rise() * 10 + n(), parts }, 'The drowned stair', () => [{ text: 'Make a stair of the six pillars', count: `${right()} of ${NP}`, done: rise() === NP || done(), at: { x: p.ox, z: p.oz } }, { text: 'Walk up to the disc in the tower', done: done(), at: { x: p.ox, z: p.oz } }])
   dev({ group: 'Puzzles', label: 'The drowned stair', find: 'tide pillars moon water sign saltings', state: () => done() ? 'Solved' : `${rise()} of ${NP} pillars right, moon at ${n()}`, actions: { Go: c => c.player.teleport(p.ox + Math.sin(way) * 16, p.oz + Math.cos(way) * 16, way + Math.PI), Reset: () => { forget('sa-'); found.delete('sign-water'); level = wl(0); pins.forEach(q => q.show()) }, Solve: () => { for (let i = 0; i < NP; i++) T['sa-p' + i] = i + 1; T['sa-moon'] = 0; level = wl(0); pins.forEach(q => q.show()) } } })
   p.finish()
