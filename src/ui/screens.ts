@@ -34,7 +34,11 @@ export class Title {
   }
   begin() {
     if (!this.on) return; const c = this.ctx; c.clock.paused = false
-    if (this.fresh) { this.fresh = false; (window as any).__nosave = false; const f = document.getElementById('fade')!; f.classList.add('on'); this.close(); this.on = true; setTimeout(() => { c.clock.hour = this.hour; this.on = false; this.leave = 0; setTimeout(() => { f.classList.remove('on'); this.unlock?.() }, 500) }, 420); return }
+    // a fade, not a flight: somebody who left off at the springs would be thrown 150 m through the trees in two seconds
+    const first = this.fresh, p = c.player.position; if (first || settings.calmCamera || settings.reducedMotion || c.space.id !== 'world' || Math.hypot(p.x - 3, p.z - 92.5) > 30) {
+      this.fresh = false; if (first) (window as any).__nosave = false; const f = document.getElementById('fade')!; f.classList.add('on'); this.close(); this.on = true
+      setTimeout(() => { if (first) c.clock.hour = this.hour; this.on = false; this.leave = 0; setTimeout(() => { f.classList.remove('on'); this.unlock?.() }, 500) }, 420); return
+    }
     this.on = false; this.leave = 1; this.unlock?.(); this.close()
   }
   private close() { this.ctx.audio.play('ui-open'); const e = this.e!; e.classList.add('out'); e.inert = true; setTimeout(() => e.remove(), 900); document.documentElement.classList.remove('at-title'); (document.activeElement as HTMLElement)?.blur?.() }
