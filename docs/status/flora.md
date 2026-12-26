@@ -233,3 +233,23 @@ The director passed the cedars by eye. New floor: sword ferns in deep beds (`bed
 - `forestStands(x, z, r)` in api.ts: do all giants within r metres stand yet? For the gate at the pass. On foot the plants are built from about 90 m before the gate already, so nothing had to start earlier.
 - An instance's turn must stay below a full circle: more means a slope to the shader (it bent the first logs into the air).
 - Still open: the soil itself is smooth and orange-brown (ground shader, wide country); ferns on the steep stream banks stay few until the drawn ground follows `heightAt` there.
+
+## The Saltings, second round of 26 December
+Two fresh blind judges on six views, the second on what is on main. **Not passed.**
+
+| | before | first | second |
+|---|---|---|---|
+| distant shrubs | 4 | 4.5 | 4.5 |
+| shore pine | 5 | 5 | 5 |
+| turf | 5 | 5.5 | 5.5 |
+| gorse | 6 | 6 | 6 |
+| hawthorn | 5 | 4 | 4.5 |
+| marsh foreground | 5 | 5.5 | 6 |
+| grouping | 4 | 4.5 | 5 |
+
+- Done: long hay in drifts with short turf between (`stand`, `lawn` in grass.ts), worn grass instead of bare ground on the sledge runs (`runs.ts`), gorse keeps its shape beyond 17 m, hawthorn olive and in cushions, far fewer red specks on the hill.
+- Both judges ask first for the same thing: crowns as a few solid clumps with a bright top and a dark underside, small leaves only at the edge (thickets, pines, hawthorns). Then: bare-looking short turf at (203,441), a shore belt of reeds along the banks at (-107,402), low plants at the feet of the pines.
+- Whole frame in six views: high 1.4 to 2.6M, medium 0.8 to 2.0M; low not measured again.
+
+## Elderwood, the two heavy views measured again
+(-430,-94) east: high 3.4M, medium 2.6M, low 1.85M, so over the limit on medium and low. In a count of a like frame the terrain mesh was by far the largest part (about 2.2M of its triangles); my plants there are 0.84M, 0.46M, 0.26M. (-586,-206): 1.9M, 1.2M, 0.5M, within.
