@@ -79,6 +79,7 @@ export interface PlayerApi {
   spring(up: number): void
   carry(c: Carry | null, leave?: THREE.Vector3): void
   readonly carried: Carry | null
+  /** Something long is carried under the right arm: called every frame after the body has moved, with the world matrix of the crook of the arm (+z the way they face, y up, not scaled). Long things run along z; their underside rests at y = 0, and the paw holds them there. */ underArm?: ((crook: THREE.Matrix4) => void) | null
   /** Turns on the spot to look at something, and stays so for the act that follows. interact.ts does this for everything that is used. */ turnTo(at: { x: number; z: number }): void
   look: CritterLook
   setLook(l: CritterLook): void

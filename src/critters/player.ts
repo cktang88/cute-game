@@ -21,6 +21,7 @@ const cl = THREE.MathUtils.clamp, W = new THREE.Vector3()
 const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2
 export interface Player extends PlayerApi { rig: CritterRigX; tick(dt: number): void; fx: Fx; near: Collider[]; readonly place: { x: number; y: number; z: number; yaw: number }; /** 0 .. 1: carries something lighter than air, and comes down slowly */ light: number }
 
+const ONE = new THREE.Vector3(1, 1, 1)
 export function createPlayer(ctx: Ctx): Player {
   const rig = createRig(DEFAULT_LOOK, true), fx = createFx(ctx), position = rig.root.position, velocity = new THREE.Vector3(), cam = ctx.cam as Cam
   const p = new THREE.Vector3(-8, 6, 76), prev = p.clone(), out = p.clone(); position.copy(p); ctx.spaces.world.scene.add(rig.root); fx.space()
@@ -178,6 +179,9 @@ export function createPlayer(ctx: Ctx): Player {
     if (want !== null) yaw = wrap(yaw + wrap(want - yaw) * (1 - Math.exp(-h * (face !== null ? 18 : Math.abs(wrap(want - yaw)) > 1.3 && sp1 > 0.8 ? 15 : glide ? 5 : swim ? 7 : 15))))
   }
 
+  // something long under the right arm: it goes with the body, not after it
+  const bodily = rig.update.bind(rig), LOAD = [null, new THREE.Vector3(-0.38, 0.27, 0.09)] as typeof rig.arms, ALONG = [null, new THREE.Vector3(0, 0, 1)] as typeof rig.bars, crook = new THREE.Matrix4(), rest = new THREE.Matrix4(); let laden = false
+  rig.update = (dt, s) => { const f = api.underArm, on = !!f && !carried && !s.gliding && !s.swimming; if (on !== laden) { laden = on; rig.arms = on ? LOAD : null; rig.bars = on ? ALONG : null } bodily(dt, s); if (f) { const k = api.look.size, R = rig.root; R.updateMatrix(); crook.compose(R.position, R.quaternion, ONE); f(crook.multiply(rest.makeTranslation(-0.27 * k, 0.24 * k, 0.05 * k))) } }
   const api: Player = {
     position, velocity, object: rig.root, rig, fx, near, light: 0, look: { ...DEFAULT_LOOK },
     get yaw() { return yaw }, set yaw(v) { yaw = v; rig.root.rotation.y = v },
