@@ -49,7 +49,7 @@ export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => b
         { text: 'Gather wheat', count: `${Math.min(need, wheat())} of ${need}`, done: f || wheat() >= need, at: spot(near) },
         { text: 'Tip it into the hopper at the mill', done: f, at: { x: HOP.x, z: HOP.z } },
         { text: 'Bake a loaf in your kitchen', done: in_, at: DOOR },
-        { text: 'Take it out when it smells done', done: false, at: DOOR },
+        { text: 'When the dough has risen, see to it at the range', done: false, at: DOOR },
       ]
     },
   })
