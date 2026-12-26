@@ -57,7 +57,7 @@ function hang(root: THREE.Object3D, look: CritterLook) {
     const m = new THREE.Mesh(tube, metalMaterial(p.metal, p.quality, p.finish)); m.name = 'shop:worn'; m.receiveShadow = true; B.add(m)
     const f = pts[0], s = lock ? 0.3 : 0.32, top = lock ? 0.56 : 0.36, y = f.y - 0.004, z = Math.max(...[0.03, 0.07, 0.11].map(q => b.torso.exit([0, y - q, 0], [0, 0, 1])[2])) + coat + 0.01; put('chest', V(0, y, Math.max(f.z, z)), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.05, 0, 0)), s, 'all', V(0, -top, 0))
   } else if (p.form === 'brooch') {
-    const u = unit([-0.5, -0.03, 0.86]), h = b.torso.out([0, 0.475, 0], u); if (!h) return; const N = V(...h.n).setY(0.12).normalize(); put('chest', V(...h.p).addScaledVector(N, coat + 0.008), facing(N, V(0.12, 1, 0)), 0.15, 'all', V(0, -0.32, 0))
+    const u = unit([-0.4, 0.02, 0.9]), h = b.torso.out([0, 0.52, 0], u); if (!h) return; const N = V(...h.n).setY(0.12).normalize(); put('chest', V(...h.p).addScaledVector(N, coat + 0.008), facing(N, V(0.12, 1, 0)), 0.15, 'all', V(0, -0.32, 0))
   } else if (p.form === 'earrings') {
     for (const k of [1, -1] as const) { const e = R.earL as P3, y = Math.min(e[1] - 0.02, d.hc[1] + 0.09), h = b.field.ray([k * 0.7, y, e[2] + 0.045], [-k, 0, 0]); if (!h) continue; const X = (q: number) => Math.abs(b.field.ray([k * 0.7, y - q, e[2] + 0.045], [-k, 0, 0])?.p[0] ?? 0), wide = Math.max(X(0), X(0.05), X(0.1))
       if (p.design) {

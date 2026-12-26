@@ -26,7 +26,7 @@ export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;')
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*46.; normal = normalize(normal + sin(q+sin(q.yzx*.63)*1.7)*.022); }'); return }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;')
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = fract(sin(vec3(dot(floor(vObj*420.),vec3(12.99,78.23,37.7)),dot(floor(vObj*420.),vec3(39.3,11.1,83.1)),dot(floor(vObj*420.),vec3(73.1,52.2,9.1))))*43758.5)-.5; normal = normalize(normal + a*.06 + b*.07); }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = sin(vObj*610.+sin(vObj.zxy*370.)*2.)*(1.-smoothstep(.0008,.004,fwidth(vObj.x)+fwidth(vObj.y))); normal = normalize(normal + a*.06 + b*.035); }')
   }
   if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal' + (old ? '-old' : '')
   mats.set(k, r); return r
