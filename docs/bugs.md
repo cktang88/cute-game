@@ -160,6 +160,8 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H18 | Panelling runs across a picture | Hang one low in the library | 2 | house | fixed: it rests on the mouldings |
 | H19 | The bed does not answer at its foot: a stool or a chair beside one is nearer than its middle | Hollow Oak, foot of the bed | 2 | house | fixed: it answers from its nearest edge |
 | H20 | Stuck between the floor cushion and the chair, bedroom; the fireside of Bramble House shut off by a cushion | Walk there | 2 | house | fixed: floor cushions are walked over; test `src/house/dev/pockets.mjs` |
+| H21 | From a few metres off thin things collapse: wheels lose their spokes, books and cushions run into each other (core/lod.ts) | Shop cart, wagon wheel, trug from 5 to 15 m, worst on low | 1 | house | fixed in the rule: parts never share corners, and each part is checked and kept finer if it breaks |
+| H22 | Barrels, stools and the flower cart turn to noise and lose hoops and wheels a few metres off (explore's own lodbuild.ts) | Village barrel from 10 m | 1 | explore | open: cause sent to explore |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 
