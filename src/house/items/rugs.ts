@@ -1,14 +1,14 @@
 import * as THREE from 'three'
 import { Build, S, def, rng, tint, type V3 } from './kit.ts'
-import { canvas, toTex, petalFlower, leafShape, mixN } from '../tex.ts'
+import { canvas, lean, petalFlower, leafShape, mixN } from '../tex.ts'
 import { patch } from '../mats.ts'
 type G = CanvasRenderingContext2D
 const mats = new Map<string, THREE.Material>(); let W: Float32Array | null = null
 function rugMat(id: string, w: number, h: number, draw: (g: G, w: number, h: number, r: () => number) => void) {
   let m = mats.get(id); if (m) return m
-  const W2 = 768, H2 = Math.round(W2 * h / w), [c, g] = canvas(W2, H2); draw(g, W2, H2, rng(id.length * 71)); W ??= mixN(512, [[128, 170, 2], [256, 256, 1], [10, 10, 1]], 8)
-  const d = g.getImageData(0, 0, W2, H2), p = d.data; for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const k = (y * W2 + x) * 4, v = (W[(y & 511) * 512 + (x & 511)] - 0.5) * 62 + (Math.sin(x * 1.57) * Math.sin(y * 1.57)) * 7; p[k] += v; p[k + 1] += v; p[k + 2] += v } g.putImageData(d, 0, 0)
-  const t = toTex(c, true, false); m = patch(new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.7, roughness: 0.95 }), { cut: 'floor' }); mats.set(id, m); return m
+  const paint = () => { const W2 = 768, H2 = Math.round(W2 * h / w), [c, g] = canvas(W2, H2); draw(g, W2, H2, rng(id.length * 71)); W ??= mixN(512, [[128, 170, 2], [256, 256, 1], [10, 10, 1]], 8)
+  const d = g.getImageData(0, 0, W2, H2), p = d.data; for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const k = (y * W2 + x) * 4, v = (W[(y & 511) * 512 + (x & 511)] - 0.5) * 62 + (Math.sin(x * 1.57) * Math.sin(y * 1.57)) * 7; p[k] += v; p[k + 1] += v; p[k + 2] += v } g.putImageData(d, 0, 0); return c }
+  const t = lean(paint, true, false); m = patch(new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.7, roughness: 0.95 }), { cut: 'floor' }); mats.set(id, m); return m
 }
 const rug = (id: string, name: string, col: any, w: number, h: number, price: number, desc: string, draw: (g: G, w: number, h: number, r: () => number) => void, o: { round?: boolean; fringe?: string; oval?: boolean } = {}) => def({ id, name, group: 'Rugs', col, kind: 'rug', size: [w, 0.015, h], price, desc, ghost: true, build(b) {
   let g: THREE.BufferGeometry; if (o.round || o.oval) { g = new THREE.CircleGeometry(0.5, 64); g.scale(w, h, 1) } else { g = new THREE.PlaneGeometry(w, h, 12, 12); const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setXY(i, x + Math.sin(y * 7) * 0.005, y + Math.sin(x * 6) * 0.005) } }

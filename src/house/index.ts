@@ -19,10 +19,10 @@ import { look, prune, sight } from './sight.ts'
 import { guestHere, guestLeft, moveGuest } from './tea.ts'
 import { fadeAside, stepAside } from './aside.ts'
 import { mirrors, probe, taking } from './mirror.ts'
-import { paintOn, snaps } from './art.ts'
+import { paintOn, painted, snaps } from './art.ts'
 import { trimAlbum } from './photo.ts'
 import { GU, buildGarden, warmGarden } from './garden.ts'
-import { floorMat, wallMat } from './surfaces.ts'
+import { floorMat, sendFinish, tidyFinishes, wallMat } from './surfaces.ts'
 import { showSwitches } from './switch.ts'
 import { decor, decorSystem, placed, toggle } from './decorate.ts'
 import { hush, useSystem, wire } from './use.ts'
@@ -37,7 +37,7 @@ export { houseGround }
 let key: THREE.DirectionalLight, hemi: THREE.HemisphereLight, lamp: THREE.PointLight, outside: THREE.Group | null = null, garden: THREE.Group | null = null, planted = '', lastHour = -9, /** a step that gives false is not done yet */ pending: (() => void | boolean)[] | null = null, rest = 0
 const cuts = new Map<string, { n: [number, number]; d: number; a: number; to: number; room: string; side: string }>(), lastCam = new THREE.Vector3(), tmpC = new THREE.Color(); let ceilTo = 0, focusRoom: Room | null = null
 /** Things to build, in small steps, so the game never hitches while you are out in the valley. */
-function plan() { pending = [() => { outside ??= buildOutside(); home.scene.add(outside) }, () => { warmGarden(style.id, -2) }, () => { warmGarden(style.id, -1) }, ...[0, 1, 2, 3, 4].map(i => () => { warmGarden(style.id, i) }), plant, ...[...owned].flatMap(id => [() => { if (home.looks[id]) wallMat(home.looks[id].wall) }, () => { if (home.looks[id]) floorMat(home.looks[id].floor) }, () => shell(id)]), ...[...owned].flatMap(id => [...home.items.filter(p => p.room === id).flatMap(p => [...(FURN.get(p.id)!.group === 'Paintings' ? [() => paintOn(p.id)] : []), () => { if (home.items.includes(p)) model(p) }]), () => { home.dirty.add(id); refresh(true) }]), () => { home.ready = true; openZone('main'); refresh(true) }] }
+function plan() { pending = [() => { outside ??= buildOutside(); home.scene.add(outside) }, () => { warmGarden(style.id, -2) }, () => { warmGarden(style.id, -1) }, ...[0, 1, 2, 3, 4].map(i => () => { warmGarden(style.id, i) }), plant, ...[...owned].flatMap(id => [() => { if (home.looks[id]) { wallMat(home.looks[id].wall); sendFinish(home.ctx.renderer, home.looks[id].wall, true) } }, () => { if (home.looks[id]) { floorMat(home.looks[id].floor); sendFinish(home.ctx.renderer, home.looks[id].floor, false) } }, () => shell(id)]), ...[...owned].flatMap(id => [...home.items.filter(p => p.room === id).flatMap(p => [...(FURN.get(p.id)!.group === 'Paintings' ? [() => { if (!paintOn(p.id)) return false; const t = painted(p.id); if (t && !t.userData.up) home.ctx.renderer.initTexture(t) }] : []), () => { if (home.items.includes(p)) model(p) }]), () => { home.dirty.add(id); refresh(true) }]), () => { home.ready = true; openZone('main'); refresh(true) }] }
 function plant() { const k = style.id + [...owned].filter(r => !away(r)).sort().join(); if (k === planted) return; planted = k; if (garden) { home.scene.remove(garden); garden.traverse(o => (o as THREE.Mesh).geometry?.dispose()) } garden = buildGarden(style.id); home.scene.add(garden) }
 export function finishBuild() { if (!pending) plan(); while (pending!.length) if (pending![0]() !== false) pending!.shift() }
 /** Shadow map framed on the rooms there are, so every texel counts. */
@@ -55,6 +55,8 @@ const WORK = new THREE.Color('#8f90a4').multiplyScalar(0.5), night = (k: number)
 const panes = (g: THREE.Object3D) => { const out: THREE.Object3D[] = []; g.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m?.transparent) out.push(o) }); return out }
 /** How used to the dark, 0 to 1. */
 let eyes = 0
+/** Papers and floors nobody has any more are taken off the card. */
+let tidyT = 4, tidied = ''
 const EARTH = new THREE.Color('#1c120d')
 /** The plan from above: nothing but the rooms themselves. */
 let above = false
@@ -118,6 +120,7 @@ export const houseSystem: System = {
     ;(globalThis as any).__house = { home, own, room, go: (id: StyleId) => moveTo(id, true), move: (id: StyleId, how: How) => move(ctx, id, how), swap, STYLES, showcase: () => { for (const r of ROOMS) if (!owned.has(r.id) && r.id !== 'terrace' && !away(r.id)) { owned.add(r.id); planChanged(); clearWay(false); giftFor(r.id, true) } home.ready = false; plan(); finishBuild(); refresh(true) }, decor, FURN, SPOTS, model, why, rf: refresh }
   },
   update(ctx, dt) {
+    if ((tidyT -= dt) < 0) { tidyT = 4; if (home.ready && !home.dirty.size && !decor.on && !stage.on) { const k = Object.values(home.looks).map(l => l.wall + l.floor).join() + home.scene.children.length; if (k !== tidied) { tidied = k; tidyFinishes(new Set(Object.values(home.looks).flatMap(l => [l.wall, l.floor])), home.scene) } } }
     if (ctx.space.id !== 'house') { if (!pending) plan(); if (pending!.length && ctx.time > 4 && --rest < 0) { const t = performance.now(); let d = 0; do { if (pending![0]() !== false) pending!.shift() } while ((d = performance.now() - t) < 3 && pending!.length); rest = Math.min(40, d / (ctx.input.locked || ctx.ui.openPanel || ctx.player.state === 'idle' || ctx.player.state === 'sit' ? 12 : 4)) /* after a big piece some quiet frames, more of them while walking */ } return }
     if (!home.ready) finishBuild()
     const h = ctx.clock.hour; clockLight(h, ctx.time); if (Math.abs(h - lastHour) > 0.3) { lastHour = h; home.relight = true } refresh(); plant(); { const z = zoneNow(), g = garden!.position; g.set(z === 'main' ? 0 : z === 'attic' ? 60.3 : -60.8, z === 'main' ? 0 : z === 'attic' ? -4.6 : 1.75, 0); GU.uOff.value.copy(g) } frame(); { const c = ctx.cam.camera.position, at = ctx.player.position, work = decor.on || stage.on, on = decor.top || !roomAt(c.x, c.z, -0.1), k = GU.uSeeK, f = stage.on ? stage.at : decor.on ? decor.target : at, q = on ? roomAt(f.x, f.z, -0.2) : null; if (q && k.value < 0.02) GU.uSee.value.set(q.x0, q.z0, q.x1, q.z1); else if (q) { const e = Math.min(1, dt * 7), v = GU.uSee.value; v.x += (q.x0 - v.x) * e; v.y += (q.z0 - v.y) * e; v.z += (q.x1 - v.z) * e; v.w += (q.z1 - v.w) * e } k.value = Math.max(0, Math.min(1, k.value + (on ? dt : -dt) * 2.5)); eyes = Math.max(0, Math.min(1, eyes + (work ? dt : -dt) * 2.5)); night(eyes) } flameMat.uniforms.uTime.value = ctx.time; outsideLight(); airLight(ctx.renderer.domElement.height)
