@@ -6,12 +6,12 @@
    Things that sleep until a thread wakes them (no key in a new game nor in tools/saves/rich.json) are counted apart as well.
    Ground counts when one can get there from home on foot or swimming, by the passes.
    Worth looking at: anything built that stands more than 1.2 m above the ground, whatever can be done or read, water, and trees half as tall again as is usual in that land.
-   node tools/bare.mjs [lands=valley,saltings] [pics=1] [open=1 only what a player may enter today] [out=.shots/bare]     about two minutes, pictures ten more seconds each; lands not yet open are walked too (?wide=all) */
+   node tools/bare.mjs [lands=valley,saltings] [pics=1] [open=1 only what a player may enter today] [runs=1 count Snow Cross's runs, gates, lanterns and ice as things to do] [out=.shots/bare]     about two minutes, pictures ten more seconds each; lands not yet open are walked too (?wide=all) */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { open } from './lib.mjs'
 const o = Object.fromEntries(process.argv.slice(2).map(a => a.split(/=(.*)/s).slice(0, 2))), out = o.out ?? '.shots/bare', lands = (o.lands ?? 'valley,saltings,elderwood,whitecap').split(','); mkdirSync(out, { recursive: true })
 const g = await open({ w: o.pics ? 960 : 320, h: o.pics ? 540 : 180, q: 'low', params: o.open ? '' : '&wide=all' }), p = g.page
-const res = await p.evaluate(async ({ lands, rich }) => {
+const res = await p.evaluate(async ({ lands, rich, runs }) => {
   const c = __game.ctx, THREE = __game.THREE, { landIdAt, WIDE_HALF } = await import('/src/world/lands.ts'), L = await import('/src/world/layout.ts'), W = await import('/src/world/wide/plan.ts'), F = await import('/src/world/flora/api.ts'), { CAPS } = await import('/src/play/caps.ts').then(m => m.capsTest), { save } = await import('/src/core/save.ts')
   const render = c.pipeline.render; c.pipeline.render = () => {}; const H = (x, z) => c.spaces.world.groundAt(x, z), med = a => a.sort((p, q) => p - q)[a.length >> 1] ?? 0
   // what there is, in a new game by day and in the evening, then in a rich one: a thing that is finished in one is open in another
@@ -21,6 +21,7 @@ const res = await p.evaluate(async ({ lands, rich }) => {
   const calm = () => { for (let k = 0; k < 6; k++) { if (c.ui.openPanel) c.ui.close(); __game.step(1, 0.1) } }
   for (const h of [10, 20]) { c.clock.hour = h; calm(); scan() } const d = JSON.parse(rich); for (const k in d) try { save.put(k, d[k]) } catch { /* a part of its own */ } for (const h of [10, 20]) { c.clock.hour = h; calm(); scan() }
   const all = [...things.values()].filter(q => landIdAt(q.x, q.z)); for (const q of CAPS) { const x = q.x ?? q[0], z = q.z ?? q[1]; if (Number.isFinite(x)) all.push({ x, z, t: 'a cap to bounce on', kind: 'do' }) }
+  if (runs) { const { slopesTest: Q } = await import('/src/play/slopes.ts'); for (const [n, l] of [['a slalom gate', Q.gates], ['a lantern to light', Q.lamps]]) for (const q of l) { const x = q.x ?? q[0], z = q.z ?? q[1]; if (Number.isFinite(x)) all.push({ x, z, t: n, kind: 'do' }) } for (let x = -260; x < 100; x += 10) for (let z = -660; z < -300; z += 10) if (W.runAt(x, z) > 0) all.push({ x, z, t: 'a run to ski', kind: 'do' }); else if (W.tarnAt(x, z) > 0) all.push({ x, z, t: 'ice to skate on', kind: 'do' }) }
   const doing = all.filter(q => q.kind === 'do'), sleepers = [...asleep.values()]
   // what stands: every built mesh by its points, in cells of 4 m
   const cells = new Map(), V = new THREE.Vector3(), M = new THREE.Matrix4(), mark = (x, y, z, n) => { if (Math.abs(x) > WIDE_HALF || Math.abs(z) > WIDE_HALF || !(y - H(x, z) > 1.2)) return; const k = Math.floor(x / 4) + ',' + Math.floor(z / 4); if (!cells.has(k)) cells.set(k, { x: Math.floor(x / 4) * 4 + 2, z: Math.floor(z / 4) * 4 + 2, n }) }
@@ -60,7 +61,7 @@ const res = await p.evaluate(async ({ lands, rich }) => {
     report[id] = { spots: spots.length, things: doing.filter(q => landIdAt(q.x, q.z) === id).length, bare: share(s => s.do > 40), bare80: share(s => s.do > 80), later: share(s => s.later > 40), any: share(s => s.any > 40), blind: share(s => s.look > 40), mid: med(spots.map(s => s.do)), hole, empt, roads, lines, map: cv.toDataURL('image/png') }
   }
   c.pipeline.render = render; return { report, odd: [...cells.values()].reduce((m, q) => (m[q.n] = (m[q.n] ?? 0) + 1, m), {}), said: doing.map(q => [landIdAt(q.x, q.z), q.t]) }
-}, { lands, rich: readFileSync('tools/saves/rich.json', 'utf8') })
+}, { runs: !!o.runs, lands, rich: readFileSync('tools/saves/rich.json', 'utf8') })
 const pc = v => (v * 100).toFixed(0) + '%', yard = res.report.valley; let bad = 0; if (o.list) { console.log(JSON.stringify(res.odd)); console.log(res.said.filter(q => q[0] !== 'valley' || o.list === 'all').map(q => q.join(' ')).sort().join('\n')) }
 for (const [id, r] of Object.entries(res.report)) {
   if (!r) { console.log(`\n${id}: no ground to stand on`); continue } writeFileSync(`${out}/${id}.png`, Buffer.from(r.map.split(',')[1], 'base64')); const ways = [...r.roads, ...r.lines], slow = ways.filter(w => w.worst.s > 25), worse = yard && id !== 'valley' && (r.bare > yard.bare + 0.005 || r.hole.do > yard.hole.do + 0.5 || slow.length > 0); if (worse) bad++
