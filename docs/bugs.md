@@ -81,6 +81,7 @@ Found by `tools/wander.mjs`, which plays at random with real keys and a real mou
 | M14 | Behind an armchair, a stand or a cupboard the hero can be shut in a pocket a hand wide | House, x 9.8 z 1.9 | 1 | critters | fixed: about a second of trying, then a hop out. `tools/pockets.mjs` tries every spot |
 | M15 | Between a small table and a wall the hero is squeezed into the wall, or carried backwards | House, x -9.6 z 2.4 | 2 | critters | fixed, `tools/pockets.mjs`, `tools/wander.mjs` |
 | M16 | Landing on furniture, the hero is eased off it for half a second and may face the other way | Jump on to a chair in the house | 3 | critters | open, small |
+| M17 | In the first 20 seconds the picture stands still whenever a neighbour of a new kind appears, up to 1.4 s at a time | Load on a slow computer, look at the village | 1 | critters | fixed: bodies are built by a worker from the start, `tools/bodies.mjs` |
 ## Interface
 
 Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).
@@ -167,6 +168,14 @@ Every work and puzzle was played with the real E key and disturbed at each step:
 | E4 | With `?wide`, whatever one walks beyond 512 m is marked at the edge of the map | Walk to the sea after the country grew | 2 | explore | fixed; what an older save had seen, and its pins, move with the land, `tools/breaks.mjs` |
 | E5 | Wild trout leap beside the float and look like one's own fish; a dragonfly fills the picture | Wait for a bite | 3 | explore | changed, by reading; not tried while fishing |
 | E6 | The great light once did not take the key while three tests ran at once | Not repeated in later runs | ? | explore | open |
+| E7 | Mosswick's notice board sometimes answers with only a line of toast | Two prompts with the same words stood on it, the shop's and an older one of explore's | 2 | explore | fixed: only the shop's is left, `tools/answers.mjs` |
+| E8 | The rock in the lake, the dead tree with the nest and the two other landings answer nothing from below; the nest by the path is dumb once the key is out | E at their foot | 3 | explore | fixed: "Look up" shows the top and says how to come there |
+| E9 | "Look out over the valley" leaves the view behind a post, and shows nothing of what it names | E on the bell tower | 2 | explore | fixed: the view goes out past the rail to the place it names |
+| E10 | The ninth stone's words are easily missed | E on it by day | 3 | explore | fixed: a larger line with a heading. It did answer in every test |
+| E11 | Warm air does not say that it wants an open umbrella | Stand in it | 3 | explore | fixed: a line, once a day at most |
+| E12 | Butterflies fill the picture | Stand among flowers | 3 | explore | changed as critters proposed, by reading |
+| E13 | An invisible wall in the forest, and one by the black rock at the lake | Not found: twelve suspects looked at, all had something to see | ? | ? | open, wants coordinates |
+| E14 | A green bottle floating on the lake answers only from the boat | Swim to it, E | 3 | play (`boat.ts`) | open, told them |
 
 By design: the frogs, the Listening Stones and the crystals begin their tune again after a reload. All three can still be finished.
 
@@ -182,3 +191,22 @@ Found by `node src/shop/dev/fit.mjs`, every design on every animal, measured on 
 | J4 | Watch and buckle hang clear of their belt, brooches slip under the chin, ear cuffs miss small ears | Wear them on otter or badger | 2 | jewelry | fixed, `fit.mjs` |
 | J5 | The bells of the longevity lock are lost in the mouse | Mouse, cloud lock | 3 | jewelry | fixed, looked at |
 | J6 | Some stones lie partly in the skin: circlets and pins on the frog, three rings on otter, badger, hedgehog, bunny or squirrel | `fit.mjs` | 3 | jewelry | open, 15 of 1,296 |
+
+## Activities
+
+Every activity of `src/play` was started with real keys and interrupted in eleven ways (nothing, Esc, map, bag, home, another place by the map, midnight, somebody speaking, a second activity, mashed keys, reload): `node src/play/dev/break.mjs 20`. The balloon was held against the edge of the map on twelve headings: `edges.mjs`. Empty and broken saves: `saves.mjs`. Then somebody who knew nothing played nine places from pictures alone.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| P1 | The press that ends an activity also uses whatever stands beside it: leave the lavender table and you sit on the bench | Wind two turns, E | 2 | play | fixed in `core/interact.ts`, `break.mjs` |
+| P2 | Go home or elsewhere while pouring Teasel's tea, and the visit goes on without you: no prompts, lens left in the tree | Knock on Tuesday, talk, hold B while pouring | 1 | play | fixed, `break.mjs` |
+| P3 | A bark boat left stuck stays stuck, and no other can be set | Set one, walk away | 2 | play | fixed, `break.mjs` |
+| P4 | A bark boat on its way is gone after a reload | Reload while it runs | 3 | play | fixed |
+| P5 | "Fly it" at the kite crate flies nothing: too many branches | Make a kite, Fly it | 2 | play | fixed |
+| P6 | The swing's prompt comes and goes while the empty swing still moves | Get off high, press E again | 3 | play | fixed |
+| P7 | Holding on after a drawing is finished starts another | Keep Space down | 3 | play | fixed |
+| P8 | Nothing says that a key wants holding | Swing, drawing, twine | 2 | play | fixed: the bar says "Hold" |
+| P9 | The solved sluice does not say where its water went | Aqueduct before the wheel | 2 | play | fixed: it names the wheel and the bridge |
+| P10 | While mining, the next E may go to a flower beside the rock | Strike the amber once, press E | 2 | gather | told |
+| P11 | The hero is out of the picture while a fish is reeled in; the stool by the falls is hard to find | Falls pool | 3 | fishing | told |
+| P12 | The bag's total does not count everything in it | Pick seed heads, open the bag | 3 | ui | told, not repeated |

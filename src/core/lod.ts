@@ -8,6 +8,7 @@
 import * as THREE from 'three'
 import type { Ctx } from './types.ts'
 import { join, Many, type Piece } from './many.ts'
+import type { Shape } from './fuse.ts'
 
 /** Cluster sizes in metres. Each is used once it is about five pixels wide, so the error stays near two. */
 const CELLS = [0.04, 0.12, 0.35, 0.9], MIN = 300
@@ -101,4 +102,14 @@ export function sweepLod(ctx: Ctx, budget: number) {
   const list: THREE.Mesh[] = []; for (const s of Object.values(ctx.spaces)) { if (budget === Infinity) s.scene.updateMatrixWorld(); s.scene.traverse(o => { if ((o as THREE.Mesh).isMesh && !seen.has(o)) list.push(o as THREE.Mesh) }) }
   for (const m of list) { attach(m, ctx.cam.camera); if (performance.now() - t > budget) break }
   lodStats.ms += performance.now() - t
+}
+
+/** The levels of a mesh that has been given some, for whoever draws it in its stead (core/fuse.ts); null if it has none. */
+export function shapeOf(m: THREE.Mesh, main: THREE.Camera): Shape | null {
+  const g = m.geometry, L = made.get(g), I = g.index?.array; if (!L || !I) return null; if (!g.boundingSphere) g.computeBoundingSphere()
+  const e = m.matrixWorld.elements, scale = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])) || 1, reach = L.box.getSize(size).length() * scale / 2
+  return { cells: [{ sph: g.boundingSphere!, lv: [I.subarray(0, L.full), ...L.start.map((s, k) => I.subarray(s, s + L.count[k]))] }], level(_i, pass, cam) {
+    if (!on) return 0
+    if (pass === 'shadow') { const o = cam as THREE.OrthographicCamera, texel = (o.right - o.left) / shadowPx; if (!(texel > 0)) return 0; if (reach < texel * 4) return -1; let k = 0; while (k < 3 && CELLS[k + 1] < texel * 3.6) k++; return k + 1 }
+    eye.setFromMatrixPosition(main.matrixWorld).applyMatrix4(inv.copy(m.matrixWorld).invert()); const d = L.box.clampPoint(eye, near).distanceTo(eye) * scale * bias * (pass === 'main' ? 1 : 2.5); let k = -1; while (k < 3 && d > CELLS[k + 1] * 250) k++; return k + 1 } }
 }
