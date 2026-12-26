@@ -10,8 +10,11 @@ export const WIDE_HALF = WIDE_SIZE / 2
 export function outwards(x: number, z: number, out: [number, number] = [0, 0]): [number, number] { const r = Math.max(Math.abs(x), Math.abs(z)), k = r <= 256 ? 1 : (2 * r - 256) / r; out[0] = x * k; out[1] = z * k; return out }
 export function inwards(x: number, z: number, out: [number, number] = [0, 0]): [number, number] { const r = Math.max(Math.abs(x), Math.abs(z)), k = r <= 256 ? 1 : (r / 2 + 128) / r; out[0] = x * k; out[1] = z * k; return out }
 const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search), kept = (() => { if (!asked) return {}; try { return JSON.parse(store.get('mosswick-settings') ?? '{}') ?? {} } catch { return {} } })() as { dev?: boolean; openLands?: boolean }
+/** Set for this tab when the ground outside the valley could not be fetched (layout.ts): the game then runs with the valley alone. */
+export const NO_WIDE = 'mosswick-no-wide'
+const lost = (() => { try { return typeof sessionStorage !== 'undefined' && !!sessionStorage.getItem(NO_WIDE) } catch { return false } })()
 /** The country outside the valley. ?wide=0 leaves it out; tools without a page never have it. */
-export const WIDE = !!asked && asked.get('wide') !== '0'
+export const WIDE = !!asked && asked.get('wide') !== '0' && !lost
 /** Every land may be walked, finished or not: ?wide=all, the switch in developer mode, the test benches (?xp=) and node. */
 export const ALL_OPEN = !asked || asked.get('wide') === 'all' || asked.has('xp') || !!(kept.dev && kept.openLands)
 /** The lands that are finished. The passes and roads into the others are barred (wide/bars.ts, canGo). */

@@ -13,6 +13,7 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T5 | The character walks and runs backwards, and hangs upside down under the balloon, in the boat, on anything that carries it | New game, close the mirror (the house is north, which is all it takes), walk ahead; or change any look while facing north | 1 | critters | fixed in `rig.ts`: a new body kept its turn as a quaternion, which gave x and z half a turn. Every earlier test asked where the game thinks the body faces; `tools/facing.mjs` now asks where it is drawn |
 | T6 | What a neighbour gives at the end of a part of their story never comes, though the part is over: twelve keepsakes, filigree, and the circlet without which the third order cannot be made; also the pay for an evening order and Ansel's 200 | Talk until the last line, close the page there, open it again | 1 | shop | fixed: a promise is saved with the game and kept on loading; old saves get back the forms and patterns, not the keepsakes, since those may have been given away. `tools/promisetest.mjs` |
 | T7 | A reload while something carries you puts you wherever that was: on the lake, under the balloon, on the upper floor of the Old Mother instead of at Teasel's door. Anybody saved under a deck or a bridge comes back on top of it | Reload in the boat, or on a Tuesday visit | 2 | critters | fixed: the height is saved, and on a ride the place where one got on; `tools/seams.mjs way=reload` |
+| T8 | "Continue" throws the camera from the title to wherever you left off, 155 m in two seconds from the springs, through the trees; the owner gets motion sick | Leave the game far from home, open it, Continue | 2 | ui | fixed: a fade, as in a new game; `tools/oldsaves.mjs` watches it |
 
 ## Gathering
 
@@ -40,6 +41,20 @@ Heard by nobody, found by reading and measuring; every one failed in `tools/audi
 | A9 | The café's music goes on for minutes after leaving, and the start is silent, where the picture is slow | A slow machine, in and out of the tearoom | 2 | audio | fixed, `tools/audio-life.mjs` |
 | A10 | The tearoom has the music of the house between two drinks | Stand in the tearoom | 3 | audio | fixed, read, not reproduced first; checked in the running game |
 | A11 | The light's question can be asked twice at once | At the lighthouse at 20:00 | 3 | audio | fixed, read, not reproduced first; tested now |
+
+## Fishing
+
+`node src/fish/dev/break.mjs [fps=20] [save=file.json]`: the normal page, real keys and mouse, all five rods, nine keys pressed in each phase, midnight, a very full bag, reload, hammered keys.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| F1 | The first rod is on no map before Marlow's letter on day 2 | New game, look for somewhere to fish | 2 | fishing | fixed: on the maps from the first morning, and rods glow until the first fish |
+| F2 | The rod reels on by itself | Hold the mouse button while reeling, leave the window, let go there | 2 | fishing | fixed, `break.mjs` |
+| F3 | The view home from the river stool may pass through a willow | Get up and walk off (one blind player) | 3 | critters | open, not reproduced by us |
+| F4 | A drifting leaf fills a large patch of the picture as a flat blob | Stand near the river rod | 3 | flora | open, reported |
+| F5 | Wild fish leap beside the float and are taken for one's own | Wait or fight at the river | 3 | explore | open, reported |
+
+Not tested: rain (the game has none), somebody starting to talk to a player who is fishing (nobody does so by themselves, by reading; talking takes the key, which the rod holds).
 
 ## Movement and camera
 
@@ -78,6 +93,7 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U10 | The hint lies over the bar at the largest letters, and over the paw button on a phone | Letters 150 %, 1280x720; or a phone, new game | 3 | ui | fixed, looked at |
 | U11 | On a phone the letter size does nothing above 100 % | Phone, Settings, letters 150 % | 2 | ui | fixed: up to a fifth larger there, `storm text --size 390x844` |
 | U12 | On an upright phone the names of the lands are cut off at the edge of the wide map | `?wide`, map, zoom out | 3 | ui | fixed, looked at |
+| U13 | The wheel does not scroll the barrow nor the baking list: with a full bag most of it cannot be reached | Pick plenty, sell from the barrow | 1 | ui | fixed, `layout.mjs --only barrow,bake` |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
@@ -91,6 +107,7 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H4 | A lamp on the ceiling can never be switched off | Look for its switch | 2 | house | fixed: a switch by the way into every room with lamps, first the ceiling, then all; `cases.mjs switch` |
 | H5 | A small thing bought with the keys goes on top of the tallest cupboard, where nobody sees it | Decorate in the kitchen, Enter on the stockpot, Enter | 2 | house | fixed: tables and counters first, and whatever was just put down stays outlined and named; `cases.mjs "small thing"` |
 | H6 | On a gamepad nothing in the catalogue, the bar or Your homes can be reached while decorating, there is no undo, and the help names keys | Decorate with a pad | 1 | house | fixed, `src/house/dev/pad.mjs`: walk, switch, buy, undo, put away, move house |
+| H7 | The game hitches in the first minute, up to 0.6 s at a time, while the house is furnished unseen | Begin, walk about the green | 2 | house (found by world) | better: piece by piece, paintings stroke by stroke, quiet frames in between and more of them while walking; the longest single one is a third of what it was. Measured without a graphics card |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 
