@@ -128,7 +128,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
         // and big soft tufts over those. Far off, single hairs blur into one felt surface, so the locks and tufts take over the outline and the shading
         vec3 tq = vP * uDens * .145 + clump * .14; tq -= vCb * dot(tq, vCb) * mix(.35, .05, vMask.a); float tuft = smoothstep(.08, .7, texture(uStrand, tq + .31).r), far = smoothstep(.35, 1.5, length(fwidth(vP)) * uDens * 10.) * smoothstep(.012, .024, vLen);
         float cut = (.62 + .42 * lockL) * mix(1., .8 + .24 * tuft, smoothstep(.014, .03, vLen)); cut = mix(cut, .42 + .38 * lockL + .26 * tuft, far * .8);
-        float hh = vH / ((.84 + .16 * st.g) * cut);
+        float hh = vH / ((.84 + .16 * st.g) * cut); float vS = vH; // the height the shading sees: level where the coat closes up, or the layers draw a map on the crown
         #ifdef LOCKS
           { // a lock is a handful of hairs that part toward the tip; far off they close up into one soft tuft
             float x = vLk.x * 2.6 + vLk.z * 17., cell = floor(x), h = fract(sin(cell * 91.7 + vLk.z * 437.) * 4375.5), fz = smoothstep(.6, 1.4, fwidth(x));
@@ -139,8 +139,8 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
         #endif
         #ifdef SHELLS
           if (vLen < .0016) discard;
-          vec3 vd = normalize(vViewPosition); float graze = smoothstep(.45, .75, 1. - min(abs(dot(normalize(vNormal), vd)), abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), vd)))); /* the layers lean, so their own surface has a say as well */ // seen edge on, the gaps between layers open into crumbs, so the coat closes up there
-          if (mix(st.r, .25 + .6 * lockL, far * .6) < mix(.1, .66, pow(hh, 1.35)) * (1. - graze) || mix(hh / (1. - .22 * far), vH / (.62 + .3 * tuft), graze) > 1.) discard;
+          vec3 vd = normalize(vViewPosition); float calm = step(.5, vMask.a); float graze = smoothstep(mix(.45, .16, calm), mix(.75, .5, calm), 1. - min(abs(dot(normalize(vNormal), vd)), abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), vd)))); vS = mix(vH, .74, graze * calm); /* the layers lean, so their own surface has a say as well */ // seen edge on, the gaps between layers open into crumbs, so the coat closes up there
+          if (mix(st.r, .25 + .6 * lockL, far * .6) < mix(.1, .66, pow(hh, 1.35)) * (1. - graze) || mix(hh / (1. - .22 * far), vH / mix(.62 + .3 * tuft, .74 + .17 * tuft, calm), graze) > 1.) discard;
         #endif
         vec3 fc = coat(vP, (clump * .035 + (st.g - .5) * .012) * (1. - uSkin), st.g);
         float lum = dot(fc, vec3(.3, .6, .1));
@@ -148,20 +148,20 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           fc *= .97 + .06 * st.g; fc *= 1. + .05 * (nz.b - .5);
           
           #ifdef LOCKS
-            float ao = mix(.72, 1.08, smoothstep(0., .8, vH));
+            float ao = mix(.72, 1.08, smoothstep(0., .8, vS));
           #else
-            float ao = uShells > .5 ? mix(.76, 1.04, smoothstep(0., .7, vH)) : .92;
+            float ao = uShells > .5 ? mix(.76, 1.04, smoothstep(0., .7, vS)) : .92;
           #endif
           ao = mix(1., ao, smoothstep(.002, .012, vLen));
-          fc *= mix(ao, 1., .25 * lum); fc *= mix(1., .97 + .05 * lockL, smoothstep(.006, .02, vLen)); fc *= mix(1., (.95 + .08 * lockL) * (.97 + .05 * tuft), far); fc = mix(fc, fc * 1.3 + vec3(.05, .036, .02), far * tuft * lockL * vH * .3); fc = mix(fc, fc * 1.16 + vec3(.034, .028, .022), smoothstep(.35, .95, vH));
+          fc *= mix(ao, 1., .25 * lum); fc *= mix(1., .97 + .05 * lockL, smoothstep(.006, .02, vLen)); fc *= mix(1., (.95 + .08 * lockL) * (.97 + .05 * tuft), far); fc = mix(fc, fc * 1.3 + vec3(.05, .036, .02), far * tuft * lockL * vS * .3); fc = mix(fc, fc * 1.16 + vec3(.034, .028, .022), smoothstep(.35, .95, vS));
           fc *= 1. - .08 * smoothstep(.45, .95, lum) * (1.5 - st.g); fc *= 1. - .5 * uWet; { float bk = vMask.a * smoothstep(.06, -.1, vP.z); fc *= mix(vec3(1.), vec3(.74, .64, .62), bk * smoothstep(.94, .7, vP.y) * (1. - smoothstep(.3, .6, lum))); } // the nape sits in the head's own shade
-          fc *= mix(vec3(1.), vec3(.88, .82, .73), smoothstep(.32, .75, lum) * (.55 + .45 * vH)); // pale hair is cream, and its tips keep their shading in full sun
-          fc += vec3(.030, .022, .018) * smoothstep(.12, .02, lum); // dark coats still have form
+          fc *= mix(vec3(1.), vec3(.88, .82, .73), smoothstep(.32, .75, lum) * (.55 + .45 * vS)); // pale hair is cream, and its tips keep their shading in full sun
+          fc += vec3(.046, .036, .034) * smoothstep(.12, .02, lum); // dark coats still have form
         } else { float mot = texture(uStrand, vP * 3.1).b, wart = texture(uStrand, vP * 2.2).r; fc *= mix(.92 + .3 * mot, 1., vMask.r * .85); float sp = smoothstep(.57, .6, mot) * (1. - vMask.r) * (1. - .6 * vMask.a); fc = mix(fc, fc * vec3(.5, .56, .5), sp * .5); fc = mix(fc, fc * 1.35, smoothstep(.5, .56, mot) * (1. - sp) * (1. - vMask.r) * .35); fc = mix(fc, fc * vec3(1.12, 1.05, .8), texture(uStrand, vP * 1.3).a * .7 * (1. - vMask.r)); fc *= .94 + .16 * smoothstep(.5, .9, wart); }
         if (uBrow.z > .01 && vMask.a > .5 && vP.z > 0.) { // two soft strokes over the eyes that come up only with feeling
           float R = uEyeP.w; vec2 q = vec2(abs(vP.x) - uEyeP.x * 1.02, vP.y - uEyeP.y - R * (1.36 + .7 * (uBrow.x + uBrowP.x * sign(vP.x)))); q.y += uBrow.y * q.x + q.x * q.x * 2.6 / R * .3;
           float s = smoothstep(1.3, .5, length(q / vec2(R * .62, R * .3 * uBrowP.y)) + (st.g - .5) * .2 + (st.b - .5) * .15) * min(1., uBrow.z * 1.45);
-          fc = mix(fc, uBrow.w > .5 ? vec3(.8, .72, .6) : dot(fc, vec3(.3, .6, .1)) < .09 ? fc * 2.6 + .06 : fc * mix(vec3(.36, .33, .33), vec3(.42, .27, .19), smoothstep(.12, .45, 1. - fc.b / max(fc.r, .01))), s * .88); }
+          fc = mix(fc, uBrow.w > .5 ? vec3(.8, .72, .6) : dot(fc, vec3(.3, .6, .1)) < .09 ? fc * 1.6 + .015 : fc * mix(vec3(.36, .33, .33), vec3(.42, .27, .19), smoothstep(.12, .45, 1. - fc.b / max(fc.r, .01))), s * .88); }
         if (vMask.a > .5 && vP.z > 0.) { vec2 bq = (vec2(abs(vP.x), vP.y) - uCheek.xy - vec2(uEyeP.w * .62, -uEyeP.w * .02)) / vec2(uEyeP.w * .95, uEyeP.w * .62) / (1. - .22 * uSkin); float bl = uBlush * (1. + .5 * uSkin) * smoothstep(.02, .16, dot(fc, vec3(.3, .6, .1))) * mix(smoothstep(1.25, .1, length(bq)), smoothstep(1.15, .3, length(bq)), uSkin); fc = mix(fc, vec3(dot(fc, vec3(.3, .6, .1))) * mix(vec3(1.55, .72, .66), vec3(.9, .4, .42), uSkin) + vec3(.1, .012, .02) + uSkin * vec3(.4, .1, .14), min(.82, bl * (1. + .6 * uSkin))); }
         diffuseColor.rgb = fc;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), uSkin > .5 ? .56 : .3, max(uSkin * .85, uWet * .8));')
@@ -196,6 +196,6 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur56-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur60-' + shells + locks
   return m
 }
