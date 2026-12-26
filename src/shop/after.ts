@@ -12,7 +12,7 @@ import { iron, Kit, paper, T, V, wood } from './kit.ts'
 import { letter } from './opening.ts'
 import type { Say } from './people/types.ts'
 import { afford, person, rolling, S, searching, warm } from './state.ts'
-import { converse, orders, specials, speak, wearIt, type Last } from './talk.ts'
+import { easy, converse, orders, specials, speak, wearIt, type Last } from './talk.ts'
 import { STALL } from './trade.ts'
 
 interface Call { ask: Say[]; /** what your notes say */ note: string; ok(p: Piece): boolean; yes: Say[]; /** who ends up wearing it, if not them */ to?: string }
@@ -116,10 +116,10 @@ export function afterTick(ctx: Ctx, dt: number) {
 }
 export function setupAfter(ctx: Ctx) {
   c = ctx
-  specials.unshift((_, b) => here?.b === b ? () => ask(b) : null)
-  specials.push((x, b) => b.v.id === 'dorrit' && A().done.length === ORDER.length && !A().card && today(x) > A().day ? async () => {
-    A().card = true; await speak(x, b, ['Postcard. It\'s from him. I read it, you\'re allowed to with a postcard, there isn\'t an envelope.']); x.ui.close(); setTimeout(() => letter(x, 'card', 'Bramble House, Mosswick', ['Dorrit tells me that there are eleven lanterns over the stall. I only ever got as far as the string.', 'I have shown your drawing of it to my sister. She says that it is crooked. She has put it over the stove.'], 'A.F.', 'Put it with the letter', () => {}), 500)
-  } : null)
+  specials.unshift((_, b) => here?.b === b ? easy(() => ask(b)) : null)
+  specials.push((x, b) => b.v.id === 'dorrit' && A().done.length === ORDER.length && !A().card && today(x) > A().day ? easy(async () => {
+    await speak(x, b, ['Postcard. It\'s from him. I read it, you\'re allowed to with a postcard, there isn\'t an envelope.']); A().card = true; x.ui.close(); setTimeout(() => letter(x, 'card', 'Bramble House, Mosswick', ['Dorrit tells me that there are eleven lanterns over the stall. I only ever got as far as the string.', 'I have shown your drawing of it to my sister. She says that it is crooked. She has put it over the stove.'], 'A.F.', 'Put it with the letter', () => {}), 500)
+  }) : null)
   orders.push((_, b) => A().open.includes(b.v.id) ? { label: 'I made what you asked for.', fits: id => { const p = decode(id); return !!p && CALLS[b.v.id].ok(p) }, take: id => given(b, id) } : null)
 }
 /** The top card of Intentions, once Ansel's is finished. */

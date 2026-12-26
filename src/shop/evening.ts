@@ -12,7 +12,7 @@ import { PLACES } from './places.ts'
 import type { Say } from './people/types.ts'
 import { barred, survey } from './sight.ts'
 import { did, person, S } from './state.ts'
-import { converse, specials, speak, talking, wearIt } from './talk.ts'
+import { easy, converse, specials, speak, talking, wearIt } from './talk.ts'
 
 const C = { x: DANCE.x, z: DANCE.z }, SEAT = 0.46
 /** An arm lifted and left there; and the holds of a slow waltz, each about one bar. */
@@ -64,7 +64,7 @@ const NEXT: Record<string, Say[]> = {
 /** The first time you speak to any of them in the three days after. */
 export function morningAfter(x: Ctx, b: Body) {
   const e = S.tale.eve, d = e === undefined ? 0 : Math.floor(x.clock.day) - e, p = person(b.v.id); if (stage || d < 1 || d > 3 || p.flags.includes('after')) return null
-  return async () => { p.flags.push('after'); await speak(x, b, NEXT[b.v.id]) }
+  return easy(async () => { p.flags.push('after'); await speak(x, b, NEXT[b.v.id]) })
 }
 let c: Ctx, stage: '' | 'gather' | 'still' | 'dance' = '', t = 0, shout = 0, n = 0, chair: THREE.Object3D | null = null, its: Interactable[] = [], yours = 0, mate = 'tilly'; const heard = new Set<string>()
 let lights: (on: boolean) => void = () => {}, over: () => void = () => {}
@@ -80,7 +80,7 @@ function theChair() {
 }
 export function setupEvening(ctx: Ctx, onOver: () => void, onLights: (on: boolean) => void) {
   c = ctx; over = onOver; lights = onLights; for (const id in RING) PLACES['eve-' + id] = spotOf(id)
-  specials.push((x, b) => { if ((stage !== 'dance' && stage !== 'gather') || heard.has(b.v.id) || b.inside || Math.hypot(b.pos.x - C.x, b.pos.z - C.z) > 7) return null; if (stage === 'gather' && b.v.id !== 'isolde') return null; return async () => { heard.add(b.v.id); const l = SAYS[b.v.id](S.people.isolde?.story >= 5 && !S.did.includes('evening')); await speak(x, b, S.did.includes('danced-' + b.v.id) ? [AFTER[b.v.id], ...l] : l) } })
+  specials.push((x, b) => { if ((stage !== 'dance' && stage !== 'gather') || heard.has(b.v.id) || b.inside || Math.hypot(b.pos.x - C.x, b.pos.z - C.z) > 7) return null; if (stage === 'gather' && b.v.id !== 'isolde') return null; return easy(async () => { const l = SAYS[b.v.id](S.people.isolde?.story >= 5 && !S.did.includes('evening')); await speak(x, b, S.did.includes('danced-' + b.v.id) ? [AFTER[b.v.id], ...l] : l); heard.add(b.v.id) }) })
 }
 let again = false
 /** Any other evening, with a record: no speeches, straight to the dancing. */

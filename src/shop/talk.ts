@@ -37,7 +37,11 @@ function sway(ctx: Ctx, dt: number) {
 }
 
 /** Esc, wherever a talk may be broken off: nothing after it is said or marked as said, so it can all be asked again. The box answers -1 (ui). */
-export const LEFT = Symbol('left'); type Ask = (l: DialogueLine[], c?: string[], o?: { leave: true }) => Promise<number>
+export const LEFT = Symbol('left')
+/** A special or an arrival in which nothing changes hands before its last word: it may be left too, and what it had marked as said is put back. */
+export const easy = <F extends () => Promise<void>>(f: F): F => { light.add(f); return f }
+const light = new WeakSet<() => Promise<void>>()
+const marks = (id: string) => { const did = [...S.did], tale = JSON.stringify(S.tale), who = JSON.stringify(person(id)); return () => { S.did = did; S.tale = JSON.parse(tale); const p = person(id) as unknown as Record<string, unknown>; for (const k of Object.keys(p)) delete p[k]; Object.assign(p, JSON.parse(who)) } }
 /** The neighbours call your house what it is now. (Letters and envelopes from before keep the name that is written on them.) */
 export const athome = (l: string) => l.replace(/Bramble House/g, homeName(homeStyle.id).replace(/^The /, 'the ')).replace(/(^|[.?!] )the (?=[A-Z])/g, '$1The ')
 export async function speak(ctx: Ctx, b: Body, lines: Say[], choices?: string[], n0 = 0) {
@@ -46,7 +50,7 @@ export async function speak(ctx: Ctx, b: Body, lines: Say[], choices?: string[],
     const m = /^(\w+)\|/.exec(lines[i]), text = athome(m ? lines[i].slice(m[0].length) : lines[i]), mood = (m?.[1] ?? 'neutral') as Mood, face = mood === 'neutral' && !/^(No|Not)\b/.test(text) ? REST[b.v.id] ?? mood : mood
     b.rig?.mood(face); b.rig?.talk(true); if (on) { on.lines = (on.lines ?? 0) + 1; if (on.lines === 2 || on.lines === 1 && ctx.cam.camera.aspect < 1) close(ctx, b); on.until = ctx.time + text.length * 0.032 + 0.2; on.line = i + n0; on.t0 = ctx.time; on.shy = /^\.\.\.|^\(|\bI had\b|\bused to\b/.test(text) || mood === 'sad' }
     if (!b.seated && i && i % 2 && text.length > 34 && mood !== 'sad') void b.rig?.act('place') // hands, for emphasis
-    const l: DialogueLine = { who: b.v.name, text, mood }; r = await (ctx.ui.dialogue as Ask)([l], i === lines.length - 1 ? choices : undefined, on?.free ? { leave: true } : undefined); if (r < 0) { if (on?.free) throw LEFT; r = 0 }
+    const l: DialogueLine = { who: b.v.name, text, mood }; r = await ctx.ui.dialogue([l], i === lines.length - 1 ? choices : undefined, on?.free ? { leave: true } : undefined); if (r < 0) { if (on?.free) throw LEFT; r = 0 }
   }
   return r
 }
@@ -140,13 +144,14 @@ export async function converse(ctx: Ctx, b: Body) {
   const pl = ctx.player; settleIn(ctx, b)
   pl.yaw = Math.atan2(b.pos.x - pl.position.x, b.pos.z - pl.position.z); frame(ctx, b)
   try {
-    let last: Last | null = null, first = false, fresh = false; const come = arrivals.map(f => f(b)).find(Boolean), whole = async <T,>(f: () => Promise<T>) => { on!.free = false; try { return await f() } finally { if (on) on.free = true } } /* something changes hands, or somebody has come on purpose: heard to the end */
+    let last: Last | null = null, first = false, fresh = false, back: (() => void) | null = null; const story = async (f: () => Promise<void>) => { if (!light.has(f)) return whole(f); back = marks(b.v.id); await f(); back = null }; const come = arrivals.map(f => f(b)).find(Boolean), whole = async <T,>(f: () => Promise<T>) => { on!.free = false; try { return await f() } finally { if (on) on.free = true } } /* something changes hands, or somebody has come on purpose: heard to the end */
     try {
-    on.free = !come;    if (come) await come()
+    on.free = true
+    if (come) await story(come)
     else if (!p.met) { p.met = first = true; p.metDay = Math.floor(ctx.clock.day); registerPerson({ name: b.v.name, role: b.v.role, note: b.v.note, look: b.v.look }); void b.rig.act('wave'); const l = b.v.hello, n = l.length - 1; fresh = true; const nw = news.map(f => f(ctx, b)).find(Boolean) /* what is wrong in the valley comes up at once, not the next time */; await speak(ctx, b, nw ? l : l.slice(0, n)); fresh = false; warm(b.v.id, 3); last = nw ? await nw() : { line: l[n], n } }
     else {
       const sp = specials.map(f => f(ctx, b)).find(Boolean)
-      if (sp) await whole(sp)
+      if (sp) await story(sp)
       else { const t = choose(ctx, b), D = Math.floor(ctx.clock.day); if (!t && p.day !== D) { p.day = D; p.told = 0; warm(b.v.id, 0.7) } const nw = news.map(f => f(ctx, b)).find(Boolean); last = nw ? await nw() : t ? await run(ctx, b, t) : { line: small(ctx, b), n: 0 } }
     }
     ctx.events.emit('talk', { who: b.v.name })
@@ -163,7 +168,7 @@ export async function converse(ctx: Ctx, b: Body) {
       opts.push([['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null])
       const { line, n, gives }: Last = last, i = await speak(ctx, b, [line], end ? undefined : opts.map(o => o[0]), n).catch(e => { reward(ctx, b, gives); throw e }); reward(ctx, b, gives); last = end ? null : await opts[i][1]()
     }
-    } catch (e) { if (e !== LEFT) throw e; if (fresh) p.met = false; if (S.due) makeGood(ctx); void b.rig?.act('wave'); if (b.busy === 'talk') bubble(ctx, b.v.id, () => b.pos.clone().setY(b.pos.y + (b.rig?.height ?? 1) + 0.05), GOODBYE[b.v.id] ?? 'Another time.', 3) }
+    } catch (e) { if (e !== LEFT) throw e; if (fresh) p.met = false; (back as (() => void) | null)?.(); if (S.due) makeGood(ctx); void b.rig?.act('wave'); if (b.busy === 'talk') bubble(ctx, b.v.id, () => b.pos.clone().setY(b.pos.y + (b.rig?.height ?? 1) + 0.05), GOODBYE[b.v.id] ?? 'Another time.', 3) }
   } finally { p.lastTalk = now(ctx); b.rig?.talk(false); b.rig?.mood('neutral'); on = null; settle(ctx); un(); const go = freed.delete(b)
     if (wasShop && !go) b.busy = 'shop'; else { b.busy = null; const s = b.stop; if (go || !b.path.length && !(s && b.there)) release(ctx, b); b.wait = 2.2 } }
 }

@@ -21,7 +21,7 @@ import { PEOPLE } from './people/index.ts'
 import type { Say } from './people/types.ts'
 import { eveningTest, eveningTick, setupEvening, morningAfter } from './evening.ts'
 import { rolling, did, h, now, person, rich, S, searching, warm } from './state.ts'
-import { orders, reward, specials, speak, talking, wearIt } from './talk.ts'
+import { easy, orders, reward, specials, speak, talking, wearIt } from './talk.ts'
 import { STALL } from './trade.ts'
 import { valley } from '../core/valley.ts'
 import { journal } from '../ui/journal.ts'
@@ -207,10 +207,10 @@ const stories = () => PEOPLE.filter(v => (S.people[v.id]?.story ?? 0) >= v.story
 /** Dorrit has it when the story gets there; or, if you have left the story alone for a week, when most of the village has told you its half. */
 const post = (c: Ctx) => !S.ansel && (ready(c) === 'kettle' || stories() >= 8 && day(c) - Math.max(T_().day, Math.floor(T_().since)) >= 6)
 function deliver(c: Ctx, b: Body) {
-  const own = T_().done.includes('osric'), eve = T_().done.includes('evening'); return async () => {
+  const own = T_().done.includes('osric'), eve = T_().done.includes('evening'); return easy(async () => {
     await speak(c, b, own ? ['I\'ve got one for you. It\'s from *him*.', 'I\'ve known which town he was in for a year. Then Osric showed me what you\'d made, and I lasted four doors. I told all of them. They\'d all written by supper.', 'I ran it there. I stood on the step while he read them, and I ran this back.', 'I didn\'t read the envelope. I looked at it, and I *did not* read it.'] : ['I\'ve got one for you.', 'I\'ve had it since this morning, and I went round the green twice with it, because I know the handwriting.', 'I didn\'t read the envelope. I looked at it, and I *did not* read it.'])
     S.ansel = 1; S.due = { petals: 200 }; did('letter'); c.ui.close(); setTimeout(() => letter(c, 'ansel', 'Bramble House, Mosswick', LETTER(own, eve), 'Ansel Fenn', 'Fold it up again', () => { S.due = undefined; c.inventory.petals += 200 }), 500)
-  }
+  })
 }
 let guest: { rig: CritterRig & { sit?(on: boolean): void }; b: Body; it: Interactable; said: number } | null = null, knock: Interactable | null = null
 /** Two cushions: he is not tall, and the table is. */
@@ -272,9 +272,9 @@ export function setupAnsel(c: Ctx) {
   registry.registerOrders(() => ledger(c))
   registry.registerItemAction({ id: 'read-orders', label: 'Read', icon: 'journal', main: true, when: d => d.id === 'keepsake_book', run: () => { c.ui.close(); setTimeout(() => ledger(c) ? journal.open('orders') : openBook(c), 60) } })
   specials.push((ctx, b) => b.v.id === 'dorrit' && post(ctx) ? deliver(ctx, b) : null)
-  specials.push((ctx, b) => b.v.id === 'bettony' && step() === 'paper' && (told('paper') || now(ctx) - T_().since > 1 / 24) && !told('bettony') && person('bettony').met ? async () => {
+  specials.push((ctx, b) => b.v.id === 'bettony' && step() === 'paper' && (told('paper') || now(ctx) - T_().since > 1 / 24) && !told('bettony') && person('bettony').met ? easy(async () => {
     tell('bettony'); tell('paper'); hush('bettony'); await speak(ctx, b, ['There\'s a bit of paper on that board with your house on it, pet. Under the others.', 'It\'s been there since the spring. Did anybody take it down? They did not. Did anybody read it? I couldn\'t say, pet.', 'It\'s his writing.'])
-  } : null)
+  }) : null)
   specials.push((ctx, b) => { const id = b.v.id === 'osric' && ready(ctx) === 'osric' ? [...person('osric').gifts].reverse().find(g => fits(decode(g))) : undefined; return id ? () => hand(ctx, b, id, true) : null })
   specials.push((ctx, b) => { const id = (b.v.id === 'nettle' || b.v.id === 'fennimore') && ready(ctx) === 'ring' ? [...person(b.v.id).gifts].reverse().find(isRing) : undefined; return id ? () => forNobody(ctx, b, id, true) : null })
   orders.push((ctx, b) => (b.v.id === 'nettle' || b.v.id === 'fennimore') && ready(ctx) === 'ring' ? { label: b.v.id === 'nettle' ? 'This was on order, I think.' : 'Somebody ordered this for you.', fits: isRing, take: id => forNobody(ctx, b, id) } : null)

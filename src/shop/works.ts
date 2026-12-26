@@ -14,7 +14,7 @@ import { link, PLACES, type Spot } from './places.ts'
 import { bubble, hush } from './bubble.ts'
 import { barred, survey } from './sight.ts'
 import { did, person, S, searching, warm } from './state.ts'
-import { news, reward, specials, type Last, speak, talking } from './talk.ts'
+import { easy, news, reward, specials, type Last, speak, talking } from './talk.ts'
 import { seen } from './taste.ts'
 
 let c: Ctx
@@ -166,7 +166,7 @@ export function setupWorks(ctx: Ctx) {
   sailcloth.ready = () => said('mi-cloth') || valley.has('mill') || step('mill') > 0; sailcloth.none = 'Four bare arms and a few grey rags. It wants forty yards of strong cloth. Tilly will know what became of the last lot.'
   days.marlow = () => valley.has('footbridge') ? MARLOW : null; days.dorrit = () => ROUND[valley.has('footbridge') ? 1 : 0]
   clearGround(-47.7, -83.6, 3.4); clearGround(40.4, -10.3, 3); clearGround(54.6, 86.8, 1.9); clearGround(56.6, 86.8, 1.3)
-  specials.unshift((_, b) => b === knot && !valley.has('footbridge') ? () => tieKnot(b) : null)
+  specials.unshift((_, b) => b === knot && !valley.has('footbridge') ? easy(() => tieKnot(b)) : null)
   news.push((_, b) => { const q = word(b); return q ? () => tell(b, q) : null })
   registry.registerErrands(() => S.known.filter(k => !valley.has(k as Work) && NOTES[k as Work]).map(k => { const [who, text] = NOTES[k as Work]!(mending.step(k), { stone: c.inventory.count('aquamarine') > 0, cut: c.inventory.count(BEARING) > 0 }); return { who, text } }))
 }
