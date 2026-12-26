@@ -181,13 +181,13 @@ Blind player eight, in critters' new garden view: eight of eight squares as plan
 | District | Along the roads | Off the roads, under a column of fireflies | For whom |
 |---|---|---|---|
 | trunks | great cones, shelf mushrooms, amber | black truffles too, and only here | Nettle, Tilly's soup, bench and Root Loom; truffle bread |
-| gorge | fern crooks | fern crooks | soup, pie |
+| gorge | fern crooks | fern crooks, truffles, amber, shelf mushrooms | soup, pie |
 | city | glazed tiles, wild grapes on column drums | the same | Sable's records, Dorrit's blue letter; grape tart |
 | crowns | a fallen nest with blue eggshells, cones | nests, amber | Dorrit's blue letter, a shelf |
 | rock of gorge and city | malachite (10 seams) | | the bench (polished round) and the Root Loom |
 
 Placed by rule beside the roads; the districts come from `elderAt`. What a trunk or its roots cover rolls out by itself (`rollOut`). Stump, bark, scrape, nest and column stay standing when picked (`BARE`, `STAYS`). `tools/eldertest.mjs`.
 Off the roads there is also a hoard now and then (`hoard`, about 20): a hollow stump full of nuts, with one better thing under them. A find can be taken from 3.4 m, because the camera makes that look like touching.
-Blind players: twelve (everything everywhere): seen by eye 9, belongs 8, to do 7, not dull 7, worth having 6, parts differ 3. Thirteen (districts apart, 120 finds off the roads; saw only trunks and gorge): 9, 8, 6, 6, 7, 4, worth leaving the road 4. Since then 230 finds off the roads, hoards, longer reach, browner bark: not yet walked. Roots that swallow or hang are flora's and wide country's.
+Blind players: twelve (everything everywhere): seen by eye 9, belongs 8, to do 7, not dull 7, worth having 6, parts differ 3. Thirteen (districts apart, 120 finds off the roads; saw only trunks and gorge): 9, 8, 6, 6, 7, 4, worth leaving the road 4. Fourteen (from the Fallen City, with 230 finds off the roads, hoards, longer reach; half of it at night): seen by eye 6, belongs 9, to do 7, not dull 6, worth having 8, parts differ 6, worth leaving the road 5; finds without a light were missed, and the bank south-west of the ruins was empty. Since then holes are filled (nothing further than about 25 m) and there are real fireflies (`flies.ts`): until then halo.ts had melted them into one dim pool. Not yet walked. Roots that swallow or hang are flora's and wide country's.
 - `away.ts`: from far off the kitchen garden is not drawn (behind a hill from 300 m, always from 480 m).
 - The "boulders that do nothing" on the downs were our own flints. Now several small ones lie together, grey, sunk in the turf, one broken open and black.
