@@ -2,6 +2,7 @@ import { valley, WORKS, type Work } from '../core/valley.ts'
 import type { Ctx } from '../core/types.ts'
 import { baseId } from '../gather/models.ts'
 import { decode } from './jewelry/spec.ts'
+import { leaning } from './jewelry/eye.ts'
 import type { Seen, Villager, Weather } from './people/types.ts'
 import { journal } from '../ui/journal.ts'
 import { found } from '../explore/state.ts'
@@ -17,7 +18,7 @@ export function score(v: Villager, id: string): number {
   if (!p && id.startsWith('fish-')) return FISHY[v.id] ?? 0
   if (id.startsWith('bk_')) return bakeScore(v.id, id)
   if (!p) return t.goods.includes(base(id)) ? 0.6 : 0
-  return p.stones.reduce((a, g) => a + (t.gems[g] ?? 0), 0) / p.stones.length + (t.metal[p.metal] ?? 0) + (t.form[p.form] ?? 0) + (t.detail[p.detail] ?? 0) + (t.setting?.[p.setting ?? 'claw'] ?? 0) + (t.finish?.[p.finish ?? 'bright'] ?? 0) + (p.quality - 0.5) * 0.14
+  return p.stones.reduce((a, g) => a + (t.gems[g] ?? 0), 0) / p.stones.length + (t.metal[p.metal] ?? 0) + (t.form[p.form] ?? 0) + (t.detail[p.detail] ?? 0) + (t.setting?.[p.setting ?? 'claw'] ?? 0) + (t.finish?.[p.finish ?? 'bright'] ?? 0) + (p.quality - 0.5) * 0.14 + leaning(v.id, p)
 }
 /** How many times the fair price they would pay for it. */
 export const willing = (v: Villager, id: string) => 0.98 + Math.max(-0.3, score(v, id)) * 0.42 + v.purse * 0.22 + person(v.id).f * 0.001

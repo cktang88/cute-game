@@ -1,4 +1,5 @@
 import { CUT_INFO, FORM_INFO, GEM_INFO, METAL_INFO, QUALITY, SETTING_INFO, cutOf, hash, type Detail, type Form, type Gem, type Piece } from './spec.ts'
+import { designOf } from './designs.ts'
 // Every piece gets a title, the way a painting does, and a line for the card. Same choices, same name.
 const GEM_TITLES: Record<Gem, string[]> = {
   quartz: ['A Blush, Regretted', 'What She Meant by It', 'The Second Glass', 'Cheeks, After Stairs', 'Almost an Apology', 'The Nice Aunt', 'Flattered, but No', 'Warm Hands, Eventually'],
@@ -32,8 +33,15 @@ const CARD: Record<Detail, string[]> = {
   moons: ['Thin, half, full, half, thin. It gets there.', 'The full one is slightly off centre. So is the moon.', 'For anybody who has ever lost track of a month.'],
   filigree: ['Best admired up close, by somebody with time.', 'More air than metal, and more patience than either.', 'You will find the small mistake. It is staying in.'],
 }
+/** What people call it: "large jhumka earrings", "half band", "stacking ring". */
+const HOW = { s: 'small ', m: '', l: 'large ', xl: 'statement ' }, sizeOf = (p: Piece) => p.design ? HOW[p.size ?? 'm'] : ''
+export function nounOf(p: Piece) {
+  const d = designOf(p.form, p.design), f = FORM_INFO[p.form].label.toLowerCase(); if (!d) return f; const l = NOUN[`${p.form}.${d.id}`] ?? d.label.toLowerCase()
+  return / (ring|band|earrings)$/.test(l) || l.includes(f) ? l : `${l} ${f}`
+}
+const NOUN: Record<string, string> = { 'ring.stack': 'stacking ring', 'ring.dome': 'dome ring', 'earrings.odd': 'mismatched earrings', 'earrings.leaf': 'leaf earrings', 'earrings.long': 'long drop earrings' }
 export function nameOf(p: Piece) {
-  const h = hash(`${p.form}${p.metal}${p.stones.join()}${p.detail}${p.cuts?.join() ?? ''}${p.setting ?? ''}${p.finish ?? ''}`), uniq = [...new Set(p.stones)].sort()
+  const h = hash(`${p.form}${p.metal}${p.stones.join()}${p.detail}${p.cuts?.join() ?? ''}${p.setting ?? ''}${p.finish ?? ''}${p.design ? p.design + p.size : ''}`), uniq = [...new Set(p.stones)].sort()
   if (p.metal === 'grass' && h % 5 === 0) return ['Poor, but Interesting', 'Found, Mostly', 'The Summer We Had No Money', 'Barefoot, by Choice'][(h >>> 4) % 4]
   if (h % 9 === 1) return FORM_NOUN[p.form][(h >>> 4) % 2]
   if (uniq.length >= 3) return ['The Committee', 'Three Guests, One Chair', 'Everyone I Like', 'The Whole Village, on a Good Day'][(h >>> 4) % 4]
@@ -44,8 +52,8 @@ const list = (a: string[]) => a.length < 2 ? a[0] : `${a.slice(0, -1).join(', ')
 /** "Fine silver ring with pear-cut amethyst, on a lotus seat" */
 export function plainName(p: Piece) {
   const n = new Map<string, number>(), word = (i: number) => p.cuts ? `${CUT_INFO[cutOf(p, i)].word} ${GEM_INFO[p.stones[i]].label}` : GEM_INFO[p.stones[i]].label; p.stones.forEach((_, i) => n.set(word(i), (n.get(word(i)) ?? 0) + 1))
-  const many = (g: string, k: number) => k < 2 ? / of /.test(g) ? `a ${g}` : g : `${['', '', 'two', 'three'][k]} ${/ of /.test(g) ? g.replace(/^(.*?)( of )/, '$1s$2') : /quartz$/.test(g) ? g + 'es' : /jade$/.test(g) ? g.replace(/jade$/, 'jades') : g + 's'}`
+  const many = (g: string, k: number) => k < 2 ? / of /.test(g) ? `a ${g}` : g : `${['', '', 'two', 'three', 'four', 'five', 'six', 'seven'][k]} ${/ of /.test(g) ? g.replace(/^(.*?)( of )/, '$1s$2') : /quartz$/.test(g) ? g + 'es' : /jade$/.test(g) ? g.replace(/jade$/, 'jades') : g + 's'}`
   const metal = p.metal === 'grass' ? 'woven' : p.finish === 'old' ? p.metal === 'gold' ? 'old gold' : 'hammered silver' : METAL_INFO[p.metal].label.toLowerCase() + (p.finish === 'kingfisher' ? ' and blue enamel' : '')
-  return `${QUALITY[p.quality]} ${metal} ${FORM_INFO[p.form].label.toLowerCase()} with ${list([...n].map(([g, k]) => many(g, k)))}${!p.setting ? '' : p.setting === 'claw' && ['peace', 'gourd', 'bead'].includes(cutOf(p, 0)) ? ', bound in wire' : ', ' + SETTING_INFO[p.setting].phrase}${p.sprig ? ', and white lavender woven round it' : ''}`
+  return `${QUALITY[p.quality]} ${sizeOf(p)}${metal} ${nounOf(p)} with ${list([...n].map(([g, k]) => many(g, k)))}${!p.setting ? '' : p.setting === 'claw' && ['peace', 'gourd', 'bead'].includes(cutOf(p, 0)) ? ', bound in wire' : ', ' + SETTING_INFO[p.setting].phrase}${p.sprig ? ', and white lavender woven round it' : ''}`
 }
 export const descOf = (p: Piece) => `${plainName(p)}. ${CARD[p.detail][hash(p.stones.join() + p.form) % 3]}`

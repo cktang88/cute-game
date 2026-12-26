@@ -5,7 +5,7 @@ import type { Detail } from '../spec.ts'
 
 export const F = V(0, 0, 1), X = V(1, 0, 0), DOWN = V(0, -1, 0), UP = Math.PI / 2, LOW = -Math.PI / 2
 /** The usual eye: middle of its wire to its middle, and the wire. */
-export const EYE = 0.0145
+export const EYE = 0.0115
 export const lathe = (s: Smith, prof: number[][], k: number, p: THREE.Vector3, seg = 28, m?: THREE.Matrix4) => { const g = new THREE.LatheGeometry(prof.map(q => new THREE.Vector2(q[0] * k, q[1] * k)), seg); s.put(m ? g.applyMatrix4(m).translate(p.x, p.y, p.z) : g.translate(p.x, p.y, p.z), WOOD[s.n++ % 3]) }
 export const flat = new THREE.Matrix4().makeRotationX(Math.PI / 2)
 
@@ -26,7 +26,7 @@ export function post(s: Smith, p: THREE.Vector3, L = 0.17, pad = 0.022) {
   s.lobe = V(p.x, p.y, p.z - 0.05); const z = p.z - 0.105
   s.wire([V(p.x, p.y, p.z), V(p.x, p.y, p.z - L)], 0.0075, { seg: 6, wood: true }); s.put(new THREE.CylinderGeometry(Math.max(0.02, pad), Math.max(0.018, pad * 0.94), 0.0125, 28).rotateX(UP).translate(p.x, p.y, p.z + 0.0013), WOOD[0])
   if (s.worn) return // the nut is on the other side of the ear
-  s.put(new THREE.CylinderGeometry(0.03, 0.03, 0.006, 24).rotateX(UP).translate(p.x, p.y, z), WOOD[0])
+  s.put(new THREE.CylinderGeometry(0.019, 0.019, 0.006, 24).rotateX(UP).translate(p.x, p.y, z), WOOD[0])
   for (const k of [-1, 1]) s.wire(Array.from({ length: 12 }, (_, i) => { const t = i / 11 * 5.2; return V(p.x + k * (0.019 - Math.cos(t) * 0.0125 * (1 - t * 0.08)), p.y, z - 0.015 - Math.sin(t - 0.6) * 0.0125 * (1 - t * 0.08)) }), 0.0062, { seg: 22, wood: true })
 }
 /** A stone hung by a jump ring from the eye `e`, as its own swinging thing. */
@@ -54,6 +54,7 @@ export function flower(s: Smith, c: THREE.Vector3, main: Stone, r: number, round
     const wide = round.length ? Math.max(...round.map(q => s.reach(q, r2, 0))) : r2; d = Math.max(d, n > 2 ? (wide + 0.002) / Math.sin(Math.PI / n) : 0) + i * 0.006
     s.wire(circle(48, t => V(c.x + Math.cos(t) * d, c.y + Math.sin(t) * d, z)), 0.0085, { closed: true, wood: true })
     for (let j = 0; j < n; j++) { const a = ph + j / n * Math.PI * 2, u = V(Math.cos(a), Math.sin(a), 0), p = c.clone().addScaledVector(u, d), st = round[j % Math.max(1, round.length)]; s.wire([c.clone().addScaledVector(u, r * 0.34), p], 0.0075, { seg: 5, wood: true }); if (st) s.set(st, V(p.x, p.y, z + over(s, st, r2)), F, r2, u, { back: true }); else { s.bead(V(p.x, p.y, z + 0.008), r2 * 0.5); s.pearl(V(p.x, p.y, z + 0.008 + r2 * 0.95), r2) } }
+    const room = 2 * d * Math.sin(Math.PI / n) - 2 * wide; if (n > 2 && room > 0.009) for (let j = 0; j < n; j++) { const a = ph + (j + 0.5) / n * Math.PI * 2, q = Math.min(room * 0.46, r2 * 0.55), p = V(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, z + 0.004); s.bead(p, q); if (q > 0.012) s.grains(circle(16, t => V(p.x + Math.cos(t) * q * 0.98, p.y + Math.sin(t) * q * 0.98, z)), Math.max(0.0042, q * 0.2), true) }
     return d + (round.length ? Math.max(...round.map(q => s.reach(q, r2, UP))) : r2)
   }, 10)
 }
@@ -61,6 +62,11 @@ export function flower(s: Smith, c: THREE.Vector3, main: Stone, r: number, round
 export function halo(s: Smith, c: THREE.Vector3, R: number, r: number, spokes = 6, inner = R * 0.5) {
   s.twist(circle(48, t => V(c.x + Math.cos(t) * R, c.y + Math.sin(t) * R, c.z)), r, { closed: true }); s.grains(circle(64, t => V(c.x + Math.cos(t) * (R + r * 1.75), c.y + Math.sin(t) * (R + r * 1.75), c.z)), r * 0.86, true)
   for (let i = 0; i < spokes; i++) { const a = (i + 0.5) / spokes * Math.PI * 2; s.wire([V(c.x + Math.cos(a) * inner, c.y + Math.sin(a) * inner, c.z), V(c.x + Math.cos(a) * R, c.y + Math.sin(a) * R, c.z)], r * 0.75, { seg: 4, wood: true }) }
+}
+/** Most of a circle, drawn by hand: thick where `w(a)` is thick, with the ends closed. From angle `a0`, through `turn`. */
+export function swell(s: Smith, c: THREE.Vector3, R: number, a0: number, turn: number, w: (a: number, t: number) => number, N = 96) {
+  const ps: number[] = [], ix: number[] = []; for (let i = 0; i <= N; i++) { const t = i / N, a = a0 + t * turn, q = w(a, t); for (let j = 0; j <= 14; j++) { const b = j / 14 * Math.PI * 2, d = R + Math.cos(b) * q; ps.push(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, c.z + Math.sin(b) * q) } } for (let i = 0; i < N; i++) for (let j = 0; j < 14; j++) { const q = i * 15 + j; ix.push(q, q + 15, q + 1, q + 1, q + 15, q + 16) }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setIndex(ix); g.computeVertexNormals(); s.put(g, WOOD[0])
 }
 export const carve = (d: Detail) => d !== 'plain' && d !== 'knot'
 export { at, circle }
