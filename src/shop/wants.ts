@@ -122,7 +122,7 @@ export function openBoard(ctx: Ctx) {
     const top = h('div', 'card marigold'); top.append(rich(said || w.text), h('div', 'soft', who(w.by).name), ...(said ? [h('p', '', `Would do: ${WOULD[w.key][0].toLowerCase()}${WOULD[w.key].slice(1)}`)] : [])); const c = h('div', 'col', '', [top, ids.length ? pickGrid(ctx, ids, id => give(w, id)) : h('p', 'soft', 'Your bag is empty. It suits you, but it does not help.'), h('div', 'pin', '', [back])]); c.style.gap = '14px'; root.replaceChildren(c)
   }
   const give = (w: Want, id: string) => {
-    const t = thing(ctx, id); if (!w.ok(t)) { ctx.audio.play('rustle'); offer(w, w.no); return } if (!ctx.inventory.remove(id)) return
+    const t = thing(ctx, id); if (!w.ok(t)) { ctx.audio.play('rustle'); offer(w, w.no); return } if (!S.wants.some(x => x.key === w.key) || !ctx.inventory.remove(id)) return
     const pay = (t.p ? Math.min(140, t.d.value) : Math.round(t.d.value * 1.25)) + (w.pay ?? 20); S.wants = S.wants.filter(x => x.key !== w.key); S.done.push(w.key); ctx.inventory.petals += pay; ctx.audio.play('sell'); warm(w.by, 4); let extra = ''
     if (w.gift?.item) { reward(ctx, null, { item: w.gift.item }); extra = ctx.items.get(w.gift.item).name } else if (w.gift?.decor) { const l = [...ctx.items.list('decor'), ...ctx.items.list('furniture')].filter(d => d.value < 160); if (l.length) { const d = l[Math.floor(R() * l.length)]; ctx.inventory.add(d.id); extra = d.name } }
     if (S.done.length === 4 && !S.details.includes('wave')) reward(ctx, null, { detail: 'wave' })

@@ -11,7 +11,7 @@ import { uniforms } from '../core/uniforms.ts'
 import { iron, Kit, paper, T, V, wood } from './kit.ts'
 import { letter } from './opening.ts'
 import type { Say } from './people/types.ts'
-import { person, rolling, S, searching, warm } from './state.ts'
+import { afford, person, rolling, S, searching, warm } from './state.ts'
 import { converse, orders, specials, speak, wearIt, type Last } from './talk.ts'
 import { STALL } from './trade.ts'
 
@@ -104,7 +104,7 @@ function arrived() {
   if (has('gramophone') && !gram) {
     gram = buildGramophone(); put(gram, 'shop:gramophone', STAND.x, STAND.z, STAND.yaw, 0.42)
     c.interactables.add({ space: 'world', position: new THREE.Vector3(STAND.x, gram.position.y, STAND.z), radius: 2.1, priority: 0.8, prompt: () => eveningOn() ? null : c.clock.hour < 18.4 || c.clock.hour > 22.6 ? 'Look at the gramophone' : `Wind it up. Candles, ${CANDLES} petals`, interact: () => {
-      if (c.clock.hour < 18.4 || c.clock.hour > 22.6) { c.ui.toast('It sounds best after the lamps are lit.', { icon: 'home' }); return } if (c.inventory.petals < CANDLES) { c.ui.toast(`Osric would like ${CANDLES} petals for the candles.`, { icon: 'home' }); return } leave(); if (music(c)) c.inventory.petals -= CANDLES } })
+      if (c.clock.hour < 18.4 || c.clock.hour > 22.6) { c.ui.toast('It sounds best after the lamps are lit.', { icon: 'home' }); return } if (c.inventory.petals < CANDLES) { c.ui.toast(`Osric would like ${CANDLES} petals for the candles.`, { icon: 'home' }); return } leave(); if (music(c)) afford(c, CANDLES) } })
   }
 }
 
@@ -129,4 +129,4 @@ export function afterWish() {
     if (o) return { text: CALLS[o].note }
     return k ? { text: 'Somebody generally stops at the stall when the lamps are lit.', quiet: true } : null
 }
-export const afterTest = { CALLS, state: () => ({ here: here?.b.v.id, ...A() }), sendFor, ORDER, bodies }
+export const afterTest = { music, CALLS, state: () => ({ here: here?.b.v.id, ...A() }), sendFor, ORDER, bodies }
