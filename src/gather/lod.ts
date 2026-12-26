@@ -4,7 +4,7 @@ import type { Ctx } from '../core/types.ts'
 import { detail } from './geo.ts'
 import { plantMat } from './materials.ts'
 type Make = () => THREE.BufferGeometry | THREE.Object3D
-interface Fixed { hold: THREE.Object3D; lv: THREE.Object3D[]; cur: number; box: THREE.Box3; /** posts (x, z): the whole thing hides while the camera is inside it or a post stands between camera and hero */ clear: [number, number][] | null; /** share of the usual distance at which it is drawn fine */ near?: number }
+interface Fixed { hold: THREE.Object3D; lv: THREE.Object3D[]; cur: number; box: THREE.Box3; /** posts (x, z): the whole thing hides while the camera is inside it or a post stands between camera and hero */ clear: [number, number][] | null; /** share of the usual distance at which it is drawn fine */ near?: number; /** how much further than usual it is drawn at all */ far?: number }
 const all: Fixed[] = [], casters: { hold: THREE.Object3D; o: THREE.Object3D }[] = []
 export const lowQ = (c: Ctx) => c.quality === 'low'
 const K = { low: [0.14, 0.07, 0.045], medium: [0.45, 0.2, 0.06], high: [0.52, 0.22, 0.08] }, D = { low: [3, 8, 36], medium: [5, 16, 55], high: [5.5, 20, 75] }
@@ -12,9 +12,9 @@ const K = { low: [0.14, 0.07, 0.045], medium: [0.45, 0.2, 0.06], high: [0.52, 0.
 export function shadowOnly(m: THREE.Mesh) { const g = m.geometry; g.setDrawRange(0, 0); m.castShadow = true; m.receiveShadow = false; m.userData.noReflect = true; m.onBeforeShadow = () => g.setDrawRange(0, Infinity); m.onAfterShadow = () => g.setDrawRange(0, 0); return m }
 const wrap = (r: THREE.BufferGeometry | THREE.Object3D) => { const o = r instanceof THREE.Object3D ? r : new THREE.Mesh(r, plantMat); o.traverse(q => { const m = q as THREE.Mesh; if (!m.isMesh) return; m.castShadow = false; m.receiveShadow = true }); return o }
 /** Adds a thing under `hold`. make() is run once per level, with the sculpting detail turned down. */
-export function fixed(ctx: Ctx, hold: THREE.Object3D, make: Make, o: { shadow?: boolean; k?: number; clear?: [number, number][]; near?: number } = {}) {
-  const lv = K[ctx.quality].map(k => { detail.k = k * (o.k ?? 1); const r = wrap(make()); detail.k = 1; r.visible = false; hold.add(r); return r }); hold.updateMatrixWorld(true)
-  all.push({ hold, lv, cur: -1, box: new THREE.Box3().setFromObject(lv[2]), clear: o.clear ?? null, near: o.near }); if (o.shadow !== false) casters.push({ hold, o: lv[2] }); return hold
+export function fixed(ctx: Ctx, hold: THREE.Object3D, make: Make, o: { shadow?: boolean; k?: number; clear?: [number, number][]; near?: number; far?: number } = {}) {
+  const lv = K[ctx.quality].map(k => { detail.k = k * (o.k ?? 1); const r = wrap(make()); detail.k = 1; r.visible = false; hold.add(r); return r }); hold.updateWorldMatrix(true, true)
+  all.push({ hold, lv, cur: -1, box: new THREE.Box3().setFromObject(lv[2]), clear: o.clear ?? null, near: o.near, far: o.far }); if (o.shadow !== false) casters.push({ hold, o: lv[2] }); return hold
 }
 /** Something that covers a wide patch of ground: cut into squares, so that only the square you stand in is drawn fine. */
 export function spreadOut(ctx: Ctx, hold: THREE.Object3D, make: () => THREE.BufferGeometry, size: number) {
@@ -41,5 +41,5 @@ const p2 = new THREE.Vector3(), eye = new THREE.Vector3()
 function covers(q: [number, number]) { const dx = p2.x - eye.x, dz = p2.z - eye.z, L = dx * dx + dz * dz || 1, t = ((q[0] - eye.x) * dx + (q[1] - eye.z) * dz) / L; return t > 0 && t < 0.95 && Math.hypot(eye.x + dx * t - q[0], eye.z + dz * t - q[1]) < 0.34 }
 export function updateFixed(ctx: Ctx) {
   const d = D[ctx.quality]; p2.copy(ctx.player.position); eye.copy(ctx.cam.camera.position)
-  for (const f of all) { const q = f.box.distanceToPoint(p2), h = f.cur < 0 ? 0 : 0.8, at = (i: number) => d[i] * (i ? 1 : f.near ?? 1) + (f.cur <= i && f.cur >= 0 ? h : 0), n = f.clear && (f.box.distanceToPoint(eye) < 0.25 || f.clear.some(covers)) ? 3 : q < at(0) ? 0 : q < at(1) ? 1 : q < at(2) ? 2 : 3; if (n === f.cur) continue; f.lv.forEach((o, i) => { o.visible = i === n }); f.cur = n }
+  for (const f of all) { const q = f.box.distanceToPoint(p2), h = f.cur < 0 ? 0 : 0.8, at = (i: number) => d[i] * (i ? i > 1 ? f.far ?? 1 : 1 : f.near ?? 1) + (f.cur <= i && f.cur >= 0 ? h : 0), n = f.clear && (f.box.distanceToPoint(eye) < 0.25 || f.clear.some(covers)) ? 3 : q < at(0) ? 0 : q < at(1) ? 1 : q < at(2) ? 2 : 3; if (n === f.cur) continue; f.lv.forEach((o, i) => { o.visible = i === n }); f.cur = n }
 }

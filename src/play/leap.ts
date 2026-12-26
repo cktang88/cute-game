@@ -12,6 +12,7 @@ import { Batch, rgb, type P3 } from '../explore/kit.ts'
 import { uber, uberDouble } from '../explore/material.ts'
 import { burst } from '../explore/mend.ts'
 import { tone } from '../explore/sound.ts'
+import { onRoad, windroad } from '../explore/windroad.ts'
 import { registerItemAction } from '../ui/registry.ts'
 import { clearGround } from '../world/flora/api.ts'
 import { removeShrubs } from '../world/flora/scatter.ts'
@@ -85,7 +86,7 @@ function billow(m: THREE.Mesh, T: number, o: number) { const p = m.geometry.getA
 const hl = V(), hr = V(), eye = V(), ev = V(), want = V(), mid = V(), fl = { x: 0, z: 0 }, tmp = V(), tq = new THREE.Quaternion(), te = new THREE.Euler()
 const slope = (g: (x: number, z: number) => number, x: number, z: number, e = 1.1) => { fl.x = (g(x - e, z) - g(x + e, z)) / (2 * e); fl.z = (g(x, z - e) - g(x, z + e)) / (2 * e) }
 /** Where the wind has its old road the sheet pulls harder; whoever finds such a road adds it here. */
-export const roads: { on(): boolean; near(x: number, z: number): boolean }[] = []
+export const roads: { on(): boolean; near(x: number, z: number): boolean }[] = [{ on: () => windroad.open, near: (x, z) => onRoad(x, z).d < windroad.half + 2.5 }]
 function begin(ctx: Ctx) {
   if (S.on || ctx.player.carried) return; const W = ctx.spaces.world, P = ctx.player.position, g = (x: number, z: number) => W.groundAt(x, z, S.y + 0.5), w = ctx.uniforms.uWind.value, wind = Math.atan2(w.x, w.y), fromLine = Math.hypot(P.x - LINE.x, P.z - LINE.z) < 7, yaw0 = fromLine ? LINE.yaw + 0.45 : ctx.player.yaw
   Object.assign(S, { on: true, t: 0, v: 1.5, vy: 0, x: P.x, y: P.y, z: P.z, yaw: yaw0, steer: 0, up: false, pull: 0, held: 0, from: [P.x, P.z], best: 0, steps: 0, coming: false, open: 0.2, stood: 0, high: 0 }); quiet.hides = () => true; home.visible = false
