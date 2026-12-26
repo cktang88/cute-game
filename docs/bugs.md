@@ -145,6 +145,7 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U37 | White dots and second flames on the corner map | Look at the corner map on the downs | 2 | ui, found by the downs' fresh player | fixed: one flame, for what is followed; other jobs only where they are, as a letter or a star, the nearest named below |
 | U38 | In the lighthouse the card says "Outside"; a goal high above looks level; L does not close what it opened; "1 of 16 found" beside a list of seven | The Saltings | 3 | ui, found by explore's fresh player | fixed: "Up the stairs", "145 m, up above", L closes, the count names both |
 | U39 | On the wagon: signs and cards over the driver's words, tasks proposed by every place passed | Ride across the valley | 2 | ui, found by the wagon's fresh player | fixed: signs wait until one gets out, words in the air keep below the cards, nothing is proposed on the way |
+| U40 | A prompt glides across the task card, or appears on it after a panel shuts | At the notice board, facing it from the right | 3 | ui, found by the fourth fresh player | fixed; `tools/cardclear.mjs`, 31 frames before, at most 4 now |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
