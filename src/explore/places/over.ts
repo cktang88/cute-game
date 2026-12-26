@@ -9,9 +9,11 @@ import { dev } from '../../core/dev.ts'
 import { clearGround } from '../../world/flora/api.ts'
 import { wideReady } from '../../world/wide/ground.ts'
 import { type P3, Place, sag } from '../kit.ts'
-import { gaze, later, part } from '../mend.ts'
+import { later, part } from '../mend.ts'
 import { tone } from '../sound.ts'
 import { found, reward } from '../state.ts'
+import { type Sight, telescope } from '../telescope.ts'
+import { SITES } from '../../world/wide/plan.ts'
 import { OVER, type Way } from './overdata.ts'
 
 /** Worn slabs, small heaps of stones beside them, a rope where it is steep. All in one place, drawn from near by. */
@@ -77,12 +79,11 @@ function cleft(ctx: Ctx) {
   const [tx, tz, ty] = w.line.reduce((a, q) => q[2] > a[2] ? q : a), p = new Place(ctx, 'cleft-top', tx, tz, 9630, 420, 110), b = p.b, floor = (x: number, z: number) => ctx.spaces.world.groundAt(tx + x, tz + z, 200), seen = () => found.has('ow-cleft')
   pennant(ctx, p, -2.4, -2.2, 3.1)
   // ---- the telescope: three legs, a brass tube that turns to what one looks at
-  const x = -1.6, z = 1.9, y = floor(x, z), top = y + .92; clearGround(tx + x, tz + z, 1.4); for (let i = 0; i < 3; i++) { const a = i * 2.094 + .4; b.use('wood', '#8a6242', { moss: .05 }); b.beam([x + Math.cos(a) * .42, floor(x + Math.cos(a) * .42, z + Math.sin(a) * .42) - .04, z + Math.sin(a) * .42], [x + Math.cos(a) * .05, top - .06, z + Math.sin(a) * .05], .05, .05) } b.use('metal', '#b98f45', { rough: .35 }); b.cyl(.075, .06, .1, x, top - .09, z, 12); p.solo(x, z, .3, y - .4, top + .1)
+  const x = 4, z = 4, y = floor(x, z), top = y + .92; clearGround(tx + x, tz + z, 2.6); clearGround(tx + x, tz + z + 3, 2); for (let i = 0; i < 3; i++) { const a = i * 2.094 + .4; b.use('wood', '#8a6242', { moss: .05 }); b.beam([x + Math.cos(a) * .42, floor(x + Math.cos(a) * .42, z + Math.sin(a) * .42) - .04, z + Math.sin(a) * .42], [x + Math.cos(a) * .05, top - .06, z + Math.sin(a) * .05], .05, .05) } b.use('metal', '#b98f45', { rough: .35 }); b.cyl(.075, .06, .1, x, top - .09, z, 12); p.solo(x, z, .3, y - .4, top + .1)
   const tube = part(p, 9631, q => { const k = q.b; k.push(0, 0, 0, 0, Math.PI / 2); k.use('metal', '#d0a04c', { rough: .26, v: .02 }); k.lathe([[0, -.42], [.045, -.42], [.05, -.38], [.035, -.36], [.04, -.1], [.055, -.1], [.055, .2], [.07, .2], [.07, .52], [.084, .53], [.084, .57], [.066, .57], [.062, .54], [0, .54]], 0, 0, 0, 18); k.use('wood', '#6f4630', { rough: .5 }); k.lathe([[.058, -.06], [.063, -.05], [.063, .15], [.058, .16]], 0, 0, 0, 18); k.pop() }, p.world(x, top + .07, z).sub(p.group.position))
-  const SIGHTS: [number, number, number, number, string][] = [[177, 34, 556, 13, 'A lighthouse, right at the end of the land. The road goes there, and so does the grass.'], [-64, 51, 241, 11, 'Another red pennant, in the notch over there. So there is a second way over.'], [-8, 9, 66, 15, 'Your own roof, very small. It looks as if somebody lived there.']]
-  let n = 0, yaw = 2.2, pit = 0; const aim = { yaw, pit }; p.movers.push((_c, dt) => { const k = Math.min(1, dt * 5); yaw += Math.atan2(Math.sin(aim.yaw - yaw), Math.cos(aim.yaw - yaw)) * k; pit += (aim.pit - pit) * k; tube.grp.rotation.set(-pit, yaw, 0, 'YXZ') })
-  p.use(x, top, z, 1.5, 'Look through the telescope', () => { const [X, Y, Z, fov, say] = SIGHTS[n++ % SIGHTS.length], at = p.world(x, top + .16, z), to = at.clone().set(X, Y, Z), d = to.clone().sub(at); aim.yaw = Math.atan2(d.x, d.z); aim.pit = Math.atan2(d.y, Math.hypot(d.x, d.z)); ctx.audio.play('place', { at, pitch: 1.5, volume: .5 })
-    gaze(ctx, at.addScaledVector(d.normalize(), .75), to, 4.5, fov); later(.5, () => { ctx.ui.toast(say, { kind: 'info' }); if (!seen()) { found.add('ow-cleft'); ctx.audio.play('discover') } }) }, 1)
+  let yaw = .5, pit = 0; const aim = { yaw, pit }, eye = p.world(x, top + .7, z + .9), GLASS: readonly Sight[] = [...SITES.filter(q => q.land === 'saltings' && q.name).map(q => ({ id: q.id, x: q.x, z: q.z, y: Math.max(0, q.h) + 5, name: q.name })), { id: 'goat', x: -64, y: 51, z: 241, name: 'another red pennant, in a notch of the mountains. So there is a second way over' }]
+  p.movers.push((_c, dt) => { const k = Math.min(1, dt * 7); yaw += Math.atan2(Math.sin(aim.yaw - yaw), Math.cos(aim.yaw - yaw)) * k; pit += (aim.pit - pit) * k; tube.grp.rotation.set(-pit, yaw, 0, 'YXZ') })
+  telescope(ctx, p, { use: [x, top, z], reach: 1.7, eye, mid: 1.6, span: 1.6, first: { yaw: Math.atan2(556 - eye.z, 177 - eye.x), pit: Math.atan2(36 - eye.y, Math.hypot(177 - eye.x, 556 - eye.z)) }, range: 300, sights: () => GLASS, turn: (a, q) => { aim.yaw = Math.PI / 2 - a; aim.pit = q }, seen: () => { if (!seen()) { found.add('ow-cleft'); ctx.audio.play('discover') } } })
   p.finish()
   const go = (i: number) => (c: Ctx) => { const q = w.line.at(i)!, m = w.line.at(i < 0 ? i - 3 : i + 3)!; c.player.teleport(q[0], q[1], Math.atan2(m[0] - q[0], m[1] - q[1])) }
   dev({ group: 'Activities', label: 'Over the mountains by the cleft', find: 'mountain climb over saltings pass telescope', state: () => seen() ? 'been up' : 'not yet', actions: { Go: go(0), 'From the sea': go(-1), Top: go(w.line.findIndex(q => q[2] === ty)), Reset: () => { found.delete('ow-cleft') } } })
