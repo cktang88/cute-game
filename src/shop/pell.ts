@@ -21,7 +21,7 @@ import { style } from './jewelry/bench.ts'
 import { decode, GEM_INFO, GEMS, type Gem } from './jewelry/spec.ts'
 import { queue, sent } from './leads.ts'
 import { BOX } from './opening.ts'
-import { ALLWELL, ASKED, BYE, type Bit, DAYS, GIVEN, LETTER, LOOK, MEET, MEET_AFTER, NEXT, type Next, NOTMINE, PAGE, PELL, RECEIVED, SLIP, UP, WHOSE } from './people/pell.ts'
+import { ALLWELL, ASKED, BYE, type Bit, DAYS, NOT_YET, SHE_CAME, GIVEN, LETTER, LOOK, MEET, MEET_AFTER, NEXT, type Next, NOTMINE, PAGE, PELL, RECEIVED, SLIP, UP, WHOSE } from './people/pell.ts'
 import type { Villager } from './people/types.ts'
 import { did, person, rolling, S } from './state.ts'
 import { LEFT, talking, tete } from './talk.ts'
@@ -76,7 +76,7 @@ async function talk() {
     } else if (woke() && !has('pl-answer')) {
       if (c.clock.hour >= 17 || c.clock.hour < 5) await evening(); else if (!has('pl-asked')) { await tete(c, b, async say => { await bit(say, ASKED) }); did('pl-asked') } else await tete(c, b, async say => { await say([NEXT.wait('', '')]) })
     } else if (has('pl-answer')) {
-      const D = Math.floor(c.clock.day), n = T['pl-n'] ?? 0, late = c.clock.hour > 19 || c.clock.hour < 5; await tete(c, b, async say => { if (T['pl-day'] !== D) { T['pl-day'] = D; T['pl-n'] = n + 1; await bit(say, DAYS[n % DAYS.length]) } const y = BYE[late ? 1 : 0]; await say([late ? 'It is a good night for it.' : 'You are here again. I had you down for today, but only in pencil.'], [y[0]]); await say([y[1]]) })
+      const D = Math.floor(c.clock.day), n = T['pl-n'] ?? 0, late = c.clock.hour > 19 || c.clock.hour < 5; await tete(c, b, async say => { if (T['pl-day'] !== D) { T['pl-day'] = D; T['pl-n'] = n + 1; const q = DAYS[n % DAYS.length]; await bit(say, has('mi-done') && q === NOT_YET ? SHE_CAME : q) } const y = BYE[late ? 1 : 0]; await say([late ? 'It is a good night for it.' : 'You are here again. I had you down for today, but only in pencil.'], [y[0]]); await say([y[1]]) })
     } else { const k = next(), left = 4 - [0, 1, 2, 3].filter(i => T['mi-p' + i]).length; await tete(c, b, async say => { if (k === 'turn' && !has('pl-up')) { did('pl-up'); await bit(say, UP) } else await say([NEXT[k](['None', 'One is', 'Two are', 'Three are', 'All four are'][left], where())]) }) }
     c.save.write()
   } catch (e) { if (e !== LEFT) throw e; void b.rig?.act('wave')} finally { busy = false }

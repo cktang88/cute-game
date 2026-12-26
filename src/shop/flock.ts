@@ -54,7 +54,7 @@ async function evening() {
     const b = pellTest.b; await tete(c, b, async say => {
       void b.rig?.act('wave'); await say([has('pl-met') ? SEVEN[0] : NEW]); const go = say([SEVEN[1]]); walking = line; await go; await wait(3 + line.length * 1.1); const put = (l: string) => l.replace('{last}', end?.[1] ?? 'They all wanted to be last.'); await bit(say, { say: YES.say, ask: YES.ask.map(([a, l]) => [a, l.map(put)]) })
     }, { staged: true })
-    walking = []; SHEEP.forEach((_, i) => { did('sh-h' + i); set(f!.flock[i], i, true) }); did('sh-seen'); did('sh-lent'); did('sh-home'); leads.refresh(); c.save.write(); await fade(true)
+    walking = []; SHEEP.forEach((_, i) => { did('sh-h' + i); set(f!.flock[i], i, true) }); did('sh-seen'); did('sh-lent'); did('sh-home'); did('sh-night@' + Math.floor(c.clock.day)); leads.refresh(); c.save.write(); await fade(true)
   } finally { walking = []; c.cam.focus(null); back?.(); document.documentElement.classList.remove('shop-hush'); un(); busy = false; await fade(false) }
 }
 let walking: { s: Sheep; i: number }[] = []
@@ -67,7 +67,7 @@ export function setupFlock(ctx: Ctx) {
   ctx.events.on('sheep-home', e => { if (e.flock !== f || busy) return; f!.flock.forEach((s, i) => { if (!s.home || inside(i)) return; did('sh-h' + i); did('sh-seen'); const n = count(); c.ui.toast(SHEEP[i].in + (n === NEED ? ' The others have stopped eating, and are looking this way.' : ''), { kind: 'good', title: SHEEP[i].name }) }); leads.refresh(); c.save.write() })
   ctx.interactables.add({ space: 'world', position: V(FOLD.x, FOLD.z, 0.3), radius: 3.4, priority: 0.8, prompt: () => busy || has('sh-home') || has('sh-salt') || !c.inventory.count(SALT) ? null : 'Put salt in the fold', interact: () => { if (!c.inventory.remove(SALT)) return; did('sh-salt'); did('sh-seen'); c.audio.play('place'); c.ui.toast('A heap of salt, on the flat stone where it always used to be. Far off on the hill seven heads have come up.', { kind: 'good', title: 'Salt in the fold' }); leads.refresh(); c.save.write() } })
   pellSays.push(() => has('sh-seen') && !has('sh-home') && !has('sh-lent') ? async say => { await bit(say, LENT); did('sh-lent') } : null)
-  news.push((x, b) => { const id = b.v.id, q = AT_HOME[id], k = has('sh-home') ? 'after' : 'before', key = `sh-${k[0]}-${id}`; if (!q || !has('sh-seen') || has(key) || !person(id).met) return null; const l = q[k]; return async () => { await speak(x, b, l.slice(0, -1)); did(key); warm(id, 2); return { line: l[l.length - 1], n: l.length - 1 } } })
+  news.push((x, b) => { const id = b.v.id, q = AT_HOME[id], k = has('sh-home') ? 'after' : 'before', key = `sh-${k[0]}-${id}`; if (!q || !has('sh-seen') || has(key) || !person(id).met || k === 'after' && has('sh-night@' + Math.floor(x.clock.day)) /* she shut the gate last night, so a night has to have been */) return null; const l = q[k]; return async () => { await speak(x, b, l.slice(0, -1)); did(key); warm(id, 2); return { line: l[l.length - 1], n: l.length - 1 } } })
 }
 let slow = 0
 export function flockTick(dt: number) {

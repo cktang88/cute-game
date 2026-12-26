@@ -4,7 +4,7 @@ import { heading } from './moves.ts'
 
 const WIDE = 2.6, PUSH = 0.8, MOVED = 1.7, KEEP = 24
 type Crumb = { x: number; y: number; z: number; yaw: number; space: string }
-let crumbs: Crumb[] = [], ax = 0, az = 0, space = '', tried = 0, dir = -1, since = 0, sx = 0, sz = 0, busy = false
+let crumbs: Crumb[] = [], ax = 0, az = 0, space = '', tried = 0, dir = -1, since = 0, sx = 0, sz = 0, /** where one was up to 0.4 s ago */ lx = 0, lz = 0, nx = 0, nz = 0, lt = 0, busy = false
 /** the eight ways, those found blocked */
 const shut = new Set<number>()
 /** how often it was needed since the page was opened, for tests */
@@ -23,12 +23,12 @@ async function out(ctx: Ctx) {
 
 export const rescueSystem: System = {
   name: 'rescue', update(ctx, dt) {
-    const P = ctx.player, p = P.position, on = !busy && !ctx.input.locked && !ctx.ui.openPanel && !P.carried && P.state !== 'sit' && P.state !== 'glide'
+    const P = ctx.player, p = P.position, on = ctx.space.id === 'world' /* no nook of the house holds anybody: tools/pockets.mjs */ && !busy && !ctx.input.locked && !ctx.ui.openPanel && !P.carried && P.state !== 'sit' && P.state !== 'glide'
     if (space !== ctx.space.id) { space = ctx.space.id; anchor(p.x, p.z) } if (!on) { dir = -1; return }
     if (Math.hypot(p.x - ax, p.z - az) > WIDE) { anchor(p.x, p.z); if (P.state === 'walk' || P.state === 'run') { crumbs.push({ x: p.x, y: p.y, z: p.z, yaw: P.yaw, space }); if (crumbs.length > KEEP) crumbs.shift() } }
     const w = heading; if (w.mag < 0.4) { dir = -1; return }
     const d = ((Math.round(Math.atan2(w.x, w.z) / (Math.PI / 4)) % 8) + 8) % 8; tried += dt
-    if (d !== dir) { dir = d; since = 0; sx = p.x; sz = p.z } else if ((since += dt) > PUSH) { if (Math.hypot(p.x - sx, p.z - sz) < MOVED) shut.add(d); else shut.delete(d); since = 0; sx = p.x; sz = p.z }
+    if (d !== dir) { dir = d; since = 0; sx = p.x; sz = p.z } else { if (ctx.time - lt > 0.2) { lt = ctx.time; lx = nx; lz = nz; nx = p.x; nz = p.z } if ((since += dt) > PUSH) { if (Math.hypot(p.x - sx, p.z - sz) < MOVED && Math.hypot(p.x - lx, p.z - lz) < 0.12 /* not only slow: at a stop */) shut.add(d); else shut.delete(d); since = 0; sx = p.x; sz = p.z } }
     if (shut.size >= 6 && tried > 6 || shut.size === 5 && tried > 12 && gap() < 3) void out(ctx)
   },
 }

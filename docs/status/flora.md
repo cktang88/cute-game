@@ -26,6 +26,7 @@
 Scenes in round 3: 4 to 7. Small changes made after round 3 (tamarisk, rose, thrift, lavender, fescue) have not been judged. Still wanted: near and middle levels that match, a feathery tamarisk, leaflets on the rose.
 
 **Marsh replanted (`marsh.ts`, rules `fen`, `violet`, `stand`, `reds` in `lands.ts`):** fields of sea lavender 20 to 30 m across, red glasswort along the creeks, sea purslane as a silver rim, cordgrass to ear height, thrift on the meadow. First blind judge: 4.5 overall (planting 4 to 7, near plants 3 to 5). After it, cordgrass heads, purslane, glasswort colours, tamarisk and pine were rebuilt. Sea lavender has one more level (3.8 to 9.5 m) grown from the same twigs; its share of the shape change on the creek fell from 2.2 to 1.55 %, thrift from 1.1 to 0.8 %, scabious stayed at 0.56 %. A leaf picture must cover less than half of its area, or its small copies close up into a broad leaf (the pine did).
+Second blind judge: about 5.5 (glasswort 7, sea lavender, thrift and rose 6, tamarisk, purslane and marram 5, pine and turf 4, distant shrubs 3, distant poppies 2). After it: turf in patches with tussocks (`grass.ts`, `tuss`), seed grass, sorrel and dock in the meadow, and gorse grown anew from one sheet of spiny shoots (`sprayGorse`) used at every distance. That last round has not been judged.
 My plants in six marsh views: high 0.20 to 0.78M, medium 0.14 to 0.41M, low 0.04 to 0.13M; the gorse thicket at (300, 392) 0.56M on medium.
 
 | Saltings, six morning spots | whole frame | outer plants with shadows |
