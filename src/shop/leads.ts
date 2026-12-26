@@ -1,4 +1,5 @@
 /** What there is to do, where it starts and what comes next, for everything the shop stream tells (docs/refs/guidance.md). Steps and places are read off the story itself; all that is kept is the day each letter came. */
+import { nestAt } from '../explore/state.ts'
 import type { Ctx } from '../core/types.ts'
 import { leads, type LeadStatus, type Spot, type Step } from '../core/leads.ts'
 import { valley, type Work } from '../core/valley.ts'
@@ -33,7 +34,7 @@ const inside = (id: RoomId, r = 0): Spot => { const q = room(id); return { x: (q
 /** What the next room at home still wants, while it cannot be paid for. */
 const lacking = () => { const n = FIRST - c.inventory.petals; return firstRoom() && n > 0 ? `${n} petals short. The stall, a notice, or Nettle.` : undefined }
 const poi = (id: string, r = 0): Spot => { const p = POIS.find(q => q.id === id)!; return r ? { x: p.x, z: p.z, r } : { x: p.x, z: p.z } }
-const BRIDGE = { x: 60.5, z: 12.5 }, NEST = { x: 32.5, z: 88.6 }, HOME = { x: -8, z: 62 }, bench = { x: BOX.x, z: BOX.z }, board = { x: BOARD.x, z: BOARD.z }, stall = { x: STALL.x, z: STALL.z }
+const BRIDGE = { x: 60.5, z: 12.5 }, NEST = nestAt, HOME = { x: -8, z: 62 }, bench = { x: BOX.x, z: BOX.z }, board = { x: BOARD.x, z: BOARD.z }, stall = { x: STALL.x, z: STALL.z }
 /** Where the river left the planks, as explore numbers them. */
 const PLANKS = [{ x: 53.2, z: 39.6 }, { x: 34.2, z: 68 }, { x: 37.3, z: 87.4 }]
 /** Somebody who walks about: to the nearest two metres, so that the maps are not redrawn all day. Indoors, their door. */
@@ -63,7 +64,7 @@ const PLOT: Plot[] = [
     steps: () => { const laid = [0, 1, 2].filter(i => (explored.tally['fb-laid'] ?? 0) >> i & 1).length, next = PLANKS.findIndex((_, i) => !found.has('fb-' + i) && !((explored.tally['fb-laid'] ?? 0) >> i & 1)), n = PLANKS.filter((_, i) => found.has('fb-' + i) || (explored.tally['fb-laid'] ?? 0) >> i & 1).length
       return [{ text: 'Pull planks from the river bank', count: `${n} of 3`, done: n === 3, at: next < 0 ? null : { ...PLANKS[next], r: 9 } }, { text: 'Lay the planks in the bridge', count: `${laid} of 3`, done: laid === 3, at: BRIDGE }, { text: 'Talk to Marlow on the bridge', done: false, at: BRIDGE }] } },
   { id: 'order-osric', title: 'Ansel\'s order book', who: 'Bettony', main: true, letter: 'There\'s a bit of paper on the notice board with your house on it, pet, underneath the other three. It\'s Ansel\'s writing. Did anybody take it down? They did not.\nGo and have a look, it\'s on the green.', due: () => rolling(), begun: () => gone('paper'), done: () => gone('osric'), at: () => board,
-    steps: (): Step[] => [{ text: 'Look under the notices', done: gone('paper'), at: board }, ...(!gone('paper') ? [] : [{ text: 'Take the key from the nest', done: gone('key'), at: { ...NEST, r: 6 } },
+    steps: (): Step[] => [{ text: 'Look under the notices', done: gone('paper'), at: board }, ...(!gone('paper') ? [] : [{ text: 'Take the key from the nest', done: gone('key'), at: NEST },
       ...(!gone('key') ? [] : [S.tale.tin ? { text: 'Look for a tin in the new room', done: gone('tin'), at: inside(S.tale.tin as RoomId) } : { text: 'Open one more room at home', done: gone('tin'), at: { ...SPOTS.cellarDoor, space: 'house' }, short: lacking() }]),
       ...(!gone('tin') ? [] : [{ text: 'Find a moonstone', done: has('moonstone') || made(silver), at: ((p): Spot => ({ x: p.x, z: p.z, r: 40 }))(POIS.find(p => p.name === where()) ?? HOME) }, { text: 'Set it in silver, to hang up', done: made(silver), at: bench }, { text: 'Give it to Osric', count: out('osric'), done: false, at: at('osric') }])])] },
   { id: 'order-nettle', title: 'A ring in jade', who: 'Nettle', main: true, letter: 'I hear that book of his has turned up. If there\'s a page in it with my name on, I never ordered anything.\nIt was jade. It\'s in the hill, at Glimmer Grotto, behind the big crystal, and it won\'t come out for being hit. He used to play it the notes.', due: () => gone('osric') && (ready(c) === 'jade' || gone('jade')), begun: () => gone('jade'), done: () => gone('ring'), at: () => poi('grotto'),
