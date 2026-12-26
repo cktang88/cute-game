@@ -96,3 +96,26 @@ For world: the gorge walls read as crackled leather with see-through overlapping
 3. Sleepers: a hedgehog under the mushrooms, ducks with heads tucked in on the lake, an owl awake on the bell tower, a cat on an inn windowsill. Walk softly or they lift their heads.
 4. Village windows that go out one by one from 22:30, never all.
 5. A stargazing blanket on the best hill, facing the shooting stars.
+
+## The wide country (26 December)
+
+![The Saltings on the bench](../media/saltings.jpg)
+
+**The Makers' hand**: `docs/refs/makers.md`, `src/explore/makers.ts`. Six signs with a gap that points to their land (`signPath` for paper, `carve` and `carveFlat` for stone), pale blocks in rounds, bronze that is green until touched, one line of blue glass.
+
+**The six stones in the valley** (`places/signs.ts`, on main): aqueduct, Old Mother, Listening Stones, kites, sundial, grotto. Ornament at first. Learn a sign out in the country and its stone at home lights up and can be read.
+
+**The Saltings, on a bench page** (`?xp=saltings`, stand-in ground, not in the normal game):
+- Lighthouse with a stair outside, a gallery, a turning lens whose beams sweep at night, a keeper's cottage.
+- The drowned stair: a stone moon lifts a basin of water, pins hold six floating pillars. Gives the sign of Water. Played by `tools/tidestair.mjs` (27 checks).
+- The Tide Mirror: four panes, a buried wheel, a jewel from the player's bench, three turns. Then the sea moves, and the wheel calls it. Played by `tools/tidemirror.mjs`.
+- `tide(ctx)` in `places/saltings.ts` gives the height of the sea; nothing else in the game moves the water yet.
+
+**Waiting for**
+- World: the Saltings ground (chalk headland about 24 m, a tide flat between -1.2 and +.3, an open shore 16 m round for the mirror), and a sea surface that follows `tide(ctx)`.
+- Shop and gather: pearl, sea glass and carnelian. Until they are gems at the bench, moonstone and aquamarine fit the mirror.
+- Photographs: every picture archive refused on 26 December, so the look is from knowledge. Still to be checked against real pictures.
+
+**Not judged yet**: the 8 of 10 screenshots, and whether somebody new solves the stair without the plain-words hint. Both need the real ground.
+
+**The bench**: `src/explore/bench.ts` hides the valley and lays a stand-in ground, so that a land's things can be built before its land exists.
