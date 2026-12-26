@@ -1,0 +1,23 @@
+/** The curious creatures of the wide country. Each land's maker calls the ones that live there; until then they can be met in developer mode. */
+import type { Ctx, System } from '../../core/types.ts'
+import { dev } from '../../core/dev.ts'
+import { heightAt } from '../../world/layout.ts'
+import { crabLamps, createCrabs, type Crabs } from './crabs.ts'
+export { createCrabs, type Crabs, type SmallLight, type LightKind } from './crabs.ts'
+
+let trial: Crabs | null = null
+/** Seven crabs on the sand of the lake, with a row to stand in and three lights to find. */
+export function tryCrabs(ctx: Ctx, x = 42.5, z = -31.6) {
+  trial?.dispose(); let gx = heightAt(x + 1, z) - heightAt(x - 1, z), gz = heightAt(x, z + 1) - heightAt(x, z - 1); const l = Math.hypot(gx, gz) || 1; gx /= l; gz /= l
+  trial = createCrabs(ctx, { x, z, r: 6, count: 7, row: { x0: x - gz * 3, z0: z + gx * 3, x1: x + gz * 3, z1: z - gx * 3 }, awake: () => 1 })
+  trial.light(x + 1, z + 1, 5, 'jar'); trial.light(x - 1.4, z + 0.6, 1, 'glass'); trial.light(x + 0.2, z - 1.2, 3, 'candle'); return trial
+}
+export const creatureSystem: System = {
+  name: 'creatures',
+  setup(ctx) {
+    crabLamps()
+    dev({ group: 'Creatures', label: 'Lantern crabs, on the lake shore', find: 'saltings crab light', state: () => trial ? `${trial.crabs.length} crabs, ${trial.lights.size} lights${trial.order() ? ', in a row' : ''}` : 'Nobody called', actions: {
+      Call: async c => { if (c.space.id !== 'world') await c.enter('world', 42.5, -31.6, -1.35); else c.player.teleport(42.5, -31.6, -1.35); tryCrabs(c, 40, -31) }, 'One more light': () => { trial?.light(ctx.player.position.x, ctx.player.position.z, 1 + Math.floor(Math.random() * 6), (['candle', 'jar', 'glass'] as const)[Math.floor(Math.random() * 3)]) }, 'Send them home': () => { trial?.dispose(); trial = null } } })
+  },
+  update(ctx, dt) { trial?.update(dt) },
+}

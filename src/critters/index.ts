@@ -1,4 +1,5 @@
 import type { CritterLook, CritterRig, System } from '../core/types.ts'
+import { creatureSystem } from './creatures/index.ts'
 import { critterDev } from './dev.ts'
 import { mirrorSystem } from './mirror.ts'
 import { playerSystem } from './player.ts'
@@ -12,4 +13,5 @@ export { adorn } from './rig.ts'
 export { WARDROBE } from './wear.ts'
 export { SPECIES, speciesDef } from './species.ts'
 export const makeCritter = (look: CritterLook): CritterRig => createRig(look)
-export const critterSystems: System[] = [playerSystem, mirrorSystem, critterDev]
+export const critterSystems: System[] = [playerSystem, mirrorSystem, critterDev, creatureSystem]
+export { createCrabs, type Crabs, type LightKind, type SmallLight } from './creatures/index.ts'
