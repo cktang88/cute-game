@@ -1,6 +1,6 @@
 /* Tries to break the panels: every one from every other, every key while each is open, then a long run of random keys, pad buttons, clicks, letters, talks and window sizes.
    After each step: one panel at most, the game locked exactly while something is up, time running again afterwards, and Escape always gets you out.
-   node tools/storm.mjs [pairs|keys|ways|shown|wild|text|touch] [--seed 3] [--n 400] [--size 390x844] [--scale 1.5] */
+   node tools/storm.mjs [pairs|keys|ways|shown|wild|text|prompt|touch] [--seed 3] [--n 400] [--size 390x844] [--scale 1.5] */
 import { open } from './lib.mjs'
 import { PANELS, show } from './panels.mjs'
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1] }, part = /^\w+$/.test(process.argv[2] ?? '') ? process.argv[2] : null, want = p => !part || part === p
@@ -102,6 +102,10 @@ if (want('wild')) {
     if (i % 12 === 11) { const o = await out(); if (typeof o === 'string') { fail('wild, leaving: ' + o, log.slice(-5).join(' > ')); await p.evaluate(() => W.clear()) } } }
   await p.evaluate(async () => { (await import('/src/core/settings.ts')).setSettings({ textScale: 1, reducedMotion: false, guide: 'full', hints: true }); await W.clear() }); console.log(`wild: ${N} steps, seed ${arg('seed', 1)}`)
 }
+if (want('prompt')) for (const size of arg('size', '1280x720,390x844,844x390,1920x1080').split(',')) for (const scale of [1, 1.5]) { // the prompt, over the whole picture, with everything up that can be up
+  const [width, height] = size.split('x').map(Number); await p.setViewportSize({ width, height }); const r = await p.evaluate(async scale => { const c = __game.ctx, H = __ui.hud, I = (await import('/src/core/interact.ts')).interaction; await W.clear(); (await import('/src/core/settings.ts')).setSettings({ textScale: scale }); dispatchEvent(new Event('resize')); c.ui.toast('Something worth saying at a fair length'); c.inventory.add('apple', 1); for (let i = 0; i < 12; i++) __game.step(0.05); document.getAnimations().forEach(a => { try { a.finish() } catch { } }); await W.z()
+    const z = +c.ui.root.style.zoom || 1, w = innerWidth / z, h = innerHeight / z, over = new Map(); let n = 0, bad = 0; H.wide = 190; for (const flip of [false, true]) for (let x = 0.08; x < 0.95; x += 0.06) for (let y = 0.14; y < 0.88; y += 0.04) { const far = H.wide + 34; if (flip ? x * w < far : x * w > w - far) continue; H.flip = flip; H.look = 0; const [X, v] = H.spot(x * w, y * h, h, 1), l = H.flip ? X - H.wide - 14 : X - 22, a = { l, r: l + H.wide + 36, t: v - 21, b: v + 21 }; n++; const q = H.lying().find(e => { const k = e.getBoundingClientRect(); return k.left / z < a.r && k.right / z > a.l && k.top / z < a.b && k.bottom / z > a.t }); if (q) { bad++; over.set(q.className, (over.get(q.className) ?? 0) + 1) } }
+    return { n, bad, over: [...over].map(e => e.join(' ')).join(', '), up: H.lying().map(e => e.className.split(' ')[0]).join(' ') } }, scale); console.log(`prompt: ${size} at ${scale}: ${r.n} places, among ${r.up}`); if (r.bad) fail('prompt covered', `${size} at ${scale}: ${r.bad} of ${r.n}, by ${r.over}`) }
 if (want('text')) for (const size of arg('size', '1280x720,390x844,844x390').split(',')) for (const scale of arg('scale', '1,1.5').split(',')) {
   const [width, height] = size.split('x').map(Number); await p.setViewportSize({ width, height }); await p.evaluate(async t => { __game.ctx.clock.paused = true; (await import('/src/core/settings.ts')).setSettings({ textScale: +t }); dispatchEvent(new Event('resize')) }, scale); let n = 0
   for (const [id, src] of Object.entries(PANELS)) { if (/^decorate|^plain/.test(id)) continue; const only = arg('only'); if (only && !only.split(',').includes(id)) continue

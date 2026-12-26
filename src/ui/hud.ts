@@ -57,7 +57,6 @@ export class Hud {
     const first = journal.firstTime(id), e = el('div', 'pick' + (first ? ' first' : ''), `<div class="pic" data-cat="${d.category}"><img alt=""></div><div class="grow"><b>${esc(d.name)}</b><span class="own">${first ? 'New to the journal' : this.ctx.inventory.count(id) + ' in the bag'}</span></div><span class="plus num">+${n}</span>`)
     const img = e.querySelector('img')!; setTimeout(() => { img.src = this.ctx.items.icon(id) })
     this.ticker.append(e); this.rows.set(id, { e, n, t: first ? 5.5 : 3.4 })
-    if (this.rows.size > 5) { const [k, o] = this.rows.entries().next().value!; o.e.classList.add('out'); setTimeout(() => o.e.remove(), 300); this.rows.delete(k) }
   }
   private held = 0; private soon = 0
   toast(msg: string, o: Parameters<UiApi['toast']>[1] = {}) {
@@ -120,13 +119,22 @@ export class Hud {
     return this.edge
   }
   private inWay: DOMRect[] = []; private look = 0
+  /** Everything on screen just now that a prompt must keep clear of: notices, cards, the bar, the corner map, whatever other parts of the game put there, and the thumb's buttons. */
+  private lying() {
+    const W = innerWidth, H = innerHeight, seen = (e: Element) => { if (e.classList.contains('out')) return false; const r = e.getBoundingClientRect(); return r.width > 12 && r.height > 8 && !(r.width > W * 0.92 && r.height > H * 0.5) && +getComputedStyle(e).opacity > 0.15 }
+    const own = [...this.ctx.ui.root.children].filter(e => e !== this.prompt && e !== this.toasts && e !== this.ticker && !e.matches('.stage, .panel, .dlg, .title, .homeward:not(.on)'))
+    return [...own, ...this.toasts.children, ...this.ticker.children, ...(this.bannerEl ? [this.bannerEl] : []), ...document.querySelectorAll('.tc-b')].filter(seen)
+  }
   /** Notices never lie over the prompt: it steps above or below whichever is in the way. */
   private clear(x: number, y: number, H: number, dt: number) {
-    if ((this.look -= dt) < 0) { this.look = 0.15; this.inWay = [...this.toasts.children, ...this.ticker.children, ...(this.bannerEl ? [this.bannerEl] : []), ...(this.hint.classList.contains('on') ? [this.hint] : []), ...(document.documentElement.classList.contains('exploring') ? [] : [this.bar, this.top])].filter(e => !e.classList.contains('out')).map(e => { const r = e.getBoundingClientRect(); return new DOMRect(r.x / zoom, r.y / zoom, r.width / zoom, r.height / zoom) }) }
+    if ((this.look -= dt) < 0) { this.look = 0.15; this.inWay = this.lying().map(e => { const r = e.getBoundingClientRect(); return new DOMRect(r.x / zoom, r.y / zoom, r.width / zoom, r.height / zoom) }) }
     const l = this.flip ? x - this.wide - 14 : x - 24, r = this.flip ? x + 24 : x + this.wide + 14, hits = (v: number) => this.inWay.find(q => q.left < r && q.right > l && q.top < v + 28 && q.bottom > v - 28)
     let up = y, down = y; for (let i = 0; i < 8; i++) { const q = hits(up); if (!q) break; up = q.top - 30 } for (let i = 0; i < 8; i++) { const q = hits(down); if (!q) break; down = q.bottom + 30 }
-    const okU = up > 28, okD = down < H - 28; return okD && (!okU || down - y <= y - up) ? down : okU ? up : y
+    const okU = up > 28, okD = down < H - 28; this.aside = okU || okD ? 0 : Math.max(...this.inWay.filter(q => q.left < r && q.right > l && q.left < 60).map(q => q.right), 0); return okD && (!okU || down - y <= y - up) ? down : okU ? up : y
   }
+  private aside = 0
+  /** Where the prompt goes; where a whole edge is taken from top to bottom, it stands beside it. */
+  private spot(x: number, y: number, H: number, dt: number): [number, number] { const v = this.clear(x, y, H, dt); if (!this.aside) return [x, v]; this.flip = false; const a = this.aside + 30; return [a, this.clear(a, y, H, dt)] }
   markUsed(k: string) { if (this.used.has(k)) return; this.used.add(k); store.set('mosswick-hints', JSON.stringify([...this.used])) }
   update(dt: number) {
     const c = this.ctx, h = c.clock.hour
@@ -138,6 +146,7 @@ export class Hud {
     // quiet while exploring
     const v0 = c.player.velocity, moving = Math.hypot(v0.x, v0.z) > 1; if (!moving) this.wake(1.2); this.quiet -= dt
     const root = document.documentElement; root.classList.toggle('exploring', this.quiet < 0 && !touch)
+    let spare = this.rows.size - (innerHeight / zoom < 620 ? 3 : 5); for (const r of this.rows.values()) if (spare-- > 0) r.t = 0 // the oldest make room
     for (const [k, r] of this.rows) if ((r.t -= dt) < 0) { this.rows.delete(k); r.e.classList.add('out'); setTimeout(() => r.e.remove(), 300) }
     this.hints(dt); if (this.hint.classList.contains('on')) this.clearHint()
     if (this.bannerEl && (this.bannerAge += dt) > (settings.reducedMotion ? 1.2 : 1.9)) this.bannerEl.classList.add('kept') // seen: now it gets out of the view's way
@@ -156,7 +165,7 @@ export class Hud {
       w.copy(c.player.position); w.y += 0.6; w.project(c.cam.camera); const me = (w.x * 0.5 + 0.5) * W; if (Math.abs(x - me) > 26) this.flip = x < me; const gap = 104 - Math.abs(x - me); if (w.z < 1 && gap > 0) x += this.flip ? -gap : gap
       const far = this.wide + 34; if (this.flip && x < far) this.flip = false; else if (!this.flip && x > W - far) this.flip = true; this.prompt.classList.toggle('flip', this.flip)
       x = Math.min(W - (this.flip ? 40 : far), Math.max(this.flip ? far : 40, x)); y = Math.min(H - 90, Math.max(90, y))
-      y = this.clear(x, y, H, dt)
+      ;[x, y] = this.spot(x, y, H, dt); this.prompt.classList.toggle('flip', this.flip)
       const k = this.prompt.classList.contains('on') ? 1 - Math.exp(-dt * 16) : 1; this.px += (x - this.px) * k; this.py += (y - this.py) * k
       this.prompt.style.transform = `translate(${this.px.toFixed(1)}px,${this.py.toFixed(1)}px)`
       this.prompt.style.setProperty('--h', String(interaction.progress))

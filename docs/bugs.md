@@ -94,6 +94,8 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U11 | On a phone the letter size does nothing above 100 % | Phone, Settings, letters 150 % | 2 | ui | fixed: up to a fifth larger there, `storm text --size 390x844` |
 | U12 | On an upright phone the names of the lands are cut off at the edge of the wide map | `?wide`, map, zoom out | 3 | ui | fixed, looked at |
 | U13 | The wheel does not scroll the barrow nor the baking list: with a full bag most of it cannot be reached | Pick plenty, sell from the barrow | 1 | ui | fixed, `layout.mjs --only barrow,bake` |
+| U14 | A prompt hides under the task card, the corner map, a phone's buttons or a card of a place | Stand so that the thing is at the left edge | 2 | ui, found by gather's player | fixed, `storm prompt` |
+| U15 | In the tearoom and the lighthouse B says "Home already", and leads at the house say "Here, indoors" | `?wide`, the keeper's room, hold B | 2 | ui, found by the tester | fixed, by reading; not walked |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
