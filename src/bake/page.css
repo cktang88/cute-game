@@ -14,3 +14,4 @@
 @media (max-width: 900px), (max-height: 560px) { .bakery > .split { grid-template-columns: minmax(0, 1fr) 290px } .bk-pic { float: right; width: 96px; height: 96px; margin: -6px -4px 0 6px } }
 @media (max-width: 700px) and (orientation: portrait) { .bakery > .split { grid-template: minmax(0, 1fr) minmax(0, 46%) / minmax(0, 1fr) } .bakery .detail.card { padding: 13px } }
 .bakery .detail .h2 { font-size: 22px }
+.bk-says { min-height: 1.4em } .bk-says.on { font-weight: 700 }
