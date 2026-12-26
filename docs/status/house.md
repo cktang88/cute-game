@@ -151,4 +151,5 @@ Wanted and not found: selling furniture, hiding the panels, finer sliding, a tot
 ## After the fresh player
 In: H hides all panels (a click, H or Esc brings them back). Shift with arrows slides the chosen piece 5 cm, Shift R turns it 5 degrees, no need to pick it up; one undo takes back the row. Give back: full price on the day, two thirds later, from the card or from Put away. Gifts and things made by hand are never offered. Furniture bought before this version has no record, so it cannot be given back either.
 Test: `node src/house/dev/back.mjs [folder]`.
-Next: room total, own pictures in three frame sizes, where petals come from, the short tap on Home.
+Also in: the catalogue says what the room is worth and what is left; "Your picture" in three sizes (up to 1.6 m) holds photographs (P) and picnic drawings and comes with the newest one not hung yet; the album keeps 23 and never drops one that hangs; where petals run out a card says how they are come by, with a way to the map.
+Next: the short tap on Home, with ui. A small step on the gamepad.
