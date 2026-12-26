@@ -10,11 +10,11 @@ const P: [string, string, string][] = [
   ['#f2a83c', '#b04c58', '#ff9038'], // maple
   ['#8fbc5c', '#3a8478', '#acd050'], // elder
   ['#6c8733', '#3a6638', '#8a9a34'], // moss tufts
-  ['#98b25c', '#3f6d58', '#a3a468'], // tamarisk: grey green, and little light comes through
+  ['#a6b95e', '#557e5a', '#d3bf5c'], // tamarisk: grey green, and little light comes through
   ['#86ab62', '#3a7468', '#8fae50'], // shore pine: deep, not lime against the sun
   ['#86b25c', '#2f6f6a', '#c4d846'], // tower cedar: dark within, and lit through like stained glass against the sun
   ['#8b9f55', '#33584a', '#8f9a40'], // hawthorn: olive, dark at heart
-  ['#6a9280', '#2f5560', '#86a67c'], // fir under snow: near black, blue in the shade
+  ['#7ba68c', '#3a6668', '#5f8c7a'], // fir under snow: near black, blue in the shade
 ]
 export const KIND_COUNT = P.length
 export const PALETTE: [V, V, V][] = P.map(p => [hex(p[0]), hex(p[1]), hex(p[2])])
