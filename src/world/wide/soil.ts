@@ -15,7 +15,7 @@ export const chalkNear = (x: number, z: number) => { chalkAt(x, z, o2, 30); retu
 /** landAt, but the dunes belong to the Saltings also where the red country begins. */
 export function landHere(x: number, z: number, o: ReturnType<typeof landAt>) { landAt(x, z, o); const d = duneAt(x, z); if (d) { o.saltings = Math.max(o.saltings, d); o.amber *= 1 - d } return o }
 /** 0..1: loose sand: dunes, beaches and the flats the tide leaves. */
-export function sandAt(x: number, z: number) { return Math.max(duneAt(x, z), smooth(lerp(-26, -46, smooth(84, 154, x)), lerp(-10, -14, smooth(84, 154, x)), z - shoreZ(x) + (noise(x * 0.06, z * 0.06) - 0.5) * 16) * smooth(2.9, 1.5, wideHeight(x, z))) }
+export function sandAt(x: number, z: number) { return Math.max(duneAt(x, z), smooth(lerp(-26, -46, smooth(84, 154, x)), lerp(-10, -14, smooth(84, 154, x)), z - shoreZ(x) + (noise(x * 0.06, z * 0.06) - 0.5) * 16) * smooth(2.9, 1.5, wideHeight(x, z)) * smooth(0.22, 0.12, wideSlope(x, z))) }
 /** 0..1: the level ground of a place, where buildings, sights and people stand. Keep plants with trunks out of it, and tall ones low. */
 export function siteAt(x: number, z: number) { let m = 0; for (const s of SITES) { const d = Math.hypot(x - s.x, z - s.z); if (d < s.flat * 1.3 + 3) m = Math.max(m, 1 - smooth(s.flat * 0.8, s.flat * 1.3 + 3, d)) } return m }
 /** 0..1 how thickly trees should stand. Ground, light and map read the same number. */
