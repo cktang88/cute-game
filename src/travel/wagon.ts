@@ -187,7 +187,7 @@ function place(dt: number) {
   W.swing.forEach((o, i) => { o.rotation.x = Math.sin(t * 2.6 + i * 1.9) * (0.03 + 0.09 * sway); o.rotation.z = Math.sin(t * 2.0 + i) * (0.02 + 0.05 * sway) })
   pull.lookAt(!w.aboard && w.mode === 'wait' && Math.hypot(ctx.player.position.x - w.x, ctx.player.position.z - w.z) < 7 ? tmp.copy(ctx.player.position).setY(ctx.player.position.y + 0.6) : null); pull.update(dt, { speed: w.v, turn: turnV }, ctx.cam.camera.position); r.updateMatrixWorld(true); seat.set(SEAT[0], SEAT[1], SEAT[2]).applyMatrix4(r.matrixWorld); carryGuest(); pull.root.getWorldPosition(head); head.y += pull.height + 0.3
   const b = solid[0] as Extract<Collider, { kind: 'box' }>, k = solid[1], my = Math.sin(yaw), mz = Math.cos(yaw); b.x = A.x - my * BASE * 0.5; b.z = A.z - mz * BASE * 0.5; b.yaw = yaw; b.y0 = A.y - 1; b.y1 = A.y + 2.8; k.x = C.x; k.z = C.z; k.y0 = C.y - 1; k.y1 = C.y + 1.7
-  const n = Math.max(ctx.clock.night, sm(ctx.clock.golden, 0.45, 0.9) * 0.7); W.lamps.forEach((o, i) => { o.getWorldPosition(tmp); tmp.y -= 0.3; const l = halos[i]; l.x = tmp.x; l.y = tmp.y; l.z = tmp.z; l.on = 1; glow.set(i, tmp.x, tmp.y, tmp.z, 0.95, l.c, n * (0.9 + 0.1 * Math.sin(t * 9 + i * 2)) * 0.6) }); glow.mesh.visible = n > 0.02; glow.flush()
+  const n = Math.max(ctx.clock.night, sm(ctx.clock.golden, 0.45, 0.9) * 0.7); W.lamps.forEach((o, i) => { o.getWorldPosition(tmp); tmp.y -= 0.3; const l = halos[i]; { const f = i < 2 ? 0.75 : -0.35; l.x = tmp.x + Math.sin(w.yaw) * f; l.y = tmp.y - 0.55; l.z = tmp.z + Math.cos(w.yaw) * f } l.on = 1; glow.set(i, tmp.x, tmp.y, tmp.z, 0.95, l.c, n * (0.9 + 0.1 * Math.sin(t * 9 + i * 2)) * 0.6) }); glow.mesh.visible = n > 0.02; glow.flush()
 }
 function drive(dt: number, end: number, most: number) {
   const left = end - w.s; blocked = inWay(dt); along(T!, w.s + 2, A); along(T!, w.s - 2, B); most *= 1 - cl(Math.abs(A.y - B.y) / 4 * 1.5 - 0.1, 0, 0.45); const want = blocked ? 0 : Math.min(most, Math.sqrt(Math.max(0, 2 * 1.1 * left)) + 0.12), a = want < w.v ? blocked ? 7 : 3 : 1.7; w.v += cl(want - w.v, -a * dt, a * dt); w.s = Math.min(end, w.s + w.v * dt)
@@ -197,7 +197,7 @@ function drive(dt: number, end: number, most: number) {
 }
 export function setupWagon(c: Ctx) {
   ctx = c; W = makeWagon(c.quality === 'low'); pull = makeCapybara(c.quality); pull.root.position.z = HITCH; W.pole.add(pull.root); W.root.visible = false; c.spaces.world.scene.add(W.root)
-  halos = W.lamps.map((_, i) => { const l = lamp(0, -90, 0, '#ffa646', 1, i < 2 ? 0.8 : 0.6); (l as Lamp).moves = true; l.on = 0; return l }); glow = glows(3); glow.mesh.name = 'wagon light'; c.spaces.world.scene.add(glow.mesh)
+  halos = W.lamps.map((_, i) => { const l = lamp(0, -90, 0, '#ffa646', 1, i < 2 ? 0.72 : 0.6); (l as Lamp).moves = true; l.on = 0; return l }); glow = glows(3); glow.mesh.name = 'wagon light'; c.spaces.world.scene.add(glow.mesh)
   const at = { space: 'world' as const, radius: 3.4, priority: 4 }
   c.interactables.add({ ...at, position: seatAt, prompt: () => w.aboard || !W.root.visible ? null : w.mode === 'wait' ? 'Climb in' : w.mode === 'roam' && w.v > 0.2 ? 'Wave it down' : null, interact: () => { if (w.mode === 'wait') board(); else if (w.mode === 'roam') { w.mode = 'halt'; speak(pick(LINES.stop)) } } })
 }
