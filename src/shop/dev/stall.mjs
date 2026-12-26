@@ -1,0 +1,6 @@
+/* Pieces lying on the player's stall in the running game: node src/shop/dev/stall.mjs NAME id,id,.. [hour] -> .shots/NAME.jpg */
+import { open } from '../../../tools/lib.mjs'
+const [name = 'stall', ids = '', hour = 10] = process.argv.slice(2), g = await open({ w: 1600, h: 900, q: 'high' }), p = g.page
+console.log(await p.evaluate(async ({ ids, hour }) => { const G = window.__game, c = G.ctx, X = window.__shop, T = G.THREE; c.clock.hour = +hour; c.player.teleport(84, 112); X.S.stock.fill(null); ids.split(',').forEach((id, i) => { if (i < 14) X.S.stock[i] = { id, price: 20 } }); X.S.tier = 2; X.dress(c); G.step(1)
+  const at = X.ware(), b = new T.Box3().setFromPoints(at), m = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()), d = new T.Vector3(0, 0, 1); G.setCam([m.x + d.x * 1.9, m.y + 1.05, m.z + d.z * 1.9, m.x, m.y, m.z]); c.cam.camera.fov = 50; c.cam.camera.updateProjectionMatrix(); for (let i = 0; i < 3; i++) G.render(); return `${at.length} wares, ${s.toArray().map(v => v.toFixed(2))}` }, { ids, hour }))
+await p.evaluate(() => { const u = document.querySelector('#ui'); if (u) u.style.display = 'none' }); await p.screenshot({ path: `.shots/${name}.jpg`, type: 'jpeg', quality: 90 }); console.log(g.logs.filter(l => /^(error|pageerror)/.test(l)).join('\n')); await g.close(); process.exit(0)
