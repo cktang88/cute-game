@@ -36,3 +36,6 @@ export function saveState(ctx: Ctx, loaded: () => void) {
     load: d => { state.places.clear(); for (const p of d.p) if (POIS.some(q => q.id === p)) state.places.add(p); found.clear(); for (const f of d.f) found.add(f); Object.assign(state.tally, d.t); unpack(d.g, state.fog); state.way = d.w; state.wayName = d.wn ?? ''; state.pins = Array.isArray(d.pins) ? d.pins.slice(0, PINS) : []; state.gems = d.gems ?? {}; state.rev++; loaded() },
   })
 }
+
+/** Where the jackdaw's nest really stands (places/small.ts puts it beside the path): for the mark of whoever sends the player there. */
+export const nestAt = { x: 23.2, z: 82.6 }

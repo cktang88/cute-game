@@ -22,7 +22,7 @@ const n = await g.page.evaluate(async ([part, only]) => {
   if (part === 'sites') for (const s of helping.sites) {
     if (pick && !pick.includes(s.id)) continue; const seen = new Set(); let still = 0
     for (let k = 0; k < 24 && still < 2; k++) {
-      P.teleport(s.x, s.z + 2, 0); run(.8); clear(); leads.refresh(); if (s.done()) break; const p = s.parts.find(q => q.when() && q.due?.() !== false); if (!p) { if (!k) say(`     ${s.id}: nothing to handle yet${s.wait?.() ? ` ("${s.wait()}")` : ''}`); break }
+      P.teleport(s.x, s.z + 2, 0); run(.8); clear(); leads.refresh(); if (s.done()) break; let p; for (let w = 0; w < 10 && !p; w++) { p = s.parts.find(q => q.when() && q.due?.() !== false); if (!p) run(1) } if (!p) { if (!k) say(`     ${s.id}: nothing to handle yet${s.wait?.() ? ` ("${s.wait()}")` : ''}`); break }
       const what = typeof p.say === 'function' ? p.say() : p.say, o = p.at(), id = what + o.x.toFixed(0) + ',' + o.z.toFixed(0); if (!seen.has(id)) { seen.add(id); const l = leads.get(s.lead ?? s.id); judge(`${s.id}: ${what}`, () => p.at(), l && l.state === 'open' && l.spot && (l.spot.space ?? 'world') === 'world' ? l.spot : null) }
       const was = s.key() + id; P.teleport(o.x + .8, o.z + .8, 0); run(.2); if (!p.go) break; try { p.go() } catch (e) { say(`     ${s.id}: ${e.message}`); break } run(3); clear(); const q = s.parts.find(q => q.when() && q.due?.() !== false), r = q?.at(); if (r && s.key() + (typeof q.say === 'function' ? q.say() : q.say) + r.x.toFixed(0) + ',' + r.z.toFixed(0) === was) still++; else still = 0; await breathe()
     } }

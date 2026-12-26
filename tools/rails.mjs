@@ -5,7 +5,7 @@ const r = await p.evaluate(() => {
   const g = window.__game, c = g.ctx, P = c.player, pl = [...c.spaces.world.platforms], out = [], key = (k, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: k, key: k, bubbles: true }))
   const G = 16, O = g.layout.POIS.find(q => q.id === 'greattree'), N = 46
   // the stair is found by its rails: low noClimb boxes in a ring round the trunk
-  const every = [...c.spaces.world.colliders].filter(q => q.rail && q.noClimb && Math.hypot(q.x - O.x, q.z - O.z) < 30).sort((a, b) => a.y0 - b.y0)
+  const every = [...c.spaces.world.colliders].filter(q => q.rail && !q.hop && Math.hypot(q.x - O.x, q.z - O.z) < 30).sort((a, b) => a.y0 - b.y0)
   let mx = 0, mz = 0; for (const q of every) { mx += q.x / every.length; mz += q.z / every.length }
   const far = q => Math.hypot(q.x - mx, q.z - mz), rails = every.filter(q => !every.some(o => Math.abs(o.y0 - q.y0) < .3 && Math.hypot(o.x - q.x, o.z - q.z) < 2.4 && far(o) > far(q) + 1)) // the outer one: the inner guard stands against the trunk
   if (rails.length < 20) return ['FAIL no rails found: ' + rails.length]

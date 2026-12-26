@@ -8,8 +8,8 @@ export type SpaceId = 'world' | 'house'
 
 /** Solid thing the player cannot walk through. y range optional (defaults to infinitely tall). */
 export type Collider =
-  | { kind: 'circle'; x: number; z: number; r: number; y0?: number; y1?: number; /** part of a puzzle or a boundary: paws never catch its edge, and nobody stands on it */ noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean; /** height of its upper surface at a place, for things that are not level on top; critters/tops.ts makes one from a model */ top?: (x: number, z: number) => number }
-  | { kind: 'box'; x: number; z: number; hx: number; hz: number; yaw?: number; y0?: number; y1?: number; noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean; top?: (x: number, z: number) => number }
+  | { kind: 'circle'; x: number; z: number; r: number; y0?: number; y1?: number; /** part of a puzzle or a boundary: paws never catch its edge, and nobody stands on it */ noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean; /** a lookout's railing: the height one sees; past it only under an open umbrella */ hop?: number; /** height of its upper surface at a place, for things that are not level on top; critters/tops.ts makes one from a model */ top?: (x: number, z: number) => number }
+  | { kind: 'box'; x: number; z: number; hx: number; hz: number; yaw?: number; y0?: number; y1?: number; noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean; /** a lookout's railing: the height one sees; past it only under an open umbrella */ hop?: number; top?: (x: number, z: number) => number }
 
 /** A place the player can stand in: the outdoor valley, or the inside of the house. */
 export interface Space {

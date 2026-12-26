@@ -286,11 +286,11 @@ export class Place {
   /** the collider added last */ last?: Collider
   solid(x: number, z: number, r: number, y0?: number, y1?: number) { const [X, Z] = this.wp(x, z); this.add({ kind: 'circle', x: X, z: Z, r, y0, y1 }); if (y0 === undefined || y0 < -50) this.feet.push([X - this.ox, Z - this.oz, r, r, 0]) }
   wall(x: number, z: number, hx: number, hz: number, yaw = 0, y0?: number, y1?: number) { const [X, Z, a] = this.wp(x, z); this.add({ kind: 'box', x: X, z: Z, hx, hz, yaw: a + yaw, y0, y1 }); if (y0 === undefined || y0 < -50) this.feet.push([X - this.ox, Z - this.oz, hx, hz, a + yaw]) }
-  /** A railing that holds: points along its foot, in the current frame, y in world metres. On stairs and high walks nobody gets past it, jumping or not.
-   *  `hop`: a lookout or a bridge, where you may climb on to the rail and jump off on purpose, but never walk off. */
+  /** A railing that holds: points along its foot, in the current frame, y in world metres. Nobody walks, runs or jumps past it.
+   *  `hop`: a lookout or a bridge, which one may leave on purpose: jump and open the umbrella. `h` is how high it looks. tools/everyrail.mjs tries every length. */
   rail(pts: readonly P3[], o: { hop?: boolean; h?: number } = {}) {
     for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz); if (L < .02) continue; const lo = Math.min(a[1], b[1]), hi = Math.max(a[1], b[1])
-      this.wall((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, L / 2 + .04, .06, -Math.atan2(dz, dx), lo - .35, hi + (o.hop ? o.h ?? 1 : 2.6)); this.last!.rail = true; if (!o.hop) this.last!.noClimb = true }
+      this.wall((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, L / 2 + .04, .06, -Math.atan2(dz, dx), lo - .35, hi + 2.6); this.last!.rail = this.last!.noClimb = true; if (o.hop) this.last!.hop = hi + (o.h ?? 1) }
   }
   /** Soft contact shade on the ground, in the current frame. Solids and walls get one by themselves. */
   foot(x: number, z: number, rx: number, rz = rx, yaw = 0) { const [X, Z, a] = this.wp(x, z); this.feet.push([X - this.ox, Z - this.oz, rx, rz, a + yaw]) }
