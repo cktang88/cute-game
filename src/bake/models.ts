@@ -5,7 +5,7 @@ import { plantMat } from '../gather/materials.ts'
 import { filling, plain } from './fillings.ts'
 import { lookOf, type Look } from './looks.ts'
 import type { Good, Tone } from './goods.ts'
-const CRUST: Record<Tone, [string, string]> = { p: ['#e2b878', '#c08a48'], g: ['#c07a34', '#7c3c16'], d: ['#7a3c1a', '#35160a'] }
+const CRUST: Record<Tone, [string, string]> = { p: ['#e2b878', '#c08a48'], g: ['#c07a34', '#7c3c16'], d: ['#93512a', '#54260f'] }
 /** Baked colour at a place: patchy, darker on top. */
 const crust = (t: Tone, p: readonly number[], up: number): RGB => { const [a, b] = CRUST[t]; return mix(mix(C(a), C(b), n3(p[0] * 6 + 2, p[1] * 6, p[2] * 6) * 0.55 + up * 0.5), C('#3c1a0a'), ss(0.66, 0.8, n3(p[0] * 27, p[1] * 27, p[2] * 27)) * 0.35) }
 /** A round loaf: one long cut that opened into an ear, a leaf of small ones beside it, and the rings of its basket in flour. */
@@ -16,7 +16,7 @@ function round(s: Sculpt, g: Good, l: Look) {
   s.surface({ nu: 96, nv: 60, close: true, s: [0.24 + 0.6 * l.shine, 0, 0, 0],
     p: (u, v) => { const a = u * TAU, t = Math.min(1.5707, v * 1.93 - 0.36), r = t < 0 ? R * (1 + t * 0.32) * (t < -0.33 ? 0 : 1) : R * Math.max(0, Math.cos(t)) ** 0.7, x = Math.sin(a) * r * 1.03, z = Math.cos(a) * r * 0.97, y0 = t < 0 ? 0.075 + t * 0.2 : 0.075 + H * Math.sin(t) ** 0.9; let y = y0; const on = ss(0.18, 0.24, y), q = Math.hypot(x, z) / R, f = Math.abs(x) / R - 0.35; if (t > 0) { if (l.knob) y += 0.085 * Math.sqrt(Math.max(0, 1 - q * q / 0.2304)) - 0.033 * Math.exp(-(((q - 0.51) / 0.06) ** 2)); if (l.folds) y -= (0.07 * Math.exp(-((f / 0.075) ** 2)) + 0.02 * ss(0, 0.5, f)) * on } return [x - ear(x, z) * on * -0.02, y - cut(x, z) * on * 0.035 + ear(x, z) * on * 0.035 - small(x, z) * on * 0.01 + (n3(x * 9, y * 9, z * 9) - 0.5) * 0.02, z] },
     c: (_u, v, p) => { const on = ss(0.18, 0.24, p[1]), k = cut(p[0], p[2]) * on, m = small(p[0], p[2]) * on, rings = 0.5 + 0.5 * Math.sin(Math.hypot(p[0], p[2]) * 86 + n3(p[0] * 7, 1, p[2] * 7) * 2); let c = crust(g.tone, p, ss(0.12, 0.42, p[1])); { const t = C(l.crust); c = [c[0] * t[0], c[1] * t[1], c[2] * t[2]] as RGB }; if (l.crack) c = mix(c, C('#f0dfc0'), ss(0.52, 0.6, n3(p[0] * 11, p[1] * 11, p[2] * 11)) * 0.7)
-      c = mix(c, C('#f6ead2'), ss(0.2, 0.34, p[1]) * ss(0.42, 0.9, rings * 0.62 + n3(p[0] * 15, p[1] * 15, p[2] * 15) * 0.5) * (l.top === 'flour' ? 0.6 : 0) * (1 - k) * (1 - ear(p[0], p[2]))); if (l.top === 'oats') c = mix(c, C('#ecd6a4'), ss(0.25, 0.36, p[1]) * ss(0.55, 0.62, n3(p[0] * 40, p[1] * 40, p[2] * 20)) * 0.9)
+      c = mix(c, C('#f6ead2'), ss(0.2, 0.34, p[1]) * ss(0.42, 0.9, rings * 0.62 + n3(p[0] * 15, p[1] * 15, p[2] * 15) * 0.5) * (l.top === 'flour' ? 0.2 + 0.25 * l.rings : 0) * (1 - k) * (1 - ear(p[0], p[2]))); if (l.top === 'oats') c = mix(c, C('#ecd6a4'), ss(0.25, 0.36, p[1]) * ss(0.55, 0.62, n3(p[0] * 40, p[1] * 40, p[2] * 20)) * 0.9)
       c = mix(c, mix(C(g.tone === 'd' ? '#c98a44' : '#f0d39a'), C(g.tone === 'd' ? '#8a4a20' : '#cf9450'), n3(p[0] * 34, 4, p[2] * 12)), Math.max(k * 0.95, m * 0.75)); return mix(c, C('#6e3a1c'), ss(0.1, 0, v) * 0.8) } })
   // nuts show where the crust let them out
   const f = g.fills[0] && filling(g.fills[0]); if (f) for (let i = 0; i < 9; i++) { const a = i * 2.4 + 0.4, r = 0.12 + hash1(i) * 0.22, y = 0.075 + H * Math.sqrt(1 - (r / R) ** 2); s.ball(0.035 + hash1(i + 5) * 0.012, mix(C(f.skin), C('#5a3216'), 0.45), { nu: 9, nv: 7, m: at(Math.sin(a) * r, y - 0.012, Math.cos(a) * r, a, i, 0, [1, 0.7, 1.2]), s: [0.35, 0, 0, 0] }) }

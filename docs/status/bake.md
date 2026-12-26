@@ -25,3 +25,6 @@ Pie with a lattice; breads, bakes, jam; recipe page; orders; lead letter; judges
 
 ## Judge
 Not judged yet.
+
+## Judged
+- Round 1 (pictures only): fail. Crust 5, pastry 6, fruit 4, light 5, shape 4.5, dressing 4, stall 4, panel 5, style 5.5. Since then: the torn cut, flat seated bases, baguette, brioche and milk bread shapes, crust gradient, cherries, darker filling, thinner strips, a kitchen and things on the table (`board/set.ts`), pictures on the recipe cards. Not yet: light and the bare wall at the stall (shop's), one main button in the panel.
