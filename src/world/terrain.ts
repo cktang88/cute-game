@@ -295,12 +295,12 @@ vec3 terrainAlbedo(){
   #ifdef WIDE
   tSnow = sn; col *= mix(1., .93 + .14 * tN(p * 46.) * tN(p * 21. + 9.) * 2., sn * smoothstep(9., 3., dist)); if (dist < 140.){ float e = max(.08, dist * .005), nr = smoothstep(14., 4., dist); vec4 lie = snowLie(p); vec2 q = vec2(e, 0.), g = vec2(snowSkin(p + q.xy, nr) - snowSkin(p - q.xy, nr), snowSkin(p + q.yx, nr) - snowSkin(p - q.yx, nr)) / (2. * e) * smoothstep(140., 60., dist) * mix(1., .4, smoothstep(.06, .28, slope));
     float open = smoothstep(.50, .68, tN(p * .042 + 11.)) * smoothstep(.03, .13, -dot(N.xz, vec2(.86, .51))) * (1. - lie.w) * smoothstep(48., 22., dist); if (open > .01) g += snowRipple(p) * open;
-    g = mix(g, g * .35 + (vec2(tN(p * 3.1), tN(p * 3.1 + 40.)) - .5) * .34 * smoothstep(40., 15., dist), lie.z) + lie.xy; float gr = smoothstep(11., 3., dist); if (gr > .01) { vec2 k = p * 34.; g += ((vec2(tN(k), tN(k.yx + 70.)) - .5) * .10 + (vec2(tN(k * 2.7 + 9.), tN(k.yx * 2.7 + 33.)) - .5) * .15) * gr; } n2 -= g * sn * (1. - .7 * prn.z); col *= mix(vec3(1.), vec3(.84, .88, .94), lie.z * sn); }
+    g = mix(g, g * .35 + (vec2(tN(p * 3.1), tN(p * 3.1 + 40.)) - .5) * .34 * smoothstep(40., 15., dist), lie.z) + lie.xy; float gr = smoothstep(11., 3., dist) * smoothstep(.22, .72, tN(p * .8 + 13.)) /* grainy where the wind has been, smooth beside it */; if (gr > .01) { vec2 k = p * 34.; g += ((vec2(tN(k), tN(k.yx + 70.)) - .5) * .10 + (vec2(tN(k * 2.7 + 9.), tN(k.yx * 2.7 + 33.)) - .5) * .15) * gr; } n2 -= g * sn * (1. - .7 * prn.z); col *= mix(vec3(1.), vec3(.84, .88, .94), lie.z * sn); }
   #endif
   }
   tAO *= 1. - .55 * ct.x * ct.x;
   #ifdef WIDE
-  tTrod = prn.z; { float so = max(max(sandK, mudK), sn); n2 += prn.xy * so; col *= mix(vec3(1.), mix(vec3(prn.w), mix(vec3(.62, .74, .92), vec3(1.), prn.w) * mix(vec3(1.), vec3(.60, .73, .93), smoothstep(.1, .8, prn.z)), sn), so); tAO *= mix(1., prn.w, so * .6); }
+  tTrod = prn.z; { float so = max(max(sandK, mudK), sn); n2 += prn.xy * so; col *= mix(vec3(1.), mix(vec3(prn.w), mix(vec3(.72, .82, .98), vec3(1.), prn.w) * mix(vec3(1.), vec3(.74, .85, 1.02), smoothstep(.1, .8, prn.z)), sn), so); tAO *= mix(1., prn.w, so * .6); }
   #endif
   #ifdef SHORE
   { float so = max(smoothstep(.3, .7, sh), dirt0) * (1. - rockW) * step(0., wet) * smoothstep(.85, .5, wet) * step(dist, 40.); if (so > .01){ vec4 pr = printAt(p, (cameraPosition - vW) / max(dist, .01), uAtmos[0].xyz, .06, dist); n2 = n2 * (1. - .6 * pr.z * so) + pr.xy * so; col *= mix(1., pr.w * (1. - .18 * pr.z), so); tAO *= mix(1., pr.w, so * .6); } }
