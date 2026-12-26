@@ -24,6 +24,8 @@ import { hungBell } from './bell.ts'
 
 const TAU = 6.2832
 // Sites are fixed: flora/place.ts keeps sightlines to them open and clears their feet.
+/** The boat in the treetop is the one that got away from the pier; `known` once all the bottles have been read (src/play/boat.ts). */
+export const first = { known: false }
 const DIR = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
 /** Stand here and the map fills in as far as you can see; the toast names what is out there. */
 function lookout(p: Place, x: number, y: number, z: number, r = 2) {
@@ -102,7 +104,7 @@ function landlocked(ctx: Ctx) {
   { const q = new Batch(72), n = 14, m = 18, P = (u: number, v: number): P3 => { const y = v * 5.6, l = -.1 - (3.7 - 2.1 * v) * u, bow = Math.sin(u * Math.PI * .9) * Math.sin(Math.min(1, v * 1.1) * Math.PI) * .85; return [bow, H + 2.05 + y - u * v * .35, .5 + l] }; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { q.use('cloth', (j / 3 | 0) % 2 ? '#c9503f' : '#f2e6cc', { v: .03 }); if (i > 8 && i < 12 && j > 3 && j < 7) q.use('cloth', '#5f8f8f', { v: .02 }); q.quad(P(i / n, j / m), P((i + 1) / n, j / m), P((i + 1) / n, (j + 1) / m), P(i / n, (j + 1) / m)) } const s = q.mesh(uberDouble), g = new THREE.Group(); g.add(s); g.position.set(0, G, 0); g.rotation.y = .75; p.attach(g); p.movers.push(c => { g.scale.x = .8 + .28 * Math.sin(c.time * .7) + .06 * Math.sin(c.time * 2.3) }) }
   { const f = new Batch(73); f.use('cloth', '#e2b34c'); for (let i = 0; i < 6; i++) f.quad([0, .5 - i * .035, -i * .28], [0, -.05 + i * .035, -i * .28], [0, i * .035 - .015, -(i + 1) * .28], [0, .465 - i * .035, -(i + 1) * .28]); const g = f.mesh(uberDouble), h = new THREE.Group(); h.add(g); h.position.set(...A.tp(p, 0, H + 8.3, .5)); p.attach(h); p.movers.push(c => { h.rotation.y = .75 + Math.sin(c.time * 1.9) * .25 }) }
   A.lantern(p, 0, H + 1.9, 4.45, 1.5, { hang: true, col: '#ffb35a', power: 2.6 }).size = 13; A.barrel(b, -.7, H + .22, -3, .55); A.crate(b, .6, H + .22, -3.1, .5, .3, '#e8c26a'); b.use('cloth', '#caa24a'); b.tube(Array.from({ length: 40 }, (_, i) => [.7 + Math.cos(i * .5) * (.32 - i * .002), H + .27 + i * .004, 2.6 + Math.sin(i * .5) * (.32 - i * .002)] as P3), .03, 5)
-  p.solid(0, .5, .16, G + H, G + H + 3); lookout(p, 0, H + 1.2, 2.6, 1.6); p.seat(0, H + .55, -2.1, 0, 'Sit in the stern', 1.2); b.pop()
+  p.solid(0, .5, .16, G + H, G + H + 3); lookout(p, 0, H + 1.2, 2.6, 1.6); p.seat(0, H + .55, -2.1, 0, 'Sit in the stern', 1.2); p.use(1.1, H + 1, 1.2, 1.3, 'Read the name on her side', () => ctx.ui.toast(first.known ? 'Best. Seven of them think that it was their fault, and she has never looked better.' : 'Best, in good blue paint. Somebody has gone over the letters since she got here.', { kind: 'info' })); b.pop()
   p.solid(0, 0, 1.7, -99, G + H - 1.6)
   for (let i = 0; i < 90; i++) { const a = p.r() * TAU, y = Math.pow(p.r(), 1.5) * 12; p.l.card(Math.sin(a) * (r(y) + .08), G + y, Math.cos(a) * (r(y) + .08), .45, Math.sin(a), .4, Math.cos(a), L.ivy, mix3([.1, .28, .1], [.34, .54, .16], p.r()), .12) }
   b.pop(); A.skirt(p, 0, 0, 2.9, 24, { fern: .7, flowers: ['#7a8fe0', '#f0e6f2'], size: 1 }); p.finish()
