@@ -108,7 +108,7 @@ Seen by the player, in other folders: a dotted hole through the blanket in bed; 
 - `point.ts` says what the player points at: the free mouse, the middle of the view with the mouse caught, or nothing (pad, keys alone, finger). While nothing moves, the choice does not change.
 - One press does one square; holding goes along whatever is pointed at, with the same act. A whole bed only by its named button. R, or a click on a bed, shows it from above.
 - **A choice is good for one planting** (the owner's rule). E on an empty square always opens everything you own, over that square, with the cursor on what went in last: E, E repeats it on purpose. 1 to 9 plant in the square at once. From above you mark squares first (click or draw), then choose once for exactly those; if the seeds run out, the rest stay marked. Nothing is remembered as "in hand" (`seeds.ts`; every job in `garden.ts` carries its own seed).
-- Cards are sorted once a day, what you own first, and keep their numbers in between.
+- Every kind keeps its number for good; new kinds go to the end.
 - Checks: `node tools/gardentest.mjs`, 33: also six kinds on six neighbouring squares by keys, mouse, finger and pad, with nothing planted unasked.
 - **Third blind player** (before this): clear 5, harvest 8, plant 6, variety 6, not tedious 5, fourth day 7.
 - **Fourth blind player**, asked for a lavender row, a strawberry row and one carrot in a corner: got exactly that, no wrong square. Choosing the square **8**, choosing what to plant **6**, clear 5, plant and look after 7, harvest 8, not tedious 5, another day 7. The low scores: card numbers that moved, a second hold that opened the seeds instead of digging on, the key offering another crop in a square just picked, buttons that shifted, and the way to bed and its three naps.
@@ -125,3 +125,7 @@ Seen by the player, in other folders: a dotted hole through the blanket in bed; 
 
 ## The market barrow
 `market.ts`. Empty it says "Sell from the barrow", loaded "Barrow: 29 things, 136 petals tomorrow". The panel says who, when and how much, with the price here and at the stall; load by kind and number, take back until it leaves; perfect, rare and cross-bred things only on a second press. At six Tilly (busy as a guest in `shop/folk.ts`) comes and wheels it off, at seven she brings it back with a purse and a slip. Not near, or Tilly not free: it has simply happened. A purse nobody takes comes by post at ten in the evening. `node tools/barrowtest.mjs`, 12 checks. **Not judged, not played.** Tilly rather than Teasel, who is awake on Tuesdays only; the wagon driver may take over, world has been asked.
+
+## Player five (blind, on 4556525)
+Planted a plan of seven kinds in eight squares exactly, by mouse and by keys. Scores: choosing the square 9 from above, about 3 in the walking view; choosing what to plant 8; clear what to do 7; gathering 7; planting 7; harvest 6; not tedious 7; another day 7.
+Fixed since: a picked square could stay busy for good and look empty; "nearly ripe" flowers stood in full bloom (now fat buds, only ripe is open); card numbers changed overnight (now fixed for good); a click picks in the wild too; clover and twigs no longer talk over a flower. Open: the camera inside the garden (critters), why clover and seed heads cannot be planted is nowhere said, tending does not say what it did.

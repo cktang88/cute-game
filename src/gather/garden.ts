@@ -103,8 +103,8 @@ function pops(p: Plot, n: number, from: THREE.Vector3, up: number) {
 function doHarvest(p: Plot, first = false) {
   const g = growOf(p.id!)!, n = p.big ? g.yield * 2 + 6 : g.yield + (friends(p) ? 1 : 0) + (p.care > 1 ? 1 : 0), root = g.form === 'root', big = g.form === 'vine' || g.form === 'head', f = P(p, root ? 0 : 0.2); p.pull = 0.01
   if (p.big) { heave(p, n); return }
-  const out = () => {
-    if (p.odd) reveal(p); pops(p, n, f, root ? 1.15 : 0.8); ctx.events.emit('crop:harvest', { id: p.out, n }); sound(root || big ? 'pluck' : 'pick', f, root ? 0.85 : big ? 0.7 : 1, 1); if (root) sound('dig', f, 1.5, 0.4); chipBurst(P(p, 0.05), '#6b452c', { n: root ? 14 : big ? 9 : 3, speed: root ? 2.2 : 1.5, up: root ? 4.2 : 2.4, size: root ? 0.085 : 0.06 }); burst('leaf', P(p, 0.35), { n: 8, speed: 1.7, up: 1.6, size: 0.12, life: 0.8, colors: ['#8fc24c', '#5c9a3a', ctx.items.get(p.out).color] })
+  let still = () => {}; const out = () => {
+    still(); /* or the last frame of the tug marks an empty square as busy for good */ if (p.odd) reveal(p); pops(p, n, f, root ? 1.15 : 0.8); ctx.events.emit('crop:harvest', { id: p.out, n }); sound(root || big ? 'pluck' : 'pick', f, root ? 0.85 : big ? 0.7 : 1, 1); if (root) sound('dig', f, 1.5, 0.4); chipBurst(P(p, 0.05), '#6b452c', { n: root ? 14 : big ? 9 : 3, speed: root ? 2.2 : 1.5, up: root ? 4.2 : 2.4, size: root ? 0.085 : 0.06 }); burst('leaf', P(p, 0.35), { n: 8, speed: 1.7, up: 1.6, size: 0.12, life: 0.8, colors: ['#8fc24c', '#5c9a3a', ctx.items.get(p.out).color] })
     if (isPerfect(p.out)) tell('perfect', `A perfect one${p.seedPerfect ? '. It came from a perfect seed' : friends(p) ? '. It liked its neighbours' : p.care ? '. You looked after it' : '. Plain luck, this time'}`, p.out)
     else if (friends(p)) { const a = kindOf(p.id!), q = neighbours(p).find(q => q.id && q.stage > 0 && (kindOf(q.id) === growOf(p.id!)!.likes || growOf(q.id)!.likes === a)); if (q) tell('friends', `One more than usual: it grew beside ${ctx.items.get(baseId(q.id!)).name.toLowerCase()}, and they get on`, p.out) }
     else if (p.care > 1) tell('care', 'One more than usual, for being looked after', p.out)
@@ -112,7 +112,7 @@ function doHarvest(p: Plot, first = false) {
   }
   if (root) { // it resists: two tugs, then gives
     let t1 = false; if (first) ctx.player.act('pluck', f); tween(first ? 0.44 : 0.24, k => { const tug = Math.abs(Math.sin(k * Math.PI * 2)) * (0.4 + k * 0.6); p.pull = 0.01 + tug; dirty = true; if (!t1 && k > 0.28) { t1 = true; sound('rustle', f, 1.4, 0.5); chipBurst(P(p, 0.03), '#6b452c', { n: 4, speed: 0.8, up: 1.3, size: 0.05 }) } }, out)
-  } else { tween(0.14, k => { p.pull = 0.01 + k * 0.5; dirty = true }); doing(first, 'pluck', p, () => first ? out() : after(0.1, out)) }
+  } else { still = tween(0.14, k => { p.pull = 0.01 + k * 0.5; dirty = true }); doing(first, 'pluck', p, () => first ? out() : after(0.1, out)) }
 }
 /** After the crop is off: some plants carry on, the rest leave the plot free. */
 function picked(p: Plot) {

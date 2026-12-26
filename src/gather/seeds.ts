@@ -17,9 +17,8 @@ export const WHERE: Record<string, string> = {
 }
 const ORDER = Object.keys(GROW), rank = (id: string) => { const i = ORDER.indexOf(kindOf(id)); return (i < 0 ? 99 : i) * 4 + (kindOf(id) !== baseId(id) ? 2 : 0) + (isPerfect(id) ? 1 : 0) }
 type Bed = 'bed' | 'tree'
-/** Sorted once a day, what you own first. In between every kind keeps its place and its number, also when it has run out. */
+/** Every kind keeps the place and the number it was first given, for good, also when it has run out. */
 const places: Record<Bed, string[]> = { bed: [], tree: [] }
-let resort = true
 /** What went in last: only where the cursor starts, never planted unasked. */
 const last: Record<Bed, string | null> = { bed: null, tree: null }, known = new Set<string>()
 let ctx: Ctx, el: HTMLElement, info: HTMLElement, row: HTMLElement, deeds: HTMLElement, foot: HTMLElement, sort: Bed = 'bed', order: string[] = [], drawn = '', shown = false, peek: string | null = null, note = '', noteT = 0
@@ -34,11 +33,11 @@ export const seeds = {
   /** The last one has just gone in. */
   out(id: string) { note = `That was the last of the ${name(id).toLowerCase()}.${have(sort).length ? ' Choose what goes in next' : ''}`; noteT = 8; if (ctx.items.has(id)) sound('ui-close', ctx.player.position) },
   save: () => ({ last: { ...last }, known: [...known], places: { bed: [...places.bed], tree: [...places.tree] } }),
-  load(d?: { last?: Record<Bed, string | null>; known: string[]; places?: Record<Bed, string[]> }) { for (const b of ['bed', 'tree'] as Bed[]) { places[b] = (d?.places?.[b] ?? []).filter(i => growOf(i)); last[b] = d?.last?.[b] ?? null } resort = true; drawn = ''; known.clear(); d?.known.forEach(k => { if (GROW[k]) known.add(k) }) },
+  load(d?: { last?: Record<Bed, string | null>; known: string[]; places?: Record<Bed, string[]> }) { for (const b of ['bed', 'tree'] as Bed[]) { places[b] = (d?.places?.[b] ?? []).filter(i => growOf(i)); last[b] = d?.last?.[b] ?? null } drawn = ''; known.clear(); d?.known.forEach(k => { if (GROW[k]) known.add(k) }) },
   setup(c: Ctx) {
     ctx = c; el = document.createElement('div'); el.className = 'gs'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Seeds')
     el.innerHTML = '<p class="gs-info"></p><div class="gs-row"></div><div class="gs-end"><p class="gs-foot"></p><div class="gs-deeds"></div></div>'; [info, row, foot, deeds] = ['info', 'row', 'foot', 'deeds'].map(k => el.querySelector<HTMLElement>('.gs-' + k)!); c.ui.root.append(el)
-    c.events.on('day', () => { resort = true }); c.events.on('gather', e => { if (GROW[kindOf(e.id)]) known.add(kindOf(e.id)) }); c.events.on('crop:harvest', e => { if (GROW[kindOf(e.id)]) known.add(kindOf(e.id)) })
+    c.events.on('gather', e => { if (GROW[kindOf(e.id)]) known.add(kindOf(e.id)) }); c.events.on('crop:harvest', e => { if (GROW[kindOf(e.id)]) known.add(kindOf(e.id)) })
     row.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('.cell'); if (b) press(b.dataset.id!, true) }); row.addEventListener('pointerover', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('.cell'); peek = b?.dataset.id ?? null }); row.addEventListener('pointerleave', () => { peek = null })
     addEventListener('keydown', key, true)
     addEventListener('wheel', e => { if (!shown || ctx.ui.openPanel || !(e.target === ctx.renderer.domElement || el.contains(e.target as Node))) return; if (!asking) return; e.preventDefault(); e.stopPropagation(); const t = performance.now(); if (t < wheelAt || !e.deltaY) return; wheelAt = t + 70; turn(e.deltaY > 0 ? 1 : -1) }, { capture: true, passive: false })
@@ -65,8 +64,8 @@ export const seeds = {
   },
 }
 let wheelAt = 0, runs: (() => void)[] = []
-/** What is new goes to the end; the rest stays put until tomorrow. */
-function rebuild() { if (resort) { resort = false; for (const b of ['bed', 'tree'] as Bed[]) places[b] = [...have(b), ...places[b].filter(i => !ctx.inventory.count(i))] } const l = places[sort]; for (const id of [...have(sort), ...ORDER.filter(k => known.has(k) && is(k, sort))]) if (!l.includes(id)) l.push(id); order = l; drawn = '' }
+/** What is new goes to the end; nothing ever moves. */
+function rebuild() { const l = places[sort]; for (const id of [...have(sort), ...ORDER.filter(k => known.has(k) && is(k, sort))]) if (!l.includes(id)) l.push(id); order = l; drawn = '' }
 /** While asking beside a bed, the choice hangs over the very square, or under it when there is no room above. */
 function place() {
   const at = asking?.at, s = el.style; if (!at) { if (s.top) { s.left = s.top = s.bottom = ''; } return }
