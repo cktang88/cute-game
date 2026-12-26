@@ -61,7 +61,7 @@ export function raise(ctx: Ctx) {
   model = buildStall(S.tier, (x, z) => heightAt(STALL.x + x, STALL.z + z) - Y); model.position.set(STALL.x, Y, STALL.z); model.traverse(o => { o.userData.noReflect = true }); W.scene.add(model)
   keep('stall', model, [[0, 0.32, 0.72, 4.8, 0.62, 1], [0, 0.7, -1.12, 4.8, 1.35, 0.08], [0, 2.5, 0.25, 5.1, 0.08, 3.1, 0.24], ...[-1, 1].flatMap((s): Block[] => [[s * 2.42, 1.3, 1.25, 0.12, 2.6, 0.12], [s * 2.42, 1.3, -1.12, 0.12, 2.6, 0.12]])])
   const box = (x: number, z: number, hx: number, hz: number, y1 = 1.2) => { const c: Collider = { kind: 'box', x: STALL.x + x, z: STALL.z + z, hx, hz, y0: Y - 1, y1: Y + y1 }; cols.push(c); W.colliders.add(c) }
-  box(0, 0.72, 2.5, 0.5); box(0, -1.15, 2.5, 0.12, 2.8); for (const s of [-1, 1]) box(s * 2.44, 0, 0.1, 1.2, 2.2)
+  box(0, 0.72, 2.5, 0.5); box(0, -1.15, 2.5, 0.12, 2.8); for (const s of [-1, 1]) box(s * 2.44, -1.15, 0.1, 0.12, 2.2) /* the ends are open behind the counter: a way in and a way out */
 }
 
 // ---------------------------------------------------------------- coins
