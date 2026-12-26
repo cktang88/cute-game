@@ -58,10 +58,11 @@ export class Hud {
     this.ticker.append(e); this.rows.set(id, { e, n, t: first ? 5.5 : 3.4 })
     if (this.rows.size > 5) { const [k, o] = this.rows.entries().next().value!; o.e.classList.add('out'); setTimeout(() => o.e.remove(), 300); this.rows.delete(k) }
   }
+  private held = 0; private soon = 0
   toast(msg: string, o: Parameters<UiApi['toast']>[1] = {}) {
     const k = o.kind ?? 'info', key = (o.title ?? '') + msg, same = [...this.toasts.children].find(c => c.getAttribute('data-m') === key && !c.classList.contains('out')); if (same) return
     const icon = o.icon && this.ctx.items.has(o.icon) ? this.ctx.items.icon(o.icon) : o.icon ?? { item: 'bag', info: 'leaf', good: 'check', warn: 'warn' }[k]
-    const t = el('div', 'toast ' + k + (o.title ? ' learnt' : ''), `<i>${iconHtml(icon)}</i><span>${o.title ? `<b>${esc(o.title)}</b>` : ''}${esc(msg)}</span>`); t.dataset.m = key; this.toasts.append(t); while (this.toasts.children.length > 4) this.toasts.firstChild!.remove()
+    const t = el('div', 'toast ' + k + (o.title ? ' learnt' : ''), `<i>${iconHtml(icon)}</i><span>${o.title ? `<b>${esc(o.title)}</b>` : ''}${esc(msg).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</span>`); t.dataset.m = key; this.toasts.append(t); while (this.toasts.children.length > 4) this.toasts.firstChild!.remove()
     setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300) }, (o.title ? 5600 : 2600) + msg.length * 45)
   }
   /** A place sign is up or about to be: an arriving letter waits for it, and it for the letter. */
@@ -141,7 +142,7 @@ export class Hud {
     if (on) {
       // the words first, so the place is worked out from their full width
       const key = touch ? '' : padActive() ? 'X' : 'E', id = key + interaction.label + (cur!.hold ? 'h' : '')
-      if (id !== this.label) { this.label = id; this.prompt.querySelector('b')!.innerHTML = key || uiIcon('hand'); this.prompt.querySelector('.what')!.textContent = interaction.label; this.prompt.classList.toggle('hold', !!cur!.hold); this.wide = this.prompt.querySelector<HTMLElement>('.what')!.offsetWidth }
+      if (id !== this.label) { this.label = id; this.prompt.querySelector('b')!.innerHTML = key || uiIcon('hand'); this.prompt.querySelector('.what')!.innerHTML = (cur!.hold ? '<em>Hold</em>' : '') + esc(interaction.label); this.prompt.classList.toggle('hold', !!cur!.hold); this.wide = this.prompt.querySelector<HTMLElement>('.what')!.offsetWidth }
       v.copy(cur!.position); v.y += 0.55; v.project(c.cam.camera); const W = innerWidth / zoom, H = innerHeight / zoom
       let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; if (v.z > 1) { x = W / 2; y = H * 0.72 }
       // Speak from the thing's far side, so the words never lie across the player.
@@ -152,6 +153,8 @@ export class Hud {
       const k = this.prompt.classList.contains('on') ? 1 - Math.exp(-dt * 16) : 1; this.px += (x - this.px) * k; this.py += (y - this.py) * k
       this.prompt.style.transform = `translate(${this.px.toFixed(1)}px,${this.py.toFixed(1)}px)`
       this.prompt.style.setProperty('--h', String(interaction.progress))
+      // let go too soon: the word Hold speaks up
+      if (cur!.hold && this.held > 0 && this.held < 0.9 && !interaction.progress) this.soon = 1.8; this.held = interaction.progress; this.soon -= dt; this.prompt.classList.toggle('longer', !!cur!.hold && this.soon > 0)
     }
     this.prompt.classList.toggle('on', on)
   }
