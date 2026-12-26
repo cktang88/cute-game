@@ -139,9 +139,12 @@ let guarded = false
 function keepOut(p: THREE.Vector3) {
   const l = hard.get(Math.floor(p.x / 6) + ',' + Math.floor(p.z / 6)); if (!l) { safe.copy(p); return }
   const stuck = () => l.some(b => p.y + .45 >= b.y0 && p.y <= b.y1 && b.solids.some(k => past(mass(k), p.x, p.y + .45, p.z) < -.03))
-  pushOut(p, l); if (!stuck()) { safe.copy(p); return }
-  pushOut(p, l); if (!stuck()) { safe.copy(p); return }
-  if (safe.distanceTo(p) < 2) { p.x = safe.x; p.z = safe.z } // a nook too narrow to stand in: back to where there was room
+  const x0 = p.x, z0 = p.z; pushOut(p, l); if (stuck()) pushOut(p, l); const way = Math.hypot(p.x - x0, p.z - z0), free = !stuck()
+  if (free && way < .3) { safe.copy(p); return }
+  // a long way out is no push but a throw: back to where there was room, and if there is none left at this height, out by small steps
+  if (safe.distanceTo(p) < 3) { const X = p.x, Z = p.z; p.x = safe.x; p.z = safe.z; if (!stuck() && Math.hypot(safe.x - x0, safe.z - z0) < .6) return; p.x = X; p.z = Z }
+  if (free) { const k = Math.min(1, .12 / way); p.x = x0 + (p.x - x0) * k; p.z = z0 + (p.z - z0) * k; return }
+  p.x = x0; p.z = z0; const d = Math.hypot(safe.x - x0, safe.z - z0); if (d < 3 && d > 0) { const k = Math.min(1, .12 / d); p.x += (safe.x - x0) * k; p.z += (safe.z - z0) * k } // a nook too narrow to stand in: back to where there was room
 }
 function pushOut(p: THREE.Vector3, l: Block[]) {
   for (const b of l) { if (p.y + .45 < b.y0 || p.y > b.y1) continue

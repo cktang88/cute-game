@@ -1,5 +1,5 @@
 /**
- * LAKE ICE on the Frozen Tarn: dark and deep, with sheets of cracks that go down into it, stacked white bubbles, snow blown over its edges and a soft
+ * LAKE ICE on the Frozen Tarn (a real lake, frozen over) and on the small one at Snow Cross (level ground, which only looks deep): dark and deep, with sheets of cracks that go down into it, stacked white bubbles, snow blown over its edges and a soft
  * picture of the sky in it. Skates draw on it, and what they draw stays (in the save too) until it snows.
  *
  *   onIce(x, z)                               true where one stands on it
@@ -12,40 +12,42 @@ import { pass, rt } from './gpu.ts'
 import { WIDE } from './lands.ts'
 import { heightAt } from './layout.ts'
 import { falling } from './prints.ts'
-import { POOLS } from './wide/plan.ts'
+import { POOLS, TARN, tarnAt } from './wide/plan.ts'
 
 const T = POOLS.find(p => p.id === 'tarn')!, W = 104, H = 80, CAP = 256, KEEP = 2400
-export const ICE_TOP = T.level + 0.02
+/** Two sheets, one above the other in the map of scratches: the middle, and the height one stands at. */
+const SHEETS = [{ x: T.x, z: T.z, top: T.level + 0.02 }, { x: TARN.x, z: TARN.z, top: TARN.y + 0.03 }]
 export const iceUniforms = { uIce: { value: null as THREE.Texture | null }, /** the player, and whether they are on it */ uWho: { value: new THREE.Vector4() } }
-const inside = (x: number, z: number) => WIDE && Math.abs(x - T.x) < W / 2 && Math.abs(z - T.z) < H / 2
-export const onIce = (x: number, z: number) => inside(x, z) && heightAt(x, z) < T.level
+/** -1: no ice here. */
+const sheetAt = (x: number, z: number) => !WIDE ? -1 : Math.abs(x - T.x) < W / 2 && Math.abs(z - T.z) < H / 2 && heightAt(x, z) < T.level ? 0 : tarnAt(x, z) > 0 ? 1 : -1
+export const onIce = (x: number, z: number) => sheetAt(x, z) >= 0
 
-// strokes: x, z, x2, z2 in cm from the middle, press in 1/100
+// strokes: x, z, x2, z2 in cm from the middle of their sheet, press in 1/100, and 200 more on the second sheet
 const log = new Int16Array(KEEP * 5); let n = 0, drawn = 0, metres = 0, again = false, clear = true, snowed = 0
 export const scratched = () => metres
 export function skate(x: number, z: number, x2: number, z2: number, press = 1) {
-  if (!onIce(x, z) || !onIce(x2, z2)) return; const l = Math.hypot(x - x2, z - z2); if (l < 0.01 || l > 6) return
+  const s = sheetAt(x, z); if (s < 0 || sheetAt(x2, z2) !== s) return; const C = SHEETS[s], l = Math.hypot(x - x2, z - z2); if (l < 0.01 || l > 6) return
   if (n === KEEP) { log.copyWithin(0, 400 * 5); n -= 400; drawn = Math.max(0, drawn - 400) } // the oldest leave the memory, though not yet the ice
-  const i = n++ * 5; log[i] = (x - T.x) * 100; log[i + 1] = (z - T.z) * 100; log[i + 2] = (x2 - T.x) * 100; log[i + 3] = (z2 - T.z) * 100; log[i + 4] = Math.min(1, press) * 100; metres += l
+  const i = n++ * 5; log[i] = (x - C.x) * 100; log[i + 1] = (z - C.z) * 100; log[i + 2] = (x2 - C.x) * 100; log[i + 3] = (z2 - C.z) * 100; log[i + 4] = Math.min(1, press) * 100 + s * 200; metres += l
 }
 const vert = /* glsl */`in vec4 iA; in float iP; out vec2 vQ; flat out vec2 vL;
-void main(){ vec2 a = iA.xy, b = iA.zw, d = b - a; float l = length(d); d /= l; vec2 c = position.xy * 2. - 1.; float w = .11; vQ = vec2(c.x * w, c.y * (l * .5 + w)); vL = vec2(l * .5, iP); gl_Position = vec4(((a + b) * .5 + d * vQ.y + vec2(d.y, -d.x) * vQ.x) / vec2(${W / 2}., ${H / 2}.), 0., 1.); }`
+void main(){ vec2 a = iA.xy, b = iA.zw, d = b - a; float l = length(d); d /= l; vec2 c = position.xy * 2. - 1.; float w = .11; vQ = vec2(c.x * w, c.y * (l * .5 + w)); float s = step(150., iP); vL = vec2(l * .5, (iP - s * 200.) / 100.); vec2 q = ((a + b) * .5 + d * vQ.y + vec2(d.y, -d.x) * vQ.x) / vec2(${W / 2}., ${H / 2}.); gl_Position = vec4(q.x, q.y * .5 - .5 + s, 0., 1.); }`
 const frag = /* glsl */`precision highp float; in vec2 vQ; flat in vec2 vL; out vec4 o;
 void main(){ float d = length(vec2(vQ.x, max(abs(vQ.y) - vL.x, 0.))), w = mix(.030, .055, vL.y); o = vec4(smoothstep(w, w * .25, d) * mix(.45, 1., vL.y) + smoothstep(.10, .03, d) * .35 * smoothstep(.6, 1., vL.y)); }`
 let map: THREE.WebGLRenderTarget | null = null, mesh: THREE.Mesh | null = null
 const A = new Float32Array(CAP * 4), P = new Float32Array(CAP), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), was = new THREE.Color()
 export function setupIce(ctx: Ctx) {
   if (!WIDE) return
-  const w = ctx.quality === 'low' ? 1024 : 2080; map = rt(w, Math.round(w * H / W), { type: THREE.UnsignedByteType, format: THREE.RedFormat }); iceUniforms.uIce.value = map.texture
+  const w = ctx.quality === 'low' ? 1024 : 2080; map = rt(w, Math.round(w * H / W) * 2, { type: THREE.UnsignedByteType, format: THREE.RedFormat }); iceUniforms.uIce.value = map.texture
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3])
   g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('iP', new THREE.InstancedBufferAttribute(P, 1).setUsage(THREE.DynamicDrawUsage))
   mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); mesh.frustumCulled = false
-  ctx.spaces.world.platforms.add((x, z) => onIce(x, z) ? ICE_TOP : -Infinity)
+  ctx.spaces.world.platforms.add((x, z) => { const s = sheetAt(x, z); return s < 0 ? -Infinity : SHEETS[s].top })
   ctx.save.slice('ice', { save: () => ({ m: Math.round(metres), s: Array.from(log.subarray(0, n * 5)) }), load: (d: { m?: number; s?: number[] }) => { const s = d.s ?? []; n = Math.min(KEEP, Math.floor(s.length / 5)); log.set(s.slice(0, n * 5)); metres = d.m ?? 0; again = true } })
 }
 export function updateIce(ctx: Ctx, dt: number) {
   if (!map || !mesh) return
-  const q = ctx.player.position; iceUniforms.uWho.value.set(q.x, q.y, q.z, onIce(q.x, q.z) ? Math.max(0, 1 - (q.y - ICE_TOP) * 0.7) : 0)
+  const q = ctx.player.position, on = sheetAt(q.x, q.z); iceUniforms.uWho.value.set(q.x, q.y, q.z, on >= 0 ? Math.max(0, 1 - (q.y - SHEETS[on].top) * 0.7) : 0)
   // half a minute of snowfall covers it all
   if (n && falling.now > 0) { if ((snowed += dt) > 30) { n = 0; metres = 0; again = true; snowed = 0 } } else snowed = 0
   if (again) { drawn = 0; clear = true; again = false }
@@ -53,15 +55,24 @@ export function updateIce(ctx: Ctx, dt: number) {
   const r = ctx.renderer, t = r.getRenderTarget(), ac = r.autoClear, sh = r.shadowMap.autoUpdate
   if (clear) { r.getClearColor(was); const a = r.getClearAlpha(); r.setClearColor(0, 0); r.setRenderTarget(map); r.clear(true, false, false); r.setClearColor(was, a); clear = false }
   const k = Math.min(CAP, n - drawn); if (k > 0) {
-    for (let i = 0; i < k; i++) { const j = (drawn + i) * 5; for (let c = 0; c < 4; c++) A[i * 4 + c] = log[j + c] / 100; P[i] = log[j + 4] / 100 } drawn += k
+    for (let i = 0; i < k; i++) { const j = (drawn + i) * 5; for (let c = 0; c < 4; c++) A[i * 4 + c] = log[j + c] / 100; P[i] = log[j + 4] } drawn += k
     const g = mesh.geometry as THREE.InstancedBufferGeometry; g.instanceCount = k; g.attributes.iA.needsUpdate = true; g.attributes.iP.needsUpdate = true
     r.autoClear = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(map); r.render(mesh, cam); r.autoClear = ac; r.shadowMap.autoUpdate = sh }
   r.setRenderTarget(t)
 }
+/** The small tarn's own sheet; the big one is part of the wide water. It wears the same material. */
+export function smallSheet(mat: THREE.Material) {
+  const R = 35, N = 96, K = 6, P: number[] = [0, 0, 0], I: number[] = []; for (let k = 1; k <= K; k++) for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, r = R * k / K; P.push(Math.cos(a) * r, 0, Math.sin(a) * r); const b = 1 + (k - 1) * N, j = (i + 1) % N; if (k === 1) I.push(0, 1 + j, 1 + i); else I.push(b - N + i, b - N + j, b + i, b + i, b - N + j, b + j) }
+  const g = new THREE.BufferGeometry(), n = P.length / 3; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aFlow', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('aTide', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setIndex(I)
+  const m = new THREE.Mesh(g, mat); m.name = 'small tarn ice'; m.position.set(TARN.x, SHEETS[1].top, TARN.z); m.renderOrder = -100; m.userData.noReflect = true; m.updateMatrix(); m.matrixAutoUpdate = false; return m
+}
 /** For water.ts: `iceHere` and `iceColour`. Reads the water's noise W and the sky. */
 export const ICE_GLSL = /* glsl */`
 uniform sampler2D uIce; uniform vec4 uWho;
-bool iceHere(vec3 p){ return abs(p.y - ${T.level.toFixed(1)}) < .5 && abs(p.x - ${T.x.toFixed(1)}) < ${W / 2}. && abs(p.z - (${T.z.toFixed(1)})) < ${H / 2}.; }
+vec3 icAt = vec3(${T.x.toFixed(1)}, ${T.z.toFixed(1)}, 0.);
+/** dep comes back as the depth to show: the small tarn has none of its own. */
+bool iceHere(vec3 p, inout float dep){ if (abs(p.y - ${T.level.toFixed(1)}) < .5 && abs(p.x - ${T.x.toFixed(1)}) < ${W / 2}. && abs(p.z - (${T.z.toFixed(1)})) < ${H / 2}.) return true;
+  vec2 d = p.xz - vec2(${TARN.x.toFixed(1)}, ${TARN.z.toFixed(1)}); if (abs(p.y - ${TARN.y.toFixed(1)}) > .3 || dot(d, d) > 1300.) return false; float a = atan(d.y, d.x), e = ${TARN.r.toFixed(1)} + 2.6 * sin(a * 2. + .7) + 1.5 * sin(a * 3. + 2.) + .8 * sin(a * 5.) - length(d); dep = e < 0. ? -1. : e * .24; icAt = vec3(${TARN.x.toFixed(1)}, ${TARN.z.toFixed(1)}, 1.); return true; }
 vec2 icH(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 /** Distance to the nearest crack: the seams between plates of ice. */
 float icSeam(vec2 p){ vec2 i = floor(p), f = fract(p), mr = vec2(0.), mg = vec2(0.); float md = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), r = g + icH(i + g) - f; float d = dot(r, r); if (d < md){ md = d; mr = r; mg = g; } }
@@ -78,7 +89,7 @@ vec3 iceColour(vec3 P, vec3 V, float dist, float dep, vec3 sky, vec3 sunE, vec3 
   float bub = 0.; if (near > .01) for (int k = 0; k < 6; k++){ float t = .03 + float(k / 2) * .14, big = float(k & 1), sc = mix(3.1, 1.15, big); vec2 q = (p + slide * t + (n1.xy - .5) * .10) * sc + big * 13., i = floor(q), h = icH(i + 31.), h2 = icH(i + 77. + float(k)); float some = smoothstep(.54, .68, W(i * .031 / sc * 2. + .1).z + (h.x - .5) * .42), R = (.05 + .27 * h.y * h.y) * (.55 + .6 * h2.x), wob = (W(q * .21 + h).z - .5) * .16, d = length(q - i - .5 - (h - .5) * (.9 - 2. * R) - (h2 - .5) * .10) + wob;
     bub += some * (smoothstep(R, R * .55, d) * .34 + smoothstep(R * .30, 0., abs(d - R * .85)) * .12) * step(.22, h2.y) * exp(-t * 3.2); }
   col += vec3(.58, .78, .84) * (min(web, 1.3) * .62 + bub * near * .75);
-  float mark = textureLod(uIce, (p - vec2(${T.x.toFixed(1)}, ${T.z.toFixed(1)})) / vec2(${W}., ${H}.) + .5, 0.).r; mark *= .75 + .5 * n1.z;
+  float mark = textureLod(uIce, ((p - icAt.xy) / vec2(${W}., ${H}.) + .5) * vec2(1., .5) + vec2(0., icAt.z * .5), 0.).r; mark *= .75 + .5 * n1.z;
   // snow the wind has left: in from the shore, and in long tongues
   float drift = smoothstep(.62, .20, dep + (W(p * .09).z - .5) * .9) + smoothstep(.70, .80, W(vec2(dot(p, vec2(.86, .51)) * .012, dot(p, vec2(-.51, .86)) * .055) + .3).z + (n1.z - .5) * .22) * .85; drift = clamp(drift, 0., 1.);
   col = mix(col, vec3(.86, .93, 1.), min(mark * .72, .8)); col *= light;
