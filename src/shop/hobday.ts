@@ -126,6 +126,7 @@ function signposts() {
     for (const j of [0, 1]) { const a = go + (j ? 0.95 : -0.95) /* turned to whoever is coming along */, w = j ? 1.15 : 1.3, h = 0.27, Y = y + (j ? 1.38 : 1.74); k.push(0, Y, 0, a - Math.PI / 2, 0, j ? -0.03 : 0.02); k.use('wood', '#a98a5c', { v: 0.08, moss: 0.12 }); k.box(w, h, 0.05, w / 2 - 0.2, 0, 0.1, 0, 0, 0, 0.012); k.use('wood', '#a98a5c', { v: 0.02 }); k.push(w - 0.2, 0, 0.1); k.prism([[0, -h / 2], [0.2, 0], [0, h / 2]], 0.05); k.pop(); k.pop()
       const f = new THREE.PlaneGeometry(w - 0.04, h - 0.03), uv = f.attributes.uv as THREE.BufferAttribute, r = i * 2 + j; for (let n = 0; n < 4; n++) uv.setY(n, 1 - (r + 1 - uv.getY(n)) / 6); const o = new THREE.Object3D(); o.position.set(0, Y, 0); o.rotation.set(0, a - Math.PI / 2, j ? -0.03 : 0.02, 'YXZ')
       for (const s of [1, -1]) { const e = new THREE.Mesh(f, m); e.position.set(w / 2 - 0.2, 0, 0.1 + s * 0.029); e.rotation.y = s > 0 ? 0 : Math.PI; e.receiveShadow = true; o.add(e) } p.attach(o, true) }
+    p.use(0, 1.5, 0, 1.7, () => 'Read both boards', () => { const at = has('hb-found') && !i ? 6 : i * 2; c.ui.toast(`${SIGNS[at]}<br><i>${SIGNS[at + 1]}</i>`) })
     p.finish() })
 }
 /** The map on its board. White where nobody has told him anything. */
