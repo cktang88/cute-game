@@ -50,7 +50,7 @@ vec3 applyAir(vec3 c, vec3 cam, vec3 wp){ if (uAtmos[4].z < .5) return c; vec3 T
   { float l = dot(c, vec3(.2126, .7152, .0722)), hot = smoothstep(.1, .6, (c.r - max(c.g, c.b)) / max(c.r, .02)), mint = smoothstep(.0, .3, (min(c.g, c.b) - c.r) / max(c.g, .02)); // colour steps back with distance, reds and mint first, so that hills stay behind roofs
     c = mix(c, l * vec3(1.03, 1., .93), smoothstep(28., 170., vd) * (.16 + .30 * hot + .26 * mint)); }
   if (uAtmos[24].x > .001) { I = mix(I, mix(uAtmos[2].rgb, vec3(dot(uAtmos[2].rgb, vec3(.3, .5, .2))) * vec3(1.05, 1., 1.12), .32) * 1.1, uAtmos[24].x); T = mix(T, sqrt(T), uAtmos[24].x * smoothstep(1., 2.5, max(c.r, c.g))); } // what shines is seen from further
-  float hi = smoothstep(70., 230., wp.y - cam.y) * smoothstep(.45, .95, uAtmos[6].w) * (1. - uAtmos[24].x); T = mix(T, max(T, vec3(.44, .405, .38)), hi); I *= 1. - .14 * hi; // by day (towards evening the old haze was liked better) a high range stays stone and a little darker than the sky behind it, or its shaded faces are the sky's own blue and the snow hangs in the air
+  float hi = smoothstep(40., 190., wp.y - cam.y) * smoothstep(.45, .95, uAtmos[6].w) * (1. - uAtmos[24].x); T = mix(T, max(T, vec3(.57, .53, .495)), hi); I *= 1. - .20 * hi; // by day (towards evening the old haze was liked better) a high range stays stone and a little darker than the sky behind it, or its shaded faces are the sky's own blue and the snow hangs in the air
   return c * T + I * (1. - T); }
 #endif
 `

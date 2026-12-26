@@ -13,6 +13,7 @@ import { CONTACT_GLSL, contactUniforms, OUTER_GLSL, outerUniforms } from './cont
 import { TRAMPLE_GLSL, trampleUniforms } from './trample.ts'
 import { PRINT_GLSL, printUniforms } from './prints.ts'
 import { HOLE_GLSL, holeUniforms } from './hole.ts'
+import { cutGlsl } from '../through/way.ts'
 import { createBars } from './wide/bars.ts'
 import { createGuards } from './wide/guard.ts'
 import { createOldWood } from './wide/oldwood.ts'
@@ -154,7 +155,7 @@ vec3 terrainAlbedo(){
     float damp = sea * smoothstep(.75, .15, y + (m2 - .5) * .5), soak = sea * smoothstep(.34, .02, y - uTide + (m2 - .5) * .22);
     float gn = smoothstep(9., 2.5, dist), gm = smoothstep(26., 8., dist), lump = tN(p * 5.3), fine = tN(p * 31.); vec4 d = vec4(.5, .5, .5, .30 + .40 * (lump * .6 + fine * .4)); // grain: what lies loose, finer the nearer one is
     if (gm > .01) { vec2 k = p * 31.; d.xy += (vec2(tN(k + 5.), tN(k.yx + 60.)) - .5) * .5 * gm; k = p * 96.; d.xy += (vec2(tN(k), tN(k.yx + 33.)) - .5) * .9 * gn; }
-    vec3 dry = mix(vec3(.44, .375, .275), vec3(.585, .515, .395), smoothstep(.2, .8, m1 * .5 + m2 * .5)); dry = mix(dry, dry * vec3(1.06, .74, .54), vLb.y);
+    vec3 dry = mix(vec3(.40, .345, .262), vec3(.510, .455, .362), smoothstep(.2, .8, m1 * .5 + m2 * .5)); dry = mix(dry, dry * vec3(1.06, .74, .54), vLb.y);
     vec3 s = dry * (.80 + .34 * d.w); s = mix(s, vec3(.415, .335, .235) * (.80 + .34 * d.w) * (.90 + .22 * tF(p * .045 + 17.)), damp); s = mix(s, vec3(.285, .232, .168), soak);
     // ribs: finger-wide ones from the wind, hand-wide ones from the ebb
     vec2 rp = p + (vec2(tF(p * .16), tF(p * .16 + 40.)) - .5) * 2.6; float wk = dot(rp, vec2(.8, -.6)) * 19. + tN(p * 1.3) * 2.4, rz = smoothstep(.40, .62, tF(p * .035 + 61.)) /* here the ebb ran out slantwise, and quicker: other ribs, wider or finer */, tk = mix(dot(rp, vec2(.23, .97)) * 11., dot(rp, vec2(.62, .78)) * 7.5, step(.5, rz)) + tN(p * .7) * 2.6 + tF(p * .09 + 3.) * 9.; float wr = sin(wk), tr = sin(tk), even = smoothstep(.12, .02, slope), wa = (1. - damp) * smoothstep(.38, .62, tF(p * .11 + 8.)) * smoothstep(26., 9., dist), ta = damp * even * smoothstep(.40, .66, tF(p * .06 + 30.)) * (.45 + .55 * smoothstep(.35, .6, tF(p * .21 + 12.))) * smoothstep(.0, .22, abs(rz - .5)) * hug;
@@ -297,12 +298,12 @@ vec3 terrainAlbedo(){
   #ifdef WIDE
   tSnow = sn; col *= mix(1., .93 + .14 * tN(p * 46.) * tN(p * 21. + 9.) * 2., sn * smoothstep(9., 3., dist)); if (dist < 140.){ float e = max(.08, dist * .005), nr = smoothstep(14., 4., dist); vec4 lie = snowLie(p); vec2 q = vec2(e, 0.), g = vec2(snowSkin(p + q.xy, nr) - snowSkin(p - q.xy, nr), snowSkin(p + q.yx, nr) - snowSkin(p - q.yx, nr)) / (2. * e) * smoothstep(140., 60., dist) * mix(1., .4, smoothstep(.06, .28, slope));
     float open = smoothstep(.50, .68, tN(p * .042 + 11.)) * smoothstep(.03, .13, -dot(N.xz, vec2(.86, .51))) * (1. - lie.w) * smoothstep(48., 22., dist); if (open > .01) g += snowRipple(p) * open;
-    g = mix(g, g * .35 + (vec2(tN(p * 3.1), tN(p * 3.1 + 40.)) - .5) * .34 * smoothstep(40., 15., dist), lie.z) + lie.xy; float gr = smoothstep(11., 3., dist); if (gr > .01) { vec2 k = p * 34.; g += ((vec2(tN(k), tN(k.yx + 70.)) - .5) * .10 + (vec2(tN(k * 2.7 + 9.), tN(k.yx * 2.7 + 33.)) - .5) * .15) * gr; } n2 -= g * sn * (1. - .7 * prn.z); col *= mix(vec3(1.), vec3(.84, .88, .94), lie.z * sn); }
+    g = mix(g, g * .35 + (vec2(tN(p * 3.1), tN(p * 3.1 + 40.)) - .5) * .34 * smoothstep(40., 15., dist), lie.z) + lie.xy; float gr = smoothstep(11., 3., dist) * smoothstep(.22, .72, tN(p * .8 + 13.)) /* grainy where the wind has been, smooth beside it */; if (gr > .01) { vec2 k = p * 34.; g += ((vec2(tN(k), tN(k.yx + 70.)) - .5) * .10 + (vec2(tN(k * 2.7 + 9.), tN(k.yx * 2.7 + 33.)) - .5) * .15) * gr; } n2 -= g * sn * (1. - .7 * prn.z); col *= mix(vec3(1.), vec3(.84, .88, .94), lie.z * sn); }
   #endif
   }
   tAO *= 1. - .55 * ct.x * ct.x;
   #ifdef WIDE
-  tTrod = prn.z; { float so = max(max(sandK, mudK), sn); n2 += prn.xy * so; col *= mix(vec3(1.), mix(vec3(prn.w), mix(vec3(.62, .74, .92), vec3(1.), prn.w) * mix(vec3(1.), vec3(.60, .73, .93), smoothstep(.1, .8, prn.z)), sn), so); tAO *= mix(1., prn.w, so * .6); }
+  tTrod = prn.z; { float so = max(max(sandK, mudK), sn); n2 += prn.xy * so; col *= mix(vec3(1.), mix(vec3(prn.w), mix(vec3(.72, .82, .98), vec3(1.), prn.w) * mix(vec3(1.), vec3(.74, .85, 1.02), smoothstep(.1, .8, prn.z)), sn), so); tAO *= mix(1., prn.w, so * .6); }
   #endif
   #ifdef SHORE
   { float so = max(smoothstep(.3, .7, sh), dirt0) * (1. - rockW) * step(0., wet) * smoothstep(.85, .5, wet) * step(dist, 40.); if (so > .01){ vec4 pr = printAt(p, (cameraPosition - vW) / max(dist, .01), uAtmos[0].xyz, .06, dist); n2 = n2 * (1. - .6 * pr.z * so) + pr.xy * so; col *= mix(1., pr.w * (1. - .18 * pr.z), so); tAO *= mix(1., pr.w, so * .6); } }
@@ -325,8 +326,8 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
     // Every piece shares the identity transform. Skip five vertex texture
     // reads for the batch id and matrix. Fused boulders need their matrices.
     if (!prop && !cliff) s.vertexShader = '#undef USE_BATCHING\n' + s.vertexShader
-    s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + (shore ? '#define SHORE\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + (wide ? SKY_GLSL + TRAMPLE_GLSL + PRINT_GLSL + LIE_GLSL + HOLE_GLSL + GIANT_GLSL + 'uniform float uTide;\n' : shore ? PRINT_GLSL : '') + colour.replace('//WIDEGLSL', wide ? OUTER_GLSL : ''))
-      .replace('#include <map_fragment>', (wide ? 'if (dugOut(vW.xz)) discard;\n' : '') + 'diffuseColor.rgb = terrainAlbedo();')
+    s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + (shore ? '#define SHORE\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + (wide || shore ? cutGlsl : '') + (wide ? SKY_GLSL + TRAMPLE_GLSL + PRINT_GLSL + LIE_GLSL + HOLE_GLSL + GIANT_GLSL + 'uniform float uTide;\n' : shore ? PRINT_GLSL : '') + colour.replace('//WIDEGLSL', wide ? OUTER_GLSL : ''))
+      .replace('#include <map_fragment>', (wide ? 'if (dugOut(vW.xz) || cutThrough(vW)) discard;\n' : shore ? 'if (cutThrough(vW)) discard;\n' : '') + 'diffuseColor.rgb = terrainAlbedo();')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(tNrm, 0.)).xyz);')
       .replace('#include <emissivemap_fragment>', wide ? '#include <emissivemap_fragment>\nif (tFilm > .01){ vec3 V = normalize(cameraPosition - vW), Nf = normalize(tNrm * vec3(.25, 1., .25)), R = reflect(-V, Nf); R.y = abs(R.y) + .01; float F = .03 + .97 * pow(1. - max(dot(Nf, V), 0.), 5.); diffuseColor.rgb *= 1. - F * tFilm; totalEmissiveRadiance += skyAll(normalize(R)) * F * tFilm; }' : '#include <emissivemap_fragment>')

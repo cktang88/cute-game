@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { ATMOS_GLSL } from '../atmos.ts'
 import { GROUND_GLSL, groundUniforms } from '../groundcolor.ts'
+import { cutGlsl } from '../../through/way.ts'
 import { TILE_GLSL, grain, grit } from './grain.ts'
 
 export interface Palette { top: string; side: string; under: string; warm: string; moss: string }
@@ -63,13 +64,13 @@ export function stoneMaterial(pal: Palette = PALETTES.valley, mossy = 0, wet: re
       sm = sm * instanceMatrix;
       #endif
       vSP = (sm * vec4(position, 1.)).xyz; vSN = mat3(sm) * normal; }`)
-    s.fragmentShader = 'varying vec4 vStone; varying vec3 vSP, vSN; flat varying float vFace;\n' + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + STONE_GLSL)
-      .replace('#include <map_fragment>', 'diffuseColor.rgb = stonePaint(vSP, normalize(vSN), vStone, vFace);')
+    s.fragmentShader = 'varying vec4 vStone; varying vec3 vSP, vSN; flat varying float vFace;\n' + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + STONE_GLSL + (unit > 1 ? cutGlsl : ''))
+      .replace('#include <map_fragment>', (unit > 1 ? 'if (cutThrough(vSP)) discard;\n' : '') + 'diffuseColor.rgb = stonePaint(vSP, normalize(vSN), vStone, vFace);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sRough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(sNrm, 0.)).xyz);')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= sOpen; reflectedLight.directDiffuse *= mix(1., sOpen, .5);')
   }
-  m.customProgramCacheKey = () => 'stone'; return m
+  m.customProgramCacheKey = () => unit > 1 ? 'mountain stone' : 'stone'; return m
 }
 
 /** Turf that lies on stone: sunlit yellow green on top, blue green under the rim. aStone.x climbs from the shade to the light. */

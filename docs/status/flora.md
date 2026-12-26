@@ -306,3 +306,10 @@ Lighter undersides, three kinds of leaf, low growth and dead leaves at the foot,
 | overall | 5.5 | 5 | 5 |
 
 - Asked for next: light on the whole clump that also holds in shadow, truly different species, thicker splayed stems and a soft shadow at the foot.
+
+## Snow Cross: one fir by hand, and the heavy first picture
+- The fir is built bough by bough (`bough` in snow.ts): a sagging branch, twigs in a fan that bend with it, short sprays of a needle picture of its own (`twigFir`), one unbroken load of snow whose rim follows the twigs, hanging inner twigs about the trunk. All fir shapes come from the same function.
+- Five fresh blind judges, one a round: overall 5, 5, 5, 5, 5. **The 7 that was asked for is not reached.** Last round: shape 6, snow 5, needles 5, trunk 4, close-up 4. From some way off it is liked every time; close by, the loads are still called boulders with angular rims, the sprays flat fronds.
+- Tried and dropped: a finger of snow on every twig (read as sausages, 51k triangles), extra lobes on the load (hard creases, 46-72k). No photograph was at hand; both open picture libraries refused for rate limits.
+- Cost: 37k triangles a tree close by, 6k from the second step on. Snow Cross runs on high 0.55-2.0M a frame in the first settled build.
+- Heavy arrival: jumping there right after loading drew 5.1M, because the valley's buildings had not got their far versions yet, and because grass tiles were laid on bare snow. The grass is mended (b70f5a3a): steady 1.1-1.2M where it was 1.7-1.9M. The few heavy frames right after loading remain and are not flora's.
