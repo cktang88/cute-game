@@ -64,3 +64,5 @@ Set-up takes about 500 ms here on the software renderer (was 930); the budget is
 **Check:** `node src/shop/dev/play.mjs opening|wants|talk|designs|routine|name|ansel|purse|after|works|leads|gifts|esc|week|lost|mill|orders|unlock|trays` (`leads` takes about four minutes).
 
 **Act Two** (`docs/refs/almanac.md`): plot, six keepers, steps and home lines. Written, not built. The Saltings first: Pell, lead `saltings`. Nobody in the valley points at a land before its pass is open.
+
+**The bell and the lamps** (leads `bell` from Sable, `lamps` from Osric; words in `people/works.ts`, who comes in `works.ts`). Wick stands under the belfry before the last pull; Isolde comes when it strikes; Osric and Nettle come to whichever end of a lane you are near. Guests at the tearoom can now be called away for any of these scenes. Test parts: `bell` (both, by hand), and `orders` now plays Act One from the empty save to the kettle in five different orders. Not judged yet: how the scenes read to somebody new.
