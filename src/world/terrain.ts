@@ -38,7 +38,7 @@ vec4 det(vec2 uv, float l, vec2 dx, vec2 dy){
 // the same for rock, but the higher surface wins: a cross-fade would show two sets of cracks through each other
 vec4 detR(vec2 uv, vec2 dx, vec2 dy){
   float k = tN(uv * .37 + 14.) * 6., i = floor(k), f = fract(k);
-  vec4 a = textureGrad(uDetail, vec3(uv + sin(vec2(3., 7.) * i) * 9.7, 2.), dx, dy), b = textureGrad(uDetail, vec3(uv + sin(vec2(3., 7.) * (i + 1.)) * 9.7, 2.), dx, dy);
+  vec4 a = textureGrad(uDetail, vec3(uv + sin(vec2(3., 7.) * i) * 9.7, RL), dx, dy), b = textureGrad(uDetail, vec3(uv + sin(vec2(3., 7.) * (i + 1.)) * 9.7, RL), dx, dy);
   return mix(a, b, smoothstep(.46, .54, f + (b.z - a.z) * .6 * (1. - abs(f * 2. - 1.))));
 }
 vec3 h33(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
@@ -63,7 +63,7 @@ vec3 terrainAlbedo(){
   vec2 dx = dFdx(p), dy = dFdy(p); tAO = 1.; tRough = .95; tCaus = 0.;
   #ifdef WIDE
   vec4 g = groundAt(p); float path = nt.z * 12., forest = nt.w, wet = vW.y - vLv.x - (p.y > 300. && vLv.x < .3 ? uTide : 0.);
-  g.a = clamp(g.a + ((tF(p * .31 + 5.) - .5) * .9 + (tN(p * 1.7) - .5) * .5) * smoothstep(.02, .2, g.a) * smoothstep(.98, .7, g.a), 0., 1.);
+  g.a = clamp(g.a + ((tF(p * .31 + 5.) - .5) * .9 + (tN(p * 1.7) - .5) * .5 + (tN(p * 6.1) - .5) * .5) * smoothstep(.02, .2, g.a) * smoothstep(.98, .7, g.a), 0., 1.);
   #elif defined(BACKDROP)
   vec4 g = vec4(mix(FARGRASS, m1), 1.); float path = 9., forest = smoothstep(.42, .6, tF(p * .012 + 3.)) , wet = 9.;
   #else
@@ -90,7 +90,11 @@ vec3 terrainAlbedo(){
   float dirt0 = 0.;
   // ---- bare soil where turf gives out, then the path worn through it
   #ifndef BACKDROP
-  float pe = path + (m2 - .5) * 1.5 + (m3 - .5) * .5, dirt = 1. - smoothstep(1.15, 2.15, pe); dirt = max(dirt, (1. - smoothstep(0., .5, g.a)) * .72 * step(wet, 60.));
+  float pe = path + (m2 - .5) * 1.5 + (m3 - .5) * .5, dirt = 1. - smoothstep(1.15, 2.15, pe);
+  #ifdef WIDE
+  dirt = 1. - smoothstep(.7, 2.7, pe + (tN(p * 5.3) - .5) * .9); // sand strays into the grass, grass into the sand
+  #endif
+  dirt = max(dirt, (1. - smoothstep(0., .5, g.a)) * .72 * step(wet, 60.));
   if (dirt > .01){ vec4 d = det(p * .62, 1., dx * .62, dy * .62); vec3 dry = mix(vec3(.30, .20, .115), vec3(.46, .345, .21), smoothstep(.2, .8, m1 * .6 + m3 * .4)), peb = mix(vec3(.23, .20, .17), vec3(.44, .38, .30), d.w);
     dry *= mix(vec3(.50, .56, .60), vec3(1.), smoothstep(.6, 2.6, wet + m2)); { vec2 gq = abs(p - vec2(-27.7, 66.2)) - vec2(11.7, 10.7) + (m2 - .5) * 2.; dry = mix(dry, dry * vec3(.42, .36, .34), 1. - smoothstep(-.6, .9, max(gq.x, gq.y))); } // the home garden has been dug and fed for years
     #ifdef WIDE
@@ -145,7 +149,7 @@ vec3 terrainAlbedo(){
     vec3 qx = dFdx(q), qy = dFdy(q);
     vec4 rx = b.x > .02 ? detR(q.zy, qx.zy, qy.zy) : vec4(.5), rz = b.z > .02 ? detR(q.xy, qx.xy, qy.xy) : vec4(.5), ry = b.y > .02 ? detR(q.xz, qx.xz, qy.xz) : vec4(.5);
     { vec3 bh = b + vec3(rx.z, ry.z, rz.z) * .45 * step(.02, b); bh = max(bh - max(bh.x, max(bh.y, bh.z)) + .10, 0.); b = bh / (bh.x + bh.y + bh.z); }
-    vec4 r = rx * b.x + ry * b.y + rz * b.z; vec3 q2 = q * .19; vec4 big = b.x > b.z ? textureGrad(uDetail, vec3(q2.zy, 2.), qx.zy * .19, qy.zy * .19) : textureGrad(uDetail, vec3(q2.xy, 2.), qx.xy * .19, qy.xy * .19);
+    vec4 r = rx * b.x + ry * b.y + rz * b.z; vec3 q2 = q * .19; vec4 big = b.x > b.z ? textureGrad(uDetail, vec3(q2.zy, RL), qx.zy * .19, qy.zy * .19) : textureGrad(uDetail, vec3(q2.xy, RL), qx.xy * .19, qy.xy * .19);
     float bed = vW.y * SSC + (tF(p * .05 * BSC * 4.) - .5) * 5.; float st = mix(tF(q.xz * 1.3 + q.y * 2.1), tN(vec2(bed, m1 * 2.)) * .65 + tN(vec2(bed * 3.1, 7.)) * .35, .38);
     vec3 rc = mix(vec3(.150, .150, .165), vec3(.40, .355, .30), smoothstep(.2, .8, st)); rc = mix(rc, vec3(.36, .25, .175), smoothstep(.62, .85, tF(p * .06 + vW.y * .05)) * .45);
     #ifdef WIDE
@@ -163,7 +167,7 @@ vec3 terrainAlbedo(){
     float seep = smoothstep(.56, .82, tN(vec2(p.x * .33 + p.y * .21, vW.y * .035 + 3.)) * .7 + m2 * .4) * smoothstep(.75, .35, N.y); rc *= mix(vec3(1.), vec3(.50, .56, .52), seep * .8); rc = max(rc, .012);
     vec3 rn = normalize(N + (vec3(0., rx.y - .5, rx.x - .5) * b.x + vec3(ry.x - .5, 0., ry.y - .5) * b.y + vec3(rz.x - .5, rz.y - .5, 0.) * b.z) * 3.6 * mix(.35, 1., mid) + vec3(big.x - .5, big.y - .5, big.x - .5) * vec3(1., .6, -1.) * mix(1.3, BIGN, mid)); rn = normalize(mix(N, rn, CALM));
     #ifdef BACKDROP
-    { float t1, t2; vec3 w = vW * BSC + (tF(p * .4 * BSC) - .5) * 1.2; vec4 A = planes(w * vec3(.62, .40, .62), t1), B = planes(w * vec3(2.1, 1.3, 2.1) + 7., t2); rn = normalize(rn + (A.xyz * vec3(1., .8, 1.) * FACET + B.xyz * .30 * mid)); rc *= mix(1., .80 + .40 * t1, FACET * 1.6) * (.88 + .24 * t2) * mix(1., .62 + .38 * smoothstep(0., .07, A.w), .8) * mix(1., .75 + .25 * smoothstep(0., .08, B.w), mid); }
+    { float t1, t2; vec3 w = vW * BSC + (tF(p * .4 * BSC) - .5) * 1.2; vec4 A = planes(w * vec3(.62, .40, .62), t1), B = planes(w * vec3(2.1, 1.3, 2.1) + 7., t2); rn = normalize(rn + (A.xyz * vec3(1., .8, 1.) * FACET + B.xyz * .30 * mid)); rc *= mix(1., .80 + .40 * t1, FACET * 1.6) * (.88 + .24 * t2) * mix(1., .62 + .38 * smoothstep(0., .07, A.w), .8 * CRACK) * mix(1., .75 + .25 * smoothstep(0., .08, B.w), mid * CRACK); }
     #endif
     float wetK = 0.;
     #ifndef BACKDROP
@@ -217,7 +221,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
     Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms }, wide ? { ...skyUniforms, uTide, uNrm: { value: wideNormals() }, uGroundTex: { value: wideColour() } } : {})
     s.defines = { ...(s as any).defines }
     const D = backdrop ? (WIDE ? '#define FARGRASS vec3(.075, .145, .045), vec3(.20, .245, .08)\n' : '#define FARGRASS vec3(.055, .17, .07), vec3(.16, .27, .085)\n') + '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define BIGN 1.1\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : (wide ? '#define BSC .31\n' : '#define BSC .125\n') + '#define BIGN .45\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
-    const LAND = wide ? '#define WIDE\n#define CAUS .4\n#define SNOW mix(vec3(.80, .85, .93), mix(vec3(.50, .58, .72), vec3(.64, .69, .76), smoothstep(.3, .7, m1 * .6 + m2 * .4)), vLa.w)\n#define ALP (vLa.w + vLb.x * .4)\n#define MOSSY (1. - max(vLb.y, vLb.w))\nvarying vec4 vLa, vLb; varying vec2 vLv;\n' : '#define CAUS 1.\n#define SNOW vec3(.80, .85, .93)\n#define ALP 1.\n#define MOSSY 1.\n', colour = wide ? COLOR.replaceAll(`/ ${WORLD_SIZE}.0`, `/ ${WIDE_SIZE}.0`) : COLOR
+    const LAND = wide ? '#define WIDE\n#define RL 1.\n#define CRACK .15\n#define CAUS .4\n#define SNOW mix(vec3(.80, .85, .93), mix(vec3(.50, .58, .72), vec3(.64, .69, .76), smoothstep(.3, .7, m1 * .6 + m2 * .4)), vLa.w)\n#define ALP (vLa.w + vLb.x * .4)\n#define MOSSY (1. - max(vLb.y, vLb.w))\nvarying vec4 vLa, vLb; varying vec2 vLv;\n' : '#define RL 2.\n#define CRACK 1.\n#define CAUS 1.\n#define SNOW vec3(.80, .85, .93)\n#define ALP 1.\n#define MOSSY 1.\n', colour = wide ? COLOR.replaceAll(`/ ${WORLD_SIZE}.0`, `/ ${WIDE_SIZE}.0`) : COLOR
     s.vertexShader = (wide ? 'attribute vec4 aLa, aLb; attribute float aLv; varying vec4 vLa, vLb; varying vec2 vLv;\n' : '') + (cliff ? 'attribute vec2 aRock; varying vec2 vRock;\n' : '') + 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (wide ? 'vLa = aLa; vLb = aLb; vLv = vec2(aLv);\n' : '') + (cliff ? 'vRock = aRock;\n' : '') + 'vW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
     s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + (wide ? SKY_GLSL + 'uniform float uTide;\n' : '') + colour)
       .replace('#include <map_fragment>', 'diffuseColor.rgb = terrainAlbedo();')
