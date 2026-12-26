@@ -9,7 +9,7 @@ import { uniforms, WIND_GLSL } from '../core/uniforms.ts'
 import { seeThrough, uVeil, VEIL_GLSL } from '../critters/veil.ts'
 
 /** Surface ids for aMat.x */
-export const S = { plain: 0, wood: 1, stone: 2, plaster: 3, cloth: 4, metal: 5, ashlar: 6, window: 7, glow: 8, bark: 9, travertine: 10, thatch: 11, fungus: 12, silk: 13 } as const
+export const S = { plain: 0, wood: 1, stone: 2, plaster: 3, cloth: 4, metal: 5, ashlar: 6, window: 7, glow: 8, bark: 9, travertine: 10, thatch: 11, fungus: 12, silk: 13, /** for the smallest creatures: wool felt, a painted glaze a little worn, a wing one sees through */ felt: 14, glaze: 15, gauze: 16 } as const
 export type Surf = keyof typeof S
 
 const NOISE = /* glsl */`
@@ -118,6 +118,15 @@ veil(); // critters: what stands between the lens and the hero opens softly
     c *= mix(.84, .34 + .62*h + .34*(r2-.35), max(det,.45)); c = mix(c, c*vec3(1.16,1.05,.84), smoothstep(.45,.75,big)); c += vec3(.05,.045,.035)*smoothstep(.75,1.,h)*r2*det;
     gH = (h*.06 + r2*.010 + gr*.006*det)*max(det,.25); }
   else if (id < 10.5) { float l = sin(p.y*34. + xf(p*1.6)*9.); c *= .9 + .07*l + .14*xf(p*2.); c = mix(c, c*vec3(1.05,.86,.66), smoothstep(.5,.75,xf(vec3(p.x*.9,p.y*.25,p.z*.9)))*.55); gH = l*.008*det; }
+  else if (id > 13.5 && id < 14.5) { // felt: fibres laid every way, a paler nap that catches the light round the edge
+    float fd = 1.-smoothstep(.0012,.005,px), a = xn(p*vec3(420.,150.,190.)+3.), b = xn(p*vec3(170.,440.,210.)+9.), n = xf(p*52.); c *= .84 + .28*n; c *= 1. + ((a+b)*.5-.5)*.62*fd; c = mix(c, c*vec3(1.07,1.,.9), smoothstep(.45,.7,xf(p*21.+4.)));
+    float nap = pow(1.-abs(dot(normalize(vViewPosition), normalize(vNormal))), 2.2); c += (c*.75 + .055)*nap*(.75 + .5*a); gR = 1.; }
+  else if (id > 14.5 && id < 15.5) { // glaze: brushed on by hand, thin where it was held, finely crazed
+    float fd = 1.-smoothstep(.0008,.004,px), n = xf(p*24.+2.), br = xn(vec3(p.x*40.+p.y*70., p.y*18., p.z*40.)), w = smoothstep(.56,.70,xf(p*33.+30.)); c *= .80 + .30*n + .14*(br-.5); c = mix(c, c*.55+vec3(.36,.31,.23), w*.55);
+    float cz = abs(xf(p*85.+50.)-.5); c *= 1.-.20*(1.-smoothstep(.0,.018,cz))*fd; c *= 1.-.35*smoothstep(.71,.76,xn(p*150.))*fd; gR = mix(gR, .72, w) + (br-.5)*.18; }
+  else if (id > 15.5) { // a wing of gauze: more air than wing, brighter seen aslant, a breath of colour in it
+    float sl = 1.-abs(dot(normalize(vViewPosition), normalize(vNormal))); if (vMt.w > -.5 && fract(52.98*fract(dot(floor(gl_FragCoord.xy), vec2(.06711,.00584)))) > .40 + .45*sl) discard;
+    c = mix(c, c*(.72 + .5*cos(vec3(0.,2.1,4.2) + sl*7. + p.x*26. + p.z*19.)*.5 + .2), .45); gR = .16; }
   else if (id > 12.5) { // balloon cloth: u across a gore (0..1), v metres up it; puckered at the seams, lit through by the sun and by the burner
     float s = min(vM.x, 1.-vM.x), w = xn(vec3(vM.x*3., vM.y*1.1, 3.)), pk = sin(vM.y*17. + w*7. + vM.x*3.)*exp(-s*11.), fo = xn(vec3(vM.x*9. + w*2., vM.y*.55, 9.)), th = sin(vM.x*900.)*sin(vM.y*420.)*(1.-smoothstep(.0012,.003,px));
     c *= .86 + .2*w + .10*(fo-.5) + .10*pk; c *= 1. - .34*smoothstep(.035,.0,s) - .22*smoothstep(.012,.0,abs(fract(vM.y*.5)-.5)*.5); c *= 1. + .03*th*det;
@@ -151,7 +160,7 @@ veil(); // critters: what stands between the lens and the hero opens softly
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  totalEmissiveRadiance += gEm;`)
   }
-  m.customProgramCacheKey = () => 'mw-uber3-' + kind
+  m.customProgramCacheKey = () => 'mw-uber4-' + kind
 }
 const mk = (kind: UberKind, o: THREE.MeshStandardMaterialParameters = {}) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, ...o }); patch(m, kind); return m }
 export const uber = fusable(mk('static'))
