@@ -136,11 +136,6 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
 .card.spruce { background: var(--spruce); color: var(--paper) } .card.night { background: var(--night); color: var(--paper) } .card.marigold { background: var(--marigold) } .card.blush { background: var(--blush) } .card.sky { background: var(--sky) } .card.lilac { background: var(--lilac) } .card.moss { background: var(--moss) }
 .striker { height: 12px; border-radius: 2px; background: radial-gradient(circle at 2px 2px, #0a1c1b88 1px, transparent 1.4px) 0 0 / 5px 5px, radial-gradient(circle at 2px 2px, #0a1c1b88 1px, transparent 1.4px) 2.5px 2.5px / 5px 5px, #7d4a52 }
 
-/* ---- loading */
-#loading { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; background: var(--spruce); color: var(--paper); transition: opacity .8s } #loading.done { opacity: 0; pointer-events: none }
-#loading h1 { font: 400 56px/1 var(--font-display) } .bar { width: 240px; height: 6px; background: #ffffff26; border-radius: 3px; overflow: hidden } .bar i { display: block; height: 100%; width: 0; background: var(--marigold); transition: width .2s }
-/* the bar is a match, burning down */
-.bar.match { overflow: visible; width: 300px; background: #e4eee2 } .bar.match i { position: relative; background: #0d2826; border-radius: 3px 0 0 3px } .bar.match i::after { content: ''; position: absolute; right: -10px; bottom: 2px; width: 20px; height: 30px; background: var(--marigold); clip-path: path('M10 0C11 7 19 11 19 20A9 9 0 0 1 1 21C1 15 5 13 6.5 9C8 12 11 9 10 0z'); animation: burn .5s infinite alternate ease-in-out; transform-origin: 50% 100% } @keyframes burn { from { transform: scaleY(.9) skewX(-4deg) } to { transform: scaleY(1.1) skewX(5deg) } }
 .stub-panel { position: absolute; right: 24px; top: 80px; width: 420px; max-height: 70%; overflow: auto; background: var(--panel); border-radius: var(--radius); padding: var(--s4) }
 .stub-prompt { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); background: var(--panel); padding: 8px 14px; border-radius: 99px }
 .stub-prompt:empty { display: none }

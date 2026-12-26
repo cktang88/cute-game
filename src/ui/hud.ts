@@ -85,7 +85,7 @@ export class Hud {
     const s = Math.round(this.shown).toLocaleString('en'), old = this.roll.dataset.v; if (s === old) return; this.roll.dataset.v = s; this.roll.textContent = s
   }
   /** Teaches by watching: each hint waits until it is relevant and leaves once you have done the thing. */
-  /** First-time hints. Each goes for good once the thing is done, whether or not it was showing, or after it has been shown three times. */
+  /** First-time hints. Each goes for good once the thing is done, whether or not it was showing, or after it has been shown twice, six seconds each. */
   private hints(dt: number) {
     const c = this.ctx, I = c.input, off = () => this.hint.classList.remove('on'), pad = padActive(), K = (k: string, p: string) => `<kbd>${pad ? p : k}</kbd>`
     if (!this.known) { this.known = true; try { this.used = new Set(JSON.parse(store.get('mosswick-hints') ?? '[]')) } catch { /* ignore */ } }
@@ -107,8 +107,8 @@ export class Hud {
     if (mine) { this.hintT -= dt; if (this.hintT < 5.5) this.markUsed(mine[0]); if (mine[2] || this.hintT < 0 || mine[0] === 'gust' && !up) { this.hintOn = ''; this.hintT = 7; off() } else { if (this.hint.innerHTML !== mine[1]) this.hint.innerHTML = mine[1]; this.hint.classList.add('on') } return }
     this.hintT -= dt
     if (this.hintOn) { const h = list.find(x => x[0] === this.hintOn); if (!h || this.used.has(h[0]) || this.hintT < 0) { this.hintT = !h || this.used.has(h[0]) ? h?.[0] === 'jump' ? 25 : 7 : 40; this.hintOn = ''; off() } else { if (this.hint.innerHTML !== h[1]) this.hint.innerHTML = h[1]; this.hint.classList.add('on') } return }
-    if (this.hintT > 0) return; const h = list.find(x => !this.used.has(x[0]) && !this.used.has(x[0] + 3) && x[3] !== false); if (!h) return
-    const n = [1, 2, 3].find(k => !this.used.has(h[0] + k)); this.markUsed(h[0] + n); this.hintOn = h[0]; this.hintT = 10
+    if (this.hintT > 0) return; const h = list.find(x => !this.used.has(x[0]) && !this.used.has(x[0] + 2) && x[3] !== false); if (!h) return
+    const n = [1, 2].find(k => !this.used.has(h[0] + k)); this.markUsed(h[0] + n); this.hintOn = h[0]; this.hintT = 6
   }
   /** The hint goes above whatever lies in its place: the bar, the buttons for the thumb, what was just picked up. */
   private clearHint() {
