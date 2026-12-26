@@ -25,7 +25,7 @@ const turned = (p: THREE.Vector3, t: THREE.Vector3, p2: THREE.Vector3, t2: THREE
 export function createCamera(ctx: Ctx): Cam {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900); env.camera = camera; env.quality = ctx.quality
   const at = new THREE.Vector3(), ahead = new THREE.Vector3(), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), fp = new THREE.Vector3(), ft = new THREE.Vector3()
-  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let asked: Focus = null, given = false, tend = 0, tendBy = 0, tending = false, row: number | null = null, rowV = 0, rowBad = 0, rowY = 0, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, swing = 0, rest = 0, recentre = false, floor = 0, had = false, shut = 0, squeeze = 0, yaw0 = 0, aloft = 0; const up = new Spring(1.5, 1)
+  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let asked: Focus = null, waved: Focus = null, given = false, tend = 0, tendBy = 0, tending = false, row: number | null = null, rowV = 0, rowBad = 0, rowY = 0, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, swing = 0, rest = 0, recentre = false, floor = 0, had = false, shut = 0, squeeze = 0, yaw0 = 0, aloft = 0; const up = new Spring(1.5, 1)
   /** How far back the view can go along D before ground, a wall or a house gets in the way. */
   const clear = (want: number, near: Iterable<Collider>) => {
     const sp = ctx.space, inside = sp.id === 'house'; let lim = want
@@ -97,7 +97,10 @@ export function createCamera(ctx: Ctx): Cam {
     update(dt, near) { newFrame(); const steady = settings.calmCamera || settings.reducedMotion; indoors.value = ctx.space.id === 'house' ? 1 : 0
       const p = ctx.player, v = p.velocity, speed = Math.hypot(v.x, v.z), inside = ctx.space.id === 'house', gl = p.state === 'glide', free = !ctx.input.locked && !ctx.ui.openPanel
       // a framed shot never begins under somebody who is running, jumping or gliding: it waits until they stand, or until whoever asked has taken the controls
-      if (!asked) given = false; else if (!given) given = ctx.input.locked || !!p.carried || speed < 1.8 && !gl && p.state !== 'jump'; const f = given ? asked : null
+      if (!asked) given = false; else if (!given) given = ctx.input.locked || !!p.carried || speed < 1.8 && !gl && p.state !== 'jump'
+      // and it lets go of whoever has the controls and walks off: nobody should leave their own picture
+      if (given && asked && !ctx.input.locked && !ctx.ui.openPanel && !p.carried && (speed > 1.8 || gl)) waved = asked; if (waved && waved === asked) given = false; else waved = null
+      const f = given ? asked : null
       { const m = tending ? 1 : 0, x = p.position.x, z = p.position.z, was = tending; tending = ctx.space.id === 'world' && !gl && !p.carried && x > TEND.x0 - m && x < TEND.x1 + m && z > TEND.z0 - m && z < TEND.z1 + m
         if (tending && !was && tend < 0.01) tendBy = Math.max(0, TEND.pitch - api.pitch); tend = fresh ? +tending : cl(tend + (tending ? dt : -dt) / TEND.over, 0, 1) }
       const tk = tend * tend * (3 - 2 * tend)
@@ -117,6 +120,7 @@ export function createCamera(ctx: Ctx): Cam {
       if (fresh) { yaw = api.yaw; pitch = pitchTo; sy.x = p.position.y; sy.v = 0; ahead.set(0, 0, 0); dist = room = api.distance }
       Q.set(v.x, 0, v.z).multiplyScalar(0.075 * calm); ahead.lerp(Q, 1 - Math.exp(-dt * 2.6))
       { const g0 = steady && !fresh && p.state === 'jump' ? ctx.space.groundAt(p.position.x, p.position.z, p.position.y + 0.1) : NaN; aloft = p.state === 'jump' ? Math.min(1.3, aloft + 4 * dt) : 0; const to = g0 > -1e3 ? Math.max(g0, p.position.y - aloft) : p.position.y; floor = !steady || fresh ? to : floor + (to - floor) * (1 - Math.exp(-dt * 14)) } // a hop does not take the horizon with it: the view follows the ground below
+      settle = fresh ? 0.3 : settle - dt
       const oy = sy.to(floor, dt); sy.x = cl(oy, p.position.y - (steady ? 1.45 : 1.1), p.position.y + (steady ? 1.6 : 1.3))
       at.set(p.position.x, sy.x + h + dip.to(0, dt) * calm, p.position.z).add(ahead)
       // among people and at a counter the view comes down to their level and in; looking down on purpose still works
@@ -144,7 +148,7 @@ export function createCamera(ctx: Ctx): Cam {
         if (row === null && look.idle > 1.1) { let best = 1e9; const q0 = Math.round(yaw / (Math.PI / 2)); rowBad = 0; for (const q of [q0, q0 + 1, q0 - 1, q0 + 2]) { const y = q * Math.PI / 2; aim(y, pi); const l = clear(dist, near), cost = Math.abs(y - yaw) + (l < dist * 0.85 ? 1.7 : 0) + 1.2 * cover(l, near); if (cost < best) { best = cost; row = y } } aim(yaw + peek, pi) }
       } else if (!f && !gl && look.idle > 0.7) {
         const L = Math.min(lim, room); D.multiplyScalar(L); D.x += Math.cos(yaw + peek) * off; D.z -= Math.sin(yaw + peek) * off; const L1 = D.length(); D.divideScalar(L1); const hid = cloth(L1) ? 1 : cover(L1, near); aim(yaw + peek, pi)
-        settle = fresh ? 0.3 : settle - dt; const now = settle > 0 // just arrived: choose at once, and again as the walls around come in
+        const now = settle > 0 // just arrived: choose at once, and again as the walls around come in
         const bad = hid > 0.55 || lim < 1.5 && speed < 1.5; blocked = bad ? blocked + dt : Math.max(0, blocked - dt * 2)
         if (goal === null && (now && bad || blocked > (steady ? 1.2 : 0.4))) { goal = findClear(yaw, pi - climb + climbTo, near); blocked = goal === null ? -0.6 : 0; if (goal !== null && now) { api.yaw = yaw = goal; goal = null } aim(yaw + peek, pi); if (now) lim = clear(dist, near) }
       } else { goal = null; blocked = f ? 0.36 : 0 } // straight after a talk, whoever you spoke to may be standing in the way
