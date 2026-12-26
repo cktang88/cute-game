@@ -31,13 +31,16 @@ Not judged yet.
 - Round 2: fail. Crust 6, pastry 6, fruit 4, light 5, shape 5, dressing 5, stall 4, panel 6, style 6. Since then: window light with a thin edge, tinted contact shadow, holes in the crumb, uneven loaves, fluted brioche, tumbled cherries of many reds, stained custard, wet dark filling that runs over the strips, props that change. Not mine: the oven's embers (cafe's `hearth`), the stall's cloth and shade (shop).
 
 ## Two bakes for each land (docs/refs/wide-country.md)
-Each needs what grows there; the recipe card says where. They appear on the card list when the land opens. Item ids are to be agreed with gather and flora before anything is built.
+Each needs what grows there; the recipe card says where. They appear on the card list when the land opens. Ids agreed with gather, who defines, models and places all of them except `fig`, `grape` and `blueberry` (they exist) and `almond` (mine or flora's); nothing is built before a land is near opening.
 
 | Land | Bread | Bake | Needs |
 |---|---|---|---|
-| Saltings | sea salt loaf: a pale crust that glitters | samphire tart, the only savoury one | sea salt; samphire |
-| Elderwood | truffle bread, dark and marbled | wild grape tart | truffle; wild grapes |
-| Drowned Wood | steamed lotus buns, white, in a basket | water mint flatbread, blistered in a pan | rice, lotus; water mint |
-| Harrow Heath | bilberry scones | heather honey cake in layers | bilberries; heather honey |
-| Amberlands | fig and almond galette | prickly pear jam, in jars | figs, almonds; prickly pears |
-| Whitecap | juniper loaf, black and close | snow rose biscuits, cut and iced | juniper; snow roses |
+| Saltings | sea salt loaf: a pale crust that glitters | samphire tart, the only savoury one | `sea-salt`; `samphire` |
+| Elderwood | truffle bread, dark and marbled | wild grape tart | `truffle`; `grape` |
+| Drowned Wood | steamed lotus buns, white, in a basket | water mint flatbread, blistered in a pan | `wild-rice`, `lotus`; `water-mint` |
+| Harrow Heath | bilberry scones | heather honey cake in layers | `blueberry`; `honey-heather` |
+| Amberlands | fig and almond galette | prickly pear jam, in jars | `fig`, `almond`; `prickly-pear` |
+| Whitecap | juniper loaf, black and close | snow rose biscuits, cut and iced | `juniper`; `snow-rose` |
+
+## Fruit in the valley
+Flora's trees and bushes give my items: an old orchard west of home (about x -58, z 118) with a hedge behind it, the rest about the valley; five at a shake from a tree, four from a bush, ripe again next day. Not yet: grape, player's own saplings, a walnut in its husk, calmer medlar colours.

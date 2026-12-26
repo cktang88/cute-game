@@ -12,7 +12,7 @@ const L = (q: Partial<Look>): Look => ({ size: [1, 1, 1], dough: '#ffffff', crus
 const plain = L({})
 export const LOOKS: Record<string, Look> = {
   sourdough: L({ size: [1.18, 0.94, 0.96], dough: '#f3ead9', crust: '#e6cdbb', blister: 2, say: 'Loose, and full of air. Hold, and draw it round. Gently: it took all day.' , end: 'It sings as it cools.' }),
-  baguette: L({ size: [1.74, 0.56, 0.33], square: 1, rings: 0, slashes: 4, crust: '#fff0d0', blister: 0.8, say: 'Hold, and roll it round and out. It will grow longer than you expect.', end: 'Thin as an elbow, loud as a twig.' }),
+  baguette: L({ size: [1.74, 0.56, 0.36], top: 'none', square: 1, rings: 0, slashes: 4, crust: '#fff0d0', blister: 0.8, say: 'Hold, and roll it round and out. It will grow longer than you expect.', end: 'Thin as an elbow, loud as a twig.' }),
   soda: L({ size: [1.04, 0.86, 1.04], rings: 0.15, slashes: 2, dough: '#f0e2c8', crust: '#f2d3a8', crack: 1, blister: 0, say: 'Barely a dough at all. Bring it together, and do not fuss.', end: 'Eat it today. It knows.' }),
   oatloaf: L({ size: [1.36, 0.92, 0.8], square: 0.4, dough: '#e6d0a8', crust: '#e8c9a0', top: 'oats', blister: 0.3, say: 'Heavy, and a little sticky. Hold, and draw it round.', end: 'It smells like a stable with ambitions.' }),
   milk: L({ size: [1.34, 1.0, 0.8], square: 0.7, dough: '#fff8ea', crust: '#ffdca8', shine: 0.75, folds: 1, top: 'none', blister: 0, cut: false, say: 'Soft as an earlobe. Hold, and draw it round.', end: 'It is still breathing out.' }),
