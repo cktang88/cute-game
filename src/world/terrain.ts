@@ -8,6 +8,7 @@ import { ATMOS_GLSL } from './atmos.ts'
 import { detailTexture } from './detail.ts'
 import { buildBackdrop, farUniforms } from './backdrop.ts'
 import { shadowProxy } from './sun.ts'
+import { Many, type Piece } from '../core/many.ts'
 import { CONTACT_GLSL, contactUniforms, OUTER_GLSL, outerUniforms } from './contact.ts'
 import { TRAMPLE_GLSL, trampleUniforms } from './trample.ts'
 import { PRINT_GLSL, printUniforms } from './prints.ts'
@@ -264,7 +265,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
   return m
 }
 
-interface Chunk { mesh: THREE.Mesh; geo: THREE.BufferGeometry[]; cx: number; cz: number; lod: number; /** a hard step runs through it: never drawn coarser */ keep?: boolean; /** metres along a side */ size: number }
+interface Chunk { cx: number; cz: number; lod: number; /** a hard step runs through it: never drawn coarser */ keep?: boolean; /** metres along a side */ size: number }
 const chunks: Chunk[] = []
 const CAST = new THREE.MeshBasicMaterial()
 /** One index buffer per LOD, shared by every chunk; skirts hide the cracks. */
@@ -275,25 +276,30 @@ const indices = () => index ??= [1, 2, 4].map(s => {
   return new THREE.BufferAttribute(new Uint16Array(o), 1)
 })
 /** `H`: heights, `side` of them a row, every `step` metres. `skip`: chunks somebody else draws. `more`: further numbers per point. */
-function buildChunks(scene: THREE.Scene, mat: THREE.Material, fine: boolean, H: Readonly<Float32Array>, side: number, step: number, skip: (cx: number, cz: number) => boolean = () => false, more?: (V: number, at: (f: (v: number, x: number, z: number) => void) => void) => Record<string, THREE.BufferAttribute>) {
-  const n = CH + 1, V = n * n + 4 * n, idx = indices(), size = CH * step, half = (side - 1) * step / 2, NC = (side - 1) / CH
-  for (let cj = 0; cj < NC; cj++) for (let ci = 0; ci < NC; ci++) {
-    const mx = (ci + 0.5) * size - half, mz = (cj + 0.5) * size - half; if (skip(mx, mz)) continue
-    const P = new Float32Array(V * 3), N = new Float32Array(V * 3); let lo = 1e9, hi = -1e9
-    const put = (v: number, gi: number, gj: number, drop: number) => {
-      const k = gj * side + gi, h = H[k], l = H[gj * side + Math.max(0, gi - 1)], r = H[gj * side + Math.min(side - 1, gi + 1)], u = H[Math.max(0, gj - 1) * side + gi], d = H[Math.min(side - 1, gj + 1) * side + gi]
+function buildChunks(scene: THREE.Scene, mat: THREE.Material, lens: () => THREE.Camera, fine: boolean, H: Readonly<Float32Array>, side: number, step: number, skip: (cx: number, cz: number) => boolean = () => false, more?: (V: number, at: (f: (v: number, x: number, z: number) => void) => void) => Record<string, THREE.BufferAttribute>) {
+  const n = CH + 1, V = n * n + 4 * n, idx = indices().map(a => a.array), size = CH * step, half = (side - 1) * step / 2, NC = (side - 1) / CH, at: [number, number, number, number][] = []
+  for (let cj = 0; cj < NC; cj++) for (let ci = 0; ci < NC; ci++) { const mx = (ci + 0.5) * size - half, mz = (cj + 0.5) * size - half; if (!skip(mx, mz)) at.push([ci, cj, mx, mz]) }
+  // every chunk in one buffer, and every chunk's indices for each level after one another: the whole land is one call a pass
+  const K = at.length, P = new Float32Array(V * 3 * K), N = new Float32Array(V * 3 * K), per = idx.reduce((s, a) => s + a.length, 0), I = new Uint32Array(per * K), pieces: Piece[] = [], casts: Piece[] = [], mine: Chunk[] = []
+  at.forEach(([ci, cj, mx, mz], c) => {
+    const b = c * V; let lo = 1e9, hi = -1e9
+    const put = (w: number, gi: number, gj: number, drop: number) => {
+      const v = b + w, k = gj * side + gi, h = H[k], l = H[gj * side + Math.max(0, gi - 1)], r = H[gj * side + Math.min(side - 1, gi + 1)], u = H[Math.max(0, gj - 1) * side + gi], d = H[Math.min(side - 1, gj + 1) * side + gi]
       const nx = l - r, nz = u - d, q = 1 / Math.hypot(nx, 2 * step, nz); P[v * 3] = gi * step - half; P[v * 3 + 1] = h - drop; P[v * 3 + 2] = gj * step - half; N[v * 3] = nx * q; N[v * 3 + 1] = 2 * step * q; N[v * 3 + 2] = nz * q; lo = Math.min(lo, h - drop); hi = Math.max(hi, h)
     }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) put(j * n + i, ci * CH + i, cj * CH + j, 0)
     for (let e = 0; e < 4; e++) for (let i = 0; i < n; i++) put(n * n + e * n + i, ci * CH + (e < 2 ? i : e === 2 ? 0 : CH), cj * CH + (e === 0 ? 0 : e === 1 ? CH : i), 2.5 * step)
-    const pa = new THREE.BufferAttribute(P, 3), na = new THREE.BufferAttribute(N, 3), c = new THREE.Vector3(mx, (lo + hi) / 2, mz), extra = more?.(V, f => { for (let v = 0; v < V; v++) f(v, P[v * 3], P[v * 3 + 2]) })
-    const sph = new THREE.Sphere(c, Math.hypot(size / 2, size / 2, (hi - lo) / 2)), box = new THREE.Box3(new THREE.Vector3(c.x - size / 2, lo, c.z - size / 2), new THREE.Vector3(c.x + size / 2, hi, c.z + size / 2))
-    const geo = idx.map(ix => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pa); g.setAttribute('normal', na); for (const k in extra) g.setAttribute(k, extra[k]); g.setIndex(ix); g.boundingSphere = sph; g.boundingBox = box; return g })
-    const mesh = new THREE.Mesh(geo[2], mat); mesh.receiveShadow = true; mesh.name = 'terrain'; mesh.matrixAutoUpdate = false; if (step > 1) mesh.userData.lod = false; scene.add(mesh)
-    // hills throw their shadow from a coarser, slightly sunken copy, so they never streak themselves
-    if (hi - lo > 5) { const cast = shadowProxy(new THREE.Mesh(geo[step > 1 ? 1 : 2], CAST)); cast.name = 'terrain:shadow'; cast.position.y = fine ? -0.6 : -0.9; cast.updateMatrix(); cast.matrixAutoUpdate = false; scene.add(cast) }
-    chunks.push({ mesh, geo, cx: c.x, cz: c.z, lod: 2, size, keep: more && c.z > 448 && c.x > 64 && c.x < 448 })
-  }
+    const lv: [number, number][] = []; let o = c * per; for (const a of idx) { lv.push([o, a.length]); for (let i = 0; i < a.length; i++) I[o++] = a[i] + b }
+    const piece = { sph: new THREE.Sphere(new THREE.Vector3(mx, (lo + hi) / 2, mz), Math.hypot(size / 2, size / 2, (hi - lo) / 2)), lv }
+    pieces.push(piece); mine.push({ cx: mx, cz: mz, lod: 2, size, keep: more && mz > 448 && mx > 64 && mx < 448 })
+    if (hi - lo > 5) casts.push(piece)
+  })
+  const g = new THREE.BufferGeometry(), extra = more?.(V * K, f => { for (let v = 0; v < V * K; v++) f(v, P[v * 3], P[v * 3 + 2]) }); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); for (const k in extra) g.setAttribute(k, extra[k]); g.setIndex(new THREE.BufferAttribute(I, 1))
+  // one step coarser in the lake mirror: ripples hide it
+  const mesh = new Many(g, mat, pieces, (i, pass) => pass === 'mirror' ? Math.min(2, mine[i].lod + 1) : mine[i].lod, lens); mesh.receiveShadow = true; mesh.name = 'terrain'; mesh.matrixAutoUpdate = false; scene.add(mesh)
+  // hills throw their shadow from a coarser, slightly sunken copy, so they never streak themselves
+  const cast = shadowProxy(new Many(g, CAST, casts, () => step > 1 ? 1 : 2, lens)); cast.name = 'terrain:shadow'; cast.position.y = fine ? -0.6 : -0.9; cast.updateMatrix(); cast.matrixAutoUpdate = false; scene.add(cast)
+  chunks.push(...mine)
 }
 /** How much of each land every point has, for the ground's paint: a = saltings, drowned, elderwood, snow; b = heath, amber, dune, chalk. aLv: the water it is wet from. */
 function landPaint(V: number, at: (f: (v: number, x: number, z: number) => void) => void) {
@@ -308,19 +314,17 @@ function landPaint(V: number, at: (f: (v: number, x: number, z: number) => void)
 export function createTerrain(ctx: Ctx) {
   growForest(); for (const g of ghosts()) ctx.spaces.world.colliders.add(g)
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
-  const s = ctx.spaces.world.scene; buildChunks(s, terrainMaterial(ctx), ctx.quality === 'high', heightGrid, GRID, 1)
-  if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)
+  const s = ctx.spaces.world.scene, lens = () => ctx.cam.camera; buildChunks(s, terrainMaterial(ctx), lens, ctx.quality === 'high', heightGrid, GRID, 1)
+  if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), lens, ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)
   if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx) }
   buildBackdrop(ctx, terrainMaterial(ctx, true))
 }
-/** One step coarser while the lake mirror draws: ripples hide it. */
-export function coarseTerrain(on: boolean) { for (const c of chunks) c.mesh.geometry = c.geo[on ? Math.min(2, c.lod + 1) : c.lod] }
 export function updateTerrain(ctx: Ctx, cam: THREE.Vector3) {
   const [a, b] = ctx.quality === 'high' ? [64, 190] : ctx.quality === 'medium' ? [60, 140] : [6, 70]
   for (const c of chunks) {
     const d = Math.max(Math.abs(c.cx - cam.x), Math.abs(c.cz - cam.z)) - c.size / 2, h = c.lod, bias = 6
     const l = d < a + (h === 0 ? bias : 0) ? 0 : d < b + (h <= 1 ? bias : 0) ? 1 : 2
-    if (c.keep) { if (c.lod) { c.lod = 0; c.mesh.geometry = c.geo[0] } continue }
-    if (l !== h) { c.lod = l; c.mesh.geometry = c.geo[l] }
+    if (c.keep) { c.lod = 0; continue }
+    c.lod = l
   }
 }
