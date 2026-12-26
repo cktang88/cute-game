@@ -66,7 +66,7 @@ export function lettersPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (
   if (live.length > FEW + 1 && (more || live.length > kept.size)) { const b = btn(more ? 'Show fewer' : `${live.length - kept.size} more, for another day`, () => { ctx.audio.play('ui-click'); more = !more; choose(on.id) }, 'btn quiet post-more'); b.setAttribute('aria-expanded', String(more)); list.append(b) }
   part('Done', all.filter(l => l.state === 'done'))
   const w = way(ctx, on), steps = on.steps?.() ?? [], cur = steps.findIndex(s => !s.done)
-  const read = el('div', 'scroll'); side.append(read); read.innerHTML = `<div class="paper"><span class="postage">${stampOf(on)}</span><h3 class="h1">${esc(on.title)}</h3>${on.letter ? on.letter.split('\n').map(p => `<p>${em(p)}</p>`).join('') : '<p class="soft">Nobody wrote to me about this one. I found it myself.</p>'}</div>`
+  const read = el('div', 'scroll'); side.append(read); read.innerHTML = `<div class="paper"><span class="postage">${stampOf(on)}</span><h3 class="h1">${esc(on.title)}</h3>${on.letter ? on.letter.split('\n').map(p => `<p>${em(p)}</p>`).join('') : `<p class="soft">Nobody wrote to me about this one. ${on.who ? `${esc(on.who)} knows something about it.` : 'I found it myself.'}</p>`}</div>`
     + (on.state === 'done' ? `<p class="fin">${TICK}<b>Done.</b></p>` : steps.length ? `<ol class="steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : i === cur ? 'now' : ''}"><i>${s.done ? TICK : ''}</i><span>${esc(s.text)}${s.count && !s.done ? ` <b class="num">${esc(s.count)}</b>` : ''}${s.short && i === cur ? `<small class="short">${esc(s.short)}</small>` : ''}</span></li>`).join('')}</ol>` : '')
   if (on.state === 'done') return
   const f = el('div', 'row pin sending'), act = on.act; if (act) f.append(btn(act.label, () => { ctx.audio.play('ui-click'); ctx.ui.close(); act.run() }, 'btn main')); const mine = leads.now?.id === on.id
@@ -105,7 +105,7 @@ export class Post {
     // an unopened letter from last time says so once, a little after the game is entered
     if (this.first > 0 && free && (this.first -= dt) <= 0 && !this.queue.length && !this.told.size) { const u = unread()[0]; if (u) this.queue.push(u.id) }
     if (this.left > 0) { if (!this.ctx.ui.openPanel) this.left -= dt; /* a rod or a talk does not keep it for later: the number on the button does */ if (this.left <= 0 || !leads.get(this.showing)?.unread) this.hide() }
-    else if (free && !off && !this.signing() && (this.rest -= dt) < 0 && this.queue.length && (this.rest < -8 || !document.querySelector('.toasts > .toast'))) {
+    else if (free && !this.ctx.player.carried /* nothing drops across a kite or a boat */ && !off && !this.signing() && (this.rest -= dt) < 0 && this.queue.length && (this.rest < -8 || !document.querySelector('.toasts > .toast'))) {
       const l = leads.get(this.queue.shift()!); if (l?.unread) { this.told.add(l.id); this.showing = l.id; this.left = 8; this.card.innerHTML = `<span class="stampy">${stampOf(l)}</span><span class="grow"><small>${l.who ? `A letter from ${esc(l.who)}` : 'A letter'}</small><b>${esc(l.title)}</b></span>${touch ? '<span class="tap">Read</span>' : `<kbd>${key.read}</kbd>`}`; void this.card.offsetWidth; this.card.classList.add('on') }
     }
     if ((this.t -= dt) > 0 && !this.ending) return; this.t = 0.1

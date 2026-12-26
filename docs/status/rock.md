@@ -70,3 +70,11 @@ What it said, in short: no lack of detail but of decisions. No clear way the roc
 3. Moss is a flat green spray; wants thickness, along cracks and ledges.
 4. Bases cut cleanly by the grass; wants soil, taller grass, contact shadow. Pebbles too evenly strewn.
 5. Stretched texture on the mound under the fallen chalk; dark ovals on the wall read as stickers.
+
+### One stone by hand (`src/world/rock/hewn.ts`). NOT passed, two rounds; not in the game
+Nothing uses the file yet. `git apply docs/status/hewn-stone-wiring.patch` stands it at 15, 77; that patch also changes the colour of all loose stones.
+Asked: 7.5 or more before any others are made from it. Fresh judge each round, two 15 h pictures of ours among six references, names hidden (both judges recognised several of the games). Taken with the cloud shadow switched off.
+Round 1 (a wedge on a slab), shape / light / charm: 4.6 / 5.6 / 5.2 and 3.8 / 4.6 / 4.3. Round 2 (a bedded boulder with a joint, two breaks and its fallen corner): 6.9 / 6.6 / 6.4 and 6.5 / 6.0 / 6.3. References 6.7 to 7.9.
+What helped: chosen planes with real worn edges instead of a mesh spun over a grid; forms of a middle size (skins that end at a broken line, corners knocked off); one joint running through.
+Still wrong: the fallen corner is a pyramid; the lower bed is a loaf; the upper left is one bare ramp in flat light; streaky texture on steep faces; pits strewn evenly; pebbles nearly black; edges still too alike.
+Dear: 8815 triangles near, 3565 middle, for one stone. Not run on it: smoke, ring walk, buried, gathering, balloon.

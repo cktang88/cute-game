@@ -13,11 +13,11 @@ export function clumped(q: Clumps): Clumped {
   const R = Math.max(...q.big.map(m => m.r)), C = new Crown([...q.big, ...small], q.big, R * 0.12, R * 0.07, q.seed), y0 = C.lo[1], y1 = C.hi[1]
   // Light belongs to the clump first and to the whole shrub second: that is what separates one body from its neighbour.
   const open = C.open.bind(C); C.open = (p, n) => { const o = open(p, n); let best = 9, h = 0; for (const m of q.big) { const d = Math.hypot(p[0] - m.p[0], (p[1] - m.p[1]) / m.q, p[2] - m.p[2]) / m.r; if (d < best) { best = d; h = (p[1] - m.p[1]) / (m.r * m.q) } }
-    const top = Math.min(1, Math.max(0, h * 0.62 + 0.5)), t = top * top * (3 - 2 * top), low = Math.min(1, Math.max(0, (p[1] - y0) / (y1 - y0) * 1.5)); return [o[0], o[1] * 0.6 + (t - 0.3) * 0.7, o[2], Math.min(1, 0.33 + (0.3 + 0.7 * o[3]) * (0.34 + 0.66 * t) * (0.72 + 0.28 * low))] }
+    const top = Math.min(1, Math.max(0, h * 0.62 + 0.5)), t = top * top * (3 - 2 * top), low = Math.min(1, Math.max(0, (p[1] - y0) / (y1 - y0) * 1.5)); return [o[0], o[1] * 0.6 + (t - 0.32) * 1.15, o[2], Math.min(1, 0.2 + (0.3 + 0.7 * o[3]) * (0.34 + 0.66 * t) * (0.72 + 0.28 * low))] }
   const pts = C.skin(q.gap, r)
   hullInto(A, C, Math.sqrt(2.3 * pts.length * q.gap * q.gap * 1.25 / q.wall[0]), q.leaf * 0.42, q.look, q.sway, 10); hullInto(B, C, Math.sqrt(2.3 * pts.length * q.gap * q.gap * 1.25 / q.wall[1]), q.leaf * 0.1, q.look, q.sway, 6); hullInto(S, C, Math.sqrt(2.3 * pts.length * q.gap * q.gap * 1.25 / q.wall[2]), 0.05, q.look, q.sway, 4)
   // The core lies in the shade of the leaves before it, so it is never read as a surface.
-  for (const [b, f] of [[A, 0.74], [B, 0.84]] as [Builder, number][]) for (let i = 3; i < b.d.length; i += 4) if (b.d[i] >= MODE.hull && b.d[i] < MODE.hull + 1) for (let k = 0; k < 4; k++) b.c[i - 3 + k] *= f
+  for (const [b, f] of [[A, 0.6], [B, 0.72]] as [Builder, number][]) for (let i = 3; i < b.d.length; i += 4) if (b.d[i] >= MODE.hull && b.d[i] < MODE.hull + 1) for (let k = 0; k < 4; k++) b.c[i - 3 + k] *= f
   for (const p of pts) { spray(A, p, q.leaf, q.look, q.sway(p.p[1])); if (p.n[1] > -0.4) { const k = q.leaf * 0.34, a = p.roll * 40, s: Skin = { ...p, p: [p.p[0] - p.n[0] * k + Math.cos(a) * q.gap * 0.5, p.p[1] - p.n[1] * k, p.p[2] - p.n[2] * k + Math.sin(a) * q.gap * 0.5], o: [p.o[0], p.o[1] - 0.18, p.o[2], p.o[3] * 0.72], roll: (p.roll * 7.7) % 1 }; spray(A, s, q.leaf * 1.12, q.look, q.sway(p.p[1])) }
     // Now and then a shoot of this year stands clear of the body.
     if (q.long && p.n[1] > 0.1 && p.rank > 0.93) for (const b of [A, B]) spray(b, { ...p, size: 1, o: [p.o[0], p.o[1] + 0.1, p.o[2], Math.min(1, p.o[3] + 0.1)] }, q.long, { ...q.look, stand: 1.5, aspect: 0.5 }, q.sway(p.p[1]) + 0.03)

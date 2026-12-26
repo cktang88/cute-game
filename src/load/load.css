@@ -1,0 +1,37 @@
+:host { all: initial; position: fixed; inset: 0; z-index: 10; display: block; overflow: hidden; background: #e4eee2; opacity: 1; transition: opacity .9s ease; user-select: none; -webkit-user-select: none; cursor: default }
+:host(.done) { opacity: 0; pointer-events: none }
+* { box-sizing: border-box }
+.sheet { --ink: #14302f; --paper: #e4eee2; --pale1: #d6e2d4; --pale2: #c8d8c8; --pale3: #bccfbf; --pale4: #aec4b4;
+  --sky: #a3d2da; --sky2: #c2e3e4; --sun: #f4b83a; --far: #6f9aa6; --far2: #a3c6cc; --mid: #3f7a78; --mid2: #7fb0a2; --stone: #a99a9c; --stone2: #d9cdc6; --lake: #3f94a8;
+  --hillR: #7fae5e; --hillR2: #cfe0a0; --hillL: #6a9f5c; --hillL2: #bcd78f; --front: #4c8656; --front2: #a5c67a; --front3: #cfe39a; --path: #ecd9ac; --path2: #c09a63;
+  --fir: #1b4a45; --fir2: #7fb08d; --leaf: #2f6a4a; --leaf2: #a5c67a; --wood: #5b3b2e; --wall: #f3ead6; --dark: #2b4a4b; --teal: #1d6670; --lamp: #ffd873;
+  --accent: #b42156; --gold: #f4b83a; --gold2: #c97f1e; --blush: #f6b4bf; --lilac: #a792d6; --lilac2: #6a51a5; --bank: #1b4a45;
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--paper); color: var(--paper); font: 500 20px/1.3 LoadText, 'Alegreya Sans', 'Segoe UI', sans-serif }
+.sheet.dusk { --sky: #f2b58a; --sky2: #f8d2a4; --sun: #ffe08a; --far: #7d6f9c; --far2: #c59db4; --mid: #46606f; --mid2: #a08a9a; --stone: #a87d86; --stone2: #e8b79f; --lake: #6f7fa6; --hillR: #7d8f52; --hillR2: #e2c480; --hillL: #64804f; --hillL2: #d3bd76; --front: #3d6a4e; --front2: #b3a865; --front3: #dcc676; --wall: #f7dcb8; --path: #ebc392; --fir: #1d3f47; --fir2: #7f8f86; --leaf: #35593f; --leaf2: #b9ab5e }
+.sheet.night { --sky: #202e5a; --sky2: #2f4278; --sun: #f6e7b0; --far: #34497e; --far2: #5b74a8; --mid: #22456b; --mid2: #4a77a0; --stone: #54618f; --stone2: #8c9cc4; --lake: #2f5f94; --hillR: #2f6068; --hillR2: #6fa39c; --hillL: #27565e; --hillL2: #639a92; --front: #1d4650; --front2: #4f8a86; --front3: #7fb5a4; --path: #8d9aae; --path2: #5d6b88; --fir: #112c42; --fir2: #4b7a8c; --leaf: #1c4a50; --leaf2: #5d968a; --wood: #35283b; --wall: #a9b3c4; --dark: #16223f; --teal: #1b5068; --accent: #7e2454; --gold: #c08a34; --gold2: #7a5426; --blush: #b182a4; --lilac: #6b64a8; --lilac2: #413a7c; --bank: #14302f }
+/* the sheet covers the window and keeps its shape; on an upright phone the house stays in the middle */
+.view { position: absolute; top: 0; margin-top: -1.2vh; aspect-ratio: 16 / 9; width: max(100vw, 177.78vh); left: 50%; transform: translateX(calc(max(100vw, 177.78vh) * -.5)) }
+@media (max-aspect-ratio: 5/4) { .view { left: 50%; width: 150vh; transform: translateX(-54vh) } }
+.p { position: absolute; display: block; overflow: visible; opacity: 0; will-change: transform, opacity; transition: opacity .9s ease, transform 1.3s cubic-bezier(.2, .8, .3, 1); transform-origin: 50% 100% }
+.p.on { opacity: 1; transform: none }
+.up { transform: translateY(22%) } .fall { transform: scaleY(0); transform-origin: 50% 0; transition-duration: .4s, 2.2s } .fill { transform: scale(.82, .6); transform-origin: 60% 50% } .pour { transform: scaleY(.2); transform-origin: 50% 0; transition-duration: .8s, 2.4s }
+.trunk, .walls { transform: scaleY(0); transition-duration: .3s, .9s } .crown { transform: scale(.2); transform-origin: 50% 74%; transition-duration: .4s, 1.1s } .pop { transform: scaleY(.3) } .roof { transform: translateY(-12%) }
+.hero { transform: translateY(6%) } .walk { transform: translateX(70%); transition: opacity .6s ease, transform 2.6s cubic-bezier(.3, .6, .4, 1) } .fly { transform: translateY(30%); transition-duration: 1s, 3s } .sun { transform: translateY(70%); transition-duration: 1.2s, 3s } .sky { transition-duration: 1.8s }
+.leaf-door { transform-origin: 0 50% } .leaf-door.open { transform: scaleX(.18); transition: transform 1.4s ease }
+.arm { transform-origin: 20px -50px } .walk.on .arm { animation: wave .7s 2.4s 5 alternate ease-in-out } @keyframes wave { from { transform: rotate(-10deg) } to { transform: rotate(16deg) } }
+.drift.on { animation: drift 7s 3s infinite alternate ease-in-out } .drift2.on { animation: drift 9s 3s infinite alternate-reverse ease-in-out } @keyframes drift { from { transform: none } to { transform: translateY(-5%) } }
+.turn.on { animation: turn 60s 1.5s infinite linear; transform-origin: 50% 50% } .sails { transform-origin: 50% 50% } @keyframes turn { to { transform: rotate(360deg) } }
+h1 { position: absolute; left: 0; right: 0; top: 5.5vh; margin: 0; text-align: center; font: 400 clamp(38px, 6.4vw, 92px)/1 LoadTitle, 'Arial Black', sans-serif; color: var(--ink); letter-spacing: .01em } .night h1 { transition: color 1.6s } .night.lit h1 { color: var(--paper) }
+/* the bank at the front: the flowers along it are the measure, and the words stand in it */
+.bank { position: absolute; left: 0; right: 0; bottom: 0; height: max(20vh, 158px); color: #e4eee2 } .bank > svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 112% }
+.row { position: absolute; left: 1.5vw; right: 1.5vw; top: 0; height: 0 }
+.f { position: absolute; bottom: -18px; width: 33px; height: 64px; margin-left: -16.500px; overflow: visible } .f .bud { transform-origin: 20px 30px } .f .stem { opacity: 1 }
+.f.b { position: absolute; transform: scale(.1); opacity: 0; transform-origin: 50% 38%; will-change: transform, opacity; transition: transform .7s cubic-bezier(.2, .8, .3, 1), opacity .25s } .f.b.on { transform: none; opacity: 1 }
+.words { position: absolute; left: 0; right: 0; top: 26px; bottom: 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 4px; padding: 0 20px; text-align: center }
+.say { color: #f4b83a; font-size: clamp(16px, 1.35vw, 21px); min-height: 1.3em } .tip { font-size: clamp(19px, 1.85vw, 29px); line-height: 1.25; max-width: 30em; min-height: 2.5em; display: flex; align-items: center; text-wrap: balance; transition: opacity .22s } .tip.off { opacity: 0 }
+kbd { font: inherit; font-size: .82em; line-height: 1; display: inline-block; padding: .18em .5em .24em; border-radius: 5px; background: #e4eee2; color: #14302f; margin: 0 .08em; vertical-align: .06em }
+.more { font-size: 15.500px; opacity: .85 } button { font: inherit; font-size: 19px; color: #fff4f1; background: #b42156; border: 0; border-radius: 5px; padding: 9px 20px 11px; cursor: pointer; margin-left: 14px } button:focus-visible { outline: 3px solid #f4b83a; outline-offset: 2px }
+@media (max-width: 700px) { .bank { height: max(27vh, 190px) } .f:nth-child(4n), .f:nth-child(4n+3) { display: none } button { display: block; margin: 8px auto 0 } }
+@media (max-height: 520px) { .words { top: 24px; bottom: 6px } .tip { min-height: 0; font-size: 18px } .more { display: none } h1 { font-size: 40px } .bank { height: 118px } }
+.grain { position: absolute; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .97 0 0 0 0 .92 0 0 0 -2.4 1.36'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.17'/%3E%3C/svg%3E") }
+.still .p, .still .f.b { transform: none !important; animation: none !important; transition: opacity .8s ease } .still .arm { animation: none !important }

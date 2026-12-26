@@ -14,18 +14,19 @@ export function snowMaterial() {
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
 { float px = length(fwidth(vSp)), big = smN(vSp * 6.), mid = smN(vSp * 21.), fine = smN(vSp * 120.); vec3 up = inverseTransformDirection(normalize(vNormal), viewMatrix);
   smLie = uCap * smoothstep(.30, .72, up.y + (mid - .5) * .35 + (big - .5) * .2);
-  vec3 c = vec3(.81, .86, .93) * (.95 + .06 * mid + .05 * (fine - .5) * (1. - smoothstep(.004, .02, px)));
+  vec3 c = vec3(.72, .78, .86) * (.95 + .06 * mid + .05 * (fine - .5) * (1. - smoothstep(.004, .02, px)));
   float in_ = 1. - vSn.x; c = mix(c, c * vec3(.74, .85, 1.02), clamp(in_ * .8, 0., .6) * (1. - smLie)); // light that has gone a long way through it comes out blue
   c *= mix(1., .95 + .07 * smoothstep(.35, .7, big), 1. - smLie); c = mix(c, vec3(.70, .80, .94), uOld * .30 * (1. - smLie));
-  float bit = smH(floor(vSp * 150.)); c = mix(c, vec3(.20, .17, .13), step(.9988, bit) * (1. - smoothstep(.002, .01, px)) * (1. - smLie) * .8); // what lay about came up with it
-  c = mix(c, vec3(.83, .87, .94), smLie); c *= mix(.84, 1., smoothstep(-.01, .11, vSn.y + (mid - .5) * .03)); // trodden at the foot, and so of the ground's own grey
-  diffuseColor.rgb = c; smR = mix(.80, .62, smLie) - .25 * uOld; }`)
+  float bit = smH(floor(vSp * 150.)); c = mix(c, vec3(.20, .17, .13), step(.9980, bit) * (1. - smoothstep(.002, .01, px)) * (1. - smLie) * .8); // what lay about came up with it
+  c = mix(c, vec3(.83, .87, .94), smLie); c = mix(mix(vec3(.50, .58, .72), vec3(.64, .69, .76), smoothstep(.3, .7, mid * .5 + big * .5)) * .90, c, smoothstep(.0, .24, vSn.y + (big - .5) * .10)); // trodden at the foot, and so of the ground's own grey
+  { float edge = vSn.y - .004 - .030 * smN(vSp * 85.) - .02 * mid; if (edge < 0. && px < .03) discard; } // it ends in crumbs, not in a line
+  c = mix(c, c * vec3(.80, .82, .84), uOld * smoothstep(.52, .75, big) * .9); diffuseColor.rgb = c; smR = mix(.80, .62, smLie) - .25 * uOld; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = smR;')
       .replace('#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
 { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float px = length(fwidth(vSp)); if (px < .07) { float h0 = smGrain(vSp, px, max(smLie, uOld * .7)), hx = smGrain(vSp + dFdx(vSp), px, max(smLie, uOld * .7)) - h0, hy = smGrain(vSp + dFdy(vSp), px, max(smLie, uOld * .7)) - h0; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); vec3 gr = sign(dt) * (hx * r1 + hy * r2); float l = length(gr), lim = abs(dt) * .8; if (l > lim) gr *= lim / l; normal = normalize(abs(dt) * normal - gr); } }`)
       .replace('#include <aomap_fragment>', /* glsl */`{ vec3 L = uAtmos[0].xyz, V = normalize(cameraPosition - vSw), Nw_ = inverseTransformDirection(normal, viewMatrix); float day = 1. - uAtmos[4].w, D = distance(cameraPosition, vSw), nl = dot(Nw_, L), lit = dot(reflectedLight.directDiffuse, vec3(.333)) / max(dot(diffuseColor.rgb, vec3(.333)), .01);
   vec3 k = mix(vec3(.56, .64, .96), vec3(1., .965, .90), smoothstep(.15, .66, nl)) * mix(.42, 1.10, smoothstep(-.10, 1.05, nl)); reflectedLight.directDiffuse *= mix(vec3(1.), k, day) * mix(1., vSn.x, .35);
   vec3 I = reflectedLight.indirectDiffuse; float g = dot(I, vec3(.2126, .7152, .0722)); I = mix(I, g * mix(vec3(.98, 1., 1.10), vec3(.79, .92, 1.50), day), .82 * (1. - min(uAtmos[24].z, .9))) * (1.10 + .14 * Nw_.y); reflectedLight.indirectDiffuse = I * mix(.55, 1., vSn.x); reflectedLight.indirectSpecular *= vSn.x;
-  vec3 q = vSp * 170., f = fract(q) - .5, i = floor(q); float r = smH(i), a = smH(i + 9.), b = smH(i + 23.); vec3 n = normalize(Nw_ + (vec3(r, a, b) - .5) * 1.5); reflectedLight.directSpecular += step(.55, r) * smoothstep(.45, .1, length(f)) * smoothstep(.95, .995, dot(n, normalize(V + L))) * smoothstep(9., 3., D) * (.2 + 1.9 * lit) * vec3(1., .97, .92) * 2.2; }`)
+  vec3 q = vSp * 170., f = fract(q) - .5, i = floor(q); float r = smH(i), a = smH(i + 9.), b = smH(i + 23.); vec3 n = normalize(Nw_ + (vec3(r, a, b) - .5) * 1.5); reflectedLight.directSpecular += step(.55, r) * smoothstep(.45, .1, length(f)) * smoothstep(.02, .2, vSn.y) * smoothstep(.95, .995, dot(n, normalize(V + L))) * smoothstep(9., 3., D) * (.2 + 1.9 * lit) * vec3(1., .97, .92) * 2.2; }`)
   }; m.customProgramCacheKey = () => 'rolled snow'; return m
 }

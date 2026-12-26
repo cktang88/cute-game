@@ -19,7 +19,7 @@ export const IDLE: Record<string, Idle[]> = {
   ],
   bettony: [
     ['wind', 'Hold on to me, pet, it nearly had Dorrit over by the well just now, bag and all, and she only laughed and ran faster.'], ['wind', 'I\'ve had my hat off twice and Marlow\'s caught it once.'], ['mist', 'Is that you, pet? Come in close where I can see you. That\'s better.'], ['mist', 'Did I put the lid on? I did. I went back in this and looked.'], ['clear', 'Isn\'t it a lovely drying day? I\'ve done my sheets and then I did Barnaby\'s, because he\'d left them in a heap by the pool, bless him, and they\'ve come up beautiful.'], ['clear', 'You want a hat on in this, pet. I\'ve got a straw one that was my sister\'s, you can have the lend of it, it\'s only sitting there.'],
-    ['morning', 'Have you had your breakfast? There\'s a bit of plum tart by the window, and you\'re to have it.'], ['morning', 'I\'ve been up since the hens. We haven\'t got hens. You know what I mean.'], ['evening', 'I\'ve done too much supper again, pet, so if you smell onions at about seven, that\'s me, and you just walk in.'], ['evening', 'My feet have gone home, pet. I\'m only waiting to join them.'], ['golden', 'Oh, stand there, pet. You\'re all lit up like a bun.'],
+    ['morning', 'Have you had your breakfast? There\'s a bit of plum tart by the window, and you\'re to have it.'], ['morning', 'I\'ve been up since the hens. We haven\'t got hens. You know what I mean.'], ['evening', 'I\'ve done too much supper again, pet, so if you smell onions, that\'s me, and you just walk in.'], ['evening', 'My feet have gone home, pet. I\'m only waiting to join them.'], ['golden', 'Oh, stand there, pet. You\'re all lit up like a bun.'],
     ['grass', 'Did you plait that yourself? My mother used to do them for us, with clover in, and we\'d wear them till they fell off.'], ['gold', 'Oh, that\'s cheered me up, that has, all that gold.'], ['jewel', 'Come here, pet, your clasp\'s gone round the back. There we are. Oh, it is pretty.'], ['mine', 'I\'ve had *{mine}* on all day, pet, and I keep going past the window to have another look at it.'],
     ['sold', '{buyer} went home with {sold}, did you know? I watched them all the way down the lane, and they never looked where they were going once.'], ['sold', '{buyer} came right round to show me {sold}, and we had the good cups out and everything.'], ['empty', 'You\'ve sold the lot! Oh, I am pleased. You must be worn out, pet, come and sit down.'],
     ['falls', 'You\'re soaked through! Go and stand by my stove, the door\'s open, and there\'s a towel on the rail with a duck on it.'], ['blossom', 'There\'s petals all down your back, pet. No, leave them, they look lovely.'], ['springs', 'Did you see Barnaby up there? Was he all right? He says he is, but he says it ever so slowly.'], ['grove', 'I don\'t go in Hushwood, pet. I start talking just to hear somebody.'],
@@ -92,11 +92,12 @@ export function applies(k: string, w: Seen): boolean {
   if (/^(mill|still)\+/.test(k)) return (w.mendedAgo('mill') >= 0) === (k[0] === 'm') && applies(k.slice(k.indexOf('+') + 1), w)
   switch (k) {
     case '': return true
-    case 'wind': case 'clear': return w.weather === k
+    case 'wind': return w.weather === k
+    case 'clear': return w.weather === k && w.hour > 7.5 && w.hour < 17.5 // all of these are about the sun
     case 'mist': return w.weather === 'mist' || w.weather === 'grey'
     case 'morning': return w.morning; case 'evening': return w.evening; case 'night': return w.night; case 'golden': return w.golden
     case 'jewel': return !!w.worn; case 'gold': case 'silver': case 'grass': return w.worn?.metal === k
-    case 'sold': return w.lastSale?.what[0] === '*'; case 'empty': return !w.stock && w.sales > 0; case 'mine': return w.mine.length > 0
+    case 'sold': return w.lastSale?.what[0] === '*'; case 'empty': return !w.stock && !!w.lastSale; case 'mine': return w.mine.length > 0
     default: return k.startsWith('fix-') ? w.mended === k.slice(4) : w.found === k
   }
 }
