@@ -3,7 +3,7 @@ import { best, filling, plain, type Taste } from './fillings.ts'
 import { decodeBake, type Tone } from './goods.ts'
 interface Likes { bread: number; bake: number; tone?: Partial<Record<Tone, number>>; taste?: Partial<Record<Taste, number>>; /** a recipe or a fruit they would cross the green for */ most?: string[] }
 const LIKES: Record<string, Likes> = {
-  tilly: { bread: 0.45, bake: 0.1, tone: { p: -0.1 }, taste: { nutty: 0.2 }, most: ['country'] },
+  tilly: { bread: 0.45, bake: 0.1, tone: { p: -0.1 }, taste: { nutty: 0.2 }, most: ['country', 'knot'] },
   osric: { bread: 0.2, bake: 0.15, tone: { d: 0.5, p: -0.3 }, taste: { dark: 0.2 }, most: ['walnut'] },
   bettony: { bread: 0.1, bake: 0.3, taste: { sweet: 0.15, dark: 0.1 }, most: ['scone', 'pie', 'plum'] },
   nettle: { bread: 0.15, bake: 0.1, taste: { sharp: 0.3 }, most: ['gooseberry', 'sloe'] },
@@ -11,7 +11,7 @@ const LIKES: Record<string, Likes> = {
   dorrit: { bread: 0.3, bake: 0.2, tone: { p: 0.15 }, taste: { sweet: 0.1 }, most: ['raspberry', 'shrimptoast'] },
   marlow: { bread: 0.35, bake: 0.05, tone: { d: 0.15 }, taste: { sharp: 0.1 }, most: ['country', 'gooseberry', 'shrimptoast'] },
   barnaby: { bread: 0.05, bake: 0.3, tone: { p: 0.15, d: -0.2 }, taste: { flowery: 0.25 }, most: ['sponge', 'elderberry', 'cherry'] },
-  isolde: { bread: -0.05, bake: 0.25, tone: { d: -0.2 }, taste: { flowery: 0.3, dark: 0.1 }, most: ['crown', 'apricot', 'fig'] },
+  isolde: { bread: -0.05, bake: 0.25, tone: { d: -0.2 }, taste: { flowery: 0.3, dark: 0.1 }, most: ['crown', 'mooncake', 'apricot', 'fig'] },
   sable: { bread: 0.2, bake: 0.1, tone: { p: -0.2 }, taste: { sharp: 0.25, sweet: -0.1 }, most: ['redcurrant', 'damson'] },
   wick: { bread: 0.2, bake: 0.25, tone: { g: 0.1 }, taste: { nutty: 0.3 }, most: ['turnover', 'hazelnut', 'apple'] },
 }
