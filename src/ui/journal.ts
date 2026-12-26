@@ -1,5 +1,6 @@
 /** The naturalist's notebook: what you have found, where you were standing, who you have met, what you fancy doing next. */
 import * as THREE from 'three'
+import { rare } from '../gather/rare.ts'
 import type { Ctx, ItemCategory, ItemDef } from '../core/types.ts'
 import { ground, pairs, plant, tall } from './plate.ts'
 import { POIS, riverDistAt } from '../world/layout.ts'
@@ -126,7 +127,7 @@ function specimens(page: HTMLElement, root: HTMLElement, cats: ItemCategory[]) {
   }
   const d = ctx.items.get(pick), s = data.seen[pick], f = FIELD[pick]
   side.innerHTML = s ? `<div class="plate" data-cat="${d.category}"><img alt="" src="${ctx.items.icon(pick)}"></div><h3 class="h1">${esc(d.name)}</h3>${f ? `<p class="latin">${f[0]}</p>` : ''}<p class="desc">${esc(d.desc)}</p><dl><dt>First found</dt><dd>${cap(when(s))}, ${s.at}</dd>${s.x === undefined ? '' : miniMap(s.x, s.z!)}<dt>Since then</dt><dd>${s.n === 1 ? 'Just the one' : cap(word(s.n)) + ' in all'}</dd>${s.best ? '<dt>Best specimen</dt><dd>Perfect. No notes.</dd>' : ''}${d.value ? `<dt>Goes for about</dt><dd><span class="price">${uiIcon('petal')}${d.value}</span></dd>` : ''}</dl>`
-    : `<div class="plate un"><span class="gone">${uiIcon(d.category)}</span></div><h3 class="h1">A gap in the page</h3><p class="desc">${esc(f?.[1] ?? (d.tags?.includes('cross') ? 'Not a wild thing. Two good neighbours in a flower bed, perhaps, and some patience.' : 'No notes. Somebody should look into that.'))}</p>`
+    : `<div class="plate un"><span class="gone">${uiIcon(d.category)}</span></div><h3 class="h1">A gap in the page</h3><p class="desc">${esc(f?.[1] ?? rare(d.id)?.hint ?? (d.tags?.includes('cross') ? 'Not a wild thing. Two good neighbours in a flower bed, perhaps, and some patience.' : 'No notes. Somebody should look into that.'))}</p>`
 }
 const stampOf = (id: string) => { const s = data.seen[id]; return s ? s.d * 24 + s.h : 0 }
 const idle: (() => void)[] = []; let busy = false

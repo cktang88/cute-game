@@ -7,7 +7,7 @@ import { groundTexture } from '../world/groundcolor.ts'
 import { Batch } from './batch.ts'
 import { at, C, detail, hash1, mix, mul, n3, Sculpt, ss, TAU, type P3, type RGB } from './geo.ts'
 import { plantMat } from './materials.ts'
-import { baseId, buildItem, CROSSES, isPerfect } from './models.ts'
+import { baseId, buildItem, CROSSES, isPerfect, rareOf } from './models.ts'
 import { padActive } from '../ui/hud.ts'
 import { point, rayAt, setupPoint, updatePoint } from './point.ts'
 import { seeds } from './seeds.ts'
@@ -90,7 +90,7 @@ function doPlant(p: Plot, first: boolean, id?: string) {
   doing(first, 'place', p, () => {
     if (p.id || !ctx.inventory.remove(id, 1)) return; if (!ctx.inventory.count(id)) seeds.out(id); p.pull = 1; const m = buildItem(id, 1), a = ctx.player.position.clone().add(new THREE.Vector3(0, 0.6, 0)), b = P(p, 0.05); W().add(m)
     tween(0.26, k => { m.position.lerpVectors(a, b, k); m.position.y += Math.sin(k * Math.PI) * 0.55; m.scale.setScalar(0.34 * (1 - k * 0.45)); m.rotation.y = k * 5 }, () => {
-      m.removeFromParent(); p.pull = 0; Object.assign(p, { id: baseId(id), seedPerfect: isPerfect(id), out: baseId(id), stage: 0, prog: 0, pop: 0, v: Math.floor(Math.random() * 3), care: 0, done: 0, big: false, odd: null }); dirty = true
+      m.removeFromParent(); p.pull = 0; const kin = rareOf[id] ?? baseId(id); Object.assign(p, { id: kin, seedPerfect: isPerfect(id), out: kin, stage: 0, prog: 0, pop: 0, v: Math.floor(Math.random() * 3), care: 0, done: 0, big: false, odd: rareOf[id] && Math.random() < 0.35 ? id : null /* a rare seed comes true one time in three */ }); dirty = true
       sound('plant', b, 0.9 * note(run), 0.9); whole(p, 'plant'); chipBurst(b, '#6b452c', { n: 5, speed: 1, up: 2, size: 0.06 }); ringPop(b, '#cfe89a', 0.8); ctx.events.emit('crop:plant', { id })
     })
   })
