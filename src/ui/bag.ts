@@ -45,7 +45,7 @@ function draw() {
   const shows = (o: { d: ItemDef }) => cat === 'all' ? loose || !HOUSE.includes(o.d.category) && kind(o.d) !== 'wild' : kind(o.d) === cat
   const list = all.filter(shows).sort((a, b) => sort === 'name' ? a.d.name.localeCompare(b.d.name) : sort === 'value' ? b.d.value - a.d.value : sort === 'rarity' ? b.d.rarity - a.d.rarity || a.d.name.localeCompare(b.d.name) : (recent.indexOf(a.id) + 999) % 999 - (recent.indexOf(b.id) + 999) % 999)
   if (!list.some(o => o.id === sel)) sel = list[0].id
-  const split = el('div', 'split'), left = el('div', 'col leftcol'), sorts = el('div', 'row sorts', `<span class="soft grow">${all.filter(shows).reduce((s, o) => s + o.n, 0)} in all</span>`)
+  const split = el('div', 'split'), left = el('div', 'col leftcol'), sorts = el('div', 'row sorts', `<span class="soft grow">${all.filter(o => shows(o) || cat === 'all' && kind(o.d) === 'wild').reduce((s, o) => s + o.n, 0)} in all</span>`)
   for (const [k, n] of SORTS) { const b = btn(n, () => { ctx.audio.play('ui-click'); sort = k; draw() }, 'chip' + (k === sort ? ' on' : '')); b.dataset.f = 's' + k; b.setAttribute('aria-pressed', String(k === sort)); sorts.append(b) }
   const sc = el('div', 'scroll'), grid = el('div', 'grid'); sc.append(grid); left.append(sorts, sc)
   for (const o of list) { const b = btn(`<img alt=""><span class="n">${o.n}</span>`, () => { if (sel !== o.id) ctx.audio.play('ui-hover'); sel = o.id; draw() }, 'cell' + (o.id === sel ? ' on' : '')); if (o.id === sel) b.dataset.focus = ''; b.dataset.cat = o.d.category; b.dataset.r = String(o.d.rarity); b.dataset.f = 'i' + o.id; b.title = o.d.name; b.setAttribute('aria-label', `${o.d.name}, ${o.n}`); lazyIcon(b.querySelector('img')!, o.id); grid.append(b) }
