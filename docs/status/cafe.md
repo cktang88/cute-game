@@ -12,6 +12,7 @@
 | second | none | 1.3 | 3.7 | 4.8 | 7.4 | 19.2 |
 
 - **Pay**: the press earns the plain price. By hand, each thing done well adds to it, every time: a sweet shot 2, silky milk 3, a named pattern 4 (18 becomes 27), and the guest says for what. A step done for you earns nothing extra.
+- **The steam arm** follows photographs of real machines: a knee above the jug, the lower part steep and lying in the spout, the tip a little off the middle and under the milk. The straight one went through the jug's wall by 0.28 of its units; now there is never less than 0.06 between them. `node src/cafe/dev/wand.mjs [shots]` measures it in every frame, from the bottle to the taps. The jug comes up from straight below.
 - Pictures: `cafe-steps/steaming.jpg`. Not verified: the sounds by ear, a real graphics card, a person's hand. No blind player has steamed this version yet.
 
 ## The page behind the counter (26 December)
