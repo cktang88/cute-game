@@ -46,3 +46,6 @@ No rework of bodies, arms, paws or faces without the owner's word. Mend what is 
 
 ## No unseen walls
 The owner's rule: people can go wherever the shape of the land and the things in it let them. Whatever stops the hero can be seen, and looks as if it would: rock, deep water, a hedge, a railing, a closed door with its reason. `canGo` is only a net behind such a thing, never the first thing anybody meets. A solid is no larger than what is drawn, and goes when the thing goes. Whoever climbs a mountain gets over, through, or to a ledge worth the climb with a reason in sight.
+
+## One thing at a time
+Whatever announces itself unasked (a letter, a caller, a card, somebody with a request) asks `pace.may('name')` first and calls `pace.began()` when it is taken up (`src/core/pace.ts`): one beginning in about eight minutes, none while something is under way, none right after an ending. What players find by themselves never asks. No counts of what is left or unread, no percentages.
