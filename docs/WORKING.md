@@ -14,3 +14,15 @@
 7. Saveable state goes through `ctx.save.slice`. UI goes through `ctx.ui` with the tokens in src/ui/theme.css. No emoji anywhere; item pictures come from `ctx.items.icon(id)`.
 8. Keep setup fast: each system under about 400 ms on a laptop, whole boot under 6 s.
 9. Colliders keep off paths (`pathDist < 2.2`). Smoke checks this.
+
+## Long tests
+Too slow for every push; the tester runs them in rounds. Run the one that fits after a larger change of that kind. At most two browsers at once, and `monkey.mjs` alone.
+
+| After a change to | Run |
+| --- | --- |
+| the camera, sites, scenes | `tools/lenstest.mjs part=1/4` to `4/4`, `part=card`: nobody takes the lens from a player who pressed nothing |
+| anything one opens with E | `tools/seams.mjs part=1/8` to `8/8`, also `space=house save=tools/saves/rich.json` and `way=reload` |
+| anything with a WebGL picture of its own, `core/lost.ts` | `tools/losttest.mjs small`, `mirror`, `outdoors` (a new one goes into the list in `small`) |
+| mountains, rocks, movement | `tools/ringwalk.mjs n=48 part=1/2`, `tools/rescuetest.mjs`, `tools/rescuemap.mjs`, `tools/buried.mjs` |
+| the save, houses that are not home | `tools/oldsaves.mjs json`, `tools/losstest.mjs`, `tools/doorsteptest.mjs` |
+| anything at all, now and then | `tools/monkey.mjs <seed> <how many> <seconds>` |

@@ -26,7 +26,7 @@ import { registerMet } from '../../shop/talk.ts'
 import { bodies, snap, stopAt, type Body } from '../../shop/folk.ts'
 import { DESIGNS } from '../../shop/jewelry/designs.ts'
 import { decode, DETAILS, encode, FORM_INFO, FORMS, GEMS, METAL_INFO, METALS, type Piece } from '../../shop/jewelry/spec.ts'
-import { fresh, person, S } from '../../shop/state.ts'
+import { fresh, person, S, wear } from '../../shop/state.ts'
 import { customers, fairOf, STALL } from '../../shop/trade.ts'
 import { BOARD } from '../../shop/wants.ts'
 import { openBuyer, openSeller } from '../../shop/sellers.ts'
@@ -146,7 +146,7 @@ export function build(c: Ctx): Entry[] {
   add({ group: 'Jewelry', label: 'The bench', find: 'workbench craft', actions: { Open: async () => { await put('world', 86.3, 100.2, Math.PI); shopTest.bench(ctx) } } }, { group: 'Jewelry', label: 'Stones and metals, a dozen each', find: 'gems silver gold', actions: { Have: () => stones() } },
     { group: 'Jewelry', label: 'What you know', find: 'forms patterns learn', state: () => `${S.forms.length} of ${FORMS.length} forms, ${S.details.length} of ${DETAILS.length} patterns`, actions: { 'Learn all': learn, 'Forget all': () => { const f = fresh(); S.forms = f.forms; S.details = f.details; S.designs = []; S.untried = [] } } },
     { group: 'Jewelry', label: 'Finished pieces', find: 'ring pendant ready made', actions: { 'A dozen different': () => { for (let i = 0; i < 12; i++) ctx.inventory.add(piece(i)) } } })
-  for (const f of FORMS) add({ group: 'Jewelry', label: `${FORM_INFO[f].label}: try it on`, find: f + ' wear', actions: { Wear: () => { const id = piece(FORMS.indexOf(f), { form: f, quality: 2 }); ctx.inventory.add(id); S.worn = id; ctx.player.setLook({ ...ctx.player.look, necklace: id }) } } })
+  for (const f of FORMS) add({ group: 'Jewelry', label: `${FORM_INFO[f].label}: try it on`, find: f + ' wear', actions: { Wear: () => { const id = piece(FORMS.indexOf(f), { form: f, quality: 2 }); ctx.inventory.add(id); wear(ctx, id) } } })
   // House
   add({ group: 'House', label: 'Decorate', find: 'furniture catalogue', actions: { 'Go and start': async () => { if (ctx.space.id !== 'house') await inside('living'); clear(); decorate(true) } } }, { group: 'House', label: 'All rooms, furniture and paint', state: () => `${owned.size} rooms, ${home.known.length} finishes paid for`, actions: { Have: furnish, 'Back to day one': async () => { const d = save.peek('house'); d.owned = []; d.known = []; save.put('house', d); moveTo('bramble', true); await inside('hall') } } }, { group: 'House', label: 'The plan of the rooms', find: 'builders', actions: { Open: () => { clear(); openPlan(ctx) } } }, { group: 'House', label: 'Choosing a house', actions: { Open: () => { clear(); chooseHouse(ctx, false) } } })
   for (const s of STYLES) add({ group: 'House', label: s.name, find: 'style house ' + s.id, state: () => style.id === s.id ? 'You live here' : '', actions: { 'Move in': async () => { clear(); moveTo(s.id, true); await inside('living') } } })

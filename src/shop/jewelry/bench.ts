@@ -12,6 +12,8 @@ import type { hintCard, hintFor, hintOf, Hint, Shut } from '../unlock.ts'
 import { knownDesigns, knows, learnDesign, metalFor, nextDesign, surprise } from './eye.ts'
 import { facetsOf, isRound, gemMaterial, rimOf, roughFacets, roseFacets, setFacets, solid, type Facet } from './gems.ts'
 import { buildPiece, jewelLightOverride, studioEnv } from './model.ts'
+import { Assembly, HANDS } from './setting.ts'
+import { jewelSweep } from './smith.ts'
 import { descOf, nameOf } from './names.ts'
 
 const TAU = Math.PI * 2, NOTES = [0, 2, 4, 7, 9, 12, 14, 16]
@@ -19,13 +21,13 @@ const TAU = Math.PI * 2, NOTES = [0, 2, 4, 7, 9, 12, 14, 16]
 class Stage {
   r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' }); s = new THREE.Scene(); cam = new THREE.PerspectiveCamera(26, 1, 0.05, 30)
   spin = new THREE.Group(); glints: THREE.Sprite[] = []; dust: THREE.Points; dv = new Float32Array(180); key: THREE.SpotLight; piece: THREE.Object3D | null = null; t = 0; kick = 0; last = 0; pts: THREE.Vector3[] = []; lean = 0; turn = 0
-  arm = new THREE.Group(); bar = new THREE.Group(); /** 1 is the usual distance */ zoom = 1; /** how far it turns by itself */ sway = 1; sky!: THREE.HemisphereLight; rim!: THREE.DirectionalLight; candle = false
+  arm = new THREE.Group(); bar = new THREE.Group(); /** 1 is the usual distance */ zoom = 1; /** how far it turns by itself */ sway = 1; sky!: THREE.HemisphereLight; rim!: THREE.DirectionalLight; candle = false; /** a light that is carried past once when a piece is finished; 0 to 1, and out */ glow = new THREE.PointLight('#ffe9c4', 0, 4, 1.6); sweep = 2; /** where `sway` is going */ swayTo = 1
   /** One flame, close by, or the lamp as it always is. */
   light(candle: boolean) { this.candle = candle; this.key.color.set(candle ? '#ff9a45' : '#ffe6bd'); this.key.position.set(candle ? 1.25 : 1.7, candle ? 1.5 : 3.6, candle ? 1.7 : 2.4); this.key.intensity = candle ? 17 : 60; this.sky.intensity = candle ? 0.22 : 0.9; this.rim.intensity = candle ? 0.2 : 1.1 }
   constructor() {
     this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.shadowMap.enabled = true; this.r.domElement.className = 'sb-canvas'
     this.s.add(this.sky = new THREE.HemisphereLight('#dfe4ff', '#4a2436', 0.9)); this.key = new THREE.SpotLight('#ffe6bd', 60, 12, 0.5, 0.7); this.key.position.set(1.7, 3.6, 2.4); this.key.target.position.set(0, 0.3, 0); this.key.castShadow = true; this.key.shadow.mapSize.set(1024, 1024); this.key.shadow.radius = 5; this.key.shadow.bias = -0.0006; this.s.add(this.key, this.key.target)
-    const rim = new THREE.DirectionalLight('#9fb8ff', 1.1); rim.position.set(-3, 2, -2); this.s.add(this.rim = rim)
+    this.s.add(this.glow); const rim = new THREE.DirectionalLight('#9fb8ff', 1.1); rim.position.set(-3, 2, -2); this.s.add(this.rim = rim)
     const vel = new THREE.MeshPhysicalMaterial({ color: '#4c1a33', roughness: 1, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color('#c86a96') })
     const nm = weave().normalMap!.clone(); nm.wrapS = nm.wrapT = THREE.RepeatWrapping; nm.repeat.set(9, 9); nm.anisotropy = 8; nm.needsUpdate = true; const nm2 = nm.clone(); nm2.repeat.set(14, 14); nm2.anisotropy = 8; nm2.needsUpdate = true; whenPainted(() => { nm.needsUpdate = nm2.needsUpdate = true }); vel.normalMap = nm2; vel.normalScale.set(0.16, 0.16)
     // a brass arm for whatever ought to hang
@@ -42,16 +44,18 @@ class Stage {
     const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(180).fill(99), 3)); this.dust = new THREE.Points(dg, new THREE.PointsMaterial({ map: tx, size: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: '#ffe2ae' })); this.dust.frustumCulled = false; this.s.add(this.dust, this.spin)
   }
   show(p: Piece) { this.clear(); this.piece = buildPiece(p); this.piece.scale.setScalar(0.92); this.spin.add(this.piece); this.kick = 1; const hang = p.form === 'pendant' || p.form === 'lock' || p.form === 'earrings', top = new THREE.Box3().setFromObject(this.piece).max.y; this.arm.visible = hang; this.bar.visible = p.form === 'earrings'; this.arm.position.y = hang ? top - 0.975 : 0; const post = this.piece.userData.post as number[] | undefined, at = post ? [post[1] * 0.92 - 0.014 - this.arm.position.y, post[2] * 0.92] : [0.948, 0]; if (post) this.arm.position.y += at[0] - 0.948; for (const c of this.arm.children) c.position.z = at[1]; this.arm.children[1].position.y = -this.arm.position.y; this.bar.position.y = 0.948; /* studs are pushed through the bar, hooks hang over it */ this.pts = []; this.piece.updateMatrixWorld(true); const inv = this.spin.matrixWorld.clone().invert(); this.piece.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.ShaderMaterial).isShaderMaterial) for (let i = 0; i < 4; i++) { const a = i * 1.7; this.pts.push(new THREE.Vector3(Math.cos(a) * 0.6, 0.25, Math.sin(a) * 0.6).applyMatrix4(m.matrixWorld).applyMatrix4(inv)) } }) }
+  /** A piece in its parts, standing still where the whole one will stand. */
+  parts(p: Piece, a: Assembly) { this.show(p); this.spin.clear(); this.piece = a.group; this.piece.scale.setScalar(0.92); this.spin.add(this.piece); this.kick = 0; this.sway = this.swayTo = 0; this.turn = 0 }
   clear() { this.arm.visible = false; this.spin.clear(); this.piece = null; this.pts = [] }
   sparks(n: number) { const p = this.dust.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < 60; i++) if (i < n) { const a = Math.random() * TAU; p.setXYZ(i, 0, 0.62 + (Math.random() - 0.5) * 0.12, 0.42); this.dv.set([Math.cos(a) * 0.9 * Math.random(), 0.5 + Math.random() * 1.3, 0.5 + Math.random() * 0.9], i * 3) } p.needsUpdate = true }
   draw(dt: number, w: number, hh: number) {
     this.t += dt; const pr = crisp(); if (this.r.domElement.width !== Math.floor(w * pr) || this.r.domElement.height !== Math.floor(hh * pr)) { this.r.setPixelRatio(pr); this.r.setSize(w, hh, false); this.cam.aspect = w / hh; this.cam.updateProjectionMatrix() }
     const d = Math.max(3.05, 2.5 / Math.min(1.2, this.cam.aspect)) * this.zoom; if (this.candle) this.key.intensity = 17 + Math.sin(this.t * 7.3) * 0.7 + Math.sin(this.t * 11.9 + 1) * 0.6; this.cam.position.set(Math.sin(this.t * 0.21) * 0.06, 1.12 + this.lean * 0.5, d); this.cam.lookAt(0, 0.44, 0)
-    this.kick *= Math.exp(-dt * 6); if (this.piece) { this.arm.rotation.y = this.spin.rotation.y; this.spin.rotation.y = this.turn + Math.sin(this.t * 0.55) * 0.72 * this.sway; this.piece.scale.setScalar(0.92 * (1 - 0.1 * this.kick * Math.cos(this.kick * 9))) }
+    this.sway += (this.swayTo - this.sway) * Math.min(1, dt * 0.9); this.sweep = Math.min(2, this.sweep + dt / 1.25); this.glow.intensity = this.sweep < 1 ? 3.5 * Math.sin(this.sweep * Math.PI) : 0; this.glow.position.set(-1.5 + this.sweep * 3, 1.15, 1.05); this.kick *= Math.exp(-dt * 6); if (this.piece) { this.arm.rotation.y = this.spin.rotation.y; this.spin.rotation.y = this.turn + Math.sin(this.t * 0.55) * 0.72 * this.sway; this.piece.scale.setScalar(0.92 * (1 - 0.1 * this.kick * Math.cos(this.kick * 9))) }
     this.spin.updateMatrixWorld(true)
-    this.glints.forEach((g, i) => { const m = g.material as THREE.SpriteMaterial; if (!this.pts.length) { m.opacity = 0; return } const k = (this.t * 0.55 + i * 0.37) % 1, q = this.pts[(i * 5 + Math.floor(this.t * 0.55 + i * 0.37)) % this.pts.length]; g.position.copy(q).applyMatrix4(this.spin.matrixWorld); m.opacity = Math.pow(Math.sin(k * Math.PI), 8) * (q.length() > 0 ? 0.8 : 0); g.scale.setScalar(0.03 + 0.085 * Math.sin(k * Math.PI)); m.rotation = i })
+    this.glints.forEach((g, i) => { const m = g.material as THREE.SpriteMaterial; if (!this.pts.length) { m.opacity = 0; return } const k = (this.t * 0.55 + i * 0.37) % 1, q = this.pts[(i * 5 + Math.floor(this.t * 0.55 + i * 0.37)) % this.pts.length]; g.position.copy(q).applyMatrix4(this.spin.matrixWorld); const by = this.sweep < 1 ? Math.exp(-(((g.position.x - (-0.8 + this.sweep * 1.6)) / 0.13) ** 2)) : 0, own = this.swayTo ? Math.pow(Math.sin(k * Math.PI), 8) * (q.length() > 0 ? 0.8 : 0) : 0; m.opacity = Math.max(own, by); g.scale.setScalar(0.03 + Math.max(by * 0.13, 0.085 * Math.sin(k * Math.PI))); m.rotation = i })
     const p = this.dust.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < 60; i++) { this.dv[i * 3 + 1] -= dt * 4.2; p.setXYZ(i, p.getX(i) + this.dv[i * 3] * dt, p.getY(i) + this.dv[i * 3 + 1] * dt, p.getZ(i) + this.dv[i * 3 + 2] * dt) } p.needsUpdate = true
-    const un = jewelLightOverride(1); this.r.render(this.s, this.cam); un()
+    const un = jewelLightOverride(1), k = this.sweep; jewelSweep.value = k < 1 ? k * 1.8 - 0.9 : 99; this.r.render(this.s, this.cam); jewelSweep.value = 99; un()
   }
 }
 let stage: Stage | null = null, /** the stage's shaders are ready: until then a drawing stands in, and the game keeps moving */ warm = false
@@ -101,7 +105,7 @@ export function lendStage(box: HTMLElement) {
   if (!warm) { const un = jewelLightOverride(1), go = () => { ready = warm = true }; st.r.compileAsync(st.s, st.cam).then(go, go); un() }
   return { st, back: () => { if (tick === run) tick = null; plainStage() } }
 }
-const plainStage = () => { if (stage) { stage.zoom = stage.sway = 1; stage.turn = stage.lean = 0; stage.light(false) } }
+const plainStage = () => { if (stage) { stage.zoom = stage.sway = stage.swayTo = 1; stage.sweep = 2; stage.turn = stage.lean = 0; stage.light(false) } }
 /** Lays a piece out as the next one to make: everything but the stones, and those too if they are in the bag. */
 let laid: Piece | null = null
 export const draft = (p: Piece) => { laid = p }
@@ -130,7 +134,7 @@ export function openBench(ctx: Ctx) {
   const SPRIG = 'lavender-white', sprigs = () => inv.count(SPRIG); let asked = false
   const shown = () => ({ ...pick, sprig: pick.form === 'circlet' && !!pick.sprig && sprigs() > 0 || undefined, finish: pick.metal === 'grass' ? 'bright' as Finish : pick.finish, ...pad(), chain: links() ? pick.chain : undefined, size: pick.design ? pick.size : undefined, quality: 1 as const }), caption = (t: string, d: string) => { cap.replaceChildren(h('div', 'h1', t), h('div', '', d)) }
   let plain = false
-  let phase: 'choose' | 'cut' | 'done' = 'choose', cutTick: ((dt: number) => void) | null = null, onTap = () => {}, turn = 0
+  let phase: 'choose' | 'cut' | 'set' | 'done' = 'choose', cutTick: ((dt: number) => void) | null = null, onTap = () => {}, turn = 0, held = false, parts: Assembly | null = null
   const sect = (t: string, note: string, body: Node) => { const s = h('section'), l = h('div', 'h2', t); l.append(h('span', '', note)); s.append(l, body); return s }
   const chips = <T extends string>(all: readonly T[], cur: T, label: (k: T) => string, ok: (k: T) => true | [Shut, string], set: (k: T) => void) => { const o = h('div', 'sb-opts'); for (const k of all) { const b = h('button', 'chip' + (k === cur ? ' on' : ''), label(k)), r = ok(k); b.onclick = () => { set(k); ctx.audio.play('ui-click'); choose() }; if (r !== true) lock(b, hints.hintFor(ctx, ...r)); o.append(b) } return o }
   /** Something you cannot have yet: it can be looked at like the rest, with mouse, keys or a finger, and says how to come by it. The large picture shows it meanwhile. */
@@ -151,7 +155,7 @@ export function openBench(ctx: Ctx) {
   }
   function choose() {
     unlook(); queue.length = 0; pick.cuts = pick.cuts.map((c, i) => SMOOTH.has(pick.stones[i]) && c !== 'bead' ? 'dome' : c); S.untried = S.untried.filter(k => k !== pick.form && k !== pick.detail && (k as string) !== `${pick.form}.${pick.design}`)
-    phase = 'choose'; benchTest.phase = phase; pips.replaceChildren(); st.lean = 0; if (pick.form === 'circlet' && sprigs() && !asked) { asked = true; pick.sprig = true } const p = shown(), have = pick.stones.length > 0, metal = METAL_INFO[pick.metal], need = metalFor(p), gotMetal = inv.count(metal.item) >= need, [few, many] = range(), short = few - pick.stones.length
+    phase = 'choose'; benchTest.phase = phase; pips.replaceChildren(); st.lean = 0; st.swayTo = 1; if (pick.form === 'circlet' && sprigs() && !asked) { asked = true; pick.sprig = true } const p = shown(), have = pick.stones.length > 0, metal = METAL_INFO[pick.metal], need = metalFor(p), gotMetal = inv.count(metal.item) >= need, [few, many] = range(), short = few - pick.stones.length
     st.show(p); caption(have ? nameOf(p) : 'Nothing yet', have ? descOf({ ...p, quality: 1 }).replace(/^Fine /, '').replace(/^./, c => c.toUpperCase()) : 'It would look something like this, with a stone in it.')
     const gems = h('div', 'sb-gems'); for (const g of GEMS.filter(x => !(FAR_GEMS as readonly string[]).includes(x) || inv.count(x))) { const n = left(g), c = h('button', 'cell'); c.dataset.cat = 'gem'; c.title = GEM_INFO[g].label; const im = h('img'); lazyIcon(im, g); c.append(im); if (n) c.append(h('span', 'n', String(n))); c.onclick = () => { take(g); ctx.audio.play('gem', { pitch: 1 + pick.stones.length * 0.12 }); choose() }; if (!inv.count(g)) lock(c, hints.hintFor(ctx, 'gem', g)); else if (!n) c.disabled = true; else if (pick.stones.length >= many) lock(c, hints.hintFor(ctx, 'full', g)); gems.append(c) }
     const sock = h('div', 'sb-sock'); pick.stones.forEach((g, i) => { const b = h('button'), im = h('img'); lazyIcon(im, g); b.append(im); b.title = GEM_INFO[g].label; b.setAttribute('aria-pressed', String(i === slot)); b.onclick = () => { slot = i; ctx.audio.play('ui-click'); choose() }; sock.append(b) }); if (have) { const b = h('button', 'sb-out', 'Take it out'); b.onclick = () => { out(slot); ctx.audio.play('ui-click'); choose() }; sock.append(b) }; sock.append(h('span', 'soft', have ? short > 0 ? `This design wants ${few === 2 ? 'two' : few} stones.` : pick.stones.length >= many ? many > 1 ? 'The first is the middle one.' : 'One stone. That is the design.' : `Room for ${['', 'one', 'two', 'three', 'four', 'five', 'six'][many - pick.stones.length]} more.` : GEMS.some(g => inv.count(g)) ? 'Choose a stone.' : 'No stones in the bag. The hills have some.'))
@@ -181,7 +185,7 @@ export function openBench(ctx: Ctx) {
         sect('Metal', metal.note, chips(METALS, pick.metal, k => `${METAL_INFO[k].label}  ${inv.count(METAL_INFO[k].item)}`, k => inv.count(METAL_INFO[k].item) > 0 || ['metal', k], k => { pick.metal = k })),
         sect('Finish', p.metal === 'grass' ? 'Grass comes as it is.' : FINISH_INFO[p.finish].note, chips(FINISHES, p.finish, k => k === 'old' && p.metal !== 'gold' ? 'Hammered' : FINISH_INFO[k].label, k => p.metal !== 'grass' || k === 'bright' || ['finish', k], k => { pick.finish = k })), sect(mine.length >= 4 ? 'Your book' : mine.length ? "Your book, and Ansel's" : "Ansel's sketchbook", mine.length >= 4 ? 'Press one to make it again, or make it differently.' : mine.length ? 'Yours come first. The rest are his drawings.' : 'Press one to start from his drawing.', book), ...(S.trays?.length && hints.trays ? [(() => { const b = h('button', 'btn quiet', 'Look through your trays'); b.onclick = () => { ctx.audio.play('ui-click'); ctx.ui.close('bench'); hints.trays!(ctx) }; return b })()] : [])],
       stones: [sect('Stones', '', stones), sect(have ? `How the ${GEM_INFO[pick.stones[slot]].label} is cut` : 'Cut', have ? CUT_INFO[pick.cuts[slot]].note : '', cuts)],
-      setting: [sect('Setting', SETTING_INFO[pick.setting].note, cards(SETTINGS, pick.setting, k => SETTING_INFO[k].label, () => true, setting => ({ setting }), k => { pick.setting = k })),
+      setting: [sect('Setting', SETTING_INFO[pick.setting].note, cards(SETTINGS, pick.setting, k => SETTING_INFO[k].label, () => true, setting => ({ setting }), k => { pick.setting = k })), ...(S.helped?.includes(pick.form) ? [(() => { const b = h('button', 'btn quiet', 'Set it by hand again'); b.onclick = () => { S.helped = S.helped!.filter(f => f !== pick.form); ctx.audio.play('ui-click'); choose() }; return b })()] : []),
         sect('Detail', DETAIL_INFO[pick.detail].note, cards(DETAILS, pick.detail, k => DETAIL_INFO[k].label, k => S.details.includes(k), detail => ({ detail }), k => { pick.detail = k }))],
     }
     const work = loose.wants() && inv.count('aquamarine') ? [(() => { const d = h('div', 'card marigold'), b = h('button', 'btn main', 'Cut the aquamarine'); b.onclick = () => { pick.stones = ['aquamarine']; pick.cuts = ['round']; slot = 0; plain = true; cut() }; benchTest.plain = () => b.click(); d.append(h('div', 'h2', 'A stone for the wheel'), h('p', '', 'Round, and left plain. Nobody will ever see it.'), b); return d })()] : []
@@ -196,7 +200,7 @@ export function openBench(ctx: Ctx) {
     const lineAt = (a: number, r: number, c: string) => { const l = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.62, 0.62], [1.0, 0.36], [1.24, 0.03], [1.02, -0.36], [0.62, -0.66]].map(([x, y]) => new THREE.Vector3(Math.cos(a) * x * r, y * r, Math.sin(a) * x * r))), 20, 0.02, 6), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })); return l }
     const ang = (i: number) => (i + 0.5) / 8 * TAU, lines = done.map((_, i) => { const l = lineAt(ang(i), 1.06, '#ffd890'); dop.add(l); return l }), guide = lineAt(Math.PI / 2, 1.2, '#ffffff'); (guide.material as THREE.MeshBasicMaterial).opacity = 0.75; tilt.add(guide)
     pips.replaceChildren(...done.map(() => h('i'))); caption(`${CUT_INFO[shape].label}, ${GEM_INFO[g].label}`, 'Space or a tap, as each line meets the light. A and D if you would rather turn it yourself.')
-    side.replaceChildren(sect('At the wheel', '', h('p', 'soft', 'Eight cuts. It goes around as often as you like, and the stone has all day.' + (isRound(shape) ? ' Then a long polish, until the corners forget they were corners.' : ''))), h('div', 'grow'), (() => { const f = h('div', 'sb-foot'), b = h('button', 'btn quiet', 'Honest work will do'); b.onclick = () => finish(0); f.append(h('div', 'soft'), b); return f })())
+    side.replaceChildren(sect('At the wheel', '', h('p', 'soft', 'Eight cuts. It goes around as often as you like, and the stone has all day.' + (isRound(shape) ? ' Then a long polish, until the corners forget they were corners.' : ''))), h('div', 'grow'), (() => { const f = h('div', 'sb-foot'), b = h('button', 'btn quiet', 'Honest work will do'); b.onclick = () => settle(0, true); f.append(h('div', 'soft'), b); return f })())
     let rot = 0.2, n = 0, over = 0, jolt = 0, cool = 0; const SPD = TAU / 8 / 0.68
     const near = () => { let b = -1, e = 9; done.forEach((d, i) => { if (d >= 0) return; const x = Math.atan2(Math.sin(ang(i) - rot - Math.PI / 2), Math.cos(ang(i) - rot - Math.PI / 2)); if (Math.abs(x) < Math.abs(e)) { e = x; b = i } }); return [b, e] as const }
     benchTest.aim = () => near()[1]
@@ -212,17 +216,35 @@ export function openBench(ctx: Ctx) {
       cool -= dt; jolt *= Math.exp(-dt * 14); rot += dt * SPD * (over ? 2.2 : 1) * (turn ? turn * 1.5 : 1); dop.rotation.y = rot; tilt.position.y = 0.62 - jolt * 0.02; tilt.rotation.z = jolt * 0.05
       mat.uniforms.uRough.value += ((over ? 0 : 1 - n / 8 * 0.8) - mat.uniforms.uRough.value) * Math.min(1, dt * 7)
       lines.forEach((l, i) => { const x = Math.abs(Math.atan2(Math.sin(ang(i) - rot - Math.PI / 2), Math.cos(ang(i) - rot - Math.PI / 2))); (l.material as THREE.MeshBasicMaterial).opacity = 0.12 + 0.88 * Math.max(0, 1 - x / 0.5) ** 2 }); (guide.material as THREE.MeshBasicMaterial).opacity = 0.45 + 0.5 * Math.max(0, 1 - Math.abs(near()[1]) / 0.12)
-      if (over && (over += dt) > 1.35) { const sc = done.reduce((a, d) => a + [0.3, 0.7, 1][Math.max(0, d)], 0) / 8; finish(sc >= 0.8 ? 2 : sc >= 0.52 ? 1 : 0) }
+      if (over && (over += dt) > 1.35) { const sc = done.reduce((a, d) => a + [0.3, 0.7, 1][Math.max(0, d)], 0) / 8; settle(sc >= 0.8 ? 2 : sc >= 0.52 ? 1 : 0) }
+    }
+  }
+  /** The stone goes into the metal: a few touches, or hold it down. It cannot fail, and it does not change what the piece is worth. */
+  function settle(q: 0 | 1 | 2, leave = false) {
+    if (phase !== 'cut') return; if (plain) { finish(q); return }
+    const p: Piece = { ...shown(), stones: [...pick.stones], cuts: [...pick.cuts], quality: q }, a = parts = new Assembly(p), n = a.steps, says = HANDS[a.kind]; phase = 'set'; benchTest.phase = phase; benchTest.aim = () => 0; st.lean = 0; held = false; st.parts(p, a)
+    let goal = 0, cur = 0, heard = 0, hold = 0, still = 0, auto = leave || !!S.helped?.includes(p.form); const mine = !auto
+    pips.replaceChildren(...Array.from({ length: n }, () => h('i'))); caption(says.title, leave ? 'This part is done for you as well.' : auto ? 'You have done this often enough. Your hands know.' : 'Space or a tap for each, or simply hold it down.')
+    const f = h('div', 'sb-foot'), doIt = h('button', 'btn quiet', 'Do it for me'); doIt.onclick = () => { auto = true; f.remove() }; f.append(h('div', 'soft'), doIt); const more = h('div')
+    if (mine && (S.byHand?.[p.form] ?? 0) >= 2) { const b = h('button', 'btn quiet', `Always do it for me: ${FORM_INFO[p.form].label.toLowerCase()}`); b.onclick = () => { S.helped = [...S.helped ?? [], p.form]; auto = true; more.replaceChildren(); f.remove() }; more.append(b) }
+    side.replaceChildren(sect(says.title, '', h('p', 'soft', says.note)), more, h('div', 'grow'), ...(mine ? [f] : []))
+    onTap = () => { if (goal < n) { goal = Math.min(n, Math.floor(goal + 1.001)); hold = 0 } }; benchTest.tap = onTap
+    cutTick = dt => {
+      if (auto) goal = Math.min(n, goal + dt * Math.max(4.5, n / 1.5)); else if (held && (hold += dt) > 0.28) goal = Math.min(n, goal + dt * 3.4)
+      if (cur < goal) { cur = Math.min(goal, cur + dt * Math.max(4.2, (goal - cur) * 4.5)); a.at(cur) }
+      while (heard < Math.floor(cur + 1e-6)) { pips.children[heard].className = 'a'; ctx.audio.play('gem', { pitch: Math.pow(2, NOTES[Math.min(7, heard)] / 12) * 0.8, volume: 0.7 }); ctx.audio.play('mine', { pitch: 1.9, volume: 0.18 }); heard++ }
+      // together: it stands still, and the light is carried over it once
+      if (cur >= n) { if (!still) { st.sweep = 0; ctx.audio.play('craft'); pips.replaceChildren(); caption(nameOf(p), ''); more.replaceChildren(); f.remove() } if ((still += dt) > 1.3) { if (mine && !auto) S.byHand = { ...S.byHand, [p.form]: (S.byHand?.[p.form] ?? 0) + 1 }; finish(q) } }
     }
   }
   function finish(q: 0 | 1 | 2) {
-    if (phase !== 'cut') return; phase = 'done'; benchTest.phase = phase; cutTick = null; onTap = () => {}; st.lean = 0
+    if (phase !== 'cut' && phase !== 'set') return; const together = phase === 'set'; phase = 'done'; benchTest.phase = phase; cutTick = null; onTap = () => {}; st.lean = 0; held = false
     if (plain) {
       plain = false; inv.remove('aquamarine'); pick.stones = []; pick.cuts = []; st.clear(); st.sparks(60); ctx.audio.play('gem', { pitch: 1.3 + q * 0.2 }); loose.done(q); pips.replaceChildren(); caption('A stone for the wheel', 'Aquamarine, cut round, and left plain.')
       const f = h('div', 'col'), b = h('button', 'btn main', 'Put it in your pocket'), cd = h('div', 'card marigold'); b.onclick = () => ctx.ui.close('bench'); f.append(b); cd.append(h('div', 'h2', QUALITY[q]), h('p', '', ['It is round, near enough. It has only got to turn.', 'You roll it across the bench, and it comes back.', 'You roll it across the bench, and it does not make a sound.'][q])); side.replaceChildren(cd, h('div', 'grow'), f); return
     }
     const p: Piece = { ...shown(), stones: [...pick.stones], cuts: [...pick.cuts], quality: q }, id = encode(p); for (const g of p.stones) inv.remove(g); inv.remove(METAL_INFO[p.metal].item, metalFor(p)); if (p.sprig) inv.remove(SPRIG); S.made++; { const d = encode({ ...p, quality: 1 }); S.book = [d, ...S.book.filter(x => x !== d)].slice(0, 8) }
-    st.show(p); st.sparks(60); ctx.audio.play('craft'); ctx.audio.play('gem', { pitch: 1.3 + q * 0.2 }); inv.add(id, 1); ctx.events.emit('craft', { id }); pips.replaceChildren()
+    st.show(p); if (together) st.kick = 0; st.swayTo = 1; parts?.dispose(); parts = null; if (!together) ctx.audio.play('craft'); ctx.audio.play('gem', { pitch: 1.3 + q * 0.2 }); inv.add(id, 1); ctx.events.emit('craft', { id }); pips.replaceChildren()
     caption(nameOf(p), descOf(p)); const line = [['Honest work. It looks like a person made it, which one did.', 'A little soft on one side. So are most things worth keeping.'], ['Fine work. The light goes in and comes out better for it.', 'Properly cut. You could charge for this with a straight face.'], ['Exquisite. You check behind you for whoever really did it.', 'Exquisite. Best not to look directly at it before lunch.']][q][S.made % 2]
     const b = (t: string, c: string, f: () => void) => { const e = h('button', 'btn ' + c, t); e.onclick = f; return e }, f = h('div', 'col'), price = h('span', 'price'); price.innerHTML = uiIcon('petal'); price.append(String(valueOf(p)))
     f.append(b('Keep it for now', 'main', () => ctx.ui.close('bench')), b('Wear it', '', () => { wear(ctx, id); ctx.audio.play('place'); ctx.ui.close('bench') }), b('Make another', 'quiet', () => { pick.stones = []; pick.cuts = []; const g = GEMS.find(x => inv.count(x)); if (g) take(g); choose() }))
@@ -231,10 +253,10 @@ export function openBench(ctx: Ctx) {
     if (S.made % 2 === 0) { const k = nextDesign(p.form); if (k) learnDesign(ctx, k, 'Your hands worked it out while you were thinking of something else.') }
   }
   // the panel offers us each key first. Enter still presses a button that has been moved to
-  const keys = (e: KeyboardEvent) => { if (phase !== 'cut') return false; if (e.code === 'Space' || e.code === 'KeyE' || (e.code === 'Enter' && !side.contains(document.activeElement))) { if (!e.repeat) onTap(); return true } if (e.code === 'KeyA' || e.code === 'ArrowLeft') { turn = -1; return true } if (e.code === 'KeyD' || e.code === 'ArrowRight') { turn = 1; return true } return false }, ku = () => { turn = 0 }
-  addEventListener('keyup', ku); box.addEventListener('pointerdown', () => { if (phase === 'cut') onTap() }); box.addEventListener('pointermove', e => { if (phase !== 'cut' && e.buttons) st.turn += e.movementX * 0.012 })
+  const keys = (e: KeyboardEvent) => { if (phase !== 'cut' && phase !== 'set') return false; if (e.code === 'Space' || e.code === 'KeyE' || (e.code === 'Enter' && !side.contains(document.activeElement))) { if (!e.repeat) { onTap(); held = true } return true } if (e.code === 'KeyA' || e.code === 'ArrowLeft') { turn = -1; return true } if (e.code === 'KeyD' || e.code === 'ArrowRight') { turn = 1; return true } return false }, ku = () => { turn = 0; held = false }
+  addEventListener('keyup', ku); box.addEventListener('pointerdown', () => { if (phase === 'cut' || phase === 'set') { onTap(); held = true } }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) box.addEventListener(t, () => { held = false }); box.addEventListener('pointermove', e => { if (phase !== 'cut' && phase !== 'set' && e.buttons) st.turn += e.movementX * 0.012 })
   let ready = warm, drawn = 0; box.classList.toggle('wait', !warm)
   tick = dt => { cutTick?.(dt); if (phase === 'choose') queue.shift()?.(); const w = box.clientWidth, hh = box.clientHeight; if (w && hh && ready) { st.draw(dt, w, hh); if (box.classList.contains('wait') && ++drawn > 1) box.classList.remove('wait') } }
-  ctx.ui.open({ id: 'bench', title: 'The bench', element: root, width: 'full', keys, onClose: () => { tick = null; queue.length = 0; phase = 'choose'; removeEventListener('keyup', ku) } }); choose()
+  ctx.ui.open({ id: 'bench', title: 'The bench', element: root, width: 'full', keys, onClose: () => { tick = null; queue.length = 0; phase = 'choose'; parts?.dispose(); parts = null; removeEventListener('keyup', ku) } }); choose()
   if (!warm) { const un = jewelLightOverride(1), go = () => { ready = warm = true }; st.r.compileAsync(st.s, st.cam).then(go, go); un() }
 }
