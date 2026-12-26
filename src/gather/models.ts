@@ -259,14 +259,13 @@ const pumpkin: B = s => {
   const co: P3[] = []; for (let i = 0; i < 26; i++) { const t = i / 25; co.push([0.06 + t * 0.34 + Math.sin(t * 19) * 0.045, 0.33 + Math.cos(t * 19) * 0.045 - t * t * 0.06, -0.05 - t * 0.2]) } s.tube(co, t => 0.011 * (1.2 - t), G2, { nu: 5, nv: 60, s: leafS })
   s.leaf({ m: at(-0.03, 0.27, -0.02, 1.25, -0.9, 0), len: 0.48, w: 0.27, bend: 0.8, fold: 0.15, belly: 0.55, tip: 0.6, c: DG, c2: C('#8fbb52'), serr: 0.07, ruffle: 0.02, veins: 5, nu: 10, nv: 16, s: leafS })
 }
-const tomato: B = s => {
-  const one = (m: THREE.Matrix4, k: number, g: number) => s.with(m, () => {
-    s.lathe([[0, -0.29], [0.14, -0.3], [0.32, -0.18], [0.385, 0.02], [0.32, 0.2], [0.17, 0.27], [0.06, 0.22], [0, 0.19]], (_u, v) => mix(mix(C('#c8301a'), C('#ef6a24'), ss(0.15, 0.85, v)), C('#e0b440'), ss(0.62, 1, v) * (0.45 + g)), { nu: 44, nv: 26, s: [0.95, 0.2, 0, 0], bump: (a, t) => 1 + 0.045 * Math.cos(a * 6 + k) * ss(0.4, 0.95, t) })
-    for (let i = 0; i < 6; i++) s.leaf({ m: ring(i / 6 * TAU + k, 0.02, 0.24, 1.35 + hash1(i) * 0.2), len: 0.3, w: 0.045, bend: i % 2 ? -0.9 : 0.55, fold: 0.4, c: DG, c2: G1, veins: 0, belly: 0.8, nv: 8, s: leafS })
+const tomato: B = s => { // one, broad and ribbed, with its star: two on a stalk are read as cherries
+  const rib = (a: number) => Math.pow(Math.abs(Math.cos(a * 3.5)), 0.6)
+  s.with(at(0, -0.02, 0, 0.22, 0.3, 0.05), () => {
+    s.lathe([[0, -0.3], [0.17, -0.32], [0.42, -0.2], [0.52, 0.01], [0.45, 0.2], [0.27, 0.285], [0.1, 0.235], [0, 0.2]], (u, v) => mix(mix(mix(C('#b8281a'), C('#e2451f'), ss(0.1, 0.8, v)), C('#ef8a30'), ss(0.66, 0.95, v) * 0.75), C('#a3241a'), (1 - rib(u * TAU)) * ss(0.45, 0.85, v) * 0.55), { nu: 70, nv: 30, s: [0.95, 0.2, 0, 0], bump: (a, t) => 1 - 0.13 * (1 - rib(a)) * ss(0.25, 0.8, t) * ss(1, 0.9, t) })
+    for (let i = 0; i < 6; i++) s.leaf({ m: ring(i / 6 * TAU + 0.4, 0.02, 0.25, 1.2 + hash1(i) * 0.25), len: 0.42 + 0.08 * hash1(i + 3), w: 0.075, bend: i % 2 ? -0.7 : 0.5, fold: 0.4, c: DG, c2: G1, veins: 0, belly: 0.75, nv: 10, s: leafS })
+    s.tube([[0, 0.2, 0], [0.01, 0.34, 0.01], [0.07, 0.46, 0]], t => 0.042 * (1 - 0.25 * t) + 0.02 * ss(0.85, 1, t), STEM, { s: leafS }); dew(s, at(-0.2, 0.12, 0.44), 0.022)
   })
-  one(at(-0.18, 0, 0.05), 0, 0); one(at(0.36, -0.08, -0.02, 0, 1, -0.12, 0.72), 2, 0.35)
-  s.tube([[-0.18, 0.22, 0.05], [-0.14, 0.36, 0.03], [0.1, 0.42, 0]], 0.02, STEM, { s: leafS }); s.tube([[0.34, 0.1, -0.02], [0.28, 0.3, 0], [0.1, 0.42, 0], [-0.1, 0.52, -0.04]], 0.022, STEM, { s: leafS }); dew(s, at(-0.02, 0.17, 0.31), 0.02)
-  s.leaf({ m: at(0.06, 0.42, 0, 0.9, 1.2, 0), len: 0.34, w: 0.1, serr: 0.25, bend: 0.6, c: DG, c2: G1, nv: 14, s: leafS })
 }
 const cabbage: B = s => {
   s.ball(0.325, (u, v, p) => mix(C('#8fbf62'), C('#cfe49a'), v * 0.7 + 0.3 * n3(p[0] * 5, p[1] * 5, p[2] * 5)), { nu: 24, nv: 16, m: at(0, 0.09, 0), s: [0.4, 0.4, 0, 0] })
