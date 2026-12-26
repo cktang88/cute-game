@@ -4,7 +4,10 @@ import type { Ctx } from '../core/types.ts'
 import { POIS } from '../world/layout.ts'
 
 /** Side of the fog grid: 4 m cells over 512 m. */
-export const FOG = 128
+/** The fog of the map: 4 m cells over the whole wide country, 1024 m across. */
+export const FOG = 256, FOG_HALF = FOG * 2
+/** Cell of a world coordinate, clamped to the sheet. */
+export const fogCell = (v: number) => Math.min(FOG - 1, Math.max(0, Math.floor((v + FOG_HALF) / 4)))
 /** One of the player's own marks: where, which of the six pictures, and what they call it. */
 export interface Pin { x: number; z: number; i: number; n: string }
 export const PINS = 24
@@ -24,8 +27,9 @@ export function reward(ctx: Ctx, key: string, item: string, at: THREE.Vector3, m
   if (found.has(key)) return false
   found.add(key); ctx.inventory.add(item, 1, at); if (msg) ctx.ui.toast(msg, { kind: 'good' }); if (puzzle) { ctx.audio.play('solved'); setTimeout(() => ctx.audio.play('discover'), 1100) } else ctx.audio.play('discover'); return true
 }
-const pack = (a: Uint8Array) => { let s = ''; for (let i = 0; i < a.length; i += 8) { let v = 0; for (let k = 0; k < 8; k++) if (a[i + k]) v |= 1 << k; s += String.fromCharCode(v) } return btoa(s) }
-const unpack = (s: string, a: Uint8Array) => { const b = atob(s); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i >> 3) >> (i & 7) & 1 }
+export const pack = (a: Uint8Array) => { let s = ''; for (let i = 0; i < a.length; i += 8) { let v = 0; for (let k = 0; k < 8; k++) if (a[i + k]) v |= 1 << k; s += String.fromCharCode(v) } return btoa(s) }
+/** A save from before the wide country holds 128 x 128 cells, the valley alone: it goes into the middle. */
+export const unpack = (s: string, a: Uint8Array) => { const b = atob(s), n = Math.round(Math.sqrt(b.length * 8)), o = (FOG - n) / 2; a.fill(0); if (o < 0 || o % 1) return; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i; a[(j + o) * FOG + i + o] = b.charCodeAt(k >> 3) >> (k & 7) & 1 } }
 export function saveState(ctx: Ctx, loaded: () => void) {
   ctx.save.slice('explore', {
     save: () => ({ p: [...state.places], f: [...found], t: state.tally, g: pack(state.fog), w: state.way, wn: state.wayName, pins: state.pins, gems: state.gems }),
