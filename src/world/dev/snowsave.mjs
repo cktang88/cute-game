@@ -1,6 +1,6 @@
 /* Saving and coming back at Snow Cross: in the hamlet, in the tarn's middle, on the chair in the air, at the top, half way through the Cold Door; and saves from day 1 and from later. One must stand on the ground, near by, inside, and be able to walk. `node src/world/dev/snowsave.mjs` */
 import { open } from '../../../tools/lib.mjs'
-const g = await open({ w: 320, h: 180, q: 'low', params: '&wide=snow' }), p = g.page; p.setDefaultTimeout(500000); let bad = 0
+const g = await open({ w: 320, h: 180, q: 'low', params: '' }), p = g.page; p.setDefaultTimeout(500000); let bad = 0
 const url = p.url().replace('&fresh=1', ''), CASES = [['hamlet', -44, -430, 5], ['tarn', 30, -462, 5], ['chair', 0, 0, 5], ['top', -108, -605, 5], ['pass', -44, -335, 5], ['doorway, later save', -37, -230.8, 12], ['before the door, day 1', -42, -225, 1], ['behind the door, day 1', -33.5, -233.6, 1]]
 for (const [n, x, z, day] of CASES) {
   const a = await p.evaluate(async ([n, x, z, day]) => { const c = __game.ctx, P = c.player.position; c.clock.day = day; c.clock.hour = 11; if (n === 'chair') { const S = await import('/src/world/wide/snowcross.ts'), [ax, az] = S.chairTest.spot(2, S.chairTest.HALF); c.player.teleport(ax, az, 0); __game.step(1); S.ride(c, false); for (let i = 0; i < 60; i++) __game.step(.5) } else { c.player.teleport(x, z, 0); __game.step(1) } const ok = c.save.write(); window.__nosave = true; return { ok, at: P.toArray().map(v => +v.toFixed(1)), carried: !!c.player.carried } }, [n, x, z, day])

@@ -1,7 +1,7 @@
 /* The way up to Snow Cross: shut on day 1 whichever way one tries, open on day 3 and in a save from later, never shut on anybody inside; the post answers; one walks from the foot of the pass to the hamlet. `node src/world/dev/colddoor.mjs` */
 import assert from 'node:assert/strict'
 import { open } from '../../../tools/lib.mjs'
-const g = await open({ w: 960, h: 540, q: 'low', params: '&wide=snow' }), p = g.page; p.setDefaultTimeout(560000)
+const g = await open({ w: 960, h: 540, q: 'low', params: '' }), p = g.page; p.setDefaultTimeout(560000)
 const r = await p.evaluate(async () => {
   const c = __game.ctx, P = c.player.position, H = await import('/src/world/wide/whitehare.ts'), PL = await import('/src/world/wide/plan.ts'), out = { shut: [] }, D = H.DOOR, S = Math.sin(D.yaw), C = Math.cos(D.yaw), at = (u, v) => [D.x + u * C + v * S, D.z - u * S + v * C], v = () => (P.x - D.x) * S + (P.z - D.z) * C
   const key = (code, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code, key: code, bubbles: true })), press = re => { const i = [...c.interactables].filter(i => i.space === 'world' && i.position.distanceTo(P) < i.radius && re.test(i.prompt() ?? ''))[0]; if (!i) return null; const q = i.prompt(); i.interact(); return q }
