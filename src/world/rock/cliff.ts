@@ -26,23 +26,24 @@ function levels(ctx: Ctx, parts: Mesh[], far: number[], mat: THREE.Material, nam
 }
 function draw(ctx: Ctx, grp: THREE.Object3D, name: string, blocks: Block[], tiles: number[][], o: Dress) {
   const low = ctx.quality === 'low', mat = stoneMaterial(o.palette ?? PALETTES.valley, o.mossy ?? .55, o.wet), grass = turfMaterial(), leaf = turfMaterial(true)
+  const shade = mesh() // the far level drawn in a little casts the shadow
   tiles.forEach((t, i) => {
-    if (!t.length) return; const only = new Set(t.map(k => blocks[k])), L = low ? [1, 2] : [0, 1, 2]
-    const rest = L.slice(low ? 0 : 1).map(l => skin(blocks, l, heightAt, undefined, only)), m = levels(ctx, rest, low ? [30] : [62], mat, `${name} ${i}`); grp.add(m)
-    if (!low) { const fine = mesh(), c = new THREE.Vector3(); m.geometry.boundingBox!.getCenter(c); later.push({ x: c.x, z: c.z, go: skinSlowly(blocks, 0, heightAt, fine, only), done() { const f = levels(ctx, [fine, ...rest], [20, 62], mat, m.name); grp.add(f); grp.remove(m); m.geometry.dispose() } }) }
+    if (!t.length) return; const only = new Set(t.map(k => blocks[k])), far = skin(blocks, 2, heightAt, undefined, only), b0 = shade.P.length / 3; far.P.forEach((v, k) => { shade.P.push(v - far.N[k] * .14); shade.N.push(far.N[k]) }); for (const s of far.S) shade.S.push(s); for (const k of far.I) shade.I.push(k + b0)
+    let m = levels(ctx, [far], [], mat, `${name} ${i}`); grp.add(m); const have = [far], c = m.geometry.boundingBox!.getCenter(new THREE.Vector3())
+    for (const l of low ? [1] : [1, 0]) { const next = mesh(); later.push({ x: c.x, z: c.z, go: skinSlowly(blocks, l, heightAt, next, only), done() { have.unshift(next); const was = m; m = levels(ctx, [...have], low ? [30] : have.length > 2 ? [20, 62] : [62], mat, was.name); grp.add(m); grp.remove(was); was.geometry.dispose() } }) }
     if (o.bare) return
     const T = turf(blocks, 0, heightAt, only); if (!T.I.length) return
     grp.add(levels(ctx, low ? [turf(blocks, 1, heightAt, only)] : [T, turf(blocks, 1, heightAt, only)], low ? [160] : [30, 420], grass, `${name} turf ${i}`))
     if (o.blade !== 0) { const thin = T.roots.filter((_, k) => k % 2 === 0); const b = levels(ctx, low ? [blades(thin, 3, .34, i + 3)] : [blades(T.roots, 7, o.blade ?? .34, i + 3), blades(thin, 4, (o.blade ?? .34) * 1.25, i + 3)], low ? [30] : [16, 60], leaf, `${name} blades ${i}`); b.userData.noReflect = true; grp.add(b) }
     T.roots.forEach(([x, y, z], k) => { if (k % 5 === 0) ledges.push([x, y, z]) })
   })
-  const cast = shadowProxy(new THREE.Mesh(geometry(skin(blocks, 2, heightAt, undefined, undefined, -.14)), new THREE.MeshBasicMaterial())); cast.name = name + ':shadow'; if (low) shadowRule(cast, { within: 45 }); grp.add(cast)
+  const cast = shadowProxy(new THREE.Mesh(geometry(shade), new THREE.MeshBasicMaterial())); cast.name = name + ':shadow'; if (low) shadowRule(cast, { within: 45 }); grp.add(cast)
 }
 /** The finest level is shaped after the game has started, a few milliseconds a frame, nearest first. */
 const later: { x: number; z: number; go: Generator<void, void>; done(): void }[] = []
 export function tendRock(ctx: Ctx) {
   if (!later.length) return; const p = ctx.player.position, t0 = performance.now(), most = /[?&]test=1/.test(location.search) ? 60 : 3
-  let at = 0, best = 1e9; later.forEach((l, i) => { const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < best) { best = d; at = i } }); const l = later[at]
+  let at = 0, best = 1e9; later.forEach((l, i) => { const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < best - .1) { best = d; at = i } }); const l = later[at]
   do if (l.go.next().done) { l.done(); later.splice(at, 1); return } while (performance.now() - t0 < most)
 }
 /** Spots on open treads, for anything that wants to grow there. */
@@ -53,7 +54,7 @@ function firm(ctx: Ctx, blocks: Block[]) {
   const W = ctx.spaces.world, cells = new Map<string, Block[]>(), C = 6
   for (const b of blocks) {
     const c = Math.cos(b.yaw), s = Math.sin(b.yaw); let big = false
-    for (const k of b.solids) {
+    for (const raw of b.solids) { const k = raw.map(q => q.n[1] < .6 ? { ...q, d: q.d - b.bevel * .6 } : q) // the worn edge is no foothold
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of hull(k, .01).at) { const dx = p[0] - b.x, dz = p[2] - b.z, lx = dx * c - dz * s, lz = dx * s + dz * c; x0 = Math.min(x0, lx); x1 = Math.max(x1, lx); z0 = Math.min(z0, lz); z1 = Math.max(z1, lz) }
       const hx = (x1 - x0) * .47, hz = (z1 - z0) * .47, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, X = b.x + mx * c + mz * s, Z = b.z - mx * s + mz * c, r = Math.max(hx, hz)
       let rim = 1e9; for (const [u, v] of [[0, 0], [.75, .75], [-.75, .75], [.75, -.75], [-.75, -.75]]) { const t = topOf([k], X + u * hx * c + v * hz * s, Z - u * hx * s + v * hz * c); if (t > -1e8) rim = Math.min(rim, t) }
@@ -62,7 +63,7 @@ function firm(ctx: Ctx, blocks: Block[]) {
       // where the top climbs steeply the stone goes on above that box: a smaller box for every further 0.8 m
       if (!b.loose || r >= 1.6) { let was = '', last: { y1?: number } | null = null
         for (let y = rim; y < b.y1 - .7 && y < rim + 12; y += .8) {
-          let u0 = 99, u1 = -99, v0 = 99, v1 = -99; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const u = i / 4 * hx, v = j / 4 * hz; if (topOf([k], X + u * c + v * s, Z - u * s + v * c) > y + 1.4) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v) } }
+          let u0 = 99, u1 = -99, v0 = 99, v1 = -99; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const u = i / 4 * hx, v = j / 4 * hz; if (topOf([k], X + u * c + v * s, Z - u * s + v * c) > y + .95) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v) } }
           if (u1 < u0) break; const key = `${u0},${u1},${v0},${v1}`; if (key === was) { last!.y1 = y + .8; continue }
           const u = (u0 + u1) / 2, v = (v0 + v1) / 2, box = { kind: 'box' as const, x: X + u * c + v * s, z: Z - u * s + v * c, hx: (u1 - u0) / 2 + .1, hz: (v1 - v0) / 2 + .1, yaw: b.yaw, y0: y + .4, y1: y + .8, noClimb: true }; W.colliders.add(box); was = key; last = box
         } }
@@ -70,7 +71,7 @@ function firm(ctx: Ctx, blocks: Block[]) {
     if (big && (!b.loose || Math.min(b.w, b.d) > 1.6)) { const R = (b.w + b.d) * .6; for (let i = Math.floor((b.x - R) / C); i <= Math.floor((b.x + R) / C); i++) for (let j = Math.floor((b.z - R) / C); j <= Math.floor((b.z + R) / C); j++) { const q = i + ',' + j; let l = cells.get(q); if (!l) cells.set(q, l = []); l.push(b) } }
   }
   took.blocks.push(...blocks); let ax = 1e9, bx = -1e9, az = 1e9, bz = -1e9; for (const b of blocks) { ax = Math.min(ax, b.x - b.w - b.d); bx = Math.max(bx, b.x + b.w + b.d); az = Math.min(az, b.z - b.w - b.d); bz = Math.max(bz, b.z + b.w + b.d) }
-  W.platforms.add((x, z) => { if (x < ax || x > bx || z < az || z > bz) return -Infinity; const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return -Infinity; let h = -Infinity; for (const b of l) { const t = topOf(b.solids, x, z); if (t > h) h = b.tread ? t + .08 : t } return h })
+  W.platforms.add((x, z) => { if (x < ax || x > bx || z < az || z > bz) return -Infinity; const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return -Infinity; let h = -Infinity; for (const b of l) { const t = topOf(b.walk ??= b.solids.map(k => k.map(q => q.n[1] < .6 ? { ...q, d: q.d - b.bevel * .6 } : q)), x, z); if (t > h) h = b.tread ? t + .08 : t } return h })
 }
 
 export function raise(ctx: Ctx, grp: THREE.Object3D, name: string, f: Hill, o: Dress = {}): Block[] {
