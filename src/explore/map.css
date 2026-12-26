@@ -41,3 +41,5 @@
 .calm .mk-lead.now::before, .calm .mk-pin.lift button { animation: none }
 /* the offer at a site (src/explore/site.ts) */
 .shall { position: absolute; left: 50%; bottom: 112px; translate: -50% 24px; display: flex; align-items: center; gap: 12px; padding: 10px 16px 11px 12px; border-radius: var(--radius-s); background: var(--paper); color: var(--ink); box-shadow: var(--shadow); text-align: left; opacity: 0; pointer-events: none; transition: opacity .3s, translate .4s var(--spring) } .shall.on { opacity: 1; translate: -50% 0; pointer-events: auto } .shall:hover { background: var(--marigold) } .shall svg { width: 28px; height: 28px; flex: none } .shall b { display: block; font: 800 17px/1.200 var(--font) } .shall small { font: 600 14px/1.250 var(--font) } .panel-open .shall, .talking .shall { opacity: 0; pointer-events: none }
+/* bell posts of the wagon, and the wagon under way */
+.mk-stop { z-index: 1; pointer-events: none } .mk-stop svg { width: 22px; height: 22px } .mk-cart { z-index: 5; pointer-events: none } .mk-cart svg { animation: sway 1s infinite ease-in-out alternate }

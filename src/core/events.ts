@@ -15,6 +15,7 @@ export interface GameEvents {
   'space': { id: string }
   'petals': { total: number; delta: number }
   'valley:mend': { id: string; on: boolean }
+  /** a lane has all its lamps burning: src/explore/lanes.ts */ 'lane:lit': { id: string }
   /** open the big map with this place in the middle: explore listens */ 'map:show': { x: number; z: number }
   /** a lead has become new, open, done or hidden: src/core/leads.ts */ 'lead': { id: string; state: 'hidden' | 'new' | 'open' | 'done' }
   'quality': { quality: string }
