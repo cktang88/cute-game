@@ -12,6 +12,8 @@
 /* the sheet covers the window and keeps its shape; on an upright phone the house stays in the middle */
 .view { position: absolute; top: 0; margin-top: -1.2vh; aspect-ratio: 16 / 9; width: max(100vw, 177.78vh); left: 50%; transform: translateX(calc(max(100vw, 177.78vh) * -.5)) }
 @media (max-aspect-ratio: 5/4) { .view { left: 50%; width: 150vh; transform: translateX(-54vh) } }
+/* upright, the sheet lies lower and the sky over it goes on up, so that the title has a place of its own */
+@media (max-aspect-ratio: 3/4) { .view { width: 132vh; top: 14.5vh; transform: translateX(-47.5vh) } }
 .p { position: absolute; display: block; overflow: visible; opacity: 0; will-change: transform, opacity; transition: opacity .9s ease, transform 1.3s cubic-bezier(.2, .8, .3, 1); transform-origin: 50% 100% }
 .p.on { opacity: 1; transform: none }
 .up { transform: translateY(22%) } .fall { transform: scaleY(0); transform-origin: 50% 0; transition-duration: .4s, 2.2s } .fill { transform: scale(.82, .6); transform-origin: 60% 50% } .pour { transform: scaleY(.2); transform-origin: 50% 0; transition-duration: .8s, 2.4s }
@@ -21,18 +23,21 @@
 .arm { transform-origin: 20px -50px } .hero.on .arm, .walk.on .arm { animation: wave .7s 2.4s 5 alternate ease-in-out } @keyframes wave { from { transform: rotate(-5deg) } to { transform: rotate(11deg) } }
 .drift.on { animation: drift 7s 3s infinite alternate ease-in-out } .drift2.on { animation: drift 9s 3s infinite alternate-reverse ease-in-out } @keyframes drift { from { transform: none } to { transform: translateY(-5%) } }
 .turn.on { animation: turn 60s 1.5s infinite linear; transform-origin: 50% 50% } .sails { transform-origin: 50% 50% } @keyframes turn { to { transform: rotate(360deg) } }
-h1 { position: absolute; left: 0; right: 0; top: 4.5vh; margin: 0; text-align: center; font: 400 min(14.4vw, 19vh)/1 LoadTitle, 'Arial Black', sans-serif; color: var(--ink); text-shadow: .022em .018em 0 #b42156 } .night h1 { transition: color 1.6s } .night.lit h1 { color: var(--paper) }
-.keyline { position: absolute; inset: 12px; border: 2px solid #e4eee2; border-radius: 4px; opacity: .75; pointer-events: none; z-index: 3 }
+h1 { position: absolute; left: 0; right: 0; top: 4.5vh; margin: 0; text-align: center; font: 400 min(14.4vw, 19vh)/1 LoadTitle, 'Arial Black', sans-serif; color: var(--ink); text-shadow: .022em .018em 0 #b42156 } h1 span { display: inline } @media (max-aspect-ratio: 3/4) { h1 { font-size: min(25vw, 13.5vh); line-height: .86; top: 4vh } h1 span { display: block } } .night h1 { transition: color 1.6s } .night.lit h1 { color: var(--paper) }
+.keyline { position: absolute; inset: 12px; border: 2px solid #9fbcae; border-radius: 4px; transition: border-color 1.8s; pointer-events: none; z-index: 3 }
 /* the bank at the front: the flowers along it are the measure, and the words stand in it */
 .bank { position: absolute; left: 0; right: 0; bottom: 0; height: max(20vh, 158px); color: #e4eee2 } .bank > svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 112% }
 .row { position: absolute; left: 1.5vw; right: 1.5vw; top: 0; height: 0 }
 .f { position: absolute; --f: clamp(33px, 2.7vw, 58px); bottom: calc(var(--f) * -.55); width: var(--f); height: calc(var(--f) * 1.95); margin-left: calc(var(--f) * -.5); overflow: visible } .f .bud { transform-origin: 20px 30px } .f .stem { opacity: 1 }
 .f.b { position: absolute; transform: scale(.1); opacity: 0; transform-origin: 50% 38%; will-change: transform, opacity; transition: transform .7s cubic-bezier(.2, .8, .3, 1), opacity .25s } .f.b.on { transform: none; opacity: 1 }
-.words { position: absolute; left: 0; right: 0; top: 22px; bottom: 20px; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 4px; padding: 0 20px; text-align: center }
-.say { color: #f4b83a; font-size: clamp(16px, 1.35vw, 28px); min-height: 1.3em } .tip { font-size: clamp(19px, 1.85vw, 40px); line-height: 1.25; max-width: 30em; min-height: 2.5em; display: flex; align-items: center; text-wrap: balance; transition: opacity .22s } .tip.off { opacity: 0 }
+.words { position: absolute; left: 0; right: 0; top: 24px; bottom: 20px; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 4px; padding: 0 20px; text-align: center }
+.lit .keyline { border-color: #e4eee2 }
+.say { color: #14302f; background: #f4b83a; font: 400 clamp(12.500px, 1.12vw, 24px)/1.2 LoadTitle, 'Arial Black', sans-serif; text-transform: uppercase; letter-spacing: .05em; padding: .42em 1.1em .5em; border-radius: 3px; box-shadow: inset 0 0 0 2px #f4b83a, inset 0 0 0 3px #14302f66 } .say:empty { visibility: hidden } .tip { font-size: clamp(19px, 1.85vw, 40px); line-height: 1.25; max-width: 30em; min-height: 2.5em; display: flex; align-items: center; text-wrap: balance; transition: opacity .22s } .tip.off { opacity: 0 }
 kbd { font: inherit; font-size: .82em; line-height: 1; display: inline-block; padding: .18em .5em .24em; border-radius: 5px; background: #e4eee2; color: #14302f; margin: 0 .08em; vertical-align: .06em }
 .more { font-size: clamp(15.500px, 1.05vw, 23px); opacity: .85 } button { font: inherit; font-size: 19px; color: #fff4f1; background: #b42156; border: 0; border-radius: 5px; padding: 9px 20px 11px; cursor: pointer; margin-left: 14px } button:focus-visible { outline: 3px solid #f4b83a; outline-offset: 2px }
 @media (max-width: 700px) { .bank { height: max(27vh, 190px) } .f:nth-child(4n), .f:nth-child(4n+3) { display: none } button { display: block; margin: 8px auto 0 } }
-@media (max-height: 520px) { .words { top: 24px; bottom: 6px } .tip { min-height: 0; font-size: 18px } .more { display: none } h1 { font-size: 40px } .bank { height: 118px } }
-.grain { position: absolute; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .97 0 0 0 0 .92 0 0 0 -2.4 1.36'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.17'/%3E%3C/svg%3E") }
+/* a wide window sees less of the height: a lower bank, a smaller title, and the ground kept in sight */
+@media (min-aspect-ratio: 2/1) { .bank { height: max(14vh, 92px) } .view { top: calc(100vh - max(14vh, 92px) - 100vw * .4416) } h1 { font-size: 10.5vh; top: 3.6vh } .more, .mist.drift { display: none } .words { top: 14px; bottom: 18px } .tip { min-height: 1.3em; font-size: clamp(17px, 3vh, 34px); max-width: none } .say { font-size: clamp(11px, 1.9vh, 22px) } .keyline { inset: 8px } }
+.grain { position: absolute; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .97 0 0 0 0 .92 0 0 0 -2.4 1.36'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.1'/%3E%3C/svg%3E") }
+.edge * { fill: var(--paper) }
 .still .p, .still .f.b { transform: none !important; animation: none !important; transition: opacity .8s ease } .still .arm { animation: none !important }

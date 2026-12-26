@@ -1,3 +1,4 @@
+import { POSTS } from '../rock/hewn.ts'
 import { squeeze } from '../../core/squeeze.ts'
 import { topOf } from '../../critters/tops.ts'
 import type * as THREE from 'three'
@@ -77,10 +78,11 @@ export const floraSystems: System[] = [{
     host = (k, bag) => { const p = plants[k]; sow(k + ':guest', p, q === 'low', scene, bag, { radius: p.radius, bend: p.bend, cell: 14 }, far) }
     for (const k of ['daisy', 'poppy', 'buttercup'] as const) { const b = new Bag(); for (let i = 0; i < SEATS; i++) b.add(i * 20 - 120, -900, 0, 1, 0); sow('double:' + k, double(k), q === 'low', scene, b, { radius: 0.8, bend: 1, cell: 14 }, far); addDouble(k, all[all.length - 1]) }
     for (const [k, bag] of plantBags(q === 'high' ? 1 : q === 'medium' ? 0.75 : 0.42)) { const p = plants[k as PlantId]
-      if (/^(rock|stone|log)/.test(k)) for (let i = 0; i < bag.a.length; i += 8) if (Math.abs(bag.a[i + 1] - heightAt(bag.a[i], bag.a[i + 2])) < 0.6 && inBuilt(ctx, bag.a[i], bag.a[i + 1], bag.a[i + 2], older)) { bag.a[i + 1] = BURIED; bag.a[i + 3] = 0.001 }
+      if (/^(rock|stone|log|hewn)/.test(k)) for (let i = 0; i < bag.a.length; i += 8) if (Math.abs(bag.a[i + 1] - heightAt(bag.a[i], bag.a[i + 2])) < 0.6 && inBuilt(ctx, bag.a[i], bag.a[i + 1], bag.a[i + 2], older)) { bag.a[i + 1] = BURIED; bag.a[i + 3] = 0.001 }
       sow(k, p, q === 'low', scene, bag, { radius: p.radius, bend: p.bend, cell: 14, soft: !/^(rock|stone|log|stump|lily)/.test(k), shadow: q === 'low' ? undefined : p.shadow }, far)
-      const top = /^(rock|stone|log)/.test(k) ? topOf(p.lods[0].geo) : null, topAt = (i: number) => top!.at(bag.a[i], bag.a[i + 1], bag.a[i + 2], bag.a[i + 3], bag.a[i + 4], bag.a[i + 6], bag.a[i + 7])
+      const top = /^(rock|stone|log|hewn)/.test(k) ? topOf(p.lods[0].geo) : null, topAt = (i: number) => top!.at(bag.a[i], bag.a[i + 1], bag.a[i + 2], bag.a[i + 3], bag.a[i + 4], bag.a[i + 6], bag.a[i + 7])
       if (k.startsWith('rock') || k === 'stone') for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3]; if (bag.a[i + 1] !== BURIED && s > 0.45 && pathDist(bag.a[i], bag.a[i + 2]) > 2.3 + s) ctx.spaces.world.colliders.add({ kind: 'circle', x: bag.a[i], z: bag.a[i + 2], r: s * 0.85, y1: bag.a[i + 1] + s * 0.75, top: topAt(i) }) }
+      if (k.startsWith('hewn')) for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3], c = Math.cos(bag.a[i + 4]), n = Math.sin(bag.a[i + 4]); for (const [x, z, r, top] of POSTS[+k.slice(4)]) ctx.spaces.world.colliders.add({ kind: 'circle', x: bag.a[i] + (c * x + n * z) * s, z: bag.a[i + 2] + (c * z - n * x) * s, r: r * s, y1: bag.a[i + 1] + top * s, top: topAt(i) }) }
       if (k.startsWith('log')) for (let i = 0; i < bag.a.length; i += 8) { const s = bag.a[i + 3], yaw = bag.a[i + 4], hx = (k === 'log1' ? 3.4 : 2.7) * s; if (bag.a[i + 1] !== BURIED && pathDist(bag.a[i], bag.a[i + 2]) > 2.4 + hx) ctx.spaces.world.colliders.add({ kind: 'box', x: bag.a[i], z: bag.a[i + 2], hx, hz: 0.45 * s, yaw, y1: bag.a[i + 1] + 0.8 * s, top: topAt(i) }) } }
   },
 }, {

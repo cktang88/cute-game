@@ -39,3 +39,23 @@ export function bedspot(m: THREE.Object3D, dims: readonly [number, number, numbe
   const hz = -l / 2 + 0.5, pillow = mean(hz - 0.1, hz + 0.12, 0.14), top = mean(hz + 0.45, hz + 0.85, 0.14), H = 0.7 * size, hy = Math.max(pillow, top) + 0.2 * size, by = top + 0.15 * size, a = Math.min(0.5, Math.max(0, Math.atan2(hy - by, H - 0.27 * size))), tilt = Math.PI / 2 - a
   return { x, y: hy - H * Math.cos(tilt), z: hz + H * Math.sin(tilt), tilt, hipZ: hz + (H - 0.27 * size) * Math.sin(tilt), top, head: [x, hy, hz] }
 }
+
+export interface Blanket { p: Float32Array; n: Float32Array; u: Float32Array; i: number[]; /** `up` 0 folded back over the foot of the bed .. 1 drawn up to the chin; `breath` a little either way of 0. Moves the points of `g`, made from the arrays above in their order. */ lay(g: THREE.BufferGeometry, up: number, breath: number): void }
+/** A blanket as wide as the mattress: it lies on the bed as the bed is, flat along its edges, and rises over whoever is under it. In the space of the bed standing at its own origin. */
+export function blanket(m: THREE.Object3D, dims: readonly [number, number, number], q: Bedspot, size: number): Blanket {
+  const [w, , l] = dims, keep = m.parent, at = m.position.clone(), rot = m.rotation.clone(), hold = new THREE.Group(); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); hold.add(m); hold.updateMatrixWorld(true)
+  const chin = q.head[2] + 0.46 * size /* the paws lie on top of the hem */, foot = l / 2 - 0.12, T = trianglesIn(m, new THREE.Box3(new THREE.Vector3(-w / 2, q.top - 0.3, chin - 0.1), new THREE.Vector3(w / 2, q.top + 0.4, l / 2))); hold.remove(m); m.position.copy(at); m.rotation.copy(rot); keep?.add(m)
+  // the bed itself, felt out on a grid; a cloth bridges small dips and never sinks into a cushion
+  const GX = 25, GZ = 29, raw: number[] = [], half = Math.min(w / 2 - 0.05, 1.05); for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const h = outmost(T, 1, -half + 2 * half * i / (GX - 1), chin - 0.05 + (foot - chin + 0.05) * j / (GZ - 1), q.top + 0.3); raw.push(h > q.top - 0.16 ? h : q.top - 0.04) }
+  let bed = raw; for (let r = 0; r < 2; r++) { const was = bed; bed = was.map((h, k) => { const i = k % GX, j = (k - i) / GX; let s = 0, n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (i + a >= 0 && i + a < GX && j + b >= 0 && j + b < GZ) { s += was[k + a + b * GX]; n++ } return Math.max(raw[k], s / n) }) }
+  const under = (x: number, z: number) => { const u = Math.max(0, Math.min(GX - 1.001, (x + half) / (2 * half) * (GX - 1))), v = Math.max(0, Math.min(GZ - 1.001, (z - chin + 0.05) / (foot - chin + 0.05) * (GZ - 1))), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = i + j * GX; return (bed[k] * (1 - a) + bed[k + 1] * a) * (1 - b) + (bed[k + GX] * (1 - a) + bed[k + GX + 1] * a) * b }
+  const NX = 49, NZ = 45, N = NX * NZ, p = new Float32Array(N * 3), n = new Float32Array(N * 3), u = new Float32Array(N * 2), ix: number[] = []; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = i + j * NX; p[k * 3] = -half + 2 * half * i / (NX - 1); n[k * 3 + 1] = 1; u[k * 2] = p[k * 3]; u[k * 2 + 1] = (foot - chin) * j / (NZ - 1); if (i < NX - 1 && j < NZ - 1) ix.push(k, k + NX, k + 1, k + 1, k + NX, k + NX + 1) }
+  const S = (a: number, b: number, x: number) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
+  const height = (x: number, z: number, breath: number) => { // tummy first, then down to the toes; the cloth hangs in a wide soft slope
+    const d = (z - chin) / size, a = Math.abs(x - q.x) / size, tall = 0.5 * (1 - 0.3 * S(0.08, 0.4, d)) * (1 - S(0.3, 0.79, d)) + breath * 0.012, wide = 0.54 - 0.14 * S(0.3, 0.8, d), fold = 0.007 * Math.sin(x * 23 + z * 9) * S(0.1, 0.3, a) * (1 - S(0.5, 0.8, a))
+    return Math.max(0, tall) * size * (1 - S(0.2, wide, a)) + fold }
+  const lay = (g: THREE.BufferGeometry, up: number, breath: number) => { const P = g.attributes.position as THREE.BufferAttribute, near = foot - 0.3 + (chin - foot + 0.3) * up
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = i + j * NX, v = j / (NZ - 1), x = p[k * 3], z = near + (foot - near) * v, hem = 0.022 * (Math.min(1, j / 1.5) * Math.min(1, (NZ - 1 - j) / 1.5) * Math.min(1, i / 1.5) * Math.min(1, (NX - 1 - i) / 1.5)); P.setXYZ(k, x, Math.max(under(x, z), q.top - 0.1) + 0.004 + hem + height(x, z, breath), z) }
+    P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere() }
+  return { p, n, u, i: ix, lay }
+}

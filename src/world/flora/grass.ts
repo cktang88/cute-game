@@ -163,6 +163,9 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
   const meadow = meadowMap(), S2 = Math.SQRT2
   const clear = new THREE.DataTexture(clearMask, 1024, 1024, THREE.RedFormat); clear.needsUpdate = true; let seen = clearVersion()
   const tex = (t: THREE.DataTexture) => { t.needsUpdate = true; return t }, clearOut = WIDE ? tex(new THREE.DataTexture(wideMask, WIDE_SIZE, WIDE_SIZE, THREE.RedFormat)) : null
+  // What the ground outside the valley grows, the most in each eight metres: a tile on snow, rock or sand would be laid only for the shader to throw every blade away.
+  const CELL = 8, NB = WIDE_SIZE / CELL, most = new Uint8Array(NB * NB); if (WIDE) { const im = wideColour().image as { data: Uint8Array; width: number }, W = im.width, f = NB / W; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const v = im.data[(j * W + i) * 4 + 3], k = Math.floor(j * f) * NB + Math.floor(i * f); if (v > most[k]) most[k] = v } }
+  const bare = (x: number, z: number, T: number) => { const c = (v: number) => Math.min(NB - 1, Math.max(0, Math.floor((v + WIDE_SIZE / 2) / CELL))), r = T / 2 + 1.5; for (let j = c(z - r); j <= c(z + r); j++) for (let i = c(x - r); i <= c(x + r); i++) if (most[j * NB + i] > 9) return false; return true }
   const wide = WIDE ? { uWideH: { value: tex(new THREE.DataTexture(wideGrid() as Float32Array<ArrayBuffer>, WGRID, WGRID, THREE.RedFormat, THREE.FloatType)) }, uWideG: { value: wideColour() }, uWideM: { value: wideMeadow() }, uWideC: { value: clearOut } } : {}
   const levels: { tile: number; per: number; seg: number; wide: number; r: number[]; sward?: number }[] = [
     { tile: 2, per: 215, seg: 3, wide: 0.016, r: [-2, -1, 5.9, 8.3] }, { tile: 4, per: 58, seg: 2, wide: 0.0395, r: [5.2, 7.6, 10.5, 14] }, { tile: 4, per: 60, seg: 1, wide: 0.045, r: [10.5, 14, 21, 27] },
@@ -189,7 +192,7 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
       let n = 0; const n0 = Math.floor((e.x - far) / T), n1 = Math.floor((e.x + far) / T), m0 = Math.floor((e.z - far) / T), m1 = Math.floor((e.z + far) / T)
       for (let j = m0; j <= m1; j++) for (let i = n0; i <= n1; i++) {
         const x = (i + 0.5) * T, z = (j + 0.5) * T; const away = Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4; if (away && (!WIDE || Math.abs(x) > WIDE_HALF - 16 || Math.abs(z) > WIDE_HALF - 16)) continue
-        const gi = Math.round(z + HALF) * GRID + Math.round(x + HALF), y = away ? heightAt(x, z) : heightGrid[gi], d = Math.hypot(x - e.x, y - e.y, z - e.z); if (d - rad > far || d + rad < near || y < -1.5 || (d > 42 && T > 5 && under(x, z, T))) continue
+        const gi = Math.round(z + HALF) * GRID + Math.round(x + HALF), y = away ? heightAt(x, z) : heightGrid[gi], d = Math.hypot(x - e.x, y - e.y, z - e.z); if (d - rad > far || d + rad < near || y < -1.5 || (away && Math.abs(x) > HALF + T && bare(x, z, T)) || (away && Math.abs(z) > HALF + T && bare(x, z, T)) || (d > 42 && T > 5 && under(x, z, T))) continue
         let out = false; const m = rad + (0.6) + d * 0.03; for (let k = 0; k < 4; k++) { const p = pl[k], q = p.normal; if (q.x * x + q.y * y + q.z * z + p.constant < -m) { out = true; break } } if (out || n >= max) continue
         a[n * 3] = i * T; a[n * 3 + 1] = j * T; a[n * 3 + 2] = Math.floor(noise(i * 7.31, j * 3.77) * 2.999); n++ }
       geo.instanceCount = n; mesh.visible = n > 0; buf.clearUpdateRanges(); buf.addUpdateRange(0, n * 3); buf.needsUpdate = true })

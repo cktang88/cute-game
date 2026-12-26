@@ -1,3 +1,5 @@
 .sand-ui .house-wares { min-height: 100px } .sand-ware { width: 84px; text-align: center } .sand-ware .cell { position: relative; overflow: hidden; display: block; padding: 0 } .sand-ware .cell img { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); object-fit: contain; transform: none; margin: 0 }
 .sand-ware.on .cell { outline: 3px solid var(--marigold); outline-offset: -3px } .sand-n { position: absolute; right: 5px; bottom: 3px; font: 700 var(--t-s)/1 var(--font) }
 .sand-ui .house-hint .soft { color: inherit; opacity: .8 }
+/* the round buttons of a touch screen would lie on the tray */
+.house-decorating:has(.sand-ui) .tc-b { opacity: 0; pointer-events: none }

@@ -17,7 +17,7 @@ export const HOUSES: House[] = [
   { x: -67, z: -414, to: [-60, -430], w: 6.4, d: 4.8, h: 2.7, kind: 'hut', red: '#7a4a2e' }, { x: -21, z: -415, to: [-34, -424], w: 5.6, d: 4.8, h: 2.7, kind: 'bakery', red: '#a8322a' },
   { x: -10, z: -421, to: [-24, -432], w: 5.2, d: 4.4, h: 2.5, red: '#9c2e28' }, { x: -9, z: -393, to: [-19, -403], w: 6.2, d: 4.8, h: 2.9, red: '#ab3a2c' }, { x: -61, z: -391, to: [-50, -401], w: 5.6, d: 4.6, h: 2.6, red: '#962b27' }, { x: 7, z: -424, to: [12, -442], w: 5.4, d: 4.6, h: 2.6, red: '#a4352b' },
 ]
-export const RACK = { x: -62, z: -412 }, MAN = { x: -36, z: -411.5 }
+export const RACK = { x: -62, z: -412 }, MAN = { x: -28, z: -400 }
 export const LAMPS: P3[] = []
 const S = { bun: -1, buns: 0, /** how far the snow person had got before one could roll them oneself */ man: 0, knocks: 0 }, SMOKE: P3[] = []
 let gl: ReturnType<typeof glows> | null = null, smoke: ReturnType<typeof glows> | null = null

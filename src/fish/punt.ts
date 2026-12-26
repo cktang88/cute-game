@@ -25,7 +25,7 @@ function body() {
   return b.mesh(uber)
 }
 const oar = () => { const b = new Batch(9271); b.use('wood', '#c49a62'); b.push(0, 0, 0, 0, Math.PI / 2); b.cyl(0.026, 0.022, 2.05, 0, -0.55, 0, 8); b.use('wood', '#c8492f'); b.box(0.17, 0.5, 0.03, 0, 1.66, 0, 0, 0, 0, 0.012); b.pop(); const o = new THREE.Group(); o.add(b.mesh(uber)); return o }
-const ok = (x: number, z: number) => { const h = waterAt(x, z) - heightAt(x, z), J = JETTY; return h > 0.3 && canGo(x, z) && Math.hypot(x - J.x, z - 712) < 95 && z > 672 && !(z < J.end + 0.35 && z > J.z1 - 0.35 && Math.abs(x - J.x) < J.head + 0.3) && !(z <= J.z1 && Math.abs(x - J.x) < J.half + 0.35) && !(T.lit && Math.hypot(x - RAFT.x, z - RAFT.z) < 1.5) }
+const ok = (x: number, z: number) => { const h = waterAt(x, z) - heightAt(x, z), J = JETTY; return h > 0.3 && canGo(x, z) && Math.hypot(x - J.x, z - 712) < 95 && z > 672 && !(z < J.end + 0.35 && z > J.z1 - 0.35 && Math.abs(x - J.x) < J.head + 0.3) && !(z <= J.z1 && Math.abs(x - J.x) < J.half + 0.35) && Math.hypot(x - RAFT.x, z - RAFT.z) >= 1.5 }
 const pt = (o: THREE.Vector3, x: number, y: number, z: number) => o.set(x, y, z).applyMatrix4(g.matrixWorld)
 function pose(ctx: Ctx, dt: number) {
   const t = ctx.time, w = waterAt(S.x, S.z); S.y += ((w > -1e3 ? w : S.y) - S.y) * (dt ? 1 - Math.exp(-dt * 3) : 1); const k = settings.reducedMotion || S.on ? 0.35 : 1; g.position.set(S.x, S.y + 0.1 + 0.02 * k * Math.sin(t * 0.9), S.z); g.rotation.set(0.018 * k * Math.sin(t * 0.7), S.yaw, 0.022 * k * Math.sin(t * 0.83)); g.updateMatrixWorld(true)

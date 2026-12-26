@@ -37,7 +37,7 @@ export function coat(b: Body, l: CritterLook, P: Pieces) {
     for (const y of [0.455, 0.365, 0.275]) { const v = (0.535 - y) / 0.365, p = on(0.02, y, flare(v) + 0.022); P.add(at(new THREE.CapsuleGeometry(0.0075, 0.034, 3, 8).rotateZ(PI / 2), p.x, p.y, p.z), wood, trunk, 0.5); cord(along(-0.16, 0.2, 5, () => y, flare(v) + 0.017), 0.0032, C('#f3e3bd')) }
     for (const s of [1, -1]) cloth(s * 0.85 - 0.24, s * 0.85 + 0.24, 6, 3, () => [0.32, 0.268], (_a, v) => flare(0.62) + 0.013 + 0.006 * v, () => C('#f8c750'), 0.3, 0)
     for (const s of [1, -1]) { // short wide sleeves
-      const r = Math.max(...d.parts.filter(q => q.tag === 'arm').map(q => q.r[0])) + fluff + 0.012, A = s > 0 ? B.armL : B.armR, F = s > 0 ? B.foreL : B.foreR, pts = [[0.115, 0.497], [0.16, 0.49], [0.2, 0.477], [0.235, 0.463], [0.262, 0.455]].map(([x, y]) => V(s * x, y, 0.004 + x * 0.03))
+      const r = Math.max(...d.parts.filter(q => q.tag === 'arm').map(q => q.r[0])) + fluff + 0.012, A = s > 0 ? B.armL : B.armR, F = s > 0 ? B.foreL : B.foreR, pts = [[0.115, 0.501], [0.16, 0.504], [0.2, 0.506], [0.235, 0.508], [0.262, 0.511]].map(([x, y]) => V(s * x, y, 0.004 + x * 0.03))
       P.add(tube(pts, q => r * (0.92 + 0.22 * q), 9, 12), (x) => Math.abs(x) > 0.25 ? dark : c, (x) => { const u = Math.abs(x), k = sm(u, 0.12, 0.17), f = sm(u, 0.215, 0.255); return { bones: [B.chest, A, F, 0], weights: [1 - k, k * (1 - f), k * f, 0] } }, 0.3) }
   } else if (kind === 'apron') { // linen, clay everywhere that hands go
     const linen = C('#e9dcc2'), clay = C('#b0623c'), old = C('#cfa184'), edge = C('#7f9a94'), smear = (a: number, y: number) => { const n = Math.sin(a * 9 + y * 31) * Math.sin(a * 5 - y * 47 + 1.7); return sm(n, 0.32, 0.6) * (y < 0.4 ? 0.85 : 0.35) }

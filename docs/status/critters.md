@@ -13,6 +13,11 @@ All of it is on its own feet: no land's ground is needed, everything can be met 
 - **audio, please:** a hummed tune of five notes for the player and a very low, slow answer from the moss-back (today `talk` at other pitches: 0.92 up, and 0.36); its footfall (now `step-dirt` at 0.55); crab claws clicking, and small feet on sand.
 - **Paused:** snow owlets. The creatures save nothing by themselves. No real player has met any of them.
 
+## Arms keep their length
+The owner: "fix the new arms stretch texture". Measured on twelve animals (`node tools/arms.mjs`): the longest arm was 35 to 43 % too long in work gestures and up to 17 % in the wave; now 2 % at most. The skin pulled up from the flank in a wave: worst half per cent of the edges 2.9 to 6.7 times their length, now 1.8 to 2.9; the 95th hundredth hardly changed (1.4 to 2.4, now 1.5 to 1.9). The limit of the test is 3. Shapes are as they were; the bodies are now made with the arms held level, so that arm and flank share no skin. Paws stay out of the head in every gesture but eating, the cup and the lens. Pictures: `docs/media/arms-wave.jpg` (left before, right after). Not looked at: keepers' own animals (puffin, sloth, beaver, cow, koala, bear), and climbing in the world, where the paws may now rest a little below the ledge.
+
+**Since then:** the bed's own blanket lies over the sleeper, flat along its edges, hem under the paws (`blanket()` in `perch.ts`; looked at on the feather bed only, with red panda, bunny, frog, otter: `docs/media/bed.jpg`). On skis and board the knees bend from a pace of 0.1 to 0.35 up, the lean shows from behind, and the tail swings out against the turn (`node tools/snow.look.mjs <folder> behind behindboard`).
+
 ## The view (settings.calmCamera, on by default: never undo)
 Checked in water, leaving it, gliding, climbing, slopes, hops, the village and turning indoors, at 60, 30 and 20 frames: `node tools/comfort.mjs`, `comfort-all.mjs`, `indoor.mjs`. Turning of its own at most 24 degrees a second, no zoom anywhere; over crates 0.9 m/s where it was 22; indoors turning fast 17 m/s at 60 frames where it was 41; 0 of 68,000 views outside a wall. Left over: running downhill still nods most (12.8 m/s2); at 20 frames indoors 29 frames above 22 m/s. Not measured: stairs, wagon, a real person.
 
