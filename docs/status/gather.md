@@ -165,3 +165,6 @@ Blind player eight, in critters' new garden view: eight of eight squares as plan
 - Along all twelve roads on alternate sides, nowhere more than 30 m without one; some further out for those who leave the road. `shore.ts` keeps, draws and hands them out. The ground is cleared under each.
 - Uses: mushrooms and strawberries to eat, bake, sell; the others for shelves and the stall.
 
+## Rare finds, seen from afar
+- Player seven passed five of six at 2 to 17 m. Bigger models, wings and halos alone still drowned among the flowers. Now each stands in a narrow shaft of light with dust climbing in it (`shafts` in `halo.ts`, fades out within 13 m), on a mossy hummock of its own with no other flower on it, a third larger than it is in the bag; five butterflies circle over it, a sixth flies out to you, turns in front of you and goes back; two notes from 26 m; all have a glow after dark. No mark on the map.
+
