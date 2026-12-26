@@ -13,6 +13,7 @@ import { wideReady } from '../world/wide/ground.ts'
 import { setupLead } from './lead.ts'
 import { puntTest, puntTick, setupPunt } from './punt.ts'
 import { setupSites } from './sites.ts'
+import { fireTest, fireTick, setupFire } from './fire.ts'
 import { setupStrand, strandTest, strandTick } from './strand.ts'
 import { bestYaw, depthAt } from './water.ts'
 export { FISH, fishLog } from './log.ts'
@@ -27,7 +28,7 @@ export const fishSystem: System = {
   setup(ctx: Ctx) {
     fishLog.setup(ctx.save); ctx.items.register(KINDS.map(k => ({ id: k.id, name: k.name, category: 'fish' as const, desc: k.desc, value: k.value, rarity: k.rarity, color: k.skin.side, build: () => { const g = new THREE.Group(), f = fishModel(k.id); f.position.y = k.cm[1] / 100 * k.shape.deep * 0.5; g.add(f); return g } })))
     ctx.items.register(([['boot', 'The right boot', 'It has dried out nicely. It is waiting to be asked for.', '#5a4030'], ['bottle', 'A bottle, with post', 'The note is inside. It said what it had to say.', '#8fb79a']] as const).map(([f, name, desc, color]) => ({ id: 'fish-' + f, name, category: 'keepsake' as const, desc, value: 0, rarity: 1 as const, color, build: () => { const g = new THREE.Group(), m = buildFind(f, ctx.items, ''); m.position.y = f === 'boot' ? 0.42 : 0.17; g.add(m); return g } })))
-    play = new Play(ctx); setupStrand(ctx); setupPunt(ctx, play); sites = setupSites(ctx, play); setupLead(ctx)
+    play = new Play(ctx); setupStrand(ctx); setupPunt(ctx, play); setupFire(ctx); sites = setupSites(ctx, play); setupLead(ctx)
     // what used to be in the game and may still be in a save, in the bag or in a tank: it is something else now
     for (const o in OLD) ctx.items.family(o, id => id === o && ctx.items.has(OLD[o]) ? { ...ctx.items.get(OLD[o]), id } : null)
     if (wideReady()) net = new Net(ctx)
@@ -37,8 +38,8 @@ export const fishSystem: System = {
     dev({ group: 'Fishing', label: 'Rods', find: 'rod cast river bridge pier', actions: Object.fromEntries(sites.sites.map((s, i) => [s.spot.at.replace(/^the /, ''), () => go(i)])) }, { group: 'Fishing', label: 'Sea glass net', find: 'saltings beach flats', actions: { Go: () => { play.stop(); ctx.player.teleport(RACK.x + 0.3, RACK.z + 1.4, 0) } } }, { group: 'Fishing', label: 'Own rod', state: () => fishLog.rod ? 'in the bag' : 'not yet', actions: { Give: () => { fishLog.rod = true }, 'Take away': () => { fishLog.rod = false } } },
       { group: 'Fishing', label: 'Bite', state: () => play.force.now ? 'at once' : 'as usual', actions: { 'At once': () => { play.force.now = !play.force.now }, 'Simple way': () => { settings.easyFishing = !settings.easyFishing } } },
       { group: 'Fishing', label: 'Next fish', find: KINDS.map(k => k.name).join(' '), state: () => play.force.kind ? [...KINDS, ...FINDS].find(k => k.id === play.force.kind)!.name : 'whoever comes', actions: { ...Object.fromEntries([...KINDS, ...FINDS].map(k => [k.name, () => { play.force.kind = k.id }])), Anyone: () => { play.force.kind = undefined } } }, { group: 'Fishing', label: 'Records', state: () => `${fishLog.kinds} kinds, ${fishLog.total} fish`, actions: { Clear: () => fishLog.reset() } })
-    ;(globalThis as Record<string, unknown>).__fish = { play, sites, fishLog, KINDS, net, strand: strandTest, punt: puntTest }
+    ;(globalThis as Record<string, unknown>).__fish = { play, sites, fishLog, KINDS, net, strand: strandTest, punt: puntTest, fire: fireTest }
   },
-  update(ctx, dt) { for (const o in OLD) { const n = ctx.inventory.count(o); if (n && ctx.items.has(OLD[o])) { ctx.inventory.remove(o, n); ctx.inventory.petals += n * ctx.items.get(OLD[o]).value } } play.update(dt); sites.tick(); net?.tick(); strandTick(ctx, dt); puntTick(ctx, dt) },
+  update(ctx, dt) { for (const o in OLD) { const n = ctx.inventory.count(o); if (n && ctx.items.has(OLD[o])) { ctx.inventory.remove(o, n); ctx.inventory.petals += n * ctx.items.get(OLD[o]).value } } play.update(dt); sites.tick(); net?.tick(); strandTick(ctx, dt); puntTick(ctx, dt); fireTick(ctx, dt) },
 }
 export const fishSystems: System[] = [fishSystem]
