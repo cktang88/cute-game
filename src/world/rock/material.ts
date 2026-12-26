@@ -2,12 +2,12 @@
 import * as THREE from 'three'
 import { ATMOS_GLSL } from '../atmos.ts'
 import { GROUND_GLSL, groundUniforms } from '../groundcolor.ts'
-import { TILE_GLSL, grain } from './grain.ts'
+import { TILE_GLSL, grain, grit } from './grain.ts'
 
 export interface Palette { top: string; side: string; under: string; warm: string; moss: string }
 export const PALETTES = {
-  valley: { top: '#e0d6c2', side: '#9c9a9d', under: '#565c82', warm: '#b59c80', moss: '#5f8030' },
-  boulder: { top: '#c3baa9', side: '#8b8b8c', under: '#525a78', warm: '#a08d72', moss: '#5f8030' },
+  valley: { top: '#e0d6c2', side: '#9c9a9d', under: '#646985', warm: '#b59c80', moss: '#5f8030' },
+  boulder: { top: '#c3baa9', side: '#8b8b8c', under: '#666a7c', warm: '#a08d72', moss: '#5f8030' },
   chalk: { top: '#f4efe2', side: '#d5d0c8', under: '#9fa3b8', warm: '#dcc9a6', moss: '#8aa84a' },
   amber: { top: '#e8b182', side: '#c0704a', under: '#7a4152', warm: '#d98a4e', moss: '#a9a24a' },
   heath: { top: '#9c98a0', side: '#6c6876', under: '#45425a', warm: '#83707a', moss: '#7d8a45' },
@@ -27,27 +27,28 @@ vec3 stonePaint(vec3 p, vec3 N, vec4 s, float tone){
   // weathered relief: broad dents, then a grain that lies along the beds
   float Y = p.y + wob + p.x * .10 - p.z * .06, e = .16; vec3 a = p * vec3(.62, 1.05, .62) + wob * .3;
   float h0 = sN(a); vec3 g0 = vec3(sN(a + vec3(e, 0., 0.)), sN(a + vec3(0., e, 0.)), sN(a + vec3(0., 0., e))) - h0;
-  vec4 t1 = sTile(p, N, Y, 3.), t2; float d1 = sDeep; t2 = sTile(p.zyx * 1.0 + 4.7, N.zyx, Y * 1.03 + .9, .83); float d2 = sDeep * close; t2 *= close; // the same tile again, small, for whoever stands close
-  float h1 = clamp(.5 + t1.w * 1.6 + t2.w * .6, 0., 1.), stand = (h0 - .5) * .40 + (h1 - .5) * .55;
-  sNrm = normalize(N - g0 * .30 - t1.xyz * 1.7 - t2.zyx * .55);
+  float d1; vec4 t1 = sWorn(p, N, Y, s.x * smoothstep(.35, .6, sN(p * .8 + 3.)), sN(p * vec3(.22, .22, .22) + 50.), sN(p * vec3(.42, .6, .42) + 20.), close, d1);
+  float h1 = clamp(.5 + t1.w * 1.6, 0., 1.), stand = (h0 - .5) * .40 + (h1 - .5) * .55;
+  sNrm = normalize(N - g0 * .30 - t1.xyz);
   vec3 c = mix(uUnder, uSide, smoothstep(-.50, .0, sNrm.y)); c = mix(c, uTop, smoothstep(.12, .62, sNrm.y));
   c = mix(c, uWarm, smoothstep(.42, .75, sN(p * .16 + 31.)) * .45); c *= .88 + .20 * tone;
   float bed = sN(vec3(p.x * .12, (p.y + wob + p.x * .10 - p.z * .06) * 1.35, p.z * .12)); c *= mix(.90, 1.08, smoothstep(.30, .70, bed)); // beds, a shade apart
-  c *= (1. + stand * .34); c *= 1. - .34 * d1 - .30 * d2; // what stands out is rubbed light, what lies back keeps its dirt
+  { float a = sN(p * vec3(1.1, 1.9, 1.1) + 60.) * .55 + sN(p * vec3(4.1, 6., 4.1)) * .28 + sN(p * 13.) * .17; c *= mix(1., .90 + .20 * smoothstep(.38, .49, a) , .35 + .35 * near) * mix(1., .93 + .14 * smoothstep(.52, .55, a), near); } // patches with an edge to them, where a skin came away
+  c *= (1. + stand * .34); c *= 1. - .42 * d1; // what stands out is rubbed light, what lies back keeps its dirt
   c *= mix(.95, 1.08, smoothstep(.45, 1., s.y)); c = mix(c * mix(vec3(.68, .68, .84), vec3(.50, .68, .42), smoothstep(.20, .0, s.y + (h0 - .5) * .16) * .85), c, smoothstep(-.02, .46, s.y)); // light above, cool below, green thrown up from the grass at the very foot
   if (uAtmos[0].y > 0.) c *= mix(vec3(.70, .74, .98), vec3(1.13, 1.07, .96), smoothstep(-.25, .45, dot(sNrm, uAtmos[0].xyz))); // a painter's shade side
   c = mix(c, uTop * 1.04, s.x * .55 * smoothstep(-.5, .4, N.y) * smoothstep(.30, .60, h1 * .6 + h0 * .4)); // rubbed shoulders
   { float l = smoothstep(.56, .64, sN(p * .42 + 90.) * .7 + sN(p * 2.7 + 11.) * .3 + (h1 - .5) * .22) * smoothstep(-.35, .15, N.y); c = mix(c, mix(vec3(.55, .56, .36), uTop, .35) * (.8 + .35 * h1), l * .50 * uMossy); } // a soft bloom of lichen
   sOpen = mix(.34, 1., s.w); c *= mix(vec3(.56, .52, .66), vec3(1.), s.w);
-  float soak = uWet.z > 0. ? smoothstep(uWet.z, uWet.z * .45, distance(p.xz, uWet.xy) + (sN(p * .5) - .5) * 9.) : 0.; c *= mix(vec3(1.), vec3(.42, .47, .58), soak); sRough = mix(.93, .42, soak);
-  float mo = smoothstep(.60, .84, sNrm.y + (sN(p * .9) - .5) * .55 + (h1 - .5) * .35) * uMossy; mo = max(mo, smoothstep(.50, .66, sN(p * 1.3 + 7.)) * smoothstep(.80, 1.02, s.y + (h0 - .5) * .3) * smoothstep(-.3, .2, N.y) * uMossy * .8); c = mix(c, uMoss * (.55 + .65 * h1), mo);
+  float soak = uWet.z > 0. ? smoothstep(uWet.z, uWet.z * .45, distance(p.xz, uWet.xy) + (sN(p * .5) - .5) * 9.) : 0.; c *= mix(vec3(1.), vec3(.42, .47, .58), soak); sRough = mix(1., .46, soak);
+  float mo = smoothstep(.50, .74, sNrm.y + (sN(p * .9) - .5) * .55 + (h1 - .5) * .35) * uMossy; mo = max(mo, smoothstep(.50, .66, sN(p * 1.3 + 7.)) * smoothstep(.80, 1.02, s.y + (h0 - .5) * .3) * smoothstep(-.3, .2, N.y) * uMossy * .8); c = mix(c, uMoss * (.55 + .65 * h1), mo);
   return c;
 }`
 export function stoneMaterial(pal: Palette = PALETTES.valley, mossy = 0, wet: readonly number[] = [0, 0, 0]) {
-  const m = new THREE.MeshStandardMaterial({ roughness: .93, metalness: 0 }), col = (h: string) => ({ value: new THREE.Color(h) }); m.name = 'stone'
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), col = (h: string) => ({ value: new THREE.Color(h) }); m.name = 'stone'
   const u = { uTop: col(pal.top), uSide: col(pal.side), uUnder: col(pal.under), uWarm: col(pal.warm), uMoss: col(pal.moss), uMossy: { value: mossy }, uWet: { value: new THREE.Vector3(...wet) } }
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, u, { uGrain: grain })
+    Object.assign(s.uniforms, u, { uGrain: grain, uGrit: grit })
     s.vertexShader = 'attribute vec4 aStone; varying vec4 vStone; varying vec3 vSP, vSN; flat varying float vFace;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vStone = aStone; vFace = aStone.z; { mat4 sm = modelMatrix;
       #ifdef USE_INSTANCING
