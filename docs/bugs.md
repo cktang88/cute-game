@@ -122,6 +122,8 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U24 | "Houses" is not understood | The bar | 2 | ui with house | now "Move house"; four pictures, one wide button each, "You live here"; told once after the first choice |
 | U25 | Notices leave by the wall clock: on a slow machine they are gone after a few pictures | A machine that draws 5 pictures a second | 2 | ui, found by play's fresh player | fixed: they stay by the game's own time |
 | U26 | "19 in all" in the bag, while the tiles add up to more (also P12) | Pick seed heads and wild flowers, open the bag | 3 | ui, found by two fresh players | fixed: the wild tile counts too |
+| U27 | The Fish page opens on a giant shape nobody has met, one's own fish far below; lengths rounded; the picture at the side empty for long | Catch three fish, open Notes, Fish | 2 | ui, found by fishing's fresh player | fixed: one's own first and to their own scale, halves of a centimetre, the side picture drawn first |
+| U28 | A letter's banner stays too long and comes back after fishing | Fish while a letter arrives | 2 | ui, found by three fresh players | fixed: 8 s, once; the number on the button stays. The distance under the corner map is hidden while fishing |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
