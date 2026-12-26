@@ -96,10 +96,10 @@ vec3 iceColour(vec3 P, vec3 V, float dist, float dep, vec3 sky, vec3 sunE, vec3 
   // the sky in it, soft as on a breathed-on glass
   vec3 N = normalize(vec3((n0.x - .5) * .05 + (n1.x - .5) * .045, 1., (n0.y - .5) * .05 + (n1.y - .5) * .045)), R = reflect(-V, N); R.y = abs(R.y) + .012; R = normalize(R);
   float F = (.045 + .80 * pow(1. - max(dot(N, V), 0.), 4.)) * (1. - .6 * min(mark, 1.)) * (1. - drift); vec3 mir = (skyBase(R) + skyBase(normalize(R + vec3(0., .12, 0.)))) * .5; { vec4 k = (skyClouds(R) + skyClouds(normalize(R + vec3(.07, .05, .03))) + skyClouds(normalize(R + vec3(-.05, .09, -.06)))) * .23; k.rgb = mix(k.rgb, vec3(dot(k.rgb, vec3(.333))) * vec3(.90, 1., 1.14), .65); mir = mir * (1. - k.a) + k.rgb; }
-  if (uAur.x > .005) mir += (auroraAt(R, 12, .3 + .4 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) * .75 + auroraSoft(R)) * 1.7;
-  mir = mix(mir, light * vec3(.10, .13, .20), smoothstep(.20, .06, R.y) * .55); // the fells stand round it
+  if (uAur.x > .005) mir += (auroraAt(R, 12, 2.6) * .8 + auroraSoft(R)) * 1.7;
+  mir = mix(mir, light * vec3(.10, .13, .20), smoothstep(.34, .05, R.y) * .6); // the fells stand round it
   // whoever stands on it stands in it too, upside down and blurred
-  vec2 to = uWho.xz - P.xz; float tt = dot(to, R.xz) / max(dot(R.xz, R.xz), 1e-4), yy = R.y * tt, off = length(to - R.xz * tt), me = tt > 0. ? smoothstep(.46, .22, off + .10 * smoothstep(.35, .15, abs(yy - .5))) * smoothstep(1.30, 1.0, yy) * uWho.w : 0.; mir = mix(mir, light * mix(vec3(.30, .11, .05), vec3(.62, .22, .07), smoothstep(.4, .7, yy)), me); F = max(F, me * .42 * (1. - drift));
+  vec2 to = uWho.xz - P.xz; float tt = dot(to, R.xz) / max(dot(R.xz, R.xz), 1e-4), yy = R.y * tt, off = length(to - R.xz * tt), me = tt > 0. ? smoothstep(.12, -.10, off - mix(.22, .36, smoothstep(.36, .62, yy))) * smoothstep(1.30, 1.0, yy) * uWho.w : 0.; mir = mix(mir, light * mix(vec3(.30, .11, .05), vec3(.62, .22, .07), smoothstep(.4, .7, yy)), me); F = max(F, me * .42 * (1. - drift));
   col = mix(col, mir, min(F, .82)); col *= 1. - .55 * uWho.w * exp(-dot(to, to) * 9.);
   float nh = max(dot(normalize(N + vec3(n1.x - .5, 0., n1.y - .5) * .05), normalize(V + uKeyDir)), 0.); col += sunRaw * (pow(nh, 260.) * .9 + pow(nh, 30.) * .035) * (1. - drift) * mix(1., .6, uMoonKey);
   vec3 lg = mix(light, vec3(dot(light, vec3(.2126, .7152, .0722))) * vec3(.95, 1., 1.12), .55 * (1. - day)); return mix(col, vec3(.70, .79, .95) * lg * (.9 + .2 * n1.z), drift * .92);

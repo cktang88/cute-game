@@ -10,7 +10,7 @@ const P: [string, string, string][] = [
   ['#f2a83c', '#b04c58', '#ff9038'], // maple
   ['#8fbc5c', '#3a8478', '#acd050'], // elder
   ['#6c8733', '#3a6638', '#8a9a34'], // moss tufts
-  ['#b3bd90', '#6d8f7e', '#a3a468'], // tamarisk: grey green, and little light comes through
+  ['#98b25c', '#3f6d58', '#a3a468'], // tamarisk: grey green, and little light comes through
   ['#86ab62', '#3a7468', '#8fae50'], // shore pine: deep, not lime against the sun
   ['#86b25c', '#2f6f6a', '#c4d846'], // tower cedar: dark within, and lit through like stained glass against the sun
   ['#8b9f55', '#33584a', '#8f9a40'], // hawthorn: olive, dark at heart
