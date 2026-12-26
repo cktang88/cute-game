@@ -24,12 +24,12 @@ function furnish() {
   put('rug-rope', ID, TX - 0.1, 0.35); const t = put('bistro-table', ID, TX - 0.1, 0.35); put('rope-chair', ID, TX - 0.98, 0.42, 88); put('rope-chair', ID, TX + 0.78, 0.3, -92); on(t, 'ship-lantern', 0.0, -0.16, 20); on(t, 'cup-on-table', -0.2, 0.05, 60); on(t, 'cup-on-table', 0.2, 0.04, -70)
   by('keepers-bunk', 248, 0.92, {}, 90); by('wood-stove', STOVE, 0.42); by('_weight-case', 334, 0.29); by('fire-tools', STOVE - 13, 0.24); by('_slippers', 268, 1.86, {}, 150)
   by('_log-desk', 188, 0.42); by('harbour-chair', 186, 1.02, {}, 172)
-  by('_lamp-stores', 143, 0.42); const c = by('sea-chest', 116, 0.56); on(c, '_chess', -0.18, 0, 12); by('log-basket', 95, 0.5); by('boots', 41, 1.12, {}, 10)
+  const l = by('_lamp-stores', 143, 0.42); on(l, 'book-stack', -0.3, 0, 8); on(l, 'shell-bowl', 0.22, 0.02, 30); const c = by('sea-chest', 116, 0.56); on(c, '_chess', -0.18, 0, 12); by('log-basket', 95, 0.5); by('boots', 41, 1.12, {}, 10)
   pin('_oilskins', 26, 0.62, 1.1); pin('_bay-chart', 157, 1.32, 0.6)
   // eleven keepers going up with the stair, and a nail
   let k = 0; for (const a of [44, 55, 66, 112, 122, 132, 142, 152, 206, 216, 226]) pin(`_keeper-${k++}`, a, a < 200 ? stepAt((a - 38) / 11.7).y + 0.86 + (k % 3) * 0.05 : 1.62 + (k % 2) * 0.2, 0.2); pin('_keeper-space', 236, 1.72, 0.2)
-  put('float-cluster', ID, TX, 0, 10, { y: 4.2 })
-  const off = ctx.clock.hour > 7.5 && ctx.clock.hour < 17; pin('sconce-brass', 200, 1.5, 0.2).off = off; pin('sconce-brass', 291, 1.5, 0.2).off = off
+  put('float-cluster', ID, TX, 0, 10, { y: 4.2, off: true })
+  const off = ctx.clock.hour > 7.5 && ctx.clock.hour < 17; pin('sconce-brass', 291, 1.5, 0.2).off = off
 }
 // ---------------------------------------------------------------- the clockwork
 const W = { up: 0.35, to: 0.35, tick: 0 }, moving = new THREE.Group(); let weight: THREE.Group | null = null, chain: THREE.Mesh | null = null, crank: THREE.Group | null = null
@@ -41,7 +41,7 @@ function clockwork() {
 }
 /** The chain is one long piece whose top runs up into the case. */
 const set = () => { const y = CASE.low + (CASE.top - CASE.low) * W.up; weight!.position.y = y; const c = chain!.parent!; c.position.y = y + 0.39; c.scale.y = 1; chain!.geometry.setDrawRange(0, Math.max(0, Math.min(90, Math.floor((4.0 - y - 0.39) / 0.035))) * (chain!.geometry.index!.count / 90)); crank!.rotation.x = -W.up * 44 }
-const LOG = ['"Wind south-west. Lamp lit at dusk. No answer."', '"Fog. Rang the bell for an hour. A gull came."', '"Lamp lit at dusk. No answer. Soup."', '"Clear. Counted the lights on the far shore: none, as yesterday."', '"The sea is still out. I have written to it."', '"Polished the mirror. Somebody ought to look into it and it had better be clean."', '"Laid two places again. It is easier than explaining."', '"Lamp lit at dusk. Thought I saw one blink. It was a crab."', 'The next line has been started, with the date, and left.']
+const LOG = ['"Visitors: none. Made two coffees."', '"Wind south-west. Lamp lit at dusk. No answer."', '"Fog. Rang the bell for an hour. A gull came."', '"Lamp lit at dusk. No answer. Soup."', '"Clear. Counted the lights on the far shore: none, as yesterday."', '"The sea is still out. I have written to it."', '"Polished the mirror. Somebody ought to look into it and it had better be clean."', '"Laid two places again. It is easier than explaining."', '"Lamp lit at dusk. Thought I saw one blink. It was a crab."', 'The next line has been started, with the date, and left.']
 const FACES = ['Eleven keepers, in black paper. All of them are looking out of the window.', 'Keeper number three was a hare and is said to have rung the bell too fast.', 'After the eleventh there is a nail, and a pencil line round where the next one goes.']
 let face = 0, page = 0, settle = 0
 // ---------------------------------------------------------------- in and out
@@ -59,6 +59,7 @@ function jobs() {
   const f = stepAt(0), [x, z] = [TX + Math.sin(f.a - 0.16) * (TR - 0.7), Math.cos(f.a - 0.16) * (TR - 0.7)]; add(x, 0, z, 0.95, () => at?.gallery ? 'Up to the lamp' : 'Look up the stair', () => { if (at?.gallery) void leaveLighthouse(ctx, true); else ctx.ui.toast(`${STEPS} steps here, and about sixty after that.`) }, 0.5)
   { const [cx, cz] = spot(334, 0.7); add(cx, 0.9, cz, 1.0, () => W.up > 0.93 || W.to > W.up ? null : 'Wind the clockwork', () => { W.to = Math.min(1, W.up + 0.36); void ctx.player.act('crank', new THREE.Vector3(...[cx, 1, cz] as [number, number, number])) }, 0.45) }
   { const [x, z] = spot(216, 0.5); add(x, 1.5, z, 1.0, () => 'Look at the keepers', () => ctx.ui.toast(FACES[face++ % FACES.length]), 0.2) }
+  { const [x, z] = spot(276, 1.3); add(x, 1.6, z, 0.8, () => 'Read the flags', () => ctx.ui.toast('S, O, U, P. It can be read from two miles out to sea.'), 0.1) }
   { const [x, z] = spot(116, 0.8); add(x, 0.6, z, 1.0, () => 'Look at the game', () => ctx.ui.toast(['Black to move. The keeper is also black, and is thinking.', 'White is losing, and says it is the light.'][face++ % 2]), 0.3) }
   add(spot(188, 0.8)[0], 0.8, -2.2, 1.2, () => 'Read the log', () => { ctx.ui.toast(LOG[page++ % LOG.length]); ctx.audio.play('ui-open') }, 0.4)
 }

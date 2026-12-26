@@ -117,3 +117,8 @@ All exported from `src/house/use.ts`.
 - `plan.ts`: `away(id)` for rooms that are not in the house, `round` on a room, `within(room, x, z, margin)` for the nearest point inside.
 - Not in the normal game until explore opens the door. Developer mode has it: House, "The lighthouse, inside".
 - First judge: layout 6, day 5, evening 7, materials 5.5, construction 5, story 5, an evening there 6.5. Since then: sun through the door, stair string, keepers, chess, coats, bed away from the stove.
+- Second judge: layout 6, day 5.5, evening 6, materials 5.5, construction 5, story 6.5, an evening there 6.5. Since then: a darker evening with fewer lamps, plastered window reveals, signal flags on the wall that spell SOUP, a fuller chart and shelf. Not judged since. Not passed.
+
+## The first room, and what is not for sale yet
+- **The first extra room costs 120 petals and no materials**, whichever it is. After that the prices are as before. `bill(id)`, `firstRoom()` and `missing(ctx, id)` in `rooms.ts`. The plan says what is missing and where it comes from, and the button answers instead of being dead.
+- **The Saltings set is not in the catalogue** until the Saltings have been found. Developer mode shows it always. What somebody owns stays theirs.
