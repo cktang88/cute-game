@@ -6,7 +6,7 @@ import { settings } from '../core/settings.ts'
 import { look } from './input.ts'
 import { MOVE } from './moves.ts'
 import { around, roundRoom, beyond, hold, pivot, place, rise, round, tether } from './indoor.ts'
-import { setVeil } from './veil.ts'
+import { setVeil, sight } from './veil.ts'
 import { env, newFrame, social, Spring } from './rig.ts'
 
 /** With the steady camera: a point for the lens to keep to while the player moves freely, as when bouncing on something. Whoever sets it moves `at` slowly, and takes it away again. */
@@ -207,7 +207,7 @@ export function createCamera(ctx: Ctx): Cam {
         if (q > 0) outT = 1; else { if (outT === 0) { if (outP.distanceTo(pos) > 7 || turned(outP, outA, pos, T) > 0.6) outT = 1; outW.copy(outV); outP0.copy(pos); outA0.copy(T) }
           if (outT < 1) { outT = Math.min(1, outT + dt / 4); const w = 1.4 + 13 * outT * outT * outT, r = outT * outT * (3 - 2 * outT); trail(outP, outV, outP0, pos, w, r, dt); trail(outA, outW, outA0, T, w, r, dt); const g = Math.max(ctx.space.groundAt(outP.x, outP.z, outP.y), ctx.space.waterAt(outP.x, outP.z)) + 0.2; W0.copy(outP); W0.y = Math.max(W0.y, g); camera.position.copy(W0); QT.setFromRotationMatrix(M.lookAt(W0, outA, UP)); camera.quaternion.copy(QT) } } }
       const F = fov + (ff - fov) * q; if (Math.abs(camera.fov - F) > 0.01) { camera.fov = F; camera.updateProjectionMatrix() }
-      camera.updateMatrixWorld(); fresh = false; setVeil(ctx.space, camera, p.position, p.look.size, q < 0.4 && !p.carried ? 1 + 2.2 * wide : 0)
+      camera.updateMatrixWorld(); fresh = false; setVeil(ctx.space, camera, p.position, p.look.size, q < 0.4 && !p.carried ? 1 + 2.2 * wide : 0); sight.eye.copy(camera.position); sight.hero.copy(p.position); sight.hero.y += 0.6 * p.look.size; sight.open = p.carried ? 0 : 1; sight.talk = q > 0.15
       p.object.visible = Math.hypot(room, tight * 1.25) > 0.75 || q > 0.4 // never look out through your own ears
     },
   }

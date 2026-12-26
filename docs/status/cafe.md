@@ -1,12 +1,26 @@
 # Café
 
+## Steaming, the second cup, and what care is worth (26 December)
+
+- **Steaming is one gesture**: hold, and let go when it shines. The milk climbs the jug, turns, loses its bubbles and goes from cold white to gloss; the hiss drops to a purr; when it is ready the jug trembles and rings once. About 3.6 s of holding. The jug follows the milk by itself; the paw a little lower makes more foam, a little higher less. One line of words, never a second one. Letting go too early costs nothing: hold again.
+- **The second coffee of the day** finds the coffee ground (at the last setting; "Grind it fresh" is one press) and the jug filled, the shot runs faster, and good milk goes straight on to the cup.
+- Seconds of play by a scripted hand, coffee with milk (`node src/cafe/dev/second.mjs`):
+
+| cup | beans, grind | press | pull | steam | pour | in all |
+|---|---|---|---|---|---|---|
+| first today | 9.2 | 1.3 | 4.6 | 3.8 | 7.4 | 29.2 |
+| second | none | 1.3 | 3.7 | 4.8 | 7.4 | 19.2 |
+
+- **Pay**: the press earns the plain price. By hand, each thing done well adds to it, every time: a sweet shot 2, silky milk 3, a named pattern 4 (18 becomes 27), and the guest says for what. A step done for you earns nothing extra.
+- Pictures: `cafe-steps/steaming.jpg`. Not verified: the sounds by ear, a real graphics card, a person's hand. No blind player has steamed this version yet.
+
 ## The page behind the counter (26 December)
 
-In the order of the page at the range: who is waiting; **the same again**, one press, for the guest or for yourself; what can be made now; what is missing something, and what; then the tins. The first of each drink is always made by hand, and "the same again" puts that very cup on the table, picture and all, for the plain price and out of the same tins. A cup made by hand may earn a tip (2 to 5 petals, oftener for a named pattern; the first one always does), and only over such a one do regulars tell their stories or two of them talk; the press keeps those for later, and the page says so. `src/cafe/page.ts`, test `src/cafe/dev/page.mjs`, picture `cafe-steps/counter-page.jpg`. Not yet used by anybody who had not seen it.
+In the order of the page at the range: who is waiting; **the same again**, one press, for the guest or for yourself; what can be made now; what is missing something, and what; then the tins. The first of each drink is always made by hand, and "the same again" puts that very cup on the table, picture and all, for the plain price and out of the same tins. A cup made by hand earns more when it is made well (see above), and only over such a one do regulars tell their stories or two of them talk; the press keeps those for later, and the page says so. `src/cafe/page.ts`, test `src/cafe/dev/page.mjs`, picture `cafe-steps/counter-page.jpg`. Not yet used by anybody who had not seen it.
 
 ## The steps, so that nobody has to guess (26 December)
 
-- **Milk**: cold from a bottle into the jug, white beside the steel; the wand goes in, the milk turns, grows and steams harder as it warms; two taps at the end. It takes about 2 s to fill and 7 s to steam by hand.
+- **Milk**: cold from a bottle into the jug, white beside the steel; the wand goes in, the milk turns, grows and steams harder as it warms; two taps at the end. Times are above.
 - **Matcha**: scoop (two scoops from the tin), sift, water, whisk. The whisk stands beside the bowl from the start and is taken up by itself. Any movement whisks, held or not; arrow keys and Space too. A moving W shows how. "Do this step for me" shows the whisking; the first Skip goes to it, only the second ends it.
 - **A row of small pictures** at the top of every drink, the present step lit (`src/cafe/rail.ts`).
 - **Blind readers**: three fresh ones, twelve stills without words or buttons, shuffled: 36 of 36 steps named, both orders right each time. `BARE=1 node src/cafe/dev/steps.mjs latte|coffee` makes the stills, without `BARE` they carry the interface.

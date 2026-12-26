@@ -34,6 +34,8 @@ import { houseDev } from './dev.ts'
 import { cafeRoomSystem, reveil } from './cafe.ts'
 import { lighthouseSystem } from './tower.ts'
 import { clockroomSystem } from './clockroom.ts'
+import { castlesSystem } from './sand/castles.ts'
+import { sandSystem } from './sand/build.ts'
 import { chambersSystem } from './chambers.ts'
 export { enterLighthouse, leaveLighthouse, lighthouseRoom, type Tower } from './tower.ts'
 export { cafeDoor, cafeRoom, enterCafe, hangCup, leaveCafe, pathTo, seats, serve, station } from './cafe.ts'
@@ -147,4 +149,4 @@ export const houseSystem: System = {
     apply(dt); if (probe(ctx) || mirrors(ctx, dt)) apply(0)
   },
 }
-export const houseSystems: System[] = [houseSystem, useSystem, decorSystem, raiseSystem, cafeRoomSystem, lighthouseSystem, clockroomSystem, chambersSystem, { name: 'house-dev', setup: c => houseDev(c, moveTo) }]
+export const houseSystems: System[] = [houseSystem, useSystem, decorSystem, raiseSystem, cafeRoomSystem, lighthouseSystem, castlesSystem, sandSystem, clockroomSystem, chambersSystem, { name: 'house-dev', setup: c => houseDev(c, moveTo) }]
