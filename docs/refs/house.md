@@ -41,3 +41,9 @@ Looked at (photographs of driftwood tables and mirrors, ship's lanterns, beach-h
 - A ship's lantern has a vented cap, a bail handle, guard wires and a drum of glass. The copper is dark with bright edges.
 - The rooms stay calm because the cloth is: white covers, one blue stripe. The wood does the talking.
 - Rope does work. Where it only decorates it looks like a souvenir.
+
+Driftwood limbs, looked at again one by one:
+- Branches are never set on. The limb swells towards them, the grain parts and runs up into them, and the crotch is a tight dark crease.
+- The section is rarely round: a flat face, a long scoop, a rib that starts and dies.
+- Bends happen where something once grew. Between them the wood is calm and silky; the splits are few, long and deep.
+- Worn ends are slanting faces with a soft rim. Torn ends are solid, with thick splinters of very unequal length, most of them on one side.
