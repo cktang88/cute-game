@@ -1,7 +1,7 @@
 /** Fifteen rings. The finger goes along z through the origin; the top is +y; `th` is measured round from the top, to the right. */
 import * as THREE from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
-import { outward, Smith, V, WOOD, circle, type Stone } from '../smith.ts'
+import { outward, polished, Smith, V, WOOD, circle, type Stone } from '../smith.ts'
 import { isRound } from '../gems.ts'
 import { SIZES, type Detail, type Gem, type Piece } from '../spec.ts'
 import { F, UP, carve, flower, over, wide } from './parts.ts'
@@ -143,7 +143,7 @@ export function rings(s: Smith, p: Piece, st: Stone[]) {
       const N = 132, M = 20, ps: number[] = [], ix: number[] = [], pw = (x: number, e: number) => Math.sign(x) * Math.abs(x) ** e
       for (let u = 0; u <= N; u++) { const th = a + (b - a) * u / N, t = Math.atan2(Math.sin(th), Math.cos(th)), W = w(t), H = h(t); for (let j = 0; j < M; j++) { const g = j / M * P * 2, v = at3(th, R0 + H * (0.5 + 0.5 * pw(Math.sin(g), o.solid && Math.sin(g) < 0 ? 0.3 : 0.72)), W * pw(Math.cos(g), 0.62)); ps.push(v.x, Math.min(v.y, lid), v.z) } }
       for (let u = 0; u < N; u++) for (let j = 0; j < M; j++) { const q = u * M + j, r = u * M + (j + 1) % M; ix.push(q, r, q + M, r, r + M, q + M) } if (!whole) for (const [u, f] of [[0, 0], [N, 1]]) for (let j = 1; j < M - 1; j++) f ? ix.push(u * M, u * M + j, u * M + j + 1) : ix.push(u * M, u * M + j + 1, u * M + j)
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setIndex(ix); s.put(toCreasedNormals(outward(g), 0.75), WOOD[0]); s.made[s.made.length - 1].sawn = true // drilled under each stone, as a real one is
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setIndex(ix); s.put(polished(toCreasedNormals(outward(g), 0.75)), WOOD[0]); s.made[s.made.length - 1].sawn = true // drilled under each stone, as a real one is
     },
     put(g, th, r, zz = 0, up = 0) { const u = out(th); s.set(g, at3(th, c.top(th) - (c.grass && isRound(g.cut) ? -0.004 : 0.006) + up - (up ? 0 : c.dip) + s.seat(g, r), zz), u, r, F, { foot: true }) },
     shoulders(edge, L) {

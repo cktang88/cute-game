@@ -20,6 +20,8 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T12 | The chosen metal, when there is none of it, is pale writing on pale ground and cannot be read | First visit to Ansel's bench: Silver | 3 | jewelry | fixed: dark writing and a thick edge |
 | T13 | A place or thing first seen in the last three minutes before midnight breaks its page of the Notes for good: it is kept as hour 24.0, which had no name | Walk to a new place at 23:58, open Notes, Places | 1 | ui | the same as U19; `tools/reopened.mjs` opens every page |
 | T14 | The task you chose to follow is swapped for the puzzle's own when the game is opened again beside a puzzle | Stand at the Listening Stones, follow another task, reload | 2 | explore | fixed in `site.ts`; `tools/reopened.mjs` |
+| T15 | The paper boat in the bucket by the river can never be had: "Fish here" always wins the key | Stand at the river stool | 2 | landmarks | fixed: the bucket comes first until the boat is out, `tools/pintest.mjs` |
+| T16 | The flame over what is followed lies on the task card's words, or on the corner map | Nine metres from Pell, turn round | 3 | ui | fixed, `tools/pintest.mjs` |
 
 ## Gathering
 
@@ -130,6 +132,7 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U31 | What one follows changes by itself on walking into another place | Follow the waterwheel, pass the chess table | 2 | ui, third fresh player | fixed: a place only proposes its job, never over a choice, something begun, or the story (`leads.propose`, tested) |
 | U32 | "Hold Hold to build a bed" | Stand at an unbuilt bed with the petals | 3 | ui, third fresh player | fixed |
 | U33 | A notice half hidden behind an open panel | Hand in at the notice board | 3 | ui, third fresh player | fixed: it waits until the panel closes |
+| U34 | The task one follows changes by itself: short of supplies, meeting Pell or Hobday, the evening search, a neighbour's hint, the workbox stepping aside, a job gone for an hour, reeling in one's own kite, walking into a place | Choose a task, then a day of play | 1 | ui, found by baking's and the third fresh player | fixed in `leads.ts`: the chosen one stays until done or another is picked; scenes and places only `propose`; `tools/followtest.mjs`, five days of play (the build before fails four of the five) |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
@@ -155,6 +158,8 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H16 | A bookcase melts into shards after anything is lifted and put down: the coarse levels core/lod.ts keeps behind the triangles were merged in with them | Lift a bookcase, wait a second, put it down | 1 | house | fixed: `whole()` in geo.ts, and nothing in hand is thinned |
 | H17 | "Something already hangs there" on a bare wall: the pointer reached through the wall to the fireplace next door | Library, south wall, with a picture over the living room fire | 2 | house | fixed: `reach()` in decorate.ts |
 | H18 | Panelling runs across a picture | Hang one low in the library | 2 | house | fixed: it rests on the mouldings |
+| H19 | The bed does not answer at its foot: a stool or a chair beside one is nearer than its middle | Hollow Oak, foot of the bed | 2 | house | fixed: it answers from its nearest edge |
+| H20 | Stuck between the floor cushion and the chair, bedroom; the fireside of Bramble House shut off by a cushion | Walk there | 2 | house | fixed: floor cushions are walked over; test `src/house/dev/pockets.mjs` |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 

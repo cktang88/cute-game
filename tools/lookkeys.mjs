@@ -1,0 +1,19 @@
+/** The bell's and umbrella's keys show only while a sheep looks at the player, say what they do, and shrink after three uses; the first sheep to come nods once. node tools/lookkeys.mjs [folder for pictures] */
+import { open } from './lib.mjs'
+const out = process.argv[2], g = await open({ w: 960, h: 540, q: 'low', params: '&wide=all' }); let bad = 0
+const ok = (c, t) => { console.log(`${c ? 'ok ' : 'BAD'} ${t}`); if (!c) bad++ }, ev = (f, a) => g.page.evaluate(f, a)
+await ev(async () => { const G = __game, c = G.ctx, P = c.player; globalThis.requestAnimationFrame = () => 0; const d = c.renderer.render.bind(c.renderer), O = (...a) => c.renderer.getRenderTarget() ? d(...a) : 0; c.renderer.render = O; c.clock.hour = 10.5
+  globalThis.L = (await import('/src/critters/creatures/crook.ts')).learned; const { tryDowns } = await import('/src/critters/creatures/index.ts'); P.teleport(258, 470, 0); G.step(1); globalThis.F = tryDowns(c)
+  globalThis.words = () => { const b = document.querySelector('.pl-bar'); return b?.classList.contains('on') ? [...b.querySelectorAll('button')].map(x => x.getAttribute('aria-label')).join(' / ') : '' }
+  globalThis.go = (t, f) => { for (let i = 0; i < t * 30; i++) { G.step(1 / 30); f?.(i) } }; globalThis.tap = a => { c.input.simulate(a, true); G.step(1 / 30, 1 / 30); c.input.simulate(a, false); G.step(1 / 30, 1 / 30) }
+  globalThis.at = (x, z, tx, tz) => { P.teleport(x, z, Math.atan2(tx - x, tz - z)); c.cam.yaw = Math.atan2(-(tx - x), -(tz - z)) }; globalThis.draw = () => { c.renderer.render = d; G.render(); G.render(); c.renderer.render = O } })
+const pic = async n => { if (out) { await ev(() => draw()); await g.page.screenshot({ path: `${out}/${n}.png` }) } }
+let r = await ev(() => { at(258, 452, 258, 418); let on = 0; go(6, () => { if (words()) on++ }); return [on, Math.min(...F.flock.map(s => Math.hypot(s.x - 258, s.z - 452))).toFixed(0)] }); ok(r[0] === 0, `nobody within 25 m (nearest ${r[1]} m): no keys`)
+r = await ev(() => { at(258, 434, 258, 418); let on = 0, look = 0, w = ''; go(60, () => { if (words()) { on++; w = words() } }); return [on / 1800, w] }); ok(r[0] > 0.1 && r[0] < 0.85, `standing by for a minute: keys on ${(r[0] * 100).toFixed(0)}% of the time`); ok(r[1] === 'Umbrella: they turn away / Ring: they follow', `words: ${r[1]}`)
+r = await ev(() => { at(258, 434, 258, 480); go(3); let on = 0; go(20, () => { if (words()) on++ }); return on }); ok(r === 0, `back turned to the flock: no keys (${r} frames)`)
+await ev(() => { at(258, 432, 258, 418); for (let i = 0; i < 600 && !words(); i++) go(1 / 30) }); await pic('look')
+r = await ev(async () => { const s0 = L.nod; tap('rotate'); let nods = 0, was = false; go(12, () => { if (L.nod && !was) { was = true; nods++ } }); return [s0, L.nod, L.bell, words()] }); ok(!r[0] && r[1], 'after the first ring a sheep came and nodded'); ok(r[2] === 1, `rings counted ${r[2]}`)
+r = await ev(() => { for (let i = 0; i < 2; i++) { go(5); tap('rotate') } for (let i = 0; i < 3; i++) { tap('secondary'); go(.6); tap('secondary'); go(.6) } go(20); for (let i = 0; i < 900 && !words(); i++) go(1 / 30); return [L.bell, L.brolly, words()] }); ok(r[0] === 3 && r[1] === 3 && r[2] === 'Umbrella / Bell', `after three of each (${r[0]}, ${r[1]}): ${r[2]}`)
+r = await ev(() => { tap('secondary'); go(1); const a = words(); go(6); const b = words(); tap('secondary'); return [a, b] }); ok(/^Close/.test(r[0]) && /^Close/.test(r[1]), `while it is open: ${r[1]}`)
+r = await ev(() => { const s = __game.ctx.save, d = s.peek('herding'); Object.assign(L, { bell: 0, brolly: 0, nod: false }); s.put('herding', d); return [L.bell, L.brolly, L.nod] }); ok(r[0] >= 3 && r[1] >= 3 && r[2], `kept in the save: ${r}`)
+const e = g.logs.filter(l => /^(error|pageerror)/.test(l)); ok(!e.length, 'no errors ' + e.slice(0, 2).join(' ').slice(0, 300)); await g.close(); process.exit(bad ? 1 : 0)

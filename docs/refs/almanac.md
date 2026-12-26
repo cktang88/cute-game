@@ -321,13 +321,13 @@ Whoever comes to the pump first is sent to the boat (*Find a wheel for the salt 
 **The one who knew:** Pell saw them go by, and wrote it down: "Five lamps, green, going out. I wished them a good evening."
 
 #### Outward: `cottage`, "Half a map, in minutes"
-**Built:** `src/shop/cottage.ts`. **Seen first:** a green bottle upright in the sand, on the way from the dunes to the boat (400, 527). In it the lower half of a map, torn across, with a house, a red door, and no distances on it, only minutes: *8. 4 if you run.*
+**Built:** `src/shop/cottage.ts`. **Seen first:** a green bottle upright in the sand, right by the way down to the boat (364, 600). In it the lower half of a map, torn across, with a house, a red door, and no distances on it, only minutes: *8. 4 if you run.*
 
 **What is true.** It is Dorrit's, from when she was nineteen. She drew the way to a house that she had not seen, guessed the minutes, tore it in two, kept one half and gave the river the other, "so that one of us would get there". Her letter to that house reached Pell on a Thursday. Pell painted the door, wrote an answer, and, because she had never been there and "had better be right", walked the road at ten in the morning and put down a stone wherever her minutes were up. A minute of the valley is a second of ours, so the numbers are true for the player too: walked, and run. **She believes** that it is embarrassing.
 
 | # | On the screen | What happens | Done when |
 |---|---|---|---|
-| 1 | Open the bottle in the dunes | Half a map, in a hand that you know from every envelope. | half map |
+| 1 | Open the bottle on the beach | Half a map, in a hand that you know from every envelope. | half map |
 | 2 | Show Dorrit the half map | *If her drawer has been told:* "Oh, you *didn't*. It got there? ... It got there." *If not:* "Where did you get that? It's nothing. It's a drawing. I've got the other half of it somewhere, I don't know why, here." | whole map |
 | 3 | Follow the minutes to the sea | Five white stones by the lighthouse road, from the crossing. At each you are told how long you took: walked, run, or "it does not say what you stopped for". | five stones, or the envelope |
 | 4 | Look in at the cottage window | The window sticks a little, and then it does not. One envelope. | envelope with you |

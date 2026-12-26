@@ -10,7 +10,7 @@ import { helping } from '../explore/site.ts'
 import { seamList } from '../gather/seams.ts'
 import { POIS } from '../world/layout.ts'
 import { CALLS } from './after.ts'
-import { fits, forIsolde, isRing, ready, where } from './ansel.ts'
+import { tinAt, fits, forIsolde, isRing, ready, where } from './ansel.ts'
 import { body } from './folk.ts'
 import { decode } from './jewelry/spec.ts'
 import { BOX } from './opening.ts'
@@ -70,7 +70,7 @@ const PLOT: Plot[] = [
       return [{ text: 'Pull planks from the river bank', count: `${n} of 3`, done: n === 3, at: next < 0 ? null : { ...PLANKS[next], r: 9, look: { say: `A long pale plank at the water's edge, ${['among willow roots', 'in the reeds', 'by the big bridge'][next]}` } } }, { text: 'Lay the planks in the bridge', count: `${laid} of 3`, done: laid === 3, at: BRIDGE }, { text: 'Talk to Marlow on the bridge', done: false, at: body('marlow').inside ? BRIDGE : { ...at('marlow'), y: Math.round(body('marlow').pos.y) } }] } },
   { id: 'order-osric', title: 'Ansel\'s order book', who: 'Bettony', main: true, letter: 'There\'s a bit of paper on the notice board with your house on it, pet, underneath the other three. It\'s Ansel\'s writing. Did anybody take it down? They did not.\nGo and have a look, it\'s on the green.', due: () => rolling(), begun: () => gone('paper'), done: () => gone('osric'), at: () => board,
     steps: (): Step[] => [{ text: 'Look under the notices', done: gone('paper'), at: board }, ...(!gone('paper') ? [] : [{ text: 'Take the key from the nest', done: gone('key'), at: NEST },
-      ...(!gone('key') ? [] : [S.tale.tin ? { text: 'Look for a tin in the new room', done: gone('tin'), at: inside(S.tale.tin as RoomId) } : { text: 'Open one more room at home', done: gone('tin'), at: { ...SPOTS.cellarDoor, space: 'house' }, short: lacking() }]),
+      ...(!gone('key') ? [] : [S.tale.tin ? { text: 'Try the small key on the old tin', done: gone('tin'), at: tinAt() ?? { ...inside(S.tale.tin as RoomId), r: 3, look: { say: 'A green tin on the floor of the room you opened, by the wall' } } } : { text: 'Open one more room at home', done: gone('tin'), at: { ...SPOTS.cellarDoor, space: 'house', look: { say: 'The key fits a tin, not a door. It is behind the plaster in there' } }, short: lacking() }]),
       ...(!gone('tin') ? [] : [{ text: 'Find a moonstone, milky blue', done: has('moonstone') || made(silver), at: pale() }, { text: 'Set it in silver, to hang up', done: made(silver), at: bench }, { text: 'Give it to Osric', count: out('osric'), done: false, at: at('osric') }])])] },
   { id: 'order-nettle', title: 'A ring in jade', who: 'Nettle', main: true, letter: 'I hear that book of his has turned up. If there\'s a page in it with my name on, I never ordered anything.\nIt was jade. It\'s in the hill, at Glimmer Grotto, behind the big crystal, and it won\'t come out for being hit. He used to play it the notes.', due: () => gone('osric') && (ready(c) === 'jade' || gone('jade')), begun: () => gone('jade'), done: () => gone('ring'), at: () => poi('grotto'),
     steps: () => [{ text: 'Play the Grotto its own notes', done: gone('jade'), at: poi('grotto') }, ...(!gone('jade') ? [] : [{ text: 'Make a ring with the jade', done: made(isRing), at: bench }, { text: 'Give it to Nettle or Fennimore', done: false, at: at('nettle') }])] },
@@ -104,7 +104,7 @@ const status = (p: Plot): LeadStatus => p.done() ? 'done' : p.begun() ? 'open' :
 /** something of the main story under way, apart from the workbox, which nobody has to open */
 const active = () => leads.list().some(l => l.main && l.id !== 'workbox' && (l.state === 'new' || l.state === 'open'))
 /** Stood in front of it, or heard it from somebody: it needs no letter. */
-function known(id: Work) { if (!S.known.includes(id)) S.known.push(id); S.mail[id] ??= Math.floor(c.clock.day); leads.read(id); if (leads.now?.id === 'workbox' && !S.opening) leads.follow(id) /* a box nobody opens does not stand in front of it */ }
+function known(id: Work) { if (!S.known.includes(id)) S.known.push(id); S.mail[id] ??= Math.floor(c.clock.day); leads.read(id); if (leads.now?.id === 'workbox' && !S.opening) leads.propose(id, true) /* a box nobody opens does not stand in front of it */ }
 const SITES: [Work, { x: number; z: number }, number][] = [['footbridge', BRIDGE, 15], ['wheel', WHEEL, 12], ['fountain', FOUNT, 6], ['mill', MILL, 13]]
 
 export function setupLeads(ctx: Ctx) {
@@ -123,8 +123,8 @@ export function leadsTick(ctx: Ctx, dt: number) {
   if (ctx.space.id === 'house') { if (!S.did.includes('indoors')) did('indoors'); const T = ctx.clock.day * 24 + ctx.clock.hour; if (!slept() && T - lay > 3 && lay > 0) did('slept'); lay = T } else lay = 0
   if ((slow += dt) < 0.5) return; slow = 0; const P = ctx.player.position, D = Math.floor(ctx.clock.day)
   if (ctx.space.id === 'world') for (const [w, q, r] of SITES) if (!valley.has(w) && !S.known.includes(w) && Math.hypot(P.x - q.x, P.z - q.z) < r) known(w)
-  if (leads.now?.id === 'workbox' && leads.auto && (!S.opening || D >= 3 /* opened and left lying */)) { const o = leads.list().find(l => l.main && l.id !== 'workbox' && l.state !== 'done'); if (o) leads.follow(o.id) } // you may still choose the box yourself
+  if (leads.now?.id === 'workbox' && leads.auto && (!S.opening || D >= 3 /* opened and left lying */)) { const o = leads.list().find(l => l.main && l.id !== 'workbox' && l.state !== 'done'); if (o) leads.propose(o.id, true) } // you may still choose the box yourself
   const next: { id: string; now?: true } | undefined = PLOT.find(p => !S.mail[p.id] && !p.done() && !p.begun() && p.due()) ?? later.find(q => !sent(q.id) && q.due()); if (!next || ctx.ui.openPanel || talking()) return
-  if (next.now || !active() || (PLOT.some(p => p.id === next.id) ? S.plotDay ?? 0 : S.mailDay) < D && ctx.clock.hour >= 7 /* a letter from the café or the bakery does not use up the story's turn */ || ctx.time - sentAt > 300 && !leads.list('new').some(l => l.unread)) { sentAt = ctx.time; S.mail[next.id] = D; S.mailDay = D; if (PLOT.some(p => p.id === next.id)) S.plotDay = D; leads.refresh(); if (!S.opening && leads.now?.id === 'workbox' && PLOT.some(p => p.id === next.id && p.main)) leads.follow(next.id) /* a box nobody opens does not stand in front of the story */ }
+  if (next.now || !active() || (PLOT.some(p => p.id === next.id) ? S.plotDay ?? 0 : S.mailDay) < D && ctx.clock.hour >= 7 /* a letter from the café or the bakery does not use up the story's turn */ || ctx.time - sentAt > 300 && !leads.list('new').some(l => l.unread)) { sentAt = ctx.time; S.mail[next.id] = D; S.mailDay = D; if (PLOT.some(p => p.id === next.id)) S.plotDay = D; leads.refresh(); if (!S.opening && leads.now?.id === 'workbox' && PLOT.some(p => p.id === next.id && p.main)) leads.propose(next.id, true) /* a box nobody opens does not stand in front of the story */ }
 }
 export const leadsTest = { PLOT }

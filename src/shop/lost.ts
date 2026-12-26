@@ -116,7 +116,7 @@ export function lostTick(dt: number) {
     song = ''; followed = false
   }
   scenery(on, dt); if (!on || busy) return
-  if (!followed && leads.get('lost')?.unread === false) { followed = true; leads.follow('lost') } // the moonstone can wait
+  if (!followed && leads.get('lost')?.unread === false) { followed = true; leads.propose('lost', true) } // the moonstone can wait
   weather.mist = 1; if (b.busy !== 'talk') b.busy = 'shop'; const l = L(), want = l.found ? 'none' : 'lost'; if (want !== song) { song = want; c.audio.scene(l.found ? null : 'lost') }
   if (c.clock.hour > 21.9 && c.clock.hour < 22.3) c.clock.hour = 21.9 // the evening waits
   if (!l.found) {

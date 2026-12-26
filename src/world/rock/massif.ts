@@ -1,0 +1,66 @@
+/** The mountains round the valley: great leaning buttresses of the same stone as the cliffs, where the height grid could only draw cones, needles and curtains. */
+import * as THREE from 'three'
+import type { Ctx } from '../../core/types.ts'
+import { GORGE, HALF, heightAt, pathDist, slopeAt, waterAt } from '../layout.ts'
+import { WIDE } from '../lands.ts'
+import { shadowProxy } from '../sun.ts'
+import { roadDist } from '../wide/ground.ts'
+import type { Packed } from './detail.ts'
+import { FIRM, type Massif, type Rim, carve } from './massif.work.ts'
+import { type Cut } from './solid.ts'
+import type { Block } from './stack.ts'
+import { crown, mass, past, wear } from './weather.ts'
+import { theStand } from '../flora/place.ts'
+import { PALETTES, stoneMaterial } from './material.ts'
+
+/** Things to use that stand on steep ground: [x, z, metres to leave free]. */
+const KEEP = [[178.5, 137.5, 5], [96, 310, 5]] as const
+export const UNIT = 5
+/** Both maps stop counting there: beyond it nothing is near. */
+const far = (d: number, cap: number) => d > cap ? 99 : d
+let coming: Promise<Massif> | null = null
+const LIP = [133.2, -125.4], OUT = [-.33, .944] // the Veil wall
+/** Asks for the mountains; they are worked out in a worker while the rest of the world loads. */
+export function askMassif(ctx: Ctx) {
+  const step = 2, span = WIDE ? 380 : HALF - 1, side = Math.floor(span * 2 / step) + 1, half = (side - 1) / 2 * step, ground = new Float32Array(side * side), room = new Float32Array(side * side)
+  for (let j = 0, k = 0; j < side; j++) for (let i = 0; i < side; i++, k++) { const x = i * step - half, z = j * step - half, r = Math.hypot(x, z); if (r < 150) { ground[k] = 0; continue }
+    ground[k] = heightAt(x, z); if (r > 345) continue
+    const a = x * GORGE.dir[0] + z * GORGE.dir[1], t = -x * GORGE.dir[1] + z * GORGE.dir[0], s = (x - LIP[0]) * OUT[1] - (z - LIP[1]) * OUT[0], d = -(x - LIP[0]) * OUT[0] - (z - LIP[1]) * OUT[1]
+    room[k] = Math.min(far(pathDist(x, z), 29.5) - 3, WIDE ? far(roadDist(x, z), 13.5) - 5 : 99, a > 170 && a < 262 ? Math.abs(t) - 20 : 99, Math.abs(s) < 75 && d < 14 && d > -30 ? 0 : 99, waterAt(x, z) > ground[k] ? 0 : 99, ...KEEP.map(([u, v, w]) => Math.hypot(x - u, z - v) - w), r < 228 && slopeAt(x, z) < .34 ? 0 : 99) } // no mountain stands on ground one can walk on
+  const rim: Rim = { ground, room, side, step, unit: UNIT, inner: 204, low: ctx.quality === 'low', parts: 16 }
+  coming = new Promise(done => {
+    const here = () => done(carve(rim)); if (typeof Worker === 'undefined') return here()
+    try { const w = new Worker(new URL('./massif.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = e => { w.terminate(); done(e.data) }; w.onerror = e => { e.preventDefault(); w.terminate(); here() }; w.postMessage(rim) } catch { here() } })
+}
+/** Every mountain stone that comes near a place, by cells of 16 m. */
+const cells = new Map<string, Block[]>(), C = 16, at = (x: number, z: number) => cells.get(Math.floor(x / C) + ',' + Math.floor(z / C))
+const big = (cuts: Cut[]) => { const was = wear.firm; wear.firm = FIRM; try { return mass(cuts) } finally { wear.firm = was } }
+/** Upper side of the mountains at a place, -Infinity where there are none. */
+export function massifTop(x: number, z: number) { const l = at(x, z); let h = -Infinity; if (l) for (const b of l) for (const k of b.solids) h = Math.max(h, crown(big(k), x / UNIT, z / UNIT) * UNIT); return h }
+/** The ground here lies inside a mountain: nothing grows. */
+/** How many metres of stone are round a point; nought in the open. For the tests. */
+export function massifDepth(x: number, y: number, z: number) { const l = at(x, z); let d = 0; if (l) for (const b of l) for (const k of b.solids) d = Math.max(d, -past(big(k), x / UNIT, y / UNIT, z / UNIT) * UNIT); return d }
+export const underMassif = (x: number, z: number) => massifTop(x, z) > heightAt(x, z) + .4
+/** Solid as seen: nobody walks into the stone, and whoever comes down on top stands on it. */
+function harden(ctx: Ctx, blocks: Block[]) {
+  for (const b of blocks) { const m = big(b.solids[0]), R = .6; for (let i = Math.floor((m.lo[0] - R) * UNIT / C); i <= Math.floor((m.hi[0] + R) * UNIT / C); i++) for (let j = Math.floor((m.lo[2] - R) * UNIT / C); j <= Math.floor((m.hi[2] + R) * UNIT / C); j++) { const k = i + ',' + j, l = cells.get(k); if (l) l.push(b); else cells.set(k, [b]) } }
+  const W = ctx.spaces.world, was = W.clamp, safe = new THREE.Vector3()
+  const inside = (p: THREE.Vector3) => { const l = at(p.x, p.z); if (!l) return null; for (const b of l) for (const k of b.solids) { const m = big(k); if (past(m, p.x / UNIT, (p.y + .6) / UNIT, p.z / UNIT) < .06) return m } return null }
+  W.clamp = p => { was.call(W, p); for (let n = 0; n < 3; n++) { const m = inside(p); if (!m) { safe.copy(p); return }
+    const dx = p.x / UNIT - m.c[0], dz = p.z / UNIT - m.c[2], l = Math.hypot(dx, dz) || 1; let u = .05; while (u < 2 && past(m, p.x / UNIT + dx / l * u / UNIT, (p.y + .6) / UNIT, p.z / UNIT + dz / l * u / UNIT) < .06) u += .05; if (u >= 2) break; p.x += dx / l * u; p.z += dz / l * u }
+    if (inside(p) && safe.distanceTo(p) < 4) { p.x = safe.x; p.z = safe.z } }
+  W.platforms.add(massifTop)
+  // trees that would stand in the stone are gone before the forest is drawn; what is sown later still reads the forest as it grew
+  const st = theStand(); for (const l of [st.trees, st.saplings, st.logs, st.stumps] as { x: number; z: number }[][]) { let n = 0; for (const t of l) if (!underMassif(t.x, t.z)) l[n++] = t; l.length = n }
+}
+export async function raiseMassif(ctx: Ctx) {
+  if (!coming) return; const { tiles, blocks } = await coming; harden(ctx, blocks); const grp = new THREE.Group(); grp.name = 'Mountains'; ctx.spaces.world.scene.add(grp)
+  const mat = stoneMaterial(PALETTES.mountain, .75, [0, 0, 0], UNIT), geo = (p: Packed) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(p.N, 3)); g.setAttribute('aStone', new THREE.BufferAttribute(p.S, 4)); g.setIndex(new THREE.BufferAttribute(p.I, 1)); g.computeBoundingSphere(); return g }
+  const count = { stones: blocks.length, near: 0, far: 0 }; (globalThis as any).__massif = count; for (const t of tiles) { count.near += t.near.I.length / 3; count.far += t.far.I.length / 3 }
+  tiles.forEach((t, i) => {
+    const l = new THREE.LOD(), mid = new THREE.Vector3(); l.name = 'mountain ' + i; const A = geo(t.near), B = geo(t.far); mid.copy(A.boundingSphere!.center)
+    for (const [g, far] of [[A, 0], [B, 130]] as const) { g.translate(-mid.x, -mid.y, -mid.z); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = l.name; m.receiveShadow = true; m.userData.lod = false; l.addLevel(m, far) }
+    l.position.copy(mid); l.updateMatrixWorld(); grp.add(l)
+    const cast = shadowProxy(new THREE.Mesh(geo(t.shade), new THREE.MeshBasicMaterial())); cast.name = l.name + ':shadow'; grp.add(cast)
+  })
+}

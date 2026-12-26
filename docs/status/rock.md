@@ -13,3 +13,11 @@ Not verified: time on a laptop; low and high quality by eye; the other places th
 
 ## Next
 Mountains behind the falls, the chalk cliff under the lighthouse, the valley's loose rocks, then the gorge and the rim.
+
+## The mountains round the valley
+
+`massif.ts` (asks, raises, collision), `massif.work.ts` (carves, in a worker), `massif.worker.ts`. The steep of the rim is covered with leaning buttresses in the stone of the falls, five times as large: one bedding for the range, gullies between, meadow on ledges, snow only on flat tops above about 100 m. `blunt()` in `layout.ts` takes away the thin blades the weathering of the height grid had left on the rim; that was where the needles came from.
+
+Checked on medium: no usable thing and no road under stone (every interactable, a 3 m grid over the ring); 48 walks outward with real keys, one 17 cm into stone, none through it; collision against the drawn stone at 60 places, nearly all within half a metre, one 1.7 m off at an edge; the five gathering parts and the balloon pass. Things that stand on steep ground on purpose need a line in `KEEP` in `massif.ts`.
+
+The shape was chosen from several versions built in the game, not from three grey sketches. Not done: scree at the foot, a fresh judge, times on a real laptop, low and high quality by eye.

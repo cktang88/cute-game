@@ -94,7 +94,7 @@ function place() {
   }
 }
 const look = (f: Find, lod: 0 | 1 | 2 | 3) => f.kind === 'oyster' ? shoreParts(full(f) ? 'oyster1' : 'oyster0', lod, f.v)! : f.kind === 'glass' ? shoreParts('glass' + Math.round(f.x * 3 + 900) % 4, lod, f.v)! : f.kind === 'ring' ? shoreParts('clump', lod, f.v)! : f.kind === 'flint' ? shoreParts(out(f) ? 'nodule' : `split${held(f)}`, lod, f.v)! : f.kind === 'feather' ? shoreParts('plume', lod, f.v)! : f.kind === 'berry' ? shoreParts('bank', lod, f.v)! : f.kind === 'shell' ? shoreParts('scallop', lod)! : f.kind === 'salt' ? shoreParts('pan', lod, f.v)! : shoreParts('patch', lod, f.v)!
-const SIZE: Record<Kind, number> = { oyster: 1.15, glass: 1.35, shell: 0.36, salt: 0.95, samphire: 1.25, ring: 1.35, flint: 1.15, feather: 1.3, berry: 1.35 }, SAY: Record<Kind, string> = { oyster: 'Open the oyster', glass: 'Pick up the sea glass', shell: 'Pick up the shell', salt: 'Scrape up the salt', samphire: 'Pick samphire', ring: 'Pick field mushrooms', flint: 'Tap the flint', feather: 'Pick up the feather', berry: 'Pick wild strawberries' }
+const SIZE: Record<Kind, number> = { oyster: 1.15, glass: 1.35, shell: 0.36, salt: 0.95, samphire: 1.25, ring: 1.35, flint: 1.15, feather: 0.95, berry: 1.35 }, SAY: Record<Kind, string> = { oyster: 'Open the oyster', glass: 'Pick up the sea glass', shell: 'Pick up the shell', salt: 'Scrape up the salt', samphire: 'Pick samphire', ring: 'Pick field mushrooms', flint: 'Tap the flint', feather: 'Pick up the feather', berry: 'Pick wild strawberries' }
 /** Held up, if it is the first one. */
 const first = (id: string, p: THREE.Vector3) => { const m = ctx.items.model(id); m.position.copy(p); m.scale.setScalar(0.4); ctx.spaces.world.scene.add(m); if (holdup.first(id, m, p.clone(), id === 'pearl' ? 0.36 : 0.5)) return true; m.removeFromParent(); return false }
 function gain(f: Find, id: string, n = 1) { const p = new THREE.Vector3(f.x, f.y + 0.15, f.z); if (id === 'pearl' && first(id, p)) return; for (let i = 0; i < n; i++) collect(id, p.clone(), { delay: i * 0.12, model: model(id, 1), size: id === 'pearl' ? 0.3 : 0.34, up: 0.5, hang: 0.22 }) }
@@ -128,7 +128,7 @@ function refresh() {
   const p = ctx.player.position, q = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1, R = REACH * q; batch.begin()
   for (const f of finds) {
     const d = Math.hypot(f.x - p.x, f.z - p.z), up = out(f), here = up || f.kind === 'flint' /* its halves stay lying */, on = up && dry(f) && d < 12 && Math.abs(f.y - p.y) < 4
-    if (on && !f.it) ctx.interactables.add(f.it = { space: 'world', position: new THREE.Vector3(f.x, f.y + 0.2, f.z), radius: 1.6, priority: 0.02, prompt: () => busy ? null : SAY[f.kind], interact: () => use(f) }); else if (!on && f.it) { ctx.interactables.delete(f.it); f.it = undefined }
+    if (on && !f.it) ctx.interactables.add(f.it = { space: 'world', position: new THREE.Vector3(f.x, f.y + 0.2, f.z), radius: f.kind === 'ring' || f.kind === 'feather' ? 2.3 : 1.8, priority: 0.02, prompt: () => busy ? null : SAY[f.kind], interact: () => use(f) }); else if (!on && f.it) { ctx.interactables.delete(f.it); f.it = undefined }
     if (!here || d > R) continue; const k = SIZE[f.kind] * f.s * f.pop * ease.out(Math.min(1, (R - d) / 8)); M.compose(P.set(f.x, f.y - 0.02, f.z), f.q, S.setScalar(k)); const l = look(f, d < 4.5 * q ? 0 : d < 11 * q ? 1 : d < 26 * q ? 2 : 3); batch.add(l, M); if (d < 16 * q) batch.shade(look(f, 3)[0].geo, M)
   }
   batch.end(); last.copy(p); dirty = false; wet = tide.level

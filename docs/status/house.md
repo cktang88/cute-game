@@ -156,4 +156,5 @@ Also in: the catalogue says what the room is worth and what is left; "Your pictu
 Rooms 8, choice 9, placing 6, own photograph 4 (their pictures were black: the tool draws nothing between pictures), money 8, come back 8. Started in a furnished house, so not the same task as the first.
 Fixed since: H16 to H18. A drag looks round unless it starts on the chosen piece. The room's name holds until one is well past its wall. Decorate reopens where it was closed. From above is always the same way up. R turns big pieces a quarter. Walls and floor lifts the eye to the wall. Photo mode shows exactly the 4:3 that is kept, turns the way decorating turns, says so when one is kept, and hides the quest. The reeds stand in mist, without a cut edge.
 Not ours: wheels of the flower cart by the hammock, Dorrit says Bramble House to everybody.
+All four starting houses, and Bramble House fully built, were walked by `src/house/dev/pockets.mjs [house|all] [full]`: every pocket, seat and bed can be left, each floor is one walkable area. tools/player.mjs keeps real photographs now.
 Next: a small step on the gamepad, with ui.

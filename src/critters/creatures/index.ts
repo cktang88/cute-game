@@ -9,6 +9,7 @@ import { createOwlets, type Owlets } from './owlets.ts'
 export { createOwlets, type Owlet, type OwletOptions, type Owlets, type Perch } from './owlets.ts'
 import { createFoxes, type Foxes } from './foxes.ts'
 export { createFoxes, type Fox, type Foxes, type FoxOptions, type Wick } from './foxes.ts'
+import { saveCrook } from './crook.ts'
 import { createSheep, type Flock } from './sheep.ts'
 export { createSheep, type Flock, type Sheep, type SheepOptions } from './sheep.ts'
 import { createFrogs, type Frogs } from './frogs.ts'
@@ -43,7 +44,7 @@ export function tryFoxes(ctx: Ctx, x = -6, z = 46) { den?.dispose(); den = creat
 export const creatureSystem: System = {
   name: 'creatures',
   setup(ctx) {
-    crabLamps()
+    crabLamps(); saveCrook(ctx)
     dev({ group: 'Creatures', label: 'Lantern crabs, on the lake shore', find: 'saltings crab light', state: () => trial ? `${trial.crabs.length} crabs, ${trial.lights.size} lights${trial.order() ? ', in a row' : ''}` : 'Nobody called', actions: {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', 42.5, -31.6, -1.35); else c.player.teleport(42.5, -31.6, -1.35); tryCrabs(c, 40, -31) }, 'One more light': () => { trial?.light(ctx.player.position.x, ctx.player.position.z, 1 + Math.floor(Math.random() * 6), (['candle', 'jar', 'glass'] as const)[Math.floor(Math.random() * 3)]) }, 'Send them home': () => { trial?.dispose(); trial = null } } })
     dev({ group: 'Creatures', label: 'The seven keepers, in a row', find: 'pell hobday hatch weir tamsin umber edda puffin sloth beaver cow koala bear lands', state: () => row.length ? 'Here' : 'Nobody called', actions: { Call: c => {
