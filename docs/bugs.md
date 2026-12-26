@@ -215,3 +215,18 @@ Every activity of `src/play` was started with real keys and interrupted in eleve
 | P11 | The hero is out of the picture while a fish is reeled in; the stool by the falls is hard to find | Falls pool | 3 | fishing | told |
 | P12 | The bag's total does not count everything in it | Pick seed heads, open the bag | 3 | ui | told, not repeated |
 | P13 | When the wide country grew, the shell arch and its shells stayed behind on the old spot, in the water | Long Flats after the enlargement | 1 | play | fixed: they look for the flats on the map; `break.mjs 20 shells` |
+
+
+
+## Baking
+
+Found by `src/bake/dev/hunt.mjs` (all eighteen bakes with real mouse, keys, both mixed and the quick way, at 20 or 60 frames, Esc at every step, and the bag counted each time), `upset.mjs` (reload with a loaf in the oven, a week under the cloth, trays, one thing short, 5973 names, old saves) and `counted.mjs` (the stall).
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| B1 | Esc on the last picture throws the finished bake away: a loaf is dough again, a pie or jam was never made | Bake a pie, look at it, Esc instead of the button | 1 | baking | fixed: it is baked and yours, `hunt.mjs all esc`. |
+| B2 | Enter does nothing while baking; the button wants Tab first | Knead with Space, press Enter | 2 | baking | fixed in the kitchen, `hunt.mjs all keys`; the cafe's own counter told |
+| B3 | The baking page jumps to the top when one chooses how many | Scroll down, press 2 | 2 | baking | fixed, `upset.mjs`; the keyboard keeps its button too |
+| B4 | Somebody buys while the stall's page is open; "Take it back" then gives the goods back as well as the petals, and "Put out another" loses one | Open the page while a customer is thinking, wait for the sale, press it | 1 | shop | open, told; `counted.mjs` fails until then |
+| B5 | An error in the lamps of the house when a big save goes in | `upset.mjs`, `rich.json`, straight into the house | 3 | house | open, told; seen only when the test puts the player in directly, not tried through the door |
+
