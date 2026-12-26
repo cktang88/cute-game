@@ -91,7 +91,7 @@ const waters = (soft) => {
     const lv = lay(y, s), w = q.w * (0.85 + 0.35 * noise(x * 0.05, z * 0.05)), r = hyp(x, z); if (r < 250) return
     const bed = lerp(lv - q.deep, lv + 0.55, smooth(w * 0.35, w + 2.4, d)), wall = lv + 0.55 + Math.max(0, d - w - 2.4) * (q.from === q.to ? 0.55 : 0.8)
     H[k] = Math.min(H[k], d < w + 2.4 ? bed : wall)
-    if (d > w + 0.5 && d < w + 9 && q.from !== q.to) H[k] = Math.max(H[k], lerp(lv + 0.45, H[k], smooth(w + 5, w + 9, d)))
+    if (d > w + 0.5 && d < w + 9 && q.from !== q.to) H[k] = Math.max(H[k], lerp(lv + (q.id === 'elder-water' ? 0.45 + 0.75 * smooth(w + 1, w + 4, d) : 0.45), H[k], smooth(w + 5, w + 9, d)))
     if (q.from !== q.to && d < w + 6 && lv > 0.3) LV[k] = Math.max(Number.isNaN(LV[k]) ? -1e9 : LV[k], lv)
   })
   for (const p of P.POOLS) each((x, z, k) => { const a = Math.atan2(z - p.z, x - p.x), d = hyp((x - p.x) / p.rx, (z - p.z) / p.rz) / (1 + 0.1 * Math.sin(a * 3 + p.x) + 0.07 * Math.sin(a * 5 + p.z)); if (d > 2) return
@@ -115,6 +115,13 @@ const marsh = () => { const M = new Float32Array(NN); const F = (x, z, f, o) => 
   for (let n = 0; n < 2; n++) { const O = H.slice(); each((x, z, k) => { if (M[k] > 0) H[k] = lerp(O[k], (O[k] * 4 + 2 * (O[k - 1] + O[k + 1] + O[k - n] + O[k + n]) + O[k - n - 1] + O[k - n + 1] + O[k + n - 1] + O[k + n + 1]) / 16, M[k]) }) } }
 waters(); coast(); waters(); marsh(); chalk(true)
 
+// ---- 3b. the floor of the old forest: a cleft for the brook, moss in humps as high as one's knee or one's head
+{ const RD = new Float32Array(NN).fill(99), GR = new Float32Array(NN).fill(99); P.ROADS.forEach((r, ri) => near(P.roadCurves[ri], 36, (k, d) => { const D = r.id === 'elder-gorge' ? GR : RD; D[k] = Math.min(D[k], d) })); const dry = Float32Array.from(LV)
+  const st = streams.find(s => s.q.id === 'elder-water'), city = P.site('elder-city'), part = (x, z) => Math.max(smooth(-500, -440, z) * smooth(-300, -350, z) * smooth(-515, -465, x), smooth(-232, -190, z) * smooth(40, -40, z))
+  near(st.c, 104, (k, d, s, x, z) => { const p = part(x + 46 * (fbm(x * 0.022 + 7, z * 0.022, 3) - 0.5), z + 46 * (fbm(x * 0.022, z * 0.022 + 31, 3) - 0.5)); if (!p) return; const e = d + (fbm(x * 0.09, z * 0.09, 3) - 0.5) * 7, lv = lay(st.y, s), tall = 6.5 + 4 * noise(s * 0.13, 7) + 5 * (fbm(x * 0.03 + 50, z * 0.03, 3) - 0.5), t = Math.min(smooth(5.5, 17, e), smooth(4.5, 15, GR[k])) * smooth(102, 24, e + 34 * (fbm(x * 0.03, z * 0.03 + 70, 2) - 0.5)) * smooth(9, 34, RD[k]) * smooth(30, 60, hyp(x - city.x, z - city.z)) * p
+    H[k] = Math.max(H[k], lerp(H[k], lv + 0.5 + tall * (0.72 * smooth(0, 0.62, t) + 0.28 * t), smooth(0, 0.12, t))) })
+  each((x, z, k) => { landAt(x, z, W); const w = smooth(0.55, 0.95, W.elderwood); if (!w || !Number.isNaN(dry[k]) && H[k] < dry[k] + 1.5) return; const r = Math.min(RD[k], GR[k]), n1 = noise(x * 0.17 + 3, z * 0.17), n2 = noise(x * 0.34 + 40, z * 0.34)
+    H[k] += w * smooth(3.4, 7.5, r) * (1.25 * smooth(0.5, 0.78, n1) + 0.6 * smooth(0.52, 0.8, n2) - 0.25) }) }
 // ---- 4. level ground where something will stand
 const flats = () => { for (const p of P.SITES) near([[p.x, p.z], [p.x + 0.01, p.z]], p.flat * 2.4 + 4, (k, d, _s, x, z) => { if (hyp(x, z) < 236) return; const e = d + (noise(x * 0.12, z * 0.12) - 0.5) * 3; H[k] = lerp(p.h, H[k], smooth(p.flat * 0.9, p.flat * 2.2 + 3, e)) }) }
 // the canyon: walls in three beds, a sandy floor
