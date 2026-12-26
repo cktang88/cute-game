@@ -12,8 +12,10 @@ export const L = {
   twigPlum: 39, twigPear: 40, twigCherry: 41, twigSloe: 42, twigRose: 43, twigFig: 44,
   // Shore (see strand.ts).
   twigTamarisk: 45, twigPine: 46, plume: 47, sprayLimonium: 48, sprayCedar: 49, sprayGorse: 50, barkCedar: 51,
+  // Snow Cross (see snow.ts).
+  twigFir: 52,
 } as const
-export const COUNT = 52
+export const COUNT = 53
 type G = CanvasRenderingContext2D
 type R = () => number
 export const S = 512, TAU = Math.PI * 2
@@ -172,6 +174,14 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
     const at = (t: number): [number, number] => [cx + Math.sin(lean) * T * t, y0 - Math.cos(lean) * T * t]; g.strokeStyle = code(0.33, 0, 0); g.lineWidth = Q * 0.022; g.beginPath(); g.moveTo(cx, y0); g.lineTo(...at(1)); g.stroke()
     for (let i = 0; i < n; i++) { const t = i / (n - 1), sd = i % 2 ? 1 : -1, [x, y] = at(0.3 + 0.7 * t ** 0.8), e = lean + sd * (1.5 - 1.42 * t) + (r() - 0.5) * 0.1, l = Q * (0.31 + 0.07 * r() + 0.05 * t), X = x + Math.sin(e - sd * 0.12) * l, Y = y - Math.cos(e - sd * 0.12) * l, mx = x + Math.sin(e) * l * 0.55, my = y - Math.cos(e) * l * 0.55, w = Q * 0.0125
       g.fillStyle = code(0.42 + 0.34 * t + 0.16 * (r() - 0.5), Math.sin(e) * 0.7, -Math.cos(e) * 0.7); const px = Math.cos(e) * w, py = Math.sin(e) * w; g.beginPath(); g.moveTo(x - px * 0.6, y - py * 0.6); g.quadraticCurveTo(mx - px, my - py, X, Y); g.quadraticCurveTo(mx + px, my + py, x + px * 0.6, y + py * 0.6); g.fill() } }),
+  // Fir: a flat fan of side twigs, each thick with short blunt needles; dark along the wood, light where this year's growth ends.
+  [L.twigFir]: (g, r) => quarters(g, (cx, y0, Q, k) => { const lean = [0.04, 0.16, -0.1, -0.18][k]; g.lineCap = 'round'
+    const brush = (x: number, y: number, d: number, l: number, bend: number, tone: number) => { const n = Math.round(l / (Q * 0.027)); let X = x, Y = y, a = d
+      for (let i = 0; i <= n; i++) { const u = i / n, tip = i === n; for (const q of tip ? [-0.5, 0, 0.5] : [-1, 1]) { const e = a + q * (0.95 - 0.35 * u) + (r() - 0.5) * 0.2, h = Q * (0.074 - 0.022 * u) * (0.85 + 0.3 * r()); g.strokeStyle = code(tone * (0.42 + 1.0 * u) * (0.88 + 0.24 * r()), Math.sin(e) * 0.6, -Math.cos(e) * 0.6); g.lineWidth = Q * 0.0125; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.sin(e) * h, Y - Math.cos(e) * h); g.stroke() }
+        X += Math.sin(a) * l / n; Y -= Math.cos(a) * l / n; a += bend / n } }
+    const T = Q * 0.62, at = (t: number): [number, number, number] => [cx + Math.sin(lean * t) * T * t, y0 - Math.cos(lean * t) * T * t, lean * t * 1.6]
+    for (let i = 0; i < 8; i++) { const t = 0.05 + 0.83 * i / 7, [x, y, a] = at(t), m = i % 2 ? 1 : -1; brush(x, y, a + m * (1.05 - 0.4 * t), Q * (0.39 - 0.18 * t) * (0.8 + 0.4 * r()), -m * 0.45, 0.44 + 0.14 * t) }
+    brush(cx, y0, 0, Q * 0.86, lean * 1.6, 0.5) }),
   [L.twigSloe]: (g, r) => twigs(g, r, { n: 15, len: 0.19, w: 0.25, out: 0.9, thorns: true }), [L.twigRose]: (g, r) => twigs(g, r, { n: 3, len: 0.66, w: 0.38, out: 1.2, leaflets: 3 }), [L.twigFig]: (g, r) => twigs(g, r, { n: 4, len: 0.56, w: 0, out: 1.15, hand: true }),
   [L.wall]: (g, r) => thatch(g, r, 'oval', 44, 1500),
   // Loose sprigs, ragged and unequal, so no spray reads as a round stamp: a few soft petals behind, single blossoms strayed over the edge.
