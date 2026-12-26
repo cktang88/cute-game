@@ -92,6 +92,7 @@ vec3 chalkAlbedo(){
   float clay = smoothstep(2.6 + (cN2(vec2(s * .6, 2.)) - .5) * 3.6, .2, vC.z); c = mix(c, mix(vec3(.30, .19, .10), vec3(.50, .36, .21), m2) * (.8 + .4 * g.z), clay * .85);
   // the sea's own band: green weed, then dark and wet
   float tideY = vW.y + (m2 - .5) * 1.5; c = mix(c, mix(vec3(.11, .15, .06), vec3(.24, .29, .13), m3), smoothstep(1.5, .5, tideY + step(5.5, vC.z) * .7) * .6); c *= mix(vec3(1.), vec3(.55, .58, .60), smoothstep(1.0, .1, tideY)); cR = mix(.93, .5, smoothstep(1., .1, tideY));
+  if (vC.z > 5.5) c *= mix(vec3(.62, .60, .57), vec3(.86, .85, .83), m2); // fallen blocks have weathered longer
   // creases hold cool shade
   c *= mix(vec3(.58, .62, .70), vec3(1.), smoothstep(.1, .85, vC.x)); 
   vec3 bump = vec3(g.x - .5, g.y - .5, g.x - .5) * .8 * near + vec3(g2.x - .5, g2.y - .5, g2.x - .5) * .5; 
@@ -99,7 +100,7 @@ vec3 chalkAlbedo(){
   { float tA, tB, n1 = 1. - smoothstep(60., 170., dist), n2 = 1. - smoothstep(14., 50., dist); vec3 w = vW + (vec3(m2, m3, m2) - .5) * .35; vec4 A = cP(w * vec3(.45, .11, .45), tA), B = cP(w * vec3(1.35, .34, 1.35) + 7., tB);
     bump += A.xyz * vec3(.34, .06, .34) + B.xyz * vec3(.20, .07, .20) * n1; c *= mix(1., .94 + .12 * tA, .7);
     // hairline joints and crumbled grain
-    vec2 gp = fp * vec2(3.1, 1.5); float g0 = cF(gp), gx = cF(gp + vec2(.18, 0.)) - g0, gy = cF(gp + vec2(0., .18)) - g0; vec3 along = normalize(vec3(N.z, 0., -N.x) + 1e-4); bump -= (along * gx + vec3(0., 1., 0.) * gy) * 1.5 * n2; float jt = abs(cF(vec2(s * .75, vW.y * .13) + 30.) - .5); c *= 1. - .28 * smoothstep(.016, .0, jt) * n1 * smoothstep(.4, .6, cF(fp * .2 + 3.)); }
+    vec2 gp = fp * vec2(3.1, 1.5); float g0 = cF(gp), gx = cF(gp + vec2(.18, 0.)) - g0, gy = cF(gp + vec2(0., .18)) - g0; vec3 along = normalize(vec3(N.z, 0., -N.x) + 1e-4); bump -= (along * gx + vec3(0., 1., 0.) * gy) * 1.5 * n2; }
   float turf = smoothstep(.35, .65, vC.y + (m3 - .5) * .5) * smoothstep(-.2, .35, N.y + .3); vec3 gr = texture2D(uGroundTex, (vW.xz - N.xz * 4.) / ${WIDE_SIZE}. + .5).rgb; float gm = max(gr.g, .02); gr = mix(vec3(.17, .235, .07), gr, step(gr.r, gr.g)) * (.62 + .75 * cF(vW.xz * 3.1)) ; c = mix(c, gr * mix(vec3(.55, .6, .6), vec3(1.), smoothstep(-.1, .5, N.y)), turf);
   if (turf > .01){ vec4 tg = texture(uDetail, vec3(vW.xz * .62, 0.)); c *= mix(1., .45 + 1.1 * tg.z, turf * near); bump = mix(bump, vec3(tg.x - .5, 0., tg.y - .5) * 1.2 * near, turf); } cN = normalize(N + bump); return c;
 }`

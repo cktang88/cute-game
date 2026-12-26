@@ -13,6 +13,7 @@ import { ghosts, growForest } from './gorge.ts'
 import { landAt, WIDE, WIDE_SIZE } from './lands.ts'
 import { STEP, streamLevel, WGRID, wideGrid } from './wide/ground.ts'
 import { wideColour, wideNormals } from './wide/look.ts'
+import { createDrift } from './wide/drift.ts'
 import { createChalk } from './wide/chalk.ts'
 import { chalkNear, landHere, sandAt } from './wide/soil.ts'
 import { SKY_GLSL, skyUniforms } from './sky.ts'
@@ -286,7 +287,7 @@ export function createTerrain(ctx: Ctx) {
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
   const s = ctx.spaces.world.scene; buildChunks(s, terrainMaterial(ctx), ctx.quality === 'high', heightGrid, GRID, 1)
   if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)
-  if (WIDE) createChalk(ctx)
+  if (WIDE) { createChalk(ctx); createDrift(ctx) }
   buildBackdrop(ctx, terrainMaterial(ctx, true))
 }
 /** One step coarser while the lake mirror draws: ripples hide it. */
