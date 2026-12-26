@@ -14,10 +14,15 @@ function find() {
 const BACK = 1.6, about = { on: false, x: 0, z: 0, r: null as Room | null }
 const beside = (x: number, z: number) => about.on && Math.abs(x - about.x) < BACK && Math.abs(z - about.z) < BACK
 export function around(p: { x: number; z: number }) { about.on = false; about.x = p.x; about.z = p.z; for (const r of ROOMS) if (owned.has(r.id) && !r.round && inRoom(r, p.x, p.z, -0.1)) { about.r = r; about.on = true; return } if (about.r && !about.r.round && owned.has(about.r.id) && inRoom(about.r, p.x, p.z, -0.7)) about.on = true /* on a threshold: still the room one comes from */ }
-/** Is there a wall between the hero and the lens, or the lens in one? */
+/** Is there a wall between the hero and the lens, or the lens in one? Then it has to open (archway in src/house/index.ts). */
 export function through(x: number, y: number, z: number) {
-  if (!about.on || !beside(x, z)) return false; const was = about.on; about.on = false; let shut = false
-  const dx = x - about.x, dz = z - about.z; for (let i = 1; i <= 16 && !shut; i++) shut = !open(about.x + dx * i / 16, Math.min(y, 1.4), about.z + dz * i / 16); shut ||= !indoorsAt(x, Math.min(y, 1.4), z); about.on = was; return shut
+  if (!about.on) return false; const near = beside(x, z), dx = x - about.x, dz = z - about.z
+  return lawful(() => { for (let i = 1; i <= 24; i++) if (!open(about.x + dx * i / 24, Math.min(y, 1.4), about.z + dz * i / 24)) return true; return !indoorsAt(x, Math.min(y, 1.4), z) && (near || !ROOMS.some(r => owned.has(r.id) && inRoom(r, x, z, 0.365))) })
+}
+/** Under a roof that slopes, down with it, and in good time when the hand (turn, rad/s, about o) is taking the lens to where it is lower. */
+export function underRoof(p: THREE.Vector3, o: THREE.Vector3, turn: number) {
+  for (const r of ROOMS) if (owned.has(r.id) && (r.ceil === 'slope' || r.ceil === 'gable') && inRoom(r, o.x, o.z)) { const x = p.x - o.x, z = p.z - o.z
+    for (let t = 0; t < 0.65; t += 0.08) { const a = turn * t, c = Math.cos(a), s = Math.sin(a); p.y = Math.min(p.y, Math.max(0.3, roof(r, ...within(r, o.x + x * c + z * s, o.z + z * c - x * s, M)) - 0.01 + 2.5 * t)); if (!turn) break } return }
 }
 /** May the lens be here? */
 export function indoorsAt(x: number, y: number, z: number) {
@@ -57,13 +62,12 @@ function sight0(ox: number, oy: number, oz: number, yaw: number, pitch: number, 
   const c = Math.cos(pitch), dx = Math.sin(yaw) * c, dy = Math.sin(pitch), dz = Math.cos(yaw) * c; let a = 0
   for (let s = 0.12; ; s += 0.12) { if (s > len) s = len; if (!open(ox + dx * s, oy + dy * s, oz + dz * s)) { let b = s; for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (open(ox + dx * m, oy + dy * m, oz + dz * m)) a = m; else b = m } return a } a = s; if (s >= len) return len }
 }
-/** Keeps the lens (o + v) where it can see o: never beyond a wall. A door post that will come between them within half a second, by turning (rad/s) or by walking, draws it in beforehand. */
-export function tether(o: THREE.Vector3, v: THREE.Vector3, turn: number, walk: { x: number; z: number }, dt: number) {
+/** Draws the place the lens makes for (o + v) in to where it can see o, and beforehand when a door post or a wall will come between them soon, by turning (rad/s) or by walking: so early that `cap` (m/s) is fast enough. */
+export function tether(o: THREE.Vector3, v: THREE.Vector3, turn: number, walk: { x: number; z: number }, cap: number) {
   if (ringOf(o)) return v // one round room without a post in it: nothing ever comes between, and a rush inwards would only be felt
-  const most = 9 + 2.5 * Math.min(6, Math.abs(turn))
-  const len = v.length(); if (len < 0.4) return v; const yaw = Math.atan2(v.x, v.z), pitch = Math.asin(Math.max(-1, Math.min(1, v.y / len))), hard = sight(o.x, o.y, o.z, yaw, pitch, len); let soft = len
-  if (Math.abs(turn) > 0.05 || Math.abs(walk.x) + Math.abs(walk.z) > 0.3) for (let t = 0.05; t < 0.5; t += 0.05) { const x = o.x + walk.x * t, z = o.z + walk.z * t; if (!open(x, o.y, z)) break; soft = Math.min(soft, sight(x, o.y, z, yaw + turn * t, pitch, len) + most * t) }
-  const L = Math.min(hard, Math.max(soft, len - most * dt)); return L < len ? v.multiplyScalar(Math.max(L, 0.35) / len) : v
+  const len = v.length(); if (len < 0.4) return v; const yaw = Math.atan2(v.x, v.z), pitch = Math.asin(Math.max(-1, Math.min(1, v.y / len))); let L = sight(o.x, o.y, o.z, yaw, pitch, len)
+  if (Math.abs(turn) > 0.05 || Math.abs(walk.x) + Math.abs(walk.z) > 0.3) for (let t = 0.07; t < 0.75; t += 0.07) { const x = o.x + walk.x * t, z = o.z + walk.z * t; if (!open(x, o.y, z)) break; L = Math.min(L, sight(x, o.y, z, yaw + turn * t, pitch, len) + cap * t) }
+  return L < len ? v.multiplyScalar(Math.max(L, 0.35) / len) : v
 }
 /** The point the lens turns about: over the hero, but no nearer to a wall than a lens may be. */
 export const pivot = (o: THREE.Vector3) => hold(o)

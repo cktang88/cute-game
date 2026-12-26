@@ -5,7 +5,7 @@ import { heightAt, pathDist } from '../world/layout.ts'
 import { settings } from '../core/settings.ts'
 import { look } from './input.ts'
 import { MOVE } from './moves.ts'
-import { around, roundRoom, beyond, hold, pivot, place, rise, round, tether } from './indoor.ts'
+import { around, underRoof, roundRoom, beyond, hold, pivot, place, rise, round, tether } from './indoor.ts'
 import { setVeil, sight } from './veil.ts'
 import { env, newFrame, social, Spring } from './rig.ts'
 
@@ -89,7 +89,7 @@ export function createCamera(ctx: Ctx): Cam {
     for (const [least, roof] of [[Math.min(2.8, dist * 0.75), 1], [1.6, 1], [1.6, 0]]) for (let a = 0.12; a < 3.1; a += 0.12) for (const s of [side, -side]) { aim(y0 + a * s, pi); const l = clear(dist, near); if (l > least && cover(l, near) < 0.08 && !cloth(l) && !(roof && eaves(l, near))) { side = s; return y0 + (a + 0.06) * s } }
     return null
   }
-  const IN = new THREE.Vector3(), IW = new THREE.Vector3(), IK = new THREE.Vector3(), room0 = (p0: number) => { const y = round(T, yaw, p0, dist, side, IN); return y !== null && Math.abs(y - yaw) > 0.02 ? y : null }
+  const IN = new THREE.Vector3(), IW = new THREE.Vector3(), IK = new THREE.Vector3(), IV = new THREE.Vector3(), /** what the lens makes for, a frame ago */ IP = new THREE.Vector3(), room0 = (p0: number) => { const y = round(T, yaw, p0, dist, side, IN); return y !== null && Math.abs(y - yaw) > 0.02 ? y : null }
   /** Carried by something, with the steady camera: look at the point it gives, and get there in one slow even move, or in a cut. The horizon stays level and only the mouse turns the view. */
   let eye: NonNullable<Carry['eye']> | null = null, eyeT = 0, pitchBy = 0, distBy = 0, eyeLift = 0, liftV = 0, eyeD = 0, outT = 1; const outV = new THREE.Vector3(), outW = new THREE.Vector3(), outP0 = new THREE.Vector3(), outA0 = new THREE.Vector3(), eyeQ = new THREE.Quaternion(), W0 = new THREE.Vector3(), outP = new THREE.Vector3(), outA = new THREE.Vector3(), eyeBy = new THREE.Vector3()
   /** `x` follows `to` on a critically damped spring; `r` of the way `to` itself moves is gone along with at once. */
@@ -182,11 +182,12 @@ export function createCamera(ctx: Ctx): Cam {
         skirtX = X - pos.x; skirtZ = Z - pos.z; pos.x = X; pos.z = Z } else skirtX = skirtZ = 0
       if (inside) { // a target that leaps, as past a door post, is followed at a run; everything else at once
         Q.copy(IN).sub(at)
-        if (steady && !fresh) { // the calm way: turning with the player's hand is free, but the lens itself only ever glides nearer, further, up or down
-          IW.applyAxisAngle(UP, yaw - yaw0); IK.subVectors(Q, IW); const m = IK.length(), go = Math.min(m * (1 - Math.exp(-dt * 5)), (2.2 + speed * 0.5) * dt); if (m > 1e-5) IW.addScaledVector(IK, go / m)
-          tether(at, IW, (yaw - yaw0) / Math.max(dt, 1e-3), v, dt); pos.copy(at).add(IW); hold(pos); IW.subVectors(pos, at); IK.set(0, 0, 0)
-        } else { if (fresh) IK.set(0, 0, 0); else { IW.subVectors(Q, IW); const m = IW.length(), most = 15 * dt; if (m > most) IK.addScaledVector(IW, most / m - 1); IK.multiplyScalar(Math.exp(-dt * 6)) }
-        IW.copy(Q); Q.add(IK); if (!fresh) tether(at, Q, (yaw - yaw0) / Math.max(dt, 1e-3), v, dt); pos.copy(at).add(Q); hold(pos) }
+        // turning with the player's hand is free; of itself the lens only ever glides nearer, further, up or down, and never faster than `cap`. A wall that comes between meanwhile opens (`through`)
+        if (fresh) { tether(at, Q, 0, W0.set(0, 0, 0), 9); IW.copy(Q); IV.set(0, 0, 0); hold(pos.copy(at).add(IW)) } else {
+          const by = yaw - yaw0, hand = Math.abs(by) / Math.max(dt, 1e-3), cap = (3 + speed * 0.4 + Math.min(4, hand) * 0.6) * (steady ? 1 : 1.5); tether(at, Q, by / Math.max(dt, 1e-3), v, cap); hold(pos.copy(at).add(Q)); underRoof(pos, at, by / Math.max(dt, 1e-3)); Q.subVectors(pos, at)
+          IW.applyAxisAngle(UP, by); IV.applyAxisAngle(UP, by); IK.subVectors(Q, IP.applyAxisAngle(UP, by)).divideScalar(Math.max(dt, 1e-3)).clampLength(0, cap).addScaledVector(IP.subVectors(Q, IW), 6).clampLength(0, cap); IV.lerp(IK, 1 - Math.exp(-dt * 14))
+          pos.copy(at).add(IW).addScaledVector(IV, dt); if (roundRoom(at)) hold(pos); else underRoof(pos, at, 0) }
+        IW.subVectors(pos, at); IP.copy(Q)
         yaw0 = yaw; room = pos.distanceTo(at); Q.set(0, 0, 0); D.subVectors(pos, at).normalize()
       }
       // back against a wall: rise and look out over the ears rather than step back into the plaster
@@ -202,7 +203,7 @@ export function createCamera(ctx: Ctx): Cam {
       if (f) { const e2 = 1 - Math.exp(-dt * 5); const far = steady && (Math.abs(f.position.distanceTo(fp)) > 2.5 || turned(f.position, f.target, fp, ft) > 0.5); if (k < 0.02 || far) { fp.copy(f.position); ft.copy(f.target); ff = f.fov ?? 40 } else { fp.lerp(f.position, e2); ft.lerp(f.target, e2); ff += ((f.fov ?? 40) - ff) * e2 } }
       if (steady && !!f !== had && (fp.distanceTo(pos) > 3.5 || turned(fp, ft, pos, T) > 0.45)) k = f ? 1 : 0; had = !!f // a cut is kind to the stomach; a swing round is not
       k = settings.reducedMotion ? (f ? 1 : 0) : cl(k + (f ? dt : -dt) / 0.75, 0, 1); const q = k * k * (3 - 2 * k)
-      camera.position.copy(pos).lerp(fp, q); if (inside) hold(camera.position); if (q > 0) { QT.setFromRotationMatrix(M.lookAt(fp, ft, UP)); camera.quaternion.copy(rot).slerp(QT, q) } else camera.quaternion.copy(rot)
+      camera.position.copy(pos).lerp(fp, q); if (inside && q > 0) hold(camera.position); if (q > 0) { QT.setFromRotationMatrix(M.lookAt(fp, ft, UP)); camera.quaternion.copy(rot).slerp(QT, q) } else camera.quaternion.copy(rot)
       if (outT < 1) { // let go again: from where the lens stood, and at the pace it had, it goes back behind you, unless that is far or a long way round
         if (q > 0) outT = 1; else { if (outT === 0) { if (outP.distanceTo(pos) > 7 || turned(outP, outA, pos, T) > 0.6) outT = 1; outW.copy(outV); outP0.copy(pos); outA0.copy(T) }
           if (outT < 1) { outT = Math.min(1, outT + dt / 4); const w = 1.4 + 13 * outT * outT * outT, r = outT * outT * (3 - 2 * outT); trail(outP, outV, outP0, pos, w, r, dt); trail(outA, outW, outA0, T, w, r, dt); const g = Math.max(ctx.space.groundAt(outP.x, outP.z, outP.y), ctx.space.waterAt(outP.x, outP.z)) + 0.2; W0.copy(outP); W0.y = Math.max(W0.y, g); camera.position.copy(W0); QT.setFromRotationMatrix(M.lookAt(W0, outA, UP)); camera.quaternion.copy(QT) } } }
