@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { launch, make, sleep } from '../../../tools/player.mjs'
 const o = Object.fromEntries(process.argv.slice(2).map(a => a.split(/=(.*)/s).slice(0, 2))); if (!o.nobuild) await make()
-const g = await launch({ touch: false, fps: +(o.fps ?? 60), save: o.save ? readFileSync(o.save, 'utf8') : null, params: '&dev' }), p = g.page, K = p.keyboard, M = p.mouse; let bad = 0, seen = 0
+const g = await launch({ look: false, touch: false, fps: +(o.fps ?? 60), save: o.save ? readFileSync(o.save, 'utf8') : null, params: '&dev' }), p = g.page, K = p.keyboard, M = p.mouse; let bad = 0, seen = 0
 const say = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, typeof x === 'string' ? x : JSON.stringify(x)); if (!v) bad++; const e = g.logs.slice(seen); seen = g.logs.length; if (e.length) { bad++; console.log('FAIL errors after:', n, e.slice(0, 3).join(' || ').slice(0, 600)) } }
 const js = (f, a) => p.evaluate(f, a), ph = () => js(() => __fish.play.phase), until = async (f, sec, every = 40) => { const t = Date.now(); while (Date.now() - t < sec * 1000) { if (await f()) return true; await sleep(every) } return false }
 const at = w => until(async () => w.includes(await ph()), 45), key = async (k, d = 60) => { await K.press(k, { delay: d }); await sleep(120) }

@@ -3,14 +3,11 @@
  * corners rubbed round by unequal amounts, beds that swell and draw back and run on from one stone into the next, hollows, and clefts that wander and die out.
  */
 import { clamp, smooth } from '../maths.ts'
+import { hash, noise3 } from './noise.ts'
+export { noise3 }
+import { type SpunCuts, fine, ray, standing } from './loose.ts'
 import { type Cut, type Mesh, type V3, hull } from './solid.ts'
 
-const hash = (x: number, y: number, z: number) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
-/** Value noise in space, 0..1 */
-export function noise3(x: number, y: number, z: number) {
-  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), a = x - i, b = y - j, c = z - k, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), w = c * c * (3 - 2 * c)
-  const e = (p: number, q: number) => { const s = hash(i, p, q); return s + (hash(i + 1, p, q) - s) * u }, f = (q: number) => { const s = e(j, q); return s + (e(j + 1, q) - s) * v }, g = f(k); return g + (f(k + 1) - g) * w
-}
 export interface Mass { cuts: Cut[]; at: V3[]; faces: { n: V3; ids: number[] }[]; c: V3; lo: V3; hi: V3; /** half of the smallest side */ s: number; /** upper side, filled in as it is asked for */ map: Float32Array; nx: number; nz: number; step: number; hatch: number[]; /** more for firmer edges and flatter faces */ firm: number }
 /** Read when a stone is first looked at. */
 export const wear = { firm: 2 }
@@ -18,7 +15,7 @@ const known = new WeakMap<Cut[], Mass>()
 export function mass(cuts: Cut[]): Mass {
   let m = known.get(cuts); if (m) return m
   const { at, faces } = hull(cuts, .01), lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9]; for (const p of at) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]) }
-  const c: V3 = [0, 0, 0]; for (const p of at) for (let k = 0; k < 3; k++) c[k] += p[k] / at.length
+  const c: V3 = [0, 0, 0], spun = (cuts as SpunCuts).spun; if (spun) for (let k = 0; k < 3; k++) c[k] = spun.at[k]; else for (const p of at) for (let k = 0; k < 3; k++) c[k] += p[k] / at.length
   const s = Math.min(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, step = clamp(s * .20, .12, .28), nx = Math.ceil((hi[0] - lo[0]) / step) + 3, nz = Math.ceil((hi[2] - lo[2]) / step) + 3
   known.set(cuts, m = { firm: wear.firm, at, faces, cuts, c, lo, hi, s, step, nx, nz, map: new Float32Array(nx * nz).fill(NaN), hatch: cuts.map(q => q.d - q.n[0] * c[0] - q.n[1] * c[1] - q.n[2] * c[2]) }); return m
 }
@@ -58,6 +55,7 @@ function ledge(x: number, y: number, z: number, m: Mass) {
 let gone = 0, dark = 0, rub = 0
 /** Distance from the middle to the skin in a direction. After it, `gone` says how much of a corner is worn off here and `dark` how deep the crease is. */
 function reach(m: Mass, dx: number, dy: number, dz: number) {
+  const spun = (m.cuts as SpunCuts).spun; if (spun) { gone = dark = rub = 0; return ray(spun, dx, dy, dz) }
   let most = 0; const t: number[] = []; for (let i = 0; i < m.cuts.length; i++) { const n = m.cuts[i].n, v = (n[0] * dx + n[1] * dy + n[2] * dz) / Math.max(m.hatch[i], .01); if (v > 0) { t.push(v); if (v > most) most = v } }
   const x = m.c[0] + dx / most, y = m.c[1] + dy / most, z = m.c[2] + dz / most, p = (44 + 60 * smooth(.35, .75, noise3(x * .5 + 31, y * .5, z * .5))) * m.firm; let sum = 0; for (const v of t) { const q = v / most; if (q > .5) sum += Math.pow(q, p) }
   const r = Math.pow(sum, -1 / p); gone = 1 - r; const k = Math.min(m.s * .30, .62) / m.firm, f = clamp(1.7 / m.s, 1, 3.2), w = relief(x, y, z, f); dark = w.dark; rub = w.rim; let back = 0; const great = smooth(1.05, 1.6, m.s); if (great > 0) { back = ledge(x, y, z, m) * great; rub = Math.max(rub, lip * great) }
@@ -75,14 +73,14 @@ export function crown(m: Mass, x: number, z: number) {
 }
 /** Adds the skin of a stone to `m`, about `grid` metres between points. */
 export function weather(m: Mesh, cuts: Cut[], q: { grid: number; tone: number; y0: number; y1: number; open?: (p: V3) => number; /** true where nobody will ever see it */ buried?: (p: V3) => boolean }) {
-  const M = mass(cuts), L = [0, 1, 2].map(k => M.hi[k] - M.lo[k]), n = L.map(l => clamp(Math.round(l / q.grid), 2, 40)), id = new Map<number, number>(), first = m.P.length / 3, side: number[] = [], edge: number[] = [], span = Math.max(q.y1 - q.y0, .01), f0 = m.I.length
+  const spun = !!(cuts as SpunCuts).spun, close = spun && q.grid < .28, true_: number[] = [], M = mass(cuts), L = [0, 1, 2].map(k => M.hi[k] - M.lo[k]), n = L.map(l => clamp(Math.round(l / q.grid), 2, 40)), id = new Map<number, number>(), first = m.P.length / 3, side: number[] = [], edge: number[] = [], span = Math.max(q.y1 - q.y0, .01), f0 = m.I.length
   const put = (i: number, j: number, k: number) => { const key = (i * 64 + j) * 64 + k; let v = id.get(key); if (v !== undefined) return v
     let dx = M.lo[0] + L[0] * i / n[0] - M.c[0], dy = M.lo[1] + L[1] * j / n[1] - M.c[1], dz = M.lo[2] + L[2] * k / n[2] - M.c[2]; let l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l
     // the two planes that meet nearest: a point close to their edge moves onto it, so that the edge is drawn where it is and not beside it
     let one = 0, two = 0, a = 0, b = 0; for (let e = 0; e < cuts.length; e++) { const u = cuts[e].n, w = (u[0] * dx + u[1] * dy + u[2] * dz) / Math.max(M.hatch[e], .01); if (w > one) { two = one; b = a; one = w; a = e } else if (w > two) { two = w; b = e } }
-    const A = cuts[a].n, B = cuts[b].n, sharp = two > 0 && A[0] * B[0] + A[1] * B[1] + A[2] * B[2] < .90; let far = 9
+    const A = cuts[a].n, B = cuts[b].n, sharp = !spun && two > 0 && A[0] * B[0] + A[1] * B[1] + A[2] * B[2] < .90; let far = 9
     if (sharp) { const ha = 1 / Math.max(M.hatch[a], .01), hb = 1 / Math.max(M.hatch[b], .01), gx = A[0] * ha - B[0] * hb, gy = A[1] * ha - B[1] * hb, gz = A[2] * ha - B[2] * hb, g2 = gx * gx + gy * gy + gz * gz, s = (dx * gx + dy * gy + dz * gz) / g2; far = s * Math.sqrt(g2) / one / q.grid; if (far < .46) { dx -= gx * s; dy -= gy * s; dz -= gz * s; l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l; far = 0 } }
-    const r = reach(M, dx, dy, dz), p: V3 = [M.c[0] + dx * r, M.c[1] + dy * r, M.c[2] + dz * r], g = gone, d = dark, e = rub; id.set(key, v = m.P.length / 3); side.push(a); edge.push(far); m.P.push(...p); m.N.push(0, 0, 0); m.S.push(clamp(Math.max((g - .015) * 22, e), 0, 1), clamp((p[1] - q.y0) / span, 0, 1), q.tone, (q.open ? q.open(p) : 1) * (1 - .42 * d)); return v }
+    let r = reach(M, dx, dy, dz), own: number[] | null = null; if (close) { own = fine((cuts as SpunCuts).spun!, dx, dy, dz, r); r = own[0] } const p: V3 = [M.c[0] + dx * r, M.c[1] + dy * r, M.c[2] + dz * r], g = gone, d = dark, e = rub; id.set(key, v = m.P.length / 3); side.push(a); edge.push(spun ? 0 : far); m.P.push(...p); m.N.push(0, 0, 0); if (own) true_.push(own[1], own[2], own[3]); m.S.push(clamp(Math.max((g - .015) * 22, e), 0, 1), clamp((p[1] - q.y0) / span, 0, 1), spun ? 1 + .99 * standing : q.tone, (q.open ? q.open(p) : 1) * (1 - .42 * d)); return v }
   const wide = (a: number, b: number) => (m.P[a * 3] - m.P[b * 3]) ** 2 + (m.P[a * 3 + 1] - m.P[b * 3 + 1]) ** 2 + (m.P[a * 3 + 2] - m.P[b * 3 + 2]) ** 2 // split along the shorter way, so a crease does not come out as a saw
   const sunk = new Map<number, boolean>(), off = (i: number, j: number, k: number) => { if (!q.buried) return false; const key = (i * 64 + j) * 64 + k; let v = sunk.get(key); if (v !== undefined) return v
     let dx = M.lo[0] + L[0] * i / n[0] - M.c[0], dy = M.lo[1] + L[1] * j / n[1] - M.c[1], dz = M.lo[2] + L[2] * k / n[2] - M.c[2], most = 0; for (let e = 0; e < cuts.length; e++) { const u = cuts[e].n; most = Math.max(most, (u[0] * dx + u[1] * dy + u[2] * dz) / Math.max(M.hatch[e], .01)) } sunk.set(key, v = q.buried([M.c[0] + dx / most, M.c[1] + dy / most, M.c[2] + dz / most])); return v }
@@ -91,9 +89,10 @@ export function weather(m: Mesh, cuts: Cut[], q: { grid: number; tone: number; y
     for (let j = 0; j < n[1]; j++) for (let k = 0; k < n[2]; k++) { if (!(off(I, j, k) && off(I, j + 1, k) && off(I, j, k + 1) && off(I, j + 1, k + 1))) quad(put(I, j, k), put(I, j + 1, k), put(I, j, k + 1), put(I, j + 1, k + 1), !e) }
     for (let i = 0; i < n[0]; i++) for (let k = 0; k < n[2]; k++) { if (!(off(i, J, k) && off(i, J, k + 1) && off(i + 1, J, k) && off(i + 1, J, k + 1))) quad(put(i, J, k), put(i, J, k + 1), put(i + 1, J, k), put(i + 1, J, k + 1), !e) }
     for (let i = 0; i < n[0]; i++) for (let j = 0; j < n[1]; j++) { if (!(off(i, j, K) && off(i + 1, j, K) && off(i, j + 1, K) && off(i + 1, j + 1, K))) quad(put(i, j, K), put(i + 1, j, K), put(i, j + 1, K), put(i + 1, j + 1, K), !e) } }
-  if (q.grid < .5) { // a step finer than the mesh would come out as a saw: let every point give way a little to its neighbours
+  if (q.grid < .5 && !close) { // a step finer than the mesh would come out as a saw: let every point give way a little to its neighbours
     for (let pass = 0; pass < 1; pass++) { const c = m.P.length / 3 - first, sum = new Float32Array(c * 3), num = new Float32Array(c); for (let t = f0; t < m.I.length; t += 3) for (let e = 0; e < 3; e++) { const a = m.I[t + e] - first, b = m.I[t + (e + 1) % 3] - first; for (let k = 0; k < 3; k++) { sum[a * 3 + k] += m.P[(b + first) * 3 + k]; sum[b * 3 + k] += m.P[(a + first) * 3 + k] } num[a]++; num[b]++ }
     for (let a = 0; a < c; a++) if (num[a] >= 8) for (let k = 0; k < 3; k++) m.P[(a + first) * 3 + k] += (sum[a * 3 + k] / num[a] - m.P[(a + first) * 3 + k]) * (edge[a] ? .42 : .12) } }
   const P = m.P, N = m.N; for (let t = f0; t < m.I.length; t += 3) { const a = m.I[t] * 3, b = m.I[t + 1] * 3, c = m.I[t + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const k of [a, b, c]) { N[k] += x; N[k + 1] += y; N[k + 2] += z } }
+  if (close) for (let k = 0; k < true_.length; k++) N[first * 3 + k] = true_[k]
   for (let k = first * 3; k < N.length; k += 3) { const l = Math.hypot(N[k], N[k + 1], N[k + 2]) || 1, i = k / 3 - first, w = .55 * smooth(0, 1, edge[i]), u = cuts[side[i]].n, x = N[k] / l * (1 - w) + u[0] * w, y = N[k + 1] / l * (1 - w) + u[1] * w, z = N[k + 2] / l * (1 - w) + u[2] * w, h = Math.hypot(x, y, z) || 1; N[k] = x / h; N[k + 1] = y / h; N[k + 2] = z / h } // a face shades as a face right up to its edge
 }

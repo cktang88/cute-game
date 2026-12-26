@@ -1,4 +1,5 @@
 /** Cliffs built, not painted: towers of big blocks along a hill, stepping back in terraces, a turf cushion on every tread, fallen stone at the foot. */
+import type { SpunCuts } from './loose.ts'
 import { clamp, lerp, noise, rng, smooth } from '../maths.ts'
 import { block, egg } from './kit.ts'
 import { type Cut, type Mesh, type V3, hull, mesh, unit } from './solid.ts'
@@ -84,8 +85,8 @@ export function* skinSlowly(blocks: Block[], level: number, ground: (x: number, 
   const kin = around(blocks)
   for (const b of blocks) if (!only || only.has(b)) for (const [i, c] of b.solids.entries()) {
     const by = kin.get(b)!, m = mesh(), near = clamp(b.bevel * 5, .2, .8), own = b.solids, deep: number[] = [], over: number[] = []
-const size = mass(c).s
-    weather(m, grow ? c.map(q => ({ ...q, d: q.d + grow })) : c, { grid: [clamp(size * .16, .12, .27), clamp(size * .36, .22, .62), clamp(size * .8, .5, 2.4), clamp(size * .5, .36, 1.1), clamp(size * .62, .45, 1.5)][level], buried: p => p[1] < ground(p[0], p[2]) - .9 || inside(p, by) < -1.25, tone: (b.seed * .618) % 1, y0: b.y0 + (b.y1 - b.y0) * .12, y1: b.y1, open: p => {
+const size = mass(c).s * ((c as SpunCuts).spun ? .8 : 1)
+    weather(m, grow && !(c as SpunCuts).spun ? c.map(q => ({ ...q, d: q.d + grow })) : c, { grid: [clamp(size * .16, .12, .27), clamp(size * .36, .22, .62), clamp(size * .8, .5, 2.4), clamp(size * .5, .36, 1.1), clamp(size * .62, .45, 1.5)][level], buried: p => p[1] < ground(p[0], p[2]) - .9 || inside(p, by) < -1.25, tone: (b.seed * .618) % 1, y0: b.y0 + (b.y1 - b.y0) * .12, y1: b.y1, open: p => {
       const away = inside(p, by), up = p[1] - ground(p[0], p[2]); deep.push(away); over.push(up); let o = Math.min(smooth(-.05, near, away), .35 + .65 * smooth(-.1, near * 1.2, up))
       own.forEach((k, q) => { if (q !== i) { let a = -1e9; for (const u of k) a = Math.max(a, u.n[0] * p[0] + u.n[1] * p[1] + u.n[2] * p[2] - u.d); o = Math.min(o, smooth(-.02, b.bevel * 1.7, a)) } }); return o } })
     yield; const gone = (p: V3) => p[1] < ground(p[0], p[2]) - .25 || inside(p, by) < -1.15, dead: boolean[] = []; for (let v = 0; v < deep.length; v++) dead.push(over[v] < -.25 || deep[v] < -1.15)
