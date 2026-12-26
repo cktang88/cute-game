@@ -22,6 +22,7 @@ import { leads } from '../core/leads.ts'
 import { LINES, WHAT } from './lines.ts'
 import { BASE, HITCH, makeWagon, SEAT, type Puller, type Wagon } from './model.ts'
 import { makeCapybara } from './capybara.ts'
+import { AHEAD, lensAt, plan, type Path } from './lens.ts'
 import { along, nearest, nodes, reach, stops, track, type Stop, type Track } from './road.ts'
 
 type Mode = /** out of sight, or asleep */ 'away' | /** about its own business */ 'roam' | /** somebody rang */ 'come' | /** standing at a stop */ 'wait' | /** somebody is climbing up */ 'board' | /** seated, nowhere chosen yet */ 'seated' | 'ride' | /** pulling up, to let you off */ 'halt' | /** climbing down */ 'down'
@@ -31,7 +32,7 @@ const TEST = new URLSearchParams(location.search).has('test')
 let W: Wagon, pull: Puller, T: Track | null = null, ctx: Ctx, glow: ReturnType<typeof glows>, halos: Lamp[] = [], bellT = 0, waitT = 0, stuck = 0, roamT = 4, sayT = 0, said = 0, hopFrom = new THREE.Vector3(), side = 1, jolt = 0, lookT = 0, blocked = false, solidOn = false, cam0 = [4.6, 0.26], paid = 0, turnV = 0
 let guest: Body | null = null, guestSaid = false; const guestAt = new THREE.Vector3(), chat = (b: Body, t: string) => bubble(ctx, 'rider', () => guestAt.set(b.pos.x, b.pos.y + 1.25, b.pos.z), t); const PLACE = new THREE.Vector3()
 const A = { x: 0, y: 0, z: 0 }, B = { x: 0, y: 0, z: 0 }, C = { x: 0, y: 0, z: 0 }, seat = new THREE.Vector3(), head = new THREE.Vector3(), tmp = new THREE.Vector3(), near = new THREE.Vector3(), M = new THREE.Matrix4(), fr = new THREE.Frustum(), ball = new THREE.Sphere(new THREE.Vector3(), 3)
-const solid: Collider[] = [{ kind: 'box', x: 0, z: 0, hx: 0.95, hz: 1.85, yaw: 0, y0: 0, y1: 3, noClimb: true }, { kind: 'circle', x: 0, z: 0, r: 0.62, y0: 0, y1: 2, noClimb: true }]
+const solid: Collider[] = [{ kind: 'box', x: 0, z: 0, hx: 0.95, hz: 1.85, yaw: 0, y0: 0, y1: 3, noClimb: true }, /* the animal, and its head */ { kind: 'box', x: 0, z: 0, hx: 0.58, hz: 0.98, yaw: 0, y0: 0, y1: 2, noClimb: true }, { kind: 'circle', x: 0, z: 0, r: 0.46, y0: 0, y1: 2, noClimb: true }]
 export const open = () => ctx.clock.hour >= OPEN && ctx.clock.hour < SHUT
 const speak = (t: string, sec = 0) => { bubble(ctx, 'wagon', () => head, t, sec); pull.talk(true); sayT = 1.2 + t.length * 0.05 }
 const pick = (l: readonly string[]) => l[said++ % l.length]
@@ -136,7 +137,7 @@ async function fade(f: () => void) { const e = document.getElementById('fade'), 
 function go(s: Stop, cost: number) {
   const from = w.at?.node ?? nearest(w.x, w.z), t = track(ctx, from, s.node); if (!t || w.mode !== 'seated') return; paid = 0
   if (cost) { if (ctx.inventory.petals >= cost) { ctx.inventory.petals -= cost; paid = cost; unpaid = owe('petals', cost); ctx.audio.play('coin') } else { const f = flower(); if (f) { ctx.inventory.remove(f, 1); speak(LINES.flower) } else speak(LINES.poor) } }
-  void fade(() => { if (w.mode !== 'seated') return; w.to = s; w.at = null; w.mode = 'ride'; w.rides++; hush('wagon'); w.t = 0; lookT = 14; start(t, t.s0); around(); goalYaw = null; goalYaw = choose(8.2, w.yaw + Math.PI - 1.12); ctx.cam.yaw = w.yaw + Math.PI + goalYaw; pickT = 0.4; ctx.cam.pitch = 0.17; ctx.cam.distance = 8.2; if (!saying('wagon')) speak(pick(LINES.off)) })
+  void fade(() => { if (w.mode !== 'seated') return; w.to = s; w.at = null; w.mode = 'ride'; w.rides++; hush('wagon'); w.t = 0; lookT = 14; start(t, t.s0); around(); goalYaw = null; swingV = nodV = 0; dolly = ctx.cam.distance = ctx.cam.camera.aspect < 1 ? 8.6 : 7.4; aim = AHEAD; path = plan(t, dolly, FAST / 2, Math.tan(ctx.cam.camera.fov * Math.PI / 360) * ctx.cam.camera.aspect, ctx.spaces.world.colliders, solid); lensAt(path, w.s, LA); ctx.cam.yaw = LA.yaw; ctx.cam.pitch = LA.pitch; if (!saying('wagon')) speak(pick(LINES.off)) })
 }
 /** Asleep on the cushions: the rest of the way is behind you. */
 export function doze() {
@@ -169,17 +170,22 @@ function choose(L: number, from: number) {
   for (const o of SIDES) { const a = w.yaw + Math.PI + o; let sc = Math.abs(wrap(a - from)) * 0.4 + Math.abs(Math.abs(o) - 1.12) * 0.45 + inTheWay(px, py, pz, a, L) * 1.6 + (goalYaw === o ? -0.25 : 0)
     if (T) for (const t of [1, 2, 3, 4.2]) { const d = Math.max(w.v, 3.5) * t; along(T, Math.min(T.s1, w.s + d), P2); along(T, Math.min(T.s1, w.s + d) - 1, C2); sc += inTheWay(P2.x, P2.y + 1.75, P2.z, Math.atan2(P2.x - C2.x, P2.z - C2.z) + Math.PI + o, L) * 1.2 } if (sc < bs) { bs = sc; best = o } } return best
 }
-let dolly = 8
+let dolly = 8, path: Path | null = null, nodV = 0; const LA = { yaw: 0, pitch: 0 }, SLOW = 0.28 // 16 degrees a second
 function film(dt: number) {
-  const C = ctx.cam, want = Math.max(4.4, C.distance), px = w.x - Math.sin(w.yaw) * 0.3, pz = w.z - Math.cos(w.yaw) * 0.3, py = w.y + 1.75
-  if ((pickT -= dt) < 0) { pickT = 0.35; around(); goalYaw = look.idle > 2.5 ? choose(want, C.yaw) : null }
-  if (goalYaw !== null) { const d = wrap(w.yaw + Math.PI + goalYaw - C.yaw); swingV += (cl(d * 1.3, -1, 1) - swingV) * (1 - Math.exp(-dt * 2.4)); C.yaw += swingV * dt } else swingV = 0
-  const tight = free(px, py, pz, C.yaw, want); if (tight < 3 && goalYaw === null) goalYaw = choose(want, C.yaw) // nobody rides with their nose in a wall, whoever turned the view
-  const near = Math.min(tight, free(px + Math.sin(w.yaw) * w.v * 0.5, py, pz + Math.cos(w.yaw) * w.v * 0.5, C.yaw, want)); dolly += (near - dolly) * (1 - Math.exp(-dt * (near < dolly ? 9 : 1.1))); const L = dolly
+  const led = w.mode === 'ride' && !!path && look.idle > 2.5; aim += cl((led ? AHEAD : -0.3) - aim, -0.5 * dt, 0.5 * dt)
+  const C = ctx.cam, want = Math.max(4.4, C.distance), px = w.x + Math.sin(w.yaw) * aim, pz = w.z + Math.cos(w.yaw) * aim, py = w.y + 1.75
+  if (led) { // along the path worked out before; after a look round with the mouse it finds its way back as slowly
+    lensAt(path!, w.s + w.v * 0.45, LA); const d = wrap(LA.yaw - C.yaw); swingV += (cl(d * 1.6, -SLOW, SLOW) - swingV) * (1 - Math.exp(-dt * 3)); C.yaw += swingV * dt; nodV += (cl((LA.pitch - C.pitch) * 1.2, -0.12, 0.12) - nodV) * (1 - Math.exp(-dt * 3)); C.pitch += nodV * dt; goalYaw = null
+  } else if ((pickT -= dt) < 0) { pickT = 0.35; around(); goalYaw = look.idle > 2.5 ? choose(want, C.yaw) : null }
+  if (led) { /* nothing more */ } else if (goalYaw !== null) { const d = wrap(w.yaw + Math.PI + goalYaw - C.yaw); swingV += (cl(d * 1.3, -SLOW, SLOW) - swingV) * (1 - Math.exp(-dt * 2.4)); C.yaw += swingV * dt } else swingV = 0
+  const tight = free(px, py, pz, C.yaw, want); if (!led && tight < 3 && goalYaw === null) goalYaw = choose(want, C.yaw) // nobody rides with their nose in a wall, whoever turned the view
+  const near = Math.min(tight, free(px + Math.sin(w.yaw) * w.v * 0.5, py, pz + Math.cos(w.yaw) * w.v * 0.5, C.yaw, want)); dolly += led ? cl(want - dolly, -0.6 * dt, 0.6 * dt) : (near - dolly) * (1 - Math.exp(-dt * (near < dolly ? 9 : 1.1))); const L = dolly
   const a = C.yaw, p = C.pitch, lead = w.v * 0.2, lx = Math.sin(w.yaw) * lead, lz = Math.cos(w.yaw) * lead, c = Math.cos(p); cam.target.set(px + lx, py - 0.1, pz + lz); cam.position.set(px + lx + Math.sin(a) * c * L, py + Math.sin(p) * L, pz + lz + Math.cos(a) * c * L)
-  const g = Math.max(ctx.spaces.world.groundAt(cam.position.x, cam.position.z, cam.position.y + 1), ctx.spaces.world.waterAt(cam.position.x, cam.position.z)) + 0.5; lift += ((cam.position.y < g ? g - cam.position.y : 0) - lift) * (1 - Math.exp(-dt * 6)); cam.position.y += lift; C.focus(cam)
+  const g = Math.max(led ? heightAt(cam.position.x, cam.position.z) /* tops of walls come and go at once */ : ctx.spaces.world.groundAt(cam.position.x, cam.position.z, cam.position.y + 1), ctx.spaces.world.waterAt(cam.position.x, cam.position.z)) + 0.5; { const need = cam.position.y < g ? g - cam.position.y : 0; if (led) { // slowly, and in good time: what the ground asks for a second and a half on
+      const fx = Math.sin(w.yaw) * w.v, fz = Math.cos(w.yaw) * w.v; let to = need; for (const t of [0.7, 1.4]) to = Math.max(to, Math.max(heightAt(cam.position.x + fx * t, cam.position.z + fz * t), ctx.spaces.world.waterAt(cam.position.x + fx * t, cam.position.z + fz * t)) + 0.5 - cam.position.y - Math.max(0, along(T!, Math.min(T!.s1, w.s + w.v * t), C2).y - w.y))
+      liftV += (cl((to - lift) * 1.5, -0.5, 0.8) - liftV) * (1 - Math.exp(-dt * 3)); lift = Math.max(lift + liftV * dt, need - 0.35, 0) } else { liftV = 0; lift += (need - lift) * (1 - Math.exp(-dt * 6)) } } cam.position.y += lift; C.focus(cam)
 }
-let outYaw = 0, swingV = 0, lift = 0; const C2 = { x: 0, y: 0, z: 0 }
+let aim = -0.3, outYaw = 0, swingV = 0, lift = 0, liftV = 0; const C2 = { x: 0, y: 0, z: 0 }
 
 /** Anybody in the road ahead? The neighbours are asked aside, gently. */
 function inWay(dt: number) {
@@ -195,14 +201,14 @@ let owed = 0
 /** Everything where the track says: body on two axles, shafts and animal round the front one. */
 function place(dt: number) {
   if (!T) return; along(T, w.s, A); along(T, w.s - BASE, B); along(T, w.s + HITCH, C); const yaw = Math.atan2(A.x - B.x, A.z - B.z), dy = dt ? wrap(yaw - w.yaw) : 0; if (dt) turnV += (dy / dt - turnV) * Math.min(1, dt * 5)
-  w.x = A.x; w.y = A.y; w.z = A.z; w.yaw = yaw; if (w.aboard && w.mode === 'ride' && dt) { owed = settings.calmCamera ? wrap(owed + dy) : dy; const m = settings.calmCamera ? Math.max(-0.35 * dt, Math.min(0.35 * dt, owed * Math.min(1, dt * 1.2))) : dy; owed -= m; ctx.cam.yaw += m } else owed = 0 // round the bends at an even, slow pace
+  w.x = A.x; w.y = A.y; w.z = A.z; w.yaw = yaw; if (w.aboard && w.mode === 'ride' && dt && !(path && look.idle > 2.5)) { owed = settings.calmCamera ? wrap(owed + dy) : dy; const m = settings.calmCamera ? Math.max(-0.35 * dt, Math.min(0.35 * dt, owed * Math.min(1, dt * 1.2))) : dy; owed -= m; ctx.cam.yaw += m } else owed = 0 // round the bends at an even, slow pace
   const r = W.root, t = ctx.time, sway = Math.min(1, w.v / 3); jolt *= Math.exp(-dt * 3); r.position.set(A.x, A.y + (Math.sin(t * 7.3) * 0.006 + Math.sin(t * 11.9) * 0.004) * sway - Math.sin(jolt * 14) * jolt * 0.03, A.z)
   r.rotation.set(-Math.atan2(A.y - B.y, Math.hypot(A.x - B.x, A.z - B.z)), yaw, Math.sin(t * 2.1) * 0.011 * sway - turnV * 0.03, 'YXZ')
   const py = Math.atan2(C.x - A.x, C.z - A.z), pp = Math.atan2(C.y - A.y, Math.hypot(C.x - A.x, C.z - A.z)); W.pole.rotation.set(-pp - r.rotation.x, wrap(py - yaw), -r.rotation.z, 'YXZ')
   for (const o of W.wheels) o.rotation.x += w.v * dt / o.userData.r
   W.swing.forEach((o, i) => { o.rotation.x = Math.sin(t * 2.6 + i * 1.9) * (0.03 + 0.09 * sway); o.rotation.z = Math.sin(t * 2.0 + i) * (0.02 + 0.05 * sway) })
   pull.lookAt(!w.aboard && w.mode === 'wait' && Math.hypot(ctx.player.position.x - w.x, ctx.player.position.z - w.z) < 7 ? tmp.copy(ctx.player.position).setY(ctx.player.position.y + 0.6) : null); pull.update(dt, { speed: w.v, turn: turnV }, ctx.cam.camera.position); r.updateMatrixWorld(true); seat.set(SEAT[0], SEAT[1], SEAT[2]).applyMatrix4(r.matrixWorld); carryGuest(); pull.root.getWorldPosition(head); head.y += pull.height + 0.3
-  const b = solid[0] as Extract<Collider, { kind: 'box' }>, k = solid[1], my = Math.sin(yaw), mz = Math.cos(yaw); b.x = A.x - my * BASE * 0.5; b.z = A.z - mz * BASE * 0.5; b.yaw = yaw; b.y0 = A.y - 1; b.y1 = A.y + 2.8; k.x = C.x; k.z = C.z; k.y0 = C.y - 1; k.y1 = C.y + 1.7
+  const b = solid[0] as Extract<Collider, { kind: 'box' }>, k = solid[1] as typeof b, e = solid[2], kx = Math.sin(py), kz = Math.cos(py), my = Math.sin(yaw), mz = Math.cos(yaw); b.x = A.x - my * BASE * 0.5; b.z = A.z - mz * BASE * 0.5; b.yaw = yaw; b.y0 = A.y - 1; b.y1 = A.y + 2.8; k.x = C.x - kx * 0.08; k.z = C.z - kz * 0.08; k.yaw = py; e.x = C.x + kx * 1.06; e.z = C.z + kz * 1.06; k.y0 = e.y0 = C.y - 1; k.y1 = e.y1 = C.y + 1.75
   const n = Math.max(ctx.clock.night, sm(ctx.clock.golden, 0.45, 0.9) * 0.7); W.lamps.forEach((o, i) => { o.getWorldPosition(tmp); tmp.y -= 0.3; const l = halos[i]; { const f = i < 2 ? 0.75 : -0.35; l.x = tmp.x + Math.sin(w.yaw) * f; l.y = tmp.y - 0.55; l.z = tmp.z + Math.cos(w.yaw) * f } l.on = 1; glow.set(i, tmp.x, tmp.y, tmp.z, 0.95, l.c, n * (0.9 + 0.1 * Math.sin(t * 9 + i * 2)) * 0.6) }); glow.mesh.visible = n > 0.02; glow.flush()
 }
 function drive(dt: number, end: number, most: number) {

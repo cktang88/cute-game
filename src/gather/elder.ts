@@ -7,6 +7,7 @@ import { land } from '../world/lands.ts'
 import { clearGround, isClear } from '../world/flora/api.ts'
 import { roadDist } from '../world/wide/ground.ts'
 import { ROADS, SITES } from '../world/wide/plan.ts'
+import { elderAt } from '../world/wide/districts.ts'
 import { landHere, soil, soilAt } from '../world/wide/soil.ts'
 import { at, C, hash1, mix, n3, palmLeaf, Sculpt, ss, TAU, type P3, type RGB } from './geo.ts'
 import { gemMat, plantMat, plantWindMat } from './materials.ts'
@@ -117,9 +118,8 @@ export function sculptElder(s: Sculpt, id: string, v: number): THREE.Material | 
   }
   return null
 }
-/** The places of plan.ts that make a district; a point belongs to the nearest. */
-const OF: Record<string, District> = { 'elder-city': 'city', 'elder-face': 'city', 'elder-loom': 'gorge', 'elder-falls': 'gorge', 'elder-towers': 'crowns', 'elder-well': 'crowns', 'elder-last': 'crowns' }, SEATS = SITES.filter(q => q.id.startsWith('elder')).map(q => [OF[q.id] ?? 'trunks', q.x, q.z] as const)
-export const districtAt = (x: number, z: number) => { let b: District = 'trunks', bd = 1e9; for (const [k, X, Z] of SEATS) { const d = Math.hypot(X - x, Z - z); if (d < bd) { bd = d; b = k } } return b }
+/** The district that has most of a point. */
+export const districtAt = (x: number, z: number) => { const e = elderAt(x, z); let b: District = 'trunks'; for (const k of ['gorge', 'city', 'crowns'] as const) if (e[k] > e[b]) b = k; return b }
 /** Two or three to a district, in turn. */
 const TURN: Record<District, Elder[]> = { trunks: ['cone', 'resin', 'grapes', 'crook', 'truffle', 'cone', 'grapes', 'resin', 'crook'], gorge: ['crook', 'crook', 'resin', 'crook', 'nest'], city: ['tile', 'tile', 'grapes', 'tile', 'crook'], crowns: ['cone', 'nest', 'cone', 'resin', 'nest'] }
 export interface LyingElder { kind: Elder; x: number; z: number; v: number; /** its good side looks at the road */ yaw: number }

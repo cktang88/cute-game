@@ -3,6 +3,8 @@ import { floraMaterial, shared } from './material.ts'
 import { heightAt } from '../layout.ts'
 /** Floats per instance: x y z scale | yaw tint lean seed */
 export const STRIDE = 8
+/** A slot kept for a plant removed when cutting a pass or putting down a building. */
+export const BURIED = -99
 /** Packs a ground gradient into the lean slot: the plant is sheared to lie along the slope. */
 export const onSlope = (gx: number, gz: number) => { const q = (v: number) => Math.max(0, Math.min(255, Math.round((v + 1) * 127.5))); return 1000 + q(gx) * 256 + q(gz) }
 /** Whole turns added to a tree's yaw carry the slope it stands on, so its roots can lie along the ground (material.ts). */
@@ -18,6 +20,8 @@ export class Bag {
 }
 export interface Lod { geo: THREE.BufferGeometry; near: number; far: number }
 export interface ScatterOpt { radius: number; cell?: number; /** may be removed by clearGround */ soft?: boolean; bend?: number; shadow?: { geo: THREE.BufferGeometry; far: number }; /** where to reach for it, off the plant's foot, when it is one part of a patch */ mid?: readonly [number, number]; /** stems or caps in that part */ count?: number; /** room for plants that come later (lands.ts) */ room?: number; /** own material for a given fade range */ mat?: (lod: number[]) => THREE.Material }
+interface Cell { x: number; y: number; z: number; r: number; o: number; n: number }
+const STEP = 8
 interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; near: number; far: number; n: number }
 /** Only trees and tall bushes are worth a second drawing in the lake mirror. */
 const reflects = (n: string) => n.endsWith('far') || n.startsWith('bush') || n.startsWith('rock') || /^(oak|birch|pine|beech|willow|cherry|maple|elder)\d/.test(n)
@@ -37,7 +41,9 @@ export class Scatter {
   private radius: number
   /** trees taller than usual keep their detail longer, up to this factor (material.ts, impostor.ts) */ private stretch = 1
   /** height of one a unit in size */ private tall = 0.3; soft: boolean; private full: Float32Array | null = null; private bare: Uint8Array | null = null; private rest: Float32Array | null = null; private plain: Map<number, [number, number]> | null = null; private mid: readonly [number, number]; count: number
-  private data: Float32Array; private cells: { x: number; y: number; z: number; r: number; o: number; n: number }[] = []
+  private data: Float32Array; private cells: Cell[] = []
+  /** A short list to test while looking around. The cells themselves and their order never change. */
+  private nearby: { x: number; z: number; reach: number; cells: Cell[]; n: number } | null = null
   name: string
   constructor(name: string, scene: THREE.Scene, lods: Lod[], bag: Bag, opt: ScatterOpt, detail = 1) {
     this.name = name
@@ -46,7 +52,10 @@ export class Scatter {
     this.data = new Float32Array(this.total * STRIDE); let o = 0
     for (const l of map.values()) {
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, s = 0; const start = o
-      for (const i of l) { const b = i * STRIDE; for (let k = 0; k < STRIDE; k++) this.data[o * STRIDE + k] = bag.a[b + k]; o++
+      for (const i of l) { const b = i * STRIDE; for (let k = 0; k < STRIDE; k++) this.data[o * STRIDE + k] = bag.a[b + k]
+        // Keep the seeded order and the original cell bounds. Picking and regrowth read the stored scale.
+        if (bag.a[b + 1] === BURIED) this.data[o * STRIDE + 3] = 0
+        o++
         const x = bag.a[b], y = bag.a[b + 1], z = bag.a[b + 2]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); s = Math.max(s, bag.a[b + 3]) }
       const h = opt.radius * s; this.cells.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 + h, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + h * 1.15, o: start, n: l.length })
     }
@@ -55,6 +64,10 @@ export class Scatter {
     lods.forEach((l, i) => { const near = l.near * detail, far = l.far * detail, w = (f: number) => Math.max(1, f * 0.022), last = i === lods.length - 1
       this.draws.push(this.make(scene, l.geo, near, far, opt.mat ? [near * 0.74, near * 0.86, far * 0.82, far] : [near ? near - w(near) : -1, near ? near : 0, last ? far * 0.82 : far - w(far), far], opt.bend ?? 0, false, opt.mat)) })
     if (opt.shadow) this.shadow = this.make(scene, opt.shadow.geo, 0, opt.shadow.far, [-1, 0, 1e5, 2e5], opt.bend ?? 0, true)
+    if (this.cells.length >= 48) {
+      const reach = Math.max((this.draws.at(-1)?.far ?? 0) * this.stretch, this.shadow?.far ?? 0)
+      this.nearby = { x: Infinity, z: 0, reach: reach + STEP, cells: new Array(this.cells.length), n: 0 }
+    }
     all.push(this)
   }
   /** Half width and height of a plant one unit tall, leaf cards included, so it knows when it blocks the view of the player. */
@@ -62,7 +75,7 @@ export class Scatter {
     for (let i = 0; i < p.count; i++) { const e = c && c.getZ(i) > 0.5 ? Math.hypot(c.getX(i), c.getY(i)) * 0.7 : 0; w = Math.max(w, Math.hypot(p.getX(i), p.getZ(i)) + e); h = Math.max(h, p.getY(i) + e) }
     return [Math.round(Math.min(w, 1.6) * 8.5) / 10, Math.round(h * 10) / 10] }
   /** Puts these plants, a list for each tile, in place of all it held. Each tile becomes a cell. */
-  protected fill(tiles: Float32Array[]) { let o = 0; this.cells = []; for (const a of tiles) { const n = Math.min(a.length / STRIDE, this.total - o); if (n <= 0) break; this.data.set(n * STRIDE < a.length ? a.subarray(0, n * STRIDE) : a, o * STRIDE)
+  protected fill(tiles: Float32Array[]) { let o = 0; this.nearby = null; this.cells = []; for (const a of tiles) { const n = Math.min(a.length / STRIDE, this.total - o); if (n <= 0) break; this.data.set(n * STRIDE < a.length ? a.subarray(0, n * STRIDE) : a, o * STRIDE)
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, s = 0; for (let b = 0; b < n * STRIDE; b += STRIDE) { x0 = Math.min(x0, a[b]); x1 = Math.max(x1, a[b]); y0 = Math.min(y0, a[b + 1]); y1 = Math.max(y1, a[b + 1]); z0 = Math.min(z0, a[b + 2]); z1 = Math.max(z1, a[b + 2]); s = Math.max(s, a[b + 3]) }
     const h = this.radius * s; this.cells.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 + h, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + h * 1.15, o, n }); o += n } }
   /** Takes it out of the world and gives its memory back. */
@@ -108,6 +121,7 @@ export class Scatter {
   }
   /** Puts row i here in place of whatever it held: a copy of plant j of another scatter, or nothing. For scatters with a cell for each row. */
   seat(i: number, from: Scatter | null, j = 0) {
+    if (this.nearby) this.nearby.x = Infinity
     const o = i * STRIDE, c = this.cells[i], d = this.data; if (!from) { d[o + 3] = 0; c.y = -900; return }
     for (let k = 0; k < STRIDE; k++) d[o + k] = from.data[j * STRIDE + k]; d[o + 7] %= 32; const h = this.radius * Math.max(0.1, d[o + 3]); c.x = d[o]; c.y = d[o + 1] + h; c.z = d[o + 2]; c.r = h * 1.15
   }
@@ -121,7 +135,19 @@ export class Scatter {
   cull(planes: THREE.Plane[], e: THREE.Vector3) {
     const src = this.data, D = this.draws, sh = this.shadow, R = this.radius; for (const d of D) d.n = 0; if (sh) sh.n = 0
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9
-    for (const c of this.cells) {
+    // Horizontal distance is a lower bound. Include a full step of travel in every direction,
+    // even behind the camera, so a turn or an offscreen shadow caster never needs a new list.
+    const local = this.nearby
+    if (local && (e.x - local.x) ** 2 + (e.z - local.z) ** 2 > STEP * STEP) {
+      local.x = e.x; local.z = e.z; local.n = 0
+      for (const c of this.cells) {
+        const r = c.r + local.reach
+        if ((c.x - e.x) ** 2 + (c.z - e.z) ** 2 <= r * r) local.cells[local.n++] = c
+      }
+    }
+    const cells = local ? local.cells : this.cells, count = local ? local.n : cells.length
+    for (let i = 0; i < count; i++) {
+      const c = cells[i]
       const dx = c.x - e.x, dy = c.y - e.y, dz = c.z - e.z, dist = Math.sqrt(dx * dx + dy * dy + dz * dz), near0 = dist - c.r, lo = near0 / this.stretch, hi = dist + c.r
       if (sh && near0 < sh.far) { copy(src, c.o, c.n, sh); x0 = Math.min(x0, c.x - c.r); x1 = Math.max(x1, c.x + c.r); y0 = Math.min(y0, c.y - c.r); y1 = Math.max(y1, c.y + c.r); z0 = Math.min(z0, c.z - c.r); z1 = Math.max(z1, c.z + c.r) }
       if (!D.length || lo > D[D.length - 1].far) continue
@@ -145,9 +171,8 @@ export class Scatter {
 }
 function one(src: Float32Array, a: number, d: Draw) { const t = d.buf.array as Float32Array; let b = d.n++ * STRIDE; for (let k = 0; k < STRIDE; k++) t[b++] = src[a++] }
 function copy(src: Float32Array, o: number, n: number, d: Draw) {
-  const t = d.buf.array as Float32Array; let a = o * STRIDE, b = d.n * STRIDE; const e = a + n * STRIDE
-  while (a < e) t[b++] = src[a++]
-  d.n += n
+  // Whole cells and shadow lists can contain cleared, harvested or buried rows too.
+  for (let a = o * STRIDE, end = a + n * STRIDE; a < end; a += STRIDE) if (src[a + 3] > 0) one(src, a, d)
 }
 function flush(d: Draw) { if (!d.n) return; d.buf.clearUpdateRanges(); d.buf.addUpdateRange(0, d.n * STRIDE); d.buf.needsUpdate = true }
 

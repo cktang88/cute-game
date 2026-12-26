@@ -1,18 +1,19 @@
 /** Talking. The text is laid out whole and revealed, so lines never jump; the pace breathes with the punctuation. */
 import type { Ctx, DialogueLine } from '../core/types.ts'
-import { el, esc, seedOf } from './dom.ts'
+import { el, esc, seedOf, touch } from './dom.ts'
+import { padActive } from './hud.ts'
 import { portrait } from './journal.ts'
 import { ownMood } from './faces.ts'
 import { people } from './registry.ts'
 import { settings } from '../core/settings.ts'
 const PAUSE: Record<string, number> = { '.': 0.3, '!': 0.28, '?': 0.32, '…': 0.5, ',': 0.13, ';': 0.2, ':': 0.2, '—': 0.2 }
-interface Talk { lines: DialogueLine[]; choices: string[]; done(i: number): void; i: number; shown: number; wait: number; text: string; em: boolean[]; full: boolean; asked: boolean; sel: number }
+interface Talk { lines: DialogueLine[]; choices: string[]; done(i: number): void; i: number; shown: number; wait: number; text: string; em: boolean[]; full: boolean; asked: boolean; sel: number; leave: boolean }
 /** A line without a mood gets one from its punctuation. */
 const guess = (t: string) => /sorry|miss(ed)? |lost|alone|never came/i.test(t) ? 'sad' : /!/.test(t) ? 'happy' : /\?\s*$/.test(t) ? 'surprised' : 'neutral'
 export class Dialogue {
-  box = el('div', 'dlg'); private who = el('div', 'who'); private say = el('p', 'say'); private opts = el('div', 'opts'); private bust = el('div', 'sitter'); private more = el('div', 'more'); private queue: Talk[] = []; private t: Talk | null = null; private unlock: (() => void) | null = null
+  box = el('div', 'dlg'); private who = el('div', 'who'); private say = el('p', 'say'); private opts = el('div', 'opts'); private bust = el('div', 'sitter'); private more = el('div', 'more'); private out = el('button', 'dlg-leave'); private queue: Talk[] = []; private t: Talk | null = null; private unlock: (() => void) | null = null
   constructor(private ctx: Ctx, root: HTMLElement) {
-    const card = el('div', 'dlg-card'); card.append(this.bust, this.who, this.say, this.more); this.box.append(this.opts, card); this.box.setAttribute('role', 'dialog'); this.box.setAttribute('aria-live', 'polite'); root.append(this.box)
+    const card = el('div', 'dlg-card'); card.append(this.bust, this.who, this.say, this.more, this.out); this.out.type = 'button'; this.out.tabIndex = -1; this.out.onclick = e => { e.stopPropagation(); this.leave() }; this.box.append(this.opts, card); this.box.setAttribute('role', 'dialog'); this.box.setAttribute('aria-live', 'polite'); root.append(this.box)
     card.onclick = () => this.advance()
     this.say.addEventListener('scroll', () => this.reached())
     addEventListener('keydown', e => { if (!this.t || this.ctx.ui.openPanel) return; const n = +e.key; if (this.t.asked && n >= 1 && n <= this.t.choices.length) { e.preventDefault(); this.choose(n - 1) } })
@@ -22,10 +23,12 @@ export class Dialogue {
   /** The answers wait until the end of the line has been on screen. */
   private reached() { const t = this.t, more = this.below > 6; this.box.classList.toggle('under', more); if (t && t.full && !t.asked && !more && t.i === t.lines.length - 1 && t.choices.length) this.ask() }
   get active() { return !!this.t }
-  start(lines: DialogueLine[], choices: string[] = []) {
-    return new Promise<number>(done => { const t: Talk = { lines, choices, done, i: -1, shown: 0, wait: 0, text: '', em: [], full: true, asked: false, sel: 0 }; this.t ? this.queue.push(t) : this.begin(t) })
+  /** Breaks the talk off, where it may be. False where it may not. */
+  leave() { if (!this.t?.leave) return false; this.ctx.audio.play('ui-close'); this.end(-1); return true }
+  start(lines: DialogueLine[], choices: string[] = [], o: { leave?: boolean } = {}) {
+    return new Promise<number>(done => { const t: Talk = { lines, choices, done, i: -1, shown: 0, wait: 0, text: '', em: [], full: true, asked: false, sel: 0, leave: !!o.leave }; this.t ? this.queue.push(t) : this.begin(t) })
   }
-  private begin(t: Talk) { this.t = t; document.exitPointerLock?.(); this.unlock ??= this.ctx.input.lock('dialogue'); this.box.classList.add('on'); document.documentElement.classList.add('talking'); this.opts.innerHTML = ''; if (!t.lines.length) this.end(); else this.line() }
+  private begin(t: Talk) { this.t = t; this.box.classList.toggle('may-leave', t.leave); if (t.leave) this.out.innerHTML = touch ? 'Leave' : `<kbd>${padActive() ? 'B' : 'Esc'}</kbd>Leave`; document.exitPointerLock?.(); this.unlock ??= this.ctx.input.lock('dialogue'); this.box.classList.add('on'); document.documentElement.classList.add('talking'); this.opts.innerHTML = ''; if (!t.lines.length) this.end(); else this.line() }
   private line() {
     const t = this.t!; t.i++; this.pushes = 0; const l = t.lines[t.i]; t.shown = 0; t.wait = 0.08; t.full = false; t.text = ''; t.em = []
     let em = false; for (const c of l.text) { if (c === '*') { em = !em; continue } t.text += c; t.em.push(em) }

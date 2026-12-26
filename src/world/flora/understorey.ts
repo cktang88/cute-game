@@ -7,7 +7,7 @@ import { fields, waterDist, zone } from './fields.ts'
 import { shutsView } from './place.ts'
 import { grown, inUpperChannel } from '../gorge.ts'
 import type { PlantId } from './plants.ts'
-import { Bag, onSlope } from './scatter.ts'
+import { Bag, BURIED, onSlope } from './scatter.ts'
 /** A boulder cannot lie on a wall. */
 const steep = (x: number, z: number) => Math.hypot(heightAt(x + .8, z) - heightAt(x - .8, z), heightAt(x, z + .8) - heightAt(x, z - .8)) > 1.9
 type RGB = readonly [number, number, number]
@@ -21,7 +21,7 @@ export function plantBags(density: number): Map<PlantId, Bag> {
     const dry = /^(sapling|bush|bramble|broad|fern|clover|bluebell|lilium|toadstool|browncap|glowcap|seed)/.test(k)
     for (let i = 0; i < a.length; i += 8) {
       const x = a[i], z = a[i + 2]
-      if (cleared(x, z, solid ? a[i + 3] : 0) || stone && steep(x, z) || underMassif(x, z)) a[i + 1] = -99
+      if (cleared(x, z, solid ? a[i + 3] : 0) || stone && steep(x, z) || underMassif(x, z)) a[i + 1] = BURIED
       // Preserve the slots and the ground bounds. Scatter skips zero scales.
       else if (dry && inUpperChannel(x, z, a[i + 1])) a[i + 3] = 0
     }

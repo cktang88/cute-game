@@ -173,7 +173,8 @@ export interface UiApi {
   close(id?: string): void
   readonly openPanel: string | null
   /** Resolves with the index of the chosen option (or 0). */
-  dialogue(lines: DialogueLine[], choices?: string[]): Promise<number>
+  /** Resolves with the answer's place. With `leave` the talk may be broken off at any point by Esc, B on a pad or the button on the box: then it is -1, and saying goodbye is the caller's part. Without it Esc hurries on to the end or the question. */
+  dialogue(lines: DialogueLine[], choices?: string[], opts?: { leave?: boolean }): Promise<number>
   /** Adds a button to the main bar. */
   addMenu(m: { id: string; label: string; key?: string; icon: string; onClick: () => void }): void
 }

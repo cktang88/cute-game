@@ -186,5 +186,5 @@ Blind player eight, in critters' new garden view: eight of eight squares as plan
 | crowns | great cones, a fallen nest with blue eggshells, amber | Dorrit's blue letter, a shelf |
 | rock of gorge and city | malachite (14 seams) | the bench and the Root Loom, once jewelry adds it to GEMS |
 
-Placed by rule beside the roads, so they follow when the ground is baked again. What a sown trunk covers rolls out by itself (`rollOut`). Fireflies keep company with them, for the dark. `tools/eldertest.mjs`. The districts are the nearest site of plan.ts until wide country has a function. Not final, says wide country: roads may shift 10 to 20 m. No blind player yet.
-
+Placed by rule beside the roads, so they follow when the ground is baked again. What a sown trunk covers rolls out by itself (`rollOut`). Fireflies keep company with them, for the dark. `tools/eldertest.mjs`. The districts come from `elderAt` (`src/world/wide/districts.ts`). Not final, says wide country: roads may shift 10 to 20 m. No blind player yet.
+- The "boulders that do nothing" on the downs were our own flints. Now several small ones lie together, grey, sunk in the turf, one broken open and black.
