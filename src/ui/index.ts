@@ -9,7 +9,7 @@ import { openHomes } from '../house/homes.ts'
 import { decor } from '../house/decorate.ts'
 import { tuneLine } from './songpage.ts'
 import { songs } from './audio/songs.ts'
-import { press, release, setupHomeward, updateHomeward } from './homeward.ts'
+import { decorates, press, release, setupHomeward, updateHomeward } from './homeward.ts'
 import { soundAt } from './audio/works.ts'
 import { makeAudio, type AudioExtra } from './audio/index.ts'
 import { bag } from './bag.ts'
@@ -113,9 +113,9 @@ export const uiSystems: System[] = [{
     if (free) for (const [a, id, open] of [['inventory', 'bag', bag.open], ['journal', 'journal', journal.open]] as const) if (I.pressed(a)) { if (panels.id === id) ctx.ui.close(id); else { hud.markUsed(id); open() } }
     // letters, and the next thing to do; on a gamepad the left shoulder
     // tapped: the next lead. Held: home
-    if (free && !panels.id && padTap(4)) { shoulder = 0; press('pad') } if (shoulder >= 0) { shoulder += dt; if (!padWas[4]) { const home = ctx.space.id === 'house'; release('pad', home); if (!home && shoulder < 0.4 && free && !panels.id) post.next(); shoulder = -1 } }
+    if (free && !panels.id && padTap(4)) { shoulder = 0; press('pad') } if (shoulder >= 0) { shoulder += dt; if (!padWas[4]) { const home = decorates(ctx); release('pad', home); if (!home && shoulder < 0.4 && free && !panels.id) post.next(); shoulder = -1 } }
     updateHomeward(dt); tuneLine(ctx, dt); journal.lands(dt)
-    talk.update(dt); hud.update(dt); post.update(dt, padActive() ? { read: 'Up', next: ctx.space.id === 'house' ? '' : 'LB' } : { read: 'L', next: 'N' }); tick(dt); title.update(dt); devTick(dt); audio.update(ctx, dt)
+    talk.update(dt); hud.update(dt); post.update(dt, padActive() ? { read: 'Up', next: decorates(ctx) ? '' : 'LB' } : { read: 'L', next: 'N' }); tick(dt); title.update(dt); devTick(dt); audio.update(ctx, dt)
   },
 },
 // Must stay last: clears one-frame key presses.
