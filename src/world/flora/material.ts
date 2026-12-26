@@ -99,7 +99,7 @@ float patchy(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); vec4 a
 void lodDiscard(){ if (vFade.y > .999 && vFade.x < .001) return; float n = .1+.8*patchy(vWp*1.7); if (n >= vFade.y || n < vFade.x) discard; }`
 
 /** Snow has one blue in the shade, near or far, whatever green stands round it. */
-export const SNOW_SHADE = 'float l = dot(outgoingLight, vec3(.25,.65,.1)); outgoingLight = mix(l*vec3(.88,1.04,1.2)*1.1, outgoingLight, smoothstep(.28,.72,l)*(1.-uNight))*vec3(1.03,.95,1.12);'
+export const SNOW_SHADE = 'float l = dot(outgoingLight, vec3(.25,.65,.1)); outgoingLight = mix(outgoingLight, l*vec3(1.1,1.0,.94), .5); outgoingLight = mix(l*vec3(.85,1.03,1.27)*1.1, outgoingLight, smoothstep(.28,.72,l)*(1.-uNight))*vec3(1.,.97,1.09);'
 /** Trunks and boughs dissolve close to the lens, and where they stand between it and the player, as leaves and house walls do (critters, for the camera). */
 const BARK_VEIL = /* glsl */`
 void barkVeil(){ vec3 d = vWp-cameraPosition, p = uPlayer.xyz+vec3(0.,.5,0.)-cameraPosition; float L = length(p); if (L > 10.) return; float t = dot(d,p)/max(L*L,.01), r = length(d-p*t);
