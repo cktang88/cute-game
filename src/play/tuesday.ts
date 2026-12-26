@@ -24,7 +24,7 @@ import { indoorLamps } from '../world/lamps.ts'
 import { bar } from './bar.ts'
 import { build, H, LAMP0, type Room } from './tuesroom.ts'
 
-type Rig = CritterRig & { sit?(on: boolean): void; hold: Pick<Carry, 'hands' | 'kick' | 'speed'> | null }
+type Rig = CritterRig & { sit?(on: boolean): void; hold: Pick<Carry, 'lie' | 'asleep' | 'hands' | 'kick' | 'speed'> | null }
 /** visits made, the day of the last one, what she has been told, and whether her Wednesday has been: 0 no, 1 waiting for it, 2 yes */
 const S = { n: 0, day: 0, told: [] as string[], wed: 0, /** knocked on another day, before any letter: the card on the door is reason enough */ knock: 0 }
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), cl = THREE.MathUtils.clamp, sm = THREE.MathUtils.smoothstep, ease = (dt: number, r: number) => 1 - Math.exp(-dt * r)
