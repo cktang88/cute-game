@@ -48,6 +48,12 @@ export const wideHeight = (x: number, z: number) => sample(H!, x, z)
 /** Metres to the middle of the nearest road of the wide country (stops at 14). The valley's own paths are in pathDist. */
 export const roadDist = (x: number, z: number) => RD ? sample(RD, x, z) : REACH
 
+/** Exactly what is drawn close by: two flat triangles a square, their shared edge turning from square to square as in terrain.ts. On a dune that is up to a hand off the smooth height. */
+export function drawnHeight(x: number, z: number) {
+  const g = wideGrid(), u = clamp((x + WIDE_HALF) / STEP, 0, WGRID - 1.001), v = clamp((z + WIDE_HALF) / STEP, 0, WGRID - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * WGRID + i, A = g[k], B = g[k + 1], C = g[k + WGRID], D = g[k + WGRID + 1]
+  if (i + j & 1) return a + b < 1 ? A + (B - A) * a + (C - A) * b : D + (C - D) * (1 - a) + (B - D) * (1 - b)
+  return a > b ? A + (B - A) * a + (D - B) * b : A + (C - A) * b + (D - C) * a
+}
 /** The tide. `level` in metres: 0 is high water, -1.3 (the lowest) bares some 70 m of the flats. Whoever moves it moves the sea for all: waterAt, swimming, the picture. */
 export const tide = { level: 0 }
 /** The tide is felt in the sea and a little way up the river mouth, never in the lake. */
