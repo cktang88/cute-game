@@ -45,7 +45,7 @@ function strike(i: number) {
     if (swing[i].hits >= 3) { swing[i].hits = 0; snap(i, 0.1) } })
 }
 function layLedge() {
-  const y = heightAt(LEDGE.x, LEDGE.z); for (const [x, z, r] of [[-2.55, 0, 0.85], [2.5, -0.1, 0.9], [3.3, -0.7, 1.2], [-3.1, -0.9, 1.0], [-1.2, -1.0, 1.05], [0.6, -1.05, 1.05]]) { const p = spot(LEDGE, x, z); solid(p.x, p.z, r, 2.4) }
+  const y = heightAt(LEDGE.x, LEDGE.z); /* each as tall as its rock, counted from the ledge's own foot: the ground climbs to one side */ for (const [x, z, r, top] of [[-2.55, -0.6, 0.85, 2.3], [2.5, -0.5, 0.9, 2.3], [3.4, -0.8, 1.0, 1.9], [-3.2, -0.9, 0.85, 1.3], [-1.2, -1.0, 1.0, 2.4], [0.6, -1.0, 1.0, 2.4]]) { const p = spot(LEDGE, x, z); ctx.spaces.world.colliders.add({ kind: 'circle', x: p.x, z: p.z, r, y0: y - 1, y1: y + top }) }
   TEETH.forEach((L, i) => { const p = spot(LEDGE, toothX(i), LIP.z + 0.05); tip[i].set(p.x, y + LIP.y - L * 0.6, p.z); use(p.x, y + LIP.y - L * 0.75, p.z, 1.25, () => whole(i) ? swing[i].hits > 1 ? 'Ring it once more, and it lets go' : 'Ring the icicle' : null, () => strike(i), { priority: 0.25 }) })
 }
 function moveLedge(dt: number, d: number) {
