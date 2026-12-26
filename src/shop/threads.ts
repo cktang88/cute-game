@@ -2,11 +2,13 @@
  *  the wind has left something in the road near where you are, and whoever of the two tellers you talk to tells it, whatever else you had come for. A second one may be told on the same day. Nothing here starts by itself or takes the controls. Words: people/threads.ts. */
 import * as THREE from 'three'
 import { leads } from '../core/leads.ts'
+import { pace } from '../core/pace.ts'
 import type { Ctx } from '../core/types.ts'
 import { Batch, type P3 } from '../explore/kit.ts'
 import { flown } from '../explore/places/farm.ts'
 import { uber } from '../explore/material.ts'
 import { pathCurves } from '../world/layout.ts'
+import { nextBow, bowsAt, bowsTick, setupBows } from './bows.ts'
 import { KITE } from '../play/kite.ts'
 import { bubble, saying } from './bubble.ts'
 import { body, needed, type Body } from './folk.ts'
@@ -26,6 +28,8 @@ const asleep = (t: Thread) => !begun(t.id) && leadOf(t.id)?.state === 'hidden'
 const ready = (c: Ctx) => threads.on && !searching() && !needed.has('dorrit') && (c.clock.day >= 2 || S.did.includes('hail') && c.clock.hour >= 14)
 /** What may still be told today, the day's own first: two in all, whoever you happen to meet. Every neighbour has one of the six to tell. */
 const offers = (c: Ctx) => ready(c) && opened(c) < 2 ? THREADS.filter(asleep) : []
+/** In a talk: what already shows itself, or something new if there is room for it (core/pace.ts). */
+const tellable = (c: Ctx) => { const l = offers(c); return day && l.includes(day) || pace.may('thread', true) ? l : [] }
 /** Whoever has told one today has told enough: nobody gets two from the same mouth. */
 const mouths = new Map<string, number>(), toldOne = (c: Ctx, who: string) => mouths.get(who) === today(c)
 /** The one that shows itself today. */
@@ -34,6 +38,7 @@ const LATER = 4.5, now = (c: Ctx) => today(c) * 24 + c.clock.hour; let since = -
 const shown = (c: Ctx) => opened(c) && now(c) >= since && now(c) - since < LATER ? undefined : offers(c)[0]
 function begin(c: Ctx, t: Thread, told: boolean, found = '') {
   since = now(c); used = place; did(`th-${t.id}@${today(c)}`); leads.refresh(); const id = LEAD[t.id] ?? t.id, L = leads.get(id), f = leads.propose(id, told); c.save.write()
+  if (t.id === 'kite') bowsAt(c)
   if (found || L && !f) c.ui.toast(`${found}${found && !f ? ' ' : ''}${f ? '' : 'It is with your letters now.'}`, { title: L?.title, icon: 'lead' }) // one notice, never two
 }
 /** Their first steps, for somebody who has only heard of it. */
@@ -70,20 +75,20 @@ const tells = (b: Body, q: Teller) => q.who === b.v.id
 
 export function setupThreads(ctx: Ctx) {
   const crate = () => flown.crate ? { x: flown.crate.x, z: flown.crate.z } : { x: 116, z: -170 }
-  leads.add({ id: 'kites', title: 'Something on a long string', who: 'Dorrit', at: crate, status: () => KITE.rounds ? 'done' : KITE.mine || begun('kite') ? 'open' : 'hidden', steps: () => [{ text: 'Go up to Kite Overlook', done: !!KITE.mine || S.did.includes('th-up'), at: crate() }, { text: 'Make a kite out of the crate', done: !!KITE.mine, at: crate() }, { text: 'Fly it higher than twelve metres', done: KITE.high > 12 }, { text: 'Steer it through seven hoops', done: KITE.rounds > 0 }] })
+  leads.add({ id: 'kites', title: 'Something on a long string', who: 'Dorrit', at: crate, status: () => KITE.rounds ? 'done' : KITE.mine || begun('kite') ? 'open' : 'hidden', steps: () => [{ text: 'Follow the bows up to the kites', done: !!KITE.mine || S.did.includes('th-up'), ...nextBow(crate()) }, { text: 'Make a kite out of the crate', done: !!KITE.mine, at: crate() }, { text: 'Fly it higher than twelve metres', done: KITE.high > 12 }, { text: 'Steer it through seven hoops', done: KITE.rounds > 0 }] })
   // before anything else they have to say about bridges and mills: this may be the only time you ask them today
   news.unshift((c, b) => {
-    if (!toldOne(c, b.v.id)) for (const th of offers(c)) { const q = th.tellers.find(q => tells(b, q)); if (!q) continue
+    if (!toldOne(c, b.v.id)) for (const th of tellable(c)) { const q = th.tellers.find(q => tells(b, q)); if (!q) continue
       return async () => { const own = q.told, w = q.bit ? { say: own?.say ?? BIT[q.bit].say, ask: BIT[q.bit].ask } : own!, a = w.ask[await speak(c, b, w.say, w.ask.map(a => a[0]))], n = a[1].length - 1; await speak(c, b, a[1].slice(0, n)); if (q.bit) did('co-' + q.bit); warm(q.who, a[2] ?? 5); mouths.set(q.who, today(c)); begin(c, th, true); return { line: a[1][n], n } } }
     return null
   })
-  roads(ctx); const w = ctx.spaces.world.scene; mark.scale.setScalar(1.5); thing.name = 'shop:left by the wind'; thing.visible = false; w.add(thing, mark, ...over); for (const m of [mark, ...over]) m.name = 'shop:something begins'
+  setupBows(ctx); roads(ctx); const w = ctx.spaces.world.scene; mark.scale.setScalar(1.5); thing.name = 'shop:left by the wind'; thing.visible = false; w.add(thing, mark, ...over); for (const m of [mark, ...over]) m.name = 'shop:something begins'
   ctx.interactables.add({ space: 'world', position: P, radius: 2, priority: 1.6, prompt: () => day && thing.visible && !ctx.player.carried ? day.prompt : null, interact: () => { const d = day; if (!d) return; day = undefined; thing.visible = mark.visible = false; void ctx.player.act('pick'); ctx.audio.play('rustle', { volume: 0.5 }); begin(ctx, d, false, d.found) } })
 }
 export function threadsTick(ctx: Ctx, dt: number) {
-  join(); const out = ctx.space.id === 'world', p = ctx.player.position
+  join(); bowsTick(ctx, dt); const out = ctx.space.id === 'world', p = ctx.player.position
   if ((t -= dt) < 0) {
-    t = 0.5; if (out && !S.did.includes('th-up') && Math.hypot(p.x - 116, p.z + 170) < 22) did('th-up'); const d = shown(ctx); if (d !== day) { day = d; place = -1; for (const o of lying.values()) o.visible = false; if (d) { let m = lying.get(d.id); if (!m) { m = model(d.id); lying.set(d.id, m); thing.add(m) } m.visible = true } }
+    t = 0.5; if (out && !S.did.includes('th-up') && Math.hypot(p.x - 116, p.z + 170) < 22) did('th-up'); const s = shown(ctx), close = out && Math.hypot(P.x - p.x, P.z - p.z) < 45 /* only what one may be walking up to has the turn: or a thing nobody picks up would keep the post away all day */, d = s && (close ? pace.may('thread') : pace.room('thread')) ? s : undefined; if (d !== day) { day = d; place = -1; for (const o of lying.values()) o.visible = false; if (d) { let m = lying.get(d.id); if (!m) { m = model(d.id); lying.set(d.id, m); thing.add(m) } m.visible = true } }
     if (day && out) { const taken = opened(ctx) ? used : -1; let k = taken === 0 ? 1 : 0; PLACES.forEach((q, i) => { if (i !== taken && Math.hypot(q[0] - p.x, q[1] - p.z) < Math.hypot(PLACES[k][0] - p.x, PLACES[k][1] - p.z)) k = i }); if (k !== place) { place = k; const [x, z] = PLACES[k]; P.set(x, ctx.spaces.world.groundAt(x, z), z); thing.position.copy(P); thing.position.y -= 0.03; thing.rotation.y = k * 1.3 } }
     thing.visible = !!day && place >= 0
     if (day && out) for (const q of day.tellers) { const b = body(q.who), d = Math.hypot(b.pos.x - p.x, b.pos.z - p.z); if (b.rig && !b.inside && !b.busy && d < 13 && !ctx.ui.openPanel && !ctx.input.locked && ctx.time - (last.get(q.who) ?? -99) > 45) { last.set(q.who, ctx.time); bubble(ctx, q.who, () => b.pos.clone().setY(b.pos.y + (b.rig?.height ?? 1) + 0.05), q.mutter, 5) } }
