@@ -79,14 +79,17 @@ function point(ctx: Ctx, s: Site | null, line = '', show?: () => void) {
   if (!sign) { if (!s) return; sign = btn('', () => view?.(), 'shall glance'); ctx.ui.root.append(sign); addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && view && !ctx.ui.openPanel && !ctx.input.locked) view() }) }
   if (s) sign.innerHTML = `${uiIcon('lead')}<span><b>${esc(line)}</b><small>Look at it</small></span><kbd>V</kbd>`; sign.classList.toggle('on', !!view)
 }
+/** The step now asked for lies somewhere else (the tide table hangs at the lighthouse, not on the ship). */
+const afar = (s: Site) => { const l = leads.get(s.lead ?? s.id), q = l?.steps?.().find(q => !q.done)?.at, at = typeof q === 'function' ? null : q; return !!at && (!!at.space && at.space !== 'world' || Math.hypot(at.x - s.x, at.z - s.z) > s.r + 8) }
 /** The step as its lead says it: short, a verb first. */
-const brief = (s: Site) => { const l = leads.get(s.lead ?? s.id); return s.look ?? l?.step?.text ?? l?.steps?.().find(q => !q.done)?.text ?? l?.title ?? '' }
+const brief = (s: Site) => { const l = leads.get(s.lead ?? s.id); return s.look ?? (afar(s) ? l?.title : undefined) ?? l?.step?.text ?? l?.steps?.().find(q => !q.done)?.text ?? l?.title ?? '' }
 const text = (p: Part) => typeof p.say === 'function' ? p.say() : p.say
 
 let now: Site | null = null, key: string | number = '', t = 0, stage = 0, led = false, woken = false
 const shown = new Set<THREE.Mesh>()
 export function updateSites(ctx: Ctx, dt: number) {
   if (!glow) setupGlow(ctx); U.uT.value = ctx.time; const c = ctx.player.position, guide = settings.guide, out = ctx.space.id === 'world', calm = !ctx.input.locked && !ctx.ui.openPanel && ctx.player.state !== 'action'
+  if (view && ((gone -= dt) < 0 || !now || !out)) point(ctx, null) // the card's time runs whatever else is going on, and it never follows anybody home
   if ((t -= dt) < 0) { t = .25
     let best: Site | null = null, bd = 1e9; if (out) for (const s of sites) { if (s.over && !found.has('kn-' + s.id) && !s.over() && Math.hypot(c.x - s.x, c.z - s.z) < s.r) found.add('kn-' + s.id); if (s.done()) continue; let d = Math.hypot(c.x - s.x, c.z - s.z) - s.r; for (const p of s.parts) { const v = p.at(), q = Math.hypot(c.x - v.x, c.z - v.z); if (q < 13 && p.when()) d = Math.min(d, q < 7 ? q - 30 : -.1) } if (d < 0 && d < bd) { bd = d; best = s } }
     if (best !== now) { now = best; point(ctx, null); stage = 0; helping.idle = 0; key = now?.key() ?? ''; ask(ctx, now ?? sites[0], null)
@@ -94,7 +97,7 @@ export function updateSites(ctx: Ctx, dt: number) {
     woken = true
     if (now && !led && guide !== 'off' && !ctx.player.carried /* only driving past */) { const l = leads.get(now.lead ?? now.id); if (l && (l.state === 'open' || l.state === 'new')) { led = true; if (leads.now !== l && leads.now?.id !== 'pin' && leads.propose(l.id)) leads.read(l.id) } } // the story opens its lead a moment after we arrive
     if (now && calm && Math.hypot(c.x - now.x, c.z - now.z) < now.r && !found.has('at-' + now.id)) { found.add('at-' + now.id); const s = now, line = brief(s); if (guide !== 'off' && line) point(ctx, s, line, () => gaze(ctx, s.from(), s.to(), 6, s.fov ?? 40, { turn: true })) }
-    helping.site = now; leads.nearer ??= l => { const s = now, p = helping.part; if (!s || (s.lead ?? s.id) !== l.id) return null; if (s.riddle && stage < 2) return { x: s.x, z: s.z, r: s.riddle, ...(s.look ? { look: { say: s.look } } : {}) }; const v = p?.at(); return v ? { x: +v.x.toFixed(1), z: +v.z.toFixed(1) } : null }
+    helping.site = now; leads.nearer ??= l => { const s = now, p = helping.part; if (!s || (s.lead ?? s.id) !== l.id || afar(s)) return null; if (s.riddle && stage < 2) return { x: s.x, z: s.z, r: s.riddle, ...(s.look ? { look: { say: s.look } } : {}) }; const v = p?.at(); return v ? { x: +v.x.toFixed(1), z: +v.z.toFixed(1) } : null }
   }
   // ---- what shines
   let n = 0; const next = now?.parts.find(p => p.when() && (p.due?.() ?? true)) ?? null; helping.part = next; const want = new Set<THREE.Mesh>()
@@ -102,7 +105,6 @@ export function updateSites(ctx: Ctx, dt: number) {
     const m = p.mesh?.(); if (m) for (const k of coat(m)) { k.visible = true; k.material = big ? strong : soft; want.add(k); shown.add(k) } }
   for (const k of shown) if (!want.has(k)) { k.visible = false; shown.delete(k) }
   for (let i = n; i < MAX; i++) P[i * 4 + 3] = 0; glow!.visible = n > 0; if (n) glow!.geometry.attributes.aP.needsUpdate = true; U.uK.value = 1 - ctx.clock.night * .35
-  if (view && calm && (gone -= dt) < 0) point(ctx, null)
   // ---- how long nothing has moved
   if (!now) return; const k = now.key(); if (k !== key) { key = k; helping.idle = 0; stage = 0; ask(ctx, now, null); point(ctx, null); return } if (!calm || guide !== 'full') return
   helping.idle += dt; const s = helping.idle

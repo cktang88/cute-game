@@ -3,7 +3,7 @@ import { devMove } from '../core/dev.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import type { GameEvents } from '../core/events.ts'
-import { clamp, fbm, HALF, heightAt, inBounds, noise, pathCurves, POIS, poi, smooth, waterAt, type Poi } from '../world/layout.ts'
+import { clamp, fbm, HALF, heightAt, inBounds, noise, PATHS, pathCurves, POIS, poi, smooth, waterAt, type Poi } from '../world/layout.ts'
 import { labelArt } from '../ui/labels.ts'
 import { btn, el, esc, touch } from '../ui/dom.ts'
 import { padActive } from '../ui/hud.ts'
@@ -32,7 +32,7 @@ let ctx: Ctx, art: HTMLCanvasElement | null = null, painter: Generator<void, HTM
 const M = 384 // side of the wetness mask
 const N0 = new Float32Array(M * M), F0 = new Float32Array(M * M), F1 = new Float32Array(M * M)
 const mask = el('canvas'), rim = el('canvas'), shown = el('canvas'); mask.width = mask.height = rim.width = rim.height = M; shown.width = shown.height = ART
-let walkable = 0, wet = 1, fogRev = -1, shownWet = -1
+let wet = 1, fogRev = -1, shownWet = -1
 const mg = mask.getContext('2d')!, rg = rim.getContext('2d')!, sg = shown.getContext('2d')!, mi = mg.createImageData(M, M), ri = rg.createImageData(M, M)
 
 /** The valley's part of the fog: so many cells across, and how far in it begins. */
@@ -42,6 +42,8 @@ export function uncover(x: number, z: number, r: number) {
   for (let j = Math.max(0, cj - n); j <= Math.min(FOG - 1, cj + n); j++) for (let i = Math.max(0, ci - n); i <= Math.min(FOG - 1, ci + n); i++) if ((i * 4 + 2 - FOG_HALF - x) ** 2 + (j * 4 + 2 - FOG_HALF - z) ** 2 < r * r && !state.fog[j * FOG + i]) { state.fog[j * FOG + i] = 1; hit = true }
   if (hit) state.rev++
 }
+/** Everybody who lives here knows their own house, the village and the road between: on the map from the first day. */
+const homeGround = () => { const h = poi('home'), v = poi('village'); uncover(h.x, h.z, 44); uncover(v.x, v.z, 48); for (const [a, b] of PATHS[0].slice(1).map((q, i) => [PATHS[0][i], q])) for (let k = 0; k <= 4; k++) uncover(a[0] + (b[0] - a[0]) * k / 4, a[1] + (b[1] - a[1]) * k / 4, 17) }
 /** Whoever has seen one bell post knows what to look for: from then on the map has them all. */
 const bellsKnown = () => !!state.tally.bells || (stops.some(s => shownAt(s.px, s.pz)) && !!(state.tally.bells = 1))
 const nearestBell = () => { const P = ctx.player.position; return [...stops].sort((a, b) => Math.hypot(a.px - P.x, a.pz - P.z) - Math.hypot(b.px - P.x, b.pz - P.z))[0] }
@@ -51,8 +53,6 @@ const BELL = '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy
 const GONDOLA = '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="11" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.6"/><path d="M12 4.200c-3.300 0-5.200 2.200-5.200 4.800 0 2.500 2.200 4.200 3.700 6h3c1.500-1.800 3.700-3.500 3.700-6 0-2.600-1.900-4.800-5.200-4.800z" fill="#c0265a" stroke="#1d2f52" stroke-width="1.300"/><path d="M10.300 16.500h3.400V19h-3.400z" fill="#e0a63a" stroke="#1d2f52" stroke-width="1.200"/></svg>'
 const CART = '<svg viewBox="0 0 32 32" width="34" height="34"><circle cx="16" cy="16" r="15" fill="#f4b83a" stroke="#1d2f52" stroke-width="2"/><path d="M7 12h18l-2 8H9z" fill="#b8563c" stroke="#1d2f52" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="22" r="3" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.8"/><circle cx="21" cy="22" r="3" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.8"/></svg>'
 const pic = (svg: string) => { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); return i }, bellPic = pic(BELL), cartPic = pic(CART), rolls = () => wagon.mode === 'come' || wagon.mode === 'ride'
-/** How much of the valley has been seen, 0 to 1. */
-export function explored() { let n = 0; for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) if (state.fog[(j + V0) * FOG + i + V0] && inBounds(i * 4 + 2 - HALF, j * 4 + 2 - HALF)) n++; return n / walkable }
 /** Smooth the fog grid into the target mask. */
 const changes = new FogChanges(V), full = { x: 0, y: 0, w: V, h: V }
 let patch: Patch | null = null, repaint = true
@@ -142,14 +142,14 @@ export function openMap(at?: string, look?: GameEvents['map:show']) {
   const rose = el('i', '', ROSE); rose.style.cssText = 'position:absolute;left:2%;bottom:3%;width:11%;opacity:.85'; inner.append(rose)
   const mark = (x: number, z: number, cls: string, html = '') => { const m = el('div', 'mk ' + cls, html); m.style.left = pct(x); m.style.top = pct(z); inner.append(m); return m }
   const marks = new Map<string, HTMLElement>(), fresh = new Set<string>()
-  for (const q of POIS) if (state.places.has(q.id) && placeShown(q.id)) { const m = mark(q.x, q.z, 'mk-p'); m.append(btn(`${placeIcon(q.id)}<span>${esc(q.name)}</span>`, () => { ctx.audio.play('ui-click'); pick = pick === q.id ? null : q.id; sel = {}; draw() }, '')); if (!seenOnMap.has(q.id)) { m.classList.add('pop'); seenOnMap.add(q.id) } marks.set(q.id, m) }
+  for (const q of POIS) if (state.places.has(q.id) && placeShown(q.id) || q.id === 'village' && !state.places.has(q.id)) { const m = mark(q.x, q.z, 'mk-p'); m.append(btn(`${placeIcon(q.id)}<span>${esc(q.name)}</span>`, () => { ctx.audio.play('ui-click'); pick = pick === q.id ? null : q.id; sel = {}; draw() }, '')); if (!seenOnMap.has(q.id)) { m.classList.add('pop'); seenOnMap.add(q.id) } marks.set(q.id, m) }
   if (settings.help !== 'none') for (const q of spots()) { const m = mark(q.x, q.z, 'mk-p mk-far'); m.append(btn(`${spotIcon(q)}<span>${esc(q.name)}</span>`, () => { ctx.audio.play('ui-click'); pick = pick === q.id ? null : q.id; sel = {}; draw() }, '')); marks.set(q.id, m) }
   if (WIDE) { const met = journal.metLands(); for (const l of LANDS) if (l.id !== 'valley' && met[l.id]) mark(l.x, l.z, 'mk-land', `<b>${esc(l.name)}</b>`).dataset.x = String(l.x) }
   if (bellsKnown()) for (const s of stops) if (iconAt(s.px, s.pz)) mark(s.px, s.pz, 'mk-stop', `<i>${BELL}</i>`); const D = moored(); if (D && shownAt(D.x, D.z) && iconAt(D.x, D.z)) mark(D.x, D.z, 'mk-stop', `<i>${GONDOLA}</i>`); const cart = mark(0, 0, 'mk-cart', `<i>${CART}</i>`); cart.style.display = 'none'
   const you = mark(p.x, p.z, 'mk-you', `<i>${youIcon}</i>`), way = mark(0, 0, 'mk-way', `<i>${kiteIcon}</i>`)
   const tools = el('div', 'map-tools'); const z = (f: number) => () => { zoom(f); ctx.audio.play('ui-click') }; for (const [t, l, f] of [['+', 'Closer', z(1.45)], ['−', 'Further', z(1 / 1.45)]] as const) { const b = btn(t, f, ''); b.setAttribute('aria-label', l); tools.append(b) } const own = btn(youIcon, () => { const q = ctx.player.position, w = ctx.space.id === 'world'; view.x = w ? q.x : poi('home').x; view.z = w ? q.z : poi('home').z; view.k = Math.max(view.k, MAP_HALF / 256 * 1.6); place(); ctx.audio.play('ui-click') }, 'own'); own.setAttribute('aria-label', 'Where I am'); tools.append(own); sh.append(tools)
   open = { cart, root, side, inner, sheet: sh, you, way, marks, fresh }; pick = at && (state.places.has(at) || spot(at)) ? at : null; listing = false; sel = {}; laid = []
-  const inWorld = ctx.space.id === 'world', h = poi('home'); view = { k: MAP_HALF / 256, x: inWorld ? p.x : h.x, z: inWorld ? p.z : h.z }; const me = open; if (look) { view = { k: 2.4 * MAP_HALF / 256, x: look.x, z: look.z }; const l = look.name ? null : leads.forMap(look); if (l) sel = { lead: l.id }; else { mark(look.x, look.z, 'mk-here', `<i></i>${look.name ? `<b>${esc(look.name)}</b>` : ''}`); open.look = look } }
+  const inWorld = ctx.space.id === 'world', h = poi('home'); view = { k: MAP_HALF / 256, x: inWorld ? p.x : h.x, z: inWorld ? p.z : h.z }; const me = open; if (look) { /* the place and oneself on one sheet, unless that is half the country away */ const you = inWorld ? p : h, far = Math.max(Math.abs(look.x - you.x), Math.abs(look.z - you.z)) + 40, both = far < 420; view = { k: Math.min(2.4 * MAP_HALF / 256, both ? SIZE / far * .8 : 9), x: both ? (look.x + you.x) / 2 : look.x, z: both ? (look.z + you.z) / 2 : look.z }; const l = look.name ? null : leads.forMap(look); if (l) sel = { lead: l.id }; else { mark(look.x, look.z, 'mk-here', `<i></i>${look.name ? `<b>${esc(look.name)}</b>` : ''}`); open.look = look } }
   if (!inWorld) { you.style.left = pct(h.x); you.style.top = pct(h.z) }
   // drag, wheel, click
   const pts = new Map<number, [number, number]>(); let moved = 0, gap = 0; const px = () => inner.getBoundingClientRect().width / SIZE
@@ -195,15 +195,15 @@ function draw() {
   for (const m of laid) m.remove(); laid = bigMarks((x, z, c) => { const m = el('div', 'mk ' + c); m.style.left = pct(x); m.style.top = pct(z); o.inner.append(m); return m }, sel, q => { sel = q; pick = null; draw() })
   { const h = waiting(); if (h) { const m = el('div', 'mk mk-area hint', '<i></i>'); m.style.left = pct(h.x); m.style.top = pct(h.z); m.style.setProperty('--r', String(h.r)); o.inner.append(m); laid.push(m) } }
   for (const d of doings) if (iconAt(d.x, d.z) && (state.places.has(d.place) || spots().some(q => q.id === d.place)) && shownAt(d.x, d.z) && (!d.when || d.when())) { const m = el('div', 'mk mk-do', `<i>${PAW}</i>`); m.style.left = pct(d.x); m.style.top = pct(d.z); m.title = d.text; o.inner.append(m); laid.push(m) }
-  o.side.innerHTML = ''; if (o.look?.name && !sel.lead && !sel.pin && !pick && !listing) { const q = o.look, p = ctx.player.position; o.side.append(el('h3', 'h2', esc(q.name!)), el('p', 'soft num', ctx.space.id === 'world' ? `In the ring on the map, ${metres(Math.hypot(q.x - p.x, q.z - p.z))} from where you stand` : 'In the ring on the map')); const on = state.way?.[0] === q.x && state.way[1] === q.z; o.side.append(btn(on ? 'Stop following' : 'Walk, and follow a kite', () => { if (on) letGo(); else goTo(q.x, q.z, q.name!); ctx.audio.play('place'); draw() }, on ? 'btn' : 'btn main')) } const n = state.places.size + spots().length, frac = explored()
+  o.side.innerHTML = ''; if (o.look?.name && !sel.lead && !sel.pin && !pick && !listing) { const q = o.look, p = ctx.player.position; o.side.append(el('h3', 'h2', esc(q.name!)), el('p', 'soft num', ctx.space.id === 'world' ? `In the ring on the map, ${metres(Math.hypot(q.x - p.x, q.z - p.z))} from where you stand` : 'In the ring on the map')); const on = state.way?.[0] === q.x && state.way[1] === q.z; o.side.append(btn(on ? 'Stop following' : 'Walk, and follow a kite', () => { if (on) letGo(); else goTo(q.x, q.z, q.name!); ctx.audio.play('place'); draw() }, on ? 'btn' : 'btn main')) } const n = state.places.size + spots().length
   if ((sel.lead || sel.pin) && sidePage(o.side, sel, q => { if (q) sel = q; draw() })) { /* its page is laid out */ } else if (pick) {
     const q = known(pick), here = hereIn(q), h = q.id === 'home', bell = stops.find(t => t.id === q.id), D = moored(), also: [string, string][] = []
     o.side.append(el('div', 'plate art', labelArt('land' in q ? 'land-' + q.land : q.id)), el('h3', 'h1', esc(q.name)), el('p', '', esc(q.blurb)))
     { const l = doings.filter(d => d.place === q.id && (!d.when || d.when())); if (l.length) ways(o.side, 'To do here', l.map(d => [PAW, d.text])) }
-    if (here) o.side.append(el('p', 'soft', 'You are standing in it.')); else o.side.append(btn('Go there now', () => { void walkTo(q) }, 'btn main'), el('p', 'soft map-tip', `You are there at once, and the clock moves on ${minutes(q)}.`))
+    if (here) o.side.append(el('p', 'soft', 'You are standing in it.')); else if ('land' in q || state.places.has(q.id)) o.side.append(btn('Go there now', () => { void walkTo(q) }, 'btn main'), el('p', 'soft map-tip', `You are there at once, and the clock moves on ${minutes(q)}.`))
     const mine = state.way && state.way[0] === q.x && state.way[1] === q.z; if (!here) o.side.append(btn(mine ? 'Stop following' : 'Walk, and follow a kite', () => { if (mine) letGo(); else goTo(q.x, q.z, q.name); ctx.audio.play('place'); draw() }))
     if (h && !here) also.push([uiIcon('house'), `Hold ${key('B', 'LB', 'the house button')}, wherever you are`]); if (bell) also.push([BELL, h ? 'The wagon brings you home for nothing' : 'The wagon comes here. Ring any bell post']); if (D && shownAt(D.x, D.z) && !('land' in q)) also.push([GONDOLA, 'The balloon flies here from its mooring'])
-    ways(o.side, here ? 'From here' : 'Other ways', here ? [...(bell ? [[BELL, 'Ring the bell post for the wagon'] as [string, string]] : [])] : also)
+    if ('land' in q || state.places.has(q.id) || here) ways(o.side, here ? 'From here' : 'Other ways', here ? [...(bell ? [[BELL, 'Ring the bell post for the wagon'] as [string, string]] : [])] : also)
     o.side.append(btn(`${uiIcon('back')}<span>All places</span>`, () => { ctx.audio.play('ui-click'); pick = null; listing = true; draw() }, 'btn quiet small'))
   } else if (listing && n) {
     o.side.append(el('h3', 'h2 sect', `<span>Places I know</span><span class="soft num">${n}</span>`)); const box = el('div', 'maplist'); box.dataset.list = 'places'
@@ -220,8 +220,7 @@ function draw() {
     if (state.way) o.side.append(btn('Reel the kite in', () => { letGo(); ctx.audio.play('ui-close'); draw() }))
   }
   again()
-  o.side.append(el('div', 'map-count', `<b class="num">${Math.floor(frac * 100)}%</b><span>of the valley walked</span>`), el('div', 'bar2', `<i style="width:${(frac * 100).toFixed(1)}%"></i>`), el('p', 'soft num', `${state.places.size} of ${POIS.length} places in the valley found${spots().length ? `, and ${spots().length} beyond it` : ''}`))
-  if (WIDE) { const l = Object.keys(journal.metLands()).length; if (l) o.side.append(el('p', 'soft num', `${l} of ${LANDS.length - 1} lands seen beyond the rim`)) }
+  /* no share of the valley walked, and no count of places: a map is not a list of duties */
 }
 
 // ------------------------------------------------------------------ the corner map
@@ -284,15 +283,15 @@ function flyKite() {
 }
 
 export function setupMap(c: Ctx) {
-  ctx = c; for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) if (inBounds(i * 4 + 2 - HALF, j * 4 + 2 - HALF)) walkable++
+  ctx = c
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) N0[j * M + i] = fbm(i * .07 + 3, j * .07 + 8, 3)
-  setupMarks(c); signposts(); setupMini(); setupKite(); c.events.on('map:show', q => openMap(undefined, q))
+  homeGround(); setupMarks(c); signposts(); setupMini(); setupKite(); c.events.on('map:show', q => openMap(undefined, q))
   c.ui.addMenu({ id: 'map', label: 'Map', key: 'M', icon: 'map', onClick: () => openMap() })
   reveal.now = r => { const p = c.player.position; uncover(p.x, p.z, r) }
   c.events.on('space', d => document.documentElement.classList.toggle('indoors', d.id !== 'world'))
 }
 /** Everything already known when a save is opened should not pop. */
-export const mapLoaded = () => { for (const p of state.places) seenOnMap.add(p); soak(); F0.set(F1); shownWet = -1; marksLoaded() }
+export const mapLoaded = () => { homeGround(); for (const p of state.places) seenOnMap.add(p); soak(); F0.set(F1); shownWet = -1; marksLoaded() }
 let lx = 1e9, lz = 1e9
 export function updateMap(c: Ctx, dt: number) {
   tick++
