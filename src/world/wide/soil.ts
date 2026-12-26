@@ -2,7 +2,7 @@
 import { lerp, clamp, fbm, noise, smooth } from '../maths.ts'
 import { inwards, landAt } from '../lands.ts'
 import { litterAt, rideAt } from './districts.ts'
-import { chalkAt, chalkEnds, shoreZ, SITES } from './plan.ts'
+import { CHAIR, chalkAt, chalkEnds, runAt, shoreZ, SITES, tarnAt } from './plan.ts'
 import { roadDist, streamLevel, wideHeight } from './ground.ts'
 
 const w = landAt(0, 0), dn = { long: 0, bitten: 0, scar: 0 }
@@ -24,6 +24,8 @@ export function wideForest(x: number, z: number) {
   const h = wideHeight(x, z), l = streamLevel(x, z); if (h < (l > 0 ? l + 0.3 : 0.5)) return 0
   landAt(x, z, w); const n = fbm(x * 0.016 + 40, z * 0.016 + 11, 3), stand = smooth(0.44, 0.62, n)
   let f = w.elderwood * (0.55 + 0.45 * stand) + w.drowned * 0.5 * stand + w.whitecap * 0.75 * smooth(0.48, 0.62, n) * smooth(104, 78, h) + w.heath * 0.12 * smooth(0.6, 0.7, n) + w.valley * 0.8 * stand
+  // Snow Cross: trees stand between the runs, never on them, on the ice or under the chairs
+  if (w.whitecap > 0) { const r = runAt(x, z); if (r > -60) { f = Math.max(f, 0.8 * smooth(0.36, 0.56, n) * smooth(-60, -40, r)); const dx = CHAIR.top[0] - CHAIR.low[0], dz = CHAIR.top[1] - CHAIR.low[1], q = dx * dx + dz * dz, t = clamp(((x - CHAIR.low[0]) * dx + (z - CHAIR.low[1]) * dz) / q, 0, 1); f *= smooth(-3, -7, r) * smooth(5, 8, Math.hypot(x - CHAIR.low[0] - dx * t, z - CHAIR.low[1] - dz * t)) } f *= smooth(-3, -7, tarnAt(x, z)) }
   f *= smooth(0.42, 0.25, wideSlope(x, z)) * smooth(2.5, 6.5, roadDist(x, z))
   return clamp(f * (1 - siteAt(x, z)) * (1 - rideAt(x, z, 4)), 0, 1)
 }

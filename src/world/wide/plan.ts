@@ -71,13 +71,13 @@ export const SITES: readonly Site[] = [
 
   s('whitecap', 'cap-gate', 'gate', 'The Cold Door', -38, -230, 28, 5),
   s('whitecap', 'cap-way', 'way', 'Snow Cross', -29, -396, 58, 12),
-  s('whitecap', 'cap-cabin', 'play', 'The Hot Cabin', 56, -440, 62, 11),
-  s('whitecap', 'cap-tarn', 'play', 'The Frozen Tarn', 107, -560, 80, 8),
+  s('whitecap', 'cap-cabin', 'play', 'The Hot Cabin', 84, -446, 62, 11),
+  s('whitecap', 'cap-tarn', 'play', 'The Frozen Tarn', 30, -462, 57.4, 8),
   s('whitecap', 'cap-ring', 'work', 'The Orrery', -104, -668, 142, 15),
   s('whitecap', 'cap-star', 'home', 'The Stargazer\'s House', 171, -676, 92, 11),
   s('whitecap', 'cap-ice', 'ruin', 'The Ice Rooms', 246, -592, 80, 11),
   s('whitecap', 'cap-firs', 'beast', 'The White Firs', -183, -432, 66, 12),
-  s('whitecap', 'cap-slope', 'find', 'The Long Slide', 8, -552, 86, 7),
+  s('whitecap', 'cap-slope', 'find', 'The Long Slide', -114, -606, 124, 9),
   s('whitecap', 'cap-hare', 'find', 'The Hare\'s Dance', -373, -632, 84, 9),
   s('whitecap', 'cap-blue', 'find', 'The Blue Crack', -281, -648, 88, 8),
 
@@ -149,9 +149,9 @@ export const ROADS: readonly Road[] = [
   { id: 'cap-ring', pts: [at('cap-firs'), [-214, -520], [-216, -604], [-187, -688], [-131, -736], [-65, -732], [-49, -672], [-77, -636], at('cap-ring')] },
   { id: 'cap-blue', pts: [[-216, -604], at('cap-blue'), [-331, -656], at('cap-hare')] },
   { id: 'elder-last', pts: [at('elder-towers'), [-528, -466], at('elder-last')] },
-  { id: 'cap-east', pts: [at('cap-way'), [12, -404], at('cap-cabin'), [63, -496], at('cap-tarn')] },
-  { id: 'cap-slide', pts: [at('cap-tarn'), [61, -592], at('cap-slope')] },
-  { id: 'cap-star', pts: [at('cap-tarn'), [131, -628], at('cap-star'), [218, -648], at('cap-ice')] },
+  { id: 'cap-east', pts: [at('cap-way'), [6, -410], [34, -424], [62, -432], at('cap-cabin'), [92, -494], [107, -560]] },
+  { id: 'cap-slide', pts: [at('cap-ring'), [-124, -656], [-134, -634], at('cap-slope')] },
+  { id: 'cap-star', pts: [[107, -560], [131, -628], at('cap-star'), [218, -648], at('cap-ice')] },
   { id: 'cap-heath', pts: [at('cap-ice'), [295, -552], [343, -532], at('heath-kites'), [391, -408], at('heath-bog'), [356, -291], at('heath-way')] },
   { id: 'heath-fold', pts: [at('heath-way'), [388, -231], at('heath-fold'), [524, -220], at('heath-sheep')] },
   { id: 'heath-harp', pts: [at('heath-fold'), [528, -277], [584, -295], at('heath-harp')] },
@@ -166,6 +166,24 @@ export const ROADS: readonly Road[] = [
   { id: 'amber-beach', pts: [at('amber-ash'), [524, 484], [548, 543], at('amber-beach')] },
   { id: 'salt-amber', pts: [at('salt-dunes'), [414, 432], [416, 381], at('amber-pools')] },
 ]
+/** Snow Cross: three ways down the Long Slide, and the chair up it. `half` is half the groomed width in metres. Heights run from the site 'cap-slope' down to the run-out by the hamlet. */
+export interface Run { id: 'blue' | 'red' | 'black'; half: number; pts: readonly V2[] }
+export const RUNS: readonly Run[] = [
+  { id: 'blue', half: 9, pts: [[-114, -606], [-142, -603], [-176, -578], [-190, -540], [-168, -506], [-126, -492], [-96, -470], [-68, -440], [-44, -424]] },
+  { id: 'red', half: 7, pts: [[-114, -606], [-94, -594], [-68, -568], [-60, -532], [-49, -497], [-48, -458], [-44, -424]] },
+  { id: 'black', half: 6, pts: [[-114, -606], [-74, -613], [-32, -602], [0, -570], [8, -532], [-4, -496], [-30, -458], [-44, -424]] },
+]
+export const runCurves: V2[][] = RUNS.map(r => curve(r.pts))
+/** The chair: middle of the lower and of the upper station. */
+export const CHAIR = { low: [-78, -424] as V2, top: [-120, -594] as V2 }
+/** The frozen tarn: level ice, `r` metres to the shore, more or less. */
+export const TARN = { x: 30, z: -462, r: 29, y: 57.4 }
+export const tarnAt = (x: number, z: number) => { const dx = x - TARN.x, dz = z - TARN.z; if (dx * dx + dz * dz > 2500) return -50; const a = Math.atan2(dz, dx); return TARN.r + 2.6 * Math.sin(a * 2 + 0.7) + 1.5 * Math.sin(a * 3 + 2) + 0.8 * Math.sin(a * 5) - Math.hypot(dx, dz) }
+/** Metres inside the groomed edge of the nearest run (negative outside, -99 far off), and which. */
+export function runAt(x: number, z: number, o?: { run: number; /** 0..1 of the way down */ t: number }) {
+  if (x < -240 || x > 60 || z < -660 || z > -385) return -99; let m = -99
+  runCurves.forEach((c, r) => { let d2 = 1e9, bi = 0; for (let i = 1; i < c.length; i++) { const [ax, az] = c[i - 1], dx = c[i][0] - ax, dz = c[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = (x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2; if (d < d2) { d2 = d; bi = i - 1 + t } } const v = RUNS[r].half - Math.sqrt(d2); if (v > m) { m = v; if (o) { o.run = r; o.t = bi / (c.length - 1) } } }); return m
+}
 export const roadCurves: V2[][] = ROADS.map(r => curve(r.pts))
 
 /** Running water. The surface falls from `from` to `to` and never climbs. */
