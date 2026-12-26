@@ -117,3 +117,17 @@ Wagon from all sixteen bells, balloon, hold B and the map, with real keys on an 
 | W4 | Dorrit's search begins her talk with somebody riding away in the wagon, and hold B is refused because of it | Empty save, ride within the first two minutes | 2 | shop (`hail.ts`: state `sit` is also what a ride reports) | open, told them with a fix |
 | W5 | The openings of the works do not ask either whether you are riding (`quiet()` in `works.ts`) | Read, not seen | 2 | shop | open |
 
+## Works, puzzles and the map (explore)
+
+Every work and puzzle was played with the real E key and disturbed at each step: Esc, M, B held, walking off, midnight, save and load (`tools/halfway.mjs`); then the restless player (`tools/breaks.mjs`).
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| E1 | A lookout's railing can be jumped over with a plain jump | Run and jump at the rail | 1 | explore, critters | fixed, `tools/everyrail.mjs` tries every length |
+| E2 | A framed shot goes on indoors, or waits outside and takes the camera when one comes back | Go home during a shot | 2 | explore | fixed, `tools/breaks.mjs` |
+| E3 | The bell says that it wants the tuning fork, but nothing guides to it if nobody had asked for the bell yet | Hang the bell before talking to anyone | 2 | explore | fixed, `tools/halfway.mjs bell,bell-note` |
+| E4 | With `?wide`, whatever one walks beyond 512 m is marked at the edge of the map | Walk to the sea after the country grew | 2 | explore | fixed; what an older save had seen, and its pins, move with the land, `tools/breaks.mjs` |
+| E5 | Wild trout leap beside the float and look like one's own fish; a dragonfly fills the picture | Wait for a bite | 3 | explore | changed, by reading; not tried while fishing |
+| E6 | The great light once did not take the key while three tests ran at once | Not repeated in later runs | ? | explore | open |
+
+By design: the frogs, the Listening Stones and the crystals begin their tune again after a reload. All three can still be finished.
