@@ -9,6 +9,6 @@ console.table(await P.evaluate(async which => {
     for (let i = 0; i < 6000 && !done && performance.now() < until; i++) { const k = document.querySelector('.cf.wait') ? 'wait' : __cafe.where?.() ?? 'all'; step(); if (k === 'wait') { await nap(10); continue } t += 1 / 40; if (!(k in row)) console.log('pace', k, (performance.now() / 1000).toFixed(1)); row[k] = +((row[k] ?? 0) + 1 / 40).toFixed(2); if (i % 4 === 0) await nap(0); how(null, c, i) } row.total = +t.toFixed(1); row.made = done?.art?.name ?? done?.shot?.taste ?? String(!!done); if (!done) c.close(); out.push(row); await nap(300) }
   if (which === 'coffee') await cook('coffee, all by itself', 'coffee', p => p && p('Make the whole cup for me'))
   if (which === 'matcha') await cook('matcha, all by itself', 'matcha', p => p && p('Make the whole cup for me'))
-  const skip = (p, c) => { for (const b of document.querySelectorAll('.cf button')) if (['Skip', 'Do this step for me', 'On to the milk', 'Pour it', 'Set it down'].includes(b.textContent)) { b.click(); break } }
+  const skip = (p, c) => { for (const b of document.querySelectorAll('.cf button')) if (['Skip', 'Do this step for me', 'On to the milk', 'On to the glass', 'Pour it', 'Set it down'].includes(b.textContent)) { b.click(); break } }
   if (which === 'skip') await cook('coffee, everything skipped', 'coffee', (p, c) => skip(p, c)); return out }, which))
 console.log(g.logs.filter(l => /^(error|pageerror)/.test(l)).join('\n') || 'no errors'); await g.close()

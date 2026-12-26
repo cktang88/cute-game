@@ -215,7 +215,7 @@ Every drink made for a guest, from the order to the handing over: by mouse, by k
 | C9 | The steadying help pulls the milk far from where the paw presses | Heart, press at the edge | 2 | café | better: it pulls about half as hard, and a new pour far from its ring says so. Not played again by a stranger yet |
 | C10 | "That is it" halfway through the swan's neck draws the rest of the neck | Swan, let go early, That is it | 2 | café | fixed: the milk stops where you let go, and the words say how to go on; `break.mjs odd` |
 | C11 | The dots of the swan's wing are a cloud with no beginning, and the jug hides them | Swan, with the guide | 2 | café | changed: one track with a ring at its end; not played again by a stranger yet |
-| C12 | Two regulars asked to one table: once in three runs one of them did not come | `regulars.mjs`, the pair "back" | 3 | café | open, not explained; alone it always works |
+| C12 | Two regulars asked to one table: once in three runs one of them did not come | `regulars.mjs`, the pair "back" | 3 | café | probably the test: it asks for a neighbour by name, and one who is just then busy with something of their own does not come. In the game somebody else is asked. Not caught in the act |
 | C13 | Esc, or the cross, on a finished drink or bake throws it away | Make it, Esc instead of Serve it | 1 | café, found by baking | fixed: it is handed over; `break.mjs done` |
 | C14 | For an americano or anything iced, the button after the coffee says "Serve it", but the glass is still to come | Pull the shot for an americano | 2 | café | fixed: "On to the glass"; `break.mjs done` |
 
