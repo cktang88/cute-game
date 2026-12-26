@@ -1,7 +1,7 @@
 /** What the ground of the outer lands is made of, point by point: for whoever sows, places or walks there. Pure, no three.js; soilAt takes about four microseconds. */
 import { clamp, fbm, noise, smooth } from '../maths.ts'
 import { landAt } from '../lands.ts'
-import { cliffAt, shoreZ, SITES } from './plan.ts'
+import { chalkAt, chalkEnds, shoreZ, SITES } from './plan.ts'
 import { roadDist, streamLevel, wideHeight } from './ground.ts'
 
 const w = landAt(0, 0)
@@ -9,6 +9,13 @@ const w = landAt(0, 0)
 export const wideSlope = (x: number, z: number) => { const a = wideHeight(x - 2, z) - wideHeight(x + 2, z), b = wideHeight(x, z - 2) - wideHeight(x, z + 2); return 1 - 4 / Math.hypot(a, 4, b) }
 /** 0..1: dune sand, blown up behind the beach. */
 export const duneAt = (x: number, z: number) => smooth(250, 282, x) * (1 - smooth(372, 412, x)) * smooth(330, 352, z) * smooth(20, -4, z - shoreZ(x))
+const o2: [number, number] = [0, 0]
+/** 0..1: at the foot of the white cliffs, or in their wall. */
+export const chalkNear = (x: number, z: number) => { chalkAt(x, z, o2, 30); return o2[0] < -20 ? 0 : smooth(-2.6, -0.6, o2[0]) * smooth(26, 12, o2[0]) * chalkEnds(o2[1]) }
+/** landAt, but the dunes belong to the Saltings also where the red country begins. */
+export function landHere(x: number, z: number, o: ReturnType<typeof landAt>) { landAt(x, z, o); const d = duneAt(x, z); if (d) { o.saltings = Math.max(o.saltings, d); o.amber *= 1 - d } return o }
+/** 0..1: loose sand: dunes, beaches and the flats the tide leaves. */
+export function sandAt(x: number, z: number) { return Math.max(duneAt(x, z), smooth(-46, -14, z - shoreZ(x)) * smooth(2.9, 1.5, wideHeight(x, z))) }
 /** 0..1: the level ground of a place, where buildings, sights and people stand. Keep plants with trunks out of it, and tall ones low. */
 export function siteAt(x: number, z: number) { let m = 0; for (const s of SITES) { const d = Math.hypot(x - s.x, z - s.z); if (d < s.flat * 1.3 + 3) m = Math.max(m, 1 - smooth(s.flat * 0.8, s.flat * 1.3 + 3, d)) } return m }
 /** 0..1 how thickly trees should stand. Ground, light and map read the same number. */
@@ -31,9 +38,9 @@ export const soil = (): Soil => ({ h: 0, above: 0, slope: 0, road: 0, site: 0, g
 /** Pass `out` in loops. The same rules as the ground's own paint, so that marram stands on sand and heather on peat. */
 export function soilAt(x: number, z: number, out: Soil = soil()): Soil {
   const h = out.h = wideHeight(x, z), l = streamLevel(x, z), a = out.above = h - (l > 0 ? l : 0), sl = out.slope = wideSlope(x, z), rd = out.road = roadDist(x, z); out.site = siteAt(x, z)
-  landAt(x, z, w); const south = z - shoreZ(x), c = cliffAt(x), n = noise(x * 0.31, z * 0.31) - 0.5; let left = 1
+  landHere(x, z, w); const south = z - shoreZ(x), c = chalkNear(x, z), n = noise(x * 0.31, z * 0.31) - 0.5; let left = 1
   const take = (v: number) => { const t = left * clamp(v, 0, 1); left -= t; return t }
-  out.chalk = take(c * smooth(-70, -30, south) * smooth(0.17, 0.31, sl)); out.rock = take(smooth(0.19, 0.33, sl + n * 0.1))
+  out.chalk = take(c * smooth(0.17, 0.31, sl)); out.rock = take(smooth(0.19, 0.33, sl + n * 0.1))
   out.snow = take(smooth(0.36, 0.6, w.whitecap + n * 0.3)); out.earth = take(1 - smooth(1.2, 2.2, rd + n * 0.8))
   const shore = smooth(-46, -14, south), marsh = (w.saltings + w.drowned) * smooth(0.5, 0.1, a + n * 0.3)
   out.shingle = take(shore * Math.max(c, smooth(0.3, 0.7, x < 70 ? 0 : noise(x * 0.05, z * 0.05))) * smooth(2.4, 1.6, h)); out.sand = take(Math.max(duneAt(x, z), shore * smooth(2.2, 1.2, h) * (1 - 0.6 * smooth(-120, -220, x)))); out.mud = take(Math.max(marsh, smooth(0.35, 0.05, a)))

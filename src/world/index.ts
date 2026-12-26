@@ -7,6 +7,7 @@ export { weather } from './weather.ts'
 import { createSky, updateSky } from './sky.ts'
 import { createTerrain, updateTerrain } from './terrain.ts'
 import { createGi, updateGi } from './gi.ts'
+import { giField } from './fields.ts'
 import { createSun, updateSun } from './sun.ts'
 import { createWater, updateWater } from './water.ts'
 import { createMist, updateMist } from './mist.ts'
@@ -29,5 +30,6 @@ export const worldSystems: System[] = [
     update(ctx, dt) { updateDaylight(ctx, dt); updateWeather(ctx, dt); updateLeadLight(ctx, dt); if (ctx.space.id === 'world') updateSky(ctx, dt) } },
   { name: 'terrain', setup(ctx) { createTerrain(ctx) }, update(ctx) { if (ctx.space.id === 'world') { updateTerrain(ctx, eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld)); updateContact(ctx) } } },
   { name: 'water', setup(ctx) { createWater(ctx); createFalls(ctx); createShore(ctx); createMist(ctx) }, update(ctx, dt) { if (ctx.space.id === 'world') { updateWater(ctx, dt); updateFalls(ctx); updateMist(ctx, ctx.cam.camera.position) } } },
+  { name: 'light map', setup() { giField() } },
   { name: 'light', setup(ctx) { createSun(ctx); createGi(ctx) }, update(ctx, dt) { if (!opted) optOut(ctx); if (!lit) { lit = true; setupLamps(ctx) } updateLamps(ctx, dt); updateSun(); if (ctx.space.id === 'world') updateGi() } },
 ]
