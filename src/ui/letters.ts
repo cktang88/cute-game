@@ -56,14 +56,15 @@ export function lettersPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (
   if (!all.length) { list.append(el('p', 'blank', 'No post yet. Somebody is probably still looking for a pen.')); side.remove(); page.classList.add('one'); return }
   const on = all.find(l => l.id === pick) ?? unread()[0] ?? leads.now ?? all[0]; if (on.unread) leads.read(on.id)
   const part = (t: string, l: Lead[]) => {
-    if (!l.length) return; list.append(el('h3', 'h2 sect', `<span>${t}</span>`))
+    if (!l.length) return; if (t) list.append(el('h3', 'h2 sect', `<span>${t}</span>`))
     for (const q of l) {
       const b = btn(`<span class="stampy">${stampOf(q)}</span><span class="grow"><b>${esc(q.title)}</b><small>${q.unread ? `A letter${q.who ? ` from ${esc(q.who)}` : ''}` : q.state === 'done' ? 'Done' : esc(q.step?.text ?? '')}${q.step?.count && !q.unread ? ` <span class="num">${esc(q.step.count)}</span>` : ''}</small></span>${q === leads.now ? `<i class="flame">${uiIcon('lead')}</i>` : ''}`, () => { ctx.audio.play('ui-click'); choose(q.id) }, `env${q === on ? ' on' : ''}${q.unread ? ' sealed' : ''}${q.state === 'done' ? ' past' : ''}`); b.dataset.id = q.id; list.append(b)
     }
   }
-  const live = all.filter(l => l.state === 'new' || l.state === 'open'), kept = new Set(more || live.length <= FEW + 1 ? live : [...leads.front(FEW), ...live.filter(l => l === on || l.unread)])
-  part('New', live.filter(l => l.state === 'new' && kept.has(l))); part('Under way', live.filter(l => l.state === 'open' && kept.has(l)))
-  if (live.length > FEW + 1 && (more || live.length > kept.size)) { const b = btn(more ? 'Show fewer' : 'Older ones, in the drawer', () => { ctx.audio.play('ui-click'); more = !more; choose(on.id) }, 'btn quiet post-more'); b.setAttribute('aria-expanded', String(more)); list.append(b) }
+  // the marked one first; then the letter being read, so that nobody loses their place; then whatever came last
+  const live = all.filter(l => l.state === 'new' || l.state === 'open'), top = [...new Set([...live.filter(l => l === leads.now), ...live.filter(l => l === on && (!leads.now || !leads.front(FEW).includes(l))), ...leads.front(FEW)])].slice(0, FEW), under = live.filter(l => !top.includes(l)).sort((a, b) => b.turn - a.turn)
+  part('', top)
+  if (under.length) { const b = btn(more ? 'Put the others back' : 'Others, in the drawer', () => { ctx.audio.play('ui-click'); more = !more; choose(on.id) }, 'btn quiet post-more'); b.setAttribute('aria-expanded', String(more)); list.append(b); if (more) part('In the drawer', under) }
   part('Done', all.filter(l => l.state === 'done'))
   const w = way(ctx, on), steps = on.steps?.() ?? [], cur = steps.findIndex(s => !s.done)
   const read = el('div', 'scroll'); side.append(read); read.innerHTML = `<div class="paper"><span class="postage">${stampOf(on)}</span><h3 class="h1">${esc(on.title)}</h3>${on.letter ? on.letter.split('\n').map(p => `<p>${em(p)}</p>`).join('') : `<p class="soft">Nobody wrote to me about this one. ${on.who ? `${esc(on.who)} knows something about it.` : 'I found it myself.'}</p>`}</div>`
@@ -111,12 +112,13 @@ export class Post {
     if ((this.t -= dt) > 0 && !this.ending) return; this.t = 0.1
     const n = unread().length; if (n !== this.count || !this.badge?.isConnected) { this.count = n; this.badge ??= el('em', 'badge num'); const b = document.querySelector('.menu-b[data-id=letters]'); if (b) { b.append(this.badge); this.badge.hidden = !n; b.setAttribute('aria-label', n ? 'Letters, one unopened' : 'Letters') } }
     if (this.ending && (this.endT -= dt) < 0) this.ending = null
-    const l = this.ending ?? leads.now, u = !l ? unread()[0] : null; if (off || !l && !u) { this.line.classList.remove('on'); this.last = ''; return }
+    const l = this.ending ?? leads.now, u = !l ? unread()[0] : null, idle = !l && !u && this.ctx.clock.day < 4 && !this.signing() && leads.front(1).length > 0 /* somebody new, with nothing marked: where the list is, and no more than that */; if (off || !l && !u && !idle) { this.line.classList.remove('on'); this.last = ''; return }
     const many = leads.list().filter(q => q.state === 'open' || q.state === 'new').length > 1, cap1 = !touch && many && !this.ending && key.next ? `<kbd>${key.next}</kbd>` : ''
-    const look = l && !this.ending ? looking(this.ctx, l) : null, id = this.ending ? 'end' + l!.id : l ? l.id + l.step?.text + l.step?.count + l.step?.short + cap1 + (look?.say ?? '') : 'u' + u!.id
+    const look = l && !this.ending ? looking(this.ctx, l) : null, id = this.ending ? 'end' + l!.id : l ? l.id + l.step?.text + l.step?.count + l.step?.short + cap1 + (look?.say ?? '') : u ? 'u' + u.id : 'idle'
     if (id !== this.last) {
       const same = l && this.line.dataset.lead === l.id; this.last = id; this.line.dataset.lead = l?.id ?? ''; this.line.classList.toggle('ending', !!this.ending)
       this.line.innerHTML = this.ending ? `<i>${TICK}</i><span class="grow"><small>${esc(l!.title)}</small><b>Done</b></span>` : l ? `<i>${uiIcon('lead')}</i><span class="grow"><small>${esc(l.title)}</small><b>${esc(l.step?.text ?? 'Go and see')}${l.step?.count ? ` <span class="num">${esc(l.step.count)}</span>` : ''}</b>${l.step?.short ? `<small class="short">${esc(l.step.short)}</small>` : ''}${look ? `<span class="lookfor">${look.item && this.ctx.items.has(look.item) ? `<img alt="" src="${this.ctx.items.icon(look.item)}">` : ''}<span>${esc(look.say)}</span></span>` : ''}<span class="far"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l6 15-6-3.500L4 17z"/></svg><span class="num"></span></span></span>${cap1}`
+        : !u ? `<i>${uiIcon('letter')}</i><span class="grow"><small>Nothing in particular</small><b>See what people have asked</b></span>${touch ? '' : `<kbd>${key.read}</kbd>`}`
         : `<i>${uiIcon('letter')}</i><span class="grow"><small>In the post</small><b>${u!.who ? `A letter from ${esc(u!.who)}` : 'A letter'}</b></span>${touch ? '' : `<kbd>${key.read}</kbd>`}`
       this.line.classList.remove('step', 'fresh'); void this.line.offsetWidth; this.line.classList.add(same ? 'step' : 'fresh')
     }
