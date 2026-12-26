@@ -75,7 +75,7 @@ const fall = (g: (x: number, z: number) => number, x: number, z: number, e = 0.5
 function begin(ctx: Ctx, run: Course | null, face?: number) {
   const W = ctx.spaces.world, P = ctx.player.position, g = (x: number, z: number) => W.groundAt(x, z, S.y + 0.5), yaw0 = run ? run.top.a : face ?? ctx.player.yaw, x0 = run ? run.top.x : P.x, z0 = run ? run.top.z : P.z
   Object.assign(S, { on: true, t: 0, v: 0, vy: 0, side: 0, air: 0, x: x0, z: z0, y: P.y, yaw: yaw0, at: 0, done: false, still: 0, run, through: 0, steer: 0 }); last = 0; S.y = g(x0, z0); for (const q of run?.gates ?? []) q.on = false; quiet.hides = () => true; paint(); tray!.visible = true
-  const snd = ctx.audio.held('steam'), calm = settings.calmCamera || settings.reducedMotion; let kick = 1.1, dust = 0, looked = 0, mine = yaw0 + Math.PI, turn = 0, tilt = 0, gone = 0; eye.set(x0, S.y + 0.7, z0); ev.set(0, 0, 0); ctx.audio.play('set', { at: P }); lay(1, g, 1)
+  const snd = ctx.audio.held('tray'), calm = settings.calmCamera || settings.reducedMotion; let kick = 1.1, dust = 0, looked = 0, mine = yaw0 + Math.PI, turn = 0, tilt = 0, gone = 0; eye.set(x0, S.y + 0.7, z0); ev.set(0, 0, 0); ctx.audio.play('set', { at: P }); lay(1, g, 1)
   const c: Carry = { sit: true, speed: 0, hands: [hl, hr], kick: 0.7, eye: calm ? { at: eye, dist: 8, pitch: 0.47, yaw: yaw0 + Math.PI } : undefined, off() { snd.stop(); S.on = false; S.t = 0; bar(ctx, null); quiet.hides = null; tray!.visible = false; end(ctx) }, at(dt, p) {
     S.t += dt; const I = ctx.input, free = !I.locked && !ctx.ui.openPanel, m = free ? I.move : { x: 0, y: 0 }; let hop = free && S.t > 0.6 && I.pressed('jump')
     for (let left = Math.min(dt, 0.1); left > 1e-6; left -= 1 / 90) { const h = Math.min(left, 1 / 90), s = Math.sin(S.yaw), k = Math.cos(S.yaw); fall(g, S.x, S.z); const down = fl.x * s + fl.z * k, over = fl.x * k - fl.z * s, brake = m.y < -0.3
@@ -88,7 +88,7 @@ function begin(ctx: Ctx, run: Course | null, face?: number) {
       if (S.air > 0) { S.air += h; S.vy -= 8.6 * h; S.y += S.vy * h; if (S.y <= gy) { if (S.air > 0.22) { ctx.audio.play('land', { at: P, volume: 0.3 }); burst(ctx, S.x, gy + 0.05, S.z, { n: 9, reach: 0.8, col: '#a9bf6c' }) } S.y = gy; S.air = 0; S.vy = -Math.hypot(fl.x, fl.z) * S.v } }
       else { const vy = (gy - S.y) / h, free2 = S.y + (S.vy - 8.6 * h) * h; if (S.v > 3 && gy < S.y - 0.12) { S.air = h; S.vy = Math.max(0, S.vy); S.y = free2 } else { S.vy = cl(vy, -8, 5); S.y = gy } }
       if (run) pass(ctx, run, ox, oz) }
-    const v = Math.abs(S.v); snd.set(S.air > 0 ? 0 : cl(v / 11, 0, 0.55), 0.22 + cl(v / 40, 0, 0.2)); if (S.air <= 0) { if ((dust -= v * dt) < 0) { dust = 1.3; if (v > 3) burst(ctx, S.x - Math.sin(S.yaw) * 0.5, S.y + 0.06, S.z - Math.cos(S.yaw) * 0.5, { n: 3, reach: 0.5, up: 0.6, col: '#a9bf6c' }) } }
+    const v = Math.abs(S.v); snd.set(S.air > 0 ? 0 : cl(v / 14, 0, 1), cl(Math.abs(S.side) / 3, 0, 1)); if (S.air <= 0) { if ((dust -= v * dt) < 0) { dust = 1.3; if (v > 3) burst(ctx, S.x - Math.sin(S.yaw) * 0.5, S.y + 0.06, S.z - Math.cos(S.yaw) * 0.5, { n: 3, reach: 0.5, up: 0.6, col: '#a9bf6c' }) } }
     lay(dt, g); tilt += ((S.air > 0 ? 0.1 : cl(-n.x * Math.sin(S.yaw) - n.z * Math.cos(S.yaw), -0.35, 0.35) * 0.4 + (m.y < -0.3 ? 0.2 : 0)) - tilt) * (1 - Math.exp(-dt * 4)); c.tilt = tilt; c.kick = m.y < -0.3 ? -0.2 : 0.75;
     p.set(S.x, S.y + 0.05, S.z)
     // the slow point the lens keeps to: heavy, a little ahead, and blind to hops

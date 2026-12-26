@@ -78,9 +78,9 @@ export class Post {
     const free = !this.ctx.input.locked && !this.ctx.ui.openPanel, off = settings.guide === 'off'
     // an unopened letter from last time says so once, a little after the game is entered
     if (this.first > 0 && free && (this.first -= dt) <= 0 && !this.queue.length && !this.told.size) { const u = unread()[0]; if (u) this.queue.push(u.id) }
-    if (this.left > 0) { if (free) this.left -= dt; if (this.left <= 0 || !leads.get(this.showing)?.unread) this.hide() }
+    if (this.left > 0) { if (!this.ctx.ui.openPanel) this.left -= dt; /* a rod or a talk does not keep it for later: the number on the button does */ if (this.left <= 0 || !leads.get(this.showing)?.unread) this.hide() }
     else if (free && !off && !this.signing() && (this.rest -= dt) < 0 && this.queue.length && (this.rest < -8 || !document.querySelector('.toasts > .toast'))) {
-      const l = leads.get(this.queue.shift()!); if (l?.unread) { this.told.add(l.id); this.showing = l.id; this.left = 11; this.card.innerHTML = `<span class="stampy">${stampOf(l)}</span><span class="grow"><small>${l.who ? `A letter from ${esc(l.who)}` : 'A letter'}</small><b>${esc(l.title)}</b></span>${touch ? '<span class="tap">Read</span>' : `<kbd>${key.read}</kbd>`}`; void this.card.offsetWidth; this.card.classList.add('on') }
+      const l = leads.get(this.queue.shift()!); if (l?.unread) { this.told.add(l.id); this.showing = l.id; this.left = 8; this.card.innerHTML = `<span class="stampy">${stampOf(l)}</span><span class="grow"><small>${l.who ? `A letter from ${esc(l.who)}` : 'A letter'}</small><b>${esc(l.title)}</b></span>${touch ? '<span class="tap">Read</span>' : `<kbd>${key.read}</kbd>`}`; void this.card.offsetWidth; this.card.classList.add('on') }
     }
     if ((this.t -= dt) > 0 && !this.ending) return; this.t = 0.1
     const n = unread().length; if (n !== this.count || !this.badge?.isConnected) { this.count = n; this.badge ??= el('em', 'badge num'); const b = document.querySelector('.menu-b[data-id=letters]'); if (b) { b.append(this.badge); this.badge.textContent = n ? String(n) : ''; this.badge.hidden = !n; b.setAttribute('aria-label', n ? `Letters, ${word(n)} unopened` : 'Letters') } }

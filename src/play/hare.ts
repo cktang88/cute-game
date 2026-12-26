@@ -43,11 +43,11 @@ function ploughMesh() {
 }
 function release(ctx: Ctx, dir: number) {
   if (S.r < 0.14) { S.r = 0; return } const G = new THREE.Group(), m = new THREE.Mesh(turf.geometry, uber); m.castShadow = true; m.scale.set(WIDE / 2, S.r, S.r); G.add(m); G.position.copy(turf.position); G.rotation.y = turf.rotation.y; ctx.spaces.world.scene.add(G); fall(G.position.x, G.position.z, q)
-  rolls.push({ g: G, r: S.r, v: V().set(Math.sin(dir) * 1.2 + q.x * 2, 1.4, Math.cos(dir) * 1.2 + q.z * 2), spin: turf.rotation.x, t: 0, dir }); if (rolls.length > 9) drop(rolls.shift()!); S.r = 0; ctx.audio.play('rustle', { at: G.position, pitch: 0.7, volume: 0.6 })
+  rolls.push({ g: G, r: S.r, v: V().set(Math.sin(dir) * 1.2 + q.x * 2, 1.4, Math.cos(dir) * 1.2 + q.z * 2), spin: turf.rotation.x, t: 0, dir }); if (rolls.length > 9) drop(rolls.shift()!); S.r = 0; ctx.audio.play('turf', { at: G.position, pitch: 0.9, volume: 0.6 })
 }
 const drop = (r: Roll) => r.g.removeFromParent()
 function tumble(ctx: Ctx, dt: number) {
-  for (const r of [...rolls]) { r.t += dt; const p = r.g.position; for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 60) { const h = Math.min(left, 1 / 60); fall(p.x, p.z, q); r.v.y -= 11 * h; const y = g(p.x, p.z) + r.r * 0.94; if (p.y <= y + 0.02) { r.v.x += q.x * 7 * h; r.v.z += q.z * 7 * h; const k = Math.exp(-h * 0.75); r.v.x *= k; r.v.z *= k } p.addScaledVector(r.v, h); const y2 = g(p.x, p.z) + r.r * 0.94; if (p.y < y2) { const hit = -r.v.y; p.y = y2; r.v.y = hit > 1.6 ? hit * 0.34 : 0; if (hit > 2.2) ctx.audio.play('land', { at: p, volume: Math.min(0.4, hit * 0.06), pitch: 0.7 }) } }
+  for (const r of [...rolls]) { r.t += dt; const p = r.g.position; for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 60) { const h = Math.min(left, 1 / 60); fall(p.x, p.z, q); r.v.y -= 11 * h; const y = g(p.x, p.z) + r.r * 0.94; if (p.y <= y + 0.02) { r.v.x += q.x * 7 * h; r.v.z += q.z * 7 * h; const k = Math.exp(-h * 0.75); r.v.x *= k; r.v.z *= k } p.addScaledVector(r.v, h); const y2 = g(p.x, p.z) + r.r * 0.94; if (p.y < y2) { const hit = -r.v.y; p.y = y2; r.v.y = hit > 1.6 ? hit * 0.34 : 0; if (hit > 2.2) ctx.audio.play('turf-land', { at: p, volume: Math.min(0.4, hit * 0.06), pitch: 0.7 }) } }
     const v = Math.hypot(r.v.x, r.v.z), want = Math.atan2(r.v.x, r.v.z); if (v > 0.4) r.g.rotation.y += Math.atan2(Math.sin(want - r.g.rotation.y), Math.cos(want - r.g.rotation.y)) * (1 - Math.exp(-dt * 3)); r.spin += v / r.r * dt; r.g.children[0].rotation.x = r.spin; const out = r.t > 26 ? 1 - (r.t - 26) / 4 : 1; if (out <= 0) { rolls.splice(rolls.indexOf(r), 1); drop(r) } else if (out < 1) r.g.scale.setScalar(out) }
 }
 const LINES: Record<string, string> = {
@@ -58,7 +58,7 @@ const LINES: Record<string, string> = {
 function notice(ctx: Ctx) {
   const say = (k: string) => { if (SAVE.said.includes(k)) return false; SAVE.said.push(k); ctx.ui.toast(LINES[k], { kind: 'info' }); return true }; if (giantDone() > 0.012 && say('first')) return
   const P = giantParts(); for (const k of Object.keys(P)) if (P[k] > 0.88 && say(k)) { [392, 494, 587].forEach((n, i) => setTimeout(() => tone(ctx, n, 2, 0.22), i * 140)); ctx.save.write(); return }
-  if (giantDone() > 0.9 && S.sweep < 0 && !SAVE.said.includes('all')) { S.sweep = 0; ctx.ui.toast('There is so little left to hold it that the rest lets go.', { kind: 'info' }); ctx.audio.play('rustle', { volume: 0.6, pitch: 0.6 }) }
+  if (giantDone() > 0.9 && S.sweep < 0 && !SAVE.said.includes('all')) { S.sweep = 0; ctx.ui.toast('There is so little left to hold it that the rest lets go.', { kind: 'info' }); ctx.audio.play('turf', { volume: 0.7, pitch: 0.75 }) }
 }
 /** The last tenth goes by itself, in a ring outwards from the plough. */
 function sweep(ctx: Ctx, dt: number) {
@@ -79,7 +79,7 @@ function begin(ctx: Ctx, what: 'plough' | 'stone') {
     if (what === 'plough') {
       const X = p.x + s * 0.95, Z = p.z + n * 0.95, Y = g(X, Z), got = moved > 0 ? clearGiant(X, Z, CUT) : 0; S.cut += got; plough!.position.set(X, Y + 0.03 + 0.1 * (1 - S.work), Z); fall(X, Z, q); const pitch = Math.atan(q.x * s + q.z * n); plough!.rotation.set(pitch + 0.02, yaw, 0, 'YXZ')
       for (const [h, e] of [[hl, 1], [hr, -1]] as const) h.set(e * 0.21, 0.71, -0.99).applyEuler(plough!.rotation).add(plough!.position)
-      S.dry = got > 0 ? 0 : S.dry + (S.work < 0.05 ? dt : 0); if (got > 0) { S.r = Math.min(FULL + 0.02, Math.sqrt(S.r * S.r + got * 0.012)); if ((rip -= moved) < 0) { rip = 0.55; ctx.audio.play('rustle', { at: plough!.position, pitch: 0.62 + Math.random() * 0.16, volume: 0.55 }); burst(ctx, X, Y + 0.1, Z, { n: 5, reach: 0.7, up: 0.8, col: '#f1ecdc' }) } notice(ctx) }
+      S.dry = got > 0 ? 0 : S.dry + (S.work < 0.05 ? dt : 0); if (got > 0) { S.r = Math.min(FULL + 0.02, Math.sqrt(S.r * S.r + got * 0.012)); if ((rip -= moved) < 0) { rip = 0.55; ctx.audio.play('turf', { at: plough!.position, pitch: 0.92 + Math.random() * 0.16, volume: 0.55 }); burst(ctx, X, Y + 0.1, Z, { n: 5, reach: 0.7, up: 0.8, col: '#f1ecdc' }) } notice(ctx) }
       const on = S.r > 0.03; turf.visible = on; if (on) { const R = Math.max(0.07, S.r), a = 0.32 + R; spin += moved / R; turf.scale.set(WIDE / 2, R, R); turf.position.set(X + s * a, 0, Z + n * a); turf.position.y = g(turf.position.x, turf.position.z) + R * 0.94; turf.rotation.set(0, yaw, 0); turf.rotateX(spin) }
       if (S.r >= FULL || S.r > 0.22 && S.dry > 1.6) release(ctx, yaw); if (free && S.t > 0.5 && I.pressed('jump')) release(ctx, yaw)
       sp.copy(p); bar(ctx, [...(S.r > 0.14 ? [{ a: 'jump' as const, label: 'Let the roll go' }] : []), { a: 'interact', label: 'Leave it here' }], S.sweep >= 0 ? '' : 'walk with it')

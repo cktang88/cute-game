@@ -59,7 +59,7 @@ export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
     return edge + (h - edge) * smooth(0, 90, d)
   }
   const per = ctx.quality === 'low' ? 384 : 768, S: number[] = [0]; for (let s = 0, w = ctx.quality === 'low' ? 8 : 5; s < 3000; w *= ctx.quality === 'low' ? 1.075 : 1.045) { s += w; S.push(s) }
-  const V = S.length * (per + 1), P = new Float32Array(V * 3), I = new Uint32Array((S.length - 1) * per * 6), q = per + 1, SEC = 12; let n = 0
+  const V = S.length * (per + 1), P = new Float32Array(V * 3), I = new Uint32Array((S.length - 1) * per * 6), q = per + 1, SEC = 48; let n = 0
   for (let a = 0; a <= per; a++) {
     const t = (a % per) / per * 4, e = Math.floor(t), f = (t - e) * 2 - 1, ex = [f, 1, -f, -1][e] * HALF, ez = [-1, f, 1, -f][e] * HALF, L = Math.hypot(ex, ez), eh = heightAt(ex, ez)
     for (let k = 0; k < S.length; k++) { const w = smooth(0, 500, S[k]), rr = (L + S[k]) * (1 - w) + (HALF * 1.2 + S[k]) * w, x = ex / L * rr, z = ez / L * rr, i = k * q + a; P[i * 3] = x; P[i * 3 + 1] = height(x, z, S[k], eh); P[i * 3 + 2] = z; if (k && a < per) { n = ((a / per * SEC | 0) * (per / SEC) + a % (per / SEC)) * (S.length - 1) * 6 + (k - 1) * 6; I[n++] = i - q; I[n++] = i - q + 1; I[n++] = i; I[n++] = i - q + 1; I[n++] = i + 1; I[n++] = i } }
@@ -67,9 +67,10 @@ export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); g.boundingSphere = null; const N = g.attributes.normal, va = new THREE.Vector3(), vb = new THREE.Vector3()
   for (let k = 0; k < S.length; k++) { const a = k * q, b = a + per; va.fromBufferAttribute(N, a).add(vb.fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, va.x, va.y, va.z); N.setXYZ(b, va.x, va.y, va.z) }
   for (let a = 0; a <= per; a++) { const w = normalAt(clamp(P[a * 3], 1 - HALF, HALF - 1), clamp(P[a * 3 + 2], 1 - HALF, HALF - 1), 1); N.setXYZ(a, ...w) }
-  // twelve wedges, so only the ones in view are drawn
-  const each = I.length / SEC, wedges: Piece[] = []; for (let k = 0; k < SEC; k++) { const b = new THREE.Box3(), at = new THREE.Vector3(); for (let i = k * each; i < (k + 1) * each; i++) b.expandByPoint(at.fromArray(P, I[i] * 3)); wedges.push({ sph: b.getBoundingSphere(new THREE.Sphere()), lv: [[k * each, each]] }) }
-  { const m = new Many(g, mat, wedges, () => 0, () => ctx.cam.camera); m.name = 'backdrop'; m.matrixAutoUpdate = false; scene.add(m) }
+  // Small angular wedges keep the unseen side of the mountains off the GPU.
+  // Neighbours follow one another in the index buffer and share a command.
+  const each = I.length / SEC, wedges: Piece[] = []; for (let k = 0; k < SEC; k++) { const b = new THREE.Box3(), at = new THREE.Vector3(); for (let i = k * each; i < (k + 1) * each; i++) b.expandByPoint(at.fromArray(P, I[i] * 3)); wedges.push({ sph: b.getBoundingSphere(new THREE.Sphere()), box: b, lv: [[k * each, each]] }) }
+  { const m = new Many(g, mat, wedges, () => 0, () => ctx.cam.camera); m.contiguous = true; m.name = 'backdrop'; m.matrixAutoUpdate = false; scene.add(m) }
 
   // ---- spruce on the slopes, thinning with height. Cards, only ever seen from afar.
   const R = rng(911), want = ctx.quality === 'high' ? 15000 : ctx.quality === 'medium' ? 8000 : 3500, sect = 12, buckets: number[][] = Array.from({ length: sect }, () => [])
