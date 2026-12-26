@@ -20,6 +20,8 @@ Checked in water, leaving it, gliding, climbing, slopes, hops, the village and t
 **Framed shots** (`cam.focus`) of anybody now wait while the player runs, jumps or glides, and begin once they stand or the controls are locked. One gate for all callers, in the camera.
 **Sitting against a back:** `player.sit(at, yaw, true)` lays the tail round the hip and into the lap; the same for a rig, `rig.sit(true, true)`. Looked at with fox, red panda, cat, squirrel and beaver in two armchairs. **house:** pass it for seats with a back. The seat height lies 6 to 8 cm under the cushion on wing-chair, rocking-chair and orchard-chair, so legs sink in there.
 
+**Doorways:** indoors the lens is tied to what it can see: walking through an arch while the view turns used to leave a wall in between for up to two seconds (found by baking's blind player). Now 0 of 40,320 views, both cameras: `node tools/arch.mjs`. Whipping the view round in a doorway draws the lens in quickly.
+
 **Round rooms:** the lens keeps inside the lighthouse's curved wall, 0 of 9,600 views outside (`node tools/roundroom.mjs`).
 
 ## Bell frogs (new, for the Drowned Wood)
@@ -28,6 +30,13 @@ Checked in water, leaving it, gliding, climbing, slopes, hops, the village and t
 - **audio:** they use `bell` (an octave up, tuned) with a little `talk` under it. A real frog's note, round and tuned, would be better: `play('frog', { pitch })`.
 - Judged blind once (craft 5, style 6, appeal 7), then rebuilt where it said: the throat swells out of the skin instead of a ball in front, four round toes, contact shadows, damp mottled skin, held in a real hug. Not judged again.
 - **Arms that carry:** `rig.arms = [left, right]`, places in the body's own space; the legs go on walking. For a lantern, a plank, a basket.
+
+## Thistle sheep (new, for Harrow Heath)
+
+`createSheep(ctx, { x, z, r, count, fold?, windy? })` from `src/critters/creatures/index.ts`. Wool of thistledown; every step is half a flight, and a gust carries them off a little way with their eyes shut (`windy`: 0 still .. 1 as strong as the heath can be). They make way for whoever walks at them, so a flock can be **driven**, or one is **picked up over the head**: it does instead of the umbrella, and jumps last three times as long. Inside `fold` they stay, wind or not: event `sheep-home` { flock, home, of }. `node tools/sheep.mjs` tries all of it. Developer mode: Creatures, "Thistle sheep, on the green".
+- For whoever builds the heath: the sheep of the first week (Tilly's yard) is `count: 1`.
+- **audio:** a small, breathy bleat would be welcome: `play('baa', { pitch })`. Until then they rustle.
+- Judged blind once (craft 5, style 6, appeal 7), then reworked where it said: tufts, ruff and cap, leaf ears, a lamb's muzzle. Not judged again.
 
 ## Faces (parked by the director's order)
 Last blind round: appeal 6 to 7.5, nobody mad; owl a little sad, cat and mouse slightly eerie. Open: smoother eye outlines, real paws, one treatment of fur, faces that differ in lid and brow, a "happy" that is a performance, arms that swing past the body.

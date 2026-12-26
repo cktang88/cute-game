@@ -15,6 +15,6 @@ const out = await g.page.evaluate(async () => {
   /* a hop never goes through the ground; planted ones stay */ let low = 9; for (let i = 0; i < 30; i++) { step(1 / 30); for (const q of f.frogs) low = Math.min(low, q.y - f.seats[q.seat].base) } say(low > -0.03, `none below its pad (${low.toFixed(3)})`)
   f.sing(); step(0.6); P.velocity.set(6, 0, 0); f.update(1 / 30); say(f.frogs.some(q => q.shy > 0 && q.song === 0), 'silent when somebody runs by'); step(3); say(f.frogs.every(q => q.shy === 0), 'and over it soon')
   use(0); P.teleport(X + 40, Z + 40, 0); step(0.3); say(!f.held && f.frogs.every(q => q.seat >= 0), 'carried off too far: it is home again')
-  let tris = 0; f.group.traverse(o => { if (o.isInstancedMesh) tris += o.geometry.index.count / 3 * o.count }); say(tris < 40000, `${tris} triangles for five and their pads`)
+  let tris = 0; f.group.traverse(o => { if (o.isInstancedMesh) tris += Math.min(o.geometry.drawRange.count, o.geometry.index.count) / 3 * o.count /* the coarse copy for far away hangs on behind */ }); say(tris < 40000, `${tris} triangles for five and their pads`)
   const t0 = performance.now(); for (let i = 0; i < 2000; i++) f.update(1 / 60); out.push(`     ${((performance.now() - t0) / 2000).toFixed(3)} ms a frame`); const n = c.interactables.size; f.dispose(); say(c.interactables.size === n - 5, 'nothing left behind'); return out })
 console.log(out.join('\n')); await g.close(); process.exit(out.some(s => s.startsWith('FAIL')) ? 1 : 0)

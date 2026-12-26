@@ -14,7 +14,7 @@ export const DEFAULT_LOOK: CritterLook = { species: 'redpanda', base: '#c9622f',
 const WALK = 4.4, RUN = 8.8, H = 1 / 120, R = 0.3, FLOAT = 0.4
 const cl = THREE.MathUtils.clamp, W = new THREE.Vector3()
 const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2
-export interface Player extends PlayerApi { rig: CritterRigX; tick(dt: number): void; fx: Fx; near: Collider[] }
+export interface Player extends PlayerApi { rig: CritterRigX; tick(dt: number): void; fx: Fx; near: Collider[]; /** 0 .. 1: carries something lighter than air, and comes down slowly */ light: number }
 
 export function createPlayer(ctx: Ctx): Player {
   const rig = createRig(DEFAULT_LOOK, true), fx = createFx(ctx), position = rig.root.position, velocity = new THREE.Vector3(), cam = ctx.cam as Cam
@@ -120,7 +120,7 @@ export function createPlayer(ctx: Ctx): Player {
       if (wantGust && glide && gust <= 0 && (gusts > 0 || MOVE.endless)) { gust = MOVE.gustFor; if (!MOVE.endless) gusts--; ctx.audio.play('gust', { at: p }); rig.gust() } wantGust = false
       if (!cut && !jumpDown && !glide && vy > 2.4) { vy *= 0.55; cut = true }
       if (glide && gust > 0) { const u = 1 - gust / MOVE.gustFor, t = MOVE.gustUp / MOVE.gustFor * Math.PI / 2 * Math.sin(Math.PI * u); vy += (t - vy) * (1 - Math.exp(-h * 14)); gust -= h; if (Math.random() < h * 34) fx.leaves(p, vx, vz) }
-      else if (glide) { const t = -1.35 - (mag < 0.1 ? 0.35 : 0); vy += (t - vy) * (1 - Math.exp(-h * (vy < t ? 7 : 2.4))) } else { vy -= (vy > 1.2 ? 16.5 : vy > -1.2 ? 12.5 : 23) * h; vy = Math.max(vy, -19) }
+      else if (glide) { const t = -1.35 - (mag < 0.1 ? 0.35 : 0); vy += (t - vy) * (1 - Math.exp(-h * (vy < t ? 7 : 2.4))) } else { vy -= (vy > 1.2 ? 16.5 : vy > -1.2 ? 12.5 : 23) * h * (1 - 0.55 * api.light); vy = Math.max(vy, -19 + 16.4 * api.light) }
     } else vy = 0
     // ---- move, collide, stand
     const ox = p.x, oz = p.z; p.x += vx * h; p.z += vz * h; p.y += vy * h
@@ -149,7 +149,7 @@ export function createPlayer(ctx: Ctx): Player {
   }
 
   const api: Player = {
-    position, velocity, object: rig.root, rig, fx, near, look: { ...DEFAULT_LOOK },
+    position, velocity, object: rig.root, rig, fx, near, light: 0, look: { ...DEFAULT_LOOK },
     get yaw() { return yaw }, set yaw(v) { yaw = v; rig.root.rotation.y = v },
     get state() { return state }, get carried() { return carried },
     spring(up) { if (carried || api.state === 'swim') return; if (sat) return; grounded = false; coyote = 0; buffer = 9; wind = -1; cut = true; airT = 0; glide = false; from = p.y; velocity.y = up },

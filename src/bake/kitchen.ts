@@ -12,7 +12,7 @@ import { oven } from '../house/oven.ts'
 import { room } from '../house/plan.ts'
 import { btn, cap, el, esc } from '../ui/dom.ts'
 import { lazyIcon } from '../ui/journal.ts'
-import { buns, knead, loaf, plait, pie } from './board/hands.ts'
+import { buns, flat, jam, knead, loaf, plait, pie } from './board/hands.ts'
 import { lookOf } from './looks.ts'
 import { best, filling, plain } from './fillings.ts'
 import { encode, type Tone } from './goods.ts'
@@ -44,7 +44,7 @@ async function mix(c: Ctx, r: Recipe, fills: string[]) {
   const w = await byHand(cap(r.name), c, k => k.run(knead(r.id === 'walnutbread' && fills[0] ? filling(fills[0])!.word.toLowerCase() + 's' : ''))); if (w === null) return
   spend(c, r, fills); did('kneaded'); if (r.id === 'sourdough' && B.jar) B.jar.fed = now(c); B.doughs.push({ r: r.id, fills, at: now(c), work: w, ...many(r) > 1 && { n: many(r) } }); c.ui.toast('Under a cloth, by the range. An hour or two, or as long as you like: it waits for you', { icon: c.items.icon('flour') })
 }
-async function finishLoaf(c: Ctx, d: Dough) { const r = recipe(d.r)!, o = await byHand(cap(r.name), c, k => k.run(r.form === 'plait' ? plait() : r.form === 'melon' || r.form === 'steamed' ? buns(d.fills) : loaf(!!d.fills.length, lookOf(d.r)))); if (!o || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); finish(c, r, d.fills, o.tone, o.note, d.n ?? 1) }
+async function finishLoaf(c: Ctx, d: Dough) { const r = recipe(d.r)!, o = await byHand(cap(r.name), c, k => k.run(r.form === 'plait' ? plait() : r.form === 'flat' ? flat() : r.form === 'melon' || r.form === 'steamed' ? buns(d.fills) : loaf(!!d.fills.length, lookOf(d.r)))); if (!o || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); finish(c, r, d.fills, o.tone, o.note, d.n ?? 1) }
 /** Your paws know the way: nothing to do by hand, and it comes out as it did before. */
 function again(c: Ctx, r: Recipe) {
   const l = B.last[r.id]; if (!l || !enough(c, r)) return; const n = many(r); spend(c, r, l.fills); did('kneaded'); if (r.id === 'sourdough' && B.jar) B.jar.fed = now(c)
@@ -59,10 +59,11 @@ function trayRow(c: Ctx, r: Recipe, asleep: boolean) {
 }
 async function makeTart(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Tart', c, k => k.run(tart(plain(fills[0])))); if (!o) return; spend(c, r, fills); finish(c, r, fills, 'g', o.note) }
 async function makePie(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Pie', c, k => k.run(pie(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
+async function makeJam(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Jam', c, k => k.run(jam(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 /** No yeast, no waiting: mixed, shaped and baked in one go. */
 async function makeQuick(c: Ctx, r: Recipe) { const o = await byHand(cap(r.name), c, k => k.run(loaf(false, lookOf(r.id)))); if (!o) return; spend(c, r, []); did('kneaded'); finish(c, r, [], o.tone, o.note) }
-const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'pie' ? makePie : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
-const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait', 'sweetbun', 'steamed']
+const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'jar' ? makeJam : r.form === 'pie' ? makePie : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
+const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait', 'sweetbun', 'steamed', 'flat', 'jam']
 /** Where to go for what is missing. */
 const WHERE: Record<string, string> = { flour: 'Flour comes from wheat, two ears to a sack, at the hopper by Tilly\'s mill.', oats: 'Oats grow between the mill and the village.', sunflower: 'Sunflowers stand round the mill.', poppy: 'Poppies are all over the meadow.', tomato: 'Tomatoes grow in a garden bed. Nettle has the seeds.' }
 const awake = (c: Ctx) => !!B.jar && now(c) - B.jar.fed < NAP
@@ -84,7 +85,7 @@ export function openKitchen(c: Ctx) {
   const wanted = (r: Recipe) => B.order?.r === r.id && knows(r.id)
   for (const r of RECIPES.filter(q => CAN.includes(q.id)).sort((a, b) => +wanted(b) - +wanted(a))) {
     if (!knows(r.id)) { if (r.id !== 'walnutbread') { const q = el('div', 'card'); q.append(el('div', 'h2', `${cap(r.name)}, not yet`), el('p', 'soft', esc(r.how) + (r.after ? ` (${Math.min(B.sold, r.after)} of ${r.after})` : ''))); if (r.id !== 'sourdough') locked.push(q) } continue } const k = el('div', wanted(r) ? 'card marigold' : 'card'), ok = enough(c, r), fr = fruits(c, r), needs = Object.entries(r.needs).map(([i, n]) => `${n * many(r)} ${c.items.get(i).name.toLowerCase()} <span class="soft">(${count(c, i)} in the bag)</span>`)
-    const im = el('img') as HTMLImageElement; im.alt = ''; im.style.cssText = 'float:right;width:112px;height:112px;margin:-6px -4px 0 8px'; lazyIcon(im, encode(r.id, r.fill ? [fr[0] ?? (r.fill.only ? 'walnut' : 'plum')] : [], 'g')); k.append(im, el('div', 'h2', cap(r.id === 'tart' ? 'fruit tart' : r.id === 'walnutbread' ? 'nut bread' : r.name)), el('p', wanted(r) ? '' : 'soft', wanted(r) ? `<b>${esc(body(B.order!.who)?.v.name ?? 'Somebody')} asked for ${B.order!.n > 1 ? `${WORD[B.order!.n]} of these` : 'this'}, by ${weekday(B.order!.day)}.</b>` : esc(r.desc)), el('p', '', needs.join(', ') + (r.fill ? `, and ${r.fill.each * many(r)} ${most(r) > 1 ? 'of one fruit, or of two together' : `of any one ${r.fill.only ? 'nut' : 'fruit'}`}` : '')))
+    const im = el('img') as HTMLImageElement; im.alt = ''; im.style.cssText = 'float:right;width:112px;height:112px;margin:-6px -4px 0 8px'; lazyIcon(im, encode(r.id, r.fill ? [fr[0] ?? (r.fill.only ? 'walnut' : 'plum')] : [], 'g')); k.append(im, el('div', 'h2', cap(r.id === 'tart' ? 'fruit tart' : r.id === 'walnutbread' ? 'nut bread' : r.name)), el('p', wanted(r) ? '' : 'soft', wanted(r) ? `<b>${esc(body(B.order!.who)?.v.name ?? 'Somebody')} asked for ${B.order!.n > 1 ? `${WORD[B.order!.n]} of these` : 'this'}, by ${weekday(B.order!.day)}.</b>` : esc(r.desc)), el('p', '', needs.join(', ') + (r.fill ? `${needs.length ? ', and ' : ''}${r.fill.each * many(r)} ${most(r) > 1 ? 'of one fruit, or of two together' : `of any one ${r.fill.only ? 'nut' : 'fruit'}`}` : '')))
     if (!r.fill && r.id !== 'country') { const asleep = r.id === 'sourdough' && !awake(c), b = btn(asleep ? B.jar ? `${esc(B.jar.name)} is asleep` : 'It needs a starter first' : r.prove ? 'Make the dough' : 'Make it now', () => start(c, r, []), 'btn main'); b.disabled = !ok || asleep; k.append(b) }
     else if (r.id === 'country') { nuts = knows('walnutbread') ? [] : fruits(c, recipe('walnutbread')!); const row = el('div', 'row'); const b = btn('Make the dough', () => start(c, r, []), 'btn main'); b.disabled = !ok; if (ok) b.dataset.focus ??= ''; row.append(b); for (const id of nuts) { const q = btn(`What if ${esc(c.items.get(id).name.toLowerCase())}s went in?`, () => start(c, recipe('walnutbread')!, [id]), 'btn'); q.disabled = !ok; row.append(q) } k.append(row) }
     else { const g = el('div', 'grid'); for (const id of fr) { const b = pic(id); b.dataset.id = id; b.append(el('span', 'n', String(c.inventory.count(id)))); b.disabled = !ok; b.onclick = () => start(c, r, [id]); if (best(id)) b.dataset.r = '1'; g.append(b) } if (most(r) > 1 && fr.length && ok) {
