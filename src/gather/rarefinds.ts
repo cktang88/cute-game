@@ -5,7 +5,7 @@ import type { Ctx, Interactable, System } from '../core/types.ts'
 import { pickable } from '../world/flora/api.ts'
 import { heightAt, inBounds, pathDist, slopeAt, smooth, waterAt } from '../world/layout.ts'
 import { after, burst, busy, chipBurst, ease, ringPop, sound, take, tween } from './fx.ts'
-import { at, C, mix, Sculpt } from './geo.ts'
+import { at, C, mix, Sculpt, ss } from './geo.ts'
 import { haloAdd } from './halo.ts'
 import { plantMat } from './materials.ts'
 import { meadowAim } from './meadow.ts'
@@ -101,7 +101,8 @@ export const rareDev = {
 export const rareSystem: System = {
   name: 'gather-rare',
   setup(c) {
-    ctx = c; hush.near = (x, z) => live.some(l => Math.abs(l.x - x) < 3.5 && Math.abs(l.z - z) < 3.5); const s = new Sculpt(0.5); s.leaf({ m: at(0, 0, 0, Math.PI / 2, 0, -0.9), len: 0.085, w: 0.048, bend: 0.2, belly: 1.9, tip: 0.35, veins: 3, vein: 0.4, c: C('#8fb8e8'), c2: C('#f6fbff'), s: [0.1, 0.9, 0.12, 0] })
+    ctx = c; hush.near = (x, z) => live.some(l => Math.abs(l.x - x) < 3.5 && Math.abs(l.z - z) < 3.5); const s = new Sculpt(0.5); const wing = (yaw: number, len: number, w: number) => s.leaf({ m: at(0.004, 0, 0, Math.PI / 2, 0, yaw), len, w, bend: 0.15, belly: 1.7, tip: 0.45, nu: 8, nv: 10, s: [0.1, 0.9, 0.1, 0], col: (u, v) => { const e = Math.max(ss(0.8, 0.9, v), ss(0.74, 0.92, Math.abs(u)) * ss(0.2, 0.5, v)), dot = ss(0.24, 0.16, Math.hypot(u * 0.55, (v - 0.66) * 1.5)); return mix(mix(mix(C('#f6fbff'), C('#7fb0ea'), ss(0, 0.75, v)), C('#fff0b0'), dot * 0.9), C('#1e2740'), e) } })
+    wing(-0.85, 0.105, 0.05); wing(-2.15, 0.075, 0.044); s.tube([[0, 0.004, -0.042], [0, 0.006, 0], [0, 0.004, 0.04]], t => 0.0075 * (0.6 + 0.4 * Math.sin(t * 3.1)), C('#2a2230'), { nu: 6, nv: 6 }); s.tube([[0, 0.006, 0.038], [0.01, 0.02, 0.062], [0.018, 0.022, 0.078]], 0.0016, C('#2a2230'), { nu: 4, nv: 4 })
     wings = new THREE.InstancedMesh(s.geometry(), plantMat, MOST * WINGS * 2); wings.frustumCulled = false; wings.count = 0; wings.visible = false; wings.name = 'gather:rare wings'; wings.userData.noReflect = true; c.spaces.world.scene.add(wings)
     extraGlints.add(() => { for (const l of live) if (l.r.halo && flat(l) < 60) haloAdd(l.x, l.y + l.r.size * 0.5, l.z, l.r.halo[1], l.r.halo[0], l.r.halo[2]) })
     c.events.on('space', () => { last.set(1e9, 0, 0) })

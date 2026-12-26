@@ -70,6 +70,9 @@ function place() {
   // the only jade in the valley you can strike, outside the grotto
   for (let k = 360; k < 2400; k++) { const r = Math.sqrt(k), x = g.x + Math.cos(k * 2.39996) * r, z = g.z + Math.sin(k * 2.39996) * r; if (ok(x, z)) { add(x, z, 'jade'); break } }
 }
+let shop: typeof import('../shop/state.ts') | null = null
+/** The jade in the hill has to be sung for first; only after that may it be struck. */
+function shut(s: Seam) { const p = centre(s); ctx.player.act('mine', p); after(0.28, () => { sound('mine', p, 0.7, 0.8); burst('dust', p, { n: 4, speed: 0.8, up: 0.6, size: 0.3 }); ctx.ui.toast('It will not come out for being hit.') }) }
 // ---------------------------------------------------------------- the one being struck
 const live = { s: null as Seam | null, rock: new THREE.Group(), prog: 0, hits: 0, clean: 0, beat: 0, busy: false, idle: 0, heat: 0 }
 const BEAT = 0.72, WINDOW = 0.13
@@ -120,7 +123,7 @@ function refresh() {
   const p = ctx.player.position, qk = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1; batch.begin()
   for (const s of seams) {
     const up = ctx.clock.day >= s.back, d = Math.hypot(s.x - p.x, s.z - p.z); if (up && s.grow === 0) { s.grow = 0.01; ctx.spaces.world.colliders.add(s.col) } else if (!up && s.grow) { s.grow = 0; ctx.spaces.world.colliders.delete(s.col) }
-    if (up && d < 14 && !s.it) { const n = ctx.items.get(s.gem).name.toLowerCase(); ctx.interactables.add(s.it = { space: 'world', position: centre(s, 0.4), radius: 2.1 * s.s, priority: 0.1, prompt: () => live.busy ? null : live.s === s ? 'Strike' : `Mine the ${n}`, interact: () => strike(s) }) } else if ((d >= 14 || !up) && s.it) { ctx.interactables.delete(s.it); s.it = undefined }
+    if (up && d < 14 && !s.it) { const n = ctx.items.get(s.gem).name.toLowerCase(); ctx.interactables.add(s.it = { space: 'world', position: centre(s, 0.4), radius: 2.1 * s.s, priority: 0.1, prompt: () => live.busy ? null : live.s === s ? 'Strike' : `Mine the ${n}`, interact: () => s.gem === 'jade' && !shop?.S.tale.done.includes('jade') ? shut(s) : strike(s) }) } else if ((d >= 14 || !up) && s.it) { ctx.interactables.delete(s.it); s.it = undefined }
     if (d > 110 * qk || live.s === s) continue; const k = s.s * (up ? ease.back(Math.min(1, s.grow)) : 1); M.compose(V2.set(s.x, s.y, s.z), Q.setFromAxisAngle(UP, s.yaw), V.setScalar(k)); batch.add(up ? seamParts(s.gem, s.v, d < 9 * qk ? 0 : d < 26 * qk ? 1 : 2) : rubbleParts(), M); if (up && d < 40 * qk) batch.shade(seamParts(s.gem, s.v, 2)[0].geo, M)
   }
   batch.end(); last.copy(p); dirty = false
@@ -134,7 +137,7 @@ export const seamDev = {
 export const seamSystem: System = {
   name: 'gather-seams',
   setup(c) {
-    ctx = c; batch = new Batch('gather:seams', false); live.rock.name = 'gather:seam struck';  c.spaces.world.scene.add(batch.group, ringMesh); asItWas(place); for (let i = seams.length; i--;) if (cleared(seams[i].x, seams[i].z)) seams.splice(i, 1); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.25, 0.4); clearGround(s.x, s.z, 1.9 * s.s); removeShrubs(s.x, s.z, 3.2) }
+    ctx = c; void import('../shop/state.ts').then(m => { shop = m }); batch = new Batch('gather:seams', false); live.rock.name = 'gather:seam struck';  c.spaces.world.scene.add(batch.group, ringMesh); asItWas(place); for (let i = seams.length; i--;) if (cleared(seams[i].x, seams[i].z)) seams.splice(i, 1); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.25, 0.4); clearGround(s.x, s.z, 1.9 * s.s); removeShrubs(s.x, s.z, 3.2) }
     c.save.slice('seams', { save: () => seams.filter(s => s.back > c.clock.day).map(s => [s.key, s.back] as [string, number]), load: d => { for (const [k, b] of d) { const s = seams.find(q => q.key === k); if (s) s.back = b } dirty = true } })
     c.events.on('day', () => { dirty = true }); extraGlints.add(() => { const p = c.player.position; for (const s of seams) if (s.grow && Math.hypot(s.x - p.x, s.z - p.z) < 44) { haloAdd(s.x, s.y + 0.5 * s.s, s.z, (live.s === s ? 1.5 + live.heat * 0.8 : 1.5) * s.s, COL[s.gem][1], live.s === s ? 0.2 + live.heat * 0.5 : 0.16); glint.add(s.x, s.y + 0.85, s.z, hash1(s.v + s.x), 3); glint.add(s.x + 0.3, s.y + 0.5, s.z + 0.3, hash1(s.v + s.z), 3) } })
   },
