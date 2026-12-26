@@ -4,7 +4,6 @@ import { leads, type Spot, type Step } from '../core/leads.ts'
 import { valley } from '../core/valley.ts'
 import { LOAF, HOP } from './bread.ts'
 import { wildSpawns } from './wild.ts'
-import { furn, home } from '../house/home.ts'
 
 type Deed = 'been' | 'pulled' | 'dug' | 'planted' | 'watered' | 'slept' | 'picked' | 'kneaded' | 'baked'
 const deeds = new Set<Deed>()
@@ -12,9 +11,12 @@ const deeds = new Set<Deed>()
 export function did(d: Deed) { if (!deeds.has(d)) deeds.add(d) }
 interface Bed { x: number; z: number; tilled: boolean; id: string | null; stage: number; wet: number; bed: number; tree: boolean }
 /** Out in the valley the way is to your door, indoors to the bed itself. */
-const bedSpot = (c: Ctx): Spot => { const b = c.space.id === 'house' ? home.items.find(p => furn(p)?.bed) : null; return b ? { x: b.x, z: b.z, space: 'house' } : DOOR }
+/** Fetched once the game runs: the house imports us in turn, and must be read first. */
+let H: typeof import('../house/home.ts') | null = null
+const bedSpot = (c: Ctx): Spot => { const b = c.space.id === 'house' ? H?.home.items.find(p => H!.furn(p)?.bed) : null; return b ? { x: b.x, z: b.z, space: 'house' } : DOOR }
 const GATE: Spot = { x: -20, z: 67.45 }, DOOR: Spot = { x: -8, z: 66.5 }, spot = (p?: { x: number; z: number }): Spot | null => p ? { x: p.x, z: p.z } : null
 export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => boolean) {
+  void import('../house/home.ts').then(m => { H = m })
   c.save.slice<{ deeds: Deed[] }>('farm-guide', { save: () => ({ deeds: [...deeds] }), load: d => { deeds.clear(); d.deeds.forEach(q => deeds.add(q)) } })
   c.events.on('crop:plant', () => did('planted')); c.events.on('crop:harvest', () => did(deeds.has('slept') ? 'picked' : 'pulled')); c.events.on('day', () => { if (deeds.has('planted') && deeds.has('watered')) did('slept') })
   const beds = () => plots.filter(p => !p.tree && mine(p.bed)), n = (...ids: string[]) => ids.reduce((a, id) => a + c.inventory.count(id), 0)
