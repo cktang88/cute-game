@@ -1,4 +1,5 @@
 /** The lighthouse, inside: one round room at the foot of the tower, with a stair round the wall. It is somebody's home, so nothing here is the player's: the furniture is put in when they enter and taken out when they leave, and none of it is saved. */
+import { doorstep } from '../core/doorstep.ts'
 import * as THREE from 'three'
 import type { Ctx, Interactable, System } from '../core/types.ts'
 import { dev } from '../core/dev.ts'
@@ -49,14 +50,14 @@ const strip = () => { if (!owned.has(ID)) return; home.items = home.items.filter
 const fade = () => new Promise<void>(r => { document.getElementById('fade')?.classList.add('on'); setTimeout(r, 340) })
 export async function enterLighthouse(c: Ctx, tower: Tower) {
   if (c.space.id !== 'world') return; at = tower; stairs.to = tower.gallery ?? null; await fade(); finishBuild(); try { takeView(c, tower.eye) } catch (e) { console.error('[lighthouse] view', e) }
-  strip(); own(ID); furnish(); home.dirty.add(ID); jobs(); moving.visible = true; set(); await c.enter('house', TX, 1.95, Math.PI); settle = 0.6
+  strip(); own(ID); furnish(); home.dirty.add(ID); jobs(); moving.visible = true; set(); await c.enter('house', TX, 1.95, Math.PI); doorstep.at = { ...tower.door }; settle = 0.6
 }
 export async function leaveLighthouse(c: Ctx, up = false) { const to = up && at?.gallery || at?.door; if (to) await c.enter('world', to.x, to.z, to.yaw) }
 export const lighthouseRoom = { get inside() { return ctx?.space.id === 'house' && zoneNow() === ID }, /** Where the keeper can be: beside the stove, at the table, at the desk, and where the bed is. */ spots: { stove: { x: TX - 1.35, z: 1.25, yaw: -2.2 }, table: { x: TX + 0.78, y: 0.41, z: 0.3, yaw: -1.6 }, desk: { x: TX, y: 0.45, z: -1.62, yaw: Math.PI } }, /** 0 to 1, how far the weight has been wound up. */ get wound() { return W.up } }
 function jobs() {
   const add = (x: number, y: number, z: number, radius: number, prompt: () => string | null, interact: () => void, priority = 0.3) => { const i: Interactable = { space: 'house', position: new THREE.Vector3(x, y, z), radius, priority, prompt, interact }; bits.push(i); ctx.interactables.add(i) }
   add(TX, 0, 2.95, 1.15, () => 'Out to the headland', () => void leaveLighthouse(ctx), 0.6)
-  const f = stepAt(0), [x, z] = [TX + Math.sin(f.a - 0.16) * (TR - 0.7), Math.cos(f.a - 0.16) * (TR - 0.7)]; add(x, 0, z, 0.95, () => at?.gallery ? 'Up to the lamp' : 'Look up the stair', () => { if (at?.gallery) void leaveLighthouse(ctx, true); else ctx.ui.toast(`${STEPS} steps here, and about sixty after that.`) }, 0.5)
+  const f = stepAt(0), [x, z] = [TX + Math.sin(f.a - 0.16) * (TR - 0.7), Math.cos(f.a - 0.16) * (TR - 0.7)]; add(x, 0, z, 1.3, () => at?.gallery ? 'Up to the lamp' : 'Look up the stair', () => { if (at?.gallery) void leaveLighthouse(ctx, true); else ctx.ui.toast(`${STEPS} steps here, and about sixty after that.`) }, 0.6)
   { const [cx, cz] = spot(334, 0.7); add(cx, 0.9, cz, 1.0, () => W.up > 0.93 || W.to > W.up ? null : 'Wind the clockwork', () => { W.to = Math.min(1, W.up + 0.36); void ctx.player.act('crank', new THREE.Vector3(...[cx, 1, cz] as [number, number, number])) }, 0.45) }
   { const [x, z] = spot(216, 0.5); add(x, 1.5, z, 1.0, () => 'Look at the keepers', () => ctx.ui.toast(FACES[face++ % FACES.length]), 0.2) }
   { const [x, z] = spot(276, 1.3); add(x, 1.6, z, 0.8, () => 'Read the flags', () => ctx.ui.toast('S, O, U, P. It can be read from two miles out to sea.'), 0.1) }

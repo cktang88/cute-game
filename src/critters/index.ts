@@ -14,7 +14,7 @@ export { createInput } from './input.ts'
 export { createCamera } from './camera.ts'
 export { createPlayer, DEFAULT_LOOK } from './player.ts'
 export { openMirror } from './mirror.ts'
-export { adorn } from './rig.ts'
+export { adorn, jewelsOf } from './rig.ts'
 export { WARDROBE } from './wear.ts'
 export { KEEPER_LOOKS, KEEPERS, SPECIES, speciesDef } from './species.ts'
 export const makeCritter = (look: CritterLook): CritterRig => { const r = createRig(look); leavesPrints(r, look.size); return r }

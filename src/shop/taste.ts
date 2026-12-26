@@ -7,7 +7,7 @@ import type { Seen, Villager, Weather } from './people/types.ts'
 import { journal } from '../ui/journal.ts'
 import { found } from '../explore/state.ts'
 import { sayable } from './people/name.ts'
-import { person, S } from './state.ts'
+import { person, S, wornAll } from './state.ts'
 import { bakeScore } from '../bake/taste.ts'
 import { FISHY } from './people/fishy.ts'
 /** Garden items may carry a mark for quality; tastes are about the thing itself. */
@@ -28,7 +28,7 @@ export function weather(ctx: Ctx): Weather {
   const h = ctx.clock.hour, d = dayHash(ctx.clock.day); return h > 4.5 && h < 8.2 && d < 0.6 ? 'mist' : d > 0.72 && h > 10 && h < 19 ? 'wind' : 'clear'
 }
 export function seen(ctx: Ctx, v: Villager, at: string): Seen {
-  const c = ctx.clock, p = person(v.id), look = ctx.player.look.necklace ?? '', worn = decode(look)
+  const c = ctx.clock, p = person(v.id), all = wornAll(), look = S.wornDay === Math.floor(c.day) || !all.length ? ctx.player.look.necklace ?? '' : all[(Math.floor(c.day) + v.id.charCodeAt(0) + v.id.length) % all.length] /* the new one on its day, and after that each notices something else */, worn = decode(look)
   return {
     hour: c.hour, day: c.day, night: c.hour >= 20.5 || c.hour < 5, golden: c.golden > 0.45, morning: c.hour >= 5 && c.hour < 10.5, evening: c.hour >= 17 && c.hour < 20.5, weather: weather(ctx), f: p.f,
     worn, wornName: worn ? ctx.items.get(look).name : '', mine: [...p.bought, ...p.gifts].flatMap(id => { const q = decode(id); return q ? [{ p: q, name: ctx.items.get(id).name }] : [] }),

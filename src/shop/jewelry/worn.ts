@@ -1,21 +1,21 @@
 /** The real piece on a real animal: the same model as on the bench, made light, and fitted to whoever has it on by measuring them. */
 import * as THREE from 'three'
 import type { CritterLook } from '../../core/types.ts'
-import { adorn } from '../../critters/index.ts'
+import { adorn, jewelsOf } from '../../critters/index.ts'
 import { env } from '../../critters/rig.ts'
 import { getBody, type Body } from '../../critters/body.ts'
 import { Field } from '../../critters/sdf.ts'
 import { lineOf, type Line } from './forms/neck.ts'
 import { buildWorn, metalMaterial } from './model.ts'
-import { chained, decode, type Piece } from './spec.ts'
+import { chained, decode, PLACE_OF, type Form, type Piece } from './spec.ts'
 
 type P3 = [number, number, number]; type Kind = Parameters<typeof getBody>[0]
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 /** Everything within one `cell` goes to one place; what collapses is dropped. A thin sheet's front and back end up in the same places but stay two surfaces, each with its own normals, so nothing gets a hole. */
 function lighten(g: THREE.BufferGeometry, cell: number) {
-  const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position, n = q.attributes.normal, c = q.attributes.color, h = q.attributes.aPlain, H: number[] = [], at = new Map<string, number>(), S: number[] = [], K: number[] = [], sides: number[][] = [], of: number[] = [], N: number[] = [], C: number[] = [], M: number[] = [], ix: number[] = []
+  const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position, n = q.attributes.normal, c = q.attributes.color, h = q.attributes.aPlain, H: number[] = [], at = new Map<number, number>(), S: number[] = [], K: number[] = [], sides: number[][] = [], of: number[] = [], N: number[] = [], C: number[] = [], M: number[] = [], ix: number[] = []
   const rep = (i: number, fx: number, fy: number, fz: number) => {
-    const k = `${Math.round(p.getX(i) / cell)},${Math.round(p.getY(i) / cell)},${Math.round(p.getZ(i) / cell)}`; let s = at.get(k); if (s === undefined) { s = K.length; at.set(k, s); K.push(0); S.push(0, 0, 0); sides.push([]) } K[s]++; S[s * 3] += p.getX(i); S[s * 3 + 1] += p.getY(i); S[s * 3 + 2] += p.getZ(i)
+    const k = (Math.round(p.getX(i) / cell) + 5e4) * 1e10 + (Math.round(p.getY(i) / cell) + 5e4) * 1e5 + Math.round(p.getZ(i) / cell) + 5e4; let s = at.get(k); if (s === undefined) { s = K.length; at.set(k, s); K.push(0); S.push(0, 0, 0); sides.push([]) } K[s]++; S[s * 3] += p.getX(i); S[s * 3 + 1] += p.getY(i); S[s * 3 + 2] += p.getZ(i)
     let j = sides[s].find(v => { const l = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1; return (N[v * 3] * fx + N[v * 3 + 1] * fy + N[v * 3 + 2] * fz) / l > -0.1 }); if (j === undefined) { j = of.length; of.push(s); sides[s].push(j); N.push(0, 0, 0); M.push(0); if (h) H.push(h.getX(i)); if (c) C.push(0, 0, 0) }
     M[j]++; N[j * 3] += n.getX(i); N[j * 3 + 1] += n.getY(i); N[j * 3 + 2] += n.getZ(i); if (c) { C[j * 3] += c.getX(i); C[j * 3 + 1] += c.getY(i); C[j * 3 + 2] += c.getZ(i) } return j }
   const had = new Set<string>(), T: number[] = [], A = V(), B = V(), D = V()
@@ -71,13 +71,13 @@ function stitched(color: string, thread: boolean) {
 }
 const leather: Record<string, THREE.Material> = {}
 /** Hangs `look.necklace` on the bones of `root`, if it is one of ours. The bones are new after every change of look, so critters calls this again each time. */
-function hang(root: THREE.Object3D, look: CritterLook) {
+function hang(root: THREE.Object3D, look: CritterLook, /** which of its places to try, the usual one first */ nudge = 0, /** there is a belt under it */ belted = false) {
   const id = look.necklace, p = id ? decode(id) : null; if (!p) return
   if (p.form === 'ring' && p.design) p.size = p.size === 's' ? 'm' : p.size === 'm' ? 'l' : 'xl' // seen from five steps away: the head of a ring is drawn larger on a paw than on the bench
   // what is worn presses the hair down under it, so it sits a third of the way into the coat and not on top
   const b = getBody(look.species as Kind), d = b.def, R = d.rest, hair = (tag: string) => Math.max(0, ...d.parts.filter(q => q.tag === tag).map(q => q.len ?? 0)) * (0.5 + look.fluff * 0.85) * 0.28 + 0.004, fluff = hair('head'), coat = hair('chest'), paw = hair('hand')
   let tailBone = 'tail1'; const tailLong = d.tailPts.reduce((a, q, i, T) => i && q.r > 0.003 && T[i - 1].r > 0.003 ? a + Math.hypot(...q.p.map((v, j) => v - T[i - 1].p[j])) : a, 0)
-  const put = (bone: 'head' | 'chest' | 'handL' | 'foreL' | 'hips' | 'shinL' | 'earL' | 'earR' | 'tail', at: THREE.Vector3, q: THREE.Quaternion | null, s: number, part: 'all' | 'L' | 'R' = 'all', off = V()) => { const B = root.getObjectByName(bone === 'tail' ? tailBone : bone); if (!B) return null; const g = new THREE.LOD(), o = light(p, part, s, p.form === 'hairpin' ? look.species === 'frog' && p.design === 'branch' ? 'frog' : '-' : ''); g.name = 'shop:worn'; const lobe = o.userData.lobe as P3 | undefined; if (lobe) o.position.set(-lobe[0], -lobe[1], -lobe[2]); else o.position.copy(off); g.addLevel(o, 0); g.addLevel(new THREE.Object3D(), 16); g.scale.setScalar(s); g.position.copy(at).sub(V(...(R[(bone === 'tail' ? tailBone : bone) as keyof typeof R] as P3))); if (q) g.quaternion.copy(q); B.add(g); return g }
+  const put = (bone: 'head' | 'chest' | 'handL' | 'foreL' | 'hips' | 'shinL' | 'shinR' | 'earL' | 'earR' | 'tail', at: THREE.Vector3, q: THREE.Quaternion | null, s: number, part: 'all' | 'L' | 'R' = 'all', off = V()) => { const B = root.getObjectByName(bone === 'tail' ? tailBone : bone); if (!B) return null; const g = new THREE.LOD(), o = light(p, part, s, p.form === 'hairpin' ? look.species === 'frog' && p.design === 'branch' ? 'frog' : '-' : ''); g.name = 'shop:worn'; const lobe = o.userData.lobe as P3 | undefined; if (lobe) o.position.set(-lobe[0], -lobe[1], -lobe[2]); else o.position.copy(off); g.addLevel(o, 0); g.addLevel(new THREE.Object3D(), 16); g.scale.setScalar(s); g.position.copy(at).sub(V(...(R[(bone === 'tail' ? tailBone : bone) as keyof typeof R] as P3))); if (q) g.quaternion.copy(q); B.add(g); return g }
   /** a strip of leather or ribbon round the body at height `y`, `h` half as wide */
   const strap = (y: number, h: number, color: string) => {
     let sk: THREE.SkinnedMesh | null = null; root.traverse(o => { if (!sk && (o as THREE.SkinnedMesh).isSkinnedMesh) sk = o as THREE.SkinnedMesh }); if (!sk) return; const S = sk as THREE.SkinnedMesh
@@ -114,13 +114,13 @@ function hang(root: THREE.Object3D, look: CritterLook) {
     // every point of the chain on the skin, drawn into a V by what hangs from it
     const pts = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, v = high ? Math.cos(a) : Math.cos(a) * 0.5 + (1 - 2 * Math.min(a, Math.PI * 2 - a) / Math.PI) * 0.5, u = unit([Math.sin(a), v * -drop, Math.cos(a) * 0.91]), e = b.torso.exit(c, u), g = [0, 0, 0]; b.torso.grad(...e as P3, g); return V(...e as P3).addScaledVector(V(...g as P3).normalize(), off) })
     // and what hangs does not stand off plumb in the air: it lies back on the slope of the chest, so 'down' for the whole piece is down that slope
-    const low = p.design === 'sautoir' || p.design === 'lavalier' || p.design === 'pair' || p.design === 'bib' || p.design === 'moon' ? 0.18 : lock ? 0.27 : 0.12, f0 = pts[0], front = (y: number) => { const t = b.torso.exit([0, y, 0], [0, 0, 1])[2], f = b.field.ray([0, y, 0.8], [0, 0, -1])?.p[2] ?? t; return (f < t + 0.06 ? Math.max(t, f) : t) + off }, long = p.design === 'sautoir' || p.design === 'lavalier' || p.design === 'pair', first = long ? 0.1 : low, tilt = THREE.MathUtils.clamp(Math.atan2(front(f0.y - first) - f0.z, first), 0, 0.7), T = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -tilt), back = T.clone().invert(), out = V(0, 0, 1).applyQuaternion(T), dn = V(0, -1, 0).applyQuaternion(T)
+    const low = p.design === 'sautoir' || p.design === 'lavalier' || p.design === 'pair' || p.design === 'bib' || p.design === 'moon' ? 0.18 : lock ? 0.27 : 0.12, f0 = pts[0], front = (y: number) => { const t = b.torso.exit([0, y, 0], [0, 0, 1])[2], f = b.field.ray([0, y, 0.8], [0, 0, -1])?.p[2] ?? t; return (f < t + 0.06 ? Math.max(t, f) : t) + off + (belted && y < 0.36 ? coat * 0.4 + 0.012 : 0) }, long = p.design === 'sautoir' || p.design === 'lavalier' || p.design === 'pair', first = long ? 0.1 : low, tilt = THREE.MathUtils.clamp(Math.atan2(front(f0.y - first) - f0.z, first), 0, 0.7), T = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -tilt), back = T.clone().invert(), out = V(0, 0, 1).applyQuaternion(T), dn = V(0, -1, 0).applyQuaternion(T)
     let push = 0; for (let q = 0.1; q <= 1; q += 0.1) { const w = f0.clone().addScaledVector(dn, (long ? 0.05 : low) * q); push = Math.max(push, (front(w.y) - w.z) * Math.cos(tilt)) } const rows = p.design === 'festoon' || p.design === 'moon' || p.design === 'bib'; const round = look.species === 'mouse' ? 0.024 : 0; push += Math.max(0, 0.016 - coat * 0.4) + (long ? 0 : round * 0.5); if (lock) push += 0.016; if (rows) push += 0.016; if (p.design === 'medal') push += 0.006
     const near = (q: THREE.Vector3) => THREE.MathUtils.smoothstep(q.z / Math.max(1e-4, Math.hypot(q.x, q.z)), lock ? 0.4 : rows ? -0.2 : 0.72, lock ? 0.78 : rows ? 0.6 : 0.98)
     pts.forEach(q => q.addScaledVector(out, push * near(q)))
     const skin = (q: THREE.Vector3) => { const w = q.clone().multiplyScalar(s).applyQuaternion(T), g = [0, 0, 0], m = off - b.torso.at(w.x, w.y, w.z); if (m <= 0) return q; b.torso.grad(w.x, w.y, w.z, g); return w.addScaledVector(V(...g as P3).normalize(), m).applyQuaternion(back).multiplyScalar(1 / s) }
     const line = lineOf(pts.map(q => q.applyQuaternion(back).multiplyScalar(1 / s)), true, () => V(0, 0, 1), skin); line.N = u => { const q = line.P(u), w = q.clone().multiplyScalar(s).applyQuaternion(T), g = [0, 0, 0]; b.torso.grad(w.x, w.y, w.z, g); const f = near(w); return V(...g as P3).normalize().applyQuaternion(back).lerp(V(w.x, 0, w.z).normalize(), f).normalize() }
-    const o = light(p, 'all', s, look.species + look.fluff + !!look.scarf, line)
+    const o = light(p, 'all', s, look.species + look.fluff + !!look.scarf + (belted ? 'belt' : ''), line)
     if (long) { // a long drop is made of links, so it follows the round of the belly as far as the widest place, and falls straight from there
       const F0 = pts[0], sag: number[] = []; let far = -9; for (let i = 0; i <= 40; i++) { const w = V(0, F0.y * s, F0.z * s).applyQuaternion(T).addScaledVector(dn, i * 0.01); far = Math.max(far, front(w.y) + 0.008 + round); sag.push(i < 4 ? 0 : (far - w.z) * Math.cos(tilt)) } for (let k = 0; k < 6; k++) for (let i = 1; i < 40; i++) sag[i] = (sag[i - 1] + sag[i] * 2 + sag[i + 1]) / 4
       const at = (y: number) => { const t = Math.min(39.99, Math.max(0, (F0.y - y) * s * 100)), i = Math.floor(t); return (sag[i] + (sag[i + 1] - sag[i]) * (t - i)) / s }
@@ -135,20 +135,20 @@ function hang(root: THREE.Object3D, look: CritterLook) {
     const m = new THREE.Mesh(tube, metalMaterial(p.metal, p.quality, p.finish)); m.name = 'shop:worn'; m.receiveShadow = true; B.add(m)
     const f = pts[0], s = lock ? 0.3 : 0.32, top = lock ? 0.56 : 0.36, y = f.y - 0.004, z = Math.max(...[0.03, 0.07, 0.11].map(q => b.torso.exit([0, y - q, 0], [0, 0, 1])[2])) + coat + 0.01; put('chest', V(0, y, Math.max(f.z, z)), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.05, 0, 0)), s, 'all', V(0, -top, 0))
   } else if (p.form === 'brooch') {
-    const u = unit([-0.36, 0, 0.93]), h = b.torso.out([0, look.scarf ? 0.41 : 0.445, 0], u); if (!h) return; const N = V(...h.n).setY(0.12).normalize(); rest(put('chest', V(...h.p).addScaledVector(N, coat + 0.008), facing(N, V(0.12, 1, 0)), 0.23, 'all', V(0, -0.32, 0)), b.torso, coat * 0.3, 'chest')
+    const [bx, by, bz] = [[-0.36, look.scarf ? 0.41 : 0.445, 0.93], [-0.55, 0.425, 0.83], [-0.5, 0.39, 0.87], [-0.68, 0.41, 0.73], [0.55, 0.42, 0.83], [0.68, 0.4, 0.73]][nudge], u = unit([bx, 0, bz]), h = b.torso.out([0, by, 0], u); if (!h) return; const N = V(...h.n).setY(0.12).normalize(); rest(put('chest', V(...h.p).addScaledVector(N, coat + 0.008), facing(N, V(0.12, 1, 0)), 0.23, 'all', V(0, -0.32, 0)), b.torso, coat * 0.3, 'chest')
   } else if (p.form === 'clasp') {
     // at the throat, where a cloak would close, on a ribbon
     strap(0.522, 0.011, '#7a2f3d')
     const h = b.torso.out([0, 0.515, 0], [0, 0, 1]); if (h) rest(put('chest', V(...h.p).addScaledVector(V(...h.n), coat + 0.014), facing(V(...h.n), V(0, 1, 0)), 0.42, 'all', V(0, -0.32, 0)), b.torso, -0.004, 'chest')
   } else if (p.form === 'belt') {
     // at the waist, a little to one side if it has something hanging; clear of the roundest place under it
-    const x = p.design === 'buckle' || p.design === 'swags' ? 0 : 0.055, y = 0.315, z = Math.max(...[0, 0.04, 0.08, 0.12].map(q => b.torso.exit([x, y - q, 0], [0, 0, 1])[2])), z0 = p.design === 'buckle' ? b.torso.exit([x, y, 0], [0, 0, 1])[2] : z; strap(y, 0.026, '#6b3a20'); const g = put('hips', V(x, y + (p.design === 'buckle' ? 0 : 0.012), z0 + coat * 0.8 + (p.design === 'buckle' ? 0.012 : 0.01)), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.design === 'buckle' ? Math.atan2(b.torso.exit([x, y + 0.06, 0], [0, 0, 1])[2] - b.torso.exit([x, y - 0.06, 0], [0, 0, 1])[2], 0.12) : 0, x * 2.2, 0)), p.design === 'buckle' ? 0.29 : 0.21, 'all', V(0, -0.6, 0)); rest(g, b.torso, coat * 0.72 + 0.0025, 'hips')
+    const x = (p.design === 'buckle' || p.design === 'swags' ? 0 : 0.055) + [0, 0.05, 0.085, 0.115, 0.14][nudge], y = 0.315, z = Math.max(...[0, 0.04, 0.08, 0.12].map(q => b.torso.exit([x, y - q, 0], [0, 0, 1])[2])), z0 = p.design === 'buckle' ? b.torso.exit([x, y, 0], [0, 0, 1])[2] : z; strap(y, 0.026, '#6b3a20'); const g = put('hips', V(x, y + (p.design === 'buckle' ? 0 : 0.012), z0 + coat * 0.8 + (p.design === 'buckle' ? 0.012 : 0.01)), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.design === 'buckle' ? Math.atan2(b.torso.exit([x, y + 0.06, 0], [0, 0, 1])[2] - b.torso.exit([x, y - 0.06, 0], [0, 0, 1])[2], 0.12) : 0, x * 2.2, 0)), p.design === 'buckle' ? 0.29 : 0.21, 'all', V(0, -0.6, 0)); rest(g, b.torso, coat * 0.72 + 0.0025, 'hips')
   } else if (p.form === 'anklet' || (p.form === 'tail' && tailLong < 0.24)) {
     // round the shin above the foot. Whoever has no tail wears a tail ring there as well, and says nothing about it
-    const leg = d.parts.find(q => q.tag === 'shin' && q.a[0] > 0)!, a = V(...leg.a as P3), e = V(...leg.b as P3), up = a.clone().sub(e).normalize(), t = 0.5, fz = V(0.5, 0, 0.87), z = fz.addScaledVector(up, -fz.dot(up)).normalize()
+    const k = p.form === 'tail' ? -1 : 1, leg = d.parts.find(q => q.tag === 'shin' && q.a[0] * k > 0)!, a = V(...leg.a as P3), e = V(...leg.b as P3), up = a.clone().sub(e).normalize(), t = 0.5, fz = V(0.5 * k, 0, 0.87), z = fz.addScaledVector(up, -fz.dot(up)).normalize()
     // as wide as the shin itself; the belly above and the other leg do not count
     const x = V().crossVectors(up, z), r = THREE.MathUtils.lerp(leg.r[1], leg.r[0], t) + hair('shin') * 0.6 + 0.005
-    const g = put('shinL', e.clone().lerp(a, t), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, z)), r / bore(light(p, 'all', 0.15), 'y'), 'all', V(0, -0.16, 0)); if (g) g.scale.y *= p.design === 'charm' || p.design === 'bells' || p.form === 'tail' ? 1 : 1.35
+    const g = put(k > 0 ? 'shinL' : 'shinR', e.clone().lerp(a, t), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, z)), r / bore(light(p, 'all', 0.15), 'y'), 'all', V(0, -0.16, 0)); if (g) g.scale.y *= p.design === 'charm' || p.design === 'bells' || p.form === 'tail' ? 1 : 1.35
   } else if (p.form === 'tail') {
     const T = d.tailPts, far = T.findIndex((q, j) => j > 0 && q.r > 0.003 && (T[j + 1]?.r ?? 0) > 0.003 && V(...q.p as P3).distanceTo(V(...T[0].p as P3)) > 0.05), i = T[far + 3]?.r > 0.003 ? far + 2 : T[far + 2]?.r > 0.003 ? far + 1 : far, A = V(...T[i].p as P3), B = V(...T[i + 1].p as P3), t = hair('tail2') > 0.03 ? 0.6 : 0.3, r = THREE.MathUtils.lerp(T[i].r, T[i + 1].r, t), up = B.clone().sub(A).normalize(), n = Math.abs(up.z) > 0.8 ? V(0, 1, 0) : V(0.35, 0, -0.94), z = n.addScaledVector(up, -n.dot(up)).normalize()
     tailBone = 'tail' + i; put('tail', A.lerp(B, t), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(up, z), up, z)), Math.max(0.02, r + hair('tail' + i) * 0.9 + 0.004) / bore(light(p, 'all', 0.2), 'y'), 'all', V(0, -0.16, 0))?.scale.multiply(V(1, p.design === 'bell' || p.design === 'bow' ? 1.3 : 2, 1))
@@ -173,13 +173,13 @@ function hang(root: THREE.Object3D, look: CritterLook) {
           else for (let j = 0; j < 4; j++) { const g = b.field.ray([k * 0.7, y - j * 0.03, e[2] + 0.07], [-k, 0, 0]); if (!g) continue; holes.push(V(...g.p).addScaledVector(V(...g.n), fluff * 0.3 + 0.002)); if (!j) turned = Math.atan2(g.n[0], g.n[2]) }
         }
         const wide0 = new THREE.Box3().setFromObject(light(p, k > 0 ? 'L' : 'R', 0.44)).getSize(V()), s = p.design === 'climber' ? THREE.MathUtils.clamp(c.distanceTo(A) / 0.075, 0.55, eared ? 1 : 0.6) * 0.4 : Math.min(eared ? 0.44 : 0.38, BIGGEST / Math.sqrt(wide0.x * wide0.y)), part = k > 0 ? 'L' : 'R', o = light(p, part, s), lobe = V(...(o.userData.lobe ?? [0, 0, 0]) as P3), pts = dots(o).map(v => v.sub(lobe).multiplyScalar(s)), yaw = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), turned), w = V(), q = new THREE.Quaternion()
-        let best = side ?? yaw, cost = 1e9; if (!flat) for (const H of holes.length ? holes : [A]) for (const az of [0, 0.4, 0.8, 1.2]) for (let th = 0; th < 1.05; th += 0.07) { q.setFromAxisAngle(V(0, -1, 0).cross(V(k * Math.cos(az), 0, Math.sin(az))).normalize(), th).multiply(yaw); let deep = 0, bad = th * 0.012 + (H.y - (holes[0] ?? A).y) * 0.01; for (const v of pts) { w.copy(v).applyQuaternion(q).add(H); if (w.y > H.y - 0.02) continue; const inside = Math.max(0, fluff * 0.45 + 0.006 - skull.at(w.x, w.y, w.z)); deep = Math.max(deep, inside); bad += inside / pts.length } bad += deep * 0.5; if (bad < cost) { cost = bad; best = q.clone(); A = H } }
+        let best = side ?? yaw, cost = 1e9; if (!flat) for (const H of holes.length ? holes : [A]) for (const az of [0, 0.4, 0.8, 1.2]) for (let th = 0; th < 1.2; th += 0.07) { q.setFromAxisAngle(V(0, -1, 0).cross(V(k * Math.cos(az), 0, Math.sin(az))).normalize(), th).multiply(yaw); let deep = 0, bad = th * 0.012 + (H.y - (holes[0] ?? A).y) * 0.01; for (const v of pts) { w.copy(v).applyQuaternion(q).add(H); if (w.y > H.y - 0.02) continue; const inside = Math.max(0, fluff * 0.75 + 0.012 - skull.at(w.x, w.y, w.z)); deep = Math.max(deep, inside); bad += inside / pts.length; if (eared && w.z < d.hc[2] + 0.05) bad += Math.min(0.05, Math.max(0, fluff * 0.5 - skull.at(w.x, w.y, d.hc[2] + 0.05))) * 0.5 / pts.length /* hidden behind the head from in front */ } bad += deep * 1.6; if (bad < cost) { cost = bad; best = q.clone(); A = H } }
         const on = eared ? k > 0 ? 'earL' : 'earR' : 'head'; rest(put(on, A, best, s, part), b.field, flat ? -0.004 : -0.002, on, v => v.y > -0.1 && (flat || v.z > 0)); continue
       }
       put('head', V(k * (wide + fluff * 0.45 - 0.004), y, h.p[2] + 0.045), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, k * 0.75, 0)), 0.25, k > 0 ? 'L' : 'R', V(-k * 0.23, -0.78, 0)) }
   } else if (p.form === 'hairpin') {
     // laid along the head in front of the left ear, slanting up to it: the stem runs into the hair, the ornament rests on it
-    const c: P3 = [0, d.hc[1], d.hc[2]], dir: P3 = look.species === 'frog' ? p.design === 'branch' ? [0, 1, -0.1] : [0.94, 0.3, 0.42] : p.design === 'sway' || p.design === 'bodkin' || p.design === 'blossom' ? (R.earL as P3)[0] > 0.19 ? [0.86, 0.42, 0.5] : [0.92, 0.6, 0.2] : [0.74, 0.64, 0.46]; let n: ReturnType<typeof b.field.ray> = null
+    const c: P3 = [0, d.hc[1], d.hc[2]], [swing, sink] = [[0, 0], [0, 0.14], [0.08, 0.1], [0, 0.26], [0.12, 0]][nudge], dir0: P3 = look.species === 'frog' ? p.design === 'branch' ? [0, 1, -0.1] : [0.94, 0.3, 0.42] : p.design === 'sway' || p.design === 'bodkin' || p.design === 'blossom' ? (R.earL as P3)[0] > 0.19 ? [0.86, 0.42, 0.5] : [0.92, 0.6, 0.2] : [0.74, 0.64, 0.46], dir: P3 = [dir0[0] * Math.cos(swing) - dir0[2] * Math.sin(swing), dir0[1] - sink, dir0[2] * Math.cos(swing) + dir0[0] * Math.sin(swing)]; let n: ReturnType<typeof b.field.ray> = null
     for (let low = 0; low < 0.4; low += 0.05) { const u = unit([dir[0], dir[1] - low, dir[2]]), h = b.field.exit(c, u); n = b.field.ray([h[0] + u[0] * 0.4, h[1] + u[1] * 0.4, h[2] + u[2] * 0.4], [-u[0], -u[1], -u[2]]); if (n && n.n[0] * u[0] + n.n[1] * u[1] + n.n[2] * u[2] > 0.88) break } // not on the ear, but under it
     if (!n) return
     const frog = look.species === 'frog' && p.design === 'branch', N = frog ? V(0, 0.25, 0.97) : V(...n.n), flat = p.design === 'clip', comb = p.design === 'comb', s = look.species === 'frog' && !frog ? 0.27 : 0.36, q = facing(N, V(frog ? 0.2 : 0, 1, 0)), off = V(frog ? -0.1 : flat || comb ? 0 : -0.2, frog ? -0.42 : flat ? -0.5 : -0.62, 0), at = V(...n.p).addScaledVector(frog ? V(0, 1, 0) : N, frog ? 0.03 : 0)
@@ -193,7 +193,7 @@ function hang(root: THREE.Object3D, look: CritterLook) {
   } else {
     // round the left paw itself, which keeps its shape however the arm bends: a ring round the middle of it, a bracelet where it begins. Closed all the way round, with the fur coming up on both sides
     const hp = d.parts.find(q => q.tag === 'hand' && q.a[0] > 0)!, H = V(...hp.a as P3), e = V(...R.foreL as P3), w = V(...R.handL as P3).sub(e).normalize(), up = w.clone().negate(), ring = p.form === 'ring', F = V(0.55, 0.45, 0.7), z = F.addScaledVector(up, -F.dot(up)).normalize().applyAxisAngle(up, 2.9), x = V().crossVectors(ring ? z : up, ring ? up : z)
-    const wide = (hp.r[0] + (hp.r[1] ?? hp.r[0]) + (hp.r[2] ?? hp.r[0])) / 3, back = wide * (ring ? -0.05 : 0.14), off = V(0, ring ? 0 : -0.16, 0), inside = dots(light(p, 'all', 0.15), () => true, 1200).map(v => ring ? Math.hypot(v.x, v.y) : Math.hypot(v.x, v.z)).sort((a, b) => a - b), r = inside[Math.floor(inside.length * 0.04)], c = H.addScaledVector(w, -back)
+    const wide = (hp.r[0] + (hp.r[1] ?? hp.r[0]) + (hp.r[2] ?? hp.r[0])) / 3, back = wide * (ring ? [-0.05, -0.2, -0.35, -0.35, -0.35][nudge] : [0.14, 0.3, 0.45, 0.6, 0.8][nudge]), off = V(0, ring ? 0 : -0.16, 0), inside = dots(light(p, 'all', 0.15), () => true, 1200).map(v => ring ? Math.hypot(v.x, v.y) : Math.hypot(v.x, v.z)).sort((a, b) => a - b), r = inside[Math.floor(inside.length * 0.04)], c = H.addScaledVector(w, -back)
     // measured on the skin that goes with this bone: where its middle is in that slice, and how wide it is
     const bg = b.skins[0].attributes, hi = d.parts.find(q => q.tag === 'hand' && q.a[0] > 0)!.bone, sx = V().crossVectors(up, z), P: [number, number][] = [], v = V(); for (let i = 0; i < bg.position.count; i++) { v.fromBufferAttribute(bg.position, i).sub(c); if (Math.abs(v.dot(up)) > 0.009 || v.length() > 0.1) continue; let f = 0; for (let e = 0; e < 4; e++) if (bg.skinIndex.getComponent(i, e) === hi) f += bg.skinWeight.getComponent(i, e); if (f > 0.5) { const t = Math.hypot(f + (1 - f) * Math.cos(2.4), (1 - f) * Math.sin(2.4)); P.push([v.dot(sx) * t, v.dot(z) * t]) } } // when the arm hangs, the paw is turned 2.4 round against it (rig.ts) and the skin between them is wrung thinner
     // a paw is not round, so neither is what goes round it
@@ -202,21 +202,47 @@ function hang(root: THREE.Object3D, look: CritterLook) {
   }
 }
 
+/** How far the hair lies down under it. */
+const SOFT: Partial<Record<Form, number>> = { earrings: 0.7, circlet: 0.8, belt: 0.85 }
+/** Where a piece came to rest on somebody: a new hat does not mean that all of it is measured again. */
+const placed = new Map<string, { cells: number[]; parts: { bone: string; o: THREE.Object3D }[] }>()
+/** In how many places it may be worn, if something else is there already. */
+const TRIES: Partial<Record<Form, number>> = { brooch: 6, belt: 5, hairpin: 5, bracelet: 5 }
+/** The small cells of space that a worn piece fills, on the body at rest. A strap is not counted: things may lie on leather. */
+function spots(o: THREE.Object3D): number[] {
+  const all = new Set<number>(), v = V(), M = new THREE.Matrix4(), a = V(), c = V(), e = 0.009; if ((o as THREE.SkinnedMesh).isSkinnedMesh) return []
+  o.traverse(q => { const m = q as THREE.Mesh; if (!m.isMesh) return; M.identity(); let bone = false; for (let u: THREE.Object3D | null = m; u && (!bone || (u as THREE.Bone).isBone); u = u.parent) { bone ||= !!(u as THREE.Bone).isBone; u.updateMatrix(); M.premultiply(u.matrix) }
+    const p = m.geometry.attributes.position, ix = m.geometry.index, n = ix ? ix.count : p.count, at = (i: number, w: THREE.Vector3) => w.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(M); for (let i = 0; i < n; i += 3) { at(i, a); at(i + 1, c); at(i + 2, v); for (const w of [a, c, v, a.clone().add(c).add(v).divideScalar(3)]) all.add((Math.floor(w.x / e) + 200) * 160000 + (Math.floor(w.y / e) + 200) * 400 + Math.floor(w.z / e) + 200) } })
+  return [...all]
+}
 const pressed = new Map<string, Body>()
 /** This animal's own copy of its coat, with how near each hair's root is to what is worn. The meshes share everything but that one number. */
 function press(root: THREE.Object3D, look: CritterLook, b: Body): Body | undefined {
-  const key = [look.necklace, look.species, look.fluff, !!look.scarf].join(), had = pressed.get(key); if (had) return had
-  const soft = look.necklace!.startsWith('jw_earrings') ? 0.7 : look.necklace!.startsWith('jw_circlet') ? 0.8 : look.necklace!.startsWith('jw_belt') ? 0.85 : 1, cell = 0.04, grid = new Map<number, number[]>(), code = (x: number, y: number, z: number) => (Math.floor(x / cell) + 50) * 10000 + (Math.floor(y / cell) + 50) * 100 + Math.floor(z / cell) + 50, v = V(), M = new THREE.Matrix4(); let any = false
-  root.traverse(o => { if (o.name !== 'shop:worn') return; o.traverse(q => { const m = q as THREE.Mesh; if (!m.isMesh) return
+  const key = [jewelsOf(look).join('+'), look.species, look.fluff, !!look.scarf].join(), had = pressed.get(key); if (had) return had
+  const cell = 0.04, grid = new Map<number, number[]>(), code = (x: number, y: number, z: number) => (Math.floor(x / cell) + 50) * 10000 + (Math.floor(y / cell) + 50) * 100 + Math.floor(z / cell) + 50, v = V(), M = new THREE.Matrix4(); let any = false
+  root.traverse(o => { if (o.name !== 'shop:worn') return; const soft = o.userData.soft ?? 1; o.traverse(q => { const m = q as THREE.Mesh; if (!m.isMesh) return
     M.identity(); let bone = false; for (let u: THREE.Object3D | null = (m as THREE.SkinnedMesh).isSkinnedMesh ? null : m; u && (!bone || (u as THREE.Bone).isBone); u = u.parent) { bone ||= !!(u as THREE.Bone).isBone; u.updateMatrix(); M.premultiply(u.matrix) }
-    const p = m.geometry.attributes.position, step = Math.max(1, Math.floor(p.count / 3000)); for (let i = 0; i < p.count; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(M); const k = code(v.x, v.y, v.z); let l = grid.get(k); if (!l) grid.set(k, l = []); if (l.length < 240) l.push(v.x, v.y, v.z); any = true } }) })
+    const p = m.geometry.attributes.position, step = Math.max(1, Math.floor(p.count / 3000)); for (let i = 0; i < p.count; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(M); const k = code(v.x, v.y, v.z); let l = grid.get(k); if (!l) grid.set(k, l = []); if (l.length < 320) l.push(v.x, v.y, v.z, soft); any = true } }) })
   if (!any) return
   const near = (g: THREE.BufferGeometry) => {
-    const p = g.attributes.position, out = new Float32Array(p.count); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); let best = cell * cell; for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (let e = -1; e < 2; e++) { const l = grid.get(code(x + a * cell, y + c * cell, z + e * cell)); if (l) for (let j = 0; j < l.length; j += 3) best = Math.min(best, (l[j] - x) ** 2 + (l[j + 1] - y) ** 2 + (l[j + 2] - z) ** 2) } out[i] = soft * (1 - THREE.MathUtils.smoothstep(Math.sqrt(best), 0.01, 0.03)) }
+    const p = g.attributes.position, out = new Float32Array(p.count); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); let best = cell * cell, soft = 0; for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (let e = -1; e < 2; e++) { const l = grid.get(code(x + a * cell, y + c * cell, z + e * cell)); if (l) for (let j = 0; j < l.length; j += 4) { const q = (l[j] - x) ** 2 + (l[j + 1] - y) ** 2 + (l[j + 2] - z) ** 2; if (q < best) { best = q; soft = l[j + 3] } } } out[i] = soft * (1 - THREE.MathUtils.smoothstep(Math.sqrt(best), 0.01, 0.03)) }
     const o = (g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry ? Object.assign(new THREE.InstancedBufferGeometry(), { instanceCount: (g as THREE.InstancedBufferGeometry).instanceCount }) : new THREE.BufferGeometry()
     for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.setDrawRange(g.drawRange.start, g.drawRange.count); o.userData = g.userData; o.setAttribute('aPress', (p as THREE.InstancedBufferAttribute).isInstancedBufferAttribute ? new THREE.InstancedBufferAttribute(out, 1) : new THREE.BufferAttribute(out, 1)); return o
   }
   const n = { ...b, skins: b.skins.map(near), furNear: near(b.furNear), furFar: near(b.furFar), furCoarse: near(b.furCoarse), furRough: near(b.furRough), locks: b.locks && near(b.locks) } as Body
   pressed.set(key, n); if (pressed.size > 24) pressed.delete(pressed.keys().next().value!); return n
 }
-adorn.worn = (root, look, b) => { if (!look.necklace || !decode(look.necklace)) return; hang(root, look); return press(root, look, b) }
+adorn.worn = (root, look, b) => {
+  const ids = jewelsOf(look).filter(id => decode(id)); if (!ids.length) return
+  // the ones that can only be in one place first; the others look for room, and take the nearest place where they touch nothing
+  const form = (id: string) => decode(id)!.form, last = (id: string) => ['ring', 'bracelet', 'belt', 'brooch', 'hairpin'].indexOf(form(id)), had = new Set<THREE.Object3D>(), taken = new Set<number>(), belted = ids.some(id => form(id) === 'belt')
+  for (const id of [...ids].sort((a, c) => last(a) - last(c))) {
+    const l = { ...look, necklace: id }, long = belted && PLACE_OF[form(id)] === 'neck', tries = ids.length > 1 ? TRIES[form(id)] ?? 1 : 1, on = (k: number) => {
+      const key = [id, look.species, look.fluff, !!l.scarf, long, k, env.quality].join(); let h = placed.get(key)
+      if (h) { let S: THREE.SkinnedMesh | undefined; root.traverse(q => { if ((q as THREE.SkinnedMesh).isSkinnedMesh) S ??= q as THREE.SkinnedMesh }); cells = h.cells; return h.parts.map(({ bone, o }) => { const c = o.clone(), sk = c as THREE.SkinnedMesh; if (sk.isSkinnedMesh) { sk.bind(S!.skeleton, S!.bindMatrix); sk.boundingSphere = S!.boundingSphere } root.getObjectByName(bone)!.add(c); return c }) }
+      hang(root, l, k, long); const o: THREE.Object3D[] = []; root.traverse(q => { if (q.name === 'shop:worn' && !had.has(q)) o.push(q) }); cells = o.flatMap(spots); h = { cells, parts: o.map(q => ({ bone: q.parent!.name, o: q.clone() })) }; placed.set(key, h); if (placed.size > 80) placed.delete(placed.keys().next().value!); return o }, off = (o: THREE.Object3D[]) => { for (const q of o) q.removeFromParent() }
+    let cells: number[] = [], best = 0, least = 1e9, mine: THREE.Object3D[] = []; for (let k = 0; k < tries; k++) { mine = on(k); let n = 0; for (const c of cells) if (taken.has(c)) n++; if (n < least) { least = n; best = k } if (!n) break; if (k < tries - 1 || best !== k) off(mine); if (k === tries - 1 && best !== k) mine = on(best) }
+    for (const o of mine) { had.add(o); o.userData.soft = SOFT[form(id)] ?? 1; o.userData.touch = least; o.userData.id = id } for (const c of cells) taken.add(c)
+  }
+  return press(root, look, b)
+}

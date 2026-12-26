@@ -1,0 +1,13 @@
+/* The Whale's Bench, played with real keys: node tools/whalebench.mjs [pictures]. Walks to each rib that hummed and knocks; one wrong knock on the way. */
+import { open } from './lib.mjs'
+const pics = process.argv.includes('pictures'), g = await open({ w: 960, h: 600, q: pics ? 'high' : 'low', params: '&wide=all' }), p = g.page; let bad = 0
+const ok = (v, s) => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + s) }, E = (f, a) => p.evaluate(f, a), step = s => E(s => __game.step(s, .04), s)
+const shot = async n => { if (!pics) return; await E(async () => { for (let i = 0; i < 300 && globalThis.__lodBusy?.(); i++) { __game.step(.001, .001); await new Promise(r => setTimeout(r, 15)) } __game.render(); __game.render() }); await p.screenshot({ path: `.shots/wb-${n}.png`, timeout: 120000 }) }
+await E(async () => { const s = await import('/src/explore/state.ts'); window.F = s.found; window.T = s.state.tally; const c = __game.ctx; c.clock.hour = 9; c.player.teleport(-134.7, 561.4, Math.PI); c.cam.yaw = 0; __game.step(3, .04) })
+ok(await E(() => F.has('wb-seen')), 'seen'); await shot('bench'); await step(4)
+const knock = async i => { await E(i => { const x = -135 - 2.9 + i * 1.42, z = 557 - 1.55 + .05 * i + .75; __game.ctx.player.teleport(x, z, Math.PI); __game.step(.4, .04) }, i); const l = await E(async () => (await import('/src/core/interact.ts')).interaction.label); if (!/rib/.test(l)) ok(false, `prompt at rib ${i}: ${l}`); await p.keyboard.press('KeyE'); await step(1.1) }
+await step(6); await knock(0); await knock(4); await step(8); ok(await E(() => !T['wb-n']), 'a wrong one does not count')
+for (const i of [0, 2, 1]) await knock(i); ok(await E(() => T['wb-n'] === 1), 'the first song'); await step(1.6); await E(() => { const c = __game.ctx; c.player.teleport(-135, 559.4, 0); c.cam.yaw = Math.PI; __game.step(1.8, .04) }); await shot('breath'); await step(9)
+for (let k = 0; k < 3 && !await E(() => F.has('wb-home')); k++) { for (const i of [4, 2, 3, 0]) await knock(i); if (!await E(() => F.has('wb-home'))) await step(4) }
+ok(await E(() => F.has('wb-home')), 'the second song'); await step(3.2); await shot('whale'); await step(4.2); await shot('tail'); await step(12); ok(await E(() => __game.ctx.inventory.count('ks-ear') === 1), 'the ear is given'); await E(() => { const c = __game.ctx; c.player.teleport(-134.6, 559.3, Math.PI); c.cam.yaw = 0; __game.step(1, .04) }); await shot('after')
+const e = g.logs.filter(l => /^(error|pageerror)/.test(l) && !/404|favicon/.test(l)); ok(!e.length, 'nothing thrown ' + e.slice(0, 2).join(' ').slice(0, 500)); await g.close(); console.log(bad ? bad + ' faults' : 'all of it plays'); process.exit(bad ? 1 : 0)

@@ -7,7 +7,7 @@ import { quiet } from '../core/interact.ts'
 import { leads } from '../core/leads.ts'
 import { settings } from '../core/settings.ts'
 import { Batch, spline } from '../explore/kit.ts'
-import { uber } from '../explore/material.ts'
+import { uber, uberDouble } from '../explore/material.ts'
 import { burst } from '../explore/mend.ts'
 import { tone } from '../explore/sound.ts'
 import { clearGround } from '../world/flora/api.ts'
@@ -24,7 +24,7 @@ const SAVE = { x: PX, z: PZ, yaw: 0, said: [] as string[], met: false }
 const S = { on: false, t: 9, what: '' as '' | 'plough' | 'stone', v: 0, r: 0, work: 0, sweep: -1, view: 0, cut: 0, /** seconds since the blade last found turf */ dry: 0 }
 const CUT = 0.95, FULL = 0.4, WIDE = 1.35
 interface Roll { g: THREE.Group; r: number; v: THREE.Vector3; spin: number; t: number; dir: number }
-let plough: THREE.Mesh | null = null, turf: THREE.Mesh, stone: THREE.Mesh | null = null, ready = false; const rolls: Roll[] = [], sp = V(), hl = V(), hr = V(), eye = V(), q = V(), at = V().set(0, -99, 0), stoneAt = V().set(0, -99, 0)
+let plough: THREE.Mesh | null = null, turf: THREE.Mesh, stone: THREE.Mesh | null = null, rim: THREE.Mesh | null = null, flag: THREE.Group | null = null, ready = false; const rolls: Roll[] = [], sp = V(), hl = V(), hr = V(), eye = V(), q = V(), at = V().set(0, -99, 0), stoneAt = V().set(0, -99, 0)
 const g = (x: number, z: number) => wideHeight(x, z)
 /** The fall of the ground here: downhill, and how steep. */
 function fall(x: number, z: number, o: THREE.Vector3) { const e = 0.8; return o.set(g(x - e, z) - g(x + e, z), 0, g(x, z - e) - g(x, z + e)).multiplyScalar(1 / (2 * e)) }
@@ -39,7 +39,7 @@ function rollGeo() {
 }
 /** Blade at the origin, handle back and up along -z, a bar across the end of it for both paws. */
 function ploughMesh() {
-  const b = new Batch(9301); b.use('wood', '#b08a5a', { v: 0.06 }); b.tube(spline([[0, 0.05, -0.06], [0, 0.24, -0.34], [0, 0.52, -0.72], [0, 0.7, -0.98]], 14), t => 0.036 - 0.008 * t, 9); b.push(0, 0.71, -0.99, 0, 0, Math.PI / 2); b.cyl(0.028, 0.028, 0.62, 0, -0.31, 0, 10); b.pop(); for (const s of [-1, 1]) { b.use('cloth', '#b5485a', { v: 0.02 }); b.push(s * 0.21, 0.71, -0.99, 0, 0, Math.PI / 2); b.cyl(0.034, 0.034, 0.16, 0, -0.08, 0, 10); b.pop() }
+  const b = new Batch(9301); b.use('wood', '#ecd6a4', { v: 0.05 }); b.tube(spline([[0, 0.05, -0.06], [0, 0.24, -0.34], [0, 0.52, -0.72], [0, 0.7, -0.98]], 14), t => 0.052 - 0.01 * t, 9); b.push(0, 0.71, -0.99, 0, 0, Math.PI / 2); b.cyl(0.04, 0.04, 0.62, 0, -0.31, 0, 10); b.pop(); for (const s of [-1, 1]) { b.use('cloth', '#b5485a', { v: 0.02 }); b.push(s * 0.21, 0.71, -0.99, 0, 0, Math.PI / 2); b.cyl(0.05, 0.05, 0.16, 0, -0.08, 0, 10); b.pop() }
   b.use('metal', '#8f979c', { rough: 0.35 }); b.prism([[-0.4, -0.1], [0.4, -0.1], [0.34, 0.12], [0, 0.3], [-0.34, 0.12]], 0.018); b.use('metal', '#d9dee0', { rough: 0.2 }); return b
 }
 function release(ctx: Ctx, dir: number) {
@@ -52,7 +52,7 @@ function tumble(ctx: Ctx, dt: number) {
     const v = Math.hypot(r.v.x, r.v.z), want = Math.atan2(r.v.x, r.v.z); if (v > 0.4) r.g.rotation.y += Math.atan2(Math.sin(want - r.g.rotation.y), Math.cos(want - r.g.rotation.y)) * (1 - Math.exp(-dt * 3)); r.spin += v / r.r * dt; r.g.children[0].rotation.x = r.spin; const out = r.t > 26 ? 1 - (r.t - 26) / 4 : 1; if (out <= 0) { rolls.splice(rolls.indexOf(r), 1); drop(r) } else if (out < 1) r.g.scale.setScalar(out) }
 }
 const LINES: Record<string, string> = {
-  first: 'White. Under seven years of grass it is as white as a plate.', tail: 'A tail. So it is an animal, and going the other way.', hind: 'Two long hind legs, thrown right back. It has been leaping since before there was a village.',
+  first: 'White. Under all that grass it is as white as a plate.', tail: 'A tail. So it is an animal, and going the other way.', hind: 'Two long hind legs, thrown right back. It has been leaping since before there was a village.',
   ears: 'Ears. It is a hare.', fore: 'The forepaws have not come down yet.', head: 'A nose, a cheek, and a round of turf where the eye ought to be.', body: 'The whole long back of it, from end to end.',
 }
 /** A skylark, out of the grass a little way ahead whenever a limb is bare: round and up, singing, until it is too small to see. */
@@ -107,10 +107,10 @@ function leave(ctx: Ctx, yaw: number) {
   const was = S.what; if (was === 'plough') { release(ctx, yaw); turf.visible = false; SAVE.x = plough!.position.x; SAVE.z = plough!.position.z; SAVE.yaw = yaw; stand() } S.on = false; S.t = 0; S.what = ''; bar(ctx, null); quiet.hides = null; if (S.sweep >= 0) { while (S.sweep >= 0) sweep(ctx, 0.3) } ctx.save.write()
 }
 /** The plough by itself: stuck in the turf, handle up. */
-function stand() { if (!plough) return; plough.position.set(SAVE.x, g(SAVE.x, SAVE.z) + 0.12, SAVE.z); plough.rotation.set(0.62, SAVE.yaw, 0, 'YXZ'); at.set(SAVE.x, plough.position.y + 0.4, SAVE.z) }
+function stand() { if (!plough) return; plough.position.set(SAVE.x, g(SAVE.x, SAVE.z) + 0.12, SAVE.z); plough.rotation.set(0.62, SAVE.yaw, 0, 'YXZ'); at.set(SAVE.x, plough.position.y + 0.4, SAVE.z); if (flag) flag.position.set(SAVE.x + 0.55, g(SAVE.x + 0.55, SAVE.z + 0.2), SAVE.z + 0.2) }
 /** It lies in its place: from the road, as everybody will see it from now on. One still picture. */
 function opened(ctx: Ctx) {
-  stone!.position.set(EYE.x, g(EYE.x, EYE.z) + 0.1, EYE.z); stone!.quaternion.identity(); stone!.scale.set(1.42, 0.7, 1.42); ctx.audio.play('done'); [294, 392, 494, 587, 784].forEach((n, i) => setTimeout(() => tone(ctx, n, 3, 0.3), i * 200)); look(ctx, 'It can see. From the road, from the lighthouse and from up in the balloon: a hare, going over the hill, and no longer lost in it.'); ctx.save.write()
+  stone!.position.set(EYE.x, g(EYE.x, EYE.z) + 0.1, EYE.z); stone!.quaternion.identity(); lay(); ctx.audio.play('done'); [294, 392, 494, 587, 784].forEach((n, i) => setTimeout(() => tone(ctx, n, 3, 0.3), i * 200)); look(ctx, 'It can see. From the road, from the lighthouse and from up in the balloon: a hare, going over the hill, and no longer lost in it.'); ctx.save.write()
 }
 /** The whole of it, as everybody will see it from the road from now on. */
 function look(ctx: Ctx, say?: string) { const x = 62, z = 366; still(ctx, { from: V().set(x, Math.max(g(x, z) + 16, 26), z), to: V().set(122, g(122, 313) - 1, 313), fov: 40, secs: 7, say, kind: 'good', then: () => { S.view = 0 } }); S.view = 1 }
@@ -126,17 +126,18 @@ function waiting(ctx: Ctx) {
 }
 export function hare(ctx: Ctx) {
   if (!wideReady()) return; ready = true; const w = ctx.spaces.world.scene
-  plough = ploughMesh().mesh(uber); plough.name = 'play:turf plough'; turf = new THREE.Mesh(rollGeo(), uber); turf.castShadow = true; turf.visible = false; turf.name = 'play:turf roll'; { const b = new Batch(9302); b.use('stone', '#e4dfd0', { rough: 0.8, v: 0.05 }); b.blob(0.6, 0.56, 0.62, 0, 0, 0, { d: 14, amp: 0.16 }); b.use('stone', '#3a4048', { rough: 0.2, v: 0.07 }); for (const [x, y, z, r] of [[0, 0.15, 0, 0.58], [0.2, -0.1, -0.2, 0.44], [-0.1, -0.08, 0.26, 0.4]]) b.blob(r, r * 0.9, r, x, y, z, { d: 8, amp: 0.13 }); stone = b.mesh(uber) } stone.name = 'play:hare eye'; w.add(plough, turf, stone); clearGround(PX, PZ, 1)
+  plough = ploughMesh().mesh(uber); plough.name = 'play:turf plough'; turf = new THREE.Mesh(rollGeo(), uber); turf.castShadow = true; turf.visible = false; turf.name = 'play:turf roll'; { const b = new Batch(9302); b.use('stone', '#e4dfd0', { rough: 0.8, v: 0.05 }); b.blob(0.6, 0.56, 0.62, 0, 0, 0, { d: 14, amp: 0.16 }); b.use('stone', '#3a4048', { rough: 0.2, v: 0.07 }); for (const [x, y, z, r] of [[0, 0.15, 0, 0.58], [0.2, -0.1, -0.2, 0.44], [-0.1, -0.08, 0.26, 0.4]]) b.blob(r, r * 0.9, r, x, y, z, { d: 8, amp: 0.13 }); stone = b.mesh(uber) } stone.name = 'play:hare eye'; w.add(plough, turf, stone); { const b = new Batch(9304); b.use('stone', '#fbf8ee', { rough: 0.9, v: 0.02 }); b.lathe([[1.05, 0.02], [1.2, 0.12], [1.75, 0.1], [1.95, -0.12]], 0, 0, 0, 34); rim = b.mesh(uberDouble); rim.name = 'play:hare eye rim'; w.add(rim) }
+  { const b = new Batch(9305), f = new Batch(9306); b.use('wood', '#d9c08a', { v: 0.06 }); b.tube([[0, -0.2, 0], [0.02, 1.3, 0], [0.05, 2.7, 0.02]], t => 0.024 - 0.008 * t, 7); for (let i = 0; i < 8; i++) { const a = i / 8, z = (i + 1) / 8, H = (t: number) => 0.27 * (1 - t), X = (t: number) => 0.05 + t * 0.95, B = (t: number) => 0.09 * Math.sin(t * 6) * t; f.use('cloth', i % 4 < 2 ? '#d8433f' : '#fff3d6', { v: 0.02 }); f.quad([X(a), 2.42 - H(a) + a * -0.12, B(a)], [X(z), 2.42 - H(z) + z * -0.12, B(z)], [X(z), 2.42 + H(z) + z * -0.12, B(z)], [X(a), 2.42 + H(a) + a * -0.12, B(a)]) } flag = new THREE.Group(); flag.scale.setScalar(1.6); flag.name = 'play:plough flag'; flag.add(b.mesh(uber), f.mesh(uberDouble)); w.add(flag) } clearGround(PX, PZ, 1)
   ctx.interactables.add({ space: 'world', position: at, radius: 1.9, priority: 2, prompt: () => S.on || S.t < 0.6 || S.view > 0 ? null : bareEnough() ? 'Look at the turf plough' : 'Take the turf plough', interact: () => { if (bareEnough()) ctx.ui.toast(eyeIn() ? 'It has done its work. The hare will want it again in a hundred years.' : 'Not a blade left to cut. Only the eye is missing: the black flint by its forepaw.', { kind: 'info' }); else begin(ctx, 'plough') } })
   ctx.interactables.add({ space: 'world', position: stoneAt, radius: 1.9, priority: 2, prompt: () => S.on || S.t < 0.6 || eyeIn() || !bareEnough() ? null : 'Roll the flint', interact: () => begin(ctx, 'stone') })
   ctx.save.slice('hare', { save: () => ({ ...SAVE }), load: (d: Partial<typeof SAVE>) => { Object.assign(SAVE, { x: PX, z: PZ, yaw: 0, said: [], met: false }, Object.fromEntries(Object.entries(d).filter(e => e[1] != null))); if (!S.on) stand(); lay() } }); stand(); lay(); waiting(ctx)
   leads.add({ id: 'hare', title: 'Something under the grass', at: () => ({ x: SAVE.x, z: SAVE.z }), status: () => eyeIn() ? 'done' : SAVE.met ? 'open' : 'hidden', steps: () => { const n = Object.values(giantParts()).filter(v => v > 0.88).length; return [{ text: SAVE.said.includes('ears') ? 'Take the turf off the hare' : 'Take the turf off, and see what it is', done: bareEnough(), count: n ? `${n} of 6 parts` : '', at: { x: SAVE.x, z: SAVE.z } }, ...(bareEnough() ? [{ text: 'Roll the flint up to the eye', done: eyeIn(), at: { x: FX, z: FZ } }] : [])] } })
   dev({ group: 'Activities', label: 'The Chalk Hare', find: 'giant hare chalk turf spade plough downs', state: () => `${Math.round(giantDone() * 100)} %${eyeIn() ? ', with an eye' : ''}`, actions: { Go: c => { c.player.teleport(SAVE.x - 0.9, SAVE.z + 0.6, 2) }, 'Nearly bare': () => { for (let u = -31; u < 31; u++) for (let v = -21; v < 21; v++) { if (giantDone() > 0.89) return; const [x, z] = giantPlace(u, v); if (giantAt(x, z) < 0.6) clearGiant(x, z, 1.2) } }, 'All bare': () => { for (let u = -31; u < 31; u++) for (let v = -21; v < 21; v++) { const [x, z] = giantPlace(u, v); if (giantAt(x, z) < 0.6) clearGiant(x, z, 1.5) } if (!SAVE.said.includes('all')) SAVE.said.push('all') }, 'See it from the road': c => look(c) } })
 }
-function lay() { if (!stone) return; const x = eyeIn() ? EYE.x : FX, z = eyeIn() ? EYE.z : FZ; stone.position.set(x, g(x, z) + (eyeIn() ? 0.1 : 0.42), z); stone.scale.set(eyeIn() ? 1.42 : 1, eyeIn() ? 0.7 : 1, eyeIn() ? 1.42 : 1) }
+function lay() { if (!stone) return; if (rim) { rim.visible = eyeIn(); rim.position.set(EYE.x, g(EYE.x, EYE.z) + 0.03, EYE.z); rim.rotation.set(Math.atan(g(EYE.x, EYE.z + 0.5) - g(EYE.x, EYE.z - 0.5)) * -1, 0, Math.atan(g(EYE.x + 0.5, EYE.z) - g(EYE.x - 0.5, EYE.z))) } const x = eyeIn() ? EYE.x : FX, z = eyeIn() ? EYE.z : FZ; stone.position.set(x, g(x, z) + (eyeIn() ? 0.1 : 0.42), z); stone.scale.set(eyeIn() ? 1.9 : 1, eyeIn() ? 0.8 : 1, eyeIn() ? 1.9 : 1) }
 export function hareTick(ctx: Ctx, dt: number) {
   if (!ready) return; sing(ctx, dt); if (!S.on) S.t += dt; if (rolls.length) tumble(ctx, dt)
-  if (stone) { stone.visible = bareEnough() || eyeIn(); if (!S.on && !eyeIn()) stoneAt.copy(stone.position) }
-  if (!SAVE.met && ctx.space.id === 'world') { const P = ctx.player.position; if (giantAt(P.x, P.z) < 0) { SAVE.met = true; ctx.ui.toast('The grass is another green here, and there is chalk in it. It has an edge, and the edge goes on. Somebody has left a turf plough standing.', { kind: 'info' }) } }
+  if (flag) { flag.visible = !S.on && !eyeIn(); flag.rotation.y = 0.5 + 0.16 * Math.sin(ctx.time * 1.7) + 0.07 * Math.sin(ctx.time * 4.1) } if (stone) { stone.visible = bareEnough() || eyeIn(); if (!S.on && !eyeIn()) stoneAt.copy(stone.position) }
+  if (!SAVE.met && ctx.space.id === 'world') { const P = ctx.player.position; if (giantAt(P.x, P.z) < 20) { SAVE.met = true; ctx.ui.toast('Up there the grass is another green, and there is chalk in it. It has an edge, and the edge goes on. Somebody has left a turf plough standing, with a flag on a cane beside it.', { kind: 'info' }) } }
 }
 export const hareTest = { S, SAVE, get on() { return ready }, FX, FZ, EYE, done: giantDone, parts: giantParts, at: giantAt, cleared: giantCleared, place: giantPlace, get rolls() { return rolls.length } }

@@ -155,7 +155,7 @@ Also in: the catalogue says what the room is worth and what is left; "Your pictu
 ## The second fresh player (3000 petals, own photograph)
 Rooms 8, choice 9, placing 6, own photograph 4 (their pictures were black: the tool draws nothing between pictures), money 8, come back 8. Started in a furnished house, so not the same task as the first.
 Fixed since: H16 to H18. A drag looks round unless it starts on the chosen piece. The room's name holds until one is well past its wall. Decorate reopens where it was closed. From above is always the same way up. R turns big pieces a quarter. Walls and floor lifts the eye to the wall. Photo mode shows exactly the 4:3 that is kept, turns the way decorating turns, says so when one is kept, and hides the quest. The reeds stand in mist, without a cut edge.
-Not ours: wheels of the flower cart by the hammock, Dorrit says Bramble House to everybody.
+Not ours: wheels of the flower cart by the hammock (looked for on 26 December at the valley's one hammock: no cart there now), Dorrit says Bramble House to everybody.
 All four starting houses, and Bramble House fully built, were walked by `src/house/dev/pockets.mjs [house|all] [full]`: every pocket, seat and bed can be left, each floor is one walkable area. tools/player.mjs keeps real photographs now.
 Next: a small step on the gamepad, with ui.
 
@@ -165,3 +165,10 @@ Next: a small step on the gamepad, with ui.
 **Memory**: pictures of walls, floors, rugs and paintings are let go once they are on the card (`lean` in `tex.ts`) and painted again if the card is reset; papers and floors no longer in any room come off the card a few seconds later (`tidyFinishes`). Rich save, high, ten visits and two house moves: canvases 325 to 43 MB, none of them the house's walls or floors; textures on the card 982 to 856 MB. `node tools/memsplit.mjs save=tools/saves/rich.json house=10`
 
 **Maple and panels**: a tall piece the camera has got into (maple crown, canopy bed) goes altogether, as an open door does (`inside` in `aside.ts`). The decorating tray is 154 instead of 226 px of 720: tabs and groups in one row, price on the picture, names on two lines and never cut, the hint only until a piece has been chosen, the room's worth beside its name. "Put away" says how many are in other houses.
+
+## Photographs, two more fresh players
+6 of 10 on low, then 6.5 on medium (finding 9, composing 4, the pictures 8.5, hanging 8.5). The composing score was my own fault: `#ui > *` takes the pointer back, so a full-size layer swallowed the drag. Any layer over the whole picture needs its own rule with `#ui >` in it, and a test with a real mouse.
+Mended since: dragging, "Face me" (0 of 964 places through a wall), the album (large view, back to the same shot), settings kept, zoom and tilt marked. Not played again since. Open: soft focus on low (world's pipeline.ts), its strength, dotted things close to the lens, more than two poses.
+
+## Before the door, and in new rooms
+Wall and floor textures go to the card when the player walks towards the door from within 15 m, one a frame (`coming`, `bring` in index.ts). New rooms come with two lanterns. `signs.ts` hangs a painted board over every way through (one mesh, one picture for all; where a picture hangs already it wins). `wayTo(room, x, z)` in plan.ts is the next door or stair for a mark.

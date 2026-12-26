@@ -15,6 +15,7 @@ import { gemMat, plantMat, plantWindMat } from './materials.ts'
 import { extraParts, type Part } from './models.ts'
 import { extraGlints } from './wild.ts'
 import { settings } from '../core/settings.ts'
+import { flies, setFlies } from './flies.ts'
 import { haloAdd } from './halo.ts'
 import { BARE, ELDER, ELDER_DEFS, STAYS, sculptElder, sowElder, type Elder } from './elder.ts'
 import { DOWNS_DEFS, inFlint, sculptDowns, sowDowns, type Downs } from './downs.ts'
@@ -147,7 +148,7 @@ let looks = 0
 function rollOut() {
   const p = ctx.player.position, near = finds.filter(f => elder(f.kind) && Math.hypot(f.x - p.x, f.z - p.z) < 60); if (!near.length) return; const W = ctx.spaces.world, solid = [...W.colliders].filter(c => c.kind === 'circle' && Math.hypot(c.x - p.x, c.z - p.z) < 74) as { x: number; z: number; r: number }[]
   const free = (x: number, z: number) => solid.every(c => Math.hypot(c.x - x, c.z - z) > (c.r > 1 ? c.r * 2.4 + 0.5 /* roots */ : c.r + 0.75)) && Math.abs(W.groundAt(x, z, heightAt(x, z) + 6) - heightAt(x, z)) < 0.2
-  for (const f of near) { if (free(f.x, f.z)) continue; for (let k = 1; k < 420; k++) { const a = k * 2.39996, R = 0.55 * Math.sqrt(k), x = f.x + Math.sin(a) * R, z = f.z + Math.cos(a) * R; if (roadDist(x, z) < 2.8 || waterAt(x, z) > heightAt(x, z) - 0.2 || !free(x, z) || finds.some(o => o !== f && Math.hypot(o.x - x, o.z - z) < 4)) continue
+  for (const f of near) { if (free(f.x, f.z)) continue; for (let k = 1; k < 420; k++) { const a = k * 2.39996, R = 0.55 * Math.sqrt(k), x = f.x + Math.sin(a) * R, z = f.z + Math.cos(a) * R; const far = roadDist(x, z); if (far < 2.8 || !f.deep && far > 9 /* what lies by the road stays by the road */ || waterAt(x, z) > heightAt(x, z) - 0.2 || !free(x, z) || finds.some(o => o !== f && Math.hypot(o.x - x, o.z - z) < 4)) continue
     f.x = x; f.z = z; f.y = heightAt(x, z); lie(f); clearGround(x, z, elder(f.kind)!.clear); if (f.it) { ctx.interactables.delete(f.it); f.it = undefined } dirty = true; break } }
 }
 function refresh() {
@@ -157,6 +158,7 @@ function refresh() {
     if (on && !f.it) ctx.interactables.add(f.it = { space: 'world', position: new THREE.Vector3(f.x, f.y + 0.2, f.z), radius: elder(f.kind)?.reach ?? (f.kind === 'ring' || f.kind === 'feather' ? 2.3 : 1.8), priority: 0.02, prompt: () => busy ? null : SAY[f.kind], interact: () => use(f) }); else if (!on && f.it) { ctx.interactables.delete(f.it); f.it = undefined }
     if (!here || d > R) continue; const k = SIZE[f.kind] * f.s * f.pop * ease.out(Math.min(1, (R - d) / 8)); M.compose(P.set(f.x, f.y - 0.02, f.z), f.q, S.setScalar(k)); const l = look(f, d < 4.5 * q ? 0 : d < 11 * q ? 1 : d < 26 * q ? 2 : 3); batch.add(l, M); if (d < 16 * q) batch.shade(look(f, 3)[0].geo, M)
   }
+  const lit = p.x > -180 ? [] : finds.filter(f => elder(f.kind) && out(f) && (f.deep || f.kind !== 'resin')).map(f => ({ x: f.x, y: f.y, z: f.z, high: !!f.deep, far: f.deep ? 80 : 50, d: Math.hypot(f.x - p.x, f.z - p.z) })).filter(f => f.d < f.far).sort((a, b) => a.d - b.d); setFlies(lit, settings.reducedMotion)
   batch.end(); last.copy(p); dirty = false; wet = tide.level
 }
 extraParts.push((id, lod) => WIDE && DEFS.some(d => d[0] === id) ? shoreParts(id, lod) : null)
@@ -169,8 +171,8 @@ export const shoreSystem: System = {
     // a pearl gleams between the lips of its oyster, for those who look before they open
     extraGlints.add(() => { const p = c.player.position; for (const f of finds) if (f.kind === 'oyster' && Math.hypot(f.x - p.x, f.z - p.z) < 30 && out(f) && dry(f) && full(f)) haloAdd(f.x, f.y + 0.24, f.z, 0.5, '#ffeef4', 0.55); else if (f.kind === 'resin' && Math.hypot(f.x - p.x, f.z - p.z) < 60 && out(f)) haloAdd(f.x, f.y + 0.38, f.z, 0.6, '#ffc14d', 0.28) })
     // it is dark in the wood: a few fireflies keep company with whatever lies there
-    extraGlints.add(() => { const p = c.player.position, t = settings.reducedMotion ? 7 : c.time; if (p.x > -180) return; for (const f of finds) { if (!elder(f.kind) || f.kind === 'resin' && !f.deep) continue; const d = Math.hypot(f.x - p.x, f.z - p.z); if (d > (f.deep ? 75 : 55) || !out(f)) continue; const many = f.deep ? 7 : 3; /* deep in the wood they stand in a column, to be seen over the ferns */ for (let i = 0; i < many; i++) { const k = i * 2.1 + f.x, blink = Math.max(0, Math.sin(t * (0.8 + i * 0.17) + k * 3)); haloAdd(f.x + Math.sin(t * 0.43 + k) * 0.75, f.y + 0.75 + (i > 2 ? (i - 2) * 0.55 : 0) + 0.3 * Math.sin(t * 0.61 + k * 2), f.z + Math.cos(t * 0.37 + k * 1.3) * 0.75, 0.13, '#e6f58a', (0.25 + 1.1 * blink) * (f.deep && i < 3 ? 0.4 : 1)) } } })
+    c.spaces.world.scene.add(flies); extraGlints.add(() => { const p = c.player.position; if (p.x > -180) return; for (const f of finds) if (elder(f.kind) && f.kind !== 'resin' && out(f) && Math.hypot(f.x - p.x, f.z - p.z) < 45) haloAdd(f.x, f.y + 0.4, f.z, 0.7, '#e6d58a', 0.16) })
     c.save.slice<[string, number][]>('shore', { save: () => finds.filter(f => f.back > c.clock.day).map(f => [f.key, f.back]), load: l => { for (const f of finds) f.back = 0; for (const [k, b] of l) { const f = finds.find(q => q.key === k); if (f) f.back = b } dirty = true } })
   },
-  update(c) { if (!finds.length || c.space.id !== 'world') return; if (!looked) clearOfWalls(); if (c.time > looks) { looks = c.time + 1; rollOut() } const p = c.player.position; if (p.z < 180 && p.x > -180) return; if (dirty || Math.abs(wet - tide.level) > 0.06 || Math.hypot(p.x - last.x, p.z - last.z) > 1.5) refresh() },
+  update(c) { if (!finds.length || c.space.id !== 'world') return; if (!looked) clearOfWalls(); if (c.time > looks) { looks = c.time + 1; rollOut() } const p = c.player.position; if (p.z < 180 && p.x > -180) { flies.visible = false; return } if (dirty || Math.abs(wet - tide.level) > 0.06 || Math.hypot(p.x - last.x, p.z - last.z) > 1.5) refresh() },
 }

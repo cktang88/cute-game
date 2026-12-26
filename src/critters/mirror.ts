@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { CritterLook, Ctx, System } from '../core/types.ts'
 import { chosen } from './player.ts'
 import { GLIDERS } from './props.ts'
-import { createRig, type CritterRigX } from './rig.ts'
+import { adorn, createRig, type CritterRigX } from './rig.ts'
 import { SPECIES, speciesDef } from './species.ts'
 import { WARDROBE } from './wear.ts'
 
@@ -56,6 +56,7 @@ export function openMirror(ctx: Ctx, first = false) {
     opts.append(group('Main colour', sw(FUR, 'base', 'Main colour')), group('Under and paws', sw(PALE, 'belly', 'Second colour')), group('Markings', sw(PALE, 'accent', 'Markings')), group('Eyes', sw(EYES, 'eyes', 'Eyes')))
     const two = h('div', 'two'); two.append(group('Size', slide('size', 0.84, 1.16)), group('Fluff', slide('fluff', 0, 1))); opts.append(two)
     opts.append(group('Hat', wear('hat')), group('Scarf', wear('scarf')), group('Glasses', wear('glasses')), group('Bag', wear('bag')), group('For gliding', pick('chips', GLIDERS, L.glider ?? 'patchwork', v => { L.glider = v; changed() }, (b, v) => { b.textContent = v === 'leaf' ? 'One very good leaf' : 'Patchwork umbrella' })))
+    for (const [name, body] of adorn.row?.(ctx, L, () => changed('wear')) ?? []) opts.append(group(name, body))
     opts.scrollTop = y; if (focus >= 0) opts.querySelectorAll<HTMLElement>('button,input')[focus]?.focus({ preventScroll: true })
   }
   const foot = h('div', 'foot'), dice = h('button', 'btn small', 'Surprise me') as HTMLButtonElement, ok = h('button', 'btn main', first ? 'That\'s me' : 'Keep it') as HTMLButtonElement

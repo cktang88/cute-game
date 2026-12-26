@@ -46,7 +46,7 @@ export class Dialogue {
   /** presses spent on scrolling this line: never without end */ private pushes = 0
   private since = 0; private frames = 0; private down = false
   /** A press meant to hurry the line must not answer it: replies count only once they have been up a moment. */
-  private choose(i: number) { if (!this.t?.asked || performance.now() - this.since < 400 || this.frames < 4 || this.down) return; this.ctx.audio.play('ui-click'); this.end(i) }
+  private choose(i: number) { if (!this.t?.asked || performance.now() - this.since < 650 || this.frames < 4 || this.down) return; this.ctx.audio.play('ui-click'); this.end(i) }
   advance() { const t = this.t; if (!t) return; if (!t.full) this.complete(); else if (this.below > 6 && this.pushes++ < 12) { this.say.scrollBy({ top: Math.max(26, this.say.clientHeight - 40), behavior: settings.reducedMotion ? 'auto' : 'smooth' }) } else if (t.asked) return; else if (t.i < t.lines.length - 1) { this.ctx.audio.play('ui-hover'); this.line() } else this.end() }
   /** Jump to the last line, or to the question. */
   skip() { const t = this.t; if (!t || t.asked) return; if (t.choices.length) { if (t.i < t.lines.length - 1) { t.i = t.lines.length - 2; this.line() } this.complete(); this.say.scrollTop = 1e5; this.reached(); return } if (t.i < t.lines.length - 1) { t.i = t.lines.length - 2; this.line(); this.complete() } else if (!t.full) this.complete(); else this.end() }

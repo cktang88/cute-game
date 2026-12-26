@@ -42,6 +42,7 @@ function sight(ox: number, oy: number, oz: number, yaw: number, pitch: number, l
 }
 /** Keeps the lens (o + v) where it can see o: never beyond a wall. A door post that will come between them within half a second, by turning (rad/s) or by walking, draws it in beforehand. */
 export function tether(o: THREE.Vector3, v: THREE.Vector3, turn: number, walk: { x: number; z: number }, dt: number) {
+  if (ringOf(o)) return v // one round room without a post in it: nothing ever comes between, and a rush inwards would only be felt
   const most = 9 + 2.5 * Math.min(6, Math.abs(turn))
   const len = v.length(); if (len < 0.4) return v; const yaw = Math.atan2(v.x, v.z), pitch = Math.asin(Math.max(-1, Math.min(1, v.y / len))), hard = sight(o.x, o.y, o.z, yaw, pitch, len); let soft = len
   if (Math.abs(turn) > 0.05 || Math.abs(walk.x) + Math.abs(walk.z) > 0.3) for (let t = 0.05; t < 0.5; t += 0.05) { const x = o.x + walk.x * t, z = o.z + walk.z * t; if (!open(x, o.y, z)) break; soft = Math.min(soft, sight(x, o.y, z, yaw + turn * t, pitch, len) + most * t) }
@@ -52,11 +53,18 @@ export const pivot = (o: THREE.Vector3) => hold(o)
 const ease = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }
 /** How far the view may stand back into the next room, 0 to 1. Less while it turns fast, or it would whip round the door posts. */
 export const beyond = { k: 1 }
+/** A round room has its stair and all its things along the wall: there the lens keeps on a ring inside of them, never further in than the hero stands. */
+const RING = 1.0, shy = (r: Room, o: THREE.Vector3) => r.round ? Math.max(M + 0.003, Math.min(RING, (r.x1 - r.x0) / 2 - Math.hypot(o.x - (r.x0 + r.x1) / 2, o.z - (r.z0 + r.z1) / 2) - 0.02)) : M + 0.003
+const ringOf = (o: THREE.Vector3) => { for (const r of ROOMS) if (r.round && owned.has(r.id) && inRoom(r, o.x, o.z)) return r; return null }
+/** The room is round, so one looks into it from above. */
+export const roundRoom = (o: THREE.Vector3) => !!ringOf(o)
+/** How far along (dx, dz) that ring is. */
+function inRing(o: THREE.Vector3, dx: number, dz: number) { const r = ringOf(o), h = Math.hypot(dx, dz); if (!r || h < 1e-3) return 99; const R = (r.x1 - r.x0) / 2 - shy(r, o), x = o.x - (r.x0 + r.x1) / 2, z = o.z - (r.z0 + r.z1) / 2, b = (x * dx + z * dz) / h; return (-b + Math.sqrt(Math.max(0, b * b - x * x - z * z + R * R))) / h }
 /** Where the lens goes: in the hero's own room it slides along the walls and under the ceiling, and through a doorway it stands back in the next room. Returns how far that is. */
 export function place(o: THREE.Vector3, yaw: number, pitch: number, want: number, out: THREE.Vector3) {
-  find(); const c = Math.cos(pitch), dx = Math.sin(yaw) * c, dy = Math.sin(pitch), dz = Math.cos(yaw) * c; let L = room(o, yaw, pitch, want), w = 0, x = 0, y = 0, z = 0
+  find(); const c = Math.cos(pitch), dx = Math.sin(yaw) * c, dy = Math.sin(pitch), dz = Math.cos(yaw) * c; let L = Math.min(room(o, yaw, pitch, want), inRing(o, dx, dz)), w = 0, x = 0, y = 0, z = 0
   for (const r of ROOMS) if (owned.has(r.id) && inRoom(r, o.x, o.z, M - 0.01)) {
-    const e = M + 0.003; [x, z] = within(r, o.x + dx * want, o.z + dz * want, e); y = Math.max(0.26, Math.min(roof(r, x, z) - 0.01, o.y + Math.min(dy * want, 1.2 + 0.6 * Math.hypot(x - o.x, z - o.z)) /* right against the wall: over the ears, not from the ceiling */))
+    const e = shy(r, o); [x, z] = within(r, o.x + dx * want, o.z + dz * want, e); y = Math.max(0.26, Math.min(roof(r, x, z) - 0.01, o.y + Math.min(dy * want, 1.2 + 0.6 * Math.hypot(x - o.x, z - o.z)) /* right against the wall: over the ears, not from the ceiling */))
     if (beyond.k < 1) { const wall = Math.min(dx ? ((dx > 0 ? r.x1 - e : r.x0 + e) - o.x) / dx : 99, dz ? ((dz > 0 ? r.z1 - e : r.z0 + e) - o.z) / dz : 99); if (L > wall) L = Math.max(0, wall) + (L - Math.max(0, wall)) * beyond.k }
     let d = 9; for (const q of doors) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(o.x - q.x) - q.hx), Math.max(0, Math.abs(o.z - q.z) - q.hz))); w = ease(d / 0.6) * (1 - ease((L - Math.hypot(x - o.x, y - o.y, z - o.z)) / 0.8)); break
   }
