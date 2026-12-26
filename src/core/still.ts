@@ -1,5 +1,5 @@
 /** While somebody reads (notes, letters, map, bag), the valley behind stands still as one soft picture: nothing is drawn, and the rest ticks slowly. */
-const READ = new Set(['journal', 'map', 'half-map', 'bag', 'pause', 'credits', 'controls', 'orders', 'album', 'ledger', 'board', 'slip', 'strand-letter', 'signpost', 'trays', 'tides', 'bottle', 'gift', 'wagon', 'shelf', 'barrow'])
+const READ = new Set(['journal', 'map', 'half-map', 'bag', 'pause', 'credits', 'controls', 'orders', 'album', 'ledger', 'board', 'slip', 'strand-letter', 'drawer', 'drawer-letter', 'signpost', 'trays', 'tides', 'bottle', 'gift', 'wagon', 'shelf', 'barrow'])
 /** Things that turn or are dragged about in here want every frame. */
 const SMOOTH = new Set(['bag', 'map', 'half-map', 'album', 'trays'])
 const W = 192

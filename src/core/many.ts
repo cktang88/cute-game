@@ -26,6 +26,7 @@ export class Many extends THREE.Mesh {
   /** For opaque ranges already arranged side by side in the index buffer.
    * Keep that order and send neighbouring visible ranges in one command. */
   contiguous = false
+  /** 1 for a piece that land hides from the eye (world/wide/veil.ts): no picture and no shadow of it. */ veiled: Uint8Array | null = null
   /** The pieces' balls out in the world. */ world: THREE.Sphere[]
   private key: Float32Array; private bytes: number; private at = new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   /** `level`: which level of piece i this pass wants, -1 for none. For a shadow, `cam` is the light's own. */
@@ -45,6 +46,7 @@ export class Many extends THREE.Mesh {
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(this.matrixWorld)); eye.setFromMatrixPosition(cam.matrixWorld)
     const S = this._multiDrawStarts, C = this._multiDrawCounts, K = this.key, see = pass === 'mirror' && this.water ? mirrorSees.test : null, casts = pass === 'shadow' ? this.casts : null; let n = 0
     for (let i = 0; i < this.pieces.length; i++) {
+      if (this.veiled !== null && this.veiled[i] === 1) continue
       const w = this.world[i], p = this.pieces[i]
       if (!fr.intersectsSphere(p.sph) || p.box && !fr.intersectsBox(p.box) || see && !see(w) || casts && !casts(w, this)) continue
       const l = this.level(i, pass, cam); if (l < 0) continue; const [start, count] = p.lv[l]; if (!count) continue

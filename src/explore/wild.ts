@@ -18,17 +18,24 @@ const turn = (a: number, b: number, k: number) => { let d = (b - a) % TAU; if (d
 
 const eye = new THREE.Vector3(); let lean = false
 class Herd {
-  fine: THREE.BufferGeometry; far: THREE.BufferGeometry; near = 1e9; reach = 9; gone = 1e9; hi = 0; mesh: THREE.InstancedMesh; an: THREE.InstancedBufferAttribute; live = 0
+  fine: THREE.BufferGeometry; far: THREE.BufferGeometry; near = 1e9; reach = 9; gone = 1e9; mesh: THREE.InstancedMesh; an: THREE.InstancedBufferAttribute; live = 0
   constructor(ctx: Ctx, name: string, public n: number, make: (b: Batch) => void, o: { cols?: string[]; shadow?: boolean; reflect?: boolean } = {}) {
-    const b = new Batch(77); make(b); const g = b.geometry(); this.an = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); this.an.setUsage(THREE.DynamicDrawUsage); this.gone = Math.max(30, g.boundingSphere!.radius * 320); this.reach = Math.max(3.2, g.boundingSphere!.radius * 15); this.fine = g; this.far = coarse(g, name === 'dragonfly' || name === 'snail' || name === 'bee' ? .012 : .1); /* these have faces */ g.setAttribute('aAnim', this.an); this.far.setAttribute('aAnim', this.an)
+    const b = new Batch(77); make(b); const g = b.geometry(); this.who = new Int16Array(n).fill(-1); this.an = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); this.an.setUsage(THREE.DynamicDrawUsage); this.gone = Math.max(30, g.boundingSphere!.radius * 320); this.reach = Math.max(3.2, g.boundingSphere!.radius * 15); this.fine = g; this.far = coarse(g, name === 'dragonfly' || name === 'snail' || name === 'bee' ? .012 : .1); /* these have faces */ g.setAttribute('aAnim', this.an); this.far.setAttribute('aAnim', this.an)
     const m = this.mesh = new THREE.InstancedMesh(g, creature, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.name = 'wild:' + name; m.frustumCulled = false; m.castShadow = !!o.shadow && ctx.quality !== 'low'; m.receiveShadow = true; m.userData.noReflect = !o.reflect
     if (o.cols) { const c = new THREE.Color(); for (let i = 0; i < n; i++) { const v = rgb(o.cols[i % o.cols.length]), k = .9 + R() * .2; m.setColorAt(i, c.setRGB(v[0] * k, v[1] * k, v[2] * k)) } }
-    for (let i = 0; i < n; i++) this.hide(i); ctx.spaces.world.scene.add(m); m.visible = false
+    ctx.spaces.world.scene.add(m); m.visible = false
   }
-  put(i: number, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, s: number, flap = 0, sway = 0) { M.compose(P.set(x, y, z), Q.setFromEuler(E.set(pitch, yaw, roll)), SC.set(s, s, s)).toArray(this.mesh.instanceMatrix.array, i * 16); if (s > .001) { const d = Math.hypot(x - eye.x, y - eye.y, z - eye.z); if (d > this.gone * (lean ? .6 : 1)) { this.hide(i); return } this.near = Math.min(this.near, d); if (i >= this.hi) this.hi = i + 1 } this.an.array[i * 3] = flap; this.an.array[i * 3 + 1] = sway; if (s > .001) this.live++ }
-  hide(i: number) { const a = this.mesh.instanceMatrix.array; for (let k = 0; k < 15; k++) a[i * 16 + k] = 0; a[i * 16 + 15] = 1 }
+  /** Who stands in which place of the list: only those near enough are in it, one after another, so nobody absent costs anything. */
+  private who: Int16Array; private tint: Float32Array | null = null
+  put(i: number, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, s: number, flap = 0, sway = 0) {
+    if (s <= .001) return; const d = Math.hypot(x - eye.x, y - eye.y, z - eye.z); if (d > this.gone * (lean ? .6 : 1)) return; this.near = Math.min(this.near, d); const k = this.live++
+    M.compose(P.set(x, y, z), Q.setFromEuler(E.set(pitch, yaw, roll)), SC.set(s, s, s)).toArray(this.mesh.instanceMatrix.array, k * 16); this.an.array[k * 3] = flap; this.an.array[k * 3 + 1] = sway
+    const c = this.mesh.instanceColor; if (c && this.who[k] !== i) { this.tint ??= Float32Array.from(c.array); this.who[k] = i; for (let j = 0; j < 3; j++) c.array[k * 3 + j] = this.tint[i * 3 + j]; c.needsUpdate = true }
+  }
+  /** Not here this frame. Whoever is not put is not drawn. */
+  hide(_i: number) {}
   /** Call once after a frame's puts. */
-  done() { this.mesh.visible = this.live > 0; this.mesh.geometry = this.near < this.reach ? this.fine : this.far; this.near = 1e9; this.mesh.count = this.hi; this.hi = 0; if (this.live) { this.mesh.instanceMatrix.needsUpdate = true; this.an.needsUpdate = true } this.live = 0 }
+  done() { this.mesh.visible = this.live > 0; this.mesh.geometry = this.near < this.reach ? this.fine : this.far; this.near = 1e9; this.mesh.count = this.live; if (this.live) { this.mesh.instanceMatrix.needsUpdate = true; this.an.needsUpdate = true } this.live = 0 }
 }
 
 // ------------------------------------------------------------------ shapes. All face +z; wings hinge on the z axis at y = 0.

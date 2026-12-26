@@ -14,7 +14,7 @@ export type Coat = Pick<CritterLook, 'base' | 'belly' | 'accent' | 'eyes'> & { n
 export interface Def {
   id: Species; name: string
   parts: Part[]
-  rest: Record<BoneName, P3>
+  rest: Record<BoneName, P3>; /** the way the left forearm ran when the paw was shaped */ wrist: P3
   /** head centre, and half its breadth, height and depth */ hc: P3; headR: P3
   eye: { az: number; el: number; r: number; asp?: number; face?: number; sink?: number }
   nose: { y: number; w: number; h: number; kind: 'nose' | 'beak' | 'bill' | 'none'; color: string }
@@ -57,7 +57,8 @@ function build(s0: Shape, ears: (p: Part[], hc: P3) => { base: P3; tip: P3 }) {
     muz: m0 && { y: m0.y, z: 0.17 + (m0.z - 0.17) * (s0.snout ?? Cu.snout), r: [m0.r[0] * Cu.muzzle, m0.r[1] * Cu.muzzle, m0.r[2] * (s0.snout ?? Cu.snout)] } }
   const hc = s.hc ?? [0, 0.815, 0.005], h = s.head ?? [0.285, 0.245, 0.24], H0 = s.hip ?? [0.2, 0.17, 0.185], C0 = s.chest ?? [0.148, 0.16, 0.135], hip: P3 = [H0[0] * 1.16, H0[1] * 1.03, H0[2] * 1.18], ch: P3 = [C0[0] * 1.14, C0[1] * 1.04, C0[2] * 1.12]
   const a = (s.arm ?? 1) * 1.22, l = (s.leg ?? 1) * 1.08, fb = s.furBody ?? 0.042, fh = s.furHead ?? 0.036, fl = s.furLimb ?? 0.026, ck = s.cheek ?? 1, cy = (s.cheekY ?? 0.735) - 0.014
-  const sh: P3 = [0.1, 0.5, 0], eb: P3 = [0.232, 0.462, 0.012], hd: P3 = s.hand ?? [0.342, 0.425, 0.035] /* held well away from the belly, so the two never share skin */
+  /* The body is made with its arms straight out, a little above level: clear of the flank all the way in, or a raised arm pulls a sheet of tummy skin up with it. `drop` is how much lower they were when the paws were shaped; the wrist makes up for it (rig.ts). */
+  const drop = 0.095, h0: P3 = s.hand ?? [0.342, 0.425, 0.035], sh: P3 = [0.1, 0.5, 0], eb: P3 = [0.231, 0.507, 0.012], hd: P3 = [h0[0] + 0.003, h0[1] + drop, h0[2]], wrist: P3 = [h0[0] - 0.232, h0[1] - 0.462, h0[2] - 0.012]
   const P: Part[] = [
     { bone: B.hips, a: [0, 0.285, 0.008], r: hip, len: fb, flow: [0, -1, -0.3], tag: 'hips' },
     { bone: B.chest, a: [0, 0.47, 0.0], r: ch, k: 0.12, len: fb * 1.15, flow: [0, -1, 0], tag: 'chest' },
@@ -97,7 +98,7 @@ function build(s0: Shape, ears: (p: Part[], hc: P3) => { base: P3; tip: P3 }) {
     legL: [0.09, 0.225, 0], shinL: [0.102, 0.14, 0.006], footL: [0.105, 0.06, 0.012], legR: [-0.09, 0.225, 0], shinR: [-0.102, 0.14, 0.006], footR: [-0.105, 0.06, 0.012],
     tail0: T[0].p, tail1: T[1].p, tail2: T[2].p, tail3: T[3].p, tail4: T[4].p,
   } as Record<BoneName, P3>
-  return { parts: P, rest, hc, headR: h, tailPts: T, top: hc[1] + h[1] }
+  return { parts: P, rest, wrist, hc, headR: h, tailPts: T, top: hc[1] + h[1] }
 }
 /** Cupped ear: a leaf of flesh with the front scooped out. */
 function ear(P: Part[], o: { x: number; y: number; z?: number; w: number; h: number; d?: number; tilt: number; fwd?: number; turn?: number; len?: number; point?: number; scoop?: number }) {

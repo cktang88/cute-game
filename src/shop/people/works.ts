@@ -91,7 +91,7 @@ export const REMARKS: [Work, string, Say][] = [
   ['footbridge', 'nettle', 'I counted eleven people over that bridge before noon. Nine of them had no reason to.'],
   ['footbridge', 'wick', 'I\'ve been under it. With the candle. It\'s fine. It\'s, sorry, it\'s really good, and I can\'t find anything, and I\'ve been back twice.'],
   ['footbridge', 'barnaby', 'I was going to come down by the, um. The little one. I got to the middle and there were some fish.'],
-  ['footbridge', 'sable', 'There is a notice on the footbridge which says that there is no footbridge. I wrote it. I had to stand on one end to put it up.'],
+  ['footbridge', 'sable', 'My notice said that there was no footbridge. I have had to walk across the footbridge to take it down.'],
   ['fountain', 'bettony', 'I did my tea towels in the fountain this morning, pet. Is that allowed? Sable came past and said it was not, and then she held the other end while I wrung them.'],
   ['fountain', 'dorrit', 'There are boats in it. There\'s a red one, and I backed the red one, and I went round the whole green and came back and it was still *going*.'],
   ['fountain', 'tilly', 'The frog has water coming out of him.'],

@@ -30,7 +30,7 @@ export function hull(cuts: Cut[], weld: number): { at: V3[]; faces: Face[] } {
   return { at, faces: faces.filter(f => f.ids.length > 2 && new Set(f.ids).size === f.ids.length) }
 }
 
-export interface Wear { /** width of the worn edge in metres */ bevel: number; /** 0 crisp to 1 badly chipped */ chip: number; seed: number; /** 0 near, 1 middle, 2 far */ level: number; y0: number; y1: number; /** openness at a point */ open?: (p: V3) => number }
+export interface Wear { /** width of the worn edge in metres */ bevel: number; /** 0 crisp to 1 badly chipped */ chip: number; seed: number; /** 0 near, 1 middle, 2 far */ level: number; y0: number; y1: number; /** openness at a point */ open?: (p: V3) => number; /** how long the pieces of an edge are, in widths of it (3.2) */ step?: number }
 /** Adds a solid with worn edges to `m`. */
 export function carve(m: Mesh, cuts: Cut[], q: Wear) {
   const { at, faces } = hull(cuts, q.bevel * .55), R = rng(q.seed), ec = new Map<string, { w: number; ph: number; nick: number; nw: number }>(), key = (a: number, b: number) => a < b ? a + ',' + b : b + ',' + a
@@ -47,7 +47,7 @@ export function carve(m: Mesh, cuts: Cut[], q: Wear) {
   for (let r = 0; r < 14; r++) { let bad = false; faces.forEach((f, fi) => { const n = f.ids.length; for (let i = 0; i < n; i++) { const j = (i + 1) % n, o = add(at[f.ids[j]], at[f.ids[i]], -1), e = add(ins[fi][j], ins[fi][i], -1); if (dot(o, e) < dot(o, o) * .22) { bad = true; for (const [x, y] of [[(i + n - 1) % n, i], [i, j], [j, (j + 1) % n]]) ec.get(key(f.ids[x], f.ids[y]))!.w *= .82 } } }); if (!bad) break; ins = faces.map((_, i) => inset(i)) }
   const span = Math.max(q.y1 - q.y0, .01), put = (p: V3, n: V3, wear: number, face: number) => { m.P.push(...p); m.N.push(...n); m.S.push(wear, Math.min(1, Math.max(0, (p[1] - q.y0) / span)), face, q.open ? q.open(p) : 1); return m.P.length / 3 - 1 }
   const tone = faces.map(() => R()), tri = (a: number, b: number, c: number, n: V3) => { const g = (i: number): V3 => [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]], A = g(a); dot(cross(add(g(b), A, -1), add(g(c), A, -1)), n) >= 0 ? m.I.push(a, b, c) : m.I.push(a, c, b) }
-  const rims: number[][] = faces.map(() => []), ends = new Map<string, number>(), step = q.bevel * 3.2
+  const rims: number[][] = faces.map(() => []), ends = new Map<string, number>(), step = q.bevel * (q.step ?? 3.2)
   if (q.level > 1) { faces.forEach((f, fi) => { const v = f.ids.map(i => { let n: V3 = f.n; faces.forEach(g => { if (g.ids.includes(i)) n = add(n, g.n, .22) }); return put(at[i], unit(n), .3, tone[fi]) }); for (let i = 2; i < v.length; i++) tri(v[0], v[i - 1], v[i], f.n) }); return }
   // the strip along each edge: flat face, worn middle, flat face
   const rows = new Map<string, { a: number[]; m: number[]; b: number[] }>()

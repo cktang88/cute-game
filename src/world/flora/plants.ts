@@ -1,3 +1,4 @@
+import { hewn } from '../rock/hewn.ts'
 import { ivy, spill } from './ledge.ts'
 import type * as THREE from 'three'
 import { noise, rng } from '../layout.ts'
@@ -267,8 +268,11 @@ export function rock(kind: number, n: number): Builder {
   for (let i = 0; i < m.P.length; i += 3) b.v([m.P[i], m.P[i + 1], m.P[i + 2]], { n: [m.N[i], m.N[i + 1], m.N[i + 2]], uv: [m.wet[i / 3], .5], c: hex('#a39d96'), mode: MODE.rock, layer: L.solid, ao: Math.min(1, .5 + (m.P[i + 1] / .8 + .5) * .5) * (.55 + .45 * m.open[i / 3]) })
   for (let i = 0; i < m.I.length; i += 3) b.tri(m.I[i], m.I[i + 1], m.I[i + 2]); return b
 }
+/** A stone cut by hand (rock/hewn.ts), standing on the ground at 0. `uv.y` above .5 says how worn an edge is. */
+function cut(kind: number, level: 0 | 1 | 2): Builder { const b = new Builder(), m = hewn(kind, level); for (let i = 0; i < m.P.length; i += 3) b.v([m.P[i], m.P[i + 1], m.P[i + 2]], { n: [m.N[i], m.N[i + 1], m.N[i + 2]], uv: [m.wet[i / 3], .5 + .5 * m.wear[i / 3]], c: [m.tone[i / 3], m.tone[i / 3], m.tone[i / 3]], mode: 2.3, layer: L.solid, ao: m.open[i / 3] }); for (let i = 0; i < m.I.length; i += 3) b.tri(m.I[i], m.I[i + 1], m.I[i + 2]); return b }
+const hewed = (kind: number): Plant => ({ lods: [{ geo: cut(kind, 0).build(), near: 0, far: 14 }, { geo: cut(kind, 1).build(), near: 14, far: 50 }, { geo: cut(kind, 2).build(), near: 50, far: 250 }], radius: 1.2, bend: 0, shadow: { geo: cut(kind, 1).build(), far: 45 } })
 const boulder = (kind: number, far = 250): Plant => { const g2 = rock(kind, 4).build(); return { lods: [{ geo: rock(kind, 12).build(), near: 0, far: 14 }, { geo: rock(kind, 7).build(), near: 14, far: 50 }, { geo: g2, near: 50, far }], radius: 1.1, bend: 0, shadow: { geo: rock(kind, 6).build(), far: 45 } } }
-function pebbles(): Plant { const r = rng(500), A = new Builder(), B = new Builder(); for (let k = 0; k < 9; k++) { const s = 0.05 + r() * 0.12, a = r() * 6.28, d = Math.sqrt(r()) * 0.75; for (const [b, l] of [[A, s > 0.13 ? 2 : 1], [B, 0]] as [Builder, number][]) { if (b === B && k % 2) continue; const q = rock(k * 3 % LOOSE, [2, 3, 4][l]), t = 0.75 + r() * 0.5; for (let i = 0; i < q.p.length; i += 3) { q.p[i] = q.p[i] * s + Math.cos(a) * d; q.p[i + 1] = q.p[i + 1] * s + s * 0.25; q.p[i + 2] = q.p[i + 2] * s + Math.sin(a) * d } for (let i = 0; i < q.c.length; i += 4) { q.c[i] *= t; q.c[i + 1] *= t; q.c[i + 2] *= t * 1.04 } b.append(q) } } return { lods: lods(A, B, 12, 45), radius: 0.9, bend: 0 } }
+function pebbles(): Plant { const r = rng(500), A = new Builder(), B = new Builder(); for (let k = 0; k < 9; k++) { const s = 0.05 + r() * 0.12, a = r() * 6.28, d = Math.sqrt(r()) * 0.75; for (const [b, l] of [[A, s > 0.13 ? 2 : 1], [B, 0]] as [Builder, number][]) { if (b === B && k % 2) continue; const q = rock(k * 3 % LOOSE, [2, 3, 4][l]), t = 0.75 + r() * 0.5; for (let i = 0; i < q.p.length; i += 3) { q.p[i] = q.p[i] * s + Math.cos(a) * d; q.p[i + 1] = q.p[i + 1] * s + s * 0.25; q.p[i + 2] = q.p[i + 2] * s + Math.sin(a) * d } for (let i = 0; i < q.c.length; i += 4) { q.c[i] *= t; q.c[i + 1] *= t; q.c[i + 2] *= t * 1.04; q.c[i + 3] = .86 + .14 * q.c[i + 3] } b.append(q) } } return { lods: lods(A, B, 12, 45), radius: 0.9, bend: 0 } }
 /** Woodland litter lying flat: sticks, cones, needles, husks. Near only, no shadows. */
 function floor(kind: 'twigs' | 'cones' | 'needles' | 'husks'): Plant { const r = rng(520 + kind.length * 7), split = { twigs: 3, cones: 5, needles: 1, husks: 3 }[kind], P = Array.from({ length: split }, () => new Builder()), at: number[][] = P.map(() => [0, 0, 0]), n = { twigs: 9, cones: 5, needles: 210, husks: 9 }[kind]
   for (let k = 0; k < n; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * 0.95, x = Math.cos(a) * d, z = Math.sin(a) * d, b = r() * 6.28, cx = Math.cos(b), cz = Math.sin(b), part = kind === 'cones' ? k : Math.floor(a / 6.2832 * split) % split, A = P[part]; at[part][0] += x; at[part][1] += z; at[part][2]++
@@ -291,6 +295,6 @@ export const makePlants = () => ({
   spill: spill(), ivy0: ivy(0), ivy1: ivy(1),
   trail: trail(), broad0: broad(0), broad1: broad(1),
   twigs: floor('twigs'), cones: floor('cones'), needles: floor('needles'), husks: floor('husks'), moonflower: moonflower(), glowcap: mushrooms('#4fd8c4', '#7fe8d0', false, 0.1, true), capspot: oneCap(true, false), capplain: oneCap(false, false), capglow: oneCap(true, true),
-  log0: log(0), log1: log(1), stump: stump(), rock0: boulder(0), rock1: boulder(1), rock2: boulder(2), rock3: boulder(3), rock4: boulder(4), rock5: boulder(5), rock6: boulder(6), rock7: boulder(7), stone: boulder(6, 90), pebbles: pebbles(),
+  log0: log(0), log1: log(1), stump: stump(), rock0: boulder(0), rock1: boulder(1), rock2: boulder(2), rock3: boulder(3), rock4: boulder(4), rock5: boulder(5), rock6: boulder(6), rock7: boulder(7), stone: boulder(6, 90), hewn0: hewed(0), pebbles: pebbles(),
 })
 export type PlantId = keyof ReturnType<typeof makePlants>

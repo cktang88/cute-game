@@ -11,6 +11,7 @@ import { canGo } from '../world/layout.ts'
 import { wideReady } from '../world/wide/ground.ts'
 import { runCurves, TARN } from '../world/wide/plan.ts'
 import { choose, riders, S, model, type Kind } from './snow.ts'
+import { seen } from './pair.ts'
 import { still } from './still.ts'
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
@@ -86,7 +87,7 @@ function close(ctx: Ctx, i0: number, i1: number) {
 }
 let lastSaid = '', saidAt = -99
 function recognised(ctx: Ctx, is: string) {
-  if (is === lastSaid && ctx.time - saidAt < 25) return; lastSaid = is; saidAt = ctx.time; const first = !DID.figures.includes(is); tone(ctx, 1175, 1.6, 0.22); ctx.ui.toast(first ? SAY[is][1] : `${SAY[is][0]}.`, { kind: first ? 'good' : 'info' }); if (first) { DID.figures.push(is); fresh.push(is); ctx.save.write() }
+  if (is === lastSaid && ctx.time - saidAt < 25) return; lastSaid = is; saidAt = ctx.time; const first = !DID.figures.includes(is); tone(ctx, 1175, 1.6, 0.22); ctx.ui.toast(first ? SAY[is][1] : `${SAY[is][0]}.`, { kind: first ? 'good' : 'info' }); if (first) { DID.figures.push(is); fresh.push(is); ctx.save.write() } seen(ctx, is)
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of path) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z) } gallery = { x0, x1, z0, z1, name: SAY[is][0] }
 }
 /** Skates off: what was new, from above. */

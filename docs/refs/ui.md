@@ -25,3 +25,6 @@ Described from scores, transcriptions and writing about them. No recording was d
 
 **Measured on ours:** centroid 372 to 549 Hz, loudness -22.7 to -24.9, peaks below -12 dB, tempo 56 to 100.
 **Where ours is weaker, by structure:** the tunes are short, two written strains each, and a player's touch is simulated, not recorded. Nobody has listened yet.
+
+## Loading screen (26 December)
+Looked at: Polish matchbox labels (match-1 Bystrzyca, match-2 Agrostroj, matchbloc2 the rocket), Tiny Glade for one lit subject in quiet surroundings. What it is built to: one subject, large, left of the middle; five inks and paper for each hour, other tones as one ink over another; dark things close into one mass so that the lit windows own the light; light is cut out with tapered gouges that follow the form and never painted on; lettering printed into the picture, with the crimson plate a hair off its place. First round (evenly spread small things, even strokes): judge 5.5; second (one subject, tapered cuts, neighbours cut one by one) 6.5; third (you in the same hand as the neighbours, rays, label for the line) not judged yet.

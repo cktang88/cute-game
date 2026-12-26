@@ -18,7 +18,7 @@ export interface Body {
 const cache = new Map<Species, Body>()
 /** The coat without the triangles that join an arm to the flank: a raised arm would stretch their hair into pale strips. */
 const ARM = [B.foreL, B.handL, B.foreR, B.handR, B.armL, B.armR] as number[], TRUNK = [B.hips, B.chest] as number[]
-const coat = (g: THREE.BufferGeometry) => { const I = g.index!, s = g.attributes.skinIndex, y = g.attributes.position, out: number[] = []; for (let t = 0; t < I.count; t += 3) { const v = [I.getX(t), I.getX(t + 1), I.getX(t + 2)], b = v.map(i => s.getX(i)); if (!(v.some(i => y.getY(i) < 0.47) && b.some(q => ARM.includes(q)) && b.some(q => TRUNK.includes(q)))) out.push(...v) } return new THREE.BufferAttribute(new Uint32Array(out), 1) }
+const coat = (g: THREE.BufferGeometry) => { const I = g.index!, s = g.attributes.skinIndex, y = g.attributes.position, out: number[] = []; for (let t = 0; t < I.count; t += 3) { const v = [I.getX(t), I.getX(t + 1), I.getX(t + 2)], b = v.map(i => s.getX(i)); if (!(v.some(i => y.getY(i) < 0.485) && b.some(q => ARM.includes(q)) && b.some(q => TRUNK.includes(q)))) out.push(...v) } return new THREE.BufferAttribute(new Uint32Array(out), 1) }
 const wrapFur = (g: THREE.BufferGeometry) => { const f = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) f.setAttribute(k, g.attributes[k]); f.setIndex(coat(g)); f.instanceCount = 1; return f }
 
 export const headDir = (d: Def, x: number, y: number, z: number): [number, number] => { const X = x - d.hc[0], Y = y - d.hc[1], Z = z - d.hc[2], l = Math.hypot(X, Y, Z) || 1; return [Math.abs(Math.atan2(X, Z)), Math.asin(Y / l)] }
@@ -33,7 +33,7 @@ export function surface(d: Def, f: Field, x: number, y: number, z: number, n: Ar
   const mk: Mask = { belly: 0, accent: 0, dark: 0, len: 0 }, fl = [0, 0, 0]; let len = 0, tw = 0, head = 0
   const tags = new Map<string, number>(), tt = d.tailPts[0].r > 0 ? tailT(d, x, y, z) : 0
   // a raised arm must not take the flank with it, nor leave its own underside behind: below the shoulder the two part sharply
-  const limb = (t?: string) => t === 'arm' || t === 'fore' || t === 'hand', own = limb(f.parts[ds.indexOf(min)]?.p.tag), low = 1 - Math.max(0, Math.min(1, (y - 0.455) / 0.05))
+  const limb = (t?: string) => t === 'arm' || t === 'fore' || t === 'hand', own = limb(f.parts[ds.indexOf(min)]?.p.tag), low = 1 - Math.max(0, Math.min(1, (y - 0.475) / 0.045))
   f.parts.forEach((c, k) => {
     if (c.p.cut) return; const v = Math.exp(-(ds[k] - min) / (limb(c.p.tag) !== own ? (own ? 0.02 : 0.009) * (1 - low) + 0.0028 * low : c.p.tag === 'arm' ? 0.009 : 0.02)); if (v < 0.02) return
     w[c.p.bone] += v; tw += v; len += v * (c.p.len ?? 0); const t = c.p.tag!; tags.set(t, (tags.get(t) ?? 0) + v)
