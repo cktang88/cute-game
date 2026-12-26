@@ -20,7 +20,7 @@ export function tower(form: 0 | 1 | 2): Grown { const old = form === 1, half = f
   // From afar the same skin with fewer rings, so that flutes, moss and dark furrows stay where they were.
   trunk(B, stem.slice(0, cut + 1), thick.slice(0, cut + 1), { layer: L.barkCedar, col: wood.c, moss: 0.62, roots: old ? 10 : 8, rootAt: 0.4, radius: T, ridge: 0.2, flute: 0.3, grey: hex('#a89c90'), twist: 0.05, hollow: false, seed: 81 + form, sides: 30, step: 0.95, sway: sw }); B.tube(stem.slice(cut - 1).filter((_, i) => i % 2 === 0 || i === N - cut + 1), thick.slice(cut - 1).filter((_, i) => i % 2 === 0 || i === N - cut + 1).map((q, i) => i ? q : q * 0.94), 8, wood, { sway: p => sw(p[1]), uvScale: 0.32 })
   S.tube([stem[0], stem[8], stem[16], stem[N]], [T * 1.2, thick[8], thick[16], 0.1], 6, wood, { sway: p => sw(p[1]) })
-  for (const b of [A, B]) { const n0 = b.count; rootsInto(b, heads(old ? 10 : 8, 0.4, 81 + form), T, { layer: L.barkCedar, col: wood.c, moss: 0.62, seed: 81 + form, run: old ? 0.34 : 0.75, rows: b === A ? 7 : 4 }); void n0 } fibre(A, 0); fibre(B, 0)
+  for (const b of [A, B]) { const n0 = b.count; rootsInto(b, heads(old ? 10 : 8, 0.4, 81 + form), T, { layer: L.barkCedar, col: wood.c, moss: 0.62, seed: 81 + form, run: old ? 0.3 : 0.42, rows: b === A ? 7 : 4 }); void n0 } fibre(A, 0); fibre(B, 0)
   for (const t of tufts) spray(A, { ...t, o: [t.n[0] * 0.7, 0.2 + t.n[1] * 0.6, t.n[2] * 0.7, 0.68], rank: 0, size: 0.75 + 0.5 * r(), roll: r(), low: 0 } as Parameters<typeof spray>[1], 0.24, { layer: L.sprayMoss, wall: 0, kind: 8, stand: 0.5, hang: 0.3 } as Parameters<typeof spray>[3], sw(t.p[1]))
   const green = { layer: L.sprayCedar, kind: 11 }
   /** Moss in a curtain from the underside of a bough. */

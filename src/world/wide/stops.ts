@@ -4,16 +4,16 @@ import type { Ctx } from '../../core/types.ts'
 import { dev } from '../../core/dev.ts'
 import { Batch, type P3 } from '../../explore/kit.ts'
 import { uber } from '../../explore/material.ts'
-import { clearGround } from '../flora/api.ts'
-import { smooth } from '../maths.ts'
+import { clearGround, wideMask } from '../flora/api.ts'
+import { WIDE_HALF, WIDE_SIZE } from '../lands.ts'
 import { wideHeight, wideReady } from './ground.ts'
 
-const GAP = { x: 136.4, z: 508.7, yaw: 2.21 }, CAIRN = { x: 221, z: 546 }, MOST = 14, NEED = 9
+const GAP = { x: 136.4, z: 508.7, yaw: 2.21 }, CAIRN = { x: 221, z: 546 }, MOST = 14, NEED = 9, BIG = 2
 const SAVE = { set: 0, stones: 0, day: -1, read: 0 }
 const FLINT = ['#5b5f66', '#74767a', '#8d8c88', '#4b4e55', '#c9c4b4', '#a59f90'], CHALKY = ['#d9d3c2', '#bdb8ab', '#9a978f', '#cdc6b3', '#aaa79e']
 interface Fly { m: THREE.Mesh; from: THREE.Vector3; to: THREE.Vector3; turn: number; yaw: number; t: number; done(): void }
 const laid: { m: THREE.Mesh; at: THREE.Vector3; yaw: number }[] = [], heap: THREE.Mesh[] = [], pile: { m: THREE.Mesh; at: THREE.Vector3; yaw: number }[] = []
-let fly: Fly | null = null, wren: THREE.Group | null = null, finished: THREE.Object3D | null = null, waiting: THREE.Object3D | null = null
+let fly: Fly | null = null, toad: THREE.Group | null = null, asked = 0, finished: THREE.Object3D | null = null, waiting: THREE.Object3D | null = null
 
 /** What the tin's book says, one entry for every stone. The last one stays. */
 const BOOK = [
@@ -28,6 +28,10 @@ const BOOK = [
   '"I asked her here. She said she would think about it. She is adding a stone while she thinks. It is a large stone."',
   '"She said yes. The large stone is the one with the flat top. Kindly do not sit on it."',
   'The last page: "The book is full. The hill is not. Carry on."',
+]
+const TOAD = [
+  'It thinks the third stone from the left is a compromise.', 'It thinks the last man had better shoulders and worse judgement.', 'It thinks a wall should be damp behind and quiet in front. On both counts it is satisfied, and would not put it more strongly than that.',
+  'It thinks you ought to have a look at your own chimney.', 'It thinks nothing. It is a fly it is looking at.',
 ]
 const stone = (seed: number, w: number, h: number, d: number, cols: string[]) => { const b = new Batch(seed); b.use('stone', cols[seed % cols.length], { v: 0.08, moss: seed % 4 ? 0.02 : 0.12 }); b.blob(w / 2, h / 2, d / 2, 0, 0, 0, { d: 3, cuts: 6, amp: 0.09 }); return b.mesh(uber) }
 /** Squared with a hammer: flat enough above and below to carry the next one. */
@@ -51,11 +55,14 @@ function wall(ctx: Ctx) {
     ctx.interactables.add({ space: 'world', position: new THREE.Vector3(p.x, y + 0.9, p.z), radius: 1.5, priority: 1, prompt: () => 'Read the card', interact: () => ctx.ui.toast(SAVE.set >= NEED ? 'Back in ten minutes. T. Somebody has added: He was not. It is done.' : 'Back in ten minutes. T. The card is seven years old. Moss has grown on the T.', { title: 'Pinned to a jacket', kind: 'info' }) }) }
   const m = b.mesh(uber); m.name = 'half a wall'; W.scene.add(m); for (const u of [-2.2, -1.1, 0, 1.1, 2.2]) clearGround(...at(u, 0), 0.7); clearGround(...at(2.2, 1.2), 0.8); clearGround(...at(-1.6, 0.95), 0.5); const h = P(1.9, 0.3, 1.1)
   finished = new THREE.Group(); { const c = new Batch(9641); for (let k = 0; k < 9; k++) { const p = P(-0.8 + k * 0.2, 1.06, 0); c.use('stone', CHALKY[k % 5], { v: 0.08 }); c.push(p.x, p.y, p.z, yaw + (c.r() - 0.5) * 0.3); c.box(0.16, 0.24, 0.42, 0, 0, 0, 0, 0, (c.r() - 0.5) * 0.24, 0.035, 0.03); c.pop() } finished.add(c.mesh(uber)) } W.scene.add(finished)
-  wren = new THREE.Group(); { const c = new Batch(9642); c.use('cloth', '#8a5a34', { v: 0.03 }); c.blob(0.055, 0.05, 0.07, 0, 0.07, 0, { amp: 0, d: 3 }); c.blob(0.036, 0.035, 0.038, 0, 0.125, 0.045, { amp: 0, d: 3 }); c.use('cloth', '#d8bd95'); c.blob(0.04, 0.036, 0.045, 0, 0.055, 0.03, { amp: 0, d: 3 }); c.use('cloth', '#6d4427'); c.beam([0, 0.09, -0.05], [0, 0.165, -0.085], 0.03, 0.012); c.use('metal', '#2b2622'); c.beam([0, 0.125, 0.075], [0, 0.12, 0.115], 0.01, 0.009); for (const s of [-1, 1]) { c.ball(0.006, s * 0.026, 0.135, 0.066); c.beam([s * 0.018, 0.03, 0], [s * 0.02, 0, 0.004], 0.006, 0.006) } wren.add(c.mesh(uber)) } wren.position.copy(P(0.2, 1.175)); wren.rotation.y = yaw + 0.5; W.scene.add(wren)
+  toad = new THREE.Group(); { const c = new Batch(9642), skin = ['#7a6b3f', '#8a7a48']; c.use('fungus', skin[0], { v: 0.05 }); c.push(0, 0.062, -0.01, 0, -0.42); c.blob(0.082, 0.056, 0.105, 0, 0, 0, { amp: 0.02, d: 4 }); c.pop(); c.blob(0.064, 0.042, 0.052, 0, 0.1, 0.075, { amp: 0.01, d: 4 }); c.use('fungus', '#cfc08c', { v: 0.03 }); c.blob(0.054, 0.034, 0.045, 0, 0.066, 0.07, { amp: 0, d: 3 })
+    for (const q of [-1, 1]) { c.use('fungus', skin[1], { v: 0.05 }); c.ball(0.021, q * 0.04, 0.134, 0.075); c.blob(0.03, 0.026, 0.062, q * 0.08, 0.028, -0.045, { amp: 0.02, d: 3, ry: q * 0.4 }); c.tube([[q * 0.055, 0.06, 0.05], [q * 0.082, 0.032, 0.068], [q * 0.07, 0.006, 0.105]], t => 0.017 - t * 0.006, 7); for (const k of [-1, 0, 1]) c.beam([q * 0.07, 0.006, 0.1], [q * 0.07 + k * 0.016, 0.004, 0.13], 0.007, 0.006); c.use('metal', '#d49a2e', { v: 0 }); c.ball(0.0145, q * 0.049, 0.137, 0.086); c.use('plain', '#15110d', { v: 0 }); c.box(0.014, 0.005, 0.006, q * 0.0535, 0.138, 0.0985, q * 0.4) }
+    c.use('fungus', '#5e5130', { v: 0.04 }); for (let k = 0; k < 16; k++) { const a = c.r() * 6.28, r = c.r() * 0.055; c.ball(0.006 + c.r() * 0.005, Math.cos(a) * r, 0.108 - r * 0.3 + Math.sin(a) * -0.012, -0.02 + Math.sin(a) * r, 0.7, 1) } toad.add(c.mesh(uber)) } toad.position.copy(P(0.2, 1.19, 0.05)); toad.scale.setScalar(BIG); toad.rotation.y = yaw + 0.35; W.scene.add(toad)
+  { const p = P(0.2, 1.1); ctx.interactables.add({ space: 'world', position: p, radius: 1.9, prompt: () => SAVE.set >= NEED && !fly ? 'Ask the toad' : null, interact: () => ctx.ui.toast(TOAD[asked++ % TOAD.length], { title: 'The toad', kind: 'info' }) }) }
   ctx.interactables.add({ space: 'world', position: h, radius: 2.3, prompt: () => SAVE.set >= NEED || fly ? null : SAVE.set ? 'Set another stone' : 'Set a stone in the gap', interact: () => {
     if (fly || SAVE.set >= NEED) return; const i = SAVE.set, from = heap[NEED - 1 - i], L = laid[i]; void ctx.player.act('place'); from.visible = false; ctx.audio.play('pick', { at: from.position })
-    hop({ m: L.m, from: from.position.clone(), to: L.at, turn: from.rotation.y, yaw: L.yaw, done: () => { SAVE.set++; if (SAVE.set < NEED) { if (SAVE.set === 3) ctx.ui.toast('One row. It holds. You try not to look surprised.'); if (SAVE.set === 6) ctx.ui.toast('Two rows. A wren has come to see whether you mean it.'); show(); return }
-      ctx.inventory.add('amber', 1, L.at.clone()); ctx.ui.toast('No gap. The wren moves in before you have put the hammer down. Behind the last stone lay something somebody was keeping for later.', { title: 'The wall is a wall', kind: 'good', icon: 'amber' }); show(); ctx.save.write() } }) } })
+    hop({ m: L.m, from: from.position.clone(), to: L.at, turn: from.rotation.y, yaw: L.yaw, done: () => { SAVE.set++; if (SAVE.set < NEED) { if (SAVE.set === 3) ctx.ui.toast('One row. It holds. You try not to look surprised.'); if (SAVE.set === 6) ctx.ui.toast('Two rows. A toad has come to inspect them. It has seen worse. It does not say where.'); show(); return }
+      ctx.inventory.add('amber', 1, L.at.clone()); ctx.ui.toast('No gap. The toad walks the length of it once and sits down, which from a toad is praise. Behind the last stone lay something somebody was keeping for later.', { title: 'The wall is a wall', kind: 'good', icon: 'amber' }); show(); ctx.save.write() } }) } })
 }
 function cairn(ctx: Ctx) {
   const W = ctx.spaces.world, { x, z } = CAIRN, y = wideHeight(x, z), b = new Batch(9660); let h = -0.05
@@ -77,18 +84,19 @@ function cairn(ctx: Ctx) {
 /** Everything as the save has it. */
 function show() {
   laid.forEach((l, i) => { l.m.visible = i < SAVE.set; l.m.position.copy(l.at); l.m.rotation.set(0, l.yaw, 0) }); heap.forEach((h, i) => { h.visible = i < NEED - SAVE.set }); pile.forEach((l, i) => { l.m.visible = i < SAVE.stones; l.m.position.copy(l.at); l.m.rotation.set(0, l.yaw, 0) })
-  if (finished) finished.visible = SAVE.set >= NEED; if (wren) wren.visible = SAVE.set >= 6
+  if (finished) finished.visible = SAVE.set >= NEED; if (toad) toad.visible = SAVE.set >= 6
 }
 export function createStops(ctx: Ctx) {
   if (!wideReady()) return; wall(ctx); cairn(ctx); show()
   // the end of the edge road: nothing taller than one's knees between the bench and the white bay
-  for (const [x, z, r] of [[227, 569, 5.5], [231, 564, 4.5], [230, 575, 4.5], [232, 570, 4], [224, 582, 3]]) clearGround(x, z, r)
+  // 199 in the map of cleared ground: just under what the bushes ask for (200), far above what the grass asks for, so the turf stays
+  for (const [x, z, r] of [[227, 569, 5.5], [231, 564, 4.5], [230, 575, 4.5], [232, 570, 4], [227, 581, 3.5], [222, 573, 2.5]]) for (let j = Math.floor(z - r); j <= z + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if (Math.hypot(i + 0.5 - x, j + 0.5 - z) < r) wideMask[(j + WIDE_HALF) * WIDE_SIZE + i + WIDE_HALF] = 199
   ctx.save.slice<typeof SAVE>('wide-stops', { save: () => SAVE, load: d => { fly = null; Object.assign(SAVE, { set: 0, stones: 0, day: -1, read: 0 }, d); show() } })
-  dev({ group: 'Activities', label: 'The gap in the wall, the cairn', find: 'saltings downs stones waller wren tin book', state: () => `${SAVE.set} of ${NEED} set, ${SAVE.stones} on the cairn`, actions: { 'To the wall': (c: Ctx) => c.player.teleport(GAP.x + 3.2, GAP.z - 2.4, GAP.yaw + Math.PI), 'To the cairn': (c: Ctx) => c.player.teleport(CAIRN.x + 2.4, CAIRN.z - 1.6, -0.98), 'A new day at the cairn': () => { SAVE.day = -1 } } })
+  dev({ group: 'Activities', label: 'The gap in the wall, the cairn', find: 'saltings downs stones waller toad tin book', state: () => `${SAVE.set} of ${NEED} set, ${SAVE.stones} on the cairn`, actions: { 'To the wall': (c: Ctx) => c.player.teleport(GAP.x + 3.2, GAP.z - 2.4, GAP.yaw + Math.PI), 'To the cairn': (c: Ctx) => c.player.teleport(CAIRN.x + 2.4, CAIRN.z - 1.6, -0.98), 'A new day at the cairn': () => { SAVE.day = -1 } } })
 }
-/** The stone on its way, and the wren. */
+/** The stone on its way, and the toad's breath. */
 export function updateStops(ctx: Ctx, dt: number) {
-  if (wren?.visible) { const t = performance.now() / 1000, q = Math.floor(t * 0.7); wren.rotation.y = GAP.yaw + 0.5 + Math.sin(q * 2.4) * 0.8; wren.rotation.x = smooth(0.86, 1, (t * 0.7) % 1) * 0.25 }
+  if (toad?.visible) { const t = ctx.uniforms.uTime.value, breath = Math.sin(t * 2.3); toad.scale.set(BIG + breath * 0.03, BIG + breath * 0.06, BIG) }
   if (!fly) return; const f = fly, k = Math.min(1, (f.t += dt) / 0.75), e = k * k * (3 - 2 * k); f.m.position.lerpVectors(f.from, f.to, e); f.m.position.y += Math.sin(k * Math.PI) * 0.55; f.m.rotation.set(0, f.turn + (f.yaw - f.turn) * e, 0)
   if (k >= 1) { fly = null; ctx.audio.play('place', { at: f.to, pitch: 0.75 }); f.done() }
 }

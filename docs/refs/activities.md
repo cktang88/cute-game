@@ -72,7 +72,7 @@ A held picture is `src/play/still.ts`: a cut there, five seconds or any key, a c
 | Hushwood | who came, and that something lies where they stood |
 | Balloon, boat, swing, hammock | one line: how high, how far, a new height of your own, it rocks on by itself |
 | Kite, skipping, picnic, tray | as before: height, hops and a float on the water, the drawing kept, the bell |
-Bark boats, honey and the soaking have no picture of their own yet.
+The first bark boat of a day is shown coming into the basin, and the first talk of a day in the pools ends on two heads in the steam (`glance` in `src/play/still.ts`: only the lens leaves, you stay where you are). Test: `node src/play/dev/ends.mjs`. Honey is gather's and has no picture.
 
 ## The valley's threads (from `regions.md`)
 | Thread | State | Test |
