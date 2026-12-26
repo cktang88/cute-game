@@ -12,4 +12,4 @@ const r = await g.page.evaluate(async ([part, of, w]) => {
     for (let q = 0; q < 8 && best < .7; q++) { P.teleport(x, z, 0); P.tick(H); const a = P.position.clone(); c.cam.yaw = q * Math.PI / 4; c.input.simulate('forward', true); for (let i = 0; i < 90; i++) { P.tick(H); best = Math.max(best, Math.hypot(P.position.x - a.x, P.position.z - a.z)) } c.input.simulate('forward', false) }
     if (best < .7) bad.push(`held at ${x.toFixed(1)},${z.toFixed(1)}: ${best.toFixed(2)} m in 3 s, whichever way`); if (worst > .5) bad.push(`leap of ${worst.toFixed(2)} m from ${x.toFixed(1)},${z.toFixed(1)} at ${at}`) }
   return [n, spots.length, bad] }, [part, of, w])
-console.log(r[2].slice(0, 25).join('\n')); console.log(`${r[0]} of ${r[1]} spots, ${r[2].length} bad`); await g.close(); process.exit(r[2].length ? 1 : 0)
+console.log(r[2].slice(0, +(process.env.ALL ?? 24)).join('\n')); console.log(`${r[0]} of ${r[1]} spots, ${r[2].length} bad`); await g.close(); process.exit(r[2].length ? 1 : 0)
