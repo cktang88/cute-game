@@ -6,7 +6,7 @@ export const PLACES: Record<string, Spot> = {
   green: { x: 95.4, z: 104.2, yaw: -1.2 }, greenbench: { x: 88.75, z: 107.2, yaw: 0.8, seat: 0.5, at: [87.6, 106.2, 1.45] }, bettony: { x: 87.9, z: 97.2, yaw: 0.6 }, clock: { x: 99.7, z: 97.6, yaw: 2.4 }, board: { x: 96.9, z: 108.3, yaw: 0.84 },
   cart: { x: 72.7, z: 99.2, yaw: 0.5 }, nettle: { x: 74.9, z: 100.3, yaw: 3.1 }, table: { x: 77.3, z: 110.55, yaw: 3.14 }, sablewall: { x: 93.9, z: 113.65, yaw: 3.0, seat: 0.56 }, brambles: { x: 108, z: 88, yaw: 0.6 },
   mill: { x: 100.6, z: 169.5, yaw: 2.6 }, millview: { x: 108.5, z: 166.5, yaw: -2.6 }, homegate: { x: -4.4, z: 76.6, yaw: -2.5 }, pier: { x: 41.6, z: -18.6, yaw: 2.2 }, pierend: { x: 47.5, z: -25.5, yaw: 2.2 },
-  stones: { x: -29, z: -176, yaw: -2.2 }, bridge: { x: 55.5, z: 101.8, yaw: -1.6 }, riverbank: { x: 51.2, z: 109.3, yaw: -1.6 }, springs: { x: 154, z: 139.6, yaw: 0.9 }, springs2: { x: 164.5, z: 137.5, yaw: -0.8 }, lavender: { x: 180.5, z: 31.5, yaw: 0.8 }, lavender2: { x: 176, z: 24, yaw: -2.2 },
+  stones: { x: -29, z: -176, yaw: -2.2 }, bridge: { x: 55.5, z: 101.8, yaw: -1.6 }, riverbank: { x: 51.2, z: 109.3, yaw: -1.6 }, springs: { x: 151.8, z: 139.2, yaw: 0.9 }, springs2: { x: 164.5, z: 137.5, yaw: -0.8 }, lavender: { x: 180.5, z: 31.5, yaw: 0.8 }, lavender2: { x: 176, z: 24, yaw: -2.2 },
 }
 /** Front doors of the houses the explore stream built, in world space. */
 const door = (cx: number, cz: number, yaw: number, lx: number, lz: number): Spot => ({ x: 92 + cx + lx * Math.cos(yaw) + lz * Math.sin(yaw), z: 104 + cz - lx * Math.sin(yaw) + lz * Math.cos(yaw), yaw })

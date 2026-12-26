@@ -19,8 +19,8 @@ export const HOUSES: House[] = [
 ]
 export const RACK = { x: -62, z: -412 }, MAN = { x: -36, z: -411.5 }
 export const LAMPS: P3[] = []
-const S = { bun: -1, buns: 0, man: 0, knocks: 0 }, SMOKE: P3[] = [], PARTS = ['Set the head on', 'Give them eyes of coal', 'Give them a carrot for a nose', 'Lend them the scarf from the fence']
-let gl: ReturnType<typeof glows> | null = null, smoke: ReturnType<typeof glows> | null = null, bits: THREE.Mesh[] = []
+const S = { bun: -1, buns: 0, /** how far the snow person had got before one could roll them oneself */ man: 0, knocks: 0 }, SMOKE: P3[] = []
+let gl: ReturnType<typeof glows> | null = null, smoke: ReturnType<typeof glows> | null = null
 const SNOW = '#e6ecf4'
 function house(b: Batch, o: House, y: number) {
   const { w, d, h } = o, X = w / 2, Z = d / 2, EAVE = 0.62, PEAK = h + X * 0.98, hut = o.kind === 'hut', roofY = (x: number) => PEAK - Math.abs(x) * 0.98
@@ -66,16 +66,10 @@ export function createHamlet(ctx: Ctx) {
   const b = new Batch(9960); for (const [x, z, tx, tz] of [[-38, -403.5, -40, -396], [-19, -407, -22, -402], [-49, -409, -46, -418], [0, -405.5, 0, -412], [-55, -400, -55, -404]] as const) if (roadDist(x, z) > 1.6) lampPost(b, x, z, Math.atan2(tx - x, tz - z)); const c = runCurves[RUNS.findIndex(r => r.id === 'blue')], half = RUNS[0].half; let run = 14
   for (let i = 1; i < c.length - 1; i++) { run += Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]); if (run < 25) continue; const dx = c[i + 1][0] - c[i - 1][0], dz = c[i + 1][1] - c[i - 1][1], l = Math.hypot(dx, dz); for (const s of [1, -1]) { const x = c[i][0] - dz / l * s * (half + 1.9), z = c[i][1] + dx / l * s * (half + 1.9), ux = CHAIR.top[0] - CHAIR.low[0], uz = CHAIR.top[1] - CHAIR.low[1], w = Math.abs((x - CHAIR.low[0]) * uz - (z - CHAIR.low[1]) * ux) / Math.hypot(ux, uz); if (runAt(x, z) > -1.2 || w < 4.6 || tarnAt(x, z) > -1) continue; lampPost(b, x, z, Math.atan2(c[i][0] - x, c[i][1] - z)); W.colliders.add({ kind: 'circle', x, z, r: 0.12, y0: heightAt(x, z) - 1, y1: heightAt(x, z) + 2.5, noClimb: true }); run = 0; break } }
   { const m = b.mesh(uber); m.name = 'hamlet lamps'; W.scene.add(m) }
-  // the snow person: two balls, two sticks and a bucket beside them, until somebody goes on
-  const y = heightAt(MAN.x, MAN.z), g = new THREE.Group(); g.position.set(MAN.x, y, MAN.z); g.rotation.y = -2.6; g.name = 'snow person'; W.scene.add(g); const part = (seed: number, f: (q: Batch) => void) => { const q = new Batch(seed); f(q); const m = q.mesh(uber); g.add(m); return m }, white = (q: Batch) => q.use('plain', SNOW, { v: 0, rough: 0.92 })
-  part(9970, q => { white(q); q.blob(0.72, 0.62, 0.7, 0, 0.45, 0, { d: 3, amp: 0.07 }); q.blob(0.5, 0.46, 0.48, 0.02, 1.27, 0, { d: 3, amp: 0.07 }); q.use('bark', '#5b4334'); for (const s of [-1, 1]) { q.tube([[s * 0.4, 1.35, 0], [s * 0.8, 1.55, 0.1], [s * 1.12, 1.8, 0.12]], t => 0.035 - t * 0.018, 6); q.tube([[s * 0.92, 1.63, 0.11], [s * 1.1, 1.6, 0.2]], 0.014, 5) } q.use('stone', '#2b2c31'); for (let i = 0; i < 3; i++) q.ball(0.045, 0.02, 1.08 + i * 0.17, 0.46 + (i === 1 ? 0.02 : -0.02)) })
-  const head = part(9971, q => { white(q); q.blob(0.35, 0.33, 0.34, 0, 0, 0, { d: 3, amp: 0.05 }) }); const loose = new THREE.Vector3(1.35, 0.28, 0.5), on = new THREE.Vector3(0.02, 1.95, 0.02)
-  bits = [head, part(9972, q => { q.use('stone', '#1f2024', { rough: 0.6 }); for (const s of [-1, 1]) q.ball(0.042, 0.02 + s * 0.12, 2.03, 0.33); for (let i = -2; i <= 2; i++) q.ball(0.022, 0.02 + i * 0.065, 1.82 + i * i * 0.014, 0.33) }), part(9973, q => { q.use('plain', '#e07b2c', { v: 0.04 }); q.tube([[0.02, 1.94, 0.3], [0.03, 1.94, 0.5], [0.05, 1.92, 0.68]], t => 0.055 * (1 - t) + 0.006, 8) }), part(9974, q => { q.use('cloth', '#2f6cae', { v: 0.05 }); q.tube(Array.from({ length: 17 }, (_, i) => [Math.cos(i / 16 * 6.283) * 0.31, 1.66 + 0.02 * Math.sin(i), Math.sin(i / 16 * 6.283) * 0.3] as P3), 0.075, 8); q.beam([0.2, 1.64, 0.3], [0.27, 1.12, 0.46], 0.16, 0.04) })]
-  const show = () => { head.position.copy(S.man > 0 ? on : loose); bits.forEach((m, i) => { m.visible = i === 0 || S.man > i }) }; show(); W.colliders.add({ kind: 'circle', x: MAN.x, z: MAN.z, r: 0.7, y0: y - 1, y1: y + 2.1, noClimb: true })
-  ctx.interactables.add({ space: 'world', position: new THREE.Vector3(MAN.x, y + 1, MAN.z), radius: 2.3, prompt: () => PARTS[S.man] ?? null, interact: () => { S.man++; show(); ctx.audio.play(S.man === 1 ? 'place' : 'set', { at: ctx.player.position }); if (S.man === PARTS.length) ctx.ui.toast('They look out over the slopes at once, like somebody who has always been good at it.', { kind: 'good', title: 'Somebody new at Snow Cross' }) } })
+  // the snow person beside the crossing (MAN) is put there by snowman/first.ts
   gl = glows(LAMPS.length * 2); gl.mesh.name = 'hamlet light'; smoke = glows(SMOKE.length * 7); smoke.mesh.name = 'hamlet smoke'; W.scene.add(gl.mesh, smoke.mesh)
-  ctx.save.slice<typeof S>('hamlet', { save: () => S, load: d => { Object.assign(S, { bun: -1, buns: 0, man: 0, knocks: 0 }, d); show() } })
-  dev({ group: 'Activities', label: 'Snow Cross, the hamlet', find: 'whitecap cabin bakery lamp snowman', state: () => `${LAMPS.length} lamps, snow person ${S.man} of ${PARTS.length}`, actions: { Go: c => c.player.teleport(-38, -426, 0.2) } })
+  ctx.save.slice<typeof S>('hamlet', { save: () => S, load: d => { Object.assign(S, { bun: -1, buns: 0, man: 0, knocks: 0 }, d) } })
+  dev({ group: 'Activities', label: 'Snow Cross, the hamlet', find: 'whitecap cabin bakery lamp snowman', state: () => `${LAMPS.length} lamps`, actions: { Go: c => c.player.teleport(-38, -426, 0.2) } })
 }
 export function updateHamlet(ctx: Ctx) {
   if (!gl || !smoke) return; const P = ctx.player.position, near = Math.hypot(P.x + 60, P.z + 500) < 380; gl.mesh.visible = smoke.mesh.visible = near; if (!near) return
