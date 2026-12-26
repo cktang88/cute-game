@@ -60,6 +60,7 @@ function hut(ctx: Ctx) {
   { const z = w(0) * 0.86; b.use('wood', '#c8492f', { rough: 0.55 }); for (const k of [-1, 0, 1]) b.box(0.3, H + 0.06, 0.07, k * 0.305, y + H / 2, z + 0.03); b.use('metal', '#d0a04c', { rough: 0.3 }); b.ball(0.045, 0.32, y + 0.62, z + 0.11, 1, 1); b.use('wood', '#e9dfc6'); for (const s of [-1, 1]) b.box(0.09, H + 0.1, 0.13, s * 0.51, y + H / 2, z + 0.03)
     for (const x of [-1.35, 1.35]) { const wz = w(x / L) * 0.86 + 0.05; b.use('wood', '#e9dfc6'); b.push(x, y + 0.78, wz, 0, Math.PI / 2); b.lathe([[0.22, 0], [0.31, 0], [0.31, 0.07], [0.22, 0.07]], 0, 0, 0, 24); b.use('window', '#ffd58a'); b.lathe([[0.23, 0.02], [0, 0.02]], 0, 0.01, 0, 20); b.pop() }
     b.use('stone', '#cfc8b6'); b.box(1.2, 0.16, 0.6, 0, y - 0.02, z + 0.42) }
+  { const x = 0.82, z = w(0) * 0.86 + 0.3, h = y + H - 0.02; b.use('metal', '#4b5658'); b.beam([x, h + 0.02, z - 0.28], [x, h + 0.02, z + 0.03], 0.03, 0.03); b.push(x, 0, z); lantern(b, h - 0.42, 0.4); b.pop(); p.lamp(x, h - 0.26, z + 0.02, '#ffb860', 0.3, 0.9) } // a lamp by the door
   { b.use('metal', '#4b5658', { rough: 0.6 }); b.cyl(0.11, 0.1, 0.95, -1.7, y + H + 0.85, -0.35, 10); b.cyl(0.18, 0.02, 0.16, -1.7, y + H + 1.86, -0.35, 10) } // a stove pipe
   p.wall(0, 0, L - 0.85, W * 0.86, 0, y - 1, y + 2.6); for (const s of [-1, 1]) p.solid(s * (L - 1.05), 0, 0.85, y - 1, y + 2.4)
   // a bench along the wall, a crab pot of corks, floats on a line, a barrel

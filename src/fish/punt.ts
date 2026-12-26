@@ -11,9 +11,10 @@ import { canGo, heightAt, waterAt } from '../world/layout.ts'
 import { wideReady } from '../world/wide/ground.ts'
 import { ripple } from '../world/water.ts'
 import type { Play } from './play.ts'
+import { stir } from './gleam.ts'
 import { atRaft, JETTY, MOOR, RAFT, T, takeReply } from './strand.ts'
 const S = { on: false, fishing: false, x: MOOR.x, z: MOOR.z, y: 0, yaw: MOOR.yaw, v: 0, w: 0, ph: 0, l: 0, r: 0, hop: 0, idle: 9, t: 9 }, cl = THREE.MathUtils.clamp, sm = THREE.MathUtils.smoothstep, V = () => new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1)
-const from = V(), seat = V(), hl = V(), hr = V(), D = V(), p1 = V(), at = V(), eye = V(), mid = V(), q0 = new THREE.Quaternion(); let g: THREE.Group, oars: THREE.Object3D[] = [], play: Play, cam0 = [4.6, 0.26], mine = 0, looked = 0, turn = 0, home = V()
+const from = V(), seat = V(), hl = V(), hr = V(), D = V(), p1 = V(), at = V(), eye = V(), mid = V(), q0 = new THREE.Quaternion(); let g: THREE.Group, oars: THREE.Object3D[] = [], play: Play, cam0 = [4.6, 0.26], mine = 0, looked = 0, turn = 0, gone = 0, home = V()
 export const puntTest = { S, take: (c: Ctx) => take(c, true), get group() { return g } }
 /** Bow along +z. */
 function body() {
@@ -36,6 +37,9 @@ function row(ctx: Ctx, dt: number, x: number, y: number, hard: boolean) {
   if (on || S.ph > 0.02 && S.ph < 0.42) S.ph = (S.ph + dt / (hard ? 1.25 : 1.7)) % 1; else if (S.ph >= 0.42) { S.ph += dt * 0.8; if (S.ph >= 1) S.ph = 0 }
   const pull = S.ph < 0.42 ? Math.sin(S.ph / 0.42 * Math.PI) * (hard ? 6.2 : 4.6) : 0; S.v += ((S.l + S.r) / 2 * pull - S.v * 0.42) * dt; S.w += ((S.l - S.r) / 2 * pull * 0.36 - S.w * 1.1) * dt
   if (on && (was > S.ph || was === 0)) { ctx.audio.play('splash', { at: seat, volume: 0.13, pitch: 0.85 }); for (const o of oars) { p1.set(0, 0, 1.6).applyMatrix4(o.matrixWorld); ripple(p1.x, p1.z, 0.6) } }
+  // at night the sea shows where it has been touched
+  if (S.ph > 0.03 && S.ph < 0.4 && S.idle < 0.8) oars.forEach((o, i) => { if (Math.abs(i ? S.r : S.l) > 0.2 && Math.random() < dt * 40) { p1.set(0, 0, 1.66).applyMatrix4(o.matrixWorld); stir(p1.x, p1.z, 5, 0.22, 0.2) } })
+  if ((gone += Math.abs(S.v) * dt) > 0.12) { gone = 0; for (const s of [-1, 1]) { p1.set(s * 0.45, 0, -2.05).applyMatrix4(g.matrixWorld); stir(p1.x, p1.z, 5, 0.17, 0.2) } }
   const n = Math.max(1, Math.ceil(dt * 40)), h = dt / n; for (let i = 0; i < n; i++) { const ox = S.x, oz = S.z, oy = S.yaw; S.yaw += S.w * h; const s = Math.sin(S.yaw), c = Math.cos(S.yaw); S.x += s * S.v * h; S.z += c * S.v * h; let bx = 0, bz = 0; for (const [a, r] of [[1.7, 0], [-1.7, 0], [0.2, 0.6], [0.2, -0.6]]) { const x = s * a + c * r, z = c * a - s * r; if (!ok(S.x + x, S.z + z)) { bx -= x; bz -= z } } if (bx || bz) { const l = Math.hypot(bx, bz) || 1, X = ox + bx / l * h * 0.8, Q = oz + bz / l * h * 0.8; if (ok(X, Q)) { S.x = X; S.z = Q } else { S.x = ox; S.z = oz; S.yaw = oy } S.v *= Math.exp(-h * 9); S.w *= Math.exp(-h * 3) } }
 }
 const back = () => { S.x = MOOR.x; S.z = MOOR.z; S.yaw = MOOR.yaw; S.v = S.w = S.ph = S.l = S.r = 0 }
