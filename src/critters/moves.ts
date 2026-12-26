@@ -94,7 +94,7 @@ export function footing(sp: Space, near: Collider[], x: number, z: number, y: nu
 }
 /** The small thing one is walking straight into: a post, a trunk, a bush. Somebody on foot goes round it without a thought. */
 export function inTheWay(near: Collider[], p: { x: number; y: number; z: number }, r: number, dx: number, dz: number) {
-  for (const c of near) { if (c.rail || c.hop !== undefined || (c.kind === 'circle' ? c.r > 1.15 : Math.max(c.hx, c.hz) > 0.55) || p.y + 0.25 > (c.y1 ?? Infinity) || p.y + 0.8 < (c.y0 ?? -Infinity)) continue
+  for (const c of near) { if (c.rail || c.part || c.hop !== undefined || (c.kind === 'circle' ? c.r > 1.15 : Math.max(c.hx, c.hz) > 0.55) || p.y + 0.25 > (c.y1 ?? Infinity) || p.y + 0.8 < (c.y0 ?? -Infinity)) continue
     const x = c.x - p.x, z = c.z - p.z, d = Math.hypot(x, z); if (d > 2 || (x * dx + z * dz) < d * 0.2 || !within(c, p.x, p.z, r + 0.05)) continue; return c }
   return null
 }
