@@ -8,7 +8,7 @@ import { across, close, lods, ribbon, stem, type Plant } from './plants.ts'
 import { spec, type FruitTree } from './fruit.ts'
 import { duneRose, shorePine, tamarisk, type Grown } from './shore.ts'
 /** A tree of the outer lands: whose light and colours it borrows, and how it is grown. */
-export type LandTree = Pick<FruitTree, 'like' | 'tint' | 'spec'> & { /** grown limb by limb instead, see shore.ts */ grow?: () => Grown }
+export type LandTree = Pick<FruitTree, 'like' | 'tint' | 'spec'> & { /** crown colours (palette.ts), when not those of the tree it is like */ pal?: number; /** grown limb by limb instead, see shore.ts */ grow?: () => Grown }
 const lance = (t: number) => Math.min(1, 0.55 + t * 2) * (1 - t ** 3 * 0.96), spoon = (t: number) => 0.16 + 0.84 * Math.sin(Math.min(1, t * 0.92) ** 1.7 * 3.0) ** 0.8
 /** Marram: a dense tussock of stiff rolled blades, straw at the foot, blue green above, bleached at the tips; pale spikes stand over it. */
 function marram(v: number): Plant { const r = rng(700 + v), H = new Builder(), A = new Builder(), B = new Builder(), C = new Builder(), N = v ? 130 : 190, R = v ? 0.2 : 0.27
@@ -105,5 +105,5 @@ export function roses(b: Builder, at: { p: V; n: V }[], fine: boolean, r: () => 
 export function plumes(b: Builder, at: { p: V; n: V }[], fine: boolean, r: () => number) { at.forEach(({ p, n }, k) => { const a = r() * 6.28, d = norm([n[0] + Math.cos(a) * 0.4, n[1] * 0.5 + 0.35, n[2] + Math.sin(a) * 0.4]), [u, w] = frame(d), l = (0.42 + 0.3 * r()) * (fine ? 1 : 1.3), c = mix3(hex('#e6b0b4'), hex('#fbe6dc'), r()), q = k % 4, U = (q & 1) * 0.5, Y = q > 1 ? 0 : 0.5
   for (const s of fine ? [u, w] : [k % 2 ? u : w]) { const id = ([[-1, 0], [1, 0], [1, 1], [-1, 1]] as const).map(([x, y]) => b.v([p[0] + s[0] * x * l * 0.34 + d[0] * l * y, p[1] + s[1] * x * l * 0.34 + d[1] * l * y - 0.1 * l * y, p[2] + s[2] * x * l * 0.34 + d[2] * l * y], { n: norm([n[0], n[1] + 0.5, n[2]]), c, mode: MODE.petal, layer: L.plume, uv: [U + 0.01 + (x + 1) * 0.24, 1 - Y - 0.5 + 0.01 + y * 0.48], sway: p[1] * 0.1 + y * 0.03, flutter: 0.008 * y })); b.quad(id[0], id[1], id[2], id[3]) } }) }
 /** Shrubs and trees of the shore. The spec still tells their height and whose light they borrow. */
-export const own = (like: LandTree['like'], tint: LandTree['tint'], h: number, grow: () => Grown): LandTree => ({ like, tint, spec: spec(h, 2, 'plume', 0.1, L.barkOak, '#888888', L.twigRose, 0.2, 0.5, {}), grow })
-export const STRAND_TREES: Record<string, LandTree> = { duneRose: own('oak', [1, 1.04, 0.9], 1.45, duneRose), tamarisk: own('willow', [1.02, 1, 1.15], 4.4, tamarisk), shorePine: own('pine', [1.06, 1, 0.94], 8, shorePine) }
+export const own = (like: LandTree['like'], tint: LandTree['tint'], h: number, grow: () => Grown, pal?: number): LandTree => ({ pal, like, tint, spec: spec(h, 2, 'plume', 0.1, L.barkOak, '#888888', L.twigRose, 0.2, 0.5, {}), grow })
+export const STRAND_TREES: Record<string, LandTree> = { duneRose: own('oak', [1, 1.04, 0.9], 1.45, duneRose), tamarisk: own('willow', [1.02, 1, 1.15], 4.4, tamarisk, 9), shorePine: own('pine', [1.06, 1, 0.94], 8, shorePine, 10) }
