@@ -1,4 +1,5 @@
 /** Nettle's cart (she sells) and Fennimore's table (he buys). */
+import { designCards, designSample } from './jewelry/eye.ts'
 import type { Ctx } from '../core/types.ts'
 import { lazyIcon } from '../ui/journal.ts'
 import { uiIcon } from '../ui/icons.ts'
@@ -42,6 +43,10 @@ export function openSeller(ctx: Ctx) {
       if (c.form && S.forms.includes(c.form) || c.detail && S.details.includes(c.detail)) continue
       const b = h('button', 'btn small'); b.append(price(c.cost)); b.disabled = ctx.inventory.petals < c.cost; b.onclick = () => { ctx.inventory.petals -= c.cost; reward(ctx, null, { form: c.form, detail: c.detail }); draw(e) }
       const i = cell(ctx, sample(c.form, c.detail)); e.append(h('div', 'shop-ware', '', [i, h('div', '', '', [h('div', 'h2', c.form ? `How to make a ${FORM_INFO[c.form].label.toLowerCase()}` : `The ${DETAIL_INFO[c.detail!].label.toLowerCase()} pattern, for jewelry`), h('p', 'soft', c.note)]), b]))
+    }
+    for (const c of designCards(ctx.clock.day)) {
+      const b = h('button', 'btn small'); b.append(price(c.cost)); b.disabled = ctx.inventory.petals < c.cost; b.onclick = () => { ctx.inventory.petals -= c.cost; reward(ctx, null, { design: c.key }); draw(e) }
+      e.append(h('div', 'shop-ware', '', [cell(ctx, designSample(c.form, c.d.id)), h('div', '', '', [h('div', 'h2', `A drawing: ${c.d.label.toLowerCase()}, for ${c.form === 'earrings' ? 'the ears' : `a ${FORM_INFO[c.form].label.toLowerCase()}`}`), h('p', 'soft', c.d.note)]), b]))
     }
   }
   open(ctx, 'seller', 'Nettle\'s cart', draw)

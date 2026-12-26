@@ -75,7 +75,7 @@ export type Hue = 'pink' | 'orange' | 'purple' | 'blue' | 'green' | 'white' | 'r
 export const encode = (p: Piece): string => p.design ? encode({ ...p, design: undefined, cuts: p.cuts ?? p.stones.map((_, i) => cutOf(p, i)) }) + `_d-${p.design}_${p.size ?? 'm'}` : `jw_${p.form}_${p.metal}_${p.stones.join('.')}_${p.detail}_${p.quality}` + (p.cuts || p.setting || p.finish || p.sprig ? `_${p.stones.map((_, i) => cutOf(p, i)).join('.')}_${p.setting ?? 'claw'}_${p.finish ?? 'bright'}${p.sprig ? '_sprig' : ''}` : '')
 const has = <T extends string>(l: readonly T[], x: string | undefined): x is T => l.includes(x as T)
 export function decode(id: string): Piece | null {
-  const own = /^(.*)_d-([a-z]+)_(s|m|l|xl)$/.exec(id); if (own) { const f = id.split('_')[1] as Form, d = designOf(f, own[2]), p = d && read(own[1], d.stones[1]); return p && p.cuts ? { ...p, design: d.id, size: own[3] as Size } : null }
+  const own = /^(.*)_d-([a-z]+)_(s|m|l|xl)$/.exec(id); if (own) { const f = id.split('_')[1] as Form, d = designOf(f, own[2]), p = d && read(own[1], d.stones[1]); return p && p.cuts && p.stones.length >= d.stones[0] ? { ...p, design: d.id, size: own[3] as Size } : null }
   return read(id, 3)
 }
 function read(id: string, most: number): Piece | null {

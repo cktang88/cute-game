@@ -24,6 +24,22 @@ export const DESIGNS: Record<Form, Design[]> = {
     D('leaf', 'Hinged leaf', 'Turns over when you turn round.', 'after ivy leaf earrings from the Bay of Naples', 1, 3, 14),
     D('odd', 'Odd pair', 'They came separately, and stayed.', 'after twentieth-century studio jewellers, who enjoyed not matching', 1, 4, 14),
   ],
-  ring: [], pendant: [], brooch: [], circlet: [], bracelet: [], hairpin: [], lock: [],
+  ring: [
+    D('solitaire', 'Solitaire', 'One stone, and nobody to share the blame.', 'after the single stones of Victorian betrothals', 1, 1, 3, true),
+    D('trilogy', 'Trilogy', 'Yesterday, today, and whatever that was.', 'after English three-stone rings', 1, 3, 8, true),
+    D('signet', 'Signet', 'For letters you mean.', 'after Roman and Tudor seal rings', 1, 1, 8, true),
+    D('half', 'Half band', 'Stones where people look, sense where they do not.', 'after Victorian half hoops', 1, 7, 12),
+    D('full', 'Full band', 'No front, no back, no end.', 'after eternity bands of 1920s Paris', 1, 7, 20),
+    D('cluster', 'Cluster', 'A daisy that stays picked.', 'after Georgian cluster rings', 2, 7, 16),
+    D('crossover', 'Crossover', 'Two roads, one finger.', 'after crossover rings of the 1910s', 1, 5, 12),
+    D('open', 'Open ring', 'Did not quite close. Says it was on purpose.', 'after open rings of Bronze Age goldsmiths', 1, 4, 8),
+    D('stack', 'Stacking three', 'Three rings soldered at the back, so they cannot argue.', 'after stacks of thin gold bands from many places', 1, 5, 14),
+    D('cocktail', 'Cocktail', 'Holds the glass. Lets you do the talking.', 'after cocktail rings of the 1940s', 1, 5, 22),
+    D('toi', 'Toi et moi', 'Two stones, leaning. Everyone can see it but them.', 'after French two-stone rings', 2, 2, 10),
+    D('poesy', 'Poesy band', 'A vine all the way round, for reading with a thumb.', 'after English posy rings', 1, 5, 12),
+    D('coil', 'Coiled ring', 'Goes round again, to be sure.', 'after coiled gold rings of Greece and Rome', 1, 2, 10),
+    D('dome', 'Enamel dome', 'A small painted hill.', 'after enamelled dome rings of the 1960s, and older ones from Rajasthan', 1, 5, 18),
+    D('beads', 'Bead ring', 'Threaded in an evening, by someone listening to something else.', 'after bead rings of everywhere, and always', 1, 3, 6),
+  ], pendant: [], brooch: [], circlet: [], bracelet: [], hairpin: [], lock: [],
 }
 export const designOf = (f: Form, id?: string) => id ? DESIGNS[f]?.find(d => d.id === id) : undefined

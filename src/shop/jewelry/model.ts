@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { studioEnv } from '../painted.ts'
+import { rings } from './forms/ring.ts'
 import { ears } from './forms/ear.ts'
 import type { Hole } from './check.ts'
 import { cutOf, hash, type Form, type Gem, type Piece } from './spec.ts'
@@ -24,6 +25,7 @@ export function forge(p: Piece) {
   const stones: Stone[] = p.stones.map((g, i) => ({ g, cut: cutOf(p, i) })), s = new Smith(p.metal, p.setting, p.finish ?? 'bright', THREAD[p.stones[0]]), [a, b, c] = stones, n = stones.length, d = p.detail, F = V(0, 0, 1), side = hash(key(p)) % 2 ? 1 : -1
   s.worn = !!body
   if (p.design && p.form === 'earrings') { ears(s, p, stones, body); return s }
+  if (p.design && p.form === 'ring') { rings(s, p, stones); return s }
   const up = Math.PI / 2, down = -Math.PI / 2, sides = [0, Math.PI]
   /** an ornament growing out of the setting at angle `t`, from the end of its stub */
   const grow = (e: THREE.Vector3, L: number, t: number, r: number) => s.grow(d, e, L, t, r)

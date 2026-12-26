@@ -26,7 +26,7 @@ export interface Seen {
 }
 /** A line, optionally "mood|text". Moods: happy surprised sad sleepy smug. *Asterisks* lean on a word. */
 export type Say = string
-export interface Talk { id: string; if?(w: Seen): boolean; /** Said sooner when it applies. */ hot?: number; say: Say[] | ((w: Seen) => Say[]); /** [what you say, what they say back, warmth, flag] */ ask?: Ask[] | ((w: Seen) => Ask[]); gives?: { item?: string; petals?: number; form?: Form; detail?: Detail } }
+export interface Talk { id: string; if?(w: Seen): boolean; /** Said sooner when it applies. */ hot?: number; say: Say[] | ((w: Seen) => Say[]); /** [what you say, what they say back, warmth, flag] */ ask?: Ask[] | ((w: Seen) => Ask[]); gives?: { item?: string; petals?: number; form?: Form; detail?: Detail; /** form.design, see jewelry/designs.ts */ design?: string } }
 export type Ask = [string, Say[], number?, string?]
 export interface Step extends Talk { /** friendship needed */ need: number; /** whole days since the step before */ days?: number }
 export interface Stop { /** from this hour */ h: number; at: string; do?: 'work' | 'sit' | 'look' | 'stroll' | 'home' }

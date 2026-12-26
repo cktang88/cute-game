@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { learnDesign } from './jewelry/eye.ts'
 import type { Collider, CritterRig, Ctx, DialogueLine } from '../core/types.ts'
 import { lazyIcon } from '../ui/journal.ts'
 import { uiIcon } from '../ui/icons.ts'
@@ -103,6 +104,7 @@ export function reward(ctx: Ctx, b: Body | null, g?: Step['gives']) {
   if (g.petals) { ctx.inventory.petals += g.petals; ctx.audio.play('coin') }
   if (g.form && !S.forms.includes(g.form)) { S.forms.push(g.form); learnt(ctx, g.form, FORM_INFO[g.form].label, 'You can make one now, at the jewelry bench in Mosswick.', sample(g.form)) }
   if (g.detail && !S.details.includes(g.detail)) { S.details.push(g.detail); learnt(ctx, g.detail, DETAIL_INFO[g.detail].label, 'A new pattern for the jewelry bench in Mosswick.', sample(undefined, g.detail)) }
+  if (g.design) learnDesign(ctx, g.design)
 }
 /** Something new to say that is not a scene: said first, and the usual replies follow it. */
 export const news: ((ctx: Ctx, b: Body) => (() => Promise<Last>) | null)[] = []
