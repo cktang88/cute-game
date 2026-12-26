@@ -1,4 +1,5 @@
 import { doorstep } from '../core/doorstep.ts'
+import { drift } from './ways.ts'
 import { late } from '../core/interact.ts'
 import { dragger, paw, press, softAt } from './tread.ts'
 import { devMove } from '../core/dev.ts'
@@ -149,6 +150,8 @@ export function createPlayer(ctx: Ctx): Player {
         const tx = z / d * bySide, tz = -x / d * bySide, want = top * 0.85, k = Math.min(1, h * 16), now = vx * tx + vz * tz; if (now < want) { vx += (tx * want - vx) * k; vz += (tz * want - vz) * k }
       } else bypass -= h
       byX = p.x; byZ = p.z }
+    // ---- beside the mouth of a narrow way: led in
+    if (grounded && !swim && mag > 0.3 && busy <= 0 && lungeT <= 0 && sp.id === 'world') { const m = Math.hypot(mx, mz) || 1, w = drift(p.x, p.z, mx / m, mz / m, Math.min(top, Math.hypot(vx, vz))); if (w) { const l = Math.hypot(w.x, w.z) || 1, nx = w.x / l, nz = w.z / l, now = vx * nx + vz * nz; if (now < l) { const k = Math.min(1, h * 45); vx += nx * (l - now) * k; vz += nz * (l - now) * k } } }
     // ---- move, collide, stand
     const ox = p.x, oz = p.z; p.x += vx * h; p.z += vz * h; p.y += vy * h
     refresh(); const yy = vy <= 0 ? Math.max(p.y, p.y - vy * h) : p.y, up1 = grounded ? 0.25 : 0.03; push(p, R, near, sp, yy, up1, Math.max(3 * h, Math.hypot(vx, vz) * h * 1.25), W.set(ox, 0, oz), glide); sp.clamp(p)

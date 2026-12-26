@@ -11,6 +11,7 @@ import { OPENINGS, SIDES, SPOTS, ROOMS, inRoom, owned, room, roomAt, sideOrigin,
 import { ceilAt } from './shell.ts'
 import { snaps } from './art.ts'
 import { decor } from './decorate.ts'
+import { hangSigns } from './signs.ts'
 import { flick, hangSwitches, nextSwitch, switches } from './switch.ts'
 import { expand, openPlan } from './rooms.ts'
 import { openCamera } from './photo.ts'
@@ -90,7 +91,7 @@ function sync() {
   add(0, 0, 6.2, 1.5, () => 'Go outside', () => { music(null); void ctx.enter('world', -8, 68, 0) }, 1); if (owned.has('attic')) { add(SPOTS.stairFoot.x, 0, SPOTS.stairFoot.z, 1.1, () => 'Up to the attic', () => go(SPOTS.atticIn), 1); add(SPOTS.attic.x - 0.9, 0, SPOTS.attic.z, 1.2, () => 'Down to the hall', () => go({ x: -1.75, z: 1.9, yaw: 0 }), 1) } else add(SPOTS.stairFoot.x, 0, SPOTS.stairFoot.z, 1.1, () => 'Plan a room upstairs', () => openPlan(ctx, 'attic'))
   if (owned.has('cellar')) { add(SPOTS.cellarDoor.x, 0, SPOTS.cellarDoor.z, 1.0, () => 'Down to the cellar', () => go(SPOTS.cellarIn), 1); add(SPOTS.cellar.x + 0.8, 0, SPOTS.cellar.z, 1.2, () => 'Up to the hall', () => go({ x: -0.3, z: -1.7, yaw: Math.PI / 2 }), 1) } else add(SPOTS.cellarDoor.x, 0, SPOTS.cellarDoor.z, 1.0, () => 'Try the cellar door', () => openPlan(ctx, 'cellar'))
   for (const o of OPENINGS) if (o.b && o.alt && owned.has(o.a) && !owned.has(o.b)) { const r = room(o.a), [ox, oz] = sideOrigin(r, o.side), [x, z] = toWorld({ x: ox, z: oz, r: SIDES[o.side].yaw }, toU(r, o.side, o.c), 0.3), id = o.b; add(x, 0, z, 1.3, () => `Picture a ${cap(room(id).name)} here`, () => openPlan(ctx, id), -1, undefined, o.a) }
-  hangSwitches(); for (const s of switches) add(s.x, 0, s.z, 1.05, () => nextSwitch(s.room)?.say ?? null, () => flick(s.room), 0.02, undefined, s.room)
+  hangSigns(); hangSwitches(); for (const s of switches) add(s.x, 0, s.z, 1.05, () => nextSwitch(s.room)?.say ?? null, () => flick(s.room), 0.02, undefined, s.room)
   for (const p of home.items) { const f = furn(p), R = (d: number) => Math.max(0.9, Math.hypot(f.size[0], f.size[2]) / 2 + d), at = (pr: () => string | null, on: () => void, k = 0, d = 0.75) => add(p.x, p.y, p.z, f.kind === 'ceiling' ? 1.1 : R(d), pr, on, k, undefined, p.room)
     if (f.bed && p.room === 'lighthouse') continue
     if (f.bed) { at(() => ctx.clock.hour > 6 && ctx.clock.hour < 17.5 ? ctx.clock.hour < 13 ? 'Have a nap' : 'Nap until the lamps are lit' : 'Sleep until morning', () => void sleep(p), 0.1); beds.push([mine[mine.length - 1], p]) }

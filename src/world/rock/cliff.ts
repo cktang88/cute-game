@@ -4,6 +4,7 @@
  *                                                         lays turf on the treads, casts shadow and makes every block as solid as it looks
  *   settle(ctx, group, 'name', spots, { palette })        loose stones: spots of [x, z, size, height of the middle above the ground]
  */
+import { seeThrough } from '../../critters/veil.ts'
 import { paintGrain } from './grain.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
@@ -27,7 +28,7 @@ function levels(ctx: Ctx, parts: Mesh[] | Packed, far: number[], mat: THREE.Mate
   return m
 }
 function* draw(ctx: Ctx, grp: THREE.Object3D, name: string, blocks: Block[], tiles: number[][], o: Dress): Generator<void, void> {
-  const low = ctx.quality === 'low', mat = stoneMaterial(o.palette ?? PALETTES.valley, o.mossy ?? .55, o.wet), grass = turfMaterial(), leaf = turfMaterial(true)
+  const low = ctx.quality === 'low', mat = seeThrough(stoneMaterial(o.palette ?? PALETTES.valley, o.mossy ?? .55, o.wet)) /* critters: opens between the lens and the hero */, grass = turfMaterial(), leaf = turfMaterial(true)
   const shade = mesh() // the far level drawn in a little casts the shadow
   for (const [i, t] of tiles.entries()) {
     if (!t.length) continue; yield; const only = new Set(t.map(k => blocks[k])), far = mesh(); yield* skinSlowly(blocks, 2, heightAt, far, only); const b0 = shade.P.length / 3; far.P.forEach((v, k) => { shade.P.push(v - far.N[k] * .14); shade.N.push(far.N[k]) }); for (const s of far.S) shade.S.push(s); for (const k of far.I) shade.I.push(k + b0)
