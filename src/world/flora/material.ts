@@ -98,6 +98,8 @@ bool dapple(vec3 p){ vec3 u = normalize(cross(uSunDir, vec3(.31,.02,.95))), v = 
 float patchy(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); vec4 a = vec4(0.); for (int k = 0; k < 4; k++) { vec2 o = vec2(float(k&1), float(k>>1)); vec3 q = i+vec3(o,0.); a[k] = mix(fract(sin(dot(q,vec3(12.99,78.23,37.72)))*4375.5), fract(sin(dot(q+vec3(0,0,1),vec3(12.99,78.23,37.72)))*4375.5), f.z); } return mix(mix(a.x,a.y,f.x), mix(a.z,a.w,f.x), f.y); }
 void lodDiscard(){ if (vFade.y > .999 && vFade.x < .001) return; float n = .1+.8*patchy(vWp*1.7); if (n >= vFade.y || n < vFade.x) discard; }`
 
+/** Snow has one blue in the shade, near or far, whatever green stands round it. */
+export const SNOW_SHADE = 'float l = dot(outgoingLight, vec3(.25,.65,.1)); outgoingLight = mix(l*vec3(.88,1.04,1.2)*1.1, outgoingLight, smoothstep(.28,.72,l)*(1.-uNight))*vec3(1.03,.95,1.12);'
 /** Trunks and boughs dissolve close to the lens, and where they stand between it and the player, as leaves and house walls do (critters, for the camera). */
 const BARK_VEIL = /* glsl */`
 void barkVeil(){ vec3 d = vWp-cameraPosition, p = uPlayer.xyz+vec3(0.,.5,0.)-cameraPosition; float L = length(p); if (L > 10.) return; float t = dot(d,p)/max(L*L,.01), r = length(d-p*t);
@@ -171,7 +173,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
           if (mode < 1.5) bump *= (1.-.6*mossy)*(1.-.25*uNight);
           gThin = max(mossy*.25, .16); gWrap = mossy*.3; if (mode < 1.5) gRim = .35; }
         diffuseColor.rgb = alb;`)
-      .replace('#include <opaque_fragment>', /* glsl */`if (abs(vInfo.y-4.25) < .1) { float l = dot(outgoingLight, vec3(.25,.65,.1)); outgoingLight = mix(l*vec3(.88,1.04,1.2)*1.1, outgoingLight, smoothstep(.28,.72,l)*(1.-uNight))*vec3(1.03,.95,1.12); } // snow has one blue in the shade, whatever green stands round it
+      .replace('#include <opaque_fragment>', /* glsl */`if (abs(vInfo.y-4.25) < .1) { ${SNOW_SHADE} } // snow has one blue in the shade, whatever green stands round it
 #include <opaque_fragment>`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEmit;')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal + bump); if (uNight > 0. && vInfo.x < .5 && vInfo.y < 1.) normal = normalize(mix(normal, normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), .92*uNight)); vec3 nonPerturbedNormal = normal;')

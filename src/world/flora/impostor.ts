@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 import { squeeze } from '../../core/squeeze.ts'
 import { uniforms, WIND_GLSL } from '../../core/uniforms.ts'
-import { COMMON_FRAG, CROWN_LIGHT, NOISE_GLSL, shared } from './material.ts'
+import { COMMON_FRAG, CROWN_LIGHT, NOISE_GLSL, SNOW_SHADE, shared } from './material.ts'
 import { CROWN_GLSL } from './crownlight.ts'
 
 const SIDES = 8, VIEWS = SIDES + 1, SHAPES = 24, TILT = 0.17
@@ -33,7 +33,7 @@ void main(){ if (vP.y < -.1) discard; vec3 n = normalize(vN); // nothing below g
   if (vI.y > 5.99) { vec3 b = pow(abs(n), vec3(5.)); b /= b.x+b.y+b.z; tone = tri(vP*.36, b).r; if (tone < 1.02-1.6*dot(uD,n)) discard; tone = clamp(.6+(tone-.56)*1.9, .12, 1.); }
   else if (vI.y > 4.9) { if (tx.a < .5) discard; tone = (tone + (tx.g-.5)*.16)*(.72+.5*fract(vH*7.3)); }
   vec2 nn = vec2(dot(n,uR), dot(n,uU));
-  if (abs(vI.y-4.25) < .1) { o0 = vec4(0., nn*.5+.5, 1.); o1 = vec4(sqrt(clamp(vC.rgb*vec3(.54,.55,.60)*mix(.5,1.,vC.a)*mix(.72,1.,smoothstep(-.2,.7,n.y)),0.,1.)), 1.); }
+  if (abs(vI.y-4.25) < .1) { o0 = vec4(.055, nn*.5+.5, 1.); o1 = vec4(sqrt(clamp(vC.rgb*vec3(.54,.55,.60)*mix(.5,1.,vC.a)*mix(.72,1.,smoothstep(-.2,.7,n.y)),0.,1.)), 1.); }
   else if (vI.y < 4.9 || tuft) { float m = smoothstep(.62,.85,1.-vC.a+(fnoise(vP*2.3)-.5)*.5+n.y*.2); vec3 c = mix(tx.rgb*vC.rgb*mix(.8,1.35,tx.g), mix(vec3(.05,.09,.025),vec3(.16,.22,.05),fnoise(vP*5.)), tuft ? .8 : m*.45); c *= mix(.45,1.,smoothstep(-.05,.6,vP.y))*mix(1.,.3,smoothstep(.22,.5,vP.y/(uBox.z+uBox.y))); c *= min(1., .3/max(.01, dot(c, vec3(.3,.59,.11)))); // and pale bark does not shout through the haze
     // limbs stand in the shade of their crown
     o0 = vec4(0., nn*.5+.5, 1.); o1 = vec4(sqrt(clamp(c,0.,1.)), 1.); }
@@ -96,16 +96,17 @@ function cardMaterial(A: Atlas, lod: number[]): THREE.Material {
     Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uSunColor: uniforms.uSunColor }, shared, { uLod: { value: new THREE.Vector4(...lod) }, uBox: { value: A.box }, uKind: { value: A.kind }, uT0: { value: A.t0 }, uT1: { value: A.t1 }, uTile: { value: A.size }, uSlots: { value: A.slots } })
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CARD_V).replace('#include <begin_vertex>', 'vec3 transformed = cardPos(); vWp = transformed;')
       .replace('#include <shadowmap_vertex>', '#if defined( USE_SHADOWMAP )\n worldPosition.xyz += uSunDir*iPos.w*7.;\n #endif\n #include <shadowmap_vertex>')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.), gEmit = vec3(0.);\n' + COMMON_FRAG + NOISE_GLSL + CROWN_GLSL + CARD_F)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; float snowy = 0.; vec3 gGlow = vec3(1.), gEmit = vec3(0.);\n' + COMMON_FRAG + NOISE_GLSL + CROWN_GLSL + CARD_F)
       .replace('#include <map_fragment>', /* glsl */`
         // The card arrives leaf patch by leaf patch, not in a screen of dots.
         if (vFade.x > .002 && fnoise(vec3(vCard*4.5,vInfo.z*40.))*.8+.1 < vFade.x || fnoise(vec3(vCard*2.,vInfo.z*40.))*.8+.1 >= vFade.y) discard; vec2 su = vCard/vHalf.xy*.5+.5, tu = vec2(vCard.x*cos(vHalf.z)+vCard.y*sin(vHalf.z), vCard.y*cos(vHalf.z)-vCard.x*sin(vHalf.z))/vHalf.x*.5+.5, dx = dFdx(su), dy = dFdy(su);
         float lod = clamp(.5*log2(max(dot(dx,dx),dot(dy,dy))*uTile*uTile)-.8, 0., 4.5), top = vSee.w; vec4 a = vec4(0.), b = vec4(0.);
         tile(su, vSee.x, (1.-vSee.z)*(1.-top), lod, a, b); tile(su, vSee.y, vSee.z*(1.-top), lod, a, b); tile(tu, ${SIDES}., top, lod, a, b);
         if (a.a < .46) discard; a.rgb /= a.a; b /= a.a; vec2 nn = a.yz*2.-1.; vec3 wn = normalize(vR*nn.x + vU*nn.y + vD*sqrt(max(.02,1.-dot(nn,nn)))), alb;
-        if (a.x < .1) { alb = b.rgb*b.rgb; gAo = 1.; gThin = .16; gEmit = alb*(uSkyColor*vec3(.42,.38,.36)+uSunColor*vec3(.09,.075,.05))*(1.-.93*uNight); }
+        if (a.x < .1 || (a.x < .2 && min(b.r,b.b) > .52 && b.b > b.g)) { alb = b.rgb*b.rgb; gAo = 1.; gThin = .16; gEmit = alb*(uSkyColor*vec3(.42,.38,.36)+uSunColor*vec3(.09,.075,.05))*(1.-.93*uNight); if (a.x > .025) { snowy = 1.; gEmit = vec3(0.); gThin = 0.; gWrap = .3; } }
         else crownTexel(a.x < .29 ? .42 : clamp((a.x-.3)/.7,0.,1.), vec2(0.), vec4(turn((b.rgb-.5)/.36, vCol.a), b.a), alb, gAo);
         diffuseColor.rgb = alb*(1.-.3*uNight);`)
+      .replace('#include <opaque_fragment>', `if (snowy > .5) { ${SNOW_SHADE} }\n#include <opaque_fragment>`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEmit;')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix*vec4(wn,0.)).xyz); vec3 nonPerturbedNormal = normal;')
       .replace('#include <lights_lambert_pars_fragment>', CROWN_LIGHT)
