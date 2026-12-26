@@ -23,8 +23,8 @@ export { NATURE, PIECES, SCENES, type Scene } from './library.ts'
 export { soundAt } from './works.ts'
 const v = new THREE.Vector3(), right = new THREE.Vector3(), falls = poi('falls'), grotto = poi('grotto'), village = poi('village'), /** where the bell hangs (explore/places/bell.ts) */ BELFRY = new THREE.Vector3(-54, 33, -93)
 /** Sounds that carry further than their few metres. */
-const FAR: Partial<Record<Sound, number>> = { 'wagon-bell': 22, bell: 140 }
-const GAP: Partial<Record<Sound, number>> = { 'ui-hover': 0.05, collect: 0.045, 'step-grass': 0.08, 'step-dirt': 0.08, 'step-stone': 0.08, 'step-wood': 0.08, coin: 0.05, done: 0.6, letter: 3, splash: 0.2, discover: 2 }
+const FAR: Partial<Record<Sound, number>> = { 'wagon-bell': 22, bell: 140, ask: 60, answer: 1200, 'mirror-wake': 60, 'sea-in': 90 }
+const GAP: Partial<Record<Sound, number>> = { 'ui-hover': 0.05, collect: 0.045, 'step-grass': 0.08, 'step-dirt': 0.08, 'step-stone': 0.08, 'step-sand': 0.08, 'step-snow': 0.08, crab: 0.18, 'step-wood': 0.08, coin: 0.05, done: 0.6, letter: 3, splash: 0.2, discover: 2 }
 export interface AudioExtra extends AudioApi { update(ctx: Ctx, dt: number): void; collect(at?: THREE.Vector3): void; /** 0..1; the house stream may set it. Default: a fire is lit indoors. */ fire: number; engine: Engine | null; /** which scene's music is heard */ readonly tune: Scene | null; readonly piece: PieceId | null
   /** Developer mode: this piece, now; or one bed alone. null: back to the valley. */ hear(id: PieceId | null): void; solo(b: Bed | null): void; /** one recorded sound, plainly */ shot(s: Shot): void; remix(): void; /** the recordings heard just now, with their level */ beds(): [string, number][] }
 /** How far to move the little bells so that they sit in the scale of what is playing: its own, or the one a fifth up, whichever is nearer. */
@@ -82,5 +82,7 @@ export function makeAudio(ctx: Ctx): AudioExtra {
     const l = leads.list(), n = l.filter(x => x.unread).length, title = document.documentElement.classList.contains('at-title'); if (post >= 0 && n > post && !title && ctx.time - letterT > 5) { letterT = ctx.time; go('letter', { volume: 0.8 }) } post = n
     for (const x of l) { let k = 0; try { for (const s of x.steps?.() ?? []) k += s.done ? 1000 : parseInt(s.count ?? '') || 0 } catch { continue } const was = far.get(x.id); far.set(x.id, k); if (x.state === 'open' && was !== undefined && k > was && !title) setTimeout(() => go('done', { volume: 0.8 }), 450) }
   })
+  // the lantern crabs (critters/creatures/crabs.ts) have found their order
+  ctx.events.on('crabs-lined', ({ order }) => { const c = order[order.length >> 1] as { x?: number; y?: number; z?: number } | undefined; if (c?.x !== undefined) go('crab-row', { at: new THREE.Vector3(c.x, c.y, c.z) }) })
   musicDev(api); (window as any).__audio = api; return api
 }

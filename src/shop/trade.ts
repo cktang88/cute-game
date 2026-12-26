@@ -27,6 +27,7 @@ const at = (x: number, y: number, z: number) => new THREE.Vector3(STALL.x + x, Y
 for (const [x, z, h, p] of [[STALL.x - 0.9, STALL.z + 1.75, 1.8, 0.5], [86.2, 98.3, 1.5, 0.4], [74.9, 99.1, 1.7, 0.45], [77.4, 108.4, 1.6, 0.4]]) lamp(x, heightAt(x, z) + h, z, '#ffbe6e', 0.01, p)
 let Y = 0, model: THREE.Object3D | null = null; const shown: (THREE.Group | null)[] = Array(14).fill(null), ids: string[] = Array(14).fill(''), cols: Collider[] = [], R = rng(777)
 export const open = (i: number) => SPOTS[i].tier <= S.tier
+/** for looking at: where each thing on the stall stands */ export const wareAt = () => shown.flatMap(g => g ? [g.position.clone()] : [])
 export const fairOf = (ctx: Ctx, id: string) => Math.max(1, ctx.items.get(id).value)
 
 // ---------------------------------------------------------------- what stands on it
@@ -171,7 +172,7 @@ function awayTick(ctx: Ctx) {
 }
 
 // ---------------------------------------------------------------- looking after it
-const CSS = `.shop-tend { display: flex; flex-direction: column; gap: 14px } .shop-tend .slots { display: grid; gap: 6px } .shop-tend .slots .cell .n { background: var(--accent); color: var(--accent-ink) }
+const CSS = `.shop-tend { display: flex; flex-direction: column; gap: 14px; min-height: min(576px, calc(100vh - 130px)) } .shop-tend > .striker { margin-top: auto } .shop-tend .slots { display: grid; gap: 6px } .shop-tend .slots .cell .n { background: var(--accent); color: var(--accent-ink) }
 .shop-tend .fair { display: flex; justify-content: space-between; align-items: baseline } .shop-tend .fair b { font: 400 22px/1 var(--font-display) } .shop-tend .cell.locked { opacity: .5 }`
 let styled = false
 const NUM = ['Nobody', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Everybody']

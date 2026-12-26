@@ -1,7 +1,7 @@
 /** Wild gathering: what grows where, when it comes back, and what happens when you take it. */
 import * as THREE from 'three'
 import type { Ctx, Interactable, System } from '../core/types.ts'
-import { forestAt, heightAt, HALF, inBounds, lakeDistAt, meadowAt, normalAt, pathCurves, pathDist, poi, POIS, riverDistAt, rng, slopeAt, smooth, waterAt } from '../world/layout.ts'
+import { asItWas, cleared, forestAt, heightAt, HALF, inBounds, lakeDistAt, meadowAt, normalAt, pathCurves, pathDist, poi, POIS, riverDistAt, rng, slopeAt, smooth, waterAt } from '../world/layout.ts'
 import { stampContact } from '../world/contact.ts'
 import { clearGround, treeList } from '../world/flora/api.ts'
 import { removeShrubs } from '../world/flora/scatter.ts'
@@ -250,7 +250,7 @@ export const wildSystem: System = {
   name: 'gather-wild',
   async setup(c) {
     nightFlowers((x, z, r, add) => { const cx = Math.floor((x + HALF) / CELL), cz = Math.floor((z + HALF) / CELL); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const q of grid.get((cx + i) * 64 + cz + j) ?? []) if (q.on && (q.id === 'evening-primrose' || q.id === 'moonbell' || q.id === 'moon-melon') && Math.hypot(q.x - x, q.z - z) < r) add(q.x, q.y + 0.55, q.z) })
-    ctx = c; await setupOrchard(c); c.items.register(fruitDefs()); plants = new Batch('gather:finds', true); woods = new Batch('gather:trees', true, true); halo.name = 'gather:halo'; c.spaces.world.scene.add(plants.group, woods.group, halo); place(); for (const s of big) if (s.kind === 'tree') standing(s); for (const s of spawns) if (s.kind === 'item' || s.kind === 'patch') wear(s.x, s.z, 1.5, s.id === 'daisy' || s.id === 'poppy' ? 0.6 : 0.42, 0.03)
+    ctx = c; await setupOrchard(c); c.items.register(fruitDefs()); plants = new Batch('gather:finds', true); woods = new Batch('gather:trees', true, true); halo.name = 'gather:halo'; c.spaces.world.scene.add(plants.group, woods.group, halo); asItWas(place); for (const l of [spawns, big, ...grid.values()]) for (let i = l.length; i--;) if (cleared(l[i].x, l[i].z)) l.splice(i, 1); for (const s of big) if (s.kind === 'tree') standing(s); for (const s of spawns) if (s.kind === 'item' || s.kind === 'patch') wear(s.x, s.z, 1.5, s.id === 'daisy' || s.id === 'poppy' ? 0.6 : 0.42, 0.03)
     c.save.slice<{ back: [string, number][]; half?: [string, number[]][]; drops?: [string, number, number, number][] }>('wild', { save: () => ({ back: spawns.filter(s => s.back > c.clock.day).map(s => [s.key, s.back]), half: big.filter(s => s.on && s.fruit!.includes(0)).map(s => [s.key, s.fruit!]), drops: [...drops].map(d => [d.id, +d.m.position.x.toFixed(2), +d.m.position.z.toFixed(2), d.m.scale.x]) }), load: d => {
       const by = new Map(spawns.map(s => [s.key, s])); for (const [k, b] of d.back) { const s = by.get(k); if (s) { s.back = b; s.on = false; s.fruit?.fill(0) } } for (const [k, f] of d.half ?? []) { const s = by.get(k); if (s?.fruit?.length === f.length) s.fruit = f }
       for (const [id, x, z, s] of d.drops ?? []) if (c.items.has(id)) dropFruit(id, new THREE.Vector3(x, heightAt(x, z) + 0.4, z), s); dirty = true } })

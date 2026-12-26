@@ -2,7 +2,7 @@
 import { puzzle, use } from '../site.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
-import { GORGE, heightAt, pathDist, POIS, riverCurve, rng, slopeAt } from '../../world/layout.ts'
+import { asItWas, GORGE, heightAt, pathDist, POIS, riverCurve, rng, slopeAt } from '../../world/layout.ts'
 import { clearGround, shakeTree, treeList } from '../../world/flora/api.ts'
 import { removeShrubs } from '../../world/flora/scatter.ts'
 import { Batch, type P3, Place, mix3, n3, rgb, sag, spline } from '../kit.ts'
@@ -29,10 +29,11 @@ const say = (m: string) => C.ui.toast(m, { kind: 'info' })
 const cols = new Map<string, { x: number; z: number; r: number }[]>()
 function busy(x: number, z: number, r: number) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const c of cols.get(`${Math.floor(x / 12) + i},${Math.floor(z / 12) + j}`) ?? []) if (Math.hypot(c.x - x, c.z - z) < c.r + r) return true; return false }
 /** Nearest patch of level, dry, empty ground to a wish. */
-function find(x: number, z: number, r: number, steep: number, off: number, sun = 0): [number, number] | null {
+const find = (...a: Parameters<typeof seek>) => asItWas(() => seek(...a)) // on the ground before the passes were cut, so no place moves
+function seek(x: number, z: number, r: number, steep: number, off: number, sun = 0): [number, number] | null {
   for (let k = 0; k < (steep === .12 ? 60 : 420); k++) { const a = k * 2.39996, d = Math.sqrt(k) * 1.35, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (Math.hypot(X, Z) > 222 || taken.some(t => Math.hypot(t[0] - X, t[1] - Z) < t[2] + r + 1) || busy(X, Z, r * .82) || pathDist(X, Z) < r + off || heightAt(X, Z) < 1.1 || slopeAt(X, Z) > steep || sun && woods.some(t => Math.abs(t.x - X) < 14 && Math.hypot(t.x - X, t.z - Z) < Math.min(9, t.height * .42) * sun + r * .5) || POIS.some(q => q.flatR && Math.hypot(q.x - X, q.z - Z) < q.flatR * .9)) continue
     let lo = 1e9, hi = -1e9; for (let q = 0; q < 6; q++) { const h = heightAt(X + Math.cos(q * 1.047) * r * .8, Z + Math.sin(q * 1.047) * r * .8); lo = Math.min(lo, h); hi = Math.max(hi, h) } if (hi - lo > steep * r * 2.6 || lo < .8) continue; return [X, Z] }
-  return sun > .5 ? find(x, z, r, steep, off, .5) : sun ? find(x, z, r, steep, off) : null
+  return sun > .5 ? seek(x, z, r, steep, off, .5) : sun ? seek(x, z, r, steep, off) : null
 }
 function at(id: string, x: number, z: number, r: number, yaw: number | 'path', f: (s: Spot) => void, o: { steep?: number; off?: number; clear?: number; exact?: boolean; shade?: boolean } = {}) {
   const q: [number, number] | null = o.exact ? [x, z] : find(x, z, r, o.steep ?? .09, o.off ?? 2.6, o.shade ? 0 : 1); if (!q) { console.warn('[explore] no room for', id); return } const [X, Z] = q; taken.push([X, Z, r]); clearGround(X, Z, o.clear ?? r * .75); removeShrubs(X, Z, r + 1.9); if (r > .6) C.spaces.world.colliders.add({ kind: 'circle', x: X, z: Z, r: r * .75, y0: -99, y1: -98 }) // blocks nobody; tells later planting to keep out

@@ -10,7 +10,7 @@
 import type { Emitter } from './events.ts'
 import type { SaveApi } from './types.ts'
 export interface Spot { x: number; z: number; /** metres: a search area rather than a point */ r?: number; /** another space than the valley, e.g. 'house' */ space?: string }
-export interface Step { /** plain and short, a verb first: 'Clear the branches out of the race' */ text: string; done: boolean; /** '2 of 3' */ count?: string; at?: Spot | null }
+export interface Step { /** plain and short, a verb first: 'Clear the branches out of the race' */ text: string; done: boolean; /** '2 of 3' */ count?: string; at?: Spot | null; /** out of reach for now, and what is missing, with a way to come by it: '75 petals short. The stall, a notice, or Fennimore.' Such a lead is not picked for the player, and steps down when it gets so; empty once it can be done */ short?: string }
 export type LeadStatus = 'hidden' | 'new' | 'open' | 'done'
 export interface LeadDef {
   id: string; /** what it is, plainly: 'The stopped waterwheel' */ title: string; /** the neighbour it is about */ who?: string
@@ -23,21 +23,27 @@ export interface LeadDef {
 export interface Lead extends LeadDef { state: LeadStatus; step: Step | null; spot: Spot | null; /** its letter has not been opened */ unread: boolean }
 const all = new Map<string, Lead>(), read = new Set<string>(), subs = new Set<() => void>()
 let events: Emitter | null = null, followed: string | null = null, /** the player said: nothing, thank you */ none = false, /** chosen for the player, not by them */ auto = false, key = '', t = 0, ready = false
+/** Those that were out of reach at the last look: one the player picks even so is left alone. */
+const stuck = new Set<string>(), can = (l: Lead) => !l.step?.short
 const rank = (l: Lead) => (l.state === 'open' ? 0 : l.state === 'new' ? 10 : 20) + (l.main ? 0 : 5)
 const tell = () => subs.forEach(f => { try { f() } catch (e) { console.error('[leads]', e) } })
 function look() {
   const news: [string, LeadStatus][] = []
   for (const l of all.values()) try {
-    const s = l.status(), steps = s === 'open' || s === 'new' ? l.steps?.() ?? [] : []; l.step = steps.find(q => !q.done) ?? null; l.spot = s === 'open' || s === 'new' ? l.step?.at ?? l.at() : null
+    const s = l.status(), steps = s === 'open' || s === 'new' ? l.steps?.() ?? [] : []; l.step = steps.find(q => !q.done) ?? null; l.spot = s === 'open' || s === 'new' ? l.step?.at ?? l.at() : null; if (l.spot) l.spot = leads.nearer?.(l) ?? l.spot
     if (s !== l.state) { l.state = s; news.push([l.id, s]) } l.unread = s === 'new' && !!l.letter && !read.has(l.id)
   } catch (e) { console.error('[lead]', l.id, e) }
   const f = followed ? all.get(followed) : null; if (f && (f.state === 'done' || f.state === 'hidden')) followed = null
-  if (auto && !none && f && !f.main && leads.list().some(l => l.main && l.state !== 'done')) followed = null // a side job was only ever a stand-in
-  if (!followed && !none) { auto = true; followed = (leads.list().find(l => l.main && l.state !== 'done') /* the story before a side job, even if its letter is still shut */ ?? leads.list().find(l => l.state === 'open' || l.state === 'new' && !l.unread))?.id ?? null }
-  const k = [...all.values()].map(l => `${l.id},${l.state},${l.unread},${l.step?.text},${l.step?.count},${l.spot?.x},${l.spot?.z},${l.spot?.r},${l.spot?.space}`).join('|') + followed
+  if (followed && f && !can(f) && (auto || !stuck.has(f.id)) && leads.list().some(l => l !== f && can(l) && (l.state === 'open' || l.state === 'new' && !l.unread))) followed = null // never on top while there is nothing to be done about it
+  stuck.clear(); for (const l of all.values()) if (!can(l)) stuck.add(l.id)
+  if (auto && !none && f && !f.main && leads.list().some(l => l.main && l.state !== 'done' && can(l))) followed = null // a side job was only ever a stand-in
+  if (!followed && !none) { auto = true; followed = (leads.list().find(l => l.main && l.state !== 'done' && can(l)) /* the story before a side job, even if its letter is still shut */ ?? leads.list().find(l => can(l) && (l.state === 'open' || l.state === 'new' && !l.unread)) ?? leads.list().find(l => l.main && l.state !== 'done'))?.id ?? null }
+  const k = [...all.values()].map(l => `${l.id},${l.state},${l.unread},${l.step?.text},${l.step?.count},${l.step?.short},${l.spot?.x},${l.spot?.z},${l.spot?.r},${l.spot?.space}`).join('|') + followed
   if (k === key) return; key = k; tell(); if (ready) for (const [id, state] of news) events?.emit('lead', { id, state })
 }
 export const leads = {
+  /** The very thing to handle next, once the player is near enough to see it (explore/site.ts): the mark sits on it, not on the middle of its place. */
+  nearer: null as null | ((l: Lead) => Spot | null),
   add(d: LeadDef) { all.set(d.id, { ...d, state: 'hidden', step: null, spot: null, unread: false }) },
   get: (id: string) => all.get(id) ?? null,
   /** Under way first, then new; the main story before the rest. Without a state: everything that is not hidden. */

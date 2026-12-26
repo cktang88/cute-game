@@ -1,11 +1,11 @@
 import type { Villager } from './types.ts'
 
 export const TILLY: Villager = {
-  id: 'tilly', name: 'Tilly', role: 'Miller', note: 'Grinds slowly. Has never been late, because she has never said when.', speed: 1.15, purse: 0.45,
+  id: 'tilly', name: 'Tilly', role: 'Miller', note: 'Grinds slowly. Will not be hurried, and has been asked.', speed: 1.15, purse: 0.45,
   look: { species: 'badger', base: '#7c7d80', belly: '#f4f1ea', accent: '#1f1e22', eyes: '#3a2418', size: 1.14, fluff: 0.75, scarf: 'mustard' },
   home: { x: 104, z: 170, yaw: 3.1 }, day: [{ h: 0, at: 'home', do: 'home' }, { h: 6, at: 'mill', do: 'work' }, { h: 10.5, at: 'millview', do: 'sit' }, { h: 11.5, at: 'mill', do: 'work' }, { h: 14.5, at: 'green', do: 'look' }, { h: 16.5, at: 'bettony', do: 'look' }, { h: 18.5, at: 'millview', do: 'sit' }, { h: 21, at: 'home', do: 'home' }],
   taste: { gems: { jade: 0.2, amethyst: 0.5, quartz: 0.1, sunopal: -0.3 }, metal: { silver: 0.35, gold: -0.25, grass: 0.1 }, form: { brooch: 0.3, bracelet: 0.2, circlet: -0.3 }, detail: { bamboo: 0.25, plain: 0.35, filigree: -0.3 }, setting: { rim: 0.15, unseen: -0.1 }, finish: { old: 0.2, kingfisher: -0.1 }, goods: ['apple', 'chestnut', 'pear', 'sunflower'] },
-  hello: ['You are the one in Ansel\'s house.', 'I am Tilly. That is the mill. We have been together a long time.', 'I expect I will like you. It usually takes me about a year.'],
+  hello: ['You are the one in Ansel\'s house.', 'I am Tilly. I have the mill, up on the hill. We have been together a long time.', 'I expect I will like you. It usually takes me about a year.'],
   small: ['Mm.', 'Still here.', 'I am having a stand.', 'There is a sack here with a hole in it.'],
   talks: [
     { id: 't1', if: w => w.mendedAgo('mill') >= 0, say: ['People say the mill is slow.', 'It is exactly as fast as the wind. I have never heard anyone call the wind slow.'], ask: [['I wouldn\'t dare.', ['happy|No. It has a long reach.'], 1], ['It\'s a bit slow, though.', ['Yes.', 'smug|You waited, though.'], 2]] },

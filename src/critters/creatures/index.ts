@@ -1,16 +1,18 @@
 /** The curious creatures of the wide country. Each land's maker calls the ones that live there; until then they can be met in developer mode. */
-import { KEEPERS, speciesDef } from '../species.ts'
+import { KEEPER_LOOKS } from '../species.ts'
 import type { CritterRig, Ctx, System } from '../../core/types.ts'
 import { dev } from '../../core/dev.ts'
-import { heightAt } from '../../world/layout.ts'
+import { heightAt, waterAt } from '../../world/layout.ts'
 import { crabLamps, createCrabs, type Crabs } from './crabs.ts'
 import { createMossback, type Mossback } from './mossback.ts'
+import { createFrogs, type Frogs } from './frogs.ts'
+export { createFrogs, type Frogs, type Frog, type FrogOptions } from './frogs.ts'
 export { createMossback, type Mossback } from './mossback.ts'
 export { createCrabs, type Crabs, type SmallLight, type LightKind } from './crabs.ts'
 
 type Critter = CritterRig & { dispose(): void }
 const row: Critter[] = []
-let trial: Crabs | null = null, hill: Mossback | null = null
+let trial: Crabs | null = null, hill: Mossback | null = null, choir: Frogs | null = null
 /** A moss-back asleep at the edge of Hushwood. */
 export function tryMossback(ctx: Ctx, x = -60, z = 20, yaw = 1) { hill?.dispose(); return hill = createMossback(ctx, { x, z, yaw, r: 60 }) }
 /** Seven crabs on the sand of the lake, with a row to stand in and three lights to find. */
@@ -19,18 +21,26 @@ export function tryCrabs(ctx: Ctx, x = 42.5, z = -31.6) {
   trial = createCrabs(ctx, { x, z, r: 6, count: 7, row: { x0: x - gz * 3, z0: z + gx * 3, x1: x + gz * 3, z1: z - gx * 3 }, awake: () => 1 })
   trial.light(x + 1, z + 1, 5, 'jar'); trial.light(x - 1.4, z + 0.6, 1, 'glass'); trial.light(x + 0.2, z - 1.2, 3, 'candle'); return trial
 }
+/** Five bell frogs on lily pads by the lake shore, out of tune. */
+export function tryFrogs(ctx: Ctx, x = 40, z = -33.5) {
+  choir?.dispose(); const seats: { x: number; z: number }[] = []; for (let r = 0; r < 9 && seats.length < 5; r += 0.5) for (let a = 0; a < 6.28 && seats.length < 5; a += 0.5 / Math.max(0.5, r)) { const X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, d = waterAt(X, Z) - heightAt(X, Z); if (d > 0.1 && d < 0.34 && seats.every(s => Math.hypot(s.x - X, s.z - Z) > 0.95)) seats.push({ x: X, z: Z }) }
+  return choir = createFrogs(ctx, { seats, notes: [7, 0, 16, 4, 12].slice(0, seats.length), awake: () => 1 })
+}
 export const creatureSystem: System = {
   name: 'creatures',
   setup(ctx) {
     crabLamps()
     dev({ group: 'Creatures', label: 'Lantern crabs, on the lake shore', find: 'saltings crab light', state: () => trial ? `${trial.crabs.length} crabs, ${trial.lights.size} lights${trial.order() ? ', in a row' : ''}` : 'Nobody called', actions: {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', 42.5, -31.6, -1.35); else c.player.teleport(42.5, -31.6, -1.35); tryCrabs(c, 40, -31) }, 'One more light': () => { trial?.light(ctx.player.position.x, ctx.player.position.z, 1 + Math.floor(Math.random() * 6), (['candle', 'jar', 'glass'] as const)[Math.floor(Math.random() * 3)]) }, 'Send them home': () => { trial?.dispose(); trial = null } } })
-    dev({ group: 'Creatures', label: 'The six keepers, in a row', find: 'puffin sloth beaver cow koala bear lands', state: () => row.length ? 'Here' : 'Nobody called', actions: { Call: c => {
+    dev({ group: 'Creatures', label: 'The seven keepers, in a row', find: 'pell hobday hatch weir tamsin umber edda puffin sloth beaver cow koala bear lands', state: () => row.length ? 'Here' : 'Nobody called', actions: { Call: c => {
       for (const k of row.splice(0)) { k.root.removeFromParent(); k.dispose() } const p = c.player.position, a = c.player.yaw
-      KEEPERS.forEach((sp, i) => { const { name: _, ...coat } = speciesDef(sp).coats[0], k = c.makeCritter({ species: sp, ...coat, size: 1, fluff: 0.7 }) as Critter, d = (i - 2.5) * 1.3, x = p.x + Math.sin(a) * 3.4 + Math.cos(a) * d, z = p.z + Math.cos(a) * 3.4 - Math.sin(a) * d; k.root.position.set(x, c.space.groundAt(x, z, p.y + 1), z); k.root.rotation.y = a + Math.PI; c.space.scene.add(k.root); row.push(k) }) },
+      Object.values(KEEPER_LOOKS).forEach((l, i) => { const k = c.makeCritter({ ...l }) as Critter, d = (i - 3) * 1.3, x = p.x + Math.sin(a) * 3.4 + Math.cos(a) * d, z = p.z + Math.cos(a) * 3.4 - Math.sin(a) * d; k.root.position.set(x, c.space.groundAt(x, z, p.y + 1), z); k.root.rotation.y = a + Math.PI; c.space.scene.add(k.root); row.push(k) }) },
+      'Pell: the cup': () => { void row[0]?.act('cup') }, 'Pell: the lens': () => { void row[0]?.act('lens') }, 'Pell: not looking': () => { void row[0]?.act('notlook') },
       'Send them home': () => { for (const k of row.splice(0)) { k.root.removeFromParent(); k.dispose() } } } })
+    dev({ group: 'Creatures', label: 'Bell frogs, on the lake shore', find: 'drowned wood frog note tune sing lily', state: () => choir ? choir.tuned ? 'In tune' : choir.held ? 'You carry one' : 'Out of tune' : 'Nobody called', actions: {
+      Call: async c => { if (c.space.id !== 'world') await c.enter('world', 42.5, -31.6, -1.35); else c.player.teleport(42.5, -31.6, -1.35); tryFrogs(c) }, Sing: () => choir?.sing(), 'Send them home': () => { choir?.dispose(); choir = null } } })
     dev({ group: 'Creatures', label: 'A moss-back, where you stand', find: 'elderwood hill moss sing hum', state: () => hill ? hill.up > 0.5 ? 'Up and about' : hill.wake > 0.3 ? 'Awake' : 'Asleep' : 'Nobody called', actions: {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', -60, 20, 0); const p = c.player.position, a = c.player.yaw; tryMossback(c, p.x + Math.sin(a) * 7, p.z + Math.cos(a) * 7, a + Math.PI) }, Hum: () => hill?.hum(), 'Send it home': () => { hill?.dispose(); hill = null } } })
   },
-  update(ctx, dt) { trial?.update(dt); hill?.update(dt); for (const k of row) { k.lookAt(ctx.player.position); k.update(dt, { speed: 0, grounded: true }) } },
+  update(ctx, dt) { trial?.update(dt); hill?.update(dt); choir?.update(dt); for (const k of row) { k.lookAt(ctx.player.position); k.update(dt, { speed: 0, grounded: true }) } },
 }

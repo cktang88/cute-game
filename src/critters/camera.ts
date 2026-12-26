@@ -32,6 +32,7 @@ export function createCamera(ctx: Ctx): Cam {
       if (g === -Infinity || T.y < deck - 0.2 && y > deck - 0.7 && deck > heightAt(x, z) + 0.35 || y < g + 0.22) { lim = Math.max(0.5, s - 0.45); break }
     }
     for (const c of near) { // thin trunks are let through; walls and boulders are not
+      if (c.rail) continue // one sees through a railing
       if (c.kind === 'circle' ? c.r < 0.7 : Math.min(c.hx, c.hz) < 0.3 && Math.max(c.hx, c.hz) < 1) continue
       const y1 = c.y1 ?? 60, y0 = c.y0 ?? -60; if (under && y1 < T.y + 0.6 && y0 > -50) continue // the counter you are standing behind: the view goes over it
       for (let s = 0.2; s < lim; s += s < 1 ? 0.1 : 0.25) {
@@ -46,7 +47,7 @@ export function createCamera(ctx: Ctx): Cam {
   /** How much of the player thin trunks hide from a camera L back along D: 0 none, 1 all. */
   const cover = (L: number, near: Iterable<Collider>) => {
     const l = Math.hypot(D.x, D.z), dx = D.x / l, dz = D.z / l, H = L * l; let sum = 0
-    for (const c of near) { const R = c.kind === 'circle' ? c.r : Math.min(c.hx, c.hz) < 0.3 && Math.max(c.hx, c.hz) < 1 ? Math.max(c.hx, c.hz) * 0.7 : 9; if (R >= 0.75 || R < 0.12) continue
+    for (const c of near) { if (c.rail) continue; const R = c.kind === 'circle' ? c.r : Math.min(c.hx, c.hz) < 0.3 && Math.max(c.hx, c.hz) < 1 ? Math.max(c.hx, c.hz) * 0.7 : 9; if (R >= 0.75 || R < 0.12) continue
       const X = c.x - T.x, Z = c.z - T.z, s = X * dx + Z * dz; if (s < 0.1 || s > H + R + 0.35) continue
       const y = T.y + D.y * s / l; if (y > (c.y1 ?? 60) || y < (c.y0 ?? -60)) continue
       if (Math.hypot(X - dx * H, Z - dz * H) < R + 0.35) { sum += 1; continue } if (s > H - 0.15) continue // the lens is in it

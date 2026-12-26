@@ -6,7 +6,8 @@ import { bubble, hush, saying } from '../shop/bubble.ts'
 import { HOMES } from '../shop/places.ts'
 import { person, warm } from '../shop/state.ts'
 import { coinArc } from '../shop/trade.ts'
-import { openCoffee, openHoney, openJar, openMatcha, openMenu, type Drink } from './drink.ts'
+import { openCoffee, openHoney, openJar, openMatcha, openMenu, needs, type Drink } from './drink.ts'
+import { prepare } from './counter.ts'
 import { brewReady, JAR, known, lacks, MENU, MENUS, type MenuId } from './menu/recipes.ts'
 import { wish } from './menu/wishes.ts'
 import { orderOf, PAIRS, partners, type Pair } from './regulars.ts'
@@ -23,7 +24,7 @@ import { lightWindow } from './window.ts'
 /** The old tearoom as a business: the lease, the tins, the sign on the door, and whoever sits down outside. Nobody is ever cross and nobody ever waits against a clock. */
 export const LEASE = 120, ROOM = 45
 export interface Guest { b: Body; o: Order; t: number; phase: 'come' | 'wait' | 'sip'; table: Table; seat: Seat; it: Interactable; cup: THREE.Object3D | null; next: number; plate?: THREE.Object3D; eat?: Bake; stay: number; said: number; away: number; /** has something to say about there being nothing to eat */ hungry?: number; /** how they asked today */ line?: string }
-const guests: Guest[] = [], lastSeen: Record<string, number> = {}; let next = 3, making = false
+const guests: Guest[] = [], lastSeen: Record<string, number> = {}; let next = 3, making = false, alone = 0
 export const cafeGuests = () => guests
 const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)], v = new THREE.Vector3()
 export const hasFor = (o: Order) => has(o)
@@ -107,7 +108,16 @@ export const FILL: Record<Tin, { name: string; from: [string, number][]; hint: s
 /** Takes everything of that kind out of the bag and into the tin. */
 export function fill(ctx: Ctx, t: Tin) { let n = 0; for (const [id, k] of FILL[t].from) { if (!ctx.items.has(id)) continue; const c = ctx.inventory.count(id); if (c && ctx.inventory.remove(id, c)) n += c * k } C[t] += n; if (n) ctx.audio.play('place'); return n }
 const sayCups = (n: number) => n ? `${n} cup${n === 1 ? '' : 's'}` : 'empty'
+/** Why there is no guest, how long it takes, and what to do until then. Nothing while the sign says closed. */
+const nobody = (ctx: Ctx) => {
+  if (!C.leased || !C.open) return null; const H = ctx.clock.hour
+  if (H <= 7) return 'Nobody comes before seven. There is time to fill the tins, or to bake something for the stand.'
+  if (guests.some(g => g.phase === 'come')) return 'Somebody is on the way, and is here within a minute. Wait for them on the terrace.'
+  if (guests.length) return 'Everybody has a cup. The next guest takes about a minute, as long as you stay by the terrace.'
+  return 'Nobody yet. It takes about a minute, as long as you stay by the terrace. Until then, bake something for the stand, or make yourself a coffee.'
+}
 export function openBack(ctx: Ctx) {
+  { const o = guests.find(g => g.phase === 'wait')?.o; prepare(ctx, o ? needs(o.kind, o.milk, o.menu) : needs('coffee', true)) }
   const e = sheet(), draw = () => {
     const tins = h('div', 'tins'); for (const t of ['beans', 'tea', 'milk'] as Tin[]) {
       const f = FILL[t], bag = f.from.reduce((n, [id, k]) => n + (ctx.items.has(id) ? ctx.inventory.count(id) * k : 0), 0), l = h('div'); l.append(h('b', '', `${f.name}: ${sayCups(C[t])}`), h('small', '', f.hint)); tins.append(l, bag ? button(ctx, `Add ${bag} from your bag`, () => { fill(ctx, t); draw() }) : button(ctx, `Buy 8 cups, ${f.sack} petals`, () => { ctx.inventory.petals -= f.sack; C[t] += 8; ctx.audio.play('coin'); draw() }, '', ctx.inventory.petals < f.sack)) }
@@ -116,7 +126,7 @@ export function openBack(ctx: Ctx) {
     { const l = h('div'), ready = brewReady(ctx.clock.day, ctx.clock.hour), n = C.brew.cups; l.append(h('b', '', 'The cold jar'), h('small', '', n ? ready ? `Ready: ${sayCups(n)}.` : 'Steeping. It is ready in the morning.' : `${JAR.beans} cups of coffee and cold water make ${JAR.cups}, by the morning.`)); slate.append(l, button(ctx, 'Fill it', () => { void (async () => { ctx.ui.close('tearoom'); if (await openJar(ctx)) { C.beans -= JAR.beans; C.brew = { day: Math.floor(ctx.clock.day), cups: JAR.cups }; ctx.save.write(); ctx.ui.toast('The jar is on the shelf. It is ready in the morning.', { kind: 'good' }) } if (!ctx.ui.openPanel) openBack(ctx) })() }, '', n > 0 || C.beans < JAR.beans)) }
     acts.append(button(ctx, 'Something to go with it', () => { ctx.ui.close('tearoom'); openStand(ctx, () => openBack(ctx)) }, C.served && !C.baked ? 'main' : ''), button(ctx, 'A coffee for yourself', self('coffee'), '', !C.beans || !C.milk), button(ctx, 'A green tea for yourself', self('matcha'), '', !C.tea || !C.milk), button(ctx, 'Hot milk with honey', self('milk'), '', !C.milk));
     const sign = button(ctx, C.open ? 'Turn it to closed' : 'Turn it to open', () => { C.open = !C.open; next = 2; ctx.audio.play('set'); draw(); (e.querySelector('[data-focus]') as HTMLElement | null)?.focus() }, C.open ? '' : 'main'), top = h('div', 'hand'); sign.dataset.focus = ''; top.append(h('p', '', !C.open ? 'The sign says closed. The chairs are out anyway, because they look better that way.' : C.help ? 'The sign says open, and somebody is minding the counter.' : 'The sign says open. Stay within sight of the terrace, and people will sit down.'), sign)
-    const w = guests.filter(g => g.phase === 'wait').map(g => h('p', 'note', `${person(g.b.v.id).met ? g.b.v.name : 'Somebody'} is waiting outside: ${g.line || `${said(g)}, please.`} Go to the table to make it.`)); e.replaceChildren(top, ...w, h('p', '', 'On the slate, for you or anybody:'), slate, ...helpSheet(ctx, (t, f, cls) => button(ctx, t, f, cls), draw), tins, ...(C.served ? [h('p', '', `${C.served} cup${C.served === 1 ? '' : 's'} carried out so far${C.day === Math.floor(ctx.clock.day) && C.taken ? `, and ${C.taken} petals today` : ''}.`)] : []), acts)
+    const w = guests.filter(g => g.phase === 'wait').map(g => { const l = h('div', 'hand'), no = !has(g.o); l.append(h('p', '', `${person(g.b.v.id).met ? g.b.v.name : 'Somebody'} is waiting outside: ${g.line || `${said(g)}, please.`} ${no ? 'A tin is empty. Fill it below first.' : 'Make it here, at the counter.'}`), button(ctx, 'Make it now', () => { ctx.ui.close('tearoom'); void serve(ctx, g) }, C.open ? 'main' : '', no)); return l }), quietly = w.length ? null : nobody(ctx); if (quietly) w.push(h('div', 'hand')), w[0].append(h('p', '', quietly)); e.replaceChildren(top, ...w, h('p', '', 'On the slate, for you or anybody:'), slate, ...helpSheet(ctx, (t, f, cls) => button(ctx, t, f, cls), draw), tins, ...(C.served ? [h('p', '', `${C.served} cup${C.served === 1 ? '' : 's'} carried out so far${C.day === Math.floor(ctx.clock.day) && C.taken ? `, and ${C.taken} petals today` : ''}.`)] : []), acts)
   }; draw(); const d = tearoom.door; ctx.cam.focus({ position: new THREE.Vector3(d.x - 1.2, d.y + 2.7, d.z - 9.6), target: new THREE.Vector3(d.x - 4.6, d.y + 1.2, d.z), fov: 46 }); ctx.ui.open({ id: 'tearoom', title: 'The tearoom', element: e, width: 'narrow', onClose: () => ctx.cam.focus(null) })
 }
 export function lease(ctx: Ctx, reveal = true) { if (C.leased) return; C.leased = true; C.beans += 6; C.tea += 6; C.milk += 8; tearoom.setOpen(true, reveal); show() }
@@ -145,6 +155,7 @@ export function tearoomTick(ctx: Ctx, dt: number) {
   /* somebody is at the counter: whoever is here stays as they are until it is put away */ const held = making || ['tearoom', 'cafe', 'pastry'].includes(ctx.ui.openPanel ?? '')
   pane(); leadTick(ctx); if (!held) helpTick(ctx, dt, far)
   if (on && !far && !held && guests.filter(g => g.phase !== 'sip').length < 2 && (dark ? guests.length < 2 && C.late.n < 2 : guests.length < 5) && (next -= dt) < 0) { const ok = welcome(ctx); if (ok && dark) C.late.n++; next = ok ? dark ? 45 + Math.random() * 30 : 14 + Math.random() * 14 : 5 }
+  if (on && !far && !held && !guests.some(g => g.phase !== 'sip') && !C.served) { if ((alone += dt) > 40) { alone = -200; ctx.ui.toast('No guest yet. Give it another minute. You could bake something for the stand by the window meanwhile.', { kind: 'info' }) } } else if (guests.length) alone = 0
   if (!held) together(ctx, dt)
   for (const g of [...guests]) {
     if (g.b.busy !== 'cafe') { leave(ctx, g); continue } if (!held) g.t += dt; const b = g.b, close = Math.hypot(P.x - g.seat.x, P.z - g.seat.z)

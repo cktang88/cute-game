@@ -32,7 +32,7 @@ each((x, z, k) => {
   const wild = smooth(6, 26, m)
   // chalk is smooth and rolling; the marsh is flat and cut by creeks; dunes march inland
   if (W.saltings) { let e = (fbm(x * 0.014 + 8, z * 0.014, 2) - 0.5) * 13 * wild + (fbm(x * 0.03, z * 0.03, 3) - 0.5) * 1.3 * (1 - wild); const cx = x + (fbm(x * 0.02, z * 0.02 + 7, 3) - 0.5) * 70, cz = z + (fbm(x * 0.02 + 31, z * 0.02, 3) - 0.5) * 70, cr = Math.abs(fbm((cx * 0.8 + cz * 0.6) * 0.02 + 4, (cz * 0.8 - cx * 0.6) * 0.02, 2) - 0.5); e -= 1.8 * smooth(0.04, 0.006, cr) * (1 - wild) * smooth(3, 2, m); h += e * W.saltings / q }
-  const D = dunes(x, z); if (D) { const u = (x * 0.8 - z * 0.6) + 16 * fbm(x * 0.025, z * 0.025, 2), v = u / 27, f = v - Math.floor(v), up = f < 0.7 ? smooth(0, 0.7, f) : 1 - smooth(0.7, 1, f); h += D * (up * (4 + 6 * noise(x * 0.02 + 30, z * 0.02)) - 2.5) }
+  const D = dunes(x, z); if (D) h += D * (P.duneForm(x, z) * (5 + 6 * noise(x * 0.02 + 30, z * 0.02)) - 3)
   if (W.drowned) { const e = ((fbm(x * 0.03 + 12, z * 0.03, 3) - 0.56) * 9 - 0.5 * smooth(3, 1.6, m)) * (1 - wild) + (fbm(x * 0.016, z * 0.016 + 5, 3) - 0.5) * 10 * wild; h += e * W.drowned / q }
   if (W.elderwood) h += ((fbm(x * 0.013 + 3, z * 0.013, 3) - 0.5) * 17 + (fbm(x * 0.05, z * 0.05 + 9, 3) - 0.5) * 5) * W.elderwood / q
   if (W.whitecap) h += ((fbm(x * 0.012 + 30, z * 0.012, 3) - 0.5) * 20 + ridge(x * 0.012, z * 0.012 + 60, 4) * 12 - 5) * W.whitecap / q
@@ -93,12 +93,16 @@ const waters = (soft) => {
     const m = Math.min(p.rx, p.rz); H[k] = lerp(Math.min(H[k], lerp(p.level - p.deep, p.level + 0.5, smooth(0.25, 1.12, d))), H[k], smooth(1.05, 1.7, d)); if (p.level > 0.3 && d > 1.04 && d < 1.7) H[k] = Math.max(H[k], lerp(p.level + 0.4, H[k], smooth(1.35, 1.7, d)))
     if (p.level > 0.3 && d < 1 + 6 / m) LV[k] = p.level })
 }
-const coast = () => each((x, z, k) => { const d = z - P.shoreZ(x) + (noise(x * 0.06, z * 0.06) - 0.5) * 5; if (d < -90) return; const c = P.cliffAt(x)
-  const flat = d < 0 ? Math.min(H[k], 0.05 - d * 0.045) : 0.05 - d * (x < 70 ? 0.019 : 0.03) - Math.max(0, d - 46) * 0.05 + (x < 70 ? (fbm(x * 0.05, z * 0.09, 3) - 0.5) * 0.5 : 0)
-  // the cliff: turf to the very edge, a wall, a narrow beach of flints. Its top rises and falls like a row of sisters
-  const top = Math.max(H[k], 15 + 11 * Math.sin((x - 88) / 23) ** 2 + (x - 90) * 0.02), land = lerp(H[k], top, smooth(-60, -12, d)), wall = lerp(land, 1.4, smooth(-3.4, 0.6, d + 2.4 * (noise(x * 0.16, 9) - 0.5) * 2)), foot = d < 0 ? wall : Math.min(wall, 1.4 - d * 0.12)
-  let h = lerp(d < 0 ? lerp(H[k], flat, smooth(-30, -6, d)) : flat, foot, c); if (d > 0) h = Math.max(h, -9 - 3 * c); H[k] = h })
-waters(); coast(); waters()
+// the ebb drains the flats through creeks that branch like trees
+const creek = (x, z) => { const wx = x + 14 * (fbm(x * 0.03, z * 0.03 + 9, 2) - 0.5), wz = z + 22 * (fbm(x * 0.03 + 5, z * 0.03, 2) - 0.5), r = (f, o, w) => smooth(w, 0, Math.abs(2 * noise(wx * f + o, wz * f * 0.7) - 1)); return 0.75 * r(0.026, 3, 0.16) + 0.32 * r(0.071, 17, 0.2) }
+const coast = () => each((x, z, k) => { const d = z - P.shoreZ(x) + (noise(x * 0.06, z * 0.06) - 0.5) * 5; if (d < -90) return
+  const flat = d < 0 ? Math.min(H[k], 0.05 - d * 0.045) : 0.05 - d * (x < 70 ? 0.019 : 0.03) - Math.max(0, d - 46) * 0.05 + (x < 70 ? (fbm(x * 0.05, z * 0.09, 3) - 0.5) * 0.5 - creek(x, z) * smooth(3, 16, d) * smooth(70, 50, x) : 0)
+  let h = d < 0 ? lerp(H[k], flat, smooth(-30, -6, d)) : flat; if (d > 0) h = Math.max(h, -9); H[k] = h })
+// the white cliffs: turf to the very edge, then one step down to a narrow beach of flints; the wall itself is geometry (chalk.ts) that stands before the step. The top rises and falls like a row of sisters
+const under = new Float32Array(NN), chalk = (first) => { const o = [0, 0]; each((x, z, k) => { P.chalkAt(x, z, o); const [d, s] = o; if (d < -62 || d > 40) return; const e = P.chalkEnds(s), top = 19 + 9 * Math.sin(s / 21) ** 2 + 3 * Math.sin(s / 9 + 1)
+  under[k] = H[k]; if (d < -0.4) { if (first) H[k] = lerp(H[k], Math.max(H[k], top), smooth(-60, -9, d) * e); return }
+  const slope = 1.5 + 1.6 * smooth(0.45, 0.7, noise(s * 0.11, 3)) * smooth(9, 2, d) - Math.max(0, d - 2) * 0.13; H[k] = lerp(under[k], Math.min(under[k], Math.max(slope, -9)), e * smooth(40, 26, d) * smooth(266, 250, x)); if (d < 16) H[k] = lerp(H[k], Math.max(H[k], slope), e * smooth(16, 5, d)) }) }
+waters(); coast(); waters(); chalk(true)
 
 // ---- 4. level ground where something will stand
 const flats = () => { for (const p of P.SITES) near([[p.x, p.z], [p.x + 0.01, p.z]], p.flat * 2.4 + 4, (k, d, _s, x, z) => { if (hyp(x, z) < 236) return; const e = d + (noise(x * 0.12, z * 0.12) - 0.5) * 3; H[k] = lerp(p.h, H[k], smooth(p.flat * 0.9, p.flat * 2.2 + 3, e)) }) }
@@ -127,7 +131,7 @@ P.ROADS.forEach((r, ri) => { if (!r.pass) return; const c = P.roadCurves[ri], y 
   P.ROADS.forEach((r, ri) => { const c = P.roadCurves[ri], y = profile(r, c); near(c, 9.5, (k, d, s) => { const w = 1 / (0.3 + d * d * d * d); sum[k] += lay(y, s) * w; wt[k] += w; dist[k] = Math.min(dist[k], d); on[k] = Math.max(on[k], r.pass ? smooth(1, 6, s) : 1) }) })
   for (let k = 0; k < NN; k++) if (wt[k]) { const r = hyp(X(k % n), X(k / n | 0)); H[k] = lerp(H[k], sum[k] / wt[k], (1 - smooth(2.6, 9, dist[k])) * on[k]) }
 }
-say('roads')
+chalk(false); say('roads')
 
 // ---- 6. checks
 if (process.env.DBG) { const ri = P.ROADS.findIndex(r => r.id === process.env.DBG), c = P.roadCurves[ri]; c.forEach(p => console.log(p.map(v => v.toFixed()).join(), get(...p).toFixed(2), surf(...p).toFixed(2))) }

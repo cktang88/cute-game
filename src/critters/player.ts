@@ -7,7 +7,7 @@ import { ACTS } from './acts.ts'
 import type { Cam } from './camera.ts'
 import { createFx, type Fx } from './fx.ts'
 import { type Input, windButton } from './input.ts'
-import { findLedge, push, footing, ledge, MOVE, steer } from './moves.ts'
+import { findLedge, push, railAhead, footing, ledge, MOVE, steer } from './moves.ts'
 import { createRig, env, social, type CritterRigX } from './rig.ts'
 
 export const DEFAULT_LOOK: CritterLook = { species: 'redpanda', base: '#c9622f', belly: '#7c4e3a', accent: '#f7ead6', eyes: '#3b2416', size: 1, fluff: 0.7, scarf: 'mustard', bag: 'satchel' }
@@ -111,9 +111,10 @@ export function createPlayer(ctx: Ctx): Player {
     let vy = velocity.y
     if (swim) { vy += ((wy - FLOAT - p.y) * 42 - vy * 7.5) * h; grounded = false }
     else if (!grounded) {
-      airT += h; const over = p.y - Math.max(g0, wy)
+      airT += h; const over = p.y - Math.max(g0, wy), leave = !glide && mag > 0.3 && over > 0.7 && airT > 0.16 && (buffer < 0.1 || jumpDown && vy < -0.6) && railAhead(near, p, mx, mz) // off a lookout, on purpose
       if (buffer < 0.1 && airT > 0.16 && over > 0.7) { if (glide) { glide = false; tap = false } else { glide = true; tap = true; ctx.audio.play('glide', { at: p }) } buffer = 9 }
-      else if (!glide && jumpDown && vy < -0.6 && over > 1.2 && airT > 0.25 && over > from - p.y + 0.6 && (from - Math.max(g0, wy) > 0.8 || over > 1.6)) { glide = true; tap = false; ctx.audio.play('glide', { at: p }) }
+      else if (!glide && jumpDown && vy < -0.6 && over > 1.2 && airT > 0.25 && over > from - p.y + 0.6 && (leave || from - Math.max(g0, wy) > 0.8 || over > 1.6)) { glide = true; tap = false; ctx.audio.play('glide', { at: p }) }
+      if (leave && glide) vy = 2.6 // a puff to clear the rail
       if (glide && !tap && !jumpDown) glide = false
       // a warm gust under the umbrella: Shift again while hanging from it
       if (wantGust && glide && gust <= 0 && (gusts > 0 || MOVE.endless)) { gust = MOVE.gustFor; if (!MOVE.endless) gusts--; ctx.audio.play('gust', { at: p }); rig.gust() } wantGust = false
@@ -123,7 +124,7 @@ export function createPlayer(ctx: Ctx): Player {
     } else vy = 0
     // ---- move, collide, stand
     const ox = p.x, oz = p.z; p.x += vx * h; p.z += vz * h; p.y += vy * h
-    refresh(); const yy = vy <= 0 ? Math.max(p.y, p.y - vy * h) : p.y, up1 = grounded ? 0.25 : 0.03; push(p, R, near, sp, yy, up1, Math.max(3 * h, Math.hypot(vx, vz) * h * 1.25), W.set(ox, 0, oz)); sp.clamp(p)
+    refresh(); const yy = vy <= 0 ? Math.max(p.y, p.y - vy * h) : p.y, up1 = grounded ? 0.25 : 0.03; push(p, R, near, sp, yy, up1, Math.max(3 * h, Math.hypot(vx, vz) * h * 1.25), W.set(ox, 0, oz), glide); sp.clamp(p)
     if (!grounded && mag > 0.3 && airT > 0.04 && lungeT <= 0 && wind < 0 && catches(mx, mz, vy)) { velocity.set(vx, 0, vz); return }
     let g = footing(sp, near, p.x, p.z, yy, up1); const rise = g - p.y
     // a knee-high edge is a step, not a wall
@@ -151,6 +152,7 @@ export function createPlayer(ctx: Ctx): Player {
     position, velocity, object: rig.root, rig, fx, near, look: { ...DEFAULT_LOOK },
     get yaw() { return yaw }, set yaw(v) { yaw = v; rig.root.rotation.y = v },
     get state() { return state }, get carried() { return carried },
+    spring(up) { if (carried || api.state === 'swim') return; if (sat) return; grounded = false; coyote = 0; buffer = 9; wind = -1; cut = true; airT = 0; glide = false; from = p.y; velocity.y = up },
     carry(c, leave) {
       if (c === carried) return; const was = carried; carried = c; sat = false; seatY = 0; busy = 0; still = 0; face = null; lungeT = 0; glide = tap = swim = false; climbT = -1; wind = -1; seatT = -1; turnFor = 0; gust = 0; buffer = 9; rig.sleep(false); rig.sit(!!c?.sit); rig.hold = null; rig.root.rotation.x = 0; velocity.set(0, 0, 0)
       if (!c) { p.copy(position); prev.copy(p); out.copy(p); acc = 0; grounded = !leave; airT = 0; cut = true; from = p.y; nx = 1e9; refresh(); if (leave) velocity.copy(leave) } was?.off?.()

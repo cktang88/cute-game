@@ -11,17 +11,17 @@ One activity for each place, one to five minutes, repeatable, that fits the plac
 | Lantern Pier | rowing in Second Best; paper lanterns at dusk; fishing | seven bottle notes; lights on the lake | done (play, explore, fishing) |
 | Veil Falls | skipping stones below the pool, and at the lake; the spray | a cork float where the furthest stone went down | done (play) |
 | The Old Mother | the swing; Teasel's Tuesday door; jump-off edges with the umbrella | her chair outside; what she knows of Wednesdays | done (play, explore) |
-| Hushwood | **sitting still**: the longer you do not move, the more comes out | a page of who came | to do |
-| Glimmer Grotto | the singing crystals | the chamber stays lit | puzzle done; free play after it to improve |
-| The Listening Stones | striking the stones; **playing with others** once the riddle is done | a tune the stones hum at dusk | striking done; company to do |
-| Broken Aqueduct | the three gates; **bark boats** down the channel to the fountain | boats that collect in the fountain bowl | gates done; boats to do |
-| Lavender Steps | **cutting and bundling** along the rows | bundles, scent bags for the house | to do |
-| Steaming Terraces | soaking in the pools; **talk** with whoever else is in | talk that is heard nowhere else | soaking done (explore); talk to do |
-| Lamplight Hollow | drumming on the stems, bouncing; **from cap to cap** | caps you have been on stay lit for the night | drum and one cap done; the rest to do |
-| Blossom Walk | **a picnic** and drawing what is in front of you | the drawing, to hang at home | to do |
+| Hushwood | sitting still on the stump by the stone fox: the longer you do not move, the more birds come out | who came is remembered (each is introduced once) | done (play) |
+| Glimmer Grotto | the singing crystals; after the puzzle, play them as you like and they sing it back | the chamber stays lit | done (explore, play) |
+| The Listening Stones | striking the stones; after the riddle, play three notes or more and the others take it up with a second voice | they hum the last tune that you gave them | done (explore, play) |
+| Broken Aqueduct | the three gates; bark boats down the old channel (once the gates are right): choose a sail, walk beside it, nudge it past the stones | the last five go round in the basin, older ones turn up in the village fountain | done (explore, play) |
+| Lavender Steps | cut stems in the rows, wind and tie a bundle at the table under the wisteria | it hangs from the beam; dry after two days, and then a scent bag | done (play) |
+| Steaming Terraces | soaking; after a while somebody comes up and gets in nearby, and can be talked to | talk that is heard nowhere else (ten people) | done (explore, play) |
+| Lamplight Hollow | from cap to cap: every big cap gives your weight back, more with jump held | the caps you have been on stay lit until morning | done (play) |
+| Blossom Walk | a blanket by the pond with a sketchbook: look round, and draw what you see | the drawing, which fits a photograph frame at home | done (play) |
 | Kite Overlook | five kites, seven hoops, your own kite; telescope | patterns, a kite of your own | done (play) |
 | Tilly's Mill | milling your wheat; the bell | flour | done (gather, explore) |
-| Fallen Giant | **walking its whole length** on the narrow side | a stone on the pile at the far end | to do |
+| Fallen Giant | walking its whole length, a pebble on your head, leaning against the tipping | a pebble on the pile at the far end | done (play) |
 | *Balloon mooring* | flying, jumping out with the umbrella | nothing but the view | done (play) |
 | *Belfry* | the bell | hours you can hear | done (explore) |
 | *Treetop boat (Best)* | climbing up, the stern seat | her name, and who lost her | done; ropes to do |

@@ -1,10 +1,10 @@
 /** Gem seams. Three or four blows, cracks that spread from where you hit, light leaking out, then the burst. */
 import * as THREE from 'three'
 import type { Collider, Ctx, Interactable, System } from '../core/types.ts'
-import { HALF, forestAt, heightAt, inBounds, pathDist, poi, POIS, rng, slopeAt, waterAt } from '../world/layout.ts'
+import { HALF, asItWas, cleared, forestAt, heightAt, inBounds, pathDist, poi, POIS, rng, slopeAt, waterAt } from '../world/layout.ts'
 import { clearGround, treeList } from '../world/flora/api.ts'
 import { removeShrubs } from '../world/flora/scatter.ts'
-import { theStand } from '../world/flora/place.ts'
+import { grown } from '../world/gorge.ts'
 import { settings } from '../core/settings.ts'
 import { Batch } from './batch.ts'
 import { at, C, hash1, mix, n3, ring, Sculpt, ss, TAU, type RGB } from './geo.ts'
@@ -48,7 +48,7 @@ let rubble: Part[] | null = null
 const rubbleParts = () => { if (rubble) return rubble; const s = new Sculpt(0.4); for (let i = 0; i < 11; i++) { const t = i * 2.4, r = 0.15 + 0.5 * Math.sqrt(hash1(i)); s.ball(0.09 + hash1(i + 4) * 0.12, (_u, v) => mix(C('#55535d'), C('#99929a'), v), { nu: 10, nv: 7, m: at(Math.sin(t) * r, 0.03, Math.cos(t) * r, 0, i, 0), s: [0.2, 0, 0, 0], f: (x, y, z) => 0.6 + 0.6 * n3(x * 2 + i, y * 2, z * 2) }) } return rubble = [{ geo: s.geometry(), mat: plantMat }] }
 
 function place() {
-  const rnd = rng(4711), trees = treeList(), young = theStand().saplings, g = poi('grotto'), falls = poi('falls'), cols = [...ctx.spaces.world.colliders]
+  const rnd = rng(4711), trees = treeList(), young = grown().saplings, g = poi('grotto'), falls = poi('falls'), cols = [...ctx.spaces.world.colliders]
   const ok = (x: number, z: number) => inBounds(x, z) && pathDist(x, z) > 2.9 && waterAt(x, z) === -Infinity && heightAt(x, z) > 0.8 && Math.hypot(x - falls.x, z - falls.z) > 46 && slopeAt(x, z) < 0.32 && [0, 1, 2, 3, 4, 5, 6, 7].every(k => [3, 6].every(r => Math.abs(heightAt(x + Math.sin(k * 0.785) * r, z + Math.cos(k * 0.785) * r) - heightAt(x, z)) < 0.5 + r * 0.3)) && !seams.some(s => Math.hypot(s.x - x, s.z - z) < 5) && !trees.some(t => Math.hypot(t.x - x, t.z - z) < t.trunk + 1.4) && !young.some(t => Math.hypot(t.x - x, t.z - z) < 2.6) && !cols.some(c => Math.hypot(c.x - x, c.z - z) < (c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz)) + 1.7) && !(x > GARDEN.x0 - 2 && x < GARDEN.x1 + 2 && z > GARDEN.z0 - 2 && z < GARDEN.z1 + 2) && !POIS.some(p => p.id !== 'grotto' && p.id !== 'greattree' && Math.hypot(p.x - x, p.z - z) < (p.flatR ?? 0) * 0.8)
   const add = (x: number, z: number, gem: string) => { const s = 0.85 + rnd() * 0.4, y = heightAt(x, z) - 0.1, k = seams.length; seams.push({ key: `s${k}`, gem, x, y, z, yaw: rnd() * TAU, s, v: Math.floor(rnd() * 3), back: 0, grow: 1, col: { kind: 'circle', x, z, r: 0.72 * s, y0: y - 1, y1: y + 0.85 * s } }) }
   // the scarcest gem that suits the place comes first, so no kind is ever a needle in a haystack
@@ -134,7 +134,7 @@ export const seamDev = {
 export const seamSystem: System = {
   name: 'gather-seams',
   setup(c) {
-    ctx = c; batch = new Batch('gather:seams', false); live.rock.name = 'gather:seam struck';  c.spaces.world.scene.add(batch.group, ringMesh); place(); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.25, 0.4); clearGround(s.x, s.z, 1.9 * s.s); removeShrubs(s.x, s.z, 3.2) }
+    ctx = c; batch = new Batch('gather:seams', false); live.rock.name = 'gather:seam struck';  c.spaces.world.scene.add(batch.group, ringMesh); asItWas(place); for (let i = seams.length; i--;) if (cleared(seams[i].x, seams[i].z)) seams.splice(i, 1); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.25, 0.4); clearGround(s.x, s.z, 1.9 * s.s); removeShrubs(s.x, s.z, 3.2) }
     c.save.slice('seams', { save: () => seams.filter(s => s.back > c.clock.day).map(s => [s.key, s.back] as [string, number]), load: d => { for (const [k, b] of d) { const s = seams.find(q => q.key === k); if (s) s.back = b } dirty = true } })
     c.events.on('day', () => { dirty = true }); extraGlints.add(() => { const p = c.player.position; for (const s of seams) if (s.grow && Math.hypot(s.x - p.x, s.z - p.z) < 44) { haloAdd(s.x, s.y + 0.5 * s.s, s.z, (live.s === s ? 1.5 + live.heat * 0.8 : 1.5) * s.s, COL[s.gem][1], live.s === s ? 0.2 + live.heat * 0.5 : 0.16); glint.add(s.x, s.y + 0.85, s.z, hash1(s.v + s.x), 3); glint.add(s.x + 0.3, s.y + 0.5, s.z + 0.3, hash1(s.v + s.z), 3) } })
   },

@@ -7,7 +7,7 @@
  * soft chalk hills and winds through a salt marsh to the sea; its old arm silted up and became the Drowned Wood. East of the valley the hills keep
  * the rain off, and the rock is red and dry.
  */
-import { curve, type V2 } from '../maths.ts'
+import { curve, fbm, noise, smooth, type V2 } from '../maths.ts'
 import type { LandId } from '../lands.ts'
 
 export interface Site {
@@ -102,12 +102,12 @@ const at = (id: string): V2 => { const q = site(id); return [q.x, q.z] }
 export interface Road { id: string; /** runs through the rim: the hills are cut to let it by */ pass?: LandId; pts: readonly V2[] }
 /** Each pass leaves a path of the valley. A ring road ties the lands together, and no land lies behind another. */
 export const ROADS: readonly Road[] = [
-  { id: 'pass-salt', pass: 'saltings', pts: [[104, 174], [80, 192], [60, 214], at('salt-gate'), [54, 272], at('salt-way')] },
+  { id: 'pass-salt', pass: 'saltings', pts: [[121, 169], [120, 182], [113, 197], [95, 205], [75, 212], [60, 225], at('salt-gate'), [54, 272], at('salt-way')] },
   { id: 'pass-drown', pass: 'drowned', pts: [[-174, 122], [-196, 148], at('drown-gate'), [-234, 208], at('drown-way')] },
-  { id: 'pass-elder', pass: 'elderwood', pts: [[-136, 22], [-168, 16], [-196, 14], at('elder-gate'), [-254, -6], [-284, -30], at('elder-way')] },
-  { id: 'pass-cap', pass: 'whitecap', pts: [[-36, -182], [-52, -206], at('cap-gate'), [-4, -246], [-8, -270], [-40, -288], [-44, -310], at('cap-way')] },
+  { id: 'pass-elder', pass: 'elderwood', pts: [[-136, 22], [-153, 20], [-172, 21], [-190, 22.5], [-207, 16], at('elder-gate'), [-254, -6], [-284, -30], at('elder-way')] },
+  { id: 'pass-cap', pass: 'whitecap', pts: [[-47, -173], [-56, -189], [-53, -207], at('cap-gate'), [-4, -246], [-8, -270], [-40, -288], [-44, -310], at('cap-way')] },
   { id: 'pass-heath', pass: 'heath', pts: [[116, -170], [142, -188], [172, -198], at('heath-gate'), [234, -200], [266, -212], at('heath-way')] },
-  { id: 'pass-amber', pass: 'amber', pts: [[160, 130], [192, 140], at('amber-gate'), [258, 150], at('amber-way')] },
+  { id: 'pass-amber', pass: 'amber', pts: [[147, 63.5], [161, 70], [181, 78], [200, 91], [213, 114], at('amber-gate'), [258, 150], at('amber-way')] },
 
   { id: 'salt-light', pts: [at('salt-way'), [84, 340], [100, 374], at('salt-light')] },
   { id: 'salt-cliff', pts: [at('salt-light'), [170, 398], at('salt-arch'), [246, 390], [276, 378], at('salt-dunes')] },
@@ -185,7 +185,23 @@ export function shoreZ(x: number) {
   while (b - a > 1) { const m = (a + b) >> 1; if (shore[m][0] <= x) a = m; else b = m }
   const t = (x - shore[a][0]) / (shore[b][0] - shore[a][0] || 1); return shore[a][1] + (shore[b][1] - shore[a][1]) * t
 }
-/** How much of the shore here is white cliff: 0 beach .. 1 cliff. */
-export const cliffAt = (x: number) => { const up = (a: number, b: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }; return up(82, 104) * (1 - up(226, 250)) }
+/** The white cliffs: the line their face follows, land on the left as it runs. It turns the headland's corner, so the Tide Mirror looks at chalk too. Buttresses and coves are in the line itself. */
+const FACE = curve([[84, 380], [88, 398], [94, 415], [106, 426], [126, 429], [148, 422], [168, 424], [190, 431], [210, 428], [230, 420], [246, 416], [257, 406], [262, 396]], 1.5)
+export const CHALK: readonly V2[] = FACE.map(([x, z], i) => {
+  const a = FACE[Math.max(0, i - 1)], b = FACE[Math.min(FACE.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, e = smooth(0, 14, i) * smooth(0, 14, FACE.length - 1 - i)
+  const out = e * ((fbm(i * 0.055 + 3, 4.5, 2) - 0.5) * 11 + (noise(i * 0.21, 8.5) - 0.5) * 2.6); return [x - (b[1] - a[1]) / l * out, z + (b[0] - a[0]) / l * out]
+})
+export const CHALK_LEN = CHALK.length - 1
+/** 0 at either end of the cliffs, 1 where they stand to their full height; s counts points of CHALK. */
+export const chalkEnds = (s: number) => smooth(0, 20, s) * smooth(0, 20, CHALK_LEN - s)
+/** How far in front of the cliff's face a place lies (behind it, on the turf: below 0) and where along it, as [d, s]. Beyond `reach` metres d is ±99. */
+export function chalkAt(x: number, z: number, out: [number, number] = [0, 0], reach = 64): [number, number] {
+  out[0] = -99; out[1] = 0; if (x < 60 || x > 300 || z < 330 || z > 500) return out
+  let best = reach * reach, side = -1
+  for (let i = 0; i < CHALK_LEN; i++) { const a = CHALK[i], b = CHALK[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], q = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / q)), ex = x - a[0] - dx * t, ez = z - a[1] - dz * t, d = ex * ex + ez * ez; if (d < best) { best = d; out[1] = i + t; side = dx * ez - dz * ex > 0 ? 1 : -1; out[0] = side * Math.sqrt(d) } }
+  return out
+}
+/** The walking dunes: how high the sand lies here, 0 in a hollow .. 1 on a crest. The sea wind pushes them north-east: a long bare slope behind, a steep one ahead. */
+export function duneForm(x: number, z: number) { const v = ((x * 0.8 - z * 0.6) + 20 * fbm(x * 0.021, z * 0.021, 2)) / 31, f = v - Math.floor(v); return f < 0.74 ? Math.pow(f / 0.74, 1.5) : 1 - smooth(0.74, 0.99, f) }
 /** The painted canyon, cut into the red table. */
 export const CANYON: readonly V2[] = [[446, 40], [446, 82], [456, 112], [452, 142], [446, 172], [430, 192], [404, 204]]

@@ -17,7 +17,7 @@ interface Want { key: string; by: string; text: string; ok(t: Thing): boolean; y
 const hueOf = (hex: string): Hue => { const c = new THREE.Color(hex), o = { h: 0, s: 0, l: 0 }; c.getHSL(o, THREE.SRGBColorSpace); const d = o.h * 360; if (o.s < 0.16 || o.l > 0.9) return o.l > 0.55 ? 'white' : 'brown'; if (d < 14 || d > 345) return o.l > 0.68 ? 'pink' : 'red'; if (d < 42) return o.l < 0.42 || o.s < 0.45 ? 'brown' : 'orange'; if (d < 66) return 'yellow'; if (d < 168) return 'green'; if (d < 245) return 'blue'; if (d < 292) return 'purple'; return 'pink' }
 function thing(ctx: Ctx, id: string): Thing { const d = ctx.items.get(id), p = decode(id), hue = new Set<Hue>(p ? p.stones.map(s => GEM_INFO[s].hue) : [hueOf(d.color)]); if (p?.metal === 'gold') hue.add('yellow'); if (p?.metal === 'grass') hue.add('green'); if (p?.metal === 'silver') hue.add('white'); return { d, p, hue, id: base(id) } }
 const any = (...ids: string[]) => (t: Thing) => ids.includes(t.id), cat = (...c: string[]) => (t: Thing) => c.includes(t.d.category), hue = (...c: Hue[]) => (t: Thing) => c.some(x => t.hue.has(x)), or = (...f: ((t: Thing) => boolean)[]) => (t: Thing) => f.some(g => g(t))
-const night = ['moonbell', 'glowcap', 'moonstone'], hasStone = (...g: string[]) => (t: Thing) => !!t.p?.stones.some(s => g.includes(s))
+const night = ['moonbell', 'glowcap', 'moonstone'], hasStone = (...g: string[]) => (t: Thing) => g.includes(t.id) || !!t.p?.stones.some(s => g.includes(s))
 export const WANTS: Want[] = [
   { key: 'journey', by: 'dorrit', text: 'Something for a safe journey. It\'s only the usual round, but it\'s been a windy week.', ok: or(t => !!t.p?.cuts?.includes('peace'), hasStone('jade'), any('feather', 'acorn', 'riverstone')), yes: 'I\'ll keep it in the bag with the important letters. So nothing can happen to either.', no: 'It\'s lovely. It doesn\'t feel as if it would get me over the bridge, though.', pay: 40 },
   { key: 'hundred', by: 'wick', text: 'A present for a baby who is one hundred days old. I\'m told that\'s a birthday. I\'m told I\'m invited.', ok: or(t => t.p?.form === 'lock' || t.p?.detail === 'cloud' || t.p?.detail === 'knot' || !!t.p?.cuts?.includes('gourd'), any('daisy', 'strawberry')), yes: 'One hundred days. I\'ve had colds that lasted longer. This is just right.', no: 'It\'s very good. I think the baby would eat it.', pay: 50 },
@@ -61,6 +61,50 @@ export const WANTS: Want[] = [
   { key: 'luck', by: 'marlow', text: 'Bit of luck wanted. Any size.', ok: or(any('acorn', 'feather', 'riverstone', 'chestnut', 'silver', 'daisy'), t => t.p?.detail === 'leaf'), yes: 'Caught nothing all day, didn\'t fall in once. That\'s about the size of it.', no: 'Fell in. Not blaming it. Just telling you the order things happened.', pay: 24 },
   { key: 'purple', by: 'tilly', text: 'Purple. I don\'t have a reason. I turned round and wanted it.', ok: hue('purple'), yes: 'Mm. Yes. That was what it was.', no: 'No. It was definitely purple. I asked myself again.', pay: 28 },
 ]
+/** Said under a refusal, so that nobody is sent away without a direction. Each is true to its `ok`. */
+const WOULD: Record<string, string> = {
+  journey: 'Jade, a feather, an acorn or a river stone.',
+  hundred: 'A longevity lock, anything with a cloud or a knot worked on it, a daisy or a strawberry.',
+  updo: 'A hairpin or a circlet, a feather or a piece of driftwood.',
+  sister: 'Anything green, or with a green stone.',
+  night: 'A moonstone, a moonbell or a glowcap.',
+  heavy: 'A river stone, a pumpkin, a cabbage or a lump of driftwood.',
+  apology: 'Flowers, jewelry, a strawberry or a pot of jam.',
+  pie: 'Fruit, nuts, mushrooms or something out of the garden.',
+  round: 'An apple, a plum, any nut or berry, a ring or a bracelet.',
+  hat: 'A flower, a feather, a brooch or a circlet.',
+  yellow: 'Anything yellow or orange, gold as well.',
+  judge: 'A rare find, or a piece of jewelry cut well at the bench.',
+  pond: 'A waterlily, driftwood, an apple, an acorn or a feather.',
+  dress: 'Any jewelry, or a flower in pink, red or purple.',
+  smell: 'Lavender, a pinecone, a pear, a plum or a strawberry.',
+  proposal: 'A ring or a necklace, or anything plaited out of grass.',
+  plain: 'A river stone, a daisy, a hazelnut, or a well-cut piece with no work on it.',
+  soup: 'Mushrooms, or anything out of the garden.',
+  red: 'Anything red or pink.',
+  rival: 'Jewelry in silver or gold, a feather or a moonbell.',
+  dig: 'A nut, a stone or a piece of jewelry.',
+  rhyme: 'A pear, a plum, a daisy, a feather or an acorn.',
+  train: 'Any jewelry, a feather, a moonbell or a foxglove.',
+  thin: 'A flower, a feather, earrings, or anything plaited out of grass.',
+  precedent: 'Something out of the garden, a nut, a pear, an apple or a pot of jam.',
+  blue: 'Anything blue or purple.',
+  twin: 'Earrings, a piece with two stones or more, an acorn or a foxglove.',
+  gate: 'Anything at all.',
+  sour: 'Anything that is not jam.',
+  ghost: 'A moonstone, an amethyst, a moonbell, a feather or driftwood.',
+  party: 'Flowers, jewelry, a stone, a strawberry or a cloudberry.',
+  warm: 'Anything red, orange, yellow or pink.',
+  valued: 'Rose quartz, a feather, a foxglove, or anything plaited out of grass.',
+  stew: 'Driftwood, a waterlily, lavender, a feather or a cloudberry.',
+  crown: 'A circlet, a brooch, anything gold, a sunflower or a pumpkin.',
+  quiet: 'A mushroom, a river stone, a feather, lavender or a daisy.',
+  summer: 'Amber, a sun opal, a pear, lavender or a sunflower.',
+  reference: 'A mushroom, a flower, a nut, driftwood or a river stone.',
+  brave: 'Any piece of jewelry.',
+  luck: 'An acorn, a feather, a river stone, a chestnut or a daisy.',
+  purple: 'Anything purple.',
+}
 const CSS = `.shop-notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 6px 4px } .shop-note { position: relative; background: #f6eeda; border-radius: 3px; padding: 42px 22px 22px; display: flex; flex-direction: column; gap: 14px; min-height: 380px; box-shadow: 0 8px 18px -10px #0a1c1b90 } .shop-note:nth-child(1) { rotate: -1.1deg } .shop-note:nth-child(2) { rotate: .7deg; background: #f6d9d6 } .shop-note:nth-child(3) { rotate: -.4deg; background: #dbe8ea }
 .shop-note::before { content: ''; position: absolute; left: 50%; top: 9px; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); box-shadow: 0 3px 3px -1px #0005 } 
 .shop-note p { font: 500 23px/1.34 var(--font); text-wrap: pretty } .shop-note .by { margin-top: auto; font-style: italic; color: var(--ink-soft) } 
@@ -75,7 +119,7 @@ export function openBoard(ctx: Ctx) {
   const list = () => { const g = h('div', 'shop-notes'); for (const s of S.wants) { const w = WANTS.find(x => x.key === s.key); if (!w) continue; s.read = true; const n = h('article', 'shop-note'), b = h('button', 'btn small', 'Offer something'); b.onclick = () => offer(w); n.append(rich(w.text), h('div', 'by', who(w.by).name), b); g.append(n) } if (under()) { const n = h('article', 'shop-note old'), b = h('button', 'btn small', 'Look underneath'); b.onclick = () => { ctx.ui.close('board'); setTimeout(() => lift(ctx), 60) }; n.append(rich('*...house, by the lake. Orders will...*'), h('div', 'by', 'The rest is under the others'), b); g.append(n) } root.replaceChildren(g) }
   const offer = (w: Want, said = '') => {
     const ids = ctx.inventory.all().map(i => i.id).filter(id => !['furniture', 'decor', 'keepsake'].includes(ctx.items.get(id).category)), back = h('button', 'btn small quiet', 'Back to the board'); back.onclick = list
-    const top = h('div', 'card marigold'); top.append(rich(said || w.text), h('div', 'soft', who(w.by).name)); const c = h('div', 'col', '', [top, ids.length ? pickGrid(ctx, ids, id => give(w, id)) : h('p', 'soft', 'Your bag is empty. It suits you, but it does not help.'), h('div', 'pin', '', [back])]); c.style.gap = '14px'; root.replaceChildren(c)
+    const top = h('div', 'card marigold'); top.append(rich(said || w.text), h('div', 'soft', who(w.by).name), ...(said ? [h('p', '', `Would do: ${WOULD[w.key][0].toLowerCase()}${WOULD[w.key].slice(1)}`)] : [])); const c = h('div', 'col', '', [top, ids.length ? pickGrid(ctx, ids, id => give(w, id)) : h('p', 'soft', 'Your bag is empty. It suits you, but it does not help.'), h('div', 'pin', '', [back])]); c.style.gap = '14px'; root.replaceChildren(c)
   }
   const give = (w: Want, id: string) => {
     const t = thing(ctx, id); if (!w.ok(t)) { ctx.audio.play('rustle'); offer(w, w.no); return } if (!ctx.inventory.remove(id)) return
@@ -104,4 +148,6 @@ const asked = (ctx: Ctx) => [
   ...S.wants.filter(s => s.read).flatMap(s => { const w = WANTS.find(x => x.key === s.key); return w ? [{ who: who(w.by).name, text: w.text, ok: (id: string) => !['furniture', 'decor', 'keepsake'].includes(ctx.items.get(id).category) && w.ok(thing(ctx, id)) }] : [] })]
 export function setupBoard(ctx: Ctx) { registerErrands(() => asked(ctx)); pins(ctx); ctx.interactables.add({ space: 'world', position: new THREE.Vector3(BOARD.x, ctx.spaces.world.groundAt(BOARD.x, BOARD.z, 50), BOARD.z), radius: 2.5, priority: 0.6, prompt: () => 'Read the notice board', interact: () => openBoard(ctx) }) }
 /** For the test: how many natural things and how many jewels answer each want. */
+/** For the test: things a hint names that would be refused after all. */
+export const strays = (ctx: Ctx) => WANTS.flatMap(w => ['gem', 'flower', 'fruit', 'crop', 'nut', 'mushroom', 'material'].flatMap(k => ctx.items.list(k as 'gem')).filter(d => new RegExp(`\\b${d.name}\\b`, 'i').test(WOULD[w.key]) && !w.ok(thing(ctx, d.id))).map(d => `${w.key}: ${d.name}`))
 export const answers = (ctx: Ctx, ids: string[]) => WANTS.map(w => { const l = ids.map(id => thing(ctx, id)).filter(t => w.ok(t)); return [w.key, l.filter(t => !t.p).length, l.filter(t => t.p).length] as const })

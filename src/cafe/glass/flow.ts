@@ -15,6 +15,7 @@ export class Flow {
   /** half width and height of the inside, in the counter's units */ half = 0.7; tall = 2.6; level = 0; private was = 0; private t = 0; private awake = 0
   /** how heavy: coffee, milk, the third thing, air */ weight = new THREE.Vector4(-0.3, 0.5, 1.6, -1.2)
   /** hot drinks stir themselves: how fast everything becomes one colour, 0 never */ even = 0
+  /** what is in the glass altogether, a share each: gathering here and there loses some, and this puts it right */ private mean = new THREE.Vector4()
   /** cubes in the way: x, y (counter's units), half size, turn */ readonly cubes = Array.from({ length: CUBES }, () => new THREE.Vector4(9, 9, 0, 0))
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private quad: THREE.Mesh; private s = new THREE.Scene(); private box = { value: new THREE.Vector4() }
   private vel: THREE.WebGLRenderTarget[]; private prs: THREE.WebGLRenderTarget[]; private dye: THREE.WebGLRenderTarget[]; private div: THREE.WebGLRenderTarget
@@ -36,12 +37,12 @@ export class Flow {
       diverge: mat(`uniform sampler2D tV; vec2 V(vec2 q){ return q.x<0.||q.x>1.||q.y<0.||q.y>uBox.z?-texture2D(tV,u).xy:texture2D(tV,q).xy; } void main(){ vec2 h=${px}; gl_FragColor=vec4((V(u+vec2(h.x,0)).x-V(u-vec2(h.x,0)).x+(V(u+vec2(0,h.y)).y-V(u-vec2(0,h.y)).y))*.5,0,0,1); }`, { tV: null }),
       jacobi: mat(`uniform sampler2D tP,tD; ${at} void main(){ vec2 h=${px}; float c=texture2D(tP,u).x; gl_FragColor=vec4((at(u+vec2(h.x,0),c)+at(u-vec2(h.x,0),c)+at(u+vec2(0,h.y),c)+at(u-vec2(0,h.y),c)-texture2D(tD,u).x)*.25,0,0,1); }`, { tP: null, tD: null }),
       project: mat(`uniform sampler2D tP,tV; ${at} void main(){ vec2 h=${px}; float c=texture2D(tP,u).x; vec2 g=vec2(at(u+vec2(h.x,0),c)-at(u-vec2(h.x,0),c),at(u+vec2(0,h.y),c)-at(u-vec2(0,h.y),c))*.5; gl_FragColor=vec4((texture2D(tV,u).xy-g)*step(u.y,uBox.z),0,1); }`, { tP: null, tV: null }),
-      advect: mat(/* glsl */`uniform sampler2D tC,tV; uniform float dt,uWas,uIn,uEven; uniform vec4 uJet,uDye; const vec2 N=vec2(${DW}.,${DH}.);
+      advect: mat(/* glsl */`uniform sampler2D tC,tV; uniform float dt,uWas,uIn,uEven; uniform vec4 uJet,uDye,uMean; const vec2 N=vec2(${DW}.,${DH}.);
         vec4 cubic(vec2 q){ vec2 s=q*N,c=floor(s-.5)+.5,f=s-c; vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,o=w2/w12; vec2 a=(c-1.)/N,b=(c+o)/N,d=(c+2.)/N;
           vec4 r=texture2D(tC,vec2(b.x,a.y))*w12.x*w0.y+texture2D(tC,vec2(a.x,b.y))*w0.x*w12.y+texture2D(tC,b)*w12.x*w12.y+texture2D(tC,vec2(d.x,b.y))*w3.x*w12.y+texture2D(tC,vec2(b.x,d.y))*w12.x*w3.y; return clamp(r/(w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y),0.,1.2); }
         void main(){ vec2 p=pos(u),k=texture2D(tV,u).xy,q=tex(p-texture2D(tV,tex(p-k*dt*.5)).xy*dt); q.x=clamp(q.x,.004,.996); float top=max(.002,uWas-.0014); q.y=clamp(q.y,.002,top); vec4 c=cubic(q); if(uWas<.004) c=uDye; else c=mix(c,uDye,.45*step(uWas,u.y)*step(u.y,uBox.z)*step(.0001,uIn));
-          if(uEven>0.&&u.y<uBox.z){ vec4 m=vec4(0.); for(int i=0;i<8;i++){ float a=float(i)*2.4+uBox.w*7.,l=.05+.035*float(i); vec2 e=tex(p+vec2(cos(a),sin(a))*l); /* a moving spoon fetches from the whole glass, not from next door */ if(uEven>4.5) e.y=mix(e.y,(float(i)+fract(uBox.w*3.7+u.x*5.))*.125*top,.6); m+=texture2D(tC,vec2(clamp(e.x,.01,.99),clamp(e.y,.004,top))); } c=mix(c,m*.125,1.-exp(-dt*uEven)); }
-          float dep=uBox.z*uBox.y-p.y,dx=p.x-uJet.x,w=uJet.z*1.15; float g=exp(-dx*dx/(w*w))*smoothstep(uJet.w*.5,0.,dep)*step(0.,dep); c=mix(c,uDye,clamp(g*uIn,0.,1.)); gl_FragColor=c; }`, { tC: null, tV: null, dt: 0, uWas: 0, uIn: 0, uEven: 0, uJet: new THREE.Vector4(), uDye: new THREE.Vector4() }),
+          if(uEven>0.&&u.y<uBox.z){ vec4 m=vec4(0.); for(int i=0;i<8;i++){ float a=float(i)*2.4+uBox.w*7.,l=.05+.035*float(i); vec2 e=tex(p+vec2(cos(a),sin(a))*l); /* a moving spoon fetches from the whole glass, not from next door */ if(uEven>4.5) e.y=mix(e.y,(float(i)+fract(uBox.w*3.7+u.x*5.))*.125*top,.6); m+=texture2D(tC,vec2(clamp(e.x,.01,.99),clamp(e.y,.004,top))); } c=mix(c,m*.125,1.-exp(-dt*uEven)); c=mix(c,uMean,1.-exp(-dt*max(0.,uEven-.5)*.6)); }
+          float dep=uBox.z*uBox.y-p.y,dx=p.x-uJet.x,w=uJet.z*1.15; float g=exp(-dx*dx/(w*w))*smoothstep(uJet.w*.5,0.,dep)*step(0.,dep); c=mix(c,uDye,clamp(g*uIn,0.,1.)); gl_FragColor=c; }`, { tC: null, tV: null, dt: 0, uWas: 0, uIn: 0, uEven: 0, uJet: new THREE.Vector4(), uDye: new THREE.Vector4(), uMean: new THREE.Vector4() }),
     }
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.M.flat); this.quad.frustumCulled = false; this.s.add(this.quad)
   }
@@ -51,11 +52,11 @@ export class Flow {
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.s, this.cam) }
   private guard(f: () => void) { const r = this.r, t = r.getRenderTarget(), a = r.autoClear, s = r.shadowMap.needsUpdate; r.autoClear = false; r.shadowMap.needsUpdate = false; f(); r.setRenderTarget(t); r.autoClear = a; r.shadowMap.needsUpdate = s }
   /** An empty glass, or one already filled to `level` with one thing. */
-  reset(half: number, tall: number, level = 0, dye: Jet['dye'] = [0, 0, 0, 0]) { this.half = half; this.tall = tall; this.level = this.was = level; this.awake = 0; this.guard(() => { const c = this.M.flat.uniforms.c.value as THREE.Vector4; c.set(0, 0, 0, 0); for (const t of [...this.vel, ...this.prs]) this.pass(this.M.flat, t); c.set(...dye); for (const t of this.dye) this.pass(this.M.flat, t) }) }
+  reset(half: number, tall: number, level = 0, dye: Jet['dye'] = [0, 0, 0, 0]) { this.half = half; this.tall = tall; this.level = this.was = level; this.mean.set(...dye); this.awake = 0; this.guard(() => { const c = this.M.flat.uniforms.c.value as THREE.Vector4; c.set(0, 0, 0, 0); for (const t of [...this.vel, ...this.prs]) this.pass(this.M.flat, t); c.set(...dye); for (const t of this.dye) this.pass(this.M.flat, t) }) }
   /** `stir`: a spoon at x, y (counter's units) moving at vx, vy */
   step(dt: number, jet: Jet | null, stir: { x: number; y: number; vx: number; vy: number } | null = null) {
     this.t += dt; if (jet || stir) this.awake = 5; else if ((this.awake -= dt) <= 0) return
-    const M = this.M, J = M.force.uniforms.uJet.value as THREE.Vector4, A = M.advect.uniforms; this.was = this.level; if (jet) this.level = Math.min(1, this.level + jet.fill * dt)
+    const M = this.M, J = M.force.uniforms.uJet.value as THREE.Vector4, A = M.advect.uniforms; this.was = this.level; if (jet) this.level = Math.min(1, this.level + jet.fill * dt); if (jet && this.level > this.was) { const k = (this.level - this.was) / this.level, m = this.mean, d = jet.dye; m.set(m.x + (d[0] - m.x) * k, m.y + (d[1] - m.y) * k, m.z + (d[2] - m.z) * k, m.w + (d[3] - m.w) * k) } (A.uMean.value as THREE.Vector4).copy(this.mean)
     this.box.value.set(this.half, this.tall, Math.max(this.level, 0.004), this.t); const deep = this.level * this.tall, rad = 0.07 + 0.05 * (jet?.force ?? 0)
     if (jet) { J.set(jet.x * this.half * 0.8, 0.5 + 2.4 * jet.force, rad, Math.min(deep, 0.35 + 1.9 * jet.force)); (A.uDye.value as THREE.Vector4).set(...jet.dye) } else { J.set(0, 0, rad, 0.3); J.y = 0 } (A.uJet.value as THREE.Vector4).copy(J); (M.force.uniforms.uStir.value as THREE.Vector4).set(stir?.x ?? 0, stir?.y ?? 0, stir?.vx ?? 0, stir?.vy ?? 0)
     // as much new liquid goes into the stream as the glass rises by
