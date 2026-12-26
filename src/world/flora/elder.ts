@@ -60,13 +60,7 @@ function litter(): Plant { const r = rng(870), H = new Builder(), A = new Builde
   for (let k = 0; k < 16; k++) { const a = r() * 6.28, d = r() * 0.85, y = r() * 6.28, l = 0.1 + r() * 0.26, p: V = [Math.cos(a) * d, 0.02, Math.sin(a) * d], q: V = [p[0] + Math.cos(y) * l, 0.025 + r() * 0.03, p[2] + Math.sin(y) * l]; for (const b of k % 3 ? [H] : [H, A]) b.tube([p, q], [0.009, 0.004], 3, { c: mix3(hex('#6a5442'), hex('#8f8272'), r()), mode: MODE.plain, layer: L.solid }) }
   for (let k = 0; k < 7; k++) { const a = r() * 6.28, d = r() * 0.7, x = Math.cos(a) * d, z = Math.sin(a) * d; H.tube([[x, 0.008, z], [x + 0.012, 0.02, z], [x + 0.03, 0.024, z], [x + 0.045, 0.02, z]], [0.005, 0.017, 0.014, 0.003], 6, { c: hex('#7a5535'), mode: MODE.petal, layer: L.solid }) }
   return close(H, 6, { lods: lods(A, B, 18, 48), radius: 0.9, bend: 0 }) }
-/** Truffle ground: beneath the right tree the soil lifts and cracks, and nothing else will grow there. */
-function truffle(): Plant { const r = rng(850), H = new Builder(), A = new Builder(), soil = hex('#3a3129'), dry = hex('#5d5144')
-  for (const [b, n, m] of [[H, 18, 5], [A, 8, 2]] as [Builder, number, number][]) { let prev: number[] = []; for (let j = 0; j <= m; j++) { const t = j / m, row = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, crack = b === H && i % 6 === 0 && j < m ? 0.55 : 1, R = t * (0.42 + 0.07 * Math.sin(i * 2.1) + 0.05 * Math.sin(i * 0.9)), y = (0.085 * (1 - t * t) ** 1.2 + (b === H ? r() * 0.012 : 0)) * crack - (j === m ? 0.07 : 0); return b.v([Math.cos(a) * R, y, Math.sin(a) * R], { n: norm([Math.cos(a) * t * 0.7, 1, Math.sin(a) * t * 0.7]), c: mix3(soil, dry, crack < 1 ? 0 : 0.3 + r() * 0.6), ao: crack < 1 ? 0.35 : 0.9, mode: MODE.petal, layer: L.solid }) }); if (j) for (let i = 0; i < n; i++) b.quad(prev[i], prev[(i + 1) % n], row[(i + 1) % n], row[i]); prev = row } }
-  for (let k = 0; k < 2; k++) { const x = k * 0.17 - 0.06, z = 0.08 - k * 0.14, R = 0.05 - k * 0.012; for (const [b, s] of [[H, 8], [A, 4]] as [Builder, number][]) b.tube([[x, 0.02, z], [x, 0.055, z], [x, 0.055 + R, z], [x, 0.055 + R * 1.5, z]], [R * 0.7, R, R * 0.85, R * 0.15], s, { c: hex('#2c2220'), mode: MODE.petal, layer: L.solid }, { tint: () => mix3(hex('#241b1a'), hex('#4a3a32'), r()) }) }
-  for (let k = 0; k < 26; k++) { const a = r() * 6.28, d = 0.12 + r() * 0.42, w = 0.012 + r() * 0.02, x = Math.cos(a) * d, z = Math.sin(a) * d, y = 0.085 * (1 - Math.min(1, d / 0.42) ** 2) - 0.004; H.tube([[x, y, z], [x, y + w, z], [x, y + w * 1.7, z]], [w, w * 1.05, w * 0.2], 4, { c: mix3(soil, dry, r()), mode: MODE.petal, layer: L.solid }) }
-  return close(H, 4, { lods: [{ geo: A.build(), near: 0, far: 30 }], radius: 0.5, bend: 0 }) }
-export const elderPlants = (): Record<string, Plant> => ({ treeFern0: treeFern(0), treeFern1: treeFern(1), swordFern0: swordFern(0), swordFern1: swordFern(1), sorrel: sorrel(), vine: vine(), windfall: windfall(), litter: litter(), truffle: truffle() })
+export const elderPlants = (): Record<string, Plant> => ({ treeFern0: treeFern(0), treeFern1: treeFern(1), swordFern0: swordFern(0), swordFern1: swordFern(1), sorrel: sorrel(), vine: vine(), windfall: windfall(), litter: litter() })
 
 /** Pale moss in curtains from the undersides of boughs, longest where the air is stillest. */
 function beards(g: THREE.BufferGeometry, n: number, seed: number, tall: number, from: number): Builder[] { const P = g.attributes.position, N = g.attributes.normal, D = g.attributes.aData, r = rng(seed), at: V[] = [], H = new Builder(), A = new Builder()
@@ -77,8 +71,9 @@ function beards(g: THREE.BufferGeometry, n: number, seed: number, tall: number, 
 export function dressElder(id: string, g: THREE.BufferGeometry[]): THREE.BufferGeometry[] { if (id !== 'mossMaple') return g; const t = ELDER_TREES[id].spec, b = beards(g[0], 60, 7, t.h, t.h * 0.25); return g.map((q, i) => i < 2 ? joined(q, b[i].build()) : q) }
 export const ELDER_TREES: Record<string, LandTree> = {
   // Cedars as old as the hills: fluted masts, bare for a third of their height, crowns lost in the light; and one that lost its top to a storm.
-  tower0: { like: 'pine', tint: [0.8, 0.9, 0.72], spec: spec(43, 5, 'tall', 1.5, L.barkOak, '#927362', L.sprayPine, 1, 2, {}), grow: () => tower(false) },
-  tower1: { like: 'pine', tint: [0.84, 0.92, 0.7], spec: spec(35, 6, 'tall', 1.95, L.barkOak, '#8b7264', L.sprayPine, 1, 2, {}), grow: () => tower(true) },
+  tower0: { pal: 11, like: 'pine', tint: [0.8, 0.9, 0.72], spec: spec(43, 5, 'tall', 1.5, L.barkCedar, '#927362', L.sprayPine, 1, 2, {}), grow: () => tower(0) },
+  tower1: { pal: 11, like: 'pine', tint: [0.84, 0.92, 0.7], spec: spec(35, 6, 'tall', 1.95, L.barkCedar, '#8b7264', L.sprayPine, 1, 2, {}), grow: () => tower(1) },
+  tower2: { pal: 11, like: 'pine', tint: [0.86, 0.94, 0.66], spec: spec(32, 5.5, 'tall', 1.7, L.barkCedar, '#927362', L.sprayPine, 1, 2, {}), grow: () => tower(2) },
   // Bigleaf maple of the rain forest, more moss than bark.
   mossMaple: { like: 'oak', tint: [0.84, 0.95, 0.78], spec: spec(12.5, 6.6, 'open', 0.5, L.barkOak, '#6d6b4a', L.sprayMaple, 0.36, 0.62, { moss: 1, roots: 7, twist: 0.7, twigs: false }) },
 }

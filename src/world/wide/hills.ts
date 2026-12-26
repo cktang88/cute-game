@@ -15,3 +15,8 @@ export function behindHill(eye: THREE.Vector3, o: THREE.Object3D) {
   // five lines: the middle and both edges of its top, and halfway between
   const rx = -(c.z - eye.z) / d * w, rz = (c.x - eye.x) / d * w, y = b.max.y + 1; for (const k of [0, -1, 1, -0.5, 0.5]) if (!blocked(eye, c.x + rx * k, y, c.z + rz * k, w)) return false; return true
 }
+/** The same for something of `wide` metres across and with its top at a known point, for things whose box says too little: a waterfall and its rainbow. */
+export function pastHills(eye: THREE.Vector3, x: number, y: number, z: number, wide: number) {
+  if (!wideReady()) return false; const d = Math.hypot(x - eye.x, z - eye.z) || 1, rx = -(z - eye.z) / d * wide / 2, rz = (x - eye.x) / d * wide / 2
+  for (const k of [0, -1, 1]) if (!blocked(eye, x + rx * k, y, z + rz * k, wide)) return false; return true
+}

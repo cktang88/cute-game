@@ -12,10 +12,9 @@ function wrap(d: Uint8Array<ArrayBuffer>) {
   return t
 }
 let painted: ReturnType<typeof start> | null = start()
-/** 50 MB: kept only until the card has it, and painted once more should the card lose it. */
+/** 50 MB: kept only until the card has it (a lost card starts the page anew, core/lost.ts). */
 export async function layerTexture() {
   const t = wrap(await painted ?? paint()), lean = () => { t.onUpdate = () => { t.onUpdate = null; t.image.data = null } }; painted = null; lean()
-  globalThis.addEventListener?.('webglcontextrestored', () => { void start().then(d => { t.image.data = d ?? paint(); lean(); t.needsUpdate = true }) }, true)
   return t
 }
 /** Paints on the spot, for callers that cannot wait. */

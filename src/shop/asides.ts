@@ -3,7 +3,7 @@ import type { Ctx } from '../core/types.ts'
 import { found } from '../explore/state.ts'
 import { plumes } from '../play/feathers.ts'
 import { KITE } from '../play/kite.ts'
-import { open, pellSays } from './pell.ts'
+import { open, pellSays, pellTest } from './pell.ts'
 import { MOTHS } from '../play/moths.ts'
 import { SCENT } from '../play/steam.ts'
 import { DOWN } from '../world/wide/kitedown.ts'
@@ -12,8 +12,9 @@ import { knows } from './jewelry/eye.ts'
 import type { Form } from './jewelry/spec.ts'
 import { BIT, GIFT } from './people/asides.ts'
 import { daysUntil } from '../core/week.ts'
+import { valley } from '../core/valley.ts'
 import { leads } from '../core/leads.ts'
-import { body } from './folk.ts'
+import { body, release, send, willing } from './folk.ts'
 import { did, person, S, warm } from './state.ts'
 import { news, speak } from './talk.ts'
 
@@ -29,20 +30,34 @@ const TELL: [id: string, who: string, when: (c: Ctx) => boolean][] = [
   ['flat', 'tilly', () => !found.has('lw-salt') && ['lw-wreck', 'lw-asked', 'lw-pump', 'lw-wheel'].some(k => found.has(k))], ['bread', 'tilly', c => found.has('lw-salt') && c.inventory.count(SALT) > 0], ['oven', 'bettony', c => has('co-bread') && c.clock.day >= (S.coast ?? 0) + 1],
   ['still', 'osric', () => plumes.have.length > 1], ['jay', 'fennimore', () => plumes.have.includes('jay')], ['brush', 'nettle', () => plumes.have.includes('goldcrest')],
   ['moves', 'osric', c => c.clock.hour < 20 && KITE.signs.length > 0], ['pending', 'osric', () => has('co-moves') && KITE.signs.length > 5],
+  ['aloud', 'wick', () => valley.has('fountain') && !has('bo-read') && person('barnaby').met], ['sent', 'wick', () => has('co-aloud') && has('bo-pier')], ['got', 'barnaby', () => has('co-sent')],
   ['right', 'bettony', () => has('bo-w2') && has('bo-read')], ['morning', 'sable', () => has('bo-w0') && has('bo-read')], ['anybody', 'wick', () => has('bo-w1') && has('bo-read')], ['lamps', 'osric', () => has('bo-pier')],
   ['room', 'barnaby', () => !SCENT.open && (SCENT.tried || S.poi.includes('springs'))], ['grate', 'nettle', () => SCENT.heard.includes('cart')], ['nineteen', 'dorrit', () => SCENT.heard.includes('minutes')], ['nail', 'isolde', () => SCENT.done], ['towels', 'barnaby', () => SCENT.done],
-  ['order', 'marlow', c => found.has('cf-home') && day(c) > marked('co-hung')], ['five', 'marlow', () => found.has('cf-floats') && !found.has('cf-home')], ['lent', 'marlow', () => found.has('cf-seen') && !found.has('cf-floats')], ['wall', 'osric', () => MOTHS.grotto > 0],
+  ['order', 'marlow', c => found.has('cf-home') && day(c) > marked('co-hung')], ['lent', 'marlow', () => open() && (has('pl-met') || found.has('cf-seen')) && !found.has('cf-floats')], ['counted', 'bettony', () => has('co-order')], ['wall', 'osric', () => MOTHS.grotto > 0],
   ['cheese', 'tilly', c => c.inventory.count('down-cheese') > 0],
 ]
 /** The design that goes with it, if it is new to you. It is owed from now on, whatever happens to the talk. */
 export function gift(id: string) { const g = GIFT[id], [f, k] = (g?.design ?? '').split('.') as [Form, string], d = g && designOf(f, k); if (!d || knows(f, d)) return null; S.due = { design: g.design }; return g }
 /** The salt has somewhere to go: from raking it, straight to who has done without. */
-export function asidesTick(c: Ctx) { if (found.has('cf-home') && marked('co-hung') < 0) mark('co-hung', c); if (found.has('lw-salt') && !has('co-salt') && open()) { did('co-salt'); leads.refresh(); if (!has('co-bread') && (!leads.now || leads.now.id === 'lowwater')) leads.follow('mill-salt') } }
+/** Marlow's floats can be asked after before anybody has seen the row (explore/places/crabcave.ts): two steps in front of its own. */
+let before = false
+/** Marlow's line with the six hooks; and until when they stand by it after you have hung them. */
+const LINE = { x: 53.4, z: 107.4 }; let stays = 0
+function counting() {
+  const L = leads.get('floats'); if (!L || before) return; before = true; const seen = () => ['cf-seen', 'cf-put', 'cf-cave', 'cf-ledge', 'cf-floats', 'cf-home'].some(k => found.has(k))
+  leads.add({ ...L, who: 'Marlow', status: () => { const s = L.status(); return s === 'hidden' && has('co-lent') ? 'open' : s }, steps: () => [...(has('co-lent') ? [{ text: 'Ask Pell about green glass floats', done: has('co-row') || seen(), at: { x: pellTest.home.x, z: pellTest.home.z } }, { text: 'Look by the white cliff after dark', done: seen(), at: L.at() }] : []), ...(L.steps?.() ?? [])] })
+}
+export function asidesTick(c: Ctx) { counting(); if (found.has('cf-home') && marked('co-hung') < 0) { mark('co-hung', c); const b = body('marlow'), P = c.player.position; if (b && !b.busy && !b.inside && Math.hypot(P.x - LINE.x, P.z - LINE.z) < 12 && Math.hypot(b.pos.x - LINE.x, b.pos.z - LINE.z) < 45) { b.busy = 'shop'; willing.add(b); send(b, { x: LINE.x - 1.6, z: LINE.z - 1.2, yaw: 0.8 }); stays = c.time + 100 } }
+  if (stays) { const b = body('marlow'); if (b.busy === 'talk') stays = Math.min(stays, c.time + 12); else if (b.busy !== 'shop') stays = 0; else if (c.time > stays) { stays = 0; release(c, b) } } if (found.has('lw-salt') && !has('co-salt') && open()) { did('co-salt'); leads.refresh(); if (!has('co-bread') && (!leads.now || leads.now.id === 'lowwater')) leads.follow('mill-salt') } }
 export function setupAsides(ctx: Ctx) {
-  news.push((c, b) => { const q = TELL.find(([id, who, when]) => who === b.v.id && !has('co-' + id) && when(c)); if (!q || !person(q[1]).met) return null
-    return async () => { const { say, ask } = BIT[q[0]], a = ask[await speak(c, b, say, ask.map(a => a[0]))], g = gift(q[0]), l = [...a[1], ...(g?.say ?? [])], n = l.length - 1; await speak(c, b, l.slice(0, n)); did('co-' + q[0]); if (q[0] === 'boat') mark('co-told', c); warm(q[1], a[2] ?? 3); if (q[0] === 'bread') { c.inventory.remove(SALT, 1); S.coast = Math.floor(c.clock.day) } return { line: l[n], n, gives: g ? { design: g.design } : undefined } } })
+  const carried = () => found.has('cf-floats') && !found.has('cf-home')
+  // what is on your back, or has just been hung up, comes before any news of bridges
+  news.unshift((_, b) => b.v.id === 'marlow' && carried() && has('co-five') ? async () => ({ line: 'On the line. There, by the water.', n: 0 }) : null)
+  const FIRST: typeof TELL = [['five', 'marlow', carried], ['six', 'marlow', () => found.has('cf-home') && !has('co-order')]]
+  for (const [list, add] of [[FIRST, 'unshift'], [TELL, 'push']] as const) news[add]((c, b) => { const q = list.find(([id, who, when]) => who === b.v.id && !has('co-' + id) && when(c)); if (!q || !person(q[1]).met) return null
+    return async () => { const { say, ask } = BIT[q[0]], a = ask[await speak(c, b, say, ask.map(a => a[0]))], g = gift(q[0]), l = [...a[1], ...(g?.say ?? [])], n = l.length - 1; await speak(c, b, l.slice(0, n)); did('co-' + q[0]); if (q[0] === 'boat') mark('co-told', c); const L = q[0] === 'aloud' ? 'boats' : q[0] === 'lent' ? 'floats' : ''; if (L) { leads.refresh(); leads.propose(L, true) } warm(q[1], a[2] ?? 3); if (q[0] === 'bread') { c.inventory.remove(SALT, 1); S.coast = Math.floor(c.clock.day) } return { line: l[n], n, gives: g ? { design: g.design } : undefined } } })
   if (!open()) return
   leads.add({ id: 'mill-salt', title: 'Bread that tastes of nothing', who: 'Tilly', status: () => has('co-bread') ? 'done' : found.has('lw-salt') ? 'open' : 'hidden', at: mill, steps: () => [{ text: 'Take sea salt to Tilly', done: has('co-bread'), at: mill() }] })
-  for (const [id, when] of [['flag', () => has('pl-met') && !['lw-hint', 'lw-wreck', 'lw-steward', 'lw-asked', 'work-tide'].some(k => found.has(k))], ['name', () => found.has('lw-steward')], ['fire', () => has('co-lit')], ['ledger', () => DOWN.key > 2], ['row', () => found.has('cf-seen')]] as const) pellSays.push(() => has('co-' + id) || !when() ? null : async say => { const q = BIT[id], i = await say(q.say, q.ask.map(a => a[0])); await say(q.ask[i][1]); did('co-' + id); if (id === 'flag') { found.add('lw-hint'); leads.refresh() } })
+  for (const [id, when] of [['flag', () => has('pl-met') && !['lw-hint', 'lw-wreck', 'lw-steward', 'lw-asked', 'work-tide'].some(k => found.has(k))], ['name', () => found.has('lw-steward')], ['fire', () => has('co-lit')], ['ledger', () => DOWN.key > 2], ['row', () => found.has('cf-seen') || has('co-lent')]] as const) pellSays.push(() => has('co-' + id) || !when() ? null : async say => { const q = BIT[id], i = await say(q.say, q.ask.map(a => a[0])); await say(q.ask[i][1]); did('co-' + id); if (id === 'flag') { found.add('lw-hint'); leads.refresh() } })
   ctx.events.on('beacon-lit' as never, () => did('co-lit'))
 }

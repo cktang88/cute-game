@@ -90,4 +90,3 @@ export function fuseSome(r: THREE.WebGLRenderer, scene: THREE.Scene, main: () =>
   }
   return true
 }
-globalThis.addEventListener?.('webglcontextrestored', () => { for (const f of fuses.splice(0)) f.stop() }, true)

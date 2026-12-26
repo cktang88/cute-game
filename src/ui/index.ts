@@ -1,3 +1,4 @@
+import { back } from '../core/lost.ts'
 import type { AudioApi, Ctx, System, UiApi } from '../core/types.ts'
 import { onSettings, settings } from '../core/settings.ts'
 import './ui.css'
@@ -100,7 +101,7 @@ export const uiSystems: System[] = [{
     // every button gives a little under the paw
     document.getElementById('ui')!.addEventListener('pointerover', e => { const b = (e.target as Element).closest('button'); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget as Node | null) && !(b as HTMLButtonElement).disabled) audio.play('ui-hover', { volume: 0.5 }) })
     ctx.ui.addMenu({ id: 'bag', label: 'Bag', key: 'I', icon: 'bag', onClick: () => bag.open() }); ctx.ui.addMenu({ id: 'letters', label: 'Letters', key: 'L', icon: 'letter', onClick: () => post.read() }); ctx.ui.addMenu({ id: 'journal', label: 'Field notes', key: 'J', icon: 'journal', onClick: () => journal.open() }); ctx.ui.addMenu({ id: 'homes', label: 'Move house', key: 'H', icon: 'homes', onClick: () => openHomes(ctx) }); ctx.ui.addMenu({ id: 'pause', label: 'Pause', key: 'Esc', icon: 'gear', onClick: () => openPause(ctx) })
-    const q = new URLSearchParams(location.search); let begin = false; try { begin = !!sessionStorage.getItem('mosswick-begin'); sessionStorage.removeItem('mosswick-begin') } catch { /* ignore */ }
+    const q = new URLSearchParams(location.search); let begin = false; try { begin = !!sessionStorage.getItem('mosswick-begin'); sessionStorage.removeItem('mosswick-begin') } catch { /* ignore */ } begin ||= !!back?.begin
     if (q.has('title') || (!TEST && !begin && !settings.dev && !q.has('play'))) title.show()
     if (settings.dev) devSetup(ctx)
     // what already stands where it will stay; whoever builds a wheel, a fountain or another channel adds it with soundAt

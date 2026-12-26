@@ -140,6 +140,7 @@ export const ROADS: readonly Road[] = [
   { id: 'drown-elder', pts: [at('drown-west'), [-488, 323], [-476, 255], [-504, 196], at('elder-vines')] },
   { id: 'elder-log', pts: [at('elder-vines'), [-624, 108], at('elder-log'), [-656, -20], at('elder-backs')] },
   { id: 'elder-map', pts: [at('elder-way'), [-424, -92], at('elder-map'), [-540, -100], at('elder-backs')] },
+  { id: 'elder-gorge', pts: [[-528, -101.5], [-530, -122], [-541, -148], [-549, -165], [-573, -191], [-592, -214], [-600, -236]] },
   { id: 'elder-city', pts: [at('elder-map'), [-520, -196], [-536, -225], [-536, -235], [-568, -237], [-644, -233], at('elder-loom')] },
   { id: 'elder-well', pts: [at('elder-loom'), [-716, -330], at('elder-well'), [-588, -412], at('elder-towers')] },
   { id: 'elder-north', pts: [[-568, -237], [-574, -261], [-570, -283], [-542, -301], at('elder-towers'), [-440, -367], [-380, -361], at('elder-falls'), [-296, -412], [-238, -404], at('cap-firs')] },
