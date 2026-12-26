@@ -80,7 +80,7 @@ export function fuseSome(r: THREE.WebGLRenderer, scene: THREE.Scene, main: () =>
     const k = [(m.material as THREE.Material).uuid, m.receiveShadow, m.customDepthMaterial?.uuid, m.renderOrder, Object.entries(g.attributes).map(([k, a]) => k + a.itemSize + a.normalized)].join(); const l = by.get(k); if (l) l.push(m); else by.set(k, [m])
   })
   for (const l of by.values()) {
-    if (l.length < 6) continue; const list: { m: THREE.Mesh; shape: Shape }[] = []; let v = 0; for (const m of l) { const n = m.geometry.attributes.position.count; if (v + n > ROOM) continue; taken.add(m); const s = shape(m); if (!s) continue; v += n; list.push({ m, shape: s }) } if (list.length < 2) continue
+    if (l.length < 3) continue; const list: { m: THREE.Mesh; shape: Shape }[] = []; let v = 0; for (const m of l) { const n = m.geometry.attributes.position.count; if (v + n > ROOM) continue; taken.add(m); const s = shape(m); if (!s) continue; v += n; list.push({ m, shape: s }) } if (list.length < 2) continue
     fuses.push(making = new Fuse(list, main)); return false
   }
   return true

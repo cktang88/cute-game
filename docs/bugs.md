@@ -58,8 +58,8 @@ Heard by nobody, found by reading and measuring; every one failed in `tools/audi
 | F1 | The first rod is on no map before Marlow's letter on day 2 | New game, look for somewhere to fish | 2 | fishing | fixed: on the maps from the first morning, and rods glow until the first fish |
 | F2 | The rod reels on by itself | Hold the mouse button while reeling, leave the window, let go there | 2 | fishing | fixed, `break.mjs` |
 | F3 | The view home from the river stool may pass through a willow | Get up and walk off (one blind player) | 3 | critters | open, not reproduced by us |
-| F4 | A drifting leaf fills a large patch of the picture as a flat blob | Stand near the river rod | 3 | flora | open, reported |
-| F5 | Wild fish leap beside the float and are taken for one's own | Wait or fight at the river | 3 | explore | open, reported |
+| F4 | A drifting leaf fills a large patch of the picture as a flat blob | Stand near the river rod | 3 | flora | fixed by flora (leaves shrink away near the lens) |
+| F5 | Wild fish leap beside the float and are taken for one's own | Wait or fight at the river | 3 | explore | fixed by explore (no leap while somebody fishes), not yet watched in play |
 
 Not tested: rain (the game has none), somebody starting to talk to a player who is fishing (nobody does so by themselves, by reading; talking takes the key, which the rod holds).
 
