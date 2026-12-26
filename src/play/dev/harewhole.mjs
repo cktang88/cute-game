@@ -1,0 +1,12 @@
+/* How many minutes the whole hare takes: real keys, always to the nearest piece still green, as somebody would who does not plan. Says when each limb was done.
+   node src/play/dev/harewhole.mjs */
+import { open } from '../../../tools/lib.mjs'
+const g = await open({ w: 480, h: 300, q: 'low' }), P = g.page; await P.evaluate(() => { const c = __game.ctx, S = __play.hare.SAVE; c.clock.hour = 9; c.player.teleport(S.x - .9, S.z + .6, 2); c.renderer.render = () => {} })
+const step = s => P.evaluate(s => __game.step(s, .05), s); await step(2); await P.keyboard.down('KeyE'); await step(.1); await P.keyboard.up('KeyE'); await step(.7); let t = 0, down = [], seen = {}, goal = null; const t0 = Date.now()
+for (; t < 1100; t += .25) {
+  const r = await P.evaluate(goal => { const H = __play.hare, c = __game.ctx, p = c.player.position; if (H.SAVE.said.includes('all') || !H.S.on) return { over: true, done: H.done(), on: H.S.on }; const green = (x, z) => H.at(x, z) < -.15 && H.cleared(x, z) < .4; if (!goal || !green(goal[0], goal[1])) { let d = 1e9; goal = null; const f = c.player.yaw; for (let u = -31; u < 31; u += .6) for (let v = -21; v < 21; v += .6) { const [x, z] = H.place(u, v); if (!green(x, z)) continue; const dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz), a = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - f), Math.cos(Math.atan2(dx, dz) - f))), q = l + a * 1.3 + (l < .8 ? 4 : 0); if (q < d) { d = q; goal = [x, z] } } }
+    if (!goal) return { done: H.done(), keys: [], said: H.SAVE.said.length, parts: H.parts() }; const dx = goal[0] - p.x, dz = goal[1] - p.z, l = Math.hypot(dx, dz) || 1, y = c.cam.yaw, co = Math.cos(y), si = Math.sin(y), a = (dx * co - dz * si) / l, b = (-dx * si - dz * co) / l; return { goal, done: H.done(), parts: H.parts(), said: H.SAVE.said, keys: [a > .38 && 'KeyD', a < -.38 && 'KeyA', b > .38 && 'KeyW', b < -.38 && 'KeyS'].filter(Boolean) } }, goal)
+  if (r.over) { console.log(`over after ${(t / 60).toFixed(1)} min of play, ${(r.done * 100).toFixed(0)} %`); break } goal = r.goal; for (const k of down) if (!r.keys.includes(k)) await P.keyboard.up(k); for (const k of r.keys) if (!down.includes(k)) await P.keyboard.down(k); down = r.keys; await step(.25)
+  for (const [k, v] of Object.entries(r.parts)) if (v > .88 && !seen[k]) { seen[k] = 1; console.log(`${(t / 60).toFixed(1)} min  ${k}`) } if (t % 60 === 0) console.log(`${t / 60} min  ${(r.done * 100).toFixed(0)} %`)
+}
+await g.close()

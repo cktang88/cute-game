@@ -13,7 +13,7 @@ import { bar } from './bar.ts'
 import { leads } from '../core/leads.ts'
 import { feather, plume, plumes } from './feathers.ts'
 import { KITE } from './kite.ts'
-interface Kind { id: string; at: number; back: string; front: string; cap: string; wing: string; bill: string; s: number; tail: number; crest?: string; patch?: string; r: number; a: number; night?: boolean; say: string }
+export interface Kind { id: string; at: number; back: string; front: string; cap: string; wing: string; bill: string; s: number; tail: number; crest?: string; patch?: string; r: number; a: number; night?: boolean; say: string }
 /** who comes, after how many seconds of stillness, and how near */
 const KINDS: Kind[] = [
   { id: 'robin', at: 7, back: '#7b6448', front: '#d8632b', cap: '#7b6448', wing: '#665239', bill: '#3a3128', s: 1, tail: 0.8, r: 2.6, a: 0.35, say: 'A robin. It has looked you over, and put you down as furniture.' },
@@ -26,7 +26,7 @@ const KINDS: Kind[] = [
 ]
 interface Bird { k: Kind; g: THREE.Group; L: THREE.Mesh; R: THREE.Mesh; t: number; mode: 'away' | 'come' | 'here' | 'go'; from: THREE.Vector3; to: THREE.Vector3; hop: number; yaw: number }
 const S = { on: false, t: 9, still: 0, seen: [] as string[], scared: 0 }, V = () => new THREE.Vector3(), AT = { x: -125.6, z: 10.1, yaw: 0 }, seat = V(), v = V(); let birds: Bird[] = [], hands: [THREE.Vector3, THREE.Vector3] | null = null
-function bird(k: Kind): Bird {
+export function bird(k: Kind): Bird {
   const b = new Batch(850), g = new THREE.Group(), w = (e: number) => { const q = new Batch(851); q.use('plain', k.wing, { v: 0.05 }); q.blob(0.012, 0.03, 0.062, e * 0.008, -0.008, -0.022, { d: 2, amp: 0.05 }); q.blob(0.008, 0.018, 0.05, e * 0.01, -0.018, -0.06, { d: 1, amp: 0.05 }); if (k.patch) { q.use('plain', k.patch, { v: 0.08 }); q.blob(0.013, 0.014, 0.024, e * 0.0095, -0.004, 0.006, { d: 1, amp: 0.03 }) } const m = q.mesh(uber); m.position.set(e * 0.043, 0.088, 0.008); return m }
   b.use('plain', k.back, { v: 0.04, rough: 0.9 }); b.blob(0.046, 0.044, 0.07, 0, 0.078, 0, { d: 3, amp: 0.04 }); b.use('plain', k.front, { v: 0.03, rough: 0.9 }); b.blob(0.041, 0.043, 0.056, 0, 0.069, 0.017, { d: 3, amp: 0.03 }); b.blob(0.033, 0.031, 0.031, 0, 0.123, 0.052, { d: 3, amp: 0.02 }); b.use('plain', k.cap, { v: 0.03, rough: 0.9 }); b.blob(0.034, 0.026, 0.034, 0, 0.133, 0.044, { d: 3, amp: 0.02 })
   if (k.crest) { b.use('plain', k.crest); b.blob(0.012, 0.018, 0.03, 0, 0.156, 0.03, { d: 1, amp: 0.05 }) } b.use('plain', k.bill, { rough: 0.4 }); b.push(0, 0.121, 0.08, 0, Math.PI / 2); b.lathe([[0.008, 0], [0, 0.026]], 0, 0, 0, 8); b.pop(); b.use('plain', '#15110f', { rough: 0.12 }); const big = k.id === 'owl' ? 0.0095 : 0.0062; for (const e of [-1, 1]) b.ball(big, e * (k.id === 'owl' ? 0.016 : 0.027), 0.128, k.id === 'owl' ? 0.079 : 0.067, 1, 2)

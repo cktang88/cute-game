@@ -36,6 +36,19 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
   pending: { say: ['You have been up there with it. You have seen the others, then. The six, a very long way out.', 'I have had them on a chart since my first winter here. They are under *Pending*.'], ask: [
     ['Who lights them?', ['I do not know. I used to think that it was my eyes. Then I cleaned the telescope, and it was not.', 'Every night, all the same. Somebody goes round out there and does it. I find that I put my own lamps out a little later than I need to. In case they are counting, too.'], 10],
     ['Why did you never say anything?', ['One waits to be sure. And after a few years, you see, one is asked why one has not mentioned it before.', 'happy|But now there are two of us. I believe that is what is called a *finding*.'], 10]] },
+  // a line on a sail (boats.ts)
+  right: { say: ['There you are. Sit down. No, don\'t get up.', 'I had it out of the fountain with a ladle. "Nothing is the matter." Well, nobody *writes* that, pet, do they?'], ask: [
+    ['Nothing was the matter.', ['And you put it on a *boat*.', 'happy|I know. I know, pet. I just think that if you say it to a boat, you can say it to me, and I\'ve got a kettle.'], 8],
+    ['It had been a long day.', ['There. That\'s all it wanted. You could have put *that*.', 'It would\'ve gone on the sail. I\'d have come just the same.'], 9]] },
+  morning: { say: ['A boat was found in the fountain. It said good morning.', 'I replied. It seemed to be addressed to whoever was responsible.'], ask: [
+    ['You wrote that it had been checked.', ['I went outside and looked at it. It took some time.', 'happy|I had not looked at one all the way round before. I shall do another.'], 7],
+    ['Is it allowed?', ['There is nothing about boats. I read the whole of it, twice, and there was nothing about boats.', 'I have decided to leave it like that.'], 6]] },
+  anybody: { say: ['Did you, was that you? The boat. "Is anybody there."', 'I stood there with the pencil for the whole of my lunch. Sorry. It\'s such a big question, on such a little sail.'], ask: [
+    ['You said yes.', ['I did, didn\'t I? I put yes, and then I put sorry, and then I thought, no, leave the yes.', 'happy|It was true, was the thing. I looked round, and I was.'], 8],
+    ['You could send one yourself.', ['What would I put?', '... Oh. I could just put what time it is. No. No, I couldn\'t.'], 6]] },
+  lamps: { say: ['Were you on the pier? Then you will have seen them come out. I do hope that I did not take a liberty.', 'They were arriving *without lamps*. Six small boats, in the dark, and nobody expecting them.'], ask: [
+    ['It was you with the night-lights.', ['One had a box of them. One had been keeping them for, well, one had been keeping them.', 'happy|I wade in at dusk, and I begin with the smallest. It takes no time at all. I have started to look forward to my wet feet.'], 9],
+    ['Who sends all of them?', ['I have never looked at the sails. It seemed to me to be rather like reading a postcard.', 'Though there is one with a good deal of flour on it.'], 7]] },
 }
 
 /** What comes with it, for the bench: a design (jewelry/designs.ts) and the words it is handed over with. Said only to somebody who does not know the design yet. */

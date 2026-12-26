@@ -72,7 +72,9 @@ These lines are in the game already. They are the reason to care whether the yea
 - *Is anybody there?* Wick: "Yes. Sorry. I was going to put more, but it's a small sail."
 - *Nothing is the matter.* Bettony, at your gate, out of breath, with a pie: "Are you all *right*, pet?"
 
-**For good:** they begin to send their own. Two or three boats in the fountain any morning, each in its owner's cloth, and one line on it, never to anybody in particular. Marlow's has nothing on it. "It's a boat."
+*Built (`src/shop/boats.ts` on top of `src/play/bark.ts`).* Bettony answers on the sail and comes to it when you next talk; the boat is not followed down the rill, it is at the pier by dark.
+
+**For good:** they begin to send their own. One boat in the fountain any morning, each in its owner's cloth, and one line on it, never to anybody in particular. Marlow's has nothing on it. "It's a boat."
 
 ## `scent`, "The room that smells of nothing"
 **Trouble, seen:** at the Terraces a door with a towel hung ready on either side of it, both dry, and the door locked. **Who:** Barnaby, and Isolde, who has the key.
