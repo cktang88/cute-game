@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { cupMeshes, indoors, jugMeshes, L, NOISE, Paw, room, S, steelMaterial, TAU, V, woodMaterial } from '../cup/kit.ts'
 import { FROTH } from '../bowl/froth.ts'
 import { lens } from '../cup/lens.ts'
+import type { Eye } from '../film/cut.ts'
 import type { Shot } from './shot.ts'
 import type { JugMilk } from './milk.ts'
 
@@ -99,6 +100,8 @@ export class Bar {
     this.stale = true; this.slump(2)
     for (let i = 0; i < 5; i++) { const a = (this.gn = (this.gn + 1) % 240) * 7; this.gp.set([this.at.x + (this.rnd() - 0.5) * 0.2, 0.95, this.at.y + (this.rnd() - 0.5) * 0.2, (this.rnd() - 0.5) * 0.5, -1.5, (this.rnd() - 0.5) * 0.5, 1], a) }
   }
+  /** A basketful at once, level. */
+  fill(dg: number) { this.dose = dg; for (const k of CELLS) this.hgt[k] = dg * 0.0118; this.stale = true }
   private slump(n: number) { const h = this.hgt; for (let q = 0; q < n; q++) for (const k of CELLS) { for (let s = 0; s < 8; s++) { const b = k + SIDE[s]; if (!IN[b]) continue; const d = h[k] - h[b]; if (d > STEEP[s]) { const mv = (d - STEEP[s]) * 0.16; h[k] -= mv; h[b] += mv } } } }
   /** A finger drawn through the coffee, from a to b in the basket: takes from high places, fills low ones. */
   sweep(ax: number, az: number, bx: number, bz: number) {
@@ -121,10 +124,10 @@ export class Bar {
   get surfaceY() { return -DEEP + this.mean() * L(1, 0.8, Math.min(1, this.pressed * 1.6)) }
   /** Pointer to a place in the basket. */
   aim(nx: number, ny: number, out: THREE.Vector2) { if (!this.t) return out; const v = V(nx, ny, 0.5).unproject(this.cam).sub(this.cam.position), t = -this.cam.position.y / v.y, x = this.cam.position.x + v.x * t, z = this.cam.position.z + v.z * t; return out.set(x, z) }
-  /** 0..1 turned into the machine */ lock = 0; tamperY = 2; showTamper = false; grinding = false; pull = 0; view: View = 'basket'; finger: THREE.Vector2 | null = null
+  /** a cut's own camera, in the room */ eye: Eye | null = null; /** 0..1 turned into the machine */ lock = 0; tamperY = 2; showTamper = false; grinding = false; pull = 0; view: View = 'basket'; finger: THREE.Vector2 | null = null
   draw(dt: number, w: number, h: number, shot: Shot | null, full: number, blind = false) {
     this.shot = shot; this.full = full; this.t += dt; const u = this.u; lens.fit(this.r, w, h)
-    const kk = this.poseSteam(dt); this.mix += ((this.view !== 'basket' ? 1 : 0) - this.mix) * (1 - Math.exp(-dt * 4.5)); const k = S(this.mix, 0, 1), a = w / h; this.cam.aspect = a; this.cam.fov = a < 1 ? 28 / Math.max(0.5, a) : 28; this.cam.updateProjectionMatrix(); this.cam.position.set(L(0.5, 1.5, k), L(4.9, 4.0, k), L(3.3, 4.6, k)); { const p = this.tipAt, a = this.cam.position; a.lerp(V(p.x + 0.75, p.y - 0.62 + 4.3, p.z - 5.4 + 2.75), kk); this.cam.lookAt(L(L(0.05, 0.15, k), p.x + 0.02, kk), L(L(-0.25, 1.78, k), p.y - 0.62 - 0.1, kk), L(L(0.1, -5.15, k), p.z - 5.4 + 0.18, kk)) } this.cam.updateMatrixWorld()
+    const kk = this.poseSteam(dt); this.mix += ((this.view !== 'basket' ? 1 : 0) - this.mix) * (1 - Math.exp(-dt * 4.5)); const k = S(this.mix, 0, 1), a = w / h; this.cam.aspect = a; this.cam.fov = a < 1 ? 28 / Math.max(0.5, a) : 28; this.cam.updateProjectionMatrix(); this.cam.position.set(L(0.5, 1.5, k), L(4.9, 4.0, k), L(3.3, 4.6, k)); { const p = this.tipAt, a = this.cam.position; a.lerp(V(p.x + 0.75, p.y - 0.62 + 4.3, p.z - 5.4 + 2.75), kk); this.cam.lookAt(L(L(0.05, 0.15, k), p.x + 0.02, kk), L(L(-0.25, 1.78, k), p.y - 0.62 - 0.1, kk), L(L(0.1, -5.15, k), p.z - 5.4 + 0.18, kk)) } if (this.eye) { const e = this.eye; this.cam.fov = a < 1 ? Math.min(60, (e.fov ?? 24) / Math.max(0.55, a)) : e.fov ?? 24; this.cam.updateProjectionMatrix(); this.cam.position.set(...e.at); this.cam.lookAt(...e.to) } this.cam.updateMatrixWorld()
     // the holder: on the mat, or up in the machine, coming in from the left and turning home
     const on = V(0, 0, 0), inn = V(0, 2.36, -5.15), q = S(this.mix, 0.15, 0.95); this.pf.position.lerpVectors(on, inn, q); this.pf.position.y += Math.sin(q * Math.PI) * 0.8; this.pf.rotation.y = L(0.22, -0.1 + 1.0 * this.lock, q); this.bed.visible = q < 0.98
     this.chute.visible = !this.showTamper && this.view === 'basket'; const hide = this.finger || this.dose > 0 && !this.grinding ? 1 : 0; this.chuteY += ((hide ? 3.2 : 0.95) - this.chuteY) * (1 - Math.exp(-dt * 7)); this.chute.position.set(this.at.x + (this.grinding ? Math.sin(this.t * 90) * 0.004 : 0), this.chuteY, this.at.y)
@@ -137,7 +140,7 @@ export class Bar {
     const lvl = Math.min(1, full), hh = 0.34 + 0.36 * Math.pow(lvl, 0.75), wr = Math.pow(1 - Math.pow(1 - hh / 1.2, 2.5), 0.56); this.cupLiquid.visible = lvl > 0.004; this.cupLiquid.position.y = hh; this.cupLiquid.scale.set(wr * 1.004, 1, wr * 1.004); this.lu.uCrema.value = shot?.crema ?? 1; this.lu.uBlond.value = bl; this.lu.uFull.value = lvl > 0.05 ? Math.min(1, this.lu.uFull.value + dt * 0.4) : 0
     const y0 = 2.36 + 0.62 - 1.0, y1 = 0.62 + hh * 0.88, fall = this.u.uFall.value > 0; for (const [i, o] of this.streams.entries()) { const x = i ? 0.39 : -0.39, ry = this.pf.rotation.y - 0.75; o.visible = fall; o.position.set(x * Math.cos(ry), y0, 0.25 - x * Math.sin(ry)); o.scale.set(1, y0 - y1, 1) }
     const press = shot ? Math.min(1, shot.t / 4) * this.pull : 0; this.needleA += (press - this.needleA) * (1 - Math.exp(-dt * 5)); this.needle.rotation.z = 2.2 - this.needleA * (2.85 + Math.sin(this.t * 31) * 0.01); this.lever.rotation.x = -0.55 + 1.0 * this.pullEase; this.pullEase += (this.pull - this.pullEase) * (1 - Math.exp(-dt * 10))
-    if (!blind) { lens.shoot(this.r, this.s, this.cam, V(0, 0, 0).lerp(V(0.1, 1.3, -5), k).lerp(V(this.jug.position.x, this.milkTop.position.y - 0.62, this.jug.position.z - 5.4), kk), L(0.06, 0.035, kk), 0.05) }
+    if (!blind && this.eye) lens.shoot(this.r, this.s, this.cam, V(...this.eye.to), this.eye.soft ?? 0.08, 0.04); else if (!blind) { lens.shoot(this.r, this.s, this.cam, V(0, 0, 0).lerp(V(0.1, 1.3, -5), k).lerp(V(this.jug.position.x, this.milkTop.position.y - 0.62, this.jug.position.z - 5.4), kk), L(0.06, 0.035, kk), 0.05) }
   }
   private chuteY = 0.95; private needleA = 0; private pullEase = 0
 }

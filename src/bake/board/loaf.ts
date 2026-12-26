@@ -1,34 +1,43 @@
 /** The loaf on the board: rounded, floured, cut with a blade, and watched through the oven door. Units as the cafe's: the loaf is about 1 across the shoulders. */
 import * as THREE from 'three'
-import { crisp } from '../../core/crisp.ts'
-import { hearth, indoors, NOISE, Paw, room, S, steelMaterial, V, woodMaterial } from '../../cafe/cup/kit.ts'
+import { Dressing, Glow } from './set.ts'
+import { settings } from '../../core/settings.ts'
+import { lookOf, type Look } from '../looks.ts'
+import { hearth, indoors, NOISE_SUMS, Paw, room, S, steelMaterial, V, woodMaterial } from '../../cafe/cup/kit.ts'
 import { lens } from '../../cafe/cup/lens.ts'
 /** The map covers -W..W of the board. */
 const Q = 256, W = 1.25, R = 1.0, REACH = 0.3
 export type View = 'shape' | 'flour' | 'score' | 'oven' | 'done'
 /** Shape of the loaf, the same in the vertex shader for the place and for its two neighbours. d: direction on the unit sphere. */
 const SHAPE = /* glsl */`
-uniform float uRound,uBake,uSquash; uniform vec2 uLean; uniform sampler2D tCut;
+uniform float uRound,uBake,uSquash; uniform vec2 uLean; uniform vec3 uForm; uniform sampler2D tCut;
 vec4 cutAt(vec2 p){ return texture2D(tCut,p/${(2 * W).toFixed(2)}+.5); }
 /** how far a cut has opened here: half its width */
 float gape(vec4 m){ return m.b*mix(.012,.115,smoothstep(.02,.38,uBake)); }
 vec3 loafAt(vec3 d){
-  float up=max(d.y,0.),side=pow(max(0.,1.-d.y*d.y),.40),len=max(1e-4,length(d.xz)); vec2 a=d.xz/len;
+  float up=max(d.y,0.),side=pow(max(0.,1.-d.y*d.y),d.y<0.?.07:.40),len=max(1e-4,length(d.xz)); vec2 a=d.xz/len;
   float spring=smoothstep(.02,.34,uBake),r=${R.toFixed(2)}*side*(1.-.05*spring);
+  /* nobody shapes a perfect dome */ { float t=atan(a.y,a.x); r*=1.+.030*sin(t+.8)+.026*sin(t*2.+2.1)+.012*sin(t*5.); }
+  { vec2 b=pow(abs(a)+1e-4,vec2(3.4)); r*=mix(1.,1./pow(b.x+b.y,1./3.4),uForm.z*smoothstep(.3,1.,uRound)); } r*=1.-uForm.x*smoothstep(.72,-.1,d.y)*(.17+.075*cos(atan(a.y,a.x)*12.))*smoothstep(.5,1.,uRound);
   float rag=1.-uRound; r*=1.+rag*(.10*sin(atan(a.y,a.x)*3.+d.y*3.)+.07*sin(atan(a.y,a.x)*7.+1.)+.05*(f1(a*3.+d.y)-.5));
   float h=mix(.36,.50,uRound)+.17*spring; vec3 p=vec3(a.x*r,d.y>0.?.16+h*pow(up,.88):.16*(1.+d.y),a.y*r);
+  { float q=length(p.xz-vec2(.045,.03)*uForm.x),t=step(0.,d.y)*smoothstep(.45,1.,uRound); p.y+=uForm.x*t*(.19*sqrt(max(0.,1.-q*q/.2304))-.075*exp(-pow((q-.51)/.06,2.)));
+    float f=abs(p.x)-.35; p.y-=uForm.y*t*(.17*exp(-pow(f/.075,2.))+.05*smoothstep(0.,.5,f))*smoothstep(1.05,.75,abs(p.z)); }
+  p.y*=1.+.055*a.x*side+.03*a.y*side;
   p.y+=rag*.12*(f1(d.xz*4.)-.5)*step(0.,d.y); p.y*=1.-.22*uSquash; p.xz*=1.+.09*uSquash; p.xz+=uLean*p.y*.5;
   float top=smoothstep(.0,.30,d.y); vec4 m=cutAt(p.xz); float e=m.r*${REACH.toFixed(2)},g=gape(m),s=m.g*2.-1.;
-  float in_=1.-smoothstep(g*.72,g+.012,e); p.y-=top*in_*(.018+.062*spring)*m.b;
+  float in_=1.-smoothstep(g*.25,g+.035,e); p.y-=top*in_*(.018+.050*spring)*m.b;
   // one lip lifts away and stands: the ear
-  float lip=smoothstep(g*.9,g+.02,e)*(1.-smoothstep(g+.015,g+.24,e))*step(0.,s)*m.b; p.y+=top*lip*.092*spring; 
+  float lip=smoothstep(g*.35,g+.045,e)*(1.-smoothstep(g+.03,g+.26,e))*smoothstep(-.3,.5,s)*m.b; p.y+=top*lip*(.058+.03*f1(d.xz*6.))*spring; 
   p.y+=top*(1.-smoothstep(g,g+.16,e))*(1.-in_)*step(s,0.)*.025*spring*m.b; return p; }`
 export class LoafStage {
   s = new THREE.Scene(); cam = new THREE.PerspectiveCamera(26, 1, 0.1, 60); t = 0; view: View = 'shape'; at = new THREE.Vector2(0.9, 0.7); lean = 0
   /** 0 a slack lump .. 1 tight and round */ round = 0; /** 0 raw .. 1 very dark */ colour = 0; /** strokes of the blade, x and z in turn */ cuts: number[][] = []; /** how much of the top has flour on it */ dusted = 0
   private map = new Uint8Array(Q * Q * 4); private base = new Uint8Array(Q * Q * 4); private tex = new THREE.DataTexture(this.map, Q, Q, THREE.RGBAFormat)
-  private u = { uRound: { value: 0 }, uBake: { value: 0 }, uSquash: { value: 0 }, uLean: { value: new THREE.Vector2() }, tCut: { value: this.tex }, uNuts: { value: 0 }, uTime: { value: 0 } }
+  private u = { uRound: { value: 0 }, uBake: { value: 0 }, uSquash: { value: 0 }, uLean: { value: new THREE.Vector2() }, tCut: { value: this.tex }, uNuts: { value: 0 }, uTime: { value: 0 }, uForm: { value: new THREE.Vector3() }, uRings: { value: 1 }, uSize: { value: new THREE.Vector3(1, 1, 1) }, uDough: { value: new THREE.Color(1, 1, 1) }, uCrust: { value: new THREE.Color(1, 1, 1) }, uShine: { value: 0 }, uCrack: { value: 0 }, uBlis: { value: 1 }, uOats: { value: 0 } }
+  look: Look = lookOf('')
   private loaf: THREE.Mesh; private board: THREE.Group; private peel: THREE.Mesh; private oven = hearth(1.75, 1.6); private paw = new Paw(true, false, 7); private grip = new Paw(true, true, 7); private blade = new THREE.Group(); private sieve = new THREE.Group(); private key: THREE.DirectionalLight; private sky: THREE.HemisphereLight; private fire: THREE.PointLight[] = []; private k = 0; private show = 0; private pawY = 1.6; private framed = false; private turn = 0
+  private glow = new Glow(this.s); private set = new Dressing()
   private dust: THREE.InstancedMesh; private dp = new Float32Array(260 * 7); private dn = 0; private steam: THREE.Mesh; private su = { uT: { value: 0 }, uOn: { value: 0 } }
   constructor(private r: THREE.WebGLRenderer) {
     const s = this.s; s.environment = room(r); s.background = new THREE.Color('#1c120c'); s.add(this.sky = new THREE.HemisphereLight('#fff3e2', '#6b4a33', 0.5)); const key = this.key = new THREE.DirectionalLight('#fff0d8', 2.3); key.position.set(-4.6, 4.0, -2.8); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 9; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; Object.assign(key.shadow.camera, { left: -3.6, right: 3.6, top: 3.6, bottom: -3.6, near: 1, far: 16 }); s.add(key)
@@ -40,44 +49,48 @@ export class LoafStage {
     this.loaf = new THREE.Mesh(this.dome(), this.crust()); this.loaf.castShadow = this.loaf.receiveShadow = true; this.loaf.frustumCulled = false; s.add(this.loaf)
     this.loaf.customDepthMaterial = this.depth()
     this.dust = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.0075, 0), new THREE.MeshStandardMaterial({ color: '#fff8ea', roughness: 1 }), 260); this.dust.frustumCulled = false; s.add(this.dust)
-    this.makeBlade(); this.makeSieve(); this.steam = this.makeSteam(); s.add(this.blade, this.sieve, this.steam); for (const p of [this.paw, this.grip]) { p.group.scale.setScalar(0.62); s.add(p.group); /* every other layer of fur: half the drawing, and it still looks like fur */ p.group.children.forEach((q, i) => { if (i < 22 && i % 2 && i !== 21) q.visible = false }) } indoors(s)
+    this.makeBlade(); this.makeSieve(); this.steam = this.makeSteam(); s.add(this.blade, this.sieve, this.steam, this.set.g); for (const p of [this.paw, this.grip]) { p.group.scale.setScalar(0.62); s.add(p.group); /* every other layer of fur: half the drawing, and it still looks like fur */ p.group.children.forEach((q, i) => { if (i < 22 && i % 2 && i !== 21) q.visible = false }) } indoors(s)
   }
   /** Rings by angle and height, close together on top where the blade goes. */
   private dome() { const N = 160, M = 96, P = new Float32Array((N + 1) * (M + 1) * 3), I: number[] = []; for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { const v = j / M, y = v < 0.12 ? -1 + v / 0.12 : Math.sin(((v - 0.12) / 0.88) ** 0.62 * Math.PI / 2), q = Math.sqrt(Math.max(0, 1 - y * y)), a = i / N * Math.PI * 2, k = j * (N + 1) + i; P.set([Math.cos(a) * q, y, Math.sin(a) * q], k * 3); if (i < N && j < M) I.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2) } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(P.slice(), 3)); g.setIndex(I); return g }
-  private depth() { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, this.u); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${NOISE}\n${SHAPE}`).replace('#include <begin_vertex>', 'vec3 transformed=loafAt(position);') }; return m }
+  private depth() { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, this.u); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${NOISE_SUMS}\n${SHAPE}`).replace('#include <begin_vertex>', 'vec3 transformed=loafAt(position);') }; return m }
   private crust() {
     const m = new THREE.MeshPhysicalMaterial({ roughness: 0.62, sheen: 0.3, sheenColor: new THREE.Color('#ffe9c4') }); m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, this.u)
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vD; ${NOISE}\n${SHAPE}`).replace('#include <beginnormal_vertex>', `vec3 d0=normalize(position),tx=normalize(abs(d0.y)>.98?vec3(1.,0.,0.):cross(vec3(0.,1.,0.),d0)),tz=cross(d0,tx); const float E=.012;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vD; ${NOISE_SUMS}\n${SHAPE}`).replace('#include <beginnormal_vertex>', `vec3 d0=normalize(position),tx=normalize(abs(d0.y)>.98?vec3(1.,0.,0.):cross(vec3(0.,1.,0.),d0)),tz=cross(d0,tx); const float E=.012;
         vec3 pA=loafAt(normalize(d0+tx*E))-loafAt(normalize(d0-tx*E)),pB=loafAt(normalize(d0+tz*E))-loafAt(normalize(d0-tz*E)); vec3 objectNormal=normalize(cross(pB,pA)+vec3(0.,1e-6,0.)); if(dot(objectNormal,vec3(d0.x,max(d0.y,.0)+.02,d0.z))<0.) objectNormal=-objectNormal; if(d0.y<-.9) objectNormal=vec3(0.,-1.,0.);`)
         .replace('#include <begin_vertex>', 'vec3 transformed=loafAt(position); vO=transformed; vD=position;')
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vD; uniform float uRound,uBake,uNuts; uniform sampler2D tCut; float bump_,wet_; ${NOISE}
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vD; uniform float uRound,uBake,uNuts,uShine,uCrack,uBlis,uOats,uRings; uniform vec3 uForm; uniform vec3 uSize,uDough,uCrust; uniform sampler2D tCut; float bump_,wet_; ${NOISE_SUMS}
         vec3 cells(vec2 p){ vec2 i=floor(p),f=fract(p); float a=9.,id=0.,r=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),o=vec2(h1(i+g),h1(i+g+31.))*.8+.1; float d=length(g+o-f); if(d<a){ a=d; id=h1(i+g+7.); r=h1(i+g+3.); } } return vec3(a,id,r); }
         /** a cloth over the ball: from the crown outwards and down, without a seam */ vec2 wrap(vec3 p,vec3 d){ float l=max(1e-4,length(p.xz)); return p.xz/l*(l+.7*(1.-d.y)); }`)
         .replace('#include <map_fragment>', `
-        vec2 w=wrap(vO,vD); vec4 m=texture2D(tCut,vO.xz/${(2 * W).toFixed(2)}+.5); float top=smoothstep(.0,.30,vD.y),e=m.r*${REACH.toFixed(2)},spring=smoothstep(.02,.38,uBake),g=m.b*mix(.012,.115,spring),s=m.g*2.-1.;
+        vec2 w=wrap(vO*uSize,vD); vec4 m=texture2D(tCut,vO.xz/${(2 * W).toFixed(2)}+.5); float top=smoothstep(.0,.30,vD.y),e=m.r*${REACH.toFixed(2)},spring=smoothstep(.02,.38,uBake),g=m.b*mix(.012,.115,spring),s=m.g*2.-1.;
         float in_=(1.-smoothstep(g*.80,g+.006,e))*top*step(.02,m.b),lip=smoothstep(g,g+.008,e)*(1.-smoothstep(g+.02,g+.10,e))*step(0.,s)*m.b*top*spring;
-        float n=f1(w*3.1),fi=f1(w*15.),mi=f1(w*46.); vec3 raw=mix(vec3(.84,.71,.51),vec3(.93,.84,.67),n); raw*=.93+.1*fi; raw=mix(raw,raw*vec3(.84,.76,.62),(1.-uRound)*smoothstep(.42,.62,fi)*.7);
+        float n=f1(w*3.1),fi=f1(w*15.),mi=f1(w*46.); vec3 raw=mix(vec3(.84,.71,.51),vec3(.93,.84,.67),n); raw*=.93+.1*fi; raw=mix(raw,raw*vec3(.84,.76,.62),(1.-uRound)*smoothstep(.42,.62,fi)*.7); raw*=uDough;
+        // dry ground: plates with floury edges
+        vec3 ck=cells(w*3.6+f1(w*5.)*.9); float gap=uCrack*smoothstep(.34,.62,ck.x+.22*(f1(w*11.)-.5))*(1.-in_);
         // the crust: patches, blisters, a darker crown and lips
-        float up=smoothstep(-.25,.95,vD.y),k=clamp(uBake*1.16*(.66+.44*up)+((n-.5)*.62+(fi-.5)*.34)*uBake*.8+lip*.34*uBake,0.,1.); vec3 b1=vec3(.72,.36,.125),b2=vec3(.37,.12,.034),b3=vec3(.085,.028,.014);
+        float up=smoothstep(-.25,.95,vD.y),k=clamp(uBake*1.16*(.44+.66*up)+((n-.5)*.75+(f1(w*1.3+5.)-.5)*.8+(fi-.5)*.30)*uBake*.8+lip*.34*uBake-gap*.30*uBake,0.,1.); k=mix(k,clamp(uBake*(.20+.80*up*up+.12*up)+((n-.5)*.34+(fi-.5)*.16)*uBake,0.,1.),uShine); { float qr=length(vO.xz); k=max(0.,k-uBake*(uForm.x*.34*exp(-pow((qr-.51)/.07,2.))*step(.1,vD.y)+uForm.y*.40*exp(-pow((abs(vO.x)-.35)/.075,2.))*step(.05,vD.y))); } vec3 b1=vec3(.72,.36,.125),b2=vec3(.37,.12,.034),b3=vec3(.085,.028,.014); b1=mix(b1,vec3(.80,.46,.15),uShine)*uCrust; b2*=mix(vec3(1.),uCrust,.6);
         vec3 br=k<.36?mix(raw,b1,k/.36):k<.70?mix(b1,b2,(k-.36)/.34):mix(b2,b3,(k-.70)/.30); vec3 c=mix(raw,br,smoothstep(0.,.06,uBake));
-        vec3 q1=cells(w*13.+f1(w*20.)*.5),q2=cells(w*31.+9.+f1(w*30.)*.5); float bl=smoothstep(.40*(.4+q1.z),.05,q1.x)*step(.70,q1.y)+.6*smoothstep(.36,.1,q2.x)*step(.62,q2.y); bl*=smoothstep(.16,.5,uBake)*(1.-in_)*smoothstep(.30,.55,f1(w*2.3+7.)+.12); c=mix(c,mix(c*1.28+vec3(.03,.012,.0),b3,step(.78,q1.z)),bl*.5);
+        vec3 q1=cells(w*13.+f1(w*20.)*.5),q2=cells(w*31.+9.+f1(w*30.)*.5); float bl=smoothstep(.40*(.4+q1.z),.05,q1.x)*step(.70,q1.y)+.6*smoothstep(.36,.1,q2.x)*step(.62,q2.y); bl*=smoothstep(.16,.5,uBake)*(1.-in_)*smoothstep(.30,.55,f1(w*2.3+7.)+.12); bl*=min(1.,uBlis); bl=min(1.,bl*max(1.,uBlis)); c=mix(c,mix(c*1.28+vec3(.03,.012,.0),b3,step(.78,q1.z)),bl*.5);
         // where it tore open: pale, stretched, stringy, baking last
         vec2 T=vO.xz/2.50+.5,gr=vec2(texture2D(tCut,T+vec2(.012,0.)).r-texture2D(tCut,T-vec2(.012,0.)).r,texture2D(tCut,T+vec2(0.,.012)).r-texture2D(tCut,T-vec2(0.,.012)).r),tn=normalize(vec2(-gr.y,gr.x)+vec2(1e-4,2e-4)); tn*=sign(tn.y+.001);
-        float along=dot(vO.xz,tn),web=smoothstep(.28,.74,f1(vec2(along*17.,e*9.+along*2.))*.62+f1(vO.xz*7.+3.)*.38); vec3 crumb=mix(vec3(.95,.85,.65),vec3(.84,.60,.31),web*.7); float kb=clamp(uBake*1.05-.18+(web-.4)*.25,0.,1.); crumb=mix(mix(raw*1.03,crumb,smoothstep(.0,.12,uBake)),mix(vec3(.80,.50,.19),vec3(.40,.16,.05),smoothstep(.55,1.,uBake)),kb*.72); c=mix(c,crumb*(.72+.28*smoothstep(0.,g+.001,e)),in_);
+        float along=dot(vO.xz,tn),web=smoothstep(.30,.72,f1(vec2(along*9.,e*7.+along*1.5))*.55+f1(vO.xz*11.+3.)*.45); vec3 crumb=mix(vec3(.95,.85,.65),vec3(.84,.60,.31),web*.7); float kb=clamp(uBake*1.05-.18+(web-.4)*.25,0.,1.); crumb=mix(mix(raw*1.03,crumb,smoothstep(.0,.12,uBake)),mix(vec3(.80,.50,.19),vec3(.40,.16,.05),smoothstep(.55,1.,uBake)),kb*.72); vec3 ho=cells(vO.xz*vec2(15.,11.)+f1(vO.xz*9.)*.8),hq=cells(vO.xz*31.); float hole=(smoothstep(.36*ho.z+.08,.05,ho.x)*step(.35,ho.y)+.7*smoothstep(.3,.08,hq.x)*step(.5,hq.y))*in_*smoothstep(.12,.35,uBake); crumb*=1.-.55*min(1.,hole); c=mix(c,crumb*(.72+.28*smoothstep(0.,g+.001,e)),in_);
         // flour, lying in the rings the basket left
-        float rr=length(vO.xz),ringz=.5+.5*sin(rr*56.+atan(vO.z,vO.x)+f1(vO.xz*3.)*1.6),fl=m.a*top*(1.-in_)*(1.-lip*.75); float grain=f1(w*34.); fl=clamp(fl*(.34+.74*smoothstep(.15,.85,ringz)*(.55+.7*n))+fl*(grain-.5)*.9,0.,1.); c=mix(c,mix(vec3(.96,.93,.86),vec3(.90,.80,.63),smoothstep(.3,.9,uBake)),smoothstep(.12,.62,fl)*.90);
+        float rr=length(vO.xz),ringz=.5+.5*sin(rr*56.+atan(vO.z,vO.x)+f1(vO.xz*3.)*1.6),fl=m.a*top*(1.-in_)*(1.-lip*.75); ringz=mix(.62,ringz,uRings); float grain=f1(w*34.); fl=clamp(fl*(.34+.74*smoothstep(.15,.85,ringz)*(.55+.7*n))+fl*(grain-.5)*.9,0.,1.); c=mix(c,mix(vec3(.96,.93,.86),vec3(.90,.80,.63),smoothstep(.3,.9,uBake)),smoothstep(.12,.62,fl)*.90*(1.-uOats)); c=mix(c,vec3(.93,.87,.75),gap*.55);
+        // rolled oats, each lying its own way
+        if(uOats>0.){ vec3 o1=cells(w*12.),o2=cells(w*15.+5.); float on=step(1.-m.a*top*.95,o1.y+.001)*smoothstep(.40,.30,o1.x),o3=step(1.-m.a*top*.8,o2.y+.001)*smoothstep(.36,.27,o2.x); on=max(on,o3)*(1.-in_); vec3 oat=mix(vec3(.93,.83,.62),vec3(.70,.45,.20),uBake*.75)*(.8+.35*mix(o1.z,o2.z,o3))*(1.-.35*smoothstep(.05,.0,abs(fract(o1.z*7.+w.x*6.)-.5))); c=mix(c,oat,on); bump_+=on*(.022-.04*o1.x*o1.x); }
         // nuts, just under the skin
         if(uNuts>0.){ vec3 nu=cells(w*4.2+3.); float o=smoothstep(.27,.20,nu.x+.10*(f1(w*13.)-.5))*step(.45,nu.y)*uNuts; c=mix(c,mix(vec3(.36,.19,.085),vec3(.16,.07,.03),uBake)*(.7+.6*f1(w*22.)),o*(1.-in_*.4)); bump_+=o*.02; }
         // burnt flour and shadow where it meets the board
-        c*=mix(.62,1.,smoothstep(.0,.22,vO.y)); bump_+=bl*.0042+(mi-.5)*.0045*smoothstep(.1,.5,uBake)+(f1(w*7.)-.5)*.02*smoothstep(.1,.5,uBake)+(fi-.5)*.012*(1.-uRound)+web*in_*.011*spring+smoothstep(.12,.62,fl)*.0025+(ringz-.5)*.005*top*m.a; wet_=(1.-smoothstep(.0,.25,uBake))*(1.-fl); diffuseColor.rgb=c;`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.74,.52,wet_);')
+        c*=mix(.62,1.,smoothstep(.0,.22,vO.y)); bump_-=gap*.035; bump_+=bl*.0042*(1.-uShine)+(mi-.5)*.0045*smoothstep(.1,.5,uBake)*(1.-.8*uShine)+(f1(w*7.)-.5)*.02*smoothstep(.1,.5,uBake)*(1.-.75*uShine)+(fi-.5)*.012*(1.-uRound)+web*in_*.006*spring-hole*.012+smoothstep(.12,.62,fl)*.0025+(ringz-.5)*.005*top*m.a; wet_=(1.-smoothstep(.0,.25,uBake))*(1.-fl); diffuseColor.rgb=c;`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.74,.52,wet_),.24,uShine*smoothstep(.0,.3,uBake)*.95+uShine*.2);')
         .replace('#include <normal_fragment_maps>', `{ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float dt=dot(px,r1); vec3 gd=sign(dt)*(dFdx(bump_)*r1+dFdy(bump_)*r2); normal=normalize(abs(dt)*normal-gd*1.6); }`)
         .replace('void main() {', 'void main() { bump_=0.; wet_=0.;')
     }; return m
   }
   private makeBoard() {
-    const g = new THREE.Group(), bm = new THREE.MeshStandardMaterial({ color: '#d9b98a', roughness: 0.86 }); bm.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO; ${NOISE}`).replace('#include <map_fragment>', `vec2 p=vO.xz; float g=f1(vec2(p.x*1.1,p.y*24.))*.6+f1(vec2(p.x*3.,p.y*88.))*.4; vec3 c=mix(vec3(.40,.245,.12),vec3(.64,.44,.255),g); c*=1.-smoothstep(.012,.0,abs(fract(p.y*.8+.3)-.5))*.5; float r=length(p); float fl=smoothstep(.60,.28,abs(f1(p*2.1+4.)-.52)*2.+max(0.,r-1.25)*.7)*(.5+.6*f1(p*13.)),grit=step(.80,h1(floor(p*70.)))*smoothstep(2.1,1.,r)*.7; c=mix(c,vec3(.93,.88,.79),clamp(fl*.72+grit*.5,0.,.92)); c*=mix(.45,1.,smoothstep(.72,1.12,r)); diffuseColor.rgb=c;`) }
+    const g = new THREE.Group(), bm = new THREE.MeshStandardMaterial({ color: '#d9b98a', roughness: 0.86 }); bm.onBeforeCompile = sh => { sh.uniforms.uSize = this.u.uSize; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO; uniform vec3 uSize; ${NOISE_SUMS}`).replace('#include <map_fragment>', `vec2 p=vO.xz; float g=f1(vec2(p.x*1.1,p.y*24.))*.6+f1(vec2(p.x*3.,p.y*88.))*.4; vec3 c=mix(vec3(.40,.245,.12),vec3(.64,.44,.255),g); c*=1.-smoothstep(.012,.0,abs(fract(p.y*.8+.3)-.5))*.5; float r=length(p/uSize.xz); float fl=smoothstep(.60,.28,abs(f1(p*2.1+4.)-.52)*2.+max(0.,r-1.25)*.7)*(.5+.6*f1(p*13.)),grit=smoothstep(.60,.78,f1(p*46.))*smoothstep(2.1,1.,r)*.45; c=mix(c,vec3(.93,.88,.79),clamp(fl*.72+grit*.5,0.,.92)); c*=mix(vec3(.10,.045,.025),vec3(1.),smoothstep(.90,1.035,r))*mix(vec3(.66,.50,.40),vec3(1.),smoothstep(.96,1.55,r)); diffuseColor.rgb=c;`) }
     const sh = new THREE.Shape(), a = 2.35, b = 1.6, q = 0.24; sh.moveTo(-a + q, -b); sh.lineTo(a - q, -b); sh.quadraticCurveTo(a, -b, a, -b + q); sh.lineTo(a, b - q); sh.quadraticCurveTo(a, b, a - q, b); sh.lineTo(-a + q, b); sh.quadraticCurveTo(-a, b, -a, b - q); sh.lineTo(-a, -b + q); sh.quadraticCurveTo(-a, -b, -a + q, -b); const o = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 4, curveSegments: 10 }).rotateX(-Math.PI / 2).translate(0, -0.092, 0), bm); o.castShadow = o.receiveShadow = true; g.add(o); return g
   }
   /** A baker's blade: thin steel bowed over a stick. */
@@ -88,12 +101,17 @@ export class LoafStage {
   private makeSieve() {
     const m = steelMaterial(room(this.r, true)); m.roughness = 0.35; const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.022, 12, 60).rotateX(Math.PI / 2), m), bowl = new THREE.Mesh(new THREE.SphereGeometry(0.335, 40, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2.4), new THREE.MeshStandardMaterial({ color: '#cfc9bd', roughness: 0.6, metalness: 0.5, side: THREE.DoubleSide })), fl = new THREE.Mesh(new THREE.CircleGeometry(0.3, 40).rotateX(-Math.PI / 2).translate(0, -0.06, 0), new THREE.MeshStandardMaterial({ color: '#fbf4e6', roughness: 1 })), h = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.6, 12).rotateX(Math.PI / 2).translate(0, 0, 0.62), m); for (const o of [rim, bowl, fl, h]) { o.castShadow = true; this.sieve.add(o) }
   }
-  private makeSteam() { const m = new THREE.ShaderMaterial({ uniforms: this.su, transparent: true, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 v; uniform float uT,uOn; ${NOISE} void main(){ float a=0.,y=v.y; for(int i=0;i<3;i++){ float k=float(i),c=.5+(k-1.)*.13+(n1(vec2(y*2.4-uT*.42,k*7.+uT*.07))-.5)*.44*y+.05*sin(y*5.-uT*.8+k*2.),w=.018+.075*y; float q=(v.x-c)/w; a+=exp(-q*q)*(.35+.65*n1(vec2(y*4.-uT*.9,k*3.)))*(.7+.3*sin(uT*.6+k*2.1)); } a*=smoothstep(.02,.22,y)*smoothstep(.95,.35,y); gl_FragColor=vec4(vec3(1.,.96,.9),min(.5,a*.30)*uOn); }` }); const o = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.6), m); o.position.set(0.05, 1.75, -0.35); o.rotation.x = -0.5; o.visible = false; return o }
+  private makeSteam() { const m = new THREE.ShaderMaterial({ uniforms: this.su, transparent: true, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 v; uniform float uT,uOn; ${NOISE_SUMS} void main(){ float a=0.,y=v.y; for(int i=0;i<4;i++){ float k=float(i),c=.5+(k-1.5)*.10+(n1(vec2(y*2.1-uT*.36,k*7.+uT*.07))-.5)*.75*y+.085*y*sin(y*9.-uT*.9+k*2.4),w=.010+.06*y*n1(vec2(y*3.-uT*.4,k*5.+2.)); float q=(v.x-c)/w; a+=exp(-q*q)*(.35+.65*n1(vec2(y*4.-uT*.9,k*3.)))*(.7+.3*sin(uT*.6+k*2.1)); } a*=smoothstep(.02,.22,y)*smoothstep(.95,.35,y); gl_FragColor=vec4(vec3(1.,.96,.9),min(.4,a*.17)*uOn); }` }); const o = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.6), m); o.position.set(0.05, 1.75, -0.35); o.rotation.x = -0.5; o.visible = false; return o }
   coat(a: string, b: string) { this.paw.coat(a, b); this.grip.coat(a, b) }
   private wipe() { for (let i = 0; i < Q * Q; i++) { this.map[i * 4] = 255; this.map[i * 4 + 1] = 128; this.map[i * 4 + 2] = 0; this.map[i * 4 + 3] = 0 } this.base.set(this.map); this.tex.needsUpdate = true }
-  reset(nuts = false) { this.round = this.colour = this.dusted = this.lean = this.turn = 0; this.cuts = []; this.wipe(); this.view = 'shape'; this.u.uNuts.value = nuts ? 1 : 0 }
+  reset(nuts = false, look = lookOf('')) { this.look = look; const q = this.u; q.uDough.value.set(look.dough); q.uCrust.value.set(look.crust); q.uShine.value = look.shine; q.uCrack.value = look.crack; q.uBlis.value = look.blister; q.uOats.value = look.top === 'oats' ? 1 : 0; q.uForm.value.set(look.knob, look.folds, look.square); q.uRings.value = look.rings; this.dress(); this.round = this.colour = this.dusted = this.lean = this.turn = 0; this.cuts = []; this.wipe(); this.view = 'shape'; this.u.uNuts.value = nuts ? 1 : 0 }
+  /** It grows into its own shape as it is drawn round. */
+  private dress() { const s = this.look.size, k = S(this.round, 0.1, 1), o = this.u.uSize.value.set(1 + (s[0] - 1) * k, 1 + (s[1] - 1) * k, 1 + (s[2] - 1) * k); this.loaf.scale.copy(o); this.peel.scale.set(Math.max(1, o.x * 0.9), 1, 1) }
+  /** is there loaf at a place on the board */ over(p: THREE.Vector2) { const o = this.u.uSize.value; return Math.hypot(p.x / o.x, p.y / o.z) < 1.05 }
+  get long() { return this.look.size[0] > 1.3 }
   /** Flour falls round x, z. */
   sift(x: number, z: number, n: number) {
+    x /= this.u.uSize.value.x; z /= this.u.uSize.value.z
     const c = Q / 2, k = Q / (2 * W), r = 0.42 * k, X = c + x * k, Z = c + z * k; let sum = 0
     for (let j = Math.max(0, Z - r | 0); j < Math.min(Q, Z + r); j++) for (let i = Math.max(0, X - r | 0); i < Math.min(Q, X + r); i++) { const d = Math.hypot(i - X, j - Z) / r; if (d < 1) { const o = (j * Q + i) * 4 + 3; this.map[o] = this.base[o] = Math.min(235, this.map[o] + n * (1 - d * d) * (0.6 + 0.8 * Math.random())) } }
     for (let j = 0; j < Q; j += 8) for (let i = 0; i < Q; i += 8) if (Math.hypot(i - c, j - c) < 0.72 * k) sum += Math.min(1, this.map[(j * Q + i) * 4 + 3] / 110) * 64
@@ -102,7 +120,7 @@ export class LoafStage {
   begin() { this.base.set(this.map); this.cuts.push([]) }
   /** The stroke so far, drawn again from where it began: distance, side, and how deep, which fades at both ends. */
   draw_(x: number, z: number) {
-    const l = this.cuts[this.cuts.length - 1]; if (!l) return; const n = l.length; if (n && Math.hypot(x - l[n - 2], z - l[n - 1]) < 0.045 || n > 160) return; l.push(x, z); if (n < 2) return; this.stroke(l)
+    x /= this.u.uSize.value.x; z /= this.u.uSize.value.z; const l = this.cuts[this.cuts.length - 1]; if (!l) return; const n = l.length; if (n && Math.hypot(x - l[n - 2], z - l[n - 1]) < 0.045 || n > 160) return; l.push(x, z); if (n < 2) return; this.stroke(l)
   }
   private stroke(l: number[]) {
     const m = l.length / 2, c = Q / 2, k = Q / (2 * W), run = [0]; for (let i = 1; i < m; i++) run.push(run[i - 1] + Math.hypot(l[i * 2] - l[i * 2 - 2], l[i * 2 + 1] - l[i * 2 - 1])); const all = run[m - 1], fade = Math.min(0.28, all * 0.45); let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (let i = 0; i < m; i++) { x0 = Math.min(x0, l[i * 2]); x1 = Math.max(x1, l[i * 2]); z0 = Math.min(z0, l[i * 2 + 1]); z1 = Math.max(z1, l[i * 2 + 1]) }
@@ -118,20 +136,23 @@ export class LoafStage {
   undo() { this.cuts.pop(); const keep = this.cuts, a = this.map.slice(); this.wipe(); for (let i = 3; i < a.length; i += 4) this.map[i] = this.base[i] = a[i]; this.cuts = []; for (const l of keep) { this.base.set(this.map); this.cuts.push(l); if (l.length >= 4) this.stroke(l) } this.tex.needsUpdate = true }
   puff(x: number, z: number, n: number, y = 0.12, wide = 0.3) { for (let i = 0; i < n; i++) { const o = (this.dn = (this.dn + 1) % 260) * 7, a = this.dn * 2.4, q = (this.dn * 0.618) % 1, r = Math.sqrt(q) * wide; this.dp.set([x + Math.cos(a) * r, y, z + Math.sin(a) * r, Math.cos(a) * 0.12, y > 0.5 ? -0.3 : 0.5 + q * 0.6, Math.sin(a) * 0.12, 1], o) } }
   /** The oven and the finished loaf are looked at from lower down. */
-  private frame(w: number, h: number, dt: number) { const a = w / Math.max(1, h), c = this.cam, want = this.view === 'oven' || this.view === 'done' ? 1 : 0; this.turn += (want - this.turn) * (1 - Math.exp(-dt * 2.6)); const k = this.turn; c.aspect = a; c.fov = a < 1.1 ? 2 * Math.atan(0.27 / a) * 57.2958 : 24; c.updateProjectionMatrix(); c.position.set(0.15 - 0.5 * k, 6.0 - 2.9 * k, 4.3 + 0.7 * k); c.lookAt(0.02, 0.22 + 0.12 * k, 0.12); c.updateMatrixWorld(); this.framed = true }
+  private sink = 0
+  private frame(w: number, h: number, dt: number) { const a = w / Math.max(1, h), c = this.cam, want = this.view === 'oven' || this.view === 'done' ? 1 : 0; const go = settings.calmCamera || settings.reducedMotion ? 1 : 1 - Math.exp(-dt * 2.6); /* a steady camera cuts instead of swinging */ this.turn += (want - this.turn) * go; const k = this.turn; this.sink += ((this.view === 'done' ? 1 : 0) - this.sink) * go; const q = this.sink; c.aspect = a; c.fov = a < 1.1 ? 2 * Math.atan(0.27 / a) * 57.2958 : 24; c.updateProjectionMatrix(); c.position.set(0.15 - 0.5 * k, 6.0 - 2.9 * k - 0.95 * q, 4.3 + 0.7 * k + 0.35 * q); c.lookAt(0.02, 0.22 + 0.12 * k + 0.10 * q, 0.12); c.updateMatrixWorld(); this.framed = true }
   aim(nx: number, ny: number, out: THREE.Vector2) { if (!this.framed) return out; const v = V(nx, ny, 0.5).unproject(this.cam).sub(this.cam.position), hit = (y: number) => { const t = (y - this.cam.position.y) / v.y; return [this.cam.position.x + v.x * t, this.cam.position.z + v.z * t] }; let [x, z] = hit(0.5); for (let i = 0; i < 5; i++) { const [a, b] = hit(this.height(x, z)); x = (x + a) / 2; z = (z + b) / 2 } return out.set(x, z) }
-  height(x: number, z: number) { const q = Math.min(1, Math.hypot(x, z)); return 0.16 + (0.36 + 0.14 * this.round) * Math.pow(1 - q ** 2.5, 0.44) }
+  height(x: number, z: number) { const o = this.u.uSize.value, q = Math.min(1, Math.hypot(x / o.x, z / o.z)); return o.y * (0.16 + (0.36 + 0.14 * this.round) * Math.pow(1 - q ** 2.5, 0.44)) }
+  /** what the shape of the shadow hangs on, last time */ private cast = 0
   draw(dt: number, w: number, h: number, blind = false) {
-    this.t += dt; const pr = crisp(), c = this.r.domElement; if (c.width !== Math.floor(w * pr) || c.height !== Math.floor(h * pr)) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false) } this.frame(w, h, dt)
-    const u = this.u, v = this.view, press = v === 'shape' ? this.lean : 0; u.uRound.value = this.round; u.uBake.value = this.colour; u.uSquash.value = press * (1.1 - 0.7 * this.round); u.uLean.value.set(this.at.x, this.at.y).multiplyScalar(-0.10 * press); if (press > 0.5) this.loaf.rotation.y += dt * 1.6; else if (v !== 'shape') this.loaf.rotation.y += -this.loaf.rotation.y * 1
+    this.t += dt; lens.fit(this.r, w, h); this.frame(w, h, dt)
+    const u = this.u, v = this.view, press = v === 'shape' ? this.lean : 0; u.uRound.value = this.round; u.uBake.value = this.colour; u.uSquash.value = press * (1.1 - 0.7 * this.round); u.uLean.value.set(this.at.x, this.at.y).multiplyScalar(-0.10 * press); this.dress(); if (press > 0.5 && !this.long) this.loaf.rotation.y += dt * 1.6; else if (v !== 'shape') this.loaf.rotation.y += -this.loaf.rotation.y * 1
     const oven = v === 'oven'; this.k += ((oven ? 1 : 0) - this.k) * (1 - Math.exp(-dt * 3)); const e = this.k, fl = 1 + 0.06 * Math.sin(this.t * 7) + 0.04 * Math.sin(this.t * 17); this.oven.set(e, this.t); this.board.visible = e < 0.9; this.peel.visible = oven || e > 0.5; this.key.intensity = 2.3 - 1.75 * e; this.sky.intensity = 0.5 - 0.25 * e; this.s.environmentIntensity = 0.85 - 0.5 * e; for (const f of this.fire) f.intensity = 9 * e * fl
     this.show += ((oven || v === 'done' ? 0 : 1) - this.show) * (1 - Math.exp(-dt * 6)); const y0 = this.height(this.at.x, this.at.y), away = 1 - this.show, P = v === 'shape' ? this.paw.group : this.grip.group; this.paw.group.visible = v === 'shape' && this.show > 0.03; this.grip.group.visible = v !== 'shape' && this.show > 0.03; this.blade.visible = v === 'score' && this.show > 0.03; this.sieve.visible = v === 'flour' && this.show > 0.03
     const hover = v === 'shape' ? 0.42 - 0.26 * this.lean : v === 'flour' ? 0.72 : 0.20 - 0.21 * this.lean; this.pawY += (y0 + hover + away * 1.6 - this.pawY) * (1 - Math.exp(-dt * 18)); const x = this.at.x, z = this.at.y + away * 2.4, y = this.pawY
     if (v === 'shape') { P.position.set(x, y, z + 0.24); P.rotation.set(0.34 - 0.14 * this.lean, -0.2 - x * 0.12, 0) }
     else if (v === 'flour') { const j = this.lean * Math.sin(this.t * 34) * 0.03; this.sieve.position.set(x + j, y, z); P.position.set(x + j, y + 0.03, z + 1.12); P.rotation.set(0.2, -0.05, 0) }
     else { this.blade.position.set(x, y, z); this.blade.rotation.set(0.55, -0.5, 0.35); P.position.set(x - 0.42 + 0.02, y + 0.62, z + 0.92); P.rotation.set(0.5, -0.32, 0) }
-    this.steam.visible = v === 'done'; this.su.uT.value = this.t; this.su.uOn.value += ((v === 'done' ? 1 : 0) - this.su.uOn.value) * (1 - Math.exp(-dt * 1.5))
+    this.glow.set(this.sink, this.key, this.sky, this.s); this.steam.visible = v === 'done'; if (v === 'done' && !this.set.g.visible) this.set.lay(0, 1.2 * Math.max(1, u.uSize.value.x * 0.82), -0.12); this.set.g.visible = v === 'done'; this.su.uT.value = this.t; this.su.uOn.value += ((v === 'done' ? 1 : 0) - this.su.uOn.value) * (1 - Math.exp(-dt * 1.5))
     const X = new THREE.Matrix4(); for (let i = 0; i < 260; i++) { const o = i * 7, d = this.dp; if (d[o + 6] > 0) { d[o + 6] -= dt * 1.6; d[o + 4] -= dt * 2.4; for (let j = 0; j < 3; j++) d[o + j] += d[o + 3 + j] * dt; if (d[o + 1] < 0) d[o + 6] = 0 } const q = d[o + 6] > 0 ? 0.6 + 0.4 * d[o + 6] : 0; X.makeScale(q, q, q).setPosition(d[o], d[o + 1], d[o + 2]); this.dust.setMatrixAt(i, X) } this.dust.instanceMatrix.needsUpdate = true
+    { const s = u.uRound.value * 3 + u.uBake.value * 5 + u.uSquash.value * 7 + u.uLean.value.x * 11 + u.uLean.value.y * 13; if (Math.abs(s - this.cast) > 1e-4) { this.cast = s; lens.touch(this.s) } }
     if (!blind) lens.shoot(this.r, this.s, this.cam, V(0, 0.45, 0.2), 0.03, 0.06)
   }
 }

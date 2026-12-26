@@ -1,6 +1,7 @@
 /** The tearoom on the green, inside: shut up at first, then cleared by hand, then the player's own. src/cafe runs the business in it. */
 import * as THREE from 'three'
 import type { Ctx, Interactable, System } from '../core/types.ts'
+import { decor } from './decorate.ts'
 import { tearoom } from '../explore/places/tearoom.ts'
 import { dev } from '../core/dev.ts'
 import { Build, S, WOODS, type Surf, type V3 } from './geo.ts'
@@ -185,7 +186,7 @@ export const cafeRoomSystem: System = {
     ;(globalThis as any).__tearoom = { cafeRoom, station, seats, pathTo, serve, hangCup, enterCafe, leaveCafe, clear, st, green, DIM, pose, FU, rain: (on: boolean) => { forced = on; fresh = true } }
   },
   update(c, dt) {
-    const here = c.space.id === 'house' && zoneNow() === 'cafe'; green.drum.visible = here; old.visible = here; if (aw) aw.visible = here && !DIM.on && c.cam.camera.position.y < 3.5; WET.shut = DIM.on ? 1 : 0; halos.visible = here; if (here) hangHalos(); haloMat.opacity = 0.12 + 0.75 * light.lamp; AM.color.set('#fff3dc').lerp(tmp.set('#ff9d5c'), light.golden * 0.6).multiplyScalar((0.06 + 0.94 * light.day) * (1 - 0.45 * FU.uW.value)).add(tmp.set('#ffb765').multiplyScalar(0.13 * light.lamp * (1 - light.day))); fog.visible = here && (FU.uK.value > 0.01 || FU.uW.value > 0.01 || FU.uG.value > 0.01); cups.visible = here && !stage.on; if (!here) return
+    const here = c.space.id === 'house' && zoneNow() === 'cafe'; green.drum.visible = here && !decor.top; old.visible = here && !decor.top; if (aw) aw.visible = here && !DIM.on && c.cam.camera.position.y < 3.5; WET.shut = DIM.on ? 1 : 0; halos.visible = here; if (here) hangHalos(); haloMat.opacity = 0.12 + 0.75 * light.lamp; AM.color.set('#fff3dc').lerp(tmp.set('#ff9d5c'), light.golden * 0.6).multiplyScalar((0.06 + 0.94 * light.day) * (1 - 0.45 * FU.uW.value)).add(tmp.set('#ffb765').multiplyScalar(0.13 * light.lamp * (1 - light.day))); fog.visible = here && (FU.uK.value > 0.01 || FU.uW.value > 0.01 || FU.uG.value > 0.01); cups.visible = here && !stage.on; if (!here) return
     for (let i = pulls.length - 1; i >= 0; i--) { const p = pulls[i], a = p.s.t; p.s.t = Math.min(1, a + dt / 1.5); p.s.pull(p.s.t, p.x, p.z); if (Math.random() < dt * 26) { const L = p.s.m[Math.random() * p.s.m.length | 0], P = L.geometry.attributes.position, k = Math.random() * P.count | 0; puff(P.getX(k), P.getY(k), P.getZ(k), 1, 0.4) } if (p.s.t >= 1) { old.remove(p.s.g); for (const m of p.s.m) m.geometry.dispose(); cloths.delete(p.q); pulls.splice(i, 1); for (let n = 0; n < 6; n++) puff(p.x + Math.random() - 0.5, 0.05, p.z + Math.random() - 0.5, 1, 0.5) } }
     if (opening) { pose(Math.min(1, shutK + dt / 2.2)); if (shutK > 0.45 && DIM.on) { DIM.on = false; openZone('cafe') } if (shutK >= 1) opening = false }
     const eve = st.phase === 'ready' ? Math.max(0, 1 - light.day) * 0.75 + light.golden * 0.2 : 0; { const w = shower(c) ? 1 : 0; WET.k = fresh ? w : WET.k + Math.max(-dt / 6, Math.min(dt / 6, w - WET.k)); fresh = false; FU.uW.value = WET.k * Math.min(1, light.day * 2); green.view.uWet.value = FU.uW.value; green.view.uLift.value = light.day * (1 - 0.6 * WET.k) * (DIM.on ? 0.55 : 1); FU.uT.value = c.time % 900 } { const g = st.phase === 'ready' ? 0 : 0.75 * (0.08 + 0.92 * light.day); FU.uG.value += (g - FU.uG.value) * Math.min(1, dt * 2) } if (look > 0 && (look -= dt) <= 0) reprobe()

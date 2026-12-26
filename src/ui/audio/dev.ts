@@ -7,7 +7,7 @@ import { HELD } from './held.ts'
 import { MIX, MIX_KEY } from './score.ts'
 import type { AudioExtra } from './index.ts'
 import { BEDS, PIECES, SCENES, type Bed, type PieceId } from './library.ts'
-const KEY = 'mosswick-music-votes', NAMES: Record<Bed, string> = { dawn: 'Dawn chorus', birds: 'Birds by day', wood: 'In the wood', wind: 'Wind', gusts: 'Gusts in leaves', crickets: 'Crickets', frogs: 'Frogs', brook: 'Brook', river: 'River', falls: 'Falls', spray: 'Falls, close', fire: 'Fire', wheel: 'Mill wheel' }
+const KEY = 'mosswick-music-votes', NAMES: Record<Bed, string> = { dawn: 'Dawn chorus', birds: 'Birds by day', wood: 'In the wood', wind: 'Wind', gusts: 'Gusts in leaves', crickets: 'Crickets', frogs: 'Frogs', brook: 'Brook', river: 'River', falls: 'Falls', spray: 'Falls, close', fire: 'Fire', wheel: 'Mill wheel', surf: 'Surf', gulls: 'Gulls', oldwood: 'Old trees', bog: 'The bog', heather: 'Heath grass', cicadas: 'Cicadas', whistle: 'Snow wind' }
 export function musicDev(a: AudioExtra) {
   const votes = (): Record<string, 1 | -1> => { try { return JSON.parse(store.get(KEY) ?? '{}') } catch { return {} } }, name = (id: string) => PIECES[id as PieceId]?.title ?? id
   const vote = (v: 1 | -1) => { if (a.piece) store.set(KEY, JSON.stringify({ ...votes(), [a.piece]: v })) }, said = (id: string) => votes()[id] === 1 ? ' (right)' : votes()[id] === -1 ? ' (wrong)' : ''

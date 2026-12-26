@@ -90,6 +90,13 @@ Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), release
 | beds/spray.mp3 | [no. 3222](https://bigsoundbank.com/UPLOAD/ogg/3222.ogg) |
 | beds/fire.mp3 | [no. 2856](https://bigsoundbank.com/UPLOAD/ogg/2856.ogg) |
 | beds/wheel.mp3 | [no. 2768](https://bigsoundbank.com/UPLOAD/ogg/2768.ogg) |
+| beds/surf.mp3 | [no. 1448](https://bigsoundbank.com/UPLOAD/ogg/1448.ogg) |
+| beds/gulls.mp3 | [no. 2573](https://bigsoundbank.com/UPLOAD/ogg/2573.ogg) |
+| beds/oldwood.mp3 | [no. 1051](https://bigsoundbank.com/UPLOAD/ogg/1051.ogg) |
+| beds/bog.mp3 | [no. 1349](https://bigsoundbank.com/UPLOAD/ogg/1349.ogg) |
+| beds/heather.mp3 | [no. 0908](https://bigsoundbank.com/UPLOAD/ogg/0908.ogg) |
+| beds/cicadas.mp3 | [no. 3002](https://bigsoundbank.com/UPLOAD/ogg/3002.ogg) |
+| beds/whistle.mp3 | [no. 0147](https://bigsoundbank.com/UPLOAD/ogg/0147.ogg) |
 | fx/strip.mp3, step-grass | [no. 1253](https://bigsoundbank.com/UPLOAD/ogg/1253.ogg), [no. 0854](https://bigsoundbank.com/UPLOAD/ogg/0854.ogg), [no. 0855](https://bigsoundbank.com/UPLOAD/ogg/0855.ogg) |
 | fx/strip.mp3, step-dirt | [no. 0510](https://bigsoundbank.com/UPLOAD/ogg/0510.ogg), [no. 3216](https://bigsoundbank.com/UPLOAD/ogg/3216.ogg), [no. 0085](https://bigsoundbank.com/UPLOAD/ogg/0085.ogg) |
 | fx/strip.mp3, step-stone | [no. 0606](https://bigsoundbank.com/UPLOAD/ogg/0606.ogg) |
@@ -113,6 +120,13 @@ Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), release
 | fx/strip.mp3, cup | [no. 1190](https://bigsoundbank.com/UPLOAD/ogg/1190.ogg), [no. 1189](https://bigsoundbank.com/UPLOAD/ogg/1189.ogg) |
 | fx/strip.mp3, jingle | [no. 0585](https://bigsoundbank.com/UPLOAD/ogg/0585.ogg) |
 | fx/strip.mp3, creak | [no. 0518](https://bigsoundbank.com/UPLOAD/ogg/0518.ogg) |
+| fx/strip.mp3, ice | [no. 2123](https://bigsoundbank.com/UPLOAD/ogg/2123.ogg), [no. 2124](https://bigsoundbank.com/UPLOAD/ogg/2124.ogg), [no. 2125](https://bigsoundbank.com/UPLOAD/ogg/2125.ogg), [no. 2126](https://bigsoundbank.com/UPLOAD/ogg/2126.ogg), [no. 2127](https://bigsoundbank.com/UPLOAD/ogg/2127.ogg), [no. 2128](https://bigsoundbank.com/UPLOAD/ogg/2128.ogg) |
+| fx/strip.mp3, crack | [no. 2206](https://bigsoundbank.com/UPLOAD/ogg/2206.ogg), [no. 2207](https://bigsoundbank.com/UPLOAD/ogg/2207.ogg), [no. 2208](https://bigsoundbank.com/UPLOAD/ogg/2208.ogg) |
+| fx/strip.mp3, glass | [no. 1204](https://bigsoundbank.com/UPLOAD/ogg/1204.ogg) |
+| fx/strip.mp3, raven | [no. 3464](https://bigsoundbank.com/UPLOAD/ogg/3464.ogg), [no. 3462](https://bigsoundbank.com/UPLOAD/ogg/3462.ogg), [no. 3461](https://bigsoundbank.com/UPLOAD/ogg/3461.ogg), [no. 3465](https://bigsoundbank.com/UPLOAD/ogg/3465.ogg) |
+| fx/strip.mp3, rope | [no. 3417](https://bigsoundbank.com/UPLOAD/ogg/3417.ogg) |
+| fx/strip.mp3, spoon | [no. 0411](https://bigsoundbank.com/UPLOAD/ogg/0411.ogg) |
+| fx/strip.mp3, beans | [no. 0201](https://bigsoundbank.com/UPLOAD/ogg/0201.ogg) |
 | fx/strip.mp3, post-bell | [no. 0479](https://bigsoundbank.com/UPLOAD/ogg/0479.ogg) |
 | fx/strip.mp3, bell | [no. 0135](https://bigsoundbank.com/UPLOAD/ogg/0135.ogg) |
 | fx/strip.mp3, kettle | [no. 1351](https://bigsoundbank.com/UPLOAD/ogg/1351.ogg) |
@@ -125,3 +139,4 @@ Recorded by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), release
 | fx/strip.mp3, whisk | [no. 0651](https://bigsoundbank.com/UPLOAD/ogg/0651.ogg) |
 | fx/strip.mp3, oven | [no. 2856](https://bigsoundbank.com/UPLOAD/ogg/2856.ogg) |
 | fx/strip.mp3, wheels | [no. 1285](https://bigsoundbank.com/UPLOAD/ogg/1285.ogg) |
+| fx/strip.mp3, fizz | [no. 0665](https://bigsoundbank.com/UPLOAD/ogg/0665.ogg) |

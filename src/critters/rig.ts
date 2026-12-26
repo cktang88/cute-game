@@ -200,7 +200,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       fa.uGaze.value.set(sp.gx.to(cl((ex - HY) * 1.5, -1, 1), dt), sp.gy.to(cl(-(ey - HP) * 1.5 - (mood === 'sad' ? 0.45 : 0), -0.8, 0.8), dt))
       if (ru > 0.3) blinkIn = Math.max(blinkIn, 0.6); if ((blinkIn -= dt) < 0) { blinkT = 0; blinkIn = rnd() < 0.18 ? 0.22 : 4.6 + rnd() * 4.4 } if (blinkT >= 0) { blinkT += dt * 0.17 / (who.blink ?? 0.17); if (blinkT > 0.17) blinkT = -1 }
       const bl = blinkT >= 0 ? sm(0, 0.04, blinkT) * (1 - sm(0.11, 0.17, blinkT)) : 0; shut = Math.max(sl, sh, api.awake ? 0 : bl)
-      const squint = g('lid'); fa.uLids.value.set(Math.min(1, Math.max(sp.lid.to(lerp(Math.max(Md[0], Math.min(/cat|fox|frog/.test(b.def.id) ? CUTE.sly : CUTE.lid, who.lid) * ({ neutral: 1, happy: 0.55, surprised: 0, sad: 1.1, sleepy: 1.4, smug: 1.15 })[mood]) + (b.def.id === 'frog' && !who.lid ? 0.07 : 0), 0.06, squint), dt), shut * 1.02)), cl(sp.lidB.to(lerp(Math.max(Md[1] * (b.def.id === 'owl' ? 0.6 : 1), mood === 'surprised' ? 0 : who.low + (fresh && seen > 0.7 && seen < 2.6 ? 0.2 : 0)), 0.75, squint), dt), 0, 1) * (1 - shut) + shut * 0.05, sp.tilt.to(Math.max(Md[2], who.tilt ?? 0), dt))
+      const squint = g('lid'); fa.uLids.value.set(Math.min(1, Math.max(sp.lid.to(lerp(Math.max(Md[0], Math.min(/cat|fox|frog/.test(b.def.id) ? CUTE.sly : CUTE.lid, who.lid) * ({ neutral: 1, happy: 0.55, surprised: 0, sad: 1.1, sleepy: 1.4, smug: 1.15 })[mood]) + (b.def.id === 'frog' && !who.lid ? 0.07 : 0), 0.06, squint), dt), shut * 1.02)), cl(sp.lidB.to(lerp(Math.max(Md[1] * (b.def.id === 'owl' ? 0.6 : 1), mood === 'surprised' ? 0 : who.low + (fresh && seen > 0.7 && seen < 2.6 ? 0.07 : 0)), 0.75, squint), dt), 0, 1) * (1 - shut) + shut * 0.05, sp.tilt.to(Math.max(Md[2], who.tilt ?? 0), dt))
       { if (mood !== 'happy') glee = 0.02; else if (glee > 0 && (glee -= dt) <= 0) glee = -1.1 - rnd() * 0.4; else if (glee < 0 && (glee += dt) >= 0) glee = 3 + rnd() * 4; fa.uRound.value = shut > 0.3 ? 2 : glee < 0 || g('lid') > 0.55 ? 1 : 0 } // delight comes in moments, not on every line
       fa.uPupil.value = sp.pupil.to(Md[3] + 0.2 + (who.pupil ? who.pupil - 0.49 : 0) + (look3 ? 0.05 : 0), dt)
       const yap = talking ? Math.max(0, Math.sin(t * 19) * 0.5 + Math.sin(t * 11.3 + seed) * 0.5) * 0.75 + 0.08 : 0
@@ -210,7 +210,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       // ---- body
       breath += dt * lerp(lerp(3.1, 5, walk), 1.6, sl); const br = Math.sin(breath), calmB = (1 - walk) * (1 - sw)
       const lean = cl(acc * 0.007, -0.16, 0.16), leanRun = ru * 0.2
-      let crouch = sp.crouch.to((low ? 0.075 : 0) + g('crouch') * 0, dt) + g('crouch') + w1 * (0.02 + lerp(-0.03 * (1 - up1), 0.045 - lerp(0.105, 0.135, run) * up1, amp))
+      let crouch = sp.crouch.to((low ? 0.075 : 0) + g('crouch') * 0, dt) + g('crouch') + w1 * (-0.012 + lerp(-0.03 * (1 - up1), 0.045 - lerp(0.105, 0.135, run) * up1, amp))
       climbK += dt; gustT += dt; const cb = climbS.to(climbK < climbD * 0.8 ? 1 : 0, dt), gu = gustS.to(gustT < 0.75 ? 1 : 0, dt)
       let pitch = sp.pitch.to(w1 * 0.1 * amp + lean + st * -0.04, dt) + leanRun + sw * 0.98 + gl * (0.12 + speed * 0.018) + g('pitch') + air * cl(-api.vy * 0.03, -0.18, 0.24)
       const roll = sp.roll.to(cl(-turn * speed * 0.0075, -0.3, 0.3), dt) + w1 * -Math.sin(ph) * lerp(0.29, 0.1, amp) + g('roll') + joy0 * Math.sin(t * 7.6) * 0.16 + sw * Math.sin(t * 5) * 0.06 + Math.sin(shTw) * sh * 0.16 + gl * Math.sin(t * 1.9) * 0.1
@@ -234,7 +234,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         const Lft = side > 0, q = ph + (Lft ? 0 : Math.PI), foot = bones[Lft ? B.footL : B.footR]
         FT.set(side * restF.x, restF.y, restF.z)
         const lift = Math.max(0, Math.sin(q - Math.PI)), zz = Math.cos(q) // on the ground while sin(q) > 0, sweeping back
-        FT.y += w1 * lift * lerp(0.12, 0.2, amp) + fly * 0.075 + up2; FT.z += w1 * zz * (lerp(0.08, 0.27, amp) + ru * 0.02) - ru * 0.05; let toe = w1 * (-Math.max(0, -Math.sin(q + 0.7)) * 0.75 * amp + Math.max(0, Math.cos(q)) * 0.25 * amp); FT.x += side * w1 * 0.014
+        FT.y += w1 * lift * lerp(0.15, 0.21, amp) + fly * 0.075 + up2; FT.z += w1 * zz * (lerp(0.17, 0.29, amp) + ru * 0.02) - ru * 0.05; let toe = w1 * (-Math.max(0, -Math.sin(q + 0.7)) * lerp(0.4, 0.75, amp) + Math.max(0, Math.cos(q)) * lerp(0.35, 0.25, amp)); FT.x += side * w1 * 0.014
         if (air > 0.01) { FT.y += air * (0.05 + (Lft ? 0.05 : 0) + cl(api.vy * 0.008, -0.04, 0.05)); FT.z += air * (Lft ? 0.07 : -0.07) - air * cl(api.vy * 0.01, -0.06, 0.08); toe += air * 0.45 }
         if (sitK > 0.01) { FT.lerp(T1.set(side * 0.13, 0.075, 0.2), sitK); toe = lerp(toe, -1.05, sitK); const kk = api.hold?.kick; if (kk !== undefined) { const f = cl(kk * 0.5 + 0.5, 0, 1); FT.lerp(T1.set(side * 0.12, lerp(-0.13, 0.13, f), lerp(-0.02, 0.36, f)), sitK); toe = lerp(toe, lerp(0.5, -0.5, f), sitK) } }
         if (sl > 0.01) { FT.lerp(T1.set(side * 0.15, 0.06, 0.03), sl) }
@@ -259,13 +259,14 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       const cr = R.chest[1], lg = b.def.long ?? 0, cu = cr - lg
       for (const side of [1, -1] as const) {
         const Lft = side > 0, h = Lft ? HNL : HNR, q = ph + (Lft ? Math.PI : 0)
-        h.set(side * (0.193 + w1 * lerp(0.085, 0.03, amp)), 0.42 + (b.def.long ?? 0) - w1 * 0.035 - cr + br * 0.006, 0.175 - w1 * lerp(0.075, 0.12, amp)) // paws rest a little forward, on the sides of the tummy
-        h.z += w1 * Math.cos(q) * 0.15 * amp + w1 * 0.03; h.y += w1 * (0.07 * lerp(1, 0.3, amp) + Math.max(0, Math.cos(q)) * lerp(0.04, 0.1, amp)) /* a marching swing: up in front, down behind */
+        h.set(side * (0.193 + w1 * lerp(0.075, 0.03, amp)), 0.42 + (b.def.long ?? 0) - w1 * 0.035 - cr + br * 0.006, 0.175 - w1 * lerp(0.075, 0.12, amp)) // paws rest a little forward, on the sides of the tummy
+        h.z += w1 * Math.cos(q) * lerp(0.13, 0.15, amp) + w1 * 0.03; h.y += w1 * (0.07 * lerp(1, 0.3, amp) + Math.max(0, Math.cos(q)) * lerp(0.04, 0.1, amp)) /* a marching swing: up in front, down behind */
         if (cF > 0.01) h.lerp(T1.set(side * 0.034, 0.41 - cu, 0.236 + (Lft ? 0.018 : 0)), cF); if (cB > 0.01) { h.lerp(T1.set(side * 0.235, 0.36 - cu, -0.09), cB) }
         if (ru > 0.01) h.lerp(T1.set(side * (0.37 + 0.02 * up1), 0.47 - cu + 0.045 * up1, -0.15 + 0.03 * Math.cos(q)), ru) // arms swept back and out like wings
         if (air > 0.01) h.lerp(T1.set(side * 0.32, 0.53 - cu + cl(-api.vy * 0.022, -0.1, 0.2), 0.07), air * 0.85)
         if (joy > 0.01) h.lerp(T1.set(side * (0.19 + joyY * 0.75), 0.53 - cu + joyY * 0.9, 0.2 - joyY * 0.4), joy) // paws up under the chin
-        if (!api.hero && !Lft && idle && seen > 0.7 && seen < 1.9) h.lerp(T1.set(-0.49 + 0.045 * Math.sin(seen * 17), 0.68 - cu, 0.08), sm(0.7, 0.9, seen) * sm(1.9, 1.65, seen)) // a small wave
+        if (!api.hero && !Lft && idle && seen > 0.7 && seen < 1.9) h.lerp(T1.set(-0.5 + 0.045 * Math.sin(seen * 17), 0.68 - cu, 0.1), sm(0.7, 0.9, seen) * sm(1.9, 1.65, seen)) // a small wave
+        if (!api.hero && Lft && idle && seen > 0.7 && seen < 1.9) h.lerp(T1.set(0.27, 0.37 - cu, 0.09), sm(0.7, 0.9, seen) * sm(1.9, 1.65, seen)) // the other one hangs easy, off the tummy
         if (sitK > 0.01) h.lerp(T1.set(side * 0.115, 0.31 - cu, 0.17), sitK)
         if (sl > 0.01) h.lerp(T1.set(side * 0.1, 0.05, 0.33 + lg).applyMatrix4(M2), sl)
         if (sw > 0.01) { const a = t * lerp(4.5, 9, cl(kick / 4, 0, 1)) + (Lft ? 0 : Math.PI); h.lerp(T1.set(side * 0.13, 0.27 + Math.sin(a) * 0.08, 0.36 + lg + Math.cos(a) * 0.1).applyMatrix4(M2), sw) }

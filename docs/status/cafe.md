@@ -1,5 +1,17 @@
 # Café
 
+## The slate, the glass and the short cuts (26 December)
+**Seven new drinks:** americano, long black, iced latte, iced americano, cold brew, cortado, cappuccino. `src/cafe/menu/recipes.ts` is the whole list: what goes in, in which order, how full, what is said, when it is on the slate (by cups made for other people) and what is lacking. `menu/wishes.ts` has the neighbours' own words for them (first drafts, the shop stream may correct them). Another drink in a glass is mostly one more entry in that list.
+- **The jar for cold brew** is filled behind the counter (3 cups of coffee make 6) and is ready the next morning.
+- **`src/cafe/glass`**: `flow.ts` is an upright sheet of fluid (48 x 96 cells, dye 256 x 512): heavy things sink, hot thin ones stay up, ice is in the way. Layers, curtains and smoke come from that and are not drawn. `look.ts` walks each ray once through the liquid (11 steps, two nearest cubes), so coffee swallows light, milk throws it back, and the window glows through the edge. `scene.ts` is the stage, `mix.ts` the step by hand.
+- **`src/cafe/film`**: `cut.ts` runs a short look from one camera to another inside any picture (`Cut.play(name, seconds, ways)`): several ways to look at each thing, whole twice, then 80 percent, and after the fifth time only every third, shorter. Any press ends it. `macro.ts` is the close lens: beans into the hopper, ground coffee raining. Cuts so far: beans or grounds, first drops, crema, coffee onto ice, the finished glass sliding in, the neighbour's first sip (in the world, `firstSip` in tearoom.ts).
+- **References**: docs/refs/coffee-film.md (48 opened, 10 known from a search only, 30 photographs).
+
+**Pace, in seconds of play** (`dev/pace.mjs`, `dev/slate.mjs`, everything making itself): coffee with milk 21.7 before the cuts, matcha 15.3, a glass alone 5 to 8; "Same again" reaches the pour in 5 s; every step has Skip. Not measured with a person's hands.
+**Cost at 1280x660, software renderer** (valley at medium about 3560): glass 597, very close 974, beans 243, grounds 161; script under 2 ms; no new shaders at the first look.
+**Tests:** `dev/order.mjs` (an order from the slate to the sip, locks, the jar overnight), `dev/slate.mjs icedlatte,jar [auto|hand|key|film]`, `dev/glass.mjs latte2,americano`.
+**Not verified:** a real graphics card, 60 frames a second, touch for the new steps, any judge or blind player yet. Close sounds are asked for and not there: `ting`, `rustle`, `whisk` stand in.
+
 ## Speed (26 December)
 
 `node src/cafe/dev/cost.mjs [pour,cup,bar,bowl,dough,tart|opening|parts|habits] [w] [h]` measures every picture; `node tools/closeup.mjs cup,bar medium` sets them beside the valley. Software renderer, 1280 by 660, one pixel per CSS pixel: milliseconds here only compare with each other. **No real graphics card has been tried.** One valley frame at medium, same size: 3560.

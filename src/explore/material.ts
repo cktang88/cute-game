@@ -2,6 +2,7 @@
  *  so a whole village can be a single draw call. Patterns are procedural, evaluated in local metres. */
 import { GAP_GLSL } from '../world/flora/material.ts'
 import * as THREE from 'three'
+import { LIT, uLit } from './lanes.ts'
 import { uniforms, WIND_GLSL } from '../core/uniforms.ts'
 
 /** Surface ids for aMat.x */
@@ -18,12 +19,12 @@ float xf(vec3 p){ return xn(p)*.55 + xn(p*2.13+7.1)*.29 + xn(p*4.4+3.7)*.16; }
 export type UberKind = 'static' | 'creature'
 function patch(m: THREE.MeshStandardMaterial, kind: UberKind) {
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uNight: uniforms.uNight, uGolden: uniforms.uGolden, uSkyColor: uniforms.uSkyColor, uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor })
+    Object.assign(sh.uniforms, { uLit, uTime: uniforms.uTime, uWind: uniforms.uWind, uNight: uniforms.uNight, uGolden: uniforms.uGolden, uSkyColor: uniforms.uSkyColor, uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor })
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', /* glsl */`#include <common>
 ${kind === 'creature' ? '' : WIND_GLSL}
 attribute vec4 aMat; attribute vec2 aUv; varying vec4 vMt; varying vec2 vM; varying vec3 vOp; varying vec3 vWn;
-${kind === 'creature' ? 'attribute vec3 aAnim; uniform float uTime;' : ''}`)
+${kind === 'creature' ? 'attribute vec3 aAnim; uniform float uTime;' : `uniform vec4 uLit[${LIT}];`}`)
       .replace('#include <beginnormal_vertex>', /* glsl */`#include <beginnormal_vertex>
 ${kind === 'creature' ? /* glsl */`
 float wing = step(50., aUv.x), tail = step(50., aUv.y);
@@ -38,7 +39,8 @@ ${kind === 'creature' ? /* glsl */`
 transformed.xy = mat2(fc, fs, -fs, fc) * transformed.xy; transformed *= 1. - wing * step(aAnim.x, -1.3); // folded away
 transformed.x += tail * aAnim.y * (-position.z) ;` : /* glsl */`
 if (aMat.y < 0.) { vec3 wp_ = (modelMatrix*vec4(transformed,1.)).xyz; vec2 w_ = windAt(wp_); transformed.xz += w_ * -aMat.y; transformed.y += sin(uTime*2.3 + wp_.x*2. + wp_.z*1.7)*.03*aMat.y; }`}
-vMt = aMat; vM = aUv; vOp = position; vec3 wn_ = objectNormal;
+vMt = aMat; vM = aUv; vOp = position; ${kind === 'creature' ? '' : 'if (aMat.w < -9.) { int k_ = int(-aMat.w*.1); vMt.w = (aMat.w + float(k_)*10.)*uLit[k_/4][k_ - k_/4*4]; } // a lamp of the lanes, which may be out'}
+vec3 wn_ = objectNormal;
 #ifdef USE_INSTANCING
  wn_ = mat3(instanceMatrix) * wn_; vOp += vec3(float(gl_InstanceID) * 3.7);
 #endif

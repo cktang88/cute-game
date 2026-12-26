@@ -24,6 +24,7 @@ import { shopTest } from '../../shop/index.ts'
 import { STEPS, type Step } from '../../shop/ansel.ts'
 import { registerMet } from '../../shop/talk.ts'
 import { bodies, snap, stopAt, type Body } from '../../shop/folk.ts'
+import { DESIGNS } from '../../shop/jewelry/designs.ts'
 import { decode, DETAILS, encode, FORM_INFO, FORMS, GEMS, METAL_INFO, METALS, type Piece } from '../../shop/jewelry/spec.ts'
 import { fresh, person, S } from '../../shop/state.ts'
 import { customers, fairOf, STALL } from '../../shop/trade.ts'
@@ -75,7 +76,7 @@ const toGarden = () => { const p = gardenPlots[12] ?? gardenPlots[0]; return put
 const growing = () => { const l = gardenPlots.filter(p => p.id); return `${num(l.length, 'plant')}, ${l.filter(p => p.stage === 4).length} ripe, ${l.filter(p => p.stage < 4 && p.wet <= 0.2).length} thirsty` }
 
 // ---------------------------------------------------------------- jewelry and the stall
-const learn = () => { S.forms = [...FORMS]; S.details = [...DETAILS] }
+const learn = () => { S.forms = [...FORMS]; S.details = [...DETAILS]; S.designs = Object.entries(DESIGNS).flatMap(([f, l]) => l.map(d => `${f}.${d.id}`)) }
 const stones = (n = 12) => give([...new Set([...GEMS, ...METALS.map(m => METAL_INFO[m].item), 'feather', 'driftwood', 'riverstone'])].filter(i => ctx.items.has(i)), n)
 const piece = (i: number, o: Partial<Piece> = {}): string => encode({ form: FORMS[i % FORMS.length], metal: METALS[1 + i % 2], stones: [GEMS[(i * 3) % GEMS.length]], detail: DETAILS[(i * 7) % DETAILS.length], quality: (i % 3) as 0 | 1 | 2, ...o })
 const stall = () => { S.opening = Math.max(3, S.opening); shopTest.raise(ctx); shopTest.dress(ctx) }
@@ -143,7 +144,7 @@ export function build(c: Ctx): Entry[] {
   for (const id of [...beds(), ...fruit()]) add({ group: 'Farm', label: ctx.items.get(id).name, find: `grow ${id} ${growOf(id)!.form}`, actions: { 'A row, growing': () => { const tree = growOf(id)!.form === 'tree'; plant((r, i, t) => t !== tree ? r : tree || i % 8 < 5 ? [1, id, tree ? i % 5 : i % 8, 0, 11, 0, id, i % 3] : r); return toGarden() } } })
   // Jewelry
   add({ group: 'Jewelry', label: 'The bench', find: 'workbench craft', actions: { Open: async () => { await put('world', 86.3, 100.2, Math.PI); shopTest.bench(ctx) } } }, { group: 'Jewelry', label: 'Stones and metals, a dozen each', find: 'gems silver gold', actions: { Have: () => stones() } },
-    { group: 'Jewelry', label: 'What you know', find: 'forms patterns learn', state: () => `${S.forms.length} of ${FORMS.length} forms, ${S.details.length} of ${DETAILS.length} patterns`, actions: { 'Learn all': learn, 'Forget all': () => { const f = fresh(); S.forms = f.forms; S.details = f.details; S.untried = [] } } },
+    { group: 'Jewelry', label: 'What you know', find: 'forms patterns learn', state: () => `${S.forms.length} of ${FORMS.length} forms, ${S.details.length} of ${DETAILS.length} patterns`, actions: { 'Learn all': learn, 'Forget all': () => { const f = fresh(); S.forms = f.forms; S.details = f.details; S.designs = []; S.untried = [] } } },
     { group: 'Jewelry', label: 'Finished pieces', find: 'ring pendant ready made', actions: { 'A dozen different': () => { for (let i = 0; i < 12; i++) ctx.inventory.add(piece(i)) } } })
   for (const f of FORMS) add({ group: 'Jewelry', label: `${FORM_INFO[f].label}: try it on`, find: f + ' wear', actions: { Wear: () => { const id = piece(FORMS.indexOf(f), { form: f, quality: 2 }); ctx.inventory.add(id); S.worn = id; ctx.player.setLook({ ...ctx.player.look, necklace: id }) } } })
   // House
@@ -174,7 +175,7 @@ export function build(c: Ctx): Entry[] {
     { group: 'Checks', label: 'Hide the interface', find: 'clean screenshot ui', state: () => document.documentElement.classList.contains('dev-bare') ? 'Hidden, all but this' : 'Shown', actions: { 'On or off': () => { document.documentElement.classList.toggle('dev-bare') } } },
     { group: 'Checks', label: 'Save now', state: () => 'Every half minute it saves by itself', actions: { Save: () => ctx.save.write(), 'Reload from it': () => again.reload() } }, { group: 'Checks', label: 'This test save, from nothing', find: 'reset fresh new', actions: { 'Clear and reload': () => { ctx.save.clear(); (window as any).__nosave = true; try { sessionStorage.setItem('mosswick-begin', '1') } catch { /* fine */ } wipe.reload() } } },
     { group: 'Checks', label: 'Reduced motion', state: () => settings.reducedMotion ? 'On' : 'Off', actions: { 'On or off': () => setSettings({ reducedMotion: !settings.reducedMotion }) } },
-    { group: 'Checks', label: 'Sounds', find: 'audio hear', actions: Object.fromEntries((['step-grass', 'step-stone', 'step-wood', 'splash', 'pluck', 'dig', 'water', 'plant', 'grow', 'mine', 'gem', 'coin', 'craft', 'sell', 'discover', 'solved', 'rustle', 'set', 'nearer', 'amiss', 'kettle', 'bell', 'cup', 'tamp', 'ting', 'gust', 'scramble', 'letter', 'done', 'pin', 'lamp', 'cast', 'plop', 'nibble', 'bite', 'fish-out', 'fish-in', 'star', 'wagon-bell', 'harness'] as const).map(s => [cap(s.replace('-', ', ')), () => ctx.audio.play(s)])) },
+    { group: 'Checks', label: 'Sounds', find: 'audio hear', actions: Object.fromEntries((['step-grass', 'step-stone', 'step-wood', 'splash', 'pluck', 'dig', 'water', 'plant', 'grow', 'mine', 'gem', 'coin', 'craft', 'sell', 'discover', 'solved', 'rustle', 'set', 'nearer', 'amiss', 'kettle', 'bell', 'cup', 'tamp', 'ting', 'gust', 'scramble', 'letter', 'done', 'pin', 'lamp', 'cast', 'plop', 'nibble', 'bite', 'fish-out', 'fish-in', 'star', 'wagon-bell', 'harness', 'ice-drop', 'ice-crack', 'glass-set', 'glass-slide', 'sip', 'beans', 'rope'] as const).map(s => [cap(s.replace('-', ', ')), () => ctx.audio.play(s)])) },
     { group: 'Checks', label: 'The waltz', find: 'music evening', state: () => '', actions: { Play: () => ctx.audio.evening(true), Stop: () => ctx.audio.evening(false) } })
   add({ group: 'Go', label: 'Hold B to go home', find: 'fast travel teleport back trip', state: () => homeward.back ? 'a way back is waiting' : `${Math.round(homeward.far)} m from the door`, actions: { 'Far away, hold it now': async () => { await put('world', 96, 104); press('dev') }, 'Hold it here': () => { clear(); press('dev') } } })
   moreLeads = leadEntries(add, clear); moreLeads()

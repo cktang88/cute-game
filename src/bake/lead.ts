@@ -2,10 +2,11 @@
 import { leads, type Spot, type Step } from '../core/leads.ts'
 import type { Ctx } from '../core/types.ts'
 import { wildSpawns } from '../gather/wild.ts'
-import { S } from '../shop/state.ts'
+import { S, rolling } from '../shop/state.ts'
 import { STALL } from '../shop/trade.ts'
 import { STEP } from '../cafe/tart/fruit.ts'
-import { B, ready } from './state.ts'
+import { RECIPES } from './recipes.ts'
+import { B, learn, ready } from './state.ts'
 const DOOR: Spot = { x: -8, z: 66.5 }, GIFT = 3
 /** Any fruit will do; the nearest that is ripe is where the mark goes. */
 function fruit(c: Ctx): Spot | null { const p = c.player.position; let best: Spot | null = null, d = 1e9; for (const s of wildSpawns) if (s.on && s.id in STEP) { const q = Math.hypot(s.x - p.x, s.z - p.z); if (q < d) { d = q; best = { x: s.x, z: s.z } } } return best }
@@ -13,7 +14,7 @@ export function setupLead(c: Ctx) {
   const held = () => Math.max(0, ...Object.keys(STEP).map(f => c.inventory.count(f) + 0))
   leads.add({
     id: 'bake', title: 'Something in the oven', who: 'Bettony',
-    letter: 'The mill sent me flour twice, pet, and I have only the two arms. Three sacks are standing by the range in your kitchen.\nPick three of any one fruit on your way home, plums if you can, and make a tart. Then a loaf. Put them on your stall and see who comes running. Nobody here has had a decent crust since spring.',
+    letter: 'The cart brought me twice the flour I asked for, pet, and I do jam, not bread. Three sacks are standing by the range in your kitchen.\nPick three of any one fruit on your way home, plums if you can, and make a tart. Then a loaf. Put them on your stall and see who comes running. It has been a long year for crusts.',
     status: () => B.sold ? 'done' : B.gift || B.made.tart || B.made.country || B.doughs.length ? 'open' : B.wrote >= 0 ? 'new' : 'hidden', at: () => DOOR,
     steps: (): Step[] => {
       const tart = !!B.made.tart, loaf = !!B.made.country, d = B.doughs.find(q => q.r === 'country'), n = Math.min(3, held())
@@ -27,12 +28,12 @@ export function setupLead(c: Ctx) {
       ]
     },
   })
-  c.events.on('sale', s => { if (s.id.startsWith('bk_')) B.sold++ })
+  c.events.on('sale', s => { if (!s.id.startsWith('bk_')) return; B.sold++; for (const r of RECIPES) if (r.after && B.sold >= r.after && learn(r.id)) c.ui.toast(`${r.who} has told you how it is done. ${r.desc}`, { title: `You can bake ${r.name === 'baguette' ? 'baguettes' : r.name}`, icon: `bk_${r.id}.g`, kind: 'good' }); if (s.id.startsWith('bk_tart.') && learn('pie')) c.ui.toast('Bettony heard about the tart. "Now put a lid on it, pet." A pie takes two flour and four fruit, one kind or two', { title: 'You can bake a pie', icon: 'bk_pie.plum.g', kind: 'good' }) })
 }
 /** One letter a morning for everybody. This one is patient, but not for more than a day after it could have come. */
 export function leadTick(c: Ctx) {
   if (B.wrote >= 0) { if (!B.gift && c.space.id === 'house' && !c.ui.openPanel) { B.gift = true; c.inventory.add('flour', GIFT); c.ui.toast('Three sacks of flour by the range, and a paw print in the dust', { icon: c.items.icon('flour'), kind: 'good' }) } return }
-  if (S.opening < 3 || B.sold) return; const D = Math.floor(c.clock.day), H = c.clock.hour; if (B.since < 0) B.since = D
+  if (!rolling() || B.sold) return; const D = Math.floor(c.clock.day), H = c.clock.hour; if (B.since < 0) B.since = D
   if (H < 7.5 || H > 21 || c.ui.openPanel || S.mailDay >= D && D <= B.since + 1) return
   B.wrote = S.mailDay = D; leads.refresh(); c.save.write()
 }

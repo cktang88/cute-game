@@ -4,11 +4,15 @@ import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { clamp, fbm, HALF, heightAt, inBounds, noise, pathCurves, POIS, poi, smooth, waterAt, type Poi } from '../world/layout.ts'
 import { labelArt } from '../ui/labels.ts'
-import { btn, el, esc } from '../ui/dom.ts'
+import { btn, el, esc, touch } from '../ui/dom.ts'
+import { padActive } from '../ui/hud.ts'
 import { uiIcon } from '../ui/icons.ts'
 import { ART, INK, paint } from './mapart.ts'
 import { kiteIcon, placeIcon, youIcon } from './mapicons.ts'
 import { reveal } from './places/farm.ts'
+import { stops } from '../travel/road.ts'
+import { open as rolling, w as wagon } from '../travel/wagon.ts'
+import { balloonTest } from '../play/balloon.ts'
 import { FOG, PINS, state } from './state.ts'
 import { addPin, bigMarks, goTo, letGo, marksLoaded, miniMarks, miniSetup, movePin, type Sel, setupMarks, sidePage, where } from './marks.ts'
 import { leads } from '../core/leads.ts'
@@ -30,6 +34,12 @@ export function uncover(x: number, z: number, r: number) {
   for (let j = Math.max(0, cj - n); j <= Math.min(FOG - 1, cj + n); j++) for (let i = Math.max(0, ci - n); i <= Math.min(FOG - 1, ci + n); i++) if ((i * 4 + 2 - HALF - x) ** 2 + (j * 4 + 2 - HALF - z) ** 2 < r * r && !state.fog[j * FOG + i]) { state.fog[j * FOG + i] = 1; hit = true }
   if (hit) state.rev++
 }
+const shownAt = (x: number, z: number) => !!state.fog[Math.floor((z + HALF) / 4) * FOG + Math.floor((x + HALF) / 4)]
+/** The wagon's bell posts, once you have been there, and the wagon while it is on its way to you or under you. */
+const BELL = '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="11" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.6"/><path d="M12 5c-3 0-4 2.200-4 5 0 2.600-.8 3.700-1.800 4.800h11.600C16.800 13.700 16 12.600 16 10c0-2.800-1-5-4-5z" fill="#e0a63a" stroke="#1d2f52" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="17" r="1.700" fill="#1d2f52"/></svg>'
+const GONDOLA = '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="11" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.6"/><path d="M12 4.200c-3.300 0-5.200 2.200-5.200 4.800 0 2.500 2.200 4.200 3.700 6h3c1.500-1.800 3.700-3.500 3.700-6 0-2.600-1.900-4.800-5.200-4.800z" fill="#c0265a" stroke="#1d2f52" stroke-width="1.300"/><path d="M10.300 16.500h3.400V19h-3.400z" fill="#e0a63a" stroke="#1d2f52" stroke-width="1.200"/></svg>'
+const CART = '<svg viewBox="0 0 32 32" width="34" height="34"><circle cx="16" cy="16" r="15" fill="#f4b83a" stroke="#1d2f52" stroke-width="2"/><path d="M7 12h18l-2 8H9z" fill="#b8563c" stroke="#1d2f52" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="22" r="3" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.8"/><circle cx="21" cy="22" r="3" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.8"/></svg>'
+const pic = (svg: string) => { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); return i }, bellPic = pic(BELL), cartPic = pic(CART), rolls = () => wagon.mode === 'come' || wagon.mode === 'ride'
 export function explored() { let n = 0; for (let j = 0; j < FOG; j++) for (let i = 0; i < FOG; i++) if (state.fog[j * FOG + i] && inBounds(i * 4 + 2 - HALF, j * 4 + 2 - HALF)) n++; return n / walkable }
 /** Smooth the fog grid into the target mask. */
 const tmp = new Float32Array(FOG * FOG), tm2 = new Float32Array(FOG * FOG)
@@ -57,7 +67,7 @@ function sheet() {
   const im = g.getImageData(0, 0, 1024, 1024), d = im.data; for (let j = 0; j < 1024; j++) for (let i = 0; i < 1024; i++) { const v = (noise(i * .33, j * .33) - .5) * 7 + (noise(i * .02, j * .02 + 9) - .5) * 9, q = (j * 1024 + i) * 4; d[q] += v; d[q + 1] += v; d[q + 2] += v } g.putImageData(im, 0, 0)
   g.strokeStyle = '#3b6a68'; g.fillStyle = '#3b6a68'; g.lineWidth = 1; g.globalAlpha = .2; for (let i = 64; i < 1024; i += 64) { g.setLineDash([2, 7]); g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 1024); g.moveTo(0, i); g.lineTo(1024, i); g.stroke() } g.setLineDash([])
   // pencil ring round the valley, roughly
-  for (let k = 0; k < 2; k++) { g.globalAlpha = .26 - k * .1; g.beginPath(); for (let a = 0; a <= 6.4; a += .06) { const r = 236 + k * 9 + (fbm(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + k, 2) - .5) * 26; const x = 512 + Math.cos(a) * r * 2, y = 512 + Math.sin(a) * r * 2; a ? g.lineTo(x, y) : g.moveTo(x, y) } g.stroke() }
+  for (let k = 0; k < 2; k++) { g.globalAlpha = .26 - k * .1; g.beginPath(); for (let a = 0; a <= 6.4; a += .06) { const r = 236 + k * 9 + (fbm(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + k, 2) - .5) * 26; const x = 512 + Math.cos(a) * r * 1024 / SIZE, y = 512 + Math.sin(a) * r * 1024 / SIZE; a ? g.lineTo(x, y) : g.moveTo(x, y) } g.stroke() }
   return c
 }
 /** Compass rose and scale, printed over the corners. */
@@ -83,15 +93,18 @@ function signposts() {
   }
   p.finish()
 }
+const moored = () => balloonTest.D as { x: number; z: number } | undefined
 let busy = false
+const minutes = (q: Poi) => { const to = posts.get(q.id)!, p = ctx.player.position, d = ctx.space.id === 'world' ? Math.hypot(to.x - p.x, to.z - p.z) : 60, m = Math.max(5, Math.round(d / 4.5 * 24 * 60 / ctx.clock.dayLength / 5) * 5); return m < 60 ? `${m} minutes` : m < 90 ? 'an hour' : `${Math.round(m / 60)} hours` }
+const hereIn = (q: Poi) => ctx.space.id === 'world' && Math.hypot(q.x - ctx.player.position.x, q.z - ctx.player.position.z) < q.r
 async function walkTo(q: Poi) {
-  if (busy) return; busy = true; const to = posts.get(q.id)!, p = ctx.player.position, d = ctx.space.id === 'world' ? Math.hypot(to.x - p.x, to.z - p.z) : 60
+  if (busy || ctx.player.state === 'action') return; busy = true; const to = posts.get(q.id)!, p = ctx.player.position, d = ctx.space.id === 'world' ? Math.hypot(to.x - p.x, to.z - p.z) : 60
   ctx.ui.close('map'); try { await ctx.enter('world', to.x, to.z, to.yaw); ctx.clock.hour += d / 4.5 * 24 / ctx.clock.dayLength; ctx.cam.yaw = to.yaw + Math.PI } finally { busy = false }
 }
 
 // ------------------------------------------------------------------ the panel
-let view = { k: 1, x: 0, z: 0 }, pick: string | null = null, open: { root: HTMLElement; side: HTMLElement; inner: HTMLElement; sheet: HTMLElement; you: HTMLElement; way: HTMLElement; marks: Map<string, HTMLElement>; fresh: Set<string> } | null = null, sel: Sel = {}, laid: HTMLElement[] = []
-const seenOnMap = new Set<string>(), pct = (v: number) => `${((v + HALF) / 512 * 100).toFixed(3)}%`
+let view = { k: 1, x: 0, z: 0 }, pick: string | null = null, open: { cart: HTMLElement; root: HTMLElement; side: HTMLElement; inner: HTMLElement; sheet: HTMLElement; you: HTMLElement; way: HTMLElement; marks: Map<string, HTMLElement>; fresh: Set<string> } | null = null, sel: Sel = {}, laid: HTMLElement[] = []
+const seenOnMap = new Set<string>(), SIZE = HALF * 2, /** closer than this and names are in the way less than they help */ ZMAX = 5 * HALF / 256, pct = (v: number) => `${((v + HALF) / SIZE * 100).toFixed(3)}%`
 function finishArt() { if (art) return; painter ??= paint(); let r = painter.next(); while (!r.done) r = painter.next(); art = r.value }
 let sheetC: HTMLCanvasElement | null = null
 export function openMap(at?: string, look?: { x: number; z: number }) {
@@ -102,52 +115,69 @@ export function openMap(at?: string, look?: { x: number; z: number }) {
   const mark = (x: number, z: number, cls: string, html = '') => { const m = el('div', 'mk ' + cls, html); m.style.left = pct(x); m.style.top = pct(z); inner.append(m); return m }
   const marks = new Map<string, HTMLElement>(), fresh = new Set<string>()
   for (const q of POIS) if (state.places.has(q.id)) { const m = mark(q.x, q.z, 'mk-p'); m.append(btn(`${placeIcon(q.id)}<span>${esc(q.name)}</span>`, () => { ctx.audio.play('ui-click'); pick = pick === q.id ? null : q.id; sel = {}; draw() }, '')); if (!seenOnMap.has(q.id)) { m.classList.add('pop'); seenOnMap.add(q.id) } marks.set(q.id, m) }
+  for (const s of stops) if (shownAt(s.px, s.pz)) mark(s.px, s.pz, 'mk-stop', `<i>${BELL}</i>`); const D = moored(); if (D && shownAt(D.x, D.z)) mark(D.x, D.z, 'mk-stop', `<i>${GONDOLA}</i>`); const cart = mark(0, 0, 'mk-cart', `<i>${CART}</i>`); cart.style.display = 'none'
   const you = mark(p.x, p.z, 'mk-you', `<i>${youIcon}</i>`), way = mark(0, 0, 'mk-way', `<i>${kiteIcon}</i>`)
-  const tools = el('div', 'map-tools'); const z = (f: number) => () => { zoom(f); ctx.audio.play('ui-click') }; for (const [t, l, f] of [['+', 'Closer', z(1.45)], ['−', 'Further', z(1 / 1.45)]] as const) { const b = btn(t, f, ''); b.setAttribute('aria-label', l); tools.append(b) } sh.append(tools)
-  open = { root, side, inner, sheet: sh, you, way, marks, fresh }; pick = at && state.places.has(at) ? at : null; sel = {}; laid = []
-  const inWorld = ctx.space.id === 'world', h = poi('home'); view = { k: 1, x: inWorld ? p.x : h.x, z: inWorld ? p.z : h.z }; const me = open; if (look) { view = { k: 2.4, x: look.x, z: look.z }; const l = leads.list().find(q => q.spot && Math.hypot(q.spot.x - look.x, q.spot.z - look.z) < 1 && q.id !== 'pin'); if (l) sel = { lead: l.id }; else mark(look.x, look.z, 'mk-here', '<i></i>') }
+  const tools = el('div', 'map-tools'); const z = (f: number) => () => { zoom(f); ctx.audio.play('ui-click') }; for (const [t, l, f] of [['+', 'Closer', z(1.45)], ['−', 'Further', z(1 / 1.45)]] as const) { const b = btn(t, f, ''); b.setAttribute('aria-label', l); tools.append(b) } const own = btn(youIcon, () => { const q = ctx.player.position, w = ctx.space.id === 'world'; view.x = w ? q.x : poi('home').x; view.z = w ? q.z : poi('home').z; view.k = Math.max(view.k, HALF / 256 * 1.6); place(); ctx.audio.play('ui-click') }, 'own'); own.setAttribute('aria-label', 'Where I am'); tools.append(own); sh.append(tools)
+  open = { cart, root, side, inner, sheet: sh, you, way, marks, fresh }; pick = at && state.places.has(at) ? at : null; listing = false; sel = {}; laid = []
+  const inWorld = ctx.space.id === 'world', h = poi('home'); view = { k: HALF / 256, x: inWorld ? p.x : h.x, z: inWorld ? p.z : h.z }; const me = open; if (look) { view = { k: 2.4 * HALF / 256, x: look.x, z: look.z }; const l = leads.list().find(q => q.spot && Math.hypot(q.spot.x - look.x, q.spot.z - look.z) < 1 && q.id !== 'pin'); if (l) sel = { lead: l.id }; else mark(look.x, look.z, 'mk-here', '<i></i>') }
   if (!inWorld) { you.style.left = pct(h.x); you.style.top = pct(h.z) }
   // drag, wheel, click
-  const pts = new Map<number, [number, number]>(); let moved = 0, gap = 0; const px = () => inner.getBoundingClientRect().width / 512
+  const pts = new Map<number, [number, number]>(); let moved = 0, gap = 0; const px = () => inner.getBoundingClientRect().width / SIZE
   sh.addEventListener('pointerdown', e => { if ((e.target as Element).closest('button')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; gap = 0; try { sh.setPointerCapture(e.pointerId) } catch { /* synthetic */ } })
   sh.addEventListener('pointermove', e => { const o = pts.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (moved > 5) sh.classList.add('drag'); if (pts.size === 2) { const [a, b] = [...pts.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(g / gap); gap = g } else { view.x -= dx / px(); view.z -= dy / px(); place() } })
-  const up = (e: PointerEvent) => { if (!pts.delete(e.pointerId)) return; sh.classList.remove('drag'); if (moved > 5 || e.type !== 'pointerup') return; const r = inner.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * 512 - HALF, mz = (e.clientY - r.top) / r.height * 512 - HALF; if (devMove.map) devMove.map(mx, mz); else click(mx, mz) }
+  const up = (e: PointerEvent) => { if (!pts.delete(e.pointerId)) return; sh.classList.remove('drag'); if (moved > 5 || e.type !== 'pointerup') return; const r = inner.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * SIZE - HALF, mz = (e.clientY - r.top) / r.height * SIZE - HALF; if (devMove.map) devMove.map(mx, mz); else click(mx, mz) }
   sh.addEventListener('pointerup', up); sh.addEventListener('pointercancel', up)
-  sh.addEventListener('wheel', e => { e.preventDefault(); const r = inner.getBoundingClientRect(), wx = (e.clientX - r.left) / r.width * 512 - HALF, wz = (e.clientY - r.top) / r.height * 512 - HALF, k0 = view.k; view.k = clamp(k0 * Math.exp(-e.deltaY * .0016), 1, 5); const f = 1 - k0 / view.k; view.x += (wx - view.x) * f; view.z += (wz - view.z) * f; place() }, { passive: false })
+  sh.addEventListener('wheel', e => { e.preventDefault(); const r = inner.getBoundingClientRect(), wx = (e.clientX - r.left) / r.width * SIZE - HALF, wz = (e.clientY - r.top) / r.height * SIZE - HALF, k0 = view.k; view.k = clamp(k0 * Math.exp(-e.deltaY * .0016), 1, ZMAX); const f = 1 - k0 / view.k; view.x += (wx - view.x) * f; view.z += (wz - view.z) * f; place() }, { passive: false })
   const ro = new ResizeObserver(() => place()); ro.observe(sh)
   const off = leads.watch(() => { if (open === me && !root.contains(document.activeElement?.matches('input') ? document.activeElement : null)) draw() }); draw(); ctx.ui.open({ id: 'map', title: 'The valley', element: root, width: 'full', side: 'center', onClose: () => { off(); ro.disconnect(); if (open === me) open = null; F0.set(F1); wet = 1 } }); place()
 }
-function zoom(f: number) { view.k = clamp(view.k * f, 1, 5); place() }
+function zoom(f: number) { view.k = clamp(view.k * f, 1, ZMAX); place() }
 /** k = 1 fits the whole valley in the frame. */
 function place() {
-  if (!open) return; const w = open.sheet.clientWidth, h = open.sheet.clientHeight, S = Math.min(w, h) || 1, s = S / 512 * view.k, hx = w / 2 / s, hz = h / 2 / s
+  if (!open) return; const w = open.sheet.clientWidth, h = open.sheet.clientHeight, S = Math.min(w, h) || 1, s = S / SIZE * view.k, hx = w / 2 / s, hz = h / 2 / s
   view.x = hx >= HALF ? 0 : clamp(view.x, -HALF + hx, HALF - hx); view.z = hz >= HALF ? 0 : clamp(view.z, -HALF + hz, HALF - hz)
-  open.inner.style.transform = `translate(${(-(view.x + HALF) * s).toFixed(1)}px,${(-(view.z + HALF) * s).toFixed(1)}px) scale(${view.k.toFixed(4)})`; open.inner.style.setProperty('--k', String(1 / view.k * (1 + (view.k - 1) * .16)))
+  open.inner.style.transform = `translate(${(-(view.x + HALF) * s).toFixed(1)}px,${(-(view.z + HALF) * s).toFixed(1)}px) scale(${view.k.toFixed(4)})`; const near = view.k * 256 / HALF /* 1: the valley fills the frame */; open.inner.style.setProperty('--k', String(1 / view.k * (near < 1 ? .55 + near * .45 : 1 + (near - 1) * .16))); open.inner.style.setProperty('--size', String(SIZE)); open.sheet.classList.toggle('far', near < .8)
 }
 /** A click on the paper: puts a pin in, or sets down the one being moved. */
 function click(x: number, z: number) {
-  if (Math.hypot(x, z) > 232) { const l = 230 / Math.hypot(x, z); x *= l; z *= l }
+  { const far = HALF * .9, l = Math.hypot(x, z); if (l > far) { x *= far / l; z *= far / l } }
   if (sel.pin && sel.moving) { movePin(sel.pin, x, z); sel = { pin: sel.pin } } else if (sel.pin || sel.lead || pick) { sel = {}; pick = null; ctx.audio.play('ui-close') } else { const p = addPin(x, z); if (p) sel = { pin: p } }
   if (sel.pin) pick = null; draw()
 }
+const key = (k: string, pad: string, finger: string) => touch ? finger : `<kbd>${padActive() ? pad : k}</kbd>`
+/** Other ways of getting there, in words. Only those that are known and true. */
+function ways(side: HTMLElement, title: string, l: [string, string][]) { if (l.length) side.append(el('div', 'ways', `<b>${title}</b>${l.map(([i, t]) => `<p><i>${i}</i><span>${t}</span></p>`).join('')}`)) }
+let listing = false
 function draw() {
-  const o = open; if (!o) return
+  const o = open; if (!o) return; const at = document.activeElement, kept = o.side.contains(at) ? [at!.textContent, [...o.side.querySelectorAll('button')].indexOf(at as HTMLButtonElement)] as const : null
+  /** The keyboard stays on the button it was on, where that is still there. */
+  const again = () => { if (!kept || o.side.contains(document.activeElement)) return; const l = [...o.side.querySelectorAll('button')]; (l[kept[1]]?.textContent === kept[0] ? l[kept[1]] : l.find(b => b.textContent === kept[0]) ?? l[0])?.focus({ preventScroll: true }) }
   for (const [id, m] of o.marks) m.classList.toggle('on', id === pick)
   o.way.style.display = state.way ? '' : 'none'; if (state.way) { o.way.style.left = pct(state.way[0]); o.way.style.top = pct(state.way[1]) }
   for (const m of laid) m.remove(); laid = bigMarks((x, z, c) => { const m = el('div', 'mk ' + c); m.style.left = pct(x); m.style.top = pct(z); o.inner.append(m); return m }, sel, q => { sel = q; pick = null; draw() })
   o.side.innerHTML = ''; const n = state.places.size, frac = explored()
-  if ((sel.lead || sel.pin) && sidePage(o.side, sel, q => { if (q) sel = q; draw() })) { /* its page is laid out */ } else if (pick) { const q = poi(pick), p = ctx.player.position, to = posts.get(q.id)!, d = Math.hypot(to.x - p.x, to.z - p.z), here = ctx.space.id === 'world' && Math.hypot(q.x - p.x, q.z - p.z) < q.r
-    const mins = Math.max(5, Math.round(d / 4.5 * 24 * 60 / ctx.clock.dayLength / 5) * 5)
+  if ((sel.lead || sel.pin) && sidePage(o.side, sel, q => { if (q) sel = q; draw() })) { /* its page is laid out */ } else if (pick) {
+    const q = poi(pick), here = hereIn(q), h = q.id === 'home', bell = stops.find(t => t.id === q.id), D = moored(), also: [string, string][] = []
     o.side.append(el('div', 'plate art', labelArt(q.id)), el('h3', 'h1', esc(q.name)), el('p', '', esc(q.blurb)))
-    if (here) o.side.append(el('p', 'soft', 'You are standing in it.')); else { const go = btn('Walk there', () => { void walkTo(q) }, 'btn main'); o.side.append(go, el('p', 'soft map-tip', `Follow the signposts. About ${mins < 60 ? mins + ' minutes' : mins < 90 ? 'an hour' : Math.round(mins / 60) + ' hours'}, at your pace.`)) }
-    const mine = state.way && state.way[0] === q.x && state.way[1] === q.z; if (!here) o.side.append(btn(mine ? 'Stop following' : 'Follow it, with a kite', () => { if (mine) letGo(); else goTo(q.x, q.z, q.name); ctx.audio.play('place'); draw() }))
+    if (here) o.side.append(el('p', 'soft', 'You are standing in it.')); else o.side.append(btn('Go there now', () => { void walkTo(q) }, 'btn main'), el('p', 'soft map-tip', `You are there at once, and the clock moves on ${minutes(q)}.`))
+    const mine = state.way && state.way[0] === q.x && state.way[1] === q.z; if (!here) o.side.append(btn(mine ? 'Stop following' : 'Walk, and follow a kite', () => { if (mine) letGo(); else goTo(q.x, q.z, q.name); ctx.audio.play('place'); draw() }))
+    if (h && !here) also.push([uiIcon('house'), `Hold ${key('B', 'LB', 'the house button')}, wherever you are`]); if (bell) also.push([BELL, h ? 'The wagon brings you home for nothing' : 'The wagon comes here. Ring any bell post']); if (D && shownAt(D.x, D.z)) also.push([GONDOLA, 'The balloon flies here from its mooring'])
+    ways(o.side, here ? 'From here' : 'Other ways', here ? [...(bell ? [[BELL, 'Ring the bell post for the wagon'] as [string, string]] : [])] : also)
+    o.side.append(btn(`${uiIcon('back')}<span>All places</span>`, () => { ctx.audio.play('ui-click'); pick = null; listing = true; draw() }, 'btn quiet small'))
+  } else if (listing && n) {
+    o.side.append(el('h3', 'h2 sect', `<span>Places I know</span><span class="soft num">${n}</span>`)); const box = el('div', 'maplist'); box.dataset.list = 'places'
+    for (const q of POIS.filter(q => state.places.has(q.id)).sort((a, b) => +(b.id === 'home') - +(a.id === 'home') || a.name.localeCompare(b.name))) { const b = btn(`<i>${placeIcon(q.id)}</i><span class="grow">${esc(q.name)}</span><small class="soft">${hereIn(q) ? 'here' : minutes(q)}</small>`, () => { ctx.audio.play('ui-click'); pick = q.id; sel = {}; view.x = q.x; view.z = q.z; place(); draw() }, ''); box.append(b) }
+    o.side.append(box, btn(`${uiIcon('back')}<span>Back</span>`, () => { ctx.audio.play('ui-click'); listing = false; draw() }, 'btn quiet small')); again(); return
   } else {
-    o.side.append(el('p', '', n ? 'Pick a place you have been, and the signposts will see you there.' : 'Mostly paper, so far. It fills in where you walk.'))
+    o.side.append(el('p', '', n ? 'Go straight to any place you have been to: choose it on the map, or from the list.' : 'Mostly paper, so far. It fills in where you walk, and you can come back at once to any place you have found.'))
+    if (n) o.side.append(btn('Go to a place I know', () => { ctx.audio.play('ui-click'); listing = true; draw() }, 'btn main'))
     if (settings.guide !== 'off') { const L = leads.list().filter(l => l.id !== 'pin' && l.spot && (l.state === 'open' || l.state === 'new')).slice(0, 5); if (L.length) { const box = el('div', 'maplist'); for (const l of L) box.append(btn(`${uiIcon(l.state === 'new' ? 'letter' : 'lead')}<span>${esc(l.title)}</span>`, () => { ctx.audio.play('ui-click'); sel = { lead: l.id }; const w = where(l.spot)!; if (view.k > 1.3) { view.x = w.x; view.z = w.z; place() } draw() }, leads.now === l ? 'now' : l.state)); o.side.append(box) } }
     o.side.append(el('p', 'soft', state.pins.length ? `Click the paper for another pin. ${PINS - state.pins.length} left in the box.` : 'Click the paper anywhere to put a pin in it.'))
     if (ctx.space.id === 'world' && state.pins.length < PINS) o.side.append(btn('Pin where I stand', () => { const q = ctx.player.position, p = addPin(q.x, q.z); if (p) sel = { pin: p }; draw() }))
+    { const D = moored(), l: [string, string][] = [[uiIcon('house'), `Hold ${key('B', 'LB', 'the house button')}: home, and back`]]; if (stops.some(t => shownAt(t.px, t.pz))) l.push([BELL, rolling() ? 'Ring a bell post: the wagon comes' : 'The wagon sleeps until six']); if (D && shownAt(D.x, D.z)) l.push([GONDOLA, 'The balloon, from its mooring']); ways(o.side, 'Getting about', l) }
     if (state.way) o.side.append(btn('Reel the kite in', () => { letGo(); ctx.audio.play('ui-close'); draw() }))
   }
+  again()
   o.side.append(el('div', 'map-count', `<b class="num">${Math.floor(frac * 100)}%</b><span>of the valley walked</span>`), el('div', 'bar2', `<i style="width:${(frac * 100).toFixed(1)}%"></i>`), el('p', 'soft num', `${n} of ${POIS.length} places found`))
 }
 
@@ -166,7 +196,9 @@ function drawMini() {
   if (art) { mx.setTransform(c * s, n * s, -n * s, c * s, MS / 2, MS / 2); mx.drawImage(shown, -HALF - p.x, -HALF - p.z, 512, 512) }
   mx.setTransform(1, 0, 0, 1, 0, 0)
   const pos = (x: number, z: number) => { const dx = x - p.x, dz = z - p.z; return [(dx * c - dz * n) * s, (dx * n + dz * c) * s] }
+  const put = (i: HTMLImageElement, X: number, Z: number, r: number) => { const [x, y] = pos(X, Z); if (Math.hypot(x, y) < MS / 2 - 10 && i.complete && i.naturalWidth) mx.drawImage(i, MS / 2 + x - r, MS / 2 + y - r, r * 2, r * 2) }; for (const s of stops) if (shownAt(s.px, s.pz)) put(bellPic, s.px, s.pz, 14)
   for (const q of POIS) if (state.places.has(q.id)) { const [x, y] = pos(q.x, q.z); if (Math.hypot(x, y) < MS / 2 - 14) { const i = imgs.get(q.id)!; if (i.complete && i.naturalWidth) mx.drawImage(i, MS / 2 + x - 25, MS / 2 + y - 25, 50, 50) } }
+  if (rolls()) put(cartPic, wagon.x, wagon.z, 20)
   north.style.transform = `translate(${(n * R).toFixed(1)}px,${(-c * R).toFixed(1)}px)`
   me.style.transform = `rotate(${(Math.PI - ctx.player.yaw + a).toFixed(3)}rad)`
   if (state.way) { let [x, y] = pos(state.way[0], state.way[1]); const l = Math.hypot(x, y) * f, k = Math.min(1, R / (l || 1)) * f; mway.style.display = ''; mway.style.transform = `translate(${(x * k).toFixed(1)}px,${(y * k).toFixed(1)}px)` } else mway.style.display = 'none'
@@ -207,7 +239,7 @@ export function updateMap(c: Ctx, dt: number) {
   const p = c.player.position, out = c.space.id === 'world'
   if (out && Math.hypot(p.x - lx, p.z - lz) > 3) { lx = p.x; lz = p.z; uncover(p.x, p.z, 24 + clamp((p.y - 14) * .9, 0, 22)); for (const q of POIS) if (!state.places.has(q.id) && Math.hypot(p.x - q.x, p.z - q.z) < q.r) discover(q) }
   if (c.input.pressed('map') && (open || (!c.input.locked && !c.ui.openPanel) || c.ui.openPanel)) openMap()
-  if (open) { if (wet < 1) { wet = Math.min(1, wet + dt / 2.2); develop(smooth(0, 1, wet)) } const y = open.you.firstElementChild as HTMLElement; y.style.transform = `rotate(${(Math.PI - c.player.yaw).toFixed(3)}rad)` }
+  if (open) { if (wet < 1) { wet = Math.min(1, wet + dt / 2.2); develop(smooth(0, 1, wet)) } const y = open.you.firstElementChild as HTMLElement; y.style.transform = `rotate(${(Math.PI - c.player.yaw).toFixed(3)}rad)`; const k = open.cart.style; k.display = rolls() ? '' : 'none'; if (rolls()) { k.left = pct(wagon.x); k.top = pct(wagon.z) } }
   else if (art && fogRev !== state.rev && tick % 20 === 0) { soak(); develop(1) } else if (art && shownWet !== 1) develop(1)
   if (!open && out && tick % 2 === 0) drawMini()
   flyKite()

@@ -1,12 +1,15 @@
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { BRIDGE, heightAt } from '../../world/layout.ts'
-import { type P3, Place, lamp, lamps, places, rgb, sag, spline } from '../kit.ts'
+import { Batch, type P3, Place, lamp, lamps, places, rgb, sag, spline } from '../kit.ts'
 import * as A from '../arch.ts'
 import { L, uber } from '../material.ts'
+import { dropLod } from '../lod.ts'
 import { glows } from '../fx.ts'
 import { rodSpots } from '../../fish/spots.ts'
 
+/** The rowing boat's parts, for src/play/boat.ts: hull, two oars (blade along +z), the rope she is tied up with, her lantern, and where she lies. */
+export const rowing = {} as { group: THREE.Group; oars: THREE.Mesh[]; rope: THREE.Mesh; lamp: import('../kit.ts').Lamp; x: number; z: number; r: number }
 /** Humpbacked stone bridge with two arches, lanterns and a fisherman's stool. Built along local x, turned to follow the path. */
 export function bridge(ctx: Ctx) {
   const p = new Place(ctx, 'bridge', BRIDGE.x, BRIDGE.z, 303, 360), b = p.b
@@ -83,11 +86,12 @@ export function pier(ctx: Ctx) {
   const boat = new Place(ctx, 'boat', 0, 0, 405, 200); const q = boat.b
   { const n = 14, sec: P3[][] = []; for (let i = 0; i <= n; i++) { const t = i / n, x = -1.75 + t * 3.5, w = .72 * Math.pow(Math.sin(Math.min(1, t * .86 + .2) * Math.PI), .7) * (t < .02 ? .8 : 1), k = .08 + .35 * Math.pow(Math.abs(t - .45) * 1.9, 2.6), g = .55 + .3 * Math.pow(Math.abs(t - .4) * 1.7, 2.2), r: P3[] = []; for (let j = 0; j <= 8; j++) { const a = j / 8 * Math.PI - Math.PI / 2; r.push([x, k + (g - k) * Math.pow(Math.abs(Math.sin(a)), 1.7), Math.sin(a) * w * (1 - .12 * (1 - Math.abs(Math.sin(a))))]) } sec.push(r) }
     for (const [side, col] of [[1, '#c9e0d8'], [-1, '#a87f55']] as const) for (let j = 0; j < 8; j++) for (let i = 0; i < n; i++) { if (!i || side) { q.use('wood', side > 0 && (j < 1 || j > 6) ? '#c0483f' : col, { v: .05, rough: .5, moss: side > 0 ? .08 : 0 }) } const a = sec[i][j], c = sec[i + 1][j], d = sec[i + 1][j + 1], e = sec[i][j + 1]; if (side > 0) q.quad(a, e, d, c); else q.quad(a, c, d, e) }
-    q.use('wood', '#8a6240'); q.tube(sec.map(r => r[0]), .045, 6); q.tube(sec.map(r => r[8]), .045, 6); for (const x of [-.9, .1, 1]) q.box(.26, .05, 1.25 - Math.abs(x) * .28, x, .42, 0); for (const s of [-1, 1]) { q.use('wood', '#c49a62'); q.beam([-.7, .6, s * .3], [1.25, .52, s * .42], .045, .045); q.box(.5, .03, .16, 1.35, .52, s * .43) } q.use('cloth', '#d9a23c'); q.blob(.24, .09, .2, -.9, .5, .05, { amp: .1 }); A.lantern(boat, 1.5, .62, 0, .6).on = 0 }
+    q.use('wood', '#8a6240'); q.tube(sec.map(r => r[0]), .045, 6); q.tube(sec.map(r => r[8]), .045, 6); for (const x of [-.9, .1, 1]) q.box(.26, .05, 1.25 - Math.abs(x) * .28, x, .42, 0); q.use('cloth', '#d9a23c'); q.blob(.24, .09, .2, -.9, .5, .05, { amp: .1 }); const ln = A.lantern(boat, 1.5, .62, 0, .6); ln.on = 0; rowing.lamp = Object.assign(ln, { moves: true }); for (const s of [-1, 1]) { q.use('metal', '#6d6a60'); q.box(.05, .12, .04, -.32, .62, s * .67); q.use('wood', '#8a6240'); q.box(.3, .05, .06, -.32, .58, s * .67) } }
   boat.finish(); const bp = p.world(12.4, 0, 2.75), by = yaw + .25; for (const o of boat.big.concat(boat.small)) o.removeFromParent(); const g = boat.group; boat.big.concat(boat.small).forEach(o => g.add(o)); g.position.copy(bp); g.rotation.order = 'YXZ'; boat.ox = bp.x; boat.oz = bp.z
-  boat.movers.push((cx) => { const t = cx.time; g.position.y = -.02 + Math.sin(t * .9) * .045; g.rotation.set(Math.sin(t * .7) * .035, by + Math.sin(t * .23) * .06, Math.sin(t * .83 + 1) * .025) })
-  p.solid(12.4, 2.75, 1.1, -5, 1.4); b.use('cloth', '#c4b48e'); b.tube(sag([11, Y + .5, W + .1], [10.9, .55, 2.6], .25, 8), .02, 5, false)
-  p.use(12.4, 1, 2, 2.4, 'Read the name on the boat', () => ctx.ui.toast('"Second Best". Nobody will say what happened to the first one.', { kind: 'info' }))
+  dropLod(g); places.splice(places.indexOf(boat), 1) // she gets about: always whole, wherever she is
+  // the oars and the mooring rope are parts of their own; src/play/boat.ts rows her
+  const oar = () => { const o = new Batch(406); o.use('wood', '#c49a62'); o.beam([0, 0, -.62], [0, 0, 1.55], .045, .045); o.box(.17, .03, .52, 0, 0, 1.78, 0, 0, 0, .012); const m = o.mesh(uber); g.add(m); return m }
+  const mr = new Batch(407); mr.use('cloth', '#c4b48e'); mr.tube(sag([11, Y + .5, W + .1], [10.9, .55, 2.6], .25, 8).map(v => { const w = p.world(v[0], v[1], v[2]); return [w.x, w.y, w.z] as P3 }), .02, 5, false); const rope = mr.mesh(uber); ctx.spaces.world.scene.add(rope); Object.assign(rowing, { group: g, oars: [oar(), oar()], rope, x: bp.x, z: bp.z, r: by })
   b.pop()
   // shore: reeds, boulders, path flags, a beached net
   for (let i = 0; i < 110; i++) { const a = p.r() * 6.28, r = 3 + Math.sqrt(p.r()) * 17, x = Math.cos(a) * r, z = Math.sin(a) * r, h = p.h(x, z); const lx = x * Math.cos(yaw) - z * Math.sin(yaw), lz = x * Math.sin(yaw) + z * Math.cos(yaw); if (Math.abs(lz) < 2.4 && lx > -8) continue; if (h > -.7 && h < .35) for (let k = 0; k < 4; k++) p.l.card(x + (p.r() - .5) * 1.1, Math.max(h, -.4) - .05, z + (p.r() - .5) * 1.1, 1.2 + p.r() * .7, 0, 1, 0, L.reed, [.3 + p.r() * .1, .42, .15], .3, true); else if (h > .2 && h < 1.6 && p.r() < .24) A.rock(p, x, z, .35 + p.r() * .8, { moss: .4 }) }

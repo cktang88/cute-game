@@ -1,4 +1,5 @@
 /** Title over the living valley, pause, settings, controls. */
+import { openHomes } from '../house/homes.ts'
 import { howOften } from './songpage.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
@@ -51,7 +52,7 @@ function slider(k: keyof Settings, min: number, max: number, step: number, fmt: 
   const w = el('div', 'row sl'), i = el('input', 'slider'), o = el('span', 'num'); i.type = 'range'; i.min = String(min); i.max = String(max); i.step = String(step); i.value = String(settings[k])
   const p = () => { i.style.setProperty('--p', `${(+i.value - min) / (max - min) * 100}%`); o.textContent = fmt(+i.value) }; p(); i.oninput = () => { p(); if (k !== 'textScale') setSettings({ [k]: +i.value }) }; if (k === 'textScale') i.onchange = () => setSettings({ textScale: +i.value }); w.append(i, o); return w
 }
-function toggle(k: 'invertY' | 'reducedMotion' | 'hints' | 'easyFishing') { const b = el('button', 'switch'); b.type = 'button'; b.setAttribute('aria-pressed', String(settings[k])); b.onclick = e => { e.preventDefault(); setSettings({ [k]: !settings[k] }); b.setAttribute('aria-pressed', String(settings[k])) }; return b }
+function toggle(k: 'invertY' | 'calmCamera' | 'reducedMotion' | 'hints' | 'easyFishing') { const b = el('button', 'switch'); b.type = 'button'; b.setAttribute('aria-pressed', String(settings[k])); b.onclick = e => { e.preventDefault(); setSettings({ [k]: !settings[k] }); b.setAttribute('aria-pressed', String(settings[k])) }; return b }
 /** Into developer mode, out of it, or round again. Each side keeps its own save, so nothing done in one is seen in the other. */
 export function switchDev(ctx: Ctx, on: boolean, from: 'copy' | 'fresh' | '' = '') {
   ctx.save.write(); if (from === 'copy') { const s = store.get(REAL_SAVE); s ? store.set(DEV_SAVE, s) : store.remove(DEV_SAVE) } else if (from === 'fresh') store.remove(DEV_SAVE)
@@ -70,8 +71,18 @@ function devRow(ctx: Ctx) {
   sw.onclick = e => { e.preventDefault(); ctx.audio.play('ui-click'); if (settings.dev) { switchDev(ctx, false); return } const open = sw.getAttribute('aria-pressed') !== 'true'; sw.setAttribute('aria-pressed', String(open)); if (open) { starts(); ask.scrollIntoView({ block: 'nearest' }) } else ask.replaceChildren() }
   if (settings.dev) starts(); w.append(row('Developer mode', settings.dev ? 'This is the test save. Off goes back to your real game.' : 'Go anywhere, have anything, try any part at once', sw), ask); return w
 }
+const MET_VIEW = 'mosswick-met-view'
 export function openSettings(ctx: Ctx, back?: () => void) {
   const e = el('div', 'settings'), pct = (v: number) => `${Math.round(v * 100)}%`, sec = (t: string, i: string) => e.append(el('h3', 'h2 sect', `${uiIcon(i)}<span>${t}</span>`))
+  // How the view behaves. Whoever opens the settings from the title for the first time meets it before anything else, since a stomach decides early.
+  const first = document.documentElement.classList.contains('at-title') && !store.get(MET_VIEW)
+  const view = () => {
+    sec('Looking about', 'camera'); if (first) e.append(el('p', 'soft tells', 'First of all, since it matters most if games make you queasy. Everything here can be changed at any time.'))
+    const says = { firm: 'It swings round behind you as soon as you turn', gentle: 'It drifts round behind you as you walk', off: 'It stays where you point it. C looks ahead once' }, tell = el('small', 'soft tells', says[settings.follow]), fol = el('div', 'tabs seg')
+    for (const [v, n] of [['firm', 'Firm'], ['gentle', 'Gentle'], ['off', 'Off']] as const) { const b = btn(n, () => { ctx.audio.play('ui-click'); setSettings({ follow: v }); tell.textContent = says[v]; fol.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', String(x === b))) }, ''); b.setAttribute('aria-selected', String(settings.follow === v)); fol.append(b) }
+    e.append(row('Steady camera', 'No zoom, sway or bounce by itself. Easier on the stomach', toggle('calmCamera')), row('Camera follows', '', fol), tell, row('Field of view', 'How much of the valley fits in the picture', slider('fov', 45, 75, 1, v => v.toFixed(0) + '°')), row('Camera speed', '', slider('sensitivity', 0.3, 2.5, 0.1, v => v.toFixed(1))), row('Invert up and down', '', toggle('invertY')))
+  }
+  if (first) { store.set(MET_VIEW, '1'); view() }
   sec('Picture', 'eye'); const seg = el('div', 'tabs seg'), note = el('div', 'reload')
   for (const [q, n] of [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']] as const) { const b = btn(n, () => { ctx.audio.play('ui-click'); setSettings({ quality: q }); seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', String(x === b))); note.innerHTML = ''; if (q !== 'auto' && q !== ctx.quality) note.append(el('span', 'soft grow', 'Needs a moment to redraw the valley.'), btn('Redraw now', () => { ctx.save.write(); location.reload() }, 'btn small')) }, ''); b.setAttribute('aria-selected', String(settings.quality === q)); seg.append(b) }
   e.append(row('Quality', '', seg), note, row('Text and interface size', '', slider('textScale', 0.85, 1.5, 0.05, pct)), row('Reduced motion', 'No drift, springs or flourishes', toggle('reducedMotion')), row('Control hints', '', toggle('hints')))
@@ -79,8 +90,8 @@ export function openSettings(ctx: Ctx, back?: () => void) {
   for (const [v, n] of [['full', 'Full'], ['light', 'Light'], ['off', 'Off']] as const) { const b = btn(n, () => { ctx.audio.play('ui-click'); setSettings({ guide: v }); what.textContent = tells[v]; gd.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', String(x === b))) }, ''); b.setAttribute('aria-selected', String(settings.guide === v)); gd.append(b) }
   what.textContent = tells[settings.guide]; what.className = 'soft tells'; e.append(row('Guidance', '', gd), what)
   sec('Sound', 'sound'); e.append(row('Everything', '', slider('master', 0, 1, 0.05, pct)), row('Music', '', slider('music', 0, 1, 0.05, pct)), row('The valley', 'Wind, water, birds', slider('ambience', 0, 1, 0.05, pct)), row('Effects', '', slider('effects', 0, 1, 0.05, pct)), row('Voices', '', slider('voices', 0, 1, 0.05, pct)))
-  e.append(row('Music comes', 'The quiet between two pieces', howOften(ctx))); sec('Looking about', 'camera'); const fol = el('div', 'tabs seg'); for (const [v, n] of [['firm', 'Firm'], ['gentle', 'Gentle'], ['off', 'Off']] as const) { const b = btn(n, () => { ctx.audio.play('ui-click'); setSettings({ follow: v }); fol.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', String(x === b))) }, ''); b.setAttribute('aria-selected', String(settings.follow === v)); fol.append(b) }
-  e.append(row('Camera follows', 'Comes round behind you as you go', fol), row('Camera speed', '', slider('sensitivity', 0.3, 2.5, 0.1, v => v.toFixed(1))), row('Invert up and down', '', toggle('invertY')))
+  e.append(row('Music comes', 'The quiet between two pieces', howOften(ctx)));
+  if (!first) view()
   e.append(row('Simple fishing', 'One press at the bite, the rest happens by itself', toggle('easyFishing'))); sec('Behind the curtain', 'eye'); e.append(devRow(ctx))
   const f = el('div', 'row foot pin'); f.append(btn('Back to defaults', () => { setSettings({ ...DEFAULT_SETTINGS, dev: settings.dev }); openSettings(ctx, back) }, 'btn quiet small'), btn('Credits', () => { ctx.audio.play('ui-click'); openCredits(ctx, () => openSettings(ctx, back)) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
   ctx.ui.open({ id: 'settings', title: 'Settings', element: e, width: 'narrow', side: 'right', onClose: back })
@@ -88,15 +99,17 @@ export function openSettings(ctx: Ctx, back?: () => void) {
 /** What does what, for each thing you might be holding. */
 const KEYS: Record<'keys' | 'pad' | 'touch', [string, [string, string][]][]> = {
   keys: [
-    ['Out and about', [['W A S D', 'Walk (or the arrows)'], ['Shift', 'Run'], ['Space', 'Jump, at a ledge to climb it. Hold it on the way down: umbrella'], ['Mouse', 'Look'], ['C', 'Look straight ahead'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I Tab', 'Bag'], ['L', 'Letters: the newest one'], ['N', 'The next thing to do'], ['T', 'Another tune'], ['J', 'Field notes'], ['M', 'Map'], ['K', 'Pin this place on the map. Again: another picture'], ['P', 'Photograph'], ['B', 'Hold: home, and back again the same day. Tap at home: decorate'], ['Esc', 'Pause, or leave']]],
+    ['Out and about', [['W A S D', 'Walk (or the arrows)'], ['Shift', 'Run'], ['Space', 'Jump, at a ledge to climb it. Hold it on the way down: umbrella'], ['Mouse', 'Look'], ['C', 'Look straight ahead'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I Tab', 'Bag'], ['L', 'Letters: the newest one'], ['N', 'The next thing to do'], ['T', 'Another tune'], ['J', 'Field notes'], ['M', 'Map'], ['K', 'Pin this place on the map. Again: another picture'], ['P', 'Photograph'], ['B', 'Hold: home, and back again the same day. Tap at home: decorate'], ['H', 'Your homes: move into any of the four'], ['Esc', 'Pause, or leave']]],
     ['Under the umbrella', [['Space', 'Let go to drop. Or tap in the air to stay up, and again to drop'], ['W A S D', 'Steer'], ['Shift', 'A warm gust, straight up. Three to a flight']]],
     ['Pages and lists', [['Arrows', 'Move about'], ['Tab', 'The next button'], ['Enter', 'Choose (E and Space do too)'], ['Left Right', 'Move a slider; with Shift, by tens'], ['1 2 3', 'Answer somebody'], ['Esc', 'Close']]],
+    ['Beside a bed', [['E', 'Dig, pick, water, or choose what to plant'], ['1 to 9', 'Plant that seed in this square'], ['R', 'Look from above. So does a click on the bed'], ['Mouse', 'From above: click or draw to mark squares, then choose a crop'], ['Esc', 'Back, or not now']]],
     ['Decorating', [['Tab', 'The next piece, then the buttons'], ['Enter', 'Pick up, and put down'], ['Arrows', 'Move it a step; with Shift, a little'], ['Q E', 'Turn it'], ['F', 'Its colours, and back'], ['PgUp PgDn', 'Another shelf'], ['N', 'The next room'], ['C', 'Catalogue'], ['T', 'Look from above'], ['X', 'Put away'], ['Ctrl Z', 'Undo; with Shift, redo'], ['B', 'Done']]],
     ['Taking a photograph', [['W A S D', 'Move the camera'], ['Q E', 'Down, up'], ['Wheel', 'Lens'], ['Space', 'Take it'], ['P', 'Done']]],
   ],
   pad: [
-    ['Out and about', [['L', 'Walk'], ['R', 'Look. Press it to look straight ahead'], ['RB', 'Run (RT, or press the left stick)'], ['A', 'Jump. Hold it on the way down: umbrella'], ['X', 'Pick, use, talk'], ['Y', 'The other thing'], ['LT', 'Further away'], ['Left', 'Nearer'], ['Up', 'Field notes, and letters'], ['LB', 'The next thing to do. Hold: home, and back again'], ['Down', 'Bag'], ['Right', 'Photograph'], ['Back', 'Map'], ['Start', 'Pause']]],
+    ['Out and about', [['L', 'Walk'], ['R', 'Look. Press it to look straight ahead'], ['RB', 'Run (RT, or press the left stick)'], ['A', 'Jump. Hold it on the way down: umbrella'], ['X', 'Pick, use, talk'], ['Y', 'The other thing'], ['LT', 'Further away'], ['Left', 'Nearer'], ['Up', 'Field notes, and letters'], ['LB', 'The next thing to do. Hold: home, and back again'], ['Down', 'Bag'], ['Right', 'Photograph'], ['Back', 'Map'], ['Start', 'Pause, and your homes']]],
     ['Under the umbrella', [['A', 'Let go to drop. Or tap in the air to stay up, and again to drop'], ['L', 'Steer'], ['RB', 'A warm gust, straight up. Three to a flight']]],
+    ['Beside a bed', [['X', 'Dig, pick, water, or choose what to plant'], ['L', 'Through the seeds'], ['LB', 'Look from above'], ['B', 'Back']]],
     ['Pages and lists', [['L', 'Move about'], ['A', 'Choose'], ['B', 'Back']]],
   ],
   touch: [
@@ -118,7 +131,7 @@ export function openPause(ctx: Ctx, again = false) {
   me.querySelector('.tag')!.append(nm, el('p', '', esc(`${sp.name}${coat ? `, ${coat.toLowerCase()}` : ''}. ${worn.length ? cap(worn.join(', ')) + '.' : 'Nothing on but fur.'}`))); e.append(me)
   const go = (f: () => void) => () => { keep = true; ctx.audio.play('ui-click'); f() }
   const first = btn('Carry on', () => ctx.ui.close(), 'li'); first.dataset.focus = ''
-  const m = el('div', 'list dark'); m.append(first, btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => openControls(ctx)), 'li'),
+  const m = el('div', 'list dark'); m.append(first, btn('Your homes', () => { ctx.audio.play('ui-click'); ctx.ui.close(); openHomes(ctx) }, 'li'), btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => openControls(ctx)), 'li'),
     btn('Save and leave', () => { ctx.save.write(); nosave(); location.reload() }, 'li'))
   e.append(m, el('p', 'soft', `${dated(ctx.clock.day)}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => { if (!keep) un() } }); void again
 }

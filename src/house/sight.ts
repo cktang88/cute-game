@@ -26,7 +26,7 @@ function walk(id: RoomId, x0: number, y0: number, x1: number, y1: number, depth:
 }
 export function look(cam: THREE.Camera, focus: { id: RoomId } | null, zone: Zone) {
   PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); nOut = 0; area = 0; sight.rooms.clear(); sight.shells.clear(); const p = cam.position, at = roomAt(p.x, p.z)
-  sight.all = decor.on || stage.on || !focus || p.y > room(focus.id).h; if (sight.all) return
+  sight.all = decor.top || stage.on || !focus || p.y > room(focus.id).h; if (sight.all) return
   walk(focus!.id, -1, -1, 1, 1, 3, null); if (at && at.id !== focus!.id) walk(at.id, -1, -1, 1, 1, 3, null)
   if (!at || at.ceil === 'open') open(-1, -1, 1, 1)
   for (const r of ROOMS) if (owned.has(r.id) && r.zone === zone && !sight.rooms.has(r.id) && !inRoom(r, p.x, p.z)) { box.min.set(r.x0 - 0.4, 0, r.z0 - 0.4); box.max.set(r.x1 + 0.4, r.h + 1, r.z1 + 0.4); for (let i = 0; i < nOut; i++) if (outs[i].intersectsBox(box)) { sight.shells.add(r.id); break } }

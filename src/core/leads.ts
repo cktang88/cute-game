@@ -22,7 +22,7 @@ export interface LeadDef {
 }
 export interface Lead extends LeadDef { state: LeadStatus; step: Step | null; spot: Spot | null; /** its letter has not been opened */ unread: boolean }
 const all = new Map<string, Lead>(), read = new Set<string>(), subs = new Set<() => void>()
-let events: Emitter | null = null, followed: string | null = null, /** the player said: nothing, thank you */ none = false, key = '', t = 0, ready = false
+let events: Emitter | null = null, followed: string | null = null, /** the player said: nothing, thank you */ none = false, /** chosen for the player, not by them */ auto = false, key = '', t = 0, ready = false
 const rank = (l: Lead) => (l.state === 'open' ? 0 : l.state === 'new' ? 10 : 20) + (l.main ? 0 : 5)
 const tell = () => subs.forEach(f => { try { f() } catch (e) { console.error('[leads]', e) } })
 function look() {
@@ -32,7 +32,8 @@ function look() {
     if (s !== l.state) { l.state = s; news.push([l.id, s]) } l.unread = s === 'new' && !!l.letter && !read.has(l.id)
   } catch (e) { console.error('[lead]', l.id, e) }
   const f = followed ? all.get(followed) : null; if (f && (f.state === 'done' || f.state === 'hidden')) followed = null
-  if (!followed && !none) followed = leads.list().find(l => l.state === 'open' || l.state === 'new' && !l.unread)?.id ?? null
+  if (auto && !none && f && !f.main && leads.list().some(l => l.main && l.state !== 'done')) followed = null // a side job was only ever a stand-in
+  if (!followed && !none) { auto = true; followed = (leads.list().find(l => l.main && l.state !== 'done') /* the story before a side job, even if its letter is still shut */ ?? leads.list().find(l => l.state === 'open' || l.state === 'new' && !l.unread))?.id ?? null }
   const k = [...all.values()].map(l => `${l.id},${l.state},${l.unread},${l.step?.text},${l.step?.count},${l.spot?.x},${l.spot?.z},${l.spot?.r},${l.spot?.space}`).join('|') + followed
   if (k === key) return; key = k; tell(); if (ready) for (const [id, state] of news) events?.emit('lead', { id, state })
 }
@@ -41,8 +42,9 @@ export const leads = {
   get: (id: string) => all.get(id) ?? null,
   /** Under way first, then new; the main story before the rest. Without a state: everything that is not hidden. */
   list(state?: LeadStatus): Lead[] { return [...all.values()].filter(l => state ? l.state === state : l.state !== 'hidden').sort((a, b) => rank(a) - rank(b)) },
+  /** what is followed was picked for the player, not by them */ get auto() { return auto },
   get now(): Lead | null { return followed ? all.get(followed) ?? null : null },
-  follow(id: string | null) { followed = id; none = id === null; look() },
+  follow(id: string | null) { auto = false; followed = id; none = id === null; look() },
   /** The letter was opened, or the neighbour has told it in person. */
   read(id: string) { read.add(id); if (!followed) none = false; look() },
   watch(f: () => void) { subs.add(f); f(); return () => { subs.delete(f) } },

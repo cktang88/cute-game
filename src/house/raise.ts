@@ -1,4 +1,4 @@
-/** A new room goes up while you watch: the view glides out, walls rise, furniture lands, lamps come on, and you are given it back. */
+/** A new room goes up while you watch: the view stands in a corner of the new room, walls rise, furniture lands, lamps come on, and you are given it back. */
 import * as THREE from 'three'
 import type { Ctx, System } from '../core/types.ts'
 import { settings } from '../core/settings.ts'
@@ -7,7 +7,8 @@ import { HU } from './mats.ts'
 import { type Placed, furn, home, model, refresh, work } from './home.ts'
 import { room, type RoomId } from './plan.ts'
 import { state } from './light.ts'
-/** While `on`, the house is cut open around `at`, as it is when decorating. */
+import { ceilAt } from './shell.ts'
+/** While `on`, the view belongs to the builders, and `at` is the middle of the new room. */
 export const stage = { on: false, at: new THREE.Vector3(), begin: () => {}, /** the view the room was shown from, for whoever takes over */ end: (_yaw: number, _pitch: number, _d: number) => {} }
 const OUT = 1.5, UP = 4.1, BACK = 1.3, ease = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }
 interface Gift { p: Placed; g: THREE.Group; at: number; landed: boolean }
@@ -33,7 +34,9 @@ const settle = () => { const R = run!; if (!R.gifts.length && !R.lamps.length) r
 function show() { const R = run!, r = room(R.id), e = document.createElement('div'); e.className = 'house-raised'; e.setAttribute('role', 'status'); e.innerHTML = `<small>${uiIcon('home')}${R.id === 'cafe' ? 'All yours' : 'New room'}</small><h2>${r.name}</h2><p>${r.blurb}</p>`; R.ctx.ui.root.append(e); R.card = e; R.ctx.audio.play('discover') }
 /** Straight to the end, if there is anything going on. */
 export const endRaise = () => { if (run) finish() }
-function finish() { const R = run!; leave(); settle(); HU.uRiseY.value = 1e3; stage.on = false; run = null; dust.visible = false; home.scene.remove(dust); R.card?.remove(); document.documentElement.classList.remove('house-raising'); R.un(); home.rev++; R.ctx.save.write() }
+/** The dark blink between two places. */
+const CUT = 0.4; let veiled = false; const veil = (on: boolean) => { if (on === veiled) return; veiled = on; document.getElementById('fade')?.classList.toggle('on', on) }
+function finish() { const R = run!; veil(false); leave(); settle(); HU.uRiseY.value = 1e3; stage.on = false; run = null; dust.visible = false; home.scene.remove(dust); R.card?.remove(); document.documentElement.classList.remove('house-raising'); R.un(); home.rev++; R.ctx.save.write() }
 const P = new THREE.Vector3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), L = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0), PITCH = 0.8
 export const raiseSystem: System = {
   name: 'house-raise',
@@ -49,8 +52,9 @@ export const raiseSystem: System = {
     // the lamps come up warm, then settle to the hour
     if (t >= R.lit) { const k = ease((t - R.lit) / 0.5) * (1 - ease((t - R.stop) / BACK)); HU.uLampK.value += Math.max(0, 1.5 - HU.uLampK.value) * k }
     dust.material.uniforms.uL.value = 0.35 + 0.65 * (1 - ctx.clock.night); for (let i = 0; i < N; i++) if (age[i] < 1) { age[i] = Math.min(1, age[i] + dt / 1.3); for (let k = 0; k < 3; k++) pos[i * 3 + k] += vel[i * 3 + k] * dt; vel[i * 3] *= 1 - dt * 1.8; vel[i * 3 + 2] *= 1 - dt * 1.8 } geo.attributes.position.needsUpdate = geo.attributes.aT.needsUpdate = true
-    // out and back again: always blended from wherever the game's own camera is
-    const w = R.quick ? (t < R.stop ? 1 : 0) : ease(t / OUT) * (1 - ease((t - R.stop) / BACK)), C = ctx.cam.camera, yaw = R.yaw - 0.16 + 0.32 * ease(t / R.stop), cp = Math.cos(PITCH); P.set(stage.at.x + Math.sin(yaw) * cp * R.d, 0.7 + Math.sin(PITCH) * R.d, stage.at.z + Math.cos(yaw) * cp * R.d); L.set(stage.at.x, 0.7, stage.at.z); Q.setFromRotationMatrix(M4.lookAt(P, L, UPV)); C.position.lerp(P, w); C.position.y += Math.sin(w * Math.PI) * 0.8; C.quaternion.slerp(Q, w); C.fov += (42 - C.fov) * w; C.updateProjectionMatrix(); C.updateMatrixWorld()
-    if (t >= R.stop + (R.quick ? 0 : BACK)) finish()
+    // there and back again behind a blink, never through a wall
+    veil(t < CUT || t > R.stop && t < R.stop + CUT)
+    const w = t > CUT && t < R.stop + CUT ? 1 : 0, C = ctx.cam.camera, yaw = settings.calmCamera || settings.reducedMotion ? R.yaw : R.yaw - 0.16 + 0.32 * ease(t / R.stop), cp = Math.cos(PITCH); P.set(Math.max(r.x0 + 0.4, Math.min(r.x1 - 0.4, stage.at.x + Math.sin(yaw) * cp * R.d)), Math.min(r.ceil === 'open' ? 3.2 : 9, 0.7 + Math.sin(PITCH) * R.d), Math.max(r.z0 + 0.4, Math.min(r.z1 - 0.4, stage.at.z + Math.cos(yaw) * cp * R.d))); if (r.ceil !== 'open') P.y = Math.min(P.y, ceilAt(r, P.z, P.x) - 0.6); L.set(stage.at.x, 0.7, stage.at.z); Q.setFromRotationMatrix(M4.lookAt(P, L, UPV)); C.position.lerp(P, w); C.quaternion.slerp(Q, w); C.fov += (62 - C.fov) * w; C.updateProjectionMatrix(); C.updateMatrixWorld()
+    if (t >= R.stop + CUT + 0.05) finish()
   },
 }

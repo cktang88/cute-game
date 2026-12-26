@@ -2,9 +2,10 @@
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { valley, type Work } from '../core/valley.ts'
-import { bearing, mending } from '../explore/mend.ts'
+import { bearing, cloth as sailcloth, mending } from '../explore/mend.ts'
 import * as registry from '../ui/registry.ts'
 import { bodies, body, days, release, send, spot, willing, type Body } from './folk.ts'
+import { cloth, Kit, paper, T, V, wood } from './kit.ts'
 import { loose } from './jewelry/bench.ts'
 import { NOTES, SCENES, WORDS } from './people/works.ts'
 import type { Stop } from './people/types.ts'
@@ -84,6 +85,23 @@ const byWheel = () => meet('follow', body('bettony'), body('nettle'), [{ x: 74, 
 export const FOUNT = { x: 91, z: 116.2 }
 const byFountain = () => meet('frog', body('sable'), body('wick'), [{ x: 104, z: 108, yaw: 0 }, { x: 80, z: 106, yaw: 0 }], [{ x: 91.7, z: 113.5, yaw: 0 }, { x: 90.3, z: 113.5, yaw: 0 }], FOUNT, async () => { const s = body('sable'), w = body('wick'), r = await scene([s, w], SCENES.fountain1, ['"One evening. Then everybody forgot."', 'Leave the frog in. He has earned it.'], FOUNT); if (r) did('w-frog-kept'); await scene([s, w], SCENES.fountain2[r], undefined, FOUNT) })
 
+// ---------------------------------------------------------------- the mill
+export const MILL = { x: 98, z: 177 }
+const byMill = () => meet('mill', body('isolde'), body('tilly'), [{ x: 120, z: 168, yaw: 0 }, { x: 108, z: 169, yaw: 0 }], [{ x: 111.4, z: 176.4, yaw: 0 }, { x: 110.9, z: 178.8, yaw: 0 }], MILL, async () => { const i = body('isolde'), t = body('tilly'), r = await scene([i, t], SCENES.mill1, ['Nobody wanted you to mind.', 'How did the sails come down?'], MILL); await scene([i, t], [...SCENES.mill2[r], ...SCENES.mill3], undefined, MILL) })
+/** Bread, every morning, for whoever comes by. */
+const TABLE = { x: 94.6, z: 99.4, yaw: 0.05 }; let table: THREE.Group | null = null, loaves: THREE.Object3D | null = null
+function breadTable(on: boolean) {
+  if (on && !table) {
+    const k = new Kit(811), l = new Kit(812); k.plank(1.5, 0.05, 0.72, '#a3875f', T(0, 0.7, 0), wood(), 0.6); for (const x of [-0.62, 0.62]) for (const z of [-0.26, 0.26]) k.plank(0.07, 0.68, 0.07, '#7f6a52', T(x, 0.34, z), wood(), 0.6); k.plank(1.24, 0.06, 0.05, '#7f6a52', T(0, 0.2, 0), wood(), 0.6); k.plank(0.62, 0.012, 0.735, '#f1e7d2', T(-0.28, 0.731, 0), cloth(), 0.2); for (const s of [-1, 1]) k.plank(0.62, 0.17, 0.012, '#f1e7d2', T(-0.28, 0.65, s * 0.368), cloth(), 0.2)
+    k.lathe([[0, 0], [0.09, 0], [0.12, 0.05], [0.112, 0.05], [0.084, 0.012], [0, 0.012]], '#7ba0a6', T(0.52, 0.726, 0.14)); k.plank(0.1, 0.05, 0.07, '#f2dc8a', T(0.52, 0.76, 0.14, 0.4), paper(), 0.3)
+    const loaf = (x: number, z: number, r: number, h: number, y = 0.735) => { l.lathe([[0, 0], [r * 0.86, 0], [r, h * 0.34], [r * 0.9, h * 0.72], [r * 0.5, h * 0.97], [0, h]], '#b9763a', T(x, y, z)); for (const a of [-0.35, 0, 0.35]) l.rod([V(x + a * r - r * 0.34, y + h * 0.8, z + r * 0.36), V(x + a * r, y + h * 1.0, z), V(x + a * r + r * 0.34, y + h * 0.8, z - r * 0.36)], 0.011, '#e9cf9f') }
+    loaf(-0.46, 0.1, 0.17, 0.17); loaf(-0.1, -0.12, 0.185, 0.19); loaf(-0.42, -0.2, 0.13, 0.14); loaf(0.22, 0.12, 0.15, 0.15); loaf(-0.26, -0.06, 0.13, 0.13, 0.87)
+    table = k.build(); table.name = 'shop:bread table'; loaves = l.build(); table.add(loaves); const y = c.spaces.world.groundAt(TABLE.x, TABLE.z); table.position.set(TABLE.x, y, TABLE.z); table.rotation.y = TABLE.yaw; table.traverse(o => { o.userData.noReflect = true; o.castShadow = true }); c.spaces.world.scene.add(table); c.spaces.world.colliders.add({ kind: 'box', x: TABLE.x, z: TABLE.z, hx: 0.75, hz: 0.38, yaw: TABLE.yaw })
+    c.interactables.add({ space: 'world', position: new THREE.Vector3(TABLE.x, y + 0.7, TABLE.z), radius: 1.7, prompt: () => table?.visible && loaves?.visible && S.loaf !== Math.floor(c.clock.day) ? 'Have the heel of a loaf' : null, interact: () => { S.loaf = Math.floor(c.clock.day); c.audio.play('rustle'); c.ui.toast(['Still warm. Somebody has buttered it already.', 'The crust is louder than you expected. Nettle looks round.', 'It tastes of the hill it grew on, and a little of smoke.'][S.loaf % 3]) } })
+  }
+  if (table) table.visible = on
+}
+
 /** The one plain stone: cut round at the bench, never set. */
 export const BEARING = 'wheel-stone'
 const wantsStone = () => !valley.has('wheel') && mending.step('wheel') === 3 && !c.inventory.count(BEARING)
@@ -94,20 +112,23 @@ export function worksTick(dt: number) {
   if (!c) return; if ((slow += dt) < 0.3) return; slow = 0
   for (const w of [...waits]) if (w.f()) { waits.splice(waits.indexOf(w), 1); w.then() }
   if (hold && c.time > hold.until && hold.b.busy !== 'talk') { hold.b.busy = null; willing.delete(hold.b); hold = null }
-  if (busy || c.space.id !== 'world') return
+  if (busy || c.space.id !== 'world') return; if (loaves) loaves.visible = c.clock.hour > 6.6 && c.clock.hour < 13
+  if (valley.has('mill') && !said('mill') && c.time - wound > 15 && c.clock.hour > 6 && c.clock.hour < 21 && near(MILL.x, MILL.z) < 30 && quiet()) return byMill()
   const m = body('marlow')
   if (!valley.has('footbridge') && mending.step('footbridge') === 3) { if (!knot && near(60.5, 12.5) < 30 && !m.busy && quiet()) { knot = fetch('marlow', B(33, 2), B(1.2, 0.1, -Math.PI / 2)); knot.it.priority = 4; willing.add(knot) } else if (knot?.there && !did1('hail') && near(knot.pos.x, knot.pos.z) < 12) { did('w-hail'); bubble(c, 'marlow', () => m.pos.clone().setY(m.pos.y + (m.rig?.height ?? 1) + 0.05), 'You\'re not tying it with *that*.', 5) } else if (knot && near(60.5, 12.5) > 55 && m.busy === 'shop') { release(c, m); m.it.priority = 1; knot = null } }
   { const d = body('dorrit'), D = Math.floor(c.clock.day); if (!valley.has('footbridge') && !S.known.includes('footbridge') && puff !== D && !d.busy && !d.inside && d.rig && near(d.pos.x, d.pos.z) < 9 && quiet()) { puff = D; bubble(c, 'dorrit', () => d.pos.clone().setY(d.pos.y + (d.rig?.height ?? 1) + 0.05), D % 2 ? 'Can\'t stop. I\'ve got to go the long way round.' : 'Eleven minutes there. Eleven minutes back.', 5) } }
   if (valley.has('wheel') && !said('follow') && c.clock.hour > 6 && c.clock.hour < 21 && c.time - turned > 26) { if (near(WHEEL.x, WHEEL.z) < 26 && quiet()) byWheel() }
   if (valley.has('fountain') && !busy && !said('frog') && c.time - ran > 9 && c.clock.hour > 7.5 && c.clock.hour < 20.5 && near(FOUNT.x, FOUNT.z) < 24 && quiet()) byFountain()
 }
-const did1 = said; let turned = -99, ran = -99, puff = 0; /** so that only breaking a thing again forgets what was said, not loading a save */ const up = { footbridge: false, wheel: false, fountain: false }
+const did1 = said; let turned = -99, ran = -99, wound = -99, puff = 0; /** so that only breaking a thing again forgets what was said, not loading a save */ const up = { footbridge: false, wheel: false, fountain: false, mill: false }
 export function setupWorks(ctx: Ctx) {
   c = ctx; loose.wants = wantsStone; loose.done = q => { S.bearing = q; ctx.inventory.add(BEARING, 1); ctx.save.write() }
   mending.wait.footbridge = () => 'The ropes want somebody who knows a knot'
   bearing.has = x => x.inventory.count(BEARING) ? { name: 'aquamarine', colour: '#79d0dc' } : null; bearing.take = x => { x.inventory.remove(BEARING, 1) }; bearing.none = 'An empty socket, no bigger than a hazelnut. It was not broken: somebody took the old stone out, neatly. It wants another, round and hard and plain. There is a bench at home for that, and *aquamarine* grows near the water.'
   valley.watch('footbridge', on => { link(WAY, on); const was = up.footbridge; up.footbridge = on; if (was && !on) { S.did = S.did.filter(k => !/^w-(fb-|hail|bridge)/.test(k)); knot = null } }); valley.watch('wheel', (on, fresh) => { if (fresh) { turned = c.time; if (!S.known.includes('wheel')) S.known.push('wheel') } const was = up.wheel; up.wheel = on; if (was && !on) { turned = -99; S.did = S.did.filter(k => !/^w-(wh-|follow)/.test(k)) } })
   valley.watch('fountain', (on, fresh) => { if (fresh) { ran = c.time; if (!S.known.includes('fountain')) S.known.push('fountain') } const was = up.fountain; up.fountain = on; if (was && !on) { ran = -99; S.did = S.did.filter(k => !/^w-(fn-|frog)/.test(k)) } })
+  valley.watch('mill', (on, fresh) => { if (fresh) { wound = c.time; if (!S.known.includes('mill')) S.known.push('mill') } const was = up.mill; up.mill = on; breadTable(on); if (was && !on) { wound = -99; S.did = S.did.filter(k => !/^w-mi(-|ll$)/.test(k)) } })
+  sailcloth.ready = () => said('mi-cloth') || valley.has('mill') || step('mill') > 0; sailcloth.none = 'Four bare arms and a few grey rags. It wants forty yards of strong cloth. Tilly will know what became of the last lot.'
   days.marlow = () => valley.has('footbridge') ? MARLOW : null; days.dorrit = () => ROUND[valley.has('footbridge') ? 1 : 0]
   clearGround(54.6, 86.8, 1.9); clearGround(56.6, 86.8, 1.3)
   specials.unshift((_, b) => b === knot && !valley.has('footbridge') ? () => tieKnot(b) : null)
@@ -119,6 +140,7 @@ export function worksWish(): { text: string; quiet?: boolean } | null {
   if (c.clock.day < 2) return null; const met = (k: string) => person(k).met
   if (!valley.has('footbridge') && !S.known.includes('footbridge')) return { text: met('dorrit') ? 'Dorrit goes up that river bank every morning as if it owed her something. I might ask.' : 'Somebody runs past with the post every morning. I might say hello.' }
   if (valley.has('footbridge') && !valley.has('wheel') && !S.known.includes('wheel')) return { text: 'Nettle is talking to her seed trays. It does not sound as if they are winning. I might ask.' }
+  if (valley.has('fountain') && !valley.has('mill') && !S.known.includes('mill')) return { text: 'Everybody in the village holds their hat on and says there is no wind. I might ask Tilly.' }
   if (valley.has('wheel') && !valley.has('fountain') && !S.known.includes('fountain')) return { text: 'There is a fountain on the green, with a frog on it and leaves in it. Wick walks past it very fast. I might ask.' }
   return null
 }

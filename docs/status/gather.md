@@ -94,11 +94,31 @@ How: `lod.ts` builds fixed things at three levels with one merged shadow shape; 
 **Second blind farming player** (three days, the version before the changes below): clear 5, harvest 8, plant and look after 6, variety 6, not tedious 5, fourth day 7. The bar of 7 was missed on four of six. Its words: "Positioning is the tedium, not the farming."
 
 Changed because of it:
-- Hold E beside a bed and the whole bed is done from where you stand; planting runs on into watering, watering into tending. Walk on and the job comes with you.
+- (Replaced since by "Choosing a square", below.)
 - The bed in front of you wins over the one behind; reach is 2.15 m; show stands keep quiet while there is work in hand.
 - Beds not yet bought are weeds and old furrows. They used to carry crops nobody could pick.
 - The seed wheel keeps one order, and says what a perfect seed is good for.
 - `market.ts`: the barrow by the gate takes any kind of surplus, all of it at once, and the mill cart pays 60 percent of its value next morning. Perfect ones stay with you.
-- **Guidance** (`guide.ts`, `core/leads.ts`): lead `garden` for the first day (arch, pull, dig, plant, water, sleep, pick) and lead `bread` once the mill works (wheat, hopper, range, loaf). They replace the garden's own first-day notes about the way. Until the ui draws leads, nothing on screen points to the garden.
+- **Guidance** (`guide.ts`, `core/leads.ts`): lead `garden` for the first day (arch, pull, dig, plant, water, sleep, pick) and lead `bread` once the mill works (wheat, hopper, range, loaf). They replace the garden's own first-day notes about the way. The ui draws them now (card top left).
 
 Seen by the player, in other folders: a dotted hole through the blanket in bed; a framed picture sunk into the staircase; the camera jamming on walls; E opening the box before the letter was read; no prompt at the seed cart in Mosswick; the notice board found only by chance on day three.
+
+
+## Choosing a square, choosing a seed (the owner's note on the garden)
+- `point.ts` says what the player points at: the free mouse, the middle of the view with the mouse caught, or nothing (pad, keys alone, finger). While nothing moves, the choice does not change.
+- One press does one square; holding goes along whatever is pointed at, with the same act. A whole bed only by its named button. R, or a click on a bed, shows it from above.
+- **A choice is good for one planting** (the owner's rule). E on an empty square always opens everything you own, over that square, with the cursor on what went in last: E, E repeats it on purpose. 1 to 9 plant in the square at once. From above you mark squares first (click or draw), then choose once for exactly those; if the seeds run out, the rest stay marked. Nothing is remembered as "in hand" (`seeds.ts`; every job in `garden.ts` carries its own seed).
+- Cards are sorted once a day, what you own first, and keep their numbers in between.
+- Checks: `node tools/gardentest.mjs`, 33: also six kinds on six neighbouring squares by keys, mouse, finger and pad, with nothing planted unasked.
+- **Third blind player** (before this): clear 5, harvest 8, plant 6, variety 6, not tedious 5, fourth day 7.
+- **Fourth blind player**, asked for a lavender row, a strawberry row and one carrot in a corner: got exactly that, no wrong square. Choosing the square **8**, choosing what to plant **6**, clear 5, plant and look after 7, harvest 8, not tedious 5, another day 7. The low scores: card numbers that moved, a second hold that opened the seeds instead of digging on, the key offering another crop in a square just picked, buttons that shifted, and the way to bed and its three naps.
+- Changed after that player, with the rule above, **not played again**: numbers that stay for the day; without a pointer the next square that wants the same act comes first; the buttons above a bed stay put; the lead leads to the bed itself indoors and says to wait for evening.
+- Still open: seedlings of different crops look alike from above; the hero can stand on the square just worked.
+
+## What looks pickable is pickable
+- `meadow.ts` picks what flora's `pickable()` offers: 25 kinds. Point and press (the hero walks the last steps), or stand by it. Keep the key down and walk and you go on with the same kind.
+- Fifteen new items (`meadowmodels.ts`, tag `wild`): cornflower, buttercup, lupin, cow-parsley, sorrel, iris, meadow-lily, moonflower, clover, browncap, glimmercap, reed, fern, seedhead, twig. Uses: vases take the nine flowers; the compost heap takes everything. The house has been asked to take reeds, ferns, seed heads and twigs in jars (tag `vase`), the café about teas.
+- `compost.ts`: the heap by the gate. 24 of anything, or 16 when green and dry are mixed, make one load by morning; a load feeds eight plants (faster, likelier perfect).
+- The barrow pays in full for the first sixteen of a wild kind and a sixth for the rest. The stall has its own falling demand and was not changed.
+- The bag keeps everything tagged `wild` in one cell and one tab.
+- `node tools/meadowtest.mjs` walks 60 m through a meadow, a wood and Lamplight Hollow. Nothing to pick on: green dock leaves, grass plumes, broad and strap leaves, moss, fallen leaves, pebbles, bushes without fruit, saplings.

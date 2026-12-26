@@ -7,9 +7,9 @@ export class JugMilk {
   /** depth: of the tip under the surface; off: how far from the middle, 0..1 */
   step(dt: number, on: boolean, depth: number, off: number) {
     const at = on ? S(depth, -0.03, 0.01) * (1 - S(depth, 0.09, 0.17)) : 0, over = on ? 1 - S(depth, -0.05, -0.01) : 0, deep = on ? S(depth, 0.09, 0.19) * (1 - 0.6 * S(depth, 0.5, 0.75)) : 0
-    this.tear = at; this.spit = over; if (on) { this.t += dt; this.temp += dt * 5.6 * (1 - over * 0.7) }
-    const warm = S(this.temp, 34, 50); this.air = Math.min(1, this.air + dt * at * L(0.16, 0.10, warm)); this.coarse += dt * (at * L(0.10, 0.42, warm) + over * 0.8); this.whirl += (deep * S(off, 0.05, 0.4) - this.whirl) * Math.min(1, dt * 2.2)
-    this.coarse = Math.min(1, this.coarse) * Math.exp(-dt * (this.whirl * 0.75 + 0.03))
+    this.tear = at; this.spit = over; if (on) { this.t += dt; this.temp += dt * 8.8 * (1 - over * 0.7) }
+    const warm = S(this.temp, 34, 50); this.air = Math.min(1, this.air + dt * at * L(0.25, 0.16, warm)); this.coarse += dt * (at * L(0.15, 0.62, warm) + over * 1.1); this.whirl += (deep * S(off, 0.05, 0.4) - this.whirl) * Math.min(1, dt * 3.4)
+    this.coarse = Math.min(1, this.coarse) * Math.exp(-dt * (this.whirl * 1.25 + 0.04))
   }
   get gloss() { return S(this.air, 0.12, 0.4) * (1 - S(this.coarse, 0.08, 0.45)) }
 }

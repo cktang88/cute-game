@@ -18,3 +18,6 @@ Pictures looked at: three photographs of English living-wagons (vardos) and one 
 - "Doze" at any time: short fade, the clock moves on by the time the road would have taken, the map opens along it.
 - From eleven at night to six in the morning it sleeps.
 - The Kite Overlook's ramp is too steep (0.58): the stop is at its foot and the driver points the way.
+- The capybara does the talking and the pulling. A neighbour on the other cushion is a passenger, says so, and says goodbye: a first blind player took the passenger for the driver, and then for a driver who had vanished.
+- The lens rides beside the wagon, level with whoever sits there (`film()` in `wagon.ts`): it looks four seconds down the road for walls and trunks and moves over or closer in good time. The mouse always wins.
+- Getting off early gives back the petals for the road not driven.

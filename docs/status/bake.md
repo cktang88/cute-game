@@ -8,7 +8,12 @@
 - Both stand on the stall and sell (no change to the shop needed).
 - Bettony's letter (`lead.ts`): one of the first mornings, three sacks of flour by the range, steps from picking fruit to the first sale.
 - Sixteen new fruits as items with models (`fruit.ts`). Their trees and bushes are flora's.
-- Speed: one frame of the loaf costs 0.23 to 0.37 of a valley frame at medium, in software drawing (`dev/cost.mjs`); the cafe's dough, used for kneading, 0.44.
+- A pie (`board/pie.ts`): one fruit or two, a lattice laid strip by strip that weaves itself, a pinched rim, juice in the oven. Learnt when the first tart is sold. `board/bench.ts` is the shared table, oven and paw for further bakes.
+- The shared tart takes every fruit (`moreFruit` in cafe/tart/fruit.ts).
+- Speed, one frame against a valley frame at medium, software drawing (`dev/cost.mjs`): loaf 0.20 to 0.26, pie 0.29, kneading 0.19. Not tried on a real graphics card.
+- Breads (`looks.ts`, one board and one shader): country, nut, sourdough (from a starter you name; it sleeps, it cannot die), soda (no waiting), milk, baguette (two at a time), oat, brioche. Neighbours tell you the recipes as bakes are sold; locked ones say how, with a count.
+- Selling: up to six of a bake lie together in one place on the stall, loaves in a basket, tarts and pies on a stand (`display.ts`); every neighbour has a taste (`taste.ts`); each buys at most one bake a day, and not every day (`hungry` in shop/market.ts); more of one recipe on a day fetches less.
+- Tests: `dev/breads.mjs`, `dev/stall.mjs`, `dev/pie.mjs`, `dev/tarts.mjs`.
 - Tests: `dev/keep.mjs` (saving, letter, steps).
 - Dev: House, Baking. Scripts: `src/bake/dev/loaf.mjs`, `sell.mjs`.
 
@@ -20,3 +25,19 @@ Pie with a lattice; breads, bakes, jam; recipe page; orders; lead letter; judges
 
 ## Judge
 Not judged yet.
+
+## Judged
+- Round 1 (pictures only): fail. Crust 5, pastry 6, fruit 4, light 5, shape 4.5, dressing 4, stall 4, panel 5, style 5.5. Since then: the torn cut, flat seated bases, baguette, brioche and milk bread shapes, crust gradient, cherries, darker filling, thinner strips, a kitchen and things on the table (`board/set.ts`), pictures on the recipe cards. Not yet: light and the bare wall at the stall (shop's), one main button in the panel.
+- Round 2: fail. Crust 6, pastry 6, fruit 4, light 5, shape 5, dressing 5, stall 4, panel 6, style 6. Since then: window light with a thin edge, tinted contact shadow, holes in the crumb, uneven loaves, fluted brioche, tumbled cherries of many reds, stained custard, wet dark filling that runs over the strips, props that change. Not mine: the oven's embers (cafe's `hearth`), the stall's cloth and shade (shop).
+
+## Two bakes for each land (docs/refs/wide-country.md)
+Each needs what grows there; the recipe card says where. They appear on the card list when the land opens. Item ids are to be agreed with gather and flora before anything is built.
+
+| Land | Bread | Bake | Needs |
+|---|---|---|---|
+| Saltings | sea salt loaf: a pale crust that glitters | samphire tart, the only savoury one | sea salt; samphire |
+| Elderwood | truffle bread, dark and marbled | wild grape tart | truffle; wild grapes |
+| Drowned Wood | steamed lotus buns, white, in a basket | water mint flatbread, blistered in a pan | rice, lotus; water mint |
+| Harrow Heath | bilberry scones | heather honey cake in layers | bilberries; heather honey |
+| Amberlands | fig and almond galette | prickly pear jam, in jars | figs, almonds; prickly pears |
+| Whitecap | juniper loaf, black and close | snow rose biscuits, cut and iced | juniper; snow roses |

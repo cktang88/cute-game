@@ -12,5 +12,12 @@
 "falls":{"src":"bsb/0871.ogg","in":2,"out":68},
 "spray":{"src":"bsb/3222.ogg","in":10,"out":70},
 "fire":{"src":"bsb/2856.ogg","in":0.5,"out":78.5},
-"wheel":{"src":"bsb/2768.ogg","in":60,"out":124}
+"wheel":{"src":"bsb/2768.ogg","in":60,"out":124},
+"surf":{"src":"bsb/1448.ogg","in":56,"out":116,"hp":60},
+"gulls":{"src":"bsb/2573.ogg","in":48,"out":108,"hp":450},
+"oldwood":{"src":"bsb/1051.ogg","in":72,"out":132},
+"bog":{"src":"bsb/1349.ogg","in":32,"out":92},
+"heather":{"src":"bsb/0908.ogg","in":24,"out":84},
+"cicadas":{"src":"bsb/3002.ogg","in":1,"out":46,"lp":7000},
+"whistle":{"src":"bsb/0147.ogg","in":28,"out":88,"hp":110}
 }

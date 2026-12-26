@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { type Lamp, lamps, Place, places } from './kit.ts'
 import { uber } from './material.ts'
+import { lampsChanged } from './lanes.ts'
 import { found, state } from './state.ts'
 
 /**
@@ -55,7 +56,7 @@ function dust(ctx: Ctx) {
 export function part(p: Place, seed: number, f: (q: Place) => void, at?: THREE.Vector3) {
   const q = new Place(p.ctx, 'k', at ? 0 : p.ox, at ? 0 : p.oz, seed); places.pop(); const n = lamps.length; q.b.m.copy(at ? new THREE.Matrix4() : p.b.m); q.b.scale(1, 1, 1); f(q)
   const mine: Lamp[] = lamps.slice(n), grp = new THREE.Group(), hold = new THREE.Group(); if (q.b.idx.length) grp.add(q.b.mesh(uber)); if (q.l.idx.length) grp.add(q.l.mesh()); if (at) grp.position.copy(at); hold.add(grp); p.attach(hold)
-  return { grp, lamps: mine, show(on: boolean) { grp.visible = on; for (const l of mine) l.on = on ? 1 : 0 } }
+  return { grp, lamps: mine, show(on: boolean) { grp.visible = on; for (const l of mine) l.on = on ? 1 : 0; lampsChanged() } }
 }
 /** Forget the steps of a work: its keys in `found` and `tally` all begin with this. */
 export function forget(prefix: string) { for (const k of [...found]) if (k.startsWith(prefix)) found.delete(k); for (const k in state.tally) if (k.startsWith(prefix)) delete state.tally[k] }

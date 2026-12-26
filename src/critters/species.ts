@@ -207,7 +207,7 @@ const defs: Record<Species, () => Def> = {
     eye: { ...EYE.badger }, nose: { y: 0.765, w: 0.034, h: 0.024, kind: 'nose', color: '#171416' }, mouth: { y: 0.705, w: 0.05 },
     headMask(az, e, m) {
       groom(m, az, e, EYE.badger, 1.6); m.belly = 1
-      const s = az * Math.cos(e), band = ss(0.17, 0.23, s - 0.16 * ss(-0.2, -0.42, e)) * ss(0.86, 0.76, s) * ss(-0.52, -0.42, e); m.accent = Math.max(band, ss(-0.62, -0.75, e)); m.accent *= 1 - 0.3 * el(az, e, EYE.badger.az + 0.02, EYE.badger.el + 0.02, 0.29, 0.31, 0.1); m.belly = ss(1.9, 1.7, az) * (1 - Math.max(band, ss(-0.62, -0.75, e)))
+      const s = az * Math.cos(e), band = ss(0.17, 0.23, s - 0.16 * ss(-0.2, -0.42, e)) * ss(0.86, 0.76, s) * ss(-0.52, -0.42, e); m.accent = Math.max(band, ss(-0.62, -0.75, e)); m.accent *= 1 - 0.3 * el(az, e, EYE.badger.az + 0.02, EYE.badger.el + 0.02, 0.29, 0.31, 0.1) + 0.22 * el(az, e, EYE.badger.az, EYE.badger.el, 0.36, 0.38, 0.4); m.belly = ss(1.9, 1.7, az) * (1 - Math.max(band, ss(-0.62, -0.75, e)))
       m.belly = Math.max(m.belly, 0.12 * el(az, e, EYE.badger.az, EYE.badger.el, 0.34, 0.36, 0.5)); liner(m, az, e, EYE.badger)
     },
     bodyMask(x, y, z, b, m) { if (limb(b)) m.accent = /arm|leg/.test(b) ? 0.45 : 0.9; else if (b === 'ear') { m.belly = ss(0.98, 1, y); m.accent = 1 - m.belly } else if (b.startsWith('tail')) m.belly = 0.4; else m.belly = 0.8 * under(x, y, z) },
@@ -218,7 +218,7 @@ const defs: Record<Species, () => Def> = {
     id: 'mouse', phys: { size: 0.64, head: 1.16, wide: 1.04, tall: 0.94, slouch: 0.12 }, name: 'Mouse',
     ...build({ snout: 0.7, head: [0.226, 0.22, 0.225], cheek: 0.9, cheekX: 0.1, muz: { y: 0.728, z: 0.245, r: [0.056, 0.046, 0.1] }, hip: [0.188, 0.165, 0.176], chest: [0.132, 0.155, 0.12], arm: 0.85, leg: 0.88, foot: [0.052, 0.034, 0.09], furBody: 0.024, furHead: 0.02, tail: chain([0, 0.2, -0.13, 0], [0, 0.11, -0.25, 0], [0, 0.08, -0.38, 0], [0, 0.12, -0.51, 0], [0, 0.22, -0.6, 0], [0, 0.34, -0.63, 0]) },
       p => ear(p, { x: 0.185, y: 0.94, z: -0.02, w: 0.124, h: 0.122, d: 0.028, tilt: 0.62, turn: 0.25, len: 0.008, scoop: 0.8 })),
-    eye: { ...EYE.mouse }, nose: { y: 0.757, w: 0.02, h: 0.016, kind: 'nose', color: '#d88a88' }, mouth: { y: 0.726, w: 0.046 },
+    eye: { ...EYE.mouse }, nose: { y: 0.757, w: 0.02, h: 0.016, kind: 'nose', color: '#d88a88' }, mouth: { y: 0.718, w: 0.042 },
     headMask(az, e, m) { groom(m, az, e, EYE.mouse, 1.3); m.belly = ss(-0.3, -0.48, e) * ss(1.7, 1.2, az); liner(m, az, e, EYE.mouse) },
     bodyMask(x, y, z, b, m) { if (/hand|foot/.test(b)) m.accent = 0.9; else if (b === 'ear') m.accent = 0.15; else if (!limb(b)) m.belly = under(x, y, z) },
     skin: 'fur', dens: 1.2, ears: { spread: 0 }, tailWag: 0.35, pads: '#d8928c', whiskers: 1.1, thinTail: true,
@@ -241,7 +241,7 @@ const defs: Record<Species, () => Def> = {
     eye: { ...EYE.frog, face: 1, sink: 0.012 }, nose: { y: 0.79, w: 0.008, h: 0.006, kind: 'none', color: '#24301c' }, mouth: { y: 0.732, w: 0.07, wide: 1 },
     headMask(az, e, m) { m.len = 0; m.belly = ss(-0.1, -0.3, e) * ss(2.2, 1.6, az); m.accent = 0 },
     bodyMask(x, y, z, b, m) { m.len = 0; if (!limb(b)) m.belly = ss(0.0, 0.08, z) * ss(0.12, 0.2, y); else if (/hand|foot/.test(b)) m.belly = 0.25 },
-    skin: 'skin', pattern: 'spots', ears: { spread: 0 }, tailWag: 0, pads: '#d9b36a',
+    skin: 'skin', pattern: 'spots', ears: { spread: 0 }, tailWag: 0, pads: '#dfd39a',
     coats: [{ name: 'Moss', base: '#6a8c3e', belly: '#f0ecc4', accent: '#e59a6a', eyes: '#c48a1e' }, { name: 'Pond', base: '#4a7a5a', belly: '#dfe8c6', accent: '#d08a6a', eyes: '#d8a83a' }, { name: 'Toad', base: '#8a7350', belly: '#e8dcbc', accent: '#c47a54', eyes: '#b8641e' }, { name: 'Marigold', base: '#dc9a2c', belly: '#fdf0cc', accent: '#d8603a', eyes: '#3a2a1a' }, { name: 'Ink', base: '#2f5a80', belly: '#e4eaf0', accent: '#e8a05a', eyes: '#e8c04a' }],
   }),
   owl: () => ({
@@ -250,7 +250,7 @@ const defs: Record<Species, () => Def> = {
       p => { for (const s of [1, -1]) p.push({ bone: s > 0 ? B.earL : B.earR, a: [s * 0.165, 0.965, 0.03], b: [s * 0.232, 1.045, 0.0], r: [0.058, 0.024], k: 0.06, len: 0.02, flow: [s * 0.5, 1, 0], tag: 'ear' }); return { base: [0.17, 0.97, 0.03], tip: [0.22, 1.04, 0] } }),
     eye: { ...EYE.owl, face: 0.65 }, nose: { y: 0.745, w: 0.044, h: 0.05, kind: 'beak', color: '#eda13a' }, mouth: { y: 0.7, w: 0.03, hidden: true },
     headMask(az, e, m) {
-      m.len *= 1 - 0.8 * el(az, e, 0.42, -0.05, 0.4, 0.4, 0.4); const d = Math.hypot((az - 0.5) / 1.02, e + 0.05), rim = ss(0.56, 0.6, d) * ss(0.7, 0.66, d)
+      m.len *= 1 - 0.8 * el(az, e, 0.42, -0.05, 0.4, 0.4, 0.4); m.len *= 1 - el(az, e, EYE.owl.az, EYE.owl.el, 0.46, 0.46, 0.25); const d = Math.hypot((az - 0.5) / 1.02, e + 0.05), rim = ss(0.56, 0.6, d) * ss(0.7, 0.66, d)
       m.belly = ss(0.6, 0.54, d); m.accent = rim * ss(1.6, 1.2, az) * ss(0.35, 0.7, az); m.accent *= 0.7; m.belly = Math.max(m.belly, el(az, e, 0.12, 0.42, 0.26, 0.3, 0.4)); m.accent *= 1 - m.belly; m.accent = Math.max(m.accent, 0.22 * el(az, e, 0.42, -0.05, 0.36, 0.36, 0.5)); liner(m, az, e, EYE.owl)
     },
     bodyMask(x, y, z, b, m) { if (b === 'ear') m.accent = 0.6; else if (!limb(b) && !b.startsWith('tail')) m.belly = ss(0, 0.07, z); else if (/foot|shin/.test(b)) m.belly = 0.8 },
@@ -263,7 +263,7 @@ const defs: Record<Species, () => Def> = {
       p => ear(p, { x: 0.2, y: 0.9, z: -0.02, w: 0.058, h: 0.115, d: 0.03, tilt: 1.12, turn: 0.15, len: 0.014, point: 0.25 })),
     eye: { ...EYE.deer }, nose: { y: 0.75, w: 0.029, h: 0.02, kind: 'nose', color: '#231a1a' }, mouth: { y: 0.7, w: 0.04 },
     headMask(az, e, m) { groom(m, az, e, EYE.deer, 1.2); m.belly = Math.max(ss(-0.36, -0.5, e) * ss(1.5, 1, az), 0.75 * el(az, e, EYE.deer.az, EYE.deer.el - 0.05, 0.29, 0.25, 0.6), 0.95 * el(az, e, 0, -0.47, 0.34, 0.17, 0.35)); liner(m, az, e, EYE.deer); m.accent = 0.55 * el(az, e, 0, 0.55, 0.3, 0.4, 0.8) },
-    bodyMask(x, y, z, b, m) { if (/hand|foot/.test(b)) m.accent = 1; else if (b.startsWith('tail')) m.belly = ss(0.27, 0.31, y); else if (!limb(b) && b !== 'ear') m.belly = under(x, y, z) },
+    bodyMask(x, y, z, b, m) { if (/hand|foot/.test(b)) m.accent = 0.8; else if (b.startsWith('tail')) m.belly = ss(0.27, 0.31, y); else if (!limb(b) && b !== 'ear') m.belly = under(x, y, z) },
     skin: 'fur', pattern: 'spots', dens: 1.1, ears: { spread: 0 }, tailWag: 0.5, pads: '#a8706c', antlers: true,
     coats: [{ name: 'Fawn', base: '#b5793f', belly: '#fdf3e2', accent: '#4a3026', eyes: '#2a1810' }, { name: 'Winter', base: '#8f8478', belly: '#f2eee8', accent: '#4a423c', eyes: '#241a14' }, { name: 'Bracken', base: '#7c4a2a', belly: '#ecd8bc', accent: '#2f1e18', eyes: '#1c100a' }, { name: 'Birch', base: '#eadfce', belly: '#ffffff', accent: '#8a7664', eyes: '#4a3a30' }, { name: 'Sage', base: '#8a9a78', belly: '#f6f2e0', accent: '#46523e', eyes: '#2c2414' }],
   }),

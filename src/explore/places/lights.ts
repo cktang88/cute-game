@@ -5,6 +5,7 @@ import { heightAt, pathCurves, pathDist, rng } from '../../world/layout.ts'
 import { clearGround, treeList } from '../../world/flora/api.ts'
 import { type Lamp, lamps, Place } from '../kit.ts'
 import * as A from '../arch.ts'
+import { LANE_OF, posts } from '../lanes.ts'
 import { toadstool } from './tree.ts'
 
 const GAP = 15, HUES = ['#e8638c', '#f3c04e', '#8f6fd0', '#f0e6f2']
@@ -14,11 +15,11 @@ export function pathLights(ctx: Ctx) {
   const free = (x: number, z: number) => { const h = heightAt(x, z); return h > .5 && Math.abs(heightAt(x + .5, z) - heightAt(x - .5, z)) < .45 && Math.abs(heightAt(x, z + .5) - heightAt(x, z - .5)) < .45 && !(Math.abs(x + 8) < 5 && z > 62 && z < 74) && !(x > -31 && x < -15 && z > 53 && z < 75)
     && !cols.some(c => { const dx = x - c.x, dz = z - c.z; if (c.kind === 'circle') return Math.hypot(dx, dz) < c.r + .75; const a = c.yaw ?? 0, X = dx * Math.cos(a) - dz * Math.sin(a), Z = dx * Math.sin(a) + dz * Math.cos(a); return Math.hypot(Math.max(0, Math.abs(X) - c.hx), Math.max(0, Math.abs(Z) - c.hz)) < .75 }) && !trees.some(t => Math.hypot(t.x - x, t.z - z) < t.trunk + .9) }
   let n = 0
-  for (const path of pathCurves) { let run = GAP * .6; for (let i = 1; i < path.length; i++) { const [ax, az] = path[i - 1], [cx, cz] = path[i], l = Math.hypot(cx - ax, cz - az) || 1, ux = (cx - ax) / l, uz = (cz - az) / l
+  for (const [pi, path] of pathCurves.entries()) { let run = GAP * .6; for (let i = 1; i < path.length; i++) { const [ax, az] = path[i - 1], [cx, cz] = path[i], l = Math.hypot(cx - ax, cz - az) || 1, ux = (cx - ax) / l, uz = (cz - az) / l
     for (let d = 0; d < l; d += .6) { run += .6; if (run < GAP) continue; const X = ax + ux * d, Z = az + uz * d; if (lit.some(q => Math.hypot(q[0] - X, q[1] - Z) < GAP * .8)) continue
       for (const s of n % 2 ? [1, -1] : [-1, 1]) { let off = 1.9; while (off < 3 && pathDist(X - uz * s * off, Z + ux * s * off) < 1.85) off += .1; const x = X - uz * s * off, z = Z + ux * s * off; if (off >= 3 || !free(x, z)) continue
         const p = cell(x, z), lx = x - p.ox, lz = z - p.oz, y = p.h(lx, lz), yaw = Math.atan2(-(Z - z), X - x) // the arm reaches over the path
-        A.lampPost(p, lx, y, lz, 2.7, yaw); clearGround(x, z, .55); lit.push([x, z]); run = 0
+        const k = posts.length + 1, l = A.lampPost(p, lx, y, lz, 2.7, yaw, k); posts.push({ k, x: l.x, y: l.y, z: l.z, lane: LANE_OF[pi] ?? null, lamp: l }); clearGround(x, z, .55); lit.push([x, z]); run = 0
         if (n % 3 === 0) for (let k = 0; k < 3; k++) { const a = yaw + 2 + k * 1.1, e = .55 + r() * .25, tx = lx + Math.sin(a) * e, tz = lz + Math.cos(a) * e; toadstool(p, tx, p.h(tx, tz), tz, .18 + r() * .16, '#c08a4c', { glow: '#ffcb78', wild: true }) }
         else if (n % 3 === 1) A.pot(p, lx - Math.cos(yaw) * .55, y, lz + Math.sin(yaw) * .55, .3, '#b5694a', HUES[n % 4])
         n++; break } } } }

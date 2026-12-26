@@ -1,11 +1,11 @@
 /**
- * One espresso, as numbers. Real proportions (about 18 g in, 36 g out, 25 to 30 seconds), told three times faster.
+ * One espresso, as numbers. Real proportions (about 18 g in, 36 g out, 25 to 30 seconds), told five times faster.
  * Nothing here is a score: it says how the water ran, what colour it was, and what the cup tastes of.
  */
 export interface Puck { /** 0 coarse .. 1 fine */ grind: number; /** grams in the basket */ dose: number; /** 0 heaped to one side .. 1 level */ level: number; /** 0 loose .. 1 leaned on with the whole animal */ tamp: number; /** 0 light .. 1 dark */ roast: number }
 export const IDEAL: Puck = { grind: 0.55, dose: 18, level: 1, tamp: 0.65, roast: 0.5 }
 /** Seconds of real coffee time per second at the counter. */
-export const HASTE = 3
+export const HASTE = 5
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (x: number, a: number, b: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 export class Shot {
   /** coffee seconds since the lever */ t = 0; /** grams in the cup */ out = 0; /** grams per coffee second, now */ flow = 0

@@ -1,5 +1,6 @@
 /* Can you see yourself? Stands the player on every free spot of every room, looks from eight sides, and counts how much of them is hidden.
-   node src/house/dev/sight.mjs [--styles bramble,hollow] [--rooms kitchen,cellar] [--grid 0.7] [--pitch 0.28] [--worst 12] [--shots name] */
+   --walls: does the view ever leave the house? No pictures, so it looks from many more places, while walking, decorating and at every tilt; any corner of the lens in a wall, over a ceiling or outside counts, and so does any wall made to vanish.
+   node src/house/dev/sight.mjs [--walls] [--styles bramble,hollow] [--rooms kitchen,cellar] [--grid 0.7] [--pitch 0.28] [--worst 12] [--shots name] */
 import { createServer } from 'vite'
 import { createRequire } from 'node:module'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -7,6 +8,20 @@ const opt = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ?
 const s = await createServer({ logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } }); await s.listen()
 const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 640, height: 360 } })
 p.on('console', m => m.text().startsWith('timing') && console.log('  ', m.text())); p.on('pageerror', e => console.log('PAGEERR', e.message)); await p.goto(`http://127.0.0.1:${s.httpServer.address().port}/src/house/dev/index.html?test=1&q=low`); await p.waitForFunction('window.__ready===true', null, { timeout: 120000 })
+if (process.argv.includes('--walls')) { let out = 0; for (const st of opt('styles', 'bramble,fernery,stillwater,hollow').split(',')) {
+  const r = await p.evaluate(async ([st, grid]) => {
+    globalThis.__nochoose = 1; const { ctx, THREE, step } = __game, H = __house, P = await import('/src/house/plan.ts'), S = await import('/src/house/shell.ts'), { HU } = await import('/src/house/mats.ts'), { openZone } = await import('/src/house/home.ts'), { decorSystem } = await import('/src/house/decorate.ts'); H.showcase(); H.go(st); step(0.3)
+    const C = ctx.cam.camera, v = new THREE.Vector3(), doors = P.passages(), bad = []; let n = 0
+    const at = q => { if (q.y < 0.01) return false; for (const r of P.ROOMS) if (P.owned.has(r.id) && P.inRoom(r, q.x, q.z, 0)) return r.ceil === 'open' || q.y < S.ceilAt(r, q.z, q.x) - 0.01; return doors.some(d => Math.abs(q.x - d.x) <= d.hx && Math.abs(q.z - d.z) <= d.hz && q.y < 2.7) }
+    const look = (how, room) => { n++; C.updateMatrixWorld(); const cut = HU.uCut.value.some(c => c.w > 0.01) || HU.uCeil.value > 0.01; let ok = at(C.position); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ok &&= at(v.set(x, y, -1).unproject(C)); if (!ok || cut) bad.push({ how, room, cut, cam: C.position.toArray().map(q => +q.toFixed(2)), p: ctx.player.position.toArray().map(q => +q.toFixed(2)), yaw: +ctx.cam.yaw.toFixed(2), pitch: +ctx.cam.pitch.toFixed(2) }) }
+    const free = (x, z) => { for (const c of ctx.space.colliders) { if (c.y0 !== undefined && c.y0 > 1) continue; if (c.kind === 'circle') { if (Math.hypot(x - c.x, z - c.z) < c.r + 0.3) return false; continue } const q = Math.cos(c.yaw ?? 0), s = Math.sin(c.yaw ?? 0), dx = x - c.x, dz = z - c.z; if (Math.abs(dx * q - dz * s) < c.hx + 0.3 && Math.abs(dx * s + dz * q) < c.hz + 0.3) return false } return P.roomAt(x, z, 0.3) || doors.some(d => Math.abs(x - d.x) < d.hx && Math.abs(z - d.z) < d.hz) }
+    const render = () => H.home.scene.onBeforeRender(ctx.renderer, H.home.scene, C)
+    for (const r of P.ROOMS) { if (!P.owned.has(r.id)) continue; openZone(r.zone)
+      for (let x = r.x0 - 0.1; x < r.x1 + 0.2; x += grid) for (let z = r.z0 - 0.1; z < r.z1 + 0.2; z += grid) { if (!free(x, z)) continue; ctx.player.teleport(x, z, 0); for (const pitch of [-0.3, 0.1, 0.3, 0.8, 1.25]) for (let k = 0; k < 8; k++) { ctx.cam.yaw = k * Math.PI / 4 + 0.1; ctx.cam.pitch = pitch; ctx.cam.distance = k % 3 ? 6 : 13; if (k === 0) ctx.cam.snap(); for (let i = 0; i < 3; i++) { ctx.cam.update(1 / 20, []); render(); look('walk', r.id) } } } // turning quickly, without a pause
+      const [cx, cz] = [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2]; ctx.player.teleport(cx, cz, 0); __deco.toggle(true); for (let k = 0; k < 12; k++) for (const pitch of [0.12, 0.5, 0.92, 1.4]) { const c = __deco.cam; c.yaw = k * Math.PI / 6; c.pitch = pitch; __deco.tgt.set(cx + Math.sin(k * 2.4) * (r.x1 - r.x0) * 0.6, 0, cz + Math.cos(k * 2.4) * (r.z1 - r.z0) * 0.6); for (let i = 0; i < 4; i++) { decorSystem.update(ctx, 0.1); render(); look('decorate', r.id) } } __deco.toggle(false) }
+    return { n, bad: bad.length, some: bad.slice(0, 6) }
+  }, [st, +opt('grid', '0.6')]); console.log(st.padEnd(11), `views ${r.n}  outside or cut ${r.bad}`); for (const q of r.some) console.log('   ', JSON.stringify(q)); out += r.bad }
+  console.log('outside or cut', out); await b.close(); await s.close(); process.exit(out ? 1 : 0) }
 let bad = 0; for (const st of opt('styles', 'bramble,fernery,stillwater,hollow').split(',')) {
   const res = await p.evaluate(async ([st, rooms, grid, pitch]) => {
     globalThis.__nochoose = 1; const { ctx, THREE, step } = __game, H = __house, P = await import('/src/house/plan.ts'); H.showcase(); H.go(st); for (const r of P.ROOMS) if (P.owned.has(r.id) && r.cost && !H.home.items.some(q => q.room === r.id)) (await import('/src/house/starts.ts')).giftFor(r.id, true); H.home.rev++; for (const r of P.ROOMS) H.home.dirty.add(r.id); H.rf(true); step(0.5); ctx.clock.hour = 10

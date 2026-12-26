@@ -18,7 +18,7 @@ import { BOARD, WANTS } from './wants.ts'
 import { eveningOn } from './evening.ts'
 import { lostDue, SHEETS, TREE } from './lost.ts'
 import { LETTER } from './people/lost.ts'
-import { BEARING, FOUNT, hear, WHEEL } from './works.ts'
+import { BEARING, FOUNT, hear, MILL, WHEEL } from './works.ts'
 
 let c: Ctx
 const poi = (id: string, r = 0): Spot => { const p = POIS.find(q => q.id === id)!; return r ? { x: p.x, z: p.z, r } : { x: p.x, z: p.z } }
@@ -57,6 +57,8 @@ const PLOT: Plot[] = [
     steps: () => [{ text: 'Read the notice board', done: false, at: board }] },
   { id: 'fountain', title: 'The dry fountain', who: 'Wick', main: true, letter: 'You\'ve seen the, there\'s a fountain on the green, and it doesn\'t go.\nIt\'s only three sluice gates. They\'re at the Aqueduct, up north, past the lake, and they\'re shut, and it wants somebody to raise the right ones until the water gets all the way along. I\'d come with you, but, sorry.', due: () => valley.has('wheel'), begun: () => S.known.includes('fountain'), done: () => valley.has('fountain'), at: () => FOUNT,
     steps: () => [...(valley.has('wheel') ? [] : [{ text: 'Get the waterwheel turning', done: false, at: WHEEL }]), { text: 'Set the three sluice gates', done: false, at: poi('arches') }] },
+  { id: 'mill', title: 'No wind at the mill', who: 'Bettony', main: true, letter: 'Tilly says there\'s no wind again today, pet, and I\'ve had to put a jar on this letter to write it.\nGo up to the mill and look at it, would you, and then talk to her? She might say it to you. You\'re new. The rest of us have been agreeing with her for seven years, and I don\'t think any of us knows how to stop.', due: () => valley.has('fountain'), begun: () => S.known.includes('mill'), done: () => valley.has('mill'), at: () => MILL,
+    steps: () => { const n = mending.step('mill'), cloth = S.did.includes('w-mi-cloth') || n > 0, up = Math.min(4, n); return [{ text: 'Talk to Tilly about the wind', done: cloth || S.did.includes('w-mi-t1'), at: at('tilly') }, { text: 'Ask Isolde what is in her trunk', done: cloth, at: at('isolde') }, { text: 'Hang the sails on the mill', count: `${up} of 4`, done: up === 4, at: MILL }, { text: 'Turn the mill to face the wind', done: n > 4, at: MILL }, { text: 'Let off the brake', done: false, at: MILL }] } },
 ]
 /** For letters that other folders write: they wait their turn in the same post, after ours. The lead itself is theirs to add; it is 'new' once `sent` is true. */
 const later: { id: string; due(): boolean }[] = []
@@ -66,8 +68,8 @@ const status = (p: Plot): LeadStatus => p.done() ? 'done' : p.begun() ? 'open' :
 /** something of the main story under way, apart from the workbox, which nobody has to open */
 const active = () => leads.list().some(l => l.main && l.id !== 'workbox' && (l.state === 'new' || l.state === 'open'))
 /** Stood in front of it, or heard it from somebody: it needs no letter. */
-function known(id: Work) { if (!S.known.includes(id)) S.known.push(id); S.mail[id] ??= Math.floor(c.clock.day); leads.read(id) }
-const SITES: [Work, { x: number; z: number }, number][] = [['footbridge', BRIDGE, 15], ['wheel', WHEEL, 12], ['fountain', FOUNT, 6]]
+function known(id: Work) { if (!S.known.includes(id)) S.known.push(id); S.mail[id] ??= Math.floor(c.clock.day); leads.read(id); if (leads.now?.id === 'workbox' && !S.opening) leads.follow(id) /* a box nobody opens does not stand in front of it */ }
+const SITES: [Work, { x: number; z: number }, number][] = [['footbridge', BRIDGE, 15], ['wheel', WHEEL, 12], ['fountain', FOUNT, 6], ['mill', MILL, 13]]
 
 export function setupLeads(ctx: Ctx) {
   c = ctx; hear.known = known
@@ -84,7 +86,8 @@ let slow = 0, sentAt = -1e9
 export function leadsTick(ctx: Ctx, dt: number) {
   if ((slow += dt) < 0.5) return; slow = 0; const P = ctx.player.position, D = Math.floor(ctx.clock.day)
   if (ctx.space.id === 'world') for (const [w, q, r] of SITES) if (!valley.has(w) && !S.known.includes(w) && Math.hypot(P.x - q.x, P.z - q.z) < r) known(w)
+  if (leads.now?.id === 'workbox' && leads.auto && !S.opening) { const o = leads.list().find(l => l.main && l.id !== 'workbox' && l.state !== 'done'); if (o) leads.follow(o.id) } // you may still choose the box yourself
   const next: { id: string; now?: true } | undefined = PLOT.find(p => !S.mail[p.id] && !p.done() && !p.begun() && p.due()) ?? later.find(q => !sent(q.id) && q.due()); if (!next || ctx.ui.openPanel) return
-  if (next.now || !active() || S.mailDay < D && ctx.clock.hour >= 7 || ctx.time - sentAt > 300 && !leads.list('new').some(l => l.unread)) { sentAt = ctx.time; S.mail[next.id] = D; S.mailDay = D; leads.refresh(); if (!S.opening && leads.now?.id === 'workbox') leads.follow(next.id) /* a box nobody opens does not stand in front of the story */ }
+  if (next.now || !active() || (PLOT.some(p => p.id === next.id) ? S.plotDay ?? 0 : S.mailDay) < D && ctx.clock.hour >= 7 /* a letter from the café or the bakery does not use up the story's turn */ || ctx.time - sentAt > 300 && !leads.list('new').some(l => l.unread)) { sentAt = ctx.time; S.mail[next.id] = D; S.mailDay = D; if (PLOT.some(p => p.id === next.id)) S.plotDay = D; leads.refresh(); if (!S.opening && leads.now?.id === 'workbox') leads.follow(next.id) /* a box nobody opens does not stand in front of the story */ }
 }
 export const leadsTest = { PLOT }

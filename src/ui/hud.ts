@@ -86,7 +86,7 @@ export class Hud {
       ...(touch ? [] : [['run', `Hold ${K('Shift', 'RB')} to run`, I.down('run')], ['jump', `${K('Space', 'A')} to jump. Hold it on the way down and see`, I.down('jump')],
         ['bag', `${K('I', 'Down')} opens your bag`, false, c.inventory.all().length > 0], ['journal', `${K('J', 'Up')} opens your journal`, false]] as [string, string, boolean, boolean?][])]
     // two that are only any use at one moment, so they go ahead of the rest and need no pause before them
-    const up = c.player.state === 'glide', key = touch ? 'the arrow' : K('Space', 'A'), now: typeof list = [
+    const up = c.player.state === 'glide' && !homeward.away, key = touch ? 'the arrow' : K('Space', 'A'), now: typeof list = [
       ['umbrella', `Jump, then hold ${key}: umbrella`, up, !up && (this.hintOn === 'umbrella' || this.atEdge(dt))],
       ['gust', `${touch ? 'The wind button' : K('Shift', 'RB')}: a warm gust`, up && c.player.gusts !== undefined && c.player.gusts < this.gusts, up && !!c.player.gusts],
       ['home', `Hold ${touch ? 'the house button' : K('B', 'LB')} to go home`, homeward.used, !up && homeward.far > 120 && (c.clock.hour >= 15 || c.inventory.all().length > 40)]]
@@ -130,6 +130,7 @@ export class Hud {
     for (const [k, r] of this.rows) if ((r.t -= dt) < 0) { this.rows.delete(k); r.e.classList.add('out'); setTimeout(() => r.e.remove(), 300) }
     this.hints(dt)
     if (this.bannerEl && (this.bannerAge += dt) > (settings.reducedMotion ? 1.2 : 1.9)) this.bannerEl.classList.add('kept') // seen: now it gets out of the view's way
+    if (homeward.away && this.bannerEl) this.bannerT = 0 // the sign of a place one has left
     if (this.bannerEl) { if ((this.bannerT -= dt) < 0) { const b = this.bannerEl; this.bannerEl = null; b.classList.add('out'); setTimeout(() => b.remove(), 700); this.bannerT = 0.8 } }
     else if (this.banners.length && (this.bannerT -= dt) < 0 && !c.input.locked && !document.querySelector('.arrival.on')) this.showBanner(this.banners.shift()!)
     // prompt, by the thing itself

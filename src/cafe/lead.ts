@@ -2,7 +2,7 @@
 import type { Ctx } from '../core/types.ts'
 import { leads, type Spot, type Step } from '../core/leads.ts'
 import { tearoom, type Seat } from '../explore/places/tearoom.ts'
-import { S } from '../shop/state.ts'
+import { S, rolling } from '../shop/state.ts'
 import { STALL } from '../shop/trade.ts'
 import { C } from './state.ts'
 const NEAR = 100
@@ -28,7 +28,7 @@ export function setupLead(ctx: Ctx, price: number, guests: () => { phase: string
 }
 /** One letter a morning for everybody: the story's own come first, at seven. After a day of waiting this one goes out all the same. */
 export function leadTick(ctx: Ctx) {
-  if (C.wrote >= 0 || C.leased || C.notice || S.opening < 3 || ctx.inventory.petals < NEAR && C.rich < 0) return
+  if (C.wrote >= 0 || C.leased || C.notice || !rolling() || ctx.inventory.petals < NEAR && C.rich < 0) return
   const D = Math.floor(ctx.clock.day), H = ctx.clock.hour; if (C.rich < 0) C.rich = D
   if (H < 7.5 || H > 21 || ctx.ui.openPanel || S.mailDay >= D && D <= C.rich) return
   C.wrote = S.mailDay = D; leads.refresh(); ctx.save.write()

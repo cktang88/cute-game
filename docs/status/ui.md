@@ -65,7 +65,7 @@ Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). The
 
 **Orders** (`src/ui/orders.ts`): Ansel's book from `registerOrders`, checked against shop's data at all ten story steps. **Controls** (`openControls`): three pages, keyboard, gamepad, touch; gust lines appear once `player.gusts` exists.
 
-**Home and back** (`src/ui/homeward.ts`): hold B 1.2 s (LB, or the house button) for one's own door, again at home the same day to return once; a tap decorates at home. Its key listener runs before the decorating mode's. The hop is a stand-in until critters has `act('lift')` and `act('land')`.
+**Home and back** (`src/ui/homeward.ts`): hold B 1.2 s (LB, or the house button) for one's own door, again at home the same day to return once; a tap decorates at home. Its key listener runs before the decorating mode's. The umbrella is critters' `act('lift')` and `act('land')`; one lands on the path, facing the house.
 
 **Songbook** (`src/ui/songpage.ts`, data from `src/ui/audio/songs.ts`), **Fish** (`src/ui/fishpage.ts`, data from `src/fish/log.ts`; pictures are trimmed so that their width is the length). The Songbook lists all pieces from the start, in a fixed order. Late tabs (fish, mended, orders) appear with the first entry. From eight tabs on, names stand under the icons; on small screens only the open tab has its name.
 
@@ -73,4 +73,8 @@ Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). The
 
 **`tools/play.mjs`** plays by keys and pictures only, time passing only while one acts: for fresh players who must not see the code.
 
+**Your homes** (`openHomes` in `src/house/homes.ts`): button in the bar, H (also closes it; explore's "Shall I?" card has the H while it is up; works from decorating), first line under Carry on in the pause menu.
+
 **The bar** holds seven at most (map, home, bag, letters, field notes, homes, pause); anything further goes into the field notes or the pause menu. Upright phones: a column under the corner map, without the map button.
+
+**The map's page** (`src/explore/map.ts` from `openMap` to `draw`, and `map.css`; agreed with explore, who keeps marks, state, discovery, corner map and painting). Sizes come from `HALF` only. "Go there now" on every place known, "Places I know" as a list, other ways of travelling named only when known and true. Zoomed far out (`.far`) the names go. Waiting: explore's `sheets()` per land, world's `landAt` and list of lands, the six signs as SVG.

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { learnDesign } from './jewelry/eye.ts'
 import type { Collider, CritterRig, Ctx, DialogueLine } from '../core/types.ts'
 import { lazyIcon } from '../ui/journal.ts'
 import { uiIcon } from '../ui/icons.ts'
@@ -103,23 +104,30 @@ export function reward(ctx: Ctx, b: Body | null, g?: Step['gives']) {
   if (g.petals) { ctx.inventory.petals += g.petals; ctx.audio.play('coin') }
   if (g.form && !S.forms.includes(g.form)) { S.forms.push(g.form); learnt(ctx, g.form, FORM_INFO[g.form].label, 'You can make one now, at the jewelry bench in Mosswick.', sample(g.form)) }
   if (g.detail && !S.details.includes(g.detail)) { S.details.push(g.detail); learnt(ctx, g.detail, DETAIL_INFO[g.detail].label, 'A new pattern for the jewelry bench in Mosswick.', sample(undefined, g.detail)) }
+  if (g.design) learnDesign(ctx, g.design)
 }
 /** Something new to say that is not a scene: said first, and the usual replies follow it. */
 export const news: ((ctx: Ctx, b: Body) => (() => Promise<Last>) | null)[] = []
+/** Somebody who has come to find you, and has it all ready to say. */
+export const arrivals: ((b: Body) => (() => Promise<void>) | null)[] = []
+/** What anybody can add at the end when you are following nothing of the story: whom to see. */
+export const pointers: ((b: Body) => (() => Say) | null)[] = []
 export async function converse(ctx: Ctx, b: Body) {
   if (on || !b.rig) return; freed.delete(b); let given = false; const p = person(b.v.id), un = ctx.input.lock('talk'), wasShop = b.busy === 'shop'; hush(b.v.id); b.busy = 'talk'; on = { b, until: 0 }
   // step back to a comfortable distance and face one another
   const pl = ctx.player, dx = pl.position.x - b.pos.x, dz = pl.position.z - b.pos.z, d = Math.hypot(dx, dz) || 1, gap = 0.95 + 0.3 * b.rig.height; if (d < gap - 0.1) pl.teleport(b.pos.x + dx / d * gap, b.pos.z + dz / d * gap, pl.yaw)
   pl.yaw = Math.atan2(b.pos.x - pl.position.x, b.pos.z - pl.position.z); frame(ctx, b)
   try {
-    let last: Last | null = null, first = false
-    if (!p.met) { p.met = first = true; p.metDay = Math.floor(ctx.clock.day); registerPerson({ name: b.v.name, role: b.v.role, note: b.v.note, look: b.v.look }); void b.rig.act('wave'); const l = b.v.hello, n = l.length - 1; const nw = news.map(f => f(ctx, b)).find(Boolean) /* what is wrong in the valley comes up at once, not the next time */; await speak(ctx, b, nw ? l : l.slice(0, n)); warm(b.v.id, 3); last = nw ? await nw() : { line: l[n], n } }
+    let last: Last | null = null, first = false; const come = arrivals.map(f => f(b)).find(Boolean)
+    if (come) await come()
+    else if (!p.met) { p.met = first = true; p.metDay = Math.floor(ctx.clock.day); registerPerson({ name: b.v.name, role: b.v.role, note: b.v.note, look: b.v.look }); void b.rig.act('wave'); const l = b.v.hello, n = l.length - 1; const nw = news.map(f => f(ctx, b)).find(Boolean) /* what is wrong in the valley comes up at once, not the next time */; await speak(ctx, b, nw ? l : l.slice(0, n)); warm(b.v.id, 3); last = nw ? await nw() : { line: l[n], n } }
     else {
       const sp = specials.map(f => f(ctx, b)).find(Boolean)
       if (sp) await sp()
       else { const t = choose(ctx, b), D = Math.floor(ctx.clock.day); if (!t && p.day !== D) { p.day = D; p.told = 0; warm(b.v.id, 0.7) } const nw = news.map(f => f(ctx, b)).find(Boolean); last = nw ? await nw() : t ? await run(ctx, b, t) : { line: small(ctx, b), n: 0 } }
     }
     ctx.events.emit('talk', { who: b.v.name })
+    { const pt: (() => Say) | null | undefined = last && pointers.map(f => f(b)).find(Boolean); if (pt && last) { await speak(ctx, b, [last.line], undefined, last.n); reward(ctx, b, last.gives); last = { line: pt(), n: last.n + 1 } } }
     for (let loop = 0; last; loop++) {
       const opts: [string, () => Promise<Last | null>][] = [], sv = services[b.v.id], more = first ? null : choose(ctx, b)
       if (sv) opts.push([sv.label, async () => { sv.run(ctx); beside(ctx, b); await shut(ctx); return null }])
