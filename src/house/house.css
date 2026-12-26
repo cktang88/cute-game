@@ -37,3 +37,5 @@
 @media (prefers-reduced-motion: reduce) { .hc-door, .hc-leaf { transition: none !important; transform: none !important } }
 
 .house-plan [aria-disabled='true'] { opacity: .6 }
+
+.house-deco-card > .house-shut { padding: 0; box-shadow: none; background: none }
