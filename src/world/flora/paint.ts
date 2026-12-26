@@ -11,9 +11,9 @@ export const L = {
   // Orchard twigs (see fruit.ts): each leaf stands apart, so the kind can be told by it.
   twigPlum: 39, twigPear: 40, twigCherry: 41, twigSloe: 42, twigRose: 43, twigFig: 44,
   // Shore (see strand.ts).
-  twigTamarisk: 45, twigPine: 46, plume: 47, sprayLimonium: 48, sprayCedar: 49, sprayGorse: 50,
+  twigTamarisk: 45, twigPine: 46, plume: 47, sprayLimonium: 48, sprayCedar: 49, sprayGorse: 50, barkCedar: 51,
 } as const
-export const COUNT = 51
+export const COUNT = 52
 type G = CanvasRenderingContext2D
 type R = () => number
 export const S = 512, TAU = Math.PI * 2
@@ -218,6 +218,8 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
   [L.barkOak]: g => { const c = plates(41, 9, 5); bark(g, 5, (u, v, n) => { const [e, t] = c(u + (n[0](u, v) - 0.5) * 0.13 + (n[1](u, v) - 0.5) * 0.03, v + (n[1](u, v) - 0.5) * 0.1), d = sm(0.0, 0.34, e), lip = sm(0.16, 0.34, e) * (1 - sm(0.34, 0.6, e)), grain = n[5](u + (n[0](u, v) - 0.5) * 0.13, v), k = 0.5 + d * (0.2 + 0.12 * t) + 0.09 * lip + (grain - 0.5) * 0.12 * (0.35 + 0.65 * d) + (n[2](u, v) - 0.5) * 0.06; return [k * lerp(0.9, 1.03, d), k * lerp(0.84, 0.95, d), k * lerp(0.98, 0.86, d)] }) },
   [L.barkBirch]: g => bark(g, 9, (u, v, n) => { const b = n[3](u, v), l = sm(0.7, 0.8, b) * sm(0.35, 0.55, n[1](u, v * 0.9)), s = 0.9 + 0.1 * n[2](u, v) - 0.13 * sm(0.45, 0.8, n[0](u, v)), k = lerp(s, 0.16, l); return [k, k * lerp(0.975, 0.92, l), k * lerp(0.93, 0.88, l)] }),
   [L.barkBeech]: g => bark(g, 13, (u, v, n) => { const sc = sm(0.72, 0.8, n[3](u, v)) * sm(0.4, 0.6, n[1](u, v)), li = sm(0.55, 0.75, n[1](u * 0.5, v * 2)), k = 0.6 + 0.22 * n[0](u, v) + 0.14 * n[2](u, v) + 0.06 * n[4](u, v) - 0.26 * sc + 0.1 * li; return [k * lerp(1, 0.93, li), k, k * lerp(0.92, 0.84, li)] }),
+  // Old cedar: long flat strips, a hand wide and taller than a badger, that part, cross and peel, with fine fibre running down them.
+  [L.barkCedar]: g => { const c = plates(91, 11, 2), f = plates(33, 34, 3); bark(g, 23, (u, v, n) => { const w = u + (n[0](u, v) - 0.5) * 0.16 + (n[1](u, v) - 0.5) * 0.025, [e, t] = c(w, v + (n[0](v, u) - 0.5) * 0.2), [e2, t2] = f(w + 0.02 * (n[1](u, v) - 0.5), v), d = sm(0.02, 0.3, e), d2 = sm(0, 0.22, e2), k = 0.36 + d * (0.3 + 0.16 * t) + (d2 - 0.6) * 0.13 * (0.4 + 0.6 * d) + (t2 - 0.5) * 0.1 + (n[5](w, v) - 0.5) * 0.14, grey = t * sm(0.4, 0.8, n[1](u, v * 0.5)); return [k * lerp(1.05, 0.98, grey), k * lerp(0.86, 0.95, grey), k * lerp(0.8, 0.93, grey)] }) },
   [L.barkPine]: g => { const c = plates(77, 9, 7); bark(g, 17, (u, v, n) => { const [e, t] = c(u + (n[0](u, v) - 0.5) * 0.1, v + (n[1](u, v) - 0.5) * 0.06), d = sm(0.02, 0.26, e), k = 0.56 + d * (0.17 + 0.18 * t) + (n[2](u, v) - 0.5) * 0.14 * d; return [k * 1.05, k * lerp(0.72, 0.84, d), k * lerp(0.66, 0.68, d)] }) },
 }
 /** Stored so that the sampler's sRGB decoding gives the plain number back. */
@@ -282,7 +284,7 @@ function thatch(g: G, r: R, shape: string, len: number, n: number) {
   g.fillStyle = code(0.3, 0, 0); g.fillRect(0, 0, S, S)
   for (let i = 0; i < n; i++) { const x = r() * S, y = r() * S, a = Math.PI + (r() - 0.5) * 3.4, l = len * (0.75 + 0.5 * r()), tone = 0.34 + 0.4 * (i / n) + 0.1 * (r() - 0.5), s0 = Math.floor(r() * 1e6); wrap(x, y, l * 1.1, (X, Y) => dab(g, rng(s0), shape, X, Y, a, l, tone)) }
 }
-const SOLID = new Set<number>([L.solid, L.barkOak, L.barkBirch, L.barkBeech, L.barkPine, L.moss, L.stone])
+const SOLID = new Set<number>([L.solid, L.barkOak, L.barkBirch, L.barkBeech, L.barkPine, L.barkCedar, L.moss, L.stone])
 export function paintLayers(): Uint8Array<ArrayBuffer> {
   const data = new Uint8Array(S * S * 4 * COUNT), c = sheet(S)
   // Painted upside down, so row 0 of the texture is the bottom of the picture and v points up.

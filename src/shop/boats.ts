@@ -28,7 +28,9 @@ function build(cloth: string, light: boolean) {
   for (let i = 0; i < 8; i++) { const a = i / 8, z = (i + 1) / 8, w = (t: number) => 0.1 * (1 - t * 0.35), d = (t: number) => 0.05 + 0.05 * Math.sin(Math.PI * t); s.use('cloth', cloth, { v: 0.03 }); s.quad([-w(a), 0.08 + a * 0.24, d(a)], [w(a), 0.08 + a * 0.24, d(a)], [w(z), 0.08 + z * 0.24, d(z)], [-w(z), 0.08 + z * 0.24, d(z)]) }
   g.add(b.mesh(uber), s.mesh(uberDouble)); g.name = 'shop:a boat of the village'; c.spaces.world.scene.add(g); return g
 }
+const launch = () => { const p = barkTest.paths[0]?.getPointAt(0.04); return p ? { x: p.x, z: p.z } : { x: basin.x, z: basin.z } }
 const steps = (): Step[] => [
+  { text: 'Set a bark boat on the channel', done: line() >= 0 || BASIN.kept.length > 0, at: launch() },
   { text: 'Write a line on the sail', done: line() >= 0, at: { x: basin.x, z: basin.z } },
   { text: 'Look in the village fountain', count: back() ? undefined : 'tomorrow', done: has('bo-read'), at: { x: FOUNTAIN.x, z: FOUNTAIN.z } },
   { text: 'Be on the pier when it is dark', count: dark() ? undefined : 'evening', done: has('bo-pier'), at: PIER }]
@@ -48,7 +50,7 @@ async function readTheirs() { if (busy) return; busy = true; try { const q = tod
 
 export function setupBoats(ctx: Ctx) {
   c = ctx; const V = (q: { x: number; z: number }, y: number) => new THREE.Vector3(q.x, y, q.z), use = (q: { x: number; z: number }, y: number, r: number, prompt: () => string | null, f: () => void) => ctx.interactables.add({ space: 'world', position: V(q, y), radius: r, priority: 1.3, prompt, interact: f })
-  leads.add({ id: 'boats', title: 'A boat with something written on it', status: () => has('bo-pier') ? 'done' : line() >= 0 || BASIN.n > 0 && BASIN.kept.length > 0 ? 'open' : 'hidden', at: () => ({ x: basin.x, z: basin.z }), steps })
+  leads.add({ id: 'boats', title: 'A boat with something written on it', who: 'Wick', status: () => has('bo-pier') ? 'done' : line() >= 0 || has('co-aloud') || BASIN.n > 0 && BASIN.kept.length > 0 ? 'open' : 'hidden', at: () => ({ x: basin.x, z: basin.z }), steps })
   use(basin, basin.y + 0.2, basin.r + 1.5, () => busy || line() >= 0 || !BASIN.kept.length ? null : 'Write on the sail', () => void write())
   use(FOUNTAIN, heightAt(FOUNTAIN.x, FOUNTAIN.z) + 0.7, FOUNTAIN.r + 1.3, () => busy ? null : back() && !has('bo-read') ? 'Look at your boat' : theirs() && !has('bo-day' + day()) ? 'Read the sail' : null, () => void (has('bo-read') ? readTheirs() : read()))
 }

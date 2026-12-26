@@ -72,6 +72,8 @@ These lines are in the game already. They are the reason to care whether the yea
 - *Is anybody there?* Wick: "Yes. Sorry. I was going to put more, but it's a small sail."
 - *Nothing is the matter.* Bettony, at your gate, out of breath, with a pie: "Are you all *right*, pet?"
 
+*Why:* Wick would like to say good morning to Barnaby. They both begin, both say sorry, and then it is the afternoon. "A boat wouldn't start again." You send one first, to see whether anybody answers; then Wick does, and Barnaby has it by the towels.
+
 *Built (`src/shop/boats.ts` on top of `src/play/bark.ts`).* Bettony answers on the sail and comes to it when you next talk; the boat is not followed down the rill, it is at the pier by dark.
 
 **For good:** they begin to send their own. One boat in the fountain any morning, each in its owner's cloth, and one line on it, never to anybody in particular. Marlow's has nothing on it. "It's a boat."
@@ -318,6 +320,7 @@ Whoever comes to the pump first is sent to the boat (*Find a wheel for the salt 
 | 5 | Take the floats to Marlow | "Five." He goes in, and comes out with the sixth. "Had it in the window. So they'd know the house." | |
 
 **For good:** six green lights on Marlow's jetty after dark, in order of size, whatever he does about it. "I put them back how I like them. In the morning they're in order." One small crab has moved.
+**Why:** six green lights on the river, and somebody on the bank counting: "Six. That's Marlow in." Nobody has counted Marlow in since. At the end Bettony does, aloud, before she knows it, and puts the kettle on.
 **The one who knew:** Pell saw them go by, and wrote it down: "Five lamps, green, going out. I wished them a good evening."
 
 #### Outward: `cottage`, "Half a map, in minutes"
