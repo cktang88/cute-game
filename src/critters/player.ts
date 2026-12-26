@@ -214,7 +214,7 @@ export function createPlayer(ctx: Ctx): Player {
     },
     turnTo(at) { if (sat || seatT >= 0 || carried) return; const dx = at.x - p.x, dz = at.z - p.z; if (Math.hypot(dx, dz) < 0.15) return; face = Math.atan2(dx, dz); turnFor = 0.7 },
     sit(at, y, back = false) {
-      seatBack = back;      seatAt.copy(at); seatAt.y -= 0.03 * api.look.size; seatYaw = y; sat = true; grounded = true; glide = swim = false; velocity.set(0, 0, 0); climbT = -1; busy = 0; face = null; turnFor = lungeT = 0; seatWay = []; still = 0; const dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz)
+      seatBack = back;      seatAt.copy(at); seatAt.y += 0.04 * api.look.size /* a seated body reaches seven centimetres below its own origin; three may sink in */; seatYaw = y; sat = true; grounded = true; glide = swim = false; velocity.set(0, 0, 0); climbT = -1; busy = 0; face = null; turnFor = lungeT = 0; seatWay = []; still = 0; const dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz)
       if (d > 3 || d < 0.12 && seatY) { p.copy(seatAt); prev.copy(p); position.copy(p); out.copy(p); yaw = y; seatY = 1; seatT = -1; rig.sit(true, seatBack); return }
       const s = Math.sin(y), c = Math.cos(y), front = dx * s + dz * c, side = dx * c - dz * s < 0 ? -1 : 1, go = (f: number, l: number) => new THREE.Vector3(at.x + s * f + c * l * side, 0, at.z + c * f - s * l * side)
       if (front < 0.2) { if (front < -0.25) seatWay.push(go(-0.1, 0.75)); seatWay.push(go(0.55, 0.6)) } seatWay.push(go(0.5, 0)); seatY = 0; seatT = 0; rig.sit(false)

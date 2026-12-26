@@ -1,12 +1,14 @@
 /** Living in it: doors, chairs, bed, fire, music, tea, and the business of arranging flowers. */
 import { lazyIcon } from '../ui/journal.ts'
 import * as THREE from 'three'
-import type { Ctx, Interactable, System } from '../core/types.ts'
+import type { Carry, CritterRig, Ctx, Interactable, System } from '../core/types.ts'
 import { otherSide } from '../core/record.ts'
 import { settings } from '../core/settings.ts'
 import { openMirror } from '../critters/index.ts'
 import type { Engine } from '../ui/audio/engine.ts'
-import { type Placed, batches, byU, furn, home, local, lookAgain, refresh, shownNow, swimTanks, toWorld, touch } from './home.ts'
+import { type Placed, batches, byU, furn, home, local, lookAgain, model, optsFor, refresh, shownNow, swimTanks, toWorld, touch } from './home.ts'
+import { bedspot, tailRoom } from '../critters/perch.ts'
+import { Build } from './geo.ts'
 import { zoneNow } from './light.ts'
 import { OPENINGS, SIDES, SPOTS, STAIR, ROOMS, inRoom, theirs, owned, room, roomAt, sideOrigin, toU, type RoomId } from './plan.ts'
 import { ceilAt } from './shell.ts'
@@ -16,7 +18,7 @@ import { hangSigns } from './signs.ts'
 import { flick, hangSwitches, nextSwitch, switches } from './switch.ts'
 import { expand, openPlan } from './rooms.ts'
 import { openCamera } from './photo.ts'
-import { boiling, putOn, taken, teaSetup, teaUpdate, warm, seatWay } from './tea.ts'
+import { boiling, putOn, taken, teaSetup, teaUpdate, warm, seatFor } from './tea.ts'
 export { eveningFalls, guestHere, guestLeft, guestSeat, onKettle, seatGuest, type Seat } from './tea.ts'
 import { dream, dreamsSetup, steeped } from './dreams.ts'
 import { journal } from '../ui/journal.ts'
@@ -61,9 +63,21 @@ function piano(dt: number) {
 }
 function pump() { const e = engine(); if (!play || !e) return; const n = play.tune.notes, now = e.ac.currentTime; const P = ctx.player.position, d = Math.hypot(P.x - play.x, P.z - play.z); play.out.gain.setTargetAtTime(1 / (1 + (d / 6) ** 2), now, 0.2); while (play.i < n.length && play.t0 + n[play.i][0] * play.tune.beat < now + 0.3) { const [b, m, l, g] = n[play.i++], t = play.t0 + b * play.tune.beat + Math.random() * 0.012, dur = l * play.tune.beat, f = hz(m); e.tone(t, { f, type: 'triangle', a: 0.003, d: 1.1 + dur, g: g * 0.2, out: play.out }); e.tone(t, { f: f * 2.003, a: 0.002, d: 0.5, g: g * 0.05, out: play.out }) } if (play.i >= n.length && now > play.t0 + play.tune.len * play.tune.beat) { music(null) } }
 // ---------------------------------------------------------------- sleeping
+/** Up onto the bed, sitting a moment, then back onto the pillow and under the blanket; and in the morning the same the other way about. */
+function toBed(p: Placed) {
+  const f = furn(p), P = ctx.player, size = P.look.size, from = P.position.clone(), yaw0 = P.yaw, q = bedspot(model(p), f.size, f.seats?.[0].y ?? Math.min(0.66, f.size[1] * 0.62), local(p, from.x, from.z)[0] < 0 ? -1 : 1, size), W = (x: number, y: number, z: number) => { const [a, b] = toWorld(p, x, z); return V(a, p.y + y, b) }, sit = W(q.x, q.top + 0.04 * size, q.hipZ), flat = W(q.x, q.y, q.z), E = (a: number, b: number, x: number) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
+  const b = new Build(), w = 0.78 * size, long = 0.68 * size, cover = b.mat(optsFor(f, p).cloth).soft(w, 0.4 * size, long, 0, 0, 0, { r: 0.17 * size, puff: 0.045, n: 14 }).done(), hold = new THREE.Group(); hold.add(cover); hold.position.copy(W(q.x, q.top - 0.06, q.z - long / 2 + 0.1)); hold.rotation.y = p.r; hold.visible = false; home.scene.add(hold)
+  let t = 0, out = -1, gone = false, breath = 0; const turn = Math.atan2(Math.sin(p.r - yaw0), Math.cos(p.r - yaw0))
+  const c: Carry = { sit: false, lie: false, asleep: 0, tilt: 0, eye: { at: W(q.x, q.top + 0.25, (q.hipZ + q.head[2]) / 2), dist: 2.5, pitch: 0.72, yaw: p.r + (q.x > 0 ? 0.5 : -0.5), always: true }, off() { gone = true; if (P.look.bag || P.look.hat || P.look.glasses) (P as unknown as { rig: CritterRig }).rig.setLook(P.look); hold.removeFromParent(); hold.traverse(o => { (o as THREE.Mesh).geometry?.dispose() }) }, at(dt, o) {
+    let k: number; if (out >= 0) { out += dt; k = Math.max(0, 1.9 - out) } else { t += dt; k = Math.min(1.9, t) } // one and the same way in and out
+    const up = E(0, 0.45, k), back = E(0.85, 1.75, k), a = out < 0 ? E(1.7, 2.3, t) : 1 - E(-0.9, -0.2, out - 0.9); c.sit = k > 0.2 && k < 0.95; c.lie = k >= 0.95; c.tilt = q.tilt * back; c.asleep = a
+    o.lerpVectors(from, sit, up); o.y += 0.3 * Math.sin(Math.PI * up) * (up < 1 ? 1 : 0); if (back) o.lerp(flat, back); breath += dt * 1.6; hold.visible = back > 0.3; hold.scale.set(1, E(0.3, 1, back) * (1 + 0.035 * a * Math.sin(breath)), 1); return yaw0 + turn * up } }
+  P.carry(c); if (P.look.bag || P.look.hat || P.look.glasses) (P as unknown as { rig: CritterRig }).rig.setLook({ ...P.look, bag: undefined, hat: undefined, glasses: undefined }) /* nobody goes to bed in those */; const until = async (s: number) => { while (!gone && t < s) await wait(40) }
+  return { until, async up() { await wait(500); out = 0; while (!gone && out < 1.9) await wait(30); if (!gone && P.carried === c) { P.carry(null); P.teleport(from.x, from.z, yaw0) } } }
+}
 async function sleep(p: Placed) {
-  const b = furn(p), f = document.getElementById('fade'), un = ctx.input.lock('sleep'), [x, z] = toWorld(p, 0, 0.1), h = ctx.clock.hour, nap = h > 6 && h < 17.5; ctx.player.sit(V(x, p.y + (b.seats?.[0].y ?? Math.min(0.66, b.size[1] * 0.62)), z), p.r); await wait(1100); f?.classList.add('on'); await wait(1300)
-  if (nap) ctx.clock.hour = h < 13 ? h + 2 : 20; else { if (h > 7) { ctx.clock.day++; ctx.clock.hour = 7; ctx.events.emit('day', { day: ctx.clock.day }) } else ctx.clock.hour = 7 } for (const q of home.items) if (furn(q).fire && !nap && q.id !== 'range') { q.off = true; touch(q) } home.relight = true; refresh(true); ctx.save.write(); await wait(700); f?.classList.remove('on'); un(); say(nap ? h < 13 ? 'Two hours, gone. No regrets.' : 'Evening. Somebody ought to see to the lamps.' : dream())
+  const b = furn(p), f = document.getElementById('fade'), un = ctx.input.lock('sleep'), h = ctx.clock.hour, nap = h > 6 && h < 17.5, bed = toBed(p); await bed.until(3.7); f?.classList.add('on'); await wait(1300)
+  if (nap) ctx.clock.hour = h < 13 ? h + 2 : 20; else { if (h > 7) { ctx.clock.day++; ctx.clock.hour = 7; ctx.events.emit('day', { day: ctx.clock.day }) } else ctx.clock.hour = 7 } for (const q of home.items) if (furn(q).fire && !nap && q.id !== 'range') { q.off = true; touch(q) } home.relight = true; refresh(true); ctx.save.write(); await wait(700); f?.classList.remove('on'); await bed.up(); un(); say(nap ? h < 13 ? 'Two hours, gone. No regrets.' : 'Evening. Somebody ought to see to the lamps.' : dream())
 }
 // ---------------------------------------------------------------- arranging finds
 export function arrange(p: Placed) {
@@ -98,7 +112,7 @@ function sync() {
     if (f.bed) { at(() => ctx.clock.hour > 6 && ctx.clock.hour < 17.5 ? ctx.clock.hour < 13 ? 'Have a nap' : 'Nap until the lamps are lit' : 'Sleep until morning', () => void sleep(p), 0.1); beds.push([mine[mine.length - 1], p]) }
     else if (f.use === 'piano') at(() => atPiano === p.u ? 'Stop playing' : 'Play something', () => { if (atPiano === p.u) leavePiano(); else sitAtPiano(p) }, 0.2)
     else if (f.use === 'bath') at(() => 'Get in', () => { const [x, z] = toWorld(p, -0.1, 0); ctx.player.sit(V(x, 0.36, z), p.r + Math.PI / 2); ctx.audio.play('splash', { volume: 0.5 }); warm.push({ x, y: 0.62, z, t: 40 }); say(pick(['The world can wait. It is good at it.', 'Too hot. Perfect.', 'You have taken off nothing, being mostly fur.'])) }, 0.1)
-    else if (f.seats?.length) at(() => taken(p.u) && f.seats!.length < 2 || ctx.player.state === 'sit' ? null : 'Sit down', () => { let b = f.seats![0], bd = 1e9; const P = ctx.player.position; for (const s of f.seats!) { const [x, z] = toWorld(p, s.x, s.z), d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; b = s } } const [x, z] = toWorld(p, b.x, b.z); chair = true; ctx.player.sit(V(x, p.y + b.y, z), seatWay(p, b), !f.bed && f.size[1] > b.y + 0.25 /* a back to lean on: the tail comes round the side */) }, 0, 0.45)
+    else if (f.seats?.length) at(() => taken(p.u) && f.seats!.length < 2 || ctx.player.state === 'sit' ? null : 'Sit down', () => { let b = f.seats![0], bd = 1e9; const P = ctx.player.position; for (const s of f.seats!) { const [x, z] = toWorld(p, s.x, s.z), d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; b = s } } const s = seatFor(p, b, ctx.player.look.size, tailRoom(ctx.player.look.species)); chair = true; ctx.player.sit(V(s.x, s.y, s.z), s.yaw, !f.bed && f.size[1] > b.y + 0.25 /* a back to lean on: the tail comes round the side */) }, 0, 0.45)
     if (f.fire) at(() => p.id === 'range' && (oven.loaf || ovenPrompt()) ? null : p.off ? 'Light the fire' : 'Put the fire out', () => { p.off = !p.off || undefined; touch(p); refresh(true); ctx.audio.play(p.off ? 'water' : 'craft', { volume: 0.6 }); if (!p.off) say(pick(['First match. Nobody saw, but still.', 'It catches. The room leans in.', 'Third match. We will say first.'])) }, 0.1, 0.9)
     else if (f.lamp && !f.use) at(() => p.off ? `Light the ${cap(f.name)}` : null, () => { p.off = undefined; touch(p); refresh(true); ctx.audio.play('ui-click') }, -0.05, 0.6), f.kind !== 'ceiling' && at(() => p.off ? null : `Put out the ${cap(f.name)}`, () => { p.off = true; touch(p); refresh(true); ctx.audio.play('ui-click', { pitch: 0.7 }) }, -0.05, 0.4)
     if (f.use === 'gramophone') at(() => otherSide.label?.() ?? (songs.now?.asked ? 'Next song' : 'Choose a record'), () => { if (otherSide.label?.()) otherSide.turn!(V(p.x, p.y + 0.55, p.z)); else if (songs.now?.asked) songs.next(); else journal.open('songs') }, 0.2)
