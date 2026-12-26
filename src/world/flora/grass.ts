@@ -126,6 +126,9 @@ vec3 gN; vec4 bladePos(){
   vec3 tip = mix(gc*vec3(1.42,1.2,1.12), vec3(.5,.46,.2), .24*(1.-m.a)); tip = mix(tip, vec3(.62,.5,.23), dry*.42); tip *= mix(vec3(.74,.93,1.12), vec3(1.2,1.06,.8), ch)*mix(.82,1.15,aRnd.w);
   vec3 root = gc*mix(mix(vec3(.36,.47,.46), vec3(.62,.68,.55), thatch), vec3(.72,.8,.78), max(far,m.b*.6));
   if (uSward > .5) { root = gc*vec3(.4,.52,.48); tip = mix(gc*mix(vec3(.9,1.05,.95),vec3(2.15,1.75,1.15),aRnd.x*aRnd.x), tip, .3); }
+  #ifdef WIDE
+  if (away) { tip = mix(tip, gc*1.18, uSward*.6); root = mix(root, gc*vec3(.8,.88,.84), mix(.6, .75, uSward)); }   // on short downland turf a tuft starts in the ground's own colour
+  #endif
   vG = mix(root, mix(tip, gc*1.12, far*.75), pow(t, mix(uSward > .5 ? .75 : 1.55,.7,far)));
   // Beyond the reach of real flowers a few blades carry their colours, so far banks still show drifts.
   vG = mix(vG, mix(vec3(.2,.15,.07), vec3(.5,.42,.2), t), step(.93,fract(aRnd.w*17.3+aRnd.x*5.1))*.7*(1.-far));   // last year's blades
