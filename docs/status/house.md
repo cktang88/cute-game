@@ -142,3 +142,8 @@ All exported from `src/house/use.ts`.
 - **A new room clears its doorway** (`makeWay()` in `place.ts`): what stood or hung there goes to the nearest place that fits, or into the bag, and the player is told. Old saves are cleared on loading.
 - **Light switches** (`switch.ts`): one by the way into every room that has lamps, placed by itself where no picture, cupboard or door prompt is in the way. E: ceiling lamp off, then everything off, then everything on. Fires are left alone.
 - **Gamepad**: arrows (and the stick) go about the catalogue and the bar once a button there has the focus; U and LT undo; C (Back) with something small in hand goes round the shelves; the help line names the pad's buttons while one is in use.
+
+## A fresh player, an empty house, no explanation (half an hour, 1500 petals given)
+Built a living room, a bedroom and a corner of the kitchen; hall left empty, no room added. Placing 8, furnishing as a whole 6 (no pictures in the catalogue: the tool's fault), looks of the house 8. Would come back.
+Stuck on: finding the bedroom, panels over the piece in hand, the outline. All fixed, see bugs.md H8 to H13.
+Wanted and not found: selling furniture, hiding the panels, finer sliding, a total for the room, larger paintings, a word on how petals are earned.

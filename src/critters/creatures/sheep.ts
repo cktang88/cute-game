@@ -7,6 +7,7 @@
  *   come down slowly from every jump, and it does instead of the umbrella.
  *   event 'sheep-home' { flock, home, of }, for each one that has come into the fold. There no gust lifts them any more.
  */
+import { press } from '../tread.ts'
 import * as THREE from 'three'
 import type { Ctx, Interactable } from '../../core/types.ts'
 import { heightAt, rng, waterAt } from '../../world/layout.ts'
@@ -123,7 +124,7 @@ export function createSheep(ctx: Ctx, o: SheepOptions) {
   let hot: Sheep | null = null; ctx.interactables.add(pickUp); ctx.interactables.add(setDown)
   /** 0 .. 1: a gust that travels over the heath with the wind */
   const gust = (x: number, z: number) => { const w = ctx.uniforms.uWind.value, l = w.length() || 1, t = ctx.time; return ss(0.62, 0.95, 0.5 + 0.5 * Math.sin((x * w.x + z * w.y) / l * 0.11 - t * 0.5 + 1.4 * Math.sin(t * 0.13))) * (o.windy?.() ?? 0.6) }
-  const land = (s: Sheep) => { const hard = -s.vy; s.air = false; s.vy = 0; s.squashV = -2.2 - hard * 1.6; if (hard > 0.4 && R() < 0.6) shed(s, 1 + Math.floor(R() * 2)); s.wait = Math.min(Math.max(s.wait, 0.4), 2.5) }
+  const land = (s: Sheep) => { const hard = -s.vy; s.air = false; for (const [q, e] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) press('hoof', s.x + (Math.cos(s.yaw) * 0.09 * q + Math.sin(s.yaw) * 0.13 * e) * s.size, s.z + (Math.cos(s.yaw) * 0.13 * e - Math.sin(s.yaw) * 0.09 * q) * s.size, s.yaw, 0.09 * s.size, 0.8); s.vy = 0; s.squashV = -2.2 - hard * 1.6; if (hard > 0.4 && R() < 0.6) shed(s, 1 + Math.floor(R() * 2)); s.wait = Math.min(Math.max(s.wait, 0.4), 2.5) }
   function update(dt: number) {
     if (ctx.space.id !== 'world') { group.visible = false; if (mine) { const s = mine; letGo(); s.x = s.gx; s.z = s.gz; s.y = ground(s.x, s.z) } return }
     const cam = ctx.cam.camera.position; group.visible = mine !== null || Math.min(Math.hypot(cam.x - o.x, cam.z - o.z) - o.r, o.fold ? Math.hypot(cam.x - o.fold.x, cam.z - o.fold.z) - o.fold.r : 1e9) < 90; if (!group.visible) { hot = null; return } dt = Math.min(dt, 0.05)

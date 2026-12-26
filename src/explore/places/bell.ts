@@ -64,6 +64,7 @@ export function hungBell(ctx: Ctx, p: Place, g: THREE.Group, G: number, H: numbe
     if (tuned() && has('hour')) { if (!mending.wait.bell?.()) valley.mend('bell'); return }
     ctx.ui.toast(!has('hour') ? 'The works that strike the hours. Its little hand has fallen to six. It has to be told the true hour, and only a sundial has that: there is one on Kite Overlook.' : T3() < 3 ? 'The works that strike the hours. The hammer has nothing to strike: the bell sits on the floor.' : 'The works that strike the hours. First the bell should have its note.', { kind: 'info' }) }, 2)
 
+  Object.assign(go, { tells: () => tuned() && has('hour') && !!mending.wait.bell?.() })
   const P = ctx.player.position, V = (x: number, y: number, z: number) => p.world(x, H + y, z), up = () => P.y > G + H - 1.4
   const parts: Part[] = [use(pull, () => T3() < 3, 'The bell hangs on that rope. Pull it, three times, and the bell goes up to its hook.'),
     use(slack, () => can() && off() > 0, 'Turn the ring at the bell\'s lip, and watch the fork: the less it shivers, the closer you are.', () => g), use(tight, () => can() && off() < 0, 'You have gone past it. Turn the ring the other way, from the other side of the bell.', () => g),

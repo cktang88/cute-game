@@ -55,7 +55,7 @@ function light(p: Piece, part: 'all' | 'L' | 'R', s: number, who = '', round?: L
 const POSTS = new Set(['long', 'jhumka', 'girandole', 'tassel', 'leaf'])
 /** What is worn close, above the paws. */
 const HIGH = new Set(['choker', 'torc', 'collar', 'riviere', 'bib', 'festoon', 'beads'])
-const WRIST: Record<string, number> = { mouse: 0.041 }
+
 const unit = (v: P3): P3 => { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l] }
 /** z points out along `n`, y as near to `up` as it can. */
 const facing = (n: THREE.Vector3, up: THREE.Vector3) => { const x = V().crossVectors(up, n).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, V().crossVectors(n, x), n)) }
@@ -140,7 +140,7 @@ function hang(root: THREE.Object3D, look: CritterLook) {
         // through the lowest edge of the ear that is clear of the head; then it swings out just as far as the head under it makes it
         const c = V(k * (e[0] + ((R.tipL as P3)[0] - e[0]) * 0.75), e[1] + ((R.tipL as P3)[1] - e[1]) * 0.75, e[2]); let A: THREE.Vector3 | null = null, side: THREE.Quaternion | null = null
         const flat = p.design === 'stud' || p.design === 'climber' || p.design === 'huggie'
-        if (eared) for (let a = -1.1; a < 0.9 && !A; a += 0.1) { const u = V(k * Math.cos(a), Math.sin(a), 0), q = ears.exit(c.toArray() as P3, u.toArray() as P3); if (skull.at(...q as P3) > 0.012 + fluff * 0.4) A = V(...q as P3).addScaledVector(u, -0.014) }
+        if (eared) for (let a = -1.1; a < 0.9 && !A; a += 0.1) { const u = V(k * Math.cos(a), Math.sin(a), 0), q = ears.exit(c.toArray() as P3, u.toArray() as P3); if (skull.at(...q as P3) > 0.022 + fluff * 0.5) A = V(...q as P3).addScaledVector(u, -0.022) }
         if (eared && A) { const f = b.field.ray([A.x, A.y, A.z + 0.3], [0, 0, -1]); if (f) A.z = f.p[2] - 0.002 }
         else { const f = b.field.ray([k * 0.7, y, e[2] + 0.03], [-k, 0, 0]); if (!f) continue; A = V(...f.p).addScaledVector(V(...f.n), fluff * 0.3 - 0.004); if (flat) side = facing(V(...f.n), V(0, 1, 0)) } // no ear to speak of: clipped to the feathers, or the skin, beside the face
         const s = p.design === 'climber' ? THREE.MathUtils.clamp(c.distanceTo(A) / 0.075, 0.55, eared ? 1 : 0.6) * 0.4 : eared ? 0.44 : 0.38, part = k > 0 ? 'L' : 'R', o = light(p, part, s), lobe = V(...(o.userData.lobe ?? [0, 0, 0]) as P3), pts = dots(o).map(v => v.sub(lobe).multiplyScalar(s)), yaw = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), k * 0.5), w = V(), q = new THREE.Quaternion()
@@ -162,10 +162,14 @@ function hang(root: THREE.Object3D, look: CritterLook) {
     }
     put('head', at, q, s, 'all', off)
   } else {
-    // on the left wrist, at its narrowest, where the paw keeps it from sliding off. In every pose the bent arm is much thinner there than it was modelled: measured on the bent skin (src/shop/dev/fit.mjs), not at rest
-    const e = V(...R.foreL as P3), h = V(...R.handL as P3), w = h.clone().sub(e).normalize(), up = w.clone().negate(), ring = p.form === 'ring', F = V(0.55, 0.45, 0.7), z = F.addScaledVector(up, -F.dot(up)).normalize().applyAxisAngle(up, 0.7), x = V().crossVectors(ring ? z : up, ring ? up : z)
-    const off = V(0, ring ? 0 : -0.16, 0), inside = dots(light(p, 'all', 0.15), () => true, 1200).map(v => ring ? Math.hypot(v.x, v.y) : Math.hypot(v.x, v.z)).sort((a, b) => a - b), r = inside[Math.floor(inside.length * 0.04)], k = ((WRIST[d.id] ?? 0.034) + 0.01 + paw * 0.3) / r
-    const g = put('foreL', h.clone().addScaledVector(w, -0.033).addScaledVector(z, 0.004), new THREE.Quaternion().setFromRotationMatrix(ring ? new THREE.Matrix4().makeBasis(x, z, up) : new THREE.Matrix4().makeBasis(x, up, z)), k, 'all', off); if (g && !ring) g.scale.y *= chained(p.form, p.design) || p.design === 'charm' ? 1.2 : 2.2
+    // round the left paw itself, which keeps its shape however the arm bends: a ring round the middle of it, a bracelet where it begins. Closed all the way round, with the fur coming up on both sides
+    const hp = d.parts.find(q => q.tag === 'hand' && q.a[0] > 0)!, H = V(...hp.a as P3), e = V(...R.foreL as P3), w = V(...R.handL as P3).sub(e).normalize(), up = w.clone().negate(), ring = p.form === 'ring', F = V(0.55, 0.45, 0.7), z = F.addScaledVector(up, -F.dot(up)).normalize().applyAxisAngle(up, 2.9), x = V().crossVectors(ring ? z : up, ring ? up : z)
+    const wide = (hp.r[0] + (hp.r[1] ?? hp.r[0]) + (hp.r[2] ?? hp.r[0])) / 3, back = wide * (ring ? -0.05 : 0.14), off = V(0, ring ? 0 : -0.16, 0), inside = dots(light(p, 'all', 0.15), () => true, 1200).map(v => ring ? Math.hypot(v.x, v.y) : Math.hypot(v.x, v.z)).sort((a, b) => a - b), r = inside[Math.floor(inside.length * 0.04)], c = H.addScaledVector(w, -back)
+    // measured on the skin that goes with this bone: where its middle is in that slice, and how wide it is
+    const bg = b.skins[0].attributes, hi = d.parts.find(q => q.tag === 'hand' && q.a[0] > 0)!.bone, sx = V().crossVectors(up, z), P: [number, number][] = [], v = V(); for (let i = 0; i < bg.position.count; i++) { v.fromBufferAttribute(bg.position, i).sub(c); if (Math.abs(v.dot(up)) > 0.009 || v.length() > 0.1) continue; let f = 0; for (let e = 0; e < 4; e++) if (bg.skinIndex.getComponent(i, e) === hi) f += bg.skinWeight.getComponent(i, e); if (f > 0.5) { const t = Math.hypot(f + (1 - f) * Math.cos(2.4), (1 - f) * Math.sin(2.4)); P.push([v.dot(sx) * t, v.dot(z) * t]) } } // when the arm hangs, the paw is turned 2.4 round against it (rig.ts) and the skin between them is wrung thinner
+    // a paw is not round, so neither is what goes round it
+    const span = (e: 0 | 1) => { if (P.length < 6) return [0, wide * 0.9]; const l = P.map(q => q[e]).sort((a, b) => a - b); return [(l[0] + l[l.length - 1]) / 2, (l[l.length - 1] - l[0]) / 2] }, [mx, ax] = span(0), [mz, az] = span(1), fit = (q: number) => (q * 0.97 + paw * (ring ? 0.2 : 0.45) + (ring ? 0 : 0.006)) / r, kx = fit(ax), kz = fit(az), k = (kx + kz) / 2; c.addScaledVector(sx, mx).addScaledVector(z, mz);
+    const g = put('handL', c, new THREE.Quaternion().setFromRotationMatrix(ring ? new THREE.Matrix4().makeBasis(x, z, up) : new THREE.Matrix4().makeBasis(x, up, z)), k, 'all', off); if (g) ring ? g.scale.set(kx, kz, k) : g.scale.set(kx, k * (chained(p.form, p.design) || p.design === 'charm' ? 1.1 : 1.5), kz)
   }
 }
 
@@ -173,13 +177,13 @@ const pressed = new Map<string, Body>()
 /** This animal's own copy of its coat, with how near each hair's root is to what is worn. The meshes share everything but that one number. */
 function press(root: THREE.Object3D, look: CritterLook, b: Body): Body | undefined {
   const key = [look.necklace, look.species, look.fluff, !!look.scarf].join(), had = pressed.get(key); if (had) return had
-  const soft = look.necklace!.startsWith('jw_earrings') ? 0.4 : look.necklace!.startsWith('jw_circlet') ? 0.8 : look.necklace!.startsWith('jw_belt') ? 0.85 : 1, cell = 0.04, grid = new Map<number, number[]>(), code = (x: number, y: number, z: number) => (Math.floor(x / cell) + 50) * 10000 + (Math.floor(y / cell) + 50) * 100 + Math.floor(z / cell) + 50, v = V(), M = new THREE.Matrix4(); let any = false
+  const soft = look.necklace!.startsWith('jw_earrings') ? 0.7 : look.necklace!.startsWith('jw_circlet') ? 0.8 : look.necklace!.startsWith('jw_belt') ? 0.85 : 1, cell = 0.04, grid = new Map<number, number[]>(), code = (x: number, y: number, z: number) => (Math.floor(x / cell) + 50) * 10000 + (Math.floor(y / cell) + 50) * 100 + Math.floor(z / cell) + 50, v = V(), M = new THREE.Matrix4(); let any = false
   root.traverse(o => { if (o.name !== 'shop:worn') return; o.traverse(q => { const m = q as THREE.Mesh; if (!m.isMesh) return
     M.identity(); let bone = false; for (let u: THREE.Object3D | null = (m as THREE.SkinnedMesh).isSkinnedMesh ? null : m; u && (!bone || (u as THREE.Bone).isBone); u = u.parent) { bone ||= !!(u as THREE.Bone).isBone; u.updateMatrix(); M.premultiply(u.matrix) }
     const p = m.geometry.attributes.position, step = Math.max(1, Math.floor(p.count / 3000)); for (let i = 0; i < p.count; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(M); const k = code(v.x, v.y, v.z); let l = grid.get(k); if (!l) grid.set(k, l = []); if (l.length < 240) l.push(v.x, v.y, v.z); any = true } }) })
   if (!any) return
   const near = (g: THREE.BufferGeometry) => {
-    const p = g.attributes.position, out = new Float32Array(p.count); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); let best = cell * cell; for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (let e = -1; e < 2; e++) { const l = grid.get(code(x + a * cell, y + c * cell, z + e * cell)); if (l) for (let j = 0; j < l.length; j += 3) best = Math.min(best, (l[j] - x) ** 2 + (l[j + 1] - y) ** 2 + (l[j + 2] - z) ** 2) } out[i] = soft * (1 - THREE.MathUtils.smoothstep(Math.sqrt(best), 0.014, cell)) }
+    const p = g.attributes.position, out = new Float32Array(p.count); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); let best = cell * cell; for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (let e = -1; e < 2; e++) { const l = grid.get(code(x + a * cell, y + c * cell, z + e * cell)); if (l) for (let j = 0; j < l.length; j += 3) best = Math.min(best, (l[j] - x) ** 2 + (l[j + 1] - y) ** 2 + (l[j + 2] - z) ** 2) } out[i] = soft * (1 - THREE.MathUtils.smoothstep(Math.sqrt(best), 0.01, 0.03)) }
     const o = (g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry ? Object.assign(new THREE.InstancedBufferGeometry(), { instanceCount: (g as THREE.InstancedBufferGeometry).instanceCount }) : new THREE.BufferGeometry()
     for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.setDrawRange(g.drawRange.start, g.drawRange.count); o.userData = g.userData; o.setAttribute('aPress', (p as THREE.InstancedBufferAttribute).isInstancedBufferAttribute ? new THREE.InstancedBufferAttribute(out, 1) : new THREE.BufferAttribute(out, 1)); return o
   }

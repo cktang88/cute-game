@@ -45,7 +45,7 @@ export function stepAside(c: THREE.Vector3, f: THREE.Vector3, zone: ZoneId, styl
 }
 const move = (v: { k: number; to: number }, dt: number) => { v.k += Math.sign(v.to - v.k) * Math.min(Math.abs(v.to - v.k), dt * 6) }
 export function fadeAside(dt: number) {
-  const U = HU.uAside.value, K = HU.uAsideK.value; let i = 0; for (const l of leaves) { move(l, dt); if (l.k > 0 && i < 2) { U[i].set(Math.min(l.ax, l.bx) - 0.11, Math.min(l.az, l.bz) - 0.11, Math.max(l.ax, l.bx) + 0.11, Math.max(l.az, l.bz) + 0.11); K.setComponent(i++, l.k * 1.01) } } for (; i < 2; i++) K.setComponent(i, 0)
+  const U = HU.uAside.value, K = HU.uAsideK.value; let i = 0; for (const l of leaves) { move(l, dt); if (l.k > 0 && i < 2) { const e = 0.02, w = 0.11, x = Math.abs(l.bx - l.ax) > Math.abs(l.bz - l.az) /* only the leaf: neither the frame it hangs in nor the wall and ceiling beyond it */; U[i].set(Math.min(l.ax, l.bx) - (x ? e : w), Math.min(l.az, l.bz) - (x ? w : e), Math.max(l.ax, l.bx) + (x ? e : w), Math.max(l.az, l.bz) + (x ? w : e)); HU.uAsideY.value.setComponent(i, l.h + 0.02); K.setComponent(i++, l.k * 1.01) } } for (; i < 2; i++) K.setComponent(i, 0)
   move(veil, dt); HU.uVeil.value.set(veil.x, veil.y, veil.z, veil.k * 1.01)
   move(stair, dt); U[2].set(STAIR.x0 - 0.02, STAIR.z0 - 0.3, STAIR.x1 + 0.13, STAIR.z1 + 0.2); K.z = stair.k * 1.01
 }

@@ -90,6 +90,8 @@ export function fixtures(r: Room): Obb[] { const out: Obb[] = []; if (r.id === '
 export function wallOf(p: Placed): Side | null { if (p.side) return p.side; const par = byU(p.p); if (par && furn(p).kind === 'wall') return wallOf(par); const f = furn(p); if (f.kind !== 'floor' || f.size[1] < 1.6) return null; const r = room(p.room), e = ext(p); for (const [s, d] of [['n', p.z - r.z0], ['s', r.z1 - p.z], ['w', p.x - r.x0], ['e', r.x1 - p.x]] as [Side, number][]) if (d < e.hz + 0.2 && Math.abs(Math.cos(p.r - SIDES[s].yaw)) > 0.9) return s; return null }
 // ---------------------------------------------------------------- drawing
 export const batches = new Map<string, { g: THREE.Group; live: THREE.Object3D[] }>(), LIVE = new THREE.Group(), SHELL = new THREE.Group()
+// The coarser versions of core/lod.ts round to four centimetres: nothing on an oak, but a cushion across the room looks like crumpled paper.
+LIVE.userData.lod = false
 export const keyOf = (p: Placed) => { let q = p; while (q.p && byU(q.p) && furn(q).kind !== 'wall') q = byU(q.p)!; return `${p.room}|${wallOf(q) ?? ''}` }
 export const touch = (p: Placed) => { home.dirty.add(p.room); home.relight = true }
 function rebuild(rid: string) {

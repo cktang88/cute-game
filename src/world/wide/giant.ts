@@ -73,4 +73,4 @@ function unpack(s: string) {
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = (i - 0.5) / 2, b = (j - 0.5) / 2, i0 = Math.floor(a), j0 = Math.floor(b), f = a - i0, g = b - j0, q = (bit(i0, j0) * (1 - f) + bit(i0 + 1, j0) * f) * (1 - g) + (bit(i0, j0 + 1) * (1 - f) + bit(i0 + 1, j0 + 1) * f) * g, k = j * NX + i; px[k * 2 + 1] = Math.round(q * 255); if (q > 0.5 && sd![k] < 0) got[limb[k]]++ }
   tex.needsUpdate = true; giantRev.n++
 }
-export function setupGiant(ctx: Ctx) { draw(); ctx.save.slice('giant', { save: () => ({ m: btoa(pack()), e: eye }), load: (d: { m: string; e: boolean }) => { unpack(atob(d.m ?? '')); setEye(!!d.e) } }) }
+export function setupGiant(ctx: Ctx) { draw(); ctx.save.slice('chalk', { save: () => ({ m: btoa(pack()), e: eye }), load: (d: { m: string; e: boolean }) => { unpack(atob(d.m ?? '')); setEye(!!d.e) } }) }

@@ -53,3 +53,9 @@ The swing: at rest the hero is a fifth of the picture's height; the higher the s
 | Saltings | The Long Flats | Look for shells at low tide. Some lie about, some live under the sand and spit when you walk softly past; dig there | One of each kind hangs on a driftwood arch and sounds in the wind: twelve kinds, twelve notes | Every tide lays new ones. One kind shows only at night, two only at the water's edge, one only after the Tide Mirror is mended. The arch says how to find the next |
 
 Check: `node src/play/dev/shells.mjs`.
+
+## The valley's threads (from `regions.md`)
+| Thread | State | Test |
+|---|---|---|
+| **Birds** | plays from first step to last: sit still in Hushwood > each bird leaves one feather where it stood, once > the crate on Kite Overlook puts it on your kite > with the owl's, by night and from 22 m up, R shows what an owl sees > six lights round the horizon, one for each land, named as you look at them. Lead "Seven feathers" from the first bird on. A cut up and a cut back; up there the lens only turns, slowly, by the player's own hand | `node src/play/dev/birds.mjs` |
+| Water, Scent, Songs, Lamplight, Pictures | single steps stand, not joined yet | |

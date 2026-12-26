@@ -9,7 +9,9 @@
  */
 import type { Emitter } from './events.ts'
 import type { SaveApi } from './types.ts'
-export interface Spot { x: number; z: number; /** its height, where that is the question: on the bridge, not under it */ y?: number; /** metres: a search area rather than a point */ r?: number; /** another space than the valley, e.g. 'house' */ space?: string }
+export interface Spot { x: number; z: number; /** its height, where that is the question: on the bridge, not under it */ y?: number; /** metres: a search area rather than a point */ r?: number; /** another space than the valley, e.g. 'house' */ space?: string; /** what one is looking for there. Every search area has one */ look?: Look }
+/** `say`: what it looks like and where it sits, 60 letters at most: 'Pale stones with a blue shine, low in grey rock'. `item`: its picture. `at`: where it really is; left out, the middle of the area. */
+export interface Look { say: string; item?: string; at?: { x: number; z: number; y?: number } }
 export interface Step { /** plain and short, a verb first: 'Clear the branches out of the race' */ text: string; done: boolean; /** '2 of 3' */ count?: string; at?: Spot | null; /** out of reach for now, and what is missing, with a way to come by it: '75 petals short. The stall, a notice, or Fennimore.' Such a lead is not picked for the player, and steps down when it gets so; empty once it can be done */ short?: string }
 export type LeadStatus = 'hidden' | 'new' | 'open' | 'done'
 export interface LeadDef {
@@ -20,17 +22,25 @@ export interface LeadDef {
   /** where it starts, and where to go when the current step has no place of its own */ at(): Spot | null
   /** all steps the player may know of by now, in order; the first that is not done is the current one */ steps?(): Step[]
 }
-export interface Lead extends LeadDef { state: LeadStatus; step: Step | null; spot: Spot | null; /** its letter has not been opened */ unread: boolean }
+export interface Lead extends LeadDef { state: LeadStatus; step: Step | null; spot: Spot | null; /** its letter has not been opened */ unread: boolean; /** a riddle's own ring (explore/site.ts), which gives its hints itself */ riddle?: boolean }
 const all = new Map<string, Lead>(), read = new Set<string>(), subs = new Set<() => void>()
 let events: Emitter | null = null, followed: string | null = null, /** the player said: nothing, thank you */ none = false, /** chosen for the player, not by them */ auto = false, key = '', t = 0, ready = false
 /** Those that were out of reach at the last look: one the player picks even so is left alone. */
 const stuck = new Set<string>(), can = (l: Lead) => !l.step?.short
 const rank = (l: Lead) => (l.state === 'open' ? 0 : l.state === 'new' ? 10 : 20) + (l.main ? 0 : 5)
+/** A search helps by itself: after 30 s inside the area it draws in around the thing, after 90 s it is the thing. Maps, light and card follow, for they all read `spot`. */
+const NEARER = 30, PLAIN = 90
+let sought = { key: '', t: 0 }
+function seek(l: Lead, dt: number) {
+  const s = l.spot, k = l.id + l.step?.text + l.step?.count; if (sought.key !== k) sought = { key: k, t: 0 }
+  if (!s?.r || l.riddle) return; const p = leads.here?.(), e = s.look?.at ?? s; if (p && (s.space ?? 'world') === p.space && Math.hypot(p.x - s.x, p.z - s.z) < s.r + 6) sought.t += dt
+  if (sought.t >= PLAIN) l.spot = { ...s, x: e.x, z: e.z, y: e.y, r: undefined }; else if (sought.t >= NEARER) l.spot = { ...s, x: e.x, z: e.z, r: Math.min(s.r, Math.max(5, s.r * 0.3)) }
+}
 const tell = () => subs.forEach(f => { try { f() } catch (e) { console.error('[leads]', e) } })
-function look() {
+function look(dt = 0) {
   const news: [string, LeadStatus][] = []
   for (const l of all.values()) try {
-    const s = l.status(), steps = s === 'open' || s === 'new' ? l.steps?.() ?? [] : []; l.step = steps.find(q => !q.done) ?? null; l.spot = s === 'open' || s === 'new' ? l.step?.at ?? l.at() : null; if (l.spot) l.spot = leads.nearer?.(l) ?? l.spot
+    const s = l.status(), steps = s === 'open' || s === 'new' ? l.steps?.() ?? [] : []; l.step = steps.find(q => !q.done) ?? null; l.spot = s === 'open' || s === 'new' ? l.step?.at ?? l.at() : null; if (l.spot) { const q = leads.nearer?.(l); l.riddle = !!q?.r; l.spot = q ?? l.spot }
     if (s !== l.state) { l.state = s; news.push([l.id, s]) } l.unread = s === 'new' && !!l.letter && !read.has(l.id)
   } catch (e) { console.error('[lead]', l.id, e) }
   const f = followed ? all.get(followed) : null; if (!f || f.state === 'done' || f.state === 'hidden') followed = null
@@ -38,12 +48,17 @@ function look() {
   stuck.clear(); for (const l of all.values()) if (!can(l)) stuck.add(l.id)
   if (auto && !none && f && !f.main && leads.list().some(l => l.main && l.state !== 'done' && can(l))) followed = null // a side job was only ever a stand-in
   if (!followed && !none) { auto = true; followed = (leads.list().find(l => l.main && l.state !== 'done' && can(l)) /* the story before a side job, even if its letter is still shut */ ?? leads.list().find(l => can(l) && (l.state === 'open' || l.state === 'new' && !l.unread)) ?? leads.list().find(l => l.main && l.state !== 'done'))?.id ?? null }
+  if (followed) seek(all.get(followed)!, dt)
   const k = [...all.values()].map(l => `${l.id},${l.state},${l.unread},${l.step?.text},${l.step?.count},${l.step?.short},${l.spot?.x},${l.spot?.z},${l.spot?.r},${l.spot?.space}`).join('|') + followed
   if (k === key) return; key = k; tell(); if (ready) for (const [id, state] of news) events?.emit('lead', { id, state })
 }
 export const leads = {
   /** The very thing to handle next, once the player is near enough to see it (explore/site.ts): the mark sits on it, not on the middle of its place. */
   nearer: null as null | ((l: Lead) => Spot | null),
+  /** Where the player is while free to look about, or null. Set by ui. */
+  here: null as null | (() => { x: number; z: number; space: string } | null),
+  /** 0: only what it looks like. 1: nearer. 2: the place itself. */
+  get hint() { return sought.t >= PLAIN ? 2 : sought.t >= NEARER ? 1 : 0 },
   add(d: LeadDef) { all.set(d.id, { ...d, state: 'hidden', step: null, spot: null, unread: false }) },
   get: (id: string) => all.get(id) ?? null,
   /** Under way first, then new; the main story before the rest. Without a state: everything that is not hidden. */
@@ -55,7 +70,7 @@ export const leads = {
   read(id: string) { read.add(id); if (!followed) none = false; look() },
   watch(f: () => void) { subs.add(f); f(); return () => { subs.delete(f) } },
   /** Ask everything again at once, instead of within half a second. */
-  refresh: look,
+  refresh: () => look(),
   setup(e: Emitter, save: SaveApi) {
     events = e
     save.slice<{ r: string[]; f: string | null; n: boolean; a?: boolean }>('leads', {
@@ -70,5 +85,5 @@ export const leads = {
     })
   },
   /** Called by main once everything is loaded, then each frame. The first look is silent: a loaded game announces nothing again. */
-  tick(dt: number) { if (!ready) { look(); ready = true; return } if ((t += dt) > 0.5) { t = 0; look() } },
+  tick(dt: number) { if (!ready) { look(); ready = true; return } if ((t += dt) > 0.5) { look(t); t = 0 } },
 }
