@@ -19,12 +19,12 @@ float kN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix
 vec3 knob(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), o = kH2(i + g) * .7 + .15; float d = length((g + o - f) * vec2(1., 1.12)); if (d < a){ b = a; a = d; id = kH(i + g + 7.); } else if (d < b) b = d; } return vec3(a, b, id); }
 float dome(vec2 p){ vec3 k = knob(p); return smoothstep(.02, .30, k.y - k.x); }
 vec3 flint(vec3 N){
-  float dist = length(cameraPosition - vW), near = 1. - smoothstep(9., 45., dist); vec2 q = vec2(vK.x, vK.y) * vec2(9.5, 11.); q.y += (floor(q.x * .13) * .37); bool cope = vK.y > .75;
+  float dist = length(cameraPosition - vW), near = 1. - smoothstep(9., 45., dist); vec2 q = vec2(vK.x + (kN(vK.xy * 2.3) - .5) * .16, vK.y + (kN(vK.xy * 2.1 + 9.) - .5) * .12) * vec2(9.5, 11.); q.y += (floor(q.x * .13) * .37); bool cope = vK.y > .75;
   vec3 k = knob(q); float d = smoothstep(.02, .30, k.y - k.x); float rind = smoothstep(.55, .8, kN(q * 1.7 + k.z * 9.));
   vec3 stone = mix(vec3(.155, .16, .17), vec3(.29, .295, .30), k.z); stone = mix(stone, vec3(.36, .27, .18), step(.86, k.z)); stone = mix(stone, vec3(.62, .60, .54), max(rind * .6, step(k.z, .13) * .7)); vec3 mortar = vec3(.40, .375, .32);
   vec3 c = mix(mortar, stone * (.75 + .35 * d), smoothstep(.12, .5, d)); c = mix(vec3(.33, .325, .315), c, max(near, .35));
   float e = .09; kBump = vec3(dome(q + vec2(e, 0.)) - d, dome(q + vec2(0., e)) - d, 0.) * near * .9;
-  if (cope){ float br = fract(vK.x * 4.6), gap = smoothstep(.0, .07, br) * smoothstep(1., .93, br), id = kH(vec2(floor(vK.x * 4.6), 3.)); c = mix(vec3(.30, .28, .25), mix(vec3(.27, .20, .16), vec3(.42, .33, .26), id), mix(.8, gap, near)) * (.85 + .3 * kN(vW.xz * 9.)); kBump = vec3(0.); }
+  if (cope){ float br = fract(vK.x * 4.6), gap = smoothstep(.0, .07, br) * smoothstep(1., .93, br), id = kH(vec2(floor(vK.x * 4.6), 3.)); c = mix(vec3(.30, .28, .25), mix(vec3(.27, .20, .16), vec3(.42, .33, .26), id), mix(.8, gap, near)) * (.7 + .3 * id + .3 * kN(vW.xz * 9.)); kBump = vec3((smoothstep(.75, 1., br) - smoothstep(.25, 0., br)) * .7, (kN(vK.xy * vec2(23., 31.)) - .5) * .6, 0.) * near; }
   float moss = smoothstep(.50, .72, kN(vW.xz * 1.3 + vW.y) * .7 + .3 * kN(vW.xz * 6.) + (cope ? .10 : -.06) + smoothstep(.35, .0, vK.y) * .22); c = mix(c, mix(vec3(.13, .17, .045), vec3(.30, .31, .10), kN(vW.xz * 14.)), moss * .85);
   c = mix(c, vec3(.60, .47, .16), smoothstep(.80, .88, kN(vW.xz * 3.7 + 11.)) * .55 * float(cope)); c *= mix(.62, 1., smoothstep(-.1, .32, vK.y)); kR = .92; return c;
 }`
@@ -48,25 +48,39 @@ function gate(p: Part, a: V3, b: V3, open: number, seed: number) {
 export function createDowns(ctx: Ctx) {
   const W = ctx.spaces.world, mat = flintMaterial(), wood = part(), n = RING.length
   WALLS.forEach((line, li) => {
-    const c = curve(line, 0.6), run: (readonly [number, number])[] = []; let P: number[] = [], A: number[] = [], I: number[] = [], along = li * 50, last: V3 | null = null
+    const c = curve(line, 0.4), run: (readonly [number, number])[] = []; let P: number[] = [], A: number[] = [], I: number[] = [], along = li * 50, last: V3 | null = null
     const flush = () => { if (!P.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aWall', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.name = 'flint wall'; m.castShadow = m.receiveShadow = true; W.scene.add(m); P = []; A = []; I = [] }
     const build = () => {
       const m = run.length; if (m < 5) { run.length = 0; return }
       const s0 = P.length / 3
       for (let i = 0; i < m; i++) { const [x, z] = run[i], a = run[Math.max(0, i - 1)], b = run[Math.min(m - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, h = wideHeight(x, z)
         along += i ? Math.hypot(x - run[i - 1][0], z - run[i - 1][1]) : 0; const old = smooth(0.62, 0.8, noise(along * 0.045 + li * 7, 5)), tall = 1 - 0.5 * old + (noise(along * 0.6, li) - 0.5) * 0.12, lean = (noise(along * 0.12, li + 4) - 0.5) * 0.14
-        for (const [u, y] of RING) { const Y = y > 0 ? y * tall : y, U = u + lean * Math.max(0, y) + (y > 0.1 && y < 0.7 ? (noise(along * 1.7, y * 9 + (u > 0 ? 3 : 0)) - 0.5) * 0.05 : 0); P.push(x - dz * U, h + Y, z + dx * U); A.push(along, y, u) }
+        for (const [u, y] of RING) { const Y = (y > 0 ? y * tall : y) + (y > 0.8 ? (noise(along * 4.4, u * 3 + li) - 0.5) * 0.11 : 0), U = u + lean * Math.max(0, y) + (y > 0.1 && y < 0.7 ? (noise(along * 1.7, y * 9 + (u > 0 ? 3 : 0)) - 0.5) * 0.05 : 0); P.push(x - dz * U, h + Y, z + dx * U); A.push(along, y, u) }
         if (i) for (let k = 0; k < n - 1; k++) { const v = s0 + (i - 1) * n + k; I.push(v, v + 1, v + n, v + 1, v + n + 1, v + n) }
-        if (i % 3 === 1 && i < m - 1) W.colliders.add({ kind: 'box', x, z, hx: 0.95, hz: 0.25, yaw: Math.atan2(-dz, dx), y0: h - 1, y1: h + tall - 0.05 }) }
+        if (i % 4 === 1 && i < m - 1) W.colliders.add({ kind: 'box', x, z, hx: 0.95, hz: 0.25, yaw: Math.atan2(-dz, dx), y0: h - 1, y1: h + tall - 0.05 }) }
       for (const [i, flip] of [[0, false], [m - 1, true]] as const) { const e = P.length / 3, b = s0 + i * n; for (let k = 0; k < n; k++) { P.push(P[(b + k) * 3], P[(b + k) * 3 + 1], P[(b + k) * 3 + 2]); A.push(along + (RING[k][0]), RING[k][1], 0) } for (let k = 1; k < n - 1; k++) { if (flip) I.push(e, e + k, e + k + 1); else I.push(e, e + k + 1, e + k) } }
       const f = run[0], e = run[m - 1], fh = wideHeight(f[0], f[1]), A0: V3 = [f[0], fh, f[1]]
       if (last && Math.hypot(last[0] - f[0], last[2] - f[1]) < 14 && roadDist((last[0] + f[0]) / 2, (last[2] + f[1]) / 2) < 2.7) gate(wood, last, A0, 1.75, 700 + li * 13 + m)
       last = [e[0], wideHeight(e[0], e[1]), e[1]]; run.length = 0
     }
-    for (const [x, z] of c) { if (free(x, z)) { run.push([x, z]); if (run.length > 90) { const keep = run[run.length - 1]; build(); flush(); last = null; run.push(keep) } } else build() } build(); flush()
+    for (const [x, z] of c) { if (free(x, z)) { run.push([x, z]); if (run.length > 130) { const keep = run[run.length - 1]; build(); flush(); last = null; run.push(keep) } } else build() } build(); flush()
   })
   // hurdles set in a ring for a flock that is somewhere else
   { const R = rng(515), cx = 222, cz = 420, r = 6.5, N = 13; for (let i = 0; i < N - 1; i++) { const a = i / N * 6.283, b = (i + 0.94) / N * 6.283, p = (w: number, y: number): V3 => { const x = cx + Math.cos(w) * r, z = cz + Math.sin(w) * r; return [x, wideHeight(x, z) + y, z] }
     for (const w of [a, b]) timber(wood, p(w, -0.3), p(w, 1.1), 0.045, 0.035, { sides: 7, segs: 3, rough: 0.16, seed: R() }); for (const y of [0.25, 0.45, 0.66, 0.9]) timber(wood, p(a, y), p(b, y + (R() - 0.5) * 0.05), 0.026, 0.022, { sides: 6, segs: 3, rough: 0.2, seed: R() }); const q = p((a + b) / 2, 0); W.colliders.add({ kind: 'box', x: q[0], z: q[2], hx: 1.4, hz: 0.12, yaw: -((a + b) / 2 + Math.PI / 2), y0: q[1] - 1, y1: q[1] + 1 }) } }
+  // somewhere to sit: by the first bend, and at the edge of the land with the coast in front
+  const flat = (x: number, z: number, y: number): V3 => [x, wideHeight(x, z) + y, z]
+  for (const [i, x, z, yaw] of [[0, 97, 394, -2.0], [1, 249, 586, 1.35], [2, 229, 421, 1.9]] as const) {
+    const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw), y0 = Math.max(...[-1, 1].map(s => wideHeight(x + rx * s * 0.7, z + rz * s * 0.7))), at = (u: number, y: number, f = 0): V3 => [x + rx * u + fx * f, y0 + y, z + rz * u + fz * f]
+    for (const u of [-0.62, 0.62]) { timber(wood, at(u, -0.5), at(u, 0.4), 0.17, 0.15, { sides: 10, segs: 4, rough: 0.12, seed: 0.3 + i + u }); timber(wood, at(u, 0.3, -0.2), at(u * 1.02, 0.98, -0.34), 0.05, 0.04, { sides: 8, segs: 3, square: true, rough: 0.1, seed: i + 0.1 }) }
+    timber(wood, at(-0.95, 0.44), at(0.97, 0.45), 0.2, 0.19, { sides: 10, segs: 8, flat: 0.28, rough: 0.09, seed: 0.7 + i, square: true }); timber(wood, at(-0.88, 0.86, -0.3), at(0.9, 0.84, -0.3), 0.1, 0.09, { sides: 8, segs: 8, flat: 0.35, rough: 0.12, seed: 0.9 + i, square: true })
+    W.colliders.add({ kind: 'box', x, z, hx: 0.95, hz: 0.25, yaw, y0: y0 - 1, y1: y0 + 0.5 }); const pos = new THREE.Vector3(...at(0, 0.5)); ctx.interactables.add({ space: 'world', position: pos, radius: 1.7, priority: -1, prompt: () => ctx.player.state === 'sit' ? null : 'Sit a while', interact: () => ctx.player.sit(pos.clone(), yaw, true) })
+  }
+  { // the beacon: three legs, a ladder and an iron basket that has been cold for seven years
+    const x = 233, z = 556, y = wideHeight(x, z), leg = (k: number, h: number): V3 => { const a = k * 2.0944 + 0.4, r = 1.35 * (1 - h / 5.4); return h < 0.1 ? flat(x + Math.cos(a) * r, z + Math.sin(a) * r, -0.4) : [x + Math.cos(a) * r, y + h, z + Math.sin(a) * r] }
+    for (let k = 0; k < 3; k++) { timber(wood, leg(k, 0), leg(k, 4.5), 0.13, 0.09, { segs: 6, rough: 0.12, seed: k + 0.2 }); for (const h of [1.2, 2.7]) timber(wood, leg(k, h), leg(k + 1, h + 0.1), 0.055, 0.05, { segs: 3, rough: 0.14, seed: k + h }); W.colliders.add({ kind: 'circle', x: leg(k, 0)[0], z: leg(k, 0)[2], r: 0.18 }) }
+    for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, p = (r: number, h: number): V3 => [x + Math.cos(a) * r, y + h, z + Math.sin(a) * r], q = (r: number, h: number): V3 => [x + Math.cos(a + 0.4488) * r, y + h, z + Math.sin(a + 0.4488) * r]; timber(wood, p(0.34, 4.35), p(0.62, 5.25), 0.024, 0.02, { sides: 6, segs: 2, rough: 0.05, seed: k }); for (const [r, h] of [[0.36, 4.4], [0.5, 4.85], [0.62, 5.24]]) timber(wood, p(r, h), q(r, h), 0.024, 0.024, { sides: 6, segs: 1, rough: 0.05, seed: k + h }) }
+    const R = rng(77); for (let k = 0; k < 9; k++) { const a = R() * 6.283; timber(wood, [x + Math.cos(a) * 0.4, y + 4.5 + R() * 0.3, z + Math.sin(a) * 0.4], [x - Math.cos(a) * 0.45, y + 4.75 + R() * 0.45, z - Math.sin(a) * 0.4], 0.06, 0.05, { sides: 7, segs: 3, rough: 0.2, seed: R() }) }
+  }
   addTimber(ctx, wood, 'gates')
 }

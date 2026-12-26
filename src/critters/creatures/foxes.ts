@@ -7,6 +7,7 @@
  *   f.wick(x, z)                                                  a clay lamp for them to light; { lit } tells whether it burns
  *   event 'fox-awake' { foxes, fox }, 'fox-lit' { foxes, wick, lit, of }
  */
+import { fourFeet } from '../tread.ts'
 import * as THREE from 'three'
 import type { Ctx, Interactable } from '../../core/types.ts'
 import type { Collider } from '../../core/types.ts'
@@ -133,11 +134,12 @@ export function createFoxes(ctx: Ctx, o: FoxOptions) {
       f.stuck = Math.hypot(f.vx, f.vz) < 0.2 ? f.stuck + dt : Math.max(0, f.stuck - dt * 0.3); if (f.stuck > 1.6) { /* over it, then */ f.stuck = 0; f.leap = 0.6; f.hop = 0 } }
     if (v) f.yaw += cl(wrap(a - f.yaw) * 7, -6, 6) * dt; const k = 1 - Math.exp(-dt * 7), fw = v * Math.max(0, Math.cos(wrap(a - f.yaw))) ** 1.5; f.vx += (Math.sin(f.yaw) * fw - f.vx) * k; f.vz += (Math.cos(f.yaw) * fw - f.vz) * k; return d
   }
+  const tread = foxes.map(f => fourFeet('paw', { size: 0.1 * f.size, stride: 0.2 * f.size, gauge: 0.05 * f.size, long: 0.13 * f.size }))
   function think(f: Fox, dt: number, night: number, i: number) {
     f.t += dt; const px = P.position.x - f.x, pz = P.position.z - f.z, pd = Math.hypot(px, pz) || 1e-3, pv = Math.hypot(P.velocity.x, P.velocity.z); f.joy = Math.max(0, f.joy - dt); f.wait -= dt
     // a breath arrives when it has been blown, not when the key goes down
     if (f.ny > 0 && (f.ny -= dt) <= 0) { f.warm = Math.min(1, f.warm + 1 / BREATHS + 0.01); f.squashV = 1; f.wait = 5; for (let k = 0; k < 5; k++) dot(f.x, f.y + 0.14, f.z, 0.35, 0.25, 1, 0.22, 1); for (let k = 0; k < 4; k++) dot(f.x + (R() - 0.5) * 0.2, f.y + 0.16, f.z + (R() - 0.5) * 0.2, 0.15, 0.5, 1.1, 0.045, 0); ctx.audio.play('nearer', { at: A.set(f.x, f.y, f.z), pitch: 0.8 + 0.25 * f.warm, volume: 0.35 }) }
-    f.use.position.set(f.x, f.y + 0.2, f.z)
+    f.use.position.set(f.x, f.y + 0.2, f.z); tread[i](f.x, f.z, f.yaw, f.mode !== 'sleep')
     if (f.mode === 'sleep') { f.vx = f.vz = 0; if (f.ny <= 0 && f.wait < 0) f.warm = Math.max(0, f.warm - dt * 0.035); if (f.warm >= 0.99 || night > 0.25 + 0.55 * ((f.seed * 5.7) % 1)) wake(f); f.heat += (0.1 + 0.75 * f.warm + 0.07 * Math.sin(f.t * 1.35) - f.heat) * (1 - Math.exp(-dt * 3)); return }
     f.heat += (1 - f.heat) * (1 - Math.exp(-dt * 1.4)); if ((f.spark -= dt) < 0) { f.spark = 0.25 + 0.5 * R(); dot(f.x - Math.sin(f.yaw) * 0.34, f.y + 0.4, f.z - Math.cos(f.yaw) * 0.34, 0.1, 0.35, 1.3, 0.04, 0) }
     if (f.mode === 'wake') { f.vx = f.vz = 0; if (f.t > 2.6) { f.mode = 'up'; f.wait = 0.5; f.goal = null } return }

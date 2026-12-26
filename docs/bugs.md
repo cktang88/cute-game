@@ -18,7 +18,7 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T10 | First step into the house with many lamps: an error, and the rest of that step (the right floor, the light, the greeting) is left out | Load `tools/saves/rich.json`, go in at once | 2 | house | fixed in `light.ts`; `tools/growth.mjs` goes in and out |
 | T11 | Every walk to an outer land and back leaves shapes and picture sheets on the graphics card: 9 shapes and 8 textures a round, without end | Elderwood or the shore and home, many times | 2 | world | fixed: `lands.ts` gives back the sheets and the shapes they were taken from; `tools/growth.mjs`, 5 rounds level |
 | T12 | The chosen metal, when there is none of it, is pale writing on pale ground and cannot be read | First visit to Ansel's bench: Silver | 3 | jewelry | fixed: dark writing and a thick edge |
-| T13 | A place or thing first seen in the last three minutes before midnight breaks its page of the Notes for good: it is kept as hour 24.0, which had no name | Walk to a new place at 23:58, open Notes, Places | 1 | ui | fixed in `dom.ts`, saves with it too; `tools/reopened.mjs` |
+| T13 | A place or thing first seen in the last three minutes before midnight breaks its page of the Notes for good: it is kept as hour 24.0, which had no name | Walk to a new place at 23:58, open Notes, Places | 1 | ui | the same as U19; `tools/reopened.mjs` opens every page |
 | T14 | The task you chose to follow is swapped for the puzzle's own when the game is opened again beside a puzzle | Stand at the Listening Stones, follow another task, reload | 2 | explore | fixed in `site.ts`; `tools/reopened.mjs` |
 
 ## Gathering
@@ -31,7 +31,7 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | 5 | The letter sends you to bed with plants still dry | Plant four, water one | 2 | gather | fixed: it counts them |
 | 6 | The Saltings' finds (oysters, glass, salt, samphire, carnelian) are gone since the country grew | ?wide, walk the flats | 2 | gather | fixed: they are sought along the coast wherever it lies, and never under what others built, `tools/shoretest.mjs` |
 | 7 | Standing by a crystal the key picks up driftwood or reeds | An aquamarine on the lake shore | 2 | gather | fixed: a crystal comes first |
-| 8 | Rare finds are passed at 2 to 17 m without being seen | A walk with raised luck | 3 | gather | open, a matter of looks, after the bug pass |
+| 8 | Rare finds are passed at 2 to 17 m without being seen | A walk with raised luck | 3 | gather | changed: light, hummock, wings that fetch you; a new player is walking |
 | 9 | E picks flowers when you walk up to somebody who stands among them | Isolde at half past ten, from 3 m | 2 | gather | fixed: with a person a few steps in front of you the meadow is silent |
 
 ## Sound
@@ -89,6 +89,7 @@ Found by `tools/wander.mjs`, which plays at random with real keys and a real mou
 | M15 | Between a small table and a wall the hero is squeezed into the wall, or carried backwards | House, x -9.6 z 2.4 | 2 | critters | fixed, `tools/pockets.mjs`, `tools/wander.mjs` |
 | M16 | Landing on furniture, the hero is eased off it for half a second and may face the other way | Jump on to a chair in the house | 3 | critters | open, small |
 | M17 | In the first 20 seconds the picture stands still whenever a neighbour of a new kind appears, up to 1.4 s at a time | Load on a slow computer, look at the village | 1 | critters | fixed: bodies are built by a worker from the start, `tools/bodies.mjs` |
+| M18 | At Glimmer Grotto the hero walks into the great outer stones and is gone from the picture | Walk round the outside, about x -132 z -143 | 1 | explore, `src/explore/places/stone.ts` | open, fix tried and measured: the outer ring has no solid. With `p.solo(x, z, s * .86)` for ring 2, hidden views fell from 7 of 24 to 0 of 40 (measured with `p.solid`). `tools/seen.mjs grotto` |
 ## Interface
 
 Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).
@@ -113,6 +114,12 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U16 | Notes opens on the letters, so two buttons of the bar look like one | A letter unread, press J | 3 | ui, found by the second fresh player | fixed: Notes opens the page last read; on a gamepad, which has one button for both, still the letters |
 | U17 | The portraits of Marlow and Sable wear other clothes than they do | Talk to either | 3 | ui, found by the second fresh player | fixed, laid side by side |
 | U18 | A task at home says only "At home" or a distance, not the room | At home, a task in another room | 2 | ui, found by the second fresh player | better: "In the kitchen" for tasks that give a spot inside the house; "Above you" where a spot gives its height (`Spot.y`, new) |
+| U19 | A page of the notes never opens again after something is found just before midnight | A first find at hour 24 | 1 | ui, found by shop's monkey | fixed, and saves that have one heal |
+| U20 | A long line in a very low window could not be read to its end nor passed | A talk in a window about 300 high at large letters | 2 | ui | fixed: a line takes twelve presses at most |
+| U21 | "Somewhere here" says neither what to look for nor where | Look for the moonstone | 1 | ui with shop and explore, found by the second fresh player | fixed: picture, looks and side at once; after 30 s in the ring it draws in, after 90 s the exact place (`Look` in core/leads.ts) |
+| U22 | A key is shown that does nothing ("The ropes want somebody who knows a knot"), or a hold is not said (Teasel's tea) | The bridge before Marlow comes | 2 | ui, found by the second fresh player | fixed: `tells` in core/types.ts shows words without a key; the bar of acts says Hold. `node tools/honest.mjs` tries every prompt |
+| U23 | E picks flowers when one looks at a neighbour among them | Isolde in the lavender, from 2.5 m | 2 | ui in shop's folk.ts | fixed: who is looked straight at answers from 3.3 m |
+| U24 | "Houses" is not understood | The bar | 2 | ui with house | now "Move house"; four pictures, one wide button each, "You live here"; told once after the first choice |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
@@ -127,6 +134,13 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H5 | A small thing bought with the keys goes on top of the tallest cupboard, where nobody sees it | Decorate in the kitchen, Enter on the stockpot, Enter | 2 | house | fixed: tables and counters first, and whatever was just put down stays outlined and named; `cases.mjs "small thing"` |
 | H6 | On a gamepad nothing in the catalogue, the bar or Your homes can be reached while decorating, there is no undo, and the help names keys | Decorate with a pad | 1 | house | fixed, `src/house/dev/pad.mjs`: walk, switch, buy, undo, put away, move house |
 | H7 | The game hitches in the first minute, up to 0.6 s at a time, while the house is furnished unseen | Begin, walk about the green | 2 | house (found by world) | better: piece by piece, paintings stroke by stroke, quiet frames in between and more of them while walking; the longest single one is a third of what it was. Measured without a graphics card |
+| H8 | Cushions and bedding look like crumpled paper from across the room, worst on low | Buy a sofa, stand 5 m off | 1 | house | fixed: furniture is left out of the automatic coarser shapes (4 to 14 % more triangles indoors) |
+| H9 | A hole in ceiling and wall, floor to ceiling, whenever an open door steps out of the way | Stand behind the bedroom door | 1 | house | fixed: only the leaf goes |
+| H10 | The rooms plan says a room is yours and not how to get there | Rooms, choose the bedroom | 2 | house | fixed: Go there, and Look at it while decorating |
+| H11 | From above, the room lies askew and a third of it is under the catalogue | B, T | 2 | house | fixed: square, whole, clear of the catalogue |
+| H12 | The outline of a chosen bed lies across it, so the bed seems to float; the animal's shadow stays while decorating; Sit down is offered to somebody sitting; no way to wait for evening | B, click a bed | 3 | house | fixed; an afternoon nap now lasts until the lamps are lit |
+| H13 | tools/player.mjs: every catalogue picture is a broken image | any fresh player | 2 | house | fixed: the tool made the pictures while drawing was off. Never seen by real players |
+| H14 | Flames of a stove hang in the air while the stove fades out of the camera's way | Stand behind the range | 2 | house (found by baking) | fixed |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 
@@ -232,7 +246,7 @@ Found by `src/bake/dev/hunt.mjs` (all eighteen bakes with real mouse, keys, both
 | B1 | Esc on the last picture throws the finished bake away: a loaf is dough again, a pie or jam was never made | Bake a pie, look at it, Esc instead of the button | 1 | baking | fixed: it is baked and yours, `hunt.mjs all esc`. |
 | B2 | Enter does nothing while baking; the button wants Tab first | Knead with Space, press Enter | 2 | baking | fixed in the kitchen, `hunt.mjs all keys`; the cafe's own counter told |
 | B3 | The baking page jumps to the top when one chooses how many | Scroll down, press 2 | 2 | baking | fixed, `upset.mjs`; the keyboard keeps its button too |
-| B4 | Somebody buys while the stall's page is open; "Take it back" then gives the goods back as well as the petals, and "Put out another" loses one | Open the page while a customer is thinking, wait for the sale, press it | 1 | shop | open, told; `counted.mjs` fails until then |
+| B4 | Somebody buys while the stall's page is open; "Take it back" then gives the goods back as well as the petals, and "Put out another" loses one | Open the page while a customer is thinking, wait for the sale, press it | 1 | shop | fixed in dbba78b, the same fault as S2; `counted.mjs` passes |
 | B5 | An error in the lamps of the house when a big save goes in | `upset.mjs`, `rich.json`, straight into the house | 3 | house | open, told; seen only when the test puts the player in directly, not tried through the door |
 
 ## Shop, neighbours and the story
@@ -243,14 +257,17 @@ Two saves of older builds (yesterday noon, four days old; midnight, four days ol
 |---|---|---|---|---|---|
 | S1 | The purse goes below nothing | Nettle's cart, a button pressed again before the cart is drawn anew | 1 | shop | fixed: money leaves the purse in one place only, `chaos.mjs 12` |
 | S2 | A piece is sold and also taken back: one more than there was, and paid for | Have the stall's panel open when a customer buys that very piece, "Take it back" | 1 | shop | fixed: the panel looks again; it is drawn anew when something is sold |
-| S3 | A wish on the board can be paid twice | Two presses on the thing given | 1 | shop | fixed, by reading |
+| S3 | A wish on the board can be paid twice | Two presses on the thing given | 1 | shop | fixed, `play.mjs sound` |
 | S4 | The circlet for Isolde sold or given away: the list says to weave white lavender one has no longer, and not where it comes from | Third order, sell the circlet | 2 | shop | fixed: it goes back to growing one, `play.mjs leads` |
-| S5 | A save from an older build has no place for what came since, or has it as another kind | Load one | 1 | shop | fixed: every part is made whole on loading; never seen to break, found by reading |
-| S7 | The page closed while Pell looks at the turned light: never a slip for it | `?wide`, reload in that talk | 2 | shop | fixed, by reading |
+| S5 | A save from an older build has no place for what came since, or has it as another kind | Load one | 1 | shop | fixed: every part is made whole on loading; `play.mjs sound` |
+| S7 | The page closed while Pell looks at the turned light: never a slip for it | `?wide`, reload in that talk | 2 | shop | fixed, `play.mjs sound` |
 | S6 | After Osric's visit is broken off as he sits down, the camera stays on his chair | Only by a move out of the house in the first second | 3 | shop | fixed, `break.mjs guest` |
 | S8 | The moonstone is not found: a wide circle, and no word of what it looks like | Third day, fresh player | 2 | shop | changed: "milky blue", and once one is there the mark sits on the nearest rock that holds one; not played again by a stranger yet |
 | S9 | "Talk to Marlow on the bridge", "Here", and he is above; "Put the kettle on at home" does not say in which room | Fresh player | 2 | shop | fixed: the height and the room are given |
 | S10 | "The box by your door" is ticked and nobody says why | First sale | 3 | shop | fixed: a line says so |
 | S11 | Pell's evening scene throws when one is taken far away in the middle of it | `break.mjs pell` | 3 | shop | fixed |
+| S12 | Since the wide country is on for everybody, a letter and two neighbours send one to Elderwood, where the road is barred | Day 4, Pell met | 1 | shop | fixed: Hobday, his letter and all talk of him wait for the road |
+| S13 | An old save with a broken entry for a neighbour stops the talk with them | `play.mjs sound` | 2 | shop | fixed |
+| S14 | Turf cleared from the chalk hare is forgotten on reload: two things are saved under the name 'giant' | Clear some, reload | 1 | wide country | told; `play.mjs hare` fails until then |
 
 Tried and sound: every scene (the Evening, the dance, Osric at the door, two people meeting; Pell and Hobday with `?wide`) with every key, Esc ten times, midnight, five in the morning, going home, going far away and loading in the middle; the page really closed in the Evening, the dance, the search for Barnaby, a purchase and a customer. The Evening, left before the dance has lasted eight seconds or closed with the page, is held again: as meant.

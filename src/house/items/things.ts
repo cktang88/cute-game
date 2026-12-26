@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { M } from '../mats.ts'
+import { HU, M, PARS } from '../mats.ts'
 import { FURN, Build, S, tint, glow, def, splay, square, turned, knob, pull, panel, drawer, books, pot, leaf, leafGeo, ring, rng, throwCloth, drape, type Opts, type Surf, type V3, type Hold } from './kit.ts'
 type T = (b: Build, o: Opts) => void
 const TAU = 6.28318
@@ -107,9 +107,9 @@ cur('music-box', 'Music box', 'Midnight', 'small', [0.18, 0.13, 0.13], 48, 'Play
 cur('folding-screen', 'Folding screen', 'Midnight', 'floor', [1.5, 1.65, 0.4], 135, 'Hides whatever you have not finished.', (b, o) => { for (let i = 0; i < 4; i++) { b.push((i - 1.5) * 0.36, 0, 0, { ry: (i % 2 ? 1 : -1) * 0.38 }); b.mat(o.wood).box(0.03, 1.65, 0.026, -0.185, 0, 0).box(0.03, 1.65, 0.026, 0.185, 0, 0).box(0.36, 0.04, 0.024, 0, 1.6, 0).box(0.36, 0.04, 0.024, 0, 0.08, 0); b.mat(o.cloth).box(0.35, 1.5, 0.01, 0, 0.11, 0, { b: 0.002 }); b.pop() } }, { wood: 'black', cloth: 'dvine' })
 // ---------------------------------------------------------------- fireside
 const flames = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), flameMat); m.userData.live = true; m.name = 'fire'; m.renderOrder = 4; return m }
-export const flameMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 } }, vertexShader: 'varying vec2 vU; void main(){ vU=uv; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); vec2 s=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz)); vec4 u=modelViewMatrix*vec4(0.,position.y,0.,1.); u.x+=position.x*s.x; gl_Position=projectionMatrix*u; }',
-  fragmentShader: `uniform float uTime; varying vec2 vU; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-void main(){ vec2 p=vU; float t=uTime; p.x+=(n(vec2(p.x*3.,p.y*2.5-t*1.7))-.5)*.34*p.y; float w=0.; for(int i=0;i<4;i++){ float k=float(i), c=.2+k*.2, ht=.5+.42*n(vec2(k*3.1,t*1.1+k)); float d=abs(p.x-c-.03*sin(t*2.+k*2.))/(.15*(1.-p.y/ht)+.001); if(p.y<ht) w=max(w,(1.-smoothstep(.35,1.,d))*(1.-p.y/ht*.55)); }
+export const flameMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: HU as any, vertexShader: 'varying vec2 vU; varying vec3 vHW; void main(){ vU=uv; vHW=(modelMatrix*vec4(position,1.)).xyz; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); vec2 s=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz)); vec4 u=modelViewMatrix*vec4(0.,position.y,0.,1.); u.x+=position.x*s.x; gl_Position=projectionMatrix*u; }',
+  fragmentShader: `${PARS} varying vec2 vU; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+void main(){ hCut(-.02,-1.); /* goes when its stove goes */ vec2 p=vU; float t=uTime; p.x+=(n(vec2(p.x*3.,p.y*2.5-t*1.7))-.5)*.34*p.y; float w=0.; for(int i=0;i<4;i++){ float k=float(i), c=.2+k*.2, ht=.5+.42*n(vec2(k*3.1,t*1.1+k)); float d=abs(p.x-c-.03*sin(t*2.+k*2.))/(.15*(1.-p.y/ht)+.001); if(p.y<ht) w=max(w,(1.-smoothstep(.35,1.,d))*(1.-p.y/ht*.55)); }
 w*=smoothstep(0.,.06,p.y+.03)*(.75+.5*n(vec2(p.x*8.,p.y*6.-t*3.5))); vec3 c=mix(vec3(1.,.22,.03),vec3(1.,.66,.22),smoothstep(.2,.75,w)); c=mix(c,vec3(1.,.93,.7),smoothstep(.72,1.05,w)); gl_FragColor=vec4(c*w*2.6,w);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
