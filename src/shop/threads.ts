@@ -75,7 +75,7 @@ const tells = (b: Body, q: Teller) => q.who === b.v.id
 
 export function setupThreads(ctx: Ctx) {
   const crate = () => flown.crate ? { x: flown.crate.x, z: flown.crate.z } : { x: 116, z: -170 }
-  leads.add({ id: 'kites', title: 'Something on a long string', who: 'Dorrit', at: crate, status: () => KITE.rounds ? 'done' : KITE.mine || begun('kite') ? 'open' : 'hidden', steps: () => [{ text: 'Follow the bows up to the kites', done: !!KITE.mine || S.did.includes('th-up'), ...nextBow(crate()) }, { text: 'Make a kite out of the crate', done: !!KITE.mine, at: crate() }, { text: 'Fly it higher than twelve metres', done: KITE.high > 12 }, { text: 'Steer it through seven hoops', done: KITE.rounds > 0 }] })
+  leads.add({ id: 'kites', title: 'Something on a long string', who: 'Dorrit', at: crate, status: () => KITE.flew || KITE.rounds ? 'done' : KITE.mine || begun('kite') ? 'open' : 'hidden', steps: () => [{ text: 'Follow the bows up to the kites', done: !!KITE.mine || S.did.includes('th-up'), ...nextBow(crate()) }, { text: 'Make a kite out of the crate', done: !!KITE.mine, at: crate() }, { text: 'Let it fly', done: KITE.flew }] })
   // before anything else they have to say about bridges and mills: this may be the only time you ask them today
   news.unshift((c, b) => {
     if (!toldOne(c, b.v.id)) for (const th of tellable(c)) { const q = th.tellers.find(q => tells(b, q)); if (!q) continue

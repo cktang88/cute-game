@@ -129,7 +129,7 @@ function chair(ctx: Ctx) {
 }
 /** While one rides there is only the hill: card, map and menu go, and are back when one has stood for two seconds. */
 let ridden = 0; export const clear = (on: boolean) => { if (!on) ridden = 0; document.documentElement.classList.toggle('play-ride', on) }
-{ const s = document.createElement('style'); s.textContent = '.leadline, .mini, .hud-top, .menubar { transition: opacity .6s } .play-ride .leadline, .play-ride .mini, .play-ride .hud-top, .play-ride .menubar, .play-ride .hint, .play-look .pl-bar { opacity: 0 !important; pointer-events: none !important }'; document.head.append(s) }
+{ const s = document.createElement('style'); s.textContent = '.leadline, .mini, .hud-top, .menubar { transition: opacity .6s } .play-ride .leadline, .play-ride .mini, .play-ride .hud-top, .play-ride .menubar, .play-ride .hint, .play-look .pl-bar, .play-look .vb-layer { opacity: 0 !important; pointer-events: none !important }'; document.head.append(s) }
 /** Trees, posts, huts: set beside them; gives the way out. */
 const bo = { x: 0, z: 0 }
 function bump(ctx: Ctx) {

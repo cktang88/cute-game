@@ -58,6 +58,7 @@ export interface ItemDef {
   desc: string
   /** Base sale price in petals (the currency). 0 = cannot be sold. */
   value: number
+  /** a thing you made yourself: said in the bag in place of where it was first found */ made?: string
   rarity: 0 | 1 | 2 | 3
   color: string
   /** Builds a new model, ~1 unit on its longest side unless it is furniture (real metres), origin at the bottom centre. */

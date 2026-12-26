@@ -41,8 +41,9 @@ function put(ctx: Ctx) { const b = Q.b!, y = ctx.spaces.world.groundAt(Q.x, Q.z,
 function take(ctx: Ctx) { const c = Math.cos(S.yaw), s = Math.sin(S.yaw), right = (Q.x - S.x) * -c + (Q.z - S.z) * s; Object.assign(Q, { held: true, side: right > 0 ? -1 : 1, k: 0, m: 0, said: 0, wait: 0.6 }); ctx.audio.play('place', { at, volume: 0.5 }); setTimeout(() => say(ctx, Q.w?.ask ?? ''), 500) }
 function letGo(ctx: Ctx, quietly = false) {
   if (!Q.held) return; Q.held = false; Q.rest = 7; const far = Q.m > 120, w = Q.w!; if (quietly || !far) return
-  PAIR.times++; if (!PAIR.with.includes(w.id)) PAIR.with.push(w.id); ctx.save.write(); say(ctx, w.end); void Q.b?.rig?.act('wave')
-  setTimeout(() => { if (S.on && !Q.held && Q.b) glance(ctx, { from: V3(S.x * 0.6 + TARN.x * 0.4 - 2, TARN.y + 15, S.z * 0.6 + TARN.z * 0.4 + 13), to: V3(S.x * 0.6 + TARN.x * 0.4, TARN.y, S.z * 0.6 + TARN.z * 0.4), fov: 50, secs: 7, kind: 'good', say: `Two lines on the ice, yours and ${w.name}'s. Wherever one of them turns, the other knew it.` }) }, 3400)
+  PAIR.times++; if (!PAIR.with.includes(w.id)) PAIR.with.push(w.id); ctx.save.write(); void Q.b?.rig?.act('wave')
+  // both of them, near enough to be somebody, and the lines they came by; then the last word
+  setTimeout(() => { if (!S.on || Q.held || !Q.b) return; const x = (S.x + Q.x) / 2 * 0.8 + TARN.x * 0.2, z = (S.z + Q.z) / 2 * 0.8 + TARN.z * 0.2, a = Math.atan2(TARN.x - S.x, TARN.z - S.z), s = Math.sin(a), k = Math.cos(a); glance(ctx, { from: V3(x - s * 6.5, TARN.y + 8.2, z - k * 6.5), to: V3(x + s * 1.2, TARN.y, z + k * 1.2), fov: 52, secs: 7, kind: 'good', say: `Two lines on the ice, yours and ${w.name}'s. Wherever one of them turns, the other knew it.`, then: () => { if (Q.w === w) { Q.rest = 5; say(ctx, w.end) } } }) }, 900)
 }
 export function pair(ctx: Ctx) {
   if (!wideReady() || !canGo(TARN.x, TARN.z)) return
