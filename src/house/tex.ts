@@ -79,3 +79,11 @@ const rowR = rng(5), rows = Array.from({ length: 128 }, () => rowR()); const til
 export function toTex(c: HTMLCanvasElement, srgb = true, repeat = true) {
   const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t
 }
+/**
+ * A picture the page does not keep: once it is on the card its canvas is let go. Should it be wanted again (the card was reset, or `dispose` took it
+ * off), three asks for the image and it is painted afresh, so `paint` has to give the same picture every time.
+ */
+export function lean(paint: () => HTMLCanvasElement, srgb = true, repeat = true) {
+  let c: HTMLCanvasElement | null = null; const t = toTex(null as unknown as HTMLCanvasElement, srgb, repeat)
+  Object.defineProperty(t.source, 'data', { get: () => c ??= paint(), set: v => { c = v } }); t.onUpdate = () => { if (c) c.width = c.height = 0; c = null; t.userData.up = true }; t.addEventListener('dispose', () => { t.userData.up = false }); return t
+}

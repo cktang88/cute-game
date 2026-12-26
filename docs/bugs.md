@@ -22,6 +22,10 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T14 | The task you chose to follow is swapped for the puzzle's own when the game is opened again beside a puzzle | Stand at the Listening Stones, follow another task, reload | 2 | explore | fixed in `site.ts`; `tools/reopened.mjs` |
 | T15 | The paper boat in the bucket by the river can never be had: "Fish here" always wins the key | Stand at the river stool | 2 | landmarks | fixed: the bucket comes first until the boat is out, `tools/pintest.mjs` |
 | T16 | The flame over what is followed lies on the task card's words, or on the corner map | Nine metres from Pell, turn round | 3 | ui | fixed, `tools/pintest.mjs` |
+| T17 | The mirror in the tearoom cannot be used: the record player beside it always takes the key | Tearoom, by the mirror | 3 | house | fixed, `tools/reachable.mjs space=tearoom` |
+| T18 | The page holds 2.2 GB after a walk through the valley, a house and the panels | `tools/memsplit.mjs save=tools/saves/rich.json walk=1 arrays=1` says of what | 2 | wide country | open: shapes and pictures kept a second time after the card has them, 94 canvases of floors and walls |
+| T19 | Held for good: in pockets between the boulders of the rim and the world's edge, and in hollows of the new mountains, every way is shut | `tools/ringwalk.mjs n=48`, 233 and 30 degrees | 1 | critters | fixed: no ledge beyond the edge is climbed, and whoever is blocked nearly all round comes out where they last walked freely (`rescue.ts`, `tools/rescuetest.mjs`) |
+| T20 | At the end of some climbs in the mountains the panda is up to a metre in the stone, or a step over the world's edge, for a moment | `tools/ringwalk.mjs n=48 seed=2`, notes at 218 and 90 degrees | 3 | rocks and cliffs | open |
 
 ## Gathering
 
@@ -166,7 +170,12 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H19 | The bed does not answer at its foot: a stool or a chair beside one is nearer than its middle | Hollow Oak, foot of the bed | 2 | house | fixed: it answers from its nearest edge |
 | H20 | Stuck between the floor cushion and the chair, bedroom; the fireside of Bramble House shut off by a cushion | Walk there | 2 | house | fixed: floor cushions are walked over; test `src/house/dev/pockets.mjs` |
 | H21 | From a few metres off thin things collapse: wheels lose their spokes, books and cushions run into each other (core/lod.ts) | Shop cart, wagon wheel, trug from 5 to 15 m, worst on low | 1 | house | fixed in the rule: parts never share corners, and each part is checked and kept finer if it breaks |
-| H22 | Barrels, stools and the flower cart turn to noise and lose hoops and wheels a few metres off (explore's own lodbuild.ts) | Village barrel from 10 m | 1 | explore | open: cause sent to explore |
+| H22 | Our house and its garden from outside (windows, fence, letterbox) and the village barrel fall apart a few metres off (explore's own lodbuild.ts) | Low setting, from about 10 m, also in photographs | 1 | explore | open: likely cause sent to explore |
+| H23 | Space presses "Soft focus" again instead of taking the photograph | Camera, click Soft focus or a slider, Space | 1 | house | fixed |
+| H24 | The arch to a new library stays blocked by bookcase and fig (doors kept only 28 cm clear) | Fernery, Stillwater or Hollow Oak, build the library | 1 | house | fixed for new rooms: 80 cm clear, and what stood against a wall goes to a wall. A save already blocked is not touched |
+| H25 | Drum table and cider barrel without a top; black slab over the tiled fireplace | Place them | 2 | house | fixed |
+| H26 | An indoor tree between camera and player fills the picture with leaves | Stillwater, living room by the maple | 2 | house | open |
+| H22 | Barrels, stools and the flower cart turn to noise and lose hoops and wheels a few metres off (explore's own lodbuild.ts) | Village barrel from 10 m | 1 | explore | mended in lodbuild.ts (pieces(), coarser()); house, fence, barrel, stall looked at from 10 m on low |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 

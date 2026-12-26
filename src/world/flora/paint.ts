@@ -11,9 +11,9 @@ export const L = {
   // Orchard twigs (see fruit.ts): each leaf stands apart, so the kind can be told by it.
   twigPlum: 39, twigPear: 40, twigCherry: 41, twigSloe: 42, twigRose: 43, twigFig: 44,
   // Shore (see strand.ts).
-  twigTamarisk: 45, twigPine: 46, plume: 47, sprayLimonium: 48, sprayCedar: 49,
+  twigTamarisk: 45, twigPine: 46, plume: 47, sprayLimonium: 48, sprayCedar: 49, sprayGorse: 50,
 } as const
-export const COUNT = 50
+export const COUNT = 51
 type G = CanvasRenderingContext2D
 type R = () => number
 export const S = 512, TAU = Math.PI * 2
@@ -149,6 +149,14 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
       const m = d > 0 ? 1 : -1; for (let i = 0; i < 9; i++) { const t = i / 8, v = 150 + 95 * r(), a = d + m * t * 0.9; g.fillStyle = `rgb(${v},${v * (0.84 + 0.12 * r())},${v * 0.98})`; g.beginPath(); g.ellipse(X + Math.sin(a) * Q * 0.085 * t, Y - Math.cos(a) * Q * 0.06 * t - Q * 0.006, Q * 0.0078, Q * 0.0125, a * 0.5 + (r() - 0.5) * 0.8, 0, TAU); g.fill() } }
     go(cx, y0, (r() - 0.5) * 0.16, Q * 0.34, Q * 0.017, 3) }),
   // Cedar: a thin twig hung with many small flat sprays, each one divided again, with light between them.
+  // Gorse in its own colours: branched spiny shoots, small flowers crowded in short spikes. 0, 1 in full flower, 2 a little, 3 only green.
+  [L.sprayGorse]: (g, r) => quarters(g, (cx, y0, Q, k) => { const n = [7, 6, 7, 8][k]; g.lineCap = 'round'; const mix = (a: number[], b: number[], t: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`, order = Array.from({ length: n }, (_, i) => i).sort((a, b) => ((a * 7 + k) % n) - ((b * 7 + k) % n))
+    order.forEach((i, z) => { const lean = ((i + 0.5) / n - 0.5) * 1.75 + (r() - 0.5) * 0.12, T = Q * (0.6 + 0.3 * r()) * (1 - 0.28 * Math.abs(lean)), bend = -lean * 0.45, front = z / n, at = (t: number): [number, number, number] => { const a = lean + bend * t; return [cx + Math.sin(a) * T * t, y0 - Math.cos(a) * T * t, a + bend * t] }
+      for (let j = 0; j < 40; j++) { const t = 0.12 + 0.88 * j / 39, [x, y, a] = at(t), sd = j % 2 ? 1 : -1, e = a + sd * (0.75 - 0.5 * t) * (0.7 + 0.6 * r()), l = Q * (0.11 - 0.05 * t) * (0.7 + 0.6 * r()), px = Math.cos(e) * Q * 0.0085, py = Math.sin(e) * Q * 0.0085
+        g.fillStyle = mix([44, 74, 40], [142, 164, 78], Math.min(1, 0.15 + 0.45 * t + 0.25 * front + 0.2 * r())); g.beginPath(); g.moveTo(x - px, y - py); g.lineTo(x + Math.sin(e) * l, y - Math.cos(e) * l); g.lineTo(x + px, y + py); g.fill() }
+      const full = k < 2 ? (i % 4 === 3 ? 0.35 : 1) : k === 2 ? (i % 3 === 0 ? 0.7 : 0) : 0, m = Math.round(34 * full), top = 0.8 + 0.14 * r()
+      for (let j = 0; j < m; j++) { const t = top - (0.52 * full) * (1 - j / m), [x, y, a] = at(t), sd = j % 2 ? 1 : -1, d = Q * (0.012 + 0.03 * Math.sin(Math.min(1, (top - t) * 3 + 0.15) * 1.57)) * (0.5 + 0.7 * r()), X = x + Math.cos(a) * sd * d, Y = y + Math.sin(a) * sd * d, w = Q * (0.017 + 0.007 * r()), tone = Math.min(1, 0.2 + 0.4 * front + 0.5 * r())
+        g.fillStyle = mix([196, 118, 14], [226, 150, 20], tone); g.beginPath(); g.ellipse(X, Y + w * 0.5, w * 0.95, w * 0.8, a, 0, TAU); g.fill(); g.fillStyle = mix([238, 172, 24], [255, 226, 72], tone); g.beginPath(); g.ellipse(X, Y - w * 0.15, w, w * 0.72, a + sd * 0.5, 0, TAU); g.fill() } }) }),
   [L.sprayCedar]: (g, r) => quarters(g, (cx, y0, Q, k) => { const lean = [0.05, 0.2, -0.1, -0.22][k], T = Q * [0.74, 0.7, 0.76, 0.68][k]; g.lineCap = 'round'; const line = (x: number, y: number, d: number, l: number, w: number, c: string) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(d) * l, y - Math.cos(d) * l); g.stroke() }, at = (t: number): [number, number, number] => { const a = lean * t * 1.4; return [cx + Math.sin(a) * T * t, y0 - Math.cos(a) * T * t, a] }
     for (let i = 0; i < 12; i++) { const [x, y] = at(i / 12), [X, Y] = at((i + 1) / 12); g.strokeStyle = code(0.3, 0, 0); g.lineWidth = Q * 0.016 * (1.4 - i / 12); g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke() }
     /** One small spray: a curved rib with short fingers, broadest in its middle. */
@@ -156,9 +164,11 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
       for (const q of [-1, 1]) line(X, Y, a + q * (0.5 - 0.15 * u), l * 0.2 * Math.sin((0.18 + 0.72 * u) * 3.1) * (0.75 + 0.5 * r()), Q * 0.0145, code(tone * (0.74 + 0.62 * u) * (0.92 + 0.16 * r()), tx + q * 0.3, ty)) } }
     for (let i = 0; i < 12; i++) { const t = 0.08 + 0.92 * i / 11, [x, y, a] = at(t), m = i % 2 ? 1 : -1, last = i === 11; small(x, y, last ? a : a + m * (0.95 - 0.5 * t) + (r() - 0.5) * 0.3, Q * (last ? 0.24 : 0.42 - 0.14 * t) * (0.65 + 0.6 * r()), 0.44 + 0.3 * t + 0.2 * (r() - 0.5), -m * (last ? 0 : 0.55)) } }),
   // Shore pine: long needles in pairs, brushed forward into round tufts at the end of each shoot.
-  [L.twigPine]: (g, r) => quarters(g, (cx, y0, Q, k) => { const lean = [0, 0.2, -0.12, -0.25][k]; g.lineCap = 'round'; const X = cx + Math.sin(lean) * Q * 0.42, Y = y0 - Math.cos(lean) * Q * 0.42; g.strokeStyle = code(0.34, 0, 0); g.lineWidth = Q * 0.022; g.beginPath(); g.moveTo(cx, y0); g.lineTo(X, Y); g.stroke()
-    // Needles stand off the shoot all along its end: long, unequal, and with sky between their tips.
-    for (let i = 0; i < 46; i++) { const t = i / 46, bk = (1 - t) * Q * 0.3, x = X - Math.sin(lean) * bk, y = Y + Math.cos(lean) * bk, m = i % 2 ? 1 : -1, e = lean + m * (1.55 - 1.35 * t) * (0.75 + 0.5 * r()) + (r() - 0.5) * 0.15, n = Q * (0.3 + 0.22 * r()) * (0.85 + 0.15 * t); g.strokeStyle = code(0.4 + 0.42 * t + 0.16 * (r() - 0.5), Math.sin(e) * 0.7, -Math.cos(e) * 0.7); g.lineWidth = Q * 0.0125; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.sin(e) * n * 0.55, y - Math.cos(e) * n * 0.55, x + Math.sin(e - m * 0.16) * n, y - Math.cos(e - m * 0.16) * n); g.stroke() } }),
+  [L.twigPine]: (g, r) => quarters(g, (cx, y0, Q, k) => { const lean = [0, 0.16, -0.12, -0.2][k], T = Q * 0.5, n = [25, 21, 23, 27][k]; g.lineCap = 'round'
+    // One shoot, few needles: they must stay two apart, for whatever closes up in the smaller copies of this picture reads as a broad leaf from afar.
+    const at = (t: number): [number, number] => [cx + Math.sin(lean) * T * t, y0 - Math.cos(lean) * T * t]; g.strokeStyle = code(0.33, 0, 0); g.lineWidth = Q * 0.022; g.beginPath(); g.moveTo(cx, y0); g.lineTo(...at(1)); g.stroke()
+    for (let i = 0; i < n; i++) { const t = i / (n - 1), sd = i % 2 ? 1 : -1, [x, y] = at(0.3 + 0.7 * t ** 0.8), e = lean + sd * (1.5 - 1.42 * t) + (r() - 0.5) * 0.1, l = Q * (0.31 + 0.07 * r() + 0.05 * t), X = x + Math.sin(e - sd * 0.12) * l, Y = y - Math.cos(e - sd * 0.12) * l, mx = x + Math.sin(e) * l * 0.55, my = y - Math.cos(e) * l * 0.55, w = Q * 0.0125
+      g.fillStyle = code(0.42 + 0.34 * t + 0.16 * (r() - 0.5), Math.sin(e) * 0.7, -Math.cos(e) * 0.7); const px = Math.cos(e) * w, py = Math.sin(e) * w; g.beginPath(); g.moveTo(x - px * 0.6, y - py * 0.6); g.quadraticCurveTo(mx - px, my - py, X, Y); g.quadraticCurveTo(mx + px, my + py, x + px * 0.6, y + py * 0.6); g.fill() } }),
   [L.twigSloe]: (g, r) => twigs(g, r, { n: 15, len: 0.19, w: 0.25, out: 0.9, thorns: true }), [L.twigRose]: (g, r) => twigs(g, r, { n: 3, len: 0.66, w: 0.38, out: 1.2, leaflets: 3 }), [L.twigFig]: (g, r) => twigs(g, r, { n: 4, len: 0.56, w: 0, out: 1.15, hand: true }),
   [L.wall]: (g, r) => thatch(g, r, 'oval', 44, 1500),
   // Loose sprigs, ragged and unequal, so no spray reads as a round stamp: a few soft petals behind, single blossoms strayed over the edge.

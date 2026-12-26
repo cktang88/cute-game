@@ -39,6 +39,8 @@ export function crystal(b: Batch, x: number, y: number, z: number, h: number, r:
 }
 export function cluster(p: Place, x: number, y: number, z: number, s: number, cols: string[], light = 0) { const n = 7 + Math.floor(p.r() * 5); for (let i = 0; i < n; i++) { const a = i * 2.4 + p.r() * .5, k = i ? .25 + p.r() * .5 : 1, d = i ? s * (.18 + p.r() * .34) : 0; crystal(p.b, x + Math.sin(a) * d, y, z + Math.cos(a) * d, s * k * 1.5, s * .17 * (.5 + k * .6), cols[i % cols.length], a, i ? .25 + p.r() * .5 : p.r() * .1) } p.lamp(x, y + s * .7, z, cols[0], 2.4 * s, light, true) }
 
+/** Lights one of the five singing crystals, or the whole chamber, for a tune that somebody else plays: src/play/tune.ts. */
+export const singers: { ring?(i: number, all?: boolean): void } = {}
 const HALO = rgb('#8ff5e6')
 /** Glimmer Grotto: a chamber of leaning rock, open to the sky, with a pool and a hoard of crystals. Mouth faces the path, south-east. */
 export function grotto(ctx: Ctx) {
@@ -62,6 +64,7 @@ export function grotto(ctx: Ctx) {
   // five crystals that ring: a keepsake waits for anyone who plays them low to high
   const notes = [0, 3, 5, 7, 10], tune = phrase([0, 1, 2, 3, 4]), gl = glows(17), at: P3[] = [], mid = back + 1.65, eye = p.world(Math.cos(mid + 2.75) * 2.6, G + 3.5, Math.sin(mid + 2.75) * 2.6), look = p.world(Math.cos(mid) * 6, G + .55, Math.sin(mid) * 6), rung: THREE.Mesh[] = [], taps: Interactable[] = [], sung: { v: number; m: THREE.MeshStandardMaterial; l: { on: number }; c: number[] }[] = []; let play = -1, wait = 0
   const ring = (i: number, vol: number) => { sung[i].v = 1.5; tone(ctx, 330 * Math.pow(2, notes[i] / 12), 2.6, vol) }
+  singers.ring = (i, all) => { sung[i % 5].v = 1.5; if (all) bloom = 1 }
   const co = echo({ key: 'grottotune', n: 5, play: ring, after: first => { if (first) ctx.ui.toast('They sing it back, with a part of their own on top.', { kind: 'info' }) } }); p.movers.push((_, dt, d) => { if (d < 40) co.tick(dt) })
   // they stand in no order: only their size, their pitch and the great crystal say which comes first
   notes.forEach((_, i) => { const a = back + 1.05 + [2, 4, 0, 3, 1][i] * .3, x = Math.cos(a) * 6.4, z = Math.sin(a) * 6.4, h = [2.75, 2.05, 1.5, 1.05, .68][i], q = new Batch(880 + i), m = uberClone(); crystal(q, x, G - .05, z, h, [.3, .24, .19, .155, .12][i], cols[i % 4], a, 0, .55); p.attach(rung[i] = q.mesh(m)); at.push([x, G + h * .6, z]); b.use('stone', '#d8d0ba', { moss: .06 }); b.lathe([[.62, -.1], [.6, .1], [.52, .15], [.42, .1], [0, .07]], x, G, z, 16, .05); for (let k = 0; k < 7; k++) { const e = k / 7 * 6.2832 + i; b.use('stone', '#8fa7a4', { moss: 0 }); b.box(.05, .02, .12, x + Math.sin(e) * .52, G + .155, z + Math.cos(e) * .52, e) } const l = p.lamp(x, G + h * .7, z, cols[i % 4], 1.5, 0, true); sung.push({ v: 0, m, l, c: rgb(cols[i % 4]) })

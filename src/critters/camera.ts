@@ -98,7 +98,7 @@ export function createCamera(ctx: Ctx): Cam {
   }
   const api: Cam = {
     camera, yaw: 0, pitch: 0.26, distance: 4.6,
-    focus(n) { asked = n }, snap() { fresh = true }, kick(v) { dip.kick(-v) },
+    focus(n) { asked = n }, get framed() { return given && !!asked }, snap() { fresh = true }, kick(v) { dip.kick(-v) },
     update(dt, near) { newFrame(); const steady = settings.calmCamera || settings.reducedMotion; indoors.value = ctx.space.id === 'house' ? 1 : 0
       const p = ctx.player, v = p.velocity, speed = Math.hypot(v.x, v.z), inside = ctx.space.id === 'house', gl = p.state === 'glide', free = !ctx.input.locked && !ctx.ui.openPanel
       // a framed shot never begins under somebody who is running, jumping or gliding: it waits until they stand, or until whoever asked has taken the controls

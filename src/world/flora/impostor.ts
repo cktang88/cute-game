@@ -28,7 +28,7 @@ precision highp float; precision highp sampler2DArray; uniform sampler2DArray uL
 ${NOISE_GLSL}
 vec3 tri(vec3 q, vec3 b){ return texture(uLayers, vec3(q.zy,vI.x)).rgb*b.x + texture(uLayers, vec3(q.xz,vI.x)).rgb*b.y + texture(uLayers, vec3(q.xy,vI.x)).rgb*b.z; }
 void main(){ if (vP.y < -.1) discard; vec3 n = normalize(vN); // nothing below ground in the picture
-  vec4 tx = texture(uLayers, vec3(vT, vI.x)); float tone = tx.r; bool tuft = fract(vI.y) > .45 && vI.y > 4.9;
+  vec4 tx = texture(uLayers, vec3(vT, vI.x)); float tone = tx.r; bool tuft = abs(fract(vI.y)-.5) < .03 && vI.y > 4.9;
   if (vI.y > 5.99) { vec3 b = pow(abs(n), vec3(5.)); b /= b.x+b.y+b.z; tone = tri(vP*.36, b).r; if (tone < 1.02-1.6*dot(uD,n)) discard; tone = clamp(.6+(tone-.56)*1.9, .12, 1.); }
   else if (vI.y > 4.9) { if (tx.a < .5) discard; tone = (tone + (tx.g-.5)*.16)*(.72+.5*fract(vH*7.3)); }
   vec2 nn = vec2(dot(n,uR), dot(n,uU));

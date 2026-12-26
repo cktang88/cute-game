@@ -90,6 +90,9 @@ export const RECIPES: Record<Sound, (e: Engine, t: number, o: AudioNode, p: numb
   'step-sand'(e, t, o, p) { const k = rnd(0.88, 1.12) * p; e.hiss(t, { f: 1300 * k, f1: 700, q: 0.5, a: 0.03, d: 0.13, g: 0.1, out: o, colour: 'pink' }); e.tone(t, { f: 96 * k, f1: 60, a: 0.01, d: 0.08, g: 0.07, out: o }) },
   'step-snow'(e, t, o, p) { const k = rnd(0.9, 1.1) * p; for (let i = 0; i < 9; i++) e.hiss(t + i * 0.017, { f: rnd(700, 1500) * k, q: 2, a: 0.003, d: 0.024, g: 0.3, out: o, colour: 'pink' }) },
   handbell(e, t, o, p) { [0.09, 0.06, 0.045].forEach((g, i) => e.struck(t + i * 0.31, 659.3 * p, [[1, 1, 0.7], [2.66, 0.2, 0.25]], g, o)) },
+  lark(e, t, o, p) { let x = t; const end = t + rnd(1.5, 2.1); while (x < end) { // it says each thing three to eight times, then thinks of another
+    const f = rnd(2500, 4300) * p, n = 3 + Math.floor(Math.random() * 6), d = rnd(0.045, 0.095), up = pick([0.8, 0.9, 1.15, 1.25]), g = rnd(0.028, 0.045)
+    for (let i = 0; i < n && x < end; i++) { e.tone(x, { f, f1: f * up, glide: d * 0.75, a: d * 0.22, hold: d * 0.3, d: d * 0.4, g: g * rnd(0.8, 1), out: o }); x += d } x += rnd(0.01, 0.06) } },
   turf(e, t, o, p) { leafy(e, t, o, 14, 0.35, 0.07, 1300 * p); e.hiss(t, { type: 'lowpass', f: 900 * p, f1: 350, q: 0.6, a: 0.05, d: 0.3, g: 0.17, out: o, colour: 'pink' }) },
   'turf-land'(e, t, o, p) { e.tone(t, { f: 95 * p, f1: 46, d: 0.16, g: 0.26, out: o }); e.hiss(t, { type: 'lowpass', f: 520 * p, f1: 220, q: 0.6, a: 0.008, d: 0.14, g: 0.16, out: o, colour: 'pink' }) },
   bleat(e, t, o, p) { e.tone(t, { f: 300 * p, f1: 235 * p, a: 0.05, hold: 0.25, d: 0.25, g: 0.1, type: 'triangle', vib: 16, vr: 11, out: o }) },
@@ -111,6 +114,22 @@ export const RECIPES: Record<Sound, (e: Engine, t: number, o: AudioNode, p: numb
 }
 const VOWEL: Record<string, [number, number]> = { a: [820, 1350], e: [520, 1850], i: [360, 2200], o: [480, 920], u: [370, 800], y: [380, 1900] }
 /** One syllable: a small throat and two mouth resonances. */
+/** One held note, for puzzles that sing and for people who hum: glass, stone, a closed mouth, or an old record through a horn. */
+export function sing(e: Engine, t: number, f: number, len: number, vol: number, kind: 'glass' | 'stone' | 'hum' | 'record') {
+  const pass = (type: BiquadFilterType, hz: number, q: number, to: AudioNode, gain = 0) => { const b = e.ac.createBiquadFilter(); b.type = type; b.frequency.value = hz; b.Q.value = q; b.gain.value = gain; b.connect(to); return b }
+  if (kind === 'hum') { // next to you, not in the hall; the lips are shut, so little is left above the second harmonic
+    const o = e.place(0, 1, 0.14, e.effects), m = pass('lowpass', Math.max(460, f * 1.7), 0.6, o)
+    e.tone(t, { f: f * 0.965, f1: f, glide: 0.07, a: 0.045, hold: len * 0.5, d: len * 0.35, g: vol * 0.17, type: 'sawtooth', vib: len > 0.45 ? f * 0.009 : 0, vr: 5.1, out: m })
+    e.hiss(t, { f: 700, q: 0.7, a: 0.04, hold: len * 0.3, d: len * 0.35, g: vol * 0.012, out: o, colour: 'pink' }); return
+  }
+  if (kind === 'record') { // the turntable is not quite steady, and it is the same turntable for every note
+    const o = e.place(0, 1, 0.16, e.effects), horn = pass('highpass', 300, 0.7, pass('peaking', 1100, 1, pass('lowpass', 3000, 0.7, o), 6)), at = (x: number) => 1 + 0.0045 * Math.sin(x * 7.4) + 0.002 * Math.sin(x * 3.1)
+    for (const [m, g] of [[1, 1], [2, 0.5], [3, 0.3], [4, 0.14], [5, 0.07]]) e.tone(t, { f: f * m * at(t), f1: f * m * at(t + len), glide: len, a: 0.02, hold: len * 0.35, d: len * 0.5, g: vol * 0.085 * g, out: horn })
+    e.hiss(t, { f: 2200, q: 0.5, a: 0.12, hold: len * 0.8, d: 0.35, g: vol * 0.014, out: o, colour: 'pink' })
+    for (let n = Math.random() * 3 * len + 0.5 | 0; n > 0; n--) e.hiss(t + Math.random() * len, { f: rnd(1500, 3200), q: 1.2, a: 0.0008, d: 0.006, g: vol * rnd(0.03, 0.12), out: o }); return
+  }
+  const o = e.place(0, 1, 1, e.effects); for (const [m, g] of kind === 'glass' ? [[1, 1], [2.76, 0.32], [5.4, 0.1]] : [[1, 1], [2, 0.4], [3.01, 0.16], [0.5, 0.5]]) e.tone(t, { f: f * m, a: kind === 'stone' ? 0.06 : 0.008, d: len * 0.64, g: vol * 0.16 * g, out: o })
+}
 export function voice(e: Engine, t: number, out: AudioNode, f: number, d: number, v: string, g: number, bend: number, rough = 0.3, breath = 0.1) {
   const ac = e.ac, s = ac.createOscillator(), s2 = ac.createOscillator(), env = ac.createGain(), mix = ac.createGain(), mg = ac.createGain(), [f1, f2] = VOWEL[v] ?? VOWEL.a, sc = Math.min(1.35, Math.max(0.85, (f / 280) ** 0.4))
   s.type = 'triangle'; s2.type = 'sawtooth'; mg.gain.value = rough; for (const o of [s, s2]) { o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f * (1.03 + bend * 0.5), t + d * 0.35); o.frequency.linearRampToValueAtTime(f * (0.96 + bend), t + d) }

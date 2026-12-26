@@ -95,4 +95,4 @@ export function track(ctx: Ctx, from: number, to: number): Track | null {
   for (let p = 0; p < 4; p++) { let b = y[0]; for (let i = 1; i < n - 1; i++) { const c = y[i]; y[i] = (b + 2 * c + y[i + 1]) / 4; b = c } }
   return { x, y, z, n, s0: MORE, s1: (n - 1) * STEP - MORE }
 }
-export function along(t: Track, s: number, out: { x: number; y: number; z: number }) { const f = Math.min(t.n - 1.001, Math.max(0, s / STEP)), i = f | 0, k = f - i; out.x = t.x[i] + (t.x[i + 1] - t.x[i]) * k; out.y = t.y[i] + (t.y[i + 1] - t.y[i]) * k; out.z = t.z[i] + (t.z[i + 1] - t.z[i]) * k }
+export function along(t: Track, s: number, out: { x: number; y: number; z: number }) { const f = Math.min(t.n - 1.001, Math.max(0, s / STEP)), i = f | 0, k = f - i; out.x = t.x[i] + (t.x[i + 1] - t.x[i]) * k; out.y = t.y[i] + (t.y[i + 1] - t.y[i]) * k; out.z = t.z[i] + (t.z[i + 1] - t.z[i]) * k ; return out }

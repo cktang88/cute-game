@@ -17,7 +17,7 @@ import { misheard, sayable } from './people/name.ts'
 import type { Stop } from './people/types.ts'
 import { HOMES, PLACES, type Spot } from './places.ts'
 import { did, person, S, searching, warm } from './state.ts'
-import { registerMet, speak, specials, talking } from './talk.ts'
+import { easy, registerMet, speak, specials, talking } from './talk.ts'
 import { B, scene } from './works.ts'
 
 let c: Ctx
@@ -67,7 +67,7 @@ export function setupLost(ctx: Ctx) {
   c = ctx; halo = glows(10); c.spaces.world.scene.add(halo.mesh); countSteps('lost', () => valley.has('lost') ? 3 : L().found ? 2 : L().pages.length ? 1 : 0)
   for (const id in WATCH) { const f = days[id]; days[id] = () => searching() ? WATCH[id] : f?.() ?? null }
   SHEETS.forEach((p, i) => { const pos = V(p.x, 0, p.z); c.interactables.add({ space: 'world', position: pos, radius: 2.1, priority: 2, prompt: () => searching() && !L().found && !L().pages.includes(i) ? PAGES[i].prompt : null, interact: () => read(i) }); places.push(pos) })
-  specials.unshift((_, b) => b.v.id === 'barnaby' && searching() && !L().found ? () => find(b) : null)
+  specials.unshift((_, b) => b.v.id === 'barnaby' && searching() && !L().found ? easy(() => find(b)) : null)
   valley.watch('lost', (on, fresh) => { after(on); if (!on && !fresh && L().home) { S.lost = { pages: [], found: false, home: false, walked: 0 }; delete S.mail.lost; S.did = S.did.filter(k => !/^w-lo-|^searching$|^bench$/.test(k)) } })
 }
 const places: THREE.Vector3[] = []

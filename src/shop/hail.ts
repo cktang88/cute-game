@@ -7,7 +7,7 @@ import { bubble } from './bubble.ts'
 import { body, release, send, willing, type Body } from './folk.ts'
 import { CALL, HAIL, MATTER, OWN, POINT } from './people/hail.ts'
 import { did, person, S, searching, warm } from './state.ts'
-import { arrivals, pointers, registerMet, speak, talking } from './talk.ts'
+import { LEFT, easy, arrivals, pointers, registerMet, speak, talking } from './talk.ts'
 import { hear } from './works.ts'
 
 let c: Ctx, t = 0, out: Body | null = null, since = 0, slow = 0, knocked = false, called = 0, rest = 0
@@ -26,7 +26,7 @@ const put = (b: Body, q: { x: number; z: number }) => { b.pos.set(q.x, c.spaces.
 
 export function setupHail(ctx: Ctx) {
   c = ctx
-  arrivals.push(b => b === out && lost() ? () => tell(b) : null)
+  arrivals.push(b => b === out && lost() ? easy(() => tell(b).catch(e => { if (e === LEFT) { done(); rest = 120 } /* not now: she comes again */ throw e })) : null)
   pointers.push(b => point(b))
 }
 async function tell(b: Body) {

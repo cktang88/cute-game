@@ -135,6 +135,8 @@ export interface CameraApi {
   yaw: number; pitch: number; distance: number
   /** Cinematic framing (dialogue, crafting). Pass null to return to the player. */
   focus(f: { position: THREE.Vector3; target: THREE.Vector3; fov?: number; /** metres that are sharp, when that is not the target */ sharp?: number; /** how soft the rest is, 0..1, default 1 */ soft?: number } | null): void
+  /** true while such a picture is up: whatever the player only carries stays out of it */
+  readonly framed?: boolean
 }
 
 export interface InventoryApi {
@@ -171,7 +173,8 @@ export interface UiApi {
   close(id?: string): void
   readonly openPanel: string | null
   /** Resolves with the index of the chosen option (or 0). */
-  dialogue(lines: DialogueLine[], choices?: string[]): Promise<number>
+  /** Resolves with the answer's place. With `leave` the talk may be broken off at any point by Esc, B on a pad or the button on the box: then it is -1, and saying goodbye is the caller's part. Without it Esc hurries on to the end or the question. */
+  dialogue(lines: DialogueLine[], choices?: string[], opts?: { leave?: boolean }): Promise<number>
   /** Adds a button to the main bar. */
   addMenu(m: { id: string; label: string; key?: string; icon: string; onClick: () => void }): void
 }
@@ -179,7 +182,7 @@ export type Sfx = 'step-grass' | 'step-dirt' | 'step-stone' | 'step-wood' | 'spl
   /** the umbrella catches a warm gust */ | 'gust' /** up over an edge on all fours */ | 'scramble' /** the letterbox, and paper */ | 'letter' /** one step of a mending is done */ | 'done' /** a pin into the map */ | 'pin' /** a match, and a lamp takes */ | 'lamp'
   /** fishing: rod and line, the float landing, a touch, the float pulled under, a fish leaving the water, a fish let go */ | 'cast' | 'plop' | 'nibble' | 'bite' | 'fish-out' | 'fish-in' /** a shooting star */ | 'star' /** the wagon: the bell on its post, and one shake of the harness */ | 'wagon-bell' | 'harness' /** the café: a cube into a glass, hot coffee on ice, a thick glass put down, pushed over wood, a small sip, beans into the hopper */ | 'ice-drop' | 'ice-crack' | 'glass-set' | 'glass-slide' | 'sip' | 'beans' /** ropes that take a weight */ | 'rope'
   /** the Saltings: the great light's question, four notes; the same four from the pier at home, late (play it without `at`, or with: it carries across the country); the Tide Mirror waking, 9 s; the sea coming in, 12 s; a crab running; a claw that takes hold of a light; the row has settled */ | 'ask' | 'answer' | 'mirror-wake' | 'sea-in' | 'crab' | 'crab-take' | 'crab-row'
-  /** bread: a fold of dough, a paw pressed into risen dough, oil poured over, a crust that opens and crackles as it cools */ | 'dough' | 'dent' | 'oil' | 'crust' | 'step-sand' | 'step-snow' /** the sheep on the downs: a small brass hand bell, three swings; a short bleat, pitch 0.85 to 1.35 */ | 'handbell' | 'bleat' /** the chalk hare: turf torn off chalk; a roll of turf coming down on the hill */ | 'turf' | 'turf-land'
+  /** bread: a fold of dough, a paw pressed into risen dough, oil poured over, a crust that opens and crackles as it cools */ | 'dough' | 'dent' | 'oil' | 'crust' | 'step-sand' | 'step-snow' /** the sheep on the downs: a small brass hand bell, three swings; a short bleat, pitch 0.85 to 1.35 */ | 'handbell' | 'bleat' /** the chalk hare: turf torn off chalk; a roll of turf coming down on the hill */ | 'turf' | 'turf-land' /** a skylark going up: one phrase of about two seconds, heard from thirty metres; ask again every two */ | 'lark'
 /** Sounds that last as long as somebody is doing the thing. */
 export type HeldName = /** a tea tray on grass: level is the speed, tone how hard it slips sideways */ 'tray' | /** tons of glass turned by one wing: level is the speed, tone how near the light is to looking at you */ 'lens' | /** a long spoon in a glass: level is speed, tone how much ice */ 'stir' | /** foam settling, level only */ 'fizz' | /** wheels on gravel and wood that creaks: level is how loud, tone is how fast */ 'wagon' | /** fishing: a wooden reel, level is the speed */ 'reel' | /** the line under strain: silent below half, tone is how near it is to giving */ 'line' | 'grind' | 'pump' | 'drip' | 'steam' | 'pour' | 'whisk' | 'oven'
 export interface Held { /** both 0..1, as often as you like */ set(level: number, tone?: number): void; stop(): void }
@@ -199,7 +202,7 @@ export interface AudioApi {
    */
   held(name: HeldName): Held
   /** One held note of glass or stone, f in Hz, for puzzles that sing. The music steps aside for it. */
-  tone?(f: number, len: number, vol: number, kind?: 'glass' | 'stone'): void
+  tone?(f: number, len: number, vol: number, kind?: 'glass' | 'stone' | 'hum' | 'record'): void
   /** Where the music of the Long Evening is: whole bars gone by, with a fraction. null when no dance is playing. A dancer steps when the whole number changes. */
   bar(): number | null
 }

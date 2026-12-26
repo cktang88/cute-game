@@ -12,7 +12,7 @@ import { hold } from './held.ts'
 import { navSession } from './session.ts'
 import { FROM, Strip, type Shot } from './strip.ts'
 import { musicDev } from './dev.ts'
-import { babble, PENTA, RECIPES, TUNED, type Sound } from './sfx.ts'
+import { babble, PENTA, RECIPES, sing, TUNED, type Sound } from './sfx.ts'
 import { listen, Works } from './works.ts'
 import { landOf, landsAt, surfAt } from './lands.ts'
 import { player } from './songbook.ts'
@@ -24,7 +24,7 @@ export { NATURE, PIECES, SCENES, type Scene } from './library.ts'
 export { soundAt } from './works.ts'
 const v = new THREE.Vector3(), right = new THREE.Vector3(), falls = poi('falls'), grotto = poi('grotto'), village = poi('village'), /** where the bell hangs (explore/places/bell.ts) */ BELFRY = new THREE.Vector3(-54, 33, -93)
 /** Sounds that carry further than their few metres. */
-const FAR: Partial<Record<Sound, number>> = { 'wagon-bell': 22, handbell: 18, bleat: 12, bell: 140, ask: 60, answer: 1200, 'mirror-wake': 60, 'sea-in': 90 }
+const FAR: Partial<Record<Sound, number>> = { 'wagon-bell': 22, handbell: 18, bleat: 12, lark: 36, bell: 140, ask: 60, answer: 1200, 'mirror-wake': 60, 'sea-in': 90 }
 const GAP: Partial<Record<Sound, number>> = { 'ui-hover': 0.05, collect: 0.045, 'step-grass': 0.08, 'step-dirt': 0.08, 'step-stone': 0.08, 'step-sand': 0.08, 'step-snow': 0.08, crab: 0.18, 'step-wood': 0.08, coin: 0.05, done: 0.6, letter: 3, splash: 0.2, discover: 2, /* long ones, which two may ask for in the same moment */ ask: 4, answer: 4, bell: 0.5, 'mirror-wake': 6, 'sea-in': 6, crust: 0.6 }
 export interface AudioExtra extends AudioApi { update(ctx: Ctx, dt: number): void; collect(at?: THREE.Vector3): void; /** 0..1; the house stream may set it. Default: a fire is lit indoors. */ fire: number; engine: Engine | null; /** which scene's music is heard */ readonly tune: Scene | null; readonly piece: PieceId | null
   /** Developer mode: this piece, now; or one bed alone. null: back to the valley. */ hear(id: PieceId | null): void; solo(b: Bed | null): void; /** one recorded sound, plainly */ shot(s: Shot): void; remix(): void; /** the recordings heard just now, with their level */ beds(): [string, number][] }
@@ -58,7 +58,7 @@ export function makeAudio(ctx: Ctx): AudioExtra {
   }
   const api: AudioExtra = {
     evening(on) { dance = on }, get tune() { return e ? mus.scene : null }, get piece() { return e ? mus.playing : null }, /** A counter or a bench takes its music with it when it closes; what the story had asked for comes back. */ scene(s) { if (s === 'cafe' || s === 'shop') counter = s; else if (s === null && counter) counter = null; else story = s }, quiet(s) { if (e) mus.quiet(s) }, hear(id) { if (e) mus.force(id) }, solo(b) { if (e) amb.solo = b }, held: holdOn,
-    tone(f, len, vol, kind = 'glass') { if (!e || !ac || ac.state !== 'running' || vol < 0.01) return; mus.quiet(9); const t = ac.currentTime + 0.005, o = e.place(0, 1, 1, e.effects); for (const [m, g] of kind === 'glass' ? [[1, 1], [2.76, 0.32], [5.4, 0.1]] : [[1, 1], [2, 0.4], [3.01, 0.16], [0.5, 0.5]]) e.tone(t, { f: f * m, a: kind === 'stone' ? 0.06 : 0.008, d: len * 0.64, g: vol * 0.16 * g, out: o }) }, remix() { if (e) mus.remix() }, bar: () => e ? mus.bar : null, shot(s) { if (e && ac) strip.play(s, ac.currentTime, e.effects, 1) }, beds: () => e ? Object.entries(amb.beds).filter(([, l]) => l.level > 0.02).map(([k, l]) => [k, +l.level.toFixed(2)]) : [], fire: 1, engine: null, play: (s: Sfx, o) => go(s, o),
+    tone(f, len, vol, kind = 'glass') { if (!e || !ac || ac.state !== 'running' || vol < 0.01) return; mus.quiet(9); sing(e, ac.currentTime + 0.005, f, len, vol, kind) }, remix() { if (e) mus.remix() }, bar: () => e ? mus.bar : null, shot(s) { if (e && ac) strip.play(s, ac.currentTime, e.effects, 1) }, beds: () => e ? Object.entries(amb.beds).filter(([, l]) => l.level > 0.02).map(([k, l]) => [k, +l.level.toFixed(2)]) : [], fire: 1, engine: null, play: (s: Sfx, o) => go(s, o),
     /** Each pickup within two seconds of the last climbs a pentatonic step, then stays at the top. */
     collect(at) { const t = ctx.time; chain = t - chainT < 2.2 ? Math.min(chain + 1, PENTA.length - 1) : 0; chainT = t; go('collect', { at, pitch: 2 ** ((PENTA[chain] + (e && mus.key !== null ? shiftFor(mus.key) : 0)) / 12) }) },
     babble(seed, text) { if (!e || !ac || ac.state !== 'running') return; talk?.gain.setTargetAtTime(0, ac.currentTime, 0.02); talk = e.place(0, 1, 0.08, e.voices, e.room); babble(e, ac.currentTime + 0.02, talk, seed, text) },

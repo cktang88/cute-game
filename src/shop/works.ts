@@ -14,7 +14,7 @@ import { link, PLACES, type Spot } from './places.ts'
 import { bubble, hush } from './bubble.ts'
 import { barred, survey } from './sight.ts'
 import { did, person, S, searching, warm } from './state.ts'
-import { news, reward, specials, type Last, speak, talking } from './talk.ts'
+import { easy, news, reward, specials, type Last, speak, talking } from './talk.ts'
 import { seen } from './taste.ts'
 
 let c: Ctx
@@ -65,11 +65,11 @@ const ROUND: [Stop[], Stop[]] = [[{ h: 0, at: 'home', do: 'home' }, { h: 7, at: 
 let knot: Body | null = null, busy = false
 async function tieKnot(b: Body) {
   const r = await speak(c, b, [...SCENES.knot], ['Would you tie it?', 'I thought you had no time for bridges.']); await speak(c, b, r ? ['I haven\'t.', 'Hold that end. No. That one.'] : ['Want to leave it a thumb of slack, a wet knot.', 'Hold that end. No. That one.'])
-  if (!S.known.includes('footbridge')) S.known.push('footbridge'); knot = null; b.it.priority = 1; willing.delete(b); busy = true; void b.rig?.act('craft'); setTimeout(() => { valley.mend('footbridge'); b.busy = 'shop'; apart() }, 250)
+  if (!S.known.includes('footbridge')) S.known.push('footbridge'); knot = null; b.it.priority = 1; willing.delete(b); busy = true; void b.rig?.act('craft'); setTimeout(() => { did('w-fb-knot'); valley.mend('footbridge'); apart() }, 250)
 }
 /** Dorrit, on her way round, looks over and sees that it has a middle. */
 function apart() {
-  const m = body('marlow'), d = body('dorrit'); send(m, B(1.3, 0, Math.PI / 2)); d.busy = 'shop'; d.inside = false; { const p = B(27, 1); d.pos.set(p.x, c.spaces.world.groundAt(p.x, p.z), p.z) } send(d, B(2.6, 0, -Math.PI / 2)); const t0 = c.time
+  const m = fetch('marlow', B(33, 2), B(1.3, 0, Math.PI / 2)), d = body('dorrit'); d.busy = 'shop'; d.inside = false; { const p = B(27, 1); d.pos.set(p.x, c.spaces.world.groundAt(p.x, p.z), p.z) } send(d, B(2.6, 0, -Math.PI / 2)); const t0 = c.time
   wait(() => c.time - t0 > 6 && (d.there && m.there || c.time - t0 > 26) && quiet(), () => { if (near(60.5, 12.5) > 24) { busy = false; did('w-bridge'); release(c, m); release(c, d); return } void scene([m, d], SCENES.bridge).then(() => { did('w-bridge'); busy = false; warm('marlow', 6); warm('dorrit', 6); m.busy = d.busy = null; release(c, d); m.stop = { h: 15, at: 'footseat', do: 'sit' }; send(m, PLACES.footseat); hold = { b: m, until: c.time + 90 }; m.busy = 'shop'; willing.add(m) }) })
 }
 /** Somebody who stays where they are for a little, talkable, before the day takes them back. */
@@ -139,6 +139,13 @@ export function worksTick(dt: number) {
   if (valley.has('bell') && !said('bell') && c.time - rang > 10 && c.clock.hour > 6 && c.clock.hour < 22 && near(BELL.x, BELL.z) < 28 && down() && quiet()) return byBell()
   if (valley.has('lamps') && !said('lamps') && c.time - shone > 9 && (c.clock.hour > 17.5 || c.clock.hour < 5) && quiet()) return byLamps()
   const m = body('marlow')
+  // The knot is saved immediately, but Dorrit takes a few seconds to reach it.
+  // Older saves only recorded Marlow's hail and the name of the bridge.
+  if (valley.has('footbridge') && near(60.5, 12.5) < 18 && !said('bridge') &&
+      (said('fb-knot') || said('hail') && S.known.includes('footbridge')) &&
+      !held(m) && !held(body('dorrit')) && !c.input.locked && quiet()) {
+    busy = true; return apart()
+  }
   if (!valley.has('footbridge') && mending.step('footbridge') === 3) { if (!knot && near(60.5, 12.5) < 30 && !held(m) && quiet()) { knot = fetch('marlow', B(33, 2), B(1.2, 0.1, -Math.PI / 2)); knot.it.priority = 4; willing.add(knot) } else if (knot?.there && !did1('hail') && near(knot.pos.x, knot.pos.z) < 12) { did('w-hail'); bubble(c, 'marlow', () => m.pos.clone().setY(m.pos.y + (m.rig?.height ?? 1) + 0.05), 'You\'re not tying it with *that*.', 5) } else if (knot && near(60.5, 12.5) > 55 && m.busy === 'shop') { release(c, m); m.it.priority = 1; knot = null } }
   { const d = body('dorrit'), D = Math.floor(c.clock.day); if (!valley.has('footbridge') && !S.known.includes('footbridge') && puff !== D && !d.busy && !d.inside && d.stop?.do !== 'sit' && d.rig && near(d.pos.x, d.pos.z) < 9 && quiet()) { puff = D; bubble(c, 'dorrit', () => d.pos.clone().setY(d.pos.y + (d.rig?.height ?? 1) + 0.05), D % 2 ? 'Can\'t stop. I\'ve got to go the long way round.' : 'Eleven minutes there. Eleven minutes back.', 5) } }
   if (valley.has('wheel') && !said('follow') && c.clock.hour > 6 && c.clock.hour < 21 && c.time - turned > 26) { if (near(WHEEL.x, WHEEL.z) < 26 && quiet()) byWheel() }
@@ -159,7 +166,7 @@ export function setupWorks(ctx: Ctx) {
   sailcloth.ready = () => said('mi-cloth') || valley.has('mill') || step('mill') > 0; sailcloth.none = 'Four bare arms and a few grey rags. It wants forty yards of strong cloth. Tilly will know what became of the last lot.'
   days.marlow = () => valley.has('footbridge') ? MARLOW : null; days.dorrit = () => ROUND[valley.has('footbridge') ? 1 : 0]
   clearGround(-47.7, -83.6, 3.4); clearGround(40.4, -10.3, 3); clearGround(54.6, 86.8, 1.9); clearGround(56.6, 86.8, 1.3)
-  specials.unshift((_, b) => b === knot && !valley.has('footbridge') ? () => tieKnot(b) : null)
+  specials.unshift((_, b) => b === knot && !valley.has('footbridge') ? easy(() => tieKnot(b)) : null)
   news.push((_, b) => { const q = word(b); return q ? () => tell(b, q) : null })
   registry.registerErrands(() => S.known.filter(k => !valley.has(k as Work) && NOTES[k as Work]).map(k => { const [who, text] = NOTES[k as Work]!(mending.step(k), { stone: c.inventory.count('aquamarine') > 0, cut: c.inventory.count(BEARING) > 0 }); return { who, text } }))
 }

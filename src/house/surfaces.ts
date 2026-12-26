@@ -1,7 +1,7 @@
 /** Wallpapers, paints and floors: tiling canvases drawn once and cached. */
 import * as THREE from 'three'
 import { rng } from '../world/layout.ts'
-import { canvas, toTex, petalFlower, leafShape, mixN } from './tex.ts'
+import { canvas, lean, petalFlower, leafShape, mixN } from './tex.ts'
 import { patch } from './mats.ts'
 type G = CanvasRenderingContext2D
 export interface Finish { id: string; name: string; price: number; /** metres per tile */ size: number; draw(g: G, h: G, n: number): void; swatch: string; rough?: number; gloss?: number }
@@ -79,9 +79,15 @@ export const WALLS = [...PAINTS, ...PAPERS, ...RELIEF]
 const timber = (id: string, name: string, c: string) => ({ ...paint(id, name, c), price: 40 }); export const TIMBERS = [timber('ashwood', 'Pale ash', '#cfae7c'), timber('cedarwood', 'Red cedar', '#8d5c39'), timber('oakwood', 'Old oak', '#6f4f31')]
 const F = new Map([...WALLS, ...FLOORS, ...TIMBERS, BRICK].map(f => [f.id, f])); export const finish = (id: string) => F.get(id) ?? PAINTS[0]
 const cache = new Map<string, { map: THREE.Texture; bump: THREE.Texture | null }>()
+function draw(f: Finish, fl: boolean) { const n = fl || f.price > 18 ? f.size >= 2 && !fl ? 2048 : 1024 : 256, [c, g] = canvas(n), [hc, h] = canvas(n); f.draw(g, h, n); return [c, hc] }
+/** Onto the card now, while nobody is looking, rather than on the way in. */
+export function sendFinish(r: THREE.WebGLRenderer, id: string, wall: boolean) { const f = finish(id), t = finishTex(f, !wall || relief(id)); for (const q of [t.map, t.bump]) if (q && !q.userData.up) r.initTexture(q) }
+/** Whatever hangs or lies nowhere any more comes off the card. It is painted again if it is ever chosen again. */
+export function tidyFinishes(used: Set<string>, scene: THREE.Object3D) { const on = new Set<unknown>(); scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.map) on.add(m.map) }); for (const [id, t] of cache) if (!used.has(id) && !on.has(t.map)) for (const q of [t.map, t.bump]) if (q?.userData.up) q.dispose() }
 export function finishTex(f: Finish, fl: boolean) {
-  let t = cache.get(f.id); if (t) return t; const n = fl || f.price > 18 ? f.size >= 2 && !fl ? 2048 : 1024 : 256, [c, g] = canvas(n), [hc, h] = canvas(n); f.draw(g, h, n)
-  t = { map: toTex(c), bump: fl ? toTex(hc, false) : null }; for (const q of [t.map, t.bump]) q?.repeat.set(1 / (f.size * (fl ? 0.72 : 1)), 1 / (f.size * (fl ? 0.72 : 1))); cache.set(f.id, t); return t
+  let t = cache.get(f.id); if (t) return t; let spare: HTMLCanvasElement[] = [] // colour and relief are painted in one go: whichever is asked for first leaves the other ready
+  const side = (k: 0 | 1) => () => { let c = spare[k]; if (!c) { const p = draw(f, fl); c = p[k]; spare = []; if (fl) spare[1 - k] = p[1 - k]; else p[1].width = 0 } else delete spare[k]; return c }
+  t = { map: lean(side(0)), bump: fl ? lean(side(1), false) : null }; for (const q of [t.map, t.bump]) q?.repeat.set(1 / (f.size * (fl ? 0.72 : 1)), 1 / (f.size * (fl ? 0.72 : 1))); cache.set(f.id, t); return t
 }
 const mats = new Map<string, THREE.MeshStandardMaterial>()
 /** Soft occlusion baked into every wall and floor from its distance to the edges. */
@@ -92,4 +98,5 @@ const hung = (f: Finish) => `{ float wd=${f.size.toFixed(2)}, sx=vMapUv.x, st=fl
   if(uHouse>0.5){ float d=texture(tSky,(vHW-uVolMin)*uVolInv).a; float fd=smoothstep(0.42,0.85,d)*(0.7+0.6*hN(vHW*1.3)); float l=dot(diffuseColor.rgb,vec3(0.3,0.6,0.1)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(l),diffuseColor.rgb,0.55)*1.08+vec3(0.05,0.045,0.03),fd*0.4); } }`
 export function wallMat(id: string) { const k = 'w' + id; let m = mats.get(k); if (!m) { const f = finish(id), t = finishTex(f, relief(id)); m = patch(new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 1.6, roughness: f.rough }), { cut: 'shell', color: (PAPERS.includes(f) ? hung(f) : '') + `{ float a=hN(vHW*0.8),b=hN(vHW*3.1+7.0),c=hN(vHW*11.0); float m=a*0.5+b*0.33+c*0.17-0.5; diffuseColor.rgb*=1.0+m*vec3(0.32,0.36,0.44); float old=smoothstep(0.56,0.74,hN(vHW*0.55+3.0)*0.62+b*0.38); diffuseColor.rgb*=mix(vec3(1.0),vec3(0.80,0.75,0.66),old*0.85); float low=exp(-max(0.0,vEdge.z)*3.2)*(0.5+b); diffuseColor.rgb*=mix(vec3(1.0),vec3(0.86,0.79,0.68),low*0.75); }`, vertPars: AO_V, vert: 'vEdge=edge;', fragPars: AO_F, ao: '{ vec4 e=vec4(1.0)-exp(-max(vEdge,0.0)*vec4(2.4,2.4,2.6,1.7)); hAO*=mix(0.62,1.0,e.x*e.y)*mix(0.62,1.0,e.z)*mix(0.6,1.0,e.w); }' }); mats.set(k, m) } return m }
 export function floorMat(id: string) { const k = 'f' + id; let m = mats.get(k); if (!m) { const f = finish(id), t = finishTex(f, true); m = patch(new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 1.2, roughness: f.rough }), { cut: 'floor', color: `{ float a=hN(vHW*0.9),b=hN(vHW*3.7+3.0); vec4 q=smoothstep(0.0,1.5,vEdge); float mid=q.x*q.y*q.z*q.w; diffuseColor.rgb*=(1.0+(a*0.6+b*0.4-0.5)*0.34)*mix(vec3(0.8,0.75,0.68),vec3(1.0),0.25+0.75*mid); }`, vertPars: AO_V, vert: 'vEdge=edge;', fragPars: AO_F, ao: '{ vec4 e=vec4(1.0)-exp(-max(vEdge,0.0)*4.2); hAO*=mix(0.45,1.0,e.x*e.y*e.z*e.w); }' }); mats.set(k, m) } return m }
-export function swatchURL(id: string) { const f = finish(id), [c, g] = canvas(96), t = finishTex(f, FLOORS.includes(f)); g.drawImage(t.map.image as HTMLCanvasElement, 0, 0, 96, 96); return c.toDataURL('image/jpeg', 0.85) }
+const swatches = new Map<string, string>()
+export function swatchURL(id: string) { let u = swatches.get(id); if (u) return u; const f = finish(id), [c, g] = canvas(96), p = draw(f, FLOORS.includes(f)); g.drawImage(p[0], 0, 0, 96, 96); for (const q of p) q.width = q.height = 0; swatches.set(id, u = c.toDataURL('image/jpeg', 0.85)); return u }

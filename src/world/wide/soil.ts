@@ -1,6 +1,7 @@
 /** What the ground of the outer lands is made of, point by point: for whoever sows, places or walks there. Pure, no three.js; soilAt takes about four microseconds. */
 import { lerp, clamp, fbm, noise, smooth } from '../maths.ts'
 import { inwards, landAt } from '../lands.ts'
+import { litterAt } from './districts.ts'
 import { chalkAt, chalkEnds, shoreZ, SITES } from './plan.ts'
 import { roadDist, streamLevel, wideHeight } from './ground.ts'
 
@@ -44,5 +45,5 @@ export function soilAt(x: number, z: number, out: Soil = soil()): Soil {
   out.snow = take(smooth(0.36, 0.6, w.whitecap + n * 0.3)); out.earth = take(1 - smooth(1.2, 2.2, rd + n * 0.8))
   const shore = smooth(-46, -14, south), marsh = (w.saltings + w.drowned) * smooth(0.5, 0.1, a + n * 0.3)
   out.shingle = take(shore * Math.max(c, smooth(0.3, 0.7, x < 98 ? 0 : noise(x * 0.05, z * 0.05))) * smooth(2.4, 1.6, h)); out.sand = take(Math.max(duneAt(x, z), shore * smooth(2.2, 1.2, h) * (1 - 0.6 * smooth(-168, -308, x)))); out.mud = take(Math.max(marsh, smooth(0.35, 0.05, a)))
-  out.earth += take(w.amber * 0.6 * smooth(0.5, 0.36, fbm(x * 0.07 + 3, z * 0.07 + 50, 2))); out.grass = left; return out
+  out.earth += take(w.amber * 0.6 * smooth(0.5, 0.36, fbm(x * 0.07 + 3, z * 0.07 + 50, 2))); if (w.elderwood > 0.6) out.earth += take(litterAt(x, z) * smooth(0.6, 0.92, w.elderwood) * smooth(0.26, 0.12, sl)); out.grass = left; return out
 }
