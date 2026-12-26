@@ -90,8 +90,9 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H3 | A lamp stands through the shelf of the kitchen dresser in three homes | Move into Fernery, Stillwater or Hollow | 3 | house | fixed |
 | H4 | A lamp on the ceiling can never be switched off | Look for its switch | 2 | house | fixed: a switch by the way into every room with lamps, first the ceiling, then all; `cases.mjs switch` |
 | H5 | A small thing bought with the keys goes on top of the tallest cupboard, where nobody sees it | Decorate in the kitchen, Enter on the stockpot, Enter | 2 | house | fixed: tables and counters first, and whatever was just put down stays outlined and named; `cases.mjs "small thing"` |
+| H6 | On a gamepad nothing in the catalogue, the bar or Your homes can be reached while decorating, there is no undo, and the help names keys | Decorate with a pad | 1 | house | fixed, `src/house/dev/pad.mjs`: walk, switch, buy, undo, put away, move house |
 
-Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad.
+Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 
 ## Café
 

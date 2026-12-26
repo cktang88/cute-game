@@ -131,7 +131,7 @@ const KEYS: Record<'keys' | 'pad' | 'touch', [string, [string, string][]][]> = {
     ['Under the umbrella', [['A', 'Let go to drop. Or tap in the air to stay up, and again to drop'], ['L', 'Steer'], ['RB', 'A warm gust, straight up. Three to a flight']]],
     ['Beside a bed', [['X', 'Dig, pick, water, or choose what to plant'], ['L', 'Through the seeds'], ['LB', 'Look from above'], ['B', 'Back']]],
     ['Pages and lists', [['L', 'Move about'], ['A', 'Choose'], ['B', 'Back']]],
-    ['Decorating', [['X', 'The next piece, then the buttons'], ['A', 'Pick up, and put down'], ['L', 'Move it a step'], ['R', 'Look'], ['LB RB', 'Turn it'], ['Y', 'Its colours, and back'], ['Back', 'Catalogue'], ['RT', 'The next room'], ['B', 'Back'], ['Start', 'Done']]],
+    ['Decorating', [['X', 'The next piece, then the buttons'], ['A', 'Pick up, and put down'], ['L', 'Move it a step'], ['R', 'Look'], ['LB RB', 'Turn it'], ['Y', 'Its colours, and back'], ['Back', 'Catalogue, and with something small in hand another shelf'], ['L3', 'Put away'], ['LT', 'Undo'], ['RT', 'The next room'], ['B', 'Back'], ['Start', 'Done']]],
     ['Taking a photograph', [['L', 'Move the camera'], ['R', 'Look'], ['LB RB', 'Down, up'], ['A', 'Take it'], ['B', 'Done']]],
   ],
   touch: [
