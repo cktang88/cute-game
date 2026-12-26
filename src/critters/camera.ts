@@ -1,3 +1,4 @@
+import { way } from '../through/way.ts'
 import { indoors } from './fur.ts'
 import * as THREE from 'three'
 import type { CameraApi, Carry, Collider, Ctx } from '../core/types.ts'
@@ -170,7 +171,7 @@ export function createCamera(ctx: Ctx): Cam {
       { if (!tending || f || fresh || Math.abs(api.yaw - rowY) > 0.02) { row = null; rowV = 0 } const d = row === null ? 0 : row - api.yaw, go = row !== null && speed < 5 && look.idle > 1.1; rowV += (go ? cl(cl(d * 1.4, -0.34, 0.34) - rowV, -0.9 * dt, 0.9 * dt) : -rowV * Math.min(1, dt * (look.idle < 0.1 ? 40 : 5))); if (Math.abs(rowV) > 1e-4) api.yaw += rowV * dt; rowY = api.yaw }
       shut = lim < room - 0.1 ? shut + dt : 0 // something that only flashes by behind does not move the view
       if (steady && !inside && !fresh) room = lim < room ? room < 1.1 ? Math.min(1.1, room + 2.2 * dt) /* began too near: out at a walk, not in one step */ : shut < 0.18 && lim > 0.8 ? room : Math.max(lim, 1.1, room - dt * Math.min(2.6, 0.8 + (shut - 0.1) * 6) /* slowly: what is in the way meanwhile lets one see through, see veil.ts */) : room + Math.min(2.2 * dt, (lim - room) * (1 - Math.exp(-dt * 2)))
-      else room = fresh ? lim : lim < room ? room + (lim - room) * (1 - Math.exp(-dt * 16)) : room + (lim - room) * (1 - Math.exp(-dt * 2.8)); room = Math.min(room, dist, inside ? lim : 99)
+      else room = fresh ? lim : lim < room ? room + (lim - room) * (1 - Math.exp(-dt * (way.inside ? 4.5 /* space.open keeps the lens out of the rock, it need not jump */ : 16))) : room + (lim - room) * (1 - Math.exp(-dt * 2.8)); room = Math.min(room, dist, inside ? lim : 99)
       // the hero stands a little to one side, with the open side ahead of where they are going
       { const rx = Math.cos(yaw + peek), rz = -Math.sin(yaw + peek), along = v.x * rx + v.z * rz; if (steady) lead = 1; else if (Math.abs(along) > 2.2) lead = Math.sign(along); let to = 0
         if (!inside && !gl && !tending && room > 1.6) { to = lead * 0.135 * room; Q.copy(D); D.set(rx * lead, 0, rz * lead); const l = clear(Math.abs(to) + 0.5, near); D.copy(Q); to = lead * Math.max(0, Math.min(Math.abs(to), l - 0.5)) }

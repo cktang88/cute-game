@@ -13,7 +13,7 @@ import { crown, mass, past, wear } from './weather.ts'
 import { theStand } from '../flora/place.ts'
 import type { Near } from './near.ts'
 import { PALETTES, stoneMaterial, turfMaterial } from './material.ts'
-import { uv } from '../../through/way.ts'
+import { cutGlsl, uv } from '../../through/way.ts'
 import { seeThrough } from '../../critters/veil.ts'
 
 /** Things to use that stand on steep ground: [x, z, metres to leave free]. */
@@ -52,7 +52,7 @@ export function massifTop(x: number, z: number) { const l = at(x, z); let h = -I
 /** How many metres of stone are round a point; nought in the open. For the tests. */
 export function massifDepth(x: number, y: number, z: number) { const l = at(x, z); let d = 0; if (l) for (const b of l) for (const k of b.solids) d = Math.max(d, -past(big(k), x / UNIT, y / UNIT, z / UNIT) * UNIT); return d }
 /** Metres to the nearest mountain stone, below nought within it. */
-export function massifDist(x: number, y: number, z: number) { const l = at(x, z); let d = 9; if (l) for (const b of l) for (const k of b.solids) d = Math.min(d, past(big(k), x / UNIT, y / UNIT, z / UNIT) * UNIT); return d }
+export function massifDist(x: number, y: number, z: number) { const l = at(x, z); let d = 9; if (l) { x /= UNIT; y /= UNIT; z /= UNIT; for (const b of l) for (const k of b.solids) { const m = big(k), a = Math.max(m.lo[0] - x, x - m.hi[0], m.lo[1] - y, y - m.hi[1], m.lo[2] - z, z - m.hi[2]) * UNIT; if (a > d + .5 || a > 2.5) continue; d = Math.min(d, past(m, x, y, z) * UNIT) } } return d }
 export const underMassif = (x: number, z: number) => massifTop(x, z) > heightAt(x, z) + .4
 /** Solid as seen: nobody walks into the stone, and whoever comes down on top stands on it. */
 function harden(ctx: Ctx, blocks: Block[]) {
@@ -83,11 +83,13 @@ export async function raiseMassif(ctx: Ctx) {
   const mat = seeThrough(stoneMaterial(PALETTES.mountain, .75, [0, 0, 0], UNIT)) /* critters: opens between the lens and the hero */, geo = (p: Packed) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(p.N, 3)); g.setAttribute('aStone', new THREE.BufferAttribute(p.S, 4)); g.setIndex(new THREE.BufferAttribute(p.I, 1)); g.computeBoundingSphere(); return g }
   const count = { stones: blocks.length, near: 0, far: 0 }; (globalThis as any).__massif = count; for (const t of tiles) { count.near += t.near.I.length / 3; count.far += t.far.I.length / 3 }
   const patches: { mesh: THREE.Mesh; whole: THREE.BufferAttribute; /** its triangles without those under the hero, one buffer used again and again */ holed?: THREE.BufferAttribute }[] = [], whole = (i: number) => { const g = patches[i].mesh.geometry; g.setIndex(patches[i].whole); g.setDrawRange(0, Infinity) }
+  // no shadow from the stone that is left out at the way through
+  const holed = new THREE.MeshDepthMaterial(); holed.onBeforeCompile = s => { s.vertexShader = 'varying vec3 vWay;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWay = (modelMatrix * vec4(transformed, 1.)).xyz;'); s.fragmentShader = 'varying vec3 vWay;\n' + cutGlsl + s.fragmentShader.replace('#include <map_fragment>', 'if (cutStone(vWay)) discard;\n#include <map_fragment>') }; holed.customProgramCacheKey = () => 'way shadow'
   tiles.forEach((t, i) => {
     const l = new THREE.LOD(), mid = new THREE.Vector3(); l.name = 'mountain ' + i; const A = geo(t.near), B = geo(t.far); mid.copy(A.boundingSphere!.center)
     for (const [g, far] of [[A, 0], [B, 130]] as const) { g.translate(-mid.x, -mid.y, -mid.z); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = l.name; m.receiveShadow = true; m.userData.lod = false; l.addLevel(m, far); if (!far) patches.push({ mesh: m, whole: g.index! }) }
     l.position.copy(mid); l.updateMatrixWorld(); grp.add(l)
-    const cast = shadowProxy(new THREE.Mesh(geo(t.shade), new THREE.MeshBasicMaterial())); cast.name = l.name + ':shadow'; grp.add(cast)
+    const cast = shadowProxy(new THREE.Mesh(geo(t.shade), new THREE.MeshBasicMaterial())); cast.name = l.name + ':shadow'; cast.customDepthMaterial = holed; grp.add(cast)
   })
   // the stone round the hero: asked for whenever they have gone four metres, put in its place in one frame together with the hole it fills
   const stone = new THREE.Mesh(new THREE.BufferGeometry(), mat), tufts = new THREE.Mesh(new THREE.BufferGeometry(), turfMaterial(true, '#93b04a', '#3d6a36')); stone.name = 'mountain near'; tufts.name = 'mountain tufts'; for (const m of [stone, tufts]) { m.receiveShadow = true; m.visible = false; m.userData.lod = false; grp.add(m) }

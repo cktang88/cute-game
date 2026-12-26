@@ -34,7 +34,7 @@ vec4 giMeta(highp sampler3D t, vec2 uv){ return textureLod(t, vec3(uv, .5 / ${DE
 vec3 giEval(highp sampler3D t, vec3 wp, vec3 n){
   vec3 p = wp + n * vec3(1.6, .5, 1.6); vec2 uv = giUv(t, p.xz); float l = giLevel(p.y - giMeta(t, uv).r) + 1.5;
   vec4 r = textureLod(t, vec3(uv, (1. + l) / ${DEEP}.), 0.), g = textureLod(t, vec3(uv, (1. + ${PAD}. + l) / ${DEEP}.), 0.), b = textureLod(t, vec3(uv, (1. + ${PAD * 2}. + l) / ${DEEP}.), 0.);
-  vec4 s = vec4(.886227, vec3(1.023328) * n.yzx); vec3 E = max(vec3(dot(r, s), dot(g, s), dot(b, s)), vec3(.0));${WIDE ? ' float day, un = underRock(wp, giMeta(t, uv).r, day); if (un > 0.) E = E * mix(1., day, un) + un * (1. - day) * vec3(.19, .20, .245); // through the mountain (src/through)' : ''}
+  vec4 s = vec4(.886227, vec3(1.023328) * n.yzx); vec3 E = max(vec3(dot(r, s), dot(g, s), dot(b, s)), vec3(.0));${WIDE ? ' float day, un = underRock(wp, giMeta(t, uv).r, day); if (un > 0.) E = E * mix(1., day, un) + un * (1. - day) * (vec3(.62, .54, .47) + max(vec3(0.), .886227 * vec3(r.x, g.x, b.x)) * crackLight(wp, n)); // through the mountain (src/through)' : ''}
   return E;
 }
 float giFar(highp sampler3D t, vec3 wp){ vec2 uv = giUv(t, wp.xz); vec4 m = giMeta(t, uv); float f = mix(m.g, m.b, clamp((wp.y - m.r) / 9., 0., 1.));${WIDE ? ' float day, un = underRock(wp, m.r, day); f *= 1. - un * (1. - smoothstep(.55, .95, day));' : ''} return f; }
