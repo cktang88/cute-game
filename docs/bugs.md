@@ -73,8 +73,9 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U9 | Words of the field-note tabs run into each other at the largest letters | Letters 150 %, 1280x720 | 3 | ui | fixed, `storm text` |
 | U10 | The hint lies over the bar at the largest letters, and over the paw button on a phone | Letters 150 %, 1280x720; or a phone, new game | 3 | ui | fixed, looked at |
 | U11 | On a phone the letter size does nothing above 100 % | Phone, Settings, letters 150 % | 2 | ui | fixed: up to a fifth larger there, `storm text --size 390x844` |
+| U12 | On an upright phone the names of the lands are cut off at the edge of the wide map | `?wide`, map, zoom out | 3 | ui | fixed, looked at |
 
-Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it.
+Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
 ## House
 
@@ -83,6 +84,8 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H1 | A piece from the shop is yours for nothing | Decorate, take a sofa from the catalogue, reload while it is in your hand | 1 | house | fixed, `src/house/dev/cases.mjs` |
 | H2 | Furniture blocks the doorway of a new room, and pictures hang in the opening, in all four homes | Buy the library or the conservatory | 2 | house | fixed, the builders move it or put it in the bag and say so; old saves too. Checked room by room, `bugs.mjs` lists misfits with WHY=1 |
 | H3 | A lamp stands through the shelf of the kitchen dresser in three homes | Move into Fernery, Stillwater or Hollow | 3 | house | fixed |
+| H4 | A lamp on the ceiling can never be switched off | Look for its switch | 2 | house | fixed: a switch by the way into every room with lamps, first the ceiling, then all; `cases.mjs switch` |
+| H5 | A small thing bought with the keys goes on top of the tallest cupboard, where nobody sees it | Decorate in the kitchen, Enter on the stockpot, Enter | 2 | house | fixed: tables and counters first, and whatever was just put down stays outlined and named; `cases.mjs "small thing"` |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad.
 

@@ -21,6 +21,7 @@ import { fadeAside, stepAside } from './aside.ts'
 import { mirrors, probe, taking } from './mirror.ts'
 import { snaps } from './art.ts'
 import { GU, buildGarden, warmGarden } from './garden.ts'
+import { showSwitches } from './switch.ts'
 import { decor, decorSystem, placed, toggle } from './decorate.ts'
 import { hush, useSystem, wire } from './use.ts'
 import { endRaise, raiseSystem, stage } from './raise.ts'
@@ -122,7 +123,7 @@ export const houseSystem: System = {
     { const p = ctx.player.position, out = roomAt(p.x, p.z)?.id === 'terrace' ? 1 : 0.64, u = GU.uDim; u.value += (out * state.day + 0.42 * (1 - state.day) - u.value) * Math.min(1, dt * 3); blob.position.set(p.x, p.y + 0.012, p.z); blob.visible = ctx.player.object.visible }
     { const at = roomAt(ctx.player.position.x, ctx.player.position.z)?.id ?? ''; if (at && !decor.on && !stage.on) for (const g of LIVE.children) if (g.name.startsWith('items-') && g.children.length) { const on = g.name.startsWith('items-' + at) || at === 'terrace' && g.name.startsWith('items-living') || at === 'living' && g.name.startsWith('items-terrace'); if (g.userData.cast !== on || g.userData.n !== g.children.length) { g.userData.cast = on; g.userData.n = g.children.length; g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.userData.cast0 ??= m.castShadow; m.castShadow = on && m.userData.cast0 } }) } } }
     const p = ctx.player.position; sampleAt(p.x, 0.8, p.z, tmpC); const m = Math.max(tmpC.r, tmpC.g, tmpC.b, 0.01); hemi.color.copy(tmpC).multiplyScalar(1 / m); hemi.groundColor.copy(hemi.color).multiplyScalar(0.55); hemi.intensity = m * 0.72; lamp.intensity = 0
-    if (board) { const v = cuts.get('halls'); board.visible = zoneNow() === 'main' && !(v && v.a > 0.5) }
+    showSwitches(!decor.top); if (board) { const v = cuts.get('halls'); board.visible = zoneNow() === 'main' && !(v && v.a > 0.5) }
     apply(dt); if (probe(ctx) || mirrors(ctx, dt)) apply(0)
   },
 }
