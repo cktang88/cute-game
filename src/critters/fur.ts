@@ -161,7 +161,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
         if (uBrow.z > .01 && vMask.a > .5 && vP.z > 0.) { // two soft strokes over the eyes that come up only with feeling
           float R = uEyeP.w; vec2 q = vec2(abs(vP.x) - uEyeP.x * 1.02, vP.y - uEyeP.y - R * (1.36 + .7 * (uBrow.x + uBrowP.x * sign(vP.x)))); q.y += uBrow.y * q.x + q.x * q.x * 2.6 / R * .3;
           float s = smoothstep(1.3, .5, length(q / vec2(R * .62, R * .3 * uBrowP.y)) + (st.g - .5) * .2 + (st.b - .5) * .15) * min(1., uBrow.z * 1.45);
-          fc = mix(fc, uBrow.w > .5 ? vec3(.8, .72, .6) : dot(fc, vec3(.3, .6, .1)) < .09 ? fc * 1.6 + .015 : fc * mix(vec3(.36, .33, .33), vec3(.42, .27, .19), smoothstep(.12, .45, 1. - fc.b / max(fc.r, .01))), s * .88); }
+          fc = mix(fc, uBrow.w > .5 ? vec3(.8, .72, .6) : dot(fc, vec3(.3, .6, .1)) < .09 ? fc * 1.6 + .015 : fc * mix(vec3(.36, .33, .33), vec3(.42, .27, .19), smoothstep(.12, .45, 1. - fc.b / max(fc.r, .01))), s * (uBrow.w < -1.5 ? 0. : uBrow.w < -.5 ? .38 : .88)); }
         if (vMask.a > .5 && vP.z > 0.) { vec2 bq = (vec2(abs(vP.x), vP.y) - uCheek.xy - vec2(uEyeP.w * .62, -uEyeP.w * .02)) / vec2(uEyeP.w * .95, uEyeP.w * .62) / (1. - .22 * uSkin); float bl = uBlush * (1. + .5 * uSkin) * smoothstep(.02, .16, dot(fc, vec3(.3, .6, .1))) * mix(smoothstep(1.25, .1, length(bq)), smoothstep(1.15, .3, length(bq)), uSkin); fc = mix(fc, vec3(dot(fc, vec3(.3, .6, .1))) * mix(vec3(1.55, .72, .66), vec3(.9, .4, .42), uSkin) + vec3(.1, .012, .02) + uSkin * vec3(.4, .1, .14), min(.82, bl * (1. + .6 * uSkin))); }
         diffuseColor.rgb = fc;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), uSkin > .5 ? .56 : .3, max(uSkin * .85, uWet * .8));')
@@ -196,6 +196,6 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur60-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur61-' + shells + locks
   return m
 }

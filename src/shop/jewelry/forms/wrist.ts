@@ -4,6 +4,8 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Smith, V, WOOD, circle, type Stone } from '../smith.ts'
 import { SIZES, type Detail, type Piece } from '../spec.ts'
 import { DOWN, EYE, F, LOW, UP, X, at, carve, hangStone, lathe, over, strand } from './parts.ts'
+import { bell } from './lock.ts'
+import { foot, sheet, trial } from './pin.ts'
 import { IN, P2, W, Walk, clasp, gem, laid, lineOf, link, station, type Line, type Part } from './neck.ts'
 
 const FLAT = 0.86, Y0 = 0.16, step = (x: number) => { const q = Math.min(1, Math.max(0, x)); return q * q * (3 - 2 * q) }
@@ -122,8 +124,33 @@ const WRISTS: Record<string, (c: Wrist) => void> = {
     for (let i = -3; i <= 3; i++) { const u = l.L / 2 + i * hb * 1.9; if (Math.abs(i) * hb * 1.9 > Q - 0.07) continue; const q = hb * 0.62; for (const f of [-1, 0, 1]) s.wire([off(l, u - q * 0.7, 0, T * 0.8), off(l, u + q * 0.1, f * q * 0.62, T * 0.76), off(l, u + q * 0.8, f * q * 0.3, T * 0.79)], 0.0045, { seg: 8, wood: true }); s.bead(off(l, u - q * 0.7, 0, T * 0.8), q * 0.17) }
   },
 }
+/** What an ankle or a tail wears that a wrist does not. Bells hang from rings in the chain, or from the band. */
+const LOWER: Record<string, (c: Wrist) => void> = {
+  bells(c) {
+    const { s, st, n, z } = c, r = z(0.05, 0.066, 0.086, 0.112), m = z(5, 5, 4, 4), k = z(0.02, 0.025, 0.031, 0.038), l = c.line(r, 0), gap = (l.L / 2 - 0.13) / (m + 0.2); laid(s, l, c.p.chain ?? 'cable')(gem(s, st[0], r, c.d === 'knot' ? { low: () => s.silkDrop(V(0, 0, 0), 0.036, 0.16, EYE) } : {}), (w, e) => {
+      for (let i = 0; i < m; i++) { const g = i % 2 ? st[i + (e > 0 ? 0 : 1)] : undefined; w.links(e * (gap * (i + 0.85) + r * 0.4)); if (g && i < n) w.put(gem(s, g, r * 0.6)); else w.put(station(s, () => bell(s, V(0, 0, 0), k))) } })
+  },
+  knobs(c) {
+    const { s, st, n, z } = c, l = c.line(0), h = z(0.045, 0.058, 0.075, 0.096), T = 0.026, H = l.L / 2; band(s, l, -H, H, TRAY, () => h, () => T, true); const r = h * 1.05, e = along(c, l, n < 3 ? n * 2 - 1 : n % 2 ? n : n + 1, i => i ? nth(st, Math.abs(i), i) : st[0], i => r * (1 - 0.09 * Math.abs(i)), T * 0.8); sides(c, l, e, 0.22, T * 0.8, 0.011)
+    // round knobs all the way, each in a ring of grain
+    const from = e + (c.d === 'plain' ? 0.03 : 0.32), q = h * 0.5, m = Math.max(1, Math.floor((H - from) / (q * 2.5))); for (const k of [-1, 1]) for (let i = 0; i < m; i++) { const u = k * (from + (i + 0.5) * (H - from) / m), N = l.N(u), x = V(N.z, 0, -N.x), o = off(l, u, 0, T * 0.8); s.bead(o.clone().addScaledVector(N, Math.max(0, q * 0.8 - T * 0.9)), q * 0.8); for (let j = 0; j < 10; j++) { const a = j / 10 * P2; s.bead(o.clone().addScaledVector(x, Math.cos(a) * q).setY(o.y + Math.sin(a) * q), q * 0.2) } }
+    for (const k of [-1, 1]) s.twist(circle(90, a => off(l, a / P2 * l.L, k * h * 0.98, T * 0.5)), 0.0105, { closed: true })
+  },
+  bell(c) {
+    const { s, st, n, z } = c, l = c.line(0), h = z(0.034, 0.044, 0.057, 0.074), T = 0.026, H = l.L / 2, r = h * 1.5; band(s, l, -H, H, DOME, () => h, () => T, true); for (const k of [-1, 1]) s.twist(circle(90, a => off(l, a / P2 * l.L, k * h * 0.98, T * 0.42)), 0.0095, { closed: true }); const e = along(c, l, n < 2 ? 1 : n < 4 ? 3 : n < 6 ? 5 : 7, i => i ? nth(st, Math.abs(i), i) : st[0], i => r * (i ? 0.66 - 0.05 * Math.abs(i) : 1), T); sides(c, l, e, 0.2, T, 0.0105)
+    const low = s.reach(st[0], r, LOW), a = off(l, 0, 0, T), y = Y0 - Math.max(low, h) - 0.014 - EYE, z1 = a.z + (c.d === 'knot' ? 0.03 : z(0.042, 0.054, 0.069, 0.088) * 1.6 - T); s.wire([a.clone().setY(Y0 - h * 0.7), V(0, Y0 - h - 0.004, a.z - 0.012), V(0, Y0 - Math.max(low, h) - 0.006, a.z - 0.004), V(0, y + EYE - 0.001, z1)], 0.0105, { seg: 8, wood: true }); s.eye(V(0, y, z1), F, EYE, W); if (c.d === 'knot') s.silkDrop(V(0, y, z1), 0.045, 0.2, EYE); else bell(s, V(0, y, z1), z(0.042, 0.054, 0.069, 0.088))
+  },
+  bow(c) {
+    const { s, st, n, z } = c, l = c.line(0), h = z(0.026, 0.032, 0.04, 0.05), T = 0.026, H = l.L / 2, L = z(0.17, 0.22, 0.28, 0.35), r = z(0.05, 0.064, 0.08, 0.1); band(s, l, -H, H, DOME, () => h, () => T, true); const o = off(l, 0, 0, T + 0.004), hold = s.made.length
+    for (const e of [-1, 1]) { const loop = (k: number): THREE.Vector3[] => [V(0, 0.012, 0), V(e * L * 0.45, L * 0.32 * k, 0), V(e * L * 0.92, L * 0.36 * k, 0), V(e * L * k, 0, 0), V(e * L * 0.9, -L * 0.24 * k, 0), V(e * L * 0.42, -L * 0.13 * k, 0), V(0, -0.012, 0)]; const q = loop(1); s.enamel(() => { sheet(s, e > 0 ? q.reverse() : q, 0.022, -0.008, { bevel: 0.01, n: 70 }) }); s.enamel(() => { const t = [V(e * 0.006, 0, -0.006), V(e * L * 0.3, -L * 0.42, -0.006), V(e * L * 0.42, -L * 0.88, -0.006), V(e * L * 0.27, -L * 0.8, -0.006), V(e * L * 0.16, -L * 0.94, -0.006), V(-e * 0.01, -L * 0.1, -0.006)]; sheet(s, e > 0 ? t.reverse() : t, 0.016, -0.008, { sharp: true, bevel: 0.007 }) }); }
+    const kn = V(0, 0, 0.021); foot(s, st[0], r, V(0, 0, -0.03), 0.051); s.set(st[0], kn.clone().setZ(kn.z + s.base(st[0], r) - 0.0018), F, r, V(0, 1, 0), { back: true }); for (const e of [-1, 1]) trial(s, j => s.wire([V(e * (r * 0.9 + j * 0.01), L * 0.03, 0.0135), V(e * L * 0.55, L * 0.1, 0.0135), V(e * L * 0.84, L * 0.08, 0.0135)], 0.0052, { seg: 12, taper: 0.3, wood: true }), 8); s.turn(hold, new THREE.Matrix4().makeTranslation(o.x, o.y, o.z))
+    for (let i = 1; i < n; i++) { const e = i % 2 ? 1 : -1, j = (i - 1) >> 1; s.fit(v => put(c, l, st[i], e * (L * 1.12 + r * 0.6 + j * r * 1.7 + v * 0.02), T, r * (0.62 - j * 0.06)), 10) }
+  },
+}
+/** The same makers' tricks, for whatever goes round a leg or a tail. */
+const SAME: Record<string, string> = { 'anklet.beads': 'beads', 'anklet.charm': 'charm', 'tail.band': 'bangle', 'tail.coil': 'spring', 'tail.ends': 'ends' }
 export function wrists(s: Smith, p: Piece, st: Stone[]) {
   const i = SIZES.indexOf(p.size ?? 'm'), z = (<T,>(...v: T[]) => v[i]) as Wrist['z']
-  WRISTS[p.design!]({ s, st, n: st.length, d: p.detail, p, z, line: (r, deep0) => { if (!r) return round(Math.max(0.425, (0.358 + (deep0 ?? 0)) / FLAT)); const deep = Math.max(...st.map(g => s.base(g, r))), half = Math.max(...st.map(g => s.eyeOut(g, r, 0, EYE))) + EYE; return round(Math.max(0.44, (0.362 + deep + half * half / 0.72) / FLAT)) } })
+  const make = p.form === 'bracelet' ? WRISTS[p.design!] : LOWER[p.design!] ?? WRISTS[SAME[`${p.form}.${p.design}`]]; make({ s, st, n: st.length, d: p.detail, p, z, line: (r, deep0) => { if (!r) return round(Math.max(0.425, (0.358 + (deep0 ?? 0)) / FLAT)); const deep = Math.max(...st.map(g => s.base(g, r))), half = Math.max(...st.map(g => s.eyeOut(g, r, 0, EYE))) + EYE; return round(Math.max(0.44, (0.362 + deep + half * half / 0.72) / FLAT)) } })
 }
 export { strand }

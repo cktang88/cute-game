@@ -13,6 +13,8 @@ type Focus = Parameters<CameraApi['focus']>[0]
 const cl = THREE.MathUtils.clamp, T = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Vector3(), M = new THREE.Matrix4(), QT = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0)
 /** Places worth facing squarely: the stall. */
 const FACING = [{ x: 92, z: 98, r: 7 }]
+/** Where one works on the ground and chooses squares of it: inside the garden fence (GARDEN in gather/wild.ts). The view stands higher and a little further back there. */
+const TEND = { x0: -39.5, x1: -16, z0: 55.5, z1: 77, pitch: 0.76, back: 0.3, over: 2 }
 /** Cloth overhead, which has no collider: middle, half size, and how high above the ground it hangs. The stall's awning. */
 const CLOTH = [{ x: 92, z: 95.75, hx: 2.9, hz: 1.8, lo: 1.5, hi: 2.8 }]
 const U = new THREE.Vector3(), V = new THREE.Vector3()
@@ -21,7 +23,7 @@ const turned = (p: THREE.Vector3, t: THREE.Vector3, p2: THREE.Vector3, t2: THREE
 export function createCamera(ctx: Ctx): Cam {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900); env.camera = camera; env.quality = ctx.quality
   const at = new THREE.Vector3(), ahead = new THREE.Vector3(), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), fp = new THREE.Vector3(), ft = new THREE.Vector3()
-  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let f: Focus = null, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, swing = 0, rest = 0, recentre = false, floor = 0, had = false, shut = 0, squeeze = 0, yaw0 = 0, aloft = 0; const up = new Spring(1.5, 1)
+  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let asked: Focus = null, given = false, tend = 0, tendBy = 0, tending = false, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, swing = 0, rest = 0, recentre = false, floor = 0, had = false, shut = 0, squeeze = 0, yaw0 = 0, aloft = 0; const up = new Spring(1.5, 1)
   /** How far back the view can go along D before ground, a wall or a house gets in the way. */
   const clear = (want: number, near: Iterable<Collider>) => {
     const sp = ctx.space, inside = sp.id === 'house'; let lim = want
@@ -85,9 +87,14 @@ export function createCamera(ctx: Ctx): Cam {
   }
   const api: Cam = {
     camera, yaw: 0, pitch: 0.26, distance: 4.6,
-    focus(n) { if (n) { f = n } else f = null }, snap() { fresh = true }, kick(v) { dip.kick(-v) },
+    focus(n) { asked = n }, snap() { fresh = true }, kick(v) { dip.kick(-v) },
     update(dt, near) { newFrame(); const steady = settings.calmCamera || settings.reducedMotion; indoors.value = ctx.space.id === 'house' ? 1 : 0
       const p = ctx.player, v = p.velocity, speed = Math.hypot(v.x, v.z), inside = ctx.space.id === 'house', gl = p.state === 'glide', free = !ctx.input.locked && !ctx.ui.openPanel
+      // a framed shot never begins under somebody who is running, jumping or gliding: it waits until they stand, or until whoever asked has taken the controls
+      if (!asked) given = false; else if (!given) given = ctx.input.locked || !!p.carried || speed < 1.8 && !gl && p.state !== 'jump'; const f = given ? asked : null
+      { const m = tending ? 1 : 0, x = p.position.x, z = p.position.z, was = tending; tending = ctx.space.id === 'world' && !gl && !p.carried && x > TEND.x0 - m && x < TEND.x1 + m && z > TEND.z0 - m && z < TEND.z1 + m
+        if (tending && !was && tend < 0.01) tendBy = Math.max(0, TEND.pitch - api.pitch); tend = fresh ? +tending : cl(tend + (tending ? dt : -dt) / TEND.over, 0, 1) }
+      const tk = tend * tend * (3 - 2 * tend)
       if (free) { api.yaw += look.x; look.turned += look.x; if (look.x) recentre = false; api.pitch = cl(api.pitch + look.y, -0.32, 1.25); api.distance = cl(api.distance * (1 + look.zoom * 0.12), 1.9, 13) } look.x = look.y = look.zoom = 0
       { const e = steady && !f ? ctx.player.carried?.eye : undefined; if (e) { carried(e, dt); swing = turn = 0; goal = null; return } if (eye) { eye = null; fresh = true } }
       // come round behind whoever is moving: a critically damped turn that waits for the mouse and leaves small steering alone
@@ -98,10 +105,10 @@ export function createCamera(ctx: Ctx): Cam {
         swing += on ? (w * w * e * (recentre ? 1 : cl((look.idle - wait) * 2.5, 0, 1)) - 2 * w * swing) * dt : -swing * Math.min(1, dt * (look.idle < 0.1 ? 40 : 7)); swing = cl(swing, -most, most); if (Math.abs(swing) > 1e-4) api.yaw += swing * dt
         if (recentre) { api.pitch += (0.26 - api.pitch) * (1 - Math.exp(-dt * 7)); if (Math.abs(d) < 0.02 && Math.abs(swing) < 0.1) recentre = false } }
       const e = 1 - Math.exp(-dt * 40); let dy = api.yaw - yaw; if (Math.abs(dy) > Math.PI * 2) { yaw += Math.round(dy / (Math.PI * 2)) * Math.PI * 2; dy = api.yaw - yaw }
-      yaw += dy * e; pitch += (api.pitch - pitch) * e
+      const pitchTo = Math.min(1.25, api.pitch + tendBy * tk); yaw += dy * e; pitch += (pitchTo - pitch) * e
       { const fast = Math.abs(dy * e) / Math.max(dt, 1e-4) > 1.6; beyond.k = fresh ? 1 : cl(beyond.k + (fast ? -dt * 5 : dt * 1.6), 0, 1) }
       const h = p.look.size * (p.state === 'sit' ? 0.62 : 0.86), calm = steady ? 0 : 1
-      if (fresh) { yaw = api.yaw; pitch = api.pitch; sy.x = p.position.y; sy.v = 0; ahead.set(0, 0, 0); dist = room = api.distance }
+      if (fresh) { yaw = api.yaw; pitch = pitchTo; sy.x = p.position.y; sy.v = 0; ahead.set(0, 0, 0); dist = room = api.distance }
       Q.set(v.x, 0, v.z).multiplyScalar(0.075 * calm); ahead.lerp(Q, 1 - Math.exp(-dt * 2.6))
       { const g0 = steady && !fresh && p.state === 'jump' ? ctx.space.groundAt(p.position.x, p.position.z, p.position.y + 0.1) : NaN; aloft = p.state === 'jump' ? Math.min(1.3, aloft + 4 * dt) : 0; const to = g0 > -1e3 ? Math.max(g0, p.position.y - aloft) : p.position.y; floor = !steady || fresh ? to : floor + (to - floor) * (1 - Math.exp(-dt * 14)) } // a hop does not take the horizon with it: the view follows the ground below
       const oy = sy.to(floor, dt); sy.x = cl(oy, p.position.y - (steady ? 1.45 : 1.1), p.position.y + (steady ? 1.6 : 1.3))
@@ -114,7 +121,7 @@ export function createCamera(ctx: Ctx): Cam {
       // a tool in hand is worked in front, behind a big head: lean round to the side it is on, and stay a moment for the next stroke
       social.tool -= dt; { let d = yaw - p.yaw - Math.PI; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; const to = calm && social.tool > 0 && !inside && !f ? Math.max(0, 0.72 - Math.abs(d - 0.12)) * (d > -0.3 ? 1 : -1) : 0; peek += (to - peek) * (1 - Math.exp(-dt * (to ? 4.5 : 1.8))) }
       aim(yaw + peek, pi)
-      const want = Math.min(api.distance * (gl ? 1.35 : 1) * (1 - 0.14 * near01), inside ? 4.6 : 20); dist += (want - dist) * (1 - Math.exp(-dt * (fresh ? 1e3 : 5)))
+      const want = Math.min(api.distance * (gl ? 1.35 : 1) * (1 + TEND.back * tk) * (1 - 0.14 * near01), inside ? 4.6 : 20); dist += (want - dist) * (1 - Math.exp(-dt * (fresh ? 1e3 : 5)))
       // ground rising behind, or a low view through tall grass: climb a little rather than push into the back of the head. Never while the player steers.
       if (inside) { under = false; const p0 = Math.max(0.12, pitch); if (fresh || (tick -= dt) < 0) { tick = 0.08; climbTo = rise(T, yaw, p0, dist, IN) } if (fresh) { const y = room0(p0); if (y !== null) { api.yaw = yaw = y; climbTo = rise(T, yaw, p0, dist, IN) } } if (!fresh) climb += (climbTo - climb) * (1 - Math.exp(-dt * (climbTo > climb ? 9 : 2.4))) }
       else if (f || gl) { climbTo = 0; under = false } else if (look.idle > 0.8 && (fresh || (tick -= dt) < 0)) { tick = 0.12; const p0 = pi - climb, low = pathDist(p.position.x, p.position.z) > 1.6 && p.state !== 'swim' ? Math.max(0, 0.27 - Math.max(0, p0)) : 0; climbTo = low

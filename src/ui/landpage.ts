@@ -3,6 +3,8 @@ import type { Ctx } from '../core/types.ts'
 import { landAt, LANDS, type LandId, type LandWeights } from '../world/lands.ts'
 import { btn, cap, el, esc } from './dom.ts'
 import { uiIcon } from './icons.ts'
+import { type SignId, signPath, SIGNS } from '../explore/makers.ts'
+import { knows } from '../explore/places/signs.ts'
 import { labelArt, miniMap } from './labels.ts'
 
 export type Met = Partial<Record<LandId, { d: number; h: number }>>
@@ -13,6 +15,8 @@ const SAYS: Record<LandId, string> = {
   elderwood: 'Nobody has ever cut a tree here. One lowers one\u2019s voice without being asked.', whitecap: 'All our water starts up here, and takes its time about leaving.',
   heath: 'Mostly sky. Hold on to your hat, and to any sheep.', amber: 'Warm stone, gold grass, and a smell of figs. The rain goes round.',
 }
+/** The old mark of a land: not a word about it before it has been learnt, and never how it is read. */
+const MARK: Partial<Record<LandId, SignId>> = { saltings: 'water', drowned: 'stone', elderwood: 'seed', whitecap: 'star', heath: 'wind', amber: 'sun' }
 /** Something more for a land's page, from whoever makes it: a line with a heading, or null while there is nothing to tell. */
 export interface LandNote { title: string; text: string }
 const notes: ((id: LandId) => LandNote | null)[] = []
@@ -29,7 +33,7 @@ export function landPage(ctx: Ctx, page: HTMLElement, met: Met, when: (s: { d: n
   const list = el('div', 'scroll sheet'), side = el('aside', 'jnote'), n = SIX.filter(l => met[l.id]).length, at = SIX.find(l => l.id === pick) ?? SIX.find(l => met[l.id]) ?? SIX[0]; page.append(list, side)
   list.append(el('h3', 'h2 sect', `<span>Round the valley</span><span class="soft num">${n} of ${SIX.length}</span>`)); const g = el('div', 'album six')
   for (const l of SIX) { const s = met[l.id], b = btn(s ? `${labelArt('land-' + l.id)}<b>${esc(l.name)}</b>` : `<span class="gone">${uiIcon('pin')}</span>`, () => { ctx.audio.play('ui-click'); choose(l.id) }, `lab${s ? '' : ' un'}${l === at ? ' on' : ''}`); if (!s) b.setAttribute('aria-label', `Not seen yet, ${way(l.x, l.z)}`); g.append(b) } list.append(g)
-  const s = met[at.id], more = s ? notes.map(f => f(at.id)).filter((x): x is LandNote => !!x) : []
-  side.innerHTML = s ? `<div class="plate art">${labelArt('land-' + at.id)}</div><h3 class="h1">${esc(at.name)}</h3><p class="desc">${esc(SAYS[at.id])}</p><dl><dt>First seen</dt><dd>${cap(when(s))}</dd><dt>From the house</dt><dd>${cap(way(at.x, at.z))}, over the rim</dd>${more.map(m => `<dt>${esc(m.title)}</dt><dd>${esc(m.text)}</dd>`).join('')}</dl>${miniMap(at.x, at.z)}`
+  const mark = MARK[at.id], s = met[at.id], more = s ? notes.map(f => f(at.id)).filter((x): x is LandNote => !!x) : []
+  side.innerHTML = s ? `<div class="plate art">${labelArt('land-' + at.id)}</div><h3 class="h1">${esc(at.name)}</h3><p class="desc">${esc(SAYS[at.id])}</p><dl><dt>First seen</dt><dd>${cap(when(s))}</dd><dt>From the house</dt><dd>${cap(way(at.x, at.z))}, over the rim</dd>${mark && knows(mark) ? `<dt>The old mark</dt><dd class="oldmark"><svg viewBox="-1.05 -1.05 2.1 2.1" aria-hidden="true"><path d="${signPath(mark)}"/></svg>${esc(SIGNS[mark].name)}</dd>` : ''}${more.map(m => `<dt>${esc(m.title)}</dt><dd>${esc(m.text)}</dd>`).join('')}</dl>${miniMap(at.x, at.z)}`
     : `<div class="plate un"><span class="gone">${uiIcon('pin')}</span></div><h3 class="h1">Bare paper</h3><p class="desc">There is something ${way(at.x, at.z)} of the valley. Nobody has written it down here yet.</p>`
 }

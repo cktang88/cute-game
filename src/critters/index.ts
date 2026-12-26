@@ -11,7 +11,7 @@ export { createPlayer, DEFAULT_LOOK } from './player.ts'
 export { openMirror } from './mirror.ts'
 export { adorn } from './rig.ts'
 export { WARDROBE } from './wear.ts'
-export { SPECIES, speciesDef } from './species.ts'
+export { KEEPERS, SPECIES, speciesDef } from './species.ts'
 export const makeCritter = (look: CritterLook): CritterRig => createRig(look)
 export const critterSystems: System[] = [playerSystem, mirrorSystem, critterDev, creatureSystem]
 export { createCrabs, createMossback, type Crabs, type LightKind, type Mossback, type SmallLight } from './creatures/index.ts'

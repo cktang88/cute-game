@@ -5,7 +5,7 @@ import { at, C, GOLDEN, hash1, mix, mul, n3, ring, coarse, palmLeaf, Sculpt, ss,
 import { plantMat, plantWindMat, goldMat } from './materials.ts'
 import { grainStage } from './grain.ts'
 import { bunch, hangAt, TREES, treeShape } from './orchard.ts'
-import { baseId, CROSSES, hungParts, isPerfect, itemParts, type Part } from './models.ts'
+import { baseId, CROSSES, hungParts, isPerfect, itemParts, rareOf, type Part } from './models.ts'
 const leafS: Surf = [0.3, 0.8, 0, 0], bark: Surf = [0.08, 0, 0, 0], pet: Surf = [0.1, 0.95, 0, 0]
 const G1 = C('#5f9a3a'), G2 = C('#a6cf52'), DG = C('#35703a')
 const part = (s: Sculpt): Part[] => [{ geo: s.geometry(), mat: plantMat, wind: plantWindMat }]
@@ -72,7 +72,7 @@ export const GROW: Record<string, Grow> = {
   apple: { form: 'tree', hours: 9, yield: 4, size: 0.27, likes: 'daisy', again: true }, plum: { form: 'tree', hours: 9, yield: 4, size: 0.26, likes: 'lavender', again: true }, pear: { form: 'tree', hours: 9, yield: 4, size: 0.29, likes: 'bluebell', again: true }, hazelnut: { form: 'tree', hours: 8, yield: 5, size: 0.24, likes: 'chanterelle', again: true }, acorn: { form: 'tree', hours: 10, yield: 6, size: 0.22, likes: 'porcini', again: true },
 }
 export const growOf = (id: string): Grow | undefined => { const b = baseId(id); return GROW[b] ?? GROW[CROSSES.find(c => c.id === b)?.of ?? ''] }
-export const kindOf = (id: string) => { const b = baseId(id); return CROSSES.find(c => c.id === b)?.of ?? b }
+export const kindOf = (id: string) => { const b = rareOf[baseId(id)] ?? baseId(id); return CROSSES.find(c => c.id === b)?.of ?? b }
 const sprout = (s: Sculpt, k = 1, n = 2, c = C('#6fb23f'), c2 = C('#c2e56a')) => { s.tube([[0, -0.03, 0], [0.01 * k, 0.05 * k, 0], [0, 0.11 * k, 0]], 0.012 * k, c2, { nu: 7, nv: 5, s: leafS }); for (let i = 0; i < n; i++) s.leaf({ m: ring(i / n * TAU + 0.5, 0.004, 0.1 * k, 0.85), len: 0.13 * k, w: 0.055 * k, bend: 0.75, fold: 0.15, c, c2, veins: 0, belly: 0.9, tip: 0.6, nv: 8, s: leafS }) }
 const rosette = (s: Sculpt, n: number, len: number, w: number, c: RGB, c2: RGB, o: { t?: number; serr?: number; seed?: number; bend?: number; ruffle?: number } = {}) => { for (let i = 0; i < n; i++) { const h = hash1(i * 3 + (o.seed ?? 0)); s.leaf({ m: ring(i * GOLDEN, 0.02, 0.0, (o.t ?? 0.7) + (h - 0.5) * 0.4), len: len * (0.75 + h * 0.4), w, bend: o.bend ?? 0.8, fold: 0.3, ruffle: o.ruffle ?? 0, c, c2, serr: o.serr, veins: 5, nv: 12, s: leafS }) } }
 const fronds = (s: Sculpt, n: number, L: number) => { for (let k = 0; k < n; k++) s.with(ring(k * GOLDEN, 0.02, 0, k ? 0.25 + hash1(k) * 0.55 : 0.08), () => { const l = L * (0.8 + hash1(k + 3) * 0.35); s.tube([[0, 0, 0], [0, l * 0.5, 0.02], [0, l, l * 0.25]], t => 0.011 * (1.1 - t), (_u, v) => mix(C('#b5d06a'), G1, v), { nu: 5, nv: 6, s: leafS }); for (let i = 0; i < 9; i++) for (const q of [-1, 1]) { const t = 0.26 + i * 0.082; s.leaf({ m: at(0, l * t, l * 0.25 * t * t, 0.2, 0, q * -(1 - t * 0.45)), len: l * 0.36 * (1.2 - t * 0.8), w: l * 0.07, bend: 0.4, c: DG, c2: C('#86c04e'), serr: 0.35, veins: 0, nu: 2, nv: 7, s: leafS }) } }) }

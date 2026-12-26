@@ -1,7 +1,7 @@
 /**
  * Levels of detail for merged places. A place is one mesh per material; this cuts it into 14 m cells, makes three coarser versions of
  * each cell by pulling vertices together, and writes one index buffer with a section for each pass: main view, lake mirror, near shadow, far shadow.
- * Still one draw call. Coarse versions are made in a worker in the first seconds, nearest place first; until then a mesh draws in full.
+ * Still one draw call. Coarse versions are made in a worker in the first seconds, heaviest and nearest place first; until then a mesh draws in full.
  */
 import * as THREE from 'three'
 import type { Ctx, Quality } from '../core/types.ts'
@@ -38,23 +38,26 @@ class Lod {
 }
 let low = false
 export function addLod(mesh: THREE.Mesh, ox: number, oz: number, leaf = false, small = false, fine = 1) { if (mesh.geometry.index && mesh.geometry.index.count > 3600) jobs.push(new Lod(mesh, ox, oz, leaf, small, fine)) }
-export function dropLod(g: THREE.Object3D) { for (const a of [jobs, live]) for (let i = a.length; i--;) if (a[i].mesh.parent === g) a.splice(i, 1); for (const l of [busy, done?.[0]]) if (l?.mesh.parent === g) l.dead = true }
-let worker: Worker | null = null, busy: Lod | null = null, done: [Lod, Built] | null = null
-function send(l: Lod) {
-  if (!worker) { worker = new Worker(new URL('./lod.worker.ts', import.meta.url), { type: 'module' })
-    worker.onmessage = e => { if (busy) done = [busy, e.data]; busy = null }; worker.onerror = e => { console.warn('[explore] no levels of detail:', e.message); jobs.length = 0; busy = null } }
-  busy = l; worker.postMessage({ at: l.attrs(), idx: new Uint32Array(l.mesh.geometry.index!.array), leaf: l.leaf, ox: l.ox, oz: l.oz })
+export function dropLod(g: THREE.Object3D) { for (const a of [jobs, live]) for (let i = a.length; i--;) if (a[i].mesh.parent === g) a.splice(i, 1); for (const l of [...hands.map(h => h.l), ...done.map(d => d[0])]) if (l?.mesh.parent === g) l.dead = true }
+/** Three hands at most, so that the coarse levels are there within seconds of the start. */
+interface Hand { w: Worker; l: Lod | null }
+const hands: Hand[] = [], done: [Lod, Built][] = [], HANDS = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2))
+function hand(): Hand | null {
+  const free = hands.find(h => !h.l); if (free || hands.length >= HANDS) return free ?? null
+  const h: Hand = { w: new Worker(new URL('./lod.worker.ts', import.meta.url), { type: 'module' }), l: null }; hands.push(h)
+  h.w.onmessage = e => { if (h.l) done.push([h.l, e.data]); h.l = null }; h.w.onerror = e => { console.warn('[explore] no levels of detail:', e.message); jobs.length = 0; h.l = null }; return h
 }
+function send(h: Hand, l: Lod) { h.l = l; h.w.postMessage({ at: l.attrs(), idx: new Uint32Array(l.mesh.geometry.index!.array), leaf: l.leaf, ox: l.ox, oz: l.oz }) }
 /** For tools/cost.mjs: true until every coarse level is in place. */
-;(globalThis as any).__lodBusy = () => jobs.length > 0 || !!busy || !!done
+;(globalThis as any).__lodBusy = () => jobs.length > 0 || done.length > 0 || hands.some(h => h.l)
 let turn = 0; const last = new THREE.Vector3(1e6, 0, 0)
 /** Call every frame. Makes one mesh's levels at a time, then keeps them matched to the eye. */
 export function updateLod(ctx: Ctx) {
   main = ctx.cam.camera; low = ctx.quality === 'low'; const e = main.position
   const jump = Math.hypot(last.x - e.x, last.z - e.z) > 12; last.copy(e)
-  // one mesh in the worker at a time; its answer is taken up at the top of a frame, one a frame
-  if (done) { const [l, b] = done; done = null; if (!l.dead) { l.take(b); l.pick(e, ctx.quality) } }
-  else if (jobs.length && !busy) { let b = 0, bd = 1e9; jobs.forEach((j, i) => { const d = Math.hypot(j.ox - e.x, j.oz - e.z); if (d < bd) { bd = d; b = i } }); send(jobs.splice(b, 1)[0]) }
+  // the heaviest near ones first: what counts is triangles saved, by how near they are. Answers are taken up at the top of a frame, one a frame
+  const got = done.shift(); if (got) { const [l, b] = got; if (!l.dead) { l.take(b); l.pick(e, ctx.quality) } }
+  else if (jobs.length) { const h = hand(); if (h) { let b = 0, bw = -1; jobs.forEach((j, i) => { const w = j.full / (25 + Math.hypot(j.ox - e.x, j.oz - e.z)); if (w > bw) { bw = w; b = i } }); send(h, jobs.splice(b, 1)[0]) } }
   // at walking pace one buffer rewrite a frame is plenty; after a teleport, catch up at once
   for (let i = jump ? live.length : Math.min(16, live.length); i-- > 0;) { const l = live[turn++ % live.length]; if (l.mesh.visible && l.mesh.parent?.visible && l.pick(e, ctx.quality) && !jump) break }
 }

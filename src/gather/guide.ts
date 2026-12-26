@@ -26,13 +26,13 @@ export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => b
     { const q = c.player.position; if (c.space.id === 'world' && q.x > -32.4 && q.x < -19.2 && q.z > 61 && q.z < 74.5) did('been') }
     const done = has('picked'), slept = done || has('slept')
     return [
-      { text: 'Go through the rose arch into your garden', done: done || has('been') || has('pulled') || planted, at: GATE },
-      { text: 'Pull a ripe carrot. Any crop is its own seed', done: slept || has('pulled') || planted, at: spot(all.find(p => p.stage === 4 && p.id === 'carrot') ?? ripe) },
-      { text: 'Dig the empty bed: hold the key as you go along it', done: slept || planted || dug >= 4, count: `${Math.min(4, dug)} of 4`, at: spot(empty.find(p => !p.tilled) ?? empty[0]) },
+      { text: 'Go through the rose arch', done: done || has('been') || has('pulled') || planted, at: GATE },
+      { text: 'Pull a carrot. It is its own seed', done: slept || has('pulled') || planted, at: spot(all.find(p => p.stage === 4 && p.id === 'carrot') ?? ripe) },
+      { text: 'Dig the empty bed, key held down', done: slept || planted || dug >= 4, count: `${Math.min(4, dug)} of 4`, at: spot(empty.find(p => !p.tilled) ?? empty[0]) },
       { text: 'Plant something in the dug soil', done: slept || planted, at: spot(all.find(p => p.tilled && !p.id) ?? empty[0]) },
       { text: 'Water what you planted', done: slept || has('watered'), at: spot(dry ?? empty[0]) },
-      { text: 'Sleep in your bed once evening comes, and let it grow', done: slept, at: bedSpot(c) },
-      { text: ripe ? 'Pick what has ripened' : dry ? 'Water it once more, it is not ripe yet' : 'Give it a few hours, it is nearly ripe', done, at: spot(ripe ?? dry ?? empty[0]) },
+      { text: 'Go to bed. A nap passes the time', done: slept, at: bedSpot(c) },
+      { text: ripe ? 'Pick what has ripened' : dry ? 'Water it once more' : 'Give it a few more hours', done, at: spot(ripe ?? dry ?? empty[0]) },
     ]
   }
   leads.add({
@@ -47,8 +47,8 @@ export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => b
       const in_ = deeds.has('kneaded'), f = in_ || flour() >= LOAF, need = LOAF * 2 - Math.min(LOAF, flour()) * 2, p = c.player.position, near = wildSpawns.filter(s => s.id === 'wheat' && s.on).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]
       return [
         { text: 'Gather wheat', count: `${Math.min(need, wheat())} of ${need}`, done: f || wheat() >= need, at: spot(near) },
-        { text: 'Tip it into the hopper by the mill door', done: f, at: { x: HOP.x, z: HOP.z } },
-        { text: 'Put a loaf in the kitchen range at home', done: in_, at: DOOR },
+        { text: 'Tip it into the hopper at the mill', done: f, at: { x: HOP.x, z: HOP.z } },
+        { text: 'Bake a loaf in your kitchen', done: in_, at: DOOR },
         { text: 'Take it out when it smells done', done: false, at: DOOR },
       ]
     },

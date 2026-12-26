@@ -23,13 +23,17 @@ Pie with a lattice; breads, bakes, jam; recipe page; orders; lead letter; judges
 ## Needs
 - flora: the trees and bushes. shop: tastes and prices for bakes. cafe: `Step.on` taking a scene of ours.
 
-## Judge
-Not judged yet.
-
 ## Judged
 - Round 1 (pictures only): fail. Crust 5, pastry 6, fruit 4, light 5, shape 4.5, dressing 4, stall 4, panel 5, style 5.5. Since then: the torn cut, flat seated bases, baguette, brioche and milk bread shapes, crust gradient, cherries, darker filling, thinner strips, a kitchen and things on the table (`board/set.ts`), pictures on the recipe cards. Not yet: light and the bare wall at the stall (shop's), one main button in the panel.
 - Round 2: fail. Crust 6, pastry 6, fruit 4, light 5, shape 5, dressing 5, stall 4, panel 6, style 6. Since then: window light with a thin edge, tinted contact shadow, holes in the crumb, uneven loaves, fluted brioche, tumbled cherries of many reds, stained custard, wet dark filling that runs over the strips, props that change. Not mine: the oven's embers (cafe's `hearth`), the stall's cloth and shade (shop).
 - Round 3: fail. Crust 6, pastry 6, fruit 4, light 6, shape 6, dressing 5, stall 5, panel 6, style 6. Since then: an oven of my own with real coals (`board/oven.ts`), heart-shaped cherries that fill the tart and stain the cream, juice over the strips, broader lumps and fewer pimples on the crust, short cuts that open.
+- Round 4: fail. Crust 6.5, pastry 6, fruit 4, light 6, shape 6, dressing 6, stall 4, panel 6, style 6. Since then: fruit made again beside photographs, with light through the skin, halves, seeds and a window in it; the finished tart seen from a chair; browning that follows edges and crossings; a thin ear, a full cross, flakes of oat, a flatter sourdough; the stall with a pale wall, slate, towels, sacks and linen, and bakes that stay golden in its shade.
+- Round 5: fail, and the last of five. Crust 6, pastry 5.5, fruit 5, light 6, shape 6, dressing 6, stall 4.5, panel 5.5, style 6. No frame kept; nearest the milk bread, then the cherry tart. Since then, NOT judged: narrower strips without the ribbed sides, juice that soaks in at its edge, a lower ear without the horn, fewer cracks and a clearer cross on the soda bread; apricot halves with a cleft, plum wedges and fig quarters, each with its own rings and lean (`LAY` in `src/cafe/tart/fruit.ts`).
+- Still open, most important first: close-up quality for the stall's bakes (plates cyan in the shade, slate with dashes for writing, flat lids on the sacks); a cool light from behind and a darker ground behind the crust; other cameras and other things on the table for each recipe; panel pictures that differ in outline.
+- Cost, software drawing, valley = 2091 ms: loaf up to 725 (35%), pie 748 (36%), finished tart 424 (20%).
+
+## Orders ahead (`orders.ts`)
+After three bakes sold, a neighbour now and then asks for something you can bake, by name and by a day three days off. One at a time, two days' rest between; it is taken in the talk ("Here is your order"), pays the fair price and a quarter, and late is only late. Kept in the save. Test: `dev/orders.mjs`.
 
 ## Two bakes for each land (docs/refs/wide-country.md)
 Each needs what grows there; the recipe card says where. They appear on the card list when the land opens. Ids agreed with gather, who defines, models and places all of them except `fig`, `grape` and `blueberry` (they exist) and `almond` (mine or flora's); nothing is built before a land is near opening.

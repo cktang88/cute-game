@@ -13,7 +13,7 @@ import { reveal } from './places/farm.ts'
 import { stops } from '../travel/road.ts'
 import { open as rolling, w as wagon } from '../travel/wagon.ts'
 import { balloonTest } from '../play/balloon.ts'
-import { FOG, PINS, state } from './state.ts'
+import { FOG, FOG_HALF, fogCell, PINS, state } from './state.ts'
 import { addPin, bigMarks, goTo, letGo, marksLoaded, miniMarks, miniSetup, movePin, type Sel, setupMarks, sidePage, where } from './marks.ts'
 import { leads } from '../core/leads.ts'
 import { settings } from '../core/settings.ts'
@@ -28,26 +28,28 @@ const mask = el('canvas'), rim = el('canvas'), shown = el('canvas'); mask.width 
 let walkable = 0, wet = 1, fogRev = -1, shownWet = -1
 const mg = mask.getContext('2d')!, rg = rim.getContext('2d')!, sg = shown.getContext('2d')!, mi = mg.createImageData(M, M), ri = rg.createImageData(M, M)
 
-const cell = (v: number) => clamp(Math.floor((v + HALF) / 4), 0, FOG - 1)
+/** The valley's part of the fog: so many cells across, and how far in it begins. */
+const V = HALF / 2, V0 = (FOG - V) / 2
 export function uncover(x: number, z: number, r: number) {
-  let hit = false; const n = Math.ceil(r / 4), ci = cell(x), cj = cell(z)
-  for (let j = Math.max(0, cj - n); j <= Math.min(FOG - 1, cj + n); j++) for (let i = Math.max(0, ci - n); i <= Math.min(FOG - 1, ci + n); i++) if ((i * 4 + 2 - HALF - x) ** 2 + (j * 4 + 2 - HALF - z) ** 2 < r * r && !state.fog[j * FOG + i]) { state.fog[j * FOG + i] = 1; hit = true }
+  let hit = false; const n = Math.ceil(r / 4), ci = fogCell(x), cj = fogCell(z)
+  for (let j = Math.max(0, cj - n); j <= Math.min(FOG - 1, cj + n); j++) for (let i = Math.max(0, ci - n); i <= Math.min(FOG - 1, ci + n); i++) if ((i * 4 + 2 - FOG_HALF - x) ** 2 + (j * 4 + 2 - FOG_HALF - z) ** 2 < r * r && !state.fog[j * FOG + i]) { state.fog[j * FOG + i] = 1; hit = true }
   if (hit) state.rev++
 }
-const shownAt = (x: number, z: number) => !!state.fog[Math.floor((z + HALF) / 4) * FOG + Math.floor((x + HALF) / 4)]
+const shownAt = (x: number, z: number) => !!state.fog[fogCell(z) * FOG + fogCell(x)]
 /** The wagon's bell posts, once you have been there, and the wagon while it is on its way to you or under you. */
 const BELL = '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="11" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.6"/><path d="M12 5c-3 0-4 2.200-4 5 0 2.600-.8 3.700-1.800 4.800h11.600C16.800 13.700 16 12.600 16 10c0-2.800-1-5-4-5z" fill="#e0a63a" stroke="#1d2f52" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="17" r="1.700" fill="#1d2f52"/></svg>'
 const GONDOLA = '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="11" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.6"/><path d="M12 4.200c-3.300 0-5.200 2.200-5.200 4.800 0 2.500 2.200 4.200 3.700 6h3c1.500-1.800 3.700-3.500 3.700-6 0-2.600-1.900-4.800-5.200-4.800z" fill="#c0265a" stroke="#1d2f52" stroke-width="1.300"/><path d="M10.300 16.500h3.400V19h-3.400z" fill="#e0a63a" stroke="#1d2f52" stroke-width="1.200"/></svg>'
 const CART = '<svg viewBox="0 0 32 32" width="34" height="34"><circle cx="16" cy="16" r="15" fill="#f4b83a" stroke="#1d2f52" stroke-width="2"/><path d="M7 12h18l-2 8H9z" fill="#b8563c" stroke="#1d2f52" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="22" r="3" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.8"/><circle cx="21" cy="22" r="3" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.8"/></svg>'
 const pic = (svg: string) => { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); return i }, bellPic = pic(BELL), cartPic = pic(CART), rolls = () => wagon.mode === 'come' || wagon.mode === 'ride'
-export function explored() { let n = 0; for (let j = 0; j < FOG; j++) for (let i = 0; i < FOG; i++) if (state.fog[j * FOG + i] && inBounds(i * 4 + 2 - HALF, j * 4 + 2 - HALF)) n++; return n / walkable }
+/** How much of the valley has been seen, 0 to 1. */
+export function explored() { let n = 0; for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) if (state.fog[(j + V0) * FOG + i + V0] && inBounds(i * 4 + 2 - HALF, j * 4 + 2 - HALF)) n++; return n / walkable }
 /** Smooth the fog grid into the target mask. */
-const tmp = new Float32Array(FOG * FOG), tm2 = new Float32Array(FOG * FOG)
+const tmp = new Float32Array(V * V), tm2 = new Float32Array(V * V)
 function soak() {
   F0.set(F1); const f = state.fog
-  for (let j = 0; j < FOG; j++) for (let i = 0; i < FOG; i++) { const k = j * FOG + i; tmp[k] = (f[k] * 2 + (i ? f[k - 1] : 0) + (i < FOG - 1 ? f[k + 1] : 0)) / 4 }
-  for (let j = 0; j < FOG; j++) for (let i = 0; i < FOG; i++) { const k = j * FOG + i; tm2[k] = (tmp[k] * 2 + (j ? tmp[k - FOG] : 0) + (j < FOG - 1 ? tmp[k + FOG] : 0)) / 4 }
-  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const u = clamp((i + .5) / 3 - .5, 0, FOG - 1.001), v = clamp((j + .5) / 3 - .5, 0, FOG - 1.001), a = u | 0, b = v | 0, s = u - a, t = v - b, k = b * FOG + a; F1[j * M + i] = (tm2[k] * (1 - s) + tm2[k + 1] * s) * (1 - t) + (tm2[k + FOG] * (1 - s) + tm2[k + FOG + 1] * s) * t }
+  for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) { const k = (j + V0) * FOG + i + V0; tmp[j * V + i] = (f[k] * 2 + (i ? f[k - 1] : 0) + (i < V - 1 ? f[k + 1] : 0)) / 4 }
+  for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) { const k = j * V + i; tm2[k] = (tmp[k] * 2 + (j ? tmp[k - V] : 0) + (j < V - 1 ? tmp[k + V] : 0)) / 4 }
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const u = clamp((i + .5) / 3 - .5, 0, V - 1.001), v = clamp((j + .5) / 3 - .5, 0, V - 1.001), a = u | 0, b = v | 0, s = u - a, t = v - b, k = b * V + a; F1[j * M + i] = (tm2[k] * (1 - s) + tm2[k + 1] * s) * (1 - t) + (tm2[k + V] * (1 - s) + tm2[k + V + 1] * s) * t }
   fogRev = state.rev
 }
 /** Paint the mask for a moment t of the bleed, then the visible sheet. */
@@ -223,7 +225,7 @@ function flyKite() {
 }
 
 export function setupMap(c: Ctx) {
-  ctx = c; for (let j = 0; j < FOG; j++) for (let i = 0; i < FOG; i++) if (inBounds(i * 4 + 2 - HALF, j * 4 + 2 - HALF)) walkable++
+  ctx = c; for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) if (inBounds(i * 4 + 2 - HALF, j * 4 + 2 - HALF)) walkable++
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) N0[j * M + i] = fbm(i * .07 + 3, j * .07 + 8, 3)
   setupMarks(c); signposts(); setupMini(); setupKite(); c.events.on('map:show', q => openMap(undefined, q))
   c.ui.addMenu({ id: 'map', label: 'Map', key: 'M', icon: 'map', onClick: () => openMap() })

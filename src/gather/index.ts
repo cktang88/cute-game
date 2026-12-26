@@ -9,8 +9,10 @@ import { cupSystem } from './glasshouse.ts'
 import { duskSystem } from './dusk.ts'
 import { meadowSystem } from './meadow.ts'
 import { gatherDev } from './dev.ts'
+import { rareDefs } from './rare.ts'
+import { rareSystem } from './rarefinds.ts'
 export { bake, canBake, knead, takeLoaf } from './bread.ts'
 export const gatherSystems: System[] = [
-  { name: 'gather-items', setup(ctx) { ctx.items.register(itemDefs(ctx.items.list())) } },
-  fxSystem, wildSystem, seamSystem, gardenSystem, meadowSystem, breadSystem, cupSystem, duskSystem, { name: 'gather-dev', setup: gatherDev },
+  { name: 'gather-items', setup(ctx) { ctx.items.register(itemDefs(ctx.items.list())); ctx.items.register(rareDefs(ctx.items.get)) } },
+  fxSystem, wildSystem, seamSystem, gardenSystem, meadowSystem, rareSystem, breadSystem, cupSystem, duskSystem, { name: 'gather-dev', setup: gatherDev },
 ]

@@ -1,4 +1,4 @@
-import type { CritterLook, Species } from '../core/types.ts'
+import type { CritterLook, Keeper, Species } from '../core/types.ts'
 import type { P3, Part } from './sdf.ts'
 import { CUTE } from './cute.ts'
 
@@ -17,7 +17,7 @@ export interface Def {
   rest: Record<BoneName, P3>
   /** head centre */ hc: P3
   eye: { az: number; el: number; r: number; asp?: number; face?: number; sink?: number }
-  nose: { y: number; w: number; h: number; kind: 'nose' | 'beak' | 'none'; color: string }
+  nose: { y: number; w: number; h: number; kind: 'nose' | 'beak' | 'bill' | 'none'; color: string }
   mouth: { y: number; w: number; wide?: number; hidden?: boolean }
   /** direction-space markings on the head; az is |azimuth| from the front, el elevation */
   headMask(az: number, el: number, m: Mask): void
@@ -32,7 +32,7 @@ export interface Def {
   /** how the tail carries itself: idle sway, lift when running */ tailWag: number
   coats: Coat[]
   pads: string
-  antlers?: boolean
+  antlers?: boolean; /** wide, with hooves */ horns?: boolean; /** three to a paw */ claws?: boolean
   top: number
   /** extra length in the back, in metres: everything from the chest up is raised by this */ long?: number
   /** build: overall size, head against body, breadth, height */ phys: { size: number; head: number; wide: number; tall: number; /** forward slouch at rest, radians */ slouch?: number }
@@ -140,10 +140,16 @@ const EYE = {
   owl: { az: 0.43, el: -0.03, r: 0.084 },
   deer: { az: 0.56, el: -0.02, r: 0.067 },
   cat: { az: 0.55, el: -0.08, r: 0.071 },
+  puffin: { az: 0.62, el: 0.02, r: 0.064 },
+  sloth: { az: 0.5, el: -0.05, r: 0.063 },
+  beaver: { az: 0.56, el: -0.01, r: 0.062 },
+  cow: { az: 0.68, el: 0.0, r: 0.062 },
+  koala: { az: 0.58, el: -0.03, r: 0.06 },
+  bear: { az: 0.59, el: 0.03, r: 0.06 },
 }
 /** How much taller than wide: every animal keeps an eye of its own shape. */
-const OVAL: Record<Species, number> = { redpanda: 1.14, fox: 1.1, bunny: 1.26, otter: 1.04, hedgehog: 1.14, badger: 1.1, mouse: 1.24, squirrel: 1.2, frog: 1.0, owl: 1.0, deer: 1.2, cat: 1.06 }
-const defs: Record<Species, () => Def> = {
+const OVAL: Record<Species, number> = { redpanda: 1.14, fox: 1.1, bunny: 1.26, otter: 1.04, hedgehog: 1.14, badger: 1.1, mouse: 1.24, squirrel: 1.2, frog: 1.0, owl: 1.0, deer: 1.2, cat: 1.06, puffin: 1.06, sloth: 1.06, beaver: 1.12, cow: 1.2, koala: 1.12, bear: 1.12 }
+const defs: Record<Exclude<Species, Keeper>, () => Def> = {
   redpanda: () => ({
     id: 'redpanda', phys: { size: 1, head: 1.03, wide: 1.08, tall: 0.97 }, name: 'Red panda',
     ...build({ snout: 0.95, cheek: 1.12, muz: { y: 0.722, z: 0.2, r: [0.092, 0.062, 0.075] }, furTail: 0.074, furBody: 0.046, furHead: 0.042, tail: chain([0, 0.25, -0.12, 0.07], [0.06, 0.2, -0.26, 0.1], [0.24, 0.23, -0.34, 0.125], [0.46, 0.37, -0.34, 0.135], [0.6, 0.58, -0.3, 0.12], [0.6, 0.78, -0.26, 0.066]) },
@@ -289,6 +295,75 @@ function lengthen(d: Def, by: number, waist: number, neck: number): Def {
   const rest = { ...d.rest }; for (const b of BONES) if (!low.test(b)) rest[b] = up(rest[b]); rest.chest = [0, 0.43 + by * 0.6, 0]
   return { ...d, parts, rest, long: by, hc: up(d.hc), top: d.top + by, nose: { ...d.nose, y: d.nose.y + by }, mouth: { ...d.mouth, y: d.mouth.y + by }, bodyMask: (x, y, z, b, m, t) => mask(x, y < 0.3 ? y : Math.max(0.3, y - by), z, b, m, t) }
 }
+/** The keepers of the wide country: one kind for each land. */
+const keepers: Record<Keeper, () => Def> = {
+  // the lighthouse on the Saltings
+  puffin: () => ({
+    id: 'puffin', phys: { size: 0.94, head: 1.0, wide: 1.12, tall: 0.95 }, name: 'Puffin',
+    ...build({ head: [0.264, 0.24, 0.232], hc: [0, 0.805, 0], cheek: 1.04, hip: [0.19, 0.185, 0.178], chest: [0.178, 0.175, 0.152], arm: 0.98, leg: 0.68, foot: [0.08, 0.028, 0.105], furBody: 0.034, furHead: 0.026, furLimb: 0.036, furTail: 0.012, hand: [0.342, 0.405, 0.0], tail: chain([0, 0.2, -0.12, 0.05], [0, 0.17, -0.18, 0.045], [0, 0.15, -0.22, 0.04], [0, 0.135, -0.25, 0.035], [0, 0.125, -0.27, 0.03], [0, 0.12, -0.285, 0.022]) }, () => ({ base: [0.17, 0.97, 0], tip: [0.2, 1.0, 0] })),
+    eye: { ...EYE.puffin, face: 0.8 }, nose: { y: 0.752, w: 0.084, h: 0.112, kind: 'bill', color: '#ee7c35' }, mouth: { y: 0.7, w: 0.03, hidden: true },
+    headMask(az, e, m) { groom(m, az, e, EYE.puffin); m.belly = ss(1.28, 1.16, Math.hypot(az / 1.0, (e + 0.12) / 0.62)) * ss(0.14, 0.24, az + 0.35 * ss(0.1, -0.5, e)); m.belly = Math.max(m.belly * ss(0.5, 0.4, e - 0.12 * Math.cos((az - 0.62) * 3)), 0); liner(m, az, e, EYE.puffin) },
+    bodyMask(x, y, z, b, m) { if (/foot|shin/.test(b)) m.accent = 1; else if (!limb(b) && !b.startsWith('tail') && b !== 'ear') m.belly = ss(-0.02, 0.05, z) * ss(0.565, 0.53, y) },
+    skin: 'feather', ears: { spread: 0 }, tailWag: 0.16, pads: '#ee7c35',
+    coats: [{ name: 'Harbour', base: '#33363f', belly: '#fbf6ec', accent: '#e8743a', eyes: '#3a2416' }, { name: 'Peat', base: '#4a3a34', belly: '#fbf0dd', accent: '#e8843a', eyes: '#3a2416' }],
+  }),
+  // drew the map of the Elderwood, and then left it at home
+  sloth: () => ({
+    id: 'sloth', phys: { size: 1.02, head: 0.98, wide: 1.08, tall: 0.96, slouch: 0.1 }, name: 'Sloth',
+    ...build({ snout: 0.7, head: [0.278, 0.226, 0.236], hc: [0, 0.808, 0.005], cheek: 1.08, cheekX: 0.15, muz: { y: 0.728, z: 0.236, r: [0.088, 0.058, 0.07] }, ruff: 1.18, arm: 1.12, leg: 0.95, furBody: 0.074, furHead: 0.046, furLimb: 0.056, furTail: 0.03, tail: chain([0, 0.23, -0.14, 0.035], [0, 0.22, -0.17, 0.034], [0, 0.215, -0.19, 0.032], [0, 0.21, -0.2, 0.03], [0, 0.205, -0.21, 0.026], [0, 0.2, -0.22, 0.02]) },
+      () => ({ base: [0.25, 0.83, -0.04], tip: [0.27, 0.84, -0.04] })),
+    eye: { ...EYE.sloth }, nose: { y: 0.755, w: 0.052, h: 0.032, kind: 'nose', color: '#2a1d1a' }, mouth: { y: 0.695, w: 0.078 },
+    headMask(az, e, m) {
+      groom(m, az, e, EYE.sloth); m.belly = ss(1.12, 0.98, Math.hypot(az / 0.92, (e + 0.08) / 0.56)); const st = el(az - (EYE.sloth.el - e) * 0.62, e, 0.7, -0.14, 0.27, 0.21, 0.35) * ss(0.38, 0.5, az); m.accent = 0.85 * st; m.belly *= 1 - st; m.len *= 1 + 0.35 * ss(0.5, 0.9, e); liner(m, az, e, EYE.sloth) },
+    bodyMask(x, y, z, b, m) { if (/hand|foot/.test(b)) m.belly = 0.35; else if (!limb(b) && b !== 'ear') m.belly = 0.55 * under(x, y, z) },
+    skin: 'fur', dens: 0.85, ears: { spread: 0 }, tailWag: 0.04, pads: '#8a6a5a', claws: true,
+    coats: [{ name: 'Lichen', base: '#94845f', belly: '#f3e6c8', accent: '#5c4433', eyes: '#33200f' }, { name: 'Bark', base: '#7d6350', belly: '#efdcc0', accent: '#46301f', eyes: '#33200f' }],
+  }),
+  // two of them, one on each bank of the Drowned Wood
+  beaver: () => ({
+    id: 'beaver', phys: { size: 0.98, head: 1.0, wide: 1.14, tall: 0.95, slouch: 0.05 }, name: 'Beaver',
+    ...build({ snout: 0.8, head: [0.266, 0.226, 0.24], cheek: 1.16, cheekX: 0.148, muz: { y: 0.732, z: 0.226, r: [0.1, 0.062, 0.078] }, hip: [0.21, 0.185, 0.19], arm: 1.02, leg: 0.95, foot: [0.076, 0.036, 0.104], furBody: 0.046, furHead: 0.032, furTail: 0.006, tail: chain([0, 0.22, -0.12, 0.05], [0, 0.15, -0.2, 0.05], [0, 0.1, -0.28, 0.034], [0, 0.085, -0.36, 0.03], [0, 0.08, -0.44, 0.028], [0, 0.08, -0.5, 0.024]) },
+      p => { for (const [i, z, w] of [[1, -0.24, 0.075], [2, -0.33, 0.115], [3, -0.42, 0.125], [4, -0.5, 0.1]] as const) p.push({ bone: [B.tail0, B.tail1, B.tail2, B.tail3, B.tail4][i], a: [0, 0.11 - (i > 1 ? 0.03 : 0), z], r: [w, 0.024, 0.085], k: 0.04, len: 0.004, flow: [0, 0, -1], tag: 'tail' + i }); return ear(p, { x: 0.2, y: 0.955, w: 0.045, h: 0.042, d: 0.028, tilt: 0.75, len: 0.014 }) }),
+    eye: { ...EYE.beaver }, nose: { y: 0.768, w: 0.046, h: 0.03, kind: 'nose', color: '#2b1c18' }, mouth: { y: 0.708, w: 0.06 },
+    headMask(az, e, m) { groom(m, az, e, EYE.beaver, 1.6); m.belly = Math.max(0.85 * el(az, e, 0, -0.42, 0.5, 0.3, 0.35), 0.55 * el(az, e, 1.0, -0.42, 0.42, 0.3, 0.5)); liner(m, az, e, EYE.beaver) },
+    bodyMask(x, y, z, b, m) { if (b.startsWith('tail') && z < -0.19) m.accent = 1; else if (/hand|foot/.test(b)) m.accent = 0.7; else if (!limb(b) && b !== 'ear') m.belly = 0.85 * under(x, y, z) },
+    skin: 'fur', ears: { spread: 0 }, tailWag: 0.1, pads: '#7a5648', whiskers: 0,
+    coats: [{ name: 'Left bank', base: '#8f5a36', belly: '#ecc99a', accent: '#4d382f', eyes: '#2f1b10' }, { name: 'Right bank', base: '#6b4a3a', belly: '#dcc3a4', accent: '#3b2f30', eyes: '#2f1b10' }],
+  }),
+  // had forty sheep on Harrow Heath, until the wind
+  cow: () => ({
+    id: 'cow', phys: { size: 1.14, head: 1.0, wide: 1.12, tall: 0.97 }, name: 'Highland cow',
+    ...build({ snout: 0.95, head: [0.25, 0.232, 0.24], cheek: 1.0, cheekX: 0.12, muz: { y: 0.7, z: 0.245, r: [0.112, 0.07, 0.088] }, ruff: 1.2, hip: [0.206, 0.18, 0.186], arm: 1.05, leg: 0.95, foot: [0.055, 0.05, 0.066], furBody: 0.078, furHead: 0.05, furLimb: 0.054, furTail: 0.05, tail: chain([0, 0.27, -0.14, 0.022], [0.02, 0.22, -0.2, 0.02], [0.03, 0.17, -0.23, 0.02], [0.035, 0.12, -0.245, 0.034], [0.035, 0.075, -0.25, 0.036], [0.035, 0.035, -0.25, 0.018]) },
+      p => { p.push({ bone: B.head, a: [0, 1.0, 0.06], r: [0.15, 0.075, 0.13], k: 0.06, len: 0.02, flow: [0, -0.4, 0.6], tag: 'head' }); return ear(p, { x: 0.225, y: 0.875, z: -0.03, w: 0.05, h: 0.095, d: 0.03, tilt: 1.62, turn: 0.2, len: 0.012, point: 0.2 }) }),
+    eye: { ...EYE.cow }, nose: { y: 0.732, w: 0.086, h: 0.044, kind: 'nose', color: '#c98d82' }, mouth: { y: 0.668, w: 0.066 },
+    headMask(az, e, m) { groom(m, az, e, EYE.cow); m.belly = 0.95 * el(az, e, 0, -0.42, 0.62, 0.34, 0.3); m.len *= 1 + 0.5 * ss(0.45, 0.8, e) * ss(1.2, 0.6, az); liner(m, az, e, EYE.cow) },
+    bodyMask(x, y, z, b, m) { if (b === 'ear') m.belly = 0.1; else if (!limb(b) && !b.startsWith('tail')) m.belly = 0.3 * under(x, y, z) },
+    skin: 'fur', dens: 0.85, ears: { spread: 0 }, tailWag: 0.2, pads: '#6a5044', horns: true,
+    coats: [{ name: 'Heather honey', base: '#b87445', belly: '#f3dcbc', accent: '#8a4a24', eyes: '#2f1a10' }, { name: 'Oat', base: '#e2c79a', belly: '#fbeed6', accent: '#b08a58', eyes: '#2f1a10' }],
+  }),
+  // the kiln in the Amberlands is cold, the clay is not to blame
+  koala: () => ({
+    id: 'koala', phys: { size: 0.94, head: 1.08, wide: 1.1, tall: 0.94 }, name: 'Koala',
+    ...build({ snout: 0.6, head: [0.27, 0.234, 0.236], cheek: 1.08, cheekX: 0.142, muz: { y: 0.726, z: 0.222, r: [0.086, 0.058, 0.062] }, hip: [0.2, 0.18, 0.186], arm: 1.05, leg: 0.95, furBody: 0.05, furHead: 0.038, furLimb: 0.034, tail: chain([0, 0.23, -0.14, 0.035], [0, 0.22, -0.165, 0.035], [0, 0.215, -0.18, 0.032], [0, 0.21, -0.19, 0.03], [0, 0.205, -0.2, 0.026], [0, 0.2, -0.21, 0.02]) },
+      p => ear(p, { x: 0.232, y: 0.93, z: -0.02, w: 0.108, h: 0.106, d: 0.062, tilt: 0.95, turn: 0.2, len: 0.03, scoop: 0.58 })),
+    eye: { ...EYE.koala }, nose: { y: 0.775, w: 0.052, h: 0.074, kind: 'nose', color: '#2b2526' }, mouth: { y: 0.682, w: 0.056 },
+    headMask(az, e, m) { groom(m, az, e, EYE.koala, 1.7); m.len *= 1 - 0.9 * el(az, e, 0, -0.14, 0.34, 0.42, 0.3); m.belly = Math.max(0.95 * el(az, e, 0, -0.62, 0.62, 0.3, 0.35), 0.5 * el(az, e, 1.05, -0.45, 0.4, 0.3, 0.5)); liner(m, az, e, EYE.koala) },
+    bodyMask(x, y, z, b, m) { if (b === 'ear') m.belly = 0.25; else if (!limb(b) && !b.startsWith('tail')) m.belly = Math.max(ss(0.02, 0.1, z) * ss(0.17, 0.1, Math.abs(x)) * ss(0.62, 0.56, y)); else if (/hand|foot/.test(b)) m.accent = 0.25 },
+    skin: 'fur', ears: { spread: 0 }, tailWag: 0.05, pads: '#6d5a5c',
+    coats: [{ name: 'Ash glaze', base: '#a3a1a6', belly: '#fbf5ec', accent: '#6d6a72', eyes: '#3a2114' }, { name: 'Dust', base: '#b39a86', belly: '#fbf0e0', accent: '#7c6454', eyes: '#3a2114' }],
+  }),
+  // has not seen a star over Whitecap for seven years, and counts them all the same
+  bear: () => ({
+    id: 'bear', phys: { size: 1.2, head: 0.96, wide: 1.16, tall: 0.98 }, name: 'Polar bear',
+    ...build({ snout: 1.0, head: [0.262, 0.222, 0.246], cheek: 1.06, cheekX: 0.142, muz: { y: 0.712, z: 0.24, r: [0.096, 0.062, 0.086] }, ruff: 1.12, hip: [0.218, 0.188, 0.194], chest: [0.165, 0.168, 0.145], arm: 1.16, leg: 1.08, foot: [0.076, 0.05, 0.096], furBody: 0.06, furHead: 0.038, furLimb: 0.042, tail: chain([0, 0.24, -0.15, 0.045], [0, 0.24, -0.18, 0.046], [0, 0.24, -0.2, 0.044], [0, 0.24, -0.215, 0.04], [0, 0.24, -0.23, 0.034], [0, 0.24, -0.24, 0.024]) },
+      p => ear(p, { x: 0.196, y: 0.965, w: 0.062, h: 0.056, d: 0.034, tilt: 0.62, len: 0.01 })),
+    eye: { ...EYE.bear }, nose: { y: 0.752, w: 0.05, h: 0.034, kind: 'nose', color: '#2a2628' }, mouth: { y: 0.684, w: 0.06 },
+    headMask(az, e, m) { groom(m, az, e, EYE.bear, 1.6); m.belly = 0.9 * el(az, e, 0, -0.38, 0.5, 0.34, 0.35); m.accent = 0.3 * ss(0.5, 1.0, e); liner(m, az, e, EYE.bear) },
+    bodyMask(x, y, z, b, m) { if (/hand|foot/.test(b)) m.accent = 0.3; else if (!limb(b) && !b.startsWith('tail') && b !== 'ear') m.belly = 0.8 * under(x, y, z) },
+    skin: 'fur', ears: { spread: 0 }, tailWag: 0.12, pads: '#7a6a70',
+    coats: [{ name: 'Snowlight', base: '#f1ead9', belly: '#fffdf6', accent: '#cfc0a4', eyes: '#2d1c14' }, { name: 'Dusk', base: '#dfe3ea', belly: '#ffffff', accent: '#a9b4c6', eyes: '#2d1c14' }],
+  }),
+}
 /** Body builds being tried out, shown only with ?bodies=1. */
 const trial = typeof location !== 'undefined' && new URLSearchParams(location.search).has('bodies')
 const builds: Partial<Record<Species, () => Def>> = {
@@ -299,5 +374,7 @@ const builds: Partial<Record<Species, () => Def>> = {
   },
 }
 const made = new Map<Species, Def>()
+/** Whom the player can be. */
 export const SPECIES = Object.keys(defs) as Species[]
-export const speciesDef = (s: Species): Def => { const k = s in defs ? s : 'redpanda'; let d = made.get(k); if (!d) { d = (trial && builds[k] || defs[k])(); d = { ...d, phys: { ...d.phys, head: d.phys.head * CUTE.head, tall: d.phys.tall * CUTE.tall }, nose: { ...d.nose, w: d.nose.w * CUTE.nose, h: d.nose.h * CUTE.nose }, whiskers: (d.whiskers ?? 0) * CUTE.whisker, eye: { ...d.eye, asp: OVAL[k as Species] }, mouth: { ...d.mouth, w: d.mouth.w * CUTE.mouth, y: d.nose.y + (d.mouth.y - d.nose.y) * 0.8 } }; made.set(k, d) } return d }
+export const KEEPERS = Object.keys(keepers) as Keeper[]
+export const speciesDef = (s: Species): Def => { const k = s in defs || s in keepers ? s : 'redpanda'; let d = made.get(k); if (!d) { d = (trial && builds[k] || defs[k as keyof typeof defs] || keepers[k as Keeper])(); d = { ...d, phys: { ...d.phys, head: d.phys.head * CUTE.head, tall: d.phys.tall * CUTE.tall }, nose: { ...d.nose, w: d.nose.w * CUTE.nose, h: d.nose.h * CUTE.nose }, whiskers: (d.whiskers ?? 0) * CUTE.whisker, eye: { ...d.eye, asp: OVAL[k as Species] }, mouth: { ...d.mouth, w: d.mouth.w * CUTE.mouth, y: d.nose.y + (d.mouth.y - d.nose.y) * 0.8 } }; made.set(k, d) } return d }

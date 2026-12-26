@@ -73,7 +73,7 @@ const strawberry: B = s => {
     for (let i = 0; i < (s.d > 0.6 ? 70 : s.d > 0.3 ? 26 : 12); i++) { const N = s.d > 0.6 ? 70 : s.d > 0.3 ? 26 : 12, t = (i + 1) / (N + 4), a = i * GOLDEN, k = Math.min(prof.length - 1.001, t * 5.0), q = Math.floor(k), f = k - q, r = prof[q][0] + (prof[q + 1][0] - prof[q][0]) * f, y = prof[q][1] + (prof[q + 1][1] - prof[q][1]) * f; s.ball(0.019, C('#f2cf6a'), { nu: 6, nv: 4, s: [0.6, 0, 0, 0], m: at(Math.sin(a) * r * 1.015, y, Math.cos(a) * r * 1.015, -0.3, a, 0, [0.75, 1.5, 0.55]) }) }
     calyx(s, 0.335, 0.03, 9, 0.29, 1.62, G1, G2, 0.27); s.tube([[0, 0.34, 0], [0.02, 0.48, 0], [0.09, 0.6, 0]], 0.022, STEM, { s: mat })
   })
-  one(at(-0.14, 0, 0.04, 0.12, 0, 0.18), 0); one(at(0.36, -0.14, -0.05, 0, 0.6, -0.3, 0.7), 4)
+  one(at(-0.14, 0, 0.04, 0.12, 0, 0.18), 0); if (!alone) one(at(0.36, -0.14, -0.05, 0, 0.6, -0.3, 0.7), 4)
 }
 const blueberry: B = s => {
   const one = (x: number, y: number, z: number, r: number, k: number) => s.with(at(x, y, z, 0.5 + hash1(k) * 0.5, hash1(k + 4) * 1.4 - 0.5, 0), () => {
@@ -97,7 +97,7 @@ const acorn: B = s => {
     if (s.d > 0.3) for (let r = 0; r < 6; r++) { const n = [20, 20, 18, 15, 11, 6][r], y = [0.1, 0.16, 0.22, 0.285, 0.335, 0.37][r], q = [0.315, 0.318, 0.3, 0.255, 0.18, 0.08][r]; for (let i = 0; i < n; i++) s.ball(0.052, (_u, v) => mix(C('#5d3f24'), mix(C('#c19a63'), C('#a4a25a'), g * 0.5), v), { nu: 6, nv: 5, s: mat, m: ring((i + (r & 1) * 0.5) / n * TAU, q, y, 0.55 + r * 0.14, 1).multiply(at(0, 0, 0, 0, 0, 0, [1, 1.15, 0.55])) }) }
     s.tube([[0, 0.37, 0], [0.02, 0.47, 0], [0.08, 0.56, 0]], 0.025, BARK, { s: mat })
   })
-  one(at(-0.12, 0.02, 0, 0, 0, 0.28), 0); one(at(0.34, -0.1, 0.05, 0.2, 0, -0.5, 0.78), 1)
+  one(at(-0.12, 0.02, 0, 0, 0, 0.28), 0); if (!alone) one(at(0.34, -0.1, 0.05, 0.2, 0, -0.5, 0.78), 1)
   s.leaf({ m: at(-0.02, 0.5, -0.12, 0.7, -1.2, 0), len: 0.72, w: 0.2, bend: 0.5, fold: 0.2, ruffle: 0.02, col: (u, v) => mix(mix(G1, C('#d59a3c'), v * 0.9), G2, Math.max(0, 1 - Math.abs(u) * 6) * 0.5), nv: 22, serr: 0.12, belly: 1.3, s: leafS })
 }
 const hazelnut: B = s => {
@@ -367,9 +367,11 @@ export const isPerfect = (id: string) => id.startsWith('perfect-')
 export const baseId = (id: string) => isPerfect(id) ? id.slice(8) : id
 export interface Part { geo: THREE.BufferGeometry; mat: THREE.Material; wind?: THREE.Material }
 const parts = new Map<string, Part[]>()
+/** The rare varieties (rare.ts): what each is a sort of, and who builds it. */
+export const rareOf: Record<string, string> = {}, extraParts: ((id: string, lod: 0 | 1 | 2 | 3) => Part[] | null)[] = []
 /** Shared geometry for an item. lod 0 = held and icons, 1 = close by in the world, 2 = across a clearing, 3 = across a field. */
 export function itemParts(id: string, lod: 0 | 1 | 2 | 3 = 0): Part[] {
-  const b = baseId(id), key = `${id}:${lod}`; let r = parts.get(key); if (r) return r
+  const b = baseId(id), key = `${id}:${lod}`; let r = parts.get(key); if (r) return r; for (const f of extraParts) if ((r = f(id, lod) ?? undefined)) return r
   if (isPerfect(id)) { r = itemParts(b, lod).map(p => ({ geo: p.geo, mat: p.mat === plantMat ? goldMat : p.mat })); parts.set(key, r); return r }
   if (NEW_FRUIT.includes(b)) { let geo = fruitGeometry(b, [1, 0.42, 0.16, 0.05][lod]); const most = [1e9, 900, 260, 60][lod] * 3 // strings and plates of beads are hung by the hundred
     for (let e = [0, 0.025, 0.045, 0.09][lod]; lod && geo.index!.count > most && e < 0.3; e *= 1.35) geo = coarse([{ geo: fruitGeometry(b, [1, 0.42, 0.16, 0.05][lod]), m: new THREE.Matrix4() }], e)
@@ -379,6 +381,9 @@ export function itemParts(id: string, lod: 0 | 1 | 2 | 3 = 0): Part[] {
   if (lod > 1) for (const p of r) if (p.geo.index!.count > (lod === 2 ? 7500 : 900)) { const g = coarse([{ geo: p.geo, m: new THREE.Matrix4() }], lod === 2 ? 0.03 : 0.075); p.geo.dispose(); p.geo = g } // husks and bells keep far too much when only their curves are thinned
   r.forEach(p => { p.geo.name = key }); parts.set(key, r); return r
 }
+/** Just the one: a giant does not come in pairs. */
+let alone = false
+export function soloParts(id: string, lod: 0 | 1 | 2 | 3): Part[] { const key = `${id}:${lod}`, had = parts.get(key); parts.delete(key); alone = true; const r = itemParts(id, lod); alone = false; if (had) parts.set(key, had); else parts.delete(key); return r }
 const hung = new Map<Part[], Part[]>()
 /** An item as it hangs in a tree. */
 export function hungParts(id: string, lod: 0 | 1 | 2 | 3 = 0): Part[] { const p = itemParts(id, lod); let r = hung.get(p); if (!r) hung.set(p, r = p.map(q => ({ geo: q.geo, mat: hanging(q.mat) }))); return r }

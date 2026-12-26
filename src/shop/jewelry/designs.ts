@@ -100,7 +100,38 @@ export const DESIGNS: Record<Form, Design[]> = {
     D('spring', 'Coiled bracelet', 'Goes round three times to be certain.', 'after gold spiral bracelets of Roman Egypt', 1, 3, 14),
     D('ends', 'Two ends', 'Two ends of one rope, not speaking, but close.', 'after penannular bangles of Egypt and Iron Age gold', 2, 4, 14),
     D('hinged', 'Hinged bracelet', 'Opens like a book. Closes like an argument.', 'after Byzantine bracelets closed with a pin', 1, 7, 28),
-  ], lock: [
+  ],
+  cuff: [
+    D('wrap', 'Wrap', 'Goes round three times, to be sure.', 'after silver wire cuffs of north Africa', 1, 7, 6, true),
+    D('vine', 'Vine', 'Climbs. Nobody has asked it where to.', 'after climbing ear ornaments of south India', 1, 7, 14),
+    D('drops', 'Drops', 'Rains a little when you shake your head.', 'after silver ear cuffs of the hills of south China', 1, 7, 16),
+    D('wing', 'Wing', 'Only the one. You go in circles, but charmingly.', 'after winged ornaments of the 1890s', 1, 5, 18),
+  ],
+  clasp: [
+    D('pair', 'Two plates', 'A hook, a loop, and an understanding.', 'after paired cloak clasps of the North Sea coasts', 2, 7, 14, true),
+    D('leaf', 'Two branches', 'Grows toward the middle from both sides.', 'after silver cloak clasps of Norway', 2, 7, 16),
+    D('frog', 'Frog knot', 'It is called a frog. The frogs have asked why.', 'after knotted cord fastenings of China', 1, 3, 12),
+    D('shell', 'Shells', 'Two halves that remember being one.', 'after shell clasps of the 1900s', 2, 7, 18),
+  ],
+  belt: [
+    D('buckle', 'Buckle', 'Holds everything in, including opinions.', 'after enamel buckles of the 1900s', 1, 7, 10, true),
+    D('tools', 'Chatelaine', 'A key, a thimble and a bell. You will need all three by lunch.', 'after English chatelaines of the 1750s', 1, 7, 24),
+    D('watch', 'Watch and fob', 'Seven minutes slow, out of respect.', 'after pocket watches and fobs of the 1880s', 1, 7, 30),
+    D('swags', 'Garland', 'Three flowers holding hands.', 'after festooned belt chains of the 1770s', 1, 7, 26),
+  ],
+  anklet: [
+    D('bells', 'Bells', 'Impossible to sneak in. Lovely to dance in.', 'after payal of India', 1, 7, 12, true),
+    D('beads', 'Beads', 'For warm grass and no shoes.', 'after bead anklets worn nearly everywhere warm', 1, 7, 6, true),
+    D('charm', 'Charms', 'Small things that come along for the walk.', 'after charm chains of the 1890s', 1, 7, 14),
+    D('knobs', 'Studded band', 'Heavy enough to be taken seriously by a puddle.', 'after silver anklets of Oman and Rajasthan', 1, 7, 18),
+  ],
+  tail: [
+    D('band', 'Band', 'Sits where the wag begins.', 'after plain bangles, which never minded what they went round', 1, 7, 6, true),
+    D('coil', 'Coil', 'Goes round and round, as tails do.', 'after coiled bracelets of ancient Greece', 1, 3, 14),
+    D('bell', 'One bell', 'Rings when you are pleased. No use at cards.', 'after small bells on ribbon', 1, 7, 12),
+    D('bow', 'Bow', 'Tied once, by a professional.', 'after gold ribbon bows of France', 1, 5, 16),
+  ],
+  lock: [
     D('cloud', 'Cloud', 'The usual shape for a long life. It has worked so far.', 'after Chinese cloud shaped locks given to children', 1, 5, 10, true),
     D('chest', 'Padlock', 'Looks after something. Will not say what.', 'after bar shaped padlocks of China', 1, 7, 12, true),
     D('gourd', 'Gourd', 'Two rooms, both full of luck.', 'after gourd charms of China', 1, 6, 16),

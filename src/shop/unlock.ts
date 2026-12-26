@@ -47,12 +47,13 @@ function taught(ctx: Ctx, v: Villager, n: number): Pick<Hint, 'how' | 'soon' | '
   return { how: `${v.name} knows how. ${bond}${left > 0 ? ` ${Cap(num(left))} other ${left > 1 ? 'things come first, each on a day' : 'thing comes first, on a day'} of its own.` : ''} ${do_}`.trim(), soon: today, spot, step: `${today ? 'Talk to' : 'Get to know'} ${v.name}${today ? '' : ' better'}` }
 }
 const nowhere = { spot: null, step: '', soon: false }
+const an = (w: string) => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w
 /** What to do about it, or null when it is already yours to use. `form` is the one on the bench, for a design. */
 export function hintFor(ctx: Ctx, kind: Shut, id: string): Hint | null {
   const key = `${kind}:${id}`, D = ctx.clock.day, c = cart(ctx)
   if (kind === 'form' || kind === 'detail') {
     const f = kind === 'form' ? id as Form : undefined, d = kind === 'detail' ? id as Detail : undefined; if (f ? S.forms.includes(f) : S.details.includes(d!)) return null
-    const I = f ? FORM_INFO[f] : DETAIL_INFO[d!], low = I.label.toLowerCase(), base = { key, name: I.label, note: I.note, title: f ? `How to make a ${low}` : `The ${low} pattern` }
+    const I = f ? FORM_INFO[f] : DETAIL_INFO[d!], low = I.label.toLowerCase(), base = { key, name: I.label, note: I.note, title: f ? `How to make ${an(low)}` : `The ${low} pattern` }
     if (f === 'circlet' && ordered(ctx) === 'white') return { ...base, how: 'There is a drawing of one in the order book, for the third order. It wants white lavender, which comes up beside daisies, sometimes. Grow the lavender and the drawing will make sense.', soon: true, spot: { x: poi('home').x, z: poi('home').z }, step: 'Grow lavender next to daisies' }
     const place = LEARNT.find(l => l[1] === d)?.[0]; if (place) { const q = poi(place); return { ...base, how: found.has(place) ? `You have been to ${q.name}, so it will come back to you as soon as you are outdoors.` : `Nobody teaches this one. You learn it by going to ${q.name.replace(/^The /, 'the ')} and looking up.`, soon: true, spot: { x: q.x, z: q.z }, step: `Go to ${q.name.replace(/^The /, 'the ')}` } }
     const card = CARDS.find(k => f ? k.form === f : k.detail === d)
@@ -63,8 +64,8 @@ export function hintFor(ctx: Ctx, kind: Shut, id: string): Hint | null {
   }
   if (kind === 'design') {
     const [f, k] = id.split('.') as [Form, string], d = designOf(f, k); if (!d || knows(f, d)) return null
-    const what = f === 'earrings' ? 'earrings' : FORM_INFO[f].label.toLowerCase(), base = { key, name: d.label, note: d.note, title: `${d.label}, ${f === 'earrings' ? 'for the ears' : `a ${what}`}` }
-    if (!S.forms.includes(f)) { const w = hintFor(ctx, 'form', f)!; return { ...base, how: `First you would have to know how to make a ${what}. ${w.how}`, soon: false, spot: w.spot, step: w.step } }
+    const what = f === 'earrings' ? 'earrings' : FORM_INFO[f].label.toLowerCase(), base = { key, name: d.label, note: d.note, title: `${d.label}, ${f === 'earrings' ? 'for the ears' : an(what)}` }
+    if (!S.forms.includes(f)) { const w = hintFor(ctx, 'form', f)!; return { ...base, how: `First you would have to know how to make ${an(what)}. ${w.how}`, soon: false, spot: w.spot, step: w.step } }
     const on = designCards(D).find(q => q.key === id); if (on) return { ...base, how: `Nettle has a drawing of it on the cart today, and tomorrow she may not. ${petals(ctx, on.cost)} ${c.say}`, soon: ctx.inventory.petals >= on.cost, spot: at('nettle'), step: 'Buy the drawing from Nettle' }
     const i = DESIGNS[f].filter(q => !knows(f, q)).sort((a, b) => a.add - b.add).findIndex(q => q.id === k), n = (i + 1) * 2 - S.made % 2, some = f === 'earrings' ? n > 1 ? 'pairs of earrings' : 'pair of earrings' : n > 1 ? `${what}s` : what
     return { ...base, how: `Your hands work this one out. Every second piece you finish shows them something new, the simplest first: ${n === 1 ? `the next ${some} you make should do it` : `about ${num(n)} more ${some}`}. Nettle sometimes has a drawing, too, and it would be this one sooner or later.`, soon: n === 1, spot: { x: 86.3, z: 98.5 }, step: `Make ${n === 1 ? 'one more' : num(n) + ' more'} ${some}` }

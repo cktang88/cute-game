@@ -129,3 +129,13 @@ Seen by the player, in other folders: a dotted hole through the blanket in bed; 
 ## Player five (blind, on 4556525)
 Planted a plan of seven kinds in eight squares exactly, by mouse and by keys. Scores: choosing the square 9 from above, about 3 in the walking view; choosing what to plant 8; clear what to do 7; gathering 7; planting 7; harvest 6; not tedious 7; another day 7.
 Fixed since: a picked square could stay busy for good and look empty; "nearly ripe" flowers stood in full bloom (now fat buds, only ripe is open); card numbers changed overnight (now fixed for good); a click picks in the wild too; clover and twigs no longer talk over a flower. Open: the camera inside the garden (critters), why clover and seed heads cannot be planted is nowhere said, tending does not say what it did.
+
+## Rare finds
+`rare.ts` holds the 34 kinds (seven giants, glowing, white, black, golden, striped, frosted at dawn, twins, a four-leaved clover, and one that only comes on Tuesdays): what each is a sort of, its words, its hint, when and where it likes to be. The models are the everyday ones repainted, swollen, doubled or lit. `rarefinds.ts` puts them out: every 30 m of walking is one chance (1 in 110, better the longer nothing came), 28 to 55 m ahead, out of sight, beside its own kin. It stays until picked or three days, is saved, and never goes while you are near. No marker: size, light, small wings round it, a ting within 8 m. Picking: closer view, a longer pull, then held up on both paws. Planted, one in three comes true. All in developer mode under Farm ("Rare: ..."). `node tools/raretest.mjs [folder] [id@hour,...]`, 7 checks.
+Not yet: judged against references, played blind, uses at the bench, in the kitchen and with neighbours. Frame cost not measured.
+
+## One fruit by hand
+Point at a fruit within reach and the prompt says "Pick an orchard apple": that one, and only that one. Point at the tree and it is shaken as before. Berry bushes keep giving a handful.
+
+## Tests
+`gathertest` is in five parts now (garden, faces, beds, wild, cups), two at a time by itself, `JOBS=4` for more, or one by name: `node tools/gathertest.mjs faces`.
