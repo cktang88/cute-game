@@ -9,6 +9,7 @@
  *   event 'moss-back-settled' { mossback, x, z }, each time it has lain down
  * One can sit on its back. Then it goes where you look.
  */
+import { press } from '../tread.ts'
 import * as THREE from 'three'
 import type { Carry, Collider, Ctx, Interactable } from '../../core/types.ts'
 import { heightAt, rng, waterAt } from '../../world/layout.ts'
@@ -161,7 +162,7 @@ export function createMossback(ctx: Ctx, o: MossbackOptions) {
     const T = 1.45, moving = m.v > 0.02 || Math.abs(turn) > 0.01; let owe = 0; legs.forEach((l, i) => { hipAt(i, A); owe = Math.max(owe, Math.hypot(A.x - l.foot.x, A.z - l.foot.z) * (l.t < 1 ? 0 : 1)) })
     if (moving || owe > 0.1 || legs.some(l => l.t < 1)) { const p0 = phase; phase = (phase + dt / T) % 1; legs.forEach((l, i) => {
       if (l.t >= 1) { const c = (l.phase - p0 + 1) % 1; if (c < dt / T + 1e-9) { hipAt(i, A, m.v * T * 0.42); const e = Math.hypot(A.x - l.foot.x, A.z - l.foot.z); if (e > 0.05) { l.t = 0; l.from.copy(l.foot) } } }
-      if (l.t < 1) { l.t = Math.min(1, l.t + dt / (T * 0.23)); const left = (1 - l.t) * T * 0.23; hipAt(i, l.to, m.v * (left + T * 0.39)); l.to.y = heightAt(l.to.x, l.to.z); const e = ss(0, 1, l.t); l.foot.lerpVectors(l.from, l.to, e); l.foot.y += 0.2 * size * Math.sin(Math.PI * Math.min(1, l.t * 1.05)); if (l.t >= 1) { l.foot.copy(l.to); if (here && dist < 30) ctx.audio.play('step-dirt', { at: l.foot, pitch: 0.55, volume: 0.45 }) } } }) }
+      if (l.t < 1) { l.t = Math.min(1, l.t + dt / (T * 0.23)); const left = (1 - l.t) * T * 0.23; hipAt(i, l.to, m.v * (left + T * 0.39)); l.to.y = heightAt(l.to.x, l.to.z); const e = ss(0, 1, l.t); l.foot.lerpVectors(l.from, l.to, e); l.foot.y += 0.2 * size * Math.sin(Math.PI * Math.min(1, l.t * 1.05)); if (l.t >= 1) { l.foot.copy(l.to); press('paw', l.to.x, l.to.z, m.yaw, 0.34 * size, 1); if (here && dist < 30) ctx.audio.play('step-dirt', { at: l.foot, pitch: 0.55, volume: 0.45 }) } } }) }
     // the hill itself
     { const f = legs.findIndex(l => l.t < 1); dip += ((f < 0 ? 0 : (f < 2 ? 0.02 : -0.02) * Math.sin(legs[f].t * Math.PI)) - dip) * E1(5) }
     { const px = 0.05 * sway + 0.022 * Math.sin(t * 1.9) * (listening ? 1 : 0.35), pz = dip * 1.5 + 0.3 * (m.v - bendZ0); bendZ0 += (m.v - bendZ0) * E1(2); const st = Math.min(dt, 1 / 30); vx += ((px - bx) * 26 - vx * 3.2) * st; bx += vx * st; vz += ((-pz - bz) * 26 - vz * 3.2) * st; bz += vz * st; for (const x of sapling) x.rotation.set(bz * 2.2, 0, bx * 2.2) }
