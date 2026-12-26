@@ -20,6 +20,6 @@ export const LOOKS: Record<string, Look> = {
   rye: L({ size: [1.26, 0.84, 0.88], square: 0.3, dough: '#b39777', crust: '#8f7260', rings: 0.1, crack: 0.9, blister: 0, cut: false, say: 'It sticks to everything, and to you. Hold, and draw it round. Wet paws.', end: 'It opened by itself. Rye does as it likes.' }),
   focaccia: L({ size: [1.62, 0.44, 1.12], square: 1, dough: '#f7ecd0', crust: '#fff0be', shine: 0.7, top: 'none', rings: 0, blister: 1.4, cut: false, dents: true, say: 'All bubbles and oil. Hold, and coax it outwards. It will not be hurried.', end: 'The oil is still talking.' }),
   milk: L({ size: [1.34, 1.0, 0.8], square: 0.7, dough: '#fff8ea', crust: '#ffdca8', shine: 0.75, folds: 1, top: 'none', blister: 0, cut: false, say: 'Soft as an earlobe. Hold, and draw it round.', end: 'It is still breathing out.' }),
-  brioche: L({ size: [0.98, 1.16, 0.98], dough: '#ffe9ae', crust: '#ffc98c', shine: 1, knob: 1, top: 'none', blister: 0, cut: false, say: 'As much butter as flour, and it feels like it. Hold, and draw it round.', end: 'It shines. It is allowed to.' }),
+  brioche: L({ size: [0.98, 1.16, 0.98], dough: '#ffe9ae', crust: '#ffd9a0', shine: 1, knob: 1, top: 'none', blister: 0, cut: false, say: 'As much butter as flour, and it feels like it. Hold, and draw it round.', end: 'It shines. It is allowed to.' }),
 }
 export const lookOf = (r: string) => LOOKS[r] ?? plain
