@@ -10,6 +10,17 @@ const st=()=>p.evaluate(()=>({title:__ui.title.on,panel:__game.ctx.ui.openPanel,
 const step=async(n,f,ok)=>{await f();let v;for(let i=0;i<40;i++){await p.waitForTimeout(100);v=await st();if(ok(v))return console.log('ok  ',n)}bad++;console.log('FAIL',n,JSON.stringify(v))}
 if(part=='1'){
 await step('title up',()=>{},v=>v.title&&v.lock)
+const originalSize = p.viewportSize()
+await p.setViewportSize({ width: 320, height: 568 })
+const fits = await p.evaluate(async () => {
+  await document.fonts.ready
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+  const box = document.querySelector('.title .box').getBoundingClientRect()
+  const logo = document.querySelector('.title .logo').getBoundingClientRect()
+  return box.left >= 0 && box.right <= innerWidth && logo.left >= box.left && logo.right <= box.right
+})
+console.log(fits ? 'ok  ' : (bad++, 'FAIL'), 'title and wordmark fit a narrow phone')
+await p.setViewportSize(originalSize)
 await step('settings from title',async()=>{await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter')},v=>v.panel=='settings')
 await step('esc back to title',()=>p.keyboard.press('Escape'),v=>!v.panel&&v.title)
 }
