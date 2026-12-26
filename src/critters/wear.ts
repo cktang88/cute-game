@@ -3,13 +3,14 @@ import * as THREE from 'three'
 import type { CritterLook } from '../core/types.ts'
 import { items } from '../core/items.ts'
 import { ball, at, tube, type Body, type Pieces } from './body.ts'
+import { coat } from './garb.ts'
 import type { FurUniforms } from './fur.ts'
 import type { P3 } from './sdf.ts'
 import { B } from './species.ts'
 
 /** Everything a critter can put on. Unknown ids fall back to the first of their kind, so other streams can pass anything. */
 export const WARDROBE = {
-  hat: { felt: 'Reading hat', beret: 'Beret', newsboy: 'Newsboy cap', beanie: 'Wool hat', straw: 'Straw hat', flowers: 'Daisy crown', acorn: 'Acorn cap' },
+  hat: { felt: 'Reading hat', beret: 'Beret', newsboy: 'Newsboy cap', beanie: 'Wool hat', straw: 'Straw hat', flowers: 'Daisy crown', acorn: 'Acorn cap', nightcap: 'Nightcap' },
   scarf: { rust: 'Rust', moss: 'Moss', cream: 'Oatmeal', ink: 'Ink stripe', plum: 'Plum stripe', mustard: 'Mustard' },
   glasses: { round: 'Round', half: 'Half-moon', square: 'Tortoiseshell', monocle: 'Monocle' },
   bag: { satchel: 'Satchel', pack: 'Rucksack', basket: 'Foraging basket' },
@@ -45,6 +46,7 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
   const neck: Bone = () => ({ bones: [B.chest, B.head, 0, 0], weights: [0.72, 0.28, 0, 0] })
   const trunk: Bone = (_x, y) => { const w = Math.max(0, Math.min(1, (y - 0.33) / 0.14)); return { bones: [B.chest, B.hips, 0, 0], weights: [w, 1 - w, 0, 0] } }
 
+  coat(b, l, P)
   if (l.necklace) {
     const def = items.has(l.necklace) ? items.get(l.necklace) : null, gold = C('#e2b866'), gem = C(def?.color ?? '#5fb0a8')
     const pts = ring([0, 0.535, 0.01], [1, 0, 0], [0, -0.42, 0.91], 44, fluff * 1.1 + 0.006)
@@ -135,6 +137,10 @@ export function dress(b: Body, l: CritterLook, P: Pieces, glass: Pieces, who: Pe
       const c = C(who.hat ?? '#b98a3c'), c2 = C('#efe3c8'), cb = who.band ? C(who.band) : c2, pr: [number, number][] = [[0.0005, 0.076], [0.05, 0.072], [0.1, 0.046], [0.132, 0.0], [0.142, -0.04]]
       put(lathe(smoothProf(pr, 26), 64, (a, r, h) => [r * (1 + 0.012 * Math.abs(Math.sin(a * 16))), h]), (_x, _y, _z) => c, 0.98, 1, 85); put(lathe(smoothProf([[0.134, -0.012], [0.153, -0.02], [0.157, -0.044], [0.148, -0.062], [0.134, -0.056]], 16), 72, (a, r, h) => [r * (1 + 0.022 * Math.abs(Math.sin(a * 18))), h]), cb, 0.98, 1, 85)
       const pom = new THREE.SphereGeometry(0.036, 26, 20), p = pom.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 + 0.16 * (((i * 7919) % 97) / 97 - 0.4); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f) } put(at(pom, 0, 0.098, 0), c2, 1)
+    } else if (kind === 'nightcap') { // long, soft, falling to one side, with a star at the end
+      const c = C(who.hat ?? '#46558c'), c2 = C(who.band ?? '#f0e2b8'), mid = [V(0, -0.03, 0), V(0, 0.05, 0), V(0.03, 0.12, -0.01), V(0.1, 0.15, -0.02), V(0.175, 0.105, -0.01), V(0.215, 0.02, 0.01)]
+      put(tube(mid, q => 0.142 * (1 - q) ** 0.75 + 0.012, 26, 26), (x, y) => Math.floor((x * 0.9 + y) * 26 + 100) % 2 ? c : c.clone().lerp(c2, 0.28), 0.98, 1, 85); put(lathe(smoothProf([[0.134, -0.012], [0.155, -0.02], [0.16, -0.044], [0.15, -0.064], [0.134, -0.056]], 14), 56, (a, r, h) => [r * (1 + 0.018 * Math.abs(Math.sin(a * 14))), h]), c2, 0.98, 1, 85)
+      const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r = i % 2 ? 0.02 : 0.042; st[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r) } put(at(new THREE.ExtrudeGeometry(st, { depth: 0.008, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 2 }), 0.218, -0.03, 0.03), C('#f2cf6a'), 0.6)
     } else if (kind === 'acorn') {
       const c = C('#7d5836'); put(lathe(smoothProf([[0.0005, 0.07], [0.06, 0.062], [0.11, 0.03], [0.134, -0.014], [0.132, -0.034], [0.118, -0.034]], 34), 60, (a, r, h) => { const n = Math.sin(a * 15 + h * 150) * Math.sin(a * 15 - h * 150); return [r * (1 + 0.035 * n), h + 0.004 * n] }), (x, y, z) => c.clone().multiplyScalar(0.8 + 0.35 * Math.abs(Math.sin(Math.atan2(x, z) * 15 + y * 150))), 0.85); put(tube([V(0, 0.06, 0), V(0.004, 0.09, 0), V(0.018, 0.115, 0.004)], u => 0.011 * (1 - 0.35 * u), 8, 8), C('#5c3f26'), 0.85)
     } else { // daisies

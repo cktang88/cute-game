@@ -35,3 +35,8 @@ let book: (() => OrderBook | null) | null = null
 /** null until the player has the book; the tab is not there before that. */
 export function registerOrders(f: () => OrderBook | null) { book = f }
 export const orderBook = () => book?.() ?? null
+/** The page each keeper of the six lands kept for one Thursday. Only those the player has been given; they are drawn together on the journal's Lands page, in the order in which the lands ask each other. */
+export interface NightPage { land: 'saltings' | 'drowned' | 'elderwood' | 'whitecap' | 'heath' | 'amber'; /** 'Pell' */ who: string; /** 'Thursday. Asked. No answer. Perhaps tomorrow.' */ text: string }
+let nights: (() => NightPage[]) | null = null
+export function registerNights(f: () => NightPage[]) { nights = f }
+export const nightPages = () => nights?.() ?? []

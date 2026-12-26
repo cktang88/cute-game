@@ -18,6 +18,7 @@ function round(s: Sculpt, g: Good, l: Look) {
     c: (_u, v, p) => { const on = ss(0.18, 0.24, p[1]), k = cut(p[0], p[2]) * on, m = small(p[0], p[2]) * on, rings = 0.5 + 0.5 * Math.sin(Math.hypot(p[0], p[2]) * 86 + n3(p[0] * 7, 1, p[2] * 7) * 2); let c = crust(g.tone, p, ss(0.12, 0.42, p[1])); { const t = C(l.crust); c = [c[0] * t[0], c[1] * t[1], c[2] * t[2]] as RGB }; if (l.crack) c = mix(c, C('#f0dfc0'), ss(0.52, 0.6, n3(p[0] * 11, p[1] * 11, p[2] * 11)) * 0.7)
       c = mix(c, C('#f6ead2'), ss(0.2, 0.34, p[1]) * ss(0.42, 0.9, rings * 0.62 + n3(p[0] * 15, p[1] * 15, p[2] * 15) * 0.5) * (l.top === 'flour' ? 0.2 + 0.25 * l.rings : 0) * (1 - k) * (1 - ear(p[0], p[2]))); if (l.top === 'oats') c = mix(c, C('#ecd6a4'), ss(0.25, 0.36, p[1]) * ss(0.55, 0.62, n3(p[0] * 40, p[1] * 40, p[2] * 20)) * 0.9)
       c = mix(c, mix(C(g.tone === 'd' ? '#c98a44' : '#f0d39a'), C(g.tone === 'd' ? '#8a4a20' : '#cf9450'), n3(p[0] * 34, 4, p[2] * 12)), Math.max(k * 0.95, m * 0.75)); return mix(c, C('#6e3a1c'), ss(0.1, 0, v) * 0.8) } })
+  if (l.top === 'seeds') for (let i = 0; i < s.seg(70, 24); i++) { const q = Math.sqrt((i + 0.5) / 70) * 0.36, a = i * 2.39996, x = Math.sin(a) * q, z = Math.cos(a) * q; if (cut(x, z) > 0.3) continue; const y = 0.075 + H * Math.max(0, 1 - (q / R) ** 2.4) ** 0.62; s.ball(0.011 + hash1(i) * 0.006, C(['#e2bf82', '#5f6334', '#2b2830', '#f0d9a8'][i % 4]), { nu: 6, nv: 5, m: at(x, y, z, a * 3, q * 1.4, 0, [0.7, 0.45, 1.4]), s: [0.35, 0, 0, 0] }) }
   // nuts show where the crust let them out
   const f = g.fills[0] && filling(g.fills[0]); if (f) for (let i = 0; i < 9; i++) { const a = i * 2.4 + 0.4, r = 0.12 + hash1(i) * 0.22, y = 0.075 + H * Math.sqrt(1 - (r / R) ** 2); s.ball(0.035 + hash1(i + 5) * 0.012, mix(C(f.skin), C('#5a3216'), 0.45), { nu: 9, nv: 7, m: at(Math.sin(a) * r, y - 0.012, Math.cos(a) * r, a, i, 0, [1, 0.7, 1.2]), s: [0.35, 0, 0, 0] }) }
 }
@@ -40,6 +41,14 @@ function tart(s: Sculpt, g: Good) {
   s.surface({ nu: 48, nv: 5, close: true, s: [0.6, 0.2, 0, 0], c: () => mix(C('#f7e3a6'), C(filling(g.fills[0])!.jam), 0.12), p: (u, v) => { const q = (1 - v) * R * 0.88, A = u * TAU; return [Math.sin(A) * q, 0.12 + 0.012 * v + 0.004 * n3(Math.sin(A) * q * 14, 1, Math.cos(A) * q * 14), Math.cos(A) * q] } })
   let r = R * 0.76, row = 0, i = 0; while (r > 0.02) { const id = g.fills[row % g.fills.length], st = STEP[filling(id)!.cut], n = Math.max(1, Math.round(TAU * r / st)); for (let k = 0; k < n; k++, i++) { const A = k / n * TAU + row * 0.3; piece(s, plain(id), at(Math.sin(A) * r, 0.105, Math.cos(A) * r, 0.18, A, 0), i) } r -= STEP[filling(g.fills[(row + 1) % g.fills.length])!.cut] * 1.02; row++ }
 }
+/** Flat, with dents, tomatoes and rosemary. */
+function focaccia(s: Sculpt, g: Good) {
+  const D: [number, number][] = Array.from({ length: 17 }, (_, i) => [((i % 6) / 5 - 0.5) * 0.74 + (Math.floor(i / 6) % 2) * 0.05 + (hash1(i) - 0.5) * 0.05, (Math.floor(i / 6) / 2 - 0.5) * 0.44 + (hash1(i + 9) - 0.5) * 0.05]), dent = (x: number, z: number) => { let m = 0; for (const [a, b] of D) m = Math.max(m, Math.exp(-((x - a) ** 2 + (z - b) ** 2) / 0.0016)); return m }, top = (x: number, z: number) => 0.135 + 0.02 * n3(x * 7, 1, z * 7) - 0.055 * dent(x, z)
+  s.surface({ nu: 120, nv: 34, close: true, s: [0.55, 0, 0, 0], p: (u, v) => { const A = u * TAU, c = Math.cos(A), n = Math.sin(A), k = 1 / (Math.abs(c) ** 4 + Math.abs(n) ** 4) ** 0.25, q = v < 0.3 ? 0.93 + 0.07 * Math.sin(v / 0.3 * Math.PI) : (1 - v) / 0.7 * 0.93, x = n * k * q * 0.47, z = c * k * q * 0.32; return [x, v < 0.3 ? 0.12 * ss(0, 0.3, v) : top(x, z) - 0.018 * ss(0.8, 0.93, q), z] },
+    c: (_u, v, p) => mix(mix(crust(g.tone, p, ss(0.05, 0.14, p[1])), C('#f0cd84'), g.tone === 'd' ? 0.1 : 0.35), C('#e8c470'), v < 0.3 ? 0 : dent(p[0], p[2]) * 0.7) })
+  for (let i = 0; i < 6; i++) { const x = ((i % 3) - 1) * 0.27 + (hash1(i + 3) - 0.5) * 0.08, z = (i > 2 ? 0.12 : -0.12) + (hash1(i + 6) - 0.5) * 0.06; s.ball(0.05, (_u, v) => mix(C('#c23a1c'), C('#e88a4a'), v > 0.8 ? 0.6 : 0), { nu: 14, nv: 8, m: at(x, top(x, z) + 0.002, z, i, 0, 0, [1, 0.3, 1]), s: [0.9, 0.1, 0, 0] }) }
+  for (let i = 0; i < 26; i++) { const x = (hash1(i * 3) - 0.5) * 0.78, z = (hash1(i * 7 + 1) - 0.5) * 0.5; s.ball(0.024, C('#4c5a2c'), { nu: 5, nv: 4, m: at(x, top(x, z) + 0.004, z, i * 1.9, 0, 0, [0.16, 0.16, 1]) }) }
+}
 /** A deep dish, the juice, and ten strips woven over it. */
 function pie(s: Sculpt, g: Good) {
   const R = 0.46, [a, b] = CRUST[g.tone], bake = (_u: number, _v: number, p: readonly number[]) => mix(mix(C(a), C('#f3cf8c'), g.tone === 'd' ? 0 : 0.35), C(b), ss(0.3, 0.8, n3(p[0] * 11, p[1] * 11, p[2] * 11)) * 0.6 + ss(0.24, 0.32, p[1]) * 0.25), jam = g.fills.map(f => C(filling(f)!.jam)), low = mix(jam[0], jam[jam.length - 1], 0.5)
@@ -48,7 +57,7 @@ function pie(s: Sculpt, g: Good) {
   const D = [-0.3, -0.15, 0, 0.15, 0.3]; for (let k = 0; k < 2; k++) D.forEach((d, i) => { const half = Math.sqrt(R * R - d * d) * 1.0; s.with(at(0, 0, 0, 0, 0.5 + k * Math.PI / 2, 0), () => s.surface({ nu: s.seg(44, 10), nv: 8, s: [0.3, 0, 0, 0], c: bake, p: (u, v) => { const t = (u * 2 - 1) * half, A = v * TAU; let y = 0.215 + 0.045 * (1 - (t * t + d * d) / (R * R)); D.forEach((e, j) => { y += (((i + j + k) & 1) ? 0.02 : -0.006) * Math.exp(-(((t - (k ? -e : e)) / 0.042) ** 2)) }); return [t, y + Math.sin(A) * 0.012, d + Math.sign(Math.cos(A)) * Math.abs(Math.cos(A)) ** 0.4 * 0.046] } })) })
   s.surface({ nu: 168, nv: 12, close: true, s: [0.28, 0, 0, 0], c: bake, p: (u, v) => { const A = u * TAU, w = Math.cos(A * 28), B = v * TAU, r = R + 0.004 + Math.cos(B) * 0.042 + w * 0.014; return [Math.sin(A) * r, 0.2 + Math.sin(B) * 0.026 + w * 0.009, Math.cos(A) * r] } })
 }
-const MAKE: Partial<Record<string, (s: Sculpt, g: Good) => void>> = { boule, tart, pie }
+const MAKE: Partial<Record<string, (s: Sculpt, g: Good) => void>> = { boule, tart, pie, focaccia }
 const made = new Map<string, THREE.BufferGeometry>()
 export function buildGood(id: string, g: Good, detail = 1) {
   const k = `${id}:${detail}`; let q = made.get(k); if (!q) { const s = new Sculpt(detail); (MAKE[g.r.form] ?? boule)(s, g); made.set(k, q = s.geometry()) }

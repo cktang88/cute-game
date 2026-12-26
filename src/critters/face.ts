@@ -127,8 +127,8 @@ export function mouthMaterial(u: FaceUniforms, wide: boolean) {
         float tng = smoothstep(.36, .3, length(vec2(p.x / w * .9, (p.y - lo) / max(.2, drop * 1.6)))) * inside;
         vec3 c = mix(uLip, vec3(.2, .03, .035), inside * (1. - lip) * (1. - line)); c = mix(c, vec3(.72, .24, .24), tng * (1. - lip));
         float sh = smoothstep(th + .16, th, abs(p.y - curve + .05)) * smoothstep(1.15, .7, x) * .3; 
-        if (uTeeth > .5) { float ax = abs(p.x), bx = max(abs(ax - .155) - .115, abs(p.y + .16) - .15), tt = smoothstep(aa, -aa, bx) * step(p.y, curve - .03), ed = smoothstep(.055 + aa, .02, bx) * step(p.y, curve); al = max(al, ed * .45); c = mix(c, vec3(1.25, 1.2, 1.1), tt); al = max(al, tt); } // two front teeth, hanging from the lip
+        if (uTeeth > .5) { float ax = abs(p.x) / uTeeth, bx = max(abs(ax - .155) - .115, abs((p.y + .01) / uTeeth + .15) - .15), tt = smoothstep(aa, -aa, bx) * step(p.y, curve - .03), ed = smoothstep(.055 + aa, .02, bx) * step(p.y, curve); al = max(al, ed * .45); c = mix(c, vec3(1.25, 1.2, 1.1), tt); al = max(al, tt); } // two front teeth, hanging from the lip
         diffuseColor = vec4(c, max(al * .96, sh));`)
   }
-  m.customProgramCacheKey = () => 'critter-mouth8' + wide; return m
+  m.customProgramCacheKey = () => 'critter-mouth9' + wide; return m
 }

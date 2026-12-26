@@ -19,7 +19,7 @@ import { B, initBake, learn, now } from './state.ts'
 const CRUMBS = ['Still warm. You burn your tongue and regret nothing.', 'You meant to share it. You shared it with yourself.', 'Crumbs in the fur until Thursday.', 'Good. Better than good. You look round for somebody to tell.']
 export const bakeTest = { B, encode, wish, openKitchen, get board() { return boardTest }, get pie() { return pieTest } }
 /** Those that would otherwise all be the same half */ const SHAPE: Record<string, Shape> = { apricot: 'cleft', peach: 'cleft', plum: 'wedge', fig: 'tear' }
-for (const [k, q] of Object.entries(FILLINGS)) moreFruit(k, { name: q.word, cut: q.cut, stone: k === 'cherry', seeds: k === 'fig', shape: SHAPE[k], skin: q.skin, flesh: q.cut === 'slice' ? '#' + new THREE.Color(q.flesh).lerp(new THREE.Color(q.jam), 0.5).getHexString() : q.flesh })
+for (const [k, q] of Object.entries(FILLINGS)) moreFruit(k, { name: q.word, cut: q.cut, stone: k === 'cherry', seeds: k === 'fig', shape: SHAPE[k], skin: q.skin, flesh: q.cut === 'slice' ? '#' + new THREE.Color(q.flesh).lerp(new THREE.Color(q.jam), k === 'quince' ? 0.16 : 0.5).getHexString() : q.flesh })
 export const bakeSystems: System[] = [{
   name: 'bake',
   setup(c) {
