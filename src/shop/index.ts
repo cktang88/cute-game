@@ -5,7 +5,9 @@ import { registerItemAction } from '../ui/registry.ts'
 import { heightAt, POIS } from '../world/layout.ts'
 import { clearGround } from '../world/flora/api.ts'
 import { LEARNT, setupUnlock, hintFor, hintOf, shut } from './unlock.ts'
-import { benchTest, benchTick, openBench } from './jewelry/bench.ts'
+import { collectionTick, setupCollection, trays } from './collection.ts'
+import { openTrays, trayPage } from './tray.ts'
+import { hints, benchTest, benchTick, openBench } from './jewelry/bench.ts'
 import { registerJewelry } from './jewelry/index.ts'
 import { jewelTick } from './jewelry/model.ts'
 import { Kit, kitTick, stone, T } from './kit.ts'
@@ -32,7 +34,7 @@ import { found } from '../explore/state.ts'
 import { converse, registerMet, reward, setupTalk, talkTick } from './talk.ts'
 import { dress, invite, raise, setupStall, tend, tradeTick } from './trade.ts'
 import { answers, openBoard, refill, setupBoard } from './wants.ts'
-export { openBench, buildBench }
+export { openBench, buildBench, openTrays, trayPage, trays }
 
 /** Sable's wall: dry stone, exactly the regulation height. Faces -z. */
 function wall(x: number, z: number, yaw: number) {
@@ -55,7 +57,7 @@ function furnish(ctx: Ctx) {
 let poiT = 0, lateT = 0, late = 0
 /** Notes what the villagers may later say they saw: being up at night, and who was under the bridge with a hammer. */
 function noticed(ctx: Ctx, dt: number) {
-  if ((lateT -= dt) > 0) return; lateT = 1; club.on = found.has('chess') && Math.floor(ctx.clock.day) % 2 === 1; if (!ctx.ui.openPanel && ctx.space.id === 'world') for (const [k, detail] of LEARNT) if (found.has(k) && !S.details.includes(detail)) { reward(ctx, null, { detail }); break }
+  if ((lateT -= dt) > 0) return; lateT = 1; collectionTick(ctx); club.on = found.has('chess') && Math.floor(ctx.clock.day) % 2 === 1; if (!ctx.ui.openPanel && ctx.space.id === 'world') for (const [k, detail] of LEARNT) if (found.has(k) && !S.details.includes(detail)) { reward(ctx, null, { detail }); break }
   const h = ctx.clock.hour; if (h > 4 && h < 23.2) { late = 0; return } if (++late > 20) did('late')
   if (ctx.space.id !== 'world' || S.did.includes('hammer') || h > 1.5 && h < 23) return; const b = bodies.find(q => q.v.id === 'marlow'); if (b?.there && b.stop?.at === 'bridge' && !b.inside && ctx.player.position.distanceTo(b.pos) < 26) did('hammer')
 }
@@ -63,11 +65,11 @@ function noticed(ctx: Ctx, dt: number) {
 function visited(ctx: Ctx, dt: number) { if ((poiT -= dt) > 0 || ctx.space.id !== 'world') return; poiT = 1; const p = ctx.player.position; for (const q of POIS) if (Math.hypot(p.x - q.x, p.z - q.z) < q.r * 0.7 && !S.poi.includes(q.id)) S.poi.push(q.id) }
 /** The far stool at the chess table, which explore puts down when it sets up. */
 function seatSable() { const q = chessStool; PLACES.chess = { x: q.x, z: q.z, yaw: q.yaw, seat: q.y - heightAt(q.x, q.z) } }
-export const shopTest = { ansel: anselTest, after: afterTest, works: worksTest, lost: lostTest, hail: hailTest, unlock: { hintFor, hintOf, shut }, leads: leadsTest, bench: openBench, benchTest, benchTick, S, bodies, converse, tend, dress, raise, invite, openSeller, openBuyer, openBoard, wants: answers, place(b: Body, s: Stop) { b.stop = s; arrive((window as unknown as { __game: { ctx: Ctx } }).__game.ctx, b, spot(b.v, s.at)) } }
+export const shopTest = { ansel: anselTest, after: afterTest, works: worksTest, lost: lostTest, hail: hailTest, trays, openTrays, unlock: { hintFor, hintOf, shut }, leads: leadsTest, bench: openBench, benchTest, benchTick, S, bodies, converse, tend, dress, raise, invite, openSeller, openBuyer, openBoard, wants: answers, place(b: Body, s: Stop) { b.stop = s; arrive((window as unknown as { __game: { ctx: Ctx } }).__game.ctx, b, spot(b.v, s.at)) } }
 export const shopSystems: System[] = [{
   name: 'shop',
   setup(ctx) {
-    registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupWorks(ctx); setupWeek(ctx); setupFish(ctx); setupLost(ctx); hail.converse = converse; setupHail(ctx); setupLeads(ctx); setupUnlock(ctx); refill(ctx); seatSable()
+    registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupWorks(ctx); setupWeek(ctx); setupFish(ctx); setupLost(ctx); hail.converse = converse; setupHail(ctx); setupLeads(ctx); setupUnlock(ctx); setupCollection(ctx); hints.trays = openTrays; refill(ctx); seatSable()
     setupTalk(ctx); setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' && !willing.has(b) ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
     registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', main: true, when: d => d.category === 'jewelry', run: id => { wear(ctx, S.worn === id ? '' : id); ctx.audio.play('place'); return false } })
     initState(ctx, () => { if (S.worn) wear(ctx, S.worn); raise(ctx); dress(ctx); registerMet(); refill(ctx) })

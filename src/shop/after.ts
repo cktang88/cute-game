@@ -1,4 +1,5 @@
 /** The evenings once the story is told: each night somebody is standing by the stall with one thing they would like made, and every one you make hangs a lantern over it. Also the two late things from Nettle's catalogue. */
+import { gone } from './collection.ts'
 import * as THREE from 'three'
 import type { Collider, Ctx, Interactable } from '../core/types.ts'
 import { heightAt } from '../world/layout.ts'
@@ -49,7 +50,7 @@ function caller() {
 const CATCH: Record<string, string> = { tilly: 'I came to see you.', osric: 'Good evening. Only if you are not busy.', nettle: 'Are you still open or aren\'t you?', marlow: 'Evening.', bettony: 'Have you got a minute, pet?', barnaby: 'Hello. Um. I can wait.', dorrit: 'There you are. I\'ve got four minutes.', fennimore: 'A word, my dear. A quiet one.', isolde: 'You are late. Come here.', sable: 'I have a matter to raise.', wick: 'Sorry, are you, is this a bad time?' }
 async function ask(b: Body) { const k = b.v.id, C = CALLS[k]; await speak(c, b, C.ask); A().open.push(k); A().day = today(c); c.ui.toast(C.note, { title: `For ${b.v.name}`, icon: 'jewelry' }); leave(); c.save.write() }
 async function given(b: Body, id: string): Promise<Last> {
-  const k = b.v.id, C = CALLS[k], p = decode(id)!, to = C.to ?? k, pay = Math.min(150, c.items.get(id).value) + 60; A().open = A().open.filter(x => x !== k); A().done.push(k); A().lit.push(p.stones[0]); person(to).gifts.push(id); if (!C.to) wearIt(b, id)
+  const k = b.v.id, C = CALLS[k], p = decode(id)!, to = C.to ?? k, pay = Math.min(150, c.items.get(id).value) + 60; A().open = A().open.filter(x => x !== k); A().done.push(k); A().lit.push(p.stones[0]); person(to).gifts.push(id); gone(id, to, pay); if (!C.to) wearIt(b, id)
   void b.rig?.act('cheer'); warm(k, 8); await speak(c, b, C.yes.slice(0, -1)); c.inventory.petals += pay; c.audio.play('coin'); if (C.to) wearIt(body(C.to), id)
   c.ui.toast(A().done.length < ORDER.length ? 'Somebody has hung a lantern over the stall.' : 'That is eleven lanterns over the stall.', { icon: 'home', kind: 'good' }); hang(); c.save.write(); return { line: C.yes[C.yes.length - 1], n: C.yes.length - 1 }
 }
