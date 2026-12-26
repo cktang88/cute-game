@@ -92,7 +92,7 @@ function sync() {
     if (f.fire) at(() => p.id === 'range' && (oven.loaf || ovenPrompt()) ? null : p.off ? 'Light the fire' : 'Put the fire out', () => { p.off = !p.off || undefined; touch(p); refresh(true); ctx.audio.play(p.off ? 'water' : 'craft', { volume: 0.6 }); if (!p.off) say(pick(['First match. Nobody saw, but still.', 'It catches. The room leans in.', 'Third match. We will say first.'])) }, 0.1, 0.9)
     else if (f.lamp && !f.use) at(() => p.off ? `Light the ${cap(f.name)}` : null, () => { p.off = undefined; touch(p); refresh(true); ctx.audio.play('ui-click') }, -0.05, 0.6), f.kind !== 'ceiling' && at(() => p.off ? null : `Put out the ${cap(f.name)}`, () => { p.off = true; touch(p); refresh(true); ctx.audio.play('ui-click', { pitch: 0.7 }) }, -0.05, 0.4)
     if (f.use === 'gramophone') at(() => songs.now?.asked ? 'Next song' : 'Choose a record', () => { if (songs.now?.asked) songs.next(); else journal.open('songs') }, 0.2)
-    if (f.use === 'mirror') at(() => 'Look in the mirror', () => openMirror(ctx), 0.1, 0.9)
+    if (f.use === 'mirror') at(() => 'Look in the mirror', () => openMirror(ctx), 0.2 /* as much as a record player beside it: the nearer one answers */, 0.9)
     if (f.use === 'kettle') at(() => boiling(p.u) ? null : 'Put the kettle on', () => { putOn(p); steeped() }, 0.15, 0.8)
     if (p.id === 'range') at(ovenPrompt, () => useOven(p), 0.25, 0.9)
     if (f.use === 'bench') at(() => 'Sit down at the bench', () => openBench(ctx), 0.35)

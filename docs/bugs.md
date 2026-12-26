@@ -22,6 +22,8 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T14 | The task you chose to follow is swapped for the puzzle's own when the game is opened again beside a puzzle | Stand at the Listening Stones, follow another task, reload | 2 | explore | fixed in `site.ts`; `tools/reopened.mjs` |
 | T15 | The paper boat in the bucket by the river can never be had: "Fish here" always wins the key | Stand at the river stool | 2 | landmarks | fixed: the bucket comes first until the boat is out, `tools/pintest.mjs` |
 | T16 | The flame over what is followed lies on the task card's words, or on the corner map | Nine metres from Pell, turn round | 3 | ui | fixed, `tools/pintest.mjs` |
+| T17 | The mirror in the tearoom cannot be used: the record player beside it always takes the key | Tearoom, by the mirror | 3 | house | fixed, `tools/reachable.mjs space=tearoom` |
+| T18 | The page holds 2.2 GB after a walk through the valley, a house and the panels | `tools/memsplit.mjs save=tools/saves/rich.json walk=1 arrays=1` says of what | 2 | wide country | open: shapes and pictures kept a second time after the card has them, 94 canvases of floors and walls |
 
 ## Gathering
 
