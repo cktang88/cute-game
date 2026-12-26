@@ -89,7 +89,7 @@ Found by `tools/wander.mjs`, which plays at random with real keys and a real mou
 | M15 | Between a small table and a wall the hero is squeezed into the wall, or carried backwards | House, x -9.6 z 2.4 | 2 | critters | fixed, `tools/pockets.mjs`, `tools/wander.mjs` |
 | M16 | Landing on furniture, the hero is eased off it for half a second and may face the other way | Jump on to a chair in the house | 3 | critters | open, small |
 | M17 | In the first 20 seconds the picture stands still whenever a neighbour of a new kind appears, up to 1.4 s at a time | Load on a slow computer, look at the village | 1 | critters | fixed: bodies are built by a worker from the start, `tools/bodies.mjs` |
-| M18 | At Glimmer Grotto the hero walks into the great outer stones and is gone from the picture | Walk round the outside, about x -132 z -143 | 1 | explore, `src/explore/places/stone.ts` | open, fix tried and measured: the outer ring has no solid. With `p.solo(x, z, s * .86)` for ring 2, hidden views fell from 7 of 24 to 0 of 40 (measured with `p.solid`). `tools/seen.mjs grotto` |
+| M18 | At Glimmer Grotto the hero walks into the great outer stones and is gone from the picture | Walk round the outside, about x -132 z -143 | 1 | explore, `src/explore/places/stone.ts` | fixed: the outer stones are solid; in `tools/seen.mjs grotto` 2 of 30 views stay hidden, both in a pocket between the stones that nobody got into from 36 sides, and one gets out of |
 ## Interface
 
 Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).
@@ -199,7 +199,7 @@ Every work and puzzle was played with the real E key and disturbed at each step:
 | E11 | Warm air does not say that it wants an open umbrella | Stand in it | 3 | explore | fixed: a line, once a day at most |
 | E12 | Butterflies fill the picture | Stand among flowers | 3 | explore | changed as critters proposed, by reading |
 | E13 | An invisible wall in the forest, and one by the black rock at the lake | Not found: twelve suspects looked at, all had something to see | ? | ? | open, wants coordinates |
-| E14 | A green bottle floating on the lake answers only from the boat | Swim to it, E | 3 | play (`boat.ts`) | open, told them |
+| E14 | A green bottle floating on the lake answers only from the boat | Swim to it, E | 3 | play (`boat.ts`) | fixed: a swimmer can take it too |
 | E15 | "The ropes want somebody who knows a knot" does nothing when held, and so does the bell while Wick is on the stair | All planks laid, hold E before Marlow has come | 2 | explore | fixed: both answer |
 | E16 | Carried planks go through the face | Carry one | 3 | explore | fixed: on the shoulder, beside the head |
 | E17 | A dotted, see-through dome close to the lens | Fishing close-up at the river | 3 | explore | changed: cloth near the lens goes over 20 cm and not over 120; not seen again in the close-up itself |

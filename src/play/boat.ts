@@ -34,6 +34,8 @@ const S = { on: false, x: 0, z: 0, yaw: 0, v: 0, w: 0, ph: 0, l: 0, r: 0, t: 0, 
 const from = new THREE.Vector3(), seat = new THREE.Vector3(), hl = new THREE.Vector3(), hr = new THREE.Vector3(), D = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), p1 = new THREE.Vector3(), at = new THREE.Vector3()
 const wall: Collider = { kind: 'circle', x: 0, z: 0, r: 1, y0: -5, y1: 0.75, noClimb: true }; let cam0 = [4.6, 0.26], mine = 0, looked = 0, land: THREE.Vector3 | null = null, landT = 0
 const bottles: { m: THREE.Mesh; x: number; z: number; i: number }[] = []
+/** The bottle a swimmer is next to. */
+let swum: typeof bottles[number] | null = null; const afloat = new THREE.Vector3(0, -99, 0)
 export const boatTest = { S, SAVE, bottles, NOTES, home: rowing }
 
 const wet = (ctx: Ctx, x: number, z: number) => ctx.spaces.world.groundAt(x, z, 1.9) < 0.3 && WATER_LEVEL - heightAt(x, z) > 0.32 && lakeDistAt(x, z) < 10
@@ -99,10 +101,12 @@ export function boat(ctx: Ctx) {
   if (!rowing.group) return; S.x = rowing.x; S.z = rowing.z; S.yaw = rowing.r + Math.PI / 2; ctx.spaces.world.colliders.add(wall); for (const o of rowing.oars) o.frustumCulled = false
   ctx.save.slice<typeof SAVE>('boat', { save: () => SAVE, load: d => { Object.assign(SAVE, Object.fromEntries(Object.entries(d).filter(e => e[1] != null))); first.known = SAVE.read >= NOTES.length; while (bottles.length) bottles.pop()!.m.removeFromParent() } })
   ctx.interactables.add({ space: 'world', position: at, radius: 4.2, priority: 2, prompt: () => S.on || S.t < 0.6 ? null : 'Take the oars', interact: () => take(ctx) })
+  ctx.interactables.add({ space: 'world', position: afloat, radius: 2.2, priority: 2, prompt: () => S.on || !swum ? null : 'Take the bottle', interact: () => { if (swum) read(ctx, swum) } })
   dev({ group: 'Activities', label: 'The rowing boat', find: 'row lake pier bottle second best', state: () => `${SAVE.read} of ${NOTES.length} bottles`, actions: { Go: c => { const a = shore(c) ?? new THREE.Vector3(rowing.x, 1, rowing.z); c.player.teleport(a.x, a.z, Math.atan2(S.x - a.x, S.z - a.z)) }, 'On the water': c => { if (!S.on) take(c); S.x = 96; S.z = -56 }, 'New bottles': () => { SAVE.took = 0; if (SAVE.read >= NOTES.length) SAVE.read = 0 } } })
 }
 export function boatTick(ctx: Ctx, dt: number) {
   if (!rowing.group) return; const P = ctx.player.position, d = Math.hypot(P.x - S.x, P.z - S.z); if (!S.on) { S.t += dt; if (d > 150) return
     const h = Math.hypot(S.x - rowing.x, S.z - rowing.z); if (h > 0.6 && !S.back && d > 45) { S.back = true } if (S.back) { S.x = rowing.x; S.z = rowing.z; S.yaw = rowing.r + Math.PI / 2; S.v = S.w = 0; S.back = false } S.v *= Math.exp(-dt); S.w *= Math.exp(-dt * 2); if (Math.abs(S.v) > 0.02) go(ctx, dt); S.l = S.r = S.ph = 0 } if (!S.on || S.hop < 1) sit(ctx, dt); at.set(S.x, 0.8, S.z); rowing.rope.visible = !S.on && Math.hypot(S.x - rowing.x, S.z - rowing.z) < 0.7; if (S.on && S.v > 0.7) { if (Math.random() < dt * 2.2) { pt(p1, 1.6, 0, 0); ripple(p1.x, p1.z, 0.3 + S.v * 0.1) } }
+  { const P = ctx.player.position; swum = S.on || !bottles.length ? null : bottles.find(b => Math.hypot(b.x - P.x, b.z - P.z) < 3.4) ?? null; if (swum) afloat.copy(swum.m.position); else afloat.y = -99 }
   float(ctx); for (const b of bottles) { const T = ctx.time + b.i * 3; b.m.position.set(b.x + Math.sin(T * 0.11) * 1.6, WATER_LEVEL - 0.16 + Math.sin(T * 1.4) * 0.04, b.z + Math.cos(T * 0.09) * 1.6); b.m.rotation.set(0.5 + Math.sin(T * 1.1) * 0.14, T * 0.2, Math.sin(T * 0.9) * 0.16) }
 }
