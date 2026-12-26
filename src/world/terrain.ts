@@ -14,6 +14,7 @@ import { TRAMPLE_GLSL, trampleUniforms } from './trample.ts'
 import { PRINT_GLSL, printUniforms } from './prints.ts'
 import { createBars } from './wide/bars.ts'
 import { createGuards } from './wide/guard.ts'
+import { createRootGate } from './wide/rootgate.ts'
 import { createSnowCross } from './wide/snowcross.ts'
 import { createDowns } from './wide/downs.ts'
 import { GIANT_GLSL, giantUniforms, setupGiant } from './wide/giant.ts'
@@ -376,7 +377,7 @@ export function createTerrain(ctx: Ctx) {
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
   const s = ctx.spaces.world.scene, lens = () => ctx.cam.camera; buildChunks(s, terrainMaterial(ctx), lens, ctx.quality === 'high', heightGrid, GRID, 1)
   if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), lens, ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)
-  if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx); createGuards(ctx); createDowns(ctx); setupGiant(ctx); createSnowCross(ctx) }
+  if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx); createGuards(ctx); createDowns(ctx); setupGiant(ctx); createSnowCross(ctx); createRootGate(ctx) }
   buildBackdrop(ctx, terrainMaterial(ctx, true))
 }
 export function updateTerrain(ctx: Ctx, cam: THREE.Vector3) {
