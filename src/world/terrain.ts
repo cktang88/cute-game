@@ -14,6 +14,7 @@ import { TRAMPLE_GLSL, trampleUniforms } from './trample.ts'
 import { PRINT_GLSL, printUniforms } from './prints.ts'
 import { createBars } from './wide/bars.ts'
 import { createGuards } from './wide/guard.ts'
+import { createSnowCross } from './wide/snowcross.ts'
 import { createDowns } from './wide/downs.ts'
 import { GIANT_GLSL, giantUniforms, setupGiant } from './wide/giant.ts'
 import { ghosts, growForest } from './gorge.ts'
@@ -176,6 +177,7 @@ vec3 terrainAlbedo(){
     rockW = mix(rockW, smoothstep(.36, .44, slope + ((rill - .5) * .9 + (m2 - .5) * .22 + (fineR - .5) * .16) * smoothstep(.24, .36, slope)), chk);
     float ty = vW.y * 1.15 + tF(p * .09) * 5. + (m2 - .5) * .5, trk = smoothstep(.62, .95, sin(ty * 6.2832) * .5 + .5) * smoothstep(.05, .16, slope) * smoothstep(.35, .6, tF(p * .05 + 13.)) * chk * mid; col *= 1. - .30 * trk; col = mix(col, vec3(.40, .37, .30), trk * .35 * smoothstep(.5, .7, m2)); n2 -= N.xz * trk * .5; }
   rockW *= 1. - smoothstep(.2, .5, vLb.z); rockW *= smoothstep(38., 46., length(p - vec2(122., 313.)));
+  rockW *= 1. - smoothstep(.35, .7, vLa.w) * smoothstep(.56, .42, slope + (m2 - .5) * .16); // snow lies on all but a wall
   // banks in the old forest: moss holds on to anything short of a wall, wet earth and roots show through where it has slid
   float bankK = smoothstep(.18, .5, vLa.z) * smoothstep(.12, .24, slope);
   if (bankK > .01){ vec2 ax = normalize(N.xz + 1e-4); float k = smoothstep(.3, .7, ax.x * ax.x); vec2 q0 = vec2(p.x, vW.y), q1 = vec2(p.y, vW.y); float run = mix(tN(q0 * vec2(.55, .22) + m2 * .4), tN(q1 * vec2(.55, .22) + 9. + m2 * .4), k), fine = mix(tN(q0 * vec2(3.1, 2.3)), tN(q1 * vec2(3.1, 2.3) + 5.), k);
@@ -266,7 +268,7 @@ vec3 terrainAlbedo(){
   if (wet < 0.){ vec2 cu = (p + vW.y * .4) * .19; float c1 = texture(uDetail, vec3(cu + uTime * vec2(.021, .013), 5.)).w, c2 = texture(uDetail, vec3(cu * 1.13 + vec2(.4) - uTime * vec2(.017, .019), 5.)).w; tCaus = (min(c1, c2) * 4.2 - .25) * smoothstep(0., -.35, wet) * smoothstep(-3.6, -.7, wet) * exp(-dist * .028) * CAUS * (1. - .85 * exp(-length(p - vec2(130.4, -117.6)) * .05)); }
   #endif
   // ---- snow settles on high ledges
-  float sn = smoothstep(SNOW0, SNOW1, vW.y + (m1 - .5) * SNOWV + (m2 - .5) * 8.) * smoothstep(.52, .30, 1. - Nw.y + (1. - N.y) * .25) * smoothstep(.56, .74, N.y);
+  float sn = smoothstep(SNOW0, SNOW1, vW.y + (m1 - .5) * SNOWV + (m2 - .5) * 8.) * smoothstep(.52 + CLING * .24, .30 + CLING * .24, 1. - Nw.y + (1. - N.y) * .25) * smoothstep(.56 - CLING * .16, .74 - CLING * .18, N.y);
   #ifdef WIDE
   sn *= vLa.w; sn = max(sn, smoothstep(.36, .60, vLa.w + (m1 - .5) * .34 + (m2 - .5) * .24) * smoothstep(.56, .80, N.y + (m2 - .5) * .10) * (1. - .55 * (1. - smoothstep(.8, 2.2, path + (m2 - .5)))));
   #endif
@@ -303,7 +305,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
     Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms }, wide ? { ...skyUniforms, ...outerUniforms, ...trampleUniforms, ...printUniforms, ...giantUniforms, uTide, uNrm: { value: wideNormals() }, uGroundTex: { value: wideColour() } } : shore ? printUniforms : {})
     s.defines = { ...(s as any).defines }
     const D = backdrop ? (WIDE ? '#define FARGRASS vec3(.075, .145, .045), vec3(.20, .245, .08)\n' : '#define FARGRASS vec3(.055, .17, .07), vec3(.16, .27, .085)\n') + '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define BIGN 1.1\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : (wide ? '#define BSC .31\n' : '#define BSC .125\n') + '#define BIGN .45\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
-    const LAND = wide ? '#define WIDE\n#define RL 1.\n#define CRACK .15\n#define CAUS .4\n#define SNOW mix(vec3(.80, .85, .93), mix(vec3(.50, .58, .72), vec3(.64, .69, .76), smoothstep(.3, .7, m1 * .6 + m2 * .4)), vLa.w)\n#define ALP (vLa.w + vLb.x * .4)\n#define MOSSY (1. - max(vLb.y, vLb.w))\nvarying vec4 vLa, vLb; varying vec2 vLv;\n' : '#define RL 2.\n#define CRACK 1.\n#define CAUS 1.\n#define SNOW vec3(.80, .85, .93)\n#define ALP 1.\n#define MOSSY 1.\n', colour = wide ? COLOR.replaceAll(`/ ${WORLD_SIZE}.0`, `/ ${WIDE_SIZE}.0`) : COLOR
+    const LAND = wide ? '#define WIDE\n#define RL 1.\n#define CRACK .15\n#define CAUS .4\n#define SNOW mix(vec3(.80, .85, .93), mix(vec3(.50, .58, .72), vec3(.64, .69, .76), smoothstep(.3, .7, m1 * .6 + m2 * .4)), vLa.w)\n#define ALP (vLa.w + vLb.x * .4)\n#define CLING vLa.w\n#define MOSSY (1. - max(vLb.y, vLb.w))\nvarying vec4 vLa, vLb; varying vec2 vLv;\n' : '#define RL 2.\n#define CRACK 1.\n#define CAUS 1.\n#define SNOW vec3(.80, .85, .93)\n#define ALP 1.\n#define CLING 0.\n#define MOSSY 1.\n', colour = wide ? COLOR.replaceAll(`/ ${WORLD_SIZE}.0`, `/ ${WIDE_SIZE}.0`) : COLOR
     s.vertexShader = (wide ? 'attribute vec4 aLa, aLb; attribute float aLv; varying vec4 vLa, vLb; varying vec2 vLv;\n' : '') + (cliff ? 'attribute vec2 aRock; varying vec2 vRock;\n' : '') + 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (wide ? 'vLa = aLa; vLb = aLb; vLv = vec2(aLv);\n' : '') + (cliff ? 'vRock = aRock;\n' : '') + 'vW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
     // The land and distant ranges use multi-draw solely for index ranges.
     // Every piece shares the identity transform. Skip five vertex texture
@@ -374,7 +376,7 @@ export function createTerrain(ctx: Ctx) {
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
   const s = ctx.spaces.world.scene, lens = () => ctx.cam.camera; buildChunks(s, terrainMaterial(ctx), lens, ctx.quality === 'high', heightGrid, GRID, 1)
   if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), lens, ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)
-  if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx); createGuards(ctx); createDowns(ctx); setupGiant(ctx) }
+  if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx); createGuards(ctx); createDowns(ctx); setupGiant(ctx); createSnowCross(ctx) }
   buildBackdrop(ctx, terrainMaterial(ctx, true))
 }
 export function updateTerrain(ctx: Ctx, cam: THREE.Vector3) {
