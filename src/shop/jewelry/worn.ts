@@ -20,9 +20,9 @@ function lighten(g: THREE.BufferGeometry, cell: number) {
 }
 const cache = new Map<string, THREE.Object3D>()
 function light(p: Piece, part: 'all' | 'L' | 'R', s: number, who = '', round?: Line) {
-  const low = env.quality === 'low', most = (round ? low ? 4000 : 14000 : low ? 1000 : 3200) * 3, key = JSON.stringify([p, part, s.toFixed(2), low, who]); let o = cache.get(key)
+  const low = env.quality === 'low', most = (round ? low ? 4000 : 14000 : p.design ? low ? 2000 : 7000 : low ? 1000 : 3200) * 3, key = JSON.stringify([p, part, s.toFixed(2), low, who]); let o = cache.get(key)
   if (!o) {
-    o = buildWorn(p, part, round); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh && (q.geometry.index?.count ?? q.geometry.attributes.position.count) > (round ? most : 900)) { let cell = (round ? 0.0008 : low ? 0.0035 : 0.0026) / s, g = lighten(q.geometry, cell); while (g.index!.count > most && cell * s < 0.012) g = lighten(q.geometry, cell *= 1.25); q.geometry = g }; m.castShadow = false }); cache.set(key, o); if (cache.size > 60) cache.delete(cache.keys().next().value!)
+    o = buildWorn(p, part, round); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh && (q.geometry.index?.count ?? q.geometry.attributes.position.count) > (p.design ? most : 900)) { let cell = (p.design ? 0.0008 : low ? 0.0035 : 0.0026) / s, g = lighten(q.geometry, cell); while (g.index!.count > most && cell * s < 0.012) g = lighten(q.geometry, cell *= 1.25); q.geometry = g }; m.castShadow = false }); cache.set(key, o); if (cache.size > 60) cache.delete(cache.keys().next().value!)
   }
   return o.clone()
 }
@@ -62,7 +62,7 @@ function hang(root: THREE.Object3D, look: CritterLook) {
         // on a post: against the ear, or a little lower if something hangs from it that has to clear the cheek. On a wire: straight down, just outside the fur
         const flat = p.design === 'stud' || p.design === 'climber' || p.design === 'huggie', post = flat || POSTS.has(p.design), at = (q: number) => Math.abs(b.field.ray([k * 0.7, y - q, e[2] + 0.09], [-k, 0, 0])?.p[0] ?? X(q)), most = Math.max(...[0, 0.03, 0.06, 0.1].map(at))
         let dy = 0; if (!flat) while (dy < 0.075 && at(dy) < most - 0.007) dy += 0.01 // the first place from which it can hang straight and still touch
-        const x = flat ? at(0) + fluff * 0.5 : most + fluff * 0.45 - (post ? 0.006 : p.design === 'hoop' || p.design === 'crescent' ? -0.012 : 0.003)
+        const x = flat ? at(0) + fluff * 0.5 : most + fluff * (post ? 0.6 : 0.95) - (post ? 0.004 : p.design === 'hoop' || p.design === 'crescent' ? -0.012 : 0.003)
         put('head', V(k * x, y - dy, e[2] + 0.09), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, k * (post ? 1 : 0.8), 0)), 0.25, k > 0 ? 'L' : 'R'); continue
       }
       put('head', V(k * (wide + fluff * 0.45 - 0.004), y, h.p[2] + 0.045), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, k * 0.75, 0)), 0.25, k > 0 ? 'L' : 'R', V(-k * 0.23, -0.78, 0)) }
