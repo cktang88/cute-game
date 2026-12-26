@@ -5,7 +5,8 @@ import { dev } from '../../core/dev.ts'
 import { valley } from '../../core/valley.ts'
 import { heightAt } from '../../world/layout.ts'
 import { clearGround } from '../../world/flora/api.ts'
-import { type Batch, type P3, Place, sag, spline } from '../kit.ts'
+import { type Batch, n3, type P3, Place, sag, spline } from '../kit.ts'
+import { L } from '../material.ts'
 import * as A from '../arch.ts'
 import { found, state } from '../state.ts'
 import { forgetSite, type Part, site, use } from '../site.ts'
@@ -31,6 +32,13 @@ export function footbridge(ctx: Ctx) {
   // a way worn through the grass to either end
   for (const [n, f] of [[15, (t: number): [number, number] => [-end - .7 - t * 25, 4 * t * t - 9 * t * t * t]], [9, (t: number): [number, number] => [end + .7 + t * 13, 5 * t * t]]] as const) for (let i = 0; i < n; i++) { const [x, z0] = f(i / n), z = z0 + (b.r() - .5) * .5, w = p.world(x, 0, z), s = .34 + b.r() * .16; clearGround(w.x, w.z, .75); b.use('stone', A.STONE[Math.floor(b.r() * 6)], { moss: .3 }); b.blob(s * 1.25, .11, s, x, p.h(w.x - p.ox, w.z - p.oz) + .01, z, { amp: .12, d: 2, ry: b.r() * 6 }) }
   A.skirt(p, -end + .2, 1.5, .5, 8, { fern: .5, flowers: ['#8f6fd0', '#f3c04e'], size: .8 }); A.skirt(p, end - .2, -1.5, .5, 8, { fern: .5, flowers: ['#e8638c'], size: .8 })
+
+  // the river's edge would be one ruled line here: stones in heaps, gaps between them, and reeds with their feet wet
+  { const mid = Math.atan2(-Math.sin(yaw), Math.cos(yaw)), ux = Math.cos(mid), uz = Math.sin(mid), shore: [number, number, number][] = []
+    for (let i = -34; i <= 34; i++) for (const s of [-1, 1]) { const u = i * .72, X = p.ox - uz * u, Z = p.oz + ux * u; for (let d = 2; d < 17; d += .15) { const x = X + ux * s * d, z = Z + uz * s * d; if (heightAt(x, z) > -.02) { if (Math.abs(u) > 1.9) shore.push([x, z, u + s * 50]); break } } }
+    for (const [x, z, k] of shore) { const q = n3(k * .21, 3, 1) + n3(k * .7, 9, 4) * .5, lx = x - p.ox, lz = z - p.oz; clearGround(x, z, .35)
+      if (q > -.08) for (let j = 0; j < (q > .25 ? 3 : 2); j++) { const r = (.2 + b.r() * .42) * (j ? .6 : 1), X = lx + (b.r() - .5) * 1.1, Z = lz + (b.r() - .5) * 1.1; b.use('stone', A.GREYSTONE[Math.floor(b.r() * 5)], { moss: .22 }); b.blob(r * 1.25, r * .72, r, X, heightAt(X + p.ox, Z + p.oz) + r * .16, Z, { d: 4, cuts: 7, amp: .1, ry: b.r() * 6 }) }
+      else if (q < -.22) for (let j = 0; j < 4; j++) { const X = lx + (p.r() - .5) * 1.3, Z = lz + (p.r() - .5) * 1.3; p.l.card(X, heightAt(X + p.ox, Z + p.oz) - .05, Z, .9 + p.r() * .8, 0, 1, 0, L.grass, [.2 + p.r() * .16, .36 + p.r() * .1, .12], .2, true) } } }
 
   // ---- before and after
   const broken = part(p, 8102, q => { const b = q.b; for (const [i, s] of [[2, -1], [3, 1], [4, 1], [5, -1]]) { const x = POSTS[i], y = Y(x) + R - .16, z = s * (HW + .14); b.use('cloth', '#b7a67f'); b.tube([[x, y, z], [x + .16, y - .3, z + s * .06], [x + .12, y - .95, z + s * .02], [x + .2, y - 1.5, z]], t => .026 * (1 - t * .3), 5) }
