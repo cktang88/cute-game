@@ -5,12 +5,12 @@ import { valley, type Work } from '../core/valley.ts'
 import { waterAt } from '../world/layout.ts'
 import { bubble } from './bubble.ts'
 import { body, release, send, willing, type Body } from './folk.ts'
-import { CALL, HAIL, MATTER, OWN, POINT } from './people/hail.ts'
+import { CALL, WAIT, HAIL, MATTER, OWN, POINT } from './people/hail.ts'
 import { did, person, S, searching, warm } from './state.ts'
 import { LEFT, easy, arrivals, pointers, registerMet, speak, talking } from './talk.ts'
 import { hear } from './works.ts'
 
-let c: Ctx, t = 0, out: Body | null = null, since = 0, slow = 0, knocked = false, called = 0, rest = 0
+let c: Ctx, t = 0, out: Body | null = null, since = 0, slow = 0, knocked = false, called = 0, rest = 0, waits = false
 /** Tests and tools play for hours without wanting to be spoken to. */
 export const hail = { on: !/[?&]test\b/.test(location.search), converse: (_c: Ctx, _b: Body): Promise<void> => Promise.resolve() }
 const WORKS: Work[] = ['footbridge', 'wheel', 'fountain', 'mill', 'bell', 'lamps', 'lost']
@@ -34,7 +34,9 @@ async function tell(b: Body) {
   const e = H.ask2[await speak(c, b, [...a[1], ...H.middle], H.ask2.map(q => q[0]))]; warm('dorrit', e[2] ?? 0); await speak(c, b, e[1], ['I will have a look.'])
   did('hail'); did('w-fb-d1'); hear.known('footbridge'); leads.propose('footbridge', true); p.flags = [...p.flags.filter(f => !/^w\d/.test(f)), 'w' + Math.floor(c.clock.day)]; done(); c.save.write()
 }
-function done() { if (!out) return; const b = out; out = null; b.pace = undefined; willing.delete(b); release(c, b) }
+/** Only at the very beginning does she start to talk by herself. Later she stands by you, waves, and it is your key that begins it: no talk takes the controls from somebody who pressed nothing. */
+const early = () => c.clock.day === 1 && c.clock.hour < 14
+function done() { if (!out) return; const b = out; out = null; if (waits) { waits = false; b.it.priority = 1; rest = Math.max(rest, 90) } b.pace = undefined; willing.delete(b); release(c, b) }
 /** One line about whose trouble is waiting, for somebody who is following nothing of the story. It starts there and then. */
 function point(b: Body): (() => string) | null {
   if (searching()) return null; const n = leads.now, busy = n && n.main && n.id !== 'workbox' && !n.unread; if (busy) return null
@@ -57,8 +59,11 @@ export function hailTick(dt: number) {
   if (c.space.id !== 'world' || since > 75) { knocked = c.space.id !== 'world'; rest = knocked ? 0 : 25; done(); return }
   const D = Math.hypot(b.pos.x - p.position.x, b.pos.z - p.position.z), to = beside(b)
   if (D < 21 && called < 2 && since > called * 6) bubble(c, 'dorrit', () => b.pos.clone().setY(b.pos.y + (b.rig?.height ?? 1) + 0.05), CALL[called++], 4)
-  if (D < 2.6 && b.rig && free() && /idle|walk|run|sit/.test(p.state)) { void hail.converse(c, b); return }
+  if (D < 2.6 && b.rig && free() && /idle|walk|run|sit/.test(p.state)) {
+    if (early()) { void hail.converse(c, b); return }
+    if (!waits) { waits = true; b.it.priority = 3; void b.rig.act('wave'); bubble(c, 'dorrit', () => b.pos.clone().setY(b.pos.y + (b.rig?.height ?? 1) + 0.05), WAIT, 5) }
+  }
   if (since > 22 && D > 16 || b.there && D > 5 && since > 8) { const q = behind(11); if (q) { put(b, q); since = Math.max(since, 23) } }
   if (Math.hypot(b.dest.x - p.position.x, b.dest.z - p.position.z) > 3 || b.there) send(b, to)
 }
-export const hailTest = { point, state: () => ({ out: !!out, t, since, lost: lost() }), hail }
+export const hailTest = { point, state: () => ({ out: !!out, waits, t, since, lost: lost() }), hail }
