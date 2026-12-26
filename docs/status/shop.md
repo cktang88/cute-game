@@ -62,3 +62,5 @@ Set-up takes about 500 ms here on the software renderer (was 930); the budget is
 - House: the umbrella dream came on days 8, 9 and 10 (`DREAMS` in `src/house/use.ts`).
 
 **Check:** `node src/shop/dev/play.mjs opening|wants|talk|designs|routine|name|ansel|purse|after|works|leads|gifts|esc|week|lost|mill|orders|unlock|trays` (`leads` takes about four minutes).
+
+**Act Two** (`docs/refs/almanac.md`): plot, six keepers, steps and home lines. Written, not built. The Saltings first: Pell, lead `saltings`. Nobody in the valley points at a land before its pass is open.
