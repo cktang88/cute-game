@@ -4,16 +4,49 @@
 ## Outer lands (behind `?wide`)
 `lands.ts` sows 32 m tiles round the player (small plants to 100 m, trees and shrubs to 230 m) and drops them when far; `strand.worker.ts` grows the plants off the main thread, only when the land is near. Distant trees are pictures in one draw. Rules per plant read `soilAt()` and the land's weight. The valley's blade grass now reaches outside too, coloured and shortened by World's maps. `clearGround()` works out there as well.
 
-**Saltings: done, not judged in place.** Sea lavender in the marsh meadows, glasswort and samphire on mud, marram on crest and dunes, thrift on the headland, sea holly and kale on shingle, dune rose, tamarisk, wind-bent pine.
+**Saltings: planted, judged in place three times, not passed.** Each time a fresh hostile judge; no frame was kept.
 
-| Triangles at six spots | whole frame | outer plants with shadows |
+| Plant, marks of 10 | round 1 | 2 | 3 (walking distance) |
+|---|---|---|---|
+| marram | 6 | 5 | 6 |
+| sea lavender | 3 | 4 | near 7, mid 4 |
+| thrift | 4 | 3 | 5 (3 close) |
+| shore pine | 3 | 3 | near 6, far 3 |
+| dune rose | 3 | 3 | 4 |
+| tamarisk | 3 | 2 | 3 |
+| fescue | | 2 | 3 |
+
+Scenes in round 3: 4 to 7. Small changes made after round 3 (tamarisk, rose, thrift, lavender, fescue) have not been judged. Still wanted: near and middle levels that match, a feathery tamarisk, leaflets on the rose.
+
+| Saltings, six morning spots | whole frame | outer plants with shadows |
 |---|---|---|
-| high | 1.07 to 1.44M | 0.23 to 0.61M |
-| medium | 0.67 to 0.91M | 0.15 to 0.39M |
-| low | 0.19 to 0.25M | 0.02 to 0.10M |
+| high | 0.92 to 1.34M | 0.08 to 0.24M |
+| medium | 0.55 to 1.03M | 0.07 to 0.18M |
+| low | 0.18 to 0.67M | 0.02 to 0.06M |
 
-Walking the whole coast: sowing takes 0.35 ms a frame (mean), 3.5 ms at worst, on this machine's processor. Not measured: the moment the pools and tree pictures are made, and any real graphics card. Without `?wide` nothing changes.
-Next: Elderwood, then Drowned Wood, Harrow Heath, Amberlands, Whitecap.
+**Elderwood: planted, judged twice, not passed.** `giants.ts` grows the tower cedars limb by limb, `elder.ts` the rest: mossy maple, tree fern, sword fern, sorrel, grape on dead snags, windfalls, litter, truffle ground. The forest was already sown when the first tower was judged, so the tree was not proved alone first.
+
+| Marks of 10 | round 1 | round 2, after a rebuild |
+|---|---|---|
+| tower with spire: silhouette, foot, crown, size, style | 5 7 4 5 5 | 5 6 4 5 5 |
+| broken tower: the same | 6 7 4 6 5 | 6 7 5 6 5 |
+| six scenes, all marks | 3 to 7 | 4 to 7 |
+| grape | 2 | 3 |
+| tree fern, sword fern, sorrel | 4, 5, 5 | 4, 5, 5 |
+| mossy maple | 4 | 4 |
+
+The rebuild barely moved the marks. Both judges want the same: cedar crowns of many small divided sprays hiding the upper stem (cards are about three times too large), small trees in several shapes instead of one lollipop, a shaggy skirt on the tree fern, thicker lichen, sharper bark within arm's reach. From others: mist between trunks, less yellow on leaves at evening, less lawn.
+
+| Elderwood, six spots | whole frame | outer plants with shadows |
+|---|---|---|
+| high (before vine leaves and log ends were refined) | 1.69 to 2.39M | 0.69 to 1.25M |
+| medium | 1.12 to 1.67M | 0.46 to 0.91M |
+| low | 0.35 to 0.61M | 0.12 to 0.21M |
+
+First sowing in Elderwood stops the frame for up to 1.6 s on this machine's processor. That must be spread out before the land opens.
+
+Measured before the Saltings rebuild: walking the whole coast: sowing takes 0.35 ms a frame (mean), 3.5 ms at worst, on this machine's processor. Not measured: the moment the pools and tree pictures are made, and any real graphics card. Without `?wide` nothing changes.
+Next: Elderwood's crowns, then Drowned Wood, Harrow Heath, Amberlands, Whitecap.
 
 **Judge: did not pass.** Five rounds, a fresh hostile judge each time, 960x540 or 1280x720 stills.
 
