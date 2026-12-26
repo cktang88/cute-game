@@ -10,7 +10,7 @@ import { bodies, body, face, freed, release, type Body } from './folk.ts'
 import { applies, fill, IDLE, weight, type Idle } from './people/idle.ts'
 import type { Say, Step, Talk } from './people/types.ts'
 import { DETAIL_INFO, FORM_INFO, decode, encode, type Detail, type Form } from './jewelry/spec.ts'
-import { h, now, person, S, searching, warm } from './state.ts'
+import { h, now, person, S, searching, thursday, warm } from './state.ts'
 import { base, score, seen } from './taste.ts'
 import { PEOPLE } from './people/index.ts'
 import { gone } from './collection.ts'
@@ -148,6 +148,9 @@ function standing(ctx: Ctx, b: Body): { x: number; z: number } | null {
 function settleIn(ctx: Ctx, b: Body) { const q = standing(ctx, b), p = ctx.player; if (q) { p.teleport(q.x, q.z, p.yaw); if (p.position.y > b.pos.y + 1) p.position.y = ctx.space.groundAt(q.x, q.z, b.pos.y + 1) /* under a roof, not on it */ } on!.x = p.position.x; on!.z = p.position.z }
 /** What anybody can add at the end when you are following nothing of the story: whom to see. */
 export const pointers: ((b: Body) => (() => Say) | null)[] = []
+const ended = new Map<Body, number>()
+/** A breath after the last word, so that the key that ended a talk does not begin the next. */
+export const breath = (ctx: Ctx, b: Body) => ctx.time - (ended.get(b) ?? -9) < 2.5
 export async function converse(ctx: Ctx, b: Body) {
   if (on || !b.rig) return; freed.delete(b); let given = false; const p = person(b.v.id), un = ctx.input.lock('talk'), wasShop = b.busy === 'shop'; hush(b.v.id); b.busy = 'talk'; on = { b, until: 0 }
   // step back to a comfortable distance and face one another
@@ -181,7 +184,7 @@ export async function converse(ctx: Ctx, b: Body) {
       const { line, n, gives }: Last = last, i = await speak(ctx, b, [line], end ? undefined : opts.map(o => o[0]), n).catch(e => { reward(ctx, b, gives); throw e }); reward(ctx, b, gives); last = end ? null : await opts[i][1]()
     }
     } catch (e) { if (e !== LEFT) throw e; if (fresh) p.met = false; (back as (() => void) | null)?.(); if (S.due) makeGood(ctx); void b.rig?.act('wave'); if (b.busy === 'talk') bubble(ctx, b.v.id, () => b.pos.clone().setY(b.pos.y + (b.rig?.height ?? 1) + 0.05), GOODBYE[b.v.id] ?? 'Another time.', 3) }
-  } finally { p.lastTalk = now(ctx); b.rig?.talk(false); b.rig?.mood('neutral'); on = null; settle(ctx); un(); const go = freed.delete(b)
+  } finally { p.lastTalk = now(ctx); ended.set(b, ctx.time); b.rig?.talk(false); b.rig?.mood('neutral'); on = null; settle(ctx); un(); const go = freed.delete(b)
     if (wasShop && !go) b.busy = 'shop'; else { b.busy = null; const s = b.stop; if (go || !b.path.length && !(s && b.there)) release(ctx, b); b.wait = 2.2 } }
 }
 /** A talk with somebody who does not live in the valley and has no day, no purse and no friendship to count: the same camera and manners, and `f` says it all. */
@@ -233,7 +236,7 @@ function small(ctx: Ctx, b: Body): Say {
   const about = (k: string) => k === 'sold' ? S.lastSale : k && k === S.lastPoi?.id ? S.lastPoi : null, pool = [...IDLE[b.v.id].filter(i => applies(i[0], w) && !(searching() && /Barnaby/.test(i[1])) /* nobody chats about them on the night they are missing */ && (about(i[0])?.n ?? 0) < 2), ...own.map((l): Idle => ['mine', l]), ...b.v.small.map((l): Idle => ['', l])], left = pool.filter(i => !used.includes(i[1]))
   const pick = left.length ? left.reduce((a, i) => rank(i, ctx) > rank(a, ctx) ? i : a) : pool.reduce((a, i) => used.indexOf(i[1]) < used.indexOf(a[1]) ? i : a)
   const news = about(pick[0]); if (news) news.n = (news.n ?? 0) + 1
-  p.idle = [...used.filter(l => l !== pick[1]), pick[1]]; return fill(pick[1], w)
+  p.idle = [...used.filter(l => l !== pick[1]), pick[1]]; return thursday(ctx.clock.day, String(fill(pick[1], w)))
 }
 /** News first, then a mix that changes by the hour. */
 const rank = (i: Idle, ctx: Ctx) => { const x = Math.sin(i[1].length * 12.9 + i[1].charCodeAt(3) * 7.7 + Math.floor(now(ctx) * 24) * 3.1) * 4375.85; return weight(i[0]) + (x - Math.floor(x)) * 1.6 }

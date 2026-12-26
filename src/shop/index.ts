@@ -45,7 +45,7 @@ import { did, initState, person, redress, S, unwear, wear, wornAll } from './sta
 import { costTick, keep, type Block } from './cost.ts'
 import './jewelry/worn.ts'
 import { found } from '../explore/state.ts'
-import { converse, makeGood, registerMet, reward, setupTalk, talkTick } from './talk.ts'
+import { breath, converse, makeGood, registerMet, reward, setupTalk, talkTick } from './talk.ts'
 import { dress, invite, raise, setupStall, tend, tradeTick, wareAt } from './trade.ts'
 import { answers, strays, openBoard, refill, setupBoard } from './wants.ts'
 export { openBench, buildBench, openTrays, trayPage, trays }
@@ -85,7 +85,7 @@ export const shopSystems: System[] = [{
   name: 'shop',
   setup(ctx) {
     registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupThreads(ctx); setupWorks(ctx); setupWeek(ctx); setupFish(ctx); setupWearing(ctx); setupLost(ctx); hail.converse = converse; setupHail(ctx); setupLeads(ctx); setupPell(ctx); setupHobday(ctx); setupHare(ctx); setupFlock(ctx); setupAsides(ctx); setupBoats(ctx); setupCottage(ctx); setupDrawer(ctx); setupSnowhat(ctx); setupUnlock(ctx); setupCollection(ctx); hints.trays = openTrays; refill(ctx); seatSable()
-    setupTalk(ctx); setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' && !willing.has(b) ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
+    setupTalk(ctx); setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' && !willing.has(b) || breath(ctx, b) ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
     registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', main: true, when: d => d.category === 'jewelry' && !wornAll().includes(d.id), run: id => { wear(ctx, id); ctx.audio.play('place'); return false } }); registerItemAction({ id: 'unwear', label: 'Take it off', icon: 'wear', main: true, when: d => !!d.id && wornAll().includes(d.id), run: id => { unwear(ctx, id); ctx.audio.play('place'); return false } })
     initState(ctx, () => { redress(ctx); raise(ctx); dress(ctx); registerMet(); refill(ctx); drawerLoaded(); loaded = true })
     ctx.events.on('item:remove', d => { if (d.total < 1) unwear(ctx, d.id) }) // given away, sold or put on the stall: it is not on you any more

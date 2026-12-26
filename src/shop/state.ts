@@ -52,3 +52,5 @@ export function initState(ctx: Ctx, onLoad: () => void) {
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '', kids: (Node | string)[] = []) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; e.append(...kids); return e }
 /** A paragraph where *asterisks* lean on a word. */
 export function rich(text: string, cls = '', tag: 'p' | 'li' = 'p') { const e = h(tag, cls); text.split('*').forEach((t, i) => { if (t) e.append(i % 2 ? h('em', '', t) : t) }); return e }
+/** Fennimore leaves on Thursday, and has for years. On a Thursday that means the next one. (Day 1 is a Monday.) */
+export const thursday = (day: number, t: string) => Math.floor(day) % 7 === 4 ? t.replace('I leave Thursday. Keep my table until Friday.', 'I leave next Thursday. Keep my table until then.').replace(/I leave (on )?Thursday/, 'I leave next Thursday') : t

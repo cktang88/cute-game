@@ -12,7 +12,8 @@ export const pace = {
   on: typeof location !== 'undefined' && !/[?&]test\b/.test(location.search),
   /** taken along, in a talk, a rod in hand, or a few steps from what one is after. Set by main's leads. */ busy: null as null | (() => boolean),
   /** Room for something new, whoever brings it. */
-  get free() { return !pace.on || t - began > GAP && t - ended > AFTER && t - moved > BUSY && !pace.busy?.() },
+  get free() { return !pace.on || t - began > GAP && t - ended > AFTER && t - moved > BUSY && !pace.busy?.() && !pace.holds.some(f => f()) },
+  /** Somebody is waiting for something the player is about to make: added by whoever has guests. */ holds: [] as (() => boolean)[],
   /** `asked`: the player has walked up and is talking, so only the two clocks count. */
   may(who: string, asked_ = false): boolean {
     if (!pace.on) return true; if (asked_) return t - began > GAP && t - ended > AFTER
