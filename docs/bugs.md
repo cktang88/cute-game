@@ -107,6 +107,7 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H4 | A lamp on the ceiling can never be switched off | Look for its switch | 2 | house | fixed: a switch by the way into every room with lamps, first the ceiling, then all; `cases.mjs switch` |
 | H5 | A small thing bought with the keys goes on top of the tallest cupboard, where nobody sees it | Decorate in the kitchen, Enter on the stockpot, Enter | 2 | house | fixed: tables and counters first, and whatever was just put down stays outlined and named; `cases.mjs "small thing"` |
 | H6 | On a gamepad nothing in the catalogue, the bar or Your homes can be reached while decorating, there is no undo, and the help names keys | Decorate with a pad | 1 | house | fixed, `src/house/dev/pad.mjs`: walk, switch, buy, undo, put away, move house |
+| H7 | The game hitches in the first minute, up to 0.6 s at a time, while the house is furnished unseen | Begin, walk about the green | 2 | house (found by world) | better: piece by piece, paintings stroke by stroke, quiet frames in between and more of them while walking; the longest single one is a third of what it was. Measured without a graphics card |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 
