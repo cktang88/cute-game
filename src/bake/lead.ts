@@ -48,6 +48,6 @@ export function setupLead(c: Ctx) {
 export function leadTick(c: Ctx) {
   if (B.wrote >= 0) { if (!B.gift && c.space.id === 'house' && !c.ui.openPanel) { B.gift = true; c.inventory.add('flour', GIFT); c.ui.toast('Three sacks of flour by the range, and a paw print in the dust', { icon: c.items.icon('flour'), kind: 'good' }) } return }
   if (!rolling() || B.sold) return; const D = Math.floor(c.clock.day), H = c.clock.hour; if (B.since < 0) B.since = D
-  if (H < (D > B.since ? 5.5 : 7.5) || H > 21 || c.ui.openPanel || S.mailDay >= D && D <= B.since) return
+  if (H < (D > 1 ? 5.5 : 7.5) || H > 21 || c.ui.openPanel || S.mailDay >= D && D < 2) return
   B.wrote = S.mailDay = D; leads.refresh(); c.save.write()
 }
