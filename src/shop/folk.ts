@@ -40,7 +40,7 @@ export function setupFolk(ctx: Ctx, talk: (b: Body) => void, prompt: (b: Body) =
   solid = ctx.spaces.world.colliders
   for (const v of PEOPLE) {
     const s = stopAt(v, ctx.clock.hour), p = spot(v, s.at), b: Body = { v, rig: null, pos: new THREE.Vector3(p.x, heightAt(p.x, p.z), p.z), yaw: p.yaw, path: [], dest: p, stop: s, there: true, inside: s.do === 'home', busy: null, seated: 0, stuck: 0, near: [], nearT: 0, speed: 0, act: 3 + R() * 5, stroll: 0, look: null, it: null! }
-    b.it = { space: 'world', position: b.pos, radius: 2.3, priority: 1, prompt: () => b.inside || b.busy === 'talk' || b.busy === 'cafe' || !b.rig ? null : prompt(b), interact: () => talk(b) }
+    b.it = { space: 'world', position: b.pos, /** who is looked straight at answers from a step further: nobody means the flowers then */ get radius() { const p = ctx.player, x = b.pos.x - p.position.x, z = b.pos.z - p.position.z; return (x * Math.sin(p.yaw) + z * Math.cos(p.yaw)) / (Math.hypot(x, z) || 1) > 0.88 ? 3.3 : 2.3 }, priority: 1, prompt: () => b.inside || b.busy === 'talk' || b.busy === 'cafe' || !b.rig ? null : prompt(b), interact: () => talk(b) }
     ctx.interactables.add(b.it); bodies.push(b)
   }
 }

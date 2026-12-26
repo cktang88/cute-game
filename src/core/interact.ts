@@ -2,7 +2,7 @@ import type { Ctx, Interactable, System } from './types.ts'
 /** For a scene that wants some prompts gone for a while. Set `hides`, and set it back to null. */
 export const quiet: { hides: null | ((i: Interactable) => boolean) } = { hides: null }
 /** Picks the best interactable in range and runs it. The UI stream draws the prompt from `current`. */
-export const interaction = { current: null as Interactable | null, label: '', progress: 0, busy: false }
+export const interaction = { current: null as Interactable | null, label: '', progress: 0, busy: false, /** only words, no key */ tells: false }
 let spent = false
 /** What the key went down on. A hold only counts there, so a key held while walking never starts something else. */
 let pressedOn: Interactable | null = null
@@ -28,7 +28,7 @@ export const interactSystem: System = {
     const down = ctx.input.down('interact'); if (!down) { spent = false; pressedOn = null; interaction.progress = 0 }
     const carried = !!ctx.player.carried; if (wasCarried && !carried && down) spent = true; wasCarried = carried
     if (ctx.input.pressed('interact')) pressedOn = best
-    if (!best || spent) return
+    interaction.tells = !!best?.tells?.(); if (!best || spent || interaction.tells) return
     if (best.hold) { if (down && pressedOn === best && (interaction.progress += dt / best.hold) >= 1) { spent = true; interaction.progress = 0; begin(best) } }
     else if (ctx.input.pressed('interact')) { spent = true; begin(best) }
   },

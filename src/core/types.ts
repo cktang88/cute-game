@@ -36,6 +36,8 @@ export interface Interactable {
   prompt(): string | null
   /** 0 or undefined = tap. Otherwise seconds to hold. */
   hold?: number
+  /** While true the prompt only tells something: no key is shown with it, and none does anything. */
+  tells?(): boolean
   /** Higher wins over closer. Default 0. */
   priority?: number
   interact(): void

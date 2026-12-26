@@ -111,6 +111,12 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U16 | Notes opens on the letters, so two buttons of the bar look like one | A letter unread, press J | 3 | ui, found by the second fresh player | fixed: Notes opens the page last read; on a gamepad, which has one button for both, still the letters |
 | U17 | The portraits of Marlow and Sable wear other clothes than they do | Talk to either | 3 | ui, found by the second fresh player | fixed, laid side by side |
 | U18 | A task at home says only "At home" or a distance, not the room | At home, a task in another room | 2 | ui, found by the second fresh player | better: "In the kitchen" for tasks that give a spot inside the house; "Above you" where a spot gives its height (`Spot.y`, new) |
+| U19 | A page of the notes never opens again after something is found just before midnight | A first find at hour 24 | 1 | ui, found by shop's monkey | fixed, and saves that have one heal |
+| U20 | A long line in a very low window could not be read to its end nor passed | A talk in a window about 300 high at large letters | 2 | ui | fixed: a line takes twelve presses at most |
+| U21 | "Somewhere here" says neither what to look for nor where | Look for the moonstone | 1 | ui with shop and explore, found by the second fresh player | fixed: picture, looks and side at once; after 30 s in the ring it draws in, after 90 s the exact place (`Look` in core/leads.ts) |
+| U22 | A key is shown that does nothing ("The ropes want somebody who knows a knot"), or a hold is not said (Teasel's tea) | The bridge before Marlow comes | 2 | ui, found by the second fresh player | fixed: `tells` in core/types.ts shows words without a key; the bar of acts says Hold. `node tools/honest.mjs` tries every prompt |
+| U23 | E picks flowers when one looks at a neighbour among them | Isolde in the lavender, from 2.5 m | 2 | ui in shop's folk.ts | fixed: who is looked straight at answers from 3.3 m |
+| U24 | "Houses" is not understood | The bar | 2 | ui with house | now "Move house"; four pictures, one wide button each, "You live here"; told once after the first choice |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 

@@ -37,7 +37,7 @@ const GALLERY = 15.5, OUT = 2.45
 const WET = () => GEMS.filter(g => ['pearl', 'seaglass', 'carnelian'].includes(g)).length ? ['pearl', 'seaglass', 'carnelian'] : ['aquamarine', 'moonstone']
 const wet = (g: string) => WET().includes(g), stone = () => WET().some(g => c.inventory.count(g) > 0), jewel = () => c.inventory.all().some(i => !!decode(i.id)?.stones.some(wet))
 const label = (g: string) => GEM_INFO[g as Gem]?.label.toLowerCase() ?? g
-const seam = (): Spot | null => { let q: Spot | null = null, d = 1e9; for (const s of seamList) if (wet(s.gem)) { const e = Math.hypot(s.x - c.player.position.x, s.z - c.player.position.z); if (e < d) { d = e; q = { x: s.x, z: s.z, r: 14 } } } return q }
+const seam = (): Spot | null => { let q: Spot | null = null, d = 1e9; for (const s of seamList) if (wet(s.gem)) { const e = Math.hypot(s.x - c.player.position.x, s.z - c.player.position.z); if (e < d) { d = e; q = { x: s.x, z: s.z, r: 14, look: { item: s.gem, say: 'Its colour shows in the clefts of a grey rock, knee high' } } } } return q }
 
 /** The mirror's own steps, with the stone and the bench put in where the jewel is asked for. */
 function mirror(): Step[] {

@@ -16,12 +16,16 @@ export const unread = () => leads.list().filter(l => l.unread)
 
 // ---------------------------------------------------------------- how far, and which way
 const F = new THREE.Vector3(), HOUSE = { x: -8, z: 62 }
+/** Which side of a search area, once it is plain enough to say. North is up on every map. */
+const side = (c: { x: number; z: number; r?: number }, p: { x: number; z: number }) => { const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z); return d < (c.r ?? 0) * 0.25 ? ', near the middle' : `, on the ${['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][(Math.round(Math.atan2(x, -z) / (Math.PI / 4)) + 8) % 8]} side` }
+/** What to look for, once one is about there. */
+const looking = (ctx: Ctx, l: Lead) => { const s = l.spot, k = s?.look; if (!s || !k || ctx.space.id !== (s.space ?? 'world')) return null; const p = ctx.player.position; return Math.hypot(p.x - s.x, p.z - s.z) < (s.r ?? 0) + 25 ? k : null }
 /** Metres and a direction on screen (0 = ahead, clockwise), or words where a distance would say nothing. */
 export function way(ctx: Ctx, l: Lead): { text: string; turn: number | null } {
   const s = l.spot; if (!s) return { text: '', turn: null }; const here = ctx.space.id, there = s.space ?? 'world'
   if (here === 'house' && there === 'world' && indoors(ctx) && Math.hypot(s.x - HOUSE.x, s.z - HOUSE.z) < 9) return { text: 'Here, indoors', turn: null }
   if (here !== there) return { text: there === 'house' ? 'At home' : here === 'house' ? 'Outside' : 'Elsewhere', turn: null }
-  const p = ctx.player.position, dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (s.r && d < s.r) return { text: 'Somewhere here', turn: null }; const up = s.y === undefined ? 0 : s.y - p.y; if (d < 9 && Math.abs(up) > 1.8) return { text: up > 0 ? 'Above you' : 'Below you', turn: null }
+  const p = ctx.player.position, dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (s.r && d < s.r) return { text: s.look ? `Somewhere here${s.look.at && leads.hint < 1 ? side(s, s.look.at) : ''}` : 'Somewhere here', turn: null }; const up = s.y === undefined ? 0 : s.y - p.y; if (d < 9 && Math.abs(up) > 1.8) return { text: up > 0 ? 'Above you' : 'Below you', turn: null }
   if (here === 'house') { const r = roomAt(s.x, s.z); if (r && r.id !== roomAt(p.x, p.z)?.id) return { text: `In the ${r.name.toLowerCase().replace(/^the /, '')}`, turn: null } }
   if (d < 4) return { text: 'Here', turn: null }
   ctx.cam.camera.getWorldDirection(F); return { text: `${d > 30 ? Math.round(d / 5) * 5 : Math.round(d)} m`, turn: Math.atan2(F.x * dz - F.z * dx, F.x * dx + F.z * dz) }
@@ -70,6 +74,7 @@ export class Post {
     this.ending = null; const i = l.findIndex(q => q === leads.now); if (l.length === 1 && i === 0) { this.ctx.ui.toast('That is the only thing there is to do.'); return } leads.follow(l[(i + 1) % l.length].id); this.ctx.audio.play('ui-click'); this.t = 0
   }
   update(dt: number, key: { read: string; next: string }) {
+    leads.here ??= () => { const c = this.ctx, p = c.player.position; return c.input.locked || c.ui.openPanel ? null : { x: p.x, z: p.z, space: c.space.id } }
     const free = !this.ctx.input.locked && !this.ctx.ui.openPanel, off = settings.guide === 'off'
     // an unopened letter from last time says so once, a little after the game is entered
     if (this.first > 0 && free && (this.first -= dt) <= 0 && !this.queue.length && !this.told.size) { const u = unread()[0]; if (u) this.queue.push(u.id) }
@@ -82,10 +87,10 @@ export class Post {
     if (this.ending && (this.endT -= dt) < 0) this.ending = null
     const l = this.ending ?? leads.now, u = !l ? unread()[0] : null; if (off || !l && !u) { this.line.classList.remove('on'); this.last = ''; return }
     const many = leads.list().filter(q => q.state === 'open' || q.state === 'new').length > 1, cap1 = !touch && many && !this.ending && key.next ? `<kbd>${key.next}</kbd>` : ''
-    const id = this.ending ? 'end' + l!.id : l ? l.id + l.step?.text + l.step?.count + l.step?.short + cap1 : 'u' + u!.id
+    const look = l && !this.ending ? looking(this.ctx, l) : null, id = this.ending ? 'end' + l!.id : l ? l.id + l.step?.text + l.step?.count + l.step?.short + cap1 + (look?.say ?? '') : 'u' + u!.id
     if (id !== this.last) {
       const same = l && this.line.dataset.lead === l.id; this.last = id; this.line.dataset.lead = l?.id ?? ''; this.line.classList.toggle('ending', !!this.ending)
-      this.line.innerHTML = this.ending ? `<i>${TICK}</i><span class="grow"><small>${esc(l!.title)}</small><b>Done</b></span>` : l ? `<i>${uiIcon('lead')}</i><span class="grow"><small>${esc(l.title)}</small><b>${esc(l.step?.text ?? 'Go and see')}${l.step?.count ? ` <span class="num">${esc(l.step.count)}</span>` : ''}</b>${l.step?.short ? `<small class="short">${esc(l.step.short)}</small>` : ''}<span class="far"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l6 15-6-3.500L4 17z"/></svg><span class="num"></span></span></span>${cap1}`
+      this.line.innerHTML = this.ending ? `<i>${TICK}</i><span class="grow"><small>${esc(l!.title)}</small><b>Done</b></span>` : l ? `<i>${uiIcon('lead')}</i><span class="grow"><small>${esc(l.title)}</small><b>${esc(l.step?.text ?? 'Go and see')}${l.step?.count ? ` <span class="num">${esc(l.step.count)}</span>` : ''}</b>${l.step?.short ? `<small class="short">${esc(l.step.short)}</small>` : ''}${look ? `<span class="lookfor">${look.item && this.ctx.items.has(look.item) ? `<img alt="" src="${this.ctx.items.icon(look.item)}">` : ''}<span>${esc(look.say)}</span></span>` : ''}<span class="far"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l6 15-6-3.500L4 17z"/></svg><span class="num"></span></span></span>${cap1}`
         : `<i>${uiIcon('letter')}</i><span class="grow"><small>In the post</small><b>${u!.who ? `A letter from ${esc(u!.who)}` : 'A letter'}</b></span>${touch ? '' : `<kbd>${key.read}</kbd>`}`
       this.line.classList.remove('step', 'fresh'); void this.line.offsetWidth; this.line.classList.add(same ? 'step' : 'fresh')
     }
