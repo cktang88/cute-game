@@ -7,12 +7,12 @@ import { detailUniform } from '../terrain.ts'
 import { roadDist, wideHeight } from './ground.ts'
 import { shoreZ, SITES } from './plan.ts'
 
-type V3 = readonly [number, number, number]
-interface Part { P: number[]; W: number[]; I: number[] }
-const part = (): Part => ({ P: [], W: [], I: [] })
+export type V3 = readonly [number, number, number]
+export interface Part { P: number[]; W: number[]; I: number[] }
+export const part = (): Part => ({ P: [], W: [], I: [] })
 const a = new THREE.Vector3(), b = new THREE.Vector3(), t = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3()
 /** A round, a post or a board from one point to another. `flat` squeezes it across, `rough` gnaws at it. aWood: metres along, turn 0..1, seed, 1 on a sawn end. */
-function timber(p: Part, from: V3, to: V3, r0: number, r1: number, o: { sides?: number; segs?: number; flat?: number; rough?: number; seed: number; bend?: number; square?: boolean }) {
+export function timber(p: Part, from: V3, to: V3, r0: number, r1: number, o: { sides?: number; segs?: number; flat?: number; rough?: number; seed: number; bend?: number; square?: boolean }) {
   const { sides = 8, segs = 4, flat = 1, rough = 0.12, seed, bend = 0, square = false } = o; a.set(...from); b.set(...to); t.subVectors(b, a); const len = t.length(); t.normalize()
   u.set(0, 1, 0); if (Math.abs(t.y) > 0.8) u.set(Math.sin(seed * 9), 0, Math.cos(seed * 9)); v.crossVectors(t, u).normalize(); u.crossVectors(v, t).normalize(); const at = p.P.length / 3
   for (let i = 0; i <= segs; i++) { const k = i / segs, r = lerp(r0, r1, k), sag = Math.sin(k * Math.PI) * bend
@@ -40,10 +40,12 @@ function driftMaterial() {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + 'varying vec3 vNw;\n' + FRAG).replace('#include <map_fragment>', 'diffuseColor.rgb = driftAlbedo(normalize(vNw));').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = dRough;').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(dBump), 0.)).xyz);') }
   return m
 }
+let wood: THREE.Material | null = null
+export function addTimber(ctx: Ctx, p: Part, name: string, mat: THREE.Material = wood ??= driftMaterial()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p.P, 3)); g.setAttribute('aWood', new THREE.Float32BufferAttribute(p.W, 4)); g.setIndex(p.I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.name = 'drift:' + name; m.castShadow = m.receiveShadow = true; ctx.spaces.world.scene.add(m) }
 const clear = (x: number, z: number, r: number) => roadDist(x, z) > r && SITES.every(s => Math.hypot(s.x - x, s.z - z) > 5 + r)
 export function createDrift(ctx: Ctx) {
-  const W = ctx.spaces.world, mat = driftMaterial(), R = rng(4417), hard = (x: number, z: number, r: number, y0: number, y1: number) => W.colliders.add({ kind: 'circle', x, z, r, y0, y1, noClimb: true })
-  const add = (p: Part, name: string) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p.P, 3)); g.setAttribute('aWood', new THREE.Float32BufferAttribute(p.W, 4)); g.setIndex(p.I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.name = 'drift:' + name; m.castShadow = m.receiveShadow = true; W.scene.add(m) }
+  const W = ctx.spaces.world, mat = wood ??= driftMaterial(), R = rng(4417), hard = (x: number, z: number, r: number, y0: number, y1: number) => W.colliders.add({ kind: 'circle', x, z, r, y0, y1, noClimb: true })
+  const add = (p: Part, name: string) => addTimber(ctx, p, name, mat)
   // groynes: posts down the beach into the sea, boards between them, fewer the further out
   for (const [gx, lean] of [[-128, 0.05], [-92, -0.04], [98, 0.1], [138, 0.02], [176, -0.06], [254, 0.05]] as const) { const p = part(), z0 = shoreZ(gx) - 13, N = 24, tops: V3[] = []
     for (let i = 0; i < N; i++) { const z = z0 + i * 1.75, x = gx + (z - z0) * lean + (R() - 0.5) * 0.16, h = wideHeight(x, z), k = i / N, top = Math.max(h + 0.35, lerp(2.5, 0.45, k) + (R() - 0.5) * 0.4) * (R() < 0.12 ? 0.8 : 1), gone = h > 2.6 || h < -1.9 || top - h > 3 || !clear(x, z, 1.8); tops.push([x, gone ? -99 : top, z]); if (gone) continue

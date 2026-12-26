@@ -8,7 +8,9 @@ import { ATMOS_GLSL } from './atmos.ts'
 import { detailTexture } from './detail.ts'
 import { buildBackdrop, farUniforms } from './backdrop.ts'
 import { shadowProxy } from './sun.ts'
-import { CONTACT_GLSL, contactUniforms } from './contact.ts'
+import { CONTACT_GLSL, contactUniforms, OUTER_GLSL, outerUniforms } from './contact.ts'
+import { TRAMPLE_GLSL, trampleUniforms } from './trample.ts'
+import { createBars } from './wide/bars.ts'
 import { ghosts, growForest } from './gorge.ts'
 import { landAt, WIDE, WIDE_SIZE } from './lands.ts'
 import { STEP, streamLevel, WGRID, wideGrid } from './wide/ground.ts'
@@ -47,6 +49,7 @@ vec3 h33(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 
 vec4 planes(vec3 p, out float tone){ vec3 i = floor(p - .5), f = p - i; float a = 9., b = 9.; vec3 id = vec3(0.); for (int k = 0; k < 8; k++){ vec3 g = vec3(k & 1, (k >> 1) & 1, k >> 2), r = g + .15 + .7 * h33(i + g) - f; float d = dot(r, r); if (d < a){ b = a; a = d; id = i + g; } else if (d < b) b = d; } vec3 h = h33(id + 71.); tone = h.x; return vec4(h33(id + 19.) * 2. - 1., sqrt(b) - sqrt(a)); }
 float seg(vec2 p, vec2 a, vec2 b){ p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.)); }
 bool upperBed(vec2 p){ return p.x > 118. && dot(p - vec2(133.2, -125.4), vec2(-.33, .944)) < 0. && min(min(seg(p, vec2(262, -120), vec2(222, -140)), seg(p, vec2(222, -140), vec2(184, -128))), min(seg(p, vec2(184, -128), vec2(156, -134)), seg(p, vec2(156, -134), vec2(132, -122)))) < 11.; }
+//WIDEGLSL
 vec3 tNrm; float tRough, tAO, tCaus, tFilm = 0.;
 void tLayer(inout vec3 c, inout vec2 n, inout float h, vec3 col, vec4 d, float w, float str){ // height-aware blend keeps edges crisp and natural
   float a = smoothstep(.32, .68, w + (d.z - h) * .55 * (1. - abs(w * 2. - 1.)) ); c = mix(c, col, a); n = mix(n, (d.xy * 2. - 1.) * str, a); h = mix(h, d.z, a); }
@@ -82,6 +85,9 @@ vec3 terrainAlbedo(){
   #if !defined(BACKDROP) && !defined(PROP) && !defined(WIDE)
   ct = contactAt(p + (vec2(m3, m2) - .5) * .7);
   #endif
+  #ifdef WIDE
+  ct = contactOut(p + (vec2(m3, m2) - .5) * .7); vec4 trod = dist < 24. ? trampleAt(p) : vec4(0.); float tread = clamp(max(trod.z, trod.w * .8), 0., 1.);
+  #endif
   if (forest > .05 || ct.z > .05){ vec4 d = det(p * .8, 4., dx * .8, dy * .8);
     // soil under trees: dark and damp in the hollows, dry crumbs and needles on the rises, moss coming up through it in soft patches
     float hum = tF(p * .55 + 60.), dry = smoothstep(.36, .66, hum + (m1 - .5) * .5), moss = smoothstep(.50, .64, tF(p * .42 + 90.) * .8 + m3 * .2 + (d.z - .35) * .22);
@@ -116,7 +122,8 @@ vec3 terrainAlbedo(){
     vec3 s = dry * (.86 + .22 * d.w); s = mix(s, vec3(.36, .31, .235) * (.88 + .2 * d.w), damp); s = mix(s, vec3(.245, .215, .17), soak);
     // ribs: finger-wide ones from the wind, hand-wide ones from the ebb
     vec2 rp = p + (vec2(tF(p * .16), tF(p * .16 + 40.)) - .5) * 2.6; float wk = dot(rp, vec2(.8, -.6)) * 19. + tN(p * 1.3) * 2.4, tk = dot(rp, vec2(.23, .97)) * 11. + tN(p * .7) * 2.6; float wr = sin(wk), tr = sin(tk), even = smoothstep(.12, .02, slope), wa = (1. - damp) * smoothstep(.38, .62, tF(p * .11 + 8.)) * smoothstep(26., 9., dist), ta = damp * even * smoothstep(.36, .56, tF(p * .06 + 30.)) * hug;
-    n2 = mix(n2, vec2(.8, -.6) * cos(wk) * .26 * wa + vec2(.23, .97) * cos(tk) * .42 * ta + (d.xy * 2. - 1.) * .35 * near * (1. - soak), sandK); s *= 1. + .10 * wr * wa + .16 * tr * ta;
+    wa *= 1. - tread; ta *= 1. - tread; // paws scuff the ribs flat and leave a churned, darker track
+    n2 = mix(n2, vec2(.8, -.6) * cos(wk) * .26 * wa + (vec2(tN(p * 6.5), tN(p * 6.5 + 31.)) - .5) * 1.1 * tread - trod.xy * .35 + vec2(.23, .97) * cos(tk) * .42 * ta + (d.xy * 2. - 1.) * .35 * near * (1. - soak), sandK); s *= 1. + .10 * wr * wa + .16 * tr * ta; s *= (1. - .20 * tread * (.6 + .8 * tN(p * 5.1))) * mix(vec3(1.), vec3(.56, .60, .68), ct.x * .8) * (1. - .22 * trod.z);
     // water left behind: in the hollows between ribs, in long pools, and as a film where the last wave ran out
     float pool = damp * smoothstep(.15, .04, slope) * smoothstep(.56, .64, tF(p * vec2(.05, .085) + 3.) + (m2 - .5) * .10 - tr * .035 * ta), film = max(pool, soak * smoothstep(.2, .06, slope) * (.55 + .45 * smoothstep(.3, .6, m2))); s = mix(s, vec3(.20, .185, .15), pool * .8); n2 *= 1. - sandK * min(1., film * 1.3);
     // the wrack line: weed, shells and small stones where the last high tide turned
@@ -225,12 +232,12 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })
   m.name = wide ? 'terrain wide' : backdrop ? 'backdrop' : cliff ? 'cliff' : prop ? 'boulder' : 'terrain'
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms }, wide ? { ...skyUniforms, uTide, uNrm: { value: wideNormals() }, uGroundTex: { value: wideColour() } } : {})
+    Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms }, wide ? { ...skyUniforms, ...outerUniforms, ...trampleUniforms, uTide, uNrm: { value: wideNormals() }, uGroundTex: { value: wideColour() } } : {})
     s.defines = { ...(s as any).defines }
     const D = backdrop ? (WIDE ? '#define FARGRASS vec3(.075, .145, .045), vec3(.20, .245, .08)\n' : '#define FARGRASS vec3(.055, .17, .07), vec3(.16, .27, .085)\n') + '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define BIGN 1.1\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : (wide ? '#define BSC .31\n' : '#define BSC .125\n') + '#define BIGN .45\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
     const LAND = wide ? '#define WIDE\n#define RL 1.\n#define CRACK .15\n#define CAUS .4\n#define SNOW mix(vec3(.80, .85, .93), mix(vec3(.50, .58, .72), vec3(.64, .69, .76), smoothstep(.3, .7, m1 * .6 + m2 * .4)), vLa.w)\n#define ALP (vLa.w + vLb.x * .4)\n#define MOSSY (1. - max(vLb.y, vLb.w))\nvarying vec4 vLa, vLb; varying vec2 vLv;\n' : '#define RL 2.\n#define CRACK 1.\n#define CAUS 1.\n#define SNOW vec3(.80, .85, .93)\n#define ALP 1.\n#define MOSSY 1.\n', colour = wide ? COLOR.replaceAll(`/ ${WORLD_SIZE}.0`, `/ ${WIDE_SIZE}.0`) : COLOR
     s.vertexShader = (wide ? 'attribute vec4 aLa, aLb; attribute float aLv; varying vec4 vLa, vLb; varying vec2 vLv;\n' : '') + (cliff ? 'attribute vec2 aRock; varying vec2 vRock;\n' : '') + 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (wide ? 'vLa = aLa; vLb = aLb; vLv = vec2(aLv);\n' : '') + (cliff ? 'vRock = aRock;\n' : '') + 'vW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
-    s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + (wide ? SKY_GLSL + 'uniform float uTide;\n' : '') + colour)
+    s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + (wide ? SKY_GLSL + TRAMPLE_GLSL + 'uniform float uTide;\n' : '') + colour.replace('//WIDEGLSL', wide ? OUTER_GLSL : ''))
       .replace('#include <map_fragment>', 'diffuseColor.rgb = terrainAlbedo();')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(tNrm, 0.)).xyz);')
@@ -287,7 +294,7 @@ export function createTerrain(ctx: Ctx) {
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
   const s = ctx.spaces.world.scene; buildChunks(s, terrainMaterial(ctx), ctx.quality === 'high', heightGrid, GRID, 1)
   if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)
-  if (WIDE) { createChalk(ctx); createDrift(ctx) }
+  if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx) }
   buildBackdrop(ctx, terrainMaterial(ctx, true))
 }
 /** One step coarser while the lake mirror draws: ripples hide it. */

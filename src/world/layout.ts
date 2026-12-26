@@ -6,7 +6,8 @@
  */
 import { EROSION } from './erosion.ts'
 import { clamp, curve, fbm, lerp, noise, smooth, type V2 } from './maths.ts'
-import { landAt } from './lands.ts'
+import { landHere } from './wide/soil.ts'
+import { landAt, type LandId, OPEN } from './lands.ts'
 import { loadWideGround, roadDist, wideHeight, wideReady, wideWater } from './wide/ground.ts'
 import { shoreZ } from './wide/plan.ts'
 export { clamp, curve, fbm, lerp, noise, rng, smooth, type V2 } from './maths.ts'
@@ -279,10 +280,12 @@ export async function loadWide() {
     if (Math.abs(d) > 0.02 || edge > 0) H[k] = now + (was[k] - two) * (1 - edge) * smooth(9, 3, Math.abs(d))
   }
 }
+const lw = landAt(0, 0), KEYS = Object.keys(lw) as LandId[]
 /** Where one may walk, swim and fly. In the valley the same as inBounds; seeded placement keeps to inBounds, so that nothing moves. */
 export function canGo(x: number, z: number) {
   if (!wideReady() || x * x + z * z < 226 * 226) return inBounds(x, z)
   if (Math.abs(x) > 500 || Math.abs(z) > 500 || z > shoreZ(x) + 82) return false
+  if (OPEN.size < 7) { landHere(x, z, lw); let shut = 0; for (const k of KEYS) if (!OPEN.has(k)) shut += lw[k]; if (shut > 0.5 && !(x > 60 && x < 330 && z > shoreZ(x) - 40)) return false } // the whole beach under the cliffs and dunes is the Saltings'
   // the rim is still a wall: through it only by the passes
   return Math.hypot(x, z) > 330 || roadDist(x, z) < 9 || landAt(x, z).valley < 0.4 || waterAt(x, z) > -Infinity || slopeAt(x, z) < 0.3
 }
