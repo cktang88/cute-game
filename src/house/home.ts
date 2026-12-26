@@ -1,4 +1,6 @@
 /** What is in the house: the placed things, their models, and everything derived from them. */
+import { trays } from '../shop/collection.ts'
+import { VITRINE } from './items/vitrine.ts'
 import { cluster } from '../core/lod.ts'
 import * as THREE from 'three'
 import type { Collider, Ctx, ItemDef } from '../core/types.ts'
@@ -26,20 +28,36 @@ export const optsFor = (f: Furn, p: Partial<Placed>, lit = true): Opts & { snap?
 const thinned = new Map<string, THREE.BufferGeometry>()
 /** Garden models are made to be knelt beside. In a vase, details under half a centimetre are let go. */
 function thin(g: THREE.BufferGeometry, cell: number) {
-  const n = g.userData.lodFull ?? g.index?.count ?? 0; if (n < 4500 || g.groups.length > 1) return g; const key = g.uuid + cell.toFixed(4); let t = thinned.get(key); if (t) return t
+  const n = g.userData.lodFull ?? g.index?.count ?? g.attributes.position.count; if (n < 4500 || g.groups.length > 1) return g; const key = g.uuid + cell.toFixed(4); let t = thinned.get(key); if (t) return t
   const P = g.attributes.position, N = g.attributes.normal, flat = (a: typeof P) => { const o = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { o[i * 3] = a.getX(i); o[i * 3 + 1] = a.getY(i); o[i * 3 + 2] = a.getZ(i) } return o }
-  t = new THREE.BufferGeometry(); for (const k in g.attributes) t.setAttribute(k, g.attributes[k]); t.setIndex(cluster(flat(P), N ? flat(N) : null, g.index!.array, n, cell)); thinned.set(key, t); return t
+  t = new THREE.BufferGeometry(); for (const k in g.attributes) t.setAttribute(k, g.attributes[k]); t.setIndex(cluster(flat(P), N ? flat(N) : null, g.index?.array ?? Uint32Array.from({ length: n }, (_, i) => i), n, cell)); thinned.set(key, t); return t
 }
 function filled(f: Furn, p: Placed) {
   const g = new THREE.Group(), h = f.hold!; for (const [id, s] of p.fill ?? []) { const spot = h.spots[s]; if (!spot || !home.ctx.items.has(id)) continue; const m = home.ctx.items.model(id); const bx = new THREE.Box3().setFromObject(m), sz = bx.getSize(new THREE.Vector3()), k = h.scale / Math.max(0.05, sz.x, sz.y, sz.z), w = new THREE.Group(); m.traverse(o => { const q = o as THREE.Mesh; if (q.isMesh && !(q as any).isInstancedMesh) q.geometry = thin(q.geometry, 0.0045 / k) }); m.position.set(m.position.x - (bx.min.x + bx.max.x) / 2, m.position.y - bx.min.y, m.position.z - (bx.min.z + bx.max.z) / 2); w.add(m); w.scale.setScalar(k * (0.9 + ((s * 37) % 10) / 45)); w.position.set(...spot)
     if (h.lean) { const a = s * 2.4, q = s === 0 ? 0.05 : h.lean * (0.55 + (s % 3) * 0.25); w.rotation.set(Math.sin(a) * q, s * 1.7, -Math.cos(a) * q) } else w.rotation.y = s * 1.3
     w.traverse(o => { o.castShadow = o.receiveShadow = true }); w.userData.live = true; g.add(w) } return g }
+/** The jewelry cabinet shows copies out of the trays: the hearts first, then the best. Each lies on the velvet with its middle over its place. */
+let showing = ''
+export const shownNow = () => trays.favourites(VITRINE.n).filter(id => home.ctx.items.has(id))
+/** Has something been made, or taken to heart, since the cabinets were filled? */
+export function lookAgain() { const key = shownNow().join(); if (key === showing) return false; let any = false; for (const p of home.items) if (furn(p).use === 'trays') { touch(p); any = true } if (!any) showing = key; return any }
+function shown() {
+  const g = new THREE.Group(), ids = shownNow(); showing = ids.join(); ids.forEach((id, i) => { const { at, size } = VITRINE.spots[i], m = home.ctx.items.model(id), bx = new THREE.Box3().setFromObject(m), sz = bx.getSize(new THREE.Vector3()), k = Math.min(size / Math.max(0.05, sz.x), 0.2 / Math.max(0.05, sz.y)), w = new THREE.Group()
+    m.traverse(o => { const q = o as THREE.Mesh; if (q.isMesh) { const full = q.geometry, far = thin(full, 0.0032 / k); if (far !== full) { twins.push({ m: q, two: [full, far], w }); q.userData.lod = false; q.geometry = far } } }); m.position.set(m.position.x - (bx.min.x + bx.max.x) / 2, m.position.y - bx.min.y, m.position.z - bx.min.z); w.add(m); w.scale.setScalar(k); w.position.set(...at); w.rotation.x = -VITRINE.lean; w.traverse(o => { o.castShadow = false; o.receiveShadow = true }); w.userData.live = true; g.add(w) }); return g }
+interface Twin { m: THREE.Mesh; two: [THREE.BufferGeometry, THREE.BufferGeometry]; w: THREE.Object3D }
+let twins: Twin[] = []; const eyeAt = new THREE.Vector3()
+/** Whole pieces for a camera with its nose to the glass, light ones from the room. Called as the house is drawn. */
+export function trayDetail(cam: THREE.Camera) {
+  if (!twins.length) return; let gone = false
+  for (const t of twins) { if (!t.w.parent?.parent) { gone = true; continue } t.m.geometry = t.two[eyeAt.setFromMatrixPosition(t.m.matrixWorld).distanceTo(cam.position) < 1.9 ? 0 : 1] }
+  if (gone) twins = twins.filter(t => t.w.parent?.parent)
+}
 /** Built once per look; every copy shares the geometry. */
 const protos = new Map<string, THREE.Group>()
 export function model(p: Placed): THREE.Group {
   const f = furn(p), up = f.tall ? headroom(p) : f.kind === 'ceiling' ? +(ceilAt(room(p.room), p.z, p.x) - p.y).toFixed(2) : 0, w = f.kind === 'window' && winDims(p.win!, p.side!), key = [p.id, p.cloth, p.cloth2, p.wood, p.off, p.snap, up, w && w.w, w && w.head].join('|')
   let g0 = protos.get(key); if (g0) protos.delete(key); else g0 = raw(p); protos.set(key, g0); if (protos.size > 170) { const [k, o] = protos.entries().next().value!; o.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && (m.material as any).userData?.shared) m.geometry.dispose() }); protos.delete(k) }
-  const g = g0.clone(); if (f.hold) g.add(filled(f, p)); g.position.set(p.x, p.y, p.z); g.rotation.set(0, p.r, 0); g.scale.setScalar(f.k ?? 1); return g
+  const g = g0.clone(); if (f.hold) g.add(filled(f, p)); if (f.use === 'trays') g.add(shown()); g.position.set(p.x, p.y, p.z); g.rotation.set(0, p.r, 0); g.scale.setScalar(f.k ?? 1); return g
 }
 const headroom = (p: Placed) => +(Math.min(...[-0.7, 0, 0.7].map(q => ceilAt(room(p.room), p.z, p.x + q))) - p.y).toFixed(2)
 function raw(p: Placed): THREE.Group {

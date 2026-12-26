@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#222}canvas{display:block}</style><script type=module>
+/* the pour as the game has it, by itself: no valley, no panel. See novice.mjs */
+import { CupStage } from '../cup/stage.ts'
+import { pour, pourTest } from '../cup/pour.ts'
+import * as P from '../cup/pour.ts'
+import { C } from '../state.ts'
+const q = new URLSearchParams(location.search), st = new CupStage(+(q.get('n') ?? 256)); document.body.append(st.r.domElement)
+window.st = st; const gl = st.r.getContext(), fin = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+const ctx = { player: { look: { base: '#c8632e', belly: '#3a2018' } }, clock: { day: 3 }, audio: { play() {}, held: () => ({ set() {}, stop() {} }) }, save: { write() {} }, settings: {} }
+/** one cup, by somebody who only has a pointer: f(t, n) gives x, y, down, lift; t counts from the moment the words say it floats */
+window.cup = async (src, seed, picture = 0, lesson = 'heart', made = { dark: 0, foam: .5 }) => {
+  C.lesson = lesson; const f = eval(src), root = document.createElement('div'); let said = ''; const buttons = {}, hand = { x: 0, y: 0, down: false, second: false, key: false, space: false, shift: false, touch: false }
+  const c = { ctx, root, hand, cup: st, all: false, same: false, want: null, blind: true, words(t, h) { said = (h ?? '') + ' / ' + t }, buttons(...b) { for (const k in buttons) delete buttons[k]; for (const [k, g] of b) buttons[k] = g }, tools() {}, side() {}, rail() {}, at() {}, hint() {} }
+  const s = pour(made)(c), n = k => Math.sin(now * (2.1 + k) + seed * k) * .6 + Math.sin(now * (5.3 + k * 1.7) + seed) * .4; let now = 0, t = -9; const lines = []
+  for (let i = 0; i < 30 * 22; i++) { now += 1 / 30; if (lines.said !== said && (lines.said = said, true)) lines.push(said); if (t < 0 && /floats|come up|comes up/.test(said)) t = 0; const [x, y, d, l] = t < 0 ? [Math.cos(now * 4) * .1, Math.sin(now * 4) * .12, 1, 0] : f(t, n); if (t >= 0) t += 1 / 30; Object.assign(hand, { x, y, down: !!d, second: !!l }); if (picture && t >= picture) { c.blind = false; s.tick(1 / 30, 900, 600); fin(); s.end(); return { lines } } s.tick(1 / 30, 900, 600); if (q.has('tr') && t > 0) { const G = P.pourTest.guide; lines.push([t.toFixed(2), 'i' + G.i, 's', G.s.toFixed(2), 'fl', P.pourTest.flow.toFixed(2), 'drops', P.pourTest.g.drops, 'hand', x.toFixed(2), y.toFixed(2), 'at', G.at.x.toFixed(2), G.at.y.toFixed(2), d].join(' ')) } if (P.pourTest.over || t > 12) break; if (i % 15 === 0) fin() }
+  if (!P.pourTest.over) buttons['That is it']?.(); const o = C.cups[0]; return { img: o?.img, name: o?.name, over: P.pourTest.over, g: P.pourTest.g, lines, level: st.level }
+}
+window.__ready = true
+</script>
