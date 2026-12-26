@@ -1,7 +1,7 @@
 /** The wind road over the plains: a lane of combed grass from the beak of the Grass Bird to the pegs on Kite Down. It lies there once the bird has both its wings (places/grassbird.ts). */
 export const windroad = {
   open: false,
-  /** world x, z, in the direction the wind goes */ pts: [[256, 377], [251.5, 390], [250, 404], [245, 418], [233, 430], [220, 438.5], [209, 443.5]] as [number, number][],
+  /** world x, z, in the direction the wind goes */ pts: [[259, 380], [252.5, 391], [250, 404], [245, 418], [233, 430], [220, 438.5], [209, 443.5]] as [number, number][],
   /** half its width */ half: 3,
 }
 /** How far (x, z) is from the middle of the road, and which way the wind goes there. */

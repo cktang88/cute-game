@@ -71,3 +71,6 @@ A bronze hoop held by two living trees and strung with seven roots, like a harp.
 
 ## Awake glass
 `living(part(...))` gives a lit part the Makers' glass: light that pools, thins and runs on slowly, weak at the joints. Never an even line.
+
+## The Grass Bird, on the plains (`places/grassbird.ts`, `tools/grassbird.mjs`)
+From life: hill figures (the Uffington horse is 110 m long, and people scoured it every few years or it closed up) and mown stripes. Grass that leans away from you shows its broad lit side and looks pale, so a lane is real blades lying the way the comb went, not a painted line. A swallow 30 m across with one wing; drag the comb from stone to stone as the other wing goes; two stones belong to no wing. Then the wind gets under it and combs the road to the bells (`windroad.ts`). The big picture waits until the player stands still.
