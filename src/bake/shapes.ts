@@ -27,3 +27,5 @@ export function rope(t: number, s: number, k: number, twist: number, fat: number
   let nx = -tz, nz = tx; const m = Math.hypot(nx, nz) || 1; nx /= m; nz /= m; const bx = ty * nz, by = tz * nx - tx * nz, bz = -ty * nx, A = s * TAU, rib = Math.cos(3 * (A - twist * TAU * t * (2.2 + 1.3 * k))), end = Math.sqrt(Math.max(0, 1 - (Math.abs(t - 0.5) * 2) ** 14)), r = (0.086 - 0.012 * k) * fat * end * (1 + 0.15 * rib), c = Math.cos(A) * r, d = Math.sin(A) * r
   return [p[0] + nx * c - bx * d, Math.max(0.004, p[1] * (0.7 + 0.3 * fat) - by * d), p[2] + nz * c - bz * d, 0.5 + 0.5 * rib]
 }
+/** A lotus root cut across, one wide: seven holes round two small ones. Nine, as it should be. x, z, radius. */
+export const HOLES: [number, number, number][] = [...Array.from({ length: 7 }, (_, i): [number, number, number] => { const a = i / 7 * TAU + 0.2; return [Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0.185 + 0.012 * Math.sin(i * 2.4)] }), [-0.13, 0.05, 0.085], [0.13, -0.05, 0.085]]
