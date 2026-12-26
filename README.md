@@ -81,7 +81,9 @@ npm install
 npm run dev
 ```
 
-Then open the address it prints. If it runs slowly, lower the picture quality in Settings.
+Then open the address it prints. On Retina and other high-resolution displays, **Auto** can lower the 3D resolution during sustained slow play and raise it again when there is room. Text stays sharp and the photo camera keeps the original resolution. Choose **Low**, **Medium** or **High** in Settings for a fixed quality level.
+
+To check performance, press **F3** or the backtick key above Tab. Click the readout to copy it. It shows frame time, game updates, rendering work, resolution and a GPU time sample when the browser supports it. For a fair comparison, let the scene settle and use the same viewpoint and window size.
 
 **Want to try everything at once?** Turn on **Developer mode** in Settings: go anywhere, get any item, reset any puzzle, grow a garden in a second. It uses a separate save, so your real game is safe.
 
