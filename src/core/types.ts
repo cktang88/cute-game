@@ -15,6 +15,8 @@ export type Collider =
 export interface Space {
   id: SpaceId
   scene: THREE.Scene
+  /** Rock the lens must not stand in, where the hero is inside a hill (src/through). */ stone?(x: number, y: number, z: number): boolean
+  /** Puts the lens clear of that rock. */ open?(p: THREE.Vector3): void
   /** Highest walkable surface at or just below y + 0.6 (terrain, bridges, piers, floors). */
   groundAt(x: number, z: number, y?: number): number
   /** Swimmable water surface, or -Infinity. */
@@ -56,6 +58,7 @@ export interface ItemDef {
   desc: string
   /** Base sale price in petals (the currency). 0 = cannot be sold. */
   value: number
+  /** a thing you made yourself: said in the bag in place of where it was first found */ made?: string
   rarity: 0 | 1 | 2 | 3
   color: string
   /** Builds a new model, ~1 unit on its longest side unless it is furniture (real metres), origin at the bottom centre. */
@@ -72,7 +75,7 @@ export interface PlayerApi {
   readonly object: THREE.Object3D
   readonly state: 'idle' | 'walk' | 'run' | 'jump' | 'glide' | 'swim' | 'action' | 'sit'
   /** warm gusts left in this glide (run, in the air) */ readonly gusts?: number
-  teleport(x: number, z: number, yaw?: number): void
+  teleport(x: number, z: number, yaw?: number, /** the highest floor at or below this, where there are several */ y?: number): void
   /** Plays a one-shot body animation. Resolves at its contact moment (when the fruit leaves the branch, the soil turns). */
   act(kind: 'blow' | 'pick' | 'pluck' | 'dig' | 'water' | 'shake' | 'mine' | 'place' | 'eat' | 'wave' | 'cheer' | 'craft' | 'strike' | 'push' | 'pull' | 'crank' | /** the umbrella opens and takes them up out of the picture, 0.95 s; resolves when the feet are off the ground */ 'lift' | /** down the last metre and a half under it; resolves on touching the ground */ 'land', at?: THREE.Vector3): Promise<void>
   /** Sits down on `at` facing `yaw`: walks round to the front, turns its back to the seat and lowers itself. From further than 3 m it is simply there. */

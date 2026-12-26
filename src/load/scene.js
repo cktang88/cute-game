@@ -57,7 +57,7 @@ const draw = s => {
     put('ground', 'ink', 0, 186, W, 294, p(d, 'far') + within(d, p(c, 'far2') + p(snow, 'paper') + p(tops.map(([x, y, q]) => gouge(x - 2, y + q * .1, 1.9, q * .5, q * .1) + gouge(x + q * .2, y + q * .3, 1.35, q * .4, q * .07)).join(''), 'far'))) }
   // the old channel, on legs that go down behind the hill; broken until somebody mends it
   { let a = '', c = ''; const X = 812, y = 398; for (let i = 0; i < 6; i++) { if (!did.fountain && i === 3) continue; const x = X + i * 40, l = !did.fountain && i === 2, g = !did.fountain && i === 4; a += l ? `M${x} ${y}h26l-5 7l7 5l-10 8h-9a13 13 0 0 0-5 10v52h-4z` : g ? `M${x + 12} ${y}h28v82h-8v-54a13 13 0 0 0-9-11l-8-3l5-6z` : `M${x} ${y}h40v82h-7v-54a13 13 0 0 0-26 0v54h-7z`; if (!l && !g) c += gouge(x + 5, y + 6, 0, 22, 3.4) + gouge(x + 36.5, y + 14, 1.57, 40, 3) }
-    put('stone', 'up', X, y - 6, 244, 92, p(a, 'stone') + p(c, 'far2') + (did.fountain ? p(`M${X} ${y - 5}h240v5h-240z`, 'paper') : p(`M${X + 122} ${y + 62}l9-12l10 3l5 11zM${X + 142} ${y + 64}l7-8l9 8z`, 'stone')), 'data-d="260"') }
+    put('stone', 'up', X, y - 6, 244, 92, p(a, 'stone') + p(c, 'far2') + (did.fountain ? p(`M${X} ${y - 5}h240v5h-240z`, 'far2') : p(`M${X + 122} ${y + 62}l9-12l10 3l5 11zM${X + 142} ${y + 64}l7-8l9 8z`, 'stone')), 'data-d="260"') }
   const fm = land('ground', mid, 700, 'mid', 6, 13, 'mid2')
   // the cliff and its fall, small and far, in two tones that lie close together
   { const X = 1104, B = 520, d = `M${X - 30} ${B}L${X - 14} ${B - 60}L${X + 8} ${B - 88}L${X + 22} ${B - 132}L${X + 58} ${B - 150}L${X + 92} ${B - 142}L${X + 98} ${B - 134}L${X + 116} ${B - 134}L${X + 124} ${B - 156}L${X + 164} ${B - 166}L${X + 196} ${B - 128}L${X + 206} ${B - 78}L${X + 240} ${B - 46}L${X + 256} ${B}z`

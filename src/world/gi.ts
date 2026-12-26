@@ -19,6 +19,7 @@ import { GROUND_GLSL, groundUniforms } from './groundcolor.ts'
 import { SKY_GLSL, skyUniforms } from './sky.ts'
 import { day } from './daylight.ts'
 import { atmos } from './atmos.ts'
+import { dayGlsl } from '../through/way.ts'
 import { draw, pass, rt } from './gpu.ts'
 
 const LV = 6, PAD = LV + 2, SL = 1 + 3 * PAD
@@ -26,19 +27,21 @@ const LV = 6, PAD = LV + 2, SL = 1 + 3 * PAD
  *  The window's middle is written into one more slice. In the valley it stays at 0,0 and every probe is where it always was. */
 const DEEP = SL + (WIDE ? 1 : 0)
 const DECODE = /* glsl */`
+${WIDE ? dayGlsl : ''}
 vec2 giUv(highp sampler3D t, vec2 p){ ${WIDE ? `vec2 c = texelFetch(t, ivec3(0, 0, ${SL}), 0).xy; return fract(clamp(p, c - 254., c + 254.) / ${WORLD_SIZE}. + .5);` : `return p / ${WORLD_SIZE}. + .5;`} }
 float giLevel(float h){ return clamp(log2(max(h + .4, .2) / .8), 0., ${LV - 1}.); }
 vec4 giMeta(highp sampler3D t, vec2 uv){ return textureLod(t, vec3(uv, .5 / ${DEEP}.), 0.); }
 vec3 giEval(highp sampler3D t, vec3 wp, vec3 n){
   vec3 p = wp + n * vec3(1.6, .5, 1.6); vec2 uv = giUv(t, p.xz); float l = giLevel(p.y - giMeta(t, uv).r) + 1.5;
   vec4 r = textureLod(t, vec3(uv, (1. + l) / ${DEEP}.), 0.), g = textureLod(t, vec3(uv, (1. + ${PAD}. + l) / ${DEEP}.), 0.), b = textureLod(t, vec3(uv, (1. + ${PAD * 2}. + l) / ${DEEP}.), 0.);
-  vec4 s = vec4(.886227, vec3(1.023328) * n.yzx); return max(vec3(dot(r, s), dot(g, s), dot(b, s)), vec3(.0));
+  vec4 s = vec4(.886227, vec3(1.023328) * n.yzx); vec3 E = max(vec3(dot(r, s), dot(g, s), dot(b, s)), vec3(.0));${WIDE ? ' float day, un = underRock(wp, giMeta(t, uv).r, day); if (un > 0.) E = E * mix(1., day, un) + un * (1. - day) * (vec3(.62, .54, .47) + max(vec3(0.), .886227 * vec3(r.x, g.x, b.x)) * crackLight(wp, n)); // through the mountain (src/through)' : ''}
+  return E;
 }
-float giFar(highp sampler3D t, vec3 wp){ vec2 uv = giUv(t, wp.xz); vec4 m = giMeta(t, uv); return mix(m.g, m.b, clamp((wp.y - m.r) / 9., 0., 1.)); }
+float giFar(highp sampler3D t, vec3 wp){ vec2 uv = giUv(t, wp.xz); vec4 m = giMeta(t, uv); float f = mix(m.g, m.b, clamp((wp.y - m.r) / 9., 0., 1.));${WIDE ? ' float day, un = underRock(wp, m.r, day); f *= 1. - un * (1. - smoothstep(.55, .95, day));' : ''} return f; }
 `
 const C = THREE.ShaderChunk as Record<string, string>
 C.lightprobes_pars_fragment = C.lightprobes_pars_fragment
-  .replace('bool isInsideLightProbeGrid(', DECODE + `float farShade(highp sampler3D t, vec3 res, vec3 wp, float vd){ if (res.y > 0.) return 1.; return mix(1., max(giFar(t, wp), .62 * uAtmos[6].w), smoothstep(uAtmos[6].x, uAtmos[6].y, vd)); }\nbool isInsideLightProbeGrid(`)
+  .replace('bool isInsideLightProbeGrid(', DECODE + `float farShade(highp sampler3D t, vec3 res, vec3 wp, float vd){ if (res.y > 0.) return 1.; float sh = mix(1., max(giFar(t, wp), .62 * uAtmos[6].w), smoothstep(uAtmos[6].x, uAtmos[6].y, vd));${WIDE ? ' float day, un = underRock(wp, giMeta(t, giUv(t, wp.xz)).r, day); sh *= 1. - un * (1. - smoothstep(.55, .95, day));' : ''} return sh; }\nbool isInsideLightProbeGrid(`)
   .replace(/(bool isInsideLightProbeGrid\([^{]*\{)/, '$1\n\tif (probesResolution.y < 0.) return true;')
   .replace(/(vec3 getLightProbeGridIrradiance\([^{]*\{)/, '$1\n\tif (probesResolution.y < 0.) return giEval(probesSH, worldPos, worldNormal);')
 

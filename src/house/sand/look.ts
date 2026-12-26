@@ -24,7 +24,7 @@ float grain(vec3 p, float px){ float a = 1. - smoothstep(.0012, .0045, px), b = 
   c = mix(c, ${k.wet} * .9, smoothstep(.05, .0, vSp.y - uSea + (mid - .5) * .03));
   c *= .90 + .18 * mid; c *= 1. + .055 * band * (1. - sDry * .5);
   float near = 1. - smoothstep(.0012, .006, px), g1 = sh(floor(vSp * 460.)), g2 = sh(floor(vSp * 460.) + 7.); c *= 1. + near * (g1 - .5) * .36 + (1. - smoothstep(.004, .02, px)) * (fine - .5) * .22; c = mix(c, vec3(.16, .11, .08), near * step(.955, g2) * .6); c = mix(c, vec3(.86, .80, .70), near * step(g2, .06) * .55);
-  sR = mix(.72, 1., sDry); sR = mix(sR, .12, near * step(.988, g1) * ${k.glint.toFixed(2)}); diffuseColor.rgb = c * mix(vec3(.62, .52, .45), vec3(1.), smoothstep(.1, .9, vSand.y)); }`)
+  sR = mix(.72, 1., sDry); sR = mix(sR, .12, near * step(.988, g1) * ${k.glint.toFixed(2)}); diffuseColor.rgb = c * mix(vec3(.60, .56, .53), vec3(1.), smoothstep(.1, .9, vSand.y)); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sR;')
       .replace('#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
 { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float px = length(fwidth(vSp)); if (px < .05) { float h0 = grain(vSp, px), hx = grain(vSp + dFdx(vSp), px) - h0, hy = grain(vSp + dFdy(vSp), px) - h0; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); vec3 gr = sign(dt) * (hx * r1 + hy * r2); float l = length(gr), lim = abs(dt) * .75; if (l > lim) gr *= lim / l; normal = normalize(abs(dt) * normal - gr); } }`)

@@ -18,7 +18,7 @@ function nameIt(g: Did): [string, string] {
   if (g.turns >= 2.5 && g.pulled && g.drops < 3) return ['A layered heart', 'It has been through a few things, and shows them.']
   if (g.turns >= 4) return g.pulled ? ['A shell', 'Ribs and rings, like something the tide left.'] : ['Ripples', 'As if somebody had dropped a very small stone in it.']
   if (g.drops >= 2) return g.pulled ? ['A tulip', 'One petal behind another, all leaning the same way.'] : ['Three moons', 'Stacked, which moons do not usually allow.']
-  if (g.pulled) return ['A heart', 'Whoever gets this one may read something into it.']
+  if (g.pulled) return ['A heart', ['Whoever gets this one may read something into it.', 'A little to one side, where most hearts are.', 'It will be gone in three mouthfuls. It was there, though.', 'Wide at the top, and it knows where it is going.'][C.poured % 4]]
   return ['A moon', 'Round, and quite sure of itself.']
 }
 /** Honey on hot milk. */

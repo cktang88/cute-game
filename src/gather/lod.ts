@@ -16,6 +16,10 @@ export function fixed(ctx: Ctx, hold: THREE.Object3D, make: Make, o: { shadow?: 
   const lv = K[ctx.quality].map(k => { detail.k = k * (o.k ?? 1); const r = wrap(make()); detail.k = 1; r.visible = false; hold.add(r); return r }); hold.updateWorldMatrix(true, true)
   all.push({ hold, lv, cur: -1, box: new THREE.Box3().setFromObject(lv[2]), clear: o.clear ?? null, near: o.near, far: o.far }); if (o.shadow !== false) casters.push({ hold, o: lv[2] }); return hold
 }
+/** The same, one level to a job, so that no single frame has to build a big thing whole. */
+export function fixedJobs(ctx: Ctx, hold: THREE.Object3D, make: Make, o: Parameters<typeof fixed>[3] = {}): (() => void)[] {
+  const lv: THREE.Object3D[] = []; return K[ctx.quality].map((k, i) => () => { detail.k = k * (o.k ?? 1); const r = wrap(make()); detail.k = 1; r.visible = false; hold.add(r); lv.push(r); if (i < 2) return; hold.updateWorldMatrix(true, true); all.push({ hold, lv, cur: -1, box: new THREE.Box3().setFromObject(lv[2]), clear: o.clear ?? null, near: o.near, far: o.far }); if (o.shadow !== false) casters.push({ hold, o: lv[2] }) })
+}
 /** Something that covers a wide patch of ground: cut into squares, so that only the square you stand in is drawn fine. */
 export function spreadOut(ctx: Ctx, hold: THREE.Object3D, make: () => THREE.BufferGeometry, size: number) {
   const cells = new Map<string, (THREE.Object3D | null)[]>()

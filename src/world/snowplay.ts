@@ -30,9 +30,9 @@ const RATE = 1900
 export function spray(x: number, y: number, z: number, dx: number, dz: number, amount: number) {
   const a = Math.min(1, amount), v = Math.hypot(dx, dz) || 1, on = time - last.t < 0.12 && Math.hypot(x - last.x, z - last.z) < 1.6 // still the same carve: the sheet leaves the snow all along the way since the last frame
   owed = Math.min(160, owed + a * RATE * step)
-  while (owed >= 1) { owed--; const i = at * 4, k = on ? Math.random() : 0, r = Math.random(), mist = Math.random() < 0.07, out = mist ? 0.25 + 0.45 * r : 0.35 + 0.85 * Math.sqrt(r), b = (Math.random() - 0.5) * 0.5; at = (at + 1) % CAP
+  while (owed >= 1) { owed--; const i = at * 4, k = on ? Math.random() : 0, r = Math.random(), mist = Math.random() < 0.12, out = mist ? 0.30 + 0.75 * r : 0.35 + 1.15 * Math.sqrt(r), b = (Math.random() - 0.5) * 0.5; at = (at + 1) % CAP
     P[i] = x + (last.x - x) * k + (Math.random() - 0.5) * 0.06; P[i + 1] = (on ? y + (last.y - y) * k : y) + 0.02; P[i + 2] = z + (last.z - z) * k + (Math.random() - 0.5) * 0.06; P[i + 3] = time - step * k
-    V[i] = dx * out - dz * b * 0.35; V[i + 1] = v * (mist ? 0.30 : 0.22 + 0.62 * r * (0.7 + 0.3 * Math.random())) * (0.45 + 0.55 * a); V[i + 2] = dz * out + dx * b * 0.35; V[i + 3] = (mist ? 0.42 : 0.26 + 0.34 * Math.random()) * (mist ? -1 : 1); dirty = true; until = time + 0.8 }
+    V[i] = dx * out - dz * b * 0.35; V[i + 1] = v * (mist ? 0.25 + 0.55 * r : 0.25 + 0.95 * r * (0.55 + 0.45 * Math.random())) * (0.45 + 0.55 * a); V[i + 2] = dz * out + dx * b * 0.35; V[i + 3] = (mist ? 0.55 + 0.2 * r : 0.30 + 0.40 * Math.random()) * (mist ? -1 : 1); dirty = true; until = time + 1 }
   last.x = x; last.y = y; last.z = z; last.t = time
 }
 export function setupSnowplay(ctx: Ctx) {
@@ -41,7 +41,7 @@ export function setupSnowplay(ctx: Ctx) {
     // a life below nought marks mist: large, faint, between the flecks
     vertexShader: /* glsl */`attribute vec4 aP, aV; uniform float uT, uPx; varying float vA, vM, vR;
 void main(){ float t = uT - aP.w, life = abs(aV.w), k = t / life; vM = step(aV.w, 0.); vR = fract(life * 91.7 + aP.x * 13.1); vec3 p = aP.xyz + aV.xyz * (1. - exp(-t * 3.)) / 3. - vec3(0., mix(3.4, .5, vM) * t * t, 0.); p.y = max(p.y, aP.y - .05); vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v;
-  if (t < 0. || k > 1.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; vA = 0.; return; } float px = uPx * mix(.016 + .026 * vR * vR, .22 + .5 * k, vM) / -v.z; gl_PointSize = clamp(px, 1.5, 120.); vA = (1. - k * k) * mix(.92 * min(1., px / 1.5), .20 * smoothstep(0., .15, k), vM); }`,
+  if (t < 0. || k > 1.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; vA = 0.; return; } float px = uPx * mix(.012 + .020 * vR + (vR > .93 ? .035 : 0.), .26 + .75 * k, vM) / -v.z; gl_PointSize = clamp(px, 1.5, 120.); vA = (1. - k * k) * mix(.92 * min(1., px / 1.5), .30 * smoothstep(0., .12, k), vM); }`,
     fragmentShader: /* glsl */`uniform vec3 uKey, uHorizon, uZenith; varying float vA, vM, vR; void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) discard; vec3 sky = vec3(dot(uHorizon * .6 + uZenith * .3, vec3(.2126, .7152, .0722))) * vec3(.95, 1., 1.10), key = mix(vec3(dot(uKey, vec3(.3333))), uKey, .45); // snow in the air is lit from all sides: hardly any shade, and it does not take the evening's full colour
   gl_FragColor = vec4(sky * 1.05 + key * mix(.80 + .35 * vR, .78, vM), vA * mix(smoothstep(1., .35, r), (1. - r) * (1. - r), vM)); }` })
   points = new THREE.Points(g, m); points.name = 'powder'; points.frustumCulled = false; points.visible = false; points.userData.noAO = true; points.userData.lod = false; ctx.spaces.world.scene.add(points)

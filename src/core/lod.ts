@@ -80,14 +80,16 @@ function split(m: THREE.Mesh, scale: number, main: THREE.Camera): THREE.Mesh | n
   // all of them in one buffer: one call a pass, every tile still culled and coarsened by itself
   const L: (Lods | null)[] = [], got: (Lods | null)[] = [], { g: all, from } = join(out), inv = new THREE.Matrix4(), e = new THREE.Vector3(), q = new THREE.Vector3(), size = new THREE.Vector3(), reach = out.map(t => t.boundingBox!.getSize(size).length() * scale / 2)
   const pieces: Piece[] = out.map((t, i) => ({ sph: t.boundingSphere!, box: t.boundingBox!, lv: [[from[i], t.index!.count]] }))
+  let left = out.length; const far = (i: number) => { e.setFromMatrixPosition(main.matrixWorld); return c.world[i].center.distanceTo(e) - c.world[i].radius }
   const c = new Many(all, m.material as THREE.Material, pieces, (i, pass, cam) => {
+    if (away && !broken && left > 0 && on) return pass === 'main' ? far(i) < 45 ? 0 : -1 : pass === 'shadow' && far(i) < 20 ? 0 : -1 // still waiting for its levels: whole near by, and further off not yet there
     if (!on || !L[i]) return 0
     if (pass === 'shadow') { const o = cam as THREE.OrthographicCamera, texel = (o.right - o.left) / shadowPx; if (!(texel > 0)) return 0; if (reach[i] < texel * 4) return -1; let k = 0; while (k < 3 && CELLS[k + 1] < texel * 3.6) k++; return k + 1 }
     e.setFromMatrixPosition(main.matrixWorld).applyMatrix4(inv.copy(c.matrixWorld).invert()); const d = pieces[i].box!.clampPoint(e, q).distanceTo(e) * scale * bias * (pass === 'main' ? 1 : 2.5); let k = -1; while (k < 3 && d > CELLS[k + 1] * 250) k++; return k + 1
   }, () => main)
   lodStats.meshes += pieces.length; c.name = 'tile'; c.layers.mask = m.layers.mask; c.userData = { ...m.userData, tiled: true, lod: false }; c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.renderOrder = m.renderOrder; c.customDepthMaterial = m.customDepthMaterial; c.matrixAutoUpdate = false; c.matrixWorld.copy(m.matrixWorld)
   // each tile gets its levels, and when the last has them the index is laid out anew with them
-  let left = out.length; const ready = () => {
+  const ready = () => {
     if (!L.some(l => l)) return; const wide = all.attributes.position.count > 65535, ix = new (wide ? Uint32Array : Uint16Array)(out.reduce((s, t) => s + t.index!.count, 0)); let o = 0, v = 0
     out.forEach((t, i) => { const I = t.index!.array, l = L[i]; for (let k = 0; k < I.length; k++) ix[o + k] = I[k] + v; pieces[i].lv = [[o, l?.full ?? I.length], ...(l?.start.map((s, k): [number, number] => [o + s, l.count[k]]) ?? [])]; o += I.length; v += t.attributes.position.count })
     all.setIndex(new THREE.BufferAttribute(ix, 1))
