@@ -125,6 +125,12 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H5 | A small thing bought with the keys goes on top of the tallest cupboard, where nobody sees it | Decorate in the kitchen, Enter on the stockpot, Enter | 2 | house | fixed: tables and counters first, and whatever was just put down stays outlined and named; `cases.mjs "small thing"` |
 | H6 | On a gamepad nothing in the catalogue, the bar or Your homes can be reached while decorating, there is no undo, and the help names keys | Decorate with a pad | 1 | house | fixed, `src/house/dev/pad.mjs`: walk, switch, buy, undo, put away, move house |
 | H7 | The game hitches in the first minute, up to 0.6 s at a time, while the house is furnished unseen | Begin, walk about the green | 2 | house (found by world) | better: piece by piece, paintings stroke by stroke, quiet frames in between and more of them while walking; the longest single one is a third of what it was. Measured without a graphics card |
+| H8 | Cushions and bedding look like crumpled paper from across the room, worst on low | Buy a sofa, stand 5 m off | 1 | house | fixed: furniture is left out of the automatic coarser shapes (4 to 14 % more triangles indoors) |
+| H9 | A hole in ceiling and wall, floor to ceiling, whenever an open door steps out of the way | Stand behind the bedroom door | 1 | house | fixed: only the leaf goes |
+| H10 | The rooms plan says a room is yours and not how to get there | Rooms, choose the bedroom | 2 | house | fixed: Go there, and Look at it while decorating |
+| H11 | From above, the room lies askew and a third of it is under the catalogue | B, T | 2 | house | fixed: square, whole, clear of the catalogue |
+| H12 | The outline of a chosen bed lies across it, so the bed seems to float; the animal's shadow stays while decorating; Sit down is offered to somebody sitting; no way to wait for evening | B, click a bed | 3 | house | fixed; an afternoon nap now lasts until the lamps are lit |
+| H13 | tools/player.mjs: every catalogue picture is a broken image | any fresh player | 2 | house | fixed: the tool made the pictures while drawing was off. Never seen by real players |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 
