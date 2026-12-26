@@ -123,5 +123,11 @@ Player ripples not checked by eye.
 Light 7, colour 7, depth and composition 6, plants 7.5, water 6.5, sky 6, rock and mountains 5, night 7.5, style 7. Worst views: behind the village, and the random spot (-150,-44); best: the meadow at 16:00.
 Its five, in order: rock and mountains rebuilt (large planes, broken silhouettes, strata, scree, no cell-crack pattern); midday with the light of the late afternoon; ground varied, a real beach; cheap assets out (thatch, white sheeted lumps, berries, poppies, boulders); distance grouped into colour masses, long reflections.
 
+**Mountains, two attempts, neither shipped.** Ledges as loose shells over steep slopes, and stepped rock in the height grid with shade in the gullies: each lost 5 of 5 blind pairs to what is on main (second: old 5.1, new 4.3). What the judge asks for: separate thick cliff meshes, 3 to 5 buttresses a massif; three value groups; a crisp grass edge with scree and boulders; side projection against stretching on the domes.
+
+**Low quality at the start.** The production boot counts about 1.45M triangles at home, 18.4 h, and falls as explore's coarse levels arrive (0.92M after 130 frames, queue still busy); `tools/cost.mjs` with the queue empty: 0.55M.
+
 ## The wagon (src/travel)
+
+**Looks closed at 6.1 of 10, not a pass** (round 4; table in `docs/refs/travel.md`). Newest version not judged. Medium is tight in the village: 2.17M of 2.2M.
 First playable: sixteen stops with bell posts, call, ride, doze, pay. Rules and references in `docs/refs/travel.md`. The capybara is ours (`capybara.ts`, with critters' sdf and fur). Lines are placeholders until shop writes them. First blind player: home to the lavender and back without walking in 16 commands; clarity 7, convenience 9, charm 9, camera 5. The camera, the vanishing passenger, the bell's answer, refunds and the list were changed afterwards; not yet judged again. Known: two trunks near (-16,64) leave it about 0.2 m short on each side.
