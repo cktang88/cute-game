@@ -29,8 +29,10 @@ export function surface(d: Def, f: Field, x: number, y: number, z: number, n: Ar
   const w = new Float32Array(BONES.length), ds = f.parts.map(c => c.p.cut ? 9 : Math.max(0, f.one(c, x, y, z))), min = Math.min(...ds)
   const mk: Mask = { belly: 0, accent: 0, dark: 0, len: 0 }, fl = [0, 0, 0]; let len = 0, tw = 0, head = 0
   const tags = new Map<string, number>(), tt = d.tailPts[0].r > 0 ? tailT(d, x, y, z) : 0
+  // a raised arm must not take the flank with it, nor leave its own underside behind: below the shoulder the two part sharply
+  const limb = (t?: string) => t === 'arm' || t === 'fore' || t === 'hand', own = limb(f.parts[ds.indexOf(min)]?.p.tag), low = 1 - Math.max(0, Math.min(1, (y - 0.455) / 0.05))
   f.parts.forEach((c, k) => {
-    if (c.p.cut) return; const v = Math.exp(-(ds[k] - min) / (c.p.tag === 'arm' ? 0.009 : 0.02)); /* a raised arm must not take the flank with it */ if (v < 0.02) return
+    if (c.p.cut) return; const v = Math.exp(-(ds[k] - min) / (limb(c.p.tag) !== own ? (own ? 0.02 : 0.009) * (1 - low) + 0.0028 * low : c.p.tag === 'arm' ? 0.009 : 0.02)); if (v < 0.02) return
     w[c.p.bone] += v; tw += v; len += v * (c.p.len ?? 0); const t = c.p.tag!; tags.set(t, (tags.get(t) ?? 0) + v)
     if (t === 'head') { fl[0] += v * x * 1.1; fl[1] += v * ((y - d.nose.y) * 0.9 - 0.12); fl[2] += v * (z - 0.34) }
     else { const q = c.p.flow!, l = Math.hypot(...q) || 1; for (let a = 0; a < 3; a++) fl[a] += v * q[a] / l * 0.3 }
@@ -47,6 +49,9 @@ export function surface(d: Def, f: Field, x: number, y: number, z: number, n: Ar
   if (cut > 0) { const q = INNER[d.id]; mk.belly += (q[0] - mk.belly) * cut; mk.accent += (q[1] - mk.accent) * cut; mk.dark += (q[2] - mk.dark) * cut; ml *= 1 - 0.55 * cut; head *= 1 - cut }
   const nx = n[i], ny = n[i + 1], nz = n[i + 2], dn = fl[0] * nx + fl[1] * ny + fl[2] * nz
   const c = [fl[0] - nx * dn, fl[1] - ny * dn, fl[2] - nz * dn], cl = Math.hypot(...c) || 1, amt = Math.min(1, cl / tw * 6)
+  if (tags.has('hand')) { const near = f.parts.map((c, k) => c.p.tag === 'hand' && c.p.k === 0.007 ? ds[k] : 9).sort((a, b) => a - b); mk.dark += 0.62 * Math.max(0, 1 - (near[1] - near[0]) / 0.011) * Math.max(0, 1 - near[0] / 0.02) } // a line of shade between two toes
+  { let l = 9, t = 9; f.parts.forEach((c, k) => { if (limb(c.p.tag)) l = Math.min(l, ds[k]); else if (c.p.tag === 'chest' || c.p.tag === 'hips') t = Math.min(t, ds[k]) }); ml *= 1 - low * Math.max(0, Math.min(1, (0.055 - Math.abs(l - t)) / 0.02)) } // no hair in the armpit: raised, the arm would stretch it into pale strips
+  if (tags.has('fore')) ml *= 1 - 0.85 * Math.min(1, Math.max(0, (Math.abs(x) - 0.262) / 0.06)) // the sleeve of hair ends softly at the wrist
   // four strongest bones
   const o = [...w.keys()].filter(b => w[b] > 0.03 * tw).sort((a, b) => w[b] - w[a]).slice(0, 4); let s = 0; for (const b of o) s += w[b]
   return { bones: [0, 1, 2, 3].map(k => o[k] ?? 0), weights: [0, 1, 2, 3].map(k => o[k] === undefined ? 0 : w[o[k]] / s), comb: c.map(v => v / cl * amt), len: len * ml * (d.skin === 'fur' ? 1 + 0.26 * Math.sin(x * 37 + y * 11) * Math.sin(y * 31 - z * 23 + 1) + 0.12 * Math.sin(z * 53 + x * 41) : 1), mask: mk, head, tag: [...tags].sort((a, b) => b[1] - a[1])[0][0] }
