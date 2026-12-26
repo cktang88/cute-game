@@ -223,7 +223,7 @@ export function createPlayer(ctx: Ctx): Player {
 }
 export const playerSystem: System = {
   name: 'player',
-  setup(ctx) { ctx.save.slice('player', { save: () => ({ look: ctx.player.look, x: ctx.player.position.x, z: ctx.player.position.z, yaw: ctx.player.yaw, in: ctx.space.id }), load: d => { if (d.look) { ctx.player.setLook(d.look); chosen.look = true } if (d.in === 'world' && Number.isFinite(d.x + d.z)) ctx.player.teleport(d.x, d.z, d.yaw) } }) },
+  setup(ctx) { ctx.save.slice('player', { save: () => ({ look: ctx.player.look, x: ctx.player.position.x, z: ctx.player.position.z, yaw: ctx.player.yaw, in: ctx.space.id }), load: d => { if (d.in === 'world' && Number.isFinite(d.x + d.z)) ctx.player.teleport(d.x, d.z, d.yaw); if (d.look) { chosen.look = true; ctx.player.setLook(d.look) } /* last: a look that fails must not cost the place */ } }) },
   update(ctx, dt) { const p = ctx.player as Player; p.tick(dt); (ctx.cam as Cam).update(dt, p.near) },
 }
 /** Whether this save already has a look of its own. */
