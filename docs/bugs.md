@@ -191,3 +191,22 @@ Found by `node src/shop/dev/fit.mjs`, every design on every animal, measured on 
 | J4 | Watch and buckle hang clear of their belt, brooches slip under the chin, ear cuffs miss small ears | Wear them on otter or badger | 2 | jewelry | fixed, `fit.mjs` |
 | J5 | The bells of the longevity lock are lost in the mouse | Mouse, cloud lock | 3 | jewelry | fixed, looked at |
 | J6 | Some stones lie partly in the skin: circlets and pins on the frog, three rings on otter, badger, hedgehog, bunny or squirrel | `fit.mjs` | 3 | jewelry | open, 15 of 1,296 |
+
+## Activities
+
+Every activity of `src/play` was started with real keys and interrupted in eleven ways (nothing, Esc, map, bag, home, another place by the map, midnight, somebody speaking, a second activity, mashed keys, reload): `node src/play/dev/break.mjs 20`. The balloon was held against the edge of the map on twelve headings: `edges.mjs`. Empty and broken saves: `saves.mjs`. Then somebody who knew nothing played nine places from pictures alone.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| P1 | The press that ends an activity also uses whatever stands beside it: leave the lavender table and you sit on the bench | Wind two turns, E | 2 | play | fixed in `core/interact.ts`, `break.mjs` |
+| P2 | Go home or elsewhere while pouring Teasel's tea, and the visit goes on without you: no prompts, lens left in the tree | Knock on Tuesday, talk, hold B while pouring | 1 | play | fixed, `break.mjs` |
+| P3 | A bark boat left stuck stays stuck, and no other can be set | Set one, walk away | 2 | play | fixed, `break.mjs` |
+| P4 | A bark boat on its way is gone after a reload | Reload while it runs | 3 | play | fixed |
+| P5 | "Fly it" at the kite crate flies nothing: too many branches | Make a kite, Fly it | 2 | play | fixed |
+| P6 | The swing's prompt comes and goes while the empty swing still moves | Get off high, press E again | 3 | play | fixed |
+| P7 | Holding on after a drawing is finished starts another | Keep Space down | 3 | play | fixed |
+| P8 | Nothing says that a key wants holding | Swing, drawing, twine | 2 | play | fixed: the bar says "Hold" |
+| P9 | The solved sluice does not say where its water went | Aqueduct before the wheel | 2 | play | fixed: it names the wheel and the bridge |
+| P10 | While mining, the next E may go to a flower beside the rock | Strike the amber once, press E | 2 | gather | told |
+| P11 | The hero is out of the picture while a fish is reeled in; the stool by the falls is hard to find | Falls pool | 3 | fishing | told |
+| P12 | The bag's total does not count everything in it | Pick seed heads, open the bag | 3 | ui | told, not repeated |
