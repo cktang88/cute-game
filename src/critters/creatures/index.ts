@@ -12,6 +12,8 @@ export { createFoxes, type Fox, type Foxes, type FoxOptions, type Wick } from '.
 import { WIDE } from '../../world/lands.ts'
 import { createHares, type Hares } from './hares.ts'
 export { createHares, HARES, type Hare, type Hares } from './hares.ts'
+import { createLarks, type Larks } from './larks.ts'
+export { createLarks, type Lark, type Larks } from './larks.ts'
 import { saveCrook } from './crook.ts'
 import { createSheep, type Flock } from './sheep.ts'
 export { createSheep, type Flock, type Sheep, type SheepOptions } from './sheep.ts'
@@ -46,6 +48,9 @@ export function tryOwlets(ctx: Ctx, x = -3, z = 46) { nest?.dispose(); nest = cr
 export function tryFoxes(ctx: Ctx, x = -6, z = 46) { den?.dispose(); den = createFoxes(ctx, { x, z, r: 5, count: 3 }); for (let i = 0; i < 5; i++) den.wick(x + Math.sin(i * 1.257) * 7, z + Math.cos(i * 1.257) * 7); return den }
 /** The hares live on the turf round the chalk hare; they come into being when somebody first gets near. */
 const TURF = { x: 145, z: 365, r: 46 }; let race: Hares | null = null
+/** And the skylarks on the long grass above the cliffs. */
+const LARKS = { x: 235, z: 464, r: 34 }; let larks: Larks | null = null
+export const theLarks = () => larks
 export const theHares = () => race
 export const creatureSystem: System = {
   name: 'creatures',
@@ -65,6 +70,7 @@ export const creatureSystem: System = {
     dev({ group: 'Creatures', label: 'Downland sheep, by the lighthouse', find: 'saltings downs flock bell umbrella herd fold', state: () => flock ? `${flock.home} of ${flock.flock.length} in the fold` : 'Nobody called', actions: {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', 258, 430, Math.PI); else c.player.teleport(258, 430, Math.PI); tryDowns(c) }, 'Send them home': () => { flock?.dispose(); flock = null } } })
     if (WIDE) dev({ group: 'Creatures', label: 'Hares, on the downs', find: 'saltings hare race run already nearly quite soon', state: () => race ? race.hares.map(h => `${h.name}: ${h.mode}`).join(', ') : 'Nobody near', actions: { Go: async c => { if (c.space.id !== 'world') await c.enter('world', TURF.x, TURF.z - 20, 0); else c.player.teleport(TURF.x, TURF.z - 20, 0) } } })
+    if (WIDE) dev({ group: 'Creatures', label: 'Skylarks, above the cliffs', find: 'saltings downs lark bird song sing sky', state: () => larks ? larks.larks.map(l => l.mode).join(', ') : 'Nobody near', actions: { Go: async c => { if (c.space.id !== 'world') await c.enter('world', LARKS.x, LARKS.z - 14, 0); else c.player.teleport(LARKS.x, LARKS.z - 14, 0) }, 'Send one up': () => larks?.send() } })
     dev({ group: 'Creatures', label: 'Snow owlets, on the green', find: 'whitecap owl snow eyes hide', state: () => nest ? `${nest.found} of ${nest.owlets.length} found` : 'Nobody called', actions: {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', -3, 38, 0); else c.player.teleport(-3, 38, 0); tryOwlets(c) }, 'Send them home': () => { nest?.dispose(); nest = null } } })
     dev({ group: 'Creatures', label: 'Ember foxes, on the green', find: 'amberlands ash fire lamp wick light', state: () => den ? `${den.foxes.filter(f => f.mode !== 'sleep').length} awake, ${den.lit} of ${den.wicks.length} lamps lit` : 'Nobody called', actions: {
@@ -72,5 +78,5 @@ export const creatureSystem: System = {
     dev({ group: 'Creatures', label: 'A moss-back, where you stand', find: 'elderwood hill moss sing hum', state: () => hill ? hill.up > 0.5 ? 'Up and about' : hill.wake > 0.3 ? 'Awake' : 'Asleep' : 'Nobody called', actions: {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', -60, 20, 0); const p = c.player.position, a = c.player.yaw; tryMossback(c, p.x + Math.sin(a) * 7, p.z + Math.cos(a) * 7, a + Math.PI) }, Hum: () => hill?.hum(), 'Send it home': () => { hill?.dispose(); hill = null } } })
   },
-  update(ctx, dt) { if (WIDE && !race && ctx.space.id === 'world' && Math.hypot(ctx.player.position.x - TURF.x, ctx.player.position.z - TURF.z) < TURF.r + 90) race = createHares(ctx, TURF); race?.update(dt); trial?.update(dt); hill?.update(dt); choir?.update(dt); flock?.update(dt); den?.update(dt); nest?.update(dt); for (const k of row) { k.lookAt(ctx.player.position); k.update(dt, { speed: 0, grounded: true }) } },
+  update(ctx, dt) { if (WIDE && !race && ctx.space.id === 'world' && Math.hypot(ctx.player.position.x - TURF.x, ctx.player.position.z - TURF.z) < TURF.r + 90) race = createHares(ctx, TURF); race?.update(dt); if (WIDE && !larks && ctx.space.id === 'world' && Math.hypot(ctx.player.position.x - LARKS.x, ctx.player.position.z - LARKS.z) < LARKS.r + 90) larks = createLarks(ctx, LARKS); larks?.update(dt); trial?.update(dt); hill?.update(dt); choir?.update(dt); flock?.update(dt); den?.update(dt); nest?.update(dt); for (const k of row) { k.lookAt(ctx.player.position); k.update(dt, { speed: 0, grounded: true }) } },
 }

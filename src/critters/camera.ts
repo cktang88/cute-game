@@ -26,7 +26,7 @@ const turned = (p: THREE.Vector3, t: THREE.Vector3, p2: THREE.Vector3, t2: THREE
 export function createCamera(ctx: Ctx): Cam {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900); env.camera = camera; env.quality = ctx.quality
   const at = new THREE.Vector3(), ahead = new THREE.Vector3(), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), fp = new THREE.Vector3(), ft = new THREE.Vector3()
-  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let asked: Focus = null, waved: Focus = null, given = false, tend = 0, tendBy = 0, tending = false, row: number | null = null, rowV = 0, rowBad = 0, rowY = 0, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, swing = 0, rest = 0, recentre = false, floor = 0, had = false, shut = 0, squeeze = 0, yaw0 = 0, aloft = 0; const up = new Spring(1.5, 1)
+  const sy = new Spring(2.1, 1), sf = new Spring(1.3, 1, 50), dip = new Spring(3.2, 0.5); let asked: Focus = null, waved: Focus = null, given = false, tend = 0, tendBy = 0, tending = false, row: number | null = null, rowV = 0, rowBad = 0, rowY = 0, ff = 50, k = 0, room = 6, yaw = 0, pitch = 0.28, dist = 6, fresh = true, near01 = 0, blocked = 0, goal: number | null = null, turn = 0, peek = 0, side = 1, climb = 0, climbTo = 0, tick = 0, off = 0, lead = 1, wade = 0, under = false, settle = 0, swing = 0, rest = 0, recentre = false, floor = 0, had = false, shut = 0, squeeze = 0, yaw0 = 0, aloft = 0, turning = 0, shy = 0; const up = new Spring(1.5, 1)
   /** How far back the view can go along D before ground, a wall or a house gets in the way. */
   const clear = (want: number, near: Iterable<Collider>) => {
     const sp = ctx.space, inside = sp.id === 'house'; let lim = want
@@ -102,9 +102,10 @@ export function createCamera(ctx: Ctx): Cam {
     update(dt, near) { newFrame(); const steady = settings.calmCamera || settings.reducedMotion; indoors.value = ctx.space.id === 'house' ? 1 : 0
       const p = ctx.player, v = p.velocity, speed = Math.hypot(v.x, v.z), inside = ctx.space.id === 'house', gl = p.state === 'glide', free = !ctx.input.locked && !ctx.ui.openPanel
       // a framed shot never begins under somebody who is running, jumping or gliding: it waits until they stand, or until whoever asked has taken the controls
-      if (!asked) given = false; else if (!given) given = ctx.input.locked || !!p.carried || speed < 1.8 && !gl && p.state !== 'jump'
-      // and it lets go of whoever has the controls and walks off: nobody should leave their own picture
-      if (given && asked && !ctx.input.locked && !ctx.ui.openPanel && !p.carried && (speed > 1.8 || gl)) waved = asked; if (waved && waved === asked) given = false; else waved = null
+      { if (free && !p.carried) turning = turning * Math.exp(-dt * 1.5) + Math.abs(look.x) + Math.abs(look.y); else turning = 0; shy = turning > 0.3 ? 1.5 : shy - dt }
+      if (!asked) given = false; else if (!given) given = ctx.input.locked || !!p.carried || shy <= 0 && speed < 1.8 && !gl && p.state !== 'jump'
+      // and it lets go of whoever has the controls and walks off, or looks about: nobody should leave their own picture, and one can always look
+      if (given && asked && !ctx.input.locked && !ctx.ui.openPanel && !p.carried && (speed > 1.8 || gl || shy > 0)) waved = asked; if (waved && waved === asked) given = false; else waved = null
       const f = given ? asked : null
       { const m = tending ? 1 : 0, x = p.position.x, z = p.position.z, was = tending; tending = ctx.space.id === 'world' && !gl && !p.carried && x > TEND.x0 - m && x < TEND.x1 + m && z > TEND.z0 - m && z < TEND.z1 + m
         if (tending && !was && tend < 0.01) tendBy = Math.max(0, TEND.pitch - api.pitch); tend = fresh ? +tending : cl(tend + (tending ? dt : -dt) / TEND.over, 0, 1) }
@@ -160,7 +161,7 @@ export function createCamera(ctx: Ctx): Cam {
       { const d = goal === null ? 0 : goal - api.yaw; if (goal !== null && Math.abs(d) < 0.03) goal = null; const q = steady ? 0.6 : inside ? 2.6 : 1.5; turn += (cl(d * 2.6, -q, q) - turn) * (1 - Math.exp(-dt * 6)); if (Math.abs(turn) > 0.002) api.yaw += turn * dt; if (look.idle < 0.1) turn = 0 }
       { if (!tending || f || fresh || Math.abs(api.yaw - rowY) > 0.02) { row = null; rowV = 0 } const d = row === null ? 0 : row - api.yaw, go = row !== null && speed < 5 && look.idle > 1.1; rowV += (go ? cl(cl(d * 1.4, -0.34, 0.34) - rowV, -0.9 * dt, 0.9 * dt) : -rowV * Math.min(1, dt * (look.idle < 0.1 ? 40 : 5))); if (Math.abs(rowV) > 1e-4) api.yaw += rowV * dt; rowY = api.yaw }
       shut = lim < room - 0.1 ? shut + dt : 0 // something that only flashes by behind does not move the view
-      if (steady && !inside && !fresh) room = lim < room ? shut < 0.18 && lim > 0.8 ? room : Math.max(lim, 1.1, room - dt * Math.min(2.6, 0.8 + (shut - 0.1) * 6) /* slowly: what is in the way meanwhile lets one see through, see veil.ts */) : room + Math.min(2.2 * dt, (lim - room) * (1 - Math.exp(-dt * 2)))
+      if (steady && !inside && !fresh) room = lim < room ? room < 1.1 ? Math.min(1.1, room + 2.2 * dt) /* began too near: out at a walk, not in one step */ : shut < 0.18 && lim > 0.8 ? room : Math.max(lim, 1.1, room - dt * Math.min(2.6, 0.8 + (shut - 0.1) * 6) /* slowly: what is in the way meanwhile lets one see through, see veil.ts */) : room + Math.min(2.2 * dt, (lim - room) * (1 - Math.exp(-dt * 2)))
       else room = fresh ? lim : lim < room ? room + (lim - room) * (1 - Math.exp(-dt * 16)) : room + (lim - room) * (1 - Math.exp(-dt * 2.8)); room = Math.min(room, dist, inside ? lim : 99)
       // the hero stands a little to one side, with the open side ahead of where they are going
       { const rx = Math.cos(yaw + peek), rz = -Math.sin(yaw + peek), along = v.x * rx + v.z * rz; if (steady) lead = 1; else if (Math.abs(along) > 2.2) lead = Math.sign(along); let to = 0
