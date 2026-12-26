@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { LIT, uLit } from './lanes.ts'
 import { FUSED_AT, fusable } from '../core/fuse.ts'
 import { uniforms, WIND_GLSL } from '../core/uniforms.ts'
-import { uVeil, VEIL_GLSL } from '../critters/veil.ts'
+import { seeThrough, uVeil, VEIL_GLSL } from '../critters/veil.ts'
 
 /** Surface ids for aMat.x */
 export const S = { plain: 0, wood: 1, stone: 2, plaster: 3, cloth: 4, metal: 5, ashlar: 6, window: 7, glow: 8, bark: 9, travertine: 10, thatch: 11, fungus: 12, silk: 13 } as const
@@ -208,7 +208,7 @@ export function leafMaterial() {
   _leaf.customProgramCacheKey = () => 'mw-leaf'
   _depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.42 })
   _depth.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind }); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${FUSED_AT}\nattribute float aSway;\n${WIND_GLSL}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${LEAF_VERT}`) }
-  return fusable(_leaf)
+  return fusable(seeThrough(_leaf)) // critters: pots and ivy open between the lens and the hero, like what they stand on
 }
 export const leafDepth = () => (leafMaterial(), _depth!)
 

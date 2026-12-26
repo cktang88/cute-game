@@ -11,7 +11,7 @@ export const metalFor = (p: Pick<Piece, 'design' | 'size'>) => p.design ? ({ s: 
 /** A piece that shows a design off, for its picture on a card. */
 export const designSample = (f: Form, id: string) => { const d = designOf(f, id)!, n = Math.max(d.stones[0], Math.min(3, d.stones[1])), h = hash(id), a = GEMS[h % 8], b = GEMS[(h + 3) % 8], stones = Array.from({ length: n }, (_, i) => i ? b : a); return encode({ form: f, design: id, size: 'm', metal: h % 3 ? 'gold' : 'silver', stones, cuts: stones.map((_, i) => i ? 'round' : 'oval'), setting: 'rim', finish: 'bright', detail: 'plain', quality: 1 }) }
 /** Learns `form.design`. False if it was known, or there is no such thing. */
-export function learnDesign(ctx: Ctx, key: string, msg = 'A new design for the jewelry bench in Mosswick.') {
+export function learnDesign(ctx: Ctx, key: string, msg = 'A new design, for the bench at home or the one by the stall.') {
   const [f, id] = key.split('.') as [Form, string], d = DESIGNS[f] && designOf(f, id); if (!d || knows(f, d)) return false
   S.designs.push(key); S.untried.push(key as Form); ctx.ui.toast(msg, { kind: 'good', title: `${d.label}, for ${f === 'earrings' ? 'the ears' : `a ${f}`}`, icon: designSample(f, id) }); return true
 }

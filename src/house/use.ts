@@ -7,7 +7,7 @@ import { settings } from '../core/settings.ts'
 import { openMirror } from '../critters/index.ts'
 import type { Engine } from '../ui/audio/engine.ts'
 import { type Placed, batches, byU, furn, home, local, lookAgain, refresh, shownNow, swimTanks, toWorld, touch } from './home.ts'
-import { OPENINGS, SIDES, SPOTS, ROOMS, inRoom, owned, room, roomAt, sideOrigin, toU, type RoomId } from './plan.ts'
+import { OPENINGS, SIDES, SPOTS, ROOMS, inRoom, theirs, owned, room, roomAt, sideOrigin, toU, type RoomId } from './plan.ts'
 import { ceilAt } from './shell.ts'
 import { snaps } from './art.ts'
 import { decor } from './decorate.ts'
@@ -93,7 +93,7 @@ function sync() {
   for (const o of OPENINGS) if (o.b && o.alt && owned.has(o.a) && !owned.has(o.b)) { const r = room(o.a), [ox, oz] = sideOrigin(r, o.side), [x, z] = toWorld({ x: ox, z: oz, r: SIDES[o.side].yaw }, toU(r, o.side, o.c), 0.3), id = o.b; add(x, 0, z, 1.3, () => `Picture a ${cap(room(id).name)} here`, () => openPlan(ctx, id), -1, undefined, o.a) }
   hangSigns(); hangSwitches(); for (const s of switches) add(s.x, 0, s.z, 1.05, () => nextSwitch(s.room)?.say ?? null, () => flick(s.room), 0.02, undefined, s.room)
   for (const p of home.items) { const f = furn(p), R = (d: number) => Math.max(0.9, Math.hypot(f.size[0], f.size[2]) / 2 + d), at = (pr: () => string | null, on: () => void, k = 0, d = 0.75) => add(p.x, p.y, p.z, f.kind === 'ceiling' ? 1.1 : R(d), pr, on, k, undefined, p.room)
-    if (f.bed && p.room === 'lighthouse') continue
+    if (f.bed && theirs(p.room)) continue
     if (f.bed) { at(() => ctx.clock.hour > 6 && ctx.clock.hour < 17.5 ? ctx.clock.hour < 13 ? 'Have a nap' : 'Nap until the lamps are lit' : 'Sleep until morning', () => void sleep(p), 0.1); beds.push([mine[mine.length - 1], p]) }
     else if (f.use === 'piano') at(() => atPiano === p.u ? 'Stop playing' : 'Play something', () => { if (atPiano === p.u) leavePiano(); else sitAtPiano(p) }, 0.2)
     else if (f.use === 'bath') at(() => 'Get in', () => { const [x, z] = toWorld(p, -0.1, 0); ctx.player.sit(V(x, 0.36, z), p.r + Math.PI / 2); ctx.audio.play('splash', { volume: 0.5 }); warm.push({ x, y: 0.62, z, t: 40 }); say(pick(['The world can wait. It is good at it.', 'Too hot. Perfect.', 'You have taken off nothing, being mostly fur.'])) }, 0.1)

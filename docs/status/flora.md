@@ -226,3 +226,10 @@ White and pale petals read as cool cream at night instead of violet (material.ts
 ## The Saltings, round of 26 December
 Blind judge: distant shrubs 4 (was 3), shore pine 5 (4), turf 5 (4), gorse 6, hawthorn 5, marsh foreground 5, grouping 4. **Not passed.** Afterwards, not judged: shrubs, roses and pines share large thickets with open ground between, red sorrel grows in drifts, hawthorn leaves are smaller with a dark heart and all lean one way. Turf itself was not changed after the marks.
 Whole frame in six views, before that last change on low: high 1.4 to 2.7M, medium 0.8 to 2.1M, low 0.3 to 0.8M.
+
+## Elderwood's floor (26 December)
+The director passed the cedars by eye. New floor: sword ferns in deep beds (`bed()`), `nurse` (a 12 m fallen giant with moss, ferns and a row of young cedars; solid, laid along the contour), `seedlings`, `needles`, more sorrel; `glade()` keeps some places empty, though not where the road comes in. Not judged blind.
+- Four views, whole frame: high 1.5 to 2.8M, medium 1.0 to 1.8M, low 0.4 to 0.75M. Plants alone reach 1.8M in the heaviest on high; the cedars are half of that.
+- `forestStands(x, z, r)` in api.ts: do all giants within r metres stand yet? For the gate at the pass. On foot the plants are built from about 90 m before the gate already, so nothing had to start earlier.
+- An instance's turn must stay below a full circle: more means a slope to the shader (it bent the first logs into the air).
+- Still open: the soil itself is smooth and orange-brown (ground shader, wide country); ferns on the steep stream banks stay few until the drawn ground follows `heightAt` there.

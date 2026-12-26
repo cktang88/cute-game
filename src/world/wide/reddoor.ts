@@ -12,7 +12,7 @@ import { lampsChanged } from '../../explore/lanes.ts'
 import { uber } from '../../explore/material.ts'
 import { btn, el } from '../../ui/dom.ts'
 import { clearGround } from '../flora/api.ts'
-import { wideReady } from './ground.ts'
+import { wideHeight, wideReady } from './ground.ts'
 import { CELLAR } from './plan.ts'
 import { DOWN, keyShape, kiteDownTest, PEG } from './kitedown.ts'
 
@@ -45,6 +45,10 @@ export function createRedDoor(ctx: Ctx) {
   // turf over the whole of it, as far as the bank behind does not reach
   { const G = 14, J = 12, V = (i: number, j: number): P3 => { const u = (i / G * 2 - 1) * (j ? 4.4 : 2.45), v = 0.04 - j / J * BACK; return [u, roofAt(u, v) + 0.05 * Math.sin(u * 5 + j), v] }; b.use('plain', '#64813a', { v: 0, rough: 1 }); for (let j = 0; j < J; j++) for (let i = 0; i < G; i++) b.quad(V(i, j), V(i + 1, j), V(i + 1, j + 1), V(i, j + 1))
     for (let i = 0; i < 1500; i++) { const q = V(b.r() * G, b.r() ** 1.15 * J), l = 0.1 + b.r() ** 2 * 0.24, a = b.r() * 6.28; b.use('plain', ['#6f8f43', '#7d9a4a', '#87a552', '#648238', '#a3a85a'][i % 5], { v: 0.06, rough: 1 }); const w = 0.02, tx = Math.cos(a) * l * 0.5, tz = Math.abs(Math.sin(a)) * l * 0.5; b.tri([q[0] - w, q[1] - 0.03, q[2]], [q[0] + w, q[1] - 0.03, q[2]], [q[0] + tx, q[1] + l, q[2] + tz]); b.tri([q[0] + w, q[1] - 0.03, q[2]], [q[0] - w, q[1] - 0.03, q[2]], [q[0] + tx, q[1] + l, q[2] + tz]) } }
+  // a low fence along the edge above the door: one may come up over the bank and look, and not run on into the air
+  { const q: P3[] = [-5.6, -4.3, -3.3, -2.35, -1.2, 0, 1.2, 2.35, 3.3, 4.3, 5.6].map(u => { const a = Math.abs(u), v = -0.16 - Math.max(0, a - 2.35) * 0.1 - Math.max(0, a - 4.3) * 0.7, g = at(u, v), l = wideHeight(g.x, g.z) - y; return [u, a < 4.4 ? Math.max(l, roofAt(u, v)) : l, v] })
+    b.use('wood', '#7d6248', { v: 0.06 }); for (const p of q) b.cyl(0.05, 0.042, 1.02, p[0], p[1] - 0.2, p[2], 7, 0.01); b.use('wood', '#977757', { v: 0.06 }); for (const h of [0.4, 0.72]) b.tube(q.map((p, i) => [p[0], p[1] + h + (i % 2) * 0.03, p[2]] as P3), 0.032, 6)
+    for (let i = 1; i < q.length; i++) { const [u0, h0, v0] = q[i - 1], [u1, h1, v1] = q[i], m = at((u0 + u1) / 2, (v0 + v1) / 2), top = y + Math.max(h0, h1); W.colliders.add({ kind: 'box', x: m.x, z: m.z, hx: Math.hypot(u1 - u0, v1 - v0) / 2 + 0.04, hz: 0.06, yaw: yaw - Math.atan2(v1 - v0, u1 - u0), y0: y + Math.min(h0, h1) - 0.35, y1: top + 2.6, rail: true, noClimb: true, hop: top + 0.8 }) } }
   all.add(b.mesh(uber))
   { // the leaf, hung on its left side
     const q = new Batch(9501); for (let i = 0; i < 5; i++) { q.use('wood', '#b5382c', { v: 0.05 }); q.box(DW / 5 - 0.006, DH, 0.055, (i + 0.5) * DW / 5, DH / 2 + 0.08, 0, 0, 0, 0, 0.008) } q.use('wood', '#9e2f25'); for (const h of [0.4, 1.42]) q.box(DW - 0.08, 0.13, 0.035, DW / 2, h, 0.04, 0, 0, 0, 0.01)

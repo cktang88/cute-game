@@ -1,4 +1,5 @@
 /** What the sea and people have left along the Saltings: groynes worn down by the tides, driftwood on the high-water line, paling half buried in the dunes, mooring posts in the creeks. All of it old grey wood, one mesh to a kind. */
+import { seeThrough } from '../../critters/veil.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { ATMOS_GLSL } from '../atmos.ts'
@@ -40,7 +41,7 @@ function driftMaterial() {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'driftwood'; m.customProgramCacheKey = () => 'driftwood'
   m.onBeforeCompile = s => { s.uniforms.uDetail = detailUniform; s.vertexShader = 'attribute vec4 aWood; varying vec3 vW, vNw; varying vec4 vD;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvD = aWood; vW = position; vNw = normal;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + 'varying vec3 vNw;\n' + FRAG).replace('#include <map_fragment>', 'diffuseColor.rgb = driftAlbedo(normalize(vNw));').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = dRough;').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(dBump), 0.)).xyz);') }
-  return m
+  return seeThrough(m) // critters: opens between the lens and the hero
 }
 let wood: THREE.Material | null = null
 export function addTimber(ctx: Ctx, p: Part, name: string, mat: THREE.Material = wood ??= driftMaterial()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p.P, 3)); g.setAttribute('aWood', new THREE.Float32BufferAttribute(p.W, 4)); g.setIndex(p.I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.name = 'drift:' + name; m.castShadow = m.receiveShadow = true; ctx.spaces.world.scene.add(m) }
