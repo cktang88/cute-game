@@ -3,7 +3,7 @@ import { rng } from '../layout.ts'
 import { Builder, MODE, hex, mix3, norm, type V } from './geo.ts'
 import { blade as leaf } from './hero.ts'
 import { L } from './paint.ts'
-import { close, lods, ribbon, stem, type Plant } from './plants.ts'
+import { close, lods, ribbon, rosette, sorrel, stem, type Plant } from './plants.ts'
 const thin = (t: number) => Math.min(1, 0.6 + t * 2) * (1 - t ** 2.6 * 0.95)
 /** Cordgrass: stiff upright blades standing apart, breast high to a badger, with narrow straw spikes pressed to the stalk. */
 export function cordgrass(): Plant { const r = rng(7811), H = new Builder(), A = new Builder(), B = new Builder(), N = 84, R = 0.36
@@ -26,4 +26,4 @@ export function purslane(): Plant { const r = rng(7812), H = new Builder(), A = 
   for (let k = 0; k < 44; k++) { const u = Math.sqrt((k + 0.5) / 44), a = k * 2.39996 + 0.5, x = Math.cos(a) * u * RX * 0.8, z = Math.sin(a) * u * RX * 0.8, y = HY * 0.62 * Math.sqrt(1 - u * u * 0.9), c = mix3(hex('#43573f'), hex('#5f7558'), r()), o = { c0: hex('#3a4a36'), c1: c, mode: MODE.leaf, ao0: 0.4, sway: 0.02, seg: 1, across: 1, prof: (t: number) => t > 0.5 ? 0.45 : 0.9 }, O: V = [Math.cos(a), 0, Math.sin(a)]
     leaf(H, [x * 0.8, y, z * 0.8], O, [0, 1, 0], { ...o, len: 0.17, wid: 0.07, e0: 0.5, e1: -0.5 }); if (k % 2 === 0) leaf(A, [x * 0.8, y, z * 0.8], O, [0, 1, 0], { ...o, len: 0.22, wid: 0.12, e0: 0.4, e1: -0.5 }); if (k % 4 === 0) leaf(B, [x * 0.7, y, z * 0.7], O, [0, 1, 0], { ...o, len: 0.3, wid: 0.26, e0: 0.3, e1: -0.6 }) }
   return close(H, 4, { lods: lods(A, B, 11, 90), radius: 0.7, bend: 0.25 }) }
-export const marshPlants = (): Record<string, Plant> => ({ cordgrass: cordgrass(), purslane: purslane() })
+export const marshPlants = (): Record<string, Plant> => ({ cordgrass: cordgrass(), purslane: purslane(), redSorrel: sorrel(), broadleaf: rosette(0) })

@@ -40,7 +40,7 @@ function opinions() {
 
 export function setupHare(ctx: Ctx) {
   c = ctx; if (!open()) return; opinions()
-  leads.add({ id: 'opinions', title: 'Eleven opinions', who: 'Pell', status: () => has('ha-told') ? 'done' : eyeIn() ? 'open' : 'hidden', at: () => ({ x: pellTest.home.x, z: pellTest.home.z }), steps: () => [{ text: has('pl-met') ? 'Tell Pell that it can see' : 'Tell the lighthouse that it can see', done: has('ha-told'), at: { x: pellTest.home.x, z: pellTest.home.z } }] })
+  leads.add({ id: 'opinions', title: 'Eleven opinions', who: 'Pell', status: () => has('ha-told') ? 'done' : eyeIn() ? 'open' : 'hidden', at: () => ({ x: pellTest.home.x, z: pellTest.home.z }), steps: () => [{ text: has('pl-met') ? 'Tell Pell that it can see' : 'Tell the keeper that it can see', done: has('ha-told'), at: { x: pellTest.home.x, z: pellTest.home.z } }] })
 }
 let slow = 0
 export function hareTick(dt: number) {
