@@ -10,7 +10,7 @@ import { drawnHeight } from '../world/wide/ground.ts'
 import { spray } from '../world/snowplay.ts'
 import { day, drop, isMan, lively, type Live, rebuild, work } from './men.ts'
 import { LUMPS } from './pictures.ts'
-import { type Lump, type Man, type Op } from './shape.ts'
+import { type Lump, type Man, type Op, thaw } from './shape.ts'
 import { ballAt, FROM_BAG, thing, THINGS } from './things.ts'
 import { onDress } from './roll.ts'
 import '../house/sand/sand.css'
@@ -27,7 +27,7 @@ export const bindDress = (c: Ctx) => { ctx = c; onDress(open); c.events.on('spac
 
 export function open(k: Man) {
   if (root) return; m = k; work.id = m.id; l = lively(m); // what has softened since is how it is now: one goes on from there
-  if (l.soft > 0) { for (const o of m.balls) { const c = l.body.sink([o.x, o.y, o.z]); o.y = c[1]; o.r *= 1 - 0.09 * l.soft } for (const o of m.ops) { const c = l.body.onto(l.body.sink([o.x, o.y, o.z]), o.n); if (o.t === 'thing') [o.x, o.y, o.z] = c; else { const q = l.body.sink([o.x, o.y, o.z]); o.y = q[1] } } } m.day = day(); rebuild(l)
+  if (l.soft > 0) { for (const [i, o] of m.balls.entries()) { const c = l.body.sink([o.x, o.y, o.z]); o.x = c[0]; o.z = c[2]; o.y = c[1]; o.r *= thaw(i, m.balls.length, l.soft) } for (const o of m.ops) { const c = l.body.onto(l.body.sink([o.x, o.y, o.z]), o.n); if (o.t === 'thing') [o.x, o.y, o.z] = c; else { const q = l.body.sink([o.x, o.y, o.z]); o.x = q[0]; o.z = q[2]; o.y = q[1] } } } m.day = day(); rebuild(l)
   unlock = ctx.input.lock('snowman'); document.exitPointerLock?.(); const P = ctx.player.position, C = ctx.cam.camera.position; me.a = Math.atan2(P.x - m.x, P.z - m.z); me.x = P.x; me.z = P.z; me.walk = 0; cam.yaw = Math.atan2(C.x - m.x, C.z - m.z); cam.pitch = 0.16; cam.d = 1.75 + tall() * 1.25; cam.y = tall() * 0.56; Object.assign(cur, cam); sure = 0; big = 1; turn = 0; mouse.over = false; mouse.nx = 0; mouse.ny = 0.15
   ctx.player.carry({ get speed() { return me.walk }, at(dt, p) { // beside it, half turned to it, out of the way of whoever looks
     const r = Math.max(...m.balls.map(b => b.r)) + 0.55, want = cur.yaw - 1.85, d = Math.atan2(Math.sin(want - me.a), Math.cos(want - me.a)), q = 1 - Math.exp(-dt * 5); if (Math.abs(d) > 0.12 || me.walk > 0.1) { me.a += Math.max(-1.7 * dt, Math.min(1.7 * dt, d * Math.min(1, dt * 5))); me.walk = Math.abs(d) > 0.06 ? Math.min(1.4, Math.abs(d) * 3) : 0 } else me.walk = 0

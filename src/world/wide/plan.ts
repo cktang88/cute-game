@@ -184,6 +184,14 @@ export function runAt(x: number, z: number, o?: { run: number; /** 0..1 of the w
   if (x < -240 || x > 60 || z < -660 || z > -385) return -99; let m = -99
   runCurves.forEach((c, r) => { let d2 = 1e9, bi = 0; for (let i = 1; i < c.length; i++) { const [ax, az] = c[i - 1], dx = c[i][0] - ax, dz = c[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = (x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2; if (d < d2) { d2 = d; bi = i - 1 + t } } const v = RUNS[r].half - Math.sqrt(d2); if (v > m) { m = v; if (o) { o.run = r; o.t = bi / (c.length - 1) } } }); return m
 }
+/** The district of Snow Cross, pass and all: a bank of drifted snow with firs on it goes all the way round (tools/wide.mjs, soil.ts), and opens only where a road leaves. */
+const CROSS: V2[] = curve([[24, -215], [30, -290], [46, -350], [60, -398], [76, -430], [76, -458], [70, -490], [46, -514], [36, -560], [20, -606], [-30, -627], [-88, -627], [-130, -631], [-168, -638], [-206, -636], [-238, -608], [-242, -545], [-226, -496], [-186, -468], [-150, -440], [-125, -404], [-108, -368], [-88, -335], [-75, -285], [-75, -215], [24, -215]], 9)
+/** Metres inside the line round Snow Cross; negative outside, and -99 far off. */
+export function crossAt(x: number, z: number) {
+  if (x < -300 || x > 135 || z < -695 || z > -205) return -99; let d2 = 1e9, inside = false
+  for (let i = 1; i < CROSS.length; i++) { const [ax, az] = CROSS[i - 1], [bx, bz] = CROSS[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = (x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2; if (d < d2) d2 = d; if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) inside = !inside }
+  return inside ? Math.sqrt(d2) : -Math.sqrt(d2)
+}
 export const roadCurves: V2[][] = ROADS.map(r => curve(r.pts))
 
 /** Running water. The surface falls from `from` to `to` and never climbs. */
@@ -258,3 +266,10 @@ export const WALLS: readonly (readonly V2[])[] = [
 ]
 /** The painted canyon, cut into the red table. */
 export const CANYON: readonly V2[] = [[636, 57], [636, 117], [656, 161], [648, 204], [636, 245], [604, 270], [552, 279]]
+
+/** The Cold Door on the pass to Snow Cross. While it is snowed shut nobody goes through a strip three metres deep behind it, whichever way they try (canGo): a wall alone lets out whoever pushes long enough. */
+export const DOOR = { x: -38, z: -230, yaw: 2.24 }, coldDoor = { shut: false }
+const DS = Math.sin(DOOR.yaw), DC = Math.cos(DOOR.yaw)
+/** Metres past the door, towards the snow. */
+export const pastDoor = (x: number, z: number) => (x - DOOR.x) * DS + (z - DOOR.z) * DC
+export const inDoorway = (x: number, z: number) => { const v = pastDoor(x, z); return v > -0.3 && v < 3 && Math.abs((x - DOOR.x) * DC - (z - DOOR.z) * DS) < 60 }

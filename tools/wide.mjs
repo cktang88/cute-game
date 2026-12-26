@@ -137,6 +137,9 @@ flats()
   each((x, z, k) => { if (!wt[k]) return; const e = dm[k], off = smooth(0.5, 13, e), h = sum[k] / wt[k] + off * ((fbm(x * 0.045 + 3, z * 0.045, 3) - 0.42) * 9) + 0.7 * smooth(0, 1.6, e) * smooth(7, 2.5, e); H[k] = lerp(h, H[k], smooth(20, 66, e)) }) }
 // its tarn, level as a table, with a low bank
 each((x, z, k) => { const t = P.tarnAt(x, z); if (t < -16) return; H[k] = t > 0 ? P.TARN.y : lerp(P.TARN.y + 0.9 * smooth(0, -3.5, t), H[k], smooth(-4, -16, t)) })
+// the bank of drifted snow that closes the district in: steep to the inside, long to the outside, notched where a road goes through
+{ const RD = new Float32Array(NN).fill(99); P.roadCurves.forEach(c => near(c, 14, (k, d) => { RD[k] = Math.min(RD[k], d) }))
+  each((x, z, k) => { const d = P.crossAt(x, z); if (d < -34 || d > 5 || z > -272) return; const e = d + 5 * (noise(x * 0.05 + 8, z * 0.05) - 0.5), tall = 3.6 + 3.4 * noise(x * 0.035, z * 0.035 + 20); H[k] += tall * smooth(3, -4, e) * smooth(-28, -7, e) * smooth(3.4, 9, RD[k]) * smooth(-272, -300, z) }) }
 say('water, coast, sites')
 
 // ---- 5. roads. A pass is cut through the hills; every other road eases the ground under it

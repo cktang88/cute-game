@@ -17,6 +17,7 @@ import { createBars } from './wide/bars.ts'
 import { createGuards } from './wide/guard.ts'
 import { createOldWood } from './wide/oldwood.ts'
 import { createRootGate } from './wide/rootgate.ts'
+import { createWhiteHare } from './wide/whitehare.ts'
 import { createHamlet } from './wide/hamlet.ts'
 import { bakeLie, LIE_GLSL, lieUniforms } from './snowlie.ts'
 import { createSnowCross } from './wide/snowcross.ts'
@@ -398,7 +399,7 @@ export function createTerrain(ctx: Ctx) {
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
   const s = ctx.spaces.world.scene, lens = () => ctx.cam.camera; buildChunks(s, terrainMaterial(ctx), lens, ctx.quality === 'high', heightGrid, GRID, 1)
   if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), lens, ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)
-  if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx); createGuards(ctx); createDowns(ctx); setupGiant(ctx); createSnowCross(ctx); createHamlet(ctx); bakeLie(); createRootGate(ctx); createOldWood(ctx) }
+  if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx); createGuards(ctx); createDowns(ctx); setupGiant(ctx); createSnowCross(ctx); createHamlet(ctx); createWhiteHare(ctx); bakeLie(); createRootGate(ctx); createOldWood(ctx) }
   buildBackdrop(ctx, terrainMaterial(ctx, true))
 }
 export function updateTerrain(ctx: Ctx, cam: THREE.Vector3) {

@@ -19,7 +19,7 @@ export const day = () => ctx.clock.day + ctx.clock.hour / 24
 export const cell = () => (ctx.quality === 'low' ? 0.034 : ctx.quality === 'medium' ? 0.028 : 0.024) * (work.id ? 1 : 1.15)
 /** Whether it is more than a ball somebody left lying. */
 export const isMan = (m: Man) => m.balls.length > 1 || m.ops.length > 0
-export const softOf = (m: Man) => 0.85 * (1 - Math.exp(-Math.max(0, day() - m.day - 0.7) / 9))
+export const softOf = (m: Man) => 0.95 * (1 - Math.exp(-Math.max(0, day() - m.day - 0.7) / 6))
 /** Which one is being worked on: it is drawn as it changes. */
 export const work = { id: 0 }
 
