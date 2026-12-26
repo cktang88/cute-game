@@ -122,3 +122,5 @@ All exported from `src/house/use.ts`.
 ## The first room, and what is not for sale yet
 - **The first extra room costs 120 petals and no materials**, whichever it is. After that the prices are as before. `bill(id)`, `firstRoom()` and `missing(ctx, id)` in `rooms.ts`. The plan says what is missing and where it comes from, and the button answers instead of being dead.
 - **The Saltings set is not in the catalogue** until the Saltings have been found. Developer mode shows it always. What somebody owns stays theirs.
+
+**Sitting**: a seat with a back passes `back = true` to `player.sit`, so the tail comes round the hip instead of through the wood.
