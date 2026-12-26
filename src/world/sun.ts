@@ -14,6 +14,7 @@ import * as THREE from 'three'
 import { SunLight } from 'three/addons/lights/SunLight.js'
 import { SunLightShadow } from 'three/addons/lights/SunLightShadow.js'
 import type { Ctx } from '../core/types.ts'
+import type { Many } from '../core/many.ts'
 import { day } from './daylight.ts'
 import { giFade } from './gi.ts'
 
@@ -27,10 +28,15 @@ class Cull extends THREE.Frustum {
   far = false; low = false; /** Draw nothing this frame. */ off = false
   intersectsObject(o: THREE.Object3D) {
     if (this.off) return false
+    if ((o as Many).isMany) { (o as Many).casts = this.piece; if (!o.castShadow) return false }
     const m = o as THREE.InstancedMesh, rule = (o.userData.shadow ?? (o.name === 'tile' ? o.parent?.userData.shadow : undefined)) as ShadowRule | undefined // core/lod.ts cuts big meshes into tiles
     if (this.far && rule?.far === false) return false
     if (m.boundingSphere !== undefined) { if (m.boundingSphere === null) m.computeBoundingSphere(); sph.copy(m.boundingSphere!) } else { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); sph.copy(m.geometry.boundingSphere!) }
-    sph.applyMatrix4(o.matrixWorld); const gap = sph.center.distanceTo(eye) - sph.radius
+    sph.applyMatrix4(o.matrixWorld); return this.ball(sph, rule)
+  }
+  /** one piece of a mesh that holds many */ private piece = (w: THREE.Sphere, o: THREE.Object3D) => this.ball(w, (o.userData.shadow ?? o.parent?.userData.shadow) as ShadowRule | undefined)
+  private ball(sph: THREE.Sphere, rule?: ShadowRule) {
+    const gap = sph.center.distanceTo(eye) - sph.radius
     if (rule?.within !== undefined && gap > rule.within) return false
     // too small for its distance to leave a shadow anyone can see
     if (this.far ? sph.radius < 1.3 : sph.radius < Math.max(0.05, gap * (this.low ? 0.05 : 0.022))) return false

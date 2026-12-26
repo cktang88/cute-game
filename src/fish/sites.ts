@@ -7,9 +7,13 @@ import type { Play } from './play.ts'
 import { clearGround } from '../world/flora/api.ts'
 import { bake } from './bake.ts'
 import { makeFloat, makeRest, makeStool, Rod } from './rod.ts'
+import { fishLog } from './log.ts'
 import { rodSpots, type RodSpot } from './spots.ts'
 import { bestYaw } from './water.ts'
 export { bake }
+const HINT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uT: { value: 0 } },
+  vertexShader: 'varying float vY, vD; void main(){ vec4 w = modelMatrix * vec4(position, 1.), e = viewMatrix * w; vY = w.y; vD = -e.z; gl_Position = projectionMatrix * e; }',
+  fragmentShader: 'varying float vY, vD; uniform float uT; void main(){ float b = fract(vY * .5 - uT * .28); b = smoothstep(.4, .75, b) * smoothstep(1., .8, b); float a = (.22 + .9 * b) * smoothstep(26., 16., vD); gl_FragColor = vec4(vec3(1., .5, .08) * a, a); }' })
 const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2
 export interface Site { spot: RodSpot; yaw: number; group: THREE.Group; go(): THREE.Vector3; start(): void }
 export function setupSites(ctx: Ctx, play: Play) {
@@ -21,6 +25,8 @@ export function setupSites(ctx: Ctx, play: Play) {
   rodSpots.forEach((s, i) => {
     const colors = ['#d23a32', '#e2502a', '#eeb02e', '#d8343c', '#f06a2a'], r = new Rod(colors[i % 5]), g = new THREE.Group(), dir = s.over.clone().sub(s.butt).normalize(); r.pose(s.butt, dir, s.float, 0.02, i * 0.3)
     const still = bake(r.kids); still.name = 'rod-' + s.id; g.add(still); if (s.rest) { const y = W.groundAt(s.over.x, s.over.z, s.over.y), t = makeRest(s.over.y - y, i + 3); t.position.set(s.over.x, y, s.over.z); t.rotation.y = Math.atan2(dir.x, dir.z); g.add(bake([t])) }
+    // until somebody has caught their first fish, a slow warm light goes up the rod: it can be used
+    const hint = new THREE.Mesh((still as THREE.Mesh).geometry, HINT); hint.userData.noReflect = true; hint.renderOrder = 3; hint.visible = false; g.add(hint); ticks.push(() => { hint.visible = rod.visible && !fishLog.total && settings.guide === 'full'; HINT.uniforms.uT.value = settings.reducedMotion ? 0 : ctx.time })
     const f = bake([makeFloat(colors[i % 5])]), rod = new THREE.Group(); rod.add(still, f, r.line); g.add(rod); W.scene.add(g); const at = s.float.clone(), top = at.clone()
     const from = s.from ?? s.seat ?? s.butt, want = Math.atan2(s.float.x - from.x, s.float.z - from.z), yaw = bestYaw(from.x, from.z, want) ?? want
     let next = 0; ticks.push(() => { if (!rod.visible) return; const p = ctx.cam.camera.position, d = Math.hypot(p.x - at.x, p.z - at.z); r.line.visible = d < 45; if (d > 70) return; const k = settings.reducedMotion ? 0 : 1; f.position.set(at.x, at.y + 0.012 * k * Math.sin(ctx.time * 1.7 + i), at.z); f.rotation.set(0.07 * k * Math.sin(ctx.time * 1.2 + i), 0, 0.08 * k * Math.cos(ctx.time + i)); if (r.line.visible) r.string(top.copy(f.position).setY(f.position.y + 0.2), 0.7, p, at.y); if (d < 30 && ctx.time > next) { next = ctx.time + 3 + Math.random() * 5; ripple(at.x, at.z, 0.16) } })

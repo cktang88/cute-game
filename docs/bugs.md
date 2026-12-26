@@ -2,9 +2,23 @@
 
 Found by playing the whole game on the normal page with real keys (`tools/player.mjs`) and by `tools/monkey.mjs`. How bad: **1** loses progress or blocks, **2** confuses, **3** ugly.
 
+## Found across the seams
+
 | # | What happens | How to repeat it | Bad | Whose | State |
 |---|---|---|---|---|---|
-| 1 | A frog with any glasses except the monocle breaks the mirror, and from then on every load drops the player's place | Mirror: frog, round glasses, That's me; reload | 1 | critters | fixed, `tools/looks.mjs` wears everything on everybody |
+| T1 | A frog with any glasses except the monocle breaks the mirror, and from then on every load drops the player's place | Mirror: frog, round glasses, That's me; reload | 1 | critters | fixed, `tools/looks.mjs` wears everything on everybody |
+| T2 | While the footbridge has no middle, somebody swimming under it is offered a seat on it, and sits on air | Swim under the gap, E | T3 | explore | fixed, `tools/reachable.mjs` |
+| T3 | A bench by the aqueduct can only be read, never sat on; the same nearly so at the gorge ("Sit on the left") and for the stool at the postal chess | Walk round the bench, look at what E offers | 2 | explore | fixed: read from behind, sit from the front; `tools/reachable.mjs` asks this of everything |
+| T4 | On a phone the last half minute is lost: the page is dropped without the event the game saves on | Play, switch to another app, let the phone close the page | 1 | core | fixed: it also saves whenever the page is hidden (found by gather, `tools/seams.mjs` has it) |
+| T5 | The character walks and runs backwards, and hangs upside down under the balloon, in the boat, on anything that carries it | New game, close the mirror (the house is north, which is all it takes), walk ahead; or change any look while facing north | 1 | critters | fixed in `rig.ts`: a new body kept its turn as a quaternion, which gave x and z half a turn. Every earlier test asked where the game thinks the body faces; `tools/facing.mjs` now asks where it is drawn |
+| T6 | What a neighbour gives at the end of a part of their story never comes, though the part is over: twelve keepsakes, filigree, and the circlet without which the third order cannot be made; also the pay for an evening order and Ansel's 200 | Talk until the last line, close the page there, open it again | 1 | shop | fixed: a promise is saved with the game and kept on loading; old saves get back the forms and patterns, not the keepsakes, since those may have been given away. `tools/promisetest.mjs` |
+| T7 | A reload while something carries you puts you wherever that was: on the lake, under the balloon, on the upper floor of the Old Mother instead of at Teasel's door. Anybody saved under a deck or a bridge comes back on top of it | Reload in the boat, or on a Tuesday visit | 2 | critters | fixed: the height is saved, and on a ride the place where one got on; `tools/seams.mjs way=reload` |
+| T8 | "Continue" throws the camera from the title to wherever you left off, 155 m in two seconds from the springs, through the trees; the owner gets motion sick | Leave the game far from home, open it, Continue | 2 | ui | fixed: a fade, as in a new game; `tools/oldsaves.mjs` watches it |
+
+## Gathering
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
 | 2 | Whatever is still in the air is lost if the page closes just then: a harvest, shaken fruit, a gem, a rare find held up, a seed going down, a loaf, and the barrow's petals | Take the purse, Esc, Save and leave at once; reload | 1 | gather | fixed: it is saved as owed and handed over on loading, `tools/losstest.mjs` saves at every second frame of all of them |
 | 3 | A save holding a thing this game does not know (picked with `?wide`, opened without) breaks the bag, the barrow and the heap | Pick samphire with ?wide, reload without, open the bag | 1 | gather, core/inventory | fixed: it stays in the save and is not shown, `tools/losstest.mjs` |
 | 4 | In the middle of watering the key turns into compost or clover | Water a bed near the gate, keep pressing | 2 | gather | fixed: nothing else asks for four seconds |
@@ -27,3 +41,135 @@ Heard by nobody, found by reading and measuring; every one failed in `tools/audi
 | A9 | The café's music goes on for minutes after leaving, and the start is silent, where the picture is slow | A slow machine, in and out of the tearoom | 2 | audio | fixed, `tools/audio-life.mjs` |
 | A10 | The tearoom has the music of the house between two drinks | Stand in the tearoom | 3 | audio | fixed, read, not reproduced first; checked in the running game |
 | A11 | The light's question can be asked twice at once | At the lighthouse at 20:00 | 3 | audio | fixed, read, not reproduced first; tested now |
+
+## Fishing
+
+`node src/fish/dev/break.mjs [fps=20] [save=file.json]`: the normal page, real keys and mouse, all five rods, nine keys pressed in each phase, midnight, a very full bag, reload, hammered keys.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| F1 | The first rod is on no map before Marlow's letter on day 2 | New game, look for somewhere to fish | 2 | fishing | fixed: on the maps from the first morning, and rods glow until the first fish |
+| F2 | The rod reels on by itself | Hold the mouse button while reeling, leave the window, let go there | 2 | fishing | fixed, `break.mjs` |
+| F3 | The view home from the river stool may pass through a willow | Get up and walk off (one blind player) | 3 | critters | open, not reproduced by us |
+| F4 | A drifting leaf fills a large patch of the picture as a flat blob | Stand near the river rod | 3 | flora | open, reported |
+| F5 | Wild fish leap beside the float and are taken for one's own | Wait or fight at the river | 3 | explore | open, reported |
+
+Not tested: rain (the game has none), somebody starting to talk to a player who is fishing (nobody does so by themselves, by reading; talking takes the key, which the rod holds).
+
+## Movement and camera
+
+Found by `tools/wander.mjs`, which plays at random with real keys and a real mouse from every place, at 20, 30 and 60 frames, and by reading.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| M1 | On a Mac the hero runs on for ever after a key is let go while Cmd is down | Hold W, press Cmd, let go of W, let go of Cmd | 1 | critters | fixed, `tools/hands.mjs` |
+| M2 | A gamepad pulled out with the run button down leaves the hero running | Hold the shoulder button, pull the plug | 2 | critters | fixed, `tools/hands.mjs` |
+| M3 | Set down where there is no floor, the hero's height is no number and the picture is lost | Any scene that puts somebody down beside a wall | 1 | critters | fixed: the nearest floor. Only seen in the test, never in play |
+| M4 | Set down between furniture, no key moves the hero | Put down inside the kitchen table | 1 | critters | fixed: after a moment of trying, a hop to free floor. Only seen in the test |
+| M5 | Indoors a wall stays between the lens and the hero when one turns in an arch | Kitchen arch, walk and turn | 2 | critters | fixed, `tools/arch.mjs` |
+| M6 | After something is shown, the hero walks out of the picture while the lens stands still, then the view jumps after them | Walk off during a framed view that leaves the keys free | 2 | critters | fixed: the view comes back the moment they walk |
+| M7 | Among the beds "right" is not the next square, and the distance jumps by up to 3 m near the shed | Walk the garden | 2 | critters | fixed, `tools/rows.mjs` |
+| M8 | Whipping the view round in a doorway moves the lens by up to 2.7 m in one frame | House, run through a door, sweep the mouse | 3 | critters | open: the other way is a wall in the picture |
+| M9 | `tools/everyrail.mjs` reports three lengths at the Old Mother | `node tools/everyrail.mjs 0` | - | explore | no hole: the tester walks down the stair beside the rail |
+| M10 | Walking away from a tree, its trunk fills the picture and hides the hero | Stand in front of a willow or maple, walk away from it | 1 | critters, in `src/world/flora/material.ts` | fixed: trunks and boughs dissolve near the lens and between it and the hero; pictures by `tools/treelens.mjs` |
+| M11 | At night the hero's fur is as bright as at noon | Any close view after dark, away from lamps | 2 | critters | fixed |
+| M12 | A butterfly against the lens fills the picture | Stand among flowers by day | 3 | explore | open, fix suggested to them |
+| M13 | Fur on paws and forearms shows bald tan patches; dark gaps under the belly when seated, seen from the front | Hold a fish up; sit by the river | 2 | critters | open |
+## Interface
+
+Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| U1 | On a gamepad the camera, decorating and the choosing ring cannot be left, nor used | Press Right out of doors | 1 | ui | fixed, `storm shown` |
+| U2 | At the largest letters the bag shows only a picture: name, words and buttons are pushed out | Settings, letters 150 %, 1280x720, open the bag | 1 | ui | fixed, `storm text` |
+| U3 | A question loses the keyboard when a panel was open over it: Enter and E do nothing | Talk, open the bag from the bar, close it | 2 | ui | fixed, `storm ways` |
+| U4 | An answer clicked twice at once is an error | Double click | 2 | ui | fixed, `storm ways` |
+| U5 | Time runs on in the settings after Back to defaults, and in the credits, though the game is paused | Pause, Settings, Credits | 3 | ui | fixed, `storm ways` |
+| U6 | The settings come up over the bag | Pause, Settings, Credits, then I | 2 | ui | fixed, `storm ways` |
+| U7 | A figure answers a talk that is hidden under a panel | Talk, open the bag from the bar, press 2 | 3 | ui | fixed, `storm ways` |
+| U8 | Decorating cannot be begun on a gamepad | At home, tap LB | 2 | ui | fixed, `storm shown` |
+| U9 | Words of the field-note tabs run into each other at the largest letters | Letters 150 %, 1280x720 | 3 | ui | fixed, `storm text` |
+| U10 | The hint lies over the bar at the largest letters, and over the paw button on a phone | Letters 150 %, 1280x720; or a phone, new game | 3 | ui | fixed, looked at |
+| U11 | On a phone the letter size does nothing above 100 % | Phone, Settings, letters 150 % | 2 | ui | fixed: up to a fifth larger there, `storm text --size 390x844` |
+| U12 | On an upright phone the names of the lands are cut off at the edge of the wide map | `?wide`, map, zoom out | 3 | ui | fixed, looked at |
+| U13 | The wheel does not scroll the barrow nor the baking list: with a full bag most of it cannot be reached | Pick plenty, sell from the barrow | 1 | ui | fixed, `layout.mjs --only barrow,bake` |
+| U14 | A prompt hides under the task card, the corner map, a phone's buttons or a card of a place | Stand so that the thing is at the left edge | 2 | ui, found by gather's player | fixed, `storm prompt` |
+| U15 | In the tearoom and the lighthouse B says "Home already", and leads at the house say "Here, indoors" | `?wide`, the keeper's room, hold B | 2 | ui, found by the tester | fixed, by reading; not walked |
+
+Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
+
+## House
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| H1 | A piece from the shop is yours for nothing | Decorate, take a sofa from the catalogue, reload while it is in your hand | 1 | house | fixed, `src/house/dev/cases.mjs` |
+| H2 | Furniture blocks the doorway of a new room, and pictures hang in the opening, in all four homes | Buy the library or the conservatory | 2 | house | fixed, the builders move it or put it in the bag and say so; old saves too. Checked room by room, `bugs.mjs` lists misfits with WHY=1 |
+| H3 | A lamp stands through the shelf of the kitchen dresser in three homes | Move into Fernery, Stillwater or Hollow | 3 | house | fixed |
+| H4 | A lamp on the ceiling can never be switched off | Look for its switch | 2 | house | fixed: a switch by the way into every room with lamps, first the ceiling, then all; `cases.mjs switch` |
+| H5 | A small thing bought with the keys goes on top of the tallest cupboard, where nobody sees it | Decorate in the kitchen, Enter on the stockpot, Enter | 2 | house | fixed: tables and counters first, and whatever was just put down stays outlined and named; `cases.mjs "small thing"` |
+| H6 | On a gamepad nothing in the catalogue, the bar or Your homes can be reached while decorating, there is no undo, and the help names keys | Decorate with a pad | 1 | house | fixed, `src/house/dev/pad.mjs`: walk, switch, buy, undo, put away, move house |
+| H7 | The game hitches in the first minute, up to 0.6 s at a time, while the house is furnished unseen | Begin, walk about the green | 2 | house (found by world) | better: piece by piece, paintings stroke by stroke, quiet frames in between and more of them while walking; the longest single one is a third of what it was. Measured without a graphics card |
+
+Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
+
+## Café
+
+Every drink made for a guest, from the order to the handing over: by mouse, by keys alone, by turns, with "Do this for me" taken back and skipped, and put away in every step. `src/cafe/dev/break.mjs` does it all again (parts `keys,mouse,mixed,help,esc,odd`), `src/cafe/dev/reload.mjs` reloads the page in the middle.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| C1 | Without a mouse the paw cannot be moved: no latte art, and the grounds always fall on one spot | Any drink, Space only | 2 | café | fixed: the arrows move the paw, Enter is the big button; `break.mjs keys` |
+| C2 | Pressing the coffee as far as it goes never ends while Space is held | Press, keep holding | 2 | café | fixed: a full press moves on; `break.mjs keys` |
+| C3 | Esc in the pattern book puts the whole drink away | Pour, The book, Esc | 1 | café | fixed: it closes the book; `break.mjs odd` |
+| C4 | Closing the pattern book without choosing starts the pour again and throws away what is in the cup | Pour half, The book, close | 1 | café | fixed: only choosing a page begins again; `break.mjs odd` |
+| C5 | If the guest had to go while the drink was made, it vanishes without a word, and nothing is used up | Guest called away by a story | 2 | café | fixed: you drink it yourself, and are told; `break.mjs odd` |
+| C6 | A drink put away just between two steps can still begin the next one unseen | Esc as a step ends | 2 | café | fixed, by reading; the Esc test covers every step, not that instant |
+| C7 | The prompt at a table goes by the first order, not by the present one | Order changed, tin empty | 3 | café | fixed; `break.mjs odd` |
+| C8 | A good tulip is called a fern; words say "Let go" after you have let go | Tulip with a little shaking | 2 | café | fixed, found by a player who had not seen the game |
+| C9 | The steadying help pulls the milk far from where the paw presses | Heart, press at the edge | 2 | café | better: it pulls about half as hard, and a new pour far from its ring says so. Not played again by a stranger yet |
+| C10 | "That is it" halfway through the swan's neck draws the rest of the neck | Swan, let go early, That is it | 2 | café | fixed: the milk stops where you let go, and the words say how to go on; `break.mjs odd` |
+| C11 | The dots of the swan's wing are a cloud with no beginning, and the jug hides them | Swan, with the guide | 2 | café | changed: one track with a ring at its end; not played again by a stranger yet |
+| C12 | Two regulars asked to one table: once in three runs one of them did not come | `regulars.mjs`, the pair "back" | 3 | café | open, not explained; alone it always works |
+
+Tried and sound: closing time and midnight in the middle, the sign turned, two orders at once, no beans, no milk, a reload in the middle. Not tried: touch, a real graphics card, sounds by ear.
+
+## Travel
+
+Wagon from all sixteen bells, balloon, hold B and the map, with real keys on an empty and an old save: `tools/wagontest.mjs [save.json] [bells|ride|late|air]`.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| W1 | The fare is gone, and the ride with it, when the page closes on the way | Ride, reload | 1 | world | fixed: owed until the road is driven |
+| W2 | The same with hold B or "Go there now" on the way | Ride, hold B | 2 | world | fixed: the rest of the fare comes back |
+| W3 | "Where to?" opens over the pause page | Climb in, Esc within half a second | 3 | world | fixed, by reading |
+| W4 | Dorrit's search begins her talk with somebody riding away in the wagon, and hold B is refused because of it | Empty save, ride within the first two minutes | 2 | shop (`hail.ts`: state `sit` is also what a ride reports) | open, told them with a fix |
+| W5 | The openings of the works do not ask either whether you are riding (`quiet()` in `works.ts`) | Read, not seen | 2 | shop | open |
+
+## Works, puzzles and the map (explore)
+
+Every work and puzzle was played with the real E key and disturbed at each step: Esc, M, B held, walking off, midnight, save and load (`tools/halfway.mjs`); then the restless player (`tools/breaks.mjs`).
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| E1 | A lookout's railing can be jumped over with a plain jump | Run and jump at the rail | 1 | explore, critters | fixed, `tools/everyrail.mjs` tries every length |
+| E2 | A framed shot goes on indoors, or waits outside and takes the camera when one comes back | Go home during a shot | 2 | explore | fixed, `tools/breaks.mjs` |
+| E3 | The bell says that it wants the tuning fork, but nothing guides to it if nobody had asked for the bell yet | Hang the bell before talking to anyone | 2 | explore | fixed, `tools/halfway.mjs bell,bell-note` |
+| E4 | With `?wide`, whatever one walks beyond 512 m is marked at the edge of the map | Walk to the sea after the country grew | 2 | explore | fixed; what an older save had seen, and its pins, move with the land, `tools/breaks.mjs` |
+| E5 | Wild trout leap beside the float and look like one's own fish; a dragonfly fills the picture | Wait for a bite | 3 | explore | changed, by reading; not tried while fishing |
+| E6 | The great light once did not take the key while three tests ran at once | Not repeated in later runs | ? | explore | open |
+
+By design: the frogs, the Listening Stones and the crystals begin their tune again after a reload. All three can still be finished.
+
+## Jewelry
+
+Found by `node src/shop/dev/fit.mjs`, every design on every animal, measured on the posed skin. The bench itself was played by real keys with `node src/shop/dev/keys.mjs` and nothing broke.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| J1 | Rings and bracelets stand round the wrist like a hoop | Wear one, look from the side | 2 | jewelry | fixed, `fit.mjs`: the bent wrist is half as thick as it was modelled |
+| J2 | Earrings hang beside the ear and not from it on the deer, mouse, owl and frog | Wear a cluster | 2 | jewelry | fixed, `fit.mjs` |
+| J3 | Anklets lie round the foot like a hoop | Wear one with charms | 2 | jewelry | fixed, `fit.mjs` |
+| J4 | Watch and buckle hang clear of their belt, brooches slip under the chin, ear cuffs miss small ears | Wear them on otter or badger | 2 | jewelry | fixed, `fit.mjs` |
+| J5 | The bells of the longevity lock are lost in the mouse | Mouse, cloud lock | 3 | jewelry | fixed, looked at |
+| J6 | Some stones lie partly in the skin: circlets and pins on the frog, three rings on otter, badger, hedgehog, bunny or squirrel | `fit.mjs` | 3 | jewelry | open, 15 of 1,296 |

@@ -9,7 +9,15 @@ export const save: SaveApi & { loadAll(): void; peek(k: string): any; put(k: str
   /** Developer mode: one slice as it would be saved now, and setting one as if it had been loaded. */
   peek: k => JSON.parse(JSON.stringify(slices.get(k)!.save())), put: (k, d) => slices.get(k)!.load(d),
   slice: (k, s) => { slices.set(k, s) },
-  write() { const o: Record<string, unknown> = {}; for (const [k, s] of slices) { try { o[k] = s.save() } catch (e) { console.error('[save]', k, e) } } store.set(SAVE_KEY, JSON.stringify(o)) },
+  write() {
+    // Never replace a good save with a partial one, even if just one system failed.
+    const o: Record<string, unknown> = {}
+    for (const [k, s] of slices) {
+      try { o[k] = s.save() } catch (e) { console.error('[save]', k, e); return false }
+    }
+    try { return store.set(SAVE_KEY, JSON.stringify(o)) }
+    catch (e) { console.error('[save]', e); return false }
+  },
   clear() { store.remove(SAVE_KEY) },
   loadAll() { let o: any = null; try { o = JSON.parse(store.get(SAVE_KEY) ?? 'null') } catch { /* ignore */ } if (!o) return; for (const [k, s] of slices) if (k in o) { try { s.load(o[k]) } catch (e) { console.error('[load]', k, e) } } },
 }

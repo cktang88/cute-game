@@ -8,6 +8,7 @@ import { waterUniforms } from './water.ts'
 import { shadowProxy, shadowRule } from './sun.ts'
 import { terrainMaterial } from './terrain.ts'
 import { NOISE_GLSL } from './gpu.ts'
+import { settle, tendRock } from './rock/cliff.ts'
 import { createCliffs } from './cliffs.ts'
 import { createThread } from './thread.ts'
 
@@ -126,9 +127,11 @@ export function createFalls(ctx: Ctx) {
   const face = (s: number, y: number): [number, number] => { let o = -6; while (o < 16 && heightAt(LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o) > y) o += 0.4; return [LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o] }
   const crags: number[][] = [[-0.8, 21.5, 1.3, .7], [5.6, 8.0, 2.3, .6], [4.9, 18.5, 1.6, .7], [-5.8, 6.4, 2.2, .6]]
   for (const [s, y, size, tall] of crags) { const [x, z] = face(s, y), h = heightAt(x + OUT.x * 6, z + OUT.y * 6); if (h < y + 1 && heightAt(x - OUT.x * 6, z - OUT.y * 6) > y - 1) spots.push([x - OUT.x * size * 0.45, z - OUT.y * size * 0.45, size, y, tall]) }
-  for (const [s, o, y, size] of [[-2.6, 0.5, 29.5, 1.25], [1.3, 0.7, 29.2, 1.0], [3.7, 0.3, 29.6, 1.4], [-0.7, -2.6, 29.4, 0.9]]) spots.push([LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o, size, y, 0.85])
+  for (const [s, o, y, size] of [[-5.6, -2.2, 29.5, 1.7], [1.3, -3.2, 29.2, .8], [5.9, -2.4, 29.6, 1.9], [-1.9, -4.6, 29.4, 0.9]]) spots.push([LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o, size, y, 0.85])
   // fallen blocks along the foot of the wall
   { const Q = rng(909); for (let i = 0; i < (low ? 12 : 30); i++) { const s = (i % 2 ? 1 : -1) * (8.5 + 28 * Q()), size = .45 + 1.1 * Q() * Q() + .25 * Q(), [x, z] = face(s, heightAt(LIP.x + SIDE.x * s + OUT.x * 14, LIP.y + SIDE.y * s + OUT.y * 14) + 2.2), o = 2.2 + 2.6 * Q(), X = x + OUT.x * o, Z = z + OUT.y * o; if (pathDist(X, Z) > 3) spots.push([X, Z, size, -.1 * size]) } }
+  // three that came down whole
+  for (const [s, size, off] of [[-25, 2.1, 4.6], [21, 2.5, 5.2], [34, 1.7, 4]]) { const [x, z] = face(s, heightAt(LIP.x + SIDE.x * s + OUT.x * 14, LIP.y + SIDE.y * s + OUT.y * 14) + 2.2), X = x + OUT.x * off, Z = z + OUT.y * off; if (pathDist(X, Z) > size + 2.5) spots.push([X, Z, size, .1 * size]) }
   createCliffs(ctx, grp, LIP, OUT, SIDE); createThread(ctx)
   const rocks = (spots: number[][], tallN: number, looseN: number, solid: boolean) => {
   const R = rng(441), merged: { p: number[]; n: number[]; i: number[] } = { p: [], n: [], i: [] }, v = new THREE.Vector3()
@@ -146,10 +149,11 @@ export function createFalls(ctx: Ctx) {
   for (const [r, y, w] of [[212.4, 32.4, 5.6], [220.6, 54.0, 2.8], [226.2, 69.0, 2.4]]) for (const s of [-1, 1]) { put(r, s * w, 1.9 + 0.5 * G2(), y, 0.75); put(r + 1.6, s * (w + 2.4), 2.4 + 0.7 * G2(), y + 1.2, 1.1) }
   for (const s of [-1, 1]) for (const [r, t, size, tall] of [[186.5, 10.5, 2.7, 1.5]]) { const [x, z] = GORGE.at(r, GORGE.mid(r) + s * (t - size * 0.8)); put(r, s * t, size, heightAt(x, z) + size * tall * 0.45, tall) }
   for (const [r, t, size] of [[196.5, 5.6, 1.1], [195, -5.2, 0.9], [199, 7.0, 1.4], [205.8, -5.4, 1.3], [193, 3.4, 0.6], [207, 4.6, 1.0]]) put(r, t, size, 0)
-  for (const [list, name] of [[spots, 'falls boulders'], [gorge, 'gorge rocks']] as const) {
+  settle(ctx, grp, 'falls boulders', spots.filter(q => !q[4] || q[3] > 28).map(([x, z, s, dy, tall]) => tall ? [x, z, s, s * .1] : [x, z, s, dy]), 441, { mossy: .8, wet: [130.8, -117.6, 11] })
+  for (const [list, name] of [[gorge, 'gorge rocks']] as const) {
     const bmesh = new THREE.Mesh(low ? rocks(list, 3, 2, true) : rocks(list, 6, 4, true), bm); bmesh.receiveShadow = true; bmesh.name = name; grp.add(bmesh)
     const cast = shadowProxy(new THREE.Mesh(rocks(list, 2, 1, false), new THREE.MeshBasicMaterial())); cast.name = name + ':shadow'; if (low) shadowRule(cast, { within: 45 }); grp.add(cast)
   }
   parts.push({ update(c) { uPxH.value = c.renderer.domElement.height; const d = c.player.position.distanceTo(FALLS_BASE); bow.visible = d < 260 && !low; spray.visible = d < 120 } })
 }
-export function updateFalls(ctx: Ctx) { for (const p of parts) p.update(ctx) }
+export function updateFalls(ctx: Ctx) { tendRock(ctx); for (const p of parts) p.update(ctx) }

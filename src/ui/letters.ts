@@ -6,6 +6,7 @@ import { settings } from '../core/settings.ts'
 import { openMap } from '../explore/map.ts'
 import { btn, el, esc, touch, word } from './dom.ts'
 import { face, hasFace } from './faces.ts'
+import { indoors } from './homeward.ts'
 import { uiIcon } from './icons.ts'
 
 const stampOf = (l: Lead) => l.who && hasFace(l.who) ? `<img alt="" src="${face(l.who)}">` : uiIcon(l.state === 'open' ? 'lead' : 'letter')
@@ -17,7 +18,7 @@ const F = new THREE.Vector3(), HOUSE = { x: -8, z: 62 }
 /** Metres and a direction on screen (0 = ahead, clockwise), or words where a distance would say nothing. */
 export function way(ctx: Ctx, l: Lead): { text: string; turn: number | null } {
   const s = l.spot; if (!s) return { text: '', turn: null }; const here = ctx.space.id, there = s.space ?? 'world'
-  if (here === 'house' && there === 'world' && Math.hypot(s.x - HOUSE.x, s.z - HOUSE.z) < 9) return { text: 'Here, indoors', turn: null }
+  if (here === 'house' && there === 'world' && indoors(ctx) && Math.hypot(s.x - HOUSE.x, s.z - HOUSE.z) < 9) return { text: 'Here, indoors', turn: null }
   if (here !== there) return { text: there === 'house' ? 'At home' : here === 'house' ? 'Outside' : 'Elsewhere', turn: null }
   const p = ctx.player.position, dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (s.r && d < s.r) return { text: 'Somewhere here', turn: null }; if (d < 4) return { text: 'Here', turn: null }
   ctx.cam.camera.getWorldDirection(F); return { text: `${d > 30 ? Math.round(d / 5) * 5 : Math.round(d)} m`, turn: Math.atan2(F.x * dz - F.z * dx, F.x * dx + F.z * dz) }
@@ -77,7 +78,7 @@ export class Post {
     const n = unread().length; if (n !== this.count || !this.badge?.isConnected) { this.count = n; this.badge ??= el('em', 'badge num'); const b = document.querySelector('.menu-b[data-id=letters]'); if (b) { b.append(this.badge); this.badge.textContent = n ? String(n) : ''; this.badge.hidden = !n; b.setAttribute('aria-label', n ? `Letters, ${word(n)} unopened` : 'Letters') } }
     if (this.ending && (this.endT -= dt) < 0) this.ending = null
     const l = this.ending ?? leads.now, u = !l ? unread()[0] : null; if (off || !l && !u) { this.line.classList.remove('on'); this.last = ''; return }
-    const many = leads.list().filter(q => q.state === 'open' || q.state === 'new').length > 1, cap1 = !touch && many && !this.ending ? `<kbd>${key.next}</kbd>` : ''
+    const many = leads.list().filter(q => q.state === 'open' || q.state === 'new').length > 1, cap1 = !touch && many && !this.ending && key.next ? `<kbd>${key.next}</kbd>` : ''
     const id = this.ending ? 'end' + l!.id : l ? l.id + l.step?.text + l.step?.count + l.step?.short + cap1 : 'u' + u!.id
     if (id !== this.last) {
       const same = l && this.line.dataset.lead === l.id; this.last = id; this.line.dataset.lead = l?.id ?? ''; this.line.classList.toggle('ending', !!this.ending)

@@ -31,7 +31,7 @@ import { bakeSystems } from './bake/index.ts'
 import { playSystems } from './play/index.ts'
 import { fishSystems } from './fish/index.ts'
 import { travelSystems } from './travel/index.ts'
-import { uiSystems, createUi, createAudio } from './ui/index.ts'
+import { uiSystems, createUi, createAudio, saveWithWarning } from './ui/index.ts'
 
 const q = new URLSearchParams(location.search)
 /** ?test=1: no animation loop; tools drive the game through window.__game. */
@@ -96,7 +96,10 @@ async function boot() {
   const seen = new Set<string>()
   const render = (dt: number) => ctx.pipeline.render(ctx.space.scene, ctx.cam.camera, dt)
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); ctx.cam.camera.aspect = innerWidth / innerHeight; ctx.cam.camera.updateProjectionMatrix(); ctx.pipeline.resize(innerWidth, innerHeight) })
-  addEventListener('beforeunload', () => { if (!(window as any).__nosave) save.write() }); setInterval(() => { if (!TEST && !(window as any).__nosave) save.write() }, 30000)
+  const keep = () => { if (!(window as any).__nosave) save.write() }
+  for (const e of ['beforeunload', 'pagehide']) addEventListener(e, keep)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) keep() }) // a phone drops a page without a word
+  if (!TEST) setInterval(() => saveWithWarning(ctx), 30000)
 
   // Test and debugging hooks. See tools/shot.mjs.
   let free: number[] | null = null

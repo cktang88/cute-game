@@ -1,6 +1,7 @@
 /** Hold B to go home: a ring fills round a little house, the umbrella goes up in a swirl of petals, and you are at your own door. Held again at home the same day, it takes you back to where you left off, once. A tap decorates at home, and explains itself outdoors. */
 import type { Ctx } from '../core/types.ts'
 import { decor, toggle as decorate } from '../house/decorate.ts'
+import { zoneNow } from '../house/light.ts'
 import { burst } from '../gather/fx.ts'
 import { el, touch } from './dom.ts'
 import { uiIcon } from './icons.ts'
@@ -16,7 +17,11 @@ let back: { x: number; z: number; yaw: number; cam: number; day: number } | null
 export const homeward = { used: false, /** in the air on the way */ get away() { return away }, get back() { return trip() }, get far() { const p = ctx.player.position; return ctx.space.id === 'world' ? Math.hypot(p.x - DOOR.x, p.z - DOOR.z) : 0 } }
 
 const trip = () => { if (back && back.day !== ctx.clock.day) back = null; return back }
-const atHome = () => ctx.space.id === 'house' || homeward.far < 24
+/** The tearoom and the keeper's room are in the same space as the house, and are not home. */
+export const indoors = (c: Ctx) => c.space.id === 'house' && zoneNow() !== 'cafe' && zoneNow() !== 'lighthouse'
+/** Where a tap decorates: at home, and in the tearoom once it is yours. */
+export const decorates = (c: Ctx) => c.space.id === 'house' && zoneNow() !== 'lighthouse'
+const atHome = () => indoors(ctx) || ctx.space.id === 'world' && homeward.far < 24
 /** Why not, in a line; '' when nothing is in the way; null when it is better to say nothing at all. */
 function why(): string | null {
   if (ctx.ui.openPanel || document.documentElement.classList.contains('at-title') || document.documentElement.classList.contains('talking')) return null
@@ -35,7 +40,7 @@ export function press(by: string) { if (away || held >= 0 || decor.on) return; f
 /** And ends. Short enough, it was a tap. */
 export function release(by: string, tap = true) {
   if (held < 0 || from !== by) return; const short = held < 0.4 && !again; held = -1; if (!short || !tap) return
-  if (ctx.space.id === 'house') { if (!ctx.input.locked && !ctx.ui.openPanel) decorate(); return }
+  if (decorates(ctx)) { if (!ctx.input.locked && !ctx.ui.openPanel) decorate(); return }
   const w = why(); if (w === null) return; if (w) ctx.ui.toast(w); else told = 2.6
 }
 async function go() {
@@ -45,7 +50,7 @@ async function go() {
   try {
     ctx.audio.play('gust'); if (!inside) { swirl(12); await ctx.player.act('lift'); swirl(8); await sleep(0.22) }
     await ctx.enter('world', to.x, to.z, to.yaw); const down = ctx.player.act('land') // the last metre and a half, as the picture opens
-    ctx.clock.hour += d / 4.5 * 24 / ctx.clock.dayLength; ctx.cam.yaw = there ? there.cam : to.yaw + Math.PI; back = there ? null : left; swirl(10); ctx.save.write(); await Promise.race([down, sleep(1.5)])
+    ctx.clock.hour += d / 4.5 * 24 / ctx.clock.dayLength; ctx.cam.yaw = there ? there.cam : to.yaw + Math.PI; back = there || inside ? null : left; swirl(10); ctx.save.write(); await Promise.race([down, sleep(1.5)])
   } finally { away = false }
 }
 
@@ -66,7 +71,7 @@ export function updateHomeward(dt: number) {
   if (b && !b.dataset.home) { b.dataset.home = '1'; let mine = false
     b.addEventListener('pointerdown', () => { mine = true; press('button') }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(n, e => { if (mine) { mine = false; release('button', e.type === 'pointerup') } })
     b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', e => { e.stopImmediatePropagation(); if (!e.detail) { if (decor.on) decorate(false); else { press('button'); release('button') } } }, true) }
-  if (b) { const out = ctx.space.id !== 'house' ? 'out' : 'in'; if (b.dataset.at !== out) { b.dataset.at = out; b.querySelector('svg')!.outerHTML = uiIcon(out === 'out' ? 'house' : 'furniture'); const t = out === 'out' ? 'Home' : 'Decorate'; b.querySelector('span')!.textContent = t; b.setAttribute('aria-label', out === 'out' ? 'Go home, hold' : 'Decorate') } }
+  if (b) { const out = !decorates(ctx) ? 'out' : 'in'; if (b.dataset.at !== out) { b.dataset.at = out; b.querySelector('svg')!.outerHTML = uiIcon(out === 'out' ? 'house' : 'furniture'); const t = out === 'out' ? 'Home' : 'Decorate'; b.querySelector('span')!.textContent = t; b.setAttribute('aria-label', out === 'out' ? 'Go home, hold' : 'Decorate') } }
   if (told > 0) { told -= dt; if (ctx.ui.openPanel || ctx.input.locked) told = 0 }
   if (held >= 0 && !away) {
     const was = held; held += dt; if (was < 0.4 && held >= 0.4 || !canHold()) { const w = why(); if (w !== '' || !canHold()) { if (held >= 0.4) { if (w) ctx.ui.toast(w); else if (w === '' && ctx.space.id === 'house') ctx.ui.toast('Home already. Go out, and this brings you back.'); again = true; held = -1 } } }

@@ -128,7 +128,7 @@ function lighthouse(ctx: Ctx) {
     hum?.set(Math.min(1, light.speed * 1.8), k); const up = found.has('work-tide') && rest > 0 ? 1 : 0; thrown += (up - thrown) * Math.min(1, dt * (up ? 1.6 : 1.1)); inland.uniforms.uK.value = thrown * c.clock.night * .75; far.visible = thrown * c.clock.night > .01
   })
   // ---- on the gallery: a brass wheel on the lantern's sill to turn it by, a worn pointer where it always stops, a bench for two, and the hatch down
-  const out = (a: number, r: number): [number, number] => [Math.sin(a) * r, Math.cos(a) * r], GA = light.gap, wa = GA + .95, sa = GA - 1.02, ha = GA + 1.9
+  const out = (a: number, r: number): [number, number] => [Math.sin(a) * r, Math.cos(a) * r], GA = light.gap, wa = GA + .95, sa = Math.atan2(60 - p.ox, -35 - p.oz) /* looks home, at the pier */, ha = GA + 1.9
   b.push(0, G + H, 0); for (let i = 0; i < 48; i++) { const a = GA + i / 48 * TAU, q = out(a, LR + .155); bronze(b, i ? .25 : .95); b.push(q[0], .77, q[1], a); b.box(i % 4 ? .02 : .035, .02, i % 4 ? .07 : .11, 0, 0, 0); b.pop() }
   { const q = out(GA, LR + .16); b.push(q[0], .78, q[1], GA); bronze(b, .95); b.prism([[-.13, 0], [.13, 0], [0, .3]], .05); b.push(0, -.38, .06); carve(b, 'water', .17, 'bronze', { w: .1 }); b.pop(); b.pop() }
   const wq = out(wa, LR + .3); b.push(wq[0], 0, wq[1], wa); bronze(b, .3); b.box(.2, .34, .24, 0, .86, -.05, 0, 0, 0, .03); b.cyl(.045, .045, .26, 0, .98, .08, 12); b.pop(); b.pop()

@@ -8,8 +8,10 @@ import { ATMOS_GLSL } from './atmos.ts'
 import { detailTexture } from './detail.ts'
 import { buildBackdrop, farUniforms } from './backdrop.ts'
 import { shadowProxy } from './sun.ts'
+import { Many, type Piece } from '../core/many.ts'
 import { CONTACT_GLSL, contactUniforms, OUTER_GLSL, outerUniforms } from './contact.ts'
 import { TRAMPLE_GLSL, trampleUniforms } from './trample.ts'
+import { PRINT_GLSL, printUniforms } from './prints.ts'
 import { createBars } from './wide/bars.ts'
 import { ghosts, growForest } from './gorge.ts'
 import { landAt, WIDE, WIDE_SIZE } from './lands.ts'
@@ -86,7 +88,7 @@ vec3 terrainAlbedo(){
   ct = contactAt(p + (vec2(m3, m2) - .5) * .7);
   #endif
   #ifdef WIDE
-  ct = contactOut(p + (vec2(m3, m2) - .5) * .7); vec4 trod = dist < 24. ? trampleAt(p) : vec4(0.); float tread = clamp(max(trod.z, trod.w * .8), 0., 1.);
+  ct = contactOut(p + (vec2(m3, m2) - .5) * .7); vec4 trod = dist < 24. ? trampleAt(p) : vec4(0.); float tread = clamp(max(trod.z, trod.w * .8), 0., 1.); vec4 prn = dist < 40. ? printAt(p, (cameraPosition - vW) / max(dist, .01), uAtmos[0].xyz, mix(.06, .125, vLa.w), dist) : vec4(0., 0., 0., 1.);
   #endif
   if (forest > .05 || ct.z > .05){ vec4 d = det(p * .8, 4., dx * .8, dy * .8);
     // soil under trees: dark and damp in the hollows, dry crumbs and needles on the rises, moss coming up through it in soft patches
@@ -123,7 +125,7 @@ vec3 terrainAlbedo(){
     // ribs: finger-wide ones from the wind, hand-wide ones from the ebb
     vec2 rp = p + (vec2(tF(p * .16), tF(p * .16 + 40.)) - .5) * 2.6; float wk = dot(rp, vec2(.8, -.6)) * 19. + tN(p * 1.3) * 2.4, tk = dot(rp, vec2(.23, .97)) * 11. + tN(p * .7) * 2.6; float wr = sin(wk), tr = sin(tk), even = smoothstep(.12, .02, slope), wa = (1. - damp) * smoothstep(.38, .62, tF(p * .11 + 8.)) * smoothstep(26., 9., dist), ta = damp * even * smoothstep(.36, .56, tF(p * .06 + 30.)) * hug;
     wa *= 1. - tread; ta *= 1. - tread; // paws scuff the ribs flat and leave a churned, darker track
-    n2 = mix(n2, vec2(.8, -.6) * cos(wk) * .26 * wa + (vec2(tN(p * 6.5), tN(p * 6.5 + 31.)) - .5) * 1.1 * tread - trod.xy * .35 + vec2(.23, .97) * cos(tk) * .42 * ta + (d.xy * 2. - 1.) * .35 * near * (1. - soak), sandK); s *= 1. + .10 * wr * wa + .16 * tr * ta; s *= (1. - .20 * tread * (.6 + .8 * tN(p * 5.1))) * mix(vec3(1.), vec3(.56, .60, .68), ct.x * .8) * (1. - .22 * trod.z);
+    n2 = mix(n2, vec2(.8, -.6) * cos(wk) * .26 * wa + (vec2(tN(p * 6.5), tN(p * 6.5 + 31.)) - .5) * .4 * tread + vec2(.23, .97) * cos(tk) * .42 * ta + (d.xy * 2. - 1.) * .35 * near * (1. - soak), sandK); s *= 1. + .10 * wr * wa + .16 * tr * ta; s *= mix(vec3(1.), vec3(.56, .60, .68), ct.x * .8) * (1. - .16 * prn.z); soak = max(soak, damp * prn.z * .8);
     // water left behind: in the hollows between ribs, in long pools, and as a film where the last wave ran out
     float pool = damp * smoothstep(.15, .04, slope) * smoothstep(.56, .64, tF(p * vec2(.05, .085) + 3.) + (m2 - .5) * .10 - tr * .035 * ta), film = max(pool, soak * smoothstep(.2, .06, slope) * (.55 + .45 * smoothstep(.3, .6, m2))); s = mix(s, vec3(.20, .185, .15), pool * .8); n2 *= 1. - sandK * min(1., film * 1.3);
     // the wrack line: weed, shells and small stones where the last high tide turned
@@ -178,8 +180,20 @@ vec3 terrainAlbedo(){
     #ifdef CLIFF
     rc *= (.70 + .5 * vRock.y) * mix(.45, 1., vRock.x); rc = mix(rc, rc * vec3(1.12, .97, .82), step(.6, fract(vRock.y * 7.3)) * .6);
     #endif
-    float seep = smoothstep(.56, .82, tN(vec2(p.x * .33 + p.y * .21, vW.y * .035 + 3.)) * .7 + m2 * .4) * smoothstep(.75, .35, N.y); rc *= mix(vec3(1.), vec3(.50, .56, .52), seep * .8); rc = max(rc, .012);
-    vec3 rn = normalize(N + (vec3(0., rx.y - .5, rx.x - .5) * b.x + vec3(ry.x - .5, 0., ry.y - .5) * b.y + vec3(rz.x - .5, rz.y - .5, 0.) * b.z) * 3.6 * mix(.35, 1., mid) + vec3(big.x - .5, big.y - .5, big.x - .5) * vec3(1., .6, -1.) * mix(1.3, BIGN, mid)); rn = normalize(mix(N, rn, CALM));
+    float plainK = 0.;
+    #if !defined(BACKDROP)
+    // the hill behind the stacked stone (rock/): the same paint and nothing else, three values by the way it faces and a few slanting strokes
+    { vec3 sq = vec3(vW.x + vW.y * .55, vW.y - vW.x * .3 - vW.z * .25, vW.z + vW.y * .4); float sb = tF(vec2(sq.x + sq.z, sq.y * 1.6) * .30), sf = N.y + (sb - .5) * .3;
+      vec3 sc3 = mix(vec3(.125, .133, .20), vec3(.366, .332, .278), smoothstep(-.42, .10, sf)); sc3 = mix(sc3, vec3(.60, .55, .45), smoothstep(.45, .85, sf)); sc3 *= mix(.86, 1.06, smoothstep(.36, .6, sb)) * (.95 + .10 * m3);
+      #ifdef WIDE
+      float own = (1. - max(vLb.y, max(vLb.w, vLa.x))) * CALM;
+      #else
+      float own = 1.;
+      #endif
+      rc = mix(rc, sc3, own); r = mix(r, vec4(.5), own * .85); big = mix(big, vec4(.5), own * .85); plainK = own; }
+    #endif
+    float seep = smoothstep(.62, .95, tN(vec2(p.x * .33 + p.y * .21, vW.y * .035 + 3.)) * .7 + m2 * .4) * smoothstep(.75, .35, N.y); rc *= mix(vec3(1.), vec3(.50, .56, .52), seep * .8); rc = max(rc, .012);
+    vec3 rn = normalize(N + (vec3(0., rx.y - .5, rx.x - .5) * b.x + vec3(ry.x - .5, 0., ry.y - .5) * b.y + vec3(rz.x - .5, rz.y - .5, 0.) * b.z) * 3.6 * (1. - .95 * plainK) * mix(.35, 1., mid) + vec3(big.x - .5, big.y - .5, big.x - .5) * vec3(1., .6, -1.) * mix(1.3, BIGN, mid)); rn = normalize(mix(N, rn, CALM));
     #ifdef BACKDROP
     { float t1, t2; vec3 w = vW * BSC + (tF(p * .4 * BSC) - .5) * 1.2; vec4 A = planes(w * vec3(.62, .40, .62), t1), B = planes(w * vec3(2.1, 1.3, 2.1) + 7., t2); rn = normalize(rn + (A.xyz * vec3(1., .8, 1.) * FACET + B.xyz * .30 * mid)); rc *= mix(1., .80 + .40 * t1, FACET * 1.6) * (.88 + .24 * t2) * mix(1., .62 + .38 * smoothstep(0., .07, A.w), .8 * CRACK) * mix(1., .75 + .25 * smoothstep(0., .08, B.w), mid * CRACK); }
     #endif
@@ -224,6 +238,9 @@ vec3 terrainAlbedo(){
   #endif
   if (sn > .01){ col = mix(col, SNOW * (.93 + .1 * m3), sn); Nw = normalize(mix(Nw, N, sn * .7)); tRough = mix(tRough, .62, sn); tAO = mix(tAO, 1., sn); n2 *= 1. - sn; }
   tAO *= 1. - .55 * ct.x * ct.x;
+  #ifdef WIDE
+  { float so = max(max(sandK, mudK), sn); n2 += prn.xy * so; col *= mix(vec3(1.), mix(vec3(prn.w), mix(vec3(.62, .74, .92), vec3(1.), prn.w) * mix(vec3(1.), vec3(.80, .88, .98), prn.z), sn), so); tAO *= mix(1., prn.w, so * .6); }
+  #endif
   tNrm = normalize(Nw + vec3(n2.x, 0., n2.y) * smoothstep(.1, .5, Nw.y)); tAO *= mix(1., .62 + .5 * smoothstep(.05, .6, h), near * (1. - rockW) * .8);
   return col;
 }`
@@ -232,12 +249,12 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })
   m.name = wide ? 'terrain wide' : backdrop ? 'backdrop' : cliff ? 'cliff' : prop ? 'boulder' : 'terrain'
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms }, wide ? { ...skyUniforms, ...outerUniforms, ...trampleUniforms, uTide, uNrm: { value: wideNormals() }, uGroundTex: { value: wideColour() } } : {})
+    Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms }, wide ? { ...skyUniforms, ...outerUniforms, ...trampleUniforms, ...printUniforms, uTide, uNrm: { value: wideNormals() }, uGroundTex: { value: wideColour() } } : {})
     s.defines = { ...(s as any).defines }
     const D = backdrop ? (WIDE ? '#define FARGRASS vec3(.075, .145, .045), vec3(.20, .245, .08)\n' : '#define FARGRASS vec3(.055, .17, .07), vec3(.16, .27, .085)\n') + '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define BIGN 1.1\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : (wide ? '#define BSC .31\n' : '#define BSC .125\n') + '#define BIGN .45\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
     const LAND = wide ? '#define WIDE\n#define RL 1.\n#define CRACK .15\n#define CAUS .4\n#define SNOW mix(vec3(.80, .85, .93), mix(vec3(.50, .58, .72), vec3(.64, .69, .76), smoothstep(.3, .7, m1 * .6 + m2 * .4)), vLa.w)\n#define ALP (vLa.w + vLb.x * .4)\n#define MOSSY (1. - max(vLb.y, vLb.w))\nvarying vec4 vLa, vLb; varying vec2 vLv;\n' : '#define RL 2.\n#define CRACK 1.\n#define CAUS 1.\n#define SNOW vec3(.80, .85, .93)\n#define ALP 1.\n#define MOSSY 1.\n', colour = wide ? COLOR.replaceAll(`/ ${WORLD_SIZE}.0`, `/ ${WIDE_SIZE}.0`) : COLOR
     s.vertexShader = (wide ? 'attribute vec4 aLa, aLb; attribute float aLv; varying vec4 vLa, vLb; varying vec2 vLv;\n' : '') + (cliff ? 'attribute vec2 aRock; varying vec2 vRock;\n' : '') + 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (wide ? 'vLa = aLa; vLb = aLb; vLv = vec2(aLv);\n' : '') + (cliff ? 'vRock = aRock;\n' : '') + 'vW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
-    s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + (wide ? SKY_GLSL + TRAMPLE_GLSL + 'uniform float uTide;\n' : '') + colour.replace('//WIDEGLSL', wide ? OUTER_GLSL : ''))
+    s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + (wide ? SKY_GLSL + TRAMPLE_GLSL + PRINT_GLSL + 'uniform float uTide;\n' : '') + colour.replace('//WIDEGLSL', wide ? OUTER_GLSL : ''))
       .replace('#include <map_fragment>', 'diffuseColor.rgb = terrainAlbedo();')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(tNrm, 0.)).xyz);')
@@ -248,7 +265,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
   return m
 }
 
-interface Chunk { mesh: THREE.Mesh; geo: THREE.BufferGeometry[]; cx: number; cz: number; lod: number; /** a hard step runs through it: never drawn coarser */ keep?: boolean; /** metres along a side */ size: number }
+interface Chunk { cx: number; cz: number; lod: number; /** a hard step runs through it: never drawn coarser */ keep?: boolean; /** metres along a side */ size: number }
 const chunks: Chunk[] = []
 const CAST = new THREE.MeshBasicMaterial()
 /** One index buffer per LOD, shared by every chunk; skirts hide the cracks. */
@@ -259,25 +276,30 @@ const indices = () => index ??= [1, 2, 4].map(s => {
   return new THREE.BufferAttribute(new Uint16Array(o), 1)
 })
 /** `H`: heights, `side` of them a row, every `step` metres. `skip`: chunks somebody else draws. `more`: further numbers per point. */
-function buildChunks(scene: THREE.Scene, mat: THREE.Material, fine: boolean, H: Readonly<Float32Array>, side: number, step: number, skip: (cx: number, cz: number) => boolean = () => false, more?: (V: number, at: (f: (v: number, x: number, z: number) => void) => void) => Record<string, THREE.BufferAttribute>) {
-  const n = CH + 1, V = n * n + 4 * n, idx = indices(), size = CH * step, half = (side - 1) * step / 2, NC = (side - 1) / CH
-  for (let cj = 0; cj < NC; cj++) for (let ci = 0; ci < NC; ci++) {
-    const mx = (ci + 0.5) * size - half, mz = (cj + 0.5) * size - half; if (skip(mx, mz)) continue
-    const P = new Float32Array(V * 3), N = new Float32Array(V * 3); let lo = 1e9, hi = -1e9
-    const put = (v: number, gi: number, gj: number, drop: number) => {
-      const k = gj * side + gi, h = H[k], l = H[gj * side + Math.max(0, gi - 1)], r = H[gj * side + Math.min(side - 1, gi + 1)], u = H[Math.max(0, gj - 1) * side + gi], d = H[Math.min(side - 1, gj + 1) * side + gi]
+function buildChunks(scene: THREE.Scene, mat: THREE.Material, lens: () => THREE.Camera, fine: boolean, H: Readonly<Float32Array>, side: number, step: number, skip: (cx: number, cz: number) => boolean = () => false, more?: (V: number, at: (f: (v: number, x: number, z: number) => void) => void) => Record<string, THREE.BufferAttribute>) {
+  const n = CH + 1, V = n * n + 4 * n, idx = indices().map(a => a.array), size = CH * step, half = (side - 1) * step / 2, NC = (side - 1) / CH, at: [number, number, number, number][] = []
+  for (let cj = 0; cj < NC; cj++) for (let ci = 0; ci < NC; ci++) { const mx = (ci + 0.5) * size - half, mz = (cj + 0.5) * size - half; if (!skip(mx, mz)) at.push([ci, cj, mx, mz]) }
+  // every chunk in one buffer, and every chunk's indices for each level after one another: the whole land is one call a pass
+  const K = at.length, P = new Float32Array(V * 3 * K), N = new Float32Array(V * 3 * K), per = idx.reduce((s, a) => s + a.length, 0), I = new Uint32Array(per * K), pieces: Piece[] = [], casts: Piece[] = [], mine: Chunk[] = []
+  at.forEach(([ci, cj, mx, mz], c) => {
+    const b = c * V; let lo = 1e9, hi = -1e9
+    const put = (w: number, gi: number, gj: number, drop: number) => {
+      const v = b + w, k = gj * side + gi, h = H[k], l = H[gj * side + Math.max(0, gi - 1)], r = H[gj * side + Math.min(side - 1, gi + 1)], u = H[Math.max(0, gj - 1) * side + gi], d = H[Math.min(side - 1, gj + 1) * side + gi]
       const nx = l - r, nz = u - d, q = 1 / Math.hypot(nx, 2 * step, nz); P[v * 3] = gi * step - half; P[v * 3 + 1] = h - drop; P[v * 3 + 2] = gj * step - half; N[v * 3] = nx * q; N[v * 3 + 1] = 2 * step * q; N[v * 3 + 2] = nz * q; lo = Math.min(lo, h - drop); hi = Math.max(hi, h)
     }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) put(j * n + i, ci * CH + i, cj * CH + j, 0)
     for (let e = 0; e < 4; e++) for (let i = 0; i < n; i++) put(n * n + e * n + i, ci * CH + (e < 2 ? i : e === 2 ? 0 : CH), cj * CH + (e === 0 ? 0 : e === 1 ? CH : i), 2.5 * step)
-    const pa = new THREE.BufferAttribute(P, 3), na = new THREE.BufferAttribute(N, 3), c = new THREE.Vector3(mx, (lo + hi) / 2, mz), extra = more?.(V, f => { for (let v = 0; v < V; v++) f(v, P[v * 3], P[v * 3 + 2]) })
-    const sph = new THREE.Sphere(c, Math.hypot(size / 2, size / 2, (hi - lo) / 2)), box = new THREE.Box3(new THREE.Vector3(c.x - size / 2, lo, c.z - size / 2), new THREE.Vector3(c.x + size / 2, hi, c.z + size / 2))
-    const geo = idx.map(ix => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pa); g.setAttribute('normal', na); for (const k in extra) g.setAttribute(k, extra[k]); g.setIndex(ix); g.boundingSphere = sph; g.boundingBox = box; return g })
-    const mesh = new THREE.Mesh(geo[2], mat); mesh.receiveShadow = true; mesh.name = 'terrain'; mesh.matrixAutoUpdate = false; if (step > 1) mesh.userData.lod = false; scene.add(mesh)
-    // hills throw their shadow from a coarser, slightly sunken copy, so they never streak themselves
-    if (hi - lo > 5) { const cast = shadowProxy(new THREE.Mesh(geo[step > 1 ? 1 : 2], CAST)); cast.name = 'terrain:shadow'; cast.position.y = fine ? -0.6 : -0.9; cast.updateMatrix(); cast.matrixAutoUpdate = false; scene.add(cast) }
-    chunks.push({ mesh, geo, cx: c.x, cz: c.z, lod: 2, size, keep: more && c.z > 448 && c.x > 64 && c.x < 448 })
-  }
+    const lv: [number, number][] = []; let o = c * per; for (const a of idx) { lv.push([o, a.length]); for (let i = 0; i < a.length; i++) I[o++] = a[i] + b }
+    const piece = { sph: new THREE.Sphere(new THREE.Vector3(mx, (lo + hi) / 2, mz), Math.hypot(size / 2, size / 2, (hi - lo) / 2)), lv }
+    pieces.push(piece); mine.push({ cx: mx, cz: mz, lod: 2, size, keep: more && mz > 448 && mx > 64 && mx < 448 })
+    if (hi - lo > 5) casts.push(piece)
+  })
+  const g = new THREE.BufferGeometry(), extra = more?.(V * K, f => { for (let v = 0; v < V * K; v++) f(v, P[v * 3], P[v * 3 + 2]) }); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); for (const k in extra) g.setAttribute(k, extra[k]); g.setIndex(new THREE.BufferAttribute(I, 1))
+  // one step coarser in the lake mirror: ripples hide it
+  const mesh = new Many(g, mat, pieces, (i, pass) => pass === 'mirror' ? Math.min(2, mine[i].lod + 1) : mine[i].lod, lens); mesh.receiveShadow = true; mesh.name = 'terrain'; mesh.matrixAutoUpdate = false; scene.add(mesh)
+  // hills throw their shadow from a coarser, slightly sunken copy, so they never streak themselves
+  const cast = shadowProxy(new Many(g, CAST, casts, () => step > 1 ? 1 : 2, lens)); cast.name = 'terrain:shadow'; cast.position.y = fine ? -0.6 : -0.9; cast.updateMatrix(); cast.matrixAutoUpdate = false; scene.add(cast)
+  chunks.push(...mine)
 }
 /** How much of each land every point has, for the ground's paint: a = saltings, drowned, elderwood, snow; b = heath, amber, dune, chalk. aLv: the water it is wet from. */
 function landPaint(V: number, at: (f: (v: number, x: number, z: number) => void) => void) {
@@ -292,19 +314,17 @@ function landPaint(V: number, at: (f: (v: number, x: number, z: number) => void)
 export function createTerrain(ctx: Ctx) {
   growForest(); for (const g of ghosts()) ctx.spaces.world.colliders.add(g)
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
-  const s = ctx.spaces.world.scene; buildChunks(s, terrainMaterial(ctx), ctx.quality === 'high', heightGrid, GRID, 1)
-  if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)
+  const s = ctx.spaces.world.scene, lens = () => ctx.cam.camera; buildChunks(s, terrainMaterial(ctx), lens, ctx.quality === 'high', heightGrid, GRID, 1)
+  if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), lens, ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)
   if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx) }
   buildBackdrop(ctx, terrainMaterial(ctx, true))
 }
-/** One step coarser while the lake mirror draws: ripples hide it. */
-export function coarseTerrain(on: boolean) { for (const c of chunks) c.mesh.geometry = c.geo[on ? Math.min(2, c.lod + 1) : c.lod] }
 export function updateTerrain(ctx: Ctx, cam: THREE.Vector3) {
   const [a, b] = ctx.quality === 'high' ? [64, 190] : ctx.quality === 'medium' ? [60, 140] : [6, 70]
   for (const c of chunks) {
     const d = Math.max(Math.abs(c.cx - cam.x), Math.abs(c.cz - cam.z)) - c.size / 2, h = c.lod, bias = 6
     const l = d < a + (h === 0 ? bias : 0) ? 0 : d < b + (h <= 1 ? bias : 0) ? 1 : 2
-    if (c.keep) { if (c.lod) { c.lod = 0; c.mesh.geometry = c.geo[0] } continue }
-    if (l !== h) { c.lod = l; c.mesh.geometry = c.geo[l] }
+    if (c.keep) { c.lod = 0; continue }
+    c.lod = l
   }
 }

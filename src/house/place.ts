@@ -63,3 +63,16 @@ export function rehang() {
   }
   const at = new Map(home.items.map((p, i) => [p.u, i])); home.items.sort((a, b) => (a.p ?? a.u) - (b.p ?? b.u) || at.get(a.u)! - at.get(b.u)!)
 }
+const HOLE = 'There is a hole in the wall there.', WAY = 'That would block the way through.'
+/** A new room opens a wall. What hung or stood just there goes a little to the side, with everything on it; what finds no place is handed back for the bag. */
+export function makeWay(): { moved: Placed[]; out: Placed[] } {
+  const moved: Placed[] = [], out: Placed[] = []
+  for (const p of home.items.filter(p => !p.p && [HOLE, WAY].includes(why(p) ?? ''))) {
+    const was = { ...p }, ks = kids(p.u).map(k => ({ k, at: local(p, k.x, k.z), r: k.r - p.r, y: k.y - p.y })), place = () => { for (const { k, at, r, y } of ks) { const [x, z] = toWorld(p, at[0], at[1]); Object.assign(k, { x, z, r: p.r + r, y: p.y + y }); if (k.side) k.side = p.side } }
+    let best = 1e9, to: Partial<Placed> | null = null; const f = furn(p), r = room(p.room), tryIt = (o: Partial<Placed>, cost: number) => { if (cost >= best) return; Object.assign(p, was, o); if (!why(p)) { best = cost; to = o } }
+    if (p.side) { for (const s of [p.side, ...sides.filter(s => s !== was.side)]) { const L = sideLen(r, s), a = SIDES[s].yaw, [ox, oz] = sideOrigin(r, s), hw = f.size[0] / 2; for (let u = hw + 0.05; u < L - hw - 0.04; u += 0.1) { const [x, z] = toWorld({ x: ox, z: oz, r: a }, u, 0); for (const dy of [0, 0.25, -0.25]) if (was.y + dy > 0.8 || !dy) tryIt({ side: s, x, z, r: a, y: was.y + dy }, Math.hypot(x - was.x, z - was.z) + Math.abs(dy) * 1.3 + (s === was.side ? 0 : 1.5)) } } }
+    else for (let i = 1; i < 700; i++) { const a = i * 2.4, d = 0.1 * Math.sqrt(i) * 1.7, x = was.x + Math.cos(a) * d, z = was.z + Math.sin(a) * d; for (const t of [0, 1, -1]) tryIt({ x, z, r: was.r + t * Math.PI / 2 }, d + Math.abs(t) * 0.8) }
+    Object.assign(p, was, to ?? {}); if (to) { place(); moved.push(p) } else { out.push(p, ...kids(p.u)); home.items = home.items.filter(q => !out.includes(q)) }
+  }
+  return { moved, out }
+}

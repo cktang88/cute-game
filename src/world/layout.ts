@@ -7,7 +7,7 @@
 import { EROSION } from './erosion.ts'
 import { clamp, curve, fbm, lerp, noise, smooth, type V2 } from './maths.ts'
 import { landHere } from './wide/soil.ts'
-import { landAt, type LandId, OPEN, WIDE_HALF } from './lands.ts'
+import { landAt, type LandId, NO_WIDE, OPEN, WIDE_HALF } from './lands.ts'
 import { loadWideGround, roadDist, wideHeight, wideReady, wideWater } from './wide/ground.ts'
 import { shoreZ } from './wide/plan.ts'
 export { clamp, curve, fbm, lerp, noise, rng, smooth, type V2 } from './maths.ts'
@@ -270,7 +270,9 @@ export const inBounds = (x: number, z: number) => Math.hypot(x, z) < 236 && Math
 /** Loads the ground outside the valley and opens the rim. Await it before anything is set up; without it all is as it always was. */
 export async function loadWide() {
   if (wideReady()) return
-  await loadWideGround()
+  try { await loadWideGround() } catch (e) { if (typeof sessionStorage === 'undefined') throw e // the valley alone is better than no game: once more without the outer country
+    console.warn('the country outside the valley is missing', e); sessionStorage.setItem(NO_WIDE, '1'); location.reload(); await new Promise(() => {})
+  }
   // The valley's grid takes on what changed, the six passes and the far side of the rim, and keeps its own metre-fine detail everywhere else.
   const was = old = H.slice(), at = (i: number, j: number) => was[clamp(j, 0, GRID - 1) * GRID + clamp(i, 0, GRID - 1)]
   for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
