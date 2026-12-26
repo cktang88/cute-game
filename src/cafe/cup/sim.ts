@@ -19,6 +19,7 @@ export interface Milk { /** 0 thin .. 0.5 silk .. 1 stiff foam */ foam: number; 
 
 /** Tuned by eye against photographs of real pours (docs/refs/cafe.md). */
 export const TUNE = { grow: 0.34, pull: 0.95, r0: 0.03, r1: 0.055, thrust: 2, reach: 1.4, damp: 1.6, sharp: 0.01, eps: 0.6, drag: 0.45, skin: 5 }
+const EXT = 1.04
 const VERT = 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }'
 const HEAD = /* glsl */`precision highp float; varying vec2 u; const float EXT=1.04;
 vec2 pos(vec2 q){ return (q*2.-1.)*EXT; } vec2 tex(vec2 p){ return p/EXT*.5+.5; }
@@ -34,7 +35,7 @@ export class CupSim {
   readonly n: number; private vn = 96
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private quad: THREE.Mesh; private scene = new THREE.Scene()
   private dye: THREE.WebGLRenderTarget[]; private vel: THREE.WebGLRenderTarget[]; private prs: THREE.WebGLRenderTarget[]; private div: THREE.WebGLRenderTarget
-  private M: Record<'init' | 'force' | 'diverge' | 'jacobi' | 'project' | 'advect' | 'sharpen' | 'copy', THREE.ShaderMaterial>
+  private M: Record<'init' | 'look' | 'force' | 'diverge' | 'jacobi' | 'project' | 'advect' | 'sharpen' | 'copy', THREE.ShaderMaterial>
   /** 0 a still spout, which pools; 1 a busy one, which throws milk forward */ private busy = 0
   /** seconds of movement left worth simulating */ private awake = 0
   private r: THREE.WebGLRenderer; private age = 0; private laid = 0; private dry = 1
@@ -49,6 +50,7 @@ export class CupSim {
       init: mat(/* glsl */`uniform float seed,dark,milk; void main(){ vec2 p=pos(u); float r=length(p),a=atan(p.y,p.x); vec2 w=vec2(fbm(p*2.3+seed),fbm(p*2.3+seed+31.))-.5;
         float s=fbm(vec2(r*9.+w.x*5.,seed)+w*3.+p*1.2); float f=fbm(p*16.+w*7.+seed); float tone=.5+(s-.5)*.36+(f-.5)*.16; gl_FragColor=vec4(milk,clamp(tone+dark,0.,1.),0.,1.); }`, { seed: 0, dark: 0, milk: 0 }),
       // carry velocity, slow it, and push where the stream lands
+      look: mat(`uniform sampler2D tC; void main(){ gl_FragColor=vec4(length(pos(u))<.97?texture2D(tC,u).r:0.,0.,0.,1.); }`, { tC: null }),
       force: mat(SOURCE + /* glsl */`uniform sampler2D tV; uniform float dt,damp; uniform vec4 uJet; /* target velocity, grip, radius */ void main(){ vec2 p=pos(u); vec2 v=texture2D(tV,u).xy; vec2 q=p-(v+sourceV(p))*dt; v=texture2D(tV,tex(q)).xy; v*=exp(-dt*damp);
         vec2 d=p-uSrc.xy; float g=exp(-dot(d,d)/(uJet.w*uJet.w)); v=mix(v,uJet.xy,clamp(g*uJet.z*dt,0.,1.)); float r=length(p); if(r>1.) v=vec2(0.); else { vec2 nn=p/max(r,1e-4); float e=smoothstep(.90,1.,r); v-=nn*dot(v,nn)*e; v*=1.-.35*e; } gl_FragColor=vec4(v,0.,1.); }`, { tV: null, dt: 0, damp: 0, uSrc: new THREE.Vector4(), uJet: new THREE.Vector4() }),
       diverge: mat(`uniform sampler2D tV; void main(){ const float h=${px}; float d=texture2D(tV,u+vec2(h,0)).x-texture2D(tV,u-vec2(h,0)).x+texture2D(tV,u+vec2(0,h)).y-texture2D(tV,u-vec2(0,h)).y; gl_FragColor=vec4(d*.5,0,0,1); }`, { tV: null }),
@@ -61,7 +63,7 @@ export class CupSim {
           vec4 r=texture2D(tC,vec2(b.x,a.y))*w12.x*w0.y+texture2D(tC,vec2(a.x,b.y))*w0.x*w12.y+texture2D(tC,b)*w12.x*w12.y+texture2D(tC,vec2(d.x,b.y))*w3.x*w12.y+texture2D(tC,vec2(b.x,d.y))*w12.x*w3.y; float w=w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y; r/=w;
           vec4 p0=texture2D(tC,c/N),p1=texture2D(tC,(c+vec2(1,0))/N),p2=texture2D(tC,(c+vec2(0,1))/N),p3=texture2D(tC,(c+1.)/N); return clamp(r,min(min(p0,p1),min(p2,p3)),max(max(p0,p1),max(p2,p3))); }
         void main(){ vec2 p=pos(u); if(length(p)>1.02){ gl_FragColor=texture2D(tC,tex(p/length(p)*.995)); return; } vec2 k=vAt(p); vec2 q=p-vAt(p-k*dt*.5)*dt; float l=length(q); if(l>.998) q*=.998/l; vec4 c=cubic(tex(q));
-          float d=length(p-uSrc.xy); if(d>uSrc.w*7.){ gl_FragColor=c; return; } float n=fbm(p*30.+uSrc.xy*9.); float m=smoothstep(uSrc.w*1.02,uSrc.w*.86,d*(1.+(n-.5)*.10*uDrop.y)); c.r=mix(c.r,1.,m*uDrop.x); c.b=mix(c.b,uDrop.y,m*uDrop.x); c.g=mix(c.g,uRing,m*uDrop.x);
+          float d=length(p-uSrc.xy); if(d>uSrc.w*7.){ gl_FragColor=c; return; } float n=fbm(p*30.+uSrc.xy*9.); float m=smoothstep(uSrc.w*1.02,uSrc.w*.86,d*(1.+(n-.5)*.10*uDrop.y)); c.r=mix(c.r,1.,m*uDrop.x); c.b=mix(c.b,uDrop.y,m*uDrop.x); /* a thread is thicker on one side than on the other, and thins out to nothing */ float w=fbm((p-uSrc.xy)/max(d,1e-3)*1.5+uSrc.xy*4.+7.); c.g=mix(c.g,clamp(uRing*(.25+1.5*w),0.,1.),m*uDrop.x);
           float g=exp(-d*d/(uSrc.w*uSrc.w*9.)); c.g=mix(c.g,uDrop.w+(n-.5)*.35,clamp(g*uDrop.z*dt,0.,1.)); gl_FragColor=c; }`, { tC: null, tV: null, dt: 0, N: n, uSrc: new THREE.Vector4(), uDrop: new THREE.Vector4(), uRing: 0 }),
       sharpen: mat(/* glsl */`uniform sampler2D tC; uniform float N,k,eps,cu; float c(vec2 o){ return texture2D(tC,u+o/N).r; }
         vec2 flux(vec2 o,vec2 ax,float a,float b,vec2 g){ float m=(a+b)*.5,l=length(g); return ax*(eps*(b-a)-m*(1.-m)*dot(g,ax)/max(l,.02)); }
@@ -78,6 +80,12 @@ export class CupSim {
   private guard(f: () => void) { const t = this.r.getRenderTarget(), a = this.r.autoClear, s = this.r.shadowMap.autoUpdate; this.r.autoClear = false; this.r.shadowMap.autoUpdate = false; f(); this.r.setRenderTarget(t); this.r.autoClear = a; this.r.shadowMap.autoUpdate = s }
   /** A new cup. dark -0.4 .. 0.4: how the crema came out. */
   reset(seed = 1, dark = 0) { this.guard(() => { const i = this.M.init.uniforms; i.seed.value = seed * 7.31 % 97; i.dark.value = dark; i.milk.value = 0; this.pass(this.M.init, this.dye[0]); this.r.setClearColor(0, 0); for (const t of [...this.vel, ...this.prs]) { this.r.setRenderTarget(t); this.r.clear() } }); this.awake = 0; this.busy = 0 }
+  private tiny: THREE.WebGLRenderTarget | null = null
+  /** The middle of the milk that lies on top, left to right; NaN if there is hardly any. One small look, asked once before a cut. */
+  middle() {
+    const N = 48, b = new Uint8Array(N * N * 4); this.tiny ??= new THREE.WebGLRenderTarget(N, N, { depthBuffer: false }); this.guard(() => { this.M.look.uniforms.tC.value = this.dye[0].texture; this.pass(this.M.look, this.tiny!); this.r.readRenderTargetPixels(this.tiny!, 0, 0, N, N, b) })
+    let m = 0, x = 0; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const v = b[(j * N + i) * 4] / 255; if (v > 0.5) { m += v; x += v * i } } return m > 12 ? ((x / m + 0.5) / N * 2 - 1) * EXT : NaN
+  }
   /** One fixed step of `dt` seconds. */
   step(dt: number, p: Pour | null, milk: Milk) {
     // one bad number would spread through the whole cup
@@ -97,9 +105,9 @@ export class CupSim {
       for (let i = 0; i < 12; i++) { M.jacobi.uniforms.tP.value = this.prs[0].texture; this.pass(M.jacobi, this.prs[1]); swap(this.prs) }
       M.project.uniforms.tP.value = this.prs[0].texture; M.project.uniforms.tV.value = this.vel[0].texture; this.pass(M.project, this.vel[1]); swap(this.vel)
       const a = M.advect.uniforms; a.tC.value = this.dye[0].texture; a.tV.value = this.vel[0].texture; a.dt.value = dt; (a.uSrc.value as THREE.Vector4).copy(src); (a.uDrop.value as THREE.Vector4).set(q > 0 ? THREE.MathUtils.smoothstep(fl, 0.35, 0.8) : 0, Math.max(0, stiff - 0.5) * 2 + (milk.froth ?? 0), sink * 5, 0.42)
-      /* the stream drags threads of crema in with it: thin rings, never quite regular */ this.age += dt * (0.4 + q); if (q > 0.05 && fl > 0.6) { if (this.dry > 0.2) this.laid = 0; this.dry = 0; this.laid += dt } else this.dry += dt; { const g = this.age; a.uRing.value = q < 0.45 ? 0 : THREE.MathUtils.smoothstep(this.laid, 0.6, 0.95) * (1 - THREE.MathUtils.smoothstep(b, 0.05, 0.4)) * Math.pow(0.5 + 0.5 * Math.sin(g * 10.5 + 1.6 * Math.sin(g * 3.1) + 0.8 * Math.sin(g * 7.3)), 3.2) * Math.max(0.35, Math.exp(-Math.max(0, this.laid - 1.3) * 1.1)) } this.pass(M.advect, this.dye[1]); swap(this.dye)
+      /* the stream drags threads of crema in with it: thin rings, never quite regular */ this.age += dt * (0.4 + q); if (q > 0.05 && fl > 0.6) { if (this.dry > 0.2) this.laid = 0; this.dry = 0; this.laid += dt } else this.dry += dt; { const g = this.age; a.uRing.value = q < 0.45 ? 0 : THREE.MathUtils.smoothstep(this.laid, 0.6, 0.95) * (1 - THREE.MathUtils.smoothstep(b, 0.05, 0.4)) * Math.pow(0.5 + 0.5 * Math.sin(g * 10.5 + 1.6 * Math.sin(g * 3.1) + 0.8 * Math.sin(g * 7.3)), 3.2) * Math.max(0.35, Math.exp(-Math.max(0, this.laid - 1.3) * 1.1)); /* and never quite white between them */ a.uRing.value = Math.max(a.uRing.value, 0.3 * (0.5 + 0.5 * Math.sin(g * 5.3 + 1.9 * Math.sin(g * 2.1)))) } this.pass(M.advect, this.dye[1]); swap(this.dye)
       M.sharpen.uniforms.k.value = T.sharp; M.sharpen.uniforms.eps.value = T.eps; M.sharpen.uniforms.cu.value = Math.min(0.2, T.skin * dt * this.n * this.n / 409600); M.sharpen.uniforms.tC.value = this.dye[0].texture; this.pass(M.sharpen, this.dye[1]); swap(this.dye)
     })
   }
-  dispose() { for (const t of [...this.dye, ...this.vel, ...this.prs, this.div]) t.dispose(); for (const m of Object.values(this.M)) m.dispose(); this.quad.geometry.dispose() }
+  dispose() { this.tiny?.dispose(); for (const t of [...this.dye, ...this.vel, ...this.prs, this.div]) t.dispose(); for (const m of Object.values(this.M)) m.dispose(); this.quad.geometry.dispose() }
 }
