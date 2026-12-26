@@ -3,7 +3,7 @@
  * Pale blocks in rounds, steps within steps, bronze gone green except where it is touched, and one line of blue glass that lights when the thing is awake.
  */
 import * as THREE from 'three'
-import { Batch, mix3, n3, type P3, rgb } from './kit.ts'
+import { Batch, mix3, n3, type P3, type Place, rgb } from './kit.ts'
 
 export type SignId = 'star' | 'wind' | 'sun' | 'water' | 'stone' | 'seed'
 type P2 = readonly [number, number]
@@ -87,3 +87,11 @@ glassMat.onBeforeCompile = s => { s.uniforms.uGt = glassTime
       diffuseColor.rgb = mix(vec3(.02, .13, .16), mix(vec3(.05, .5, .56), vec3(.62, 1.05, .98), smoothstep(.45, 1.1, k)), min(1., k * 1.5));`) }
 /** Give a lit `part` the living glass. */
 export const living = <T extends { grp: THREE.Group }>(q: T): T => { q.grp.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = glassMat }); return q }
+
+/** The makers' own railing: bronze posts and a rope that hangs a little between them. It holds; who jumps may leave over it. Points along its foot, x and z in the current frame, y in world metres; `base` is the world height of that frame's zero. `solid: false`: drawn only. */
+export function guard(p: Place, pts: readonly P3[], o: { base?: number; h?: number; gap?: number; solid?: boolean; b?: Batch } = {}) {
+  const b = o.b ?? p.b, h = o.h ?? .85, y0 = o.base ?? 0, len = pts.slice(1).map((q, i) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1], q[2] - pts[i][2])), L = len.reduce((s, v) => s + v, 0), n = Math.max(1, Math.round(L / (o.gap ?? 1.35))); if (o.solid !== false) p.rail(pts, { hop: true, h })
+  const at = (s: number): P3 => { let i = 0; while (i < len.length - 1 && s > len[i]) s -= len[i++]; const k = len[i] ? Math.min(1, s / len[i]) : 0; return [0, 1, 2].map(j => pts[i][j] + (pts[i + 1][j] - pts[i][j]) * k - (j === 1 ? y0 : 0)) as unknown as P3 }
+  for (let i = 0; i <= n; i++) { const q = at(L * i / n); bronze(b, .15); b.cyl(.05, .038, h + .1, q[0], q[1] - .06, q[2], 8, .01); bronze(b, .85); b.ball(.06, q[0], q[1] + h + .06, q[2], 1, 1) }
+  b.use('cloth', '#b9a987', { v: .05 }); for (const [y, d] of [[.94, .1], [.5, .07]]) for (let i = 0; i < n; i++) b.tube(Array.from({ length: 7 }, (_, k) => { const t = k / 6, q = at(L * (i + t) / n); return [q[0], q[1] + h * y - d * 4 * t * (1 - t), q[2]] as P3 }), .021, 5, false)
+}

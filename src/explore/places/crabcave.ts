@@ -9,6 +9,7 @@ import type { Ctx } from '../../core/types.ts'
 import { dev } from '../../core/dev.ts'
 import { leads, type Step } from '../../core/leads.ts'
 import { crabLamps, createCrabs, type CrabOptions } from '../../critters/creatures/crabs.ts'
+import { lantern } from '../../critters/creatures/small.ts'
 import { wideReady } from '../../world/wide/ground.ts'
 import { site as spotOf } from '../../world/wide/plan.ts'
 import { clearGround } from '../../world/flora/api.ts'
@@ -56,10 +57,9 @@ export function crabCave(ctx: Ctx) {
   for (let i = 0; i < 15; i++) { const a = p.r() * TAU, r = 1.6 + p.r() * 4.4, q = at(a, r), y = G + H * Math.pow(Math.max(0, 1 - Math.pow(r / R, 3.6)), .5) - .25, l = .35 + p.r() * .9; b.use('stone', '#b3a894', { moss: .04 }); b.cyl(.03, .1 + p.r() * .08, l, q[0], y - l + .25, q[1], 7) }
   // ---- the pool, black
   const PO = at(M + Math.PI + .1, 3.1), PR = 2.35, WY = G + .3; pool(p, PO[0], WY, PO[1], PR, '#0a1c26', 0); for (let i = 0; i < 23; i++) { const a = i / 23 * TAU, r = PR + .12 + (p.r() - .5) * .25; A.rock(p, PO[0] + Math.sin(a) * r, PO[1] + Math.cos(a) * r, .3 + p.r() * .2, { cols: ['#c2b7a2', '#aca18e', '#8f8778'], moss: .12, y: Math.min(G - .02, p.h(PO[0] + Math.sin(a) * r, PO[1] + Math.cos(a) * r)), solid: false }) } p.solo(PO[0], PO[1], PR + .1, -99, G + .7)
-  // ---- jellies: a bell, a frill, long threads. They come up when it is dark, and some do not notice where the water stops
-  const jb = new Batch(8901); jb.use('glow', '#ffffff', { em: .75, rough: .15, v: 0 }); jb.lathe([[0, .3], [.12, .28], [.23, .2], [.3, .06], [.31, -.03], [.27, -.05], [.2, .06], [.1, .13], [0, .15]], 0, 0, 0, 22); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; jb.tube(Array.from({ length: 8 }, (_, j) => [Math.sin(a) * (.22 + .03 * Math.sin(j * 1.7 + i)), -.02 - j * .1, Math.cos(a) * (.22 + .03 * Math.cos(j * 1.4 + i * 2))] as P3), t => .012 * (1 - t * .8), 5) }
-  for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4; jb.tube(Array.from({ length: 6 }, (_, j) => [Math.sin(a + j * .5) * .07, .08 - j * .09, Math.cos(a + j * .5) * .07] as P3), t => .035 * (1 - t * .7), 6) }
-  const N = 13, jelly = new THREE.InstancedMesh(jb.mesh(uber).geometry, uber, N), HUE = ['#8f7bf0', '#ff9ad0', '#74e0b8', '#9ab4ff', '#a98cff', '#6fe3cf', '#c79bff', '#7fd0ff', '#8ff0c8', '#b8a0ff', '#6fd8e8', '#d3a4f5', '#86e8d8'].map(h => new THREE.Color(h)); jelly.castShadow = false; jelly.frustumCulled = false; HUE.forEach((c, i) => jelly.setColorAt(i, c)); p.group.add(jelly) /* not among what is thinned out by distance: the threads would go first */
+  // ---- jellies: paper lanterns that took to the sea, asleep (critters/creatures/small.ts). They come up when it is dark, and some do not notice where the water stops
+  const jb = new Batch(8901); lantern(jb, () => jb.use('glow', '#ffffff', { em: .62, rough: .8, v: 0 }), () => jb.use('glow', '#c4b8d8', { em: .4, rough: .8, v: 0 }), (c, r) => jb.use('plain', c, { rough: r, v: 0 }))
+  const N = 13, jelly = new THREE.InstancedMesh(jb.mesh(uber).geometry, uber, N), HUE = ['#8f7bf0', '#ff9ad0', '#74e0b8', '#9ab4ff', '#a98cff', '#6fe3cf', '#c79bff', '#7fd0ff', '#8ff0c8', '#b8a0ff', '#6fd8e8', '#d3a4f5', '#86e8d8'].map(h => new THREE.Color(h)); jelly.castShadow = false; jelly.frustumCulled = false; HUE.forEach((c, i) => jelly.setColorAt(i, c)); p.group.add(jelly)
   const drift = Array.from({ length: N }, (_, i) => ({ a: i * 2.4, r: i < 7 ? .5 + (i % 3) * .6 : 1 + (i % 4) * .36, y: i < 7 ? .02 + (i % 2) * .06 : .9 + (i - 7) * .55, s: 1.15 + (i * .618 % 1) * .8 })), jl = [0, 1, 2].map(i => p.lamp(PO[0], G + 1.5, PO[1], ['#9a86ff', '#5fe0c8', '#7fc4ff'][i], 1.2, .75, true) as Lamp); jl.forEach(l => { l.moves = true; l.on = 0 })
   // ---- sea glass in the walls: dull until there is something for it to be bright with
   const chips: [P3, number[]][] = []; for (let i = 0; i < 46; i++) { const a = M + MW + .3 + (i * .618 % 1) * (TAU - 2 * MW - .6), t = .08 + (i * .382 % 1) * .62, P = skin(a, t, false), c = ['#7fe0c4', '#8fd0f0', '#b9a4ff', '#a8efb8', '#f0f4e8'][i % 5], k = 1 - .012; b.use('plain', c, { rough: .12, v: .08 }); b.push(P[0] * k, P[1], P[2] * k, a, 0, i); b.blob(.1 + .05 * (i % 3), .07 + .03 * (i % 2), .06, 0, 0, 0, { d: 2, amp: .1, cuts: 2 }); b.pop(); chips.push([[P[0] * .97, P[1], P[2] * .97], rgb(c) as unknown as number[]]) }

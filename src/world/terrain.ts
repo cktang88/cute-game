@@ -36,6 +36,8 @@ ${GROUND_GLSL}
 ${CONTACT_GLSL}
 float tHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float tN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(tHash(i), tHash(i+vec2(1,0)), f.x), mix(tHash(i+vec2(0,1)), tHash(i+vec2(1,1)), f.x), f.y); }
+// short straight strokes lying every way, one to a cell: fallen needles
+float needles(vec2 p){ vec2 i = floor(p), f = fract(p) - .5; float a = tHash(i) * 3.1416, b = tHash(i + 37.); vec2 t = vec2(cos(a), sin(a)); f -= (vec2(b, tHash(i + 71.)) - .5) * .3; vec2 q = vec2(dot(f, t), dot(f, vec2(-t.y, t.x))); return smoothstep(.055, .025, abs(q.y)) * smoothstep(.42, .36, abs(q.x)) * (.45 + .55 * b); }
 float tF(vec2 p){ return tN(p) * .55 + tN(p * 2.1 + 3.) * .28 + tN(p * 4.3 + 9.) * .17; }
 // two offset, turned copies blended by slow noise: the tile never shows
 vec4 det(vec2 uv, float l, vec2 dx, vec2 dy){
@@ -55,7 +57,14 @@ vec4 planes(vec3 p, out float tone){ vec3 i = floor(p - .5), f = p - i; float a 
 float seg(vec2 p, vec2 a, vec2 b){ p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.)); }
 bool upperBed(vec2 p){ return p.x > 118. && dot(p - vec2(133.2, -125.4), vec2(-.33, .944)) < 0. && min(min(seg(p, vec2(262, -120), vec2(222, -140)), seg(p, vec2(222, -140), vec2(184, -128))), min(seg(p, vec2(184, -128), vec2(156, -134)), seg(p, vec2(156, -134), vec2(132, -122)))) < 11.; }
 //WIDEGLSL
-vec3 tNrm; float tRough, tAO, tCaus, tFilm = 0.;
+vec3 tNrm; float tRough, tAO, tCaus, tFilm = 0., tSnow = 0., tTrod = 0.;
+#ifdef WIDE
+/** Height of the snow's own skin, metres: soft heaps, and low ridges the wind has drawn across them. */
+float snowSkin(vec2 p){ vec2 q = vec2(dot(p, vec2(.86, .51)), dot(p, vec2(-.51, .86))); float w = tN(q * vec2(.9, .28) + 7.), a = tN(q * vec2(2.6, .55) + w * 1.6 + 19.); return .24 * tN(p * .42 + 3.) + .13 * w + .075 * a * a + .012 * tN(p * 7.); }
+/** Glitter: single flakes that lie fixed in the world. Each has a tilt of its own and lights up slowly as one passes, so it neither swims nor flickers; far off, fewer and larger ones stand for many. */
+float glint(vec2 p, vec3 H, float dist){ float o = log2(max(dist * .0034, .011)), o0 = floor(o), f = o - o0, s = 0.; for (int k = 0; k < 2; k++){ float c = exp2(o0 + float(k)); vec2 q = p / c, i = floor(q); i = mod(i, 4096.); float r = aHash(i + .5); if (r < .62) continue; float r1 = aHash(i + 17.3), r2 = aHash(i + 53.9);
+  vec2 d = fract(q) - vec2(.3 + .4 * r1, .3 + .4 * r2); vec3 n = normalize(vec3((r1 - .5) * 1.5, 1., (r2 - .5) * 1.5)); s += smoothstep(.27, .08, length(d)) * smoothstep(.945, .995, dot(n, H)) * (r - .52) * 2.1 * (k == 0 ? 1. - f : f); } return s; }
+#endif
 void tLayer(inout vec3 c, inout vec2 n, inout float h, vec3 col, vec4 d, float w, float str){ // height-aware blend keeps edges crisp and natural
   float a = smoothstep(.32, .68, w + (d.z - h) * .55 * (1. - abs(w * 2. - 1.)) ); c = mix(c, col, a); n = mix(n, (d.xy * 2. - 1.) * str, a); h = mix(h, d.z, a); }
 vec3 terrainAlbedo(){
@@ -117,9 +126,9 @@ vec3 terrainAlbedo(){
   #endif
   #ifdef WIDE
   // ---- the floor of the old forest: years of red needles, a root under them here and there, moss in cushions on top
-  float oldK = smoothstep(.55, .9, vLa.z) * (1. - smoothstep(.15, .7, g.a + (m2 - .5) * .5)) * (1. - dirt * smoothstep(2.3, 1.3, path + (m2 - .5) * .9)) * step(.5, wet);
-  if (oldK > .01){ vec4 d = det(p * .62, 1., dx * .62, dy * .62); vec2 nq = p + (vec2(m2, m3) - .5) * .8; float na = tN(vec2(dot(nq, vec2(.8, .6)) * 46., dot(nq, vec2(-.6, .8)) * 5.)), nb = tN(vec2(dot(nq, vec2(-.35, .94)) * 41., dot(nq, vec2(.94, .35)) * 4.6)), nd = mix(.5, max(na, nb), smoothstep(26., 7., dist));
-    vec3 s = mix(vec3(.085, .048, .034), vec3(.235, .132, .078), nd * .75 + d.w * .3); s = mix(s, vec3(.29, .195, .105), smoothstep(.60, .78, tF(p * .23 + 33.) + (m3 - .5) * .3) * .55); s *= .72 + .5 * m1;
+  float oldK = smoothstep(.18, .5, vLa.z) * (1. - smoothstep(.15, .7, g.a + (m2 - .5) * .5)) * (1. - dirt * smoothstep(2.3, 1.3, path + (m2 - .5) * .9)) * step(.5, wet);
+  if (oldK > .01){ vec4 d = det(p * .8, 4., dx * .8, dy * .8); float hug = smoothstep(15., 4., dist), nd = 0.; if (hug > .0) nd = max(needles(p * 5.2), max(needles(p * 6.1 + 17.3) * .85, needles(p * 7.4 + 41.7) * .7)); nd = mix(.34, nd, hug);
+    vec3 s = mix(vec3(.050, .036, .028), vec3(.098, .068, .048), d.w * .6 + m3 * .4); s = mix(s, vec3(.215, .140, .082), nd * .8); s = mix(s, s * vec3(1.5, 1.42, 1.25) + vec3(.012, .009, .004), smoothstep(.56, .76, tF(p * .23 + 33.) + (m3 - .5) * .3) * .6); s *= .74 + .5 * m1;
     float rt = abs(tF(p * .16 + (m2 - .5) * .16 + 21.) - .5), root = smoothstep(.022, .004, rt) * smoothstep(.45, .6, tF(p * .05 + 4.)); s = mix(s, vec3(.17, .115, .085) * (.7 + .7 * d.w), root * .8);
     float cu = smoothstep(.57, .70, tF(p * .42 + 71.) * .75 + m2 * .35 + root * .12); s = mix(s, mix(vec3(.07, .13, .03), vec3(.21, .30, .075), smoothstep(.3, .8, d.w * .5 + m3 * .5)), cu * .92);
     col = mix(col, s, oldK); n2 = mix(n2, (d.xy * 2. - 1.) * 1.0 * near, oldK); h = mix(h, .4 + .4 * cu, oldK); tRough = mix(tRough, .95, oldK); dirt0 *= 1. - oldK * cu; }
@@ -168,10 +177,10 @@ vec3 terrainAlbedo(){
     float ty = vW.y * 1.15 + tF(p * .09) * 5. + (m2 - .5) * .5, trk = smoothstep(.62, .95, sin(ty * 6.2832) * .5 + .5) * smoothstep(.05, .16, slope) * smoothstep(.35, .6, tF(p * .05 + 13.)) * chk * mid; col *= 1. - .30 * trk; col = mix(col, vec3(.40, .37, .30), trk * .35 * smoothstep(.5, .7, m2)); n2 -= N.xz * trk * .5; }
   rockW *= 1. - smoothstep(.2, .5, vLb.z); rockW *= smoothstep(38., 46., length(p - vec2(122., 313.)));
   // banks in the old forest: moss holds on to anything short of a wall, wet earth and roots show through where it has slid
-  float bankK = smoothstep(.55, .9, vLa.z) * smoothstep(.12, .24, slope);
+  float bankK = smoothstep(.18, .5, vLa.z) * smoothstep(.12, .24, slope);
   if (bankK > .01){ vec2 ax = normalize(N.xz + 1e-4); float k = smoothstep(.3, .7, ax.x * ax.x); vec2 q0 = vec2(p.x, vW.y), q1 = vec2(p.y, vW.y); float run = mix(tN(q0 * vec2(.55, .22) + m2 * .4), tN(q1 * vec2(.55, .22) + 9. + m2 * .4), k), fine = mix(tN(q0 * vec2(3.1, 2.3)), tN(q1 * vec2(3.1, 2.3) + 5.), k);
     float slid = smoothstep(.60, .72, run * .65 + tF(p * .13 + 3.) * .35 + (fine - .5) * .22) * smoothstep(.16, .32, slope); vec4 d = det(p * .62, 1., dx * .62, dy * .62);
-    vec3 mo = mix(vec3(.040, .078, .022), vec3(.165, .235, .058), smoothstep(.25, .8, d.w * .35 + fine * .4 + tF(p * .5) * .3)), ea = mix(vec3(.070, .046, .032), vec3(.18, .118, .076), d.w * .6 + fine * .4); vec3 s = mix(mo, ea, slid); s *= mix(.70, 1.06, smoothstep(.3, .7, run)); col = mix(col, s, bankK); n2 = mix(n2, (d.xy * 2. - 1.) * 1.1 * near + (vec2(fine, tN(p * 2.7)) - .5) * .8, bankK); h = mix(h, .5, bankK); dirt0 *= 1. - bankK; rockW *= 1. - smoothstep(.55, .9, vLa.z) * smoothstep(.62, .5, slope + (m2 - .5) * .12); }
+    vec3 mo = mix(vec3(.040, .078, .022), vec3(.165, .235, .058), smoothstep(.25, .8, d.w * .35 + fine * .4 + tF(p * .5) * .3)), ea = mix(vec3(.070, .046, .032), vec3(.18, .118, .076), d.w * .6 + fine * .4); vec3 s = mix(mo, ea, slid); s *= mix(.70, 1.06, smoothstep(.3, .7, run)); col = mix(col, s, bankK); n2 = mix(n2, (d.xy * 2. - 1.) * 1.1 * near + (vec2(fine, tN(p * 2.7)) - .5) * .8, bankK); h = mix(h, .5, bankK); dirt0 *= 1. - bankK; rockW *= 1. - smoothstep(.18, .5, vLa.z) * smoothstep(.62, .5, slope + (m2 - .5) * .12); }
   #endif
   float up = 0.;
   #ifndef BACKDROP
@@ -261,16 +270,29 @@ vec3 terrainAlbedo(){
   #ifdef WIDE
   sn *= vLa.w; sn = max(sn, smoothstep(.36, .60, vLa.w + (m1 - .5) * .34 + (m2 - .5) * .24) * smoothstep(.56, .80, N.y + (m2 - .5) * .10) * (1. - .55 * (1. - smoothstep(.8, 2.2, path + (m2 - .5)))));
   #endif
-  if (sn > .01){ col = mix(col, SNOW * (.93 + .1 * m3), sn); Nw = normalize(mix(Nw, N, sn * .7)); tRough = mix(tRough, .62, sn); tAO = mix(tAO, 1., sn); n2 *= 1. - sn; }
+  if (sn > .01){ col = mix(col, SNOW * (.93 + .1 * m3), sn); Nw = normalize(mix(Nw, N, sn * .7)); tRough = mix(tRough, .62, sn); tAO = mix(tAO, 1., sn); n2 *= 1. - sn; h = mix(h, .45, sn);
+  #ifdef WIDE
+  tSnow = sn; col *= mix(1., .93 + .14 * tN(p * 46.) * tN(p * 21. + 9.) * 2., sn * smoothstep(9., 3., dist)); if (dist < 90.){ float e = max(.05, dist * .004), s0 = snowSkin(p); n2 -= vec2(snowSkin(p + vec2(e, 0.)) - s0, snowSkin(p + vec2(0., e)) - s0) / e * sn * smoothstep(90., 45., dist) * (1. - prn.z); }
+  #endif
+  }
   tAO *= 1. - .55 * ct.x * ct.x;
   #ifdef WIDE
-  { float so = max(max(sandK, mudK), sn); n2 += prn.xy * so; col *= mix(vec3(1.), mix(vec3(prn.w), mix(vec3(.62, .74, .92), vec3(1.), prn.w) * mix(vec3(1.), vec3(.80, .88, .98), prn.z), sn), so); tAO *= mix(1., prn.w, so * .6); }
+  tTrod = prn.z; { float so = max(max(sandK, mudK), sn); n2 += prn.xy * so; col *= mix(vec3(1.), mix(vec3(prn.w), mix(vec3(.62, .74, .92), vec3(1.), prn.w) * mix(vec3(1.), vec3(.80, .88, .98), prn.z), sn), so); tAO *= mix(1., prn.w, so * .6); }
   #endif
   #ifdef SHORE
   { float so = max(smoothstep(.3, .7, sh), dirt0) * (1. - rockW) * step(0., wet) * smoothstep(.85, .5, wet) * step(dist, 40.); if (so > .01){ vec4 pr = printAt(p, (cameraPosition - vW) / max(dist, .01), uAtmos[0].xyz, .06, dist); n2 = n2 * (1. - .6 * pr.z * so) + pr.xy * so; col *= mix(1., pr.w * (1. - .18 * pr.z), so); tAO *= mix(1., pr.w, so * .6); } }
   #endif
   tNrm = normalize(Nw + vec3(n2.x, 0., n2.y) * smoothstep(.1, .5, Nw.y)); tAO *= mix(1., .62 + .5 * smoothstep(.05, .6, h), near * (1. - rockW) * .8);
   return col;
+}`
+/** Snow is not white. Light enters it and comes out again further on: lit faces are cream (apricot under a low sun), what turns away goes blue-violet by itself, hollows keep some blue light, and white is left to the glitter. */
+const SNOW_LIGHT = /* glsl */`
+if (tSnow > .01){ vec3 snL = uAtmos[0].xyz, snV = normalize(cameraPosition - vW); float snD = distance(cameraPosition, vW), snN = dot(tNrm, snL), snA = max(dot(diffuseColor.rgb, vec3(.333)), .01), snS = dot(reflectedLight.directDiffuse, vec3(.333)) / snA, day = 1. - uAtmos[4].w;
+  float snF = smoothstep(-.10, 1.05, snN); vec3 snK = mix(vec3(.56, .64, .96), vec3(1.0, .965, .90), smoothstep(.15, .66, snN)) * mix(.42, 1.10, snF);
+  reflectedLight.directDiffuse *= mix(vec3(1.), mix(vec3(1.), snK, day), tSnow);
+  vec3 snI = reflectedLight.indirectDiffuse; float snG = dot(snI, vec3(.2126, .7152, .0722)); snI = mix(snI, snG * mix(vec3(.98, 1.0, 1.10), vec3(.84, .93, 1.38), day), .82) * (.72 + .45 * max(dot(tNrm, vec3(0., 1., 0.)), 0.)); snI += snI * vec3(-.10, .05, .35) * tTrod;
+  reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, snI, tSnow);
+  float snQ = glint(vW.xz, normalize(snV + snL), snD) * (1. - .8 * tTrod) * smoothstep(60., 25., snD); reflectedLight.directSpecular += snQ * tSnow * vec3(1., .97, .92) * (.25 + 2.2 * snS) * mix(2.4, 3.4, day);
 }`
 /** `prop`: for loose boulders, which use their own normals instead of the land's. */
 export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff = false, wide = false) {
@@ -292,7 +314,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(tNrm, 0.)).xyz);')
       .replace('#include <emissivemap_fragment>', wide ? '#include <emissivemap_fragment>\nif (tFilm > .01){ vec3 V = normalize(cameraPosition - vW), Nf = normalize(tNrm * vec3(.25, 1., .25)), R = reflect(-V, Nf); R.y = abs(R.y) + .01; float F = .03 + .97 * pow(1. - max(dot(Nf, V), 0.), 5.); diffuseColor.rgb *= 1. - F * tFilm; totalEmissiveRadiance += skyAll(normalize(R)) * F * tFilm; }' : '#include <emissivemap_fragment>')
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= tAO; reflectedLight.directDiffuse *= mix(1., tAO, .35) * (1. + tCaus); reflectedLight.indirectSpecular *= tAO;')
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= tAO; reflectedLight.directDiffuse *= mix(1., tAO, .35) * (1. + tCaus); reflectedLight.indirectSpecular *= tAO;' + (wide ? SNOW_LIGHT : ''))
   }
   m.customProgramCacheKey = () => m.name
   return m
