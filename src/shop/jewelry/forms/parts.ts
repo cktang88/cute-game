@@ -12,6 +12,10 @@ export const flat = new THREE.Matrix4().makeRotationX(Math.PI / 2)
 /** A french wire: over, down behind, and an eye at the front with a grain collar. The hole in the ear is `s.lobe`. Returns the eye. */
 export function hook(s: Smith, x: number, y: number, k = 1) {
   const r = 0.0085, q = (a: number, b: number, z: number) => V(x + a * k, y + b * k, z * k); s.lobe = q(0, 0.17, -0.02)
+  if (s.worn) { // the wire is behind the ear: what is seen is a gold button at the hole, and the drop close below it
+    const h = y + 0.095; s.lobe = V(x, h, -0.012); s.bead(V(x, h, 0), 0.036); s.grains(circle(12, t => V(x + Math.cos(t) * 0.037, h + Math.sin(t) * 0.037, 0.004)), 0.0085, true)
+    s.wire([V(x, h, -0.075), V(x, h, 0), V(x, h - 0.045, 0.012), V(x, y + 0.016, 0)], 0.0115, { seg: 18, wood: true }); s.bead(V(x, y + 0.0265, 0.0015), 0.0125); const e = V(x, y, 0); s.eye(e, F, EYE, 0.0052); return e
+  }
   s.wire([q(0, 0.016 / k, 0), q(0, 0.09, 0.022), q(0, 0.155, 0.018), q(0, 0.185, -0.02), q(0, 0.15, -0.062), q(0, 0.05, -0.075), q(0, 0.0, -0.092)], r, { seg: 40, wood: true })
   s.grains(circle(14, t => V(x + Math.cos(t) * 0.0105, y + 0.034, 0.004 + Math.sin(t) * 0.0105)), 0.0048, true); s.bead(V(x, y + 0.0265, 0.0015), 0.0105); const e = V(x, y, 0); s.eye(e, F, EYE, 0.0046); return e
 }
@@ -23,7 +27,7 @@ export const wide = (s: Smith, st: Stone, r: number) => Math.max(...[-1.1, -0.8,
 export function top(s: Smith, st: Stone, r: number, y: number, o: { lugs?: number[]; stubs?: number[]; L?: number } = {}) { const k = s.set(st, V(0, y, over(s, st, r)), F, r, V(0, 1, 0), { back: true, lugs: o.lugs, stubs: o.stubs, eye: EYE }); post(s, V(0, y, 0), o.L, r * 0.44); return k }
 /** A post with a scroll nut on it, straight back from `p`, a point on the back of the piece. */
 export function post(s: Smith, p: THREE.Vector3, L = 0.17, pad = 0.022) {
-  s.posted = true; s.lobe = V(p.x, p.y, p.z - 0.05); const z = p.z - 0.105
+  s.posted = true; s.lobe = V(p.x, p.y, p.z - (s.worn ? 0.016 : 0.05)); if (s.worn) L = Math.min(L, 0.08); const z = p.z - 0.105
   s.wire([V(p.x, p.y, p.z), V(p.x, p.y, p.z - L)], 0.0075, { seg: 6, wood: true }); s.put(new THREE.CylinderGeometry(Math.max(0.02, pad), Math.max(0.018, pad * 0.94), 0.0125, 28).rotateX(UP).translate(p.x, p.y, p.z + 0.0013), WOOD[0])
   if (s.worn) return // the nut is on the other side of the ear
   s.put(new THREE.CylinderGeometry(0.019, 0.019, 0.006, 24).rotateX(UP).translate(p.x, p.y, z), WOOD[0])

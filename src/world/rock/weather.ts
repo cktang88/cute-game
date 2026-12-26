@@ -12,25 +12,25 @@ export function noise3(x: number, y: number, z: number) {
   const e = (p: number, q: number) => { const s = hash(i, p, q); return s + (hash(i + 1, p, q) - s) * u }, f = (q: number) => { const s = e(j, q); return s + (e(j + 1, q) - s) * v }, g = f(k); return g + (f(k + 1) - g) * w
 }
 export interface Mass { cuts: Cut[]; at: V3[]; faces: { n: V3; ids: number[] }[]; c: V3; lo: V3; hi: V3; /** half of the smallest side */ s: number; /** upper side, filled in as it is asked for */ map: Float32Array; nx: number; nz: number; step: number; hatch: number[]; /** 1 as worn as the cliffs, more for firmer edges and flatter faces */ firm: number }
-/** Read when a stone is first looked at. */
-export const wear = { firm: 1 }
+/** Read when a stone is first looked at. `hard`: ?stone=hard in the address, straighter breaks and flatter faces, there to be compared; the workers are told. */
+export const wear = { firm: 1, hard: typeof location !== 'undefined' && /[?&]stone=hard/.test(location.search ?? '') }
 const known = new WeakMap<Cut[], Mass>()
 export function mass(cuts: Cut[]): Mass {
   let m = known.get(cuts); if (m) return m
   const { at, faces } = hull(cuts, .01), lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9]; for (const p of at) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]) }
   const c: V3 = [0, 0, 0]; for (const p of at) for (let k = 0; k < 3; k++) c[k] += p[k] / at.length
   const s = Math.min(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, step = clamp(s * .20, .12, .28), nx = Math.ceil((hi[0] - lo[0]) / step) + 3, nz = Math.ceil((hi[2] - lo[2]) / step) + 3
-  known.set(cuts, m = { firm: wear.firm, at, faces, cuts, c, lo, hi, s, step, nx, nz, map: new Float32Array(nx * nz).fill(NaN), hatch: cuts.map(q => q.d - q.n[0] * c[0] - q.n[1] * c[1] - q.n[2] * c[2]) }); return m
+  known.set(cuts, m = { firm: wear.hard ? Math.max(1.8, wear.firm * .55 + 1.45 * +(wear.firm === 1)) : wear.firm, at, faces, cuts, c, lo, hi, s, step, nx, nz, map: new Float32Array(nx * nz).fill(NaN), hatch: cuts.map(q => q.d - q.n[0] * c[0] - q.n[1] * c[1] - q.n[2] * c[2]) }); return m
 }
-/** How the rock has broken: rough blocks, each standing out by its own amount and with a tilted face of its own, a soft shoulder where one meets the next, and here and there the joint between them weathered open. */
+/** How the rock has broken: rough blocks, each standing out by its own amount and with a tilted face of its own, a shoulder where one meets the next, and here and there the joint between them weathered open. */
 let bOut = 0, bJoint = 0, bRim = 0
 function blocks(x: number, y: number, z: number, open: number) {
-  const wx = noise3(x * .55 + 3, y * .55, z * .55) - .5, wy = noise3(x * .45 + 40, y * .45, z * .45) - .5, wz = noise3(x * .55, y * .55 + 77, z * .55) - .5; y += wy * 1.05 + x * .13 - z * .09; x += wx * 1.05 + y * .12; z += wz * 1.05 - y * .10
+  const wx = noise3(x * .55 + 3, y * .55, z * .55) - .5, wy = noise3(x * .45 + 40, y * .45, z * .45) - .5, wz = noise3(x * .55, y * .55 + 77, z * .55) - .5; const H = wear.hard; if (H) { y += wy * .34 + x * .10 - z * .06; x += wx * .50 + y * .10; z += wz * .50 - y * .08 } else { y += wy * 1.05 + x * .13 - z * .09; x += wx * 1.05 + y * .12; z += wz * 1.05 - y * .10 }
   const i = Math.floor(x), j = Math.floor(y); let one = 1e9, two = 1e9, a1 = 0, a2 = 0
   for (let b = j - 1; b <= j + 1; b++) { const sx = hash(b, 5, 1), sz = hash(b, 9, 2), I = Math.floor(x + sx), K = Math.floor(z + sz) // each course sits off the one below, as broken beds do
-    for (let a = I - 1; a <= I + 1; a++) for (let c = K - 1; c <= K + 1; c++) { const h1 = hash(a, b, c), h2 = hash(a + 91, b, c), h3 = hash(a, b + 57, c), dx = x + sx - a - .22 - .56 * h1, dy = y - b - .28 - .44 * h2, dz = z + sz - c - .22 - .56 * h3, d = Math.sqrt(Math.sqrt(dx * dx * dx * dx + dy * dy * dy * dy + dz * dz * dz * dz))
+    for (let a = I - 1; a <= I + 1; a++) for (let c = K - 1; c <= K + 1; c++) { const h1 = hash(a, b, c), h2 = hash(a + 91, b, c), h3 = hash(a, b + 57, c), dx = x + sx - a - .22 - .56 * h1, dy = y - b - .28 - .44 * h2, dz = z + sz - c - .22 - .56 * h3, d = H ? Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) + .12 * (Math.abs(dx) + Math.abs(dy) + Math.abs(dz)) : Math.sqrt(Math.sqrt(dx * dx * dx * dx + dy * dy * dy * dy + dz * dz * dz * dz))
       if (d < two) { const v = (hash(a, b, c + 33) - .5) * 1.0 + (h2 - .5) * .9 * dx + (h3 - .62) * .9 * dy + (h1 - .5) * .9 * dz; if (d < one) { two = one; a2 = a1; one = d; a1 = v } else { two = d; a2 = v } } } }
-  const g = two - one, w = .5 + .5 * smooth(0, .22, g); bOut = a1 * w + a2 * (1 - w); bJoint = Math.exp(-(g * g) / .010) * open; bRim = Math.exp(-((g - .26) ** 2) / .012) * (a1 > a2 ? 1 : .15)
+  const g = two - one, w = .5 + .5 * smooth(0, H ? .07 : .22, g); bOut = a1 * w + a2 * (1 - w); bJoint = Math.exp(-(g * g) / .010) * open; bRim = Math.exp(-((g - .26) ** 2) / .012) * (a1 > a2 ? 1 : .15)
 }
 /** One bedding for the whole cliff: hard beds stand out, soft ones draw back, on through every stone alike. */
 function bedding(x: number, y: number, z: number): [number, number] {
@@ -59,7 +59,7 @@ let gone = 0, dark = 0, rub = 0
 /** Distance from the middle to the skin in a direction. After it, `gone` says how much of a corner is worn off here and `dark` how deep the crease is. */
 function reach(m: Mass, dx: number, dy: number, dz: number) {
   let most = 0; const t: number[] = []; for (let i = 0; i < m.cuts.length; i++) { const n = m.cuts[i].n, v = (n[0] * dx + n[1] * dy + n[2] * dz) / Math.max(m.hatch[i], .01); if (v > 0) { t.push(v); if (v > most) most = v } }
-  const x = m.c[0] + dx / most, y = m.c[1] + dy / most, z = m.c[2] + dz / most, p = (22 + 44 * smooth(.35, .75, noise3(x * .5 + 31, y * .5, z * .5))) * m.firm; let sum = 0; for (const v of t) { const q = v / most; if (q > .5) sum += Math.pow(q, p) }
+  const x = m.c[0] + dx / most, y = m.c[1] + dy / most, z = m.c[2] + dz / most, p = (wear.hard ? 2 : 1) * (22 + (wear.hard ? 30 : 44) * smooth(.35, .75, noise3(x * .5 + 31, y * .5, z * .5))) * m.firm; let sum = 0; for (const v of t) { const q = v / most; if (q > .5) sum += Math.pow(q, p) }
   const r = Math.pow(sum, -1 / p); gone = 1 - r; const k = Math.min(m.s * .30, .62) / m.firm, f = clamp(1.7 / m.s, 1, 3.2), w = relief(x, y, z, f); dark = w.dark; rub = w.rim; let back = 0; const great = smooth(1.05, 1.6, m.s); if (great > 0) { back = ledge(x, y, z, m) * great; rub = Math.max(rub, lip * great) }
   return Math.max(.2 / most, r * 1.05 / most + w.out * k * (1 - .35 * great) + back)
 }

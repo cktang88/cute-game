@@ -26,7 +26,7 @@ import { bit, fade, wait } from './pell.ts'
 import { BOXED, BYE, DAYS, DONE, FOUND, GIVEN, HOBDAY, LETTER, MEET, MEET_AFTER, NETTLE_TOLD, NEXT, type Next, PAGE, SABLE_MAP, SIGNS, SLIP, WHITES, type White } from './people/hobday.ts'
 import type { Villager } from './people/types.ts'
 import { did, rolling, S } from './state.ts'
-import { news, speak, talking, tete } from './talk.ts'
+import { LEFT, news, speak, talking, tete } from './talk.ts'
 
 /** The road there is open. Until then nobody sends you, and nobody mentions him. */
 const open = () => WIDE && OPEN.has('elderwood')
@@ -86,7 +86,7 @@ async function talk() {
       const D = Math.floor(c.clock.day), n = T['hb-n'] ?? 0, y = BYE[c.clock.hour > 19 || c.clock.hour < 5 ? 1 : 0]; await tete(c, b, async say => { if (T['hb-day'] !== D) { T['hb-day'] = D; T['hb-n'] = n + 1; await bit(say, DAYS[n % DAYS.length]) } await say(['Good. You are on time. There is no time that you would not be.'], [y[0]]); await say([y[1]]) })
     } else await tete(c, b, async say => { await say([NEXT[next()](COUNT[3 - drawn()], where())]) })
     c.save.write()
-  } finally { busy = false }
+  } catch (e) { if (e !== LEFT) throw e; void b.rig?.act('wave') } finally { busy = false }
 }
 const COUNT = ['None is', 'One is', 'Two are', 'All three are']
 

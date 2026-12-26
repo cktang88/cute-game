@@ -71,7 +71,8 @@ export class Hud {
   private said = new Map<HTMLElement, number>()
   /** A place sign is up or about to be: an arriving letter waits for it, and it for the letter. */
   get signing() { return !!this.bannerEl || this.banners.length > 0 }
-  banner(title: string, sub?: string) { this.banners.push([title, sub]) }
+  /** While riding nothing covers the view or the driver's words: the sign of where one gets out is the one that is shown. */
+  banner(title: string, sub?: string) { if (this.ctx.player.carried) this.banners.length = 0; this.banners.push([title, sub]) }
   private showBanner([title, sub]: [string, string?]) {
     const p = POIS.find(q => q.name === title), far = LANDS.find(l => l.name === title), pic = p?.id ?? (far ? 'land-' + far.id : ''), art = hasLabel(pic), n = p ? journal.placeCount() : 0, e = el('div', 'banner' + (art ? ' art' : ''))
     const letters = title.split(' ').map(w => `<span class="w">${[...w].map(c => `<i>${esc(c)}</i>`).join('')}</span>`).join(' ')
@@ -123,7 +124,7 @@ export class Hud {
     return this.edge
   }
   private inWay: DOMRect[] = []; private look = 0
-  private pin = el('div', 'here', uiIcon('lead')); private pinT = 0; private pinWay: DOMRect[] = []; private pinAt: THREE.Vector3 | null = null; private pinOf: Interactable | null = null
+  private pin = el('div', 'hud-flame', uiIcon('lead')); private pinT = 0; private pinWay: DOMRect[] = []; private pinAt: THREE.Vector3 | null = null; private pinOf: Interactable | null = null
   /** "Here" is said on the thing itself: within twelve metres of what is followed, where the light in the world has gone out, a small flame stands over it, or at the edge it lies behind. */
   private point(dt: number) {
     const c = this.ctx, l = leads.now, s = l?.spot
@@ -140,11 +141,11 @@ export class Hud {
   private yields(on: boolean) {
     const cards = on ? [this.bannerEl, this.hint.classList.contains('on') ? this.hint : null, ...this.toasts.children, ...this.ticker.children, ...this.ctx.ui.root.querySelectorAll(':scope > .arrival.on, :scope > .deck.on, :scope > .shall.on')].filter((e): e is Element => !!e) : []
     const p = cards.length ? [...this.prompt.children].map(e => e.getBoundingClientRect()).filter(r => r.width) : [], now = cards.filter(e => { const r = e.getBoundingClientRect(); return p.some(q => r.left < q.right + 4 && r.right > q.left - 4 && r.top < q.bottom + 4 && r.bottom > q.top - 4) })
-    for (const e of this.gave) if (!now.includes(e)) e.classList.remove('yield'); for (const e of now) e.classList.add('yield'); this.gave = now
+    for (const e of this.gave) if (!now.includes(e)) e.classList.remove('hud-yield'); for (const e of now) e.classList.add('hud-yield'); this.gave = now
   }
   /** Everything on screen just now that a prompt must keep clear of: notices, cards, the bar, the corner map, whatever other parts of the game put there, and the thumb's buttons. */
   private lying() {
-    const W = innerWidth, H = innerHeight, seen = (e: Element) => { if (e.classList.contains('out')) return false; if (e.classList.contains('yield')) return true; const r = e.getBoundingClientRect(); return r.width > 12 && r.height > 8 && !(r.width > W * 0.92 && r.height > H * 0.5) && +getComputedStyle(e).opacity > 0.15 }
+    const W = innerWidth, H = innerHeight, seen = (e: Element) => { if (e.classList.contains('out')) return false; if (e.classList.contains('hud-yield')) return true; const r = e.getBoundingClientRect(); return r.width > 12 && r.height > 8 && !(r.width > W * 0.92 && r.height > H * 0.5) && +getComputedStyle(e).opacity > 0.15 }
     const own = [...this.ctx.ui.root.children].filter(e => e !== this.prompt && e !== this.pin && e !== this.toasts && e !== this.ticker && !e.matches('.stage, .panel, .dlg, .title, .homeward:not(.on)'))
     return [...own, ...this.toasts.children, ...this.ticker.children, ...(this.bannerEl ? [this.bannerEl] : []), ...document.querySelectorAll('.tc-b')].filter(seen)
   }
@@ -172,13 +173,13 @@ export class Hud {
     const root = document.documentElement; root.classList.toggle('exploring', this.quiet < 0 && !touch)
     let spare = this.rows.size - (innerHeight / zoom < 620 ? 3 : 5); for (const r of this.rows.values()) if (spare-- > 0) r.t = 0 // the oldest make room
     const pan = c.ui.openPanel ? document.querySelector('#ui > .panel')?.getBoundingClientRect() : null, under = (t: HTMLElement) => { if (!pan || t.classList.contains('warn')) return false; const r = t.getBoundingClientRect(); return r.left < pan.right && r.right > pan.left && r.top < pan.bottom && r.bottom > pan.top }
-    for (const [t, left] of this.said) if (t.classList.toggle('waits', under(t))) continue /* half of it would be behind the panel: it is said when that closes */; else if (left - dt > 0) this.said.set(t, left - dt); else { this.said.delete(t); t.classList.add('out'); setTimeout(() => t.remove(), 300) }
+    for (const [t, left] of this.said) if (t.classList.toggle('hud-waits', under(t))) continue /* half of it would be behind the panel: it is said when that closes */; else if (left - dt > 0) this.said.set(t, left - dt); else { this.said.delete(t); t.classList.add('out'); setTimeout(() => t.remove(), 300) }
     for (const [k, r] of this.rows) if ((r.t -= dt) < 0) { this.rows.delete(k); r.e.classList.add('out'); setTimeout(() => r.e.remove(), 300) }
     this.hints(dt); if (this.hint.classList.contains('on')) this.clearHint()
     if (this.bannerEl && (this.bannerAge += dt) > (settings.reducedMotion ? 1.2 : 1.9)) this.bannerEl.classList.add('kept') // seen: now it gets out of the view's way
-    if (homeward.away && this.bannerEl) this.bannerT = 0 // the sign of a place one has left
+    if ((homeward.away || c.player.carried) && this.bannerEl) this.bannerT = 0 // the sign of a place one has left
     if (this.bannerEl) { if ((this.bannerT -= dt) < 0) { const b = this.bannerEl; this.bannerEl = null; b.classList.add('out'); setTimeout(() => b.remove(), 700); this.bannerT = 0.8 } }
-    else if (this.banners.length && (this.bannerT -= dt) < 0 && !c.input.locked && !document.querySelector('.arrival.on')) this.showBanner(this.banners.shift()!)
+    else if (this.banners.length && (this.bannerT -= dt) < 0 && !c.input.locked && !c.player.carried && !document.querySelector('.arrival.on')) this.showBanner(this.banners.shift()!)
     this.point(dt)
     // prompt, by the thing itself
     const cur = interaction.current, on = !!cur && !!interaction.label && !c.input.locked

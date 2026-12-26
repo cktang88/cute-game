@@ -83,3 +83,21 @@ test('the chosen task stays: through short supplies, an hour away, a mark on the
   l.follow(null); assert.equal(now(), null); pin = true; l.follow('pin'); pin = false; assert.equal(now(), null)
   l.follow('baking'); over = true; assert.equal(now(), 'footbridge'); assert.equal(l.auto, true)
 })
+
+test('showing a letter on the map keeps its identity at a shared board', async () => {
+  const { leads } = await start()
+  const board = { x: 1, z: 2 }
+  assert.equal(leads.forMap(board).id, 'board')
+  assert.equal(leads.forMap({ ...board, lead: 'fishing' }).id, 'fishing')
+  assert.equal(leads.now.id, 'board', 'opening a map must not change what is followed')
+  leads.follow('fishing')
+  assert.equal(leads.forMap({ ...board, lead: 'board' }).id, 'board')
+  assert.equal(leads.now.id, 'fishing')
+})
+
+test('a hidden or moved letter does not select an unrelated marker', async () => {
+  const { leads } = await start()
+  assert.equal(leads.forMap({ x: 1, z: 2, lead: 'footbridge' }), undefined)
+  assert.equal(leads.forMap({ x: 10, z: 2, lead: 'fishing' }), undefined)
+  assert.equal(leads.forMap({ x: 10, z: 2 }), undefined)
+})

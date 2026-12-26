@@ -66,16 +66,19 @@ export function sidePage(side: HTMLElement, sel: Sel, again: (s?: Sel) => void) 
 export function movePin(p: Pin, x: number, z: number) { const on = goalIs(p); p.x = +x.toFixed(1); p.z = +z.toFixed(1); if (on) goTo(p.x, p.z, pinName(p)); ctx.audio.play('pin') }
 
 // ------------------------------------------------------------------ on the corner map
-let host: HTMLElement, goal: HTMLElement, arrow: HTMLElement, dist: HTMLElement; const pool: HTMLElement[] = [], keys: string[] = []
-export function miniSetup(m: HTMLElement) { host = m; goal = el('div', 'mm now', `<u></u><span></span>`); arrow = goal.querySelector('u')!; dist = el('div', 'mm-far num'); m.append(goal, dist) }
+let host: HTMLElement, goal: HTMLElement, arrow: HTMLElement, dist: HTMLElement, by: HTMLElement; const pool: HTMLElement[] = [], keys: string[] = []
+export function miniSetup(m: HTMLElement) { host = m; goal = el('div', 'mm now', `<u></u><span></span>`); arrow = goal.querySelector('u')!; dist = el('div', 'mm-far num'); by = el('div', 'mm-by'); m.append(goal, dist, by) }
 /** `at(x, z)` gives pixels from the middle; R is how far the rim is. */
 export function miniMarks(at: (x: number, z: number) => [number, number], R: number) {
   let n = 0; const p = ctx.player.position
   const small = (x: number, z: number, key: string, html: string, rim: boolean) => { let [a, b] = at(x, z); const l = Math.hypot(a, b), off = l > R; if (off && !rim) return; if (off) { a *= R / l; b *= R / l }
-    let e = pool[n]; if (!e) { pool.push(e = el('div', 'mm')); host.insertBefore(e, goal) } const k = key + (off ? ' off' : ''); if (keys[n] !== k) { keys[n] = k; e.className = 'mm ' + k; e.innerHTML = html } e.style.display = ''; e.style.transform = `translate(${a.toFixed(1)}px,${b.toFixed(1)}px)`; n++ }
+    let e = pool[n]; if (!e) { pool.push(e = el('div', 'mm')); host.insertBefore(e, goal) } const c = key + (off ? ' off' : ''), k = c + html; if (keys[n] !== k) { keys[n] = k; e.className = 'mm ' + c; e.innerHTML = html } e.style.display = ''; e.style.transform = `translate(${a.toFixed(1)}px,${b.toFixed(1)}px)`; n++ }
   for (const q of state.pins) if (!goalIs(q)) small(q.x, q.z, 'pn p' + q.i, pinArt(q.i), false)
   const now = settings.guide === 'off' && leads.now?.id !== 'pin' ? null : leads.now
-  for (const l of shownLeads()) if (l !== now) { const w = where(l.spot); if (w) small(w.x, w.z, l.state, uiIcon(l.state === 'new' ? 'letter' : 'lead'), true) }
+  // the one flame is what is followed. Other jobs are a picture where they are, once that is on the map, and the nearest says its name
+  const g = now ? where(now.spot) : null, near = shownLeads().flatMap(l => { const w = l !== now && !l.step?.short ? where(l.spot) : null; return w && !(g && Math.hypot(w.x - g.x, w.z - g.z) < 5) ? [{ l, w, d: Math.hypot(w.x - p.x, w.z - p.z) }] : [] }).sort((a, b) => a.d - b.d), said: { x: number; z: number }[] = []; let name = ''
+  for (const { l, w, d } of near) { if (said.some(q => Math.hypot(q.x - w.x, q.z - w.z) < 7)) continue; small(w.x, w.z, `job ${l.state}`, uiIcon(l.state === 'new' ? 'letter' : 'star'), false); if (!said.length && d < 26) name = l.title; said.push(w) }
+  if (by.textContent !== name) by.textContent = name
   for (let i = n; i < pool.length; i++) pool[i].style.display = 'none'
   const w = now ? where(now.spot) : null; goal.style.display = w ? '' : 'none'; if (!w) { dist.textContent = ''; return }
   let [a, b] = at(w.x, w.z); const l = Math.hypot(a, b), off = l > R, d = Math.hypot(w.x - p.x, w.z - p.z); if (off) { a *= R / l; b *= R / l }

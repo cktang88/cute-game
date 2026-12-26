@@ -1,6 +1,8 @@
 /** Take one, leave one: a roofed shelf on two posts at Saltings Cross. Somebody has put something on it every morning, with a note. What you leave there is gone the next day, and thanked for by name. */
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
+import { Batch } from '../../explore/kit.ts'
+import { uber } from '../../explore/material.ts'
 import { part, timber, type Part, type V3 } from './drift.ts'
 import { wideHeight } from './ground.ts'
 
@@ -45,12 +47,14 @@ export function createShelf(ctx: Ctx, wood: Part) {
   board(at(-0.72, 0.88, 0), at(0.72, 0.89, 0), 0.03, 1, 0.61); board(at(-0.72, 0.88, 0.13), at(0.73, 0.88, 0.13), 0.06, 0.4, 0.33); board(at(-0.7, 0.89, -0.03), at(0.71, 0.89, -0.03), 0.075, 0.33, 0.47); board(at(-0.71, 0.88, 0.26), at(0.7, 0.89, 0.26), 0.06, 0.4, 0.71)
   for (const h of [1.05, 1.2, 1.36]) board(at(-0.62, h, -0.15), at(0.62, h + 0.01, -0.15), 0.02, 1, h)
   for (let i = 0; i < 4; i++) for (const s of [1, -1]) board(at(-0.86 + 0.02 * i, 1.93 - i * 0.075, s * (0.05 + i * 0.105) + 0.02), at(0.86 - 0.015 * i, 1.93 - i * 0.075, s * (0.05 + i * 0.105) + 0.02), 0.07 - 0.004 * i, 0.62, i * 0.17 + s)
+  { // painted boards on the roof: from the road it must not be a bench
+    const b = new Batch(9620); b.push(x, y, z, yaw); for (const s of [1, -1]) for (let i = 0; i < 4; i++) { b.use('wood', i % 2 ? '#b5382c' : '#c4473a', { v: 0.05 }); b.box(1.86, 0.028, 0.15, 0, 2.0 - i * 0.075, s * (0.06 + i * 0.108) + 0.02, 0, s * 0.62, 0, 0.008, 0.004) } b.use('wood', '#efe7d4'); b.box(1.9, 0.05, 0.07, 0, 2.05, 0.02, 0, 0, 0, 0.012); b.use('wood', '#c9b48c'); b.box(1.0, 0.2, 0.035, 0, 1.55, 0.02, 0, 0, 0, 0.012); b.use('plain', '#f6f0e0', { v: 0 }); b.box(0.7, 0.035, 0.008, 0, 1.58, 0.042, 0, 0, 0, 0.003); b.box(0.46, 0.028, 0.008, 0, 1.51, 0.042, 0, 0, 0, 0.003); b.pop(); W.scene.add(b.mesh(uber)) }
   W.colliders.add({ kind: 'box', x, z, hx: 0.75, hz: 0.25, yaw, y0: y - 1, y1: y + 1.9 })
   jar = new THREE.Group(); const clay = new THREE.MeshStandardMaterial({ color: '#a8613c', roughness: 0.55 }), cloth = new THREE.MeshStandardMaterial({ color: '#d9cfae', roughness: 0.95, side: THREE.DoubleSide }), paper = new THREE.MeshStandardMaterial({ color: '#efe6cd', roughness: 0.9, side: THREE.DoubleSide })
   const pot = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.085, 0], [0.115, 0.05], [0.12, 0.11], [0.1, 0.17], [0.078, 0.195], [0.082, 0.215]].map(([a, b]) => new THREE.Vector2(a, b)), 28), clay), P: THREE.Vector2[] = [[0, 0.232], [0.07, 0.228], [0.09, 0.214], [0.092, 0.19], [0.125, 0.165]].map(([a, b]) => new THREE.Vector2(a, b)), lid = new THREE.LatheGeometry(P, 36), v = lid.attributes.position
   for (let i = 0; i < v.count; i++) { const r = Math.hypot(v.getX(i), v.getZ(i)), a = Math.atan2(v.getZ(i), v.getX(i)); if (r > 0.1) { const k = 1 + 0.12 * Math.sin(a * 9); v.setXYZ(i, v.getX(i) * k, v.getY(i) + 0.01 * Math.sin(a * 9 + 1), v.getZ(i) * k) } } lid.computeVertexNormals()
   const note = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.09).rotateX(-1.25), paper); note.position.set(0.2, 0.045, 0.06); jar.add(pot, new THREE.Mesh(lid, cloth), note); jar.traverse(o => { o.castShadow = o.receiveShadow = true }); jar.position.set(...at(-0.12, 0.925, 0.1)); jar.rotation.y = yaw; W.scene.add(jar)
-  ctx.interactables.add({ space: 'world', position: new THREE.Vector3(...at(0, 0.9, 0.2)), radius: 1.9, prompt: () => taken !== ctx.clock.day ? 'Take what was left for you' : leftOn !== ctx.clock.day && canLeave(ctx).length ? 'Leave something for somebody' : null, interact: () => {
+  ctx.interactables.add({ space: 'world', position: new THREE.Vector3(...at(0, 0.9, 0.2)), radius: 2.6, prompt: () => taken !== ctx.clock.day ? 'Take what was left for you' : leftOn !== ctx.clock.day && canLeave(ctx).length ? 'Leave something for somebody' : null, interact: () => {
     if (taken === ctx.clock.day) { if (leftOn !== ctx.clock.day) void choose(ctx); return }
     const [id, n, say] = LEFT[ctx.clock.day % LEFT.length]; taken = ctx.clock.day; if (left && leftOn < ctx.clock.day) void thank(ctx)
     ctx.inventory.add(id, n, new THREE.Vector3(...at(0, 1, 0.1))); ctx.audio.play('pick'); ctx.ui.toast(say, { title: 'Take one, leave one', icon: id }) } })

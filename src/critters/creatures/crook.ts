@@ -1,4 +1,5 @@
-/** What the player herds with: an umbrella held open in front of them on foot (F), and a hand bell (R). Only while there are sheep about that are not home yet. */
+/** What the player herds with: an umbrella held open in front of them on foot (F), and a hand bell (R). Only while there are sheep about that are not home yet.
+ * The keys show when one of the sheep looks at the player, and say what comes of it; after three uses of each, one word is enough. */
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { bar } from '../../play/bar.ts'
@@ -9,21 +10,24 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const bellMesh = () => { const g = new THREE.Group(), brass = new THREE.MeshStandardMaterial({ color: '#f0b94a', metalness: 0.12, roughness: 0.3, emissive: '#6b3d08', emissiveIntensity: 0.18, side: THREE.DoubleSide }), wood = new THREE.MeshStandardMaterial({ color: '#7a4f35', roughness: 0.7 })
   const p = [[0.012, 0], [0.026, -0.006], [0.036, -0.022], [0.04, -0.05], [0.048, -0.074], [0.062, -0.088], [0.058, -0.09], [0.044, -0.076], [0.034, -0.05]].map(q => new THREE.Vector2(q[0], q[1])), m = new THREE.Mesh(new THREE.LatheGeometry(p, 24), brass), h = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.06, 4, 10), wood), c = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 8), brass)
   h.position.y = 0.04; c.position.y = -0.082; g.add(m, h, c); m.castShadow = h.castShadow = true; g.userData.clapper = c; return g }
-export interface Crook { /** the umbrella is up and points forward */ readonly open: boolean; update(dt: number, about: boolean): void; dispose(): void }
+/** What the player has learned, saved with the game: times used, and whether a sheep has nodded to the bell yet. */
+export const learned = { bell: 0, brolly: 0, nod: false }
+export const saveCrook = (ctx: Ctx) => ctx.save.slice('herding', { save: () => ({ ...learned }), load: (d: typeof learned) => { Object.assign(learned, d) } })
+export interface Crook { /** the umbrella is up and points forward */ readonly open: boolean; /** `about`: there is somebody to herd; `seen`: one of them is looking this way */ update(dt: number, about: boolean, seen: boolean): void; dispose(): void }
 /** `ring`: the bell has rung where the player stands. `busy`: the paws are full. */
 export function createCrook(ctx: Ctx, ring: () => void, busy: () => boolean): Crook {
-  const P = ctx.player as Player, HR = V(-0.1, 0.47, 0.3), HL = V(0.2, 0.6, 0.27), arms: [THREE.Vector3 | null, THREE.Vector3 | null] = [null, null]; let open = false, k = 0, swing = 0, shown = false, canopy: THREE.Object3D | null = null, bell: THREE.Object3D | null = null
+  const P = ctx.player as Player, HR = V(-0.1, 0.47, 0.3), HL = V(0.2, 0.6, 0.27), arms: [THREE.Vector3 | null, THREE.Vector3 | null] = [null, null]; let open = false, k = 0, swing = 0, shown = false, last = -99, canopy: THREE.Object3D | null = null, bell: THREE.Object3D | null = null
   const body = () => P.object.children[0], drop = (o: THREE.Object3D | null) => { o?.removeFromParent(); o?.traverse(q => { const m = q as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); for (const t of [m.material].flat()) t.dispose() } }) }
   const own = () => P.rig.arms === arms, let0 = () => { if (own()) P.rig.arms = null }
-  const keys = (on: boolean) => { if (on === shown && !on) return; shown = on; bar(ctx, on ? [{ a: 'secondary', label: open ? 'Close the umbrella' : 'Open the umbrella' }, { a: 'rotate', label: 'Ring the bell' }] : null); document.documentElement.classList.remove('carried') /* E and the jump go on as ever */; document.documentElement.classList.toggle('herding', on) }
+  const keys = (on: boolean) => { if (on === shown && !on) return; shown = on; bar(ctx, on ? [{ a: 'secondary', label: open ? learned.brolly > 3 ? 'Close' : 'Close the umbrella' : learned.brolly < 3 ? 'Umbrella: they turn away' : 'Umbrella' }, { a: 'rotate', label: learned.bell < 3 ? 'Ring: they follow' : 'Bell' }] : null); document.documentElement.classList.remove('carried') /* E and the jump go on as ever */; document.documentElement.classList.toggle('herding', on) }
   const css = document.createElement('style'); css.textContent = '.herding .hint{visibility:hidden}@media (pointer:coarse){.herding .pl-bar{bottom:calc(200px + env(safe-area-inset-bottom))}}'; document.head.append(css)
   return {
     get open() { return open && k > 0.6 },
-    update(dt, about) {
+    update(dt, about, seen) {
       const foot = ctx.space.id === 'world' && !P.carried && P.state !== 'jump' && P.state !== 'glide' && P.state !== 'swim', free = about && foot && !busy() && !ctx.ui.openPanel && !ctx.input.locked && (P.rig.arms === null || own())
-      keys(about && foot && !busy() && !P.carried)
-      if (free && ctx.input.pressed('secondary')) { open = !open; ctx.audio.play('glide', { at: P.position, pitch: open ? 1.15 : 0.9, volume: 0.5 }) }
-      if (free && ctx.input.pressed('rotate') && swing <= 0.35) { swing = 1.25; ring() }
+      keys(about && (seen || open) && foot && !busy() && !P.carried)
+      if (free && ctx.input.pressed('secondary')) { open = !open; if (open) learned.brolly++; ctx.audio.play('glide', { at: P.position, pitch: open ? 1.15 : 0.9, volume: 0.5 }) }
+      if (free && ctx.input.pressed('rotate') && swing <= 0.35) { swing = 1.25; if (ctx.time - last > 4) learned.bell++; last = ctx.time; ring() }
       if (!about || !foot || busy()) open = false
       swing = Math.max(0, swing - dt); k += ((open ? 1 : 0) - k) * (1 - Math.exp(-dt * 10)); const up = k > 0.03
       if (up && !canopy) { canopy = gliderFor(P.look); for (const c of canopy.userData.charms as Charm[]) c.o.visible = false /* the leaves that tell of gusts would hang through the forehead */ } if (!up && canopy) { drop(canopy); canopy = null }

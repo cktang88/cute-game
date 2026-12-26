@@ -1,3 +1,4 @@
+import { behindHill } from '../world/wide/hills.ts'
 import type * as THREE from 'three'
 import type { Ctx, System } from '../core/types.ts'
 import { Place, places } from './kit.ts'
@@ -45,6 +46,8 @@ function redress(ctx: Ctx) {
   dressed = style.id; const q = POIS.find(p => p.id === 'home')!; q.name = style.name; if (only && !only.includes('home')) return
   places.find(p => p.id === 'home')?.drop(); Place.again = true; home(ctx, style.id); Place.again = false
 }
+/** Places whose light reaches over the hills. */
+const SEEN_FAR = new Set(['lighthouse', 'tidemirror'])
 export const exploreSystems: System[] = [
   { name: 'explore-items', setup(ctx) { registerKeepsakes(ctx); saveState(ctx, mapLoaded) } },
   build('home', home), build('village', village), build('bridge', bridge), build('pier', pier), build('greattree', greatTree), build('log', fallenLog), build('grove', grove),
@@ -55,7 +58,7 @@ export const exploreSystems: System[] = [
     updateFx(ctx, dt); updateLod(ctx); updateMoths(ctx, dt); updateMending(ctx, dt); glassTime.value = ctx.time; updateAir(ctx, dt); updateSites(ctx, dt)
     const c = ctx.cam.camera.position; const again = tick++ % 12 === 0
     for (const p of places) {
-      if (again) { p.dist = Math.hypot(c.x - p.ox, c.z - p.oz); const k = ctx.quality === 'low' ? .7 : 1; p.group.visible = p.dist < p.far * k; const s = p.dist < p.near * k; for (const o of p.small) o.visible = s
+      if (again) { p.dist = Math.hypot(c.x - p.ox, c.z - p.oz); const k = ctx.quality === 'low' ? .7 : 1; p.group.visible = p.dist < p.far * k && (p.far > 5e5 || SEEN_FAR.has(p.id) || !behindHill(c, p.group)); const s = p.dist < p.near * k; for (const o of p.small) o.visible = s
         // Past this the atmosphere's soft far shadows stand in for ours, and only the landmarks by the water are worth mirroring.
         const cast = p.dist < 78 * k; if (cast !== p.cast) { p.cast = cast; const mirror = MIRRORED.has(p.id); p.group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { if (m.userData.cast === undefined) { m.userData.cast = m.castShadow; if (!mirror || p.small.includes(o) || p.small.includes(o.parent!)) m.userData.noReflect = true } m.castShadow = cast && m.userData.cast } }) } }
       if (p.group.visible) for (const m of p.movers) m(ctx, dt, p.dist)
