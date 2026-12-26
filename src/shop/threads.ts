@@ -25,6 +25,8 @@ const asleep = (t: Thread) => !begun(t.id) && leadOf(t.id)?.state === 'hidden'
 const ready = (c: Ctx) => threads.on && !searching() && !needed.has('dorrit') && (c.clock.day >= 2 || S.did.includes('hail') && c.clock.hour >= 14)
 /** What may still be told today, the day's own first: two in all, whoever you happen to meet. Every neighbour has one of the six to tell. */
 const offers = (c: Ctx) => ready(c) && opened(c) < 2 ? THREADS.filter(asleep) : []
+/** Whoever has told one today has told enough: nobody gets two from the same mouth. */
+const toldOne = (c: Ctx, who: string) => THREADS.some(t => key(t.id) === `th-${t.id}@${today(c)}` && t.tellers.some(q => q.who === who))
 /** The one that shows itself today. */
 const shown = (c: Ctx) => opened(c) ? undefined : offers(c)[0]
 function begin(c: Ctx, t: Thread, told: boolean, found = '') {
@@ -67,7 +69,7 @@ export function setupThreads(ctx: Ctx) {
   leads.add({ id: 'kites', title: 'Something on a long string', who: 'Dorrit', at: () => ({ x: 116, z: -170 }), status: () => KITE.rounds ? 'done' : KITE.mine || begun('kite') ? 'open' : 'hidden', steps: () => [{ text: 'Go up to Kite Overlook', done: !!KITE.mine || S.did.includes('th-up'), at: { x: 116, z: -170 } }, { text: 'Make a kite out of the crate', done: !!KITE.mine, at: { x: 116, z: -170 } }, { text: 'Fly it higher than twelve metres', done: KITE.high > 12 }, { text: 'Steer it through seven hoops', done: KITE.rounds > 0 }] })
   // before anything else they have to say about bridges and mills: this may be the only time you ask them today
   news.unshift((c, b) => {
-    for (const th of offers(c)) { const q = th.tellers.find(q => tells(b, q)); if (!q) continue
+    if (!toldOne(c, b.v.id)) for (const th of offers(c)) { const q = th.tellers.find(q => tells(b, q)); if (!q) continue
       return async () => { const own = q.told, w = q.bit ? { say: own?.say ?? BIT[q.bit].say, ask: BIT[q.bit].ask } : own!, a = w.ask[await speak(c, b, w.say, w.ask.map(a => a[0]))], n = a[1].length - 1; await speak(c, b, a[1].slice(0, n)); if (q.bit) did('co-' + q.bit); warm(q.who, a[2] ?? 5); begin(c, th, true); return { line: a[1][n], n } } }
     return null
   })

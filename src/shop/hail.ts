@@ -8,7 +8,7 @@ import { body, needed, release, send, willing, type Body } from './folk.ts'
 import { CALL, WAIT, HAIL, MATTER, OWN, POINT } from './people/hail.ts'
 import { did, person, S, searching, warm } from './state.ts'
 import { LEFT, easy, arrivals, pointers, registerMet, speak, talking } from './talk.ts'
-import { hear } from './works.ts'
+import { enough, hear, spoke } from './works.ts'
 
 let c: Ctx, t = 0, out: Body | null = null, since = 0, slow = 0, knocked = false, called = 0, rest = 0, waits = false
 /** Tests and tools play for hours without wanting to be spoken to. */
@@ -42,7 +42,7 @@ function point(b: Body): (() => string) | null {
   if (searching()) return null; const n = leads.now, busy = n && n.main && n.id !== 'workbox' && !n.unread; if (busy) return null
   const open = leads.list().filter(l => l.main && MATTER[l.id]), l = open.find(q => q.state === 'open') ?? open.find(q => q.state === 'new') ?? null, id = l?.id ?? (valley.has('footbridge') ? null : 'footbridge'); if (!id) return null
   if (n && !n.main && l && !l.unread) return null // you chose something else, knowing of this
-  const m = MATTER[id]; return () => { if (WORKS.includes(id as Work)) hear.known(id as Work); else leads.read(id); leads.propose(id, true); return m.id === b.v.id ? String(OWN[id]) : String(POINT[b.v.id](m.who, m.what)) }
+  const m = MATTER[id]; if (enough(id as Work, b.v.id)) return null; return () => { spoke(id as Work, b.v.id); if (WORKS.includes(id as Work)) hear.known(id as Work); else leads.read(id); leads.propose(id, true); return m.id === b.v.id ? String(OWN[id]) : String(POINT[b.v.id](m.who, m.what)) }
 }
 export function hailTick(dt: number) {
   if (!hail.on) return; if ((slow += dt) < 0.25) return; const d = slow; slow = 0
