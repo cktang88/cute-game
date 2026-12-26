@@ -38,6 +38,7 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T29 | "Stay for the dance" is never offered to somebody who stands beside a neighbour: "Talk to" always wins, and the green is full of neighbours | the Long Evening, stand next to Osric | 2 | villagers | fixed (`tools/scenes.mjs only=dance`) |
 | T30 | A picked flower is forgotten when the save is opened at another picture quality, and stands there again | pick, change the quality, reload | 3 | flora | fixed: kept in the save until it would have grown back |
 | T31 | The bucket beside the river rod cannot be looked into while the first rod is a task: "Fish here" is lifted over it | new game, stand at the bucket | 2 | interface | fixed (`tools/pintest.mjs`) |
+| T32 | Indoors the lens leaps past door posts and walls, up to 68 m/s of itself in a single picture; 6 to 10 % of the time over 5 m/s | Turn or run in any room, `tools/glide.mjs` on 204e5956 | 2 | critters, fixed by the tester | fixed: it glides, at most 3 m/s and a little more while one runs or turns (under sloping roofs up to 11), and a wall that comes between meanwhile opens; `tools/glide.mjs`, `tools/indoor.mjs`, `tools/arch.mjs` |
 
 ## Gathering
 
