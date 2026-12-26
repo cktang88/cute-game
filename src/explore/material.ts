@@ -3,6 +3,7 @@
 import { GAP_GLSL } from '../world/flora/material.ts'
 import * as THREE from 'three'
 import { LIT, uLit } from './lanes.ts'
+import { FUSED_AT, fusable } from '../core/fuse.ts'
 import { uniforms, WIND_GLSL } from '../core/uniforms.ts'
 
 /** Surface ids for aMat.x */
@@ -23,6 +24,7 @@ function patch(m: THREE.MeshStandardMaterial, kind: UberKind) {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', /* glsl */`#include <common>
 ${kind === 'creature' ? '' : WIND_GLSL}
+${FUSED_AT}
 attribute vec4 aMat; attribute vec2 aUv; varying vec4 vMt; varying vec2 vM; varying vec3 vOp; varying vec3 vWn;
 ${kind === 'creature' ? 'attribute vec3 aAnim; uniform float uTime;' : `uniform vec4 uLit[${LIT}];`}`)
       .replace('#include <beginnormal_vertex>', /* glsl */`#include <beginnormal_vertex>
@@ -38,13 +40,13 @@ objectNormal.xy = mat2(fc, fs, -fs, fc) * objectNormal.xy;` : ''}`)
 ${kind === 'creature' ? /* glsl */`
 transformed.xy = mat2(fc, fs, -fs, fc) * transformed.xy; transformed *= 1. - wing * step(aAnim.x, -1.3); // folded away
 transformed.x += tail * aAnim.y * (-position.z) ;` : /* glsl */`
-if (aMat.y < 0.) { vec3 wp_ = (modelMatrix*vec4(transformed,1.)).xyz; vec2 w_ = windAt(wp_); transformed.xz += w_ * -aMat.y; transformed.y += sin(uTime*2.3 + wp_.x*2. + wp_.z*1.7)*.03*aMat.y; }`}
+if (aMat.y < 0.) { vec3 wp_ = (FUSED_AT*vec4(transformed,1.)).xyz; vec2 w_ = windAt(wp_); transformed.xz += w_ * -aMat.y; transformed.y += sin(uTime*2.3 + wp_.x*2. + wp_.z*1.7)*.03*aMat.y; }`}
 vMt = aMat; vM = aUv; vOp = position; ${kind === 'creature' ? '' : 'if (aMat.w < -9.) { int k_ = int(-aMat.w*.1); vMt.w = (aMat.w + float(k_)*10.)*uLit[k_/4][k_ - k_/4*4]; } // a lamp of the lanes, which may be out'}
 vec3 wn_ = objectNormal;
 #ifdef USE_INSTANCING
  wn_ = mat3(instanceMatrix) * wn_; vOp += vec3(float(gl_InstanceID) * 3.7);
 #endif
-vWn = normalize(mat3(modelMatrix) * wn_);`)
+vWn = normalize(mat3(FUSED_AT) * wn_);`)
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', /* glsl */`#include <common>
 varying vec4 vMt; varying vec2 vM; varying vec3 vOp; varying vec3 vWn; uniform float uTime, uNight, uGolden; uniform vec3 uSkyColor, uSunDir, uSunColor;
@@ -148,9 +150,9 @@ float gH, gR, gMo; vec3 gEm;`)
   m.customProgramCacheKey = () => 'mw-uber-' + kind
 }
 const mk = (kind: UberKind, o: THREE.MeshStandardMaterialParameters = {}) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, ...o }); patch(m, kind); return m }
-export const uber = mk('static')
+export const uber = fusable(mk('static'))
 /** Thin things seen from both sides: cloth, petals, paper. */
-export const uberDouble = mk('static', { side: THREE.DoubleSide })
+export const uberDouble = fusable(mk('static', { side: THREE.DoubleSide }))
 export const creature = mk('creature', { side: THREE.DoubleSide })
 
 // ------------------------------------------------------------------ leaves
@@ -183,14 +185,14 @@ function atlas() {
 }
 let _leaf: THREE.MeshStandardMaterial | null = null, _depth: THREE.MeshDepthMaterial | null = null
 const LEAF_VERT = /* glsl */`
-{ vec3 wp = (modelMatrix * vec4(transformed, 1.)).xyz; vec2 w = windAt(wp); transformed.xz += w * aSway; transformed.y -= dot(w,w)*aSway*.3; }`
+{ vec3 wp = (FUSED_AT * vec4(transformed, 1.)).xyz; vec2 w = windAt(wp); transformed.xz += w * aSway; transformed.y -= dot(w,w)*aSway*.3; }`
 export function leafMaterial() {
   if (_leaf) return _leaf
   const map = atlas()
   _leaf = new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85 })
   _leaf.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uPlayer: uniforms.uPlayer })
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute float aSway; varying vec3 vLn; varying vec3 vLw;\n${WIND_GLSL}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${LEAF_VERT}\nvLn = normalize(mat3(modelMatrix)*objectNormal); vLw = (modelMatrix*vec4(transformed,1.)).xyz;`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${FUSED_AT}\nattribute float aSway; varying vec3 vLn; varying vec3 vLw;\n${WIND_GLSL}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${LEAF_VERT}\nvLn = normalize(mat3(FUSED_AT)*objectNormal); vLw = (FUSED_AT*vec4(transformed,1.)).xyz;`)
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLn; varying vec3 vLw; uniform vec3 uSunDir, uSunColor, uSkyColor; uniform float uNight; uniform vec4 uPlayer;\n${NOISE}${GAP_GLSL}`)
       // normals point out of the clump, not out of the card, and are not flipped on back faces
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix*vec4(vLn,0.)).xyz); nonPerturbedNormal = normal;')
@@ -201,8 +203,8 @@ export function leafMaterial() {
   }
   _leaf.customProgramCacheKey = () => 'mw-leaf'
   _depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.42 })
-  _depth.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind }); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute float aSway;\n${WIND_GLSL}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${LEAF_VERT}`) }
-  return _leaf
+  _depth.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind }); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${FUSED_AT}\nattribute float aSway;\n${WIND_GLSL}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${LEAF_VERT}`) }
+  return fusable(_leaf)
 }
 export const leafDepth = () => (leafMaterial(), _depth!)
 
