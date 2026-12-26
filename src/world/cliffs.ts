@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { GORGE, clamp, fbm, heightAt, lerp, noise, pathDist, rng, smooth } from './layout.ts'
+import { ledges, raise } from './rock/cliff.ts'
 import { shadowProxy, shadowRule } from './sun.ts'
 import { terrainMaterial } from './terrain.ts'
 
@@ -48,13 +49,13 @@ function shell(f: Face, step: number, rows: [number, number][], shrink = 0) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aRock', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere(); return g
 }
 
-/** Spots on open treads, for anything that wants to grow there. */
-export const ledges: [number, number, number][] = []
+export { ledges }
 
 export function createCliffs(ctx: Ctx, grp: THREE.Group, lip: THREE.Vector2, out: THREE.Vector2, side: THREE.Vector2) {
   const low = ctx.quality === 'low', mat = terrainMaterial(ctx, false, true, true), faces: [string, Face][] = []
-  // Veil Falls: both wings of the wall, drawn back from the water
-  faces.push(['Veil cliff', { s0: -36, s1: 46, y0: -1, y1: 34, reach: 30, seed: 11, flip: false, at: s => [lip.x + side.x * s + out.x * 17, lip.y + side.y * s + out.y * 17], into: () => [-out.x, -out.y], jut: s => lerp(.06, 1, smooth(7.3, 9.4, Math.abs(s))) * smooth(-36, -30, s) * smooth(46, 40, s) }])
+  // Veil Falls: both wings of the wall, stacked from the stone kit
+  const at = (s: number) => [lip.x + side.x * s + out.x * 17, lip.y + side.y * s + out.y * 17] as const, into = () => [-out.x, -out.y] as const, wet: [number, number, number] = [130.8, -118.6, 15]
+  for (const [name, s0, s1, seed] of [['Veil cliff west', -37, -7.6, 5], ['Veil cliff east', 8.2, 46, 11]] as const) raise(ctx, grp, name, { s0, s1, seed, reach: 30, tall: 8, wide: 6, at, into, h: heightAt }, { wet })
   // the gorge: one shell on each side, from the mouth up past the second step
   const [c, sn] = GORGE.dir; for (const w of [-1, 1]) faces.push([w < 0 ? 'Gorge cliff south' : 'Gorge cliff north', { s0: 185, s1: 234, y0: 12, y1: 78, reach: 16, seed: 23 + w, flip: w > 0, at: r => GORGE.at(r, GORGE.mid(r)), into: () => [-sn * w, c * w], jut: r => smooth(185, 190, r) * smooth(234, 229, r) * lerp(lerp(.35, 1, smooth(190, 199, r)), .42, smooth(203, 213, r)) }])
   for (const [name, f] of faces) {
