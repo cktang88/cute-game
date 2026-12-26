@@ -1,6 +1,9 @@
 import type * as THREE from 'three'
 export interface GameEvents {
   /** critters: a moss-back has lain down again, here */ 'moss-back-settled': { mossback: unknown; x: number; z: number }
+  /** critters: a snow owlet has been found */ 'owlet-found': { owlets: unknown; owlet: unknown; found: number; of: number }
+  /** critters: an ember fox has woken */ 'fox-awake': { foxes: unknown; fox: unknown }
+  /** critters: an ember fox has lit a wick */ 'fox-lit': { foxes: unknown; wick: { x: number; z: number }; lit: number; of: number }
   /** critters: one more thistle sheep has come into its fold */ 'sheep-home': { flock: unknown; home: number; of: number }
   /** critters: the bell frogs have sung their tune through, and every note was in its place */ 'frogs-in-tune': { frogs: unknown }
   /** critters: a row of lantern crabs has settled in a new order, dimmest light first */ 'crabs-lined': { crabs: unknown; order: { bright: number; kind: string }[] }
