@@ -86,3 +86,6 @@ Then one pass on shapes, NOT judged (the director decided so): oat out of a tin,
 
 World bakes are drawn by `crust.ts` (skins per pixel). Sea salt: `board/salt.ts`, test `dev/salt.mjs`.
 Third blind player (empty save, one day): never heard of baking. Bettony now writes by the second morning; not tried again with a player.
+
+## Potted shrimps on toast
+`board/shrimps.ts`, test `dev/shrimps.mjs` (learnt, made by hand, on the stall, sold, eaten). Known with the first shrimps in the bag (fishing's net, item `shrimps`); two shrimps and the larder's heel of bread make two, 25 petals each. Dorrit and Marlow like it best. Not judged; touch and pad not tried.
