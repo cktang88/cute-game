@@ -18,6 +18,7 @@ import { lazyIcon } from '../ui/journal.ts'
 import { buns, flat, jam, knead, loaf, plait, pie } from './board/hands.ts'
 import { shrimps } from './board/shrimps.ts'
 import { cake } from './board/cake.ts'
+import { small } from './board/small.ts'
 import { patch } from '../house/mats.ts'
 import { lookOf } from './looks.ts'
 import { best, filling, plain } from './fillings.ts'
@@ -73,10 +74,11 @@ async function makePie(c: Ctx, r: Recipe, fills: string[]) { const o = await byH
 async function makeJam(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Jam', c, k => k.run(jam(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 async function makeToast(c: Ctx, r: Recipe) { const o = await byHand('Shrimps', c, k => k.run(shrimps())); if (!o) return; spend(c, r, []); finish(c, r, [], 'g', o.note) }
 async function makeCake(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Cake', c, k => k.run(cake(fills, r.id === 'crown'))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
+async function makeSmall(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand(r.form === 'scone' ? 'Scones' : 'Turnovers', c, k => k.run(small(r.form as 'scone' | 'turnover', fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 /** No yeast, no waiting: mixed, shaped and baked in one go. */
 async function makeQuick(c: Ctx, r: Recipe) { const o = await byHand(titled(r), c, k => k.run(loaf(false, lookOf(r.id)))); if (!o) return; keepCuts(c, r, o.cuts); spend(c, r, []); did('kneaded'); finish(c, r, [], o.tone, o.note) }
-const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'jar' ? makeJam : r.form === 'pie' ? makePie : r.form === 'toast' ? makeToast : r.form === 'sponge' ? makeCake : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
-const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait', 'sweetbun', 'steamed', 'flat', 'jam', 'shrimptoast', 'sponge', 'crown']
+const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'jar' ? makeJam : r.form === 'pie' ? makePie : r.form === 'toast' ? makeToast : r.form === 'sponge' ? makeCake : /^(scone|turnover)$/.test(r.form) ? makeSmall : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
+const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait', 'sweetbun', 'steamed', 'flat', 'jam', 'shrimptoast', 'sponge', 'crown', 'scone', 'turnover']
 /** Where to go for what is missing. */
 const WHERE: Record<string, string> = { get flour() { return valley.has('mill') ? 'Flour comes from wheat, two ears to a sack, at the hopper by Tilly\'s mill.' : 'It takes flour, and there is none to spare. You can send for a sack, at the top of this page.' }, oats: 'Oats grow between the mill and the village.', sunflower: 'Sunflowers stand round the mill.', poppy: 'Poppies are all over the meadow.', 'giant-strawberry': 'Giant strawberries turn up where the sun lies all afternoon. Not often.', shrimps: 'Shrimps live in the shallows by the salt pans, and a net leans there for anybody.', tomato: 'Tomatoes grow in a garden bed. Nettle has the seeds.' }
 const awake = (c: Ctx) => !!B.jar && now(c) - B.jar.fed < NAP
