@@ -17,6 +17,7 @@ import { createPerf } from './core/perf.ts'
 import { covered, crispSetup } from './core/crisp.ts'
 import { sweepLod, setLod, lodStats, tickLod } from './core/lod.ts'
 import './core/shadow.ts'
+import { back, lost, picturesBack, watchPicture } from './core/lost.ts'
 import { leanSome } from './core/lean.ts'
 import { NATURE_ITEMS } from './data/items.ts'
 import { heightAt, waterAt, canGo, loadWide } from './world/layout.ts'
@@ -40,8 +41,8 @@ import { uiSystems, createUi, createAudio, saveWithWarning } from './ui/index.ts
 const q = new URLSearchParams(location.search)
 /** ?test=1: no animation loop; tools drive the game through window.__game. */
 const TEST = q.has('test')
-/** ?q= wins, then the player's setting, then a guess. */
-const quality = (q.get('q') ?? (settings.quality !== 'auto' ? settings.quality : matchMedia('(pointer: coarse)').matches ? 'medium' : 'high')) as Quality
+/** After a lost picture, what that asked for; then ?q= wins, then the player's setting, then a guess. */
+const quality = (back?.q ?? q.get('q') ?? (settings.quality !== 'auto' ? settings.quality : matchMedia('(pointer: coarse)').matches ? 'medium' : 'high')) as Quality
 
 async function boot() {
   if (WIDE) await loadWide()
@@ -51,6 +52,7 @@ async function boot() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   document.getElementById('game')!.appendChild(renderer.domElement)
+  if (!TEST || q.has('lost')) watchPicture(quality)
   const loader = document.getElementById('loading')!, bar = loader.querySelector<HTMLElement>('.bar i')!
 
   const events = new Emitter()
@@ -85,6 +87,7 @@ async function boot() {
     bar.style.width = `${++n / systems.length * 100}%`; await new Promise(r => setTimeout(r))
   }
   if (!q.has('fresh')) save.loadAll()
+  await picturesBack(ctx)
   const AWAY = !TEST || q.has('away'); sweepLod(ctx, Infinity, AWAY); if (TEST) console.info(`setup lod ${lodStats.ms.toFixed(0)}ms, ${lodStats.meshes} meshes`)
   let sweepAt = 1
 
@@ -121,6 +124,7 @@ async function boot() {
     const scale = !q.has('q') && settings.quality === 'auto' && native > 1 ? new RenderScale(native) : null
     let last = performance.now()
     renderer.setAnimationLoop(t => {
+      if (lost.on) return
       const ms = t - last, dt = Math.min(0.05, Math.max(0.001, ms / 1000)), w = performance.now()
       last = t; update(dt)
       const step = performance.now() - w

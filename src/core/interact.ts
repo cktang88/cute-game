@@ -3,6 +3,8 @@ import type { Ctx, Interactable, System } from './types.ts'
 export const quiet: { hides: null | ((i: Interactable) => boolean) } = { hides: null }
 /** Picks the best interactable in range and runs it. The UI stream draws the prompt from `current`. */
 export const interaction = { current: null as Interactable | null, label: '', progress: 0, busy: false, /** only words, no key */ tells: false }
+/** Run a step too far and the prompt stays: what was shown last can still be used a little beyond its own reach, whatever way one faces, as long as nothing else is in reach. `at`: the small thing one is about to stop at, for whoever moves the player. */
+export const late = { on: true, more: 0.9, most: 2.3, at: null as Interactable | null }
 let spent = false
 /** What the key went down on. A hold only counts there, so a key held while walking never starts something else. */
 let pressedOn: Interactable | null = null
@@ -16,14 +18,14 @@ export const interactSystem: System = {
         if (quiet.hides?.(i)) continue
       if (i.space !== ctx.space.id) continue
       const dx = i.position.x - p.x, dz = i.position.z - p.z, d = Math.hypot(dx, dz)
-      if (d > i.radius || Math.abs(i.position.y - p.y) > 3.5) continue
+      const over = d > i.radius; if (over && !(late.on && i === interaction.current && d < Math.min(i.radius + late.more, late.most)) || Math.abs(i.position.y - p.y) > 3.5) continue
       const facing = d < 0.3 ? 1 : (dx * Math.sin(ctx.player.yaw) + dz * Math.cos(ctx.player.yaw)) / d
-      const s = (i.priority ?? 0) * 10 - d + facing * 0.9
+      const s = (i.priority ?? 0) * 10 - d + facing * 0.9 - (over ? 100 : 0)
       if (s <= bs) continue
       const t = i.prompt(); if (t) { best = i; bs = s; label = t }
     }
     if (best !== interaction.current) interaction.progress = 0
-    interaction.current = best; interaction.label = label
+    interaction.current = best; interaction.label = label; late.at = late.on && best && best.radius < late.most ? best : null
     const begin = (i: Interactable) => { if (i.turn !== false) ctx.player.turnTo(i.position); i.interact() } // whoever uses a thing looks at it
     const down = ctx.input.down('interact'); if (!down) { spent = false; pressedOn = null; interaction.progress = 0 }
     const carried = !!ctx.player.carried; if (wasCarried && !carried && down) spent = true; wasCarried = carried

@@ -16,5 +16,5 @@ const LANDS: Record<string, [Record<string, LandTree>, typeof dressElder, () => 
 self.onmessage = (e: MessageEvent<string>) => { const [trees, deck, plants] = LANDS[e.data]
   for (const id in trees) { const t = trees[id], own = SPEC[t.like]; SPEC[t.like] = t.spec; const q = t.grow ? t.grow() : buildTree(t.like, 0); SPEC[t.like] = own
     // A tower keeps its real shape for longer, or its picture would fill the screen.
-    const l = deck(id, q.lods).slice(0, 2), h = t.spec.h, at = h > 20 ? [0, 17, 100] : h < 2 ? [0, 9, 50] : t.grow ? [0, 24, 50] : [0, 16, 50]; send({ id, radius: h * 0.62, bend: 0, lods: l.map((g, i) => ({ ...pack(g), near: at[i], far: at[i + 1] })), shadow: pack(q.shadow), shot: pack(t.grow ? plain(l[0]) : l[0]), kind: t.pal ?? KINDS.indexOf(t.like) }) }
+    const l = deck(id, q.lods).slice(0, 2), h = t.spec.h, at = h > 20 ? [0, 16, 82] : h < 2 ? [0, 9, 50] : t.grow ? [0, 24, 50] : [0, 16, 50]; send({ id, radius: h * 0.62, bend: 0, lods: l.map((g, i) => ({ ...pack(g), near: at[i], far: at[i + 1] })), shadow: pack(q.shadow), shot: pack(t.grow ? plain(l[0]) : l[0]), kind: t.pal ?? KINDS.indexOf(t.like) }) }
   const P = plants(); for (const id in P) send({ id, radius: P[id].radius, bend: P[id].bend, lods: P[id].lods.map(l => ({ ...pack(l.geo), near: l.near, far: l.far })), shadow: P[id].shadow ? pack(P[id].shadow!.geo) : undefined }) }

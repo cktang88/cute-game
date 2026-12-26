@@ -27,3 +27,4 @@
 /* over the buttons of the shrimp net */
 @media (pointer: coarse) { .carried .fish-hud { bottom: 152px } }
 @media (pointer: coarse) and (max-height: 480px) { .carried .fish-hud { bottom: 116px } }
+@media (pointer: fine) and (max-width: 1500px) { .carried .fish-hud { bottom: 150px } }

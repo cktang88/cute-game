@@ -40,7 +40,7 @@ vec3 crownSun(vec3 L, vec3 c, vec3 n, vec3 v){
   vec3 tip = mix(gLit, vec3(dot(gLit, vec3(.4,.5,.1))), .28-.24*low)*vec3(1.5, 1.28, 1.12);
   c = mix(c, vec3(dot(c, vec3(.3,.55,.15))), .18);
   c *= mix(vec3(1.2,.93,.52), vec3(1.), 1.-low)*(1.+.35*low);
-  if (int(fract(vInfo.y)*16.+.5) == 11) glow += .42*pow(back, 1.6)*smoothstep(.1,.8,open)*(1.-.4*s); // thin flat sprays of cedar
+  if (int(fract(vInfo.y)*16.+.5) == 11) glow += .34*pow(back, 1.6)*smoothstep(.45,1.15,open)*smoothstep(.4,.95,gTone)*(1.-.4*s); // thin flat sprays of cedar
   if (int(fract(vInfo.y)*16.+.5) == 5) glow += (.1+.5*pow(back, 1.5))*smoothstep(-.1,.7,open)*(1.-.5*s); // petals are thin: light soaks through
   if (uNight > 0. && int(fract(vInfo.y)*16.+.5) != 5) { gLit = mix(gLit, dot(gLit, vec3(.3,.55,.15))*vec3(.42,1.05,.95), .65*uNight); gLit *= 1.-.5*uNight; tip = mix(tip, gLit*1.2, .85*uNight); }
   return c*RECIPROCAL_PI*(mix(gLit*.74, tip, hi)*s*mix(.34+.86*gTone, .9, .7*uNight)*.56 + mix(gGlo, dot(gGlo, vec3(.35,.5,.15))*vec3(1.3,1.,.5), .55*low)*glow*gTone*(1.-.5*low)); }

@@ -180,3 +180,10 @@ List: `docs/bugs.md`, "Movement and camera". All of it with simulated keys, mous
 - They walk and peck. Within 3.4 m of somebody walking or 6.5 m of somebody running one bursts out, goes round and up to 17 to 26 m singing, hangs there 16 to 32 s, comes down with its wings held up, at least 11 m from the player where there is room. One is up about 84% of the day. Stand still and they come to within 1.6 m. At night they sleep as balls in the grass and stay.
 - `node tools/larks.mjs` plays all of that: never in a collider or under the ground, 28,000 triangles in 11 meshes on low (68,000 on high), under 0.1 ms a frame. `node tools/larks.look.mjs <folder>`: close to, and at each level of detail. Developer menu: "Skylarks, above the cliffs".
 - Song: `ctx.audio.play('lark')`, about every 2 s while one is up. Nobody has listened to it in place. In tall grass they are hard to see on the ground, even near. No fresh judge has seen them.
+
+## Running past a small thing
+- What was shown last stays usable a little beyond its own reach (0.9 m more, at most 2.3 m), whichever way one faces; anything that is itself in reach wins. `late` in `src/core/interact.ts`. Letting go of the keys beside a small thing stops the hero in about half the distance (`player.ts`); nothing slows down while the keys are held.
+- `node tools/overrun.mjs 20` runs at 20 small things of the valley, lets go some time after the prompt came and looks what E would do. Running, after 0.2 s: 11 of 20 before, 15 now; 0.3 s: 2 before, 13 now; 0.4 s: 2 before and 2 now (some 3.6 m past by then); walking, 0.4 s: 15 and 15. Most of the rest offer a neighbour that is nearer. E turns the hero to the thing. `facing.mjs` passes.
+
+## The cave mouth in the Saltings
+- A blind player had a whole picture of rock there. Not reproduced: 0% hidden and nothing filling the front in 24 walks at the mouth and inside, but also in the state before the see-through rule (10 walks), and in two walks in by night, picture by picture. So nothing says which change, if any, mended it.

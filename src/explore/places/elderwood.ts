@@ -32,8 +32,27 @@ function ground(x: number, z: number) {
 export function elderwood(ctx: Ctx) {
   const wide = wideReady(); if (wide) { ELDER.x = ELDER.z = 0; for (const [at, id] of [[CITY, 'elder-city'], [FACE, 'elder-face'], [LOOM, 'elder-loom']] as const) { const q = place(id); Object.assign(at, { x: q.x, z: q.z, y: land.h(q.x, q.z) }) } }
   const lay = wide ? null : bench(ctx, { ...ELDER, r: 125, ground, sea: () => -9, col: (h, x, z, s) => s > .9 ? '#6d6a55' : n3(x * .2, 3, z * .2) > .15 ? '#4f6b3a' : n3(x * .09, 8, z * .09) > .1 ? '#5b5a3c' : '#5f7d41' })
-  if (!wide) woods(ctx); face(ctx); city(ctx); rootLoom(ctx)
+  if (!wide) woods(ctx); else hollow(ctx); face(ctx); city(ctx); rootLoom(ctx)
   if (lay) { const p = new Place(ctx, 'elder-bench', ELDER.x, ELDER.z, 1); p.movers.push(lay); p.finish() }
+}
+
+/** Where a hill has slept: a bowl pressed into the ferns, its rim pushed up all round, warm, with four round footprints to each side of a way that leads off east. */
+function hollow(ctx: Ctx) {
+  const q = place('elder-backs'), p = new Place(ctx, 'hollow', q.x, q.z, 9150, 300, 90), b = p.b, RX = 6.2, RZ = 4.7, r = p.r; clearGround(q.x, q.z, 8.4)
+  /** height over the ground at u = 1 on the crest of the rim */
+  const lip = (u: number, a: number) => u > 1.45 ? -.1 : u > 1 ? (.62 + .14 * n3(Math.sin(a) * 2, 1, Math.cos(a) * 2)) * (1 - sm(1, 1.45, u)) - .1 * sm(1.2, 1.45, u) : .03 + (.59 + .14 * n3(Math.sin(a) * 2, 1, Math.cos(a) * 2)) * Math.pow(sm(.5, 1, u), 1.5)
+  const dish = (cx: number, cz: number, rx: number, rz: number, k: number, NR: number, NA: number, u0 = 0, u1 = 1.45) => { const at = (u: number, a: number): P3 => { const x = cx + Math.cos(a) * rx * u, z = cz + Math.sin(a) * rz * u; return [x, p.h(x, z) + lip(u, a + cx) * k, z] }, i0 = b.pos.length / 3
+    for (let i = 0; i <= NR; i++) for (let j = 0; j <= NA; j++) { const u = u0 + i / NR * (u1 - u0) + (i === 0 && u0 || i === NR && u1 < 1.4 ? .07 * n3(j * .9 % (NA * .9), 5, 2) : 0), a = j / NA * TAU, P = at(u, a), U = at(u + .03, a), V = at(u, a + .03), X = [U[0] - P[0], U[1] - P[1], U[2] - P[2]], Y = [V[0] - P[0], V[1] - P[1], V[2] - P[2]], n = i || u0 ? [Y[1] * X[2] - Y[2] * X[1], Y[2] * X[0] - Y[0] * X[2], Y[0] * X[1] - Y[1] * X[0]] : [0, 1, 0]; b.vert(P[0], P[1], P[2], n[0], n[1], n[2], P[0], P[2], .62 + .38 * sm(.55, 1.05, u)) }
+    for (let i = 0; i < NR; i++) for (let j = 0; j < NA; j++) { const v = i0 + i * (NA + 1) + j; b.idx.push(v, v + 1, v + NA + 1, v + 1, v + NA + 2, v + NA + 1) } }
+  b.use('plain', '#7a5c38', { rough: .95, v: .1 }); dish(0, 0, RX, RZ, 1, 20, 60, 0, 1.02); b.use('stone', '#5d6b35', { moss: .75, rough: .95 }); dish(0, 0, RX, RZ, 1, 9, 60, .98); p.disc(0, 0, RX * 1.45, (x, z) => { const u = Math.hypot(x / RX, z / RZ); return u > 1.42 ? -Infinity : p.h(x, z) + lip(u, Math.atan2(z / RZ, x / RX)) })
+  const step: [number, number][] = [[9.6, -1.5], [12.4, .7], [15.4, -2], [18.2, 0]]; for (const [x, z] of step) { clearGround(q.x + x, q.z + z, 1.4); b.use('plain', '#6c5030', { rough: .95, v: .1 }); dish(x, z, .85, .85, .32, 9, 22) }
+  // pressed ferns: they lie as they were pushed, outwards, like the rays of a clumsy sun
+  const frond = (a: number, u0: number, len: number, c: string) => { const N = 13, pt = (k: number): P3 => { const u = u0 + k * len / RX, x = Math.cos(a) * RX * u, z = Math.sin(a) * RZ * u; return [x, p.h(x, z) + lip(u, a) + .035 + .03 * Math.sin(k * 3), z] }; b.use('plain', c, { rough: .8, v: .12 }); for (let i = 0; i < N; i++) { const k = i / N, P = pt(k), Q = pt(k + 1.05 / N), w = .34 * Math.sin(Math.PI * Math.pow(k * .93 + .07, .7)) * len * .74, dx = Q[0] - P[0], dz = Q[2] - P[2], l = Math.hypot(dx, dz) || 1; for (const e of [1, -1]) { const T0: P3 = [P[0] - dz / l * w * e + dx * .8, P[1] - .012, P[2] + dx / l * w * e + dz * .8]; e > 0 ? b.tri(P, T0, Q) : b.tri(P, Q, T0) } } }
+  for (let i = 0; i < 96; i++) frond(i * 2.39996, .12 + .78 * Math.sqrt((i + .5) / 96), 1.1 + r() * .7, ['#7c8a3c', '#94863f', '#a78b4a', '#66793a'][i % 4])
+  for (let i = 0; i < 44; i++) { const a = i / 44 * TAU + r() * .1, u = 1.16 + r() * .3, x = Math.cos(a) * RX * u, z = Math.sin(a) * RZ * u; p.l.card(x, p.h(x, z) + lip(u, a) - .05, z, .85 + r() * .6, Math.cos(a), .4, Math.sin(a), L.fern, mix3([.1, .3, .09], [.34, .5, .14], r()), .3, true) }
+  // it is still warm: breath over the bowl in the cool of the wood
+  const mist = glows(9); p.attach(mist.mesh); p.movers.push(c => { for (let i = 0; i < 9; i++) { const k = (c.time * .055 + i / 9) % 1, a = i * 2.4; mist.set(i, Math.cos(a) * 3 * (i % 3) / 2 + .4 * Math.sin(c.time * .3 + i), p.h(0, 0) + .3 + k * 2.6, Math.sin(a) * 2.3 * (i % 3) / 2, 2 + 2.4 * k, [1, .86, .62], .085 * Math.sin(k * Math.PI)) } mist.flush() })
+  p.use(0, p.h(0, 0) + .3, 0, 3.4, 'Feel the ground', () => { ctx.audio.play('rustle', { volume: .5 }); state.tally['el-warm'] = (state.tally['el-warm'] ?? 0) + 1; ctx.ui.toast(state.tally['el-warm'] % 2 ? 'Warm, and pressed quite flat. Something as big as a house has slept here, got up, and gone off towards the east.' : 'Under the ferns it is as warm as a loaf. Four round prints lead away, each as wide as a cartwheel.', { kind: 'info' }) }, .1); p.finish()
 }
 
 /** Bench only: trees as big as towers, to have the light and the scale. */

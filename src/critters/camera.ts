@@ -111,7 +111,7 @@ export function createCamera(ctx: Ctx): Cam {
         if (tending && !was && tend < 0.01) tendBy = Math.max(0, TEND.pitch - api.pitch); tend = fresh ? +tending : cl(tend + (tending ? dt : -dt) / TEND.over, 0, 1) }
       const tk = tend * tend * (3 - 2 * tend)
       if (free) { api.yaw += look.x; look.turned += look.x; if (look.x) recentre = false; api.pitch = cl(api.pitch + look.y, -0.32, 1.25); api.distance = cl(api.distance * (1 + look.zoom * 0.12), 1.9, 13) } look.x = look.y = look.zoom = 0
-      { const e = steady && !f ? ctx.player.carried?.eye ?? perch.eye : undefined; if (e) { carried(e, dt); swing = turn = 0; goal = null; return } if (eye) { eye = null; outP.copy(camera.position); outA.copy(at); outT = steady && !fresh ? 0 : 1; fresh = true } }
+      { const own = ctx.player.carried?.eye, e = !f && (steady || own?.always) ? own ?? perch.eye : undefined; if (e) { carried(e, dt); swing = turn = 0; goal = null; return } if (eye) { eye = null; outP.copy(camera.position); outA.copy(at); outT = steady && !fresh ? 0 : 1; fresh = true } }
       // come round behind whoever is moving: a critically damped turn that waits for the mouse and leaves small steering alone
       { if (free && ctx.input.pressed('recentre')) recentre = true
         const mode = settings.follow, soft = mode === 'gentle', k0 = 1, wait = soft ? 1.5 : MOVE.wait, d = Math.atan2(Math.sin(p.yaw + Math.PI - api.yaw), Math.cos(p.yaw + Math.PI - api.yaw)); rest -= dt; if (goal !== null) rest = 1.2 // it has just moved to keep you in sight
