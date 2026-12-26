@@ -25,3 +25,18 @@ Pie with a lattice; breads, bakes, jam; recipe page; orders; lead letter; judges
 
 ## Judge
 Not judged yet.
+
+## Judged
+- Round 1 (pictures only): fail. Crust 5, pastry 6, fruit 4, light 5, shape 4.5, dressing 4, stall 4, panel 5, style 5.5. Since then: the torn cut, flat seated bases, baguette, brioche and milk bread shapes, crust gradient, cherries, darker filling, thinner strips, a kitchen and things on the table (`board/set.ts`), pictures on the recipe cards. Not yet: light and the bare wall at the stall (shop's), one main button in the panel.
+
+## Two bakes for each land (docs/refs/wide-country.md)
+Each needs what grows there; the recipe card says where. They appear on the card list when the land opens. Item ids are to be agreed with gather and flora before anything is built.
+
+| Land | Bread | Bake | Needs |
+|---|---|---|---|
+| Saltings | sea salt loaf: a pale crust that glitters | samphire tart, the only savoury one | sea salt; samphire |
+| Elderwood | truffle bread, dark and marbled | wild grape tart | truffle; wild grapes |
+| Drowned Wood | steamed lotus buns, white, in a basket | water mint flatbread, blistered in a pan | rice, lotus; water mint |
+| Harrow Heath | bilberry scones | heather honey cake in layers | bilberries; heather honey |
+| Amberlands | fig and almond galette | prickly pear jam, in jars | figs, almonds; prickly pears |
+| Whitecap | juniper loaf, black and close | snow rose biscuits, cut and iced | juniper; snow roses |
