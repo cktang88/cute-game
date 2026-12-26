@@ -38,6 +38,7 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T29 | "Stay for the dance" is never offered to somebody who stands beside a neighbour: "Talk to" always wins, and the green is full of neighbours | the Long Evening, stand next to Osric | 2 | villagers | fixed (`tools/scenes.mjs only=dance`) |
 | T30 | A picked flower is forgotten when the save is opened at another picture quality, and stands there again | pick, change the quality, reload | 3 | flora | fixed: kept in the save until it would have grown back |
 | T31 | The bucket beside the river rod cannot be looked into while the first rod is a task: "Fish here" is lifted over it | new game, stand at the bucket | 2 | interface | fixed (`tools/pintest.mjs`) |
+| T32 | Indoors the lens leaps past door posts and walls, up to 68 m/s of itself in a single picture; 6 to 10 % of the time over 5 m/s | Turn or run in any room, `tools/glide.mjs` on 204e5956 | 2 | critters, fixed by the tester | fixed: it glides, at most 3 m/s and a little more while one runs or turns (under sloping roofs up to 11), and a wall that comes between meanwhile opens; `tools/glide.mjs`, `tools/indoor.mjs`, `tools/arch.mjs` |
 
 ## Gathering
 
@@ -175,7 +176,7 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U59 | The map of somebody who lives here is blank around their own house and village, and counts the share walked in per cent | Map | 2 | director | fixed: home, village and the road between are on it from the first day; no share and no count. The village offers a kite, not a jump, until one has been there. tools/mapknown.mjs |
 | U60 | "Show on the map" from a letter opens on blank paper, without oneself on it | Letters, map | 2 | shop's player | fixed: both on one sheet, up to 380 m apart. tools/mapknown.mjs |
 | U61 | A flower takes the key from a thing one stands at: wood stack, croquet, bench under the tree, stone seat | Prompt | 2 | director | fixed: what grows wild gives way to anything made whose place is within 1.2 m. Things set back below -2 on purpose still give way. tools/prompttest.mjs |
-| U62 | The card "Look at it" of a story stays while one is somewhere else, for days | HUD, sites | 2 | shop's player | fixed: its time runs whatever is open or going on, and it goes when one leaves the place. No test of its own yet |
+| U62 | The card "Look at it" of a story stays while one is somewhere else, for days | HUD, sites | 2 | shop's player | fixed: its time runs whatever is open or going on, and it goes when one leaves the place. tools/cardtest.mjs |
 | U63 | Loading tips: dry, some wrong about where a thing is, keyboard keys for a gamepad | Loading screen | 2 | director | fixed: rewritten; all 60 walked by script, four had the wrong neighbour. tools/tiptest.mjs |
 | U64 | A new player sees a nameless animal with round ears on the loading screen instead of the red panda they will be | Loading screen | 2 | UI | fixed. tools/loadtest.mjs |
 | U56 | Notices lie over a talk, and the oldest is lost when more than four come | Any talk | 2 | shop's day-four player | fixed: none over a talk, one over a scene, three elsewhere; the others wait and lose no time. tools/talktest.mjs |
