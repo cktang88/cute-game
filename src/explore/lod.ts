@@ -15,7 +15,7 @@ const jobs: Lod[] = [], live: Lod[] = []
 let main: THREE.Camera | null = null
 class Lod {
   cells: Cell[] = []; ready = false; dead = false; sig = ''; sec = [0, 0, 0, 0, 0]; idx!: Uint32Array; full: number
-  constructor(public mesh: THREE.Mesh, public ox: number, public oz: number, public leaf: boolean, public small: boolean) {
+  constructor(public mesh: THREE.Mesh, public ox: number, public oz: number, public leaf: boolean, public small: boolean, /** how much further off the coarse levels begin: over 1 for open stonework that would come apart */ public fine = 1) {
     this.full = mesh.geometry.index!.count; const g = mesh.geometry, set = (i: number) => g.setDrawRange(this.sec[i], this.sec[i + 1] - this.sec[i])
     mesh.onBeforeRender = (_r, _s, cam) => { if (this.ready) set(cam === main ? 0 : 1) }
     // the first cascade is the narrow one
@@ -28,7 +28,7 @@ class Lod {
   }
   /** Choose a level for each cell; rewrite the index only when one has changed. True if it did. */
   pick(e: THREE.Vector3, q: Quality) {
-    const F = FROM[q], S = SHADOW[q]; let sig = ''
+    const F = FROM[q].map(v => v * this.fine), S = SHADOW[q]; let sig = ''
     for (const c of this.cells) { const d = Math.max(0, Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) - c.r); let k = 0; while (k < 3 && d > F[k] * (k < c.at ? .9 : 1.05)) k++; c.at = k; sig += k + (d < S[1] ? 3 : d < S[2] ? 1 : 0) * 4 + ',' }
     if (sig === this.sig) return false; this.sig = sig; const I = this.idx, on = sig.split(',').map(Number); let o = 0; const put = (a: Uint32Array) => { I.set(a, o); o += a.length }
     this.sec[0] = 0; this.cells.forEach(c => put(c.lv[c.at])); this.sec[1] = o; this.cells.forEach(c => put(c.lv[Math.max(2, c.at)])); this.sec[2] = o
@@ -37,7 +37,7 @@ class Lod {
   }
 }
 let low = false
-export function addLod(mesh: THREE.Mesh, ox: number, oz: number, leaf = false, small = false) { if (mesh.geometry.index && mesh.geometry.index.count > 3600) jobs.push(new Lod(mesh, ox, oz, leaf, small)) }
+export function addLod(mesh: THREE.Mesh, ox: number, oz: number, leaf = false, small = false, fine = 1) { if (mesh.geometry.index && mesh.geometry.index.count > 3600) jobs.push(new Lod(mesh, ox, oz, leaf, small, fine)) }
 export function dropLod(g: THREE.Object3D) { for (const a of [jobs, live]) for (let i = a.length; i--;) if (a[i].mesh.parent === g) a.splice(i, 1); for (const l of [busy, done?.[0]]) if (l?.mesh.parent === g) l.dead = true }
 let worker: Worker | null = null, busy: Lod | null = null, done: [Lod, Built] | null = null
 function send(l: Lod) {

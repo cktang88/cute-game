@@ -4,7 +4,10 @@ import { answer, type Note, type Thing } from './answers.ts'
 import { ACTS } from '../critters/acts.ts'
 import * as THREE from 'three'
 import type { Collider, Ctx } from '../core/types.ts'
-import { heightAt, rng } from '../world/layout.ts'
+import { heightAt as valleyHeight, rng } from '../world/layout.ts'
+/** The ground places are built on. The bench for a land that has no ground yet (bench.ts) lays its own under it. */
+export const land = { h: valleyHeight }
+const heightAt = (x: number, z: number) => land.h(x, z)
 import { plantGuest } from '../world/flora/api.ts'
 import { S, type Surf, uber, uberDouble, leafMaterial, leafDepth, poolMat, glassMat } from './material.ts'
 import { addLod, dropLod } from './lod.ts'
@@ -312,6 +315,8 @@ export class Place {
   }
   /** Whether `use` gives the hero a gesture by itself. Off where a place directs its own. */
   gestures = true
+  /** Coarser levels start this many times further away: for ruins and other open stonework. */
+  fine = 1
   use(x: number, y: number, z: number, radius: number, prompt: string | (() => string | null), fn: () => void, priority = 0, hold?: number) { const i = { space: 'world' as const, position: this.world(x, y, z), radius, prompt: typeof prompt === 'string' ? () => prompt : prompt, interact: () => { const at = i.position, kind = hold || !this.gestures ? null : deed(i.prompt() ?? ''); if (kind) void this.ctx.player.act(kind, at).then(fn); else fn() } /* sound and answer come when the paw arrives, not with the key */, priority, hold }; this.ctx.interactables.add(i); this.undo.push(() => this.ctx.interactables.delete(i)); return i }
   /** Bench or perch: sit facing yaw (local). */
   seat(x: number, y: number, z: number, yaw: number, label = 'Sit a while', radius = 1.7) { const e = this.b.m.elements, a = Math.atan2(-e[2], e[0]) + yaw, at = this.world(x, y, z); return Object.assign(this.use(x, y, z, radius, () => this.ctx.player.state === 'sit' ? null : label, () => this.ctx.player.sit(at.clone(), a), -1), { seat: { at, yaw: a, id: this.id } /* for tools */ }) }
@@ -334,7 +339,7 @@ export class Place {
   finish() {
     answer(this, [...this.b.notes, ...this.s.notes])
     this.contact(); const tops = this.id === 'k' ? null : measure(this.id, this.ox, this.oz, this.solids, [this.b, this.s], () => this.attached()); if (tops) this.floor(tops, true)
-    const add = (b: Batch, m: THREE.Material, small: boolean, cast = true) => { if (b.idx.length) { const k = this.attach(b.mesh(m, cast), small) as THREE.Mesh; if (m !== poolMat && m !== glassMat) addLod(k, this.ox, this.oz, false, small); return k } }
+    const add = (b: Batch, m: THREE.Material, small: boolean, cast = true) => { if (b.idx.length) { const k = this.attach(b.mesh(m, cast), small) as THREE.Mesh; if (m !== poolMat && m !== glassMat) addLod(k, this.ox, this.oz, false, small, this.fine); return k } }
     add(this.b, uber, false); add(this.s, uber, true); add(this.d, uberDouble, true); add(this.w, poolMat, false, false)?.renderOrder !== undefined; const g = add(this.g, glassMat, false, false); if (g) g.renderOrder = 3
     if (this.l.idx.length) addLod(this.attach(this.l.mesh()) as THREE.Mesh, this.ox, this.oz, true)
     this.ctx.spaces.world.scene.add(this.group)
