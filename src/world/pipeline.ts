@@ -7,6 +7,7 @@ import { day } from './daylight.ts'
 import { frame, waterMeshes } from './water.ts'
 import { mirrorSees } from '../core/many.ts'
 import { reflectedView } from './receivers.ts'
+import { MirrorQuery } from './mirrorQuery.ts'
 import { WaterView } from './waterView.ts'
 import { WATER_LEVEL, heightGrid, lakeDistAt, riverDistAt } from './layout.ts'
 
@@ -114,12 +115,22 @@ export function createPipeline(ctx: Ctx): Pipeline {
     for (let i = 0; i <= n; i++) { const t = lo + (hi - lo) * i / n, wx = v3.x + dx * t, wz = v3.z + dz * t; if (lakeDistAt(wx, wz) < R * 0.6 + 4 || riverDistAt(wx, wz) < R * 0.6 + 12) return true }
     return false
   }
+  const occlusion = new MirrorQuery(gl)
   let lake: WaterView | undefined
   const reflect = (scene: THREE.Scene, cam: THREE.PerspectiveCamera) => {
     frame.uMirrorOn.value = 0; if (!mirror || !waterMeshes[0]?.visible) return; v3.setFromMatrixPosition(cam.matrixWorld); if (v3.y < WATER_LEVEL + 0.05) return
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!fr.intersectsBox(waterMeshes[0].geometry.boundingBox!)) return
-    lake ??= new WaterView(waterMeshes[0].geometry, heightGrid)
+    if (!lake) {
+      const water = waterMeshes[0], before = water.onBeforeRender, after = water.onAfterRender
+      lake = new WaterView(water.geometry, heightGrid)
+      water.onBeforeRender = function (...args) {
+        before.apply(this, args)
+        if (inMain && frame.uMirrorOn.value) occlusion.begin()
+      }
+      water.onAfterRender = function (...args) { occlusion.end(); after.apply(this, args) }
+    }
     if (!lake.visible(fr, v3)) return
+    if (occlusion.reuse(cam, day.jumpId)) { frame.uMirrorOn.value = 1; return }
     mc.position.set(v3.x, 2 * WATER_LEVEL - v3.y, v3.z); look.set(0, 0, -1).transformDirection(cam.matrixWorld); look.y *= -1; look.add(mc.position); mc.up.set(0, 1, 0).transformDirection(cam.matrixWorld); mc.up.y *= -1; mc.up.negate(); mc.up.set(-mc.up.x, -mc.up.y, -mc.up.z)
     mc.up.y = Math.abs(mc.up.y); mc.lookAt(look); mc.near = cam.near; mc.far = cam.far; mc.updateMatrixWorld(); mc.projectionMatrix.copy(cam.projectionMatrix)
     const M = frame.uMirrorMat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); M.multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse)
@@ -161,6 +172,6 @@ export function createPipeline(ctx: Ctx): Pipeline {
       draw(r, mFi, ldr); if (smaa) smaa.render(r, null as any, ldr as any, 0, false); else draw(r, mFx, null)
       r.setRenderTarget(null); r.toneMapping = tm
     },
-    resize() { fit() },
+    resize() { occlusion.invalidate(); fit() },
   }
 }
