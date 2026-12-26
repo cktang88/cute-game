@@ -27,10 +27,17 @@ const MARSH = lin('#76854c'), LAVENDER = lin('#8f86a0'), SAND = lin('#d9c79c'), 
 const S = (v: number) => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055
 let col: THREE.DataTexture | null = null, nrm: THREE.DataTexture | null = null, hgt: THREE.DataTexture | null = null, light: THREE.DataTexture | null = null
 /** rgb albedo of what grows, a = how much of it there is. */
+const half = { m: null as Uint8Array<ArrayBuffer> | null, row: 0 }
+/** The first half of wideColour, for a loading step of its own. */
+export function halfColour() { if (!col) paint(N / 2) }
 export function wideColour() {
   if (col) return col
-  const m = new Uint8Array(N * N * 4), c = [0, 0, 0], ids = Object.keys(TURF) as LandId[]
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  const m = paint(N); half.m = null
+  col = new THREE.DataTexture(m, N, N, THREE.RGBAFormat); col.colorSpace = THREE.SRGBColorSpace; col.minFilter = THREE.LinearMipmapLinearFilter; col.magFilter = THREE.LinearFilter; col.generateMipmaps = true; col.needsUpdate = true; return col
+}
+function paint(to: number) {
+  const m = half.m ??= new Uint8Array(N * N * 4), c = [0, 0, 0], ids = Object.keys(TURF) as LandId[], from = half.row; half.row = to
+  for (let j = from; j < to; j++) for (let i = 0; i < N; i++) {
     const x = (i + 0.5) * STEP - WIDE_HALF, z = (j + 0.5) * STEP - WIDE_HALF, k = (j * N + i) * 4; if (Math.abs(x) < 250 && Math.abs(z) < 250 && Math.hypot(x, z) < 225) continue
     const h = wideHeight(x, z), l = streamLevel(x, z), wet = h - (l > 0 ? l : 0), a = fbm(x * 0.021 + 31, z * 0.021 + 7, 3), b = fbm(x * 0.07 + 3, z * 0.07 + 50, 2), q = noise(x * 0.31, z * 0.31), mass = lerp(0.62, 1.02, smooth(0.38, 0.66, fbm(x * 0.04 + 140, z * 0.04 + 61, 2)))
     landHere(x, z, w); const p1 = smooth(0.46, 0.6, b), p2 = smooth(0.5, 0.68, a) * (1 - p1), d = duneAt(x, z), marsh = w.saltings * smooth(7, 3.5, h) * (1 - d)
@@ -44,7 +51,7 @@ export function wideColour() {
     if (d) cover *= lerp(1, smooth(0.45, 0.8, duneForm(x, z) + (b - 0.5) * 0.8) * smooth(0.36, 0.5, a) + 0.5 * smooth(0.62, 0.7, a), d); cover *= 1 - w.amber * 0.6 * smooth(0.5, 0.36, b); if (chalkNear(x, z) > 0.3) cover = 0
     for (let t = 0; t < 3; t++) m[k + t] = Math.round(clamp(S(c[t]), 0, 1) * 255); m[k + 3] = Math.round(clamp(cover, 0, 1) * 255)
   }
-  col = new THREE.DataTexture(m, N, N, THREE.RGBAFormat); col.colorSpace = THREE.SRGBColorSpace; col.minFilter = THREE.LinearMipmapLinearFilter; col.magFilter = THREE.LinearFilter; col.generateMipmaps = true; col.needsUpdate = true; return col
+  return m
 }
 /** rg slope, b road distance / 12, a forest: as normalTexture() in fields.ts. */
 export function wideNormals() {
