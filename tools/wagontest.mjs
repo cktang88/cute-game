@@ -7,7 +7,7 @@ if (!part) { await make(); const t0 = Date.now(), c = [], left = [...PARTS], run
   await Promise.all([0, 1].map(async () => { while (left.length) c.push(await run(left.shift())) })) // two at a time: each takes up to 4 GB with software drawing
   process.exit(c.some(Boolean) ? 1 : 0) }
 let bad = 0, s; const ok = (v, n, x = '') => { if (!v) bad++; console.log((v ? 'ok    ' : 'WRONG ') + n + (x === '' ? '' : '  ' + (typeof x === 'string' ? x : JSON.stringify(x)))) }
-const g = await launch({ w: 640, h: 360, save: file ? readFileSync(file, 'utf8') : null }), p = g.page
+const g = await launch({ look: false, w: 640, h: 360, save: file ? readFileSync(file, 'utf8') : null }), p = g.page
 const ev = (f, a) => p.evaluate(f, a), key = async k => { await p.keyboard.press(k, { delay: 60 }); await sleep(260) }
 const st = () => ev(() => { const c = __game.ctx, { w } = __travel, q = c.player.position; return { mode: w.mode, at: w.at?.id, to: w.to?.id, aboard: w.aboard, petals: c.inventory.petals, panel: c.ui.openPanel, carried: !!c.player.carried, locked: c.input.locked, space: c.space.id, x: q.x, y: q.y, z: q.z, ground: c.space.groundAt(q.x, q.z, q.y + 0.6), hour: c.clock.hour, focus: !!c.cam.focused } })
 const until = async (f, sec = 6) => { for (let t = 0; t < sec; t += 0.1) { if (await ev(f)) return true; await sleep(100) } return false }

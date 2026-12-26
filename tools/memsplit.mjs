@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import { launch, make, sleep } from './player.mjs'
 const o = Object.fromEntries(process.argv.slice(2).map(a => a.split(/=(.*)/s).slice(0, 2))); if (o.save) o.save = readFileSync(o.save, 'utf8'); if (!o.nobuild) await make()
-const g = await launch(o), p = g.page, MB = n => (n / 1048576).toFixed(0).padStart(6) + ' MB'
+const g = await launch({ look: false, ...o }), p = g.page, MB = n => (n / 1048576).toFixed(0).padStart(6) + ' MB'
 await p.addInitScript(() => {
   const M = window.__mem = { tex: new Map(), buf: new Map(), rb: new Map(), audio: 0, bitmaps: 0, canvases: [], ab: 0 }, who = () => (new Error().stack ?? '').split('\n').slice(3, 14).map(s => /at (?:new )?([\w.$<>]+)/.exec(s)?.[1]).filter(s => s && !/^(Object|https?|WebGL)/.test(s)).slice(0, 4).join(' < ')
   const G = WebGL2RenderingContext.prototype, BPP = { 0x8058: 4, 0x8C43: 4, 0x881A: 8, 0x8814: 16, 0x8C3A: 4, 0x8229: 1, 0x822B: 2, 0x822D: 2, 0x822E: 4, 0x822F: 4, 0x8230: 8, 0x81A5: 2, 0x81A6: 4, 0x8CAC: 4, 0x88F0: 4, 0x8CAD: 8, 0x1908: 4, 0x1907: 3, 0x8051: 3, 0x8C41: 3, 0x8236: 4, 0x8D70: 16, 0x8D7C: 4, 0x8DBB: .5, 0x8E8C: 1, 0x8E8D: 1, 0x8E8E: 1, 0x8E8F: 1, 0x83F0: .5, 0x83F3: 1, 0x8C4F: 1, 0x93B0: 1, 0x9278: 1, 0x9274: .5 }, bpp = f => BPP[f] ?? (M.odd = f.toString(16), 4)
