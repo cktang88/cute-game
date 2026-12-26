@@ -38,6 +38,21 @@ Heard by nobody, found by reading and measuring; every one failed in `tools/audi
 | A10 | The tearoom has the music of the house between two drinks | Stand in the tearoom | 3 | audio | fixed, read, not reproduced first; checked in the running game |
 | A11 | The light's question can be asked twice at once | At the lighthouse at 20:00 | 3 | audio | fixed, read, not reproduced first; tested now |
 
+## Movement and camera
+
+Found by `tools/wander.mjs`, which plays at random with real keys and a real mouse from every place, at 20, 30 and 60 frames, and by reading.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| M1 | On a Mac the hero runs on for ever after a key is let go while Cmd is down | Hold W, press Cmd, let go of W, let go of Cmd | 1 | critters | fixed, `tools/hands.mjs` |
+| M2 | A gamepad pulled out with the run button down leaves the hero running | Hold the shoulder button, pull the plug | 2 | critters | fixed, `tools/hands.mjs` |
+| M3 | Set down where there is no floor, the hero's height is no number and the picture is lost | Any scene that puts somebody down beside a wall | 1 | critters | fixed: the nearest floor. Only seen in the test, never in play |
+| M4 | Set down between furniture, no key moves the hero | Put down inside the kitchen table | 1 | critters | fixed: after a moment of trying, a hop to free floor. Only seen in the test |
+| M5 | Indoors a wall stays between the lens and the hero when one turns in an arch | Kitchen arch, walk and turn | 2 | critters | fixed, `tools/arch.mjs` |
+| M6 | After something is shown, the hero walks out of the picture while the lens stands still, then the view jumps after them | Walk off during a framed view that leaves the keys free | 2 | critters | fixed: the view comes back the moment they walk |
+| M7 | Among the beds "right" is not the next square, and the distance jumps by up to 3 m near the shed | Walk the garden | 2 | critters | fixed, `tools/rows.mjs` |
+| M8 | Whipping the view round in a doorway moves the lens by up to 2.7 m in one frame | House, run through a door, sweep the mouse | 3 | critters | open: the other way is a wall in the picture |
+| M9 | `tools/everyrail.mjs` reports three lengths at the Old Mother | `node tools/everyrail.mjs 0` | - | explore | no hole: the tester walks down the stair beside the rail |
 ## Interface
 
 Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).

@@ -17,11 +17,13 @@ export function createInput(ctx: Ctx): Input {
   const dead = (v: number) => { const m = Math.abs(v); return m < 0.16 ? 0 : Math.sign(v) * ((m - 0.16) / 0.84) }
   const turn = (dx: number, dy: number, k: number) => { const f = settings.sensitivity * k; look.x -= dx * f; look.y += dy * f * (settings.invertY ? -1 : 1); if (Math.abs(dx) + Math.abs(dy) > 0.5) look.idle = 0 }
   addEventListener('keydown', e => { const a = KEYS[e.code], t = e.target as HTMLElement; if (!a || e.ctrlKey || e.metaKey || e.altKey || t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return; if (!e.repeat) set(a, true, e.code); if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault() })
-  addEventListener('keyup', e => { const a = KEYS[e.code]; if (a) set(a, false, e.code) })
-  addEventListener('blur', () => { src.forEach(s => s.clear()); stick.x = stick.y = 0 })
+  addEventListener('keyup', e => { const a = KEYS[e.code]; if (a) set(a, false, e.code); if (e.key === 'Meta') letGo() }) // a Mac never tells of keys let go while Cmd is down
+  addEventListener('blur', () => letGo()); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo() })
 
   // Mouse: drag to look, or click once to capture the pointer until a panel opens or Escape.
   const cv = ctx.renderer.domElement; let down = false, moved = 0
+  /** Whoever goes away with a key, a button or a finger down comes back with none. */
+  const letGo = () => { src.forEach(s => s.clear()); stick.x = stick.y = 0; down = false; if (base) base.style.opacity = '0'; stickId = lookId = -1; pts.clear() }
   const free = () => locks.size === 0 && !ctx.ui?.openPanel
   cv.addEventListener('contextmenu', e => e.preventDefault())
   cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; down = true; moved = 0 })
@@ -67,7 +69,7 @@ export function createInput(ctx: Ctx): Input {
     lock() { const k = {}; locks.add(k); return () => { locks.delete(k) } }, get locked() { return locks.size > 0 }, simulate: (a, on) => set(a, on),
     poll(dt) {
       look.idle += dt; if (!free() && document.pointerLockElement === cv) document.exitPointerLock()
-      const g = navigator.getGamepads?.().find(p => p?.connected && p.mapping === 'standard'); if (!g) { pad.x = pad.y = 0; return }
+      const g = navigator.getGamepads?.().find(p => p?.connected && p.mapping === 'standard'); if (!g) { pad.x = pad.y = 0; for (const i in PAD) if (was[i]) { set(PAD[i], false, 'pad' + i); was[i] = false } return } // pulled out, or asleep, with a button down
       pad.x = dead(g.axes[0]); pad.y = -dead(g.axes[1]); const rx = dead(g.axes[2]), ry = dead(g.axes[3])
       if (free() && (rx || ry)) { turn(rx * Math.abs(rx) * 60 * dt, ry * Math.abs(ry) * 60 * dt, 0.047); look.idle = 0 }
       const panel = !!ctx.ui.openPanel; for (const i in PAD) { const b = !!g.buttons[i]?.pressed; if (b !== !!was[i]) { if (!b || !panel || PAD[i] === 'cancel') set(PAD[i], b, 'pad' + i); was[i] = b } }

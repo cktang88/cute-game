@@ -8,7 +8,7 @@ import { F, UP, carve, flower, over, wide } from './parts.ts'
 
 const P = Math.PI, R0 = 0.324, step = (x: number) => { const q = Math.min(1, Math.max(0, x)); return q * q * (3 - 2 * q) }
 /** Enamel to sit beside each stone. */
-const PAINT: Record<Gem, string[]> = { quartz: ['#2f5d50', '#3f7a66', '#234a45'], amber: ['#7c1f2a', '#a32f35', '#5e1622'], amethyst: ['#e2d3ae', '#efe3c4', '#d3bd90'], aquamarine: ['#0f3a66', '#1a5588', '#0c2c55'], emerald: ['#8c2330', '#b0353c', '#6d1a2a'], moonstone: ['#22406e', '#35608f', '#182f58'], sunopal: ['#12605f', '#1f8280', '#0d4a50'], jade: ['#87202a', '#aa3036', '#681822'] }
+const PAINT: Record<Gem, string[]> = { quartz: ['#2f5d50', '#3f7a66', '#234a45'], amber: ['#7c1f2a', '#a32f35', '#5e1622'], amethyst: ['#e2d3ae', '#efe3c4', '#d3bd90'], aquamarine: ['#0f3a66', '#1a5588', '#0c2c55'], emerald: ['#8c2330', '#b0353c', '#6d1a2a'], moonstone: ['#22406e', '#35608f', '#182f58'], sunopal: ['#12605f', '#1f8280', '#0d4a50'], jade: ['#87202a', '#aa3036', '#681822'], pearl: ['#22406e', '#35608f', '#182f58'], seaglass: ['#e2d3ae', '#efe3c4', '#d3bd90'], carnelian: ['#12605f', '#1f8280', '#0d4a50'] }
 interface Ring { s: Smith; p: Piece; st: Stone[]; n: number; d: Detail; z: <T>(...v: [T, T, T, T]) => T; grass: boolean
   /** the outside of the band, round from the top */ top: (th: number) => number
   /** half as wide as the band is there */ half: (th: number) => number
