@@ -18,7 +18,7 @@ export function snowMaterial() {
   float in_ = 1. - vSn.x; c = mix(c, c * vec3(.74, .85, 1.02), clamp(in_ * .8, 0., .6) * (1. - smLie)); // light that has gone a long way through it comes out blue
   c *= mix(1., .95 + .07 * smoothstep(.35, .7, big), 1. - smLie); c = mix(c, vec3(.70, .80, .94), uOld * .30 * (1. - smLie));
   float bit = smH(floor(vSp * 150.)); c = mix(c, vec3(.20, .17, .13), step(.9988, bit) * (1. - smoothstep(.002, .01, px)) * (1. - smLie) * .8); // what lay about came up with it
-  c = mix(c, vec3(.83, .87, .94), smLie); c *= mix(.84, 1., smoothstep(-.01, .11, vSn.y + (mid - .5) * .03)); // trodden at the foot, and so of the ground's own grey
+  c = mix(c, vec3(.83, .87, .94), smLie); c *= mix(.72, 1., smoothstep(-.01, .13, vSn.y + (mid - .5) * .03)); // trodden at the foot, and so of the ground's own grey
   diffuseColor.rgb = c; smR = mix(.80, .62, smLie) - .25 * uOld; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = smR;')
       .replace('#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>

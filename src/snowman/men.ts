@@ -46,7 +46,7 @@ export function menTick(dt: number) {
   if (!WIDE || !wideReady() || ctx.space.id !== 'world') return; const P = ctx.player.position, eye = ctx.cam.camera.position
   if ((slow -= dt) < 0) { slow = 0.5; let built = false; const now = day()
     for (const m of [...snow.list]) { const d = Math.hypot(m.x - P.x, m.z - P.z), snows = falling.now > 0; m.cap = Math.max(0, Math.min(1, m.cap + (snows ? 0.5 / 100 : -0.5 / 1400)))
-      if (!isMan(m) && work.id !== m.id && now - m.day > 1.5 && d > 40) { drop(m); continue } // a ball nobody came back for has gone into the snow again
+      if (!isMan(m) && !m.stay && work.id !== m.id && now - m.day > 1.5 && d > 40) { drop(m); continue } // a ball nobody came back for has gone into the snow again
       if (d < 110 && !live.has(m.id)) { if (!built) { lively(m); built = true } } else if (d > 135 && live.has(m.id) && work.id !== m.id) unlive(m.id); else { const l = live.get(m.id); if (l && work.id !== m.id && !built) { if (Math.abs(softOf(m) - l.soft) > 0.05) { rebuild(l); built = true } else if (l.farDue && d > 9) { put(l.far, l.body, 0.075); l.farDue = false; built = true } } } } }
   for (const l of live.values()) { const d = l.g.position.distanceTo(eye), u = l.mat.userData.u, far = d > 20 && !l.farDue && work.id !== l.m.id; l.far.visible = far; l.near.visible = !far; l.deco.visible = d < 70; u.uCap.value = l.m.cap; u.uOld.value = l.soft }
 }

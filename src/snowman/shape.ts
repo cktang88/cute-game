@@ -4,10 +4,10 @@
  * everything. Sizes in metres, y up, 0 at the ground it stands on. No three.js here.
  */
 export interface Ball { x: number; y: number; z: number; r: number; /** how it lies, x y z w */ q: number[]; /** its own accident */ s: number; /** how far out it stands in each direction, see `pack` */ w: string }
-export type Lump = 'point' | 'long' | 'round' | 'muzzle' | 'stub' | 'brush' | 'paw' | 'dent'
+export type Lump = 'point' | 'long' | 'round' | 'muzzle' | 'snout' | 'stub' | 'brush' | 'paw' | 'dent'
 /** One thing done to it. x y z where; n: which way is out; a: turned about that; k: how large. */
 export interface Op { t: Lump | 'thing'; id?: string; x: number; y: number; z: number; n: number[]; a: number; k: number; /** from whose bag */ own?: 1; /** who added it, if it was not the player */ by?: string }
-export interface Man { id: number; x: number; y: number; z: number; /** the ground's slope under it */ gx: number; gz: number; balls: Ball[]; ops: Op[]; /** when somebody last worked on it, in days */ day: number; /** 0..1 new snow lying on it */ cap: number; /** which way is its front */ yaw: number; name?: string; /** days it had a visitor */ seen?: number }
+export interface Man { id: number; x: number; y: number; z: number; /** the ground's slope under it */ gx: number; gz: number; balls: Ball[]; ops: Op[]; /** when somebody last worked on it, in days */ day: number; /** 0..1 new snow lying on it */ cap: number; /** which way is its front */ yaw: number; name?: string; /** a loose ball that does not go away */ stay?: 1; /** days it had a visitor */ seen?: number }
 const { abs, max, min, sqrt, sin, cos, hypot, floor, PI, exp, round } = Math
 export const hash = (n: number) => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - floor(s) }
 const NB = 32, NT = new Float32Array(NB ** 3); { let q = 7; for (let i = 0; i < NT.length; i++) { q = (q * 1103515245 + 12345) & 0x7fffffff; NT[i] = (q >> 8 & 0xffff) / 65535 * 2 - 1 } }
@@ -42,15 +42,16 @@ export function frame(n: number[], a: number) {
   let [x, y, z] = n; const l = hypot(x, y, z) || 1; x /= l; y /= l; z /= l; let rx = z, rz = -x, q = hypot(rx, rz); if (q < 0.12) { rx = 1; rz = 0; q = 1 } rx /= q; rz /= q; // right lies level
   const ux = y * rz, uy = z * rx - x * rz, uz = -y * rx, c = cos(a), s = sin(a); return [rx * c + ux * s, uy * s, rz * c + uz * s, ux * c - rx * s, uy * c, uz * c - rz * s, x, y, z]
 }
-const REACH: Record<Lump, number> = { point: 0.3, long: 0.46, round: 0.22, muzzle: 0.22, stub: 0.2, brush: 0.62, paw: 0.24, dent: 0.12 }
+const REACH: Record<Lump, number> = { point: 0.3, long: 0.46, round: 0.22, muzzle: 0.22, snout: 0.28, stub: 0.2, brush: 0.62, paw: 0.24, dent: 0.12 }
 const ell = (x: number, y: number, z: number, a: number, b: number, c: number) => { const k = hypot(x / a, y / b, z / c); return (k - 1) * min(a, b, c) }
 /** r to the side, u up, o out of the skin. */
 function lump(t: Lump, r: number, u: number, o: number): number {
   switch (t) {
-    case 'point': { const h = 0.21, v = max(0, min(1, (u + 0.05) / (h + 0.05))), f = max(0, min(1, (u + 0.09) / 0.12)), w = (0.092 * (1 - v) + 0.010) * f * (2 - f), c = o + 0.02 + 0.12 * v * v; const d = max(hypot(max(abs(r) - w, 0), c) - 0.043 * (1 - 0.3 * v), u - h, -u - 0.09) * 0.8; return smax(d, -ell(r, u - 0.06, o - 0.052, 0.046, 0.08, 0.032), 0.02) }
+    case 'point': { const h = 0.25, v = max(0, min(1, (u + 0.05) / (h + 0.05))), f = max(0, min(1, (u + 0.09) / 0.12)), w = (0.098 * (1 - v) + 0.002) * f * (2 - f), c = o + 0.02 + 0.10 * v * v; const d = max(hypot(max(abs(r) - w, 0), c) - 0.043 * (1 - 0.52 * v), u - h, -u - 0.09) * 0.8; return smax(d, -ell(r, u - 0.06, o - 0.052, 0.046, 0.08, 0.032), 0.02) }
     case 'long': { const h = 0.37, v = max(0, min(1, (u + 0.05) / (h + 0.05))), w = 0.052 * sin(PI * min(1, 0.22 + 0.72 * v)) + 0.008, c = o + 0.015 + 0.09 * v * v; const d = max(hypot(max(abs(r) - w, 0), c) - 0.036 * (1 - 0.2 * v), u - h, -u - 0.08) * 0.8; return smax(d, -ell(r, u - 0.18, o - 0.03 + 0.05 * v, 0.026, 0.12, 0.022), 0.012) }
     case 'round': return smax(ell(r, u - 0.045, o + 0.015, 0.092, 0.098, 0.05), -ell(r, u - 0.05, o - 0.045, 0.052, 0.058, 0.03), 0.014)
     case 'muzzle': return ell(r, u, o - 0.015, 0.115, 0.082, 0.095)
+    case 'snout': { const t = max(0, min(1, (o + 0.02) / 0.19)), q = o + 0.02 - 0.19 * t; return (hypot(r / (1 + 0.22 * (1 - t)), u + 0.022 * t - 0.012, q) - (0.098 - 0.062 * t)) * 0.85 } // drawn out between two paws, down to where the nose goes
     case 'stub': return hypot(r, u, o - 0.055) - 0.088
     case 'paw': return ell(r, u, o - 0.02, 0.07, 0.115, 0.062)
     case 'dent': return hypot(r, u, o - 0.012) - 0.05
@@ -64,7 +65,7 @@ export class Body {
     this.soft = soft; this.gx = m.gx; this.gz = m.gz; const w = m.balls.map(o => unpack(o.w)); for (const a of w) for (let i = 0; i < CELLS; i++) a[i] = 1 + (a[i] - 1) * (1 - 0.6 * soft)
     m.balls.forEach((o, i) => { const c = this.sink([o.x, o.y, o.z]); this.b.push({ x: c[0], y: c[1], z: c[2], r: o.r * (1 - 0.09 * soft), w: w[i], s: o.s, m: turn(o.q) }) })
     for (const o of m.ops) if (o.t !== 'thing') { const c = this.sink([o.x, o.y, o.z]), k = o.k * (1 - 0.12 * soft); this.p.push({ t: o.t, x: c[0], y: c[1], z: c[2], k, m: frame(o.t === 'point' || o.t === 'long' || o.t === 'round' ? [o.n[0], o.n[1] * 0.35, o.n[2]] : o.n, o.a), reach: REACH[o.t] * k + 0.06 }) }
-    for (const o of this.b) { this.top = max(this.top, o.y + o.r * 1.2); this.wide = max(this.wide, hypot(o.x, o.z) + o.r * 1.25 + 0.2) } for (const o of this.p) { this.top = max(this.top, o.y + o.reach); this.wide = max(this.wide, max(abs(o.x), abs(o.z)) + o.reach) } if (this.b[0]) this.low = min(-0.1, this.b[0].y - this.b[0].r)
+    for (const o of this.b) { this.top = max(this.top, o.y + o.r * 1.2); this.wide = max(this.wide, hypot(o.x, o.z) + o.r * 1.25 + 0.3) } for (const o of this.p) { this.top = max(this.top, o.y + o.reach); this.wide = max(this.wide, max(abs(o.x), abs(o.z)) + o.reach) } if (this.b[0]) this.low = min(-0.1, this.b[0].y - this.b[0].r)
   }
   /** Where a point of it has come down to. */
   sink(p: number[]) { const k = 1 - 0.10 * this.soft; return [p[0], p[1] * k, p[2]] }
@@ -73,7 +74,7 @@ export class Body {
     let d = 9; const { soft } = this, join = 0.05 + 0.07 * soft
     for (const o of this.b) { const X = x - o.x, Y = y - o.y, Z = z - o.z, l = sqrt(X * X + Y * Y + Z * Z); let e = l - o.r; if (e < 0.24 && e > -0.3 * o.r - 0.05) { const m = o.m, u = m[0] * X + m[1] * Y + m[2] * Z, v = m[3] * X + m[4] * Y + m[5] * Z, w = m[6] * X + m[7] * Y + m[8] * Z, R = o.r * outAt(o.w, u, v, w); e = l - R; if (e < 0.06 && e > -0.06) e -= rough(u, v, w, o.s, soft); e *= 0.9 } else e = max(e - 0.12, e < 0 ? e : 0) + (e < 0 ? 0 : 0.0); d = d > 8 ? e : smin(d, e, join) }
     const g = y - this.gx * x - this.gz * z
-    if (this.b[0]) { const o = this.b[0], q = hypot(x - o.x, z - o.z), R = o.r * 0.80, t = max(-3, 1 - max(0, q - R) / (0.085 + 0.10 * soft) + noise3(x * 5, 0.5, z * 5) * 0.35 + noise3(x * 17, y * 17, z * 17) * 0.12); if (g < 0.3) d = smin(d, max((g - (0.052 + 0.06 * soft) * t) * 0.9, q - R - 0.3), 0.06 + 0.05 * soft) } // the snow it was pressed into, thrown up a little round its foot
+    if (this.b[0]) { const o = this.b[0], q = hypot(x - o.x, z - o.z), R = o.r * 0.74, h = 0.6 + 0.8 * noise3(x * 2.6 + o.s, 0.5, z * 2.6), t = max(0, q - R) / (0.17 + 0.08 * h), lie = (0.13 + 0.05 * soft) * h * exp(-t * t) - 0.012 - 0.03 * max(0, q - R - 0.2) + noise3(x * 15, y * 15, z * 15) * 0.012; if (g < 0.4) d = smin(d, max((g - lie) * 0.85, q - R - 0.62), 0.09 + 0.05 * soft) } // the snow it was pressed into, thrown up a little round its foot
     for (const o of this.p) { const X = x - o.x, Y = y - o.y, Z = z - o.z; const far = sqrt(X * X + Y * Y + Z * Z) - o.reach; if (far > 0) { if (o.t !== 'dent') d = min(d, far + 0.05); continue } const m = o.m, i = 1 / o.k, r = (m[0] * X + m[1] * Y + m[2] * Z) * i, u = (m[3] * X + m[4] * Y + m[5] * Z) * i, w = (m[6] * X + m[7] * Y + m[8] * Z) * i, e = lump(o.t, r, u, w) * o.k; if (o.t === 'dent') d = smax(d, -e, 0.02); else d = smin(d, e + rough(X, Y, Z, 3, soft) * 0.45, 0.028 + 0.03 * soft) }
     return d
   }
@@ -111,4 +112,4 @@ export function gain(w: Float32Array, r: number, d: number, dn: number[], deep: 
 export const mass = (r: number) => 4.19 * r ** 3
 /** What somebody would take it for, from what is on it. */
 export type Kin = 'rabbit' | 'fox' | 'cat' | 'mouse' | 'bear' | 'somebody'
-export function kin(m: Man): Kin { const n = (t: Lump) => m.ops.filter(o => o.t === t).length; if (n('long') > 1) return 'rabbit'; if (n('point') > 1) return n('brush') || m.balls.length < 2 && n('muzzle') ? 'fox' : 'cat'; if (n('round') > 1) return m.balls.some(b => b.r > 0.36) ? 'bear' : 'mouse'; return 'somebody' }
+export function kin(m: Man): Kin { const n = (t: Lump) => m.ops.filter(o => o.t === t).length; if (n('long') > 1) return 'rabbit'; if (n('point') > 1) return n('brush') || n('snout') ? 'fox' : 'cat'; if (n('round') > 1) return m.balls.some(b => b.r > 0.36) ? 'bear' : 'mouse'; return 'somebody' }
