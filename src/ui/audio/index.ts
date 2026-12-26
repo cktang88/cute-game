@@ -24,7 +24,7 @@ export { NATURE, PIECES, SCENES, type Scene } from './library.ts'
 export { soundAt } from './works.ts'
 const v = new THREE.Vector3(), right = new THREE.Vector3(), falls = poi('falls'), grotto = poi('grotto'), village = poi('village'), /** where the bell hangs (explore/places/bell.ts) */ BELFRY = new THREE.Vector3(-54, 33, -93)
 /** Sounds that carry further than their few metres. */
-const FAR: Partial<Record<Sound, number>> = { 'wagon-bell': 22, handbell: 18, bleat: 12, bell: 140, ask: 60, answer: 1200, 'mirror-wake': 60, 'sea-in': 90 }
+const FAR: Partial<Record<Sound, number>> = { 'wagon-bell': 22, handbell: 18, bleat: 12, lark: 36, bell: 140, ask: 60, answer: 1200, 'mirror-wake': 60, 'sea-in': 90 }
 const GAP: Partial<Record<Sound, number>> = { 'ui-hover': 0.05, collect: 0.045, 'step-grass': 0.08, 'step-dirt': 0.08, 'step-stone': 0.08, 'step-sand': 0.08, 'step-snow': 0.08, crab: 0.18, 'step-wood': 0.08, coin: 0.05, done: 0.6, letter: 3, splash: 0.2, discover: 2, /* long ones, which two may ask for in the same moment */ ask: 4, answer: 4, bell: 0.5, 'mirror-wake': 6, 'sea-in': 6, crust: 0.6 }
 export interface AudioExtra extends AudioApi { update(ctx: Ctx, dt: number): void; collect(at?: THREE.Vector3): void; /** 0..1; the house stream may set it. Default: a fire is lit indoors. */ fire: number; engine: Engine | null; /** which scene's music is heard */ readonly tune: Scene | null; readonly piece: PieceId | null
   /** Developer mode: this piece, now; or one bed alone. null: back to the valley. */ hear(id: PieceId | null): void; solo(b: Bed | null): void; /** one recorded sound, plainly */ shot(s: Shot): void; remix(): void; /** the recordings heard just now, with their level */ beds(): [string, number][] }

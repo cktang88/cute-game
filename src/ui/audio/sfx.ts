@@ -90,6 +90,9 @@ export const RECIPES: Record<Sound, (e: Engine, t: number, o: AudioNode, p: numb
   'step-sand'(e, t, o, p) { const k = rnd(0.88, 1.12) * p; e.hiss(t, { f: 1300 * k, f1: 700, q: 0.5, a: 0.03, d: 0.13, g: 0.1, out: o, colour: 'pink' }); e.tone(t, { f: 96 * k, f1: 60, a: 0.01, d: 0.08, g: 0.07, out: o }) },
   'step-snow'(e, t, o, p) { const k = rnd(0.9, 1.1) * p; for (let i = 0; i < 9; i++) e.hiss(t + i * 0.017, { f: rnd(700, 1500) * k, q: 2, a: 0.003, d: 0.024, g: 0.3, out: o, colour: 'pink' }) },
   handbell(e, t, o, p) { [0.09, 0.06, 0.045].forEach((g, i) => e.struck(t + i * 0.31, 659.3 * p, [[1, 1, 0.7], [2.66, 0.2, 0.25]], g, o)) },
+  lark(e, t, o, p) { let x = t; const end = t + rnd(1.5, 2.1); while (x < end) { // it says each thing three to eight times, then thinks of another
+    const f = rnd(2500, 4300) * p, n = 3 + Math.floor(Math.random() * 6), d = rnd(0.045, 0.095), up = pick([0.8, 0.9, 1.15, 1.25]), g = rnd(0.028, 0.045)
+    for (let i = 0; i < n && x < end; i++) { e.tone(x, { f, f1: f * up, glide: d * 0.75, a: d * 0.22, hold: d * 0.3, d: d * 0.4, g: g * rnd(0.8, 1), out: o }); x += d } x += rnd(0.01, 0.06) } },
   turf(e, t, o, p) { leafy(e, t, o, 14, 0.35, 0.07, 1300 * p); e.hiss(t, { type: 'lowpass', f: 900 * p, f1: 350, q: 0.6, a: 0.05, d: 0.3, g: 0.17, out: o, colour: 'pink' }) },
   'turf-land'(e, t, o, p) { e.tone(t, { f: 95 * p, f1: 46, d: 0.16, g: 0.26, out: o }); e.hiss(t, { type: 'lowpass', f: 520 * p, f1: 220, q: 0.6, a: 0.008, d: 0.14, g: 0.16, out: o, colour: 'pink' }) },
   bleat(e, t, o, p) { e.tone(t, { f: 300 * p, f1: 235 * p, a: 0.05, hold: 0.25, d: 0.25, g: 0.1, type: 'triangle', vib: 16, vr: 11, out: o }) },
