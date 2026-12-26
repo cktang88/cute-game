@@ -14,4 +14,4 @@ export { WARDROBE } from './wear.ts'
 export { SPECIES, speciesDef } from './species.ts'
 export const makeCritter = (look: CritterLook): CritterRig => createRig(look)
 export const critterSystems: System[] = [playerSystem, mirrorSystem, critterDev, creatureSystem]
-export { createCrabs, type Crabs, type LightKind, type SmallLight } from './creatures/index.ts'
+export { createCrabs, createMossback, type Crabs, type LightKind, type Mossback, type SmallLight } from './creatures/index.ts'
