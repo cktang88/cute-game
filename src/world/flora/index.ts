@@ -46,7 +46,7 @@ export const floraSystems: System[] = [{
     const tex = layerTexture()
     const st = theStand(), bags = new Map<string, Bag>(), away = new Bag(), shapes: (Shape | undefined)[] = [], mid = fine ? 58 : 66, cherries: (Omit<Bearer, 'geo'> & { v: number })[] = [], leaves = new Map<string, THREE.BufferGeometry>(), frac = (v: number) => v - Math.floor(v)
     const slot = new Map<Kind, number>(); { let n = 0; for (const k of KINDS) { slot.set(k, n); n += shapesOf(k) } } // where a kind's pictures start in the atlas
-    for (const t of st.trees) if (!t.rim && inBuilt(ctx, t.x, t.y, t.z, older)) t.gone = true; _relist()
+    for (const t of st.trees) if (inBuilt(ctx, t.x, t.y, t.z, older)) t.gone = true; _relist()
     for (const t of st.trees) { if (t.gone) continue; const r = frac(t.x * 7.13 + t.z * 3.31), q = frac(t.x * 2.77 - t.z * 5.19), tint = TINT[t.kind](r, q), warm = frac(t.x * 4.71 + t.z * 1.17), pose = poise(t.kind, t.x, t.z), deep = 0.66 + 0.54 * frac(t.x * 0.37 + t.z * 5.83); for (let i = 0; i < 3; i++) tint[i] *= (t.kind === 'cherry' ? 1 : [0.86 + 0.34 * warm, 1, 1.12 - 0.3 * warm][i]) * (t.kind === 'cherry' ? 0.9 + deep * 0.1 : deep + (i === 2 ? (1 - deep) * 0.35 : 0)) // neighbours differ in depth, so a wood reads as trees and not as one hedge
       { const k = t.kind + t.variant % shapesOf(t.kind); let b = bags.get(k); if (!b) bags.set(k, b = new Bag()); b.add(t.x, t.y, t.z, t.s, yawOn(t.yaw, t.x, t.z), tint, 100 + pose.tall + pose.lean, r) }
       if (t.kind === 'cherry' && !t.rim) cherries.push({ x: t.x, y: t.y, z: t.z, s: t.s, yaw: t.yaw, tall: stretch(pose.tall), tip: pose.lean * 0.3, seed: r, tint, v: t.variant % shapesOf(t.kind) })
