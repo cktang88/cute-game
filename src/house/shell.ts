@@ -4,6 +4,7 @@ import { M } from './mats.ts'
 import { Build, S, WOODS, CLOTHS, type Surf } from './geo.ts'
 import { TIMBERS, finish, floorMat, wallMat, shadeHex } from './surfaces.ts'
 import { style } from './styles.ts'
+import { buildTower } from './round.ts'
 import { ROOMS, OPENINGS, SIDES, STAIR, WALL, openingsOn, owned, room, sideLen, sideOrigin, type Room, type Side, type SideOpening } from './plan.ts'
 export interface Look { wall: string; trim: string; floor: string }
 const STONE: Surf = { c: '#d9ccb2', c2: '#b7a88c', r: 0.95, l: 'plain' }, PLASTER: Surf = { c: '#f3ede0', c2: '#e8dfcd', r: 0.95, l: 'plain' }, OAK = WOODS.oak
@@ -20,7 +21,7 @@ export function outline(o: { u: number; w: number; sill: number; head: number; a
   const rise = Math.min(o.w / 2, 0.72) + grow, p: P2[] = [[x0, y0]]; for (let i = 0; i <= 40; i++) { const a = Math.PI * (1 - i / 40); p.push([o.u + Math.cos(a) * (o.w / 2 + grow), y1 - rise + Math.sin(a) * rise]) } p.push([x1, y0]); return p
 }
 /** Follow a path with a flat moulding: front face, both edges. Width f goes away from the opening. */
-function casing(b: Build, p: P2[], f: number, z0: number, z1: number, closed = false, inner = true) {
+export function casing(b: Build, p: P2[], f: number, z0: number, z1: number, closed = false, inner = true) {
   const n = p.length, off = (i: number): P2 => { const A = closed ? p[(i - 1 + n) % n] : p[Math.max(0, i - 1)], B = p[i], C = closed ? p[(i + 1) % n] : p[Math.min(n - 1, i + 1)], e = (a: P2, c: P2): P2 => { const dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l] }; let n1 = e(A, B), n2 = e(B, C); if (A === B) n1 = n2; if (B === C) n2 = n1; const mx = n1[0] + n2[0], my = n1[1] + n2[1], d = 2 / Math.max(0.5, mx * mx + my * my); return [B[0] + mx * d * f, B[1] + my * d * f] }
   const P: number[] = [], N: number[] = [], U: number[] = [], I: number[] = []; let L = 0
   for (let i = 0; i < (closed ? n : n - 1); i++) { const a = p[i], c = p[(i + 1) % n], ao = off(i), co = off((i + 1) % n), l = Math.hypot(c[0] - a[0], c[1] - a[1]), nx = -(c[1] - a[1]) / l * Math.sign(f), ny = (c[0] - a[0]) / l * Math.sign(f)
@@ -31,9 +32,9 @@ function casing(b: Build, p: P2[], f: number, z0: number, z1: number, closed = f
   b.raw(P, N, U, I)
 }
 /** Inner faces of an opening, from z0 back to z1. */
-function reveal(b: Build, p: P2[], z0: number, z1: number, bottom: boolean) { const q = bottom ? [...p, p[0]] : p, P: number[] = [], N: number[] = [], U: number[] = [], I: number[] = []; for (let i = 0; i < q.length - 1; i++) { const a = q[i], c = q[i + 1], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = (c[1] - a[1]) / l, ny = -(c[0] - a[0]) / l, k = P.length / 3; P.push(...a, z0, ...c, z0, ...c, z1, ...a, z1); for (let j = 0; j < 4; j++) N.push(nx, ny, 0); U.push(0, i, l, i, l, i + z0 - z1, 0, i + z0 - z1); I.push(k, k + 1, k + 2, k, k + 2, k + 3) } b.raw(P, N, U, I) }
+export function reveal(b: Build, p: P2[], z0: number, z1: number, bottom: boolean) { const q = bottom ? [...p, p[0]] : p, P: number[] = [], N: number[] = [], U: number[] = [], I: number[] = []; for (let i = 0; i < q.length - 1; i++) { const a = q[i], c = q[i + 1], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = (c[1] - a[1]) / l, ny = -(c[0] - a[0]) / l, k = P.length / 3; P.push(...a, z0, ...c, z0, ...c, z1, ...a, z1); for (let j = 0; j < 4; j++) N.push(nx, ny, 0); U.push(0, i, l, i, l, i + z0 - z1, 0, i + z0 - z1); I.push(k, k + 1, k + 2, k, k + 2, k + 3) } b.raw(P, N, U, I) }
 /** Glazed frame with bars, filling an outline of any shape. A garden wall keeps a doorway clear in the middle. */
-function glazing(b: Build, o: SideOpening, z: number, frame: Surf) {
+export function glazing(b: Build, o: SideOpening, z: number, frame: Surf) {
   const p = outline(o), q = [...p, p[0]], [nx, ny] = o.bars ?? [3, 4], gap = o.gap && o.mode === 'garden' ? o.gap / 2 : 0, GH = 2.35, big = o.head - o.sill > 3.4
   const cross = (v: number, k: 0 | 1) => { const h: number[] = []; for (let i = 0; i < q.length - 1; i++) { const A = q[i], B = q[i + 1]; if ((A[k] - v) * (B[k] - v) < 0) h.push(A[1 - k] + (B[1 - k] - A[1 - k]) * (v - A[k]) / (B[k] - A[k])) } return h.length > 1 ? [Math.min(...h), Math.max(...h)] : null }
   b.mat(frame); casing(b, p.slice().reverse(), big ? 0.085 : 0.055, z - 0.035, z + 0.035, true); const up: number[] = []; for (let i = 1; i < nx; i++) up.push(o.u - o.w / 2 + i / nx * o.w); if (gap) { for (let i = up.length - 1; i >= 0; i--) if (Math.abs(up[i] - o.u) < gap + 0.35 && Math.abs(up[i] - o.u) > 0.05) up.splice(i, 1); up.push(o.u - gap, o.u + gap) }
@@ -43,7 +44,7 @@ function glazing(b: Build, o: SideOpening, z: number, frame: Surf) {
   const pts = p.map(e => new THREE.Vector2(...e)); if (gap) pts.push(new THREE.Vector2(o.u + gap, p[p.length - 1][1]), new THREE.Vector2(o.u + gap, GH), new THREE.Vector2(o.u - gap, GH), new THREE.Vector2(o.u - gap, p[0][1])); b.matGlass('#e6f0ee').geo(new THREE.ShapeGeometry(new THREE.Shape(pts), 4), 0, 0, z)
   if (gap) for (const q of [-1, 1]) { b.push(o.u + q * gap, 0.012, z - 0.05, { ry: q < 0 ? 1.75 : Math.PI - 1.75 }); doorLeaf(b, gap - 0.03, GH - 0.08, frame, true); b.pop() }
 }
-function doorLeaf(b: Build, w: number, h: number, wood: Surf, glass: boolean, arch = false) {   // hinge at x = 0, leaf along +x, front +z
+export function doorLeaf(b: Build, w: number, h: number, wood: Surf, glass: boolean, arch = false) {   // hinge at x = 0, leaf along +x, front +z
   const T = 0.045; b.mat(wood); if (glass) { b.box(w, 0.6, T * 0.7, w / 2, 0, 0).box(0.09, h, T, 0.045, 0, 0).box(0.09, h, T, w - 0.045, 0, 0).box(w, 0.09, T, w / 2, h - 0.09, 0).box(w, 0.1, T, w / 2, 0.55, 0).box(w, 0.14, T, w / 2, 0, 0); for (let i = 1; i < 4; i++) b.box(w - 0.15, 0.02, 0.03, w / 2, 0.65 + i * (h - 0.74) / 4, 0); b.box(0.02, h - 0.7, 0.03, w / 2, 0.62, 0); b.matGlass('#e6f0ee').box(w - 0.16, h - 0.72, 0.004, w / 2, 0.64, 0); b.mat(wood) }
   else { b.box(w, h, T * 0.62, w / 2, 0, 0, { b: 0.004 }); const f = 0.105; for (const s of [-1, 1]) { const z = s * T * 0.36; b.box(f, h, T * 0.3, f / 2, 0, z, { b: 0.005 }).box(f, h, T * 0.3, w - f / 2, 0, z, { b: 0.005 }).box(0.08, h, T * 0.3, w / 2, 0, z, { b: 0.005 }); for (const [y, t] of [[0, 0.18], [h * 0.42, 0.14], [h - 0.12, 0.12]]) b.box(w, t, T * 0.3, w / 2, y, z, { b: 0.005 }); const pw = (w - f * 2 - 0.08) / 2 - 0.05; for (const x of [f + pw / 2 + 0.025, w - f - pw / 2 - 0.025]) b.box(pw, h * 0.42 - 0.23, T * 0.2, x, 0.205, z, { b: 0.018 }).box(pw, h * 0.58 - 0.31, T * 0.2, x, h * 0.42 + 0.165, z, { b: 0.018 }) } }
   void arch; b.mat(S.brass); for (const s of [-1, 1]) b.lathe([[0, 0], [0.028, 0], [0.028, 0.006], [0.01, 0.01], [0.012, 0.03], [0.028, 0.045], [0.024, 0.065], [0, 0.07]], w - 0.055, h * 0.45, s * T / 2, { rx: s * Math.PI / 2, seg: 16 })
@@ -65,7 +66,7 @@ export const skylights = (r: Room): Emitter[] => {
 export const SEATS = ['living-s', 'library-n', 'hall-gallery']
 /** Build one room. The group holds a handful of meshes, one per material. */
 export function buildRoom(r: Room, lk: Look): THREE.Group {
-  if (r.ceil === 'open') return buildTerrace(r, lk); const SKIN: Surf = { c: style.skin.wall, c2: style.skin.wall2, r: 0.9, l: style.skin.layer === 'plain' ? 'patina' : style.skin.layer }, BEAM: Surf = { ...OAK, c: style.beam[0], c2: style.beam[1] }
+  if (r.round) return buildTower(r, lk); if (r.ceil === 'open') return buildTerrace(r, lk); const SKIN: Surf = { c: style.skin.wall, c2: style.skin.wall2, r: 0.9, l: style.skin.layer === 'plain' ? 'patina' : style.skin.layer }, BEAM: Surf = { ...OAK, c: style.beam[0], c2: style.beam[1] }
   const G = new THREE.Group(); G.name = 'shell-' + r.id; const tf = finish(lk.trim), bare = TIMBERS.some(t => t.id === lk.trim), trim: Surf = { c: tf.swatch, c2: shadeHex(tf.swatch, bare ? -0.16 : -0.04), r: bare ? 0.6 : 0.45, l: bare ? 'wood' : 'paint' }, b = new Build(), cb = new Build(), sb = new Build(), high = new Map<Side, Build>(), WP: number[] = [], WN: number[] = [], WU: number[] = [], WE: number[] = [], WI: number[] = []
   const LX = r.x1 - r.x0, LZ = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2
   for (const s of ['n', 's', 'w', 'e'] as Side[]) {
@@ -144,7 +145,7 @@ const panelBox = (b: Build, w: number, h: number, x: number, y: number) => { cas
 export const DIM = { on: false }
 export function emitters(rs: Room[]): Emitter[] {
   const out: Emitter[] = []
-  for (const r of rs) { for (const s of ['n', 's', 'w', 'e'] as Side[]) for (const o of openingsOn(r, s)) if (o.mode === 'window' || o.mode === 'front' || o.mode === 'garden') { const g = o.shape === 'gable' ? o.slope! * o.w / 4 : 0, [ox, oz] = sideOrigin(r, s), a = SIDES[s].yaw, sill = o.mode === 'front' ? o.head - 0.55 : o.sill; out.push({ room: r.id, x: ox + Math.cos(a) * o.u - Math.sin(a) * 0.1, y: (sill + o.head - g) / 2, z: oz - Math.sin(a) * o.u - Math.cos(a) * 0.1, w: (o.w - 0.1) * (o.shape === 'moon' ? 0.86 : 1), h: (o.head - g - sill - 0.08) * (o.shape === 'moon' ? 0.86 : 1), n: [Math.sin(a), 0, Math.cos(a)], t: [Math.cos(a), 0, -Math.sin(a)], up: [0, 1, 0], k: 1 }); if (r.id === 'cafe' && DIM.on) { const e = out[out.length - 1]; if (o.id === 'cafe-s') { e.w = 0.42; e.x = 130.95; (e as any).beam = 2 } else e.k = o.id === 'cafe-w' ? 0.6 : 0.16 } } out.push(...skylights(r)) }
+  for (const r of rs) { for (const s of ['n', 's', 'w', 'e'] as Side[]) for (const o of openingsOn(r, s)) if (o.mode === 'window' || o.mode === 'front' || o.mode === 'garden') { const g = o.shape === 'gable' ? o.slope! * o.w / 4 : 0, [ox, oz] = sideOrigin(r, s), a = SIDES[s].yaw, sill = o.id === 'tower-door' ? 1.1 : o.mode === 'front' ? o.head - 0.55 : o.sill; out.push({ room: r.id, x: ox + Math.cos(a) * o.u - Math.sin(a) * 0.1, y: (sill + o.head - g) / 2, z: oz - Math.sin(a) * o.u - Math.cos(a) * 0.1, w: (o.w - 0.1) * (o.shape === 'moon' ? 0.86 : 1), h: (o.head - g - sill - 0.08) * (o.shape === 'moon' ? 0.86 : 1), n: [Math.sin(a), 0, Math.cos(a)], t: [Math.cos(a), 0, -Math.sin(a)], up: [0, 1, 0], k: 1 }); if (r.id === 'cafe' && DIM.on) { const e = out[out.length - 1]; if (o.id === 'cafe-s') { e.w = 0.42; e.x = 130.95; (e as any).beam = 2 } else e.k = o.id === 'cafe-w' ? 0.6 : 0.16 } } out.push(...skylights(r)) }
   return out
 }
 void ROOMS; void OPENINGS; void owned; void room
@@ -165,7 +166,7 @@ function plateShelf(b: Build, len: number, ops: SideOpening[], wood: Surf, seed:
       else if (k < 0.92) { b.mat(S.wicker ?? wood).lathe([[0, 0], [0.09, 0], [0.105, 0.1], [0.1, 0.13], [0.088, 0.12], [0, 0.1]], x, y, z, { seg: 20 }); x += 0.27 }
       else { b.mat({ c: ['#e9e2d2', '#7f95a8', '#a9b699'][Math.floor(R() * 3)], c2: '#cfc6b2', r: 0.25 }).lathe([[0, 0], [0.05, 0], [0.105, 0.016], [0.108, 0.02], [0, 0.012]], x, y + 0.105, 0.035, { rx: 1.38, seg: 26 } as any); x += 0.25 } } }
 }
-const LID = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), LID2 = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })
+export const LID = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), LID2 = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })
 /** The outside face of the front wall: a rough stone foot, and enough thickness to believe in. */
 function stonework(b: Build, len: number, h: number, ops: SideOpening[], skin: Surf) {
   const R = rng(Math.round(len * 91)), C = ['#a99f8c', '#8f887a', '#b7ab94', '#978f80', '#a3937c']; b.mat(skin); for (const x of [-0.14, len + 0.14]) b.box(0.02, h, 0.3, x, 0, -0.15, { b: 0.001 })

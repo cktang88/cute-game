@@ -108,3 +108,12 @@ All exported from `src/house/use.ts`.
 - **Judges, five rounds, not passed** (8 asked). Round 1: form 6.5, material 5, construction 5, one set 6, desire 6. Round 5: 6.5, 5.5, 5.5, 7.5, 6. Rounds 2 to 5 hardly moved. Best: half-boat bookshelf, ship's lantern, mirror. Weakest: swing shelf, hatch table, net. The standing complaint is the driftwood: too smooth and even, too few forks, knots and broken ends. The next step would be sculpted limbs with forks, not more colour.
 - **The piano**: whoever plays sits, on a stool already standing there or on the piano's own, which comes out from under the keys. With something in the way they stand. Music starts once they sit and stops when they get up.
 - The oven is louder beside it (0.9), as audio measured.
+
+## The lighthouse, inside
+- **A round room** (`round.ts` shell, `tower.ts` room, `items/lighthouse.ts` pieces): a stable door with its top half open, a stair up the wall on an iron string, three deep windows, stove, bunk, desk with the log, a table set for two, eleven keepers in black paper and a nail for the twelfth.
+- **To do there**: read the log, wind the clockwork (the weight climbs in its case), look at the keepers and the chess game, sit, up to the lamp, out.
+- **For explore**: `enterLighthouse(ctx, { door, gallery?, eye })` from `src/house/index.ts`. `door` and `gallery` are where you come out (x, z, yaw); `eye` is the middle of the tower, a height and a distance out, for what the windows show. `lighthouseRoom.spots` has places for the keeper, `lighthouseRoom.wound` how far the clockwork is wound.
+- Nothing in it is the player's: furniture goes in on entering, out on leaving, and is never saved. No decorating.
+- `plan.ts`: `away(id)` for rooms that are not in the house, `round` on a room, `within(room, x, z, margin)` for the nearest point inside.
+- Not in the normal game until explore opens the door. Developer mode has it: House, "The lighthouse, inside".
+- First judge: layout 6, day 5, evening 7, materials 5.5, construction 5, story 5, an evening there 6.5. Since then: sun through the door, stair string, keepers, chess, coats, bed away from the stove.
