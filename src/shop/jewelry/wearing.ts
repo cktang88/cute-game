@@ -5,6 +5,7 @@ import type { Body } from '../folk.ts'
 import type { Ask, Say } from '../people/types.ts'
 import { did, dressIn, h, person, S, warm, wornAll } from '../state.ts'
 import { news, speak, type Last } from '../talk.ts'
+import { calm } from './worn.ts'
 import { decode, PLACES, PLACE_OF, type Place } from './spec.ts'
 
 interface Word { who: string; /** from how many pieces on */ from: number; say: Say[]; ask: Ask[] }
@@ -17,6 +18,7 @@ export const WORDS: Word[] = [
 const TITLE: Record<Place, string> = { ears: 'On the ears', head: 'On the head', neck: 'Round the neck', chest: 'On the chest', waist: 'Round the waist', wrist: 'On the wrist', paw: 'On the paw', ankle: 'On the ankle', tail: 'On the tail' }
 async function tell(ctx: Ctx, b: Body, q: Word): Promise<Last> { const a = q.ask[await speak(ctx, b, q.say, q.ask.map(a => a[0]))], n = a[1].length - 1; await speak(ctx, b, a[1].slice(0, n)); did('many-' + q.who); warm(q.who, a[2] ?? 2); return { line: a[1][n], n } }
 export function setupWearing(_ctx: Ctx) {
+  calm.on = !new URLSearchParams(location.search).has('test')
   news.push((ctx, b) => { const q = WORDS.find(q => q.who === b.v.id && !S.did.includes('many-' + q.who) && wornAll().length >= q.from); return q && person(q.who).met ? () => tell(ctx, b, q) : null })
   adorn.row = (ctx: Ctx, L: CritterLook, changed: () => void) => {
     const mine = [...new Set([...ctx.inventory.all().map(i => i.id), ...wornAll()])].flatMap(id => { const p = decode(id); return p ? [{ id, at: PLACE_OF[p.form] }] : [] }), out: [string, HTMLElement][] = []
