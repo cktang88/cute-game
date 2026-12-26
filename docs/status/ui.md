@@ -73,4 +73,6 @@ Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). The
 
 **`tools/play.mjs`** plays by keys and pictures only, time passing only while one acts: for fresh players who must not see the code.
 
+**Your homes** (`openHomes` in `src/house/homes.ts`): button in the bar, H (also closes it; explore's "Shall I?" card has the H while it is up; works from decorating), first line under Carry on in the pause menu.
+
 **The bar** holds seven at most (map, home, bag, letters, field notes, homes, pause); anything further goes into the field notes or the pause menu. Upright phones: a column under the corner map, without the map button.

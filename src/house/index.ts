@@ -37,9 +37,9 @@ const fit = { cx: 0, cz: 0, hw: 10 }
 function frame() { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const r of ROOMS) if (owned.has(r.id) && r.zone === zoneNow()) { x0 = Math.min(x0, r.x0); x1 = Math.max(x1, r.x1); z0 = Math.min(z0, r.z0); z1 = Math.max(z1, r.z1) } fit.cx = (x0 + x1) / 2; fit.cz = (z0 + z1) / 2; fit.hw = Math.hypot(x1 - x0, z1 - z0) / 2 + 0.6 }
 const target = (cam: THREE.Camera) => {   // which walls stand between the camera and the room being looked at
   const f = stage.on ? stage.at : decor.on ? decor.target : home.ctx.player.position, r = roomAt(f.x, f.z, -0.2) ?? focusRoom; if (!r) return; focusRoom = r; const c = cam.position
-  for (const v of cuts.values()) v.to = 0
+  for (const v of cuts.values()) v.to = 0; above = decor.top; ceilTo = 0; if (!above) return // the lens is in the room, and walls and ceilings stay whole; only the plan from above lifts them off
   for (const [s, n, d] of [['e', [1, 0], r.x1], ['w', [-1, 0], -r.x0], ['s', [0, 1], r.z1], ['n', [0, -1], -r.z0]] as [string, [number, number], number][]) { const out = c.x * n[0] + c.z * n[1] > d - 0.12; if (!out) continue; const k = r.id + s; let v = cuts.get(k); if (!v) cuts.set(k, v = { n, d, a: 0, to: 1, room: r.id, side: s }); v.to = 1 }
-  above = !inRoom(r, c.x, c.z) || c.y > ceilAt(r, c.z, c.x) - 0.1; ceilTo = stage.on ? 1 : r.ceil === 'open' ? 0 : c.y > (inRoom(r, c.x, c.z) ? ceilAt(r, c.z, c.x) : r.ceil === 'slope' || r.ceil === 'vault' ? 1.5 : r.h) - 0.25 ? 1 : 0
+  ceilTo = r.ceil === 'open' ? 0 : c.y > (inRoom(r, c.x, c.z) ? ceilAt(r, c.z, c.x) : r.ceil === 'slope' || r.ceil === 'vault' ? 1.5 : r.h) - 0.25 ? 1 : 0
 }
 /** Working by night the eye gets used to the dark: walls and floor stay readable where no lamp reaches. */
 const WORK = new THREE.Color('#8f90a4').multiplyScalar(0.5), night = (k: number) => { const q = k * (zoneNow() === 'cellar' ? 1 : Math.max(0.4, 1 - state.day)), a = HU.uAmbE.value, e = q * (decor.on && !stage.on ? 1 + 1.8 * (1 - state.day) : 1); a.r += WORK.r * e; a.g += WORK.g * e; a.b += WORK.b * e }
@@ -48,14 +48,14 @@ const panes = (g: THREE.Object3D) => { const out: THREE.Object3D[] = []; g.trave
 /** How used to the dark, 0 to 1. */
 let eyes = 0
 const EARTH = new THREE.Color('#1c120d')
-/** The view is outside the room. Over the cellar that is where the lawn lies, so the garden has to go. */
+/** The plan from above: nothing but the rooms themselves. */
 let above = false
 /** Draw a room whole, or only the parts that hold the sun back. */
 const hide = () => {
   for (const [id, g] of home.shells) { if (room(id).zone !== zoneNow()) continue; const on = sight.all || sight.rooms.has(id) || sight.shells.has(id), full = on && (sight.all || focusRoom?.id === id || room(id).ceil === 'open'), key = (on ? 2 : 0) + (full ? 1 : 0); if (g.userData.on === key) continue; g.userData.on = key
     for (const c of g.children) { const st = c.userData.stand; c.visible = st ? st === 'always' || !full : on; if (!st) c.traverse(o => { o.userData.cast0 ??= o.castShadow; o.castShadow = full && o.userData.cast0 }) } }
   for (const [k, b] of batches) if (b.g.visible && !sight.all && !sight.rooms.has(k.slice(0, k.indexOf('|')))) b.g.visible = false
-  const cafe = zoneNow() === 'cafe', down = cafe || zoneNow() === 'cellar' && (decor.on || stage.on || above); if (outside) outside.visible = !down; home.scene.background = down && !cafe ? EARTH : null; if (garden) if (down) garden.visible = false; else prune(garden, garden.position.x, garden.position.y)
+  const cafe = zoneNow() === 'cafe', down = cafe || above || zoneNow() === 'cellar' && stage.on; if (outside) outside.visible = !down; home.scene.background = above || down && !cafe ? EARTH : null; if (garden) if (down) garden.visible = false; else prune(garden, garden.position.x, garden.position.y)
 }
 /** Rooms wholly past a cut wall are put away whole, with their shadows; a room the cut would slice is left alone. */
 const gone = new Map<string, number>()
@@ -110,7 +110,7 @@ export const houseSystem: System = {
   update(ctx, dt) {
     if (ctx.space.id !== 'house') { if (!pending) plan(); if (pending!.length && ctx.time > 4) pending!.shift()!(); return }
     if (!home.ready) finishBuild()
-    const h = ctx.clock.hour; clockLight(h, ctx.time); if (Math.abs(h - lastHour) > 0.3) { lastHour = h; home.relight = true } refresh(); plant(); { const z = zoneNow(), g = garden!.position; g.set(z === 'main' ? 0 : z === 'attic' ? 60.3 : -60.8, z === 'main' ? 0 : z === 'attic' ? -4.6 : 1.75, 0); GU.uOff.value.copy(g) } frame(); { const c = ctx.cam.camera.position, at = ctx.player.position, work = decor.on || stage.on, on = work || !roomAt(c.x, c.z, -0.1), k = GU.uSeeK, f = stage.on ? stage.at : decor.on ? decor.target : at, q = on ? roomAt(f.x, f.z, -0.2) : null; if (q && k.value < 0.02) GU.uSee.value.set(q.x0, q.z0, q.x1, q.z1); else if (q) { const e = Math.min(1, dt * 7), v = GU.uSee.value; v.x += (q.x0 - v.x) * e; v.y += (q.z0 - v.y) * e; v.z += (q.x1 - v.z) * e; v.w += (q.z1 - v.w) * e } k.value = Math.max(0, Math.min(1, k.value + (on ? dt : -dt) * 2.5)); eyes = Math.max(0, Math.min(1, eyes + (work ? dt : -dt) * 2.5)); night(eyes) } flameMat.uniforms.uTime.value = ctx.time; outsideLight(); airLight(ctx.renderer.domElement.height)
+    const h = ctx.clock.hour; clockLight(h, ctx.time); if (Math.abs(h - lastHour) > 0.3) { lastHour = h; home.relight = true } refresh(); plant(); { const z = zoneNow(), g = garden!.position; g.set(z === 'main' ? 0 : z === 'attic' ? 60.3 : -60.8, z === 'main' ? 0 : z === 'attic' ? -4.6 : 1.75, 0); GU.uOff.value.copy(g) } frame(); { const c = ctx.cam.camera.position, at = ctx.player.position, work = decor.on || stage.on, on = decor.top || !roomAt(c.x, c.z, -0.1), k = GU.uSeeK, f = stage.on ? stage.at : decor.on ? decor.target : at, q = on ? roomAt(f.x, f.z, -0.2) : null; if (q && k.value < 0.02) GU.uSee.value.set(q.x0, q.z0, q.x1, q.z1); else if (q) { const e = Math.min(1, dt * 7), v = GU.uSee.value; v.x += (q.x0 - v.x) * e; v.y += (q.z0 - v.y) * e; v.z += (q.x1 - v.z) * e; v.w += (q.z1 - v.w) * e } k.value = Math.max(0, Math.min(1, k.value + (on ? dt : -dt) * 2.5)); eyes = Math.max(0, Math.min(1, eyes + (work ? dt : -dt) * 2.5)); night(eyes) } flameMat.uniforms.uTime.value = ctx.time; outsideLight(); airLight(ctx.renderer.domElement.height)
     aimSun()
     { const p = ctx.player.position, out = roomAt(p.x, p.z)?.id === 'terrace' ? 1 : 0.64, u = GU.uDim; u.value += (out * state.day + 0.42 * (1 - state.day) - u.value) * Math.min(1, dt * 3); blob.position.set(p.x, p.y + 0.012, p.z); blob.visible = ctx.player.object.visible }
     { const at = roomAt(ctx.player.position.x, ctx.player.position.z)?.id ?? ''; if (at && !decor.on && !stage.on) for (const g of LIVE.children) if (g.name.startsWith('items-') && g.children.length) { const on = g.name.startsWith('items-' + at) || at === 'terrace' && g.name.startsWith('items-living') || at === 'living' && g.name.startsWith('items-terrace'); if (g.userData.cast !== on || g.userData.n !== g.children.length) { g.userData.cast = on; g.userData.n = g.children.length; g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.userData.cast0 ??= m.castShadow; m.castShadow = on && m.userData.cast0 } }) } } }
