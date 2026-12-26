@@ -43,6 +43,7 @@ function make(ctx: Ctx) {
 }
 export function updateLeadLight(ctx: Ctx, dt: number) {
   const l = settings.guide === 'full' && ctx.space.id === 'world' ? leads.now : null, q = l && l.id !== 'pin' ? l.spot : null, s = q && (q.space ?? 'world') !== 'world' ? door : q
+  if (!grp && ctx.time > 0.3) { make(ctx); grp!.visible = false } // there from the start, so that its shaders are ready
   if (!s && lit < 0.01) { if (grp) grp.visible = false; lit = 0; return }
   if ((look -= dt) <= 0) { look = 5; theirs = ctx.spaces.world.scene.getObjectByName('lead light') } // explore's first version: one light at a time
   if (theirs) { if (grp) grp.visible = false; return }

@@ -85,7 +85,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
   // focus blur follows cinematic framing
   let focus: { position: THREE.Vector3; target: THREE.Vector3; sharp?: number; soft?: number } | null = null, amt = 0; const cf = ctx.cam.focus; ctx.cam.focus = f => { focus = f; cf.call(ctx.cam, f) }
   // refraction: copy the opaque scene the moment the first water surface is about to draw
-  let copied = false, inMain = false
+  let copied = false, inMain = false, warm = 0
   if (under) frame.copy = () => { if (copied || !inMain) return; copied = true
     const p = r.properties as any, a = p.get(main).__webglFramebuffer, b = p.get(under).__webglFramebuffer; if (!a || !b) return
     r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, a); r.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.blitFramebuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.FRAMEBUFFER, a) }
@@ -121,7 +121,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
       if (world && (cam.far < 4800 || cam.near < 0.12)) { cam.near = Math.max(cam.near, 0.15); cam.far = 4800; cam.updateProjectionMatrix() }
       cam.updateMatrixWorld(); NF.set(cam.near, cam.far); inv.copy(cam.projectionMatrixInverse); const uv = mFi.uniforms, tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping
       const shadows = r.shadowMap.autoUpdate; if (world) { r.shadowMap.autoUpdate = false; reflect(scene, cam); r.shadowMap.autoUpdate = shadows }
-      copied = false; frame.uCopyOn.value = under ? 1 : 0; r.setRenderTarget(main); r.clear(); inMain = true; r.render(scene, cam); inMain = false
+      copied = false; frame.uCopyOn.value = under ? 1 : 0; r.setRenderTarget(main); r.clear(); if (scene === ctx.spaces.world.scene && warm < 40 && ++warm === 40) void r.compileAsync(scene, cam).catch(() => {}) /* what is in the valley but not yet in view: its shaders are made ready behind the play, not in the frame that first shows it */; inMain = true; r.render(scene, cam); inMain = false
       let src = main.texture
       if (!low) { mAO.uniforms.uProj.value = cam.projectionMatrix.elements[5] * 0.5; mAO.uniforms.uRad.value = world ? 0.8 : 0.45; const fa = mAO.uniforms.uFallA.value.set(131, world ? 0 : -1e4, -120), fb = mAO.uniforms.uFallB.value.set(133, world ? 30 : -1e4 + 1, -125); fa.applyMatrix4(cam.matrixWorldInverse); fb.applyMatrix4(cam.matrixWorldInverse); draw(r, mAO, aoA); draw(r, mBl, aoB)
         amt += ((photo.focus !== null ? 1 : focus ? focus.soft ?? 1 : 0) - amt) * Math.min(1, dt * 5)
