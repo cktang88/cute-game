@@ -209,6 +209,9 @@ Every work and puzzle was played with the real E key and disturbed at each step:
 | E15 | "The ropes want somebody who knows a knot" does nothing when held, and so does the bell while Wick is on the stair | All planks laid, hold E before Marlow has come | 2 | explore | fixed: both answer |
 | E16 | Carried planks go through the face | Carry one | 3 | explore | fixed: on the shoulder, beside the head |
 | E17 | A dotted, see-through dome close to the lens | Fishing close-up at the river | 3 | explore | changed: cloth near the lens goes over 20 cm and not over 120; not seen again in the close-up itself |
+| E18 | The walls and the tower of the Drowned Stair vanish from close by | Stand on its rim for some seconds | 1 | explore, `src/core/fuse.ts` | fixed: the index texture is sent also when it stays all zeros |
+| E19 | At the Drowned Stair one falls off the rim; pins give no answer; prompts work through the wall; chains end in mid-air; the rising water is not seen | Two blind players of the fishing session, 3 and 6 of 10 | 2 | explore, `saltings.ts` | fixed: a kerb that holds on both edges, each pin says right, too low or too high, prompts only from the rim, chains run down the wall to the pillar, a look at the pool the first two times. Not played again by anybody fresh |
+| E20 | At the Tide Mirror one walks in under the stone steps, coming from the Drowned Stair; the fallen panes are not found | Same players, 4 of 10 | 2 | explore, `tidemirror.ts` | fixed: steps up from the path, walls down to the ground and solid, panes glint, their hints name the right place. Not played again by anybody fresh |
 
 By design: the frogs, the Listening Stones and the crystals begin their tune again after a reload. All three can still be finished.
 
