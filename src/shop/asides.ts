@@ -19,6 +19,7 @@ import { leads } from '../core/leads.ts'
 import { body, release, send, willing } from './folk.ts'
 import { did, person, S, warm } from './state.ts'
 import { news, speak } from './talk.ts'
+import { asked as heardOf } from './threads.ts'
 
 const mill = () => { const b = body('tilly'), p = b.inside ? b.v.home : b.pos; return { x: Math.round(p.x / 2) * 2, z: Math.round(p.z / 2) * 2 } }
 const has = (k: string) => S.did.includes(k), SALT = 'sea-salt'
@@ -35,7 +36,7 @@ const TELL: [id: string, who: string, when: (c: Ctx) => boolean][] = [
   ['aloud', 'wick', () => valley.has('fountain') && !has('bo-read') && person('barnaby').met], ['sent', 'wick', () => has('co-aloud') && has('bo-pier')], ['got', 'barnaby', () => has('co-sent')],
   ['right', 'bettony', () => has('bo-w2') && has('bo-read')], ['morning', 'sable', () => has('bo-w0') && has('bo-read')], ['anybody', 'wick', () => has('bo-w1') && has('bo-read')], ['lamps', 'osric', () => has('bo-pier')],
   ['room', 'barnaby', c => !SCENT.open && (SCENT.tried || SCENT.key || c.inventory.count('scent-bag') > 0 || S.poi.includes('springs'))], ['grate', 'nettle', () => SCENT.heard.includes('cart')], ['nineteen', 'dorrit', () => SCENT.heard.includes('minutes')], ['nail', 'isolde', () => SCENT.done], ['towels', 'barnaby', () => SCENT.done],
-  ['order', 'marlow', c => found.has('cf-home') && day(c) > marked('co-hung')], ['lent', 'marlow', () => open() && (has('pl-met') || found.has('cf-seen')) && !found.has('cf-floats')], ['counted', 'bettony', () => has('co-order')], ['dim', 'osric', () => S.poi.includes('grotto') && !MOTHS.looked && !MOTHS.has && !MOTHS.grotto], ['wall', 'osric', () => MOTHS.grotto > 0],
+  ['order', 'marlow', c => found.has('cf-home') && day(c) > marked('co-hung')], ['lent', 'marlow', () => open() && (has('pl-met') || found.has('cf-seen') || heardOf('floats')) && !found.has('cf-floats')], ['counted', 'bettony', () => has('co-order')], ['dim', 'osric', () => S.poi.includes('grotto') && !MOTHS.looked && !MOTHS.has && !MOTHS.grotto], ['wall', 'osric', () => MOTHS.grotto > 0],
   ['waltz', 'isolde', () => S.poi.includes('stones') && !TUNE.grotto], ...([['pan', 'bettony'], ['echo', 'osric'], ['note', 'marlow'], ['sixth', 'wick'], ['jars', 'nettle']] as const).map(([id, who]) => [id, who, () => TUNE.heard.includes(who)] as (typeof TELL)[number]), ['slow', 'barnaby', () => TUNE.heard.includes('bettony')], ['heard', 'sable', () => TUNE.heard.length > 3],
   ['up', 'wick', () => doors.has('wick') && person('wick').story >= 2], ['truth', 'wick', () => has('rw-right') && person('wick').story < 5], ['slow7', 'wick', () => has('rw-slow') && person('wick').story < 5], ['file', 'sable', () => doors.has('sable') && person('sable').story >= 2], ['window', 'sable', () => has('rs-window')],
   ['cheese', 'tilly', c => c.inventory.count('down-cheese') > 0],
