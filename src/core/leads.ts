@@ -55,7 +55,7 @@ function look(dt = 0) {
   } catch (e) { console.error('[lead]', l.id, e) }
   // something begun or carried on by hand is what the player is doing now, whatever was put forward before; not what the night or a ride has done
   const moved: Lead[] = []; since += dt
-  for (const l of all.values()) try { const was = had.get(l.id), n = did(l); had.set(l.id, `${l.state},${n}`); if (!was || !live(l) || l.id === 'pin') continue; const [s, k] = was.split(','); if (n > (s === 'hidden' ? 0 : +k)) moved.push(l) /* only come upon is not begun: a place proposes itself (explore/site.ts) */ } catch (e) { console.error('[lead]', l.id, e) }
+  for (const l of all.values()) try { const was = had.get(l.id), n = did(l); had.set(l.id, `${l.state},${n}`); if (!was || !live(l) || l.id === 'pin') continue; const [s, k] = was.split(','); if (n > (s === 'hidden' ? 0 : +k) && !(s === 'hidden' && l.state === 'new') /* its letter has only just come */) moved.push(l) /* only come upon is not begun: a place proposes itself (explore/site.ts) */ } catch (e) { console.error('[lead]', l.id, e) }
   if (ready && moved.length && !morning && !leads.led?.() && !none && want === null && (auto || !followed)) { const now = moved.find(l => l.id === followed); if (now) { own = now.id; since = 0 } else if (since > HANDS || followed !== own) { const l = moved.find(can); if (l) { followed = own = l.id; auto = true; since = 0 } } }
   morning = old = false; if (own && !live(all.get(own))) own = null
   const f = followed ? all.get(followed) : null; if (!live(f)) followed = null

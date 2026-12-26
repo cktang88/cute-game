@@ -18,9 +18,6 @@ export const interactSystem: System = {
   name: 'interact',
   update(ctx: Ctx, dt) {
     const p = ctx.player.position; let best: Interactable | null = null, bs = -Infinity, label = ''
-    // the one thing nearest to where a job is to be done, not all that grows around it
-    let wanted: Interactable | null = null, wd = 2.2
-    for (const j of jobs) if (j.space === ctx.space.id && Math.hypot(j.x - p.x, j.z - p.z) < 5) for (const i of ctx.interactables) { if (i.space !== j.space || (i.priority ?? 0) < 0) continue; const d = Math.hypot(j.x - i.position.x, j.z - i.position.z); if (d < wd && Math.hypot(i.position.x - p.x, i.position.z - p.z) <= i.radius && !quiet.hides?.(i) && i.prompt()) { wd = d; wanted = i } }
     if (!ctx.input.locked && !ctx.ui.openPanel && ctx.player.state !== 'action') for (const i of ctx.interactables) {
         if (quiet.hides?.(i)) continue
       if (i.space !== ctx.space.id) continue
@@ -28,10 +25,11 @@ export const interactSystem: System = {
       const over = d > i.radius; if (over && !(late.on && i === interaction.current && d < Math.min(i.radius + late.more, late.most)) || Math.abs(i.position.y - p.y) > 3.5) continue
       const facing = d < 0.3 ? 1 : (dx * Math.sin(ctx.player.yaw) + dz * Math.cos(ctx.player.yaw)) / d
       const s = (i.priority ?? 0) * 10 - d + facing * 0.9 - (over ? 100 : 0)
-      /* only over what merely stands nearer. A thing of 1 or more has its place in the order already, and what somebody has put before it stays before it: the bucket beside the rod */ const s1 = i === wanted && (i.priority ?? 0) < 1 ? s + 9 : s
-      if (s1 <= bs) continue
-      const t = i.prompt(); if (t) { best = i; bs = s1; label = t }
+      if (s <= bs) continue
+      const t = i.prompt(); if (t) { best = i; bs = s; label = t }
     }
+    // What grows wild gives way to the one thing nearest to where a job is to be done. Signs, beds and people keep the order they had.
+    if (best?.wild) { let wd = 2.2, wanted: Interactable | null = null; for (const j of jobs) if (j.space === ctx.space.id && Math.hypot(j.x - p.x, j.z - p.z) < 5) for (const i of ctx.interactables) { if (i.space !== j.space || (i.priority ?? 0) < -0.3) continue; const d = Math.hypot(j.x - i.position.x, j.z - i.position.z); if (d < wd && Math.hypot(i.position.x - p.x, i.position.z - p.z) <= i.radius && Math.abs(i.position.y - p.y) <= 3.5 && !quiet.hides?.(i) && i.prompt()) { wd = d; wanted = i } } if (wanted) { best = wanted; label = (wanted as Interactable).prompt()! } }
     if (best !== interaction.current) interaction.progress = 0
     interaction.current = best; interaction.label = label; late.at = late.on && best && best.radius < late.most ? best : null
     const begin = (i: Interactable) => { if (i.turn !== false) ctx.player.turnTo(i.position); i.interact() } // whoever uses a thing looks at it

@@ -24,7 +24,8 @@ await p.setViewportSize(originalSize)
 await step('settings from title',async()=>{await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter')},v=>v.panel=='settings')
 await step('esc back to title',()=>p.keyboard.press('Escape'),v=>!v.panel&&v.title)
 }
-await step('begin',()=>p.evaluate(()=>document.querySelector('.title .li').click()),v=>!v.title&&!v.lock&&v.h<12)
+await step('begin',()=>p.evaluate(()=>document.querySelector('.title .li').click()),v=>!v.title&&v.panel=='mirror'&&v.h<12)
+await step('the mirror closes on the game',()=>p.evaluate(()=>__game.ctx.ui.close()),v=>!v.title&&!v.panel&&!v.lock)
 if(part=='1'){
 await step('I opens bag',()=>p.keyboard.press('i'),v=>v.panel=='bag'&&v.lock);await step('I closes',()=>p.keyboard.press('i'),v=>!v.panel&&!v.lock)
 await step('J opens',()=>p.keyboard.press('j'),v=>v.panel=='journal');await step('swap to bag',()=>p.keyboard.press('i'),v=>v.panel=='bag');await step('esc closes, no pause',()=>p.keyboard.press('Escape'),v=>!v.panel&&!v.lock)
