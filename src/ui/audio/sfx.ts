@@ -90,6 +90,8 @@ export const RECIPES: Record<Sound, (e: Engine, t: number, o: AudioNode, p: numb
   'step-sand'(e, t, o, p) { const k = rnd(0.88, 1.12) * p; e.hiss(t, { f: 1300 * k, f1: 700, q: 0.5, a: 0.03, d: 0.13, g: 0.1, out: o, colour: 'pink' }); e.tone(t, { f: 96 * k, f1: 60, a: 0.01, d: 0.08, g: 0.07, out: o }) },
   'step-snow'(e, t, o, p) { const k = rnd(0.9, 1.1) * p; for (let i = 0; i < 9; i++) e.hiss(t + i * 0.017, { f: rnd(700, 1500) * k, q: 2, a: 0.003, d: 0.024, g: 0.3, out: o, colour: 'pink' }) },
   handbell(e, t, o, p) { [0.09, 0.06, 0.045].forEach((g, i) => e.struck(t + i * 0.31, 659.3 * p, [[1, 1, 0.7], [2.66, 0.2, 0.25]], g, o)) },
+  turf(e, t, o, p) { leafy(e, t, o, 14, 0.35, 0.07, 1300 * p); e.hiss(t, { type: 'lowpass', f: 900 * p, f1: 350, q: 0.6, a: 0.05, d: 0.3, g: 0.17, out: o, colour: 'pink' }) },
+  'turf-land'(e, t, o, p) { e.tone(t, { f: 95 * p, f1: 46, d: 0.16, g: 0.26, out: o }); e.hiss(t, { type: 'lowpass', f: 520 * p, f1: 220, q: 0.6, a: 0.008, d: 0.14, g: 0.16, out: o, colour: 'pink' }) },
   bleat(e, t, o, p) { e.tone(t, { f: 300 * p, f1: 235 * p, a: 0.05, hold: 0.25, d: 0.25, g: 0.1, type: 'triangle', vib: 16, vr: 11, out: o }) },
   star(e, t, o, p) { e.struck(t, 1174.7 * p, GLASS, 0.016, o); e.struck(t + 0.16, 880 * p, GLASS, 0.011, o); e.hiss(t, { type: 'bandpass', f: 5200, f1: 2600, q: 2, a: 0.12, d: 0.7, g: 0.008, out: o, colour: 'pink' }) },
   lamp(e, t, o, p) { e.hiss(t, { type: 'lowpass', f: 900, f1: 300, a: 0.05, d: 0.35, g: 0.12, out: o, colour: 'pink' }); e.struck(t + 0.3, 880 * p, GLASS, 0.02, o) },
