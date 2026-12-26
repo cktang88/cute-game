@@ -6,10 +6,16 @@ await p.goto((process.argv[2] ?? 'http://127.0.0.1:5173/') + '?test&fresh&q=low'
 const res = await p.evaluate(() => {
   const g = window.__game, c = g.ctx, P = c.player, key = (k, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: k, key: k, bubbles: true })), out = []
   const all = ['KeyW','KeyS','KeyA','KeyD','ShiftLeft','Space'], off = () => all.forEach(k => key(k, 0))
+  // where the body as drawn points, not where the game thinks it does: they were once opposite
+  const face = (o = P.object) => { o.updateMatrixWorld(true); const e = o.matrixWorld.elements; return [Math.atan2(e[8], e[10]), e[5] / Math.hypot(e[4], e[5], e[6])] }
   const run = (name, sec, each) => { let bad = 0, worst = 0, longest = 0, cur = 0, moved = 0; for (let i = 0; i < sec * 30; i++) { each?.(i); const x = P.position.x, z = P.position.z; g.step(1 / 30); const dx = P.position.x - x, dz = P.position.z - z, v = Math.hypot(dx, dz) * 30; moved += v / 30
-      if (v > 1) { let d = Math.atan2(dx, dz) - P.yaw; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 57.3; if (d > 100) { bad++; cur++; longest = Math.max(longest, cur); worst = Math.max(worst, d) } else cur = 0 } else cur = 0 }
+      if (v > 1) { let d = Math.atan2(dx, dz) - face()[0]; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 57.3; if (d > 100) { bad++; cur++; longest = Math.max(longest, cur); worst = Math.max(worst, d) } else cur = 0 } else cur = 0 }
     out.push(`${name}: backwards ${(bad / 30).toFixed(2)}s of ${sec}s, longest ${(longest / 30).toFixed(2)}s, worst ${worst.toFixed(0)} deg, moved ${moved.toFixed(1)}m`) }
   const start = () => { off(); P.teleport(60, 96, 0); g.step(0.5) }
+  // a new look put on while facing any way (closing the mirror does it) must leave the body upright and pointing where it goes
+  { let bad = 0; const turnOf = c.makeCritter(P.look), rigs = [['player', P.object, () => P.setLook({ ...P.look }), y => { P.yaw = y }], ['critter', turnOf.root, () => turnOf.setLook({ ...P.look }), y => { turnOf.root.rotation.y = y }]]
+    for (const [, o, dress, turn] of rigs) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.01; turn(a); dress(); for (let j = 0; j < 8; j++) { const y = j * Math.PI / 4; turn(y); const [f, up] = face(o); if (up < 0.99 || Math.cos(f - y) < 0.99) bad++ } o.rotation.x = 0; if (face(o)[1] < 0.99) bad++ }
+    out.push(`dressed facing each way: ${bad ? 'FAIL ' + bad : 'ok'}, body turned wrong ${bad} of 144`) }
   start(); out.push('locked ' + c.input.locked + ' panel ' + c.ui.openPanel)
   key('KeyW', 1); run('forward', 2); off(); key('KeyS', 1); run('then back', 2)
   start(); key('ShiftLeft', 1); run('sprint, W/S flipped each 0.5s', 6, i => { if (i % 15 === 0) { const w = (i / 15) % 2 === 0; key('KeyW', w); key('KeyS', !w) } })

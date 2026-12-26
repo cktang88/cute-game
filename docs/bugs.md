@@ -8,8 +8,9 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 |---|---|---|---|---|---|
 | T1 | A frog with any glasses except the monocle breaks the mirror, and from then on every load drops the player's place | Mirror: frog, round glasses, That's me; reload | 1 | critters | fixed, `tools/looks.mjs` wears everything on everybody |
 | T2 | While the footbridge has no middle, somebody swimming under it is offered a seat on it, and sits on air | Swim under the gap, E | T3 | explore | fixed, `tools/reachable.mjs` |
-| 3 | A bench by the aqueduct can only be read, never sat on; the same nearly so at the gorge ("Sit on the left") and for the stool at the postal chess | Walk round the bench, look at what E offers | 2 | explore | fixed: read from behind, sit from the front; `tools/reachable.mjs` asks this of everything |
+| T3 | A bench by the aqueduct can only be read, never sat on; the same nearly so at the gorge ("Sit on the left") and for the stool at the postal chess | Walk round the bench, look at what E offers | 2 | explore | fixed: read from behind, sit from the front; `tools/reachable.mjs` asks this of everything |
 | T4 | On a phone the last half minute is lost: the page is dropped without the event the game saves on | Play, switch to another app, let the phone close the page | 1 | core | fixed: it also saves whenever the page is hidden (found by gather, `tools/seams.mjs` has it) |
+| T5 | The character walks and runs backwards, and hangs upside down under the balloon, in the boat, on anything that carries it | New game, close the mirror (the house is north, which is all it takes), walk ahead; or change any look while facing north | 1 | critters | fixed in `rig.ts`: a new body kept its turn as a quaternion, which gave x and z half a turn. Every earlier test asked where the game thinks the body faces; `tools/facing.mjs` now asks where it is drawn |
 
 ## Gathering
 
