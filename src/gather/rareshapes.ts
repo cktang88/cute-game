@@ -32,15 +32,15 @@ export function firebird(d: number) {
 }
 /** Seven fronds from one crown, and one that has not made up its mind. */
 export function silverFern(d: number) {
-  const s = new Sculpt(d), n = s.d > 0.4 ? 24 : s.d > 0.2 ? 15 : 8, dark = C('#33505f'), pale = C('#9fb9c2'), rim = C('#ffffff')
-  for (let f = 0; f < 7; f++) { const k = hash1(f * 3 + 1), a = f / 7 * TAU + k * 0.5, L = 0.62 + k * 0.3, at1 = (t: number): P3 => [0, L * (Math.sin(t * 1.9) * 0.95), L * (0.1 * t + 0.42 * t * t)]
+  const s = new Sculpt(d), n = s.d > 0.4 ? 16 : s.d > 0.2 ? 12 : 8, dark = C('#24504f'), pale = C('#a9cfdc'), rim = C('#ffffff')
+  for (let f = 0; f < 7; f++) { const k = hash1(f * 3 + 1), a = f / 7 * TAU + k * 0.5, L = 0.62 + k * 0.3, at1 = (t: number): P3 => [0, L * (Math.sin(t * 2.05) * 0.8), L * (0.12 * t + 0.72 * t * t)]
     s.with(at(0, 0, 0, 0, a, 0), () => {
       s.tube([at1(0), at1(0.33), at1(0.66), at1(1)], t => 0.011 * (1.1 - t), (_u, v) => mix(C('#6d5040'), C('#dceaf0'), ss(0, 0.4, v)), { nu: 6, nv: 12, s: [0.4, 0.2, 0, 0] })
-      for (let i = 1; i <= n; i++) { const t = 0.14 + i / n * 0.85, p = at1(t), q = at1(Math.max(0, t - 0.03)), pitch = Math.atan2(p[2] - q[2], p[1] - q[1]), l = 0.17 * L * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.84)), 0.8) + 0.012
-        for (const side of [-1, 1]) s.leaf({ m: at(p[0], p[1], p[2], pitch, 0, 0).multiply(at(0, 0, 0, 0, 0, side * -1.12)), len: l, w: Math.max(0.014, l * 0.17) * (24 / n) ** 0.6, bend: 0.5, fold: 0.3, serr: s.d > 0.4 ? 0.22 : 0, belly: 0.72, nu: 4, nv: s.d > 0.4 ? 12 : 4, s: [0.8, 0.4, 0.015, 0.3], col: (u, v) => mix(mix(dark, pale, 0.25 + v * 0.6 + 0.2 * k), rim, Math.max(ss(0.7, 1, Math.abs(u)) * 0.8, ss(0.12, 0, Math.abs(u)) * 0.5)) }) }
+      for (let i = 1; i <= n; i++) { const t = 0.14 + i / n * 0.85, p = at1(t), q = at1(Math.max(0, t - 0.03)), pitch = Math.atan2(p[2] - q[2], p[1] - q[1]), l = 0.25 * L * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.84)), 0.8) + 0.012
+        for (const side of [-1, 1]) s.leaf({ m: at(p[0], p[1], p[2], pitch, 0, 0).multiply(at(0, 0, 0, 0, 0, side * -1.12)), len: l, w: Math.max(0.011, l * 0.12) * (16 / n) ** 0.6, bend: 0.5, fold: 0.3, serr: s.d > 0.4 ? 0.22 : 0, belly: 0.72, nu: 4, nv: s.d > 0.4 ? 12 : 4, s: [0.6, 0.55, 0.03, 0], col: (u, v) => mix(mix(dark, pale, v * 0.75 + 0.15 * k + t * 0.25), rim, Math.max(ss(0.7, 1, Math.abs(u)) * 0.8, ss(0.12, 0, Math.abs(u)) * 0.5)) }) }
     }) }
   // the crozier
-  s.tube(Array.from({ length: 13 }, (_, i): P3 => { const t = i / 12; if (t < 0.5) return [0.03 * t, t * 0.86, 0.06 * t]; const u = (t - 0.5) * 2, a = u * 7.4, r = 0.085 * (1 - u * 0.78); return [0.015, 0.43 + Math.sin(a) * r, 0.03 + 0.085 - Math.cos(a) * r] }), t => 0.019 * (1.15 - t * 0.6), (_u, v) => mix(C('#7a6452'), C('#f1f8fb'), ss(0.1, 0.55, v)), { nu: 8, nv: 46, s: [0.6, 0.2, 0.06, 0.2] })
+  s.tube(Array.from({ length: 13 }, (_, i): P3 => { const t = i / 12; if (t < 0.5) return [0.03 * t, t * 0.86, 0.06 * t]; const u = (t - 0.5) * 2, a = u * 7.4, r = 0.085 * (1 - u * 0.78); return [0.015, 0.43 + Math.sin(a) * r, 0.03 + 0.085 - Math.cos(a) * r] }), t => 0.019 * (1.15 - t * 0.6), (_u, v) => mix(C('#5a4a3c'), C('#c9e4ea'), ss(0.3, 0.8, v)), { nu: 8, nv: 46, s: [0.6, 0.2, 0.06, 0.2] })
   return done(s)
 }
 /** One stone, one ring, no gap. */
