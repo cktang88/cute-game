@@ -81,7 +81,11 @@ export function createPipeline(ctx: Ctx): Pipeline {
   frame.uScene.value = under?.texture ?? black; frame.uDepth.value = under?.depthTexture ?? black; frame.uMirror.value = mirror?.texture ?? black; frame.uNF.value = NF
   const fit = () => {
     r.getDrawingBufferSize(size); const w = Math.max(8, size.x), h = Math.max(8, size.y), S = (t: THREE.WebGLRenderTarget, d: number) => t.setSize(Math.max(2, Math.ceil(w / d)), Math.max(2, Math.ceil(h / d)))
-    S(main, 1); if (under) S(under, 1); if (mirror) S(mirror, hi ? 2 : 3); if (!low) { S(aoA, 2); S(aoB, 2); S(rA, 4); S(rB, 4); S(dofT, 1) } S(ldr, 1); dn.forEach((t, i) => S(t, 2 << i)); up.forEach((t, i) => S(t, 2 << i)); smaa?.setSize(w, h)
+    S(main, 1)
+    // setSize disposes the framebuffer. The refraction copy uses it directly,
+    // so it must be allocated again even though we never draw into it.
+    if (under) { S(under, 1); r.initRenderTarget(under) }
+    if (mirror) S(mirror, hi ? 2 : 3); if (!low) { S(aoA, 2); S(aoB, 2); S(rA, 4); S(rB, 4); S(dofT, 1) } S(ldr, 1); dn.forEach((t, i) => S(t, 2 << i)); up.forEach((t, i) => S(t, 2 << i)); smaa?.setSize(w, h)
     mAO.uniforms.uPx.value.set(1 / w, 1 / h); mBl.uniforms.uPx.value.set(2 / w, 2 / h); mDo.uniforms.uPx.value.set(1080 / h / w * 1, 1080 / h / h).multiplyScalar(h / 1080); mFx.uniforms.uPx.value.set(1 / w, 1 / h); mFi.uniforms.uPx.value.set(1 / w, 1 / h); mRm.uniforms.uAsp.value = w / h; frame.uRes.value.set(w, h)
   }
   fit()
@@ -92,7 +96,6 @@ export function createPipeline(ctx: Ctx): Pipeline {
   if (under) frame.copy = () => { if (copied || !inMain) return; copied = true
     const p = r.properties as any, a = p.get(main).__webglFramebuffer, b = p.get(under).__webglFramebuffer; if (!a || !b) return
     r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, a); r.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.blitFramebuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.FRAMEBUFFER, a) }
-  if (under) r.initRenderTarget(under)
   // What is in the valley but not yet in view: its shaders are made ready from the start, one at a time with a pause after each, not in the frame that first shows it
   const warm = (scene: THREE.Scene, cam: THREE.Camera) => {
     if (rest-- > 0) return
