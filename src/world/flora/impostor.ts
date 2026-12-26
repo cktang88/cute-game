@@ -43,10 +43,10 @@ void main(){ vec2 uv = (gl_FragCoord.xy-uAt)/uSize; vec4 a = textureLod(t0, uv, 
   for (int i = 2; i < 10 && a.a < .02; i++) { a = textureLod(t0, uv, float(i)); b = textureLod(t1, uv, float(i)); }
   float k = 1./max(a.a, .004); o0 = vec4(a.rgb*k, cov); o1 = b*k; }`
 
-export interface Atlas { t0: THREE.Texture; t1: THREE.Texture; box: THREE.Vector3[]; kind: number[]; size: number }
-export function shoot(gl: THREE.WebGLRenderer, shapes: (Shape | undefined)[], size: number): Atlas {
+export interface Atlas { t0: THREE.Texture; t1: THREE.Texture; box: THREE.Vector3[]; kind: number[]; size: number; /** pictures side by side */ slots: number }
+export function shoot(gl: THREE.WebGLRenderer, shapes: (Shape | undefined)[], size: number, slots = SHAPES): Atlas {
   const opt = (mips: boolean) => ({ count: 2, generateMipmaps: mips, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, colorSpace: THREE.NoColorSpace }) as const
-  const big = new THREE.WebGLRenderTarget(size * 2, size * 2, opt(true)), atlas = new THREE.WebGLRenderTarget(size * SHAPES, size * VIEWS, { ...opt(false), depthBuffer: false })
+  const big = new THREE.WebGLRenderTarget(size * 2, size * 2, opt(true)), atlas = new THREE.WebGLRenderTarget(size * slots, size * VIEWS, { ...opt(false), depthBuffer: false })
   const u = { uLayers: shared.uLayers, uR: { value: new THREE.Vector3() }, uU: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3() }, uHalf: { value: new THREE.Vector2() } }
   const shot = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: SHOT_V, fragmentShader: SHOT_F, uniforms: u, side: THREE.DoubleSide }), f = { t0: { value: big.textures[0] }, t1: { value: big.textures[1] }, uAt: { value: new THREE.Vector2() }, uSize: { value: size } }
   const fit = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FIT_F, uniforms: f, depthTest: false, depthWrite: false })
@@ -60,7 +60,7 @@ export function shoot(gl: THREE.WebGLRenderer, shapes: (Shape | undefined)[], si
       if (i === LAST(shapes) && v === VIEWS - 1) for (const t of atlas.textures) t.generateMipmaps = true
       gl.setRenderTarget(atlas); gl.render(s2, cam) } })
   gl.setRenderTarget(was.rt); gl.autoClear = was.auto; gl.setClearColor(was.col, was.a); gl.shadowMap.autoUpdate = was.sh; big.dispose(); shot.dispose(); fit.dispose(); quad.geometry.dispose()
-  return { t0: atlas.textures[0], t1: atlas.textures[1], box, kind: Array.from({ length: SHAPES }, (_, i) => shapes[i]?.kind ?? 0), size }
+  return { t0: atlas.textures[0], t1: atlas.textures[1], box, kind: Array.from({ length: SHAPES }, (_, i) => shapes[i]?.kind ?? 0), size, slots }
 }
 const LAST = (s: unknown[]) => { let k = 0; s.forEach((q, i) => { if (q) k = i }); return k }
 
@@ -83,14 +83,14 @@ vec3 cardPos(){ int code = int(floor(iRot.z)), k = code%32; float tall = .88+flo
   vec3 p = c + D*ahead + (vR*q.x + vU*q.y)*s*z; float up = max(0.,q.y+box.z)*s; p.xz += lean*q.y*s*vec2(cos(iRot.w*40.), sin(iRot.w*40.)); p.xz += windAt(vec3(iPos.x,0.,iPos.z))*up*.06;
   vCol = vec4(unpackTint(iRot.y),iRot.x); vUv2 = vec2(0.); vInfo = vec3(0., 5.+uKind[k]/16., iRot.w); vOp = vec3(vCard*s,0.)+iRot.w*17.; vOpen = vec4(0.); return p; }`
 const CARD_F = /* glsl */`
-uniform sampler2D uT0, uT1; uniform float uTile; varying vec2 vCard; flat varying vec4 vSee; flat varying vec3 vR, vU, vD; flat varying vec4 vHalf;
+uniform sampler2D uT0, uT1; uniform float uTile, uSlots; varying vec2 vCard; flat varying vec4 vSee; flat varying vec3 vR, vU, vD; flat varying vec4 vHalf;
 vec3 turn(vec3 p, float a){ float c = cos(a), n = sin(a); return vec3(c*p.x+n*p.z, p.y, c*p.z-n*p.x); }
-void tile(vec2 uv, float view, float w, float lod, inout vec4 a, inout vec4 b){ if (w < .004) return; float m = exp2(lod)*.5/uTile; if (any(lessThan(uv,vec2(0.))) || any(greaterThan(uv,vec2(1.)))) return; uv = (vec2(vHalf.w,view)+clamp(uv,m,1.-m))/vec2(${SHAPES}.,${VIEWS}.);
+void tile(vec2 uv, float view, float w, float lod, inout vec4 a, inout vec4 b){ if (w < .004) return; float m = exp2(lod)*.5/uTile; if (any(lessThan(uv,vec2(0.))) || any(greaterThan(uv,vec2(1.)))) return; uv = (vec2(vHalf.w,view)+clamp(uv,m,1.-m))/vec2(uSlots,${VIEWS}.);
   vec4 x = textureLod(uT0, uv, lod); float c = x.a*w; a += vec4(x.rgb*c, c); b += textureLod(uT1, uv, lod)*c; }`
 function cardMaterial(A: Atlas, lod: number[]): THREE.Material {
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uSunColor: uniforms.uSunColor }, shared, { uLod: { value: new THREE.Vector4(...lod) }, uBox: { value: A.box }, uKind: { value: A.kind }, uT0: { value: A.t0 }, uT1: { value: A.t1 }, uTile: { value: A.size } })
+    Object.assign(s.uniforms, { uTime: uniforms.uTime, uWind: uniforms.uWind, uPlayer: uniforms.uPlayer, uSunDir: uniforms.uSunDir, uSkyColor: uniforms.uSkyColor, uNight: uniforms.uNight, uSunColor: uniforms.uSunColor }, shared, { uLod: { value: new THREE.Vector4(...lod) }, uBox: { value: A.box }, uKind: { value: A.kind }, uT0: { value: A.t0 }, uT1: { value: A.t1 }, uTile: { value: A.size }, uSlots: { value: A.slots } })
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CARD_V).replace('#include <begin_vertex>', 'vec3 transformed = cardPos(); vWp = transformed;')
       .replace('#include <shadowmap_vertex>', '#if defined( USE_SHADOWMAP )\n worldPosition.xyz += uSunDir*iPos.w*7.;\n #endif\n #include <shadowmap_vertex>')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.), gEmit = vec3(0.);\n' + COMMON_FRAG + NOISE_GLSL + CROWN_GLSL + CARD_F)
