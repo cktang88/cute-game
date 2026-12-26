@@ -8,7 +8,7 @@ export const SPOTS: Spot[] = [
   { p: V(0, 0.925, 0.5), tier: 0 }, ...[-1.34, -0.66, 0.66, 1.34].map(x => ({ p: V(x, 0.925, 0.5), tier: 1 as const })),
   ...[-1.05, -0.35, 0.35, 1.05].map(x => ({ p: V(x, 1.165, 0.05), tier: 2 as const })),
 ]
-export const OAK = '#b98e5f', DARK = '#7d5a3e', PALE = '#d9b98a', ROSE = '#b23a55', CREAM = '#f5e8cf', SPRUCE = '#2c5d56', MUSTARD = '#d99a34'
+export const OAK = '#b98e5f', DARK = '#7d5a3e', PALE = '#d9b98a', ROSE = '#b23a55', CREAM = '#f5e8cf', SPRUCE = '#2c5d56', MUSTARD = '#d99a34', /** what lies under the goods: bread, silver and stones all look well on it, even in the shade */ SAGE = '#cbb98a', LIME = '#efe3c8'
 const strip = (u: number, n: number, a: string, b: string) => Math.floor(u * n) % 2 ? a : b
 
 export function pot(k: Kit, x: number, y: number, z: number, s: number, color = '#b8674a') {
@@ -73,13 +73,22 @@ export function buildStall(tier: 0 | 1 | 2, ground: (x: number, z: number) => nu
   // velvet runner with a soft fold over the counter edge
   const tint = new THREE.Color(), fold = (u: number) => Math.pow(0.5 + 0.5 * Math.sin(u * 92 + Math.sin(u * 13) * 2.6 + Math.sin(u * 31) * 0.8), 0.7)
   const run = (w: number, y: number, z0: number, z1: number, drop: number, c: string) => k.add(velvet(), sheet(170, 10, (u, v) => { const x = (u - 0.5) * w, f = (fold(u) - 0.5) * 0.062 + Math.sin(u * 17 + 1) * 0.014; if (v < 0.6) return V(x, y + 0.008 + noiseish(u, v) * 0.004, z0 + (z1 - z0) * (v / 0.6)); const t = (v - 0.6) / 0.4; return V(x, y - t * drop + 0.01, z1 + 0.02 * Math.min(1, t * 5) + f * t) }, () => 0, (u, v) => v > 0.93 ? '#d8a64a' : '#' + tint.set(c).multiplyScalar(v < 0.6 ? 0.92 + 0.14 * noiseish(u, v) : 0.92 + (fold(u) - 0.55) * 0.75 * Math.min(1, (v - 0.6) * 5)).getHexString()), '#fff')
-  run(4.3, 0.631, 0.72, 1.245, 0.2, '#96325a'); run(3.1, 0.874, 0.36, 0.745, 0.1, '#96325a'); if (tier === 2) run(2.6, 1.114, -0.1, 0.295, 0.1, '#96325a')
+  run(4.3, 0.631, 0.72, 1.245, 0.2, SAGE); run(3.1, 0.874, 0.36, 0.745, 0.1, SAGE); if (tier === 2) run(2.6, 1.114, -0.1, 0.295, 0.1, SAGE)
   // little plinths under every open spot
   for (const s of SPOTS) if (s.tier <= tier) k.lathe([[0, 0], [0.155, 0], [0.165, 0.012], [0.15, 0.03], [0.142, 0.036], [0, 0.036]], '#c79a5e', T(s.p.x, s.p.y - 0.062, s.p.z)).cushion(0.27, 0.23, 0.05, '#c9566f', T(s.p.x, s.p.y - 0.018, s.p.z))
   // ---- back: planks, a shelf of working clutter. A dark lining behind keeps daylight out of the joints
   k.plank(4.86, top ? 2.56 : 1.21, 0.012, '#4a3526', T(0, top ? 1.32 : 0.7, bz + 0.012), wood(), 0)
-  for (let i = 0; i < 13; i++) k.plank(top ? 2.6 : 1.25, 0.375, 0.04, i % 4 === 1 ? '#a57d55' : OAK, T(-2.25 + i * 0.375, top ? 1.32 : 0.7, bz + 0.04, 0, 0, Math.PI / 2))
+  for (let i = 0; i < 13; i++) k.plank(top ? 2.6 : 1.25, 0.375, 0.04, i % 4 === 1 ? '#e3d4b4' : i % 3 ? LIME : '#f3e9d2', T(-2.25 + i * 0.375, top ? 1.32 : 0.7, bz + 0.04, 0, 0, Math.PI / 2), wood())
   k.beam(V(-fx, 1.36, bz + 0.12), V(fx, 1.36, bz + 0.12), 0.05, 0.3, PALE); if (!top) k.beam(V(-fx, 1.33, bz), V(fx, 1.33, bz), 0.1, 0.1, DARK)
+  // flour, by the sack, behind the counter (and in front of a tuft of the green that nobody can dig out)
+  for (const [x, z, h, a] of [[-0.86, -0.5, 1.06, 0.2], [-0.46, -0.62, 0.9, 1.3]] as const) { const g = new THREE.LatheGeometry([[0, 0], [0.2, 0.01], [0.235, 0.12], [0.245, h * 0.45], [0.225, h * 0.72], [0.13, h * 0.86], [0.075, h * 0.9], [0.11, h * 0.96], [0.135, h], [0, h - 0.03]].map(q => new THREE.Vector2(q[0], q[1])), 30), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { uv.setXY(i, uv.getX(i) * 7, uv.getY(i) * 5); const X = p.getX(i), Z = p.getZ(i), y = p.getY(i) / h, t = Math.atan2(X, Z), f = 1 + 0.05 * Math.sin(t * 5 + y * 6 + a) + 0.12 * Math.max(0, y - 0.8) * Math.sin(t * 14); p.setX(i, X * f + 0.03 * Math.sin(y * 4 + a)); p.setZ(i, Z * f * 0.86) } g.computeVertexNormals(); k.add(cloth(), g, '#e6d3ab', T(x, 0, z, a)); k.add(leather(), new THREE.TorusGeometry(0.082, 0.012, 6, 20).rotateX(Math.PI / 2), '#9a4a34', T(x + 0.03 * Math.sin(3.6 + a), h * 0.895, z)) }
+  { // limewashed, so that the day comes back from it; a slate, two towels, a board and a ladle on their hooks
+    const z = bz + 0.075; k.plank(0.86, 0.44, 0.03, DARK, T(0.05, 1.05, z)).plank(0.78, 0.36, 0.012, '#33413f', T(0.05, 1.05, z + 0.016), stone(), 0); for (let i = 0; i < 4; i++) k.plank(0.5 - (i % 3) * 0.13, 0.014, 0.004, '#e9e6d8', T(0.02 - (i % 2) * 0.05, 1.16 - i * 0.075, z + 0.024), paper(), 0)
+    k.rod([V(-2.2, 1.27, z + 0.03), V(2.2, 1.27, z + 0.03)], 0.012, '#3d3a3c', iron(), 6)
+    for (const [x, c, w] of [[-1.42, '#b8433a', 0.36], [1.12, '#3f6a86', 0.4]] as const) k.add(cloth(), sheet(28, 12, (u, v) => V(x + (u - 0.5) * w * (1 - 0.08 * v), 1.285 - v * 0.52 + 0.012 * Math.sin(u * 9), z + 0.05 + 0.016 * Math.sin(u * 15 + v * 2)), () => 0, (_u, v) => v > 0.76 && v < 0.82 || v > 0.86 && v < 0.95 ? c : '#f6ecd6'), '#fff')
+    k.lathe([[0, 0], [0.17, 0], [0.17, 0.02], [0, 0.02]], '#c08a50', T(-0.86, 1.02, z + 0.02, 0, Math.PI / 2), wood(), 26); k.beam(V(-0.86, 1.16, z + 0.03), V(-0.86, 1.28, z + 0.03), 0.04, 0.018, '#c08a50')
+    k.rod([V(1.72, 1.27, z + 0.04), V(1.72, 0.92, z + 0.05)], 0.011, '#b98a45', iron(), 6); k.lathe([[0, 0], [0.05, 0.01], [0.075, 0.04], [0.078, 0.055]], '#c99a4a', T(1.72, 0.89, z + 0.09, 0, Math.PI / 2), iron(), 20)
+  }
   const JAM = ['#8f1f35', '#5f2347', '#c65a2a', '#7a2436', '#b98a2c']
   ;[-2.1, -1.93, -1.75, -1.2, 1.32, 1.5, 1.98].forEach((x, i) => jar(k, x, 1.385, bz + 0.13 + (i % 2) * 0.03, 1 + (i % 3) * 0.12, JAM[i % 5], i % 2 ? CREAM : '#c9d6c3'))
   for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { k.plank(0.22, 0.12, 0.2, '#a87848', T(-0.55 + i * 0.235, 1.45 + j * 0.13, bz + 0.13)); k.lathe([[0, 0], [0.014, 0.004], [0.016, 0.016], [0, 0.024]], '#d9b25a', T(-0.55 + i * 0.235, 1.45 + j * 0.13, bz + 0.235, 0, Math.PI / 2), iron(), 10) }
