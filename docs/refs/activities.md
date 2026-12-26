@@ -45,3 +45,11 @@ Every activity is a line in `src/core/doings.ts` (the list itself is in `src/pla
 
 `node src/play/dev/comfort.mjs` measures the steady camera in every activity that moves: turn, tilt, roll, push. Limits are in the script. Letting go of an activity, the lens goes back behind the hero on a spring that keeps the pace it had, over about three seconds. On the caps it holds still at half height (`perch` in critters/camera.ts) and the hero goes up and down in the picture.
 The swing: at rest the hero is a fifth of the picture's height; the higher the swinging, the further off the lens stands, slowly, so that both ends of a 17 m arc stay in the picture. At full height the hero is a tenth. Nearer than that they leave the picture.
+
+## The wide country (only with ?wide)
+
+| Land | Place | What one does | What stays | Why come back |
+|---|---|---|---|---|
+| Saltings | The Long Flats | Look for shells at low tide. Some lie about, some live under the sand and spit when you walk softly past; dig there | One of each kind hangs on a driftwood arch and sounds in the wind: twelve kinds, twelve notes | Every tide lays new ones. One kind shows only at night, two only at the water's edge, one only after the Tide Mirror is mended. The arch says how to find the next |
+
+Check: `node src/play/dev/shells.mjs`.
