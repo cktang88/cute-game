@@ -119,6 +119,9 @@ Seen by the player, in other folders: a dotted hole through the blanket in bed; 
 - `meadow.ts` picks what flora's `pickable()` offers: 25 kinds. Point and press (the hero walks the last steps), or stand by it. Keep the key down and walk and you go on with the same kind.
 - Fifteen new items (`meadowmodels.ts`, tag `wild`): cornflower, buttercup, lupin, cow-parsley, sorrel, iris, meadow-lily, moonflower, clover, browncap, glimmercap, reed, fern, seedhead, twig. Uses: vases take the nine flowers; the compost heap takes everything. The house has been asked to take reeds, ferns, seed heads and twigs in jars (tag `vase`), the café about teas.
 - `compost.ts`: the heap by the gate. 24 of anything, or 16 when green and dry are mixed, make one load by morning; a load feeds eight plants (faster, likelier perfect).
-- The barrow pays in full for the first sixteen of a wild kind and a sixth for the rest. The stall has its own falling demand and was not changed.
+- The barrow pays its price in full for the first sixteen of a wild kind and a sixth for the rest. The stall has its own falling demand and was not changed.
 - The bag keeps everything tagged `wild` in one cell and one tab.
 - `node tools/meadowtest.mjs` walks 60 m through a meadow, a wood and Lamplight Hollow. Nothing to pick on: green dock leaves, grass plumes, broad and strap leaves, moss, fallen leaves, pebbles, bushes without fruit, saplings.
+
+## The market barrow
+`market.ts`. Empty it says "Sell from the barrow", loaded "Barrow: 29 things, 136 petals tomorrow". The panel says who, when and how much, with the price here and at the stall; load by kind and number, take back until it leaves; perfect, rare and cross-bred things only on a second press. At six Tilly (busy as a guest in `shop/folk.ts`) comes and wheels it off, at seven she brings it back with a purse and a slip. Not near, or Tilly not free: it has simply happened. A purse nobody takes comes by post at ten in the evening. `node tools/barrowtest.mjs`, 12 checks. **Not judged, not played.** Tilly rather than Teasel, who is awake on Tuesdays only; the wagon driver may take over, world has been asked.

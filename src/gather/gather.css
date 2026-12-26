@@ -27,3 +27,4 @@
 .bed-view .tc-b, .bed-view .menubar, .bed-view .leadline, .bed-view .arrival { opacity: 0; pointer-events: none }
 .bed-view .gs { width: min(860px, calc(100vw - 32px)) } .bed-view .gs-info { min-height: 1.3em } .gs .btn:disabled { opacity: .4 }
 body .gs.ask { max-width: min(94%, 780px); max-height: calc(100% - 20px) } :root:not(.bed-view) .gs.ask .gs-row { flex-wrap: wrap; justify-content: center; overflow: hidden auto; max-height: 292px }
+.mk-row { padding: 4px 2px } .mk-row img { width: 44px; height: 44px } .mk-row .btn { min-width: 38px } .mk-n { min-width: 58px; text-align: center; font-variant-numeric: tabular-nums }
