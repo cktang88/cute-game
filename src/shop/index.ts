@@ -24,7 +24,7 @@ import { pellTest, pellTick, setupPell } from './pell.ts'
 import { flockTest, flockTick, setupFlock } from './flock.ts'
 import { setupCoast } from './coast.ts'
 import { cottageTest, cottageTick, setupCottage } from './cottage.ts'
-import { hareTest, hareTick, setupHare } from './hare.ts'
+import { hareTick, setupHare } from './hare.ts'
 import { hobdayTest, hobdayTick, setupHobday } from './hobday.ts'
 import { leadsTest, leadsTick, setupLeads } from './leads.ts'
 import { setupWorks, worksTest, worksTick } from './works.ts'
@@ -72,7 +72,7 @@ function noticed(ctx: Ctx, dt: number) {
 function visited(ctx: Ctx, dt: number) { if ((poiT -= dt) > 0 || ctx.space.id !== 'world') return; poiT = 1; const p = ctx.player.position; for (const q of POIS) if (Math.hypot(p.x - q.x, p.z - q.z) < q.r * 0.7 && !S.poi.includes(q.id)) S.poi.push(q.id) }
 /** The far stool at the chess table, which explore puts down when it sets up. */
 function seatSable() { const q = chessStool; PLACES.chess = { x: q.x, z: q.z, yaw: q.yaw, seat: q.y - heightAt(q.x, q.z) } }
-export const shopTest = { ware: wareAt, ansel: anselTest, after: afterTest, works: worksTest, lost: lostTest, hail: hailTest, pell: pellTest, hobday: hobdayTest, hare: hareTest, flock: flockTest, cottage: cottageTest, trays, openTrays, unlock: { hintFor, hintOf, shut }, leads: leadsTest, bench: openBench, benchTest, benchTick, S, bodies, converse, tend, dress, raise, invite, openSeller, openBuyer, openBoard, wants: answers, strays, place(b: Body, s: Stop) { b.stop = s; arrive((window as unknown as { __game: { ctx: Ctx } }).__game.ctx, b, spot(b.v, s.at)) } }
+export const shopTest = { ware: wareAt, ansel: anselTest, after: afterTest, works: worksTest, lost: lostTest, hail: hailTest, pell: pellTest, hobday: hobdayTest, flock: flockTest, cottage: cottageTest, trays, openTrays, unlock: { hintFor, hintOf, shut }, leads: leadsTest, bench: openBench, benchTest, benchTick, S, bodies, converse, tend, dress, raise, invite, openSeller, openBuyer, openBoard, wants: answers, strays, place(b: Body, s: Stop) { b.stop = s; arrive((window as unknown as { __game: { ctx: Ctx } }).__game.ctx, b, spot(b.v, s.at)) } }
 export const shopSystems: System[] = [{
   name: 'shop',
   setup(ctx) {
