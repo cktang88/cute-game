@@ -1,4 +1,5 @@
 /** The house: interior, light, furniture and decorating. */
+import { setupBlossom, tickBlossom } from './blossom.ts'
 import { through } from '../critters/indoor.ts'
 import { BOWL, TANK, makeTank } from '../fish/tank.ts'
 import { jewelLight } from '../shop/jewelry/gems.ts'
@@ -157,4 +158,4 @@ export const houseSystem: System = {
     apply(dt); if (probe(ctx) || mirrors(ctx, dt)) apply(0)
   },
 }
-export const houseSystems: System[] = [houseSystem, useSystem, decorSystem, raiseSystem, cafeRoomSystem, lighthouseSystem, castlesSystem, sandSystem, guestsSystem, crabSystem, contestSystem, waresSystem, clockroomSystem, chambersSystem, { name: 'house-dev', setup: c => houseDev(c, moveTo) }]
+export const houseSystems: System[] = [houseSystem, useSystem, decorSystem, raiseSystem, cafeRoomSystem, lighthouseSystem, castlesSystem, sandSystem, guestsSystem, crabSystem, contestSystem, waresSystem, clockroomSystem, chambersSystem, { name: 'blossom-gate', setup: setupBlossom, update: tickBlossom }, { name: 'house-dev', setup: c => houseDev(c, moveTo) }]

@@ -31,14 +31,14 @@ export function skate(x: number, z: number, x2: number, z2: number, press = 1) {
   const i = n++ * 5; log[i] = (x - C.x) * 100; log[i + 1] = (z - C.z) * 100; log[i + 2] = (x2 - C.x) * 100; log[i + 3] = (z2 - C.z) * 100; log[i + 4] = Math.min(1, press) * 100 + s * 200; metres += l
 }
 const vert = /* glsl */`in vec4 iA; in float iP; out vec2 vQ; flat out vec2 vL;
-void main(){ vec2 a = iA.xy, b = iA.zw, d = b - a; float l = length(d); d /= l; vec2 c = position.xy * 2. - 1.; float w = .11; vQ = vec2(c.x * w, c.y * (l * .5 + w)); float s = step(150., iP); vL = vec2(l * .5, (iP - s * 200.) / 100.); vec2 q = ((a + b) * .5 + d * vQ.y + vec2(d.y, -d.x) * vQ.x) / vec2(${W / 2}., ${H / 2}.); gl_Position = vec4(q.x, q.y * .5 - .5 + s, 0., 1.); }`
+void main(){ vec2 a = iA.xy, b = iA.zw, d = b - a; float l = length(d); d /= l; vec2 c = position.xy * 2. - 1.; float w = .22; vQ = vec2(c.x * w, c.y * (l * .5 + w)); float s = step(150., iP); vL = vec2(l * .5, (iP - s * 200.) / 100.); vec2 q = ((a + b) * .5 + d * vQ.y + vec2(d.y, -d.x) * vQ.x) / vec2(${W / 2}., ${H / 2}.); gl_Position = vec4(q.x, q.y * .5 - .5 + s, 0., 1.); }`
 const frag = /* glsl */`precision highp float; in vec2 vQ; flat in vec2 vL; out vec4 o;
-void main(){ float d = length(vec2(vQ.x, max(abs(vQ.y) - vL.x, 0.))), w = mix(.030, .055, vL.y); o = vec4(smoothstep(w, w * .25, d) * mix(.45, 1., vL.y) + smoothstep(.10, .03, d) * .35 * smoothstep(.6, 1., vL.y)); }`
+void main(){ float d = length(vec2(vQ.x, max(abs(vQ.y) - vL.x, 0.))); o = vec4(max(1. - d / .22, 0.), vL.y * smoothstep(.22, .10, d), 0., 1.); /* not the mark but how far off it is: between two points of the map that stays a straight line, so no steps close up */ }`
 let map: THREE.WebGLRenderTarget | null = null, mesh: THREE.Mesh | null = null
 const A = new Float32Array(CAP * 4), P = new Float32Array(CAP), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), was = new THREE.Color()
 export function setupIce(ctx: Ctx) {
   if (!WIDE) return
-  const w = ctx.quality === 'low' ? 1024 : 2080; map = rt(w, Math.round(w * H / W) * 2, { type: THREE.UnsignedByteType, format: THREE.RedFormat }); iceUniforms.uIce.value = map.texture
+  const w = ctx.quality === 'low' ? 1456 : 2080; map = rt(w, Math.round(w * H / W) * 2, { type: THREE.UnsignedByteType, format: THREE.RGFormat }); iceUniforms.uIce.value = map.texture
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3])
   g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('iP', new THREE.InstancedBufferAttribute(P, 1).setUsage(THREE.DynamicDrawUsage))
   mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); mesh.frustumCulled = false
@@ -94,7 +94,7 @@ vec3 iceColour(vec3 P, vec3 V, float dist, float dep, vec3 sky, vec3 sunE, vec3 
   float bub = 0.; if (dist < 24.) for (int k = 0; k < 6; k++){ float t = .03 + float(k / 2) * .14, big = float(k & 1), sc = mix(3.1, 1.15, big); vec2 q = (p + slide * t + (n1.xy - .5) * .10) * sc + big * 13., i = floor(q), h = icH(i + 31.), h2 = icH(i + 77. + float(k)); float some = smoothstep(.54, .68, W(i * .031 / sc * 2. + .1).z + (h.x - .5) * .42), R = (.035 + .30 * h.y * h.y * h.y) * (.55 + .6 * h2.x), wob = (W(q * .21 + h).z - .5) * .16, d = length(q - i - .5 - (h - .5) * (.9 - 2. * R) - (h2 - .5) * .10) + wob;
     bub += some * (smoothstep(R, R * .80, d) * mix(.10, .30, h2.y) + smoothstep(R * .16 + px * sc, 0., abs(d - R * .86)) * .55 + smoothstep(R * .34, 0., length(q - i - .5 - (h - .5) * (.9 - 2. * R) - (h2 - .5) * .10 - normalize(uKeyDir.xz + 1e-4) * R * .45)) * .35) * step(.22, h2.y) * exp(-t * 3.2); }
   col += vec3(.58, .78, .84) * (min(web, 1.3) * .62 + bub * smoothstep(24., 7., dist) * .75);
-  vec2 mq = (p - icAt.xy) / vec2(${W}., ${H}.) + .5; float mark = max(abs(mq.x - .5), abs(mq.y - .5)) < .499 ? textureLod(uIce, mq * vec2(1., .5) + vec2(0., icAt.z * .5), 0.).r : 0.; mark *= .75 + .5 * n1.z;
+  vec2 mq = (p - icAt.xy) / vec2(${W}., ${H}.) + .5; float mark = 0.; if (max(abs(mq.x - .5), abs(mq.y - .5)) < .499 && dist < 70.) { vec2 mt = textureLod(uIce, mq * vec2(1., .5) + vec2(0., icAt.z * .5), 0.).rg; float md = (1. - mt.r) * .22 + (n1.w - .5) * .006, mw = .026 + .010 * mt.g, ma = max(px * .8, .010), mk = W(p * 2.3).z; mark = (smoothstep(mw + ma, mw - ma, md) * min(1., mw / ma) * mix(.40, .80, mt.g) * smoothstep(.15, .60, mk + .15 * mt.g) + smoothstep(.10, .03, md) * .22 * smoothstep(.45, .75, mk) * mt.g) * step(.02, mt.r); } mark *= .75 + .5 * n1.z;
   // snow the wind has left: in from the shore, and in long tongues
   vec2 toSun = normalize(uKeyDir.xz + 1e-4); float lie = icSnow(p, dep), soft = .035 + px * 1.5, drift = smoothstep(0., soft, lie), rise = icSnow(p + toSun * .13, dep), thrown = smoothstep(-.02, .06, rise) * (1. - drift) * smoothstep(60., 25., dist);
   col = mix(col, vec3(.86, .93, 1.), min(mark * .72, .8)); col *= light * (1. - .55 * thrown); // the snow's edge stands a finger high and throws its shade on the ice

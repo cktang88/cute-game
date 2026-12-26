@@ -7,6 +7,8 @@
 Explore, gather, grow things, cut gems, sell jewelry, pour latte art, furnish a house far nicer than your own, and mend what has come apart in the valley.<br>
 It runs in the browser. No combat, no failing, no hurry.
 
+### [Play it here](https://cktang88.github.io/cute-game/)
+
 ![Gliding off Kite Overlook under a patchwork umbrella](docs/media/glide.gif)
 
 [Look around](#look-around) · [What you can do](#what-you-can-do) · [Controls](#controls) · [Run it](#run-it) · [How it is made](#how-it-is-made)

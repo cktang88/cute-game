@@ -49,7 +49,7 @@ const LIGHT = /* glsl */`
   HOUSE_FLOOR
   if(uHouse>0.5){ vec3 E=hIrr(wn,reflect(-vd,wn),material.roughness,F0,material.dfg,hAO,sp);
     reflectedLight.indirectDiffuse=E*diffuseColor.rgb*(1.0-metalnessFactor)*RECIPROCAL_PI; float gl=max(metalnessFactor,smoothstep(0.4,0.22,material.roughness)); if(gl>0.01){ vec3 k=F0*material.dfg.x+material.dfg.y; sp=mix(sp*(1.0+0.7*metalnessFactor),hRoom(reflect(-vd,wn),material.roughness,sp*(1.0+0.7*metalnessFactor)/max(k,vec3(1e-3)))*k*1.25*mix(hAO,1.0,0.4),gl); } reflectedLight.indirectSpecular=sp; }
-  else { vec3 r=reflect(-vd,wn); reflectedLight.indirectSpecular+=F0*mix(vec3(0.35,0.3,0.26),vec3(1.0,0.98,0.95),smoothstep(-0.4,0.8,r.y+0.35*sin(r.x*5.0)*sin(r.z*4.0)))*(0.25+0.75*metalnessFactor)*0.8*(1.0-0.5*roughnessFactor); }
+  else { vec3 r=reflect(-vd,wn); reflectedLight.indirectSpecular+=F0*mix(vec3(0.35,0.3,0.26),vec3(1.0,0.98,0.95),smoothstep(-0.4,0.8,r.y+0.35*sin(r.x*5.0)*sin(r.z*4.0)))*(0.25+0.75*metalnessFactor)*0.8*(1.0-0.5*roughnessFactor); /* out of doors: the wood's light is green, but a white wall under it still reads as white */ reflectedLight.indirectDiffuse=mix(vec3(dot(reflectedLight.indirectDiffuse,vec3(0.3,0.59,0.11))),reflectedLight.indirectDiffuse,0.55)*vec3(1.2,1.17,1.12); }
   HOUSE_POST
 }`
 export interface PatchOpts { cut?: 'shell' | 'item' | 'ceil' | 'floor'; ao?: string; post?: string; vertPars?: string; vert?: string; fragPars?: string; color?: string; normal?: string; rough?: string }

@@ -50,3 +50,6 @@ The owner's rule: people can go wherever the shape of the land and the things in
 
 ## One thing at a time
 Whatever announces itself unasked (a letter, a caller, a card, somebody with a request) asks `pace.may('name')` first and calls `pace.began()` when it is taken up (`src/core/pace.ts`): one beginning in about eight minutes, none while something is under way, none right after an ending. What players find by themselves never asks. No counts of what is left or unread, no percentages.
+
+## Where people play
+https://cktang88.github.io/cute-game/ (GitHub Pages). It only changes when the director puts a tested commit into `.github/live-version`; nobody else touches that file. `SITE=https://cktang88.github.io/cute-game/ node tools/prod.mjs` looks whether it really starts there.

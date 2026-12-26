@@ -72,9 +72,10 @@ export class Build {
       const P = (i: number) => new THREE.Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]), A = P(a), cr = P(b).sub(A).cross(P(c).sub(A)), ctr = P(a).add(P(b)).add(P(c)).add(P(d)); cr.dot(ctr) > 0 ? id.push(a, b, c, a, c, d) : id.push(a, c, b, a, d, c)
     }
     for (let ax = 0; ax < 3; ax++) for (const sg of [-1, 1]) quad(vi(ax, sg, -1, -1), vi(ax, sg, 1, -1), vi(ax, sg, 1, 1), vi(ax, sg, -1, 1))
+    if (B > 0)
     // edge between +axis ax and +axis A, running along Bx
     for (let ax = 0; ax < 3; ax++) { for (const s1 of [-1, 1]) for (const s2 of [-1, 1]) quad(vi(ax, s1, s2, -1), vi(ax, s1, s2, 1), vi((ax + 1) % 3, s2, 1, s1), vi((ax + 1) % 3, s2, -1, s1)) }
-    for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) { const i0 = vi(0, a, b, c), i1 = vi(1, b, c, a), i2 = vi(2, c, a, b); quad(i0, i1, i2, i2) }
+    if (B > 0) for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) { const i0 = vi(0, a, b, c), i1 = vi(1, b, c, a), i2 = vi(2, c, a, b); quad(i0, i1, i2, i2) }
     return this.raw(p, n, u, id, this.loc(x, o.mid ? y : y + h / 2, z, o))
   }
   /** Upholstered block: generous radius and a slight swell. */
