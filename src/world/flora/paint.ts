@@ -11,9 +11,9 @@ export const L = {
   // Orchard twigs (see fruit.ts): each leaf stands apart, so the kind can be told by it.
   twigPlum: 39, twigPear: 40, twigCherry: 41, twigSloe: 42, twigRose: 43, twigFig: 44,
   // Shore (see strand.ts).
-  twigTamarisk: 45, twigPine: 46, plume: 47,
+  twigTamarisk: 45, twigPine: 46, plume: 47, sprayLimonium: 48,
 } as const
-export const COUNT = 48
+export const COUNT = 49
 type G = CanvasRenderingContext2D
 type R = () => number
 export const S = 512, TAU = Math.PI * 2
@@ -139,9 +139,15 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
     for (let i = 0; i < 40; i++) { const t = 0.1 + 0.88 * i / 40, [x, y, a] = at(t), m = i % 2 ? 1 : -1, l = Q * (0.34 - 0.2 * t) * (0.65 + 0.6 * r()), d = a + m * (0.8 - 0.4 * t) + (r() - 0.5) * 0.25, tone = 0.5 + 0.36 * r(), tx = (r() - 0.5) * 1.2, ty = (r() - 0.5) * 1.2, wand = (x0: number, y0: number, d0: number, L: number, w: number) => { g.strokeStyle = code(tone * (0.9 + 0.2 * r()), tx, ty); g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + Math.sin(d0) * L * 0.55, y0 - Math.cos(d0) * L * 0.55, x0 + Math.sin(d0) * L, y0 - Math.cos(d0) * L + L * 0.16); g.stroke() }
       wand(x, y, d, l, Q * 0.014); for (const u of [0.3, 0.5, 0.7]) wand(x + Math.sin(d) * l * u, y - Math.cos(d) * l * u + l * 0.1 * u, d + (u === 0.5 ? -0.55 : 0.55), l * 0.42 * (1.2 - u), Q * 0.011) } }),
   // Tamarisk flower: a loose spray of slim catkins, each beaded with tiny flowers. Painted pale, coloured by the plant.
-  [L.plume]: (g, r) => quarters(g, (cx, y0, Q, k) => { const lean = [0.05, 0.35, -0.15, -0.4][k], T = Q * 0.62; g.lineCap = 'round'; const one = (x: number, y: number, d: number, l: number) => { for (let j = 0; j < 17; j++) { const u = j / 16, X = x + Math.sin(d) * l * u, Y = y - Math.cos(d) * l * u + l * 0.22 * u * u, v = 175 + 80 * r(), w = Q * 0.019 * (1.1 - 0.55 * u); disc(g, X + (r() - 0.5) * Q * 0.012, Y, w, `rgb(${v},${v * (0.86 + 0.1 * r())},${v * 0.93})`) } }
+  [L.plume]: (g, r) => quarters(g, (cx, y0, Q, k) => { const lean = [0.05, 0.35, -0.15, -0.4][k], T = Q * 0.62; g.lineCap = 'round'; const one = (x: number, y: number, d: number, l: number) => { for (let j = 0; j < 17; j++) { const u = j / 16, X = x + Math.sin(d) * l * u, Y = y - Math.cos(d) * l * u + l * 0.22 * u * u, v = 175 + 80 * r(), w = Q * 0.0135 * (1.15 - 0.6 * u); disc(g, X + (r() - 0.5) * Q * 0.012, Y, w, `rgb(${v},${v * (0.86 + 0.1 * r())},${v * 0.93})`) } }
     g.strokeStyle = '#8a5a52'; g.lineWidth = Q * 0.012; g.beginPath(); g.moveTo(cx, y0); g.quadraticCurveTo(cx, y0 - T * 0.5, cx + Math.sin(lean) * T, y0 - T); g.stroke()
-    for (let i = 0; i < 17; i++) { const t = 0.12 + 0.86 * i / 16, m = i % 2 ? 1 : -1; one(cx + Math.sin(lean) * T * t * t, y0 - T * t, lean * t + m * (1.05 - 0.6 * t) * (0.8 + 0.4 * r()), Q * (0.3 - 0.1 * t) * (0.8 + 0.4 * r())) } }),
+    for (let i = 0; i < 11; i++) { const t = 0.12 + 0.86 * i / 10, m = i % 2 ? 1 : -1; one(cx + Math.sin(lean) * T * t * t, y0 - T * t, lean * t + m * (0.8 - 0.45 * t) * (0.8 + 0.4 * r()), Q * (0.3 - 0.1 * t) * (0.8 + 0.4 * r())) } }),
+  // Sea lavender from the side: wiry stalks that fork twice into a level top, flowers only in short combs at the ends. Pale; the plant colours it.
+  [L.sprayLimonium]: (g, r) => quarters(g, (cx, y0, Q) => { g.lineCap = 'round'
+    const go = (x: number, y: number, d: number, l: number, w: number, k: number) => { const X = x + Math.sin(d) * l, Y = y - Math.cos(d) * l; g.strokeStyle = k > 1 ? '#7f8a55' : '#8c8f66'; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.sin(d * 0.7) * l * 0.5, y - Math.cos(d * 0.7) * l * 0.5, X, Y); g.stroke()
+      if (k) { const n = k === 3 ? 4 : 2 + (r() < 0.3 ? 1 : 0); for (let i = 0; i < n; i++) go(X, Y, d * 0.75 + (i / (n - 1) - 0.5) * (k === 3 ? 1.75 : 1.15) + (r() - 0.5) * 0.2, l * (k === 3 ? 0.62 : 0.6) * (0.8 + 0.4 * r()), w * 0.78, k - 1); return }
+      const m = d > 0 ? 1 : -1; for (let i = 0; i < 6; i++) { const t = i / 5, v = 150 + 95 * r(), a = d + m * t * 0.9; g.fillStyle = `rgb(${v},${v * (0.84 + 0.12 * r())},${v * 0.98})`; g.beginPath(); g.ellipse(X + Math.sin(a) * Q * 0.062 * t, Y - Math.cos(a) * Q * 0.05 * t - Q * 0.006, Q * 0.011, Q * 0.018, a * 0.5 + (r() - 0.5) * 0.8, 0, TAU); g.fill() } }
+    go(cx, y0, (r() - 0.5) * 0.16, Q * 0.34, Q * 0.017, 3) }),
   // Shore pine: long needles in pairs, brushed forward into round tufts at the end of each shoot.
   [L.twigPine]: (g, r) => quarters(g, (cx, y0, Q, k) => { const lean = [0, 0.3, -0.15, -0.35][k], P: [number, number, number][] = [[0.5, 0, 1], [0.34, -0.55, 0.8], [0.4, 0.6, 0.82], [0.22, -0.3, 0.7]]; g.lineCap = 'round'
     for (const [l, a, z] of P) { const d = a + lean, X = cx + Math.sin(d) * Q * l, Y = y0 - Math.cos(d) * Q * l; g.strokeStyle = code(0.34, 0, 0); g.lineWidth = Q * 0.02; g.beginPath(); g.moveTo(cx, y0); g.quadraticCurveTo(cx + Math.sin(lean) * Q * l * 0.4, y0 - Q * l * 0.55, X, Y); g.stroke()

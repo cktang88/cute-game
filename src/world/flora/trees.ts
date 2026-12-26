@@ -5,11 +5,11 @@ import { L } from './paint.ts'
 import { PALETTE } from './palette.ts'
 import { heads, rootsInto, trunk } from './trunk.ts'
 import { Crown, hullInto, ringsInto, wrapInto, spray, strand, type Look, type Mass } from './crown.ts'
-import { FIRS, shapeForm, type Form, type Shape } from './forms.ts'
+import { FIRS, shapeForm, type Fir, type Form, type Shape } from './forms.ts'
 export type Kind = 'oak' | 'birch' | 'pine' | 'beech' | 'willow' | 'cherry' | 'maple' | 'elder'
 export const KINDS: Kind[] = ['oak', 'birch', 'pine', 'beech', 'willow', 'cherry', 'maple', 'elder']
 interface Sculpt { /** storeys of leaf masses: count, height 0..1 in the crown, distance out 0..1, radius in metres */ rings: [number, number, number, number][]; /** mass height over width */ q: number; spray: number; /** metres */ len: number; gap: number; hang: number; stand: number; wall?: number; aspect?: number; strands?: number }
-interface Spec { h: number; clear: number; /** crown half width */ w: number; trunk: number; bark: number; barkCol: V; moss: number; roots: number; lean?: number; twist?: number; /** one growth form per shape; without them the crown is built from its rings */ forms?: Form[]; /** limbs end in real twigs, for trees one can see into */ twigs?: boolean; sculpt: Sculpt }
+interface Spec { h: number; clear: number; /** crown half width */ w: number; trunk: number; bark: number; barkCol: V; moss: number; roots: number; lean?: number; twist?: number; /** one growth form per shape; without them the crown is built from its rings */ forms?: Form[]; /** limbs end in real twigs, for trees one can see into */ twigs?: boolean; /** how far the roots run, 1 = as usual */ run?: number; /** a conifer's own habit, instead of the forest's three */ fir?: Fir; sculpt: Sculpt }
 export const SPEC: Record<Kind, Spec> = {
   oak: { h: 11.5, clear: 0.3, w: 5.6, trunk: 0.66, bark: L.barkOak, barkCol: hex('#8a6d55'), moss: 0.62, roots: 6, twist: 0.3, forms: ['open', 'split', 'low'], sculpt: { rings: [[7, 0.14, 0.68, 1.8], [5, 0.4, 0.54, 2.1], [3, 0.6, 0.26, 2.1], [1, 0.34, 0, 2.9], [1, 0.62, 0, 2.5]], q: 0.84, spray: L.sprayOak, len: 0.62, gap: 0.33, hang: 0.55, stand: 0.5 } },
   birch: { h: 11, clear: 0.3, w: 3, trunk: 0.24, bark: L.barkBirch, barkCol: hex('#c9c2b4'), moss: 0, roots: 3, lean: 0.06, forms: ['tall', 'lean', 'tall'], sculpt: { rings: [[3, 0.06, 0.56, 1], [4, 0.26, 0.64, 1.15], [3, 0.48, 0.52, 1.15], [3, 0.68, 0.34, 1], [1, 0.86, 0, 0.85], [1, 0.4, 0, 1.1]], q: 0.92, spray: L.sprayBirch, len: 0.5, gap: 0.28, hang: 0.8, stand: 0.5 } },
@@ -90,7 +90,7 @@ function woodwork(s: Spec, r: () => number, nodes: Node[], sway: (y: number) => 
       else Rr[z] = Math.min(Rr[z], 0.012)
       b.tube(P, Rr, sides(Rr[0]), barkOpt, { sway: p => sway(p[1]), flare: stem && !roots ? (a, i) => flare(a, P[i][1]) : undefined, ao: p => mossAt(p, 0), uvScale: 0.32 }) }
     walk(0, -1)
-    if (s.roots) rootsInto(b, heads(s.roots, f1, seed).map(q => ({ a: q.a + 0.18 * Math.sin(q.a), s: q.s })), s.trunk, { layer: s.bark, col: s.barkCol, moss: s.moss, seed, rows: roots ? 9 : 4, edge: roots ? (p, out) => lap(b, p, out, s.trunk, r) : undefined })
+    if (s.roots) rootsInto(b, heads(s.roots, f1, seed).map(q => ({ a: q.a + 0.18 * Math.sin(q.a), s: q.s })), s.trunk, { layer: s.bark, col: s.barkCol, moss: s.moss, seed, run: s.run, rows: roots ? 9 : 4, edge: roots ? (p, out) => lap(b, p, out, s.trunk, r) : undefined })
   }
 }
 /** The crown is composed first: storeys of big leaf masses, then small bumps that break their outline. */
@@ -104,7 +104,7 @@ function masses(s: Spec, r: () => number, seed: number, form?: Shape): { big: Ma
 /** Conifers: boughs at every height and heading, each sagging from the trunk with its weight at the tip. No storeys. */
 function pineMasses(s: Spec, r: () => number, seed: number, variant: number): { big: Mass[]; all: Mass[]; nodes: Node[] } {
   const big: Mass[] = [], small: Mass[] = [], nodes: Node[] = [{ p: [0, -0.35, 0], parent: -1, r: s.trunk, kids: [] }], add = (p: V, parent: number, rad: number) => { nodes.push({ p, parent, r: rad, kids: [] }); nodes[parent].kids.push(nodes.length - 1); return nodes.length - 1 }
-  const f = FIRS[variant % FIRS.length], h = s.h * f.tall, n = 26, bx = (r() - 0.5) * f.lean * 2.2, bz = (r() - 0.5) * f.lean, tr: number[] = []; let cur = 0
+  const f = s.fir ?? FIRS[variant % FIRS.length], h = s.h * f.tall, n = 26, bx = (r() - 0.5) * f.lean * 2.2, bz = (r() - 0.5) * f.lean, tr: number[] = []; let cur = 0
   for (let i = 1; i <= n; i++) { const t = i / n * f.snap; cur = add([bx * t * t + (noise(t * 3, seed) - 0.5) * 0.5 * t, t * h * 0.97, bz * t * t + (noise(t * 3, seed + 4) - 0.5) * 0.6 * t], cur, s.trunk * (1 - t * 0.94)); tr.push(cur) }
   const N = f.boughs, W = 8 + variant, half = seed * 1.3, top0 = f.snap < 1 ? f.snap - 0.05 : 0.94
   for (let i = 0; i < N; i++) { const u = (i + (r() - 0.5) * 0.8) / N, e = Math.pow(Math.max(0, u), 0.92), t = f.from + 0.02 + (top0 - f.from) * (e * 0.3 + 0.7 * Math.min(1, (Math.round(e * W) + 0.45 * Math.sin(Math.round(e * W) * 5.1 + seed)) / W)), a = i * 2.39996 + (r() - 0.5) * 0.9, face = 0.5 + 0.5 * Math.cos(a - half), side = 0.86 + 0.2 * Math.cos(a - half); if (f.thin && face < 0.45 && r() < f.thin) continue
