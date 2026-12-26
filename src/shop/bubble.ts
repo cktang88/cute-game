@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { zoom } from '../ui/hud.ts'
 import { h } from './state.ts'
+import { athome } from './talk.ts'
 import { style } from './jewelry/bench.ts'
 interface B { el: HTMLElement; x: number; y: number; w: number; hh: number; at: () => THREE.Vector3; t: number; key: string; shown: boolean; /** seconds it may still be kept for you */ keep: number; d: number }
 const all: B[] = [], v = new THREE.Vector3(); let layer: HTMLElement | null = null
@@ -14,7 +15,7 @@ const CSS = `
 .vb.dot > div { font-weight: 800; letter-spacing: .14em; padding: 3px 13px 7px } .vb.coin > div { background: var(--marigold); font-weight: 800; color: var(--ink) } .vb em { font-style: italic }`
 export function bubble(ctx: Ctx, key: string, at: () => THREE.Vector3, text: string, sec = 0, cls = '') {
   if (!layer) { style(CSS); layer = h('div', 'vb-layer'); ctx.ui.root.prepend(layer) }
-  hush(key); const el = h('div', 'vb ' + cls), d = h('div'); d.innerHTML = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*([^*]+)\*/g, '<em>$1</em>'); el.append(d); layer.append(el)
+  hush(key); const el = h('div', 'vb ' + cls), d = h('div'); d.innerHTML = athome(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*([^*]+)\*/g, '<em>$1</em>'); el.append(d); layer.append(el)
   all.push({ x: 0, y: 0, w: el.offsetWidth, hh: el.firstElementChild!.clientHeight, el, at, key, t: cls === 'dot' ? sec : Math.max(sec, 2 + text.length * 0.06), shown: false, keep: 5, d: 99 })
 }
 export const hush = (key: string) => { for (const b of all) if (b.key === key && b.t > 0) b.t = 0 }

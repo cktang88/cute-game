@@ -20,9 +20,12 @@ let c: Ctx
 /** Everybody has known for years what it is. */
 const kinds = () => S.did.filter(k => k.startsWith('ha-a-')).map(k => k.slice(5)).filter(k => VIEWS[k]?.is), nameOf = (id: string) => PEOPLE.find(p => p.id === id)!.name
 const UP = (s: string) => { const k = s.replace(/^(says it is|has it down as) /, ''); return k[0].toUpperCase() + k.slice(1) }
+/** Four of them bring it up by themselves; of the others only whoever you happen to meet first. All eleven wanting to say it was the same joke eleven times. */
+const KEEN = ['dorrit', 'wick', 'barnaby', 'nettle'], heard = (k: string) => S.did.filter(q => q.startsWith(k) && !KEEN.includes(q.slice(k.length))).length
 function opinions() {
   news.push((x, b) => {
     const id = b.v.id, v = VIEWS[id]; if (!v || !open() || !has('ha-seen') || !person(id).met) return null
+    if (heard(eyeIn() ? 'ha-b-' : 'ha-a-') >= (KEEN.includes(id) ? 11 : 1)) return null
     if (eyeIn()) return has('ha-b-' + id) ? null : async () => { await speak(x, b, v.after.slice(0, -1)); did('ha-b-' + id); did('ha-a-' + id); warm(id, 3); return { line: v.after[v.after.length - 1], n: v.after.length - 1 } }
     return has('ha-a-' + id) ? null : async () => {
       const o = kinds().filter(k => k !== id).pop(), asks = [...(o ? [`${nameOf(o)} ${VIEWS[o].is}.`] : []), 'I will have a closer look.'], i = await speak(x, b, v.say, asks), l = o && i === 0 ? v.other(UP(VIEWS[o].is!)) : v.look
@@ -37,7 +40,7 @@ function opinions() {
 
 export function setupHare(ctx: Ctx) {
   c = ctx; if (!open()) return; opinions()
-  leads.add({ id: 'opinions', title: 'Eleven opinions', who: 'Pell', status: () => has('ha-told') ? 'done' : eyeIn() ? 'open' : 'hidden', at: () => ({ x: pellTest.home.x, z: pellTest.home.z }), steps: () => [{ text: 'Tell Pell that it can see', done: has('ha-told'), at: { x: pellTest.home.x, z: pellTest.home.z } }] })
+  leads.add({ id: 'opinions', title: 'Eleven opinions', who: 'Pell', status: () => has('ha-told') ? 'done' : eyeIn() ? 'open' : 'hidden', at: () => ({ x: pellTest.home.x, z: pellTest.home.z }), steps: () => [{ text: has('pl-met') ? 'Tell Pell that it can see' : 'Tell the lighthouse that it can see', done: has('ha-told'), at: { x: pellTest.home.x, z: pellTest.home.z } }] })
 }
 let slow = 0
 export function hareTick(dt: number) {

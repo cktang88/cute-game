@@ -8,7 +8,10 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
   wet: { say: ['Water\'s round her again. Twice a day.', 'Boards take up, once they\'re wet. Hole\'s a hole. Rest of her\'s closing. Give it time.'], ask: [
     ['Will she float?', ['No.', 'happy|She\'s not asking to. She\'s got her feet wet.'], 5],
     ['You went down to her.', ['Sunday. Took a cloth.', 'happy|Sat in her a bit. Didn\'t go anywhere. Nobody minded.'], 6]] },
-  bread: { say: ['What is that on your paws?', 'Salt.', 'There is no salt in my bread. There has not been, for seven years. I thought that it was my hands.'], ask: [
+  flat: { say: ['You have been to the marsh. My salt used to come from there.', 'I have not had any for years. The bread stands up, and it tastes of nothing at all.'], ask: [
+    ['I could look at the salt pans.', ['Could you?', 'I should not know what to do with my face.'], 5],
+    ['Is it as bad as that?', ['Bettony says that it is very *quiet* bread.'], 3]] },
+  bread: { say: ['What is that on your paws?', 'Salt.', 'There is no salt in my bread. There has not been, since the marsh stopped. I thought that it was my hands.'], ask: [
     ['Would you like some?', ['Put it there. By the yeast.', '...', 'happy|Tomorrow there will be *bread*.'], 8],
     ['It was never your hands.', ['No.', 'It was not my hands. I shall need to sit down with them for a minute.', 'If you have some to spare, leave it by the yeast. I will not look.'], 6]] },
   oven: { say: ['Have you had Tilly\'s bread, pet? This week? It\'s come *right*.', 'I\'d been telling everybody it was the oven. I bought a new *oven*.'], ask: [
