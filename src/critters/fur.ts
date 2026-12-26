@@ -1,3 +1,4 @@
+import { createGrip, withGrip } from './grip.ts'
 import * as THREE from 'three'
 import type { CritterLook } from '../core/types.ts'
 import { uniforms } from '../core/uniforms.ts'
@@ -31,7 +32,7 @@ export function strandTexture() {
 /** 1 in the house, whose lamps are far dimmer than the valley sun: coats must not outshine the room. Set once a frame by the camera. */
 export const indoors = { value: 0 }
 export function createFurUniforms() {
-  return {
+  return { ...createGrip(),
     uBase: { value: new THREE.Color() }, uBelly: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() }, uDark: { value: new THREE.Color() },
     uMaskTex: { value: null as THREE.Texture | null }, uStrand: { value: strandTexture() as THREE.Texture }, uHeadC: { value: new THREE.Vector3() }, /** where the toes of a paw begin, the height of the middle one, half its width; 0 for wings and hooves */ uToe: { value: new THREE.Vector3() },
     uShells: { value: 0 }, uFluff: { value: 1 }, uDens: { value: 9 }, uWet: { value: 0 }, uLag: { value: new THREE.Vector3() }, uPattern: { value: 0 }, uSkin: { value: 0 }, /** a breath blown up into the fringe */ uPuff: { value: 0 }, uTime: uniforms.uTime, uEyeP: { value: new THREE.Vector4(0, 9, 0, 0.05) }, /** brow: raise, tilt (inner end up), strength, how pale */ /** one brow above the other, thickness */ uBrowP: { value: new THREE.Vector2(0, 1) }, uBrow: { value: new THREE.Vector4() }, /** locks widen as their number drops */ uLockW: { value: 1 }, /** scarf (0 or 1); bag (0 none, 1 satchel, 2 on the back) */ uWrap: { value: new THREE.Vector2() }, /** cheek apple (x mirrored), and how far a smile lifts it */ uCheek: { value: new THREE.Vector3() }, uSmile: { value: 0 }, uBlush: { value: CUTE.blush }, /** height, radius of a hat pressing the crown down (radius 0: none) */ uHat: { value: new THREE.Vector2(9, 0) },
@@ -117,7 +118,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
         #else
           vH = 0.; transformed += objectNormal * len * mix(.55, -.04, step(.5, uShells));
         #endif
-        { vec3 ck = vec3(abs(position.x), position.yz) - uCheek; float a = aMask.a * uSmile * exp(-dot(ck, ck) / .0022); transformed += (objectNormal * .02 + vec3(0., .022, 0.)) * a; }`)
+        { vec3 ck = vec3(abs(position.x), position.yz) - uCheek; float a = aMask.a * uSmile * exp(-dot(ck, ck) / .0022); transformed += (objectNormal * .02 + vec3(0., .022, 0.)) * a; }`); s.vertexShader = withGrip(s.vertexShader)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uEyeP, uBrow; uniform vec2 uBrowP; uniform vec3 uCheek; uniform float uBlush;\n' + DEF + FRAG)
       .replace('#include <color_fragment>', /* glsl */`
         vec4 nz = texture(uStrand, vP * uDens * .11);
@@ -202,6 +203,6 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           { float n = uNight * (1. - uIndoor), l = dot(outgoingLight, vec3(.3, .6, .1)); outgoingLight = mix(outgoingLight, mix(vec3(l) * vec3(.95, 1., 1.15), outgoingLight, .93) * mix(.74, .55, smoothstep(.12, .5, l)), n); } } // at night a coat sinks with the grass round it, bright hair most
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur68-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur69-' + shells + locks
   return m
 }
