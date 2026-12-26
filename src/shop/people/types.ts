@@ -28,7 +28,7 @@ export interface Seen {
 export type Say = string
 export interface Talk { id: string; if?(w: Seen): boolean; /** Said sooner when it applies. */ hot?: number; say: Say[] | ((w: Seen) => Say[]); /** [what you say, what they say back, warmth, flag] */ ask?: Ask[] | ((w: Seen) => Ask[]); gives?: { item?: string; petals?: number; form?: Form; detail?: Detail; /** form.design, see jewelry/designs.ts */ design?: string } }
 export type Ask = [string, Say[], number?, string?]
-export interface Step extends Talk { /** friendship needed */ need: number; /** whole days since the step before */ days?: number }
+export interface Step extends Talk { /** friendship needed */ need: number; /** whole days since the step before */ days?: number; /** in plain words what `if` waits for, for the hint at the bench */ until?: string }
 export interface Stop { /** from this hour */ h: number; at: string; do?: 'work' | 'sit' | 'look' | 'stroll' | 'home' }
 export interface Villager {
   id: string; name: string; role: string; note: string; look: CritterLook; voice?: number
