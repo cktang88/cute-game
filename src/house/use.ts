@@ -7,7 +7,8 @@ import { settings } from '../core/settings.ts'
 import { openMirror } from '../critters/index.ts'
 import type { Engine } from '../ui/audio/engine.ts'
 import { type Placed, batches, byU, furn, home, local, lookAgain, refresh, shownNow, swimTanks, toWorld, touch } from './home.ts'
-import { OPENINGS, SIDES, SPOTS, ROOMS, inRoom, theirs, owned, room, roomAt, sideOrigin, toU, type RoomId } from './plan.ts'
+import { zoneNow } from './light.ts'
+import { OPENINGS, SIDES, SPOTS, STAIR, ROOMS, inRoom, theirs, owned, room, roomAt, sideOrigin, toU, type RoomId } from './plan.ts'
 import { ceilAt } from './shell.ts'
 import { snaps } from './art.ts'
 import { decor } from './decorate.ts'
@@ -119,8 +120,14 @@ export function wire(c: Ctx) {
 }
 /** The record goes round while there is music. */
 let songT = 0, turning = false
+/** Whoever walks on at the foot of the stairs goes up them; where there is nothing yet, one is told what there could be. */
+let push = 0, spoke = -1e3
+function mount(dt: number) {
+  const p = ctx.player.position, mv = ctx.input.move; if (decor.on || ctx.input.locked || ctx.ui.openPanel || zoneNow() !== 'main' || Math.hypot(mv.x, mv.y) < 0.3 || p.x < STAIR.x0 || p.x > STAIR.x1 + 0.1 || p.z < STAIR.z1 || p.z > STAIR.z1 + 0.62 || Math.cos(ctx.player.yaw) > -0.75) { push = 0; return }
+  if ((push += dt) < 0.35) return; push = -1.5; if (owned.has('attic')) go(SPOTS.atticIn); else if (ctx.time - spoke > 60) { spoke = ctx.time; ctx.ui.toast('Up there is only the roof as yet, and the light through it. With E here you can plan a room.') }
+}
 export const useSystem: System = { name: 'house-use', setup() {}, update(_c, dt) {
-  if (!decor.on && ctx.input.pressed('photo') && !ctx.input.locked && !ctx.ui.openPanel) openCamera(ctx); if (ctx.space.id !== 'house' || !home.ready) { ovenHush(); return } if (seen !== home.rev && !decor.on) { seen = home.rev; sync(); (ctx.audio as any).fire = home.items.some(p => furn(p).fire && !p.off) ? 1 : 0 } bedside(); rise(); pump(); piano(dt)
+  if (!decor.on && ctx.input.pressed('photo') && !ctx.input.locked && !ctx.ui.openPanel) openCamera(ctx); if (ctx.space.id !== 'house' || !home.ready) { ovenHush(); return } if (seen !== home.rev && !decor.on) { seen = home.rev; sync(); (ctx.audio as any).fire = home.items.some(p => furn(p).fire && !p.off) ? 1 : 0 } bedside(); rise(); pump(); piano(dt); mount(dt)
   const h = ctx.clock.hour, m = (h % 1) * 60; for (const b of batches.values()) if (b.g.visible) for (const o of b.live) { if (o.name === 'hand-h') o.rotation.z = -(h % 12) / 12 * Math.PI * 2; else if (o.name === 'hand-m') o.rotation.z = -m / 60 * Math.PI * 2; else if (o.name === 'pendulum') o.rotation.z = Math.sin(ctx.time * 3.14) * 0.1; else if (o.name === 'record') { if (turning) o.rotateY(-dt * 4.6) } else if (o.name === 'piano-stool') { const d = o.userData; d.at ??= o.position.clone(); const want = own && atPiano === d.u ? OUT : 0; d.out = (d.out ?? 0) + (want - (d.out ?? 0)) * Math.min(1, dt * 5); o.position.copy(d.at); o.translateZ(d.out) } else if (o.name === 'globe') { const w = whirl.get(o.userData.u) ?? 0; if (w > 0.02) { o.rotateY(w * dt); whirl.set(o.userData.u, w * Math.exp(-dt * 0.9)) } } }
   if ((songT -= dt) < 0) { songT = 0.5; turning = !!songs.now; if (!decor.on && !ctx.ui.openPanel && lookAgain()) refresh() }
   swimTanks(dt); teaUpdate(dt); ovenUpdate(ctx, dt)
