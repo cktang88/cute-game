@@ -21,9 +21,9 @@ import { day } from '../../world/daylight.ts'
 import { TEST } from '../dom.ts'
 export { NATURE, PIECES, SCENES, type Scene } from './library.ts'
 export { soundAt } from './works.ts'
-const v = new THREE.Vector3(), v2 = new THREE.Vector3(), right = new THREE.Vector3(), falls = poi('falls'), grotto = poi('grotto'), village = poi('village')
+const v = new THREE.Vector3(), right = new THREE.Vector3(), falls = poi('falls'), grotto = poi('grotto'), village = poi('village'), /** where the bell hangs (explore/places/bell.ts) */ BELFRY = new THREE.Vector3(-54, 33, -93)
 /** Sounds that carry further than their few metres. */
-const FAR: Partial<Record<Sound, number>> = { 'wagon-bell': 22, bell: 80 }
+const FAR: Partial<Record<Sound, number>> = { 'wagon-bell': 22, bell: 140 }
 const GAP: Partial<Record<Sound, number>> = { 'ui-hover': 0.05, collect: 0.045, 'step-grass': 0.08, 'step-dirt': 0.08, 'step-stone': 0.08, 'step-wood': 0.08, coin: 0.05, done: 0.6, letter: 3, splash: 0.2, discover: 2 }
 export interface AudioExtra extends AudioApi { update(ctx: Ctx, dt: number): void; collect(at?: THREE.Vector3): void; /** 0..1; the house stream may set it. Default: a fire is lit indoors. */ fire: number; engine: Engine | null; /** which scene's music is heard */ readonly tune: Scene | null; readonly piece: PieceId | null
   /** Developer mode: this piece, now; or one bed alone. null: back to the valley. */ hear(id: PieceId | null): void; solo(b: Bed | null): void; /** one recorded sound, plainly */ shot(s: Shot): void; remix(): void; /** the recordings heard just now, with their level */ beds(): [string, number][] }
@@ -67,7 +67,7 @@ export function makeAudio(ctx: Ctx): AudioExtra {
       const sA = Math.floor(T / (day.shower ? 9 : 83)), sB = Math.floor(T / (day.shower ? 6.5 : 131)); if (sA !== starA || sB !== starB) { const one = sA === starA + 1 || sB === starB + 1; starA = sA; starB = sB; if (one && !inside && c.clock.night > 0.5) go('star', { volume: day.shower ? 0.6 : 1, pitch: 2 ** ((PENTA[Math.random() * 5 | 0] + (mus.key !== null ? shiftFor(mus.key) : 0)) / 12) }) }
       // the bell, once it hangs again: one stroke on the hour while people are up, three at noon and at six. An hour is a minute long, so it does not count them out
       const H = Math.floor(h); if (H !== hour) { const flows = hour >= 0 && h - H < 0.12 && (H - hour + 24) % 24 === 1; hour = H; if (flows && valley.has('bell') && H >= 7 && H <= 21) tolled = H === 12 || H === 18 ? 3 : 1 }
-      if (tolled > 0 && t - (last.get('bell') ?? -9) > 2.6) { tolled--; go('bell', { at: v2.set(village.x, p.y + 14, village.z), volume: inside ? 0.35 : 0.8 }) }
+      if (tolled > 0 && t - (last.get('bell') ?? -9) > 2.6) { tolled--; go('bell', { at: BELFRY, volume: inside ? 0.35 : 1 }) }
       const vd = Math.hypot(village.x - p.x, village.z - p.z), root = document.documentElement.classList, panel = c.ui.openPanel; if (held === 'ending' && !inside) held = null; inVillage = vd < (inVillage ? 46 : 38)
       if (!panel && panelled.length) { for (const x of panelled) x.stop(); panelled = [] } // a counter that has gone cannot still be grinding
       const want: Scene = root.contains('at-title') ? 'title' : held ?? (dance ? 'evening' : panel === 'bench' ? 'shop' : panel?.startsWith('cafe') ? 'cafe' : inside ? 'home' : h > 20.6 || h < 5 ? 'night' : here !== 'valley' ? here : h > 17.2 ? 'golden' : inVillage ? 'village' : f > 0.45 || pl.cave > 0 ? 'woods' : h < 10 ? 'morning' : 'day')
@@ -75,7 +75,7 @@ export function makeAudio(ctx: Ctx): AudioExtra {
     },
   }
   // Somebody found: the whole theme, slowly, for the walk home. Otherwise the end of it when something is mended, a breath after the thing itself has been heard; the Long Evening has its own music
-  ctx.events.on('valley:mend', ({ id, on }: { id: string; on: boolean }) => { if (on && id === 'bell') tolled = 3; if (on && id !== 'evening') setTimeout(() => { if (!e || ac?.state !== 'running') return; if (id === 'lost') { held = null; mus.force('theme-trio') } else mus.mended() }, 1600) })
+  ctx.events.on('valley:mend', ({ id, on }: { id: string; on: boolean }) => { if (on && id !== 'evening') setTimeout(() => { if (!e || ac?.state !== 'running') return; if (id === 'lost') { held = null; mus.force('theme-trio') } else mus.mended() }, 1600) })
   // guidance (docs/refs/guidance.md): a letter has come, a step is done. Heard here for every lead, so nobody else needs to play them
   const far = new Map<string, number>(); let post = -1, letterT = 0
   leads.watch(() => {
