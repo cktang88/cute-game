@@ -57,3 +57,7 @@ Done since: mesh points lie on the true edges of a stone and a face shades as a 
 Causes, all mended: the mountains' guard only knew one level and let the body sink in (now the depth and the way out are measured on the stone itself, small steps, never through the edge of the world); the cliffs' guard threw up to 2 m at once (now .12 m a step); the hop out of a pocket and the catching of a ledge could end inside a mountain or beyond the world (`Space.shut` is asked first); the strip behind the crystal hollow is filled by a larger wedged boulder.
 Still there: two to seven times in a part the rescue lets somebody out of a pocket, as it is meant to.
 
+## Loose stones (`src/world/rock/loose.ts`)
+Eight shapes, each one to three broken masses with an outline of its own; used by the valley's stones (`rock0`..`rock7`, `stone`, `pebbles`) and by the kit's boulders (`settle`, through `spin`: drawing, standing and collision ask the same shape). Moss only where water would stand. Every large stone lies half in the ground with two middling ones and gravel at its foot; the old places are kept, own dice.
+Learnt: nothing finer than the mesh may be form. Flakes and hairline cracks as form smeared into faces like skulls; they belong to the shader.
+

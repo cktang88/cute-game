@@ -21,6 +21,7 @@ import { sealRock } from './sealrock.ts'
 import { sandYacht } from './sandyacht.ts'
 import { whaleBench } from './whalebench.ts'
 import { grassBird } from './grassbird.ts'
+import { pines } from './pines.ts'
 import { fingerposts } from './fingerposts.ts'
 import { found, reward, state } from '../state.ts'
 import { type Part, puzzle, use } from '../site.ts'
@@ -54,7 +55,7 @@ export function saltings(ctx: Ctx) {
   // on world's own ground (?wide) the three stand where the land has made room for them
   const wide = wideReady(); if (wide) { SALT.x = SALT.z = 0; for (const [at, id] of [[HEAD, 'salt-light'], [RING, 'salt-stair'], [MIRROR, 'salt-mirror']] as const) { const q = place(id); Object.assign(at, { x: q.x, z: q.z, y: land.h(q.x, q.z) }) } }
   const lay = wide ? (c: Ctx) => { level.level = tide(c) } : bench(ctx, { ...SALT, r: 125, ground, sea: () => tide(ctx), col: (h, _x, _z, s) => s > 1.1 ? '#e6e2d3' : h > 4.5 ? s > .7 ? '#c9c79a' : '#7f9a55' : h > 1.6 ? '#cdbb86' : h > -.2 ? '#d9c79c' : '#a8936c' })
-  lighthouse(ctx); stair(ctx); tideMirror(ctx); if (wide) { lowWater(ctx); crabCave(ctx); sealRock(ctx); sandYacht(ctx); whaleBench(ctx); grassBird(ctx); fingerposts(ctx) }
+  lighthouse(ctx); stair(ctx); tideMirror(ctx); if (wide) { lowWater(ctx); crabCave(ctx); sealRock(ctx); sandYacht(ctx); whaleBench(ctx); grassBird(ctx); pines(ctx); fingerposts(ctx) }
   const p = new Place(ctx, 'saltings', SALT.x, SALT.z, 8600, 1e9); p.movers.push((c, dt) => sea.update(c, dt), lay); p.finish()
   dev({ group: 'Go', label: 'The Saltings', find: 'sea lighthouse tide stair', actions: { Lighthouse: c => c.player.teleport(SALT.x + HEAD.x + 7, SALT.z + HEAD.z + 6, 2.6), Stair: c => c.player.teleport(SALT.x + RING.x, SALT.z + RING.z - 16, 0) } })
 }

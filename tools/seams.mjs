@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { launch, make, sleep } from './player.mjs'
 const o = Object.fromEntries(process.argv.slice(2).map(a => a.split(/=(.*)/s).slice(0, 2))), [part, of] = (o.part ?? '1/1').split('/').map(Number); if (o.save) o.save = readFileSync(o.save, 'utf8'); if (!o.nobuild) await make()
-const g = await launch(o), p = g.page, KB = p.keyboard; await g.begin(); for (let i = 0; i < 24 && !(await p.evaluate(() => __game.ctx.ui.openPanel)); i++) await sleep(o.save ? 60 : 500) // a new game opens the mirror when it is ready
+const g = await launch({ look: false, ...o }), p = g.page, KB = p.keyboard; await g.begin(); for (let i = 0; i < 24 && !(await p.evaluate(() => __game.ctx.ui.openPanel)); i++) await sleep(o.save ? 60 : 500) // a new game opens the mirror when it is ready
 for (let i = 0; i < 4 && await p.evaluate(() => __game.ctx.ui.openPanel); i++) { await KB.press('Escape'); await sleep(400) }
 if (o.space === 'house') { await p.evaluate(() => __game.ctx.enter('house', 0, 0)); await sleep(1500) }
 const st = () => p.evaluate(() => { const c = __game.ctx, q = c.player.position, k = c.cam.camera.position, t = document.documentElement.classList; return { panel: c.ui.openPanel, locks: [...__locks.values()], talk: __ui.talk.active, opts: document.querySelectorAll('.dlg.on .opt').length, carried: !!c.player.carried, is: c.player.state, at: [q.x, q.y, q.z], space: c.space.id, paused: c.clock.paused, fade: document.getElementById('fade').classList.contains('on'), marks: ['panel-open', 'talking'].filter(x => t.contains(x)), far: Math.hypot(k.x - q.x, k.y - q.y, k.z - q.z), sounds: [...__sounds.values()] } })

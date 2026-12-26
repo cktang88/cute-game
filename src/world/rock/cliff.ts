@@ -4,6 +4,7 @@
  *                                                         lays turf on the treads, casts shadow and makes every block as solid as it looks
  *   settle(ctx, group, 'name', spots, { palette })        loose stones: spots of [x, z, size, height of the middle above the ground]
  */
+import { LOOSE, spin } from './loose.ts'
 import { seeThrough } from '../../critters/veil.ts'
 import { paintGrain } from './grain.ts'
 import * as THREE from 'three'
@@ -189,7 +190,7 @@ const slump = (x: number, z: number, s: number) => { const h = Math.max(heightAt
 export function settle(ctx: Ctx, grp: THREE.Object3D, name: string, spots: readonly (readonly number[])[], seed: number, o: Dress = {}) {
   const r = rng(seed), blocks = spots.filter(([x, z, s, , wall]) => wall || slump(x, z, s) < s * 1.1 && pathDist(x, z) > 1.4 + s * 1.15).map(([x, z, s, dy], i): Block => {
     const v: V3 = [s * (2 + .5 * r()), s * (1.45 + .5 * r()), s * (1.7 + .4 * r())], g = Math.max(heightAt(x, z), -.9) - slump(x, z, s) * .55, y0 = g + dy - v[1] * .5, yaw = r() * 6.283
-    return { solids: [placed(r() < .6 ? egg(r, v, 9 + Math.floor(r() * 3)) : block(r, v, { corners: 3, flakes: 2, taper: .1 }), yaw, (r() - .5) * .24, (r() - .5) * .24, [x, y0, z])], x, z, s: 0, w: v[0], d: v[2], yaw, y0, y1: y0 + v[1], bevel: clamp(s * .17, .04, .3), seed: seed + i * 7, tread: false, loose: true } })
+    return { solids: [spin((i * 3 + seed + (r() < .5 ? 1 : 0)) % LOOSE, [x, y0 + v[1] * .5, z], [v[0] * .52, v[1] * .56, v[2] * .54], yaw)], x, z, s: 0, w: v[0], d: v[2], yaw, y0, y1: y0 + v[1], bevel: clamp(s * .17, .04, .3), seed: seed + i * 7, tread: false, loose: true } })
   const tiles = new Map<string, number[]>(); blocks.forEach((b, i) => { const k = Math.floor(b.x / 24) + ',' + Math.floor(b.z / 24); let l = tiles.get(k); if (!l) tiles.set(k, l = []); l.push(i) })
   jobs.push((function* () { yield* draw(ctx, grp, name, blocks, [...tiles.values()], { bare: true, palette: PALETTES.boulder, ...o }); yield* firm(ctx, blocks) })())
 }
