@@ -62,9 +62,10 @@ vec3 terrainAlbedo(){
   float near = 1. - smoothstep(24., 75., dist), mid = 1. - smoothstep(60., 220., dist);
   vec2 dx = dFdx(p), dy = dFdy(p); tAO = 1.; tRough = .95; tCaus = 0.;
   #ifdef WIDE
-  vec4 g = groundAt(p); float path = nt.z * 12., forest = nt.w, wet = vW.y - vLv.x;
+  vec4 g = groundAt(p); float path = nt.z * 12., forest = nt.w, wet = vW.y - vLv.x - (p.y > 300. && vLv.x < .3 ? uTide : 0.);
+  g.a = clamp(g.a + ((tF(p * .31 + 5.) - .5) * .9 + (tN(p * 1.7) - .5) * .5) * smoothstep(.02, .2, g.a) * smoothstep(.98, .7, g.a), 0., 1.);
   #elif defined(BACKDROP)
-  vec4 g = vec4(mix(vec3(.055, .17, .07), vec3(.16, .27, .085), m1), 1.); float path = 9., forest = smoothstep(.42, .6, tF(p * .012 + 3.)) , wet = 9.;
+  vec4 g = vec4(mix(FARGRASS, m1), 1.); float path = 9., forest = smoothstep(.42, .6, tF(p * .012 + 3.)) , wet = 9.;
   #else
   vec4 g = groundAt(p); float path = nt.z * 12., forest = nt.w, wet = vW.y - (vW.y > 25. && vW.y < 34. && upperBed(p) ? 30. : 0.);
   #endif
@@ -114,12 +115,17 @@ vec3 terrainAlbedo(){
     // water left behind: in the hollows between ribs, in long pools, and as a film where the last wave ran out
     float pool = damp * smoothstep(.15, .04, slope) * smoothstep(.56, .64, tF(p * vec2(.05, .085) + 3.) + (m2 - .5) * .10 - tr * .035 * ta), film = max(pool, soak * smoothstep(.2, .06, slope) * (.55 + .45 * smoothstep(.3, .6, m2))); s = mix(s, vec3(.20, .185, .15), pool * .8); n2 *= 1. - sandK * min(1., film * 1.3);
     // the wrack line: weed, shells and small stones where the last high tide turned
-    float wrk = sea * smoothstep(.16, .0, abs(y - .62 + (m1 - .5) * .5 + (m2 - .5) * .28)) * smoothstep(.46, .62, tF(p * 1.9 + 5.) + (m2 - .5) * .2); s = mix(s, vec3(.075, .058, .035) * (.7 + .8 * d.w), wrk * .85 * mix(.5, 1., hug)); float sp = tN(p * 7.3); s = mix(s, vec3(.80, .74, .68), step(.93, sp) * step(.5, tN(p * .7 + 9.)) * sea * hug * .7);
+    float wrk = sea * smoothstep(.16, .0, abs(y - .62 + (m1 - .5) * .5 + (m2 - .5) * .28)) * smoothstep(.46, .62, tF(p * 1.9 + 5.) + (m2 - .5) * .2); s = mix(s, vec3(.075, .058, .035) * (.7 + .8 * d.w), wrk * .85 * mix(.5, 1., hug)); float sp = tN(p * 19.); s = mix(s, vec3(.66, .60, .54) * (.8 + .4 * m3), smoothstep(.90, .95, sp) * step(.55, tN(p * .7 + 9.)) * sea * smoothstep(22., 8., dist) * .6);
     col = mix(col, s, sandK); h = mix(h, .5, sandK); tRough = mix(tRough, mix(.96, mix(.6, .35, soak), damp), sandK); tFilm = film * sandK; sandN = sandK; dirt0 *= 1. - sandK; }
   #endif
   // ---- rock: triplanar, bedded, mossy where it faces up
   rockW = smoothstep(.17, .31, slope + (m2 - .5) * .13 + (clump - .5) * .10);
   #ifdef WIDE
+  // chalk downs: rain cuts white rills into the turf, sheep walk level tracks across it
+  float chk = smoothstep(.35, .8, max(vLa.x, vLb.w)), rill = .5, fineR = .5; if (chk > .01){ vec2 ax = normalize(N.xz + 1e-4); float k = smoothstep(.3, .7, ax.x * ax.x);
+    rill = mix(tF(vec2(p.x * .30 + m2, vW.y * .05)), tF(vec2(p.y * .30 + m2, vW.y * .05 + 9.)), k); fineR = mix(tN(vec2(p.x * 1.9, vW.y * .22)), tN(vec2(p.y * 1.9, vW.y * .22 + 5.)), k);
+    rockW = mix(rockW, smoothstep(.36, .44, slope + (rill - .5) * .9 + (m2 - .5) * .22 + (fineR - .5) * .16), chk);
+    float ty = vW.y * 1.15 + tF(p * .09) * 5. + (m2 - .5) * .5, trk = smoothstep(.62, .95, sin(ty * 6.2832) * .5 + .5) * smoothstep(.05, .16, slope) * smoothstep(.35, .6, tF(p * .05 + 13.)) * chk * mid; col *= 1. - .30 * trk; col = mix(col, vec3(.40, .37, .30), trk * .35 * smoothstep(.5, .7, m2)); n2 -= N.xz * trk * .5; }
   rockW *= 1. - smoothstep(.2, .5, vLb.z);
   #endif
   float up = 0.;
@@ -145,9 +151,12 @@ vec3 terrainAlbedo(){
     #ifdef WIDE
     { // red beds in the Amberlands, one colour lying on another; white chalk with lines of flint by the sea
       float ly = vW.y * .42 + (tF(p * .035) - .5) * 5., la = fract(ly * .23), lb = tN(vec2(ly * 1.7, 3.)); vec3 red = mix(vec3(.46, .17, .085), vec3(.66, .34, .17), smoothstep(.2, .7, lb)); red = mix(red, vec3(.76, .58, .40), smoothstep(.72, .80, la) * smoothstep(1., .92, la)); red = mix(red, vec3(.34, .10, .07), smoothstep(.36, .42, la) * smoothstep(.56, .50, la) * .7);
-      rc = mix(rc, red * (.8 + .4 * st), vLb.y); float fl = smoothstep(.86, .95, fract(vW.y * .36 + (m1 - .5) * .7)) * smoothstep(.42, .6, m3); vec3 chalk = mix(vec3(.55, .545, .52), vec3(.66, .65, .62), st) * mix(vec3(1.), vec3(.93, .95, .84), smoothstep(.5, .8, m2) * .6); rc = mix(rc, mix(chalk, vec3(.20, .20, .21), fl * .75), vLb.w); }
+      rc = mix(rc, red * (.8 + .4 * st), vLb.y); float fl = smoothstep(.86, .95, fract(vW.y * .36 + (m1 - .5) * .7)) * smoothstep(.42, .6, m3); vec3 chalk = mix(vec3(.55, .545, .52), vec3(.66, .65, .62), st) * mix(vec3(1.), vec3(.93, .95, .84), smoothstep(.5, .8, m2) * .6); rc = mix(rc, mix(chalk, vec3(.20, .20, .21), fl * .75), max(vLb.w, smoothstep(.35, .8, vLa.x))); }
     #endif
     float pz = smoothstep(.16, .74, r.z), bz = smoothstep(.2, .7, big.z); rc *= mix(.9, mix(.86, .34 + .92 * pz, .18 + .82 * mid) * mix(.42 + .92 * bz, .80 + .32 * bz, mid), CALM); rc = mix(rc, rc * vec3(1.16, .98, .80), smoothstep(.45, .7, r.w)); rc = mix(rc, rc * vec3(.74, .88, 1.12), smoothstep(.55, .3, big.w) * .7);
+    #ifdef WIDE
+    rc = mix(rc, mix(vec3(.50, .49, .455), vec3(.62, .605, .57), st) * (.86 + .22 * r.w) * mix(vec3(.72, .72, .74), vec3(1.05), smoothstep(.2, .7, fineR * .5 + rill * .5)), smoothstep(.2, .7, max(vLb.w, vLa.x)) * .85); // chalk crumbles: it has no slabs
+    #endif
     #ifdef CLIFF
     rc *= (.70 + .5 * vRock.y) * mix(.45, 1., vRock.x); rc = mix(rc, rc * vec3(1.12, .97, .82), step(.6, fract(vRock.y * 7.3)) * .6);
     #endif
@@ -207,7 +216,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms }, wide ? { ...skyUniforms, uTide, uNrm: { value: wideNormals() }, uGroundTex: { value: wideColour() } } : {})
     s.defines = { ...(s as any).defines }
-    const D = backdrop ? '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define BIGN 1.1\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : (wide ? '#define BSC .31\n' : '#define BSC .125\n') + '#define BIGN .45\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
+    const D = backdrop ? (WIDE ? '#define FARGRASS vec3(.075, .145, .045), vec3(.20, .245, .08)\n' : '#define FARGRASS vec3(.055, .17, .07), vec3(.16, .27, .085)\n') + '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define BIGN 1.1\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : (wide ? '#define BSC .31\n' : '#define BSC .125\n') + '#define BIGN .45\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
     const LAND = wide ? '#define WIDE\n#define CAUS .4\n#define SNOW mix(vec3(.80, .85, .93), mix(vec3(.50, .58, .72), vec3(.64, .69, .76), smoothstep(.3, .7, m1 * .6 + m2 * .4)), vLa.w)\n#define ALP (vLa.w + vLb.x * .4)\n#define MOSSY (1. - max(vLb.y, vLb.w))\nvarying vec4 vLa, vLb; varying vec2 vLv;\n' : '#define CAUS 1.\n#define SNOW vec3(.80, .85, .93)\n#define ALP 1.\n#define MOSSY 1.\n', colour = wide ? COLOR.replaceAll(`/ ${WORLD_SIZE}.0`, `/ ${WIDE_SIZE}.0`) : COLOR
     s.vertexShader = (wide ? 'attribute vec4 aLa, aLb; attribute float aLv; varying vec4 vLa, vLb; varying vec2 vLv;\n' : '') + (cliff ? 'attribute vec2 aRock; varying vec2 vRock;\n' : '') + 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (wide ? 'vLa = aLa; vLb = aLb; vLv = vec2(aLv);\n' : '') + (cliff ? 'vRock = aRock;\n' : '') + 'vW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
     s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + (wide ? SKY_GLSL + 'uniform float uTide;\n' : '') + colour)

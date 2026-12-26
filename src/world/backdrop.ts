@@ -1,6 +1,7 @@
 /** Everything past the playable square: foothills, a middle range and a wall of high peaks, weathered by an erosion filter, with forested lower slopes. */
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
+import { lerp } from './maths.ts'
 import { landAt, WIDE, WIDE_HALF } from './lands.ts'
 import { shoreZ } from './wide/plan.ts'
 import { HALF as INNER, RIVER, UPPER_RIVER, clamp, curve, fbm, heightAt, noise, normalAt, rng, smooth } from './layout.ts'
@@ -50,7 +51,7 @@ export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
     if (WIDE) { // open sea in the south between two headlands, high snow in the north, low dry tables in the east
       const l = landAt(x, z, w7), sea = z - shoreZ(clamp(x, -500, 500)) - Math.max(0, Math.abs(x) - 460) * 0.62 + (noise(x * 0.006, z * 0.006) - 0.5) * 120
       h = h * (0.62 + 0.45 * l.whitecap - 0.24 * l.amber - 0.3 * l.saltings - 0.25 * l.drowned) + 30 * l.whitecap; h = h + (-14 - h) * smooth(-90, 30, sea)
-      return edge + (h - edge) * smooth(0, z > 380 ? 40 : 90, d)
+      return edge + (h - edge) * smooth(0, lerp(90 + 230 * (l.drowned + l.saltings), 40, smooth(-70, 0, sea)), d)
     }
     const vs = d < 900 && z > 200 ? near(valleyCurves.south, x, z) : 1e9, ve = d < 420 && x > 200 ? near(valleyCurves.east, x, z) : 1e9
     h += (Math.max(-3, -3 + (vs - 9) * 1.1 + (noise(x * 0.05, z * 0.05) - 0.5) * vs * 0.4) - h) * (1 - smooth(16, 150, vs)) * (1 - smooth(500, 900, d)); h += (Math.max(28, 28 + (ve - 8) * 0.9) - h) * (1 - smooth(14, 90, ve)) * (1 - smooth(200, 420, d))
