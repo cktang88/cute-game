@@ -1,7 +1,7 @@
 /** The kettle, and a chair for whoever it calls in. */
 import * as THREE from 'three'
-import type { Ctx } from '../core/types.ts'
-import { local, type Placed, furn, home, kids, model, toWorld } from './home.ts'
+import type { Collider, Ctx } from '../core/types.ts'
+import { local, type Placed, furn, home, kids, model, solidOf, toWorld } from './home.ts'
 import { perch } from '../critters/perch.ts'
 import { settings } from '../core/settings.ts'
 import { room, roomAt } from './plan.ts'
@@ -55,7 +55,7 @@ export function seatWay(p: Placed, s: { x: number; z: number; yaw?: number }): n
   const yaw = p.r + (s.yaw ?? 0), round = ROUND.has(p.id); if (!round && !LONG.has(p.id)) return yaw; const [x, z] = toWorld(p, s.x, s.z); let to = NaN, bd = 0.85
   for (const t of home.items) if (t.room === p.room && t.u !== p.u && !home.lifted.has(t.u) && worked(t)) { const f = furn(t), [lx, lz] = local(t, x, z), hx = f.size[0] / 2, hz = f.size[2] / 2, nx = Math.max(-hx, Math.min(hx, lx)), nz = Math.max(-hz, Math.min(hz, lz)), d = Math.hypot(lx - nx, lz - nz); if (d > bd) continue; const [wx, wz] = d < 0.05 ? [t.x, t.z] : toWorld(t, nx, nz); bd = d; to = Math.atan2(wx - x, wz - z) }
   if (!Number.isNaN(to)) return round ? to : Math.cos(to - yaw) < -0.3 ? yaw + Math.PI : yaw
-  const half = round ? 0.3 : furn(p).size[2] / 2 + 0.08, own = (c: { x: number; z: number }) => Math.hypot(c.x - p.x, c.z - p.z) < 0.03, open = (a: number) => { for (let q = half; q < 1.25; q += 0.12) { const X = x + Math.sin(a) * q, Z = z + Math.cos(a) * q; if (!roomAt(X, Z, 0.05)) return q; for (const c of ctx.spaces.house.colliders) { if ((c.y0 ?? 0) > 0.8 || own(c)) continue; if (c.kind === 'circle') { if (Math.hypot(X - c.x, Z - c.z) < c.r) return q; continue } const k = Math.cos(c.yaw ?? 0), n = Math.sin(c.yaw ?? 0), dx = X - c.x, dz = Z - c.z; if (Math.abs(dx * k - dz * n) < c.hx && Math.abs(dx * n + dz * k) < c.hz) return q } } return 1.25 }
+  const half = round ? 0.3 : furn(p).size[2] / 2 + 0.08, own = (c: Collider) => solidOf(c) === p.u, open = (a: number) => { for (let q = half; q < 1.25; q += 0.12) { const X = x + Math.sin(a) * q, Z = z + Math.cos(a) * q; if (!roomAt(X, Z, 0.05)) return q; for (const c of ctx.spaces.house.colliders) { if ((c.y0 ?? 0) > 0.8 || own(c)) continue; if (c.kind === 'circle') { if (Math.hypot(X - c.x, Z - c.z) < c.r) return q; continue } const k = Math.cos(c.yaw ?? 0), n = Math.sin(c.yaw ?? 0), dx = X - c.x, dz = Z - c.z; if (Math.abs(dx * k - dz * n) < c.hx && Math.abs(dx * n + dz * k) < c.hz) return q } } return 1.25 }
   let best = yaw, bo = open(yaw); if (bo > 0.75) return yaw; for (const a of round ? [1, -1, 2, -2, 3, -3, 4].map(k => k * Math.PI / 4) : [Math.PI]) { const o = open(yaw + a); if (o > bo + 0.05) { bo = o; best = yaw + a } } return best
 }
 const seatsOf = (p: Placed): Spot[] => (furn(p).seats ?? []).map(s => { const q = seatFor(p, s, 1); return { ...q, u: p.u } })
