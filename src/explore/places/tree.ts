@@ -1,5 +1,4 @@
 import type * as THREE from 'three'
-import { daysUntil, weekday } from '../../core/week.ts'
 import type { Ctx } from '../../core/types.ts'
 import { Batch, type P3, Place, mix3, n3, rgb, spline } from '../kit.ts'
 import * as A from '../arch.ts'
@@ -26,6 +25,8 @@ export function paperLantern(p: Place, x: number, y: number, z: number, drop: nu
 /** Where the swing hangs, from the middle of the trunk, and the way it faces: out over the valley, with room for the back swing beside the arching root. */
 export const SWING = { x: 11.3, y: 13.5, z: 2.3, yaw: .6, len: 12.72 }
 export const swing: { is: THREE.Mesh | null } = { is: null }
+/** The small door between the roots: the middle of the trunk, and the way to the door from there. Knocking, and who lives behind it, are in src/play/tuesday.ts. */
+export const tuesday = { x: 0, y: 0, z: 0, a: 0, r: 0 }
 export function greatTree(ctx: Ctx) {
   const p = new Place(ctx, 'greattree', -122, -84, 505, 900, 130), b = p.b, G = 16, X = -12.5, Z = 1.5
   const R = (y: number) => 2.75 + 2.6 * Math.exp(-y / 1.7) + 1.2 * Math.exp(-y / 7) - Math.max(0, y - 9) * .05
@@ -76,7 +77,7 @@ export function greatTree(ctx: Ctx) {
   { const [wx, wz] = [p.ox + X, p.oz + Z]; ctx.spaces.world.platforms.add((x, z) => { const d = Math.hypot(x - wx, z - wz); return d < 5.55 && d > 2 ? ly + .06 : -Infinity }) }
   b.push(4.4, ly + .05, .6, -Math.PI / 2 + Math.PI); b.use('wood', '#8fa79a'); b.box(1.7, .07, .45, 0, .45, 0); for (const s of [-1, 1]) b.box(.1, .45, .4, s * .7, .22, 0); b.pop(); p.seat(4.4, ly + .52, .6, Math.PI / 2, 'Sit in the boughs'); p.lamp(3, ly + 2, 2, '#ffb560', .2, 1.2)
   // a small round door between the roots, with a light on
-  { const a = .62; b.push(Math.cos(a) * 4.62, G + .05, Math.sin(a) * 4.62, Math.PI / 2 - a, -.12); A.door(p, 0, 0, .95, 1.4, '#3f6f5c'); A.lantern(p, .85, 1.35, .25, .55, { hang: true }); A.pot(p, -.85, 0, .5, .3, '#b5694a', '#f3c04e'); b.use('plain', '#c9574a'); b.box(.7, .02, .4, 0, .08, .75); b.pop(); p.use(Math.cos(a) * 5.4, G + .5, Math.sin(a) * 5.4, 1.7, 'Knock', () => { ctx.audio.play('ui-click', { at: p.world(3, G, 3), pitch: .6 }); const n = daysUntil('Tuesday', ctx.clock.day); ctx.ui.toast(n ? `A note comes under the door: "At home on Tuesdays." Today is ${weekday(ctx.clock.day)}, so ${n === 1 ? 'that is tomorrow' : `that is in ${n} days`}.` : '"It is Tuesday," says somebody, pleased. "We are nearly ready. Do try us again."', { kind: 'info' }) }) }
+  { const a = .62; b.push(Math.cos(a) * 4.62, G + .05, Math.sin(a) * 4.62, Math.PI / 2 - a, -.12); A.door(p, 0, 0, .95, 1.4, '#3f6f5c'); A.lantern(p, .85, 1.35, .25, .55, { hang: true }); A.pot(p, -.85, 0, .5, .3, '#b5694a', '#f3c04e'); b.use('plain', '#c9574a'); b.box(.7, .02, .4, 0, .08, .75); b.pop(); const M = p.world(0, 0, 0); Object.assign(tuesday, { x: M.x, y: G, z: M.z, a, r: 4.62 }) }
   // the swing: ropes and board are one moving part, on a bough of its own. src/play/swing.ts swings it
   { const q = new Batch(5057), S = SWING, L = S.len; q.use('cloth', '#d8c69a'); for (const s of [-.36, .36]) { q.tube([[s, 0, 0], [s, -L * .5, 0], [s, -L + .3, 0], [s * .97, -L - .02, 0]], .026, 6, false); q.ball(.07, s * .97, -L - .06, 0, .8, 1) } q.use('wood', '#a0724a'); q.box(.9, .06, .36, 0, -L, 0, 0, 0, 0, .02, .008); q.use('cloth', '#c9574a'); q.box(.5, .035, .3, 0, -L + .045, 0, 0, 0, 0, .015)
     const m = q.mesh(uber); m.rotation.order = 'YXZ'; m.rotation.y = S.yaw; m.position.set(X + S.x, G + S.y, Z + S.z); swing.is = m; b.use('cloth', '#c4b48e'); for (const s of [-.36, .36]) { const x = S.x + Math.cos(S.yaw) * s, z = S.z - Math.sin(S.yaw) * s; for (let k = 0; k < 4; k++) b.tube(Array.from({ length: 11 }, (_, i) => { const t = i / 10 * 6.2832; return [x + (k - 1.5) * .05, G + S.y + .3 + Math.cos(t) * .36, z + Math.sin(t) * .36] as P3 }), .028, 5, false) } }

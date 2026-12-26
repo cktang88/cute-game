@@ -19,8 +19,10 @@ export function setupLamps(ctx: Ctx) {
   while (left.length) { const a = left.shift()!; let x = a.x, y = a.y, z = a.z, c = 1; for (let i = left.length - 1; i >= 0; i--) { const b = left[i]; if (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) < reach) { x += b.x; y += b.y; z += b.z; c++; left.splice(i, 1) } } if (c > 2) all.push({ x: x / c, y: y / c, z: z / c, p: Math.min(0.9, c * 0.14), of: a, d: 0, slot: -1 }) }
 }
 const near = (a: Source, b: Source) => a.d - b.d
+/** Somebody is in a room without daylight, 0..1: the lamps are on whatever the hour. */
+export const indoorLamps = { on: 0 }
 export function updateLamps(ctx: Ctx, dt: number) {
-  const A = atmos, h = ctx.clock.hour, on = ctx.space.id === 'world' ? Math.max(smooth(18.5, 19.5, h), 1 - smooth(5.2, 6.2, h)) : 0
+  const A = atmos, h = ctx.clock.hour, on = ctx.space.id === 'world' ? Math.max(smooth(18.5, 19.5, h), 1 - smooth(5.2, 6.2, h), indoorLamps.on) : 0
   A[38] = on > 0.01 ? n : 0; if (A[38] === 0) return
   const P = ctx.player.position, e = ctx.cam.camera.matrixWorld.elements, fx = P.x - e[8] * 5, fz = P.z - e[10] * 5
   for (const s of all) if (s.of.moves) { s.x = s.of.x; s.y = s.of.y; s.z = s.of.z }
