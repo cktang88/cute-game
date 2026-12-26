@@ -25,6 +25,8 @@ export function waterwheel(ctx: Ctx) {
   for (const z of [-3.6, -1.6, 0, 1.6, 3.5]) { b.use('bark', '#5f5040', { moss: .4 }); b.tube([[-1.34, -3, z], [-1.33, 1.05, z]], .13, 9) } b.use('wood', '#6f5e4b', { moss: .3 }); b.beam([-1.3, .62, -3.8], [-1.3, .62, 3.7], .1, .16)
   for (const [x, z, y, yaw, w] of [[1.0, -1.25, -1.6, -Math.PI / 2, 2.5], [1.95, -1.25, -1.6, Math.PI, .95], [1.0, 1.25, -1.6, 0, .95], [1.95, 1.25, -1.6, Math.PI / 2, 2.5]] as const) { b.push(x, y, z, yaw); A.blocks(b, w, 3.85, { cols: A.GREYSTONE, moss: .4, depth: .3 }); b.pop() }
   b.use('stone', '#8f8a7c', { moss: .25 }); box(.8, 3.8, 2.3, 1.47, .3, 0); b.use('stone', '#a7a08f', { moss: .3 }); box(1.15, .16, 2.75, 1.47, 2.3, 0, 0, 0, 0)
+  // the wheel itself: neither paws nor the lens get in among the spokes. Past truth.ts, which only sees what stands still
+  ctx.spaces.world.colliders.add({ kind: 'box', x: p.ox - .05, z: p.oz, hx: .82, hz: R, y0: -9, y1: AX + R - .3, noClimb: true })
   p.wall(1.47, 0, .5, 1.3, 0, -9, 2.3); p.wall(-1.2, 0, .1, 3.8, 0, -9, .6); p.deck(1.47, 0, .6, 1.4, 2.38)
   // up from the bank on a plank ramp
   const RY = (x: number) => 2.38 - .2 * (x - 2) ; for (let i = 0; i < 13; i++) { b.use('wood', OLD[Math.floor(b.r() * 4)], { moss: .15 }); box(.29, .07, 1.05 + b.r() * .1, 2.15 + i * .31, RY(2.15 + i * .31), 0, (b.r() - .5) * .04, 0, -.2) } for (const z of [-.42, .42]) { b.use('wood', '#6f5e4b'); b.beam([1.95, 2.24, z], [6, 1.45, z], .1, .14); b.use('bark', '#6a5a48'); b.tube([[4, -.2, z], [4, RY(4) - .1, z]], .08, 7) } p.deck(4.05, 0, 2.05, .6, x => RY(x + 4.05) + .04)

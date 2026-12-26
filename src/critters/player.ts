@@ -2,19 +2,20 @@ import { devMove } from '../core/dev.ts'
 import * as THREE from 'three'
 import type { Carry, Collider, CritterLook, Ctx, PlayerApi, Sfx, System } from '../core/types.ts'
 import { heightAt, normalAt, pathDist } from '../world/layout.ts'
+import { soil, soilAt } from '../world/wide/soil.ts'
 import { ripple } from '../world/water.ts'
 import { ACTS } from './acts.ts'
 import type { Cam } from './camera.ts'
 import { createFx, type Fx } from './fx.ts'
 import { type Input, windButton } from './input.ts'
-import { findLedge, push, footing, ledge, MOVE, steer } from './moves.ts'
+import { findLedge, push, railAhead, footing, ledge, MOVE, steer } from './moves.ts'
 import { createRig, env, social, type CritterRigX } from './rig.ts'
 
 export const DEFAULT_LOOK: CritterLook = { species: 'redpanda', base: '#c9622f', belly: '#7c4e3a', accent: '#f7ead6', eyes: '#3b2416', size: 1, fluff: 0.7, scarf: 'mustard', bag: 'satchel' }
 const WALK = 4.4, RUN = 8.8, H = 1 / 120, R = 0.3, FLOAT = 0.4
 const cl = THREE.MathUtils.clamp, W = new THREE.Vector3()
 const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2
-export interface Player extends PlayerApi { rig: CritterRigX; tick(dt: number): void; fx: Fx; near: Collider[] }
+export interface Player extends PlayerApi { rig: CritterRigX; tick(dt: number): void; fx: Fx; near: Collider[]; /** 0 .. 1: carries something lighter than air, and comes down slowly */ light: number }
 
 export function createPlayer(ctx: Ctx): Player {
   const rig = createRig(DEFAULT_LOOK, true), fx = createFx(ctx), position = rig.root.position, velocity = new THREE.Vector3(), cam = ctx.cam as Cam
@@ -26,7 +27,8 @@ export function createPlayer(ctx: Ctx): Player {
   const floor = (x: number, z: number, y: number) => footing(ctx.space, near, x, z, y)
   env.ground = (x, z, y) => floor(x, z, y ?? Infinity)
   const refresh = () => { const cs = ctx.space.colliders; if (last === ctx.space && cs.size === nn && Math.abs(p.x - nx) + Math.abs(p.z - nz) < 1.5) return; last = ctx.space; nn = cs.size; nx = p.x; nz = p.z; near.length = 0; for (const c of cs) { const r = (c.kind === 'circle' ? c.r : c.hx + c.hz) + 15; if ((c.x - p.x) ** 2 + (c.z - p.z) ** 2 < r * r) near.push(c) } }
-  const surface = (x: number, z: number, y: number): [Sfx, string] => { if (ctx.space.id === 'house') return ['step-wood', '#cbb79a']; const h = heightAt(x, z); if (Math.abs(ctx.space.groundAt(x, z, y) - h) > 0.08) return ['step-wood', '#c9b28a']; if (normalAt(x, z)[1] < 0.72) return ['step-stone', '#b5b0a4']; if (pathDist(x, z) < 1.7 || h < 1.1) return ['step-dirt', '#cdb185']; return ['step-grass', '#b9b487'] }
+  const under = soil()
+  const surface = (x: number, z: number, y: number): [Sfx, string] => { if (ctx.space.id === 'house') return ['step-wood', '#cbb79a']; const h = heightAt(x, z); if (Math.abs(ctx.space.groundAt(x, z, y) - h) > 0.08) return ['step-wood', '#c9b28a']; if (Math.hypot(x, z) > 300) { const s = soilAt(x, z, under); if (s.snow > 0.45) return ['step-snow', '#eef4fb']; if (Math.max(s.sand, s.mud * 0.8) > 0.45) return ['step-sand', '#e6d3a6']; if (Math.max(s.shingle, s.rock, s.chalk) > 0.5) return ['step-stone', '#c9c2b4']; if (Math.max(s.road, s.earth) > 0.45) return ['step-dirt', '#cdb185']; if (h > 3) return ['step-grass', '#b9b487'] } if (normalAt(x, z)[1] < 0.72) return ['step-stone', '#b5b0a4']; if (pathDist(x, z) < 1.7 || h < 1.1) return ['step-dirt', '#cdb185']; return ['step-grass', '#b9b487'] }
   const ripples = (x: number, z: number, s: number) => { if (ctx.space.id === 'world') ripple(x, z, s) }
 
   rig.onEvent = (e, w) => {
@@ -36,7 +38,7 @@ export function createPlayer(ctx: Ctx): Player {
       if (depth > 0.04) { fx.drops(W.set(w.x, ctx.space.waterAt(w.x, w.z), w.z), run ? 5 : 2, run ? 1 : 0.6); ripples(w.x, w.z, run ? 0.6 : 0.35); ctx.audio.play('splash', { at: w, volume: run ? 0.35 : 0.18, pitch: 1.3 }); return }
       const [s, c] = surface(w.x, w.z, p.y); ctx.audio.play(s, { at: w, volume: run ? 0.55 : 0.35, pitch: 0.95 + Math.random() * 0.15 })
       if (run && e === 'step') { if (s === 'step-grass') fx.grass(w, 2, velocity.x, velocity.z); else fx.dust(w, 2, 0.8, c) } else if (s === 'step-dirt' && Math.random() < 0.3) fx.dust(w, 1, 0.45, c)
-      if (s === 'step-dirt' && e === 'step') { const gy = ctx.space.groundAt(w.x, w.z, w.y); fx.print(w.x, gy, w.z, yaw, normalAt(w.x, w.z)) }
+      if ((s === 'step-dirt' || s === 'step-sand' || s === 'step-snow') && e === 'step') { const gy = ctx.space.groundAt(w.x, w.z, w.y); fx.print(w.x, gy, w.z, yaw, normalAt(w.x, w.z)) }
     } else if (e === 'shake') { fx.drops(w, 4, 1.05, 2.1) }
   }
   const setGround = () => { p.y = ctx.space.groundAt(p.x, p.z, p.y); grounded = true }
@@ -111,19 +113,20 @@ export function createPlayer(ctx: Ctx): Player {
     let vy = velocity.y
     if (swim) { vy += ((wy - FLOAT - p.y) * 42 - vy * 7.5) * h; grounded = false }
     else if (!grounded) {
-      airT += h; const over = p.y - Math.max(g0, wy)
+      airT += h; const over = p.y - Math.max(g0, wy), leave = !glide && mag > 0.3 && over > 0.7 && airT > 0.16 && (buffer < 0.1 || jumpDown && vy < -0.6) && railAhead(near, p, mx, mz) // off a lookout, on purpose
       if (buffer < 0.1 && airT > 0.16 && over > 0.7) { if (glide) { glide = false; tap = false } else { glide = true; tap = true; ctx.audio.play('glide', { at: p }) } buffer = 9 }
-      else if (!glide && jumpDown && vy < -0.6 && over > 1.2 && airT > 0.25 && over > from - p.y + 0.6 && (from - Math.max(g0, wy) > 0.8 || over > 1.6)) { glide = true; tap = false; ctx.audio.play('glide', { at: p }) }
+      else if (!glide && jumpDown && vy < -0.6 && over > 1.2 && airT > 0.25 && over > from - p.y + 0.6 && (leave || from - Math.max(g0, wy) > 0.8 || over > 1.6)) { glide = true; tap = false; ctx.audio.play('glide', { at: p }) }
+      if (leave && glide) vy = 2.6 // a puff to clear the rail
       if (glide && !tap && !jumpDown) glide = false
       // a warm gust under the umbrella: Shift again while hanging from it
       if (wantGust && glide && gust <= 0 && (gusts > 0 || MOVE.endless)) { gust = MOVE.gustFor; if (!MOVE.endless) gusts--; ctx.audio.play('gust', { at: p }); rig.gust() } wantGust = false
       if (!cut && !jumpDown && !glide && vy > 2.4) { vy *= 0.55; cut = true }
       if (glide && gust > 0) { const u = 1 - gust / MOVE.gustFor, t = MOVE.gustUp / MOVE.gustFor * Math.PI / 2 * Math.sin(Math.PI * u); vy += (t - vy) * (1 - Math.exp(-h * 14)); gust -= h; if (Math.random() < h * 34) fx.leaves(p, vx, vz) }
-      else if (glide) { const t = -1.35 - (mag < 0.1 ? 0.35 : 0); vy += (t - vy) * (1 - Math.exp(-h * (vy < t ? 7 : 2.4))) } else { vy -= (vy > 1.2 ? 16.5 : vy > -1.2 ? 12.5 : 23) * h; vy = Math.max(vy, -19) }
+      else if (glide) { const t = -1.35 - (mag < 0.1 ? 0.35 : 0); vy += (t - vy) * (1 - Math.exp(-h * (vy < t ? 7 : 2.4))) } else { vy -= (vy > 1.2 ? 16.5 : vy > -1.2 ? 12.5 : 23) * h * (1 - 0.55 * api.light); vy = Math.max(vy, -19 + 16.4 * api.light) }
     } else vy = 0
     // ---- move, collide, stand
     const ox = p.x, oz = p.z; p.x += vx * h; p.z += vz * h; p.y += vy * h
-    refresh(); const yy = vy <= 0 ? Math.max(p.y, p.y - vy * h) : p.y, up1 = grounded ? 0.25 : 0.03; push(p, R, near, sp, yy, up1, Math.max(3 * h, Math.hypot(vx, vz) * h * 1.25), W.set(ox, 0, oz)); sp.clamp(p)
+    refresh(); const yy = vy <= 0 ? Math.max(p.y, p.y - vy * h) : p.y, up1 = grounded ? 0.25 : 0.03; push(p, R, near, sp, yy, up1, Math.max(3 * h, Math.hypot(vx, vz) * h * 1.25), W.set(ox, 0, oz), glide); sp.clamp(p)
     if (!grounded && mag > 0.3 && airT > 0.04 && lungeT <= 0 && wind < 0 && catches(mx, mz, vy)) { velocity.set(vx, 0, vz); return }
     let g = footing(sp, near, p.x, p.z, yy, up1); const rise = g - p.y
     // a knee-high edge is a step, not a wall
@@ -148,7 +151,7 @@ export function createPlayer(ctx: Ctx): Player {
   }
 
   const api: Player = {
-    position, velocity, object: rig.root, rig, fx, near, look: { ...DEFAULT_LOOK },
+    position, velocity, object: rig.root, rig, fx, near, light: 0, look: { ...DEFAULT_LOOK },
     get yaw() { return yaw }, set yaw(v) { yaw = v; rig.root.rotation.y = v },
     get state() { return state }, get carried() { return carried },
     spring(up) { if (carried || api.state === 'swim') return; if (sat) return; grounded = false; coyote = 0; buffer = 9; wind = -1; cut = true; airT = 0; glide = false; from = p.y; velocity.y = up },
@@ -220,7 +223,7 @@ export function createPlayer(ctx: Ctx): Player {
 }
 export const playerSystem: System = {
   name: 'player',
-  setup(ctx) { ctx.save.slice('player', { save: () => ({ look: ctx.player.look, x: ctx.player.position.x, z: ctx.player.position.z, yaw: ctx.player.yaw, in: ctx.space.id }), load: d => { if (d.look) { ctx.player.setLook(d.look); chosen.look = true } if (d.in === 'world' && Number.isFinite(d.x + d.z)) ctx.player.teleport(d.x, d.z, d.yaw) } }) },
+  setup(ctx) { ctx.save.slice('player', { save: () => ({ look: ctx.player.look, x: ctx.player.position.x, z: ctx.player.position.z, yaw: ctx.player.yaw, in: ctx.space.id }), load: d => { if (d.in === 'world' && Number.isFinite(d.x + d.z)) ctx.player.teleport(d.x, d.z, d.yaw); if (d.look) { chosen.look = true; ctx.player.setLook(d.look) } /* last: a look that fails must not cost the place */ } }) },
   update(ctx, dt) { const p = ctx.player as Player; p.tick(dt); (ctx.cam as Cam).update(dt, p.near) },
 }
 /** Whether this save already has a look of its own. */

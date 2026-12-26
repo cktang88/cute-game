@@ -84,6 +84,7 @@ export const SABLE: Villager = {
   named: w => [`Good day, ${w.you} of Bramble House.`, `You may go, ${w.you}.`],
   small: ['Overruled.', 'I am in session.', 'Noted.', 'You may go.'],
   talks: [
+    { id: 'sa1', if: w => w.did('saltings-open') && w.did('pl-answer'), hot: 2, say: ['I have amended the record. Under "Lights, unidentified" there has been one entry for seven years.', 'I have written "Pell" beside it. It is a short name, and I wrote it rather large.'] },
     { id: 'l1', say: ['This morning I heard the matter of Nettle and the wheelbarrow. She claimed that it was hers because she had *thought about it more*.', 'I found in her favour. The other party could not remember what colour it was.'], ask: [['Is that the law?', ['It is now.'], 3], ['Who was the other party?', ['Also Nettle. It was a complicated morning.'], 4]] },
     { id: 'l2', if: w => w.met('barnaby') && w.story('barnaby') < 4, say: ['Barnaby believes that he is losing at chess.', 'He has been one move from winning since a year ago last March. I check it every night. He has not seen it. I have been beside myself.'], ask: [['You could tell him.', ['And have it be over? Do not be absurd.'], 5], ['What does he do instead?', ['He takes a pawn, and asks if I am eating.'], 5]] },
     { id: 'l3', if: w => w.weather === 'clear' && w.at === 'sablewall', hot: 1, say: ['The sun reaches this part of the wall at ten and leaves at four. In winter it is eleven until two.', 'I built my practice around it.'] },

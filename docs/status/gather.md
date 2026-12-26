@@ -139,3 +139,16 @@ Point at a fruit within reach and the prompt says "Pick an orchard apple": that 
 
 ## Tests
 `gathertest` is in five parts now (garden, faces, beds, wild, cups), two at a time by itself, `JOBS=4` for more, or one by name: `node tools/gathertest.mjs faces`.
+
+## Rare finds, judged and walked
+- Hostile judge, round one, before these changes: shape 5, material 4, light 5.5, sits in the ground 3.5, stands out 6, desirable 5, style 5. Not passed. Since then six have shapes of their own (`rareshapes.ts`: strawberry on its side with dimpled seeds, firebird feather, silver fern, wishing stone, clover, and repainted widow's cap and lantern chanterelle), all stand in a dark pressed hollow that heals when they are gone, ordinary plants beside them do not sparkle, and the name shows while you hold the find up.
+- Blind walker six, about six minutes with luck times 8, noticed none. Measured on a similar walk: they stood 12 to 25 m off, 5 to 40 pixels tall. They now stand within about 7 m of your line. Walk stat: `tools/walkstat.mjs`.
+- A meadow flower no longer beats a hammock, a bell or a toadstool for the E key.
+
+Second hostile judge, new photographs, after the first round of rebuilding: shape 6, material 4, light 5, ground 5, stands out 5, desirable 6, style 5. Not passed. Fern, butterflies, sizes and the widow's cap were changed after it and have not been judged again.
+
+## The garden on foot
+Blind player eight, in critters' new garden view: eight of eight squares as planned, choosing the square 6 (3 before), knowing what will be planted 9, watering 8, not tedious 6.
+
+## The Saltings (only with `?wide`)
+`shore.ts`. Oysters on the flats, dry only at low water; one in three holds a pearl and shows it by a gleam between its lips, the others leave a shell. Sea glass and scallops where the last high water stopped, sea salt dried in pans above it, samphire on the mud, carnelian in nine seams under the chalk (`seams.ts`). Glass and shells are new every day, the rest after two. Ids: `pearl`, `seaglass`, `carnelian`, `shell`, `sea-salt`, `samphire`; each says in its words where it is wanted. All five kinds are picked in `tools/shoretest.mjs`; looked at by day only, not judged, not walked blind. The bench does not know the three gems yet.

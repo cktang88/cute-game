@@ -89,6 +89,9 @@ const pool: Lamp[] = []
 /** Room among the world's lamps for lights that are put down later. */
 export const crabLamps = (n = 10) => { while (pool.length < n) { const l: Lamp = lamp(0, -50, 0, '#ffb45c', 0, 0.55); l.moves = true; l.on = 0; pool.push(l) } }
 const free = new Set<Lamp>()
+/** One of those lamps, for as long as something shines; null when all are in use. */
+export const takeLamp = () => { const l = pool.find(p => !free.has(p)) ?? null; if (l) free.add(l); return l }
+export const giveLamp = (l: Lamp) => { l.on = 0; free.delete(l) }
 
 export function createCrabs(ctx: Ctx, o: CrabOptions) {
   const low = ctx.quality === 'low', S = shapes ??= make(low), G = glowShapes ??= lightShapes(), R = rng(Math.round(o.x * 13 + o.z * 7) + 77), n = o.count, group = new THREE.Group(); group.name = 'lantern-crabs'
@@ -110,7 +113,7 @@ export function createCrabs(ctx: Ctx, o: CrabOptions) {
     for (const side of [1, -1]) for (let k = 0; k < 4; k++) c.legs.push({ side, k, foot: V(x, y, z), from: V(x, y, z), to: V(x, y, z), t: 1 }); crabs.push(c)
     const k = new THREE.Color().setHSL(0.02 + 0.05 * c.tint, 0.25, 0.82 + 0.14 * R()).lerp(C('#ffffff'), 0.45); for (const [m, w] of [[M.body, 1], [M.stalk, 2], [M.big, 1], [M.bigT, 1], [M.small, 1], [M.smallT, 1], [M.upper, 8], [M.lower, 8], [M.arm, 2], [M.fore, 2]] as const) for (let j = 0; j < w; j++) m.setColorAt(i * w + j, k) }
   // ---- somebody carries a light: the player too
-  let mine: SmallLight | null = null, still = 0, slow = 0, sent = '', settled = 0
+  let mine: SmallLight | null = null, still = 0, slow = 0, sent = '', settled = 0, patter = 0
   const P = ctx.player, hand = () => { const e = P.yaw; return [P.position.x + Math.sin(e - 0.55) * 0.36, P.position.y + P.look.size * 0.52, P.position.z + Math.cos(e - 0.55) * 0.36] as const }, near = () => Math.hypot(P.position.x - o.x, P.position.z - o.z) < o.r + 12
   const drop: Interactable = { space: 'world', position: V(0, 0, 0), radius: 1.2, turn: false, priority: 2, prompt: () => mine && near() ? 'Put the light down' : null, interact() { if (!mine) return; const l = mine, x = P.position.x + Math.sin(P.yaw) * 0.55, z = P.position.z + Math.cos(P.yaw) * 0.55; void P.act('place', V(x, ground(x, z), z)); l.mine = false; mine = null; l.x = x; l.z = z; l.y = ground(x, z); l.off = 1.6 } }
   const light = (x: number, z: number, bright: number, kind: LightKind = 'candle') => {
@@ -143,7 +146,7 @@ export function createCrabs(ctx: Ctx, o: CrabOptions) {
       // ---- where to
       let gx = c.gx, gz = c.gz, pace = 0.75, face = NaN; c.at = c.light && row ? rank.indexOf(c) : -1; c.wait -= dt
       if (c.want && (c.want.crab || c.want.mine)) c.want = null
-      if (c.want) { const l = c.want, dx = l.x - c.x, dz = l.z - c.z, d = Math.hypot(dx, dz) || 1; gx = l.x - dx / d * 0.3 * c.size; gz = l.z - dz / d * 0.3 * c.size; pace = 1.25; if (c.wait > 0) { gx = c.x; gz = c.z } if (d < 0.42 * c.size + 0.05) { face = Math.atan2(dx, dz); c.lift += dt; if (c.lift > 0.85) { l.crab = c; c.light = l; c.want = null; c.bob = 0; c.lift = 0; c.hold = 0; c.wait = 0.9 } } else c.lift = 0 }
+      if (c.want) { const l = c.want, dx = l.x - c.x, dz = l.z - c.z, d = Math.hypot(dx, dz) || 1; gx = l.x - dx / d * 0.3 * c.size; gz = l.z - dz / d * 0.3 * c.size; pace = 1.25; if (c.wait > 0) { gx = c.x; gz = c.z } if (d < 0.42 * c.size + 0.05) { face = Math.atan2(dx, dz); c.lift += dt; if (c.lift > 0.85) { l.crab = c; c.light = l; c.want = null; ctx.audio.play('crab-take', { at: A.set(l.x, l.y, l.z) }); c.bob = 0; c.lift = 0; c.hold = 0; c.wait = 0.9 } } else c.lift = 0 }
       else if (c.at >= 0 && row) { const k = rank.length < 2 ? 0.5 : c.at / (rank.length - 1), w = Math.hypot(row.x1 - row.x0, row.z1 - row.z0), span = Math.min(1, (rank.length - 1) * 0.95 / w), u = 0.5 + (k - 0.5) * span; gx = row.x0 + (row.x1 - row.x0) * u; gz = row.z0 + (row.z1 - row.z0) * u; pace = 1; const d = Math.hypot(gx - c.x, gz - c.z); if (d > 0.14) there--; if (d < 0.3) face = Math.atan2(row.z1 - row.z0, -(row.x1 - row.x0)) + (Math.sin(Math.atan2(row.z1 - row.z0, -(row.x1 - row.x0))) * px + Math.cos(Math.atan2(row.z1 - row.z0, -(row.x1 - row.x0))) * pz < 0 ? Math.PI : 0) }
       else if (lure && !c.light && pd > 1.5) { const a = Math.atan2(-px, -pz) + (i % 2 ? 0.35 : -0.35) * (1 + (i >> 1) * 0.5), d = 1.35 + (i % 3) * 0.4; gx = P.position.x + Math.sin(a) * d; gz = P.position.z + Math.cos(a) * d; pace = 1.7; face = Math.atan2(px, pz) }
       else if (still > 2.5 && pd < 6 && pd > 1.5 + (i % 3) * 0.5 && !c.light && i % 2 === 0) { gx = P.position.x - px / pd * (1.3 + (i % 3) * 0.5); gz = P.position.z - pz / pd * (1.3 + (i % 3) * 0.5); pace = 0.5; face = Math.atan2(px, pz) }
@@ -159,6 +162,7 @@ export function createCrabs(ctx: Ctx, o: CrabOptions) {
       { const e = Math.atan2(Math.sin(c.face - c.yaw), Math.cos(c.face - c.yaw)); c.yaw += cl(e * 4, -3, 3) * dt }
       pose(c, i, dt, sp, pd < 7 ? Math.atan2(px, pz) : NaN, pd)
     })
+    if ((patter -= dt) < 0) { let near = 8, who: Crab | null = null; for (const c of crabs) { const d = Math.hypot(P.position.x - c.x, P.position.z - c.z); if (d < near && c.out > 0.8 && Math.hypot(c.vx, c.vz) > 0.35) { near = d; who = c } } if (who) { patter = 0.5; ctx.audio.play('crab', { at: A.set(who.x, who.y, who.z) }) } }
     for (const x of Object.values(M)) x.instanceMatrix.needsUpdate = true; shade.instanceMatrix.needsUpdate = true
     // ---- lights
     const count: Record<LightKind, number> = { candle: 0, jar: 0, glass: 0 }; let k = 0; const hp = hg.attributes.position as THREE.BufferAttribute, ha = hg.attributes.aGlow as THREE.BufferAttribute

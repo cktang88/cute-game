@@ -8,8 +8,8 @@ export type SpaceId = 'world' | 'house'
 
 /** Solid thing the player cannot walk through. y range optional (defaults to infinitely tall). */
 export type Collider =
-  | { kind: 'circle'; x: number; z: number; r: number; y0?: number; y1?: number; /** part of a puzzle or a boundary: paws never catch its edge, and nobody stands on it */ noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean; /** height of its upper surface at a place, for things that are not level on top; critters/tops.ts makes one from a model */ top?: (x: number, z: number) => number }
-  | { kind: 'box'; x: number; z: number; hx: number; hz: number; yaw?: number; y0?: number; y1?: number; noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean; top?: (x: number, z: number) => number }
+  | { kind: 'circle'; x: number; z: number; r: number; y0?: number; y1?: number; /** part of a puzzle or a boundary: paws never catch its edge, and nobody stands on it */ noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean; /** a lookout's railing: the height one sees; past it only under an open umbrella */ hop?: number; /** height of its upper surface at a place, for things that are not level on top; critters/tops.ts makes one from a model */ top?: (x: number, z: number) => number }
+  | { kind: 'box'; x: number; z: number; hx: number; hz: number; yaw?: number; y0?: number; y1?: number; noClimb?: boolean; /** a railing: holds higher than it looks */ rail?: boolean; /** a lookout's railing: the height one sees; past it only under an open umbrella */ hop?: number; top?: (x: number, z: number) => number }
 
 /** A place the player can stand in: the outdoor valley, or the inside of the house. */
 export interface Space {
@@ -68,7 +68,7 @@ export interface PlayerApi {
   /** warm gusts left in this glide (run, in the air) */ readonly gusts?: number
   teleport(x: number, z: number, yaw?: number): void
   /** Plays a one-shot body animation. Resolves at its contact moment (when the fruit leaves the branch, the soil turns). */
-  act(kind: 'pick' | 'pluck' | 'dig' | 'water' | 'shake' | 'mine' | 'place' | 'eat' | 'wave' | 'cheer' | 'craft' | 'strike' | 'push' | 'pull' | 'crank' | /** the umbrella opens and takes them up out of the picture, 0.95 s; resolves when the feet are off the ground */ 'lift' | /** down the last metre and a half under it; resolves on touching the ground */ 'land', at?: THREE.Vector3): Promise<void>
+  act(kind: 'blow' | 'pick' | 'pluck' | 'dig' | 'water' | 'shake' | 'mine' | 'place' | 'eat' | 'wave' | 'cheer' | 'craft' | 'strike' | 'push' | 'pull' | 'crank' | /** the umbrella opens and takes them up out of the picture, 0.95 s; resolves when the feet are off the ground */ 'lift' | /** down the last metre and a half under it; resolves on touching the ground */ 'land', at?: THREE.Vector3): Promise<void>
   /** Sits down on `at` facing `yaw`: walks round to the front, turns its back to the seat and lowers itself. From further than 3 m it is simply there. */
   /** `back`: the seat has a backrest, so the tail comes round the hip and lies beside the lap */ sit(at: THREE.Vector3, yaw: number, back?: boolean): void
   /** Something has hold of the player: a basket, a swing, a boat. Until it lets go (null) it alone says where they are, every frame; walking, falling and bumping are off.
@@ -194,6 +194,8 @@ export interface AudioApi {
    * pour empty..full, oven low..roaring. whisk: level is the speed.
    */
   held(name: HeldName): Held
+  /** One held note of glass or stone, f in Hz, for puzzles that sing. The music steps aside for it. */
+  tone?(f: number, len: number, vol: number, kind?: 'glass' | 'stone'): void
   /** Where the music of the Long Evening is: whole bars gone by, with a fraction. null when no dance is playing. A dancer steps when the whole number changes. */
   bar(): number | null
 }

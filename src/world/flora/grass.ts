@@ -102,6 +102,9 @@ vec3 gN; vec3 bladePos(){
   vec3 bn = normalize(vec3(-lean.x*t*.8,1.,-lean.y*t*.8)); gN = normalize(gn*1.5 + bn*.45 + vec3(face.x,0.,face.y)*side*.42 + vec3(wind.x,0.,wind.y)*-.9*t);
   float hush = uNight*smoothstep(2.,8.,dist); gN = normalize(mix(gN, gn, .7*uNight+.22*hush));   // by night the field is one soft surface, near and far alike
   float far = smoothstep(18.,95.,dist); vec3 gc = g.rgb;
+  #ifdef WIDE
+  if (away) gc = mix(gc, dot(gc, vec3(.3,.6,.1))*vec3(1.02,1.16,.5), .85*smoothstep(.7,.95, gc.b/max(gc.g,.01)));   // where the ground wears its flowers' colour the blades between them stay green
+  #endif
   float dry = m.g*mix(.6,1.2,aRnd.z)*(.35+.65*smoothstep(.35,.7,m.r));
   vec3 tip = mix(gc*vec3(1.42,1.2,1.12), vec3(.5,.46,.2), .24*(1.-m.a)); tip = mix(tip, vec3(.62,.5,.23), dry*.42); tip *= mix(vec3(.74,.93,1.12), vec3(1.2,1.06,.8), ch)*mix(.82,1.15,aRnd.w);
   vec3 root = gc*mix(mix(vec3(.36,.47,.46), vec3(.62,.68,.55), thatch), vec3(.72,.8,.78), max(far,m.b*.6));

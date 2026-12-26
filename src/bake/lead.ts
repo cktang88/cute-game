@@ -6,7 +6,7 @@ import { S, rolling } from '../shop/state.ts'
 import { STALL } from '../shop/trade.ts'
 import { STEP } from '../cafe/tart/fruit.ts'
 import { RECIPES } from './recipes.ts'
-import { B, learn, ready } from './state.ts'
+import { B, knows, learn, ready } from './state.ts'
 const DOOR: Spot = { x: -8, z: 66.5 }, GIFT = 3
 /** Any fruit will do; the nearest that is ripe is where the mark goes. */
 function fruit(c: Ctx): Spot | null { const p = c.player.position; let best: Spot | null = null, d = 1e9; for (const s of wildSpawns) if (s.on && s.id in STEP) { const q = Math.hypot(s.x - p.x, s.z - p.z); if (q < d) { d = q; best = { x: s.x, z: s.z } } } return best }
@@ -28,7 +28,19 @@ export function setupLead(c: Ctx) {
       ]
     },
   })
-  c.events.on('sale', s => { if (!s.id.startsWith('bk_')) return; B.sold++; for (const r of RECIPES) if (r.after && B.sold >= r.after && learn(r.id)) c.ui.toast(`${r.who} has told you how it is done. ${r.desc}`, { title: `You can bake ${r.name === 'baguette' ? 'baguettes' : r.name}`, icon: `bk_${r.id}.g`, kind: 'good' }); if (s.id.startsWith('bk_tart.') && learn('pie')) c.ui.toast('Bettony heard about the tart. "Now put a lid on it, pet." A pie takes two flour and four fruit, one kind or two', { title: 'You can bake a pie', icon: 'bk_pie.plum.g', kind: 'good' }) })
+  const jars = () => c.inventory.all().filter(q => q.id.startsWith('bk_jam.')).length, most = () => Math.max(0, ...Object.keys(STEP).map(f => c.inventory.count(f)))
+  leads.add({
+    id: 'jam', title: 'Six of any one fruit', who: 'Bettony',
+    letter: 'I said I would never, pet, but you have sold thirteen things out of that oven and people have started to talk, so here it is. Six of any one fruit, or three and three. As much sugar as you dare. Stir until the spoon leaves a track.\nMake it at your own range. Then put a jar on your stall. Not beside mine.',
+    status: () => !knows('jam') ? 'hidden' : B.jam ? 'done' : B.made.jam || most() >= 6 ? 'open' : 'new', at: () => DOOR,
+    steps: (): Step[] => { const made = !!B.made.jam, n = Math.min(6, most()), out = S.stock.some(q => q?.id.startsWith('bk_jam')); return [
+      { text: 'Pick six of any one fruit', count: `${n} of 6`, done: made || n >= 6, at: fruit(c) },
+      { text: 'Make jam at your kitchen range', done: made, at: DOOR },
+      { text: 'Put a jar on your stall', done: out || made && !jars(), at: { x: STALL.x, z: STALL.z } },
+      { text: 'Wait for somebody with toast', done: false, at: { x: STALL.x, z: STALL.z } },
+    ] },
+  })
+  c.events.on('sale', s => { if (s.id.startsWith('bk_jam')) B.jam = true; if (!s.id.startsWith('bk_')) return; B.sold++; for (const r of RECIPES) if (r.after && B.sold >= r.after && learn(r.id)) c.ui.toast(`${r.who} has told you how it is done. ${r.desc}`, { title: `You can bake ${r.name === 'baguette' ? 'baguettes' : r.name}`, icon: `bk_${r.id}.g`, kind: 'good' }); if (s.id.startsWith('bk_tart.') && learn('pie')) c.ui.toast('Bettony heard about the tart. "Now put a lid on it, pet." A pie takes two flour and four fruit, one kind or two', { title: 'You can bake a pie', icon: 'bk_pie.plum.g', kind: 'good' }) })
 }
 /** One letter a morning for everybody. This one is patient, but not for more than a day after it could have come. */
 export function leadTick(c: Ctx) {

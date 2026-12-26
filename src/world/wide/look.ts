@@ -1,4 +1,4 @@
-/** What the outer lands look like from above: colour, grass, forest and slope as maps of 1024 m, 2 m a texel. Same channels as the valley's own maps in fields.ts and groundcolor.ts. */
+/** What the outer lands look like from above: colour, grass, forest and slope as maps of the whole country, 2 m a texel. Same channels as the valley's own maps in fields.ts and groundcolor.ts. */
 import * as THREE from 'three'
 import { clamp, fbm, lerp, noise, smooth } from '../maths.ts'
 import { landAt, WIDE_HALF, WIDE_SIZE, type LandId } from '../lands.ts'
@@ -28,8 +28,8 @@ const S = (v: number) => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.
 let col: THREE.DataTexture | null = null, nrm: THREE.DataTexture | null = null, hgt: THREE.DataTexture | null = null, light: THREE.DataTexture | null = null
 /** rgb albedo of what grows, a = how much of it there is. */
 const half = { m: null as Uint8Array<ArrayBuffer> | null, row: 0 }
-/** The first half of wideColour, for a loading step of its own. */
-export function halfColour() { if (!col) paint(N / 2) }
+/** wideColour a quarter at a time, for loading steps of their own. */
+export function partColour(k: number) { if (!col) paint(N * k / 4) }
 export function wideColour() {
   if (col) return col
   const m = paint(N); half.m = null
@@ -49,6 +49,8 @@ function paint(to: number) {
     const sl = slope(x, z), edge = roadDist(x, z) + (noise(x * 0.9, z * 0.9) - 0.5) * 1.1
     let cover = smooth(1.35, 2.7, edge) * (1 - smooth(0.24, 0.42, sl + (q - 0.5) * 0.1)) * smooth(0.45, 1, wet + (q - 0.5) * 0.7) * (1 - w.whitecap) * (1 - smooth(84, 98, h))
     if (d) cover *= lerp(1, smooth(0.45, 0.8, duneForm(x, z) + (b - 0.5) * 0.8) * smooth(0.36, 0.5, a) + 0.5 * smooth(0.62, 0.7, a), d); cover *= 1 - w.amber * 0.6 * smooth(0.5, 0.36, b); if (chalkNear(x, z) > 0.3) cover = 0
+    // bare shore and cliff foot throw back the light of sand, not of grass
+    if (w.saltings > 0.01) { const bare = (1 - cover) * w.saltings * smooth(3.4, 2.4, h); for (let t = 0; t < 3; t++) c[t] = lerp(c[t], SAND[t] * (h < 0.4 ? 0.55 : 0.85), bare) }
     for (let t = 0; t < 3; t++) m[k + t] = Math.round(clamp(S(c[t]), 0, 1) * 255); m[k + 3] = Math.round(clamp(cover, 0, 1) * 255)
   }
   return m

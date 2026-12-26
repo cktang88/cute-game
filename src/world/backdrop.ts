@@ -1,6 +1,7 @@
 /** Everything past the playable square: foothills, a middle range and a wall of high peaks, weathered by an erosion filter, with forested lower slopes. */
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
+import { lerp } from './maths.ts'
 import { landAt, WIDE, WIDE_HALF } from './lands.ts'
 import { shoreZ } from './wide/plan.ts'
 import { HALF as INNER, RIVER, UPPER_RIVER, clamp, curve, fbm, heightAt, noise, normalAt, rng, smooth } from './layout.ts'
@@ -48,9 +49,9 @@ export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
   const height = (x: number, z: number, d: number, edge: number) => {
     let h = far(x, z)
     if (WIDE) { // open sea in the south between two headlands, high snow in the north, low dry tables in the east
-      const l = landAt(x, z, w7), sea = z - shoreZ(clamp(x, -500, 500)) - Math.max(0, Math.abs(x) - 460) * 0.62 + (noise(x * 0.006, z * 0.006) - 0.5) * 120
+      const l = landAt(x, z, w7), sea = z - shoreZ(clamp(x, -750, 750)) - Math.max(0, Math.abs(x) - 700) * 0.62 + (noise(x * 0.006, z * 0.006) - 0.5) * 120
       h = h * (0.62 + 0.45 * l.whitecap - 0.24 * l.amber - 0.3 * l.saltings - 0.25 * l.drowned) + 30 * l.whitecap; h = h + (-14 - h) * smooth(-90, 30, sea)
-      return edge + (h - edge) * smooth(0, z > 380 ? 40 : 90, d)
+      return edge + (h - edge) * smooth(0, lerp(90 + 230 * (l.drowned + l.saltings), 40, smooth(-70, 0, sea)), d)
     }
     const vs = d < 900 && z > 200 ? near(valleyCurves.south, x, z) : 1e9, ve = d < 420 && x > 200 ? near(valleyCurves.east, x, z) : 1e9
     h += (Math.max(-3, -3 + (vs - 9) * 1.1 + (noise(x * 0.05, z * 0.05) - 0.5) * vs * 0.4) - h) * (1 - smooth(16, 150, vs)) * (1 - smooth(500, 900, d)); h += (Math.max(28, 28 + (ve - 8) * 0.9) - h) * (1 - smooth(14, 90, ve)) * (1 - smooth(200, 420, d))
@@ -71,9 +72,9 @@ export function buildBackdrop(ctx: Ctx, mat: THREE.Material) {
   // ---- spruce on the slopes, thinning with height. Cards, only ever seen from afar.
   const R = rng(911), want = ctx.quality === 'high' ? 15000 : ctx.quality === 'medium' ? 8000 : 3500, sect = 12, buckets: number[][] = Array.from({ length: sect }, () => [])
   for (let i = 0, got = 0; i < want * 9 && got < want; i++) {
-    const a = R() * Math.PI * 2, rr = (WIDE ? 500 : 246) + 820 * Math.pow(R(), 1.7), x = Math.cos(a) * rr, z = Math.sin(a) * rr, inside = Math.abs(x) < HALF - 2 && Math.abs(z) < HALF - 2; let h: number, ny: number
+    const a = R() * Math.PI * 2, rr = (WIDE ? 760 : 246) + 820 * Math.pow(R(), 1.7), x = Math.cos(a) * rr, z = Math.sin(a) * rr, inside = Math.abs(x) < HALF - 2 && Math.abs(z) < HALF - 2; let h: number, ny: number
     if (inside) { h = heightAt(x, z); ny = normalAt(x, z, 2)[1]; if (h > 2.5 + (heightAt(x + 9, z) + heightAt(x - 9, z) + heightAt(x, z + 9) + heightAt(x, z - 9)) / 4) continue } else { const mx = Math.max(Math.abs(x), Math.abs(z)), ex = x / mx * HALF, ez = z / mx * HALF, d = (Math.hypot(x, z) - Math.hypot(ex, ez)), eh = heightAt(ex, ez), H = (X: number, Z: number) => height(X, Z, Math.max(0, d), eh); h = H(x, z); const dx = H(x + 5, z) - h, dz = H(x, z + 5) - h; ny = 5 / Math.hypot(dx, 5, dz) }
-    if (h < 2 || (WIDE ? landAt(x, z, w7).amber + w7.heath > 0.5 || z > 380 : h > 27 && h < 31 && x > 200) || ny < 0.6 + 0.2 * R() || h > 105 + 90 * R() + rr * 0.07 || fbm(x * 0.011, z * 0.011, 3) < 0.45 + 0.07 * R()) continue
+    if (h < 2 || (WIDE ? landAt(x, z, w7).amber + w7.heath > 0.5 || z > 520 : h > 27 && h < 31 && x > 200) || ny < 0.6 + 0.2 * R() || h > 105 + 90 * R() + rr * 0.07 || fbm(x * 0.011, z * 0.011, 3) < 0.45 + 0.07 * R()) continue
     buckets[(a / Math.PI / 2 * sect) | 0].push(x, h, z, R(), R()); got++
   }
   // three crossed cards with normals bent outward, so a stand shades like round crowns

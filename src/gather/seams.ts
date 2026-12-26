@@ -2,7 +2,9 @@
 import * as THREE from 'three'
 import type { Collider, Ctx, Interactable, System } from '../core/types.ts'
 import { HALF, asItWas, cleared, forestAt, heightAt, inBounds, pathDist, poi, POIS, rng, slopeAt, waterAt } from '../world/layout.ts'
-import { clearGround, treeList } from '../world/flora/api.ts'
+import { roadDist, wideReady } from '../world/wide/ground.ts'
+import { chalkNear } from '../world/wide/soil.ts'
+import { clearGround, isClear, treeList } from '../world/flora/api.ts'
 import { removeShrubs } from '../world/flora/scatter.ts'
 import { grown } from '../world/gorge.ts'
 import { settings } from '../core/settings.ts'
@@ -14,8 +16,8 @@ import { after, burst, chipBurst, collect, contact, ease, glint, ringPop, sound,
 import { haloAdd } from './halo.ts'
 import { wear } from './wear.ts'
 import { extraGlints, GARDEN } from './wild.ts'
-const COL: Record<string, [string, string]> = { quartz: ['#e47a9c', '#ffd3df'], amber: ['#c25c08', '#ffb52e'], amethyst: ['#4d1f96', '#c79bff'], aquamarine: ['#2fa6c0', '#c4f6f4'], emerald: ['#04603a', '#3fd98c'], moonstone: ['#8fa4d8', '#eef4ff'], sunopal: ['#d9582a', '#ffc27a'], jade: ['#2c7a4c', '#a9dcae'] }
-const ROUND: Record<string, number> = { amber: 1, moonstone: 2, sunopal: 3, jade: 2 }
+const COL: Record<string, [string, string]> = { quartz: ['#e47a9c', '#ffd3df'], amber: ['#c25c08', '#ffb52e'], amethyst: ['#4d1f96', '#c79bff'], aquamarine: ['#2fa6c0', '#c4f6f4'], emerald: ['#04603a', '#3fd98c'], moonstone: ['#8fa4d8', '#eef4ff'], sunopal: ['#d9582a', '#ffc27a'], jade: ['#2c7a4c', '#a9dcae'], carnelian: ['#6e120e', '#d8482a'] }
+const ROUND: Record<string, number> = { amber: 1, moonstone: 2, sunopal: 3, jade: 2, carnelian: 1 }
 interface Seam { key: string; gem: string; x: number; y: number; z: number; yaw: number; s: number; v: number; back: number; col: Collider; it?: Interactable; grow: number }
 const seams: Seam[] = [], cache = new Map<string, Part[]>(); let ctx: Ctx, batch: Batch, dirty = true; const last = new THREE.Vector3(1e9, 0, 0)
 /** The rock, about 1.5 m across, with its gem showing in the clefts. */
@@ -70,6 +72,9 @@ function place() {
   // the only jade in the valley you can strike, outside the grotto
   for (let k = 360; k < 2400; k++) { const r = Math.sqrt(k), x = g.x + Math.cos(k * 2.39996) * r, z = g.z + Math.sin(k * 2.39996) * r; if (ok(x, z)) { add(x, z, 'jade'); break } }
 }
+let shop: typeof import('../shop/state.ts') | null = null
+/** The jade in the hill has to be sung for first; only after that may it be struck. */
+function shut(s: Seam) { const p = centre(s); ctx.player.act('mine', p); after(0.28, () => { sound('mine', p, 0.7, 0.8); burst('dust', p, { n: 4, speed: 0.8, up: 0.6, size: 0.3 }); ctx.ui.toast('It will not come out for being hit.') }) }
 // ---------------------------------------------------------------- the one being struck
 const live = { s: null as Seam | null, rock: new THREE.Group(), prog: 0, hits: 0, clean: 0, beat: 0, busy: false, idle: 0, heat: 0 }
 const BEAT = 0.72, WINDOW = 0.13
@@ -78,6 +83,12 @@ const ringMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
 const ringMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), ringMat); ringMesh.renderOrder = 8; ringMesh.visible = false; ringMesh.userData.noReflect = true
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0)
 const centre = (s: Seam, h = 0.5) => new THREE.Vector3(s.x, s.y + h * s.s, s.z)
+/** Carnelian, red in the grey rocks under the Saltings' white cliffs, above the tide. */
+function underChalk() {
+  if (!wideReady()) return; const r = rng(515); let n = 0
+  for (let i = 0; i < 30000 && n < 9; i++) { const x = -190 + r() * 420, z = 270 + r() * 220, y = heightAt(x, z); if (y < 0.7 || y > 9 || chalkNear(x, z) < 0.25 || slopeAt(x, z) > 0.3 || roadDist(x, z) < 3.4 || isClear(x, z) || seams.some(s => Math.hypot(s.x - x, s.z - z) < 16)) continue
+    const s = 0.9 + r() * 0.35; seams.push({ key: `salt${n++}`, gem: 'carnelian', x, y: y - 0.12, z, yaw: r() * TAU, s, v: Math.floor(r() * 3), back: 0, grow: 1, col: { kind: 'circle', x, z, r: 0.72 * s, y0: y - 1, y1: y + 0.85 * s } }) }
+}
 function start(s: Seam) {
   live.s = s; live.prog = live.hits = live.clean = live.heat = 0; live.idle = 0; live.rock.clear(); live.rock.position.set(s.x, s.y, s.z); live.rock.rotation.set(0, s.yaw, 0); live.rock.scale.setScalar(s.s)
   for (const p of seamParts(s.gem, s.v)) { const m = new THREE.Mesh(p.geo, p.mat === plantMat ? crackMat : p.mat); m.castShadow = m.receiveShadow = true; live.rock.add(m) }
@@ -110,7 +121,7 @@ function finish(s: Seam) { // a held breath of light, then it opens
   })
 }
 /** Jade's model belongs to the bench. */
-const gemModel = (id: string, lod: 0 | 1 = 0) => id === 'jade' ? ctx.items.model(id) : buildItem(id, lod)
+const gemModel = (id: string, lod: 0 | 1 = 0) => id === 'jade' || id === 'carnelian' ? ctx.items.model(id) : buildItem(id, lod)
 /** The gem climbs out turning, catches the light, then comes to you. */
 function reveal(id: string, p: THREE.Vector3, delay: number, size = 0.62) {
   const m = gemModel(id), col = ctx.items.get(id).color, a = delay * 9; m.visible = false; ctx.spaces.world.scene.add(m); let tick = 0
@@ -120,7 +131,7 @@ function refresh() {
   const p = ctx.player.position, qk = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1; batch.begin()
   for (const s of seams) {
     const up = ctx.clock.day >= s.back, d = Math.hypot(s.x - p.x, s.z - p.z); if (up && s.grow === 0) { s.grow = 0.01; ctx.spaces.world.colliders.add(s.col) } else if (!up && s.grow) { s.grow = 0; ctx.spaces.world.colliders.delete(s.col) }
-    if (up && d < 14 && !s.it) { const n = ctx.items.get(s.gem).name.toLowerCase(); ctx.interactables.add(s.it = { space: 'world', position: centre(s, 0.4), radius: 2.1 * s.s, priority: 0.1, prompt: () => live.busy ? null : live.s === s ? 'Strike' : `Mine the ${n}`, interact: () => strike(s) }) } else if ((d >= 14 || !up) && s.it) { ctx.interactables.delete(s.it); s.it = undefined }
+    if (up && d < 14 && !s.it) { const n = ctx.items.get(s.gem).name.toLowerCase(); ctx.interactables.add(s.it = { space: 'world', position: centre(s, 0.4), radius: 2.1 * s.s, priority: 0.1, prompt: () => live.busy ? null : live.s === s ? 'Strike' : `Mine the ${n}`, interact: () => s.gem === 'jade' && !shop?.S.tale.done.includes('jade') ? shut(s) : strike(s) }) } else if ((d >= 14 || !up) && s.it) { ctx.interactables.delete(s.it); s.it = undefined }
     if (d > 110 * qk || live.s === s) continue; const k = s.s * (up ? ease.back(Math.min(1, s.grow)) : 1); M.compose(V2.set(s.x, s.y, s.z), Q.setFromAxisAngle(UP, s.yaw), V.setScalar(k)); batch.add(up ? seamParts(s.gem, s.v, d < 9 * qk ? 0 : d < 26 * qk ? 1 : 2) : rubbleParts(), M); if (up && d < 40 * qk) batch.shade(seamParts(s.gem, s.v, 2)[0].geo, M)
   }
   batch.end(); last.copy(p); dirty = false
@@ -134,7 +145,7 @@ export const seamDev = {
 export const seamSystem: System = {
   name: 'gather-seams',
   setup(c) {
-    ctx = c; batch = new Batch('gather:seams', false); live.rock.name = 'gather:seam struck';  c.spaces.world.scene.add(batch.group, ringMesh); asItWas(place); for (let i = seams.length; i--;) if (cleared(seams[i].x, seams[i].z)) seams.splice(i, 1); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.25, 0.4); clearGround(s.x, s.z, 1.9 * s.s); removeShrubs(s.x, s.z, 3.2) }
+    ctx = c; void import('../shop/state.ts').then(m => { shop = m }); batch = new Batch('gather:seams', false); live.rock.name = 'gather:seam struck';  c.spaces.world.scene.add(batch.group, ringMesh); asItWas(place); for (let i = seams.length; i--;) if (cleared(seams[i].x, seams[i].z)) seams.splice(i, 1); underChalk(); for (const s of seams) { c.spaces.world.colliders.add(s.col); wear(s.x, s.z, 2.3 * s.s, 0.25, 0.4); clearGround(s.x, s.z, 1.9 * s.s); removeShrubs(s.x, s.z, 3.2) }
     c.save.slice('seams', { save: () => seams.filter(s => s.back > c.clock.day).map(s => [s.key, s.back] as [string, number]), load: d => { for (const [k, b] of d) { const s = seams.find(q => q.key === k); if (s) s.back = b } dirty = true } })
     c.events.on('day', () => { dirty = true }); extraGlints.add(() => { const p = c.player.position; for (const s of seams) if (s.grow && Math.hypot(s.x - p.x, s.z - p.z) < 44) { haloAdd(s.x, s.y + 0.5 * s.s, s.z, (live.s === s ? 1.5 + live.heat * 0.8 : 1.5) * s.s, COL[s.gem][1], live.s === s ? 0.2 + live.heat * 0.5 : 0.16); glint.add(s.x, s.y + 0.85, s.z, hash1(s.v + s.x), 3); glint.add(s.x + 0.3, s.y + 0.5, s.z + 0.3, hash1(s.v + s.z), 3) } })
   },

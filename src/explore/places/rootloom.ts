@@ -1,5 +1,6 @@
 // The Root Loom, the Work of Elderwood: a bronze hoop held by two living trees, strung with seven roots like a harp. It draws water out of the deep ground and hands it to every tree there is.
 import * as THREE from 'three'
+import { soundAt } from '../../ui/audio/works.ts'
 import type { Ctx } from '../../core/types.ts'
 import { dev } from '../../core/dev.ts'
 import { clearGround } from '../../world/flora/api.ts'
@@ -95,5 +96,6 @@ export function rootLoom(ctx: Ctx) {
     use(turn, () => straight() && !!jewel() && !done(), 'All is in place. Turn the golden wheel, and the boat crosses the roots. Three times.')] }, 'The Root Loom', () => [
     { text: 'Untangle the seven roots', count: `${perm().filter((r, k) => r === k).length} of ${N}`, done: straight(), at: { x: p.ox, z: p.oz } }, { text: 'Set a jewel of your own in the little boat', done: !!jewel(), at: { x: p.ox + SX, z: p.oz + SZ } }, { text: 'Turn the golden wheel', count: `${turned()} of ${TURNS}`, done: done(), at: { x: p.ox + HX, z: p.oz + HZ } }])
   dev({ group: 'Valley', label: 'The Root Loom', find: 'work elderwood harp jewel untangle', state: () => done() ? 'Awake' : `${perm().filter((r, k) => r === k).length} of 7 straight, ${jewel() ? 'jewel in' : 'no jewel'}, ${turned()} turns`, actions: { Go: c => c.player.teleport(p.ox, p.oz + 11, Math.PI), Untangle: () => keep([0, 1, 2, 3, 4, 5, 6]), 'Ready to turn': () => { keep([0, 1, 2, 3, 4, 5, 6]); state.gems.root = 'jw_brooch_gold_amber_leaf_2' }, Break: () => { forget('lo-'); found.delete('work-loom'); delete state.gems.root; glow.fill(0) } } })
+  soundAt('root-loom', [[p.ox, G + 5, p.oz]], () => found.has('work-loom'))
   p.finish()
 }

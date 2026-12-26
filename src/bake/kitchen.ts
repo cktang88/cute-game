@@ -5,6 +5,7 @@ import { tart } from '../cafe/tart/bake.ts'
 import { STEP } from '../cafe/tart/fruit.ts'
 import type { Ctx, Interactable } from '../core/types.ts'
 import { weekday } from '../core/week.ts'
+import { valley } from '../core/valley.ts'
 import { body } from '../shop/talk.ts'
 import { did } from '../gather/guide.ts'
 import { ext, home, toWorld } from '../house/home.ts'
@@ -12,7 +13,7 @@ import { oven } from '../house/oven.ts'
 import { room } from '../house/plan.ts'
 import { btn, cap, el, esc } from '../ui/dom.ts'
 import { lazyIcon } from '../ui/journal.ts'
-import { knead, loaf, plait, pie } from './board/hands.ts'
+import { buns, flat, jam, knead, loaf, plait, pie } from './board/hands.ts'
 import { lookOf } from './looks.ts'
 import { best, filling, plain } from './fillings.ts'
 import { encode, type Tone } from './goods.ts'
@@ -41,10 +42,10 @@ function finish(c: Ctx, r: Recipe, fills: string[], tone: Tone, note = '', n = m
 async function byHand<T>(title: string, c: Ctx, f: (k: ReturnType<typeof openCounter>) => Promise<T>) { if (busy) return null; busy = true; let out: T | null = null; await new Promise<void>(res => { const k = openCounter(c, title, res); void f(k).then(v => { out = v; k.close() }) }); busy = false; return out as T | null }
 /** Dough from the bag to under the cloth. Nothing is taken until it is covered. */
 async function mix(c: Ctx, r: Recipe, fills: string[]) {
-  const w = await byHand(cap(r.name), c, k => k.run(knead(fills[0] ? filling(fills[0])!.word.toLowerCase() + 's' : ''))); if (w === null) return
+  const w = await byHand(cap(r.name), c, k => k.run(knead(r.id === 'walnutbread' && fills[0] ? filling(fills[0])!.word.toLowerCase() + 's' : ''))); if (w === null) return
   spend(c, r, fills); did('kneaded'); if (r.id === 'sourdough' && B.jar) B.jar.fed = now(c); B.doughs.push({ r: r.id, fills, at: now(c), work: w, ...many(r) > 1 && { n: many(r) } }); c.ui.toast('Under a cloth, by the range. An hour or two, or as long as you like: it waits for you', { icon: c.items.icon('flour') })
 }
-async function finishLoaf(c: Ctx, d: Dough) { const r = recipe(d.r)!, o = await byHand(cap(r.name), c, k => k.run(r.form === 'plait' ? plait() : loaf(!!d.fills.length, lookOf(d.r)))); if (!o || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); finish(c, r, d.fills, o.tone, o.note, d.n ?? 1) }
+async function finishLoaf(c: Ctx, d: Dough) { const r = recipe(d.r)!, o = await byHand(cap(r.name), c, k => k.run(r.form === 'plait' ? plait() : r.form === 'flat' ? flat() : r.form === 'melon' || r.form === 'steamed' ? buns(d.fills) : loaf(!!d.fills.length, lookOf(d.r)))); if (!o || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); finish(c, r, d.fills, o.tone, o.note, d.n ?? 1) }
 /** Your paws know the way: nothing to do by hand, and it comes out as it did before. */
 function again(c: Ctx, r: Recipe) {
   const l = B.last[r.id]; if (!l || !enough(c, r)) return; const n = many(r); spend(c, r, l.fills); did('kneaded'); if (r.id === 'sourdough' && B.jar) B.jar.fed = now(c)
@@ -59,12 +60,13 @@ function trayRow(c: Ctx, r: Recipe, asleep: boolean) {
 }
 async function makeTart(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Tart', c, k => k.run(tart(plain(fills[0])))); if (!o) return; spend(c, r, fills); finish(c, r, fills, 'g', o.note) }
 async function makePie(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Pie', c, k => k.run(pie(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
+async function makeJam(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Jam', c, k => k.run(jam(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 /** No yeast, no waiting: mixed, shaped and baked in one go. */
 async function makeQuick(c: Ctx, r: Recipe) { const o = await byHand(cap(r.name), c, k => k.run(loaf(false, lookOf(r.id)))); if (!o) return; spend(c, r, []); did('kneaded'); finish(c, r, [], o.tone, o.note) }
-const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'pie' ? makePie : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
-const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait']
+const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'jar' ? makeJam : r.form === 'pie' ? makePie : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
+const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait', 'sweetbun', 'steamed', 'flat', 'jam']
 /** Where to go for what is missing. */
-const WHERE: Record<string, string> = { flour: 'Flour comes from wheat, two ears to a sack, at the hopper by Tilly\'s mill.', oats: 'Oats grow between the mill and the village.', sunflower: 'Sunflowers stand round the mill.', poppy: 'Poppies are all over the meadow.', tomato: 'Tomatoes grow in a garden bed. Nettle has the seeds.' }
+const WHERE: Record<string, string> = { get flour() { return valley.has('mill') ? 'Flour comes from wheat, two ears to a sack, at the hopper by Tilly\'s mill.' : 'It takes flour, and there is none to spare. You can send for a sack, at the top of this page.' }, oats: 'Oats grow between the mill and the village.', sunflower: 'Sunflowers stand round the mill.', poppy: 'Poppies are all over the meadow.', tomato: 'Tomatoes grow in a garden bed. Nettle has the seeds.' }
 const awake = (c: Ctx) => !!B.jar && now(c) - B.jar.fed < NAP
 /** The jar by the range. It wants a name, a day, and now and then a spoon of flour; baking with it counts. */
 function jarCard(c: Ctx) {
@@ -75,16 +77,25 @@ function jarCard(c: Ctx) {
   }
   const age = now(c) - j.begun, nap = !awake(c); k.append(el('div', 'h2', esc(j.name)), el('p', 'soft', age < JAR ? `In the jar, thinking. ${age < 8 ? 'A bubble. Possibly two.' : age < 16 ? 'It has begun to smell of apples.' : 'It climbs the glass when nobody looks.'} Ready in ${Math.ceil(JAR - age)} hour${JAR - age > 1 ? 's' : ''}.` : nap ? 'Asleep, under a layer of something. A spoon of flour wakes it.' : `${Math.floor(age / 24)} day${age >= 48 ? 's' : ''} old, and lively.`)); if (nap) { const b = btn(`Feed ${esc(j.name)}`, feed, 'btn'); b.disabled = !has; k.append(b) } return k
 }
+/** The cafe's price, and for as long as the cafe asks it: until the mill turns, flour comes over the hills by the sack. */
+const SACK = 22
+function flourCard(c: Ctx) {
+  const mill = valley.has('mill'), n = flour(c), k = el('div', 'card marigold'); k.append(el('div', 'h2', n ? `${n > 1 ? `${cap(WORD[n] ?? String(n))} sacks` : 'One sack'} of flour left` : 'No flour'), el('p', 'soft', mill ? WHERE.flour + (knows('jam') ? ' Jam does without.' : '') : `Tilly's mill is standing still, so it comes over the hills, ${SACK} petals a sack. A loaf takes two, a tart one.${knows('jam') ? ' Jam does without.' : ''}`)); if (mill) return k
+  const row = el('div', 'row'); for (const q of [1, 3]) { const b = btn(`${q > 1 ? 'Three sacks' : 'A sack'}, ${q * SACK} petals`, () => { if (c.inventory.petals < q * SACK) return; c.inventory.petals -= q * SACK; c.inventory.add('flour', q); c.audio.play('coin'); c.save.write(); openKitchen(c) }, 'btn'); b.disabled = c.inventory.petals < q * SACK; row.append(b) } k.append(row); return k
+}
+/** The range is a range too: whatever else can be done at it has its button here, so that one word at the stove is enough. */
+function alsoHere(c: Ctx) { const row = el('div', 'row'); for (const i of c.interactables) { if (i === spot || i.space !== 'house' || Math.hypot(i.position.x - spot.position.x, i.position.z - spot.position.z) > 1.1) continue; const t = i.prompt(); if (t && /fire|kettle/i.test(t)) row.append(btn(esc(t), () => { c.ui.close('bake'); i.interact() }, 'btn quiet')) } return row }
 /** What is on the table, what could be, and what it would take. */
 export function openKitchen(c: Ctx) {
   const root = el('div', 'col scroll'), pic = (id: string, cls = 'cell') => { const b = btn('<img alt="">', () => {}, cls); lazyIcon(b.querySelector('img')!, id); b.dataset.cat = c.items.get(id).category; b.title = c.items.get(id).name; b.setAttribute('aria-label', b.title); return b }
   for (const d of B.doughs) { const r = recipe(d.r)!, ok = ready(c, d), left = (r.prove ?? 0) - (now(c) - d.at), k = el('div', 'card marigold'); k.append(el('div', 'h2', `${d.n ? `${cap(WORD[d.n])} times ${r.name}` : cap(r.name)}, under a cloth`), el('p', 'soft', ok ? 'It has doubled, and is looking out from under the edge.' : left > 1 ? 'Rising. More than an hour yet. Go and do something else.' : 'Rising. Less than an hour yet.')); if (ok) { const b = btn('Shape it and bake it', () => { c.ui.close('bake'); void finishLoaf(c, d) }, 'btn main'); b.dataset.focus = ''; const row = el('div', 'row'); row.append(b); if (B.last[d.r]) row.append(btn('Bake it like last time', () => bakeAgain(c, d), 'btn')); k.append(row) } root.append(k) }
   let nuts: string[] = []; const locked: HTMLElement[] = []
-  root.append(jarCard(c))
+  if (flour(c) < (valley.has('mill') ? 2 : 6)) root.append(flourCard(c)); if (B.jar || flour(c)) root.append(jarCard(c))
+  const now_ = (r: Recipe) => knows(r.id) && enough(c, r) && (!r.fill || !!fruits(c, r).length)
   const wanted = (r: Recipe) => B.order?.r === r.id && knows(r.id)
-  for (const r of RECIPES.filter(q => CAN.includes(q.id)).sort((a, b) => +wanted(b) - +wanted(a))) {
+  for (const r of RECIPES.filter(q => CAN.includes(q.id)).sort((a, b) => +wanted(b) - +wanted(a) || +now_(b) - +now_(a))) {
     if (!knows(r.id)) { if (r.id !== 'walnutbread') { const q = el('div', 'card'); q.append(el('div', 'h2', `${cap(r.name)}, not yet`), el('p', 'soft', esc(r.how) + (r.after ? ` (${Math.min(B.sold, r.after)} of ${r.after})` : ''))); if (r.id !== 'sourdough') locked.push(q) } continue } const k = el('div', wanted(r) ? 'card marigold' : 'card'), ok = enough(c, r), fr = fruits(c, r), needs = Object.entries(r.needs).map(([i, n]) => `${n * many(r)} ${c.items.get(i).name.toLowerCase()} <span class="soft">(${count(c, i)} in the bag)</span>`)
-    const im = el('img') as HTMLImageElement; im.alt = ''; im.style.cssText = 'float:right;width:112px;height:112px;margin:-6px -4px 0 8px'; lazyIcon(im, encode(r.id, r.fill ? [fr[0] ?? (r.fill.only ? 'walnut' : 'plum')] : [], 'g')); k.append(im, el('div', 'h2', cap(r.id === 'tart' ? 'fruit tart' : r.id === 'walnutbread' ? 'nut bread' : r.name)), el('p', wanted(r) ? '' : 'soft', wanted(r) ? `<b>${esc(body(B.order!.who)?.v.name ?? 'Somebody')} asked for ${B.order!.n > 1 ? `${WORD[B.order!.n]} of these` : 'this'}, by ${weekday(B.order!.day)}.</b>` : esc(r.desc)), el('p', '', needs.join(', ') + (r.fill ? `, and ${r.fill.each * many(r)} ${most(r) > 1 ? 'of one fruit, or of two together' : `of any one ${r.fill.only ? 'nut' : 'fruit'}`}` : '')))
+    const im = el('img') as HTMLImageElement; im.alt = ''; im.style.cssText = 'float:right;width:112px;height:112px;margin:-6px -4px 0 8px'; lazyIcon(im, encode(r.id, r.fill ? [fr[0] ?? (r.fill.only ? 'walnut' : 'plum')] : [], 'g')); k.append(im, el('div', 'h2', cap(r.id === 'tart' ? 'fruit tart' : r.id === 'walnutbread' ? 'nut bread' : r.name)), el('p', wanted(r) ? '' : 'soft', wanted(r) ? `<b>${esc(body(B.order!.who)?.v.name ?? 'Somebody')} asked for ${B.order!.n > 1 ? `${WORD[B.order!.n]} of these` : 'this'}, by ${weekday(B.order!.day)}.</b>` : esc(r.desc)), el('p', '', needs.join(', ') + (r.fill ? `${needs.length ? ', and ' : ''}${r.fill.each * many(r)} ${most(r) > 1 ? 'of one fruit, or of two together' : `of any one ${r.fill.only ? 'nut' : 'fruit'}`}` : '')))
     if (!r.fill && r.id !== 'country') { const asleep = r.id === 'sourdough' && !awake(c), b = btn(asleep ? B.jar ? `${esc(B.jar.name)} is asleep` : 'It needs a starter first' : r.prove ? 'Make the dough' : 'Make it now', () => start(c, r, []), 'btn main'); b.disabled = !ok || asleep; k.append(b) }
     else if (r.id === 'country') { nuts = knows('walnutbread') ? [] : fruits(c, recipe('walnutbread')!); const row = el('div', 'row'); const b = btn('Make the dough', () => start(c, r, []), 'btn main'); b.disabled = !ok; if (ok) b.dataset.focus ??= ''; row.append(b); for (const id of nuts) { const q = btn(`What if ${esc(c.items.get(id).name.toLowerCase())}s went in?`, () => start(c, recipe('walnutbread')!, [id]), 'btn'); q.disabled = !ok; row.append(q) } k.append(row) }
     else { const g = el('div', 'grid'); for (const id of fr) { const b = pic(id); b.dataset.id = id; b.append(el('span', 'n', String(c.inventory.count(id)))); b.disabled = !ok; b.onclick = () => start(c, r, [id]); if (best(id)) b.dataset.r = '1'; g.append(b) } if (most(r) > 1 && fr.length && ok) {
@@ -95,10 +106,10 @@ export function openKitchen(c: Ctx) {
       k.append(fr.length ? el('p', '', ok ? 'Which?' : 'The fruit is here. The flour is not.') : el('p', 'soft', r.fill!.only ? 'Hazels grow along the forest edge.' : 'Plums and apples hang in the orchard trees; berries in the hedges.'), g) }
     if (!ok) k.append(el('p', 'soft', Object.entries(r.needs).filter(([i, n]) => count(c, i) < n * many(r)).map(([i]) => WHERE[i] ?? '').join(' '))); if (B.made[r.id]) k.append(trayRow(c, r, r.id === 'sourdough' && !awake(c))); root.append(k)
   }
-  root.append(...locked)
+  if (!B.jar && !flour(c)) root.append(jarCard(c)); const also = alsoHere(c); if (also.childElementCount) root.append(also); root.append(...locked)
   c.ui.open({ id: 'bake', title: 'Baking', element: root, width: 'narrow', side: 'right' })
 }
-/** The range says "Bake something" when there is something to do it with; its own fire and kettle come first when there is not. */
+/** The range always says "Bake something": a stove that says nothing is a stove with nothing in it (a blind player gave up here). What is missing is on the page. */
 export function kitchenTick(c: Ctx) {
   if (B.jar && now(c) - B.jar.begun >= JAR && learn('sourdough')) c.ui.toast(`${B.jar.name} has reached the top of the jar`, { title: 'You can bake sourdough', icon: 'bk_sourdough.g', kind: 'good' })
   if (c.space.id !== 'house') return; const p = home.items.find(q => q.id === 'range' && !home.lifted.has(q.u)); showBowl(c, p); const k = p ? null : room('kitchen'); /* no range: the middle of the kitchen will do, on a camping stove nobody mentions */ if (p) { const [x, z] = toWorld(p, 0, 0); spot.position.set(x, p.y, z) } else spot.position.set((k!.x0 + k!.x1) / 2, 0, (k!.z0 + k!.z1) / 2); if (!c.interactables.has(spot)) c.interactables.add(spot)
@@ -112,5 +123,5 @@ function crock() {
 }
 function showBowl(c: Ctx, p: (typeof home.items)[number] | undefined) { const on = !!p && B.doughs.length > 0; if (!on) { if (bowl) bowl.visible = false; return } if (!bowl) c.space.scene.add(bowl = crock()); else if (bowl.parent !== c.space.scene) c.space.scene.add(bowl); const e = ext(p!), [x, z] = toWorld(p!, e.hx - 0.3, 0.02); bowl.visible = true; bowl.position.set(x, p!.y + e.h, z); bowl.rotation.y = p!.r }
 let ctx: Ctx
-export const spot: Interactable = { space: 'house', position: new THREE.Vector3(0, -99, 0), radius: 1.75, priority: 0.32, prompt: () => busy || oven.loaf ? null : B.doughs.some(d => ready(ctx, d)) ? 'See to the dough' : flour(ctx) ? 'Bake something' : B.doughs.length ? 'Look at the dough' : null, interact: () => openKitchen(ctx) }
+export const spot: Interactable = { space: 'house', position: new THREE.Vector3(0, -99, 0), radius: 1.75, priority: 0.32, prompt: () => busy || oven.loaf ? null : B.doughs.some(d => ready(ctx, d)) ? 'See to the dough' : B.doughs.length && !flour(ctx) ? 'Look at the dough' : 'Bake something', interact: () => openKitchen(ctx) }
 export const setupKitchen = (c: Ctx) => { ctx = c }

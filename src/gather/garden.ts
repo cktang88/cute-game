@@ -15,7 +15,7 @@ import { GROW, growOf, kindOf, stageModel } from './plants.ts'
 import { grove, replant, seedOf, TREES, treeMatrix, treeShape, type Standing } from './orchard.ts'
 import { bakeShadows, fixed, updateFixed, spreadOut } from './lod.ts'
 import { bedModel, BH, BL, BW, buttModel, fenceModel, gateModel, pegsModel, shedModel, signModel, soilModel, STANDS } from './props.ts'
-import { after, burst, busy, chipBurst, collect, contact, ease, glint, note, ringPop, sound, tween } from './fx.ts'
+import { after, burst, busy, chipBurst, collect, contact, ease, glint, hands, note, ringPop, sound, tween } from './fx.ts'
 import { dropFruit, extraGlints } from './wild.ts'
 import { isDark, nightFlowers, nightWithin, opening } from './dusk.ts'
 import { trug } from './trug.ts'
@@ -206,7 +206,7 @@ function choose() {
   // still mouse, still hero: still the same square, whatever the camera does
   if (!point.fresh && target && open(target) && (pointed || target.pull || jobs.length || modeOf(target)) && away(target) < (pointed ? FAR + 0.6 : 2.7)) return
   const p = point.mode === 'none' ? null : hit(point.ray, point.mode === 'centre' ? 2.9 /* past the hero's ears the middle of the view lands on the next bed along: the one in front of you comes first */ : FAR); if (p) { target = p; pointed = true; return } pointed = false; let best: Plot | null = null, bs = -9
-  for (const q of plots) { if (q.tree || !owned[q.bed]) continue; const d = away(q); if (d > 2.15 || brush && (d > 1.65 /* one side of the bed, not both */ || modeOf(q) !== brush) || !modeOf(q)) continue; const t = toward(q.x, q.z), v = -d + t * 0.9 - (t < -0.35 ? 1 : 0) + (q === target ? 0.2 : 0) + (habit && ctx.time < worked + 8 && modeOf(q) === habit ? 0.7 /* the next one along, never the one behind the nearest */ : 0); if (v > bs) { bs = v; best = q } }
+  hands.worked = worked; const far = ctx.time < worked + 8 ? 2.6 /* the far corner too, once you are at it */ : 2.15; for (const q of plots) { if (q.tree || !owned[q.bed]) continue; const d = away(q); if (d > (modeOf(q) === habit ? far : 2.15) || brush && (d > 1.65 /* one side of the bed, not both */ || modeOf(q) !== brush) || !modeOf(q)) continue; const t = toward(q.x, q.z), v = -d + t * 0.9 - (t < -0.35 ? 1 : 0) + (q === target ? 0.2 : 0) + (habit && ctx.time < worked + 8 && modeOf(q) === habit ? 0.7 /* the next one along, never the one behind the nearest */ : 0); if (v > bs) { bs = v; best = q } }
   target = best
 }
 

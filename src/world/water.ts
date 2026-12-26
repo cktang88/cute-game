@@ -29,7 +29,7 @@ uniform float uTide, uTime;
 #endif
 void main(){ vec4 w = modelMatrix * vec4(position, 1.);
 #ifdef WIDE
-w.y += (uTide + .055 * sin(uTime * .62 + w.x * .045) * step(w.z, 560.)) * aFlow.w;
+w.y += (uTide + .055 * sin(uTime * .62 + w.x * .045) * step(w.z, 768.)) * aFlow.w;
 #endif
  vP = w.xyz; vFlow = aFlow; vMir = uMirrorMat * w; vec4 v = viewMatrix * w; vZ = -v.z; gl_Position = projectionMatrix * v; }`
 const frag = /* glsl */`precision highp sampler2DArray;
@@ -43,7 +43,7 @@ vec4 W(vec2 uv){ return texture(uDetail, vec3(uv, 5.)); }
 vec4 flowing(vec2 p, vec2 v, float s, float per){ float a = fract(uTime / per), b = fract(a + .5), k = abs(a * 2. - 1.); return mix(W((p - v * a * per) * s), W((p - v * b * per) * s + .37), k); }
 void main(){
   #ifdef WIDE
-  vec2 p = vP.xz; float bed = max(abs(p.x), abs(p.y)) < 511. ? textureLod(uHeight, p / ${WIDE_SIZE}. + .5, 0.).r : -9., dep = vP.y - bed;
+  vec2 p = vP.xz; float bed = max(abs(p.x), abs(p.y)) < ${WIDE_SIZE / 2 - 1}. ? textureLod(uHeight, p / ${WIDE_SIZE}. + .5, 0.).r : -9., dep = vP.y - bed;
   #else
   vec2 p = vP.xz; float bed = LEVEL > 1. ? LEVEL - .5 - vFlow.w : (abs(p.x) < 255. && abs(p.y) < 255. ? textureLod(uHeight, p / ${WORLD_SIZE}. + .5, 0.).r : -1.2), dep = LEVEL - bed;
   #endif
@@ -58,7 +58,7 @@ void main(){
   // the open sea: swell, and lines of surf that follow the bottom in, steepen, break and run out as lace
   float sea = vFlow.w, surf = 0., crest = 0.; if (sea > .01){
     vec2 q = p + (W(p * .006).xy - .5) * 26.; g += (vec2(.25, 1.) * cos(dot(q, vec2(.045, .19)) + uTime * .8) * .055 + vec2(-.5, .9) * cos(dot(q, vec2(-.13, .24)) + uTime * 1.05) * .045 + vec2(.8, .5) * cos(dot(q, vec2(.33, .21)) + uTime * 1.5) * .03) * sea * exp(-dist * .004) * smoothstep(.2, 2., dep);
-    if (dep < 2.4 && dep > -.2 && max(abs(p.x), abs(p.y)) < 500.){
+    if (dep < 2.4 && dep > -.2 && max(abs(p.x), abs(p.y)) < ${WIDE_SIZE / 2 - 12}.){
       vec2 bg = vec2(textureLod(uHeight, (p + vec2(8., 0.)) / ${WIDE_SIZE}. + .5, 0.).r - textureLod(uHeight, (p - vec2(8., 0.)) / ${WIDE_SIZE}. + .5, 0.).r, textureLod(uHeight, (p + vec2(0., 8.)) / ${WIDE_SIZE}. + .5, 0.).r - textureLod(uHeight, (p - vec2(0., 8.)) / ${WIDE_SIZE}. + .5, 0.).r) / 16.; float steep = length(bg); vec2 up = bg / max(steep, .004);
       float ph = dep * 1.75 + uTime * .105 + (W(p * .0065 + .2).z - .5) * 1.1 + (W(p * .031).z - .5) * .22, id = floor(ph), x = ph - id; float str = smoothstep(.30, .62, W(vec2(dot(p, vec2(up.y, -up.x)) * .006 + id * .37, id * .21)).z) * smoothstep(.006, .026, steep), size = smoothstep(.05, .35, dep) * smoothstep(2.2, 1., dep);
       crest = exp(-x * x * 90.) + exp(-(1. - x) * (1. - x) * 160.); g -= up * (exp(-(1. - x) * (1. - x) * 60.) * .55 - exp(-x * x * 40.) * .22) * str * size * sea;
@@ -106,6 +106,7 @@ void main(){
   float fo = edge * (.45 + .75 * lace) + band * lace; fo += smoothstep(.62, 1.25, lace + ns * .5) * smoothstep(.5, 2.2, sp) * .55 * smoothstep(1.6, .3, dep + (ns - .5)); fo += rf * .22;
   if (LEVEL < 1.) { vec2 fq = p - uFallsAt.xz; float fx = max(abs(dot(fq, vec2(.944, .33))) - 5.5, 0.), fz = dot(fq, vec2(-.33, .944)); fo += exp(-length(vec2(fx, fz)) * .34) * (.75 + 1.1 * lace); } if (LEVEL < 1.) fo += exp(-fall * .20) * (.45 + 1.2 * lace) + exp(-fall * .13) * smoothstep(.50, .70, W((p - uFallsAt.xz) * .045 / (1. + fall * .02) - normalize(p - uFallsAt.xz + 1e-3) * uTime * .035).z + (ns - .5) * .5) * .7; else { fo += vFlow.z * (LEVEL < 20. ? .55 + 1.3 * lace : smoothstep(.25, .95, lace) * .6); float lp = dot(p - vec2(133.2, -125.4), vec2(-.33, .944)); if (abs(dot(p - vec2(133.2, -125.4), vec2(.944, .33))) < 8. && lp > -4.6 + (ns - .5) * 1.6) discard; } // the falls' own sheet takes over before the brink
   #ifdef WIDE
+  if (p.y > 256. && vP.y < .2) fo *= .10; // the marsh is still: no surf at its edges
   fo = mix(fo * smoothstep(1.6, .4, dep), surf, sea);
   #endif
   fo = clamp(fo, 0., 1.) * smoothstep(-.02, .03, dep); col = mix(col, vec3(.80, .86, .88) * (sky * .95 + sunE * max(uKeyDir.y * .8 + .12, .16)), fo * .9);
@@ -134,7 +135,10 @@ export function createWater(ctx: Ctx) {
     const m = new THREE.Mesh(g, material(l)); m.renderOrder = -100; m.name = 'water'; m.userData.noReflect = true; m.matrixAutoUpdate = false
     m.onBeforeRender = () => frame.copy?.(); ctx.spaces.world.scene.add(m); waterMeshes.push(m)
   }
-  if (WIDE) { const mat = wideMaterial(); for (const m of wideWaterMeshes(ctx, () => mat)) { m.onBeforeRender = () => frame.copy?.(); waterMeshes.push(m) } }
+}
+/** Sea, streams and pools of the outer lands: a loading step of its own. */
+export function createWideWater(ctx: Ctx) {
+  const mat = wideMaterial(); for (const m of wideWaterMeshes(ctx, () => mat)) { m.onBeforeRender = () => frame.copy?.(); waterMeshes.push(m) }
 }
 let rk = 0; const lastP = new THREE.Vector2(1e9, 0)
 /** Drop a ring on the water. Used by feet, fish, thrown things. */

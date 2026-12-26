@@ -1,4 +1,7 @@
 /** The house: interior, light, furniture and decorating. */
+import { BOWL, TANK, makeTank } from '../fish/tank.ts'
+import { jewelLight } from '../shop/jewelry/gems.ts'
+import { jewelLightOverride } from '../shop/jewelry/model.ts'
 import * as THREE from 'three'
 import type { Ctx, System } from '../core/types.ts'
 import { HU } from './mats.ts'
@@ -6,7 +9,7 @@ import { FURN } from './items/index.ts'
 import { ROOMS, SPOTS, away, houseGround, inRoom, owned, planChanged, room, roomAt, type Room, type RoomId } from './plan.ts'
 import { ceilAt } from './shell.ts'
 import { air, airLight, buildOutside, clockLight, outsideLight, sampleAt, state, sun, sunCol, zoneNow } from './light.ts'
-import { STYLES, restyle, style, type StyleId, LIVE, SHELL, batches, flameMat, home, model, openZone, optsFor, own, refresh, shell, type Placed } from './home.ts'
+import { STYLES, restyle, style, type StyleId, LIVE, SHELL, batches, flameMat, home, model, openZone, optsFor, own, refresh, shell, type Placed, trayDetail } from './home.ts'
 import { Build } from './geo.ts'
 import { giftFor, startFor } from './starts.ts'
 import { why } from './place.ts'
@@ -87,6 +90,8 @@ function keys() { for (const g of [board, post]) if (g) { g.removeFromParent(); 
 /** Where the animal meets the floor: a soft dark pool the big shadow map is too coarse to draw. */
 const blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, vertexShader: 'varying vec2 v; void main(){ v=position.xz/.42; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ float d=length(v); gl_FragColor=vec4(.09,.045,.03,.62*pow(max(0.,1.-d),1.4)); }' })); blob.renderOrder = 1
 /** The sun as it stands now, over the rooms there are. */
+/** Gold lit for a market at noon is a lamp in a room. The shop puts it back every frame. */
+const INDOORS = 0.42
 function aimSun() { const { cx, cz, hw } = fit; key.target.position.set(cx, 0, cz); key.position.copy(key.target.position).addScaledVector(sun, 40); const c = key.shadow.camera; if (c.right !== hw) { c.left = -hw; c.right = hw; c.top = hw; c.bottom = -hw; c.near = 5; c.far = 80; c.updateProjectionMatrix() } key.color.copy(sunCol); key.intensity = state.sunI }
 export const houseSystem: System = {
   name: 'house',
@@ -95,8 +100,8 @@ export const houseSystem: System = {
     // under a sloping roof the view stops at the rafters, unless you are looking down from above on purpose
     const sp = ctx.spaces.house, floor = sp.groundAt.bind(sp); sp.groundAt = (x, z, y) => { if (y !== undefined && y < 50 && ctx.cam.pitch < 0.62) { const r = roomAt(x, z); if (r && (r.ceil === 'slope' || r.ceil === 'vault') && y > ceilAt(r, z, x) - 0.22) return -Infinity } return floor(x, z, y) }
     key = new THREE.DirectionalLight('#fff', 4); key.castShadow = ctx.quality !== 'low' || true; const ms = ctx.quality === 'high' ? 4096 : ctx.quality === 'medium' ? 2048 : 1024; key.shadow.mapSize.set(ms, ms); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.045; key.shadow.radius = 2.5; s.add(key, key.target, blob); hemi = new THREE.HemisphereLight('#fff', '#a58a70', 1); s.add(hemi); lamp = new THREE.PointLight('#ffc58a', 0, 6, 2); s.add(lamp)
-    s.onBeforeRender = (_r, _s, cam) => { HU.uHouse.value = 1; if (!home.ready) return; if (taking.on) { apply(0); for (const v of HU.uCut.value) v.w = 0; HU.uAsideK.value.set(0, 0, 0); HU.uCeil.value = 0; look(cam, roomAt(cam.position.x, cam.position.z) ?? focusRoom, zoneNow()); hide(); return } target(cam); { const f = stage.on ? stage.at : decor.on ? decor.target : home.ctx.player.position; stepAside(cam.position, f, zoneNow(), style.id, stage.on) } if (lastCam.distanceToSquared(cam.position) > 2.2) apply(9); look(cam, focusRoom, zoneNow()); hide(); lastCam.copy(cam.position) }; s.onAfterRender = () => { HU.uHouse.value = 0 }
-    ctx.items.register([...FURN.values()].map(f => ({ id: f.id, name: f.name, category: ['Paintings', 'Curios', 'Plants', 'Textiles', 'Rugs'].includes(f.group) || f.kind === 'small' ? 'decor' as const : 'furniture' as const, desc: f.desc, value: f.price, rarity: (f.price > 300 ? 3 : f.price > 150 ? 2 : f.price > 60 ? 1 : 0) as 0 | 1 | 2 | 3, color: '#b98a57', tags: ['house', f.group.toLowerCase(), f.col.toLowerCase()].filter(Boolean), build: () => { const b = new Build(); f.build(b, optsFor(f, {})); const g = b.done(); g.scale.setScalar(f.k ?? 1); g.userData.front = true; if (f.group === 'Paintings') g.userData.inks = 5; if (f.group === 'Paintings' || /^(gem-cabinet|midnight-bookcase)$/.test(f.id)) g.userData.clear = true; if (f.id.startsWith('plate-') && f.group === 'Paintings') g.userData.sheet = true; return g } })))
+    s.onBeforeRender = (_r, _s, cam) => { HU.uHouse.value = 1; if (jewelLight.value > INDOORS) jewelLightOverride(INDOORS); trayDetail(cam); if (!home.ready) return; if (taking.on) { apply(0); for (const v of HU.uCut.value) v.w = 0; HU.uAsideK.value.set(0, 0, 0); HU.uCeil.value = 0; look(cam, roomAt(cam.position.x, cam.position.z) ?? focusRoom, zoneNow()); hide(); return } target(cam); { const f = stage.on ? stage.at : decor.on ? decor.target : home.ctx.player.position; stepAside(cam.position, f, zoneNow(), style.id, stage.on) } if (lastCam.distanceToSquared(cam.position) > 2.2) apply(9); look(cam, focusRoom, zoneNow()); hide(); lastCam.copy(cam.position) }; s.onAfterRender = () => { HU.uHouse.value = 0 }
+    ctx.items.register([...FURN.values()].map(f => ({ id: f.id, name: f.name, category: ['Paintings', 'Curios', 'Plants', 'Textiles', 'Rugs'].includes(f.group) || f.kind === 'small' ? 'decor' as const : 'furniture' as const, desc: f.desc, value: f.price, rarity: (f.price > 300 ? 3 : f.price > 150 ? 2 : f.price > 60 ? 1 : 0) as 0 | 1 | 2 | 3, color: '#b98a57', tags: ['house', f.group.toLowerCase(), f.col.toLowerCase()].filter(Boolean), build: () => { const b = new Build(); f.build(b, optsFor(f, {})); const g = b.done(); g.scale.setScalar(f.k ?? 1); g.userData.front = true; if (f.tank) { const t = makeTank(f.tank === 'bowl' ? ['fish-perch', 'fish-golden'] : ['fish-perch', 'fish-golden', 'fish-rudd', 'fish-tench'], f.tank === 'bowl' ? BOWL : TANK, 3); t.tick(0.02); g.add(t.group) } if (f.group === 'Paintings') g.userData.inks = 5; if (f.group === 'Paintings' || /^(gem-cabinet|midnight-bookcase|jewel-vitrine|fish-tank|fish-bowl)$/.test(f.id)) g.userData.clear = true; if (f.id.startsWith('plate-') && f.group === 'Paintings') g.userData.sheet = true; return g } })))
     startFor('bramble')
     ctx.save.slice('house', {
       save: () => ({ v: 1, style: style.id, chosen: home.chosen, known: home.known, dye: home.dye, items: home.items.filter(p => p.room !== 'lighthouse').map(p => ({ ...p, x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), r: +p.r.toFixed(4) })), next: home.next, owned: [...owned].filter(r => r !== 'lighthouse'), looks: home.looks, snaps, oven: oven.loaf, sets: home.sets, pics: home.pics }),

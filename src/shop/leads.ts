@@ -1,4 +1,5 @@
 /** What there is to do, where it starts and what comes next, for everything the shop stream tells (docs/refs/guidance.md). Steps and places are read off the story itself; all that is kept is the day each letter came. */
+import { nestAt } from '../explore/state.ts'
 import type { Ctx } from '../core/types.ts'
 import { leads, type LeadStatus, type Spot, type Step } from '../core/leads.ts'
 import { valley, type Work } from '../core/valley.ts'
@@ -14,17 +15,27 @@ import { body } from './folk.ts'
 import { decode } from './jewelry/spec.ts'
 import { BOX } from './opening.ts'
 import { PEOPLE } from './people/index.ts'
-import { rolling, S } from './state.ts'
+import { did, rolling, S } from './state.ts'
+import { FIRST, firstRoom } from '../house/rooms.ts'
+import { room, SPOTS, type RoomId } from '../house/plan.ts'
 import { STALL } from './trade.ts'
 import { BOARD, WANTS } from './wants.ts'
+import { talking } from './talk.ts'
 import { eveningOn } from './evening.ts'
 import { lostDue, SHEETS, TREE } from './lost.ts'
 import { LETTER } from './people/lost.ts'
 import { BEARING, BELL, FOUNT, hear, MILL, WHEEL } from './works.ts'
 
 let c: Ctx
+/** In front of a neighbour who is indoors: from when they are out again. */
+const HOUR = (h: number) => `${Math.floor(h)}:${h % 1 ? String(Math.round(h % 1 * 60)).padStart(2, '0') : '00'}`
+const out = (id: string): string | undefined => { const b = body(id); if (!b.inside) return; const h = c.clock.hour, s = b.v.day.filter(q => q.do !== 'home' && q.at !== 'home'), n = s.find(q => q.h > h) ?? s[0]; return n && n.h > 0 ? `after ${HOUR(n.h)}` : undefined }
+/** A room of the house, for a mark that leads right into it. */
+const inside = (id: RoomId, r = 0): Spot => { const q = room(id); return { x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2, space: 'house', ...(r ? { r } : {}) } }
+/** What the next room at home still wants, while it cannot be paid for. */
+const lacking = () => { const n = FIRST - c.inventory.petals; return firstRoom() && n > 0 ? `${n} petals short. The stall, a notice, or Nettle.` : undefined }
 const poi = (id: string, r = 0): Spot => { const p = POIS.find(q => q.id === id)!; return r ? { x: p.x, z: p.z, r } : { x: p.x, z: p.z } }
-const BRIDGE = { x: 60.5, z: 12.5 }, NEST = { x: 32.5, z: 88.6 }, HOME = { x: -8, z: 62 }, bench = { x: BOX.x, z: BOX.z }, board = { x: BOARD.x, z: BOARD.z }, stall = { x: STALL.x, z: STALL.z }
+const BRIDGE = { x: 60.5, z: 12.5 }, NEST = nestAt, HOME = { x: -8, z: 62 }, bench = { x: BOX.x, z: BOX.z }, board = { x: BOARD.x, z: BOARD.z }, stall = { x: STALL.x, z: STALL.z }
 /** Where the river left the planks, as explore numbers them. */
 const PLANKS = [{ x: 53.2, z: 39.6 }, { x: 34.2, z: 68 }, { x: 37.3, z: 87.4 }]
 /** Somebody who walks about: to the nearest two metres, so that the maps are not redrawn all day. Indoors, their door. */
@@ -38,22 +49,25 @@ const tally = (k: string) => explored.tally[k] ?? 0
 /** The nearest end of the nearest lane that is still dark. */
 const darkLane = (): Spot => { const P = c.player.position; let b: Spot = HOME, d = 1e9; for (const l of Object.values(lanes)) if (!l.lit) for (const [x, z] of [l.from, l.to]) { const q = Math.hypot(P.x - x, P.z - z); if (q < d) { d = q; b = { x, z } } } return b }
 
+const slept = () => S.did.includes('slept')
 interface Plot { id: string; title: string; who: string; letter?: string; main?: boolean; /** its letter may be sent */ due(): boolean; begun(): boolean; done(): boolean; at(): Spot | null; steps(): Step[]; /** does not wait for a morning */ now?: true }
 /** In the order they are sent. */
 const PLOT: Plot[] = [
   { id: 'evening', title: 'The Long Evening', who: 'Tilly', main: true, now: true, letter: 'The lanterns go up on the green tonight. Come when they are lit, after half past six. I will be there early. I am always early.', due: () => gone('circlet') && ready(c) === 'evening', begun: () => false, done: () => gone('evening'), at: () => FOUNT,
     steps: () => [{ text: 'Go to the green after 18:30', done: false }] },
   { id: 'kettle', title: 'A letter from Ansel', who: 'Dorrit', main: true, now: true, letter: 'I\'ve got a letter for you, and it\'s from *him*, and I haven\'t held it up to the light. I haven\'t. Come and find me and I\'ll put it in your hand.', due: () => gone('evening') && ready(c) === 'kettle', begun: () => !!S.ansel, done: () => gone('kettle'), at: () => HOME,
-    steps: () => [{ text: 'Get the letter from Dorrit', done: !!S.ansel, at: at('dorrit') }, { text: 'Put the kettle on at home', done: false, at: HOME }] },
+    steps: () => [{ text: 'Get the letter from Dorrit', count: S.ansel ? undefined : out('dorrit'), done: !!S.ansel, at: at('dorrit') }, { text: 'Put the kettle on at home', done: false, at: HOME }] },
   { id: 'lost', title: 'Barnaby has not come home', who: 'Bettony', main: true, now: true, letter: LETTER, due: () => lostDue() && !eveningOn() && ready(c) !== 'evening' && ready(c) !== 'kettle', begun: () => S.mail.lost !== undefined && (S.lost.pages.length > 0 || S.lost.found), done: () => valley.has('lost'), at: () => S.lost.found ? BRIDGE : S.lost.pages.length > 3 ? { ...TREE, r: 30 } : SHEETS[0],
     steps: () => { const l = S.lost, next = SHEETS.findIndex((_, i) => !l.pages.includes(i)); return [{ text: 'Look for Barnaby at the Terraces', done: l.pages.includes(0) || l.pages.length > 1, at: { ...SHEETS[0], r: 8 } }, { text: 'Follow the pages of his poem', count: `${l.pages.length} of 4`, done: next < 0, at: next < 0 ? null : { ...SHEETS[next], r: 12 } }, { text: 'Find him at the Fallen Giant', done: l.found, at: { ...TREE, r: 16 } }, { text: 'Walk him slowly to the bridge', done: false, at: BRIDGE }] } },
+  { id: 'home', title: 'Your own front door', who: 'Dorrit', now: true, letter: 'The letterbox by your gate, that\'s yours, and when there\'s something in it I put the flag up, so if you see the flag, that was me.\nHave you been in your house yet? It gets dark, and you\'ve got a bed. You lie down in it and then it\'s morning. I timed it, it takes no time at all.\nAnd if you get in and it isn\'t the one you wanted, there are four, and they\'re all yours, I\'ve got four addresses for you. There\'s a post by the gate that changes them over. I just knock at whichever one it is.', due: () => c.clock.day < 3 && !slept() && S.opening >= 1 && c.clock.hour > 17.5, begun: () => false, done: slept, at: () => HOME,
+    steps: () => [{ text: 'Go in at your front door', done: S.did.includes('indoors'), at: HOME }, { text: 'Sleep in your bed', done: false, at: inside('bedroom') }] },
   { id: 'footbridge', title: 'A bridge with no middle', who: 'Dorrit', main: true, letter: 'The little bridge by the lake has lost its middle, so your post goes the long way round, eleven minutes each way.\nThe planks went down the river and got stuck. There\'s one in the willow roots, and one in the reeds, and one right down by the big bridge, I go past them every single day.\nIf you pulled them out and carried them up to the bridge they\'d fit. I\'m nearly sure they\'d fit.', due: () => S.opening >= 2 || rolling(), begun: () => S.known.includes('footbridge') || PLANKS.some((_, i) => found.has('fb-' + i)), done: () => valley.has('footbridge'), at: () => BRIDGE,
     steps: () => { const laid = [0, 1, 2].filter(i => (explored.tally['fb-laid'] ?? 0) >> i & 1).length, next = PLANKS.findIndex((_, i) => !found.has('fb-' + i) && !((explored.tally['fb-laid'] ?? 0) >> i & 1)), n = PLANKS.filter((_, i) => found.has('fb-' + i) || (explored.tally['fb-laid'] ?? 0) >> i & 1).length
       return [{ text: 'Pull planks from the river bank', count: `${n} of 3`, done: n === 3, at: next < 0 ? null : { ...PLANKS[next], r: 9 } }, { text: 'Lay the planks in the bridge', count: `${laid} of 3`, done: laid === 3, at: BRIDGE }, { text: 'Talk to Marlow on the bridge', done: false, at: BRIDGE }] } },
   { id: 'order-osric', title: 'Ansel\'s order book', who: 'Bettony', main: true, letter: 'There\'s a bit of paper on the notice board with your house on it, pet, underneath the other three. It\'s Ansel\'s writing. Did anybody take it down? They did not.\nGo and have a look, it\'s on the green.', due: () => rolling(), begun: () => gone('paper'), done: () => gone('osric'), at: () => board,
-    steps: (): Step[] => [{ text: 'Look under the notices', done: gone('paper'), at: board }, ...(!gone('paper') ? [] : [{ text: 'Take the key from the nest', done: gone('key'), at: { ...NEST, r: 6 } },
-      ...(!gone('key') ? [] : [S.tale.tin ? { text: 'Look for a tin in the new room', done: gone('tin'), at: HOME } : { text: 'Open one more room at home', done: gone('tin'), at: HOME }]),
-      ...(!gone('tin') ? [] : [{ text: 'Find a moonstone', done: has('moonstone') || made(silver), at: ((p): Spot => ({ x: p.x, z: p.z, r: 40 }))(POIS.find(p => p.name === where()) ?? HOME) }, { text: 'Set it in silver, to hang up', done: made(silver), at: bench }, { text: 'Give it to Osric on the pier', done: false, at: at('osric') }])])] },
+    steps: (): Step[] => [{ text: 'Look under the notices', done: gone('paper'), at: board }, ...(!gone('paper') ? [] : [{ text: 'Take the key from the nest', done: gone('key'), at: NEST },
+      ...(!gone('key') ? [] : [S.tale.tin ? { text: 'Look for a tin in the new room', done: gone('tin'), at: inside(S.tale.tin as RoomId) } : { text: 'Open one more room at home', done: gone('tin'), at: { ...SPOTS.cellarDoor, space: 'house' }, short: lacking() }]),
+      ...(!gone('tin') ? [] : [{ text: 'Find a moonstone', done: has('moonstone') || made(silver), at: ((p): Spot => ({ x: p.x, z: p.z, r: 40 }))(POIS.find(p => p.name === where()) ?? HOME) }, { text: 'Set it in silver, to hang up', done: made(silver), at: bench }, { text: 'Give it to Osric', count: out('osric'), done: false, at: at('osric') }])])] },
   { id: 'order-nettle', title: 'A ring in jade', who: 'Nettle', main: true, letter: 'I hear that book of his has turned up. If there\'s a page in it with my name on, I never ordered anything.\nIt was jade. It\'s in the hill, at Glimmer Grotto, behind the big crystal, and it won\'t come out for being hit. He used to play it the notes.', due: () => gone('osric') && (ready(c) === 'jade' || gone('jade')), begun: () => gone('jade'), done: () => gone('ring'), at: () => poi('grotto'),
     steps: () => [{ text: 'Play the Grotto its own notes', done: gone('jade'), at: poi('grotto') }, ...(!gone('jade') ? [] : [{ text: 'Make a ring with the jade', done: made(isRing), at: bench }, { text: 'Give it to Nettle or Fennimore', done: false, at: at('nettle') }])] },
   { id: 'order-isolde', title: 'A circlet, and a secret', who: 'Bettony', main: true, letter: 'It\'s the last page, pet, the one we all signed. A circlet for Isolde, for the Long Evening, with something white in it, and she\'s not to know.\nHe used white lavender. It comes up white now and then, in a garden bed, if there are daisies next to it. Have you got a bed free?', due: () => gone('ring') && (ready(c) === 'white' || gone('white')), begun: () => gone('white'), done: () => gone('circlet'), at: () => HOME,
@@ -66,14 +80,14 @@ const PLOT: Plot[] = [
   { id: 'fountain', title: 'The dry fountain', who: 'Wick', main: true, letter: 'You\'ve seen the, there\'s a fountain on the green, and it doesn\'t go.\nIt\'s only three sluice gates. They\'re at the Aqueduct, up north, past the lake, and they\'re shut, and it wants somebody to raise the right ones until the water gets all the way along. I\'d come with you, but, sorry.', due: () => valley.has('wheel'), begun: () => S.known.includes('fountain'), done: () => valley.has('fountain'), at: () => FOUNT,
     steps: () => [...(valley.has('wheel') ? [] : [{ text: 'Get the waterwheel turning', done: false, at: WHEEL }]), { text: 'Set the three sluice gates', done: false, at: poi('arches') }] },
   { id: 'mill', title: 'No wind at the mill', who: 'Bettony', main: true, letter: 'Tilly says there\'s no wind again today, pet, and I\'ve had to put a jar on this letter to write it.\nGo up to the mill and look at it, would you, and then talk to her? She might say it to you. You\'re new. The rest of us have been agreeing with her for seven years, and I don\'t think any of us knows how to stop.', due: () => valley.has('fountain'), begun: () => S.known.includes('mill'), done: () => valley.has('mill'), at: () => MILL,
-    steps: () => { const n = mending.step('mill'), cloth = S.did.includes('w-mi-cloth') || n > 0, up = Math.min(4, n); return [{ text: 'Talk to Tilly about the wind', done: cloth || S.did.includes('w-mi-t1'), at: at('tilly') }, { text: 'Ask Isolde what is in her trunk', done: cloth, at: at('isolde') }, { text: 'Hang the sails on the mill', count: `${up} of 4`, done: up === 4, at: MILL }, { text: 'Turn the mill to face the wind', done: n > 4, at: MILL }, { text: 'Let off the brake', done: false, at: MILL }] } },
+    steps: () => { const n = mending.step('mill'), cloth = S.did.includes('w-mi-cloth') || n > 0, up = Math.min(4, n); return [{ text: 'Talk to Tilly about the wind', count: out('tilly'), done: cloth || S.did.includes('w-mi-t1'), at: at('tilly') }, { text: 'Ask Isolde what is in her trunk', count: out('isolde'), done: cloth, at: at('isolde') }, { text: 'Hang the sails on the mill', count: `${up} of 4`, done: up === 4, at: MILL }, { text: 'Turn the mill to face the wind', done: n > 4, at: MILL }, { text: 'Let off the brake', done: false, at: MILL }] } },
   { id: 'bell', title: 'A bell on a quilt', who: 'Sable', main: true, letter: 'This village has a bell for mist. On the night that Barnaby was out, it did not ring, and I went up the belfry to ask it why.\nIt is on the floor. It has been laid on a quilt, and somebody has tucked in the corners.\nI have asked Wick. He told me that he was mending a hinge. He was not near a hinge. I believe that he would sooner tell you.', due: () => valley.has('lost'), begun: () => S.known.includes('bell') || mending.step('bell') > 0, done: () => valley.has('bell'), at: () => BELL,
-    steps: () => { const note = !!tally('be-note'), hour = !!tally('be-hour'), up = Math.min(3, tally('be-up')); return [{ text: 'Talk to Wick about the bell', done: S.did.includes('w-be-w1') || mending.step('bell') > 0, at: at('wick') },
+    steps: () => { const note = !!tally('be-note'), hour = !!tally('be-hour'), up = Math.min(3, tally('be-up')); return [{ text: 'Talk to Wick about the bell', count: out('wick'), done: S.did.includes('w-be-w1') || mending.step('bell') > 0, at: at('wick') },
       ...(note || found.has('stones') ? [] : [{ text: 'Play the Listening Stones', done: false, at: poi('stones') }]), { text: 'Take the fork from the Stones', done: note, at: site('bell-note', poi('stones')) },
       ...(hour || found.has('sundial') ? [] : [{ text: 'Try the sundial at sunset', done: false, at: site('sundial', poi('overlook')) }]), { text: 'Take the hour from the sundial', done: hour, at: site('bell-hour', poi('overlook')) },
       { text: 'Pull the bell up to its hook', count: `${up} of 3`, done: up === 3, at: BELL }, { text: 'Tune the bell to the fork', done: !!tally('be-tuned'), at: BELL }, { text: 'Set the bell going', done: false, at: BELL }] } },
   { id: 'lamps', title: 'The dark lanes', who: 'Osric', main: true, letter: 'You will forgive a letter. I could tell you this on the pier, but I find that I never do.\nOn the night of the mist I could see from my bench as far as the fourth lantern, and after that nothing whatever, all the way to the mill. There are lamps along the lanes. There is one by your own gate. You will not have noticed, because they are out.\nI should like to tell somebody why. I am on the pier most evenings.', due: () => valley.has('bell'), begun: () => S.known.includes('lamps') || mending.step('lamps') > 0, done: () => valley.has('lamps'), at: () => at('osric'),
-    steps: () => { const glass = !!tally('lm-glass'), jar = !!tally('lm-flies'), n = Object.values(lanes).filter(l => l.lit).length; return [{ text: 'Talk to Osric about the lamps', done: S.did.includes('w-la-o1'), at: at('osric') },
+    steps: () => { const glass = !!tally('lm-glass'), jar = !!tally('lm-flies'), n = Object.values(lanes).filter(l => l.lit).length; return [{ text: 'Talk to Osric about the lamps', count: out('osric'), done: S.did.includes('w-la-o1'), at: at('osric') },
       ...(glass || found.has('grotto') ? [] : [{ text: 'Play the Grotto its own notes', done: false, at: poi('grotto') }]), { text: 'Take the lamp glass at the Grotto', done: glass, at: site('lampglass', poi('grotto')) },
       ...(jar || found.has('frogs') ? [] : [{ text: 'Drum with the frogs after 18:00', done: false, at: site('frogs', poi('mushrooms')) }]), { text: 'Hold out the jar after 18:00', done: jar, at: site('lampjar', poi('mushrooms')) },
       { text: 'Walk the dark lanes with the jar', count: `${n} of 3`, done: false, at: darkLane() }] } },
@@ -95,17 +109,18 @@ export function setupLeads(ctx: Ctx) {
   for (const p of PLOT) leads.add({ id: p.id, title: p.title, who: p.who, main: p.main, letter: p.letter, status: () => status(p), at: p.at, steps: p.steps })
   const name = (id: string) => PEOPLE.find(p => p.id === id)!.name
   for (const w of WANTS) leads.add({ id: 'want-' + w.key, title: `${name(w.by)}'s notice`, who: name(w.by), letter: w.text, status: () => S.wants.some(q => q.key === w.key && q.read) ? 'open' : 'hidden', at: () => board, steps: () => [{ text: 'Offer something at the board', done: false, at: board }] })
-  for (const [id, k] of Object.entries(CALLS)) leads.add({ id: 'call-' + id, title: `Something for ${name(id)}`, who: name(id), letter: k.note, status: () => S.after.done.includes(id) ? 'done' : S.after.open.includes(id) ? 'open' : 'hidden', at: () => at(id), steps: () => { const ok = made(i => { const p = decode(i); return !!p && k.ok(p) }); return [{ text: 'Make it at your bench', done: ok, at: bench }, { text: `Give it to ${name(id)}`, done: false, at: at(id) }] } })
+  for (const [id, k] of Object.entries(CALLS)) leads.add({ id: 'call-' + id, title: `Something for ${name(id)}`, who: name(id), letter: k.note, status: () => S.after.done.includes(id) ? 'done' : S.after.open.includes(id) ? 'open' : 'hidden', at: () => at(id), steps: () => { const ok = made(i => { const p = decode(i); return !!p && k.ok(p) }); return [{ text: 'Make it at your bench', done: ok, at: bench }, { text: `Give it to ${name(id)}`, count: out(id), done: false, at: at(id) }] } })
   // when every notice you know of has been answered, the board has new ones
   leads.add({ id: 'board-again', title: 'Fresh notices', who: 'Sable', status: () => S.done.length && S.wants.length && !S.wants.some(w => w.read) ? 'open' : 'hidden', at: () => board, steps: () => [{ text: 'Read the notice board', done: false, at: board }] })
 }
-let slow = 0, sentAt = -1e9
+let slow = 0, sentAt = -1e9, /** the hour when last seen indoors: a jump of several is a night's sleep */ lay = 0
 /** The post: one new letter a morning, the main story first, and at once if there is nothing else you could be doing. */
 export function leadsTick(ctx: Ctx, dt: number) {
+  if (ctx.space.id === 'house') { if (!S.did.includes('indoors')) did('indoors'); const T = ctx.clock.day * 24 + ctx.clock.hour; if (!slept() && T - lay > 3 && lay > 0) did('slept'); lay = T } else lay = 0
   if ((slow += dt) < 0.5) return; slow = 0; const P = ctx.player.position, D = Math.floor(ctx.clock.day)
   if (ctx.space.id === 'world') for (const [w, q, r] of SITES) if (!valley.has(w) && !S.known.includes(w) && Math.hypot(P.x - q.x, P.z - q.z) < r) known(w)
   if (leads.now?.id === 'workbox' && leads.auto && (!S.opening || D >= 3 /* opened and left lying */)) { const o = leads.list().find(l => l.main && l.id !== 'workbox' && l.state !== 'done'); if (o) leads.follow(o.id) } // you may still choose the box yourself
-  const next: { id: string; now?: true } | undefined = PLOT.find(p => !S.mail[p.id] && !p.done() && !p.begun() && p.due()) ?? later.find(q => !sent(q.id) && q.due()); if (!next || ctx.ui.openPanel) return
+  const next: { id: string; now?: true } | undefined = PLOT.find(p => !S.mail[p.id] && !p.done() && !p.begun() && p.due()) ?? later.find(q => !sent(q.id) && q.due()); if (!next || ctx.ui.openPanel || talking()) return
   if (next.now || !active() || (PLOT.some(p => p.id === next.id) ? S.plotDay ?? 0 : S.mailDay) < D && ctx.clock.hour >= 7 /* a letter from the café or the bakery does not use up the story's turn */ || ctx.time - sentAt > 300 && !leads.list('new').some(l => l.unread)) { sentAt = ctx.time; S.mail[next.id] = D; S.mailDay = D; if (PLOT.some(p => p.id === next.id)) S.plotDay = D; leads.refresh(); if (!S.opening && leads.now?.id === 'workbox' && PLOT.some(p => p.id === next.id && p.main)) leads.follow(next.id) /* a box nobody opens does not stand in front of the story */ }
 }
 export const leadsTest = { PLOT }

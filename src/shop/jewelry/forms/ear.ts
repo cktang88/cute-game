@@ -165,7 +165,7 @@ const EARS: Record<string, (c: Ear) => void> = {
         s.bead(tail[2], w * 1.3); s.grains([V(f * B * 0.32, y + B * 0.105, zz + w * 0.7), V(f * B * 0.62, y + B * 0.15, zz + w * 0.7), V(f * B * 0.93, y + B * 0.165, zz + w * 0.7)], w * 0.55)
         const q = V(f * B * 0.72, y - B * 0.5 - w * 1.3 - 0.0105, zz); s.eye(q, F, 0.0125, 0.0044); hangStone(s, q, pear(1), r * 0.78, { R: 0.0125, tips: [[LOW, 0.0095]] }); if (carve(d)) s.grow(d, V(f * B * 0.95, y + B * 0.3, zz), B * 0.55, f > 0 ? 0.5 : P - 0.5, 0.009)
       }
-      s.set(g1, V(0, y, zz + over(s, g1, rb, w * 1.1)), F, rb, V(0, 1, 0), { back: true }); const need = wide(s, pear(0), r * 1.02) + wide(s, pear(1), r * 0.78) + 0.008, q = V(0, y - B * (need > B * 0.72 ? 0.5 : 0.62) - (need > B * 0.72 ? s.reach(pear(1), r * 0.78, UP) + s.reach(pear(1), r * 0.78, LOW) + 0.012 : 0), zz); s.wire([c, V(0, q.y + 0.0125, zz)], w * 0.85, { seg: 5, wood: true }); s.eye(q, F, EYE, EYE * 0.32); if (d === 'knot') s.silkDrop(q, r * 0.6, r * 3.6, EYE); else hangStone(s, q, pear(0), r * 1.02, { tips: [[LOW, 0.0125]] })
+      s.set(g1, V(0, y, zz + over(s, g1, rb, w * 1.1)), F, rb, V(0, 1, 0), { back: true }); const need = wide(s, pear(0), r * 1.02) + wide(s, pear(1), r * 0.78) + 0.02, q = V(0, y - B * (need > B * 0.72 ? 0.5 : 0.62) - (need > B * 0.72 ? s.reach(pear(1), r * 0.78, UP) + s.reach(pear(1), r * 0.78, LOW) + 0.03 : 0), zz); s.wire([c, V(0, q.y + 0.0125, zz)], w * 0.85, { seg: 5, wood: true }); s.eye(q, F, EYE, EYE * 0.32); if (d === 'knot') s.silkDrop(q, r * 0.6, r * 3.6, EYE); else hangStone(s, q, pear(0), r * 1.02, { tips: [[LOW, 0.0125]] })
     })
   },
   tassel({ s, st, n, d, z }) {

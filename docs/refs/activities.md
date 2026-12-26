@@ -12,13 +12,13 @@ One activity for each place, one to five minutes, repeatable, that fits the plac
 | Veil Falls | skipping stones below the pool, and at the lake; the spray | a cork float where the furthest stone went down | done (play) |
 | The Old Mother | the swing; Teasel's Tuesday door; jump-off edges with the umbrella | her chair outside; what she knows of Wednesdays | done (play, explore) |
 | Hushwood | sitting still on the stump by the stone fox: the longer you do not move, the more birds come out | who came is remembered (each is introduced once) | done (play) |
-| Glimmer Grotto | the singing crystals | the chamber stays lit | puzzle done; free play after it to improve |
-| The Listening Stones | striking the stones; **playing with others** once the riddle is done | a tune the stones hum at dusk | striking done; company to do |
-| Broken Aqueduct | the three gates; **bark boats** down the channel to the fountain | boats that collect in the fountain bowl | gates done; boats to do |
+| Glimmer Grotto | the singing crystals; after the puzzle, play them as you like and they sing it back | the chamber stays lit | done (explore, play) |
+| The Listening Stones | striking the stones; after the riddle, play three notes or more and the others take it up with a second voice | they hum the last tune that you gave them | done (explore, play) |
+| Broken Aqueduct | the three gates; bark boats down the old channel (once the gates are right): choose a sail, walk beside it, nudge it past the stones | the last five go round in the basin, older ones turn up in the village fountain | done (explore, play) |
 | Lavender Steps | cut stems in the rows, wind and tie a bundle at the table under the wisteria | it hangs from the beam; dry after two days, and then a scent bag | done (play) |
-| Steaming Terraces | soaking in the pools; **talk** with whoever else is in | talk that is heard nowhere else | soaking done (explore); talk to do |
+| Steaming Terraces | soaking; after a while somebody comes up and gets in nearby, and can be talked to | talk that is heard nowhere else (ten people) | done (explore, play) |
 | Lamplight Hollow | from cap to cap: every big cap gives your weight back, more with jump held | the caps you have been on stay lit until morning | done (play) |
-| Blossom Walk | **a picnic** and drawing what is in front of you | the drawing, to hang at home | to do |
+| Blossom Walk | a blanket by the pond with a sketchbook: look round, and draw what you see | the drawing, which fits a photograph frame at home | done (play) |
 | Kite Overlook | five kites, seven hoops, your own kite; telescope | patterns, a kite of your own | done (play) |
 | Tilly's Mill | milling your wheat; the bell | flour | done (gather, explore) |
 | Fallen Giant | walking its whole length, a pebble on your head, leaning against the tipping | a pebble on the pile at the far end | done (play) |
@@ -36,3 +36,20 @@ Things that promise a movement and only give a line of text, best first: the see
 
 ## After these: one for each land (wide-country.md)
 Saltings: rowing to the sea caves, shells at low tide. Elderwood: climbing the tower trees, gliding between crowns. A balloon mooring in every land.
+
+## On the map
+
+Every activity is a line in `src/core/doings.ts` (the list itself is in `src/play/index.ts`). The big map shows a small paw at the spot once the place is known, and the place's page has "To do here". What is not on just now (the bark boats while the water is off) is not shown.
+
+## The lens and the stomach
+
+`node src/play/dev/comfort.mjs` measures the steady camera in every activity that moves: turn, tilt, roll, push. Limits are in the script. Letting go of an activity, the lens goes back behind the hero on a spring that keeps the pace it had, over about three seconds. On the caps it holds still at half height (`perch` in critters/camera.ts) and the hero goes up and down in the picture.
+The swing: at rest the hero is a fifth of the picture's height; the higher the swinging, the further off the lens stands, slowly, so that both ends of a 17 m arc stay in the picture. At full height the hero is a tenth. Nearer than that they leave the picture.
+
+## The wide country (only with ?wide)
+
+| Land | Place | What one does | What stays | Why come back |
+|---|---|---|---|---|
+| Saltings | The Long Flats | Look for shells at low tide. Some lie about, some live under the sand and spit when you walk softly past; dig there | One of each kind hangs on a driftwood arch and sounds in the wind: twelve kinds, twelve notes | Every tide lays new ones. One kind shows only at night, two only at the water's edge, one only after the Tide Mirror is mended. The arch says how to find the next |
+
+Check: `node src/play/dev/shells.mjs`.

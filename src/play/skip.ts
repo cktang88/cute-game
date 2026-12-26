@@ -30,7 +30,7 @@ const stone = (ctx: Ctx) => { const m = new THREE.Mesh(geo!, uber); m.castShadow
 function begin(ctx: Ctx, s: Spot) {
   cur = s; S.on = true; S.t = 0; S.k = 0; S.held = false; S.thrown = 0; S.lean = 0; quiet.hides = () => true; inHand ??= stone(ctx); inHand.visible = true; ctx.audio.play('step-stone', { at: s.pos, pitch: 1.5 })
   let yaw = ctx.player.yaw; const base = s.yaw, feet = ctx.player.position.clone()
-  const c: Carry = { speed: 0, hands: [null, hr], off() { S.on = false; S.t = 0; bar(ctx, null); quiet.hides = null; if (inHand) inHand.visible = false }, at(dt, p) {
+  const c: Carry = { speed: 0, hands: [null, hr], eye: { at: feet.clone().setY(feet.y + 0.95), dist: 4.4, pitch: 0.13, yaw: s.yaw - Math.PI + 0.12 }, off() { S.on = false; S.t = 0; bar(ctx, null); quiet.hides = null; if (inHand) inHand.visible = false }, at(dt, p) {
     S.t += dt; const I = ctx.input, free = !I.locked && !ctx.ui.openPanel; p.copy(feet); if (free && S.t > 0.4 && I.pressed('interact')) { ctx.player.carry(null); return yaw }
     S.aim = THREE.MathUtils.clamp(S.aim - (free ? I.move.x : 0) * dt * 0.7, -0.9, 0.9); const want = base + S.aim; yaw += Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)) * (1 - Math.exp(-dt * 7))
     const ready = S.thrown <= 0, down = free && ready && I.down('jump') && S.t > 0.35; S.thrown = Math.max(0, S.thrown - dt)

@@ -164,7 +164,7 @@ float nz(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(m
 vec3 gem(vec3 vP){
   vec3 rd = normalize(vP - vCam), n = normalize(vN), eye = vRot*-rd;
   if (uRough > .01) n = normalize(n + uRough*.55*(vec3(nz(vP*7.),nz(vP*7.+9.),nz(vP*7.+21.))-.5));
-  float c0 = max(-dot(rd,n),0.), F = .05 + .6*pow(1.-c0,5.);
+  float c0 = clamp(-dot(rd,n),0.,1.), F = .05 + .6*pow(1.-c0,5.);
   vec3 sky = gemEnv(vRot*reflect(rd,n)); vec3 col = F * sky / (1. + 1.1*max(sky.r,sky.b)) * (1.-uRough*.8); // a flat face flashes, but is not painted over
   vec3 r = refract(rd,n,1./uIor), p = vP, T = vec3(1.-F), sig = -log(max(uColor,vec3(.02)))*uDense*1.55, lit = vec3(0.);
   for (int b=0;b<5;b++){
@@ -174,7 +174,7 @@ vec3 gem(vec3 vP){
     p += r*t; T *= exp(-sig*t);
     float ci = dot(r,hn), k = 1.-uIor*uIor*(1.-ci*ci);
     if (k > 0.) {
-      float f = .06 + .94*pow(1.-sqrt(k),4.);
+      float f = .06 + .94*pow(max(1.-sqrt(k),0.),4.);
       vec3 er = refract(r,-hn,uIor*.985), eg = refract(r,-hn,uIor), eb = refract(r,-hn,uIor*1.018);
       if (dot(er,er)<.5) er = eg; if (dot(eb,eb)<.5) eb = eg;
       vec3 o = vRot*eg; float you = 1. - .8*smoothstep(.8,.96,dot(o,eye)); // whoever looks stands in the light: that is where the dark facets come from
@@ -203,7 +203,7 @@ vec3 spec(float h){ return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.); }
 float seg(vec3 o, vec3 d, vec3 c){ vec3 w=c-o; return length(w-d*dot(w,d)); }
 void main(){
   vec3 rd = normalize(vP-vCam), n = normalize(vN), r = refract(rd,n,.66), L = normalize(vec3(.5,.75,.42));
-  vec3 wn = vRot*n; float c0 = max(-dot(rd,n),0.), F = .045+.955*pow(1.-c0,5.), nl = max(dot(wn,L),0.);
+  vec3 wn = vRot*n; float c0 = clamp(-dot(rd,n),0.,1.), F = .045+.955*pow(1.-c0,5.), nl = max(dot(wn,L),0.);
   float th = clamp(dot(-r,n),0.,1.); vec3 col;
   float back = pow(max(dot(vRot*r,-normalize(L*vec3(1,.2,1))),0.),2.);           // light arriving through the far side
   if (uKind==0) {        // amber
@@ -233,8 +233,8 @@ void main(){
       col += spec(fract(k.x*.9+.35*dot(ax,rd)+.02)) * fl * smoothstep(0.,.12,sqrt(m2)-sqrt(m1)) * (l==0?1.9:1.);
     }
   }
-  col *= uLight; col += F*gemEnv(vRot*reflect(rd,n));
-  col += vec3(1.,.97,.9)*3.*uLight*smoothstep(.975,.99,dot(reflect(vRot*rd,wn),L));
+  col *= uLight; { vec3 e = gemEnv(vRot*reflect(rd,n)); col += F*e/(1. + .6*max(e.r,max(e.g,e.b))); } // the sun in it is a glint, not a hole
+  { float sp = dot(reflect(vRot*rd,wn),L); col += vec3(1.,.97,.9)*uLight*(.6*smoothstep(.994,.9995,sp) + .2*smoothstep(.9,1.,sp)); }
   gl_FragColor = vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -257,5 +257,5 @@ export function stoneMesh(g: Gem, cut: Cut): THREE.Mesh {
   const k = g + cut, fs = isRound(cut) ? null : facetsOf(cut); let m = cache.get(k), geo = geos.get(cut)
   if (!geo) geos.set(cut, geo = fs ? solid(fs) : body(cut))
   if (!m) cache.set(k, m = fs ? gemMaterial(g, fs) : new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, uniforms: { ...shared(), uColor: { value: new THREE.Color(POLISH[g] ?? GEM_INFO[g].color) }, uKind: { value: KIND[g] ?? 3 }, uMilk: { value: g === 'jade' ? 1 : 0.25 }, uSeed: { value: g.length * 1.7 } } }))
-  return new THREE.Mesh(geo, m)
+  const o = new THREE.Mesh(geo, m); o.userData.lod = false; return o // one shape for every size, so its levels would fit only the first
 }

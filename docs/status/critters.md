@@ -11,7 +11,7 @@ All of it is on its own feet: no land's ground is needed, everything can be met 
 - Two blind looks before the clothes: appeal 6 to 8, then 7 to 8, nobody mad or spooky. Changed after the second: beaver's teeth and paddle, ears of koala and bear, brows, cow's nose, two stray tails. Not judged since. Open: arms pinched at the shoulder when one is raised, bodies much alike.
 - **ui:** `faces.ts` has no portraits for these seven and shows the red panda's; take the rendered face, or tell me what you need.
 - **audio, please:** a hummed tune of five notes for the player and a very low, slow answer from the moss-back (today `talk` at other pitches: 0.92 up, and 0.36); its footfall (now `step-dirt` at 0.55); crab claws clicking, and small feet on sand.
-- **Not done:** bell frogs, thistle sheep, ember foxes, snow owlets. The creatures save nothing by themselves. No real player has met any of them.
+- **Paused:** snow owlets. The creatures save nothing by themselves. No real player has met any of them.
 
 ## The view (settings.calmCamera, on by default: never undo)
 Checked in water, leaving it, gliding, climbing, slopes, hops, the village and turning indoors, at 60, 30 and 20 frames: `node tools/comfort.mjs`, `comfort-all.mjs`, `indoor.mjs`. Turning of its own at most 24 degrees a second, no zoom anywhere; over crates 0.9 m/s where it was 22; indoors turning fast 17 m/s at 60 frames where it was 41; 0 of 68,000 views outside a wall. Left over: running downhill still nods most (12.8 m/s2); at 20 frames indoors 29 frames above 22 m/s. Not measured: stairs, wagon, a real person.
@@ -19,6 +19,16 @@ Checked in water, leaving it, gliding, climbing, slopes, hops, the village and t
 **In the garden** the view rises to 44 degrees down and stands a third further back, over 2 s, and is given back outside; the mouse still moves it, no zoom (`node tools/gardenview.mjs`). Near rails and leaves are not thinned out: from up there none stood in the way in the pictures. gather: the rectangle is `TEND` in `camera.ts`, the same as your `GARDEN`; tell me if the fence moves. No player has tried it.
 **Framed shots** (`cam.focus`) of anybody now wait while the player runs, jumps or glides, and begin once they stand or the controls are locked. One gate for all callers, in the camera.
 **Sitting against a back:** `player.sit(at, yaw, true)` lays the tail round the hip and into the lap; the same for a rig, `rig.sit(true, true)`. Looked at with fox, red panda, cat, squirrel and beaver in two armchairs. **house:** pass it for seats with a back. The seat height lies 6 to 8 cm under the cushion on wing-chair, rocking-chair and orchard-chair, so legs sink in there.
+
+**Doorways:** indoors the lens is tied to what it can see: walking through an arch while the view turns used to leave a wall in between for up to two seconds (found by baking's blind player). Now 0 of 40,320 views, both cameras: `node tools/arch.mjs`. Whipping the view round in a doorway draws the lens in quickly.
+
+**Garden on foot:** among the beds the view lines up with their rows (the nearest of the four sides with room, at most 20 degrees a second, waits for the player's own turning), and distance and height hold still. 96 short steps from 24 places: all along a row, distance within 8 cm. `node tools/rows.mjs`.
+
+**Ember foxes** (`creatures/foxes.ts`, `createFoxes`, `node tools/foxes.mjs`): asleep by day in ash; three breaths wake one; it comes along and lights every `wick(x, z)` with its tail; by themselves at night. Events `fox-awake`, `fox-lit`. Blind judge: craft 5, style 6, appeal 6; all five points reworked since, not judged again.
+
+**Snow owlets** (`creatures/owlets.ts`, `createOwlets`): PAUSED for the bug pass. They hide, shut their eyes when you run, fly to a roost when greeted; event `owlet-found`. No check of their own, not judged, not seen on snow.
+
+**Sounds:** a running crab patters, a claw taking a light clicks; sand and snow have their own steps outside the valley.
 
 **Round rooms:** the lens keeps inside the lighthouse's curved wall, 0 of 9,600 views outside (`node tools/roundroom.mjs`).
 
@@ -28,6 +38,13 @@ Checked in water, leaving it, gliding, climbing, slopes, hops, the village and t
 - **audio:** they use `bell` (an octave up, tuned) with a little `talk` under it. A real frog's note, round and tuned, would be better: `play('frog', { pitch })`.
 - Judged blind once (craft 5, style 6, appeal 7), then rebuilt where it said: the throat swells out of the skin instead of a ball in front, four round toes, contact shadows, damp mottled skin, held in a real hug. Not judged again.
 - **Arms that carry:** `rig.arms = [left, right]`, places in the body's own space; the legs go on walking. For a lantern, a plank, a basket.
+
+## Thistle sheep (new, for Harrow Heath)
+
+`createSheep(ctx, { x, z, r, count, fold?, windy? })` from `src/critters/creatures/index.ts`. Wool of thistledown; every step is half a flight, and a gust carries them off a little way with their eyes shut (`windy`: 0 still .. 1 as strong as the heath can be). They make way for whoever walks at them, so a flock can be **driven**, or one is **picked up over the head**: it does instead of the umbrella, and jumps last three times as long. Inside `fold` they stay, wind or not: event `sheep-home` { flock, home, of }. `node tools/sheep.mjs` tries all of it. Developer mode: Creatures, "Thistle sheep, on the green".
+- For whoever builds the heath: the sheep of the first week (Tilly's yard) is `count: 1`.
+- **audio:** a small, breathy bleat would be welcome: `play('baa', { pitch })`. Until then they rustle.
+- Judged blind once (craft 5, style 6, appeal 7), then reworked where it said: tufts, ruff and cap, leaf ears, a lamb's muzzle. Not judged again.
 
 ## Faces (parked by the director's order)
 Last blind round: appeal 6 to 7.5, nobody mad; owl a little sad, cat and mouse slightly eerie. Open: smoother eye outlines, real paws, one treatment of fur, faces that differ in lid and brow, a "happy" that is a performance, arms that swing past the body.

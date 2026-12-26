@@ -34,10 +34,12 @@ export class Score {
   /** Nobody plays over somebody else's notes: silence for a while, for puzzles that have a tune of their own. */
   quiet(sec: number) { this.hush = Math.max(this.hush, this.e.ac.currentTime + sec) }
   /** Enough of this one: the next of the same scene, almost at once. */
-  next() { const t = this.e.ac.currentTime; if (this.now) { this.last.set(this.now.id, t); this.fade(t, 1.2, false) } this.made.stop(t, 1); this.forced = null; this.hush = 0; this.soon = true; this.nextAt = t + 1.3 }
+  next() { const t = this.e.ac.currentTime; if (this.now) { this.last.set(this.now.id, t); this.fade(t, 1.2, false) } this.made.stop(t, 1); this.hushSting(t); this.forced = null; this.hush = 0; this.soon = true; this.nextAt = t + 1.3 }
   private soon = false
   private rest(s: Scene) { return rnd(...SCENES[s].rest) * (s === 'title' || s === 'evening' ? 1 : HOW[settings.musicHow] ?? 1) }
-  force(id: PieceId | null) { const t = this.e.ac.currentTime; this.forced = id; this.fade(t, 0.8, false); this.made.stop(t, 1); this.hush = 0; this.nextAt = t + 0.3 }
+  force(id: PieceId | null) { const t = this.e.ac.currentTime; this.forced = id; this.fade(t, 0.8, false); this.made.stop(t, 1); this.hushSting(t); this.hush = 0; this.nextAt = t + 0.3 }
+  /** Somebody has chosen: the closing bars make room. */
+  private hushSting(t: number) { const s = this.sting; if (!s) return; s.level(0, 0.8); this.going.push({ deck: s, at: t + 1.3 }); this.sting = null }
   /** The closing bars of the theme, once, over nothing else. */
   mended() { const t = this.e.ac.currentTime; this.fade(t, 1.2); this.made.stop(t, 1); this.sting?.stop(); const d = this.decks.free(); if (!d) return; this.sting = d; this.stingT = t + 40; d.play('music/mend.mp3', 0, this.bus); d.level(1, 0.3); this.nextAt = Math.max(this.nextAt, t + 45) }
   private fade(t: number, sec: number, keep = true) {
@@ -59,7 +61,8 @@ export class Score {
     const d = t < this.hush ? 0 : talking ? 0.5 : 1; if (d !== this.duck) { this.duck = d; this.bus.gain.setTargetAtTime(d, t, d < 1 ? 0.35 : 1.2) }
     if (want !== this.want) { this.held = 0; this.want = want } else this.held += dt
     const n = this.now
-    if (n) {
+    this.sting?.wake(); if (n) {
+      n.deck.wake()
       if (n.deck.bad || (!n.began && t - n.since > 12)) { this.broken.set(n.id, t + 90); n.deck.stop(); this.now = null; this.forced = null; this.nextAt = t; return }
       if (!n.began && n.deck.on) { n.began = true; taste.heard(n.id); n.deck.level(1, n.deck.el.currentTime > 2 ? 3 : 0.5) }
       if (n.began && !n.known && (n.heard += dt) > 20) { n.known = true; taste.found(n.id) }

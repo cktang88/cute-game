@@ -30,7 +30,7 @@ const tell = () => subs.forEach(f => { try { f() } catch (e) { console.error('[l
 function look() {
   const news: [string, LeadStatus][] = []
   for (const l of all.values()) try {
-    const s = l.status(), steps = s === 'open' || s === 'new' ? l.steps?.() ?? [] : []; l.step = steps.find(q => !q.done) ?? null; l.spot = s === 'open' || s === 'new' ? l.step?.at ?? l.at() : null
+    const s = l.status(), steps = s === 'open' || s === 'new' ? l.steps?.() ?? [] : []; l.step = steps.find(q => !q.done) ?? null; l.spot = s === 'open' || s === 'new' ? l.step?.at ?? l.at() : null; if (l.spot) l.spot = leads.nearer?.(l) ?? l.spot
     if (s !== l.state) { l.state = s; news.push([l.id, s]) } l.unread = s === 'new' && !!l.letter && !read.has(l.id)
   } catch (e) { console.error('[lead]', l.id, e) }
   const f = followed ? all.get(followed) : null; if (f && (f.state === 'done' || f.state === 'hidden')) followed = null
@@ -42,6 +42,8 @@ function look() {
   if (k === key) return; key = k; tell(); if (ready) for (const [id, state] of news) events?.emit('lead', { id, state })
 }
 export const leads = {
+  /** The very thing to handle next, once the player is near enough to see it (explore/site.ts): the mark sits on it, not on the middle of its place. */
+  nearer: null as null | ((l: Lead) => Spot | null),
   add(d: LeadDef) { all.set(d.id, { ...d, state: 'hidden', step: null, spot: null, unread: false }) },
   get: (id: string) => all.get(id) ?? null,
   /** Under way first, then new; the main story before the rest. Without a state: everything that is not hidden. */
