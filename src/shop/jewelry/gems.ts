@@ -182,6 +182,7 @@ vec3 gem(vec3 vP){
     }
     r = reflect(r,-hn); if (max(T.r,max(T.g,T.b))<.03) break;
   }
+  { float y = max(lit.r,max(lit.g,lit.b)); lit *= mix(.38, 1.25, smoothstep(.06,.85,y)); } // white beside black, not one even tone
   // never let a stone go dead: a little of its own colour lives inside
   lit += uColor*uColor * (.07 + .17*uGlow) * uLight * (.6 + .8*max(dot(vRot*n, normalize(vec3(.4,.8,.4))),0.)) + T*uColor*.25*uLight;
   vec3 frosted = mix(uColor, vec3(.86,.84,.82), .35) * (.3 + .62*max(dot(vRot*n,normalize(vec3(.5,.75,.4))),0.)) * (.75+.5*nz(vP*4.)) * uLight;
@@ -196,10 +197,11 @@ void main(){
   #include <colorspace_fragment>
 }`
 const DOME = /* glsl */`
-uniform vec3 uColor; uniform int uKind; uniform float uMilk, uSeed; varying vec3 vP, vN, vCam; varying mat3 vRot;
+uniform vec3 uColor; uniform int uKind; uniform float uMilk, uSeed, uSet; varying vec3 vP, vN, vCam; varying mat3 vRot;
 ${COMMON}
 vec3 h33(vec3 p){ p = vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5453); }
 vec3 spec(float h){ return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.); }
+float uWin(vec3 v){ vec3 L = normalize(vec3(.5,.75,.42)), X = normalize(cross(vec3(0,1,0),L)), Y = cross(L,X); vec2 q = vec2(dot(v,X),dot(v,Y))/max(dot(v,L),.05); if (dot(v,L)<.05) return 0.; vec2 a = smoothstep(vec2(.24,.32),vec2(.17,.25),abs(q)); float bar = 1.-.55*smoothstep(.035,.012,abs(q.x)); return .85*a.x*a.y*bar*(.7+.5*q.y); } // a window in it, not a dot
 float seg(vec3 o, vec3 d, vec3 c){ vec3 w=c-o; return length(w-d*dot(w,d)); }
 void main(){
   vec3 rd = normalize(vP-vCam), n = normalize(vN), r = refract(rd,n,.66), L = normalize(vec3(.5,.75,.42));
@@ -242,8 +244,9 @@ void main(){
       col += spec(fract(k.x*.9+.35*dot(ax,rd)+.02)) * fl * smoothstep(0.,.12,sqrt(m2)-sqrt(m1)) * (l==0?1.9:1.);
     }
   }
+  if (uSet > .5) { float q = smoothstep(-.12,.2,vP.y); col *= mix(.38,1.,q); col += uColor*uColor*.5*(1.-q)*pow(max(dot(normalize(vec3(wn.x,0.,wn.z)+1e-4),-normalize(vec3(L.x,0.,L.z))),0.),2.); } // it sits down in its metal: dark round the foot, and a pool of light on the far side
   col *= uLight; { vec3 e = gemEnv(vRot*reflect(rd,n)); col += F*e/(1. + .6*max(e.r,max(e.g,e.b))); } // the sun in it is a glint, not a hole
-  { float sp = dot(reflect(vRot*rd,wn),L); col += vec3(1.,.97,.9)*uLight*(uKind==5 ? .05*smoothstep(.7,1.,sp) : .6*smoothstep(.994,.9995,sp) + .2*smoothstep(.9,1.,sp)); }
+  { float sp = dot(reflect(vRot*rd,wn),L); col += vec3(1.,.97,.9)*uLight*(uKind==5 ? .05*smoothstep(.7,1.,sp) : .12*smoothstep(.86,1.,sp) + uWin(reflect(vRot*rd,wn))); }
   gl_FragColor = vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -265,6 +268,6 @@ const KIND: Partial<Record<Gem, number>> = { amber: 0, moonstone: 1, sunopal: 2,
 export function stoneMesh(g: Gem, cut: Cut): THREE.Mesh {
   if (SMOOTH.has(g) && !isRound(cut)) cut = 'dome'; const k = g + cut, fs = isRound(cut) ? null : facetsOf(cut); let m = cache.get(k), geo = geos.get(cut)
   if (!geo) geos.set(cut, geo = fs ? solid(fs) : body(cut))
-  if (!m) cache.set(k, m = fs ? gemMaterial(g, fs) : new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, uniforms: { ...shared(), uColor: { value: new THREE.Color(POLISH[g] ?? GEM_INFO[g].color) }, uKind: { value: KIND[g] ?? 3 }, uMilk: { value: g === 'jade' ? 1 : 0.25 }, uSeed: { value: g.length * 1.7 } } }))
+  if (!m) cache.set(k, m = fs ? gemMaterial(g, fs) : new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, uniforms: { ...shared(), uColor: { value: new THREE.Color(POLISH[g] ?? GEM_INFO[g].color) }, uKind: { value: KIND[g] ?? 3 }, uMilk: { value: g === 'jade' ? 1 : 0.25 }, uSeed: { value: g.length * 1.7 }, uSet: { value: cut === 'dome' ? 1 : 0 } } }))
   const o = new THREE.Mesh(geo, m); o.userData.lod = false; return o // one shape for every size, so its levels would fit only the first
 }

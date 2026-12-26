@@ -9,6 +9,15 @@ export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 // ---------------------------------------------------------------- materials
 export { studioEnv }
 const mats = new Map<string, THREE.MeshStandardMaterial>()
+/** Raised scrolls in staggered rows, laid on whichever of the three planes a face is nearest to. 1 is the top of the work, 0 the ground. */
+const CHASE = `#include <common>
+      uniform mat3 normalMatrix; varying float vPlain; varying vec3 vObj, vOn; float jwRelief, jwBroad;
+      float chase(vec3 o){ vec3 n = abs(vOn); vec2 p = (n.y > n.x && n.y > n.z ? o.xz : n.x > n.z ? o.zy : o.xy) * 11.5; float row = floor(p.y); p.x += .5*mod(row,2.); vec2 c = floor(p), d = fract(p)-.5; float w = mod(c.x+row,2.)*2.-1., r = length(d), a = atan(d.y,d.x)*w;
+        float s = abs(fract(r*4.4 - a*.15915494) - .5), curl = smoothstep(.36,.2,s)*smoothstep(.5,.44,r), pip = smoothstep(.13,.07,length(abs(d)-.5)); return max(curl, pip); }`
+const CARRY = (sh: { vertexShader: string }) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPlain; varying float vPlain; varying vec3 vObj, vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vOn = normal; vPlain = aPlain;') }
+const RELIEF = `{ // broad faces are chased all over, fine wire is left polished
+        float px = max(length(dFdx(vObj)), length(dFdy(vObj))), bend = length(fwidth(vOn)) / max(px, 1e-5); jwBroad = (1.-smoothstep(12., 30., bend)) * (1.-smoothstep(.007, .02, px)) * (1.-vPlain); jwRelief = 1.;
+        if (jwBroad > .01) { float h0 = chase(vObj), e = .0012; vec3 g = vec3(chase(vObj+vec3(e,0,0)), chase(vObj+vec3(0,e,0)), chase(vObj+vec3(0,0,e))) - h0; vec3 gv = normalMatrix*(g/e); gv -= normal*dot(gv, normal); gv *= .016*jwBroad; normal = normalize(normal - gv*min(1., .8/max(length(gv),1e-4))); jwRelief = mix(1., h0, jwBroad); } }`
 export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
   const old = f === 'old' && m !== 'grass', k = m + (m === 'grass' ? '' : q) + (old ? 'old' : ''); let r = mats.get(k); if (r) return r
   r = m === 'grass' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })
@@ -23,16 +32,16 @@ export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
         #if NUM_HEMI_LIGHTS > 0
           { vec3 sky = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, smoothstep(-.35, .45, rd.y)); room *= mix(vec3(1.), sky / max(.001, dot(sky, vec3(.3, .6, .1))), .38); } // the place it is in: blue from above, warm or green from below
         #endif
-        room *= mix(.42, 1., smoothstep(.12, .8, dot(vColor.rgb, vec3(.34)))); // little gets into a corner, and less gets out
+        room *= mix(.42, 1., smoothstep(.12, .8, dot(vColor.rgb, vec3(.34)))); room = mix(room, room*.55 + textureLod(uStudio, su, 5.).rgb*.42 + textureLod(uStudio, su, 12.).rgb*.3, jwBroad) * mix(vec3(.3,.21,.16), vec3(1.), jwRelief); { float y = dot(room, vec3(.3,.55,.15)); room *= mix(.62, 1.12, smoothstep(.12, .95, y)); } // // little gets into a corner, and less gets out
         reflectedLight.indirectSpecular = mix(material.specularColorBlended, vec3(1.), fr * .6) * room * envMapIntensity; } // even a flat face keeps some of the room's light`)
     // old gold: a soft skin of hammer marks and sand, fixed to the piece
     if (!old) { // not a mirror: a hand has been over it
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;')
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*46.; normal = normalize(normal + sin(q+sin(q.yzx*.63)*1.7)*.022); }'); return }
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;')
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = sin(vObj*610.+sin(vObj.zxy*370.)*2.)*(1.-smoothstep(.0008,.004,fwidth(vObj.x)+fwidth(vObj.y))); normal = normalize(normal + a*.06 + b*.035); }')
+      CARRY(sh)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', CHASE).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 q = vObj*46.; normal = normalize(normal + sin(q+sin(q.yzx*.63)*1.7)*.022); }' + RELIEF); return }
+    CARRY(sh)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', CHASE).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF + '{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = sin(vObj*610.+sin(vObj.zxy*370.)*2.)*(1.-smoothstep(.0008,.004,fwidth(vObj.x)+fwidth(vObj.y))); normal = normalize(normal + a*.06 + b*.035); }')
   }
-  if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal2' + (old ? '-old' : '')
+  if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal4' + (old ? '-old' : '')
   mats.set(k, r); return r
 }
 /** Pearl, enamel and silk: the things a piece is made of that are neither metal nor stone. */
@@ -49,6 +58,13 @@ function extra(k: 'pearl' | 'enamel' | 'silk') {
           reflectedLight.directDiffuse *= .5 * turn; reflectedLight.indirectDiffuse *= .5 * turn;
           reflectedLight.indirectSpecular += (textureLod(uStudio, su, 3.6).rgb * orient * .42 + textureLod(uStudio, su, .8).rgb * (.07 + .4 * pow(1. - nv, 4.))) * diffuseColor.rgb * envMapIntensity * 3.; }`) }
     r.customProgramCacheKey = () => 'jw-pearl'
+  }
+  if (k === 'enamel') { // clear colour over a chased ground: pale where the metal comes up under it, deep where it pools
+    r.onBeforeCompile = sh => {
+      CARRY(sh)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', CHASE).replace('#include <color_fragment>', `#include <color_fragment>
+        { float px = max(length(dFdx(vObj)), length(dFdy(vObj))), h = mix(.75, chase(vObj), (1.-smoothstep(.006, .02, px))*(1.-vPlain)); diffuseColor.rgb = mix(diffuseColor.rgb*vec3(.55,.66,.86), diffuseColor.rgb*vec3(1.05,1.12,1.02)+vec3(.03,.05,.02), h); }`) }
+    r.customProgramCacheKey = () => 'jw-enamel'
   }
   mats.set(k, r); return r
 }
@@ -74,7 +90,7 @@ export const watch = { on: false }
 const maker = () => watch.on ? (new Error().stack ?? '').split('\n').slice(3, 9).map(l => /at (?:new )?(?:\w+\.)?(\w+) \(/.exec(l)?.[1] ?? '').filter(w => w && !/^(put|tinted|note|Array|forge|look|processTicksAndRejections|map|forEach|from)$/.test(w)).join('<') || 'frame' : ''
 export class Smith {
   made: Made[] = []; units: Unit[] = [{ up: -1, pivot: V(0, 0, 0), free: 0 }]; unit = 0; n = 0; glaze = false; /** the enamel in use: root, middle, tip */ paint = BLUE; /** 1 is polished; less is the dark that gathers in the depths */ shade = 1; /** seen from across a room: no insides, no backs */ worn = false; /** made of few triangles from the start, because it has many parts */ far = false; /** where the ear, or whatever carries it, goes through */ lobe = V(0, 0, 0)
-  note(g: THREE.BufferGeometry, of: Stuff, stone?: Made['stone']) { this.made.push({ g, who: maker(), of, unit: this.unit, stone }) }
+  note(g: THREE.BufferGeometry, of: Stuff, stone?: Made['stone']) { if (g.userData.plain) g.setAttribute('aPlain', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1)); this.made.push({ g, who: maker(), of, unit: this.unit, stone }) }
   /** What f makes hangs from `pivot` and swings by itself. */
   hang(pivot: THREE.Vector3, f: () => void, free = 1) { const was = this.unit; this.units.push({ up: was, pivot: pivot.clone(), free }); this.unit = this.units.length - 1; f(); this.unit = was }
   constructor(public metal: Metal, public setting: Setting | undefined, public finish: Finish, public thread = '#c1272d') {}
@@ -119,9 +135,17 @@ export class Smith {
   }
   /** One head of white lavender, from `a` leaning to `b`: a green stem, and buds in rings that get smaller. */
   lavender(a: THREE.Vector3, b: THREE.Vector3, size: number, from?: THREE.Vector3) {
-    const d = b.clone().sub(a), L = d.length(); d.normalize(); const u = V(0.3, 0.1, 1).cross(d).normalize(), w = d.clone().cross(u), leaf = new THREE.Color('#7f9a6c'), white = new THREE.Color('#fffdf6'), lilac = new THREE.Color('#cfc6e6'), c = new THREE.CatmullRomCurve3([from ?? a.clone().addScaledVector(d, -L * 0.45), a, b])
-    this.tinted(tube(c, 10, size * 0.16, 5, false, 0.4), 'silk', (_x, _y, _z, o) => { o.copy(leaf) })
-    for (let i = 0; i < 6; i++) { const t = i / 5, n = i > 4 ? 1 : 5, R = size * (0.85 - t * 0.5); for (let j = 0; j < n; j++) { const q = j / n * 6.283 + i * 0.63, dir = u.clone().multiplyScalar(Math.cos(q)).addScaledVector(w, Math.sin(q)), p = a.clone().addScaledVector(d, L * (0.08 + t * 0.95)).addScaledVector(dir, n > 1 ? R * 0.75 : 0), up = d.clone().addScaledVector(dir, 0.75).normalize(), m = new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), up), V(1, 1, 1)); this.tinted(new THREE.SphereGeometry(size * (0.5 - t * 0.14), 7, 5).scale(0.8, 1.5, 0.8), 'silk', (_x, y, _z, o) => { o.copy(lilac).lerp(white, Math.max(0, Math.min(1, 0.55 + y / size))) }, undefined); this.made[this.made.length - 1].g.applyMatrix4(m) } }
+    const d = b.clone().sub(a), L = d.length(); d.normalize(); const u = V(0.3, 0.1, 1).cross(d).normalize(), w = d.clone().cross(u), leaf = new THREE.Color('#6f9160'), pale = new THREE.Color('#b9cba4'), white = new THREE.Color('#fffdf6'), lilac = new THREE.Color('#a99cd0'), root = from ?? a.clone().addScaledVector(d, -L * 0.45), c = new THREE.CatmullRomCurve3([root, a, b])
+    this.tinted(tube(c, 10, size * 0.17, 5, false, 0.4), 'silk', (_x, _y, _z, o) => { o.copy(leaf) })
+    // narrow leaves from low on the stem, folded along the rib and bending over
+    const at0 = c.getPointAt(0.3), l = L * 0.95; for (const k of [-1, 1]) {
+      const X = d.clone().addScaledVector(u, k * 0.55).normalize(), Z = w.clone(), Y = Z.clone().cross(X).normalize(), ps: number[] = [], ix: number[] = [], nx = 7
+      for (const f of [1, -1]) for (let i = 0; i <= nx; i++) for (let e = -1; e <= 1; e++) { const t = i / nx, h = (Math.sin(Math.pow(t, 0.7) * Math.PI) * 0.085 + 0.012 * (1 - t)) * l, q = at0.clone().addScaledVector(X, t * l).addScaledVector(Y, e * h - k * t * t * l * 0.16).addScaledVector(Z, Math.abs(e) * h * 0.5 + f * 0.0028); ps.push(q.x, q.y, q.z) }
+      const o = (nx + 1) * 3; for (const f of [0, 1]) for (let i = 0; i < nx; i++) for (let e = 0; e < 2; e++) { const p = f * o + i * 3 + e, q = p + 3; f ? ix.push(p, p + 1, q, q, p + 1, q + 1) : ix.push(p, q, p + 1, q, q + 1, p + 1) }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setIndex(ix); g.computeVertexNormals(); let n = 0; this.tinted(g, 'silk', (_x, _y, _z, o) => { o.copy(leaf).lerp(pale, n++ % 3 === 1 ? 0.75 : 0.1) })
+    }
+    // buds in rings with the stem showing between them
+    for (let i = 0; i < 7; i++) { const t = i / 6, n = i > 5 ? 1 : 4, s = size * (0.36 - t * 0.11); for (let j = 0; j < n; j++) { const q = j / n * 6.283 + i * 0.8, dir = u.clone().multiplyScalar(Math.cos(q)).addScaledVector(w, Math.sin(q)), p = a.clone().addScaledVector(d, L * (0.02 + t * 1.0)).addScaledVector(dir, n > 1 ? s * 0.85 : 0), up = d.clone().addScaledVector(dir, 0.6).normalize(), m = new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), up), V(1, 1, 1)); this.tinted(new THREE.SphereGeometry(s, 6, 5).scale(0.72, 1.45, 0.72), 'silk', (_x, y, _z, o) => { o.copy(lilac).lerp(white, Math.max(0, Math.min(1, 0.45 + y / s * 0.55))) }, undefined); this.made[this.made.length - 1].g.applyMatrix4(m) } }
   }
   /** No two are the same: a little pinker, a little greyer, not quite round. */
   pearl(p: THREE.Vector3, r: number, m?: THREE.Matrix4) {
@@ -163,7 +187,7 @@ export class Smith {
     const nx = 10, ny = 6, pos: number[] = [], idx: number[] = []
     for (const s of [1, -1]) for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) { const t = i / nx, v = j / ny * 2 - 1, w = Math.pow(Math.sin(Math.pow(t, 0.62) * Math.PI), 0.8) * W * (1 - 0.1 * t) + 0.02 * W; pos.push(L * Math.sin(t * 1.5) , v * w, rise * (1 - Math.cos(t * 1.75)) * 0.85 + v * v * w * 0.55 + s * 0.012 * L * (1 - v * v * 0.8)) }
     const o = (nx + 1) * (ny + 1); for (const s of [0, 1]) for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const a = s * o + i * (ny + 1) + j, b = a + ny + 1; s ? idx.push(a, a + 1, b, b, a + 1, b + 1) : idx.push(a, b, a + 1, b, b + 1, a + 1) }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); this.put(g, GRASS[this.n++ % 4], m)
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.userData.plain = 1; this.put(g, GRASS[this.n++ % 4], m)
   }
   /** A ginkgo fan on its stalk. */
   fan(L: number, m: THREE.Matrix4) {
@@ -171,7 +195,7 @@ export class Smith {
     const at = (a: number, t: number, s: number) => { const n = a / 1.12, R = L * 0.62 * (1 - 0.26 * Math.exp(-n * n * 60) - 0.1 * n * n + 0.022 * Math.sin(a * 17)); return V(L * 0.36 + Math.cos(a) * R * t, Math.sin(a) * R * t, (Math.sin(a * 26) * 0.012 * t + Math.sin(a * 2.4 + 0.6) * 0.09 * t * t + s * 0.012) * L) }
     for (const s of [1, -1]) for (let i = 0; i <= na; i++) for (let j = 0; j <= nr; j++) { const p = at((i / na * 2 - 1) * 1.12, j / nr, s); pos.push(p.x, p.y, p.z) }
     const o = (na + 1) * (nr + 1); for (const s of [0, 1]) for (let i = 0; i < na; i++) for (let j = 0; j < nr; j++) { const a = s * o + i * (nr + 1) + j, b = a + nr + 1; s ? idx.push(a, b, a + 1, b, b + 1, a + 1) : idx.push(a, a + 1, b, b, a + 1, b + 1) }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); this.enamel(() => this.put(g, GRASS[this.n++ % 4], m))
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.userData.plain = 1; this.enamel(() => this.put(g, GRASS[this.n++ % 4], m))
     for (let i = 0; i <= 30; i++) edge.push(at((i / 30 * 2 - 1) * 1.12, 1, 0)); this.wire([V(L * 0.36, 0, 0), ...edge, V(L * 0.36, 0, 0)], L * 0.018, { m, wood: true, seg: 70 }); this.wire([V(-0.04 * L, -0.03 * L, 0), V(L * 0.2, 0.02 * L, 0.01 * L), V(L * 0.38, 0, 0)], L * 0.03, { m, wood: true, seg: 10 })
   }
   put(g: THREE.BufferGeometry, color = '#ffffff', m?: THREE.Matrix4) {
@@ -351,7 +375,7 @@ export class Smith {
     }
     const o = (nx + 1) * (ny + 1)
     for (const s of [0, 1]) for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const a = s * o + i * (ny + 1) + j, b = a + ny + 1; s ? idx.push(a, a + 1, b, b, a + 1, b + 1) : idx.push(a, b, a + 1, b, b + 1, a + 1) }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals()
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); g.userData.plain = 1
     this.put(g, GRASS[this.n++ % 4], m); this.glaze = false; this.wire([V(-0.05 * l, 0, 0), V(l * 0.4, Math.sin(0.96) * 0.06 * l, 0.085 * l), V(l * 0.96, 0.045 * l, 0.03 * l)], l * 0.022, { m, taper: 0.7, seg: 10 }); this.glaze = gz
   }
   chain(pts: THREE.Vector3[], r: number, closed = false) {
@@ -393,6 +417,7 @@ export class Smith {
     const g = new THREE.Group(), into = this.units.map(() => g as THREE.Object3D), by = new Map<string, THREE.BufferGeometry[]>()
     if (alive) this.units.forEach((u, i) => { if (!i) return; const o = new THREE.Group(), up = this.units[u.up]; o.position.copy(u.pivot).sub(u.up ? up.pivot : V(0, 0, 0)); const low = this.made.filter(m => m.unit === i).reduce((a, m) => { m.g.computeBoundingBox(); return Math.min(a, m.g.boundingBox!.min.y) }, u.pivot.y); o.userData.swing = { long: Math.max(0.03, u.pivot.y - low), free: u.free, seed: i * 1.7 }; into[u.up].add(o); into[i] = o })
     for (const m of this.made) { const i = alive ? m.unit : 0, p = this.units[i].pivot; if (m.stone) { const st = m.stone.mesh; if (i) st.position.sub(p); into[i].add(st) } else { const k = i + m.of; (by.get(k) ?? by.set(k, []).get(k)!).push(m.g.index ? m.g.toNonIndexed() : m.g) } }
+    for (const l of by.values()) if (l.some(g => g.attributes.aPlain)) for (const g of l) if (!g.attributes.aPlain) g.setAttribute('aPlain', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1)) // leaves have their own veins; the rest may be chased
     for (const [k, l] of by) { const i = parseInt(k), of = k.slice(String(i).length) as Stuff, me = new THREE.Mesh(mergeGeometries(l)!, of === 'metal' ? metalMaterial(this.metal, q, this.finish) : extra(of as 'pearl')), p = this.units[i].pivot; if (i) me.geometry.translate(-p.x, -p.y, -p.z); me.castShadow = true; me.receiveShadow = of === 'metal' && this.metal === 'grass'; into[i].add(me) }
     if (own) return g
     const b = new THREE.Box3().setFromObject(g), s = 1 / Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z), inner = new THREE.Group(); inner.add(...g.children)
