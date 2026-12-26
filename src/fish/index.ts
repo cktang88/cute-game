@@ -13,6 +13,7 @@ import { setupSites } from './sites.ts'
 import { bestYaw, depthAt } from './water.ts'
 export { FISH, fishLog } from './log.ts'
 export { swim } from './model.ts'
+export { BOWL, makeTank, TANK } from './tank.ts'
 let play: Play, sites: ReturnType<typeof setupSites>
 /** A new fish of this kind in metres, nose towards +z, middle at the origin. Move it with swim(). */
 export const fishModel = (id: string, cm = kindOf(id).cm[1]) => { const k = kindOf(id), f = buildFish(k.id, k.shape, k.skin, 7); f.scale.setScalar(cm / 100); return f }

@@ -22,3 +22,5 @@
 @keyframes fish-in { from { transform: translate(40px, -50%); opacity: 0 } }
 .calm .fish-card { animation: none }
 @media (max-width: 720px) { .fish-card { right: 50%; top: auto; bottom: 14px; transform: translate(50%, 0); width: 92%; animation: none } }
+/* only the water while there is a rod in the paws; a letter that comes meanwhile waits with its number on the button */
+.leadline, .menubar, .arrival, .stage { transition: opacity .35s } .fishing :is(.leadline, .menubar, .arrival, .stage) { opacity: 0 !important; pointer-events: none !important; visibility: hidden }

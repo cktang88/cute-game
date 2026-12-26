@@ -1,5 +1,6 @@
 /** Builds a fish from a few numbers: outline, cross-section, painted skin with real scale relief, folded fins, wet eyes. Length 1, nose towards +z. */
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { rng } from '../world/layout.ts'
 
 type RGB = [number, number, number]
@@ -63,12 +64,12 @@ function paint(s: Shape, k: Skin, seed: number) {
     } else { h = (f2 - 0.5) * 0.12 * (1 - inHead); dark = ss(0.72, 0.9, f2) * 0.25 }
     for (const pv of k.plates ?? []) if (u > G + 0.01 && u < 0.95) { const x = u * (pv < 0.1 ? 15 : 34), e = Math.hypot((x - Math.floor(x) - 0.5) * 1.05, (v - pv) * (pv < 0.1 ? 11 : 17)); const on = ss(0.56, 0.4, e); h += on * (0.9 - e) * 1.6; bright = Math.max(bright, on * 0.9); dark = Math.max(dark, ss(0.4, 0.52, e) * ss(0.7, 0.56, e)) }
     // the line that feels the water
-    const lat = 0.44 + 0.06 * Math.sin(u * 3), ll = u > G + 0.02 && u < 0.97 ? ss(0.011, 0.003, Math.abs(v - lat)) * (N ? ss(0.2, 0.45, Math.abs((u * N * 0.5 % 1) - 0.5) + 0.2) : 0.6) : 0
-    if (inHead > 0) { const hc = lerp3(lerp3(back, head, ss(0.1, 0.36, w)), belly, ss(0.62, 0.9, w)); c = lerp3(c, hc, inHead); const m = n0(u * 90, v * 40); c = lerp3(c, [c[0] * 0.78, c[1] * 0.8, c[2] * 0.8], inHead * ss(0.5, 0.85, m) * 0.5) }
+    const lat = 0.44 + 0.06 * Math.sin(u * 3), ll = u > G + 0.02 && u < 0.97 ? ss(0.013, 0.002, Math.abs(v - lat)) * (N ? 0.3 + 0.35 * ss(0.15, 0.5, Math.abs((u * N % 1) - 0.5)) : 0.45) : 0
+    if (inHead > 0) { const hc = lerp3(lerp3(back, head, ss(0.1, 0.36, w)), belly, ss(0.62, 0.9, w)); c = lerp3(c, lerp3(c, hc, 0.6), inHead); const m = n0(u * 90, v * 40); c = lerp3(c, [c[0] * 0.78, c[1] * 0.8, c[2] * 0.8], inHead * ss(0.5, 0.85, m) * 0.5) }
     const mk = k.mark?.(u, v, n0); if (mk) c = lerp3(c, col(mk[0]), cl(mk[1]))
     c = lerp3(c, [c[0] * 0.36, c[1] * 0.38, c[2] * 0.42], dark * k.edge); c = lerp3(c, [255, 252, 240], bright * k.shine * mix(0.35, 1, c1)); c = lerp3(c, [c[0] * 0.5, c[1] * 0.5, c[2] * 0.52], ll * 0.8)
     // the gill cover: a plate of its own, with a second one in front of it
-    const ge = u - edge; h += ss(0.03, 0.002, Math.abs(ge + 0.012)) * 0.7 * ss(0.03, 0.2, gv) - ss(0.012, 0.001, Math.abs(ge - 0.004)) * 1.1 * ss(0.05, 0.3, gv); c = lerp3(c, [c[0] * 0.25, c[1] * 0.22, c[2] * 0.24], ss(0.011, 0.001, Math.abs(ge - 0.003)) * 0.62 * ss(0.12, 0.6, gv))
+    const ge = u - edge; h += ss(0.045, 0.002, Math.abs(ge + 0.016)) * 0.55 * ss(0.03, 0.2, gv) - ss(0.012, 0.001, Math.abs(ge - 0.004)) * 1.1 * ss(0.05, 0.3, gv); c = lerp3(c, [c[0] * 0.25, c[1] * 0.22, c[2] * 0.24], ss(0.02, 0.001, Math.abs(ge - 0.004)) * 0.34 * ss(0.12, 0.6, gv))
     const pe = u - (G * 0.72 - 0.03 + 0.05 * gv); if (u > 0.05) { h += ss(0.018, 0.002, Math.abs(pe)) * 0.35 * ss(0.3, 0.7, gv); c = lerp3(c, [c[0] * 0.6, c[1] * 0.6, c[2] * 0.62], ss(0.009, 0.001, Math.abs(pe - 0.006)) * 0.5 * ss(0.3, 0.7, gv)) }
     // the corner of the mouth, and a nostril
     const ml = s.mouth[1] * (0.9 + (s.bill ?? 0)), my = mrow + 0.05 * ss(0, ml, u); if (u < ml) { const e = ss(0.02, 0.004, Math.abs(v - my)) * ss(ml, ml * 0.75, u); c = lerp3(c, [44, 26, 24], e * 0.9); h -= e * 1.4; h += ss(0.05, 0.02, Math.abs(v - my - 0.045)) * 0.35 * ss(ml, ml * 0.6, u) }
@@ -104,7 +105,7 @@ const bendGlsl = `#include <begin_vertex>
     transformed.x += uBend.w * .02 * sin(bz * 16. + uBend.y * 1.7 + position.y * 20.) * smoothstep(0., 1., uv.y);
     #endif
   }`
-interface Parts { body: THREE.BufferGeometry; fins: THREE.BufferGeometry; eyes: THREE.BufferGeometry; tex: ReturnType<typeof paint>; shape: Shape; skin: Skin }
+interface Parts { body: THREE.BufferGeometry; fins: THREE.BufferGeometry; eyes: THREE.BufferGeometry; both?: THREE.BufferGeometry; tex: ReturnType<typeof paint>; shape: Shape; skin: Skin }
 const built = new Map<string, Parts>()
 function make(id: string, s: Shape, k: Skin, seed: number): Parts {
   let r = built.get(id); if (r) return r; const o = outline(s), g = new Geo(), f = new Geo(), e = new Geo(), rn = rng(seed)
@@ -122,8 +123,8 @@ function make(id: string, s: Shape, k: Skin, seed: number): Parts {
   const upright = (F: Fin, up: boolean, c0: RGB, c1: RGB) => f.grid(26, 7, (a, b) => { const t = mix(F.a, F.b, a), h = edgeOf(F, a), p = skinAt(o, s, t, up ? 0 : 1, 1); p.y += (up ? 1 : -1) * (h * b - 0.008); p.z -= F.rake * h * b + a * b * 0.02; p.x = Math.sin(a * Math.PI * 13) * 0.0022 * b * (F.spiny ? 1.4 : 1); return [p, a, b, shade(c0, c1, b, F, a)] })
   for (const F of s.dorsal) upright(F, true, base, tip); upright(s.anal, false, low, k.lowFin ? low : tip)
   if (s.adipose) upright({ a: s.adipose, b: s.adipose + 0.045, h: [0.012, 0.035, 0.03], rake: 1.2 }, true, base, tip)
-  const pair = (F: Fin, v: number) => { for (const side of [1, -1]) { const d = (F.down ?? 40) * Math.PI / 180, out = (F.out ?? 35) * Math.PI / 180; f.grid(12, 6, (a, b) => { const h = edgeOf(F, a), p = skinAt(o, s, F.a + (F.b - F.a) * a * 0.7, v + (a - 0.5) * 0.03, side), sp = (a - 0.4) * 0.9; const dir = new THREE.Vector3(side * Math.sin(out) * Math.cos(d), -Math.sin(d) * Math.cos(sp) * 0.9 - 0.1, -Math.cos(out) - sp * -0.25); dir.y -= (0.4 - a) * 0.45 * Math.cos(d); dir.normalize(); p.addScaledVector(dir, h * b - 0.006); p.x += side * Math.sin(b * 2.4) * 0.008 + Math.sin(a * 30) * 0.0016 * b; return [p, a, b, shade(low, k.lowFin ? low : tip, b)] }) } }
-  pair(s.pectoral, 0.66); pair(s.pelvic, 0.93)
+  const pair = (F: Fin, v: number, big = 1) => { for (const side of [1, -1]) { const d = (F.down ?? 40) * Math.PI / 180, out = (F.out ?? 35) * Math.PI / 180; f.grid(12, 6, (a, b) => { const h = edgeOf(F, a) * big, p = skinAt(o, s, F.a + (F.b - F.a) * a * 0.7, v + (a - 0.5) * 0.03 * big, side), sp = (a - 0.4) * 0.9 * big; const dir = new THREE.Vector3(side * Math.sin(out) * Math.cos(d), -Math.sin(d) * Math.cos(sp) * 0.9 - 0.1, -Math.cos(out) - sp * -0.25); dir.y -= (0.4 - a) * 0.45 * Math.cos(d); dir.normalize(); p.addScaledVector(dir, h * b - 0.006); p.x += side * Math.sin(b * 2.4) * 0.008 + Math.sin(a * 30) * 0.0016 * b; return [p, a, b, shade(low, k.lowFin ? low : tip, b)] }) } }
+  pair(s.pectoral, 0.66, 1.55); pair(s.pelvic, 0.93)
   { const T = s.tail, z0 = o.z(1), rt = o.top(1), rb = o.bot(1); f.grid(34, 9, (a, b) => { const q = a * 2 - 1, y0 = -mix(rb, -rt, 1 - (q + 1) / 2) , yb = q < 0 ? rt * -q : -rb * q, lobe = T.round ? Math.sqrt(Math.max(0, 1 - (q * 0.86) ** 2)) * 1.05 : 1 - T.fork * (1 - Math.abs(q) ** 1.25) - 0.3 * ss(0.8, 1, Math.abs(q)) ** 2 - 0.02 * Math.abs(Math.sin(a * Math.PI * 17)), spread = mix(1, T.high * 0.5 / Math.max(rt, rb), ss(0, 1, b) ** 0.85); void y0
       const p = new THREE.Vector3(Math.sin(a * Math.PI * 17) * 0.0024 * b, yb * spread, z0 + 0.008 - T.len * lobe * b); return [p, a * 1.4, b, shade(base, k.lowFin && q > 0 ? low : tip, b)] }) }
   // ---- eyes: a flat metal ring, a black well, and a clear dome over both
@@ -134,14 +135,19 @@ function make(id: string, s: Shape, k: Skin, seed: number): Parts {
   { const N = r.body.attributes.normal, P = r.body.attributes.position, row = NV + 1, off = row * (NT + 1); for (let b = 0; b <= NT; b++) for (const a of [0, NV]) { const i = b * row + a, j = off + i; if (Math.abs(P.getX(i)) < 1e-4) { const y = N.getY(i) + N.getY(j), z = N.getZ(i) + N.getZ(j), l = Math.hypot(y, z) || 1; for (const q of [i, j]) N.setXYZ(q, 0, y / l, z / l) } } }
   return r
 }
-export function buildFish(id: string, s: Shape, k: Skin, seed: number): FishModel {
-  const p = make(id, s, k, seed), u = { uBend: { value: new THREE.Vector4(0, 0, 0, 0) }, uDroop: { value: 0 } }, o = new THREE.Group() as FishModel
-  const hook = (m: THREE.Material, fin = false) => { m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.vertexShader = (fin ? '#define FIN\n' : '') + sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uBend; uniform float uDroop;').replace('#include <begin_vertex>', bendGlsl) }; m.customProgramCacheKey = () => 'fish' + fin; return m }
+export function buildFish(id: string, s: Shape, k: Skin, seed: number, /** two draw calls instead of three: the eyes go with the fins */ lite = false): FishModel {
+  const p = make(id, s, k, seed), u = { uBend: { value: new THREE.Vector4(0, 0, 0, 0) }, uDroop: { value: 0 }, uKey: { value: 0 } }, o = new THREE.Group() as FishModel
+  // a warm light from beside the viewer, on the fish alone: its glints break on the single scales
+  const KEY = (fin: boolean) => `#include <lights_fragment_end>
+    { vec3 L1 = normalize(vec3(-.42, .62, .66)), H1 = normalize(L1 + normalize(vViewPosition)); float nl = clamp(dot(normal, L1) * .8 + .2, 0., 1.), s1 = pow(clamp(dot(normal, H1), 0., 1.), 46.), s2 = pow(clamp(dot(normal, normalize(vec3(.5, .35, .8))), 0., 1.), 90.);
+    reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1., .93, .82) * uKey * (${fin ? '.55 + .5 * abs(normal.z)' : 'nl * nl * 1.15'}); reflectedLight.directSpecular += vec3(1., .96, .88) * uKey * (s1 * ${fin ? '.25' : '1.5'} + s2 * ${fin ? '.1' : '.7'}); }`
+  const hook = (m: THREE.Material, fin = false) => { m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.vertexShader = (fin ? '#define FIN\n' : '') + sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uBend; uniform float uDroop;').replace('#include <begin_vertex>', bendGlsl); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uKey;').replace('#include <lights_fragment_end>', KEY(fin)) }; m.customProgramCacheKey = () => 'fish' + fin; return m }
   const body = hook(new THREE.MeshPhysicalMaterial({ map: p.tex.map, normalMap: p.tex.normalMap, roughnessMap: p.tex.rough, metalnessMap: p.tex.rough, roughness: 1, metalness: 0.4, vertexColors: true, emissive: '#ffffff', emissiveMap: p.tex.map, emissiveIntensity: 0, clearcoat: 0.85, clearcoatRoughness: 0.13, iridescence: k.pearl ?? 0.25, iridescenceIOR: 1.35, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 380, normalScale: new THREE.Vector2(0.42, 0.42) }))
-  const fins = hook(new THREE.MeshPhysicalMaterial({ map: rays(), vertexColors: true, side: THREE.DoubleSide, transparent: true, roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.25, emissive: '#ffffff', emissiveMap: rays(), emissiveIntensity: 0 }), true)
+  const fins = hook(new THREE.MeshPhysicalMaterial({ map: rays(), vertexColors: true, side: THREE.DoubleSide, roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.25, emissive: '#ffffff', emissiveMap: rays(), emissiveIntensity: 0 }), true)
   const eyes = hook(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.02 }))
-  for (const [g, m] of [[p.body, body], [p.eyes, eyes], [p.fins, fins]] as const) { const q = new THREE.Mesh(g, m); q.castShadow = m !== eyes; q.frustumCulled = false; o.add(q) }
-  o.userData = { bend: u.uBend.value, /** light in the hand, when the sun is behind it */ /** hangs over the paws at both ends, long ones most */ droop: (k: number) => { u.uDroop.value = k * Math.max(0.05, (0.24 - s.deep) * 3.4) }, glow: (k: number) => { (body as THREE.MeshPhysicalMaterial).emissiveIntensity = k; (fins as THREE.MeshPhysicalMaterial).emissiveIntensity = 0 } }; return o
+  if (lite && !p.both) { const e = p.eyes.clone(), uv = e.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 / 13, 0); p.both = mergeGeometries([p.fins, e]) }
+  for (const [g, m] of lite ? [[p.body, body], [p.both!, fins]] as const : [[p.body, body], [p.eyes, eyes], [p.fins, fins]] as const) { const q = new THREE.Mesh(g, m); q.castShadow = m !== eyes; q.frustumCulled = false; o.add(q) }
+  o.name = id; o.userData = { lod: false, bend: u.uBend.value, /** light in the hand, when the sun is behind it */ /** hangs over the paws at both ends, long ones most */ droop: (k: number) => { u.uDroop.value = k * Math.max(0.05, (0.24 - s.deep) * 3.4) }, glow: (k: number) => { u.uKey.value = k * 1.5; (body as THREE.MeshPhysicalMaterial).emissiveIntensity = k * 0.25 } }; return o
 }
 /** Swimming, once a frame. speed 0 hanging still .. 1 fleeing. */
 export function swim(m: FishModel, t: number, speed: number) { const b = m.userData.bend; b.x += (0.012 + 0.04 * speed - b.x) * 0.2; b.y += 0; b.y = t * (3 + 15 * speed); b.w = 1 }
