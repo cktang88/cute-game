@@ -12,7 +12,7 @@ import { hold } from './held.ts'
 import { navSession } from './session.ts'
 import { FROM, Strip, type Shot } from './strip.ts'
 import { musicDev } from './dev.ts'
-import { babble, PENTA, RECIPES, TUNED, type Sound } from './sfx.ts'
+import { babble, PENTA, RECIPES, sing, TUNED, type Sound } from './sfx.ts'
 import { listen, Works } from './works.ts'
 import { landOf, landsAt, surfAt } from './lands.ts'
 import { player } from './songbook.ts'
@@ -58,7 +58,7 @@ export function makeAudio(ctx: Ctx): AudioExtra {
   }
   const api: AudioExtra = {
     evening(on) { dance = on }, get tune() { return e ? mus.scene : null }, get piece() { return e ? mus.playing : null }, /** A counter or a bench takes its music with it when it closes; what the story had asked for comes back. */ scene(s) { if (s === 'cafe' || s === 'shop') counter = s; else if (s === null && counter) counter = null; else story = s }, quiet(s) { if (e) mus.quiet(s) }, hear(id) { if (e) mus.force(id) }, solo(b) { if (e) amb.solo = b }, held: holdOn,
-    tone(f, len, vol, kind = 'glass') { if (!e || !ac || ac.state !== 'running' || vol < 0.01) return; mus.quiet(9); const t = ac.currentTime + 0.005, o = e.place(0, 1, 1, e.effects); if (kind === 'hum') { e.tone(t, { f: f * 0.97, f1: f, glide: 0.06, a: 0.05, hold: len * 0.5, d: len * 0.35, g: vol * 0.16, type: 'triangle', vib: f * 0.012, vr: 5, out: o }); e.tone(t, { f: f * 2, a: 0.07, hold: len * 0.4, d: len * 0.3, g: vol * 0.02, out: o }); e.hiss(t, { f: 900, q: 0.6, a: 0.03, d: len * 0.4, g: vol * 0.012, out: o, colour: 'pink' }); return } if (kind === 'record') { for (const [m, g] of [[1, 1], [2, 0.45], [3, 0.3], [4, 0.12]]) e.tone(t, { f: f * m, a: 0.015, hold: len * 0.3, d: len * 0.6, g: vol * 0.1 * g, type: 'triangle', vib: f * m * 0.006, vr: 1.8, out: o }); e.hiss(t, { f: 3200, q: 0.8, a: 0.05, hold: len, d: 0.3, g: vol * 0.02, out: o, colour: 'pink' }); return } for (const [m, g] of kind === 'glass' ? [[1, 1], [2.76, 0.32], [5.4, 0.1]] : [[1, 1], [2, 0.4], [3.01, 0.16], [0.5, 0.5]]) e.tone(t, { f: f * m, a: kind === 'stone' ? 0.06 : 0.008, d: len * 0.64, g: vol * 0.16 * g, out: o }) }, remix() { if (e) mus.remix() }, bar: () => e ? mus.bar : null, shot(s) { if (e && ac) strip.play(s, ac.currentTime, e.effects, 1) }, beds: () => e ? Object.entries(amb.beds).filter(([, l]) => l.level > 0.02).map(([k, l]) => [k, +l.level.toFixed(2)]) : [], fire: 1, engine: null, play: (s: Sfx, o) => go(s, o),
+    tone(f, len, vol, kind = 'glass') { if (!e || !ac || ac.state !== 'running' || vol < 0.01) return; mus.quiet(9); sing(e, ac.currentTime + 0.005, f, len, vol, kind) }, remix() { if (e) mus.remix() }, bar: () => e ? mus.bar : null, shot(s) { if (e && ac) strip.play(s, ac.currentTime, e.effects, 1) }, beds: () => e ? Object.entries(amb.beds).filter(([, l]) => l.level > 0.02).map(([k, l]) => [k, +l.level.toFixed(2)]) : [], fire: 1, engine: null, play: (s: Sfx, o) => go(s, o),
     /** Each pickup within two seconds of the last climbs a pentatonic step, then stays at the top. */
     collect(at) { const t = ctx.time; chain = t - chainT < 2.2 ? Math.min(chain + 1, PENTA.length - 1) : 0; chainT = t; go('collect', { at, pitch: 2 ** ((PENTA[chain] + (e && mus.key !== null ? shiftFor(mus.key) : 0)) / 12) }) },
     babble(seed, text) { if (!e || !ac || ac.state !== 'running') return; talk?.gain.setTargetAtTime(0, ac.currentTime, 0.02); talk = e.place(0, 1, 0.08, e.voices, e.room); babble(e, ac.currentTime + 0.02, talk, seed, text) },
