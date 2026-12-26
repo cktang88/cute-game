@@ -10,7 +10,7 @@ import { uniforms } from '../core/uniforms.ts'
 import { iron, Kit, paper, T, V, wood } from './kit.ts'
 import { letter } from './opening.ts'
 import type { Say } from './people/types.ts'
-import { person, S, searching, warm } from './state.ts'
+import { person, rolling, S, searching, warm } from './state.ts'
 import { converse, orders, specials, speak, wearIt, type Last } from './talk.ts'
 import { STALL } from './trade.ts'
 
@@ -110,7 +110,7 @@ function arrived() {
 // ----------------------------------------------------------------
 let slow = 1
 export function afterTick(ctx: Ctx, dt: number) {
-  c = ctx; glow.value = 0.1 + 1.15 * Math.max(uniforms.uNight.value, uniforms.uGolden.value * 0.3); if ((slow += dt) < 0.4) return; slow = 0; if (S.opening < 3) return
+  c = ctx; glow.value = 0.1 + 1.15 * Math.max(uniforms.uNight.value, uniforms.uGolden.value * 0.3); if ((slow += dt) < 0.4) return; slow = 0; if (!rolling()) return
   if (started() !== !!line || lamps && lamps.count !== A().lit.length) hang(); caller(); arrived()
 }
 export function setupAfter(ctx: Ctx) {
