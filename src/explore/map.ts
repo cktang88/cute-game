@@ -228,6 +228,8 @@ function draw() {
 // ------------------------------------------------------------------ the corner map
 let mini: HTMLElement, mc: HTMLCanvasElement, mx: CanvasRenderingContext2D, north: HTMLElement, me: HTMLElement, mway: HTMLElement, tick = 0
 const MS = 296, VIEW = 44 // metres from middle to edge
+/** For tools/mapscale.mjs. */
+export const MINI_VIEW = VIEW, valleyPainting = () => shown
 const imgs = new Map<string, HTMLImageElement>()
 function setupMini() {
   mini = btn('', () => openMap(), 'mini'); mini.setAttribute('aria-label', 'Open the map'); mc = el('canvas'); mc.width = mc.height = MS; mx = mc.getContext('2d')!; north = el('b', '', 'N'); me = el('div', 'mm-you', youIcon); mway = el('i', ''); mini.append(mc, north, me, mway); miniSetup(mini); ctx.ui.root.append(mini); document.documentElement.classList.add('has-mini')

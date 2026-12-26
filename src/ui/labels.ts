@@ -121,7 +121,7 @@ const TINT: Record<LandId, string> = { valley: '#1b4a45', saltings: '#2b7f95', d
 /** Over the rim: the valley small in the middle, and of the rest only the land in question, the others being nobody's business yet. */
 function widePrint(id: LandId) {
   let s = wide.get(id); if (s) return s; const S = (v: number) => f((v + WIDE_HALF) / WIDE_SIZE * 200), out: string[] = [], back: string[] = [], at = LANDS.find(l => l.id === id)!, a0 = Math.atan2(at.z, at.x)
-  for (let k = -45; k <= 45; k++) { const a = a0 + k / 45 * 1.500, c = Math.cos(a), q = Math.sin(a); let r0 = 0, r1 = 0; for (let r = 250; r <= WIDE_HALF * .92; r += 5) if (landIdAt(c * r, q * r) === id) { r0 ||= r; r1 = r } if (r0 && r1 > r0 + 8) { out.push(`${S(c * r1)},${S(q * r1)}`); back.unshift(`${S(c * r0)},${S(q * r0)}`) } }
+  for (let k = -45; k <= 45; k++) { const a = a0 + k / 45 * 1.500, c = Math.cos(a), q = Math.sin(a); let r0 = 0, r1 = 0; for (let r = 250; r <= WIDE_HALF * .94; r += 5) if (landIdAt(c * r, q * r) === id) { r0 ||= r; r1 = r } if (r0 && r1 > r0 + 8) { out.push(`${S(c * r1)},${S(q * r1)}`); back.unshift(`${S(c * r0)},${S(q * r0)}`) } }
   const d = `M${out.concat(back).join('L')}z`
   s = `<circle cx="100" cy="100" r="94" fill="#dfe8d8" stroke="${INK.k}" stroke-width="1.500" stroke-dasharray="2 6" opacity=".5"/><path d="${d}" fill="${TINT[id]}" stroke="${INK.p}" stroke-width="1.500"/><g transform="translate(${f(100 - 100 * EDGE / WIDE_HALF)} ${f(100 - 100 * EDGE / WIDE_HALF)}) scale(${f(EDGE / WIDE_HALF * 100) / 100})">${valleyBase}</g>`; wide.set(id, s); return s
 }
