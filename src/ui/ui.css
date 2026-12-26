@@ -282,6 +282,8 @@ body .tc-b { background: var(--paper); color: var(--ink); border: 0; box-shadow:
 @media (prefers-reduced-motion: reduce) { .prompt.longer .what em { animation: none; text-decoration: underline } }
 .leadline .lookfor { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 14.500px; line-height: 1.25 } .leadline .lookfor img { flex: none; width: 38px; height: 38px; object-fit: contain; background: var(--paper); border-radius: 3px }
 @media (pointer: fine), (orientation: landscape) { .menu-b[data-id=homes] { width: 82px } }
+@media (max-height: 620px) { .jnote:has(> .plate.water) { gap: 7px } .jnote .plate.water { height: 92px; flex: none } }
+.fishing .mm-far { visibility: hidden }
 .leadline small.short { color: var(--marigold); opacity: 1; margin-top: 3px } .steps small.short { display: block; font-size: 15px; line-height: 1.3; color: var(--ink-soft) }
 /* six pages from one night, side by side */
 .nights { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px 9px; padding: 4px 4px 14px } .nights blockquote { margin: 0; padding: 16px 13px 11px 24px; background: linear-gradient(90deg, transparent 15px, #c0265a66 15px 16.250px, transparent 16.250px), repeating-linear-gradient(var(--paper) 0 23px, #2b7f9540 23px 24px); box-shadow: 0 1px 0 #14302f33, 0 6px 10px -6px #14302f80; display: flex; flex-direction: column; gap: 8px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 82%, 4px 78%, 0 74%, 0 26%, 4px 22%, 0 18%) }

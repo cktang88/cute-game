@@ -90,6 +90,7 @@ Found by `tools/wander.mjs`, which plays at random with real keys and a real mou
 | M16 | Landing on furniture, the hero is eased off it for half a second and may face the other way | Jump on to a chair in the house | 3 | critters | open, small |
 | M17 | In the first 20 seconds the picture stands still whenever a neighbour of a new kind appears, up to 1.4 s at a time | Load on a slow computer, look at the village | 1 | critters | fixed: bodies are built by a worker from the start, `tools/bodies.mjs` |
 | M18 | At Glimmer Grotto the hero walks into the great outer stones and is gone from the picture | Walk round the outside, about x -132 z -143 | 1 | explore, `src/explore/places/stone.ts` | fixed: the outer stones are solid; in `tools/seen.mjs grotto` 2 of 30 views stay hidden, both in a pocket between the stones that nobody got into from 36 sides, and one gets out of |
+| M19 | A yellowish hard-edged slab, faintly see-through, hangs among the trunks in the wood at night | Hushwood, 22:30, a drifting leaf 0.25 m from the camera, for example camera (-134.2, 7.8, 30.7) | 2 | explore, `src/explore/fx.ts:53` (the drifting petals) | open: the leaves are bare four-cornered cards and nothing keeps them off the lens. Tried in the running game: shrinking them between 2.8 and 1.4 m, as flora's `particles.ts` does, takes the slab away |
 ## Interface
 
 Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).
@@ -122,6 +123,8 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U24 | "Houses" is not understood | The bar | 2 | ui with house | now "Move house"; four pictures, one wide button each, "You live here"; told once after the first choice |
 | U25 | Notices leave by the wall clock: on a slow machine they are gone after a few pictures | A machine that draws 5 pictures a second | 2 | ui, found by play's fresh player | fixed: they stay by the game's own time |
 | U26 | "19 in all" in the bag, while the tiles add up to more (also P12) | Pick seed heads and wild flowers, open the bag | 3 | ui, found by two fresh players | fixed: the wild tile counts too |
+| U27 | The Fish page opens on a giant shape nobody has met, one's own fish far below; lengths rounded; the picture at the side empty for long | Catch three fish, open Notes, Fish | 2 | ui, found by fishing's fresh player | fixed: one's own first and to their own scale, halves of a centimetre, the side picture drawn first |
+| U28 | A letter's banner stays too long and comes back after fishing | Fish while a letter arrives | 2 | ui, found by three fresh players | fixed: 8 s, once; the number on the button stays. The distance under the corner map is hidden while fishing |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 

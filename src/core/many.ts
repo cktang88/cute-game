@@ -23,21 +23,37 @@ export class Many extends THREE.Mesh {
   _matricesTexture = ONE; _indirectTexture = ZERO; _colorsTexture = null
   _multiDrawStarts: Int32Array; _multiDrawCounts: Int32Array; _multiDrawCount = 0
   casts: Casts | null = null; /** false: draw a piece in the lake mirror wherever its reflection would land */ water = true
+  /** For opaque ranges already arranged side by side in the index buffer.
+   * Keep that order and send neighbouring visible ranges in one command. */
+  contiguous = false
   /** The pieces' balls out in the world. */ world: THREE.Sphere[]
   private key: Float32Array; private bytes: number; private at = new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   /** `level`: which level of piece i this pass wants, -1 for none. For a shadow, `cam` is the light's own. */
-  constructor(g: THREE.BufferGeometry, m: THREE.Material, public pieces: Piece[], public level: (i: number, pass: Pass, cam: THREE.Camera) => number, public main: () => THREE.Camera) {
-    super(g, m); const n = pieces.length; if (n > MOST) throw new Error('too many pieces'); this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this.key = new Float32Array(n)
+  level: (i: number, pass: Pass, cam: THREE.Camera) => number
+  pieces: Piece[]
+  main: () => THREE.Camera
+  constructor(g: THREE.BufferGeometry, m: THREE.Material, pieces: Piece[], level: Many['level'], main: () => THREE.Camera) {
+    super(g, m); this.pieces = pieces; this.level = level; this.main = main
+    const n = pieces.length; if (n > MOST) throw new Error('too many pieces'); this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this.key = new Float32Array(n)
     this.bytes = (g.index!.array as Uint16Array).BYTES_PER_ELEMENT; this.world = pieces.map(p => p.sph.clone()); this.userData.lod = false
     if (!g.boundingSphere) { const b = new THREE.Box3(), q = new THREE.Box3(); for (const p of pieces) b.union(p.sph.getBoundingBox(q)); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()) }
   }
   private list(pass: Pass, cam: THREE.Camera) {
     if (!this.at.equals(this.matrixWorld)) { this.at.copy(this.matrixWorld); this.pieces.forEach((p, i) => this.world[i].copy(p.sph).applyMatrix4(this.at)) }
-    fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); eye.setFromMatrixPosition(cam.matrixWorld)
+    // Test static bounds in mesh space. In particular a long, shallow strip
+    // of terrain may be far outside the lens even when its sphere overlaps.
+    fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(this.matrixWorld)); eye.setFromMatrixPosition(cam.matrixWorld)
     const S = this._multiDrawStarts, C = this._multiDrawCounts, K = this.key, see = pass === 'mirror' && this.water ? mirrorSees.test : null, casts = pass === 'shadow' ? this.casts : null; let n = 0
     for (let i = 0; i < this.pieces.length; i++) {
-      const w = this.world[i]; if (!fr.intersectsSphere(w) || see && !see(w) || casts && !casts(w, this)) continue
-      const l = this.level(i, pass, cam); if (l < 0) continue; const [start, count] = this.pieces[i].lv[l]; if (!count) continue
+      const w = this.world[i], p = this.pieces[i]
+      if (!fr.intersectsSphere(p.sph) || p.box && !fr.intersectsBox(p.box) || see && !see(w) || casts && !casts(w, this)) continue
+      const l = this.level(i, pass, cam); if (l < 0) continue; const [start, count] = p.lv[l]; if (!count) continue
+      if (this.contiguous) {
+        const offset = start * this.bytes
+        if (n && S[n - 1] + C[n - 1] * this.bytes === offset) C[n - 1] += count
+        else { S[n] = offset; C[n++] = count }
+        continue
+      }
       const d = w.center.distanceTo(eye) - w.radius; let k = n++; while (k > 0 && K[k - 1] > d) { K[k] = K[k - 1]; S[k] = S[k - 1]; C[k] = C[k - 1]; k-- } K[k] = d; S[k] = start * this.bytes; C[k] = count
     }
     this._multiDrawCount = n

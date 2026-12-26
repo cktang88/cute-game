@@ -20,7 +20,7 @@ m.onBeforeCompile = (s, r) => {
           c*=mix(1.18,.62,smoothstep(.30,.80,up*.45+n*.62)); c=mix(c,c*vec3(1.45,1.38,1.25),foot*.5); c*=.88+.24*fi;
           vec4 b=cellsB(w*10.+fi*.6); float bl=smoothstep(.34*(.4+b.z),.06,b.x)*step(.74,b.y)*near; c=mix(c,c*(b.z>.6?.62:1.30),bl*.6); bump_+=bl*.0022+(fi-.5)*.0045+(mi-.5)*.0015*near; }
         else { // brushed with egg: darker on top, a fine mottle, no freckles
-          c*=mix(1.25,.70,smoothstep(.25,.95,up*.75+(n-.5)*.7)); c*=.93+.14*fi; c=mix(c,dot(c,vec3(.33))*vec3(1.22,.95,.66),.45); bump_+=(f1(w*8.)-.5)*.0035+(mi-.5)*.0008*near; }
+          c*=mix(1.25,.70,smoothstep(.25,.95,up*.75+(n-.5)*.7)); c*=.93+.14*fi; c=mix(c,dot(c,vec3(.33))*vec3(1.24,.93,.62),.18); bump_+=(f1(w*8.)-.5)*.0035+(mi-.5)*.0008*near; }
         vec3 flour=vec3(.86,.77,.62);
         if(kd>1.5&&kd<2.5){ vec4 k=cellsB(w*2.7+vec2(f1(w*4.),f1(w*4.+8.))*1.3); float wide=.5+.8*f1(w*1.7+4.),g=1.-smoothstep(.03*wide,.115*wide+.02,k.w+(fi-.5)*.10); float du=(.62+.38*smoothstep(.3,.6,n))*(.72+.5*smoothstep(.30,.66,mi*.6+fi*.4))*smoothstep(-.45,.15,D.y); vec3 fl=mix(flour,c*2.1,.42);
           vec3 warm=mix(c*.62,vec3(.36,.17,.06),.45); c=mix(c,fl*(.90+.18*k.z),min(.94,du)); c=mix(c,warm*(.8+.4*fi),g*.92); bump_-=g*.016; }
