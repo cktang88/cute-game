@@ -13,10 +13,11 @@ const em = (s: string) => esc(s).replace(/\*(.+?)\*/g, '<em>$1</em>')
 export const unread = () => leads.list().filter(l => l.unread)
 
 // ---------------------------------------------------------------- how far, and which way
-const F = new THREE.Vector3()
+const F = new THREE.Vector3(), HOUSE = { x: -8, z: 62 }
 /** Metres and a direction on screen (0 = ahead, clockwise), or words where a distance would say nothing. */
 export function way(ctx: Ctx, l: Lead): { text: string; turn: number | null } {
   const s = l.spot; if (!s) return { text: '', turn: null }; const here = ctx.space.id, there = s.space ?? 'world'
+  if (here === 'house' && there === 'world' && Math.hypot(s.x - HOUSE.x, s.z - HOUSE.z) < 9) return { text: 'Here, indoors', turn: null }
   if (here !== there) return { text: there === 'house' ? 'At home' : here === 'house' ? 'Outside' : 'Elsewhere', turn: null }
   const p = ctx.player.position, dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (s.r && d < s.r) return { text: 'Somewhere here', turn: null }; if (d < 4) return { text: 'Here', turn: null }
   ctx.cam.camera.getWorldDirection(F); return { text: `${d > 30 ? Math.round(d / 5) * 5 : Math.round(d)} m`, turn: Math.atan2(F.x * dz - F.z * dx, F.x * dx + F.z * dz) }
@@ -37,7 +38,7 @@ export function lettersPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (
   part('New', all.filter(l => l.state === 'new')); part('Under way', all.filter(l => l.state === 'open')); part('Done', all.filter(l => l.state === 'done'))
   const w = way(ctx, on), steps = on.steps?.() ?? [], cur = steps.findIndex(s => !s.done)
   const read = el('div', 'scroll'); side.append(read); read.innerHTML = `<div class="paper"><span class="postage">${stampOf(on)}</span><h3 class="h1">${esc(on.title)}</h3>${on.letter ? on.letter.split('\n').map(p => `<p>${em(p)}</p>`).join('') : '<p class="soft">Nobody wrote to me about this one. I found it myself.</p>'}</div>`
-    + (on.state === 'done' ? `<p class="fin">${TICK}<b>Done.</b></p>` : steps.length ? `<ol class="steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : i === cur ? 'now' : ''}"><i>${s.done ? TICK : ''}</i><span>${esc(s.text)}${s.count && !s.done ? ` <b class="num">${esc(s.count)}</b>` : ''}</span></li>`).join('')}</ol>` : '')
+    + (on.state === 'done' ? `<p class="fin">${TICK}<b>Done.</b></p>` : steps.length ? `<ol class="steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : i === cur ? 'now' : ''}"><i>${s.done ? TICK : ''}</i><span>${esc(s.text)}${s.count && !s.done ? ` <b class="num">${esc(s.count)}</b>` : ''}${s.short && i === cur ? `<small class="short">${esc(s.short)}</small>` : ''}</span></li>`).join('')}</ol>` : '')
   if (on.state === 'done') return
   const f = el('div', 'row pin sending'), mine = leads.now?.id === on.id
   f.append(btn(mine ? `${uiIcon('lead')}<span>Following</span>` : 'Follow this', () => { ctx.audio.play(mine ? 'ui-close' : 'set'); leads.follow(mine ? null : on.id); choose(on.id) }, mine ? 'btn' : 'btn main')); f.lastElementChild!.setAttribute('aria-pressed', String(mine))
@@ -77,10 +78,10 @@ export class Post {
     if (this.ending && (this.endT -= dt) < 0) this.ending = null
     const l = this.ending ?? leads.now, u = !l ? unread()[0] : null; if (off || !l && !u) { this.line.classList.remove('on'); this.last = ''; return }
     const many = leads.list().filter(q => q.state === 'open' || q.state === 'new').length > 1, cap1 = !touch && many && !this.ending ? `<kbd>${key.next}</kbd>` : ''
-    const id = this.ending ? 'end' + l!.id : l ? l.id + l.step?.text + l.step?.count + cap1 : 'u' + u!.id
+    const id = this.ending ? 'end' + l!.id : l ? l.id + l.step?.text + l.step?.count + l.step?.short + cap1 : 'u' + u!.id
     if (id !== this.last) {
       const same = l && this.line.dataset.lead === l.id; this.last = id; this.line.dataset.lead = l?.id ?? ''; this.line.classList.toggle('ending', !!this.ending)
-      this.line.innerHTML = this.ending ? `<i>${TICK}</i><span class="grow"><small>${esc(l!.title)}</small><b>Done</b></span>` : l ? `<i>${uiIcon('lead')}</i><span class="grow"><small>${esc(l.title)}</small><b>${esc(l.step?.text ?? 'Go and see')}${l.step?.count ? ` <span class="num">${esc(l.step.count)}</span>` : ''}</b><span class="far"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l6 15-6-3.500L4 17z"/></svg><span class="num"></span></span></span>${cap1}`
+      this.line.innerHTML = this.ending ? `<i>${TICK}</i><span class="grow"><small>${esc(l!.title)}</small><b>Done</b></span>` : l ? `<i>${uiIcon('lead')}</i><span class="grow"><small>${esc(l.title)}</small><b>${esc(l.step?.text ?? 'Go and see')}${l.step?.count ? ` <span class="num">${esc(l.step.count)}</span>` : ''}</b>${l.step?.short ? `<small class="short">${esc(l.step.short)}</small>` : ''}<span class="far"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l6 15-6-3.500L4 17z"/></svg><span class="num"></span></span></span>${cap1}`
         : `<i>${uiIcon('letter')}</i><span class="grow"><small>In the post</small><b>${u!.who ? `A letter from ${esc(u!.who)}` : 'A letter'}</b></span>${touch ? '' : `<kbd>${key.read}</kbd>`}`
       this.line.classList.remove('step', 'fresh'); void this.line.offsetWidth; this.line.classList.add(same ? 'step' : 'fresh')
     }
