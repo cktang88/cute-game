@@ -10,6 +10,8 @@ What is here (`src/shop/jewelry`): 13 forms, 108 designs, 4 sizes, 8 chains.
 - The full count, `--n 5000 --top 40` (four workers, 4 to 6 minutes): 0 faults at the last run. Run it before pushing new designs.
 - Cost and shimmer: `src/shop/dev/cost.mjs`. All the metal of a full stall is about 2% of a frame (software rendering, medium). It also walks the camera past the hero at 5 m.
 - Worn at 5 m: chains have fewer and bigger links than on the bench, wire is thicker, and metal too small to hold a picture goes to one quiet colour. Rings and bracelets go round the paw, not the wrist: the skin at the wrist is wrung thin when the arm hangs.
+- Blind player, first gem to first sale (15 min of game, 177 commands): made four pieces, sold a ring, bought the brooch card, would go on. Fixed from their report: a ring too small and dark to see on a paw (its head is drawn larger when worn, driftwood is paler); studs beside their stand; a ring cut off at its cushion; a worn piece that stayed on after it was given or sold; a chosen card with dark words on dark; "Your book" showing Ansel's drawings as yours; the tray line. Not mine, passed on: E picks a gift, the followed job changes by itself.
+- Found on the way: every ring band, bracelet band and stone collar was drawn inside out, so one looked through its front at its far wall. Now solid, and connect.mjs fails if it comes back (94 of 300 pieces before, 0 of 5,000 now).
 - As the player sees it: `src/shop/dev/seen.mjs` (the hero wearing pieces in the running game) and `src/shop/dev/stall.mjs` (the stall). Judge metal there, not in the dev pages, whose light is stronger.
 - Worn: earrings hang from the lower edge of the ear (frog and owl: the side of the head), pins sit in the hair in front of the left ear, the buckle is on a real belt, fur lies flat and darker under a piece, paws keep clear, and the scarf comes off for a necklace, lock or clasp. Not looked at on the new keepers.
 
@@ -27,4 +29,4 @@ Developer mode, Jewelry, "Try every design": all 108 on one page, in every size 
 
 Pearl, sea glass and carnelian can be set (only with `?wide`, and the bench shows them once one is in the bag). Pearl and sea glass are never cut with corners.
 
-Still to do: a blind player at the bench, then the fifth worn round and the forms never judged; judge rounds for the forms never judged; drops that swing on the bench and when worn; the other gems and metals of the wide country, and the great heart settings.
+Still to do: the fifth worn round and the forms never judged; judge rounds for the forms never judged; drops that swing on the bench and when worn; the other gems and metals of the wide country, and the great heart settings.

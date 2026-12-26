@@ -66,6 +66,12 @@ export const leads = {
   /** what is followed was picked for the player, not by them */ get auto() { return auto },
   get now(): Lead | null { return followed ? all.get(followed) ?? null : null },
   follow(id: string | null) { auto = false; followed = id; none = id === null; look() },
+  /** The place one has walked into proposes its own job. Never over a choice, never over something begun, never a side job over the story. Says whether it is followed now. */
+  propose(id: string): boolean {
+    const l = all.get(id), n = leads.now; if (!l) return false; if (n === l) return true
+    if (none || n && (!auto || n.steps?.().some(s => s.done) || n.main && !l.main)) return false
+    followed = id; auto = true; look(); return leads.now === l
+  },
   /** The letter was opened, or the neighbour has told it in person. */
   read(id: string) { read.add(id); if (!followed) none = false; look() },
   watch(f: () => void) { subs.add(f); f(); return () => { subs.delete(f) } },

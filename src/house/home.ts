@@ -63,12 +63,14 @@ export function trayDetail(cam: THREE.Camera) {
   for (const t of twins) { if (!t.w.parent?.parent) { gone = true; continue } t.m.geometry = t.two[eyeAt.setFromMatrixPosition(t.m.matrixWorld).distanceTo(cam.position) < 1.9 ? 0 : 1] }
   if (gone) twins = twins.filter(t => t.w.parent?.parent)
 }
+/** On a panelled wall a picture rests on the mouldings, so none runs across it. */
+export function proud(p: Placed) { if (furn(p).kind !== 'wall' || !p.side || p.p) return 0; const l = room(p.room).lower, h = l === 'tall' ? 2.05 : l === 'dado' ? 0.92 : 0; return p.y > h ? 0 : p.y + furn(p).size[1] > h - 0.04 ? 0.044 : 0.022 }
 /** Built once per look; every copy shares the geometry. */
 const protos = new Map<string, THREE.Group>()
 export function model(p: Placed): THREE.Group {
   const f = furn(p), up = f.tall ? headroom(p) : f.kind === 'ceiling' ? +(ceilAt(room(p.room), p.z, p.x) - p.y).toFixed(2) : 0, w = f.kind === 'window' && winDims(p.win!, p.side!), key = [p.id, p.cloth, p.cloth2, p.wood, p.off, p.snap, up, w && w.w, w && w.head].join('|')
   let g0 = protos.get(key); if (g0) protos.delete(key); else g0 = raw(p); protos.set(key, g0); if (protos.size > 170) { const [k, o] = protos.entries().next().value!; o.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && (m.material as any).userData?.shared) m.geometry.dispose() }); protos.delete(k) }
-  const g = g0.clone(); if (f.tank) g.add(tank(f, p)); else if (f.hold) g.add(filled(f, p)); if (f.use === 'trays') g.add(shown()); g.position.set(p.x, p.y, p.z); g.rotation.set(0, p.r, 0); g.scale.setScalar(f.k ?? 1); return g
+  const g = g0.clone(); if (f.tank) g.add(tank(f, p)); else if (f.hold) g.add(filled(f, p)); if (f.use === 'trays') g.add(shown()); const d = proud(p); g.position.set(p.x + Math.sin(p.r) * d, p.y, p.z + Math.cos(p.r) * d); g.rotation.set(0, p.r, 0); g.scale.setScalar(f.k ?? 1); return g
 }
 const headroom = (p: Placed) => +(Math.min(...[-0.7, 0, 0.7].map(q => ceilAt(room(p.room), p.z, p.x + q))) - p.y).toFixed(2)
 function raw(p: Placed): THREE.Group {
@@ -118,10 +120,13 @@ export function glows(): Glow[] { const out: Glow[] = []; for (const p of [...ho
   for (const p of home.items) { const h = furn(p).hold; if (h && !p.q && room(p.room).zone === zoneNow()) for (const [id, s] of p.fill ?? []) { const l = rare(id)?.halo, at = h.spots[s]; if (l && at) { const [x, z] = toWorld(p, at[0], at[2]); out.push({ x, y: p.y + at[1] + 0.22, z, c: new THREE.Color(l[0]), e: 0.4, r: 1.2 + l[1] * 0.8, fire: false }) } } } return out }
 // ---------------------------------------------------------------- colliders
 const mine = new Set<Collider>()
+/** Cushions on the floor stop nobody: one walks over them, and they give a little. */
+const soft: Placed[] = [], low = (f: Furn) => f.size[1] < 0.3
+export function overCushions(x: number, z: number) { let h = 0; for (const p of soft) { const e = ext(p), [u, v] = local(p, x, z), d = Math.min(e.hx + 0.08 - Math.abs(u), e.hz + 0.08 - Math.abs(v)); if (d > 0) h = Math.max(h, Math.min(1, d / 0.12) * (furn(p).size[1] - 0.07)) } return h }
 export function colliders() {
   const C = home.ctx.spaces.house.colliders; mine.forEach(c => C.delete(c)); mine.clear(); const add = (c: Collider) => { mine.add(c); C.add(c) }, ps = passages()
   for (const r of ROOMS) if (owned.has(r.id)) { if (r.round) { ringWall(r).forEach(add); continue } for (const s of ['n', 's', 'e', 'w'] as Side[]) { const len = sideLen(r, s), [ox, oz] = sideOrigin(r, s), a = SIDES[s].yaw, cuts = openingsOn(r, s).filter(o => o.b && ps.some(p => p.id === o.id)).map(o => [o.u - (o.gap ?? o.w) / 2, o.u + (o.gap ?? o.w) / 2]).sort((x, y) => x[0] - y[0]); let c = 0; for (const [q, e] of [...cuts, [len, 0]]) { if (q > c) { const [x, z] = toWorld({ x: ox, z: oz, r: a }, (c + q) / 2, -WALL / 2); add({ kind: 'box', x, z, hx: (q - c) / 2, hz: WALL / 2, yaw: a, y0: -1, y1: r.h }) } c = e } } for (const f of fixtures(r).filter(f => f.hx > 0.5 && (f.hx === (STAIR.x1 - STAIR.x0) / 2 || f.hz === 0.27 || f.hx === f.hz))) add({ kind: 'box', x: f.x, z: f.z, hx: f.hx, hz: f.hz, yaw: f.r, y0: -1, y1: f.hz === 0.27 ? 0.5 : 3.4 }) }
-  for (const p of home.items) { const f = furn(p); if (f.kind !== 'floor' || p.p || home.lifted.has(p.u)) continue; const e = ext(p), h = f.fire && f.size[1] > 3 ? 3 : f.size[1]; add({ kind: 'box', x: p.x, z: p.z, hx: Math.max(0.05, e.hx - 0.05), hz: Math.max(0.05, e.hz - 0.05), yaw: p.r, y0: -1, y1: h }) }
+  soft.length = 0; for (const p of home.items) { const f = furn(p); if (f.kind !== 'floor' || p.p || home.lifted.has(p.u)) continue; const e = ext(p), h = f.fire && f.size[1] > 3 ? 3 : f.size[1]; if (low(f)) { soft.push(p); continue } add({ kind: 'box', x: p.x, z: p.z, hx: Math.max(0.05, e.hx - 0.05), hz: Math.max(0.05, e.hz - 0.05), yaw: p.r, y0: -1, y1: h }) }
 }
 // ---------------------------------------------------------------- keeping it all in step
 export function refresh(all = false) { if (home.dirty.size) { const ids = [...home.dirty]; for (const id of all ? ids : ids.slice(0, 1)) { rebuild(id); home.dirty.delete(id) } } if (home.relight && !home.dirty.size) { home.relight = false; home.rev++; const { tContact } = HUref; bakeLamps(glows()); tContact.value = contacts(); colliders() } }

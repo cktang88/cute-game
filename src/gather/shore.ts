@@ -7,7 +7,7 @@ import { land, WIDE } from '../world/lands.ts'
 import { tide, wideReady } from '../world/wide/ground.ts'
 import { shoreZ } from '../world/wide/plan.ts'
 import { landHere, soil, soilAt } from '../world/wide/soil.ts'
-import { isClear } from '../world/flora/api.ts'
+import { clearGround, isClear } from '../world/flora/api.ts'
 import { Batch } from './batch.ts'
 import { after, burst, chipBurst, collect, ease, sound, tween } from './fx.ts'
 import { at, C, hash1, mix, n3, ring, Sculpt, ss, TAU, type RGB } from './geo.ts'
@@ -119,6 +119,10 @@ const M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3()
 let looked = false
 function clearOfWalls() {
   looked = true; const W = ctx.spaces.world, near = [...W.colliders].filter(c => c.z > 250); for (let i = finds.length; i--;) { const f = finds[i]; const own = f.kind === 'ring' || f.kind === 'flint' || f.kind === 'feather' || f.kind === 'berry'; if (!own && isClear(f.x, f.z) || Math.abs(W.groundAt(f.x, f.z, f.y + 8) - f.y) > 0.25 || near.some(c => c.kind === 'circle' ? Math.hypot(c.x - f.x, c.z - f.z) < c.r + 0.8 : Math.hypot(c.x - f.x, c.z - f.z) < Math.hypot(c.hx, c.hz) + 0.5)) finds.splice(i, 1) }
+  // Only clear the salt crusts that survived the placement checks. Doing it
+  // earlier would make each crust look like an obstacle to its own site.
+  // The coast's grass mask has metre-wide cells.
+  for (const f of finds) if (f.kind === 'salt') clearGround(f.x, f.z, 0.75 * SIZE.salt * f.s + 0.9)
 }
 function refresh() {
   const p = ctx.player.position, q = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1, R = REACH * q; batch.begin()

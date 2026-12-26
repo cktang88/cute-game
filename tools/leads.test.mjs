@@ -64,3 +64,11 @@ test('an older save with a valid selection keeps it', async () => {
   after.morning()
   assert.equal(after.leads.now.id, 'fishing')
 })
+
+test('a place proposes its job, but never over a choice, something begun, or the story', async () => {
+  const a = await start(); assert.equal(a.leads.now.id, 'board'); assert.equal(a.leads.propose('fishing'), true); assert.equal(a.leads.now.id, 'fishing')
+  a.leads.follow('board'); assert.equal(a.leads.propose('fishing'), false); assert.equal(a.leads.now.id, 'board')
+  const b = await start(); b.morning(); assert.equal(b.leads.now.id, 'footbridge'); assert.equal(b.leads.propose('fishing'), false)
+  const c = await start(); c.leads.add({ id: 'begun', title: 'begun', main: true, status: () => 'open', at: () => ({ x: 1, z: 2 }), steps: () => [{ text: 'a', done: true }, { text: 'b', done: false }] }); c.leads.refresh(); assert.equal(c.leads.now.id, 'begun'); c.morning(); assert.equal(c.leads.propose('footbridge'), false)
+  const d = await start(); d.leads.follow(null); assert.equal(d.leads.propose('fishing'), false)
+})

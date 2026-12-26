@@ -30,3 +30,10 @@ Pictures looked at: three photographs of English living-wagons (vardos) and one 
 
 **Not a pass.** After round 4: heavier lids, set-in nostrils, a coat with light and dark in it, worn gilt over its own shadow, a rolled canvas bed, a back window that faces out, mud on the rims, softer front lamps. That version was looked at in ten frames but **not judged**: the director closed the rounds.
 Second blind player (before the later lens and look changes): home to the lavender in 1 min 52 s; clarity 8, convenience 9, charm 9, lens 5. No player has tried it since.
+
+## Blind player, second time (26 December, empty save, low)
+Home to the lavender and back without walking, in 17 calls; the bell was found through the map's line "Ring a bell post" about 20 s after the start. Clarity 7, convenience 9, charm 9, camera on the ride 6 (5 before), look 8.
+- **Not told early enough**: neither the letter nor the world names the bell; bell posts are not on the map; "Go to a place I know" is empty on the first day and does not point to the wagon.
+- **On the way**: the task card changed by itself three times (box, waterwheel, chess); it and the place sign cover the capybara's bubble; the map does not show where you are going or how far it still is.
+- **Lens**: a lamp post close before it. 21 of 884 moments on three rides. Tried: moving the front plane 3 m out. It opened bushes (3 of 4 blind pairs won) but cut a bell post into a stump, clearly lost; with posts kept whole most of the gain was gone. Left out.
+- **"Scrapes the wall"**: measured, it does not. Its middle keeps 1.25 m from houses; the only tighter place is between the parapets of the bridge.

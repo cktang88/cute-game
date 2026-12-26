@@ -224,6 +224,8 @@ export function duneForm(x: number, z: number) { const v = ((x * 0.8 - z * 0.6) 
 export const GIANT = { x: 122, z: 313, yaw: 0.842, low: 7.5, rise: 0.53 }
 /** Where the road over the downs has worn itself down between banks: x, z, half the length. */
 export const HOLLOWS: readonly (readonly [number, number, number])[] = [[168, 453, 19], [241, 470, 19]]
+/** The cheese cellar behind the red door: middle of its doorstep, the way it looks, its floor (tools/wide.mjs cuts it into the bank). */
+export const CELLAR = { x: 133.5, z: 434.5, yaw: -1.2, floor: 18.1 }
 /** Field walls on the downs. They stop of themselves at roads, sites and the cliff's edge. */
 export const WALLS: readonly (readonly V2[])[] = [
   [[66, 362], [72, 372], [80, 383], [80, 398]],
