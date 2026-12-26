@@ -253,3 +253,20 @@ Two fresh blind judges on six views, the second on what is on main. **Not passed
 
 ## Elderwood, the two heavy views measured again
 (-430,-94) east: high 3.4M, medium 2.6M, low 1.85M, so over the limit on medium and low. In a count of a like frame the terrain mesh was by far the largest part (about 2.2M of its triangles); my plants there are 0.84M, 0.46M, 0.26M. (-586,-206): 1.9M, 1.2M, 0.5M, within.
+
+## Shore thickets as solid clumps (26 December, on main in 8f9acdb8)
+`clump.ts`: a shrub is a few solid bodies (dark core, two layers of small sprigs, light per body). The tamarisk is the first plant made so, in three shapes: round, leggy, creeping. Two fresh blind judges, thickets alone. **Not passed.**
+
+| | first build | on main |
+|---|---|---|
+| shape | 5.5 | 6 |
+| light and shade | 5 | 5 |
+| leaves up close | 4 | 5.5 |
+| from afar | 6.5 | 5 |
+| variety | 5 | 4.5 |
+| footing | 5.5 | 5 |
+| overall | 5.5 | 5.5 |
+
+- Asked for next: undersides less black and a warmer sunny side; the level beyond 24 m closer to the near one; other leaves, not only other shapes; low growth and litter at the foot.
+- Tried on the valley's round bushes and **not kept**: at that size the first build turned into a smooth lump with large leaves. The later build (small wall leaves, two layers) was not tried there.
+- Whole frame in the six Saltings views: high 1.4 to 2.7M, medium 0.8 to 2.0M, low 0.3 to 0.7M; calls up to 354 on high at (203,441). Close among thickets on high: up to 2.7M, 280 calls. Near level 2,800 to 6,300 triangles a plant, far 1,000 to 1,800.

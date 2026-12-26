@@ -1,5 +1,7 @@
 /* The normal page, as somebody at home has it: title, live loop, real keys, real clocks, saves. Not test mode.
    Only the drawing is left out until a picture is wanted, so the game keeps real time on a machine without a graphics card.
+   PICTURES: what the game bakes while loading (ground, clouds, light) must have been drawn, or the ground is black in every picture. So loading draws, unless launch({ look: false }):
+   half the loading time, for tools that take no pictures; shot() refuses there. After loading only the frames of a picture are drawn.
    Used by tools/monkey.mjs and by hand:
    node tools/player.mjs serve 7801 [w=1280 h=720 fps=60 touch=1 save=file.json params=&wide]    then, as in play.mjs but in real time:
    node tools/player.mjs 7801 "begin; hold w 3; press e; click 640 400; tap .btn; state; shot a.jpg; save b.json; reload; js <expression>" */
@@ -21,14 +23,16 @@ const before = ({ save, settings, fps, look }) => {
   { let g; Object.defineProperty(window, '__game', { configurable: true, get: () => g, set: v => { g = v; const I = v?.ctx?.items; if (I && !I.drawn) { I.drawn = true; const f = I.icon.bind(I); I.icon = id => { const w = window.__draw; window.__draw = true; try { return f(id) } finally { window.__draw = w } } }
     const P = v?.ctx?.pipeline; if (P && !P.drawn) { P.drawn = true; const f = P.render.bind(P); P.render = (...a) => { const w = window.__draw, i = window.__frame; window.__frame = true; if (document.documentElement.classList.contains('house-snapping') && a[2] === 0.016) window.__draw = true; try { return f(...a) } finally { window.__draw = w; window.__frame = i } } } } }) } // a photograph is a picture too // pictures of things are made once and kept: made undrawn they stay empty
   /* the cup and the glass have a picture of their own, and the milk in it moves by being drawn: one small picture from another. Those small steps are always done, or the milk never shows (a blind player poured four cups of plain green) */
-  const sums = (gl, n) => { if (n > 6 || gl === window.__game?.ctx.renderer.getContext() || !gl.getParameter(gl.FRAMEBUFFER_BINDING)) return false; const v = gl.getParameter(gl.VIEWPORT); return v[2] === v[3] || v[2] * v[3] <= 1 << 17 }
+  /* a second renderer that is not in the page, or that is square for a moment, is taking a picture to keep (tiles, stickers, the cup from above): undrawn it stays black in every list afterwards */
+  const keeps = gl => gl !== window.__game?.ctx.renderer.getContext() && window.__game && (!gl.canvas.isConnected || gl.canvas.width === gl.canvas.height)
+  const sums = (gl, n) => { if (keeps(gl)) return true; if (n > 6 || gl === window.__game?.ctx.renderer.getContext() || !gl.getParameter(gl.FRAMEBUFFER_BINDING)) return false; const v = gl.getParameter(gl.VIEWPORT); return v[2] === v[3] || v[2] * v[3] <= 1 << 17 }
   for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = WebGL2RenderingContext.prototype[n]; WebGL2RenderingContext.prototype[n] = function (...a) { if (window.__draw || bakes(this) || sums(this, n.startsWith('drawElements') ? a[1] : a[2])) f.apply(this, a) } }
-  const more = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { const x = more.call(this, n), this_ = this; if (n === 'WEBGL_multi_draw' && x && !x.quiet) { x.quiet = true; for (const k of ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL']) { const f = x[k]; x[k] = function (...a) { if (window.__draw || bakes(this_)) f.apply(x, a) } } } return x }
+  const more = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { const x = more.call(this, n), this_ = this; if (n === 'WEBGL_multi_draw' && x && !x.quiet) { x.quiet = true; for (const k of ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL']) { const f = x[k]; x[k] = function (...a) { if (window.__draw || bakes(this_) || keeps(this_)) f.apply(x, a) } } } return x }
   const raf = window.requestAnimationFrame.bind(window); let last = 0, q = []
   window.requestAnimationFrame = f => { q.push(f); return 0 }
   const go = t => { raf(go); if (window.__frozen || t - last < 1000 / fps - 3) return; last = t; const r = q; q = []; for (const f of r) f(t) }; raf(go)
 }
-export async function launch({ w = 1280, h = 720, fps = 60, touch = false, save = null, settings = null, params = '', q = 'low', dist = DIST, /** also draw while loading, when what is baked there should be right in pictures */ look = false } = {}) {
+export async function launch({ w = 1280, h = 720, fps = 60, touch = false, save = null, settings = null, params = '', q = 'low', dist = DIST, /** false: nothing is drawn while loading, for tools that take no pictures */ look = true } = {}) {
   const server = await preview({ build: { outDir: dist }, preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' }), url = `http://127.0.0.1:${server.httpServer.address().port}/?q=${q}${params}`
   const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] })
   const page = await browser.newPage({ viewport: { width: +w, height: +h }, hasTouch: touch, isMobile: touch }), logs = []
@@ -48,7 +52,7 @@ export async function launch({ w = 1280, h = 720, fps = 60, touch = false, save 
     reload: async () => { await page.evaluate(() => { window.__frozen = false }); await page.reload(); await ready() },
     /** Past the title, whichever button it offers. In a new game the character maker is open from then on: whoever begins one closes it. */
     begin: async () => { await page.evaluate(() => document.querySelector('.title .li')?.click()); await page.waitForFunction(() => !__ui.title.on && (!__game.ctx.input.locked || [...__locks.values()].some(l => /mirror/.test(l)) || __game.ctx.ui.openPanel === 'mirror'), null, { timeout: 15000 }) },
-    shot: async path => { await page.evaluate(async () => { const f = window.__frozen; window.__frozen = true; window.__draw = true; for (let i = 0; i < 3; i++) __game.render(); window.__frozen = f }); await sleep(200); await page.screenshot({ path, type: 'jpeg', quality: 82, timeout: 90000 }); await page.evaluate(() => { window.__draw = false }) },
+    shot: async path => { if (!look) throw new Error('launched with look: false: the ground would be black. Leave that out to take pictures'); await page.evaluate(async () => { const f = window.__frozen; window.__frozen = true; window.__draw = true; for (let i = 0; i < 3; i++) __game.render(); window.__frozen = f }); await sleep(200); await page.screenshot({ path, type: 'jpeg', quality: 82, timeout: 90000 }); await page.evaluate(() => { window.__draw = false }) },
     save: () => page.evaluate(() => { __game.ctx.save.write(); return localStorage.getItem('mosswick-save-1') }),
     state: () => page.evaluate(() => {
       const c = __game.ctx, p = c.player.position, t = s => document.querySelector(s)?.textContent?.trim() || undefined

@@ -17,7 +17,7 @@ const POSTS: [at: string, dx: number, dz: number, to: string[]][] = [
   ['salt-red', 9, 6.6, ['salt-down', 'salt-arch', 'salt-way']], ['salt-dunes', 5.4, -3.8, ['salt-wreck', 'salt-pines', 'salt-arch', 'salt-light']], ['salt-wreck', -5.4, -4.6, ['salt-cave', 'salt-yacht', 'salt-arch', 'salt-dunes', 'salt-light']],
 ]
 /** Still only level ground: a board for one of these comes back when there is something to find. */
-const EMPTY = new Set(['salt-pines', 'salt-creek'])
+const EMPTY = new Set(['salt-creek'])
 const ROW = 32, W = 1024, H = 1024, CELL = [512, H / ROW * 2] as const, PER = 32, DIR = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'], HOME = { id: 'home', name: 'The valley, home', x: 57, z: 288 }
 const spot = (id: string) => id === 'home' ? HOME : EMPTY.has(id) ? undefined : SITES.find(s => s.id === id) as Site | undefined
 /** The wreck lies out on the flats, forty metres past the end of her road. */

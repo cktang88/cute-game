@@ -5,6 +5,7 @@
  *   pace     0 .. 1: wind in the fur, the ears and the scarf; from .6 on they fold up small
  *   plough   tips together, heels out          air   legs drawn up          grab   the board only: the back paw takes its edge
  *   tumble   0 .. 1 once through: head over heels, sitting in the snow looking surprised, up again and shaken off (about 2.6 s)
+ *   don      0 .. 1 putting it on: it lies there, one foot steps in, then the other, then the poles; backwards to take it off
  *   stride   skates: 0 .. 1 pushing off left and right          glide   on one leg          spin   drawn in close          wobble   arms going like a windmill
  */
 import * as THREE from 'three'
@@ -18,7 +19,7 @@ const N = 34, IX = { y: 0, sx: 1, sz: 2, pitch: 3, roll: 4, twist: 5, headY: 6, 
 
 /** One body's way of standing, eased from one moment to the next. Angles in radians, lengths in the body's own measure (feet at 0, hips at .27). */
 export function snowBody() {
-  const want = new Float32Array(N), now = new Float32Array(N); let fresh = true, phase = 0, t = 0, shook = false, done = false, over = 0
+  const want = new Float32Array(N), now = new Float32Array(N); let fresh = true, phase = 0, t = 0, shook = false, done = false, over = 0; const lies = new Float32Array(12), seat = [1, 1]; let shown = 1, hold = 1
   const foot = (i: 0 | 1, x: number, y: number, z: number, toe = 0, yaw = 0, roll = 0) => { const o = i ? IX.footR : IX.footL; want[o] = x; want[o + 1] = y; want[o + 2] = z; want[o + 3] = toe; want[o + 4] = yaw; want[o + 5] = roll }
   const hand = (i: 0 | 1, x: number, y: number, z: number, k = 1) => { const o = i ? IX.handR : IX.handL; want[o] = mix(want[o], x, k); want[o + 1] = mix(want[o + 1], y, k); want[o + 2] = mix(want[o + 2], z, k) }
   const nudge = (i: 0 | 1, k: number, x: number, y: number, z: number, toe = 0, yaw = 0, roll = 0) => { const o = i ? IX.footR : IX.footL, v = [x, y, z, toe, yaw, roll]; for (let j = 0; j < 6; j++) want[o + j] = mix(want[o + j], v[j], k) }
@@ -26,6 +27,7 @@ export function snowBody() {
     now, /** head over heels, radians */ get over() { return over }, get shake() { const s = shook; shook = false; return s },
     foot(i: 0 | 1, o: Foot) { const k = i ? IX.footR : IX.footL; o.x = now[k]; o.y = now[k + 1]; o.z = now[k + 2]; o.toe = now[k + 3]; o.yaw = now[k + 4]; o.roll = now[k + 5]; return o },
     hand(i: 0 | 1, o: Hand) { const k = i ? IX.handR : IX.handL; o.x = now[k]; o.y = now[k + 1]; o.z = now[k + 2]; return o },
+    /** Where the gear of this foot lies while nobody is in it; returns 0 lying .. 1 on the foot. */ lie(i: 0 | 1, o: Foot) { const k = i * 6; o.x = lies[k]; o.y = lies[k + 1]; o.z = lies[k + 2]; o.toe = lies[k + 3]; o.yaw = lies[k + 4]; o.roll = lies[k + 5]; return seat[i] }, /** 0 .. 1 the gear is there at all; the poles are in the paws */ get shown() { return shown }, get poles() { return hold },
     reset() { fresh = true; over = 0 },
     step(s: Sport, dt: number, stand: number) {
       t += dt; const W = want, lean = cl(s.lean ?? 0, -1, 1), pace = cl(s.pace ?? 0), air = cl(s.air ?? 0), plough = cl(s.plough ?? 0) * (1 - air), tuck = ss(0.6, 1, pace) * (1 - plough) * (1 - air) * (1 - Math.abs(lean) * 0.6), tq = s.tumble === undefined ? -1 : cl(s.tumble); W.fill(0)
@@ -62,6 +64,13 @@ export function snowBody() {
         for (const i of [0, 1] as const) { const d = i ? -1 : 1; nudge(i, ball, d * wide * 0.8, stand + 0.06, 0.1); nudge(i, sat, d * wide, stand + 0.045, 0.21, s.kind === 'skate' ? -0.9 : -0.62, s.kind === 'board' ? d * 0.05 : d * 0.32); hand(i, d * 0.12, 0.3, 0.24, ball); hand(i, d * 0.27, 0.13, -0.06, sat) }
         if (tq > 0.76 && tq - dt * 0.5 <= 0.78 && W[IX.up] < 0.05) { if (!done) { shook = true; done = true } } else if (tq < 0.7) done = false
       } else { over = 0; done = false }
+      if (s.don === undefined || s.kind === 'lift') { seat[0] = seat[1] = shown = hold = 1 } else { // one foot, then the other, looking at what they do
+        const on = cl(s.don), busy = 1 - ss(0.86, 1, on); shown = ss(0, 0.07, on); hold = ss(0.86, 0.96, on); for (let i = 0; i < 12; i++) lies[i] = W[IX.footL + i]
+        for (const j of [IX.bRoll, IX.roll, IX.sx, IX.pitch, IX.wind]) W[j] *= 1 - busy; W[IX.y] = mix(W[IX.y], 0.262, busy); W[IX.headP] = mix(W[IX.headP], 0.3 * ss(0, 0.1, on), busy); W[IX.pitch] += 0.12 * busy; W[IX.twist] *= 1 - busy; W[IX.headY] *= 1 - busy
+        for (const i of [0, 1] as const) { const d = i ? -1 : 1, a = i ? 0.48 : 0.1, u = cl((on - a) / 0.36), k = i * 6, up = Math.sin(Math.min(1, u * 1.15) * Math.PI), away = 1 - ss(0.12, 0.72, u); seat[i] = ss(0.8, 0.94, u); nudge(i, 1, lies[k] + d * 0.03 * away, stand + 0.1 * Math.max(0, up) - 0.02 * (1 - seat[i]), lies[k + 2] - 0.13 * away, -0.35 * Math.max(0, up), lies[k + 4]); W[IX.sx] -= d * 0.045 * Math.max(0, up); W[IX.bRoll] += d * 0.09 * Math.max(0, up); W[IX.headY] += d * 0.3 * Math.max(0, up)
+          hand(i, d * 0.35, 0.42 + 0.05 * up, 0.08, busy) }
+        W[IX.up] += 0.045 * Math.max(0, Math.sin(cl((on - 0.86) / 0.14) * Math.PI)); W[IX.squint] = Math.max(W[IX.squint], 0.7 * ss(0.86, 0.9, on) * (1 - ss(0.96, 1, on)))
+      }
       const quick = s.kind === 'skate' ? 13 : 9; if (fresh) { now.set(want); fresh = false } else for (let i = 0; i < N; i++) { let d = want[i] - now[i]; if (i === IX.bYaw) d = Math.atan2(Math.sin(d), Math.cos(d)); now[i] += d * (1 - Math.exp(-dt * (tq >= 0 ? 16 : i === IX.bRoll ? quick * 0.8 : quick))) }
     },
   }

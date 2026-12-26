@@ -1,5 +1,20 @@
 # Café
 
+## Where the café stands (26 December, wrapped up on the owner's word)
+
+Done last: quick steaming in one gesture; the steam arm that no longer goes through the jug; the second cup; pay for care; Longjing.
+
+- **Longjing**: out of the tea tin, on the slate after three cups for others; Barnaby and Isolde ask for it. Built from photographs of the tea in its glass: a little water, three pinches of flat leaves, a wait while they drink, then the rest from high up; the leaves dance, then some hang from the surface and some stand on the floor. 20 s by hand. Poured low, they stand all the same; only the words differ. `node src/cafe/dev/longjing.mjs [quiet]`, picture `cafe-steps/longjing.jpg`.
+- **Left out of it**: pressing the leaves in the warm pan; the spring at the Terraces is only in the words, nobody fetches the water yet; nobody who knows the tea has looked at it.
+
+Open, in the order I would take it up:
+
+- **Latte art** stopped at 7.25 of 10 from a fresh judge (target 8). Weakest: the drifter, 5.5; the swan, 6: its neck can break or miss the wing and the head. The jug hides the next dots, and jumps to the first one.
+- Glass drinks were judged 6.2 (target 8) and not since; the cold jar stands before a dark wall, and stirring it shows little; a cappuccino's foam looks like a milk coffee's.
+- From the blind players, not looked into: the grinder says "heaped" while part of the basket is bare; "one side still lies lower" when it looks flat; the good moment of the pull is not marked; "Do this step for me" at the sift ran on into the water; a drag to look round that begins on "Go behind the counter" opens the page; shutters look closed while the sign says open; no moment of drinking one's own cup; drinks pay little beside produce.
+- Making the machine, the glass or the paw the first time still has pieces over 50 ms; the tart's press step takes 3.4 ms of script a frame.
+- Never verified: a real graphics card, 60 frames a second, touch, the sounds by ear, a person's hands. No blind player has tried the new steaming or Longjing.
+
 ## Steaming, the second cup, and what care is worth (26 December)
 
 - **Steaming is one gesture**: hold, and let go when it shines. The milk climbs the jug, turns, loses its bubbles and goes from cold white to gloss; the hiss drops to a purr; when it is ready the jug trembles and rings once. About 3.6 s of holding. The jug follows the milk by itself; the paw a little lower makes more foam, a little higher less. One line of words, never a second one. Letting go too early costs nothing: hold again.
@@ -12,6 +27,7 @@
 | second | none | 1.3 | 3.7 | 4.8 | 7.4 | 19.2 |
 
 - **Pay**: the press earns the plain price. By hand, each thing done well adds to it, every time: a sweet shot 2, silky milk 3, a named pattern 4 (18 becomes 27), and the guest says for what. A step done for you earns nothing extra.
+- **The steam arm** follows photographs of real machines: a knee above the jug, the lower part steep and lying in the spout, the tip a little off the middle and under the milk. The straight one went through the jug's wall by 0.28 of its units; now there is never less than 0.06 between them. `node src/cafe/dev/wand.mjs [shots]` measures it in every frame, from the bottle to the taps. The jug comes up from straight below.
 - Pictures: `cafe-steps/steaming.jpg`. Not verified: the sounds by ear, a real graphics card, a person's hand. No blind player has steamed this version yet.
 
 ## The page behind the counter (26 December)

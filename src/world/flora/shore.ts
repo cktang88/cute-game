@@ -1,8 +1,9 @@
-/** Shore pine, tamarisk and dune rose, limb by limb: every shoot stands apart from the next, so the sky shows through them. The forest's crown builder packs leaves round masses, which none of these three do. */
+/** Shore pine, tamarisk and dune rose, limb by limb: every shoot stands apart from the next, so the sky shows through them; the tamarisk is a handful of solid clumps (clump.ts). */
 import * as THREE from 'three'
 import { rng } from '../layout.ts'
 import { Builder, MODE, hex, mix3, norm, type V } from './geo.ts'
 import { frame } from './hero.ts'
+import { clumped, grownOf } from './clump.ts'
 import { L } from './paint.ts'
 import { plumes, roses } from './strand.ts'
 import { heads, rootsInto, trunk } from './trunk.ts'
@@ -40,16 +41,17 @@ export function shorePine(): Grown { const r = rng(9041), A = new Builder(), B =
     if (k % 2) for (const m2 of [-1, 1]) { const c = add(P[4], [0.05, 0.05, m2 * 0.07], 1), e = norm([0.3, -0.5, m2]); A.tube([c, add(c, e, 0.05), add(c, e, 0.11), add(c, e, 0.16)], [0.02, 0.048, 0.04, 0.008], 6, { c: hex('#8a6747'), mode: MODE.bark, layer: L.barkPine, sway: sw(c[1]) }) } })
   return { lods: [A.build(), B.build()], shadow: S.build() } }
 /** Tamarisk: a soft, feathery heap of thin red wands, green to the ground, the longest standing out of it as plumes and nodding at the tip. */
-export function tamarisk(): Grown { const r = rng(9051), A = new Builder(), B = new Builder(), S = new Builder(), bark = { layer: L.barkOak, mode: MODE.bark, c: hex('#7b574b') }, sw = (y: number) => (Math.max(0, y) / 4) ** 1.6 * 0.5, buds: { p: V; n: V }[] = []
-  for (let k = 0; k < 24; k++) { const a = k * 2.39996 + r() * 0.8, u = Math.sqrt((k + 0.5) / 24), lone = k % 7 === 3, foot: V = [Math.cos(a) * 0.3 * u, -0.25, Math.sin(a) * 0.36 * u], reach = (0.4 + 2.05 * u) * (0.75 + 0.45 * r()) * (1 + 0.2 * Math.sin(a * 2 + 1)), h = (3.1 - 2.1 * u * u) * (0.78 + 0.32 * r()) * (lone ? 1.15 : 1), w = 0.022 + 0.026 * (1 - u) + 0.01 * r()
-    const P = bow(foot, [Math.cos(a) * reach * 0.45, h * 1.18, Math.sin(a) * reach * 0.45], [Math.cos(a) * reach + 0.3, h, Math.sin(a) * reach], 7)
-    A.tube(P, taper(P, w, 0.006), 4, bark, { sway: p => sw(p[1]), uvScale: 0.32 }); B.tube([P[0], P[3], P[7]], [w, w * 0.65, 0.008], 3, bark, { sway: p => sw(p[1]) }); if (k % 3 === 0) S.tube([P[0], P[3], P[7]], [w, w * 0.6, 0.01], 3, bark, { sway: p => sw(p[1]) })
-    for (let i = 0; i < 15; i++) { const t = 0.1 + 0.9 * (i + r() * 0.7) / 15, f = Math.min(6.999, t * 7), p = mix3(P[Math.floor(f)], P[Math.floor(f) + 1], f % 1), y = i * 2.39996 + k, l = (0.62 - 0.36 * t) * (0.6 + 0.7 * r()), side: V = norm([Math.cos(y) + Math.cos(a) * 0.6, 0.75, Math.sin(y) + Math.sin(a) * 0.6]), tip = add(add(p, side, l), [0, -1, 0], l * 0.2)
-      if (i % 2) A.tube([p, add(p, side, l * 0.55), tip], [0.008, 0.006, 0.003], 3, bark, { sway: q => sw(q[1]) })
-      const high = Math.min(1, Math.max(0, (p[1] - 0.6) / 2.4)), out = Math.min(1, Math.hypot(tip[0], tip[2]) / 1.5), to = norm([tip[0] * 0.55, 0.45 + high * 0.75, tip[2] * 0.55])
-      for (let j = 0; j < 3; j++) { const q = mix3(p, tip, 0.2 + 0.4 * j), g = j * 2.1 + y, d = norm([side[0] * 0.8 + Math.cos(g) * 0.6, 0.75 - j * 0.42, side[2] * 0.8 + Math.sin(g) * 0.6]), big = 0.42 + 0.24 * r(), o = { layer: L.twigTamarisk, kind: 9, to, open: 0.3 + 0.36 * high + 0.2 * out + 0.12 * r(), sway: sw(q[1]) + 0.02 }; shoot(A, q, d, g, big, big * 0.62, o); shoot(A, q, norm([d[0] * 0.6 - d[2] * 0.6, d[1] + 0.3, d[2] * 0.6 + d[0] * 0.6]), g + 1.4, big * 0.85, big * 0.55, o); if (j !== 1 || i % 2) shoot(B, q, d, g, big * 1.3, big * 0.8, o); if (j === 1 && i % 6 === 2) shoot(S, q, d, g, 1, 0.8, o) }
-      if (t > 0.5 && r() < 0.42) buds.push({ p: tip, n: norm([side[0], 0.7, side[2]]) }) } }
-  plumes(A, buds, true, rng(5)); plumes(B, buds.filter((_, i) => i % 2 === 0), false, rng(6)); return { lods: [A.build(), B.build()], shadow: S.build() } }
+export function tamarisk(v = 0): Grown {
+  // [x, y, z, r, height share]: a tall heart, shoulders of unlike size, skirts that reach the ground on one side
+  const forms: [number, number, number, number, number][][] = [
+    [[0.1, 2.2, 0, 1.2, 1.05], [-1.2, 1.35, 0.3, 1.02, 0.98], [1.25, 1.5, -0.35, 0.98, 1], [0.3, 0.95, 1.1, 0.95, 0.9], [-0.3, 0.9, -1.15, 0.92, 0.9], [2.1, 0.55, 0.4, 0.74, 0.9], [-2.1, 0.5, -0.3, 0.7, 0.9], [0.1, 0.8, 0, 1.2, 0.9]],
+    // leggy: heads on bare stems, air between them, leaning one way
+    [[-0.5, 2.6, 0.1, 0.82, 0.8], [0.75, 3.05, -0.2, 0.72, 0.85], [1.6, 2.1, 0.35, 0.74, 0.75], [-1.35, 1.65, 0.35, 0.66, 0.75], [0.35, 1.75, 0.85, 0.6, 0.8], [2.15, 1.15, -0.35, 0.5, 0.8], [-0.2, 0.75, -0.75, 0.62, 0.9]],
+    // creeping: low, wide, lopsided
+    [[0, 0.95, 0, 0.88, 0.85], [1.1, 0.65, 0.4, 0.74, 0.8], [2, 0.42, 0.15, 0.52, 0.8], [-0.85, 0.55, 0.5, 0.6, 0.85], [-0.35, 0.5, -0.85, 0.64, 0.8], [0.9, 0.4, -0.8, 0.46, 0.85]]]
+  const sw = (y: number) => (Math.max(0, y) / 4) ** 1.6 * 0.35, c = clumped({ seed: 9051 + v * 7, big: forms[v].map(([x, y, z, R, q]) => ({ p: [x, y - 0.14, z], r: R, q })), look: { layer: L.twigSloe, wall: L.wall, kind: 9, stand: 0.7, hang: 0.2, aspect: 0.95 }, leaf: 0.32, long: 0.46, gap: 0.16, foot: [0, 0, 0], stem: 0.06, wood: { layer: L.barkOak, c: hex('#7b574b') }, sway: sw, wall: [700, 280, 90], far: [0.42, 1.35] })
+  // Blossom gathers on a few sunny crowns and leaves the rest green.
+  const buds = c.tops.filter(p => p.n[1] > 0.5 && Math.sin(p.p[0] * 2.1 + v * 2) + Math.sin(p.p[2] * 2.6 + v) > 0.35 && p.roll < 0.5), r = rng(5); plumes(c.near, buds, true, r, 0.42); plumes(c.far, buds.filter((_, i) => i % 3 === 0), false, rng(6), 0.6); return grownOf(c) }
 /** Dune rose: canes that sucker from a spreading root, no two of a height; flat pink flowers face the light, fat hips hang under them. */
 export function duneRose(): Grown { const r = rng(9061), A = new Builder(), B = new Builder(), S = new Builder(), bark = { layer: L.barkBeech, mode: MODE.bark, c: hex('#8a7660') }, sw = (y: number) => Math.max(0, y) * 0.06, buds: { p: V; n: V }[] = []
   for (let k = 0; k < 30; k++) { const u = Math.sqrt((k + 0.5) / 30), a = k * 2.39996 + r() * 0.6, wob = 1 + 0.28 * Math.sin(a * 2 + 1) + 0.15 * Math.sin(a * 5), foot: V = [Math.cos(a) * u * 1.05 * wob, -0.12, Math.sin(a) * u * 0.85 * wob], h = (1.18 - 0.62 * u) * (0.62 + 0.75 * r()), lean = 0.18 + 0.4 * u + 0.2 * r(), P = bow(foot, add(foot, [Math.cos(a) * lean * 0.25, h + 0.12, Math.sin(a) * lean * 0.25], 1), add(foot, [Math.cos(a) * lean, h + 0.12, Math.sin(a) * lean], 1), 4)

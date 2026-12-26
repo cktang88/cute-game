@@ -24,7 +24,7 @@ const watch = () => {
 const same = (a, b) => typeof a === 'string' && a.length > 400 ? a.length === b?.length /* the painted map: it goes on by itself */ : Array.isArray(a) && Array.isArray(b) && a.every(x => typeof x === 'number') ? a.length === b.length && [...a].sort().every((x, i) => Math.abs(x - [...b].sort()[i]) < 0.05) : typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 0.05 : a && b && typeof a === 'object' && typeof b === 'object' ? [...new Set([...Object.keys(a), ...Object.keys(b)])].every(k => same(a[k], b[k])) : a === b
 async function one(seed) {
   const R = rng(seed * 7919), pick = l => l[Math.floor(R() * l.length)], W = +(o.w ?? 1280), H = +(o.h ?? 720), did = [], fails = [], note = s => { did.push(s); if (did.length > 400) did.shift() }, fail = (k, v = '') => fails.push(`${k}: ${v}`)
-  const g = await launch(o), p = g.page, st = g.state, KB = p.keyboard, tap = async (k, d = 50) => { note(k); await KB.press(k, { delay: d }) }
+  const g = await launch({ look: false, ...o }), p = g.page, st = g.state, KB = p.keyboard, tap = async (k, d = 50) => { note(k); await KB.press(k, { delay: d }) }
   try {
     await g.begin(); await p.evaluate(watch); if (o.full) await p.evaluate(() => { const c = __game.ctx; for (const d of c.items.list()) c.inventory.add(d.id, 3); c.inventory.petals = 3000 }); /* a picture of every new thing is drawn, slowly in software: wait until the page moves again */ if (o.full) await p.evaluate(async () => { for (let i = 0; i < 180; i++) { let n = 0; const t0 = performance.now(); while (performance.now() - t0 < 1000) { await new Promise(requestAnimationFrame); n++ } if (n >= 12) return } }); const until = Date.now() + seconds * 1000; let moved = 0
     while (Date.now() < until) {
