@@ -32,7 +32,9 @@ const seatOf = (id: number) => { const d = doubles.get(owners[from[id]].k.kind),
 /** The double form follows the plant it stands for: its sway, size and colour. */
 function follow(id: number) { const q = dressed.has(id) ? seatOf(id) : null; if (q) { q.d.s.seat(q.n, owners[from[id]].s, row[id]); touch(q.d.s) } }
 const dressed = new Map<number, RareLook>(), taken = new Map<number, Taken>(), spot: PlantSpot = { id: 0, kind: 'daisy', x: 0, y: 0, z: 0, height: 0, count: 0, rare: null }
-let clock: Ctx['clock'], puff = (_x: number, _y: number, _z: number, _h: string) => {}
+let clock: Ctx['clock'], puff = (_x: number, _y: number, _z: number, _h: string, _size?: number) => {}
+/** One light crumb that falls from here: a petal, or snow. */
+export const sprinkle = (x: number, y: number, z: number, colour: string, size?: number) => puff(x, y, z, colour, size)
 export const _setPuff = (f: typeof puff) => { puff = f }
 const today = () => clock.day + clock.hour / 24, cell = (v: number) => Math.min(SIDE - 1, Math.max(0, Math.floor((v + 256) / C)))
 /** Where a plant stands, to an eighth of a metre: the same in every session, whatever order the plants were made in. */

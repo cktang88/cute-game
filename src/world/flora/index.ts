@@ -95,7 +95,7 @@ export const floraSystems: System[] = [{
       })() }
     if (weeding) { const t0 = performance.now(); while (performance.now() - t0 < 2) if (weeding.next().done) { weeding = null; (window as any).__weeded = true; break } }
     if (seen !== clearVersion()) { seen = clearVersion(); applyClearing(isClear); refresh(); repick() }
-    if (WIDE) { if (!asked) { asked = true; import('./lands.ts').then(m => { outer = m.sowLands(ctx.renderer, ctx.spaces.world.scene, ctx.spaces.world.colliders, ctx.quality, m.askSoil); (window as any).__sower = outer; _stands(outer.stands) }) } if (outer && ctx.space.id === 'world') outer.step(ctx.player.position.x, ctx.player.position.z, clearVersion()) }
+    if (WIDE) { if (!asked) { asked = true; import('./lands.ts').then(m => { m.fell.play = () => ctx.audio.play('rustle', { pitch: 0.62 }); outer = m.sowLands(ctx.renderer, ctx.spaces.world.scene, ctx.spaces.world.colliders, ctx.quality, m.askSoil); (window as any).__sower = outer; _stands(outer.stands) }) } if (outer && ctx.space.id === 'world') outer.step(ctx.player.position.x, ctx.player.position.z, clearVersion()) }
     if (!indexed) { indexed = true; indexPicks() } stepPicks(ctx)
   },
 }, { name: 'flora:particles', setup(ctx) { createParticles(ctx, ctx.spaces.world.scene) } }]
