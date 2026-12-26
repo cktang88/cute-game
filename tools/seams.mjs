@@ -1,6 +1,6 @@
 /* Every different thing one can press E on, and every way to break it off: Esc, the other panels, B held for home, midnight.
    Afterwards the player must be free, able to walk, with the clock running, the picture clear and the camera beside them.
-   node tools/seams.mjs [part=1/8] [only=words] [save=file.json] [space=house] [fps=60]     on the normal page, in real time; a part takes about two minutes */
+   node tools/seams.mjs [part=1/8] [only=words] [save=file.json] [space=house] [fps=60] [way=reload]     on the normal page, in real time; a part takes about two minutes */
 import { readFileSync } from 'node:fs'
 import { launch, make, sleep } from './player.mjs'
 const o = Object.fromEntries(process.argv.slice(2).map(a => a.split(/=(.*)/s).slice(0, 2))), [part, of] = (o.part ?? '1/1').split('/').map(Number); if (o.save) o.save = readFileSync(o.save, 'utf8'); if (!o.nobuild) await make()
@@ -35,6 +35,13 @@ const WAYS = {
   async home() { await KB.down('b'); await sleep(2600); await KB.up('b'); await sleep(1500) },
   async midnight() { await p.evaluate(() => { __game.ctx.clock.hour = 23.99 }); await sleep(2600); await p.evaluate(() => { __game.ctx.clock.hour = 10 }) },
 }
+if (o.way === 'reload') { // the page closed in the middle of it, and opened again: slow, so only when asked for
+  for (const k in WAYS) delete WAYS[k]
+  WAYS.reload = async q => {
+    const mid = await st(); await g.reload(); await g.begin(); await sleep(3500) /* the picture comes down from the title */; const a = (await st()).at, d = Math.hypot(a[0] - q.from[0], a[2] - q.from[2])
+    if (mid.space === 'world' && (d > 3 || Math.abs(a[1] - q.from[1]) > 1.2)) fail(q, 'reload', `was at ${q.from.map(v => v.toFixed(1))}, comes back at ${a.map(v => v.toFixed(1))}`)
+  }
+}
 // a phone that puts the page away: whatever was done by then is kept
 await p.evaluate(() => { window.__was = __game.ctx.inventory.petals; __game.ctx.inventory.petals = 777; Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden })
 if (!(await p.evaluate(() => localStorage.getItem('mosswick-save-1') ?? '')).includes('777')) { bad++; console.log('FAIL nothing is saved when the page is put away') } await p.evaluate(() => { __game.ctx.inventory.petals = __was })
@@ -43,9 +50,10 @@ for (const q of mine) {
   try {
     if (!(await go(q))) { console.log(`     cannot reach: ${q.t} at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)}; last saw ${q.saw}`); continue } const e0 = g.logs.length
     for (const how in WAYS) {
-      if (how !== 'esc' && !(await go(q))) break
-      await KB.down('e'); await sleep(80 + q.hold * 1150); await KB.up('e'); await sleep(900); const s = await st(), on = busy(s) || s.is === 'sit'; if (on && how === 'esc') engaged.push(`${q.t} [${s.panel ?? s.locks[0] ?? (s.carried ? 'carried' : s.is)}]`)
-      await WAYS[how](); const ok = await free(q, how); if (!ok) { await g.reload(); await g.begin(); break } if (!on) break // over in a moment: nothing to break off
+      if (how !== 'esc' && !(await go(q))) break; q.from = (await st()).at
+      await KB.down('e'); await sleep(80 + q.hold * 1150); await KB.up('e'); await sleep(900); const s = await st(), on = busy(s) || s.is === 'sit'; if (on && (how === 'esc' || how === 'reload')) engaged.push(`${q.t} [${s.panel ?? s.locks[0] ?? (s.carried ? 'carried' : s.is)}]`)
+      if (!on && how === 'reload') break
+      await WAYS[how](q); const ok = await free(q, how); if (!ok) { await g.reload(); await g.begin(); break } if (!on) break // over in a moment: nothing to break off
       if (o.space !== 'house' && (await st()).space === 'house') { await p.evaluate(() => __game.ctx.enter('world', -8, 72)); await sleep(700) } if (o.space === 'house' && (await st()).space !== 'house') { await p.evaluate(() => __game.ctx.enter('house', 0, 0)); await sleep(700) }
     }
     for (const l of new Set(g.logs.slice(e0))) fail(q, 'error', l.slice(0, 420)); seen++

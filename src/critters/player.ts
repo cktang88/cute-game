@@ -15,14 +15,14 @@ export const DEFAULT_LOOK: CritterLook = { species: 'redpanda', base: '#c9622f',
 const WALK = 4.4, RUN = 8.8, H = 1 / 120, R = 0.3, FLOAT = 0.4
 const cl = THREE.MathUtils.clamp, W = new THREE.Vector3()
 const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2
-export interface Player extends PlayerApi { rig: CritterRigX; tick(dt: number): void; fx: Fx; near: Collider[]; /** 0 .. 1: carries something lighter than air, and comes down slowly */ light: number }
+export interface Player extends PlayerApi { rig: CritterRigX; tick(dt: number): void; fx: Fx; near: Collider[]; readonly place: { x: number; y: number; z: number; yaw: number }; /** 0 .. 1: carries something lighter than air, and comes down slowly */ light: number }
 
 export function createPlayer(ctx: Ctx): Player {
   const rig = createRig(DEFAULT_LOOK, true), fx = createFx(ctx), position = rig.root.position, velocity = new THREE.Vector3(), cam = ctx.cam as Cam
   const p = new THREE.Vector3(-8, 6, 76), prev = p.clone(), out = p.clone(); position.copy(p); ctx.spaces.world.scene.add(rig.root); fx.space()
   let state: PlayerApi['state'] = 'idle', acc = 0, grounded = true, swim = false, glide = false, tap = false, coyote = 0, buffer = 9, wind = -1, cut = false, yaw = Math.PI, busy = 0, hit = 0, sat = false, still = 0, nx = 1e9, nz = 1e9, nn = -1, slide = 0, seatY = 0, fallV = 0, rustle = 0, wade = 0, last: unknown = null, airT = 0, from = 0
   let climbT = -1, climbFor = 0, small = false, gust = 0, gusts = 3, wantGust = false, shove = 0, turnFor = 0, seatT = -1, seatWay: THREE.Vector3[] = [], seatYaw = 0, seatBack = false; const seatAt = new THREE.Vector3(), c0 = new THREE.Vector3(), c1 = new THREE.Vector3()
-  let carried: Carry | null = null, loft = 0, loftT = 0, loftY = 0, lofted: (() => void) | null = null
+  let carried: Carry | null = null, boarded = { x: 0, y: 0, z: 0, yaw: 0 }, loft = 0, loftT = 0, loftY = 0, lofted: (() => void) | null = null
   const near: Collider[] = [], lunge = new THREE.Vector3(); let lungeT = 0, face: number | null = null
   const floor = (x: number, z: number, y: number) => footing(ctx.space, near, x, z, y)
   env.ground = (x, z, y) => floor(x, z, y ?? Infinity)
@@ -163,10 +163,10 @@ export function createPlayer(ctx: Ctx): Player {
   const api: Player = {
     position, velocity, object: rig.root, rig, fx, near, light: 0, look: { ...DEFAULT_LOOK },
     get yaw() { return yaw }, set yaw(v) { yaw = v; rig.root.rotation.y = v },
-    get state() { return state }, get carried() { return carried },
+    get state() { return state }, get carried() { return carried }, /** Where a saved game puts them back: on their feet, where they got on if something carries them. */ get place() { return carried ? boarded : { x: position.x, y: position.y, z: position.z, yaw } },
     spring(up) { if (carried || api.state === 'swim') return; if (sat) return; grounded = false; coyote = 0; buffer = 9; wind = -1; cut = true; airT = 0; glide = false; from = p.y; velocity.y = up },
     carry(c, leave) {
-      if (c === carried) return; const was = carried; carried = c; sat = false; seatY = 0; busy = 0; still = 0; face = null; lungeT = 0; glide = tap = swim = false; climbT = -1; wind = -1; seatT = -1; turnFor = 0; gust = 0; buffer = 9; rig.sleep(false); rig.sit(!!c?.sit); rig.hold = null; rig.root.rotation.x = 0; velocity.set(0, 0, 0)
+      if (c === carried) return; const was = carried; carried = c; if (c && !was) boarded = { x: position.x, y: position.y, z: position.z, yaw }; sat = false; seatY = 0; busy = 0; still = 0; face = null; lungeT = 0; glide = tap = swim = false; climbT = -1; wind = -1; seatT = -1; turnFor = 0; gust = 0; buffer = 9; rig.sleep(false); rig.sit(!!c?.sit); rig.hold = null; rig.root.rotation.x = 0; velocity.set(0, 0, 0)
       if (!c) { p.copy(position); prev.copy(p); out.copy(p); acc = 0; grounded = !leave; airT = 0; cut = true; from = p.y; nx = 1e9; refresh(); if (leave) velocity.copy(leave) } was?.off?.()
     }, get gusts() { return MOVE.endless ? 3 : gusts },
     teleport(x, z, y = 0) {
@@ -235,7 +235,7 @@ export function createPlayer(ctx: Ctx): Player {
 }
 export const playerSystem: System = {
   name: 'player',
-  setup(ctx) { ctx.save.slice('player', { save: () => ({ look: ctx.player.look, x: ctx.player.position.x, z: ctx.player.position.z, yaw: ctx.player.yaw, in: ctx.space.id }), load: d => { if (d.in === 'world' && Number.isFinite(d.x + d.z)) ctx.player.teleport(d.x, d.z, d.yaw); if (d.look) { chosen.look = true; ctx.player.setLook(d.look) } /* last: a look that fails must not cost the place */ } }) },
+  setup(ctx) { ctx.save.slice('player', { save: () => ({ look: ctx.player.look, ...(ctx.player as Player).place, in: ctx.space.id }), load: d => { if (d.in === 'world' && Number.isFinite(d.x + d.z)) { ctx.player.teleport(d.x, d.z, d.yaw); if (Number.isFinite(d.y)) { const y = ctx.space.groundAt(d.x, d.z, d.y + 0.5) /* under a deck or a bridge, not on it */; if (Number.isFinite(y)) ctx.player.position.y = y } } if (d.look) { chosen.look = true; ctx.player.setLook(d.look) } /* last: a look that fails must not cost the place */ } }) },
   update(ctx, dt) { const p = ctx.player as Player; p.tick(dt); (ctx.cam as Cam).update(dt, p.near) },
 }
 /** Whether this save already has a look of its own. */
