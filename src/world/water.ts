@@ -106,6 +106,7 @@ void main(){
   float fo = edge * (.45 + .75 * lace) + band * lace; fo += smoothstep(.62, 1.25, lace + ns * .5) * smoothstep(.5, 2.2, sp) * .55 * smoothstep(1.6, .3, dep + (ns - .5)); fo += rf * .22;
   if (LEVEL < 1.) { vec2 fq = p - uFallsAt.xz; float fx = max(abs(dot(fq, vec2(.944, .33))) - 5.5, 0.), fz = dot(fq, vec2(-.33, .944)); fo += exp(-length(vec2(fx, fz)) * .34) * (.75 + 1.1 * lace); } if (LEVEL < 1.) fo += exp(-fall * .20) * (.45 + 1.2 * lace) + exp(-fall * .13) * smoothstep(.50, .70, W((p - uFallsAt.xz) * .045 / (1. + fall * .02) - normalize(p - uFallsAt.xz + 1e-3) * uTime * .035).z + (ns - .5) * .5) * .7; else { fo += vFlow.z * (LEVEL < 20. ? .55 + 1.3 * lace : smoothstep(.25, .95, lace) * .6); float lp = dot(p - vec2(133.2, -125.4), vec2(-.33, .944)); if (abs(dot(p - vec2(133.2, -125.4), vec2(.944, .33))) < 8. && lp > -4.6 + (ns - .5) * 1.6) discard; } // the falls' own sheet takes over before the brink
   #ifdef WIDE
+  if (p.y > 256. && vP.y < .2) fo *= .10; // the marsh is still: no surf at its edges
   fo = mix(fo * smoothstep(1.6, .4, dep), surf, sea);
   #endif
   fo = clamp(fo, 0., 1.) * smoothstep(-.02, .03, dep); col = mix(col, vec3(.80, .86, .88) * (sky * .95 + sunE * max(uKeyDir.y * .8 + .12, .16)), fo * .9);

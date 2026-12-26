@@ -66,7 +66,7 @@ void main(){
     float y = 1. - (float(i) + .5) * 2. / uN, r = sqrt(1. - y * y), a = float(i) * 2.3999632; vec3 d = vec3(cos(a) * r, y, sin(a) * r), L = vec3(0.); float T = 1., t = .7, pt = 0.; bool hit = false;
     for (int k = 0; k < 14; k++){
       vec3 q = org + d * t; vec4 f = fieldAt(q.xz); float h = q.y - f.r;
-      if (h < 0.){ hit = true; vec2 u = texelOf(q.xz); vec4 g = ${WIDE ? 'max(abs(q.x), abs(q.z)) > 256. ? textureLod(uGroundWide, q.xz / FW + .5, 2.) : groundAt(q.xz)' : 'groundAt(q.xz)'}; vec3 al = mix(vec3(.27, .23, .18), g.rgb * .85, g.a); if (f.r > 58.) al = vec3(.6, .63, .7); if (f.r < 0.) al = vec3(.03, .09, .10);
+      if (h < 0.){ hit = true; vec2 u = texelOf(q.xz); vec4 g = ${WIDE ? 'max(abs(q.x), abs(q.z)) > 256. ? textureLod(uGroundWide, q.xz / FW + .5, 2.) : groundAt(q.xz)' : 'groundAt(q.xz)'}; vec3 al = mix(vec3(.27, .23, .18), g.rgb * .85, g.a); if (f.r > 58.) al = vec3(.6, .63, .7); if (f.r < 0.) al = ${WIDE ? 'max(abs(q.x), abs(q.z)) > 256. ? mix(vec3(.25, .215, .16), vec3(.05, .09, .10), smoothstep(-.4, -2.2, f.r)) : vec3(.03, .09, .10)' : 'vec3(.03, .09, .10)'};
         vec2 e = vec2(4., 0.); vec3 n = normalize(vec3(fieldAt(q.xz - e.xy).r - fieldAt(q.xz + e.xy).r, 8., fieldAt(q.xz - e.yx).r - fieldAt(q.xz + e.yx).r));
         vec3 E = uSunE * max(dot(n, uSun), 0.) * textureLod(uSunMap, u, 0.).g; if (uHavePrev > .5) E += giEval(uPrev, vec3(q.x, f.r + .3, q.z), n); else E += uHorizon * 1.6;
         L += T * al * E * .3183; break; }
