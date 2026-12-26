@@ -256,7 +256,10 @@ Found by `src/bake/dev/hunt.mjs` (all eighteen bakes with real mouse, keys, both
 | B2 | Enter does nothing while baking; the button wants Tab first | Knead with Space, press Enter | 2 | baking | fixed in the kitchen, `hunt.mjs all keys`; the cafe's own counter told |
 | B3 | The baking page jumps to the top when one chooses how many | Scroll down, press 2 | 2 | baking | fixed, `upset.mjs`; the keyboard keeps its button too |
 | B4 | Somebody buys while the stall's page is open; "Take it back" then gives the goods back as well as the petals, and "Put out another" loses one | Open the page while a customer is thinking, wait for the sale, press it | 1 | shop | fixed in dbba78b, the same fault as S2; `counted.mjs` passes |
-| B5 | An error in the lamps of the house when a big save goes in | `upset.mjs`, `rich.json`, straight into the house | 3 | house | open, told; seen only when the test puts the player in directly, not tried through the door |
+| B5 | An error in the lamps of the house when a big save goes in | `upset.mjs`, `rich.json`, straight into the house | 3 | house | fixed by the tester (T10); `upset.mjs` goes through with every save |
+| B6 | The baking page jumps to the top again after a press, since its list scrolls itself | Scroll down, choose how many | 2 | baking | fixed, `upset.mjs` looks at whichever of the two scrolls |
+| B7 | The first letter about baking can come on the third day | Meet somebody on day 1, sleep, read the post | 3 | baking | fixed: on the second morning, with the late post |
+| B8 | A bake whose cuts cross has no picture in the bag | Soda bread | 2 | baking | fixed: one normal of length nothing |
 
 ## Shop, neighbours and the story
 

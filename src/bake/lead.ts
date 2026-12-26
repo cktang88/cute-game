@@ -44,10 +44,10 @@ export function setupLead(c: Ctx) {
   })
   c.events.on('sale', s => { if (s.id.startsWith('bk_jam')) B.jam = true; const kind = s.id.split('.')[0]; if (!B.first[kind]) { B.first[kind] = { who: s.buyer, for: s.petals, day: Math.floor(c.clock.day) }; if (s.id.startsWith('bk_') && !['bk_country', 'bk_tart'].includes(kind)) c.ui.toast(FIRST[s.buyer.toLowerCase()] ?? 'Gone before the lid was straight.', { title: `${s.buyer} bought your first ${c.items.get(s.id).name.toLowerCase()}, ${s.petals} petals`, icon: s.id, kind: 'good' }) } if (!s.id.startsWith('bk_')) return; B.sold++; for (const r of RECIPES) if (r.after && B.sold >= r.after && learn(r.id)) c.ui.toast(`${r.who} has told you how it is done. ${r.desc}`, { title: `You can bake ${r.name === 'baguette' ? 'baguettes' : r.name}`, icon: `bk_${r.id}.g`, kind: 'good' }); if (s.id.startsWith('bk_tart.') && learn('pie')) c.ui.toast('Bettony heard about the tart. "Now put a lid on it, pet." A pie takes two flour and four fruit, one kind or two', { title: 'You can bake a pie', icon: 'bk_pie.plum.g', kind: 'good' }) })
 }
-/** One letter a morning for everybody. This one is patient, but not for more than a day after it could have come. */
+/** One letter a morning for everybody. On the first day this one waits its turn; on the second it comes with the late post, whatever else came (a blind player spent a day and a night here and never heard that there was baking). */
 export function leadTick(c: Ctx) {
   if (B.wrote >= 0) { if (!B.gift && c.space.id === 'house' && !c.ui.openPanel) { B.gift = true; c.inventory.add('flour', GIFT); c.ui.toast('Three sacks of flour by the range, and a paw print in the dust', { icon: c.items.icon('flour'), kind: 'good' }) } return }
   if (!rolling() || B.sold) return; const D = Math.floor(c.clock.day), H = c.clock.hour; if (B.since < 0) B.since = D
-  if (H < 7.5 || H > 21 || c.ui.openPanel || S.mailDay >= D && D <= B.since + 1) return
+  if (H < 7.5 || H > 21 || c.ui.openPanel || S.mailDay >= D && (D <= B.since || H < 9.5)) return
   B.wrote = S.mailDay = D; leads.refresh(); c.save.write()
 }
