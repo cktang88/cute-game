@@ -1,7 +1,7 @@
 /** Ten bracelets. The wrist goes up through the middle; the front is +z. Soft ones are walked along a line, as necklaces are; stiff ones are bands. */
 import * as THREE from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
-import { outward, Smith, V, WOOD, circle, type Stone } from '../smith.ts'
+import { outward, polished, Smith, V, WOOD, circle, type Stone } from '../smith.ts'
 import { SIZES, type Detail, type Piece } from '../spec.ts'
 import { DOWN, EYE, F, LOW, UP, X, at, carve, hangStone, lathe, over, strand } from './parts.ts'
 import { bell } from './lock.ts'
@@ -19,7 +19,7 @@ interface Wrist { s: Smith; st: Stone[]; n: number; d: Detail; p: Piece; z: <T>(
 function band(s: Smith, l: Line, a: number, b: number, prof: number[][], h: (u: number) => number, t: (u: number) => number, shut = false) {
   const N = s.far ? 36 : 110, m = prof.length, ps: number[] = [], ix: number[] = []; for (let i = 0; i <= N; i++) { const u = a + (b - a) * i / N, p = l.P(u), n = l.N(u), H = h(u), T = t(u); for (const [y, o] of prof) ps.push(p.x + n.x * o * T, p.y + y * H, p.z + n.z * o * T) }
   for (let i = 0; i < N; i++) for (let j = 0; j < m - 1; j++) { const q = i * m + j; ix.push(q, q + 1, q + m, q + 1, q + m + 1, q + m) } if (!shut) for (const [i, f] of [[0, 1], [N, 0]]) for (let j = 1; j < m - 2; j++) f ? ix.push(i * m, i * m + j + 1, i * m + j) : ix.push(i * m, i * m + j, i * m + j + 1)
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setIndex(ix); s.put(toCreasedNormals(outward(g), 0.6), WOOD[0])
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setIndex(ix); s.put(polished(toCreasedNormals(outward(g), 0.6)), WOOD[0])
 }
 /** Rounded outside, flat inside. */
 const DOME = [[-1, 0], [-0.99, 0.35], [-0.9, 0.62], [-0.7, 0.82], [-0.4, 0.95], [0, 1], [0.4, 0.95], [0.7, 0.82], [0.9, 0.62], [0.99, 0.35], [1, 0], [0.9, -0.18], [0, -0.22], [-0.9, -0.18], [-1, 0]]

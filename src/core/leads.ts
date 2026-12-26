@@ -2,7 +2,7 @@
  * Leads: what there is to do, where it starts, where to go now. One list for everybody (docs/refs/guidance.md).
  * Whoever owns a story registers it; ui draws the letters, the line on screen and the settings; explore draws the maps and the light in the world.
  *   leads.add({ id: 'wheel', title: 'The stopped waterwheel', who: 'Nettle', letter: '...', status, at, steps })
- *   leads.now            the one being followed, or null        leads.follow('wheel') / leads.follow(null)
+ *   leads.now            the one being followed, or null        leads.follow('wheel') / leads.follow(null)   only for the player's own choice; a scene or a place says leads.propose('wheel')
  *   leads.list('open')   'new' = can be started and has not been, 'open' = under way, 'done'
  *   leads.watch(f)       runs now and whenever anything about any lead has changed
  * Nothing is stored about progress: status, place and steps are functions of the game's own state, asked again twice a second.
@@ -25,8 +25,10 @@ export interface LeadDef {
 export interface Lead extends LeadDef { state: LeadStatus; step: Step | null; spot: Spot | null; /** its letter has not been opened */ unread: boolean; /** a riddle's own ring (explore/site.ts), which gives its hints itself */ riddle?: boolean }
 const all = new Map<string, Lead>(), read = new Set<string>(), subs = new Set<() => void>()
 let events: Emitter | null = null, followed: string | null = null, /** the player said: nothing, thank you */ none = false, /** chosen for the player, not by them */ auto = false, key = '', t = 0, ready = false
-/** Those that were out of reach at the last look: one the player picks even so is left alone. */
-const stuck = new Set<string>(), can = (l: Lead) => !l.step?.short
+/** What the player picked themselves: it stays until it is done or they pick another. '' for nothing at all. A mark of their own on the map, or a job that is gone for an hour, only stands in front of it. */
+let want: string | null = null
+const begun = (l: Lead) => !!l.steps?.().some(s => s.done), live = (l?: Lead | null) => !!l && (l.state === 'open' || l.state === 'new')
+const can = (l: Lead) => !l.step?.short
 const rank = (l: Lead) => (l.state === 'open' ? 0 : l.state === 'new' ? 10 : 20) + (l.main ? 0 : 5)
 /** A search helps by itself: after 30 s inside the area it draws in around the thing, after 90 s it is the thing. Maps, light and card follow, for they all read `spot`. */
 const NEARER = 30, PLAIN = 90
@@ -43,10 +45,11 @@ function look(dt = 0) {
     const s = l.status(), steps = s === 'open' || s === 'new' ? l.steps?.() ?? [] : []; l.step = steps.find(q => !q.done) ?? null; l.spot = s === 'open' || s === 'new' ? l.step?.at ?? l.at() : null; if (l.spot) { const q = leads.nearer?.(l); l.riddle = !!q?.r; l.spot = q ?? l.spot }
     if (s !== l.state) { l.state = s; news.push([l.id, s]) } l.unread = s === 'new' && !!l.letter && !read.has(l.id)
   } catch (e) { console.error('[lead]', l.id, e) }
-  const f = followed ? all.get(followed) : null; if (!f || f.state === 'done' || f.state === 'hidden') followed = null
-  if (followed && f && !can(f) && (auto || !stuck.has(f.id)) && leads.list().some(l => l !== f && can(l) && (l.state === 'open' || l.state === 'new' && !l.unread))) followed = null // never on top while there is nothing to be done about it
-  stuck.clear(); for (const l of all.values()) if (!can(l)) stuck.add(l.id)
-  if (auto && !none && f && !f.main && leads.list().some(l => l.main && l.state !== 'done' && can(l))) followed = null // a side job was only ever a stand-in
+  const f = followed ? all.get(followed) : null; if (!live(f)) followed = null
+  if (want && all.get(want)?.state === 'done') want = null
+  if (want !== null && (auto || !followed) && (want === '' ? !followed : live(all.get(want)))) { followed = want || null; none = !want; auto = false }
+  if (followed && f && auto && !can(f) && leads.list().some(l => l !== f && can(l) && (l.state === 'open' || l.state === 'new' && !l.unread))) followed = null // never on top while there is nothing to be done about it
+  if (auto && !none && f && !f.main && !(begun(f) && can(f)) && leads.list().some(l => l.main && l.state !== 'done' && can(l))) followed = null // a side job was only ever a stand-in
   if (!followed && !none) { auto = true; followed = (leads.list().find(l => l.main && l.state !== 'done' && can(l)) /* the story before a side job, even if its letter is still shut */ ?? leads.list().find(l => can(l) && (l.state === 'open' || l.state === 'new' && !l.unread)) ?? leads.list().find(l => l.main && l.state !== 'done'))?.id ?? null }
   if (followed) seek(all.get(followed)!, dt)
   const k = [...all.values()].map(l => `${l.id},${l.state},${l.unread},${l.step?.text},${l.step?.count},${l.step?.short},${l.spot?.x},${l.spot?.z},${l.spot?.r},${l.spot?.space}`).join('|') + followed
@@ -65,11 +68,11 @@ export const leads = {
   list(state?: LeadStatus): Lead[] { return [...all.values()].filter(l => state ? l.state === state : l.state !== 'hidden').sort((a, b) => rank(a) - rank(b)) },
   /** what is followed was picked for the player, not by them */ get auto() { return auto },
   get now(): Lead | null { return followed ? all.get(followed) ?? null : null },
-  follow(id: string | null) { auto = false; followed = id; none = id === null; look() },
-  /** The place one has walked into proposes its own job. Never over a choice, never over something begun, never a side job over the story. Says whether it is followed now. */
-  propose(id: string): boolean {
+  follow(id: string | null) { if (id !== 'pin') want = id ?? ''; else if (followed !== 'pin') want = none ? '' : auto ? null : followed; auto = false; followed = id; none = id === null; look() },
+  /** The place one has walked into proposes its own job. Never over a choice, never over something begun or the story; what a neighbour has just `told` in person only gives way to a choice. Says whether it is followed now. */
+  propose(id: string, told = false): boolean {
     const l = all.get(id), n = leads.now; if (!l) return false; if (n === l) return true
-    if (none || n && (!auto || n.steps?.().some(s => s.done) || n.main && !l.main)) return false
+    if (none || want !== null || n && (!auto || !told && (begun(n) || n.main))) return false
     followed = id; auto = true; look(); return leads.now === l
   },
   /** The letter was opened, or the neighbour has told it in person. */
@@ -79,14 +82,13 @@ export const leads = {
   refresh: () => look(),
   setup(e: Emitter, save: SaveApi) {
     events = e
-    save.slice<{ r: string[]; f: string | null; n: boolean; a?: boolean }>('leads', {
-      save: () => ({ r: [...read], f: followed, n: none, a: auto }),
+    save.slice<{ r: string[]; f: string | null; n: boolean; a?: boolean; w?: string | null }>('leads', {
+      save: () => ({ r: [...read], f: followed, n: none, a: auto, w: want }),
       load: d => {
         read.clear(); for (const i of d.r) read.add(i)
         // Older saves did not distinguish an automatic suggestion from the player's choice.
         followed = d.f; none = d.n; auto = d.a ?? false
-        // If they chose a task while short of supplies, the first look must respect it too.
-        stuck.clear(); if (followed && !auto) stuck.add(followed)
+        want = d.w !== undefined ? d.w : none ? '' : auto || followed === 'pin' ? null : followed
       },
     })
   },

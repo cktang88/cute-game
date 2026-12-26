@@ -23,7 +23,7 @@ export const followed = goalIs
 export const pinName = (p: Pin) => p.n || ({ gem: 'Something that glittered', flower: 'Flowers', fish: 'A good place to fish', star: 'A place to come back to', house: 'Somebody lives here', question: 'What was that?' } as Record<string, string>)[PICS[p.i][0]]
 /** Follow a place of the player's own choosing: it becomes a lead like any other, with the kite over it. */
 export function goTo(x: number, z: number, name: string) { state.way = [x, z]; state.wayName = name; const l = leads.get('pin')!; l.title = name; leads.refresh(); leads.follow('pin') }
-export function letGo() { if (!state.way) return; const mine = leads.now?.id === 'pin'; state.way = null; leads.refresh(); if (mine) { const l = leads.list('open')[0] ?? leads.list('new').find(q => !q.unread); if (l) leads.follow(l.id) } }
+export function letGo() { if (!state.way) return; state.way = null; leads.refresh() /* and what was followed before it is followed again */ }
 export function addPin(x: number, z: number, i = 3): Pin | null {
   if (state.pins.length >= PINS) { ctx.ui.toast(`${PINS} pins are all there are. Take one out somewhere first.`, { kind: 'warn' }); ctx.audio.play('ui-close'); return null }
   const p: Pin = { x: +x.toFixed(1), z: +z.toFixed(1), i, n: '' }; state.pins.push(p); ctx.audio.play('pin'); return p

@@ -95,6 +95,8 @@ function lighthouse(ctx: Ctx) {
   b.pop()
   // the mirror: a clockwork table, a lamp, two dishes back to back with a bull's eye of ringed glass before each
   const q = new Batch(8611); bronze(q, .5); q.lathe([[0, 0], [.62, 0], [.66, .06], [.66, .14], [.3, .2], [.14, .3], [.12, .62], [0, .62]], 0, 0, 0, 28); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; q.box(.09, .1, .07, Math.sin(a) * .68, .07, Math.cos(a) * .68, a) }
+  // a bright finger that goes round over the sill with the lamp: where it meets the arrow, the light looks into the gap
+  bronze(q, .8); q.tube(Array.from({ length: 41 }, (_, i) => [Math.sin(i / 40 * TAU) * (LR + .17), .7, Math.cos(i / 40 * TAU) * (LR + .17)] as P3), .018, 6, false); q.push(0, .7, LR + .2); q.use('glow', '#ffcf78', { em: -1.1, v: 0 }); q.prism([[0, -.33], [.13, 0], [-.13, 0]], .05); q.pop()
   const table = q.mesh(uber), o = new Batch(8612); table.position.set(0, G + H + .76, 0); p.attach(table)
   o.use('glow', '#ffdf9a', { em: 1.6, v: 0 }); o.blob(.13, .22, .13, 0, 0, 0, { d: 4, amp: 0 })
   for (const s of [0, Math.PI]) { const q = o; q.push(0, 0, 0, s); q.push(0, 0, -.28, 0, Math.PI / 2); q.use('plain', '#f7ecd0', { rough: .12, em: .12, v: 0 }); q.lathe([[.02, -.16], [.3, -.12], [.55, 0], [.78, .2], [.8, .22], [.55, .03], [.3, -.09], [.02, -.13]], 0, 0, 0, 30); q.pop()
@@ -142,7 +144,7 @@ function lighthouse(ctx: Ctx) {
     found.add('sa-light'); ctx.audio.play('done'); light.hold = true; const e = new THREE.Vector3(Math.sin(GA) * -3.4 + Math.cos(GA) * 1.5, 1.3, Math.cos(GA) * -3.4 - Math.sin(GA) * 1.5).add(lampAt); gaze(ctx, e, new THREE.Vector3(SALT.x + MIRROR.x, MIRROR.y + 2, SALT.z + MIRROR.z), 5.5, 38)
     later(.9, () => ctx.ui.toast('It stops here, on every round. Out on the flats, just where it looks, something large and round lies on its face.', { kind: 'good' })); later(7, () => { light.hold = false })
   }
-  p.use(...((q => [q[0], G + H + .6, q[1]]) (out(wa, LR + .6)) as P3), 1.7, () => light.hand ? (push ? null : rest ? null : 'Push it on (hold)') : 'Turn the great light (hold)', () => { if (!light.hand && !found.has('sa-light')) ctx.ui.toast('It is very heavy, and very willing. Somebody has put a small brass arrow on the sill. Let go when it points there.'); light.hand = push = true; drive = 0; rest = 0; idle = 0 }, 1)
+  const push1 = p.use(...((q => [q[0], G + H + .6, q[1]]) (out(wa, LR + .6)) as P3), 1.7, () => light.hand ? (push ? null : rest ? null : 'Push it on (hold)') : 'Turn the great light (hold)', () => { if (!light.hand && !found.has('sa-light')) ctx.ui.toast('It is very heavy, and very willing. A bright finger goes round the sill with it. Let go when the finger meets the brass arrow.'); light.hand = push = true; drive = 0; rest = 0; idle = 0 }, 1); Object.defineProperty(push1, 'priority', { get: () => light.hand ? 3 : 1 }) // with a hand on the wheel nobody's talk comes before it
   // two can sit here, with the flats to the right and the whole way home on the left
   { const q = out(sa, 2.42), BY = G + H; b.push(q[0], BY, q[1], sa); b.use('wood', '#4f8f95', { v: .06, moss: .04 }); for (let i = 0; i < 3; i++) b.box(1.5, .05, .14, 0, .4, -.2 + i * .16, 0, 0, 0, .015); for (let i = 0; i < 2; i++) b.box(1.5, .13, .04, 0, .62 + i * .19, -.32 - i * .03, 0, 0, 0, .015); b.use('metal', '#39474a', { rough: .5 }); for (const x of [-.62, .62]) { b.box(.05, .4, .4, x, .2, -.05, 0, 0, 0, .01); b.beam([x, .4, -.28], [x, .9, -.38], .04, .04) } b.pop(); p.solo(q[0], q[1], .3, BY - .1, BY + .3)
     const side = (s: number): P3 => [q[0] + Math.cos(sa) * s, BY + .42, q[1] - Math.sin(sa) * s]; p.seat(...side(-.36), sa, 'Sit by the great light', 1.35); light.beside.copy(p.world(...side(.36))) }
@@ -232,7 +234,7 @@ function stair(ctx: Ctx) {
   stairway.good = () => rise() === NP; stairway.set = k => { T['sa-moon'] = k; level = wl(k) }
   const place = () => { stairway.level = level; stairway.n = n(); pil.forEach((q, i) => { q.y = topOf(i); q.m.position.y = G + q.y + (pin(i) === null ? Math.sin(ctx.time * 1.3 + i * 1.7) * .03 : 0); q.c.y1 = G + q.y - .05; q.c.y0 = G + q.y - 6 }); top.position.y = G + level; side.visible = level > RIM; side.scale.y = Math.max(.01, level - RIM); side.position.y = G + RIM; const e = ma((level - wl(0)) / (wl(7) - wl(0))), h = hoop(e); moon.position.set(h[0], G + h[1], h[2]); moon.rotation.set(0, mBase, -e * 2) }
   const go = (k: number) => { if (moving) return; moving = true; const a = level, z = wl(k), secs = k ? 1.9 : 3.4; T['sa-moon'] = k; const at = p.world(0, G + 2, 0); ctx.audio.play(k ? 'water' : 'splash', { at, pitch: .6 }); over(secs, t => { level = a + (z - a) * ease(t) }, () => { moving = false; level = z }) }
-  /** not through the wall, from the sand */ const upHere = () => ctx.player.position.y > G + RIM - .6
+  /** not through the wall, from the sand */ let hinting = false; const upHere = () => hinting || ctx.player.position.y > G + RIM - .6
   /** the first times: a look at the pool while the moon goes up, so that one sees what follows it; and once more when a pin has been put in */
   const look = (k: number) => { const pinned = pil.some((_, i) => pin(i) !== null), key = pinned ? 'sa-seen-pin' : 'sa-seen', n = T[key] ?? 0; if (n >= (pinned ? 1 : 2) || found.has('sign-water')) return; T[key] = n + 1; gaze(ctx, p.world(Math.sin(ta + .55) * 13.5, G + 8.2, Math.cos(ta + .55) * 13.5), p.world(0, G + 1.8 + k * .3, 0), 2.7, 46); if (pinned) later(1.1, () => ctx.ui.toast('What is pinned stays. The others rise with the water.')) }
   const ta = way + .72, tw = (r: number, a: number, y: number): P3 => [Math.sin(a) * r, G + y, Math.cos(a) * r]
@@ -257,15 +259,16 @@ function stair(ctx: Ctx) {
     if (!stairway.good()) { ctx.audio.play('set', { pitch: .5 }); ctx.ui.toast(`It hums, and the hum runs down the pillars as far as number ${rise() + 1}, and stops.`); return }
     found.add('sign-water'); ctx.audio.play('solved'); lit.show(true); dark.show(false); const at = p.world(...tq(0, G + GOAL + 1.4, 1.2)); reward(ctx, 'sa-stair', 'ks-tide', at, 'The sign of Water. You have seen it before, a long way from here.'); gaze(ctx, p.world(...tq(7, G + GOAL + 5, 12)), p.world(0, G + 4.5, 0), 5, 46) })
   const after = () => { lit.show(done()); dark.show(!done()) }; after(); let was = done()
-  p.movers.push(c => { place(); if (was !== done()) { was = done(); after() } const k = c.clock.night; void k })
-  const parts: Part[] = [
+  p.movers.push(c => { place(); if (was !== done()) { was = done(); after() } void c })
+  // the hints know the next step from below as well, where the wheel and the pins have no prompt
+  const parts: Part[] = ([
     { ...use(disc, () => rise() === NP && level < 1.4, 'There is a stair now. Go down the steps inside the wall to the landing, then hop from pillar to pillar, up to the disc in the tower.'), go: undefined },
     use(down, () => rise() === NP && n() > 1 && n() < 7, 'All six pillars stand like a stair. Let the moon go down, and the water goes with it.'), use(up, () => rise() === NP && n() === 7, 'All six pillars stand like a stair. Let the moon go down, and the water goes with it.'),
     ...Array.from({ length: NP }, (_, i) => use(byPillar(i).use, () => rise() === i && pin(i) === null && n() === i, () => `The pillars float. Put pin ${i + 1} in now, and pillar ${i + 1} stays at this height when the water moves on.`)),
     use(up, () => rise() < NP && n() < rise(), 'Wind the moon up one notch. The water follows it, and the pillars that are not pinned rise with the water.'),
     { ...use(up, () => rise() < NP && n() > rise(), 'The water is higher than the next pillar should stand. Let the moon go down, and begin with the lowest one.'), go: () => go(0) },
     ...Array.from({ length: NP }, (_, i) => use(byPillar(i).use, () => rise() === i && pin(i) !== null, `Pillar ${i + 1} is pinned too high to be the next step. Free it.`)),
-  ]
+  ] as Part[]).map((q, i) => ({ ...q, when: () => { hinting = true; try { return q.when() } finally { hinting = false } }, say: () => (i && !upHere() ? 'The steps lead up to the rim; the wheel and the pins are there. ' : '') + (typeof q.say === 'function' ? q.say() : q.say) }))
   puzzle({ id: 'tidestair', lead: 'p-tidestair', x: p.ox, z: p.oz, r: 13, from: () => p.world(Math.sin(way) * 17, G + 5.6, Math.cos(way) * 17), to: () => p.world(0, G + GOAL + 1, 0), done, over: done, key: () => rise() * 10 + n(), parts }, 'The drowned stair', () => [{ text: 'Make a stair of the six pillars', count: `${right()} of ${NP}`, done: rise() === NP || done(), at: { x: p.ox, z: p.oz } }, { text: 'Walk up to the disc in the tower', done: done(), at: { x: p.ox, z: p.oz } }])
   dev({ group: 'Puzzles', label: 'The drowned stair', find: 'tide pillars moon water sign saltings', state: () => done() ? 'Solved' : `${rise()} of ${NP} pillars right, moon at ${n()}`, actions: { Go: c => c.player.teleport(p.ox + Math.sin(way) * 16, p.oz + Math.cos(way) * 16, way + Math.PI), Reset: () => { forget('sa-'); found.delete('sign-water'); level = wl(0); pins.forEach(q => q.show()) }, Solve: () => { for (let i = 0; i < NP; i++) T['sa-p' + i] = i + 1; T['sa-moon'] = 0; level = wl(0); pins.forEach(q => q.show()) } } })
   p.finish()

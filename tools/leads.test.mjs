@@ -72,3 +72,14 @@ test('a place proposes its job, but never over a choice, something begun, or the
   const c = await start(); c.leads.add({ id: 'begun', title: 'begun', main: true, status: () => 'open', at: () => ({ x: 1, z: 2 }), steps: () => [{ text: 'a', done: true }, { text: 'b', done: false }] }); c.leads.refresh(); assert.equal(c.leads.now.id, 'begun'); c.morning(); assert.equal(c.leads.propose('footbridge'), false)
   const d = await start(); d.leads.follow(null); assert.equal(d.leads.propose('fishing'), false)
 })
+
+test('the chosen task stays: through short supplies, an hour away, a mark on the map, a story letter, a neighbour and a reload', async () => {
+  let short = false, away = false, pin = false, over = false
+  const jobs = l => { l.add({ id: 'baking', title: 'baking', status: () => over ? 'done' : away ? 'hidden' : 'open', at: () => ({ x: 1, z: 2 }), steps: () => [{ text: 'flour', done: false, short: short ? 'No flour' : undefined }] }); l.add({ id: 'pin', title: 'pin', status: () => pin ? 'open' : 'hidden', at: () => ({ x: 9, z: 9 }) }); l.refresh() }
+  const a = await start(), l = a.leads, now = () => { l.refresh(); return l.now?.id ?? null }; jobs(l); l.follow('baking')
+  short = true; assert.equal(now(), 'baking'); short = false; a.morning(); assert.equal(now(), 'baking'); assert.equal(l.propose('footbridge', true), false); assert.equal(now(), 'baking')
+  away = true; assert.equal(now(), 'footbridge'); away = false; assert.equal(now(), 'baking'); assert.equal(l.auto, false)
+  pin = true; l.follow('pin'); assert.equal(now(), 'pin'); pin = false; assert.equal(now(), 'baking')
+  l.follow(null); assert.equal(now(), null); pin = true; l.follow('pin'); pin = false; assert.equal(now(), null)
+  l.follow('baking'); over = true; assert.equal(now(), 'footbridge'); assert.equal(l.auto, true)
+})

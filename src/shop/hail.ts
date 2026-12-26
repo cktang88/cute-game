@@ -32,7 +32,7 @@ export function setupHail(ctx: Ctx) {
 async function tell(b: Body) {
   const p = person('dorrit'), H = HAIL(p.met), a = H.ask[await speak(c, b, H.open, H.ask.map(q => q[0]))]; warm('dorrit', (a[2] ?? 0) + 3); if (!p.met) { p.met = true; p.metDay = Math.floor(c.clock.day); registerMet() }
   const e = H.ask2[await speak(c, b, [...a[1], ...H.middle], H.ask2.map(q => q[0]))]; warm('dorrit', e[2] ?? 0); await speak(c, b, e[1], ['I will have a look.'])
-  did('hail'); did('w-fb-d1'); hear.known('footbridge'); leads.follow('footbridge'); p.flags = [...p.flags.filter(f => !/^w\d/.test(f)), 'w' + Math.floor(c.clock.day)]; done(); c.save.write()
+  did('hail'); did('w-fb-d1'); hear.known('footbridge'); leads.propose('footbridge', true); p.flags = [...p.flags.filter(f => !/^w\d/.test(f)), 'w' + Math.floor(c.clock.day)]; done(); c.save.write()
 }
 function done() { if (!out) return; const b = out; out = null; b.pace = undefined; willing.delete(b); release(c, b) }
 /** One line about whose trouble is waiting, for somebody who is following nothing of the story. It starts there and then. */
@@ -40,7 +40,7 @@ function point(b: Body): (() => string) | null {
   if (searching()) return null; const n = leads.now, busy = n && n.main && n.id !== 'workbox' && !n.unread; if (busy) return null
   const open = leads.list().filter(l => l.main && MATTER[l.id]), l = open.find(q => q.state === 'open') ?? open.find(q => q.state === 'new') ?? null, id = l?.id ?? (valley.has('footbridge') ? null : 'footbridge'); if (!id) return null
   if (n && !n.main && l && !l.unread) return null // you chose something else, knowing of this
-  const m = MATTER[id]; return () => { if (WORKS.includes(id as Work)) hear.known(id as Work); else leads.read(id); leads.follow(id); return m.id === b.v.id ? String(OWN[id]) : String(POINT[b.v.id](m.who, m.what)) }
+  const m = MATTER[id]; return () => { if (WORKS.includes(id as Work)) hear.known(id as Work); else leads.read(id); leads.propose(id, true); return m.id === b.v.id ? String(OWN[id]) : String(POINT[b.v.id](m.who, m.what)) }
 }
 export function hailTick(dt: number) {
   if (!hail.on) return; if ((slow += dt) < 0.25) return; const d = slow; slow = 0

@@ -1,0 +1,23 @@
+/* The task the player chose stays until it is done or they pick another. node tools/followtest.mjs
+   Five times one day of play: every place walked into, everybody talked to, everything to use close by tried, the bag emptied, a mark on the map, a night, a reload. The last day follows whatever the game picks, and lists each change. */
+import { open } from './lib.mjs'
+const g = await open({ w: 1280, h: 720, q: 'low' }), P = g.page; let bad = 0
+await P.evaluate(async () => { const c = __game.ctx; __game.step(1, 0.1); if (c.ui.openPanel) c.ui.close(); c.ui.dialogue = async (l, ch) => ch ? Math.floor(Math.random() * ch.length) : 0; c.ui.toast = () => {}
+  const L = (await import('/src/core/leads.ts')).leads, { S } = await import('/src/shop/state.ts'); window.__L = L; S.opening = 3; c.inventory.petals = 400; for (const d of [2, 3, 4, 5]) { c.clock.day = d; c.clock.hour = 9; __game.step(1.5, 0.1) } })
+const day = async (pick, d) => P.evaluate(async ([pick, d]) => {
+  const G = __game, c = G.ctx, L = __L, { POIS } = await import('/src/world/layout.ts'), { helping } = await import('/src/explore/site.ts'), { bodies } = await import('/src/shop/folk.ts'), { converse } = await import('/src/shop/talk.ts'), marks = await import('/src/explore/marks.ts'), { save } = await import('/src/core/save.ts')
+  const sleep = t => new Promise(r => setTimeout(r, t)), out = [], seen = new Set(); c.clock.day = d; c.clock.hour = 7.5; if (pick) L.follow(pick); let was = L.now?.id ?? null, over = false
+  const look = why => { seen.add(why.split(' ')[0]); if (c.ui.openPanel) c.ui.close(); L.refresh(); const n = L.now?.id ?? null, st = pick && L.get(pick).state; if (st === 'done') over = true; if (!over && n !== was) { out.push(`${why}: ${was} > ${n}${pick ? ` (${pick} is ${st})` : ''}`); if (pick && st !== 'hidden') L.follow(pick); was = L.now?.id ?? null } }
+  const go = async (x, z, why) => { c.player.teleport(x, z, 0); for (let i = 0; i < 9; i++) G.step(0.1); await sleep(4); look(why) }
+  await c.enter?.('world'); look('morning'); const spots = [...POIS.map(p => [p.x, p.z, p.name]), ...helping.sites.map(s => [s.x, s.z, 'site ' + s.id])]
+  let k = 0; for (const [x, z, n] of spots) { c.clock.hour = 8 + (k++ / spots.length) * 13; await go(x + 1, z + 1, 'at ' + n) }
+  for (const h of [10, 16.5, 20]) { c.clock.hour = h; for (let i = 0; i < 8; i++) G.step(0.1); for (const b of bodies) { if (!b.rig || b.inside) continue; await go(b.pos.x + 1.2, b.pos.z, 'near ' + b.v.id); await Promise.race([converse(c, b), sleep(2500)]).catch(() => {}); look(`talk ${b.v.id} at ${h}`) } }
+  for (const i of c.inventory.all?.() ?? []) c.inventory.remove?.(i.id ?? i[0], i.n ?? i[1] ?? 99); look('empty bag')
+  const before = L.now?.id ?? null; marks.goTo(40, 40, 'a mark'); if (L.now?.id !== 'pin') out.push('a mark is not followed'); marks.letGo(); if (pick) look('mark let go'); else was = L.now?.id ?? null
+  await c.enter('house'); G.step(1, 0.1); c.clock.hour = 23; look('indoors'); c.clock.day = d + 1; c.clock.hour = 8; for (let i = 0; i < 20; i++) G.step(0.1); await c.enter('world'); look('slept')
+  const s = structuredClone(save.peek('leads')); c.save.write(); const s2 = structuredClone(save.peek('leads')) ?? s; save.put('leads', s2); look('reload'); return { out, over, before, seen: seen.size, leads: L.list().filter(l => l.state !== 'done').map(l => l.id) }
+}, [pick, d])
+let ids = await P.evaluate(() => __L.list().filter(l => l.state !== 'done' && l.id !== 'pin').map(l => l.id)); console.log('open:', ids.join(' ')); const tried = new Set(); let d = 5
+for (let n = 0; n < 5; n++) { const id = ids.filter(i => !tried.has(i)).at(n % 2 ? 0 : -1); if (!id) break; tried.add(id); const r = await day(id, d++), faults = r.out.filter(o => !/is hidden|> null/.test(o) || !/hidden/.test(o)); bad += faults.length; console.log(faults.length ? 'FAIL' : 'ok  ', `${id} chosen`, r.over ? '(done that day)' : '', faults.join('\n     '), r.out.length - faults.length ? `stand-ins while away: ${r.out.length - faults.length}` : ''); ids = r.leads.filter(i => i !== 'pin'); if (!n) { const st = await P.evaluate(() => __L.get('p-stones')?.state); if (!['open', 'new', 'done'].includes(st)) bad++; console.log('the Listening Stones, walked past, are on the list:', st) } }
+await P.evaluate(async () => { const { save } = await import('/src/core/save.ts'); save.put('leads', { ...save.peek('leads'), f: null, n: false, a: true, w: null }); __L.refresh() }); const r = await day(null, d); console.log('left to the game, that day:\n    ', r.out.join('\n     ') || 'no change')
+const errs = g.logs.filter(l => /^(error|pageerror)/.test(l)); console.log(errs.slice(0, 4)); console.log(bad, 'failures'); await g.close(); process.exit(bad ? 1 : 0)
