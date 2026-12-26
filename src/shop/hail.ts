@@ -4,7 +4,7 @@ import { leads } from '../core/leads.ts'
 import { valley, type Work } from '../core/valley.ts'
 import { waterAt } from '../world/layout.ts'
 import { bubble } from './bubble.ts'
-import { body, release, send, willing, type Body } from './folk.ts'
+import { body, needed, release, send, willing, type Body } from './folk.ts'
 import { CALL, WAIT, HAIL, MATTER, OWN, POINT } from './people/hail.ts'
 import { did, person, S, searching, warm } from './state.ts'
 import { LEFT, easy, arrivals, pointers, registerMet, speak, talking } from './talk.ts'
@@ -46,6 +46,7 @@ function point(b: Body): (() => string) | null {
 }
 export function hailTick(dt: number) {
   if (!hail.on) return; if ((slow += dt) < 0.25) return; const d = slow; slow = 0
+  if (lost()) needed.add('dorrit'); else needed.delete('dorrit')
   if (!lost() || searching()) { if (out && out.busy !== 'talk') done(); return }
   const p = c.player, b = body('dorrit'); if (p.carried) { if (out && out.busy !== 'talk') { rest = 8; done() } return } // riding off in something: nobody runs after a wagon
   if (!out) {

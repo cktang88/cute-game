@@ -12,6 +12,7 @@ import { designOf } from './jewelry/designs.ts'
 import { knows } from './jewelry/eye.ts'
 import type { Form } from './jewelry/spec.ts'
 import { BIT, GIFT } from './people/asides.ts'
+import { doors } from './people/rooms.ts'
 import { daysUntil } from '../core/week.ts'
 import { valley } from '../core/valley.ts'
 import { leads } from '../core/leads.ts'
@@ -36,6 +37,7 @@ const TELL: [id: string, who: string, when: (c: Ctx) => boolean][] = [
   ['room', 'barnaby', c => !SCENT.open && (SCENT.tried || SCENT.key || c.inventory.count('scent-bag') > 0 || S.poi.includes('springs'))], ['grate', 'nettle', () => SCENT.heard.includes('cart')], ['nineteen', 'dorrit', () => SCENT.heard.includes('minutes')], ['nail', 'isolde', () => SCENT.done], ['towels', 'barnaby', () => SCENT.done],
   ['order', 'marlow', c => found.has('cf-home') && day(c) > marked('co-hung')], ['lent', 'marlow', () => open() && (has('pl-met') || found.has('cf-seen')) && !found.has('cf-floats')], ['counted', 'bettony', () => has('co-order')], ['dim', 'osric', () => S.poi.includes('grotto') && !MOTHS.looked && !MOTHS.has && !MOTHS.grotto], ['wall', 'osric', () => MOTHS.grotto > 0],
   ['waltz', 'isolde', () => S.poi.includes('stones') && !TUNE.grotto], ...([['pan', 'bettony'], ['echo', 'osric'], ['note', 'marlow'], ['sixth', 'wick'], ['jars', 'nettle']] as const).map(([id, who]) => [id, who, () => TUNE.heard.includes(who)] as (typeof TELL)[number]), ['slow', 'barnaby', () => TUNE.heard.includes('bettony')], ['heard', 'sable', () => TUNE.heard.length > 3],
+  ['up', 'wick', () => doors.has('wick') && person('wick').story >= 2], ['truth', 'wick', () => has('rw-right') && person('wick').story < 5], ['slow7', 'wick', () => has('rw-slow') && person('wick').story < 5], ['file', 'sable', () => doors.has('sable') && person('sable').story >= 2], ['window', 'sable', () => has('rs-window')],
   ['cheese', 'tilly', c => c.inventory.count('down-cheese') > 0],
 ]
 /** The design that goes with it, if it is new to you. It is owed from now on, whatever happens to the talk. */
@@ -73,7 +75,7 @@ export function setupAsides(ctx: Ctx) {
   news.unshift((_, b) => b.v.id === 'marlow' && carried() && has('co-five') ? async () => ({ line: 'On the line. There, by the water.', n: 0 }) : null)
   const FIRST: typeof TELL = [['five', 'marlow', carried], ['six', 'marlow', () => found.has('cf-home') && !has('co-order')]]
   for (const [list, add] of [[FIRST, 'unshift'], [TELL, 'push']] as const) news[add]((c, b) => { const q = list.find(([id, who, when]) => who === b.v.id && !has('co-' + id) && when(c)); if (!q || !person(q[1]).met) return null
-    return async () => { const { say, ask } = BIT[q[0]], a = ask[await speak(c, b, say, ask.map(a => a[0]))], g = gift(q[0]), l = [...a[1], ...(g?.say ?? [])], n = l.length - 1; await speak(c, b, l.slice(0, n)); did('co-' + q[0]); if (q[0] === 'boat') mark('co-told', c); const L = q[0] === 'aloud' ? 'boats' : q[0] === 'lent' ? 'floats' : q[0] === 'room' ? 'scent' : q[0] === 'dim' ? 'moths' : q[0] === 'waltz' ? 'tune' : ''; if (L) { leads.refresh(); leads.propose(L, true) } warm(q[1], a[2] ?? 3); if (q[0] === 'bread') { c.inventory.remove(SALT, 1); S.coast = Math.floor(c.clock.day) } return { line: l[n], n, gives: g ? { design: g.design } : undefined } } })
+    return async () => { const { say, ask } = BIT[q[0]], a = ask[await speak(c, b, say, ask.map(a => a[0]))], g = gift(q[0]), l = [...a[1], ...(g?.say ?? [])], n = l.length - 1; await speak(c, b, l.slice(0, n)); did('co-' + q[0]); if (q[0] === 'up') did('room-wick'); if (q[0] === 'file') did('room-sable'); if (q[0] === 'boat') mark('co-told', c); const L = q[0] === 'aloud' ? 'boats' : q[0] === 'lent' ? 'floats' : q[0] === 'room' ? 'scent' : q[0] === 'dim' ? 'moths' : q[0] === 'waltz' ? 'tune' : ''; if (L) { leads.refresh(); leads.propose(L, true) } warm(q[1], a[2] ?? 3); if (q[0] === 'bread') { c.inventory.remove(SALT, 1); S.coast = Math.floor(c.clock.day) } return { line: l[n], n, gives: g ? { design: g.design } : undefined } } })
   if (!open()) return
   leads.add({ id: 'mill-salt', title: 'Bread that tastes of nothing', who: 'Tilly', status: () => has('co-bread') ? 'done' : found.has('lw-salt') ? 'open' : 'hidden', at: mill, steps: () => [{ text: 'Take sea salt to Tilly', done: has('co-bread'), at: mill() }] })
   for (const [id, when] of [['flag', () => has('pl-met') && !['lw-hint', 'lw-wreck', 'lw-steward', 'lw-asked', 'work-tide'].some(k => found.has(k))], ['name', () => found.has('lw-steward')], ['fire', () => has('co-lit')], ['ledger', () => DOWN.key > 2], ['row', () => found.has('cf-seen') || has('co-lent')]] as const) pellSays.push(() => has('co-' + id) || !when() ? null : async say => { const q = BIT[id], i = await say(q.say, q.ask.map(a => a[0])); await say(q.ask[i][1]); did('co-' + id); if (id === 'flag') { found.add('lw-hint'); leads.refresh() } })
