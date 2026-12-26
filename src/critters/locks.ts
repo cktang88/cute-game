@@ -13,6 +13,7 @@ export function growLocks(g: THREE.BufferGeometry, bones: readonly string[], cou
   const A = new THREE.Vector3(), D = new THREE.Vector3(), E = new THREE.Vector3(), cdf: number[] = []; let sum = 0
   const want = (i: number) => {
     const bone = bones[si.getX(i)], len = fu.getW(i), z = p.getZ(i), head = mk.getW(i)
+    if (bone.startsWith('hand')) return len > 0.002 ? 1.7 : 0 // paws are small, and the nearest thing to the lens: thick with short hair
     const w = bone.startsWith('tail') ? 2.6 : /ear|tip|hand|foot/.test(bone) ? 0 : bone === 'head' ? Math.min(1, Math.max(0, -z / 0.05)) : /fore|shin/.test(bone) ? 0.6 : bone === 'chest' ? (z > 0 ? 0 : 0.7) : z < 0 ? 0.95 : 0.7
     return w * Math.max(0, Math.min(1, (len - 0.009) / 0.016)) * (head > 0.5 && len < 0.014 ? 0 : 1)
   }
@@ -29,7 +30,7 @@ export function growLocks(g: THREE.BufferGeometry, bones: readonly string[], cou
     const near = v[w.indexOf(Math.max(...w))]; for (let c = 0; c < 4; c++) { sI[k * 4 + c] = si.getComponent(near, c); sW[k * 4 + c] = sw.getComponent(near, c) }
     // trimmed round the face and over the crown, let go at the cheeks and down the back
     const bn = bones[sI[k * 4]], X = Math.abs(pos[k * 3]), Z = pos[k * 3 + 2], cheek = Math.min(1, Math.max(0, (X - 0.17) / 0.07)) * (pos[k * 3 + 1] < 0.83 ? 1 : 0.35)
-    fur[k * 4 + 3] *= bn === 'head' ? (Z > 0.03 ? 0.4 + 0.26 * cheek : 0.62) : bn.startsWith('tail') ? 0.78 : /arm|fore|thigh|shin|leg/.test(bn) ? 0.5 : bn === 'chest' && Z > 0 ? 0.8 : 0.58
+    fur[k * 4 + 3] *= bn === 'head' ? (Z > 0.03 ? 0.4 + 0.26 * cheek : 0.62) : bn.startsWith('tail') ? 0.78 : bn.startsWith('hand') ? 0.72 : /arm|fore|thigh|shin|leg/.test(bn) ? 0.5 : bn === 'chest' && Z > 0 ? 0.8 : 0.58
     rnd.set([r(), r(), r(), r()], k * 4)
   }
   // tails first, so a coat drawn with fewer locks still has a full brush
