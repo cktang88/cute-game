@@ -129,7 +129,8 @@ Only the footbridge meets its aim. Largest left: villagers and stalls, Veil Fall
 - **Still things that share a material**: call `fusable(material)` (`core/fuse.ts`) and small meshes of it are drawn together; hiding, moving or recolouring one works as before. `userData.alone = true` keeps a mesh out; one taken out of the valley's scene draws itself again. A material whose vertex code reads `modelMatrix` needs the `FUSED_AT` macro (see `explore/material.ts`).
 - **Many pieces that never move**: `Many` (`core/many.ts`), one call a pass with culling and level for each piece.
 - **Shaders** of what is not yet in view are compiled one at a time from the first frame, with a pause after each (`warm` in `pipeline.ts`). A walk through ten places made 28 during play before; now 1 if the game has run 45 s, 24 if only 14 s, on the slow test machine.
-- **Open**: one stall of 5 to 6 s in the first seconds on the test machine, which draws in software. It was there before this work; cause not found, and not measured on a real GPU.
+- **The stall in the first seconds, found.** When the clock jumps (a first-time player leaving the title, sleep, naps, scenes) `sky.ts` drew all 160 tiles of the cloud panorama in one frame and `gi.ts` traced all bounced light twice. In play both are now spread over 20 to 24 frames; at loading and with `?test=1` still at once. Longest frame on high, drawn in software where a usual frame takes 1.2 to 1.6 s: leaving the title 10.2 to 3.2 s, clock jump 9.3 to 1.8 s. On low: 2.6 to 1.6 s, and a clock jump unchanged at 2.4 s (something else, not found). Never measured on a real GPU.
+- **`tools/player.mjs` skips drawing** unless `look: true` or `window.__draw`: times taken with it off leave out the cost of drawing.
 
 ## For other streams
 - Stock lit materials get aerial perspective, cloud shadows, shadows and bounced light with no work. Do not add your own sun or hemisphere light outdoors.

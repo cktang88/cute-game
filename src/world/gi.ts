@@ -96,14 +96,16 @@ export function createGi(ctx: Ctx) {
   const copy = () => { draw(r, mm, vol as any, 0); for (let c = 0; c < 3; c++) { cm.uniforms.uT.value = sh.textures[c]; for (let s = 0; s < PAD; s++) { cm.uniforms.uL.value = Math.min(LV - 1, Math.max(0, s - 1)); draw(r, cm, vol as any, 1 + c * PAD + s) } } if (midPass) draw(r, midPass, vol as any, SL) }
   /** Near the valley the window stays on the valley; outside it follows in steps of 32 m. True when it has jumped. */
   const follow = () => { const p = ctx.player.position, m = mid.value, k = Math.min(1, Math.max(0, (Math.hypot(p.x, p.z) - 200) / 60)), x = Math.round(p.x * k / 32) * 32, z = Math.round(p.z * k / 32) * 32, far = Math.hypot(x - m.x, z - m.y); if (far < 40) return false; m.set(x, z); return far > 110 }
-  const ROWS = 8; let tile = 0, seen = -1, wait = 0; const lastAt = new THREE.Vector2()
+  const ROWS = 8, AT_ONCE = /[?&]test=1/.test(location.search); let tile = 0, seen = -1, wait = 0, rush = 0; const lastAt = new THREE.Vector2()
   const trace = (t0: number, n: number) => { for (let t = t0; t < t0 + n; t++) { sh.scissor.set((t % LV) * W, (t / LV | 0) * W / ROWS, W, W / ROWS); draw(r, tm, sh) } }
   state = { step() {
     sunE.value.copy(day.key).multiplyScalar(day.keyI); { const n = ctx.clock.night, d = (1 - n) * Math.min(1, day.keyI / 6); under.setRGB(0.120 * n + 0.045 * d, 0.140 * n + 0.105 * d, 0.290 * n + 0.10 * d) }
     const jumped = WIDE && (tile === 0 || seen !== day.jumpId || Math.hypot(ctx.player.position.x - lastAt.x, ctx.player.position.z - lastAt.y) > 60) && follow(); if (WIDE) lastAt.set(ctx.player.position.x, ctx.player.position.z)
-    if (seen !== day.jumpId || jumped) { seen = day.jumpId; draw(r, sm, sunMap); for (let b = 0; b < 2; b++) { sh.scissor.set(0, 0, W * LV, W); draw(r, tm, sh); copy(); tm.uniforms.uHavePrev.value = 1 } tile = 0; wait = 0; return }
-    if (tile === 0) { if (low && wait++ < 240) return; wait = 0; draw(r, sm, sunMap) }
-    trace(tile, 1); if (++tile >= LV * ROWS) { tile = 0; copy() }
+    // only the clock has jumped: two rounds over 24 frames, not in one that stands still for it
+    if (seen !== day.jumpId && seen >= 0 && !jumped && !AT_ONCE) { seen = day.jumpId; tile = 0; rush = 2 }
+    if (seen !== day.jumpId || jumped) { rush = 0; seen = day.jumpId; draw(r, sm, sunMap); for (let b = 0; b < 2; b++) { sh.scissor.set(0, 0, W * LV, W); draw(r, tm, sh); copy(); tm.uniforms.uHavePrev.value = 1 } tile = 0; wait = 0; return }
+    if (tile === 0) { if (low && !rush && wait++ < 240) return; wait = 0; draw(r, sm, sunMap) }
+    const n = rush ? 4 : 1; trace(tile, n); if ((tile += n) >= LV * ROWS) { tile = 0; if (rush) rush--; copy() }
   } }
 }
 export function updateGi() { state.step(); atmos[24] = giFade[0]; atmos[25] = giFade[1] }
