@@ -109,10 +109,19 @@ vec3 terrainAlbedo(){
   if (dirt > .01){ vec4 d = det(p * .62, 1., dx * .62, dy * .62); vec3 dry = mix(vec3(.30, .20, .115), vec3(.46, .345, .21), smoothstep(.2, .8, m1 * .6 + m3 * .4)), peb = mix(vec3(.23, .20, .17), vec3(.44, .38, .30), d.w);
     dry *= mix(vec3(.50, .56, .60), vec3(1.), smoothstep(.6, 2.6, wet + m2)); { vec2 gq = abs(p - vec2(-27.7, 66.2)) - vec2(11.7, 10.7) + (m2 - .5) * 2.; dry = mix(dry, dry * vec3(.42, .36, .34), 1. - smoothstep(-.6, .9, max(gq.x, gq.y))); } // the home garden has been dug and fed for years
     #ifdef WIDE
-    dry = mix(dry, dry * vec3(1.30, .84, .52), vLb.y); dry = mix(dry, vec3(.60, .52, .38) * (.7 + .5 * d.w), clamp(vLb.z + vLa.x * .6, 0., 1.)); dry = mix(dry, dry * vec3(.50, .46, .42), clamp(vLa.y + vLa.z * .7 + vLb.x * .5, 0., 1.)); dry = mix(dry, vec3(.72, .77, .84), vLa.w); peb = mix(peb, dry * 1.1, .6);
+    dry = mix(dry, dry * vec3(1.30, .84, .52), vLb.y); dry = mix(dry, vec3(.60, .52, .38) * (.7 + .5 * d.w), clamp(vLb.z + vLa.x * .6, 0., 1.)); dry = mix(dry, dry * vec3(.50, .46, .42), clamp(vLa.y + vLa.z * .7 + vLb.x * .5, 0., 1.)); dry = mix(dry, vec3(.43, .335, .235) * (.8 + .4 * d.w), vLa.z * .8); dry = mix(dry, vec3(.72, .77, .84), vLa.w); peb = mix(peb, dry * 1.1, .6);
     #endif
     float rut = exp(-pow((path + (m3 - .5) * .22 - .72) * 4.4, 2.)); float worn = 1. - smoothstep(0., 1.0, path + (m2 - .5)); vec3 s = mix(dry * (.55 + .8 * d.w), peb, smoothstep(.42, .62, d.z)); s = mix(s, s * 1.14 + .02, worn * .6); s = mix(s, col * .8, smoothstep(.62, .8, tF(p * .9 + 40.)) * .6 * smoothstep(.5, 1.6, pe));
     s *= 1. - .34 * rut * mix(.6, 1., m2); s = mix(s, col * .78, smoothstep(.34, .05, path + (m3 - .5) * .5 + (m2 - .5) * .5) * .75); tLayer(col, n2, h, s, d, dirt, 1.5 * near); tRough = mix(tRough, .88, dirt); dirt0 = dirt; }
+  #endif
+  #ifdef WIDE
+  // ---- the floor of the old forest: years of red needles, a root under them here and there, moss in cushions on top
+  float oldK = smoothstep(.55, .9, vLa.z) * (1. - smoothstep(.15, .7, g.a + (m2 - .5) * .5)) * (1. - dirt * smoothstep(2.3, 1.3, path + (m2 - .5) * .9)) * step(.5, wet);
+  if (oldK > .01){ vec4 d = det(p * .62, 1., dx * .62, dy * .62); vec2 nq = p + (vec2(m2, m3) - .5) * .8; float na = tN(vec2(dot(nq, vec2(.8, .6)) * 46., dot(nq, vec2(-.6, .8)) * 5.)), nb = tN(vec2(dot(nq, vec2(-.35, .94)) * 41., dot(nq, vec2(.94, .35)) * 4.6)), nd = mix(.5, max(na, nb), smoothstep(26., 7., dist));
+    vec3 s = mix(vec3(.085, .048, .034), vec3(.235, .132, .078), nd * .75 + d.w * .3); s = mix(s, vec3(.29, .195, .105), smoothstep(.60, .78, tF(p * .23 + 33.) + (m3 - .5) * .3) * .55); s *= .72 + .5 * m1;
+    float rt = abs(tF(p * .16 + (m2 - .5) * .16 + 21.) - .5), root = smoothstep(.022, .004, rt) * smoothstep(.45, .6, tF(p * .05 + 4.)); s = mix(s, vec3(.17, .115, .085) * (.7 + .7 * d.w), root * .8);
+    float cu = smoothstep(.57, .70, tF(p * .42 + 71.) * .75 + m2 * .35 + root * .12); s = mix(s, mix(vec3(.07, .13, .03), vec3(.21, .30, .075), smoothstep(.3, .8, d.w * .5 + m3 * .5)), cu * .92);
+    col = mix(col, s, oldK); n2 = mix(n2, (d.xy * 2. - 1.) * 1.0 * near, oldK); h = mix(h, .4 + .4 * cu, oldK); tRough = mix(tRough, .95, oldK); dirt0 *= 1. - oldK * cu; }
   #endif
   // ---- where things stand: damp soil, then moss creeping out from the base
   if (ct.x + ct.y > .02){ float mo = smoothstep(.25, .7, ct.y * 1.1 + (m2 - .5) * .9 + (h - .4) * .3) * .75; col *= mix(vec3(1.), vec3(.62, .64, .66), ct.x * max(dirt0, forest * .6)); col = mix(col, mix(vec3(.05, .095, .028), vec3(.17, .235, .06), h), mo); }
