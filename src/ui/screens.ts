@@ -110,10 +110,12 @@ const KEYS: Record<'keys' | 'pad' | 'touch', [string, [string, string][]][]> = {
     ['Taking a photograph', [['W A S D', 'Move the camera'], ['Q E', 'Down, up'], ['Wheel', 'Lens'], ['Space', 'Take it'], ['P', 'Done']]],
   ],
   pad: [
-    ['Out and about', [['L', 'Walk'], ['R', 'Look. Press it to look straight ahead'], ['RB', 'Run (RT, or press the left stick)'], ['A', 'Jump. Hold it on the way down: umbrella'], ['X', 'Pick, use, talk'], ['Y', 'The other thing'], ['LT', 'Further away'], ['Left', 'Nearer'], ['Up', 'Field notes, and letters'], ['LB', 'The next thing to do. Hold: home, and back again'], ['Down', 'Bag'], ['Right', 'Photograph'], ['Back', 'Map'], ['Start', 'Pause, and your homes']]],
+    ['Out and about', [['L', 'Walk'], ['R', 'Look. Press it to look straight ahead'], ['RB', 'Run (RT, or press the left stick)'], ['A', 'Jump. Hold it on the way down: umbrella'], ['X', 'Pick, use, talk'], ['Y', 'The other thing'], ['LT', 'Further away'], ['Left', 'Nearer'], ['Up', 'Field notes, and letters'], ['LB', 'The next thing to do; at home: decorate. Hold: home, and back again'], ['Down', 'Bag'], ['Right', 'Photograph'], ['Back', 'Map'], ['Start', 'Pause, and your homes']]],
     ['Under the umbrella', [['A', 'Let go to drop. Or tap in the air to stay up, and again to drop'], ['L', 'Steer'], ['RB', 'A warm gust, straight up. Three to a flight']]],
     ['Beside a bed', [['X', 'Dig, pick, water, or choose what to plant'], ['L', 'Through the seeds'], ['LB', 'Look from above'], ['B', 'Back']]],
     ['Pages and lists', [['L', 'Move about'], ['A', 'Choose'], ['B', 'Back']]],
+    ['Decorating', [['X', 'The next piece, then the buttons'], ['A', 'Pick up, and put down'], ['L', 'Move it a step'], ['R', 'Look'], ['LB RB', 'Turn it'], ['Y', 'Its colours, and back'], ['Back', 'Catalogue'], ['RT', 'The next room'], ['B', 'Back'], ['Start', 'Done']]],
+    ['Taking a photograph', [['L', 'Move the camera'], ['R', 'Look'], ['LB RB', 'Down, up'], ['A', 'Take it'], ['B', 'Done']]],
   ],
   touch: [
     ['Out and about', [['Left side', 'Drag to walk. Drag further to run'], ['Right side', 'Drag to look'], ['Two fingers', 'Nearer, further'], ['Arrow', 'Jump. Hold it on the way down: umbrella'], ['Paw', 'Pick, use, talk. Or tap the label itself'], ['Cross', 'The other thing']]],

@@ -37,3 +37,19 @@ Heard by nobody, found by reading and measuring; every one failed in `tools/audi
 | A9 | The café's music goes on for minutes after leaving, and the start is silent, where the picture is slow | A slow machine, in and out of the tearoom | 2 | audio | fixed, `tools/audio-life.mjs` |
 | A10 | The tearoom has the music of the house between two drinks | Stand in the tearoom | 3 | audio | fixed, read, not reproduced first; checked in the running game |
 | A11 | The light's question can be asked twice at once | At the lighthouse at 20:00 | 3 | audio | fixed, read, not reproduced first; tested now |
+
+## Interface
+
+Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| U1 | On a gamepad the camera, decorating and the choosing ring cannot be left, nor used | Press Right out of doors | 1 | ui | fixed, `storm shown` |
+| U2 | At the largest letters the bag shows only a picture: name, words and buttons are pushed out | Settings, letters 150 %, 1280x720, open the bag | 1 | ui | fixed, `storm text` |
+| U3 | A question loses the keyboard when a panel was open over it: Enter and E do nothing | Talk, open the bag from the bar, close it | 2 | ui | fixed, `storm ways` |
+| U4 | An answer clicked twice at once is an error | Double click | 2 | ui | fixed, `storm ways` |
+| U5 | Time runs on in the settings after Back to defaults, and in the credits, though the game is paused | Pause, Settings, Credits | 3 | ui | fixed, `storm ways` |
+| U6 | The settings come up over the bag | Pause, Settings, Credits, then I | 2 | ui | fixed, `storm ways` |
+| U7 | A figure answers a talk that is hidden under a panel | Talk, open the bag from the bar, press 2 | 3 | ui | fixed, `storm ways` |
+| U8 | Decorating cannot be begun on a gamepad | At home, tap LB | 2 | ui | fixed, `storm shown` |
+| U9 | Words of the field-note tabs run into each other at the largest letters | Letters 150 %, 1280x720 | 3 | ui | fixed, `storm text` |
