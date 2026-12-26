@@ -87,17 +87,14 @@ Then one pass on shapes, NOT judged (the director decided so): oat out of a tin,
 World bakes are drawn by `crust.ts` (skins per pixel). Sea salt: `board/salt.ts`, test `dev/salt.mjs`.
 Third blind player (empty save, one day): never heard of baking. Bettony now writes by the second morning; not tried again with a player.
 
-## Potted shrimps on toast
-`board/shrimps.ts`, test `dev/shrimps.mjs` (learnt, made by hand, on the stall, sold, eaten). Known with the first shrimps in the bag (fishing's net, item `shrimps`); two shrimps and the larder's heel of bread make two, 25 petals each. Dorrit and Marlow like it best. Not judged; touch and pad not tried.
-
 ## Cakes
 `board/cake.ts`; tests `dev/cake.mjs` (by hand, any fruit as argument) and `dev/cakeauto.mjs` (for me, held key, closed half way, closed at the end). A sponge with cream and any one or two fruits (Barnaby, after sixteen sales), and the giant strawberry cake, learnt from gather's `giant-strawberry`; picture `docs/media/giant-strawberry-cake.jpg`. Isolde wants the giant one most. Not judged; touch and pad not tried.
 
 ## Small bakes
-`board/small.ts`, test `dev/small.mjs [scone|turnover] [fruit.fruit]` (by hand, for me, by key, left half way, on the stall). Six at a time. Scones: cut from a sheet, the rest from scraps (Bettony, after three sales). Turnovers: a corner drawn over the fruit (Wick, after twelve). About 20 to 33 petals each, by the fruit. Neighbours never order the giant cake or the shrimps. Not judged; touch and pad not tried.
+`board/small.ts`, test `dev/small.mjs [scone|turnover] [fruit.fruit]` (by hand, for me, by key, left half way, on the stall). Six at a time. Scones: cut from a sheet, the rest from scraps (Bettony, after three sales). Turnovers: a corner drawn over the fruit (Wick, after twelve). About 20 to 33 petals each, by the fruit. Neighbours never order the giant cake. Not judged; touch and pad not tried.
 Nothing on the list is left to build. Dropped by the director, because they would play and look like others: danish, financier, biscuit, muffin, crumble, hand pie.
 
-Money with the cakes and small bakes (`dev/income.mjs`, list price, then after flour): a mixed baker 183 (110), sponges alone 315 (212), turnovers alone 77 (52), scones alone 68 (43), shrimps alone 71 (45). The bench: about 300, measured earlier. A giant cake is 256 for one, and needs a rare berry. `dev/sold.mjs` sells them to real customers for five days; `dev/drawn.mjs` draws every recipe with every fruit and lets every neighbour tell what they know (a notice for a bake with nothing in it used to break the sale).
+Money with the cakes and small bakes (`dev/income.mjs`, list price, then after flour): a mixed baker 183 (110), sponges alone 315 (212), turnovers alone 77 (52), scones alone 68 (43). The bench: about 300, measured earlier. A giant cake is 256 for one, and needs a rare berry. `dev/sold.mjs` sells them to real customers for five days; `dev/drawn.mjs` draws every recipe with every fruit and lets every neighbour tell what they know (a notice for a bake with nothing in it used to break the sale).
 
 Knots and mooncakes: `board/sweet.ts`, shapes shared with the stall in `shapes.ts`, test `dev/sweet.mjs [knot|mooncake]`. Knots are twisted by drawing the paw along the rope (Tilly, after fifteen sales, 19 petals). Mooncakes take a ball with fruit in it and one of three moulds, the moon, the flower or the hare (Isolde, after eighteen, about 25). On the stall and in the bag the fruit chooses the carving, not the mould used. Not judged; touch and pad not tried.
 

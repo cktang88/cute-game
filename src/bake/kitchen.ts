@@ -14,7 +14,6 @@ import { oven } from '../house/oven.ts'
 import { room } from '../house/plan.ts'
 import { btn, cap, el, esc } from '../ui/dom.ts'
 import { buns, flat, jam, knead, loaf, plait, pie } from './board/hands.ts'
-import { shrimps } from './board/shrimps.ts'
 import { cake } from './board/cake.ts'
 import { sweet, type Sweet } from './board/sweet.ts'
 import { galette } from './board/galette.ts'
@@ -79,17 +78,16 @@ export function trayRow(c: Ctx, r: Recipe) {
 async function makeTart(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Tart', c, k => k.run(tart(plain(fills[0])))); if (!o) return; spend(c, r, fills); finish(c, r, fills, 'g', o.note) }
 async function makePie(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Pie', c, k => k.run(pie(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 async function makeJam(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Jam', c, k => k.run(jam(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
-async function makeToast(c: Ctx, r: Recipe) { const o = await byHand('Shrimps', c, k => k.run(shrimps())); if (!o) return; spend(c, r, []); finish(c, r, [], 'g', o.note) }
 async function makeCake(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Cake', c, k => k.run(cake(fills, r.id === 'crown'))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 async function makeSweet(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand(r.form === 'knot' ? 'Cinnamon knots' : 'Mooncakes', c, k => k.run(sweet(r.form as Sweet, fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 async function makeRound(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand(cap(r.name), c, k => k.run(r.form === 'galette' ? galette(fills) : honeycake())); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 async function makeSmall(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand(r.form === 'scone' ? 'Scones' : 'Turnovers', c, k => k.run(small(r.form as 'scone' | 'turnover', fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 /** No yeast, no waiting: mixed, shaped and baked in one go. */
 async function makeQuick(c: Ctx, r: Recipe) { const o = await byHand(titled(r), c, k => k.run(loaf(false, lookOf(r.id)))); if (!o) return; keepCuts(c, r, o.cuts); spend(c, r, []); did('kneaded'); finish(c, r, [], o.tone, o.note) }
-export const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'jar' ? makeJam : r.form === 'pie' ? makePie : r.form === 'toast' ? makeToast : r.form === 'sponge' ? makeCake : /^(scone|turnover)$/.test(r.form) ? makeSmall : /^(knot|mooncake)$/.test(r.form) ? makeSweet : /^(galette|honeycake)$/.test(r.form) ? makeRound : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
-export const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait', 'sweetbun', 'steamed', 'flat', 'jam', 'shrimptoast', 'sponge', 'crown', 'scone', 'turnover', 'knot', 'mooncake', 'galette', 'honeycake']
+export const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'jar' ? makeJam : r.form === 'pie' ? makePie : r.form === 'sponge' ? makeCake : /^(scone|turnover)$/.test(r.form) ? makeSmall : /^(knot|mooncake)$/.test(r.form) ? makeSweet : /^(galette|honeycake)$/.test(r.form) ? makeRound : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
+export const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait', 'sweetbun', 'steamed', 'flat', 'jam', 'sponge', 'crown', 'scone', 'turnover', 'knot', 'mooncake', 'galette', 'honeycake']
 /** Where to go for what is missing. */
-export const WHERE: Record<string, string> = { get flour() { return valley.has('mill') ? 'Flour comes from wheat, two ears to a sack, at the hopper by Tilly\'s mill.' : 'It takes flour, and there is none to spare. You can send for a sack, at the top of this page.' }, oats: 'Oats grow between the mill and the village.', sunflower: 'Sunflowers stand round the mill.', poppy: 'Poppies are all over the meadow.', 'giant-strawberry': 'Giant strawberries turn up where the sun lies all afternoon. Not often.', honey: 'The lavender bees can spare some honey, once a day.', shrimps: 'Shrimps live off the Long Flats. There is a net there for anybody, under the red fish.', tomato: 'Tomatoes grow in a garden bed. Nettle has the seeds.' }
+export const WHERE: Record<string, string> = { get flour() { return valley.has('mill') ? 'Flour comes from wheat, two ears to a sack, at the hopper by Tilly\'s mill.' : 'It takes flour, and there is none to spare. You can send for a sack, at the top of this page.' }, oats: 'Oats grow between the mill and the village.', sunflower: 'Sunflowers stand round the mill.', poppy: 'Poppies are all over the meadow.', 'giant-strawberry': 'Giant strawberries turn up where the sun lies all afternoon. Not often.', honey: 'The lavender bees can spare some honey, once a day.', tomato: 'Tomatoes grow in a garden bed. Nettle has the seeds.' }
 export const awake = (c: Ctx) => !!B.jar && now(c) - B.jar.fed < NAP
 /** The jar by the range. It wants a name, a day, and now and then a spoon of flour; baking with it counts. */
 export function jarCard(c: Ctx) {
@@ -111,7 +109,6 @@ export function alsoHere(c: Ctx) { const row = el('div', 'row'); for (const i of
 /** The range always says "Bake something": a stove that says nothing is a stove with nothing in it (a blind player gave up here). What is missing is on the page. */
 export function kitchenTick(c: Ctx) {
   if (B.jar && now(c) - B.jar.begun >= JAR && learn('sourdough')) c.ui.toast(`${B.jar.name} has reached the top of the jar`, { title: 'You can bake sourdough', icon: 'bk_sourdough.g', kind: 'good' })
-  if (c.inventory.count('shrimps') && learn('shrimptoast')) c.ui.toast('Butter, a pan, and the end of a loaf. Take them to the range', { title: 'You can make potted shrimps on toast', icon: 'bk_shrimptoast.g', kind: 'good' })
   if (c.inventory.count('giant-strawberry') && learn('crown')) c.ui.toast('It would look very well on something. Take it to the range', { title: 'You can make a giant strawberry cake', icon: 'bk_crown.g', kind: 'good' })
   if (c.space.id !== 'house') return; const p = home.items.find(q => q.id === 'range' && !home.lifted.has(q.u)); showBowl(c, p); const k = p ? null : room('kitchen'); /* no range: the middle of the kitchen will do, on a camping stove nobody mentions */ if (p) { const [x, z] = toWorld(p, 0, 0); spot.position.set(x, p.y, z) } else spot.position.set((k!.x0 + k!.x1) / 2, 0, (k!.z0 + k!.z1) / 2); if (!c.interactables.has(spot)) c.interactables.add(spot)
 }
