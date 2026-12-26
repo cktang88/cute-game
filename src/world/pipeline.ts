@@ -90,7 +90,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
   }
   fit()
   // focus blur follows cinematic framing
-  let focus: { position: THREE.Vector3; target: THREE.Vector3; sharp?: number; soft?: number } | null = null, amt = 0; const cf = ctx.cam.focus; ctx.cam.focus = f => { focus = f; cf.call(ctx.cam, f) }
+  let focus: { position: THREE.Vector3; target: THREE.Vector3; sharp?: number; soft?: number } | null = null, amt = 0, amtAt = 0; const cf = ctx.cam.focus; ctx.cam.focus = f => { focus = f; cf.call(ctx.cam, f) }
   // refraction: copy the opaque scene the moment the first water surface is about to draw
   let copied = false, inMain = false, cold: THREE.Object3D[] | null = null, rest = 0, looks = 0; const had = new Set<string>()
   if (under) frame.copy = () => { if (copied || !inMain) return; copied = true
@@ -162,7 +162,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
       copied = false; frame.uCopyOn.value = under ? 1 : 0; r.setRenderTarget(main); r.clear(); if (world) warm(scene, cam); inMain = true; r.render(scene, cam); inMain = false
       let src = main.texture
       if (!low) { mAO.uniforms.uProj.value = cam.projectionMatrix.elements[5] * 0.5; mAO.uniforms.uRad.value = world ? 0.8 : 0.45; const fa = mAO.uniforms.uFallA.value.set(131, world ? 0 : -1e4, -120), fb = mAO.uniforms.uFallB.value.set(133, world ? 30 : -1e4 + 1, -125); fa.applyMatrix4(cam.matrixWorldInverse); fb.applyMatrix4(cam.matrixWorldInverse); draw(r, mAO, aoA); draw(r, mBl, aoB)
-        amt += ((photo.focus !== null ? 1 : focus ? focus.soft ?? 1 : 0) - amt) * Math.min(1, dt * 5)
+        amt += ((photo.focus !== null ? 1 : focus ? focus.soft ?? 1 : 0) - amt) * Math.min(1, Math.max(dt, ctx.time - amtAt) * 5); amtAt = ctx.time // by the game's time: a test page draws seldom, and would stay blurred long after a talk
         if (amt > 0.02) { if (focus) v3.setFromMatrixPosition(cam.matrixWorld), mDo.uniforms.uFocus.value = focus.sharp ?? v3.distanceTo(focus.target); if (photo.focus !== null) mDo.uniforms.uFocus.value = photo.focus; mDo.uniforms.uAmt.value = amt * (world ? 1 : 0.7); draw(r, mDo, dofT); src = dofT.texture } }
       uv.uC.value = src
       for (let i = 0; i < NB; i++) { const s = i ? dn[i - 1] : main; mDn.uniforms.uT.value = i ? s.texture : src; mDn.uniforms.uPx.value.set(1 / s.width, 1 / s.height); mDn.uniforms.uFirst.value = i ? 0 : 1; draw(r, mDn, dn[i]) }

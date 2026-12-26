@@ -14,7 +14,7 @@ import { theStand } from '../flora/place.ts'
 import { PALETTES, stoneMaterial } from './material.ts'
 
 /** Things to use that stand on steep ground: [x, z, metres to leave free]. */
-const KEEP = [[178.5, 137.5, 5], [96, 310, 5]] as const
+const KEEP = [/* the Elbow, a run on a tea tray (src/play/sledge.ts) */ [-130, 270, 12], [-125, 279, 12], [-122, 290, 11], [-122, 301, 9], [178.5, 137.5, 5], [96, 310, 5]] as const
 /** The peak over Silver Thread: a few great masses with one way of breaking. Metres from the middle of the valley, metres across, width, depth, rise, broken corner. */
 const GREAT = [[258, 5, 50, 46, 21, 0], [241, -37, 38, 46, 15, 0], [244, 41, 44, 48, 19, 1], [224, 29, 20, 24, 7, 1]] as const
 export const UNIT = 5
