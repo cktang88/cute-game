@@ -12,6 +12,7 @@ import { forestIn, wideColour } from '../wide/look.ts'
 import { GIANT_GLSL, giantUniforms } from '../wide/giant.ts'
 import { siteAt } from '../wide/soil.ts'
 import { roadDist } from '../wide/ground.ts'
+import { HEWN_AT } from '../rock/hewn.ts'
 import { fields, zone } from './fields.ts'
 import { IGN, LIGHT_GLSL, shared } from './material.ts'
 import { onCull } from './scatter.ts'
@@ -24,6 +25,7 @@ function meadowMap() {
     mown = Math.max(mown, zone('lavender', x, z, 30, 38) * 0.7, zone('blossom', x, z, 20, 46) * 0.45)
     let tall = 0.42 + 0.75 * smooth(0.38, 0.68, fbm(x * 0.03 + 60, z * 0.03 + 8, 2)) + 0.25 * (1 - smooth(2, 12, Math.abs(lakeDistAt(x, z) - 4)))
     { const vq = Math.hypot(x - 92, z - 103), pd = pathDist(x, z); tall *= (0.12 + 0.88 * smooth(8, 15, vq + 3 * noise(x * 0.3, z * 0.3))) * (0.3 + 0.7 * smooth(1.2, 5, pd)) }
+    for (const [, sx, sz, s] of HEWN_AT) tall = Math.min(tall, .22 + smooth(1.3 * s, 3.4 * s, Math.hypot(x - sx, z - sz))) // people sit here: the grass is short
     d[k] = 255 * clamp(tall * (1 - mown * 0.68) * (1 - f * 0.45), 0.05, 1); d[k + 1] = 255 * smooth(0.45, 0.75, fbm(x * 0.021 + 5, z * 0.021 + 77, 3)) * (1 - f); d[k + 2] = 255 * mown; d[k + 3] = 255 * f }
   const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return pictureOnly(t)
 }

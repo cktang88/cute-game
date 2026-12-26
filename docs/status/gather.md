@@ -199,3 +199,12 @@ Blind players: twelve (everything everywhere): seen by eye 9, belongs 8, to do 7
 - New items: `sea-buckthorn` (fruit), `red-glasswort` (flower), `basket-***` (material; a shelf in the house would need house's own entry).
 - Nothing to do within 40 m: 47 % of the Saltings before, 40 % with these. The rest is the west shore (fishing) and the north edge (explore).
 - The creek at the beds does not feel the tide (it lies more than 60 m inland), so the samphire comes back by days and not by low water.
+- Second blind player, coast (183 moves): the cloth and the hedge found and finished, "berries landing on the cloth" among the best; about a dozen shakes were too many, the bush went bare all at once, a bare bush said nothing, two bundles for a full round with the creel were too few, mushrooms among the samphire stole the key. Changed after it: five shakes in time or eight out of it, berries thin out as they fall, folding from the same place, bare bushes say where the next one is, a creel pays two thirds more, no mushrooms in the bed. To be seen from the road: a dead tree with four finished baskets at the weaver's place, bees circling over the pine with a hum from 48 m. Hedge, bees and weaver were not walked again since.
+
+**Snow Cross** (`src/gather/snow.ts`, shapes in `snowmodels.ts`, `node tools/snowtest.mjs` plays all of it):
+- Ledge (32,-394): eight icicles ring when touched, short ones high. The wind plays four; whoever plays the same four gets three icicles, once a day. Ringing one three times breaks it off. Back in two days.
+- Warm spring (8,-376): paws in, eight cushions of moss (three days), and an icicle laid in the water thaws: every second one had something in it.
+- Birds' tree (-34,-400): each bunch of rowan brings a finch, five make a chord; next day they have left a feather, a cone, a stone.
+- Frost flowers on the tarn's ice, north side, open from about 5 to 8.30; hold the key to lift one. Rowans give two bunches each three days; a shaken fir drops four to six cones into the snow, taken up by walking.
+- New items: `rowan` (fruit), `icicle`, `fir-cone` (material), `spring-moss`, `frost-flower` (flower), `ice-bell` (gem). Wood and snow take flora's `SNOW_SHADE`; without it anything white looks green here.
+- Open: wide country has seven icicles by the tarn as well (`whitehare.ts`), asked which should stay. Not judged, not walked by a blind player yet.
