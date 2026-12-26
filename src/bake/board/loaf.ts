@@ -30,7 +30,7 @@ vec3 loafAt(vec3 d){
   float top=smoothstep(.0,.30,d.y); vec4 m=cutAt(p.xz); float e=m.r*${REACH.toFixed(2)},g=gape(m),s=m.g*2.-1.;
   float in_=1.-smoothstep(g*.25,g+.035,e); p.y-=top*in_*(.018+.050*spring)*m.b;
   // one lip lifts away and stands: the ear
-  float lip=smoothstep(g*.55,g+.030,e)*(1.-smoothstep(g+.02,g+.17,e))*smoothstep(-.3,.5,s)*m.b; p.y+=top*lip*(.105+.06*f1(d.xz*6.))*spring; 
+  float lip=smoothstep(g*.55,g+.030,e)*(1.-smoothstep(g+.02,g+.17,e))*smoothstep(-.3,.5,s)*m.b; p.y+=top*lip*(.080+.035*f1(d.xz*6.))*spring*smoothstep(1.02,.55,length(p.xz)); 
   p.y+=top*(1.-smoothstep(g,g+.16,e))*(1.-in_)*step(s,0.)*.025*spring*m.b; return p; }`
 export class LoafStage {
   s = new THREE.Scene(); cam = new THREE.PerspectiveCamera(26, 1, 0.1, 60); t = 0; view: View = 'shape'; at = new THREE.Vector2(0.9, 0.7); lean = 0
@@ -70,7 +70,7 @@ export class LoafStage {
         float in_=(1.-smoothstep(g*.80,g+.006,e))*top*step(.02,m.b),lip=smoothstep(g,g+.008,e)*(1.-smoothstep(g+.02,g+.10,e))*step(0.,s)*m.b*top*spring;
         float tip=smoothstep(g-.004,g+.004,e)*(1.-smoothstep(g+.006,g+.040,e))*step(0.,s)*m.b*top*spring; float n=f1(w*3.1),fi=f1(w*15.),mi=f1(w*46.); vec3 raw=mix(vec3(.84,.71,.51),vec3(.93,.84,.67),n); raw*=.93+.1*fi; raw=mix(raw,raw*vec3(.84,.76,.62),(1.-uRound)*smoothstep(.42,.62,fi)*.7); raw*=uDough;
         // dry ground: plates with floury edges
-        vec3 ck=cells(w*5.2+vec2(f1(w*4.),f1(w*4.+8.))*1.5); float gap=uCrack*smoothstep(.34,.62,ck.x+.22*(f1(w*11.)-.5))*(1.-in_);
+        vec3 ck=cells(w*3.3+vec2(f1(w*4.),f1(w*4.+8.))*1.5); float gap=uCrack*smoothstep(.50,.70,ck.x+.22*(f1(w*11.)-.5))*(1.-in_);
         // the crust: patches, blisters, a darker crown and lips
         float up=smoothstep(-.25,.95,vD.y),k=clamp(uBake*1.16*(.44+.66*up)+((n-.5)*.75+(f1(w*1.3+5.)-.5)*.8+(fi-.5)*.30)*uBake*.8+lip*.50*uBake+tip*.55*uBake-gap*.30*uBake,0.,1.); k=mix(k,clamp(uBake*(.20+.80*up*up+.12*up)+((n-.5)*.34+(fi-.5)*.16)*uBake,0.,1.),uShine); { float qr=length(vO.xz); k=max(0.,k-uBake*(uForm.x*.34*exp(-pow((qr-.51)/.07,2.))*step(.1,vD.y)+uForm.y*.40*exp(-pow((abs(vO.x)-.35)/.075,2.))*step(.05,vD.y))); } vec3 b1=vec3(.72,.36,.125),b2=vec3(.37,.12,.034),b3=vec3(.085,.028,.014); b1=mix(b1,vec3(.80,.46,.15),uShine)*uCrust; b2*=mix(vec3(1.),uCrust,.6);
         vec3 br=k<.36?mix(raw,b1,k/.36):k<.70?mix(b1,b2,(k-.36)/.34):mix(b2,b3,(k-.70)/.30); vec3 c=mix(raw,br,smoothstep(0.,.06,uBake));
