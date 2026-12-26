@@ -158,3 +158,10 @@ Blind player eight, in critters' new garden view: eight of eight squares as plan
 - `tools/breaktest.mjs`: twelve deeds, each broken off by Esc, bag, map, build, journal, a second press, the view from above, midnight, being elsewhere and two panels at once, early and late. All 240 pass at 20 frames; harvest, plant, heap and rare also at 60.
 - `tools/monkey.mjs` with `near=` round the garden, mill, hives and grotto, from an empty and from a full old save: no fault of ours but rounding in `cups`, fixed.
 - Blind player seven: rare finds are not seen. Six live, five passed at 2 to 17 m, one taken through its prompt. Next: silhouette, own light and movement, something that points there.
+- Walking up to a person, the key is theirs: the meadow offers nothing while somebody stands within a few steps in front of you (58 of 144 places offered a flower before, 11 now; behind you it works as ever). Once a rock is struck it keeps the key.
+
+## The downs of the Saltings (`downs.ts`, `tools/downstest.mjs`)
+- 206 finds: field mushrooms in rings of six clumps, flints that ring at the first tap and split at the second (four in ten hold quartz, two or three in ten a shepherd's crown, else flint) and lie there open for three days, lark feathers standing in the turf, wild strawberries on banks that fall to the south.
+- Along all twelve roads on alternate sides, nowhere more than 30 m without one; some further out for those who leave the road. `shore.ts` keeps, draws and hands them out. The ground is cleared under each.
+- Uses: mushrooms and strawberries to eat, bake, sell; the others for shelves and the stall.
+
