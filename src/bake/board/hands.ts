@@ -6,6 +6,8 @@ import { lookOf } from '../looks.ts'
 import { lens } from '../../cafe/cup/lens.ts'
 import { LoafStage } from './loaf.ts'
 import { PieStage } from './pie.ts'
+import { MOST, PlaitStage } from './plait.ts'
+import { S } from '../../cafe/cup/kit.ts'
 let stage: LoafStage | null = null
 export let boardTest: { readonly phase: string; readonly stage: LoafStage | null; readonly work: number } | null = null
 /** Kneading only; what comes back is how smooth it got. The dough is the same lump the buns come from. */
@@ -85,5 +87,33 @@ export const pie = (fills: string[]): ((c: Counter) => Step<Baked>) => c => {
     else if (phase === 'oven') { b.colour = Math.min(1, b.colour + dt * 0.062); if (!auto) c.words(b.colour < 0.15 ? 'Nothing yet. It is thinking.' : b.colour < 0.35 ? 'The juice is coming up between the strips.' : b.colour < 0.58 ? 'Gold on the high places first.' : b.colour < 0.8 ? 'Brown, and bubbling properly.' : 'Dark now. The sugar has gone to toffee.'); if (b.colour >= (auto ? 0.6 : 0.97)) go('done') }
     else if (auto && clock > 2.2 && out) give(out)
     if (w && hh) b.draw(dt, w, hh, (c as { blind?: boolean }).blind)
+  } }
+}
+let plaits: PlaitStage | null = null
+export let plaitTest: { readonly phase: string; readonly stage: PlaitStage } | null = null
+/** What it looks like to somebody who has done a daughter's fur for school. */
+function hair(l: { side: number }[]) { const n = l.length, same = l.filter((c, i) => i && c.side === l[i - 1].side).length; if (n < 3) return 'Three ropes lying down together.'; if (!same) return n > 7 ? 'Close, and even all the way. Isolde would ask who taught you.' : 'A plait. Nobody could call it anything else.'; if (same === n - 1) return 'Always from the same side. It has become a rope.'; return 'A plait with a change of mind in it.' }
+/** The outer ones over the middle, by turns; egg; the oven. */
+export const plait = (): ((c: Counter) => Step<Baked>) => c => {
+  const b = plaits ??= new PlaitStage(c.cup.r), { ctx, hand } = c; let give = (_: Baked) => {}; const done = new Promise<Baked>(r => { give = r }); b.coat(ctx.player.look.base, ctx.player.look.belly); b.reset()
+  let phase: 'plait' | 'egg' | 'oven' | 'done' = 'plait', auto = false, clock = 0, was = true, hum = 0, shown = '', ok = false, out: Baked | null = null, t = 0; const to = new THREE.Vector2(), old = new THREE.Vector2(), at = new THREE.Vector2(); plaitTest = { get phase() { return phase }, stage: b }
+  const compiled = () => { ok = true }; lens.ready(c.cup.r, b.s, b.cam).then(compiled, compiled); const fire = ctx.audio.held('oven'), offer = (...l: [string, () => void][]) => { const k = l.map(q => q[0]).join('|'); if (k !== shown) { shown = k; c.buttons(...l) } }, ovenOut: [string, () => void] = ['Take it out', () => go('done')]
+  const tools = () => c.tools(...(phase === 'plait' ? [['Undo the last one', () => { b.l.pop(); ctx.audio.play('rustle') }] as [string, () => void]] : []), ['Do it for me', () => { auto = true; clock = t = 0; b.drop(false); offer(); c.words(''); c.tools(['By hand', () => { auto = false; b.drop(false); tools(); if (phase === 'oven') offer(ovenOut) }]) }])
+  const go = (p: typeof phase) => { phase = p; clock = t = 0; was = true; b.drop(false); offer(); if (!auto) tools(); if (p === 'egg') { b.tucked = true; ctx.audio.play('set') } if (p === 'oven') { b.hot = true; ctx.audio.play('place', { pitch: 0.7 }); if (!auto) offer(ovenOut) }
+    if (p === 'done') { b.hot = false; b.showing = true; const tone = toneOf(b.colour); out = { tone, note: hair(b.l) + (b.eggy < 0.3 ? ' No egg on it: a plain, honest face.' : '') + (tone === 'd' ? ' Dark, the way Osric likes it.' : tone === 'p' ? ' Pale, and soft all the way through.' : '') }; ctx.audio.play('ting', { volume: 0.7 }); c.words(out.note, b.eggy < 0.3 ? 'It pulls apart in ropes.' : 'You could see your face in it.'); c.tools(); offer(['Let it cool', () => give(out!)]) } }
+  tools(); /** the side whose turn it is */ const turn = (): -1 | 1 => b.l.length && b.l.at(-1)!.side < 0 ? 1 : -1
+  return { on: 'dough', done, end() { fire.stop() }, tick(dt, w, hh) {
+    if (!ok) { c.root.classList.add('wait'); return } fire.set(phase === 'oven' ? 0.8 : 0, 0.4); clock += dt; const held = hand.down || hand.key; if (!held) was = false; let press = held && !was; b.aim(hand.x, hand.y, to, 0.3)
+    /* carried across by itself: by the simple way, or by a held key */ const self = auto || hand.key && !hand.down
+    if (self && phase === 'plait') { t = auto || press ? t + dt / 0.75 : 0; const k = t % 1, s = b.held?.side ?? turn(); press = (auto || press) && k > 0.22 && k < 0.92 && b.l.length < MOST; to.set(b.edge + 0.28, s * (0.62 - 0.95 * S(k, 0.25, 0.8))).multiplyScalar(1.28) } else if (self && phase === 'egg') { press = auto || press; to.set(Math.sin(clock * 1.9) * 1.75, 0.08 * Math.sin(clock * 7)) }
+    const far = to.length(); if (far > 2) to.multiplyScalar(2 / far); old.copy(b.at); b.at.lerp(to, 1 - Math.exp(-dt * 22)); const v = b.at.distanceTo(old) / Math.max(1e-4, dt); b.lean += ((press ? 1 : 0) - b.lean) * (1 - Math.exp(-dt * 16)); b.place(at)
+    if (phase === 'plait') {
+      if (press && b.lean > 0.35 && !b.held && Math.abs(at.y) > 0.16 && Math.abs(at.y) < 1.1) { b.grab(at.y < 0 ? -1 : 1); if (b.held) ctx.audio.play('rustle', { pitch: 0.9, volume: 0.12 }) }
+      if (b.held) { const k = Math.min(1, Math.max(0, (0.55 - at.y * b.held.side) / 0.62)); b.held.t = Math.max(b.held.t, k * 0.92); if (k >= 0.97) { b.drop(true); if (self) t = Math.ceil(t); else was = true; ctx.audio.play('place', { pitch: 1.1, volume: 0.4 }) } else if (!press) b.drop(false) }
+      const n = b.l.length; if (!auto) { c.words(!n ? 'Three ropes. Take hold of an outer one, and carry it over the middle one.' : n === 1 ? 'Now the one on the other side, over the middle.' : n < 4 ? 'And back. And across.' : n < 7 ? 'It has begun to look like something.' : n < MOST ? 'Nearly at the ends. You could stop.' : 'That was the last of the rope.'); if (!press) offer(...(n > 2 ? [['Tuck the ends under', () => go('egg')] as [string, () => void]] : [])) } else if (n >= 8 && b.l.every(q => q.t >= 1)) go('egg')
+    } else if (phase === 'egg') { if (press && b.lean > 0.3 && Math.abs(at.y) < 0.75) { b.wipe(dt, at.x); if ((hum -= dt) < 0 && v > 0.2) { hum = 0.2; ctx.audio.play('rustle', { pitch: 1.5, volume: 0.07 }) } } const e = b.eggy; if (!auto) { c.words(e < 0.05 ? 'Egg, with a brush. Hold, and go from end to end.' : e < 0.6 ? 'It goes on yellow, and comes out like a violin.' : e < 0.97 ? 'And the seeds stick to it.' : 'Every bit of it.'); if (!press) offer([e > 0.3 ? 'Into the oven' : 'Into the oven, plain', () => go('oven')]) } else if (e > 0.985) go('oven') }
+    else if (phase === 'oven') { b.colour = Math.min(1, b.colour + dt * 0.062); if (!auto) c.words(b.colour < 0.15 ? 'Watch it rise.' : b.colour < 0.35 ? 'The ropes are leaning on one another.' : b.colour < 0.58 ? 'Gold, on the high places first.' : b.colour < 0.8 ? 'Chestnut. It shines.' : 'Dark now. Osric would say: about time.'); if (b.colour >= (auto ? 0.6 : 0.97)) go('done') }
+    else if (auto && clock > 2.2 && out) give(out)
+    if (w && hh) b.draw(dt, w, hh, (c as { blind?: boolean }).blind, phase === 'egg')
   } }
 }
