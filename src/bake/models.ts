@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { at, C, hash1, mix, n3, Sculpt, ss, TAU, type RGB } from '../gather/geo.ts'
 import { bakeMat, SKIN } from './crust.ts'
+import { moon, rope } from './shapes.ts'
 import { filling, plain } from './fillings.ts'
 import { lookOf, MARKS, type Look } from './looks.ts'
 import { B } from './state.ts'
@@ -130,11 +131,21 @@ function turnoverOf(s: Sculpt, g: Good) {
   const D = 0.52, F = C(filling(g.fills[0])!.jam), gold = C(g.tone === 'd' ? '#9a5420' : g.tone === 'p' ? '#edc684' : '#dc9c48'), deep = C(g.tone === 'd' ? '#5e2c0e' : '#a8622a')
   for (const up of [1, 0]) skin(s, SKIN.crust, () => s.surface({ nu: s.seg(48, 20), nv: s.seg(48, 20), s: [0.35, 0, 0, 0], p: (u, v) => { const z = v * D, x = (u * 2 - 1) * (D - z), e = Math.max(v < 0.5 ? 1 - v * 2.6 * 1.4 : 0, Math.abs(u * 2 - 1), 0), ed = Math.max(Math.abs(x) + z, 0) / D, in_ = (1 - ss(0.35, 0.95, ed)) * ss(0, 0.16, z), roll = ss(0, 0.08, z), leaf = 0.075 * (1 - ss(0.97, 1, ed)) * roll; return [x * (up ? 1 : 1), up ? (0.27 * Math.sqrt(in_) * roll + leaf + 0.012 * Math.sin((x + z) * 60) * ss(0.85, 0.95, ed)) + 0.02 + 0 * e : 0, z - D / 3] }, c: (u, v, p) => { const z = v * D, ed = (Math.abs(p[0]) + z) / D, sl = Math.min(Math.abs(p[0] - 0.06), Math.abs(p[0] + 0.06)); return up && sl < 0.014 && z > 0.13 && z < 0.27 ? F : mix(gold, deep, ss(0.84, 1, ed) * 0.8 + n3(p[0] * 9, u, p[2] * 9) * 0.25) } }))
 }
-const MAKE: Partial<Record<string, (s: Sculpt, g: Good) => void>> = { boule, tart, pie, focaccia, plait, melon: bunsOf, steamed: bunsOf, flat: flatOf, jar, sponge: spongeOf, scone: sconeOf, turnover: turnoverOf, toast: s => toastOf(s) }
+/** One mooncake with the carving its fruit chooses. */
+function moonOf(s: Sculpt, g: Good) {
+  const m = Math.floor(hash1(g.fills.join('').length + g.fills.join('').charCodeAt(0)) * 3) % 3, k = g.tone === 'd' ? 0.45 : g.tone === 'p' ? -0.4 : 0, lo = k < 0 ? C('#f0cc8c') : mix(C('#dea04e'), C('#8a4a1c'), k), hi = k < 0 ? C('#d79a50') : mix(C('#a4561c'), C('#5a260c'), k), R = 0.42; let h = 0
+  skin(s, SKIN.glaze, () => s.surface({ nu: s.seg(120, 48), nv: s.seg(60, 26), close: true, s: [0.6, 0, 0, 0], p: (u, v) => { const q = moon(m, u, v); return [q[0] * R, q[1] * R, q[2] * R] }, c: (u, v) => { h = moon(m, u, v)[3]; return v < 0.26 ? mix(C('#efc988'), lo, v / 0.26) : mix(lo, hi, h) } }))
+}
+/** One knot: ribs, cinnamon in the furrows, sugar on top. */
+function knotOf(s: Sculpt, g: Good) {
+  const top = C(g.tone === 'd' ? '#9a5420' : g.tone === 'p' ? '#edc88c' : '#d8954a'), cin = C('#5a2810')
+  skin(s, SKIN.glaze, () => s.surface({ nu: s.seg(130, 56), nv: s.seg(18, 9), s: [0.5, 0, 0, 0], p: (u, v) => { const q = rope(u, v, 1, 1, 1.36); return [q[0] * 1.2, q[1] * 1.2, q[2] * 1.2] }, c: (u, v) => { const r = rope(u, v, 1, 1, 1.36)[3]; return mix(cin, r > 0.7 && hash1(Math.floor(u * 90) * 7 + Math.floor(v * 14)) > 0.8 ? C('#f6ead2') : top, ss(0.14, 0.42, r)) } }))
+}
+const MAKE: Partial<Record<string, (s: Sculpt, g: Good) => void>> = { boule, tart, pie, focaccia, plait, melon: bunsOf, steamed: bunsOf, flat: flatOf, jar, sponge: spongeOf, scone: sconeOf, mooncake: moonOf, knot: knotOf, turnover: turnoverOf, toast: s => toastOf(s) }
 const made = new Map<string, THREE.BufferGeometry>()
 export function buildGood(id: string, g: Good, detail = 1) {
   /* a notice shows a bake nobody has filled yet: it gets the usual fruit */ if (g.r.fill && !g.fills.length) g = { ...g, fills: [g.r.fill.only?.[1] ?? 'plum'] }
   const k = `${id}:${detail}:${lookOf(g.r.id).cut && B.cuts[g.r.id] ? B.cuts[g.r.id].join('/') : ''}`; let q = made.get(k); if (!q) { const s = new Sculpt(detail); skins = []; (MAKE[g.r.form] ?? boule)(s, g); q = s.geometry(); { const N = q.attributes.normal; for (let i = 0; i < N.count; i++) if (!(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) > 0.5)) N.setXYZ(i, 0, 1, 0) } { const P = q.attributes.position, K = new Float32Array(P.count * 3).fill(0); for (const [a, b, k, d, , low = 1] of skins) for (let i = a; i < b; i++) { K[i * 3] = k; K[i * 3 + 1] = k === SKIN.flat ? (g.tone === 'p' ? 0 : g.tone === 'd' ? 1 : 0.55) : k === SKIN.jam ? (P.getY(i) < 0.44 && P.getY(i) > 0.01 ? 1 : 0) : d && P.getY(i) > 0.17 * low ? Math.min(4, d(P.getX(i), P.getZ(i))) : 4 } if (g.salt) for (let i = 2; i < K.length; i += 3) K[i] = 1; q.setAttribute('aBake', new THREE.BufferAttribute(K, 3))
-    const T = Float32Array.from(q.attributes.color.array); for (const [a, b, , , t] of skins) if (t) for (let i = a; i < b; i++) T.set(t([P.getX(i), P.getY(i), P.getZ(i)]), i * 3); q.setAttribute('aTint', new THREE.BufferAttribute(T, 3)) } /* grass and sky throw green up under pale dough: the low parts are painted a little redder, so that they come out the colour of bread */ if (!/^(jar|tart|pie|toast|sponge|scone|turnover)$/.test(g.r.form)) { const P = q.attributes.position, K = q.attributes.aTint; if (K) for (let i = 0; i < P.count; i++) { const w = 1 - ss(0.02, 0.20, P.getY(i)); if (w > 0) K.setXYZ(i, Math.min(1, K.getX(i) * (1 + 0.04 * w)), K.getY(i) * (1 - 0.065 * w), K.getZ(i) * (1 - 0.01 * w)) } } made.set(k, q) }
+    const T = Float32Array.from(q.attributes.color.array); for (const [a, b, , , t] of skins) if (t) for (let i = a; i < b; i++) T.set(t([P.getX(i), P.getY(i), P.getZ(i)]), i * 3); q.setAttribute('aTint', new THREE.BufferAttribute(T, 3)) } /* grass and sky throw green up under pale dough: the low parts are painted a little redder, so that they come out the colour of bread */ if (!/^(jar|tart|pie|toast|sponge|scone|turnover|mooncake|knot)$/.test(g.r.form)) { const P = q.attributes.position, K = q.attributes.aTint; if (K) for (let i = 0; i < P.count; i++) { const w = 1 - ss(0.02, 0.20, P.getY(i)); if (w > 0) K.setXYZ(i, Math.min(1, K.getX(i) * (1 + 0.04 * w)), K.getY(i) * (1 - 0.065 * w), K.getZ(i) * (1 - 0.01 * w)) } } made.set(k, q) }
   const m = new THREE.Mesh(q, bakeMat); m.castShadow = m.receiveShadow = true; return new THREE.Group().add(m)
 }

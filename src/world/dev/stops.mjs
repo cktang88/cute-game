@@ -8,7 +8,7 @@ const use = want => ev(want => { const c = __game.ctx, P = c.player.position, i 
 const S = () => ev(async () => ({ ...(await import('/src/world/wide/stops.ts')).stopsTest.SAVE }))
 await go(134.6, 503.2, 0.55); await shot('p1'); await go(140, 506, -0.93); await shot('p2')
 await go(136.6, 506.4, -0.2); for (let i = 0; i < 9; i++) { const p = await use('stone'); assert(p, `stone ${i}: no prompt`); if (i === 4) { await go(139.4, 506.4, -0.93); await shot('p3'); await go(136.6, 506.4, -0.2) } }
-assert.equal((await S()).set, 9); assert.equal(await use('stone'), null); await go(139.4, 506.4, -0.93); await shot('p4')
+assert.equal((await S()).set, 9); assert.equal(await use('stone'), null); await go(139.4, 506.4, -0.93); await shot('p4'); await go(137.6, 506.9, -0.93, 0.02); assert.equal(await use('toad'), 'Ask the toad'); await shot('p9')
 await go(229.5, 539, -0.9); await shot('p5'); await go(222.4, 544, -0.6)
 for (let d = 0; d < 14; d++) { assert.equal(await use('Add a stone'), 'Add a stone to the cairn'); assert.equal(await use('tin'), 'Read the book in the tin'); await ev(async () => { (await import('/src/world/wide/stops.ts')).stopsTest.SAVE.day = -1 }) }
 assert.equal((await S()).stones, 14); { const t = await ev(async () => { const a = performance.now(); for (let i = 0; i < 10; i++) __game.step(1 / 30); const b = performance.now(); __game.render(); const c = performance.now(); return [b - a, c - b].map(Math.round) }); console.log('ten steps', t[0], 'ms, a picture', t[1], 'ms, notes waiting', await ev(() => document.querySelectorAll('[class*=toast]').length)) }

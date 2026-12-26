@@ -98,7 +98,11 @@ void main(){
   if (LEVEL < 1.) mir = mix(mir, vec3(dot(mir, vec3(.2126, .7152, .0722))) * vec3(.88, 1.02, 1.08), .55 * (1. - uAtmos[4].w)); // the far bank's flowers must not marble the lake pink
   col = mix(col, mir, F);
   // glitter: sharp facets catching the key light
-  vec3 Ns = normalize(vec3(g.x * 1.5 + (c.x - .5) * .5, 1., g.y * 1.5 + (c.y - .5) * .5)), Hh = normalize(V + uKeyDir); float nh = max(dot(Ns, Hh), 0.), gl = pow(nh, 900.) * 9. + pow(nh, 120.) * .5; col += uSunE * vis * gl * mix(.5, 1., F) * mix(1., .55, uMoonKey);
+  vec3 Ns = normalize(vec3(g.x * 1.5 + (c.x - .5) * .5, 1., g.y * 1.5 + (c.y - .5) * .5)), Hh = normalize(V + uKeyDir); float nh = max(dot(Ns, Hh), 0.), gl = pow(nh, 900.) * 9. + pow(nh, 120.) * .5; 
+  #ifdef WIDE
+  gl *= mix(.22, 1., smoothstep(.05, .9, dep)); // over the shallows one wants to see what lies there
+  #endif
+  col += uSunE * vis * gl * mix(.5, 1., F) * mix(1., .55, uMoonKey);
   // foam: a lace line that breathes on the shore, streaks in the current, churn under the falls
   vec4 f1 = flowing(p, fl * 1.2 + vec2(.05, .02), .21, 6.), f2 = flowing(p, fl * 1.2 - vec2(.04, .03), .47, 4.); float lace = f1.w * .6 + f2.w * .55, ns = f1.z;
   float sd = min(dep, touch * 1.3 + .22 * smoothstep(.8, 1.5, dep)), br = .05 * sin(uTime * .8 + p.x * .3 + p.y * .23); float shy = smoothstep(.40, .62, W(p * .021 + .3).z + (ns - .5) * .35); if (LEVEL < 1.) shy = max(shy, smoothstep(16., 8., fall)); // the lace comes and goes along the shore
@@ -111,7 +115,11 @@ void main(){
   fo = mix(fo * smoothstep(1.6, .4, dep), surf, sea);
   #endif
   fo = clamp(fo, 0., 1.) * smoothstep(-.02, .03, dep); col = mix(col, vec3(.80, .86, .88) * (sky * .95 + sunE * max(uKeyDir.y * .8 + .12, .16)), fo * .9);
-  gl_FragColor = vec4(applyAir(col, cameraPosition, vP), uCopyOn > .5 ? 1. : max(clamp(1. - exp(-dep * 1.6), 0., 1.), fo));
+  float al = uCopyOn > .5 ? 1. : max(clamp(1. - exp(-dep * 1.6), 0., 1.), fo);
+  #ifdef WIDE
+  al *= smoothstep(-.005, .085, min(dep, uCopyOn > .5 ? touch * max(V.y, .12) : 9.) + (ns - .5) * .06 * smoothstep(0., .03, touch)); // on level sand the sheet runs out to nothing: its own triangles are never the edge
+  #endif
+  gl_FragColor = vec4(applyAir(col, cameraPosition, vP), al);
 }`
 /** The outer lands' water: its height is the mesh's own, its bed comes from the wide map. */
 const wideMaterial = () => new THREE.ShaderMaterial({ name: 'water wide', vertexShader: '#define WIDE\n' + vert, fragmentShader: '#define WIDE\n#define LEVEL 0.0\n' + frag, uniforms: { ...waterUniforms, uHeight: { value: wideHeights() }, uTide }, transparent: true, depthWrite: true, side: THREE.DoubleSide, toneMapped: false })

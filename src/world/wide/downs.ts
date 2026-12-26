@@ -85,7 +85,7 @@ export function createDowns(ctx: Ctx) {
     for (const w of [a, b]) timber(wood, p(w, -0.3), p(w, 1.1), 0.045, 0.035, { sides: 7, segs: 3, rough: 0.16, seed: R() }); for (const y of [0.25, 0.45, 0.66, 0.9]) timber(wood, p(a, y), p(b, y + (R() - 0.5) * 0.05), 0.026, 0.022, { sides: 6, segs: 3, rough: 0.2, seed: R() }); const q = p((a + b) / 2, 0); W.colliders.add({ kind: 'box', x: q[0], z: q[2], hx: 1.4, hz: 0.12, yaw: -((a + b) / 2 + Math.PI / 2), y0: q[1] - 1, y1: q[1] + 1 }) } }
   // somewhere to sit: by the first bend, and at the edge of the land with the coast in front
   const flat = (x: number, z: number, y: number): V3 => [x, wideHeight(x, z) + y, z]
-  for (const [i, x, z, yaw] of [[0, 97, 394, -2.0], [1, 224.5, 577, 1.42], [2, 229, 421, 1.9]] as const) {
+  for (const [i, x, z, yaw] of [[0, 97, 394, -2.0], [1, 228, 576.3, 1.75], [2, 229, 421, 1.9]] as const) {
     const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw), y0 = Math.max(...[-1, 1].map(s => wideHeight(x + rx * s * 0.7, z + rz * s * 0.7))), at = (u: number, y: number, f = 0): V3 => [x + rx * u + fx * f, y0 + y, z + rz * u + fz * f]
     for (const u of [-0.62, 0.62]) { timber(wood, at(u, -0.5), at(u, 0.4), 0.17, 0.15, { sides: 10, segs: 4, rough: 0.12, seed: 0.3 + i + u }); timber(wood, at(u, 0.3, -0.2), at(u * 1.02, 0.98, -0.34), 0.05, 0.04, { sides: 8, segs: 3, square: true, rough: 0.1, seed: i + 0.1 }) }
     timber(wood, at(-0.95, 0.44), at(0.97, 0.45), 0.2, 0.19, { sides: 10, segs: 8, flat: 0.28, rough: 0.09, seed: 0.7 + i, square: true }); timber(wood, at(-0.88, 0.86, -0.3), at(0.9, 0.84, -0.3), 0.1, 0.09, { sides: 8, segs: 8, flat: 0.35, rough: 0.12, seed: 0.9 + i, square: true })

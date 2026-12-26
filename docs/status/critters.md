@@ -187,3 +187,11 @@ List: `docs/bugs.md`, "Movement and camera". All of it with simulated keys, mous
 
 ## The cave mouth in the Saltings
 - A blind player had a whole picture of rock there. Not reproduced: 0% hidden and nothing filling the front in 24 walks at the mouth and inside, but also in the state before the see-through rule (10 walks), and in two walks in by night, picture by picture. So nothing says which change, if any, mended it.
+
+## Paws that close round a handle
+- `src/critters/grip.ts`: the shader bends the toes round towards the pads, the rig lays the paw across the handle. Hooves and wings stay as they were.
+- For other streams: `Carry.bars` beside `Carry.hands` (which way the handle runs, in the world), or `player.rig.bars` beside `rig.arms` (in the body's space). `hands`/`arms` are then the middle of the handle. Leave `bars` out for an open paw. `rig.palm(0 | 1, out)` gives the middle of what a closed paw holds, in the world.
+- Used by hammer, pick, trowel, the umbrella, and the umbrella and bell among sheep.
+- The umbrella is now held at one side, the other arm out for balance: before, both paws were inside the forehead. A raised hammer leans outwards: before, it was inside the head.
+- `node tools/paws.look.mjs <folder> [species] [hammer,glide,...]` makes the pictures. Looked at on the red panda, the frog and (umbrella only) the bunny; not judged by anybody fresh. The trowel in the ground is hidden by grass in the pictures.
+
