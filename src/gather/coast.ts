@@ -8,7 +8,7 @@ import { wideReady } from '../world/wide/ground.ts'
 import { clearGround } from '../world/flora/api.ts'
 import { removeShrubs } from '../world/flora/scatter.ts'
 import { Batch } from './batch.ts'
-import { basketPole, basket, beeModel, beePine, buckBerries, buckItem, buckthorn, CLOTH_R, clothModel, clothRail, clothRoll, creel, creelPost, gardenLie, glasswort, GX, GZ, HANKS, hedgeFloor, HOLLOW, oneBerry, RAIL_Z, redItem, saltGarden, sluiceBoard, SQUARES, tussock, weaverPlace, WORK } from './coastmodels.ts'
+import { basketPole, basket, beeModel, beePine, buckBerries, buckItem, buckthorn, CLOTH_R, clothModel, clothRail, clothRoll, creel, creelPost, gardenLie, glasswort, marshFloor, GX, GZ, HANKS, hedgeFloor, HOLLOW, oneBerry, RAIL_Z, redItem, saltGarden, sluiceBoard, SQUARES, tussock, weaverPlace, WORK } from './coastmodels.ts'
 import { after, burst, chipBurst, collect, contact, ease, note, sound, tween } from './fx.ts'
 import { at, hash1, Sculpt, TAU } from './geo.ts'
 import { bakeShadows, fixed, updateFixed } from './lod.ts'
@@ -168,7 +168,7 @@ function wake() {
   awake = 1; part('bee', () => {}, 1)[0].geo = beeModel(); part('berry', () => {}, 1)[0].geo = oneBerry(); layHedge()
   const py = heightAt(PINE.x, PINE.z), ph = hold('bee-pine', PINE.x, py, PINE.z, PINE.yaw); jobs.push(() => { fixed(ctx, ph, beePine, { near: 1.4, far: 5, k: 1.6 }) })
   const wo = spot(WEAVE, 0, 0), wh = hold('weaver', wo.x, heightAt(wo.x, wo.z), wo.z, WEAVE.yaw); jobs.push(() => { fixed(ctx, wh, weaverPlace, { far: 2 }) }, () => { const p = spot(WEAVE, -2.3, -1.3); fixed(ctx, hold('basket-pole', p.x, heightAt(p.x, p.z), p.z, WEAVE.yaw + 0.3), basketPole, { far: 2.4 }) }, () => drawWork())
-  const ch = hold('creel-post', POST.x, heightAt(POST.x, POST.z), POST.z, 0.4); jobs.push(() => { fixed(ctx, ch, creelPost, { far: 2.4 }) }, () => { creelHung = mesh('creel', creel); creelHung.position.set(0, 0.72, 0.36); creelHung.visible = arm?.what !== 'creel'; ch.add(creelHung) })
+  const ch = hold('creel-post', POST.x, heightAt(POST.x, POST.z), POST.z, 0.4); jobs.push(() => { fixed(ctx, ch, creelPost, { far: 2.4 }) }, () => { const y0 = heightAt(POST.x, POST.z); fixed(ctx, hold('marsh-floor', POST.x, y0, POST.z), () => marshFloor((x, z) => heightAt(POST.x + x, POST.z + z) - y0), { shadow: false }) }, () => { creelHung = mesh('creel', creel); creelHung.position.set(0, 0.72, 0.36); creelHung.visible = arm?.what !== 'creel'; ch.add(creelHung) })
   const gh = hold('salt-garden', GARDEN.x, gy, GARDEN.z, GARDEN.yaw), b = spot(GARDEN, -GX - 0.24, 0); jobs.push(() => { fixed(ctx, gh, () => saltGarden(old), { near: 1.3, far: 1.6 }) }, () => { board = mesh('board', () => {}); board.geometry = sluiceBoard(); board.position.set(b.x, gy - 0.16, b.z); board.rotation.y = GARDEN.yaw; ctx.spaces.world.scene.add(board)
     water = new THREE.Mesh(new THREE.PlaneGeometry(GX * 2 + 0.36, GZ * 2 + 0.3, 1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#3f7f84', roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.72 })); water.position.set(GARDEN.x, gy - 0.12, GARDEN.z); water.visible = false; water.receiveShadow = true; ctx.spaces.world.scene.add(water) }, () => bakeShadows(ctx.spaces.world.scene, 'gather:coast-shadows'))
 }
@@ -185,7 +185,7 @@ export const coastSystem: System = {
   name: 'gather-coast',
   setup(c) {
     ctx = c; if (!WIDE) return; c.items.register(DEFS.map(d => ({ ...d, build: () => model(d.id), tags: ['shore'] }))); if (!wideReady()) return
-    for (const [x, z, r] of [[HEDGE.x, HEDGE.z, 6.4], [spot(HEDGE, RAIL.x, RAIL.z).x, spot(HEDGE, RAIL.x, RAIL.z).z, 1.4], [PINE.x, PINE.z, 1], [WEAVE.x, WEAVE.z, 2.7], [POST.x, POST.z, 1.5], [GARDEN.x, GARDEN.z, 3.1]] as const) { clearGround(x, z, r); removeShrubs(x, z, r + 1) } for (const [x, z] of LINE) { clearGround(x, z, 1.5); removeShrubs(x, z, 2) } for (const [x, z] of TUFTS) { const p = spot(WEAVE, x, z); clearGround(p.x, p.z, 0.6); removeShrubs(p.x, p.z, 1.2) }
+    for (const [x, z, r] of [[HEDGE.x, HEDGE.z, 6.4], [spot(HEDGE, RAIL.x, RAIL.z).x, spot(HEDGE, RAIL.x, RAIL.z).z, 1.4], [PINE.x, PINE.z, 1], [WEAVE.x, WEAVE.z, 2.7], [POST.x, POST.z, 1.5], [GARDEN.x, GARDEN.z, 3.1]] as const) { clearGround(x, z, r); removeShrubs(x, z, r + 1) } for (const [x, z] of LINE) { clearGround(x, z, 0.75); removeShrubs(x, z, 1.6) } for (const [x, z] of TUFTS) { const p = spot(WEAVE, x, z); clearGround(p.x, p.z, 0.6); removeShrubs(p.x, p.z, 1.2) }
     hedge(); pine(); weave(); samphire(); garden(); batch = new Batch('gather:coast', true); c.spaces.world.scene.add(batch.group); c.events.on('day', newDay)
     c.save.slice<typeof S>('coast', { save: () => ({ ...S, bush: [...S.bush], squares: S.squares.map(q => ({ ...q })) }), load: d => { S.bush = [0, 1, 2].map(i => d.bush?.[i] ?? 0); S.tuft = TUFTS.map((_, i) => d.tuft?.[i] ?? 0); S.patch = LINE.map((_, i) => d.patch?.[i] ?? 0); S.grass = d.grass ?? 0; S.rows = /^[prg]{0,2}$/.test(d.rows ?? '') ? d.rows : ''; S.honey = d.honey ?? 0; S.drank = d.drank ?? 0; S.squares = SQUARES.map((_, i) => ({ st: d.squares?.[i]?.st ?? START[i], wet: d.squares?.[i]?.wet ?? 0 })); if (awake) drawWork() } })
   },

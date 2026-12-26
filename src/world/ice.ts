@@ -75,10 +75,13 @@ bool iceHere(vec3 p, inout float dep){ if (abs(p.y - ${T.level.toFixed(1)}) < .5
   vec2 d = p.xz - vec2(${TARN.x.toFixed(1)}, ${TARN.z.toFixed(1)}); if (abs(p.y - ${TARN.y.toFixed(1)}) > .3 || dot(d, d) > 1300.) return false; float a = atan(d.y, d.x), e = ${TARN.r.toFixed(1)} + 2.6 * sin(a * 2. + .7) + 1.5 * sin(a * 3. + 2.) + .8 * sin(a * 5.) - length(d); dep = e < 0. ? -1. : e * .24; icAt = vec3(${TARN.x.toFixed(1)}, ${TARN.z.toFixed(1)}, 1.); return true; }
 /** The hero's outline from the side the eye is on, x across and y up: about 1 inside, softer the higher up, as things far from the ice are. */
 float icWho(vec2 q){ float b = .035 + .10 * q.y; vec2 a = vec2(abs(q.x), q.y); float d = length((q - vec2(0., .33)) / vec2(.235, .33)) * .27 - .27; d = min(d, length((q - vec2(0., .80)) / vec2(.335, .285)) * .30 - .30); d = min(d, length((a - vec2(.205, 1.06)) / vec2(.095, .13)) * .11 - .11); d = min(d, length((q - vec2(-.30, .30)) / vec2(.15, .27)) * .19 - .19); return smoothstep(b, -b, d); }
+float tFine(vec2 p){ return W(p * 3.7).z * .5 + W(p * 9.1).z * .5; }
 vec2 icH(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 /** Distance to the nearest crack: the seams between plates of ice. */
 float icSeam(vec2 p){ vec2 i = floor(p), f = fract(p), mr = vec2(0.), mg = vec2(0.); float md = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), r = g + icH(i + g) - f; float d = dot(r, r); if (d < md){ md = d; mr = r; mg = g; } }
   md = 9.; for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++){ vec2 g = mg + vec2(x, y), r = g + icH(i + g) - f; if (dot(mr - r, mr - r) > .0001) md = min(md, dot(.5 * (mr + r), normalize(r - mr))); } return md; }
+/** How high the blown snow lies here, below 0 for bare ice: in from the shore, and in long tongues with a torn edge. */
+float icSnow(vec2 p, float dep){ vec4 a = W(p * .37 + .2); float fray = (a.z - .5) * .24 + (W(p * 1.55).z - .5) * .13 + (W(p * 5.3).z - .5) * .05; return max((.40 - dep - (W(p * .09).z - .5) * .9) * 1.1, (W(vec2(dot(p, vec2(.86, .51)) * .012, dot(p, vec2(-.51, .86)) * .055) + .3).z - .755) * 1.9) + fray; }
 vec3 iceColour(vec3 P, vec3 V, float dist, float dep, vec3 sky, vec3 sunE, vec3 sunRaw){
   vec2 p = P.xz, slide = -V.xz / max(V.y, .18) * .62; float day = 1. - uAtmos[4].w, near = smoothstep(46., 12., dist), px = dist * .0016 / max(V.y, .15);
   vec3 light = sky + sunE * max(uKeyDir.y, .15); vec4 n0 = W(p * .043), n1 = W(p * .37 + .2);
@@ -88,13 +91,13 @@ vec3 iceColour(vec3 P, vec3 V, float dist, float dep, vec3 sky, vec3 sunE, vec3 
   vec2 wq = p + (n0.xy - .5) * 2.6 + (n1.xy - .5) * .18; float web = 0.; int S = near > .01 ? 5 : 1;
   for (int k = 0; k < S; k++){ float t = float(k) * .085; vec2 q = wq + slide * t + vec2(.35, .2) * t; float w = .008 + px + t * .10, big = icSeam(q * .17), fine = k < 3 ? icSeam(q * .52 + 7.) : 9.; web += (smoothstep(w * .17 * 2.2, 0., big) * (k == 0 ? .75 : .30) + smoothstep(w * .52 * 1.5, 0., fine) * .26 * smoothstep(.40, .62, W(p * .021 + .4).z)) * exp(-t * 5.); }
   // bubbles froze on their way up: plates of them, one over the other
-  float bub = 0.; if (near > .01) for (int k = 0; k < 6; k++){ float t = .03 + float(k / 2) * .14, big = float(k & 1), sc = mix(3.1, 1.15, big); vec2 q = (p + slide * t + (n1.xy - .5) * .10) * sc + big * 13., i = floor(q), h = icH(i + 31.), h2 = icH(i + 77. + float(k)); float some = smoothstep(.54, .68, W(i * .031 / sc * 2. + .1).z + (h.x - .5) * .42), R = (.05 + .27 * h.y * h.y) * (.55 + .6 * h2.x), wob = (W(q * .21 + h).z - .5) * .16, d = length(q - i - .5 - (h - .5) * (.9 - 2. * R) - (h2 - .5) * .10) + wob;
-    bub += some * (smoothstep(R, R * .55, d) * .34 + smoothstep(R * .30, 0., abs(d - R * .85)) * .12) * step(.22, h2.y) * exp(-t * 3.2); }
-  col += vec3(.58, .78, .84) * (min(web, 1.3) * .62 + bub * near * .75);
+  float bub = 0.; if (dist < 24.) for (int k = 0; k < 6; k++){ float t = .03 + float(k / 2) * .14, big = float(k & 1), sc = mix(3.1, 1.15, big); vec2 q = (p + slide * t + (n1.xy - .5) * .10) * sc + big * 13., i = floor(q), h = icH(i + 31.), h2 = icH(i + 77. + float(k)); float some = smoothstep(.54, .68, W(i * .031 / sc * 2. + .1).z + (h.x - .5) * .42), R = (.035 + .30 * h.y * h.y * h.y) * (.55 + .6 * h2.x), wob = (W(q * .21 + h).z - .5) * .16, d = length(q - i - .5 - (h - .5) * (.9 - 2. * R) - (h2 - .5) * .10) + wob;
+    bub += some * (smoothstep(R, R * .80, d) * mix(.10, .30, h2.y) + smoothstep(R * .16 + px * sc, 0., abs(d - R * .86)) * .55 + smoothstep(R * .34, 0., length(q - i - .5 - (h - .5) * (.9 - 2. * R) - (h2 - .5) * .10 - normalize(uKeyDir.xz + 1e-4) * R * .45)) * .35) * step(.22, h2.y) * exp(-t * 3.2); }
+  col += vec3(.58, .78, .84) * (min(web, 1.3) * .62 + bub * smoothstep(24., 7., dist) * .75);
   vec2 mq = (p - icAt.xy) / vec2(${W}., ${H}.) + .5; float mark = max(abs(mq.x - .5), abs(mq.y - .5)) < .499 ? textureLod(uIce, mq * vec2(1., .5) + vec2(0., icAt.z * .5), 0.).r : 0.; mark *= .75 + .5 * n1.z;
   // snow the wind has left: in from the shore, and in long tongues
-  float drift = smoothstep(.62, .20, dep + (W(p * .09).z - .5) * .9) + smoothstep(.70, .80, W(vec2(dot(p, vec2(.86, .51)) * .012, dot(p, vec2(-.51, .86)) * .055) + .3).z + (n1.z - .5) * .22) * .85; drift = clamp(drift, 0., 1.);
-  col = mix(col, vec3(.86, .93, 1.), min(mark * .72, .8)); col *= light;
+  vec2 toSun = normalize(uKeyDir.xz + 1e-4); float lie = icSnow(p, dep), soft = .035 + px * 1.5, drift = smoothstep(0., soft, lie), rise = icSnow(p + toSun * .13, dep), thrown = smoothstep(-.02, .06, rise) * (1. - drift) * smoothstep(60., 25., dist);
+  col = mix(col, vec3(.86, .93, 1.), min(mark * .72, .8)); col *= light * (1. - .55 * thrown); // the snow's edge stands a finger high and throws its shade on the ice
   // the sky in it, soft as on a breathed-on glass
   vec3 N = normalize(vec3((n0.x - .5) * .05 + (n1.x - .5) * .045, 1., (n0.y - .5) * .05 + (n1.y - .5) * .045)), R = reflect(-V, N); R.y = abs(R.y) + .012; R = normalize(R);
   float F = (.045 + .80 * pow(1. - max(dot(N, V), 0.), 4.)) * (1. - .6 * min(mark, 1.)) * (1. - drift); vec3 mir = (skyBase(R) + skyBase(normalize(R + vec3(0., .12, 0.)))) * .5; { vec4 k = (skyClouds(R) + skyClouds(normalize(R + vec3(.07, .05, .03))) + skyClouds(normalize(R + vec3(-.05, .09, -.06)))) * .23; k.rgb = mix(k.rgb, vec3(dot(k.rgb, vec3(.333))) * vec3(.90, 1., 1.14), .65); mir = mir * (1. - k.a) + k.rgb; }
@@ -104,6 +107,6 @@ vec3 iceColour(vec3 P, vec3 V, float dist, float dep, vec3 sky, vec3 sunE, vec3 
   vec2 to = uWho.xz - P.xz; float tt = dot(to, R.xz) / max(dot(R.xz, R.xz), 1e-4), yy = R.y * tt, off = dot(to, vec2(R.z, -R.x)) / max(length(R.xz), 1e-3), me = tt > 0. && yy < 1.6 && abs(off) < .9 ? icWho(vec2(off, yy)) * uWho.w : 0.; mir = mix(mir, light * mix(vec3(.30, .11, .05), vec3(.62, .22, .07), smoothstep(.4, .7, yy)), me); F = max(F, me * .42 * (1. - drift));
   col = mix(col, mir, min(F, .82)); col *= 1. - .55 * uWho.w * exp(-dot(to, to) * 9.);
   float nh = max(dot(normalize(N + vec3(n1.x - .5, 0., n1.y - .5) * .05), normalize(V + uKeyDir)), 0.); col += sunRaw * (pow(nh, 260.) * .9 + pow(nh, 30.) * .035) * (1. - drift) * mix(1., .6, uMoonKey);
-  vec3 lg = mix(light, vec3(dot(light, vec3(.2126, .7152, .0722))) * vec3(.95, 1., 1.12), .55 * (1. - day)); return mix(col, vec3(.70, .79, .95) * lg * (.9 + .2 * n1.z), drift * .92);
+  vec3 lg = mix(light, vec3(dot(light, vec3(.2126, .7152, .0722))) * vec3(.95, 1., 1.12), .55 * (1. - day)); float lit = clamp(.5 + (lie - rise) * 2.6, 0., 1.), grain = tFine(p); return mix(col, mix(vec3(.46, .57, .80), vec3(.86, .89, .94), lit) * lg * (.93 + .14 * grain), drift * .97);
 }
 `

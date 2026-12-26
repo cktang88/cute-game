@@ -8,7 +8,7 @@ pace.reset(); pace.ended(); go(AFTER - 5); ok('three minutes after an ending', !
 pace.reset(); pace.moved(); go(BUSY - 5); ok('while something is under way', !pace.may('post')); ok('but a talk may', pace.may('talk', true)); go(6); ok('and then', pace.may('post'))
 pace.reset(); let busy = true; pace.busy = () => busy; ok('a rod in hand', !pace.may('post')); busy = false; ok('put down', pace.may('post')); busy = true; go(1); ok('what is on offer stays while one is busy', pace.may('post')); pace.began(); ok('until something else begins', !pace.may('post')); pace.busy = null
 pace.reset(); pace.may('post'); ok('room, but not mine', !pace.room('thread')); go(4); ok('room again', pace.room('thread') && pace.may('post')); pace.began(); ok('no room', !pace.room('thread'))
-pace.began(); pace.slept(); ok('after a night', pace.may('post'))
+pace.began(); pace.slept(); ok('after a night the post is last', !pace.may('post') && pace.may('thread')); go(13); ok('and then it comes', pace.may('post'))
 // an hour of play by somebody who takes up everything at once
 pace.reset(); let n = 0; for (let s = 0; s < 3600; s++) { pace.tick(1); if (pace.may('post')) { n++; pace.began() } } ok('an hour brings seven or eight: ' + n, n >= 7 && n <= 8)
 console.log(bad ? bad + ' wrong' : 'pace is right'); process.exit(bad ? 1 : 0)

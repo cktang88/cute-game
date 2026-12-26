@@ -8,7 +8,7 @@ import { bodies, body, days, release, send, spot, willing, type Body } from './f
 import { cloth, Kit, paper, T, V, wood } from './kit.ts'
 import { loose } from './jewelry/bench.ts'
 import { pace } from '../core/pace.ts'
-import { NOTES, SCENES, TOLD, WORDS } from './people/works.ts'
+import { AGAIN, NOTES, SCENES, TOLD, WORDS } from './people/works.ts'
 import type { Stop } from './people/types.ts'
 import { clearGround } from '../world/flora/api.ts'
 import { link, PLACES, type Spot } from './places.ts'
@@ -16,7 +16,7 @@ import { bubble, hush } from './bubble.ts'
 import { eveningOn } from './evening.ts'
 import { barred, survey } from './sight.ts'
 import { did, person, S, searching, warm } from './state.ts'
-import { easy, news, reward, specials, type Last, speak, talking } from './talk.ts'
+import { easy, news, reward, shows, specials, type Last, speak, talking } from './talk.ts'
 import { seen } from './taste.ts'
 
 let c: Ctx
@@ -30,7 +30,7 @@ export const spoke = (w: Work, who: string) => { const day = Math.floor(c.clock.
 /** The next thing this one has to say about what is broken, or about what no longer is. One a day each, so that it stays news. */
 const word = (b: Body) => { const w = seen(c, b.v, b.stop?.at ?? ''), D = Math.floor(c.clock.day), p = person(b.v.id); return !p.met ? null : WORDS.find(q => q.who === b.v.id && (q.now || !p.flags.includes('w' + D)) && !said(q.id) && (q.on === 'after') === valley.has(q.work) && (q.now || q.know || !enough(q.work, b.v.id)) && (!q.if || q.if(w, step(q.work))) && (!q.know || q.work === 'footbridge' || S.known.includes(q.work) || pace.may('talk', true))) ?? null }
 async function tell(b: Body, q: typeof WORDS[number]): Promise<Last> {
-  const p = person(b.v.id), say = typeof q.say === 'function' ? q.say(seen(c, b.v, b.stop?.at ?? '')) : q.say; let rest = say; const ask = typeof q.ask === 'function' ? q.ask(seen(c, b.v, b.stop?.at ?? '')) : q.ask; if (ask) { const a = ask[await speak(c, b, say, ask.map(a => a[0]))]; rest = a[1]; warm(b.v.id, a[2] ?? 2) } else warm(b.v.id, 2)
+  const p = person(b.v.id), say = typeof q.say === 'function' ? q.say(seen(c, b.v, b.stop?.at ?? '')) : q.say; let rest = say; const ask = typeof q.ask === 'function' ? q.ask(seen(c, b.v, b.stop?.at ?? '')) : q.ask; if (ask) { const a = ask[await speak(c, b, say, ask.map(a => a[0]))]; rest = a[1]; if (q.id === 'fn-s1' && a === ask[0]) did('w-wish'); warm(b.v.id, a[2] ?? 2) } else warm(b.v.id, 2)
   await speak(c, b, rest.slice(0, -1))
   p.flags = p.flags.filter(f => !/^w\d/.test(f)); p.flags.push('w' + Math.floor(c.clock.day)); did('w-' + q.id); spoke(q.work, b.v.id); if (q.know) hear.known(q.work);  if (q.gives) for (let i = 0; i < (q.gives.n ?? 1); i++) reward(c, b, q.gives)
   return { line: rest[rest.length - 1], n: rest.length - 1 }
@@ -187,6 +187,7 @@ export function setupWorks(ctx: Ctx) {
   clearGround(-47.7, -83.6, 3.4); clearGround(40.4, -10.3, 3); clearGround(54.6, 86.8, 1.9); clearGround(56.6, 86.8, 1.3)
   specials.unshift((_, b) => b === knot && !valley.has('footbridge') ? easy(() => tieKnot(b)) : null)
   news.push((_, b) => { const q = word(b); return q ? () => tell(b, q) : null })
+  shows.push((_, b) => b.v.id !== 'sable' || !S.did.includes('w-wish') || S.did.includes('w-again') || valley.has('fountain') ? null : [AGAIN.label, async () => { await speak(c, b, AGAIN.say.slice(0, -1)); did('w-again'); warm('sable', 6); return { line: AGAIN.say[AGAIN.say.length - 1], n: AGAIN.say.length - 1 } }])
   news.unshift((_, b) => { const q = told(b); return q ? () => telling(b, q) : null })
   registry.registerErrands(() => S.known.filter(k => !valley.has(k as Work) && NOTES[k as Work]).map(k => { const [who, text] = NOTES[k as Work]!(mending.step(k), { stone: c.inventory.count('aquamarine') > 0, cut: c.inventory.count(BEARING) > 0 }); return { who, text } }))
 }
