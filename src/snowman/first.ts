@@ -17,8 +17,8 @@ let mesh: THREE.Object3D | null = null, done = false
 export const first = { get man() { return snow.list.find(m => m.id === snow.first) }, get open() { const m = this.man; return !!m && m.balls.length < 3 } }
 export function firstTick(ctx: Ctx) {
   if (!wideReady()) return
-  if (!snow.first && !done) { done = true; const had = hamletTest.S.man, m = newMan(MAN.x, MAN.z, [rolled(0.47, 3, 0, 0.43, 0), rolled(0.34, 8, 0.02, 1.1, 0.01)]); m.yaw = front; snow.first = m.id
-    if (had > 0) m.balls.push(rolled(0.25, 5, 0, 1.6, 0)); else { const h = newMan(MAN.x - 1.7, MAN.z - 0.5, [rolled(0.25, 5, 0, 0.21, 0)]); h.stay = 1 }
+  if (!snow.first && !done) { done = true; const had = hamletTest.S.man, m = newMan(MAN.x, MAN.z, [rolled(0.47, 3, 0, 0.40, 0), rolled(0.34, 8, 0.02, 1.07, 0.01)]); m.yaw = front; snow.first = m.id
+    if (had > 0) m.balls.push(rolled(0.25, 5, 0, 1.57, 0)); else { const h = newMan(MAN.x - 1.7, MAN.z - 0.5, [rolled(0.25, 5, 0, 0.21, 0)]); h.stay = 1 }
     on(m, 1, 'thing', 'twig', 1.45, 0.3); on(m, 1, 'thing', 'twig', -1.5, 0.42); for (const u of [0.42, 0.02, -0.4]) on(m, 1, 'thing', 'coal', 0.03 * (u > 0.1 ? 1 : -1), u)
     if (had > 1) { on(m, 2, 'thing', 'coal', -0.33, 0.22); on(m, 2, 'thing', 'coal', 0.33, 0.22); for (const a of [-0.4, -0.2, 0, 0.2, 0.4]) on(m, 2, 'thing', 'pebble', a, -0.4 + Math.abs(a) * 0.25, front, 0.7) } if (had > 2) on(m, 2, 'thing', 'carrot', 0, 0.02); if (had > 3) on(m, 2, 'thing', 'scarf-ink', 0.3, 0); if (had > 2) snow.told.push('carrot') }
   const lies = !snow.told.includes('carrot'); if (lies && !mesh) { const y = drawnHeight(CARROT.x, CARROT.z); mesh = new THREE.Group(); mesh.add(thing(ctx, { t: 'thing', id: 'carrot', x: 0, y: 0, z: 0, n: [0.8, 0.12, 0.6], a: 0, k: 1 }, new Body({ balls: [], ops: [], gx: 0, gz: 0 }))); mesh.position.set(CARROT.x, y + 0.035, CARROT.z); mesh.name = 'carrot in the snow'; ctx.spaces.world.scene.add(mesh)
