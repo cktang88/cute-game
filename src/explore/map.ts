@@ -11,7 +11,8 @@ import { ART, INK, paint } from './mapart.ts'
 import { arrive, MAP_HALF, spot, spotIcon, spots, wideSheet, type Spot } from '../ui/widemap.ts'
 import { LANDS, WIDE } from '../world/lands.ts'
 import { journal } from '../ui/journal.ts'
-import { kiteIcon, placeIcon, youIcon } from './mapicons.ts'
+import { doings } from '../core/doings.ts'
+import { kiteIcon, PAW, placeIcon, youIcon } from './mapicons.ts'
 import { reveal } from './places/farm.ts'
 import { stops } from '../travel/road.ts'
 import { open as rolling, w as wagon } from '../travel/wagon.ts'
@@ -163,10 +164,12 @@ function draw() {
   for (const [id, m] of o.marks) m.classList.toggle('on', id === pick)
   o.way.style.display = state.way ? '' : 'none'; if (state.way) { o.way.style.left = pct(state.way[0]); o.way.style.top = pct(state.way[1]) }
   for (const m of laid) m.remove(); laid = bigMarks((x, z, c) => { const m = el('div', 'mk ' + c); m.style.left = pct(x); m.style.top = pct(z); o.inner.append(m); return m }, sel, q => { sel = q; pick = null; draw() })
+  for (const d of doings) if (state.places.has(d.place) && shownAt(d.x, d.z) && (!d.when || d.when())) { const m = el('div', 'mk mk-do', `<i>${PAW}</i>`); m.style.left = pct(d.x); m.style.top = pct(d.z); m.title = d.text; o.inner.append(m); laid.push(m) }
   o.side.innerHTML = ''; const n = state.places.size + spots().length, frac = explored()
   if ((sel.lead || sel.pin) && sidePage(o.side, sel, q => { if (q) sel = q; draw() })) { /* its page is laid out */ } else if (pick) {
     const q = known(pick), here = hereIn(q), h = q.id === 'home', bell = stops.find(t => t.id === q.id), D = moored(), also: [string, string][] = []
     o.side.append(el('div', 'plate art', labelArt('land' in q ? 'land-' + q.land : q.id)), el('h3', 'h1', esc(q.name)), el('p', '', esc(q.blurb)))
+    { const l = doings.filter(d => d.place === q.id && (!d.when || d.when())); if (l.length) ways(o.side, 'To do here', l.map(d => [PAW, d.text])) }
     if (here) o.side.append(el('p', 'soft', 'You are standing in it.')); else o.side.append(btn('Go there now', () => { void walkTo(q) }, 'btn main'), el('p', 'soft map-tip', `You are there at once, and the clock moves on ${minutes(q)}.`))
     const mine = state.way && state.way[0] === q.x && state.way[1] === q.z; if (!here) o.side.append(btn(mine ? 'Stop following' : 'Walk, and follow a kite', () => { if (mine) letGo(); else goTo(q.x, q.z, q.name); ctx.audio.play('place'); draw() }))
     if (h && !here) also.push([uiIcon('house'), `Hold ${key('B', 'LB', 'the house button')}, wherever you are`]); if (bell) also.push([BELL, h ? 'The wagon brings you home for nothing' : 'The wagon comes here. Ring any bell post']); if (D && shownAt(D.x, D.z) && !('land' in q)) also.push([GONDOLA, 'The balloon flies here from its mooring'])

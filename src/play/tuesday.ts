@@ -26,7 +26,7 @@ import { build, H, LAMP0, type Room } from './tuesroom.ts'
 
 type Rig = CritterRig & { sit?(on: boolean): void; hold: Pick<Carry, 'hands' | 'kick' | 'speed'> | null }
 /** visits made, the day of the last one, what she has been told, and whether her Wednesday has been: 0 no, 1 waiting for it, 2 yes */
-const S = { n: 0, day: 0, told: [] as string[], wed: 0 }
+const S = { n: 0, day: 0, told: [] as string[], wed: 0, /** knocked on another day, before any letter: the card on the door is reason enough */ knock: 0 }
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), cl = THREE.MathUtils.clamp, sm = THREE.MathUtils.smoothstep, ease = (dt: number, r: number) => 1 - Math.exp(-dt * r)
 let busy = false, room: Room | null = null, rig: Rig | null = null, seat: Carry | null = null, glow: THREE.Mesh | null = null, chair: THREE.Mesh | null = null, sitter: Rig | null = null, lights: Lamp[] = []
 const today = (c: Ctx) => Math.floor(c.clock.day), isTue = (c: Ctx) => weekday(c.clock.day) === 'Tuesday', awaited = (c: Ctx) => S.wed === 1 && weekday(c.clock.day) === 'Wednesday' && c.clock.hour >= 6 && c.clock.hour < 12
@@ -117,7 +117,7 @@ async function visit(c: Ctx) {
 function knock(c: Ctx) {
   if (busy) return; const at = by(0.1).setY(D.y + 0.8); for (let i = 0; i < 3; i++) clocks.push({ t: i * 0.2, go: () => c.audio.play('step-wood', { at, pitch: 0.75, volume: 1 }) })
   const no = (t: string) => c.ui.toast(t, { kind: 'info' }), d = daysUntil('Tuesday', c.clock.day)
-  if (d) no(ASLEEP(d)); else if (S.n && S.day === today(c)) no(AGAIN); else if (S.n === 3 && c.clock.hour < 15.5) no('A card on the door: "Late in the day, I said. I am having a run at it."'); else void visit(c)
+  if (d) { no(ASLEEP(d)); if (!S.n) { S.knock = 1; c.save.write() } } else if (S.n && S.day === today(c)) no(AGAIN); else if (S.n === 3 && c.clock.hour < 15.5) no('A card on the door: "Late in the day, I said. I am having a run at it."'); else void visit(c)
 }
 
 // ---------------------------------------------------------------- outside: a light in the window, a chair, one Wednesday
@@ -138,9 +138,9 @@ export function tuesday(ctx: Ctx) {
   const w = by(1.6, -1.25); ctx.interactables.add({ space: 'world', position: w, radius: 2.2, priority: 3, prompt: () => busy || !sitter ? null : S.wed === 1 ? 'Stand with Teasel a minute' : null, interact: () => { void morning(ctx) } })
   ctx.save.slice('tuesday', { save: () => ({ ...S }), load: (d: Partial<typeof S>) => { Object.assign(S, d); if (S.n) registerPerson(TEASEL) } })
   const spot = () => { const p = by(1); return { x: p.x, z: p.z } }
-  leads.add({ id: LETTER.id, title: LETTER.title, who: LETTER.who, letter: LETTER.letter, at: spot, steps: () => [{ text: isTue(ctx) ? LETTER.step : `${LETTER.step} on Tuesday`, done: S.n > 0 }], status: () => S.n ? 'done' : sent(LETTER.id) ? 'new' : 'hidden' })
+  leads.add({ id: LETTER.id, title: LETTER.title, who: LETTER.who, letter: LETTER.letter, at: spot, steps: () => [{ text: isTue(ctx) ? LETTER.step : `${LETTER.step} on Tuesday`, done: S.n > 0 }], status: () => S.n ? 'done' : sent(LETTER.id) ? 'new' : S.knock ? 'open' : 'hidden' })
   leads.add({ id: 'tuesday-again', title: 'Tuesdays with Teasel', who: LETTER.who, at: spot, steps: () => [{ text: awaited(ctx) ? 'Stand by Teasel\'s chair for a minute' : S.n === 3 && ctx.clock.hour < 15.5 ? 'Knock at the door in the big tree, late in the afternoon' : 'Knock at the door in the big tree', done: false }], status: () => awaited(ctx) || S.n > 0 && S.n < 4 && isTue(ctx) && S.day !== today(ctx) ? 'open' : 'hidden' })
-  queue(LETTER.id, () => !S.n && shop.opening >= 3 && today(ctx) >= 2 && /Mon|Tues/.test(weekday(ctx.clock.day)))
+  queue(LETTER.id, () => !S.n && (shop.opening >= 3 ? today(ctx) >= 2 : today(ctx) >= 8) && /Mon|Tues/.test(weekday(ctx.clock.day)))
   const go = (c: Ctx, n: number, day: number, hour: number) => { S.n = n; S.day = 0; S.wed = n > 3 ? 1 : 0; c.clock.day = day; c.clock.hour = hour; const p = by(2.2); c.player.teleport(p.x, p.z, -Math.PI / 2 - D.a); outside(c) }
   dev({ group: 'Activities', label: 'Teasel\'s Tuesday door', find: 'tuesday teasel door old mother tree dormouse tea', state: () => `visit ${S.n}`, actions: { Go: c => { const p = by(2.2); c.player.teleport(p.x, p.z, -Math.PI / 2 - D.a) }, 'Tuesday 1': c => go(c, 0, 2, 11), 'Tuesday 2': c => go(c, 1, 9, 11), 'Tuesday 3': c => go(c, 2, 16, 11), 'Tuesday 4': c => go(c, 3, 23, 17), Wednesday: c => go(c, 4, 24, 7.5), 'Later on': c => go(c, 5, 37, 11) } })
 }
