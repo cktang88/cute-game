@@ -17,7 +17,7 @@ const lin = (h: string) => { const c = new THREE.Color(h); return [c.r, c.g, c.b
 /** Per land: the usual cover, what grows in patches between it, and what it dries to. */
 const TURF: Record<LandId, readonly [ReturnType<typeof lin>, ReturnType<typeof lin>, ReturnType<typeof lin>]> = {
   valley: [lin('#5f9a4a'), lin('#8fa850'), lin('#33705a')],
-  saltings: [lin('#86a255'), lin('#a9ad62'), lin('#6f8f56')],
+  saltings: [lin('#7a984b'), lin('#979d52'), lin('#64854e')],
   drowned: [lin('#55703a'), lin('#8b8a4a'), lin('#345339')],
   elderwood: [lin('#4d7a35'), lin('#6a8f3c'), lin('#2f5a3c')],
   whitecap: [lin('#dfe6ef'), lin('#f0f3f7'), lin('#b9c8dc')],

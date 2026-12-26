@@ -66,8 +66,8 @@ export function createDowns(ctx: Ctx) {
         if (i) for (let k = 0; k < n - 1; k++) { const v = s0 + (i - 1) * n + k; I.push(v, v + 1, v + n, v + 1, v + n + 1, v + n) }
         if (i % 4 === 1 && i < m - 1) W.colliders.add({ kind: 'box', x, z, hx: 0.95, hz: 0.25, yaw: Math.atan2(-dz, dx), y0: h - 1, y1: h + tall - 0.05 }) }
       // the cope: rough stones on edge, no two alike
-      { let q = 0.12, i = 0, id = li * 1000; const Q = rng(910 + li * 37 + m); let done = 0
-        while (i < m - 1) { const [ax, az] = run[i], [bx, bz] = run[i + 1], l = Math.hypot(bx - ax, bz - az) || 1; if (q - done > l) { done += l; i++; continue }
+      { let q = 0.34, i = 0, id = li * 1000; const Q = rng(910 + li * 37 + m); let done = 0
+        while (i < m - 1) { const [ax, az] = run[i], [bx, bz] = run[i + 1], l = Math.hypot(bx - ax, bz - az) || 1; if (q - done > l) { done += l; i++; continue } if (i === m - 2 && q - done > l - 0.3) break
           const t = (q - done) / l, dx = (bx - ax) / l, dz = (bz - az) / l, long = 0.13 + Q() * 0.15, v = (s0 + i * n + 5) * 3, w = v + n * 3, y = lerp(P[v + 1], P[w + 1], t), cx = lerp((P[v] + P[v + 3]) / 2, (P[w] + P[w + 3]) / 2, t), cz = lerp((P[v + 2] + P[v + 5]) / 2, (P[w + 2] + P[w + 5]) / 2, t); id++
           if (Q() > 0.045) { const hi = 0.15 + Q() * 0.13, wide = 0.21 + Q() * 0.07, tip = (Q() - 0.5) * 0.12, turn = (Q() - 0.5) * 0.35, ux = dx - dz * turn, uz = dz + dx * turn, off = (Q() - 0.5) * 0.06, C: V3[] = []
             for (const [a, b, k] of [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]) { const A = a * long / 2 * (k ? 0.72 + Q() * 0.2 : 1) + k * tip, B = b * wide * (k ? 0.5 + Q() * 0.32 : 1) + off; C.push([cx + ux * A - uz * B, y - 0.05 + k * hi * (0.82 + Q() * 0.3) + (k ? 0.04 : 0), cz + uz * A + ux * B]) }
