@@ -1,6 +1,6 @@
 /* The Root Loom, played: node tools/rootloom.mjs. Untangled neighbour by neighbour from where one can stand, a jewel of one's own, three turns. */
 import { open } from './lib.mjs'
-const { page, close } = await open({ w: 160, h: 90, q: 'low', params: process.argv.includes('wide') ? '&wide' : '&xp=elderwood' }), run = (f, a) => page.evaluate(f, a), out = [], ok = (n, v) => { out.push(!!v); console.log(v ? 'ok  ' : 'FAIL', n) }
+const { page, close } = await open({ w: 160, h: 90, q: 'low', params: process.argv.includes('wide') ? '&wide=all' : '&xp=elderwood' }), run = (f, a) => page.evaluate(f, a), out = [], ok = (n, v) => { out.push(!!v); console.log(v ? 'ok  ' : 'FAIL', n) }
 await run(async () => { const G = __game, c = G.ctx, St = await import('/src/explore/state.ts'); c.clock.hour = 10; const pr = i => { try { return i.prompt() } catch { return null } }
   const E = await import('/src/explore/places/elderwood.ts'), X0 = E.ELDER.x + E.LOOM.x, Z0 = E.ELDER.z + E.LOOM.z; window.T = { G, c, St, perm: () => { let v = St.state.tally['lo-perm']; if (v === undefined) return [2, 0, 4, 1, 6, 3, 5]; const o = []; for (let i = 0; i < 7; i++) { o.push(v % 7); v = Math.floor(v / 7) } return o }, step: async s => { for (let t = 0; t < s; t += .1) { G.step(.1); await new Promise(r => setTimeout(r)) } },
     near: () => { const P = c.player.position; let b = null, d = 1e9; for (const i of c.interactables) { const q = Math.hypot(i.position.x - P.x, i.position.z - P.z); if (q < i.radius && q < d && pr(i)) { d = q; b = i } } return b },

@@ -26,7 +26,7 @@ async function one(seed) {
   const R = rng(seed * 7919), pick = l => l[Math.floor(R() * l.length)], W = +(o.w ?? 1280), H = +(o.h ?? 720), did = [], fails = [], note = s => { did.push(s); if (did.length > 400) did.shift() }, fail = (k, v = '') => fails.push(`${k}: ${v}`)
   const g = await launch(o), p = g.page, st = g.state, KB = p.keyboard, tap = async (k, d = 50) => { note(k); await KB.press(k, { delay: d }) }
   try {
-    await g.begin(); await p.evaluate(watch); if (o.full) await p.evaluate(() => { const c = __game.ctx; for (const d of c.items.list()) c.inventory.add(d.id, 3); c.inventory.petals = 3000 }); const until = Date.now() + seconds * 1000; let moved = 0
+    await g.begin(); await p.evaluate(watch); if (o.full) await p.evaluate(() => { const c = __game.ctx; for (const d of c.items.list()) c.inventory.add(d.id, 3); c.inventory.petals = 3000 }); /* a picture of every new thing is drawn, slowly in software: wait until the page moves again */ if (o.full) await p.evaluate(async () => { for (let i = 0; i < 180; i++) { let n = 0; const t0 = performance.now(); while (performance.now() - t0 < 1000) { await new Promise(requestAnimationFrame); n++ } if (n >= 12) return } }); const until = Date.now() + seconds * 1000; let moved = 0
     while (Date.now() < until) {
       const s = await p.evaluate(() => ({ free: !__game.ctx.input.locked && !__game.ctx.ui.openPanel && !__game.ctx.player.carried, panel: __game.ctx.ui.openPanel, opts: document.querySelectorAll('.dlg.on .opt').length, talk: __ui.talk.active })), r = R()
       if (s.free && Date.now() > moved) { // somewhere with something to do; time of day and purse as they may be
@@ -64,6 +64,7 @@ async function one(seed) {
   } catch (e) { fail('the monkey itself', e.message.split('\n')[0]) }
   for (const [k, v] of await p.evaluate(() => [...(window.__bad ?? [])]).catch(() => [])) fail(k, v)
   for (const l of new Set(g.logs)) fail('error', l.slice(0, 500)); await g.close()
+  if (did.length < 8) fail('hardly played', `${did.length} things in ${seconds} s, so this seed says nothing`)
   console.log(fails.length ? `FAIL seed ${seed}\n  ${fails.join('\n  ')}\n  did: ${did.slice(-45).join(' ')}` : `ok   seed ${seed}, ${did.length} things`); return fails.length
 }
 let next = first, bad = 0; await Promise.all([0, 1].slice(0, +(o.at ?? 2)).map(async () => { while (next < first + count) if (await one(next++)) bad++ }))

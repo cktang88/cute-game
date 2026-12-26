@@ -18,6 +18,8 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T10 | First step into the house with many lamps: an error, and the rest of that step (the right floor, the light, the greeting) is left out | Load `tools/saves/rich.json`, go in at once | 2 | house | fixed in `light.ts`; `tools/growth.mjs` goes in and out |
 | T11 | Every walk to an outer land and back leaves shapes and picture sheets on the graphics card: 9 shapes and 8 textures a round, without end | Elderwood or the shore and home, many times | 2 | world | fixed: `lands.ts` gives back the sheets and the shapes they were taken from; `tools/growth.mjs`, 5 rounds level |
 | T12 | The chosen metal, when there is none of it, is pale writing on pale ground and cannot be read | First visit to Ansel's bench: Silver | 3 | jewelry | fixed: dark writing and a thick edge |
+| T13 | A place or thing first seen in the last three minutes before midnight breaks its page of the Notes for good: it is kept as hour 24.0, which had no name | Walk to a new place at 23:58, open Notes, Places | 1 | ui | the same as U19; `tools/reopened.mjs` opens every page |
+| T14 | The task you chose to follow is swapped for the puzzle's own when the game is opened again beside a puzzle | Stand at the Listening Stones, follow another task, reload | 2 | explore | fixed in `site.ts`; `tools/reopened.mjs` |
 
 ## Gathering
 
@@ -197,6 +199,9 @@ Every work and puzzle was played with the real E key and disturbed at each step:
 | E12 | Butterflies fill the picture | Stand among flowers | 3 | explore | changed as critters proposed, by reading |
 | E13 | An invisible wall in the forest, and one by the black rock at the lake | Not found: twelve suspects looked at, all had something to see | ? | ? | open, wants coordinates |
 | E14 | A green bottle floating on the lake answers only from the boat | Swim to it, E | 3 | play (`boat.ts`) | open, told them |
+| E15 | "The ropes want somebody who knows a knot" does nothing when held, and so does the bell while Wick is on the stair | All planks laid, hold E before Marlow has come | 2 | explore | fixed: both answer |
+| E16 | Carried planks go through the face | Carry one | 3 | explore | fixed: on the shoulder, beside the head |
+| E17 | A dotted, see-through dome close to the lens | Fishing close-up at the river | 3 | explore | changed: cloth near the lens goes over 20 cm and not over 120; not seen again in the close-up itself |
 
 By design: the frogs, the Listening Stones and the crystals begin their tune again after a reload. All three can still be finished.
 
