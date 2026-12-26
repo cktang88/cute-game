@@ -68,7 +68,7 @@ export function stoneMaterial(pal: Palette = PALETTES.valley, mossy = 0, wet: re
       #endif
       vSP = (sm * vec4(position, 1.)).xyz; vSN = mat3(sm) * normal; }`)
     s.fragmentShader = 'varying vec4 vStone; varying vec3 vSP, vSN; flat varying float vFace;\n' + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + STONE_GLSL + (unit > 1 ? cutGlsl : ''))
-      .replace('#include <map_fragment>', (unit > 1 ? 'if (cutThrough(vSP)) discard;\n' : '') + 'diffuseColor.rgb = stonePaint(vSP, normalize(vSN), vStone, vFace);')
+      .replace('#include <map_fragment>', (unit > 1 ? 'if (cutStone(vSP)) discard;\n' : '') + 'diffuseColor.rgb = stonePaint(vSP, normalize(vSN), vStone, vFace);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sRough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(sNrm, 0.)).xyz);')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= sOpen; reflectedLight.directDiffuse *= mix(1., sOpen, .5);')
