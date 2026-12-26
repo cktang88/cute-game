@@ -1,7 +1,7 @@
 /** Painted canvases. Each one is composed as shapes, then repainted with a few thousand sampled brush strokes and finished by hand. */
 import * as THREE from 'three'
 import { rng } from '../world/layout.ts'
-import { canvas, toTex, leafShape, petalFlower } from './tex.ts'
+import { canvas, lean, leafShape, petalFlower } from './tex.ts'
 import { patch } from './mats.ts'
 import { Build, S, WOODS, tint, type Surf } from './geo.ts'
 import { def, FURN } from './items/kit.ts'
@@ -87,18 +87,24 @@ function* brushwork(c: HTMLCanvasElement, g: G, w: number, h: number, r: R, k: n
   }
   void c
 }
-const texCache = new Map<string, THREE.Texture>(), matCache = new Map<string, THREE.Material>()
+const matCache = new Map<string, THREE.Material>()
 export const pictureMat = (t: THREE.Texture, bump = 1.1) => patch(new THREE.MeshStandardMaterial({ map: t, bumpMap: bump ? t : null, bumpScale: bump, roughness: 0.62 }), { cut: 'item' })
 /** Pictures begun and not finished: a slice at a time while nobody is indoors, or the rest at once when it is wanted. */
 const easel = new Map<string, Generator<void, THREE.Material>>()
 const begin = (id: string) => { let e = easel.get(id); if (!e) easel.set(id, e = painting(id)); return e }
 export function artMat(id: string): THREE.Material { const m = matCache.get(id); if (m) return m; const e = begin(id); for (;;) { const q = e.next(); if (q.done) { easel.delete(id); return q.value } } }
+/** A finished painting; a frame for the player's own pictures has none. */
+export const painted = (id: string) => (matCache.get(id) as THREE.MeshStandardMaterial | undefined)?.map
 /** One slice more. True when the picture is done. */
 export function paintOn(id: string) { if (matCache.has(id) || !(ART.some(q => q.id === id) || WOVEN.some(q => q.id === id))) return true; if (begin(id).next().done) { easel.delete(id); return true } return false }
-function* painting(id: string): Generator<void, THREE.Material> {
-  let m: THREE.Material; const a = (ART.find(q => q.id === id) ?? WOVEN.find(q => q.id === id))!, big = Math.max(a.w, a.h), W = Math.round((a.raw ? 700 : 760) * a.w / big), H = Math.round((a.raw ? 700 : 760) * a.h / big), [c, g] = canvas(W, H), r = rng(id.length * 1009 + id.charCodeAt(5) * 31); a.paint(g, W, H, r)
+function* picture(id: string): Generator<void, HTMLCanvasElement> {
+  const a = (ART.find(q => q.id === id) ?? WOVEN.find(q => q.id === id))!, big = Math.max(a.w, a.h), W = Math.round((a.raw ? 700 : 760) * a.w / big), H = Math.round((a.raw ? 700 : 760) * a.h / big), [c, g] = canvas(W, H), r = rng(id.length * 1009 + id.charCodeAt(5) * 31); a.paint(g, W, H, r)
   if (!a.raw) { yield; yield* brushwork(c, g, W, H, r, a.stroke ?? 1, a.dir) } a.after?.(g, W, H, r); if (!a.raw) { g.fillStyle = '#3a2418'; g.font = `italic ${H * 0.028}px Georgia, serif`; g.textAlign = 'right'; g.globalAlpha = 0.7; g.fillText(['E. Thrush', 'M. Vole', 'A. Wren', 'Pinhook'][id.length % 4], W * 0.97, H * 0.97); g.globalAlpha = 1 }
-  const t = toTex(c, true, false); texCache.set(id, t); m = pictureMat(t, a.raw ? 0.15 : 1.1); matCache.set(id, m); return m
+  return c
+}
+function* painting(id: string): Generator<void, THREE.Material> {
+  const a = (ART.find(q => q.id === id) ?? WOVEN.find(q => q.id === id))!; let first: HTMLCanvasElement | null = yield* picture(id)
+  const t = lean(() => { if (first) { const c = first; first = null; return c } const e = picture(id); for (;;) { const q = e.next(); if (q.done) return q.value } }, true, false), m = pictureMat(t, a.raw ? 0.15 : 1.1); matCache.set(id, m); return m
 }
 export const GILT: Surf & { name: string } = { name: 'Gilt', ...tint(S.brass, '#c9a052', '#7a5a2c'), r: 0.38 }
 export const FRAMES: Record<string, Surf & { name: string }> = { gilt: GILT, oak: WOODS.oak, walnut: WOODS.walnut, black: WOODS.black, white: WOODS.white, cherry: WOODS.cherry }
