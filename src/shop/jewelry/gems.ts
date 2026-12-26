@@ -132,6 +132,10 @@ function dome() {
 
 /** Day and night dimming for everything precious, shared with the metals. Set by jewelTick(). */
 export const jewelLight = { value: 1 }
+/** 1 where stones are looked at closely: four looks into each point instead of one. */
+export const jewelFine = { value: 0 }
+/** how cloudy a stone is, even when it is cut */
+const MILK: Partial<Record<Gem, number>> = { jade: 0.86, moonstone: 0.62, sunopal: 0.3 }
 const COMMON = /* glsl */`
 uniform vec3 uSunDir, uSunColor; uniform float uLight, uTime; 
 vec3 gemEnv(vec3 d){
@@ -152,16 +156,16 @@ void main(){ vP = position; vN = normal; mat4 inv = inverse(modelMatrix); vCam =
   gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`
 const FRAG = /* glsl */`
 #define N ${MAX_FACETS}
-uniform vec4 uF[N]; uniform int uCount; uniform vec3 uColor; uniform float uIor, uDense, uRough, uGlow;
+uniform vec4 uF[N]; uniform int uCount; uniform vec3 uColor; uniform float uIor, uDense, uRough, uGlow, uMilk, uFine; uniform vec3 uBill;
 varying vec3 vP, vN, vCam; varying mat3 vRot;
 ${COMMON}
 float h13(vec3 p){ p = fract(p*.1031); p += dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 float nz(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z); }
-void main(){
-  vec3 rd = normalize(vP - vCam), n = normalize(vN);
+vec3 gem(vec3 vP){
+  vec3 rd = normalize(vP - vCam), n = normalize(vN), eye = vRot*-rd;
   if (uRough > .01) n = normalize(n + uRough*.55*(vec3(nz(vP*7.),nz(vP*7.+9.),nz(vP*7.+21.))-.5));
   float c0 = max(-dot(rd,n),0.), F = .05 + .6*pow(1.-c0,5.);
-  vec3 col = F * gemEnv(vRot*reflect(rd,n)) * (1.-uRough*.8);
+  vec3 sky = gemEnv(vRot*reflect(rd,n)); vec3 col = F * sky / (1. + .3*max(sky.r,sky.b)) * (1.-uRough*.8); // a flat face flashes, but is not painted over
   vec3 r = refract(rd,n,1./uIor), p = vP, T = vec3(1.-F), sig = -log(max(uColor,vec3(.02)))*uDense*1.55, lit = vec3(0.);
   for (int b=0;b<5;b++){
     float t = 1e3; vec3 hn = vec3(0,1,0);
@@ -173,14 +177,20 @@ void main(){
       float f = .06 + .94*pow(1.-sqrt(k),4.);
       vec3 er = refract(r,-hn,uIor*.985), eg = refract(r,-hn,uIor), eb = refract(r,-hn,uIor*1.018);
       if (dot(er,er)<.5) er = eg; if (dot(eb,eb)<.5) eb = eg;
-      lit += T*(1.-f)*vec3(gemEnv(vRot*er).r, gemEnv(vRot*eg).g, gemEnv(vRot*eb).b); T *= f;
+      vec3 o = vRot*eg; float you = 1. - .8*smoothstep(.8,.96,dot(o,eye)); // whoever looks stands in the light: that is where the dark facets come from
+      lit += T*(1.-f)*you*vec3(gemEnv(vRot*er).r, gemEnv(o).g, gemEnv(vRot*eb).b); T *= f;
     }
     r = reflect(r,-hn); if (max(T.r,max(T.g,T.b))<.03) break;
   }
   // never let a stone go dead: a little of its own colour lives inside
   lit += uColor*uColor * (.07 + .17*uGlow) * uLight * (.6 + .8*max(dot(vRot*n, normalize(vec3(.4,.8,.4))),0.)) + T*uColor*.25*uLight;
   vec3 frosted = mix(uColor, vec3(.86,.84,.82), .35) * (.3 + .62*max(dot(vRot*n,normalize(vec3(.5,.75,.4))),0.)) * (.75+.5*nz(vP*4.)) * uLight;
-  col += mix(lit, frosted, uRough*.86);
+  if (uMilk > 0.) { vec3 wn = vRot*n, L = normalize(vec3(.5,.75,.42)); float wrap = clamp((dot(wn,L)+.6)/1.6,0.,1.), deep = nz(vP*2.6+vRot[0]), cl = .8+.3*nz(vP*5.+3.);
+    vec3 body = uColor*(.22+.72*wrap)*cl*uLight + uBill*pow(max(dot(normalize(vRot*vP+vec3(0,.35,0)),normalize(vec3(-.35,.6,.75))),0.),3.)*(.6+.8*deep)*uLight; lit = mix(lit, body, uMilk); }
+  return col + mix(lit, frosted, uRough*.86);
+}
+void main(){
+  vec3 col; if (uFine > .5) { vec3 a = dFdx(vP)*.25, b = dFdy(vP)*.25; col = (min(gem(vP+a+b*.5),vec3(3.)) + min(gem(vP-a-b*.5),vec3(3.)) + min(gem(vP+b-a*.5),vec3(3.)) + min(gem(vP-b+a*.5),vec3(3.)))*.25; } else col = gem(vP);
   gl_FragColor = vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -201,8 +211,8 @@ void main(){
     float g = smoothstep(-.35,.6,-(vP.y) + .5*dot(vP.xz,normalize(vec2(-.6,-.5)))) ;
     col = mix(deep,hot,clamp(-.05+g*.6+back*.55+.22*nl,0.,1.));
     float bub = 0.; for (int i=0;i<4;i++){ vec3 c=(h33(vec3(float(i),2.,5.))-.5)*vec3(1.1,.4,1.1)+vec3(0.,.1,0.); float s=seg(vP,r,c); bub += smoothstep(.05,.035,s)*.35 - smoothstep(.03,.0,s)*.2; } col += hot*bub;
-    float gnat = min(seg(vP,r,vec3(.06,.12,.04)), seg(vP,r,vec3(.13,.13,.0))); gnat = min(gnat, seg(vP,r,vec3(.19,.13,-.03))*1.25);
-    float wing = seg(vP,r,vec3(.07,.2,-.06)); col = mix(col, col*.45, smoothstep(.12,.06,wing)*.5); col = mix(col, vec3(.05,.02,.01), smoothstep(.062,.035,gnat));
+    float gnat = min(seg(vP,r,vec3(.30,.10,-.22))*1.5, seg(vP,r,vec3(.34,.11,-.25))); gnat = min(gnat, seg(vP,r,vec3(.40,.11,-.29))*1.3); // small, and off to one side
+    float wing = seg(vP,r,vec3(.34,.17,-.29)); col = mix(col, col*.6, smoothstep(.11,.05,wing)*.5); col = mix(col, vec3(.10,.035,.01), smoothstep(.045,.025,gnat)*.85);
   } else if (uKind==1) { // moonstone
     vec3 v = vRot*r; float bill = pow(max(dot(normalize(vRot*vP*vec3(1,.6,1)+vec3(0,.3,0)), normalize(vec3(-L.x,L.y*.8,-L.z)+vec3(0,0,.7))),0.),5.);
     float inner = pow(max(dot(reflect(v,wn),normalize(L+vec3(-.5,0,.2))),0.),3.);
@@ -231,13 +241,13 @@ void main(){
 }`
 const shared = () => ({ uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor, uTime: uniforms.uTime, uLight: jewelLight })
 const TINT: Record<Gem, [string, number, number, number]> = { // colour, ior, density, glow
-  quartz: ['#f79ab6', 1.6, 0.55, 0.9], amethyst: ['#8a45d8', 1.62, 0.62, 0.7], aquamarine: ['#57cfe0', 1.6, 0.5, 0.7], emerald: ['#0fa565', 1.62, 0.6, 0.6],
+  quartz: ['#f4a3b8', 1.6, 0.55, 0.9], amethyst: ['#8f55c4', 1.62, 0.56, 0.7], aquamarine: ['#57cfe0', 1.6, 0.5, 0.7], emerald: ['#0fa565', 1.62, 0.6, 0.6],
   jade: ['#5fb98a', 1.6, 0.75, 0.9], amber: ['#e88b1c', 1.55, 0.7, 1], moonstone: ['#cfdcf2', 1.55, 0.25, 1], sunopal: ['#ff9a5c', 1.55, 0.5, 1],
 }
 export function setFacets(m: THREE.ShaderMaterial, fs: Facet[]) { const a = m.uniforms.uF.value as THREE.Vector4[]; fs.forEach((f, i) => a[i].set(f.n.x, f.n.y, f.n.z, f.d)); m.uniforms.uCount.value = fs.length }
 export function gemMaterial(g: Gem, fs: Facet[]) {
   const [c, ior, dense, glow] = TINT[g]
-  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...shared(), uF: { value: Array.from({ length: MAX_FACETS }, () => new THREE.Vector4()) }, uCount: { value: 0 }, uColor: { value: new THREE.Color(c) }, uIor: { value: ior }, uDense: { value: dense }, uRough: { value: 0 }, uGlow: { value: glow } } })
+  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...shared(), uF: { value: Array.from({ length: MAX_FACETS }, () => new THREE.Vector4()) }, uCount: { value: 0 }, uColor: { value: new THREE.Color(c) }, uIor: { value: ior }, uDense: { value: dense }, uRough: { value: 0 }, uFine: jewelFine, uMilk: { value: MILK[g] ?? 0 }, uBill: { value: new THREE.Color(g === 'moonstone' ? '#5b9dff' : g === 'jade' ? '#8fd8a8' : '#ff8a3a').multiplyScalar(g === 'moonstone' ? 0.9 : 0.25) }, uGlow: { value: glow } } })
   setFacets(m, fs); return m
 }
 const cache = new Map<string, THREE.ShaderMaterial>(), geos = new Map<string, THREE.BufferGeometry>()

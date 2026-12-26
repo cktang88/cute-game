@@ -63,7 +63,7 @@ function hang(root: THREE.Object3D, look: CritterLook) {
         const flat = p.design === 'stud' || p.design === 'climber' || p.design === 'huggie', post = flat || POSTS.has(p.design), at = (q: number) => Math.abs(b.field.ray([k * 0.7, y - q, e[2] + 0.09], [-k, 0, 0])?.p[0] ?? X(q)), most = Math.max(...[0, 0.03, 0.06, 0.1].map(at))
         let dy = 0; if (!flat) while (dy < 0.075 && at(dy) < most - 0.007) dy += 0.01 // the first place from which it can hang straight and still touch
         const x = flat ? at(0) + fluff * 0.5 : most + fluff * (post ? 0.6 : 0.95) - (post ? 0.004 : p.design === 'hoop' || p.design === 'crescent' ? -0.012 : 0.003)
-        put('head', V(k * x, y - dy, e[2] + 0.09), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, k * (post ? 1 : 0.8), 0)), 0.25, k > 0 ? 'L' : 'R'); continue
+        put('head', V(k * x, y - dy, e[2] + 0.09), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, k * (post ? 1 : 0.8), 0)), 0.3, k > 0 ? 'L' : 'R'); continue
       }
       put('head', V(k * (wide + fluff * 0.45 - 0.004), y, h.p[2] + 0.045), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, k * 0.75, 0)), 0.25, k > 0 ? 'L' : 'R', V(-k * 0.23, -0.78, 0)) }
   } else if (p.form === 'hairpin') {
