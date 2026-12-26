@@ -82,7 +82,7 @@ Open: the loaf on the stall does not show the player's own cuts; more bread on t
 | average | 6.3 | 6.5 | 6.9 | 6.7 | 6.7 |
 
 FAIL after five rounds; the best was round 3. Since round 5, not judged: fruit in the jars is soft and dark instead of rings, less white on the walnut loaf's flour.
-Still open, named by nearly every judge: crumb inside the cuts (looks like putty; needs geometry, not another pattern); oat, seeded, walnut and sourdough are one dome (needs four outlines); shine and shadow under things outdoors; seeds, oats, walnuts and tomatoes as real shapes.
+Then one pass on shapes, NOT judged (the director decided so): oat out of a tin, seeded a pointed spindle, walnut small and knobbly, sourdough a flat oval; the crumb in a cut is hollow in the shape itself (`crumbAt` in `board/loaf.ts`); oats, seeds, walnuts, tomatoes and rosemary are things of their own, half sunk (`board/toppings.ts`). Picture: docs/media/fifteen-breads.jpg. Still open: shine and shadow under things outdoors; the left end of the baguette does not touch its board.
 
 World bakes are drawn by `crust.ts` (skins per pixel). Sea salt: `board/salt.ts`, test `dev/salt.mjs`.
 Third blind player (empty save, one day): never heard of baking. Bettony now writes by the second morning; not tried again with a player.
