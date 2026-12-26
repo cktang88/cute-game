@@ -27,6 +27,7 @@ Too slow for every push; the tester runs them in rounds. Run the one that fits a
 | anything one opens with E | `tools/seams.mjs part=1/8` to `8/8`, also `space=house save=tools/saves/rich.json` and `way=reload` |
 | anything with a WebGL picture of its own, `core/lost.ts` | `tools/losttest.mjs small`, `mirror`, `outdoors` (a new one goes into the list in `small`) |
 | mountains, rocks, movement | `tools/ringwalk.mjs n=48 part=1/2`, `tools/rescuetest.mjs`, `tools/rescuemap.mjs`, `tools/buried.mjs` |
+| what holds the hero: solids, `canGo`, ways out | `tools/climber.mjs n=48 part=1/2` (people who want over the mountains; first table in `climbing.md`), `tools/unseen.mjs part=1/2` (walls nobody sees, all open land, by the file that set them; both exit with 1 while anybody is held by nothing) |
 | the save, houses that are not home | `tools/oldsaves.mjs json`, `tools/losstest.mjs`, `tools/doorsteptest.mjs` |
 | anything at all, now and then | `tools/monkey.mjs <seed> <how many> <seconds>` |
 
