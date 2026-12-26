@@ -8,8 +8,10 @@ export const L = {
   barkOak: 22, barkBirch: 23, barkBeech: 24, barkPine: 25, clover: 26, bramble: 27, petals: 28, moss: 30, stone: 31, poppy: 32,
   // Crowns (see crown.ts). r = tone, gb = how each leaf is tipped. Sprays hold four silhouettes, 2 x 2; walls tile.
   sprayOak: 1, sprayMaple: 4, sprayCherry: 5, sprayWillow: 6, sprayPine: 7, wallPine: 29, sprayBirch: 33, sprayBeech: 34, wall: 35, wallCherry: 36, sprayMoss: 37, dots: 38,
+  // Orchard twigs (see fruit.ts): each leaf stands apart, so the kind can be told by it.
+  twigPlum: 39, twigPear: 40, twigCherry: 41, twigSloe: 42, twigRose: 43, twigFig: 44,
 } as const
-export const COUNT = 39
+export const COUNT = 45
 type G = CanvasRenderingContext2D
 type R = () => number
 export const S = 512, TAU = Math.PI * 2
@@ -128,6 +130,8 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
       g.restore() }
     for (let k = 0; k < 9; k++) { g.strokeStyle = ['#6f9a48', '#5d8a42'][k % 2]; g.lineWidth = 9; const x = S * (0.14 + 0.09 * k); g.beginPath(); g.moveTo(S / 2, S); g.quadraticCurveTo(x, S * 0.8, x + (r() - 0.5) * 60, S * (0.68 + 0.1 * r())); g.stroke() } },
   [L.sprayOak]: (g, r) => sprays(g, r, 'oval', 0.29), [L.sprayBirch]: (g, r) => sprays(g, r, 'birch', 0.23), [L.sprayBeech]: (g, r) => sprays(g, r, 'beech', 0.28), [L.sprayMaple]: (g, r) => sprays(g, r, 'maple', 0.33),
+  [L.twigPlum]: (g, r) => twigs(g, r, { n: 7, len: 0.38, w: 0.3, tip: 0.14, out: 1.15 }), [L.twigPear]: (g, r) => twigs(g, r, { n: 9, len: 0.31, w: 0.37, tip: 0.02, out: 1.1 }), [L.twigCherry]: (g, r) => twigs(g, r, { n: 8, len: 0.42, w: 0.24, tip: 0.24, out: 1.75 }),
+  [L.twigSloe]: (g, r) => twigs(g, r, { n: 15, len: 0.19, w: 0.25, out: 0.9, thorns: true }), [L.twigRose]: (g, r) => twigs(g, r, { n: 3, len: 0.66, w: 0.38, out: 1.2, leaflets: 3 }), [L.twigFig]: (g, r) => twigs(g, r, { n: 4, len: 0.56, w: 0, out: 1.15, hand: true }),
   [L.wall]: (g, r) => thatch(g, r, 'oval', 44, 1500),
   // Loose sprigs, ragged and unequal, so no spray reads as a round stamp: a few soft petals behind, single blossoms strayed over the edge.
   [L.sprayCherry]: (g, r) => quarters(g, (cx, y0, Q, k) => { const n = [44, 36, 48, 32][k], cy = y0 - Q * 0.46, arms = [3, 2, 4, 3][k], a0 = r() * TAU
@@ -206,6 +210,34 @@ function sprays(g: G, r: R, shape: string, len: number) {
   at.forEach(([ox, oy], k) => { g.save(); g.beginPath(); g.rect(ox + 3, oy + 3, Q - 6, Q - 6); g.clip(); const cx = ox + Q / 2, y0 = oy + Q * 0.96, lean = [0, 0.35, -0.12, -0.4][k], n = [18, 20, 15, 18][k], tall = [0.62, 0.68, 0.54, 0.7][k] * Q
     const L: [number, number, number, number][] = []; for (let i = 0; i < n; i++) { const t = i / (n - 1), m = i % 2 ? 1 : -1, a = lean * t + m * (0.8 - t * 0.5) * (0.7 + 0.5 * r()), out = m * r() * (0.3 - 0.2 * t) * Q, px = cx + Math.sin(lean) * tall * t + out, py = y0 - tall * t - Math.abs(out) * 0.45; L.push([px, py, i === n - 1 ? lean : a, len * Q * (0.65 + 0.6 * r()) * (1 - 0.12 * t)]) }
     L.forEach((q, i) => dab(g, r, shape, q[0], q[1], q[2], q[3], 0.62 + 0.3 * i / n + 0.12 * (r() - 0.5))); g.restore() })
+}
+/** One orchard leaf with its stalk at 0,0: w is half width over length, tip how long the point is drawn out. */
+function blade(g: G, r: R, x: number, y: number, rot: number, len: number, w: number, tip: number, tone: number) {
+  const tx = (r() - 0.5) * 1.5, ty = (r() - 0.5) * 1.5, b = (r() - 0.5) * len * 0.16, W = len * w * (0.72 + 0.4 * r()), st = len * 0.14
+  const path = () => { g.beginPath(); g.moveTo(0, -st); g.bezierCurveTo(W * 1.25, -st - len * 0.06, W * 1.3 + b, -len * (0.86 - tip), b, -len); g.bezierCurveTo(-W * 1.3 + b, -len * (0.86 - tip), -W * 1.25, -st - len * 0.06, 0, -st); g.closePath() }
+  g.save(); g.translate(x, y); g.rotate(rot); g.strokeStyle = code(0.4, tx, ty); g.lineWidth = Math.max(2, len * 0.05); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -st * 1.4); g.stroke()
+  g.lineWidth = 3; g.strokeStyle = code(tone * 0.55, tx, ty); path(); g.stroke(); const gr = g.createLinearGradient(0, 0, 0, -len); gr.addColorStop(0, code(tone * 0.76, tx, ty)); gr.addColorStop(0.5, code(tone, tx, ty)); gr.addColorStop(1, code(tone * 1.08, tx, ty)); g.fillStyle = gr; g.fill()
+  g.save(); g.clip(); g.fillStyle = code(tone * 0.84, tx - 0.4, ty); g.globalAlpha = 0.6; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(b * 0.4, -len * 0.5, b, -len); g.lineTo(len, -len); g.lineTo(len, 0); g.fill(); g.restore()
+  g.strokeStyle = code(Math.min(1, tone * 1.25), tx, ty); g.lineWidth = Math.max(1.5, len * 0.022); g.beginPath(); g.moveTo(0, -st); g.quadraticCurveTo(b * 0.4, -len * 0.5, b * 0.9, -len * 0.9); g.stroke(); g.restore()
+}
+/** A leaf with rounded fingers, like a fig's. */
+function hand(g: G, r: R, x: number, y: number, rot: number, len: number, tone: number) {
+  const tx = (r() - 0.5) * 1.4, ty = (r() - 0.5) * 1.4; g.save(); g.translate(x, y); g.rotate(rot); g.strokeStyle = code(0.5, tx, ty); g.lineWidth = len * 0.05; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -len * 0.3); g.stroke(); g.translate(0, -len * 0.3)
+  for (const [c, k] of [[code(tone * 0.55, tx, ty), 1.05], [code(tone, tx, ty), 1]] as const) { g.fillStyle = c; for (const [a, l, w] of [[-1.75, 0.36, 0.13], [1.75, 0.36, 0.13], [-0.85, 0.58, 0.14], [0.85, 0.58, 0.14], [0, 0.7, 0.16]]) { g.save(); g.rotate(a); g.beginPath(); g.moveTo(-len * 0.07, len * 0.04); g.bezierCurveTo(-len * w * 0.7 * k, -len * l * 0.4, -len * w * 1.5 * k, -len * l * k, 0, -len * l * k); g.bezierCurveTo(len * w * 1.5 * k, -len * l * k, len * w * 0.7 * k, -len * l * 0.4, len * 0.07, len * 0.04); g.fill(); g.restore() } }
+  g.strokeStyle = code(Math.min(1, tone * 1.28), tx, ty); g.lineWidth = Math.max(1.5, len * 0.018); for (const [a, l] of [[-0.85, 0.5], [0.85, 0.5], [0, 0.62], [-1.75, 0.28], [1.75, 0.28]]) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(a) * len * l, -Math.cos(a) * len * l); g.stroke() }
+  g.restore()
+}
+/** Four twigs with their leaves set one by one along the stem. */
+function twigs(g: G, r: R, o: { n: number; len: number; w: number; tip?: number; /** 0 stands up along the twig, 1.5 square to it, more hangs back */ out: number; thorns?: boolean; leaflets?: number; hand?: boolean }) {
+  quarters(g, (cx, y0, Q, k) => { const lean = [0.05, 0.3, -0.12, -0.32][k], tall = Q * (o.hand ? 0.42 : [0.7, 0.74, 0.62, 0.72][k]), at = (t: number): [number, number, number] => { const a = lean * (0.4 + t); return [cx + Math.sin(a) * tall * t, y0 - Math.cos(a) * tall * t, a] }
+    g.strokeStyle = code(0.34, 0, 0); g.lineCap = 'round'; for (let i = 0; i < 8; i++) { const [x, y] = at(i / 8), [X, Y] = at((i + 1) / 8); g.lineWidth = Q * 0.024 * (1.2 - i / 10); g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke() }
+    if (o.thorns) for (let i = 0; i < 6; i++) { const [x, y, a] = at(0.12 + i * 0.14), m = i % 2 ? 1 : -1; g.lineWidth = Q * 0.013; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * m * Q * 0.12, y - Q * 0.05); g.stroke() }
+    const N = o.n + (k & 1), L: [number, number, number, number, number][] = []
+    for (let i = 0; i < N; i++) { const t = 0.1 + 0.9 * i / (N - 1), [x, y, a] = at(t), last = i === N - 1, m = i % 2 ? 1 : -1; L.push([x, y, last ? a : a + m * o.out * (1.05 - 0.35 * t) * (0.6 + 0.8 * r()), o.len * Q * (0.78 + 0.4 * r()) * (last ? 1 : 1.05 - 0.2 * t), 0.58 + 0.3 * r()]) }
+    for (const j of L.map((_, i) => i).sort(() => r() - 0.5)) { const [x, y, a, l, v] = L[j]
+      if (o.hand) hand(g, r, x, y, a, l, v)
+      else if (o.leaflets) { const n = o.leaflets; g.strokeStyle = code(0.45, 0, 0); g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * l * 0.8, y - Math.cos(a) * l * 0.8); g.stroke(); for (let q = 0; q <= n * 2; q++) { const u = q === n * 2 ? 0.78 : 0.24 + 0.5 * Math.floor(q / 2) / Math.max(1, n - 1), m = q % 2 ? 1 : -1; blade(g, r, x + Math.sin(a) * l * u, y - Math.cos(a) * l * u, q === n * 2 ? a : a + m * 1.05, l * 0.36, o.w, o.tip ?? 0.1, v + 0.1 * (r() - 0.5)) } }
+      else blade(g, r, x, y, a, l, o.w, o.tip ?? 0.1, v) } })
 }
 /** Tiling thatch of the same leaves, for the hull that shows between sprays. */
 function thatch(g: G, r: R, shape: string, len: number, n: number) {

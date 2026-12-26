@@ -145,3 +145,9 @@ Bark got a faint moonlit floor of its own at night, so the giant trunks do not s
 Capped bump and a weaker rim end the white flecks on the giants' bark; moss keeps one soft edge instead of crumbs; the ridges on pale trunks are a quarter as strong; saplings, seed heads and stems are darker. Blind pairs: 4 of 5 (one high, two medium, one low; the loss was low, "practically the same"). Day unchanged. Saplings were darkened a touch more afterwards, not judged.
 
 White and pale petals read as cool cream at night instead of violet (material.ts), checked by eye.
+
+## Fruit trees and bushes
+`fruit.ts` holds 17 kinds: plum and pear (new shapes), cherry, damson, quince, fig, medlar, apricot, russet, walnut, mulberry; bushes sloe, rosehip, raspberry, redcurrant, gooseberry, elderberry. Grape is not built. Each has a growth form (`forms.ts`: vase, spire, tiers, skirt, thicket, briar, canes), its own leaf (`paint.ts`, six `twig…` layers), bark, tint, and `hold`: how its fruit hangs. gather's `orchard.ts` draws them, `wild.ts` plants them: an old orchard west of home (x -77..-41, z 101..134) with a hedge on its far side, the rest about the valley.
+- Trees are shaken (5 pieces), bushes picked (4), both ripe again next day; tested for seven kinds. Saplings and blossom come from the same entry; seen for plum, cherry, rose and quince.
+- Blind judge, first version against the old trees: new plum (medium) and pear (high) taken. Naming 12 plants without help: 9 right at first guess, rose at second, sloe and walnut missed. Fruit hanging, leaflets and canes were changed afterwards and have not been judged again. No real photographs: the picture site refused us.
+- Cost on high, whole game: orchard view 2.44M (was 2.39M), hedge 2.46M (2.31M), garden 2.40M (unchanged). Near level 2,000 to 7,500 triangles a tree, middle 1,100 to 3,000, far 190.

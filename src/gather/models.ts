@@ -6,6 +6,7 @@ import { loaf, sack, sheaf } from './grain.ts'
 import { moonMelon, primrose } from './dusk.ts'
 import { meadowModels } from './meadowmodels.ts'
 import { cherryItem, honeyItem, teaItem } from './cups.ts'
+import { fruitGeometry, NEW_FRUIT } from '../bake/fruit.ts'
 import { gemMat, goldMat, hanging, plantMat, plantWindMat } from './materials.ts'
 
 const G1 = C('#6fa53c'), G2 = C('#a9cf5a'), DG = C('#3f7a3a'), STEM = C('#7fa648'), BARK = C('#6b4a30'), BARK2 = C('#a07a52')
@@ -370,6 +371,9 @@ const parts = new Map<string, Part[]>()
 export function itemParts(id: string, lod: 0 | 1 | 2 | 3 = 0): Part[] {
   const b = baseId(id), key = `${id}:${lod}`; let r = parts.get(key); if (r) return r
   if (isPerfect(id)) { r = itemParts(b, lod).map(p => ({ geo: p.geo, mat: p.mat === plantMat ? goldMat : p.mat })); parts.set(key, r); return r }
+  if (NEW_FRUIT.includes(b)) { let geo = fruitGeometry(b, [1, 0.42, 0.16, 0.05][lod]); const most = [1e9, 900, 260, 60][lod] * 3 // strings and plates of beads are hung by the hundred
+    for (let e = [0, 0.025, 0.045, 0.09][lod]; lod && geo.index!.count > most && e < 0.3; e *= 1.35) geo = coarse([{ geo: fruitGeometry(b, [1, 0.42, 0.16, 0.05][lod]), m: new THREE.Matrix4() }], e)
+    geo.name = key; r = [{ geo, mat: plantMat, wind: plantWindMat }]; parts.set(key, r); return r }
   const d = [1, 0.42, 0.16, 0.05][lod], s = new Sculpt(d), j = new Sculpt([1, 0.5, 0.3, 0.16][lod]); BUILD[b](s, j); (s.pos.length ? s : j).fit(1, s.pos.length ? [j] : []); r = []
   if (s.pos.length) r.push({ geo: s.geometry(), mat: plantMat, wind: plantWindMat }); if (j.pos.length) r.push({ geo: j.geometry(), mat: gemMat })
   if (lod > 1) for (const p of r) if (p.geo.index!.count > (lod === 2 ? 7500 : 900)) { const g = coarse([{ geo: p.geo, m: new THREE.Matrix4() }], lod === 2 ? 0.03 : 0.075); p.geo.dispose(); p.geo = g } // husks and bells keep far too much when only their curves are thinned

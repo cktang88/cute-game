@@ -1,7 +1,9 @@
 /** Growth forms: what a tree's life did to its outline. Leaf plates are composed first, with sky between them, and the limbs then grow to reach them. */
 import type { V } from './geo.ts'
 import type { Mass } from './crown.ts'
-export type Form = 'tall' | 'lean' | 'split' | 'open' | 'umbrella' | 'low'
+export type Form = 'tall' | 'lean' | 'split' | 'open' | 'umbrella' | 'low' | FruitForm
+/** Pruned and hedge-grown shapes, used by fruit.ts. */
+export type FruitForm = 'vase' | 'spire' | 'tiers' | 'thicket' | 'briar' | 'skirt' | 'canes'
 export interface Shape { /** where the trunk forks, share of the height */ clear: number; big: Mass[]; /** main limbs */ forks: number; /** how far the trunk goes with its crown, 0..1 */ bend: number }
 /** x and z in crown half widths, y in tree heights, radius in crown half widths. */
 type Plate = [x: number, y: number, z: number, r: number, q: number]
@@ -19,6 +21,20 @@ const FORMS: Record<Form, { clear: number; forks: number; bend: number; plates: 
   umbrella: { clear: 0.5, forks: 4, bend: 0.3, plates: [[0, 0.87, 0, 0.57, 0.46], [0.6, 0.81, 0.1, 0.42, 0.42], [-0.58, 0.79, 0.2, 0.43, 0.42], [0.05, 0.79, 0.62, 0.39, 0.42], [0, 0.77, -0.6, 0.39, 0.42], [-0.18, 0.98, 0, 0.34, 0.52], [1, 0.73, 0, 0.23, 0.4]] },
   // a low lopsided dome, heavy on one side
   low: { clear: 0.27, forks: 3, bend: 0.35, plates: [[0.3, 0.68, 0, 0.5, 0.8], [0.82, 0.52, 0.15, 0.33, 0.62], [-0.36, 0.58, 0.18, 0.37, 0.7], [-0.76, 0.46, 0, 0.23, 0.55], [0, 0.52, -0.54, 0.33, 0.62], [0.1, 0.86, 0.1, 0.27, 0.8]] },
+  // plum: limbs rise from a short trunk and open like a vase, each with its own head and sky in the middle
+  vase: { clear: 0.2, forks: 4, bend: 0.12, plates: [[0.56, 0.7, 0.12, 0.36, 0.8], [-0.46, 0.8, 0.24, 0.35, 0.9], [0.04, 0.68, -0.58, 0.34, 0.8], [0.1, 0.58, 0.64, 0.3, 0.66], [0.3, 0.95, -0.1, 0.25, 0.95], [0.86, 0.5, -0.16, 0.23, 0.6], [-0.86, 0.56, -0.08, 0.26, 0.6]] },
+  // pear: a straight leader with short boughs that turn up, narrow and ragged to the tip
+  spire: { clear: 0.2, forks: 4, bend: 0.1, plates: [[0.42, 0.4, 0.2, 0.42, 0.42], [-0.46, 0.45, -0.1, 0.42, 0.42], [0.02, 0.5, 0.4, 0.38, 0.45], [0.06, 0.52, -0.42, 0.38, 0.45], [0.2, 0.68, 0.1, 0.42, 0.5], [-0.24, 0.72, -0.06, 0.36, 0.5], [0, 0.86, 0.02, 0.32, 0.6], [0.06, 1, 0, 0.17, 0.95]] },
+  // cherry: storeys of level boughs round a leader, with sky between them
+  tiers: { clear: 0.24, forks: 4, bend: 0.1, plates: [[0.66, 0.42, 0.1, 0.36, 0.42], [-0.44, 0.45, 0.52, 0.36, 0.42], [-0.3, 0.4, -0.62, 0.35, 0.42], [-0.44, 0.66, -0.2, 0.33, 0.42], [0.2, 0.69, 0.44, 0.33, 0.42], [0.36, 0.64, -0.38, 0.3, 0.42], [0.12, 0.86, 0, 0.32, 0.5], [0, 1, 0.04, 0.17, 0.8]] },
+  // blackthorn: many stems, a dense uneven bank
+  thicket: { clear: 0.05, forks: 7, bend: 0, plates: [[0.1, 0.6, 0, 0.5, 0.8], [0.62, 0.48, 0.12, 0.4, 0.8], [-0.6, 0.52, -0.1, 0.42, 0.8], [0.2, 0.36, 0.56, 0.36, 0.7], [-0.1, 0.36, -0.58, 0.36, 0.7], [-0.3, 0.84, 0.1, 0.27, 0.9], [0.44, 0.78, -0.12, 0.24, 0.9]] },
+  // wild rose: canes arch up and over and hang their tips
+  briar: { clear: 0.05, forks: 8, bend: 0, plates: [[0.04, 0.78, 0, 0.26, 0.6], [0.42, 0.84, 0.1, 0.22, 0.5], [0.74, 0.66, 0.16, 0.2, 0.6], [0.94, 0.42, 0.2, 0.17, 0.8], [-0.4, 0.8, 0.2, 0.22, 0.5], [-0.72, 0.6, 0.16, 0.2, 0.6], [-0.92, 0.36, 0.1, 0.16, 0.8], [0.12, 0.7, 0.5, 0.22, 0.55], [0.16, 0.46, 0.76, 0.18, 0.7], [-0.06, 0.7, -0.52, 0.22, 0.55], [-0.1, 0.44, -0.78, 0.18, 0.7]] },
+  // medlar, quince, mulberry: wider than high, boughs bent down until the leaves brush the grass
+  skirt: { clear: 0.24, forks: 5, bend: 0.4, plates: [[0, 0.8, 0, 0.48, 0.7], [0.5, 0.66, 0.1, 0.38, 0.7], [0.86, 0.4, 0.16, 0.27, 0.8], [-0.46, 0.68, 0.24, 0.38, 0.7], [-0.84, 0.44, 0.2, 0.26, 0.8], [0.12, 0.6, 0.62, 0.35, 0.7], [-0.1, 0.62, -0.62, 0.35, 0.7], [0.3, 0.38, -0.82, 0.24, 0.8]] },
+  // raspberry: a stand of separate upright canes, each nodding at the tip
+  canes: { clear: 0.03, forks: 8, bend: 0, plates: [[0.1, 0.88, 0, 0.2, 1.3], [0.12, 0.5, 0.06, 0.2, 1.4], [0.56, 0.74, 0.1, 0.18, 1.3], [0.5, 0.4, 0.14, 0.18, 1.3], [0.94, 0.6, -0.1, 0.17, 1.2], [-0.42, 0.84, 0.14, 0.19, 1.3], [-0.4, 0.44, 0.1, 0.18, 1.3], [-0.88, 0.64, 0, 0.17, 1.2], [0.24, 0.62, 0.52, 0.18, 1.2], [-0.1, 0.6, -0.54, 0.18, 1.2], [0.6, 0.42, -0.5, 0.16, 1.1]] },
 }
 export function shapeForm(form: Form, h: number, w: number, r: () => number): Shape {
   const f = FORMS[form], j = (a: number) => (r() - 0.5) * a, turn = r() * 6.283, c = Math.cos(turn), s = Math.sin(turn), at = (x: number, y: number, z: number): V => [(x * c - z * s) * w, y * h, (x * s + z * c) * w]
