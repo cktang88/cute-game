@@ -39,6 +39,7 @@ import { cafeSystems } from './cafe/index.ts'
 import { bakeSystems } from './bake/index.ts'
 import { playSystems } from './play/index.ts'
 import { snowmanSystems } from './snowman/index.ts'
+import { throughSystems } from './through/index.ts'
 import { fishSystems } from './fish/index.ts'
 import { travelSystems } from './travel/index.ts'
 import { uiSystems, createUi, createAudio, saveWithWarning } from './ui/index.ts'
@@ -88,7 +89,7 @@ async function boot() {
   valley.setup(events, save, () => ctx.clock.day); leads.setup(events, save); leads.clock = () => ({ day: Math.floor(ctx.clock.day), hour: ctx.clock.hour })
   save.slice('clock', { save: () => ({ h: ctx.clock.hour, d: ctx.clock.day }), load: d => { ctx.clock.hour = d.h; ctx.clock.day = d.d } })
 
-  const systems: System[] = [...worldSystems, ...floraSystems, ...critterSystems, trampleSystem, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, ...cafeSystems, ...bakeSystems, ...fishSystems, ...playSystems, callsSystem, ...snowmanSystems, ...travelSystems, interactSystem, ...uiSystems]
+  const systems: System[] = [...worldSystems, ...floraSystems, ...throughSystems, ...critterSystems, trampleSystem, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, ...cafeSystems, ...bakeSystems, ...fishSystems, ...playSystems, callsSystem, ...snowmanSystems, ...travelSystems, interactSystem, ...uiSystems]
   loading?.plan([...systems.map(s => s.name), 'lod'])
   for (const s of systems) {
     await loading?.before(s.name); const t = performance.now()
