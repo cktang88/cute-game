@@ -6,7 +6,8 @@ import { floorMat, wallMat } from './surfaces.ts'
 import { openingsOn, sideOrigin, SIDES, type Room, type Side } from './plan.ts'
 import { LID, LID2, casing, doorLeaf, glazing, outline, reveal, type Look } from './shell.ts'
 export const TX = 160, TR = 3.1, STEPS = 19, STOVE = 310
-const FROM = 38 * Math.PI / 180, TURN = 11.7 * Math.PI / 180, RISE = 0.222
+const FROM = 38 * Math.PI / 180, RISE = 0.222
+export const TURN = 11.7 * Math.PI / 180
 /** Angles go from the door (south) over east. */
 export const stepAt = (i: number) => ({ a: FROM + i * TURN, y: (i + 1) * RISE })
 const WHITE: Surf = { c: '#f3ede0', c2: '#e5dcc8', r: 0.95, l: 'patina' }, SEA: Surf = { c: '#8db0ab', c2: '#6b928f', r: 0.55, l: 'paint' }, FRAME: Surf = { c: '#f1ead9', c2: '#ddd3bd', r: 0.5, l: 'paint' }, OAK = WOODS.oak, DEEP = 0.52

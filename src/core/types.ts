@@ -99,7 +99,7 @@ export interface CritterLook {
   base: string; belly: string; accent: string; eyes: string
   /** 0.8 .. 1.2 */ size: number
   /** 0 .. 1 */ fluff: number
-  hat?: string; scarf?: string; necklace?: string; glasses?: string; bag?: string; /** the keepers' own clothes: oilskin, compass, shawl, apron, blanket (src/critters/garb.ts) */ coat?: string
+  hat?: string; scarf?: string; necklace?: string; /** jewelry, one piece for each place (src/shop/jewelry): always a new array, never the old one changed */ jewels?: string[]; glasses?: string; bag?: string; /** the keepers' own clothes: oilskin, compass, shawl, apron, blanket (src/critters/garb.ts) */ coat?: string
   /** 'patchwork' umbrella or 'leaf'; a species default when unset */ glider?: string
 }
 /** A posable critter body (player and villagers alike). */

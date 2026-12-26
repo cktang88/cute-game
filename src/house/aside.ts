@@ -3,6 +3,7 @@ import type * as THREE from 'three'
 import { ROOMS, SIDES, STAIR, openingsOn, owned, room, sideOrigin, type Side, type ZoneId } from './plan.ts'
 import { HU } from './mats.ts'
 import { TRUNK } from './shell.ts'
+import { STEPS, TR, TURN, TX, stepAt } from './round.ts'
 import { decor } from './decorate.ts'
 import { furn, home } from './home.ts'
 interface Leaf { ax: number; az: number; bx: number; bz: number; h: number; k: number; to: number }
@@ -26,6 +27,7 @@ function hidden(c: THREE.Vector3, f: THREE.Vector3, zone: ZoneId, style: string)
       if (hit = crosses(c, tx, ty, tz, end, p.x, k.kind === 'ceiling' ? p.y - k.size[1] : p.y, p.z, p.r, k.size[0], k.size[1], k.size[2])) break }
     if (!hit && zone === 'cellar') { const r = room('cellar'); for (let j = 0; j < 6 && !hit; j++) hit = crosses(c, tx, ty, tz, end, r.x0 + (r.x1 - r.x0) * (j % 3 + 1) / 4, 0, j < 3 ? r.z0 : r.z1, 0, 0.4, 1.6, 0.5) }
     if (!hit && style === 'hollow' && zone === 'main') hit = crosses(c, tx, ty, tz, end, TRUNK.x, 0, TRUNK.z, 0, TRUNK.r * 2, 5, TRUNK.r * 2) || crosses(c, tx, ty, tz, end, TRUNK.x, 2.2, TRUNK.z, 0, 1.8, 3, 1.8)
+    if (!hit && zone === 'lighthouse') for (let i = 0; i < STEPS && !hit; i++) { const { a, y } = stepAt(i); hit = crosses(c, tx, ty, tz, end, TX + Math.sin(a) * (TR - 0.36), y - 0.21, Math.cos(a) * (TR - 0.36), a, TURN * (TR - 0.4) + 0.05, 0.21, 0.8) }
     if (hit) n++ }
   return n > 1 ? 1 : 0
 }

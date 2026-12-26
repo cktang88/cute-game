@@ -28,3 +28,5 @@
 @media (pointer: coarse) { .carried .fish-hud { bottom: 152px } }
 @media (pointer: coarse) and (max-height: 480px) { .carried .fish-hud { bottom: 116px } }
 @media (pointer: fine) and (max-width: 1500px) { .carried .fish-hud { bottom: 150px } }
+/* the key they reeled with is still down or still being tapped */
+.fish-do .btn { transition: opacity .2s } .fish-do.not-yet .btn { opacity: .45 }

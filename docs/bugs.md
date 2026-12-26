@@ -30,6 +30,8 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T22 | The picture stays blurred for a while after a talk, on test pages only: the blur faded by drawn pictures, not by the game's time | talk to Pell or Hobday, close, step on, take a picture | 3 | wide country | fixed: fades by the game's time |
 | T23 | The camera is taken without a key: on first arrival at every place with work to do, and again after 90 s without progress | walk up to the waterwheel and stand still | 2 | landmarks | fixed: a card says what is to be done and V shows it; a step or a turn of the view ends the picture (`tools/lenstest.mjs`) |
 | T23 | If the card loses its context (sleep, driver restart, too little memory) and gets it back, the ground, walls and light stay black: what was baked on the card is not baked again | `renderer.forceContextLoss()`, then `forceContextRestore()` | 2 | wide country | fixed: saved at that moment and the page starts anew, same place, no title; twice in three minutes one quality step lower (`core/lost.ts`, `tools/losttest.mjs`) |
+| T24 | Closing the mirror starts the page anew, in every new game: the recovery for a lost picture took the mirror's own canvas for the game's | new game, choose a look, close | 1 | the café | fixed: only the game's own canvas counts (`tools/losttest.mjs mirror`) |
+| T25 | A game closed inside the tearoom or the lighthouse opens again at home, up to 480 m away | go into the lighthouse, reload | 2 | critters | fixed: it opens in front of that door (`src/core/doorstep.ts`, `tools/doorsteptest.mjs`) |
 
 ## Gathering
 

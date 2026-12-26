@@ -1,3 +1,4 @@
+import { doorstep } from '../core/doorstep.ts'
 import { late } from '../core/interact.ts'
 import { dragger, paw, press, softAt } from './tread.ts'
 import { devMove } from '../core/dev.ts'
@@ -249,7 +250,7 @@ export function createPlayer(ctx: Ctx): Player {
 }
 export const playerSystem: System = {
   name: 'player',
-  setup(ctx) { ctx.save.slice('player', { save: () => ({ look: ctx.player.look, ...(ctx.player as Player).place, in: ctx.space.id }), load: d => { if (d.in === 'world' && Number.isFinite(d.x + d.z)) { ctx.player.teleport(d.x, d.z, d.yaw); if (Number.isFinite(d.y)) { const y = ctx.space.groundAt(d.x, d.z, d.y + 0.5) /* under a deck or a bridge, not on it */; if (Number.isFinite(y)) ctx.player.position.y = y } } if (d.look) { chosen.look = true; ctx.player.setLook(d.look) } /* last: a look that fails must not cost the place */ } }) },
+  setup(ctx) { ctx.events.on('space', () => { doorstep.at = null }); ctx.save.slice('player', { save: () => ({ look: ctx.player.look, ...(ctx.player as Player).place, in: ctx.space.id, ...(ctx.space.id !== 'world' && doorstep.at ? { out: doorstep.at } : {}) }), load: d => { if (d.in !== 'world' && d.out && Number.isFinite(d.out.x + d.out.z)) ctx.player.teleport(d.out.x, d.out.z, d.out.yaw); if (d.in === 'world' && Number.isFinite(d.x + d.z)) { ctx.player.teleport(d.x, d.z, d.yaw); if (Number.isFinite(d.y)) { const y = ctx.space.groundAt(d.x, d.z, d.y + 0.5) /* under a deck or a bridge, not on it */; if (Number.isFinite(y)) ctx.player.position.y = y } } if (d.look) { chosen.look = true; ctx.player.setLook(d.look) } /* last: a look that fails must not cost the place */ } }) },
   update(ctx, dt) { const p = ctx.player as Player; p.tick(dt); (ctx.cam as Cam).update(dt, p.near) },
 }
 /** Whether this save already has a look of its own. */
