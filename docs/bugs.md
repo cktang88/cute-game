@@ -11,6 +11,8 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T3 | A bench by the aqueduct can only be read, never sat on; the same nearly so at the gorge ("Sit on the left") and for the stool at the postal chess | Walk round the bench, look at what E offers | 2 | explore | fixed: read from behind, sit from the front; `tools/reachable.mjs` asks this of everything |
 | T4 | On a phone the last half minute is lost: the page is dropped without the event the game saves on | Play, switch to another app, let the phone close the page | 1 | core | fixed: it also saves whenever the page is hidden (found by gather, `tools/seams.mjs` has it) |
 | T5 | The character walks and runs backwards, and hangs upside down under the balloon, in the boat, on anything that carries it | New game, close the mirror (the house is north, which is all it takes), walk ahead; or change any look while facing north | 1 | critters | fixed in `rig.ts`: a new body kept its turn as a quaternion, which gave x and z half a turn. Every earlier test asked where the game thinks the body faces; `tools/facing.mjs` now asks where it is drawn |
+| T6 | What a neighbour gives at the end of a part of their story never comes, though the part is over: twelve keepsakes, filigree, and the circlet without which the third order cannot be made; also the pay for an evening order and Ansel's 200 | Talk until the last line, close the page there, open it again | 1 | shop | fixed: a promise is saved with the game and kept on loading; old saves get back the forms and patterns, not the keepsakes, since those may have been given away. `tools/promisetest.mjs` |
+| T7 | A reload while something carries you puts you wherever that was: on the lake, under the balloon, on the upper floor of the Old Mother instead of at Teasel's door. Anybody saved under a deck or a bridge comes back on top of it | Reload in the boat, or on a Tuesday visit | 2 | critters | fixed: the height is saved, and on a ride the place where one got on; `tools/seams.mjs way=reload` |
 
 ## Gathering
 
@@ -117,3 +119,17 @@ Wagon from all sixteen bells, balloon, hold B and the map, with real keys on an 
 | W4 | Dorrit's search begins her talk with somebody riding away in the wagon, and hold B is refused because of it | Empty save, ride within the first two minutes | 2 | shop (`hail.ts`: state `sit` is also what a ride reports) | open, told them with a fix |
 | W5 | The openings of the works do not ask either whether you are riding (`quiet()` in `works.ts`) | Read, not seen | 2 | shop | open |
 
+## Works, puzzles and the map (explore)
+
+Every work and puzzle was played with the real E key and disturbed at each step: Esc, M, B held, walking off, midnight, save and load (`tools/halfway.mjs`); then the restless player (`tools/breaks.mjs`).
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| E1 | A lookout's railing can be jumped over with a plain jump | Run and jump at the rail | 1 | explore, critters | fixed, `tools/everyrail.mjs` tries every length |
+| E2 | A framed shot goes on indoors, or waits outside and takes the camera when one comes back | Go home during a shot | 2 | explore | fixed, `tools/breaks.mjs` |
+| E3 | The bell says that it wants the tuning fork, but nothing guides to it if nobody had asked for the bell yet | Hang the bell before talking to anyone | 2 | explore | fixed, `tools/halfway.mjs bell,bell-note` |
+| E4 | With `?wide`, whatever one walks beyond 512 m is marked at the edge of the map | Walk to the sea after the country grew | 2 | explore | fixed; what an older save had seen, and its pins, move with the land, `tools/breaks.mjs` |
+| E5 | Wild trout leap beside the float and look like one's own fish; a dragonfly fills the picture | Wait for a bite | 3 | explore | changed, by reading; not tried while fishing |
+| E6 | The great light once did not take the key while three tests ran at once | Not repeated in later runs | ? | explore | open |
+
+By design: the frogs, the Listening Stones and the crystals begin their tune again after a reload. All three can still be finished.

@@ -51,7 +51,7 @@ const CATCH: Record<string, string> = { tilly: 'I came to see you.', osric: 'Goo
 async function ask(b: Body) { const k = b.v.id, C = CALLS[k]; await speak(c, b, C.ask); A().open.push(k); A().day = today(c); c.ui.toast(C.note, { title: `For ${b.v.name}`, icon: 'jewelry' }); leave(); c.save.write() }
 async function given(b: Body, id: string): Promise<Last> {
   const k = b.v.id, C = CALLS[k], p = decode(id)!, to = C.to ?? k, pay = Math.min(150, c.items.get(id).value) + 60; A().open = A().open.filter(x => x !== k); A().done.push(k); A().lit.push(p.stones[0]); person(to).gifts.push(id); gone(id, to, pay); if (!C.to) wearIt(b, id)
-  void b.rig?.act('cheer'); warm(k, 8); await speak(c, b, C.yes.slice(0, -1)); c.inventory.petals += pay; c.audio.play('coin'); if (C.to) wearIt(body(C.to), id)
+  void b.rig?.act('cheer'); warm(k, 8); S.due = { petals: pay }; await speak(c, b, C.yes.slice(0, -1)); S.due = undefined; c.inventory.petals += pay; c.audio.play('coin'); if (C.to) wearIt(body(C.to), id)
   c.ui.toast(A().done.length < ORDER.length ? 'Somebody has hung a lantern over the stall.' : 'That is eleven lanterns over the stall.', { icon: 'home', kind: 'good' }); hang(); c.save.write(); return { line: C.yes[C.yes.length - 1], n: C.yes.length - 1 }
 }
 
