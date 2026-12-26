@@ -13,7 +13,7 @@ const cl = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, V = (x: number, y
 const TAN = C('#bd9166'), BACK = C('#7d5f47'), RUSSET = C('#c98a58'), CREAM = C('#fff0da'), BLUSH = C('#f2a08a'), INK = C('#2b1a1c'), NOSE = C('#a9605a'), MOUTH = C('#5c3029'), INNER = C('#e9a08c')
 type Paint = (x: number, y: number, z: number, T: THREE.Color) => number
 /** A piece with hair on it: real colours, and how long the hair is (returned by `paint`). */
-function coat(parts: Part[], cell: number, paint: Paint) {
+export function coat(parts: Part[], cell: number, paint: Paint) {
   const f = new Field(parts), m = f.mesh(cell), P = [...m.position], N: number[] = [], K: number[] = [], L: number[] = [], n = [0, 0, 0], T = new THREE.Color()
   for (let i = 0; i < P.length; i += 3) { f.grad(P[i], P[i + 1], P[i + 2], n); N.push(n[0], n[1], n[2]); L.push(paint(P[i], P[i + 1], P[i + 2], T)); K.push(T.r, T.g, T.b) }
   const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['color', K, 3], ['aLen', L, 1]] as const) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex([...m.index]); return g
@@ -46,7 +46,7 @@ function make(low: boolean) {
   return { hips, chest, head, trim, ear: ear(), tail, fore, shank, foot, eye: eyeBall(low), eyeAt: on(eyeXY[0], eyeXY[1], -0.0215) }
 }
 /** Short dense hair in a few shells, ticked with dark like a real hare's; from afar only its colour is left. */
-const hair = () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }); m.onBeforeCompile = s => {
+export const hair = () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }); m.onBeforeCompile = s => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLen, aS; varying float vS, vLen; varying vec3 vO;').replace('#include <begin_vertex>', 'vS = aS; vLen = aLen; vO = position; /* below 0: no hair is drawn over this one, so it wears the outer colour itself */ vec3 transformed = position + normal * aLen * abs(aS); transformed.y -= aLen * aS * aS * .25;')
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vS, vLen; varying vec3 vO;\n' + NOISE)
     .replace('#include <color_fragment>', `#include <color_fragment>
@@ -54,10 +54,10 @@ const hair = () => { const m = new THREE.MeshStandardMaterial({ vertexColors: tr
       float lum = dot(diffuseColor.rgb, vec3(.3, .6, .1)), tick = smoothstep(.5, .72, n3(vO * vec3(130., 60., 130.) + 9.)) * smoothstep(.03, .1, lum) * smoothstep(.75, .4, lum) * smoothstep(.006, .012, vLen);
       diffuseColor.rgb *= mix(.6, 1.08, smoothstep(0., .85, abs(vS))) * (.9 + .2 * lock); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.5, .42, .4), tick * .55 * (1. - .6 * far));`)
     .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1.1, .9, .72) * (.05 + .34 * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 2.4));') }; m.customProgramCacheKey = () => 'harehair2'; return m }
-const bare = () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRough; varying float vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = aRough;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vR;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vR;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .72, .55) * .1;') }; m.customProgramCacheKey = () => 'harebare1'; return m }
+export const bare = () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRough; varying float vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = aRough;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vR;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vR;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .72, .55) * .1;') }; m.customProgramCacheKey = () => 'harebare1'; return m }
 
 /** The frogs' eye with half the amber: a hare with yellow eyes is a stare. */
-const darkEye = () => { const m = damp('eye'), f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('warm * .95)', 'warm * .42)') }; m.customProgramCacheKey = () => 'hareeye1'; return m }
+export const darkEye = () => { const m = damp('eye'), f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('warm * .95)', 'warm * .42)') }; m.customProgramCacheKey = () => 'hareeye1'; return m }
 
 /** How one stands. Everything eases, so set it and let it come. */
 export interface Pose {

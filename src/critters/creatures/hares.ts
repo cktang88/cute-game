@@ -19,10 +19,14 @@ export interface Hare { name: string; mode: Mode; x: number; z: number; yaw: num
 export interface HareOptions { x: number; z: number; /** how far from there they live and run */ r: number; count?: number; /** places nobody may run to */ keep?: (x: number, z: number) => boolean }
 const cl = THREE.MathUtils.clamp, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), NOTICE = 15, OFF = 6.5, TOP = 12, LEGS = 5
 
+/** Whether something stands at x, z, or water lies there, for anything that lives within r of o. */
+export function obstacles(ctx: Ctx, o: { x: number; z: number; r: number; keep?: (x: number, z: number) => boolean }) {
+  const near = [...ctx.spaces.world.colliders].filter(c => Math.hypot(c.x - o.x, c.z - o.z) < o.r + 30)
+  return (x: number, z: number) => { if (waterAt(x, z) > heightAt(x, z) - 0.05 || o.keep?.(x, z)) return true; for (const c of near) { if (c.y1 !== undefined && c.y1 < heightAt(x, z) + 0.2) continue; if (c.kind === 'circle') { if (Math.hypot(x - c.x, z - c.z) < c.r + 0.35) return true } else { const a = c.yaw ?? 0, q = Math.cos(a), w = Math.sin(a), X = x - c.x, Z = z - c.z; if (Math.abs(X * q - Z * w) < c.hx + 0.35 && Math.abs(X * w + Z * q) < c.hz + 0.35) return true } } return false }
+}
 export function createHares(ctx: Ctx, o: HareOptions) {
   const n = Math.min(3, o.count ?? 3), W = ctx.spaces.world, P = ctx.player as Player, R = rng(Math.round(o.x * 3 + o.z) + 5), body = hareMeshes(n, ctx.quality === 'low'), at = new THREE.Vector3(); body.group.name = 'hares'
-  const near = [...W.colliders].filter(c => Math.hypot(c.x - o.x, c.z - o.z) < o.r + 30)
-  const solid = (x: number, z: number) => { if (waterAt(x, z) > heightAt(x, z) - 0.05 || o.keep?.(x, z)) return true; for (const c of near) { if (c.y1 !== undefined && c.y1 < heightAt(x, z) + 0.2) continue; if (c.kind === 'circle') { if (Math.hypot(x - c.x, z - c.z) < c.r + 0.35) return true } else { const a = c.yaw ?? 0, q = Math.cos(a), w = Math.sin(a), X = x - c.x, Z = z - c.z; if (Math.abs(X * q - Z * w) < c.hx + 0.35 && Math.abs(X * w + Z * q) < c.hz + 0.35) return true } } return false }
+  const solid = obstacles(ctx, o)
   const clear = (x0: number, z0: number, x1: number, z1: number) => { const m = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.4); for (let i = 1; i <= m; i++) if (solid(x0 + (x1 - x0) * i / m, z0 + (z1 - z0) * i / m)) return false; return true }
   const home = (): [number, number] => { for (let i = 0; i < 60; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * o.r * 0.6, x = o.x + Math.cos(a) * d, z = o.z + Math.sin(a) * d; if (!solid(x, z)) return [x, z] } return [o.x, o.z] }
   const hares: Hare[] = Array.from({ length: n }, (_, i) => { const [x, z] = home(), q = HARES[i], pose = newPose(q.tint); pose.size = q.size; return { name: q.name, mode: 'graze', x, z, yaw: R() * 6.283, speed: 0, gx: x, gz: z, t: R() * 4, legs: 0, angle: 0, seed: R() * 40, idle: 0, pet: 0, rest: 0, pose, sit: 0, low: 0.5, ears: 0.3, wash: 0, leap: 0 } })

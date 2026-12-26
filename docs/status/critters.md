@@ -159,7 +159,6 @@ List: `docs/bugs.md`, "Movement and camera". All of it with simulated keys, mous
 - Event 'down-bell' with `all`: for 14 s every head comes up and turns to the bells on Kite Down, and Thank You walks over to look, no further than the wall if it is in the fold.
 - Unexplained: in two of some ten runs the finest level had more triangles than it should (body 8,108 instead of 5,008). 423 builds in the browser and 1,859 of a similar shape in Node were all alike, and the sheep looked right.
 - The shop's flock is of this breed now. Open: nobody has listened to the sounds in place; the buttons on a touch screen have not been looked at; no fresh judge has seen them.
-- Not begun: skylarks (audio asked for a song, `ctx.audio.play('lark')`).
 
 ## Hares, on the turf round the chalk hare
 - `src/critters/creatures/harebody.ts` (shape, coat, pose), `hares.ts` (mind). Already, Nearly and Quite Soon. Built after a leveret, not a grown hare: grown ones have a gaunt face and a pale ring round a yellow eye, which reads as a glare.
@@ -167,3 +166,17 @@ List: `docs/bugs.md`, "Movement and camera". All of it with simulated keys, mous
 - They come into being when somebody first gets within 136 m with the wide country open. Developer menu: "Hares, on the downs".
 - `node tools/hares.mjs` plays a whole race with the walking keys: settled after 26 s of play, never inside a collider, about 40,000 triangles in 17 meshes for all three near by, 0.04 to 0.16 ms a frame. `node tools/hares.look.mjs <folder>`: poses close to.
 - Not checked: a fresh judge, a small screen, how it goes together with the turf plough of the chalk hare.
+
+## The view: always free to look, and explore's five places
+- **Fault found and mended.** A framed picture (`cam.focus`) that leaves the player the controls let go only when they *walked*; until then the mouse did nothing. A real turn of the view (about 17 degrees) now lets go of it, a nudge does not, and it does not come back by itself; no new one begins for 1.5 s after. Scenes that lock the controls keep their picture. `node tools/lookfree.mjs`. Whether this is what explore's blind player met between the wreck and the pans is likely, not proved: that place shows such a picture for a few seconds, not for thirty.
+- Hero more than half hidden, walking / steering, `tools/narrow.mjs`, one seed, 14 walks each: gully (113, 517) 1% / 0%, foot of the cliff (119, 562) 0% / 0%, wreck (378, 632) 0% / 0%, field west of the lighthouse (145, 552) 0% / 0%. Before, the chalk wall hid the hero at the first two: it was not in the see-through rule. One line in `src/world/wide/chalk.ts`. The fence was not found by name.
+- Still true: beside a wall the front of the picture is often more than 40% filled: wreck about a third of the views, gully and cliff 10 to 19%, Drowned Stair 26 to 34%.
+- Leaps of the lens at the Drowned Stair: the big ones are explore's arrival picture being let go as one sets off, a cut and meant. A smaller one (15 m/s, where the lens began nearer than 1.1 m) was a fault of the camera and is gone.
+- The tool now asks the ground for its height and leaves out water and shadow shapes: the ground's mesh holds every level of detail at once, and rays hit the coarse ones nobody sees.
+- `indoor.mjs`, `comfort-all.mjs`, `gardenview.mjs` pass. No blind player has tried any of it yet.
+
+## Skylarks, in the long grass above the cliffs
+- `src/critters/creatures/larkbody.ts` (shape, feathers, pose), `larks.ts` (mind). Five, round (235, 464). Streaked back, streaks that stop halfway down a pale breast, a crest that goes up when it is interested, white edges to the tail. No line over the eye: that is what makes real ones look cross.
+- They walk and peck. Within 3.4 m of somebody walking or 6.5 m of somebody running one bursts out, goes round and up to 17 to 26 m singing, hangs there 16 to 32 s, comes down with its wings held up, at least 11 m from the player where there is room. One is up about 84% of the day. Stand still and they come to within 1.6 m. At night they sleep as balls in the grass and stay.
+- `node tools/larks.mjs` plays all of that: never in a collider or under the ground, 28,000 triangles in 11 meshes on low (68,000 on high), under 0.1 ms a frame. `node tools/larks.look.mjs <folder>`: close to, and at each level of detail. Developer menu: "Skylarks, above the cliffs".
+- Song: `ctx.audio.play('lark')`, about every 2 s while one is up. Nobody has listened to it in place. In tall grass they are hard to see on the ground, even near. No fresh judge has seen them.
