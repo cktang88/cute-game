@@ -10,6 +10,7 @@
 - **Steady camera** (`calm()` in film/cut.ts, on by default): the short cuts hold almost still (a twentieth of their way; none with reduced motion), and the bar goes from one view to the next by a cut. The sip in the garden still blends through the game's own camera.
 - **Words**: every line in the café says the act first, then the charm.
 - **Sounds**: ice, glass, spoon, beans and sip are the real ones now.
+- **Tart**, same renderer: pressing the rim 508 ms a frame, script 3.4 ms (was 8.7: the whole crust was worked out again every frame, now only the stretch under the paw); the finished tart with 170 cherries 573 ms, script 1.1 ms.
 - **Cost of steaming**, software renderer, 1280x660: 634 ms a frame against about 3560 for the valley; script 1.1 ms.
 - **Not verified**: a real graphics card, a person's hands, touch.
 - The second hostile judge of the six glass drinks also failed all six (4 to 7); its list comes after this.
