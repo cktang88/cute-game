@@ -32,7 +32,7 @@ const TEST = new URLSearchParams(location.search).has('test')
 let W: Wagon, pull: Puller, T: Track | null = null, ctx: Ctx, glow: ReturnType<typeof glows>, halos: Lamp[] = [], bellT = 0, waitT = 0, stuck = 0, roamT = 4, sayT = 0, said = 0, hopFrom = new THREE.Vector3(), side = 1, jolt = 0, lookT = 0, blocked = false, solidOn = false, cam0 = [4.6, 0.26], paid = 0, turnV = 0
 let guest: Body | null = null, guestSaid = false; const guestAt = new THREE.Vector3(), chat = (b: Body, t: string) => bubble(ctx, 'rider', () => guestAt.set(b.pos.x, b.pos.y + 1.25, b.pos.z), t); const PLACE = new THREE.Vector3()
 const A = { x: 0, y: 0, z: 0 }, B = { x: 0, y: 0, z: 0 }, C = { x: 0, y: 0, z: 0 }, seat = new THREE.Vector3(), head = new THREE.Vector3(), tmp = new THREE.Vector3(), near = new THREE.Vector3(), M = new THREE.Matrix4(), fr = new THREE.Frustum(), ball = new THREE.Sphere(new THREE.Vector3(), 3)
-const solid: Collider[] = [{ kind: 'box', x: 0, z: 0, hx: 0.95, hz: 1.85, yaw: 0, y0: 0, y1: 3, noClimb: true }, { kind: 'circle', x: 0, z: 0, r: 0.62, y0: 0, y1: 2, noClimb: true }]
+const solid: Collider[] = [{ kind: 'box', x: 0, z: 0, hx: 0.95, hz: 1.85, yaw: 0, y0: 0, y1: 3, noClimb: true }, /* the animal, and its head */ { kind: 'box', x: 0, z: 0, hx: 0.58, hz: 0.98, yaw: 0, y0: 0, y1: 2, noClimb: true }, { kind: 'circle', x: 0, z: 0, r: 0.46, y0: 0, y1: 2, noClimb: true }]
 export const open = () => ctx.clock.hour >= OPEN && ctx.clock.hour < SHUT
 const speak = (t: string, sec = 0) => { bubble(ctx, 'wagon', () => head, t, sec); pull.talk(true); sayT = 1.2 + t.length * 0.05 }
 const pick = (l: readonly string[]) => l[said++ % l.length]
@@ -208,7 +208,7 @@ function place(dt: number) {
   for (const o of W.wheels) o.rotation.x += w.v * dt / o.userData.r
   W.swing.forEach((o, i) => { o.rotation.x = Math.sin(t * 2.6 + i * 1.9) * (0.03 + 0.09 * sway); o.rotation.z = Math.sin(t * 2.0 + i) * (0.02 + 0.05 * sway) })
   pull.lookAt(!w.aboard && w.mode === 'wait' && Math.hypot(ctx.player.position.x - w.x, ctx.player.position.z - w.z) < 7 ? tmp.copy(ctx.player.position).setY(ctx.player.position.y + 0.6) : null); pull.update(dt, { speed: w.v, turn: turnV }, ctx.cam.camera.position); r.updateMatrixWorld(true); seat.set(SEAT[0], SEAT[1], SEAT[2]).applyMatrix4(r.matrixWorld); carryGuest(); pull.root.getWorldPosition(head); head.y += pull.height + 0.3
-  const b = solid[0] as Extract<Collider, { kind: 'box' }>, k = solid[1], my = Math.sin(yaw), mz = Math.cos(yaw); b.x = A.x - my * BASE * 0.5; b.z = A.z - mz * BASE * 0.5; b.yaw = yaw; b.y0 = A.y - 1; b.y1 = A.y + 2.8; k.x = C.x; k.z = C.z; k.y0 = C.y - 1; k.y1 = C.y + 1.7
+  const b = solid[0] as Extract<Collider, { kind: 'box' }>, k = solid[1] as typeof b, e = solid[2], kx = Math.sin(py), kz = Math.cos(py), my = Math.sin(yaw), mz = Math.cos(yaw); b.x = A.x - my * BASE * 0.5; b.z = A.z - mz * BASE * 0.5; b.yaw = yaw; b.y0 = A.y - 1; b.y1 = A.y + 2.8; k.x = C.x - kx * 0.08; k.z = C.z - kz * 0.08; k.yaw = py; e.x = C.x + kx * 1.06; e.z = C.z + kz * 1.06; k.y0 = e.y0 = C.y - 1; k.y1 = e.y1 = C.y + 1.75
   const n = Math.max(ctx.clock.night, sm(ctx.clock.golden, 0.45, 0.9) * 0.7); W.lamps.forEach((o, i) => { o.getWorldPosition(tmp); tmp.y -= 0.3; const l = halos[i]; { const f = i < 2 ? 0.75 : -0.35; l.x = tmp.x + Math.sin(w.yaw) * f; l.y = tmp.y - 0.55; l.z = tmp.z + Math.cos(w.yaw) * f } l.on = 1; glow.set(i, tmp.x, tmp.y, tmp.z, 0.95, l.c, n * (0.9 + 0.1 * Math.sin(t * 9 + i * 2)) * 0.6) }); glow.mesh.visible = n > 0.02; glow.flush()
 }
 function drive(dt: number, end: number, most: number) {
