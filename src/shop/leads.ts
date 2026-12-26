@@ -1,6 +1,7 @@
 /** What there is to do, where it starts and what comes next, for everything the shop stream tells (docs/refs/guidance.md). Steps and places are read off the story itself; all that is kept is the day each letter came. */
 import { nestAt } from '../explore/state.ts'
 import type { Ctx } from '../core/types.ts'
+import { pace } from '../core/pace.ts'
 import { leads, type LeadStatus, type Spot, type Step } from '../core/leads.ts'
 import { valley, type Work } from '../core/valley.ts'
 import { found, state as explored } from '../explore/state.ts'
@@ -127,12 +128,12 @@ let first = false
 function firstDay() { const L = leads.get('garden'); if (!L || first) return; first = true; leads.add({ ...L, status: () => { const s = L.status(); return s !== 'done' && c.clock.day >= 3 && !(leads.now?.id === 'garden' && !leads.auto) ? 'hidden' : s } }) }
 export function leadsTick(ctx: Ctx, dt: number) {
   firstDay()
-  if (ctx.space.id === 'house') { if (!S.did.includes('indoors')) did('indoors'); const T = ctx.clock.day * 24 + ctx.clock.hour; if (!slept() && T - lay > 3 && lay > 0) did('slept'); lay = T } else lay = 0
+  if (ctx.space.id === 'house') { if (!S.did.includes('indoors')) did('indoors'); const T = ctx.clock.day * 24 + ctx.clock.hour; if (T - lay > 3 && lay > 0) { pace.slept(); if (!slept()) did('slept') }; lay = T } else lay = 0
   if ((slow += dt) < 0.5) return; slow = 0; const P = ctx.player.position, D = Math.floor(ctx.clock.day)
   if (ctx.space.id === 'world') for (const [w, q, r] of SITES) if (!valley.has(w) && !S.known.includes(w) && Math.hypot(P.x - q.x, P.z - q.z) < r) known(w)
   if (leads.now?.id === 'workbox' && leads.auto && (!S.opening || D >= 3 /* opened and left lying */)) { const o = leads.list().find(l => l.main && l.id !== 'workbox' && l.state !== 'done'); if (o) leads.propose(o.id, true) } // you may still choose the box yourself
-  if (D >= 3 && ctx.clock.hour >= 10 && slept() && !sent('empty-homes') && !S.did.includes('homes-seen') && !ctx.ui.openPanel && !talking()) S.mail['empty-homes'] = D // beside the morning's post, not instead of it
+  if (D >= 3 && ctx.clock.hour >= 10 && slept() && !sent('empty-homes') && !S.did.includes('homes-seen') && !ctx.ui.openPanel && !talking() && pace.may('post')) S.mail['empty-homes'] = D // beside the morning's post, not instead of it
   const next: { id: string; now?: true } | undefined = PLOT.find(p => !S.mail[p.id] && !p.done() && !p.begun() && p.due()) ?? later.find(q => !sent(q.id) && q.due()); if (!next || ctx.ui.openPanel || talking()) return
-  if (next.now || !active() || (PLOT.some(p => p.id === next.id) ? S.plotDay ?? 0 : S.mailDay) < D && ctx.clock.hour >= 7 /* a letter from the café or the bakery does not use up the story's turn */ || ctx.time - sentAt > 300 && !leads.list('new').some(l => l.unread)) { sentAt = ctx.time; S.mail[next.id] = D; S.mailDay = D; if (PLOT.some(p => p.id === next.id)) S.plotDay = D; leads.refresh(); if (!S.opening && leads.now?.id === 'workbox' && PLOT.some(p => p.id === next.id && p.main)) leads.propose(next.id, true) /* a box nobody opens does not stand in front of the story */ }
+  if (next.now || !active() || (PLOT.some(p => p.id === next.id) ? S.plotDay ?? 0 : S.mailDay) < D && ctx.clock.hour >= 7 /* a letter from the café or the bakery does not use up the story's turn */ || ctx.time - sentAt > 300 && !leads.list('new').some(l => l.unread)) { if (!next.now && !pace.may('post')) return; sentAt = ctx.time; S.mail[next.id] = D; S.mailDay = D; if (PLOT.some(p => p.id === next.id)) S.plotDay = D; leads.refresh(); if (!S.opening && leads.now?.id === 'workbox' && PLOT.some(p => p.id === next.id && p.main)) leads.propose(next.id, true) /* a box nobody opens does not stand in front of the story */ }
 }
 export const leadsTest = { PLOT }

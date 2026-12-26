@@ -80,3 +80,9 @@ Round 3, as a player meets it (opening clouds on, walking up from the start, 10 
 Said: assembled, not broken by nature; blocks pushed through one another; every bevel alike; moss in separate buttons; at 17 h yellow light wipes out the difference between top, side and shade. Its advice: the form first, no light will save it.
 Afterwards, not judged again: stone had the glow of a leaf (light through it), taken away for all loose stones.
 Now 3620 triangles near, about 1500 middle, under 200 far. All loose stones are a little darker on top, their grain gathers along beds.
+
+## Three more stones by hand
+The owner saw the seat and said they like it and want a few more. Not judged by a fresh judge.
+Tall (a split standing stone, its head at its foot), low (two beds, a loose plate), bench (a bed with a back and an arm): 2,250 / 1,570 / 1,640 triangles near, about 1,050 / 620 / 990 middle, under 120 far.
+Nine of them stand beside ways (`HEWN_AT` in rock/hewn.ts), each with its front to the nearest way; the grass round them is short and none grows through them.
+In the open meadows every single loose stone above .3 m went. Woods, banks and steep ground keep theirs.

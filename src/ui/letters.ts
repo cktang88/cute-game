@@ -4,7 +4,7 @@ import type { Ctx } from '../core/types.ts'
 import { leads, type Lead } from '../core/leads.ts'
 import { settings } from '../core/settings.ts'
 import { openMap } from '../explore/map.ts'
-import { btn, el, esc, touch, word } from './dom.ts'
+import { btn, el, esc, touch } from './dom.ts'
 import { face, hasFace } from './faces.ts'
 import { indoors } from './homeward.ts'
 import { roomAt } from '../house/plan.ts'
@@ -40,7 +40,7 @@ export function way(ctx: Ctx, l: Lead): { text: string; turn: number | null } {
   if (here === 'house' && there === 'world' && zoneNow() === 'lighthouse' && stairs.to && Math.hypot(s.x - stairs.to.x, s.z - stairs.to.z) < 9) return { text: 'Up the stairs', turn: null }
   const door = doorTo(ctx, l), m = door ? door.far > 30 ? Math.round(door.far / 5) * 5 : Math.max(1, Math.round(door.far)) : 0
   if (here !== there) return { text: (there === 'house' ? 'At home' : here === 'house' ? 'Outside' : 'Elsewhere') + (door?.porch && m > 3 ? `, ${m} m` : ''), turn: door ? turnTo(ctx, door.x, door.z) : null }
-  const p = ctx.player.position, dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (s.r && d < s.r) return { text: s.look ? `Somewhere here${s.look.at && leads.hint < 1 ? side(s, s.look.at) : ''}` : 'Somewhere here', turn: null }; const up = s.y === undefined ? 0 : s.y - p.y; if (d < 9 && Math.abs(up) > 1.8) return { text: up > 0 ? 'Above you' : 'Below you', turn: null }
+  const p = ctx.player.position, dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (l.step?.way) return { text: l.step.way, turn: turnTo(ctx, s.x, s.z) }; if (s.r && d < s.r) return { text: s.look ? `Somewhere here${s.look.at && leads.hint < 1 ? side(s, s.look.at) : ''}` : 'Somewhere here', turn: null }; const up = s.y === undefined ? 0 : s.y - p.y; if (d < 9 && Math.abs(up) > 1.8) return { text: up > 0 ? 'Above you' : 'Below you', turn: null }
   if (here === 'house') { const r = roomAt(s.x, s.z); if (r && r.id !== roomAt(p.x, p.z)?.id) return { text: `In the ${r.name.toLowerCase().replace(/^the /, '')}${door ? `, ${m} m` : ''}`, turn: door ? turnTo(ctx, door.x, door.z) : null } }
   if (d < 4) return { text: 'Here', turn: null }
   ctx.cam.camera.getWorldDirection(F); const rise = (s.y ?? (here === 'world' ? Math.max(heightAt(s.x, s.z), waterAt(s.x, s.z)) : p.y)) - p.y, lift = Math.abs(rise) > 9 && Math.abs(rise) > d * 0.09 ? rise > 0 ? ', up above' : ', down below' : ''
@@ -56,14 +56,14 @@ export function lettersPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (
   if (!all.length) { list.append(el('p', 'blank', 'No post yet. Somebody is probably still looking for a pen.')); side.remove(); page.classList.add('one'); return }
   const on = all.find(l => l.id === pick) ?? unread()[0] ?? leads.now ?? all[0]; if (on.unread) leads.read(on.id)
   const part = (t: string, l: Lead[]) => {
-    if (!l.length) return; list.append(el('h3', 'h2 sect', `<span>${t}</span><span class="soft num">${l.length}</span>`))
+    if (!l.length) return; list.append(el('h3', 'h2 sect', `<span>${t}</span>`))
     for (const q of l) {
       const b = btn(`<span class="stampy">${stampOf(q)}</span><span class="grow"><b>${esc(q.title)}</b><small>${q.unread ? `A letter${q.who ? ` from ${esc(q.who)}` : ''}` : q.state === 'done' ? 'Done' : esc(q.step?.text ?? '')}${q.step?.count && !q.unread ? ` <span class="num">${esc(q.step.count)}</span>` : ''}</small></span>${q === leads.now ? `<i class="flame">${uiIcon('lead')}</i>` : ''}`, () => { ctx.audio.play('ui-click'); choose(q.id) }, `env${q === on ? ' on' : ''}${q.unread ? ' sealed' : ''}${q.state === 'done' ? ' past' : ''}`); b.dataset.id = q.id; list.append(b)
     }
   }
   const live = all.filter(l => l.state === 'new' || l.state === 'open'), kept = new Set(more || live.length <= FEW + 1 ? live : [...leads.front(FEW), ...live.filter(l => l === on || l.unread)])
   part('New', live.filter(l => l.state === 'new' && kept.has(l))); part('Under way', live.filter(l => l.state === 'open' && kept.has(l)))
-  if (live.length > FEW + 1 && (more || live.length > kept.size)) { const b = btn(more ? 'Show fewer' : `${live.length - kept.size} more, for another day`, () => { ctx.audio.play('ui-click'); more = !more; choose(on.id) }, 'btn quiet post-more'); b.setAttribute('aria-expanded', String(more)); list.append(b) }
+  if (live.length > FEW + 1 && (more || live.length > kept.size)) { const b = btn(more ? 'Show fewer' : 'Older ones, in the drawer', () => { ctx.audio.play('ui-click'); more = !more; choose(on.id) }, 'btn quiet post-more'); b.setAttribute('aria-expanded', String(more)); list.append(b) }
   part('Done', all.filter(l => l.state === 'done'))
   const w = way(ctx, on), steps = on.steps?.() ?? [], cur = steps.findIndex(s => !s.done)
   const read = el('div', 'scroll'); side.append(read); read.innerHTML = `<div class="paper"><span class="postage">${stampOf(on)}</span><h3 class="h1">${esc(on.title)}</h3>${on.letter ? on.letter.split('\n').map(p => `<p>${em(p)}</p>`).join('') : `<p class="soft">Nobody wrote to me about this one. ${on.who ? `${esc(on.who)} knows something about it.` : 'I found it myself.'}</p>`}</div>`
@@ -104,12 +104,12 @@ export class Post {
     const free = !this.ctx.input.locked && !this.ctx.ui.openPanel, off = settings.guide === 'off'
     // an unopened letter from last time says so once, a little after the game is entered
     if (this.first > 0 && free && (this.first -= dt) <= 0 && !this.queue.length && !this.told.size) { const u = unread()[0]; if (u) this.queue.push(u.id) }
-    if (this.left > 0) { if (!this.ctx.ui.openPanel) this.left -= dt; /* a rod or a talk does not keep it for later: the number on the button does */ if (this.left <= 0 || !leads.get(this.showing)?.unread) this.hide() }
+    if (this.left > 0) { if (!this.ctx.ui.openPanel) this.left -= dt; /* a rod or a talk does not keep it for later: the dot on the button does */ if (this.left <= 0 || !leads.get(this.showing)?.unread) this.hide() }
     else if (free && !this.ctx.player.carried /* nothing drops across a kite or a boat */ && !off && !this.signing() && (this.rest -= dt) < 0 && this.queue.length && (this.rest < -8 || !document.querySelector('.toasts > .toast'))) {
       const l = leads.get(this.queue.shift()!); if (l?.unread) { this.told.add(l.id); this.showing = l.id; this.left = 8; this.card.innerHTML = `<span class="stampy">${stampOf(l)}</span><span class="grow"><small>${l.who ? `A letter from ${esc(l.who)}` : 'A letter'}</small><b>${esc(l.title)}</b></span>${touch ? '<span class="tap">Read</span>' : `<kbd>${key.read}</kbd>`}`; void this.card.offsetWidth; this.card.classList.add('on') }
     }
     if ((this.t -= dt) > 0 && !this.ending) return; this.t = 0.1
-    const n = unread().length; if (n !== this.count || !this.badge?.isConnected) { this.count = n; this.badge ??= el('em', 'badge num'); const b = document.querySelector('.menu-b[data-id=letters]'); if (b) { b.append(this.badge); this.badge.textContent = n ? String(n) : ''; this.badge.hidden = !n; b.setAttribute('aria-label', n ? `Letters, ${word(n)} unopened` : 'Letters') } }
+    const n = unread().length; if (n !== this.count || !this.badge?.isConnected) { this.count = n; this.badge ??= el('em', 'badge num'); const b = document.querySelector('.menu-b[data-id=letters]'); if (b) { b.append(this.badge); this.badge.hidden = !n; b.setAttribute('aria-label', n ? 'Letters, one unopened' : 'Letters') } }
     if (this.ending && (this.endT -= dt) < 0) this.ending = null
     const l = this.ending ?? leads.now, u = !l ? unread()[0] : null; if (off || !l && !u) { this.line.classList.remove('on'); this.last = ''; return }
     const many = leads.list().filter(q => q.state === 'open' || q.state === 'new').length > 1, cap1 = !touch && many && !this.ending && key.next ? `<kbd>${key.next}</kbd>` : ''
