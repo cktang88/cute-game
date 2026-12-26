@@ -23,6 +23,9 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | 3 | A save holding a thing this game does not know (picked with `?wide`, opened without) breaks the bag, the barrow and the heap | Pick samphire with ?wide, reload without, open the bag | 1 | gather, core/inventory | fixed: it stays in the save and is not shown, `tools/losstest.mjs` |
 | 4 | In the middle of watering the key turns into compost or clover | Water a bed near the gate, keep pressing | 2 | gather | fixed: nothing else asks for four seconds |
 | 5 | The letter sends you to bed with plants still dry | Plant four, water one | 2 | gather | fixed: it counts them |
+| 6 | The Saltings' finds (oysters, glass, salt, samphire, carnelian) are gone since the country grew | ?wide, walk the flats | 2 | gather | fixed: they are sought along the coast wherever it lies, and never under what others built, `tools/shoretest.mjs` |
+| 7 | Standing by a crystal the key picks up driftwood or reeds | An aquamarine on the lake shore | 2 | gather | fixed: a crystal comes first |
+| 8 | Rare finds are passed at 2 to 17 m without being seen | A walk with raised luck | 3 | gather | open, a matter of looks, after the bug pass |
 
 ## Sound
 
