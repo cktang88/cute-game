@@ -14,6 +14,7 @@ const P: [string, string, string][] = [
   ['#86ab62', '#3a7468', '#8fae50'], // shore pine: deep, not lime against the sun
   ['#86b25c', '#2f6f6a', '#c4d846'], // tower cedar: dark within, and lit through like stained glass against the sun
   ['#8b9f55', '#33584a', '#8f9a40'], // hawthorn: olive, dark at heart
+  ['#54786a', '#1f3b48', '#6f8f6a'], // fir under snow: near black, blue in the shade
 ]
 export const KIND_COUNT = P.length
 export const PALETTE: [V, V, V][] = P.map(p => [hex(p[0]), hex(p[1]), hex(p[2])])

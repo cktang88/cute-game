@@ -18,7 +18,8 @@ export const HOUSES: House[] = [
   { x: -10, z: -421, to: [-24, -432], w: 5.2, d: 4.4, h: 2.5, red: '#9c2e28' }, { x: -9, z: -393, to: [-19, -403], w: 6.2, d: 4.8, h: 2.9, red: '#ab3a2c' }, { x: -61, z: -391, to: [-50, -401], w: 5.6, d: 4.6, h: 2.6, red: '#962b27' }, { x: 7, z: -424, to: [12, -442], w: 5.4, d: 4.6, h: 2.6, red: '#a4352b' },
 ]
 export const RACK = { x: -62, z: -412 }, MAN = { x: -36, z: -411.5 }
-const S = { bun: -1, buns: 0, man: 0, knocks: 0 }, LAMPS: P3[] = [], SMOKE: P3[] = [], PARTS = ['Set the head on', 'Give them eyes of coal', 'Give them a carrot for a nose', 'Lend them the scarf from the fence']
+export const LAMPS: P3[] = []
+const S = { bun: -1, buns: 0, man: 0, knocks: 0 }, SMOKE: P3[] = [], PARTS = ['Set the head on', 'Give them eyes of coal', 'Give them a carrot for a nose', 'Lend them the scarf from the fence']
 let gl: ReturnType<typeof glows> | null = null, smoke: ReturnType<typeof glows> | null = null, bits: THREE.Mesh[] = []
 const SNOW = '#e6ecf4'
 function house(b: Batch, o: House, y: number) {

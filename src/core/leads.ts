@@ -24,7 +24,7 @@ export interface LeadDef {
   /** where it starts, and where to go when the current step has no place of its own */ at(): Spot | null
   /** all steps the player may know of by now, in order; the first that is not done is the current one */ steps?(): Step[]
 }
-export interface Lead extends LeadDef { state: LeadStatus; step: Step | null; spot: Spot | null; /** its letter has not been opened */ unread: boolean; /** a riddle's own ring (explore/site.ts), which gives its hints itself */ riddle?: boolean }
+export interface Lead extends LeadDef { state: LeadStatus; step: Step | null; spot: Spot | null; /** its letter has not been opened */ unread: boolean; /** when it last changed: the later, the higher */ turn: number; /** a riddle's own ring (explore/site.ts), which gives its hints itself */ riddle?: boolean }
 const all = new Map<string, Lead>(), read = new Set<string>(), subs = new Set<() => void>()
 let events: Emitter | null = null, followed: string | null = null, /** the player said: nothing, thank you */ none = false, /** chosen for the player, not by them */ auto = false, key = '', t = 0, ready = false
 /** What the player picked themselves: it stays until it is done or they pick another. '' for nothing at all. A mark of their own on the map, or a job that is gone for an hour, only stands in front of it. */
@@ -45,17 +45,18 @@ function seek(l: Lead, dt: number) {
   if (!s?.r || l.riddle) return; const p = leads.here?.(), e = s.look?.at ?? s; if (p && (s.space ?? 'world') === p.space && Math.hypot(p.x - s.x, p.z - s.z) < s.r + 6) sought.t += dt
   if (sought.t >= PLAIN) l.spot = { ...s, x: e.x, z: e.z, y: e.y, r: undefined }; else if (sought.t >= NEARER) l.spot = { ...s, x: e.x, z: e.z, r: Math.min(s.r, Math.max(5, s.r * 0.3)) }
 }
+let turns = 0
 const tell = () => subs.forEach(f => { try { f() } catch (e) { console.error('[leads]', e) } })
 function look(dt = 0) {
   const news: [string, LeadStatus][] = []
   for (const l of all.values()) try {
     let s = l.status(); if (s === 'new' && l.letter && !l.main && !out.has(l.id)) { const d = leads.clock?.(); if (!d || old || l.urgent || read.has(l.id) || followed === l.id || posted < d.day && (d.hour >= 7 || d.day < 2)) { out.add(l.id); if (d && !old) posted = d.day } else s = 'hidden' }
     const steps = s === 'open' || s === 'new' ? l.steps?.() ?? [] : []; l.step = steps.find(q => !q.done) ?? null; l.spot = s === 'open' || s === 'new' ? l.step?.at ?? l.at() : null; if (l.spot) { const q = leads.nearer?.(l); l.riddle = !!q?.r; l.spot = q ?? l.spot }
-    if (s !== l.state) { l.state = s; news.push([l.id, s]) } l.unread = s === 'new' && !!l.letter && !read.has(l.id)
+    if (s !== l.state) { l.state = s; if (ready) l.turn = ++turns; news.push([l.id, s]) } l.unread = s === 'new' && !!l.letter && !read.has(l.id)
   } catch (e) { console.error('[lead]', l.id, e) }
   // something begun or carried on by hand is what the player is doing now, whatever was put forward before; not what the night or a ride has done
   const moved: Lead[] = []; since += dt
-  for (const l of all.values()) try { const was = had.get(l.id), n = did(l); had.set(l.id, `${l.state},${n}`); if (!was || !live(l) || l.id === 'pin') continue; const [s, k] = was.split(','); if (n > (s === 'hidden' ? 0 : +k)) moved.push(l) /* only come upon is not begun: a place proposes itself (explore/site.ts) */ } catch (e) { console.error('[lead]', l.id, e) }
+  for (const l of all.values()) try { const was = had.get(l.id), n = did(l); had.set(l.id, `${l.state},${n}`); if (!was || !live(l) || l.id === 'pin') continue; const [s, k] = was.split(','); if (n > (s === 'hidden' ? 0 : +k) && !(s === 'hidden' && l.state === 'new') /* its letter has only just come */) moved.push(l) /* only come upon is not begun: a place proposes itself (explore/site.ts) */ } catch (e) { console.error('[lead]', l.id, e) }
   if (ready && moved.length && !morning && !leads.led?.() && !none && want === null && (auto || !followed)) { const now = moved.find(l => l.id === followed); if (now) { own = now.id; since = 0 } else if (since > HANDS || followed !== own) { const l = moved.find(can); if (l) { followed = own = l.id; auto = true; since = 0 } } }
   morning = old = false; if (own && !live(all.get(own))) own = null
   const f = followed ? all.get(followed) : null; if (!live(f)) followed = null
@@ -79,10 +80,12 @@ export const leads = {
   clock: null as null | (() => { day: number; hour: number }),
   /** 0: only what it looks like. 1: nearer. 2: the place itself. */
   get hint() { return sought.t >= PLAIN ? 2 : sought.t >= NEARER ? 1 : 0 },
-  add(d: LeadDef) { all.set(d.id, { ...d, state: 'hidden', step: null, spot: null, unread: false }) },
+  add(d: LeadDef) { all.set(d.id, { ...d, state: 'hidden', step: null, spot: null, unread: false, turn: all.get(d.id)?.turn ?? 0 }) },
   get: (id: string) => all.get(id) ?? null,
   /** Under way first, then new; the main story before the rest. Without a state: everything that is not hidden. */
   list(state?: LeadStatus): Lead[] { return [...all.values()].filter(l => state ? l.state === state : l.state !== 'hidden').sort((a, b) => rank(a) - rank(b)) },
+  /** The few that lie on top: what one is doing, the story, and then whatever came last. The rest is still there, for another day. */
+  front(n = 3): Lead[] { const l = leads.list().filter(q => live(q) && q.id !== 'pin'), f = leads.now, m = l.find(q => q.main && can(q)); return l.sort((a, b) => +(b === f) - +(a === f) || +(b === m) - +(a === m) || +can(b) - +can(a) || b.turn - a.turn).slice(0, n) },
   /** Several letters can point to the same board. A specific letter must
    * never open another one's page, even if its own marker has disappeared. */
   forMap({ x, z, lead }: GameEvents['map:show']): Lead | undefined {

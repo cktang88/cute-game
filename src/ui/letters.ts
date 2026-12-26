@@ -50,7 +50,7 @@ export function way(ctx: Ctx, l: Lead): { text: string; turn: number | null } {
 // ---------------------------------------------------------------- the page
 const TICK = '<svg class="pen" viewBox="0 0 64 56" aria-hidden="true"><path pathLength="1" d="M7 31q6 3 12 17Q31 21 58 5"/></svg>'
 /** The list shows this many; the rest lies under a button, so that nobody has to choose from twelve. */
-const FEW = 5; let more = false
+const FEW = 3; let more = false
 export function lettersPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (id: string) => void) {
   const all = leads.list(), list = el('div', 'scroll sheet post'), side = el('aside', 'missive'); page.classList.add('letters'); page.append(list, side)
   if (!all.length) { list.append(el('p', 'blank', 'No post yet. Somebody is probably still looking for a pen.')); side.remove(); page.classList.add('one'); return }
@@ -61,9 +61,9 @@ export function lettersPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (
       const b = btn(`<span class="stampy">${stampOf(q)}</span><span class="grow"><b>${esc(q.title)}</b><small>${q.unread ? `A letter${q.who ? ` from ${esc(q.who)}` : ''}` : q.state === 'done' ? 'Done' : esc(q.step?.text ?? '')}${q.step?.count && !q.unread ? ` <span class="num">${esc(q.step.count)}</span>` : ''}</small></span>${q === leads.now ? `<i class="flame">${uiIcon('lead')}</i>` : ''}`, () => { ctx.audio.play('ui-click'); choose(q.id) }, `env${q === on ? ' on' : ''}${q.unread ? ' sealed' : ''}${q.state === 'done' ? ' past' : ''}`); b.dataset.id = q.id; list.append(b)
     }
   }
-  const live = all.filter(l => l.state === 'new' || l.state === 'open'), first = [...live].sort((a, b) => +(b === leads.now) - +(a === leads.now) || +(b === on) - +(a === on) || +b.unread - +a.unread), kept = new Set(more || live.length < FEW + 2 ? live : first.slice(0, FEW))
+  const live = all.filter(l => l.state === 'new' || l.state === 'open'), kept = new Set(more || live.length <= FEW + 1 ? live : [...leads.front(FEW), ...live.filter(l => l === on || l.unread)])
   part('New', live.filter(l => l.state === 'new' && kept.has(l))); part('Under way', live.filter(l => l.state === 'open' && kept.has(l)))
-  if (live.length >= FEW + 2) { const b = btn(more ? 'Show fewer' : `${live.length - kept.size} more, for another day`, () => { ctx.audio.play('ui-click'); more = !more; choose(on.id) }, 'btn quiet post-more'); b.setAttribute('aria-expanded', String(more)); list.append(b) }
+  if (live.length > FEW + 1 && (more || live.length > kept.size)) { const b = btn(more ? 'Show fewer' : `${live.length - kept.size} more, for another day`, () => { ctx.audio.play('ui-click'); more = !more; choose(on.id) }, 'btn quiet post-more'); b.setAttribute('aria-expanded', String(more)); list.append(b) }
   part('Done', all.filter(l => l.state === 'done'))
   const w = way(ctx, on), steps = on.steps?.() ?? [], cur = steps.findIndex(s => !s.done)
   const read = el('div', 'scroll'); side.append(read); read.innerHTML = `<div class="paper"><span class="postage">${stampOf(on)}</span><h3 class="h1">${esc(on.title)}</h3>${on.letter ? on.letter.split('\n').map(p => `<p>${em(p)}</p>`).join('') : '<p class="soft">Nobody wrote to me about this one. I found it myself.</p>'}</div>`
@@ -96,7 +96,7 @@ export class Post {
   read() { this.open(this.showing && this.left > 0 ? this.showing : unread()[0]?.id ?? leads.now?.id) }
   /** The other key: the next thing on the list, and round again. */
   next() {
-    const l = leads.list().filter(q => q.state === 'open' || q.state === 'new'); if (!l.length) { this.ctx.ui.toast('Nothing that needs me just now.'); return }
+    const l = leads.front().sort((a, b) => a.id < b.id ? -1 : 1) /* round the same three, whichever is on top */; if (!l.length) { this.ctx.ui.toast('Nothing that needs me just now.'); return }
     this.ending = null; const i = l.findIndex(q => q === leads.now); if (l.length === 1 && i === 0) { this.ctx.ui.toast('That is the only thing there is to do.'); return } leads.follow(l[(i + 1) % l.length].id); this.ctx.audio.play('ui-click'); this.t = 0
   }
   update(dt: number, key: { read: string; next: string }) {

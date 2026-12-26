@@ -18,7 +18,7 @@ let guest: { b: Body; t: number; on: boolean } | null = null, next = 60, zeal = 
 export const swingTest = { S, board, pivot, get guest() { return guest }, call: () => { next = 0 } }
 /** A point `up` metres above the board along the ropes, `side` metres to the left of the middle. */
 const on = (o: THREE.Vector3, up: number, side = 0, fwd = 0) => { const r = L - up, h = Math.sin(S.a) * r + Math.cos(S.a) * fwd; return o.set(pivot.x + s0 * h + c0 * side, pivot.y - Math.cos(S.a) * r + Math.sin(S.a) * fwd, pivot.z + c0 * h - s0 * side) }
-function pose(c: Pick<Carry, 'hands' | 'kick' | 'tilt'>, p: THREE.Vector3) { on(p, 0.06, 0, 0.02); c.hands = [on(hl, 0.72, 0.35), on(hr, 0.72, -0.35)]; const go = cl(S.v / 2.2 / Math.max(0.15, S.amp), -1, 1) * sm(S.amp, 0.04, 0.2); c.kick = go; c.tilt = S.a + go * 0.22 }
+function pose(c: Pick<Carry, 'lie' | 'asleep' | 'hands' | 'kick' | 'tilt'>, p: THREE.Vector3) { on(p, 0.06, 0, 0.02); c.hands = [on(hl, 0.72, 0.35), on(hr, 0.72, -0.35)]; const go = cl(S.v / 2.2 / Math.max(0.15, S.amp), -1, 1) * sm(S.amp, 0.04, 0.2); c.kick = go; c.tilt = S.a + go * 0.22 }
 function off(ctx: Ctx) {
   const P = ctx.player, sp = S.v * L, fast = S.amp > 0.35, x = Math.cos(S.a) * sp, y = Math.sin(S.a) * sp
   if (fast) { on(P.position, 0.35, 0, 0.35); P.carry(null, v.set(s0 * (x + 1.4), Math.max(0, y) + 3.2, c0 * (x + 1.4))); ctx.audio.play('jump', { at: P.position }) }

@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import type { Ctx, System } from '../core/types.ts'
 import { HU } from './mats.ts'
 import { FURN } from './items/index.ts'
-import { ROOMS, SPOTS, away, theirs, houseGround, inRoom, owned, planChanged, room, roomAt, type Room, type RoomId } from './plan.ts'
+import { ROOMS, SPOTS, away, theirs, houseGround, inReach, inRoom, owned, planChanged, room, roomAt, type Room, type RoomId } from './plan.ts'
 import { ceilAt } from './shell.ts'
 import { air, airLight, buildOutside, clockLight, outsideLight, sampleAt, state, sun, sunCol, zoneNow } from './light.ts'
 import { overCushions, STYLES, restyle, style, type StyleId, LIVE, SHELL, batches, flameMat, home, model, openZone, optsFor, own, refresh, shell, type Placed, trayDetail } from './home.ts'
@@ -40,6 +40,7 @@ import { castlesSystem } from './sand/castles.ts'
 import { sandSystem } from './sand/build.ts'
 import { guestsSystem } from './sand/guests.ts'
 import { chambersSystem } from './chambers.ts'
+import { walls } from '../core/interact.ts'
 export { enterLighthouse, leaveLighthouse, lighthouseRoom, type Tower } from './tower.ts'
 export { cafeDoor, cafeRoom, enterCafe, hangCup, leaveCafe, pathTo, seats, serve, station } from './cafe.ts'
 export { houseGround }
@@ -135,7 +136,7 @@ export const houseSystem: System = {
     ctx.events.on('space', ({ id }) => { if (id !== 'house') { apart = 0; brought = true; return } finishBuild(); bring(); const p = ctx.player.position, z = roomAt(p.x, p.z)?.zone ?? 'main'; if (z !== zoneNow()) { openZone(z) } refresh(true); lastHour = -9; lastCam.set(1e5, 0, 0); if (!home.chosen && !away(z) && !(globalThis as any).__nochoose) setTimeout(ask, 9000) })
     const ask = () => { if (home.chosen || ctx.space.id !== 'house') return; if (stage.on || decor.on || ctx.ui.openPanel || ctx.input.locked) setTimeout(ask, 700); else if (!shop.did.includes('homes-told')) { shop.did.push('homes-told'); ctx.ui.toast('Yours. On the board by the front door hang the keys to three more houses, if you would rather live in one of those.', { icon: 'home' }) } } // the first step into the house belongs to the house
     hooks.still = endRaise; hooks.change = (id, how) => change(ctx, id, how); hooks.lit = h => { clockLight(h < 0 ? ctx.clock.hour : h, ctx.time); aimSun(); outsideLight(); if (h < 0) lastHour = -9; else { home.relight = true; refresh(true) } }
-    keys(); const by = (space: 'house' | 'world', x: number, z: number, radius: number) => ctx.interactables.add({ space, position: new THREE.Vector3(x, space === 'house' ? 0 : ctx.spaces.world.groundAt(x, z), z), radius, priority: 1.05, prompt: () => 'Change house', interact: () => openHomes(ctx) }); by('house', -0.985, 5.95, 0.95); by('world', POST.x, POST.z, 1.5); ctx.spaces.world.colliders.add({ kind: 'circle', x: POST.x, z: POST.z, r: 0.12 })
+    walls.house = inReach; keys(); const by = (space: 'house' | 'world', x: number, z: number, radius: number) => ctx.interactables.add({ space, position: new THREE.Vector3(x, space === 'house' ? 0 : ctx.spaces.world.groundAt(x, z), z), radius, priority: 1.05, prompt: () => 'Change house', interact: () => openHomes(ctx) }); by('house', -0.985, 5.95, 0.95); by('world', POST.x, POST.z, 1.5); ctx.spaces.world.colliders.add({ kind: 'circle', x: POST.x, z: POST.z, r: 0.12 })
     wire(ctx)
     ;(globalThis as any).__house = { home, own, room, go: (id: StyleId) => moveTo(id, true), move: (id: StyleId, how: How) => move(ctx, id, how), swap, STYLES, showcase: () => { for (const r of ROOMS) if (!owned.has(r.id) && r.id !== 'terrace' && !away(r.id)) { owned.add(r.id); planChanged(); clearWay(false); giftFor(r.id, true) } home.ready = false; plan(); finishBuild(); refresh(true) }, decor, FURN, SPOTS, model, why, rf: refresh }
   },

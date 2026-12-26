@@ -1,0 +1,33 @@
+/* What the prompt says is what the press does, or nothing happens: walks through crops, wild flowers and jobs, reads the words off the screen, lets the hero drift on
+   between two frames as he does when walking, presses, and compares with what ran and what came into the bag. By key and by mouse. node tools/prompttest.mjs */
+import { open } from './lib.mjs'
+const g = await open({ w: 960, h: 540, q: 'low' }), p = g.page; let bad = 0
+const ok = (v, n, x) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, JSON.stringify(x)) }
+await p.evaluate(async () => {
+  const c = __game.ctx; __game.step(1, .05); if (c.ui.openPanel) c.ui.close(); c.clock.hour = 10
+  const { leads } = await import('/src/core/leads.ts'), { interaction } = await import('/src/core/interact.ts'), { gardenPlots: P } = await import('/src/gather/garden.ts'), { meadowAim } = await import('/src/gather/meadow.ts'), { pickable } = await import('/src/world/flora/picks.ts')
+  const R = (s => () => (s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0, (s >>> 0) / 4294967296))(77), ids = ['pumpkin', 'sunflower', 'lavender', 'carrot', 'tomato'], open = P.filter(q => !q.tree && q.bed < 2)
+  const ripen = () => open.forEach((q, i) => { const id = ids[i % ids.length]; Object.assign(q, { tilled: true, id, out: id, stage: i % 7 === 3 ? 2 : 4, prog: 0, wet: i % 3 ? 9 : 0, seedPerfect: false, care: 0, done: 0, big: false, odd: null, pop: 1, pull: 0 }) })
+  let ran = null; const seen = new WeakSet(), wrap = () => { for (const i of c.interactables) if (!seen.has(i)) { seen.add(i); const f = i.interact; i.interact = function () { ran ??= i.prompt() ?? '(nothing)'; return f.call(this) } } }
+  const bag = () => Object.fromEntries(c.inventory.all().map(i => [i.id, i.n])), text = () => { const e = document.querySelector('.prompt'); const t = e?.classList.contains('on') ? e.querySelector('.what').innerText.replace(/^Hold\s*/, '').trim() : ''; return /^(Pick|Pull|Cut|Gather|Water|Tend|Dig|Turn|Shake|Look)/.test(t) && !/map|letter/i.test(t) ? t : '' /* people and panels are other tests' */ }
+  // what a picking prompt promises to put in the bag; null: it promises no particular thing
+  const promise = t => { for (const k of Object.values(meadowAim.KINDS)) if (k.say === t) return [k.id]; const m = /^(?:Pick|Pull) (?:the giant )?(.+), ripe$/.exec(t); return m ? ids.filter(i => c.items.get(i).name.toLowerCase().startsWith(m[1].toLowerCase().replace(/s$/, '')) || m[1].toLowerCase().includes(i)) : null }
+  window.PT = { c, R, pickable, aim: meadowAim, text, wrap, bag, promise, ripen, leads, interaction, get ran() { return ran }, set ran(v) { ran = v },
+    place(n) { const garden = n % 2, q = open[Math.floor(R() * open.length)], a = R() * 6.28; if (garden) c.player.teleport(q.x + Math.sin(a) * 1.5, q.z + Math.cos(a) * 1.5, a + 3.14 + R() - .5); else { let x = 0, z = 0; for (let k = 0; k < 60; k++) { x = -60 + R() * 110; z = 20 + R() * 60; if (pickable(x, z, .9)) break } c.player.teleport(x, z, a) } ripen()
+      if (n % 3 === 0) { const at = { x: c.player.position.x + R() * 2 - 1, z: c.player.position.z + R() * 2 - 1 }; leads.add({ id: 'pt', title: 'p', status: () => 'open', at: () => at, steps: () => [{ text: 'x', done: false, at }] }); leads.refresh() } __game.step(.3, 1 / 30); wrap() },
+    /** a frame's worth of walking and turning, before the game has drawn anything new */
+    drift() { const q = c.player.position, a = R() * 6.28, d = .3 + R() * 1.1; q.x += Math.sin(a) * d; q.z += Math.cos(a) * d; c.player.yaw += (R() - .5) * 2 },
+    after(said, was) { let got = [], end = 2.6; for (let t = 0; t < end; t += .05) { __game.step(.05, .05); if (c.ui.openPanel) c.ui.close(); if (ran === null && t > .3) break; const now = bag(); if (!got.length && Object.keys(now).some(k => now[k] > (was[k] ?? 0))) end = Math.min(end, t + .3); got = Object.keys(now).filter(k => now[k] > (was[k] ?? 0)) } const now = bag(); got = Object.keys(now).filter(k => (now[k] ?? 0) > (was[k] ?? 0)), want = promise(said); return { said, ran, got, ok: ran === null ? got.length === 0 : ran === said && (!want || got.every(k => want.includes(k.replace('perfect-', '')) || k === 'worm')) } } }
+})
+const sum = r => ({ tried: r.length, ran: r.filter(q => q.ran).length, picked: r.filter(q => q.got.length).length, words: new Set(r.map(q => q.said)).size, wrong: r.filter(q => !q.ok).slice(0, 5), wrongs: r.filter(q => !q.ok).length })
+// by key: with a drift in the frame of the press, and standing still
+for (const drift of [true, false]) { const r = await p.evaluate(async drift => { const T = PT, out = []; for (let n = 0; n < 90 && out.length < 36; n++) { T.place(n); const said = T.text(); if (!said) continue; T.ran = null; const was = T.bag(); if (drift) T.drift(); T.c.input.simulate('interact', true); __game.step(1 / 30, 1 / 30); T.c.input.simulate('interact', false); out.push(T.after(said, was)); await 0 } return out }, drift), s = sum(r)
+  ok(!s.wrongs && r.length > 25 && (drift || s.ran > 20), drift ? 'key, drifting: what was shown, or nothing' : 'key, standing: what was shown is done', s) }
+// by mouse: a click while the hero drifts
+{ const r = []; for (let n = 0; n < 80 && r.length < 24; n++) {
+  // stand in the flowers, put the mouse on one of them
+  await p.evaluate(async () => { document.exitPointerLock(); await new Promise(r => setTimeout(r, 60)) })
+  const at = await p.evaluate(n => { const T = PT, c = T.c; T.place(n * 2); c.cam.yaw = c.player.yaw + Math.PI; __game.step(.4, .05); const q = c.player.position; for (let k = 0; k < 40; k++) { const s = T.pickable(q.x + T.R() * 4 - 2, q.z + T.R() * 4 - 2, .3); if (!s) continue; const v = q.clone().set(s.x, s.y + s.height * .7, s.z).project(c.cam.camera), x = (v.x * .5 + .5) * innerWidth, y = (.5 - v.y * .5) * innerHeight; if (v.z < 1 && x > 260 && x < 800 && y > 130 && y < 440 && document.elementFromPoint(x, y)?.tagName === 'CANVAS') return [x, y] } return null }, n); if (!at) continue
+  await p.mouse.move(at[0] - 8, at[1]); await p.mouse.move(...at); const said = await p.evaluate(() => { const T = PT; __game.step(.1, 1 / 30); T.wrap(); T.ran = null; T.was = T.bag(); return T.aim.pointed ? T.text() : '' }); if (!said) continue
+  if (n % 2) await p.evaluate(() => PT.drift()); await p.mouse.down(); await p.mouse.up(); r.push(await p.evaluate(said => PT.after(said, PT.was), said)) } const s = sum(r); ok(!s.wrongs && r.length > 15 && s.ran > 8, 'mouse: what was shown, or nothing', s) }
+const err = g.logs.filter(l => /^(error|pageerror)/.test(l)); ok(!err.length, 'no errors', err.slice(0, 3)); await g.close(); process.exit(bad ? 1 : 0)
