@@ -5,6 +5,8 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | # | What happens | How to repeat it | Bad | Whose | State |
 |---|---|---|---|---|---|
 | 1 | A frog with any glasses except the monocle breaks the mirror, and from then on every load drops the player's place | Mirror: frog, round glasses, That's me; reload | 1 | critters | fixed, `tools/looks.mjs` wears everything on everybody |
+| 2 | While the footbridge has no middle, somebody swimming under it is offered a seat on it, and sits on air | Swim under the gap, E | 3 | explore | fixed, `tools/reachable.mjs` |
+| 3 | A bench by the aqueduct can only be read, never sat on; the same nearly so at the gorge ("Sit on the left") and for the stool at the postal chess | Walk round the bench, look at what E offers | 2 | explore | fixed: read from behind, sit from the front; `tools/reachable.mjs` asks this of everything |
 
 ## Sound
 
