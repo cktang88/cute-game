@@ -29,8 +29,8 @@ function sow(name: string, p: Plant, low: boolean, scene: THREE.Scene, bag: Bag,
   const fit = (l: Plant['lods']) => low && l.length > 1 ? l.slice(p.hero ? 2 : 1).map((q, i) => i ? q : { ...q, near: 0 }) : l
   if (p.parts) p.parts.forEach((q, i) => new Scatter(`${name}:${i}`, scene, fit(q.lods), bag, { ...opt, mid: q.mid, count: q.count }, far)); else new Scatter(name, scene, fit(p.lods), bag, { ...opt, mid: p.mid }, far)
 }
-let host = (_k: PlantId, _b: Bag) => {}, refresh = () => {}, settled = false, indexed = false, seen = 0
-const mine = new Set<Collider>()
+let host = (_k: PlantId, _b: Bag) => {}, refresh = () => {}, settled = false, weeded = false, weeding: Generator<void, void, void> | null = null, indexed = false, seen = 0
+const mine = new Set<Collider>(), /** World's, built before the plants */ older = new Set<Collider>()
 let outer: Sower | null = null, asked = false
 function footprint(c: Extract<Collider, { kind: 'box' }>) { const a = c.yaw ?? 0, cs = Math.cos(a), sn = Math.sin(a); if (c.hx > 30 || c.hz > 30) return
   for (let u = -c.hx; u <= c.hx + 0.01; u += Math.min(0.5, c.hx)) for (let v = -c.hz; v <= c.hz + 0.01; v += Math.min(0.5, c.hz)) clearGround(c.x + u * cs + v * sn, c.z - u * sn + v * cs, 0.36, true) }
@@ -38,6 +38,7 @@ const step = () => new Promise(r => setTimeout(r))
 export const floraSystems: System[] = [{
   name: 'flora:trees',
   async setup(ctx) {
+    for (const c of ctx.spaces.world.colliders) older.add(c)
     const scene = ctx.spaces.world.scene, far = ctx.quality === 'high' ? 1 : ctx.quality === 'medium' ? 0.8 : 0.55, fine = ctx.quality !== 'low'
     const tex = layerTexture()
     const st = theStand(), bags = new Map<string, Bag>(), away = new Bag(), shapes: (Shape | undefined)[] = [], mid = fine ? 58 : 66, cherries: (Omit<Bearer, 'geo'> & { v: number })[] = [], leaves = new Map<string, THREE.BufferGeometry>(), frac = (v: number) => v - Math.floor(v)
@@ -79,6 +80,12 @@ export const floraSystems: System[] = [{
   update(ctx) {
     // Whatever the other streams built by now has walls: keep plants out of them.
     if (!settled) { settled = true; for (const [k, l] of _guests) { const b = new Bag(); for (let i = 0; i < l.length; i += 7) b.add(l[i], Number.isNaN(l[i + 1]) ? heightAt(l[i], l[i + 2]) - 0.02 : l[i + 1], l[i + 2], l[i + 3], (l[i] * 7.3 + l[i + 2] * 3.1) % 6.283, [l[i + 4], l[i + 5], l[i + 6]], 0.06, Math.abs(l[i] * 1.7 + l[i + 2]) % 1 + (k.startsWith('cap') ? 4 : 0)); host(k, b) } _guests.clear(); for (const c of ctx.spaces.world.colliders) if (!mine.has(c)) { if (c.kind === 'circle') { if (c.r > 0.3 && c.r < 14) clearGround(c.x, c.z, c.r + 0.1) } else footprint(c) } }
+    if (!weeded) { weeded = true; weeding = (function* () { const W = ctx.spaces.world // nothing sown comes up through a floor, a stair, a deck or a wall; plants others placed by hand (guests) stay
+      const near = new Map<number, Collider[]>(), at = (v: number) => Math.floor(v / 8) + 64; for (const c of W.colliders) { if (mine.has(c) && !older.has(c)) continue; const R = c.kind === 'circle' ? c.r : Math.hypot(c.hx, c.hz); if (R > 40 || (c.kind === 'circle' && c.r > 12)) continue; for (let i = at(c.x - R); i <= at(c.x + R); i++) for (let j = at(c.z - R); j <= at(c.z + R); j++) { const k = i * 4096 + j, l = near.get(k); if (l) l.push(c); else near.set(k, [c]) } }
+      for (const s of all) if (s.soft && !/:guest$|^double:/.test(s.name)) yield* s.weed((x, y, z, tall) => { const g = heightAt(x, z); if (Math.abs(y - g) > 0.4) return false; const l = near.get(at(x) * 4096 + at(z)), top = W.groundAt(x, z, y + 1.6) - y; if (top > 0.12 && top < tall + 0.1 && top + y - g > 0.12) return true
+        return !!l && l.some(c => { if ((c.y0 ?? -99) > y + tall || (c.y1 ?? 999) < y + 0.12) return false; const dx = x - c.x, dz = z - c.z; if (c.kind === 'circle') return dx * dx + dz * dz < c.r * c.r; const a = c.yaw ?? 0, u = dx * Math.cos(a) - dz * Math.sin(a), v = dx * Math.sin(a) + dz * Math.cos(a); return Math.abs(u) < c.hx && Math.abs(v) < c.hz }) })
+      })() }
+    if (weeding) { const t0 = performance.now(); while (performance.now() - t0 < 2) if (weeding.next().done) { weeding = null; (window as any).__weeded = true; break } }
     if (seen !== clearVersion()) { seen = clearVersion(); applyClearing(isClear); refresh(); repick() }
     if (WIDE) { if (!asked) { asked = true; import('./lands.ts').then(m => { outer = m.sowLands(ctx.renderer, ctx.spaces.world.scene, ctx.spaces.world.colliders, ctx.quality, m.askSoil); (window as any).__sower = outer }) } if (outer && ctx.space.id === 'world') outer.step(ctx.player.position.x, ctx.player.position.z, clearVersion()) }
     if (!indexed) { indexed = true; indexPicks() } stepPicks(ctx)
