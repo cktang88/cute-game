@@ -62,6 +62,13 @@ const unit = (v: P3): P3 => { const l = Math.hypot(...v); return [v[0] / l, v[1]
 /** z points out along `n`, y as near to `up` as it can. */
 const facing = (n: THREE.Vector3, up: THREE.Vector3) => { const x = V().crossVectors(up, n).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, V().crossVectors(n, x), n)) }
 
+/** Leather with a paler worn edge and a row of thread along each side; ribbon has only its edge. */
+function stitched(color: string, thread: boolean) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d')!; x.fillStyle = color; x.fillRect(0, 0, 64, 64)
+  x.fillStyle = 'rgba(20,8,4,.45)'; x.fillRect(0, 0, 64, 4); x.fillRect(0, 60, 64, 4); x.fillStyle = 'rgba(255,214,160,.16)'; x.fillRect(0, 5, 64, 3); x.fillRect(0, 24, 64, 16); x.fillRect(0, 56, 64, 3)
+  if (thread) for (const y of [13, 46]) { x.fillStyle = 'rgba(20,8,4,.5)'; x.fillRect(10, y + 3, 44, 4); x.fillStyle = '#efd3a0'; x.fillRect(12, y, 40, 5) }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t
+}
 const leather: Record<string, THREE.Material> = {}
 /** Hangs `look.necklace` on the bones of `root`, if it is one of ours. The bones are new after every change of look, so critters calls this again each time. */
 function hang(root: THREE.Object3D, look: CritterLook) {
@@ -75,14 +82,14 @@ function hang(root: THREE.Object3D, look: CritterLook) {
   const strap = (y: number, h: number, color: string) => {
     let sk: THREE.SkinnedMesh | null = null; root.traverse(o => { if (!sk && (o as THREE.SkinnedMesh).isSkinnedMesh) sk = o as THREE.SkinnedMesh }); if (!sk) return; const S = sk as THREE.SkinnedMesh
     // it bends as the body does, because every point of it goes with the piece of skin beneath
-    const n = 48, P: number[] = [], I: number[] = [], SI: number[] = [], SW: number[] = [], bg = b.skins[0].attributes, bp = bg.position, si = bg.skinIndex, sw = bg.skinWeight, near: number[] = []; for (let i = 0; i < bp.count; i++) if (Math.abs(bp.getY(i) - y) < 0.03) near.push(i)
-    for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, u: P3 = [Math.sin(a), 0, Math.cos(a)]; for (const [dy, o] of [[-h, -0.015], [-h * 0.92, 0.002], [-h * 0.5, 0.0055], [h * 0.5, 0.0055], [h * 0.92, 0.002], [h, -0.015]]) {
-      const e = b.torso.exit([0, y + dy, 0], u), g = [0, 0, 0]; b.torso.grad(...e as P3, g); const k = coat * 0.68 + o, x = e[0] + g[0] * k, Y = e[1] + g[1] * k, z = e[2] + g[2] * k; P.push(x, Y, z)
+    const n = 48, P: number[] = [], I: number[] = [], SI: number[] = [], SW: number[] = [], NN: number[] = [], UV: number[] = [], belt = h > 0.015, sit = coat * (belt ? 0.72 : 0.68), bg = b.skins[0].attributes, bp = bg.position, si = bg.skinIndex, sw = bg.skinWeight, near: number[] = []; for (let i = 0; i < bp.count; i++) if (Math.abs(bp.getY(i) - y) < 0.03) near.push(i)
+    for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, u: P3 = [Math.sin(a), 0, Math.cos(a)]; for (const [dy, o, f, t] of [[-h, -0.018, -1, 0], [-h, 0.0045, -1, 0], [-h, 0.0045, -0.3, 0], [h, 0.0045, 0.3, 1], [h, 0.0045, 1, 1], [h, -0.018, 1, 1]]) { // a flat strap: a face and two cut edges
+      const e = b.torso.exit([0, y + dy, 0], u), g = [0, 0, 0]; b.torso.grad(...e as P3, g); const k = sit + o, N1 = V(...g as P3).multiplyScalar(1 - Math.abs(f)).add(V(0, f, 0)).normalize(); NN.push(N1.x, N1.y, N1.z); UV.push(i / n * 26, t); const x = e[0] + g[0] * k, Y = e[1] + g[1] * k, z = e[2] + g[2] * k; P.push(x, Y, z)
       let c = -1, m = 9; for (const v of near) { let w = 0; for (let q = 0; q < 4; q++) if (si.getComponent(v, q) < 2) w += sw.getComponent(v, q); if (w < 0.6) continue; const f = (bp.getX(v) - x) ** 2 + (bp.getY(v) - Y) ** 2 + (bp.getZ(v) - z) ** 2; if (f < m) { m = f; c = v } }
       let W = 0; const w = [0, 0]; if (c >= 0) for (let q = 0; q < 4; q++) { const B = si.getComponent(c, q), f = sw.getComponent(c, q); if (B < 2) { w[B] += f; W += f } } if (!W) W = w[0] = 1; SI.push(0, 1, 0, 0); SW.push(w[0] / W, w[1] / W, 0, 0) } }
-    for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) { const q = i * 6 + j; I.push(q, q + 6, q + 1, q + 1, q + 6, q + 7) }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.setIndex(I); g.computeVertexNormals()
-    const m = new THREE.SkinnedMesh(g, leather[color] ??= new THREE.MeshStandardMaterial({ color, roughness: 0.75, side: THREE.DoubleSide })); m.bind(S.skeleton, S.bindMatrix); m.boundingSphere = S.boundingSphere; m.name = 'shop:worn'; m.receiveShadow = true; m.frustumCulled = false; root.getObjectByName('hips')?.add(m)
+    for (let i = 0; i < n; i++) for (const j of [0, 2, 4]) { const q = i * 6 + j; I.push(q, q + 6, q + 1, q + 1, q + 6, q + 7) }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.setIndex(I); g.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2))
+    const m = new THREE.SkinnedMesh(g, leather[color] ??= new THREE.MeshStandardMaterial({ map: stitched(color, belt), roughness: 0.62, side: THREE.DoubleSide })); m.bind(S.skeleton, S.bindMatrix); m.boundingSphere = S.boundingSphere; m.name = 'shop:worn'; m.receiveShadow = true; m.frustumCulled = false; root.getObjectByName('hips')?.add(m)
   }
   /** A few hundred points of a piece, in its own space. */
   const dots = (o: THREE.Object3D, use: (v: THREE.Vector3) => boolean = () => true, max = 90) => { const all: THREE.Vector3[] = []; o.updateMatrixWorld(true); o.traverse(q => { const m = q as THREE.Mesh; if (!m.isMesh) return; const a = m.geometry.attributes.position, step = Math.max(1, Math.floor(a.count / 160)); for (let i = 0; i < a.count; i += step) { const v = V().fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld); if (use(v)) all.push(v) } }); const s = Math.max(1, Math.floor(all.length / max)); return all.filter((_, i) => i % s === 0) }
@@ -97,8 +104,10 @@ function hang(root: THREE.Object3D, look: CritterLook) {
     // a frog keeps its eyes where a circlet goes, so its circlet is a small one that rests on top of them both
     if (look.species === 'frog') { const s = 0.36, down = (x: number, z: number) => b.field.ray([x, d.top + 0.6, z], [0, -1, 0])?.p[1] ?? -9; let hi = -9, z = d.hc[2]; for (let x = 0; x < 0.24; x += 0.02) for (let q = -0.15; q < 0.2; q += 0.02) { const y = down(x, d.hc[2] + q); if (y > hi) { hi = y; z = d.hc[2] + q } }
       let y = -9; for (const v of dots(light(p, 'all', s), () => true, 900)) y = Math.max(y, down(v.x * s, z + v.z * s) - v.y * s); put('head', V(0, y - 0.008, z), null, s); return }
-    const y = d.top - 0.075, z = d.hc[2], front = b.field.ray([0, y, z + 0.6], [0, 0, -1])?.p[2] ?? 0.2, back = b.field.ray([0, y, z - 0.6], [0, 0, 1])?.p[2] ?? -0.18, side = b.field.ray([0.6, y - 0.005, z + 0.07], [-1, 0, 0])?.p[0] ?? 0.24, pad = 0.012 + fluff, r = 0.47
-    const sx = (side + pad) / r, sz = ((front - back) / 2 + pad) / r, sy = (sx + sz) / 2 * 0.95, g = put('head', V(0, y - 0.16 * sy, (front + back) / 2), null, sx); if (g) { g.scale.set(sx, sy, sz); g.rotation.x = 0.1 }
+    // high on the brow, under the roots of the ears and low at the back of the head, measured on the head without its ears
+    const skull = new Field(d.parts.filter(q => !q.tag?.startsWith('ear'))), y = d.top - 0.088, z = d.hc[2], front = skull.ray([0, y, z + 0.6], [0, 0, -1])?.p[2] ?? 0.2, fall = 0.11, back = skull.ray([0, y - fall, z - 0.6], [0, 0, 1])?.p[2] ?? -0.18, lean = Math.atan2(fall, front - back), pad = 0.012 + fluff, r = 0.47, zc = (front + back) / 2, half = (front - back) / 2 + pad
+    const side = Math.max(...[-0.6, -0.3, 0, 0.3, 0.6].map(t => (skull.ray([0.7, y - fall * (0.5 - t / 2), zc + t * half], [-1, 0, 0])?.p[0] ?? 0) / Math.sqrt(1 - t * t)))
+    const sx = (side + pad) / r, sz = half / Math.cos(lean) / r, sy = (sx + sz) / 2 * 0.95, g = put('head', V(0, y - fall / 2 - 0.16 * sy, zc), null, sx); if (g) { g.scale.set(sx, sy, sz); g.rotation.x = -lean }
   } else if ((p.form === 'pendant' || p.form === 'lock') && p.design) {
     // made to measure: the same links, laid round this neck, each lying flat on whoever is under it
     const B = root.getObjectByName('chest'); if (!B) return; const lock = p.form === 'lock', s = lock ? 0.43 : 0.5, high = HIGH.has(p.design), c: P3 = [0, look.scarf ? 0.515 : high ? 0.55 : 0.545, 0.01], drop = look.scarf ? 0.6 : high ? 0.16 : lock ? 0.46 : 0.5, n = 48, off = coat * 0.4 + 0.007
@@ -133,7 +142,7 @@ function hang(root: THREE.Object3D, look: CritterLook) {
     const h = b.torso.out([0, 0.515, 0], [0, 0, 1]); if (h) rest(put('chest', V(...h.p).addScaledVector(V(...h.n), coat + 0.014), facing(V(...h.n), V(0, 1, 0)), 0.42, 'all', V(0, -0.32, 0)), b.torso, -0.004, 'chest')
   } else if (p.form === 'belt') {
     // at the waist, a little to one side if it has something hanging; clear of the roundest place under it
-    const x = p.design === 'buckle' || p.design === 'swags' ? 0 : 0.055, y = 0.315, z = Math.max(...[0, 0.04, 0.08, 0.12].map(q => b.torso.exit([x, y - q, 0], [0, 0, 1])[2])), z0 = p.design === 'buckle' ? b.torso.exit([x, y, 0], [0, 0, 1])[2] : z; strap(y, 0.019, '#3a2016'); const g = put('hips', V(x, y + (p.design === 'buckle' ? 0 : 0.012), z0 + coat * 0.8 + (p.design === 'buckle' ? 0.012 : 0.01)), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.design === 'buckle' ? Math.atan2(b.torso.exit([x, y + 0.06, 0], [0, 0, 1])[2] - b.torso.exit([x, y - 0.06, 0], [0, 0, 1])[2], 0.12) : 0, x * 2.2, 0)), p.design === 'buckle' ? 0.29 : 0.21, 'all', V(0, -0.6, 0)); rest(g, b.torso, coat * 0.68 + 0.004, 'hips')
+    const x = p.design === 'buckle' || p.design === 'swags' ? 0 : 0.055, y = 0.315, z = Math.max(...[0, 0.04, 0.08, 0.12].map(q => b.torso.exit([x, y - q, 0], [0, 0, 1])[2])), z0 = p.design === 'buckle' ? b.torso.exit([x, y, 0], [0, 0, 1])[2] : z; strap(y, 0.026, '#6b3a20'); const g = put('hips', V(x, y + (p.design === 'buckle' ? 0 : 0.012), z0 + coat * 0.8 + (p.design === 'buckle' ? 0.012 : 0.01)), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.design === 'buckle' ? Math.atan2(b.torso.exit([x, y + 0.06, 0], [0, 0, 1])[2] - b.torso.exit([x, y - 0.06, 0], [0, 0, 1])[2], 0.12) : 0, x * 2.2, 0)), p.design === 'buckle' ? 0.29 : 0.21, 'all', V(0, -0.6, 0)); rest(g, b.torso, coat * 0.72 + 0.0025, 'hips')
   } else if (p.form === 'anklet' || (p.form === 'tail' && tailLong < 0.24)) {
     // round the shin above the foot. Whoever has no tail wears a tail ring there as well, and says nothing about it
     const leg = d.parts.find(q => q.tag === 'shin' && q.a[0] > 0)!, a = V(...leg.a as P3), e = V(...leg.b as P3), up = a.clone().sub(e).normalize(), t = 0.5, fz = V(0.5, 0, 0.87), z = fz.addScaledVector(up, -fz.dot(up)).normalize()

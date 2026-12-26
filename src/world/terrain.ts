@@ -166,6 +166,11 @@ vec3 terrainAlbedo(){
     rockW = mix(rockW, smoothstep(.36, .44, slope + ((rill - .5) * .9 + (m2 - .5) * .22 + (fineR - .5) * .16) * smoothstep(.24, .36, slope)), chk);
     float ty = vW.y * 1.15 + tF(p * .09) * 5. + (m2 - .5) * .5, trk = smoothstep(.62, .95, sin(ty * 6.2832) * .5 + .5) * smoothstep(.05, .16, slope) * smoothstep(.35, .6, tF(p * .05 + 13.)) * chk * mid; col *= 1. - .30 * trk; col = mix(col, vec3(.40, .37, .30), trk * .35 * smoothstep(.5, .7, m2)); n2 -= N.xz * trk * .5; }
   rockW *= 1. - smoothstep(.2, .5, vLb.z); rockW *= smoothstep(38., 46., length(p - vec2(122., 313.)));
+  // banks in the old forest: moss holds on to anything short of a wall, wet earth and roots show through where it has slid
+  float bankK = smoothstep(.55, .9, vLa.z) * smoothstep(.12, .24, slope);
+  if (bankK > .01){ vec2 ax = normalize(N.xz + 1e-4); float k = smoothstep(.3, .7, ax.x * ax.x); vec2 q0 = vec2(p.x, vW.y), q1 = vec2(p.y, vW.y); float run = mix(tN(q0 * vec2(.55, .22) + m2 * .4), tN(q1 * vec2(.55, .22) + 9. + m2 * .4), k), fine = mix(tN(q0 * vec2(3.1, 2.3)), tN(q1 * vec2(3.1, 2.3) + 5.), k);
+    float slid = smoothstep(.60, .72, run * .65 + tF(p * .13 + 3.) * .35 + (fine - .5) * .22) * smoothstep(.16, .32, slope); vec4 d = det(p * .62, 1., dx * .62, dy * .62);
+    vec3 mo = mix(vec3(.040, .078, .022), vec3(.165, .235, .058), smoothstep(.25, .8, d.w * .35 + fine * .4 + tF(p * .5) * .3)), ea = mix(vec3(.070, .046, .032), vec3(.18, .118, .076), d.w * .6 + fine * .4); vec3 s = mix(mo, ea, slid); s *= mix(.70, 1.06, smoothstep(.3, .7, run)); col = mix(col, s, bankK); n2 = mix(n2, (d.xy * 2. - 1.) * 1.1 * near + (vec2(fine, tN(p * 2.7)) - .5) * .8, bankK); h = mix(h, .5, bankK); dirt0 *= 1. - bankK; rockW *= 1. - smoothstep(.55, .9, vLa.z) * smoothstep(.62, .5, slope + (m2 - .5) * .12); }
   #endif
   float up = 0.;
   #ifndef BACKDROP

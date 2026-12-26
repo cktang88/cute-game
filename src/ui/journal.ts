@@ -17,7 +17,7 @@ import { bandArt, hasLabel, labelArt, miniMap } from './labels.ts'
 import { face, hasFace, self } from './faces.ts'
 import { settings } from '../core/settings.ts'
 import { padActive } from './hud.ts'
-import { errands, people, registerPerson, wish } from './registry.ts'
+import { givenDrawings, errands, people, registerPerson, wish } from './registry.ts'
 import { PEOPLE } from '../shop/people/index.ts'
 import { snapshot } from './viewer.ts'
 
@@ -159,6 +159,7 @@ function folk(page: HTMLElement, root: HTMLElement) {
   all.forEach((n, i) => { const s = data.people[n], p = people.get(n), src = portrait(n), b = btn(`<span class="face${s ? '' : ' shade'}">${src ? `<img alt="" src="${src}">` : uiIcon('person')}</span><b>${s ? esc(n) : 'Somebody'}</b><small>${s ? esc(p?.role ?? 'Neighbour') : 'Not introduced'}</small>`, () => { ctx.audio.play('ui-click'); pick = n; draw(root); root.querySelector<HTMLElement>('.person.on')?.focus() }, 'person' + (n === pick ? ' on' : '') + (s ? '' : ' un')); b.dataset.cat = HUE[i % 4]; g.append(b) }); list.append(g)
   const s = data.people[pick], p = people.get(pick), src = portrait(pick); if (!s) { side.innerHTML = `<div class="plate un"><span class="face shade">${src ? `<img alt="" src="${src}">` : uiIcon('person')}</span></div><h3 class="h1">Somebody</h3><p class="desc">You have seen the shape of them. An introduction would help.</p>`; return }
   side.innerHTML = `<div class="plate bust" data-cat="${HUE[all.indexOf(pick) % 4]}">${src ? `<img alt="" src="${src}">` : `<span class="gone">${uiIcon('person')}</span>`}</div><h3 class="h1">${esc(pick)}</h3>${p?.role ? `<p class="latin">${esc(p.role)}</p>` : ''}${p?.note ? `<p class="desc">${esc(p.note)}</p>` : ''}<dl><dt>Met</dt><dd>${cap(when(s))}, ${s.at}</dd>${s.x === undefined ? '' : miniMap(s.x, s.z!)}<dt>Conversations</dt><dd>${cap(word(s.n))}</dd></dl>`
+  const d = givenDrawings.get(pick); if (d) { const f = el('figure', 'drawn', `<img alt="Your drawing" src="${d.url}" style="display:block;width:100%;rotate:-1deg;box-shadow:0 3px 10px #0004"><figcaption class="desc" style="margin-top:12px">${esc(d.said)}</figcaption>`); f.style.margin = '18px 0 6px'; side.append(f) }
 }
 /** Every intention gets a picture; your own get whichever print suits their first letter. */
 const PIC: Record<string, string> = { fungi: 'mushrooms', walk: 'overlook', posy: 'posy', save: 'petals', folk: 'village', moon: 'moon', sell: 'stall', gems: 'grotto', high: 'arches' }

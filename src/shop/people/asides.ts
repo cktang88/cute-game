@@ -49,6 +49,15 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
   anybody: { say: ['Did you, was that you? The boat. "Is anybody there."', 'I stood there with the pencil for the whole of my lunch. Sorry. It\'s such a big question, on such a little sail.'], ask: [
     ['You said yes.', ['I did, didn\'t I? I put yes, and then I put sorry, and then I thought, no, leave the yes.', 'happy|It was true, was the thing. I looked round, and I was.'], 8],
     ['You could send one yourself.', ['What would I put?', '... Oh. I could just put what time it is. No. No, I couldn\'t.'], 6]] },
+  aloud: { say: ['Sorry, can I, it\'s quick. It\'s Barnaby. I\'d like to say good morning to Barnaby.', 'Only that. He starts, and I start, and I say sorry, and he says no, um, you, and then it\'s the afternoon. It\'s been like that since the spring.', 'You know the little boats, at the Aqueduct? They come down to the fountain, in the end. A boat wouldn\'t start again.'], ask: [
+    ['Then write it on a sail.', ['What if nobody looks at them? What if it only goes round?', 'Would you send one first? Put anything. If somebody answers yours, then I\'ll, sorry. Then I\'ll do mine.'], 6],
+    ['I could tell him for you.', ['No. Thank you. It\'s got to be me that says it. I\'ve practised.', 'But would you send a boat first? Put anything. If somebody answers yours, then I\'ll know that they get there.'], 6]] },
+  sent: { say: ['Yours got there. Somebody had turned it over and *written* on it. I was only passing. I passed four times.', 'So I\'ve done it. I\'ve sent mine. "Good morning, Barnaby." It\'s got his name on it and everything.'], ask: [
+    ['Has he found it?', ['He came by just now, and he said, "Good morning, Wick." All of it. Straight off.', 'happy|I said it back. And then we both just stood there, because we\'d never got as far as what comes next.'], 10],
+    ['You didn\'t put sorry?', ['Only small. On the underneath.', 'happy|He said good morning to me just now, all of it, straight off. And then we both just stood there. We\'d never got as far as what comes next.'], 10]] },
+  got: { say: ['I had a boat. It said good morning. It had the, um, the whole of my name on it.', 'I read it standing in the fountain. I hadn\'t meant to be in the fountain.'], ask: [
+    ['Did you write back?', ['I got as far as "The boat, being mostly", and then it, um. It went.', 'happy|He came all the way up to ask me how it finished.'], 9],
+    ['It was from Wick.', ['I know. There was a sorry on the underneath.', 'happy|I\'ve put it by the towels. I say it back to him in the mornings, when I do them. And then I go down and say it again.'], 9]] },
   lamps: { say: ['Were you on the pier? Then you will have seen them come out. I do hope that I did not take a liberty.', 'They were arriving *without lamps*. Six small boats, in the dark, and nobody expecting them.'], ask: [
     ['It was you with the night-lights.', ['One had a box of them. One had been keeping them for, well, one had been keeping them.', 'happy|I wade in at dusk, and I begin with the smallest. It takes no time at all. I have started to look forward to my wet feet.'], 9],
     ['Who sends all of them?', ['I have never looked at the sails. It seemed to me to be rather like reading a postcard.', 'Though there is one with a good deal of flour on it.'], 7]] },
@@ -76,24 +85,27 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
     ['You could have flown a kite.', ['surprised|One can fetch a thing down with a *kite*?', 'I own a kite. I have been keeping the rain off the oil with it.']],
     ['I have turned them for you.', ['happy|All nine? Then they have been *received*.', 'I have thought of them on a good many evenings. I thought, they will all be lying on the one side.']]] },
   // the row of lamps (explore/places/crabcave.ts)
-  lent: { say: ['Lights on the flats again. Seen them from the pier.', 'Had six floats, once. Green glass. Lent them to the sea.', 'Didn\'t bring them back. Took the hint.'], ask: [
-    ['What hint?', ['That it\'d had enough of me.', 'River\'s all right. River doesn\'t lend.'], 4],
-    ['Perhaps somebody found them.', ['...', 'Who\'d be out there. Finding things.'], 5]] },
+  lent: { say: ['Had six floats on the net, once. Green glass. They show up a long way, of a night.', 'I\'d come in late, and there\'d be somebody on the bank, counting. "Six. That\'s Marlow in."', 'Sea went out, and they went with it. Nobody\'s counted me in since.'], ask: [
+    ['Who did the counting?', ['Whoever was up. Bettony, mostly. Kettle\'d be on by the fourth.', 'I still come in. It\'s only quiet.', 'Pell might have seen them go. Pell sees everything go.'], 6],
+    ['Which way did they go?', ['Out past the light. I didn\'t look.', 'Ask Pell. Pell\'ll have looked.'], 6]] },
   five: { say: ['That\'s five.', '...', 'Not in my hands. They\'re wet. There\'s a line on the bank. Hooks on it.'], ask: [
     ['Crabs had them. They dusted them.', ['Dusted, were they.', 'All that time, I thought it was the sea.'], 7],
     ['Weren\'t there six?', ['There\'s six hooks.', 'Go on. You\'ll see.'], 5]] },
-  order: { say: ['I hang them how I like them. Of a morning they\'re in order.', 'Smallest on the left. Every time.', 'Don\'t know who\'s doing it. Got a small claw, whoever it is.'], ask: [
-    ['One of the crabs has moved in.', ['happy|Has it.', 'I\'ll leave a board down. For its feet.'], 8],
-    ['Will you lend them out again?', ['No.', 'Might take them out to the boat, though. Bring them home with me after. That\'s not lending.'], 8]] },
+  order: { say: ['Hung them up. Sat down to my supper.', 'Heard somebody, on the bank. "One, two," all the way along. "Six. That\'s Marlow in."', 'Didn\'t look out. Let her think I hadn\'t heard.'], ask: [
+    ['Bettony?', ['Kettle was on before I\'d got my boots off.', 'happy|That\'s all they were ever for.'], 9],
+    ['Who puts them in order?', ['Not me. I hang them how I like them.', 'Got a small claw, whoever it is. I\'ve left a board down, for its feet.'], 8]] },
+  counted: { say: ['I looked out of an evening, pet, and there were six green lights by the river, and I\'d said it out loud before I knew. "That\'s Marlow in."', 'I hadn\'t said that in, well. I went straight in and put the kettle on.'], ask: [
+    ['He heard you.', ['He never. Did he say?', 'happy|Don\'t let on that you told me, pet. I\'d only go shy, and then I\'d stop.'], 9],
+    ['He never said that he missed it.', ['Well, he wouldn\'t. He\'d say that the river was quiet.', 'And I\'d say, is it, and I\'d give him a second cup. That\'s a whole conversation, that is, with him.'], 8]] },
   wall: { say: ['Forgive me. Somebody has mentioned a bench, at the dark end of the Grotto, and a moth.', 'I had made up my mind that they must like it dark. It is a convenient thing to believe, when one has not brought a lantern.'], ask: [
     ['It wasn\'t so bad, in the end.', ['They did *not* mind the dark, then.', 'happy|I am so relieved. I had been minding it for them.'], 8],
     ['Ansel says sorry on the wall.', ['Does he. I do beg everybody\'s pardon as a matter of course, but I have never thought to do it in *stone*.', 'How very lasting. I shall have to be careful what I am sorry for.'], 7]] },
   flag: { say: ['Below my door there is a red flag, on a mast. Under the flag there is a glass on a stand.', 'The glass is not for ships. I have it turned on the sand, on one boat. She has been out there since the last evening, and I look in on her at nine.'], ask: [
     ['Can I walk out to her?', ['You can. At present it is all sand. Look through the glass, and then walk where it looks.', 'If anybody should be aboard, please say that I asked.']],
     ['Whose boat is it?', ['I know who left her. I have him down as expected.', 'I would sooner that you met her first. One should not hear about a boat from a lighthouse.']]] },
-  row: { say: ['I hear that there is a row of lamps on the flats, going home by size. Then I can tell you something that I have kept.', 'It was the last evening. Five lamps, green, going out with the water. I wished them a good evening.'], ask: [
-    ['Lamps, all by themselves?', ['I did wonder. They bobbed. A lamp does not, as a rule.', 'I have them in the book as a small procession. I believe that I shall leave it.']],
-    ['Which way did they go?', ['Towards the white cliff, all five, quite close together.', 'I remember that I thought, well, they have each other.']]] },
+  row: { say: ['Five green lamps. I can tell you about those. It was the last evening, and they were going out with the water, quite close together, towards the white cliff.', 'I wished them a good evening. I had nobody down as expected, so I did not ask.'], ask: [
+    ['Lamps, all by themselves?', ['I did wonder. They bobbed. A lamp does not, as a rule.', 'There is a row of small lights by that cliff now, after dark, in order of size. It is *very* tidy. I believe that somebody is looking after something.']],
+    ['What is there, at the white cliff?', ['After dark there is a row of small lights, in order of size. I have watched it a good deal.', 'It is *very* tidy. I believe that somebody is looking after something.']]] },
 }
 
 /** What comes with it, for the bench: a design (jewelry/designs.ts) and the words it is handed over with. Said only to somebody who does not know the design yet. */

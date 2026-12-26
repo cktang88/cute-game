@@ -1,0 +1,7 @@
+/* node src/bake/dev/drawn.mjs   every recipe drawn with nothing in it, with every single fruit, pale, gold and dark; and forty sales, so that every neighbour tells what they know */
+import { open } from '../../../tools/lib.mjs'
+const g = await open({ w: 320, h: 200, q: 'low' })
+console.log(await g.page.evaluate(async () => { const c = __game.ctx, { RECIPES } = await import('/src/bake/recipes.ts'), { FILLINGS } = await import('/src/bake/fillings.ts'), { encode } = await import('/src/bake/goods.ts'), bad = []; let n = 0; const at = id => { n++; try { c.items.model(id) } catch (e) { bad.push(id + ' ' + e.message) } }
+  for (const r of RECIPES) { for (const t of 'pgd') at(encode(r.id, [], t)); if (r.fill) for (const f of r.fill.only ?? Object.keys(FILLINGS)) { at(encode(r.id, [f], 'g')); await new Promise(q => setTimeout(q)) } }
+  __bake.B.known = __bake.B.known.filter(q => ['country', 'tart'].includes(q)); __bake.B.sold = 0; __bake.B.first = {}; for (let i = 0; i < 40; i++) { try { c.events.emit('sale', { id: ['bk_tart.plum.g', 'bk_scone.plum.g', 'bk_crown.g'][i % 3], buyer: 'Bettony', petals: 5 }) } catch (e) { bad.push('sale ' + i + ' ' + e.message) } await new Promise(q => setTimeout(q)) } const not = RECIPES.filter(r => r.after && !__bake.B.known.includes(r.id)).map(r => r.id); if (not.length) bad.push('never told: ' + not); return `${n} pictures, ${bad.length} faults\n${bad.join('\n')}` }))
+console.log(g.logs.filter(l => /error/i.test(l)).join('\n').slice(0, 900) || 'no errors'); await g.close()

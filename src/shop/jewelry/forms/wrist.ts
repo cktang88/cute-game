@@ -71,7 +71,7 @@ const WRISTS: Record<string, (c: Wrist) => void> = {
     const { s, st, z } = c, r = z(0.042, 0.054, 0.068, 0.088), l = c.line(r); laid(s, l, 'cable', clasp(s, 1.1))(gem(s, st[0], r), (w, k) => { for (let i = 1; i < 40; i++) { const q = gem(s, st[i % st.length], r); if (Math.abs(w.u) + q.len + 0.03 > l.L / 2 - 0.075) break; w.ring(); w.put(q) } })
   },
   charm(c) {
-    const { s, st, n, z, d } = c, m = z(4, 4, 3, 3), r = z(0.044, 0.056, 0.072, 0.092), l = c.line(0, Math.max(r * 0.75, ...st.map(g => Math.max(s.base(g, r), s.base(g, r * 1.08)))) + 0.012), gap = (l.L / 2 - 0.12) / (m + 0.35), S = r * 0.8
+    const { s, st, n, z, d } = c, m = z(4, 3, 3, 2), r = z(0.058, 0.074, 0.092, 0.115), l = c.line(0, Math.max(r * 0.75, ...st.map(g => Math.max(s.base(g, r), s.base(g, r * 1.08)))) + 0.012), gap = (l.L / 2 - 0.12) / (m + 0.35), S = r * 0.8
     const small = [
       (e: THREE.Vector3) => { lathe(s, [[0, 0], [0.3, -0.05], [0.52, -0.42], [0.6, -0.95], [0.86, -1.4], [0.78, -1.44], [0.5, -0.95], [0.2, -0.24], [0, -0.2]].reverse(), S, V(e.x, e.y - EYE + 0.001, e.z), 24); s.wire([V(e.x, e.y - EYE - S * 0.14, e.z), V(e.x, e.y - EYE - S * 1.42, e.z)], 0.004, { seg: 3, wood: true }); s.bead(V(e.x, e.y - EYE - S * 1.5, e.z), S * 0.24) },
       (e: THREE.Vector3) => { const q = S * 0.85, o = V(e.x, e.y - EYE - q, e.z); lathe(s, [[0, -0.16], [0.95, -0.16], [1.02, -0.1], [1.02, 0.1], [0.95, 0.16], [0, 0.16]], q, o, 36, new THREE.Matrix4().makeRotationX(UP)); for (const f of [1, -1]) { s.grains(circle(40, t => V(o.x + Math.cos(t) * q * 0.86, o.y + Math.sin(t) * q * 0.86, o.z + f * q * 0.17)), q * 0.07, true); for (let i = 0; i < 6; i++) { const a = i / 6 * P2 + UP; s.wire([V(o.x, o.y, o.z + f * q * 0.17), V(o.x + Math.cos(a) * q * 0.62, o.y + Math.sin(a) * q * 0.62, o.z + f * q * 0.17)], q * 0.07, { seg: 3, taper: 0.4, wood: true }) } s.bead(V(o.x, o.y, o.z + f * q * 0.17), q * 0.15) } },
@@ -127,7 +127,7 @@ const WRISTS: Record<string, (c: Wrist) => void> = {
 /** What an ankle or a tail wears that a wrist does not. Bells hang from rings in the chain, or from the band. */
 const LOWER: Record<string, (c: Wrist) => void> = {
   bells(c) {
-    const { s, st, n, z } = c, r = z(0.05, 0.066, 0.086, 0.112), m = z(5, 5, 4, 4), k = z(0.02, 0.025, 0.031, 0.038), l = c.line(r, 0), gap = (l.L / 2 - 0.13) / (m + 0.2); laid(s, l, c.p.chain ?? 'cable')(gem(s, st[0], r, c.d === 'knot' ? { low: () => s.silkDrop(V(0, 0, 0), 0.036, 0.16, EYE) } : {}), (w, e) => {
+    const { s, st, n, z } = c, r = z(0.05, 0.066, 0.086, 0.112), m = z(5, 4, 4, 3), k = z(0.027, 0.034, 0.042, 0.05), l = c.line(r, 0), gap = (l.L / 2 - 0.13) / (m + 0.2); laid(s, l, c.p.chain ?? 'cable')(gem(s, st[0], r, c.d === 'knot' ? { low: () => s.silkDrop(V(0, 0, 0), 0.036, 0.16, EYE) } : {}), (w, e) => {
       for (let i = 0; i < m; i++) { const g = i % 2 ? st[i + (e > 0 ? 0 : 1)] : undefined; w.links(e * (gap * (i + 0.85) + r * 0.4)); if (g && i < n) w.put(gem(s, g, r * 0.6)); else w.put(station(s, () => bell(s, V(0, 0, 0), k))) } })
   },
   knobs(c) {
