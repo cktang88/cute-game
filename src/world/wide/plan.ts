@@ -123,7 +123,7 @@ export const ROADS: readonly Road[] = [
   { id: 'salt-cliff', pts: [at('salt-light'), [231, 540], at('salt-arch'), [331, 524], [365, 500], at('salt-dunes')] },
   { id: 'salt-wreck', pts: [at('salt-dunes'), [399, 552], at('salt-wreck')] },
   { id: 'salt-shore', pts: [at('salt-way'), [48, 388], [12, 420], [-30, 432], at('salt-pans'), [-58, 496], at('salt-boats'), [-19, 564], at('salt-stair'), [54, 616], at('salt-mirror')] },
-  { id: 'salt-edge', pts: [[231, 540], [222, 552], [217, 565], [220, 576], [227.5, 580]] },
+  { id: 'salt-edge', pts: [[231, 540], [223, 551], [219, 561], [221.5, 568.5], [228.6, 572]] },
   { id: 'salt-red', pts: [[106, 412], [113, 430], at('salt-red'), [142, 443], [160, 455], [180, 447], at('salt-down'), [226, 434], [238, 452], [232, 486], [262, 520], at('salt-arch')] },
   { id: 'salt-pines', pts: [at('salt-dunes'), [396, 474], at('salt-pines')] },
   { id: 'salt-yacht', pts: [at('salt-wreck'), [402, 584], at('salt-yacht')] },
