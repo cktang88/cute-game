@@ -13,7 +13,7 @@
 .view { position: absolute; top: 0; margin-top: -1.2vh; aspect-ratio: 16 / 9; width: max(100vw, 177.78vh); left: 50%; transform: translateX(calc(max(100vw, 177.78vh) * -.5)) }
 @media (max-aspect-ratio: 5/4) { .view { left: 50%; width: 150vh; transform: translateX(-58vh) } }
 /* upright, the sheet lies lower and the sky over it goes on up, so that the title has a place of its own */
-@media (max-aspect-ratio: 3/4) { .view { width: 124vh; top: 17.9vh; transform: translateX(-49.6vh) } }
+@media (max-aspect-ratio: 3/4) { .view { width: 124vh; top: 17.9vh; transform: translateX(-49.6vh) } .view:first-child { top: 20.5vh; transform: translateX(-98vh) } }
 .p { position: absolute; display: block; overflow: visible; opacity: 0; will-change: transform, opacity; transition: opacity .9s ease, transform 1.3s cubic-bezier(.2, .8, .3, 1); transform-origin: 50% 100% }
 .p.on { opacity: 1; transform: none }
 .up { transform: translateY(22%) } .fall { transform: scaleY(0); transform-origin: 50% 0; transition-duration: .4s, 2.2s } .fill { transform: scale(.82, .6); transform-origin: 60% 50% } .pour { transform: scaleY(.2); transform-origin: 50% 0; transition-duration: .8s, 2.4s }
