@@ -1,4 +1,5 @@
 /** Title over the living valley, pause, settings, controls. */
+import { byHouse } from './homeward.ts'
 import { openHomes } from '../house/homes.ts'
 import { howOften } from './songpage.ts'
 import * as THREE from 'three'
@@ -123,7 +124,7 @@ export function openSettings(ctx: Ctx) {
 /** What does what, for each thing you might be holding. */
 const KEYS: Record<'keys' | 'pad' | 'touch', [string, [string, string][]][]> = {
   keys: [
-    ['Out and about', [['W A S D', 'Walk (or the arrows)'], ['Shift', 'Run'], ['Space', 'Jump, at a ledge to climb it. Hold it on the way down: umbrella'], ['Mouse', 'Look'], ['C', 'Look straight ahead'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I Tab', 'Bag'], ['L', 'Letters: the newest one'], ['N', 'The next thing to do'], ['T', 'Another tune'], ['J', 'Field notes'], ['M', 'Map'], ['K', 'Pin this place on the map. Again: another picture'], ['P', 'Photograph'], ['B', 'Hold: home, and back again the same day. Tap at home: decorate'], ['H', 'Move house: move into any of the four'], ['Esc', 'Pause, or leave']]],
+    ['Out and about', [['W A S D', 'Walk (or the arrows)'], ['Shift', 'Run'], ['Space', 'Jump, at a ledge to climb it. Hold it on the way down: umbrella'], ['Mouse', 'Look'], ['C', 'Look straight ahead'], ['Wheel', 'Nearer, further'], ['E', 'Pick, use, talk'], ['F', 'The other thing'], ['I Tab', 'Bag'], ['L', 'Letters: the newest one'], ['N', 'The next thing to do'], ['T', 'Another tune'], ['J', 'Field notes'], ['M', 'Map'], ['K', 'Pin this place on the map. Again: another picture'], ['P', 'Photograph'], ['B', 'Hold: home, and back again the same day. Tap at home: decorate'], ['H', 'At home or by your front door: move into any of the four houses'], ['Esc', 'Pause, or leave']]],
     ['Under the umbrella', [['Space', 'Let go to drop. Or tap in the air to stay up, and again to drop'], ['W A S D', 'Steer'], ['Shift', 'A warm gust, straight up. Three to a flight']]],
     ['Pages and lists', [['Arrows', 'Move about'], ['Tab', 'The next button'], ['Enter', 'Choose (E and Space do too)'], ['Left Right', 'Move a slider; with Shift, by tens'], ['1 2 3', 'Answer somebody'], ['Esc', 'Close']]],
     ['Beside a bed', [['E', 'Dig, pick, water, or choose what to plant'], ['1 to 9', 'Plant that seed in this square'], ['R', 'Look from above. So does a click on the bed'], ['Mouse', 'From above: click or draw to mark squares, then choose a crop'], ['Esc', 'Back, or not now']]],
@@ -156,7 +157,7 @@ export function openPause(ctx: Ctx, again = false) {
   const me = el('div', 'me', `<i></i><img alt="" src="${journal.self(l, 'neutral')}"><div class="tag"></div>`), nm = el('input', 'myname'); nm.placeholder = 'No name yet'; nm.maxLength = 14; nm.value = journal.me; nm.setAttribute('aria-label', 'Your name'); const fit = () => nm.classList.toggle('long', nm.value.length > 9); fit(); nm.oninput = () => { journal.me = nm.value; fit() }; nm.onchange = () => ctx.save.write(); nm.onfocus = () => nm.select()
   me.querySelector('.tag')!.append(nm, el('p', '', esc(`${sp.name}${coat ? `, ${coat.toLowerCase()}` : ''}. ${worn.length ? cap(worn.join(', ')) + '.' : 'Nothing on but fur.'}`))); e.append(me)
   const first = btn('Carry on', () => ctx.ui.close(), 'li'); first.dataset.focus = ''
-  const m = el('div', 'list dark'); m.append(first, btn('Move house', () => { ctx.audio.play('ui-click'); ctx.ui.close(); openHomes(ctx) }, 'li'), btn('Settings', go(() => openSettings(ctx)), 'li'), btn('Controls', go(() => openControls(ctx)), 'li'),
+  const m = el('div', 'list dark'); m.append(first, ...(byHouse(ctx) ? [btn('Move house', () => { ctx.audio.play('ui-click'); ctx.ui.close(); openHomes(ctx) }, 'li')] : []), btn('Settings', go(() => openSettings(ctx)), 'li'), btn('Controls', go(() => openControls(ctx)), 'li'),
     btn('Save and leave', () => saveAndLeave(ctx), 'li'))
   e.append(m, el('p', 'soft', `${dated(ctx.clock.day)}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => letGo(ctx) }); void again
 }

@@ -21,6 +21,8 @@ const trip = () => { if (back && back.day !== ctx.clock.day) back = null; return
 /** The tearoom and the keeper's room are in the same space as the house, and are not home. */
 export const indoors = (c: Ctx) => c.space.id === 'house' && zoneNow() !== 'cafe' && !theirs(zoneNow())
 /** Where a tap decorates: at home, and in the tearoom once it is yours. */
+/** Where one moves house: indoors in one's own house, or close to its front door. Nowhere else (the owner, 26 December). */
+export const byHouse = (c: Ctx) => indoors(c) || c.space.id === 'world' && Math.hypot(DOOR.x - c.player.position.x, DOOR.z - c.player.position.z) < 22
 export const decorates = (c: Ctx) => c.space.id === 'house' && !theirs(zoneNow())
 const atHome = () => indoors(ctx) || ctx.space.id === 'world' && homeward.far < 24
 /** Why not, in a line; '' when nothing is in the way; null when it is better to say nothing at all. */
