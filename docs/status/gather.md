@@ -107,11 +107,12 @@ Seen by the player, in other folders: a dotted hole through the blanket in bed; 
 ## Choosing a square, choosing a seed (the owner's note on the garden)
 - `point.ts` says what the player points at: the free mouse, the middle of the view with the mouse caught, or nothing (pad, keys alone, finger). While nothing moves, the choice does not change.
 - One press does one square; holding goes along whatever is pointed at, with the same act. A whole bed only by its named button. R, or a click on a bed, shows it from above.
-- `seeds.ts` is the seed bar: always in sight beside a bed, nothing chosen for you, every kind keeps its place and number for good.
-- Checks: `node tools/gardentest.mjs`. All 23 bed crops are planted there by choice.
+- **A choice is good for one planting** (the owner's rule). E on an empty square always opens everything you own, over that square, with the cursor on what went in last: E, E repeats it on purpose. 1 to 9 plant in the square at once. From above you mark squares first (click or draw), then choose once for exactly those; if the seeds run out, the rest stay marked. Nothing is remembered as "in hand" (`seeds.ts`; every job in `garden.ts` carries its own seed).
+- Cards are sorted once a day, what you own first, and keep their numbers in between.
+- Checks: `node tools/gardentest.mjs`, 33: also six kinds on six neighbouring squares by keys, mouse, finger and pad, with nothing planted unasked.
 - **Third blind player** (before this): clear 5, harvest 8, plant 6, variety 6, not tedious 5, fourth day 7.
 - **Fourth blind player**, asked for a lavender row, a strawberry row and one carrot in a corner: got exactly that, no wrong square. Choosing the square **8**, choosing what to plant **6**, clear 5, plant and look after 7, harvest 8, not tedious 5, another day 7. The low scores: card numbers that moved, a second hold that opened the seeds instead of digging on, the key offering another crop in a square just picked, buttons that shifted, and the way to bed and its three naps.
-- Changed after that player, **not played again**: fixed numbers; without a pointer the next square that wants the same act comes first; a square just picked asks before another crop goes in; the buttons above a bed stay put; the lead leads to the bed itself indoors and says to wait for evening.
+- Changed after that player, with the rule above, **not played again**: numbers that stay for the day; without a pointer the next square that wants the same act comes first; the buttons above a bed stay put; the lead leads to the bed itself indoors and says to wait for evening.
 - Still open: seedlings of different crops look alike from above; the hero can stand on the square just worked.
 
 ## What looks pickable is pickable
