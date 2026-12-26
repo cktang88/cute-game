@@ -9,7 +9,7 @@ def({ id: 'fish-tank', name: 'Fish tank', group: 'Curios', col: 'Harbour', kind:
   hold: { accept: ['fish'], scale: 1, verb: 'Look after the fish', what: 'fish', spots: none(5) } })
 def({ id: 'fish-bowl', name: 'Small fish tank', group: 'Curios', col: 'Harbour', kind: 'small', size: [0.54, 0.4, 0.34], price: 55, desc: 'A pond for a windowsill. Two small fish and a view of the garden.', tank: 'bowl',
   lamp: { p: [0, 0.3, 0.2], c: '#a9dccb', e: 0.16, r: 1.6 }, build() {},
-  hold: { accept: ['fish'], fits: id => id === 'shrimps' || (kindOf(id)?.cm[1] ?? 99) <= SMALL, scale: 1, verb: 'Look after the fish', what: 'fish small enough', spots: none(2) } })
+  hold: { accept: ['fish'], fits: id => (kindOf(id)?.cm[1] ?? 99) <= SMALL, scale: 1, verb: 'Look after the fish', what: 'fish small enough', spots: none(2) } })
 def({ id: 'glass-dome', name: 'Glass dome', group: 'Curios', col: 'Midnight', kind: 'small', size: [0.4, 0.6, 0.4], price: 85, desc: 'For the one thing nobody believes you found.', wood: 'walnut', cloth: 'bottle',
   build(b, o) {
     b.mat(o.wood).lathe([[0, 0], [0.165, 0], [0.18, 0.006], [0.184, 0.018], [0.176, 0.028], [0.17, 0.032], [0.17, 0.044], [0.18, 0.05], [0.182, 0.058], [0.174, 0.066], [0, 0.066]], 0, 0.012, 0, { seg: 48 })

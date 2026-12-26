@@ -126,7 +126,18 @@ waters(); coast(); waters(); marsh(); chalk(true)
 const flats = () => { for (const p of P.SITES) near([[p.x, p.z], [p.x + 0.01, p.z]], p.flat * 2.4 + 4, (k, d, _s, x, z) => { if (hyp(x, z) < 236) return; const e = d + (noise(x * 0.12, z * 0.12) - 0.5) * 3; H[k] = lerp(p.h, H[k], smooth(p.flat * 0.9, p.flat * 2.2 + 3, e)) }) }
 // the canyon: walls in three beds, a sandy floor
 { const c = curve(P.CANYON, 4), y0 = 19.5; near(c, 44, (k, d, s, x, z) => { const e = d + (fbm(x * 0.07, z * 0.07, 3) - 0.5) * 9 - 5.5, t = clamp(e / 13, 0, 1) * 3, f = t - Math.floor(t), up = (Math.floor(t) + smooth(0.45, 0.8, f)) / 3, ends = smooth(0, 9, s) * smooth(c.length - 1, c.length - 14, s); H[k] = lerp(H[k], lerp(Math.min(H[k], y0 + s * 0.02), H[k], e <= 0 ? 0 : up), ends) }) }
-flats(); say('water, coast, sites')
+flats()
+// Snow Cross: a hill for three runs. Between them the ground lies as the runs do, with humps and banks where nobody grooms
+{ const B = 58.4, TOP = P.site('cap-slope').h, len = c => { const o = [0]; for (let i = 1; i < c.length; i++) o.push(o[i - 1] + hyp(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1])); return o }, sum = new Float32Array(NN), wt = new Float32Array(NN), dm = new Float32Array(NN).fill(999)
+  // eased over 18 m above and 34 m below, one slope between
+  const fall = (s, L) => { const a = 18, b = 34, v = 1 / (L - (a + b) / 2); return s < a ? v * s * s / a / 2 : s < L - b ? v * (s - a / 2) : 1 - v * (L - s) ** 2 / b / 2 }
+  P.RUNS.forEach((r, ri) => { const c = P.runCurves[ri], o = len(c), L = o[o.length - 1], y = o.map(s => { let h = lerp(TOP, B, fall(s, L)); if (r.id === 'red') h += 0.75 * Math.sin((s - 50) / 19 * Math.PI * 2) * smooth(50, 62, s) * smooth(L - 52, L - 66, s); if (r.id === 'black') { const e = smooth(6, 60, s) * smooth(100, 92, s); h += e * lerp(0, 4.2, smooth(6, 92, s)) - 1.6 * smooth(93, 103, s) * smooth(L - 50, 125, s) } return h })
+    console.log(r.id, L.toFixed(0) + ' m, steepest', Math.max(...y.map((v, i) => i ? (y[i - 1] - v) / (o[i] - o[i - 1]) : 0)).toFixed(2))
+    near(c, 74, (k, d, s) => { const e = Math.max(0, d - r.half), w = 1 / (0.4 + e * e * e); sum[k] += lay(y, s) * w; wt[k] += w; dm[k] = Math.min(dm[k], e) }) })
+  each((x, z, k) => { if (!wt[k]) return; const e = dm[k], off = smooth(0.5, 13, e), h = sum[k] / wt[k] + off * ((fbm(x * 0.045 + 3, z * 0.045, 3) - 0.42) * 9) + 0.7 * smooth(0, 1.6, e) * smooth(7, 2.5, e); H[k] = lerp(h, H[k], smooth(20, 66, e)) }) }
+// its tarn, level as a table, with a low bank
+each((x, z, k) => { const t = P.tarnAt(x, z); if (t < -16) return; H[k] = t > 0 ? P.TARN.y : lerp(P.TARN.y + 0.9 * smooth(0, -3.5, t), H[k], smooth(-4, -16, t)) })
+say('water, coast, sites')
 
 // ---- 5. roads. A pass is cut through the hills; every other road eases the ground under it
 const surf = (x, z) => { const i = Math.round((x + HF) / S), j = Math.round((z + HF) / S), v = LV[j * n + i]; return Number.isNaN(v) ? 0 : v }

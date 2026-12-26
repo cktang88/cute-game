@@ -84,6 +84,14 @@ export interface PlayerApi {
   look: CritterLook
   setLook(l: CritterLook): void
 }
+export interface Sport {
+  kind: 'ski' | 'board' | 'skate' | 'lift'
+  /** -1 a hard right turn .. 1 a hard left one */ lean?: number; /** 0 .. 1 how fast, for the wind and for folding up small */ pace?: number
+  /** skis: 0 .. 1 tips together to brake */ plough?: number; /** 0 .. 1 off the ground, legs drawn up */ air?: number; /** board, in the air: 0 .. 1 the back paw on its edge */ grab?: number
+  /** 0 .. 1, once through in about 2.6 s: over, sitting in the snow, up and shaken off. Leave it out when nobody is falling. */ tumble?: number
+  /** skates, each 0 .. 1: pushing off by turns; on one leg; turning on the spot (turn the yaw yourself); arms going like windmills */ stride?: number; glide?: number; spin?: number; wobble?: number
+  /** on the lift: what hangs from the feet */ gear?: 'ski' | 'board' | null; /** no poles on skis */ bare?: boolean; /** two colours of the skis, the board, the laces */ paint?: [string, string]
+}
 export interface Carry {
   /** Writes the place of the feet (sitting: of the seat) into p and returns the way they face. Called once a frame, before the camera. */ at(dt: number, p: THREE.Vector3): number
   sit?: boolean; /** walking pace shown by the legs */ speed?: number; /** radians, leaning back is positive */ tilt?: number
@@ -91,6 +99,7 @@ export interface Carry {
   /** World points the paws hold on to, left and right. */ hands?: [THREE.Vector3 | null, THREE.Vector3 | null] | null; /** The way the handle runs that each of them holds, in the world: the paw lies across it and closes round it, and `hands` is then the middle of the handle there. Left out: an open paw. */ bars?: [THREE.Vector3 | null, THREE.Vector3 | null] | null; /** sitting: -1 legs tucked back .. 1 stretched out */ kick?: number
   /** With the steady camera (settings.calmCamera) the lens keeps to this point instead of riding along: what it looks at, how far off, and from how high (radians). It has to move evenly by itself, or not at all.
    *  `yaw`: the side it looks from; the view then cuts there instead of gliding. */ eye?: { at: THREE.Vector3; dist: number; pitch: number; yaw?: number; /** also without the steady camera: for what moves fast */ always?: boolean }
+  /** On skis, a board, skates or the chairlift: how they stand just now, read every frame; the gear comes with it (src/critters/snow.ts). `at` gives the snow under their feet; on the lift, the seat. */ sport?: Sport
   /** It ended, by whatever way. */ off?(): void
 }
 export type Species = 'redpanda' | 'fox' | 'bunny' | 'otter' | 'hedgehog' | 'badger' | 'mouse' | 'squirrel' | 'frog' | 'owl' | 'deer' | 'cat' /** the keepers of the wide country; nobody else, and not for the player's own mirror */ | Keeper
@@ -100,7 +109,7 @@ export interface CritterLook {
   base: string; belly: string; accent: string; eyes: string
   /** 0.8 .. 1.2 */ size: number
   /** 0 .. 1 */ fluff: number
-  hat?: string; scarf?: string; necklace?: string; /** jewelry, one piece for each place (src/shop/jewelry): always a new array, never the old one changed */ jewels?: string[]; glasses?: string; bag?: string; /** the keepers' own clothes: oilskin, compass, shawl, apron, blanket (src/critters/garb.ts) */ coat?: string
+  hat?: string; scarf?: string; necklace?: string; /** jewelry, one piece for each place (src/shop/jewelry): always a new array, never the old one changed */ jewels?: string[]; glasses?: string; bag?: string; /** knitted mittens: red, blue, green, cream, plum */ mittens?: string; /** the keepers' own clothes: oilskin, compass, shawl, apron, blanket (src/critters/garb.ts) */ coat?: string
   /** 'patchwork' umbrella or 'leaf'; a species default when unset */ glider?: string
 }
 /** A posable critter body (player and villagers alike). */
@@ -183,9 +192,9 @@ export type Sfx = 'step-grass' | 'step-dirt' | 'step-stone' | 'step-wood' | 'spl
   /** the umbrella catches a warm gust */ | 'gust' /** up over an edge on all fours */ | 'scramble' /** the letterbox, and paper */ | 'letter' /** one step of a mending is done */ | 'done' /** a pin into the map */ | 'pin' /** a match, and a lamp takes */ | 'lamp'
   /** fishing: rod and line, the float landing, a touch, the float pulled under, a fish leaving the water, a fish let go */ | 'cast' | 'plop' | 'nibble' | 'bite' | 'fish-out' | 'fish-in' /** a shooting star */ | 'star' /** the wagon: the bell on its post, and one shake of the harness */ | 'wagon-bell' | 'harness' /** the café: a cube into a glass, hot coffee on ice, a thick glass put down, pushed over wood, a small sip, beans into the hopper */ | 'ice-drop' | 'ice-crack' | 'glass-set' | 'glass-slide' | 'sip' | 'beans' /** ropes that take a weight */ | 'rope'
   /** the Saltings: the great light's question, four notes; the same four from the pier at home, late (play it without `at`, or with: it carries across the country); the Tide Mirror waking, 9 s; the sea coming in, 12 s; a crab running; a claw that takes hold of a light; the row has settled */ | 'ask' | 'answer' | 'mirror-wake' | 'sea-in' | 'crab' | 'crab-take' | 'crab-row'
-  /** bread: a fold of dough, a paw pressed into risen dough, oil poured over, a crust that opens and crackles as it cools */ | 'dough' | 'dent' | 'oil' | 'crust' | 'step-sand' | 'step-snow' /** the sheep on the downs: a small brass hand bell, three swings; a short bleat, pitch 0.85 to 1.35 */ | 'handbell' | 'bleat' /** the chalk hare: turf torn off chalk; a roll of turf coming down on the hill */ | 'turf' | 'turf-land' /** a skylark going up: one phrase of about two seconds, heard from thirty metres; ask again every two */ | 'lark'
+  /** bread: a fold of dough, a paw pressed into risen dough, oil poured over, a crust that opens and crackles as it cools */ | 'dough' | 'dent' | 'oil' | 'crust' | 'step-sand' | 'step-snow' /** the sheep on the downs: a small brass hand bell, three swings; a short bleat, pitch 0.85 to 1.35 */ | 'handbell' | 'bleat' /** the chalk hare: turf torn off chalk; a roll of turf coming down on the hill */ | 'turf' | 'turf-land' /** a skylark going up: one phrase of about two seconds, heard from thirty metres; ask again every two */ | 'lark' /** Whitecap: snow thrown up by a turn or a stop, a soft landing in it, one push of a skate, the bar of a chair coming down, the tarn's ice singing far off (heard from 200 m) */ | 'snow-spray' | 'snow-land' | 'skate-push' | 'chair-bar' | 'ice-sing' /** damp sand: a scoop, a pat, the bucket turned over and tapped, the bucket lifted off, a line carved */ | 'sand-scoop' | 'sand-pat' | 'sand-turn' | 'sand-lift' | 'sand-carve'
 /** Sounds that last as long as somebody is doing the thing. */
-export type HeldName = /** a tea tray on grass: level is the speed, tone how hard it slips sideways */ 'tray' | /** tons of glass turned by one wing: level is the speed, tone how near the light is to looking at you */ 'lens' | /** a long spoon in a glass: level is speed, tone how much ice */ 'stir' | /** foam settling, level only */ 'fizz' | /** wheels on gravel and wood that creaks: level is how loud, tone is how fast */ 'wagon' | /** fishing: a wooden reel, level is the speed */ 'reel' | /** the line under strain: silent below half, tone is how near it is to giving */ 'line' | 'grind' | 'pump' | 'drip' | 'steam' | 'pour' | 'whisk' | 'oven'
+export type HeldName = /** on snow and ice: level is the speed (0 in the air), tone how hard the edge is set */ 'ski' | 'board' | 'skate' | /** deep snow, level is the speed */ 'powder' | /** wind in the ears: level is the speed, it stays soft until about half */ 'rush' | /** chairs on their cable: level is how near, tone how near the next pylon with its rollers */ 'chair' | /** barely there, level only; the sound turns it on by itself while there is one over Whitecap */ 'aurora' | /** a tea tray on grass: level is the speed, tone how hard it slips sideways */ 'tray' | /** tons of glass turned by one wing: level is the speed, tone how near the light is to looking at you */ 'lens' | /** a long spoon in a glass: level is speed, tone how much ice */ 'stir' | /** foam settling, level only */ 'fizz' | /** wheels on gravel and wood that creaks: level is how loud, tone is how fast */ 'wagon' | /** fishing: a wooden reel, level is the speed */ 'reel' | /** the line under strain: silent below half, tone is how near it is to giving */ 'line' | 'grind' | 'pump' | 'drip' | 'steam' | 'pour' | 'whisk' | 'oven'
 export interface Held { /** both 0..1, as often as you like */ set(level: number, tone?: number): void; stop(): void }
 export interface AudioApi {
   play(s: Sfx, o?: { at?: THREE.Vector3; pitch?: number; volume?: number }): void
@@ -194,7 +203,7 @@ export interface AudioApi {
   /** The slow waltz of the Long Evening: starts within a second or two, goes round until told to stop. */
   evening(on: boolean): void
   /** Holds the music of a scene that neither clock nor place can tell: 'lost' while somebody is missing in the mist, 'ending' for the kettle (it lets go by itself when you leave the house). null lets go. */
-  scene(s: 'lost' | 'ending' | 'cafe' | 'shop' | null): void
+  scene(s: /** while somebody is on skis, a board or skates; at night the place has its own music instead */ 'slopes' | 'lost' | 'ending' | 'cafe' | 'shop' | null): void
   /** No music for so many seconds: a puzzle has notes of its own. */
   quiet(seconds: number): void
   /**
