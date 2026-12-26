@@ -145,7 +145,7 @@ export class Hud {
   }
   /** Everything on screen just now that a prompt must keep clear of: notices, cards, the bar, the corner map, whatever other parts of the game put there, and the thumb's buttons. */
   private lying() {
-    const W = innerWidth, H = innerHeight, seen = (e: Element) => { if (e.classList.contains('out')) return false; if (e.classList.contains('hud-yield')) return true; const r = e.getBoundingClientRect(); return r.width > 12 && r.height > 8 && !(r.width > W * 0.92 && r.height > H * 0.5) && +getComputedStyle(e).opacity > 0.15 }
+    const W = innerWidth, H = innerHeight, seen = (e: Element) => { if (e.classList.contains('out')) return false; if (e.classList.contains('hud-yield') || e.matches('.leadline.on') /* also while it fades: it is back at the first standstill */) return true; const r = e.getBoundingClientRect(); return r.width > 12 && r.height > 8 && !(r.width > W * 0.92 && r.height > H * 0.5) && +getComputedStyle(e).opacity > 0.15 }
     const own = [...this.ctx.ui.root.children].filter(e => e !== this.prompt && e !== this.pin && e !== this.toasts && e !== this.ticker && !e.matches('.stage, .panel, .dlg, .title, .homeward:not(.on)'))
     return [...own, ...this.toasts.children, ...this.ticker.children, ...(this.bannerEl ? [this.bannerEl] : []), ...document.querySelectorAll('.tc-b')].filter(seen)
   }
@@ -180,6 +180,7 @@ export class Hud {
     if ((homeward.away || c.player.carried) && this.bannerEl) this.bannerT = 0 // the sign of a place one has left
     if (this.bannerEl) { if ((this.bannerT -= dt) < 0) { const b = this.bannerEl; this.bannerEl = null; b.classList.add('out'); setTimeout(() => b.remove(), 700); this.bannerT = 0.8 } }
     else if (this.banners.length && (this.bannerT -= dt) < 0 && !c.input.locked && !c.player.carried && !document.querySelector('.arrival.on')) this.showBanner(this.banners.shift()!)
+    if (this.stage.childElementCount) { const q = this.ctx.ui.root.querySelector<HTMLElement>(':scope > .leadline.on'); this.stage.style.top = q ? `${Math.max(172, q.offsetTop + q.offsetHeight + 14)}px` : '' } // below the task, however tall it has grown
     this.point(dt)
     // prompt, by the thing itself
     const cur = interaction.current, on = !!cur && !!interaction.label && !c.input.locked
@@ -193,8 +194,10 @@ export class Hud {
       w.copy(c.player.position); w.y += 0.6; w.project(c.cam.camera); const me = (w.x * 0.5 + 0.5) * W; if (Math.abs(x - me) > 26) this.flip = x < me; const gap = 104 - Math.abs(x - me); if (w.z < 1 && gap > 0) x += this.flip ? -gap : gap
       const far = this.wide + 34; if (this.flip && x < far) this.flip = false; else if (!this.flip && x > W - far) this.flip = true; this.prompt.classList.toggle('flip', this.flip)
       x = Math.min(W - (this.flip ? 40 : far), Math.max(this.flip ? far : 40, x)); y = Math.min(H - 90, Math.max(90, y))
+      if (!this.prompt.classList.contains('on')) this.look = 0 // nothing remembered from before it was there
       ;[x, y] = this.spot(x, y, H, dt); this.prompt.classList.toggle('flip', this.flip)
-      const k = this.prompt.classList.contains('on') ? 1 - Math.exp(-dt * 16) : 1; this.px += (x - this.px) * k; this.py += (y - this.py) * k
+      const l = this.flip ? this.px - this.wide - 24 : this.px - 30, r = this.flip ? this.px + 30 : this.px + this.wide + 24, over = this.inWay.some(q => q.left < r && q.right > l && q.top < this.py + 24 && q.bottom > this.py - 24) // it glides, but never across a card
+      const k = this.prompt.classList.contains('on') && !over ? 1 - Math.exp(-dt * 16) : 1; this.px += (x - this.px) * k; this.py += (y - this.py) * k
       this.prompt.style.transform = `translate(${this.px.toFixed(1)}px,${this.py.toFixed(1)}px)`
       this.prompt.style.setProperty('--h', String(interaction.progress))
       // let go too soon: the word Hold speaks up
