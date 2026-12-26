@@ -91,6 +91,9 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
   five: { say: ['That\'s five.', '...', 'Not in my hands. They\'re wet. There\'s a line on the bank. Hooks on it.'], ask: [
     ['Crabs had them. They dusted them.', ['Dusted, were they.', 'All that time, I thought it was the sea.'], 7],
     ['Weren\'t there six?', ['There\'s six hooks.', 'Go on. You\'ll see.'], 5]] },
+  six: { say: ['Six.', '...', 'Saw you hang them. Didn\'t like to come out while you were counting.'], ask: [
+    ['You kept the sixth.', ['Somebody had to stay in.'], 8],
+    ['They look well there.', ['happy|They do.', 'Look back from the bridge, after dark. That\'s where you see them from.'], 8]] },
   order: { say: ['Hung them up. Sat down to my supper.', 'Heard somebody, on the bank. "One, two," all the way along. "Six. That\'s Marlow in."', 'Didn\'t look out. Let her think I hadn\'t heard.'], ask: [
     ['Bettony?', ['Kettle was on before I\'d got my boots off.', 'happy|That\'s all they were ever for.'], 9],
     ['Who puts them in order?', ['Not me. I hang them how I like them.', 'Got a small claw, whoever it is. I\'ve left a board down, for its feet.'], 8]] },
