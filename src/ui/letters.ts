@@ -77,7 +77,7 @@ export class Post {
     const n = unread().length; if (n !== this.count || !this.badge?.isConnected) { this.count = n; this.badge ??= el('em', 'badge num'); const b = document.querySelector('.menu-b[data-id=letters]'); if (b) { b.append(this.badge); this.badge.textContent = n ? String(n) : ''; this.badge.hidden = !n; b.setAttribute('aria-label', n ? `Letters, ${word(n)} unopened` : 'Letters') } }
     if (this.ending && (this.endT -= dt) < 0) this.ending = null
     const l = this.ending ?? leads.now, u = !l ? unread()[0] : null; if (off || !l && !u) { this.line.classList.remove('on'); this.last = ''; return }
-    const many = leads.list().filter(q => q.state === 'open' || q.state === 'new').length > 1, cap1 = !touch && many && !this.ending ? `<kbd>${key.next}</kbd>` : ''
+    const many = leads.list().filter(q => q.state === 'open' || q.state === 'new').length > 1, cap1 = !touch && many && !this.ending && key.next ? `<kbd>${key.next}</kbd>` : ''
     const id = this.ending ? 'end' + l!.id : l ? l.id + l.step?.text + l.step?.count + l.step?.short + cap1 : 'u' + u!.id
     if (id !== this.last) {
       const same = l && this.line.dataset.lead === l.id; this.last = id; this.line.dataset.lead = l?.id ?? ''; this.line.classList.toggle('ending', !!this.ending)

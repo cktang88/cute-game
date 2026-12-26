@@ -1,16 +1,20 @@
-/* Plays the interface with real key presses in the live loop: title, panels, pause, talking, audio. node tools/uitest.mjs */
+/* Plays the interface with real key presses in the live loop: title, panels, pause, talking, audio. node tools/uitest.mjs        (its two halves side by side; add 1 or 2 for one of them) */
 import {createServer} from 'vite'
 import {createRequire} from 'node:module'
+const part=process.argv[2];if(!part){const {spawn}=await import('node:child_process'),r=await Promise.all(['1','2'].map(n=>new Promise(d=>{let o='';const c=spawn(process.execPath,[process.argv[1],n]);for(const s of[c.stdout,c.stderr])s.on('data',x=>o+=x);c.on('close',k=>{console.log(o.trimEnd());d(k)})})));process.exit(r.some(k=>k)?1:0)}
 const {chromium}=createRequire('/opt/node22/lib/node_modules/')('playwright')
 const s=await createServer({logLevel:'error',server:{port:0,host:'127.0.0.1',hmr:false,watch:null}});await s.listen();const u=`http://127.0.0.1:${s.httpServer.address().port}/`
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=user-gesture-required']});const p=await b.newPage({viewport:{width:480,height:300}});const er=[];let bad=0,window_cuts=0;p.on('pageerror',e=>er.push(e.message));p.on('console',m=>m.type()=='error'&&er.push(m.text()))
 await p.goto(u+'?q=low');await p.waitForFunction('window.__ready',null,{timeout:120000})
 const st=()=>p.evaluate(()=>({title:__ui.title.on,panel:__game.ctx.ui.openPanel,lock:__game.ctx.input.locked,talk:__ui.talk.active,h:+__game.ctx.clock.hour.toFixed(1),paused:__game.ctx.clock.paused,focus:document.activeElement?.textContent?.slice(0,20)}))
 const step=async(n,f,ok)=>{await f();let v;for(let i=0;i<40;i++){await p.waitForTimeout(100);v=await st();if(ok(v))return console.log('ok  ',n)}bad++;console.log('FAIL',n,JSON.stringify(v))}
+if(part=='1'){
 await step('title up',()=>{},v=>v.title&&v.lock)
 await step('settings from title',async()=>{await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter')},v=>v.panel=='settings')
 await step('esc back to title',()=>p.keyboard.press('Escape'),v=>!v.panel&&v.title)
+}
 await step('begin',()=>p.evaluate(()=>document.querySelector('.title .li').click()),v=>!v.title&&!v.lock&&v.h<12)
+if(part=='1'){
 await step('I opens bag',()=>p.keyboard.press('i'),v=>v.panel=='bag'&&v.lock);await step('I closes',()=>p.keyboard.press('i'),v=>!v.panel&&!v.lock)
 await step('J opens',()=>p.keyboard.press('j'),v=>v.panel=='journal');await step('swap to bag',()=>p.keyboard.press('i'),v=>v.panel=='bag');await step('esc closes, no pause',()=>p.keyboard.press('Escape'),v=>!v.panel&&!v.lock)
 await step('esc pauses',()=>p.keyboard.press('Escape'),v=>v.panel=='pause'&&v.paused);await step('pause>settings',()=>p.evaluate(()=>[...document.querySelectorAll('.pause .li')].find(b=>b.textContent==='Settings').click()),v=>v.panel=='settings');await step('closed, running',()=>p.keyboard.press('Escape'),v=>!v.panel&&!v.paused&&!v.lock)
@@ -29,6 +33,7 @@ await p.evaluate(async()=>{const c=__game.ctx;(await import('/src/shop/wants.ts'
 // the waltz comes when asked and goes when told; the wish comes straight after the leads and has nothing to press
 const tune=async(on,ok)=>{await p.evaluate(v=>__game.ctx.audio.evening(v),on);let t;for(let i=0;i<60;i++){t=await p.evaluate(()=>__audio.tune);if(ok(t))break;await p.waitForTimeout(500)}console.log(ok(t)?'ok  ':(bad++,'FAIL'),'evening',on,t)};await tune(true,t=>t=='evening');await tune(false,t=>t!='evening')
 const w=await p.evaluate(async()=>{const R=await import('/src/ui/registry.ts');R.registerWish(()=>({text:'A jackdaw would want something *small*.'}));__game.ctx.ui.close();__ui.journal.open('goals');const G=[...document.querySelector('.goals.scroll').children],f=G.find(x=>!x.classList.contains('lead'));R.registerWish(()=>null);return[f.className,f.innerText,f.querySelectorAll('button,img').length]});console.log(w[0]=='wish'&&!w[2]?'ok  ':(bad++,'FAIL'),'wish',w.join(' / '))
+}else{
 // every first-time hint goes once the thing is done, or after three showings, and stays gone after Continue
 const hints=(secs,down='')=>p.evaluate(([secs,down])=>{const c=__game.ctx,H=__ui.hud,seen=[];c.ui.close();const d=c.input.down,l=Object.getOwnPropertyDescriptor(c.input,'locked');Object.defineProperty(c.input,'locked',{configurable:true,get:()=>false});c.input.down=a=>a===down;let was=false,t=0,most=0,text='';for(let i=0;i<secs*4;i++){H.hints(.25);const on=H.hint.classList.contains('on'),x=H.hint.textContent;if(on&&(!was||x!==text)){seen.push(x);text=x;t=0}if(on)most=Math.max(most,t+=.25);was=on}c.input.down=d;if(l)Object.defineProperty(c.input,'locked',l);else delete c.input.locked;return{seen,most,on:was}},[secs,down])
 const fresh=keep=>p.evaluate(keep=>{const H=__ui.hud;if(!keep)localStorage.removeItem('mosswick-hints');H.known=false;H.used=new Set;H.hintOn='';H.hintT=3;H.hint.classList.remove('on')},keep),say=(ok,n,v)=>console.log(ok?'ok  ':(bad++,'FAIL'),n,JSON.stringify(v))
@@ -42,4 +47,5 @@ say(nw[0]=='Moon phases,true,true Crystal points,true,true'&&nw[1]=='Crystal poi
 await p.evaluate(()=>{const c=__game.ctx;c.inventory.petals=1234;c.save.write()});await p.reload();await p.waitForFunction('window.__ready',null,{timeout:120000});await p.evaluate(()=>[...document.querySelectorAll('.title .li')].find(b=>/continue|carry on/i.test(b.textContent)).click());await p.waitForTimeout(800)
 await fresh(true);h=await hints(900);say(!h.seen.length,'hints: none after Continue',h.seen)
 const purse=await p.evaluate(()=>document.querySelector('.roll').textContent);console.log(purse=='1,234'?'ok  ':(bad++,'FAIL'),'purse after Continue',purse)
+}
 console.log(er.length?er.join('\n'):'no errors');await b.close();await s.close();process.exit(bad||er.length?1:0)
