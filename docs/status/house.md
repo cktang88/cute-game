@@ -147,3 +147,9 @@ All exported from `src/house/use.ts`.
 Built a living room, a bedroom and a corner of the kitchen; hall left empty, no room added. Placing 8, furnishing as a whole 6 (no pictures in the catalogue: the tool's fault), looks of the house 8. Would come back.
 Stuck on: finding the bedroom, panels over the piece in hand, the outline. All fixed, see bugs.md H8 to H13.
 Wanted and not found: selling furniture, hiding the panels, finer sliding, a total for the room, larger paintings, a word on how petals are earned.
+
+## After the fresh player
+In: H hides all panels (a click, H or Esc brings them back). Shift with arrows slides the chosen piece 5 cm, Shift R turns it 5 degrees, no need to pick it up; one undo takes back the row. Give back: full price on the day, two thirds later, from the card or from Put away. Gifts and things made by hand are never offered. Furniture bought before this version has no record, so it cannot be given back either.
+Test: `node src/house/dev/back.mjs [folder]`.
+Also in: the catalogue says what the room is worth and what is left; "Your picture" in three sizes (up to 1.6 m) holds photographs (P) and picnic drawings and comes with the newest one not hung yet; the album keeps 23 and never drops one that hangs; where petals run out a card says how they are come by, with a way to the map.
+Next: the short tap on Home, with ui. A small step on the gamepad.

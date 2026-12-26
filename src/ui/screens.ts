@@ -127,7 +127,7 @@ const KEYS: Record<'keys' | 'pad' | 'touch', [string, [string, string][]][]> = {
     ['Under the umbrella', [['Space', 'Let go to drop. Or tap in the air to stay up, and again to drop'], ['W A S D', 'Steer'], ['Shift', 'A warm gust, straight up. Three to a flight']]],
     ['Pages and lists', [['Arrows', 'Move about'], ['Tab', 'The next button'], ['Enter', 'Choose (E and Space do too)'], ['Left Right', 'Move a slider; with Shift, by tens'], ['1 2 3', 'Answer somebody'], ['Esc', 'Close']]],
     ['Beside a bed', [['E', 'Dig, pick, water, or choose what to plant'], ['1 to 9', 'Plant that seed in this square'], ['R', 'Look from above. So does a click on the bed'], ['Mouse', 'From above: click or draw to mark squares, then choose a crop'], ['Esc', 'Back, or not now']]],
-    ['Decorating', [['Tab', 'The next piece, then the buttons'], ['Enter', 'Pick up, and put down'], ['Arrows', 'Move it a step; with Shift, a little'], ['Q E', 'Turn it'], ['F', 'Its colours, and back'], ['PgUp PgDn', 'Another shelf'], ['N', 'The next room'], ['C', 'Catalogue'], ['T', 'Look from above'], ['X', 'Put away'], ['Ctrl Z', 'Undo; with Shift, redo'], ['B', 'Done']]],
+    ['Decorating', [['Tab', 'The next piece, then the buttons'], ['Enter', 'Pick up, and put down'], ['Arrows', 'Move it a step; with Shift, 5 cm'], ['Q E', 'Turn it'], ['F', 'Its colours, and back'], ['PgUp PgDn', 'Another shelf'], ['N', 'The next room'], ['C', 'Catalogue'], ['T', 'Look from above'], ['X', 'Put away'], ['Shift R', 'Turn it a little'], ['H', 'Hide everything but the room'], ['Ctrl Z', 'Undo; with Shift, redo'], ['B', 'Done']]],
     ['Taking a photograph', [['W A S D', 'Move the camera'], ['Q E', 'Down, up'], ['Wheel', 'Lens'], ['Space', 'Take it'], ['P', 'Done']]],
   ],
   pad: [

@@ -54,6 +54,11 @@ The swing: at rest the hero is a fifth of the picture's height; the higher the s
 
 Check: `node src/play/dev/shells.mjs`.
 
+## On the plains
+| Place | What one does | State | Test |
+|---|---|---|---|
+| The downs behind the Chalk Gap | **The Chalk Hare**: walk with a turf plough; the turf comes up in one long roll ahead of you, white chalk stays behind, full rolls tumble down the hill. Limb by limb it turns out to be a hare 56 m long (462 m2, three minutes at the very best, five and more as one really walks). Left where you like, kept. The last tenth lets go by itself; then the flint is rolled up to the eye, and one still picture from the road | done (figure and ground: wide country; tool and end: play) | `node src/play/dev/hare.mjs` |
+
 ## The valley's threads (from `regions.md`)
 | Thread | State | Test |
 |---|---|---|

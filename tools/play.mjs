@@ -1,12 +1,13 @@
 /* Plays the game by keys and pictures only, for somebody who has never seen it. Time passes only while you act.
    node tools/play.mjs serve 7801 &     starts a new game (wait for "ready")
    node tools/play.mjs 7801 "hold w 3; look 200 0; press e; wait 1; click 640 400; shot /tmp/a.jpg"
+   node tools/play.mjs serve 7801 3,8,14,20,27     the game stops at these minutes and goes on after: goal <what next, where, how do you know>
    hold <keys joined by +> <seconds>   press <key>   look <pixels right> <pixels down>   wait <seconds>   click <x> <y>   shot <file> */
 import http from 'node:http'
 const [a, b] = process.argv.slice(2)
 if (a !== 'serve') { const r = http.request({ port: +a, method: 'POST' }, s => { s.pipe(process.stdout); s.on('end', () => process.exit(0)) }); r.on('error', e => { console.log('no game there: ' + e.message); process.exit(1) }); r.end(b) }
 else {
-  const { open } = await import('./lib.mjs'), g = await open({ w: 1280, h: 720, q: 'low' }), p = g.page; let played = 0
+  const { open } = await import('./lib.mjs'), g = await open({ w: 1280, h: 720, q: 'low' }), p = g.page; let played = 0; const halts = (process.argv[4] ?? '').split(',').filter(Boolean).map(Number), goals = []; const halted = () => halts.length && played >= halts[0] * 60
   const step = async s => { for (let left = s; left > 0.001; left -= 0.5) await p.evaluate(d => { for (let t = 0; t < d; t += 0.05) __game.step(Math.min(0.05, d - t)) }, Math.min(0.5, left)); played += s }
   const KEY = { esc: 'Escape', space: 'Space', shift: 'Shift', enter: 'Enter', tab: 'Tab', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }, key = k => KEY[k.toLowerCase()] ?? k.toLowerCase()
   const DO = {
@@ -16,6 +17,6 @@ else {
     async wait(s) { await step(Math.min(60, +s)) }, async click(x, y) { await p.mouse.move(+x, +y); await p.mouse.down(); await step(0.1); await p.mouse.up(); await step(0.4) },
     async shot(f) { await p.evaluate(() => { __game.render(); __game.render() }); await p.waitForTimeout(700); await p.screenshot({ path: f, type: 'jpeg', quality: 85, timeout: 60000 }) }
   }
-  let line = Promise.resolve(); const srv = http.createServer((q, r) => { let t = ''; q.on('data', d => { t += d }); q.on('end', () => { line = line.then(async () => { try { for (const c of t.split(';').map(c => c.trim()).filter(Boolean)) { const [n, ...x] = c.split(/\s+/); if (!DO[n]) { r.write(`unknown: ${n}\n`); continue } await DO[n](...x) } } catch (e) { r.write('failed: ' + e.message.split('\n')[0] + '\n') } r.end(`played ${Math.floor(played / 60)} min ${Math.round(played % 60)} s\n`) }) }) })
+  let line = Promise.resolve(); const srv = http.createServer((q, r) => { let t = ''; q.on('data', d => { t += d }); q.on('end', () => { line = line.then(async () => { try { for (const c of t.split(';').map(c => c.trim()).filter(Boolean)) { const [n, ...x] = c.split(/\s+/); if (n === 'goal') { if (!halted()) { r.write('no question just now\n'); continue } goals.push(`${halts.shift()} min: ${x.join(' ')}`); r.write('written down\n'); console.log(goals.at(-1)); continue } if (halted() && n !== 'shot') { r.write(`THE GAME WAITS at minute ${halts[0]}. Before anything else answer from what you know now (a shot is allowed): goal <what could I do next, where is it, how do I know>\n`); break } if (!DO[n]) { r.write(`unknown: ${n}\n`); continue } await DO[n](...x) } } catch (e) { r.write('failed: ' + e.message.split('\n')[0] + '\n') } r.end(`played ${Math.floor(played / 60)} min ${Math.round(played % 60)} s\n`) }) }) })
   await step(2); srv.listen(+b, '127.0.0.1', () => console.log('ready'))
 }

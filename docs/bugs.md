@@ -89,7 +89,7 @@ Found by `tools/wander.mjs`, which plays at random with real keys and a real mou
 | M15 | Between a small table and a wall the hero is squeezed into the wall, or carried backwards | House, x -9.6 z 2.4 | 2 | critters | fixed, `tools/pockets.mjs`, `tools/wander.mjs` |
 | M16 | Landing on furniture, the hero is eased off it for half a second and may face the other way | Jump on to a chair in the house | 3 | critters | open, small |
 | M17 | In the first 20 seconds the picture stands still whenever a neighbour of a new kind appears, up to 1.4 s at a time | Load on a slow computer, look at the village | 1 | critters | fixed: bodies are built by a worker from the start, `tools/bodies.mjs` |
-| M18 | At Glimmer Grotto the hero walks into the great outer stones and is gone from the picture | Walk round the outside, about x -132 z -143 | 1 | explore, `src/explore/places/stone.ts` | open, fix tried and measured: the outer ring has no solid. With `p.solo(x, z, s * .86)` for ring 2, hidden views fell from 7 of 24 to 0 of 40 (measured with `p.solid`). `tools/seen.mjs grotto` |
+| M18 | At Glimmer Grotto the hero walks into the great outer stones and is gone from the picture | Walk round the outside, about x -132 z -143 | 1 | explore, `src/explore/places/stone.ts` | fixed: the outer stones are solid; in `tools/seen.mjs grotto` 2 of 30 views stay hidden, both in a pocket between the stones that nobody got into from 36 sides, and one gets out of |
 ## Interface
 
 Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).
@@ -120,6 +120,8 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U22 | A key is shown that does nothing ("The ropes want somebody who knows a knot"), or a hold is not said (Teasel's tea) | The bridge before Marlow comes | 2 | ui, found by the second fresh player | fixed: `tells` in core/types.ts shows words without a key; the bar of acts says Hold. `node tools/honest.mjs` tries every prompt |
 | U23 | E picks flowers when one looks at a neighbour among them | Isolde in the lavender, from 2.5 m | 2 | ui in shop's folk.ts | fixed: who is looked straight at answers from 3.3 m |
 | U24 | "Houses" is not understood | The bar | 2 | ui with house | now "Move house"; four pictures, one wide button each, "You live here"; told once after the first choice |
+| U25 | Notices leave by the wall clock: on a slow machine they are gone after a few pictures | A machine that draws 5 pictures a second | 2 | ui, found by play's fresh player | fixed: they stay by the game's own time |
+| U26 | "19 in all" in the bag, while the tiles add up to more (also P12) | Pick seed heads and wild flowers, open the bag | 3 | ui, found by two fresh players | fixed: the wild tile counts too |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
@@ -141,6 +143,7 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H12 | The outline of a chosen bed lies across it, so the bed seems to float; the animal's shadow stays while decorating; Sit down is offered to somebody sitting; no way to wait for evening | B, click a bed | 3 | house | fixed; an afternoon nap now lasts until the lamps are lit |
 | H13 | tools/player.mjs: every catalogue picture is a broken image | any fresh player | 2 | house | fixed: the tool made the pictures while drawing was off. Never seen by real players |
 | H14 | Flames of a stove hang in the air while the stove fades out of the camera's way | Stand behind the range | 2 | house (found by baking) | fixed |
+| H15 | Every loose cushion is two halves 5 cm apart: one sees through between them, and the piping floats | Look along the window seat, or at a made bed | 2 | house | fixed: the halves meet at the seam |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 
@@ -198,7 +201,7 @@ Every work and puzzle was played with the real E key and disturbed at each step:
 | E11 | Warm air does not say that it wants an open umbrella | Stand in it | 3 | explore | fixed: a line, once a day at most |
 | E12 | Butterflies fill the picture | Stand among flowers | 3 | explore | changed as critters proposed, by reading |
 | E13 | An invisible wall in the forest, and one by the black rock at the lake | Not found: twelve suspects looked at, all had something to see | ? | ? | open, wants coordinates |
-| E14 | A green bottle floating on the lake answers only from the boat | Swim to it, E | 3 | play (`boat.ts`) | open, told them |
+| E14 | A green bottle floating on the lake answers only from the boat | Swim to it, E | 3 | play (`boat.ts`) | fixed: a swimmer can take it too |
 | E15 | "The ropes want somebody who knows a knot" does nothing when held, and so does the bell while Wick is on the stair | All planks laid, hold E before Marlow has come | 2 | explore | fixed: both answer |
 | E16 | Carried planks go through the face | Carry one | 3 | explore | fixed: on the shoulder, beside the head |
 | E17 | A dotted, see-through dome close to the lens | Fishing close-up at the river | 3 | explore | changed: cloth near the lens goes over 20 cm and not over 120; not seen again in the close-up itself |

@@ -24,6 +24,7 @@ const out = await g.page.evaluate(async () => {
   { const k = A.caps.CAPS.reduce((a, b) => b.y + b.D < a.y + a.D ? b : a); go(k.x, k.z); G.step(1, .05); watch('caps: bouncing', [[8, 'Space']]) }
   { const L = A.lavender.pergola; c.inventory.add('lavender', 14); go(L.stand.x, L.stand.z); tap('KeyE'); watch('lavender: winding', [[2], [6, 'Space']]); tap('KeyE'); watch('lavender: hung', [[4]]) }
   { const q = A.soak.PANS[1]; go(q.x - q.r, q.z); tap('KeyE'); watch('soaking: getting in', [[3]]); watch('soaking', [[6]]); tap('KeyE'); G.step(2, .05) }
+  { const h = A.hare; if (h.on) { go(h.SAVE.x - .9, h.SAVE.z + .6); tap('KeyE'); watch('chalk hare: cutting', [[2], [6, 'KeyW'], [4, 'KeyD'], [5, 'KeyS']]); tap('KeyE') } }
   return res
 })
 console.table(out); console.log(g.logs.filter(l => /PEAK/.test(l)).join('\n')); let bad = 0; for (const [n, r] of Object.entries(out)) if (r['fastest turn deg/s'] > 26 || r['fastest tilt deg/s'] > 15 || r['roll deg'] > 0.1 || r['sharpest push m/s2'] > 7 && !/getting|sitting|climbing|letting/.test(n) || r['zoom deg'] > 0.3) { bad++; console.log('too much:', n) }

@@ -86,11 +86,19 @@ export function createPipeline(ctx: Ctx): Pipeline {
   // focus blur follows cinematic framing
   let focus: { position: THREE.Vector3; target: THREE.Vector3; sharp?: number; soft?: number } | null = null, amt = 0; const cf = ctx.cam.focus; ctx.cam.focus = f => { focus = f; cf.call(ctx.cam, f) }
   // refraction: copy the opaque scene the moment the first water surface is about to draw
-  let copied = false, inMain = false, warm = 0
+  let copied = false, inMain = false, cold: THREE.Object3D[] | null = null, rest = 0, looks = 0; const had = new Set<string>()
   if (under) frame.copy = () => { if (copied || !inMain) return; copied = true
     const p = r.properties as any, a = p.get(main).__webglFramebuffer, b = p.get(under).__webglFramebuffer; if (!a || !b) return
     r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, a); r.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.blitFramebuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.FRAMEBUFFER, a) }
   if (under) r.initRenderTarget(under)
+  // What is in the valley but not yet in view: its shaders are made ready from the start, one at a time with a pause after each, not in the frame that first shows it
+  const warm = (scene: THREE.Scene, cam: THREE.Camera) => {
+    if (rest-- > 0) return
+    if (!cold?.length) { if (looks++ > 5) { looks = 9; return } rest = looks > 1 ? 60 : 0; /* what came into the valley since */ cold = []; scene.traverse(o => { const m = o as THREE.Mesh, q = m.material as THREE.Material | undefined; if (!q || Array.isArray(q)) return; const k = [q.uuid, (m as any).isInstancedMesh, (m as any).instanceColor != null, (m as any).isSkinnedMesh, (m as any).isBatchedMesh, m.receiveShadow, m.geometry.attributes.color?.itemSize, !!m.geometry.attributes.normal].join(); if (!had.has(k)) { had.add(k); cold!.push(o) } }); cold.reverse(); return }
+    const n = r.info.programs!.length, t = performance.now()
+    while (cold.length && r.info.programs!.length === n && performance.now() - t < 2) { const o = cold.pop()!, own = o.children; if (!o.parent) continue; o.children = []; void r.compileAsync(o, cam, scene).catch(() => {}); o.children = own }
+    if (r.info.programs!.length > n) rest = 5
+  }
   // planar mirror at lake level
   const mc = new THREE.PerspectiveCamera(), v3 = new THREE.Vector3(), look = new THREE.Vector3(), pl = new THREE.Plane(), cp = new THREE.Vector4(), Q = new THREE.Vector4(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), hidden: THREE.Object3D[] = [], skip: THREE.Object3D[] = [], solid: THREE.Mesh[] = [], thin: THREE.InstancedMesh[] = [], sph = new THREE.Sphere(); let scan = -9
   // a thing can only show in the mirror if there is water where its reflection would land
@@ -126,7 +134,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
       cam.updateMatrixWorld(); NF.set(cam.near, cam.far); inv.copy(cam.projectionMatrixInverse); const uv = mFi.uniforms, tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping
       const shadows = r.shadowMap.autoUpdate; if (world) { r.shadowMap.autoUpdate = false; reflect(scene, cam); r.shadowMap.autoUpdate = shadows }
       reflectedView.camera = world && frame.uMirrorOn.value ? mc : null
-      copied = false; frame.uCopyOn.value = under ? 1 : 0; r.setRenderTarget(main); r.clear(); if (scene === ctx.spaces.world.scene && warm < 40 && ++warm === 40) void r.compileAsync(scene, cam).catch(() => {}) /* what is in the valley but not yet in view: its shaders are made ready behind the play, not in the frame that first shows it */; inMain = true; r.render(scene, cam); inMain = false
+      copied = false; frame.uCopyOn.value = under ? 1 : 0; r.setRenderTarget(main); r.clear(); if (world) warm(scene, cam); inMain = true; r.render(scene, cam); inMain = false
       let src = main.texture
       if (!low) { mAO.uniforms.uProj.value = cam.projectionMatrix.elements[5] * 0.5; mAO.uniforms.uRad.value = world ? 0.8 : 0.45; const fa = mAO.uniforms.uFallA.value.set(131, world ? 0 : -1e4, -120), fb = mAO.uniforms.uFallB.value.set(133, world ? 30 : -1e4 + 1, -125); fa.applyMatrix4(cam.matrixWorldInverse); fb.applyMatrix4(cam.matrixWorldInverse); draw(r, mAO, aoA); draw(r, mBl, aoB)
         amt += ((photo.focus !== null ? 1 : focus ? focus.soft ?? 1 : 0) - amt) * Math.min(1, dt * 5)
