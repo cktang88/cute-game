@@ -81,10 +81,18 @@ export function lettersPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (
   if (w.text) f.append(el('span', 'soft num', w.text)); side.append(f)
 }
 
+/** How far off what one is doing lies, to the edge of its place; through the door if it is behind one. Null: nowhere in particular. */
+function farOff(ctx: Ctx, l: Lead): number | null {
+  const s = l.spot; if (!s) return null; const p = ctx.player.position
+  return (s.space ?? 'world') === ctx.space.id ? Math.max(0, Math.hypot(s.x - p.x, s.z - p.z) - (s.r ?? 0)) : doorTo(ctx, l)?.far ?? null
+}
+/** With no help on the map the card comes up only this near, metres; with a little, the number of metres does. */
+const NEAR = 50
+
 // ---------------------------------------------------------------- on screen
 export class Post {
   line = btn('', () => this.open(leads.now?.id ?? unread()[0]?.id), 'leadline'); card = btn('', () => this.open(this.showing), 'arrival')
-  private showing = ''; private left = 0; private rest = 4; private queue: string[] = []; private told = new Set<string>(); private last = ''; private ending: Lead | null = null; private endT = 0; private t = 0; private badge: HTMLElement | null = null; private count = -1; private first = 6
+  private showing = ''; private left = 0; private rest = 4; private queue: string[] = []; private told = new Set<string>(); private last = ''; private ending: Lead | null = null; private endT = 0; private t = 0; private badge: HTMLElement | null = null; private count = -1; private first = 6; private close = false
   constructor(private ctx: Ctx, root: HTMLElement, private page: (id: string) => void, private signing: () => boolean) {
     root.append(this.line, this.card); this.card.setAttribute('role', 'status'); this.line.setAttribute('aria-label', 'What I am doing')
     ctx.events.on('lead', ({ id, state }) => { const l = leads.get(id); if (!l) return
@@ -112,7 +120,9 @@ export class Post {
     if ((this.t -= dt) > 0 && !this.ending) return; this.t = 0.1
     const n = unread().length; if (n !== this.count || !this.badge?.isConnected) { this.count = n; this.badge ??= el('em', 'badge num'); const b = document.querySelector('.menu-b[data-id=letters]'); if (b) { b.append(this.badge); this.badge.hidden = !n; b.setAttribute('aria-label', n ? 'Letters, one unopened' : 'Letters') } }
     if (this.ending && (this.endT -= dt) < 0) this.ending = null
-    const l = this.ending ?? leads.now, u = !l ? unread()[0] : null, idle = !l && !u && this.ctx.clock.day < 4 && !this.signing() && leads.front(1).length > 0 /* somebody new, with nothing marked: where the list is, and no more than that */; if (off || !l && !u && !idle) { this.line.classList.remove('on'); this.last = ''; return }
+    const now = leads.now, d = now && now.id !== 'pin' ? farOff(this.ctx, now) : null; this.close = d !== null && d < NEAR + (this.close ? 10 : 0) /* no flicker at the edge */
+    const far0 = off && !this.close && now?.id !== 'pin' && !(this.ending && this.line.classList.contains('on'))
+    const l = this.ending ?? now, u = off ? null : !l ? unread()[0] : null, idle = !off && !l && !u && this.ctx.clock.day < 4 && !this.signing() && leads.front(1).length > 0 /* somebody new, with nothing marked: where the list is, and no more than that */; if (far0 || !l && !u && !idle) { this.line.classList.remove('on'); this.last = ''; return }
     const many = leads.list().filter(q => q.state === 'open' || q.state === 'new').length > 1, cap1 = !touch && many && !this.ending && key.next ? `<kbd>${key.next}</kbd>` : ''
     const look = l && !this.ending ? looking(this.ctx, l) : null, id = this.ending ? 'end' + l!.id : l ? l.id + l.step?.text + l.step?.count + l.step?.short + cap1 + (look?.say ?? '') : u ? 'u' + u.id : 'idle'
     if (id !== this.last) {
@@ -122,6 +132,6 @@ export class Post {
         : `<i>${uiIcon('letter')}</i><span class="grow"><small>In the post</small><b>${u!.who ? `A letter from ${esc(u!.who)}` : 'A letter'}</b></span>${touch ? '' : `<kbd>${key.read}</kbd>`}`
       this.line.classList.remove('step', 'fresh'); void this.line.offsetWidth; this.line.classList.add(same ? 'step' : 'fresh')
     }
-    this.line.classList.add('on'); const far = this.line.querySelector<HTMLElement>('.far'); if (far && l) { const w = way(this.ctx, l); far.hidden = !w.text; far.lastElementChild!.textContent = w.text; const s = far.firstElementChild as SVGElement; s.style.display = w.turn === null ? 'none' : ''; if (w.turn !== null) s.style.transform = `rotate(${w.turn.toFixed(2)}rad)` }
+    this.line.classList.add('on'); const far = this.line.querySelector<HTMLElement>('.far'); if (far && l) { const w = way(this.ctx, l); far.hidden = !w.text; far.lastElementChild!.textContent = settings.help === 'little' && l.id !== 'pin' && !this.close ? w.text.replace(/^\d+ m/, 'That way') : w.text; const s = far.firstElementChild as SVGElement; s.style.display = w.turn === null ? 'none' : ''; if (w.turn !== null) s.style.transform = `rotate(${w.turn.toFixed(2)}rad)` }
   }
 }
