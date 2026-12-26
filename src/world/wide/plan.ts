@@ -114,13 +114,13 @@ export interface Road { id: string; /** runs through the rim: the hills are cut 
 export const ROADS: readonly Road[] = [
   { id: 'pass-salt', pass: 'saltings', pts: [[121, 169], [120, 182], [113, 197], [95, 205], [75, 212], [60, 225], at('salt-gate'), [57, 288], at('salt-way')] },
   { id: 'pass-drown', pass: 'drowned', pts: [[-174, 122], [-196, 148], at('drown-gate'), [-234, 208], at('drown-way')] },
-  { id: 'pass-elder', pass: 'elderwood', pts: [[-136, 22], [-153, 20], [-172, 21], [-190, 22.5], [-207, 16], at('elder-gate'), [-254, -6], [-292, -20], [-315, -38], [-325, -64], [-345, -73], at('elder-way')] },
+  { id: 'pass-elder', pass: 'elderwood', pts: [[-136, 22], [-153, 20], [-172, 21], [-190, 22.5], [-207, 16], at('elder-gate'), [-254, -6], [-292, -20], [-315, -38], [-325, -64], [-340.5, -77.5], at('elder-way')] },
   { id: 'pass-cap', pass: 'whitecap', pts: [[-47, -173], [-56, -189], [-53, -207], at('cap-gate'), [-4, -246], [-8, -284], [-44, -320], [-52, -364], at('cap-way')] },
   { id: 'pass-heath', pass: 'heath', pts: [[116, -170], [142, -188], [172, -198], at('heath-gate'), [234, -200], [276, -220], at('heath-way')] },
   { id: 'pass-amber', pass: 'amber', pts: [[147, 63.5], [161, 70], [181, 78], [200, 91], [213, 114], at('amber-gate'), [260, 151], at('amber-way')] },
 
-  { id: 'salt-light', pts: [at('salt-way'), [93, 370], [92, 392], [106, 412], [103, 436], [114, 458], [112, 480], [131, 494], [146, 514], at('salt-light')] },
-  { id: 'salt-cliff', pts: [at('salt-light'), [231, 540], at('salt-arch'), [331, 524], [365, 500], at('salt-dunes')] },
+  { id: 'salt-light', pts: [at('salt-way'), [93, 370], [92, 392], [106, 412], [103, 436], [114, 458], [112, 480], [131, 494], [146, 514], [154, 528], [160, 541], [164, 550.5], [170, 554.6], [177, 554.4]] },
+  { id: 'salt-cliff', pts: [[177, 554.4], [186, 551], [203, 545], [231, 540], at('salt-arch'), [331, 524], [365, 500], at('salt-dunes')] },
   { id: 'salt-wreck', pts: [at('salt-dunes'), [399, 552], at('salt-wreck')] },
   { id: 'salt-shore', pts: [at('salt-way'), [48, 388], [12, 420], [-30, 432], at('salt-pans'), [-58, 496], at('salt-boats'), [-19, 564], at('salt-stair'), [54, 616], at('salt-mirror')] },
   { id: 'salt-edge', pts: [[231, 540], [223, 551], [219, 561], [221.5, 568.5], [228.6, 572]] },
