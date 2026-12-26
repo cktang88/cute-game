@@ -1,6 +1,7 @@
 /** Can the lens see them? Gathers the few triangles round a conversation once, then tests sight lines against those. */
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
+import type { Many } from '../core/many.ts'
 
 let tri = new Float32Array(9 * 4096), n = 0
 const inv = new THREE.Matrix4(), own = new THREE.Matrix4(), c = new THREE.Vector3(), v = new THREE.Vector3(), ball = new THREE.Sphere(), SKIP = /^(terrain|backdrop|far trees|wild)/
@@ -10,7 +11,9 @@ export function survey(ctx: Ctx, at: THREE.Vector3, R: number, people: THREE.Obj
     if (!o.visible || SKIP.test(o.name) || people.includes(o)) return; const m = o as THREE.Mesh
     if (m.isMesh && !(o as THREE.InstancedMesh).isInstancedMesh && !(o as THREE.SkinnedMesh).isSkinnedMesh && !(m.material as THREE.Material).transparent) {
       const bm = o as THREE.BatchedMesh
-      if (!bm.isBatchedMesh) gather(m, at, R, m.matrixWorld)
+      const many = o as unknown as Many
+      if (many.isMany) many.pieces.forEach((p, i) => { if (many.world[i].center.distanceTo(at) < many.world[i].radius + R) gather(m, at, R, m.matrixWorld, p.lv[0][0], p.lv[0][1]) }) // core/many.ts
+      else if (!bm.isBatchedMesh) gather(m, at, R, m.matrixWorld)
       else for (let i = 0; i < bm.instanceCount; i++) try { if (!bm.getVisibleAt(i)) continue; own.multiplyMatrices(bm.matrixWorld, bm.getMatrixAt(i, own)); if (v.setFromMatrixPosition(own).distanceTo(at) < R + 1) { const q = bm.getGeometryRangeAt(bm.getGeometryIdAt(i)); if (q) gather(m, at, R, own, q.start, q.count) } } catch { /* a freed slot */ }
     }
     for (const k of o.children) walk(k)

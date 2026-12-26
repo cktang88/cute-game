@@ -32,6 +32,16 @@ export const SITES: readonly Site[] = [
   s('saltings', 'salt-dunes', 'find', 'The Walking Dunes', 405, 500, 12, 5),
   s('saltings', 'salt-wreck', 'find', 'The Wreck', 374, 592, 1.3, 9),
 
+  // from docs/refs/regions.md
+  s('saltings', 'salt-cave', 'find', 'The Sea Cave', 318, 596, 1.6, 7),
+  s('saltings', 'salt-seals', 'beast', 'Seal Rock', -196, 604, 1.4, 8),
+  s('saltings', 'salt-whale', 'find', 'The Whale\'s Bench', -138, 556, 1.7, 7),
+  s('saltings', 'salt-yacht', 'play', 'The Sand Yacht', 432, 566, 2.4, 9),
+  s('saltings', 'salt-pines', 'find', 'The Whispering Pines', 376, 446, 15, 9),
+  s('saltings', 'salt-down', 'find', 'The Kite Down', 206, 440, 30, 11),
+  s('saltings', 'salt-red', 'find', 'The Red Door', 122, 446, 17, 8),
+  s('saltings', 'salt-creek', 'find', 'The Samphire Punt', -148, 474, 1.3, 7),
+
   s('drowned', 'drown-gate', 'gate', 'The Reed Door', -216, 172, 7, 5),
   s('drowned', 'drown-way', 'way', 'Drowned Cross', -276, 255, 2.4, 12),
   s('drowned', 'drown-east', 'home', 'The East Ferryman', -328, 301, 1.8, 9),
@@ -113,6 +123,11 @@ export const ROADS: readonly Road[] = [
   { id: 'salt-cliff', pts: [at('salt-light'), [231, 540], at('salt-arch'), [331, 524], [365, 500], at('salt-dunes')] },
   { id: 'salt-wreck', pts: [at('salt-dunes'), [399, 552], at('salt-wreck')] },
   { id: 'salt-shore', pts: [at('salt-way'), [48, 388], [12, 420], [-30, 432], at('salt-pans'), [-58, 496], at('salt-boats'), [-19, 564], at('salt-stair'), [54, 616], at('salt-mirror')] },
+  { id: 'salt-red', pts: [at('salt-way'), [104, 396], at('salt-red'), [160, 452], at('salt-down'), [232, 486], [262, 520], at('salt-arch')] },
+  { id: 'salt-pines', pts: [at('salt-dunes'), [396, 474], at('salt-pines')] },
+  { id: 'salt-yacht', pts: [at('salt-wreck'), [402, 584], at('salt-yacht')] },
+  { id: 'salt-cave', pts: [at('salt-wreck'), [346, 600], at('salt-cave')] },
+  { id: 'salt-creek', pts: [at('salt-pans'), [-112, 474], at('salt-creek'), [-158, 516], at('salt-whale'), [-166, 582], at('salt-seals')] },
   { id: 'salt-flats', pts: [at('salt-boats'), [-61, 572], at('salt-flats')] },
   { id: 'salt-drown', pts: [at('salt-pans'), [-133, 432], [-195, 400], [-239, 380], at('drown-lilies'), [-288, 336], [-267, 280], at('drown-way')] },
   { id: 'drown-east', pts: [at('drown-way'), at('drown-east')] },
@@ -165,6 +180,7 @@ export const STREAMS: readonly Stream[] = [
 export interface Pool { id: string; x: number; z: number; rx: number; rz: number; level: number; deep: number; ice?: true; hot?: true }
 export const POOLS: readonly Pool[] = [
   { id: 'tarn', x: 133, z: -584, rx: 41, rz: 30, level: 79, deep: 3, ice: true },
+  { id: 'dew', x: 238, z: 408, rx: 7, rz: 6, level: 29.2, deep: 0.8 },
   { id: 'stillwater', x: -392, z: 339, rx: 38, rz: 51, level: 0, deep: 2.2 },
   { id: 'lilies', x: -307, z: 408, rx: 23, rz: 27, level: 0, deep: 1.2 },
   { id: 'choir', x: -373, z: 488, rx: 21, rz: 18, level: 0, deep: 0.9 },
@@ -203,5 +219,15 @@ export function chalkAt(x: number, z: number, out: [number, number] = [0, 0], re
 }
 /** The walking dunes: how high the sand lies here, 0 in a hollow .. 1 on a crest. The sea wind pushes them north-east: a long bare slope behind, a steep one ahead. */
 export function duneForm(x: number, z: number) { const v = ((x * 0.8 - z * 0.6) + 20 * fbm(x * 0.021, z * 0.021, 2)) / 31, f = v - Math.floor(v); return f < 0.74 ? Math.pow(f / 0.74, 1.5) : 1 - smooth(0.74, 0.99, f) }
+/** Field walls on the downs. They stop of themselves at roads, sites and the cliff's edge. */
+export const WALLS: readonly (readonly V2[])[] = [
+  [[112, 352], [134, 362], [158, 366], [184, 378], [214, 380], [246, 388], [278, 402], [304, 424]],
+  [[184, 378], [180, 404], [184, 430], [178, 452], [182, 478], [196, 502], [200, 528]],
+  [[278, 402], [270, 428], [272, 458], [262, 484], [266, 512], [252, 530]],
+  [[181, 410], [158, 416], [140, 430], [137, 456], [144, 478], [158, 496], [178, 508]],
+  [[200, 512], [224, 508], [248, 514], [266, 508]],
+  [[304, 424], [318, 452], [314, 484], [330, 508]],
+  [[96, 430], [90, 452], [100, 476], [112, 492]],
+]
 /** The painted canyon, cut into the red table. */
 export const CANYON: readonly V2[] = [[636, 57], [636, 117], [656, 161], [648, 204], [636, 245], [604, 270], [552, 279]]

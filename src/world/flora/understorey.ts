@@ -1,4 +1,6 @@
 import { ledges } from '../cliffs.ts'
+import { took } from '../rock/cliff.ts'
+import { topOf } from '../rock/stack.ts'
 import { HALF, POIS, asItWas, clamp, cleared, fbm, heightAt, lakeDistAt, noise, pathDist, rng, smooth } from '../layout.ts'
 import { fields, waterDist, zone } from './fields.ts'
 import { shutsView } from './place.ts'
@@ -134,7 +136,19 @@ function sowAll(density: number): Map<PlantId, Bag> {
   // ---- what grows on the rock: every open tread of the cliffs carries a cushion, a tuft let down over the edge, a fern, sometimes a flower. Own dice.
   { const q = rng(8128); for (const [x, y, z] of ledges) { const v = q(), n = 3 + Math.floor(q() * 4), wet = noise(x * 0.21 + 4, z * 0.21 + y * 0.3); if (noise(x * 0.24 + 60, y * 0.4 + z * 0.24) < 0.42) continue
     for (let k = 0; k < n; k++) { const u = q(), id: PlantId = k === 0 ? (v < 0.5 ? (u < 0.5 ? 'moss0' : 'moss1') : v < 0.62 ? 'bush0' : 'fern2') : u < 0.36 ? 'trail' : u < 0.78 ? (['fern0', 'fern1', 'fern3'] as const)[Math.floor(q() * 2.99)] : wet > 0.5 ? 'bluebell' : u < 0.9 ? 'daisy' : 'buttercup', a = q() * 6.283, d = k ? 0.15 + q() * 0.5 : 0, s = /^moss/.test(id) ? 0.7 + q() * 0.6 : id === 'bush0' ? 0.45 + q() * 0.35 : /^fern/.test(id) ? 0.7 + q() * 0.7 : id === 'trail' ? 1 + q() * 0.9 : 0.8 + q() * 0.4
-      bag(id).add(x + Math.cos(a) * d, y - 0.03, z + Math.sin(a) * d, s, q() * 6.283, [0.86, 0.95, 0.92], q() * 0.12, q()) } } }
+      bag(id).add(x + Math.cos(a) * d, y - 0.03, z + Math.sin(a) * d, id === 'trail' ? s * 0.5 : s, q() * 6.283, [0.86, 0.95, 0.92], q() * 0.12, q()) } } }
+  // ---- over the edge: where a ledge of the stone kit ends in a drop, grass spills over the rim, ivy hangs down the face, a fern leans out. Own dice.
+  { const q = rng(5519), hang = (k: PlantId, x: number, y: number, z: number, yaw: number, s: number, e: number) => bag(k).add(x, y, z, s, ((yaw % 6.2832) + 6.2832) % 6.2832, [e, e * 1.02, e * 0.95], 0, q())
+    const top = (x: number, z: number) => { let h = heightAt(x, z); for (const b of took.blocks) if (Math.hypot(b.x - x, b.z - z) < b.w + b.d) h = Math.max(h, topOf(b.solids, x, z)); return h }
+    for (const [x, y, z] of ledges) { const a = q(), c = q(), d = q(); let best = null, bd = 1e9; for (const b of took.blocks) if (b.tread && Math.abs(b.y1 - y) < 1.2) { const l = Math.hypot(b.x - x, b.z - z); if (l < bd && l < b.w + b.d) { bd = l; best = b } } if (!best || bd < 0.5) continue
+      // the way with the deepest drop, starting from straight away from the middle of the stone
+      const w0 = Math.atan2(z - best.z, x - best.x); let way = w0, deep = -1; for (const t of [0, 0.5, -0.5, 1, -1]) { const g = y - top(x + Math.cos(w0 + t) * 0.8, z + Math.sin(w0 + t) * 0.8) - Math.abs(t) * 0.3; if (g > deep) { deep = g; way = w0 + t } } if (deep < 0.7) continue
+      const ox = Math.cos(way), oz = Math.sin(way), yaw = -way, e = 0.86 + c * 0.24
+      if (a < 0.86) hang('spill', x + ox * 0.05, y - 0.05, z + oz * 0.05, yaw + (d - 0.5) * 0.4, 0.75 + c * 0.6, e)
+      // and its neighbours along the same edge, as far as the stone goes
+      for (const t of [-0.95, 0.95]) { const u = q(), X = x - oz * t - ox * 0.06, Z = z + ox * t - oz * 0.06, Y = topOf(best.solids, X, Z); if (u < 0.8 && Math.abs(Y - y) < 0.3 && Y > heightAt(X, Z) + 0.3 && top(X, Z) < Y + 0.15) hang('spill', X, Math.max(Y + 0.04, y - 0.2), Z, yaw + (u - 0.4) * 0.5, 0.7 + u * 0.5, e) }
+      if (deep > 1.3 && noise(x * 0.17 + 9, z * 0.17 + y * 0.11) > 0.4) hang(d < 0.6 ? 'ivy0' : 'ivy1', x + ox * 0.02, y - 0.04, z + oz * 0.02, yaw + (c - 0.5) * 0.3, Math.min(1.5, 0.7 + deep * 0.16) * (0.8 + d * 0.4), e)
+      if (c > 0.6) hang((['fern0', 'fern1', 'fern3'] as const)[Math.floor(d * 2.99)], x - oz * 0.4, y - 0.04, z + ox * 0.4, d * 6, 0.45 + a * 0.4, e) ; else if (c < 0.22) for (let k = 0; k < 3; k++) hang(d < 0.4 ? 'bluebell' : d < 0.75 ? 'daisy' : 'buttercup', x - ox * (0.1 + 0.2 * k) - oz * (k - 1) * 0.35, y, z - oz * (0.1 + 0.2 * k) + ox * (k - 1) * 0.35, k * 2 + d * 6, 0.45 + q() * 0.25, 1) } }
   // ---- no blank slopes: wherever 5 m of open ground came out empty, a small group moves in: a leader, its company, now and then a stone. Own dice.
   { const q = rng(2718), C = 5, M = 96, full = new Uint8Array(M * M), cell = (v: number) => clamp(Math.floor((v + HALF) / C), 0, M - 1)
     for (const [k, b] of bags) if (!/^(clover|dock|moss|leaves|petals|twigs|cones|needles|husks|pebbles|seed|sorrel)/.test(k)) for (let i = 0; i < b.a.length; i += 8) { const o = cell(b.a[i + 2]) * M + cell(b.a[i]); full[o] = Math.min(255, full[o] + 1) }
