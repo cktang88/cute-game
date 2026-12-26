@@ -112,7 +112,7 @@ export const uiSystems: System[] = [{
     // letters, and the next thing to do; on a gamepad the left shoulder
     // tapped: the next lead. Held: home
     if (free && !panels.id && padTap(4)) { shoulder = 0; press('pad') } if (shoulder >= 0) { shoulder += dt; if (!padWas[4]) { release('pad', false); if (shoulder < 0.4 && free && !panels.id) post.next(); shoulder = -1 } }
-    updateHomeward(dt); tuneLine(ctx, dt)
+    updateHomeward(dt); tuneLine(ctx, dt); journal.lands(dt)
     talk.update(dt); hud.update(dt); post.update(dt, padActive() ? { read: 'Up', next: 'LB' } : { read: 'L', next: 'N' }); tick(dt); title.update(dt); devTick(dt); audio.update(ctx, dt)
   },
 },

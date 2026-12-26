@@ -82,7 +82,7 @@ export const CHAIN_INFO: Record<Chain, { label: string; note: string }> = {
   loop: { label: 'Loop in loop', note: 'Pinched links, close together. Slow to make, quick to admire.' }, bar: { label: 'Bar', note: 'A stiff bit, a soft bit, a stiff bit.' }, rope: { label: 'Rope', note: 'Two wires that could not agree to part.' }, snake: { label: 'Snake', note: 'Smooth and cool. Does nothing sudden.' },
 }
 /** forms that have a chain to choose */
-export const CHAINED = new Set<string>(['pendant', 'bracelet'])
+export const CHAINED = new Set<string>(['pendant', 'bracelet', 'lock'])
 /** designs with no chain in them, or only one that suits */
 export const UNCHAINED = new Set<string>(['pendant.torc', ...['bangle', 'beads', 'cuff', 'line', 'panel', 'spring', 'ends', 'hinged'].map(d => 'bracelet.' + d)])
 export const chained = (f: string, d?: string) => !!d && CHAINED.has(f) && !UNCHAINED.has(`${f}.${d}`)
@@ -108,5 +108,5 @@ export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.l
 /** The i-th piece of an even tour through everything that can be made. For the connection test and the sheets. */
 export function sample(i: number, of: <T>(a: readonly T[]) => T, form?: Form, design?: string): Piece {
   const all = (form ? [form] : FORMS).flatMap(f => [undefined, ...DESIGNS[f]].map(d => [f, d] as const)).filter(q => !design || q[1]?.id === design), [f, D] = all[i % all.length], lo = D?.stones[0] ?? 1, hi = D?.stones[1] ?? 3, n = lo + Math.floor(i / all.length) % (hi - lo + 1), stones = Array.from({ length: n }, () => of(GEMS)), metal = of(METALS)
-  return { form: f, metal, stones, detail: of(DETAILS), quality: 1, cuts: stones.map(() => of(CUTS)), setting: of(SETTINGS), finish: metal === 'grass' ? 'bright' : of(FINISHES), ...(f === 'circlet' && !D && i % 3 === 0 ? { sprig: true } : {}), ...(D ? { design: D.id, size: of(SIZES), ...(chained(f, D.id) ? { chain: of(CHAINS) } : {}) } : {}) }
+  return { form: f, metal, stones, detail: of(DETAILS), quality: 1, cuts: stones.map(() => of(CUTS)), setting: of(SETTINGS), finish: metal === 'grass' ? 'bright' : of(FINISHES), ...(f === 'circlet' && Math.floor(i / all.length) % 3 === 0 ? { sprig: true } : {}), ...(D ? { design: D.id, size: of(SIZES), ...(chained(f, D.id) ? { chain: of(CHAINS) } : {}) } : {}) }
 }

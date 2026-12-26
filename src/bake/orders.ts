@@ -1,0 +1,52 @@
+/** Orders ahead: now and then a neighbour asks for something by name and by a day. One at a time; a late one is simply late. */
+import { leads, type Spot, type Step } from '../core/leads.ts'
+import type { Ctx } from '../core/types.ts'
+import { weekday } from '../core/week.ts'
+import { warm } from '../shop/state.ts'
+import { body, news, orders, type Last } from '../shop/talk.ts'
+import { fairOf } from '../shop/trade.ts'
+import { decodeBake } from './goods.ts'
+import { recipe, RECIPES } from './recipes.ts'
+import { B, knows } from './state.ts'
+import { bakeScore } from './taste.ts'
+const DOOR: Spot = { x: -8, z: 66.5 }, REST = 2, DUE = 3
+/** How each of them asks ({} is what, by what day), and what they say when it comes. */
+const SAY: Record<string, [string, string, string]> = {
+  tilly: ['I want {}. By {day}. I have cleared a shelf.', 'That is it. That is the shelf full.', 'It was {day} we said. The shelf waited. So did I.'],
+  osric: ['One wonders whether {} could be had by {day}. One has been wondering for some time.', 'Splendid. I shall have it by the lamp, and tell nobody.', 'Ah. I had begun to think I dreamt it. Better late than stale.'],
+  bettony: ['Could you do me {} for {day}, pet? I have company, and I have told them it is mine.', 'Lovely. I shall take all the credit, and you take the money.', 'The company has gone, pet. All the more for me.'],
+  nettle: ['Order. {}. {day}. I have written it down twice, in case.', 'Received. I have counted it. It is all there.', 'Late. I have written that down as well. It smells very good, though.'],
+  fennimore: ['My dear, {} by {day}, if your oven is willing? I am expecting to be hungry.', 'Oh, that is handsome. I shall eat it standing up.', 'I was hungry on {day}, and I am hungry now. No harm done.'],
+  dorrit: ['Could I have {} for {day}? It is for the round. All right, it is for me, on the round.', 'Brilliant. I can eat that and run.', 'No bother, I am late for everything myself.'],
+  marlow: ['Fancy {}. {day} would do. River makes a fellow peckish.', 'Now that is worth tying up for.', '{day} came and went. So did the tide. Cheers all the same.'],
+  barnaby: ['Um. If you are baking. Could there be {}? By {day}? I will try to remember I asked.', 'Oh! Did I ask for that? I am so glad I did.', 'I forgot it was {day}. So we are both all right.'],
+  isolde: ['I shall need {} on {day}. Do not dress it up. I shall see to that.', 'Yes. That will do very well.', 'It is not {day}. It is, however, very good.'],
+  sable: ['I hereby request {}, to be delivered by {day}.', 'The order is fulfilled. The court is hungry.', 'The deadline has passed. In view of the smell, no action will be taken.'],
+  wick: ['Would it be a trouble to do {} by {day}? If it is, forget I said. If it is not, please do not.', 'You did it. I had a sandwich ready, in case. I shall give that to the ducks.', 'It is fine, honestly. I had only looked out of the window a few times.'],
+}
+const NUMBER = ['none', 'one', 'two', 'three']
+const many = (r: string, n: number) => { const w = r === 'tart' ? 'fruit tart' : recipe(r)!.name; return n === 1 ? `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w}` : `${NUMBER[n]} ${w === 'baguette' ? 'baguettes' : /loaf$/.test(w) ? w.replace(/loaf$/, 'loaves') : `loaves of ${w}`}` }
+/** A recipe's name alone may need its loaf: "a soda bread" is nobody's idea of an order. */
+const said = (r: string, n: number) => n === 1 && /(bread|dough)$/.test(recipe(r)!.name) ? `a loaf of ${recipe(r)!.name}` : many(r, n)
+const isIt = (id: string) => !!B.order && decodeBake(id)?.r.id === B.order.r
+const have = (c: Ctx) => c.inventory.all().reduce((a, i) => a + (isIt(i.id) ? i.n : 0), 0)
+const hash = (s: string, d: number) => { let h = Math.imul(d + 5, 2654435761); for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 2246822519); return (h ^ h >>> 15) >>> 0 }
+/** Whether this one has something in mind today, and what: of the things you can bake, one they would cross the green for. */
+export function wish(c: Ctx, who: string) {
+  const D = Math.floor(c.clock.day); if (B.order || B.sold < 3 || D < B.asked + REST || !SAY[who] || hash(who, D) % 3) return null
+  const l = RECIPES.filter(r => knows(r.id) && r.id !== 'walnutbread' && (r.id !== 'sourdough' || !!B.jar)).map(r => ({ r, k: bakeScore(who, r.fill ? `bk_${r.id}.plum.g` : `bk_${r.id}.g`) })).sort((a, b) => b.k - a.k).slice(0, 3); if (!l.length) return null
+  const r = l[hash(who + 'r', D) % l.length].r; return { who, r: r.id, n: r.group === 'bread' && hash(who + 'n', D) % 2 ? 2 : 1, day: D + DUE }
+}
+const words = (t: string, r: string, n: number, day: number) => { const s = t.replace('{}', said(r, n)).replaceAll('{day}', weekday(day)); return s.replace(/(^|[.!?] )([a-z])/g, (_, a, b) => a + b.toUpperCase()) }
+export function setupOrders(c: Ctx) {
+  news.push((ctx, b) => { const w = wish(ctx, b.v.id); return w ? async (): Promise<Last> => { B.order = w; B.asked = Math.floor(ctx.clock.day); leads.refresh(); return { line: words(SAY[w.who][0], w.r, w.n, w.day), n: 0 } } : null })
+  orders.push((ctx, b) => { const o = B.order; if (!o || o.who !== b.v.id || have(ctx) < o.n) return null; return { label: `Here is your order: ${said(o.r, o.n)}.`, fits: isIt, async take(id) {
+    let pay = fairOf(ctx, id), left = o.n - 1; for (const i of [...ctx.inventory.all()]) while (left && isIt(i.id) && ctx.inventory.remove(i.id)) { pay += fairOf(ctx, i.id); left-- }
+    const late = Math.floor(ctx.clock.day) > o.day; B.order = null; B.asked = Math.floor(ctx.clock.day); warm(b.v.id, late ? 2 : 4); leads.refresh(); return { line: words(SAY[o.who][late ? 2 : 1], o.r, o.n, o.day), n: 1, gives: { petals: Math.round(pay * 1.25) } }
+  } } })
+  const at = (): Spot | null => { const b = B.order && body(B.order.who); return b ? { x: b.pos.x, z: b.pos.z } : DOOR }
+  leads.add({ id: 'bake-order', title: 'An order', who: 'Your oven', letter: 'Somebody has asked for something by name.', status: () => B.order ? 'open' : 'hidden', at,
+    steps: (): Step[] => { const o = B.order; if (!o) return []; const n = have(c), who = body(o.who)?.v.name ?? 'them'; return [
+      { text: `Bake ${said(o.r, o.n)} for ${who}, by ${weekday(o.day)} if you can`, count: `${Math.min(n, o.n)} of ${o.n}`, done: n >= o.n, at: DOOR },
+      { text: `Take ${o.n > 1 ? 'them' : 'it'} to ${who}`, done: false, at: at() } ] } })
+}

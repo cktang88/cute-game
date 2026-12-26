@@ -6,7 +6,7 @@ import { fiddle, pod, bell, blade as leaf, dome, frame, frond, head, oval, poppy
 export interface Plant { /** level 0 is close-up geometry, left out on low */ hero?: boolean; lods: { geo: THREE.BufferGeometry; near: number; far: number }[]; radius: number; bend: number; shadow?: { geo: THREE.BufferGeometry; far: number }; /** where its flower is */ mid?: [number, number]; /** a patch too wide for one pick: the same plant in pieces, each drawn and picked by itself */ parts?: { lods: Plant['lods']; mid: [number, number]; count: number }[] }
 const G1 = hex('#9fc24a'), G0 = hex('#3f7d3c'), STEM = hex('#7fa548'), W: V = [1, 1, 1]
 /** Arching ribbon with a folded midrib: fern fronds, strap leaves, reeds. */
-function ribbon(b: Builder, root: V, yaw: number, len: number, width: number, rise: number, droop: number, seg: number, o: VertexOpt & { c0: V; c1: V }, prof: (t: number) => number, fold = 0.25, tex = false) {
+export function ribbon(b: Builder, root: V, yaw: number, len: number, width: number, rise: number, droop: number, seg: number, o: VertexOpt & { c0: V; c1: V }, prof: (t: number) => number, fold = 0.25, tex = false) {
   const cx = Math.cos(yaw), cz = Math.sin(yaw), sx = -cz, sz = cx; let prev = -1
   for (let i = 0; i <= seg; i++) { const t = i / seg, out = len * (t * Math.cos(rise) + droop * 0.25 * t * t), y = len * (t * Math.sin(rise) - droop * t * t * 0.72), w = width * prof(t) / 2, c = mix3(o.c0, o.c1, t), first = b.count
     const tan = norm([cx * (Math.cos(rise) + droop * 0.5 * t), Math.sin(rise) - droop * 1.44 * t, cz * (Math.cos(rise) + droop * 0.5 * t)]), n: V = norm([-cx * tan[1], Math.hypot(tan[0], tan[2]) + 0.35, -cz * tan[1]])
@@ -19,7 +19,7 @@ function upcard(b: Builder, p: V, w: number, h: number, layer: number, o: Vertex
   const f = (y: number, x: number) => b.v([p[0] + y * lx, p[1] + y * h, p[2] + y * lz], { n: norm([x * 0.35, 1, 0.1]), ...o, layer, uv: [x * 0.5 + 0.5, y], corner: [x * w / 2, 0, 2], sway: y * h * 0.6, ao: 0.5 + 0.5 * y })
   b.quad(f(0, -1), f(0, 1), f(1, 1), f(1, -1))
 }
-function stem(b: Builder, p: V, top: V, w: number, c = STEM, sides = 3) { const mid: V = [(p[0] + top[0]) / 2 + (top[2] - p[2]) * 0.25, (p[1] + top[1]) / 2, (p[2] + top[2]) / 2 - (top[0] - p[0]) * 0.25]
+export function stem(b: Builder, p: V, top: V, w: number, c = STEM, sides = 3) { const mid: V = [(p[0] + top[0]) / 2 + (top[2] - p[2]) * 0.25, (p[1] + top[1]) / 2, (p[2] + top[2]) / 2 - (top[0] - p[0]) * 0.25]
   b.tube([p, mid, top], [w * 1.2, w, w * 0.8], sides, { c, mode: MODE.plain, layer: L.solid }, { sway: q => (q[1] / Math.max(0.1, top[1])) ** 1.6 * top[1] * 0.6 }) }
 /** Flat flower face, slightly cupped, tipped toward `n`. */
 function face(b: Builder, c: V, n: V, rad: number, layer: number, sway: number, spin: number, cup = 0.16) {
@@ -27,9 +27,9 @@ function face(b: Builder, c: V, n: V, rad: number, layer: number, sway: number, 
   for (let k = 0; k < 8; k++) { const a = spin + k / 8 * 6.283, x = Math.cos(a), y = Math.sin(a), q = 1.08; ids.push(b.v([c[0] + (u[0] * x + v[0] * y) * rad * q + n[0] * rad * cup, c[1] + (u[1] * x + v[1] * y) * rad * q + n[1] * rad * cup, c[2] + (u[2] * x + v[2] * y) * rad * q + n[2] * rad * cup], { ...o, n: norm([n[0] - (u[0] * x + v[0] * y) * 0.3, n[1] - (u[1] * x + v[1] * y) * 0.3 + 0.2, n[2] - (u[2] * x + v[2] * y) * 0.3]), uv: [0.5 + x * 0.499, 0.5 + y * 0.499] })) }
   for (let k = 0; k < 8; k++) b.tri(mid, ids[k], ids[(k + 1) % 8])
 }
-const lods = (a: Builder, b: Builder, m: number, f: number) => [{ geo: a.build(), near: 0, far: m }, { geo: b.build(), near: m, far: f }]
+export const lods = (a: Builder, b: Builder, m: number, f: number) => [{ geo: a.build(), near: 0, far: m }, { geo: b.build(), near: m, far: f }]
 /** Puts real close-up geometry in front of the existing levels. */
-const close = (h: Builder, d: number, p: Plant): Plant => { p.lods[0].near = d; p.lods.unshift({ geo: h.build(), near: 0, far: d }); p.hero = true; return p }
+export const close = (h: Builder, d: number, p: Plant): Plant => { p.lods[0].near = d; p.lods.unshift({ geo: h.build(), near: 0, far: d }); p.hero = true; return p }
 const fernProf = () => 1, blade = (t: number) => Math.pow(Math.sin(Math.min(1, t * 0.9 + 0.1) * Math.PI), 0.8) + 0.03
 function fern(v: number): Plant {
   const r = rng(60 + v), A = new Builder(), B = new Builder(), H = new Builder(), n = [11, 9, 7, 14][v], flat = [0, 0.12, -0.3, 0.1][v]
@@ -281,7 +281,7 @@ function floor(kind: 'twigs' | 'cones' | 'needles' | 'husks'): Plant { const r =
     else { const l = 0.022 + r() * 0.03, w = 0.004, c = mix3(hex('#94552e'), hex('#c98a52'), r()), y = 0.012 + r() * 0.02, id = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([u, v]) => A.v([x + cx * u * l - cz * v * w, y, z + cz * u * l + cx * v * w], { n: [0, 1, 0], c, mode: MODE.plain, layer: L.solid, ao: 0.9 })); A.quad(id[0], id[1], id[2], id[3]) } }
   const parts = P.map((A, i) => ({ b: A, i })).filter(q => at[q.i][2]).map(({ b, i }) => ({ lods: [{ geo: b.build(), near: 0, far: 25 }], mid: [at[i][0] / at[i][2], at[i][1] / at[i][2]] as [number, number], count: at[i][2] })); return { lods: parts[0].lods, radius: 1.1, bend: 0, parts: split > 1 ? parts : undefined } }
 /** Beyond its own detail a flower becomes a dab of colour, two triangles, so drifts read across the valley. */
-function across(p: Plant, col: string, w = 1.15, h = 0.5): Plant { const b = new Builder(); upcard(b, [0, 0.12, 0], w, h, L.dots, { c: hex(col), mode: MODE.petal, n: [0, 1, 0], ao: 1 }); const l = p.lods[p.lods.length - 1]; l.far = 72; p.lods.push({ geo: b.build(), near: 72, far: 235 }); return p }
+export function across(p: Plant, col: string, w = 1.15, h = 0.5): Plant { const b = new Builder(); upcard(b, [0, 0.12, 0], w, h, L.dots, { c: hex(col), mode: MODE.petal, n: [0, 1, 0], ao: 1 }); const l = p.lods[p.lods.length - 1]; l.far = 72; p.lods.push({ geo: b.build(), near: 72, far: 235 }); return p }
 /** All small plants and stones, built once. */
 export const makePlants = () => ({
   fern0: fern(0), fern1: fern(1), fern2: fern(2), fern3: fern(3), bush0: bush(0, L.bush, '#8fae4c', '#3a7644'), bush1: bush(1, L.beech, '#78a34a', '#2c684c'), bramble: bush(2, L.bramble, '#8fb04c', '#3b6b44', true),

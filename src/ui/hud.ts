@@ -1,6 +1,7 @@
 /** Everything that floats over the world: prompt, pickups, petals, clock, menu bar, toasts, hints, banner. */
 import { weekday } from '../core/week.ts'
 import { homeward } from './homeward.ts'
+import { LANDS } from '../world/lands.ts'
 import { store } from '../core/store.ts'
 import * as THREE from 'three'
 import type { Ctx, UiApi } from '../core/types.ts'
@@ -67,9 +68,9 @@ export class Hud {
   get signing() { return !!this.bannerEl || this.banners.length > 0 }
   banner(title: string, sub?: string) { this.banners.push([title, sub]) }
   private showBanner([title, sub]: [string, string?]) {
-    const p = POIS.find(q => q.name === title), n = p ? journal.placeCount() : 0, e = el('div', 'banner' + (p && hasLabel(p.id) ? ' art' : ''))
+    const p = POIS.find(q => q.name === title), far = LANDS.find(l => l.name === title), pic = p?.id ?? (far ? 'land-' + far.id : ''), art = hasLabel(pic), n = p ? journal.placeCount() : 0, e = el('div', 'banner' + (art ? ' art' : ''))
     const letters = title.split(' ').map(w => `<span class="w">${[...w].map(c => `<i>${esc(c)}</i>`).join('')}</span>`).join(' ')
-    e.innerHTML = `${p && hasLabel(p.id) ? `<div class="pic">${cutArt(p.id)}</div>` : ''}<div class="txt">${n ? `<small>${cap(word(n))} of sixteen</small>` : ''}<h2 aria-label="${esc(title)}">${letters}</h2>${sub || p ? `<p>${esc(sub ?? p!.blurb)}</p>` : ''}</div>${p && hasLabel(p.id) ? '' : '<div class="side"></div>'}`
+    e.innerHTML = `${art ? `<div class="pic">${cutArt(pic)}</div>` : ''}<div class="txt">${n ? `<small>${cap(word(n))} of sixteen</small>` : ''}<h2 aria-label="${esc(title)}">${letters}</h2>${sub || p ? `<p>${esc(sub ?? p!.blurb)}</p>` : ''}</div>${art ? '' : '<div class="side"></div>'}`
     e.querySelectorAll<HTMLElement>('h2 i').forEach((c, i) => { c.style.animationDelay = `${0.5 + i * 0.035}s` })
     this.stage.append(e); this.bannerEl = e; this.bannerAge = 0; this.bannerT = 5.2 + (sub?.length ?? 30) * 0.02; this.ctx.audio.play('discover')
   }

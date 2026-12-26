@@ -102,3 +102,9 @@ All exported from `src/house/use.ts`.
 - **Baking** (`oven.ts`): with two flour in the bag the range offers to bake. Twelve seconds, a smell on the way, then you take the loaf out. It waits in the oven for as long as you like, also in the save. The café can build on `knead` and `takeLoaf` in `src/gather/bread.ts`.
 - Tending the garden is with gather.
 - **Dreams** (`dreams.ts`): 28 about nothing and 37 coloured by the day before (what was mended, who you spoke to, bread, tea, gems, sales, a new room or chair). None comes back within three weeks: 120 nights simulated, no repeats.
+
+## The Saltings set and the piano
+- **Sixteen pieces** (`items/saltings.ts`, collection Saltings): driftwood sofa, rope chair, keeper's bunk, root table with glass top, hatch cover table, sea chest, half-boat bookshelf, swing shelf, ship's lantern, mooring post lamp, glass float cluster, driftwood mirror, net with floats, shell bowl, candle in sand, coiled rope rug. All on sale from the start. Reference notes: `docs/refs/house.md`.
+- **Judges, five rounds, not passed** (8 asked). Round 1: form 6.5, material 5, construction 5, one set 6, desire 6. Round 5: 6.5, 5.5, 5.5, 7.5, 6. Rounds 2 to 5 hardly moved. Best: half-boat bookshelf, ship's lantern, mirror. Weakest: swing shelf, hatch table, net. The standing complaint is the driftwood: too smooth and even, too few forks, knots and broken ends. The next step would be sculpted limbs with forks, not more colour.
+- **The piano**: whoever plays sits, on a stool already standing there or on the piano's own, which comes out from under the keys. With something in the way they stand. Music starts once they sit and stops when they get up.
+- The oven is louder beside it (0.9), as audio measured.

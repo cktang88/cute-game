@@ -35,3 +35,7 @@ The studies say big eyes, high forehead, small nose and mouth. They do not say h
 7. Clothes are a few well-made things with weight and stitching, worn by an adult with taste.
 8. Heads, ears, tails and scarves arrive a moment after the body does.
 9. From behind, at walking distance, ears and tail alone say which animal it is.
+
+## The curious creatures (wide country)
+**Lantern crabs.** Ghost crabs: eyes on tall stalks set close together, dug in by day, sideways with four legs planted at any time, one claw bigger than the other; decorator crabs carry what they find. (Wikipedia: Ghost crab, Ocypode ceratophthalmus; University of Texas Marine Science Institute, exterior decorators.) What makes it dear: eyes a third of its width, a smile high up between the claws, the light held next to the face.
+**Moss-backs.** Giant tortoises: 0.16 m/s, each foot down for four fifths of the time, never more than one in the air (JEB studies of Galapagos and spurred tortoises); ours goes 0.62 m/s, or nobody would wait for it. Moss as in the Hoh and on Yakushima: over everything that faces up, thin on the steep, hanging over an edge. The feeling only: Kena's Rot (moss for hair on a plain dark body), Ori's mossy giants. What the judging taught: a bulging closed lid is a blank eyeball, so a shut eye lies flat with one curved line; a straight half-shut lid is sly, so pass through it fast and drop the outer corner; no red under a lid.

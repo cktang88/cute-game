@@ -41,6 +41,20 @@ function music(p: Placed | null) {
   play = { u: p.u, tune, t0: t + 0.4, i: 0, out, x: p.x, z: p.z }
 }
 let lastTune = ''
+/** Whoever plays sits: on a stool that already stands there, or on the piano's own, drawn out from under the keys. Only where there is no room for either do they stand. */
+let atPiano = 0, pianoT = 0, seated = false; const OUT = 0.44
+function sitAtPiano(p: Placed) {
+  const [x, z] = toWorld(p, 0, 0.2 + OUT), near = home.items.find(q => q.room === p.room && q.u !== p.u && furn(q).kind === 'floor' && furn(q).seats?.length === 1 && Math.hypot(q.x - x, q.z - z) < 0.3), h = near ? near.y + furn(near).seats![0].y : p.y + 0.48
+  const blocked = !near && [...ctx.space.colliders].some(c => (c.y0 ?? 0) < 0.6 && !(Math.hypot(c.x - p.x, c.z - p.z) < 0.03) && (c.kind === 'circle' ? Math.hypot(x - c.x, z - c.z) < c.r + 0.12 : (() => { const k = Math.cos(c.yaw ?? 0), n = Math.sin(c.yaw ?? 0), dx = x - c.x, dz = z - c.z; return Math.abs(dx * k - dz * n) < c.hx + 0.12 && Math.abs(dx * n + dz * k) < c.hz + 0.12 })()))
+  atPiano = p.u; pianoT = 0; seated = !blocked; own = !near && !blocked; if (seated) ctx.player.sit(V(near ? near.x : x, h, near ? near.z : z), p.r + Math.PI)
+}
+let own = false
+const leavePiano = () => { atPiano = 0; music(null) }
+/** Music begins once they sit, and ends when they get up or walk off. */
+function piano(dt: number) {
+  if (!atPiano) return; const p = byU(atPiano), was = pianoT; pianoT += dt; if (!p || ctx.space.id !== 'house') { leavePiano(); return } if (was < 1.5 && pianoT >= 1.5) music(p); const P = ctx.player.position
+  if (pianoT > 2.4 && (seated ? ctx.player.state !== 'sit' : Math.hypot(P.x - p.x, P.z - p.z) > 2.2) || pianoT > 4 && engine() && !play) leavePiano()
+}
 function pump() { const e = engine(); if (!play || !e) return; const n = play.tune.notes, now = e.ac.currentTime; const P = ctx.player.position, d = Math.hypot(P.x - play.x, P.z - play.z); play.out.gain.setTargetAtTime(1 / (1 + (d / 6) ** 2), now, 0.2); while (play.i < n.length && play.t0 + n[play.i][0] * play.tune.beat < now + 0.3) { const [b, m, l, g] = n[play.i++], t = play.t0 + b * play.tune.beat + Math.random() * 0.012, dur = l * play.tune.beat, f = hz(m); e.tone(t, { f, type: 'triangle', a: 0.003, d: 1.1 + dur, g: g * 0.2, out: play.out }); e.tone(t, { f: f * 2.003, a: 0.002, d: 0.5, g: g * 0.05, out: play.out }) } if (play.i >= n.length && now > play.t0 + play.tune.len * play.tune.beat) { music(null) } }
 // ---------------------------------------------------------------- sleeping
 async function sleep(p: Placed) {
@@ -65,7 +79,7 @@ function sync() {
   for (const o of OPENINGS) if (o.b && o.alt && owned.has(o.a) && !owned.has(o.b)) { const r = room(o.a), [ox, oz] = sideOrigin(r, o.side), [x, z] = toWorld({ x: ox, z: oz, r: SIDES[o.side].yaw }, toU(r, o.side, o.c), 0.3), id = o.b; add(x, 0, z, 1.3, () => `Picture a ${cap(room(id).name)} here`, () => openPlan(ctx, id), -1, undefined, o.a) }
   for (const p of home.items) { const f = furn(p), R = (d: number) => Math.max(0.9, Math.hypot(f.size[0], f.size[2]) / 2 + d), at = (pr: () => string | null, on: () => void, k = 0, d = 0.75) => add(p.x, p.y, p.z, f.kind === 'ceiling' ? 1.1 : R(d), pr, on, k, undefined, p.room)
     if (f.bed) at(() => ctx.clock.hour > 6 && ctx.clock.hour < 17.5 ? 'Have a nap' : 'Sleep until morning', () => void sleep(p), 0.1)
-    else if (f.use === 'piano') at(() => play?.u === p.u ? 'Stop playing' : 'Play something', () => music(play?.u === p.u ? null : p), 0.2)
+    else if (f.use === 'piano') at(() => atPiano === p.u ? 'Stop playing' : 'Play something', () => { if (atPiano === p.u) leavePiano(); else sitAtPiano(p) }, 0.2)
     else if (f.use === 'bath') at(() => 'Get in', () => { const [x, z] = toWorld(p, -0.1, 0); ctx.player.sit(V(x, 0.36, z), p.r + Math.PI / 2); ctx.audio.play('splash', { volume: 0.5 }); warm.push({ x, y: 0.62, z, t: 40 }); say(pick(['The world can wait. It is good at it.', 'Too hot. Perfect.', 'You have taken off nothing, being mostly fur.'])) }, 0.1)
     else if (f.seats?.length) at(() => taken(p.u) && f.seats!.length < 2 ? null : 'Sit down', () => { let b = f.seats![0], bd = 1e9; const P = ctx.player.position; for (const s of f.seats!) { const [x, z] = toWorld(p, s.x, s.z), d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; b = s } } const [x, z] = toWorld(p, b.x, b.z); ctx.player.sit(V(x, p.y + b.y, z), seatWay(p, b)) }, 0, 0.45)
     if (f.fire) at(() => p.id === 'range' && (oven.loaf || ovenPrompt()) ? null : p.off ? 'Light the fire' : 'Put the fire out', () => { p.off = !p.off || undefined; touch(p); refresh(true); ctx.audio.play(p.off ? 'water' : 'craft', { volume: 0.6 }); if (!p.off) say(pick(['First match. Nobody saw, but still.', 'It catches. The room leans in.', 'Third match. We will say first.'])) }, 0.1, 0.9)
@@ -81,16 +95,16 @@ function sync() {
 }
 const whirl = new Map<number, number>()
 /** The music stops. */
-export const hush = () => music(null)
+export const hush = () => leavePiano()
 export function wire(c: Ctx) {
   ctx = c; teaSetup(c); dreamsSetup(c); const door = V(-8, ctx.spaces.world.groundAt(-8, 66.5), 66.5); ctx.interactables.add({ space: 'world', position: door, radius: 2, priority: 1, prompt: () => 'Go inside', interact: () => void ctx.enter('house', SPOTS.front.x, SPOTS.front.z, SPOTS.front.yaw) })
-  ctx.events.on('space', () => { seen = -1; if (ctx.space.id !== 'house') music(null) })
+  ctx.events.on('space', () => { seen = -1; if (ctx.space.id !== 'house') leavePiano() })
 }
 /** The record goes round while there is music. */
 let songT = 0, turning = false
 export const useSystem: System = { name: 'house-use', setup() {}, update(_c, dt) {
-  if (!decor.on && ctx.input.pressed('photo') && !ctx.input.locked && !ctx.ui.openPanel) openCamera(ctx); if (ctx.space.id !== 'house' || !home.ready) { ovenHush(); return } if (seen !== home.rev && !decor.on) { seen = home.rev; sync(); (ctx.audio as any).fire = home.items.some(p => furn(p).fire && !p.off) ? 1 : 0 } pump()
-  const h = ctx.clock.hour, m = (h % 1) * 60; for (const b of batches.values()) if (b.g.visible) for (const o of b.live) { if (o.name === 'hand-h') o.rotation.z = -(h % 12) / 12 * Math.PI * 2; else if (o.name === 'hand-m') o.rotation.z = -m / 60 * Math.PI * 2; else if (o.name === 'pendulum') o.rotation.z = Math.sin(ctx.time * 3.14) * 0.1; else if (o.name === 'record') { if (turning) o.rotateY(-dt * 4.6) } else if (o.name === 'globe') { const w = whirl.get(o.userData.u) ?? 0; if (w > 0.02) { o.rotateY(w * dt); whirl.set(o.userData.u, w * Math.exp(-dt * 0.9)) } } }
+  if (!decor.on && ctx.input.pressed('photo') && !ctx.input.locked && !ctx.ui.openPanel) openCamera(ctx); if (ctx.space.id !== 'house' || !home.ready) { ovenHush(); return } if (seen !== home.rev && !decor.on) { seen = home.rev; sync(); (ctx.audio as any).fire = home.items.some(p => furn(p).fire && !p.off) ? 1 : 0 } pump(); piano(dt)
+  const h = ctx.clock.hour, m = (h % 1) * 60; for (const b of batches.values()) if (b.g.visible) for (const o of b.live) { if (o.name === 'hand-h') o.rotation.z = -(h % 12) / 12 * Math.PI * 2; else if (o.name === 'hand-m') o.rotation.z = -m / 60 * Math.PI * 2; else if (o.name === 'pendulum') o.rotation.z = Math.sin(ctx.time * 3.14) * 0.1; else if (o.name === 'record') { if (turning) o.rotateY(-dt * 4.6) } else if (o.name === 'piano-stool') { const d = o.userData; d.at ??= o.position.clone(); const want = own && atPiano === d.u ? OUT : 0; d.out = (d.out ?? 0) + (want - (d.out ?? 0)) * Math.min(1, dt * 5); o.position.copy(d.at); o.translateZ(d.out) } else if (o.name === 'globe') { const w = whirl.get(o.userData.u) ?? 0; if (w > 0.02) { o.rotateY(w * dt); whirl.set(o.userData.u, w * Math.exp(-dt * 0.9)) } } }
   if ((songT -= dt) < 0) { songT = 0.5; turning = !!songs.now }
   teaUpdate(dt); ovenUpdate(ctx, dt)
 } }

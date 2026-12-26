@@ -6,8 +6,12 @@
 - **Matcha**: scoop (two scoops from the tin), sift, water, whisk. The whisk stands beside the bowl from the start and is taken up by itself. Any movement whisks, held or not; arrow keys and Space too. A moving W shows how. "Do this step for me" shows the whisking; the first Skip goes to it, only the second ends it.
 - **A row of small pictures** at the top of every drink, the present step lit (`src/cafe/rail.ts`).
 - **Blind readers**: three fresh ones, twelve stills without words or buttons, shuffled: 36 of 36 steps named, both orders right each time. `BARE=1 node src/cafe/dev/steps.mjs latte|coffee` makes the stills, without `BARE` they carry the interface.
-- **What they disliked, still open**: the milk falls like a stiff rod; bubbles in the milk and on the tea too large and glassy; tea on the scoop is a smooth pill; ground coffee falls in a smooth sausage; the paw hides the tamper; crema like cork; dashed line inside the hopper; no milk visible before the pour begins; label on the bottle smeared.
-- **Not verified**: a real graphics card, a person's hands, touch. The cost of the new steam sheet has not been measured.
+- **What they disliked, answered since** (not judged again): the milk pours off the lip instead of standing like a rod, bubbles are half as wide, powder on the scoop, ground coffee falls in crumbs, the tamper's handle is in view, crema is one hazel skin with dark threads, the label is sharp. Still open: a dashed line on the hopper's rim, no milk to be seen before the pour begins.
+- **Steady camera** (`calm()` in film/cut.ts, on by default): the short cuts hold almost still (a twentieth of their way; none with reduced motion), and the bar goes from one view to the next by a cut. The sip in the garden still blends through the game's own camera.
+- **Words**: every line in the café says the act first, then the charm.
+- **Sounds**: ice, glass, spoon, beans and sip are the real ones now.
+- **Cost of steaming**, software renderer, 1280x660: 634 ms a frame against about 3560 for the valley; script 1.1 ms.
+- **Not verified**: a real graphics card, a person's hands, touch.
 - The second hostile judge of the six glass drinks also failed all six (4 to 7); its list comes after this.
 
 ## The slate, the glass and the short cuts (26 December)

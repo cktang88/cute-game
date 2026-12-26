@@ -2,7 +2,7 @@
 import type { Ctx } from '../core/types.ts'
 import { valley, WORKS, type Work } from '../core/valley.ts'
 import { btn, cap, el, esc, word, dated } from './dom.ts'
-import { valleyPrint } from './labels.ts'
+import { onPrint, valleyPrint } from './labels.ts'
 
 /** Where the stamp goes, moved a little where the village would be crowded. */
 const AT: Record<Work, () => readonly [number, number]> = { footbridge: () => [60.5, 12.5], wheel: () => [48.6, 87], mill: () => [104, 176], fountain: () => [26, -128], lost: () => [-66, -8], lamps: () => [-34, 122], bell: () => [122, 74], evening: () => [84, 134] }
@@ -32,7 +32,7 @@ export function mendedPage(ctx: Ctx, page: HTMLElement, pick: string, choose: (w
   const all = Object.keys(WORKS) as Work[], done = all.filter(w => valley.has(w)).sort((a, b) => valley.since(b) - valley.since(a)), on = (all.includes(pick as Work) ? pick : done[0]) as Work, left = el('div', 'sheet mend'), side = el('aside', 'jnote'), print = el('div', 'mend-map', valleyPrint())
   for (const w of all) {
     const [x, z] = AT[w](), is = valley.has(w), b = btn(is ? mark(w) : '', () => { ctx.audio.play(is ? 'set' : 'ui-click'); choose(w) }, `stamp${is ? '' : ' un'}${w === on ? ' on' : ''}${is && !seen.has(w) ? ' fresh' : ''}`); if (is) seen.add(w); else seen.delete(w)
-    b.style.left = `${((x + 256) / 512 * 200 - 4) / 1.92}%`; b.style.top = `${((z + 256) / 512 * 200 - 4) / 1.92}%`; b.setAttribute('aria-label', is ? WORKS[w] : 'Something here has stopped'); print.append(b)
+    b.style.left = `${(onPrint(x) - 4) / 1.92}%`; b.style.top = `${(onPrint(z) - 4) / 1.92}%`; b.setAttribute('aria-label', is ? WORKS[w] : 'Something here has stopped'); print.append(b)
   }
   left.append(print); page.append(left, side); const d = valley.since(on), days = ctx.clock.day - d
   side.innerHTML = valley.has(on) ? `<div class="plate mended">${mark(on)}</div><h3 class="h1">${esc(WORKS[on])}</h3><p class="desc">${esc(NOW[on])}</p><dl><dt>Since</dt><dd>${dated(d)}${days > 0 ? `, ${days === 1 ? 'yesterday' : `${word(days)} days ago`}` : ', today'}</dd></dl>`

@@ -1,5 +1,6 @@
 import type { Ctx } from '../core/types.ts'
 import type { Detail, Form, Gem } from './jewelry/spec.ts'
+import type { Kept } from './collection.ts'
 /** Everything the shop stream saves, in one slice. */
 export interface PersonState { /** 0..100 */ f: number; /** conversations already had, oldest first */ seen: string[]; story: number; storyDay: number; bought: string[]; gifts: string[]; wearing?: string; flags: string[]; lastTalk: number; met: boolean; /** day you met */ metDay?: number; /** news told on `day`; a story step fills the day */ day?: number; told?: number; /** idle lines said, latest last */ idle?: string[]; /** petals put by for jewelry, as of `putDay` */ put?: number; putDay?: number }
 export interface Stock { id: string; price: number; /** how many lie there, for bread and bakes; none given is one */ n?: number; /** who has asked you to keep it, and the day they come for it */ kept?: { who: string; day: number } }
@@ -9,6 +10,7 @@ export interface ShopState {
   forms: Form[]; details: Detail[]; /** designs learnt, as form.design */ designs: string[]; /** forms and patterns learnt but not yet looked at on the bench */ untried: (Form | Detail)[]; people: Record<string, PersonState>; wants: Want[]; done: string[]; opening: number
   /** weekly habits: the last day, and how often, see week.ts */ week: Record<string, { day: number; n: number }>
   /** day of the last letter of the story */ plotDay?: number
+  /** everything you ever made, see collection.ts. None: this save is from before that */ trays?: Kept[]
   /** what you asked to be reminded of, see unlock.ts */ remind?: string
   /** day of the last heel of bread */ loaf?: number
   /** the evening Barnaby did not come home, see lost.ts */ lost: { pages: number[]; found: boolean; home: boolean; walked: number; beat?: number; met?: boolean; x?: number; z?: number }
@@ -28,7 +30,7 @@ export const did = (what: string) => { if (!S.did.includes(what)) S.did.push(wha
 export const now = (c: Ctx) => c.clock.day + c.clock.hour / 24
 export function wear(ctx: Ctx, id: string) { S.worn = id; ctx.player.setLook({ ...ctx.player.look, necklace: id || undefined }) }
 export function initState(ctx: Ctx, onLoad: () => void) {
-  clock = ctx.clock; ctx.save.slice<ShopState>('shop', { save: () => S, load: d => { const f = fresh(); Object.assign(S, f, d); S.forms = [...new Set([...fresh().forms, ...S.forms])]; S.details = [...new Set([...fresh().details, ...S.details])]; while (S.stock.length < 14) S.stock.push(null); onLoad() } })
+  clock = ctx.clock; ctx.save.slice<ShopState>('shop', { save: () => S, load: d => { const f = fresh(); for (const k of Object.keys(S)) delete (S as unknown as Record<string, unknown>)[k] /* what this save never had must not stay behind from the last one */; Object.assign(S, f, d); S.forms = [...new Set([...fresh().forms, ...S.forms])]; S.details = [...new Set([...fresh().details, ...S.details])]; while (S.stock.length < 14) S.stock.push(null); onLoad() } })
 }
 /** Tiny element builder. */
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '', kids: (Node | string)[] = []) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; e.append(...kids); return e }
