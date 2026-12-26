@@ -8,6 +8,7 @@ import { LoafStage } from './loaf.ts'
 import { PieStage } from './pie.ts'
 import { MOST, PlaitStage } from './plait.ts'
 import { BunStage, N } from './buns.ts'
+import { thin } from '../state.ts'
 import { MARKS, type Look } from '../looks.ts'
 import { FlatStage, JamStage, JARS } from './pan.ts'
 import { filling } from '../fillings.ts'
@@ -28,7 +29,7 @@ export const knead = (nuts: string): ((c: Counter) => Step<number>) => c => {
     if (w && hh) b.draw(dt, w, hh, (c as { blind?: boolean }).blind)
   } }
 }
-export interface Baked { tone: Tone; note: string }
+export interface Baked { tone: Tone; note: string; /** as the blade went, where there was one */ cuts?: number[][] }
 /** What the cuts look like to somebody who was not told. */
 export function read(cuts: number[][], look?: Look) {
   const l = cuts.filter(c => c.length >= 6), len = (c: number[]) => { let s = 0; for (let i = 2; i < c.length; i += 2) s += Math.hypot(c[i] - c[i - 2], c[i + 1] - c[i - 1]); return s }, n = l.length, long = Math.max(0, ...l.map(len)); if (!n) return look?.folds ? 'Three lobes, shoulder to shoulder.' : look?.knob ? 'A small head on wide shoulders.' : 'No cuts at all, so it chose its own way out, at the side.'
@@ -45,7 +46,7 @@ export const loaf = (nuts: boolean, look = lookOf('')): ((c: Counter) => Step<Ba
   const offer = (...l: [string, () => void][]) => { const k = l.map(q => q[0]).join('|'); if (k !== shown) { shown = k; c.buttons(...l) } }, ovenOut: [string, () => void] = ['Take it out', () => go('done')]
   const tools = () => { const me: [string, () => void] = ['Do it for me', () => { auto = true; clock = 0; offer(); c.words(''); c.tools(['By hand', () => { auto = false; tools(); if (phase === 'oven') offer(ovenOut) }]) }]; c.tools(...(phase === 'score' && b.cuts.length ? [['Smooth that cut over', () => { b.undo(); ctx.audio.play('rustle'); tools() }] as [string, () => void]] : []), me) }
   const go = (p: typeof phase) => { phase = p; b.view = p === 'dent' ? 'shape' : p; clock = 0; was = true; offer(); if (!auto) tools(); if (p === 'flour' || p === 'score') ctx.audio.play('set'); if (p === 'dent') ctx.audio.play('oil'); if (p === 'oven') { ctx.audio.play('place', { pitch: 0.7 }); if (!auto) offer(ovenOut) }
-    if (p === 'done') { const tone = toneOf(b.colour); out = { tone, note: (look.dents ? b.dents > 11 ? 'Every dent has oil in it, and every one is yours.' : b.dents ? 'A few dents. It looks as if somebody small walked over it.' : 'Not one dent. It rose like a hat.' : look.cut ? read(b.cuts, look) : look.crack ? 'No blade came near it.' : 'Not a mark on it.') + (tone === 'd' ? ' Dark, the way Osric likes it.' : tone === 'p' ? ' Pale, and soft all the way through.' : '') }; ctx.audio.play('ting', { volume: 0.7 }); ctx.audio.play('crust'); c.words(out.note, look.end); c.tools(); offer(['Let it cool', () => give(out!)]) } }
+    if (p === 'done') { const tone = toneOf(b.colour); out = { tone, note: (look.dents ? b.dents > 11 ? 'Every dent has oil in it, and every one is yours.' : b.dents ? 'A few dents. It looks as if somebody small walked over it.' : 'Not one dent. It rose like a hat.' : look.cut ? read(b.cuts, look) : look.crack ? 'No blade came near it.' : 'Not a mark on it.') + (tone === 'd' ? ' Dark, the way Osric likes it.' : tone === 'p' ? ' Pale, and soft all the way through.' : ''), ...look.cut && { cuts: thin(b.cuts) } }; ctx.audio.play('ting', { volume: 0.7 }); ctx.audio.play('crust'); c.words(out.note, look.end); c.tools(); offer(['Let it cool', () => give(out!)]) } }
   tools(); const fire = ctx.audio.held('oven')
   /** one long curve, for somebody who would rather watch */ const curve = (k: number, i = 0): [number, number] => { const [x, , z] = look.size, l = MARKS[look.mark].length ? MARKS[look.mark] : MARKS.along, [a, d] = l[i % l.length](k); return [a * x, d * z] }
   /** after the shaping: something over it, the blade, or straight in */ const next = (): typeof phase => phase === 'shape' && look.dents ? 'dent' : phase === 'shape' && look.top !== 'none' ? 'flour' : phase !== 'score' && look.cut ? 'score' : 'oven', oats = look.top === 'oats', seeds = look.top === 'seeds'
