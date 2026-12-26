@@ -7,6 +7,7 @@ import * as registry from '../ui/registry.ts'
 import { bodies, body, days, release, send, spot, willing, type Body } from './folk.ts'
 import { cloth, Kit, paper, T, V, wood } from './kit.ts'
 import { loose } from './jewelry/bench.ts'
+import { pace } from '../core/pace.ts'
 import { NOTES, SCENES, TOLD, WORDS } from './people/works.ts'
 import type { Stop } from './people/types.ts'
 import { clearGround } from '../world/flora/api.ts'
@@ -27,7 +28,7 @@ const talked = new Map<Work, { day: number; who: Set<string> }>()
 export const enough = (w: Work, who: string) => { const t = talked.get(w); return !!t && t.day === Math.floor(c.clock.day) && t.who.size > 1 && !t.who.has(who) }
 export const spoke = (w: Work, who: string) => { const day = Math.floor(c.clock.day), t = talked.get(w); if (t?.day === day) t.who.add(who); else talked.set(w, { day, who: new Set([who]) }) }
 /** The next thing this one has to say about what is broken, or about what no longer is. One a day each, so that it stays news. */
-const word = (b: Body) => { const w = seen(c, b.v, b.stop?.at ?? ''), D = Math.floor(c.clock.day), p = person(b.v.id); return !p.met ? null : WORDS.find(q => q.who === b.v.id && (q.now || !p.flags.includes('w' + D)) && !said(q.id) && (q.on === 'after') === valley.has(q.work) && (q.now || q.know || !enough(q.work, b.v.id)) && (!q.if || q.if(w, step(q.work)))) ?? null }
+const word = (b: Body) => { const w = seen(c, b.v, b.stop?.at ?? ''), D = Math.floor(c.clock.day), p = person(b.v.id); return !p.met ? null : WORDS.find(q => q.who === b.v.id && (q.now || !p.flags.includes('w' + D)) && !said(q.id) && (q.on === 'after') === valley.has(q.work) && (q.now || q.know || !enough(q.work, b.v.id)) && (!q.if || q.if(w, step(q.work))) && (!q.know || q.work === 'footbridge' || S.known.includes(q.work) || pace.may('talk', true))) ?? null }
 async function tell(b: Body, q: typeof WORDS[number]): Promise<Last> {
   const p = person(b.v.id), say = typeof q.say === 'function' ? q.say(seen(c, b.v, b.stop?.at ?? '')) : q.say; let rest = say; const ask = typeof q.ask === 'function' ? q.ask(seen(c, b.v, b.stop?.at ?? '')) : q.ask; if (ask) { const a = ask[await speak(c, b, say, ask.map(a => a[0]))]; rest = a[1]; warm(b.v.id, a[2] ?? 2) } else warm(b.v.id, 2)
   await speak(c, b, rest.slice(0, -1))
@@ -92,7 +93,7 @@ function meet(id: string, a: Body, b: Body, from: [Spot, Spot], to: [Spot, Spot]
     if (over) return true; if (on) return false; if (near(at.x, at.z) > 45 || c.space.id !== 'world' || !awake() || eveningOn() || a.busy !== 'shop' || b.busy !== 'shop') { end(false); return true }
     if (!both()) return false; const yaw = Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z); a.dest.yaw = yaw; b.dest.yaw = yaw + Math.PI; a.yaw += Math.atan2(Math.sin(yaw - a.yaw), Math.cos(yaw - a.yaw)) * 0.5; b.yaw += Math.atan2(Math.sin(yaw + Math.PI - b.yaw), Math.cos(yaw + Math.PI - b.yaw)) * 0.5
     if (c.time > turn) { turn = c.time + 3.4; const q = Math.floor(c.time / 3.4) % 2 ? a : b; void q.rig?.act('talkC') } // one speaks, then the other
-    if (calls < 3 && c.time > call && near(mid.x, mid.z) < 22 && quiet()) { calls++; call = c.time + 24; const q = body(hook[0]); bubble(c, hook[0], () => q.pos.clone().setY(q.pos.y + (q.rig?.height ?? 1) + 0.05), hook[1], 5) }
+    if (calls < 3 && c.time > call && near(mid.x, mid.z) < 22 && quiet() && pace.may('call')) { calls++; call = c.time + 24; const q = body(hook[0]); bubble(c, hook[0], () => q.pos.clone().setY(q.pos.y + (q.rig?.height ?? 1) + 0.05), hook[1], 5) }
     return false }, () => {})
 }
 /** For whoever walked on: what was said there, from one of the two, wherever you meet them. */
