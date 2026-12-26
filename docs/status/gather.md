@@ -174,4 +174,6 @@ Blind player eight, in critters' new garden view: eight of eight squares as plan
 - Open: amber, quartz and silver end in the same small note as a daisy.
 - Player ten, rare finds turned up (x40): seven live, six within 15 m, four taken, all four seen first by their light from 35 to 60 m. Afar 8, belongs 7 (after the third shaft it reads as a marker), special 8, not dull 9. Overshot three of four because the light went out close by: it now stays at two fifths.
 - The first crystal, pearl or shepherd's crown of each kind is held up and turned in the light with its name for two and a half seconds (`src/gather/holdup.ts`); E, Esc, Space or F ends it. Later ones leave the corner note. A save in the middle still owes it. `tools/firsttest.mjs`.
+- Player eleven, the Saltings' downs, 55 moves (build c1de64a): something to do 9, seen by eye 8, worth having 7, belongs 9, not dull 9. Best: plough and chalk line, tray, shelf. Bored only while hunting the plough and in the cove under the cliff (both told to wide country). Mine: feathers a quarter smaller; mushroom rings and feathers answer from 2.3 m.
+- `raretest` counts chance finds over 19 km: 4.8 km failed about once in six by luck alone. Measured, before and after the held-up crystals: 13 and 12 finds.
 
