@@ -75,6 +75,25 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
   ledger: { say: ['You have had the cellar open. Then you will have read the ledger. That is my hand. I had hoped that it might pass for somebody else\'s.', 'The sheep had taken to standing by the door in a way that I did not like. So I hung the key where no sheep could reach it, and I went home very pleased, and then I wanted some cheese.'], ask: [
     ['You could have flown a kite.', ['surprised|One can fetch a thing down with a *kite*?', 'I own a kite. I have been keeping the rain off the oil with it.']],
     ['I have turned them for you.', ['happy|All nine? Then they have been *received*.', 'I have thought of them on a good many evenings. I thought, they will all be lying on the one side.']]] },
+  // the row of lamps (explore/places/crabcave.ts)
+  lent: { say: ['Lights on the flats again. Seen them from the pier.', 'Had six floats, once. Green glass. Lent them to the sea.', 'Didn\'t bring them back. Took the hint.'], ask: [
+    ['What hint?', ['That it\'d had enough of me.', 'River\'s all right. River doesn\'t lend.'], 4],
+    ['Perhaps somebody found them.', ['...', 'Who\'d be out there. Finding things.'], 5]] },
+  five: { say: ['That\'s five.', '...', 'Not in my hands. They\'re wet. There\'s a line on the bank. Hooks on it.'], ask: [
+    ['Crabs had them. They dusted them.', ['*Dusted*.', 'All that time, I thought it was the sea.'], 7],
+    ['Weren\'t there six?', ['There\'s six hooks.', 'Go on. You\'ll see.'], 5]] },
+  order: { say: ['I hang them how I like them. Of a morning they\'re in order.', 'Smallest on the left. Every time.', 'Don\'t know who\'s doing it. Got a small claw, whoever it is.'], ask: [
+    ['One of the crabs has moved in.', ['happy|Has it.', 'I\'ll leave a board down. For its feet.'], 8],
+    ['Will you lend them out again?', ['No.', 'Might take them out to the boat, though. Bring them home with me after. That\'s not lending.'], 8]] },
+  wall: { say: ['Forgive me. Somebody has mentioned a bench, at the dark end of the Grotto, and a moth.', 'I have always meant to bring them a lantern, and then I would think, perhaps they like it.'], ask: [
+    ['It wasn\'t so bad, in the end.', ['They did *not* mind the dark, then.', 'happy|I am so relieved. I had been minding it for them.'], 8],
+    ['Ansel says sorry on the wall.', ['Does he. I do beg everybody\'s pardon as a matter of course, but I have never thought to do it in *stone*.', 'How very lasting. I shall have to be careful what I am sorry for.'], 7]] },
+  flag: { say: ['Below my door there is a red flag, on a mast. Under the flag there is a glass on a stand.', 'The glass is not for ships. I have it turned on the sand, on one boat. She has been out there since the last evening, and I look in on her at nine.'], ask: [
+    ['Can I walk out to her?', ['You can. At present it is all sand. Look through the glass, and then walk where it looks.', 'If anybody should be aboard, please say that I asked.']],
+    ['Whose boat is it?', ['I know who left her. I have him down as expected.', 'I would sooner that you met her first. One should not hear about a boat from a lighthouse.']]] },
+  row: { say: ['I hear that there is a row of lamps on the flats, going home by size. Then I can tell you something that I have kept.', 'It was the last evening. Five lamps, green, going out with the water. I wished them a good evening.'], ask: [
+    ['They were floats, from a net.', ['*Floats*.', 'I have them in the book as a small procession. I believe that I shall leave it.']],
+    ['Which way did they go?', ['Towards the white cliff, all five, quite close together.', 'I remember that I thought, well, they have each other.']]] },
 }
 
 /** What comes with it, for the bench: a design (jewelry/designs.ts) and the words it is handed over with. Said only to somebody who does not know the design yet. */
