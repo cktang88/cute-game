@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { noise, pathDist, rng, smooth } from '../../world/layout.ts'
-import { type Batch, mix3, n3, type P3, Place, places, rgb, sag, spline } from '../kit.ts'
+import { Batch, mix3, n3, type P3, Place, places, rgb, sag, spline } from '../kit.ts'
 import * as A from '../arch.ts'
 import { L, uber } from '../material.ts'
+import { bigClock } from '../../core/bigclock.ts'
 import { glows, smokes } from '../fx.ts'
 import { bench } from './home.ts'
 
@@ -86,7 +87,10 @@ export function village(ctx: Ctx) {
     b.push(0, 0, -2.42, Math.PI); for (const e of [-1, 1]) A.win(p, e * 1.7, .8, 1.15, 1.35, { cols: 3, shutter: '#3f6f74' }); woodpile(0, .5); b.push(-3, 0, .06); A.climb(p, 0, 0, 2.4, 2.9, 22, (u, v) => .95 - u * .9 - v * .1); b.pop(); b.pop(); b.push(0, 2.6, 1.2); b.use('plaster', '#e4ecdf', { v: 0 }); b.box(2.3, 1.7, 1.6, 0, .8, .4); b.push(0, 0, 1.21); b.use('plaster', '#e4ecdf', { v: 0 }); b.prism([[-1.15, 1.6], [1.15, 1.6], [0, 3]], .2); b.push(0, 1.35, .06); clock(.58); b.pop(); b.pop(); b.push(0, 0, 0, Math.PI / 2); A.gable(p, 2.6, 2.3, 1.62, 1.22, A.GREENTILE, { over: .28, side: .25, moss: .2, sag: 0, round: true }); b.pop(); b.pop()
     b.push(1.35, 0, 3.1); b.use('metal', '#b8322f', { rough: .35, v: 0 }); b.lathe([[.27, 0], [.27, .12], [.23, .16], [.23, 1.05], [.29, 1.1], [.29, 1.16], [.2, 1.25], [0, 1.3]], 0, 0, 0, 20); b.use('plain', '#1c1a1a'); b.box(.24, .04, .04, 0, .92, .215); b.use('plain', '#efe6d2'); b.box(.15, .2, .02, 0, .68, .228); b.pop(); p.solid(1.35, 3.1, .3); const c = A.chimney(p, -2.1, 3.6, -1, 2.6, .8, .6, 2, A.GREYSTONE); smokes.push([c.x, c.y, c.z, .8]); A.sign(p, 2.7, 2.35, 2.45, 'letter')
   })
-  function clock(r: number) { b.use('plain', '#f6efdc', { rough: .5 }); b.push(0, 0, 0, 0, Math.PI / 2); b.lathe([[0, 0], [r, 0], [r, .03], [0, .035]], 0, 0, 0, 28); b.use('metal', '#b98b45', { rough: .3 }); b.lathe([[r, -.02], [r + .09, 0], [r + .07, .07], [r - .01, .07]], 0, 0, 0, 28); b.pop(); b.use('metal', '#2f3338'); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; b.box(.03, i % 3 ? .08 : .14, .02, Math.sin(a) * r * .82, Math.cos(a) * r * .82, .05, 0, 0, -a) } b.beam([0, 0, .06], [r * .42, r * .3, .06], .03, .05); b.beam([0, 0, .075], [-.1, r * .72, .075], .02, .035); b.ball(.05, 0, 0, .07, 1, 1) }
+  function clock(r: number) { b.use('plain', '#f6efdc', { rough: .5 }); b.push(0, 0, 0, 0, Math.PI / 2); b.lathe([[0, 0], [r, 0], [r, .03], [0, .035]], 0, 0, 0, 28); b.use('metal', '#b98b45', { rough: .3 }); b.lathe([[r, -.02], [r + .09, 0], [r + .07, .07], [r - .01, .07]], 0, 0, 0, 28); b.pop(); b.use('metal', '#2f3338'); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; b.box(.03, i % 3 ? .08 : .14, .02, Math.sin(a) * r * .82, Math.cos(a) * r * .82, .05, 0, 0, -a) } b.ball(.05, 0, 0, .07, 1, 1)
+    // the two hands go, as slow or as right as Wick's clockwork behind them
+    const hand = (l: number, w: number, z: number) => { const q = new Batch(89), g = new THREE.Group(), h = new THREE.Group(); q.use('metal', '#2f3338'); q.beam([0, -r * .1, z], [0, l, z], w, w * 1.7); h.add(q.mesh(uber)); b.m.decompose(g.position, g.quaternion, g.scale); g.add(h); p.attach(g); return h }, hour = hand(r * .5, .03, .06), minute = hand(r * .74, .02, .078); let shown = -1
+    p.movers.push(c => { const m = Math.floor((c.clock.hour * 60 - bigClock.slow + 1440) * 2) / 2; if (m === shown) return; shown = m; minute.rotation.z = -(m % 60) / 60 * Math.PI * 2; hour.rotation.z = -(m % 720) / 720 * Math.PI * 2 }) }
   // 4. The Lantern Inn: the big one, L-shaped, half-timbered, plum tiles, balcony
   at(13.8, -2.2, -1.5, () => {
     shell(7.4, 5.2, 2.75, '#f0dfc2', 2.75, A.STONE, -1.4, 1.5); b.use('plaster', '#f6e9cf', { v: 0 }); b.box(7.5, 2.4, 5.3, 0, 3.95, 0); b.use('wood', '#4f3d33'); b.box(7.8, .26, 5.6, 0, 2.8, 0, 0, 0, 0, .05)
@@ -95,6 +99,7 @@ export function village(ctx: Ctx) {
     for (const s of [1, -1]) { b.push(s * 3.76, 0, 0, s * Math.PI / 2); gab(5.3, 5.15, 1.2, '#f6e9cf'); b.push(0, 5.15, .02); b.use('wood', '#4f3d33'); b.beam([-1.6, 1.2, .03], [1.6, 1.2, .03], .12, .18); b.beam([0, 0, .03], [0, 3, .03], .12, .18); b.pop(); A.win(p, -1.2, 3.6, .9, 1.2, {}); A.win(p, 1.2, 3.6, .9, 1.2, {}); A.win(p, 1, .9, .9, 1.3, { arch: true }); b.pop() } A.gable(p, 7.5, 5.3, 5.15, 1.2, A.PLUMTILE, { over: .6, side: .5, moss: .28, sag: .2 })
     for (const x of [-1.7, 1.7]) { b.push(x, 5.9, 1.85); b.use('plaster', '#f6e9cf'); b.box(1.25, 1.1, 1.5, 0, .35, -.4); b.push(0, 0, .37); A.win(p, 0, .1, .75, .72, { stone: false }); b.pop(); b.push(0, 0, .35); b.use('plaster', '#f6e9cf', { v: 0 }); b.prism([[-.62, .88], [.62, .88], [0, 1.6]], .15); b.pop(); b.push(0, 0, -.5, Math.PI / 2); A.gable(p, 1.7, 1.25, .9, 1.15, A.PLUMTILE, { over: .2, side: .2, sag: 0 }); b.pop(); b.pop() }
     const c = A.chimney(p, 2.9, 6.6, -.9, 3.2, 1.1, .8, 3); smokes.push([c.x, c.y, c.z]); const c2 = A.chimney(p, -3, 6.8, .4, 2.3, .8, .7, 2); smokes.push([c2.x, c2.y, c2.z, .8])
+    b.push(0, 0, -2.62, Math.PI); A.door(p, 2.7, 0, .86, 1.95, '#4a4660'); b.pop() // the narrow one behind, up to chambers
     A.sign(p, -3.35, 2.6, 2.7, 'lantern'); A.lantern(p, -.35, 1.95, 3, .8, { hang: true }); A.lantern(p, 3.1, 1.95, 3, .8, { hang: true })
     for (const [x, z] of [[.6, 4.4], [2.9, 4.6]] as const) { table(x, z); p.solid(x, z, .55) } A.barrel(b, -2.75, 0, 3.15, .95); A.barrel(b, 3.4, 0, 3.2, .9); A.barrel(b, 3.95, 0, 2.7, .8)
     b.push(-3.8, 0, 2.7); A.climb(p, 0, 0, 2, 5, 28, (u, v) => (1 - u) * 1.1 - v * .3); b.pop()

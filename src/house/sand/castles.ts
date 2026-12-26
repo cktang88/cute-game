@@ -35,7 +35,7 @@ export function decoOf(o: Op): THREE.Object3D {
 }
 const UP = new THREE.Vector3(0, 1, 0), nv = new THREE.Vector3(), qt = new THREE.Quaternion()
 /** Flat on what it lies on; flags and candles always stand. */
-export function lie(o: Op, g: THREE.Object3D) { nv.set(...(o.n ?? [0, 1, 0])); qt.setFromAxisAngle(UP, o.a); if (o.id! in FREE || nv.y > 0.75) g.quaternion.copy(qt); else g.quaternion.setFromUnitVectors(UP, nv).multiply(qt) }
+export function lie(o: Op, g: THREE.Object3D) { nv.set(...(o.n ?? [0, 1, 0])); qt.setFromAxisAngle(UP, o.a); if (o.id === 'bridge') g.quaternion.setFromUnitVectors(UP, nv.normalize()).multiply(qt); else if (o.id! in FREE || nv.y > 0.75) g.quaternion.copy(qt); else g.quaternion.setFromUnitVectors(UP, nv).multiply(qt) }
 export function dress(l: Live) {
   l.deco.traverse(o => (o as THREE.Mesh).geometry?.dispose()); l.deco.clear(); const d = l.c.ops.filter(o => o.k === 'deco'); fuse(d.map(decoOf), l.deco); let i = 0; for (const o of d) if (o.id === 'candle' && i < 6) l.lamps[i++].set(o.x, o.y + 0.11, o.z, 0); for (; i < 6; i++) l.lamps[i].set(0, -9, 0, 0)
   const W = ctx.spaces.world; for (const s of l.solid) W.colliders.delete(s); l.solid = []; for (const o of l.c.ops) if (isMould(o.k) && o.y < 0.25 && o.k !== 'gate' && o.k !== 'stair') { const [w, h, e] = SIZE[o.k], x = l.c.x + o.x, z = l.c.z + o.z, y0 = l.c.y + o.y - 0.3, y1 = l.c.y + o.y + h + 0.35, s: Collider = w === e ? { kind: 'circle', x, z, r: w, y0, y1, noClimb: true } : { kind: 'box', x, z, hx: w, hz: e, yaw: o.a, y0, y1, noClimb: true }; l.solid.push(s); W.colliders.add(s) }

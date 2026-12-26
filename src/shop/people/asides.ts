@@ -4,6 +4,18 @@ import type { Ask, Say } from './types.ts'
 
 export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
   ...ROOMS,
+  parasols: { say: ['You\'ve got the parasols up. I saw stripes, over the fountain, and I thought, that\'s never the *tearoom*.', 'happy|I came out without my apron to look. I\'ve never been out without my apron.'], ask: [
+    ['I have not poured anything yet.', ['No, pet, and you\'ll spill the first one. Everybody\'ll say how nice it was.'], 6],
+    ['Who had it before?', ['A Mrs Plumb, for a bit. She could make anything but change.', 'I\'ve still got a spoon of hers. I\'ll bring it back. I\'ll bring it back *full*.'], 6]] },
+  menu: { say: ['The tearoom is open. I have been past it four times to be certain.', 'There used to be a table there which nobody else sat at. It was not reserved. It was understood.'], ask: [
+    ['It is still yours.', ['I have not asked for it.', 'smug|The one on the left. It has the sun until four.'], 8],
+    ['What did you use to have?', ['Tea. She would put the jug beside the cup and say nothing about it.', 'I should not like that to be lost.'], 7]] },
+  spoons: { say: ['I hear you\'ve got the tearoom. How many spoons?', 'Count them tonight. Then count them again when Fennimore\'s been.'], ask: [
+    ['Will you come?', ['I\'ll come when it\'s busy. I like to see what people leave.', 'And I\'ll *pay*. You can tell people that I paid.'], 6],
+    ['You could sell me some.', ['I could, couldn\'t I?', 'happy|They might look a bit familiar.'], 6]] },
+  table: { say: ['One does not wish to presume, but I walked past this morning and there was somebody *in* there, drinking something, and looking out.', 'I had grown used to seeing it with the chairs up.'], ask: [
+    ['Come and look out of it yourself.', ['I believe that I shall. I might even sit where somebody could see me.'], 7],
+    ['Was it Bettony?', ['It was. She waved. I looked behind me, and it was *me*.'], 6]] },
   boat: { say: ['You\'ve been out to her. There\'s sand on you.', 'Presently. That\'s her name.', 'She\'s not a wreck. She was waiting on the tide.'], ask: [
     ['And you?', ['Set her down at low water. Went home for my supper. Said I\'d be back with the tide.', 'Then there wasn\'t one. Didn\'t know how to put it to her.'], 6],
     ['Somebody is still aboard, with a lamp.', ['Is there.', '...', 'I\'ll take a cloth down. Sunday.'], 6]] },
