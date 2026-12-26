@@ -1,6 +1,6 @@
 /* Elderwood's two shadow doors, played, and cheated at: node tools/shadowdoors.mjs */
 import { open } from './lib.mjs'
-const { page, close } = await open({ w: 160, h: 90, q: 'low', params: process.argv.includes('wide') ? '&wide' : '&xp=elderwood' }), run = (f, a) => page.evaluate(f, a), out = [], ok = (n, v) => { out.push(!!v); console.log(v ? 'ok  ' : 'FAIL', n) }
+const { page, close } = await open({ w: 160, h: 90, q: 'low', params: process.argv.includes('wide') ? '&wide=all' : '&xp=elderwood' }), run = (f, a) => page.evaluate(f, a), out = [], ok = (n, v) => { out.push(!!v); console.log(v ? 'ok  ' : 'FAIL', n) }
 await run(async () => { const G = __game, c = G.ctx, St = (await import('/src/explore/state.ts')); c.clock.hour = 10; const E = await import('/src/explore/places/elderwood.ts'); window.T = { G, c, St, X: E.ELDER.x + E.CITY.x, Z: E.ELDER.z + E.CITY.z, step: async s => { for (let t = 0; t < s; t += .1) { G.step(.1); await new Promise(r => setTimeout(r)) } }, at: async (x, z, s = 1) => { c.player.teleport(T.X + x, T.Z + z, Math.PI); await T.step(s) } } })
 // the first door
 for (const z of [27.6, 26.2, 23, 21, 19.4]) { await run(z => T.at(0, z, 1.4), z); ok(`stone at ${z}: shut`, await run(() => !__shadow.open1())) }

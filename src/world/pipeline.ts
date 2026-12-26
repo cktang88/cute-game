@@ -6,6 +6,7 @@ import { draw, pass, rt } from './gpu.ts'
 import { day } from './daylight.ts'
 import { frame, waterMeshes } from './water.ts'
 import { mirrorSees } from '../core/many.ts'
+import { reflectedView } from './receivers.ts'
 import { WATER_LEVEL, lakeDistAt, riverDistAt } from './layout.ts'
 
 const DEPTH = /* glsl */`uniform sampler2D uD; uniform vec2 uNF; uniform mat4 uInvP; float lin(float z){ return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x)); }
@@ -124,6 +125,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
       if (world && (cam.far < 4800 || cam.near < 0.12)) { cam.near = Math.max(cam.near, 0.15); cam.far = 4800; cam.updateProjectionMatrix() }
       cam.updateMatrixWorld(); NF.set(cam.near, cam.far); inv.copy(cam.projectionMatrixInverse); const uv = mFi.uniforms, tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping
       const shadows = r.shadowMap.autoUpdate; if (world) { r.shadowMap.autoUpdate = false; reflect(scene, cam); r.shadowMap.autoUpdate = shadows }
+      reflectedView.camera = world && frame.uMirrorOn.value ? mc : null
       copied = false; frame.uCopyOn.value = under ? 1 : 0; r.setRenderTarget(main); r.clear(); if (scene === ctx.spaces.world.scene && warm < 40 && ++warm === 40) void r.compileAsync(scene, cam).catch(() => {}) /* what is in the valley but not yet in view: its shaders are made ready behind the play, not in the frame that first shows it */; inMain = true; r.render(scene, cam); inMain = false
       let src = main.texture
       if (!low) { mAO.uniforms.uProj.value = cam.projectionMatrix.elements[5] * 0.5; mAO.uniforms.uRad.value = world ? 0.8 : 0.45; const fa = mAO.uniforms.uFallA.value.set(131, world ? 0 : -1e4, -120), fb = mAO.uniforms.uFallB.value.set(133, world ? 30 : -1e4 + 1, -125); fa.applyMatrix4(cam.matrixWorldInverse); fb.applyMatrix4(cam.matrixWorldInverse); draw(r, mAO, aoA); draw(r, mBl, aoB)

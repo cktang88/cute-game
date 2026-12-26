@@ -59,17 +59,27 @@ float headroom(vec3 p){ vec3 a = uEye, b = uPlayer.xyz; vec2 d = b.xz-a.xz; floa
     cap = min(cap, line + 3.*smoothstep(.4,1.15,h) + 3.*smoothstep(-.15,.25,(t-1.)*sqrt(L)) + 3.*smoothstep(0.,.3,-t*sqrt(L))); }
   return min(cap, .5 + 2.5*smoothstep(1.1,3.4,distance(p.xz,b.xz))); }
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
-vec3 gN; vec3 bladePos(){
+vec3 gN; vec4 bladePos(){
   float side = position.y >= 3.9 ? 0. : position.y >= 1.9 ? 1. : -1., t = position.y - (side == 0. ? 4. : side > 0. ? 2. : 0.); t = clamp(t,0.,1.);
   vec2 l = position.xz; if (iTile.z > .5) l = vec2(l.y, uTileSize-l.x); if (iTile.z > 1.5) l = uTileSize-l;
   vec2 xz = iTile.xy + l;
   vec2 q = xz + ${HALF.toFixed(1)}; ivec2 i = ivec2(floor(q)); vec2 f = q-vec2(i);
-  float a = hAt(i), b = hAt(i+ivec2(1,0)), c = hAt(i+ivec2(0,1)), d = hAt(i+ivec2(1,1)), y = mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
-  vec3 gn = normalize(vec3(mix(a-b,c-d,f.y), 1., mix(a-c,b-d,f.x)));
+  float a,b,c,d, spacing = 1.;
   #ifdef WIDE
   bool away = max(abs(xz.x),abs(xz.y)) > 255.;
-  if (away) { q = (xz + ${WIDE_HALF.toFixed(1)})/${STEP.toFixed(1)}; i = ivec2(floor(q)); f = q-vec2(i); a = hOut(i); b = hOut(i+ivec2(1,0)); c = hOut(i+ivec2(0,1)); d = hOut(i+ivec2(1,1)); y = mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
-    gn = normalize(vec3(mix(a-b,c-d,f.y), ${STEP.toFixed(1)}, mix(a-c,b-d,f.x))); }
+  if (away) {
+    spacing = ${STEP.toFixed(1)}; q = (xz + ${WIDE_HALF.toFixed(1)})/spacing; i = ivec2(floor(q)); f = q-vec2(i);
+    a = hOut(i); b = hOut(i+ivec2(1,0)); c = hOut(i+ivec2(0,1)); d = hOut(i+ivec2(1,1));
+  } else
+  #endif
+  { a = hAt(i); b = hAt(i+ivec2(1,0)); c = hAt(i+ivec2(0,1)); d = hAt(i+ivec2(1,1)); }
+  float y = mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
+  float dist = distance(uEye, vec3(xz.x,y,xz.y));
+  float keep = smoothstep(uRange.x,uRange.y,dist+(aRnd.x-.5)*uRange.y*.2)*(1.-smoothstep(uRange.z,uRange.w,dist+(aRnd.x-.5)*uRange.w*.2));
+  // Every vertex of a blade shares its foot and random seed. When its width
+  // would be zero the whole blade can skip wind, trampling, lighting and colour.
+  if (keep < .01) return vec4(0.);
+  #ifdef WIDE
   vec4 g = away ? textureLod(uWideG, xz/${WIDE_SIZE.toFixed(1)}+.5, 0.) : groundAt(xz), m = away ? texture2D(uWideM, xz/${WIDE_SIZE.toFixed(1)}+.5) : texture2D(uMeadow, xz/512.+.5);
   #else
   vec4 g = groundAt(xz), m = texture2D(uMeadow, xz/512.+.5);
@@ -78,23 +88,25 @@ vec3 gN; vec3 bladePos(){
   #ifdef WIDE
   if (away) { vec3 gc = giantCut(xz, .12); g.a *= 1.-smoothstep(.1,.6,gc.x); g.rgb = mix(g.rgb, g.rgb*vec3(1.55,1.34,.92)+vec3(.07,.06,.03), gc.y*.9); g.a *= 1.-.45*gc.y; } // the chalk giant (wide/giant.ts)
   #endif
-  float dist = distance(uEye, vec3(xz.x,y,xz.y));
-  // Clumps: neighbours lean together and share a height, so the meadow has tufts and partings.
-  vec2 cw = xz*.85 + vec2(sin(xz.y*1.7),cos(xz.x*1.9))*.35, cid = floor(cw); float ch = mix(hash2(cid), aRnd.z, .35), ca = hash2(cid+7.)*6.283;
-  float keep = smoothstep(uRange.x,uRange.y,dist+(aRnd.x-.5)*uRange.y*.2)*(1.-smoothstep(uRange.z,uRange.w,dist+(aRnd.x-.5)*uRange.w*.2));
   keep *= step(aRnd.y*.92+.04, mix(g.a, smoothstep(0.,.45,g.a), m.a)); 
-  float cl = texture2D(uClear, (xz+(aRnd.zw-.5)*(.45+.25*uSward))/512.+.5).r;
+  float cl;
   #ifdef WIDE
   if (away) keep *= step(fract(aRnd.x*7.31), 1.-.78*smoothstep(.12,.5,m.a));   // under old trees grass is thin and the litter shows
   if (away) cl = texture2D(uWideC, (xz+(aRnd.zw-.5)*.5)/${WIDE_SIZE.toFixed(1)}+.5).r;
+  else
   #endif
+  cl = texture2D(uClear, (xz+(aRnd.zw-.5)*(.45+.25*uSward))/512.+.5).r;
   keep *= step(.25, cl);   // cleared ground has a ragged edge
+  if (keep < .01) return vec4(0.);
+  vec3 gn = normalize(vec3(mix(a-b,c-d,f.y), spacing, mix(a-c,b-d,f.x)));
+  // Clumps: neighbours lean together and share a height, so the meadow has tufts and partings.
+  vec2 cw = xz*.85 + vec2(sin(xz.y*1.7),cos(xz.x*1.9))*.35, cid = floor(cw); float ch = mix(hash2(cid), aRnd.z, .35), ca = hash2(cid+7.)*6.283;
   float thatch = step(aRnd.w, .36); float h = m.r*mix(mix(.42,1.05,aRnd.z), .16+.3*aRnd.z, thatch)*mix(.6,1.45,ch*ch)*(1.+.42*drift(xz.yx*1.7+31.))*mix(.58,1.,smoothstep(-.42,-.12,turf(xz)+(ch-.5)*.22))*.95*keep*smoothstep(0.,.9,g.a);
   if (uSward < .5) h = max(h, mix(.07,.17,aRnd.z)*mix(.7,1.3,ch)*(1.+smoothstep(12.,60.,dist)*.9)*smoothstep(5.,14.,dist)*keep*smoothstep(0.,.4,g.a));   // mown lawns still have a pile
   // The sward: a low, dense mat of leaning turf under the tall blades, so no smooth ground shows between them up close.
   if (uSward > .5) h = mix(.12,.32,aRnd.z*aRnd.z)*mix(.65,1.3,ch)*keep*smoothstep(0.,.4,g.a);
   if (cl < .75) h = min(h, mix(.05,.12,aRnd.z)*mix(.75,1.2,ch));   // trimmed turf round the café tables
-  float w = uWide*mix(.42,1.95,aRnd.w*aRnd.w*aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*step(.01,keep)*mix(1.,.8,m.b);
+  float w = uWide*mix(.42,1.95,aRnd.w*aRnd.w*aRnd.w)*(1.+dist*.012)*(1.-t*t*.82)*mix(1.,.8,m.b);
   float ang = aRnd.x*6.283; vec2 lean = normalize(vec2(cos(ang),sin(ang))*.7 + vec2(cos(ca),sin(ca)));
   vec2 wind = windAt(vec3(xz.x,0.,xz.y)); float gust = length(wind);
   // Wind, habit and footsteps add up to one lean, then the blade bends once, as an arc of constant length.
@@ -128,7 +140,7 @@ vec3 gN; vec3 bladePos(){
   vG = mix(vG, vG*vec3(1.6,1.42,1.5)+vec3(.05,.055,.03), smoothstep(.06,.4,max(length(tr.xy),tr.z*.8))*(.25+.75*t));   // flattened blades show their paler backs
   { vec3 even = gc*mix(vec3(.8,.84,.8), vec3(.98,1.02,.94), t); vG = mix(vG, even, uNight*mix(.88,.94,hush)); }
   vG *= 1. + gust*t*.95*(1.-m.a)*(1.-.6*uNight);                                              // gusts silver the meadow as they roll over
-  vB = vec4(t, mix(max(mix(.35,1.,t),max(foot*.72,uSward*.86)),1.,far*.8), mix(.95,.35,far), side); vGn = gn; return p; }`
+  vB = vec4(t, mix(max(mix(.35,1.,t),max(foot*.72,uSward*.86)),1.,far*.8), mix(.95,.35,far), side); vGn = gn; return vec4(p,1.); }`
 export function createGrass(ctx: Ctx, scene: THREE.Scene) {
   const hq = ctx.quality === 'high' ? 1 : ctx.quality === 'medium' ? 0.62 : 0.26, reach = ctx.quality === 'high' ? 1 : ctx.quality === 'medium' ? 0.82 : 0.6
   const height = new THREE.DataTexture(heightGrid as Float32Array<ArrayBuffer>, GRID, GRID, THREE.RedFormat, THREE.FloatType); height.minFilter = height.magFilter = THREE.NearestFilter; height.needsUpdate = true
@@ -148,7 +160,7 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
     const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), own = { uTileSize: { value: L.tile }, uRange: { value: new THREE.Vector4(...L.r).multiplyScalar(reach) }, uWide: { value: L.wide / Math.sqrt(hq) }, uSward: { value: L.sward ?? 0 }, uHeight: { value: height }, uMeadow: { value: meadow }, uClear: { value: clear } }
     mat.onBeforeCompile = s => {
       const u = ctx.uniforms; Object.assign(s.uniforms, { uTime: u.uTime, uWind: u.uWind, uPlayer: u.uPlayer, uSunDir: u.uSunDir, uSkyColor: u.uSkyColor, uNight: u.uNight, uSunColor: u.uSunColor, uEye: shared.uEye, uGroundTex: groundUniforms.uGroundTex }, own, wide, trampleUniforms, giantUniforms)
-      s.vertexShader = (WIDE ? '#define WIDE\n' : '') + s.vertexShader.replace('#include <common>', '#include <common>\n' + (WIDE ? GIANT_GLSL : '') + VERT).replace('#include <beginnormal_vertex>', 'vec3 bp = bladePos(); vec3 objectNormal = gN;').replace('#include <begin_vertex>', 'vec3 transformed = bp;')
+      s.vertexShader = (WIDE ? '#define WIDE\n' : '') + s.vertexShader.replace('#include <common>', '#include <common>\n' + (WIDE ? GIANT_GLSL : '') + VERT).replace('#include <beginnormal_vertex>', 'vec4 bp = bladePos(); if (bp.w == 0.) { gl_Position = vec4(2.,2.,2.,1.); return; } vec3 objectNormal = gN;').replace('#include <begin_vertex>', 'vec3 transformed = bp.xyz;')
         .replace('#include <shadowmap_vertex>', '#if defined( USE_SHADOWMAP )\nworldPosition.xyz += uSunDir*.12;\n#endif\n#include <shadowmap_vertex>')
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vG; varying vec4 vB; varying vec3 vGn; uniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = .3, gRamp = .3; vec3 gGlow = vec3(.95,.95,.5);\n${IGN}`)
         .replace('#include <map_fragment>', 'vec3 gg = mix(vec3(dot(vG,vec3(.3,.59,.11))), vG, 1.05)*mix(vec3(.85,.88,.92), vec3(.98,.93,.85), vB.x); float calm = 1.-.95*uNight; gg = mix(gg, mix(gg*vec3(1.2,1.06,.6), dot(gg,vec3(.3,.59,.11))*vec3(.90,1.07,.50), .85), uNight); diffuseColor.rgb = gg*(1.+calm*(.3*smoothstep(.75,1.,abs(vB.w))-.22*smoothstep(.3,0.,abs(vB.w)))*smoothstep(.4,.95,vB.z)); gAo = mix(mix(.5,1.,vB.y), .84, .92*uNight); gFill = 1.1; gThin = mix(vB.x*vB.z*.8, .25, .9*uNight); diffuseColor.rgb *= 1.+calm*.13*sign(vB.w)*smoothstep(.0,.12,abs(vB.w))*smoothstep(.4,.95,vB.z);')

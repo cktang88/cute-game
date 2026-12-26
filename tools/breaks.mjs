@@ -1,7 +1,7 @@
 /* What a restless player does to explore's things: leaves in the middle of a shot, goes home while a light is being turned, opens the map in a scene, loads an old save. node tools/breaks.mjs */
 import { open } from './lib.mjs'
 let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(`${v ? 'ok  ' : 'FAIL'} ${n} ${x}`) }
-const g = await open({ w: 480, h: 320, q: 'low', params: '&wide' }), p = g.page, E = (f, ...a) => p.evaluate(f, a)
+const g = await open({ w: 480, h: 320, q: 'low', params: '&wide=all' }), p = g.page, E = (f, ...a) => p.evaluate(f, a)
 await E(async () => { const G = __game, c = G.ctx; window.H = { G, c, V: c.cam.camera.position.constructor, L: (await import('/src/explore/places/saltings.ts')).light, S: (await import('/src/explore/state.ts')).state, M: await import('/src/explore/mend.ts'), run: async s => { for (let i = 0; i < s * 20; i++) { G.step(.05, .05); if (i % 12 === 0) await new Promise(r => setTimeout(r)) } }, far: () => c.cam.camera.position.distanceTo(c.player.position) } })
 // 1. a shot is running, and one goes indoors
 const shot = await E(async () => { const { c, V, M, run, far } = H, P = c.player.position; c.player.teleport(0, 90, 0); await run(1); M.gaze(c, new V(P.x + 30, 40, P.z), new V(P.x + 60, 10, P.z), 8); await run(1); const out = far(); await c.enter('house', 0, 1.5, 0); await run(1.5); const inside = far(); await c.enter('world', 0, 90, 0); await run(1.5); return { out, inside, back: far() } })

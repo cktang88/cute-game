@@ -18,6 +18,8 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T10 | First step into the house with many lamps: an error, and the rest of that step (the right floor, the light, the greeting) is left out | Load `tools/saves/rich.json`, go in at once | 2 | house | fixed in `light.ts`; `tools/growth.mjs` goes in and out |
 | T11 | Every walk to an outer land and back leaves shapes and picture sheets on the graphics card: 9 shapes and 8 textures a round, without end | Elderwood or the shore and home, many times | 2 | world | fixed: `lands.ts` gives back the sheets and the shapes they were taken from; `tools/growth.mjs`, 5 rounds level |
 | T12 | The chosen metal, when there is none of it, is pale writing on pale ground and cannot be read | First visit to Ansel's bench: Silver | 3 | jewelry | fixed: dark writing and a thick edge |
+| T13 | A place or thing first seen in the last three minutes before midnight breaks its page of the Notes for good: it is kept as hour 24.0, which had no name | Walk to a new place at 23:58, open Notes, Places | 1 | ui | the same as U19; `tools/reopened.mjs` opens every page |
+| T14 | The task you chose to follow is swapped for the puzzle's own when the game is opened again beside a puzzle | Stand at the Listening Stones, follow another task, reload | 2 | explore | fixed in `site.ts`; `tools/reopened.mjs` |
 
 ## Gathering
 
@@ -29,7 +31,7 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | 5 | The letter sends you to bed with plants still dry | Plant four, water one | 2 | gather | fixed: it counts them |
 | 6 | The Saltings' finds (oysters, glass, salt, samphire, carnelian) are gone since the country grew | ?wide, walk the flats | 2 | gather | fixed: they are sought along the coast wherever it lies, and never under what others built, `tools/shoretest.mjs` |
 | 7 | Standing by a crystal the key picks up driftwood or reeds | An aquamarine on the lake shore | 2 | gather | fixed: a crystal comes first |
-| 8 | Rare finds are passed at 2 to 17 m without being seen | A walk with raised luck | 3 | gather | open, a matter of looks, after the bug pass |
+| 8 | Rare finds are passed at 2 to 17 m without being seen | A walk with raised luck | 3 | gather | changed: light, hummock, wings that fetch you; a new player is walking |
 | 9 | E picks flowers when you walk up to somebody who stands among them | Isolde at half past ten, from 3 m | 2 | gather | fixed: with a person a few steps in front of you the meadow is silent |
 
 ## Sound
@@ -87,6 +89,7 @@ Found by `tools/wander.mjs`, which plays at random with real keys and a real mou
 | M15 | Between a small table and a wall the hero is squeezed into the wall, or carried backwards | House, x -9.6 z 2.4 | 2 | critters | fixed, `tools/pockets.mjs`, `tools/wander.mjs` |
 | M16 | Landing on furniture, the hero is eased off it for half a second and may face the other way | Jump on to a chair in the house | 3 | critters | open, small |
 | M17 | In the first 20 seconds the picture stands still whenever a neighbour of a new kind appears, up to 1.4 s at a time | Load on a slow computer, look at the village | 1 | critters | fixed: bodies are built by a worker from the start, `tools/bodies.mjs` |
+| M18 | At Glimmer Grotto the hero walks into the great outer stones and is gone from the picture | Walk round the outside, about x -132 z -143 | 1 | explore, `src/explore/places/stone.ts` | open, fix tried and measured: the outer ring has no solid. With `p.solo(x, z, s * .86)` for ring 2, hidden views fell from 7 of 24 to 0 of 40 (measured with `p.solid`). `tools/seen.mjs grotto` |
 ## Interface
 
 Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).
@@ -196,6 +199,9 @@ Every work and puzzle was played with the real E key and disturbed at each step:
 | E12 | Butterflies fill the picture | Stand among flowers | 3 | explore | changed as critters proposed, by reading |
 | E13 | An invisible wall in the forest, and one by the black rock at the lake | Not found: twelve suspects looked at, all had something to see | ? | ? | open, wants coordinates |
 | E14 | A green bottle floating on the lake answers only from the boat | Swim to it, E | 3 | play (`boat.ts`) | open, told them |
+| E15 | "The ropes want somebody who knows a knot" does nothing when held, and so does the bell while Wick is on the stair | All planks laid, hold E before Marlow has come | 2 | explore | fixed: both answer |
+| E16 | Carried planks go through the face | Carry one | 3 | explore | fixed: on the shoulder, beside the head |
+| E17 | A dotted, see-through dome close to the lens | Fishing close-up at the river | 3 | explore | changed: cloth near the lens goes over 20 cm and not over 120; not seen again in the close-up itself |
 
 By design: the frogs, the Listening Stones and the crystals begin their tune again after a reload. All three can still be finished.
 

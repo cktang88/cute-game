@@ -2,7 +2,7 @@
    "cannot leave" alone is no failure: something stands in the way there. FAIL: the player ended up on the other side, or lower than a metre. */
 import { open } from './lib.mjs'
 const part = +(process.argv[2] ?? -1), wide = process.argv.includes('wide')
-const { page: p, close } = await open({ w: 160, h: 90, q: 'low', params: wide ? '&wide' : '' })
+const { page: p, close } = await open({ w: 160, h: 90, q: 'low', params: wide ? '&wide=all' : '' })
 const r = await p.evaluate(async ([part, wide]) => {
   const { heightAt } = await import('/src/world/layout.ts'), { valley } = await import('/src/core/valley.ts'); valley.mend('footbridge'); window.__game.step(.2); const g = window.__game, c = g.ctx, P = c.player, sp = c.spaces.world, out = [], key = (k, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: k, key: k, bubbles: true }))
   const all = [...sp.colliders].filter(q => q.rail && q.kind === 'box' && q.hx > .15 && (wide ? Math.max(Math.abs(q.x), Math.abs(q.z)) > 250 : true)); let tried = 0; const bad = [], T0 = performance.now()
