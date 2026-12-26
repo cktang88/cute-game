@@ -1,6 +1,7 @@
 /** The big map beyond the rim: six lands that are white paper until somebody has walked there. The painting here is a plain wash with roads and water; explore's painted sheets go on top of it as they are made. */
 import { WIDE, WIDE_HALF, WIDE_SIZE, LANDS, landAt, type LandId, type LandWeights } from '../world/lands.ts'
 import { heightAt, noise } from '../world/layout.ts'
+import { sheets } from '../explore/mapwide.ts'
 import { FOG, fogCell, state } from '../explore/state.ts'
 import { POOLS, roadCurves, shoreZ, SITES, STREAMS } from '../world/wide/plan.ts'
 import { curve, type V2 } from '../world/maths.ts'
@@ -10,7 +11,7 @@ import { el } from './dom.ts'
 export const MAP_HALF = WIDE ? WIDE_HALF : 256
 const W = 1536, PX = W / WIDE_SIZE, X = (v: number) => (v + WIDE_HALF) * PX, INK = '#1d3b3a'
 const WASH: Record<LandId, [number, number, number]> = { valley: [201, 220, 172], saltings: [222, 220, 170], drowned: [160, 190, 168], elderwood: [134, 178, 136], whitecap: [232, 240, 243], heath: [198, 176, 211], amber: [236, 190, 128] }
-let art: HTMLCanvasElement | null = null, rev = -1; const shown = el('canvas'); shown.className = 'map-wide'; shown.width = shown.height = W
+let art: HTMLCanvasElement | null = null, rev = -1, dry = 0; const shown = el('canvas'); shown.className = 'map-wide'; shown.width = shown.height = W
 export const seenAt = (x: number, z: number) => !!state.fog[fogCell(z) * FOG + fogCell(x)]
 
 function paint() {
@@ -31,7 +32,9 @@ function paint() {
 }
 /** The paper with what has been seen on it, up to date with the fog. */
 export function wideSheet() {
-  art ??= paint(); if (rev === state.rev) return shown; rev = state.rev
+  art ??= paint(); const done = sheets().filter(s => s.ready && s.land !== 'valley')
+  if (done.length > dry) { const g = art.getContext('2d')!; for (const s of done.slice(dry)) g.drawImage(s.tex!, X(s.x0), X(s.z0), s.w * PX, s.h * PX); dry = done.length; rev = -1 } // explore's painting over the wash, once it has dried
+  if (rev === state.rev) return shown; rev = state.rev
   const m = el('canvas'); m.width = m.height = FOG; const mg = m.getContext('2d')!, im = mg.createImageData(FOG, FOG); for (let k = 0; k < state.fog.length; k++) im.data[k * 4 + 3] = state.fog[k] ? 255 : 0; mg.putImageData(im, 0, 0)
   const g = shown.getContext('2d')!; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, W); g.filter = 'blur(6px)'; g.drawImage(m, 0, 0, W, W); g.filter = 'none'; g.globalCompositeOperation = 'source-in'; g.drawImage(art, 0, 0); g.globalCompositeOperation = 'source-over'
   return shown
