@@ -2,7 +2,7 @@
 import type { SaveApi } from '../core/types.ts'
 import { KINDS } from './kinds.ts'
 export interface Catch { n: number; kept: number; freed: number; /** centimetres */ best: number; /** of the first one */ day: number; hour: number; at: string; x: number; z: number; /** of the largest one */ bestDay: number; bestAt: string }
-interface Data { fish: Record<string, Catch>; finds: Record<string, number>; /** Marlow's old rod is in the bag */ rod: boolean; casts: number }
+interface Data { fish: Record<string, Catch>; finds: Record<string, number>; /** Marlow's old rod is in the bag */ rod: boolean; casts: number; /** with the net: how many in all, and in one lift */ shrimps?: number; haul?: number }
 const blank = (): Data => ({ fish: {}, finds: {}, rod: false, casts: 0 }), subs = new Set<() => void>()
 let data = blank(); const tell = () => subs.forEach(f => { try { f() } catch (e) { console.error('[fish log]', e) } })
 /** All kinds, in the order of the page. cm: small, usual and very large. */
@@ -18,6 +18,7 @@ export const fishLog = {
   },
   choose(id: string, keep: boolean) { const c = data.fish[id]; if (c) { keep ? c.kept++ : c.freed++; tell() } },
   find(id: string) { data.finds[id] = (data.finds[id] ?? 0) + 1; tell() },
+  /** One lift of the shrimp net. True when it was the largest so far. */ net(n: number) { data.shrimps = (data.shrimps ?? 0) + n; const best = n > (data.haul ?? 0); if (best) data.haul = n; tell(); return best }, get shrimps() { return data.shrimps ?? 0 }, get haul() { return data.haul ?? 0 },
   watch(f: () => void) { subs.add(f); f(); return () => { subs.delete(f) } },
   /** developer mode */ reset() { data = blank(); tell() },
   setup(s: SaveApi) { s.slice<Data>('fish', { save: () => data, load: d => { data = { ...blank(), ...d }; tell() } }) },
