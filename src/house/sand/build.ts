@@ -10,7 +10,8 @@ import { drawnHeight, seaLevelAt, wideReady } from '../../world/wide/ground.ts'
 import { sandAt } from '../../world/wide/soil.ts'
 import { burst } from '../../gather/fx.ts'
 import { uiIcon } from '../../ui/icons.ts'
-import { type Castle, decoOf, lie, dress, dropCastle, fine, again, lively, newCastle, sand, unlive, work, worked } from './castles.ts'
+import { openCamera } from '../photo.ts'
+import { type Castle, isBuilt, decoOf, lie, dress, dropCastle, fine, again, lively, newCastle, sand, unlive, work, worked } from './castles.ts'
 import { type Mould, type Op, Field, HALF, hash, isMould, reach, SIZE } from './field.ts'
 import { bucketAndSpade, FREE, shell, spade } from './tools.ts'
 import './sand.css'
@@ -67,12 +68,16 @@ function close() {
   if (!root) return; empty(); root.remove(); root = null; un?.(); un = null; unlock?.(); unlock = null; document.documentElement.classList.remove('house-decorating'); ctx.renderer.domElement.style.cursor = ''; mark.removeFromParent(); ghost?.removeFromParent(); ghost = null; gk = ''; for (const q of lifting) q.g.removeFromParent(); lifting = []; work.id = 0; ctx.player.carry(null); mouse.down = null; keys.clear()
   if (!c.ops.length) dropCastle(c); else { dress(l); again(l); l.ready = true } ; (ctx.cam as unknown as { snap?(): void }).snap?.(); ctx.audio.play('ui-close'); ctx.save.write()
 }
+/** The last thing one does at a castle: a photograph of it, from low down, with whoever built it behind. */
+function picture() {
+  const t = crown(), a = cam.yaw, d = 2.5 + Math.max(0, t - 0.5) * 1.6, W = ctx.spaces.world, x = c.x + Math.sin(a) * d, z = c.z + Math.cos(a) * d, from = new THREE.Vector3(x, Math.max(c.y + 0.55 + t * 0.35, W.groundAt(x, z) + 0.35), z), to = new THREE.Vector3(c.x, c.y + 0.12 + t * 0.35, c.z); close(); openCamera(ctx, { from, to, fov: 42 })
+}
 // ------------------------------------------------------------------ the tray
 /** What is in the bag and small enough to stick on a castle. */
 const finds = () => ctx.inventory.all().filter(q => { const d = ctx.items.get(q.id); return q.n > 0 && ['material', 'flower', 'gem', 'nut', 'mushroom', 'keepsake'].includes(d.category) })
 function draw() {
   if (!root) return; const acts = root.querySelector('.house-acts')!, B = (html: string, on: () => void, cls = 'btn small', off = false) => { const b = E('button', cls, html) as HTMLButtonElement; b.type = 'button'; b.disabled = off; b.onclick = () => { ctx.audio.play('ui-click'); on(); b.blur() }; return b }
-  acts.replaceChildren(B(`Turn<kbd>T</kbd>`, () => spin(-1)), B(`Turn<kbd>R</kbd>`, () => spin(1)), B(`${uiIcon('back')}Undo<kbd>Z</kbd>`, undo, 'btn small', !c.ops.length), B(`Done<kbd>Esc</kbd>`, close, 'btn small main'))
+  acts.replaceChildren(B(`Turn<kbd>T</kbd>`, () => spin(-1)), B(`Turn<kbd>R</kbd>`, () => spin(1)), B(`${uiIcon('back')}Undo<kbd>Z</kbd>`, undo, 'btn small', !c.ops.length), ...(isBuilt(c) ? [B(`${uiIcon('camera')}Picture`, picture)] : []), B(`Done<kbd>Esc</kbd>`, close, 'btn small main'))
   const names = [...GROUPS.map(g => g[0]), 'Finish']; const chips = root.querySelector('.chips')!; chips.replaceChildren(...names.map((n, i) => { const b = B(n, () => { page = i; const g = GROUPS[i]?.[1]; if (g) { if (!g.some(t => t.k === tool)) pick(g[0].k) } else pick('deco', thing || 'flag'); draw() }, 'chip' + (i === page ? ' on' : '')); b.setAttribute('aria-pressed', String(i === page)); return b }))
   const wares = root.querySelector('.house-wares')!, card = (id: string, name: string, on: boolean, go: () => void, n = 0) => { const b = E('button', 'house-ware sand-ware' + (on ? ' on' : ''), `<span class="cell"><img alt="" src="${ctx.items.icon(id)}">${n > 1 ? `<i class="sand-n">${n}</i>` : ''}</span><span>${name}</span>`) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-pressed', String(on)); b.onclick = () => { ctx.audio.play('ui-click'); go(); draw(); b.blur() }; return b }
   if (page < GROUPS.length) wares.replaceChildren(...GROUPS[page][1].map(t => card('sand:' + t.k, t.name, tool === t.k, () => pick(t.k))))
