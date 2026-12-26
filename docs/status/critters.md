@@ -128,5 +128,6 @@ List: `docs/bugs.md`, "Movement and camera". All of it with simulated keys, mous
 - `tools/getup.mjs`: all 48 seats offered in the valley and the house can be left with the keys.
 - `tools/hands.mjs`: keys, mouse, gamepad, fingers; nothing stays pressed after the hand has gone.
 - `tools/treelens.mjs`: pictures of walking away from a tree of each kind; trunks dissolve before the lens (a small addition in `src/world/flora/material.ts`).
-- Open: whipping the view round in a doorway cuts by up to 2.7 m; being eased off furniture; bald patches on the paws and gaps under the belly.
+- Open: whipping the view round in a doorway cuts by up to 2.7 m; being eased off furniture; gaps under the belly when seated, seen from the front.
+- `tools/tracks.mjs`: footprints in snow and sand under the hero's and a neighbour's steps and under a landing. Foxes, cloud sheep and the moss-back press too, but that is not tested.
 - Not tried: the inside of each shop, gliding in and out of buildings, the wagon and boat views, small screens.
