@@ -26,11 +26,12 @@ vec3 sNrm; float sOpen, sRough;
 /** p in metres on the stone, N where the face looks, s = wear, height 0..1, face number, openness */
 vec3 stonePaint(vec3 p, vec3 N, vec4 s, float tone){
   float own = step(1., s.z), water = s.z - 1.; tone = mix(tone, .5, own); // loose stones with a shape of their own bring along where water stands (rock/loose.ts)
-  float dist = length(cameraPosition - p) / uUnit; p /= uUnit; float near = smoothstep(46., 14., dist), close = smoothstep(16., 5., dist), wob = sN(p * .16) * 2.6 + sN(p * .55 + 9.) * .5;
+  float dist = length(cameraPosition - p) / uUnit, arm = uUnit > 1. ? 1. - smoothstep(16., 46., dist * uUnit) : 0.; vec3 P = p; /* real metres: near by a mountain is painted in these, not in its own fifths */ p /= uUnit; float near = smoothstep(46., 14., dist), close = smoothstep(16., 5., dist), wob = sN(p * .16) * 2.6 + sN(p * .55 + 9.) * .5;
   // weathered relief: broad dents, then a grain that lies along the beds
   float Y = p.y + wob + p.x * .10 - p.z * .06, e = .16; vec3 a = p * vec3(.62, 1.05, .62) + wob * .3;
-  N = normalize(mix(N, normalize(cross(dFdx(vSP), dFdy(vSP))), uUnit > 1. ? .30 * smoothstep(6., 22., dist) : .26 * (1. - own))); // mountains keep their planes
+  N = normalize(mix(N, normalize(cross(dFdx(vSP), dFdy(vSP))), uUnit > 1. ? max(.30 * smoothstep(6., 22., dist), .10 * arm) : .26 * (1. - own))); // mountains keep their planes
   float h0 = sN(a); vec3 g0 = vec3(sN(a + vec3(e, 0., 0.)), sN(a + vec3(0., e, 0.)), sN(a + vec3(0., 0., e))) - h0;
+  if (arm > 0.) { vec3 b = P * vec3(.62, 1.05, .62); float r0 = sN(b); vec3 r = vec3(sN(b + vec3(e, 0., 0.)), sN(b + vec3(0., e, 0.)), sN(b + vec3(0., 0., e))) - r0; h0 = mix(h0, r0, arm); g0 = mix(g0, r, arm); }
   float d1; vec4 t1 = sWorn(p, N, Y, s.x * smoothstep(.35, .6, sN(p * .8 + 3.)), sN(p * vec3(.22, .22, .22) + 50.), sN(p * vec3(.42, .6, .42) + 20.), close, dist, d1);
   if (uUnit > 1. && dist * uUnit < 50.) { vec3 q = p * uUnit; float dd, go = 1. - smoothstep(18., 50., dist * uUnit), n1 = sN(q * .22 + 50.); vec4 t = sWorn(q, N, q.y + sN(q * .16) * 2.6 + q.x * .10 - q.z * .06, 0., n1, sN(q * vec3(.42, .6, .42) + 20.), 1. - smoothstep(5., 16., dist * uUnit), dist * uUnit, dd); t1 = mix(t1, t + t1 * vec4(.3, .3, .3, .5), go); d1 = mix(d1, dd, go); } // at arm's length a mountain is stone like any other
   float h1 = clamp(.5 + t1.w * 1.6, 0., 1.), stand = (h0 - .5) * .40 + (h1 - .5) * .55;
@@ -38,19 +39,21 @@ vec3 stonePaint(vec3 p, vec3 N, vec4 s, float tone){
   vec3 c = mix(uUnder, uSide, smoothstep(-.50, .0, sNrm.y)); c = mix(c, uTop, smoothstep(.12, .62, sNrm.y));
   c = mix(c, uWarm, smoothstep(.42, .75, sN(p * .16 + 31.)) * .45); c *= .88 + .20 * tone;
   float bed = sN(vec3(p.x * .12, (p.y + wob + p.x * .10 - p.z * .06) * 1.35, p.z * .12)); c *= mix(.90, 1.08, smoothstep(.30, .70, bed)); // beds, a shade apart
-  { float a = sN(p * vec3(1.1, 1.9, 1.1) + 60.) * .55 + sN(p * vec3(4.1, 6., 4.1)) * .28 + sN(p * 13.) * .17; c *= mix(1., .90 + .20 * smoothstep(.38, .49, a) , .35 + .35 * near) * mix(1., .93 + .14 * smoothstep(.52, .55, a), near); } // patches with an edge to them, where a skin came away
+  { float a = sN(p * vec3(1.1, 1.9, 1.1) + 60.) * .55 + sN(p * vec3(4.1, 6., 4.1)) * .28 + sN(p * 13.) * .17; c *= mix(1., .90 + .20 * smoothstep(.38, .49, a) , .35 + .35 * near) * mix(1., .93 + .14 * smoothstep(.52, .55, a), near);
+    if (arm > 0.) { float r = sN(P * vec3(1.1, 1.9, 1.1) + 60.) * .55 + sN(P * vec3(4.1, 6., 4.1)) * .28 + sN(P * 13.) * .17; c *= mix(1., (.88 + .22 * smoothstep(.38, .49, r)) * (.93 + .14 * smoothstep(.52, .55, r)), arm); } } // patches with an edge to them, where a skin came away
   c *= (1. + stand * .34); c *= 1. - .42 * d1; // what stands out is rubbed light, what lies back keeps its dirt
   c *= mix(.95, 1.08, smoothstep(.45, 1., s.y)); c = mix(c * mix(vec3(.68, .68, .84), vec3(.50, .68, .42), smoothstep(.20, .0, s.y + (h0 - .5) * .16) * .85), c, smoothstep(-.02, .46, s.y)); // light above, cool below, green thrown up from the grass at the very foot
   if (uAtmos[0].y > 0.) c *= mix(vec3(.70, .74, .98), vec3(1.13, 1.07, .96), smoothstep(-.25, .45, dot(sNrm, uAtmos[0].xyz))); // a painter's shade side
   c = mix(c, uTop * 1.04, s.x * .55 * smoothstep(-.5, .4, N.y) * smoothstep(.30, .60, h1 * .6 + h0 * .4)); // rubbed shoulders
-  { float l = smoothstep(.56, .64, sN(p * .42 + 90.) * .7 + sN(p * 2.7 + 11.) * .3 + (h1 - .5) * .22) * smoothstep(-.35, .15, N.y); c = mix(c, mix(vec3(.55, .56, .36), uTop, .35) * (.8 + .35 * h1), l * .50 * uMossy); } // a soft bloom of lichen
+  { vec3 q = arm > .5 ? P : p; float l = abs(arm * 2. - 1.) * smoothstep(.56, .64, sN(q * .42 + 90.) * .7 + sN(q * 2.7 + 11.) * .3 + (h1 - .5) * .22) * smoothstep(-.35, .15, N.y); c = mix(c, mix(vec3(.55, .56, .36), uTop, .35) * (.8 + .35 * h1), l * .50 * uMossy); } // a soft bloom of lichen
   if (uUnit > 1.) { // mountains: beds that run through the whole range, meadow where a ledge can hold it, a little snow high up on what lies flat
     float run = sN(vec3(p.x * .035, (p.y + p.x * .05 - p.z * .03 + sN(p * .05) * 1.6) * .85, p.z * .035)); c *= mix(.84, 1.10, smoothstep(.36, .60, run));
-    float rag = (sN(p * 1.6) - .5) * .5 + (sN(p * 5.) - .5) * .25, lie = sNrm.y + rag, high = p.y * uUnit + rag * 30.;
-    c = mix(c, uMoss * (.62 + .5 * sN(p * 3.)), smoothstep(.52, .68, lie) * smoothstep(118., 88., high)); c = mix(c, vec3(.86, .91, .98), smoothstep(.50, .62, lie) * smoothstep(96., 112., high)); }
+    float rag = (sN(p * 1.6) - .5) * .5 + (sN(p * 5.) - .5) * .25; if (arm > 0.) rag = mix(rag, (sN(P * .8) - .5) * .45 + (sN(P * 4.) - .5) * .30 + (sN(P * 17.) - .5) * .22, arm); float lie = sNrm.y + rag, high = p.y * uUnit + rag * 30.;
+    c = mix(c, uMoss * mix(vec3(.62 + .5 * sN(p * 3.)), (.42 + .34 * sN(P * 2.3) + .52 * sN(P * vec3(21., 9., 21.))) * mix(vec3(1.), vec3(1.12, .98, .72), sN(P * .35 + 5.)), arm), smoothstep(.52, .68, lie) * smoothstep(118., 88., high)); c = mix(c, vec3(.86, .91, .98), smoothstep(.50, .62, lie) * smoothstep(96., 112., high)); }
+  if (arm > 0. && uAtmos[0].y > 0.) { float lit = smoothstep(-.15, .45, dot(sNrm, uAtmos[0].xyz)); c *= mix(1., mix(1.45, .64, lit), arm); } // close by the sunny side must not burn out nor the other be a hole
   sOpen = mix(.34, 1., s.w); c *= mix(vec3(.56, .52, .66), vec3(1.), s.w);
   float soak = uWet.z > 0. ? smoothstep(uWet.z, uWet.z * .45, distance(p.xz, uWet.xy) + (sN(p * .5) - .5) * 9.) : 0.; c *= mix(vec3(1.), vec3(.42, .47, .58), soak); sRough = mix(1., .46, soak);
-  float mo = smoothstep(.50, .74, sNrm.y + (sN(p * .9) - .5) * .55 + (h1 - .5) * .35) * uMossy; mo = max(mo, smoothstep(.50, .66, sN(p * 1.3 + 7.)) * smoothstep(.80, 1.02, s.y + (h0 - .5) * .3) * smoothstep(-.3, .2, N.y) * uMossy * .8); if (own > .5) mo = smoothstep(.50, .74, water * .85 + (sN(p * 1.1) - .5) * .75 + (h1 - .5) * .45) * smoothstep(.15, .45, sNrm.y) * min(1., uMossy * 1.1); c = mix(c, uMoss * (.55 + .65 * h1), mo);
+  float mo = smoothstep(.50, .74, sNrm.y + ((arm > .5 ? sN(P * 2.1) : sN(p * .9)) - .5) * .55 + (h1 - .5) * .35) * uMossy; mo = max(mo, smoothstep(.50, .66, sN(p * 1.3 + 7.)) * smoothstep(.80, 1.02, s.y + (h0 - .5) * .3) * smoothstep(-.3, .2, N.y) * uMossy * .8); if (own > .5) mo = smoothstep(.50, .74, water * .85 + (sN(p * 1.1) - .5) * .75 + (h1 - .5) * .45) * smoothstep(.15, .45, sNrm.y) * min(1., uMossy * 1.1); c = mix(c, uMoss * (.55 + .65 * h1), mo);
   return c;
 }`
 export function stoneMaterial(pal: Palette = PALETTES.valley, mossy = 0, wet: readonly number[] = [0, 0, 0], /** real metres to one metre of the stone's pattern: more for mountains */ unit = 1) {
