@@ -1,5 +1,6 @@
 /** What the outer lands look like from above: colour, grass, forest and slope as maps of the whole country, 2 m a texel. Same channels as the valley's own maps in fields.ts and groundcolor.ts. */
 import * as THREE from 'three'
+import { pictureOnly } from '../../core/onCard.ts'
 import { clamp, fbm, lerp, noise, smooth } from '../maths.ts'
 import { landAt, WIDE_HALF, WIDE_SIZE, type LandId } from '../lands.ts'
 import { duneForm } from './plan.ts'
@@ -39,7 +40,7 @@ export function partColour(k: number) { if (!col) paint(N * k / 4) }
 export function wideColour() {
   if (col) return col
   const m = paint(N); half.m = null
-  col = new THREE.DataTexture(m, N, N, THREE.RGBAFormat); col.colorSpace = THREE.SRGBColorSpace; col.minFilter = THREE.LinearMipmapLinearFilter; col.magFilter = THREE.LinearFilter; col.generateMipmaps = true; col.needsUpdate = true; return col
+  col = new THREE.DataTexture(m, N, N, THREE.RGBAFormat); col.colorSpace = THREE.SRGBColorSpace; col.minFilter = THREE.LinearMipmapLinearFilter; col.magFilter = THREE.LinearFilter; col.generateMipmaps = true; col.needsUpdate = true; return pictureOnly(col)
 }
 function paint(to: number) {
   const m = half.m ??= new Uint8Array(N * N * 4), c = [0, 0, 0], ids = Object.keys(TURF) as LandId[], from = half.row; half.row = to
@@ -72,12 +73,12 @@ export function wideNormals() {
     const dx = ((H[k + i0] + H[k + i0 + WGRID]) - (H[k + i1] + H[k + i1 + WGRID])) / 2 / ((i1 - i0) * STEP), dz = ((H[k + j0] + H[k + j0 + 1]) - (H[k + j1] + H[k + j1 + 1])) / 2 / ((j1 - j0) / WGRID * STEP), l = Math.hypot(dx, 1, dz), q = (j * N + i) * 4
     a[q] = (dx / l * 0.5 + 0.5) * 255; a[q + 1] = (dz / l * 0.5 + 0.5) * 255; a[q + 2] = clamp(roadDist(x, z) / 12, 0, 1) * 255; a[q + 3] = forestIn(x, z) * 255
   }
-  nrm = new THREE.DataTexture(a, N, N); nrm.minFilter = nrm.magFilter = THREE.LinearFilter; nrm.needsUpdate = true; return nrm
+  nrm = new THREE.DataTexture(a, N, N); nrm.minFilter = nrm.magFilter = THREE.LinearFilter; nrm.needsUpdate = true; return pictureOnly(nrm)
 }
 const halves = (n: number, ch: 1 | 4, fill: (x: number, z: number, o: number[]) => void) => {
   const a = new Uint16Array(n * n * ch), o = [0, 0, 0, 1], f = THREE.DataUtils.toHalfFloat, s = WIDE_SIZE / n
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { fill((i + 0.5) * s - WIDE_HALF, (j + 0.5) * s - WIDE_HALF, o); for (let c = 0; c < ch; c++) a[(j * n + i) * ch + c] = f(o[c]) }
-  const t = new THREE.DataTexture(a, n, n, ch === 1 ? THREE.RedFormat : THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t
+  const t = new THREE.DataTexture(a, n, n, ch === 1 ? THREE.RedFormat : THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return pictureOnly(t)
 }
 export const wideHeights = () => hgt ??= halves(N, 1, (x, z, o) => { o[0] = wideHeight(x, z) })
 /** What light marches through, 4 m: height, forest, height that may hide the sun. `inner` answers for the valley, so that its light does not change. */
