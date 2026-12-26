@@ -19,7 +19,7 @@ void main(){ float life = abs(iB.x), t = iB.x < 0. ? clamp((uTime+iB.y)/life, 0.
   float pk = floor(iB.w); vC = vec3(floor(pk/65536.),mod(floor(pk/256.),256.),mod(pk,256.))/255.; vQ = position.xy; vL = .55+.45*abs(dot(n,uSunDir)); vD = distance(uEye,p);
   // Lumps of snow (the only thing here that is bluer than it is red) drop straight, face the eye and catch the light.
   if (iB.x < 0. && vC.b > vC.r) { float f = min(1., t*1.6); p = iA.xyz+vec3(sin(iB.y*40.)*.25*f, h*(1.-f*f)+.05, cos(iB.y*31.)*.25*f); vec3 R = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), U = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
-    q = (R*position.x+U*position.y)*iB.z*(.75+.25*sin(iB.y*50.))*smoothstep(1.,.75,t)*smoothstep(1.,2.,distance(cameraPosition,p)); vC *= 1.25; vL = 1.; }
+    q = (R*position.x+U*position.y)*iB.z*(.75+.25*sin(iB.y*50.))*smoothstep(1.,.75,t)*smoothstep(1.,2.,distance(cameraPosition,p)); vC *= vec3(.98,1.,1.08); vL = .85; }
   gl_Position = projectionMatrix*viewMatrix*vec4(p+q,1.); }`
 const FALL_F = /* glsl */`varying vec3 vC; varying vec2 vQ; varying float vL; varying float vD; uniform vec3 uSunColor, uSkyColor, uFogColor; uniform float uNight;
 void main(){ float r = length(vQ*vec2(1.25-.3*vQ.y,1.)); if (r > .95) discard; vec3 c = vC*(uSunColor*vL*mix(1.,.12,uNight)+uSkyColor*mix(.35,.12,uNight)); c = mix(c,uFogColor,smoothstep(40.,260.,vD)*.6); gl_FragColor = vec4(c,1.);
