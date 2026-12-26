@@ -9,4 +9,4 @@ What is here (`src/shop/jewelry`): 13 forms, 108 designs, 4 sizes, 8 chains.
 
 Judges (8 needed in every category): earrings 6.3, rings 6.0, necklaces 6.0, all after two rounds. None passed. The other forms have not been judged.
 
-Still to do: judge rounds; the 5,000 run again now that all forms are in; drops that swing on the bench and when worn; the "Try every design" page; a blind player at the bench; hair pieces that lean into the ears of foxes and bunnies.
+Still to do: judge rounds; ten grazes left from the 5,000 run of all forms (nothing loose; fibula, girandole, brow drop and a few more); drops that swing on the bench and when worn; the "Try every design" page; a blind player at the bench; hair pieces that lean into the ears of foxes and bunnies.
