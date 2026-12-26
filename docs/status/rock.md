@@ -46,3 +46,9 @@ Judge of the first chalk (af101cf), eleven frames, five of them ours: shape 5.4,
 - After the director's second look: one broad summit on the west peak, its neighbours well below (`GREAT`, `main` in massif.work.ts). No stone of the gorge or the mountains ends in a tooth (`blunt` in kit.ts); large gorge blocks have one crack that runs through what stands behind them too (`crack`).
 - `tools/ringwalk.mjs` on this state: one fault, 1.28 m sideways in one frame at 235.6,26.9,-12.8, high up behind the gorge; not repaired.
 
+## Judge over all four places (state 8e2a2e95, one round, 15 frames, 8 ours, names hidden)
+Not passed. Ours: shape 5.9, light 6.3, charm 6.8. References: 7.5, 7.9, 8.1. It saw that our eight belong to one project. It called the gorge close-up "the most inviting", but the brief itself had used that word, so it does not count as unprompted.
+Best of ours: gorge foot (7, 7, 7.5) and Veil Falls (7, 6.5, 7.5). Weakest: the white cliffs from the bench (4.5, 5, 6), from the beach (5, 5, 5.5), in the evening (5.5, 6.5, 6.5).
+Main lesson: "fix form before texture": forms are inflated, edges evenly rounded, detail drawn on top.
+Done since: mesh points lie on the true edges of a stone and a face shades as a face up to its edge (`weather()`); all stone gets it, loose rocks too, no more triangles. No judge has seen it.
+- White cliffs after that round: light goes by the great masses (`faceAt(.., plain)` gives their normals), narrower and less purple shade in creases, fewer streaks and flints, blocks with flat broken faces, arch and stack more unevenly jointed. No judge has seen it. Still soft: the arch's outer shoulder; the turf edge is one long arc in the evening view.

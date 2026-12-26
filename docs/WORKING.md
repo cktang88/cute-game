@@ -1,6 +1,6 @@
 # Working on this repo
 
-`npm i`, `npm run dev`. `npm run check` (types), `npm run smoke` (boots, walks every path, seconds), `npm run shot -- '[...]'` (screenshots, see tools/shot.mjs). `docs/map.png` is the map (`npm run map`); red dots are points of interest, north is up.
+`npm i`, `npm run dev`. `npm run check` (types), `npm run smoke` (boots, walks every path, seconds), `npm run shot -- '[...]'` (screenshots, see tools/shot.mjs). `docs/map.png` is the map (`npm run map`); red dots are points of interest, north is up. `node tools/threads.mjs` plays every thread of the valley and the Saltings from the first find to the reward (crabs and floats, bell, lights, tide things, shadow doors); it ends with "exit N", N being how many did not play. Before every update, and whenever a cliff, a rock or a rule moves; about 13 minutes with three browsers, or by name: `node tools/threads.mjs crabcave bell`.
 
 **Read first:** docs/DESIGN.md, src/core/types.ts (contracts), src/world/layout.ts (the map and every spatial query), src/data/items.ts, src/main.ts (boot order).
 

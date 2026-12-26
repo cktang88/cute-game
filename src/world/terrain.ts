@@ -13,11 +13,12 @@ import { CONTACT_GLSL, contactUniforms, OUTER_GLSL, outerUniforms } from './cont
 import { TRAMPLE_GLSL, trampleUniforms } from './trample.ts'
 import { PRINT_GLSL, printUniforms } from './prints.ts'
 import { createBars } from './wide/bars.ts'
+import { createGuards } from './wide/guard.ts'
 import { createDowns } from './wide/downs.ts'
 import { GIANT_GLSL, giantUniforms, setupGiant } from './wide/giant.ts'
 import { ghosts, growForest } from './gorge.ts'
-import { landAt, WIDE, WIDE_SIZE } from './lands.ts'
-import { STEP, streamLevel, WGRID, wideGrid } from './wide/ground.ts'
+import { landAt, WIDE, WIDE_SIZE, WIDE_HALF } from './lands.ts'
+import { STEP, streamPaint, WGRID, wideGrid } from './wide/ground.ts'
 import { wideColour, wideNormals } from './wide/look.ts'
 import { createDrift } from './wide/drift.ts'
 import { createChalk } from './wide/chalk.ts'
@@ -338,11 +339,11 @@ function buildChunks(scene: THREE.Scene, mat: THREE.Material, lens: () => THREE.
 }
 /** How much of each land every point has, for the ground's paint: a = saltings, drowned, elderwood, snow; b = heath, amber, dune, chalk. aLv: the water it is wet from. */
 function landPaint(V: number, at: (f: (v: number, x: number, z: number) => void) => void) {
-  const a = new Uint8Array(V * 4), b = new Uint8Array(V * 4), lv = new Float32Array(V), w = landAt(0, 0)
+  const a = new Uint8Array(V * 4), b = new Uint8Array(V * 4), lv = new Float32Array(V), w = landAt(0, 0), lp = streamPaint()
   at((v, x, z) => {
     landHere(x, z, w); a.set([w.saltings * 255, w.drowned * 255, w.elderwood * 255, w.whitecap * 255], v * 4)
     b.set([w.heath * 255, w.amber * 255, sandAt(x, z) * 255, chalkNear(x, z) * 255], v * 4)
-    const l = streamLevel(x, z); lv[v] = l > 0 ? l : 0
+    lv[v] = lp[Math.round((z + WIDE_HALF) / STEP) * WGRID + Math.round((x + WIDE_HALF) / STEP)]
   })
   return { aLa: new THREE.BufferAttribute(a, 4, true), aLb: new THREE.BufferAttribute(b, 4, true), aLv: new THREE.BufferAttribute(lv, 1) }
 }
@@ -351,7 +352,7 @@ export function createTerrain(ctx: Ctx) {
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
   const s = ctx.spaces.world.scene, lens = () => ctx.cam.camera; buildChunks(s, terrainMaterial(ctx), lens, ctx.quality === 'high', heightGrid, GRID, 1)
   if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), lens, ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)
-  if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx); createDowns(ctx); setupGiant(ctx) }
+  if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx); createGuards(ctx); createDowns(ctx); setupGiant(ctx) }
   buildBackdrop(ctx, terrainMaterial(ctx, true))
 }
 export function updateTerrain(ctx: Ctx, cam: THREE.Vector3) {

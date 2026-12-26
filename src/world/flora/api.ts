@@ -54,3 +54,8 @@ export const clearGround = (x: number, z: number, r: number, square = false) => 
 /** Let it grow back. */
 export const restoreGround = (x: number, z: number, r: number, square = false) => stamp(x, z, r, 255, square)
 export const isClear = (x: number, z: number) => WIDE && Math.max(Math.abs(x), Math.abs(z)) > 255 ? wideMask[Math.min(WIDE_SIZE - 1, Math.max(0, Math.floor(z + WIDE_HALF))) * WIDE_SIZE + Math.min(WIDE_SIZE - 1, Math.max(0, Math.floor(x + WIDE_HALF)))] < 200 : clearMask[Math.min(N - 1, Math.max(0, Math.floor((z + 256) * 2))) * N + Math.min(N - 1, Math.max(0, Math.floor((x + 256) * 2)))] < 200
+
+let stands: ((x: number, z: number, r?: number) => boolean) | null = null
+export const _stands = (f: typeof stands) => { stands = f }
+/** Do all of an outer land's giants within r metres of here stand yet? A pass can keep its gate shut until they do. Always true without ?wide. */
+export const forestStands = (x: number, z: number, r = 120) => !WIDE || !!stands?.(x, z, r)

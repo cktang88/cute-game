@@ -66,3 +66,10 @@ export function wideWater(x: number, z: number) {
   const h = wideHeight(x, z), l = streamLevel(x, z); if (l > h) return l
   const s = seaLevelAt(x, z); return h < s ? s : -Infinity
 }
+/** Water levels at the points of the grid, for paint alone: past the last wet point the level sinks away over three steps, so that gravel and damp run out and do not break off along a triangle. 0 where no stream is near. */
+export function streamPaint() {
+  const n = WGRID, o = new Float32Array(n * n); let edge: number[] = []
+  for (let k = 0; k < o.length; k++) if (LV![k] !== NONE && LV![k] > 0) { o[k] = LV![k] / 100; edge.push(k) }
+  for (const drop of [1, 1.3, 1.8]) { const next: number[] = []; for (const k of edge) for (const d of [-1, 1, -n, n]) { const q = k + d; if (q < 0 || q >= o.length) continue; if (!o[q]) { o[q] = o[k] - drop; next.push(q) } } edge = next }
+  return o
+}

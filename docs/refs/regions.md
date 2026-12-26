@@ -15,6 +15,10 @@
 4. **Threads.** Things to do are strung on threads of three to five steps, where the thing got or learnt at one place is what opens, feeds or changes the next. **Four threads in every land: one is the main one (keeper to Work), two stay inside the land, one leads out to the valley or a neighbouring land.** Three places in four are on a thread. The rest are quiet on purpose.
 5. **Never a toll.** A thread is noticed by what is seen ("the pump wants a wheel; there was a wheel in the wreck"), has a mark on the map once begun, and can be entered at any step.
 
+## The owner's wishes of 26 December (these come first)
+- **"Can we make sandcastles in sand and beaches and skii and snowboard and ice skate in ice and snow w a ski lift."** Sandcastles on the Saltings' beach (house builds them, by hand, the tide has its say). Skis, snowboard, skates and a chairlift at Snow Cross in Whitecap: wide country the ground, play the feel, critters the poses, world snow and ice as materials. Snow Cross opens before the rest of Whitecap. Camera level and calm: the owner gets motion sick.
+- **"Make sure there's lots of stuff to do in every new area, make sure none are wide open bare expanses."** No land opens emptier than the valley, measured with tools/bare.mjs (tester): nothing to do within 40 m, the largest empty circle, at most 25 seconds on foot between new things.
+
 ## The valley: threads to add between what is there
 | Thread | Steps |
 |---|---|
