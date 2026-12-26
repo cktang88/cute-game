@@ -5,7 +5,7 @@ import { leads, type LeadStatus, type Spot, type Step } from '../core/leads.ts'
 import { valley, type Work } from '../core/valley.ts'
 import { found, state as explored } from '../explore/state.ts'
 import { mending } from '../explore/mend.ts'
-import { lanes } from '../explore/lanes.ts'
+import { lanes, posts } from '../explore/lanes.ts'
 import { helping } from '../explore/site.ts'
 import { seamList } from '../gather/seams.ts'
 import { POIS } from '../world/layout.ts'
@@ -52,7 +52,8 @@ const pale = (): Spot => { const p = POIS.find(p => p.name === where()) ?? HOME;
 const site = (id: string, or: Spot): Spot => { const s = helping.sites.find(q => q.id === id); return s ? { x: s.x, z: s.z } : or }
 const tally = (k: string) => explored.tally[k] ?? 0
 /** The nearest end of the nearest lane that is still dark. */
-const darkLane = (): Spot => { const P = c.player.position; let b: Spot = HOME, d = 1e9; for (const l of Object.values(lanes)) if (!l.lit) for (const [x, z] of [l.from, l.to]) { const q = Math.hypot(P.x - x, P.z - z); if (q < d) { d = q; b = { x, z } } } return b }
+/** The nearest lamp still dark along the lanes. */
+const darkLane = (): Spot => { const P = c.player.position; let b: Spot = HOME, d = 1e9; for (const p of posts) if (p.lane && !lanes[p.lane].lit && !p.lamp.on) { const q = Math.hypot(P.x - p.x, P.z - p.z); if (q < d) { d = q; b = { x: p.x, z: p.z } } } return b }
 
 const slept = () => S.did.includes('slept')
 interface Plot { id: string; title: string; who: string; letter?: string; main?: boolean; /** its letter may be sent */ due(): boolean; begun(): boolean; done(): boolean; at(): Spot | null; steps(): Step[]; /** does not wait for a morning */ now?: true }
@@ -95,7 +96,7 @@ const PLOT: Plot[] = [
     steps: () => { const glass = !!tally('lm-glass'), jar = !!tally('lm-flies'), n = Object.values(lanes).filter(l => l.lit).length; return [{ text: 'Talk to Osric about the lamps', count: out('osric'), done: S.did.includes('w-la-o1'), at: at('osric') },
       ...(glass || found.has('grotto') ? [] : [{ text: 'Play the Grotto its own notes', done: false, at: poi('grotto') }]), { text: 'Take the lamp glass at the Grotto', done: glass, at: site('lampglass', poi('grotto')) },
       ...(jar || found.has('frogs') ? [] : [{ text: 'Drum with the frogs after 18:00', done: false, at: site('frogs', poi('mushrooms')) }]), { text: 'Hold out the jar after 18:00', done: jar, at: site('lampjar', poi('mushrooms')) },
-      { text: 'Walk the dark lanes with the jar', count: `${n} of 3`, done: false, at: darkLane() }] } },
+      { text: 'Walk the dark lanes with the jar', count: `${n} of 3`, done: false, at: darkLane(), short: c.clock.hour >= 18 || c.clock.hour < 5 ? undefined : 'Fireflies sleep until 18:00.' }] } },
 ]
 /** For letters that other folders write: they wait their turn in the same post, after ours. The lead itself is theirs to add; it is 'new' once `sent` is true. */
 const later: { id: string; due(): boolean }[] = []
