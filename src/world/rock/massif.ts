@@ -64,7 +64,7 @@ function harden(ctx: Ctx, blocks: Block[]) {
   W.clamp = p => { was.call(W, p); let d = inside(p.x, p.y, p.z), way = 0; for (let n = 0; n < 7 && d > 0 && way < .8; n++) { const s = Math.min(d + .02, .3); p.x += gx * s; p.z += gz * s; way += s; d = inside(p.x, p.y, p.z) }
     if (way && d <= 0) { q.copy(p); was.call(W, q); if (Math.hypot(q.x - p.x, q.z - p.z) > .01) d = 1 }
     if (d <= 0) { if (way) { const g = heightAt(p.x, p.z); if (g > p.y && g < p.y + .7) p.y = g } /* put out uphill: on the ground, not in it */ safe.copy(p); return }
-    if (safe.distanceTo(p) < 4) { p.x = safe.x; p.z = safe.z; if (inside(p.x, p.y, p.z) > 0) p.y = safe.y } }
+    if (safe.distanceTo(p) < 4) { p.x = safe.x; p.z = safe.z; if (inside(p.x, p.y, p.z) > 0) { const g = W.groundAt(p.x, p.z, safe.y); p.y = g < safe.y && safe.y - g < .7 ? g : safe.y } } } // whoever fell between two stones comes to stand on what is just below, and does not hang over it for ever
   W.shut = (x, y, z) => !canGo(x, z) || inside(x, y, z) > .1
   W.platforms.add(massifTop)
   // trees that would stand in the stone are gone before the forest is drawn; what is sown later still reads the forest as it grew

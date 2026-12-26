@@ -1,0 +1,64 @@
+/**
+ * Over the mountains on foot. The roads out of the valley are not the only ways: whoever goes up to the rock finds a line of lighter, worn stones, and it does go on.
+ * The goat's path: from behind Blossom Walk through the notch in the skyline (a small red pennant stands in it) and down to the Saltings. At the top a seat, the sea, and a tin with a book.
+ * Where the steps lie is worked out from the rock itself by tools/over/plan.py (overdata.ts); tools/over.mjs walks them both ways.
+ * `found`: ow-goat.
+ */
+import type { Ctx } from '../../core/types.ts'
+import { dev } from '../../core/dev.ts'
+import { clearGround } from '../../world/flora/api.ts'
+import { wideReady } from '../../world/wide/ground.ts'
+import { type P3, Place, sag } from '../kit.ts'
+import { later, part } from '../mend.ts'
+import { tone } from '../sound.ts'
+import { found, reward } from '../state.ts'
+import { OVER, type Way } from './overdata.ts'
+
+/** Worn slabs, small heaps of stones beside them, a rope where it is steep. All in one place, drawn from near by. */
+function lay(ctx: Ctx, id: string, w: Way, seed: number, far: number) {
+  const mid = w.line[w.line.length >> 1], p = new Place(ctx, 'over-' + id, mid[0], mid[1], seed, far, 70), b = p.b, r = b.r, X = (x: number) => x - p.ox, Z = (z: number) => z - p.oz
+  for (const [x, z, y, th, dp, a] of w.steps) {
+    // the tread is pale from feet, what carries it is the colour of the mountain
+    b.push(X(x), y, Z(z), a + (r() - .5) * .12); b.use('stone', ['#cfc5ae', '#c6bca6', '#d6ccb6'][r() * 3 | 0], { moss: .06, v: .05 }); b.box(1.16 + r() * .3, .2, dp + .04, (r() - .5) * .1, -.1, 0, 0, (r() - .5) * .03, (r() - .5) * .03, .045, .03)
+    let y0 = -.2; while (y0 > -th) { const h = Math.min(th > 1.6 ? .62 : .42, th + y0 + .05), k = 1 - .04 * r(); b.use('stone', ['#9d9788', '#a8a192', '#928d80'][r() * 3 | 0], { moss: .28, v: .08 }); b.box((1.1 + r() * .16) * k, h, dp * .96, (r() - .5) * .1, y0 - h / 2, -.02, (r() - .5) * .08, 0, 0, .05, .035); y0 -= h } b.pop() }
+  // one floor for all of them, looked up by squares of two metres
+  const cells = new Map<number, number[][]>(), key = (i: number, j: number) => i * 8192 + j; for (const s of w.steps) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = key(Math.floor(s[0] / 2) + i, Math.floor(s[1] / 2) + j), l = cells.get(k); if (l) l.push(s); else cells.set(k, [s]) }
+  ctx.spaces.world.platforms.add((x, z) => { const l = cells.get(key(Math.floor(x / 2), Math.floor(z / 2))); let h = -Infinity; if (l) for (const s of l) { if (s[2] <= h) continue; const c = Math.cos(s[5]), q = Math.sin(s[5]), dx = x - s[0], dz = z - s[1]; if (Math.abs(dx * c - dz * q) < .6 && Math.abs(dx * q + dz * c) < s[4] / 2) h = s[2] } return h })
+  for (const [x, z, y] of w.line) if (Math.abs(p.h(X(x), Z(z)) - y) < .6) clearGround(x, z, 1.25)
+  w.cairns.forEach(([x, z, y], i) => cairn(p, X(x), y, Z(z), .62 + .12 * (i % 3)))
+  for (const l of w.ropes) { const at = l.map(([x, z, foot, path], i): P3 => { const top = Math.max(path + .86, foot + .25); b.use('wood', '#8a7358', { moss: .15 }); b.beam([X(x), foot - .2, Z(z)], [X(x) + .02 * (i % 3), top + .07, Z(z)], .09, .09); return [X(x), top, Z(z)] })
+    b.use('cloth', '#d9c49a', { v: .03 }); for (let i = 1; i < at.length; i++) b.tube(sag(at[i - 1], at[i], .1, 6), .026, 5, false); for (const q of at) b.ball(.055, ...q, .8, 1) }
+  p.finish(); return p
+}
+/** Flat stones laid on one another by whoever came past. */
+function cairn(p: Place, x: number, y: number, z: number, h: number) { const b = p.b; let u = y - .1, R = h * .42; clearGround(p.ox + x, p.oz + z, .7); while (u < y + h) { b.use('stone', ['#d8cfba', '#bdb4a1', '#cbbfa8', '#a9a395'][b.r() * 4 | 0], { moss: .08, v: .08 }); const t = R * (.3 + .12 * b.r()); b.blob(R * (1 + .2 * b.r()), t, R * (.85 + .2 * b.r()), x + (b.r() - .5) * .07, u + t, z + (b.r() - .5) * .07, { d: 3, amp: .12, cuts: 4, ry: b.r() * 6 }); u += t * 1.3; R *= .84 } p.solo(x, z, h * .4, y - .5, y + h) }
+
+const BOOK = [
+  '"Came up after the goat. There was no goat. Went down the other side for supper."',
+  '"I have told everybody there is nothing behind these mountains. I take it back."',
+  '"An umbrella works from here. A sandwich does not."',
+  '"Third time. The sea is still there."',
+  '"Rang the bell in the fog. Something rang back. Went home."',
+]
+export function over(ctx: Ctx) {
+  if (!wideReady()) return
+  const w = OVER.goat; lay(ctx, 'goat', w, 9600, 165)
+  // ---- the top
+  const [tx, tz, ty] = w.line.reduce((a, q) => q[2] > a[2] ? q : a), p = new Place(ctx, 'goat-top', tx, tz, 9610, 420, 110), b = p.b, floor = (x: number, z: number) => ctx.spaces.world.groundAt(tx + x, tz + z, 200)
+  const has = () => found.has('ow-goat'); let page = 0
+  /** a pole in a heap of stones, and a rag that has been out in all weathers */
+  const flag = (x: number, z: number, h: number) => { const y = floor(x, z); cairn(p, x, y, z, .95); b.use('wood', '#a58a68'); b.beam([x, y, z], [x + .06, y + h, z], .07, .07); const f = part(p, 9612 + (x * 10 | 0), q => { const d = q.d; for (const [u, v, c] of [[0, .62, '#d2493a'], [.62, 1.2, '#e0604c']] as const) { d.use('cloth', c, { v: 0 }); const e = (s: number) => .3 * (1 - s / 1.35); d.quad([u, -e(u), .05 * Math.sin(u * 5)], [v, -e(v), .05 * Math.sin(v * 5)], [v, e(v) * .8, .05 * Math.sin(v * 5)], [u, e(u), .05 * Math.sin(u * 5)]) } }, p.world(x + .06, y + h - .34, z).sub(p.group.position)); p.movers.push(c => { const q = c.uniforms.uWind.value; f.grp.rotation.set(0, Math.atan2(-q.y, q.x) + .22 * Math.sin(c.time * 2.3 + x), .07 * Math.sin(c.time * 3.7 + x)) }) }
+  const north = w.steps.reduce((a, s) => s[1] < tz - 14 && s[2] > a[2] ? s : a, [0, 0, -9]), south = w.line.find(q => q[1] > tz && q[2] < ty - 2)!
+  flag(north[0] - tx - 1.1, north[1] - tz + .5, 2.9); flag(south[0] - tx + 1.3, south[1] - tz - 1.5, 2.5)
+  // a flat stone to sit on, and the tin beside it
+  const sx = -1.5, sz = 1.2, sy = floor(sx, sz); b.use('stone', '#c9bfa9', { moss: .12 }); b.box(1.7, .22, .62, sx, sy + .36, sz, .1, 0, 0, .05, .04); for (const s of [-.55, .55]) { b.use('stone', '#a39c8c', { moss: .25 }); b.box(.4, .5, .5, sx + s, sy + .05, sz - s * .1, .1 + s, 0, 0, .06, .05) } p.wall(sx, sz, .85, .3, .1, sy - .6, sy + .46); p.seat(sx, sy + .48, sz + .05, .1, 'Sit and look at the sea', 1.5)
+  const bx = 1.15, bz = .5, by = floor(bx, bz); b.use('stone', '#b8ae9a', { moss: .15 }); b.blob(.42, .3, .36, bx, by + .1, bz, { d: 7, amp: .08, cuts: 5 }); b.use('metal', '#5f8f86', { rough: .5 }); b.box(.36, .13, .26, bx, by + .44, bz, .35, 0, 0, .02); b.use('metal', '#d9b25c', { rough: .35 }); b.box(.05, .05, .02, bx + .045, by + .45, bz + .13, .35); p.solo(bx, bz, .3, by - .4, by + .5)
+  const lid = part(p, 9615, q => { q.b.use('metal', '#6d9e94', { rough: .45 }); q.b.box(.38, .035, .28, 0, .017, .14, 0, 0, 0, .012); q.b.use('plain', '#f0e6cf'); q.b.box(.26, .03, .18, 0, -.012, .14, 0, 0, 0, .008) }, p.world(bx, by + .505, bz).sub(p.group.position)); lid.grp.rotation.set(0, .35, 0); let open = 0, want = 0
+  p.movers.push((_c, dt) => { if (want > 0) want -= dt; open += ((want > 0 ? 1 : 0) - open) * Math.min(1, dt * 7); lid.grp.rotation.x = -open * 1.5 })
+  p.use(bx, by + .55, bz, 1.5, () => has() ? 'Read on in the book' : 'Open the tin', () => { want = 6; const at = p.world(bx, by + .6, bz); ctx.audio.play('place', { at })
+    if (!has()) { reward(ctx, 'ow-goat', 'ks-goat', at, 'A book with the names of all who came up here, a pencil, and a bell without a goat. You write yours under the others.'); for (const [i, f] of [1320, 1760].entries()) later(.25 + i * .3, () => tone(ctx, f, 1.1, .12, 'glass')); return }
+    ctx.ui.toast(BOOK[page++ % BOOK.length], { kind: 'info' }) }, 1)
+  p.finish()
+  const go = (i: number) => (c: Ctx) => { const q = w.line.at(i)!, n = w.line.at(i < 0 ? i - 3 : i + 3)!; c.player.teleport(q[0], q[1], Math.atan2(n[0] - q[0], n[1] - q[1])) }
+  dev({ group: 'Activities', label: 'Goat path over the mountains', find: 'mountain climb over saltings pass sea tin book', state: () => has() ? 'been up' : 'not yet', actions: { Go: go(0), 'From the sea': go(-1), Top: go(w.line.findIndex(q => q[2] === ty)), Reset: () => { found.delete('ow-goat') } } })
+}
