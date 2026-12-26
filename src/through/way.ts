@@ -53,9 +53,9 @@ export function air(u: number, y: number, v: number) {
 /** Two leaning slabs and what broke off them, on both sides of the way in: [planes as nu, ny, nv, d] about a middle. They give the bank in the wood a face one sees. */
 const SLABS: { c: [number, number, number]; cuts: [number, number, number, number][] }[] = [
   { c: [212.8, 13.0, 4.0], cuts: [[-1, .22, -.05, 3.3], [1, .3, 0, 5], [-.1, .1, -1, 2.55], [.15, .3, 1, 3.4], [-.25, 1, -.12, 4.0], [.45, 1, .5, 4.3], [-.8, .5, .7, 3.7]] },
-  { c: [213.2, 12.6, -3.85], cuts: [[-1, .16, .16, 3.5], [1, .35, 0, 5], [.05, -.13, 1, 2.35], [.1, .35, -1, 3.2], [-.3, 1, .25, 3.6], [-.7, .75, -.6, 3.7]] },
+  { c: [213.2, 12.6, -3.85], cuts: [[-1, .16, .16, 3.5], [1, .35, 0, 5], [.05, -.13, 1, 2.35], [.1, .1, -1, .4], [-.3, 1, .25, 3.6], [-.7, .75, -.6, 3.7]] },
   { c: [209.6, 8.9, 6.9], cuts: [[-1, .3, .2, 1.5], [1, .2, 0, 3], [0, .1, -1, 1.5], [.1, .3, 1, 1.7], [-.2, 1, .25, 1.35], [-.7, .8, -.5, 1.4]] },
-  { c: [210.2, 9.2, -7.4], cuts: [[-1, .35, -.2, 1.6], [1, .2, 0, 3], [0, .15, 1, 1.4], [.1, .3, -1, 1.9], [-.15, 1, -.25, 1.2], [-.6, .8, .6, 1.5]] },
+  // the goat's stair (src/explore/places/over.ts) goes up close by on this side: nothing beyond v -4.4
 ]
 /** Metres to those slabs, below nought within. */
 export function slabs(u: number, y: number, v: number) {

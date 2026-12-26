@@ -20,7 +20,7 @@ const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [
 function tile(u0: number, u1: number, cell: number) {
   let lo = 1e9, hi = -1e9, vl = 1e9, vh = -1e9; const a = [0, 0, 0, 0] as [number, number, number, number]
   for (let u = u0; u <= u1; u += 1) { along(u, a); const hall = u > 239 && u < 265; lo = Math.min(lo, a[1] - 1.3); hi = Math.max(hi, hall ? 28.6 : a[1] + a[3] + 1.2); const w = a[2] + (hall ? 1.5 : 1.7); vl = Math.min(vl, a[0] - w - .6); vh = Math.max(vh, a[0] + w + .6) }
-  if (u0 < 220) { vl = Math.min(vl, -9.5); vh = Math.max(vh, 10); hi = Math.max(hi, 19) } lo = Math.floor(lo / cell) * cell; vl = Math.floor(vl / cell) * cell // all tiles on one grid
+  if (u0 < 220) { vl = Math.min(vl, -6.5); vh = Math.max(vh, 10); hi = Math.max(hi, 19) } lo = Math.floor(lo / cell) * cell; vl = Math.floor(vl / cell) * cell // all tiles on one grid
   const n1 = Math.round((u1 - u0) / cell), nu = n1 + 2, ny = Math.ceil((hi - lo) / cell) + 1, nv = Math.ceil((vh - vl) / cell) + 1, D = new Float32Array(nu * ny * nv).fill(NaN), sy = nu, sz = nu * ny, S = 4
   const at = (i: number, j: number, k: number): [number, number, number] => [u0 + (i - 1) * cell, lo + j * cell, vl + k * cell], live: number[] = []
   // only the blocks a wall can run through are worked out
