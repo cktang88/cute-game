@@ -3,6 +3,8 @@ import { floraMaterial, shared } from './material.ts'
 import { heightAt } from '../layout.ts'
 /** Floats per instance: x y z scale | yaw tint lean seed */
 export const STRIDE = 8
+/** A slot kept for a plant removed when cutting a pass or putting down a building. */
+export const BURIED = -99
 /** Packs a ground gradient into the lean slot: the plant is sheared to lie along the slope. */
 export const onSlope = (gx: number, gz: number) => { const q = (v: number) => Math.max(0, Math.min(255, Math.round((v + 1) * 127.5))); return 1000 + q(gx) * 256 + q(gz) }
 /** Whole turns added to a tree's yaw carry the slope it stands on, so its roots can lie along the ground (material.ts). */
@@ -46,7 +48,10 @@ export class Scatter {
     this.data = new Float32Array(this.total * STRIDE); let o = 0
     for (const l of map.values()) {
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, s = 0; const start = o
-      for (const i of l) { const b = i * STRIDE; for (let k = 0; k < STRIDE; k++) this.data[o * STRIDE + k] = bag.a[b + k]; o++
+      for (const i of l) { const b = i * STRIDE; for (let k = 0; k < STRIDE; k++) this.data[o * STRIDE + k] = bag.a[b + k]
+        // Keep the seeded order and the original cell bounds. Picking and regrowth read the stored scale.
+        if (bag.a[b + 1] === BURIED) this.data[o * STRIDE + 3] = 0
+        o++
         const x = bag.a[b], y = bag.a[b + 1], z = bag.a[b + 2]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); s = Math.max(s, bag.a[b + 3]) }
       const h = opt.radius * s; this.cells.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 + h, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + h * 1.15, o: start, n: l.length })
     }
@@ -145,9 +150,8 @@ export class Scatter {
 }
 function one(src: Float32Array, a: number, d: Draw) { const t = d.buf.array as Float32Array; let b = d.n++ * STRIDE; for (let k = 0; k < STRIDE; k++) t[b++] = src[a++] }
 function copy(src: Float32Array, o: number, n: number, d: Draw) {
-  const t = d.buf.array as Float32Array; let a = o * STRIDE, b = d.n * STRIDE; const e = a + n * STRIDE
-  while (a < e) t[b++] = src[a++]
-  d.n += n
+  // Whole cells and shadow lists can contain cleared, harvested or buried rows too.
+  for (let a = o * STRIDE, end = a + n * STRIDE; a < end; a += STRIDE) if (src[a + 3] > 0) one(src, a, d)
 }
 function flush(d: Draw) { if (!d.n) return; d.buf.clearUpdateRanges(); d.buf.addUpdateRange(0, d.n * STRIDE); d.buf.needsUpdate = true }
 
