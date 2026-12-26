@@ -4,7 +4,6 @@
  * It gets heavier, and slower. Lift it when you like, look what is in it, and keep it or pour it back. Nothing can go wrong but an empty net.
  */
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Carry, Ctx } from '../core/types.ts'
 import { quiet } from '../core/interact.ts'
 import { settings } from '../core/settings.ts'
@@ -16,6 +15,7 @@ import { clearGround } from '../world/flora/api.ts'
 import { bake } from './bake.ts'
 import { FishHud } from './hud.ts'
 import { fishLog } from './log.ts'
+import { shrimpGeo } from './shrimp.ts'
 import { makeSign, type Sign } from './sign.ts'
 import { Splash } from './splash.ts'
 
@@ -28,13 +28,6 @@ const CROWDS = 6, EACH = 13, N = CROWDS * EACH, IN = 40
 interface Crowd { x: number; z: number; on: boolean; jumped: number; dx: number; dz: number; left: number; wait: number }
 interface Shrimp { x: number; y: number; z: number; yaw: number; ox: number; oz: number; /** seconds into its jump, or -1 */ t: number; fx: number; fz: number; tx: number; tz: number; in: boolean; high: number }
 
-/** One shrimp, 1 long, nose to +z: a bent, jointed, see-through body with black eyes, long feelers and a fan. */
-function shrimpGeo() {
-  const parts: THREE.BufferGeometry[] = [], c = new THREE.Color(), put = (g: THREE.BufferGeometry, hex: string) => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); c.set(hex); const a = new Float32Array(q.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) { a[i] = c.r; a[i + 1] = c.g; a[i + 2] = c.b } q.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(q) }
-  for (let i = 0; i < 8; i++) { const t = i / 7, r = 0.105 * (1 - t * 0.6) * (i === 0 ? 0.8 : 1); put(new THREE.SphereGeometry(r, 9, 7).scale(0.82, 1, 1.35).translate(0, 0.03 + 0.11 * Math.sin(t * Math.PI) - t * t * 0.1, 0.3 - t * 0.66), i % 2 ? '#c9a878' : '#b28e62') }
-  for (const s of [-1, 1]) { put(new THREE.SphereGeometry(0.027, 8, 6).translate(s * 0.075, 0.085, 0.4), '#15120f'); put(new THREE.CylinderGeometry(0.004, 0.007, 0.6, 4).rotateX(1.15).rotateY(s * 0.32).translate(s * 0.11, 0.15, 0.66), '#a8784c'); put(new THREE.SphereGeometry(0.08, 7, 5).scale(0.6, 0.18, 1.2).rotateY(s * 0.5).translate(s * 0.05, -0.05, -0.44), '#9a7348'); for (let k = 0; k < 4; k++) put(new THREE.CylinderGeometry(0.005, 0.009, 0.16, 4).rotateZ(s * 0.5).translate(s * 0.07, -0.06, 0.24 - k * 0.1), '#b98f62') }
-  return mergeGeometries(parts)
-}
 /** The net at rest, the bar on the ground along x, the pole going back and up (-z). Bag behind the bar. */
 function netParts() {
   const wood = new THREE.MeshStandardMaterial({ color: '#9a7448', roughness: 0.7 }), dark = new THREE.MeshStandardMaterial({ color: '#6b4a2c', roughness: 0.75 }), cord = new THREE.MeshStandardMaterial({ color: '#d8c79c', roughness: 0.9 }), m = (g: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, mat); o.position.set(x, y, z); return o }
@@ -54,8 +47,6 @@ const EXTRAS: [number, string, string?][] = [
 ]
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'], TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty']
 const say = (n: number) => n <= 20 ? COUNT[n] : TENS[Math.floor(n / 10)] + (n % 10 ? '-' + COUNT[n % 10].toLowerCase() : '')
-/** A pawful of them, for the bag. */
-export function shrimpItem() { const g = new THREE.Group(), m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.7, emissive: '#3a2a16', emissiveIntensity: 0.3 }), q = shrimpGeo(), r = rng(5); for (let i = 0; i < 6; i++) { const o = new THREE.Mesh(q, m), a = i / 6 * 6.283; o.scale.setScalar(0.17); o.position.set(Math.cos(a) * 0.055, 0.02 + (i % 3) * 0.022, Math.sin(a) * 0.055); o.rotation.set(0, a + 1.2 + r() * 0.6, (r() - 0.5) * 0.8); g.add(o) } return g }
 export const SHRIMPS_EACH = 6
 export const depth = (x: number, z: number) => { const w = waterAt(x, z); return w > -1e3 ? w - heightAt(x, z) : 0 }
 
@@ -112,7 +103,7 @@ export class Net {
   /** The net in front, the pole under both paws. Lifted it comes up to the chest and lies level. */
   private hold() { this.group.rotation.order = 'YXZ'; this.pose(0) }
   private pose(_dt: number) {
-    const g = this.group, k = this.lift, s = Math.sin(this.yaw), q = Math.cos(this.yaw), f = AHEAD - 0.62 * ss(0.3, 1, k), /* the pole goes past the shoulder, not through it */ o = 0.27 * (1 - 0.4 * k), x = this.x + s * f + q * o, z = this.z + q * f - s * o, bed = this.ctx.spaces.world.groundAt(x, z, this.at.y + 0.5), low = Math.max(bed, this.at.y - 0.25); g.position.set(x, low + 0.02 + (this.at.y + 0.44 - low) * ss(0, 1, k) + (settings.reducedMotion ? 0 : 0.008 * Math.sin(this.t * 9) * Math.min(1, this.v)), z); g.rotation.set(0.62 * ss(0.3, 1, k) + 0.1 * ss(0, 0.3, k) * (1 - ss(0.3, 1, k)), this.yaw, 0)
+    const g = this.group, k = this.lift, s = Math.sin(this.yaw), q = Math.cos(this.yaw), f = AHEAD - 0.46 * ss(0.3, 1, k), /* the pole goes past the shoulder, not through it */ o = 0.27 * (1 - 0.4 * k), x = this.x + s * f + q * o, z = this.z + q * f - s * o, bed = this.ctx.spaces.world.groundAt(x, z, this.at.y + 0.5), low = Math.max(bed, this.at.y - 0.25); g.position.set(x, low + 0.02 + (this.at.y + 0.44 - low) * ss(0, 1, k) + (settings.reducedMotion ? 0 : 0.008 * Math.sin(this.t * 9) * Math.min(1, this.v)), z); g.rotation.set(0.62 * ss(0.3, 1, k) + 0.1 * ss(0, 0.3, k) * (1 - ss(0.3, 1, k)), this.yaw, 0)
     g.updateMatrixWorld(true); for (const [i, r] of [[0, 1.0 - 0.28 * k], [1, 1.42 - 0.42 * k]] as const) this.hands[i].set(i ? -0.03 : 0.03, 0.03 + Math.cos(1.02) * r, -Math.sin(1.02) * r).applyMatrix4(g.matrixWorld)
     // those in it: a heap in the bag that will not lie still
     const m = Math.min(IN, this.n); this.caught.visible = m > 0; if (!m) return; this.caught.count = m; const t = this.ctx.time; for (let i = 0; i < m; i++) { const w = this.swims[i], hop = Math.max(0, Math.sin(t * 5 + w.r * 7)) ** 8 * 0.1; ONE.setScalar(0.135); M.compose(A.set(w.x * (1 - 0.35 * w.z), 0.07 + w.y * 0.05 * (m / IN) + hop, -0.1 - w.z * 0.4), Q.setFromEuler(E.set(0.3 * Math.sin(w.r * 3), w.r + hop * 9, 0.5 * Math.sin(w.r * 5))), ONE); this.caught.setMatrixAt(i, M) } this.caught.instanceMatrix.needsUpdate = true

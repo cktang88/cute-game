@@ -17,7 +17,7 @@ export { bake }
 const HINT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uT: { value: 0 } },
   vertexShader: 'varying float vY, vD; void main(){ vec4 w = modelMatrix * vec4(position, 1.), e = viewMatrix * w; vY = w.y; vD = -e.z; gl_Position = projectionMatrix * e; }',
   fragmentShader: 'varying float vY, vD; uniform float uT; void main(){ float b = fract(vY * .5 - uT * .28); b = smoothstep(.4, .75, b) * smoothstep(1., .8, b); float a = (.22 + .9 * b) * smoothstep(26., 16., vD); gl_FragColor = vec4(vec3(1., .5, .08) * a, a); }' })
-const COAST: [string, string, number, number, number, number][] = [['tideway', 'the tideway', 24, 444, 1.96, 5], ['boats', 'the river mouth', -8, 538, 1.96, 5], ['shore', 'the sea', 50, 628, 4.6, 6]]
+const COAST: [string, string, number, number, number, number][] = [['tideway', 'the tideway', 24, 444, 1.96, 5], ['boats', 'the river mouth', -8, 538, 1.96, 5], ['shore', 'the sea', 69.5, 659, 0.02, 6]]
 const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2
 export interface Site { spot: RodSpot; yaw: number; group: THREE.Group; go(): THREE.Vector3; start(): void }
 export function setupSites(ctx: Ctx, play: Play) {
@@ -41,6 +41,6 @@ export function setupSites(ctx: Ctx, play: Play) {
     const site: Site = { spot: s, yaw, group: rod, go: () => from.clone(), start: () => play.start({ seat: s.seat, yaw, turn: s.high ? 0.6 : 0.8, high: s.high, color: colors[i % 5], rest: { butt: s.butt, over: s.over }, far: s.high ? 10 : 9, onStart: () => { rod.visible = false; if (!s.seat) ctx.player.yaw = yaw }, onEnd: () => { rod.visible = true; /* legs back over the wall, or getting up means getting wet */ if (s.high) ctx.player.yaw = yaw + Math.PI } }) }; sites.push(site)
     ctx.interactables.add({ space: 'world', position: from.clone(), radius: 2.5, prompt: () => play.busy ? null : 'Fish here', interact: () => site.start(), priority: 1 })
   })
-  ticks.push(() => { for (const g of signs) g.tick() })
+  ticks.push(() => { for (const g of signs) g.tick(play.busy) })
   void wrap; return { sites, tick() { for (const t of ticks) t() } }
 }
