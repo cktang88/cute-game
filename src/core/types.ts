@@ -194,6 +194,8 @@ export interface AudioApi {
    * pour empty..full, oven low..roaring. whisk: level is the speed.
    */
   held(name: HeldName): Held
+  /** One held note of glass or stone, f in Hz, for puzzles that sing. The music steps aside for it. */
+  tone?(f: number, len: number, vol: number, kind?: 'glass' | 'stone'): void
   /** Where the music of the Long Evening is: whole bars gone by, with a fraction. null when no dance is playing. A dancer steps when the whole number changes. */
   bar(): number | null
 }
