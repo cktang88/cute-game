@@ -17,6 +17,8 @@ import { setupFx, updateFx } from './fx.ts'
 import { pathLights, updateMoths } from './places/lights.ts'
 import { buildTearoom } from './places/tearoom.ts'
 import { aloft } from './places/aloft.ts'
+import { wideReady } from '../world/wide/ground.ts'
+import { glassTime } from './makers.ts'
 import { elderwood } from './places/elderwood.ts'
 import { saltings } from './places/saltings.ts'
 import { signs } from './places/signs.ts'
@@ -47,10 +49,10 @@ export const exploreSystems: System[] = [
   { name: 'explore-items', setup(ctx) { registerKeepsakes(ctx); saveState(ctx, mapLoaded) } },
   build('home', home), build('village', village), build('bridge', bridge), build('pier', pier), build('greattree', greatTree), build('log', fallenLog), build('grove', grove),
   build('grotto', grotto), build('stones', stones), build('arches', aqueduct), build('falls', falls),
-  build('letterbox', letterbox), build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('beacons', beacons), build('small', small), build('works', footbridge), build('wheel', waterwheel), build('fountain', villageFountain), build('tearoom', buildTearoom), build('aloft', aloft), build('afloat', afloat), build('signs', signs), ...(only?.includes('saltings') ? [build('saltings', saltings)] : []), ...(only?.includes('elderwood') ? [build('elderwood', elderwood)] : []) /* on the bench only, until world lays the ground */, build('lights', pathLights), build('lampwork', lampwork),
+  build('letterbox', letterbox), build('lavender', lavender), build('springs', springs), build('mushrooms', mushrooms), build('blossom', blossom), build('overlook', overlook), build('windmill', windmill), build('beacons', beacons), build('small', small), build('works', footbridge), build('wheel', waterwheel), build('fountain', villageFountain), build('tearoom', buildTearoom), build('aloft', aloft), build('afloat', afloat), build('signs', signs), { name: 'explore-lands', setup: (ctx: Ctx) => { for (const [n, f] of [['saltings', saltings], ['elderwood', elderwood]] as const) if (only ? only.includes(n) : wideReady()) f(ctx) } } /* on the bench only, until world lays the ground */, build('lights', pathLights), build('lampwork', lampwork),
   { name: 'explore', setup: setupFx, update(ctx, dt) {
     if (style.id !== dressed) redress(ctx)
-    updateFx(ctx, dt); updateLod(ctx); updateMoths(ctx, dt); updateMending(ctx, dt); updateAir(ctx, dt); updateSites(ctx, dt)
+    updateFx(ctx, dt); updateLod(ctx); updateMoths(ctx, dt); updateMending(ctx, dt); glassTime.value = ctx.time; updateAir(ctx, dt); updateSites(ctx, dt)
     const c = ctx.cam.camera.position; const again = tick++ % 12 === 0
     for (const p of places) {
       if (again) { p.dist = Math.hypot(c.x - p.ox, c.z - p.oz); const k = ctx.quality === 'low' ? .7 : 1; p.group.visible = p.dist < p.far * k; const s = p.dist < p.near * k; for (const o of p.small) o.visible = s

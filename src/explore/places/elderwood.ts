@@ -2,11 +2,13 @@
 import * as THREE from 'three'
 import type { Collider, Ctx } from '../../core/types.ts'
 import { dev } from '../../core/dev.ts'
+import { wideReady } from '../../world/wide/ground.ts'
+import { site as place } from '../../world/wide/plan.ts'
 import { bench } from '../bench.ts'
-import { Batch, mix3, n3, type P3, Place, rgb } from '../kit.ts'
+import { Batch, mix3, n3, type P3, Place, land, rgb } from '../kit.ts'
 import { L, uber } from '../material.ts'
 import * as A from '../arch.ts'
-import { annulus, bronze, carve, drum, GLASS, horseshoe, PALE, SIGNS, studs } from '../makers.ts'
+import { annulus, bronze, carve, drum, GLASS, horseshoe, living, PALE, SIGNS, studs } from '../makers.ts'
 import { ease, forget, gaze, later, over, part } from '../mend.ts'
 import { glows } from '../fx.ts'
 import { found, reward, state } from '../state.ts'
@@ -27,9 +29,10 @@ function ground(x: number, z: number) {
   return h
 }
 export function elderwood(ctx: Ctx) {
-  const lay = bench(ctx, { ...ELDER, r: 125, ground, sea: () => -9, col: (h, x, z, s) => s > .9 ? '#6d6a55' : n3(x * .2, 3, z * .2) > .15 ? '#4f6b3a' : n3(x * .09, 8, z * .09) > .1 ? '#5b5a3c' : '#5f7d41' })
-  woods(ctx); face(ctx); city(ctx); rootLoom(ctx)
-  const p = new Place(ctx, 'elder-bench', ELDER.x, ELDER.z, 1); p.movers.push(lay); p.finish()
+  const wide = wideReady(); if (wide) { ELDER.x = ELDER.z = 0; for (const [at, id] of [[CITY, 'elder-city'], [FACE, 'elder-face'], [LOOM, 'elder-loom']] as const) { const q = place(id); Object.assign(at, { x: q.x, z: q.z, y: land.h(q.x, q.z) }) } }
+  const lay = wide ? null : bench(ctx, { ...ELDER, r: 125, ground, sea: () => -9, col: (h, x, z, s) => s > .9 ? '#6d6a55' : n3(x * .2, 3, z * .2) > .15 ? '#4f6b3a' : n3(x * .09, 8, z * .09) > .1 ? '#5b5a3c' : '#5f7d41' })
+  if (!wide) woods(ctx); face(ctx); city(ctx); rootLoom(ctx)
+  if (lay) { const p = new Place(ctx, 'elder-bench', ELDER.x, ELDER.z, 1); p.movers.push(lay); p.finish() }
 }
 
 /** Bench only: trees as big as towers, to have the light and the scale. */
@@ -88,8 +91,8 @@ const lines = () => SIGNS.seed.lines.map(l => l.map(q => [q[0] * SR, q[1] * SR] 
 function city(ctx: Ctx) {
   const p = new Place(ctx, 'eldercity', ELDER.x + CITY.x, ELDER.z + CITY.z, 9200, 800, 130), b = p.b, G = CITY.y; p.fine = 2; b.push(0, G, 0)
   // ---- the round wall, tumbled, with the first door in the south
-  const broken = (a: number, y: number) => y < 2.2 + 2.6 * (n3(a * 1.7, 2, 3) + .55) + (Math.abs(a - Math.PI) > 2.75 ? 2 : 0) && !(Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .2)
-  drum(b, 17.4, -.5, 6.2, { depth: 1, course: .62, len: 1.5, moss: .55, cols: OLD, keep: broken }); for (let i = 0; i < 40; i++) { const a = (i + .5) / 40 * TAU; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .2) continue; if (broken(a, 1.2)) p.wall(Math.sin(a) * 16.9, Math.cos(a) * 16.9, 1.4, .55, a, G - 1, G + Math.max(1.4, 2.2 + 2.6 * (n3(a * 1.7, 2, 3) + .55))) }
+  const high = (a: number) => Math.max(3.1, 2.4 + 2.8 * (n3(a * 1.7, 2, 3) + .55)) /* too high for a jump and paws, everywhere */, broken = (a: number, y: number) => y < high(a) + (Math.abs(a - Math.PI) > 2.75 ? 2 : 0) && !(Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .2)
+  drum(b, 17.4, -.5, 6.2, { depth: 1, course: .62, len: 1.5, moss: .55, cols: OLD, keep: broken }); for (let i = 0; i < 40; i++) { const a = (i + .5) / 40 * TAU; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .2) continue; if (broken(a, 1.2)) p.wall(Math.sin(a) * 16.9, Math.cos(a) * 16.9, 1.4, .55, a, G - 1, G + high(a)) }
   const gate = (w: number, h: number, dw: number, dh: number) => { const r = dw / 2; b.push(0, 0, -.45); A.blocks(b, w, h, { cols: OLD, course: .6, len: 1.25, depth: .9, moss: .45, both: true, keep: (x, y) => { const ax = Math.abs(x); return !(ax < r + .05 && y < dh - r || Math.hypot(ax, Math.max(0, y - (dh - r))) < r + .05) && y < h - .5 * Math.abs(n3(x * .9, 5, h)) * 3 } }); b.pop() }
   b.push(0, 0, 17); gate(7.4, 4.6, 2.2, 2.75); b.push(0, 0, -.45); horseshoe(b, 2.2, 2.75, { depth: 1.1, th: .5, moss: .4 }); b.pop(); for (const s of [-1, 1]) p.wall(s * 2.45, -.45, 1.3, .55, 0, G - 1, G + 4.4)
   const face1 = (q: Batch, how: 'cut' | 'glass') => { const pts = WHO.map(v => [v[0], v[1] - R1 - .12, 0] as P3); if (pts.length < 3) return; if (how === 'cut') q.use('stone', '#5b5f4e', { moss: .1 }); else q.use('glow', GLASS, { em: 1 }); q.push(); q.scale(1, 1, .14); q.tube(pts, .055, 6); q.pop() }
@@ -125,7 +128,7 @@ function city(ctx: Ctx) {
   b.pop(); for (let i = 0; i < 5; i++) A.skirt(p, 0, 0, 15.6 + i * 1.1, 16, { fern: .7, size: .6, keep: (x, z) => !(Math.abs(x) < 3.4 && z > 4) })
   // ---- the seed room: a round stone in a ring of light
   b.push(0, G, HZ); b.use('stone', '#ddd0b0', { moss: .2 }); b.lathe([[0, 0], [1.3, 0], [1.34, .1], [1.1, .2], [.72, .62], [.7, .8], [.9, .92], [.94, 1], [0, 1.02]], 0, 0, -1, 36); p.solo(0, -1, 1, G - 1, G + 1); b.pop()
-  const seed = part(p, 9260, q => { q.b.push(0, G + 1.05, HZ - 1, 0, -Math.PI / 2 + .35); carve(q.b, 'seed', .74, 'glass', { em: 1, w: .06 }); q.b.pop() }), unlit = part(p, 9261, q => { q.b.push(0, G + 1.05, HZ - 1, 0, -Math.PI / 2 + .35); carve(q.b, 'seed', .74, 'bronze', { w: .06 }); q.b.pop() })
+  const seed = living(part(p, 9260, q => { q.b.push(0, G + 1.05, HZ - 1, 0, -Math.PI / 2 + .35); carve(q.b, 'seed', .74, 'glass', { em: 1, w: .06 }); q.b.pop() })), unlit = part(p, 9261, q => { q.b.push(0, G + 1.05, HZ - 1, 0, -Math.PI / 2 + .35); carve(q.b, 'seed', .74, 'bronze', { w: .06 }); q.b.pop() })
   const halo = glows(3), W = rgb('#ffcf86'), C = rgb('#54d6d8'); p.attach(halo.mesh); halo.mesh.visible = true
 
   // ---- the first door
@@ -154,6 +157,6 @@ function city(ctx: Ctx) {
     use(push, () => !open2() && st() !== 2, 'Each branch stands on the middle line, but its shadow does not. Push the lamp along the rail until the three stems fall into one.'),
     ...tables.map((_, k) => use(uses[k], () => !open2() && bad(k), ['The nearest branch to the lamp: turn it until its shadow is the left side of the seed.', 'The middle branch: turn it until its shadow is the right side of the seed.', 'The branch before the door: turn it until it gives the seed a stem and two leaves.'][k])),
     use(take, () => open2(), 'The door is open. Lay a paw on the stone inside.')] }, 'The door that wants a seed', () => [{ text: 'Bring the three stems into one line', done: open2() || st() === 2 }, { text: 'Turn the branches until their shadow fills the sign', done: open2(), at: { x: p.ox, z: p.oz + 2 } }, { text: 'Look inside', done: found.has('sign-seed'), at: { x: p.ox, z: p.oz + HZ } }])
-  dev({ group: 'Valley', label: 'The shadow doors (bench)', find: 'elderwood city seed puzzle lamp', state: () => `first ${open1() ? 'open' : 'shut'}, second ${open2() ? 'open' : `shut, shadow ${Math.round(match() * 100)}%`}`, actions: { 'To the first': c => c.player.teleport(p.ox, p.oz + 30.5, Math.PI), 'To the second': c => c.player.teleport(p.ox + 3, p.oz + 11, Math.PI), 'Open the first': () => { if (!open1()) unlock(d1, c1, 'el-d1', 17, () => {}) }, 'Solve the second': () => { for (let k = 0; k < 3; k++) { T['el-t' + k] = 0; ang[k] = 0 } T['el-lamp'] = 2; lx = 0; settle(); check2() }, Shut: () => { forget('el-'); found.delete('sign-seed'); d1.shut(); d2.shut(); c1.y1 = G + 3; c2.y1 = G + 4; tables.forEach((_, k) => { ang[k] = rot(k) * TAU / NOTCH }); lx = ST[st()]; settle(); seed.show(false); unlit.show(true) } } })
+  dev({ group: 'Valley', label: 'The shadow doors', find: 'elderwood city seed puzzle lamp', state: () => `first ${open1() ? 'open' : 'shut'}, second ${open2() ? 'open' : `shut, shadow ${Math.round(match() * 100)}%`}`, actions: { 'To the first': c => c.player.teleport(p.ox, p.oz + 30.5, Math.PI), 'To the second': c => c.player.teleport(p.ox + 3, p.oz + 11, Math.PI), 'Open the first': () => { if (!open1()) unlock(d1, c1, 'el-d1', 17, () => {}) }, 'Solve the second': () => { for (let k = 0; k < 3; k++) { T['el-t' + k] = 0; ang[k] = 0 } T['el-lamp'] = 2; lx = 0; settle(); check2() }, Shut: () => { forget('el-'); found.delete('sign-seed'); d1.shut(); d2.shut(); c1.y1 = G + 3; c2.y1 = G + 4; tables.forEach((_, k) => { ang[k] = rot(k) * TAU / NOTCH }); lx = ST[st()]; settle(); seed.show(false); unlit.show(true) } } })
   ;(globalThis as { __shadow?: unknown }).__shadow = { look: () => { tables.forEach((_, k) => { ang[k] = rot(k) * TAU / NOTCH }); lx = ST[st()]; settle() }, match, d1, d2, rot, tables: ang.length, w: p.world.bind(p), uses, push, take, open1, open2, stand: { x: p.ox, z: w1.z, W: R1 * 1.35, cy: R1 + .12 } }; void mix3; p.finish()
 }

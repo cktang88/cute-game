@@ -2,6 +2,7 @@
  * The Makers' hand: what every ruin, sign and Work of the wide country is built from (docs/refs/makers.md).
  * Pale blocks in rounds, steps within steps, bronze gone green except where it is touched, and one line of blue glass that lights when the thing is awake.
  */
+import * as THREE from 'three'
 import { Batch, mix3, n3, type P3, rgb } from './kit.ts'
 
 export type SignId = 'star' | 'wind' | 'sun' | 'water' | 'stone' | 'seed'
@@ -73,3 +74,16 @@ export function horseshoe(b: Batch, w: number, h: number, o: { depth?: number; t
   for (const s of [-1, 1]) { let y = 0; const top = cy + Math.sin(a0) * r; while (y < top - .05) { const c = Math.min(top - y, .5 * (.85 + b.r() * .3)); b.use('stone', PALE[Math.floor(b.r() * 6)], { moss: (o.moss ?? .25) * (.5 + b.r()) }); b.box(T, c - .02, D, s * (w / 2 + T / 2), y + c / 2, 0, 0, 0, 0, .045, .012); y += c } }
   for (let i = 0; i < n; i++) { const a = a0 + (i + .5) * st, key = i === n >> 1; b.use('stone', PALE[(i * 2 + 1) % 6], { moss: (o.moss ?? .25) * (.4 + b.r()) }); b.push(Math.cos(a) * (r + T / 2), cy + Math.sin(a) * (r + T / 2), 0, 0, 0, a - Math.PI / 2); b.box(st * (r + T * .6) * (key ? 1.16 : .97), T * (key ? 1.35 : 1), D + (key ? .14 : 0), 0, key ? T * .16 : 0, 0, 0, 0, 0, .045, .01, 1); if (key && o.sign) { b.push(0, .1, D / 2 + .075); carve(b, o.sign, .24, 'bronze', { w: .09 }); b.pop() } b.pop() }
 }
+
+/** The glass when it is awake is not a lamp: something moves in it. Light pools and thins along a line, runs on with the water, and is weak at the joints. */
+export const glassTime = { value: 0 }
+const glassMat = new THREE.MeshBasicMaterial({ color: '#ffffff' }); glassMat.name = 'makers glass'
+glassMat.onBeforeCompile = s => { s.uniforms.uGt = glassTime
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGw = (modelMatrix * vec4(position, 1.)).xyz;')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+    varying vec3 vGw; uniform float uGt; float gh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+    float gn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(gh(i), gh(i + vec3(1,0,0)), f.x), mix(gh(i + vec3(0,1,0)), gh(i + vec3(1,1,0)), f.x), f.y), mix(mix(gh(i + vec3(0,0,1)), gh(i + vec3(1,0,1)), f.x), mix(gh(i + vec3(0,1,1)), gh(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+    .replace('#include <color_fragment>', `float pool = smoothstep(.2, .85, gn(vGw * .8 + vec3(0., -uGt * .22, uGt * .13))), rip = gn(vGw * 5. - vec3(uGt * .5, uGt * .9, uGt * .3)); float k = .1 + pool * (.62 + .55 * rip);
+      diffuseColor.rgb = mix(vec3(.02, .13, .16), mix(vec3(.05, .5, .56), vec3(.62, 1.05, .98), smoothstep(.45, 1.1, k)), min(1., k * 1.5));`) }
+/** Give a lit `part` the living glass. */
+export const living = <T extends { grp: THREE.Group }>(q: T): T => { q.grp.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = glassMat }); return q }

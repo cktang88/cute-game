@@ -8,7 +8,7 @@ import { decode, GEMS } from '../../shop/jewelry/spec.ts'
 import { Batch, type P3, Place, rgb } from '../kit.ts'
 import { L, uber } from '../material.ts'
 import * as A from '../arch.ts'
-import { annulus, bronze, carve, drum, GLASS, PALE, studs } from '../makers.ts'
+import { annulus, bronze, carve, drum, GLASS, living, PALE, studs } from '../makers.ts'
 import { ease, forget, gaze, later, over, part } from '../mend.ts'
 import { glows } from '../fx.ts'
 import { found, state } from '../state.ts'
@@ -37,7 +37,7 @@ export function rootLoom(ctx: Ctx) {
   bronze(b, .15); b.tube(hoop(R, .24, HB), .24, 10, false); bronze(b, .8); for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; b.push(Math.sin(a) * R, CY + Math.cos(a) * R, HB, 0, 0, -a); b.box(.1, .54, .54, 0, 0, 0, 0, 0, 0, .02); b.pop() }
   b.push(0, CY + R + .62, HB); bronze(b, .3); b.push(0, 0, 0, 0, Math.PI / 2); b.lathe([[0, -.14], [.78, -.14], [.84, -.08], [.84, .08], [.78, .14], [0, .14]], 0, 0, 0, 32); b.pop(); b.push(0, 0, .16); carve(b, 'seed', .62, 'bronze', { w: .085 }); b.pop(); b.pop()
   const glass = (q: Batch, lit: boolean) => { q.use(lit ? 'glow' : 'plain', lit ? GLASS : '#2a565c', { em: lit ? 1 : 0, rough: .12, v: 0 }); q.push(); q.tube(hoop(R, 0, HB + .235, .22, TAU - .22), .05, 6, false); for (const s of [-1, 1]) for (let k = 0; k < 2; k++) q.tube(Array.from({ length: 41 }, (_, i) => { const t = i / 40, a = k * Math.PI + t * 7.5, r = 1.4 - t * .32; return [s * 6.1 + Math.sin(a) * r * 1.02, .9 + t * 16, Math.cos(a) * r * 1.02] as P3 }), .06, 5); q.pop() }
-  const dark = part(p, 9401, q => glass(q.b, false)), lit = part(p, 9402, q => glass(q.b, true))
+  const dark = part(p, 9401, q => glass(q.b, false)), lit = living(part(p, 9402, q => glass(q.b, true)))
   // ---- the bar the roots are tied to, a bronze peg each, one to seven studs
   const px = (i: number) => (i - 3) * 1, BY = 1.55, tx = (i: number) => (i - 3) * 1.12, ty = (i: number) => CY + Math.sqrt(R * R - tx(i) ** 2) - .2
   b.use('stone', PALE[2], { moss: .25 }); b.box(7.3, .42, .72, 0, BY - .3, 0, 0, 0, 0, .1, .012); for (const s of [-1, 0, 1]) { b.use('stone', PALE[(s + 4) % 6], { moss: .4 }); b.box(.8, .7, .9, s * 2.9, TOP + .28, 0, 0, 0, 0, .08, .02) } p.wall(0, 0, 3.65, .4, 0, G - 1, G + BY - .05)
@@ -92,6 +92,6 @@ export function rootLoom(ctx: Ctx) {
     { ...use(heart, () => straight() && !jewel(), () => fits(ctx).length ? 'The little boat on the stand has an empty ring. You have a jewel that fits: set it in.' : 'The little boat on the stand has an empty ring. Make a piece at your workbench with amber, jade or emerald in it, and bring it here.'), go: undefined },
     use(turn, () => straight() && !!jewel() && !done(), 'All is in place. Turn the golden wheel, and the boat crosses the roots. Three times.')] }, 'The Root Loom', () => [
     { text: 'Untangle the seven roots', count: `${perm().filter((r, k) => r === k).length} of ${N}`, done: straight(), at: { x: p.ox, z: p.oz } }, { text: 'Set a jewel of your own in the little boat', done: !!jewel(), at: { x: p.ox + SX, z: p.oz + SZ } }, { text: 'Turn the golden wheel', count: `${turned()} of ${TURNS}`, done: done(), at: { x: p.ox + HX, z: p.oz + HZ } }])
-  dev({ group: 'Valley', label: 'The Root Loom (bench)', find: 'work elderwood harp jewel untangle', state: () => done() ? 'Awake' : `${perm().filter((r, k) => r === k).length} of 7 straight, ${jewel() ? 'jewel in' : 'no jewel'}, ${turned()} turns`, actions: { Go: c => c.player.teleport(p.ox, p.oz + 11, Math.PI), Untangle: () => keep([0, 1, 2, 3, 4, 5, 6]), 'Ready to turn': () => { keep([0, 1, 2, 3, 4, 5, 6]); state.gems.root = 'jw_brooch_gold_amber_leaf_2' }, Break: () => { forget('lo-'); found.delete('work-loom'); delete state.gems.root; glow.fill(0) } } })
+  dev({ group: 'Valley', label: 'The Root Loom', find: 'work elderwood harp jewel untangle', state: () => done() ? 'Awake' : `${perm().filter((r, k) => r === k).length} of 7 straight, ${jewel() ? 'jewel in' : 'no jewel'}, ${turned()} turns`, actions: { Go: c => c.player.teleport(p.ox, p.oz + 11, Math.PI), Untangle: () => keep([0, 1, 2, 3, 4, 5, 6]), 'Ready to turn': () => { keep([0, 1, 2, 3, 4, 5, 6]); state.gems.root = 'jw_brooch_gold_amber_leaf_2' }, Break: () => { forget('lo-'); found.delete('work-loom'); delete state.gems.root; glow.fill(0) } } })
   p.finish()
 }
