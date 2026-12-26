@@ -126,7 +126,7 @@ export function lostTick(dt: number) {
   }
   if (b.busy === 'talk') return; willing.delete(b); if (sat) { sat = false; b.rig?.sit?.(false); b.there = false; b.path = [] }
   walkOn(b, dt); if (away(b.pos) < 42) gather()
-  if (b.there && near(b.pos.x, b.pos.z) < 12 && quiet()) void arrive(b)
+  if (b.there && near(b.pos.x, b.pos.z) < 12 && quiet() && !c.player.carried) void arrive(b)
 }
 let sat = false, song = '', followed = false
 /** The light you carry, the pages, and the lamps of those who have come out. Written once a frame into one small cloud of glows. */

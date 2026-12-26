@@ -157,8 +157,8 @@ Wagon from all sixteen bells, balloon, hold B and the map, with real keys on an 
 | W1 | The fare is gone, and the ride with it, when the page closes on the way | Ride, reload | 1 | world | fixed: owed until the road is driven |
 | W2 | The same with hold B or "Go there now" on the way | Ride, hold B | 2 | world | fixed: the rest of the fare comes back |
 | W3 | "Where to?" opens over the pause page | Climb in, Esc within half a second | 3 | world | fixed, by reading |
-| W4 | Dorrit's search begins her talk with somebody riding away in the wagon, and hold B is refused because of it | Empty save, ride within the first two minutes | 2 | shop (`hail.ts`: state `sit` is also what a ride reports) | open, told them with a fix |
-| W5 | The openings of the works do not ask either whether you are riding (`quiet()` in `works.ts`) | Read, not seen | 2 | shop | open |
+| W4 | Dorrit's search begins her talk with somebody riding away in the wagon, and hold B is refused because of it | Empty save, ride within the first two minutes | 2 | shop (`hail.ts`: state `sit` is also what a ride reports) | fixed: nobody starts a talk with somebody who is carried (`hail.ts`); `src/shop/dev/play.mjs orders`, a ride |
+| W5 | The openings of the works do not ask either whether you are riding (`quiet()` in `works.ts`) | Read, not seen | 2 | shop | fixed the same way in `works.ts` and `lost.ts`, by reading |
 
 ## Works, puzzles and the map (explore)
 
