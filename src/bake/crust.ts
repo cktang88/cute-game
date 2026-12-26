@@ -25,7 +25,7 @@ m.onBeforeCompile = (s, r) => {
         if(kd>1.5&&kd<2.5){ vec4 k=cellsB(w*2.7+vec2(f1(w*4.),f1(w*4.+8.))*1.3); float wide=.5+.8*f1(w*1.7+4.),g=1.-smoothstep(.03*wide,.115*wide+.02,k.w+(fi-.5)*.10); float du=(.62+.38*smoothstep(.3,.6,n))*(.72+.5*smoothstep(.30,.66,mi*.6+fi*.4))*smoothstep(-.45,.15,D.y); float pale=smoothstep(.10,.24,dot(diffuseColor.rgb,vec3(.33))); vec3 fl=mix(flour,c*2.1,mix(.80,.36,pale)); du*=mix(.80,1.,pale);
           vec3 warm=mix(c*.62,vec3(.36,.17,.06),.45); c=mix(c,fl*(.90+.18*k.z),min(.94,du)); c=mix(c,warm*(.8+.4*fi),g*.92); bump_-=g*.016; }
         if(kd>2.5&&kd<3.5){ float rg=.5+.5*sin(l*88.+f1(P.xz*7.)*2.2),fl=smoothstep(.22,.36,P.y)*smoothstep(.34,.72,rg*.62+mi*.34+n*.22-.06); fl*=smoothstep(1.2,2.4,vBake.y)*.55+.25; c=mix(c,flour,fl); }
-        if(kd>3.5&&kd<4.5){ float fl=smoothstep(.25,.42,P.y)*smoothstep(.42,.70,n*.5+mi*.35+.16); c=mix(c,flour,fl*.50); }
+        if(kd>3.5&&kd<4.5){ float fl=smoothstep(.25,.42,P.y)*smoothstep(.42,.70,n*.5+mi*.35+.16); c=mix(c,flour*.8,fl*.45); }
         float d=vBake.y; if(d<1.35){ float in_=1.-smoothstep(.90,1.02,d+(fi-.5)*.12),web=smoothstep(.35,.7,f1(P.xz*24.)); vec4 h=cellsB(P.xz*mix(30.,46.,step(.5,f1(P.xz*6.)))+fi); float ho=smoothstep(.40*h.z+.06,.04,h.x)*step(.45,h.y)*near;
           vec3 cr=mix(vec3(.90,.72,.44),vec3(.78,.53,.25),web*.6); cr=mix(cr,cr*vec3(.80,.66,.50),ho*.8); cr=mix(cr,vec3(.52,.25,.08),smoothstep(.35,1.,d)*.72); cr*=.80+.20*smoothstep(0.,.8,d); cr*=mix(vec3(1.),clamp(diffuseColor.rgb*2.4,0.,1.),.35);
           c=mix(c,c*.60,(1.-in_)*(1.-smoothstep(1.,1.32,d))*.4); bump_+=(1.-in_)*(1.-smoothstep(1.,1.3,d))*.006; c=mix(c,cr,in_); bump_-=in_*(.010+ho*.004); }

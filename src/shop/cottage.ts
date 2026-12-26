@@ -1,5 +1,5 @@
 /**
- * "Half a map, in minutes": the bottle in the dunes, the five stones on the lighthouse road, the envelope in the cottage window, and Dorrit, who sits there on Fridays from then on. The cottage is explore's (places/saltings.ts).
+ * "Half a map, in minutes": the bottle on the beach by the boat, the five stones on the lighthouse road, the envelope in the cottage window, and Dorrit, who sits there on Fridays from then on. The cottage is explore's (places/saltings.ts).
  * A minute of the valley is a second of ours, so the numbers on the stones are true: walked, and run. Any order: whoever finds the window first takes the envelope to a name. Words: people/cottage.ts, plan: docs/refs/almanac.md.
  */
 import * as THREE from 'three'
@@ -19,7 +19,7 @@ import { PLACES } from './places.ts'
 import { did, h, person, S, warm } from './state.ts'
 import { arrivals, registerMet, reward, speak, specials } from './talk.ts'
 
-const has = (k: string) => S.did.includes(k), BOTTLE = { x: 400.5, z: 527 }, HOUSE = { x: 183.4, z: 544.4, yaw: -0.5 }, WALK = 4.4, RUN = 8.8
+const has = (k: string) => S.did.includes(k), BOTTLE = { x: 364, z: 600 }, HOUSE = { x: 183.4, z: 544.4, yaw: -0.5 }, WALK = 4.4, RUN = 8.8
 /** The road from the crossing to the lighthouse, as wide/plan.ts lays it. */
 const ROAD: [number, number][] = [[76, 352], [93, 370], [92, 392], [106, 412], [103, 436], [114, 458], [112, 480], [131, 494], [146, 514], [174, 548]]
 const MINUTES = [8, 10, 8, 12, 8], runs = (m: number) => Math.round(m * WALK / RUN)
@@ -33,7 +33,7 @@ const V = (q: { x: number; z: number }, y = 0) => new THREE.Vector3(q.x, heightA
 const seen = () => MINUTES.filter((_, i) => has('mi-s' + i)).length
 
 const steps = (): Step[] => { const d = body('dorrit'), her = { x: d.pos.x, z: d.pos.z }, got = has('mi-letter'), next = AT.find((_, i) => !has('mi-s' + i)) ?? WINDOW
-  return [...(got && !has('mi-whole') ? [] : [{ text: 'Open the bottle in the dunes', done: has('mi-half'), at: BOTTLE }, { text: 'Show Dorrit the half map', done: has('mi-whole'), at: her },
+  return [...(got && !has('mi-whole') ? [] : [{ text: 'Open the bottle on the beach', done: has('mi-half'), at: BOTTLE }, { text: 'Show Dorrit the half map', done: has('mi-whole'), at: her },
     { text: 'Follow the minutes to the sea', count: `${seen()} of ${MINUTES.length}`, done: got || seen() === MINUTES.length, at: { x: next.x, z: next.z } }]),
     { text: 'Look in at the cottage window', done: got, at: WINDOW }, { text: 'Take the envelope to Dorrit', done: has('mi-done'), at: her }] }
 

@@ -14,9 +14,9 @@ export const HALF: Record<'known' | 'new', { say: Say[]; ask: Ask[]; then: Say[]
 
 /** You bring her the envelope. */
 export const LETTER = {
-  say: ['Is that for the box? Give it here, I\'m going that way.', '"Miss Dorrit, who is going to live here."', '...', 'That\'s an answer. That\'s my envelope turned inside out. Nobody answers a *house*.'] as Say[],
-  ask: [['It has been in the window for seven years.', ['Then it\'s late.', 'It\'s seven years late. *I\'m* never seven years late.'], 4], ['Aren\'t you going to open it?', ['I don\'t read letters. I read the outside.', 'I suppose this one, though. I suppose I\'m allowed the inside.'], 6]] as Ask[],
-  read: ['You received me on a Thursday. I had the kettle ready.', 'Yours was received. The room is free.', 'You hoped for a red door. It was green, and it seemed a small thing to ask.', 'The window sticks a little, and then it does not. I air the room on Fridays.', 'You wrote down how many minutes it would be. I have walked it, and it was so.', 'Please reply, or come. Either will be received.'],
+  say: ['Is that for the box? Give it here, I\'m going that way.', '"Miss Dorrit, who is going to live here."', '...', 'That\'s an answer. You write to a house, because you\'re nineteen, and nobody *answers*. It\'s a *house*.'] as Say[],
+  ask: [['It has been in the window a long time.', ['Then it\'s late.', 'It\'s *years* late. *I\'m* never years late.'], 4], ['Aren\'t you going to open it?', ['I don\'t read letters. I read the outside.', 'I suppose this one, though. I suppose I\'m allowed the inside.'], 6]] as Ask[],
+  read: ['This is the house. Your bottle came in on a Thursday, with half a map in it, and I had the kettle ready.', 'I have put it back where it landed, in case you should come looking for it. The room is free.', 'You hoped for a red door. It was green, and it seemed a small thing to ask.', 'The window sticks a little, and then it does not. I air the room on Fridays.', 'You wrote down how many minutes it would be. I have walked it, and it was so.', 'Please reply, or come. Either will be received.'],
   after: ['He *painted* it? For a letter?', 'And the minutes. I made up the minutes. I\'d never been past the bridge.'] as Say[],
   then: [['Somebody put stones there, so that they were right.', ['surprised|There are *stones*?', '...', 'I\'ve gone all still. Look at that. That\'s never happened.'], 9], ['The room is still free.', ['I\'ve got a round. I\'ve got eleven doors, I couldn\'t, not to *live*.', 'But you could sit in it. You could go and sit.'], 9]] as Ask[],
   last: 'happy|Fridays I\'m done by four.' as Say }
@@ -36,4 +36,4 @@ export const STONES: { say: Say[]; ask: [string, Say[]][] } = { say: ['The envel
   ['She has it now.', ['Then it has been *delivered*. I had only got as far as writing it.', 'happy|I shall air the room on Friday. I would have aired it anyway. But I shall do it on purpose.']]] }
 
 /** At a stone, by how long it was since the last. */
-export const AT_STONE = { ran: (n: number) => `${n}, and you ran. That is what it says.`, walked: (n: number) => `${n} minutes, walking. That is what it says.`, slow: (n: number) => `${n} minutes. It does not say what you stopped for.`, first: 'A small white stone, and two numbers in red. It has been painted more than once.' }
+export const AT_STONE = { ran: (n: number) => `${n}, and you ran. She was right.`, walked: (n: number) => `${n} minutes, walking, and the stone says the same.`, slow: (n: number) => `${n} minutes. It does not say what you stopped for.`, first: 'A small white stone, and two numbers in red. It has been painted more than once.' }
