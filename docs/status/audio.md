@@ -43,3 +43,7 @@ Ears: developer mode, Music (Mix, scenes, held sounds). Barnaby's search calls `
 - `node tools/audio-life.mjs` (40 s): held sounds, music, hidden tab, volume, slow machines. Faults and their state are in `docs/bugs.md`, Sound.
 - A held sound is let go when nobody calls set() for half a second, and comes back with the next set(). `ctx.audio.tone(f, len, vol, kind)` for puzzles that sing.
 - Everything made for the Saltings and for bread is wired. `held('fizz')` is the one sound nobody uses.
+
+## Whitecap and damp sand
+
+Held: `ski`, `board`, `skate` (level speed, tone edge), `powder`, `rush` (wind in the ears), `chair` (level near, tone near a pylon). Single: `snow-spray`, `snow-land`, `skate-push`, `chair-bar`, `ice-sing`; `sand-scoop`, `sand-pat`, `sand-turn`, `sand-lift`, `sand-carve`. By itself on Whitecap: the tarn's ice (more often at night), the aurora's shimmer and its music. `scene('slopes')` while something is on the feet, `scene(null)` after; it ends by itself off Whitecap. All made, none recorded, except a little of the snow and sand. Not heard by anybody.
