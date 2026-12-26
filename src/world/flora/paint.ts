@@ -11,9 +11,9 @@ export const L = {
   // Orchard twigs (see fruit.ts): each leaf stands apart, so the kind can be told by it.
   twigPlum: 39, twigPear: 40, twigCherry: 41, twigSloe: 42, twigRose: 43, twigFig: 44,
   // Shore (see strand.ts).
-  twigTamarisk: 45, twigPine: 46, plume: 47, sprayLimonium: 48,
+  twigTamarisk: 45, twigPine: 46, plume: 47, sprayLimonium: 48, sprayCedar: 49,
 } as const
-export const COUNT = 49
+export const COUNT = 50
 type G = CanvasRenderingContext2D
 type R = () => number
 export const S = 512, TAU = Math.PI * 2
@@ -145,9 +145,14 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
   // Sea lavender from the side: wiry stalks that fork twice into a level top, flowers only in short combs at the ends. Pale; the plant colours it.
   [L.sprayLimonium]: (g, r) => quarters(g, (cx, y0, Q) => { g.lineCap = 'round'
     const go = (x: number, y: number, d: number, l: number, w: number, k: number) => { const X = x + Math.sin(d) * l, Y = y - Math.cos(d) * l; g.strokeStyle = k > 1 ? '#7f8a55' : '#8c8f66'; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.sin(d * 0.7) * l * 0.5, y - Math.cos(d * 0.7) * l * 0.5, X, Y); g.stroke()
-      if (k) { const n = k === 3 ? 4 : 2 + (r() < 0.3 ? 1 : 0); for (let i = 0; i < n; i++) go(X, Y, d * 0.75 + (i / (n - 1) - 0.5) * (k === 3 ? 1.75 : 1.15) + (r() - 0.5) * 0.2, l * (k === 3 ? 0.62 : 0.6) * (0.8 + 0.4 * r()), w * 0.78, k - 1); return }
+      if (k) { const n = k === 3 ? 3 : 2 + (r() < 0.25 ? 1 : 0); for (let i = 0; i < n; i++) go(X, Y, d * 0.75 + (i / (n - 1) - 0.5) * (k === 3 ? 1.75 : 1.15) + (r() - 0.5) * 0.2, l * (k === 3 ? 0.62 : 0.6) * (0.55 + 0.85 * r()), w * 0.78, k - 1); return }
       const m = d > 0 ? 1 : -1; for (let i = 0; i < 9; i++) { const t = i / 8, v = 150 + 95 * r(), a = d + m * t * 0.9; g.fillStyle = `rgb(${v},${v * (0.84 + 0.12 * r())},${v * 0.98})`; g.beginPath(); g.ellipse(X + Math.sin(a) * Q * 0.085 * t, Y - Math.cos(a) * Q * 0.06 * t - Q * 0.006, Q * 0.0078, Q * 0.0125, a * 0.5 + (r() - 0.5) * 0.8, 0, TAU); g.fill() } }
     go(cx, y0, (r() - 0.5) * 0.16, Q * 0.34, Q * 0.017, 3) }),
+  // Cedar: a flat hanging frond, its side shoots drawn apart so that light comes through between them.
+  [L.sprayCedar]: (g, r) => quarters(g, (cx, y0, Q, k) => { const lean = [0.04, 0.22, -0.1, -0.24][k], T = Q * [0.92, 0.88, 0.94, 0.86][k]; g.lineCap = 'round'; const line = (x: number, y: number, d: number, l: number, w: number, c: string) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(d) * l, y - Math.cos(d) * l); g.stroke() }, at = (t: number): [number, number, number] => { const a = lean * t * 1.5; return [cx + Math.sin(a) * T * t, y0 - Math.cos(a) * T * t, a] }
+    for (let i = 0; i < 12; i++) { const [x, y] = at(i / 12), [X, Y] = at((i + 1) / 12); g.strokeStyle = code(0.33, 0, 0); g.lineWidth = Q * 0.02 * (1.3 - i / 12); g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke() }
+    for (let i = 0; i < 19; i++) { const t = 0.08 + 0.92 * i / 18, [x, y, a] = at(t), m = i % 2 ? 1 : -1, l = Q * 0.44 * Math.sin(Math.min(1, 0.25 + t * 0.62) * 3.0) ** 0.8 * (0.75 + 0.45 * r()) + Q * 0.05, d = a + m * (0.95 - 0.5 * t) + (r() - 0.5) * 0.12, tone = 0.46 + 0.3 * t + 0.16 * (r() - 0.5), tx = Math.sin(d) * 0.6, ty = -Math.cos(d) * 0.5, n = Math.max(3, Math.round(l / (Q * 0.043)))
+      line(x, y, d, l, Q * 0.017, code(tone, tx, ty)); for (let j = 1; j < n; j++) { const u = j / n, q = j % 2 ? 1 : -1, s = Q * 0.082 * (1.15 - 0.75 * u) * (0.75 + 0.5 * r()); line(x + Math.sin(d) * l * u, y - Math.cos(d) * l * u, d + q * 0.62, s, Q * 0.0145, code(tone * (0.92 + 0.22 * r()), tx + q * 0.25, ty)) } } }),
   // Shore pine: long needles in pairs, brushed forward into round tufts at the end of each shoot.
   [L.twigPine]: (g, r) => quarters(g, (cx, y0, Q, k) => { const lean = [0, 0.2, -0.12, -0.25][k]; g.lineCap = 'round'; const X = cx + Math.sin(lean) * Q * 0.42, Y = y0 - Math.cos(lean) * Q * 0.42; g.strokeStyle = code(0.34, 0, 0); g.lineWidth = Q * 0.022; g.beginPath(); g.moveTo(cx, y0); g.lineTo(X, Y); g.stroke()
     // Needles stand off the shoot all along its end: long, unequal, and with sky between their tips.
