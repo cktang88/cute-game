@@ -1,5 +1,5 @@
 import type { Collider, InputApi, Space } from '../core/types.ts'
-import { heightAt, normalAt } from '../world/layout.ts'
+import { canGo, heightAt, normalAt } from '../world/layout.ts'
 import { look } from './input.ts'
 
 /** How getting about feels. Live: developer mode moves these. Metres, seconds. */
@@ -110,7 +110,7 @@ export function findLedge(sp: Space, near: Collider[], p: { x: number; y: number
     const rise = top - p.y; if (rise < 0.03 || rise > most) continue
     // where to end up: a little way in, or right over something thin
     let e = s + 0.24; if (own && !within(own, p.x + dx * e, p.z + dz * e, 0)) { e = s; while (e < s + 0.24 && within(own, p.x + dx * (e + 0.04), p.z + dz * (e + 0.04), 0)) e += 0.04; const f = e + 0.42, X = p.x + dx * f, Z = p.z + dz * f; if (blockedAt(near, X, top, Z, 0.26)) return false }
-    const X = p.x + dx * e, Z = p.z + dz * e; if (blockedAt(near, X, top + 0.02, Z, 0.24)) return false
+    const X = p.x + dx * e, Z = p.z + dz * e; if (blockedAt(near, X, top + 0.02, Z, 0.24) || !canGo(X, Z)) return false // up there the world is over: it would put you back into the wall, again and again
     ledge.x = X; ledge.z = Z; ledge.y = top; return true
   }
   return false
